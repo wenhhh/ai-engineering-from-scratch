@@ -1,148 +1,148 @@
-# Décodage pré-remplissage décomposé  NVIDIA Dynamo et llm-d
+# 预填充与解码分离(Décompression pré-remplissage/décodage):NVIDIA Dynamo
 
-> Le pré-remplissage est lié à l'informatique; le décode est lié à la mémoire. Exécuter les deux sur le même GPU gaspille une ressource. La désagrégation les divise en pools séparés et transfère le cache KV entre eux sur NIXL (RDMA/InfiniBand ou TCP fallback). NVIDIA Dynamo (GTC 2025 annonce, 1.0 GA) est situé au-dessus de vLLM/SGLang/TRT-LLM  son Planner Profiler + SLA Planner pré-remplissage automatique-match:décode pour répondre aux SLO. NVIDIA publie des gains de débit dans ce stade  developer.nvidia.com (2025-06) montre une amélioration de ~6x pour DeepSeek-R1 MoE sur GB200 NVL72 + Dynamo dans le régime de latence moyenne, et la page de produit Dynamo (developer.nvidia.com, non datée) annonce jusqu'à 50x de débit MoE sur GB300 NVL72 + Dynamo vs Hopper. Le chiffre "30x" est un agrégat communautaire sur les rapports Blackwell + Dynamo + DeepSeek-R1 à pile complète; nous n'avons pas trouvé de source primaire indiquant exactement 30x, alors traitez-le comme une revendication directionnelle. llm-d (Red Hat + AWS) est Kubernetes natif: pré-remplir / décoder / routeur comme services indépendants avec HPA par rôle. llm-d 0.5 ajoute un déchargement KV hiérarchique, un routage LoRA conscient du cache, un réseau UCCL, une échelle à zéro. Économie: le déploiement interne de plusieurs informations sur les clients suggère des économies de 3040% sur $2M-class inference spend (i.e., $600-800 K/an) lors du passage d'une portion en collage à une portion décomposée avec Dynamo à un SLA constant;$2M→$Le chiffre 600-800K est un composite interne, pas une seule étude de cas publiée  l'utiliser comme un ordre de grandeur ancre, pas une citation de référence.
+> Le projet de projet de la société Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dynamo Dyn$2M 量级的推理支出节省 30–40%，即每年 $600 à 800 000 $.$2M→$600800K sont le résultat intégré interne, non pas un cas unique publié, appliqué uniquement à des échelons de référence quantitatives, mais non à des citations en fonction de la valeur de ces données.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy disaggregated-vs-colocated simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 08 (Inference Metrics)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript（标准库，简化的分离与混部对比模拟器）
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 08（推理指标）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi les précharges et les décodés ont des allocations GPU optimales différentes et quantifiez les déchets sous colocation.
-- Diagramme de l'architecture décomposée: pré-remplissage, décodeur, transfert de KV via NIXL, routeur.
-- Nombre de conditions dans lesquelles la désagrégation ne porte pas ses fruits (indications courtes, sorties courtes).
-- Distinguer NVIDIA Dynamo (stack-above) de llm-d (Kubernetes-native) et correspondre chacun à un contexte opérationnel.
+- Expliquer pourquoi les précharges et les décompressions nécessitent des GPU différentes, et quantifier les pertes causées par le mélange.
+- 绘制分离架构:预填充池、解码池、通过NIXL 传输 KV的链路,以及路由器──
+- Il est également possible de décrire les conditions de la mise en œuvre de la structure de l'entreprise.
+- 区分 NVIDIA Dynamo (位于服务之上) avec llm-d (Kubernetes 原生),并将两者匹配到适当运维环境──
 
-## Le problème
+## 问题(Le problème)
 
-Vous exécutez Llama 3.3 70B sur 8 H100. Sous une charge de travail mixte (longues demandes + courtes sorties), les GPU sont inactifs pendant le décode parce que la plupart du calcul a été dépensé sur le pré-remplissage. Sous une charge de travail différente (courts demandes + longues demandes), il se passe le contraire.
+Vous êtes en train de travailler sur 8 blocs H100 Llama 3.3 70B. Pour les longs propositions de mots de compression, la plupart des calculs se produisent au cours de la phase de pré-compression, la GPU apparaît pendant le décompression. Pour les autres types de travaux, c'est-à-dire les longs propositions de mots de compression, la situation est inverse.
 
-L'impact budgétaire: 20 à 40% du temps de la GPU est gaspillé sur la mauvaise ressource. Vous achetez un calcul H100 pour exécuter le décodeur lié à la mémoire, ou achetez une bande passante H100 HBM pour exécuter le préchargement lié au calcul.
+L'impact sur le budget est que: 2040% du temps de la GPU est gaspillé sur des ressources non correspondantes. Vous achetez H100 avec des capacités de calcul limitées, mais avec des décocs de stockage limités; ou achetez H100 avec une bande passante HBM, mais avec des charges de calcul limitées.
 
-La désagrégation divise le pré-remplissage et le décodeur en pools séparés de taille pour chaque goulot d'étranglement.
+Le dépôt de la réserve de données est effectué en fonction de la taille de la réserve de données.
 
-## Le concept
+## 概念(Le concept)
 
-### Pourquoi les écarts de contrôle diffèrent
+### Pourquoi les goulots d'étranglement diffèrent-ils ?
 
-**Prefill** exécuter le transformateur sur le prompt d'entrée complet dans un avant. Les multiplications de matrice dominent; en fonction de l'informatique. H100 FP8 donne ~ 2000 TFLOPS de débit utile. L'efficacité du lot est bonne  un avant traite de nombreux jetons.
+**预填充（prefill）**En effet, le système de transformation est un système de transformation de la structure de la structure de l'élément de transformation.
 
-**Decode** générer un jeton à la fois, en lisant les poids complets à chaque itération. La mémoire-largeur de bande est limitée. HBM3 donne ~ 3 TB/s. L'efficacité du lot est bonne uniquement à haute simultanéité  les poids lus amortize à travers le lot.
+**解码（decode）**Chaque fois que l'on génère un mot, chaque génération reçoit le poids total.
 
-Leur colocation: vous achetez des GPU optimisées pour les deux. H100 est bon pour les deux mais coûte le même en tous les cas. À l'échelle, vous voulez un bassin de pré-remplissage sur H100 / calcul-cheveux; décodeur bassin sur H200 / mémoire-cheveux, ou avec quantification agressive.
+Pour les combiner, il faut acheter des GPU pour les deux. Les deux aspects sont bons, mais peu importe où ils sont utilisés, le prix est le même. Après une augmentation de la taille, vous souhaitez précharger la pile en utilisant la H100 et la capacité de calcul forte de la configuration, décoder la pile en utilisant la H200 et la réserve de ressources de stock forte de la configuration, ou en utilisant la quantification plus active.
 
-### L'architecture
+### 架构(L'architecture)
 
 ```
             ┌──────────────┐
-  Request → │    Router    │ ───────────────────────┐
+  请求 →    │    路由器    │ ───────────────────────┐
             └──────┬───────┘                        │
                    │                                │
-                   ▼ (prompt only)                  │
-            ┌──────────────┐    KV cache    ┌───────▼──────┐
-            │ Prefill pool │ ─── NIXL ────► │ Decode pool  │
-            │  (compute)   │                │  (memory)    │
+                   ▼（仅提示词）                    │
+            ┌──────────────┐    KV 缓存     ┌───────▼──────┐
+            │   预填充池   │ ─── NIXL ────► │    解码池    │
+            │ （计算密集） │                │ （内存密集） │
             └──────────────┘                └──────┬───────┘
-                                                   │ tokens
+                                                   │ 词元
                                                    ▼
-                                                 Client
+                                                 客户端
 ```
 
-NIXL est le transport internode de NVIDIA. Utilise RDMA/InfiniBand quand il est disponible, TCP fallback autrement. La latence de transfert est réelle  typiquement 20-80 ms pour le cache KV d'un prompt 4K-token sur 70B FP8.
+NIXL est le mécanisme de transmission entre les points de NVIDIA. Il existe des RDMA/InfiniBand qui les utilisent, sinon ils reviennent à TCP. Le délai de transmission est inégal: pour les modèles 70B FP8, le KV de KV 缓存 nécessite généralement 2080ms.
 
-### Dynamo contre Illm-d
+### Dynamo et llm-d
 
-**NVIDIA Dynamo**(annonce de la CGD 2025, 1.0 GA):
-- Assise au-dessus de VLLM, SGLang, TRT-LLM en tant qu'orchestre.
-- Le profilateur de planificateur mesure la charge de travail, le planificateur de SLA configure automatiquement les ratios de pré-remplissage: décode.
-- Le noyau de rouille, l'extensibilité de Python.
-- Gains de débit: NVIDIA rapporte 6x pour DeepSeek-R1 MoE sur GB200 NVL72 + Dynamo dans le régime de latence moyenne (developer.nvidia.com, 2025-06); les rapports communautaires de "jusqu'à 30x" sur les piles complètes Blackwell + Dynamo + DeepSeek-R1 manquent d'une seule source primaire et devraient être traités comme directionnels.
-- GB300 NVL72 + Dynamo: jusqu'à 50 fois le débit MoE par rapport à Hopper par page de produit Dynamo (développer.nvidia.com, non daté).
+**NVIDIA Dynamo**(GTC 2025  édition 1.0 officiellement disponible):
+- 作为编排器运行在 vLLM、SGLang 和 TRT-LLM 之上──
+- Planner Profiler  mesures de travail, charge de travail, SLA Planner Automatique de configuration pré-remplissage et décomposition proportion
+- 核心使用 Rust,并支持 Python 扩展──
+- 吞吐量增益:NVIDIA 报告 DeepSeek-R1 MoE 在 GB200 NVL72 + Dynamo 上、中等延迟区间内提升 6 倍(developer.nvidia.com,2025-06);社区关于完整Blackwell + Dynamo + DeepSeek-R1 服务最高 30 倍报告缺少单一一手来源,应视为趋势性描述──
+- GB300 NVL72 + Dynamo: selon Dynamo 产品页面(developer.nvidia.com,未注明期),MoE 吞吐量相比Hopper最高提升 50 倍。
 
-**llm-d**(Red Hat + AWS, natif de Kubernetes):
-- Remplissez / décodez / routeur en tant que services Kubernetes indépendants.
-- HPA par rôle avec des signaux de profondeur de file d'attente (préchargement) / utilisation KV (décodage).
-- `topologyConstraint packDomain: rack`les paquets de pré-remplissage+décodage cliques sur le même rack pour le transfert de KV à haute bande passante.
-- Ilm-d 0.5 (2026): déchargement hiérarchique de KV, routage LoRA conscient du cache, réseautage UCCL, échelle à zéro.
+**llm-d**(Red Hat + AWS, Kubernetes 原生):
+- 预填充、解码和路由器分别作为独立 Kubernetes Service──
+- 按角色配置 HPA,预填充使用队列深度信号,解码使用 KV利用率信号──
+- `topologyConstraint packDomain: rack`Le préchargement et le décompte des exemples seront concentrés sur la même planche, afin de réaliser un transfert KV à haut bande passante.
+- Ilm-d 0.5(2026):分层 KV 卸载、缓存感知 LoRA 路由、UCCL 网络、缩容到零──
 
-Utilisez Dynamo si vous voulez un orchestrateur géré par la pile, ou llm-d si vous voulez des primitifs natifs Kubernetes et engagés dans l'écosystème CNCF.
+Si vous souhaitez utiliser un ordinateur de gestion situé sur le service, choisissez Dynamo. Si vous souhaitez utiliser les capacités de base de la vie de Kubernetes, vous avez décidé de mettre en place un système de gestion de la vie de la CNCF.
 
-### Économie
+### 经济性 (économie)
 
-Composite interne (pas une seule étude de cas publiée  ancrage d'ordre de grandeur):
+内部 résultat global, non seulement un cas publié, mais uniquement en référence quantitative:
 
-- 2 millions de dollars par an sont dépensés pour les portions en collage.
-- Passer à désagrégé avec Dynamo.
-- Le même volume de demande, le même SLA de latence P99.
-- Économies déclarées: $600K–$800 000 par an (30% à 40% de réduction).
-- Pas de matériel nouveau.
+- Les dépenses de travail et de formation sont estimées à 2 millions de dollars par an.
+- 切换为使用 动态的分离式服务──
+- La demande de réponse est toujours en cours.
+- 报告的节省为每年 $600K–$800 000 et une diminution de 30 à 40%
+- Il n'y a pas de nouveaux appareils.
 
-Nous synthétisons ce chiffre à partir de plusieurs divulgations de clients plutôt qu'une seule étude de cas citable; le point de données publié le plus proche est le TTFT 2x plus rapide de Baseten / 61% de débit plus élevé avec le routage Dynamo KV (baseten.co, 2025-10), et la projection de VAST + CoreWeave de 60130% de jetons / $ de plus à 4060% KV taux de succès (vastdata.com, 2025-12). Les économies sont dues à la taille correcte de chaque piscine; les charges de travail lourdes à remplir en pré-emplacement (RAG avec préfixes 8K+) bénéficient davantage que les charges équilibrées.
+Ce chiffre, dérivé de l'ensemble des informations communiquées par plusieurs clients, n'est pas un seul cas. Le point de données public le plus proche est: Baseten utilise Dynamo KV 路由后,TTFT accélère 2 fois, la débit augmente de 61%; baseten.co,2025-10); VAST + CoreWeave prévoit que, au KV, le taux de résultat est de 4060% et que le nombre de mots disponibles pour chaque dollar augmente de 60130%.
 
-### Lorsque ne pas être décomposé
+### 何时不应分离 (Quand ne pas être décomposé)
 
-- Les impôts < 512 jetons et les sorties < 200 jetons: l'impôt sur les transferts domine les gains.
-- Petit cluster (< 4 GPU): insuffisante diversité de piscine.
-- L'équipe ne peut pas exploiter deux pools GPU avec une mise à l'échelle par rôle: Dynamo aide mais pas triviellement.
-- Aucun tissu RDMA: la taxe de transfert TCP est plus lourde.
+- 提示词少于512词元,且输出少于200词元:传输开销超过收益──
+- 型集群 ((<4 块 GPU): ne peut pas former assez de ressources disponibles
+- L'équipe ne peut pas gérer les deux GPU autonomes, mais ce n'est pas facile à transporter.
+- 没有 RDMA 网络:TCP 的传输开销更高──
 
-### Le routeur s'intègre à la phase 17 · 11
+### 路由器与阶段 17 · 11 的集成(Le routeur s'intègre à la phase 17 · 11)
 
-Les routeurs désagrégés sont conscients du cache KV (phase 17 · 11). Une demande atterrit sur le pool de décode contenant son préfixe  si aucune correspondance, il déplace préfill → décode.
+Les requêtes seront soumises à la capacité de déchiffrement de son précédent; si elles ne correspondent pas, elles seront ensuite remplies à l'avance.
 
-### Le MoE sur Blackwell est où les chiffres réels sont
+### Le MoE de Blackwell est le nombre réel.
 
-Le routage expert MoE est lourd en calcul sur le pré-remplissage mais lourd en mémoire sur le décodeur (caches experts), de sorte que la désagrégation est une double victoire. Le modèle frontalier de 2026 est le modèle dominant MoE (DeepSeek-V3, futures variantes GPT-5).
+GB300 NVL72 + Dynamo comparé à Hopper 基准, montre 50 fois plus de MoE 吞吐量──MoE 专家路由在预填充阶段偏重计算,在解码阶段偏重内存(专家缓存), de sorte que la séparation de l'architecture peut optimiser simultanément les deux aspects──2026
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-Les chiffres de référence dérivent  NVIDIA et la pile d'inférence publient des résultats mis à jour chaque trimestre.
+基准数字会变化,NVIDIA 和推理服务 季度都会发布更新结果──引用 引用 引用 引用 引用 引用
 
-- DeepSeek-R1 sur GB200 NVL72 + Dynamo: ~6x débit par rapport à la ligne de base dans le régime de latence moyenne (developer.nvidia.com, 2025-06); les revendications communautaires "jusqu'à 30x" sur les piles Blackwell + Dynamo complètes sont des agrégats directionnels sans source primaire unique.
-- GB300 NVL72 + Dynamo: jusqu'à 50 fois le débit MoE par rapport à Hopper (développer.nvidia.com, non daté).
-- Ancrage d'épargne (composite interne, pas une seule étude de cas): $600-800K/year off a $2 millions de dépenses annuelles à un taux constant de SLA.
-- Le seuil de désagrégation: les commandes > 512 jetons + les sorties > 200 jetons.
-- Transfert de KV par NIXL: 20 à 80 ms pour KV 4K-prompt sur 70B FP8.
+- GB200 NVL72 + Dynamo 上的DeepSeek-R1:中等延迟区间内,相比基准吞吐量约提升6倍(developer.nvidia.com,2025-06);社区对完整Blackwell + Dynamo 服务最高30倍的说法是趋势性汇总,缺少单一手来源──
+- GB300 NVL72 + Dynamo:相比Hopper,MoE 吞吐量最高提升 50 倍(developer.nvidia.com,未注明期)
+- 省参考值,内部综合结果而非单个案例: dans le cas où le SLA ne change pas, de chaque année $2M 支出中节省 $600 à 800K.
+- Répartition de la valeur:提示词 >512 词元,且输出 >200 词元。
+- 通过 NIXL 传输 KV:70B FP8 模型上,4K 提示词的 KV 传输需要 2080ms──
 
 ```figure
 prefill-decode-split
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Simulation de la portion coloquée par rapport à celle désagrégée.
+`code/main.py`• la comparaison entre la partition et le service séparé, le rapport de la partition et le rapport de la partition, le rapport de la partition et le rapport de la partition;
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-disaggregation-decider.md`- compte tenu de la charge de travail et du cluster, décide de découpler ou non.
+本课产 出 `outputs/skill-disaggregation-decider.md` Il est déterminé si l'adoption d'une structure séparée est basée sur la charge de travail et le groupe de travail.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`À quelle longueur rapide la désagrégation va-t-elle surpasser la colocation ?
-2. Conceptualiser le pool de pré-remplissage et le pool de décode pour un service RAG avec un préfixe P99 de longueur 8K, sortie 300.
-3. Dynamo vs llm-d: choisissez un magasin pur Kubernetes sans préférence pour le temps d'exécution Python.
-4. Comptez le coût de transfert de KV: 4K préchargement sur 70B FP8 = ~ 500 MB KV. À RDMA 100 GB/s, transfert = 5 ms. À TCP 10 GB/s = 50 ms. Qu'est-ce qui compte pour votre SLA?
-5. Comment la désagrégation se comporte-t-elle avec le MoE qui active différents experts par jeton ?
+1. 运行  référencement`code/main.py`                                                                                                                                                                                                                                                              
+2. Pour P99 pré longueur de 8K 输出 de 300 词元 RAG 服务设计预填池和码池──
+3. Pour utiliser complètement Kubernetes, pour Python, il n'y a pas de meilleur équipe, choisissez un parmi Dynamo et llm-d.
+4. 计算 KV 传输成本:70B FP8 上的4K 预填充 = 约500 MB KV──RDMA 100 GB/s 下,传输 = 5ms;TCP 10 GB/s 下 = 50ms──哪个会影响你的SLA?
+5. Le MoE 专家路由会改变 KV 访问模式―― si le MoE pour chaque mot activé différents spécialistes, comment se démarque le démarrage ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Disaggregated serving | "split prefill/decode" | Separate GPU pools for each phase |
-| NIXL | "NVIDIA transport" | Dynamo's inter-node KV transfer (RDMA/TCP) |
-| NVIDIA Dynamo | "the orchestrator" | Stack-above coordinator for vLLM/SGLang/TRT-LLM |
-| llm-d | "Kubernetes native" | Red Hat + AWS K8s disaggregated stack |
-| Planner Profiler | "Dynamo auto-config" | Measures workload, configures pool ratios |
-| SLA Planner | "Dynamo policy" | Auto-rate-matches prefill:decode to meet SLOs |
-| `packDomain: rack` | "llm-d topology" | Pack prefill+decode on same rack for fast KV |
-| UCCL | "unified collective" | llm-d 0.5 networking layer for scale-to-zero |
-| MoE expert routing | "expert per token" | DeepSeek-V3 pattern; disaggregation helps |
+| 分离式服务（Disaggregated serving） | “拆开预填充与解码” | 为两个阶段使用独立 GPU 池 |
+| NIXL | “NVIDIA 传输” | Dynamo 的节点间 KV 传输机制（RDMA/TCP） |
+| NVIDIA Dynamo | “编排器” | 位于 vLLM/SGLang/TRT-LLM 之上的协调器 |
+| llm-d | “Kubernetes 原生” | Red Hat + AWS 的 K8s 分离式服务栈 |
+| Planner Profiler | “Dynamo 自动配置” | 测量工作负载，配置资源池比例 |
+| SLA Planner | “Dynamo 策略” | 自动匹配预填充与解码速率，以满足 SLO |
+| `packDomain: rack` | “llm-d 拓扑” | 将预填充与解码放在同一机架，以加快 KV 传输 |
+| UCCL | “统一集合通信” | llm-d 0.5 中支持缩容到零的网络层 |
+| MoE 专家路由（MoE expert routing） | “逐词元选择专家” | DeepSeek-V3 的模式，分离架构有助于优化 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [NVIDIA — Introducing Dynamo](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
-- [TensorRT-LLM Disaggregated Serving blog](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
-- [llm-d GitHub](https://github.com/llm-d/llm-d)
-- [llm-d 0.5 release notes](https://github.com/llm-d/llm-d/releases)
+- [NVIDIA：Dynamo 简介](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
+- [NVIDIA：在 Kubernetes 上部署分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
+- [TensorRT-LLM 分离式服务博客](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
+- [llm-d 的 GitHub 仓库](https://github.com/llm-d/llm-d)
+- [llm-d 0.5 发布说明](https://github.com/llm-d/llm-d/releases)

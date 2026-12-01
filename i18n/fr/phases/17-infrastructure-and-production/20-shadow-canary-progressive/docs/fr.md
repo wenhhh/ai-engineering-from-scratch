@@ -1,134 +1,134 @@
-# Traffic d'ombre, déploiement des Canaries et déploiement progressif des LLM
+# Le projet de loi sur les droits de l'homme (LLM) est une initiative de la Commission européenne pour la promotion de la justice et de la justice.
 
-> Les déploiements de LLM combinent les parties les plus difficiles du déploiement de logiciels: aucun test unitaire, modes de défaillance diffuse, signaux retardés. La séquence est (1) mode ombre  répétition de demandes de prod à un modèle candidat, journal, comparer avec zéro impact utilisateur; détecte des problèmes de distribution évidents mais n'est pas une garantie de qualité; (2) déploiement canarien  déplacement progressif du trafic 10% → 25% → 50% → 75% → 100% avec des portes à chaque étape; suivi des percentiles de latence, coût / demande, taux d'erreur / refus, distribution de longueur de sortie, taux de retour d'utilisateur; (3) test A / B pour différentes alternatives après la stabilité confirmée. Le non-déterminisme est irréductible  jusqu'à 15% de variation de précision sur les circuits avec des entrées identiques en raison de la non-associativité du GPU FP plus la variance de la taille du lot. Le coût est variable, pas constante  un modèle de 20% peut être 3 fois plus cher par appel. La vitesse de retour est décisive: si le retour nécessite un redéploiement, vous êtes trop lent. Politique de vie dans la configuration/drapeau; modèle de vie dans le registre avec les digests collés; retour = politique de retour + seuil de retour + pin ancien modèle en quelques secondes.
+> LLM a publié une revue de la partie la plus difficile de la déploiement logiciel: sans unité de test, mode d'échec de dispersion de signal. Le processus est: 1) mode ombre, reproduire la demande de production au modèle candidat, enregistrer et comparer les résultats, sans affecter l'utilisateur; il peut détecter des problèmes de distribution évidents, mais ne garantit pas la qualité. 2) Kincéros a publié un déploiement de logiciel, en fonction de 10% → 25% → 50% → 75% → 100% de flux de changement progressif, chaque étape étant interdite, le suivi du retard de déploiement, le coût de chaque demande, le coût de l'erreur et le taux de refus, la distribution de sortie et le taux d'utilisation. 3) Il faut une stabilité, une vérification de la valeur de la réserve des différences évidentes, mais pas une incertitude totale: GPU ne peut pas répondre à l'ancienne loi, le même effet de la mise en œuvre, la mise en œuvre de la même méthode, la mise en œuvre de la même méthode, le changement de la vitesse, même, même que les changements de décomposition, même taux de décomposition, même taux de rotation, même que les changements de rotation, de rotation, de rotation, de rotation, de rotation, de rotation, de rotation, de rotation, de rotation, de rotation, etc.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy canary-progression simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 21 (A/B Testing)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的金丝雀推进模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 21（A/B 测试）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Distinguer le mode ombre (comparaison à impact zéro), canarien (traffic en direct progressif) et A/B (comparaison confirmée par la stabilité).
-- Enumérer cinq mesures canaries spécifiques au LLM (latérance, coût/demande, erreur/déni, distribution de la longueur de sortie, rétroaction des utilisateurs).
-- Expliquez pourquoi le non-determinisme de la LLM (jusqu'à 15%) modifie ce que signifie "stable" dans un déploiement.
-- Conceptez un chemin de retour qui prend des secondes (flip de politique) et non des heures (réploiement).
+- 区分影子模式 (→ L'utilisation de la vidéo)                                                                                                                                                                                                                                                        
+- 列出五项 LLM                                                                                                                                                                                                                                                            
+- Expliquer pourquoi l'incertitude de la LLM (jusqu'à 15%) a changé le sens de la publication.
+- Œuvrer à la mise en œuvre de la stratégie de changement, plutôt que de la réimplanter en quelques secondes.
 
-## Le problème
+## 问题(Le problème)
 
-Vous expédez un nouveau modèle. Les évaluations hors ligne montrent une augmentation de 3% de précision. Vous le redistribuez dans la production. En 24 heures, le coût est en hausse de 40%, les pouces des utilisateurs sont en hausse de 8%, trois billets de clients rapportent " réponses étranges. " Vous retournez. Rédéployer prend 3 heures. Votre week-end est ruiné.
+Vous avez publié un nouveau modèle. Les avis de l'offre montrent une augmentation de 3% du taux de précision, donc il est directement activé dans la production.
 
-Chaque élément de cela était évitable. Le mode ombre aurait saisi le 40% de hausse des coûts avant que n'importe quel utilisateur ne le voie. Canary aurait arrêté à 10% lorsque les pouces vers le bas se déplaçaient. Le retour du drapeau politique aurait pris 30 secondes. La discipline est ce qui comble le fossé entre "les évaluations hors ligne semblent bonnes" et "les utilisateurs réels sont heureux".
+Ces situations peuvent être évitées. Le modèle d'ombre peut augmenter de 40% avant que n'importe quel utilisateur voit le nouveau modèle; le modèle de météo peut être mis en place à 10%; le processus de mise en place du roulement ne prend que 30 secondes.
 
-## Le concept
+## 概念(Le concept)
 
-### Mode d'ombre
+### Mode de l'ombre
 
-Le candidat reçoit les mêmes demandes que la production; les sorties sont enregistrées, et non retournées aux utilisateurs.
+Le modèle candidat reçoit la même demande que le modèle de production; il ne reçoit que des données, ne renvoie pas à l'utilisateur, et n'affecte donc pas l'utilisateur.
 
-- Contenu de la production (différence par rapport à la production).
-- Compte des jetons (delta de coût).
-- La latence.
-- Le refus et l'erreur.
+-  différence de production et de production 
+- Quantité de mots, utilisés pour calculer les différences de coûts.
+- Je suis en retard.
+- 拒答与错误──
 
-Les prises: augmentation des coûts, régressions de longueur, changements évidents de refus, erreurs difficiles. N'attrape pas: les utilisateurs de delta de qualité perçoivent. L'ombre est un test de fumée, pas un test de qualité.
+Il peut détecter des coûts, des détériorations de longueur, des changements de réponse évidents et des erreurs de fonctionnement évidentes, mais ne peut pas détecter les différences de qualité que l'utilisateur peut percevoir.
 
-### Déploiement des Canaries
+### Le lancement de la campagne "Canary"
 
-Décalage progressif du trafic avec les portes. Progression typique: 1% → 10% → 25% → 50% → 75% → 100%.
+Dans le cadre de la mise en œuvre de la loi sur les droits de douane, les États membres doivent être tenus de respecter les règles de douane.
 
-1. **Latency percentiles** P50, P95, P99. violation: le canary a un P99 > 1,5 fois le niveau de référence.
-2. **Cost per request** mixte $. Violation: > 20% au-dessus de la ligne de départ.
-3. **Error / refusal rate**5xx plus des refus explicites.
-4. **Output length distribution** moyenne + P99. Violation: déplacement de distribution.
-5. **User-feedback rate**- Les dépôts de billets.
+1. **延迟分位数（latency percentiles）**P50、P95、P99。 non-conformément aux règles:
+2. **每请求成本（cost per request）**Le coût de la vente est de 20% ou plus.
+3. **错误与拒答率（error / refusal rate）**5xx 加显然拒答──违规条件: atteindre le niveau de base 2 fois──
+4. **输出长度分布（output length distribution）**La valeur moyenne et la P99♦ contre-conditions: distribution évoluée
+5. **用户反馈率（user-feedback rate）**• les conditions de travail et de soumission: atteindre 1,5 fois le niveau de base
 
-### Le non-déterminisme est la nouvelle variance
+### Non-déterminisme est la nouvelle variance)
 
-Les entrées identiques produisent des sorties non identiques.
+Les mêmes entrées produisent des sorties différentes.
 
-- Non-associativité de la GPU FP (ordre de réduction du point flottant varie selon le lot).
-- Variance de taille de lot (même indication dans un lot de 128 contre un lot de 16).
-- Prise d'échantillons (température > 0).
+- Le GPU 浮点运算不满足结合律, différentes batches de浮点归约顺序不同.
+- 批大小变化, la même proposition word peut se trouver dans 128 请求或 16 请求的批次中.
+- La température est supérieure à 0.
 
-Mesurée: jusqu'à 15% de variation de précision en fonction des ensembles d'évaluation identiques. "Stable" dans un déploiement signifie que les mesures sont dans la variance attendue, pas identique à la ligne de base.
+Les résultats de la mesure montrent que, sur le même ensemble d'évaluations, les taux de précision entre les différentes opérations varient jusqu'à 15%[6]. La stabilité des émissions signifie que l'indicateur est dans la gamme de variations prévue, et non totalement identique à la base de référence[6].
 
-### Le coût est variable
+### 成本是变量(Le coût est une variable)
 
-Un modèle de 20% peut être 3 fois plus cher par appel. Le coût/la demande est l'une des cinq portes.
+Le modèle est bon à 20%, mais chaque utilisation peut coûter 3 fois le coût de chaque demande est l'un des cinq.
 
-### Le Rollback est l'arme.
+### Le retour est l'arme.
 
-- Flag de politique (système de flag de fonctionnalité): pourcentage de décalage en configuration; prend des secondes.
-- Pinning du modèle (digestation du registre): le modèle en pin ne s'améliore pas automatiquement.
-- Retour = renverser le drapeau + régler le digeste fixe à l'ancien.
+- 策略开关(功能开关系统): % de modification de la configuration, quelques secondes à la fin.
+- 模型固定(注册表摘要): le modèle fixe ne sera pas automatiquement mis à niveau.
+- 回滚 = 恢复开关 + 将固定摘要设回上一版本──应花几秒,而不是几小时──
 
-Si votre pile doit être réaffectée, réparez-la avant de le faire.
+Si votre service doit être réimplanté pour revenir en arrière, vous devriez d'abord réparer ce point, et recommencer à le publier.
 
-### Les outils
+### 工具(outils)
 
-**Argo Rollouts**- Je suis là .**Flagger** Contrôleurs de livraison progressifs Kubernetes. Intégrés à l'itinéraire pondéré Istio/Linkerd.
+**Argo Rollouts**- Je suis là .**Flagger**Le système de contrôle de livraison est un système de contrôle de livraison de données.
 
-**Istio weighted routing** Partage du trafic au niveau du réseau de service.
+**Istio 加权路由（Istio weighted routing）**: dans le service réseau à niveau séparer le flux.
 
-**KServe / Seldon Core** modèle servant avec canary intégré.
+**KServe / Seldon Core**:内置金丝雀能力的模型服务──
 
-**Feature flags**LaunchDarkly, Flagsmith, Désactiver.
+**功能开关（feature flags）**Lancement:Darkly、Flagsmith、Unleash──切换策略,无需重新部署──
 
-### Cadence des métriques
+### Indice de fréquence de contrôle
 
-Les portes canaries vérifient toutes les 5 à 15 minutes selon le volume de trafic. 1% du trafic avec 10 req / min donne 50 à 150 points de données par fenêtre  suffisamment pour la latence mais bruyant pour les commentaires des utilisateurs. 10% donne ~ 10 fois plus. Les progrès doivent faire une pause suffisamment longue pour accumuler suffisamment d'échantillons à chaque étape.
+Selon la taille du flux, chaque 515 min une fois de vérification est effectuée à 1% des 1000 requêtes par minute (c'est-à-dire 10 requêtes par minute pour entrer dans le flux) par exemple, chaque fenêtre de 515 minutes a 50150 points de données; suffisamment pour évaluer le retard, mais les utilisateurs contre le bruit sont plus grands.
 
-### L'étape A/B est facultative
+### A/B 步骤可选(La étape A/B est facultative)
 
-Si le nouveau modèle est nettement différent (comportement différent, courbe de coût différente, ton différent), A/B test à 50% après le passage des canaries.
+Si le nouveau modèle est nettement différent, par exemple comportement, courbe de coûts ou changement de langage, il faut effectuer des tests A/B à 50% de trafic après le passage de Kinshasa. Si c'est simplement une version améliorée du même comportement, il peut être directement progressé à 100% après le passage de Kinshasa.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-- Progression canarienne: 1% → 10% → 25% → 50% → 75% → 100%.
-- Plafond de non-determinisme: jusqu'à 15% de variance de fonctionnement à fonctionnement sur les entrées identiques.
-- Cinq indicateurs canariens: latence, coût, erreur/réjection, durée de sortie, rétroaction de l'utilisateur.
-- Portée de coût: > 20% au-dessus de la ligne de référence est une violation.
-- - Des secondes, pas des heures.
+- Pour les personnes âgées de moins de 15 ans, la réduction de la charge de travail est de 1%.
+- Limites de non-certainty: les mêmes entrées varient de 15% au plus entre les différentes opérations.
+- 五项金丝雀指标:延迟、成本、错误与拒答、输出长度、用户反──
+- 成本门禁:比基准高20%以上即违规──
+- Quelques secondes, pas quelques heures.
 
 ```figure
 i4-canary-ramp
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Simulation d'un déploiement canarien avec régressions injectables.
+`code/main.py`• la publication de la déclaration de régularisation, la publication du rapport à quel stade la mise en place de la loi a été arrêtée, ainsi que la publication de la loi de régularisation;
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-rollout-runbook.md`. Compte tenu du modèle candidat, de la ligne de base et de la tolérance au risque, le plan de conception est shadow→canary→100%.
+本课产 出 `outputs/skill-rollout-runbook.md` Il est basé sur le modèle de candidature, le principe de base et la tolérance au risque, la conception des ombres →
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Une régression des coûts de 25%.
-2. Votre nouveau modèle a un gain de précision de 3% hors ligne mais le coût/demande est de +18%.
-3. Conceptez un roulement qui prend moins de 60 secondes de bout en bout.
-4. Le non-determinisme montre ±7% sur votre évaluation.
-5. Le mode ombre a une hausse de 40% avant le canary.
+1. 运行  référencement`code/main.py`En quel temps le prix de la réparation s'arrête-t-il ?
+2. Le taux de précision des nouveaux modèles a augmenté de 3%, mais le coût par demande a augmenté de 18%.
+3. Œuvre de conception à la fin en moins de 60 secondes, liste des infrastructures nécessaires 
+4. Vos évaluations montrent une incertitude de ±7%... comment définir un taux d'incertitude pour éviter les erreurs ?
+5. Le modèle de l'ombre a été introduit dans le cinéma avant de découvrir 40% de croissance de la production.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Shadow mode | "duplicate to new" | Zero-impact send-to-candidate for logging |
-| Canary | "progressive traffic" | Gradual user-exposed rollout with gates |
-| Gates | "rollout checks" | Metric thresholds that block progression |
-| Non-determinism | "LLM variance" | Irreducible run-to-run differences |
-| Policy flag | "flag flip rollback" | Config-level rollback, seconds not hours |
-| Model pin | "registry digest" | Immutable reference to a model version |
-| Argo Rollouts | "K8s progressive" | Kubernetes-native canary/rollback controller |
-| KServe | "inference K8s" | Model serving with canary primitives |
-| Istio weighted | "mesh split" | Service-mesh traffic splitter |
+| 影子模式（Shadow mode） | “复制给新版本” | 将请求发给候选版本用于记录，不影响用户 |
+| 金丝雀（Canary） | “渐进流量” | 在门禁约束下逐步向用户发布 |
+| 门禁（Gates） | “发布检查” | 阻止继续推进的指标阈值 |
+| 非确定性（Non-determinism） | “LLM 波动” | 无法彻底消除的跨运行差异 |
+| 策略开关（Policy flag） | “切开关回滚” | 配置层回滚，耗时几秒而非几小时 |
+| 模型固定（Model pin） | “注册表摘要” | 对模型版本的不可变引用 |
+| Argo Rollouts | “K8s 渐进发布” | Kubernetes 原生金丝雀与回滚控制器 |
+| KServe | “推理 K8s” | 提供金丝雀基础能力的模型服务 |
+| Istio 加权路由（Istio weighted） | “网格分流” | 服务网格流量拆分器 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [TianPan — Releasing AI Features Without Breaking Production](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
-- [MarkTechPost — Safely Deploying ML Models](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
-- [APXML — Advanced LLM Deployment Patterns](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
-- [Argo Rollouts docs](https://argo-rollouts.readthedocs.io/)
-- [Flagger docs](https://docs.flagger.app/)
+- [TianPan：在不破坏生产环境的前提下发布 AI 功能](https://tianpan.co/blog/2026-04-09-llm-gradual-rollout-shadow-canary-ab-testing)
+- [MarkTechPost：安全部署机器学习模型](https://www.marktechpost.com/2026/03/21/safely-deploying-ml-models-to-production-four-controlled-strategies-a-b-canary-interleaved-shadow-testing/)
+- [APXML：高级 LLM 部署模式](https://apxml.com/courses/mlops-for-large-models-llmops/chapter-4-llm-deployment-serving-optimization/advanced-llm-deployment-patterns)
+- [Argo Rollouts 文档](https://argo-rollouts.readthedocs.io/)
+- [Flagger 文档](https://docs.flagger.app/)

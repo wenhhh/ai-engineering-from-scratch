@@ -1,130 +1,130 @@
-# L'application de la loi sur les droits de propriété intellectuelle et les droits de propriété intellectuelle
+# MLL 多区域 服务与 KV 缓存局部性(Multi-Région MLL Serving et KV Cache Localité)
 
-> L'équilibrage de la charge en round-robin est activement nocif pour l'inférence de la MLL en cache. Une demande qui ne débarque pas sur le nœud contenant son préfixe paie le coût de remplissage complet  environ 800 ms à P50 sur une longue demande par rapport à ~80 ms avec un cache hit. En 2026, le modèle de production est un routeur conscient du cache (vLLM Router in Rust, llm-d router) qui consomme des événements de cache KV et des routes sur le préfixe-hash match. Des recherches récentes (GORGO) font de la latence réseau interrégionale un terme explicite dans l'objectif de routage. Les offres commerciales d'"inférence transregionale" (inférence transregionale Bedrock, passerelles multi-cluster GKE) traitent l'inférence comme opaque  elles gèrent la disponibilité, pas le TTFT. JPMorgan et la Mayo Clinic ont fait une défaillance de l'East-1 en novembre 2024 à 22 minutes. La réalité de la DR: 32% des échecs de la DR LLM sont dus à ce que les équipes aient sauvegardé des poids mais ont oublié des fichiers de jeton ou des configurations de quantification.
+> L'équilibre de charge de la demande de roulement (Route-robin load balancing) va directement nuire à la capacité de stockage de la RLM 推理. La demande n'est pas tombée à l'étape précédente de la RLM 推理. Il faut payer le coût de remplissage complet: P50 de P50 d'environ 800 ms, RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RLM de RL de RLM de RL de RLM de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RL de RM de RL de
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy prefix-cache-aware router simulator)
-**Prerequisites:** Phase 17 · 04 (vLLM Serving), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化前缀缓存感知路由模拟器)
+**Prerequisites:** 阶段 17 · 04（vLLM 服务，vLLM Serving）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez pourquoi les ruptures de balance de charge en rouleau ont mis en cache l'inférence et quantifiez la sanction TTFT.
-- Diagramme d'un routeur conscient du cache: entrées (événements de cache KV), algorithme (partie de préfixe-hash), coupe-coupe (utilisation de GPU).
-- Nombre du pilote d'échec de DR de 32% pour les LLM (fichiers de jetonnisation manquants / configurations de quantification) et indiquez une liste de contrôle de DR de trois fichiers.
-- Distinguer les offres commerciales trans-régionales (Bedrock CRI, GKE Multi-Cluster Gateway) de l'itinérance KV.
+- 解释轮询均衡为何破坏缓存推理,并量化 TTFT 代价──
+- 绘制缓存感知路由器:输入 KV 缓存事件, algorithme为前哈希匹配,平局时按GPU利用率选择──
+- Il a été précisé que 32% des causes de défaillance de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion
+- 区分商业跨区域服务(Bedrock CRI、GKE Multi-Cluster Gateway) et KV 感知路由──
 
-## Le problème
+## 问题背景 (le problème)
 
-Votre service fonctionne dans US-East-1, US-West-2 et eu-West-1. Vous mettez un ALB devant avec round-robin. Le taux de préfixe cache de la production diminue à 8%. TTFT P50 triplé. Vos journaux vLLM montrent que chaque demande est payante le coût de remplissage complet.
+服务运行于美国东部-1,美国西部-2,欧西部-1,前面放放轮询 ALB――生产前缓存命中率降至8%,TTFT P50 增至三倍,vLLM 日志显示每请求都承担完整预填成本――
 
-Le round-robin est optimal pour les services sans état. L'inference LLM est stateful par conception  le cache KV encode tout ce que le modèle a vu.
+La demande de renseignements est adaptée au service sans état, mais la loi de droit de l'homme (LLM) propose un état naturel, KV, cache et code de contenu du modèle vu.
 
-Vous avez sauvegardé les poids du modèle vers la région S3. Une panne régionale survient; vous tentez de faire une panne; la réplique refuse de démarrer. Vous avez oublié que tokenizer.json, la configuration de quantification et la configuration de mise à l'échelle RoPE étaient dans un seau séparé que vous n'avez pas synchronisé.
+Un autre problème est le plan de catastrophe. Le groupe va charger le modèle à travers la zone de sauvegarde à S3, une fois la zone de défaillance terminée, le modèle refuse de démarrer. Vous avez oublié la configuration de la marque.
 
-Le service de LLM multi-régions est un problème de cache, un problème de routage et un problème d'hygiène DR  pas un problème d'équilibre de charge.
+Le service de MLL multidistrict est un problème de capacité de stockage, de routage et de préparation aux catastrophes, et non seulement un problème d'équilibrage de charge.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Routage en connaissance de cache
+### 缓存感知路由(Cache-conscient routage)
 
-La requête arrive avec un prompt. Le routeur hashes le préfixe (disons, les 512 premiers jetons); il demande à chaque réplique " avez-vous ce préfixe mis en cache ? " Les répliques publient des événements de cache KV sur un pub / sous-canal alors qu'elles allouent et évacuent des blocs. Le routeur choisit la réplique avec le match, passe à un coupe-coupe basé sur GPU util si personne ne le fait.
+带提示词的请求到达后,路由器对前,例如前512词元,计算哈希,并询问副本是否缓存该前──副本在分配、淘汰块时通过发布/订阅通道发布 KV 缓存事件──路由器选匹配副本;无人匹配则根据GPU利用率决定──
 
-**vLLM Router**(Rust, 2026 production-stack): souscrit à `kv.cache.block_added`événements, maintient un index de réplication de préfixe hash →, routes avec O(1) recherche. passe à la plus faible profondeur de file d'attente quand aucune correspondance.
+**vLLM Router**(Rust,2026 production-stack): 订阅 `kv.cache.block_added`事件,维护前哈希到副本的索引,以 $O(1)$查找路由;未命中则选择最短队列──
 
-**llm-d router**: le même schéma, Kubernetes natif. Publie des événements via l'API ControlPlane.
+**llm-d router**Il est également utilisé dans les applications de contrôle.
 
-**SGLang RadixAttention**(Phase 17 · 06) est l'équivalent intra-replica.
+**SGLang RadixAttention**(阶段 17 · 06) est un mécanisme de réaction interne de la sous-section, à travers la sous-section de la route, strictement situé dans sa partie supérieure.
 
-### Numéros
+### Numéro (numéro)
 
-TTFT P50 sur une demande de jeton 2K, Llama 3.3 70B FP8, H100:
-- Accès de cache (même réplique, préfixe résident): ~80 ms.
-- Faute de cache (pré-remplissage à froid): ~ 800 ms.
+H100 上 Llama 3.3 70B FP8,2K 词元提示词的 TTFT P50:
+- 缓存命中,同副本且前驻留: environ 80 ms。
+- 缓存未命中, frêt pré rempli: environ 800 ms。
 
-Si votre routeur atteint 60 à 80% du cache de préfixe sur les réplices, vous approximerez la performance de la seule réplica à la capacité de N-réplique.
+La capacité de stockage de la production de N est proche de la performance de la production de N; seulement 10% est proche de la production de N.
 
-### La zone transversale a une nouvelle contrainte  latence réseau
+### 跨区域的新约束:网络延迟(La région transversale a une nouvelle contrainte  la latence du réseau)
 
-RTT interrégionale:
-- US-Est-1  US-Ouest-2: ~65 ms.
-- États-Unis-Est-1  Eu-Ouest-1: ~75 ms.
-- États-Unis-est-1  ap-sud-est-1: ~ 220 ms.
+区域间往返时间 (RTT):
+- US-Est-1  US-Ouest-2: environ 65 ms。
+- États-Unis-Est-1  eu-Ouest-1: environ 75 ms。
+- États-Unis-est-1  ap-sud-est-1: environ 220 ms。
 
-Si le routage prend une demande d'us-est-1 vers un préfixe chaud en ap-sud-est-1, le pré-remplissage enregistré (800 → 80 ms) est éclipsé de 440 ms aller-retour.`prefill_time + network_latency`La réponse est souvent de continuer à router régionalement sauf sur des préfixes massifs de plusieurs MB où le préfilement domine.
+Si nous allons vers l'est-1 Demande de route jusqu'à l'est-1 de la province de l'Est, le temps de remplissage préalable de l'économie est de 800 → 80 ms, c'est-à-dire 720 ms) à la réduction d'environ 220 ms RTT 便便缩水至500 ms; et une fois que la région de l'extrémité éloignée se produit ou a été éliminée de cette économie, ce point de surplus disparaîtra.`prefill_time + network_latency`, et non seulement de minimiser le préchargement. Il est généralement nécessaire de maintenir le trajet régional, sauf si le préchargement atteint le nombre de MB.
 
-### Les "inférences transregionales" commerciales ne sont pas utiles ici.
+### 商业跨区域推理无法解决这个问题(La "inférence transrégionale" commerciale ne permet pas de résoudre ce problème)
 
-L'inference transregionale AWS Bedrock enroute automatiquement les demandes vers d'autres régions pendant la pression de capacité. Elle optimise la disponibilité, pas le TTFT, et traite l'inference comme opaque.
+Inference trans-régionale AWS Bedrock dans la capacité紧张时自动将请求路由到其他区域, optimiser est la disponibilité et non TTFT, sera considéré comme une caisse noire.
 
-Vous avez toujours besoin d'un routeur de mise en cache de la couche de l'application même lorsque vous utilisez ces. Ils gèrent le cas " us-east-1 est en feu ".
+Même en utilisant ces services, il faut encore appliquer des capteurs de sensation de cache.
 
-### L'hygiène DR  le problème des dossiers manquants de 32%
+### 灾备完整性: 32% de problèmes de manque de fichiers
 
-Statistique 2026 largement citée: 32% des échecs de la DR LLM se produisent parce que les équipes ont sauvegardé des poids mais ont oublié:
+Les statistiques de 2026 sont: 32%, LLM 灾备失败, provenant du fait que le groupe a oublié:
 
-- `tokenizer.json`ou `tokenizer.model`
-- Configuration de la quantification (`quantize_config.json`, échelles AWQ, points zéro GPTQ)
-- Configurations spécifiques au modèle (mesure RoPE, masques d'attention, modèles de chat)
-- Configuration du moteur (`vllm_config.yaml`, défauts de prélèvement d'échantillons, manifestes de l'adaptateur LoRA)
+- `tokenizer.json`Ou `tokenizer.model`Il y a une autre.
+- 量化配置:`quantize_config.json`、AWQ 缩放因子、GPTQ 零点──
+- 模型专专配置:RoPE 缩放、注意力掩码、聊天模板──
+- 引擎配置:`vllm_config.yaml`、采样默认值、LoRA 适配器清单──
 
-La fixation est un manifeste DR minimum de trois fichiers:
+修复是至少包含三项的灾备文件清单:
 
-1. Tous les fichiers sous le modèle HF repo (poids + configurations + tokenizer).
-2. Configuration de service spécifique au moteur.
-3. Manifeste de déploiement (K8s YAML, fichier Docker, verrouillage de dépendance).
+1. HF 模型仓库全部文件:权重、配置、分词器──
+2. 引擎专用服务配置──
+3. La première fois que je suis arrivé à la maison, j'ai été très impressionné par le fait que je n'avais pas encore vu le film.
 
-Le drill de JPMorgan US-East-1 a atteint 22 minutes de récupération en novembre 2024 seulement parce que le manuel de jeu a été répété.
+En outre, chaque trimestre, des exercices de préparation aux catastrophes ont été menés.
 
-### La résidence des données est orthogonale
+### 数据驻留是独立约束 (la résidence des données est orthogonale)
 
-Si votre routeur de cache-conscient envoie une demande parisienne à us-east-1 pour une correspondance de préfixe, vous avez violé le RGPD indépendamment du gain TTFT. Partagez les routeurs par limite de résidence avant d'optimiser le cache.
+欧盟客户受保护健康信息 (PHI) ne peut pas quitter l'UE.  Si le cache de sensation du routeur est adapté, une demande de Paris sera envoyée aux États-Unis-est-1, peu importe la quantité d'amélioration du TTFT, il est contraire au RGPD.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数值 (Les nombres que vous devez vous rappeler)
 
-- L'écart entre le cache et le TTFT: ~ 10x (80 ms contre 800 ms sur 2K prompt).
-- RTT interrégional États-Unis-UE: ~75 ms.
-- Failure de DR: 32% manquent les configurations de jeton/quant.
-- JPMorgan us-east-1 échec de l'offre Nov 2024: 22 minutes (30 minutes SLA).
+- 2K 提示词缓存命中与未命中的 TTFT 差距约10倍:80 ms与800 ms──
+- RTT entre les régions américaine et européenne: environ 75 ms¬
+- 32% de la population en situation de catastrophe
+- JPMorgan 2024 年 11 月 us-east-1 故障转移:22 分钟,SLA 为 30 分钟──
 
 ```figure
 cache-aware-router
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Simulation de trois stratégies de routage (route-robin, cache-conscient régional, cache-conscient global) sur une charge de travail multi-régions.
+`code/main.py`Dans les trois routes suivantes, le taux de réussite du rapport, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, et le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, le taux de réussite, est, le taux de réussite.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-multi-region-router.md`- compte tenu des régions, des contraintes de résidence et de l'ALS, il conçoit un plan d'itinéraire.
+本课产 出 `outputs/skill-multi-region-router.md` En fonction de la région  les restrictions de séjour et le programme de conception de la LLA
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`À quelle longueur rapide le routage interrégional dépasse le routage local, compte tenu du RTT de 75 ms ?
-2. Votre taux de cache de frappe diminue de 70% à 12%.
-3. Conceptez un manifeste DR pour un modèle quantifié AWQ 70B servi dans vLLM avec 5 adaptateurs LoRA.
-4. Débattre si l'inférence transregionale de Bedrock est "assez" pour une fintech avec des OTS TTFT strictes.
-5. Une demande d'origine parisienne correspond à un préfixe dans l'Est-Est.
+1. 运行  référencement`code/main.py`◊ RTT est de 75 ms, prénom de long, transregional route est meilleure que seulement route locale?
+2. Le taux de mortalité de la maladie est passé de 70% à 12%, le diagnostic de trois causes possibles, et la liste des causes de la maladie est établie.
+3. Pour la VLLM, 5 LORA  Adapter  70B AWQ  Modèle de conception  Liste de catastrophe, liste de chaque document et de la configuration 
+4. Pour le TTFT SLO  stricte en matière de services financiers et technologiques, le Conseil régional de la sécurité sociale a-t-il déjà adopté des recommandations suffisantes ?
+5. Paris demande de correspondre à l'US-East-1 avant, est-ce que le chemin est passé ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cache-aware routing | "smart LB" | Route on prefix-hash match to KV-cache-holding replica |
-| KV-cache events | "cache pub-sub" | Replicas publish block add/evict; router indexes |
-| Prefix hash | "cache key" | Hash of first N tokens used as router lookup |
-| GORGO | "cross-region routing research" | arXiv 2602.11688; network latency as explicit term |
-| Cross-region inference | "Bedrock CRI" | AWS product; availability failover, not TTFT awareness |
-| DR manifest | "the backup list" | Every file needed to restore — not just weights |
-| Data residency | "GDPR boundary" | Legal constraint on which region sees user data |
-| RTT | "round-trip time" | Network latency; 75 ms US-EU, 220 ms US-APAC |
-| LLM-aware LB | "cache-hit LB" | Cache-aware router as a product category |
+| 缓存感知路由（Cache-aware routing） | “智能负载均衡” | 按前缀哈希匹配，路由到持有 KV 缓存的副本 |
+| KV 缓存事件（KV-cache events） | “缓存发布订阅” | 副本发布块增加/淘汰事件，路由器建立索引 |
+| 前缀哈希（Prefix hash） | “缓存键” | 前 N 词元的哈希，供路由器查找 |
+| GORGO | “跨区域路由研究” | arXiv 2602.11688，将网络延迟显式纳入目标 |
+| 跨区域推理（Cross-region inference） | “Bedrock CRI” | AWS 产品，处理可用性故障转移，不感知 TTFT |
+| 灾备清单（DR manifest） | “备份列表” | 恢复所需全部文件，而不只是权重 |
+| 数据驻留（Data residency） | “GDPR 边界” | 哪些区域可看到用户数据的法律约束 |
+| 往返时间（RTT） | “来回耗时” | 网络延迟，美国至欧盟 75 ms，至亚太 220 ms |
+| LLM 感知负载均衡（LLM-aware LB） | “缓存命中负载均衡” | 作为产品类别的缓存感知路由器 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [BentoML — Multi-cloud and cross-region inference](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
-- [arXiv — GORGO (2602.11688)](https://arxiv.org/html/2602.11688v1) réutilisation de la cache KV trans-régionale avec une durée de latence réseau.
-- [TianPan — Multi-Region LLM Serving Cache Locality](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
-- [AWS Bedrock Cross-Region Inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html) documentation de défaillance de disponibilité.
-- [vLLM Production Stack Router](https://github.com/vllm-project/production-stack) source de routeur conscient du cache.
+- [BentoML：多云与跨区域推理](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
+- [arXiv：GORGO 论文（2602.11688）](https://arxiv.org/html/2602.11688v1): contenant le réseau延迟项的跨区域 KV 缓存复用──
+- [TianPan：多区域 LLM 服务的缓存局部性](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
+- [AWS Bedrock 跨区域推理](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html):: accessibles à la télévision
+- [vLLM Production Stack 路由器](https://github.com/vllm-project/production-stack)Le code de l'information est le code de l'information.

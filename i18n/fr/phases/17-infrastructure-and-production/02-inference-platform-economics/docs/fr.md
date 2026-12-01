@@ -1,135 +1,135 @@
-# Économie des plateformes d'inférence  Feuilletons, Ensemble, Basétain, Modal, Réplication, à n'importe quelle échelle
+# 推理平台经济性(Économie de la plateforme d'inférence):Fuyworks、Together、Baseten、Modal、Replicate、Anyscale
 
-> Le marché des inférences 2026 n'est plus une location de temps de GPU. Il se diviser en silicium personnalisé (Groq, Cerebras, SambaNova), plateformes GPU (Baseten, Together, Fireworks, Modal) et marchés API-first (Replicate, DeepInfra).$1/hr per GPU on May 1, 2026, and $La valorisation 4B sur 10T+ tokens par jour indique le modèle de travail axé sur le volume.$300M Series E at $La règle de positionnement compétitif est simple: les feux d'artifice optimisent la latence, ensemble optimisent la largeur du catalogue, baseten optimisent le polissage d'entreprise, modal optimisent Python-native DX, répétition optimisent la portée multimodal, Anyscale optimises distribué Python. Cette leçon vous donne une matrice que vous pouvez remettre à un fondateur.
+> Le marché de la conception de 2026 ne sera plus seulement le temps de location de GPU, mais il sera divisé en chips à configuration.$1/小时；$4B et 10T+ par jour 词元处理量说明, en fonction du modèle de la taille driven.$300M 的 E 轮融资，估值 $5B。竞争定位很明确:Fireworks 优化延迟,Together 优化模型目录广度,Baseten 打磨企业级体验,Modal 优化 Python 原生开发者体验(Developer Experience,DX),Replicate 扩展多模态覆盖,Anyscale 优化分布式 Python。本课提供一个可以交给创始人的选矩阵──
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy per-call economics comparator)
-**Prerequisites:** Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，单次调用经济性的简化比较器)
+**Prerequisites:** 阶段 17 · 01（托管 LLM 平台，Managed LLM Platforms）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nombre des trois segments de marché (silicon personnalisé, plateformes GPU, API-first) et carte de chaque fournisseur à un segment.
-- Expliquez pourquoi le modèle de tarification de l'API "par jeton" se concentre sur la courbe de coût du moteur de service et non sur celle du matériel.
-- Calculer le coût effectif par demande auprès d'au moins trois fournisseurs et expliquer quand le coût par minute (Baseten, Modal) dépasse le coût par jeton.
-- Identifier quelle plateforme est la bonne par défaut pour une charge de travail donnée (serveur sans éclat, haute capacité constante, variantes finement ajustées, multimodal).
+- Il y a trois types de services qui sont classés dans les catégories suivantes:
+- 解释为什么按词元API 定价会向服务引擎的成本曲线收,而不是向硬件成本曲线收──
+- 計算至少三家服務商的实际单要求成本,并解释何时按分钟计费 (baseten、 modal) 比按词元计费划算──
+- Pour déterminer le travail chargé choisir la plateforme par défaut:
 
-## Le problème
+## 问题背景 (le problème)
 
-Vous avez évalué les plateformes hypercalculaires gérées. Vous avez décidé que vous aviez besoin d'un fournisseur plus étroit et plus rapide  Feuilletons pour la latence, Ensemble pour la largeur, Baseten pour un modèle personnalisé finement ajusté. Maintenant vous avez six choix réels et les pages de prix ne sont pas alignées. Feuilletons montre $/M tokens; Baseten shows $/minute; Modal montre $/second; Replicate shows $On ne peut pas les comparer face à face sans modéliser la charge de travail.
+Vous avez déjà évalué les plateformes de gestion des fournisseurs de services cloud à grande échelle, et vous avez décidé de mettre en place des fournisseurs de services plus spécialisés, plus rapides, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus efficaces, plus plus efficaces, plus plus plus plus plus plus plus efficaces, plus efficaces, plus plus plus plus plus plus plus plus efficaces, plus plus plus plus plus efficaces, plus plus plus plus plus plus plus plus plus plus plus plus plus efficaces.$/M 词元，Baseten 按 $/分钟, Modal 按 $/秒，Replicate 按 $/次预测──不建立工作负载模型,就无法直接比较──
 
-Pire encore, le modèle d'affaires derrière chaque page de tarification est différent. Les feux d'artifice fonctionnent avec leur propre moteur personnalisé (FireAttention) sur les GPU partagées; le taux par jeton reflète leur courbe d'utilisation. Baseten vous donne des GPU Truss + dédiés; par minute reflète l'exclusivité. Modal est vrai Python sans serveur  par seconde de facturation avec sous-seconde démarrage froid. La même sortie (une réponse LLM), trois fonctions de coûts différentes.
+Les modèles de fonctionnement de la plateforme sont différents. Fireworks fonctionne sur le moteur de développement de la GPU partagée FireAttention, le taux de fonctionnement reflète sa courbe d'utilisation.
 
-Cette leçon modèle les six et vous dit quand chacun gagne.
+Ce cours est composé de six plateformes, expliquant dans quelles circonstances chacun a gagné.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Les trois segments
+### 三种细分市场(Les trois segments)
 
-**Custom silicon**Groq (LPU), Cerebras (WSE), SambaNova (RDU). Généralement, le décodeur est 5 à 10 fois plus rapide qu'un cluster basé sur GPU sur le même modèle. Le prix par jeton plus élevé (Groq était de ~ 0,99 $ / M sur Llama-70B fin 2025) mais imbattable pour les cas d'utilisation sensibles à la latence. Groq est le choix de production pour les agents vocaux et la traduction en temps réel.
+**定制芯片（Custom silicon）**Le même modèle est généralement déchiffré à une vitesse de 5 à 10 fois supérieure à celle du GPU 集群快 5-10 倍。 par mot de prix.
 
-**GPU platforms** Baseten, Together, Fireworks, Modal, Anyscale. Exécuté sur NVIDIA (H100, H200, B200 en 2026) ou parfois AMD. La couche économique entre " location de GPU brut " (RunPod, Lambda) et " service géré hypercalérisé " (Bedrock).
+**GPU 平台（GPU platforms）**Les fonctionnalités de la gamme de processeurs de haute technologie sont les suivantes: baséten, ensemble, feu de travail, modal, annuelle, fonctionnement sur la GPU NVIDIA, en 2026, avec des applications AMD, parfois aussi avec des GPU à louer (RunPod, Lambda) et des services de gestion de réseau à grande échelle (Bedrock).
 
-**API-first marketplaces** Répliquer, DeepInfra, OpenRouter, Fal. Catalogue large, pay-per-prediction ou pay-per-seconde, mettre l'accent sur le temps à la première appel.
+**API 优先模型市场（API-first marketplaces）**:Replicate、DeepInfra、OpenRouter、Fal。Catégorie large, selon la prédiction ou selon la seconde de paiement, soulignant le plus rapidement possible la première mise en service。
 
-### Feu d'artifice  plateforme GPU optimisée pour la latence
+### Feu d'artifice: optimize延迟的 GPU 平台(Fireworks  plateforme GPU optimisée pour la latence)
 
-- Moteur FireAttention (custom); commercialisé avec une latence 4 fois inférieure à celle de vLLM sur des configurations équivalentes.
-- Niveau de lot à ~50% de taux sans serveur pour les charges de travail non interactives.
-- Le modèle finement ajusté sert au même rythme que le modèle de base  un véritable différenciateur par rapport aux fournisseurs qui facturent une prime pour votre LORA.
-- Mi-2026: augmentation du loyer sur demande de GPU de 1 $/heure à compter du 1er mai 2026.
-- Signal financier: évaluation de 4 B$, 10T+ tokens par jour gérés.
+- Utilisation de l'appareil FireAttention, diffusion en même temps que la mise en place de la ligne de contrôle.
+- 面向非交互工作负载的批处理档位, le prix est d'environ 50% du rang de serveur sans serveur.
+- Le modèle micro et le modèle de base utilisent le même tarif de service, par rapport à celui du fournisseur de services à prix augmenté de LORA, ce qui est une différence de nature.
+- 2026: prix de location de GPU à la demande à partir du 1er mai 2026: augmentation de 1 $ / heure, utilisation à grande échelle à négocier prix de gros.
+- 财务信号: évaluation de 4 B$, traitement quotidien de 10T+ 词元。
 
-### Ensemble  optimisé pour la largeur
+### Ensemble: 优化覆盖广度  Optimisé pour la largeur)
 
-- 200 modèles, y compris les versions open source, dans les jours suivant la publication en amont.
-- 50 à 70% moins cher que Replicate sur des modèles LLM équivalents  le positionnement "AI Native Cloud" est volume et catalogue.
-- Inference + ajustement fin + formation dans une API.
+-  fournir plus de 200 modèles, y compris des modèles open source connectés en quelques jours de publication.
+- La même LLM 模型比复制 便宜 50-70%; son Native Cloud 定位重量与目录广度──
+-  par le biais de la même API  fournir des recommandations  micro-modification et formation
 
-### Baseten  optimisé pour les entreprises
+### Baseten:打磨企业级体验(Baseten  optimisé pour les entreprises)
 
-- Cadre de confiance: emballage de modèle avec dépendances, secrets, config dans un seul manifeste.
-- La GPU va de T4 à B200, facturation par minute avec une réduction raisonnable du démarrage à froid.
-- SOC 2 type II, prêt pour HIPAA.
-- $5B valuation, January 2026 Series E ($300 millions de dollars de CapitalG, IVP, NVIDIA).
+- Truss 框架: utilise la même liste de couverture de modèle de dépendance, de clés et de configure de service.
+- La GPU couvre de T4 à B200, par minute, et fournit des mesures raisonnables de réduction du démarrage du froid.
+-  fournir SOC 2 Type II, doté de la capacité de formation HIPAA, est une option courante dans les domaines des sciences et de la finance et de la santé.
+- 估值 $5B，于 2026 年 1 月完成 E 轮融资（来自 CapitalG、IVP、NVIDIA 的 $300 M)
 
-### Modal  Python natif optimisé
+### Modal:优化 Python 原生体验(Modal  Python natif optimisé)
 
-- Infrastructure-as-code en Python pur. Décorer une fonction avec `@modal.function(gpu="A100")`et déployer avec un seul commandement.
-- Le temps de facturation par seconde: le temps de chargement commence par 2 à 4 secondes avec le préchauffement; < 1s pour les petits modèles.
-- $87M Series B at $1.1B évaluation (2025). Le score le plus fort de l'expérience des développeurs dans des enquêtes indépendantes.
+- Utilisation pure Python pour réaliser l'infrastructure comme code`@modal.function(gpu="A100")`Le décorateur, est disponible en ligne.
+- 按秒计费──预热后冷启动为 2-4s,小模型低于1s──
+- À partir de 2025$1.1B 估值完成 $87M de B 轮融. Dans une enquête indépendante, les développeurs ont obtenu le plus de points.
 
-### Réplication  largeur multimodal
+### Répliquer:多模态覆盖广度(Repliquer  largeur multimodal)
 
-- La plateforme par défaut pour les modèles d'image, vidéo et audio.
-- L'intégration des écosystèmes (Zapier, Vercel, plugins CMS).
-- Moins compétitif sur les taux de LLM par jeton mais gagne sur la variété multimodal.
+- 按预测计费, 是图像,视频和音频模型的默认平台.
+-  posséder un système d'exploitation intégré, y compris Zapier、Vercel 和 CMS 插件──
+- LLM, taux de concurrence inférieur, mais de nombreuses formes de classe.
 
-### Native à rayons
+### N'importe quelle échelle: Ray 原生 ((Anyscale  Ray native)
 
-- Construit sur Ray; RayTurbo est le moteur d'inférence propriétaire d'Anyscale (compétient avec vLLM).
-- Le meilleur pour les charges de travail Python distribuées où l'étape d'inférence est un nœud dans un graphique plus grand.
-- Gestion des clusters Ray; intégration étroite avec Ray AIR et Ray Serve.
+- Basé sur la construction de Ray, RayTurbo est un moteur de recherche spécialisé à toute échelle, avec vLLM.
+- Le plus adapté à la charge de travail de Python est le plus grand de la carte de calcul.
+- 提供托管 Ray 集群, avec Ray AIR 和 Ray Serve 紧密集成──
 
-### Par jeton par minute  lorsque chacun gagne
+### 按词元与按分钟: chacun de ses propres何时胜出(par jeton par minute  lorsque chacun gagne)
 
-Le jeton a du sens lorsque la charge de travail est insensible à la latence et débordante  vous ne payez que pour ce que vous utilisez.
+工作负载对延迟不敏感且流量突发时,按元计费合理,因为只为实际使用付费. 工作负载对延迟不敏感且流量突发时,按元计费合理,因为只为实际使用付费. 工作负载对延迟不敏感且流量突发时,按元计费合理,因为只为实际使用费. 工作负载对延迟不敏感且流量突发时,按元计费合理,因为只为实际使用费. 工作负载对分钟计费合理;当GPU接近满载时,成本就能低于按元计费.
 
-Règlement grossier: pour les charges de travail supérieures à ~ 30% d'utilisation continue d'un GPU dédié, par minute (Baseten, Modal) commence à battre par jeton (Fireworks, Together).
+La règle générale est la suivante: le taux d'utilisation continue du GPU spécial dépasse environ 30% lorsque le temps de travail est supérieur à 30%, selon le temps de travail.
 
-### Le moteur sur mesure est le vrai fossé
+### Le moteur est le vrai fossé.
 
-Chaque plateforme au-dessus de vLLM et SGLang revendique un moteur personnalisé. FireAttention, RayTurbo, la pile d'inférence de Baseten.
+Les différentes plateformes de vLLM et SGLang affirment posséder des moteurs de développement autonomes, tels que FireAttention, RayTurbo et Baseten.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数值 (Les nombres que vous devez vous rappeler)
 
-- Location de GPU pour feux d'artifice: augmentation d'une heure de 1 $ à compter du 1er mai 2026.
-- Précédent: 4 fois moins de latence que vLLM sur des configurations équivalentes.
-- Ensemble: 50-70% moins cher que Replicate sur LLM.
-- Valorisation du basétain: $5B (Series E, Jan 2026, $300M de tour).
-- Valorisation des capitaux: 1,1 milliard de dollars (série B, 2025).
-- Les battements par minute par jeton au-dessus de ~ 30% d'utilisation soutenue.
+- Les pompiers GPU 租价格自 2026年5月1日起提高 $1/小时──
+- Les feux d'artifice 宣称:等效配置下延迟降至 vLLM 的四分之一──
+- Ensemble de LLM 价格比 Répondre 低 50-70%──
+- Baseten 估值 $5B（2026 年 1 月 E 轮，融资 $300 M)
+- La valeur estimée de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la
+- Le taux d'utilisation continue dépasse environ 30% lorsque le taux de réussite est supérieur à 30% par minute.
 
 ```figure
 cost-per-token
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Les résultats de cette étude ont été analysés en fonction des résultats obtenus par les six fournisseurs sur une charge de travail synthétique sur différents modèles de prix.$/day and effective $- M. Pour trouver le break-even entre par-token et par-minute.
+`code/main.py`Basé sur la charge de travail synthétique, le modèle de prix transversale comparé par six fournisseurs de services, le rapport coût par jour en dollars et le coût réel par million de dollars en dollars en dollars.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-inference-platform-picker.md`. Compte tenu du profil de charge de travail, de la SLA et du budget, choisit la plateforme d'inférence principale et nomme le deuxième.
+本课产 出 `outputs/skill-inference-platform-picker.md` Selon les travaux en charge, les SLA et le budget, choisir la principale plateforme de recommandation, et indiquer les meilleures options.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`À quelle utilisation continue Baseten (par minute) bat Fireworks (par jeton) pour un modèle 70B sur un H100?
-2. Votre produit sert à la génération d'images plus le chat plus le dialogue par texte.
-3. Les feux d'artifice augmentent les prix d'un dollar par heure sur votre modèle principal. Modélisez l'impact des coûts mixtes si 40% de votre trafic passe à la catégorie de lot (50% de réduction).
-4. Un client réglementé a besoin de GPU dédiées SOC 2 Type II + HIPAA +. Quelles trois plateformes sont viables et laquelle gagne sur FinOps?
-5. Comparer le coût par 1000 prédictions pour Llama 3.1 70B sur Fireworks sans serveur, ensemble à la demande, Baseten dédié, et Replicate API.
+1. 运行  référencement`code/main.py`◊ Dans un bloc H100 上运行 70B 模型时, le taux d'utilisation continue atteint combien, Baseten(按分钟)比烟花(按词元)
+2. 产品提供图像生成、聊天和语音转文字──为每种模态选择平台,并说明其统一的网关模式──
+3. Les feux d'artifice pour le modèle principal  prix $1/小时── si 40% du trafic est transféré au rang de traitement en série 五折), élaborer un modèle de mélange composé 
+4. Les clients de la société SOC 2 Type II, HIPAA et GPU spécialisés sont tenus de respecter les exigences de la société.
+5. Comparer Llama 3.1 70B en Fireworks 无服务器、Together 按需、Baseten 专用和复制API 上每1000次预测的成本──每天10次预测时谁最便宜?每天10,000次呢?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Custom silicon | "non-GPU chips" | Groq LPU, Cerebras WSE, SambaNova RDU — optimized for decode |
-| FireAttention | "Fireworks engine" | Custom attention kernel; marketed at 4x lower latency than vLLM |
-| Truss | "Baseten's format" | Model packaging manifest; dependencies + secrets + serving config |
-| Per-token | "API pricing" | Charge by tokens consumed; pay for no idle |
-| Per-minute | "dedicated pricing" | Charge by wall-clock GPU time; wins at high utilization |
-| Per-prediction | "Replicate pricing" | Charge per model invocation; common for image/video |
-| RayTurbo | "Anyscale engine" | Proprietary inference on Ray; competes with vLLM on Ray clusters |
-| Batch tier | "50% off" | Non-interactive queue at reduced rate; common on Fireworks, OpenAI |
-| Fine-tuned at base rate | "Fireworks LoRA" | Charge LoRA-served requests at base model's rate (differentiator) |
+| 定制芯片（Custom silicon） | “非 GPU 芯片” | Groq LPU、Cerebras WSE、SambaNova RDU，针对解码优化 |
+| FireAttention | “Fireworks 引擎” | 自研注意力内核，宣传延迟降至 vLLM 的四分之一 |
+| Truss | “Baseten 的格式” | 模型封装清单，包含依赖、密钥和服务配置 |
+| 按词元（Per-token） | “API 定价” | 按消耗词元收费，不为空闲付费 |
+| 按分钟（Per-minute） | “专用资源定价” | 按 GPU 的实际占用时长收费，高利用率时占优 |
+| 按预测（Per-prediction） | “Replicate 定价” | 按模型调用收费，常见于图像和视频 |
+| RayTurbo | “Anyscale 引擎” | Ray 上的专有推理引擎，在 Ray 集群上与 vLLM 竞争 |
+| 批处理档位（Batch tier） | “五折” | 低费率的非交互队列，常见于 Fireworks 和 OpenAI |
+| 微调模型按基础费率计费（Fine-tuned at base rate） | “Fireworks LoRA” | LoRA 请求按基础模型费率收费，是差异化能力 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Fireworks Pricing](https://fireworks.ai/pricing) Tarifs par jeton, niveau de lot, location de GPU.
-- [Baseten Pricing](https://www.baseten.co/pricing/) taux par minute, capacité engagée, niveaux d'entreprise.
-- [Modal Pricing](https://modal.com/pricing) vitesses de GPU par seconde et niveau libre.
-- [Together AI Pricing](https://www.together.ai/pricing) Catalogue de modèle et tarifs par jeton.
-- [Anyscale Pricing](https://www.anyscale.com/pricing) RayTurbo et géré Ray prix.
-- [Northflank — Fireworks AI Alternatives](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference) évaluation comparative.
-- [Infrabase — AI Inference API Providers 2026](https://infrabase.ai/blog/ai-inference-api-providers-compared) paysage des fournisseurs.
+- [Fireworks 定价](https://fireworks.ai/pricing)Le taux de change est de 0,5% pour les entreprises.
+- [Baseten 定价](https://www.baseten.co/pricing/):分钟费率、承诺容量、企业档位──
+- [Modal 定价](https://modal.com/pricing):GPU 秒级费率与免费档位──
+- [Together AI 定价](https://www.together.ai/pricing): le modèle et le taux de change
+- [Anyscale 定价](https://www.anyscale.com/pricing)RayTurbo et les services de Ray
+- [Northflank：Fireworks AI 替代方案](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference): comparer avec les évaluations
+- [Infrabase：2026 年 AI 推理 API 服务商](https://infrabase.ai/blog/ai-inference-api-providers-compared)Le service commercial est à la disposition des autorités.

@@ -1,148 +1,148 @@
-# Sécurité  Secrets, rotation des clés API, journaux d'audit, garde-rails
+# Sécurité: clé, API, journal d'audit, garde-corps)
 
-> Éliminer la diffusion secrète via des coffres-forts centralisés (coffre-fort HashiCorp, gestionnaire de secrets AWS, coffre-fort Azure). Ne stockez jamais les informations dans les fichiers de configuration, env fichiers dans VCS, feuilles de calcul. Utiliser des rôles IAM au lieu de clés statiques; OIDC pour CI/CD. Le modèle d'IA-gateway est la solution 2026: applications → gateway → fournisseur de modèle, avec gateway tirant des informations d'identification de la caisse en temps d'exécution. Retournez dans la caisse et toutes les applications se dérouleront en quelques minutes  pas de redéploiements, pas de Slack "qui a la nouvelle clé" messages. Politique de rotation ≤ 90 jours; analyse avec TruffleHog / GitGuardian / Gitleaks à chaque commande. La confiance nulle: MFA, SSO, RBAC/ABAC, jetons de courte durée, posture du dispositif. Le scrubbing des PII utilise la reconnaissance d'entités pour masquer les PHI/PII avant de les transférer; la tokenization cohérente (approche Mesh) trace les valeurs sensibles aux titulaires de places stables afin que le LLM préserve la sémantique du code/relation. Exit du réseau: services de LLM dans des sous-réseaux VPC/VNet dédiés uniquement en liste blanche `api.openai.com`- Je suis là .`api.anthropic.com`Le pilote d'incident 2026: l'attaque de la chaîne d'approvisionnement Vercel via des informations de base CI/CD compromises a filtré l'environnement sur des milliers de déploiements de clients.
+> Utilisation de la clé d'assurance et non statique du rôle de l'IAC, de la clé de la clé de la clé de la clé de l'assurance et de la clé de la clé de la clé de la clé de l'assurance. Utilisation de la clé d'assurance et non statique de l'IAC. Utilisation de la clé de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC. Utilisation de la clé de l'IAC.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U.U`api.openai.com`- Je suis là.`api.anthropic.com`L'attaque de la chaîne de fourniture de Vercel en 2026: un attaquant a utilisé des informations de CI/CD envahissantes, en volant des milliers de variables environnementales de la clientèle déployée.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy PII-scrubber + audit-log writer)
-**Prerequisites:** Phase 17 · 19 (AI Gateways), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的 PII 清洗器与审计日志写入器）
+**Prerequisites:** 阶段 17 · 19（AI 网关），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Enumérez les quatre modèles anti-gestion secrète (fichiers de configuration dans VCS, env hardcodé, feuilles de calcul, clés statiques) et nommez leurs remplacements.
-- Expliquez le modèle d'IA-gateway-pulls-from-vault comme norme de production de 2026.
-- Implémenter un dépistage des PII avec une tokénisation cohérente (même valeur → même placeholder) afin que la sémantique survienne.
-- Nombre de l'incident de 2026 de la chaîne d'approvisionnement Vercel et ce qu'il a enseigné sur l'hygiène des certificats CI/CD.
+- 列出四种密钥管理反模式: config文件在版本控制中的配置文件、硬编码环境变量、电子表格、静态密钥,并指出替代方案──
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 实现一致性令牌化的 PII 清洗器, la même valeur est mappée en même position, pour conserver la signification.
+- ), souligne l'événement de la chaîne d'approvisionnement de Vercel en 2026 et son révélation sur la gestion de la sécurité des données de CI/CD.
 
-## Le problème
+## 问题(Le problème)
 
-Un stagiaire s' engage `.env`Les clés sont déjà dans l'historique de git  GitGuardian scan le capture, votre processus de rotation est "Réfraîchir l'équipe, mettre à jour 40 fichiers de configuration, redéployer tous les services". 8 heures plus tard, la moitié de vos services sont en direct et la moitié attendent le déploiement des fenêtres.
+实习生 a soumis une API contenant des clés `.env`Le système de gestion de la gestion de la gestion des données a été supprimé rapidement. Mais la clé est entrée dans l'histoire de la gestion de la gestion de données.
 
-Les instructions de l'utilisateur incluent "Mon SSN est 123-45-6789. " L'adresse est OpenAI. Vous avez un BAA mais votre politique interne est de masquer les informations personnelles avant de les envoyer.
+D'autre part, le terme de référence de l'utilisateur contient le code de sécurité sociale de l'utilisateur (SSN) est 123-45-6789, et il a été envoyé à OpenAI.
 
-Par ailleurs, le module de votre groupe EKS peut atteindre n'importe quel hôte Internet, quelqu'un exfilte les données via DNS à un domaine contrôlé par l'attaquant.
+D'autre part, le module de l'ECS peut être consulté par n'importe quel hôte Internet.
 
-La sécurité des services de LLM doit s'attaquer à tous les trois vecteurs: les informations de confiance sous forme de voûte, le dépistage des données personnelles, le filtrage des sorties réseau, les journaux d'audit.
+La sécurité des services de LLM doit traiter ces trois aspects et fournir une preuve après les faits: les justificatifs de soutien de la bibliothèque d'assurance, les PII, le nettoyage, le déploiement du réseau, ainsi que le journal d'audit de la chaîne de preuve.
 
-## Le concept
+## 概念(Le concept)
 
-### Voûte centralisée + tirage du rôle IAM
+### 集中式保险库与 IAM 角色获取(troupeau centralisé + tirage du rôle de l'IAM)
 
-**Vault**HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager. Une source de vérité.
+**保险库（vault）**:HashiCorp Vault、AWS Secrets Manager、Azure Key Vault、GCP Secret Manager, en tant qu'unique source de confiance。
 
-**IAM role**: app/gateway authentifie par son identité IAM, pas une clé statique. Vault renvoie le secret pour la durée de vie du jeton.
+**IAM 角色（IAM role）**L'application ou le net关 passe par son propre IAM Identity Certificate, et non par la clé statique.
 
-**The AI-gateway pattern**: porte de sortie `OPENAI_API_KEY`Retournez dans la chambre à sous, la prochaine demande obtient la nouvelle clé.
+**AI 网关模式（AI-gateway pattern）**: Réservation de la demande de l'assurance`OPENAI_API_KEY` Après le changement de la caisse d'assurance, la prochaine fois que vous demandez, vous obtenez une nouvelle clé, sans avoir besoin de la réimplanter
 
-### Politique de rotation ≤ 90 jours
+### 轮换周期 ≤90 天(Policy de rotation ≤ 90 jours)
 
-Toutes les clés API, les jetons racines de la caisse, les informations d'identification CI/CD, la rotation automatique lorsque cela est possible, la rotation manuelle enregistrée et suivie.
+ s'applique à toutes les API 密钥、保险库根令牌和CI/CD 凭证──尽可能自动轮换; manuel轮换必须记录并跟踪──
 
-### Scanner secret
+### 密钥扫描(le scan secret)
 
-- **TruffleHog** régex + entropie sur les commits.
-- **GitGuardian** commercial, haute précision.
-- **Gitleaks** OSS, fonctionne dans l'IC.
+- **TruffleHog**: pour le dépôt de l'utilisation des règles d'expression et de contrôle.
+- **GitGuardian**: produits commerciaux, taux de précision élevé
+- **Gitleaks**: ouverture, dans le CI
 
-Arrêtez les relations si un nouveau secret est détecté.
+Chaque fois que vous soumettez, vous faites le test jusqu'à la nouvelle clé.
 
-### Poise de confiance zéro
+### 零信任安全安排 (posture de confiance zéro)
 
-- Les FAM sont exigés sur tous les comptes.
-- SSO par SAML/OIDC.
-- RBAC (basé sur le rôle) ou ABAC (basé sur les attributs) pour l'accès aux grains fins.
-- Les jetons de courte durée (heures, pas jours).
-- Position de l'appareil  seulement les appareils corporels avec cryptage disque.
+- Les comptes doivent être vérifiés.
+- 通过 SAML/OIDC 实现单点登录 (en anglais seulement)
+- Utilisation de RBAC basé sur le rôle ou ABAC basé sur l'attribut, réaliser le contrôle de la petite taille.
+- Utiliser des ordres à court terme, selon le temps et non le temps.
+- L'état de sécurité de l'appareil de vérification, ne permet que l'activation des appareils de la société de disque crypté.
 
-### PII / PHI de détergition
+### PII / PHI 清洗(PII / PHI détermineur)
 
-Avant que le message ne quitte votre infra:
+提示词离开基础设施前:
 
-1. Le système de reconnaissance d'entités (spaCy NER, Presidio, commercial).
-2. Masque d' entités correspondantes: `"My SSN is 123-45-6789"`- Je suis là.`"My SSN is [SSN_TOKEN_A3F]"`- Je suis désolé .
-3. Tokenization cohérente (approche Mesh): cartes de la même valeur pour le même titulaire de place afin que le LLM préserve les relations.
-4. Le suivi des résultats de la recherche est un processus de révision des résultats de la recherche.
+1. 执行实体识别, disponible dans les espaces de la NER, du présidium ou des produits commerciaux.
+2. 遮蔽匹配实体:`"My SSN is 123-45-6789"`- Je suis là.`"My SSN is [SSN_TOKEN_A3F]"`, Imminente numéro de remplacement pour le lieu de la place.
+3. Unité de formation professionnelle (Mesh 方法): la même valeur est représentée par un même nombre de postes, laissez le LLM conserver la relation.
+4. L'exécution de la demande de formation en droit
 
-Les filtres de régex statiques capturent les schémas de base, le NER en capture plus.
+静态正则过器识别基本模式,NER 能识别更多,应组合使用──
 
-### Gardiens d'entrée + sortie
+### 输入与输出防护(Rèles de protection entre les entrées et les sorties)
 
-Entrée: blocage des jailbreaks connus, des sujets interdits; limite de tarifs par utilisateur.
+输入: bloquer déjà connu越狱和禁止主题, selon le flux d'utilisateurs.
 
-Résultats: scrub de régex pour les secrets divulgués (modèles de clés API, modèles de courrier électronique dans les contextes de refus), classifiant pour les violations de politiques.
+输出: utiliser le modèle de l'e-mail de l'API 密钥模式, rejeter la réponse dans le texte ci-dessous, reutiliser la stratégie de vérification des catégories de données.
 
-### Liste blanche des sorties de réseau
+### 网络出站允许列表(liste blanche de sortie du réseau)
 
-Services de MLL dans un sous-réseau dédié:
-- Liste blanche: `api.openai.com`- Je suis là .`api.anthropic.com`, points d'extrémité de vecteur DB, points d'extrémité de voûte.
-- Tout le reste: déposez.
-- DNS via résolveur réservé aux autorisations (éviter d'exfil d'exfil d'exfil d'exfil de DNS).
+LLM 服务位于专用子网:
+- 允许列表:`api.openai.com`- Je suis là.`api.anthropic.com`、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、    、                                                                                                                                                                                                                                                                                 
+- 其他所有目标: abandonné
+- Le DNS utilise uniquement des résolvateurs de l'intérieur du domaine, éviter la transmission extérieure du DNS.
 
-### Registre d'audit
+### 审计日志(Log d'audit)
 
-Logique immutable de chaque appel de LLM avec:
-- Une timestamp.
-- Utilisateur / locataire.
-- Hash rapide (pas demande brute pour la confidentialité).
-- Modèle + version.
-- Les jetons comptent.
-- Le coût.
-- Le hash de réponse.
-- Toutes les sorties de garde.
+Pour chaque LLM, il est nécessaire de conserver un registre indéfectible, comprenant:
+- Le temps est venu.
+- Utilisateur et locataire
+- 提示词哈希,出于隐私考虑不记录原始提示词──
+- 模型与版本──
+- 词元数量──
+- Je suis en train de le faire.
+- Je suis là.
+- Toutes les situations de protection.
 
-Réservation selon les exigences réglementaires (SOC 2 1 an, HIPAA 6 ans).
+按监管要求保留:SOC 2 为 1年,HIPAA 为 6年──
 
-### L'incident de Vercel de 2026
+### 2026: l'incident de Vercel
 
-Attaque de la chaîne d'approvisionnement: les informations d'identification de l'interface informatique/CD compromises sont filtrées dans l'environnement dans des milliers de déploiements de clients.
+ attaque de la chaîne d'approvisionnement en utilisant des certificats CI/CD qui ont été attaqués, en volant des milliers de clients déployés environnementaux.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-- Politique de rotation: ≤ 90 jours.
-- Scan sur chaque commande: TruffleHog / GitGuardian / Gitleaks.
-- Vercel 2026: Crédits d'informations et de données personnelles compromis → Des milliers d'environnements de clients ont été divulgués.
-- Rétention du journal d'audit: SOC 2 = 1 an, HIPAA = 6 ans.
+- 轮换周期:≤90 天。
+- Chaque fois que vous soumettez une analyse:
+- Vercel 2026:CI/CD 凭据被攻破 → Le nombre de milliers de clients environnementaux changeant a été révélé.
+- 审计日志保留:SOC 2 = 1 année,HIPAA = 6 années。
 
 ```figure
 i4-vault-rotation
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`met en œuvre un dépistage des DII de jouets avec une tokenization cohérente et un journal d'audit uniquement annexe.
+`code/main.py` réaliser une simplification du processus de mise en conformité des ordonnances de nettoyage des données personnelles, ainsi que des journaux d'audit supplémentaires.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-llm-security-plan.md`- Compte tenu de la portée réglementaire et de l'état actuel, les plans de migration de la caisse, de scrubber, de sortie, de vérification.
+本课产 出 `outputs/skill-llm-security-plan.md` Il est basé sur la portée de la surveillance et l'état actuel, la planification de la migration de la bibliothèque d'assurance, des machines à nettoyer, des stratégies de sortie et des journaux d'audit.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Envoyez deux messages faisant référence au même SSN. Confirmez que les deux obtiennent le même placeholder.
-2. Conceptualiser la politique d'exode du réseau pour un déploiement vLLM-on-EKS appelant OpenAI + Anthropic + Weaviate.
-3. Vous découvrez une clé dans l'historique de la git (deux ans). Quelle est la bonne réponse  tourner la clé, scrub l'historique, ou les deux? justifier.
-4. Votre journal d'audit augmente de 10 Go par jour.
-5. Débattez si la reverse-tokenization (remplacement des valeurs réelles dans la réponse LLM) vaut la complexité par rapport à garder les titulaires de place visibles.
+1. 运行  référencement`code/main.py`, envoyer deux citations du même SSN, confirmer que les deux ont obtenu le même poste.
+2. Pour le développement de la stratégie de mise en réseau de l'EKS, il faut utiliser OpenAI, Anthropic et Weaviate.
+3. Vous avez trouvé la clé dans l'histoire de deux ans.
+4. 审计日志 augmentation quotidienne de 10 Go. 设计保留分层:热层 30 天、温层 12 个月、冷层 6 年。
+5. 论证反向令牌化,即将真实值替换回 LLM 响应,相比保留可见占位符,是否值得增加复杂性──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Vault | "secrets store" | Centralized credential management service |
-| IAM role | "identity-based auth" | Role assumed by app; returns short-lived creds |
-| OIDC for CI/CD | "cloud-issued tokens" | No static keys in CI — identity via OIDC |
-| TruffleHog / GitGuardian / Gitleaks | "secret scanners" | Commit-time secret detection |
-| RBAC / ABAC | "access control" | Role-based vs attribute-based |
-| PII scrubbing | "data masking" | Remove or tokenize sensitive entities |
-| Consistent tokenization | "stable placeholders" | Same value → same token each time |
-| Mesh approach | "Mesh tokenization" | Semantic-preserving tokenization pattern |
-| Egress whitelist | "outbound allowlist" | Only permitted domains reachable |
-| Audit log | "immutable history" | Append-only record for compliance |
+| 保险库（Vault） | “密钥存储” | 集中式凭据管理服务 |
+| IAM 角色（IAM role） | “基于身份认证” | 应用承担的角色，返回短期凭据 |
+| CI/CD 的 OIDC（OIDC for CI/CD） | “云签发令牌” | CI 中不用静态密钥，通过 OIDC 建立身份 |
+| TruffleHog / GitGuardian / Gitleaks | “密钥扫描器” | 提交时检测密钥 |
+| RBAC / ABAC | “访问控制” | 基于角色与基于属性的控制 |
+| PII 清洗（PII scrubbing） | “数据遮蔽” | 移除敏感实体或将其令牌化 |
+| 一致性令牌化（Consistent tokenization） | “稳定占位符” | 同一值每次映射为同一令牌 |
+| Mesh 方法（Mesh approach） | “Mesh 令牌化” | 保留语义的令牌化模式 |
+| 出站允许列表（Egress whitelist） | “出站白名单” | 仅可访问获准域名 |
+| 审计日志（Audit log） | “不可变历史” | 用于合规的仅追加记录 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Doppler — Advanced LLM Security](https://www.doppler.com/blog/advanced-llm-security)
-- [Portkey — Manage LLM API keys with secret references](https://portkey.ai/blog/secret-references-ai-api-key-management/)
-- [Datadog — LLM Guardrails Best Practices](https://www.datadoghq.com/blog/llm-guardrails-best-practices/)
-- [JumpServer — Secrets Management Best Practices 2026](https://www.jumpserver.com/blog/secret-management-best-practices-2026)
-- [Microsoft Presidio](https://github.com/microsoft/presidio) Détection et anonymisation des informations personnelles.
-- [HashiCorp Vault docs](https://developer.hashicorp.com/vault/docs)
+- [Doppler：高级 LLM 安全](https://www.doppler.com/blog/advanced-llm-security)
+- [Portkey：通过密钥引用管理 LLM API 密钥](https://portkey.ai/blog/secret-references-ai-api-key-management/)
+- [Datadog：LLM 防护最佳实践](https://www.datadoghq.com/blog/llm-guardrails-best-practices/)
+- [JumpServer：2026 年密钥管理最佳实践](https://www.jumpserver.com/blog/secret-management-best-practices-2026)
+- [Microsoft Presidio](https://github.com/microsoft/presidio):PII 检测和匿名化。
+- [HashiCorp Vault 文档](https://developer.hashicorp.com/vault/docs)

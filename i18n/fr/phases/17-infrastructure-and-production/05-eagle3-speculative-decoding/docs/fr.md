@@ -1,114 +1,114 @@
-# EAGLE-3 Décodage spéculatif dans la production
+# Également 3 推测解码(Également 3 Décodage spéculatif en production)
 
-> Le décoding spéculatif associe un modèle rapide à celui cible. Le projet propose des jetons K; l'objectif est vérifié en un seul forward; les jetons acceptés sont gratuits. En 2026, EAGLE-3 est la variante de la classe de production  il entraîne un chef de projet sur les états cachés du modèle cible plutôt que sur les jetons bruts, poussant le taux d'acceptation alpha dans la bande de 0,6-0,8 sur le chat général. La bonne question n'est pas "combien rapide est le projet" mais "qu'est-ce que l'alpha sur mon trafic?" Si l'alpha tombe en dessous de ~0.55, le décoding spéculatif est négatif net à haute simultanéité parce que chaque projet rejeté coûte un deuxième passe cible. Cette leçon vous apprend à mesurer l'alpha d'abord et à tourner le drapeau en second.
+> 推测解码(Décodage spéculatif) va rapidement le modèle de schéma et le modèle objectif: le schéma propose K 个词元, le modèle objectif une fois de plus vers le calcul de validation, les mots acceptés ne génèrent plus de coûts supplémentaires. En 2026, EAGLE-3 est une variable de classe de production, il est basé sur le modèle objectif caché et non sur l'état d'origine du schéma de formation des mots, sera le taux d'acceptation de la discussion générale alpha augmenté à 0,6-0,8♦ Le vrai problème n'est pas que le schéma a beaucoup de rapidité, mais que le flux est beaucoup plus élevé.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy acceptance-rate simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 10 · 18 (Multi-Token Prediction)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化接受率模拟器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 10 · 18（多词元预测，Multi-Token Prediction）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Nombre des trois générations de décoding spéculatif et expliquer ce que l'Eagle-3 change de l'Eagle-2 et d'un modèle classique de projet.
-- Définir le taux d'acceptation alpha, calculer l'accélération attendue à partir d'alpha et K (longueur du projet), et identifier l'alpha de rupture équilibrée pour votre concurrence cible.
-- Expliquez pourquoi le décoding spéculatif est opt-in (pas par défaut) dans vLLM 2026 et pourquoi l'activer sans mesurer alpha est un modèle anti-production.
-- Écrivez un plan de mesure: quel est le point de référence, quelle est la distribution de la demande, quel point de concurrence, quelle est la mesure à utiliser.
+- Pour le modèle de rédaction, expliquez ce que l'Eagle-3 a changé par rapport à l'Eagle-2.
+- 定义接受率(Acceptation rate)alpha, selon alpha 和草稿长度 K 计算预期加速比,识别目标并发下亏平衡 alpha──
+- Expliquer pourquoi le code de détection de vLLM de 2026 doit être activé, et non démarré, ainsi que pourquoi le démarrage de l'alpha ne doit pas être de production contre mode.
+- 编写测量计划,明确基准、提示词分布、并发测试点和门禁指标──
 
-## Le problème
+## 问题背景 (le problème)
 
-Le décodeur est lié à la mémoire. Sur un H100 exécutant Llama 3.3 70B FP8, chaque jeton décodé lit ~ 140 Go / s de poids et émet un jeton. Le calcul de la GPU est presque inactif pendant le décode.
+解码受内存带宽限制──H100 上运行 Llama 3.3 70B FP8 时, chaque étape de décompression doit être tirée de HBM 读取全部约70 GB 权重,并为每序列输出一个词元──解码期间 GPU 计算单元几乎置,瓶是 HBM 带宽,而不是矩阵乘法吞吐量──
 
-Le décoding spéculatif exploite le fossé. Générez des jetons candidats K avec un modèle de projet bon marché, puis demandez au modèle cible de vérifier tous les K dans un seul passe à l'avant. Chaque jeton vérifié est effectivement gratuit (amortisé dans un lot de K à l'avant que la cible aurait dû faire de toute façon).
+推测解码利用这个空隙──先使用低成本草稿模型生成 K 个候选词元,再让目标模型一次前向计算验证全部 K 个──每个通过验证的词元实际上没有额外花费成本,因为成本摊入目标模型原本要进行的 K 元批量前向计算──
 
-L'approche classique du modèle de projet utilise un modèle plus petit de la même famille (Llama 3.2 1B rédaction pour Llama 3.3 70B). Il fonctionne mais le taux d'acceptation est médiocre  la distribution du modèle plus petite diverge de l'objectif. L'Eagle, puis l'Eagle-2, puis l'Eagle-3 entraînent une tête de projet légère directement sur les états internes du modèle cible, de sorte que la distribution du projet suit la cible beaucoup plus de près. C'est pourquoi Alpha passe de 0,4 avec le modèle de projet à 0,6-0,8 avec EAGLE-3.
+Le modèle de rédaction classique utilise la même série de petits modèles, par exemple Llama 3.2 1B pour Llama 3.3 70B 起草── il est efficace, mais acceptable en général, car le petit modèle est détourné de l'objectif──EAGLE、EAGLE-2、EAGLE-3  directement dans l'état interne du modèle de rédaction, ce qui rend la rédaction du rédaction plus proche de l'objectif, de sorte que l'alpha de la rédaction du modèle de rédaction est augmentée à 0,6-0,8−0.
 
-Le capture: EAGLE-3 est accepté dans le vLLM 2026. `speculative_config`Les équipes qui le déploient sans mesurer l'alpha sur leur trafic réel voient souvent la latence de la queue s'aggraver, pas s'améliorer.
+限制是:2026 vLLM de l'EGLE-3  doit être activé, clairement configuré `speculative_config`◊ ne pas mettre en place ne pas accélérer. ◊ ne pas d'abord mesurer le flux réel alpha en équipe, souvent constater que le retard final ne diminue pas.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Ce que le décoding spéculatif achète réellement
+### 推测解码 réellement entraîné des bénéfices
 
-Sans décode spécifique, le coût par jeton est un cible à l'avant.`1 + K * alpha`- Le rappel est ...`(1 + K * alpha) / (1 + epsilon)`où epsilon est le coût de la révision des projets. pour K=5, alpha=0,7:`(1 + 5*0.7) / (1 + 0.1) = 4.5 / 1.1 = 4.1x`Les chiffres du monde réel se regroupent autour de 2-3 fois parce que l'alpha est rarement aussi élevé sur le trafic de production et l'epsilon grandit à haute taille de lot.
+没有推测解码时, per word元成本为一个目标模型前向计算──草稿长度 K、接受率 alpha 下, per word元的预期期目标前向的预期词元数为`1 + K * alpha`◊ Accélération par`(1 + K * alpha) / (1 + epsilon)`, dont l'epsilon est un épisode de la série K=5 ≈ alpha=0.7:`(1 + 5*0.7) / (1 + 0.1) = 4.5 / 1.1 = 4.1x`◊ Le résultat réel est généralement de 2 à 3 fois, car le volume de production alpha   très peu est si élevé, et les grandes quantités de sous-épsilon augmenteront ◊
 
-### Pourquoi alpha est la seule métrique qui compte
+### Pourquoi alpha est le seul indicateur important ?
 
-Les jetons rejetés ne disparaissent pas  ils forcent une deuxième cible à la première jeton rejetée. Pour une charge de travail où l'alpha tombe à 0,4, vous payez des frais généraux de projet plus de vérification plus de ré-roll. À haute simultanéité (disons 256 simultanément), le lot de décode est déjà assez grand pour que l'écart entre "target seul" et "target avec vérifier" diminue. En dessous de l'alpha 0.55 sur la plupart des appareils de 2026, le décode des spécifications est négatif net.
+拒绝的词元不会随空消失:第一个被拒绝的词元需要目标模型再做一次前向计算――alpha 降至0.4 时,你应承担草稿、验证和重生开销――高并发,例如 256 并发时,解码批量已经足够大,仅目标模型与目标模型加验的内存带宽差距缩小――在大多数 2026年硬件上,alpha 低于0.55 时推测解码收益为负面
 
-Alpha varie selon la charge de travail. Sur le chat général de style ShareGPT, EAGLE-3 formé sur ShareGPT atteint 0,6-0,8. Sur le trafic spécifique au domaine (code, médical, juridique) le chef de projet formé sur les données générales tombe à 0,4-0,6.
+alpha 随工作负载变化──在 ShareGPT 式通用聊天天,使用 ShareGPT 训练的EAGLE-3 达到 0.6-0.8──在代码、医疗、法律等领域流量上,通用数据训练的草稿头将降至 0.4-0.6──在训练领域专用草稿头可以恢复 alpha; par rapport au modèle cible, c'est une tâche de formation léger et rapide──阶段 7 · 16 和阶段 10 · 15 引用数更高)──那是与草稿模型训练数据相匹配的对话基准的每个词元率──在规划时请接受本页面给出的区间准,并实测你的流量上 alpha──
 
-### Des générations d'AIGLE à un coup d'œil
+### Les générations d'aigles à un coup d'œil)
 
-- **Classic draft model**: petit modèle de même famille. Alpha 0.3-0.5. Infrastructure simple  deux modèles chargés, projet de course K en avant par cible en avant.
-- **EAGLE-1 (2024)**L'objectif est de maintenir la tête de projet unique en état caché (dernier niveau).
-- **EAGLE-2 (2025)**: longueur adaptative du projet et des projets basés sur des arbres (vérifiez plusieurs branches dans un seul passage cible). Alpha ~ 0,6-0,7.
-- **EAGLE-3 (2025-2026)**: tête de projet entraînée sur plusieurs couches cibles (pas seulement la dernière), meilleure alignement. alpha ~ 0,6-0,8 sur le chat général.
+- **经典草稿模型（Classic draft model）**Les projets de développement de la société civile sont en cours de réalisation.
+- **EAGLE-1（2024）**: dans la dernière couche de l'état caché de l'objectif entraînement de la seule ébauche, alpha environ 0,5-0,6, augmenter la quantité de paramètres sur le modèle objectif.
+- **EAGLE-2（2025）**Le projet de loi de la République de Suisse est un projet de loi de la République de Suisse.
+- **EAGLE-3（2025-2026）**Le programme de formation est basé sur la formation de la formation en ligne.
 
-### La recette de production de 2026
+### 2026 年生产实施步骤 (la recette de production de 2026)
 
-1. Modèle de port cible clair. Mesurer la TTFT de référence, le LTI, le débit à la simultanéité cible.
-2. Activer le projet EAGLE-3 via vLLM `speculative_config`- Retournez le point de référence.
-3. Taux d' acceptation de journaux alpha. vLLM V1 rapporte ceci comme `spec_decode_metrics.accepted_tokens_per_request`Divisez par la longueur requise pour obtenir l'alpha.
-4. Si l'alpha < 0,55 est appliquée à la distribution du trafic de production, désactiver le décodeur des spécifications ou entraîner un projet EAGLE-3 spécifique au domaine.
-5. Confirme que le P99 ITL n'a pas empiré.
+1. Avant de déployer un modèle pur objectif, dans le but de réaliser des mesures basées sur le TTFT、ITL 和吞吐量──
+2.  À travers VLLM `speculative_config` Activation du projet EAGLE-3, 重跑基准──
+3. Résultats de l'évaluation`spec_decode_metrics.accepted_tokens_per_request` rapport de cette valeur, à l'exception de la longueur du projet demandé, est obtenue alpha¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+4. Si la distribution de la production de flux sur alpha < 0,55, ou dans le domaine de la formation spécialisé EAGLE-3 草稿──
+5. Dans la production, confirmez que le P99 ITL n'a pas changé.
 
-### Le piège de production: P99 queue
+### 生产陷:P99 尾延迟(La trappe de production:P99 queue)
 
-La moyenne ITL diminue avec le décode spécifique. P99 peut empirer si vous ne réglez pas. Les projets rejetés déclenchent une séquence de deux passes (draft + verifier-fail + ré-rollo).
+推测解码会降低平均 ITL,但不调优可能使P99 变差──被拒绝的草稿触发双遍执行序列:草稿、验证失败、重生──满批次时,两次执行会串行化──应观察P99 ITL,而不是P50──
 
-### Lorsque l'Eagle-3 est déjà déployé
+### EAGLE-3 已部署在哪里 (où l'EAGLE-3 est déjà déployé)
 
-Google a déployé le décoding spéculatif dans AI Overviews en 2025 (même qualité, réponse plus rapide). vLLM V1 vaisseaux `speculative_config`comme l'interface documentée; le décoding spéculatif GPU N-gramme dans V1 est la variante compatible avec le pré-remplissage en morceaux. SGLang prend en charge EAGLE-3 comme le chemin de projet recommandé pour les charges de travail lourdes de préfixes.
+Google a déployé le code de détection de données en 2025 dans le cadre de ses analyses d'IA, afin de fournir une réponse plus rapide et de la même qualité.`speculative_config` comme interface archivée, sa fonctionnalité est proposée à la fois par le code et par le bloc de remplissage préalable.
 
-### - Je ne peux pas faire de calcul.
+### Un jeu de calcul à la fois (et même à la fois)
 
-Accélération attendue: `S(alpha, K) = (1 + K*alpha) / (1 + verify_overhead)`- Je suis en train de régler .`S = 1`résolve pour alpha: `alpha_breakeven = verify_overhead / K`. Pour les charges de vérification typiques ~0,15 et K=5: `alpha_breakeven = 0.03`Mais c'est le mathématique de décode brut. À haute simultanéité, le coût de vérification augmente et le lot de décode amorte déjà les lectures de mémoire à travers les séquences, donc l'équilibre alpha_breakeven efficace monte à ~ 0,45-0,55 en pratique.
+预期 accélération比:`S(alpha, K) = (1 + K*alpha) / (1 + verify_overhead)`Il est en train de mourir.`S = 1`Je suis là .`alpha_breakeven = verify_overhead / K` Typical verify_overhead 约0.15、K=5 时:`alpha_breakeven = 0.03` Mais c'est juste le calcul original.                                                                                                                                                                                                                                                          
 
-### Quand ne pas utiliser le décoding spéculatif
+### 何时不使用推测解码 (Quand ne pas utiliser le décoding spéculatif)
 
-- Génération hors ligne de série 1, où la latence n'a pas d'importance.
-- Les résultats sont très courts (moins de 50 jetons).
-- Des domaines spécialisés sans chef de projet.
-- vLLM v0.18.0 plus le décode des spécifications du modèle de projet plus `--enable-chunked-prefill`Cette combinaison ne se compile pas. L'exception documentée est le décode de spécifications de la GPU N-gramme dans V1.
+- 延迟不重要、批次为 1 的离线生成, utilisant un modèle pur objectif.
+- 输出很短,少于50 词元时,草稿与验证成本占主导地位.
+- 专业领域没有领域训练的草稿头时,alpha 太低──
+- 想当然地认为任意两项功能都能组合──应核查所使用的版本的vLLM 兼容性矩阵:v0.18.0 将推测解码与分块预填标记为兼容──
 
 ```figure
 mx-speculative-tree
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Simulation d'une boucle de décode avec et sans décode spéculative sur une gamme de valeurs alpha et de longueurs de projet K. Il imprime l'alpha-partie, la vitesse mesurée et le comportement de la queue.
+`code/main.py`针对不同 alfa与草稿长度 K,模拟启用和不启用推测解码的解码循环,打印亏平衡 alpha、实测加速比和尾延迟行为──运行多组 (alpha, K),精确观察推测解码何时不再划算──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-eagle3-rollout.md`. Compte tenu d'un modèle cible, d'une description de la distribution du trafic et d'un objectif de simultanée, il produit un plan de déploiement EAGLE-3 en étapes  référence de base, permet la configuration, la mesure alpha, la porte sur alpha >= 0,55, voir P99 ITL.
+本课产 出 `outputs/skill-eagle3-rollout.md` Selon le modèle de référence  la description et la mise en œuvre de l'objectif de distribution du trafic, élaborer des étapes EAGLE-3 上线计划: mesure de la ligne de base  activation de la configuration  mesure alpha ✓ alpha >= 0,55 ⋅ interdiction  surveillance P99 ITL 
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`À K=5, quelle alpha vous faut pour une accélération de 2x ? Pour une accélération de 3x ?
-2. Imaginez que le trafic de production divise 70% le chat général, 30% le code. Le chat général atteint alpha 0.7 avec EAGLE-3 formé sur ShareGPT; le code atteint alpha 0.4.
-3. Lisez le VLLM `speculative_config`Nommer les trois modes (modèle de projet, EAGLE, N-gramme) et lequel est compatible avec le pré-remplissage en morceaux.
-4. Vous voyez une baisse moyenne de l'ITL de 25% après avoir activé EAGLE-3 mais P99 ITL a augmenté de 15%.
-5. Comptez le coût de mémoire de la tête de projet EAGLE-3 pour Llama 3.3 70B. Comment se compare-t-il à l'exécution de Llama 3.2 1B comme un projet classique?
+1. 运行  référencement`code/main.py`Qu'est-ce que le taux de débit de l'alpha ?
+2. 假设生产流量为70% 通用聊天、30%代码──ShareGPT 训练的EAGLE-3 在聊天天天上为0.7,代码上为0.4──混合 alpha是多少? 推测解码是否带来正确收益?
+3. 阅读 vLLM de `speculative_config`文档──列出三种模式(草稿模型、EAGLE、N-gram),并核查您使用的vLLM 版本中, elles peuvent être séparées avec quelles combinaisons de fonctionnalités──
+4.  Après le lancement de l'EAGLE-3, la moyenne de l'ITL a diminué de 25%, mais la P99 ITL a augmenté de 15%―, le diagnostic et la mise en place de mesures de réduction―.
+5. 计算 Llama 3.3 70B  EAGLE-3 草稿头显存成本, Comparé à la mise en œuvre Llama 3.2 1B 作为经典草稿相比?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Speculative decoding | "draft plus verify" | Propose K tokens with a cheap model, verify all K in one target forward |
-| Acceptance rate alpha | "spec accept rate" | Fraction of draft tokens accepted by the target; the only metric that matters |
-| Draft length K | "spec k" | How many tokens the draft proposes per target forward; typical 4-8 |
-| Verify overhead epsilon | "spec overhead" | Extra cost to verify-and-reroll vs a plain target forward; grows with batch |
-| EAGLE-3 | "latest EAGLE" | 2025-2026 variant; trains draft head on multiple target layers; alpha 0.6-0.8 on general chat |
-| `speculative_config` | "vLLM spec config" | The explicit opt-in in vLLM V1; no default means no acceleration |
-| N-gram spec decode | "N-gram draft" | GPU-side draft using N-gram lookups in the prompt; chunked-prefill-compatible |
-| Break-even alpha | "no-op alpha" | Alpha at which spec decode gives zero speedup; watch this at production concurrency |
-| Rejected-draft two-pass | "reroll cost" | Two target forwards when drafts reject; drives P99 tail |
+| 推测解码（Speculative decoding） | “草稿加验证” | 低成本模型提出 K 词元，目标模型一次前向验证全部 K 个 |
+| 接受率 alpha（Acceptance rate alpha） | “推测接受率” | 目标接受的草稿词元比例，是唯一重要的指标 |
+| 草稿长度 K（Draft length K） | “spec k” | 每次目标前向前草稿提出的词元数，典型为 4-8 |
+| 验证开销 epsilon（Verify overhead epsilon） | “推测开销” | 验证加重新生成相对纯目标前向的额外成本，随批次增大 |
+| EAGLE-3 | “最新 EAGLE” | 2025-2026 年变体，多目标层训练草稿头，聊天 alpha 为 0.6-0.8 |
+| `speculative_config` | “vLLM 推测配置” | vLLM V1 的显式启用入口，不默认启用就没有加速 |
+| N-gram 推测解码（N-gram spec decode） | “N-gram 草稿” | 在 GPU 上查找提示词 N-gram 起草，兼容分块预填充 |
+| 盈亏平衡 alpha（Break-even alpha） | “无收益 alpha” | 推测解码加速收益为零时的 alpha，应在生产并发下观察 |
+| 被拒草稿双遍执行（Rejected-draft two-pass） | “重新生成成本” | 草稿被拒后执行两次目标前向，是 P99 尾延迟来源 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [vLLM — Speculative Decoding docs](https://docs.vllm.ai/en/latest/features/spec_decode/) source officielle sur `speculative_config`et la compatibilité avec le préchargement en morceaux dans V1.
-- [vLLM Speculative Config API](https://docs.vllm.ai/en/latest/api/vllm/config/speculative/) l'ensemble exact du champ.
-- [EAGLE paper (arXiv:2401.15077)](https://arxiv.org/abs/2401.15077) la formule originale de la tête de projet de l'Eagle.
-- [EAGLE-2 paper (arXiv:2406.16858)](https://arxiv.org/abs/2406.16858) projets adaptatifs et arbres.
-- [UC Berkeley EECS-2025-224](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2025/EECS-2025-224.html) système de MLL efficace avec décoding spéculatif.
-- [BentoML — Speculative Decoding](https://bentoml.com/llm/inference-optimization/speculative-decoding) Liste de contrôle de déploiement de la production.
+- [vLLM：推测解码文档](https://docs.vllm.ai/en/latest/features/spec_decode/)- Le numéro de la liste:`speculative_config`Et V1 分块预填充兼容性权威资料──
+- [vLLM 推测配置 API](https://docs.vllm.ai/en/latest/api/vllm/config/speculative/):精确字段集合──
+- [EAGLE 论文（arXiv:2401.15077）](https://arxiv.org/abs/2401.15077): le détail de l'original de l'Eagle 草稿头形式化描述──
+- [EAGLE-2 论文（arXiv:2406.16858）](https://arxiv.org/abs/2406.16858)Le projet de loi sur les arbres et les arbres
+- [UC Berkeley EECS-2025-224 技术报告](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2025/EECS-2025-224.html)Le système de gestion de la gestion des risques
+- [BentoML：推测解码](https://bentoml.com/llm/inference-optimization/speculative-decoding): production sur ligne propre

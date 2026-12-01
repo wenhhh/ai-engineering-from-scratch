@@ -1,138 +1,138 @@
-# Le caching rapide et l'économie du caching sémantique
+# 提示词缓存与语义缓存经济性(Cachage rapide et économie du caching sémantique)
 
-> **Pricing snapshot dated 2026-04.**Les revendications numériques ci-dessous reflètent les cartes de taux des fournisseurs capturées à la publication de cette leçon; vérifiez les documents liés avant de les citer en aval.
+> **定价快照日期：2026-04。**Les valeurs ci-dessous sont tirées du tableau des tarifs des services de recrutement lors de la publication de ce cours; avant de citer l'extérieur, il faut le vérifier en fonction du lien.
 
-> Le caching se fait à deux niveaux. L2 (niveau fournisseur) le caching de prompt/prefix réutilise attention KV pour les préfixes répétés  Les documents de caching de prompt d'Anthropic annoncent une réduction de coût allant jusqu'à 90% et une réduction de latence de 85% sur les longues demandes; pour Claude 3.5 Sonnet, les lectures de cache sont $0.30/M vs $3,00/M frais avec un TTL de 5 minutes et une prime de rédaction de 2 fois pour l'option TTL d'une heure (docs.anthropic.com, 2026-04). Le caching rapide OpenAI s'applique automatiquement pour les instructions ≥ 1024 jetons et les prix de l'entrée caché à environ 90% de réduction par rapport au frais (platform.openai.com, 2026-04); le taux exact de caching par modèle dépend de la carte de taux en direct. L1 (app-level) cache sémantique saute le LLM entièrement sur l'intégration de hits de similitude. Vendor "95% accuracy" désigne la correction des correspondances, pas le taux de succès  les taux de succès de production rapportés vont de 10% (chat ouvert) à 70% (FAQ structurée); aucun fournisseur ne publie une ligne de base officielle, alors traitez-les comme une télémétrie communautaire plutôt que comme des garanties. Les pièges de production: la parallélisation tue le caching (N requêtes parallèles émises avant la première écriture du cache peuvent gonfler les dépenses plusieurs fois), et le contenu dynamique à l'intérieur du préfixe empêche les hits du cache entièrement. ProjectDiscovery a rapporté passer de 7% à 74% de taux de succès (2025-11) en déplaçant du texte dynamique hors du préfixe cacheable.
+> 缓存有两层──L2 是服务商级提示词/前缓存,复用重复前的注意力 KV──Anthropic 文档宣称长提示词成本最多降低90%、延迟降低85%;Claude 3.5 Sonnet 缓存读取$0.30/M，新输入 $3.00/M,TTL pour 5 minutes, 1 heure TTL  options d'écriture sur préférence basée sur le prix 2 fois plus cher que le prix de base de l'écriture.docs.anthropic.com,2026-04)。OpenAI pour ≥1024 词元提示词自动缓存,缓存输入与新输入折扣约90%(platform.openai.com,2026-04), les différents modèles de prix précises en temps réel sont exprimés en taux de pré-écriture. L1 est une application de niveau de cache de terminologie Semantic caching), intégré dans la phase de mise en cache dépasse complètement la phase de mise en œuvre LLM. 服务商95% 准确率配正率, non de mise en cache  平均率 Production du rapport de mise en cache du contenu du chat  证约到结构化 最高 70% alors que dans le groupe fixe de mots  提示  智能化 社区  74%  Rapport du projet de service de développement des deux entreprises, les demandes de mise en cache de l'écriture de la première phase                                                                                                                        
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy two-layer cache simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python (标准库，简化双层缓存模拟器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Distinguer le caching de prompts/préfixes L2 (reutilisation de KV chez le fournisseur) du caching sémantique L1 (bypass de LLM sur des prompts similaires).
-- Expliquez à l'anthropique `cache_control`marquage explicite et les deux options TTL (5 min contre 1 heure) avec leurs multiplicateurs de prix.
-- Comptez les économies mensuelles attendues compte tenu du taux de succès, du mix prompt/response et des prix des jetons.
-- Nommez le modèle anti-parallélisation qui gonfle les factures de 5 à 10 fois et le modèle anti-contenu dynamique qui s'effondre taux de frappe.
+- 区分 L2 提示词/前缓存,即服务商 KV 复用,与 L1 语义缓存,即相似提示词绕过 LLM。
+- 解释 Antropic 的 `cache_control`Le prix de la vente est de 5 minutes, 1 heure et 2 fois le TTL.
+- 根据命中率、提示词/响应比例和词元价格,计算预期月度节省──
+-  souligner que la croissance des comptes est de 5 à 10 fois plus rapide que la coïncidence avec le mode, ainsi que le taux de décalage des missions.
 
-## Le problème
+## 问题背景 (le problème)
 
-Vous ajoutez le caching rapide à votre service RAG. La facture reste plate. Vous mesurez le taux de succès; il est de 7%. Vos demandes semblent statiques mais elles ne le sont pas.
+RAG 服务加提示词缓存,账单不变――测得命中率只有7%――提示词看似静态,实际系统提示词含精确到分钟的日期、请求 ID,以及为了多样性随机重排的例子――每请求都写新条目,读取为零――
 
-Par ailleurs, votre agent effectue 10 appels parallèles par requête utilisateur. Tous les 10 arrivent au fournisseur avant la fin de la première mise en cache. 10 écrit, zéro est lu. Votre facture est de 5 à 10 fois plus cher que ce que "avec la mise en cache" était censé coûter.
+Une autre situation est que le système intelligent pour chaque utilisateur a effectué 10 fois la mise en œuvre des outils, 10 fois la première mise en cache avant de terminer la mise en cache et de parvenir au service.
 
-Le caching est un protocole, pas un drapeau, deux couches, deux modes de défaillance différents.
+Le cache est un ensemble de protocoles, et non un open; deux niveaux de traitement de deux types de fail-storms.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### L2  mise en cache des prompts/préfixes du fournisseur
+### L2: service商提示词/前缓存(L2  prompte mise en cache du fournisseur/préfixe)
 
-Le fournisseur stocke le KV d'attention pour un préfixe cacheable et le réutilise à la prochaine demande qui correspond au préfixe.
+服务商保存可缓存前的注意力 KV,下个匹配请求复用──你支付一次写入费,后续读取接近免费──
 
-**Anthropic (Claude 3.5 / 3.7 / 4 series)**: explicite `cache_control`TTL: 5 minutes (écriture coûte 1,25x base) ou 1 heure (écriture coûte 2x base).$0.30/M on Claude 3.5 Sonnet vs $3,00/M frais  10 fois moins cher (docs.anthropic.com, à partir de 2026-2004). Les tarifs diffèrent par modèle (Opus/Haiku publié séparément); vérifiez toujours la page de prix en direct.
+**Anthropic（Claude 3.5 / 3.7 / 4 系列）**: requête dans la définition de l'image`cache_control`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,$0.30/M，对比新输入 $3.00/M,便宜 10倍(docs.anthropic.com,截至2026-04)。Opus/Haiku 等模型费率单独发布,必须核对实时定价页。
 
-**OpenAI**: mise en cache automatique pour les instructions ≥1024 jetons (platform.openai.com, 2026-04). Aucun drapeau explicite. L'entrée en cache est environ 10 fois moins chère que la fraîche sur les cartes de taux gpt-4o/gpt-5 actuelles. Ni les documents ni les notes de sortie ne publient une ligne de base officielle de taux d'accident; les rapports communautaires se regroupent autour de 3060% avec une conception rapide soigneuse. Moniteur `usage.cached_tokens`Pour mesurer les vôtres.
+**OpenAI**Pour les personnes âgées de plus de 10 ans, les données de l'entreprise sont disponibles sur les réseaux sociaux de l'entreprise.`usage.cached_tokens`Mesurer ses propres résultats.
 
-**Google (Gemini)**: le caching de contexte via une API explicite; le caching de contexte 1M-token signifie que le caching paie encore plus.
+**Google（Gemini）**: par API évidente  effectuer sur le cache de texte, 1M 词元上下文让缓存更划算──
 
-**Self-hosted (vLLM, SGLang)**: La phase 17 · 06 couvre RadixAttention  le même schéma à votre propre calcul.
+**自托管（vLLM、SGLang）**La radixattention est le même mode, il suffit d'utiliser son propre calcul.
 
-### L1  Cachage sémantique au niveau de l'application
+### L1: l'application级语义缓存(L1  mise en cache sémantique au niveau de l'application)
 
-Avant d'appeler le LLM, faites le hash de la demande, encassez-la et recherchez une demande en cache similaire (semblance de cousin au-dessus du seuil, généralement 0,95 +).
+调用 LLM 前,先对提示词计算哈希和嵌入,查找相似缓存请求,余弦相似度通常要求0.95以上──命中就返回缓存响应,未命中才调用 LLM 并缓存结果──
 
-Le code de base est le code de base de la base de données.
+Open source programme avec une similitude de vecteur redis GPTCache Qdrant, commercial programme avec un cache porte-clés Helicone Cache 
 
-Les revendications de précision du fournisseur se réfèrent à la fréquence à laquelle la réponse en cache retournée était sémantiquement appropriée  et non à la fréquence de frappe.
+Le taux de réaction de la réserve de retour est le taux de réaction de la réserve de retour, en termes de taux de réaction de la réserve de retour, en termes de taux de réaction de la réserve de retour.
 
-- Chat ouvert: 10 à 15%.
-- Questions fréquentes structurées / soutien: 40-70%.
-- Questions de code: 20-30% (petites variantes tuent les hits).
-- Agents de voix répéter des instructions: 50-80% (configuration fixe de normalisation vocale).
+- - Je suis en train de vous parler.
+- 结构化 FAQ / 客服: 40 à 70%
+- C'est un problème de 20 à 30%, les changements vont aussi gâcher la vie.
+- 语音智能重复提示词:50-80%,语音归一化为固定集合──
 
-### Le modèle anti-parallélisation
+### Il s'agit d'un modèle de parallélisation.
 
-Votre agent fait 10 appels d'outils en parallèle. Tous les 10 ont la même requête système 4K-token. Les écritures de cache anthropic sont par requête; la première écriture de cache se termine environ 300 ms après que le fournisseur a vu la requête. Les demandes 2-10 arrivent dans la même fenêtre de milliseconde et chacune voit le cache manquer. Vous payez 10 primes d'écriture, 0 rabais de lecture.
+智能体并行发发 10 fois tool调用, ont les mêmes 4K 词元系统提示词――Anthropic 缓存按请求写入,服务商看到提示词约300 ms 后第一次写入完成――请求 2-10 在同一毫秒窗口到达,均未命中,付出10次写入溢价,没有读取折扣――
 
-Correction: lot avec séquentiel-first  faire la demande 1 seul, puis le feu 2-10 une fois que le cache 1 a été peuplé. Ajout de 300 ms au premier appel de l'outil; économise 5-10x la facture.
+修复采用先串行一个,再并行展开:单独发请求 1,等它填好缓存,再发 2-10──首个工具调用增加300 ms,但避免了账单膨胀 5-10 倍──
 
-### Le modèle anti-contenu dynamique
+### 动态内容反模式(Le contenu dynamique anti-pattern)
 
-Votre commande de système ressemble à:
+系统提示词如下:
 
 ```
-You are a helpful assistant. The current time is 14:32:17.
-User ID: abc123. Today is Tuesday...
+你是一个乐于助人的助手。当前时间为 14:32:17。
+用户 ID：abc123。今天是星期二……
 ```
 
-Chaque requête est unique, chaque requête écrit, nul succès.
+Chaque requête est unique, chaque requête est écrite,
 
-Correction: déplacer tout ce qui est vraiment statique vers le préfixe cacheable; ajouter du contenu dynamique après la limite de cache:
+修复是将真正静态的内容转移到缓存前, dans le cas où le contenu est en état de réaction, en ajoutant le contenu en état de réaction à la limite du caché:
 
 ```
 [cacheable]
-You are a helpful assistant. [rules, examples, instructions]
+你是一个乐于助人的助手。[规则、示例、指令]
 [/cacheable]
 [dynamic, not cached]
-Current time: 14:32:17. User: abc123.
+当前时间：14:32:17。用户：abc123。
 ```
 
-ProjectDiscovery est passé de 7% à 74% de taux de cache de cette façon et a publié l'anatomie.
+Le projetDiscovery a ainsi permis de passer du 7% à 74% du taux de réussite et de publier une analyse du processus.
 
-### Charge de pile + cache pour les charges de travail de nuit
+### Charges de nuit surchargées de traitement et de stockage de stockage de stockage de stockage + cache pour les charges de travail de nuit)
 
-Les API de lot (phase 17 · 15) offrent une réduction de 50% à la rotation de 24 heures. Les entrées cachées en haut vous donnent ~ 10 fois plus. Les charges de travail de classification, d'étiquetage et de génération de rapports peuvent diminuer de ~ 10% du coût synchrone-non-caché par stacking.
+Les services de traitement de l'API (en série) sont fournis à 24 heures sur 24 avec 50% de réduction, les importations de caisse et de recouvrement apportent environ 10 fois le bénéfice.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数值 (Les nombres que vous devez vous rappeler)
 
-Les points de prix sont capturés 2026-04 à partir des documents des fournisseurs liés et dérivent tous les quelques mois  vérifier à nouveau avant de s'y fier.
+定价于 2026-04 从链接服务商文档采集,每隔几个月可能变化,使用前重新核对──
 
-- Lire en cache: 0,30 $/M sur Claude 3.5 Sonnet, environ 10 fois moins cher que les entrées fraîches (docs.anthropic.com).
-- Prémium d'écriture de cache anthropic: 1,25x (5 min TTL) ou 2x (1 heure TTL).
-- OpenAI automatique de mise en cache: s'applique aux signaux de commande ≥ 1024; entrée en cache au prix d'environ 10% de l'entrée fraîche sur les cartes de taux courants (platform.openai.com).
-- Taux de succès du cache sémantique (reporté par la communauté): ~10% de chat ouvert; jusqu'à ~70% de FAQ structurées. Pas de base documentée par le fournisseur.
-- ProjectDiscovery: 7% → 74% de taux de succès en déplaçant la dynamique hors préfixe (blog du projet, 2025-11).
-- Anti-pattern de parallélisation: rapports typiques d'inflation de factures 510x lorsque N requêtes parallèles manquent la première cache écrire.
+- Le son de Claude 3.5 est un sonnet de la science de l'humanité.
+- Le prix de vente est de 5 minutes TTL = 1,25 fois, 1 heure TTL = 2 fois.
+- Le caisse automatique OpenAI est applicable à ≥ 1024 词元, le taux actuel du caisse de saisie est d'environ 10% du prix de la nouvelle saisie.
+- Le taux de réserve de réserve de voix: 10% ouverte, FAQ structurée, 70% ou plus, 50% ou 50% du nombre de voix intelligentes sur le groupe de mots.
+- ProjetDiscovery:移出动态前后, taux de réussite 7% → 74%
+- L'échéance de la première mise en cache, le rapport typique de l'inflation de la balance 510 倍──
 
 ```figure
 semantic-cache-hit
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Les rapports de taux de rebond, facturation et montre la pénalité de parallélisation.
+`code/main.py`Dans le cas de la charge mixte, le stockage est en L1 + L2 et le coût de la mise en balance est en L1 + L2
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-cache-auditor.md`- compte tenu du modèle et du trafic, il vérifie la cachéabilité et recommande une restructuration.
+本课产 出 `outputs/skill-cache-auditor.md` Selon les recommandations de la Commission et de la Commission, l'audit peut être effectué et recommandé à nouveau.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Quel est le prix de la facture ?
-2. Votre commande système a une date.
-3. Calculer le break-even pour 1 heure TTL (2 fois écrit) contre 5 minutes TTL (1,25 fois écrit) compte tenu du taux d'arrivée de votre demande.
-4. Le cache sémantique à 0,95 atteint 20%. à 0,85 il atteint 50% mais vous voyez des réponses cachées incorrectes. Choisissez le bon seuil et justifiez.
-5. Vous faites 10 requêtes parallèles par requête utilisateur. Réécrivez pour la facilité de mise en cache sans ajouter de latence de bout en bout.
+1. 运行  référencement`code/main.py`Combien de change a été fait ?
+2. 系统提示词含日期,将其移出,展示修改前后的命中率计算──
+3. 根据自己的请求到达率,计算 1 小时 TTL(写入 2倍) 亏平点对 5 分钟 TTL(1.25倍) 的
+4. 语义缓存值 0.95 时命中 20%, décroissant à 0.85 时命中 50%, mais il y a eu une erreur de缓存响应──选择正确值并论证──
+5. Chaque problème d'utilisateur est traité 10 fois, réécrit pour un programme de stockage convivial, sans augmenter le délai de traitement.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| L2 prompt cache | "prefix cache" | Provider stores KV for repeated prefix |
-| `cache_control` | "Anthropic cache marker" | Explicit attribute marking cacheable blocks |
-| Cache write premium | "write tax" | Extra cost for first miss-to-cache (1.25x or 2x) |
-| L1 semantic cache | "embedding cache" | App-level hash-and-embed before calling LLM |
-| GPTCache | "LLM caching lib" | Popular OSS L1 cache library |
-| Cache hit rate | "hits / total" | Fraction of requests served from cache |
-| Parallelization anti-pattern | "the N-write trap" | N parallel requests miss cache N times |
-| Dynamic content trap | "the time-in-prompt trap" | Dynamic bytes in prefix kill hit rate |
-| RadixAttention | "intra-replica cache" | SGLang's prefix-cache implementation |
+| L2 提示词缓存（L2 prompt cache） | “前缀缓存” | 服务商为重复前缀保存 KV |
+| `cache_control` | “Anthropic 缓存标记” | 显式标记可缓存块的属性 |
+| 缓存写入溢价（Cache write premium） | “写入税” | 首次未命中写缓存的额外费用，1.25 倍或 2 倍 |
+| L1 语义缓存（L1 semantic cache） | “嵌入缓存” | 调用 LLM 前在应用层计算哈希与嵌入 |
+| GPTCache | “LLM 缓存库” | 常用开源 L1 缓存库 |
+| 缓存命中率（Cache hit rate） | “命中/总数” | 从缓存提供服务的请求比例 |
+| 并行化反模式（Parallelization anti-pattern） | “N 次写入陷阱” | N 个并行请求发生 N 次未命中 |
+| 动态内容陷阱（Dynamic content trap） | “提示词内时间陷阱” | 前缀中的动态字节破坏命中率 |
+| RadixAttention | “副本内缓存” | SGLang 前缀缓存实现 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anthropic Prompt Caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) officiel `cache_control`la sémantique et les TTL.
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching) comportement de mise en cache automatique et admissibilité.
-- [TianPan — Semantic Caching for LLMs Production](https://tianpan.co/blog/2026-04-10-semantic-caching-llm-production)
-- [ProjectDiscovery — Cut LLM Costs 59% With Prompt Caching](https://projectdiscovery.io/blog/how-we-cut-llm-cost-with-prompt-caching)
-- [DigitalOcean / Anthropic — Prompt Caching](https://www.digitalocean.com/blog/prompt-caching-with-digital-ocean)
+- [Anthropic 提示词缓存](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching): officiel `cache_control`语义与 TTL。
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching): comportement de stockage automatique et conditions d'utilisation
+- [TianPan：生产 LLM 语义缓存](https://tianpan.co/blog/2026-04-10-semantic-caching-llm-production)
+- [ProjectDiscovery：通过提示词缓存降低 59% LLM 成本](https://projectdiscovery.io/blog/how-we-cut-llm-cost-with-prompt-caching)
+- [DigitalOcean / Anthropic：提示词缓存](https://www.digitalocean.com/blog/prompt-caching-with-digital-ocean)

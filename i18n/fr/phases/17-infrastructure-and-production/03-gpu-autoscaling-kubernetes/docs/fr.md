@@ -1,38 +1,38 @@
-# GPU Autoscaling sur Kubernetes  Karpenter, KAI Scheduler, Scheduling de gang
+# GPU Kubernetes Autonomie de l'expansion de la capacité de l'expansion de la capacité de l'expansion de la capacité de l'expansion de la capacité de l'expansion de la capacité de l'expansion de la capacité de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de l'expansion de la capacité de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion de l'expansion
 
-> Trois couches, pas une. Les nœuds de fournitures Karpenter sont dynamiques (moins d'une minute, 40% plus rapide que Cluster Autoscaler). KAI Scheduler gère la planification de gang, la prise de conscience de la topologie et les files d'attente hiérarchiques. Il empêche le piège d'allocation partielle 7 sur 8 où sept nœuds attendent et brûlent sur un GPU manquant. Autoscalers au niveau de l'application (NVIDIA Dynamo Planner, llm-d Workload Variant Autoscaler) à l'échelle des signaux spécifiques à l'inférence  profondeur de file d'attente, utilisation du cache KV  pas cycle de travail du processeur / DCGM. Le classique piège de l' HPA est que`DCGM_FI_DEV_GPU_UTIL`est une mesure du cycle de tâche: 100% pourrait être 10 demandes ou 100. vLLM alloue préalablement la mémoire cache KV, de sorte que la mémoire ne déclenche jamais la mise à l'échelle.`WhenEmptyOrUnderutilized`une politique qui met fin à l'exécution de GPU en milieu d'inférence.
+> La mise en place d'un système de planification automatique de la mise en œuvre de l'expansion de la CPU est une opération de planification automatique de la mise en œuvre de l'expansion de la CPU.`DCGM_FI_DEV_GPU_UTIL`La mesure est de la proportion de l'espace: 100% 既可能对应 10 个请求,也可能对应 100 个.`WhenEmptyOrUnderutilized`La stratégie est en train de mettre fin à l'industrie des GPU.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy queue-depth autoscaler simulator)
-**Prerequisites:** Phase 17 · 02 (Inference Platform Economics), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，队列深度扩缩容器的简化模拟器)
+**Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrire les trois couches d'auto-échelle (provisionnement des nœuds, planification des groupes, niveau d'application) et nommer l'outil utilisé à chaque couche.
-- Expliquez pourquoi .`DCGM_FI_DEV_GPU_UTIL`est le signal HPA incorrect pour vLLM et nomme deux remplacements (profondeur de file d'attente, utilisation de cache KV).
-- Décrivez la planification des groupes et le mode d'échec de l'allocation partielle que KAI Scheduler empêche (7 GPU sur 8 inactifs).
-- Nom de la politique de consolidation de Karpenter (`WhenEmptyOrUnderutilized`) qui met fin à l'exploitation des GPU et déclare l'alternative sûre de 2026.
+- 绘制扩缩容三层结构(节点创建、成组调度、应用层),指明各层工具──
+- Pourquoi ?`DCGM_FI_DEV_GPU_UTIL`Il a été créé par le groupe de recherche de l'HPA en collaboration avec le groupe de recherche de l'HPA.
+- 描述成组调度, ainsi que KAI Scheduler 防止部分分配故障: 8 blocs de GPU ont 7 blocs vacants et ainsi de suite
+- Il est également connu pour avoir été un grand succès dans la production de graphes graphiques.`WhenEmptyOrUnderutilized`),并说明2026年的安全替代设置──
 
-## Le problème
+## 问题背景 (le problème)
 
-Votre équipe envoie un service de maîtrise de la loi sur Kubernetes.`DCGM_FI_DEV_GPU_UTIL`Les pints de service à 100% utilisation pendant les heures de travail. HPA ne s'élargit jamais  il pense déjà que vous êtes plein. Vous ajoutez une réplique manuellement; TTFT tombe. HPA ne s'élargit toujours pas. Le signal vous ment.
+Le groupe a fourni un service de Master en droit, en configurant HPA en`DCGM_FI_DEV_GPU_UTIL`Pour le signal, le taux d'utilisation du temps de travail a été de 100%, l'HPA n'est pas étendu, car il a déjà considéré que les ressources sont pleines.
 
-Vous utilisez le Cluster Autoscaler pour les nœuds. Une requête de jeton 1M arrive à 2 heures du matin; le cluster passe 3 minutes à fournir un nœud, et les temps de demande sont terminés.
+Un autre problème est l'utilisation de l'étagère de l'autoscaler du cluster.
 
-Vous déployez un modèle 70B qui nécessite 8 GPU sur 2 nœuds. Le cluster dispose de 7 GPU gratuits et 1 réparti sur 3 nœuds. Cluster Autoscaler fournit un nœud pour le 1 GPU manquant.
+Il y a aussi un problème: vous devez déployer à travers 2 nœuds à l'aide de 7 blocs vide de GPU de 8 blocs ⋅ Modèle 70B ⋅ Cluster ⋅ GPU de 3 nœuds, il faut ajouter 1 nœud ⋅ Cluster Autoscaler ⋅ GPU de 1 bloc manquant ⋅ Créer un nœud ⋅ Kubernetes ⋅ Démarrer le dernier bloc de GPU ⋅ alors que 7 blocs sont réservés ⋅ GPU de 7 blocs ⋅ GPU de 7 blocs ⋅ Transition ⋅ Attendre 4 minutes, continuer à dépenser ⋅
 
-Trois couches, trois modes d'échec différents. L'autoscalage conscient de la GPU en 2026 n'est pas "allumé à HPA". Il compose le provisionnement de nœuds, la planification de gangs et l'autoscalage des signaux d'application.
+La capacité de détection de la GPU en 2026 n'est pas à l'origine de la HPA, mais plutôt de la création de nœuds de composition, de la régulation de composition et de la capacité de détection de signaux d'application.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Couche 1  fourniture de nœuds (Karpenter)
+### 第 1 层:节点创建(Layer 1  provisioning node,Carpenter)
 
-Karpenter surveille les pods et les nœuds de provision en attente en 45 à 60 secondes (Cluster Autoscaler prend généralement 90 à 120 secondes pour les nœuds GPU).`NodePool`restriction  si votre module a besoin de 8 H100 et que le cluster n'a pas de nœud correspondant, Karpenter fournit un directement au lieu d'échelonner un groupe existant.
+Carpenter 监视等待中的 Pod, en environ 45-60 secondes créer un module; Cluster Autoscaler  Créer un module GPU  Généralement, cela prend 90 à 120 secondes.`NodePool`Si le module a besoin de 8 blocs H100, et que le groupe n'a pas de nœud correspondant, le carpentre créera directement un, plutôt que de développer un groupe de nœuds existant.
 
-**The consolidation trap**: Le défaut de Karpenter `consolidationPolicy: WhenEmptyOrUnderutilized`Il met fin à un nœud de GPU en cours d'exécution pour migrer les pods vers une instance de taille plus économique. Pour les charges de travail d'inférence qui signifient évacuer les demandes en cours d'exécution et reloader un modèle 70B sur le nouveau nœud.
+**整合陷阱（The consolidation trap）**Carpenter est un homme.`consolidationPolicy: WhenEmptyOrUnderutilized`Pour le GPU, il est dangereux. Il mettra fin à la mise en service de GPU, le module sera déplacé vers des exemples plus abordables, plus adaptés à la réglementation. Pour le logiciel, cela signifie la mise en service de la demande, et le nouveau module rechargera le modèle 70B, la perte de la capacité de quelques minutes et entraînera l'échec de la demande.
 
-Configuration sécurisée pour les pools GPU:
+Configuration de sécurité du GPU:
 
 ```yaml
 disruption:
@@ -40,100 +40,100 @@ disruption:
   consolidateAfter: 1h
 ```
 
-Laissez Karpenter consolider des nœuds vraiment vides après une heure mais ne jamais expulser un emploi en cours.
+Il permet à Karpenter d'intégrer les nœuds du vrai espace pendant une heure, mais ne déplace pas les tâches du système.
 
-### Couche 2  planification des gangs (KAI Scheduler)
+### La deuxième couche: 成组调度 (couche 2  agencement de gang, KAI Scheduler)
 
-KAI Scheduler (projet "Karp" renommé ensuite) gère ce que le kube-scheduler par défaut ne fait pas:
+KAI Scheduler (initialement nommé Karp, en anglais)
 
-**Gang scheduling**Un module d'inférence distribuée nécessitant 8 GPU ou les 8 démarrent ensemble ou aucun ne le fait. Sans cela, vous obtenez le piège de l'allocation partielle: 7 des 8 pods démarrent, attendent indéfiniment, brûlent de l'argent.
+**成组调度（Gang scheduling）**Il faut 8 blocs de GPU pour démarrer le Pod, ou 8 blocs pour démarrer ensemble, ou tout ne démarre pas.
 
-**Topology awareness** savoir quels GPU partagent NVLink, qui sont sur le même rack, qui ont InfiniBand entre eux. Placez les pods en conséquence.
+**拓扑感知（Topology awareness）**: Identifier les GPU utilisant NVLink, les GPU qui sont dans le même appareil, les GPU qui sont entre eux via InfiniBand  connexion, selon le présent Pôle de recherche en profondeur-V3 67B 张量并行工作负载必须保持在同一 NVLink 域,KAI Scheduler va respecter cette exigence。
 
-**Hierarchical queues** Plusieurs équipes se disputent pour le même pool de GPU avec priorité et quota.
+**分层队列（Hierarchical queues）**Les équipes de formation de l'équipe B peuvent s'emparer des ressources de production de l'équipe A en fonction des mêmes GPU.
 
-KAI est déployé à côté de kube-scheduler comme un scheduler secondaire; vous annoterez les charges de travail pour l'utiliser.
+KAI  comme réducteur d'aide et planificateur et non déployé, via la charge de travail  option de l'utiliser  RAI  et vLLM production-stack  sont fournis 
 
-### Couche 3  Signes au niveau de l'application
+### 第 3 étage: la mise en œuvre des signaux de niveau de l'application
 
-**The HPA trap**Le numéro de la liste:`DCGM_FI_DEV_GPU_UTIL`est une métrique du cycle de tâche  il mesure si le GPU faisait du travail à chaque intervalle d'échantillonnage. 100% utilisation pourrait signifier 10 demandes concurrentes ou 100; le GPU était occupé de toute façon.
+**HPA 陷阱（The HPA trap）**- Le numéro de la liste:`DCGM_FI_DEV_GPU_UTIL`Il est possible de calculer le taux d'utilisation de la GPU à l'échelle de l'échelle de l'échelle de production.
 
-Pire encore, les moteurs vLLM et similaires préalloquent la mémoire cache KV (jusqu'à `--gpu-memory-utilization`L'utilisation de la mémoire reste proche de 90% même à une seule demande.
+Pire encore, les moteurs VLLM et autres vont pré-distribuer KV 缓存显存,`--gpu-memory-utilization`Décider que même si une seule demande, la consommation de l'équipement reste à environ 90%, en fonction de l'équipement de l'équipement, la capacité de production ne diminuera jamais.
 
-**2026 replacement signals**- Le numéro de la liste:
+**2026 年的替代信号（2026 replacement signals）**- Le numéro de la liste:
 
-- Profondeur de file d'attente (nombre de demandes attendues pour le remplissage préalable).
-- Utilisation de cache KV (quelle fraction de blocs est allouée aux séquences actives).
-- Le signal de votre SLA est TTFT P99 par réplique.
-- Goodput (demandes de remplacement de tous les SLO par seconde).
+- 队列深度(Deuxueur de file d'attente): attendre le pré-remplissage
+- KV 缓存利用率(KV cache utilisation): répartition sur le bloc de séquence active.
+- Chaque numéro de P99 TTFT:
+- Il y a un nombre de demandes de service (en anglais seulement).
 
-NVIDIA Dynamo Planner et llm-d Workload Variant Autoscaler consomment ces signaux et réplices d'échelle. Ils remplacent entièrement HPA pour le service LLM.
+NVIDIA Dynamo Planner 和 llm-d Workload Variant Autoscaler Utilisez ces signaux pour augmenter le nombre de personnes qui sont en charge de la charge de travail.
 
-### Quand utiliser quoi
+### 何时使用哪种工具(Quand utiliser quoi)
 
-| Scale decision | Tool |
+| 扩缩容决策 | 工具 |
 |----------------|------|
-| Add/remove nodes | Karpenter |
-| Schedule multi-GPU jobs | KAI Scheduler |
-| Add/remove replicas | Dynamo Planner / llm-d WVA (or custom HPA on queue depth) |
-| Choose GPU type | Karpenter NodePool |
-| Preempt low-priority | KAI Scheduler queues |
+| 增删节点 | Karpenter |
+| 调度多 GPU 作业 | KAI Scheduler |
+| 增删副本 | Dynamo Planner / llm-d WVA，或基于队列深度的自定义 HPA |
+| 选择 GPU 类型 | Karpenter NodePool |
+| 抢占低优先级资源 | KAI Scheduler 队列 |
 
-### Le pré-remplissage/décodage décomplexe tout
+### 预填充与解码分离会增加复杂性(Le pré-remplissage/décodage désagrégé complique tout)
 
-Si vous exécutez des classes de pré-remplissage/décodage désagrégées (phase 17 · 17), vous avez deux classes de pods avec des déclencheurs d'échelle différents: échelle de pods de pré-remplissage sur la profondeur de la file d'attente, échelle de pods de décode sur la pression de cache KV. llm-d les expose séparément `Services`Ne tentez pas de mettre un seul HPA devant les deux.
+Si l'on utilise les deux types de poudres et différents signaux de déclenchement: les poudres de déclenchement en fonction de la profondeur de la file d'attente, les poudres de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement en fonction de la capacité de déclenchement.`Services`, selon les rôles de la configuration de l'HPA. Ne pas essayer d'utiliser le même HPA.
 
-### Le début à froid est aussi important ici.
+### Le début froid est aussi important ici.
 
-L'atténuation du démarrage à froid (phase 17 · 10) est le moment où le temps de mise en service des nœuds devient visible pour l'utilisateur.`min_workers=1`) pour les chemins critiques de la SLO, ou utiliser le point de contrôle modal à la couche d'application.
+Le temps de chargement des modèles est de 45 à 60 secondes, puis le chargement de 20 Go et le chargement du moteur d'initialisation, le chargement de la requête de chargement de 2 à 5 minutes.`min_workers=1`), ou dans l'application utilise un mécanisme similaire à Modal de contrôle de points de contrôle (checkpointing) ⋅
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数值 (Les nombres que vous devez vous rappeler)
 
-- Prévoyance de nœuds de carpenter: ~ 45-60s vs Cluster Autoscaler ~ 90-120s (nœuds GPU).
-- Le schedulaire KAI empêche la prise de déchets partagés  7 sur 8.
-- `DCGM_FI_DEV_GPU_UTIL`comme signal HPA: cassé; utilisez la profondeur de file d'attente ou l'utilisation de KV.
-- Carpenter `WhenEmptyOrUnderutilized`: met fin à l'exécution des tâches de GPU.`WhenEmpty + consolidateAfter: 1h`Pour des inférences.
+- GPU 节点创建:Carpenter 约45-60s,Cluster Autoscaler 约90-120s。
+- La mise en œuvre de la stratégie de l'AI prévient la part de la distribution des pertes, c'est-à-dire la défaillance des pièges.
+- `DCGM_FI_DEV_GPU_UTIL`Il est également possible de faire des tests de détection de la fréquence de l'appareil.
+- Carpenter `WhenEmptyOrUnderutilized`L'utilisation de la GPU dans le processus de mise à jour`WhenEmpty + consolidateAfter: 1h`Il y a une autre.
 
 ```figure
 autoscaling
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Simulation d'une échelle automatique à trois couches sur une charge de travail de GPU éclatée. Compares HPA naïf (cycle de travail), HPA de profondeur de file d'attente et escalage programmé par KAI-gang. Rapporte les demandes non satisfaites, minutes de GPU inactives et un score composite.
+`code/main.py`En gros, le nombre de requêtes non satisfaites, le nombre de minutes et le nombre de points complets, sont calculés en fonction de la taille de la gamme de données.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-gpu-autoscaler-plan.md`. Compte tenu de la topologie du cluster, de la forme de la charge de travail et de la SLO, il conçoit un plan d'auto-échelle de trois couches.
+本课产 出 `outputs/skill-gpu-autoscaler-plan.md` Conçues en fonction de la forme et du SLO du groupe de travail, trois niveaux de schéma d'expansion automatique
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Dans une charge de travail intense, combien de demandes de HPA naïfs du cycle de travail font tomber les captures de HPA en profondeur de file d'attente ?
-2. Conception d'un Carpenter NodePool pour un cluster desservant Llama 3.3 70B FP8 sur H100 SXM5.`capacity-type`- Je suis là .`disruption.consolidationPolicy`- Je suis là .`consolidateAfter`, et une tache qui empêche les charges de travail non GPU de ces nœuds.
-3. Votre équipe rapporte que les déploiements sont bloqués dans l'attente parce que "GPUs disponibles mais la capsule ne planifie pas". Diagnose  est-ce Karpenter, kube-scheduler, ou KAI Scheduler?
-4. Choisissez un signal pour les pods de remplissage pré-réparties à l'échelle automatique et un autre signal pour les pods de décode.
-5. Calculer le coût de la `WhenEmptyOrUnderutilized`Trappe de consolidation sur un service de production 24x7 qui a en moyenne 60 événements de réduction des demandes par jour à P99 TTFT > 10s.
+1. 运行  référencement`code/main.py`◊突发负载下, la simple occupation de l'espace par rapport à HPA 丢弃, alors que la requête de la profondeur de la queue HPA 处理
+2. Pour le H100 SXM5 上运行 Llama 3.3 70B FP8 的集群设计  Karpenter NodePool──指定 `capacity-type`- Je suis là.`disruption.consolidationPolicy`- Je suis là.`consolidateAfter`, ainsi que pour empêcher les charges non GPU de pénétrer dans ces points de contamination (Taint)
+3. Le rapport de l'équipe de déploiement de cartes est en attente, car il existe des GPU disponibles, mais il est impossible de réguler.
+4. Pour séparer le déploiement du préchargement du Pod et le déploiement du Pod, sélectionnez différents signes de déploiement,并论证──
+5. Un service de production 24x7 produit en moyenne 60 demandes de perte par jour, P99 TTFT > 10s ⋅ calcul`WhenEmptyOrUnderutilized`Le coût de l'intégration
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Karpenter | "the node provisioner" | Kubernetes node autoscaler; sub-minute provisioning |
-| Cluster Autoscaler | "the old scaler" | Kubernetes node autoscaler predecessor; slower, group-based |
-| KAI Scheduler | "the GPU scheduler" | Secondary scheduler for gang + topology + queues |
-| Gang scheduling | "all or nothing" | Schedule N pods atomically or defer all of them |
-| Topology awareness | "rack-aware" | Place pods based on NVLink/IB/rack placement |
-| `DCGM_FI_DEV_GPU_UTIL` | "GPU utilization" | Duty-cycle metric; NOT a scaling signal for LLMs |
-| Queue depth | "waiting requests" | Correct HPA signal for prefill-bound scaling |
-| KV cache utilization | "memory pressure" | Correct HPA signal for decode-bound scaling |
-| Consolidation | "Karpenter consolidation" | Node termination to cheaper instance type |
-| `WhenEmpty + 1h` | "safe consolidation" | Policy that doesn't evict running GPU jobs |
+| Karpenter | “节点创建器” | Kubernetes 节点扩缩容器，创建耗时不到一分钟 |
+| Cluster Autoscaler | “旧扩缩容器” | 较早的 Kubernetes 节点扩缩容器，按组扩容且较慢 |
+| KAI Scheduler | “GPU 调度器” | 提供成组调度、拓扑和队列的辅助调度器 |
+| 成组调度（Gang scheduling） | “全有或全无” | 原子调度 N 个 Pod，或全部延后 |
+| 拓扑感知（Topology awareness） | “机架感知” | 依据 NVLink、IB 和机架位置放置 Pod |
+| `DCGM_FI_DEV_GPU_UTIL` | “GPU 利用率” | 占空比指标，不适合作为 LLM 扩缩容信号 |
+| 队列深度（Queue depth） | “等待的请求” | 预填充受限扩缩容的正确 HPA 信号 |
+| KV 缓存利用率（KV cache utilization） | “显存压力” | 解码受限扩缩容的正确 HPA 信号 |
+| 节点整合（Consolidation） | “Karpenter 整合” | 终止节点，迁往更便宜的实例类型 |
+| `WhenEmpty + 1h` | “安全整合” | 不驱逐运行中 GPU 作业的策略 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [KAI Scheduler GitHub](https://github.com/kai-scheduler/KAI-Scheduler) documents de conception et exemples de configuration.
-- [Karpenter Disruption Controls](https://karpenter.sh/docs/concepts/disruption/) la sémantique de la politique de consolidation et les défauts sécurisés par les GPU.
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/) Dynamo Planner étalant les signaux.
-- [Ray docs — KAI Scheduler for RayClusters](https://docs.ray.io/en/latest/cluster/kubernetes/k8s-ecosystem/kai-scheduler.html) Modèle d'intégration des rayons.
-- [AWS EKS Compute and Autoscaling Best Practices](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-compute.html) orientation spécifique à Kubernetes gérée.
-- [llm-d GitHub](https://github.com/llm-d/llm-d) Conception de la variante de charge de travail Autoscaler.
+- [KAI Scheduler GitHub 仓库](https://github.com/kai-scheduler/KAI-Scheduler): archives de conception et exemples de configuration
+- [Karpenter 中断控制](https://karpenter.sh/docs/concepts/disruption/): intégration stratégique et GPU sécurité de configuration par défaut
+- [NVIDIA：Kubernetes 上的分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)Le plan de dynamo est élargi.
+- [Ray 文档：RayClusters 的 KAI Scheduler](https://docs.ray.io/en/latest/cluster/kubernetes/k8s-ecosystem/kai-scheduler.html)Ray est un homme de la musique.
+- [AWS EKS 计算与扩缩容最佳实践](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-compute.html)Il est également un des principaux acteurs de la société.
+- [llm-d GitHub 仓库](https://github.com/llm-d/llm-d)Chargement de travail Variant Autoscaler 设计。

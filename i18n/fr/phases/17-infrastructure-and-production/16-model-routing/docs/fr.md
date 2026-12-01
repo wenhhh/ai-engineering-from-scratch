@@ -1,116 +1,116 @@
-# Le modèle de routage comme un primitif de réduction des coûts
+# 将模型路由用作降本基础能力 (Routeage du modèle comme un primitif de réduction des coûts)
 
-> Un courtier dynamique évalue chaque demande (type de tâche, longueur de jeton, similarité d'intégration, confiance) et envoie des requêtes simples à un modèle bon marché, en augmentant les requêtes complexes à un modèle frontalier. On l'appelle aussi cascade de modèle. Des études de cas de production montrent une réduction de 20 à 60% des coûts à l'aide de l'iso-qualité dans les déploiements aux États-Unis/Royaume-Uni/UE; une amélioration de 30% de l'efficacité de routage sur le SaaS à volume élevé se transforme en économies annuelles de six chiffres. Le contexte de 2026 est que les prix des inférences LLM ont chuté ~ 10x par an  un jeton de classe GPT-4 est allé de $20/M to ~$0,40/M de fin 2022 à 2026. La plupart des dépôts sont plus efficaces pour les piles (phase 17 · 04-09), et non pour le matériel. Le routage est la façon dont vous convertissez cette baisse de prix en marge sans régression du produit. Le mode d'échec est le dérivé du modèle bon marché: le trajet pousse 40% vers un modèle plus faible, la qualité diminue de 3 à 5% sur les tâches de raisonnement, personne ne remarque pendant un quart. Les itinéraires de passerelle par métriques de qualité en ligne, pas seulement les ensembles d'évaluation hors ligne.
+> 动态代理会评估 chaque requête de type de tâche, de longueur de parole, de similarité et de confiance, enverra des requêtes simples à des modèles à faible coût, enverra des requêtes complexes à des modèles avant-coureurs. Ceci est également appelé modèle classé (model cascading)  Les cas de la production de la production des États-Unis, du Royaume-Uni et de l'UE montrent qu'il est possible de réduire les coûts de 2060% dans la même situation; pour les SaaS à fort flux, une amélioration de l'efficacité routière de 30% entraînera des économies de six chiffres par an.$20/M 降至约 $0,40/M (environ 1/50) ⋅ la baisse provient principalement de services plus performants ⋅ la phase 17 ⋅ 04 ⋅ 09), et non de matériel ⋅ la baisse des prix peut être transférée en taux de rentabilité élevé, tout en évitant le retour des produits ⋅ le modèle typique de défaillance est le modèle à bas coût ⋅ dérive du modèle bon marché ⋅ la baisse des demandes de 40% du réseau vers des modèles plus faibles, la qualité des tâches est en baisse de 3 ⋅ 5%, mais toute une période sans perception ⋅ la consommation en ligne de l'indicateur de qualité ⋅ la baisse des prix, ne peut être reliée qu'à l'offre de commentaires ⋅
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cascading router simulator)
-**Prerequisites:** Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 19 (AI Gateways)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，简化的级联路由模拟器）
+**Prerequisites:** 阶段 17 · 01（托管 LLM 平台），阶段 17 · 19（AI 网关）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez le cascade de modèle: bon marché-premier avec vérification de la confiance, escalade sur la confiance faible.
-- Enumérer les quatre signaux de routage (classification des tâches, longueur rapide, intégration de la similitude avec un ensemble connu de dur, confiance en soi à partir du premier passage).
-- Calculer le coût combiné attendu à la fraction de routage cible et la tolérance aux pertes de qualité.
-- Nombre de mesures de surveillance de la dérive (portée de qualité en ligne) qui prennent le modèle bon marché.
+- Expliquer le modèle de niveau: d'abord utiliser un modèle à faible coût et vérifier la confiance, en particulier en cas de mise à niveau.
+- 列出四种路由信号: tâche分类、提示词长度、与已知高难度集合的嵌入式相似性、首次生成的自信度──
+- En fonction du ratio de l'objectif et de la perte de qualité tolérable, calculer l'expectation de mélange de composition.
+- Il est possible de trouver un indicateur de surveillance des déménagements qui peut augmenter la portée de l'utilisation de modèles à faible coût, c'est-à-dire la passerelle de qualité en ligne.
 
-## Le problème
+## 问题(Le problème)
 
-Votre service coûte 80 000 $ par mois sur GPT-5. Vos analyses montrent que 70% des questions sont simples: "qu'est-ce que l'heure est à Paris?" "réphrasez cette phrase". Un modèle de classe Haiku les gère parfaitement à 3% du coût. 30% ont besoin du raisonnement de GPT-5.
+Les résultats de l'analyse montrent que 70% des demandes sont simples, par exemple, à quelques heures de Paris. Le modèle Haiku ne nécessite que 3% du coût pour pouvoir traiter ces demandes.
 
-Si vous roulez les 70% vers le bon marché et 30% vers le coûteux, votre facture diminue de 65% à la même qualité du produit.
+Si on réduit les coûts de production de 70% à des modèles à faible coût, 30% à des modèles coûteux, on peut maintenir la qualité des produits et réduire le prix de vente d'environ 65%.
 
-## Le concept
+## 概念(Le concept)
 
-### Quatre signaux de routage
+### Quatre signaux de routage)
 
-1. **Task classification**: simple/complexe/codegen/math/chat. Peut être un classifiant basé sur des règles, un petit LLM (Haiku-class à 0,25 $/M), ou intégrer la similitude avec des seaux étiquetés.
+1. **任务分类（task classification）**Il peut être utilisé en fonction de règles de classe, de petits LLM (environ 0,25 $/M) ou avec des modèles de classe déjà marqués.
 
-2. **Prompt length**Les commandes <500 de marque n'ont généralement pas besoin de frontière pour la cohérence.
+2. **提示词长度（prompt length）**Les propositions de plus de 4K 词元 往往需要前沿模型来保持连贯性──500 词元 提示词通常不需要──
 
-3. **Embedding similarity to known-hard set**: si la requête est proche (cosine > 0,88) d'un seau de dureté connue, escalader directement à la frontière.
+3. **与已知高难度集合的嵌入相似度（embedding similarity to known-hard set）**Si la requête approche de la classe de haute difficulté déjà connue, il faut directement passer à la première ligne du modèle.
 
-4. **Self-confidence from first-pass**Si les tests de logs du modèle montrent une faible confiance OU s'il refuse OU les sorties de langage de couverture, réessayez à la frontière.
+4. **首次生成的自置信度（self-confidence from first-pass）**Si le modèle est de faible probabilité de débit (log-probs) indiquent une faible confiance, ou le modèle refuse de répondre, ou une formule de réserve, utilisez le modèle de première ligne pour réessayer. Cela augmentera le P95 retard de 10% du flux, mais permettra d'économiser 50% de coûts pour les 90% restants.
 
-### Trois modèles
+### 3 modèles
 
-**Pre-route**(classifiateur en avant): ~5-10ms de latence ajoutée; plus rapide dans l'ensemble.
+**预路由（pre-route）**: Précédent: 510ms 延迟; intégralité:
 
-**Cascade**(primaire moins cher, augmentation sur faible confiance): ~ 1,2x la latence médiane (exécution moins chère plus vérification), ~ 2x sur augmentation.
+**级联（cascade）**: d'abord utiliser un modèle à faible coût, en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un modèle à faible coût, en utilisant un modèle à faible coût; en utilisant un autre, en utilisant le niveau de qualité, en utilisant le meilleur.
 
-**Ensemble route**(exécution à bas prix et frontière en parallèle pour un échantillon, choix de modèle de récompense): la plus haute qualité, le coût le plus élevé; utilisation uniquement pour des A/B critiques.
+**集成路由（ensemble route）**Pour les demandes de sample, le modèle de première ligne est utilisé pour les tests A/B clés.
 
-### Mise en œuvre
+### 实现(Implémentation)
 
-Les passerelles d'IA (phase 17 · 19) exposent le routage.`router`Portkey a des gardiens + routage. Kong AI Gateway a un routage basé sur des plugins. Le marché de modèle OpenRouter expose une API de recommandation.
+L'AI 网关(阶段 17 · 19) fournit des services de communication.`router`配置支持回退和成本路由──Portkey 支持防护与路由──Kong AI Gateway 支持插件-based路由──OpenRouter's model market provide 推 API──
 
-Le code de base est basé sur le code de base.
+开源选择包括 RouteLLM(LMSYS)、Prompt Mule; produits commerciaux incluent Pas de diamant。
 
-### La courbe des prix de 2026
+### La courbe des prix de 2026)
 
-| Model class | Late 2022 | 2026 | Change |
+| 模型级别 | 2022 年末 | 2026 年 | 变化 |
 |-------------|-----------|------|--------|
-| GPT-4-level quality | ~$20/M | ~$0.40/M | 50x cheaper |
-| Frontier (GPT-5, Claude 4) | — | ~$3-10/M | new tier |
+| GPT-4 级别质量 | ~$20/M | ~$0.40/M | 成本降至 1/50 |
+| 前沿模型（GPT-5、Claude 4） | — | ~$3-10/M | 新增档位 |
 
-La plupart des améliorations sont en service de l'efficacité  les leçons de base de la phase 17 · 04-09 ont été transformées en baisses de coûts du côté du fournisseur.
+La majorité des améliorations proviennent de l'efficacité des services: étape 17 · 0409 Le contenu central de la plateforme est transformé en un coût de réduction du côté du fournisseur.
 
-### La dérive est le risque réel
+### La dérive est le risque réel)
 
-Votre route envoie 40% au modèle bon marché. Au cours de six mois, la répartition des tâches change (les utilisateurs deviennent plus sophistiqués, posent des questions plus longues). Le routeur ne remarque pas parce que son classifiateur a été formé sur les données du premier trimestre. La qualité diminue silencieusement. Personne ne se plaint assez fort. Vous découvrez dans un benchmark concurrentiel que vous avez perdu.
+Le routeur ne réalise pas, car son classifiateur a utilisé les données de la première période de formation. La qualité diminue, aucun utilisateur ne se plaint fortement. Jusqu'à ce que vous ne réussissiez pas à tester les critères de base de vos concurrents, vous ne trouvez que des problèmes.
 
-Route de passerelle selon les mesures de qualité en ligne:
+Utilisation en ligne de l'indicateur de qualité
 
-- Les pouces des utilisateurs vers le haut/ vers le bas par route.
-- Juge automatique de la LLM sur un échantillon de détention (5%) par route.
-- Taux d'escalade: si la cascade monte de plus de 30%, le modèle bon marché est sur-routé.
-- Taux de refus par route.
+- Chaque page est utilisée par les utilisateurs.
+- Réservation de la demande de sample sur chaque ligne de recherche
+- Rate d'amélioration: si plus de 30% des demandes de niveau internes nécessitent une amélioration, indique que le modèle à faible coût a accepté trop de demandes.
+- Résultat de refus de chaque route.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-- 2026 économie de routage à iso-qualité: 20 à 60% d'études de cas.
-- Réduction du prix des LLM 2022-2026: ~ 10 fois par an.
-- Niveau GPT-4 2022 contre 2026: ~$20/M → ~$0,40/M.
-- Impact de la latence en cascade: ~ 1,2x la médiane, ~ 2x l'escalade (~ 10% du trafic).
+- En 2026, les études de cas sont de 20 à 60%:
+- Le prix de l'LLM est en baisse: environ 1/10 de l'année précédente; de 2022 à 2026, le GPT-4 est en baisse de 50% de l'année précédente.
+- Prix de la GPT-4 级别, en comparaison avec les années 2022 et 2026:~$20/M → ~$0,40/M:
+- L'effet de la mise en place de la formation est de 1,2% sur la formation des stages et de 10% sur la formation des stages.
 
 ```figure
 model-cascade-router
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Les données de l'étude de la Commission sont fournies par le rapport de l'Union européenne, qui a été établi en décembre 2014.
+`code/main.py`En charge de travail mixte, il s'agit de modéliser les pré-route­ges, les niveaux de connexion et les niveaux d'intégration, et de rapporter les niveaux de mélange­ment, de perte de qualité et de mise à niveau.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-router-plan.md`- En raison de la charge de travail et du budget de qualité, choisit un modèle de routage et des signaux.
+本课产 出 `outputs/skill-router-plan.md` Il est basé sur la charge de travail et le budget de qualité, choisir le mode et le signal du chemin.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`À quel étage de précision la cascade va-t-elle avant le trajet ?
-2. Votre base d'utilisateurs est de 30% d'entreprise (queries complexes), 70% de niveau gratuit (simple).
-3. Une route réduit la qualité de 2% mais économise 40%.
-4. Mettre en œuvre un contrôle de confiance en utilisant des logprobs d'API OpenAI / Anthropic.
-5. Au cours de six mois, le taux d'escalade passe de 8% à 22%.
+1. 运行  référencement`code/main.py`Dans quel niveau de précision le niveau de qualité est-il supérieur à celui de la route ?
+2. 30% de vos utilisateurs sont des utilisateurs d'entreprise, 70% sont des utilisateurs gratuits, et 70% des utilisateurs sont des utilisateurs de sites Web.
+3. La réponse dépend du produit, s'il vous plaît, partagez les raisons de l'appui et de l'opposition.
+4. Utiliser les tests de logement de l'API OpenAI / Anthropic 实现信任检查──你会从什么值开始?
+5. En six mois, le taux de rééducation est passé de 8% à 22%.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Model routing | "cost broker" | Dynamic choice of model per request |
-| Model cascade | "cheap-first escalate" | Run cheap, fall through to frontier on low confidence |
-| Pre-route | "classify first" | Classifier up front; no re-run |
-| Ensemble route | "parallel pick" | Run multiple, reward-model picks best |
-| Escalation rate | "uprouted %" | Fraction of cascade requests that escalated |
-| RouteLLM | "LMSYS router" | OSS router library |
-| Not Diamond | "commercial router" | SaaS model-routing product |
-| Drift | "cheap creep" | Distribution shift without router noticing |
-| Online quality gate | "live check" | Automated LLM-judge sampling live traffic |
+| 模型路由（Model routing） | “成本代理” | 为每个请求动态选择模型 |
+| 模型级联（Model cascade） | “先用便宜的，再升级” | 先运行低成本模型，置信度低时转交前沿模型 |
+| 预路由（Pre-route） | “先分类” | 先运行分类器，不重复执行请求 |
+| 集成路由（Ensemble route） | “并行择优” | 运行多个模型，由奖励模型选出最佳结果 |
+| 升级率（Escalation rate） | “向上路由的百分比” | 级联请求中发生升级的比例 |
+| RouteLLM | “LMSYS 路由器” | 开源路由库 |
+| Not Diamond | “商业路由器” | SaaS 模型路由产品 |
+| 漂移（Drift） | “低成本模型使用范围悄然扩大” | 分布发生变化，路由器却没有察觉 |
+| 在线质量门禁（Online quality gate） | “实时检查” | 使用自动 LLM 评判抽查线上流量 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [AbhyashSuchi — Model Routing LLM 2026 Best Practices](https://abhyashsuchi.in/model-routing-llm-2026-best-practices/)
-- [Lukas Brunner — Rise of Inference Optimization 2026](https://dev.to/lukas_brunner/the-rise-of-inference-optimization-the-real-llm-infra-trend-shaping-2026-4e4o)
-- [RouteLLM paper / code](https://github.com/lm-sys/RouteLLM)
-- [Not Diamond — model routing](https://www.notdiamond.ai/)
-- [OpenRouter](https://openrouter.ai/) passerelle multimodale avec des primitifs de routage.
+- [AbhyashSuchi：2026 年 LLM 模型路由最佳实践](https://web.archive.org/web/20260413143335/https://abhyashsuchi.in/model-routing-llm-2026-best-practices/)
+- [Lukas Brunner：2026 年推理优化的兴起](https://dev.to/lukas_brunner/the-rise-of-inference-optimization-the-real-llm-infra-trend-shaping-2026-4e4o)
+- [RouteLLM 论文与代码](https://github.com/lm-sys/RouteLLM)
+- [Not Diamond：模型路由](https://www.notdiamond.ai/)
+- [OpenRouter](https://openrouter.ai/)Les différents types de réseaux sont disponibles.

@@ -1,134 +1,134 @@
-# SRE pour l'IA  Réponse à des incidents multi-agents, annuaires de conduite, détection prédictive
+# Résultats de recherche et de recherche sur les données de l'IA (en anglais seulement)
 
-> L'AI SRE utilise des LLM basés sur des données d'infrastructure (logs, runbooks, topologie de services) via RAG pour automatiser les phases d'enquête, de documentation et de coordination. Le modèle d'architecture de 2026 est l'orchestration multi-agents  agents spécialisés (logs, métriques, livres de conduite) coordonnés par un superviseur; l'IA propose des hypothèses et des requêtes, les humains approuvent les appels de jugement. Datadog Bits AI et Azure SRE Agent expédient cela comme des produits gérés. Les runbooks évoluent: NeuBird Hawkeye utilise l'évaluation adversitaire (deux modèles analysent le même incident; accord = confiance, désaccord = incertitude); la mémoire opérationnelle persiste en fonction des changements d'équipe. L'automédication reste prudente: l'IA suggère, les humains approuvent. L'action entièrement autonome est étroite (capsule de redémarrage, déploiement spécifique de rampe) avec des barreaux serrés  toute personne vendant "set it and forget it" est survendue. Frontière émergente: prédiction d'incidents. Une recherche du MIT rapporte qu'un LLM formé sur les journaux historiques + les temps de GPU + les schémas d'erreur API a prédit 89% des pannes de service 10 à 15 minutes plus tôt. Projection: 95% des LLM d'entreprises auront un décalage automatisé d'ici fin 2026.
+> AI SRE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy multi-agent incident triage simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 24 (Chaos Engineering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的多智能体事件初步诊断模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 24（混沌工程）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Diagramme de l'architecture multi-agent AI SRE: superviseur + agents spécialisés (logs, métriques, runbooks) + passerelle d'approbation humaine.
-- Expliquez pourquoi la remise en état automatique est étroite (capsule de redémarrage, déploiement réversible) plutôt que large (service de réarchitecture).
-- Nommez le modèle d'évaluation de l'adversité (NeuBird Hawkeye): deux modèles sont d'accord = confiance; désaccord = escalade.
-- Citons le résultat de détection précoce du MIT de 89% et la contrainte opérationnelle: les prédictions sans action sont juste des tableaux de bord.
+- 绘制多智能体 AI SRE 架构:监督智能体、日志/指标/运行手册专用智能体,以及人工审批门禁──
+- Expliquer pourquoi l'automatisation de réparation devrait se limiter au redémarrage du Pod、 à la réinstallation, et non à une structure de services de réparation étendue.
+-  pointant à l'effet de l'évaluation du modèle de NeuBird Hawkeye: deux modèles concordent pour améliorer la confiance, incongruent pour améliorer le traitement
+- 引用 MIT 提前检测 89% résultat de la maladie,并说明运维约束: aucun suivi de l'opération prédiction est simplement un instrument.
 
-## Le problème
+## 问题(Le problème)
 
-Un ingénieur en appel est appelé à 3 heures du matin "Total taux d'erreur dans la caisse". Ils vérifient Datadog, Loki, trois livrets d'exécution, le journal de déploiement. 30 minutes plus tard, ils réalisent que la cause principale est un OOM vLLM d'un KV cache spike. Ils redémarrent la capsule; l'erreur est nettoyée.
+值班工程师凌晨3点收到警报:结账服务错误率高──他查看 Datadog、Loki、三份运行手册和部署日志──30 minutes later,才发现根因是KV 缓存增长导致VLLM内存不足(OOM)──重启 Pod 后,错误消失──
 
-En 2026, les 20 premières minutes de cette enquête sont automatisées. Le regroupement des journaux par service, en corrélation avec les déploiements récents, en correspondance avec les runbooks  sont tous RAG + utilisation des outils. Un agent supervisé peut faire un triage de première passe et présenter une hypothèse avant que l'homme ouvre Datadog.
+En 2026, les enquêtes peuvent être automatisées en 20 minutes. Selon le journal de l'organisation des services.
 
-La réparation entièrement autonome est un problème différent. Retourner la capsule: sécurisé. Échanger la GPU pool: sécurisé si la politique le permet. Rédécorer le service: absolument pas. La discipline trace la ligne étroite.
+完全自主修复是另一个问题──重启 Pod:安全──扩大GPU池:策略允许时安全──重设计服务架构:绝对不行──关键是明确划出狭窄权限边界──
 
-## Le concept
+## 概念(Le concept)
 
-### Architecture multi-agent
+### 多智能体架构 (architecture multi-agents)
 
 ```
-          Incident
-             │
-             ▼
-        Supervisor
-        /    |    \
-       ▼     ▼     ▼
-  Log agent  Metric agent  Runbook agent
-       │     │     │
-       └─────┴─────┘
-             │
-             ▼
-        Hypothesis + evidence
-             │
-             ▼
-        Human approval
-             │
-             ▼
-        Action (narrow set)
+             事件
+              │
+              ▼
+          监督智能体
+         /    |    \
+        ▼     ▼     ▼
+   日志智能体 指标智能体 运行手册智能体
+        │     │     │
+        └─────┴─────┘
+              │
+              ▼
+          假设与证据
+              │
+              ▼
+           人工审批
+              │
+              ▼
+        行动（有限集合）
 ```
 
-Le superviseur découple l'incident en sous-queries. Les agents spécialisés ont accès aux outils (recherche de journaux, PromQL, récupération de documents). Le superviseur synthétise, présente une hypothèse + des preuves à l'homme. L'homme approuve ou redirige.
+监督智能体将事件拆为子查询――专用智能体可访问日志搜索、PromQL、文档检索等工具――监督智能体综合结果,将假设和证据呈现给人工――人工批准或调整调查方向――
 
-### Département de traitement automatique
+### Autonomie de la réparation
 
-**Safe (narrow)**: redémarrer la capsule, revenir à la déploiement spécifique, faire évoluer le poids de l'échelle dans les limites pré-approuvées, activer le drapeau de fonctionnalité pré-approuvé.
+**安全的有限操作**: Retourner le Pod, restaurer le déploiement désigné, étendre la pile de ressources dans le cadre de la pré-réception, activer la fonction de la pré-réception, ouvrir la fonction.
 
-**Not safe (broad)**: modifier la topologie des services, modifier les limites des ressources, déployer un nouveau code, modifier le système de gestion des données internes, modifier les bases de données.
+**不安全的广泛操作**: modifier le service à étendre, modifier la limite de ressources, déployer de nouveaux codes, modifier l'IAM, modifier la base de données.
 
-Tout le monde qui vend "set it and forget it" est un surventeur.
+宣称设置后就不用管的说法夸大能力──随着AI SRE mature, la sécurité opérationnelle collecte se développe, mais les limites existent réellement──
 
-### Évaluation adverse (NeuBird Hawkeye)
+### Pour les autres, il est nécessaire de prendre en compte les données de l'équipe de formation.
 
-Deux modèles analysent indépendamment le même incident. Si ils sont d'accord sur la cause profonde, la confiance est élevée. Si ils ne sont pas d'accord, escalader à l'homme avec les deux hypothèses visibles.
+两个模型独立分析相同事件──如果根因判断一致,置信度较高;如果不一致,则向人工升级,同时展示两种假设──
 
-### Mémoire opérationnelle
+### 运维记忆 (mémoire opérationnelle)
 
-Le retour d'équipe est la destruction silencieuse des feuilles de connaissances tribales traditionnelles de SRE. AI SRE stocke des livres de conduite + des post-mortem dans un vecteur DB; les agents récupèrent sur chaque nouvel incident. Lorsque de nouveaux ingénieurs rejoignent, l'IA a une histoire complète.
+团队流动会在不易察觉的情况下削弱传统SRE,因为经验知识随人离开──AI SRE va fonctionner manuel et événements réapprovisionnement en données de courant, chaque fois que de nouveaux événements se produisent, il est inscrit par le test de l'intelligence.
 
-### Prévision préalable à l'incident
+### 事前事件预测(Prévision de l'incident)
 
-MIT 2025 recherche: LLM formé sur les journaux historiques, les températures de GPU, les schémas d'erreur API prédit 89% des pannes 10 à 15 minutes avant qu'elles se produisent sur le set de test.
+MIT 2025 étude: LLM de formation en mode erreur en utilisant l'historique, la température et l'API, prévoit 89% de défauts en 10 à 15 minutes.
 
-Vérifiez la réalité: les prédictions sans action sont des tableaux de bord. La question opérationnelle est "quand nous prédisposons, que faisons-nous?" drainage préventif? Pager? Auto-échelle? La réponse est spécifique à la politique.
+现实检查: aucune action de prédiction est simplement un instrument de calcul.
 
-### Produits en 2026
+### Produits de 2026
 
-- **Datadog Bits AI** a géré le co-pilot de la SRE à l'intérieur de Datadog.
-- **Azure SRE Agent**- Native de l'Azure.
-- **NeuBird Hawkeye** évaluation adversitaire + mémoire opérationnelle.
-- **PagerDuty AIOps** triage + déduplication.
-- **Incident.io Autopilot** commandant d'incident + coordination.
+- **Datadog Bits AI**:Datadog 內托管 SRE 助手。
+- **Azure SRE Agent**Le rouge.
+- **NeuBird Hawkeye**L'équipe de recherche a été créée par le gouvernement de la République de Suède.
+- **PagerDuty AIOps**Le diagnostic initial et le rétablissement
+- **Incident.io Autopilot**Les actions de l'entreprise sont les suivantes:
 
-### Les livres de conduite en tant que code
+### 运行手册即代码(Livres de conduite en tant que code)
 
-Les runbooks évoluent des pages Confluence à des versions de marquage avec des sections structurées (symptom, hypothèse, vérifier, agir).
+运行手册正从 Confluence 页面演进为版本化 Markdown, use symptoms、假设、验证、行动等结构化章节。 运行手册能改善RAG 检索──任何AI SRE 推进都应先将非结构化运行手册改为结构化形式──
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-- Détection précoce du MIT: 89% des pannes, 10 à 15 minutes de délai.
-- Triation multi-agent: superviseur + (logs, métriques, manuels de conduite) + humain.
-- Un ensemble de remède automatique sécurisé: redémarrer la capsule, réinstaller, étaler dans les limites.
-- Évaluation adverse: deux modèles indépendants; accord = confiance.
+- Le MIT 提前检测:89% 的故障,提前 1015 分钟──
+- Diagnostic initial du corps intelligent: surveillance du corps intelligent + 日志/指标/运行手册 du corps intelligent + 人工。
+- Sécurité automatique réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation du programme de réinitialisation de réinitialisation du programme de réinitialisation de réinitialisation de réinitialisation de réinitialisation du programme de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation.
+- Pour l'évaluation de la résistance: deux modèles analysés indépendamment, l'accord augmente la confiance.
 
 ```figure
 i4-incident-agents
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Simulation de triage multi-agent: l'agent de journal trouve une erreur, l'agent métrique trouve une pointe de CPU, l'agent de la carte de roulement correspond à un problème connu.
+`code/main.py`模拟多智能体初步诊断:日志智能体发现错误,指标智能体发现 CPU 激增,运行手册智能体匹配已知问题――监督智能体对假设排序――
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-ai-sre-plan.md`. Compte tenu du volume d'incidents, de la maturité de l'équipe, il conçoit un déploiement de l'IA SRE.
+本课产 出 `outputs/skill-ai-sre-plan.md` Il est basé sur l'organisation de la classe actuelle, le nombre d'événements et la maturité de l'équipe, la conception de l'AI SRE  promotion de programme 
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Et si les agents de log et de métrique ne sont pas d'accord ?
-2. Définissez trois actions de réparation automatique "sûr" pour votre service.
-3. Écrire un modèle de routeur structuré: sections, champs requis, commandes de vérification.
-4. Quelle est votre politique ?
-5. Débattez si une équipe de 3 personnes devrait adopter l'IA SRE en 2026 ou attendre.
+1. 运行  référencement`code/main.py` Si le journal et l'indicateur sont différents, comment régler le contrôle de l'intelligence ?
+2. Pour votre service définir trois types de sécurité, et chaque explication de la raison.
+3. 编写结构化运行手册模板,包含章节、必填字段和验证命令──
+4. Votre stratégie est-elle: appeler des employés à l'emploi, ou faire les deux ?
+5. 论证三人团队 devrait adopter l'IA SRE en 2026 , ou encore attendre.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| AI SRE | "agent for on-call" | LLM-backed incident investigation + coordination |
-| Supervisor agent | "the orchestrator" | Top-level agent breaking incidents into sub-queries |
-| Specialized agent | "domain agent" | Sub-agent with tool access (logs, metrics, runbooks) |
-| Auto-remediation | "AI fixes it" | Narrow pre-approved action; NOT broad re-architecture |
-| Operational memory | "vector runbooks" | Post-mortems + runbooks in vector DB for RAG |
-| Adversarial eval | "two-model check" | Independent analyses; agreement = confidence |
-| NeuBird Hawkeye | "the adversarial one" | Product with adversarial-eval + memory pattern |
-| Bits AI | "Datadog's SRE agent" | Datadog-managed AI SRE |
-| Pre-incident prediction | "early detection" | 10-15 min lead time on outage prediction |
+| AI SRE | “值班智能体” | 由 LLM 支持的事件调查与协调 |
+| 监督智能体（Supervisor agent） | “编排器” | 将事件拆为子查询的顶层智能体 |
+| 专用智能体（Specialized agent） | “领域智能体” | 可访问日志、指标、运行手册工具的子智能体 |
+| 自动修复（Auto-remediation） | “AI 来修” | 有限的预批准动作，不是广泛重构架构 |
+| 运维记忆（Operational memory） | “向量化运行手册” | 向量数据库中的复盘与运行手册，供 RAG 使用 |
+| 对抗式评估（Adversarial eval） | “双模型检查” | 独立分析，一致则提高置信度 |
+| NeuBird Hawkeye | “对抗式的那个” | 采用对抗式评估与记忆模式的产品 |
+| Bits AI | “Datadog 的 SRE 智能体” | Datadog 托管的 AI SRE |
+| 事前事件预测（Pre-incident prediction） | “提前检测” | 提前 10–15 分钟预测故障 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [incident.io — AI SRE Complete Guide 2026](https://incident.io/blog/what-is-ai-sre-complete-guide-2026)
-- [InfoQ — Human-Centred AI for SRE](https://www.infoq.com/news/2026/01/opsworker-ai-sre/)
-- [DZone — AI in SRE 2026](https://dzone.com/articles/ai-in-sre-whats-actually-coming-in-2026)
-- [Datadog Bits AI](https://www.datadoghq.com/product/bits-ai/)
-- [NeuBird Hawkeye](https://www.neubird.ai/)
-- [awesome-ai-sre](https://github.com/agamm/awesome-ai-sre)
+- [incident.io：2026 年 AI SRE 完整指南](https://incident.io/blog/what-is-ai-sre-complete-guide-2026)
+- [InfoQ：以人为中心的 SRE AI](https://www.infoq.com/news/2026/01/opsworker-ai-sre/)
+- [DZone：2026 年 SRE 中的 AI](https://dzone.com/articles/ai-in-sre-whats-actually-coming-in-2026)
+- [Datadog Bits AI 产品页](https://www.datadoghq.com/product/bits-ai/)
+- [NeuBird Hawkeye 产品页](https://www.neubird.ai/)
+- [awesome-ai-sre 资源列表](https://github.com/agamm/awesome-ai-sre)

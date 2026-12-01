@@ -1,144 +1,146 @@
-# Les données de référence sont les données de référence de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de l'analyse de la base.
+# 推理指标(Inference Metrics):TTFT、TPOT、ITL、有效吞吐量与P99
 
-> Quatre mesures déterminent si un déploiement d'inférence fonctionne. TTFT est pré-remplir plus que la file d'attente plus le réseau. TPOT (équivalemment ITL) est le coût de décode lié à la mémoire par jeton. La latence de bout en bout est TTFT plus TPOT fois longueur de sortie. Le débit est des jetons par seconde agrégés dans toute la flotte. Mais ce qui compte pour le produit, c'est le goodput  la fraction des demandes qui ont répondu à chaque SLO simultanément. Un débit élevé à un débit faible signifie que vous traitez des jetons qui n'atteignent jamais les utilisateurs à temps. Numéros de référence pour Llama-3.1-8B-Instruire sur le TRT-LLM en 2026: moyenne TTFT 162 ms, moyenne TPOT 7,33 ms, moyenne E2E 1,093 ms. Toujours signaler P50, P90, P99  jamais juste méchant. Et attention au piège de mesure: GenAI-Perf exclut le TTFT du calcul ITL, LLMPerf l'inclut; deux outils ne sont pas d'accord sur le TPOT pour la même course.
+> Le TTFT est un ensemble de données de référence de TTFT en moyenne 162 ms par seconde, mais le produit ne se préoccupe que de la capacité de production effective. Il est important de noter que le TTFT est un ensemble de données de référence de TPOT en moyenne 162 ms par seconde, mais le produit ne se préoccupe que de la capacité de production effective.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy percentile calculator and goodput reporter)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化百分位计算器与有效吞吐量报告器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Définir avec précision le TTFT, le TPOT, l'ITL, l'E2E, le débit et le goodput et nommer le composant que chaque mesure.
-- Expliquez pourquoi la moyenne est la statistique erronée pour le service de LLM et comment lire P50/P90/P99.
-- Construire une limite multi-SLO (par exemple TTFT < 500 ms ET TPOT < 15 ms ET E2E < 2 s) et calculer le goodput en fonction de celle-ci.
-- Nombre de deux outils de référence qui ne sont pas d'accord sur le TPOT pour la même période et expliquez pourquoi.
+- 精确定义 TTFT、TPOT、ITL、E2E、吞吐量和有效吞吐量, indiquant la composition de leurs propres mesures。
+- 解释为何平均值不适合 LLM 服务,以及如何解读 P50/P90/P99──
+- 构建多约束 SLO, par exemple TTFT<500 ms 且TPOT<15 ms 且E2E<2 s,并计算有效吞吐量──
+- Pour expliquer les raisons de la disparité entre les deux types d'outils de base dans le même processus de TPOT, expliquer la raison:
 
-## Le problème
+## 问题背景 (le problème)
 
-" Notre débit est de 15 000 jetons par seconde. " Alors quoi ? Si 40% des demandes ont dépassé 2 secondes de bout en bout, les utilisateurs ont abandonné la session.
+ Notre capacité de production est de 15 000 mots par seconde.  Alors comment ? Si 40% de la demande est retardée de plus de 2 secondes, l'utilisateur a déjà abandonné la conversation.
 
-L'inference a plusieurs axes de latence et chacun échoue différemment. Le pré-remplissage est calculé et mesure avec une longueur rapide. Le décode est lié à la mémoire et mesure avec la taille du lot. Le retard de file d'attente est un problème opérationnel. Le réseau est un problème de distance physique. Vous avez besoin de métriques distinctes pour chacune, et vous avez besoin de percentiles, et vous avez besoin d'un seul composite qui dit " l'utilisateur a obtenu ce qu'il attendait "
+推理有多个延迟维度,各自故障模式不同──预填受计算限制,随提示词长度变化;解码受内存带宽限制,随批次大小变化;排队延迟是运维问题;网络是物理距离问题──你需要分别测量这些指标、计算百分位,还需要一个回答用户是否得到预期结果的综合指标,即有效吞吐量──
 
-## Le concept
+## 核心概念 (Le concept)
 
-### TTFT  temps pour le premier jeton
+### 首词元延迟(TTFT  temps pour le premier jeton)
 
 `TTFT = queue_time + network_request + prefill_time`
 
-Le préfil est le plus important lorsque les instructions sont longues. Sur Llama-3.3-70B FP8 sur H100, une requête de 32k prend environ 800 ms de préfil pur. Le temps de file d'attente est le comportement du planificateur sous chargement. La demande de réseau est le temps de fil, y compris TLS.
+长提示词时预填充占主导──H100 上 Llama-3.3-70B FP8 的 32k提示词,仅预填需要约800 ms──排队时间反映负载下调行为,网络请求时间是包含 TLS 的传输时间──TTFT 是用户看到任何流式内容前的等待时间──
 
-### TPOT / ITL  latence entre les jetons
+### 逐输出词元耗时与词元间延迟 (TPOT / ITL  latence entre les jetons)
 
-Beaucoup de noms pour une quantité.`TPOT`(temps par jeton de sortie), `ITL`(la latence entre les jetons), `decode latency per token` tout de même. C'est le temps entre les jetons diffusés consécutifs après le premier.
+Une quantité a plusieurs noms:`TPOT`(Chaque sortie de mot est consommée)`ITL`Je suis en train de vous dire:`decode latency per token`Ils sont tous les deux en même temps.
 
 `TPOT = (decode_forward_time + scheduler_overhead) / tokens_produced`
 
-Sur la même pile Llama-3.3-70B H100 avec pré-remplissage en morceaux, le TPOT est d'environ 7 ms. Sans pré-remplissage en morceaux, pendant un long pré-remplissage sur une séquence voisine, le TPOT peut atteindre 50 ms. Regardez P99, pas de moyenne.
+Comme le Llama-3.3-70B H100  activé par bloc préchargé, le TPOT moyen est d'environ 7 ms。不分块时, si la séquence adjacente est longue, le TPOT pourrait atteindre 50 ms。应观察 P99, plutôt que la valeur moyenne。
 
-### La latence E2E
+### 端到端延迟(E2E latence)
 
 `E2E = TTFT + TPOT * output_tokens + network_response`
 
-Pour les sorties longues (> 500 jetons), E2E est dominé par le TPOT. Pour les sorties courtes avec des demandes longues, E2E est dominé par le TTFT.
+长输出(>500 词元) du E2E par TPOT 主导;长提示词配短输出则由 TTFT 主导──应按输出长度分组报告 E2E──
 
-### Résultats
+### 吞吐量 (par le débit)
 
 `throughput = total_output_tokens / elapsed_time`
 
-La métrique agrégée vous indique l'efficacité de la flotte, pas la santé des demandes individuelles.
+Il s'agit d'un indicateur de l'efficacité du groupe, non d'un seul état de santé.
 
-### La métrique dont vous vous souciez vraiment
+### Il y a une différence entre les deux.
 
 `goodput = fraction of requests meeting (TTFT <= a) AND (TPOT <= b) AND (E2E <= c)`
 
-Le SLO est une restriction multi-constraint. Une demande est "bonne" seulement si chaque contrainte est respectée. Goodput est la part.
+SLO 包含多项约束──只有全部满足,请求才算合格;有效吞吐量是合格比例──也有论文和仪表盘将其报告为速度:每秒满足全部SLO 的请求数;用合格比例乘以请求速度即可换计算──高吞吐量配额60% 有效吞吐量是失败,低吞吐量配额99% 有效吞吐量才是目标──
 
-En 2026, le goodput est la métrique utilisée dans les soumissions MLPerf Inference v6.0 et dans le suivi interne de SLA chez les fournisseurs de plateformes d'IA.
+En 2026 année, MLPerf Inference v6.0  Résultats de soumission et AI
 
-### Pourquoi la méchanceté est la mauvaise statistique
+### Pourquoi la moyenne est la mauvaise statistique)
 
-Les distributions de latence LLM sont à droite. Un lot de décode avec un voisin de pré-remplissage peut expédier 500 jetons avec TPOT ~ 7 ms et 20 jetons avec TPOT ~ 60 ms. Le TPOT moyen est de 9 ms. P99 TPOT est de 65 ms. Les utilisateurs frappent régulièrement le P99  c'est pourquoi ils partent.
+LLM 延迟分布右偏──一个解码批次中若有长预填充的相邻序列,可能500个词元 TPOT 约7 ms,20个个约60 ms──平均 TPOT est de 9 ms,P99 TPOT est de 65 ms──user rencontre fréquemment P99, c'est la raison pour laquelle ils quittent──
 
-Rapporte toujours le triple (P50, P90, P99). Pour l'expérience utilisateur, P99 est celui que vous optimisez.
+始终报告 P50、P90、P99 三元组──优化用户体验时,应关注 P99──
 
-### Numéros de référence  Llama-3.1-8B-Instruction sur le TRT-LLM, 2026
+### 参考数值:2026年 TRT-LLM 上的 Llama-3.1-8B-Instruction(Nommes de référence  Llama-3.1-8B-Instruction sur TRT-LLM, 2026)
 
-- TTFT moyen: 162 ms
-- TPOT moyen: 7,33 ms
-- moyenne E2E: 1 093 ms
-- P99 TPOT: varie de 10 à 25 ms selon la configuration de préchargement en morceaux.
+- 平均 TTFT: 162 ms。
+- Le temps de travail moyen: 7,33 ms¬
+- 平均 E2E:1,093 ms⋅
+- P99 TPOT: avec des modifications de configuration de bloc de remplissage préalable, pour 10 à 25 ms.
 
-Ce sont les points de référence NVIDIA publiés. Ils changent avec la taille du modèle (70B montrerait 3-5x), le matériel (H100 vs B200 ~ 3x), et la charge.
+Ces sont des points de référence de NVIDIA, avec la taille du modèle.
 
-### Le piège de mesure
+### 测量陷(Le piège de mesure)
 
-Deux des outils de référence les plus utilisés pour 2026 ne sont pas d'accord sur le TPOT pour la même période:
+Les deux outils de base les plus courants de l'année 2026 diffèrent des TPOT qui fonctionnent en même temps:
 
-- **NVIDIA GenAI-Perf**: exclut le TTFT du calcul de l'ITL. L'ITL commence par le jeton 2.
-- **LLMPerf**: inclut le TTFT. ITL commence par le jeton 1.
+- **NVIDIA GenAI-Perf**:ITL 计算排除 TTFT, du 2e 个词元开始──
+- **LLMPerf**: contenant TTFT, du 1er 个词元开始──
 
-Pour une demande avec TTFT 500 ms et 100 jetons de sortie en 700 ms de décode total, GenAI-Perf rapporte `ITL = 700/99 = 7.07 ms`, rapporte LLMPerf `ITL = 1200/100 = 12.00 ms`Le choix de l'outil change le numéro.
+ Supposons qu'une demande TTFT soit de 500 ms, 100 个输出词元的解码总耗时为 700 ms,GenAI-Perf 报告 `ITL = 700/99 = 7.07 ms`,LLMPerf  rapport `ITL = 1200/100 = 12.00 ms`◊ outils de sélection pour modifier la valeur.
 
-Indiquez toujours quel outil, publiez toujours la définition.
+必須説明工具,必須公開定義──
 
-### Construire un SLO
+### 构建 SLO(Construire un SLO)
 
-Un SLO raisonnable pour un modèle de chat 70B en 2026:
+Le modèle de consommation de 70B par le consommateur de 2026 peut être utilisé comme suit:
 
-- TTFT P99 <= 800 ms.
-- TPOT P99 <= 25 ms.
-- E2E P99 <= 3 s pour les sorties de < 300 jetons.
-- Objectif de rendement >= 99%.
+- TTFT P99 <= 800 ms¬
+- TPOT P99 <= 25 ms。
+- Pour <300 词元的输出,E2E P99 <= 3 s⋅
+- L'objectif de production est de 99%
 
-Les SLO d'entreprise resserrent le TTFT (200-400 ms) et relâchent l'E2E. Le but est de les noter, de mesurer les trois et de suivre le goodput en un seul composite.
+企业 SLO habituellement resserré TTFT à 200-400 ms, libérer E2E──重点是写清要求,测量三项指标,再使用有效吞吐量作为综合值跟踪──
 
-### Comment mesurer
+### 如何测量(Comment mesurer)
 
-- Exécuter un trafic réel ou synthétique réaliste (LLMPerf avec `--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`)
-- Objectif 2x concurrences maximales pour la course de référence.
-- Exécutez 30 à 50 itérations, prenez des percentiles de l'échantillon combiné.
-- Publier avec le nom de l'outil, la version de l'outil, le modèle, le matériel, la simultanéité, la distribution rapide.
+- Utiliser un flux réel ou un flux synthétique réel, par exemple LLMPerf  config`--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`Il y a une autre.
+- Le marché de l'emploi est en double de son développement.
+- 运行 30-50 轮,对合并样本计算百分位──
+- 发布时附工具名、版本、模型、硬件、并发和提示词分布──
 
 ```figure
 throughput-latency
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Il est également possible de générer une distribution de latence synthétique, d'appliquer un SLO et de calculer le goodput.
+`code/main.py`Il est également possible de simplifier le calcul de la capacité de débit efficace: générer une distribution synthétique tardive, appliquer un SLO, calculer la capacité de débit efficace; également démontrer la même trajectoire de GenAI-Perf et de LLMPerf sur la différence de TPOT.
 
-## La faire partir
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?users=1)L'exemple de l'interaction montre que le NVIDIA L4 a une source de temps de production par étape.
 
-Cette leçon produit `outputs/skill-slo-goodput-gate.md`. Compte tenu de la charge de travail et de la SLO, il produit une recette de référence prête à l'IC/CD qui déploie les portes sur une bonne puissance plutôt que sur une capacité de débit.
+## 交付成果(Envoyez-le)
 
-## Exercices
+本课产 出 `outputs/skill-slo-goodput-gate.md` En fonction de la charge de travail et du SLO, élaborer un programme de base de CI/CD qui peut être utilisé pour déployer des déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de déploiements de dé
 
-1. On court .`code/main.py`Comment le goodput change-t-il lorsque vous serrez le P99 TPOT de 30 ms à 15 ms ?
-2. Un vendeur cite "15.000 tok/s sur Llama 3.3 70B H100". Nommez trois questions à poser avant de lui faire confiance.
-3. Pourquoi le pré- remplissage en morceaux protège le P99 TPOT mais pas le TPOT ?
-4. Construire un SLO de consommation pour un assistant vocal (le premier jeton est entendu, pas lu). Quelle mesure est la plus visible par l'utilisateur?
-5. Lisez les documents LLMPerf README et GenAI-Perf. Identifiez trois autres mesures où les outils ne sont pas d'accord.
+## 练习(Les exercices)
 
-## Les termes clés
+1. 运行  référencement`code/main.py`Le P99 TPOT va passer de 30 ms à 15 ms, comment le débit efficace change-t-il ?
+2. 服务商声称Llama 3.3 70B H100 上 15,000 tok/s──相信之前应问哪三个问题?
+3. Pourquoi les blocs de pré-rencheminement protègent-ils le P99 TPOT et non le TPOT moyen?
+4. Pour le construire, le premier mot est entendu, et non vu.
+5. 阅读 LLMPerf README 和 GenAI-Perf 文档, trouver deux outils et trois définitions différentes des indicateurs.
 
-| Term | What people say | What it actually means |
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| TTFT | "time to first token" | Queue + network + prefill; dominated by prefill at long prompts |
-| TPOT | "time per output token" | Memory-bound decode cost per token after first |
-| ITL | "inter-token latency" | Same as TPOT in most tools (not all — see GenAI-Perf) |
-| E2E | "end to end" | TTFT + TPOT * output_len; response-side network on top |
-| Throughput | "tok/s" | Fleet efficiency; useless without latency percentiles |
-| Goodput | "SLO-met rate" | Fraction of requests meeting every SLO constraint simultaneously |
-| P99 | "tail" | 1-in-100 worst-case latency; the user experience metric |
-| SLO multi-constraint | "the joint" | AND of all three latency bounds; a request fails if any one is violated |
-| GenAI-Perf vs LLMPerf | "the tool trap" | Tools disagree on whether ITL includes TTFT |
+| 首词元延迟（TTFT） | “第一个词元多久到” | 排队 + 网络 + 预填充，长提示词下由预填充主导 |
+| 逐输出词元耗时（TPOT） | “每个输出词元耗时” | 首词元后，受内存带宽限制的逐词元解码成本 |
+| 词元间延迟（ITL） | “词元间隔” | 多数工具中等同 TPOT，但并非全部，见 GenAI-Perf |
+| 端到端延迟（E2E） | “从开始到结束” | TTFT + TPOT * output_len，再加响应侧网络耗时 |
+| 吞吐量（Throughput） | “tok/s” | 集群效率，没有延迟百分位就没有意义 |
+| 有效吞吐量（Goodput） | “SLO 达标率” | 同时满足每项 SLO 约束的请求比例 |
+| 第 99 百分位（P99） | “尾部” | 每 100 次中 1 次的最差延迟水平，反映用户体验 |
+| 多约束 SLO（SLO multi-constraint） | “联合约束” | 三个延迟界限取 AND，任一违反即失败 |
+| GenAI-Perf 与 LLMPerf | “工具陷阱” | 两工具对 ITL 是否包含 TTFT 意见不同 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [NVIDIA NIM — LLM Benchmarking Metrics](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html) définition canonique de TTFT, ITL, TPOT.
-- [Anyscale — LLM Serving Benchmarking Metrics](https://docs.anyscale.com/llm/serving/benchmarking/metrics) définitions alternatives et recette de mesure.
-- [BentoML — LLM Inference Metrics](https://bentoml.com/llm/inference-optimization/llm-inference-metrics) mesure appliquée sur les déploiements réels.
-- [LLMPerf](https://github.com/ray-project/llmperf) Résumé de référence de source ouverte basé sur Ray.
-- [GenAI-Perf](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md) L'outil de référence de NVIDIA.
-- [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/) l'indice de référence basé sur la qualité accepté par l'industrie.
+- [NVIDIA NIM：LLM 基准指标](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html):TTFT、ITL、TPOT est définie par les normes.
+- [Anyscale：LLM 服务基准指标](https://docs.anyscale.com/llm/serving/benchmarking/metrics): remplacement définition et mesure des programmes
+- [BentoML：LLM 推理指标](https://bentoml.com/llm/inference-optimization/llm-inference-metrics):: réellement mise en œuvre dans la mesure de l'application.
+- [LLMPerf 基准工具](https://github.com/ray-project/llmperf)Basé sur la base de Ray.
+- [GenAI-Perf 基准工具](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md)Le programme de formation de la société est en cours de développement.
+- [MLPerf 推理基准](https://mlcommons.org/benchmarks/inference-datacenter/)Le secteur de l'énergie:

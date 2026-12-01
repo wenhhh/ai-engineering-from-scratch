@@ -1,128 +1,128 @@
-# Applications de test de charge pour le LLM  Pourquoi les k6 et les sauterelles mentent
+# LLM API 负载测试:为什么 k6 和 Locust 会误导你(Load Testing LLM API  Pourquoi k6 et Locust mentent)
 
-> Les testeurs de charge traditionnels n'ont pas été conçus pour les réponses de streaming, les longueurs de sortie variables, les mesures au niveau des jetons ou la saturation de la GPU. Deux pièges mordent la plupart des équipes. Le piège GIL: La mesure au niveau des jetons de Locust exécute la jetonisation sous le Python GIL, qui rivalise avec la génération de requêtes sous une forte concurrence; le backlog de jetonisation gonfle ensuite la latence inter-token rapportée  votre client est le goulot d'étranglement, pas le serveur. Le piège de l'uniformité de la mise en ligne: les mises en ligne identiques dans une boucle testent un point sur la distribution des jetons; le trafic réel a une longueur variable et des correspondances de préfixes diverses. LLMPerf résout cette situation avec `--mean-input-tokens`+ `--stddev-input-tokens`. Mapping des outils en 2026: spécialisée dans le domaine de la maîtrise de la loi (GenAI-Perf, LLMPerf, LLM-Locust, guidellm) pour une précision au niveau des tokens; **k6 v2026.1.0**+ **k6 Operator 1.0 GA (Sept 2025)** diffusion en streaming, Kubernetes natifs distribués via TestRun/PrivateLoadZone CRDs, le meilleur pour les portes CI/CD; Vegeta for Go saturation à taux constant; Locust 2.43.3 uniquement avec extension LLM-Locust pour le streaming.
+> Les outils de test de charge traditionnels ne sont pas pour le flux de réponse, de changement de sortie de longueur, d'indicateur de niveau de parole ou de GPU  et de conception. La plupart des équipes rencontrent deux pièges.`--mean-input-tokens`+ `--stddev-input-tokens` résoudre ce problème.  2026   ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒                                                                                                                                                                         **k6 v2026.1.0**+ **k6 Operator 1.0 GA（2025 年 9 月）**支持流式响应,通过 TestRun/PrivateLoadZone CRD 实现 Kubernetes 原生分布式测试,最适合CI/CD 门禁;Vegeta 是 Go 实现恒定速率和测试工具;Locust 2.43.3 只有搭配LLM-Locust 扩展才适合流式测试――负载模式包括稳态、爬升、尖峰(测试自动扩缩) 和浸泡检测(内存泄漏)
 
 **Type:** Build
-**Languages:** Python (stdlib, toy realistic-prompt generator + latency collector)
-**Prerequisites:** Phase 17 · 08 (Inference Metrics), Phase 17 · 03 (GPU Autoscaling)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript（标准库，简化的真实提示词生成器与延迟采集器）
+**Prerequisites:** 阶段 17 · 08（推理指标），阶段 17 · 03（GPU 自动扩缩）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez les deux anti-patterns (trampille GIL, piège de rapidité d'uniformité) qui font que les testeurs de charge génériques mentent pour les API LLM.
-- Choisissez un outil à un usage donné: LLMPerf (exécution de référence), k6 + extension de streaming (portée CI), guidellm (synthétique à grande échelle), GenAI-Perf (référence NVIDIA).
-- Conceptez quatre modes de charge (stable, rampe, point, plongée) et nommez le mode de défaillance de chaque prise.
-- Construire une distribution rapide réaliste en utilisant la moyenne + stddev des jetons d'entrée plutôt que la longueur fixe.
+- 解释两种让通用负载工具误报 LLM API 性能的反模式:GIL 陷和提示词单一化陷──
+- 按目标选择工具:LLMPerf utilisé pour le bas de gamme, k6 加流式扩展用于 CI 门禁,guidellm utilisé pour le large échelle synthèse test,GenAI-Perf utilisé pour NVIDIA 参考测试。
+- Œuvres de conception de quatre modes de charge: état stable, élévation, sommet, bourgeon, et indiquant les modes de défaillance qu'ils peuvent détecter.
+- Utiliser la valeur moyenne du nombre de mots et la différence standard, plutôt que la longueur fixe, construire une vraie proposition de la distribution de mots.
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez testé votre LLM avec 500 utilisateurs simultanément, vous avez réussi, vous avez expédié, en production avec 200 utilisateurs réels, le service est tombé sur P99 TTFT explose, les GPUs sont bloqués.
+Vous avez utilisé 500 utilisateurs et les utilisateurs sont en train de passer à l'échelle de l'entreprise.
 
-Deux choses se sont produites. Premièrement, k6 a envoyé 500 requêtes identiques  votre collecte de requêtes et votre mise en cache de préfixes ont fait semblant que vous gériez 500 décodes concurrents lorsque vous en gériez un. Deuxièmement, k6 ne suit pas la latence inter-token sur les réponses de streaming comme l'œil l'expérient; il voit une connexion HTTP, pas 500 jetons arrivant à des intervalles variables.
+Deux choses se sont produites. D'abord, K6 a envoyé 500 mots de même ordre, la requête de fusion et le cache précédent vous ont fait penser à traiter 500 mots de même ordre, en fait, il n'a traité qu'un seul.
 
-Les tests de charge pour les LLM sont sa propre discipline.
+Le test de charge de l'LLM est une pratique indépendante de l'ingénierie.
 
-## Le concept
+## 概念(Le concept)
 
-### Le piège du GIL (Locust)
+### Le piège du GIL, Locust)
 
-Locust utilise Python et exécute le côté client de la jetonnisation sous le GIL. En haute concurrence, les files d'attente du jetonnisateur derrière la génération de requêtes. La latence inter-token rapportée inclut le backlog de jetonnisation du côté client. Vous pensez que le serveur est lent; c'est le harnais de test.
+Locust utilise Python, dans le client GIL 下分词──高并发时,分词器排在请求生成后──报告的词元间延迟包含客户端分词积压──你以为服务端慢,实际上慢的是测试框架──
 
-Correction: L'extension LLM-Locust déplace la tokenization vers des processus distincts ou utilise un harnais de langue compilée (k6, LLMPerf en utilisant tokenizers.rs).
+修复方式: utiliser LLM-Locust 扩展将分词移至独立进程, ou utiliser编译型语言测试框架, par exemple k6, ou utiliser LLMPerf de tokenizers.rs
 
-### Le piège de l'uniformité rapide
+### 提示词单一化陷(Le piège de l'uniformité rapide)
 
-Tous les testeurs de charge connus vous permettent de configurer un seul prompt. Dans un test en boucle de 10 000 itérations, le même prompt envoie exactement à chaque fois. Le serveur voit le même préfixe à chaque fois que le préfixe cache touche à 100%, le débit est excellent.
+Tous les outils de test de charge connus permettent de configurer un seul mot de passe. Dans un cycle de 10 000 tests, chaque fois que l'on envoie le même mot de passe, le serveur voit le même mot de passe, le taux de résistance est proche de 100%, la capacité de débit est très bonne.
 
-Correction: échantillon obtenu à partir d'une distribution rapide.`--mean-input-tokens 500 --stddev-input-tokens 150` divers longs et divers contenus.
+修复方式: from提示词分布抽样──LLMPerf 使用 `--mean-input-tokens 500 --stddev-input-tokens 150`, que la longueur et le contenu soient variés.
 
-### Quatre modes de charge
+### 4 modes de charge
 
-1. **Steady-state** RPS constant pendant 30 à 60 minutes.
-2. **Ramp** augmentation linéaire du RPS de 0 à la cible sur 15 minutes.
-3. **Spike**3 à 10 fois le temps de rotation pour 2 minutes, puis de retour.
-4. **Soak**- état d'arrêt pendant 4 à 8 heures.
+1. **稳态（steady-state）**RPS: 30 à 60 minutes, détection de dégradation des performances de base
+2. **爬升（ramp）**Le RPS augmentera de 0 à l'objectif en 15 minutes, en découvrant des points de conversion de la capacité et des préchauffements anormaux.
+3. **尖峰（spike）**Le RPS est soudainement augmenté à 310 fois, durant 2 minutes après la récupération, en découvrant une augmentation automatique du retard, des coordonnées et des effets de démarrage à froid.
+4. **浸泡（soak）**48 heures, découvert des fuites de stockage, des débris de connexion et des débris de système de surveillance.
 
-### 2026 cartographie des outils
+### 2026 年工具选型(2026 cartographie des outils)
 
-**LLMPerf**(Anyscale)  Python mais Tokenization supportée par Rust. Mean/stddev prompts.
+**LLMPerf**(Anyscale): utilise Python, mais分词由 Rust 支──支持提示词均值与标准差、流式响应, est la meilleure option préférée de performance test──
 
-**NVIDIA GenAI-Perf** référence de NVIDIA. Utilise le client Triton; couverture métrique complète. Notez que son ITL exclut le TTFT; LLMPerf l'inclut. Deux outils produisent différents TPOT pour le même serveur.
+**NVIDIA GenAI-Perf**:NVIDIA  référence tool, utilise Triton 客户端, 标标覆盖全面;; note son ITL ne comprend pas TTFT, tandis que LLMPerf de la inclusion;; deux outils seront pour le même serveur rapport différents TPOT;;
 
-**LLM-Locust**L'extension Locust qui résout le piège GIL.
+**LLM-Locust**(TrueFoundry): Modifier GIL 陷的虫 扩展, fournir des connaissances de DSL et des indicateurs de la sécheresse
 
-**guidellm** analyse comparative synthétique à grande échelle.
+**guidellm**: pour une large série de tests de synthèse de base
 
-**k6 v2026.1.0**+ **k6 Operator 1.0 GA (Sept 2025)**- Le numéro de la liste:
-- k6 lui-même (Go, compilé, sans GIL) a ajouté des métriques sensibles au streaming.
-- k6 L'opérateur utilise des CRD TestRun / PrivateLoadZone pour les tests distribués natifs Kubernetes.
-- Il est préférable pour les portes CI/CD et les tests SLA.
+**k6 v2026.1.0**+ **k6 Operator 1.0 GA（2025 年 9 月）**- Le numéro de la liste:
+- K6 本身使用 Go,编译执行,没有GIL,并增加流式感知标标――
+- K6 Opérateur Utilisation de TestRun / PrivateLoadZone CRD, fournir Kubernetes
+- Il est également possible de faire une analyse de la situation.
 
-**Vegeta** Go, plus simple que k6. saturation HTTP à taux constant. Pas au courant de la loi mais bon pour les tests de passerelle / limite de taux.
+**Vegeta**: utiliser Go,比 k6 更简单, exécuter恒定速率 HTTP 和测试──不感知 LLM 语义,但适合网关和限流测试──
 
-**Locust 2.43.3 stock** a le piège GIL pour LLM. Seulement avec extension LLM-Locust.
+**原版 Locust 2.43.3**Pour les LLM, il existe des pièges de GIL, mais il ne peut être utilisé que dans les LLM-Locust.
 
-### Porte SLA dans CI
+### Portes de SLA dans le CI)
 
-Retour sur les relations publiques avec:
+Dans le cadre de la PR:
 
-- 30 à 50 itérations chacune au RPS de référence.
-- Porte: P50/P95 TTFT, 5xx < 5%, TPOT inférieur au seuil.
-- Faites-moi une erreur.
+- Chaque groupe selon le RPS de base 运行 3050 次代。
+- 门禁:P50/P95 TTFT、5xx <5%、TPOT 低于值──
+- 违规时让构建失败──
 
-### Distribution rapide réaliste
+### Une répartition rapide réaliste
 
-Construisez à partir d'échantillons de trafic réels (si vous en avez) ou de distributions publiées (par exemple, les invites ShareGPT pour le chat, HumanEval pour le code).
+Si un échantillon de flux est réel, il doit être distribué en fonction de sa structure; sinon, il doit être utilisé en distribution publique, par exemple en utilisant le code ShareGPT 提示词、代码用 HumanEval──, la valeur moyenne et la différence standard seront transmises à LLMPerf──, il faut éviter de faire le cycle d'envoi de simples提示词──.
 
-### Les chiffres que vous devriez vous rappeler
+### 应记住的数字(Les nombres que vous devriez vous souvenir)
 
-- k6 Opérateur 1.0 GA: septembre 2025.
-- K6 v2026.1.0: métriques de diffusion de contenu.
-- Exécution typique de la LLMPerf: 100 à 1000 demandes à la simultanéité X.
-- Portes d'intervention typiques: 30 à 50 itérations par PR.
-- Quatre modèles: stable, rampe, point, plonge.
+- k6 Opérateur 1.0 GA:2025 年 9 月。
+- K6 v2026.1.0: support flow式感知指标──
+- 典型 LLMPerf 运行:并发 X 下执行 1001000 个请求──
+- 典型CI 门禁: chaque PR 运行 3050 次代。
+- Les quatre modes: stabilité, montée, sommet, bourrasque.
 
 ```figure
 load-pattern-waves
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`simuler un test de charge avec une distribution rapide réaliste, mesurer le TPOT efficace et démontrer le piège de la mise à jour uniforme.
+`code/main.py`模拟使用真实提示词分布的负载测试,测量有效 TPOT,并展示单一提示词陷──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-load-test-plan.md`- compte tenu de la charge de travail et de la SLA, choisit l'outil et conçoit les quatre modes de charge.
+本课产 出 `outputs/skill-load-test-plan.md` Il est basé sur les modes de charge de travail et de choix de l'outil SLA,
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`. Comparer une distribution uniforme versus réaliste  où est l'écart ?
-2. Écrivez le script k6 pour une passerelle CI: TTFT P95 < 800 ms à 100 minutes de courant.
-3. Votre test de plongée montre une augmentation de la mémoire de 50 Mo/h. Nommez trois causes et l'instrumentation à choisir entre elles.
-4. Test de pointe de 10 à 100 RPS. Quel est le temps de récupération prévu si la pile de production Karpenter + vLLM est en place (phase 17 · 03 + 18)?
-5. GenAI-Perf rapporte TPOT=6ms; LLMPerf rapporte TPOT=11ms sur le même serveur.
+1. 运行  référencement`code/main.py`◊ Comparer une distribution simple à une distribution réelle, quelle est la différence ?
+2. 编写用于 CI 门禁的 k6 脚本:100 并发下 TTFT P95 <800ms,运行 5 分钟──
+3. Les tests de dépistage montrent une augmentation de 50 Mo par heure de la mémoire.
+4. De 10 RPS à 100 RPS, si le Carpenter + vLLM est déjà déployé dans la production de la pile, étape 17 · 03 + 18), combien est le temps de récupération prévu ?
+5. Dans le même service, GenAI-Perf  rapport TPOT=6ms, LLMPerf  rapport TPOT=11ms── expliquer pourquoi──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| LLMPerf | "the LLM harness" | Anyscale benchmark tool, streaming-aware |
-| GenAI-Perf | "NVIDIA tool" | NVIDIA reference harness |
-| LLM-Locust | "Locust for LLMs" | Locust extension fixing GIL trap |
-| guidellm | "synthetic benchmark" | Large-scale synthetic tool |
-| k6 Operator | "K8s k6" | CRD-based distributed k6 |
-| GIL trap | "Python client overhead" | Tokenization backlog inflates reported latency |
-| Prompt-uniformity trap | "single-prompt lie" | Loop with same prompt hits cache, inflates throughput |
-| Steady-state | "constant load" | Flat RPS for N minutes |
-| Ramp | "linear up" | 0 to target over duration |
-| Spike | "burst test" | Sudden multiplier then revert |
-| Soak | "long test" | Hours for leak detection |
+| LLMPerf | “LLM 测试框架” | Anyscale 基准工具，支持流式响应 |
+| GenAI-Perf | “NVIDIA 工具” | NVIDIA 参考测试框架 |
+| LLM-Locust | “LLM 版 Locust” | 修复 GIL 陷阱的 Locust 扩展 |
+| guidellm | “合成基准” | 大规模合成测试工具 |
+| k6 Operator | “K8s k6” | 基于 CRD 的分布式 k6 |
+| GIL 陷阱（GIL trap） | “Python 客户端开销” | 分词积压抬高报告延迟 |
+| 提示词单一化陷阱（Prompt-uniformity trap） | “单提示词假象” | 相同提示词循环命中缓存，抬高吞吐量 |
+| 稳态（Steady-state） | “恒定负载” | 保持固定 RPS，运行 N 分钟 |
+| 爬升（Ramp） | “线性增加” | 在指定时间内从 0 增加到目标 |
+| 尖峰（Spike） | “突发测试” | 突然增加数倍，然后恢复 |
+| 浸泡（Soak） | “长时间测试” | 运行数小时以检测泄漏 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [TianPan — Load Testing LLM Applications](https://tianpan.co/blog/2026-03-19-load-testing-llm-applications)
-- [PremAI — Load Testing LLMs 2026](https://blog.premai.io/load-testing-llms-tools-metrics-realistic-traffic-simulation-2026/)
-- [NVIDIA NIM — Introduction to LLM Inference Benchmarking](https://docs.nvidia.com/nim/large-language-models/1.0.0/benchmarking.html)
-- [TrueFoundry — LLM-Locust](https://www.truefoundry.com/blog/llm-locust-a-tool-for-benchmarking-llm-performance)
-- [LLMPerf](https://github.com/ray-project/llmperf)
-- [k6 Operator](https://github.com/grafana/k6-operator)
+- [TianPan：LLM 应用负载测试](https://tianpan.co/blog/2026-03-19-load-testing-llm-applications)
+- [PremAI：2026 年 LLM 负载测试](https://blog.premai.io/load-testing-llms-tools-metrics-realistic-traffic-simulation-2026/)
+- [NVIDIA NIM：LLM 推理基准测试简介](https://docs.nvidia.com/nim/large-language-models/1.0.0/benchmarking.html)
+- [TrueFoundry：LLM-Locust](https://www.truefoundry.com/blog/llm-locust-a-tool-for-benchmarking-llm-performance)
+- [LLMPerf 仓库](https://github.com/ray-project/llmperf)
+- [k6 Operator 仓库](https://github.com/grafana/k6-operator)
