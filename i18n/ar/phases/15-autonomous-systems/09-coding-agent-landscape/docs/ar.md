@@ -1,117 +1,117 @@
-# منظرة وكيل التشفير الذاتي (2026)
+# 自主编程智能体版图(المشهد الوكيل التشفير الذاتي,2026)
 
-> ارتفع مؤشر SWE-Bench Verified من 4% إلى 80.9% في أقل من ثلاث سنوات. نفس كلود سونيت 4.5 حصل على 43.2% على SWE-agent v1 و 59.8% على Cline متنازل  الإرصفة حول النموذج الآن مهمة بقدر ما النموذج نفسه. أوبين هاندز (أو أوبين ديفين سابقا) هي المنصة الأكثر نشاطاً مرخصة بمعهد MIT ويقوم حلقة CodeAct بها بتنفيذ أعمال Python مباشرةً في صندوق رمل بدلاً من دعوات أداة JSON. أرقام العناوين تخفي مشكلة منهجية: 161 من 500 وظيفة SWE-bench المحققة تتطلب فقط 12 تغيير خط، و SWE-bench Pro (10 + وظائف خط) يقع في 2359% لنفس النماذج الحدودية.
+> SWE-bench Verified في غضون ثلاث سنوات من 4%  إلى 80.9%‬‬ نفس كلود سونيت 4.5 في SWE-agent v1  43.2% ،  في النموذج الحكمي Cline  59.8%:  الإطار المحيط للموديل اليوم هو نفس الشيء المهمة مع النموذج نفسه‬ OpenHands‬ (أصل OpenDevin) هو أكثر المنصات النشطة  MIT  منصة، والتي تتبع CodeAct  دورة مباشرة في صندوق تنفيذ Python 动作، وليس JSON 工具调用‬ .
 
 **Type:** Learn
-**Languages:** Python (stdlib, CodeAct vs JSON tool-call comparison)
-**Prerequisites:** Phase 14 · 07 (Tool use), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，CodeAct 与 JSON 工具调用对比）
+**Prerequisites:** 阶段 14 · 07（工具使用，Tool use），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-"أي وكيل التشفير هو الأفضل" هو السؤال الخطأ. السؤال الصحيح هو: على توزيع المهام التي تتناسب مع عملي، مع الرفوف الذي سأعمل في الإنتاج، ما هو موثوقية نهاية إلى نهاية حصلت؟
+أيه من البرمجيات الذكية الأفضل سؤال الخطأ سؤال: كم هي الوقوف على الوقوف على التوزيع المفيد الذي سأستخدم في الإنتاج؟
 
-بين عامي 2022 و 2026 تعلمت الحقل أن الرفوفد  طبقة الاسترداد، المخطط، مربع الرمال، حلقة التحرير والتحقق، شكل التعليق  تحمل الحمل. حصل كلود سونيت 4.5 على SWE-agent v1 على 43.2% على SWE-bench Verified؛ نفس النموذج داخل منصة Cline الذاتية حصل على 59.8%. 16.6 نقاط اختلاف مطلقة، نفس الوزن. النموذج الأساسي هو مكون، والحلقة هي المنتج.
+2022 إلى 2026 ، يدرك القطاع الإطار التابع للخطوط (Scaffolding) ، والذي يضم الاختبار، والمنظمات، والصناديق، والتحرير، والتحقق من الدورة التدريبية، والعكس، والصيغة.
 
-المشكلة المرافقة هي أن تثبيت المرجع يخفي الانحدارات. مقعد SWE- Verified قريب من التثبيت ، والسيل سهل المهمة (161 من 500 مهمة تتطلب ≤2 خطوط) يسحب أعلى النتيجة. يتم قياس جودة العالم الحقيقي بشكل أفضل على توزيعات مثل مقعد SWE Pro (10 + تغييرات الخط) ، حيث لا يزال نفس القادة يجلسون عند 2359%.
+مشكلة أخرى هي، أن النتائج المرتبطة بالمؤسسات القادمة تقترب من و بعد، قد تخفي القدرة العملية للعودة.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### المجلس القانوني، فقرة واحدة
+### 一段话 فهم SWE-البنك
 
-يأخذ SWE-bench (Jimenez et al.) قضايا GitHub الحقيقية مع تصحيحات الحقيقة الأرضية وطلب من وكيل إنتاج تصحيح يجعل مجموعة الاختبار تمر. SWE-bench Verified (OpenAI ، 2024) هو مجموعة فرعية من 500 مهمة تم تنظيفها من قبل الإنسان مع إزالة المهام المزيفة والمتفككة. SWE-bench Pro هو خليفة أصعب  المهام التي تتطلب 10+ خطوط من التغيير ، حيث يجلس وكلاء الحدود الحالية عند 2359%.
+SWE-bench(Jimenez等) تبني مع معالجة حقيقية لإصلاحات GitHub  مشكلة, مطلوب الذكيات توليد جعل اختبار المجموعة تمرير الإصلاحات.
 
-### ما يظهر في الواقع منحنى 2022 → 2026
+### 2022 → 2026 曲线实际展示了什么(ما يظهر منحنى 2022 → 2026 في الواقع)
 
-- **2022**: نماذج البحث عند ~4% على مقعد SWE خام.
-- **2024**: GPT-4 + الرفوفات في نمط ديفين عند ~ 14% ؛ وكيل SWE عند ~ 12%.
-- **2025**: كلود 3.5 / 3.7 سونيت داخل Aider و SWE- عامل دفع إلى نطاق 40 55%.
-- **2026**: كلود سونيت 4.5 والمتنافسين الحدودية عند 7080%+ على مقعد SWE- Verified.
+- **2022**:研究模型在原始 SWE-bench 上约 ~4%──
+- **2024**:GPT-4 + Devin 式框架 ~ ~ 14%؛SWE-agent ~ ~ 12%‬
+- **2025**: ساعد و وكيل SWE 中的 كلود 3.5 / 3.7 سونيت 推进到4055%
+- **2026**:Claude Sonnet 4.5 及前沿竞争者在SWE-bench Verified 达到 7080%+──Epoch AI 排行榜实时跟踪──
 
-جاءت المنحدرة من ثلاثة مصادر مركبة: نماذج أساسية أفضل، وأحسن منصة (CodeAct، التفكير، حلقات التحقق) ، وأحسن معايير (إزالة الضوضاء المحققة).
+斜率 comes from three mutually accumulate sources: better basic model、 better framework ((CodeAct、反思、验证器循环) 、 better基准(تصديق تمزيق الضوضاء) ∼
 
-### CodeAct vs JSON أداة الدعوات
+### CodeAct ومع JSON 工具调用(CodeAct مقابل مكالمات أداة JSON)
 
-أطلقت OpenHands (All-Hands-AI ، arXiv:2407.16741, OpenDevin) رهانًا معماريًا محددًا: بدلاً من نموذج إصدار دعوات أداة JSON التي يقوم بها مضيف بتفكير وتنفيذها ، يقوم النموذج بإصدار رمز Python ويمارسها kernel على شكل Jupyter في صندوق رمال. يمكن للعميل أن يدور عبر الملفات وأدوات سلسلة ، ويقبض استثناءاتها الخاصة داخل إجراء واحد.
+OpenHands(All-Hands-AI,arXiv:2407.16741,أصل OpenDevin) اتخاذ اختيارات بنية محددة:模型不输出由宿主解码执行的JSON工具调用,而输出Python代码,由Jupyter 风格内核在沙箱运行──智能体能在一个动作中遍历文件、串联工具、捕获自身异常──
 
-التنازل:
+权衡如下:
 
-- **JSON tool calls**: كل عمل هو دور واحد؛ سهل التحقيق؛ محدودة التكوين؛ آمن افتراضيًا لأن كل دعوة تمر عبر مؤكدة صريحة.
-- **CodeAct**: عمل واحد يمكن أن يكون برنامج كامل؛ تكوينية؛ يتطلب صندوق رمل صلب (OpenHands يستخدم عزل Docker); وضع الفشل يشمل أي شيء يسمح به الوقت تشغيل صندوق رمل.
+- **JSON 工具调用（JSON tool calls）**: كل حركة دورة واحدة; سهلة التحقيق; قدرة التجميع محدودة; آمنة默认, لأن كل عملية تدخل تمر عبر الجهاز الاختبارية
+- **CodeAct**: تحرك يمكن أن يكون كاملة البرنامج; يمكن تجميعها; تحتاج إلى تعزيز الصندوق ؛ OpenHands باستخدام Docker  فصل ؛ نموذج غير فعال يتضمن كل ما يسمح الصندوق بالعمل عندما
 
-كلا الهندسة المعمارية في الإنتاج. CodeAct هو المهيمن على المنصات المفتوحة (OpenHands، smolagents). تظل دعوات أداة JSON مهيمنة في الخدمات المدارة (وكلاء الأنثروبولية المدارة، مساعدات OpenAI) حيث يسيطر المقدم على المنفذ.
+تم إدخال اثنين من البنود في الإنتاج.
 
-### الرفوف في المشهد 2026
+### 2026 年版图中的框架(الرفوف في المشهد 2026)
 
-| Scaffold | License | Execution model | Notable property |
+| 框架 | 许可证 | 执行模型 | 显著特点 |
 |---|---|---|---|
-| OpenHands (OpenDevin) | MIT | CodeAct in Docker | Most active open platform; event-stream replayable |
-| SWE-agent | MIT | Agent-Computer Interface (ACI) | First end-to-end SWE-bench scaffold |
-| Aider | Apache-2 | edit-via-diff in local repo | Minimal scaffold, strong regression stability |
-| Cline | Apache-2 | VS Code agent with tool policy | Highest-scoring open scaffold on Sonnet 4.5 |
-| Devin (Cognition) | Proprietary | Managed VM + planner | First "AI software engineer" product category |
-| Claude Code | Proprietary | Permission modes + routines | Lesson 10 covers the agent loop in detail |
+| OpenHands（OpenDevin） | MIT | Docker 中的 CodeAct | 最活跃开放平台；事件流可重放 |
+| SWE-agent | MIT | 智能体计算机接口（Agent-Computer Interface，ACI） | 首个端到端 SWE-bench 框架 |
+| Aider | Apache-2 | 通过差异补丁编辑本地仓库 | 框架精简，较少出现能力退步 |
+| Cline | Apache-2 | 带工具策略的 VS Code 智能体 | Sonnet 4.5 上得分最高的开放框架 |
+| Devin（Cognition） | 专有 | 托管虚拟机 + 规划器 | 首个“AI 软件工程师”产品类别 |
+| Claude Code | 专有 | 权限模式 + 例行任务 | 第 10 课详述其智能体循环 |
 
-### لماذا السوق يهيمن
+### 支框架为何起主导作用 ((لماذا يهيمن على الرفوفولد)
 
-مسار التشفير هو مسار طويل الأفق (الدرس 1) ، ويتمثل المواد الموثوقة عبر الخطوات. ثلاثة أماكن حيث يشتري الرفوف نقاط:
+编程运行是长时程轨迹 (第 1 课),可靠性跨步骤累积――框架在三个环节提高分数:
 
-1. **Retrieval**: إيجاد الملفات المناسبة لقراءتها هو عقدة الزجاجة الصامتة. ACI وكيل SWE، OpenHands الملفات المؤشر، و Aider repo-خريطة كل هجوم على هذا.
-2. **Verifier loop**: تشغيل الاختبارات، قراءة آثار كومة، ومحاولة إعادة هو 10+ نقطة دلتا على مقعد SWE.
-3. **Failure containment**: صندوق الرمل الذي يتراجع عن الخطأ يمنع تلفات المركبة. نفس النموذج مع ودون حلقة التحقق يبدو كنتين مختلفين.
+1. **检索（Retrieval）**: العثور على الملفات التي تحتاج إلى قراءة، فهي علبة سهلة الاهتمام.
+2. **验证器循环（Verifier loop）**:运行测试、读取堆跟踪(Stack trace)并重试,在SWE-bench 上能带来10 个以上百分点的差异──
+3. **故障遏制（Failure containment）**: خارج الصندوق للضربات في الوقت المناسب لمنع التراكم في الأضرار.
 
-### التشبثات المرجعية والتوزيع الحقيقي
+### 基准和与真实分布 ((ملاحظة الاكتفاء والتوزيع الحقيقي)
 
-يذكر مؤلفو OpenHands و Epoch AI أن SWE-bench Verified لديه ذيل سهل: 161 من 500 مهمة تحتاج فقط إلى 12 خط من التغيير. يتم دفع النتيجة العالية جزئيا من هذا الذيل. يقتصر SWE-bench Pro على 10 + تغييرات الخط وتعطي النتيجة في نطاق 2359% حتى بالنسبة للأنظمة الحدودية. توزيع الإنتاج الخاص بك يقرب تقريبًا بالتأكيد من Pro أكثر من Verified.
+OpenHands المؤلفون و Epoch AI أشاروا إلى،SWE-bench Verified 有简单任务尾部:500 题 161 题只需12 行修改──高分部分由此驱动──SWE-bench Pro 限定 10 行以上修改, حتى قبل نظام أيضا الحصول على 2359%──
 
-التداخلات في اختيار وكيل: تشغيل مجموعة فرعية مثل Pro من مخزون الأخطاء الخاص بك. النتيجة التي تهم النتيجة على المهام تمثل ما تمر به.
+عندما يتم اختيار جسم ذكي، يجب اختيار مجموعة من الصعوبات من قائمة الانتظار الخاصة بك لتصميم العجزات مثل مهمة برنامج التجربة.
 
 ```figure
 a5-scaffold-delta
 ```
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-`code/main.py`يُقارن اثنين من أوقافات وكيل الألعاب على توزيع مصغر ثابت للمهمة:
+`code/main.py`في توزيع المهام الصغيرة الثابتة مقابل إطار لعبة:
 
-1. أ**JSON tool-call**الرف الذي يأخذ خطوة واحدة في كل دور.
-2. أ**CodeAct**الرف الذي يمكن أن يبعث مقطوعة Python صغيرة لكل عمل.
+1. كل دور في تنفيذ حركة**JSON 工具调用**الإطار
+2. كل حركة يمكن أن تنبعث جزء صغير من بيثون**CodeAct**الإطار
 
-تستخدم كلاهما "نموذج" (قواعد تحديد) ، لذلك يفرز المقارنة الرفع من جودة النموذج. يظهر الخروج أن ررفع CodeAct يحل المزيد من المهام في عدد أقل من الجولات بتكلفة نصف قطر انفجار أكبر لكل عمل.
+两者都使用模型(确定性规则),从而将框架差异与模型质量分离──输出展示,CodeAct 用更少轮次解决更多任务,代价是单动作影响范围(爆射) 更大──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-scaffold-audit.md`تساعدك على مراجعة أساس الوكيل التشفير المقترح قبل اعتمادها: جودة الاستخدام، وجود المؤكد، عزل صندوق الرمل، وملاءمة المعايير للتوزيع.
+`outputs/skill-scaffold-audit.md`يساعد في اعتماد الإطار المُسبق للمراجعة: الجودة المُحققة، ما إذا كان هناك مؤشر، وتفصيل الصناديق، والتنسيق مع التوزيع.
 
-## التمارين
+## 练习(تمارين)
 
-1. أركض`code/main.py`كم عدد المفاتيح التي يقوم بها كل منصة في نفس مجموعة المهام؟ ما هو نصف قطر انفجار لكل عمل؟
+1. 运行 `code/main.py` مجموعة المهام نفسها، كم عدد الجولات التي تستغرقها كل إطار؟
 
-2. اقرأ ورقة OpenHands (arXiv:2407.16741). يجادل الورقة CodeAct يفوق دعوات أداة JSON في المهام المعقدة. حدد وضع فشل واحد يقر فيه الورقة وكتب جملة واحدة عندما سيهيمن هذا الوضع في الإنتاج.
+2. 阅读OpenHands 论文(arXiv:2407.16741) ――论文认为 CodeAct 在复杂任务上优于JSON 工具调用──指出论文承认一种失效模式,用一句话说明它何时会主导生产故障──
 
-3. اختر مهمة واحدة من سجل الأخطاء الخاص بك التي تتطلب 10 + خطوط من التغيير عبر ملفين. تقدير احتمال النجاح من نهاية إلى نهاية لنموذج الحدود تحت (أ) دعوات أداة JSON و (ب) CodeAct. تبرير الفجوة.
+3. من خيبة积压 اختيار واحد يحتاج عبر اثنين من الملفات تعديل 10 行以上的任务──估计前沿模型采用(a) JSON 工具调用、((b)CodeAct 时的端到端成功概率,解释差距──
 
-4. SWE-Bench Verified لديه 161 ملف واحد، 12 خط مهام. بناء نتيجة التي تستبعد لهم. كيف يضرب قائمة النسب؟
+4. هناك 161 ملف منفرد، و12 行任务.
 
-5. اقرأ "إدخال SWE-bench Verified" (OpenAI). شرح المنهجية المحددة المستخدمة لإزالة المهام الغامضة، وتسمية فئة واحدة التي سوف تفوت الهيئة.
+5. 阅读 OpenAI介绍 SWE-bench Verified,解释移除模糊任务的具体方法,并指出选会遗漏的一类任务
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| SWE-bench | "Coding benchmark" | Real GitHub issues with ground-truth patches and test suites |
-| SWE-bench Verified | "Cleaned subset" | 500 human-curated tasks, easier-tail present |
-| SWE-bench Pro | "Harder subset" | 10+ line changes; frontier sits at 23–59% |
-| CodeAct | "Code-as-action" | Agent emits Python; Jupyter-style kernel executes in sandbox |
-| JSON tool call | "Function calling" | Each action is a structured JSON payload validated before execution |
-| Scaffold | "Agent framework" | Retrieval + planner + executor + verifier loop around the base model |
-| ACI (Agent-Computer Interface) | "SWE-agent's format" | Command set designed for LLM ergonomics, not human shells |
-| Verifier loop | "Test-and-retry" | Run tests, read output, revise patch; biggest non-model reliability gain |
+| SWE-bench | “编程基准” | 带真实补丁和测试套件的真实 GitHub 问题 |
+| SWE-bench Verified | “清洗后的子集” | 500 个人工筛选任务，仍含简单任务尾部 |
+| SWE-bench Pro | “更难子集” | 10 行以上修改；前沿模型为 23–59% |
+| CodeAct | “代码即动作（Code-as-action）” | 智能体输出 Python，Jupyter 风格内核在沙箱执行 |
+| JSON 工具调用（JSON tool call） | “函数调用（Function calling）” | 每个动作是执行前校验的结构化 JSON 载荷 |
+| 支撑框架（Scaffold） | “智能体框架” | 基础模型周围的检索 + 规划器 + 执行器 + 验证器循环 |
+| 智能体计算机接口（ACI，Agent-Computer Interface） | “SWE-agent 的格式” | 为 LLM 易用性而非人类 shell 设计的命令集 |
+| 验证器循环（Verifier loop） | “测试并重试” | 运行测试、读输出、修订补丁；模型之外最大的可靠性增益 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Jimenez et al. — SWE-bench](https://www.swebench.com/) المعيار المرجعي الأصلي والنهجية.
-- [OpenAI — Introducing SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) كيف تم بناء مجموعة فرعية تم تصنيفها.
-- [Wang et al. — OpenHands: An Open Platform for AI Software Developers](https://arxiv.org/abs/2407.16741) معمارة CodeAct وتصميم تدفق الأحداث.
-- [Epoch AI — SWE-bench leaderboard](https://epoch.ai/benchmarks) النتائج المتابعة مباشرة.
-- [Anthropic — Measuring agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) إطار موثوقية وكيل التشفير على الأفق الطويل.
+- [Jimenez 等：SWE-bench](https://www.swebench.com/): أساسية ومنهجها
+- [OpenAI：介绍 SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): 选子集如何构建──
+- [Wang 等：OpenHands，面向 AI 软件开发者的开放平台](https://arxiv.org/abs/2407.16741):CodeAct 架构与事件流设计──
+- [Epoch AI：SWE-bench 排行榜](https://epoch.ai/benchmarks): في الواقع تتبع
+- [Anthropic：衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy):长时程编程智能体可靠性框架──
