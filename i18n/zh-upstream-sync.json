@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "syncDate": "2026-10-05",
+  "syncDate": "2026-12-01",
   "upstreamRepository": "rohitg00/ai-engineering-from-scratch",
-  "previousUpstreamCommit": "d18b8fe5a913c46011a3b06cb6ebd6a924414fd3",
-  "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+  "previousUpstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+  "upstreamCommit": "2ffed0d603f27f40a2b4b14d3afa6280e63eb880",
   "originalTranslationCommit": "ad9a87655c93df1afe9537020c7176c08c7145fe",
   "sourceLayout": "in-place",
   "englishSource": "pinned-upstream",
@@ -47,14 +47,14 @@
   "pendingProjects": [],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "真实浏览器桌面／移动端排版、全部动画状态、键盘及屏幕阅读器验收；本次DOM及结构回归不替代这些检查。",
-    "原有八项可选SDK／运行环境验证，详见pendingProjectValidation；条目原样保留。",
-    "中文新录屏、原音频及图片的本地化制作；历史英文媒体保留原始证据。",
-    "已登记答案键和图表／实现缺陷，详见knownUpstreamIssues；翻译结项不关闭缺陷。",
-    "源码链接与远程材料的分支策略、中文导师触发和章节定位属于行为适配；两份build-project指令未修改，全文翻译不再是必做项。",
-    "电子书重建、发布前全运行环境验收、GitHub推送、PR／合并和部署。当前仅保存本地提交。"
+    "真实浏览器桌面／移动端排版、全部动画状态、键盘及屏幕阅读器验收；本地 DOM 与静态构建回归不替代这些检查。",
+    "原有及新增项目可选 SDK／运行环境验证（含未安装可选依赖），详见 pendingProjectValidation；不因翻译完成宣称已通过。",
+    "中文新录屏、原音频及 capture/research 原始证据的本地化重制；历史英文媒体保留原始证据。",
+    "已登记答案键和图表／实现缺陷，详见 knownUpstreamIssues；翻译结项不关闭缺陷。",
+    "代理指令/技能/AUTHORING 模板及两份 build-project 技能的交互与源码分支适配独立跟踪，不要求消除全部英文标识符。",
+    "电子书重建（本机缺少 Pandoc，test_book_rendering.py 未通过完整渲染）、Vercel 函数打包检查（缺少 @vercel/nft）、esbuild/shiki 预渲染包、GitHub 推送、PR/合并和线上部署。"
   ],
-  "completionBoundary": "固定上游c02ca08d的读者向增量翻译已完成：MCPA34课、4套210题评估、48个实践项目及共用界面／读者文档。必译积压为空。代理规则、代码和协议值、测试样本、模板、其他语言和历史媒体按用途保留。发布验收、可选环境、媒体制作、功能适配及已知缺陷独立跟踪，不因翻译完成而宣称已通过。",
+  "completionBoundary": "固定上游 2ffed0d6 的读者向全量增量翻译与阶段 2 集成收口已完成：覆盖 20 个并发分片（phases 增补与 hunk 对齐、79 个实践项目/25 个规划条目、8 本技术手册、482 题与 60 个面试场景、156 份速查表、51 题实战练习、1036 个生态图谱条目、站点/API/图表运行时与认证文档对齐）及 3 项阶段 2 专项修复（fix-cheatsheets、fix-interviews、fix-site-tests）。代理指令/技能模板、测试夹具/代码、其他语种、历史媒体/capture/research 与可选 figures/src/*.js 按用途保留；未验证可选项目运行环境、Pandoc 电子书渲染、@vercel/nft 打包测试及真实浏览器视觉验收不宣称为已通过。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -2396,26 +2396,23 @@
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-25-closeout",
+    "id": "2026-12-01-upstream-sync-closeout",
     "status": "complete",
-    "workType": "translation-closeout",
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_CLOSEOUT.md",
-    "executionReceipt": "docs/validation/2026-10-07-closeout.json",
-    "coverage": "docs/validation/2026-10-07-translation-coverage.json",
-    "completedHumanGuides": [
-      "projects/README.md",
-      "projects/AUTHORING.md",
-      "projects/SUBMITTING.md",
-      "projects/ROADMAP.md",
-      "projects/PLAN.md",
-      "projects/VALIDATION.md"
-    ],
+    "workType": "upstream-incremental-translation-closeout",
+    "report": "TRANSLATION.md",
+    "previousUpstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+    "upstreamCommit": "2ffed0d603f27f40a2b4b14d3afa6280e63eb880",
     "nextWorkType": null,
     "nextWorkItem": null,
     "nextProjects": [],
     "requiredTranslationBacklog": [],
     "postTranslationWork": "postTranslationBacklog",
-    "practiceProjectsPerBatch": 5
+    "parallelShards": 20,
+    "phase2SpecializedFixes": [
+      "fix-cheatsheets",
+      "fix-interviews",
+      "fix-site-tests"
+    ]
   },
   "knownUpstreamIssues": [
     {
@@ -2424,7 +2421,7 @@
       "status": "unresolved-preserved-with-visible-warning",
       "path": "certifications/mcpa/lessons/17-tool-invocation-lifecycle/quiz.json",
       "questionIndex": 2,
-      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "upstreamCommit": "2ffed0d603f27f40a2b4b14d3afa6280e63eb880",
       "upstreamFileSha256": "ba72f6f0d7776a897648e1b4c861e502d550cfe71727551cc57345969cc50c29",
       "preservedCorrectIndex": 3,
       "evidenceSupportedIndex": 1,
@@ -2700,7 +2697,7 @@
       "localizedNotice": "图表限制：控件展示会话支持和规则状态，不执行 ingest 的凭据模式／长度检查、真实摘要审批或持久存储。批准状态来自手动选择，不证明存在人工审批记录。"
     }
   ],
-  "lastProgressDate": "2026-10-07",
+  "lastProgressDate": "2026-12-01",
   "completedAssessments": [
     "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
     "certifications/mcpa/assessments/mcpa-f/mock-01.json",
@@ -2822,27 +2819,48 @@
   "completedProjects": [
     "agent-budget-planner",
     "agent-trace-debugger",
+    "api-tutorial-runner",
+    "binary-inspector",
+    "bookmark-path-organizer",
     "browser-agent",
     "calendar-focus-planner",
+    "catalog-record-linker",
     "changelog-writer-from-git",
+    "chart-storyboard-builder",
     "cloud-agent-with-aws-strands",
+    "community-learning-path-finder",
+    "configuration-drift-explainer",
+    "csv-repair-workbench",
     "csv-sql-question-workbench",
+    "database-migration-rehearsal",
+    "dataset-contract-gate",
     "dataset-split-auditor",
+    "decision-tradeoff-explorer",
     "desktop-control",
+    "diagram-reading-companion",
     "distributed-eval-farm",
     "doc-qa-with-citations",
     "document-extraction-desk",
+    "download-folder-sort-desk",
     "durable-agent-jobs",
     "feedback-theme-board",
+    "field-notes-map-builder",
+    "glossary-hovercard-publisher",
     "harness-bench",
+    "hedged-request-lab",
     "inbox-triage-desk",
+    "infrastructure-plan-explainer",
     "json-schema-output-guard",
+    "kubernetes-event-storyboard",
     "llm-gateway-with-fallbacks",
     "local-model-eval-harness",
+    "log-volume-reduction-lab",
     "mcp-at-scale",
     "meeting-notes-to-actions",
     "memory-server",
+    "mini-decompiler",
     "multi-agent-code-review-panel",
+    "plain-language-rewrite-desk",
     "postmortem-writer",
     "pr-review-reporter",
     "prompt-regression-tester",
@@ -2850,24 +2868,34 @@
     "report-judge",
     "research-report-agent",
     "retrieval-evaluation-lab",
+    "retry-storm-lab",
     "rust-agent-shell",
     "sandbox-ladder",
     "self-improving-skill-loop",
     "semantic-notes-search",
+    "sensitive-text-redaction-gate",
+    "service-ownership-navigator",
+    "signed-webhook-inbox",
     "skill-installer",
     "skill-router",
     "skill-scanner",
     "skill-validator",
     "source-grounded-study-coach",
+    "streaming-answer-recovery",
+    "subtitle-localization-desk",
     "support-agent-with-google-adk",
     "tiny-coding-agent",
     "token-counter-and-cost-meter",
     "tool-call-firewall",
+    "tool-contract-migration-checker",
     "typed-workflow-agent-with-mastra",
+    "ui-string-localization-workbench",
     "visual-evidence-library",
+    "vocabulary-autocomplete-pad",
     "voice-note-transcriber-pipeline",
     "web-change-brief",
-    "workflow-hooks"
+    "workflow-hooks",
+    "workshop-materials-planner"
   ],
   "completedProjectFiles": [
     {
@@ -15161,8 +15189,44 @@
       ]
     },
     {
+      "project": "api-tutorial-runner",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/api-tutorial-runner/media/output.gif",
+        "projects/api-tutorial-runner/media/output.json",
+        "projects/api-tutorial-runner/media/output.png",
+        "projects/api-tutorial-runner/media/run.gif",
+        "projects/api-tutorial-runner/media/run.json",
+        "projects/api-tutorial-runner/media/run.png"
+      ]
+    },
+    {
+      "project": "binary-inspector",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/binary-inspector/media/output.gif",
+        "projects/binary-inspector/media/output.json",
+        "projects/binary-inspector/media/output.png",
+        "projects/binary-inspector/media/run.gif",
+        "projects/binary-inspector/media/run.json",
+        "projects/binary-inspector/media/run.png"
+      ]
+    },
+    {
+      "project": "bookmark-path-organizer",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/bookmark-path-organizer/media/output.gif",
+        "projects/bookmark-path-organizer/media/output.json",
+        "projects/bookmark-path-organizer/media/output.png",
+        "projects/bookmark-path-organizer/media/run.gif",
+        "projects/bookmark-path-organizer/media/run.json",
+        "projects/bookmark-path-organizer/media/run.png"
+      ]
+    },
+    {
       "project": "browser-agent",
-      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；中文新录屏与浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/browser-agent/media/output.gif",
         "projects/browser-agent/media/output.json",
@@ -15174,7 +15238,7 @@
     },
     {
       "project": "calendar-focus-planner",
-      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；中文新录屏与浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/calendar-focus-planner/media/output.gif",
         "projects/calendar-focus-planner/media/output.json",
@@ -15185,8 +15249,20 @@
       ]
     },
     {
+      "project": "catalog-record-linker",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/catalog-record-linker/media/output.gif",
+        "projects/catalog-record-linker/media/output.json",
+        "projects/catalog-record-linker/media/output.png",
+        "projects/catalog-record-linker/media/run.gif",
+        "projects/catalog-record-linker/media/run.json",
+        "projects/catalog-record-linker/media/run.png"
+      ]
+    },
+    {
       "project": "changelog-writer-from-git",
-      "scope": "英文原始 GIF/PNG 与录屏记录保持不变，中文新录屏尚未制作",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/changelog-writer-from-git/media/output.gif",
         "projects/changelog-writer-from-git/media/output.json",
@@ -15197,8 +15273,20 @@
       ]
     },
     {
+      "project": "chart-storyboard-builder",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/chart-storyboard-builder/media/output.gif",
+        "projects/chart-storyboard-builder/media/output.json",
+        "projects/chart-storyboard-builder/media/output.png",
+        "projects/chart-storyboard-builder/media/run.gif",
+        "projects/chart-storyboard-builder/media/run.json",
+        "projects/chart-storyboard-builder/media/run.png"
+      ]
+    },
+    {
       "project": "cloud-agent-with-aws-strands",
-      "scope": "英文原始 GIF/PNG 与录屏记录保持不变，中文新录屏尚未制作",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/cloud-agent-with-aws-strands/media/framework.gif",
         "projects/cloud-agent-with-aws-strands/media/framework.json",
@@ -15212,8 +15300,44 @@
       ]
     },
     {
+      "project": "community-learning-path-finder",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/community-learning-path-finder/media/output.gif",
+        "projects/community-learning-path-finder/media/output.json",
+        "projects/community-learning-path-finder/media/output.png",
+        "projects/community-learning-path-finder/media/run.gif",
+        "projects/community-learning-path-finder/media/run.json",
+        "projects/community-learning-path-finder/media/run.png"
+      ]
+    },
+    {
+      "project": "configuration-drift-explainer",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/configuration-drift-explainer/media/output.gif",
+        "projects/configuration-drift-explainer/media/output.json",
+        "projects/configuration-drift-explainer/media/output.png",
+        "projects/configuration-drift-explainer/media/run.gif",
+        "projects/configuration-drift-explainer/media/run.json",
+        "projects/configuration-drift-explainer/media/run.png"
+      ]
+    },
+    {
+      "project": "csv-repair-workbench",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/csv-repair-workbench/media/output.gif",
+        "projects/csv-repair-workbench/media/output.json",
+        "projects/csv-repair-workbench/media/output.png",
+        "projects/csv-repair-workbench/media/run.gif",
+        "projects/csv-repair-workbench/media/run.json",
+        "projects/csv-repair-workbench/media/run.png"
+      ]
+    },
+    {
       "project": "csv-sql-question-workbench",
-      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/csv-sql-question-workbench/media/output.gif",
         "projects/csv-sql-question-workbench/media/output.json",
@@ -15224,8 +15348,32 @@
       ]
     },
     {
+      "project": "database-migration-rehearsal",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/database-migration-rehearsal/media/output.gif",
+        "projects/database-migration-rehearsal/media/output.json",
+        "projects/database-migration-rehearsal/media/output.png",
+        "projects/database-migration-rehearsal/media/run.gif",
+        "projects/database-migration-rehearsal/media/run.json",
+        "projects/database-migration-rehearsal/media/run.png"
+      ]
+    },
+    {
+      "project": "dataset-contract-gate",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/dataset-contract-gate/media/output.gif",
+        "projects/dataset-contract-gate/media/output.json",
+        "projects/dataset-contract-gate/media/output.png",
+        "projects/dataset-contract-gate/media/run.gif",
+        "projects/dataset-contract-gate/media/run.json",
+        "projects/dataset-contract-gate/media/run.png"
+      ]
+    },
+    {
       "project": "dataset-split-auditor",
-      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/dataset-split-auditor/media/output.gif",
         "projects/dataset-split-auditor/media/output.json",
@@ -15236,8 +15384,20 @@
       ]
     },
     {
+      "project": "decision-tradeoff-explorer",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/decision-tradeoff-explorer/media/output.gif",
+        "projects/decision-tradeoff-explorer/media/output.json",
+        "projects/decision-tradeoff-explorer/media/output.png",
+        "projects/decision-tradeoff-explorer/media/run.gif",
+        "projects/decision-tradeoff-explorer/media/run.json",
+        "projects/decision-tradeoff-explorer/media/run.png"
+      ]
+    },
+    {
       "project": "desktop-control",
-      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/desktop-control/media/output.gif",
         "projects/desktop-control/media/output.json",
@@ -15248,8 +15408,20 @@
       ]
     },
     {
+      "project": "diagram-reading-companion",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/diagram-reading-companion/media/output.gif",
+        "projects/diagram-reading-companion/media/output.json",
+        "projects/diagram-reading-companion/media/output.png",
+        "projects/diagram-reading-companion/media/run.gif",
+        "projects/diagram-reading-companion/media/run.json",
+        "projects/diagram-reading-companion/media/run.png"
+      ]
+    },
+    {
       "project": "distributed-eval-farm",
-      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/distributed-eval-farm/media/output.gif",
         "projects/distributed-eval-farm/media/output.json",
@@ -15261,7 +15433,7 @@
     },
     {
       "project": "doc-qa-with-citations",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/doc-qa-with-citations/media/framework.gif",
         "projects/doc-qa-with-citations/media/framework.json",
@@ -15276,7 +15448,7 @@
     },
     {
       "project": "document-extraction-desk",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/document-extraction-desk/media/output.gif",
         "projects/document-extraction-desk/media/output.json",
@@ -15287,8 +15459,20 @@
       ]
     },
     {
+      "project": "download-folder-sort-desk",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/download-folder-sort-desk/media/output.gif",
+        "projects/download-folder-sort-desk/media/output.json",
+        "projects/download-folder-sort-desk/media/output.png",
+        "projects/download-folder-sort-desk/media/run.gif",
+        "projects/download-folder-sort-desk/media/run.json",
+        "projects/download-folder-sort-desk/media/run.png"
+      ]
+    },
+    {
       "project": "durable-agent-jobs",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/durable-agent-jobs/media/output.gif",
         "projects/durable-agent-jobs/media/output.json",
@@ -15300,7 +15484,7 @@
     },
     {
       "project": "feedback-theme-board",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/feedback-theme-board/media/output.gif",
         "projects/feedback-theme-board/media/output.json",
@@ -15311,8 +15495,32 @@
       ]
     },
     {
+      "project": "field-notes-map-builder",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/field-notes-map-builder/media/output.gif",
+        "projects/field-notes-map-builder/media/output.json",
+        "projects/field-notes-map-builder/media/output.png",
+        "projects/field-notes-map-builder/media/run.gif",
+        "projects/field-notes-map-builder/media/run.json",
+        "projects/field-notes-map-builder/media/run.png"
+      ]
+    },
+    {
+      "project": "glossary-hovercard-publisher",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/glossary-hovercard-publisher/media/output.gif",
+        "projects/glossary-hovercard-publisher/media/output.json",
+        "projects/glossary-hovercard-publisher/media/output.png",
+        "projects/glossary-hovercard-publisher/media/run.gif",
+        "projects/glossary-hovercard-publisher/media/run.json",
+        "projects/glossary-hovercard-publisher/media/run.png"
+      ]
+    },
+    {
       "project": "harness-bench",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/harness-bench/media/output.gif",
         "projects/harness-bench/media/output.json",
@@ -15323,8 +15531,20 @@
       ]
     },
     {
+      "project": "hedged-request-lab",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/hedged-request-lab/media/output.gif",
+        "projects/hedged-request-lab/media/output.json",
+        "projects/hedged-request-lab/media/output.png",
+        "projects/hedged-request-lab/media/run.gif",
+        "projects/hedged-request-lab/media/run.json",
+        "projects/hedged-request-lab/media/run.png"
+      ]
+    },
+    {
       "project": "inbox-triage-desk",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/inbox-triage-desk/media/output.gif",
         "projects/inbox-triage-desk/media/output.json",
@@ -15335,8 +15555,20 @@
       ]
     },
     {
+      "project": "infrastructure-plan-explainer",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/infrastructure-plan-explainer/media/output.gif",
+        "projects/infrastructure-plan-explainer/media/output.json",
+        "projects/infrastructure-plan-explainer/media/output.png",
+        "projects/infrastructure-plan-explainer/media/run.gif",
+        "projects/infrastructure-plan-explainer/media/run.json",
+        "projects/infrastructure-plan-explainer/media/run.png"
+      ]
+    },
+    {
       "project": "json-schema-output-guard",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/json-schema-output-guard/media/output.gif",
         "projects/json-schema-output-guard/media/output.json",
@@ -15347,8 +15579,20 @@
       ]
     },
     {
+      "project": "kubernetes-event-storyboard",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/kubernetes-event-storyboard/media/output.gif",
+        "projects/kubernetes-event-storyboard/media/output.json",
+        "projects/kubernetes-event-storyboard/media/output.png",
+        "projects/kubernetes-event-storyboard/media/run.gif",
+        "projects/kubernetes-event-storyboard/media/run.json",
+        "projects/kubernetes-event-storyboard/media/run.png"
+      ]
+    },
+    {
       "project": "llm-gateway-with-fallbacks",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/llm-gateway-with-fallbacks/media/output.gif",
         "projects/llm-gateway-with-fallbacks/media/output.json",
@@ -15360,7 +15604,7 @@
     },
     {
       "project": "local-model-eval-harness",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器排版与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/local-model-eval-harness/media/output.gif",
         "projects/local-model-eval-harness/media/output.json",
@@ -15371,8 +15615,20 @@
       ]
     },
     {
+      "project": "log-volume-reduction-lab",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/log-volume-reduction-lab/media/output.gif",
+        "projects/log-volume-reduction-lab/media/output.json",
+        "projects/log-volume-reduction-lab/media/output.png",
+        "projects/log-volume-reduction-lab/media/run.gif",
+        "projects/log-volume-reduction-lab/media/run.json",
+        "projects/log-volume-reduction-lab/media/run.png"
+      ]
+    },
+    {
       "project": "mcp-at-scale",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器排版与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/mcp-at-scale/media/output.gif",
         "projects/mcp-at-scale/media/output.json",
@@ -15384,7 +15640,7 @@
     },
     {
       "project": "meeting-notes-to-actions",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器排版与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/meeting-notes-to-actions/media/output.gif",
         "projects/meeting-notes-to-actions/media/output.json",
@@ -15396,7 +15652,7 @@
     },
     {
       "project": "memory-server",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器排版与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/memory-server/media/output.gif",
         "projects/memory-server/media/output.json",
@@ -15407,8 +15663,20 @@
       ]
     },
     {
+      "project": "mini-decompiler",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/mini-decompiler/media/output.gif",
+        "projects/mini-decompiler/media/output.json",
+        "projects/mini-decompiler/media/output.png",
+        "projects/mini-decompiler/media/run.gif",
+        "projects/mini-decompiler/media/run.json",
+        "projects/mini-decompiler/media/run.png"
+      ]
+    },
+    {
       "project": "multi-agent-code-review-panel",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/multi-agent-code-review-panel/media/output.gif",
         "projects/multi-agent-code-review-panel/media/output.json",
@@ -15419,8 +15687,20 @@
       ]
     },
     {
+      "project": "plain-language-rewrite-desk",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/plain-language-rewrite-desk/media/output.gif",
+        "projects/plain-language-rewrite-desk/media/output.json",
+        "projects/plain-language-rewrite-desk/media/output.png",
+        "projects/plain-language-rewrite-desk/media/run.gif",
+        "projects/plain-language-rewrite-desk/media/run.json",
+        "projects/plain-language-rewrite-desk/media/run.png"
+      ]
+    },
+    {
       "project": "postmortem-writer",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/postmortem-writer/media/output.gif",
         "projects/postmortem-writer/media/output.json",
@@ -15432,7 +15712,7 @@
     },
     {
       "project": "pr-review-reporter",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/pr-review-reporter/media/output.gif",
         "projects/pr-review-reporter/media/output.json",
@@ -15444,7 +15724,7 @@
     },
     {
       "project": "prompt-regression-tester",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/prompt-regression-tester/media/output.gif",
         "projects/prompt-regression-tester/media/output.json",
@@ -15456,7 +15736,7 @@
     },
     {
       "project": "rag-freshness-pipeline",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/rag-freshness-pipeline/media/output.gif",
         "projects/rag-freshness-pipeline/media/output.json",
@@ -15468,7 +15748,7 @@
     },
     {
       "project": "report-judge",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/report-judge/media/output.gif",
         "projects/report-judge/media/output.json",
@@ -15480,7 +15760,7 @@
     },
     {
       "project": "research-report-agent",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/research-report-agent/media/output.gif",
         "projects/research-report-agent/media/output.json",
@@ -15492,7 +15772,7 @@
     },
     {
       "project": "retrieval-evaluation-lab",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/retrieval-evaluation-lab/media/output.gif",
         "projects/retrieval-evaluation-lab/media/output.json",
@@ -15503,8 +15783,20 @@
       ]
     },
     {
+      "project": "retry-storm-lab",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/retry-storm-lab/media/output.gif",
+        "projects/retry-storm-lab/media/output.json",
+        "projects/retry-storm-lab/media/output.png",
+        "projects/retry-storm-lab/media/run.gif",
+        "projects/retry-storm-lab/media/run.json",
+        "projects/retry-storm-lab/media/run.png"
+      ]
+    },
+    {
       "project": "rust-agent-shell",
-      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/rust-agent-shell/media/output.gif",
         "projects/rust-agent-shell/media/output.json",
@@ -15516,7 +15808,7 @@
     },
     {
       "project": "sandbox-ladder",
-      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/sandbox-ladder/media/output.gif",
         "projects/sandbox-ladder/media/output.json",
@@ -15528,7 +15820,7 @@
     },
     {
       "project": "self-improving-skill-loop",
-      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/self-improving-skill-loop/media/output.gif",
         "projects/self-improving-skill-loop/media/output.json",
@@ -15540,7 +15832,7 @@
     },
     {
       "project": "semantic-notes-search",
-      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/semantic-notes-search/media/output.gif",
         "projects/semantic-notes-search/media/output.json",
@@ -15551,8 +15843,44 @@
       ]
     },
     {
+      "project": "sensitive-text-redaction-gate",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/sensitive-text-redaction-gate/media/output.gif",
+        "projects/sensitive-text-redaction-gate/media/output.json",
+        "projects/sensitive-text-redaction-gate/media/output.png",
+        "projects/sensitive-text-redaction-gate/media/run.gif",
+        "projects/sensitive-text-redaction-gate/media/run.json",
+        "projects/sensitive-text-redaction-gate/media/run.png"
+      ]
+    },
+    {
+      "project": "service-ownership-navigator",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/service-ownership-navigator/media/output.gif",
+        "projects/service-ownership-navigator/media/output.json",
+        "projects/service-ownership-navigator/media/output.png",
+        "projects/service-ownership-navigator/media/run.gif",
+        "projects/service-ownership-navigator/media/run.json",
+        "projects/service-ownership-navigator/media/run.png"
+      ]
+    },
+    {
+      "project": "signed-webhook-inbox",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/signed-webhook-inbox/media/output.gif",
+        "projects/signed-webhook-inbox/media/output.json",
+        "projects/signed-webhook-inbox/media/output.png",
+        "projects/signed-webhook-inbox/media/run.gif",
+        "projects/signed-webhook-inbox/media/run.json",
+        "projects/signed-webhook-inbox/media/run.png"
+      ]
+    },
+    {
       "project": "skill-installer",
-      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/skill-installer/media/output.gif",
         "projects/skill-installer/media/output.json",
@@ -15564,7 +15892,7 @@
     },
     {
       "project": "skill-router",
-      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/skill-router/media/output.gif",
         "projects/skill-router/media/output.json",
@@ -15576,7 +15904,7 @@
     },
     {
       "project": "skill-scanner",
-      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/skill-scanner/media/output.gif",
         "projects/skill-scanner/media/output.json",
@@ -15588,7 +15916,7 @@
     },
     {
       "project": "skill-validator",
-      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/skill-validator/media/output.gif",
         "projects/skill-validator/media/output.json",
@@ -15600,7 +15928,7 @@
     },
     {
       "project": "source-grounded-study-coach",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/source-grounded-study-coach/media/output.gif",
         "projects/source-grounded-study-coach/media/output.json",
@@ -15611,8 +15939,32 @@
       ]
     },
     {
+      "project": "streaming-answer-recovery",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/streaming-answer-recovery/media/output.gif",
+        "projects/streaming-answer-recovery/media/output.json",
+        "projects/streaming-answer-recovery/media/output.png",
+        "projects/streaming-answer-recovery/media/run.gif",
+        "projects/streaming-answer-recovery/media/run.json",
+        "projects/streaming-answer-recovery/media/run.png"
+      ]
+    },
+    {
+      "project": "subtitle-localization-desk",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/subtitle-localization-desk/media/output.gif",
+        "projects/subtitle-localization-desk/media/output.json",
+        "projects/subtitle-localization-desk/media/output.png",
+        "projects/subtitle-localization-desk/media/run.gif",
+        "projects/subtitle-localization-desk/media/run.json",
+        "projects/subtitle-localization-desk/media/run.png"
+      ]
+    },
+    {
       "project": "support-agent-with-google-adk",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/support-agent-with-google-adk/media/framework.gif",
         "projects/support-agent-with-google-adk/media/framework.json",
@@ -15627,7 +15979,7 @@
     },
     {
       "project": "tiny-coding-agent",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/tiny-coding-agent/media/output.gif",
         "projects/tiny-coding-agent/media/output.json",
@@ -15639,7 +15991,7 @@
     },
     {
       "project": "token-counter-and-cost-meter",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/token-counter-and-cost-meter/media/output.gif",
         "projects/token-counter-and-cost-meter/media/output.json",
@@ -15651,7 +16003,7 @@
     },
     {
       "project": "tool-call-firewall",
-      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/tool-call-firewall/media/output.gif",
         "projects/tool-call-firewall/media/output.json",
@@ -15662,8 +16014,20 @@
       ]
     },
     {
+      "project": "tool-contract-migration-checker",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/tool-contract-migration-checker/media/output.gif",
+        "projects/tool-contract-migration-checker/media/output.json",
+        "projects/tool-contract-migration-checker/media/output.png",
+        "projects/tool-contract-migration-checker/media/run.gif",
+        "projects/tool-contract-migration-checker/media/run.json",
+        "projects/tool-contract-migration-checker/media/run.png"
+      ]
+    },
+    {
       "project": "typed-workflow-agent-with-mastra",
-      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/typed-workflow-agent-with-mastra/media/framework.gif",
         "projects/typed-workflow-agent-with-mastra/media/framework.json",
@@ -15677,8 +16041,20 @@
       ]
     },
     {
+      "project": "ui-string-localization-workbench",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/ui-string-localization-workbench/media/output.gif",
+        "projects/ui-string-localization-workbench/media/output.json",
+        "projects/ui-string-localization-workbench/media/output.png",
+        "projects/ui-string-localization-workbench/media/run.gif",
+        "projects/ui-string-localization-workbench/media/run.json",
+        "projects/ui-string-localization-workbench/media/run.png"
+      ]
+    },
+    {
       "project": "visual-evidence-library",
-      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/visual-evidence-library/media/output.gif",
         "projects/visual-evidence-library/media/output.json",
@@ -15689,8 +16065,20 @@
       ]
     },
     {
+      "project": "vocabulary-autocomplete-pad",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/vocabulary-autocomplete-pad/media/output.gif",
+        "projects/vocabulary-autocomplete-pad/media/output.json",
+        "projects/vocabulary-autocomplete-pad/media/output.png",
+        "projects/vocabulary-autocomplete-pad/media/run.gif",
+        "projects/vocabulary-autocomplete-pad/media/run.json",
+        "projects/vocabulary-autocomplete-pad/media/run.png"
+      ]
+    },
+    {
       "project": "voice-note-transcriber-pipeline",
-      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/voice-note-transcriber-pipeline/media/output.gif",
         "projects/voice-note-transcriber-pipeline/media/output.json",
@@ -15702,7 +16090,7 @@
     },
     {
       "project": "web-change-brief",
-      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/web-change-brief/media/output.gif",
         "projects/web-change-brief/media/output.json",
@@ -15714,7 +16102,7 @@
     },
     {
       "project": "workflow-hooks",
-      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
       "sourceFiles": [
         "projects/workflow-hooks/media/output.gif",
         "projects/workflow-hooks/media/output.json",
@@ -15723,9 +16111,21 @@
         "projects/workflow-hooks/media/run.json",
         "projects/workflow-hooks/media/run.png"
       ]
+    },
+    {
+      "project": "workshop-materials-planner",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/workshop-materials-planner/media/output.gif",
+        "projects/workshop-materials-planner/media/output.json",
+        "projects/workshop-materials-planner/media/output.png",
+        "projects/workshop-materials-planner/media/run.gif",
+        "projects/workshop-materials-planner/media/run.json",
+        "projects/workshop-materials-planner/media/run.png"
+      ]
     }
   ],
-  "projectTranslationBoundary": "固定增量内48/48实践主体、共享目录／阅读器及六份共用说明已汉化；52个规划条目只有文案，不提升实现状态。代理指令全文不列为必译；无新的待译实践入口。",
+  "projectTranslationBoundary": "固定增量 2ffed0d6 内 79/79 实践项目主体、共享目录/阅读器及共用说明已汉化；25 个规划条目仅文案汉化，不提升实现状态。代理指令全文不列为必译；历史录屏、原始测试夹具、可选运行环境与既有问题单独跟踪。",
   "pendingProjectValidation": [
     {
       "project": "cloud-agent-with-aws-strands",
@@ -16527,17 +16927,224 @@
   ],
   "translationCloseout": {
     "status": "complete",
-    "scope": "pinned-reader-facing-incremental-translation",
-    "completedAt": "2026-10-07",
-    "previousUpstreamCommit": "d18b8fe5a913c46011a3b06cb6ebd6a924414fd3",
-    "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+    "scope": "pinned-reader-facing-incremental-translation-2ffed0d6",
+    "completedAt": "2026-12-01",
+    "previousUpstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+    "upstreamCommit": "2ffed0d603f27f40a2b4b14d3afa6280e63eb880",
     "requiredPendingFiles": [],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_CLOSEOUT.md",
-    "coverage": "docs/validation/2026-10-07-translation-coverage.json",
-    "evidence": "docs/validation/2026-10-07-closeout.json",
-    "upstreamChangedFiles": 2179,
-    "readerMarkdownFiles": 469,
-    "chineseMirrorFiles": 1,
+    "upstreamChangedFiles": 14199,
+    "totalAssignedAcrossShards": 6127,
+    "totalExcludedNonReader": 8072,
+    "readyProjects": 79,
+    "shards": {
+      "phases-hunks-a": {
+        "must_translate": 12,
+        "hunk_reconcile": 175,
+        "code_reconcile": 48,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 235,
+        "status": "completed"
+      },
+      "phases-hunks-b": {
+        "must_translate": 5,
+        "hunk_reconcile": 302,
+        "code_reconcile": 118,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 425,
+        "status": "completed"
+      },
+      "phases-13-new": {
+        "must_translate": 42,
+        "hunk_reconcile": 34,
+        "code_reconcile": 3,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 79,
+        "status": "completed"
+      },
+      "projects-new-a": {
+        "must_translate": 157,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 157,
+        "status": "completed"
+      },
+      "projects-new-b": {
+        "must_translate": 142,
+        "hunk_reconcile": 4,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 146,
+        "status": "completed"
+      },
+      "root-and-certs": {
+        "must_translate": 3,
+        "hunk_reconcile": 39,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 42,
+        "status": "completed"
+      },
+      "site-i18n": {
+        "must_translate": 0,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 1375,
+        "optional_source_files": 0,
+        "total": 1375,
+        "status": "completed"
+      },
+      "manual-langchain": {
+        "must_translate": 177,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 103,
+        "total": 280,
+        "status": "completed"
+      },
+      "manual-docker": {
+        "must_translate": 79,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 35,
+        "total": 114,
+        "status": "completed"
+      },
+      "manual-substrate": {
+        "must_translate": 129,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 76,
+        "total": 205,
+        "status": "completed"
+      },
+      "manual-vllm-miles": {
+        "must_translate": 143,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 46,
+        "total": 189,
+        "status": "completed"
+      },
+      "manual-a2a-sglang": {
+        "must_translate": 173,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 96,
+        "total": 269,
+        "status": "completed"
+      },
+      "manual-re": {
+        "must_translate": 75,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 38,
+        "total": 113,
+        "status": "completed"
+      },
+      "interviews-q-1": {
+        "must_translate": 126,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 126,
+        "status": "completed"
+      },
+      "interviews-q-2": {
+        "must_translate": 126,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 126,
+        "status": "completed"
+      },
+      "interviews-q-3": {
+        "must_translate": 126,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 126,
+        "status": "completed"
+      },
+      "interviews-q-4": {
+        "must_translate": 126,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 126,
+        "status": "completed"
+      },
+      "interviews-scenarios": {
+        "must_translate": 65,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 373,
+        "total": 438,
+        "status": "completed"
+      },
+      "cheatsheets-practice": {
+        "must_translate": 518,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 518,
+        "status": "completed"
+      },
+      "landscape-entries": {
+        "must_translate": 1038,
+        "hunk_reconcile": 0,
+        "code_reconcile": 0,
+        "site_reconcile": 0,
+        "optional_source_files": 0,
+        "total": 1038,
+        "status": "completed"
+      }
+    },
+    "phase2SpecializedFixes": {
+      "fix-cheatsheets": {
+        "commit": "295639c78c39fa076d9cc4f955fc2b08dab2b97a",
+        "status": "merged"
+      },
+      "fix-interviews": {
+        "commit": "72ea6849fa875fefd9f76b2b9c93e980d47f0f79",
+        "status": "merged"
+      },
+      "fix-site-tests": {
+        "commit": "e454e7a1365879c066a3810e2596452800e9b3fc",
+        "status": "merged"
+      }
+    },
+    "preservedBoundaries": [
+      "AGENTS.md、skills/、.claude/、scripts/*/prompt.md 与 *_template/AUTHORING.md 保留代理指令与模板契约",
+      "tests/、fixtures/、samples/、examples/、heldout/、solution/、cheatsheets/evidence/ 与 test_* 保留机器/测试预期",
+      "i18n/*（除 i18n/zh/）保留其他语种原文",
+      "media/、capture/、research/、*.gif/*.png/*.wav 保留历史媒体与原始实验采集记录",
+      "manuals/*/figures/src/*.js 可选源脚本未重编覆盖已汉化 SVG"
+    ],
+    "environmentLimits": [
+      "缺少 @vercel/nft：scripts/test_function_bundles.js 无法运行",
+      "缺少 Pandoc：scripts/test_book_rendering.py 与 scripts/build_book.py 电子书生成未运行",
+      "缺少 esbuild/shiki：site/build.js 跳过 playground bundle 与 shiki 预渲染代码高亮",
+      "未在真实浏览器执行视觉验收，未重跑全量可选项目外部 SDK 环境"
+    ],
     "agentInstructionFullTranslationRequired": false,
     "newerUpstreamIncluded": false,
     "published": false

@@ -126,14 +126,14 @@ class SharedProjectUITranslationTests(unittest.TestCase):
         for row in rows:
             expected = updated_2ffed0d6.get(row['path'], row['localizedSha256'])
             self.assertEqual(sha((ROOT / row['path']).read_bytes()), expected, row['path'])
-        self.assertEqual(len(sync['completedProjects']), 48)
-        self.assertEqual(sync['pendingProjects'], [])
         ready = sorted(
             p.name for p in (ROOT / 'projects').iterdir()
             if (p / 'project.json').is_file() and json.loads((p / 'project.json').read_text())['status'] == 'ready'
         )
         self.assertEqual(len(ready), 79)
-        self.assertTrue(set(sync['completedProjects']).issubset(ready))
+        self.assertEqual(len(sync['completedProjects']), 79)
+        self.assertEqual(sync['pendingProjects'], [])
+        self.assertEqual(sorted(sync['completedProjects']), ready)
 
     def test_locale_catalog_is_explicit_and_retains_unverified_evidence_boundary(self):
         text = (ROOT / 'site/project-ui.js').read_text()

@@ -35,8 +35,8 @@ test('all actual level and difficulty labels have an explicit Chinese display',(
  for(const d of new Set(data.projects.flatMap(p=>p.stages.map(s=>s.difficulty)).filter(Boolean)))assert.match(ui.text(d),/[\u3400-\u9fff]/,d);
 });
 test('translation notice does not turn content completion into verification completion',()=>{
- const ui=create('zh-CN');const ids=data.projects.map(p=>p.id);const text=ui.notice({completedProjects:ids,pendingProjects:[]},ids);assert.match(text,/79\/79/);assert.match(text,/待译 0/);assert.match(text,/仍需单独验收/);
- assert.match(ui.notice(sync,ids),/未加载或与目录不一致/);
+ const ui=create('zh-CN');const ids=data.projects.map(p=>p.id);const text=ui.notice(sync,ids);assert.match(text,/79\/79/);assert.match(text,/待译 0/);assert.match(text,/仍需单独验收/);
+ assert.match(ui.notice({completedProjects:ids.slice(0,48),pendingProjects:[]},ids),/未加载或与目录不一致/);
  const next={completedProjects:['one'],pendingProjects:['two']};assert.match(ui.notice(next,['one','two']),/1\/2，待译 1/);
 });
 test('missing stale duplicate or incomplete translation metadata cannot claim completion',()=>{
