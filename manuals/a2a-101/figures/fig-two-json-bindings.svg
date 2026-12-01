@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 436" role="img" aria-labelledby="fig-two-json-bindings-title fig-two-json-bindings-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-two-json-bindings-title">One operation in two JSON bindings</title>
-  <desc id="fig-two-json-bindings-desc">Two rows, SendMessage and GetTask, each headed by its gRPC rpc line from a2a.proto. In each row the left column shows the JSON-RPC request, a POST to /a2a/jsonrpc whose body names the method and carries the request message in params, and a reply whose result holds the response message. The right column shows HTTP+JSON, where the verb and path name the operation, the body or the path and query carry the request, and the reply body is the response message itself. The steps appear in capture order: each request, then its reply.</desc>
+  <title id="fig-two-json-bindings-title">两种 JSON 绑定中的同一操作</title>
+  <desc id="fig-two-json-bindings-desc">两行对比，分别是 SendMessage 与 GetTask，每行顶部标出其来自 a2a.proto 的 gRPC rpc 定义。每行左栏展示 JSON-RPC 请求（向 /a2a/jsonrpc 发送 POST，请求体在 method 中指定方法并在 params 中携带请求消息）以及响应（result 中包含响应消息）。右栏展示 HTTP+JSON，由 HTTP 动词与路径标识操作，由请求体或路径与查询参数携带请求，响应体直接就是响应消息本身。各步骤按抓包顺序出现：先请求，后响应。</desc>
   <defs><marker id="fig-two-json-bindings-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker></defs>
   <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">A · JSON-RPC</text>
   <text x="334" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">B · HTTP+JSON</text>
@@ -65,7 +65,7 @@
   <rect x="334" y="260" width="286" height="89" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="346" y="278" font-size="11" font-weight="700">GET /a2a/rest/tasks/bbfb9ea5</text>
   <text x="372.4" y="293" font-size="11">?historyLength=0</text>
-  <text x="346" y="308" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">no body: the path and query carry the request</text>
+  <text x="346" y="308" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">无请求体：由路径与查询参数携带请求</text>
   </g>
   <g data-beat="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/>
   <line x1="477" y1="349" x2="477" y2="370" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-two-json-bindings-head-ink)"/>
