@@ -1,176 +1,184 @@
-# 优化器
+# 优化器 (优化器)
 
-> 渐进式下降告诉你哪个方向移动. 它没有说多少距离或速度. SGD 是一个 компас.亚当是GPS与交通数据.
+> 梯度下降告诉你朝哪个方向走,但不说明走多多远多快.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.05 (Loss Functions)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.05 课（损失函数，Loss Functions）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 在Python中从零开始实现SGD,SGD与动力,亚当和亚当W优化器
-- 解释亚当的偏见纠正如何补偿早期训练阶段零初始化时刻估计
-- 证明为什么AdamW在同一任务上具有L2规律化,比Adam产生更好的概括性
-- 选择适合转换器,CNN,GAN和细调的优化器和默认超参数
+- 通过Python从零实现SGD 带动量SGD 亚当和亚当W 优化器
+- 解释亚当的偏差修正(偏差修正) 如何补偿训练早期零初始化的矩估计
+- 在同一个任务上演示亚当W为什么比带 L2 正规化的亚当更好
+- 为变压器,CNN,GAN及微调选择合适的优化器与默认超参数
 
-## 问题
+## 问题问题问题
 
-你计算了梯度.你知道重量#4,721应该减少0.003减少损失.但0.003在哪个单位?通过什么?
+你计算了梯度,知道第 4,721 个权重应减小0.003 降低损失.但 0.003 是什么单位?按什么缩小?第 1 步和第 1,000 步应移动相同的距离吗?
 
-基梯度下降对每一步的每个参数都应用相同的学习速度:w = w - lr *梯度. 这造成了三种问题,使得训练神经网络在实践中很痛苦.
+平均梯度下降在每一步对每参数应用相同的学习率:$w = w - \text{lr} \cdot \text{gradient}$,这带来了三个问题,使实际训练神经网络变得困难.
 
-首先,振荡. 失败的景观很少像一个滑. 这更像是一个长而狭窄的谷. 梯度指向谷 (向),而不是沿谷 (浅向). 渐进的下降反弹前后穿越狭窄的维度,同时在有用的维度上取得微小的进展. 你已经看到了:损失比高原快速下降,不是因为模型合,而是因为它正在振荡.
+首先是振荡 (振) ⋅损失曲面很少像平滑的碗,更像狭长的山谷.梯度指向横穿山谷的方向,而不是沿着山谷的平缓方向.梯度下降在狭的维度上反弹,但在有用的方向上进展很小.你见过这种情况:损失快速下降后进入平台期,不是模型收获,而是它在振荡中.
 
-另一方面,所有参数的学习速度都是错误的.有些重量需要大规模更新 (它们处于早期的,不适合的阶段).其他需要小规模的更新 (它们接近最佳值).一个适合前者学习率破坏后者,反之亦然.
+其次,所有参数都用同一个学习率不合理.有些权重需要大更新.
 
-第三,车点.在高层次,损失景观有广的平面区域,梯度接近零. 瓦尼拉 SGD 爬行这些在梯度的速度,实际上是零. 模型看起来卡住了. 它不是卡住的 - - 它在一个平面区域,另一边有有用的下降.
+第三是点 (点) △高维损失曲面中存在大片梯度接近零的平面区域──普通的SGD 按梯度大小缓慢爬行,速度实际上接近零──模型看似卡住了,其实只是处于平面区域,另一边仍然有有用的下降方向──但SGD 没有机制推动它穿过这里──
 
-亚当解决了所有三个问题. 它保持每参数的两个运行平均值 - - 平均梯度 (momentum,处理振荡) 和平均二次梯度 (适应速度,处理不同的尺度). 结合前几步的偏差纠正,它给你一个优化器,它可以解决80%的默认超参数问题. 这一课将它从头开始,所以你会明白,
+亚当解决了三个问题. 它为每个参数维护两个移动平均值:平均梯度 (动量,处理振荡) 和梯度平方的平均值 (自适应学习率,处理不同尺度).
 
-## 概念
+## 概念:概念
 
-### 缩率下降 (SGD)
+### 随机梯度下降 (SGD)
 
-计算一个小批量上的梯度,然后朝着相反的方向行进.
+最简单的优化器──在小批量中 (Mini-Batch) 上计算梯度,沿反方向迈步──
 
-```
-w = w - lr * gradient
-```
-
-位式意味着你使用一个随机的子集 (迷你批量) 数据来估计梯度,而不是整个数据集.这个噪音实际上是有用的 - 它帮助逃避严峻的局部最小值.
-
-学习率是唯一的. 太高:损失差异.太低:训练需要永远.最佳的价值取决于架构,数据,批量大小和训练的当前阶段. 在现代网络上,凡尼拉 SGD 的典型价值在0.01~0.1之间.
-
-### 动力
-
-滚球下坡比喻过度使用,但确切.
-
-```
-m_t = beta * m_{t-1} + gradient
-w = w - lr * m_t
+```math
+w = w - \text{lr} \cdot \text{gradient}
 ```
 
-贝塔 (通常是0.9) 控制了要保存多少历史记录. 贝塔 =0.9,动力大致是最后10个梯度 (1 / (1 -0.9) =10的平均值.
+随机 意味着使用数据的随机集群 (小批量) 估计梯度,而不是整个数据集.
 
-由于这种方法可以调整振荡,在同一方向指向的梯度积累.反向方向的梯度取消.在那个狭窄的谷中,"横"组件翻转每一步,减温."沿"组件保持一致,得到放大.结果是在有用方向上平稳加速.
+学习率是唯一的调节参数.过高会导致损失散发,过低则训练时间过长. 最优的价值取决于结构,数据,批量大小以及当前训练阶段.
 
-实际数字:在一个不良条件的损失景观上,SGD单独可能需要10,000步.在动力 (beta=0.9) 的SGD通常需要3,000-5,000步.
+### 动量(时刻)
 
-### 标
+小球滚下山坡的比喻虽然经常被使用,但很准确.
 
-实际上有效的第一个每参数适应性学习率方法. 希顿在Coursera讲座中提出 (从未正式发表).
-
-```
-s_t = beta * s_{t-1} + (1 - beta) * gradient^2
-w = w - lr * gradient / (sqrt(s_t) + epsilon)
-```
-
-随着一个小的学习率,一个小的学习率 (s_t) 能够分为一个小的学习率.
-
-这解决了"所有参数的学习速度"的问题. 一个已经获得了大规模更新的重量可能接近目标 - - 减速. 一个已经获得了小规模更新的重量可能不够训练 - - 加速.
-
-子 (通常是1e-8) 在没有更新参数时,防止零分.
-
-### 动力+RMSProp
-
-亚当将这两个想法结合在一起,每参数保持两个指数动平均值:
-
-```
-m_t = beta1 * m_{t-1} + (1 - beta1) * gradient        (first moment: mean)
-v_t = beta2 * v_{t-1} + (1 - beta2) * gradient^2       (second moment: variance)
+```math
+\begin{aligned}
+m_t &= \beta \, m_{t-1} + \text{gradient} \\
+w &= w - \text{lr} \cdot m_t
+\end{aligned}
 ```
 
-**Bias correction**基本的解释是最少的细节.在步骤1时,m_1= (1 - beta1) *梯度.在beta1=0.9时,这是0.1 *梯度--太小了10倍.移动平均值还没有升温.偏差纠正补偿:
+总是为0.9控制保留多少历史.$\beta = 0.9$时,动量大致对应近期10个梯度的平均值$1 / (1 - 0.9) = 10$
 
-```
-m_hat = m_t / (1 - beta1^t)
-v_hat = v_t / (1 - beta2^t)
-```
+这为什么可以解决振荡:方向一致的梯度积累,方向翻转的梯度抵消. 在狭窄山谷中,横向分量每步变号,因此被抑制;纵向分量保持一致,因此被放大.
 
-在步骤1 (beta1 = 0.9):m_hat =m_1 / (1 - 0.9) =m_1 / 0.1 =实际梯度.在步骤100: (1 - 0.9^100) 约为1.0,因此纠正消失.偏差纠正对第10步很重要,在50后是无关紧要的.
+实际数值:在不良条件下损失曲面上,单个 SGD 可能需要10,000步;同样的问题中,带动量 SGD($\beta = 0.9$它们通常只需要3,000-5,000步.
 
-更新:
+### 均方根传播(RMSProp)
 
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+首先,由Hinton在Coursera课程中提出的真正有效的个性自适应学习率方法,从未正式发表过.
 
-亚当默认:lr=0.001,beta1=0.9,beta2=0.999,epsilon=1e-8.这些默认解决80%的问题.如果没有,先更改lr.然后beta2.几乎从来没有更改beta1或epsilon.
-
-### 体重减轻是正确的
-
-在尼拉 SGD 中,这相当于体重衰减 (减去每一步的体重中的 lambda * w).在亚当中,这种等效性断裂.
-
-洛希洛夫和哈特的见解:当你把L2加到损失中,然后亚当处理梯度时,适应性学习率也会扩大调节术语. 具有较大的梯度差异的参数得到较少的调节.具有较小的变异的参数得到更多.这不是你想要的 - - 你想要的调节是不论梯度统计数据如何.
-
-在亚当更新后,亚当W直接将重量衰减应用于重量:
-
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon) - lr * lambda * w
+```math
+\begin{aligned}
+s_t &= \beta \, s_{t-1} + (1 - \beta) \cdot \text{gradient}^2 \\
+w &= w - \text{lr} \cdot \frac{\text{gradient}}{\sqrt{s_t} + \epsilon}
+\end{aligned}
 ```
 
-减肥率 (lr * lambda * w) 不由亚当的适应因子缩小.每个参数都得到相同的比例缩小.
+$s_t$追踪梯度平方的移动平均.梯度持续较大的参数除了较大的数量,有效学习率较小;梯度较小的参数除了较小的数量,有效学习率更大.
 
-这似乎是一个小细节.它不是.亚当W几乎在每一个任务上都与亚当+L2规律化相比更好的解决方案相近.它是 PyTorch 中的默认优化器,用于训练变压器,扩散模型和大多数现代建筑.BERT,GPT,LLaMA,稳定扩散--所有这些都是使用亚当W训练的.
+这解决了所有参数一个学习率的问题.一直获得大更新权重可能已经接近目标,应慢下来;一直获得小更新权重可能没有训练,应加快.
 
-### 学习率:最重要的超级参数
+子 (通常为1e-8) 防止参数未更新时除以零.
+
+### 亚当:动量加 RMSProp(亚当:动力 + RMSProp)
+
+亚当结合了两种思想,为每个参数维护两个指数移动平均:
+
+```math
+\begin{aligned}
+m_t &= \beta_1 m_{t-1} + (1 - \beta_1) \cdot \text{gradient} && \text{(first moment: mean)} \\
+v_t &= \beta_2 v_{t-1} + (1 - \beta_2) \cdot \text{gradient}^2 && \text{(second moment: variance)}
+\end{aligned}
+```
+
+**偏差修正（Bias Correction）**对于""的关键细节,$m_1 = (1 - \beta_1) \cdot \text{gradient}$,我知道.$\beta_1 = 0.9$时,它只有$0.1 \cdot \text{gradient}$由于移动平均水平尚未预期,偏差修改对此进行补偿:
+
+```math
+\begin{aligned}
+\hat{m} &= \frac{m_t}{1 - \beta_1^t} \\
+\hat{v} &= \frac{v_t}{1 - \beta_2^t}
+\end{aligned}
+```
+
+第一个步骤$\beta_1 = 0.9$时:$\hat{m} = m_1 / (1 - 0.9) = m_1 / 0.1 =$实际梯度――到第100步,$(1 - 0.9^{100})$差异修正在最初的10步很重要,50步后便无关紧要.
+
+更新公式:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
+```
+
+默认值:$\text{lr} = 0.001$,我知道.$\beta_1 = 0.9$,我知道.$\beta_2 = 0.999$,我知道.$\epsilon = 10^{-8}$△这些默认值适用于80%的问题.$\beta_2$几乎没有修改$\beta_1$或$\epsilon$,我知道.
+
+### 亚当W:正确的权重衰减
+
+         $\lambda w^2$在普通的SGD中,这等于减重 (减重) 减重 (减重) 减重.$\lambda w$但在亚当中,这种价格关系不存在.
+
+洛希洛夫和哈特的洞察是:在损失增加L2之后,亚当处理梯度时,自适应学习率也会缩小正规化项.
+
+亚当W 在亚当更新后直接对减肥应用,解决了这个问题:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon} - \text{lr} \cdot \lambda w
+```
+
+权重衰减项$\text{lr} \cdot \lambda w$) 不被亚当的自适应因子缩小,每个参数都按相同比例缩小.
+
+这看起来是小细节,其实不是.几乎所有任务中,AdamW都比Adam + L2 正则化收到更好的解.
+
+### 学习率:最重要的超参数(学习率:最重要的超参数)
 
 ```mermaid
 graph TD
-    LR["Learning Rate"] --> TooHigh["Too high (lr > 0.01)"]
-    LR --> JustRight["Just right"]
-    LR --> TooLow["Too low (lr < 0.00001)"]
+    LR["学习率（Learning Rate）"] --> TooHigh["过高（lr > 0.01）"]
+    LR --> JustRight["恰当"]
+    LR --> TooLow["过低（lr < 0.00001）"]
 
-    TooHigh --> Diverge["Loss explodes<br/>NaN weights<br/>Training crashes"]
-    JustRight --> Converge["Loss decreases steadily<br/>Reaches good minimum<br/>Generalizes well"]
-    TooLow --> Stall["Loss decreases slowly<br/>Gets stuck in suboptimal minimum<br/>Wastes compute"]
+    TooHigh --> Diverge["损失爆炸<br/>权重为 NaN<br/>训练崩溃"]
+    JustRight --> Converge["损失稳定下降<br/>达到良好最小值<br/>泛化良好"]
+    TooLow --> Stall["损失缓慢下降<br/>困在次优最小值<br/>浪费计算"]
 
-    JustRight --> Schedule["Usually needs scheduling"]
-    Schedule --> Warmup["Warmup: ramp from 0 to max<br/>First 1-10% of training"]
-    Schedule --> Decay["Decay: reduce over time<br/>Cosine or linear"]
+    JustRight --> Schedule["通常需要调度"]
+    Schedule --> Warmup["预热：从 0 升到最大值<br/>训练的前 1-10%"]
+    Schedule --> Decay["衰减：随时间降低<br/>余弦或线性"]
 ```
 
-学习速度的变化比任何建筑决定都重要.
+调整一个超参数,调整学习率,调整学习率改变10倍的影响,比你做出的任何架构决策大.
 
-- 清算量: lr = 0.01 至 0.1
-- 亚当/亚当W: lr = 1e-4到 3e-4
-- 精细调节预训练的模型:lr = 1e-5至 5e-5
-- 学习速度升温:在第一步的1-10%上线性坡道
+- 总体数:lr=0.01到0.1
+- 亚当/亚当W:lr=1e-4到3e-4
+- 微调预训练模型:lr = 1e-5 到 5e-5
+- 学习率预热:前1-10%的步骤数量中线性上升
 
-### 优化比较
+### 优化器对比 (优化器对比)
 
 ```mermaid
 flowchart LR
-    subgraph "Optimization Path"
-        SGD_P["SGD<br/>Oscillates across valley<br/>Slow but finds flat minima"]
-        Mom_P["SGD + Momentum<br/>Smoother path<br/>3x faster than SGD"]
-        Adam_P["Adam<br/>Adapts per-parameter<br/>Fast convergence"]
-        AdamW_P["AdamW<br/>Adam + proper decay<br/>Best generalization"]
+    subgraph "优化路径（Optimization Path）"
+        SGD_P["SGD<br/>横穿山谷振荡<br/>缓慢但能找到平坦最小值"]
+        Mom_P["SGD + 动量（Momentum）<br/>路径更平滑<br/>速度为 SGD 的 3x"]
+        Adam_P["Adam<br/>逐参数自适应<br/>收敛快速"]
+        AdamW_P["AdamW<br/>Adam + 正确衰减<br/>泛化最佳"]
     end
     SGD_P --> Mom_P --> Adam_P --> AdamW_P
 ```
 
-### 每个优化器都会赢得
+### 各优化器的优势场景 (当每个优化器赢得时)
 
 ```mermaid
 flowchart TD
-    Task["What are you training?"] --> Type{"Model type?"}
+    Task["你在训练什么？"] --> Type{"模型类型？"}
 
-    Type -->|"Transformer / LLM"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
-    Type -->|"CNN / ResNet"| SGD_M["SGD + Momentum<br/>lr=0.1, momentum=0.9"]
-    Type -->|"GAN"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
-    Type -->|"Fine-tuning"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
-    Type -->|"Don't know yet"| Default["Start with AdamW<br/>lr=3e-4, wd=0.01"]
+    Type -->|"Transformer / 大语言模型（LLM）"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
+    Type -->|"卷积神经网络（CNN）/ ResNet"| SGD_M["SGD + 动量<br/>lr=0.1, momentum=0.9"]
+    Type -->|"生成对抗网络（GAN）"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
+    Type -->|"微调（Fine-tuning）"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
+    Type -->|"尚不确定"| Default["从 AdamW 开始<br/>lr=3e-4, wd=0.01"]
 ```
 
 ```figure
 optimizer-trajectory
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:瓦尼拉 SGD
+### 步骤 1:普通 SGD(步骤 1:瓦尼拉 SGD)
 
 ```python
 class SGD:
@@ -182,7 +190,7 @@ class SGD:
             params[i] -= self.lr * grads[i]
 ```
 
-### 步骤2:SGD与动力
+### 步骤 2:带动量 SGD(步骤 2: SGD与动力)
 
 ```python
 class SGDMomentum:
@@ -199,7 +207,7 @@ class SGDMomentum:
             params[i] -= self.lr * self.velocities[i]
 ```
 
-### 第三步:亚当
+### 步骤3:亚当
 
 ```python
 import math
@@ -231,7 +239,7 @@ class Adam:
             params[i] -= self.lr * m_hat / (math.sqrt(v_hat) + self.epsilon)
 ```
 
-### 步骤4:亚当W
+### 步骤 4:亚当W(步骤 4:亚当W)
 
 ```python
 class AdamW:
@@ -263,9 +271,9 @@ class AdamW:
             params[i] -= self.lr * self.weight_decay * params[i]
 ```
 
-### 步骤5:训练比较
+### 步骤5:训练对比
 
-训练从05课开始的圆数据集上使用四个优化器.
+在第05课圆形数据集中,使用四种优化器训练相同的双层网络,比较收收收情况.
 
 ```python
 import random
@@ -385,9 +393,9 @@ class OptimizerTestNetwork:
         return losses
 ```
 
-## 用它
+## 实际应用 (使用它)
 
- PyTorch 优化器处理参数组,梯度剪辑和学习速度规划:
+皮托尔奇优化器处理参数组,梯度剪切和学习率调度:
 
 ```python
 import torch
@@ -413,45 +421,45 @@ for epoch in range(100):
     scheduler.step()
 ```
 
-模式总是:零_级,前进,损失,后退, (剪辑),步骤, (时间表).记住这个顺序.错误 (例如,在优化器.步骤之前调用时间表.步骤()) 是微妙的错误的常见来源.
+固定模式是:零_grad、前进、损失、后退、 片) 、 步、 时间表 (※记住这个顺序,例如在优化器.步() 之前调用时间表.步),是隐藏错误的常见来源──
 
-对于CNN,许多实践者仍然更喜欢SGD+动力 (lr=0.1,动力=0.9,重量_衰减=1e-4) 具有步骤或共数时间表.SGD发现更平坦的最小值,这些通常更好地概括.对于变压器和LLM来说,AdamW+共数衰减是普遍的默认.不要没有测量原因而战.
+对于CNN,许多实践者仍然偏爱带动量 SGD ((lr=0.1、momentum=0.9、weight_decay=1e-4),配合阶梯或余弦调度──SGD 能找到更平坦的最小值,往往泛化更好──对于变压器和LLM,AdamW 配合预热与余弦衰减是通用默认方案──没有测量依据,不要反向共识走──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-optimizer-selector.md`-- 选择任何架构的最佳优化器和学习率的决定提示
+本课产出:
+- `outputs/prompt-optimizer-selector.md`选择合适优化器和学习率的决策提示词
 
-## 运动
+## 练习(练习)
 
-1. 运行Nesterov动力,计算在"看头"位置 (w - lr * beta * v) 转移的梯度,而不是当前位置.
+1. 实现Nesterov 动量,在前位置$w - \text{lr} \cdot \beta v$现在的位置是计算梯度.
 
-2. 实施学习速度升温时间表:在训练步骤的前10%中从0到max_lr的线性坡路,然后降低到0.与亚当+加热相比亚当没有加热的训练.测量圆数据集中达到90%的准确度需要多少时代.
+2. 实现学习率预热调度:前10%的训练步数从0线性升至max_lr,再余弦衰减至0――对比带预热与不带预热的亚当,测量在圆形数据集中达到90% 准确率分别需要多少轮──
 
-3. 追踪亚当训练期间每个参数的有效学习率.有效率是lr * m_hat / (sqrt(v_hat) + eps).在10 ,50和200步后绘制有效率的分布.所有参数都以相同的速度更新吗?
+3. 在亚当训练中追踪每个参数的有效学习率:$\text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$△绘制第10、50、200步后的有效学习率分布──所有参数都按相同的速度更新吗?
 
-4. 执行梯度剪辑 (按全球标准剪辑).设置最高梯度标准为1.0.使用高学习率 (lr=0.01为亚当) 进行剪辑和没有剪辑训练.计算几次跑步分离 (损失到NaN) 进行10个随机种子或没有剪辑.
+4. 实现按全局范数的梯度剪裁 (Gradient Clipping),最大梯度范数设为1.0──使用高学习率 (Adam's lr=0.01) 分别进行剪裁和无剪裁训练──使用10个随机种子,统计两种情况分别有多少次发散损失变为NaN)──
 
-5. 在一个大型权重网络上比较亚当与亚当W. 启动所有权重以随机值为 [-5, 5] (比正常大得多). 训练200个时代,体重_衰减=0.1. 绘制L2权重标准对两个优化器的训练.亚当W应该显示更快的体重缩小.
+5. 在大权重网络上比较亚当与亚当W──将所有权重初始化为 [-5, 5] 内的随机值,远大于正常范围──设置权重_减值=0.1,训练200轮──绘制两种优化器训练期间的权重L2范数,亚当W应更快缩减权重──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "Step size" | The scalar multiplier on the gradient update; the single most impactful hyperparameter in training |
-| SGD | "Basic gradient descent" | Stochastic gradient descent: update weights by subtracting lr * gradient, computed on a mini-batch |
-| Momentum | "Rolling ball analogy" | Exponential moving average of past gradients; dampens oscillation and accelerates consistent directions |
-| RMSProp | "Adaptive learning rate" | Divides each parameter's gradient by the running RMS of its recent gradients; equalizes learning rates |
-| Adam | "The default optimizer" | Combines momentum (first moment) and RMSProp (second moment) with bias correction for the initial steps |
-| AdamW | "Adam done right" | Adam with decoupled weight decay; applies regularization directly to weights rather than through the gradient |
-| Bias correction | "Warmup for running averages" | Dividing by (1 - beta^t) to compensate for the zero-initialization of Adam's moment estimates |
-| Weight decay | "Shrink the weights" | Subtracting a fraction of the weight value at each step; a regularizer that penalizes large weights |
-| Learning rate schedule | "Changing lr over time" | A function that adjusts the learning rate during training; warmup + cosine decay is the modern default |
-| Gradient clipping | "Capping the gradient norm" | Scaling down the gradient vector when its norm exceeds a threshold; prevents exploding gradient updates |
+| 学习率（Learning Rate） | “步长” | 梯度更新的标量乘数，是训练中影响最大的单个超参数 |
+| 随机梯度下降（SGD） | “基本梯度下降” | 在小批量上计算梯度，通过减去 $\text{lr} \cdot \text{gradient}$ 更新权重 |
+| 动量（Momentum） | “滚动小球的比喻” | 历史梯度的指数移动平均，抑制振荡、加速方向一致的移动 |
+| 均方根传播（RMSProp） | “自适应学习率” | 每个参数的梯度除以其近期梯度的移动均方根，平衡学习率 |
+| Adam | “默认优化器” | 结合动量（一阶矩）与 RMSProp（二阶矩），并在初始步骤进行偏差修正 |
+| AdamW | “正确实现的 Adam” | 带解耦权重衰减的 Adam，直接对权重而非通过梯度应用正则化 |
+| 偏差修正（Bias Correction） | “移动平均的预热” | 除以 $(1 - \beta^t)$，补偿 Adam 矩估计的零初始化偏差 |
+| 权重衰减（Weight Decay） | “收缩权重” | 每步减去权重值的一定比例，是惩罚大权重的正则化方法 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 训练期间调整学习率的函数，现代默认是预热加余弦衰减 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 梯度向量范数超过阈值时按比例缩小，防止梯度爆炸导致的更新 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- Kingma & Ba, "亚当:一种方法来实现斯托哈斯主义优化" (2014) -- 原始的亚当论文与融合分析和偏差纠正衍生
-- 洛希洛夫和哈特, "脱节体重衰减规范化" (2017) -- 证明L2规范化和体重衰减在亚当中并非等同,并提出亚当W
-- 史密斯,"训练神经网络周期性学习率" (2017) -- 引入了LR范围测试和周期性时间表,
-- 鲁德, "渐进下降优化算法的概述" (2016) - - 优化器变体中最好的单一调查,有明确的比较和直觉
+- 亚当:一种随机优化方法 (Adam:A Method for Stochastic Optimization) (2014):Adam 原始论文,包含收分析和偏差修正推导
+- 洛希洛夫与哈特,解权重减正则化(脱节体重减法规范化)(2017):证明L2正则化与权重减在亚当中不等价,并提出亚当W
+- 史密斯,用于训练神经网络的循环学习率 ()                                                                                                                                                                                                                                                     
+- 鲁德,梯度下降优化算法概述(一个概述的渐进下降优化算法) (2016):涵盖各种优化器变体的优秀综述,包含清晰对比和直觉解释

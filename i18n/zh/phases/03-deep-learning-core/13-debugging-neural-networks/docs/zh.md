@@ -1,223 +1,223 @@
-# 调解神经网络
+# 神经网络调试 (神经网络调试)
 
-> 你的网络编译了.它运行了.它产生了一个号码. 这个号码是错误的,没有什么崩. 欢迎来到最困难的调试,
+> 你的网络编译成功,运行完毕,还输出了一个数字. 这个数字是错误的,但没有任何崩.
 
 **Type:** Build
 **Languages:** Python, PyTorch
-**Prerequisites:** Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01–10 课（尤其是反向传播（Backpropagation）、损失函数（Loss Functions）和优化器（Optimizers））
+**Time:** 约 90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 使用系统性调试策略诊断常见的神经网络故障 (NaN损失,平损曲线,过度适应,振荡)
-- 应用"超适合一批"技术来验证模型架构和训练循环是否正确
-- 检查梯度大小,激活分布和重量规范,以确定消失/爆炸梯度问题
-- 建立一个调试检查清单,涵盖数据管道,模型架构,损失函数,优化器和学习速度问题
+- 使用系统化调试策略诊断常见神经网络故障,包括纳纳损失、平坦的损失曲线、过拟合(过适) 和振荡(振荡)
+- 运用单批次过拟合(Overfit One Batch) 技术,验证模型架构和训练循环是否正确
+- 检查梯度幅值 (度度) 、激活分布 (激活分布) 及权重范数 (权重范数) ◎重量规范),识别梯度消失和梯度爆炸问题
+- 构建覆盖数据流水线,模型架构,损失函数,优化器和学习率问题调试清单
 
-## 问题
+## 问题问题问题
 
-传统软件在破产时会崩. 零指标会产生例外. 编译时类型不匹配失败. 一次一次错误会产生明显错误输出.
+传统软件出错时会崩:空指针抛出异常,类型不匹配在编译时就失败,差一错误(Off-by-One错误) 会产生明显的错误输出──
 
-网络不会给你提供这种奢.
+神经网络不会给你这样的便利.
 
-破产的神经网络运行到完成, 打印损失值, 损失可能会减少. 预测可能看起来是可行的. 但模型是默默地错误的 - - 学习快捷方式,记住噪音,或者接近无用的本地最低点. 谷歌研究人员估计,在ML调试时间中的60-70%,用于"沉默"的错误,
+错误神经网络将继续运行到结束时,印失值并输出预测. 损失可能下降,预测看起来也可能合理. 然而,模型在无声地出错:学习捷径,记忆噪声,或收到没有用处的局部极小值 (地方最小值).
 
-工作模型与破产模型的区别通常是一个错误的线条:一个缺失的线条.`zero_grad()`们的学习速度是10倍. 们的神经网络训练的食谱 (2019) 开始了这样:"最常见的神经网络错误是不会崩的错误.
+模型能否正常工作,往往差一行放错位置的代码:漏掉一个`zero_grad()`、转置错一个维度,或把学习率设错10倍. 经典文章神经网络训练配方(神经网络训练的食谱,2019) 开篇就指出:神经网络中最常见的错误,是不会导致崩的错误.
 
-这课教你如何找到这些虫子.
+这课教你找出这些错误.
 
-## 概念
+## 概念:概念
 
-### 错误的思维方式
+### 调试思维("调试思维"的想法)
 
-忘记打印和试验调试. 网络调试需要系统方法,因为反循环很慢 (每次训练跑的分钟到小时),症状很模糊 (坏损失可能意味着20种不同的东西).
+不要再依赖于几行输出,然后自行解决问题. 网络调试需要系统化方法,因为反循环很慢.
 
-黄金规则:**start simple, add complexity one piece at a time, and verify each piece independently.**
+黄金法则:**从简单情况开始，每次只增加一部分复杂性，并独立验证每一部分。**
 
 ```mermaid
 flowchart TD
-    A["Loss not decreasing"] --> B{"Check learning rate"}
-    B -->|"Too high"| C["Loss oscillates or explodes"]
-    B -->|"Too low"| D["Loss barely moves"]
-    B -->|"Reasonable"| E{"Check gradients"}
-    E -->|"All zeros"| F["Dead ReLUs or vanishing gradients"]
-    E -->|"NaN/Inf"| G["Exploding gradients"]
-    E -->|"Normal"| H{"Check data pipeline"}
-    H -->|"Labels shuffled"| I["Random-chance accuracy"]
-    H -->|"Preprocessing bug"| J["Model learns noise"]
-    H -->|"Data is fine"| K{"Check architecture"}
-    K -->|"Too small"| L["Underfitting"]
-    K -->|"Too deep"| M["Optimization difficulty"]
+    A["损失不下降"] --> B{"检查学习率"}
+    B -->|"过高"| C["损失振荡或爆炸"]
+    B -->|"过低"| D["损失几乎不变"]
+    B -->|"合理"| E{"检查梯度"}
+    E -->|"全为零"| F["ReLU 死亡或梯度消失"]
+    E -->|"NaN/Inf"| G["梯度爆炸"]
+    E -->|"正常"| H{"检查数据流水线"}
+    H -->|"标签被打乱"| I["准确率等同随机猜测"]
+    H -->|"预处理错误"| J["模型学习噪声"]
+    H -->|"数据正常"| K{"检查架构"}
+    K -->|"过小"| L["欠拟合"]
+    K -->|"过深"| M["优化困难"]
 ```
 
-### 症状1: 损失不减少
+### 症状1:损失不下降(症状1:损失不减少)
 
-训练循环是流行的,时代过去了,损失保持平稳或动.
+训练循环在运行,一个轮次 (代) 过去,损失却保持平坦或剧烈振荡.
 
-**Wrong learning rate.**对于亚当来说,从1e-3开始.对于SGD来说,从1e-1或1e-2开始. 在得出其他错误之前,总是尝试3个学习率,每个学习率跨越10倍 (例如,1e-2,1e-3,1e-4)
+**学习率不正确（Wrong Learning Rate）。**过高时,损失会振荡或跳到NaN;过低时,损失会降低太慢,看起来像没有变化. 通过使用亚当从1e-3开始;使用SGD从1e-1或1e-2开始. 在认定是其他问题之前,始终先尝试相邻价值差的10倍的3个学习率.
 
-**Dead ReLUs.**如果一个ReLU神经元接收了大量的负输入,它输出0并且其梯度是0.它永远不会再次激活.如果足够的神经元死亡,网络无法学习.检查:印出每一个ReLU层后的精确0的激活率.如果50%以上死亡,则切换到LeakyReLU或降低学习速度.
+**ReLU 死亡（Dead ReLUs）。**如果RLU神经元收到一个很大的负输入,它的输出和梯度是0,此后便不再活跃. 如果死亡神经元足够多,网络就无法学习.检查方法:打印每一个RLU层后的活跃值恰恰为0的比例.
 
-**Vanishing gradients.**在具有sigmoid或tanh激活的深层网络中,渐变随着向后传播而呈指数缩小.到达第一层时,它们是0.第一层停止学习.
+**梯度消失（Vanishing Gradients）。**在使用 sigmoid 或 tanh 激活函数的深层网络中,梯度在反向传播时会发生指数级缩小.到达第一层时,梯度已经接近0,前面的层便停止学习.修复方法:使用 ReLU/GELU、添加残差连接,或使用批归化.
 
-**Exploding gradients.**降梯率增长指数.在RNN和非常深度网络中常见.损失跳到NaN.`torch.nn.utils.clip_grad_norm_`),降低学习率,或增加正常化.
+**梯度爆炸（Exploding Gradients）。**与梯度消失相反,梯度会指数级别增加. 这在循环神经网络 (RNN) 和很深的网络中很常见,损失会跳到NN.`torch.nn.utils.clip_grad_norm_`) 、降低学习率,或增加归化――
 
-### 症状2:损失减少,但模式不好
+### 症状2:损失下降,但模型表现差(症状2:损失减少但模型不好)
 
-损失下降了,训练精度达到99%,但测试精度是55%.
+损失在下降,训练准确率达到99%,但测试准确率只有55%――或者模型在真实数据上给出了无意义的输出――
 
-**Overfitting.**模型记忆训练数据而不是学习模式.训练和验证损失之间的差距随着时间的推移增加.
+**过拟合（Overfitting）。**模型记住了训练数据,而没有学到模式――训练损失与验证损失之间的差距随时间扩大――修复方法:增加数据、随机失活 (使用随机失活) 缩 (减速) 权重衰减 (减重) 早停 (早停) 和数据增强 (增长) 数据增长 (增长) ――
 
-**Data leakage.**测试数据泄露到训练中.精度可疑高.常见原因:在分开之前混动,预处理数据集的统计数据,在分开之间复制样本. 修复:分开第一,预处理第二,检查复制.
+**数据泄漏（Data Leakage）。**测试数据泄露进入训练过程,准确率高可疑.常见原因包括:分类之前打乱数据,使用完整数据集的统计量进行预处理,以及不同分类中出现重复样本.
 
-**Label errors.**大多数真实数据集中的5-10%的标签是错误的 (Northcutt等同,2021年"测试集中的普遍标签错误").模型学习噪音.修复:使用自信学习来找到和修复错误标签的例子,或使用损失缩小忽略高损失样本.
+**标签错误（Label Errors）。**大多数真实数据集中有510%的标签是错误的(北切等,2021,测试集中的普遍标签错误(测试集中的普遍标签错误)),模型会学到这些噪音――修复方法:使用置信学习(自信学习) 查找并修改错误样本,或使用损失截断(损失截断) 忽略高损失样本――
 
-### 症状3: NaN或Inf在损失中
+### 症状3:损失出现 NaN 或 Inf(症状3: NaN 或 Inf 损失)
 
-损失值将成为`nan`或`inf`训练已经结束了.
+损失价值变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变得变`nan`或`inf`训练就无法继续.
 
-**Learning rate too high.**更新速度超越了重量爆炸.
+**学习率过高（Learning Rate Too High）。**梯度更新越过目标太远,导致权重爆炸.
 
-**log(0) or log(negative).**跨缩损失计算器`log(p)`如果你的模型输出精确的0或负概率,记录会爆炸.`[eps, 1-eps]`在哪里`eps=1e-7`现在,我们要去.
+**log(0) 或对负数取对数（log(negative)）。**交叉损失会计算`log(p)`△如果模型输出概率恰好为0或为负数,对数计算就会失控――修复方法:把预测值限制在`[eps, 1-eps]`在其中`eps=1e-7`,我知道.
 
-**Division by zero.**批量正常化按标准偏差分开. 一批具有恒定值的批量具有 std=0. 修正:将epsilon添加到分母中 (PyTorch默认执行,但可能不会实现).
+**除零（Division by Zero）。**批归结需要除以标准差异. 一个值全部相同的批次,其 std=0──修复方法:在分母上加 epsilon.
 
-**Numerical overflow.**输入了大量激活`exp()`解决问题:在指数化之前减去最大值 (日积-exp技巧).
+**数值溢出（Numerical Overflow）。**将带入很大的激活值`exp()`首先减去最大值,即对数和指数技巧 (Log-Sum-Exp Trick)
 
-### 技术1:渐进检查
+### 技术 1:梯度检查(技术 1:渐进检查)
 
-根据分析的差异,你必须将分析的差异 (从后方向) 进行比较.
+将解析梯度 (分析梯度,来自反向传播) 与数值梯度 (数值梯度) 进行比较.
 
-参数的数值梯度`w`其他:
+参数`w`的数值梯度:
 
-```
-grad_numerical = (loss(w + eps) - loss(w - eps)) / (2 * eps)
-```
-
-协议指标 (相对差异):
-
-```
-rel_diff = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\text{grad\_numerical} = \frac{\text{loss}(w + \text{eps}) - \text{loss}(w - \text{eps})}{2 \cdot \text{eps}}
 ```
 
-如果`rel_diff < 1e-5`答案是正确的.`rel_diff > 1e-3`几乎肯定是个虫子.
+一致性指标:相对差异,相对差异
+
+```math
+\text{rel\_diff} = \frac{\lvert \text{grad\_analytical} - \text{grad\_numerical} \rvert}{\max(\lvert \text{grad\_analytical} \rvert, \lvert \text{grad\_numerical} \rvert, 10^{-8})}
+```
+
+如果`rel_diff < 1e-5`结果正确,如果`rel_diff > 1e-3`现在我们几乎可以确定存在错误.
 
 ```mermaid
 flowchart LR
-    A["Parameter w"] --> B["w + eps"]
+    A["参数 w"] --> B["w + eps"]
     A --> C["w - eps"]
-    B --> D["Forward pass"]
-    C --> E["Forward pass"]
+    B --> D["前向传播"]
+    C --> E["前向传播"]
     D --> F["loss+"]
     E --> G["loss-"]
     F --> H["(loss+ - loss-) / 2eps"]
     G --> H
-    H --> I["Compare to backprop gradient"]
+    H --> I["与反向传播梯度比较"]
 ```
 
-### 技术2:激活统计
+### 技术 2:激活统计(技术 2:激活统计)
 
-训练期间,监测每层激活后的平均和标准偏差.健康网络保持在 0 附近的平均和 1 附近的 STD (正常化后) 或至少有界限的激活.
+在训练期间监测每层次之后的激活值的平均值和标准差距.健康网络的激活值将保持平均值接近0 标准差距接近1 归结后),或至少保持有界限.
 
-| Health indicator | Mean | Std | Diagnosis |
+| 健康指标（Health Indicator） | 均值（Mean） | 标准差（Std） | 诊断（Diagnosis） |
 |-----------------|------|-----|-----------|
-| Healthy | ~0 | ~1 | Network is learning normally |
-| Saturated | >>0 or <<0 | ~0 | Activations stuck at extreme values |
-| Dead | 0 | 0 | Neurons are dead (all zeros) |
-| Exploding | >>10 | >>10 | Activations growing without bound |
+| 健康（Healthy） | ~0 | ~1 | 网络正常学习 |
+| 饱和（Saturated） | >>0 或 <<0 | ~0 | 激活值停留在极端值 |
+| 死亡（Dead） | 0 | 0 | 神经元死亡（全为零） |
+| 爆炸（Exploding） | >>10 | >>10 | 激活值无界增长 |
 
-### 技术3:渐进流量可视化
+### 技术3:梯度流可视化(技术3:渐进流量可视化)
 
-图表每层的平均梯度大小.在健康的网络中,梯度大小应该在各层之间大致相同.如果早期层的梯度比后层小1000倍,则有消失的梯度.
+绘制每层的平均梯度幅值. 在健康网络中,各层的梯度幅值应该大致相近.
 
 ```mermaid
 graph LR
-    subgraph "Healthy Gradient Flow"
-        L1["Layer 1<br/>grad: 0.05"] --- L2["Layer 2<br/>grad: 0.04"] --- L3["Layer 3<br/>grad: 0.06"] --- L4["Layer 4<br/>grad: 0.05"]
+    subgraph "健康的梯度流（Healthy Gradient Flow）"
+        L1["第 1 层<br/>梯度: 0.05"] --- L2["第 2 层<br/>梯度: 0.04"] --- L3["第 3 层<br/>梯度: 0.06"] --- L4["第 4 层<br/>梯度: 0.05"]
     end
 ```
 
 ```mermaid
 graph LR
-    subgraph "Vanishing Gradient Flow"
-        V1["Layer 1<br/>grad: 0.0001"] --- V2["Layer 2<br/>grad: 0.003"] --- V3["Layer 3<br/>grad: 0.02"] --- V4["Layer 4<br/>grad: 0.08"]
+    subgraph "消失的梯度流（Vanishing Gradient Flow）"
+        V1["第 1 层<br/>梯度: 0.0001"] --- V2["第 2 层<br/>梯度: 0.003"] --- V3["第 3 层<br/>梯度: 0.02"] --- V4["第 4 层<br/>梯度: 0.08"]
     end
 ```
 
-### 技术4:超级适应一批试验
+### 技术 4:单批次过拟合测试(技术 4:过度适应一批试验)
 
-对于深度学习来说,这是最重要的调试技术.
+这是在深度学习中最重要的调试技术之一.
 
-运行一个小批量 (8-32个样本). 训练100次以上. 损失应该达到接近零,训练精度应该达到100%. 如果没有,你的模型或训练循环有基本的错误 - - 不要继续进行完整的训练.
+取一个小批次(832个样本),在上面训练100次以上代――损失应该接近零,训练准确率应该达到100%――否则,模型或训练循环存在根本错误,不要继续进行完整的训练――
 
-这项测试发现:
-- 破损函数
-- 破碎的后行
-- 建筑物太小,无法代表数据
-- 没有连接到模型参数的优化器
-- 错误地调整数据和标签
+这项测试可以发现:
+- 有问题损失函数
+- 有问题的反向传播过程
+- 架构过小,无法表示数据
+- 优化器没有关联模型参数
+- 数据与标签错位
 
-这需要30秒的时间才能运行,
+运行这项测试只需要30秒,但可以节省几个小时的调试时间.
 
-### 技术5:学习率查询器
+### 技术 5:学习率查找器(技术 5:学习率查找器)
 
-莱斯利·史密斯 (2017) 提出在一个时代内将学习率从非常小 (1e-7) 扫到非常大 (10) 扫描,同时记录损失. 剧情损失与学习率.最佳学习率大约是10倍小于损失开始减速速度的速度.
+莱斯利·史密斯 (Leslie Smith) 提出,在一个轮次内将学习率从很小的扫描到很大的扫描,同时记录损失――绘制损失与学习率的关系曲线――最优的学习率大约比损失开始下降最快的学习率小10倍――
 
 ```mermaid
 graph TD
-    subgraph "LR Finder Plot"
+    subgraph "学习率查找器曲线（LR Finder Plot）"
         direction LR
         A["1e-7: loss=2.3"] --> B["1e-5: loss=2.3"]
         B --> C["1e-3: loss=1.8"]
-        C --> D["1e-2: loss=0.9 -- steepest"]
+        C --> D["1e-2: loss=0.9 -- 下降最陡"]
         D --> E["1e-1: loss=0.5"]
-        E --> F["1.0: loss=NaN -- too high"]
+        E --> F["1.0: loss=NaN -- 过高"]
     end
 ```
 
-在本例中最好的LR: ~1e-3 (最点前一个大小顺序).
+在这种情况下,最好的学习率是1e-3,即最下降点之前的数量级位置.
 
-### 常见的皮托尔奇虫
+### 常见 PyTorch 错误(常见 PyTorch Bugs)
 
-这些是PyTorch社区最多时间浪费的虫子:
+下面的错误消耗了PyTorch 社区最多的累计调试时间:
 
-| Bug | Symptom | Fix |
+| 错误（Bug） | 症状（Symptom） | 修复方法（Fix） |
 |-----|---------|-----|
-| Forgetting `optimizer.zero_grad()` | Gradients accumulate across batches, loss oscillates | Add `optimizer.zero_grad()` before `loss.backward()` |
-| Forgetting `model.eval()` at test time | Dropout and batch norm behave differently, test accuracy varies between runs | Add `model.eval()` and `torch.no_grad()` |
-| Wrong tensor shapes | Silent broadcasting produces wrong results, no error | Print shapes after every operation during debugging |
-| CPU/GPU mismatch | `RuntimeError: expected CUDA tensor` | Use `.to(device)` on model AND data |
-| Not detaching tensors | Computation graph grows forever, OOM | Use `.detach()` or `with torch.no_grad()` |
-| In-place operations breaking autograd | `RuntimeError: modified by in-place operation` | Replace `x += 1` with `x = x + 1` |
-| Data not normalized | Loss stuck at random-chance level | Normalize inputs to mean=0, std=1 |
-| Labels as wrong dtype | Cross-entropy expects `Long`, got `Float` | Cast labels: `labels.long()` |
+| 忘记 `optimizer.zero_grad()` | 梯度跨批次累积，损失振荡 | 在 `loss.backward()` 之前添加 `optimizer.zero_grad()` |
+| 测试时忘记 `model.eval()` | 随机失活和批归一化的行为不同，不同运行之间的测试准确率发生变化 | 添加 `model.eval()` 和 `torch.no_grad()` |
+| 张量形状错误 | 静默广播产生错误结果，却不报错 | 调试时在每次操作之后打印形状 |
+| CPU/GPU 不匹配 | `RuntimeError: expected CUDA tensor` | 对模型和数据都调用 `.to(device)` |
+| 没有分离张量 | 计算图不断增长，导致内存不足（OOM） | 使用 `.detach()` 或 `with torch.no_grad()` |
+| 原地操作破坏自动求导 | `RuntimeError: modified by in-place operation` | 将 `x += 1` 替换为 `x = x + 1` |
+| 数据未归一化 | 损失停留在随机猜测水平 | 将输入归一化到 mean=0、std=1 |
+| 标签的数据类型错误 | 交叉熵要求 `Long`，却收到 `Float` | 转换标签类型：`labels.long()` |
 
-### 导师调试表
+### 调试总表(主机调试)
 
-| Symptom | Likely cause | First thing to try |
+| 症状（Symptom） | 可能原因（Likely Cause） | 首先尝试（First Thing to Try） |
 |---------|-------------|-------------------|
-| Loss stuck at -log(1/num_classes) | Model predicting uniform distribution | Check data pipeline, verify labels match inputs |
-| Loss NaN after a few steps | Learning rate too high | Reduce LR by 10x |
-| Loss NaN immediately | log(0) or division by zero | Add epsilon to log/division operations |
-| Loss oscillating wildly | LR too high or batch size too small | Reduce LR, increase batch size |
-| Loss decreasing then plateaus | LR too high for fine-tuning phase | Add LR schedule (cosine or step decay) |
-| Training acc high, test acc low | Overfitting | Add dropout, weight decay, more data |
-| Training acc = test acc = chance | Model not learning anything | Run overfit-one-batch test |
-| Training acc = test acc but both low | Underfitting | Bigger model, more layers, more features |
-| Gradients all zero | Dead ReLUs or detached computation graph | Switch to LeakyReLU, check `.requires_grad` |
-| Out of memory during training | Batch too large or graph not freed | Reduce batch size, use `torch.no_grad()` for eval |
+| 损失停留在 -log(1/num_classes) | 模型预测均匀分布 | 检查数据流水线，确认标签与输入匹配 |
+| 几步之后损失变成 NaN | 学习率过高 | 将学习率降至原来的 1/10 |
+| 损失立即变成 NaN | log(0) 或除零 | 在对数或除法操作中加入 epsilon |
+| 损失剧烈振荡 | 学习率过高或批大小过小 | 降低学习率，增大批大小 |
+| 损失先下降，随后进入平台期 | 对微调阶段而言学习率过高 | 加入学习率调度（余弦或阶梯衰减） |
+| 训练准确率高，测试准确率低 | 过拟合 | 添加随机失活、权重衰减和更多数据 |
+| 训练准确率 = 测试准确率 = 随机猜测水平 | 模型什么都没学到 | 运行单批次过拟合测试 |
+| 训练准确率 = 测试准确率，但两者都低 | 欠拟合 | 使用更大的模型、更多层或更多特征 |
+| 梯度全为零 | ReLU 死亡或计算图被分离 | 改用 LeakyReLU，检查 `.requires_grad` |
+| 训练期间内存不足 | 批次过大或计算图未释放 | 减小批大小，评估时使用 `torch.no_grad()` |
 
 ```figure
 learning-curves
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-检测工具包监测激活,梯度和损失曲线.
+构建一个监测激活值,梯度和损失曲线的诊断工具包――你会故意破坏网络,并使用工具包诊断每个问题――
 
-### 步骤1:网络调试器类
+### 步骤1:网络调试类型(步骤1:网络调试类型)
 
-入 PyTorch 模型,以记录每层的激活和梯度统计.
+通过挂 () 接入 PyTorch 模型,记录每层的激活与梯度统计.
 
 ```python
 import torch
@@ -340,7 +340,7 @@ class NetworkDebugger:
         self.hooks.clear()
 ```
 
-### 第二步:一批过度适应的测试
+### 步骤 2:单批次过拟合测试(步骤 2:过度适应一批试验)
 
 ```python
 def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
@@ -371,7 +371,7 @@ def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
     return True
 ```
 
-### 步骤3:学习率查询器
+### 步骤3:学习率查找器(步骤3:学习率查找器)
 
 ```python
 def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=10, steps=100):
@@ -421,7 +421,7 @@ def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=1
     return results
 ```
 
-### 步骤4: 测量度
+### 步骤 4:梯度检查器(步骤 4: 梯度检查器)
 
 ```python
 def _flat_to_multi_index(flat_idx, shape):
@@ -495,9 +495,9 @@ def gradient_check(model, x, y, criterion, eps=1e-4):
     return overall_max_diff
 ```
 
-### 步骤5:故意破解网络
+### 步骤 5:故意破坏的网络(步骤 5:故意破坏的网络)
 
-现在将工具包应用到破产的网络,
+现在将被用于故意破坏的网络,逐一诊断.
 
 ```python
 def demo_broken_networks():
@@ -593,9 +593,9 @@ def demo_broken_networks():
     gradient_check(model_grad, x[:4], y[:4], criterion)
 ```
 
-## 用它
+## 实际使用(使用它)
 
-### 嵌入式 PyTorch 工具
+### 火器内置工具
 
 ```python
 import torch
@@ -617,7 +617,7 @@ for name, param in model.named_parameters():
         print(f"{name}: grad_mean={param.grad.abs().mean():.2e}")
 ```
 
-### 重量与偏差的整合
+### 集成权重与偏见
 
 ```python
 import wandb
@@ -637,7 +637,7 @@ for epoch in range(100):
             wandb.log({f"grad/{name}": wandb.Histogram(param.grad.cpu().numpy())})
 ```
 
-### 电压板
+### 电压板 工具(电压板)
 
 ```python
 from torch.utils.tensorboard import SummaryWriter
@@ -654,58 +654,58 @@ for epoch in range(100):
             writer.add_histogram(f"gradients/{name}", param.grad, epoch)
 ```
 
-### 检查清单 (在充分训练之前)
+### 完整训练前的调试清单(检查清单 (在完整训练之前))
 
-1. 试试一次,如果失败,就停止.
-2. 打印模型总结-- 验证参数数量是合理的.
-3. 运行一个随机数据的前进传输--检查输出形状.
-4. 列车5个时代,检查损失减少.
-5. 检查激活数据,没有死层,没有爆炸.
-6. 检查梯度流量,没有消失,没有爆炸.
-7. 检查数据管道-- 打印5个随机样本,
+1. 运行单批次过拟合测试.
+2. 印模摘要,确认参数数量合理――
+3. 随着数据的执行一次前向传播,检查输出形状.
+4. 训练5轮,确认损失下降.
+5. 检查活动统计,确保没有死亡层,也没有活动爆炸.
+6. 检查梯度流,确保没有梯度消失或爆炸.
+7. 验证数据流水线,打印5个随机样本及其标签.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-nn-debugger.md`-- 诊断神经网络训练失败的提示
-- `outputs/skill-debug-checklist.md`-- 调试训练问题决策树检查清单
+本课产出:
+- `outputs/prompt-nn-debugger.md`为了诊断神经网络训练故障的提示词
+- `outputs/skill-debug-checklist.md`调试训练问题的决策树清单
 
-调试的主要部署模式:
-- 添加监控子到生产训练脚本中
-- 每次N步骤的W&B或TensorBoard日志激活和梯度统计
-- 实现自动警告,即纳损失,死神经元 (>80%零) 或梯度爆炸
-- 总是在修改架构或数据管道时,始终执行过度配件一批测试
+调试方面的关键部署模式:
+- 在生产训练脚本中添加监测挂
+- 每个分 N 步向 W&B 或 TensorBoard 记录激活与梯度统计
+- 针对NaN 损失,死亡神经元的80%以上的值为零) 或梯度爆炸实现自动报警
+- 每次修改架构或数据流线,都运行单批次过拟合测试
 
-## 运动
+## 练习(练习)
 
-1. **Add an exploding gradient detector.**修改`NetworkDebugger`检测梯度超过门时,并自动提示梯度切割值. 在20层网络上测试,没有正常化.
+1. **添加梯度爆炸检测器（Exploding Gradient Detector）。**修改`NetworkDebugger`为了能够检测梯度是否超过值,并自动建议梯度剪切值――在一个未归化的20层网络上测试――
 
-2. **Build a dead neuron resurrector.**写一个识别死 ReLU 神经元的函数 (总是输出0),并通过凯明初始化重新启动其进来的重量. 显示这恢复了神经元的70%以上死亡的网络.
+2. **构建死亡神经元复活器（Dead Neuron Resurrector）。**编写函数,识别死亡的 ReLU 神经元(始终输出 0),并使用Kaiming初始化重新启动其输入权重――展示这种方法能够恢复超过70%的神经元已死亡的网络――
 
-3. **Implement the learning rate finder with plotting.**延长时间`find_learning_rate`通过 matplotlib 保存结果作为 CSV,并写一个单独的脚本,该脚本读取CSV,并显示LR与损失曲线.在CIFAR-10上确定ResNet-18的最佳LR.
+3. **实现带绘图功能的学习率查找器（Learning Rate Finder）。**扩展`find_learning_rate`结果将保存为CSV,再编写独立脚本阅读CSV,并使用匹配图书展示学习率与损失的关系曲线.
 
-4. **Create a data pipeline validator.**写一个检查数据中的函数:在列车/测试分区间中复制样本,标签分布不平衡 (>10:1比率),输入正常化 (平均接近0, std接近1),以及数据中的NaN/Inf值. 运行在故意破坏的数据集上.
+4. **创建数据流水线验证器（Data Pipeline Validator）。**编写函数,检查训练集与测试集之间的重复样本、标签分布不平衡(比例超过 10:1) 、输入归结情况(平均值接近0,标准差接近 1),以及数据中的NaN/Inf 值──在故意损坏的数据集上运行它──
 
-5. **Debug a real failure.**根据10课的迷你框架,引入一个微妙的错误 (例如,将权重矩阵转换向后),并使用梯度检查,以确定哪个参数有不正确的梯度. 记录调试过程.
+5. **调试一次真实故障（Debug a Real Failure）。**使用第十课的迷你框架,引入一个微小错误 (例如在反向传播中转移权重矩阵),然后通过梯度检查确定哪个参数的梯度不正确.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法（What People Say） | 实际含义（What It Actually Means） |
 |------|----------------|----------------------|
-| Silent bug | "It runs but gives bad results" | A bug that produces no error but degrades model quality -- the dominant failure mode in ML |
-| Dead ReLU | "The neurons died" | A ReLU neuron whose input is always negative, so it outputs 0 and receives 0 gradient permanently |
-| Vanishing gradients | "Early layers stop learning" | Gradients shrink exponentially through layers, making weights in early layers effectively frozen |
-| Exploding gradients | "Loss went to NaN" | Gradients grow exponentially through layers, causing weight updates so large they overflow |
-| Gradient checking | "Verify backprop is correct" | Comparing analytical gradients from backprop to numerical gradients from finite differences |
-| Overfit-one-batch | "The most important debug test" | Training on a single small batch to verify the model CAN learn -- if it cannot, something is fundamentally broken |
-| LR finder | "Sweep to find the right learning rate" | Exponentially increasing the learning rate over one epoch and picking the rate just before loss diverges |
-| Data leakage | "Test data leaked into training" | When information from the test set contaminates training, producing artificially high accuracy |
-| Activation statistics | "Monitor layer health" | Tracking mean, std, and zero-fraction of each layer's output to detect dead, saturated, or exploding neurons |
-| Gradient clipping | "Cap the gradient magnitude" | Scaling gradients down when their norm exceeds a threshold, preventing exploding gradient updates |
+| 静默错误（Silent Bug） | “能运行，但结果差” | 不产生报错却降低模型质量的错误，是机器学习中最主要的故障形式 |
+| ReLU 死亡（Dead ReLU） | “神经元死了” | ReLU 神经元的输入始终为负，因此永久输出 0 并接收零梯度 |
+| 梯度消失（Vanishing Gradients） | “前面的层停止学习” | 梯度在逐层传播时指数级缩小，使前面层的权重实际上被冻结 |
+| 梯度爆炸（Exploding Gradients） | “损失变成 NaN 了” | 梯度在逐层传播时指数级增大，导致权重更新幅度过大而溢出 |
+| 梯度检查（Gradient Checking） | “验证反向传播是否正确” | 将反向传播得到的解析梯度与有限差分得到的数值梯度比较 |
+| 单批次过拟合（Overfit-One-Batch） | “最重要的调试测试” | 在单个小批次上训练，验证模型确实能够学习；如果不能，就存在根本性问题 |
+| 学习率查找器（LR Finder） | “扫描找到合适的学习率” | 在一个轮次内指数级提高学习率，并选择损失发散前的学习率 |
+| 数据泄漏（Data Leakage） | “测试数据泄漏进训练了” | 测试集的信息污染了训练过程，导致准确率被人为抬高 |
+| 激活统计（Activation Statistics） | “监测各层健康状况” | 跟踪每层输出的均值、标准差和零值比例，以检测死亡、饱和或爆炸的神经元 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度幅值” | 当梯度范数超过阈值时将梯度缩小，防止梯度爆炸导致的更新 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 史密斯, "神经网络培训周期性学习率" (2017) - - 引入学习率范围测试的论文 (LR寻找器)
-- 诺斯卡特等",测试组中的普遍标签错误破坏机器学习基准" (2021) -- 证明ImageNet,CIFAR-10和其他主要基准中的3-6%的标签是错误的
-- 张等人",理解深度学习需要重新思考通用化" (2017) -- 论文显示神经网络可以记住随机标签,
-- 关于 PyTorch 的文件`torch.autograd.detect_anomaly`其他`torch.autograd.set_detect_anomaly`用于内置的NAN/Inf检测
+- 史密斯,训练神经网络的周期学习率("训练神经网络的周期性学习率",2017):提出学习率范围测试(学习率查找器) 的论文
+- 测试集中普遍存在的标签错误动摇了机器学习基准("测试组中普遍的标签错误破坏机器学习基准",2021):证明ImageNet、CIFAR-10 和其他主要基准中36%的标签是错误的
+- 张等,理解深度学习需要重新思考泛化 (("理解深度学习需要重新思考一般化",2017):说明神经网络能够记住随机标签,这也是单批次过拟合测试奏效的原因
+- 关于 鱼`torch.autograd.detect_anomaly`和 `torch.autograd.set_detect_anomaly`文件,用于内置的 NaN/Inf检测

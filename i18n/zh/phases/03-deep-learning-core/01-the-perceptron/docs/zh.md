@@ -1,93 +1,92 @@
-# 感觉器
+# 感知机 (Perceptron)
 
-> 感知器是神经网络的原子. 打开它,你会发现重量,偏见和决定.
+> 感知机 (感知机) 是神经网络的基本单元.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数直觉，Linear Algebra Intuition）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 在Python中从零开始实现一个 perceptron,包括重量更新规则和步骤激活函数
-- 解释为什么一个 perceptron 只有解决线性分离的问题,并证明XOR故障案例
-- 通过组合OR,NAND和AND门来构建一个多层的感知器来解决XOR
-- 训练一个双层网络,使用sigmoid激活和反扩散,自动学习XOR
+- 使用Python从零实现感知机,包括权重更新规则和阶跃激活函数 (Step Activation Function)
+- 解释为什么单个感知机只能解决线性可分 (线性可分) 问题,并演示学习异或 (独家 OR,XOR) 失败情况
+- 组合或门(OR) 、与非门(NAND) 和与门(AND),构建多层感知机 (Multi-Layer Perceptron,MLP) 来解决XOR问题
+- 使用Sigmoid 激活函数与反向传播(反向传播) 训练双层网络,使其自动学会XOR
 
-## 问题
+## 问题问题问题
 
-你知道向量和点点产品.你知道一个矩阵将输入转化为输出.但是,机器如何学习使用哪种转化?
+你已经了解向量 (向量) 和点积 (点积) 产品,也知道矩阵能输入变换输出.
 
-感知器回答了这个问题. 它是最简单的学习机器: 取一些输入,乘以重量,添加偏见,做出二进制决定. 然后调整.就这样了.
+感知机回答了这个问题. 它是最简单的学习机器:接收输入,乘以权重,加上偏置,然后做出二元决策,再进行调整.
 
-了解感知意味着理解"学习"在代码中实际上意味着什么:调整数字,直到输出匹配现实.
+了解感知机,也就了解代码中的学习究竟是什么:调整数值,直到输出与实际情况相符.
 
-## 概念
+## 概念:概念
 
-### 一个神经元,一个决定
+### 一个神经元,一次决策,一个神经元,一个决策
 
-一个感知器采用n输入,乘以重量,总结它们,添加偏差,并通过激活函数传递结果.
+感知机接收$n$个输入,将每个输入乘以相应权重后求和,加上偏置,再将结果传入激活函数 (Activation Function) ⋅
 
 ```mermaid
 graph LR
     x1["x1"] -- "w1" --> sum["Σ(wi*xi) + b"]
     x2["x2"] -- "w2" --> sum
     x3["x3"] -- "w3" --> sum
-    bias["bias"] --> sum
+    bias["偏置（bias）"] --> sum
     sum --> step["step(z)"]
-    step --> out["output (0 or 1)"]
+    step --> out["输出（0 或 1）"]
 ```
 
-步骤函数是残酷的:如果加重总和加偏差是 >= 0,输出 1.否则输出 0.
+阶跃函数(步骤函数) 的处理很直接:如果加权和加上偏置 $\ge 0$输出 0:
 
+```math
+\text{step}(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
 ```
-step(z) = 1  if z >= 0
-           0  if z < 0
-```
 
-这是一个线性分类器. 重量和偏差定义了一个线 (或更高的维度中的超平面) 将输入空间分为两个区域.
+这是一个线性分类器 (直线分类器) 权重和偏置定义了一个直线 (在更高维度中则是超平面,超平面),将输入空间分为两个区域.
 
-### 决策的界限
+### 决策边界 (决策边界)
 
-对于两个输入,感知器通过2D空间绘制了一条线:
+对于两个输入,感知机会在二维空间中画出一条直线:
 
 ```
   x2
   ┤
-  │  Class 1        /
+  │  类别 1         /
   │    (0)          /
   │                /
   │               / w1·x1 + w2·x2 + b = 0
   │              /
-  │             /     Class 2
+  │             /     类别 2
   │            /        (1)
   ┼───────────/──────────── x1
 ```
 
-训练将这个线路移动,直到它正确地分离了类.
+直线一边所有点输出0,另一边所有点输出1──训练将移动直线,直到它能正确区分类──
 
-### 学习规则
+### 学习规则 (学习规则)
 
-感知学规则很简单:
+感知机的学习规则很简单:
 
 ```
-For each training example (x, y_true):
+对于每个训练样本 (x, y_true)：
     y_pred = predict(x)
     error = y_true - y_pred
 
-    For each weight:
+    对于每个权重：
         w_i = w_i + learning_rate * error * x_i
     bias = bias + learning_rate * error
 ```
 
-如果预测是正确的,错误=0,没有什么改变.如果预测是0但应该是1,重量增加.如果预测是1但应该是0,重量减少.学习率控制每个调整的规模.
+如果预测正确,$\text{error} = 0$如果预测为0、实际应对为1,权重增加;如果预测为1、实际应对为0,权重减小――学习率 (学习率) 控制每次调整的幅度――
 
-### 关于XOR问题
+### 问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题问题
 
-这里是它破裂的地方.
+感知机在这里遇到了局限性.
 
 ```
-AND gate:           OR gate:            XOR gate:
+与门（AND）：        或门（OR）：        异或门（XOR）：
 x1  x2  out         x1  x2  out         x1  x2  out
 0   0   0           0   0   0           0   0   0
 0   1   0           0   1   1           0   1   1
@@ -95,30 +94,30 @@ x1  x2  out         x1  x2  out         x1  x2  out
 1   1   1           1   1   1           1   1   0
 ```
 
- AND 和 OR 是线性分离的:你可以绘制一个单行来分离0s和1s. XOR不是.没有单行可以分离 [0,1]和 [1,0]和 [0,0]和 [1,1].
+和 OR 是线性可分的:画一条直线就能把输出为 0 的点和输出为 1 的点分开;;XOR 则不行;;没有一条直线能将 [0,1] 和 [1,0] 与 [0,0] 和 [1,1] 分开。
 
 ```
-AND (separable):        XOR (not separable):
+AND（线性可分）：       XOR（线性不可分）：
 
   x2                      x2
   1 ┤  0     1            1 ┤  1     0
     │     /                 │
   0 ┤  0 / 0              0 ┤  0     1
     ┼──/──────── x1         ┼──────────── x1
-       line works!          no single line works!
+       一条直线就够！       任何单条直线都不行！
 ```
 
-只有一个单个感知器才能解决线性分离的问题. 敏斯基和帕珀特在1969年证明了这一点,这几乎杀死了十年的神经网络研究.
+敏斯基和帕珀特在1969年证明这一点,随后近十年来,神经网络研究几乎陷入停滞.
 
-解决方案:将感知子堆叠成层. 一个多层感知子可以通过将两个线性决定结合成一个非线性来解决XOR.
+解决方法是将感觉机堆积成多层.
 
 ```figure
 perceptron-boundary
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1: 佩尔塞普特龙类
+### 步骤1:Perceptron类(步骤1:Perceptron类)
 
 ```python
 class Perceptron:
@@ -149,7 +148,7 @@ class Perceptron:
         print(f"Did not converge after {epochs} epochs")
 ```
 
-### 步骤2:训练逻辑门
+### 步骤2:训练逻辑门(步骤2:训练逻辑门)
 
 ```python
 and_data = [
@@ -190,7 +189,7 @@ for inputs, _ in not_data:
     print(f"  {inputs} -> {p_not.predict(inputs)}")
 ```
 
-### 步骤3: 观察XOR失败
+### 步骤3:观察XOR 学习失败(步骤3:观察XOR失败)
 
 ```python
 xor_data = [
@@ -209,21 +208,21 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected}) {status}")
 ```
 
-这证明一个单个感知器不能学习XOR.
+它永远不会收到 (Converge) . 这直接表明单个感知机无法学习XOR.
 
-### 步骤 4:用两个层解决XOR
+### 步骤 4:用两层网络解决XOR(步骤 4:用两个层解决XOR)
 
-技巧是:XOR= (x1 OR x2) 并不是 (x1 AND x2). 结合三个感知光:
+关键在于:$\text{XOR} = (x_1 \text{ OR } x_2) \text{ AND NOT } (x_1 \text{ AND } x_2)$把三个感知机组合起来:
 
 ```mermaid
 graph LR
-    x1["x1"] --> OR["OR neuron"]
-    x1 --> NAND["NAND neuron"]
+    x1["x1"] --> OR["或门（OR）神经元"]
+    x1 --> NAND["与非门（NAND）神经元"]
     x2["x2"] --> OR
     x2 --> NAND
-    OR --> AND["AND neuron"]
+    OR --> AND["与门（AND）神经元"]
     NAND --> AND
-    AND --> out["output"]
+    AND --> out["输出"]
 ```
 
 ```python
@@ -252,11 +251,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected})")
 ```
 
-积感知子在层层中创造出决策界限,
+感觉机器堆积成多层,就能构建单个感觉机器无法产生决策边界.
 
-### 步骤5:培养两层网络
+### 步骤5:训练双层网络(步骤5:训练双层网络)
 
-步骤4是手动连接权重.这对XOR而言是有效的,但不是对真正的问题,你不能提前知道正确的权重.解决办法:用sigmoid取代步骤函数,通过后延伸自动学习权重.
+步骤 4 中的权重是手动设置的. 这对XOR有效,但现实问题中你无法预先知道正确的权重,因此无法照顾搬迁.
 
 ```python
 class TwoLayerNetwork:
@@ -320,13 +319,13 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result:.4f} (rounded: {predicted}, expected {expected})")
 ```
 
-首先,sigmoid取代了步骤函数,它是光滑的,所以梯度存在.`train`通过这种方法,输出到隐藏层的错误会向后传播,调整每个重量以其对错误的贡献比例.
+这与步骤4有两个关键区别.首先,Sigmoid 取代了阶跃函数:它是平滑的,因此存在梯度 (度) 了.`train`方法将错误从输出层反向传输到隐藏层 (隐藏层) 调整权重,根据每个权重对错误的贡献比例.
 
-这就是第3课的桥梁.`d_output`其他`hidden_deltas`我们将把它从这个线程中得到.
+这为第3课作铺.`d_output`和 `hidden_deltas`背后的数学原理就是将链式法则 (链条规则) 应用到网络计算图上.
 
-## 用它
+## 实际应用 (使用它)
 
-你从零开始的东西都存在于一个进口:
+刚才从零实现的功能,通过一次导入就能获得:
 
 ```python
 from sklearn.linear_model import Perceptron as SkPerceptron
@@ -340,43 +339,43 @@ clf.fit(X, y)
 print([clf.predict([x])[0] for x in X])
 ```
 
-五行,你的30行.`Perceptron`并且,在Sklern版本中,我们可以看到一个类的重量,
+你写的30行`Perceptron`类做的是同样的事情. 阅读版本还提供收检查,多种损失函数,输入支持,但核心循环完全相同:求加权和,应用阶跃函数,出错时更新权重.
 
-实际的差距在规模上显现.
+实际差异现在的规模.
 
-- 步骤函数变成sigmoid,ReLU或其他流的激活
-- 通过反向扩散自动学习重量 (课3)
-- 层变得更深: 3, 10, 100+层
-- 根据此,每一个层都会从前一个层的输出中创造新的特性.
+- 阶跃函数被替换为Sigmoid、修正线性单元(修改线性单元,ReLU) 或其他平滑激活函数
+- 通过反向传播自动学习权重 (第03课)
+- 网络层数量增加:3层,10层100层以上
+- 基本原理不变:每层从上层的输出中创建新特征
 
-一个感知器只能画直线,堆叠它们,你可以画任何形状.
+单个感知机只能画直线.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-perceptron.md`- 需要单层与多层架构时,
+本课产出:
+- `outputs/skill-perceptron.md`说明使用单层或多层架构的技能文档
 
-## 运动
+## 练习(练习)
 
-1. 训练一个感知器在NAND门 (通用门 - - 任何逻辑电路都可以从NAND构建).验证其重量和偏差形成有效的决策界限.
-2. 修改Perceptron类,以追踪每个时代的决策边界 (w1*x1 + w2*x2 + b = 0).在 AND 门上打印训练过程中线路的转移.
-3. 构建一个3输入感知器,只有当至少3输入中的2个是1 (多数投票函数) 时才能输出1.这是否线性分离的?为什么?
+1. 训练一个感觉机器实现与非门 (NAND,它是通用逻辑门,任何逻辑电路都可以由NAND构建) 验证它的权力和偏移是否构成有效的决策边界.
+2. 修改Perceptron 类,记录每个训练轮次(时代) 的决策界限($w_1 x_1 + w_2 x_2 + b = 0$打印训练和 门时 这条直线如何移动
+3. 构建一个具有3个输入的感知机,只有其中至少2个输入为1个时才输出1 (即多数投票函数).
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Perceptron | "A fake neuron" | A linear classifier: dot product of inputs and weights, plus bias, through a step function |
-| Weight | "How important an input is" | A multiplier that scales each input's contribution to the decision |
-| Bias | "The threshold" | A constant that shifts the decision boundary, letting the perceptron fire even with zero inputs |
-| Activation function | "The thing that squishes values" | A function applied after the weighted sum - step function for perceptrons, sigmoid/ReLU for modern networks |
-| Linearly separable | "You can draw a line between them" | A dataset where a single hyperplane can perfectly separate the classes |
-| XOR problem | "The thing perceptrons can't do" | Proof that single-layer networks cannot learn non-linearly-separable functions |
-| Decision boundary | "Where the classifier switches" | The hyperplane w*x + b = 0 that divides input space into two classes |
-| Multi-layer perceptron | "A real neural network" | Perceptrons stacked in layers, where each layer's output feeds the next layer's input |
+| 感知机（Perceptron） | “一个仿真神经元” | 线性分类器：计算输入与权重的点积，加上偏置，再通过阶跃函数 |
+| 权重（Weight） | “输入有多重要” | 缩放每个输入对决策贡献的乘数 |
+| 偏置（Bias） | “阈值” | 移动决策边界的常数，使感知机即使在输入全为零时也能激活 |
+| 激活函数（Activation Function） | “把数值压缩一下的东西” | 应用于加权和之后的函数：感知机使用阶跃函数，现代网络使用 Sigmoid/ReLU |
+| 线性可分（Linearly Separable） | “可以画一条线把它们分开” | 一个超平面就能将各类别完全分开的数据集性质 |
+| XOR 问题（XOR Problem） | “感知机做不到的事” | 证明单层网络无法学会线性不可分的函数 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 $w \cdot x + b = 0$ |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “真正的神经网络” | 分层堆叠的感知机，每一层的输出作为下一层的输入 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 弗兰克·罗森布拉特,"感知器:大脑信息存储和组织的概率模型" (1958) -- 首先开始的论文
-- 敏斯基和帕珀特"感知器" (1969) - - 证明XOR是单层网络无法解决的书,并杀死了感知器研究十年
-- 迈克尔·尼尔森"神经网络和深度学习"第1章 (http://neuralnetworksanddeeplearning.com/) --免费在线,最好的视觉解释如何构成网络的感知器
+- 弗兰克·罗森布拉特,感知机:大脑信息存储与组织概率模型 (The Perceptron: A probabilistic model for information storage and organization in the brain) (1958):开创这一研究方向的原始论文
+- 感知机的研究停滞了近十年.
+- 神经网络与深度学习http://neuralnetworksanddeeplearning.com/):免费在线阅读,以出色的可视化方式解释感知机如何构成网络

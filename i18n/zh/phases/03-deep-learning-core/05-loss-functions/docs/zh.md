@@ -1,199 +1,199 @@
-# 损失功能
+# 损失函数(损失函数)
 
-> 网络做出了预测. 基本的真相说相反. 错误多大? 这个数字是损失. 选择错误的损失函数,你的模型完全优化了错误的东西.
+> 网络做出预测,但真实值不认同. 它错了多远? 这个数量就是损失.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施MSE,二进制交叉,分类交叉和对比损失 (InfoNCE)
-- 解释为什么MSE未能进行分类,通过显示"预测0.5对所有"失败模式
-- 涂抹标签滑滑度对跨体,并描述它如何防止过度自信的预测
-- 选择回归,二进制分类,多类分类,并嵌入学习任务的正确损失函数
+- 从零实现平均差距 (MSE) 、二元交叉、类别交叉和对比损失 (InfoNCE) 和梯度
+- 演示对一切预测0.5的失效模式,解释MSE为什么不适合分类
+- 为交叉应用标签平滑(标签滑滑),说明它如何防止过度自信预测
+- 为归归"",二元分类"",可能类及嵌入学习任务选择正确的损失函数
 
-## 问题
+## 问题问题问题
 
-通过减少MSE的模型,我们可以预测0.5的损失.
+在分类问题中最小化MSE的模型中,会对所有输入进行0.5的预测.
 
-损失函数是你模型真正优化的唯一东西. 没有准确性. 没有F1的成绩. 不是你向你的经理报告的任何标准. 优化器取损失函数的梯度,调整权重,使该数量变得更小. 如果损失函数不捕捉到你关心的东西,模型会找到最便宜的数学方法来满足它,
+损失函数是模型真正优化的唯一对象――不是准确率,不是F1分数,也不是你汇报给经理的任何指标――优化器计算损失函数的梯度,调整权重让这个数量变小――如果损失函数没有表达你关心的东西,模型就会寻找数学上最低成本的满足方式,而这几乎永远不是你想要的――
 
-这是一个具体的例子. 你有双重分类任务. 两个课程,50/50分. 你用MSE作为你的损失. 模型预测每次输入为0.5. 平均MSE为0.25,这是最少的可能, 这种模型没有任何歧视性,但它技术上将你的损失功能降至最低. 转向交叉缩,同样的模型被迫推向0或1,因为 -log(0.5) =0.693是一个可怕的损失,而 -log(0.99) =0.01 奖励自信正确的预测. 损失函数的选择是学习模型和测量模型之间的区别.
+举个具体例子――你有一个二元分类任务,两类各占50%――使用MSE后,模型对每个输入预测0.5,平均MSE为0.25,这是不实际学习任何东西可以达到的最小值――模型没有任何区分能力,但技术上最小化了你的损失函数――换成交叉,同一个模型必须推向预测到0或1,因为 -log(0.5) =0.693是很差的损失,而 -log (0.99) =0.01 会奖励自信和正确的预测――选择什么损失函数,决定在模型学习,还钻标的空子.
 
-变得更糟.在自我监督学习中,你甚至没有标签.对比性损失完全定义了学习信号:什么值得相似,什么值得不同,以及模型应该如何将它们推离开.
+情况也可能更糟. 在自监督学习中,你甚至没有标签. 对比损失完全定义了学习信号:什么算相似,什么算不同,模型应多用力将它们分开.对比损失设计不当,嵌入会塌.
 
-## 概念
+## 概念:概念
 
-### 平均平方错误 (MSE)
+### 均方误差 (平均平方错误,MSE)
 
-预测和目标之间的二次差异,平均所有样本.
+回归任务的默认选择――计算预测与目标差的平方,再对所有样本取平均――
 
-```
-MSE = (1/n) * sum((y_pred - y_true)^2)
-```
-
-为什么正方位是重要的:它将大错误处罚成四次. 2 的错误的成本是 4 倍 1. 10 的错误是 100 倍. 这使得MSE 对异常值敏感 - 一个非常错误的预测占据了损失.
-
-实际数字:如果您的模型预测住房价格,并且在$10,000 on most houses but off by $作为一个豪宅的200万,MSE将积极尝试修复那个豪宅,
-
-对于预测的MSE梯度是:
-
-```
-dMSE/dy_pred = (2/n) * (y_pred - y_true)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{pred}} - y_{\text{true}})^2
 ```
 
-错误的线性.更大的错误会变得更大的梯度.这是回归的特征 (大错误需要大修正) 和分类的错误 (你想以指数而不是线性地惩罚自信错误的答案).
+平方为什么重要:它以二方惩罚大差距――误差为 2 的价格是 1 的 4x,误差为 10 则为 100x――因此,MSE 对离群值 (离群值) 较敏感,一次极端错误的预测就可能导致损失――
 
-### 交叉缩损失
+用实际数值说明:模型预测房价,多数房屋差差为 $10,000，但一栋豪宅误差为 $由于此次重建的原因,
 
-根据信息理论,它测量了预测概率分布和真实分布之间的差异.
+预测值的梯度为:
 
-**Binary Cross-Entropy (BCE):**
-
-```
-BCE = -(y * log(p) + (1 - y) * log(1 - p))
+```math
+\frac{\partial \text{MSE}}{\partial y_{\text{pred}}} = \frac{2}{n} (y_{\text{pred}} - y_{\text{true}})
 ```
 
-在此,y是真实标签 (0或1) 和p是预测概率.
+梯度与差异呈线性关系――差异越大,梯度越大――这对归归是优点(大差异需要大修正),对分类则是缺点(你希望指数级而不是线性惩罚自信的错误答案) ⋅
 
-为什么 -log(p) 效果:当真实标签为1并且你预测p =0.99,损失是 -log(0.99) =0.01.当你预测p =0.01,损失是 -log(0.01) =4.6.这460x差异是为什么交叉能效果.它残酷地惩罚自信错误的预测,同时几乎惩罚自信正确的预测.
+### 交叉损失 (跨失)
 
-梯度讲述了同样的故事:
+用分类的损失函数,根植于信息论,测量预测概率分布与真实分布之间的差异.
 
-```
-dBCE/dp = -(y/p) + (1-y)/(1-p)
-```
+**二元交叉熵（Binary Cross-Entropy，BCE）：**
 
-当 y = 1 和 p 接近零时,梯度是 -1/p,接近负无限.模型得到了一个巨大的信号来纠正错误.当 p 接近 1,梯度是小的.已经正确,没有什么可以纠正.
-
-**Categorical Cross-Entropy:**
-
-对于多类分类,具有单个加密目标.
-
-```
-CCE = -sum(y_i * log(p_i))
+```math
+\text{BCE} = -\left(y \log(p) + (1 - y) \log(1 - p)\right)
 ```
 
-如果有10个类,正确的类得到0.1的概率 (随机猜测),则损失为 -log(0.1) = 2.3. 如果正确的类得到0.9的概率,则损失为 -log(0.9) = 0.105.模型学会集中概率质量在正确的答案.
+其中$y$为真实标签 ((0 或 1),$p$为预测概率――
 
-### 为什么MSE未能进行分类
+$-\log(p)$为什么有效:真实标签为1 预测$p = 0.99$时,损失为$-\log(0.99) = 0.01$预测$p = 0.01$时,损失为$-\log(0.01) = 4.6$:这460倍的差异是交叉有效的原因:它严厉惩罚自信的错误预测,对自信的正确预测几乎没有惩罚.
+
+梯度也表达了同样的规则:
+
+```math
+\frac{\partial \text{BCE}}{\partial p} = -\frac{y}{p} + \frac{1-y}{1-p}
+```
+
+当 当$y = 1$且$p$接近零时,梯度为$-1/p$模型收到极强的信号来修复错误.$p$接近1 时梯度很小,因为已经正确,无需修改.
+
+**类别交叉熵（Categorical Cross-Entropy，CCE）：**
+
+用于采用独热编码 (One-Hot Encoding) 的任务.
+
+```math
+\text{CCE} = -\sum_i y_i \log(p_i)
+```
+
+只有真实类别的贡献损失,因为其他类型$y_i$总数为零. 总数为10类,正确类概率为0.1$-\log(0.1) = 2.3$平均损失率为0.9 时,损失为0.9 时$-\log(0.9) = 0.105$△模型学习将概率质量集中在正确答案上.
+
+### 什么是不适合分类的MSE (为什么MSE不合格分类)
 
 ```mermaid
 graph TD
-    subgraph "MSE on Classification"
-        P1["Predict 0.5 for class 1<br/>MSE = 0.25"]
-        P2["Predict 0.9 for class 1<br/>MSE = 0.01"]
-        P3["Predict 0.1 for class 1<br/>MSE = 0.81"]
+    subgraph "分类中的 MSE"
+        P1["对类别 1 预测 0.5<br/>MSE = 0.25"]
+        P2["对类别 1 预测 0.9<br/>MSE = 0.01"]
+        P3["对类别 1 预测 0.1<br/>MSE = 0.81"]
     end
-    subgraph "Cross-Entropy on Classification"
-        C1["Predict 0.5 for class 1<br/>CE = 0.693"]
-        C2["Predict 0.9 for class 1<br/>CE = 0.105"]
-        C3["Predict 0.1 for class 1<br/>CE = 2.303"]
+    subgraph "分类中的交叉熵"
+        C1["对类别 1 预测 0.5<br/>CE = 0.693"]
+        C2["对类别 1 预测 0.9<br/>CE = 0.105"]
+        C3["对类别 1 预测 0.1<br/>CE = 2.303"]
     end
-    P3 -->|"MSE gradient<br/>flattens near<br/>saturation"| Slow["Slow correction"]
-    C3 -->|"CE gradient<br/>explodes near<br/>wrong answer"| Fast["Fast correction"]
+    P3 -->|"MSE 梯度在<br/>饱和附近<br/>变平"| Slow["修正缓慢"]
+    C3 -->|"交叉熵梯度在<br/>错误答案附近<br/>急剧增大"| Fast["修正快速"]
 ```
 
-由于sigmoid和度,MSE梯度平坦化 (由于sigmoid和度). 交叉缩梯度补偿了这一点 - - 记录取消了sigmoid的平坦区域,给出强大的梯度,正是最需要的地方.
+预测接近0或1时,MSE的梯度会因Sigmoid 和而变平――交叉梯度能补偿这一效应:$-\log$抵消西格莫伊德的平坦区域,提供强梯度在最需要的位置.
 
-### 标签滑滑
+### 标签平滑(标签滑滑)
 
-标准的单热标签说:"这是100%的3级,其他一切都是0%".这是一个强有力的说法.
+标准独热标签表示100% 属于类3,其他类别都是0%──这是一个很强的断言,标签平滑会将其软化:
 
-```
-smooth_label = (1 - alpha) * one_hot + alpha / num_classes
-```
-
-对于阿尔法=0.1和10类:而不是 [0, 0, 1, 0, ...],目标变成 [0.01, 0.01, 0.91, 0.01, ...].模型目标是0.91而不是1.0.
-
-为什么这有所效果:试图通过软max出口精确的模型需要将logits推到无限.这导致过度自信,损害了通用化,并使模型变得脆弱的分布转移.标签滑板将目标限制在0.9 (含alpha=0.1),保持logits在合理的范围内.GPT和大多数现代模型使用标签滑板或其相当.
-
-### 显著损失
-
-没有标签,没有类,只是输入的对,问题是:它们相似还是不同的?
-
-**SimCLR-style contrastive loss (NT-Xent / InfoNCE):**
-
-像是一个图像. 创建两个增长的视图 (剪切,旋转,色彩). 这些是"正对" - - 他们应该有相似的嵌入. 批量中的每一个图像都形成"负对" - 他们应该有不同的嵌入.
-
-```
-L = -log(exp(sim(z_i, z_j) / tau) / sum(exp(sim(z_i, z_k) / tau)))
+```math
+\text{smooth\_label} = (1 - \alpha) \cdot \text{one\_hot} + \frac{\alpha}{\text{num\_classes}}
 ```
 
-在 sim() 是相似的, z_i 和 z_j 是正对,总数是所有负数,tau (温度) 控制分布的度.低温 = 硬的负数 = 更加激进的分离.
+$\alpha = 0.1$并且有10个类别时,目标由 [0, 0, 1, 0,...] 变为 [0.01, 0.01, 0.91, 0.01, ...],模型以0.91而不是 1.0 为目标.
 
-实际数量:批量大小256意味着每对正数的255负.温度tau=0.07 (SimCLR默认).损失看起来像一个软最大比相似性 - 它希望正数对的相似性在所有256个选项中是最高的.
+它之所以有效,是因为模型如果想通过软max 精确输出 1.0,就必须将Logit 推向无穷大――这会导致过度自信,损害泛化 (通用化),并使模型难以应对分布偏移 (分布转移) ――标签平滑将目标上限设为0.9 (($\alpha = 0.1$时),使逻辑保持在合理范围.GPT和大多数现代模型都使用标签平滑或等效方法.
 
-**Triplet Loss:**
+### 对于损失 (相对损失)
 
-采用三个输入:,正 (相同类),负 (不同的类).
+没有标签,没有类别,只有成对输入,以及一个问题:它们相似还是不同?
 
-```
-L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
-```
+**SimCLR 风格的对比损失（NT-Xent / InfoNCE）：**
 
-边缘 (通常是0.2-1.0) 强制使正面和负面距离之间的最小差距.如果负面已经足够远,损失是零 - 没有梯度,没有更新.这使得训练效率高,但需要仔细的三角形挖掘 (选择靠近的硬负面).
+取一张图像,创建两个增强视图 (剪剪,旋转,颜色动) ⋅它们构成正样本对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对
 
-### 焦点损失
-
-对于不平衡的数据集.标准的交叉缩对待所有正确分类的例子均等.焦点损失减重简单的例子:
-
-```
-FL = -alpha * (1 - p_t)^gamma * log(p_t)
+```math
+L = -\log \frac{\exp(\text{sim}(z_i, z_j) / \tau)}{\sum_k \exp(\text{sim}(z_i, z_k) / \tau)}
 ```
 
-在p_t是真类的预测概率,而gamma控制着聚焦.在gamma=0时,这是标准的交叉.在gamma=2时 (默认):
+其中$\text{sim}()$为余弦相似度 ((近亲相似度),$z_i$和 $z_j$对于所有负面样本的求和;$\tau$(温度,温度) 控制分布有多尖──温度越低,负样本越难,分离越强──
 
-- 简单的例子 (p_t = 0.9):重量 = (0.1) ^ 2 = 0.01.
-- 硬实例 (p_t = 0.1):重量 = (0.9) ^2 = 0.81. 完全梯度信号.
+实际数值:批量大小为256,这意味着每个正样本对255个负样本.$\tau = 0.07$损失看起来像对相似性执行软max,希望正确样本对相似性在所有 256 项中最高.
 
-焦点损失是由林等人推出的,用于对象检测,其中99%的候选区域是背景 (轻微负面).没有焦点损失,模型会沉浸在轻松的背景示例中,从来没有学会检测对象.通过它,模型将其能力集中在重要的事实中.
+**三元组损失（Triplet Loss）：**
 
-### 损失函数决策树
+接收三个输入:点(结) 、正样本(同类) 、负样本(异类) 。
+
+```math
+L = \max\left(0, d(\text{anchor}, \text{positive}) - d(\text{anchor}, \text{negative}) + \text{margin}\right)
+```
+
+间隔(利率,通常为0.2-1.0) 强制正负样本距离至少相差一定数值──负样本已经足够远时,损失为零,没有梯度,也不更新──这使训练高效,但需要仔细进行三组挖掘──三分矿采矿),选择靠近点的困难负样本──
+
+### 焦点损失 (焦点损失)
+
+用不平衡数据集.标准交叉等待所有类型正确的样本,焦点损失降低简单的样本权重:
+
+```math
+\text{FL} = -\alpha (1 - p_t)^\gamma \log(p_t)
+```
+
+其中$p_t$为了真实类别的预测概率,$\gamma$控制聚焦程度.$\gamma = 0$时就是标准交叉──$\gamma = 2$时:
+
+- 简单样本$p_t = 0.9$):重量$= (0.1)^2 = 0.01$实际上被忽视了.
+- 困难样本$p_t = 0.1$):重量$= (0.9)^2 = 0.81$保持充分的梯度信号.
+
+林等为目标检测提出了焦点损失,其中99%的候选区是背景 (简单负面样本) 没有焦点损失,模型会淹没在简单背景样本中,始终不会检测物体.
+
+### 损失函数决策树(损失函数决策树)
 
 ```mermaid
 flowchart TD
-    Start["What is your task?"] --> Reg{"Regression?"}
-    Start --> Cls{"Classification?"}
-    Start --> Emb{"Learning embeddings?"}
+    Start["你的任务是什么？"] --> Reg{"回归？"}
+    Start --> Cls{"分类？"}
+    Start --> Emb{"学习嵌入？"}
 
-    Reg -->|"Yes"| Outliers{"Outlier sensitive?"}
-    Outliers -->|"Yes, penalize outliers"| MSE["Use MSE"]
-    Outliers -->|"No, robust to outliers"| MAE["Use MAE / Huber"]
+    Reg -->|"是"| Outliers{"对离群值敏感？"}
+    Outliers -->|"是，惩罚离群值"| MSE["使用 MSE"]
+    Outliers -->|"否，对离群值稳健"| MAE["使用平均绝对误差（MAE）/ Huber"]
 
-    Cls -->|"Binary"| BCE["Use Binary CE"]
-    Cls -->|"Multi-class"| CCE["Use Categorical CE"]
-    Cls -->|"Imbalanced"| FL["Use Focal Loss"]
-    CCE -->|"Overconfident?"| LS["Add Label Smoothing"]
+    Cls -->|"二元"| BCE["使用二元交叉熵"]
+    Cls -->|"多分类"| CCE["使用类别交叉熵"]
+    Cls -->|"不平衡"| FL["使用焦点损失"]
+    CCE -->|"过度自信？"| LS["添加标签平滑"]
 
-    Emb -->|"Paired data"| CL["Use Contrastive Loss"]
-    Emb -->|"Triplets available"| TL["Use Triplet Loss"]
-    Emb -->|"Large batch self-supervised"| NCE["Use InfoNCE"]
+    Emb -->|"成对数据"| CL["使用对比损失"]
+    Emb -->|"有三元组"| TL["使用三元组损失"]
+    Emb -->|"大批量自监督"| NCE["使用 InfoNCE"]
 ```
 
-### 失景
+### 损失曲面(失去了景观)
 
 ```mermaid
 graph LR
-    subgraph "Loss Surface Shape"
-        MSE_S["MSE<br/>Smooth parabola<br/>Single minimum<br/>Easy to optimize"]
-        CE_S["Cross-Entropy<br/>Steep near wrong answers<br/>Flat near correct answers<br/>Strong gradients where needed"]
-        CL_S["Contrastive<br/>Many local minima<br/>Depends on batch composition<br/>Temperature controls sharpness"]
+    subgraph "损失曲面的形状"
+        MSE_S["MSE<br/>平滑抛物线<br/>单一最小值<br/>易于优化"]
+        CE_S["交叉熵<br/>错误答案附近陡峭<br/>正确答案附近平坦<br/>在需要处提供强梯度"]
+        CL_S["对比损失<br/>多个局部最小值<br/>依赖批次组成<br/>温度控制尖锐程度"]
     end
-    MSE_S -->|"Best for"| Reg2["Regression"]
-    CE_S -->|"Best for"| Cls2["Classification"]
-    CL_S -->|"Best for"| Emb2["Representation learning"]
+    MSE_S -->|"最适合"| Reg2["回归"]
+    CE_S -->|"最适合"| Cls2["分类"]
+    CL_S -->|"最适合"| Emb2["表示学习"]
 ```
 
 ```figure
 cross-entropy-loss
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 第一步:MSE及其分数
+### 步骤1:MSE 及其梯度(步骤1:MSE及其梯度)
 
 ```python
 def mse(predictions, targets):
@@ -211,9 +211,9 @@ def mse_gradient(predictions, targets):
     return grads
 ```
 
-### 步骤2:二进制交叉
+### 步骤 2:二元交叉(步骤 2:二进制交叉)
 
-如果模型预测正确的例子为0, log(0) =负无限. 剪切阻止这一点.
+如果模型对正确样本的预测恰好为0,$\log(0) = -\infty$剪剪可以防止这种情况.
 
 ```python
 import math
@@ -234,9 +234,9 @@ def bce_gradient(predictions, targets, eps=1e-15):
     return grads
 ```
 
-### 步骤3: 软max 的类型交叉透
+### 步骤3:结合软max 的类别交叉(步骤3: 类别交叉与软max)
 
-软max将原始的数据转换为概率,然后我们计算了与一个热点目标的交叉位.
+软max将原始的逻辑转换为概率,然后我们对单热目标计算交叉──
 
 ```python
 def softmax(logits):
@@ -257,9 +257,9 @@ def cce_gradient(logits, target_index):
     return grads
 ```
 
-软max + 交叉缩的梯度简化得很好:它只是 (预测概率 - 1) 对真实类,和 (预测概率) 对所有其他类.
+软max 加交叉的梯度可以漂亮地简化:真实类别为(预测概率 - 1),其余类别为(预测概率) ⋅这种简洁并非巧合,它正是软max 与交叉配对使用的原因──
 
-### 步骤4: 标签滑滑
+### 步骤4:标签平滑(步骤4:标签滑滑)
 
 ```python
 def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
@@ -275,7 +275,7 @@ def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
     return loss
 ```
 
-### 步骤5:对比损失 (简化信息NCE)
+### 步骤 5:对比损失,简化版 InfoNCE(步骤 5:对比损失 (简化 InfoNCE))
 
 ```python
 def cosine_similarity(a, b):
@@ -298,9 +298,9 @@ def contrastive_loss(anchor, positive, negatives, temperature=0.07):
     return -math.log(max(1e-15, exp_pos / total_exp))
 ```
 
-### 阶段6:MSE与分类交叉透
+### 步骤 6:分类中的MSE与交叉对比(步骤 6:MSE与分类交叉对比)
 
-训练从04课 (循环数据集) 训练相同的网络,使用两个损失函数.
+分别使用两种损失函数训练 第四课的同一网络 (圆形数据集),观察交叉如何更快收──
 
 ```python
 import random
@@ -392,9 +392,9 @@ class LossComparisonNetwork:
         return losses
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-PyTorch提供了所有标准损失函数,
+ PyTorch 提供全部标准损失函数,并内置数值稳定性处理:
 
 ```python
 import torch
@@ -413,46 +413,46 @@ ce_loss = F.cross_entropy(logits, labels)
 ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 ```
 
-使用`F.cross_entropy`(没有)`F.nll_loss`通过将软max 单独应用,然后取日志变得不稳定,你在减小大指数时失去精度.
+使用 `F.cross_entropy`没有什么.`F.nll_loss`加手动软max──它将对数量软max 与负对数相似之 (负对数相似之) 合并为一次数值稳定操作──单独应用软max 再取对数稳定性差,大指数值相减会丢失精度──
 
-对于对比性学习,大多数团队使用自定义实现或库,如`lightly`或`pytorch-metric-learning`核心循环总是相同的:计算对式相似性,创造出对正和负的软最大,反向扩散.
+对于比较学习中,大多数团队使用自定义实现或`lightly`,我知道.`pytorch-metric-learning`等库──核心循环始终相同:计算成对相似性,对正负样本构建软max,再进行反向传播──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-loss-function-selector.md`-- 选择正确的损失函数的可重复使用提示
-- `outputs/prompt-loss-debugger.md`-- 诊断提示,当你的损失曲线看起来错误时
+本课产出:
+- `outputs/prompt-loss-function-selector.md`选择合适损失函数的可复用提示词
+- `outputs/prompt-loss-debugger.md`损失曲线异常时使用的诊断提示词
 
-## 运动
+## 练习(练习)
 
-1. 运行Huber损失 (柔顺L1损失),这是小错误的MSE和大错误的MAE. 训练一个预测y = sin(x的回归网络,使用MSE与Huber当5%的训练目标随机增加噪音 (异常). 进行最终测试错误的比较.
+1. 实现伯损失 (平滑 L1 损失,滑 L1 损失),小误差时使用MSE,大误差时使用MAE──为5%的训练目标加入随机噪音 (离群值),分别使用MSE 和伯 训练预测$y = \sin(x)$的归归网络,比较最终测试误差.
 
-2. 加入二进制分类训练循环中的焦点损失. 创建一个不平衡的数据集 (90%类0,10%类1). 在200个时代后的少数类回忆中,对比标准 BCE 与焦点损失 (gamma=2) .
+2. 为二元分类训练循环加焦点损失――构建不平衡数据集(90% 为类别0,10% 为类别1),比较训练200轮后标准 BCE与焦点损失($\gamma = 2$) 的少数召回率 (回忆)
 
-3. 实现半硬负挖矿的三分数损失.为5类生成2D嵌入数据.对于每个,找到最硬的负,比正面还远 (半硬).将收缩与随机三分数选择进行比较.
+3. 实现带半困难负面样本挖掘 (半难负面采矿) 的三元组损失――产生5个类别的二维嵌入数据――对每一个点,找到仍远于正面样本的最困难负面样本 (半困难),与随机选择三元组的收收收情况比较――
 
-4. 运行MSE与跨缩比较,但在训练期间跟踪每个层的梯度大小.按时段绘制平均梯度规范.检查模型最不确定时代的跨缩产生更大的梯度.
+4. 运行MSE与交叉对比,并在训练中追踪各层梯度幅度,绘制每轮平均梯度范数,验证模型最不确定的早期轮次中,交叉产生更大的梯度.
 
-5. 实现KL分离损失并验证将KL ((真实的意思预测) 降至最低时,当真正的分布是单热时,会产生与交叉缩相同的梯度.然后尝试软目标 (如知识蒸) 试验,其中"真实的"分布来自教师模型的软max输出.
+5. 实现KL 散度(KL差异) 损失,验证真实分布为独热分布时,最小化$\mathrm{KL}(\text{true} \Vert \text{predicted})$经验的基础是: 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 经验的基础, 基础, 经验的基础, 基础, 经验的基础, 基础.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Loss function | "How wrong the model is" | A differentiable function mapping predictions and targets to a scalar that the optimizer minimizes |
-| MSE | "Average squared error" | Mean of squared differences between predictions and targets; penalizes large errors quadratically |
-| Cross-entropy | "The classification loss" | Measures divergence between predicted probability distribution and true distribution using -log(p) |
-| Binary cross-entropy | "BCE" | Cross-entropy for two classes: -(y*log(p) + (1-y)*log(1-p)) |
-| Label smoothing | "Softening the targets" | Replacing hard 0/1 targets with soft values (e.g., 0.1/0.9) to prevent overconfidence and improve generalization |
-| Contrastive loss | "Pull together, push apart" | A loss that learns representations by making similar pairs close and dissimilar pairs far in embedding space |
-| InfoNCE | "The CLIP/SimCLR loss" | Normalized temperature-scaled cross-entropy over similarity scores; treats contrastive learning as classification |
-| Focal loss | "The imbalanced data fix" | Cross-entropy weighted by (1-p_t)^gamma to down-weight easy examples and focus on hard ones |
-| Triplet loss | "Anchor-positive-negative" | Pushes anchor closer to positive than negative by at least a margin in embedding space |
-| Temperature | "Sharpness knob" | A scalar divisor on logits/similarities that controls how peaked the resulting distribution is; lower = sharper |
+| 损失函数（Loss Function） | “模型错得多远” | 将预测与目标映射为标量的可微函数，由优化器最小化 |
+| 均方误差（MSE） | “平方误差的平均值” | 预测与目标之差的平方均值，以二次方惩罚大误差 |
+| 交叉熵（Cross-Entropy） | “分类损失” | 使用 $-\log(p)$ 衡量预测概率分布与真实分布的差异 |
+| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：$-(y \log(p) + (1-y) \log(1-p))$ |
+| 标签平滑（Label Smoothing） | “软化目标” | 将硬 0/1 目标替换为软数值（如 0.1/0.9），防止过度自信并改善泛化 |
+| 对比损失（Contrastive Loss） | “拉近、推远” | 让嵌入空间中的相似样本对靠近、不相似样本对远离，以此学习表示的损失 |
+| 信息噪声对比估计（InfoNCE） | “CLIP/SimCLR 的损失” | 对相似度分数计算归一化温度缩放交叉熵，将对比学习视为分类 |
+| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 $(1-p_t)^\gamma$ 加权交叉熵，降低简单样本权重并聚焦困难样本 |
+| 三元组损失（Triplet Loss） | “锚点、正样本、负样本” | 在嵌入空间中，让锚点到正样本的距离至少比到负样本小一个间隔 |
+| 温度（Temperature） | “尖锐度旋钮” | Logit/相似度的标量除数，控制所得分布的尖锐程度，越低越尖锐 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 林等人",密集物体检测的焦点损失" (2017) -- 引入对物体检测的极端类分类失衡处理的焦点损失 (RetinaNet)
-- 陈等人",视觉表示的对比性学习的简单框架" (SimCLR, 2020) - 定义了与NT-Xent损失的现代对比性学习管道
-- 谢吉迪等人",重新思考初始架构" (2016) -- 作为规范化技术引入了标签平滑,现在是大多数大型模型的标准
-- 希顿等人",神经网络中的知识蒸" (2015) -- 使用软目标和KL分离的知识蒸,这是模型压缩的基础
+- 林等,密集目标检测的焦点损失(密集物体检测的焦点损失) (2017):提出焦点损失,处理目标检测(RetinaNet) 中极端类别不平衡
+- 陈等,视觉表示对比学习的简单框架 (简单的对比学习框架)
+- 创始设计:提出标签平滑这一正则化技术,如今已成为大多数大型模型的标准配置
+- 蒸神经网络中的知识 (Distilling the Knowledge in a Neural Network) (2015):使用软目标和 KL 散度进行知识蒸,是模型压缩的基础

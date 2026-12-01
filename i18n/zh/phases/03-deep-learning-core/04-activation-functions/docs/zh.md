@@ -1,195 +1,199 @@
-# 激活功能
+# 激活函数(激活函数)
 
-> 没有线性,你的100层网络就像一个精致的矩阵乘法. 激活是让神经网络在曲线中思考的门户.
+> 没有非线性,百层网络也只是一个复杂包装的矩阵乘法. 激活函数是让神经网络能够使用曲线思考的门.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.03 (Backpropagation)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.03 课（反向传播，Backpropagation）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现sigmoid,tanh,ReLU,Leaky ReLU,GELU,Swish和softmax及其衍生品从零开始
-- 通过测量激活大小通过10+层不同激活的激活量来诊断消失梯度问题
-- 检测 ReLU 网络中死神经元,并解释为什么 GELU 避免了这种故障模式
-- 选择给定架构的正确激活函数 (变压器,CNN,RNN,输出层)
+- 从零实现Sigmoid、tanh、ReLU、Leaky ReLU、GELU、Swish、Softmax 及其导数
+- 测量采用不同激活函数的10层以上网络中的激活值幅度,诊断梯度消失 (消失梯度) 问题
+- 检测 ReLU 网络中的死亡神经元(死神经元),解释 GELU 为什么能避免这种失效模式
+- 为定架构 (Transformer,CNN,RNN,输出层) 选择正确的激活函数
 
-## 问题
+## 问题问题问题
 
-堆叠两个线性转换:y=W2(W1x+b1) +b2.扩展它:y=W2W1x+W2b1+b2.这只是y=Ax+c--一个线性转换.不管你堆叠多少线性层,结果都会崩到一个矩阵乘以.你的100层网络具有与单层相同的表示能力.
+堆叠两个线性变换:$y = W_2(W_1 x + b_1) + b_2$展开得到$y = W_2 W_1 x + W_2 b_1 + b_2$现在,我还在$y = Ax + c$尽管有多层线性层,结果都会退化为一个矩阵乘法.
 
-这不是理论上的好奇心. 这意味着一个深线网络实际上无法学习XOR,不能分类螺旋数据集,不能识别面孔.没有激活函数,深度是幻觉.
+这不是只是理论上的趣味. 这意味着深层线性网络确实无法学习XOR,无法分类螺旋数据集,无法识别人的脸.
 
-激活函数打破了线性. 他们通过非线性函数扭曲每个层的输出,使网络能够曲决策界限,近似任意函数,并实际学习. 但选择错误的激活,你的渐变会消失到零 (深度网络中的sigmoid),爆炸到无限 (无限的激活,没有仔细的初始化), 网络是否能学习,直接决定了激活函数的选择.
+激活函数打破线性关系――它通过非线性函数变换各层输出,让网络能够曲决策边界、接近任意函数,真正进行学习――但选择错误的激活函数会让梯度消失到零(深层网络中的Sigmoid) 爆炸至无穷大(初始化不当的无界激活),或让神经永久死亡(带着较大负面偏偏移的 ReLU) ⋅激活函数的选择直接决定网络能否学习――
 
-## 概念
+## 概念:概念
 
-### 为什么不线性是必要的
+### 为什么需要非线性 (为什么不线性是必要的)
 
-矩阵乘法是可复合的.乘以矩阵A乘以矩阵B乘以 AB乘以相同.这意味着堆10个线性层是数学上相当于一个线性层,一个大矩阵.所有这些参数,所有深度,都是浪费的.你需要一些东西来打破链.这是激活函数的作用.
+矩阵乘法具有可组合性.$A$复乘矩阵$B$价格等于乘以$AB$,这意味着堆积了十个线性层,数学上等于一个带大矩阵的线性层. 所有这些参数和深度都白费了.
 
-线性层计算了f ((x) =Wx + b.
+证明如下――线性层计算$f(x) = Wx + b$叠两层:
 
-```
-Layer 1: h = W1 * x + b1
-Layer 2: y = W2 * h + b2
-```
-
-替代品:
-
-```
-y = W2 * (W1 * x + b1) + b2
-y = (W2 * W1) * x + (W2 * b1 + b2)
-y = A * x + c
+```math
+\begin{aligned}
+\text{Layer 1:} \quad h &= W_1 x + b_1 \\
+\text{Layer 2:} \quad y &= W_2 h + b_2
+\end{aligned}
 ```
 
-插入一个非线性激活g() 之间的层:
+代入:
 
-```
-h = g(W1 * x + b1)
-y = W2 * h + b2
-```
-
-现在替代器断裂.W2 * g(W1 * x + b1) + b2不能缩小到单个线性转换.网络可以代表非线性函数.每一个具有激活的额外层增加了表示容量.
-
-### 状
-
-对于神经网络的原始激活功能.
-
-```
-sigmoid(x) = 1 / (1 + e^(-x))
+```math
+\begin{aligned}
+y &= W_2 (W_1 x + b_1) + b_2 \\
+y &= (W_2 W_1) x + (W_2 b_1 + b_2) \\
+y &= A x + c
+\end{aligned}
 ```
 
-输出范围: (0,1). 顺,可分化,将任何真数映射到类似概率的值.
+仍然只有一个层.$g()$其他:
 
-衍生品:
-
-```
-sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
-```
-
-转移的高值为0.25,发生在x=0. 转移时,梯度通过层次乘以.
-
-```
-0.25^10 = 0.000000953674
+```math
+\begin{aligned}
+h &= g(W_1 x + b_1) \\
+y &= W_2 h + b_2
+\end{aligned}
 ```
 
-信号的百万分之一不到.这是渐变问题.早期层的梯度变得如此小,重量几乎无法更新.网络似乎学习 - - 后层的损失减少 - - 但第一层是结的.深层的sigmoid网络根本没有训练.
+现在代进后不能合并.$W_2 g(W_1 x + b_1) + b_2$不能简化为单个线性变化.网络因而可以表示非线性函数,每增加一个带激活函数的层,都会增加表示能力.
 
-另外一个问题:sigmoid输出总是正 (0到 1),这意味着重量上的梯度总是相同的标志.
+### 形函数 (形函数)
 
-### 
+神经网络最早使用的激活函数.
 
-它们是"西格莫伊德"的中心版本.
-
-```
-tanh(x) = (e^x - e^(-x)) / (e^x + e^(-x))
+```math
+\text{sigmoid}(x) = \frac{1}{1 + e^{-x}}
 ```
 
-产出范围: (-1,1) 零中心,消除了扎克问题.
+输出范围:(0, 1)──平滑、可微,将任意实数映射为类似概率的值──
 
-衍生品:
+导数:
 
-```
-tanh'(x) = 1 - tanh(x)^2
-```
-
-最高衍生值为1.0在x=0时 - - 比sigmoid好四倍.但消失梯度问题仍然存在.对于大量的正值或负值输入,衍生值接近零.十层仍然压碎梯度,但不那么积极.
-
-### 突破
-
-修改线性单元. 2010 年由纳尔和希顿推广为深度学习 (该功能本身可以追溯到福岛1969年的作品),它改变了一切.
-
-```
-relu(x) = max(0, x)
+```math
+\text{sigmoid}'(x) = \text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))
 ```
 
-输出范围: [0,无限).衍生式是微乎其微的简单:
+导数在$x = 0$时达到最大值0.25──反向传播中梯度会逐层相乘──十层Sigmoid意味着梯度连续十次乘以最大值0.25的数量:
 
-```
-relu'(x) = 1  if x > 0
-            0  if x <= 0
-```
-
-没有消逝梯度.梯度是正确的1,通过直线.这就是为什么深度网络变得可训练的原因.
-
-但有一个失败模式:死神经元问题.如果神经元的权重输入总是负面 (由于大负偏差或不幸的权重初始化),其输出总是零,其梯度总是零,它永远不会更新.它永久死亡.实际上,ReLU网络中的10-40%的神经元可以在训练中死亡.
-
-### 泄漏的RLU
-
-对于死神经元的最简单的补救方法.
-
-```
-leaky_relu(x) = x        if x > 0
-                alpha * x if x <= 0
+```math
+0.25^{10} = 0.000000953674
 ```
 
-负面侧面的斜率是小的,而不是零,所以死神经元仍然得到一个梯度信号,
+结果不到原始信号的百万分之一――这是梯度消失的问题――早期层梯度变得太小,权重几乎不再更新――网络看起来在学习中,后层的损失在下降,但最初几层已经结结――深层Sigmoid 网络根本训练不动――
 
-### 现代的默认
+另一个问题是Sigmoid 输出始终为正确的0到 1),这意味着各权重的梯度始终同号,导致梯度下降时走出形轨迹.
 
-盖斯错误线性单位. 于2016年由亨德里克斯和吉普尔推出. 在BERT,GPT和大多数现代变压器中默认激活.
+### 双曲正切(Tanh)
 
-```
-gelu(x) = x * Phi(x)
-```
+以零为中心的西格莫伊德版本.
 
-在phi ((x) 是标准正常分布的累积分布函数.
-
-```
-gelu(x) ~= 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x^3)))
+```math
+\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
 ```
 
-格鲁在任何地方都是平滑的,允许小负值 (与硬剪切到零的ReLU不同),并且具有概率解释:它根据高斯分布中每一个输入的可能性进行权重.这种平滑的门口在变体架构中优于ReLU,因为它提供了更好的梯度流量,完全避免了死神经元问题.
+输出范围: ((-1, 1)──以零为中心,因此消除了形轨迹问题──
 
-### 瑞士 / 瑞士
+导数:
 
-通过自动搜索发现的自闭关键激活.
-
-```
-swish(x) = x * sigmoid(x)
+```math
+\tanh'(x) = 1 - \tanh(x)^2
 ```
 
-通过自动搜索在激活函数空间上发现了它 - - 一个设计神经网络的神经网络.
+最长导数在$x = 0$时为1.0,是西格莫ид的四倍.但梯度消失问题仍然存在:正负输入绝对值较大时,导数趋近零.
 
-像GELU一样,它是光滑的,非单调的,并允许小负值.区别微妙:Swish使用sigmoid为盖特,而GELU使用高斯CDF. 在实践中,性能几乎是一样的.Swish用于EfficientNet和一些视觉模型.GELU在语言模型中占主导地位.
+### 突破:突破:突破
 
-### 软max:输出激活
+修正线性单元 (修正线性单元) 修正直线单元,ReLU) ・Nair 和 Hinton 于2010年将它推广到深度学习中
 
-软max将原始分数 (logits) 的向量转换为概率分布.
-
-```
-softmax(x_i) = e^(x_i) / sum(e^(x_j) for all j)
+```math
+\text{relu}(x) = \max(0, x)
 ```
 
-每个输出均为0到1之间.所有输出总和为1.这使得它成为多类分类的标准最终激活.最大的逻辑得到最高概率,但与 argmax不同,软max是可分化的,并保留有关相对可靠性的信息.
+输出范围:$[0, \infty)$导数非常简单:
 
-### 形状的比较
+```math
+\text{relu}'(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{if } x \le 0 \end{cases}
+```
+
+对于正输入,不会发生梯度消失――梯度恰好为1,直接向后传递――深层网络因此变得可以训练:ReLU保留了梯度跨层传播的幅度――
+
+但是存在一种失效模式:死亡神经元──如果某个神经元的加权输入始终为负 (源于较大负偏置或不合适的权重初始化),输出就始终为零,梯度始终为零,也永远不会更新──它永远死了──实践中,ReLU 网络中的10-40%的神经元可能在训练期间死亡──
+
+### 泄漏修正线性单元(泄漏 ReLU)
+
+解决死亡神经的最简单方法.
+
+```math
+\text{leaky\_relu}(x) = \begin{cases} x & \text{if } x > 0 \\ \alpha x & \text{if } x \le 0 \end{cases}
+```
+
+其中$\alpha$是一个小常数,通常为0.01──负半轴具有小斜率而不是零,因此死亡神经仍然可以获得梯度信号并恢复──
+
+### 现代默认选择 (GELU:现代默认选择)
+
+高斯差线性单元,由亨德里克斯和吉普尔于2016年提出,是BERT、GPT 和大多数现代变压器的默认激活函数──
+
+```math
+\text{gelu}(x) = x \cdot \Phi(x)
+```
+
+其中$\Phi(x)$是标准正态分布的累积分布函数,在实践中使用如下近似:
+
+```math
+\text{gelu}(x) \approx 0.5 \cdot x \cdot \left(1 + \tanh\left(\sqrt{2/\pi} \cdot (x + 0.044715 \cdot x^3)\right)\right)
+```
+
+根据高斯分布下每一个输入的正确可能性为其加权. 这种平滑门控制 (Gating) 在变压器架构中优于 ReLU,因为梯度流更好,并且完全避免了死亡神经元问题.
+
+### 瑞士 / 西格莫伊德 线性单元(瑞士 / 西卢)
+
+拉马查德兰等在2017年通过自动搜索发现的自控激活函数.
+
+```math
+\text{swish}(x) = x \cdot \text{sigmoid}(x)
+```
+
+瑞士的正式表达是$x \cdot \text{sigmoid}(x)$通过自动搜索激活函数空间发现它,也就是让神经网络设计神经网络的组件.
+
+与GELU一样,它平滑、非单调,并允许小负值──区别很细微:Swish 用Sigmoid门控,GELU 用高斯CDF──实践中两者的性能几乎一样──Swish 用EfficientNet 和部分视觉模型,GELU则主导语言模型──
+
+### 软max:输出激活(软max:输出激活)
+
+软max 不用于隐藏层. 它将原始分数向量 (Logits) 转换为概率分布.
+
+```math
+\text{softmax}(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}
+```
+
+每个输出都在0和1之间,所有输出都为1,因此它是大多数类标准最终激活函数.最大的逻辑获得最高概率,但不同于 argmax,Softmax可微,并保留相对可靠的信息.
+
+### 形状对比 (形状的比较)
 
 ```mermaid
 graph LR
-    subgraph "Activation Functions"
-        S["Sigmoid<br/>Range: (0,1)<br/>Saturates both ends"]
-        T["Tanh<br/>Range: (-1,1)<br/>Zero-centered"]
-        R["ReLU<br/>Range: [0,inf)<br/>Dead neurons"]
-        G["GELU<br/>Range: ~(-0.17,inf)<br/>Smooth gating"]
+    subgraph "激活函数（Activation Functions）"
+        S["Sigmoid<br/>范围：(0,1)<br/>两端饱和"]
+        T["Tanh<br/>范围：(-1,1)<br/>以零为中心"]
+        R["ReLU<br/>范围：[0,inf)<br/>神经元死亡"]
+        G["GELU<br/>范围：~(-0.17,inf)<br/>平滑门控"]
     end
-    S -->|"Vanishing gradient"| Problem["Deep networks<br/>don't train"]
-    T -->|"Less severe but<br/>still vanishes"| Problem
-    R -->|"Gradient = 1<br/>for x > 0"| Solution["Deep networks<br/>train fast"]
-    G -->|"Smooth gradient<br/>everywhere"| Solution
+    S -->|"梯度消失"| Problem["深层网络<br/>无法训练"]
+    T -->|"程度较轻但<br/>仍会消失"| Problem
+    R -->|"x > 0 时<br/>梯度 = 1"| Solution["深层网络<br/>训练快速"]
+    G -->|"处处平滑的<br/>梯度"| Solution
 ```
 
-### 渐进流量比较
+### 梯度流对比 (度流比较)
 
 ```mermaid
 graph TD
-    Input["Input Signal"] --> L1["Layer 1"]
-    L1 --> L5["Layer 5"]
-    L5 --> L10["Layer 10"]
-    L10 --> Output["Output"]
+    Input["输入信号"] --> L1["第 1 层"]
+    L1 --> L5["第 5 层"]
+    L5 --> L10["第 10 层"]
+    L10 --> Output["输出"]
 
-    subgraph "Gradient at Layer 1"
+    subgraph "第 1 层的梯度"
         SigGrad["Sigmoid: ~0.000001"]
         TanhGrad["Tanh: ~0.001"]
         ReluGrad["ReLU: ~1.0"]
@@ -197,34 +201,34 @@ graph TD
     end
 ```
 
-### 什么时候激活
+### 何时选择哪种激活 (何时激活)
 
 ```mermaid
 flowchart TD
-    Start["What are you building?"] --> Hidden{"Hidden layers<br/>or output?"}
+    Start["你在构建什么？"] --> Hidden{"隐藏层<br/>还是输出层？"}
 
-    Hidden -->|"Hidden layers"| Arch{"Architecture?"}
-    Hidden -->|"Output layer"| Task{"Task type?"}
+    Hidden -->|"隐藏层"| Arch{"架构？"}
+    Hidden -->|"输出层"| Task{"任务类型？"}
 
-    Arch -->|"Transformer / NLP"| GELU["Use GELU"]
-    Arch -->|"CNN / Vision"| ReLU["Use ReLU or Swish"]
-    Arch -->|"RNN / LSTM"| Tanh["Use Tanh"]
-    Arch -->|"Simple MLP"| ReLU2["Use ReLU"]
+    Arch -->|"Transformer / 自然语言处理（NLP）"| GELU["使用 GELU"]
+    Arch -->|"卷积神经网络（CNN）/ 视觉"| ReLU["使用 ReLU 或 Swish"]
+    Arch -->|"循环神经网络（RNN）/ 长短期记忆（LSTM）"| Tanh["使用 Tanh"]
+    Arch -->|"简单多层感知机（MLP）"| ReLU2["使用 ReLU"]
 
-    Task -->|"Binary classification"| Sigmoid["Use Sigmoid"]
-    Task -->|"Multi-class classification"| Softmax["Use Softmax"]
-    Task -->|"Regression"| Linear["Use Linear (no activation)"]
+    Task -->|"二元分类"| Sigmoid["使用 Sigmoid"]
+    Task -->|"多分类"| Softmax["使用 Softmax"]
+    Task -->|"回归"| Linear["使用线性输出（无激活）"]
 ```
 
 ```figure
 softmax-temperature
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 执行所有激活函数,使用衍生值
+### 步骤 1:实现所有激活函数及其导数(步骤1:使用衍生函数实现所有激活函数)
 
-每个函数都采用一个浮动,返回一个浮动. 每个衍生函数都采用相同的输入,返回梯度.
+每个函数接收一个浮点数并返回一个浮点数――相应的导数函数接收相同的输入,返回梯度――
 
 ```python
 import math
@@ -278,9 +282,9 @@ def softmax(xs):
     return [e / total for e in exps]
 ```
 
-### 第二步: 想象出梯度的死亡
+### 步骤2:可视化梯度消失的位置(步骤2: 想象基梯子死在哪里)
 
-计算在100个平间点的梯度,从 -5到 -5. 打印一个文字历史图,显示每个激活梯度接近零.
+在 -5 到 5 之间平均取100个计算梯度.
 
 ```python
 def gradient_scan(name, derivative_fn, start=-5, end=5, n=100):
@@ -305,9 +309,9 @@ gradient_scan("GELU", gelu_derivative)
 gradient_scan("Swish", swish_derivative)
 ```
 
-### 第三步: 逐渐消失的实验
+### 步骤3:梯度消失实验(步骤3:消失的渐进实验)
 
-通过N层通过sigmoid对ReLU进行前传信号.测量激活大小如何变化.
+分别使用Sigmoid 和 ReLU,让信号前向通过N层,测量激活值幅度的变化.
 
 ```python
 import random
@@ -331,9 +335,9 @@ vanishing_gradient_experiment(relu, "ReLU")
 vanishing_gradient_experiment(gelu, "GELU")
 ```
 
-### 步骤4: 死亡神经元探测器
+### 步骤4:死亡神经检测器
 
-创建一个ReLU网络,通过它传递随机输入,计算多少神经元从来没有发射.
+创建 ReLU 网络,传入随机输入,统计有多少神经元从未激活过.
 
 ```python
 def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
@@ -368,9 +372,9 @@ def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
 dead_neuron_detector()
 ```
 
-### 步骤5:训练比较 - 胺与ReluvsGelU
+### 步骤5:训练对比,Sigmoid、ReLU与GELU(步骤5:训练比较 - Sigmoid vs ReLU vs GELU)
 
-运行相同的两个层网络在圆数据集 (圆内点 = 类 1, 外点 = 类 0) 通过三个不同的激活.
+用三种不同的激活函数,在圆形数据集上训练相同的双层网络,圆内点为类1,圆外点为类0),比较收取速度.
 
 ```python
 def make_circle_data(n=200, seed=42):
@@ -461,9 +465,9 @@ for name, losses in results.items():
     print(f"  {name:10s}: start={losses[0]:.4f} -> end={losses[-1]:.4f} (improvement: {(1 - losses[-1]/losses[0])*100:.1f}%)")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-PyTorch提供了所有这些功能和模块形式:
+作为所有激活的 PyTorch提供了两个形式的函数式和模块式:
 
 ```python
 import torch
@@ -489,48 +493,48 @@ model = nn.Sequential(
 )
 ```
 
-变压器中的隐藏层:GELU. CNN中的隐藏层:ReLU. 排序的输出层:软max. 退回的输出层:没有 (线性). 概率的输出层:sigmoid.就这样.从这些默认开始.只要有证据,才会改变它们.
+变压器 隐藏层使用 GELU,CNN 隐藏层使用 ReLU,分类输出层使用 Softmax,回归输出层不需要激活函数(线性),概率输出层使用 Sigmoid──就这些──从这些默认选择开始,有证据时才修改──
 
-如果您正在从零开始构建,您可能不会使用RNN. 如果您的RLU网络中神经元正在死亡,请切换到GELU. 除非您有特定的原因,就不要寻找Leaky ReLU.
+由于RNN和LSTM的隐藏状态使用TANH,门控用Sigmoid;但从零构建模型时,你大概不会再使用RNN──RLU网络中神经死亡,就转换为GELU──除非有特定的原因,否则不必选择泄漏的RLU:GELU能解决神经死亡问题,并提供更好的梯度流──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-activation-selector.md`-- 一个可重复使用的提示,帮助你选择任何架构的正确激活函数
+本课产出:
+- `outputs/prompt-activation-selector.md`提示词:可复用提示词,帮助你选择适合的激活函数
 
-## 运动
+## 练习(练习)
 
-1. 实现参数 ReLU (PReLU),其中负倾斜alpha是可学习的参数. 运行它在圆数据集上,并与固定的泄漏 ReLU 进行比较.
+1. 实现参数化 ReLU(参数化 ReLU,PReLU),让负半轴斜率 $\alpha$成为可学习参数. 在圆形数据集上训练,并与固定斜率的泄漏 ReLU 比较.
 
-2. 运行消失梯度实验,用50层而不是10层. 绘制每层的大小为sigmoid,tanh,ReLU和GELU. 在哪个层上每个激活的信号有效达到零?
+2. 将梯度消失实验从10层转换为50层――绘制Sigmoid、tanh、ReLU、GELU在各层的幅度――每个类型的激活函数的信号在哪个层实际接近零?
 
-3. 实现ELU (指数直线单位): elu(x) = x 如果 x > 0,alpha * (e^x - 1) 如果 x <= 0. 将其死神经元的速度与同一个网络上的 ReLU 进行比较.
+3. 实现指数线性单元:$x \gt 0$时 时间$\text{elu}(x) = x$没有任何$x \le 0$时为$\alpha (e^x - 1)$在同一网络上与RLU的死亡神经元比例相比.
 
-4. 建立一个在训练过程中运行的"梯度健康监测器":在每个阶段,计算每个层的平均梯度大小.
+4. 建成训练期间运行的梯度健康监测器:每轮计算各层的平均梯度幅度――任何层的梯度低于0.001或超过100时打印警告――
 
-5. 修改训练比较,以使用从01课时的XOR数据集而不是圆.哪个激活式在XOR上最快收缩?为什么这与圆结果不同?
+5. 修改训练与实验,使用第01 课 XOR 数据集替代圆形数据集――在 XOR 上最快的激活是什么?为什么与圆形数据集的结果不同?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Activation function | "The nonlinear part" | A function applied to each neuron's output that breaks linearity, enabling the network to learn nonlinear mappings |
-| Vanishing gradient | "Gradients disappear in deep networks" | Gradients shrink exponentially through layers when the activation's derivative is less than 1, making early layers untrainable |
-| Exploding gradient | "Gradients blow up" | Gradients grow exponentially through layers when the effective multiplier exceeds 1, causing unstable training |
-| Dead neuron | "A neuron that stopped learning" | A ReLU neuron whose input is permanently negative, producing zero output and zero gradient |
-| Sigmoid | "Squishes values to 0-1" | The logistic function 1/(1+e^-x), historically important but causes vanishing gradients in deep networks |
-| ReLU | "Clips negatives to zero" | max(0, x) -- the activation that made deep learning practical by preserving gradient magnitude |
-| GELU | "The transformer activation" | Gaussian Error Linear Unit, a smooth activation that weights inputs by their probability of being positive |
-| Swish/SiLU | "Self-gated ReLU" | x * sigmoid(x), discovered through automated search, used in EfficientNet |
-| Softmax | "Turns scores into probabilities" | Normalizes a vector of logits into a probability distribution where all values are in (0,1) and sum to 1 |
-| Leaky ReLU | "ReLU that doesn't die" | max(alpha*x, x) where alpha is small (0.01), preventing dead neurons by allowing small negative gradients |
-| Saturation | "The flat part of sigmoid" | Regions where an activation's derivative approaches zero, blocking gradient flow |
-| Logit | "The raw score before softmax" | The unnormalized output of the final layer before applying softmax or sigmoid |
+| 激活函数（Activation Function） | “非线性部分” | 应用于每个神经元输出的函数，打破线性关系，使网络能够学习非线性映射 |
+| 梯度消失（Vanishing Gradient） | “深层网络里的梯度消失了” | 激活函数导数小于 1 时，梯度逐层指数级缩小，导致早期层无法训练 |
+| 梯度爆炸（Exploding Gradient） | “梯度炸了” | 有效乘数超过 1 时，梯度逐层指数级增长，导致训练不稳定 |
+| 死亡神经元（Dead Neuron） | “停止学习的神经元” | 输入永久为负的 ReLU 神经元，输出与梯度均为零 |
+| S 形函数（Sigmoid） | “把值压到 0-1” | 逻辑函数 $1/(1+e^{-x})$，具有历史意义，但会导致深层网络梯度消失 |
+| 修正线性单元（ReLU） | “把负数截为零” | $\max(0, x)$，通过保留梯度幅度让深度学习变得实用的激活函数 |
+| 高斯误差线性单元（GELU） | “Transformer 的激活函数” | 按输入为正的概率对其加权的平滑激活函数 |
+| 自门控激活 / Sigmoid 线性单元（Swish/SiLU） | “自门控 ReLU” | $x \cdot \text{sigmoid}(x)$，通过自动搜索发现，用于 EfficientNet |
+| 归一化指数函数（Softmax） | “把分数变成概率” | 将 Logit 向量归一化为概率分布，每个值在 (0,1) 内且总和为 1 |
+| 泄漏修正线性单元（Leaky ReLU） | “不会死亡的 ReLU” | $\max(\alpha x, x)$，$\alpha$ 是小值（0.01），通过允许小的负向梯度防止神经元死亡 |
+| 饱和（Saturation） | “Sigmoid 平坦的部分” | 激活函数导数接近零的区域，会阻断梯度流 |
+| 未归一化分数（Logit） | “Softmax 前的原始分数” | 应用 Softmax 或 Sigmoid 之前，最后一层的未归一化输出 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 纳尔和希顿, "修改线性单位改善限制的博尔茨曼机器" (2010) - 引入ReLU的论文,并使深度网络的训练成为可能
-- 亨德里克斯和吉普尔, "高斯错误线性单位 (GELU) " (2016) -- 引入了变压器默认的激活函数
-- 拉马坎德兰等人",搜索激活函数" (2017) -- 使用自动搜索发现Swish,表明激活设计可以自动化
-- 格洛罗特和Bengio, "理解训练深度传输神经网络的难度" (2010) - 诊断消失/爆炸梯度的论文,并提出Xavier初始化
-- 善良的同事,Bengio, Courville,深度学习6.3章 (https://www.deeplearningbook.org/) -- 密集单位和激活功能的严格处理
+- 纳尔与希顿,修正线性单元改进受限玻尔兹曼机(修改直线单位改善限制的博尔茨曼机器) (2010):引入 ReLU、让深层网络能够训练的论文
+- 亨德里克斯与吉普尔,高斯误差线性单元(高斯错误线性单位 (GELU)) (2016):提出后成为变压器默认选择的激活函数
+- 通过自动搜索发现Swish,展示激活函数设计可以自动化
+- 格洛特与贝尼奥,理解深度前神经网络的训练困难 了解训练深度传输神经网络的难度) (2010):诊断梯度消失/爆炸并提出Xavier初始化的论文
+- 深度学习 (深度学习) 第6.3章 (https://www.deeplearningbook.org/):对隐藏单元和激活函数的严谨论述

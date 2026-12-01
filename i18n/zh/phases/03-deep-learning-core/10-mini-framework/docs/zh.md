@@ -1,116 +1,116 @@
-# 建立自己的迷你框架
+# 构建自己的迷你框架 (建立自己的迷你框架)
 
-> 你已经构建了神经元,层次,网络,背部,激活,损失函数,优化器,规范化,初始化和 LR 时间表.所有这些都是单独的部分.现在把它们连接在一起.不是 PyTorch.不是 TensorFlow.
+> 你已经构建了神经元,层,网络,反向传播,激活函数,损失函数,优化器,正则化,初始化和学习率调度,但它们仍然是独立的部件.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** All of Phase 03 (Lessons 01-09)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 03 前面的全部课程（第 01-09 课）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 构建一个完整的深度学习框架 (~500行),使用模块,线性,ReLU,Sigmoid,Dropout,BatchNorm,序列,损失函数,优化器和数据载体
-- 解释模块抽象 (前进,后退,参数) 和为什么需要切换火车/车辆模式
-- 将所有组件连接到一个工作训练循环中,训练一个4层网络的圆分类
-- 根据PyTorch的同等标准,将每个框架的组件映射到其内 (nn.Module, nn.Sequential, optim.Adam, DataLoader)
+- 构建完整的深度学习框架 (约500 行),包含模块,线性,ReLU,Sigmoid,Dropout,BatchNorm,序列,损失函数,优化器和数据载体
+- 解释模块 抽象(前进、后退、参数),以及为什么需要切换训练/评估模式
+- 连接所有组件到可运行的训练循环中,训练四层网络进行内外分类
+- 将框架各组件映射到PyTorch对应项 (n.Module、n.Sequential、optim.Adam、DataLoader)
 
-## 问题
+## 问题问题问题
 
-您有10个教训, 散布在不同的文件中.`Value`在这里有课程,在那里有训练循环,在另一个文件中进行重量初始化,在另一个文件中进行学习速度安排.
+十节课程的构建模块散在不同的文件中:`Value`类,那里有训练循环,权重初始化在另一个文件,学习率调度又在另一个处.
 
-鱼给你一个鱼.`nn.Module`现在`nn.Sequential`现在`optim.Adam`现在`DataLoader`光流给你一个训练循环模式,`keras.Layer`现在`keras.Sequential`现在`keras.optimizers.Adam`这些不是魔法,而是组织模式,使得网络可以定义,训练和评估,
+框架解决的就是这个问题.`nn.Module`,我知道.`nn.Sequential`,我知道.`optim.Adam`,我知道.`DataLoader`它们的训练循环模式.`keras.Layer`,我知道.`keras.Sequential`,我知道.`keras.optimizers.Adam`,它们不是魔法,而是组织模式,让你定义,训练,评估网络时,不必每次都重写连接逻辑.
 
-你将在python的500行中构建相同的东西.没有 numpy.没有外部依赖.一个可以定义任何输入网络的框架,用SGD或Adam训练它,批量数据,应用中断和批量正常化,使用任何激活,并计划学习速度.
+你将使用500 行Python 构建类似的东西――不用 numpy,没有外部依赖――这个框架可以定义任意前网络,使用SGD或Adam 训练,对数据分批,应用随机失活和批归结,使用任意激活函数,并调度学习率――
 
-当你完成时,你会明白你写作时发生了什么.`model = nn.Sequential(...)`你会明白为什么.`model.train()`其他`model.eval()`你会明白为什么.`optimizer.zero_grad()`你会理解所有这些,因为你构建了它们.
+完成后,你会准确理解在 PyTorch 中写下`model = nn.Sequential(...)`发生了什么,为什么存在`model.train()`和 `model.eval()`为什么?`optimizer.zero_grad()`你会理解所有的内容,因为它们都是你亲手构建的.
 
-## 概念
+## 概念:概念
 
-### 模块抽象
+### 模块抽象 (模块抽象)
 
-皮托尔奇的每一个层都继承了`nn.Module`模块有三个责任:
+鱼的每层都继承了`nn.Module`❖模块 有三项职责:
 
-1. **forward()**--计算给出的输出输入
-2. **parameters()**-- 返回所有可训练的重量
-3. **backward()**--计算梯度 (在 PyTorch 中由 autograd 处理,在我们的中明确)
+1. **forward()**根据输入计算输出
+2. **parameters()**返回所有可训练权重
+3. **backward()**根据"自动求导"的数据,我们显然实现了
 
-一个线性层是一个模块. 一个 ReLU 激活是一个模块. 一个放弃层是一个模块. 一个批量正常化层是一个模块. 他们都具有相同的接口.
+线性层是模块,ReLU 激活是模块,随机失活层是模块,批归化层也是模块――它们有相同的接口――
 
 ### 序列容器
 
-`nn.Sequential`链接模块. 前传:通过模块1,然后模块2,然后模块3. 倒传:逆链. 容器本身是一个模块 - 它有前(),参数(),和倒().这是复合模式:一个模块的序列本身是一个模块.
+`nn.Sequential`串联模块──前向传播时,数据依次经过模块1、模块2、模块3;反向传播时逆序处理──容器本身也是模块,也有前()、参数()、后(((((这是组合模式(复合模式):模块序列本身仍然是一个模块──
 
-### 训练与评估模式
+### 训练与评估模式 (训练与评估模式)
 
-排放器在训练期间随机对神经元进行零化,但在评估期间通过一切.`train()`其他`eval()`每个模块都有一个`training`旗.
+随时失活在训练时随时将神经置零,评估时全部放行――批归化在训练时用批统计,评估时用移动平均――`train()`和 `eval()`如何改变这些行为,每个模块都有`training`标志:
 
-### 优化器
+### 优化器(优化器)
 
-优化器使用其梯度更新参数.`param -= lr * grad`优化器不知道网络架构,它只能看到一个平坦的参数列表及其梯度.
+优化器根据梯度更新参数――SGD 执行`param -= lr * grad`优化器不知道网络架构,只能看到展平的参数及其梯度列表.
 
-### 数据载体
+### 数据加载器 (数据载体)
 
-批量是两个原因重要的.第一,你不能将整个数据集放在内存中,因为有很大的问题.第二,小型批量梯度下降提供了噪音,帮助逃离本地最小值.数据载体将数据分成批量,可在时代之间混合.
+批量有两个重要原因. 第一,大问题中,整个数据集无法一次装入内存. 第二,小批量梯度下降引入噪音,有助于逃离局部最小值.
 
-### 框架架构
+### 框架架构 (框架架构)
 
 ```mermaid
 graph TD
-    subgraph "Modules"
+    subgraph "模块（Modules）"
         Linear["Linear<br/>W*x + b"]
         ReLU["ReLU<br/>max(0, x)"]
         Sigmoid["Sigmoid<br/>1/(1+e^-x)"]
-        Dropout["Dropout<br/>random zero mask"]
-        BatchNorm["BatchNorm<br/>normalize activations"]
+        Dropout["Dropout<br/>随机置零掩码"]
+        BatchNorm["BatchNorm<br/>归一化激活值"]
     end
 
-    subgraph "Containers"
-        Sequential["Sequential<br/>chains modules"]
+    subgraph "容器（Containers）"
+        Sequential["Sequential<br/>串联模块"]
     end
 
-    subgraph "Loss Functions"
+    subgraph "损失函数（Loss Functions）"
         MSE["MSELoss<br/>(pred - target)^2"]
-        BCE["BCELoss<br/>binary cross-entropy"]
+        BCE["BCELoss<br/>二元交叉熵"]
     end
 
-    subgraph "Optimizers"
+    subgraph "优化器（Optimizers）"
         SGD["SGD<br/>param -= lr * grad"]
-        Adam["Adam<br/>adaptive moments"]
+        Adam["Adam<br/>自适应矩估计"]
     end
 
-    subgraph "Data"
-        DataLoader["DataLoader<br/>batching + shuffle"]
+    subgraph "数据（Data）"
+        DataLoader["DataLoader<br/>分批与打乱"]
     end
 
-    Sequential --> |"contains"| Linear
-    Sequential --> |"contains"| ReLU
-    Sequential --> |"forward/backward"| MSE
-    SGD --> |"updates"| Sequential
-    DataLoader --> |"feeds"| Sequential
+    Sequential --> |"包含"| Linear
+    Sequential --> |"包含"| ReLU
+    Sequential --> |"前向/反向传播"| MSE
+    SGD --> |"更新"| Sequential
+    DataLoader --> |"提供数据"| Sequential
 ```
 
-### 训练循环
+### 训练循环 (训练循环)
 
 ```mermaid
 sequenceDiagram
-    participant DL as DataLoader
-    participant M as Model
-    participant L as Loss
-    participant O as Optimizer
+    participant DL as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失（Loss）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
-        DL->>M: batch of inputs
-        M->>M: forward pass (layer by layer)
-        M->>L: predictions
-        L->>L: compute loss
-        L->>M: backward pass (gradients)
-        M->>O: parameters + gradients
-        O->>M: updated parameters
-        O->>O: zero gradients
+    loop 每个训练轮次
+        DL->>M: 一批输入
+        M->>M: 前向传播（逐层）
+        M->>L: 预测
+        L->>L: 计算损失
+        L->>M: 反向传播（梯度）
+        M->>O: 参数与梯度
+        O->>M: 更新后的参数
+        O->>O: 梯度清零
     end
 ```
 
-### 模块层次
+### 模块层级(模块层级)
 
 ```mermaid
 classDiagram
@@ -151,11 +151,11 @@ classDiagram
 gradient-clipping
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:模块基础类
+### 步骤1:模块基类(步骤1:模块基类)
 
-它们是每个层都实现的抽象界面.
+每层都必须实现抽象接口.
 
 ```python
 class Module:
@@ -178,9 +178,9 @@ class Module:
         self.training = False
 ```
 
-### 步骤2:线性层
+### 步骤2:线性层(步骤2:线性层)
 
-基本的构建块:存储重量和偏差,计算Wx+b向前,重量/输入梯度向后.
+基本构建模块──保存权重和偏置,前向计算 Wx + b,反向计算权重与输入梯度──
 
 ```python
 import math
@@ -227,9 +227,9 @@ class Linear(Module):
         return params
 ```
 
-### 步骤3:激活模块
+### 步骤 3:激活模块(步骤 3:激活模块)
 
-作为模块,每个模块都会缓存返回通行所需的东西.
+将 ReLU、Sigmoid 和 Tanh 实现为模块,每个缓存反向传播所需的信息.
 
 ```python
 class ReLU(Module):
@@ -274,9 +274,9 @@ class Tanh(Module):
         return [g * (1 - o * o) for g, o in zip(grad, self.output)]
 ```
 
-### 步骤4: 放弃模块
+### 步骤 4: 排放模块(步骤 4: 排放模块)
 
-随机零化元素在训练中. 量度剩余元素为1/(1-p) 所以预期值保持相同. 在评估期间没有任何效果.
+训练时随时将元素置零,剩余元素乘以1/(1-p) 以保持期望值不变――评估时不作任何处理――
 
 ```python
 class Dropout(Module):
@@ -297,9 +297,9 @@ class Dropout(Module):
         return [g * m for g, m in zip(grad, self.mask)]
 ```
 
-### 步骤5: 批量标准模块
+### 步骤 5:BatchNorm 模块(步骤 5:BatchNorm模块)
 
-调整激活到零的平均和单元变异,以每个特征在批量内. 保持评估模式的运行统计数据.
+对于每个特征沿着批量维度的激活值将归类为零平均值,单位方差,并维护评估模式的移动统计.
 
 ```python
 class BatchNorm(Module):
@@ -377,9 +377,9 @@ class BatchNorm(Module):
         return params
 ```
 
-### 步骤 6: 序列容器
+### 步骤 6: 序列容器(步骤 6: 序列容器)
 
-链接模块,向前向左向右,向后向右向左.
+串联模块,前向从左到右,反向从右到左.
 
 ```python
 class Sequential(Module):
@@ -414,9 +414,9 @@ class Sequential(Module):
             module.eval()
 ```
 
-### 步骤7:失去功能
+### 步骤 7:损失函数(步骤 7:损失函数)
 
-两元交叉值 (MSE) 和二元交叉值 (BINARY CROSS ENTROPY) 每个返回损失值,并提供退后值 (R) 返回梯度.
+均方误差 (MSE) 与二元交叉 (Binary Cross-Entropy) ⋅每回归损失值,并提供回归梯度的回归 (Returns) ⋅
 
 ```python
 class MSELoss:
@@ -455,9 +455,9 @@ class BCELoss:
         return grads
 ```
 
-### 步骤8:SGD和亚当优化器
+### 步骤 8:SGD与亚当 优化器(步骤 8:SGD和亚当优化器)
 
-两者都采用梯度来更新参数列表和重量.
+两者都收到参数列表,并根据梯度更新权重.
 
 ```python
 class SGD:
@@ -520,9 +520,9 @@ class Adam:
                 grad_container[i] = 0.0
 ```
 
-### 步骤9:数据载荷器
+### 步骤 9:数据载体 (DataLoader)
 
-通过分组数据,可选择地混每个时代.
+将数据分成批次,可选的每轮乱乱顺序.
 
 ```python
 class DataLoader:
@@ -546,9 +546,9 @@ class DataLoader:
         return (len(self.data) + self.batch_size - 1) // self.batch_size
 ```
 
-### 第十步:训练四层网络
+### 步骤 10:训练4层网络进行圆内外分类(步骤 10:训练4层网络圆分类)
 
-设定模型,选择输,选择优化器,运行训练循环.
+将所有内容连接起来:定义模型,选择损失,选择优化器,运行训练循环.
 
 ```python
 def make_circle_data(n=500, seed=42):
@@ -631,9 +631,9 @@ def train():
     return model, test_accuracy
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-这就是你刚刚建造的PyTorch相当型:
+下面是你刚刚构建的内容在 PyTorch 中实现等效果:
 
 ```python
 import torch
@@ -668,44 +668,44 @@ for epoch in range(100):
         test_predictions = model(test_inputs)
 ```
 
-结构相同.`Sequential`现在`Linear`现在`ReLU`现在`Sigmoid`现在`BCELoss`现在`Adam`现在`zero_grad`现在`backward`现在`step`现在`train`现在`eval`每个概念都单独地图. 区别在于 PyTorch 自动处理自动化 (不需要在每个模块中实现向后(),运行在GPU上,并且已经优化了多年.
+结构完全相同:`Sequential`,我知道.`Linear`,我知道.`ReLU`,我知道.`Sigmoid`,我知道.`BCELoss`,我知道.`Adam`,我知道.`zero_grad`,我知道.`backward`,我知道.`step`,我知道.`train`,我知道.`eval`△每个概念一个对应,区别在于 PyTorch 自动处理要求,无需在每个模块实现后退,支持GPU,并经历多年优化.
 
-现在,当你看到PyTorch代码时,你就知道每行发生了什么.
+现在你看了PyTorch代码,你就知道每行发生了什么.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-framework-architect.md`-- 用框架抽象设计神经网络架构的提示
+本课产出:
+- `outputs/prompt-framework-architect.md`简介:使用框架抽象设计 神经网络架构的提示词
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`SoftmaxCrossEntropyLoss`软max预测,计算交叉缩损失,处理复合反向传递. 在3级螺旋数据集上测试.
+1. 添加到更多类型`SoftmaxCrossEntropyLoss`类,对预测执行软max、计算交叉损失,并处理组合后的反向传播――在3类螺旋数据集上测试――
 
-2. 在优化器中实现学习速度规划:添加一个 `set_lr()`训练圆分类器使用加热+共数,并将其比较到常数LR.
+2. 在优化器实现学习率调度:添加`set_lr()`方法,接入第09课的余弦调度――使用预热加余弦训练圆内外分类器,与恒定学习率相比――
 
-3. 添加一个`save()`其他`load()`检查一个装载模型是否产生与原始相同的预测.
+3. 为序列添加`save()`和 `load()`方法将全部权重序列化到JSON文件并重新加载――验证加载后的模型与原模型预测一致――
 
-4. 在亚当优化器中实现体重减小 (L2规律化).`weight_decay`训练与衰变=0与衰变=0.01相比.
+4. 在亚当中实现权重减小 (L2 正则化),添加`weight_decay`参数,每步将重量向零缩小──比较衰变=0与衰变=0.01的训练──
 
-5. 取代每样本训练循环,使用适当的迷你批次梯度积累:在一批中所有样本中积累梯度,然后按批次大小划分,然后采取一个优化步骤.测量这是否改变了化速度.
+5. 用正确的小批量梯度累积替换样本训练循环:累积一批所有样本梯度,再除为批量大小,执行一次优化器更新.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Module | "A layer" | The base abstraction in a framework -- anything with forward(), backward(), and parameters() |
-| Sequential | "Stack layers in order" | A container that chains modules, applying them in sequence for forward and reverse for backward |
-| Forward pass | "Run the network" | Computing the output by passing input through each module in order |
-| Backward pass | "Compute gradients" | Propagating the loss gradient through each module in reverse to compute parameter gradients |
-| Parameters | "The trainable weights" | All values in the network that the optimizer can update -- weights and biases |
-| Optimizer | "The thing that updates weights" | An algorithm that uses gradients to update parameters, implementing SGD, Adam, or other rules |
-| DataLoader | "The thing that feeds data" | An iterator that splits a dataset into batches, optionally shuffling between epochs |
-| Training mode | "model.train()" | A flag that enables stochastic behavior like dropout and batch normalization with batch stats |
-| Evaluation mode | "model.eval()" | A flag that disables dropout and uses running statistics for batch normalization |
-| Zero grad | "Clear the gradients" | Resetting all parameter gradients to zero before computing the next batch's gradients |
+| 模块（Module） | “一个层” | 框架的基础抽象，任何具有 forward()、backward()、parameters() 的组件 |
+| 顺序容器（Sequential） | “按顺序堆叠层” | 串联模块的容器，前向依次应用，反向逆序应用 |
+| 前向传播（Forward Pass） | “运行网络” | 让输入按顺序经过各模块，计算输出 |
+| 反向传播（Backward Pass） | “计算梯度” | 将损失梯度逆序传过各模块，计算参数梯度 |
+| 参数（Parameters） | “可训练权重” | 网络中优化器可以更新的全部数值，包括权重和偏置 |
+| 优化器（Optimizer） | “更新权重的东西” | 使用梯度更新参数的算法，实现 SGD、Adam 或其他规则 |
+| 数据加载器（DataLoader） | “提供数据的东西” | 将数据集拆成批次的迭代器，可选地在各轮间打乱顺序 |
+| 训练模式（Training Mode） | “model.train()” | 启用随机失活等随机行为，以及使用批次统计的批归一化的标志 |
+| 评估模式（Evaluation Mode） | “model.eval()” | 关闭随机失活，让批归一化使用移动统计的标志 |
+| 梯度清零（Zero Grad） | “清除梯度” | 计算下一批梯度前，将全部参数梯度重置为零 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 帕斯克等人",PyTorch:一个强迫式风格,高性能深度学习图书馆" (2019) --描述PyTorch的设计决策的论文
-- 乔莱特, "Python,第二版" (2021) - 第3章涵盖Keras内部的模块/层抽象
-- 约翰逊,小DNN (https://github.com/tiny-dnn/tiny-dnn) --仅使用标题的C++深度学习框架,以理解框架内部内容
+- PyTorch:命令式风格的高性能深度学习库PyTorch:一个强迫风格,高性能深度学习图书馆)(2019):介绍 PyTorch 设计决策的论文
+- 乔莱特,Python 深度学习,第二版(Python 深度学习,第二版) (2021):第3章以相同模块/层抽象介绍 凯拉斯 内部机制
+- 约翰逊,小DNN (https://github.com/tiny-dnn/tiny-dnn):仅仅头文件的C++深度学习框架,可用于理解框架内部机制

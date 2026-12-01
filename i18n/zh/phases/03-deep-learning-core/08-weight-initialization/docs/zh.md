@@ -1,161 +1,161 @@
-# 体重初始化和训练稳定性
+# 权重初始化与训练稳定性 (重量初始化和训练稳定性)
 
-> 开始错误,训练永远不会开始.开始正确,50层训练就像3层一样顺利.
+> 开始的错误,训练根本无法开始.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions), Lesson 03.07 (Regularization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions），第 03.07 课（正则化，Regularization）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现零,随机,Xavier/Glorot和Kaiming/He初始化策略,并通过50层来测量其对激活大小的影响
-- 导出为什么Xavier init使用Var(w) = 2/(fan_in + fan_out) 和Kaiming使用Var(w) = 2/fan_in
-- 证明零初始化对称性问题,并解释为什么随机尺度本身是不够的
-- 匹配正确的初始化策略与激活函数:Xavier为sigmoid/tanh,Kaiming为ReLU/GELU
+- 实现零初始化、随机初始化、Xavier/Glorot 和 Kaiming/He初始化策略,测量它们对50层网络激活值幅度的影响
+- 推导Xavier初始化为何使用Var(w) = 2/(fan_in + fan_out),Kaiming为何使用Var(w) = 2/fan_in
+- 演示零初始化的对称性问题,解释为什么只有随机尺度还不够
+- 将初始化策略与激活函数正确配对:Sigmoid/tanh 用Xavier,ReLU/GELU 用Kaiming
 
-## 问题
+## 问题问题问题
 
-开始所有重量到零.什么都不会学习.每个神经元都计算出相同的函数,得到相同的梯度,并更新相同. 在1万个时代之后,你的512神经元隐藏层仍然是512副本的同一个神经元.你支付了512个参数,得到了1.
+训练后1万轮,512个神经元的隐藏层仍然是同一个神经元的512个副本――你付出了512个参数的价格,但只得到1个――
 
-激活器在网络中爆炸.在10层时,值达到1e15.在20层时,它们溢出到无限. 梯度以逆行走相同的轨迹.
+开始过大,激活值就会在网络中爆炸――到第十层,数值达到1e15;到第20层,溢出为无穷大――梯度会沿着相同轨道反向变化――
 
-根据随机尺寸的小小或大小,信号的速度会变得无限. "工作"和"破裂"之间的界限是薄薄.
+从标准正态分布随机初始化到3层网络能工作,到50层,信号则会塌到零或爆炸到无穷大,取决于随机尺寸略小或略大.
 
-开始重量是深度学习中最低估的决定. 建筑得到论文. 优化者得到博客帖子. 开始得到脚注.
+权重初始化 (权重初始化) 是深度学习中最被低估的决策.
 
-## 概念
+## 概念:概念
 
-### 象征问题
+### 对称性问题 (对称性问题)
 
-一层中的每个神经元都有相同的结构:乘以重量输入,添加偏差,应用激活.如果所有重量从相同的值开始 (零是极端情况),每个神经元计算出相同的输出.在后扩散过程中,每个神经元都会获得相同的梯度.在更新阶段,每个神经元都会变化相同的数量.
+同层的每个神经元结构相同:输入乘权重、加偏置、应用激活函数──如果所有权重初值相同 (零是极端情况),每个神经元输出相同,反向传播收到相同的梯度,更新步骤也改变相同的数值──
 
-你被困了.网络有数百个参数,但它们都在锁步上移动.这称为对称性,随机初始化是破解它的方法.每个神经元在重量空间的不同点开始,所以每个学习不同的特征.
+你被困在.网络有数百个参数,但它们都同步移动.这被称为对称性 (对称性),随机初始化是打破它的直接方法.
 
-随机性是网络运行的决定.
+随机数量决定了网络能否训练.
 
-### 通过层的变异传播
+### 方差的跨层传播 (通过层)
 
-考虑一个单层的风扇_in输入:
+考虑一个有粉丝_在一个输入的单层:
 
-```
-z = w1*x1 + w2*x2 + ... + w_n*x_n
-```
-
-如果每一个权力wi从一个变量 Var(w) 的分布中得到,并且每个输入 xi 变量 Var(x),输出变量是:
-
-```
-Var(z) = fan_in * Var(w) * Var(x)
+```math
+z = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n
 ```
 
-如果 Var(w) = 1 和 fan_in = 512,输出变量是输入变量的512x. 10 层后: 512 ^ 10 = 1.2e27.你的信号已经爆炸.
+如果每个权重$w_i$取自方差为$\mathrm{Var}(w)$分布,每个输入$x_i$差异的原因$\mathrm{Var}(x)$输出差为:
 
-如果 Var(w) = 0.001,输出差异每层缩小0.001 * 512 = 0.512 . 10 层后: 0.512 ^ 10 = 0.00013.你的信号已经消失.
-
-目标:选择Var(w) 以使Var(z) =Var(x).信号大小在各层保持一致.
-
-### 哈维尔/格洛罗初始化
-
-为了保持前进和后退的变异常态:
-
-```
-Var(w) = 2 / (fan_in + fan_out)
+```math
+\mathrm{Var}(z) = \text{fan}_{\text{in}} \cdot \mathrm{Var}(w) \cdot \mathrm{Var}(x)
 ```
 
-实际上,重量来自:
+青春$\mathrm{Var}(w) = 1$且$\text{fan}_{\text{in}} = 512$输出差为输入差的512x──经过10层:$512^{10} = 1.2 \times 10^{27}$信号已经爆炸了.
 
-```
-w ~ Uniform(-limit, limit)  where limit = sqrt(6 / (fan_in + fan_out))
-```
+青春$\mathrm{Var}(w) = 0.001$输出差距每层缩小为原来的$0.001 \cdot 512 = 0.512$经过10层:$0.512^{10} = 0.00013$信号已经消失了.
 
-或:
+目标是选择$\mathrm{Var}(w)$让$\mathrm{Var}(z) = \mathrm{Var}(x)$让信号幅度跨层保持恒定.
 
-```
-w ~ Normal(0, sqrt(2 / (fan_in + fan_out)))
-```
+### 维尔/格洛罗初始化
 
-这种方法是因为sigmoid和tanh大致是近零的线性,正确启动的激活活活在其中.
+为了使西格莫伊德和 激活推导了解法──要在前向和反向传播中都保持方差恒定:
 
-### 卡明/他初始化
-
-实际上,它是因为平均的输入中有一半是零的. 克萨维尔 init 没有考虑到这一点 - 它低估了所需的差异.
-
-他等人 (2015) 调整了公式:
-
-```
-Var(w) = 2 / fan_in
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}
 ```
 
-权重是从:
+实践中,权重采样自:
 
-```
-w ~ Normal(0, sqrt(2 / fan_in))
-```
-
-由于 ReLU 激活率为0.5x,其信号的速度会减少0.5x. 由于 50 层的数量:0.5^50 =8.8e-16.
-
-### 变压器启动
-
-其他类型的电源是GPT-2的.
-
-```
-x = x + sublayer(x)
+```math
+w \sim \text{Uniform}(-\text{limit}, \text{limit}) \quad \text{where } \text{limit} = \sqrt{\frac{6}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}
 ```
 
-每次加值增加了变量.在N残留层时,变量与N相对增长.GPT-2将残留层的重量缩小到1/sqrt(2N),其中N是层数.这使得积累的信号大小保持稳定.
+或是:
 
-没有这种扩展,剩余流将在126层注意力和输送前进块中无限增长.
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}\right)
+```
+
+这就是有效的,因为正确初始化的激活值位于零附近,而西格莫ид和在这里接近线性――经过数十层的差距仍然可以保持稳定――
+
+### 起/他初始化
+
+由于它会丢弃一半输出,所有的负值都变成零.
+
+他 (等人) 调整了公式:
+
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}}}
+```
+
+权重采样自:
+
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}}}}\right)
+```
+
+没有它,信号每层缩小到约0.5x,经过50层:$0.5^{50} = 8.8 \times 10^{-16}$起初化可以防止这种情况.
+
+### 变压器初始化(变压器启动)
+
+GPT-2 引入了另一种模式――残差连接 (残差连接) 剩余连接) 将每个子层的输出增加到其输入:
+
+```math
+x = x + \text{sublayer}(x)
+```
+
+每次加起来都会增加差距.$N$个残差层使方差按$N$比例增长:GPT-2将残差层重乘以$1/\sqrt{2N}$在其中$N$为数层,以保持累积信号幅度稳定.
+
+光电 (Llama 3(405B 参数,126 层) 使用类似方案──没有这种缩放,残差流──残差流) 经过126 层注意力与前块时,会无限增长──
 
 ```mermaid
 flowchart TD
-    subgraph "Zero Init"
-        Z1["Layer 1<br/>All weights = 0"] --> Z2["Layer 2<br/>All neurons identical"]
-        Z2 --> Z3["Layer 3<br/>Still identical"]
-        Z3 --> ZR["Result: 1 effective neuron<br/>regardless of width"]
+    subgraph "零初始化（Zero Init）"
+        Z1["第 1 层<br/>所有权重 = 0"] --> Z2["第 2 层<br/>所有神经元相同"]
+        Z2 --> Z3["第 3 层<br/>仍然相同"]
+        Z3 --> ZR["结果：无论宽度如何<br/>只有 1 个有效神经元"]
     end
 
-    subgraph "Xavier Init"
-        X1["Layer 1<br/>Var = 2/(fan_in+fan_out)"] --> X2["Layer 2<br/>Signal stable"]
-        X2 --> X3["Layer 50<br/>Signal stable"]
-        X3 --> XR["Result: Trains with<br/>sigmoid/tanh"]
+    subgraph "Xavier 初始化（Xavier Init）"
+        X1["第 1 层<br/>Var = 2/(fan_in+fan_out)"] --> X2["第 2 层<br/>信号稳定"]
+        X2 --> X3["第 50 层<br/>信号稳定"]
+        X3 --> XR["结果：Sigmoid/tanh<br/>可以训练"]
     end
 
-    subgraph "Kaiming Init"
-        K1["Layer 1<br/>Var = 2/fan_in"] --> K2["Layer 2<br/>Signal stable"]
-        K2 --> K3["Layer 50<br/>Signal stable"]
-        K3 --> KR["Result: Trains with<br/>ReLU/GELU"]
+    subgraph "Kaiming 初始化（Kaiming Init）"
+        K1["第 1 层<br/>Var = 2/fan_in"] --> K2["第 2 层<br/>信号稳定"]
+        K2 --> K3["第 50 层<br/>信号稳定"]
+        K3 --> KR["结果：ReLU/GELU<br/>可以训练"]
     end
 ```
 
-### 通过50层的激活大小
+### 激活值幅度在50层网络中 ((激活大小通过50层)
 
 ```mermaid
 graph LR
-    subgraph "Mean Activation Magnitude"
+    subgraph "平均激活值幅度"
         direction LR
-        L1["Layer 1"] --> L10["Layer 10"] --> L25["Layer 25"] --> L50["Layer 50"]
+        L1["第 1 层"] --> L10["第 10 层"] --> L25["第 25 层"] --> L50["第 50 层"]
     end
 
-    subgraph "Results"
-        R1["Random N(0,1): EXPLODES by layer 5"]
-        R2["Random N(0,0.01): Vanishes by layer 10"]
-        R3["Xavier + Sigmoid: ~1.0 at layer 50"]
-        R4["Kaiming + ReLU: ~1.0 at layer 50"]
+    subgraph "结果"
+        R1["随机 N(0,1)：到第 5 层爆炸"]
+        R2["随机 N(0,0.01)：到第 10 层消失"]
+        R3["Xavier + Sigmoid：第 50 层约为 1.0"]
+        R4["Kaiming + ReLU：第 50 层约为 1.0"]
     end
 ```
 
-### 选择正确的心灵
+### 选择正确的初始化 (选择正确的语句)
 
 ```mermaid
 flowchart TD
-    Start["What activation?"] --> Act{"Activation type?"}
+    Start["使用什么激活函数？"] --> Act{"激活类型？"}
 
-    Act -->|"Sigmoid / Tanh"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
-    Act -->|"ReLU / Leaky ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
-    Act -->|"GELU / Swish"| Kaiming2["Kaiming/He<br/>(same as ReLU)"]
-    Act -->|"Transformer residual"| GPT["Scale by 1/sqrt(2N)<br/>N = num layers"]
+    Act -->|"S 形函数（Sigmoid）/ 双曲正切（Tanh）"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
+    Act -->|"修正线性单元（ReLU）/ 泄漏 ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
+    Act -->|"高斯误差线性单元（GELU）/ Swish"| Kaiming2["Kaiming/He<br/>（与 ReLU 相同）"]
+    Act -->|"Transformer 残差"| GPT["乘以 1/sqrt(2N)<br/>N = 层数"]
 
-    Xavier --> Check["Verify: activation magnitudes<br/>stay between 0.5 and 2.0<br/>through all layers"]
+    Xavier --> Check["验证：所有层的激活值幅度<br/>始终保持在<br/>0.5 到 2.0 之间"]
     Kaiming --> Check
     Kaiming2 --> Check
     GPT --> Check
@@ -165,11 +165,11 @@ flowchart TD
 weight-init-variance
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:启动策略
+### 步骤 1:初始化策略(步骤 1:初始化策略)
 
-重量矩阵初始化四种方法.每个方法都返回了列表 (2D矩阵) 的列表,其中包含粉丝_在列和粉丝_出列.
+四种权重矩阵初始化方法──每种返回一个列表的列表,即扇_在列、扇_出 行的二维矩阵──
 
 ```python
 import math
@@ -194,9 +194,9 @@ def kaiming_init(fan_in, fan_out):
     return [[random.gauss(0, std) for _ in range(fan_in)] for _ in range(fan_out)]
 ```
 
-### 行动功能
+### 步骤 2:激活函数(步骤 2:激活函数)
 
-我们需要sigmoid,tanh,和ReLU,以测试每一个 init战略,
+需要Sigmoid、tanh 和 ReLU,来测试每种初始化和对应激活函数的组合.
 
 ```python
 def sigmoid(x):
@@ -212,9 +212,9 @@ def relu(x):
     return max(0.0, x)
 ```
 
-### 步骤3: 往前穿过50层
+### 步骤3:前向通过50层(步骤3:前进通过50层)
 
-通过深度网络传递随机数据,
+随时传输数据到深层网络,测量每个层次的平均激活值幅度.
 
 ```python
 def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
@@ -245,9 +245,9 @@ def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
     return layer_magnitudes
 ```
 
-### 第四步:实验
+### 步骤 4:实验(步骤 4:实验)
 
-运行所有组合:零 init,随机 N(0,1),随机 N(0,0.01),Xavier与 sigmoid,Xavier与 tanh,Kaiming与 ReLU.
+运行全部组合:零初始化、随机 N(0,1)、随机 N(0,0.01)、Xavier 配Sigmoid、Xavier 配 tanh、Kaiming 配 ReLU──打印关键层的幅度──
 
 ```python
 def run_experiment():
@@ -277,9 +277,9 @@ def run_experiment():
         print(row)
 ```
 
-### 步骤5:对称性示范
+### 步骤 5:对称性演示 (步骤 5:对称性演示)
 
-证明零 init产生相同的神经元.
+展示零初始化如何产生完全相同的神经元.
 
 ```python
 def symmetry_demo():
@@ -301,9 +301,9 @@ def symmetry_demo():
     print(f"  Effective parameters: 1 (not {len(weights) * len(weights[0])})")
 ```
 
-### 步骤 6: 层次大小报告
+### 步骤 6:逐层幅度报告 (步骤 6:层次大小报告)
 
-通过50层打印激活大小的视觉条图.
+打印可视化条形图,显示激活值经过50层时的幅度.
 
 ```python
 def magnitude_report(name, magnitudes):
@@ -320,9 +320,9 @@ def magnitude_report(name, magnitudes):
             print(f"  Layer {i+1:3d}: {bar} ({mag:.6f})")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-PyTorch 提供了以下功能:
+ PyTorch 提供以下内置函数:
 
 ```python
 import torch
@@ -339,45 +339,45 @@ nn.init.kaiming_normal_(layer.weight, nonlinearity='relu')
 nn.init.zeros_(layer.bias)
 ```
 
-当你打电话时`nn.Linear(512, 256)`由于PyTorch 已经做出了正确的选择,但是当你构建定制架构或更深入于20层时,你需要了解发生了什么,并可能取消默认的情况.
+调用`nn.Linear(512, 256)`时,PyTorch 默认使用Kaiming 均初始化――因此大多数简单网络能直接工作,PyTorch 已经替你做出正确的选择――但构建自定义架构或深度超过20层时,你需要理解具体过程,并可能覆盖默认值――
 
-对于变压器,HuggingFace模型通常处理其初始化.`_init_weights`现在,我们需要一个新的方法. GPT-2 的实现量度残余投影的1/sqrt ((N).如果你从零开始建造一个变压器,你需要自己添加这个.
+对于变压器,拥抱面孔的模型通常在`_init_weights`方法中处理初始化――GPT-2实现将残差投影乘以$1/\sqrt{N}$,如果从零构建变压器,就需要自己添加这个步骤.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-init-strategy.md`-- 提示诊断体重初始化问题,并建议正确的策略
+本课产出:
+- `outputs/prompt-init-strategy.md`诊断权重初始化问题并推正确策略的提示词
 
-## 运动
+## 练习(练习)
 
-1. 加入LeCun初始化 (Var = 1/fan_in,用于SELU激活).使用LeCun init + tanh进行50层实验,并将其与Xavier + tanh进行比较.
+1. 添加 LeCun 初始化($\mathrm{Var} = 1/\text{fan}_{\text{in}}$为了SELU 激活设计) ―― 用LeCun初始化+tanh 运行50层实验,与Xavier+tanh比较──
 
-2. 执行GPT-2残余扩展:在加入残余流之前,乘以1/sqrt ((2*N) 每层输出量.运行50层,无论是没有扩展,测量残余大小的增长速度.
+2. 实现GPT-2残差缩放:每层输出先乘以$1/\sqrt{2N}$部分运行有无缩小的50层网络,测量残差幅度增长速度.
 
-3. 创建一个"init健康检查"函数,它取网络层尺寸和激活类型,然后建议正确的初始化,并警告如果当前的 init会导致问题.
+3. 创建初始健康检查函数,接收网络各层次维度和激活类型,推正确初始化,并在当前初始化会出现问题时发出警告.
 
-4. 运行实验用fan_in = 16 vs fan_in = 1024. 克萨维尔和凯明适应fan_in,但随机 init没有. 显示"工作"和"断裂"之间的差距如何随着更大的层次扩大.
+4. 分别的$\text{fan} _{\text{in}} = 16$和 $\text{fan} _{\text{in}} = 1024$运行实验──Xavier 和 Kaiming 会适应风扇_in,随机初始化不会──展示层变大后,有效与失效之间的差距如何扩大──
 
-5. 实现直角初始化 (生成一个随机矩阵,计算其SVD,使用直角矩阵U).比较ReLU网络的Kaiming50层.
+5. 实现正交初始化(正方形初始化):生成随机矩阵,计算奇异值分解(SVD),使用正交矩阵 U。在50层 ReLU 网络上与Kaiming比较。
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Weight initialization | "Set starting weights randomly" | The strategy for choosing initial weight values that determines whether a network can train at all |
-| Symmetry breaking | "Make neurons different" | Using random initialization to ensure neurons learn distinct features instead of computing identical functions |
-| Fan-in | "Number of inputs to a neuron" | The number of incoming connections, which determines how input variance accumulates in the weighted sum |
-| Fan-out | "Number of outputs from a neuron" | The number of outgoing connections, relevant for maintaining gradient variance during backpropagation |
-| Xavier/Glorot init | "The sigmoid initialization" | Var(w) = 2/(fan_in + fan_out), designed to preserve variance through sigmoid and tanh activations |
-| Kaiming/He init | "The ReLU initialization" | Var(w) = 2/fan_in, accounts for ReLU zeroing half the activations |
-| Variance propagation | "How signals grow or shrink through layers" | The mathematical analysis of how activation variance changes layer by layer based on weight scale |
-| Residual scaling | "GPT-2's init trick" | Scaling residual connection weights by 1/sqrt(2N) to prevent variance growth through N transformer layers |
-| Dead network | "Nothing trains" | A network where poor initialization causes all gradients to be zero or all activations to saturate |
-| Exploding activations | "Values go to infinity" | When weight variance is too high, causing activation magnitudes to grow exponentially through layers |
+| 权重初始化（Weight Initialization） | “随机设置起始权重” | 选择初始权重值的策略，决定网络能否训练 |
+| 对称性破缺（Symmetry Breaking） | “让神经元不同” | 通过随机初始化确保神经元学习不同特征，而非计算相同函数 |
+| 扇入（Fan-in） | “神经元的输入数量” | 传入连接数，决定输入方差如何在加权和中累积 |
+| 扇出（Fan-out） | “神经元的输出数量” | 传出连接数，与反向传播中保持梯度方差有关 |
+| Xavier/Glorot 初始化（Xavier/Glorot Init） | “Sigmoid 的初始化” | $\mathrm{Var}(w) = 2/(\text{fan} _{\text{in}} + \text{fan} _{\text{out}})$，旨在使方差经过 Sigmoid 和 tanh 后保持不变 |
+| Kaiming/He 初始化（Kaiming/He Init） | “ReLU 的初始化” | $\mathrm{Var}(w) = 2/\text{fan}_{\text{in}}$，考虑 ReLU 将一半激活置零的影响 |
+| 方差传播（Variance Propagation） | “信号逐层如何增大或缩小” | 根据权重尺度分析激活方差如何逐层变化的数学方法 |
+| 残差缩放（Residual Scaling） | “GPT-2 的初始化技巧” | 将残差连接权重乘以 $1/\sqrt{2N}$，防止方差经过 $N$ 个 Transformer 层时增长 |
+| 死亡网络（Dead Network） | “完全训练不动” | 初始化不当导致全部梯度为零或全部激活饱和的网络 |
+| 激活爆炸（Exploding Activations） | “数值趋向无穷大” | 权重方差过高，使激活值幅度逐层指数级增长 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 格洛罗特和Bengio, "理解训练深度传输神经网络的难度" (2010) -- 哈维埃初始化论文与变异分析
-- 他等, "深入调整器" (2015) -- 引入了ReLU网络的凯明初始化
-- 拉德福德等人",语言模型是无监督多任务学习者" (2019) -- GPT-2 论文,其余规模化初始化
-- 密希金和马塔斯,"你需要的只是一个好的初步" (2016) - - 层次单元变异初始化,对分析公式的实验性替代
+- 格洛特与贝尼奥,理解深度前神经网络的训练困难
+- 他等,深入研究整流器(深入研究修补器) (2015):为 ReLU 网络提出Kaiming初始化
+- 拉德福德等,语言模型是无监督多任务学习者(语言模型是无监督多任务学习者) (2019):包含残差缩放初始化的GPT-2论文
+- 你只需要一个好的初始化 (你只需要一个好的初始化) (2016):逐层单位方差初始化,以经验方法替代解析公式

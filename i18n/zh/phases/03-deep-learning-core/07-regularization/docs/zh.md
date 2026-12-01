@@ -1,199 +1,207 @@
-# 规范化
+# 正则化(规律化)
 
-> 你的模型得到了99%的训练数据和60%的测试数据. 它记得而不是学习.规范化是你对复杂性征收的税收,
+> 模型在训练数据上达到99%,测试数据只有60%――它记住数据,而不是学会规则――正规化是对复杂性征收的税,迫使模型泛化――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现倒置缩放,L2体重衰减,批量正常化,层正常化和从零开始的RMSNorm
-- 测量火车测试精度差距,并通过规范化实验诊断过度适应
-- 解释为什么变压器使用LayerNorm而不是BatchNorm,以及为什么现代LLM更喜欢RMSNorm
-- 根据过度适应的严重性,应对正确的规范技术组合
+- 从零实现带反向缩放的随机失活 (Dropout)  L2 权重衰减,批量归化,层归化以及RMSNorm
+- 测量训练与测试准确率差距,通过正则化实验诊断过拟合(过度配合)
+- 解释变压器为什么使用LayerNorm而不是BatchNorm,以及现代LLM为什么更倾向于RMSNorm
+- 根据过度适应程度,正确的正规化技术组合
 
-## 问题
+## 问题问题问题
 
-网络具有足够的参数可以记住任何数据集.这不是假设的 - 张等人 (2017) 通过在图像网上训练标准网络随机标签证明了这一点.网络在完全随机标签任务上达到接近零的训练损失.他们记住了百万个随机输入输出对,没有学习的模式.训练损失是完美的.测试精度是零.
+参数足够多的神经网络可以记住任何数据集――这不是假设:张 等人(2017) 使用随机标签的 ImageNet 训练标准网络证明这一点――面对完全随机分配的标签,网络仍然达到接近零的训练损失――它们记住百万对没有任何可学规则的随机输入输出――训练损失完美,测试准确率为零――
 
-由于这种情况,GPT-3的训练组具有约500亿个代币. 随着这么多的参数,模型具有足够的能力来文字记住大量的训练数据. 如果没有规范化,它只会重新生成训练示例,而不是学习可通用模式.
+这就是过于适应的问题,模型越大,问题越严重――GPT-3有1750亿参数,训练集约有5000亿词元 (Token)――如此多参数足以逐字记住大量训练数据――没有正规化,它只会重复训练样本,而不是学习可普遍化的模式――
 
-训练性能和测试性能之间的差距是过度适应的差距. 每个技术都从不同的角度攻击了这个差距. 由于失效,网络不依赖任何一个神经元. 减肥可以防止任何体重变得过大. 批量正常化使损失景观平滑,使优化器发现更平坦,更可通用的最小值. 层正常化也会做同样的事情,但在批量正常化失败的情况下就能工作 (小批量,变长序列). 通过降低平均计算,RMSNorm可以更快10%. 每个技术都是简单的. 它们是记忆模型和概括模型之间的区别.
+训练表现与测试表现的差异是过于适应差距――本课程的每个技术都从不同的角度缩小了这一差距――随机失活迫使网络不依赖任何单个神经元,权重减轻防止单个权重过大――批量统一平滑损失曲面,让优化器找到更平坦的,更能泛化的最小值――层统一做类似的事情,但可以用于批量归值失效场景 (小批量,变长序列) ─RMSNorm 省掉均计算,速度再快10%――每个技术都是简单的,组合决定了模型记忆也在泛化.
 
-## 概念
+## 概念:概念
 
-### 过度适应的频谱
+### 过拟合谱系 (过拟合谱系)
 
-每个模型都在某个频谱上坐落,从不适合 (太简单无法捕捉模式) 到超适合 (太复杂以捕捉噪音).
+每个模型都位于不合适的谱系上. 理想位置在两者之间,正则化从一个端的超合适将模型推向那里.
 
 ```mermaid
 graph LR
-    Under["Underfitting<br/>Train: 60%<br/>Test: 58%<br/>Model too simple"] --> Good["Good Fit<br/>Train: 95%<br/>Test: 92%<br/>Generalizes well"]
-    Good --> Over["Overfitting<br/>Train: 99.9%<br/>Test: 65%<br/>Memorized noise"]
+    Under["欠拟合<br/>训练：60%<br/>测试：58%<br/>模型过于简单"] --> Good["拟合良好<br/>训练：95%<br/>测试：92%<br/>泛化良好"]
+    Good --> Over["过拟合<br/>训练：99.9%<br/>测试：65%<br/>记住了噪声"]
 
-    Dropout["Dropout"] -->|"Pushes left"| Over
-    WD["Weight Decay"] -->|"Pushes left"| Over
-    BN["BatchNorm"] -->|"Pushes left"| Over
-    Aug["Data Augmentation"] -->|"Pushes left"| Over
+    Dropout["随机失活（Dropout）"] -->|"向左推动"| Over
+    WD["权重衰减（Weight Decay）"] -->|"向左推动"| Over
+    BN["批归一化（BatchNorm）"] -->|"向左推动"| Over
+    Aug["数据增强（Data Augmentation）"] -->|"向左推动"| Over
 ```
 
-### 放弃
+### 随机失活 (车)
 
-在训练中,随机设置每个神经元的输出到零,概率为p.
+最简单的正规化技术,但有优雅的解释.$p$随时将每个神经元的输出设为零.
 
-```
-output = activation(z) * mask    where mask[i] ~ Bernoulli(1 - p)
-```
-
-网络必须学习冗余的表达,因为它无法预测哪些神经元将会有. 这阻止了共适应 - - 神经元学习依赖其他特定的神经元存在.
-
-综合解释:一个网络中N神经元和中断产生2^N可能的子网络 (每个神经元的组合都开放或关闭). 训练与中断约同时训练2^N子网络,每个分类在不同的小批量. 在测试时,你使用所有神经元 (没有放弃) 并将输出量量达 (1 - p) 来匹配训练期间预期的值. 这相当于平均2^N子网络的预测 - - 一个单个模型的巨大组.
-
-实际上,在训练期间使用扩展而不是测试 (反转放弃):
-
-```
-During training:  output = activation(z) * mask / (1 - p)
-During testing:   output = activation(z)   (no change needed)
+```math
+\text{output} = \text{activation}(z) \cdot \text{mask} \quad \text{where }\text{mask}[i] \sim \text{Bernoulli}(1 - p)
 ```
 
-这更干净,因为测试代码根本不需要知道退学.
+$p = 0.5$时,每次前向传播都有一半神经元被置于零.网络无法预测哪些神经元可用,因此必须学习冗余表示.
 
-默认故障率:变压器的p = 0.1,MLP的p = 0.5 ,CNN的p = 0.2-0.3.
+集成 集 解释:含$N$个神经元并使用随机失活的网络有$2^N$个可能的子网络,对应神经元开放或关闭的每种组合.$2^N$个子网络,每个使用不同小批量――测试时使用全部神经元(不随时失活),将输出乘以$(1 - p)$匹配训练期间的期望值.$2^N$个子网络的预测,用一个模型得到了巨大的集成.
 
-### 体重减退 (L2规律化)
+实践中,在训练时而不是测试时进行缩放,称为反向随机失活 (反向失活):
 
-增加所有权重的平方大小:
-
-```
-total_loss = task_loss + (lambda / 2) * sum(w_i^2)
-```
-
-规律化术语的梯度是lambda * w. 这意味着每一步,每个重量都缩小到零的比例.大重量受到更多的惩罚.模型被推向没有单个重量主导的解决方案.
-
-为什么这有助于通用化:超级适应型号往往具有大重量,这会在训练数据中放大噪音.体重衰减使重量保持小,从而限制了模型的有效能力,迫使其依赖于强,可通用的特性而不是记忆的奇怪.
-
-果超值控制强度.
-
-- 转变器的 AdamW 0.01
-- 对于CNN电视台的SGD,
-- 0.1 适合重量超级型号
-
-根据第06课中所述,体重减轻和L2规则化在SGD中相当,但在亚当中不是.
-
-### 批量正常化
-
-在将其传递到下一个层之前,将每个层的输出正常化在迷你批量中.
-
-对于某个层中的小型激活:
-
-```
-mu = (1/B) * sum(x_i)           (batch mean)
-sigma^2 = (1/B) * sum((x_i - mu)^2)   (batch variance)
-x_hat = (x_i - mu) / sqrt(sigma^2 + eps)   (normalize)
-y = gamma * x_hat + beta        (scale and shift)
+```math
+\begin{aligned}
+\text{During training:} \quad & \text{output} = \text{activation}(z) \cdot \text{mask} / (1 - p) \\
+\text{During testing:} \quad & \text{output} = \text{activation}(z) \quad \text{(no change needed)}
+\end{aligned}
 ```
 
-没有它们,你将迫使每个层的输出变化为零平均单位变化,这可能不是网络想要的.
+试码完全不必知道随机失活的存在.
 
-**Training vs inference split:**在训练期间,mu和sigma来自当前的迷你批量.在推断过程中,你使用训练期间积累的运行平均值 (动力率为0.1的指数,即90%旧 +10%新).
+默认比例:变压器 为 p = 0.1,MLP 为 p = 0.5,CNN 为 p = 0.2-0.3──失活比例越高,正则化越强,欠拟合风险也越高──
 
-现在还有人讨论 BatchNorm 为什么工作. 原文声称它减少了"内部变量转移" (随着早期层更新而变化的层输入分布). 桑图尔卡等 (2018) 显示了这种解释是错误的. 实际原因是,BatchNorm使损失景观更加平滑. 梯度更具预测性,利普斯奇特常数更小,优化器可以安全地采取更大的步骤. 这就是为什么BatchNorm允许你使用更高的学习率,
+### 权重减,L2 正则化(体重减退 (L2规律化))
 
-批量规则有一个基本的局限性:它取决于批量统计.在批量大小1时,平均和差异是无意义的.在小批量 (<32),统计数据是噪音和损伤性能.这对于对象检测 (记忆限制批量大小) 和语言建模 (测序长度不同的地方) 等任务来说很重要.
+转损中加入所有权重幅度的平方:
 
-### 层正常化
-
-标准化在各个特征上,而不是在整个批量上.
-
-```
-mu = (1/D) * sum(x_j)           (feature mean)
-sigma^2 = (1/D) * sum((x_j - mu)^2)   (feature variance)
-x_hat = (x_j - mu) / sqrt(sigma^2 + eps)
-y = gamma * x_hat + beta
+```math
+\text{total\_loss} = \text{task\_loss} + \frac{\lambda}{2} \sum_i w_i^2
 ```
 
-变压器使用LayerNorm而不是 BatchNorm.序列的长度可变,批量大小通常很小 (或在生成过程中是1),训练和推断之间的计算是相同的.
+正则化项的梯度为$\lambda w$,因此每一步都将每个权重缩小到零,缩小与自身幅相比.
 
-在变压器中,LayerNorm应在每一个自我注意区块和每一个输送前进区块 (后LN) 后或之前 (前LN,更稳定于训练).
+这有助于泛化,因为过量化模型往往使用大权重增加训练数据中的噪音.权重减轻让权重保持较小,限制模型的有效容量,迫使它依赖于稳健的可泛化的特征,而不是记住的特殊细节.
 
-### 标准
+超参数$\lambda$控制强度,典型值为:
 
-没有平均减小的LayerNorm. 张和森尼里希 (2019) 提出.
+- 变压器 使用 AdamW 时为 0.01
+- 美国广播公司
+- 严重过拟合模型为0.1
 
+根据第06课所述,权重减轻与L2正则化在 SGD 中等价,在亚当中不等价.
+
+### 批归一化(批量正常化)
+
+将每个层的输出沿小批量维度归结,再传递给下层.
+
+对于某层的一个小批量激活值:
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{B} \sum_i x_i && \text{(batch mean)} \\
+\sigma^2 &= \frac{1}{B} \sum_i (x_i - \mu)^2 && \text{(batch variance)} \\
+\hat{x} &= \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}} && \text{(normalize)} \\
+y &= \gamma \hat{x} + \beta && \text{(scale and shift)}
+\end{aligned}
 ```
-rms = sqrt((1/D) * sum(x_j^2))
-y = gamma * x / rms
+
+甘玛和贝塔是可学习的参数,允许网络在最优方案需要时撤销归化.没有它们,就等于强制每层输出平均值为零,方差为一,而这不一定符合网络需求.
+
+**训练与推理的区别：**训练时,$\mu$和 $\sigma$根据目前小批量;推理时,使用训练中累积的移动平均势 = 0.1 的指数移动平均,即90% 旧值加 10% 新值)
+
+据原稿称它减少了内部协变量偏移 (Internal Covariate Shift) ,即早期层更新时后层输入分布的变化――Santurkar等[3],2018年,表明这种解释是错误的.实际原因是,BatchNorm使损失曲面更平滑:梯度更有预测性,Lipschitz 常数更小,优化器可以安全地迈进更大的步骤.
+
+批量有根本局限性:依赖批次统计.批量大小为1 时,平均值和方差没有意义;小批量<32) 时,统计噪音会损害性能.
+
+### 层归一化 (层正常化)
+
+根据特征维度而不是批量维度归结.
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{D} \sum_j x_j && \text{(feature mean)} \\
+\sigma^2 &= \frac{1}{D} \sum_j (x_j - \mu)^2 && \text{(feature variance)} \\
+\hat{x} &= \frac{x_j - \mu}{\sqrt{\sigma^2 + \epsilon}} \\
+y &= \gamma \hat{x} + \beta
+\end{aligned}
 ```
 
-没有平均计算,没有beta参数.观察:LayerNorm中重中心化 (平均减小) 对模型的性能贡献很少,但成本计算.删除它会带来同样的精度,大约10%的总成本.
+$D$是特征维度. 每个样本独立归结,不依赖批量大小. 这就是变压器使用LayerNorm而不是BatchNorm的原因.序列长度变化,批量往往很小.
 
-,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+变压器中层Norm可以放在每个自注意力块和前块之后  进后块,也可以放在之前 预LN,训练更稳定) 』
 
-### 规范化比较
+### 均方根归归一化 (RMSNorm)
+
+张与森里奇 (Zhang & Sennrich) 提出的"平均值不减"标准.
+
+```math
+\begin{aligned}
+\text{rms} &= \sqrt{\frac{1}{D} \sum_j x_j^2} \\
+y &= \gamma \cdot \frac{x}{\text{rms}}
+\end{aligned}
+```
+
+仅仅已――不计算平均值,也没有beta参数――观察表明,LayerNorm的重新存在――减平均值) 对模型性能的贡献很小,但消耗计算――移除它,可以保持准确率,同时减少约10%的开销――
+
+们的们都在们的们中,们的们都在们的们中,们的们都在们的们中,们的们在们的们中,们的们在们的们中,们的们在们的们中,们的们在们的们中,们的们在们的们中,们的们在们的们中,们的们在们中,们的们在们中,们的们在们中,们的们在们中,们的们在们中,们的们在们中,们在们的们中,们的们在们中,们的们在们中,们的们在们中,们的们在们中,们的们在们中,们的们的们在们中,们的们的们的们.
+
+### 归一化对比 (正常化比较)
 
 ```mermaid
 graph TD
-    subgraph "Batch Normalization"
-        BN_D["Normalize across BATCH<br/>for each feature"]
-        BN_S["Batch: [x1, x2, x3, x4]<br/>Feature 1: normalize [x1f1, x2f1, x3f1, x4f1]"]
-        BN_P["Needs batch > 32<br/>Different train vs eval<br/>Used in CNNs"]
+    subgraph "批归一化（Batch Normalization）"
+        BN_D["对每个特征<br/>沿批量维度归一化"]
+        BN_S["批次：[x1, x2, x3, x4]<br/>特征 1：归一化 [x1f1, x2f1, x3f1, x4f1]"]
+        BN_P["需要批量 > 32<br/>训练与评估不同<br/>用于 CNN"]
     end
-    subgraph "Layer Normalization"
-        LN_D["Normalize across FEATURES<br/>for each sample"]
-        LN_S["Sample x1: normalize [f1, f2, f3, f4]"]
-        LN_P["Batch-independent<br/>Same train vs eval<br/>Used in Transformers"]
+    subgraph "层归一化（Layer Normalization）"
+        LN_D["对每个样本<br/>沿特征维度归一化"]
+        LN_S["样本 x1：归一化 [f1, f2, f3, f4]"]
+        LN_P["不依赖批量<br/>训练与评估相同<br/>用于 Transformer"]
     end
-    subgraph "RMS Normalization"
-        RN_D["Like LayerNorm<br/>but skip mean subtraction"]
-        RN_S["Just divide by RMS<br/>No centering"]
-        RN_P["10% faster than LayerNorm<br/>Same accuracy<br/>Used in LLaMA, Mistral"]
+    subgraph "均方根归一化（RMS Normalization）"
+        RN_D["类似 LayerNorm<br/>但不减去均值"]
+        RN_S["只除以均方根（RMS）<br/>不居中"]
+        RN_P["比 LayerNorm 快 10%<br/>准确率相同<br/>用于 LLaMA、Mistral"]
     end
 ```
 
-### 数据增长作为规范化
+### 用数据增强进行正则化 (数据增长作为规则化)
 
-转换训练输入,同时保留标签:
+不修改模型,而是修改数据.
 
-- 图像:随机收获,翻转,旋转,颜色动,切割
-- 文字:代名词的替代,回译,随机删除
-- 音频:时间延伸,音调转移,噪音增加
+- 图像:随机剪切翻转转转色动随机遮 (随机剪切)
+- 文本:同义词替换、回译(Back-Translation)、随机删除
+- 音频:时间拉伸、音高偏移、添加噪音
 
-效果与规律化相同:它增加了训练集的实际尺寸,使得模型更难记住特定的例子.只能在原始形式中看到每个图像的模型只能记住它.看到每个图像的50个增强版本的模型被迫学习不变结构.
+效果与正规化相同:增加训练集的有效大小,使模型更难记住特定样本――只见过每张图像原始形态的模型可以记住它;见过每张图像的50个增强版本的模型,则被迫学习不变的结构――
 
-### 早期停止
+### 早停 (早停)
 
-最简单的调节剂:在验证损失开始增加时停止训练.模型尚未过度适应.实际上,您每一个时代都会跟踪验证损失,保存最好的模型,并继续训练,以实现"耐心"窗口 (通常5-20个时代).如果验证损失在耐心窗口内没有改善,您就会停止和加载最好的保存模型.
+最简单的正则化方法:验证损失开始上升时停止训练,此时模型尚未过于适合.
 
-### 什么时候应用
+### 何时使用什么方法(何时应用什么)
 
 ```mermaid
 flowchart TD
-    Gap{"Train-test<br/>accuracy gap?"} -->|"> 10%"| Heavy["Heavy regularization"]
-    Gap -->|"5-10%"| Medium["Moderate regularization"]
-    Gap -->|"< 5%"| Light["Light regularization"]
+    Gap{"训练与测试<br/>准确率差距？"} -->|"> 10%"| Heavy["强正则化"]
+    Gap -->|"5-10%"| Medium["中等正则化"]
+    Gap -->|"< 5%"| Light["轻度正则化"]
 
-    Heavy --> D5["Dropout p=0.3-0.5"]
-    Heavy --> WD2["Weight decay 0.01-0.1"]
-    Heavy --> Aug["Aggressive data augmentation"]
-    Heavy --> ES["Early stopping"]
+    Heavy --> D5["随机失活 p=0.3-0.5"]
+    Heavy --> WD2["权重衰减 0.01-0.1"]
+    Heavy --> Aug["强数据增强"]
+    Heavy --> ES["早停"]
 
-    Medium --> D3["Dropout p=0.1-0.2"]
-    Medium --> WD1["Weight decay 0.001-0.01"]
-    Medium --> Norm["BatchNorm or LayerNorm"]
+    Medium --> D3["随机失活 p=0.1-0.2"]
+    Medium --> WD1["权重衰减 0.001-0.01"]
+    Medium --> Norm["批归一化或层归一化"]
 
-    Light --> D1["Dropout p=0.05-0.1"]
-    Light --> WD0["Weight decay 1e-4"]
+    Light --> D1["随机失活 p=0.05-0.1"]
+    Light --> WD0["权重衰减 1e-4"]
 ```
 
 ```figure
 l2-regularization
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:放弃 (列车和Eval模式)
+### 步骤1:随机失活,训练与评估模式(步骤1:放弃 (火车和Eval模式))
 
 ```python
 import random
@@ -230,7 +238,7 @@ class Dropout:
         return grads
 ```
 
-### 步骤2:L2体重衰减
+### 步骤 2:L2 权重减小(步骤 2:L2 体重衰减)
 
 ```python
 def l2_regularization(weights, lambda_reg):
@@ -243,7 +251,7 @@ def l2_gradient(weights, lambda_reg):
     return [lambda_reg * w for w in weights]
 ```
 
-### 步骤3:批量正常化
+### 步骤3:批归一化(步骤3:批量正常化)
 
 ```python
 class BatchNorm:
@@ -293,7 +301,7 @@ class BatchNorm:
         return output
 ```
 
-### 步骤4: 层正常化
+### 步骤 4:层归一化(步骤 4:层正常化)
 
 ```python
 class LayerNorm:
@@ -316,7 +324,7 @@ class LayerNorm:
         return output
 ```
 
-### 步骤5:RMSNorm
+### 步骤 5:RMSNorm(步骤 5:RMSNorm)
 
 ```python
 class RMSNorm:
@@ -333,7 +341,7 @@ class RMSNorm:
         return output
 ```
 
-### 第六步: 训练,不定期训练
+### 步骤 6:有没有规则化的训练对比 (步骤 6: 训练与没有规则化)
 
 ```python
 def sigmoid(x):
@@ -437,9 +445,9 @@ class RegularizedNetwork:
         return history
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-PyTorch提供了所有正常化和规律化的模块:
+皮托奇将为模块提供所有归化和正规化方法:
 
 ```python
 import torch
@@ -464,9 +472,9 @@ model.eval()
 out_test = model(torch.randn(1, 784))
 ```
 
-其他`model.train()`现在,`model.eval()`切换关键. 它将停机关关闭/关闭开关,并告诉BatchNorm使用批量统计与运行统计. 忘记`model.eval()`测试精度会随机波动,因为中断仍然活跃,而BatchNorm正在使用迷你批量统计数据.
+`model.train()`现在,`model.eval()`切换至关重要――它随着失活的时间开启或关闭,并告诉BatchNorm 使用批次统计还是移动统计――推理前忘记`model.eval()`是深度学习最常见的错误之一:随机失活仍然有效,BatchNorm 仍然使用小批量统计,测试准确率会随机波动.
 
-对于变压器来说,模式不同:
+变压器的模式不同:
 
 ```python
 class TransformerBlock(nn.Module):
@@ -490,43 +498,43 @@ class TransformerBlock(nn.Module):
         return x
 ```
 
-没有什么变压器,没有什么变压器.
+使用LayerNorm而不是BatchNorm,随机失活为p=0.1而不是p=0.5──这些是变压器的默认配置──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-regularization-advisor.md`-- 提示诊断过度适应,并建议正确的规范化策略
+本课产出:
+- `outputs/prompt-regularization-advisor.md`诊断过拟合并推合适正规化策略的提示词
 
-## 运动
+## 练习(练习)
 
-1. 实现2D数据的空间放弃:而不是放弃单个神经元,放弃整个功能道.通过将连续特征的组作为道和放弃整个组来模拟这一点.将火车测试差距与圆数据集中的标准放弃相比较,以 hidden_size=32.
+1. 为二维实现空间随机失活 (Spaceal Dropout):不丢弃单个神经元,而是丢弃整个特征通道――将连续特征分组视为通道,整个组丢弃来模拟它――在隐藏_size=32的圆形数据集网络上,与标准随机失活比较训练测试差距――
 
-2. 执行从05课开始的标签滑滑,并与从本课结束的排行. 训练有四个配置:没有,只放弃,只放标. 测量每个列车测试的最终精度差距.哪个组合给出最小的差距?
+2. 练习四种配置:两种都不用,只用随机失活,只用标签平滑,两种都用.测量每种配置的最终训练测试准确率差距,哪种组合最小?
 
-3. 在隐藏层和您的圆数据集网络中的激活之间添加一个BatchNorm层. 在学习率0.01,0.05和0.1的情况下与 BatchNorm一起和没有 BatchNorm一起训练.
+3. 在圆形数据集网络的隐藏层和激活函数之间添加BatchNorm 层――分别进行没有BatchNorm 的训练 0.01、0.05、0.1 的学习率――在普通网络发散的较高学习率下,BatchNorm 应仍然能够稳定训练――
 
-4. 执行早期停止:每个时代追踪测试损失,节省最佳权重,并在20个时代内测试损失未改善时停止.运行规律化网络1000个时代.报告哪个时代具有最佳测试精度,以及您节省了多少个计算时代.
+4. 实现早停:每轮追踪测试损失,保存最佳权重,连续20轮测试损失未改善就停止――让正规化网络最多运行1000轮,报告哪个轮测试准确率最好,以及节省了多少轮计算――
 
-5. 根据4层网络 (不仅是2) 的LayerNorm与RMSNorm比较. 启动两者均重量. 训练200个时代,并对比最后的精度,训练速度 (时间每时代),和梯度大小在第一层. 检查RMSNorm是更快的与相同的精度.
+5. 在4层而不是仅2层的网络中,使用相同权重的初始化,训练200轮,比较最终准确率,训练速度,以及第一层梯度幅度,验证RMSNorm在准确率相同的情况下更快.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Model memorized the data" | When a model's training performance significantly exceeds its test performance, indicating it learned noise rather than signal |
-| Regularization | "Preventing overfitting" | Any technique that constrains model complexity to improve generalization: dropout, weight decay, normalization, augmentation |
-| Dropout | "Random neuron deletion" | Zeroing random neurons during training with probability p, forcing redundant representations; equivalent to training an ensemble |
-| Weight decay | "L2 penalty" | Shrinking all weights toward zero by subtracting lambda * w at each step; penalizes complexity through weight magnitude |
-| Batch normalization | "Normalize per batch" | Normalizing layer outputs across the batch dimension using batch statistics during training and running averages during inference |
-| Layer normalization | "Normalize per sample" | Normalizing across features within each sample; batch-independent, used in transformers where batch size varies |
-| RMSNorm | "LayerNorm without the mean" | Root mean square normalization; drops the mean subtraction from LayerNorm for 10% speedup with equal accuracy |
-| Early stopping | "Stop before overfit" | Halting training when validation loss stops improving; the simplest regularizer, often used alongside others |
-| Data augmentation | "More data from less" | Transforming training inputs (flip, crop, noise) to increase effective dataset size and force invariance learning |
-| Generalization gap | "Train-test split" | The difference between training and test performance; regularization aims to minimize this gap |
+| 过拟合（Overfitting） | “模型记住了数据” | 训练表现明显高于测试表现，表明学到了噪声而非信号 |
+| 正则化（Regularization） | “防止过拟合” | 通过限制模型复杂度改善泛化的技术，包括随机失活、权重衰减、归一化和增强 |
+| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 $p$ 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
+| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 $\lambda w$，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
+| 批归一化（Batch Normalization） | “按批次归一化” | 沿批量维度归一化层输出，训练用批次统计，推理用移动平均 |
+| 层归一化（Layer Normalization） | “按样本归一化” | 在每个样本内沿特征归一化，不依赖批量，用于批量大小可变的 Transformer |
+| 均方根归一化（RMSNorm） | “不算均值的 LayerNorm” | 移除 LayerNorm 的减均值步骤，准确率相同且速度提升 10% |
+| 早停（Early Stopping） | “过拟合前停止” | 验证损失停止改善时终止训练，是最简单的正则化方法，常与其他方法并用 |
+| 数据增强（Data Augmentation） | “少量数据变更多” | 变换训练输入（翻转、裁剪、噪声），增加有效数据集大小并迫使模型学习不变性 |
+| 泛化差距（Generalization Gap） | “训练测试分割” | 训练与测试表现之间的差异，正则化旨在最小化这一差距 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 斯里瓦斯塔瓦等人",脱离:防止神经网络过度适应的简单方法" (2014) - - 带有组合解释和广泛的实验的原始脱离论文
-- 伊夫夫和谢杰迪, "批量正常化:通过减少内部变量转移加速深度网络培训" (2015) -- 介绍了BatchNorm及其培训程序,这是最受引用的深度学习论文之一
-- 张和森里希,"根中方层正常化" (2019) -- 显示RMSNorm与LayerNorm的准确性相匹配,计算量减少; LLaMA和Mistral采用
-- 张等人",理解深度学习需要重新思考通用化" (2017) -- 展示神经网络能够记住随机标签的具有里程碑意义的论文,挑战了传统的通用化观点
+- 随机失活:防止神经网络过拟合的简单方法 (Dropout:一个简单的方法来防止神经网络过适应)
+- 通过减少内部协变量偏移加速深层网络训练 (Ioffe 与 Szegedy,批归一化:通过减少内部协变量偏移加速深层网络训练) 
+- 张与森利奇,均方根层归归一化(根中方层正常化) (2019):表明RMSNorm 以更少计算匹配层Norm 准确率,已被LLaMA 和 Mistral 采用
+- 张等,理解深度学习需要重新思考泛化(理解深度学习需要重新思考通用化) (2017):展示神经网络能记住随机标签的里程碑论文,挑战传统泛化观念

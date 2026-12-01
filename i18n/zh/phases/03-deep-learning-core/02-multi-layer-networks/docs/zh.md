@@ -1,53 +1,53 @@
-# 多层网络和前行通行
+# 多层网络与前向传播 (多层网络和前进通行)
 
-> 一个神经元画出一个线,堆叠它们,你可以画任何东西.
+> 一个神经画一条直线. 将它们堆叠起来,就能画出任意的形状.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 01 (Math Foundations), Lesson 03.01 (The Perceptron)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 01（数学基础，Math Foundations），第 03.01 课（感知机，The Perceptron）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 创建一个多层网络从零开始,使用一个完整的前进传输的层和网络类
-- 通过网络的每个层进行跟踪矩阵尺寸,并确定形状不匹配
-- 解释如何堆叠非线性激活使网络能够学习曲线决策界限
-- 使用手调sigmoid权重的2-2-1架构解决XOR问题
+- 从零构建包含层和网络类型的多层网络,执行完整的前向传播(前进通行)
+- 追踪网络各层矩阵维度,识别形状不匹配问题
+- 解释堆叠非线性激活如何使网络学会曲的决策边界(决策边界)
+- 使用手动调整 sigmoid 权重的 2-2-1 架构解决XOR 问题
 
-## 问题
+## 问题问题问题
 
-一个神经元就是一个线条抽.就这样. 一条直线通过数据.人工智能的每一个真正的问题 - - 识别图像,语言理解,玩GO - - 都需要曲线.
+单个神经元只能画线,仅仅是这样:在数据中画一条直线.AI中实际的问题,包括图像识别,语言理解和下围棋,都需要曲线.
 
-1969年,明斯基和帕珀特证明了这种限制是致命的:单层网络不能学习XOR.不是"努力学习" - - 数学上不能.XOR真相表在一边放置[0,1]和[1,0],在另一边放置[0,0]和[1,1].没有单一线分离它们.
+1969年,明斯基和帕珀证明了这一局限的致命性:单层网络无法学会XOR──不是难以学会,而在数学上是不可能──XOR真值表将[0,1]和 [1,0]归类为一类,将 [0,0]和 [1,1]归类为另一类,没有一条直线能分开它们──
 
-这导致了超过十年的神经网络资金被削减. 后来看,解决方案很明显:停止使用一个层. 堆叠神经元成层. 让第一层将输入空间切割成新功能,让第二层将这些功能结合成决策,没有单一线可以做出的.
+这使神经网络研究资助中断了十多年. 后看,解决方法很明显:不再仅仅是使用一个层,而是将神经堆积成多层.
 
-这堆是多层网络.它是今天生产的每一个深度学习模型的基础.前进传输 - - 从输入到输出的数据从隐藏层流到输出 - - 是你需要建立的第一件事,
+这种堆积是多层网络,它是当今所有生产环境深度学习模型的基础.
 
-## 概念
+## 概念:概念
 
-### 层:输入,隐藏,输出
+### 网络层:输入、隐藏、输出(层:输入,隐藏,输出)
 
-多层网络有三个层:
+多层网络包含三层:
 
-**Input layer**两个功能意味着两个输入节点.这里没有计算.
+**输入层（Input Layer）**严格说不算真正的层,它保存原始数据,两个特征对应两个输入节点,这里不进行计算.
 
-**Hidden layers**每个神经元从前层中取出每一个输出,应用重量和偏差,然后通过激活函数传递结果. "隐藏",因为你从来没有直接看到这些值在训练数据中.
+**隐藏层（Hidden Layers）**实际进行计算的地方. 每个神经元接收上层的全部输出,应用权重和偏置,再将结果传入激活函数.
 
-**Output layer**对于二进制分类,一个神经元与sigmoid.对于多类,一个神经元每个类.
+**输出层（Output Layer）**给出最终答案――二元分类使用一个带Sigmoid的神经元,可能每个类对应一个神经元――
 
 ```mermaid
 graph LR
-    subgraph Input["Input Layer"]
+    subgraph Input["输入层（Input Layer）"]
         x1["x1"]
         x2["x2"]
     end
-    subgraph Hidden["Hidden Layer (3 neurons)"]
+    subgraph Hidden["隐藏层（Hidden Layer，3 个神经元）"]
         h1["h1"]
         h2["h2"]
         h3["h3"]
     end
-    subgraph Output["Output Layer"]
+    subgraph Output["输出层（Output Layer）"]
         y["y"]
     end
     x1 --> h1
@@ -61,100 +61,102 @@ graph LR
     h3 --> y
 ```
 
-这是一个2-3-1网络.两个输入,三个隐藏的神经元,一个输出.每个连接都带有重量.每个神经元 (除输入) 都带有偏见.
+这是一个2-3-1 网络:两个输入,三个隐藏神经元,一个输出.
 
-每层都产生一个数字向量,称为隐藏状态.对于文本来说,隐藏状态增加了维度 - - 编码一个词为768个数字来捕捉语义意义.对于图像来说,它们减少了维度 - - 压缩了数百万像素成为可管理的表示.隐藏状态是学习生活的地方.
+每层产生一个数值向量,称为隐藏状态 (Hidden State).对于文本,隐藏状态增加维度,将一个词编码为768个数字来捕捉语义;对于图像,则降低维度,将数百万个像素缩小为可处理的表示.
 
-### 神经元和激活
+### 神经元与激活 (神经元与激活)
 
-每个神经元都能做三个事情:
+每个神经元都做了三件事:
 
-1. 乘以其相应的重量
-2. 总结所有产品,并添加一个偏见
-3. 通过激活函数传递总数
+1. 每个输入都应对重量
+2. 对所有乘积求和并加上偏移
+3. 将结果传入激活函数
 
-现在,激活是sigmoid:
+目前使用Sigmoid 激活函数:
 
+```math
+\text{sigmoid}(z) = \frac{1}{1 + e^{-z}}
 ```
-sigmoid(z) = 1 / (1 + e^(-z))
-```
 
-sigmoid将任何数量压缩到范围 (0,1). 大量的正进口向1推进. 大量的负进口向0推进.零地图到0.5. 这种光滑的曲线是使学习成为可能的 - - 与感知器的硬步骤不同,sigmoid在任何地方都有梯度.
+形将任意数量压缩到 (0, 1) 区间.较大的正输入使输出趋近 1,较大的负输入使输出趋近 0,零映射到 0.5 形.
 
-### 往前通行:数据流动方式
+### 前向传播:数据如何流动(前进通行:数据流动方式)
 
-进口传输通过网络,层次推进输入数据,直到它达到输出.进口传输过程中没有学习发生.这是纯计算:乘以,添加,激活,重复.
+前向传播将输入数据,逐层传过网络,直到输出. 前向传播期间不会发生学习,只进行计算:乘法、加法、激活,然后重复.
 
 ```mermaid
 graph TD
-    X["Input: [x1, x2]"] --> WH["Multiply by Weight Matrix W1 (2x3)"]
-    WH --> BH["Add Bias Vector b1 (3,)"]
-    BH --> AH["Apply sigmoid to each element"]
-    AH --> H["Hidden Output: [h1, h2, h3]"]
-    H --> WO["Multiply by Weight Matrix W2 (3x1)"]
-    WO --> BO["Add Bias Vector b2 (1,)"]
-    BO --> AO["Apply sigmoid"]
-    AO --> Y["Output: y"]
+    X["输入：[x1, x2]"] --> WH["乘以权重矩阵 W1 (2x3)"]
+    WH --> BH["加上偏置向量 b1 (3,)"]
+    BH --> AH["对每个元素应用 Sigmoid"]
+    AH --> H["隐藏层输出：[h1, h2, h3]"]
+    H --> WO["乘以权重矩阵 W2 (3x1)"]
+    WO --> BO["加上偏置向量 b2 (1,)"]
+    BO --> AO["应用 Sigmoid"]
+    AO --> Y["输出：y"]
 ```
 
-在每个层次上,有三个操作发生:
+每层次执行三项操作:
 
+```math
+\begin{aligned}
+z &= W \cdot \text{input} + b \quad \text{(linear transformation)} \\
+a &= \text{sigmoid}(z) \quad \text{(activation)}
+\end{aligned}
 ```
-z = W * input + b       (linear transformation)
-a = sigmoid(z)           (activation)
-```
 
-一层输出成为下一个层输入.
+一层输出成为下层输入,这是整个前向传播过程.
 
-### 矩阵尺寸
+### 矩阵维度 (矩阵维度)
 
 追踪维度是深度学习中最重要的调试技能.
 
-| Step | Operation | Dimensions | Result Shape |
+| 步骤 | 运算 | 维度 | 结果形状 |
 |------|-----------|------------|-------------|
-| Input | x | -- | (2,) |
-| Hidden linear | W1 * x + b1 | W1: (3, 2), b1: (3,) | (3,) |
-| Hidden activation | sigmoid(z1) | -- | (3,) |
-| Output linear | W2 * h + b2 | W2: (1, 3), b2: (1,) | (1,) |
-| Output activation | sigmoid(z2) | -- | (1,) |
+| 输入 | $x$ | -- | (2,) |
+| 隐藏层线性运算 | $W_1 x + b_1$ | $W_1$: (3, 2), $b_1$: (3,) | (3,) |
+| 隐藏层激活 | $\text{sigmoid}(z_1)$ | -- | (3,) |
+| 输出层线性运算 | $W_2 h + b_2$ | $W_2$: (1, 3), $b_2$: (1,) | (1,) |
+| 输出层激活 | $\text{sigmoid}(z_2)$ | -- | (1,) |
 
-规则:在层 k 的重量矩阵 W 有形状 (神经元_in_layer_k,神经元_in_layer_k_minus_1). 排列与当前层匹配.列表与前层匹配.如果形状不排列,则你有错误.
+规则是:第$k$层的权重矩阵$W$形状为 (神经元_在_层_k,神经元_在_层_k_minus_1) 走对应前层,列对应上层――形状对不上,就说明存在错误――
 
-### 全球近似定理
+### 通用逼近定理 (通用逼近定理)
 
-1989年,乔治·赛本科证明了一些非凡的东西:一个隐藏的单层和足够的神经元的神经网络可以接近任何连续的功能,
+1989年,乔治·赛本科证明了一个重要的结论:具有单个隐藏层和足够多的神经网络,可以根据任何需要的精度接近任何连续函数.
 
-这并不意味着一个隐藏的层面总是最好.这意味着架构理论上是有能力的.实际上,更深层的网络 (每个层有更多层次,每个层有更少的神经元) 与浅层网络相比学习的总参数要少得多.这就是为什么深层学习工作的原因.
+这并不意味着单隐藏层总是优越的,只说明该结构在理论上具有这种能力――实践中,更深层网络 (更多层次,更少层次神经元) 需要学习相同函数的总参数量,远远少于浅而宽的网络――这就是深度学习有效的原因――
 
-感觉:隐藏的每个神经元都学会了一个""或特征. 足够的放在正确的地方可以接近任何平滑的曲线.更多的神经元,更多的,更好的接近.
+直观上,隐藏层的每个神经元学习一个凸起或特征――将足够多的凸起放在合适的位置,就能接近任意平滑曲线――神经元越多,凸起越多,接近效果越好――
 
 ```mermaid
 graph LR
-    subgraph FewNeurons["4 Hidden Neurons"]
-        A["Rough approximation"]
+    subgraph FewNeurons["4 个隐藏神经元"]
+        A["粗略逼近"]
     end
-    subgraph MoreNeurons["16 Hidden Neurons"]
-        B["Close approximation"]
+    subgraph MoreNeurons["16 个隐藏神经元"]
+        B["较精确逼近"]
     end
-    subgraph ManyNeurons["64 Hidden Neurons"]
-        C["Near-perfect fit"]
+    subgraph ManyNeurons["64 个隐藏神经元"]
+        C["接近完美拟合"]
     end
     FewNeurons --> MoreNeurons --> ManyNeurons
 ```
 
-### 复合性
+### 可组合性 (可组合性)
 
-网络可以组合.你可以堆叠它们,链接它们,并行它们.一个Whisper模型使用编码网络来处理音频,并使用单独的编码网络来生成文本.现代的LLM仅使用编码器.BERT仅使用编码器.T5是编码器-解码器.建筑选择定义模型能做什么.
+神经网络可以组合:堆叠、串联,也可以并行运行── 语 使用编码器(编码器) 网络处理音频,再使用独立的解码器(解码器) 网络生成文本──现代大语言模型──LLM) 仅使用解码器,BERT 仅使用编码器,T5 同时使用编码器和编码器──架构选择决定了模型能做什么──
 
 ```figure
 mlp-forward
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-纯粹的Python,没有,每一个矩阵操作都从头开始.
+使用纯Python,不用编译.
 
-### 步骤1:Sigmoid激活
+### 步骤1:Sigmoid 激活(步骤1:Sigmoid激活)
 
 ```python
 import math
@@ -164,13 +166,13 @@ def sigmoid(x):
     return 1.0 / (1.0 + math.exp(-x))
 ```
 
-到500500,防止过.`math.exp(500)`它们是大但有限的.`math.exp(1000)`无限性.
+限制数值在 [-500, 500] 才能防止溢出.`math.exp(500)`很大但有限,`math.exp(1000)`则是无穷大.
 
-### 步骤2:层级
+### 步骤 2:层类(步骤 2:层类)
 
-深度学习中最重要的操作是矩阵乘法. 每一个层,每一个注意力头,每一个前进传递,都是矩阵. 一个线性层取出输入向量,乘以重量矩阵,并添加一个偏差向量: y = Wx + b.
+整个深度学习中最重要的运算是矩阵乘法 (矩阵乘法) 矩阵乘法 (矩阵乘法) ⋅每层,每注意力头 (注意力头) ⋅每次前向传播,底层都是矩阵乘法――线性层接收输入向量,乘权重矩阵,再加偏置向量:$y = Wx + b$△只有这个等式占神经网络计算量的90%
 
-一层包含一个重量矩阵和一个偏向向量.它的前进方法采用一个输入向量,返回了激活的输出.
+一层保存一个权重矩阵和一个偏向向量,其前进方法接收输入向量,返回激活后的输出.
 
 ```python
 class Layer:
@@ -200,11 +202,11 @@ class Layer:
         return self.last_output
 ```
 
-体重矩阵有形状 (n_neurons, n_inputs).每个行是所有输入中一个神经元的重量.前进方法通过神经元循环,计算加重的总和加偏差,应用sigmoid,收集结果.
+权重矩阵的形状为 (n_neurons, n_input) ⋅每行是一个神经对应全部输入的权重──前进方法遍历神经,计算加权和与偏置,应用Sigmoid,然后收集结果──
 
 ### 步骤3:网络类
 
-网络是层次列表.前进传递链接它们:层 k的输出输入到层 k+1.
+网络就是层次的列表.$k$层的输出传入第$k+1$层面.
 
 ```python
 class Network:
@@ -218,11 +220,11 @@ class Network:
         return current
 ```
 
-数据进入,流过每个层,从另一边出.
+这就是整个前向传播,只需要四行逻辑.
 
-### 步骤4:XOR与手调重量
+### 步骤 4:用手调权重解决XOR(步骤 4:XOR与手调权重)
 
-在第01课中,我们通过结合OR,NAND和AND感知符号来解决XOR.现在我们用我们的层和网络类做同样的事情. 2-2-1架构:两个输入,两个隐藏的神经元,一个输出.
+第1课中,我们组合OR、NAND 和 AND 感知机解决了XOR──现在使用层和网络类 完成同样的事──2-2-1 架构包含两个输入、两个隐藏神经元和一个输出──
 
 ```python
 hidden = Layer(
@@ -254,11 +256,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result[0]:.6f} (rounded: {predicted}, expected: {expected})")
 ```
 
-由于大重量 (20, -20) 让西格莫ид作为步骤函数.第一个隐藏的神经元接近OR.第二个接近NAND.输出神经元将它们结合为AND,这就是XOR.
+较大的权重 (20, -20) 使西格莫ид表现为阶跃函数.
 
-### 步骤5:圆的分类
+### 步骤 5:圆内外分类(步骤 5:圆分类)
 
-复杂的问题是:将二维点分类为一个半径0.5的圆体内或外面,以中心于源头.这需要一个曲线的决定边界,
+更难的问题:判断二维点位于原点中心,半径为0.5个圆内或外.
 
 ```python
 import random
@@ -279,7 +281,7 @@ circle_net = Network([
 ])
 ```
 
-随机权重的网络不会进行好分类.但前进的传递仍然运行.这是点--前进的传递只是计算.学习正确的权重是背后传播,进入课3.
+网络的分类效果不好,但前向传播仍然可以运行.
 
 ```python
 correct = 0
@@ -292,11 +294,11 @@ for inputs, expected in data:
 print(f"Accuracy with random weights: {correct}/{len(data)} ({100*correct/len(data):.1f}%)")
 ```
 
-随机重量给出了差的准确性,通常比估算多数类更糟. 训练后 (课3) 这个同样的结构有8个隐藏的神经元将绘制一个曲线的边界,将内部与外部分开.
+随机权重的准确率很差,往往还不像一律猜多数类――经过训练的第3课),这也包含了8个隐藏神经的结构将绘制一个曲线边界,区分圆内和圆外――
 
-## 用它
+## 实际应用 (使用它)
 
-皮托奇在四行中完成了以上所有工作:
+火器用四行就能完成以上所有功能:
 
 ```python
 import torch
@@ -314,48 +316,48 @@ output = model(x)
 print(output)
 ```
 
-`nn.Linear(2, 8)`是你的层类:形状的重量矩阵 (8, 2),形状的偏向向量 (8,). `nn.Sigmoid()`它们的元素是指它们的元素.`nn.Sequential`链层顺序.
+`nn.Linear(2, 8)`对应你的层类:权重矩阵形状为 (8, 2),偏置向量形状为 (8,) ⋅`nn.Sigmoid()`对于每个元素应用你的Sigmoid 函数.`nn.Sequential`为了应对你的网络类,按顺序连接各层.
 
-差别在于速度和规模. PyTorch 运行在GPU上,处理数百万个样本,并自动计算向后传播的梯度.
+区别在于速度和规模. PyTorch可以在 GPU 上运行,批量处理数百万个样本,并自动计算反向传播所需的梯度.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课程提供了可重复使用的网络架构设计提示:
+本课产出一个设计网络架构的可复用提示词:
 
 - `outputs/prompt-network-architect.md`
 
-需要决定每层有多少层,每个层有多少神经元,以及在特定问题上使用哪些激活功能时使用它.
+针对具体问题需要确定层次数量,每个层次神经元数量以及激活函数时,可以使用它.
 
-## 运动
+## 练习(练习)
 
-1. 建立一个 2-4-2-1 网络 (两个隐藏层) 并运行随机重量 XOR 数据的前传.打印中间隐藏层输出,以查看每个层中的表示如何转换.
+1. 构建一个 2-4-2-1 网络 (两个隐藏层),使用随机权重对XOR数据执行前向传播――打印中隐藏层的输出,观察表示在每个层如何变化――
 
-2. 通过随机重量运行前进传输. 隐藏的神经元的数量是否改变输出范围或分布? 为什么?
+2. 将圆内外分类器的隐藏层大小从8 转到2,再转到32,每次都使用随机权重运行前向传播.隐藏神经元数量会改变输出范围或分布吗?为什么?
 
-3. 实施一个`count_parameters`网络类的方法,返回可训练的总数重量和偏差. 在784-256-128-10网络 (经典的MNIST架构) 上测试它. 它有多少参数?
+3. 为网络实现`count_parameters`方法,返回可训练权重和偏置总数. 在 784-256-128-10 网络中,它有多少参数?
 
-4. 建立一个前进传输器为 3-4-4-2 网络. 输入它 RGB 颜色值 (正常化为 0-1) 并观察两个输出.这是一个简单的颜色分类器的架构,有两个类.
+4. 实现 3-4-4-2 网络的前向传播――输入 RGB 颜色值(归结到 0-1),观察两个输出――这是一个简单的二类颜色分类架构――
 
-5. 替换sigmoid用"漏洞步骤"函数:返回0.01 * z 如果z < 0,否则1.0.在XOR上运行前进传输,使用从步骤4的相同手调权重.它是否仍然有效?为什么更喜欢滑的sigmoid而不是硬的切断?
+5. 用漏阶跃(Leaky Step) 函数替代Sigmoid:z < 0 时返回0.01 * z,否则返回1.0──使用步骤 4 相同的手调权重对XOR 执行前向传播──它还有效吗?为什么更倾向于平滑的Sigmoid而不是硬截断?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward pass | "Running the model" | Pushing input through every layer -- multiply by weights, add bias, activate -- to produce an output |
-| Hidden layer | "The middle part" | Any layer between input and output whose values are not directly observed in the data |
-| Multi-layer network | "A deep neural network" | Layers of neurons stacked sequentially, where each layer's output feeds the next layer's input |
-| Activation function | "The nonlinearity" | A function applied after the linear transformation that introduces curves into the decision boundary |
-| Sigmoid | "The S-curve" | sigma(z) = 1/(1+e^(-z)), squashes any real number to (0,1), smooth and differentiable everywhere |
-| Weight matrix | "The parameters" | A matrix W of shape (current_layer_neurons, previous_layer_neurons) containing learnable connection strengths |
-| Bias vector | "The offset" | A vector added after the matrix multiply that lets neurons activate even when all inputs are zero |
-| Universal approximation | "Neural nets can learn anything" | A single hidden layer with enough neurons can approximate any continuous function -- but "enough" can mean billions |
-| Linear transformation | "The matrix multiply step" | z = W * x + b, the computation before activation, which maps inputs to a new space |
-| Decision boundary | "Where the classifier switches" | The surface in input space where the network output crosses the classification threshold |
+| 前向传播（Forward Pass） | “运行模型” | 将输入传过每层，乘以权重、加上偏置、激活，最终产生输出 |
+| 隐藏层（Hidden Layer） | “中间部分” | 输入与输出之间的任一层，其数值不能在数据中直接观察到 |
+| 多层网络（Multi-Layer Network） | “深度神经网络” | 按顺序堆叠的神经元层，每层的输出作为下一层的输入 |
+| 激活函数（Activation Function） | “非线性” | 在线性变换之后应用的函数，使决策边界能够弯曲 |
+| S 形函数（Sigmoid） | “S 曲线” | $\sigma(z) = 1/(1+e^{-z})$，将任意实数压缩至 (0,1)，处处平滑可微 |
+| 权重矩阵（Weight Matrix） | “参数” | 形状为 (current_layer_neurons, previous_layer_neurons) 的矩阵 $W$，包含可学习的连接强度 |
+| 偏置向量（Bias Vector） | “偏移量” | 矩阵乘法之后加上的向量，让所有输入为零时神经元也能激活 |
+| 通用逼近（Universal Approximation） | “神经网络什么都能学” | 神经元足够多的单隐藏层可以逼近任意连续函数，但“足够多”可能意味着数十亿个 |
+| 线性变换（Linear Transformation） | “矩阵相乘那一步” | $z = W x + b$，激活前将输入映射到新空间的计算 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 输入空间中网络输出越过分类阈值的曲面 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 迈克尔·尼尔森"神经网络和深度学习",1-2章 (http://neuralnetworksanddeeplearning.com/) -- 通过前进通行和网络结构的最清晰的自由解释,
-- 赛本科,"Sigmoidal函数的超置式近似" (1989) - - 原始的普遍近似定理论文,令人惊的是可读
-- 蓝色1棕色",但神经网络是什么?"https://www.youtube.com/watch?v=aircAruvnKk通过20分钟的视觉步行,
-- 善良的同事,Bengio, Courville,"深度学习",第6章 (https://www.deeplearningbook.org/) - - 对于多层网络的标准参考,免费在线
+- 神经网络与深度学习http://neuralnetworksanddeeplearning.com/):对前向传播和网络结构最清晰的免费讲解,配有互动可视化
+- 西格莫ид的逼近函数 (西格莫ид的逼近函数) 西格莫ид函数的超级位置的接近)
+- 蓝色1棕色,神经网络究竟是什么?https://www.youtube.com/watch?v=aircAruvnKk):用20分钟可视化讲解网络层,权重和前向传播,帮助建立正确的心智模型
+- 深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,深度学习,https://www.deeplearningbook.org/):多层网络的标准参考资料,可免费在线阅读

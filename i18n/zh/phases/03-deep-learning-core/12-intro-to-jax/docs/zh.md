@@ -1,49 +1,49 @@
-# 介绍JAX
+# 简介: 简介:
 
-> 光器突变了光器. 光流构建了图表. JAX编译了纯函数.
+> 托奇修改张量,ensorFlow 构建计算图,JAX 编译纯函数――最后一种方式会改变你思考深度学习的方式――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 03 Lessons 01-10, basic NumPy
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01-10 课，NumPy 基础
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 使用JAX的功能 API (jax.numpy, jax.grad, jax.jit, jax.vmap) 编写纯函数神经网络代码
-- 解释PyTorch的热情突变和JAX的功能编译模型之间的关键设计区别
-- 应用 jit 编译和 vmap 矢量化来加速训练循环与天真的 Python 相比
-- 训练一个简单的网络在JAX和对比明确的状态管理PyTorch的对象导向方法
+- 使用JAX 函数式API(jax.numpy、jax.grad、jax.jit、jax.vmap)编写纯函数神经网络代码
+- 解释 PyTorch 即时修改模型与JAX 函数式编译模型的关键设计差异
+- 应用 jit 编译与 vmap 向量化,相比简单的Python 加快训练循环
+- 在JAX中训练简单网络,对其显式状态管理与PyTorch 面对对象的方式
 
-## 问题
+## 问题问题问题
 
-你知道如何在 PyTorch 构建神经网络.`nn.Module`打电话`.backward()`通过优化器,它可以工作,数百万人使用它.
+你已经使用PyTorch 构建神经网络:定义`nn.Module`调用`.backward()`现在,我们已经在使用了数百万个.
 
-但PyTorch在DNA中有着一个限制:它热切地追踪了Python中的操作,一次性.`tensor + tensor`每个训练步骤都重新解释了相同的Python代码. 这就会很好地运行,直到你需要训练一个540亿参数模型在2,048个TPU上. 然后,上层费用会杀死你.
+但PyTorch的设计有一个固定的限制:它在Python中即时追踪操作.`tensor + tensor`之前需要在 2,048 个TPU 上训练 5400 亿参数模型之前,这没什么问题;到了那个规模,开销就很难承受──
 
-谷歌深心训练双胞胎在JAX上.人类训练克劳德在JAX上. 这些不是小操作 - - 这是地球上最大的神经网络训练运行. 他们选择JAX,因为它把你的训练循环视为一个可编译的程序,而不是一个序列的Python呼叫.
+谷歌深度思维使用JAX训练双胞胎,人类使用JAX训练克劳德. 这些不是小规模的作业,而是地球上最大的神经网络训练.
 
-JAX是NumPy,具有三个超级能力:自动分化,JIT编译到XLA,自动向量化.你写一个处理一个例子的函数.JAX给你一个处理批量,计算梯度,编译到机器代码,并运行在多个设备上.所有这些都没有改变原始函数.
+JAX就是拥有三项超能力的NumPy:自动微分(自动区分) 面向XLA的即时编译(JIT) 以及自动向量化(自动向量化) 你编写处理单样本的函数,JAX 给出一个能够处理批量、计算梯度、编译为机器码并跨设备运行的函数,而原始函数完全不需要改变──
 
-## 概念
+## 概念:概念
 
-### 杰克斯哲学
+### 杰克斯的理念 (杰克斯哲学)
 
-没有类,没有变态,没有变态.`.backward()`方法,而是:
+没有类,没有可变状态,没有`.backward()`方法,取而代之是:
 
 | PyTorch | JAX |
 |---------|-----|
-| `nn.Module` class with state | Pure function: `f(params, x) -> y` |
+| 带状态的 `nn.Module` 类 | 纯函数：`f(params, x) -> y` |
 | `loss.backward()` | `jax.grad(loss_fn)(params, x, y)` |
-| Eager execution | JIT compilation via XLA |
-| `for x in batch:` manual loop | `jax.vmap(f)` auto-vectorization |
-| `DataParallel` / `FSDP` | `jax.pmap(f)` auto-parallelism |
-| Mutable `model.parameters()` | Immutable pytree of arrays |
+| 即时执行（Eager Execution） | 通过 XLA 进行 JIT 编译 |
+| 手动 `for x in batch:` 循环 | `jax.vmap(f)` 自动向量化 |
+| `DataParallel` / `FSDP` | `jax.pmap(f)` 自动并行 |
+| 可变的 `model.parameters()` | 不可变数组树（Pytree） |
 
-这不是一种风格偏好.这是一个编译器的限制.JIT编译需要纯粹的函数 - - 同样的输入总是产生相同的输出,没有副作用.这种限制是使得100倍的速度可能.
+这不是风格偏好,而是编译器约束――JIT 编译要求纯函数(纯函数):相同输入始终得到相同输出,没有副作用――这种限制使100倍加快成为可能――
 
-### 简介: 熟悉的表面
+### 简单的说法:
 
-JAX重新实现NumPy API在加速器上:
+JAX 在加速器上重新实现NumPy API:
 
 ```python
 import jax.numpy as jnp
@@ -53,13 +53,13 @@ b = jnp.array([4.0, 5.0, 6.0])
 c = jnp.dot(a, b)
 ```
 
-它们的功能名称和规则相同,它们的语义也相同,但它们的数组在GPU/TPU上运行,
+相同函数名,相同广播规则,相同的切片语义,但数组位于GPU/TPU上,每个操作都可由编译器追踪.
 
-另一个关键区别是, JAX 阵列是不可变的.`a[0] = 5`换句话说:`a = a.at[0].set(5)`这一周觉得很尬,然后点击-- 变化是什么让变化像`grad`现在`jit`其他`vmap`的.
+一个关键区别:JAX 数组不可变,不能写`a[0] = 5`写作`a = a.at[0].set(5)`首先,你可能不会习惯,然后就会明白:正是不可变的让.`grad`,我知道.`jit`,我知道.`vmap`等变更可以组合.
 
-### 功能自动调整
+### 函数式自动微分(jax.grad: 函数式自动微分)
 
-光将梯度粘合到光 (`.grad`X将梯度连接到函数.
+火将梯度附在张量上`.grad`),JAX 将梯度关联到函数――
 
 ```python
 import jax
@@ -71,20 +71,20 @@ df = jax.grad(f)
 df(3.0)
 ```
 
-`jax.grad`取一个函数,返回一个新的函数,计算梯度.`.backward()`电梯是另一个函数,你可以调用,编译或编译JIT.
+`jax.grad`接收一个函数,返回计算梯度的新函数――不调用`.backward()`梯度只是另一个可调用,可组合,可编译的函数.
 
-这任意构成:
+这可以任意组合:
 
 ```python
 d2f = jax.grad(jax.grad(f))
 d2f(3.0)
 ```
 
-它们是二次衍生,第三次衍生,雅可比亚,赫西亚,所有这些都是由编译.`grad`皮托奇也可以做到这一点.`torch.autograd.functional.hessian`在JAX中,它是基础.
+两阶导数 三阶导数 雅可比人矩阵 赫西亚人矩阵`grad`得到. 皮托奇也能做.`torch.autograd.functional.hessian`),但属于后加功能,在JAX中则是基础.
 
-限制:`grad`没有打印语句 (它们在追踪过程中运行,而不是执行). 没有外部状态的突变.没有无明确的关键管理的随机数生成.
+限制是:`grad`内部不能放印语句,因为它们在追踪时而不是执行时运行;不能修改外部状态;不显然管理随机键,就不能生成随机数.
 
-### jit: 编译到XLA
+### 编译到XLA (编译到XLA)
 
 ```python
 @jax.jit
@@ -95,60 +95,60 @@ def train_step(params, x, y):
 fast_step = jax.jit(train_step)
 ```
 
-在第一次电话中,JAX追踪了函数,记录了哪些操作发生,而不执行它们.然后将这些痕迹交给了Google的TPU和GPU编译器XLA.XLA将操作合并,消除冗余的内存副本,并生成优化的机器代码.
+首次调用时,JAX 追踪函数,记录发生的操作,而不是执行它们.然后将轨迹交给XLA (加速线性代数,加速线性代数,加速线性代数),即谷歌面向TPU和GPU的编译器.
 
-随后的调用完全跳过Python.编译的代码在C++速度上运行.
+后续调用完全跳过Python,编译后代码以C++速度在加速器上运行.
 
-当JIT有助于:
-- 训练步骤 (同样的计算重复了数千次)
-- 推理 (相同的模型,不同的输入)
-- 任何一个函数,多次调用,具有类似形状的输入
+让我们有帮助的场景:
+- 训练步骤:同样的计算重复数千次
+- 推理:相同模型,不同输入
+- 使用相近形输入调用超过一次的任何函数
 
-当JIT疼痛时:
-- 基于值的Python控制流程的函数 (`if x > 0`在 x 是一个追踪数组)
-- 单次计算 (编译总费超过运行时间)
-- 调试 (追踪隐藏实际执行)
+影响的场景:
+-  Python 控制流依赖数值的函数,例如`if x > 0`其中,x 是被追踪数组
+- 一次性计算:编译开销超过运行时间
+- 调试:追踪掩盖实际执行过程
 
-控制流量限制是真实的.`jax.lax.cond`替换`if/else`现在,我们要去.`jax.lax.scan`替换`for`这些不是可选的,它们是编译的价格.
+控制流限制确实存在.`jax.lax.cond`替代`if/else`用`jax.lax.scan`替代`for`循环──它们不是可选项,而是编译的代价──
 
-### 简单的输出
+### 动向量化 (自动向量化)
 
-你写一个函数,处理一个例子:
+先编写处理一个样本的函数:
 
 ```python
 def predict(params, x):
     return jnp.dot(params['w'], x) + params['b']
 ```
 
-`vmap`提升它处理一批:
+`vmap`将其升级为批量处理函数:
 
 ```python
 batch_predict = jax.vmap(predict, in_axes=(None, 0))
 ```
 
-`in_axes=(None, 0)`方式:不要批量过度`params`                                                          `x`没有手册`for`没有重塑,没有批量维度线程, JAX 计算了批量维度,并向量化了整个计算.
+`in_axes=(None, 0)`表示不沿 `params`批处理(共享参数),沿 `x`无需手动处理`for`循环,无需重塑形状,也无需在代码中逐个传递批次维度――JAX自动识别批次维度并向量化整个计算――
 
-这不是语法糖.`vmap`它生成的结合向量化代码比Python循环快10-100倍.`jit`其他`grad`其他:
+这不是语法糖.`vmap`成后的量化代码,比Python 循环快10-100x,并能与`jit`,我知道.`grad`组合:
 
 ```python
 per_example_grads = jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))
 ```
 
-没有黑客,这几乎是不可能的.
+在 PyTorch 中,几乎没有变通手段.
 
-### 设备间数据平行性
+### 跨设备数据并行
 
 ```python
 parallel_step = jax.pmap(train_step, axis_name='devices')
 ```
 
-`pmap`复制功能在所有可用的设备 (GPU/TPU) 上,并分组.`jax.lax.pmean`其他`jax.lax.psum`通过设备进行梯度同步.
+`pmap`将函数复制到所有可用的GPU/TPU,并分断批次.`jax.lax.pmean`和 `jax.lax.psum`跨设备同步梯度――
 
-谷歌将双子座训练通过数千个TPU v5e芯片使用`pmap`(以及其继任者)`shard_map`编程模型:写单设备版本,用 `pmap`完成了.
+谷歌使用`pmap`及其后续`shard_map`编程模型是:写单设备版本,套上`pmap`完成了.
 
-### 皮特里斯:世界数据结构
+### 字树:通用数据结构
 
-简单的说法是,我们可以在一个字符串中找到一个字符串,
+简称:JAS 操作树结构Pytree) ,即列表,元组,字典和数组的嵌套组合.
 
 ```python
 params = {
@@ -158,17 +158,17 @@ params = {
 }
 ```
 
-每一个JAX变化--`grad`现在`jit`现在`vmap`知道如何穿越树.`jax.tree.map(f, tree)`适用`f`这就是优化器一次更新所有参数的方式:
+每种JAX变变,包括`grad`,我知道.`jit`,我知道.`vmap`知道如何穿过皮特里.`jax.tree.map(f, tree)`将`f`应用于每个叶子节点,优化器因此可以一次更新全部参数:
 
 ```python
 params = jax.tree.map(lambda p, g: p - lr * g, params, grads)
 ```
 
-没有.`.parameters()`没有参数登记.树结构是模型.
+没有`.parameters()`方法,不需要参数注册,树结构本身就是模型.
 
-### 功能与目标
+### 函数式与面向对象 (函数式与对象导向)
 
-皮托奇的商店表示物体内:
+火将在对象中保持状态:
 
 ```python
 class Model(nn.Module):
@@ -179,28 +179,28 @@ class Model(nn.Module):
         return self.linear(x)
 ```
 
-JAX使用纯函数,具有明确状态:
+JAX 使用显式状态的纯函数:
 
 ```python
 def predict(params, x):
     return jnp.dot(x, params['w']) + params['b']
 ```
 
-任何东西都存储不存在. 任何东西都没有变化. 这使得每个函数都能测试,编译和编译. 这也意味着你自己管理这些参数 - 或者使用像或平行一样的图书馆.
+参数由外部传输,不存储任何状态,也不修改任何值.因此每个函数都可测试,组合,编译.
 
-### 杰克斯生态系统
+### 简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的
 
-简单的图书馆,是机械的.
+其他库提供易用性:
 
-| Library | Role | Style |
+| 库 | 作用 | 风格 |
 |---------|------|-------|
-| **Flax** (Google) | Neural network layers | `nn.Module` with explicit state |
-| **Equinox** (Patrick Kidger) | Neural network layers | Pytree-based, Pythonic |
-| **Optax** (DeepMind) | Optimizers + LR schedules | Composable gradient transforms |
-| **Orbax** (Google) | Checkpointing | Save/restore pytrees |
-| **CLU** (Google) | Metrics + logging | Training loop utilities |
+| **Flax**（Google） | 神经网络层 | 带显式状态的 `nn.Module` |
+| **Equinox**（Patrick Kidger） | 神经网络层 | 基于 Pytree，符合 Python 习惯 |
+| **Optax**（DeepMind） | 优化器与学习率调度 | 可组合梯度变换 |
+| **Orbax**（Google） | 检查点（Checkpointing） | 保存/恢复 Pytree |
+| **CLU**（Google） | 指标与日志 | 训练循环工具 |
 
-优化图库是标准优化图库.它将梯度转换 (亚当,SGD,剪辑) 与参数更新分开,使得编写:
+优化是标准优化器库. 它将变化梯度 (Adam,SGD,剪裁) 与参数更新分开,让组合变得简单:
 
 ```python
 optimizer = optax.chain(
@@ -209,25 +209,25 @@ optimizer = optax.chain(
 )
 ```
 
-### 什么时候使用 JAX vs PyTorch
+### 何时选择 JAX 或 PyTorch ((何时使用 JAX 与 PyTorch)
 
-| Factor | JAX | PyTorch |
+| 因素 | JAX | PyTorch |
 |--------|-----|---------|
-| TPU support | First-class (Google built both) | Community-maintained (torch_xla) |
-| GPU support | Good (CUDA via XLA) | Best-in-class (native CUDA) |
-| Debugging | Hard (tracing + compilation) | Easy (eager, line-by-line) |
-| Ecosystem | Research-focused (Flax, Equinox) | Massive (HuggingFace, torchvision, etc.) |
-| Hiring | Niche (Google/DeepMind/Anthropic) | Mainstream (everywhere) |
-| Large-scale training | Superior (XLA, pmap, mesh) | Good (FSDP, DeepSpeed) |
-| Prototyping speed | Slower (functional overhead) | Faster (mutate and go) |
-| Production inference | TensorFlow Serving, Vertex AI | TorchServe, Triton, ONNX |
-| Who uses it | DeepMind (Gemini), Anthropic (Claude) | Meta (Llama), OpenAI (GPT), Stability AI |
+| TPU 支持 | 一等支持，Google 构建了两者 | 社区维护（torch_xla） |
+| GPU 支持 | 良好（通过 XLA 使用 CUDA） | 领先（原生 CUDA） |
+| 调试 | 困难（追踪与编译） | 容易（即时、逐行） |
+| 生态 | 面向研究（Flax、Equinox） | 庞大（HuggingFace、torchvision 等） |
+| 招聘 | 小众（Google/DeepMind/Anthropic） | 主流（广泛使用） |
+| 大规模训练 | 更优（XLA、pmap、mesh） | 良好（FSDP、DeepSpeed） |
+| 原型迭代速度 | 较慢（函数式开销） | 较快（修改后直接运行） |
+| 生产推理 | TensorFlow Serving、Vertex AI | TorchServe、Triton、ONNX |
+| 使用者 | DeepMind（Gemini）、Anthropic（Claude） | Meta（Llama）、OpenAI（GPT）、Stability AI |
 
-诚实答案:使用 PyTorch 除非你有特定的理由使用 JAX. 这些原因是: TPU 访问,需要每个例子的梯度,
+坦率地说,除非有特定的理由使用JAX,否则使用 PyTorch. 这些理由包括:能使用TPU,需要逐样梯度,超大规模多设备训练,或者在Google/DeepMind/Anthropic工作.
 
-### 在 JAX 中随机数字
+### JAX 中的随机数(在 JAX 中随机数字)
 
-简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的简单的
+没有全局随机状态. 每个随机操作都要求显然的伪随机数生成器键:
 
 ```python
 key = jax.random.PRNGKey(42)
@@ -235,17 +235,17 @@ key1, key2 = jax.random.split(key)
 w = jax.random.normal(key1, shape=(784, 256))
 ```
 
-这一点最初很令人丧,但它保证了设备和编译中可再生性. PyTorch 开发的特性`torch.manual_seed`在多GPU设置中不能保证.
+起初这很麻烦,但能保证跨设备,跨编译的可复现性,这是Pytorch的.`torch.manual_seed`在多个GPU场景中无法保证的.
 
 ```figure
 batchnorm-effect
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:设置和数据
+### 步骤1:设置与数据(步骤1:设置和数据)
 
-我们将在MNIST上训练一个3层MLP使用JAX和Optax. 784输入,两个隐藏的 256和 128个神经元层, 10个输出类.
+我们使用JAX和Optax在MNIST上训练3层MLP:784个输入,两个隐藏层分别有256个,128个神经元,10个输出类别.
 
 ```python
 import jax
@@ -263,9 +263,9 @@ def get_mnist_data():
     return X_train, y_train, X_test, y_test
 ```
 
-### 步骤 2: 启动参数
+### 步骤 2:初始化参数(步骤 2:启动参数)
 
-没有类,只是返回一个字符:
+没有类,只有返回Pytree的函数:
 
 ```python
 def init_params(key):
@@ -290,9 +290,9 @@ def init_params(key):
     return params
 ```
 
-按手动启动,三个PRNG键从一个种子中分开,每个重量都是一个无变的数组.
+手动完成 他初始化,从一个种子分开三个PRNG键――每个权重都是嵌套字典中的不可变数组――
 
-### 步骤3: 往前传
+### 步骤3:前向传播(步骤3:前进通行)
 
 ```python
 def forward(params, x):
@@ -309,9 +309,9 @@ def loss_fn(params, x, y):
     return -jnp.mean(jnp.sum(jax.nn.log_softmax(logits) * one_hot, axis=-1))
 ```
 
-纯功能的参数,预测.`self`没有存储状态.`loss_fn`计算了从零开始的交叉缩--软max,日志,负平均.
+纯函数,传入参数,返回预测──没有`self`没有存储状态.`loss_fn`从零计算交叉:软max、对数、负平均值
 
-### 第四步:JIT编制的培训步骤
+### 步骤4:JIT编译的训练步骤(步骤4:JIT编译训练步骤)
 
 ```python
 @jax.jit
@@ -328,7 +328,7 @@ def accuracy(params, x, y):
     return jnp.mean(preds == y)
 ```
 
-`jax.value_and_grad`输出值和梯度均返回一次.`@jax.jit`装饰器将这两个函数组合到XLA. 在第一次调用后,每个训练步骤都会运行,而不需要触摸Python.
+`jax.value_and_grad`一次回报损失值和梯度`@jax.jit`装饰器将两个函数编译成XLA──第一次调用后,每个训练步骤都无需通过Python──
 
 ### 步骤5:训练循环
 
@@ -367,15 +367,15 @@ for epoch in range(n_epochs):
           f"Train Acc: {train_acc:.4f} | Test Acc: {test_acc:.4f}")
 ```
 
-测试精度为97%左右.第一阶段缓慢 (JIT编译).2-10阶段快速.
+测试准确率约97%.
 
-注意什么缺失:没有`.zero_grad()`没有`.backward()`没有`.step()`整个更新是一个复合函数调用. 基准被计算,由亚当转化,`train_step`现在,我们要去.
+注意没有什么:没有`.zero_grad()`,我知道.`.backward()`,我知道.`.step()`△整个更新就是一次组合函数调用――计算梯度、经过亚当变换、应用到参数,全部在`train_step`在完成中.
 
-## 用它
+## 实际应用 (使用它)
 
-### :谷歌标准
+### 软件:Google的标准选择
 
-是最常见的JAX神经网络库.`nn.Module`只有一个国家管理:
+是最常见的JAX神经网络库,重新加入`nn.Module`管理状态:
 
 ```python
 import flax.linen as nn
@@ -395,11 +395,11 @@ params = model.init(jax.random.PRNGKey(0), jnp.ones((1, 784)))
 logits = model.apply(params, x_batch)
 ```
 
-结构与PyTorch相同,但`params`单独与模型.`model.init()`创造了"".`model.apply(params, x)`模型对象没有状态.
+结构与 PyTorch 相同,但`params`独立于模型.`model.init()`创建参数,`model.apply(params, x)`运行前向传播,模型对象本身没有状态.
 
-### 方位:皮顿替代
+### 方程:符合Python 习惯的替代方案
 
-方程 (由帕特里克·基德格) 代表模型为 pytrees:
+平日 (Patrick Kidger 开发) 用Pytree表示模型:
 
 ```python
 import equinox as eqx
@@ -411,11 +411,11 @@ model = eqx.nn.MLP(
 logits = model(x)
 ```
 
-模型本身就是一个字树.`.apply()`参数只是模型的叶子. 这就像JAX的想法.
+模型本身就是皮特里,不需要`.apply()`△参数就是模型的叶子节点,更接近JAX的思考方式.
 
-### 优质:可组合优化器
+### 优化器 (可组合优化器)
 
-tax将梯度转换与更新分离:
+优势将变化与更新解:
 
 ```python
 schedule = optax.warmup_cosine_decay_schedule(
@@ -429,37 +429,37 @@ optimizer = optax.chain(
 )
 ```
 
-渐变减小,学习速度升温,体重衰减,都构成了一系列转变. 每次转变都会看到梯度,修改它们,然后将它们传递给下一个.没有单一的优化器类.
+梯度剪裁、学习率预热、权重衰减都组合成变换链──每变换读取梯度,修改它,再传给下一个变换──没有庞大的单体优化器类──
 
-## 运送它
+## 交付成果(发送它)
 
-**Installation:**
+**安装：**
 
 ```bash
 pip install jax jaxlib optax flax
 ```
 
-对于GPU支持:
+支持GPU:
 
 ```bash
 pip install jax[cuda12]
 ```
 
-对于TPU (谷歌云):
+支持谷歌云:
 
 ```bash
 pip install jax[tpu] -f https://storage.googleapis.com/jax-releases/libtpu_releases.html
 ```
 
-**Performance gotchas:**
+**性能注意事项：**
 
-- 首先,JIT调用速度缓慢 (编译).
-- 避免在JIT内部的JAX阵列上使用Python循环.`jax.lax.scan`或`jax.lax.fori_loop`现在,我们要去.
-- `jax.debug.print()`在JIT内部工作.`print()`没有.
-- 个人资料`jax.profiler`果版可以隐藏瓶.
-- 预定配置了75%的GPU内存.`XLA_PYTHON_CLIENT_PREALLOCATE=false`禁止使用.
+- 首次JIT调用因编译较慢,基准测试前先预热──
+- 避免在JIT内使用Python 循环穿越JAX 数组,使用`jax.lax.scan`或`jax.lax.fori_loop`,我知道.
+- `jax.debug.print()`可在JIT内使用,普通 `print()`没有.
+- 使用 `jax.profiler`或机板 进行性能分析,XLA 编译可能掩盖瓶──
+- 默认预分配 75% GPU 内存,设置`XLA_PYTHON_CLIENT_PREALLOCATE=false`关闭
 
-**Checkpointing:**
+**检查点保存：**
 
 ```python
 import orbax.checkpoint as ocp
@@ -468,42 +468,42 @@ checkpointer.save('/tmp/model', params)
 restored = checkpointer.restore('/tmp/model')
 ```
 
-**This lesson produces:**
-- `outputs/prompt-jax-optimizer.md`-- 提示选择正确的JAX优化器配置
-- `outputs/skill-jax-patterns.md`-- 涵盖JAX的功能模式的技能
+**本课产出：**
+- `outputs/prompt-jax-optimizer.md`:选择合适 JAX 优化器配置的提示词
+- `outputs/skill-jax-patterns.md`介绍 JAX 函数式模式的技能文档
 
-## 运动
+## 练习(练习)
 
-1. 在JAX中,中断需要一个PRNG键 - - 通过前进传输键将一个键分为每个中断层.
+1. 为MLP 添加随机失活──JAX 的随机失活需要PRNG键,将键显然传向前传播,并分为每个失活层.
 
-2. 使用`jax.vmap`计算每一个例子的梯度为32个MNIST图像.计算每个例子的梯度标准.哪个例子有最大的梯度,为什么?
+2. 用`jax.vmap`为一批32张MNIST图像计算样本梯度,再计算每个样本的梯度范数――哪个样本梯度最大,为什么?
 
-3. 取代手动前进函数以通用函数`mlp_forward(params, x)`使用  片`jax.tree.leaves`为了自动确定深度.
+3. 用于任意层数的通用用途`mlp_forward(params, x)`替代手写前向函数,使用 `jax.tree.leaves`自动确定深度.
 
-4. 准训练步骤,包括和没有`@jax.jit`时间100步. 您的硬件的加快速度是多大?
+4. 没有什么`@jax.jit`训练步骤做基准测试,分别计时100步.
 
-5. 通过编译实现梯度剪切`optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))`炼,不剪切,炼,炼,看效果.
+5. 组合 `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))`实现梯度剪裁,分别进行无剪裁训练――绘画训练期间梯度范数,观察效果――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| XLA | "The thing that makes JAX fast" | Accelerated Linear Algebra -- a compiler that fuses operations and generates optimized GPU/TPU kernels from a computation graph |
-| JIT | "Just-in-time compilation" | JAX traces the function on first call, compiles to XLA, then runs the compiled version on subsequent calls |
-| Pure function | "No side effects" | A function where the output depends only on inputs -- no global state, no mutation, no randomness without explicit keys |
-| vmap | "Auto-batching" | Transforms a function that processes one example into one that processes a batch, without rewriting |
-| pmap | "Auto-parallelism" | Replicates a function across multiple devices and splits the input batch |
-| Pytree | "Nested dict of arrays" | Any nested structure of lists, tuples, dicts, and arrays that JAX can traverse and transform |
-| Tracing | "Recording the computation" | JAX executes the function with abstract values to build a computation graph, without computing real results |
-| Functional autodiff | "grad of a function" | Computing derivatives by transforming functions, not by attaching gradient storage to tensors |
-| Optax | "JAX's optimizer library" | A composable library of gradient transformations -- Adam, SGD, clipping, scheduling -- that chain together |
-| Flax | "JAX's nn.Module" | Google's neural network library for JAX, adding layer abstractions while keeping state explicit |
+| 加速线性代数（XLA） | “让 JAX 变快的东西” | 融合操作、从计算图生成优化 GPU/TPU 内核的编译器 |
+| 即时编译（JIT） | “运行时编译” | JAX 首次调用时追踪函数并编译到 XLA，后续调用运行编译版本 |
+| 纯函数（Pure Function） | “没有副作用” | 输出仅取决于输入的函数，没有全局状态、修改操作，随机性需要显式键 |
+| 向量化映射（vmap） | “自动分批” | 无需重写，将单样本处理函数变换为批处理函数 |
+| 并行映射（pmap） | “自动并行” | 将函数复制到多设备并拆分输入批次 |
+| 树结构（Pytree） | “数组的嵌套字典” | JAX 可遍历与变换的任意列表、元组、字典和数组嵌套结构 |
+| 追踪（Tracing） | “记录计算” | JAX 用抽象值执行函数，构建计算图而不计算真实结果 |
+| 函数式自动微分（Functional Autodiff） | “函数的 grad” | 通过变换函数求导，而非将梯度存储附加到张量 |
+| Optax | “JAX 的优化器库” | 可串联组合的梯度变换库，包含 Adam、SGD、裁剪、调度 |
+| Flax | “JAX 的 nn.Module” | Google 的 JAX 神经网络库，增加层抽象，同时保持显式状态 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
--  JAX 文件: https://jax.readthedocs.io/官方的博士, 提供了优秀的教程,
-- "JAX:Python+NumPy程序的可组合转换" (Bradbury等, 2018) -- 解释设计哲学的原始论文
-- 料文件: https://flax.readthedocs.io/谷歌的神经网络库用于JAX
-- 帕特里克·基德格"等式:通过可调用的PyTrees和过转换在JAX中的神经网络" (2021) - - 的Pythonic替代品
-- 果:可构成梯度转换和优化"--标准优化库
-- "你不知道JAX" (Colin Raffel,2020) - - 一本来自T5作者的一份关于JAX的方法和模式的实用指南
+- 简介:https://jax.readthedocs.io/官方文档,包含优秀的学位,
+- JAX:Python+NumPy 程序的可组合变换(JAX:Python+NumPy 程序的复合变化) (布拉德伯里等,2018):解释设计理念的原始论文
+-  文档:https://flax.readthedocs.io/谷歌的JAX神经网络库
+- 通过可调用Pytree与过变换构建JAX 神经网络
+-                                                                                                                                                                                                                                                               
+- 你不了解JAX(你不了解JAX) (Colin Raffel,2020):T5 作者之一撰写的JAX 陷与模式实践指南

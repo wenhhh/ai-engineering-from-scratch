@@ -1,38 +1,38 @@
-# 从零开始向后传播
+# 从零实现反向传播 (从零实现反向传播)
 
-> 没有它,神经网络只是昂贵的随机数生成器.
+> 反向传播 (反向传播) 是让学习成为可能的算法.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.02 (Multi-Layer Networks)
-**Time:** ~120 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 第 03.02 课（多层网络，Multi-Layer Networks）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现基于值的自行排序引擎,构建计算图表,通过拓排序计算梯度
-- 使用链条规则来推导加,乘和sigmoid的倒退通行
-- 通过使用您的从零开始的反扩散引擎来训练多层网络在XOR和圆形分类上
-- 识别深度西格莫ид网络中消失梯度问题,并解释为什么梯度呈指数缩小
+- 实现基于值的自动求导(自动化) 引擎,构建计算图(计算图)并通过拓排序(拓类型) 计算梯度
+- 使用链式法则 (链法)推导加法、乘法及西格莫ид的反向传播
+- 仅仅使用自从零实现的反向传播引擎,训练多层网络解决XOR和圆内外分类问题
+- 识别深层sigmoid 网络中的梯度消失(消失梯度) 问题,解释梯度为什么会指数级缩小
 
-## 问题
+## 问题问题问题
 
-你的网络有一个隐藏的层,有768个输入和3072个输出. 这就是2,359,296个重量. 它做了一个错误的预测. 哪个重量导致了错误? 单独测试每个重量意味着2,300万个前进传输. 倒传计算了所有2,300万个梯度在一个倒传输中. 这不是优化. 这就是训练和不可能之间的区别.
+你的网络只有一个隐藏层,包含768个输入和3072个输出,也就是2,359,296个权重.网络预测错误,哪些权重导致错误?
 
-简单的方法是:拿一个重量,把它推到一个小小的量,再运行前进的传输,测量损失是否上升或下降. 这给你了重量的梯度.现在为网络中的每一个重量做.乘以数千个训练步骤和数百万的数据点.你需要地质时间来训练任何有用的东西.
+简单的方法是:取一个权重,微调一点,再运行一次向前传播,测量损失升降,从而获得权重的梯度.
 
-逆向传播解决了这个问题. 一个向前传递,一个向后传递,所有梯度计算. 俩是计算的链条规则,系统地应用到计算图表. 这就是使深度学习实用的算法. 没有它,我们仍然会陷入玩具问题.
+反向传播解决了这个问题:一次前向传播一次反向传播,就算出所有梯度――是将微积分中的链式法则系统地应用于计算图――这个算法让深度学习走向实践;没有它,我们还会陷入玩具问题――
 
-## 概念
+## 概念:概念
 
-### 链条适用于网络
+### 将链式法则应用于网络 (链条规则,适用于网络)
 
-简单的重复:如果y=f(g(x)),那么dy/dx=f'(g(x)) *g'(x.
+阶段01 第05课介绍过链式法则──快速回顾:若 $y = f(g(x))$则$\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$链条将导数相乘.
 
-在神经网络中",链"是从输入到损失的操作序列.每个层应用权重,添加偏差,通过激活.损失函数将最终输出与目标进行比较.反传播追踪了这一链向后,计算了每个操作如何导致错误.
+在神经网络中,链条是从输入到损失的操作系列.每个层次的应用权重加上偏置并经过激活函数.
 
-### 计算图表
+### 计算图(计算图)
 
-每个前进传输构建一个图表. 每个节点是一个操作 (乘,加, sigmoid). 每一个边缘携带一个前进值和一个向后梯度.
+每次向前传都会构建一张图――每节点都是一个操作――乘法加法,Sigmoid),每边向前传递数值,向后传递梯度――
 
 ```mermaid
 graph LR
@@ -41,27 +41,27 @@ graph LR
     mul -- "z1 = w*x" --> add["+"]
     b["b"] --> add
     add -- "z2 = z1 + b" --> sig["sigmoid"]
-    sig -- "a = sigmoid(z2)" --> loss["Loss"]
-    y["target"] --> loss
+    sig -- "a = sigmoid(z2)" --> loss["损失（Loss）"]
+    y["目标（target）"] --> loss
 ```
 
-进前传:值流向左向右. x 和 w 产生z1 = w*x. 添加b 得到z2. 辛格莫ид 给出激活a. 使用损失函数对比a 目标y.
+前向传播:数值从左向右流动――$x$和 $w$产生$z_1 = w x$加入$b$得到了$z_2$化 产生激活值$a$复用损失函数比较$a$与目标$y$,我知道.
 
-往后传递:梯度流向右向左.从dL/da开始 (激活过程中损失发生变化).乘以da/dz2 (sigmoid衍生值).这就给出dL/dz2.分为dL/db (dL/dz2等于dL/dz2),因为z2 =z1 + b) 和dL/dz1.然后dL/dw =dL/dz1 * x,dL/dx =dL/dz1 * w.
+反向传播:梯度从右向左流动――从$\partial L/\partial a$开始,乘以 $\partial a/\partial z_2$它们是的.$\partial L/\partial z_2$再分为$\partial L/\partial b$由于$z_2 = z_1 + b$它们是这样的.$\partial L/\partial z_2$) 和 $\partial L/\partial z_1$然后$\partial L/\partial w = \partial L/\partial z_1 \cdot x$没有任何$\partial L/\partial x = \partial L/\partial z_1 \cdot w$,我知道.
 
-每个节点在图表中都有一个任务:从上方来来的梯度,乘以其本地衍生值,然后传递下来.
+在反向传播时,图中的每个节点只做一个事:接收上传的梯度,乘以自身的局部导数,再向下传递.
 
-### 前往对后退
+### 前向与反向 (前向与后向)
 
 ```mermaid
 graph TB
-    subgraph Forward["Forward Pass"]
+    subgraph Forward["前向传播（Forward Pass）"]
         direction LR
-        f1["Input x"] --> f2["z = Wx + b"]
+        f1["输入 x"] --> f2["z = Wx + b"]
         f2 --> f3["a = sigmoid(z)"]
         f3 --> f4["Loss = (a - y)^2"]
     end
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         direction RL
         b4["dL/dL = 1"] --> b3["dL/da = 2(a-y)"]
         b3 --> b2["dL/dz = dL/da * a(1-a)"]
@@ -70,77 +70,80 @@ graph TB
     Forward --> Backward
 ```
 
-前传存储每个中间值:z,a,每个层的输入.后传需要这些存储值来计算梯度.这是后传的核心的内存-计算权衡.你以速度 (一个传输而不是数百万) 换取内存 (存储激活).
+前向传播保存所有中间值:z、a 和每层的输入. 反向传播需要这些值来计算梯度.
 
-### 渐进的流动
+### 网络中的梯度流 (网络中的梯度流)
 
-对于三层网络,梯度链通过每个层:
+对于三层网络,梯度沿着每个层次传递:
 
 ```mermaid
 graph RL
-    L["Loss"] -- "dL/da3" --> L3["Layer 3\na3 = sigmoid(z3)"]
-    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["Layer 2\na2 = sigmoid(z2)"]
-    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["Layer 1\na1 = sigmoid(z1)"]
-    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["Input"]
+    L["损失（Loss）"] -- "dL/da3" --> L3["第 3 层\na3 = sigmoid(z3)"]
+    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["第 2 层\na2 = sigmoid(z2)"]
+    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["第 1 层\na1 = sigmoid(z1)"]
+    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["输入（Input）"]
 ```
 
-在每层,梯度由西格莫因衍生品乘以.西格莫因衍生品是* (1 - a),最大值为0.25 (当 a = 0.5).
+每层都将乘以西格莫ид的导数.$a(1 - a)$最大值为0.25$a = 0.5$时) 经过三层,梯度最多乘以$0.25^3 = 0.0156$经过十层,则为$0.25^{10} = 0.000001$,我知道.
 
-### 渐变物消失
+### 梯度消失 (灭的梯度)
 
-形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形. 形的形是形的形的形. 形的形的形是形的形的形的形.
+这就是梯度消失的问题. 形将输出压缩到0和1之间,其导数总是小于0.25; 形层堆积了足够多的Sigmoid层,梯度就会缩小到几乎没有. 早期层收到接近零的梯度,几乎无法学习.
 
 ```
-sigmoid(z):     Output range [0, 1]
-sigmoid'(z):    Max value 0.25 (at z = 0)
+sigmoid(z):     输出范围 [0, 1]
+sigmoid'(z):    最大值 0.25（在 z = 0 时）
 
-After 5 layers:   gradient * 0.25^5 = 0.001x original
-After 10 layers:  gradient * 0.25^10 = 0.000001x original
+经过 5 层：   gradient * 0.25^5 = 原值的 0.001x
+经过 10 层：  gradient * 0.25^10 = 原值的 0.000001x
 ```
 
-这就是为什么深度sigmoid网络几乎不可能训练. 修复 - - ReLU及其变体 - - 是第04课题.
+这就是深层的Sigmoid 网络几乎无法训练的原因. 解决方法是 ReLU 及其变体,第4 课将介绍.
 
-### 取代二层网络的基梯子
+### 推导双层网络的梯度 (推导双层网络的导向基梯)
 
-具体计算一个网络的输入 x,隐藏层与 sigmoid,输出层与 sigmoid,和 MSE 损失.
+下面给出具体的数学推导:网络输入为$x$隐藏层和输出层均使用Sigmoid,损失为平均方差.
 
-进步通行:
-```
-z1 = W1 * x + b1
-a1 = sigmoid(z1)
-z2 = W2 * a1 + b2
-a2 = sigmoid(z2)
-L = (a2 - y)^2
-```
+前向传播:
 
-后行 (应用链条节点一步一步):
-```
-dL/da2 = 2(a2 - y)
-da2/dz2 = a2 * (1 - a2)
-dL/dz2 = dL/da2 * da2/dz2 = 2(a2 - y) * a2 * (1 - a2)
-
-dL/dW2 = dL/dz2 * a1
-dL/db2 = dL/dz2
-
-dL/da1 = dL/dz2 * W2
-da1/dz1 = a1 * (1 - a1)
-dL/dz1 = dL/da1 * da1/dz1
-
-dL/dW1 = dL/dz1 * x
-dL/db1 = dL/dz1
+```math
+\begin{aligned}
+z_1 &= W_1 x + b_1 \\
+a_1 &= \text{sigmoid}(z_1) \\
+z_2 &= W_2 a_1 + b_2 \\
+a_2 &= \text{sigmoid}(z_2) \\
+L &= (a_2 - y)^2
+\end{aligned}
 ```
 
-每个梯度都是从损失中追溯到本地衍生品的产物.
+反向传播 (逐步应用链式法则):
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial a_2} &= 2(a_2 - y) \\
+\frac{\partial a_2}{\partial z_2} &= a_2 (1 - a_2) \\
+\frac{\partial L}{\partial z_2} &= \frac{\partial L}{\partial a_2} \cdot \frac{\partial a_2}{\partial z_2} = 2(a_2 - y) \cdot a_2 (1 - a_2) \\[6pt]
+\frac{\partial L}{\partial W_2} &= \frac{\partial L}{\partial z_2} \cdot a_1 \\
+\frac{\partial L}{\partial b_2} &= \frac{\partial L}{\partial z_2} \\[6pt]
+\frac{\partial L}{\partial a_1} &= \frac{\partial L}{\partial z_2} \cdot W_2 \\
+\frac{\partial a_1}{\partial z_1} &= a_1 (1 - a_1) \\
+\frac{\partial L}{\partial z_1} &= \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \\[6pt]
+\frac{\partial L}{\partial W_1} &= \frac{\partial L}{\partial z_1} \cdot x \\
+\frac{\partial L}{\partial b_1} &= \frac{\partial L}{\partial z_1}
+\end{aligned}
+```
+
+每个梯度都是从损失反向追踪得到的局部导数的乘法.
 
 ```figure
 backprop-vanishing
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:值节点
+### 步骤1:值节点(步骤1:值节点)
 
-我们计算中的每一个数字都会变成一个值. 它存储其数据,其梯度,以及它是如何创建的 (所以它知道如何计算梯度向后).
+计算中的每个数量都成为一个值. 它保存了自己的数据,梯度以及创建方式,因此知道如何反向计算梯度.
 
 ```python
 class Value:
@@ -155,11 +158,11 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-没有向后函数 (没有操作).`_children`现在我们可以在图表上进行排序.
+目前还没有梯度 ((0.0),也没有反向函数 ((空操作) ).`_children`记录当前值产生的值,以便稍后对图进行拓排序.
 
-### 步骤2: 后期功能操作
+### 步骤 2:带反向函数的操作(步骤 2: 后向函数的操作)
 
-每个操作都会创造一个新的值,并定义梯度如何通过它向后流动.
+每个操作都创建一个新的值,并定义了如何反向流经它的梯度.
 
 ```python
 def __add__(self, other):
@@ -185,13 +188,13 @@ def __mul__(self, other):
     return out
 ```
 
-为了加起来:d(a+b)/da = 1,d(a+b)/db = 1. 所以两个输入直接得到输出梯度.
+对于加法:$\partial(a+b)/\partial a = 1$没有任何$\partial(a+b)/\partial b = 1$因此,两个输入都是直接接收输出的梯度.
 
-对于乘法:d(a*b)/da = b,d(a*b)/db = a. 每个输入都得到了另一个值乘以输出梯度.
+对于乘法:$\partial(ab)/\partial a = b$没有任何$\partial(ab)/\partial b = a$△每一个输入接收另一个输入的值乘以输出梯度.
 
-其他`+=`值可以用于多个操作.它的梯度是所有路径的梯度的总和.
+`+=`至关重要. 一个值可以被多种操作使用,它的梯度是所有传递路径的梯度总和.
 
-### 步骤3:西格莫因和损失
+### 步骤3:sigmoid与损失
 
 ```python
 import math
@@ -209,7 +212,7 @@ def sigmoid(self):
     return out
 ```
 
-引号导数:sigmoid(x) * (1 -sigmoid(x)). 我们在前进传递过程中计算了sigmoid(x) = s. 再利用它.没有额外的工作.
+导数为 $\text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))$前向传播已经算出来$\text{sigmoid}(x) = s$直接复用,无需额外计算.
 
 ```python
 def mse_loss(predicted, target):
@@ -217,11 +220,11 @@ def mse_loss(predicted, target):
     return diff * diff
 ```
 
-单个输出的MSE: (预测 - 目标) ^2.我们表达减值为加值,负值.
+单输出的MSE 为$(\text{predicted} - \text{target})^2$我们用加上取负值来表示减法.
 
-### 步骤4: 往后过渡
+### 步骤 4:反向传播(步骤 4: 往后通行)
 
-拓类型确保我们按正确的顺序处理节点, 节点的梯度在我们通过它传播之前完全积累.
+拓排序保证节点处理顺序正确:先完整的累积节点的梯度,再通过该节点继续传播.
 
 ```python
 def backward(self):
@@ -241,9 +244,9 @@ def backward(self):
         v._backward()
 ```
 
-开始在损失 (渐进值=1.0,因为dL/dL=1). 通过排序图表向后行走.`_backward`让孩子们的态度变得更低.
+从损失开始的度 = 1.0,因为$dL/dL = 1$),沿排序后图逆向遍历──每个节点的`_backward`将梯度传给其子节点.
 
-### 步骤5:层和网络
+### 步骤5:层与网络 (步骤5:层与网络)
 
 ```python
 import random
@@ -301,9 +304,9 @@ class Network:
             p.grad = 0.0
 ```
 
-神经元采集输入,计算重量的总数 +偏差,并应用sigmoid.重量初始化尺度由 sqrt(2/n_input) 防止深层网络中的sigmoid和.一个层是神经元的列表.一个网络是层的列表.`parameters()`方法收集所有可学习的值,以便我们更新它们.
+神经元 接收输入,计算加权和与偏置,再应用Sigmoid──初始化权重时按$\sqrt{2/n_{\text{inputs}}}$缩放,以防较深网络中的Sigmoid 和(和) 化.`parameters()`方法收集所有可学习的价值,为我们更新.
 
-### 步骤 6: 在XOR上列车
+### 步骤 6:训练XOR(步骤 6:训练XOR)
 
 ```python
 random.seed(42)
@@ -342,11 +345,11 @@ for inputs, target in xor_data:
     print(f"  {inputs} -> {pred.data:.4f} (expected {target})")
 ```
 
-从随机预测到纠正XOR输出,完全由后延伸计算梯度和推重在正确的方向驱动.
+观察损失下降. 从随机预测到正确的XOR输出,整个过程完全由反向传播计算梯度,沿着正确的方向调微重量来驱动.
 
-### 阶段7:圆的分类
+### 步骤 7:圆内外分类(步骤 7:圆分类)
 
-在第02课中,你手动调节了重量来进行圆形分类.
+第2课,你手动调整了圆内外分类权重,现在让网络自己学习.
 
 ```python
 random.seed(7)
@@ -390,13 +393,13 @@ for epoch in range(2000):
         print(f"Epoch {epoch:4d} | Loss: {total_loss_val:.4f} | Accuracy: {accuracy:.1f}%")
 ```
 
-我们使用在线SGD在这里 - 每个样本之后更新重量,而不是积累全批. 这更快地打破对称,避免了全损失景观上的sigmoid和.每一个时代混动数据,防止网络记忆顺序.
+在线使用随机梯度下降:每样本后更新权重,而不是积累整个批次.
 
-网络可以自行发现圆形决策边界.这是反扩散的力量:你定义了架构,损失函数和数据.算法计算了重量.
+无需手动调整,网络会自行发现圆形决策的边界――这是反向传播的力量:你定义架构、损失函数和数据,算法找出权重――
 
-## 用它
+## 实际应用 (使用它)
 
-皮托尔奇在上面的所有内容都用几行来完成.核心想法是一样的 - - 自动基数在前进的过程中构建一个计算图表,然后追踪它向后计算梯度.
+火器使用几行就能完成以上所有工作.核心思想相同:自动求导在前向传播时构建计算图,再反向追踪它来计算梯度.
 
 ```python
 import torch
@@ -428,43 +431,43 @@ with torch.no_grad():
         print(f"  {X[i].tolist()} -> {pred.item():.4f} (expected {y[i].item()})")
 ```
 
-`loss.backward()`是你的`total_loss.backward()`现在,我们要去.`optimizer.step()`是你的手册吗?`p.data -= lr * p.grad`现在,我们要去.`optimizer.zero_grad()`是你的`net.zero_grad()`鱼处理GPU加速,混合精度,梯度检查,以及数百种层类型.但向后传递是同一链条规则适用于同一计算图.
+`loss.backward()`为了你`total_loss.backward()`没有任何`optimizer.step()`应对手写的`p.data -= lr * p.grad`没有任何`optimizer.zero_grad()`为了你`net.zero_grad()`△算法相同,实现实现工业级强度──PyTorch 处理GPU 加速、混合精度(混合精度) △梯度检查点 (Gradient Checkpointing) 以及数百种网络层,但反向传播仍然在相同的计算图上应用相同的链式法则──
 
-训练运行前进,然后倒退,然后更新体重. 推理只运行前进的传输. 没有梯度,没有更新. 这种区别是重要的,因为推断是生产过程中发生的事情. 当你打电话给一个像Cloed或GPT这样的API时,你会推断--你的提示通过网络流向前, 没有变量. 了解背后支架是重要的,因为它塑造了网络中的每一个重量.
+训练先执行前向传播,再执行反向传播,然后更新权重――推理(推理) 推理) 只有运行前向传播,没有梯度,也不更新权重――这一区别很重要,因为生产环境执行是推理――调用克劳德或GPT 这样的API时,你就在运行推理:提示词向前流过网络,另一端输出词元(Token) ─权重不会改变――理解反向传播之所以重要,是因为它塑造了网络中的每一个权重――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-gradient-debugger.md`-- 任何神经网络中可重复使用的提示来诊断梯度问题 (消失,爆炸,NaN)
+本课产出:
+- `outputs/prompt-gradient-debugger.md`可复用提示词,用于诊断任意神经网络中的梯度问题 ((消失、爆炸、NaN)
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`__sub__`运行一个                                `__neg__`通过将 (a - b) ^2等简单表达式与手动计算进行比较来验证梯度是否正确.
+1. 为值类加值`__sub__`方法$(a - b = a + (-1 \cdot b))$然后实现`__neg__`方法.对.$(a - b)^2$等简单表达式的手数梯度,与实现结果相比,验证正确性.
 
-2. 添加一个`relu`换取隐藏层中的雷,再在XOR上训练.比较缩速度.你应该看到更快的训练--这预览课04
+2. 为增值`relu`方法(输出 $\max(0, x)$没有任何$x \gt 0$时导数为 1,否则为 0) ⋅用 rel 换藏层的sigmoid,再次训练XOR并比较收速度――你应该看到训练更快,这为第04 课作预告――
 
-3. 实施一个`__pow__`通过使用它来替换`mse_loss`具有适当的`(predicted - target) ** 2`检查梯度与原始实现一致.
+3. 为实现整数的价值`__pow__`方法――用它将.`mse_loss`替换为规范的`(predicted - target) ** 2`表达,验证梯度与原始实现一致.
 
-4. 加入梯剪切到训练循环: 调用后`backward()`通过缩,将所有梯度切断到 [-1, 1]. 训练更深的网络 (使用sigmoid) 进行4+层,并比较与没有切割的损失曲线.这是你第一次防范爆炸的梯度.
+4. 在训练循环中添加梯度剪切(梯度剪切):调用 `backward()`后将所有梯度剪切到 [-1, 1]──训练更深的网络(4层以上,使用Sigmoid),比较有无剪切时的损失曲线──这是应对梯度爆炸的第一道防线──
 
-5. 建立一个视觉化:在XOR训练后,打印网络中的每个参数的梯度.确定哪个层具有最小梯度. 这表明了您在概念部分读到的消失梯度问题.
+5. 构建一个可视化:训练XOR 之后,打印网络中的每个参数的梯度,找到梯度最小层――这将展示概念部分介绍的梯度消失问题――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backpropagation | "The network learns" | An algorithm that computes dL/dw for every weight by applying the chain rule backward through the computational graph |
-| Computational graph | "The network structure" | A directed acyclic graph where nodes are operations and edges carry values (forward) and gradients (backward) |
-| Chain rule | "Multiply the derivatives" | If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x) -- the mathematical foundation of backpropagation |
-| Gradient | "The direction of steepest ascent" | The partial derivative of the loss with respect to a parameter -- tells you how to change that parameter to reduce the loss |
-| Vanishing gradient | "Deep networks don't learn" | Gradients shrink exponentially as they propagate through layers with saturating activations like sigmoid |
-| Forward pass | "Running the network" | Computing the output from inputs by sequentially applying each layer's operations and storing intermediate values |
-| Backward pass | "Computing gradients" | Traversing the computational graph in reverse, accumulating gradients at each node using the chain rule |
-| Learning rate | "How fast it learns" | A scalar that controls the step size when updating weights: w_new = w_old - lr * gradient |
-| Topological sort | "The right order" | An ordering of graph nodes where each node appears after all nodes it depends on -- ensures gradients are fully accumulated before propagation |
-| Autograd | "Automatic differentiation" | A system that builds computational graphs during forward computation and automatically computes gradients -- what PyTorch's engine does |
+| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 $\partial L/\partial w$ 的算法 |
+| 计算图（Computational Graph） | “网络结构” | 有向无环图，节点表示操作，边向前传递数值、向后传递梯度 |
+| 链式法则（Chain Rule） | “把导数相乘” | 若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，这是反向传播的数学基础 |
+| 梯度（Gradient） | “最陡上升方向” | 损失对参数的偏导数，指出怎样改变该参数才能减小损失 |
+| 梯度消失（Vanishing Gradient） | “深层网络学不动” | 梯度经过使用 Sigmoid 等饱和激活函数的层时指数级缩小 |
+| 前向传播（Forward Pass） | “运行网络” | 依次应用各层操作，从输入计算输出并保存中间值 |
+| 反向计算（Backward Pass） | “计算梯度” | 逆向遍历计算图，用链式法则在每个节点累积梯度 |
+| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：$w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}$ |
+| 拓扑排序（Topological Sort） | “正确顺序” | 对图节点排序，使每个节点都出现在它依赖的所有节点之后，确保传播前梯度已完整累积 |
+| 自动求导（Autograd） | “自动微分” | 在前向计算时构建计算图并自动计算梯度的系统，即 PyTorch 引擎所做的事 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 鲁姆尔哈特,希顿和威廉姆斯,"通过反向传播错误学习表示" (1986) - - 论文使反向传播成为主流和解锁的多层网络培训
-- 蓝色1棕色,神经网络系列 (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) -- 网络中回传和梯度流量的最佳视觉解释
+- 尔哈特·希顿与威廉姆斯,通过反向传播误差学习表示
+- 蓝色1棕色,神经网络https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi):关于反向传播和网络中梯度流的最佳可见解

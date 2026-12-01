@@ -1,82 +1,82 @@
-# 学习时间表和热身
+# 学习率调度与预热 (学习率时间表和热点)
 
-> 学习速度是最重要的超参数. 不是架构,数据集的尺寸,不是激活函数,学习速度.如果你没有调整其他东西,
+> 最重要的单个超参数是学习率――不是结构,不是数据集大小,也不是激活函数,就是学习率――其他都不调,也应该调.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers），第 03.08 课（权重初始化，Weight Initialization）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施常态,步骤衰退,化,加热+化和1周期学习率计划
-- 展示学习率选择的三个失败模式:分离 (过高),停滞 (过低) 和振荡 (没有衰退)
-- 解释为什么亚当基础上优化者需要加热,以及如何稳定早期训练
-- 进行相同任务的五个时间表中的融合速度进行比较,并选择适合特定培训预算的时间表
+- 从零实现恒定、阶梯衰减、余弦退火、预热加余弦以及单周期(1周期) 学习率调度
+- 演示学习率选择的三种失效模式:发散(过高) 停滞(过低) 以及振荡(不衰减)
+- 解释基于亚当的优化器为什么需要预热(热),以及预热如何稳定早期训练
+- 对于给定的训练预算选择适合方案,
 
-## 问题
+## 问题问题问题
 
-设置学习率为0.1.训练分离 - - 损失在3步中跳到无限.设置为0.0001.训练爬行 - - 100个时代后,模型几乎没有从随机移动.设置为0.01.训练工作50个时代,然后损失在最低水平上摇摆,它永远无法达到,因为步骤太大.
+学习率设为0.1,训练发散,3步内损失升至无穷大――设为0.0001,训练缓慢爬行,100轮后模型仍然几乎停留在随机状态――设为0.01,前50轮训练正常,随后损失在永远无法达到的最小值周围振荡,因为步子太大――
 
-训练中最好的学习速度不是恒定的.训练期间它会发生变化.早期,你需要快速地步覆盖大层面.训练中晚些时候,你需要小小的步骤达到极度.90%准确的模型和95%准确的模型之间的区别通常只是时间表.
+最优学习率不是常数,而是随着训练变化.早期需要快速探索,后期需要小步收到尖的最小值.
 
-过去三年中出版的每一个主要模型都使用学习率时间表.Llama 3使用了最大的 lr=3e-4,2000个加热步骤和可西因衰变到3e-5.GPT-3使用 lr=6e-4加热超过375万个代币.这些不是任意的选择.它们是大量的超参数扫描结果,成本数百万美元.
+过去三年发表的每一个主要模型都使用学习率调度――Llama 3 使用峰值 lr=3e-4、2000步预热,再余弦衰减至3e-5、GPT-3 使用 lr=6e-4,在前3.75亿词元上预热――这些选择不是随意的,而是花费数百万美元的大规模超参数搜索结果――
 
-你需要了解时间表,因为默认的规则不会解决你的问题.当你调整预训练模型时,正确的时间表与从头开始的训练不同.当你增加批量时,需要改变升温时间.当训练休息到10000步时,你需要知道这是一个时间表问题还是其他东西.
+你需要理解调度,因为默认值不一定适合你的问题. 调度模型与零训练需要不同的调度. 增加批量大小,预热时间也需要变化.
 
-## 概念
+## 概念:概念
 
-### 持续学习率
+### 恒定学习率(不断学习率)
 
-最简单的方法是选择一个数字,用它来执行每一步.
+最简单的方法是选择一个数字,每一步都用它.
 
-```
-lr(t) = lr_0
-```
-
-很少是最佳的.它要么太高于训练结束时 (动在最低点左右) 还要太低于开始 (浪费了微小步骤的计算).对于小型号和调试工作很好.对于训练超过一个小时的任何东西来说,这是一个可怕的选择.
-
-### 步骤衰退
-
-通过 ResNet时代的旧式方法,在固定时代,减少学习率一倍 (通常是10倍).
-
-```
-lr(t) = lr_0 * gamma^(floor(epoch / step_size))
+```math
+\text{lr}(t) = \text{lr}_0
 ```
 
-在Gamma=0.1和 step_size=30的意思是: lr每30个时代下降10倍.ResNet-50使用这个--lr=0.1,在30个时代下降10倍,60个时代下降90个时代.
+它很少优势:要么在训练后期过高 (周围最小值振荡),要么在早期过低 (使用微小步长浪费计算) ⋅适合小模型和调试,但训练超过一小时的任务选择很糟糕.
 
-问题是:最佳的衰退点取决于数据集和架构. 转向另一个问题,你需要重新调整下降时间. 转变是突然的 - - 损失可能会升,当速度突然改变.
+### 阶梯衰减 (阶梯衰减)
 
-### 酸
+传统的方法,在固定轮次比例下降学习率,通常下降10倍.
 
-随着可西因曲线的顺序下降,从最大学习速度到最低水平:
-
-```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
+```math
+\text{lr}(t) = \text{lr}_0 \cdot \gamma^{\lfloor \text{epoch} / \text{step\_size} \rfloor}
 ```
 
-在此,t是当前的步骤,T是全部的步骤数.
+$\gamma = 0.1$◎步大小=30 意思是每30轮将降至原来的1/10──ResNet-50就用它:lr=0.1,第30、60、90轮降到10倍──
 
-在t=0,代数词是1,所以lr=lr_max.在t=T,代数词是-1,所以lr=lr_min.衰变最初是温和的,在中间加速,并在结束附近再次变得温和.
+问题是最优衰减时点取决于数据集和架构.
 
-对于大多数现代训练运行来说,这是默认的.没有超值参数可以调整到 lr_max 和 lr_min.
+### 余弦退火(哥的尾)
 
-### 热情:为什么你开始小
+沿余弦曲线从最大学习率平滑衰减到最小值:
 
-亚当和其他适应优化器保持了梯度平均和变异的运行估计.在0步,这些估计初始化为零.第一些梯度更新基于垃圾统计.如果您在此期间的学习速度很大,模型会采取巨大的,不适合方向的步骤.
-
-热化解决了这一问题.从一个小的学习速度开始 (通常是lr_max / warmup_steps或甚至是零) 并线性地在第一个N步骤上升到lr_max.
-
-```
-lr(t) = lr_max * (t / warmup_steps)     for t < warmup_steps
+```math
+\text{lr}(t) = \text{lr}_{\min} + 0.5 \cdot (\text{lr}_{\max} - \text{lr}_{\min}) \cdot \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
 ```
 
-典型的加热:总训练步骤的1-5%.Llama 3训练了约1.8万亿代币,加热了2000个步骤.GPT-3加热了超过3.75亿代币.
+其中$t$现在的步骤,$T$为总步数.
 
-### 线性变暖 + 化衰变
+$t=0$时,余弦项为1,因此$\text{lr} = \text{lr} _{\max}$其他$t=T$时,余弦项为 -1,因此$\text{lr} = \text{lr} _{\min}$开始时衰减平缓,中加快,近结束时再次放缓
 
-现在的默认方式是:
+现在,我们在学习中,$\text{lr} _{\max}$和 $\text{lr} _{\min}$余弦形状符合经验观察:大部分学习都发生在训练中期,关键时期应保持合理步长.
+
+### 预热:为什么从小步开始?
+
+亚当和其他自适应优化器维护梯度平均值与方差的移动估计.
+
+预热解决了这一点. 首先使用很小的学习率,通常为 lr_max / warmup_steps,甚至为零,再在前.$N$步线性升至$\text{lr}_{\max}$ 达成完整的学习率时,亚当的统计已经稳定了.
+
+```math
+\text{lr}(t) = \text{lr}_{\max} \cdot \frac{t}{\text{warmup\_steps}} \quad \text{for } t < \text{warmup\_steps}
+```
+
+典型预热时长为总训练步数的1-5%──Llama 3 用约1.8亿词元训练,预热 2000步──GPT-3 在前3.75亿词元上预热──
+
+### 线性预热加余弦衰减(线性变暖+宇宙衰变)
+
+现代默认方案:先线性升高,再余弦衰减:
 
 ```
 if t < warmup_steps:
@@ -86,69 +86,69 @@ else:
     lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * progress))
 ```
 
-光电器的热量可以减少光电的光电. 光电器的热量可以减少光电的光电.
+拉马、GPT、PaLM 和大多数现代变压器都使用它──预热防止早期不稳定,余弦衰减使模型落在良好的最小值──
 
-### 周期政策
+### 单周期策略(1周期政策)
 
-莱斯利·史密斯的发现 (2018):在训练的第一半年,学习率从低值升至高值,然后在下半年再降.
+莱斯利·史密斯在2018年发现:训练前半段将学习率从低值升至高值,后半段再下降.
 
-理论:高学习率通过增加噪音来调整优化轨迹.模型在升级阶段探索更多的损失景观,找到更好的盆地.升级阶段然后在发现的最佳盆地内精炼.
+理论是:高学习率向优化轨迹加入噪音,起到正则化(规范化)作用――升高阶段让模型探索更多损失曲面,找到更好的盆地――低阶段则在找到最佳盆地精细优化――
 
 ```
-Phase 1 (0 to T/2):    lr ramps from lr_max/25 to lr_max
-Phase 2 (T/2 to T):    lr ramps from lr_max to lr_max/10000
+阶段 1（0 到 T/2）：学习率从 lr_max/25 升至 lr_max
+阶段 2（T/2 到 T）：学习率从 lr_max 降至 lr_max/10000
 ```
 
-对于固定计算预算,一轮车往往比轮车速.
+固定计算预算下,1周期往往比余弦退火训练更快――代价是必须提前知道总步数――
 
-### 时间表的形状
+### 调度形状(表格形状)
 
 ```mermaid
 graph LR
-    subgraph "Constant"
+    subgraph "恒定（Constant）"
         C1["lr"] --- C2["lr"] --- C3["lr"]
     end
 
-    subgraph "Step Decay"
+    subgraph "阶梯衰减（Step Decay）"
         S1["0.1"] --- S2["0.1"] --- S3["0.01"] --- S4["0.001"]
     end
 
-    subgraph "Cosine Annealing"
-        CS1["lr_max"] --> CS2["gradual"] --> CS3["steep"] --> CS4["lr_min"]
+    subgraph "余弦退火（Cosine Annealing）"
+        CS1["lr_max"] --> CS2["缓慢"] --> CS3["陡峭"] --> CS4["lr_min"]
     end
 
-    subgraph "Warmup + Cosine"
-        WC1["0"] --> WC2["lr_max"] --> WC3["cosine"] --> WC4["lr_min"]
+    subgraph "预热加余弦（Warmup + Cosine）"
+        WC1["0"] --> WC2["lr_max"] --> WC3["余弦"] --> WC4["lr_min"]
     end
 ```
 
-### 决策流程图
+### 决策流程图 (决策流程图)
 
 ```mermaid
 flowchart TD
-    Start["Choosing a LR schedule"] --> Know{"Know total<br/>training steps?"}
+    Start["选择学习率调度"] --> Know{"知道训练<br/>总步数吗？"}
 
-    Know -->|"Yes"| Budget{"Compute budget?"}
-    Know -->|"No"| Constant["Use constant LR<br/>with manual decay"]
+    Know -->|"是"| Budget{"计算预算？"}
+    Know -->|"否"| Constant["使用恒定学习率<br/>配合手动衰减"]
 
-    Budget -->|"Large (days/weeks)"| WarmCos["Warmup + Cosine Decay<br/>(Llama/GPT default)"]
-    Budget -->|"Small (hours)"| OneCycle["1cycle Policy<br/>(fastest convergence)"]
-    Budget -->|"Moderate"| Cosine["Cosine Annealing<br/>(safe default)"]
+    Budget -->|"大（数天/数周）"| WarmCos["预热加余弦衰减<br/>（Llama/GPT 默认）"]
+    Budget -->|"小（数小时）"| OneCycle["单周期策略（1cycle）<br/>（收敛最快）"]
+    Budget -->|"中等"| Cosine["余弦退火<br/>（稳妥默认）"]
 
-    WarmCos --> Warmup["Warmup = 1-5% of steps"]
-    OneCycle --> FindLR["Find lr_max with LR range test"]
-    Cosine --> MinLR["Set lr_min = lr_max / 10"]
+    WarmCos --> Warmup["预热 = 步数的 1-5%"]
+    OneCycle --> FindLR["通过学习率范围测试找 lr_max"]
+    Cosine --> MinLR["设置 lr_min = lr_max / 10"]
 ```
 
-### 已出版的模型中的真实数字
+### 已发表模型的实际数值 (已发表模型的真实数字)
 
 ```mermaid
 graph TD
-    subgraph "Published LR Configs"
-        L3["Llama 3 (405B)<br/>Peak: 3e-4<br/>Warmup: 2000 steps<br/>Schedule: Cosine to 3e-5"]
-        G3["GPT-3 (175B)<br/>Peak: 6e-4<br/>Warmup: 375M tokens<br/>Schedule: Cosine to 0"]
-        R50["ResNet-50<br/>Peak: 0.1<br/>Warmup: none<br/>Schedule: Step decay x0.1 at 30,60,90"]
-        B["BERT (340M)<br/>Peak: 1e-4<br/>Warmup: 10K steps<br/>Schedule: Linear decay"]
+    subgraph "已发表的学习率配置"
+        L3["Llama 3 (405B)<br/>峰值：3e-4<br/>预热：2000 步<br/>调度：余弦衰减至 3e-5"]
+        G3["GPT-3 (175B)<br/>峰值：6e-4<br/>预热：375M 词元<br/>调度：余弦衰减至 0"]
+        R50["ResNet-50<br/>峰值：0.1<br/>无预热<br/>调度：第 30、60、90 轮阶梯衰减 x0.1"]
+        B["BERT (340M)<br/>峰值：1e-4<br/>预热：10K 步<br/>调度：线性衰减"]
     end
 ```
 
@@ -156,11 +156,11 @@ graph TD
 lr-schedule
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:安排工作
+### 步骤 1:调度函数(步骤 1: 时间表功能)
 
-每个函数都按照当前步骤进行学习,并返回当前步骤的学习速度.
+每个函数接收当前步数,返回该步的学习率.
 
 ```python
 import math
@@ -198,9 +198,9 @@ def one_cycle_schedule(step, lr=0.01, total_steps=1000, **kwargs):
         return lr * (1 - progress) + (lr / 10000) * progress
 ```
 
-### 第二步: 设想所有时间表
+### 步骤 2:可视化全部调度(步骤 2: 查看所有时间表)
 
-打印一个基于文字的图表,显示每个课程在训练过程中如何发展.
+打印文本图,展示各调度如何随着训练变化.
 
 ```python
 def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
@@ -218,9 +218,9 @@ def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
         print(f"  Step {s:4d}: lr={lr_val:.6f} {bar}")
 ```
 
-### 第三步:培训网络
+### 步骤3:训练网络(步骤3:训练网络)
 
-简单的两个层网络,像以前的课程一样,但现在我们改变时间表.
+使用与前几课相同的简单双层网络和圆形数据集,但现在改变调度.
 
 ```python
 import random
@@ -304,9 +304,9 @@ def train_with_schedule(schedule_fn, schedule_name, data, epochs=300, base_lr=0.
     return epoch_losses
 ```
 
-### 步骤4: 进行所有时间表的比较
+### 步骤 4:比较全部调度(步骤 4:比较所有时间表)
 
-训练同一个网络,并比较最终损失和合行为.
+使用每种调度训练相同的网络,比较最终损失和收取行为.
 
 ```python
 def compare_schedules(data):
@@ -328,9 +328,9 @@ def compare_schedules(data):
         print(f"{name:<20} {losses[0]:>12.6f} {losses[mid_idx]:>12.6f} {losses[-1]:>12.6f} {best:>12.6f}")
 ```
 
-### 步骤5: LR过高对低
+### 步骤5:学习率过高与过低 (步骤5: LR过高与过低)
 
-展示三个失败模式:过高 (分离),过低 (爬行),正确.
+演示三种情况:过高(发散) 过低(缓慢爬行) 以及恰当──
 
 ```python
 def lr_sensitivity(data):
@@ -358,9 +358,9 @@ def lr_sensitivity(data):
         print(f"  {lr:>10.4f} {start:>12.6f} {end_str:>12} {status:>15}")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-皮托尔奇提供时间表`torch.optim.lr_scheduler`其他:
+火器在`torch.optim.lr_scheduler`中提供调度器:
 
 ```python
 import torch
@@ -377,7 +377,7 @@ for step in range(1000):
     scheduler.step()
 ```
 
-对于加热+可西斯,使用一个Lambda调度器或`get_cosine_schedule_with_warmup`收起脸:
+预热加余弦可以使用 lambda调度器,或 HuggingFace 的 `get_cosine_schedule_with_warmup`其他:
 
 ```python
 from transformers import get_cosine_schedule_with_warmup
@@ -389,43 +389,43 @@ scheduler = get_cosine_schedule_with_warmup(
 )
 ```
 
-拥抱面部功能是大多数Llama和GPT细调脚本所使用的.在怀疑时,使用加热+加热的可西因 = 总步骤的 3-5%.它几乎适用于所有事情.
+多数 Llama 和 GPT 微调脚本都使用这个 HuggingFace 函数──不确定时,使用预热加余弦,预热占总步数的 3-5%,它几乎适用于所有情况──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-lr-schedule-advisor.md`-- 提示建议您的训练设置的适当学习速度时间表和超参数
+本课产出:
+- `outputs/prompt-lr-schedule-advisor.md`根据训练设置推合适学习率调度和超参数的提示词
 
-## 运动
+## 练习(练习)
 
-1. 实现指数分解:lr(t) =lr_0 *gamma^t,gamma=0.999.
+1. 实现指数衰减:$\text{lr}(t) = \text{lr}_0 \cdot \gamma^t$在其中$\gamma = 0.999$△在圆形数据集上与余弦退火比较
 
-2. 执行学习率范围测试 (Leslie Smith):训练几百步,同时从1e-7升至1. 插图损失与 LR. 最佳最大LR是损失开始增加之前.
+2. 实现学习率范围测试 (LR Range Test,Leslie Smith):训练100步,同时将学习率从1e-7指数级升至1――绘制损失与学习率的关系――损失开始上升之前的学习率,就是最优的最大学习率――
 
-3. 训练用加热+,但变化加热时间:0%,1%,5%,10%,20%的总步骤.找到训练最稳定的甜点.
+3. 使用预热加弦训练,分别让预热占总步数的0%、1%、5%、10%、20%,找到训练最稳定的合适时长──
 
-4. 执行热启动 (SGDR) 的可西因缩:每T步骤都将学习速度重置至lr_max,再衰退.
+4. 实现带热重启的余弦退火(SGDR):每$T$步将学习率重置为$\text{lr}_{\max}$,再衰减. 在更长的训练任务中与标准余弦比较.
 
-5. 建立一个"日程外科医生",监测训练损失,自动从加热转向位,
+5. 构建调节调整器,监控训练损失,在损失稳定时自动从预热切换到余弦,并在平台期持续过长时间降低.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "How fast the model learns" | The scalar that multiplies the gradient to determine the parameter update size |
-| Schedule | "Change the LR over time" | A function that maps training step to learning rate, designed to optimize convergence |
-| Warmup | "Start with a small LR" | Linearly ramping the LR from near-zero to the target value over the first N steps to stabilize optimizer statistics |
-| Cosine annealing | "Smooth LR decay" | Decreasing the LR following a cosine curve from lr_max to lr_min over training |
-| Step decay | "Drop LR at milestones" | Multiplying the LR by a factor (usually 0.1) at fixed epoch intervals |
-| 1cycle policy | "Up then down" | Leslie Smith's method of ramping LR up then down in a single cycle for faster convergence |
-| LR range test | "Find the best learning rate" | Training briefly while increasing LR to find the value where loss starts diverging |
-| Cosine with warm restarts | "Reset and repeat" | Periodically resetting the LR to lr_max and decaying again (SGDR) |
-| Eta min | "The floor for the LR" | The minimum learning rate that the schedule decays to |
-| Peak learning rate | "The maximum LR" | The highest LR reached during training, typically after warmup |
+| 学习率（Learning Rate） | “模型学得多快” | 乘以梯度以确定参数更新大小的标量 |
+| 调度（Schedule） | “随时间改变学习率” | 将训练步数映射到学习率、旨在优化收敛的函数 |
+| 预热（Warmup） | “从小学习率开始” | 前 $N$ 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
+| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 $\text{lr} _{\max}$ 降至 $\text{lr} _{\min}$ |
+| 阶梯衰减（Step Decay） | “在里程碑降低学习率” | 每隔固定轮次将学习率乘以一个因子，通常为 0.1 |
+| 单周期策略（1cycle Policy） | “先升后降” | Leslie Smith 提出的学习率单周期升降方法，用于更快收敛 |
+| 学习率范围测试（LR Range Test） | “找出最佳学习率” | 短暂训练并不断提高学习率，找出损失开始发散的值 |
+| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 $\text{lr} _{\max}$，然后再次衰减（SGDR） |
+| 最小学习率（Eta Min） | “学习率下限” | 调度衰减到的最小学习率 |
+| 峰值学习率（Peak Learning Rate） | “最大学习率” | 训练期间达到的最高学习率，通常在预热结束时达到 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 洛希洛夫和哈特, "SGDR:随着温暖的恢复而降低的斯托哈斯斯基梯度" (2017) -- 引入了缩和温暖的重新启动
-- 史密斯, "超级融合:使用较高学习率的神经网络非常快速培训" (2018) -- 1周期政策论文
-- 图弗龙等人",Llama 2:开放基础和精细调节的聊天模式" (2023) --记录了在规模上使用的加热+可西因时间表
-- 戈伊尔等人",精确,大型小型批次SGD:训练1小时中的图像网" (2017) --线性扩展规则和大型批次训练的加热
+- 洛希洛夫与哈特,SGDR:带热重启的随机梯度下降
+- 史密斯,超级收:使用大学习率快速训练神经网络(超级融合:使用高学习率的神经网络非常快速训练)
+- 图文等,Llama 2:开放基础模型与微调聊天模型
+- 精确大批量SGD:一小时训练图像网(精确,大小批量SGD:训练图像网在1小时内)(2017):大批量训练中的线性缩放规则与预热
