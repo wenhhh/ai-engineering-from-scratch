@@ -1,87 +1,87 @@
-# BERT  मुखौटा भाषा मॉडलिंग
+# BERT:掩码语言建模(BERT  मुखौटा भाषा मॉडलिंग)
 
-> जीपीटी अगले शब्द का भविष्यवाणी करता है. BERT एक गायब शब्द का भविष्यवाणी करता है. एक वाक्य अंतर  और आधा दशक सब कुछ एम्बेडिंग-आकार में.
+> GPT 预测下一个词,BERT 预测缺失的词──一句话的差异,支了后五年各种嵌入相关应用──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 5 · 02 (Text Representation)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 5 · 02（文本表示）
+**Time:** ~45 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-2018 में, प्रत्येक एनएलपी कार्य  भावना, एनईआर, क्यूए, समावेशी  ने अपने लेबल वाले डेटा पर अपना खुद का मॉडल खरोंच से प्रशिक्षित किया। कोई पूर्व-प्रशिक्षित "अंग्रेजी समझें" चेकपॉइंट नहीं था जिसे आप ठीक कर सकते थे। ELMo (2018) ने दिखाया कि आप द्वि-दिशात्मक LSTM के साथ संदर्भ एम्बेडिंग को पूर्व-प्रशिक्षित कर सकते हैं; यह मदद करता है लेकिन सामान्य नहीं करता है।
+2018 साल, प्रत्येक प्राकृतिक भाषा प्रसंस्करण (NLP) कार्य, भावनात्मक विश्लेषण, नामित वस्तु पहचान, नामित इकाई पहचान, NER) √ प्रश्न और  शामिल, सभी अपने स्वयं के अंकन डेटा से शून्य प्रशिक्षण मॉडल।
 
-BERT (Devlin et al. 2018) ने पूछाः क्या होगा अगर हम एक ट्रांसफार्मर एन्कोडर लेते हैं, उसे इंटरनेट पर हर वाक्य पर प्रशिक्षित करते हैं, और इसे दोनों तरफ से संदर्भ से गायब शब्दों की भविष्यवाणी करने के लिए मजबूर करते हैं? फिर आप अपने डाउनस्ट्रीम कार्य पर एक सिर को ठीक करते हैं। पैरामीटर दक्षता एक खुलासा था।
+BERT(Devlin 等,2018) ने प्रस्तावित कियाः यदि आप एक ट्रांसफार्मर 编码器, इंटरनेट के सभी वाक्य पर प्रशिक्षण, इसे दो पक्षों पर उपसर्ग पूर्वानुमान अनुपलब्ध शब्द का उपयोग करने के लिए मजबूर करते हैं, तो क्या होगा?
 
-परिणामः 18 महीने के भीतर BERT और इसके संस्करण (RoBERTa, ALBERT, ELECTRA) ने मौजूद हर एनएलपी रैंकिंग बोर्ड पर हावी रहा। 2020 तक पृथ्वी पर प्रत्येक खोज इंजन, सामग्री मॉडरेशन पाइपलाइन और अर्थिक खोज प्रणाली के अंदर एक BERT था।
+परिणाम यह है कि, 18 个月内 BERT 及其变体(ROBERTA、ALBERT、ELECTRA) ने सभी एनएलपी 排行榜 में प्रभुत्व जमा किया है।
 
-2026 में केवल एन्कोडर मॉडल अभी भी वर्गीकरण, पुनर्प्राप्ति और संरचित निष्कर्षण के लिए सही उपकरण हैं। वे डिकोडर की तुलना में प्रति टोकन 510x तेज़ चलते हैं और उनके एम्बेडेड प्रत्येक आधुनिक पुनर्प्राप्ति स्टैक की रीढ़ की हड्डी हैं। आधुनिकBERT (डिसेम्बर 2024) ने फ्लैश ध्यान + RoPE + GeGLU के साथ वास्तुकला को 8K संदर्भ में धकेल दिया।
+2026 में, केवल编码器 मॉडल अभी भी वर्गीकृत, खोज और संरचनात्मक निकासी के लिए उपयुक्त हैंः वे प्रति शब्द में 510 गुना अधिक गति से काम करते हैं, इसकी अंतर्निहितता आधुनिक खोज तकनीक पर आधारित है।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Masked language modeling: pick tokens, mask them, predict originals](../assets/bert-mlm.svg)
+![掩码语言建模：选择词元、遮蔽并预测原词元](../assets/bert-mlm.svg)
 
-### प्रशिक्षण संकेत
+### 训练信号 (शिक्षण संकेत)
 
-एक वाक्य लेंः`the quick brown fox jumps over the lazy dog`. .
+取一个句子:`the quick brown fox jumps over the lazy dog`
 
-15% टोकन का आकस्मिक रूप से मास्कः
+随机遮蔽 15% 的词元:
 
 ```
-input:  the [MASK] brown fox jumps [MASK] the lazy dog
-target: the  quick brown fox jumps  over  the lazy dog
+输入：  the [MASK] brown fox jumps [MASK] the lazy dog
+目标：  the  quick brown fox jumps  over  the lazy dog
 ```
 
-मॉडल को मास्क की स्थिति में मूल टोकन की भविष्यवाणी करने के लिए प्रशिक्षित करें। क्योंकि एन्कोडर द्वि-दिशात्मक है, भविष्यवाणी `[MASK]`स्थिति 1 पर उपयोग कर सकते हैं `brown fox jumps`स्थिति 2+ पर। यह बात जीपीटी नहीं कर सकता है।
+训练模型预测被遮蔽位置的原词元──编码器是双向的,因此预测位置1的 `[MASK]`时能使用位置 2 及后后的 `brown fox jumps` यह जीपीटी                                                                                                                                                                                                                                                            
 
-### BERT मास्क नियम
+### BERT का掩码规则(BERT मास्क नियम)
 
-भविष्यवाणी के लिए चुनिंदा टोकन के 15% में सेः
+चयनित में प्रयोग किया जाता है पूर्वानुमान के 15% 词元中:
 
-- 80% को `[MASK]`. .
-- 10% को एक यादृच्छिक टोकन से प्रतिस्थापित किया जाता है।
-- 10% अपरिवर्तित रहेगा।
+- 80% 替换为 `[MASK]`
+- 10% 替换为随机词元──
+- 10% 保持不变──
 
-क्यों नहीं हमेशा`[MASK]`क्योंकि ...`[MASK]`मॉडल को उम्मीद करने के लिए प्रशिक्षण`[MASK]`100% मुखौटा पदों के बीच पूर्व प्रशिक्षण और ठीक-ट्यूनिंग के बीच वितरण परिवर्तन पैदा होगा। 10% यादृच्छिक + 10% अपरिवर्तित मॉडल ईमानदार रखता है।
+क्यों नहीं हमेशा उपयोग करते हैं ?`[MASK]`? क्योंकि विचार कभी नहीं आता`[MASK]` यदि प्रशिक्षण करे तो सभी आवरणों की स्थिति होगी `[MASK]`, पूर्व प्रशिक्षण और लघु समायोजन के बीच वितरण विचलन उत्पन्न होता है। 10% को समय पर प्रतिस्थापित किया जाता है और 10% को मूल रूप से बनाए रखा जाता है ताकि मॉडल इस मार्ग पर निर्भर न हो।
 
-### अगला वाक्य भविष्यवाणी (NSP)  और यह क्यों गिरा दिया गया था
+### 下一句预测 और इसके कारणों को हटाने के लिए
 
-मूल BERT ने NSP पर भी प्रशिक्षण दियाः दो वाक्य A और B दिए, भविष्यवाणी करें कि B A का अनुसरण करता है। RoBERTa (2019) ने इसे हटा दिया और दिखाया कि NSP ने चोट पहुंचाई, मदद नहीं की। आधुनिक एन्कोडर इसे छोड़ देते हैं।
+原始 BERT 还训练下一句预测(Next Sentence Prediction,NSP):给定句 A、B,预测 B 是否跟随在A 后面──ROBERTa(2019)
 
-### 2026 में क्या बदल गयाः मॉडर्नBERT
+### 2026 साल का परिवर्तन:ModernBERT(2026 में क्या बदल गयाः ModernBERT)
 
-2024 आधुनिकBERT पेपर ने 2026 आदिमों के साथ ब्लॉक को फिर से बनायाः
+2024 साल आधुनिकBERT 论文 using 2026 साल के बुनियादी घटक पुनः निर्माण मॉड्यूलः
 
-| Component | Original BERT (2018) | ModernBERT (2024) |
+| 组件 | 原始 BERT（2018） | ModernBERT（2024） |
 |-----------|----------------------|-------------------|
-| Positional | Learned absolute | RoPE |
-| Activation | GELU | GeGLU |
-| Normalization | LayerNorm | Pre-norm RMSNorm |
-| Attention | Full dense | Alternating local (128) + global |
-| Context length | 512 | 8192 |
-| Tokenizer | WordPiece | BPE |
+| 位置编码 | 可学习绝对位置 | RoPE |
+| 激活函数 | GELU | GeGLU |
+| 归一化 | LayerNorm | 前置 RMSNorm |
+| 注意力 | 全稠密 | 局部（128）与全局交替 |
+| 上下文长度 | 512 | 8192 |
+| 分词器 | WordPiece | BPE |
 
-और 2018 स्टैक के विपरीत, यह फ्लैश-अटेंशन-नेटिव है। अनुक्रम लंबाई 8K पर इन्फेरेंस 23x बेहतर GLUE स्कोर के साथ DeBERTa-v3 की तुलना में तेज है।
+2018 की तुलना में अलग तकनीक, यह मूल रूप से फ्लैश ध्यान को समर्थन देता है.
 
-### उपयोग के मामले जो अभी भी 2026 में एक एन्कोडर चुनते हैं
+### 2026 साल अभी भी अनुकूल编码器的用途(उपयोग मामले जो अभी भी एक एन्कोडर को चुनते हैं 2026)
 
-| Task | Why encoder beats decoder |
+| 任务 | 编码器优于解码器的原因 |
 |------|---------------------------|
-| Retrieval / semantic search embeddings | Bidirectional context = better embedding quality per token |
-| Classification (sentiment, intent, toxicity) | One forward pass; no generation overhead |
-| NER / token labeling | Per-position output, natively bidirectional |
-| Zero-shot entailment (NLI) | Classifier head on top of encoder |
-| Reranker for RAG | Cross-encoder scoring, 10x faster than LLM rerankers |
+| 检索/语义搜索嵌入 | 双向上下文带来更高的每词元嵌入质量 |
+| 分类（情感、意图、有害内容） | 一次前向传播，没有生成开销 |
+| NER / 词元标注 | 逐位置输出，原生双向 |
+| 零样本蕴含（自然语言推断，Natural Language Inference，NLI） | 编码器顶部的分类头 |
+| 检索增强生成（Retrieval-Augmented Generation，RAG）的重排序器 | 交叉编码器打分，比大语言模型重排序器快 10 倍 |
 
 ```figure
 transformer-residual
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: मास्किंग लॉजिक
+### 第 1 步:掩码逻辑(चरण 1: मुखौटा तर्क)
 
-देखो`code/main.py`. कार्य `create_mlm_batch`टोकन आईडी, एक शब्दावली आकार और एक मुखौटा संभावना की एक सूची लेता है। इनपुट आईडी (मास्क लागू के साथ) और लेबल (केवल मुखौटा पदों पर, -100 अन्य जगह पर  PyTorch के अनदेखा सूचकांक सम्मेलन) लौटाता है।
+参见 `code/main.py`函数 `create_mlm_batch`接收词元 ID 列表、词表大小和掩码概率, वापसी अनुप्रयोग掩码后的输入 ID与标签(केवल छिपे हुए स्थान पर ही चिह्नित है, शेष -100 है, यह PyTorch का अनदेखी सूचकांक约定) 
 
 ```python
 def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
@@ -99,19 +99,19 @@ def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
     return input_ids, labels
 ```
 
-### चरण 2: एक छोटे से corpus पर MLM भविष्यवाणी चलाएं
+### 第 2 步:在微型语料上运行 MLM 预测(चरण 2: एक छोटे से corpus पर MLM भविष्यवाणी चलाएं)
 
-एक 2-परत एन्कोडर + MLM सिर को 20 शब्दों, 200 वाक्यों के शब्दावली पर प्रशिक्षित करें। कोई ग्रेडिएंट नहीं।
+20 शब्द 、200 वाक्य युक्त语料 पर प्रशिक्षण दो स्तरीय编码器和掩码语言建模(मास्केट लैंग्वेज मॉडलिंग,MLM) शीर्षक。 यहाँ गणना की डिग्री नहीं है, केवल पूर्ववर्ती प्रसार तर्कसंगतता जांच की जाती है; पूर्ण प्रशिक्षण PyTorch की आवश्यकता है。
 
-### चरण 3: मास्क प्रकारों की तुलना करें
+### 第3 步:比较掩码类型(चरण 3: मास्क प्रकारों की तुलना करें)
 
-दिखाएँ कि तीन-तरफा नियम मॉडल को बिना उपयोग किए कैसे बनाए रखता है `[MASK]`. एक अनमास्ड वाक्य और एक मास्क वाक्य पर भविष्यवाणी करें. दोनों को उचित टोकन वितरण का उत्पादन करना चाहिए क्योंकि मॉडल ने प्रशिक्षण में दोनों पैटर्न देखे।
+展示三路规则  कैसे मॉडल में नहीं बनाने के लिए `[MASK]`时仍可用──分别对未遮蔽句和被遮蔽句预测── दोनों में तर्कसंगत शब्दवचन वितरण होना चाहिए, क्योंकि मॉडल प्रशिक्षण में इन दोनों प्रकार के मॉडल देखे गए हैं──
 
-### चरण 4: ठीक-ठीक सिर
+### 第 4 步:微调输出头(चरण 4: ठीक से ट्यून सिर)
 
-खेलौना संवेदना डेटासेट पर वर्गीकरण के साथ एमएलएम हेड की जगह लें। केवल हेड ट्रेन; एन्कोडर जमे हुए है। यह पैटर्न हर BERT अनुप्रयोग का अनुसरण करता है।
+खेल के लिए एक प्रकार का एक मॉडल है।
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
 ```python
 from transformers import AutoModel, AutoTokenizer
@@ -124,39 +124,39 @@ inputs = tok(text, return_tensors="pt")
 out = model(**inputs).last_hidden_state   # (1, N, 768)
 ```
 
-**Embedding models are fine-tuned BERT.** `sentence-transformers`जैसे मॉडल`all-MiniLM-L6-v2`वे विपरीत हानि के साथ प्रशिक्षित BERTs हैं. एन्कोडर एक ही है. हानि बदल गई है.
+**嵌入模型是微调后的 BERT。** `sentence-transformers`मध्य `all-MiniLM-L6-v2`जैसे, यह एक ही बीआरटी के साथ है, जो नुकसान के लिए प्रशिक्षित है, केवल नुकसान बदल गया है।
 
-**Cross-encoder rerankers are also fine-tuned BERT.** पर जोड़ी वर्गीकरण`[CLS] query [SEP] doc [SEP]`. क्वेरी और डॉक के बीच द्वि-दिशात्मक ध्यान ही क्रॉस-एन्कोडर को द्वि-कोडरों पर उनकी गुणवत्ता बढ़त देता है।
+**交叉编码器重排序器也是微调后的 BERT。**它们对 `[CLS] query [SEP] doc [SEP]` द्विपक्षीय वर्गीकरण करना
 
-**When not to pick BERT in 2026.**कुछ भी उत्पन्न करने वाला। एन्कोडर के पास टोकन को ऑटोरेग्रेसिव रूप से उत्पन्न करने का कोई समझदार तरीका नहीं है। इसके अलावाः 1 बी पैरामीटर से नीचे की कोई भी चीज जहां एक छोटा डिकोडर अधिक लचीलापन के साथ गुणवत्ता को मेल खा सकता है (फाय -3-मिनी, क्यूवेन 2 - 1.5 बी) ।
+**2026 年何时不选 BERT。**任何生成任务──编码器 में स्व-归归词元生成方式的合理性也没有── इसके अलावा, 1B 参数不足时,小型解码器能够以更高灵活性达到同等质量的场景,也不应选择它(Phi-3-Mini、Qwen2-1.5B)──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-देखो`outputs/skill-bert-finetuner.md`. कौशल एक नए वर्गीकरण या निष्कर्षण कार्य के लिए एक BERT बारीक-टीनिंग (वापस की हड्डी चयन, सिर विनिर्देश, डेटा, मूल्यांकन, रोक) ।
+参见 `outputs/skill-bert-finetuner.md` इस कौशल को नए वर्ग या निकासी कार्य की परिभाषा के लिए BERT 微调方案, जिसमें मूल चयन, मुख्य विनियमन, डेटा, मूल्यांकन और रोक शर्तें शामिल हैं
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**दौड़ें`code/main.py`और 10,000 टोकन पर मास्क वितरण प्रिंट करें। पुष्टि ~ 15% चयनित हैं, और उन ~ 80% बन जाते हैं`[MASK]`. .
-2. **Medium.**पूरे शब्द का मास्किंग लागू करेंः यदि एक शब्द को उपशब्दों में टोकन किया गया है, तो सभी उपशब्दों को एक साथ या कोई भी नहीं छिपाएं। मापें कि क्या इससे 500 वाक्य के कॉर्पस पर एमएलएम सटीकता में सुधार होता है।
-3. **Hard.**सार्वजनिक डेटासेट से 10,000 वाक्य पर एक छोटी सी (2-परत, d=64) BERT को प्रशिक्षित करें।`[CLS]`एक डीकोडर-केवल बेसलाइन के साथ तुलना करें जो मैच पैरामीटर में जीतता है?
+1. **简单。**运行 `code/main.py`, छाप 10,000 个词元的掩码分布―― पुष्टि 15% के बारे में चुना गया, जिनमें से लगभग 80% 变成`[MASK]`
+2. **中等。**实现全词遮蔽(全词掩饰): एक शब्द को विभाजित किया गया है 
+3. **困难。**सार्वजनिक डेटाबेस में 10,000 个句子 प्रशिक्षण माइक्रोटाइप BERT(两层,d=64), के लिए SST-2 情感任务微调 `[CLS]`词元── समान तत्वों के समान ही, कौन बेहतर है?
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MLM | "Masked language modeling" | Training signal: randomly replace 15% of tokens with `[MASK]`, predict the originals. |
-| Bidirectional | "Looks both ways" | Encoder attention has no causal mask — every position sees every other position. |
-| `[CLS]` | "The pooler token" | A special token prepended to every sequence; its final embedding is used as the sentence-level representation. |
-| `[SEP]` | "Segment separator" | Separates paired sequences (e.g. query/doc, sentence A/B). |
-| NSP | "Next sentence prediction" | BERT's second pretraining task; shown to be useless in RoBERTa, dropped after 2019. |
-| Fine-tuning | "Adapt to a task" | Keep the encoder mostly frozen; train a small head on top for the downstream task. |
-| Cross-encoder | "A reranker" | A BERT that takes both query and doc as input, outputs a relevance score. |
-| ModernBERT | "2024 refresh" | Encoder rebuilt with RoPE, RMSNorm, GeGLU, alternating local/global attention, 8K context. |
+| 掩码语言建模（MLM） | “遮蔽后预测语言” | 训练信号：随机把 15% 的词元替换为 `[MASK]`，预测原词元。 |
+| 双向（Bidirectional） | “两边都看” | 编码器注意力没有因果掩码，每个位置都能看到其他所有位置。 |
+| `[CLS]` | “池化词元” | 加在每个序列前的特殊词元，其最终嵌入用作句子级表示。 |
+| `[SEP]` | “片段分隔符” | 分隔成对序列，例如查询/文档、句子 A/B。 |
+| 下一句预测（NSP） | “预测下一句” | BERT 的第二项预训练任务；RoBERTa 表明它无用，2019 年后被移除。 |
+| 微调（Fine-tuning） | “适配任务” | 编码器大部分保持冻结，在顶部训练小型输出头完成下游任务。 |
+| 交叉编码器（Cross-encoder） | “重排序器” | 同时接收查询与文档，输出相关性分数的 BERT。 |
+| ModernBERT | “2024 年更新版” | 用 RoPE、RMSNorm、GeGLU、交替局部/全局注意力和 8K 上下文重建的编码器。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding](https://arxiv.org/abs/1810.04805) मूल कागज।
-- [Liu et al. (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach](https://arxiv.org/abs/1907.11692) BERT को सही तरीके से प्रशिक्षित करने का तरीका; NSP को मारता है।
-- [Clark et al. (2020). ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators](https://arxiv.org/abs/2003.10555) प्रतिस्थापित-टोकन का पता लगाना मेल खाते गणना पर एमएलएम से बेहतर है।
-- [Warner et al. (2024). Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder](https://arxiv.org/abs/2412.13663) आधुनिकBERT पेपर।
-- [HuggingFace `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py) कैनोनिक एन्कोडर संदर्भ।
+- [Devlin 等（2018）：BERT：面向语言理解的深度双向 Transformer 预训练（BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding）](https://arxiv.org/abs/1810.04805):原始论文──
+- [Liu 等（2019）：RoBERTa：稳健优化的 BERT 预训练方法（RoBERTa: A Robustly Optimized BERT Pretraining Approach）](https://arxiv.org/abs/1907.11692). . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+- [Clark 等（2020）：ELECTRA：将文本编码器预训练为判别器而非生成器（ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators）](https://arxiv.org/abs/2003.10555): उसी गणना मात्रा के नीचे, substitute词元检测优于MLM。
+- [Warner 等（2024）：更智能、更好、更快、更长：现代双向编码器（Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder）](https://arxiv.org/abs/2412.13663): मॉडर्नबर्ट 论文──
+- [HuggingFace 的 `modeling_bert.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/bert/modeling_bert.py):典型编码器参考实现──

@@ -1,136 +1,140 @@
-# KV कैश, फ्लैश ध्यान और इन्फरेंस अनुकूलन
+# 键值缓存、Flash Attention 与推理优化(KV कैश, फ्लैश ध्यान और इन्फरेंस अनुकूलन)
 
-> प्रशिक्षण समानांतर है और FLOP-bound है. इन्फरेंस सीरियल है और स्मृति-bound है. अलग-अलग बोतल गला, अलग-अलग ट्रिक्स.
+>  प्रशिक्षण  समयक्रम,  अव अवयव बिंदु गणना प्रतिबंध; 推理  समयक्रम, 内存 प्रतिबंध──瓶不同,技巧也不同──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~75 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~75 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-एक भोले ऑटोरेग्रेसिव डिकोडर करता है `O(N²)`उत्पादन के लिए काम करना `N`टोकनः प्रत्येक चरण में यह पूर्ण पूर्वावलोकन पर ध्यान को पुनः गणना करता है। 4K-token प्रतिक्रिया के लिए जो 16M ध्यान संचालन है, उनमें से अधिकांश अधिशेष हैं। एक पूर्वावलोकन टोकन की हर छिपी हुई स्थिति निर्धारित है एक बार गणना की गई है। आपको केवल नए टोकन के क्वेरी को पहले की सभी कैश कुंजी और मूल्यों के खिलाफ चलाने की आवश्यकता है।
+朴素自归解码器生成 $N$个词元需要 $O(N^2)$工作量, प्रत्येक चरण में पूर्ण पूर्व重算注意力──4K 词元响应 में 16M बार ध्यान संचालन की आवश्यकता होती है, अधिकांश冗余── पूर्व词元 की प्रत्येक छिपी हुई स्थिति एक बार गणना हो जाने पर, केवल पूर्व सभी कैश की कुंजी और मूल्य गणना ध्यान के लिए नए शब्द का उपयोग करना आवश्यक है──
 
-इसके अलावा, ध्यान स्वयं बहुत सारे डेटा को स्थानांतरित करता है। मानक ध्यान एक N×N स्कोर मैट्रिक्स, N×d सॉफ्टमैक्स आउटपुट, N×d अंतिम आउटपुट  को HBM पर बहुत अधिक पढ़ता और लिखता है। N≥2K के लिए, ध्यान FLOP-bound बनने से पहले स्मृति-बंधित हो जाता है। क्लासिक ध्यान कर्नेल 410× द्वारा आधुनिक GPU का उपयोग कम करते हैं।
+इसके अलावा, ध्यान स्वयं बड़ी मात्रा में डेटा को स्थानांतरित करता है। मानक ध्यान को भौतिक रूप से N×N 分数矩阵、N×d softmax 输出、N×d अंतिम आउटपुट, उच्च बैंडविड्थ मेमोरी,HBM) के लिए अधिक से अधिक पढ़ना।
 
-दो अनुकूलन, दोनों दावो और अन्य से, सीमा पर निष्कर्ष को "धीमी" से "त्वरित" तक धकेल दियाः
+ दो तत्वों में से एक है दाव आदि के उन्नति,  अग्रिम विचार  धीमी से  त्वरित हो जाएगा:
 
-1. **KV cache.**प्रत्येक उपसर्ग टोकन के K और V वेक्टरों को स्टोर करें. प्रत्येक नए टोकन का ध्यान कैश की कुंजी के खिलाफ एक क्वेरी है। इन्फेरेंस से कम होता है `O(N²)``O(N)`प्रति पीढ़ी कदम।
-2. **Flash Attention.**ध्यान गणना टाइल ताकि पूर्ण N × N मैट्रिक्स कभी HBM को नहीं हिट करता है। सभी सॉफ्टमैक्स + मत्मूल SRAM में होता है। A100 पर 24× वॉल-क्लॉक स्पीडअप; FP8 के साथ H100 पर 510×।
+1. **键值缓存（Key-Value Cache，KV Cache）。**保存 प्रत्येक पूर्व词元的 K、V向量──新词元注意只需一个查询对缓存键计算,每生成步骤从 $O(N^2)$降为 $O(N)$
+2. **Flash Attention。**ध्यान के लिए, पूर्ण एन×एन 矩阵 को एचबीएम में प्रवेश करने से रोकें──softmax तथा矩阵乘法 सभी स्थैतिक随机存储存储器 में पूरा करें──A100 上实际耗时快24倍,H100 配合FP8 快510倍──
 
-2026 तक दोनों सार्वभौमिक हैं। प्रत्येक उत्पादन निष्कर्ष स्टैक (vLLM, TensorRT-LLM, SGLang, llama.cpp) उन्हें मानता है। फ्लैश ध्यान सक्षम प्रत्येक सीमा मॉडल जहाज।
+2026 तक, दोनों लोकप्रिय हो चुके हैं। सभी उत्पादन तकनीकें उन्हें उपयोग करने का अनुमान लगा रही हैं।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![KV cache growth and Flash Attention tiling](../assets/kv-cache-flash-attn.svg)
+![KV 缓存增长与 Flash Attention 分块](../assets/kv-cache-flash-attn.svg)
 
-### KV कैश गणित
+### KV 缓存数学(KV कैश गणित)
 
-प्रति डिकोडर परत, प्रति टोकन, प्रति सिरः
+प्रत्येक क्वेरी स्तर, प्रत्येक शब्द, सभी केवी के माध्यम सेः
 
 ```
-bytes_per_token_per_layer = 2 * d_head * dtype_size
+bytes_per_token_per_layer = 2 * n_kv_heads * d_head * dtype_size
                           ^
-                          K and V
+                          K 和 V
 ```
 
-32 परतों, 32 सिरों, d_head=128, fp16 के साथ 7B मॉडल के लिएः
+对于7B 模型,32 层、32 头(全部用于K 和 V) 、d_head=128、fp16:
 
 ```
-per token per layer = 2 * 128 * 2 = 512 bytes
-per token (32 layers) = 16 KB
-per 32K context = 512 MB
+每词元每层 = 2 * 32 * 128 * 2 = 16384 字节 (16 KiB)
+每词元（32 层）= 512 KiB
+每 32K 上下文 = 16 GiB
 ```
 
-Llama 3 70B के लिए (80 परतें, d_head=128, GQA 8 KV heads के साथ):
+                                                                                                                                                                                                                                                              
 
 ```
-per token per layer = 2 * 8 * 128 * 2 = 4096 bytes (4 KB)
-per 32K context = 10.4 GB
+每词元每层 = 2 * 8 * 128 * 2 = 4096 字节 (4 KiB)
+每 32K 上下文 = 10 GiB
 ```
 
-कि 10 GB है कि क्यों Llama 3 70B 128K संदर्भ में केवल केवी कैश के लिए 40 GB A100 के अधिकांश की जरूरत है बैच आकार 1 पर।
+32K के 10 GiB के 128K के 40 GiB तक बढ़कर, 1 के बैट में केवल KV 缓存 ही पूरे 40 GB A100 显存占成.
 
-**GQA is the KV-cache win.**64 हेड के साथ एमएचए 32 जीबी होगा। एमएलए और भी अधिक संपीड़ित करता है।
+**GQA 带来 KV 缓存收益。**64 केवी के साथ एमएचए 8 गुना अधिक होगा, 32K के समय में लगभग 80 गिब; एमएलए में और अधिक संपीड़न होगा।
 
-आयामों को खींचें और कैश आकार को आगे बढ़ते देखें। अनुक्रम की लंबाई या बैच को आगे बढ़ाएं और देखें कि यह एक एकल GPU से आगे कितनी तेजी से उड़ता हैः
+拖动各维度,观察缓存大小变化──增大序列长度或批次,看看它多快超过单张GPU容量:
 
 ```figure
 kv-cache-sizer
 ```
 
-### फ्लैश ध्यान  टाइलिंग ट्रिक
+### फ्लैश ध्यान:分块技巧(फ्लैश ध्यान  टाइलिंग ट्रिक)
 
-मानक ध्यानः
+标准注意力:
 
 ```
-S = Q @ K^T          (HBM read, N×N, HBM write)
-P = softmax(S)       (HBM read, HBM write)
-O = P @ V            (HBM read, HBM write)
+S = Q @ K^T          （HBM 读取，N×N，HBM 写入）
+P = softmax(S)       （HBM 读取，HBM 写入）
+O = P @ V            （HBM 读取，HBM 写入）
 ```
 
-तीन एचबीएम राउंड ट्रिप। एच 100 पर, एचबीएम बैंडविड्थ 3 टीबी / एस है; एसआरएएम 30 टीबी / एस है। हर एचबीएम यात्रा 10 का कारक है सब कुछ चिप पर रखने के मुकाबले धीमा।
+तीन बार एचबीएम 往返──H100 का एचबीएम 带宽为3TB/s,SRAM为30TB/s──相对于全部留在片上,每次HBM 往返都会慢10倍──
 
 फ्लैश ध्यानः
 
 ```
-for each block of Q (tile size ~128 × 128):
-    load Q_tile into SRAM
-    for each block of K, V:
-        load K_tile, V_tile into SRAM
-        compute S_tile = Q_tile @ K_tile^T     (SRAM)
-        running softmax aggregation             (SRAM)
-        accumulate into O_tile                  (SRAM)
-    write O_tile to HBM
+对 Q 的每个块（块大小约 128 × 128）：
+    将 Q_tile 加载到 SRAM
+    对 K、V 的每个块：
+        将 K_tile、V_tile 加载到 SRAM
+        计算 S_tile = Q_tile @ K_tile^T       (SRAM)
+        执行流式 softmax 聚合                 (SRAM)
+        累加到 O_tile                         (SRAM)
+    将 O_tile 写入 HBM
 ```
 
-प्रति टाइल एक HBM यात्रा. कुल स्मृति पदचिह्न से गिरता है`O(N²)``O(N)`. बैकवर्ड पास आगे के पास से कुछ मानों को स्टोर करने के बजाय पुनः गणना करता है  एक और मेमोरी जीत।
+प्रत्येक खंड एक बार HBM 往返,总内存占用从 $O(N^2)$降到 $O(N)$ विपरीत दिशा में प्रसारित भारोत्तोलन के भाग को पूर्व दिशा में मूल्य में, और न कि भंडारण में, और अधिक बचत में रखा गया है।
 
-**Numerical trick.**चल रही softmax बनाए रखता है `(max, sum)`फ्लैश ध्यान मानक ध्यान के लिए बिट-समान आउटपुट की गणना करता है (मॉड्यूल fp16 गैर-संबद्धता) ।
+**数值技巧。**流式 softmax 跨块维护 `(max, sum)`, गारंटी अंतिम पुनरावृत्ति सटीक¬ नहीं निकट; हटाने fp16 गैर-संबद्ध, फ्लैश ध्यान मानक ध्यान के साथ एक ही विशेषता के लिए आउटपुट
 
-**Version evolution:**
+**版本演进：**
 
-| Version | Year | Key change | Speedup on reference hardware |
+| 版本 | 年份 | 关键变化 | 参考硬件加速比 |
 |---------|------|-----------|-------------------------------|
-| Flash 1 | 2022 | Tiled SRAM kernel | 2× on A100 |
-| Flash 2 | 2023 | Better parallelism, causal-first ordering | 3× on A100 |
-| Flash 3 | 2024 | Hopper asynchrony, FP8 | 1.5–2× on H100 (~740 TFLOPs FP16) |
-| Flash 4 | 2026 | Blackwell 5-stage pipeline, software exp2 | Inference-first (forward only initially) |
+| Flash 1 | 2022 | SRAM 分块内核 | A100 上 2× |
+| Flash 2 | 2023 | 更好的并行性、因果优先顺序 | A100 上 3× |
+| Flash 3 | 2024 | Hopper 异步、FP8 | H100 上 1.5–2×（约 740 TFLOPs FP16） |
+| Flash 4 | 2026 | Blackwell 五阶段流水线、软件 exp2 | 推理优先，初期仅前向 |
 
-फ्लैश 4 केवल लॉन्च के समय आगे-पास है। प्रशिक्षण अभी भी फ्लैश 3 का उपयोग करता है। GQA और varlen फ्लैश 4 के लिए समर्थन (मध्य 2026) इंतजार कर रहा है।
+फ्लैश 4 के GQA और परिवर्तन के लिए समर्थन अभी भी जारी है।
 
-### अनुमानित डिकोडिंग  अन्य विलंबता जीत
+### 推测解码:另一项延迟收益(अन्य विलंबता जीत
 
-सस्ते मॉडल N टोकन का प्रस्ताव करता है। बड़ा मॉडल सभी N को समानांतर में सत्यापित करता है। यदि सत्यापन k टोकन स्वीकार करता है, तो आपने k पीढ़ियों के लिए 1 बड़ा मॉडल फॉरवर्ड पास का भुगतान किया है। कोड और प्रोसेस पर विशिष्ट k = 35।
+低成本模型提出 N 个词元,大模型并行验证全部 N 个. यदि k 个词元 स्वीकार करें, तो एक बार बड़े मॉडल के साथ प्रसारण को पूरा करें k 次生成──代码与散文中典型 k=35──
 
-2026 चूकेंः
-- **EAGLE 2 / Medusa.**एकीकृत ड्राफ्ट हेड जो सत्यापनकर्ता के छिपे हुए राज्यों को साझा करते हैं। 23x गुणवत्ता हानि के बिना गति।
-- **Speculative decoding with draft model.**उपभोक्ता हार्डवेयर पर 24x गति।
-- **Lookahead decoding.**जैकोबी पुनरावृत्ति; कोई ड्राफ्ट मॉडल की जरूरत नहीं. Niche लेकिन मुक्त.
+2026 वर्ष की योजनाः
+- **EAGLE 2 / Medusa。**集成草稿头,共享验证模型隐藏状态──无质量损失地加速23倍──
+- **使用草稿模型的推测解码（Speculative decoding with draft model）。**消费级硬件上加速24倍
+- **前瞻解码（Lookahead decoding）。**जैकोबी 代,无需草稿模型──较小众,但无需额外模型成本──
 
-### निरंतर बैचिंग
+### 连续批处理 (लगातार खेप)
 
-क्लासिक बैचड इन्फेरेंसः सबसे धीमी अनुक्रम के समाप्त होने की प्रतीक्षा करें, फिर एक नया बैच शुरू करें। जब लघु प्रतिक्रियाएं जल्दी समाप्त होती हैं तो जीपीयू बर्बाद होती है।
+经典批量推理等最慢序列完成才开始新批次,短响应提前结束时会浪费GPU──
 
-निरंतर बैचिंग (पहले ऑर्का में शिप किया गया, अब vLLM, TensorRT-LLM, SGLang में): पुराने काम खत्म होने के तुरंत बाद नए अनुरोधों को बैच में स्विच करें। सामान्य चैट वर्कलोड के लिए 510x थ्रूपुट लाभ।
+连续批处理最早由Orca 提供,如今用于vLLM、TensorRT-LLM、SGLang:旧请求一结束,立即换入新请求──典型聊天负载吞吐量提高510倍──
 
-### PagedAttention  KV कैश वर्चुअल मेमोरी के रूप में
+### 分页注意力:将 KV 缓存视为虚拟内存(PagedAttention  KV कैश वर्चुअल मेमोरी के रूप में)
 
-vLLM की मुख्य विशेषता। KV कैश को 16 टोकन ब्लॉकों में आवंटित किया जाता है; एक पृष्ठ तालिका भौतिक ब्लॉकों के लिए तार्किक स्थानों का नक्शा बनाती है। यह आपको समानांतर नमूनों (बीम खोज, समानांतर नमूनाकरण), शीघ्र कैशिंग के लिए हॉट-स्वैप प्रीफिक्स और डिफ्रागमेंट मेमोरी के माध्यम से साझा करने की अनुमति देता है।
+यह vLLM का एक संकेत है। यह 16 词元块分布 पर KV 缓存, पृष्ठ सारणी को भौतिक ब्लॉक में मानचित्रित करेगा। यह KV के साथ-साथ साझा करने में मदद करता है।
 
 ```figure
 flash-attention-memory
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-देखो`code/main.py`हम लागू करते हैंः
+```figure
+iso-machine {"machine":"kv-cache"}
+```
 
-1. एक भोले आदमी`O(N²)`वृद्धिशील डिकोडर।
-2. ए `O(N)`KV कैश किए गए डिकोडर।
-3. एक टाइल सॉफ्टमैक्स जो फ्लैश ध्यान के चल-मैक्स एल्गोरिथ्म का अनुकरण करता है।
+参见 `code/main.py`या इसके Rust 移植 संस्करण `code/main.rs`运行 रुस्ट 版本:`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson` हम इसे पूरा करते हैंः
 
-### चरण 1: KV कैश
+1. 朴素 $O(N^2)$增量解码器──
+2. उपयोग KV 缓存的 $O(N)$解码器──
+3. 模拟 फ्लैश ध्यान 运行最大值算法分块软max──
+
+### 第 1 步:KV 缓存(चरण 1: KV कैश)
 
 ```python
 class KVCache:
@@ -146,9 +150,9 @@ class KVCache:
         return self.K[layer][head], self.V[layer][head]
 ```
 
-सरलः प्रति टोकन के, प्रति परत, प्रति सिर सूचियों में V वेक्टरों को बढ़ाते रहें।
+很简单: प्रत्येक स्तर में K  V  量 के लगातार शब्द के क्रम में अतिरिक्त शब्द
 
-### चरण 2: टाइलें सॉफ्टमैक्स
+### 第 2 步:分块 softmax(चरण 2: टाइल softmax)
 
 ```python
 def tiled_softmax_dot(q, K, V, tile=4):
@@ -170,13 +174,13 @@ def tiled_softmax_dot(q, K, V, tile=4):
     return [o / s for o in out]
 ```
 
- के लिए बिट-समान आउटपुट`softmax(qK) V`एक शॉट में, लेकिन किसी भी समय काम सेट एक है`tile × d_head`ब्लॉक, पूर्ण नहीं `N × d_head`. .
+ आउटपुट एवं एक बार `softmax(qK) V`एक ही है, लेकिन किसी भी समय काम करने के लिए केवल `tile × d_head`块, बजाय अपूर्ण `N × d_head`
 
-### चरण 3: 100 टोकन पीढ़ी पर साफ़ बनाम कैश किए गए डिकोडिंग की तुलना करें
+### 第 3 步:比较朴素与缓存解码(चरण 3: साफ़ और कैश किए गए डिकोडिंग की तुलना करें)
 
-ध्यान के संचालन की गणना करें।`O(N²)`= 5050। कैशः `O(N)`= 100। कोड दोनों प्रिंट करता है।
+计算注意力操作数── दो解码器执行的查询键比较次数相同:第 `t`步关注 `t`个词元, इसलिए कुल गणना 1 + 2 + ... + N = N(N+1)/2──代码使用 N = 10, प्रत्येक解码器都打印 55──生成 100 个词元时,两者都执行 5050 次比较──缓存节省是K与V投影──没有缓存时,每一步都必须为完整前重新计算 K和V,因此生成 100 个词元会计算 5050 个词元状态;缓存使用后,每个词元的K和V只计算一次,同样生成任务只需要计算100 个词元状态──
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
 ```python
 # HuggingFace transformers auto-enables KV cache on decoder-only generate().
@@ -189,7 +193,7 @@ model = AutoModelForCausalLM.from_pretrained(
 # generate() uses KV cache automatically
 ```
 
-vLLM उत्पादनः
+वीएलएलएम 生产部署:
 
 ```bash
 pip install vllm
@@ -200,39 +204,39 @@ vllm serve meta-llama/Llama-3.1-70B-Instruct \
     --kv-cache-dtype fp8
 ```
 
-अनुरोधों के बीच पूर्वावलोकन कैशिंग एक बड़ी 2026 जीत है  एक ही सिस्टम प्रॉम्प्ट, कुछ शॉट उदाहरण, या लंबे संदर्भ दस्तावेज़ कॉल के बीच KV का पुनः उपयोग करता है। दोहराए गए टूल प्रॉम्प्ट के साथ एजेंट वर्कलोड के लिए, पूर्वावलोकन कैशिंग नियमित रूप से 5 × थ्रूपुट लाभ है।
+跨请求前缓存是2026 के महत्वपूर्ण लाभ:相同系统提示词、少样本示例或长上下文文档可跨调用重复使用 KV──对反复使用工具提示词的智能体负载,前缓存通常带来5倍吞吐量──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-देखो`outputs/skill-inference-optimizer.md`. कौशल एक नए निष्कर्ष तैनाती के लिए ध्यान कार्यान्वयन, KV कैश रणनीति, मात्रा और अनुमानात्मक डिकोडिंग चुनता है।
+参见 `outputs/skill-inference-optimizer.md` इस कौशल के लिए नई सिफारिशों के लिए ध्यान केंद्रित करने के लिए चयन करें  KV 缓存策略、量化与推测解码──
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**दौड़ें`code/main.py`. निर्दोष और कैश किए गए डेकोडर एक ही आउटपुट का उत्पादन करते हैं; अप-कंट अंतर को ध्यान में रखें।
-2. **Medium.**पूर्वावलोकन कैशिंग लागू करेंः एक प्रॉम्प्ट P और कई पूर्णताएं दी गई हैं, KV कैश भरने के लिए P पर एक आगे का पास चलाएं, फिर प्रति पूर्णता शाखाएं। प्रत्येक के लिए स्पीडअप बनाम पुनः एन्कोडिंग P मापें।
-3. **Hard.**एक खिलौना को लागू करें PagedAttention: एक मुक्त सूची के साथ 16 टोकन ब्लॉकों में KV कैश। जब एक अनुक्रम समाप्त हो जाता है, तो उसके ब्लॉकों को पूल में वापस लौटाएं। विभिन्न लंबाई के साथ 1,000 चैट पूर्णता का अनुकरण करें। स्मृति टुकड़े टुकड़े बनाम आसन्न आवंटन की तुलना करें।
+1. **简单。**运行 `code/main.py`                                                                                                                                                                                                                                                              
+2. **中等。**实现前缓存:给定提示词 P 和多个补充,对 P 做一次前向传播填充 KV 缓存,然后为各补充全分支――测量相比比对每次重新编码 P 的加速比──
+3. **困难。**实现玩具 PagedAttention: उपयोग फिक्स्ड 16 词元块和空列表管理 KV 缓存──序列结束时将块归归池──模拟 1,000 बार अलग-अलग लंबाई में बातचीत,对比连续分配的内存碎片──
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| KV cache | "The trick that makes decoding fast" | Stored K and V from every prefix token; new queries attend to them instead of recomputing. |
-| HBM | "GPU main memory" | High Bandwidth Memory; 80 GB on H100, 192 GB on B200. ~3 TB/s bandwidth. |
-| SRAM | "On-chip memory" | Per-SM fast memory, ~256 KB per SM on H100. ~30 TB/s bandwidth. |
-| Flash Attention | "Tiled attention kernel" | Computes attention without materializing N×N in HBM. |
-| Continuous batching | "No-wait batching" | Swap finished sequences out, new ones in, without draining the batch. |
-| PagedAttention | "vLLM's headline" | KV cache allocated in fixed blocks with a page table; eliminates fragmentation. |
-| Prefix caching | "Reuse long prompts" | Cache KV for a shared prefix across requests; major cost cut for agents. |
-| Speculative decoding | "Draft + verify" | Cheap draft model proposes tokens; big model verifies k in one pass. |
+| 键值缓存（KV cache） | “让解码变快的技巧” | 保存每个前缀词元的 K、V，新查询直接关注它们，不再重算。 |
+| 高带宽内存（HBM） | “GPU 主内存” | H100 为 80 GB，B200 为 192 GB，带宽约 3 TB/s。 |
+| 静态随机存取存储器（SRAM） | “片上内存” | 每个流式多处理器（Streaming Multiprocessor，SM）的高速内存；H100 每 SM 约 256 KB，带宽约 30 TB/s。 |
+| Flash Attention | “分块注意力内核” | 不在 HBM 中实体化 N×N 矩阵即可计算注意力。 |
+| 连续批处理（Continuous batching） | “无需等待的批处理” | 无需清空整批，就能移出已完成序列、加入新序列。 |
+| 分页注意力（PagedAttention） | “vLLM 招牌” | 用页表和固定块分配 KV 缓存，消除碎片。 |
+| 前缀缓存（Prefix caching） | “复用长提示词” | 跨请求缓存共享前缀 KV，为智能体显著降本。 |
+| 推测解码（Speculative decoding） | “草稿与验证” | 低成本草稿模型提出词元，大模型一次验证 k 个。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Dao et al. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) फ्लैश 1
-- [Dao (2023). FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) फ्लैश 2
-- [Shah et al. (2024). FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision](https://arxiv.org/abs/2407.08608) फ्लैश 3।
-- [FlashAttention-4 release notes (Dao-AILab, 2026)](https://github.com/Dao-AILab/flash-attention) ब्लैकवेल 5 चरण पाइपलाइन और सॉफ्टवेयर-exp2 ट्रिक; इस पाठ में उल्लेखित केवल आगे के लॉन्च चेतावनी के लिए रेपो README पढ़ें।
-- [Kwon et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180) VLLM पेपर।
-- [Leviathan et al. (2023). Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192) विनिर्देशों का डिकोडिंग।
-- [Li et al. (2024). EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty](https://arxiv.org/abs/2401.15077) समन्वित मसौदा दृष्टिकोण के लिए ईगल-1/2 पेपर जो पाठ में उद्धृत किया गया है।
-- [Cai et al. (2024). Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads](https://arxiv.org/abs/2401.10774) ईगल के साथ मेडुसा दृष्टिकोण का संदर्भ।
-- [vLLM docs — PagedAttention](https://docs.vllm.ai/en/latest/design/kernel/paged_attention.html) 16 टोकन ब्लॉक और पृष्ठ-तालिका डिजाइन पर कैनोनिक गहरी गोता लगाना।
+- [Dao 等（2022）：FlashAttention：具备 IO 感知的快速省内存精确注意力（FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness）](https://arxiv.org/abs/2205.14135): फ्लैश 1
+- [Dao（2023）：FlashAttention-2：通过更好的并行与工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）](https://arxiv.org/abs/2307.08691): फ्लैश 2
+- [Shah 等（2024）：FlashAttention-3：通过异步与低精度实现快速准确的注意力（FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision）](https://arxiv.org/abs/2407.08608): फ्लैश 3..
+- [FlashAttention-4 发布说明（Dao-AILab，2026）](https://github.com/Dao-AILab/flash-attention): ब्लैकवेल 五阶段流水线与软件 exp2 技巧; गोदाम README
+- [Kwon 等（2023）：用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）](https://arxiv.org/abs/2309.06180):vLLM 论文。
+- [Leviathan 等（2023）：通过推测解码实现 Transformer 快速推理（Fast Inference from Transformers via Speculative Decoding）](https://arxiv.org/abs/2211.17192): सुझाव
+- [Li 等（2024）：EAGLE：推测采样需要重新思考特征不确定性（EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty）](https://arxiv.org/abs/2401.15077):本课集成草稿方案 के ईजीएलई-1/2 论文
+- [Cai 等（2024）：Medusa：具有多个解码头的简易大语言模型推理加速框架（Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads）](https://arxiv.org/abs/2401.10774): विंग एग्ल ऎथ्थ提及的 मेडुसा 方案──
+- [vLLM 文档：分页注意力（PagedAttention）](https://docs.vllm.ai/en/latest/design/kernel/paged_attention.html)                                                                                                                                                                                                                                                              
