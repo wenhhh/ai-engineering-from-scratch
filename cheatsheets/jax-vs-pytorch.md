@@ -1,179 +1,179 @@
 ---
 id: jax-vs-pytorch
-title: JAX against PyTorch
+title: JAX 对比 PyTorch
 code: JP
-subtitle: Eager tape autograd against traced, compiled pure functions. The same MNIST MLP in both, with APIs and gotchas.
+subtitle: 动态磁带自动微分对比追踪编译纯函数。同一 MNIST MLP 的双框架实现、API 映射与常见陷阱。
 hue: 280
 sources: phases/03-deep-learning-core/10-mini-framework, phases/03-deep-learning-core/11-intro-to-pytorch, phases/03-deep-learning-core/12-intro-to-jax
 source_hash: 74354f7a9889b59d
 ---
 
-## Side by side
+## 核心特性横向对比
 type: comparison
 from: phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
-| Factor | PyTorch | JAX |
+| 维度 | PyTorch | JAX |
 |---|---|---|
-| Autodiff | Tape-based autograd | Functional transforms |
-| Execution | Eager (C++ kernels) | Traced + JIT compiled |
-| Model | `nn.Module` | Pure function: `f(params, x) -> y` |
-| TPU support | Community-maintained (torch_xla) | First-class |
-| GPU support | Best-in-class (native CUDA) | Good (CUDA via XLA) |
-| Debugging | Easy (eager, line-by-line) | Hard (tracing + compilation) |
-| Speed (MNIST MLP) | ~0.5s/epoch | ~0.3s/epoch |
-| Multi-device | `FSDP` | `jax.pmap(f)` |
+| 自动微分 | 基于磁带（tape）的动态图求导 | 纯函数式高阶变换 |
+| 执行方式 | 即时执行（C++ 算子核） | 追踪后 JIT 编译执行 |
+| 模型形式 | `nn.Module` 类实例 | 纯函数：`f(params, x) -> y` |
+| TPU 支持 | 社区维护（torch_xla） | 一等公民原生支持 |
+| GPU 支持 | 业界最佳（原生 CUDA） | 良好（通过 XLA 调 CUDA） |
+| 调试体验 | 容易（即时逐行断点） | 较难（涉及追踪与编译） |
+| 速度（MNIST MLP） | 约 0.5 秒/epoch | 约 0.3 秒/epoch |
+| 多卡扩展 | `FSDP` | `jax.pmap(f)` |
 
-## Same task, two APIs
+## 同一任务的双框架 API 映射
 type: comparison
 from: phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
-| Task | PyTorch | JAX |
+| 任务 | PyTorch | JAX |
 |---|---|---|
-| Get gradients | `loss.backward()` | `jax.grad(loss_fn)(params, x, y)` |
-| Clear gradients | `optimizer.zero_grad()` | Not needed. Grads are return values |
-| Update params | `optimizer.step()` | `optax.apply_updates(params, updates)` |
-| Adam | `torch.optim.Adam(model.parameters(), lr=1e-3)` | `optax.adam(learning_rate=1e-3)` |
-| Batch over examples | `for x in batch:` | `jax.vmap(f)` |
-| Hold params | `model.parameters()` | Immutable pytree of arrays |
-| Seed randomness | `torch.manual_seed` | `jax.random.PRNGKey(42)` |
-| Save weights | `torch.save(model.state_dict(), "model.pt")` | `checkpointer.save('/tmp/model', params)` |
+| 计算梯度 | `loss.backward()` | `jax.grad(loss_fn)(params, x, y)` |
+| 清空梯度 | `optimizer.zero_grad()` | 无需清零，梯度作为返回值输出 |
+| 更新参数 | `optimizer.step()` | `optax.apply_updates(params, updates)` |
+| Adam 优化器 | `torch.optim.Adam(model.parameters(), lr=1e-3)` | `optax.adam(learning_rate=1e-3)` |
+| 样本批处理 | `for x in batch:` | `jax.vmap(f)` |
+| 存放参数 | `model.parameters()` | 不可变数组构成的 pytree |
+| 固定随机种子 | `torch.manual_seed` | `jax.random.PRNGKey(42)` |
+| 保存权重 | `torch.save(model.state_dict(), "model.pt")` | `checkpointer.save('/tmp/model', params)` |
 
-## Two execution models
+## 两种执行模型对比
 type: architecture
 from: phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
 ```arch
-node | call | 1,1 | model(x) | runs now, eager | process
-node | tape | 2,1 | Tape | records each op | store
-node | bwd | 3,1 | loss.backward() | replays tape in reverse
-node | step | 4,1 | optimizer.step() | mutates params
-node | fn | 1,2 | Pure function | f(params, x) -> y
-node | grad | 2,2 | jax.grad | returns a grad function
-node | jit | 3,2 | jax.jit | traces on first call
-node | xla | 4,2 | XLA | fused machine code | gpu
-edge | call | tape | ops
+node | call | 1,1 | model(x) | 即时立即执行 | process
+node | tape | 2,1 | 计算磁带 | 记录每步算子 | store
+node | bwd | 3,1 | loss.backward() | 反向回放磁带 | process
+node | step | 4,1 | optimizer.step() | 原地修改参数 | process
+node | fn | 1,2 | 纯函数 | f(params, x) -> y | process
+node | grad | 2,2 | jax.grad | 返回求导函数 | process
+node | jit | 3,2 | jax.jit | 首次调用时追踪 | process
+node | xla | 4,2 | XLA | 融合后的机器码 | gpu
+edge | call | tape | 算子
 edge | tape | bwd |
 edge | bwd | step | .grad
 edge | fn | grad |
 edge | grad | jit |
-edge | jit | xla | trace
+edge | jit | xla | 追踪
 ```
 
-## One JAX training step
+## 单次 JAX 训练步流程
 type: flow
 from: phases/03-deep-learning-core/12-intro-to-jax/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/code/jax_intro.py
 
-1. **init_params**: `random.split(key, 3)` gives three keys. He scale is `jnp.sqrt(2.0 / 784)`.
-2. **optimizer.init**: `opt_state = optimizer.init(params)` holds the Adam state.
-3. **jax.value_and_grad**: returns the loss and the grads in one pass.
-4. **optimizer.update**: turns the grads into updates and a new `opt_state`.
-5. **optax.apply_updates**: returns new params. Nothing is mutated.
-6. **First call**: JAX traces `train_step` and compiles it to XLA. The first epoch is slow.
-7. **Later calls**: skip Python. Epochs 2-10 are fast. 10 epochs give ~97% test accuracy.
+1. **init_params**: `random.split(key, 3)` 切分出三个新密钥；He 初始化缩放为 `jnp.sqrt(2.0 / 784)`。
+2. **optimizer.init**: `opt_state = optimizer.init(params)` 创建独立的 Adam 优化器状态。
+3. **jax.value_and_grad**: 单次前向加反向同时返回损失值与梯度。
+4. **optimizer.update**: 将梯度转换为参数更新量以及新的 `opt_state`。
+5. **optax.apply_updates**: 返回全新的参数树，原对象不做任何原地修改。
+6. **首次调用**: JAX 追踪 `train_step` 并编译为 XLA，因此第 1 个 epoch 较慢。
+7. **后续调用**: 彻底跳过 Python 开销，第 2-10 轮极快，10 轮测试准确率约 97%。
 
-## PyTorch: MNIST MLP loop
+## PyTorch：MNIST MLP 训练循环
 type: annotated-code
 lang: python
 from: phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/11-intro-to-pytorch/code/pytorch_intro.py
 
 ```python
-model = MNISTModel().to(device)                  # 784, 256, 128, 10
-criterion = nn.CrossEntropyLoss()                # takes raw logits
+model = MNISTModel().to(device)                  # 结构 784, 256, 128, 10
+criterion = nn.CrossEntropyLoss()                # 直接接收原始 logits
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 for epoch in range(10):
-    model.train()                                # dropout on
+    model.train()                                # 开启 dropout 等训练态
     for images, labels in train_loader:
         images, labels = images.to(device), labels.to(device)
-        optimizer.zero_grad()                    # grads accumulate
+        optimizer.zero_grad()                    # 防止梯度累加
         outputs = model(images)
         loss = criterion(outputs, labels)
-        loss.backward()                          # replays the tape
+        loss.backward()                          # 反向回放计算磁带
         optimizer.step()
-torch.save(model.state_dict(), "mnist_mlp.pt")   # ~97.8% test accuracy
+torch.save(model.state_dict(), "mnist_mlp.pt")   # 测试准确率约 97.8%
 ```
 
-## JAX: MNIST MLP loop
+## JAX：MNIST MLP 训练循环
 type: annotated-code
 lang: python
 from: phases/03-deep-learning-core/12-intro-to-jax/code/jax_intro.py, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
 ```python
 optimizer = optax.adam(learning_rate=1e-3)
-@jax.jit                                           # compile to XLA
+@jax.jit                                           # 编译为 XLA 计算图
 def train_step(params, opt_state, x, y):
     loss, grads = jax.value_and_grad(loss_fn)(params, x, y)
     updates, opt_state = optimizer.update(grads, opt_state, params)
     params = optax.apply_updates(params, updates)
-    return params, opt_state, loss                 # new state out
+    return params, opt_state, loss                 # 返回更新后的新状态
 key = random.PRNGKey(0)
-params = init_params(key)                          # nested dict pytree
+params = init_params(key)                          # 嵌套字典形式的 pytree
 opt_state = optimizer.init(params)
 for epoch in range(n_epochs):
-    key, subkey = random.split(key)                # new key each epoch
+    key, subkey = random.split(key)                # 每轮显式派生新随机密钥
     perm = random.permutation(subkey, len(X_train))
     params, opt_state, loss = train_step(params, opt_state, xb, yb)  # batch_size 128
 ```
 
-## JAX transforms
+## JAX 核心函数变换
 type: task-table
 span: 2
 from: phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Differentiate a function | `jax.grad(f)` |
-| Second derivative | `jax.grad(jax.grad(f))` |
-| Batch a one-example function | `jax.vmap(predict, in_axes=(None, 0))` |
-| Per-example gradients | `jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))` |
-| Split the batch over devices | `jax.pmap(train_step, axis_name='devices')` |
-| Update every leaf | `jax.tree.map(lambda p, g: p - lr * g, params, grads)` |
-| Set one element | `a = a.at[0].set(5)` |
-| Clip, then Adam | `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))` |
+| 对函数求一阶导数 | `jax.grad(f)` |
+| 求二阶导数 | `jax.grad(jax.grad(f))` |
+| 自动向量化单样本函数 | `jax.vmap(predict, in_axes=(None, 0))` |
+| 计算逐样本独立梯度 | `jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))` |
+| 多设备并行切分批次 | `jax.pmap(train_step, axis_name='devices')` |
+| 更新 pytree 所有叶子节点 | `jax.tree.map(lambda p, g: p - lr * g, params, grads)` |
+| 不可变数组修改单个元素 | `a = a.at[0].set(5)` |
+| 先裁剪梯度再接 Adam | `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))` |
 
-## Install and run
+## 安装与运行命令
 type: command-table
 from: phases/03-deep-learning-core/12-intro-to-jax/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/code/jax_intro.py, phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md
 
-| Command | What it does |
+| 命令或调用 | 作用 |
 |---|---|
-| `pip install jax jaxlib optax flax` | Installs JAX, Optax and Flax |
-| `pip install jax[cuda12]` | Installs JAX with GPU support |
-| `pip install jax[tpu] -f <url>` | Installs JAX for TPU on Google Cloud |
-| `XLA_PYTHON_CLIENT_PREALLOCATE=false` | Stops the 75% GPU memory preallocation |
-| `jax.debug.print()` | Prints inside a jitted function |
-| `fast_fn(x).block_until_ready()` | Waits for the result before you stop a timer |
-| `torch.load("model.pt", weights_only=True)` | Loads a saved state dict |
+| `pip install jax jaxlib optax flax` | 安装 JAX、Optax 与 Flax 生态 |
+| `pip install jax[cuda12]` | 安装带 GPU 支持的 JAX |
+| `pip install jax[tpu] -f <url>` | 在 Google Cloud 安装 TPU 版 JAX |
+| `XLA_PYTHON_CLIENT_PREALLOCATE=false` | 关闭默认的 75% GPU 显存预分配 |
+| `jax.debug.print()` | 在 JIT 编译函数内部安全打印日志 |
+| `fast_fn(x).block_until_ready()` | 计时结束前等待异步计算完成 |
+| `torch.load("model.pt", weights_only=True)` | 安全加载已保存的权重字典 |
 
-## Gotchas
+## 常见踩坑
 type: troubleshooting
 from: phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
-| Symptom | Cause | Fix |
+| 症状 | 原因 | 解决方法 |
 |---|---|---|
-| `Expected all tensors to be on the same device` | Model and batch on different devices | Move both with `.to(device)` |
-| Wrong gradients and no error | Softmax output into `CrossEntropyLoss` | Pass raw logits |
-| First step is slow | JIT compiles on the first call | Warm up before you benchmark |
-| `if x > 0` fails inside JIT | Control flow depends on a traced value | Use `jax.lax.cond` |
-| Python loop inside JIT is slow | Loop over JAX arrays | Use `jax.lax.scan` or `jax.lax.fori_loop` |
-| `a[0] = 5` fails | JAX arrays are immutable | Write `a = a.at[0].set(5)` |
+| 报错 `Expected all tensors to be on the same device` | 模型与批次张量不在同一设备 | 两者统一调用 `.to(device)` |
+| 梯度算错且无任何报错 | 将 Softmax 输出喂给了 `CrossEntropyLoss` | 直接传入未归一化的原始 Logits |
+| 首次执行一步异常缓慢 | 首次调用触发 JIT 追踪编译 | 正式计时前先预热一次调用 |
+| JIT 内写 `if x > 0` 直接报错 | 控制流分支依赖被追踪的动态值 | 改用 `jax.lax.cond` |
+| JIT 内写 Python 循环极慢 | 每次迭代都被静态展开到图中 | 改用 `jax.lax.scan` 或 `jax.lax.fori_loop` |
+| 执行 `a[0] = 5` 报错 | JAX 数组为不可变对象 | 改写为 `a = a.at[0].set(5)` |
 
-## Use X when
+## 框架选型指南
 type: tips
 from: phases/03-deep-learning-core/12-intro-to-jax/docs/en.md, phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md
 
-- Use PyTorch unless you have a specific reason to use JAX.
-- Use PyTorch to debug line by line. `print()`, `pdb` and `breakpoint()` work.
-- Use PyTorch to prototype fast and for the HuggingFace ecosystem.
-- Use JAX when you have TPU access.
-- Use JAX for per-example gradients.
-- Use JAX for multi-device training at massive scale.
+- 没有明确用 JAX 的理由时，默认首选 PyTorch。
+- 需要逐行调试时选 PyTorch，`print()`、`pdb` 和 `breakpoint()` 均可直接使用。
+- 快速原型开发以及对接 HuggingFace 生态时首选 PyTorch。
+- 有 TPU 算力资源时选用 JAX。
+- 需要高效计算逐样本独立梯度（如 DP-SGD）时选用 JAX。
+- 进行超大规模多设备并行训练时选用 JAX。
 
-## Questions
+## 常见问题
 type: qa
 from: phases/03-deep-learning-core/10-mini-framework/docs/en.md, phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md, phases/03-deep-learning-core/12-intro-to-jax/docs/en.md
 
-- **Why does JAX need pure functions?** JIT compilation requires them. Same inputs give the same outputs.
-- **Why is there no `zero_grad` in JAX?** `jax.grad` returns grads as values. Tensors store no graph.
-- **Why save `state_dict()`, not the model?** The model object uses pickle. Pickle breaks when you refactor.
-- **Why `torch.no_grad()` in eval?** It disables autograd. Memory use goes down.
-- **What maps from the mini framework?** `Sequential`, `Adam`, `zero_grad`, `backward`, `step`, `train`, `eval`.
+- **为什么 JAX 要求必须是纯函数？** JIT 编译依赖纯函数性质，保证相同输入永远产生相同输出。
+- **为什么 JAX 里没有 `zero_grad`？** `jax.grad` 直接把梯度作为返回值输出，张量本身不保存计算图。
+- **为什么保存 `state_dict()` 而不是整个模型对象？** 直接保存对象依赖 pickle，代码一经重构就会反序列化失败。
+- **为什么评估时要加 `torch.no_grad()`？** 关闭自动求导跟踪，大幅降低前向推理的显存占用。
+- **迷你教学框架对应哪些标准 API？** `Sequential`、`Adam`、`zero_grad`、`backward`、`step`、`train`、`eval`。
