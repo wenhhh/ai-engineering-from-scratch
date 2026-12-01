@@ -1,195 +1,199 @@
-# Fonctions d'activation
+# 激活函数(Fonctions d'activation)
 
-> Sans non-linéarité, votre réseau de 100 couches est un matrice de multiplication fantaisiste.
+> 无非线性,100 niveaux de réseau est aussi une simple multiplication de la fréquence d'emballage complexe.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.03 (Backpropagation)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.03 课（反向传播，Backpropagation）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémenter sigmoid, tanh, ReLU, Leaky ReLU, GELU, Swish et softmax avec leurs dérivés à partir de zéro
-- Diagnosticer le problème de gradient de disparition en mesurant les magnitudes d'activation à travers 10 couches avec différentes activations
-- Détecter les neurones morts dans un réseau ReLU et expliquer pourquoi GELU évitera ce mode de défaillance
-- Sélectionnez la fonction d'activation correcte pour une architecture donnée (transformateur, CNN, RNN, couche de sortie)
+- De la réalisation de Sigmoid, Tanh, ReLU, Leaky ReLU, GELU, Suish, Softmax et son nombre de conducteurs
+- 测采采用不同激活函数的10层以上网络中的激活值幅度,诊断梯度消失 () 问题
+- 检测 ReLU 网络中的死亡神经元(Dead Neuron), explique pourquoi GELU peut éviter ce défaut
+- Pour donner une structure ((Transformer、CNN、RNN、输出层) choisir correctement la fonction activation
 
-## Le problème
+## 问题(Le problème)
 
-L'étape de deux transformations linéaires: y = W2 ((W1x + b1) + b2. Élargir: y = W2W1x + W2b1 + b2. C'est juste y = Ax + c - une transformation linéaire unique. Peu importe le nombre de couches linéaires que vous empilerez, le résultat s'effondre à une matrice multipliée. Votre réseau de 100 couches a la même puissance de représentation qu'une seule couche.
+Les deux lignes sont transformées:$y = W_2(W_1 x + b_1) + b_2$Je l'ai fait.$y = W_2 W_1 x + W_2 b_1 + b_2$Je suis là .$y = Ax + c$, est toujours un changement de ligne. Quelle que soit la quantité de couches de ligne qui se compose, le résultat se décompose en une seule matrice de multiplication.
 
-Ce n'est pas une curiosité théorique. Cela signifie qu'un réseau linéaire profond ne peut littéralement pas apprendre XOR, ne peut pas classer un ensemble de données spirale, ne peut pas reconnaître un visage. Sans fonctions d'activation, la profondeur est une illusion.
+Ceci n'est pas seulement un intérêt théorique. Cela signifie que le réseau linéaire profond ne peut vraiment pas apprendre XOR, ne peut pas classer les données en hélice, ne peut pas reconnaître les visages humains, il n'y a pas de fonction active, la profondeur est une hypothèse.
 
-Les fonctions d'activation brisent la linéarité. Ils déforment la sortie de chaque couche à travers une fonction non linéaire, donnant au réseau la capacité de plier les limites de décision, approximer les fonctions arbitraires et d'apprendre réellement. Mais choisissez la mauvaise activation et vos gradients disparaissent à zéro (sigmoïdes dans les réseaux profonds), explosent à l'infini (activations illimitées sans initialisation minutieuse), ou vos neurones meurent définitivement (ReLU avec de grands biais négatifs). Le choix de la fonction d'activation détermine directement si votre réseau apprend du tout.
+La fonction activation permet de changer les sorties de chaque niveau, de façon à ce que le réseau puisse se détourner de la décision, de se rapprocher de toute fonction, de vraiment apprendre. Mais la fonction activation sélectionnelle permet de faire disparaître la gradience jusqu'à zéro.
 
-## Le concept
+## 概念(Le concept)
 
-### Pourquoi la non-linéarité est nécessaire
+### Pourquoi faut-il être non-linéaire ?
 
-La multiplication de matrice est composable. Multiplier un vecteur par la matrice A puis la matrice B est identique à la multiplication par AB. Cela signifie que l'empilage de dix couches linéaires est mathématiquement équivalent à une couche linéaire avec une grande matrice. Tous ces paramètres, toute cette profondeur - gaspillé. Vous avez besoin de quelque chose pour briser la chaîne. C'est ce que font les fonctions d'activation.
+La réaction de la réaction est de faire des efforts pour améliorer la réaction de la réaction de la réaction.$A$Récapitulatif$B$, égal au prix de la multiplication$AB$ Cela signifie un ensemble de dix couches linéaires, mathématiquement égal à une couche linéaire avec une grande matrice Tous ces paramètres et profondeurs sont blancs
 
-Voici la preuve. Une couche linéaire compute f ((x) = Wx + b.
+证明如下──线性层计算 $f(x) = Wx + b$❖ Les deux couches sont complétées:
 
-```
-Layer 1: h = W1 * x + b1
-Layer 2: y = W2 * h + b2
-```
-
-Le substitut:
-
-```
-y = W2 * (W1 * x + b1) + b2
-y = (W2 * W1) * x + (W2 * b1 + b2)
-y = A * x + c
+```math
+\begin{aligned}
+\text{Layer 1:} \quad h &= W_1 x + b_1 \\
+\text{Layer 2:} \quad y &= W_2 h + b_2
+\end{aligned}
 ```
 
-Une couche. Insérer une activation non linéaire g() entre les couches:
+Je suis en train de vous dire:
 
-```
-h = g(W1 * x + b1)
-y = W2 * h + b2
-```
-
-Le réseau peut représenter des fonctions non linéaires. Chaque couche supplémentaire avec une activation ajoute une capacité de représentation.
-
-### Sigmoïde
-
-La fonction d'activation originale pour les réseaux neuronaux.
-
-```
-sigmoid(x) = 1 / (1 + e^(-x))
+```math
+\begin{aligned}
+y &= W_2 (W_1 x + b_1) + b_2 \\
+y &= (W_2 W_1) x + (W_2 b_1 + b_2) \\
+y &= A x + c
+\end{aligned}
 ```
 
-Range de sortie: (0, 1). Légide, différenciable, correspondant à un nombre réel à une valeur semblable à la probabilité.
+Il n'y a qu'une seule couche entre les deux.$g()$- Le numéro de la liste:
 
-Le dérivé:
-
-```
-sigmoid'(x) = sigmoid(x) * (1 - sigmoid(x))
-```
-
-La valeur maximale de cette dérivée est de 0,25, se produisant à x = 0. En rétroviseur, les gradients se multiplient à travers les couches.
-
-```
-0.25^10 = 0.000000953674
+```math
+\begin{aligned}
+h &= g(W_1 x + b_1) \\
+y &= W_2 h + b_2
+\end{aligned}
 ```
 
-Moins d'un millionième du signal original. C'est le problème de la dégradation qui disparaît. Les gradients dans les premières couches deviennent si petits que les poids se mettent à peine à jour. Le réseau semble apprendre - la perte diminue dans les couches ultérieures - mais les premières couches sont gelées. Les réseaux sigmoïdes profonds ne s'entraînent tout simplement pas.
+Je ne peux pas le faire.$W_2 g(W_1 x + b_1) + b_2$Il est possible de simplifier le langage en un seul changement de fonction.
 
-Problème supplémentaire: les sorties sigmoïdes sont toujours positives (0 à 1), ce qui signifie que les gradients sur les poids sont toujours le même signe.
+### S 形函数(sigmoïde)
 
-### Tanh
+Fonction activatrice la plus ancienne du réseau de nerfs.
 
-La version centrée du sigmoïde.
-
-```
-tanh(x) = (e^x - e^(-x)) / (e^x + e^(-x))
+```math
+\text{sigmoid}(x) = \frac{1}{1 + e^{-x}}
 ```
 
-Range de sortie: (-1, 1). Centré sur zéro, ce qui élimine le problème du zigzag.
+输出范围:(0, 1)──平滑、可微, sera arbitrary real number mapped for similar probability of value──
 
-Le dérivé:
+导数:
 
-```
-tanh'(x) = 1 - tanh(x)^2
-```
-
-La dérivée maximale est de 1,0 à x = 0 - quatre fois mieux que le sigmoïde. Mais le problème du gradient de disparition existe toujours. Pour les grandes entrées positives ou négatives, la dérivée approche de zéro. Dix couches écrasent encore le gradient, seulement moins agressivement.
-
-### La révolution
-
-L'unité linéaire rectifiée. Popularisée pour l'apprentissage en profondeur par Nair et Hinton en 2010 (la fonction elle-même remonte à l'œuvre de Fukushima de 1969), elle a tout changé.
-
-```
-relu(x) = max(0, x)
+```math
+\text{sigmoid}'(x) = \text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))
 ```
 
-La dérivée est trivialement simple:
+Le nombre de conducteurs$x = 0$时达到最大值 0.25──反向传播中梯度会逐层相乘──十层Sigmoid signifie que la gradience continuera à être multipliée par dix fois maximalment par 0,25:
 
-```
-relu'(x) = 1  if x > 0
-            0  if x <= 0
-```
-
-Aucun gradient de disparition pour les entrées positives. Le gradient est exactement 1, passé directement. C'est pourquoi les réseaux profonds sont devenus entraînables - ReLU préserve la magnitude du gradient à travers les couches.
-
-Mais il y a un mode d'échec: le problème des neurones morts. Si l'entrée pondérée d'un neurone est toujours négative (en raison d'un grand biais négatif ou d'une initialization malheureuse du poids), sa sortie est toujours zéro, son gradient est toujours zéro et il ne se met jamais à jour. Il est définitivement mort.
-
-### Lecture de la réaction
-
-Le remède le plus simple pour les neurones morts.
-
-```
-leaky_relu(x) = x        if x > 0
-                alpha * x if x <= 0
+```math
+0.25^{10} = 0.000000953674
 ```
 
-Là où l'alpha est une petite constante, généralement 0,01. Le côté négatif a une petite pente au lieu de zéro, de sorte que les neurones morts reçoivent toujours un signal de gradient et peuvent se remettre.
+Le résultat n'est pas le million de signaux originaux. C'est le problème de la disparition des échelons. Les échelons précoces deviennent trop petits, le poids ne se renouvelle presque plus. Les pertes des échelons postérieurs diminuent, mais les échelons initiaux sont déjà terminés.
 
-### GELU: Le défaut moderne
+Un autre problème est le sigmoïde 输出始终为正(0到 1), ce qui signifie que les échelles de chaque poids sont toujours égales, entraînant une baisse de la échelle lorsque la trajecture est sortie 形轨迹.
 
-Unité linéaire d'erreur Gaussian. Introducé par Hendrycks et Gimpel en 2016.
+### Je suis en train de faire une petite fête.
 
-```
-gelu(x) = x * Phi(x)
-```
+版本 Sigmoid en zéro
 
-où Phi ((x) est la fonction de distribution cumulée de la distribution normale standard.
-
-```
-gelu(x) ~= 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x^3)))
+```math
+\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
 ```
 
-GELU est lisse partout, permet de petites valeurs négatives (contrairement à ReLU qui clipe dur à zéro), et a une interprétation probabiliste: il pèse chaque entrée par la probabilité qu'elle soit positive sous une distribution gaussienne. Ce gateage lisse surpasse ReLU dans les architectures de transformateurs car il fournit un meilleur débit de gradient et évite le problème des neurones morts entièrement.
+输出范围:(-1, 1)──以零为中心, ce qui élimine le problème de la trajette en forme.
 
-### Suisse / SiLU
+导数:
 
-L'activation auto-arrêtée découverte par Ramachandran et coll. en 2017 par la recherche automatisée.
-
-```
-swish(x) = x * sigmoid(x)
+```math
+\tanh'(x) = 1 - \tanh(x)^2
 ```
 
-Swish est formellement x * sigmoid (x). Google l'a découvert par la recherche automatisée sur l'espace des fonctions d'activation -- un réseau neural qui conçoit des parties de réseaux neuraux.
+Le nombre maximal de conducteurs$x = 0$Le problème de disparition de la gradience demeure cependant: la valeur de l'entrée positive est plus grande que la valeur absolue, le nombre de directions est plus proche de zéro.
 
-Comme GELU, il est lisse, non monotonique et permet de petites valeurs négatives. La différence est subtile: Swish utilise sigmoid pour le gateage tandis que GELU utilise le CDF gaussien.
+### Le défi de la rédaction
 
-### Softmax: activation de sortie
+修正线性单元(Rectified Linear Unit,ReLU)。Nair 和 Hinton 于 2010年将它推广到深度学习中(函数本身可追溯到福岛 1969年的工作),它改变了一切──
 
-Non utilisé dans les couches cachées. Softmax convertit un vecteur de scores bruts (logits) en une distribution de probabilité.
-
-```
-softmax(x_i) = e^(x_i) / sum(e^(x_j) for all j)
+```math
+\text{relu}(x) = \max(0, x)
 ```
 
-Chaque sortie est comprise entre 0 et 1. Toutes les sorties s'ajoutent à 1. Cela en fait l'activation finale standard pour la classification multi-classe. La logite la plus grande obtient la plus grande probabilité, mais contrairement à argmax, softmax est différenciable et préserve des informations sur la confiance relative.
+输出范围:$[0, \infty)$◊ L'importance est très simple:
 
-### Comparaison des formes
+```math
+\text{relu}'(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{if } x \le 0 \end{cases}
+```
+
+Pour les données de référencement, la fréquence disparaît pas. La fréquence est de 1, directement vers l'arrière.
+
+Mais il existe un mode d'échec: les neurones de mort. Si l'augmentation de charge d'un neurone est toujours négative (en raison de la déformation du poids de l'un ou de l'autre neurone), la sortie est toujours à zéro, le degré est toujours à zéro, et ne sera jamais renouvelé.
+
+### 泄漏修正线性单元(Rélu fuiteux)
+
+La méthode la plus simple pour résoudre le problème de la mort.
+
+```math
+\text{leaky\_relu}(x) = \begin{cases} x & \text{if } x > 0 \\ \alpha x & \text{if } x \le 0 \end{cases}
+```
+
+Parmi eux $\alpha$C'est un petit nombre ordinaire, généralement de 0,01⋅m. L'axe négatif a une petite inclination et non zéro, de sorte que le neurone de la mort peut encore obtenir une signalation de gradient et récupérer.
+
+### GELU:现代默认选择 (GELU: Le défaut moderne)
+
+高斯误差线性单元(Gaussian Error Linear Unit, GELU), proposé par Hendrycks 和 Gimpel en 2016, est la fonction activée par défaut de BERT、GPT 和大多数现代 Transformer。
+
+```math
+\text{gelu}(x) = x \cdot \Phi(x)
+```
+
+Parmi eux $\Phi(x)$C'est une fonction de distribution cumulée de la distribution normale.
+
+```math
+\text{gelu}(x) \approx 0.5 \cdot x \cdot \left(1 + \tanh\left(\sqrt{2/\pi} \cdot (x + 0.044715 \cdot x^3)\right)\right)
+```
+
+GELU est en position de plane, permet une petite valeur négative, la RELU est en position de limite de valeur négative, et il y a une explication de probabilité: selon chaque entrée en haute distribution, la probabilité de la mise en place est augmentée.
+
+### Suisse / Sigmoide 线性单元(Suisse / SiLU)
+
+Ramachandran et autres ont trouvé en 2017 une fonction d'activation contrôlée par la recherche automatique.
+
+```math
+\text{swish}(x) = x \cdot \text{sigmoid}(x)
+```
+
+L' émission officielle de Swish est:$x \cdot \text{sigmoid}(x)$ Google 通过自动搜索激活函数空间发现它,也就是让神经网络设计神经网络的组件──
+
+Comme GELU, il est simple, il ne modifie pas, il permet de petites valeurs négatives.
+
+### Softmax:输出激活(Softmax: L'activation de sortie)
+
+Softmax n'est pas utilisé pour les couches cachées.
+
+```math
+\text{softmax}(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}
+```
+
+Chaque sortie est entre 0 et 1, toutes les sorties sont à 1, donc c'est probablement la classe de la fonction d'activation finale standard. La plus grande logique obtient la plus grande probabilité, mais différente de l'argmax, Softmax est minuscule, et conserve des informations relativement fiables.
+
+### 形形对比 (comparaison des formes)
 
 ```mermaid
 graph LR
-    subgraph "Activation Functions"
-        S["Sigmoid<br/>Range: (0,1)<br/>Saturates both ends"]
-        T["Tanh<br/>Range: (-1,1)<br/>Zero-centered"]
-        R["ReLU<br/>Range: [0,inf)<br/>Dead neurons"]
-        G["GELU<br/>Range: ~(-0.17,inf)<br/>Smooth gating"]
+    subgraph "激活函数（Activation Functions）"
+        S["Sigmoid<br/>范围：(0,1)<br/>两端饱和"]
+        T["Tanh<br/>范围：(-1,1)<br/>以零为中心"]
+        R["ReLU<br/>范围：[0,inf)<br/>神经元死亡"]
+        G["GELU<br/>范围：~(-0.17,inf)<br/>平滑门控"]
     end
-    S -->|"Vanishing gradient"| Problem["Deep networks<br/>don't train"]
-    T -->|"Less severe but<br/>still vanishes"| Problem
-    R -->|"Gradient = 1<br/>for x > 0"| Solution["Deep networks<br/>train fast"]
-    G -->|"Smooth gradient<br/>everywhere"| Solution
+    S -->|"梯度消失"| Problem["深层网络<br/>无法训练"]
+    T -->|"程度较轻但<br/>仍会消失"| Problem
+    R -->|"x > 0 时<br/>梯度 = 1"| Solution["深层网络<br/>训练快速"]
+    G -->|"处处平滑的<br/>梯度"| Solution
 ```
 
-### Comparaison des flux graduels
+### 梯度流对比 (comparison des débits de débit)
 
 ```mermaid
 graph TD
-    Input["Input Signal"] --> L1["Layer 1"]
-    L1 --> L5["Layer 5"]
-    L5 --> L10["Layer 10"]
-    L10 --> Output["Output"]
+    Input["输入信号"] --> L1["第 1 层"]
+    L1 --> L5["第 5 层"]
+    L5 --> L10["第 10 层"]
+    L10 --> Output["输出"]
 
-    subgraph "Gradient at Layer 1"
+    subgraph "第 1 层的梯度"
         SigGrad["Sigmoid: ~0.000001"]
         TanhGrad["Tanh: ~0.001"]
         ReluGrad["ReLU: ~1.0"]
@@ -197,34 +201,34 @@ graph TD
     end
 ```
 
-### Quelle activation
+### 何時选择哪种激活(Quelle activation quand)
 
 ```mermaid
 flowchart TD
-    Start["What are you building?"] --> Hidden{"Hidden layers<br/>or output?"}
+    Start["你在构建什么？"] --> Hidden{"隐藏层<br/>还是输出层？"}
 
-    Hidden -->|"Hidden layers"| Arch{"Architecture?"}
-    Hidden -->|"Output layer"| Task{"Task type?"}
+    Hidden -->|"隐藏层"| Arch{"架构？"}
+    Hidden -->|"输出层"| Task{"任务类型？"}
 
-    Arch -->|"Transformer / NLP"| GELU["Use GELU"]
-    Arch -->|"CNN / Vision"| ReLU["Use ReLU or Swish"]
-    Arch -->|"RNN / LSTM"| Tanh["Use Tanh"]
-    Arch -->|"Simple MLP"| ReLU2["Use ReLU"]
+    Arch -->|"Transformer / 自然语言处理（NLP）"| GELU["使用 GELU"]
+    Arch -->|"卷积神经网络（CNN）/ 视觉"| ReLU["使用 ReLU 或 Swish"]
+    Arch -->|"循环神经网络（RNN）/ 长短期记忆（LSTM）"| Tanh["使用 Tanh"]
+    Arch -->|"简单多层感知机（MLP）"| ReLU2["使用 ReLU"]
 
-    Task -->|"Binary classification"| Sigmoid["Use Sigmoid"]
-    Task -->|"Multi-class classification"| Softmax["Use Softmax"]
-    Task -->|"Regression"| Linear["Use Linear (no activation)"]
+    Task -->|"二元分类"| Sigmoid["使用 Sigmoid"]
+    Task -->|"多分类"| Softmax["使用 Softmax"]
+    Task -->|"回归"| Linear["使用线性输出（无激活）"]
 ```
 
 ```figure
 softmax-temperature
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Implémenter toutes les fonctions d'activation avec des dérivés
+### 步骤 1: réaliser toutes les fonctions activées et leurs导数(Étapes 1: Implémenter toutes les fonctions d'activation avec des dérivés)
 
-Chaque fonction prend une seule flotte et renvoie une flotte. Chaque fonction dérivée prend la même entrée et renvoie le gradient.
+Chaque fonction reçoit un nombre de points et retourne à un nombre de points.
 
 ```python
 import math
@@ -278,9 +282,9 @@ def softmax(xs):
     return [e / total for e in exps]
 ```
 
-### Étape 2: Imaginez où les gradients meurent
+### 步骤 2: la position de disparition du gradient
 
-Computez le gradient à 100 points uniformément espacés de -5 à 5. Imprimez un histogramme de texte montrant où le gradient de chaque activation est proche de zéro.
+Entre -5 et 5   均取 100 点计算梯度──打印文本直方图, afficher la gradience de chaque activation de la fonction dans quelles positions approchent de zéro──
 
 ```python
 def gradient_scan(name, derivative_fn, start=-5, end=5, n=100):
@@ -305,9 +309,9 @@ gradient_scan("GELU", gelu_derivative)
 gradient_scan("Swish", swish_derivative)
 ```
 
-### Étape 3: Expérimentation graduelle qui disparaît
+### 步骤 3: 梯度消失实验(Étapes 3: Expérimentation de disparition du gradient)
 
-Passer un signal à travers N couches en utilisant sigmoid vs ReLU. Mesurer comment la magnitude d'activation change.
+À l'aide de la sigmoïde et de la rélu, faire passer le signal avant vers le N 层, mesurer la variation de la taille de la valeur activée.
 
 ```python
 import random
@@ -331,9 +335,9 @@ vanishing_gradient_experiment(relu, "ReLU")
 vanishing_gradient_experiment(gelu, "GELU")
 ```
 
-### Étape 4: Détecteur de neurones morts
+### 步骤 4: Détecteur de neurones morts
 
-Créez un réseau ReLU, passez des entrées aléatoires à travers, comptez combien de neurones ne tirent jamais.
+Créer un réseau de références, faire des données, faire des statistiques, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des données, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, faire des recherches, etc.
 
 ```python
 def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
@@ -368,9 +372,9 @@ def dead_neuron_detector(n_inputs=5, hidden_size=20, n_samples=1000):
 dead_neuron_detector()
 ```
 
-### Étape 5: Comparison de formation - Sigmoide vs ReLU vs GELU
+### étape 5: entraînement par rapport à Sigmoïde, Rélu et GelU
 
-Exercer le même réseau à deux couches sur le jeu de données de cercle (points à l'intérieur d'un cercle = classe 1, à l'extérieur = classe 0) avec trois activations différentes.
+Utilisez trois fonctions d'activation différentes, entraînant le même réseau à deux niveaux sur un ensemble de données en forme de rouleau.
 
 ```python
 def make_circle_data(n=200, seed=42):
@@ -461,9 +465,9 @@ for name, losses in results.items():
     print(f"  {name:10s}: start={losses[0]:.4f} -> end={losses[-1]:.4f} (improvement: {(1 - losses[-1]/losses[0])*100:.1f}%)")
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-PyTorch fournit toutes ces formes à la fois fonctionnelles et modulaires:
+PyTorch pour activer toutes les fonctionnalités et les modules de deux formes:
 
 ```python
 import torch
@@ -489,48 +493,48 @@ model = nn.Sequential(
 )
 ```
 
-Couches cachées dans un transformateur: GELU. Couches cachées dans une CNN: ReLU. Couche de sortie pour la classification: softmax. Couche de sortie pour la régression: nul (linéaire). Couche de sortie pour les probabilités: sigmoid. C'est tout. Commencez par ces défauts. Ne les modifiez que lorsque vous avez des preuves.
+Transformateur 隐藏层用 GELU,CNN 隐藏层用 ReLU,分类输出层用 Softmax,归归输出层不用激活函数(线性),概率输出层用 Sigmoid──就这些──从这些默认选择开始,有证据时才修改──
 
-Les RNN et les LSTM utilisent le tanh pour l'état caché et le sigmoïde pour les portes, mais si vous construisez à partir de zéro aujourd'hui, vous n'utilisez probablement pas les RNN. Si les neurones meurent dans votre réseau ReLU, passez à GELU. Ne touchez pas à Leaky ReLU à moins que vous n'ayez une raison spécifique - GELU résout le problème des neurones morts et donne un meilleur débit de gradient.
+L'état caché de RNN et LSTM est utilisé par tanh, porte contrôlé par Sigmoid; mais aujourd'hui, à partir du modèle de construction zéro, vous ne recommencerez probablement pas à utiliser RNN.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-activation-selector.md`-- une requête réutilisable qui vous aide à choisir la bonne fonction d'activation pour toute architecture
+Le programme de formation
+- `outputs/prompt-activation-selector.md`: répétitif, vous aider à choisir une fonction d'activation adaptée à votre architecture
 
-## Exercices
+## 练习(Les exercices)
 
-1. Implémenter le paramétrage paramétrique (PReLU) où la pente négative alpha est un paramètre apprenable.
+1. 实现参数化 ReLU(Paramétrique ReLU,PReLU), faire négatif demi-axe inclination $\alpha$成为可学习参数── entraînement sur un ensemble de données en forme ronde,并与固定斜率的Leaky ReLU比较──
 
-2. Exécutez l'expérience de gradient de disparition avec 50 couches au lieu de 10. Tracer la magnitude à chaque couche pour sigmoïde, tanh, ReLU et GELU. À quelle couche le signal de chaque activation atteint effectivement zéro?
+2. La tentative de disparition de la échelle passe de 10 niveaux à 50 niveaux.
 
-3. Implémenter l'ELU (Unité linéaire exponentielle): elu(x) = x si x > 0, alpha * (e^x - 1) si x <= 0. Comparer son taux de neurones morts à ReLU sur le même réseau.
+3. 实现指数线性单元(Unité linéaire exponentielle, ELU):$x \gt 0$时 $\text{elu}(x) = x$- Je suis désolé .$x \le 0$时为 $\alpha (e^x - 1)$ Comparer sur le même réseau avec la proportion de neurones morts de la RELU
 
-4. Construisez un "moniteur de santé de gradient" qui fonctionne pendant l'entraînement: à chaque époque, calculez la magnitude moyenne du gradient de chaque couche.
+4. Tradition Health Monitoring Operating During Construction Training: calculer la longueur moyenne de la ladition de chaque niveau par tour.
 
-5. Modifiez la comparaison d'entraînement pour utiliser le jeu de données XOR de la leçon 01 au lieu de cercles. Quelle activation converge le plus rapidement sur XOR? Pourquoi cela diffère-t-il des résultats du cercle?
+5.  Modifier l'entraînement par rapport à l'expérience, en utilisant le XOR dataset de la classe 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Activation function | "The nonlinear part" | A function applied to each neuron's output that breaks linearity, enabling the network to learn nonlinear mappings |
-| Vanishing gradient | "Gradients disappear in deep networks" | Gradients shrink exponentially through layers when the activation's derivative is less than 1, making early layers untrainable |
-| Exploding gradient | "Gradients blow up" | Gradients grow exponentially through layers when the effective multiplier exceeds 1, causing unstable training |
-| Dead neuron | "A neuron that stopped learning" | A ReLU neuron whose input is permanently negative, producing zero output and zero gradient |
-| Sigmoid | "Squishes values to 0-1" | The logistic function 1/(1+e^-x), historically important but causes vanishing gradients in deep networks |
-| ReLU | "Clips negatives to zero" | max(0, x) -- the activation that made deep learning practical by preserving gradient magnitude |
-| GELU | "The transformer activation" | Gaussian Error Linear Unit, a smooth activation that weights inputs by their probability of being positive |
-| Swish/SiLU | "Self-gated ReLU" | x * sigmoid(x), discovered through automated search, used in EfficientNet |
-| Softmax | "Turns scores into probabilities" | Normalizes a vector of logits into a probability distribution where all values are in (0,1) and sum to 1 |
-| Leaky ReLU | "ReLU that doesn't die" | max(alpha*x, x) where alpha is small (0.01), preventing dead neurons by allowing small negative gradients |
-| Saturation | "The flat part of sigmoid" | Regions where an activation's derivative approaches zero, blocking gradient flow |
-| Logit | "The raw score before softmax" | The unnormalized output of the final layer before applying softmax or sigmoid |
+| 激活函数（Activation Function） | “非线性部分” | 应用于每个神经元输出的函数，打破线性关系，使网络能够学习非线性映射 |
+| 梯度消失（Vanishing Gradient） | “深层网络里的梯度消失了” | 激活函数导数小于 1 时，梯度逐层指数级缩小，导致早期层无法训练 |
+| 梯度爆炸（Exploding Gradient） | “梯度炸了” | 有效乘数超过 1 时，梯度逐层指数级增长，导致训练不稳定 |
+| 死亡神经元（Dead Neuron） | “停止学习的神经元” | 输入永久为负的 ReLU 神经元，输出与梯度均为零 |
+| S 形函数（Sigmoid） | “把值压到 0-1” | 逻辑函数 $1/(1+e^{-x})$，具有历史意义，但会导致深层网络梯度消失 |
+| 修正线性单元（ReLU） | “把负数截为零” | $\max(0, x)$，通过保留梯度幅度让深度学习变得实用的激活函数 |
+| 高斯误差线性单元（GELU） | “Transformer 的激活函数” | 按输入为正的概率对其加权的平滑激活函数 |
+| 自门控激活 / Sigmoid 线性单元（Swish/SiLU） | “自门控 ReLU” | $x \cdot \text{sigmoid}(x)$，通过自动搜索发现，用于 EfficientNet |
+| 归一化指数函数（Softmax） | “把分数变成概率” | 将 Logit 向量归一化为概率分布，每个值在 (0,1) 内且总和为 1 |
+| 泄漏修正线性单元（Leaky ReLU） | “不会死亡的 ReLU” | $\max(\alpha x, x)$，$\alpha$ 是小值（0.01），通过允许小的负向梯度防止神经元死亡 |
+| 饱和（Saturation） | “Sigmoid 平坦的部分” | 激活函数导数接近零的区域，会阻断梯度流 |
+| 未归一化分数（Logit） | “Softmax 前的原始分数” | 应用 Softmax 或 Sigmoid 之前，最后一层的未归一化输出 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- Nair & Hinton, "Unités linéaires rectifiées améliorent les machines Boltzmann restreintes" (2010) -- le document qui a introduit la ReLU et a permis la formation de réseaux profonds
-- Hendrycks & Gimpel, " Gaussian Error Linear Units (GELUs) " (2016) -- introduit la fonction d'activation qui est devenue la fonction par défaut pour les transformateurs
-- Ramachandran et coll., " Recherche de fonctions d'activation " (2017) -- utilisé la recherche automatisée pour découvrir Swish, montrant que la conception d'activation peut être automatisée
-- Glorot & Bengio, "Comprendre la difficulté de former des réseaux neuronaux en flux profond" (2010) -- le document qui a diagnostiqué des gradients disparus/explosifs et proposé l'initialisation Xavier
-- Bienvenu, Bengio, Courville, "Apprentissage en profondeur" Chapitre 6.3 (https://www.deeplearningbook.org/) -- traitement rigoureux des unités cachées et des fonctions d'activation
+- Nair et Hinton, 修正线性单元改进受限玻尔兹曼机(Réctifié Unités linéaires Améliorer les machines Boltzmann restreintes) (2010): introduction de ReLU、让深层网络能够训练的论文
+- Hendrycks et Gimpel,高斯误差线性单元(Gaussian Error Linear Units (GELU))(2016): proposé plus tard devenir Transformer 默认选择的激活函数
+- Ramachandran 等,搜索激活函数(Réservation des fonctions d'activation)(2017): par la recherche automatique, découvrez Swish, montrer que la fonction active peut être automatisée
+- Glorot et Bengio, comprendre profondément  Neural Network 訓練困难  Comprendre la difficulté de former des réseaux neuraux en flux profond    2010): diagnostiquer la disparition/exploser并提出 Xavier 初始化的论文
+- Bon compagnon, Benguio, Courville, apprends profondémenthttps://www.deeplearningbook.org/): une description rigoureuse des unités cachées et des fonctions actives

@@ -1,116 +1,116 @@
-# Construisez votre propre mini-cadre
+# Construire votre propre mini framework
 
-> Vous avez construit des neurones, des couches, des réseaux, des backprops, des activations, des fonctions de perte, des optimisateurs, des régularisations, des initialités et des calendriers LR. Tout comme des pièces distinctes.
+> Vous avez déjà construit des neurones, des niveaux, des réseaux, des réactions, des fonctions d'activation, des fonctions de perte, des optimisateurs, des systèmes d'initialisation et des réglages de taux d'apprentissage, mais ils sont encore des éléments indépendants.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** All of Phase 03 (Lessons 01-09)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 03 前面的全部课程（第 01-09 课）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Construire un cadre complet d'apprentissage profond (~ 500 lignes) avec Module, Linear, ReLU, Sigmoid, Dropout, BatchNorm, Sequential, fonctions de perte, optimisateurs et DataLoader
-- Expliquer l'abstraction du module (avant, arrière, paramètres) et pourquoi le changement de mode train/éval est nécessaire
-- Le câblage de tous les composants dans une boucle de formation de travail qui entraîne un réseau de 4 couches sur la classification de cercle
-- Mapez chaque composant de votre framework à son équivalent PyTorch (nn.Module, nn.Sequential, optim.Adam, DataLoader)
+- 构建完整的深度学习框架 ((约 500 行), comprenant le module, le linéaire, le rélu, le sigmoïde, le déploiement, le batchNorm, le séquentiel, la perte de fonction, l'optimisateur et le DataLoader
+- Expliquer le module 抽象(avant, arrière, paramètres), ainsi que pourquoi il faut changer le mode de formation/évaluation
+- Connecter tous les composants à un cycle de formation opérationnel, entraîner un réseau de quatre niveaux à effectuer des cycles à l'intérieur et à l'extérieur
+- Pour les besoins de l'équipe de gestion de la gestion de la gestion de données, il est nécessaire de fournir des informations sur les besoins de la gestion de la gestion de données.
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez dix leçons de blocs de construction dispersés sur des fichiers séparés.`Value`Une classe ici, une boucle d'entraînement là, une initialisation du poids dans un autre fichier, des horaires de taux d'apprentissage dans un autre.
+Les modèles de construction de la classe sont dispersés dans différents fichiers:`Value`类, où il y a un cycle de formation, le pouvoir d'initialisation dans un autre fichier, le taux d'apprentissage de régulation et dans un autre endroit.
 
-C'est ce que résolvent les frameworks.`nn.Module`- Je suis là .`nn.Sequential`- Je suis là .`optim.Adam`- Je suis là .`DataLoader`, et un schéma de boucle d'entraînement qui les lie ensemble.`keras.Layer`- Je suis là .`keras.Sequential`- Je suis là .`keras.optimizers.Adam`Ce ne sont pas des choses magiques, mais des modèles organisationnels qui permettent de définir, d'entraîner et d'évaluer les réseaux sans réinventer les plomberie à chaque fois.
+Le cadre de résolution de ce problème.`nn.Module`- Je suis là.`nn.Sequential`- Je suis là.`optim.Adam`- Je suis là.`DataLoader`, ainsi que le cycle de formation qui les a entraînés.`keras.Layer`- Je suis là.`keras.Sequential`- Je suis là.`keras.optimizers.Adam`: elles ne sont pas magiques, mais des modèles d'organisation, vous permettant de définir, d'entraîner, d'évaluer le réseau, sans avoir à réécrire chaque fois la logique de connexion:
 
-Vous allez construire la même chose dans environ 500 lignes de Python. Pas de numpy. Pas de dépendances externes. Un cadre qui peut définir n'importe quel réseau de flux, l'entraîner avec SGD ou Adam, batch les données, appliquer la normalisation de dérapagement et de batch, utiliser n'importe quelle activation, et planifier le taux d'apprentissage.
+Vous utiliserez environ 500 pages Python pour construire la même chose. Vous n'avez pas besoin de numpy, vous n'avez pas besoin de dépendance externe. Ce cadre peut définir n'importe quel réseau avant, avec SGD ou Adam.
 
-Quand vous aurez terminé, vous comprendrez exactement ce qui se passe quand vous écrivez.`model = nn.Sequential(...)`Vous comprendrez pourquoi.`model.train()`et `model.eval()`Vous comprendrez pourquoi.`optimizer.zero_grad()`Vous allez tout comprendre, parce que vous l'avez construit.
+Après avoir terminé, tu comprendras parfaitement.`model = nn.Sequential(...)`Qu'est-ce qui est arrivé ? Pourquoi existe-t-il ?`model.train()`et `model.eval()`Pourquoi ?`optimizer.zero_grad()`Tu comprendras tout le contenu, car tout est construit par toi-même.
 
-## Le concept
+## 概念(Le concept)
 
-### L'abstraction du module
+### Module 抽象(La module d'abstraction)
 
-Chaque couche de PyTorch hérite de `nn.Module`Un module a trois responsabilités:
+Chaque étage de PyTorch est hérité .`nn.Module`❖ Module 有三项职责:
 
-1. **forward()**-- calculer la sortie des entrées données
-2. **parameters()**- retourner tous les poids entraînés
-3. **backward()**-- gradients de calcul (traités par autograd en PyTorch, explicite dans la nôtre)
+1. **forward()**: selon les importes et les exportations
+2. **parameters()**Retourner à tout ce qui peut être entraîné
+3. **backward()**Le système de calcul de la taille de la machine est en train de se développer.
 
-Une couche linéaire est un module. Une activation ReLU est un module. Une couche de dérapagement est un module. Une couche de normalisation de lot est un module. Ils ont tous la même interface.
+L'étage linéaire est le module, le RELU 激活是模块,随机失活层是模块,批归一化层也是模块──它们有相同接口──
 
-### Contenant séquentiel
+### Container séquentiel
 
-`nn.Sequential`Les modules de chaîne. Passage vers l'avant: données de flux à travers le module 1, puis le module 2, puis le module 3. Passage vers l'arrière: inverser la chaîne. Le conteneur lui-même est un module - il a des paramètres devant(), et vers l'arrière().
+`nn.Sequential`串联 Module──前向传播时,数据依次经过Module 1、Module 2、Module 3;反向传播时逆序处理──容器本身也是Module, il y a aussi des paramètres avant (), arrière (), arrière (), etc.
 
-### Formation par rapport à mode d'évaluation
+### 訓練与评估模式 (Formation et mode d'évaluation)
 
-La normalisation des lots utilise des statistiques de lots pendant l'entraînement mais des moyennes de course pendant l'évaluation.`train()`et `eval()`Les méthodes de commutation de ce comportement.`training`Le drapeau.
+随机失活在训练时随机将神经置零,评估时则全部放行――批归化在训练时用批统计,评估时用移动平均――`train()`et `eval()`Comment changer ces comportements, chaque module a un.`training`Le signe.
 
-### Optimisateur
+### 优化器(Optimisateur)
 
-L'optimisateur met à jour les paramètres en utilisant leurs gradients.`param -= lr * grad`Adam: maintient des estimations de dynamique et de variance, puis les mises à jour. L'optimisateur ne connaît pas l'architecture du réseau - il ne voit qu'une liste plane de paramètres et leurs gradients.
+优化器根据梯度更新参数──SGD 执行 `param -= lr * grad` Adam 维护动量和方差估计后更新──优化器 ne connaît pas l'architecture du réseau, il suffit de voir les paramètres du tableau de bord et sa liste de degrés──
 
-### Le chargeur de données
+### Pour les données de l'entreprise
 
-Le batch est important pour deux raisons: d'abord, vous ne pouvez pas installer l'ensemble des données dans la mémoire pour de grands problèmes. Deuxièmement, la baisse du gradient mini-batch fournit un bruit qui aide à échapper aux minima locaux. Le DataLoader divise les données en lots et mélange optionnellement entre les époques.
+Deux raisons importantes sont: Premièrement, le gros problème est que l'ensemble des données ne peut pas être mis en cache une seule fois. Deuxièmement, la diminution du niveau de la quantité de données entraîne un faible volume de bruit, ce qui contribue à la réduction de la valeur de la fuite.
 
-### Architecture de cadre
+### 框架架构(Architecture du cadre)
 
 ```mermaid
 graph TD
-    subgraph "Modules"
+    subgraph "模块（Modules）"
         Linear["Linear<br/>W*x + b"]
         ReLU["ReLU<br/>max(0, x)"]
         Sigmoid["Sigmoid<br/>1/(1+e^-x)"]
-        Dropout["Dropout<br/>random zero mask"]
-        BatchNorm["BatchNorm<br/>normalize activations"]
+        Dropout["Dropout<br/>随机置零掩码"]
+        BatchNorm["BatchNorm<br/>归一化激活值"]
     end
 
-    subgraph "Containers"
-        Sequential["Sequential<br/>chains modules"]
+    subgraph "容器（Containers）"
+        Sequential["Sequential<br/>串联模块"]
     end
 
-    subgraph "Loss Functions"
+    subgraph "损失函数（Loss Functions）"
         MSE["MSELoss<br/>(pred - target)^2"]
-        BCE["BCELoss<br/>binary cross-entropy"]
+        BCE["BCELoss<br/>二元交叉熵"]
     end
 
-    subgraph "Optimizers"
+    subgraph "优化器（Optimizers）"
         SGD["SGD<br/>param -= lr * grad"]
-        Adam["Adam<br/>adaptive moments"]
+        Adam["Adam<br/>自适应矩估计"]
     end
 
-    subgraph "Data"
-        DataLoader["DataLoader<br/>batching + shuffle"]
+    subgraph "数据（Data）"
+        DataLoader["DataLoader<br/>分批与打乱"]
     end
 
-    Sequential --> |"contains"| Linear
-    Sequential --> |"contains"| ReLU
-    Sequential --> |"forward/backward"| MSE
-    SGD --> |"updates"| Sequential
-    DataLoader --> |"feeds"| Sequential
+    Sequential --> |"包含"| Linear
+    Sequential --> |"包含"| ReLU
+    Sequential --> |"前向/反向传播"| MSE
+    SGD --> |"更新"| Sequential
+    DataLoader --> |"提供数据"| Sequential
 ```
 
-### Le cycle d'entraînement
+### 训练循环                                                                                                                                                                                                                                                             
 
 ```mermaid
 sequenceDiagram
-    participant DL as DataLoader
-    participant M as Model
-    participant L as Loss
-    participant O as Optimizer
+    participant DL as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失（Loss）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
-        DL->>M: batch of inputs
-        M->>M: forward pass (layer by layer)
-        M->>L: predictions
-        L->>L: compute loss
-        L->>M: backward pass (gradients)
-        M->>O: parameters + gradients
-        O->>M: updated parameters
-        O->>O: zero gradients
+    loop 每个训练轮次
+        DL->>M: 一批输入
+        M->>M: 前向传播（逐层）
+        M->>L: 预测
+        L->>L: 计算损失
+        L->>M: 反向传播（梯度）
+        M->>O: 参数与梯度
+        O->>M: 更新后的参数
+        O->>O: 梯度清零
     end
 ```
 
-### Hiérarchie des modules
+### 模块层级(Hérarchie des modules)
 
 ```mermaid
 classDiagram
@@ -151,11 +151,11 @@ classDiagram
 gradient-clipping
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Classe de base du module
+### 步骤 1: Module 基类(Étapes 1: Classe de base du module)
 
-L'interface abstraite que chaque couche implemente.
+Chaque niveau doit être réalisé en utilisant des interfaces abstraites.
 
 ```python
 class Module:
@@ -178,9 +178,9 @@ class Module:
         self.training = False
 ```
 
-### Étape 2: Couche linéaire
+### 步骤 2: Layer linéaire
 
-Le bloc de construction fondamental. stocke les poids et les biais, calcule Wx + b vers l'avant et les gradients de poids / entrée vers l'arrière.
+基本构建模块──保存权重和偏置,前向计算 Wx + b,反向计算权重与输入梯度──
 
 ```python
 import math
@@ -227,9 +227,9 @@ class Linear(Module):
         return params
 ```
 
-### Étape 3: Modules d'activation
+### 步骤 3: activation du module
 
-ReLU, Sigmoid et Tanh en tant que modules, chacun cache ce dont il a besoin pour le passage arrière.
+RELUCION, Sigmoid et Tanh  réalisée en module, chaque cache  réaction 
 
 ```python
 class ReLU(Module):
@@ -274,9 +274,9 @@ class Tanh(Module):
         return [g * (1 - o * o) for g, o in zip(grad, self.output)]
 ```
 
-### Étape 4: Module de démission
+### 步骤 4:Dropout 模块(Étapes 4: Module de déconnexion)
 
-Il est possible de faire des étalons de 1 à 1 p. Les valeurs attendues restent les mêmes.
+                                                                                                                                                                                                                                                              
 
 ```python
 class Dropout(Module):
@@ -297,9 +297,9 @@ class Dropout(Module):
         return [g * m for g, m in zip(grad, self.mask)]
 ```
 
-### Étape 5: Module de série
+### 步骤 5: BatchNorm 模块(Étapes 5: Module de batchNorm)
 
-Normalise les activations à zéro moyenne et variance unitaire par fonctionnalité sur le lot. Maintient des statistiques en cours d'exécution pour le mode d'évaluation.
+Pour chaque caractéristique, la dimension de la masse sera classée en valeur active à zéro, en valeur moyenne, en unité de différence, et en statistique mobile utilisée pour l'évaluation.
 
 ```python
 class BatchNorm(Module):
@@ -377,9 +377,9 @@ class BatchNorm(Module):
         return params
 ```
 
-### Étape 6: Contenant séquentiel
+### 步骤 6: Container séquentiel
 
-Les chaînes sont des modules, avant va de gauche à droite, arrière va de droite à gauche.
+串联模块,前向从左到右,反向从右到左──
 
 ```python
 class Sequential(Module):
@@ -414,9 +414,9 @@ class Sequential(Module):
             module.eval()
 ```
 
-### Étape 7: Perte de fonction
+### 步骤 7: Perte de fonction
 
-MSE et entropies croisées binaires. Chacun renvoie la valeur de perte et fournit un arrière qui renvoie le gradient.
+均方差 (MSE) 与二元交叉 (Binary Cross-Entropy) ⋅ pour chaque retour à la perte de valeur,并提供回归梯度的后退 (MESE) ⋅
 
 ```python
 class MSELoss:
@@ -455,9 +455,9 @@ class BCELoss:
         return grads
 ```
 
-### Étape 8: SGD et Adam Optimisers
+### 步骤 8: SGD avec Adam 优化器(Étapes 8: SGD et Adam Optimisers)
 
-Les deux prennent une liste de paramètres et mettent à jour les poids en utilisant des gradients.
+Les deux parties reçoivent la liste des paramètres, et en fonction du degré de mise à jour du poids.
 
 ```python
 class SGD:
@@ -520,9 +520,9 @@ class Adam:
                 grad_container[i] = 0.0
 ```
 
-### Étape 9: DataLoader
+### 步骤 9: DataLoader(Étapes 9: DataLoader)
 
-Divise les données en lots, mélange optionnellement chaque époque.
+Les données seront décomposées en lots, sélectionnés par ordre de chaos.
 
 ```python
 class DataLoader:
@@ -546,9 +546,9 @@ class DataLoader:
         return (len(self.data) + self.batch_size - 1) // self.batch_size
 ```
 
-### Étape 10: Formation d'un réseau à 4 couches sur la classification en cercle
+### 步骤 10: entraînement 4 层网络进行圆内外分类(Étapes 10: entraîner un réseau 4 couches sur la classification des cercles)
 
-Définir un modèle, choisir une perte, choisir un optimisateur, faire le cycle d'entraînement.
+Pour créer un lien, définir le modèle, choisir le défaut, choisir l'optimisateur, utiliser le cycle de formation.
 
 ```python
 def make_circle_data(n=500, seed=42):
@@ -631,9 +631,9 @@ def train():
     return model, test_accuracy
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Voici l'équivalent PyTorch de ce que vous venez de construire:
+Voici les résultats de votre contenu que vous venez de créer en PyTorch:
 
 ```python
 import torch
@@ -668,44 +668,44 @@ for epoch in range(100):
         test_predictions = model(test_inputs)
 ```
 
-La structure est identique.`Sequential`- Je suis là .`Linear`- Je suis là .`ReLU`- Je suis là .`Sigmoid`- Je suis là .`BCELoss`- Je suis là .`Adam`- Je suis là .`zero_grad`- Je suis là .`backward`- Je suis là .`step`- Je suis là .`train`- Je suis là .`eval`Chaque concept est cartographié un à un. La différence est que PyTorch gère automatiquement l'autograd (pas besoin d'implémenter à l'envers) dans chaque module, fonctionne sur GPU et a été optimisé pendant des années.
+结构 entièrement identique:`Sequential`- Je suis là.`Linear`- Je suis là.`ReLU`- Je suis là.`Sigmoid`- Je suis là.`BCELoss`- Je suis là.`Adam`- Je suis là.`zero_grad`- Je suis là.`backward`- Je suis là.`step`- Je suis là.`train`- Je suis là.`eval` Chaque concept est automatisé par PyTorch, sans avoir besoin de réaliser des modifications à l'arrière de chaque module, de l'aide à la GPU, et de l'optimisation de plusieurs années.
 
-Maintenant, quand vous voyez le code PyTorch, vous savez exactement ce qui se passe à chaque ligne.
+Maintenant que vous voyez le code PyTorch, vous savez ce qui se passe à chaque ligne.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-framework-architect.md`-- une commande pour concevoir des architectures de réseaux neuronaux à l'aide d'abstractions de cadres
+Le programme de formation
+- `outputs/prompt-framework-architect.md`: utiliser cadre abstrait design
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter un `SoftmaxCrossEntropyLoss`Softmax les prédictions, calculer la perte d'entropie croisée, et gérer le passage arrière combiné.
+1. 添加用于多类 `SoftmaxCrossEntropyLoss`类,对预测执行 Softmax、计算交叉损失,并处理组合后的反向传播――在 3类螺旋数据集上测试――
 
-2. Implémenter la planification du taux d'apprentissage dans l'optimisateur: ajouter un `set_lr()`Le système de calcul de la fréquence de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échon de l'échantillon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'éch
+2. Dans les appareils d'optimisation, le taux d'apprentissage est réduit:`set_lr()`方法, connecté à la modification des résidus du cours 09 ⋅ avec un entraînement préchauffé à l'extérieur de l'intérieur, comparer avec le taux d'apprentissage constant
 
-3. Ajouter un `save()`et `load()`La méthode de séquence qui sérialise tous les poids dans un fichier JSON et les charge à nouveau.
+3. Pour la séquence 添加 `save()`et `load()`方法, sera séquencée à l'ensemble du pouvoir de chargement dans JSON 文件并重新加载──验证加载后的模型与原模型预测一致──
 
-4. Appliquer une régulation de la perte de poids (L2) dans l'optimisateur Adam.`weight_decay`Paramètre qui réduit les poids vers zéro à chaque étape.
+4. Dans Adam 优化器实现权重衰减 (L2 正则化), ajouter`weight_decay`参数, chaque étape sera pesée vers le zéro en rétrécissement.
 
-5. Remplacez la boucle d'entraînement par échantillon par une accumulation appropriée de gradients mini-partie: accumulez des gradients sur tous les échantillons d'un lot, puis divisez-les par la taille du lot et faites une étape d'optimisation. Mesurez si cela change la vitesse de convergence.
+5. Utilisez le bon petit échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échantillon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de échon de
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Module | "A layer" | The base abstraction in a framework -- anything with forward(), backward(), and parameters() |
-| Sequential | "Stack layers in order" | A container that chains modules, applying them in sequence for forward and reverse for backward |
-| Forward pass | "Run the network" | Computing the output by passing input through each module in order |
-| Backward pass | "Compute gradients" | Propagating the loss gradient through each module in reverse to compute parameter gradients |
-| Parameters | "The trainable weights" | All values in the network that the optimizer can update -- weights and biases |
-| Optimizer | "The thing that updates weights" | An algorithm that uses gradients to update parameters, implementing SGD, Adam, or other rules |
-| DataLoader | "The thing that feeds data" | An iterator that splits a dataset into batches, optionally shuffling between epochs |
-| Training mode | "model.train()" | A flag that enables stochastic behavior like dropout and batch normalization with batch stats |
-| Evaluation mode | "model.eval()" | A flag that disables dropout and uses running statistics for batch normalization |
-| Zero grad | "Clear the gradients" | Resetting all parameter gradients to zero before computing the next batch's gradients |
+| 模块（Module） | “一个层” | 框架的基础抽象，任何具有 forward()、backward()、parameters() 的组件 |
+| 顺序容器（Sequential） | “按顺序堆叠层” | 串联模块的容器，前向依次应用，反向逆序应用 |
+| 前向传播（Forward Pass） | “运行网络” | 让输入按顺序经过各模块，计算输出 |
+| 反向传播（Backward Pass） | “计算梯度” | 将损失梯度逆序传过各模块，计算参数梯度 |
+| 参数（Parameters） | “可训练权重” | 网络中优化器可以更新的全部数值，包括权重和偏置 |
+| 优化器（Optimizer） | “更新权重的东西” | 使用梯度更新参数的算法，实现 SGD、Adam 或其他规则 |
+| 数据加载器（DataLoader） | “提供数据的东西” | 将数据集拆成批次的迭代器，可选地在各轮间打乱顺序 |
+| 训练模式（Training Mode） | “model.train()” | 启用随机失活等随机行为，以及使用批次统计的批归一化的标志 |
+| 评估模式（Evaluation Mode） | “model.eval()” | 关闭随机失活，让批归一化使用移动统计的标志 |
+| 梯度清零（Zero Grad） | “清除梯度” | 计算下一批梯度前，将全部参数梯度重置为零 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- Paszke et coll., "PyTorch: un style impératif, haute performance de la bibliothèque d'apprentissage profond" (2019) -- le document décrivant les décisions de conception de PyTorch
-- Chollet, "Deep Learning with Python, Second Edition" (2021) -- Chapitre 3 couvre les internes de Keras avec la même abstraction de module/couche
-- Johnson, "Tiny-DNN" (https://github.com/tiny-dnn/tiny-dnn) -- un cadre d'apprentissage en profondeur C++ uniquement en en-tête pour comprendre les internes du cadre
+- Paszke 等,PyTorch:命令式风格的高性能深度学习库(PyTorch: An Imperative Style, High-Performance Deep Learning Library)(2019):介绍 PyTorch 设计决策的论文
+- Chollet,Python 深度学习, 2e édition(Apprendre en profondeur avec Python, 2e édition)(2021): 3e chapitre以同的模块/层抽象介绍 Keras 内部机制
+- Johnson, petit-dnnhttps://github.com/tiny-dnn/tiny-dnn): seulement les documents de C++ Framework d'apprentissage profond, utilisable pour comprendre le mécanisme interne du cadre
