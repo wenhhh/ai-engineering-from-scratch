@@ -1,42 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 470" role="img" aria-labelledby="fig-1-2-title fig-1-2-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-1-2-title">What SGLang owns</title>
-  <desc id="fig-1-2-desc">A stack of nine layers from the client at the top to the hardware at the bottom. SGLang owns the tokenizer manager, the scheduler, the KV pool with its radix cache, the forward pass, and the detokenizer. The model gateway is a separate component. The model weights decide answer quality, and the operator decides the memory budget.</desc>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">LAYER</text>
-  <text x="540" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">OWNER</text>
+  <title id="fig-1-2-title">SGLang 负责的层级边界</title>
+  <desc id="fig-1-2-desc">从顶层客户端到底层硬件共九层栈结构。SGLang 负责 TokenizerManager、Scheduler、带基数缓存的 KV 池、前向计算与 DetokenizerManager；sgl-model-gateway 为独立组件；模型权重决定回答质量，运维人员决定内存预算。</desc>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">层级</text>
+  <text x="540" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">归属方</text>
   <rect x="20" y="30" width="500" height="40" fill="var(--m-olive-fill, #eef0dc)" stroke="var(--m-olive-ink, #515f26)"/>
-  <text x="32" y="45.25" font-size="12.5" font-weight="700">client</text>
-  <text x="32" y="62.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">curl, the OpenAI SDK, sglang.benchmark.serving</text>
-  <text x="540" y="55" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">yours</text>
+  <text x="32" y="45.25" font-size="12.5" font-weight="700">客户端</text>
+  <text x="32" y="62.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">curl、OpenAI SDK、sglang.benchmark.serving</text>
+  <text x="540" y="55" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">用户侧</text>
   <rect x="20" y="78" width="500" height="40" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)" stroke-dasharray="5 4"/>
   <text x="32" y="93.25" font-size="12.5" font-weight="700">sgl-model-gateway</text>
-  <text x="32" y="110.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">routes requests across servers, section 6.4</text>
-  <text x="540" y="103" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">separate</text>
+  <text x="32" y="110.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">在多台服务器间路由请求，见第 6.4 节</text>
+  <text x="540" y="103" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">独立组件</text>
   <rect x="20" y="126" width="500" height="40" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="32" y="141.25" font-size="12.5" font-weight="700">TokenizerManager</text>
-  <text x="32" y="158.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">HTTP and OpenAI API, text to token ids</text>
+  <text x="32" y="158.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">HTTP 与 OpenAI API，文本转 token ID</text>
   <text x="540" y="151" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">SGLang</text>
   <rect x="20" y="174" width="500" height="40" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="32" y="189.25" font-size="12.5" font-weight="700">Scheduler</text>
-  <text x="32" y="206.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">batches, admission, retraction, overlap</text>
+  <text x="32" y="206.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">批处理、准入控制、撤回与重叠调度</text>
   <text x="540" y="199" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">SGLang</text>
   <rect x="20" y="222" width="500" height="40" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="32" y="237.25" font-size="12.5" font-weight="700">KV pool and UnifiedRadixCache</text>
-  <text x="32" y="254.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">181,574 slots, cached prefixes</text>
+  <text x="32" y="237.25" font-size="12.5" font-weight="700">KV 池与 UnifiedRadixCache</text>
+  <text x="32" y="254.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">181,574 个槽位，缓存公共前缀</text>
   <text x="540" y="247" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">SGLang</text>
   <rect x="20" y="270" width="500" height="40" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="32" y="285.25" font-size="12.5" font-weight="700">forward pass</text>
-  <text x="32" y="302.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">attention backend, CUDA graphs, MLX on a Mac</text>
+  <text x="32" y="285.25" font-size="12.5" font-weight="700">前向计算</text>
+  <text x="32" y="302.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">注意力后端、CUDA 图，Mac 上使用 MLX</text>
   <text x="540" y="295" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">SGLang</text>
   <rect x="20" y="318" width="500" height="40" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="32" y="333.25" font-size="12.5" font-weight="700">DetokenizerManager</text>
-  <text x="32" y="350.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">token ids to text, stop strings, streaming</text>
+  <text x="32" y="350.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">token ID 转文本、停止词检测与流式输出</text>
   <text x="540" y="343" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">SGLang</text>
   <rect x="20" y="366" width="500" height="40" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="32" y="381.25" font-size="12.5" font-weight="700">model weights</text>
-  <text x="32" y="398.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mlx-community/Qwen3-0.6B-4bit, answer quality</text>
-  <text x="540" y="391" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">the model</text>
+  <text x="32" y="381.25" font-size="12.5" font-weight="700">模型权重</text>
+  <text x="32" y="398.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mlx-community/Qwen3-0.6B-4bit，决定生成质量</text>
+  <text x="540" y="391" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">模型本身</text>
   <rect x="20" y="414" width="500" height="40" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)" stroke-dasharray="5 4"/>
-  <text x="32" y="429.25" font-size="12.5" font-weight="700">memory budget and hardware</text>
-  <text x="32" y="446.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">--mem-fraction-static, other programs</text>
-  <text x="540" y="439" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">operator</text>
+  <text x="32" y="429.25" font-size="12.5" font-weight="700">内存预算与硬件</text>
+  <text x="32" y="446.55" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">--mem-fraction-static 及其他共存程序</text>
+  <text x="540" y="439" font-size="12" fill="var(--m-ink-soft, #4a4a4a)">运维侧</text>
 </svg>
