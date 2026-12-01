@@ -1,44 +1,44 @@
-# Modelo de protocolo de contexto (MCP)
+# 模型上下文协议(Modelo de Protocolo de Contexto, MCP)
 
-> MCP le da a un host de IA un protocolo para descubrir e invocar herramientas, recursos y instrucciones. La revisión 2026-07-28 hace que ese protocolo sea estatal: la capacidad y el contexto de la versión viajan con cada solicitud, no en un apretón de manos vinculado a la conexión.
+> MCP para AI hosthost (host) proporcionar un único protocolo, para el descubrimiento y la utilización de herramientas, recursos y sugerencias.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 03 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 03（结构化输出，Structured Outputs）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Distinguir un host MCP, cliente, servidor, transporte y servidor primitivo.
-- Construir una solicitud JSON-RPC con los metadatos requeridos por MCP 2026-07-28.
-- Usar`server/discover`para inspeccionar versiones, identidad y capacidades.
-- Retorna los resultados de las herramientas, recursos y instrucciones.
-- Explica cómo el MCP sin estado moderno interactúa con los servidores de la era de apretones de manos.
-- Elija el estado seguro, el transporte y los límites de aprobación para un servidor.
+- 区分 MCP 宿主、客户端(Cliente)、服务器(Servidor)、传输方式(Transporte) y服务器原语(Servidor Primitivo)。
+- Construir que contenga MCP 2026-07-28 requerido para los datos de JSON-RPC
+- Uso `server/discover`检查版本、身份与能力── también se puede utilizar para la evaluación de los datos.
+- De los instrumentos, recursos y sugerencias, los resultados de la información de caché son de tipo y tipo definidos.
+- 解释现代无状态 MCP 如何与握手时代的服务器互操作──
+- Por el servidor seleccionar el estado de seguridad, transmisión y aprobación de los límites.
 
-## El problema
+## 问题(El problema)
 
-Su aplicación necesita una consulta de base de datos, una operación de calendario y un lector de archivos. Sin un protocolo compartido, cada host de IA necesita descubrimiento personalizado, invocación, errores, transporte y pegamento de autorización para esas mismas capacidades.
+Su aplicación necesita funciones de consulta de base de datos, operaciones de calendario y lectura de documentos. Si no hay un acuerdo compartido, cada anfitrión de IA debe escribir código personalizado para estas mismas capacidades.
 
-MCP reduce esa matriz de integración. Un servidor publica una superficie JSON-RPC estándar. Un cliente compatible puede descubrir la superficie, presentarla a un modelo o usuario, invocarla e interpretar el resultado sin un adaptador específico para el servidor.
+MCP se ha reducido a esta matriz de integración. El servidor ha publicado un estándar de interfaz JSON-RPC. Los clientes que cumplen con el protocolo pueden encontrar esa interfaz, mostrarla al modelo o usuario, utilizarla y explicar el resultado, sin necesidad de escribir adaptadores para un servidor específico.
 
-El MCP estándariza la comunicación. No decide a qué herramienta debe llamar el modelo, hacer que el contenido no confiable sea seguro o convertir una solicitud sin estado en un estado de aplicación duradero.
+Hay un límite importante fácilmente ignorado: MCP  Estandarización es comunicación ⋅ no decide qué herramientas se deben utilizar, no hará que el contenido de confianza sea seguro, ni convertirá la solicitud de no estado en un estado de aplicación permanente ⋅ Estas decisiones siguen siendo responsabilidad de su anfitrión y servidor ⋅
 
-## El concepto
+## 概念(El concepto)
 
-![MCP host, stateless request, and server primitives](../assets/mcp-architecture.svg)
+![MCP 宿主、无状态请求与服务器原语](../assets/mcp-architecture.svg)
 
-### Los tres servidores primitivos
+### 三种服务器原语(Los tres servidores primitivos)
 
-1. **Tools**Cada herramienta tiene un nombre, descripción, entrada de esquema JSON y manipulador.
-2. **Resources**se nombran, contenido dirigido a URI que un cliente puede leer.
-3. **Prompts**son plantillas reutilizables que un host puede exponer a un usuario.
+1. **工具（Tools）**Es un movimiento que se puede utilizar. Cada herramienta tiene un nombre, un descriptor, un esquema de JSON.
+2. **资源（Resources）**Es un nombre, por medio de URI 寻址且可供客户端读取的内容──
+3. **提示词（Prompts）**Es un modelo de uso repetible que el anfitrión puede mostrar al usuario.
 
-El host es la aplicación de IA. Un cliente MCP dentro de ese host habla a un servidor. El transporte lleva mensajes JSON-RPC entre ellos.
+宿主就是AI 应用──un cliente MCP dentro del host y una comunicación de servidor──传输层 entre ambos lleva mensajes JSON-RPC 消息──
 
-### Las solicitudes de apatridia reemplazan el apretón de manos
+### 无状态请求取代握手(Las solicitudes sin estado reemplazan el apretón de manos)
 
-MCP 2026-07-28 se elimina `initialize`y `notifications/initialized`También elimina las sesiones a nivel de protocolo.`params._meta`¿Qué es esto ?
+MCP 2026-07-28 移除了 `initialize`Y `notifications/initialized`, también se ha eliminado el protocolo de sesiones (sesión) ⋅ cada solicitud está en `params._meta`En el siguiente texto se explica lo que se requiere de esta solicitud:
 
 ```json
 {
@@ -58,13 +58,13 @@ MCP 2026-07-28 se elimina `initialize`y `notifications/initialized`También elim
 }
 ```
 
-Se requiere la versión del protocolo y las capacidades del cliente.`_meta`, un campo requerido faltante, o un campo requerido con el tipo incorrecto se malforma y devuelve Parámetros inválidos (`-32602`). Una cadena de versiones bien formada que el servidor no admite devuelve `UnsupportedProtocolVersionError`(El artículo`-32022`Un servidor puede procesar una solicitud válida sin recuperar un registro de negociación previo.
+协议版本和客户端能力是必需项, sugerir al mismo tiempo proporcionar la identidad de cliente.`_meta`、 falta de elementos necesarios o elementos necesarios tipo de error, todos pertenecen a formato error, regresar sin efectos`-32602`)──Formación correcta pero el servidor no respalda la versión `UnsupportedProtocolVersionError`(El artículo`-32022`El servidor no necesita recuperar el registro de consulta anterior, ya que puede procesar las solicitudes válidas.
 
-Estatal no significa que una aplicación nunca pueda mantener el estado.`Mcp-Session-Id`Si un flujo de trabajo necesita continuidad, el servidor acuña un mango opaco y el cliente pasa ese mango como un argumento de herramienta ordinario en llamadas posteriores.
+无状态 no significa que la aplicación nunca pueda mantener el estado, sino que el estado no puede ocultarse en MCP 连接或 `Mcp-Session-Id`后面──如果工作流需要跨调用连续性,服务器就生成一个不透明句柄(Opaque Handle),客户端在后续调用中将其作为普通工具参数传递──每请求仍必须检查授权──
 
-### Descubrimiento y selección de versiones
+### 发现与版本选择(Descubrimiento y selección de versiones)
 
-Cada servidor moderno implementa`server/discover`. El resultado anuncia las versiones, capacidades y identidad del servidor:
+Cada servicio moderno se realiza.`server/discover`, que se publicó como versión compatible, capacidad y servidor:
 
 ```json
 {
@@ -90,50 +90,50 @@ Cada servidor moderno implementa`server/discover`. El resultado anuncia las vers
 }
 ```
 
-Un cliente puede llamar a otro método directamente y manejar un error de versión, pero el descubrimiento hace que la visualización de la capacidad y la selección de la versión sean explícitas. Una versión no soportada devuelve `UnsupportedProtocolVersionError`con código `-32022`Sus datos contienen`supported`, una serie de revisiones del servidor, y `requested`, la revisión rechazada.
+客户端 puede recurrir directamente a otros métodos y tratar errores de versión, pero descubrir que la operación hace que la capacidad de mostrar y seleccionar versiones sea evidente.`-32022`de la `UnsupportedProtocolVersionError`△ sus datos contienen servidor`supported`, y la versión modificada rechazada`requested`¿Qué es eso?
 
-En el estudio, un cliente de doble era investiga con`server/discover`Un resultado de descubrimiento o un error moderno reconocido como`UnsupportedProtocolVersionError`Cualquier error o tiempo de espera que no sea reconocido como moderno permite regresar al 2025-11-25`initialize`El comportamiento heredado es código de compatibilidad, no el estándar moderno.
+En el estándar de entrada y salida de estudio, el uso de los clientes de dos épocas`server/discover`探测──发现结果,或可识别的现代错误 (por ejemplo) `UnsupportedProtocolVersionError`), todo indica que este es el servidor moderno.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  `initialize`流程──la vieja versión del comportamiento pertenece al código兼容, y no al método estándar del protocolo moderno──
 
-### Los resultados son explícitos
+### 显式结果(Los resultados son explícitos)
 
-Cada núcleo de 2026-07-28 resultado tiene`resultType`¿Qué es esto ?
+2026-07-28 Cada resultado del acuerdo central tiene resultados .`resultType`¿Qué es esto ?
 
-- `complete`significa que la operación ha terminado.
-- `input_required`significa que el servidor necesita otra vuelta a través del patrón de solicitudes de viaje múltiple. los servidores centrales pueden devolverlo sólo desde `tools/call`¿ Qué ?`resources/read`, o`prompts/get`¿ Qué ?
+- `complete`Se ha completado la operación.
+- `input_required`El servidor necesita realizar una re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-`tools/call`¿Qué es esto?`resources/read`O `prompts/get`- ¡Vuelve a hacerlo!
 
-Los clientes deben tratar un resultado heredado que omita `resultType`tan completo.
+对于省略  por el que se trata`resultType`El resultado de la versión anterior, el cliente debe ser visto como terminado.
 
-Los servidores deben incluir `io.modelcontextprotocol/serverInfo`en cada resultado `_meta`Esta identidad es auto-relatada y es para visualización, registro y depuración, no para decisiones de seguridad.
+ servidor debe en cada resultado `_meta`Encuentra`io.modelcontextprotocol/serverInfo` Esta identidad es declarada por el servidor, para mostrar 日志记录和调试, y no para tomar decisiones de seguridad.
 
-También se incluyen la lista y los resultados de lectura `ttlMs`y `cacheScope`- Un determinista .`tools/list`orden más un indicio de frescura permite a los clientes almacenar el descubrimiento en caché de forma segura y mejora la estabilidad de caché rápido. `cacheScope: public`Permiten almacenamiento en caché compartido; `private`La aplicación de la ley de la información en el mercado interior se limita a la reutilización en el contexto de la llamada.
+列表和读取结果 también llevar `ttlMs`Con`cacheScope` de seguridad`tools/list`排序配合新鲜度提示, hacer que el cliente pueda encontrar resultados seguros de caché,并提高提示词缓存 (Prompt Cache) 稳定性.`cacheScope: public`允许共享缓存;`private`Se utilizará el alcance limitado en el uso en el texto siguiente.
 
-### El formato del cable y el transporte
+### 线上消息格式与传输 (el formato de cable y el transporte)
 
-MCP utiliza JSON-RPC 2.0 en stdio o HTTP transmitible.
+MCP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-- Una solicitud tiene `jsonrpc`¿ Qué ?`id`¿ Qué ?`method`, y `params`¿ Qué ?
-- Una respuesta tiene la coincidencia`id`y de cualquier otro`result`o `error`¿ Qué ?
-- Una notificación no tiene `id`y no espera ninguna respuesta.
+- Pío que incluya`jsonrpc`¿Qué es esto?`id`¿Qué es esto?`method`Y `params`¿Qué es eso?
+- 响应含匹配                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `id`, así como`result`O `error`¿Qué es eso?
+- 通知(Notificación)没有 `id`No esperamos respuesta.
 
-Un POST de solicitud recibe un objeto JSON o un flujo de eventos enviados por servidor con escala de solicitud que termina con la respuesta final. Una notificación aceptada POST recibe HTTP 202 sin cuerpo de respuesta; esta revisión central no define notificaciones de cliente a servidor sobre HTTP de transmisión.
+现代 Streamable HTTP 暴露一个接受 POST的端点──每条 JSON-RPC 消息各自使用一次 POST──请求 POST 收到一个 JSON对象,或一个限于该请求、以最终响应结束的服务器发送事件(Server-Sent Events,SSE)流──已接受通知 POST 收到没有响应的 HTTP 202;本核心修订版未定义通过 Streamable HTTP 发送的客户端到服务器通知──
 
-No hay un flujo de MCP GET independiente, DELETE punto final de sesión, `Mcp-Session-Id`, o`Last-Event-ID`Las notificaciones de cambios de larga duración utilizan una`subscriptions/listen`POST cuya respuesta permanece abierta como un flujo de SSE.
+2026-07-28 中没有独立的MCP GET 流、DELETE 会话端点、`Mcp-Session-Id`O `Last-Event-ID`重放(Replay)。长时间持续的变更通知使用 `subscriptions/listen`POST, su respuesta como SSE 流保持开放──
 
-### Entrada del cliente sin solicitudes iniciadas por el servidor
+### 无需服务器主动发起请求的客户端输入(Inputs del cliente sin solicitudes iniciadas por el servidor)
 
-Las revisiones anteriores permiten que un servidor envíe solicitudes como `sampling/createMessage`¿ Qué ?`roots/list`, o`elicitation/create`El protocolo actual utiliza solicitudes de viajes múltiples en lugar de una llamada de herramienta elegible, lectura de recursos o solicitud de devoluciones.`resultType: input_required`con al menos uno de los `inputRequests`o `requestState`. El cliente recoge cualquier entrada solicitada, vuelve a probar el método original con un nuevo ID JSON-RPC y el correspondiente `inputResponses`, y se hace eco de la exacta`requestState`Cuando se proporcionó uno.`inputRequests`Si estaban presentes, el retiro omite.`inputResponses`¿ Qué ?
+旧修订版允许服务器通过流发送 `sampling/createMessage`¿Qué es esto?`roots/list`O `elicitation/create`等请求──当前协议改用多轮往返请求──符合条件的工具调用、资源读取或提示词获取会回归`resultType: input_required`,并至少包含 `inputRequests`O `requestState`之一──客户端收集所请求的输入, utilizando el nuevo ID JSON-RPC 和对应的 `inputResponses`重试原方法; si se ofrece `requestState`, entonces se transmite su valor.`inputRequests`, volver a intentarlo`inputResponses`¿Qué es eso?
 
-Las raíces, muestras y registro siguen funcionando pero están desactualizadas, por lo que las nuevas implementaciones no deben adoptarlas.`inputRequests`, nunca como solicitudes independientes de servidor a cliente JSON-RPC. Prefiere parámetros de archivo o directorio explícitos, URIs de recursos, configuración de servidor e integración directa entre proveedor de modelos. Utilice stderr para el diagnóstico de estudio y OpenTelemetry para la telemetría de producción.
+根目录(Roots)、采样(Sampling) 和日志(Logging) función todavía se puede utilizar, pero ya ha sido abandonada, por lo tanto, la nueva realización no debe adoptarlos──现有 Roots或 Sampling 请求在 MRTR 的 `inputRequests`Introducción, absolutamente imposible como servidor independiente hasta el cliente JSON-RPC Pedido.
 
 ```figure
 mcp-nxm-collapse
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: registrar una superficie del servidor
+### Sector de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de
 
-El registro se mantiene sencillo a pesar de que el contrato de solicitud ha cambiado:
+                                                                                                                                                                                                                                                              
 
 ```python
 server = MCPServer("demo-server")
@@ -154,9 +154,9 @@ def add(a: int, b: int) -> dict:
     return {"sum": a + b}
 ```
 
-La aplicación enviada en `code/main.py`También registra un recurso y un prompt. utiliza deliberadamente la biblioteca estándar para que pueda ver cada sobre en lugar de delegar el protocolo a un SDK.
+随课程提供 `code/main.py`实现 también registró recursos y sugerencias.
 
-### Paso 2: adjuntar metadatos a cada solicitud
+### Sección 2: Para cada solicitud adjuntar datos (metadatos)
 
 ```python
 def request(method, params=None):
@@ -177,17 +177,17 @@ def request(method, params=None):
     }
 ```
 
-No almacenes estos metadatos en caché solo en un objeto de conexión. El servidor los valida en cada solicitud.
+No sólo mantenga este valor de datos en el objeto conectado. El servidor lo probará en cada solicitud.
 
-### Paso 3: opcionalmente, descubra antes de la lista
+### Sección 3: Puede realizarse antes de la listación
 
-Llamé`server/discover`, elige una versión compatible, luego llame `tools/list`- Un directo .`tools/list`También es válido si ya conoce la versión y puede manejarla `-32022`¿ Qué ?
+调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `server/discover`, seleccionar la versión de apoyo, volver a utilizar `tools/list`Si ya sabes la versión no se puede tratar.`-32022`, también puede ser directamente adaptado `tools/list`¿Qué es eso?
 
-La demostración devuelve listas de herramientas en orden de nombres y adjunta `ttlMs`¿ Qué ?`cacheScope`¿ Qué ?`resultType`Una llamada de herramienta devuelve un resultado completo, no caché porque su salida puede depender del estado actual.
+演示按名称排序返回工具列表,并附加 `ttlMs`¿Qué es esto?`cacheScope`¿Qué es esto?`resultType`Y el servidor como un servidor.
 
-### Paso 4: mapear la misma solicitud a HTTP
+### 第 4 步:将同一请求映射到HTTP(mapa la misma solicitud a HTTP)
 
-Un control remoto .`tools/call`POST incluye encabezados que reflejan el cuerpo JSON-RPC:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `tools/call`POST contenido con JSON-RPC petición de objeto para responder a la petición:
 
 ```http
 POST /mcp HTTP/1.1
@@ -198,70 +198,71 @@ Mcp-Method: tools/call
 Mcp-Name: add
 ```
 
-El `MCP-Protocol-Version`El encabezado debe coincidir con la versión en `_meta`- ¿ Qué ?`Mcp-Method`Se requiere en cada solicitud de JSON-RPC y debe coincidir `method`- ¿ Qué ?`Mcp-Name`sólo se requiere para `tools/call`¿ Qué ?`resources/read`, y `prompts/get`, donde debe coincidir con el nombre de la herramienta, URI de recurso o nombre de solicitud. Un encabezado requerido faltante o una incompatibilidad devuelve HTTP 400 con `HeaderMismatch`código `-32020`¿ Qué ?
+`MCP-Protocol-Version`La petición debe estar`_meta`Enlace de la versión. Cada JSON-RPC petición debe incluir`Mcp-Method`, y con`method`Sólo un poco.`tools/call`¿Qué es esto?`resources/read`Y `prompts/get`需要  necesidad`Mcp-Name`, su valor debe ser diferente de la combinación de herramientas, nombre de recurso URI o nombre de palabra de la información.`-32020`de la `HeaderMismatch`¿Qué es eso?
 
-### Paso 5: hacer cumplir la seguridad fuera del estado del protocolo
+### Sección 5 步: Implementar medidas de seguridad fuera del estado del protocolo
 
-- Valida la autorización y la audiencia en cada solicitud HTTP.
-- Conectar los servidores locales a localhost y validar `Origin`en HTTP transmitible.
-- Marque las herramientas mutantes con `destructiveHint: true`y requieren la aprobación del anfitrión.
-- Pasar directorio y alcance de archivo explícitamente en lugar de depender de raíces obsoletas.
-- Trate los recursos y la salida de herramientas como datos no confiables.
-- Mantenga el stdout reservado para JSON-RPC bajo stdio; escriba diagnósticos a stderr.
+- Para cada HTTP Solicitud de la Autoridad y el público (Audiencia)
+- Se puede conectar el servidor local a un host local y hacer un análisis de HTTP en streaming.`Origin`¿Qué es eso?
+- Para la modificación del estado de la herramienta de marcado `destructiveHint: true`,并要求主批准──
+- 显式传递目录和文件范围, no depende de las raíces abandonadas.
+- Los recursos y herramientas de producción se consideran datos increíbles.
+- Utilización de estudio 时,将标准输出(stdout) especializado en JSON-RPC; diagnóstico de información
 
-## Usalo
+## Usar el método
 
-Ejecutar la lección de su directorio:
+En el libro de clases:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 cd code
 python3 -m unittest discover tests -v
 ```
 
-La primera línea debe informar sobre el descubrimiento de `demo-server`en el protocolo `2026-07-28`- Entonces inspeccionar .`MCPClient.request`: se reconstruye `_meta`Eliminar los metadatos de una solicitud y observar que el servidor lo rechaza.
+Primera línea debe reportarse`2026-07-28`de la `demo-server` Luego inspeccion `MCPClient.request`Se reutiliza para cada reedificación.`_meta` Mover los datos de una solicitud, el servidor de observación lo rechazó.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-mcp-server-designer.md`El portal de aceptación requiere un resultado de descubrimiento, una política de metadatos por solicitud, listas deterministas de caché, manejos de estado explícitos, encabezados de transporte, autorización y reglas de aprobación.
+`outputs/skill-mcp-server-designer.md`Convierte el ámbito de negocio en un MCP sin estado 设计── sus recepciones  Requisito de tener resultados detectados ‧ estrategias de datos por solicitud ‧ orden determinado y contenido de la lista de información de caché ‧ expreso estado de la dirección ‧ transmisión de la solicitud ‧ autorización y aprobación ‧ reglas ‧
 
-## Continúa con la inmersión profunda MCP
+## Continuar en profundidad en el MCP (continuar con el MCP Deep Dive)
 
-Esta lección te da el modelo de protocolo. la fase 13 convierte cuatro límites de producción en lecciones separadas de construcción y verificación:
+Este curso presenta el protocolo modelo. La etapa 13 se dividirá en cuatro fronteras de producción en cursos independientes de construcción y verificación:
 
-1. [MCP Tool Contracts and Content](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md)cubre esquemas de entrada cerrados, contenido estructurado, metadatos de enrutamiento, paginado opaco, autorización de finalización y la diferencia entre errores de protocolo y dominio de herramienta.
-2. [MCP Reliability, Cancellation, and Flow Control](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)cubre la cancelación de solicitudes, la cancelación de tareas duraderas, plazos, idempotencia, retropresión, amortiguamiento de proxy y comportamiento de reconexión.
-3. [MCP Registry Supply Chain, Admission, Drift, and Rollback](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)cubre la prueba del espacio de nombres, la procedencia de los artefactos, los pines inmutables, la deriva en vivo, el estado del Registro, la evidencia de admisión y el retroceso.
-4. [MCP Conformance Engineering](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)cubre transcripciones de cable dorado y negativo, épocas de versiones estrictas, diferenciales SDK, pruebas de proxy, redacción, puertas de salud y retroceso de liberación.
+1. [MCP 工具契约与内容（MCP Tool Contracts and Content）](../../../13-tools-and-protocols/28-mcp-tool-contracts-and-content/docs/en.md) abarcar el modelo de entrada cerrado, el contenido estructurado, la diferencia entre los errores de protocolo y los errores de herramienta en el ámbito de los datos de base, la opacidad de las páginas, la plena autorización, y la
+2. [MCP 可靠性、取消与流量控制（MCP Reliability, Cancellation, and Flow Control）](../../../13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/docs/en.md)涵盖请求取消、持久任务取消、截止时间、等性(Idemotency)、背压(Backpressure)、代理缓冲和重连行为──
+3. [MCP 注册表供应链、准入、漂移与回滚（MCP Registry Supply Chain, Admission, Drift, and Rollback）](../../../13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/docs/en.md)涵盖命名空间证明、产品来源、不可变版本固定、运行时漂移、Registro 状态、准入证据和回滚──
+4. [MCP 一致性工程（MCP Conformance Engineering）](../../../13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/docs/en.md)incluye muestras de oro y registros de comunicación de antisequio  versiones de protocolo de distinción estricta  periodes  SDK  diferencias de prueba  ejemplares  desagreción  salud  y publicación  roll
 
-Los seguimos en el orden en que el servidor cruzará un límite de equipo o confianza. Juntos se mueven de el método funciona a el contrato permanece seguro y diagnosticable a través de la implementación.
+Cuando el servidor cruce el equipo o la frontera de confianza, por favor, aprenda estos cursos en orden.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un`subtract`herramienta y confirmación `tools/list`se mantiene ordenado alfabéticamente.
-2. Eliminar la clave de versión del protocolo y verificar Parámetros inválidos (`-32602`Entonces envíe la versión bien formada pero sin soporte `2025-11-25`, verificar`-32022`, confirme`requested`se hace eco de esa revisión, y elegir entre `supported`¿ Qué ?
-3. Añadir un servidor-minted `draftId`Explique por qué ese es el estado de aplicación en lugar de una sesión de protocolo.
-4. Regreso .`input_required`Reutilice la llamada original con un nuevo ID, un `inputResponses`la entrada, y el exacto `requestState`en lugar de inventar una solicitud JSON-RPC de servidor a cliente.
-5. Esbozar un cliente de estudio de doble época. Tratar un resultado o un error moderno reconocido como moderno, y permitir la retroceso a `initialize`Sólo por un error no reconocido o un tiempo de espera.
+1. 添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `subtract`工具, confirmación `tools/list`仍按字母顺序排列──
+2. 移除协议版本键,验证返回无效参数(Params inválido,`-32602`)¬Reenvío en formato correcto pero no soportado `2025-11-25`,验证返回 `-32022`, confirmar `requested`回传该修订版本,并从 `supported`La versión de la selección.
+3. Para crear operaciones añadir servidores generados `draftId`, entonces se requiere una operación actualizada debe llevar el parámetro. Explicar por qué es el estado de aplicación, y no el acuerdo.
+4. Desde la necesidad de confirmación del usuario herramienta de regreso `input_required` Usar una nueva identificación  uno `inputResponses`条目和原样                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `requestState`重试原调用, no se autoconstruye el servidor hasta el cliente JSON-RPC de la solicitud.
+5. 勾勒兼容两个时代的studio 客户端──将结果或可识别的现代错误视为现代协议响应, sólo se permite regresar en caso de que aparezca un error o una sobresaída de tiempo.`initialize`¿Qué es eso?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MCP | "Tool protocol for LLMs" | JSON-RPC protocol for server discovery, tools, resources, prompts, and extensions |
-| Host | "The AI app" | Owns the model and UI and mounts one or more MCP clients |
-| Client | "The connector" | Speaks MCP to one server on behalf of a host |
-| Stateless MCP | "No session" | Every request carries version and capabilities; no protocol state is keyed by a connection |
-| `server/discover` | "Capability probe" | Required server method advertising versions, capabilities, and identity |
-| `resultType` | "Result state" | Marks a result as `complete` or `input_required` |
-| State handle | "Workflow id" | Server-minted application identifier passed as an ordinary argument |
-| Streamable HTTP | "Remote transport" | One POST endpoint with JSON or request-scoped SSE responses |
-| MRTR | "Ask and retry" | Input request embedded in a result, followed by a retry of the original operation |
+| 模型上下文协议（MCP） | “LLM 的工具协议” | 用于服务器发现、工具、资源、提示词和扩展的 JSON-RPC 协议 |
+| 宿主（Host） | “AI 应用” | 拥有模型和 UI，并挂载一个或多个 MCP 客户端 |
+| 客户端（Client） | “连接器” | 代表宿主使用 MCP 与一个服务器通信 |
+| 无状态 MCP（Stateless MCP） | “没有会话” | 每个请求携带版本和能力；协议状态不以连接为键保存 |
+| `server/discover` | “能力探测” | 公布版本、能力和身份的必需服务器方法 |
+| `resultType` | “结果状态” | 将结果标记为 `complete` 或 `input_required` |
+| 状态句柄（State handle） | “工作流 ID” | 服务器生成、作为普通参数传递的应用标识符 |
+| 可流式 HTTP（Streamable HTTP） | “远程传输” | 一个 POST 端点，返回 JSON 或限定于请求的 SSE 响应 |
+| 多轮往返请求（MRTR） | “询问并重试” | 将输入请求嵌入结果，然后重试原操作 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [MCP 2026-07-28 key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-- [MCP server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
-- [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [MCP Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
-- [MCP deprecated features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [MCP 2026-07-28 主要变更（key changes）](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MCP 服务器发现（server discovery）](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+- [MCP 可流式 HTTP（Streamable HTTP）](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP 多轮往返请求（Multi Round-Trip Requests）](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [MCP 已弃用功能（deprecated features）](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)

@@ -1,64 +1,64 @@
-# Llamadas de funciones y uso de herramientas
+# 函数调用与工具使用(Función llamada y uso de herramientas)
 
-> Los LLM no pueden hacer nada. Generan mensajes de texto. Esa es toda la capacidad. No pueden comprobar el clima, consultar una base de datos, enviar un correo electrónico, ejecutar un código o leer un archivo. Cada "agente de IA" que hayas visto es un LLM generando JSON que dice a qué función llamar y luego tu código realmente lo llama. El modelo es el cerebro. Las herramientas son las manos. La llamada de la función es el sistema nervioso que las conecta.
+> Los modelos de grandes lenguas no pueden realizar ninguna operación real. Ellos generan texto, eso es todo su capacidad. Ellos no pueden buscar el clima, consultar bases de datos, enviar mensajes, ejecutar códigos o leer documentos. Todos los AI que has visto son un sistema nervioso que se conecta entre ambos.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 Lesson 03 (Structured Outputs)
-**Time:** ~75 minutes
-**Related:**Fase 11 · 14 (Modelo de Protocolo de Contexto)  cuando una herramienta se comparte entre hosts, se graduan de la llamada de funciones en línea a un servidor MCP. Esta lección cubre el caso en línea; MCP cubre el caso de protocolo.
+**Prerequisites:** 阶段 11 第 03 课（结构化输出）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 11 · 14(模型上下文协议): Cuando las herramientas necesitan ser compartidas entre los huéspedes, desde la función interna 调用升级 hasta MCP 服务器。本课讲内联场景,MCP 讲协议场景。
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar un bucle de llamadas de funciones: definir esquemas de herramientas, analizar el JSON de llamadas de herramientas del modelo, ejecutar funciones y devolver resultados
-- Esquemas de herramientas de diseño con descripciones claras y parámetros tipografados que el modelo pueda invocar confiablemente
-- Construir un bucle de agente de múltiples vueltas que enlace múltiples llamadas de función para responder consultas complejas
-- Función de manejo que llama casos de borde: llamadas paralelas a herramientas, propagación de errores y prevención de bucles de herramientas infinitos
+- 实现 función调用循环: define tool模式、解析模型的工具调用 JSON、 ejecutar función并返回结果──
+- 设计描述清晰、参数类型明确的工具模式,让模型可靠调用──
+- Construir múltiples ciclos de inteligencia,串联多函调用于回答复杂查询──
+- 处理函数调用边界情况:并行工具调用、错误传播及防止无限工具循环──
 
-## El problema
+## 问题(El problema)
 
-Construye un chatbot y un usuario pregunta: "¿Cuál es el tiempo en Tokio ahora?"
+Ustedes han construido un chatbot. ¿Cómo está el tiempo en Tokio?
 
-El modelo responde: "No tengo acceso a datos meteorológicos en tiempo real, pero según la estación, es probable que Tokio esté alrededor de 15 grados centígrados... "
+模型回答:我无法访问实时天气数据, pero según la estación,东京可能在15°C左右......
 
-Es una alucinación vestida de una declaración de responsabilidad. El modelo no sabe el tiempo. Nunca lo hará. El tiempo cambia cada hora. Los datos de entrenamiento del modelo son de meses.
+Es una fantasía de un modelo que no sabe el tiempo, ni lo sabrá nunca por sí mismo. El tiempo cambia cada hora, pero los datos de entrenamiento del modelo son de hace unos meses.
 
-La respuesta correcta requiere llamar a la API OpenWeatherMap, obtener la temperatura actual y devolver el número real. El modelo no puede llamar a las API. Su código puede. La pieza que falta: un protocolo estructurado que permite al modelo decir "Necesito llamar a la API meteorológica con estos argumentos" y permite que su código la ejecute y devuelva el resultado.
+La respuesta correcta es que necesita utilizar OpenWeatherMap API, obtener la actual temperatura y volver a los números reales. El modelo no puede usar la API, tu código puede.
 
-El modelo de llamadas de función. El modelo de salida estructurado JSON que describe qué función para invocar con qué argumentos. Su aplicación ejecuta la función. El resultado vuelve a la conversación. El modelo utiliza el resultado para producir su respuesta final.
+Éste es el modo de hacer una función de la función.
 
-Sin la llamada de la función, LLM son enciclopedias.
+ no hay función调用, el modelo de lenguaje es un libro completo; si lo tiene, el modelo puede convertirse en un cuerpo inteligente
 
-## El concepto
+## 概念(El concepto)
 
-### La función que llama el bucle
+### 函数调用循环(La función llamada bucle)
 
-Cada interacción de uso de herramientas sigue el mismo ciclo de 5 pasos.
+Cada vez que se utiliza el instrumento, se sigue el mismo ciclo de 5 pasos.
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as Application
-    participant M as Model
-    participant T as Tool
+    participant U as 用户
+    participant A as 应用
+    participant M as 模型
+    participant T as 工具
 
-    U->>A: "What's the weather in Tokyo?"
-    A->>M: messages + tool definitions
+    U->>A: “东京天气如何？”
+    A->>M: 消息 + 工具定义
     M->>A: tool_call: get_weather(city="Tokyo")
-    A->>T: Execute get_weather("Tokyo")
+    A->>T: 执行 get_weather("Tokyo")
     T->>A: {"temp": 18, "condition": "cloudy"}
-    A->>M: tool_result + conversation
-    M->>A: "It's 18C and cloudy in Tokyo."
-    A->>U: Final response
+    A->>M: tool_result + 对话
+    M->>A: “东京 18°C，多云。”
+    A->>U: 最终回复
 ```
 
-Paso 1: el usuario envía un mensaje. Paso 2: el modelo recibe el mensaje junto con las definiciones de herramientas (Esquema JSON que describe las funciones disponibles). Paso 3: en lugar de responder con texto, el modelo emite una llamada de herramienta, un objeto JSON estructurado con el nombre de la función y los argumentos. Paso 4: su código ejecuta la función y captura el resultado. Paso 5: el resultado vuelve al modelo, que ahora tiene datos reales para producir su respuesta final.
+Se trata de un proyecto de la Comisión Europea que se ha desarrollado para la creación de un sistema de gestión de datos y de datos de datos de la Unión Europea.
 
-El modelo nunca ejecuta nada, sólo decide qué llamar y con qué argumentos.
+El modelo nunca realiza la operación real, sólo decide lo que se utiliza, con qué parámetros.
 
-### Definiciones de herramientas: el contrato de esquema JSON
+### 工具定义:JSON Schema 契约(Definiciones de herramienta: El contrato de esquema JSON)
 
-Cada herramienta está definida por un esquema JSON que le dice al modelo lo que hace la función, qué argumentos necesita y qué tipos deben ser esos argumentos.
+Cada herramienta a través de JSON Schema  define, le dice a la función modelo qué hacer 、 acepta qué parámetros y qué tipo de parámetros deben ser 
 
 ```json
 {
@@ -85,34 +85,34 @@ Cada herramienta está definida por un esquema JSON que le dice al modelo lo que
 }
 ```
 
-El `description`El modelo los lee para decidir cuándo y cómo usar la herramienta. Una descripción vaga como "tiene tiempo" produce una selección de herramientas peor que "Obtenga el tiempo actual para una ciudad. Retorna la temperatura en Celsius y condiciones".
+`description`字段至关重要──模型阅读它来判断什么时候以及如何使用工具──获取天气这样的模糊描述,工具选择效果不如获取城市当前天气,回归摄氏度温度和天气状况──描述本身就是用于工具选择的提示词──
 
-### Comparación de proveedores
+### 提供商比较(Comparación de proveedores)
 
-Cada proveedor principal admite llamadas de funciones, pero la superficie de la API es diferente.
+Los principales proveedores apoyan la función de uso, pero las API interfaces son diferentes.
 
-| Provider | API Parameter | Tool Call Format | Parallel Calls | Forced Calling |
+| 提供商 | API 参数 | 工具调用格式 | 并行调用 | 强制调用 |
 |----------|--------------|-----------------|---------------|----------------|
-| OpenAI (GPT-5, o4) | `tools` | `tool_calls[].function` | Yes (multiple per turn) | `tool_choice="required"` |
-| Anthropic (Claude 4.6/4.7) | `tools` | `content[].type="tool_use"` | Yes (multiple blocks) | `tool_choice={"type":"any"}` |
-| Google (Gemini 3) | `function_declarations` | `functionCall` | Yes | `function_calling_config` |
-| Open-weight (Llama 4, Qwen3, DeepSeek-V3) | Native `tools` on Llama 4; Hermes or ChatML on others | Mixed | Model-dependent | Prompt-based or `tool_choice` if supported |
+| OpenAI（GPT-5、o4） | `tools` | `tool_calls[].function` | 是（每轮多个） | `tool_choice="required"` |
+| Anthropic（Claude 4.6/4.7） | `tools` | `content[].type="tool_use"` | 是（多个内容块） | `tool_choice={"type":"any"}` |
+| Google（Gemini 3） | `function_declarations` | `functionCall` | 是 | `function_calling_config` |
+| 开放权重（Llama 4、Qwen3、DeepSeek-V3） | Llama 4 原生 `tools`；其他使用 Hermes 或 ChatML | 混合 | 取决于模型 | 基于提示词，或使用支持的 `tool_choice` |
 
-Para 2026, los tres proveedores cerrados se han convergido en formatos basados en JSON-Schema casi idénticos.`tools`El formato Hermes (NousResearch) es el más común para los temas finos de terceros. Para las herramientas compartidas entre hosts, prefiere MCP (Fase 11 · 14) sobre la llamada de funciones en línea  el servidor es el mismo para todos ellos.
+Para 2026, tres proveedores de fuente cerrada han tendido a ofrecer un formato de esquema JSON casi idéntico.`tools`字段──開放权重微调模型仍存在差异,第三方微调最常用 Hermes 格式(NousResearch)──跨宿主共享工具时,优先选择 MCP(阶段 11 · 14)
 
-### Elegir las herramientas: automáticas, requeridas, específicas
+### 工具选择:自动、必选与指定(Elegir herramientas: automático, requerido, específico)
 
-Tú controlas cuando el modelo usa herramientas.
+Puedes controlar el modelo cuándo usar las herramientas.
 
-**Auto**(por defecto): el modelo decide si llama a una herramienta o responde directamente. "¿Qué es 2 + 2?" - responde directamente. "Cuál es el tiempo?" - llama a la herramienta.
+**自动（Auto）**(默认): el modelo decide de sí mismo cómo utilizar el instrumento o directamente volver a repetir.
 
-**Required**El modelo debe llamar al menos a una herramienta. Utilice esto cuando sepa que la intención del usuario requiere una herramienta.
+**必选（Required）**El modelo debe utilizar al menos una herramienta.
 
-**Specific function**: obligar al modelo a llamar a una función particular. `tool_choice={"type":"function", "function": {"name": "get_weather"}}`Se puede usar para el enrutamiento cuando la lógica de aguas arriba ya determina qué herramienta es necesaria.
+**指定函数（Specific function）**: el modelo de fuerza de la función específica.`tool_choice={"type":"function", "function": {"name": "get_weather"}}`Garantizar que cualquier consulta que se realice con el tiempo, se utiliza el instrumento de la lógica de la búsqueda.
 
-### Llamadas para funciones paralelas
+### 并行函数调用(Llamando a la función paralela)
 
-GPT-4o y Claude pueden llamar a múltiples funciones en un solo giro. Un usuario pregunta: "¿Cuál es el tiempo en Tokio y Nueva York?" El modelo emite dos llamadas de herramienta simultáneamente:
+GPT-4o 和 Claude 能在一轮中调调多函数──用户问:东京和纽约天气如何?模型会同时输出两个调用工具:
 
 ```json
 [
@@ -121,37 +121,37 @@ GPT-4o y Claude pueden llamar a múltiples funciones en un solo giro. Un usuario
 ]
 ```
 
-Su código ejecuta ambos (idealmente simultáneamente), devuelve ambos resultados y el modelo sintetiza una sola respuesta. Esto reduce las viajes de ida y vuelta de 2 a 1. Para los agentes con 5-10 llamadas de herramientas por consulta, las llamadas paralelas reducen la latencia en 60-80%.
+代码执行两调用 (最好并发执行), retornar dos resultados, modelo再综合一条回复―― esto va a hacer que el número de veces de regreso sea de 2 veces a 1 veces―― para cada consulta se necesita recurrir 5-10 veces a los dispositivos inteligentes, y la recurrencia puede disminuir un 60-80% 延迟――
 
-### Las salidas estructuradas vs. llamadas de función
+### 结构化输出与函数调用(Fuentes estructuradas frente a llamadas de funciones)
 
-La lección 03 abarcaba las salidas estructuradas.
+Sección 03 课介绍了结构化输出―― funciones de la configuración de la adopción del mismo mecanismo de JSON Schema, pero con diferentes objetivos―
 
-**Structured outputs**El resultado es el producto final. Ejemplo: extraer información del producto de un texto como `{name, price, in_stock}`¿ Qué ?
+**结构化输出（Structured outputs）**El modelo obligatorio según una estructura específica genera datos, la salida es el producto final.`{name, price, in_stock}`¿Qué es eso?
 
-**Function calling**El modelo declara la intención de ejecutar una acción.`get_weather(city="Tokyo")`-- el modelo está solicitando una acción, no produciendo la respuesta final.
+**函数调用（Function calling）**El modelo declara ejecutar un proyecto de operación, la salida es sólo un paso intermedio.`get_weather(city="Tokyo")`, el modelo es la operación de la solicitud, y no la generación de la respuesta final.
 
-Utilice salidas estructuradas cuando desee extraer datos. Utilice llamadas de funciones cuando desee que el modelo interactúe con sistemas externos.
+需要数据提取时使用结构化输出;需要模型与外部系统交互时使用函数调用. 需要数据提取时使用结构化输出;需要模型与外部系统交互时使用函数调用.
 
-### Seguridad: las reglas no negociables
+### Seguridad: las reglas no negociables)
 
-La llamada de funciones es la capacidad más peligrosa que puedes dar a un LLM. El modelo elige qué ejecutar. Si tu conjunto de herramientas incluye consultas de base de datos, el modelo construye las consultas. Si incluye comandos shell, el modelo las escribe.
+ Función调用 es capaz de otorgar la capacidad más peligrosa del modelo de gran lenguaje. 模型决定执行什么:工具集中如果有数据库查询,模型就会构建查询;如果有 shell 命令,模型就会编写命令.
 
-**Rule 1: Never pass model-generated SQL directly to a database.**El modelo puede y generará DROP TABLE, inyecciones UNION o consultas que devuelven cada fila. Siempre parametrizar. Siempre validar. Siempre utilizar una lista de permitidos de operaciones.
+**规则 1：绝不把模型生成的 SQL 直接传给数据库。**模型能够而且会生成 DROP TABLE、UNION 注入或返回所有的查询──始终参数化、始终校验、始终使用操作允许列表──
 
-**Rule 2: Allowlist functions.**El modelo sólo puede llamar a las funciones que usted define explícitamente. Nunca construya una herramienta genérica "execute any function by name". Si tiene 50 funciones internas, exponga solo las 5 que el usuario necesita.
+**规则 2：为函数设置允许列表。**模型只能调用你显式定义的函数──绝不构建通用按名称执行任意函数工具──若有50内部函数,只能暴露用户需要的5个函数──
 
-**Rule 3: Validate arguments.**El modelo podría pasar por un nombre de ciudad de `"; DROP TABLE users; --"`Validar todos los argumentos contra los tipos, rangos y formatos esperados antes de la ejecución.
+**规则 3：校验参数。**模型可能传入城市名 `"; DROP TABLE users; --"` ejecutar, según el tipo previsto, el alcance y el formato de cada parámetro.
 
-**Rule 4: Sanitize tool results.**Si una herramienta devuelve datos sensibles (claves API, PII, errores internos), filtrelos antes de enviarlos de nuevo al modelo.
+**规则 4：清理工具结果。**工具若返回敏感数据(API 密钥、个人身份信息 PII、内部错误),应在回传模型前过──模型会在回复中逐字包含工具结果──
 
-**Rule 5: Rate limit tool calls.**Un modelo en un bucle puede llamar a las herramientas cientos de veces. Establezca un máximo (10-20 llamadas por conversación es razonable). Rompa bucles infinitos.
+**规则 5：限制工具调用频率。**循环中的模型可能调用工具数百次──设置上限(每段对话 10-20 次比合理),打断无限循环──
 
-### Tratamiento de errores
+### 错误处理(Hando de errores)
 
-Las herramientas fallan, las API se detienen, las bases de datos se desactivan, los archivos no existen, el modelo necesita saber cuándo falla una herramienta y por qué.
+工具会失败, API 会超时,数据库会机,文件可能不存在―― los modelos necesitan saber cuándo falla el instrumento y por qué fracasa―
 
-Regresar errores como resultados de herramientas estructuradas, no excepciones:
+Efectos de retorno anormal y no resultado de herramientas estructuradas:
 
 ```json
 {
@@ -161,27 +161,28 @@ Regresar errores como resultados de herramientas estructuradas, no excepciones:
 }
 ```
 
-Los modelos son buenos en autocorregirse de mensajes de error estructurados. Son mal en recuperarse de respuestas vacías o errores genéricos de "algo salió mal".
+模型阅读错误后调整参数并重试――模型擅长依据结构化错误信息自我纠正,但不擅长从空响应或出点问题这种类型统统错中恢复――
 
-### MCP: Modelo de protocolo de contexto
+### MCP:模型上下文协议 (Modelio de protocolo de contexto)
 
-MCP es el estándar abierto de Anthropic para la interoperabilidad de herramientas. En lugar de que cada aplicación defina sus propias herramientas, MCP proporciona un protocolo universal: las herramientas son servidas por servidores MCP, consumidas por clientes MCP (como Claude Code, Cursor o su aplicación).
+MCP es un estándar abierto de uso humano de herramientas de interacción. Proporciona un protocolo general, en lugar de permitir que cada aplicación se auto-definiera.
 
-Un servidor MCP puede exponer herramientas a cualquier cliente compatible. Un servidor MCP Postgres da acceso a cualquier base de datos de agentes compatible con MCP. Un servidor MCP GitHub da acceso al repositorio de cualquier agente. Las herramientas se definen una vez, se utilizan en todas partes.
+Un servidor MCP puede ser utilizado para cualquier dispositivo de exposición de clientes. Un servidor MCP puede ser utilizado para cualquier dispositivo de exposición de clientes.
 
-MCP es para llamar a la función que HTTP es a la red. Estandariza la capa de transporte para que las herramientas se vuelvan portátiles.
+MCP 之于函数调用,就像 HTTP 之于网络──它标准化传输层,让工具可移植──
 
 ```figure
 mx-tool-call-loop
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: Definir el registro de herramientas
+### 第 1 步: definir el registro de herramientas)
 
-Construir un registro que almacene las definiciones de herramientas y sus implementaciones. Cada herramienta tiene una definición de JSON Schema (lo que el modelo ve) y una función Python (lo que su código ejecuta).
+构建保存工具定义及实现的注册表── cada herramienta contiene JSON Schema 定义(模型看的内容) y Python 函数(代码执行的内容)──
 
 ```python
+import ast
 import json
 import math
 import time
@@ -205,9 +206,9 @@ def register_tool(name, description, parameters, function):
     }
 ```
 
-### Paso 2: Implementar 5 herramientas
+### 第 2 步: implementar 5 个工具 (Implementar 5 herramientas)
 
-Construye una calculadora, búsqueda del tiempo, simulador de búsqueda en la web, lector de archivos y ejecutor de código.
+Construir calculador, consulta de clima, búsqueda de páginas web, modelo, lector de documentos y operador de códigos.
 
 ```python
 def calculator(expression, precision=2):
@@ -290,10 +291,18 @@ def read_file(path):
 def run_code(code, language="python"):
     if language != "python":
         return {"error": True, "message": f"Language '{language}' not supported. Only 'python' is available."}
-    forbidden = ["import os", "import sys", "import subprocess", "exec(", "eval(", "__import__", "open("]
-    for pattern in forbidden:
-        if pattern in code:
-            return {"error": True, "message": f"Forbidden operation: {pattern}", "code": "SECURITY_VIOLATION"}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return {"error": True, "message": f"SyntaxError: {e}", "code": "SYNTAX_ERROR"}
+    unsafe_names = {"exec", "eval", "compile", "__import__", "open", "globals", "locals", "vars", "getattr", "setattr", "delattr"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return {"error": True, "message": "Forbidden operation: import is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
+            return {"error": True, "message": "Forbidden operation: dunder attribute access is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Name) and node.id in unsafe_names:
+            return {"error": True, "message": f"Forbidden operation: {node.id} is not allowed", "code": "SECURITY_VIOLATION"}
     try:
         local_vars = {}
         exec(code, {"__builtins__": {"print": print, "range": range, "len": len, "str": str, "int": int, "float": float, "list": list, "dict": dict, "sum": sum, "min": min, "max": max, "abs": abs, "round": round, "sorted": sorted, "enumerate": enumerate, "zip": zip, "map": map, "filter": filter, "math": math}}, local_vars)
@@ -303,7 +312,9 @@ def run_code(code, language="python"):
         return {"error": True, "message": f"{type(e).__name__}: {e}"}
 ```
 
-### Paso 3: Registre todas las herramientas
+Los métodos de codificación de la lista se utilizan para la lectura de textos, por lo que se pierden todas las operaciones que no aparecen en forma escrita específica.`import`语句、双下划线属性访问(por ejemplo, por `__class__`Y `__globals__`链重新触及真实解释器), así como un nombre interno inseguro. Aun así, esto sigue siendo una capa de enseñanza con fil器, no puede ser un verdadero límite de separación. En cualquier proceso, los usuarios que lo rodean pueden encontrar objetos accesibles. El sistema de producción debe funcionar en un proceso independiente o en un contenedor con un código de confianza, como un procesador de despecho, gVisor, Firecracker o un operador de código de administración. Así, incluso en caso de fuga, el atacante primero entrará en un entorno de ejecución desechable, no en su servicio.
+
+### 第 3 步: registrar todas las herramientas)
 
 ```python
 def register_all_tools():
@@ -328,15 +339,15 @@ def register_all_tools():
         read_file,
     )
     register_tool(
-        "run_code", "Execute Python code in a sandboxed environment. Set a 'result' variable to return output.",
+        "run_code", "Run a small Python snippet behind a static-analysis guard and a restricted interpreter. This is a teaching filter, not real isolation. Set a 'result' variable to return output.",
         {"type": "object", "properties": {"code": {"type": "string", "description": "Python code to execute"}, "language": {"type": "string", "enum": ["python"], "description": "Programming language"}}, "required": ["code"]},
         run_code,
     )
 ```
 
-### Paso 4: Construye la función llamada bucle
+### 第 4 步:构建函数调用循环(Construir el bucle de llamadas de la función)
 
-Este es el motor central. Simula el modelo decidiendo a qué herramienta llamar, ejecuta la herramienta y alimenta los resultados.
+Es el motor central. El modelo de diseño decide qué herramienta utilizar, qué herramienta ejecutar, y el resultado.
 
 ```python
 def simulate_model_decision(user_message, tools, conversation_history):
@@ -431,9 +442,9 @@ def run_function_calling_loop(user_message, max_iterations=5):
     return {"conversation": conversation, "tool_results": all_tool_results, "iterations": iteration + 1 if tool_calls else 0}
 ```
 
-### Paso 5: Validación de los argumentos
+### 第 5 步:参数校验(Validación del documento)
 
-Construir un validador que compruebe los argumentos de llamada de herramienta contra el esquema JSON antes de la ejecución.
+Construir un equipo de pruebas, en ejecución previa de acuerdo con el esquema JSON 检查工具调用参数。
 
 ```python
 def validate_tool_arguments(tool_name, arguments):
@@ -470,7 +481,7 @@ def validate_tool_arguments(tool_name, arguments):
     return errors
 ```
 
-### Paso 6: ejecutar la demostración
+### Seis pasos: ejecutar la demostración
 
 ```python
 def run_demo():
@@ -559,9 +570,9 @@ def run_demo():
         print(f"  {tool_name}({list(args.values())[0][:40]}): {'BLOCKED' if blocked else 'ALLOWED'}")
 ```
 
-## Usalo
+## 实际使用(Use It)
 
-### Llamada de la función OpenAI
+### OpenAI 函数调用(Llamada de la función OpenAI)
 
 ```python
 # from openai import OpenAI
@@ -606,9 +617,9 @@ def run_demo():
 # print(final.choices[0].message.content)
 ```
 
-OpenAI devuelve las llamadas de la herramienta como `response.choices[0].message.tool_calls`Cada llamada tiene un número .`id`el modelo utiliza esta identificación para hacer coincidir los resultados con las llamadas. GPT-4o puede devolver múltiples llamadas de herramientas en una sola respuesta - iteración y ejecución de todas ellas.
+Abriendo la puerta`response.choices[0].message.tool_calls`返回工具调用── cada vez que se hace una调用`id`, devuelve el resultado cuando debe llevarlo. El modelo utiliza este ID para que el resultado se ajuste al ajuste.
 
-### El uso de herramientas antropológicas
+### Antropic 工具使用(Uso de herramientas antropicas)
 
 ```python
 # import anthropic
@@ -648,9 +659,9 @@ OpenAI devuelve las llamadas de la herramienta como `response.choices[0].message
 # )
 ```
 
-Antropic devuelve las llamadas de la herramienta como bloques de contenido con `type: "tool_use"`. El resultado de la herramienta entra en un mensaje del usuario con `type: "tool_result"`. Observe la diferencia clave: usos antropológicos `input_schema`para las definiciones de parámetros de herramientas, mientras que OpenAI utiliza `parameters`¿ Qué ?
+Antropic 将工具调用作为 `type: "tool_use"`Los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los usuarios de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los usuarios de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los usuarios de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los usuarios de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los usuarios de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de la la la la la la la la la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actualización de la actuali`type: "tool_result"`❖ Nota clave: Antropico `input_schema`定义工具参数,OpenAI Used `parameters`¿Qué es eso?
 
-### Integración de los PMP
+### MCP 集成(Integración de MCP)
 
 ```python
 # MCP servers expose tools over a standardized protocol.
@@ -673,48 +684,48 @@ Antropic devuelve las llamadas de la herramienta como bloques de contenido con `
 #         result = await session.call_tool("query", {"sql": "SELECT count(*) FROM users"})
 ```
 
-MCP desacopla la implementación de herramientas del consumo de herramientas. El servidor Postgres conoce SQL. El servidor GitHub conoce la API. Su agente solo descubre y llama a las herramientas - no necesita código específico de proveedor para cada integración.
+MCP implementará herramientas y utilizar herramientas   Postgres  servidor entender SQL, GitHub  servidor entender API。 el cuerpo inteligente sólo necesita encontrar y modificar herramientas, no necesita para cada tipo de código de redacción integrado del proveedor.
 
-## Envío
+## 交付产物(Envío)
 
-Esta lección produce`outputs/prompt-tool-designer.md`-- una plantilla de solicitud reutilizable para diseñar definiciones de herramientas. Darle una descripción de lo que desea que haga una herramienta, y produce la definición completa de JSON Schema con descripciones, tipos y restricciones.
+本课产 出  `outputs/prompt-tool-designer.md`, una herramienta de diseño define un formulario de sugerencias de uso repetible.
 
-También produce `outputs/skill-function-calling-patterns.md`-- un marco de decisión para la implementación de funciones de llamada en producción, que cubra el diseño de herramientas, el manejo de errores, la seguridad y los patrones específicos del proveedor.
+También se producirá`outputs/skill-function-calling-patterns.md`, para la producción de funciones ambientales, para la utilización de un marco de decisión para la realización, que abarca el diseño de herramientas, el tratamiento de errores, la seguridad y el modelo específico del proveedor.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Add a 6th tool: database query.**Implemente una herramienta SQL simulada con una tabla en memoria. La herramienta acepta un nombre de tabla y condiciones de filtro (no SQL crudo). Valida que el nombre de tabla está en una lista de permisos y que los operadores de filtro están restringidos a `=`¿ Qué ?`>`¿ Qué ?`<`¿ Qué ?`>=`¿ Qué ?`<=`. Regresa las filas correspondientes como JSON.
+1. **添加第 6 个工具：数据库查询。**Utilize内存表实现模拟 SQL 工具──工具接受表名及过条件,而不是 SQL 原始──校验表是否在允许列表中,并将过操作符限制为`=`¿Qué es esto?`>`¿Qué es esto?`<`¿Qué es esto?`>=`¿Qué es esto?`<=`◊ en JSON 返回匹配行──
 
-2. **Implement retry with error feedback.**Cuando una llamada de herramienta falla (por ejemplo, la ciudad no se encuentra), envíe el mensaje de error de nuevo a la función de decisión del modelo y déjalo corregir sus argumentos.
+2. **实现带错误反馈的重试。**工具调用失败 (如找不到城市) Cuando se encuentre en la ciudad, se debe dar información errónea a la función de decisión del modelo, para que se corrija el número de veces que se vuelven a utilizar, se debe realizar el seguimiento de cada una de las veces que se vuelven a utilizar.
 
-3. **Build a multi-step agent.**Algunas consultas requieren llamadas de herramientas de cadena: "Lea el archivo de configuración y dime qué modelo está configurado, luego busca en la web el precio de ese modelo". Implemente un bucle que se ejecuta hasta que el modelo decida que no se necesitan más herramientas, pasando los resultados acumulados en cada paso de decisión. Limite a 10 iteraciones para evitar bucles infinitos.
+3. **构建多步骤智能体。** Algunas consultas necesitan un instrumento de conexión调用:读取配置文件,告诉我配置了什么模型,再搜索该模型的价格──实现一个循环,直到 el modelo juzgar no necesita más herramientas, cada paso de decisión se transmite a los resultados acumulados──最多代 10次, prevenir un ciclo ilimitado──
 
-4. **Measure tool selection accuracy.**Crea 30 consultas de prueba con nombres de herramientas esperados. ejecuta la función de decisión en las 30 y mide el porcentaje de tiempo que selecciona la herramienta correcta. Identifique qué consultas causan más confusión entre las herramientas.
+4. **测量工具选择准确率。**Crear 30 带预期工具名的测试查询, todas las funciones de ejecución de la decisión, la proporción de la medición seleccionar los instrumentos correctamente―fármate las preguntas de los instrumentos más fáciles de mezclar―
 
-5. **Implement tool call caching.**Si se llama la misma herramienta con argumentos idénticos dentro de 60 segundos, devuelva el resultado almacenado en caché en lugar de volver a ejecutarlo.`(tool_name, frozenset(args.items()))`Mide las tasas de caché en una conversación con 20 consultas.
+5. **实现工具调用缓存。**En 60 segundos, cuando se utiliza el mismo instrumento con el mismo parámetro, regresa el resultado de la caché, no se vuelve a ejecutar.`(tool_name, frozenset(args.items()))`Por ejemplo, el número de personas que han recibido una solicitud de información en el sitio web de la empresa es de aproximadamente 20 personas.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Function calling | "Tool use" | The model outputs structured JSON describing a function to invoke with specific arguments -- your code executes it, not the model |
-| Tool definition | "Function schema" | A JSON Schema object describing a tool's name, purpose, parameters, and types -- the model reads this to decide when and how to use the tool |
-| Tool choice | "Calling mode" | Controls whether the model must call a tool (required), may call a tool (auto), or must call a specific tool (named) |
-| Parallel calling | "Multi-tool" | The model outputs multiple tool calls in a single turn, reducing round trips -- GPT-4o and Claude both support this |
-| Tool result | "Function output" | The return value from executing a tool, sent back to the model as a message so it can use real data in its response |
-| Argument validation | "Input checking" | Verifying that model-generated arguments match the expected types, ranges, and constraints before executing the tool |
-| MCP | "Tool protocol" | Model Context Protocol -- Anthropic's open standard for exposing tools via servers that any compatible client can discover and call |
-| Agent loop | "ReAct loop" | The iterative cycle of model-decides-tool, code-executes-tool, result-feeds-back until the model has enough information to respond |
-| Tool poisoning | "Prompt injection via tools" | An attack where tool results contain instructions that manipulate the model's behavior -- sanitize all tool outputs |
-| Rate limiting | "Call budget" | Setting a maximum number of tool calls per conversation to prevent infinite loops and runaway API costs |
+| 函数调用（Function calling） | “工具使用” | 模型输出结构化 JSON，描述以特定参数调用的函数；执行者是代码，而非模型 |
+| 工具定义（Tool definition） | “函数模式” | 描述工具名称、用途、参数及类型的 JSON Schema 对象；模型据此决定何时以及如何使用工具 |
+| 工具选择（Tool choice） | “调用模式” | 控制模型必须调用工具（required）、可以调用工具（auto）或必须调用指定工具（named） |
+| 并行调用（Parallel calling） | “多工具” | 模型单轮输出多个工具调用，减少往返；GPT-4o 和 Claude 均支持 |
+| 工具结果（Tool result） | “函数输出” | 执行工具得到的返回值，以消息回传模型，使其使用真实数据回答 |
+| 参数校验（Argument validation） | “输入检查” | 执行工具前，验证模型生成的参数符合预期类型、范围和约束 |
+| 模型上下文协议（MCP） | “工具协议” | Anthropic 的开放标准，通过服务器暴露工具，供任何兼容客户端发现并调用 |
+| 智能体循环（Agent loop） | “ReAct 循环” | 模型决定工具、代码执行工具、结果反馈的迭代循环，直到模型拥有足够信息作答 |
+| 工具投毒（Tool poisoning） | “经工具进行提示词注入” | 工具结果包含操纵模型行为指令的攻击；应清理所有工具输出 |
+| 速率限制（Rate limiting） | “调用预算” | 设置每段对话工具调用上限，防止无限循环和 API 成本失控 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)-- la referencia definitiva para el uso de herramientas con GPT-4o, incluidas las llamadas paralelas, las llamadas forzadas y los argumentos estructurados
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- La aplicación de la herramienta de Claude utiliza con input_schema, respuestas multi-herramienta y configuración de herramienta_choice
-- [Model Context Protocol Specification](https://modelcontextprotocol.io)-- el estándar abierto de interoperabilidad de herramientas en aplicaciones de IA, con arquitectura de servidor/cliente
-- [Schick et al., 2023 -- "Toolformer: Language Models Can Teach Themselves to Use Tools"](https://arxiv.org/abs/2302.04761)-- el documento de base sobre la formación de los LLM para decidir cuándo y cómo llamar a las herramientas externas
-- [Patil et al., 2023 -- "Gorilla: Large Language Model Connected with Massive APIs"](https://arxiv.org/abs/2305.15334)-- ajuste delgado de los LLM para llamadas precisas de API en 1.645 API con reducción de alucinaciones
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)-- referencia en tiempo real comparando la función de llamada de precisión en GPT-4o, Claude, Gemini y modelos abiertos
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629)-- el bucle de Pensamiento-Acción-Observación que es el bucle de agente externo alrededor de cada llamada de herramienta; donde termina esta lección, la Fase 14 comienza.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents)-- cinco patrones composibles (cadena de la rapidez, enrutamiento, paralelación, orquestación-trabajadores, evaluador-optimizador) construidos a partir de la primitiva de uso de herramientas únicas.
+- [OpenAI 函数调用指南](https://platform.openai.com/docs/guides/function-calling)GPT-4o  Referencia de autoridad para el uso de herramientas, incluida la utilización y la utilización de la información, la utilización obligatoria y los parámetros estructurales
+- [Anthropic 工具使用指南](https://docs.anthropic.com/en/docs/tool-use)El uso de herramientas de Claude para implementar, abarca la configuración de los instrumentos de respuesta y de la elección de los instrumentos.
+- [模型上下文协议规范](https://modelcontextprotocol.io)Las aplicaciones de la IA se aplican a las normas de apertura de las operaciones de la IA, mediante la adopción de la arquitectura de servidores/clientes.
+- [Schick 等，2023，《Toolformer：语言模型可以自学使用工具（Toolformer: Language Models Can Teach Themselves to Use Tools）》](https://arxiv.org/abs/2302.04761)El modelo de formación de lenguaje determina cuándo y cómo utilizar las herramientas externas.
+- [Patil 等，2023，《Gorilla：连接海量 API 的大语言模型（Gorilla: Large Language Model Connected with Massive APIs）》](https://arxiv.org/abs/2305.15334)En las API de 1.645 se utiliza la palabra "micro调大语言模型" y se reduce la sensación de que la palabra "micro调大语言模型" se utiliza en una pequeña cantidad de API.
+- [Berkeley 函数调用排行榜](https://gorilla.cs.berkeley.edu/leaderboard.html):实时比较 GPT-4o、Claude、Gemini 及开放模型函数调用准确率的基准──
+- [Yao 等，《ReAct：协同语言模型中的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）》（ICLR 2023）](https://arxiv.org/abs/2210.03629)El ciclo de pensamiento, acción y observación, que rodea cada instrumento, se utiliza en el ciclo de inteligencia exterior; la etapa 14 se continuará en el ciclo de clases.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)Por un solo instrumento se usan cinco tipos de combinación de los idiomas originales:

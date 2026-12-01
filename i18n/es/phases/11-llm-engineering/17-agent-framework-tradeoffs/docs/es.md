@@ -1,138 +1,138 @@
-# Negocios de marco de agentes  Gráfico, papel y orquestación de actores
+# 智能体框架权衡:图、角色与参与者编排(Agente Marco de Compras  Gráfico, papel y orquestación de actores)
 
-> Cada marco vende la misma demostración (el agente de investigación construye un informe) y oculta el mismo error (el esquema de estado lucha con la capa de orquestación).
+> Cada marco muestra la misma demostración: el estudio de los informes de generación de cuerpos inteligentes, también oculta el mismo problema: el estado de los modelos y la clasificación de los niveles de conflicto entre sí.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 16 (LangGraph)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 16（LangGraph）
+**Time:** 约 45 分钟
 
-## El problema
+## 问题(El problema)
 
-Puede ser un flujo de trabajo de investigación (planar, buscar, resumir, citar). Puede ser un flujo de revisión de código (parse diff, criticar, parchear, validar). Puede ser un asistente de múltiples turnos que hace libros de vuelos, escribe correos electrónicos y archivará informes de gastos.
+Usted tiene una tarea que necesita varias veces para el LLM. Puede ser un asistente de trabajo de investigación: planificación, búsqueda, resumen, cita; también puede ser un asistente de revisión de código: resolver diferencias, comentarios, reparaciones, verificación; también puede ser un asistente de turnos para el planeamiento de vuelos, redacción de mensajes y presentación de informes.
 
-Tres días después, descubres la fuga de abstracciones del marco. CrewAI te da roles pero te pelea cuando el "investigador" necesita entregar un plan estructurado al "escrito". AutoGen te da chat entre agentes pero no tiene estado de primera clase así que tu punto de control es un picante de un registro de conversaciones. LangGraph te da un gráfico de estado pero te obliga a nombrar cada transición antes de saber lo que hará el agente. Agno te da una abstracción de un solo agente que grita cuando intentas extenderte a tres trabajadores simultáneos.
+Tres días después, descubres que el abstracto del marco tiene una fuga de información. La Abstracción filtrada. La tripulación ofrece un papel, pero los investigadores necesitan un plan estructurado para entregarlo al autor. Cuando el abstracto te impide. AutoGen ofrece un chat inteligente, pero no tiene un estado de equilibrio, por lo que tu punto de control es simplemente un diario de diálogo en secuencia. La LangGraph proporciona un estado de equilibrio, que te requiere que sepases lo que hace el cuerpo inteligente. No se puede dar un nombre para cada transferencia.
 
-La solución no es "elija el mejor marco". Es para coincidir con la abstracción del núcleo del marco a la forma de su problema.
+La solución no es elegir el mejor marco, sino hacer que el marco de base se ajuste a la estructura del problema.
 
-## El concepto
+## 概念(El concepto)
 
-![Agent framework matrix: core abstraction vs problem shape](../assets/framework-matrix.svg)
+![智能体框架矩阵：核心抽象与问题结构](../assets/framework-matrix.svg)
 
-Cuatro marcos dominan el paisaje de 2026. Sus abstracciones centrales no son las mismas.
+Cuatro marcos se basan en la edición de 2026 y su abstracción central no es la misma.
 
-| Framework | Core abstraction | Best fit | Worst fit |
+| 框架 | 核心抽象 | 最适合 | 最不适合 |
 |-----------|------------------|----------|-----------|
-| **LangGraph** | `StateGraph` — typed state, nodes, conditional edges, checkpointer. | Workflows with explicit state and human-in-the-loop interrupts; production agents needing time-travel debugging. | Loose, role-driven brainstorming where the topology is unknown. |
-| **CrewAI** | `Crew` — roles (goal, backstory), tasks, process (sequential or hierarchical). | Role-playing or persona-driven workflows with a short linear/hierarchical plan. | Anything stateful beyond the crew's turn history; complex branching. |
-| **AutoGen** | `ConversableAgent` pair — two or more agents that speak in turns until an exit condition. | Multi-agent *dialogue* (teacher-student, proposer-critic, actor-reviewer) where the thinking emerges from the chat. | Deterministic workflows with a known DAG; anything needing durable state across restarts. |
-| **Agno** | `Agent` — a single LLM + tools + memory, composable into teams. | Fast-to-build single agents and lightweight teams; strong multi-modality and built-in storage drivers. | Deep, explicitly-branched graphs with custom reducers. |
+| **LangGraph** | `StateGraph`：类型化状态、节点、条件边、检查点保存器（Checkpointer）。 | 具有显式状态和人类在环（Human-in-the-loop）中断的工作流；需要时间旅行（Time-travel）调试的生产智能体。 | 拓扑未知、松散且由角色驱动的头脑风暴。 |
+| **CrewAI** | `Crew`：角色（目标、背景故事）、任务、流程（顺序或层级）。 | 具有简短线性或层级计划的角色扮演、人格驱动工作流。 | 超出团队轮次历史的状态需求；复杂分支。 |
+| **AutoGen** | 成对的 `ConversableAgent`：两个或更多智能体轮流发言，直到满足退出条件。 | 思考从聊天中涌现的多智能体*对话*，例如教师与学生、提案者与批评者、执行者与审查者。 | 已知有向无环图（DAG）的确定性工作流；任何需要跨重启持久状态的场景。 |
+| **Agno** | `Agent`：单个 LLM + 工具 + 记忆，可组合成团队。 | 快速构建单智能体和轻量团队；多模态能力强，且内置存储驱动。 | 具有自定义归约器（Reducer）、深层显式分支的图。 |
 
-### ¿Qué significa realmente "abstracción"?
+### 抽象的实际含义(Qué significa realmente "abstracción")
 
-La abstracción central de un marco es lo que dibujas en la pizarra cuando presentas la arquitectura.
+El abstracto central del marco es lo que se pinta en la tabla blanca.
 
-- **LangGraph**Los nodos son pasos, los bordes son transiciones, y el objeto de estado en cada punto se escribe.
-- **CrewAI**→ se dibuja un organograma. cada rol tiene una descripción de trabajo y un gerente rutas tareas. el modelo mental es un pequeño equipo de especialistas.
-- **AutoGen**Dos agentes se envían mensajes; un tercero se une si necesitas un moderador. El modelo mental es el chat.
-- **Agno**→ dibujas una sola caja con herramientas colgando de ella. Pones cajas juntas para un equipo. El modelo mental es "agente con baterías incluidas".
+- **LangGraph**→ 你画一张图──节点是步骤,边是转移, cada posición tiene un tipo de objeto.
+- **CrewAI**→ Usted pinta la estructura de la organización. Cada papel tiene un lugar en el que se le asigna una tarea.
+- **AutoGen**→ Tú dibujas un fragmento de Slack 私信── dos cuerpos inteligentes se envían mensajes, necesitan un presentador cuando vuelvan a unirse al tercer.
+- **Agno**→ Tú dibujas un cuadro de herramientas en el cuadro. Tú dibujas un cuadro de herramientas en el cuadro.
 
-### La cuestión del Estado
+### 状态问题 (la pregunta del estado)
 
-El Estado es donde la mayoría de las opciones de marco se desmoronan en la producción.
+La mayoría de los modelos de marco de trabajo en el entorno de producción no funcionan, todo ocurre en la gestión del estado.
 
-- **LangGraph.**Estado de tipo (`TypedDict`El modelo Pydantic, por campo reducidores, punto de control de primera clase (SQLite/Postgres/Redis).
-- **CrewAI.**Los flujos de estado como cadenas entre las tareas a través de la `context`campo, o estructurados a través de `output_pydantic`No hay una tienda duradera por tripulación fuera de la caja, se puede salir por su cuenta si la tripulación debe sobrevivir a un reinicio.
-- **AutoGen.**Estado es el historial de chat y cualquier usuario definido `context`Las transcripciones de conversación persisten; el estado de flujo de trabajo arbitrario no lo hace a menos que escriba adaptadores.
-- **Agno.**Impulsores de almacenamiento incorporados (SQLite, Postgres, Mongo, Redis, DynamoDB) conectados a un `Agent`por medio de`storage=` las sesiones de conversación y los recuerdos del usuario persisten automáticamente.
+- **LangGraph。**类型化状态`TypedDict`O Pydantic 模型) 、逐字段归约器,以及一等检查点保存器(SQLite、Postgres、Redis) ⋅ recuperación、中断和时间旅行能力自然具备──*参见阶段 11 · 16──*
+- **CrewAI。** estado a través `context`字段以字符串形式 entre tareas, o por`output_pydantic`结构化传递──没有开箱即便的每团队持久存储; si el equipo tiene que recuperarse después de reiniciar, tienes que auto-conseguir──
+- **AutoGen。** estado es chat historia y usuario definido `context`🏻                                                                                                                                                                                                                                                              
+- **Agno。** Por el `storage=`Se puede utilizar un sistema de almacenamiento de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de cuyo de cuyo de cuyo de cuyo`Agent`, conversación y memoria del usuario se perpetuará automáticamente.
 
-### La cuestión de las ramas
+### 分支问题(La pregunta de ramificación)
 
-Todos los agentes no triviales se suceden, quien decide las cosas.
+Cada cuerpo inteligente con un poco de complejidad está dividido. Es importante que decida quién se dividirá.
 
-- **LangGraph** decide, a través de bordes condicionales. El enrutamiento es una función de Python con ramas nombradas. Las ramas son de primera clase en el gráfico compilado; el checkpointer registra qué rama se tomó.
-- **CrewAI** el administrador decide en modo jerárquico; en modo secuencial usted decide en el tiempo de construcción. El enrutamiento está implícito en la lista de tareas; no hay "si" de primera clase fuera del prompt del administrador.
-- **AutoGen** los agentes deciden por chat.`GroupChatManager`selecciona el próximo orador; puede escribir a mano un `speaker_selection_method`pero el defecto es impulsado por el LLM.
-- **Agno** el agente decide con qué herramienta llamar a continuación. los equipos tienen un modo coordinador/router/colaborador; la ramificación más allá de eso es responsabilidad del desarrollador.
+- **LangGraph**Por ejemplo, el sistema de control de datos de un sistema de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cuya cu
+- **CrewAI**El modelo de nivel es decidido por el gerente, el modelo de orden es decidido por usted en la construcción.
+- **AutoGen**El número de personas que hablan en el mundo de la inteligencia es el número de personas que hablan en el mundo de la inteligencia.`GroupChatManager`选择下一位发言人; puedes escribir con la mano `speaker_selection_method`Pero es un proceso de LLM.
+- **Agno**El equipo tiene un coordinador, un conductor, un modelo de autor, más allá de estos modelos, y es responsable por el desarrollador.
 
-### La cuestión de la observabilidad
+### 可观测性问题 (la pregunta de observabilidad)
 
-- **LangGraph** OpenTelemetry a través de LangSmith o cualquier exportador de OTel. Cada transición de nodo es un lapso de rastreo; los puntos de control se duplican como rastros reproducibles. LangSmith es la opción de primera parte; Langfuse / Phoenix también tiene adaptadores.
-- **CrewAI** OpenTelemetry de primera clase desde finales de 2025; integraciones con Langfuse, Phoenix, Opik, AgentOps.
-- **AutoGen** Integrar la Telemetría abierta a través de `autogen-core`AgentOps y Opik tienen conectores.
-- **Agno** incorporado `monitoring=True`bandera más exportadores OpenTelemetry; estrecha integración con Langfuse para las pistas de sesiones.
+- **LangGraph**Por ejemplo, el sistema de detección de datos de los puntos de contacto de los usuarios de la red de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de
+- **CrewAI**Desde finales de 2025 se iniciará OpenTelemetry como una de las primeras capacidades, y se integrará con Langfuse、Phoenix、Opik、AgentOps 集集集──
+- **AutoGen**Por el camino .`autogen-core`集成 OpenTelemetry;AgentOps 和 Opik 提供连接器──追踪粒度是每条智能体消息,而不是每节点──
+- **Agno**:内置 `monitoring=True`标记和 OpenTelemetry 导出器; 与Langfuse 紧密集成提供会话追踪──
 
-### Costo y latencia
+### 成本与延迟(Costo y latencia)
 
-Los cuatro frameworks añaden gastos generales por llamada (lógica de marco, validación, serialización). Orden aproximada de aumento de gastos generales: Agno ≈ LangGraph < CrewAI ≈ AutoGen. La diferencia está dominada por la cantidad de enrutamiento adicional de LLM que hace el framework.`GroupChatManager`LangGraph sólo gasta tokens donde escribe.`llm.invoke`El camino de Agno es delgado.
+Cuatro marcos aumentarán la unilateral de la utilización de los gastos, incluyendo la lógica, la experiencia y la secuenciación de los gastos.`GroupChatManager`También es así. LangGraph sólo se escribe.`llm.invoke`El consumo local de energía en Agno es de aproximadamente un millón de millones de dólares.
 
-Cuando el costo por carrera es importante, prefiere el enrutamiento explícito (LangGraph edges, AutoGen `speaker_selection_method`) sobre el itinerario seleccionado por el LLM.
+Cuando el costo de operación es importante, priorizar el uso de una ruta explícita, como LangGraph y AutoGen.`speaker_selection_method`, en lugar de por LLM 选择路由──
 
-### Interoperabilidad
+### 互操作性(Interoperabilidad)
 
-- **LangGraph**¿ Qué es esto ?**LangChain**herramientas, retrievers, LLM. Adaptador MCP de primera clase (herramientas importadas como servidores MCP).
-- **CrewAI** herencias heredadas de herramientas `BaseTool`Las herramientas de LangChain, LlamaIndex y MCP se adaptan a la experiencia de la tripulación.`allow_delegation=True`¿ Qué ?
-- **AutoGen**¿ Qué es esto ?`FunctionTool`Envuelve cualquier Python de llamadas; adaptador MCP disponible.
-- **Agno**¿ Qué es esto ?`@tool`decorador o subclase BaseTool; adaptador MCP; las herramientas pueden ser compartidas entre agentes y equipos.
+- **LangGraph**¿ Qué es esto ?**LangChain**La aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la ley en la ley en la ley en la ley en la ley en la ley en la ley en la ley en la ley en la ley en cuestión de la ley en cuestión de la aplicación de la ley en cuestión de la aplicación de la ley en cuestión de la aplicación de la ley en cuestión de la ley en cuestión de la aplicación de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la aplicación de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en cuestión de la ley en la ley.
+- **CrewAI** 工具继承                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `BaseTool`La cadena larga, el índice de llamas y el instrumento MCP pueden ser adaptados a todo el mundo.`allow_delegation=True`实现团队之间的委派 (delegación) ⋅
+- **AutoGen**¿ Qué es esto ?`FunctionTool` empaquetado en cualquier Python, objetos de ajuste; hay MCP 适配器──其智能体间交互模式与AG2 生态紧密合──
+- **Agno**¿ Qué es esto ?`@tool`装饰器或BaseTool 子类;MCP 适配器; herramientas que pueden ser compartidas entre el cuerpo inteligente y el equipo.
 
-## La habilidad
+## 技能(La Habilidad)
 
-> Puedes explicar, en una frase, por qué un marco dado es adecuado para un problema de agente dado.
+> Puedes explicar con una frase, por qué un marco se adapta a un problema de un cuerpo inteligente.
 
-Lista de verificación de preconstrucción:
+构建前检查清单:
 
-1. **Draw the shape.**¿Es un gráfico (estado tipado, transiciones nombradas)? ¿Un juego de rol (especialistas abandonan el trabajo)? ¿Un chat (agentes hablan hasta que terminan)? ¿Un agente único con herramientas?
-2. **Decide who branches.**Desarrollo decidido por el desarrollador → LangGraph. Gerente-agente decidido → CrewAI jerárquico. Chat emergente → AutoGen. Herramienta-llamada decidida → Agno.
-3. **Check the state budget.**¿Necesitas un currículum desde el punto de control? Viajes en el tiempo? Interrumpe el ser humano a mitad de carrera? Si es así, LangGraph es el predeterminado; sesiones Agno cubren el estado de conversación.
-4. **Check the cost budget.**El enrutamiento seleccionado por LLM cuesta tokens adicionales por turno.
-5. **Budget the framework overhead.**Cada marco es otra dependencia. Si la tarea es dos llamadas de LLM y una herramienta, escriba 30 líneas de Python simple; ningún marco es más barato que ningún marco.
+1. **画出结构。**¿Es un tipo de personaje que tiene un equipo de trabajo? ¿Es un equipo de trabajo?
+2. **决定谁选择分支。**开发者决定 → LangGraph;经理智能体决定 → CrewAI 层级模式;聊天中涌现 → AutoGen;工具调用决定 → Agno。
+3. **检查状态需求。**¿Necesita una interrupción artificial en el funcionamiento desde el punto de control hasta el punto de recuperación?
+4. **检查成本预算。**LLM 选择路由会在每轮消耗额外词元──如果智能体每天运行数千次,优先使用显式路由──
+5. **计入框架开销。**Cada marco es una dependencia extra. Si la tarea es sólo dos veces LLM y una herramienta, escribir 30 行 puro Python y así; no hay marco que no usar marco es más barato.
 
-Rechazarse a buscar un marco antes de poder dibujar el gráfico, el organograma, el chat o la caja de agentes.
+Antes de poder dibujar un cuadro de estructuras organizativas, charlas o cuadros de cuerpos inteligentes, no te apresures a usar un marco.
 
-## La matriz de decisiones
+## 决策矩阵 (La matriz de la decisión)
 
-| Problem shape | Preferred framework | Why |
+| 问题结构 | 首选框架 | 原因 |
 |---------------|---------------------|-----|
-| Workflow DAG with typed state, human approvals, long-running | LangGraph | First-class state, checkpointer, interrupts, time-travel. |
-| Research / writing pipeline with distinct roles | CrewAI (sequential) or LangGraph subgraphs | Role-per-task is cheap to express in CrewAI; scale up with LangGraph when branching gets complex. |
-| Proposer-critic or teacher-student dialogue | AutoGen | Two-agent chat is its native shape. |
-| Single agent with tools, sessions, memory | Agno | Thinnest setup, built-in storage and memory. |
-| Thousands of parallel fanouts with reducers | LangGraph + `Send` | The only one with a first-class parallel-dispatch API. |
-| Quick prototype, no framework commitment | Plain Python + provider SDK | No framework is the fastest framework. |
+| 具有类型化状态、人工审批且长时间运行的工作流 DAG | LangGraph | 一等状态、检查点保存器、中断和时间旅行。 |
+| 角色分工明确的研究或写作流水线 | CrewAI 顺序模式，或 LangGraph 子图 | CrewAI 中按任务分配角色很容易表达；分支复杂后用 LangGraph 扩展。 |
+| 提案者与批评者，或教师与学生对话 | AutoGen | 双智能体聊天是其原生结构。 |
+| 具有工具、会话和记忆的单智能体 | Agno | 配置最精简，内置存储和记忆。 |
+| 带归约器的数千路并行扇出 | LangGraph + `Send` | 四者中唯一提供一等并行分派 API 的框架。 |
+| 快速原型，不想绑定框架 | 纯 Python + 供应商 SDK | 不使用框架就是最快的框架。 |
 
 ```figure
 l5-framework-fit
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Tome la misma tarea  "investigar la sede de Anthropic, escribir un breve de 200 palabras, citar fuentes"  y implementarlo en LangGraph (cuatro nodos: planear, buscar, escribir, citar) y en CrewAI (tres roles: investigador, escritor, editor).
-2. **Medium.**Construir la misma tarea en AutoGen (investigador  escritor chat, editor se une a través `GroupChat`) y Agno (un solo agente con `search_tools`y `write_tools`Las cuatro implementaciones se clasifican en: a) costo por carrera, b) capacidad de reanudar después de un accidente, c) capacidad de inyectar una aprobación humana antes del paso de escritura.
-3. **Hard.**Construir un guión de árbol de decisión `pick_framework.py`que toma una breve descripción del problema (JSON: `{has_typed_state, has_roles, has_dialogue, has_parallel_fanout, needs_resume}`En el caso de los casos de la Comisión, el Consejo de Ministros de la Unión Europea (CE) y el Consejo de Ministros de la Unión Europea (CE) han presentado una recomendación con una justificación de una frase.
+1. **简单。** Para la misma tarea estudiar Antropic 总部, escribir un 200 词简报并引用来源,分别使用LangGraph (la tarea de planificación, búsqueda, escritura, citar cuatro puntos) y CrewAI (la tarea de investigadores, autores, editores y editores) realizar.
+2. **中等。**Usando AutoGen(Researchers y autores, editado por `GroupChat`加入) 和 Agno(具有 `search_tools`¿Qué es esto?`write_tools`Y se puede decir que el sistema de gestión de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
+3. **困难。**构建决策树脚本                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `pick_framework.py`,接收简短问题描述, JSON 为 `{has_typed_state, has_roles, has_dialogue, has_parallel_fanout, needs_resume}`, retorno a la recomendación y una frase de razones.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Orchestration | "How the agents coordinate" | The layer that decides which node/role/agent runs next. |
-| Durable state | "Resume after a restart" | State that survives process death, attached to a checkpoint or session store. |
-| LLM-selected routing | "Let the model decide" | A planner LLM picks the next step each turn; flexible but pays tokens on every decision. |
-| Explicit routing | "Developer decides" | A Python function or static edge picks the next step; cheap and auditable. |
-| Crew | "A CrewAI team" | Roles + tasks + process (sequential or hierarchical) bound into a single runnable. |
-| GroupChat | "AutoGen's multi-agent chat" | A managed conversation between N agents with a speaker selector. |
-| Team (Agno) | "Multi-agent Agno" | Route / coordinate / collaborate mode over a set of agents. |
-| StateGraph | "LangGraph's graph" | Typed-state, node, conditional-edge, checkpointer abstraction. |
+| 编排（Orchestration） | “智能体如何协调” | 决定下一个运行哪个节点、角色或智能体的层。 |
+| 持久状态（Durable state） | “重启后恢复” | 在进程终止后仍保留的状态，附着于检查点或会话存储。 |
+| LLM 选择路由（LLM-selected routing） | “让模型决定” | 规划器 LLM 每轮选择下一步；灵活，但每次决策都消耗词元。 |
+| 显式路由（Explicit routing） | “开发者决定” | Python 函数或静态边选择下一步；成本低且可审计。 |
+| 团队（Crew） | “CrewAI 团队” | 将角色、任务和流程（顺序或层级）绑定成单个可运行对象。 |
+| 群聊（GroupChat） | “AutoGen 的多智能体聊天” | 具有发言者选择器、由 N 个智能体参与的受管理对话。 |
+| 团队（Team，Agno） | “多智能体 Agno” | 在一组智能体上采用路由、协调或协作模式。 |
+| 状态图（StateGraph） | “LangGraph 的图” | 类型化状态、节点、条件边和检查点保存器的抽象。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [LangGraph documentation](https://langchain-ai.github.io/langgraph/) StateGraph, puntos de control, interrupciones, viajes en el tiempo.
-- [CrewAI documentation](https://docs.crewai.com/) Equipos, flujos, agentes, tareas, procesos.
-- [AutoGen documentation](https://microsoft.github.io/autogen/) ConversableAgent, GroupChat, equipos, herramientas.
-- [Agno documentation](https://docs.agno.com/)Agente, equipo, flujo de trabajo, almacenamiento, memoria.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents) biblioteca de patrones (cadena de instrucciones, enrutamiento, paralelación, orquestación-trabajadores, evaluador-optimizador) marco-agnóstico.
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting" (ICLR 2023)](https://arxiv.org/abs/2210.03629) el bucle cada marco se pone de moda.
-- [Wu et al., "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation" (2023)](https://arxiv.org/abs/2308.08155) El papel de diseño de AutoGen.
-- [Park et al., "Generative Agents: Interactive Simulacra of Human Behavior" (UIST 2023)](https://arxiv.org/abs/2304.03442) base de juego de rol en la que se basan las pilas de personajes de estilo CrewAI.
-- Fase 11 · 16 (Langgraph)  el marco que esta lección comparte.
-- Fase 11 · 19 (Reflexión)  un patrón que se mapea limpio a LangGraph pero incómodo a CrewAI.
-- Fase 11 · 22 (Observabilidad de producción)  cómo utilizar el instrumento en función del marco que elija.
+- [LangGraph 文档（documentation）](https://langchain-ai.github.io/langgraph/):StateGraph、checkpoint guardador、中断和时间旅行──
+- [CrewAI 文档（documentation）](https://docs.crewai.com/)Los equipos de trabajo, los flujos, los agentes, las tareas y los procesos.
+- [AutoGen 文档（documentation）](https://microsoft.github.io/autogen/):ConversableAgent,Cata de grupo, equipo y herramientas.
+- [Agno 文档（documentation）](https://docs.agno.com/):Agent,Equipo,Flujo de trabajo, almacenaje y memoria.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents): no depende de los modelos de los frameworks, incluyendo los elementos de la cadena de sugerencias, los métodos de trabajo, los organizadores y los trabajadores, los evaluadores y los optimizadores.
+- [Yao 等，《ReAct：协同推理与行动》（ReAct: Synergizing Reasoning and Acting，ICLR 2023）](https://arxiv.org/abs/2210.03629)El ciclo de cada marco de trabajo
+- [Wu 等，《AutoGen：通过多智能体对话实现下一代 LLM 应用》（AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation，2023）](https://arxiv.org/abs/2308.08155): AutoGen's diseño
+- [Park 等，《生成式智能体：人类行为的交互式模拟》（Generative Agents: Interactive Simulacra of Human Behavior，UIST 2023）](https://arxiv.org/abs/2304.03442)El equipo de trabajo de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la compañía de la marca de la compañía de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la
+- 阶段 11 · 16 Langgraph): Este curso se utiliza para comparar los
+- 阶段 11 · 19(Reflexión): puede naturalmente se mapear hasta LangGraph、 pero es más difícil de mapear hasta el modelo de CrewAI。
+- 阶段 11 · 22(生产可观测性,Producción observabilidad): independientemente de la elección de qué marco, cómo se le añade la observación de los puntos de observación.

@@ -1,215 +1,215 @@
-# El caché, la limitación de tasas y la optimización de costes
+# 缓存、限流与成本优化 (Caching, limitación de tasas y optimización de costes)
 
-> La mayoría de las startups de IA no mueren por malos modelos. Mueren por mala economía de unidades. Una sola llamada GPT-4o cuesta fracciones de un centavo. Diez mil usuarios que hacen diez llamadas al día cuestan $250 en tokens de entrada solo - antes de cobrar un solo dólar. Las empresas que sobreviven son las que tratan cada llamada de API como una transacción financiera, no una llamada de función.
+> La mayoría de las empresas de AI no han perdido un modelo deficiente, sino que han perdido un beneficio económico deficiente. Una vez GPT-4o 调用 sólo necesita unos pocos centavos de centavos, pero 10.000 usuarios lo hacen diez veces al día, solo ingresar palabras cuesta $250, y usted todavía no puede recibir un dólar.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**Fase 11 · 15 (Caching de inmediato)  esta lección cubre el caché de la capa de aplicación (caché semántico, caché hash exacto, enrutamiento de modelo).
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 11 · 15(提示词缓存): 本课涵盖应用层缓存(语义缓存、精确哈希缓存、模型路由) ・・・第 15 课涵盖提供商层提示词缓存(Antropic cache_control、OpenAI自动缓存、Gemini CachedContent) ・・・结合两者可降低50-95% 成本。
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar caché semántico que sirve consultas repetidas o similares desde la caché en lugar de hacer una nueva llamada de API
-- Calcular los costes por solicitud entre los proveedores e implementar alertas de tarifa y presupuestos de restricción de conocimiento de tokens
-- Construir una capa de optimización de costos con compresión rápida, enrutamiento de modelos (caros vs baratos) y almacenamiento en caché de respuesta
-- Diseñar una estrategia de caché en niveles utilizando coincidencia exacta, similitud semántica y caché prefijo para diferentes tipos de consultas
+- 实现语义缓存, de缓存响应重复或相似查询, evitar nuevas API 调用──
+- 计算跨供应商的每请求成本,实现感知词元的使用量限制流和预算告警.
+- 构建成本优化层,包含提示词压缩、模型路由 (昂贵与便宜模型) 和响应缓存──
+-  para diferentes tipos de consultas, diseño combinado con la exactitud de la correspondencia  de la similitud de la lengua con la estrategia de la caché de la anterior.
 
-## El problema
+## 问题(El problema)
 
-Construye un chatbot RAG, funciona muy bien y a los usuarios les encanta.
+Has construido RAG, funciona muy bien, el usuario también lo gusta.
 
-Entonces llega la factura.
+Entonces el libro llegó.
 
-Los costes del GPT-5 $5 per million input tokens and $15 por millón de producción.$15 input / $75 de salida. Gemini 3 Pro cuesta $1.25 input / $5 de salida. GPT-5-mini es $0.25/$Los precios a continuación son ilustrativos; siempre compruebe la página de precios actual del proveedor.
+GPT-5 Cada millón de palabras de entrada$1.25、输出词元 $10―Claude Opus 4.7 Por el$5 / 输出 $25―Gemini 3.1 Pro por el precio$2 / 输出 $12(提示词不超过200K 词元) ――GPT-5-mini 为 $0.25/$2― abajo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $2.50/$10── precio sólo como ejemplo, siempre en el momento de fijar el precio.
 
-Aquí está la matemática que mata a las startups:
+Las siguientes empresas de negocios:
 
-- 10.000 usuarios activos diarios
-- 10 consultas por usuario y día
-- 1,000 tokens de entrada por consulta (invite del sistema + contexto + mensaje del usuario)
-- 500 tokens de salida por respuesta
+- 10.000 名日利用户──
+- Cada usuario hace 10 consultas al día.
+- Cada consulta 1.000 输入词元(系统提示词 + 上下文 + usuario消息) 』
+- Cada vez que vuelvo 500 palabras.
 
-**Daily input cost:**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/día**
-**Daily output cost:**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/día**
-**Monthly total:** **$22,500/month**
+**每日输入成本：**10.000 x 10 x 1.000 / 1.000.000 x $2.50 = **$250/天**
+**每日输出成本：**10.000 x 10 x 500 / 1.000.000 x $10.00 = **$500/天**
+**每月合计：** **$22,500/月**
 
-Eso es sólo el LLM. Añade embebidos, alojamiento de base de datos vectorial, infraestructura. Estás buscando $30,000 al mes para un chatbot.
+Esto es sólo un costo de un modelo de lenguaje. Además de la instalación, la administración y la infraestructura de la base de datos de velocidad, un chatbot requiere aproximadamente $30,000 al mes.
 
-La parte brutal: 40-60% de esas consultas son casi duplicadas. Los usuarios hacen las mismas preguntas en palabras ligeramente diferentes. Su solicitud del sistema - idéntica en todas las solicitudes - se factura cada vez. Los documentos de contexto recuperados por RAG se repiten en los usuarios que preguntan sobre el mismo tema.
+El problema es que el 40% al 60% de las consultas se repiten casi de nuevo. Los usuarios simplemente cambian de formulación de preguntas. Cada solicitud es completamente la misma.
 
-Estás pagando el precio completo por los cálculos redundantes.
+Estás pagando todo el precio por el exceso.
 
-## El concepto
+## 概念(El concepto)
 
-### La anatomía de los costes de una convocatoria de LLM
+### La anatomía de los costos de una LLM)
 
-Cada llamada de API tiene cinco componentes de costo.
+Cada API 调用 tiene cinco costos componentes.
 
 ```mermaid
 graph LR
-    A[User Query] --> B[System Prompt<br/>500-2000 tokens]
-    A --> C[Retrieved Context<br/>500-4000 tokens]
-    A --> D[User Message<br/>50-500 tokens]
-    B --> E[Input Cost<br/>$2.50/1M tokens]
+    A[用户查询] --> B[系统提示词<br/>500-2000 词元]
+    A --> C[检索上下文<br/>500-4000 词元]
+    A --> D[用户消息<br/>50-500 词元]
+    B --> E[输入成本<br/>$2.50/百万词元]
     C --> E
     D --> E
-    E --> F[Model Processing]
-    F --> G[Output Cost<br/>$10.00/1M tokens]
+    E --> F[模型处理]
+    F --> G[输出成本<br/>$10.00/百万词元]
 ```
 
-Las instrucciones del sistema son el asesino silencioso.$3.75 per million requests just for that prefix. At 100K requests per day, that is $375 días -- $11,250 al mes -- por un texto que nunca cambia.
+系统提示词是隐藏的成本杀手──每次请求发送1,500 词元的系统提示词,每百万请求只需前就花费$3.75。每天 100K 请求时，就是 $375/天、$11,250/月, mientras que el texto no cambia.
 
-### El caché de los proveedores: descuentos incorporados
+### 提供商缓存:内置折扣(Proveedor almacenamiento en caché: descuentos incorporados)
 
-Los tres principales proveedores ofrecen caché rápido en el lado del proveedor en 2026, pero las mecánicas difieren.
+En el año 2026 tres principales proveedores de servicios ofrecen servicios de mantenimiento, pero el mecanismo es diferente.
 
-| Provider | Mechanism | Discount | Minimum | Cache Duration |
+| 提供商 | 机制 | 折扣 | 最小长度 | 缓存时长 |
 |----------|-----------|----------|---------|----------------|
-| Anthropic | Explicit cache_control markers | 90% on cache hits (pay 25% extra on write) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) | 5 min default; 1h extended (2x write premium) |
-| OpenAI | Automatic prefix matching | 50% on cache hits | 1,024 tokens | Best-effort up to 1 hour |
-| Google Gemini | Explicit CachedContent API | ~75% reduction (plus storage) | 4,096 (Flash) / 32,768 (Pro) | User-configurable TTL |
+| Anthropic | 显式 cache_control 标记 | 命中时优惠 90%（写入额外付 25%） | 1,024 词元（Sonnet/Opus），2,048（Haiku） | 默认 5 分钟；可延长至 1 小时（2 倍写入价格） |
+| OpenAI | 自动前缀匹配 | 命中时优惠 50% | 1,024 词元 | 尽力保留，最长 1 小时 |
+| Google Gemini | 显式 CachedContent API | 降低约 75%（另收存储费） | 4,096（Flash）/ 32,768（Pro） | 用户可配置 TTL |
 
-**Anthropic's approach**Marca las secciones de su mensaje con `cache_control: {"type": "ephemeral"}`. La primera solicitud paga una prima de escritura del 25%. Las solicitudes posteriores con el mismo prefijo obtienen un descuento del 90%.$0.005 normally costs $0.000625 en visitas de caché. Más de 100K solicitudes, que ahorra $437.50 / día.
+**Anthropic 的方式**Es un registro de datos.`cache_control: {"type": "ephemeral"}`标记提示词片段──首次请求支付 25% 写入溢价,后续相同前请求优惠 90%──通常花费 $0.005 的 2,000 词元系统提示词，命中缓存时只需 $0,000625―100K veces pedido por día se puede conservar $437.50―
 
-**OpenAI's approach**El precio de la aplicación es de un precio de más de $500.00 por año.
+**OpenAI 的方式**Es un sistema de almacenamiento automático. Se puede obtener un 50% de ventaja, sin necesidad de marcas.
 
-### El caché semántico: su capa personalizada
+### 语义缓存:自定义层(Caching semántico: Su capa personalizada)
 
-El caché del proveedor solo funciona para prefijos idénticos. El caché semántico maneja el caso más difícil: diferentes consultas con el mismo significado.
+供应商缓存只对相同前有效──语义缓存处理更难的情况: diferentes consultas tienen el mismo significado──
 
-"Cuál es la política de devolución?" y "¿Cómo devuelvo un artículo?" son cadenas diferentes pero con la misma intención. Una caché semántica incorpora ambas consultas, calcula la similitud cosina y devuelve la respuesta caché si la similitud supera un umbral (normalmente 0.92-0.95).
+ Política de devolución es ¿qué? Con                                                                                                                                                                                                                                                         
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Embed Query]
-    B --> C{Similar query<br/>in cache?}
-    C -->|sim > 0.95| D[Return Cached Response]
-    C -->|sim < 0.95| E[Call LLM API]
-    E --> F[Cache Response<br/>with Embedding]
-    F --> G[Return Response]
+    A[用户查询] --> B[生成查询嵌入]
+    B --> C{缓存中有<br/>相似查询？}
+    C -->|sim > 0.95| D[返回缓存响应]
+    C -->|sim < 0.95| E[调用大语言模型 API]
+    E --> F[缓存响应<br/>及嵌入]
+    F --> G[返回响应]
     D --> G
 ```
 
-Los costos de incorporación son insignificantes. OpenAI de texto de incorporación 3-pequeño cuesta $ 0.02 por millón de tokens.
+嵌入成本可以忽略──OpenAI text-embedding-3-small 每百万词元 $0.02── en comparación con el modelo de lenguaje completo, la revisión de缓存 casi no cuesta dinero──
 
-### Caching exacto: hash y coincidencia
+### 精确缓存:哈希与匹配(Caching exacto: Hash y Match)
 
-Para llamadas deterministas (temperatura = 0, mismo modelo, mismo pedido), el caché exacto es más simple y más rápido.
+Para la determinación de la temperatura, el mismo modelo, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, etc., el mismo mensaje, el mismo mensaje, el mismo mensaje, el mismo mensaje, etc., etc., etc., etc., etc., etc., etc., etc., etc.
 
-Esto funciona perfectamente para:
-- Impulso de sistema + contexto fijo + consultas de usuario idénticas
-- Llamadas de función con definiciones idénticas de herramientas
-- Procesamiento en lote donde el mismo documento se procesa varias veces
+Es muy adecuado:
+- 系统提示词 + 固定上下文 + 相同用户查询──
+- Utilizando la misma herramienta definida de la función调用──
+- El mismo archivo fue procesado varias veces en su lote.
 
-### Limitación de tasas: Proteger su presupuesto
+### 限流:保护预算(Limitar los tipos: proteger su presupuesto)
 
-La limitación de tasas no se trata sólo de justicia, sino de supervivencia.
+限流不只是公平问题, también depende de la existencia.
 
-**Token bucket algorithm:**Cada usuario recibe un cubo de N tokens que se reponen a una velocidad R por segundo. Una solicitud consume tokens del cubo. Si el cubo está vacío, la solicitud es rechazada. Esto permite estallar (usar el cubo completo a la vez) mientras se aplica una tasa promedio.
+**令牌桶算法（Token bucket algorithm）：**Cada usuario tiene una capacidad de N de la caja de orden, a la velocidad de r por segundo de reponer.
 
-**Per-user quotas:**fijar límites diarios/mensuales de tokens por nivel de usuario.
+**每用户配额（Per-user quotas）：**按用户级设置每日/每月词元上限──
 
-| Tier | Daily Token Limit | Max Requests/min | Model Access |
+| 等级 | 每日词元上限 | 每分钟最大请求数 | 可用模型 |
 |------|------------------|------------------|-------------|
-| Free | 50,000 | 10 | GPT-4o-mini only |
-| Pro | 500,000 | 60 | GPT-4o, Claude Sonnet |
-| Enterprise | 5,000,000 | 300 | All models |
+| 免费（Free） | 50,000 | 10 | 仅 GPT-4o-mini |
+| 专业（Pro） | 500,000 | 60 | GPT-4o、Claude Sonnet |
+| 企业（Enterprise） | 5,000,000 | 300 | 所有模型 |
 
-### Modelo de ruta: modelo adecuado para el trabajo correcto
+### 模型路由:任务与模型匹配(Rutado de modelo: modelo correcto para el trabajo correcto)
 
-No todas las consultas necesitan GPT-4o.
+No todas las consultas requieren GPT-4o.
 
-"A qué hora cierra la tienda?" no requiere un $10/M-output model. GPT-4o-mini at $La salida de 0.60M la maneja perfectamente. Claude Haiku a $1.25/M la maneja. Un clasificador simple envía consultas baratas a modelos baratos y consultas complejas a modelos caros.
+¿No necesita un millón de dólares?$10 的模型。GPT-4o-mini 每百万输出 $0.60 Se puede manejar muy bien, Claude Haiku por millón de dólares de producción 1.25 también se puede manejar.
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Complexity Classifier]
-    B -->|Simple: lookup, FAQ| C[GPT-4o-mini<br/>$0.15/$0.60 per 1M]
-    B -->|Medium: analysis, summary| D[Claude Sonnet<br/>$3.00/$15.00 per 1M]
-    B -->|Complex: reasoning, code| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
+    A[用户查询] --> B[复杂度分类器]
+    B -->|简单：查询、常见问题| C[GPT-4o-mini<br/>每百万 $0.15/$0.60]
+    B -->|中等：分析、摘要| D[Claude Sonnet<br/>每百万 $3.00/$15.00]
+    B -->|复杂：推理、代码| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
 ```
 
-Un router bien ajustado ahorra entre un 40% y un 70% en los costos del modelo.
+调优良路由器, sólo el costo del modelo es capaz de ahorrar un 40-70%―
 
-### Seguimiento de costos: saber dónde va el dinero
+### 成本跟踪:了解资金去向(Cost Tracking: Saber hacia dónde va el dinero)
 
-No se puede optimizar lo que no se mide. Registre cada llamada de API con:
+No se puede optimizar.
 
-- Estampilla de tiempo
-- Nombre del modelo
-- Tokens de entrada
-- Tokens de salida
-- La latencia (ms)
-- Costo calculado ($)
-- Identificación de usuario
-- El caché se encuentra/hace falta
-- Categoría de solicitud
+- 时间──
+- 模型名称。
+- 输入词元──
+- 输出词元──
+- 延迟(毫秒)
+- 计算成本 (USD)
+- Identificación de usuario.
+- 缓存命中/未命中──
+- ¿Qué es lo que haces?
 
-Estos datos revelan qué características son caras, qué usuarios son consumidores pesados y dónde el almacenamiento en caché tiene más impacto.
+Estos datos revelan qué funciones son más caras, cuáles son los usuarios que consumen más y cuáles son los lugares que más afectan a la existencia de la tecnología.
 
-### Los lotes: descuentos masivos
+### 批处理:批量折扣 (batchings: descuentos en masa)
 
-La API de lotes de OpenAI procesa las solicitudes de manera asíncrona con un descuento del 50%. Envía un lote de hasta 50.000 solicitudes, y los resultados vuelven dentro de las 24 horas.
+OpenAI Batch API 异步处理请求,优惠 50%──一批最多提交 50,000 个请求,结果在 24 小时内回复──
 
-Utilice el batch para:
-- Tratamiento nocturno de documentos
-- Clasificación en masa
-- Las pruebas de evaluación
-- Línea de enriquecimiento de datos
+批处理适用于:
+- Nocturnal archivos de tratamiento.
+- 批量分类──
+- 评估运行── también se puede evaluar el funcionamiento de la empresa.
+- Datos de aumento de flujo de agua:
 
-No para: consultas en tiempo real dirigidas al usuario (cuestiones de latencia).
+No es adecuado para las consultas en tiempo real de los usuarios, ya que el retraso es importante.
 
-### Alertas presupuestarias y interrupciones de circuitos
+### 预算告警与断器(Alertas presupuestarias y interruptores de circuitos)
 
-Si no tienes un interruptor de circuito, el gasto se detiene, y si no tienes un interruptor, un error o un abuso pueden quemar tu presupuesto mensual en horas.
+Promover para el gasto cuando alcanza el límite superior.
 
-Establezca tres umbrales:
-1. **Warning**(70% del presupuesto): enviar una alerta
-2. **Throttle**(85% del presupuesto): sólo se cambiará a modelos más baratos
-3. **Stop**(95% del presupuesto): rechazar nuevas solicitudes, devolver respuestas almacenadas en caché solamente
+设置三个值:
+1. **警告（Warning）**(Budget 70%): Envío de la policía.
+2. **节流（Throttle）**(Budget 85%): cambio para uso conveniente
+3. **停止（Stop）**(Budget 95%): rechazar nuevas solicitudes, sólo regresar a la caja de respuestas.
 
-### La pila de optimización
+### 优化技术(La pila de optimización)
 
-Aplique estas técnicas en orden. Cada capa se compone con las anteriores.
+按顺序应用这些技术, cada uno de los niveles en la primera se superpone a los beneficios en base a cada uno de los niveles anteriores.
 
-| Layer | Technique | Typical Savings | Implementation Effort |
+| 层 | 技术 | 典型节省 | 实现工作量 |
 |-------|-----------|----------------|----------------------|
-| 1 | Provider prompt caching | 30-50% | Low (add cache markers) |
-| 2 | Exact caching | 10-20% | Low (hash + dict) |
-| 3 | Semantic caching | 15-30% | Medium (embeddings + similarity) |
-| 4 | Model routing | 40-70% | Medium (classifier) |
-| 5 | Rate limiting | Budget protection | Low (token bucket) |
-| 6 | Prompt compression | 10-30% | Medium (rewrite prompts) |
-| 7 | Batching | 50% on eligible | Low (batch API) |
+| 1 | 提供商提示词缓存 | 30-50% | 低（添加缓存标记） |
+| 2 | 精确缓存 | 10-20% | 低（哈希 + 字典） |
+| 3 | 语义缓存 | 15-30% | 中（嵌入 + 相似度） |
+| 4 | 模型路由 | 40-70% | 中（分类器） |
+| 5 | 限流 | 保护预算 | 低（令牌桶） |
+| 6 | 提示词压缩 | 10-30% | 中（重写提示词） |
+| 7 | 批处理 | 合适请求优惠 50% | 低（批处理 API） |
 
-Una aplicación RAG que aplica capas 1-5 normalmente reduce los costes de $22,500/month to $4000 a 6.000 al mes. Esa es la diferencia entre quemar una pista y construir un negocio.
+La aplicación de RAG se aplica a las fases 1 a 5, el coste suele ser de$22,500/月降至 $4,000-6,000/month. Esto determina si estás gastando dinero para sobrevivir o si estás creando un negocio.
 
-### Ahorros reales: antes y después
+### 实际节省:前后对比(Ahorros reales: antes y después)
 
-Aquí hay una avería real para un chatbot RAG que sirve 10.000 DAU.
+Se trata de un servicio que se utiliza en 10.000 días para el desmantelamiento de los costes reales de los dispositivos RAG.
 
-| Metric | Before Optimization | After Optimization | Savings |
+| 指标 | 优化前 | 优化后 | 节省 |
 |--------|--------------------|--------------------|---------|
-| Monthly LLM cost | $22,500 | $5,200 | 77% |
-| Avg cost per query | $0.0075 | $0.0017 | 77% |
-| Cache hit rate | 0% | 52% | -- |
-| Queries routed to mini | 0% | 65% | -- |
-| P95 latency | 2,800ms | 900ms (cache hits: 50ms) | 68% |
-| Monthly embedding cost | $0 | $180 | (new cost) |
-| Total monthly cost | $22,500 | $5,380 | 76% |
+| 每月大语言模型成本 | $22,500 | $5,200 | 77% |
+| 平均每查询成本 | $0.0075 | $0.0017 | 77% |
+| 缓存命中率 | 0% | 52% | -- |
+| 路由到 mini 的查询 | 0% | 65% | -- |
+| P95 延迟 | 2,800ms | 900ms（缓存命中：50ms） | 68% |
+| 每月嵌入成本 | $0 | $180 | （新增成本） |
+| 每月总成本 | $22,500 | $5,380 | 76% |
 
-El costo de incorporación para el caché semántico ($ 180 / mes) se paga por sí mismo dentro de la primera hora de visitas al caché.
+语义缓存的嵌入成本 ($180/月), en la primera hora de la vida del缓存 en el que se puede recibir.
 
 ```figure
 semantic-cache
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-### Paso 1: Calculadora de costos
+### 第 1 步: costo calculador
 
-Construye una calculadora de costos de tokens que conozca los precios actuales para los modelos principales.
+构建掌握主要模型当前定价的词元成本计算器──
 
 ```python
 import hashlib
@@ -257,9 +257,9 @@ def calculate_cost(model, input_tokens, output_tokens, cached_input_tokens=0):
     }
 ```
 
-### Paso 2: Cache exacto
+### Sección 2: Cache exacto
 
-Hace hash de la solicitud completa y devuelva las respuestas almacenadas en caché para las mismas solicitudes.
+Para el completo consejo, para el mismo pedido de regreso de la respuesta.
 
 ```python
 class ExactCache:
@@ -312,9 +312,9 @@ class ExactCache:
         }
 ```
 
-### Paso 3: Cache semántica
+### Sección 3 步:语义缓存(Cache semántico)
 
-Embed las consultas y devuelven las respuestas almacenadas en caché cuando la similitud exceda un umbral.
+Encuesta de búsqueda de forma integrada, similaridad sobrepasando el valor cuando regresa a la respuesta de caché.
 
 ```python
 def simple_embed(text):
@@ -386,9 +386,9 @@ class SemanticCache:
         }
 ```
 
-### Paso 4: Limitación de tasa
+### Sector de la información de la empresa
 
-Limitar tasa de token con cuotas por usuario.
+带每用户配额的令牌桶限流器──
 
 ```python
 class TokenBucketRateLimiter:
@@ -456,9 +456,9 @@ class TokenBucketRateLimiter:
         }
 ```
 
-### Paso 5: Seguimiento de costes
+### Sección 5 步: cost follow-器 (sección 5 步: cost follow-器)
 
-Registra todas las llamadas y computa los totales de ejecución.
+记录 per调用, calcular el total acumulado
 
 ```python
 class CostTracker:
@@ -538,9 +538,9 @@ class CostTracker:
         }
 ```
 
-### Paso 6: Modelo de enrutador
+### 第 6 步:模型路由器 (Modelar enrutador)
 
-Envía las consultas al modelo más barato que pueda manejarlas.
+El modelo más barato que se puede manejar será el de la consulta.
 
 ```python
 SIMPLE_KEYWORDS = ["what time", "hours", "address", "phone", "price", "return policy", "hello", "hi", "thanks", "yes", "no"]
@@ -567,7 +567,7 @@ def route_model(query, tier="pro"):
     return {"query": query, "complexity": complexity, "model": model, "tier": tier}
 ```
 
-### Paso 7: ejecuta la demostración
+### Sección 7 步:运行演示(Run la demostración)
 
 ```python
 def simulate_llm_call(model, query):
@@ -752,9 +752,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Usalo
+## 实际使用(Use It)
 
-### Caching de datos de la persona
+### Antropic 提示词缓存(Antropic Prompt Caching)
 
 ```python
 # import anthropic
@@ -779,9 +779,9 @@ if __name__ == "__main__":
 # print(f"Cache read tokens: {response.usage.cache_read_input_tokens}")
 ```
 
-La primera llamada se escribe en la caché (premia del 25%). Cada llamada posterior con el mismo prefijo de pedido del sistema se lee desde la caché (descuento del 90%). La caché dura 5 minutos y se restablece el temporizador en cada golpe.
+首次调用写入缓存(溢价 25%) ――后续相同系统提示词前的调用读取缓存(优惠 90%)──缓存持续 5 分钟,每次命中重置计时器──
 
-### OpenAI Caché automático
+### OpenAI 自动缓存(OpenAI Caché automático)
 
 ```python
 # from openai import OpenAI
@@ -801,9 +801,9 @@ La primera llamada se escribe en la caché (premia del 25%). Cada llamada poster
 # print(f"Completion tokens: {response.usage.completion_tokens}")
 ```
 
-OpenAI se almacena automáticamente. Cualquier prefijo de 1.024+ tokens que coincida con una solicitud reciente obtiene un descuento del 50%. No se necesitan cambios de código - sólo comprobar`prompt_tokens_details.cached_tokens`en la respuesta para verificar que está funcionando.
+OpenAI Automatic Cache­rying. Cualquier correspondiente reciente solicitud, longitud de al menos 1.024 词元的提示词前都优惠 50%.`prompt_tokens_details.cached_tokens`验证是否生效──
 
-### API de lotes de OpenAI
+### OpenAI 批处理 API(OpenAI Batch API)
 
 ```python
 # import json
@@ -832,9 +832,9 @@ OpenAI se almacena automáticamente. Cualquier prefijo de 1.024+ tokens que coin
 # print(f"Batch ID: {batch.id}, Status: {batch.status}")
 ```
 
-La API de lote ofrece un descuento del 50% en todos los tokens. Los resultados llegan dentro de las 24 horas. Perfecto para cargas de trabajo no en tiempo real: evaluaciones, etiquetado de datos, resumen en masa.
+API de lote para todos los términos de la unidad de ventaja 50%,24 horas en el resultado de retorno, muy adecuado para la carga de trabajo no real: evaluación, datos de etiqueta, resumen de la cantidad.
 
-### Producción Cache semántica con Redis
+### 使用 Redis 构建生产语义缓存(Producción Cache semántico con Redis)
 
 ```python
 # import redis
@@ -863,50 +863,50 @@ La API de lote ofrece un descuento del 50% en todos los tokens. Los resultados l
 #     return None
 ```
 
-En la producción, reemplaza el escaneo lineal con un índice vectorial (Redis Vector Search, Pinecone o pgvector). El escaneo lineal funciona para <1,000 entradas.
+El sistema de análisis de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos$O(\log n)$¿Qué es lo que está pasando?
 
-## Envío
+## 交付产物(Envío)
 
-Esta lección produce`outputs/prompt-cost-optimizer.md`-- un mensaje reutilizable que analiza su solicitud de LLM y recomienda optimizaciones específicas de costos con ahorros proyectados.
+本课产 出  `outputs/prompt-cost-optimizer.md`, , , , , para analizar grandes modelos de lenguaje , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , y , , , , , , , , , ,
 
-También produce `outputs/skill-cost-patterns.md`-- un marco de decisión para elegir la estrategia de almacenamiento en caché adecuada, configuración de limitación de velocidad y reglas de enrutamiento modelo para su caso de uso.
+También producido`outputs/skill-cost-patterns.md`, para el caso concreto, seleccionar el marco de decisión de la estrategia de caché adecuado, la configuración de los flujos y las reglas del modelo de ruta.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Implement LRU eviction for the semantic cache.**Replace el desalojo más antiguo con el menos recientemente utilizado. Rastrear el último tiempo de acceso para cada entrada y desalojar la entrada con el tiempo de acceso más antiguo cuando la caché esté lleno. Comparar las tasas de impacto entre las dos estrategias más de 100 consultas.
+1. **为语义缓存实现 LRU 淘汰。**Casi todas las historias de la historia se han convertido en historias de la historia de los últimos años.
 
-2. **Build a cost projection tool.**Dado un registro de llamadas de API (los registros de CostTracker), proyecta el costo mensual basado en el promedio de 7 días posteriores.
+2. **构建成本预测工具。**给定 API 调用日志(CostTracker 日志), según el último 7 天
 
-3. **Implement tiered semantic caching.**Utilice dos umbrales de similitud: 0,98 para los hits de alta confianza (retorno inmediato) y 0,90 para los hits de confianza media (retorno con una descarga de responsabilidad: "Basado en una pregunta anterior similar...").
+3. **实现分层语义缓存。**Utiliza dos similitudes value: 0.98 为高置信命中(立即返回), 0.90 为中置信命中(附说明:根据之前一个相似问题......)  Seguir el seguimiento de cada uno de los resultados de la misma estrategia, medir la satisfacción de los usuarios diferencias──
 
-4. **Build a model routing classifier.**Reemplazar el clasificador basado en palabras clave por uno basado en embebed. Incorporar 50 consultas etiquetadas (simples/medias/complejas), luego clasificar nuevas consultas encontrando el ejemplo etiquetado más cercano. Medir la precisión de clasificación en comparación con un conjunto de pruebas de 20 consultas.
+4. **构建模型路由分类器。**Usar enlaces basados en los segmentos de clasificación en sustitución de los 50 segmentos de las preguntas marcadas, generando segmentos de clasificación en el conjunto de las preguntas de clasificación en el conjunto de las 20 segmentos de la investigación.
 
-5. **Implement a circuit breaker with degradation levels.**Con un presupuesto del 70%, registre una advertencia. Con el 85%, cambie automáticamente todo el enrutamiento al modelo más barato (gpt-4o-mini). Con el 95%, solo sirva respuestas almacenadas en caché y rechaza nuevas consultas. Prueba simulado de 1.000 solicitudes contra un presupuesto de $1.00 y verifique cada umbral que se activa correctamente.
+5. **实现带降级等级的熔断器。** El presupuesto alcanzó el 70% 时记录警告,85% 时自动将所有路由切换到最便宜模型(gpt-4o-mini),95% 时仅提供缓存响应并拒绝新查询──Utiliza $1.00 预算模拟1000次请求,验证各值正确触发──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prompt caching | "Cache the system prompt" | Provider-level caching where repeated prompt prefixes get a discount (90% Anthropic, 50% OpenAI) -- no code changes for OpenAI, explicit markers for Anthropic |
-| Semantic caching | "Smart caching" | Embedding the query, computing similarity to past queries, and returning the cached response if similarity exceeds a threshold -- catches paraphrases that exact matching misses |
-| Exact caching | "Hash caching" | Hashing the full prompt (model + messages + temperature) and returning the cached response for identical inputs -- only works for temperature=0 deterministic calls |
-| Token bucket | "Rate limiter" | An algorithm where each user has a bucket of N tokens that refills at rate R per second -- allows bursts up to N while enforcing an average rate of R |
-| Model routing | "Cheapskate routing" | Using a classifier to send simple queries to cheap models (GPT-4o-mini, Haiku) and complex queries to expensive models (GPT-4o, Opus) -- saves 40-70% on model costs |
-| Cost tracking | "Metering" | Logging every API call with model, tokens, latency, cost, and user ID so you know exactly where money goes and which features are expensive |
-| Circuit breaker | "Kill switch" | Automatically degrading service (cheaper models, cached-only) or stopping requests entirely when spending approaches the budget limit |
-| Batch API | "Bulk discount" | OpenAI's asynchronous processing at 50% discount -- submit up to 50,000 requests, get results within 24 hours |
-| Prompt compression | "Token diet" | Rewriting system prompts and context to use fewer tokens while preserving meaning -- shorter prompts cost less and often perform better |
-| Cache hit rate | "Cache efficiency" | The percentage of requests served from cache instead of calling the LLM -- 40-60% is typical for production chatbots, saves proportionally on cost |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 提供商层缓存，重复前缀享受折扣（Anthropic 90%，OpenAI 50%）；OpenAI 不需改代码，Anthropic 要显式标记 |
+| 语义缓存（Semantic caching） | “智能缓存” | 嵌入查询、计算与历史查询相似度，超过阈值就返回缓存响应；能捕获精确匹配遗漏的改写 |
+| 精确缓存（Exact caching） | “哈希缓存” | 对完整提示词（模型 + 消息 + 温度）取哈希，相同输入返回缓存响应；仅适用于 temperature=0 的确定性调用 |
+| 令牌桶（Token bucket） | “限流器” | 每用户容量 N、每秒补充 R 的桶，允许最多 N 的突发，同时限制平均速率 R |
+| 模型路由（Model routing） | “省钱路由” | 分类器将简单查询交给便宜模型（GPT-4o-mini、Haiku），复杂查询交给昂贵模型（GPT-4o、Opus），节省 40-70% 模型成本 |
+| 成本跟踪（Cost tracking） | “计量” | 记录每次 API 调用的模型、词元、延迟、费用和用户 ID，明确资金去向及昂贵功能 |
+| 熔断器（Circuit breaker） | “切断开关” | 支出接近预算上限时自动降级（便宜模型、仅缓存）或完全停止请求 |
+| 批处理 API（Batch API） | “批量折扣” | OpenAI 异步处理，优惠 50%；最多提交 50,000 请求，24 小时内返回 |
+| 提示词压缩（Prompt compression） | “词元节食” | 重写系统提示词和上下文，在保留含义的同时减少词元；短提示词更便宜，效果也常更好 |
+| 缓存命中率（Cache hit rate） | “缓存效率” | 从缓存响应而不调用模型的请求比例；生产聊天机器人通常为 40-60%，成本同比例节省 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic Prompt Caching Guide](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)-- los documentos oficiales para los marcadores de control de caché explícito de Anthropic, precios y comportamiento de vida útil de caché
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching)-- La caché automática de OpenAI, cómo verificar los caches de acceso a través de campos de uso, y el prefijo mínimo de longitud
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)-- 50% de descuento para el procesamiento asincrono, formato JSONL, ventana de 24 horas de finalización y límites de solicitudes de 50K
-- [GPTCache](https://github.com/zilliztech/GPTCache)-- biblioteca de caché semántico de código abierto que admite múltiples fondos de fondo de incorporación, tiendas vectoriales y políticas de desalojo
-- [Martian Model Router](https://docs.withmartian.com)-- enrutamiento de modelos de producción que selecciona automáticamente el modelo más barato capaz de manejar cada consulta
-- [Not Diamond](https://www.notdiamond.ai)-- Router modelo basado en ML que aprende de sus patrones de tráfico para optimizar los compromisos de costo / calidad entre los proveedores
-- [Helicone](https://www.helicone.ai)-- LLM plataforma de observabilidad con el seguimiento de costos, almacenamiento en caché, limitación de tasas y alertas presupuestarias como una capa proxy
-- [Dean & Barroso, "The Tail at Scale" (CACM 2013)](https://research.google/pubs/the-tail-at-scale/)-- latencia, rendimiento, porcentajes TTFT/TPOT, y solicitudes cubiertas; el modelo de costo detrás de "escolle el modelo más barato que todavía cumpla con P95."
-- [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180)-- el documento vLLM; por qué el KV-cache paged + batching continuo supera a los servidores ingenuos 24x en rendimiento, la capa infra bajo "caching y costo".
-- [Dao et al., "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" (ICLR 2024)](https://arxiv.org/abs/2307.08691)-- reducción de costos a nivel de núcleo ortogonal para solicitar el almacenamiento en caché; leer junto con la descifrado especulativo y GQA para la imagen completa de la curva de costos.
+- [Anthropic 提示词缓存指南](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching): evidente cache_control 标记、定价及缓存生命周期行为的官方文档──
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching)El tiempo de almacenamiento de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
+- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch):异步处理优惠 50%、JSONL 格式、24小时完成窗口及50K Pedidos de restricción。
+- [GPTCache](https://github.com/zilliztech/GPTCache)El sistema de almacenamiento de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de cuyo de cuyo de cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo
+- [Martian Model Router](https://docs.withmartian.com)Producción de modelos de ruta, automáticamente para cada consulta seleccionar el modelo más barato de la elección.
+- [Not Diamond](https://www.notdiamond.ai)El modelo de ruta de aprendizaje basado en máquinas, se aprende desde el modo de circulación, optimiza el coste y la calidad de los proveedores.
+- [Helicone](https://www.helicone.ai)El programa de investigación de la Comisión de Medio Ambiente y Medio Ambiente (CMS) se desarrolla en el marco de la investigación de la Comisión de Medio Ambiente y Medio Ambiente (CMS).
+- [Dean 与 Barroso，《规模化系统中的尾部（The Tail at Scale）》（CACM 2013）](https://research.google/pubs/the-tail-at-scale/)Por ejemplo, el modelo de costo de P95 sigue siendo el más barato.
+- [Kwon 等，《使用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）》（SOSP 2023）](https://arxiv.org/abs/2309.06180)El proceso de gestión de los datos de almacenamiento de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
+- [Dao 等，《FlashAttention-2：通过更好的并行性和工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）》（ICLR 2024）](https://arxiv.org/abs/2307.08691): independiente de la sugerencia de la palabra缓存的内核级降本;结结结推测解码和 GQA 阅读,理解完整成本曲线──

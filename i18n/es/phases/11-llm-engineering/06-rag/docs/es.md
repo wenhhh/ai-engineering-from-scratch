@@ -1,191 +1,191 @@
-# RAG (Generación aumentada por recuperación)
+# 检索增强生成(Generación de recuperación y aumento, RAG)
 
-> Su LLM sabe todo hasta su tiempo de formación. No sabe nada sobre los documentos de su empresa, su base de código o las notas de la reunión de la semana pasada. RAG resuelve esto recuperando documentos relevantes y llenándolos en el prompt. Es el patrón más implementado en la IA de producción. Si construye algo de este curso, construye un oleoducto RAG.
+> LLM  sabe todo lo que antes de la fecha límite de entrenamiento, pero no entiende los documentos de su empresa DATABOOK o los registros de las reuniones de la semana pasada.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lessons 01-05
-**Time:** ~90 minutes
-**Related:**Fase 5 · 23 (Estrategias de descomposición para RAG) para los seis algoritmos de descomposición y cuando cada uno gana. Fase 5 · 22 (Diploja profunda de modelos de incorporación) para elegir el embedder. Fase 11 · 07 (RAG avanzado) para búsqueda híbrida, re-ranqueo y transformación de consultas.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-05 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)介绍六种分块算法及各自优势场景──阶段 5 · 22(深入嵌入模型,Embedding Models Deep Dive)介绍嵌入器选择──阶段 11 · 07(高级 RAG,Advanced RAG)介绍混合搜索、重排序和查询变换──
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir una línea de RAG completa: carga de documentos, fragmentación, incorporación, almacenamiento vectorial, recuperación y generación
-- Implementar búsqueda semántica utilizando una base de datos vectorial (ChromaDB, FAISS o Pinecone) con una indexación adecuada
-- Explicar por qué se prefiere el RAG a la ajuste fino para aplicaciones basadas en el conocimiento (costos, frescura, atribución)
-- Evaluar la calidad de los RAG utilizando métricas de recuperación (precisión, recuerdo) y métricas de generación (filialidad, relevancia)
+- Construir RAG 流水线:文档加载分块,嵌入,向量存储,检索和生成
+- Usar correctamente la base de datos de la dirección de la búsqueda (ChromaDB, FAISS o Pinecone)
+- Explicar por qué la aplicación basada en el conocimiento utiliza prioridad RAG y no micro-modular (cost, time efficiency, source attribution)
+- Usando los indicadores de detección de precisión y de generación de datos, evaluar la calidad de los RAG
 
-## El problema
+## 问题(El problema)
 
-La política de reembolso de las empresas se encuentra en una wiki interna de 200 páginas, donde se dice que los clientes de las empresas reciben una ventana de 60 días con reembolsos por cuenta propia. La LLM nunca ha visto este documento. No puede saber en qué no fue entrenado.
+¿Para la empresa construir chatbotar.org.p> ¿Qué es la política de devolución de paquetes de empresas?LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
 
-El ajuste fino es una solución. Tome el LLM, entrenarlo en sus documentos internos y despliegue el modelo actualizado. Esto funciona pero tiene serios problemas. El ajuste fino cuesta miles de dólares en cálculo. El modelo se vuelve obsoleto en el momento en que cambia un documento. No tiene manera de saber de qué fuente se extrajo el modelo. Y si la compañía adquiere otra línea de productos el próximo mes, usted ajusta de nuevo.
+微调(Fine-tuning) es una solución: utilizar el entrenamiento interno de documentos LLM, volver a implementar un nuevo modelo.
 
-RAG es la otra solución. Deja el modelo intacto. Cuando se le presente una pregunta, busque en su archivo de documentos pasajes relevantes, pégalos en el aviso antes de la pregunta y deje que el modelo responda utilizando esos pasajes como contexto. La tienda de documentos se puede actualizar en minutos. Puedes ver exactamente qué documentos fueron recuperados. El modelo en sí nunca cambia. Es por eso que RAG es el patrón dominante en la producción: es más barato, más fresco, más auditable y funciona con cualquier LLM.
+Otra alternativa es RAG. Mantener el modelo invariable, el problema llega, en el archivo de archivos buscar los fragmentos relacionados, pegar a la pregunta en el comentario, antes de que el modelo use estos fragmentos de la respuesta a continuación.
 
-## El concepto
+## 概念(El concepto)
 
-### El patrón RAG
+### RAG 模式(El patrón RAG)
 
-Todo el patrón se ajusta en cuatro pasos:
+Todo el modelo se puede dividir en cuatro pasos:
 
 ```mermaid
 graph LR
-    Q["User Query"] --> R["Retrieve"]
-    R --> A["Augment Prompt"]
-    A --> G["Generate"]
-    G --> Ans["Answer"]
+    Q["用户查询"] --> R["检索"]
+    R --> A["增强提示词"]
+    A --> G["生成"]
+    G --> Ans["答案"]
 
-    subgraph "Retrieve"
-        R --> Embed["Embed query"]
-        Embed --> Search["Search vector store"]
-        Search --> TopK["Return top-k chunks"]
+    subgraph "检索（Retrieve）"
+        R --> Embed["嵌入查询"]
+        Embed --> Search["搜索向量存储"]
+        Search --> TopK["返回 top-k 块"]
     end
 
-    subgraph "Augment"
-        TopK --> Format["Format chunks into prompt"]
-        Format --> Combine["Combine with user question"]
+    subgraph "增强（Augment）"
+        TopK --> Format["将块格式化为提示词"]
+        Format --> Combine["与用户问题组合"]
     end
 
-    subgraph "Generate"
-        Combine --> LLM["LLM generates answer"]
-        LLM --> Cite["Answer grounded in retrieved docs"]
+    subgraph "生成（Generate）"
+        Combine --> LLM["LLM 生成答案"]
+        LLM --> Cite["答案以检索文档为依据"]
     end
 ```
 
-Encuesta -> Recuperar -> Aumentar el mensaje -> Generar. Cada sistema RAG sigue este patrón. Las diferencias entre los sistemas RAG de producción están en los detalles de cada paso: cómo se descompone, cómo se incrusta, cómo se busca y cómo se construye el mensaje.
+查询 -> 检索 -> 增强提示词 -> 生成──每一个RAG 系统都遵循这个模式──生产RAG 系统的区别在各步细节:如何分块、如何嵌入、如何搜索,以及如何构建提示词──
 
-### Por qué RAG es mejor que el ajuste fino
+### RAG ¿qué hace el RAG?
 
-| Concern | Fine-tuning | RAG |
+| 考量 | 微调（Fine-tuning） | RAG |
 |---------|------------|-----|
-| Cost | $1,000-$100,000+ per training run | $0.01-$0.10 per query (embedding + LLM) |
-| Freshness | Stale until retrained | Updated in minutes by re-indexing docs |
-| Auditability | Cannot trace answer to source | Can show exact retrieved passages |
-| Hallucination | Still hallucinates freely | Grounded in retrieved documents |
-| Data privacy | Training data baked into weights | Documents stay in your vector store |
+| 成本 | 每次训练 $1,000-$100,000+ | 每次查询 $0.01-$0.10（嵌入 + LLM） |
+| 时效性 | 重新训练前一直过时 | 文档重建索引，几分钟即可更新 |
+| 可审计性 | 无法追溯答案来源 | 可展示精确检索段落 |
+| 幻觉（Hallucination） | 仍可随意产生幻觉 | 以检索文档为依据 |
+| 数据隐私 | 训练数据固化进权重 | 文档留在你的向量存储中 |
 
-El ajuste fino cambia los pesos del modelo de forma permanente. RAG cambia el contexto del modelo temporalmente. Para la mayoría de las aplicaciones, el contexto temporal es lo que se desea.
+微调永久改变模型权重,RAG 临时改变模型上下文──la mayoría de las aplicaciones necesitan ser temporales sobre la siguiente siguiente siguiente.
 
-El único caso en el que el ajuste fino gana: cuando se necesita que el modelo adopte un estilo, tono o patrón de razonamiento específico que no se puede lograr solo mediante la solicitud.
+Una de las situaciones de la micro-reforma es: se necesita un modelo que se adopte sólo por la sugerencia de palabras que no pueden realizarse en un estilo específico, lenguaje o modelo de raciocinio.
 
-### Incluir modelos
+### 嵌入模型(Modelos de incorporación)
 
-Un modelo de incorporación convierte el texto en un vector denso. Texto similar produce vectores que están cerca de uno al otro en este espacio de alta dimensión. "¿Cómo restablezco mi contraseña?" y "Necesito cambiar mi contraseña" producen vectores casi idénticos a pesar de compartir pocas palabras. "El gato se sentó en la alfombra" produce un vector muy diferente.
+嵌入(Embedding) Modelo transformará el texto en 密向量──相似文本在高维空间产生相近向量──如何重置密码?和我需要修改密码虽然共有词较少,但向量却几乎相同──猫坐在子上则生成很不同的向量──
 
-Modelos de incorporación comunes (alineación 2026  ver la fase 5 · 22 para un análisis completo):
+常见嵌入模型(2026年阵容,完整分析见阶段 5 · 22):
 
-| Model | Dimensions | Provider | Notes |
+| 模型 | 维度 | 提供商 | 说明 |
 |-------|-----------|----------|-------|
-| text-embedding-3-small | 1536 (Matryoshka) | OpenAI | Best price/performance for most use cases |
-| text-embedding-3-large | 3072 (Matryoshka) | OpenAI | Higher accuracy, truncatable to 256/512/1024 |
-| Gemini Embedding 2 | 3072 (Matryoshka) | Google | Top MTEB retrieval; 8K context |
-| voyage-4 | 1024/2048 (Matryoshka) | Voyage AI | Domain variants (code, finance, law) |
-| Cohere embed-v4 | 1024 (Matryoshka) | Cohere | Strong multilingual, 128K context |
-| BGE-M3 | 1024 (dense + sparse + ColBERT) | BAAI (open-weight) | Three views from one model |
-| Qwen3-Embedding | 4096 (Matryoshka) | Alibaba (open-weight) | Top open-weight retrieval score |
-| all-MiniLM-L6-v2 | 384 | Open-weight (Sentence Transformers) | Prototyping baseline |
+| text-embedding-3-small | 1536（套娃，Matryoshka） | OpenAI | 多数场景中性价比最佳 |
+| text-embedding-3-large | 3072（套娃） | OpenAI | 准确率更高，可截断至 256/512/1024 |
+| Gemini Embedding 2 | 3072（套娃） | Google | MTEB 检索领先；8K 上下文 |
+| voyage-4 | 1024/2048（套娃） | Voyage AI | 领域变体（代码、金融、法律） |
+| Cohere embed-v4 | 1024（套娃） | Cohere | 多语言能力强，128K 上下文 |
+| BGE-M3 | 1024（稠密 + 稀疏 + ColBERT） | BAAI（开放权重） | 一个模型提供三种视图 |
+| Qwen3-Embedding | 4096（套娃） | Alibaba（开放权重） | 开放权重模型检索分数领先 |
+| all-MiniLM-L6-v2 | 384 | 开放权重（Sentence Transformers） | 原型基线 |
 
-Para esta lección, construimos nuestra propia incorporación simple utilizando TF-IDF. No porque TF-IDF sea lo que los sistemas de producción utilizan, sino porque hace concreto el concepto: el texto entra, un vector sale, textos similares producen vectores similares.
+Este curso utiliza TF-IDF para construir fácilmente un mismo emplazamiento. Esto no es porque los sistemas de producción usan TF-IDF, sino para concretizar el concepto:
 
-### Similaridad vectorial
+### 向量相似度 (separalidad vectorial)
 
-Dadas dos vectores, ¿cómo se mide la similitud?
+Dado dos dimensiones, ¿cómo medir la similitud?
 
-**Cosine similarity**El cosino del ángulo entre dos vectores. varía de -1 (oposto) a 1 (identico). Ignora la magnitud, sólo se preocupa por la dirección. Esta es la opción predeterminada para RAG.
+**余弦相似度（Cosine similarity）**Dos movimientos de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**Los vectores más grandes obtienen puntajes más altos.
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**L2 (Euclidean) distance**Distancia recta en el espacio vectorial. Distancia más pequeña = más similar.
+**点积（Dot product）**El contenido de la información es más amplio que el contenido de la información.
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**L2 欧氏距离（Euclidean distance）**: distancia de línea recta en el espacio de velocidad.
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-La similitud cosínica es el estándar. maneja documentos de diferentes longitudes con gracia porque se normaliza en magnitud. Cuando alguien dice "busca vectorial", casi siempre se refieren a similitud cosínica.
+La analogía de los cuerpos es un método estándar. Se ha integrado en el formato de los cuerpos, por lo que se puede tratar bien los diferentes archivos de longitud.
 
-### Estrategias para deshacerse
+### 分块策略(Estrategias de descomposición)
 
-Los documentos son demasiado largos para incorporarlos como vectores únicos. Un PDF de 50 páginas puede producir una terrible incorporación porque contiene docenas de temas. En su lugar, se dividen los documentos en trozos y se embebebe cada trozo por separado.
+文档太长,不适嵌入单向量──50 páginas PDF, es posible que se produzca un mal emplazamiento debido a que contiene decenas de temas── por lo tanto, se debe integrar el archivo en bloques, en partes distintas──
 
-**Fixed-size chunking**Una pieza de 512 tokens con 50 tokens superpuestas significa que la pieza 1 es tokens 0-511, la pieza 2 es tokens 462-973, etc. La superpuesta asegura que no se divide una oración en un límite desafortunado.
+**固定大小分块（Fixed-size chunking）**: cada N 词元切分,简单且可预测;; 512 词元块、50 词元重叠 significa 1 块为词元 0-511, 2 块为词元 462-973,以此类推;;重叠确保不会在不合适边界截断句子;;
 
-**Semantic chunking**El texto de la sección de la sección de referencia es un texto de la sección de referencia, que se divide en límites naturales.
+**语义分块（Semantic chunking）**En la naturaleza, los segmentos son más complejos, pero el resultado es mejor.
 
-**Recursive chunking**Si un apartado es todavía demasiado grande, divide en los límites de la oración. Este es el enfoque de LangChain RecursiveCharacterTextSplitter y funciona bien en la práctica.
+**递归分块（Recursive chunking）**:先尝试最大边界(章节标题) ――章节仍太大时,按段落边界切分;段落仍太大时,按句子边界切分──这是LangChain RecursiveCharacterTextSplitter's method,实践效果良好──
 
-El tamaño de la pieza importa más de lo que la gente piensa:
+块大小 es más importante que lo que la gente piensa:
 
-- Demasiados pequeños (64-128 tokens): cada pieza carece de contexto. "Aumentó un 15% el trimestre pasado" no significa nada sin saber a qué se refiere "lo".
-- Demasiado grande (2048+ tokens): cada pieza cubre múltiples temas, diluyendo la relevancia. Cuando buscas datos de ingresos, obtienes un pieza que es el 10% sobre ingresos y el 90% sobre el personal.
-- Sweet spot (256-512 tokens): contexto suficiente para ser autónomo, enfocado lo suficiente para ser relevante.
+- 太小(64-128 词元): por cada bloque falta sobre la siguiente.
+- 太大(2048+ 词元): cada bloco abarca varios temas, rara释相关性── buscar datos de ingresos, pero sólo obtiene el 10% 讲营收、90% 讲人数块──
+- 适宜范围(256-512 词元): 上下文足够自足, contenido también足够聚焦、相关。
 
-La mayoría de los sistemas RAG de producción utilizan 256-512 trozos de tokens con superposición de 50 tokens.
+La mayoría de la producción RAG 系统 utiliza 256-512 词元块、50 词元重叠──Antropic's RAG 指南推此范围──
 
-### Base de datos de vectores
+### 向量数据库 (basas de datos vectoriales)
 
-Una vez que tienes las incorporaciones, necesitas un lugar donde almacenarlas y buscarlas.
+ Obtener los emplazamientos, necesitar almacenarlos y buscarlos en el lugar.
 
-| Database | Type | Best for |
+| 数据库 | 类型 | 最适合 |
 |----------|------|----------|
-| FAISS | Library (in-process) | Prototyping, small to medium datasets |
-| Chroma | Lightweight DB | Local development, small deployments |
-| Pinecone | Managed service | Production without ops overhead |
-| Weaviate | Open source DB | Self-hosted production |
-| pgvector | Postgres extension | Already using Postgres |
-| Qdrant | Open source DB | High-performance self-hosted |
+| FAISS | 库（进程内） | 原型、中小数据集 |
+| Chroma | 轻量数据库 | 本地开发、小规模部署 |
+| Pinecone | 托管服务 | 无运维负担的生产环境 |
+| Weaviate | 开源数据库 | 自托管生产 |
+| pgvector | Postgres 扩展 | 已使用 Postgres |
+| Qdrant | 开源数据库 | 高性能自托管 |
 
-Para esta lección, construimos una simple almacenaje de vectores en memoria. Almacena vectores en una lista y hace búsqueda de similitud cosina de fuerza bruta. Esto es equivalente a FAISS con un índice plano. Escala hasta quizás 100.000 vectores antes de ralentizarse. Los sistemas de producción utilizan algoritmos de vecino más cercanos aproximados (ANN) como HNSW para buscar millones de vectores en milisegundos.
+Esta clase construye un simple almacenamiento de velocidades en memoria, coloca los velocidades en la lista, realiza búsquedas de similitud de los cuerpos violentos. Esto es equivalente a la 平索引 de FAISS, que puede llegar a los 100.000 velocidades cuando empiezan a ser lentas.
 
-### El oleoducto completo
+### 完整流水线(El oleoducto completo)
 
 ```mermaid
 graph TD
-    subgraph "Indexing (offline)"
-        D["Documents"] --> C["Chunk"]
-        C --> E["Embed each chunk"]
-        E --> S["Store vectors + text"]
+    subgraph "索引构建（Indexing，离线）"
+        D["文档"] --> C["分块"]
+        C --> E["嵌入每个块"]
+        E --> S["存储向量 + 文本"]
     end
 
-    subgraph "Querying (online)"
-        Q["User query"] --> QE["Embed query"]
-        QE --> VS["Vector search (top-k)"]
-        VS --> P["Build prompt with chunks"]
-        P --> LLM["LLM generates answer"]
+    subgraph "查询（Querying，在线）"
+        Q["用户查询"] --> QE["嵌入查询"]
+        QE --> VS["向量搜索（top-k）"]
+        VS --> P["用块构建提示词"]
+        P --> LLM["LLM 生成答案"]
     end
 
-    S -.->|"same vector space"| VS
+    S -.->|"同一向量空间"| VS
 ```
 
-La fase de indexación se ejecuta una vez por documento (o cuando los documentos se actualizan). La fase de consulta se ejecuta en cada solicitud del usuario. En la producción, la indexación puede procesar millones de documentos en horas.
+En la producción, la indicación puede necesitar horas para procesar millones de documentos, la consulta debe responder en un segundo.
 
-### Números reales
+### 实际数值 (números reales)
 
-La mayoría de los sistemas RAG de producción utilizan estos parámetros:
+La mayoría de las producciones de RAG 系统 utilizan estos parámetros:
 
-- **k = 5 to 10**fragmentos recuperados por consulta
-- **Chunk size = 256 to 512 tokens**con 50 tokens superpuestos
-- **Context budget**: 2500 a 5.000 tokens de contenido recuperado por consulta
-- **Total prompt**: ~ 8.000-16.000 tokens (invite del sistema + trozos recuperados + historial de conversaciones + consulta del usuario)
-- **Embedding dimension**: 384-3072 dependiendo del modelo
-- **Indexing throughput**: 100-1,000 documentos por segundo con API incrustados
-- **Query latency**: 50-200 ms para la recuperación, 500-3000 ms para la generación
+- Cada consulta de la inspección**k = 5 至 10**个块
+- **块大小 = 256 至 512 词元**,重叠 50 词元
+- **上下文预算**: Contenido de la consulta por consulta: 2.500-5.000 词元
+- **完整提示词**: alrededor de 8.000-16.000 词元(系统提示词 + 检索块 + 对话历史 + 用户查询)
+- **嵌入维度**Según el modelo, para 384-3072
+- **索引吞吐量**: usar API 嵌入时, por segundo 100-1,000 份文档
+- **查询延迟**: Reacción 50-200ms, generación 500-3000ms
 
 ```figure
 rag-chunking
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Descomposición de documentos
+### 第 1 步:文档分块(Etap 1: Desguace de documentos)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -200,9 +200,9 @@ def chunk_text(text, chunk_size=200, overlap=50):
     return chunks
 ```
 
-### Paso 2: Embedings de TF-IDF
+### Paso 2: Embebidos de TF-IDF)
 
-Construimos una función de incorporación simple. TF-IDF (Term Frequency-Inverse Document Frequency) no es una incorporación neuronal, sino que convierte el texto en vectores de una manera que captura la importancia de las palabras. Las palabras frecuentes en un documento obtienen un TF más alto. Las palabras raras en todo el corpus obtienen un IDF más alto. El producto da un vector donde las palabras importantes y distintivas tienen altos valores.
+Nosotros construimos una simple función de inserción. La frecuencia del texto es inversa. La frecuencia del documento es inversa.
 
 ```python
 import math
@@ -233,7 +233,7 @@ def tfidf_embed(text, vocab, idf):
     return [t * i for t, i in zip(tf, idf)]
 ```
 
-### Paso 3: Buscar similitudes cosinas
+### 第 3 步:余弦相似度搜索(Pase 3: Buscar similitud cosínica)
 
 ```python
 def cosine_similarity(a, b):
@@ -253,9 +253,9 @@ def search(query_embedding, stored_embeddings, top_k=5):
     return scores[:top_k]
 ```
 
-### Paso 4: Construcción rápida
+### 第 4 步:提示词构建(Pase 4: Construcción rápida)
 
-Aquí es donde ocurre el "aumentado" en RAG. Tome los trozos recuperados, formate los en un prompt, y pida al LLM que responda en función del contexto proporcionado.
+El programa de formación de la RG se desarrolla en el campo de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación de la formación en la formación de la formación de la formación de la formación de la formación de la formación en la formación de la formación en la formación de la formación en la formación de la formación de la formación en la formación de la formación de la formación en la formación de la formación de la formación en la formación de la formación en la formación de la formación de la formación de la formación de la formación en la formación de la formación de la formación de la formación de la formación de la formación en la formación de la formación de
 
 ```python
 def build_rag_prompt(query, retrieved_chunks):
@@ -274,7 +274,7 @@ Question: {query}
 Answer:"""
 ```
 
-### Paso 5: El oleoducto RAG completo
+### 第 5 步:完整RAG 流水线(Pase 5: El oleoducto completo de RAG)
 
 ```python
 class RAGPipeline:
@@ -306,9 +306,9 @@ class RAGPipeline:
         return prompt, retrieved
 ```
 
-### Paso 6: Generación (simulada)
+### Sección 6: Generación (simulada)
 
-En la producción, aquí es donde se llama la API LLM. Para esta lección, simulamos la generación extrayendo la oración más relevante del contexto recuperado.
+En el ambiente de producción, aquí se utiliza la API de LLM.
 
 ```python
 def simple_generate(prompt, retrieved_chunks):
@@ -328,9 +328,9 @@ def simple_generate(prompt, retrieved_chunks):
     return best_sentence if best_sentence else "I don't have enough information."
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Con un modelo de incorporación real y LLM, el código apenas cambia:
+接入真实嵌入模型和LLM, código casi no cambia:
 
 ```python
 from openai import OpenAI
@@ -353,7 +353,7 @@ def generate(prompt):
     return response.choices[0].message.content
 ```
 
-O con Anthropic:
+O usar Antropic:
 
 ```python
 import anthropic
@@ -369,9 +369,9 @@ def generate(prompt):
     return response.content[0].text
 ```
 
-El tubo es el mismo. Cambiar la función de incorporación. Cambiar la función de generación. La lógica de recuperación, el desglose, la construcción rápida - todo idéntico sin importar qué modelos utilices.
+流水线相同, sólo se necesita reemplazar la función de inserción y la función de generación── independientemente de qué modelo se utilice, la lógica de la búsqueda、 los bloques y los elementos de la propuesta son compatibles──
 
-Para el almacenamiento de vectores a escala, reemplace la búsqueda de fuerza bruta por una base de datos vectorial adecuada:
+Necesita almacenamiento de volumen en gran escala, con la base de datos de volumen oficial sustituir por búsqueda violenta:
 
 ```python
 import chromadb
@@ -390,47 +390,47 @@ results = collection.query(
 )
 ```
 
-Chroma maneja la incorporación internamente (utiliza todo MiniLM-L6-v2 por defecto) y almacena los vectores en una base de datos local.
+Chroma en el procesamiento interno de los emplazamientos (en inglés) se utiliza como estándar todo MiniLM-L6-v2), se almacenará el volumen en la base de datos local.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/prompt-rag-architect.md`-- una solicitud para el diseño de sistemas RAG para casos de uso específicos
-- `outputs/skill-rag-pipeline.md`-- una habilidad que enseña a los agentes cómo construir y deshacerse de las tuberías RAG
+本课产 出:
+- `outputs/prompt-rag-architect.md`: para un uso específico de escenario diseño RAG 系统的提示词
+- `outputs/skill-rag-pipeline.md`: enseñar a construir y modificar cuerpos inteligentes RAG 流水线
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Los documentos de la muestra deben ser comparados con la calidad de recuperación de los documentos. TF-IDF debe tener un mejor rendimiento porque pesa más en palabras raras.
+1. La información de la información de la base de datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
 
-2. Experimenta con los tamaños de los fragmentos: prueba 50, 100, 200 y 500 palabras en el mismo conjunto de documentos. Para cada tamaño, ejecuta las mismas 5 consultas y cuenta cuántas devuelven un fragmento relevante en la parte superior-3.
+2. 块大小实验: en el mismo archivo ensayase 50、100、200、500 词── cada grande running hace 5 preguntas de la misma manera, estadísticas de cuántas veces entre los 3 primeros regresan los bloques relacionados, para encontrar el mejor alcance de la calidad de la búsqueda──
 
-3. Añadir metadatos a cada pieza (nombre del documento fuente, posición del pieza). Modificar la plantilla de solicitud para incluir la atribución de la fuente para que el LLM cite sus fuentes.
+3. Para cada bloque de datos, el programa de estudios de la Universidad de California de Los Angeles (UIC) se ha convertido en un programa de estudios de la Universidad de Los Angeles (UIC) y se ha convertido en un programa de estudios de la Universidad de Los Angeles (UIC).
 
-4. Implementar una evaluación simple: dado 10 pares de preguntas y respuestas, ejecutar cada pregunta a través de la tubería RAG, y medir qué porcentaje de trozos recuperados contienen la respuesta.
+4. 实现简单评估:给定 10 个问答对,将每一个问题送进RAG流水线,测量检索块中包含答案的百分比――这是前 k项检索召回率――
 
-5. Construir un RAG de conversación consciente: mantener un historial de las últimas 3 exchanges e incluirlos en el aviso junto con los trozos recuperados. Prueba con preguntas de seguimiento como "¿Qué pasa con la empresa?" después de preguntar sobre los precios.
+5. 构建对话感知 RAG 流水线:保留近期 3次交互历史,与检索块一起放进提示词──用追问测试,例如问价后继续问企业版?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RAG | "AI that reads your docs" | Retrieve relevant documents, paste them into the prompt, and generate an answer grounded in those documents |
-| Embedding | "Convert text to numbers" | A dense vector representation of text where similar meanings produce similar vectors |
-| Vector database | "Search engine for AI" | A data store optimized for storing vectors and finding the nearest neighbors by similarity |
-| Chunking | "Split docs into pieces" | Breaking documents into smaller segments (typically 256-512 tokens) so each can be embedded and retrieved independently |
-| Cosine similarity | "How similar are two vectors" | The cosine of the angle between two vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| Top-k retrieval | "Get the k best matches" | Return the k most similar chunks to the query from the vector store |
-| Context window | "How much text the LLM can see" | The maximum number of tokens the LLM can process in a single request; retrieved chunks must fit within this |
-| Augmented generation | "Answer using given context" | Generating a response using retrieved documents as context rather than relying solely on trained knowledge |
-| TF-IDF | "Word importance scoring" | Term Frequency times Inverse Document Frequency; weights words by how distinctive they are within a corpus |
-| Indexing | "Preparing docs for search" | The offline process of chunking, embedding, and storing documents so they can be searched at query time |
+| RAG | “读你文档的 AI” | 检索相关文档，粘贴进提示词，并以这些文档为依据生成答案 |
+| 嵌入（Embedding） | “文本转数字” | 文本的稠密向量表示，相似含义产生相似向量 |
+| 向量数据库（Vector database） | “AI 搜索引擎” | 为向量存储和按相似度查找最近邻优化的数据存储 |
+| 分块（Chunking） | “把文档切碎” | 将文档分为较小片段（通常 256-512 词元），使每段可独立嵌入与检索 |
+| 余弦相似度（Cosine similarity） | “两个向量有多像” | 两向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| Top-k 检索（Top-k retrieval） | “取 k 个最佳匹配” | 从向量存储返回与查询最相似的 k 个块 |
+| 上下文窗口（Context window） | “LLM 能看到多少文本” | LLM 单次请求可处理的最大词元数；检索块必须能容纳于其中 |
+| 增强生成（Augmented generation） | “用给定上下文回答” | 以检索文档为上下文生成回答，而不只依赖训练知识 |
+| TF-IDF | “词重要性评分” | 词频乘以逆文档频率，按词在语料中的区分度赋权 |
+| 索引构建（Indexing） | “让文档可供搜索” | 对文档分块、嵌入和存储的离线过程，使其可在查询时搜索 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- Lewis et al., "Generación de recuperación aumentada para tareas de PNL intensivas en conocimiento" (2020) -- el documento original de RAG de Facebook AI Research que formalizó el patrón de recuperación y luego generación
-- Documentación RAG de Anthropic (docs.anthropic.com) - directrices prácticas para el tamaño de las piezas, la construcción rápida y la evaluación
-- Centro de Aprendizaje Pinecone, "¿Qué es RAG?" - explicaciones visuales claras de la tubería RAG con consideraciones de producción
-- Sentencia-BERT: Reimers & Gurevych (2019) -- el documento detrás de los modelos de incorporación de MiniLM, que muestra cómo entrenar los bi-encodadores para la similitud semántica
-- [Karpukhin et al., "Dense Passage Retrieval for Open-Domain Question Answering" (EMNLP 2020)](https://arxiv.org/abs/2004.04906)-- el documento de DPR que demostró que la recuperación de bi-encoder denso supera a BM25 en el dominio abierto QA y establece el patrón para los modernos retrievers RAG.
-- [LlamaIndex High-Level Concepts](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html)-- los conceptos principales que se deben conocer al construir tuberías RAG: cargadores de datos, parseres de nodos, índices, retrievers, sintetizadores de respuesta.
-- [LangChain RAG tutorial](https://python.langchain.com/docs/tutorials/rag/)-- el orquestrador de sabor opuesto; la visión de cadena de ejecutantes del mismo patrón de recuperación y luego generación.
+- Lewis etc,facing towards knowledge intensive type NLP 任务的检索增强生成(Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,2020):El original RAG de Facebook AI Research, será primero la investigación y luego la generación de modelos formalizados
+- Antropic 的 RAG 文档(docs.anthropic.com):块大小、提示词构建和评估的实践指南
+- Pinecone 学习中心,什么是RAG?(¿Qué es RAG?):清晰展示 RAG 流水线,并讨论生产考量
+- Sentencia-BERT:Reimers 与 Gurevych(2019): todo-MiniLM 嵌入模型背后的论文, mostrar cómo entrenar para utilizar los codadores binarios de similaridad de lenguaje
+- [Karpukhin 等，《开放领域问答的稠密段落检索》（Dense Passage Retrieval for Open-Domain Question Answering，EMNLP 2020）](https://arxiv.org/abs/2004.04906)El análisis de los sistemas de codificación de datos es un ejemplo de la evolución de los sistemas de codificación de datos.
+- [LlamaIndex 高层概念（High-Level Concepts）](https://docs.llamaindex.ai/en/stable/getting_started/concepts.html): Construir RAG 流水线应掌握的主要概念: datoscarga器、节点解析器、索引、检索器、回答合成器──
+- [LangChain RAG 教程（RAG tutorial）](https://python.langchain.com/docs/tutorials/rag/): otro tipo de ordenador de estilo, con el punto de vista de la cadena de unidades operables para lograr el mismo modelo de generación previa y posterior.

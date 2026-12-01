@@ -1,47 +1,47 @@
-# Resultados estructurados: JSON, validación de esquema, decodificación restringida
+# 结构化输出: JSON、模式验证与约束解码(Fuentes estructuradas: JSON, Validación de esquema, decodificación restringida)
 
-> Su LLM devuelve una cadena. Su aplicación necesita JSON. Esa brecha ha estrellado más sistemas de producción que cualquier alucinación de modelo. La salida estructurada es el puente entre el lenguaje natural y los datos tipados. Haga lo correcto y su LLM se convierte en una API confiable. Haga lo incorrecto y está analizando el texto libre con regex a las 3 am.
+> LLM  regresar a la cadena, aplicación necesita JSON. Esta diferencia ha provocado el colapso del sistema de producción, más que cualquier modelo de hallazgo.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
-**Related:**La fase 5 · 20 (Outputs estructurados y decodificación restringida) abarca la teoría de nivel de decodificador (procesadores de logit FSM/CFG, esquemas, XGrammar).`response_format`, uso de herramientas antropológicas, Instructor)  leer la Fase 5 · 20 primero si desea entender lo que está sucediendo debajo de la API.
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 20( estructurada输出与约束解码,Structured Outputs & Constrained Decoding)介绍解码器层面的理论(FSM/CFG 逻辑值处理器、概要、XGrammar)`response_format`、Antropic 工具使用、Instructor) ── Si quieres entender lo que ocurre bajo la API, por favor, primero lea el paso 5 · 20──
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar salidas con modo JSON y con restricciones de esquema utilizando los parámetros OpenAI y API Antropic
-- Construir una capa de validación Pydantic que rechace las salidas de LLM malformadas y retempla con retroalimentación de errores
-- Explicar cómo la decodificación limitada obliga a validar JSON a nivel de token sin procesamiento posterior
-- Diseñar robustas instrucciones de extracción que conviertan de manera fiable el texto no estructurado en estructuras de datos tipografadas
+- Utiliza OpenAI y API Antropico parámetros para implementar JSON 模式和模式约束输出
+- 构建 Pydantic 验证层, rechazar formato error de LLM 输出,并反错误后重试
+- 解释约束解码(Codificación restringida) Cómo en la palabra de nivel obligado generar JSON válido, y no necesita después de procesamiento
+- 设计稳健的抽取提示词, se convertirá de forma fiable en texto no estructurado en estructuras de datos de tipo con
 
-## El problema
+## 问题(El problema)
 
-Le preguntas a un LLM: "Extrae el nombre del producto, el precio y la disponibilidad de este texto".
+Usted exige LLM: de este artículo 中提取产品名称、价格和供应状态.
 
 ```
-The product is the Sony WH-1000XM5 headphones, which cost $348.00 and are currently in stock.
+产品是 Sony WH-1000XM5 耳机，价格为 $348.00，目前有货。
 ```
 
-Es una respuesta perfectamente correcta. También es completamente inútil para su aplicación.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}`Necesitas un objeto JSON con claves específicas, tipos específicos y restricciones de valor específicas. No necesitas una oración.
+Esta respuesta es totalmente correcta, pero no es útil para la aplicación.`{"product": "Sony WH-1000XM5", "price": 348.00, "in_stock": true}`◊ necesitas un objeto JSON con un tipo y un valor específicos de clave, en lugar de una frase.
 
-La solución ingenua: añadir "Responda en JSON" a su solicitud. Esto funciona el 90% del tiempo. El otro 10% del modelo envuelve el JSON en vallas de código de marca, o añade un preámbulo como "Aquí está el JSON:", o produce un JSON sintacticamente inválido porque cerró un bracket temprano. Su parser JSON se estrella. Su tubería se rompe. Añade el intento/excepto y un ciclo de retiro. El retraso a veces produce datos diferentes. Ahora tienes un problema de consistencia encima de un problema de análisis.
+El esquema simple es añadir JSON en el mensaje de la palabra con respuesta JSON ──90% de tiempo válido; en el 10% restante, el modelo va a poner JSON en el marco de la marca de código, añadir                                                                                                                                                                                                                                     
 
-Este no es un problema de ingeniería inmediata. Es un problema de decodificación. El modelo genera tokens de izquierda a derecha. En cada posición, elige el siguiente token más probable de un vocabulario de 100K + opciones. La mayoría de esas opciones producirían JSON inválido en cualquier posición dada. Si el modelo acaba de emitir `{"price":`, el siguiente símbolo debe ser un dígito, una cita (para la cadena), `null`¿ Qué ?`true`¿ Qué ?`false`Sin restricciones, el modelo podría elegir una palabra en inglés perfectamente razonable que sea catastróficamente incorrecta sintácticamente.
+Esto no es un problema de ingeniería de palabras, sino un problema de decodificación. El modelo genera palabras de izquierda a derecha, en cada posición, de 100K + 个候选词表中选择最可能的下一个词元. En cualquier posición determinada, la mayoría de los candidatos generarán JSON ineficaz.`{"price":`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`null`¿Qué es esto?`true`¿Qué es esto?`false`O negativo, todo el resto de contenido se producirá sin efecto JSON. Sin restricción, el modelo puede seleccionar un significado en inglés completamente razonable, pero en el lenguaje completamente erróneo.
 
-## El concepto
+## 概念(El concepto)
 
-### El espectro estructurado de producción
+### 结构化输出层级(El espectro estructurado de salida)
 
-Hay cuatro niveles de control de salida estructurados, cada uno más fiable que el anterior.
+ Control estructurado de la producción tiene cuatro niveles, la fiabilidad mejora gradualmente.
 
 ```mermaid
 graph LR
-    subgraph Spectrum["Structured Output Spectrum"]
+    subgraph Spectrum["结构化输出层级（Structured Output Spectrum）"]
         direction LR
-        A["Prompt-based\n'Return JSON'\n~90% valid"] --> B["JSON Mode\nGuaranteed valid JSON\nNo schema guarantee"]
-        B --> C["Schema Mode\nJSON + matches schema\nGuaranteed compliance"]
-        C --> D["Constrained Decoding\nToken-level enforcement\n100% compliance"]
+        A["基于提示词（Prompt-based）\n‘返回 JSON’\n约 90% 有效"] --> B["JSON 模式（JSON Mode）\n保证 JSON 有效\n不保证符合模式"]
+        B --> C["模式约束模式（Schema Mode）\nJSON + 匹配模式\n保证符合要求"]
+        C --> D["约束解码（Constrained Decoding）\n词元级强制约束\n100% 合规"]
     end
 
     style A fill:#1a1a2e,stroke:#ff6b6b,color:#fff
@@ -50,17 +50,17 @@ graph LR
     style D fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-**Prompt-based**("Responda en JSON válido"): no se ejecuta. El modelo generalmente cumple pero a veces no. Confiabilidad: ~90%. Modo de falla: vallas de marcado, texto de preámbulo, salida truncada, estructura incorrecta.
+**基于提示词（Prompt-based）**(Utilando válido JSON 回答): no hay mecanismo obligatorio. El modelo se sigue normalmente, pero a veces no.
 
-**JSON mode**La API garantiza que la salida es válida JSON.`response_format: { type: "json_object" }`La salida analizará sin errores. Pero puede que no coincida con el esquema esperado - claves adicionales, tipos equivocados, campos faltantes.
+**JSON 模式（JSON mode）**:API保证输出为有效 JSON。OpenAI de `response_format: { type: "json_object" }`Puede activarse este modo.
 
-**Schema mode**En 2026 todos los principales proveedores soportan esto nativamente: OpenAI's `response_format: { type: "json_schema", json_schema: {...} }`(también como `tool_choice="required"`), el uso de herramientas de Anthropic con `input_schema`, y de los Géminis.`response_schema`¿ Qué es eso ?`response_mime_type: "application/json"`La salida tiene las claves, tipos y restricciones exactas que especificaste.
+**模式约束模式（Schema mode）**API 接收 JSON Schema,并保证输出与匹配──2026 年, todos los principales proveedores están en línea `response_format: { type: "json_schema", json_schema: {...} }`(también se puede adoptar `tool_choice="required"`)、Antropic Uso `input_schema`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `response_schema`¿ Qué es eso ?`response_mime_type: "application/json"`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊  ◊  ◊      ◊                                                                                                                                                                                                                                         
 
-**Constrained decoding**En cada posición de token durante la generación, el decodificador enmascara todos los tokens que producirían una salida inválida. Si el esquema requiere un número y el modelo está a punto de emitir una letra, ese token se establece en probabilidad cero. El modelo solo puede producir tokens que conduzcan a una salida válida. Esto es lo que implementan el modo de salida estructurado de OpenAI y bibliotecas como Outlines y Guidance bajo el capó.
+**约束解码（Constrained decoding）**En el proceso de generación, en cada posición de un palabra, el descifrador bloquea todas las palabras que salen sin efecto. Si el modelo requiere números, y el modelo está a punto de salir con letras, entonces la probabilidad de esa palabra se establece en cero. El modelo sólo puede generar palabras que salen de forma efectiva.
 
-### Esquema JSON: el lenguaje del contrato
+### JSON Schema:契约语言(JSON Schema: El lenguaje del contrato)
 
-JSON Schema es la forma en que se le dice al modelo (o capa de validación) qué forma debe tener la salida.
+JSON Schema Usado para decir el modelo (o la prueba de nivel) de salida debe tener una estructura. Todos los sistemas de salida estructurados principales lo utilizan.
 
 ```json
 {
@@ -78,13 +78,13 @@ JSON Schema es la forma en que se le dice al modelo (o capa de validación) qué
 }
 ```
 
-Este esquema dice: la salida debe ser un objeto con una cadena `product`, un número no negativo `price`, un booleano `in_stock`, y una matriz opcional de cuerdas `categories`Cualquier salida que no coincida se rechaza.
+El modo de reglamentación: la salida debe ser un objeto, contiene un símbolo.`product`、非负数 `price`≈Bol valor `in_stock`, así como un número de caracteres seleccionables `categories`Cualquier salida que no coincida será rechazada.
 
-Los esquemas manejan los casos difíciles: objetos anidados, matrices con elementos tipados, enums (constrinir una cadena a valores específicos), coincidencia de patrones (regex en cadenas) y combinadores (oneOf, anyOf, allOf para salidas polimórficas).
+模式能处理复杂情况:嵌套对象、具有指定元素类型的数组、枚举(将字符串限制为特定值) 模式匹配(对字符串应用正则表达式) y组合器(用于多态输出oneOf、任何Of、allOf) ⋅
 
-### El patrón pidantico
+### Pidantic 模式(El patrón pidantico)
 
-En Python, no se escribe JSON Schema a mano. Se define un modelo Pydantic y se genera el esquema para usted.
+En Python, no se necesita escribir JSON Schema. Definir un modelo Pydantic, que se producirá para usted.
 
 ```python
 from pydantic import BaseModel
@@ -96,19 +96,19 @@ class Product(BaseModel):
     categories: list[str] = []
 ```
 
-Esto produce el mismo esquema JSON que anteriormente. La biblioteca Instructor (y el SDK de OpenAI) acepta los modelos Pydantic directamente: aprueba la clase de modelo, recupera una instancia validada. Si la salida del LLM no coincide, Instructor vuelve a intentar automáticamente.
+Esto generará el mismo esquema JSON que arriba. Instructor 库(y OpenAI SDK) recibirá directamente Pydantic 模型:传入模型类, obtendrá ejemplos de experiencia experimentada.
 
-### Llamadas de funciones / uso de herramientas
+### 函数调用与工具使用 (Función llamada / Uso de herramientas)
 
-Una interfaz alternativa para el mismo problema. En lugar de pedir al modelo que produzca JSON directamente, se definen "herramientas" (funciones) con parámetros mecanografiados. El modelo emite una llamada de función con argumentos estructurados. OpenAI llama a esto "llamada de función".
+Es otra forma de interfaz de la misma cuestión. Usted no requiere que el modelo genere directamente JSON, sino que define con un tipo de herramienta de parámetros  (función)  (Modelo de salida )  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)  (FUNCIÓN) )  (FUNCIÓN)
 
 ```mermaid
 graph TD
-    subgraph ToolUse["Tool Use Flow"]
-        U["User: Extract product info\nfrom this review text"] --> M["Model processes input"]
-        M --> TC["Tool Call:\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
-        TC --> V["Validate against\nfunction schema"]
-        V --> R["Structured Result:\n{product, price, in_stock}"]
+    subgraph ToolUse["工具使用流程（Tool Use Flow）"]
+        U["用户：从评论文本中\n提取产品信息"] --> M["模型处理输入"]
+        M --> TC["工具调用：\nextract_product(\n  product='Sony WH-1000XM5',\n  price=348.00,\n  in_stock=true\n)"]
+        TC --> V["对照函数模式\n进行验证"]
+        V --> R["结构化结果：\n{product, price, in_stock}"]
     end
 
     style U fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -117,31 +117,31 @@ graph TD
     style R fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-El uso de herramientas es preferido cuando el modelo necesita elegir qué función llamar, no sólo rellenar parámetros. Si usted tiene 10 esquemas de extracción diferentes y el modelo debe elegir el correcto basado en la entrada, el uso de herramientas le da tanto la selección de esquema como la salida estructurada.
+Cuando el modelo necesita elegir cuál función utilizar, no sólo llenar los parámetros, priorizar el uso de herramientas. Si hay 10 diferentes modelos de extracción, y el modelo debe basarse en una de las opciones de entrada, la herramienta puede proporcionar al mismo tiempo la opción de modelo y la salida estructurada.
 
-### Los modos comunes de fracaso
+### 常见失败模式(Modos comunes de fracaso)
 
-Incluso con la aplicación de esquemas, las salidas estructuradas pueden fallar de maneras sutiles.
+Incluso el modo de ejecución obligatoria, la producción estructurada puede fracasar de manera poco perceptible.
 
-**Hallucinated values**El modelo produce un modelo de datos de datos inventados.`{"price": 299.99}`Cuando el texto dice $348. la validación del esquema no puede captar esto -- el tipo es correcto, el valor es incorrecto.
+**幻觉值（Hallucinated values）**El texto dice: $348, el modelo se genera.`{"price": 299.99}` Modelo de prueba no puede encontrar este problema: tipo correcto, valor erróneo.
 
-**Enum confusion**: se limita un campo a `["in_stock", "out_of_stock", "preorder"]`. Las salidas del modelo `"available"`- semánticamente correcto, pero no en el conjunto permitido.
+**枚举混淆（Enum confusion）**: 你将字段限制为 `["in_stock", "out_of_stock", "preorder"]`, el modelo está en el extranjero .`"available"`◊语义正确, pero no permitido dentro del conjunto.
 
-**Nested object depth**En el caso de los sistemas de anidación, el modelo puede perder la pista de su estructura en cada nivel.
+**嵌套对象深度（Nested object depth）**Cada vez que se incrementa una capa de la configuración, se puede perder más de un modelo en la estructura de la localización.
 
-**Array length**El modelo puede producir demasiados o muy pocos elementos en una matriz.`minItems`y `maxItems`pero no todos los proveedores los aplican a nivel de decodificación.
+**数组长度（Array length）**El modelo puede generar demasiados o demasiados elementos de un número.`minItems`Y `maxItems`Pero no todos los proveedores se ejecutarán en la resolución de la contratación obligatoria.
 
-**Optional field omission**El modelo omite campos que son técnicamente opcionales pero semánticamente importantes para su caso de uso.`null`- Es decir, explícitamente.
+**可选字段遗漏（Optional field omission）**El modelo se ha omitido técnicamente, pero es importante para el uso de escenarios. Incluso si los datos están ausentes, también debe ser establecido en el modelo como obligatorio, el modelo obligatorio se genera claramente.`null`¿Qué es eso?
 
 ```figure
 mx-schema-funnel
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Validador de esquema JSON
+### 第 1 步: JSON Schema 验证器(Pase 1: Validador de esquema JSON)
 
-Construir un validador desde cero que compruebe si un objeto de Python coincide con un esquema JSON. Esto es lo que se ejecuta en el lado de salida para verificar el cumplimiento.
+Desde el testador de construcción, comprobar si Python se ajusta al esquema JSON.
 
 ```python
 import json
@@ -208,9 +208,9 @@ def _validate(data, schema, path, errors):
             errors.append(f"{path}: expected integer, got {type(data).__name__}")
 ```
 
-### Paso 2: Modelo de estilo pedántico a esquema
+### 第 2 步:Pydantic 风格的模型转模式(Pase 2: Modelo de estilo pidantico a esquema)
 
-Construye un convertidor de clase a esquema mínimo. Define una clase Python y genere su esquema JSON automáticamente.
+构建最小的类到模式转换器──定义Python 类,并自动生成其JSON Schema──
 
 ```python
 class SchemaField:
@@ -265,9 +265,9 @@ def model_to_schema(name, fields):
     }
 ```
 
-### Paso 3: Filtro de tokens restringido
+### Paso 3: Filtro de fichas restringidas)
 
-Simula la decodificación restringida. Dado una cadena JSON parcial y un esquema, determine qué categorías de tokens son válidas en la posición actual.
+模拟约束解码──给定部分 JSON 字符串和模式, determinar qué palabras en su posición actual son válidas──
 
 ```python
 def next_valid_tokens(partial_json, schema):
@@ -326,9 +326,9 @@ def demonstrate_constrained_decoding():
         print(f"{display:<45} {valid}")
 ```
 
-### Paso 4: oleoducto de extracción
+### Sección 4: Extracción de agua
 
-Combine todo en una línea de extracción: defina un esquema, simula un LLM produciendo una salida estructurada, valida la salida y maneja los retemplajes.
+Se han convertido en un conjunto de componentes para extraer flujo de agua: definir mode,模拟 LLM 生成结构化输出,验证输出,并处理重试――.
 
 ```python
 def simulate_llm_extraction(text, schema, attempt=0):
@@ -372,7 +372,7 @@ product_schema = {
 }
 ```
 
-### Paso 5: Cumple el oleoducto completo
+### Paso 5: ejecutar el oleoducto completo)
 
 ```python
 def run_demo():
@@ -423,9 +423,9 @@ def run_demo():
             print(f"  Output: FAILED after retries")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-### Resultados estructurados de OpenAI
+### OpenAI  estructurado输出(OpenAI Salidas estructuradas)
 
 ```python
 # from openai import OpenAI
@@ -451,9 +451,9 @@ def run_demo():
 # print(product.product, product.price, product.in_stock)
 ```
 
-El modo de salida estructurado de OpenAI utiliza decodificación limitada internamente. Cada token generado por el modelo está garantizado para producir una salida que coincida con el esquema Pydantic. No se necesitan retrasos. No se necesita validación. La restricción se introduce en el proceso de decodificación.
+El modelo de salida estructurado de OpenAI está en el uso interno de un código de restricción. Cada palabra generada por el modelo garantiza la producción de un código de salida Pydantic.
 
-### El uso de herramientas antropológicas
+### Antropic 工具使用(Uso de herramientas antropicas)
 
 ```python
 # import anthropic
@@ -480,9 +480,9 @@ El modo de salida estructurado de OpenAI utiliza decodificación limitada intern
 # )
 ```
 
-Anthropic logra una salida estructurada a través del uso de herramientas. El modelo emite una llamada de herramienta con argumentos estructurados que coinciden con el input_schema.
+Antropic 通过工具使用实现结构化输出――模型发出工具调用,其结构化参数匹配 input_schema――结果相同,只是API 接口不同――
 
-### Biblioteca de instructores
+### Instructor 库(Biblioteca de instructores)
 
 ```python
 # pip install instructor
@@ -504,49 +504,49 @@ Anthropic logra una salida estructurada a través del uso de herramientas. El mo
 # )
 ```
 
-El instructor envuelve cualquier cliente de LLM y agrega retries automáticas con validación. Si el primer intento falla en la validación, envía los errores de nuevo al modelo como contexto y le pide que arregle la salida. Esto funciona con cualquier proveedor, no solo OpenAI.
+Instructor  empaquetado arbitrario LLM  cliente, añadir con prueba automática de nuevo intento. Si el primer intento no se aprueba, se equivocará como modelo de envío, requerir la modificación de la salida. Esto se aplica a cualquier proveedor, no sólo OpenAI.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-structured-extractor.md`-- una plantilla de solicitud reutilizable que extrae datos estructurados de cualquier texto dado una definición de esquema.
+本课产 出  `outputs/prompt-structured-extractor.md`Un modelo de palabras de sugerencias de uso repetible, según un modelo determinado definido, extrae datos estructurados de cualquier texto.
 
-También produce `outputs/skill-structured-outputs.md`-- un marco de decisión para elegir la estrategia de salida estructurada correcta basada en su proveedor, requisitos de fiabilidad y complejidad del esquema.
+También se producirá`outputs/skill-structured-outputs.md`En base a los requisitos de fiabilidad y la complejidad del modelo, se puede elegir un marco de decisión adecuado para la estrategia de producción estructurada.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Extensión del validador de esquema para soportar `oneOf`Esto maneja las salidas polimórficas, por ejemplo, un campo que puede ser o un`Product`o una `Service`objetos de diferentes formas.
+1.  amplificación de los modelos de verificación `oneOf`(datos deben coincidir con uno de varios modos)  Se utiliza para procesar múltiples modos de salida, por ejemplo, un`Product`O `Service`Objeto:
 
-2. Construir una herramienta de "discriminación de esquemas" que comparar dos esquemas e identifique los cambios de ruptura (retirados campos requeridos, tipos cambiados) frente a los cambios no de ruptura (campiones opcionales añadidos, restricciones relajadas).
+2. 构建模式差异 (Schema diff) 工具, comparar dos modelos, distinguir cambios destructivos (Delección de los cambios necesarios) 删除必填字段、更改类型) con cambios no destructivos (Add choices 字段、放宽约束) ;; esto es indispensable para la gestión de la versión de los modelos extraídos en el entorno de producción.
 
-3. Implemente un simulador de decodificación limitada más realista. Dado un esquema JSON y un vocabulario de 100 tokens (letras, dígitos, puntuación, palabras clave), pase por la generación paso a paso, enmascarando tokens inválidos en cada posición. Mide qué porcentaje del vocabulario es válido en cada paso.
+3. 实现 más cerca de la realidad de la situación de la situación de la situación de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la realidad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la sociedad de la
 
-4. Construye una suite de evaluaciones de extracción. Crea 50 descripciones de productos con salidas JSON etiquetadas a mano. ejecuta tu tubería de extracción en todas las 50 y mide la coincidencia exacta, la precisión a nivel de campo y el cumplimiento del tipo. Identifique qué campos son más difíciles de extraer correctamente.
+4. Construir un conjunto de evaluación de extracción. Cree 50 artículos de descripción de productos, etiqueta artificial JSON 输出.
 
-5. Añadir "puntuaciones de confianza" a su pipeline de extracción. Para cada campo extraído, estimar cuán seguro es el modelo (basado en probabilidades de token, o ejecutando la extracción 3 veces y midiendo la consistencia).
+5. Para extraer flujo de agua añadir la confianza en cada uno de los segmentos de la evaluación de la confianza en cada uno de ellos se basa en la probabilidad de la cantidad de datos o en la probabilidad de la medida de la coherencia de los datos.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| JSON mode | "Returns JSON" | API flag that guarantees syntactically valid JSON output, but does not enforce any particular schema |
-| Structured output | "Typed JSON" | Output that matches a specific JSON Schema with correct keys, types, and constraints |
-| Constrained decoding | "Guided generation" | At each token position, mask out tokens that would produce invalid output -- guarantees 100% schema compliance |
-| JSON Schema | "A JSON template" | A declarative language for describing the structure, types, and constraints of JSON data (used by OpenAPI, JSON Forms, etc.) |
-| Pydantic | "Python dataclasses+" | Python library that defines data models with type validation, used by FastAPI and Instructor to generate JSON Schemas |
-| Function calling | "Tool use" | LLM outputs a structured function invocation (name + typed arguments) instead of free text -- OpenAI and Anthropic both support this |
-| Instructor | "Pydantic for LLMs" | Python library that wraps LLM clients to return validated Pydantic instances, with automatic retry on validation failure |
-| Token masking | "Filtering the vocabulary" | Setting specific token probabilities to zero during generation so the model cannot produce them |
-| Schema compliance | "Matches the shape" | The output has every required field, correct types, values within constraints, and no extra disallowed fields |
-| Retry loop | "Try again until it works" | Send validation errors back to the model and ask it to fix the output -- Instructor does this automatically, up to a configurable max |
+| JSON 模式（JSON mode） | “返回 JSON” | 保证 JSON 输出语法有效、但不强制任何特定模式的 API 标志 |
+| 结构化输出（Structured output） | “带类型的 JSON” | 匹配特定 JSON Schema、具有正确键、类型和约束的输出 |
+| 约束解码（Constrained decoding） | “引导式生成” | 在每个词元位置屏蔽会产生无效输出的词元，保证 100% 符合模式 |
+| JSON Schema | “JSON 模板” | 描述 JSON 数据结构、类型和约束的声明式语言（用于 OpenAPI、JSON Forms 等） |
+| Pydantic | “Python 数据类增强版” | 定义带类型验证的数据模型的 Python 库，FastAPI 和 Instructor 用它生成 JSON Schema |
+| 函数调用（Function calling） | “工具使用” | LLM 输出结构化函数调用（名称 + 带类型参数）而非自由文本，OpenAI 和 Anthropic 都支持 |
+| Instructor | “面向 LLM 的 Pydantic” | 包装 LLM 客户端、返回经验证的 Pydantic 实例的 Python 库，验证失败时自动重试 |
+| 词元屏蔽（Token masking） | “过滤词表” | 生成时将特定词元概率设为零，使模型无法生成它们 |
+| 模式合规性（Schema compliance） | “结构匹配” | 输出具有全部必填字段、正确类型、满足约束的值，且没有不允许的额外字段 |
+| 重试循环（Retry loop） | “重试直到成功” | 将验证错误发回模型并要求其修复输出；Instructor 自动执行，最多重试至可配置的上限 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI Structured Outputs Guide](https://platform.openai.com/docs/guides/structured-outputs)-- documentación oficial para la decodificación limitada basada en esquema JSON en la API OpenAI
-- [Willard & Louf, 2023 -- "Efficient Guided Generation for Large Language Models"](https://arxiv.org/abs/2307.09702)-- el documento Outlines, que describe cómo compilar esquemas JSON en máquinas de estado finito para restricciones a nivel de tokens
-- [Instructor documentation](https://python.useinstructor.com/)-- la biblioteca estándar para obtener resultados estructurados de cualquier LLM con validación y retemplazos Pydantic
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- cómo Claude implementa la salida estructurada a través del uso de herramientas con JSON Schema input_schema
-- [JSON Schema specification](https://json-schema.org/)-- la especificación completa para el lenguaje de esquema utilizado por cada sistema de salida estructurado principal
-- [Outlines library](https://github.com/outlines-dev/outlines)-- generación limitada de código abierto utilizando regex y JSON Schema compilado a máquinas de estado finito
-- [Dong et al., "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models" (MLSys 2025)](https://arxiv.org/abs/2411.15100)-- el motor de gramática de última generación actual; compilación automática de empuje hacia abajo que enmascara los tokens a ~ 100 ns / token.
-- [Beurer-Kellner et al., "Prompting Is Programming: A Query Language for Large Language Models" (LMQL)](https://arxiv.org/abs/2212.06094)-- el marco de papel LMQL decodificó restringido como un lenguaje de consulta con restricciones de tipo y valor.
-- [Microsoft Guidance (framework docs)](https://github.com/guidance-ai/guidance)-- generación limitada basada en plantillas; complemento agnóstico del proveedor a Outlines y XGrammar.
+- [OpenAI 结构化输出指南（Structured Outputs Guide）](https://platform.openai.com/docs/guides/structured-outputs)OpenAI API en la base de JSON Schema
+- [Willard 与 Louf，2023：《大语言模型的高效引导式生成》（Efficient Guided Generation for Large Language Models）](https://arxiv.org/abs/2307.09702):Direcciones del trabajo, introducción de cómo ejecutar el esquema JSON 编译为有限状态机(Finite state machine), para implementar el
+- [Instructor 文档（Documentation）](https://python.useinstructor.com/)En el caso de los estudios de formación en la universidad, el grado de formación en la universidad es el nivel de la universidad.
+- [Anthropic 工具使用指南（Tool Use Guide）](https://docs.anthropic.com/en/docs/tool-use)Claude  cómo usar el instrumento de JSON Schema input_schema para lograr la salida estructurada
+- [JSON Schema 规范（Specification）](https://json-schema.org/): las normas completas de todos los sistemas de producción estructurados principales adoptados
+- [Outlines 库（Library）](https://github.com/outlines-dev/outlines):将正则表达式和 JSON Schema 编译为有限状态机的开源约束生成
+- [Dong 等：《XGrammar：灵活高效的大语言模型结构化生成引擎》（XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models，MLSys 2025）](https://arxiv.org/abs/2411.15100)El motor de la lengua avanzada, a través de la máquina automática de empuje hacia abajo, se compone a una velocidad de aproximadamente 100 ns / 词元的屏蔽词元──
+- [Beurer-Kellner 等：《提示即编程：大语言模型查询语言》（Prompting Is Programming: A Query Language for Large Language Models，LMQL）](https://arxiv.org/abs/2212.06094):LMQL 论文,将约束解码 describir como un lenguaje de consulta de tipo y valor de un grupo.
+- [Microsoft Guidance 框架文档（Framework docs）](https://github.com/guidance-ai/guidance)Modelos de la base de datos: Modelos de la base de datos: Modelos de la base de datos: Modelos de la base de datos: Modelos de la base de datos: Modelos de la base de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos de datos: Modelos: Modelos de datos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Modelos: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Models: Mod

@@ -1,48 +1,48 @@
-# Ingeniería de contexto: Windows, Presupuestos, Memoria y Recuperación
+# 上下文工程:窗口、预算、记忆与检索(Ingeniería de contexto: Windows, Presupuestos, Memoria y Recuperación)
 
-> La ingeniería de instancias es un subconjunto. La ingeniería de contexto es todo el juego. Una solicitud es una cadena que escribe. El contexto es todo lo que entra en la ventana del modelo: instrucciones del sistema, documentos recuperados, definiciones de herramientas, historial de conversaciones, ejemplos de pocos disparos y la solicitud en sí misma. Los mejores ingenieros de IA en 2026 son ingenieros de contexto. Deciden lo que entra, lo que queda y en qué orden.
+> 提示词工程只是子集,上下文工程(Context Engineering)才是全局──提示词是你输入的字符串,上下文则是进入模型窗口的全部内容:系统指令、检索文档、工具定义、对话历史、少样本示例和提示词本身──2026 优秀的AI 工程师也是上下文工程师──他们决定放进什么,排除什么,以及如何排序──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lesson 01-02
-**Time:** ~90 minutes
-**Related:**Fase 11 · 15 (Caching de inmediato)  el diseño amigable con la caché es una extensión de la ingeniería de contexto. Fase 5 · 28 (Evaluación de contexto largo) para medir la pérdida en el medio con NIAH/RULER.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-02 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 11 · 15(提示词缓存,Prompt Caching):缓存友好布局是上下文工程的扩展──阶段 5 · 28(长上下文评估,Long-Context Evaluation)讲解如何使用NIAH/RULER 测量中间信息丢失──
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Calcular los presupuestos de tokens en todos los componentes de la ventana de contexto (prompt del sistema, herramientas, historial, documentos recuperados, espacio de generación)
-- Implemente estrategias de gestión de ventanas de contexto: truncamiento, resumen y ventana deslizante para el historial de conversaciones
-- Priorizar y ordenar los componentes del contexto para maximizar la atención del modelo sobre la información más relevante
-- Construir un conjunto de contexto que asigna dinámicamente tokens basados en el tipo de consulta y el espacio de ventana disponible
+- 计算上下文窗口各组件的词元预算(Budget de tokens): sistemas提示词、工具、历史、检索文档和生成余量
+- 实现上下文窗口管理策略: diálogo histori截截,摘要和滑动窗口(Venestra deslizante)
+- Para establecer la prioridad y la orden de los componentes de arriba abajo, el modelo debe estar tan atento como sea posible a la información más relevante.
+- Construir según el tipo de consulta y el espacio disponible de la ventana 动态分配词元的上下文组装器(Contexto assembler)
 
-## El problema
+## 问题(El problema)
 
-Claude Opus 4.7 tiene una ventana de 200K tokens (1M en beta). GPT-5 tiene 400K. Gemini 3 Pro tiene 2M. Llama 4 afirma 10M. Estos números suenan enormes hasta que los llenas.
+Claude Opus 4.7 tiene 200K 词元窗口(测试版 1M),GPT-5 tiene 400K,Gemini 3 Pro tiene 2M,Llama 4 宣称 10M──在把它们填满之前, estos números son muy grandes──
 
-Aquí hay una descomposición real para un asistente de codificación. Informe de sistema: 500 tokens. Definiciones de herramientas para 50 herramientas: 8.000 tokens. Documentación recuperada: 4.000 tokens. Historial de conversaciones (10 vueltas): 6.000 tokens. Cuestión actual del usuario: 200 tokens. Presupuesto de generación (máxima salida): 4.000 tokens. Total: 22.700 tokens. Eso es solo el 18% de una ventana de 128K.
+Se muestra en el siguiente cuadro una verdadera descomposición de un asistente de programación: sistemas提示词500 词元; 50 个工具的定义 8,000 词元;检索文档 4,000 词元;对话历史(10轮) 6,000 词元;当前用户查询 200 词元;生成预算(最大输出) 4,000 词元──共 22,700 词元, sólo representa el 18% de la ventana de 128K──
 
-Pero la atención no se escala linealmente con la longitud del contexto. Un modelo con 128K tokens de contexto paga el costo de atención cuadrática (O  n ^ 2) en transformadores de vainilla, aunque la mayoría de los modelos de producción utilizan variantes de atención eficientes. Lo más importante es que la precisión de recuperación se degrada. La prueba "Aguila en un haystack" muestra que los modelos luchan por encontrar información colocada en medio de contextos largos. Investigación de Liu et al. (2023) mostró que los LLM recogen información al comienzo y al final de contextos largos con una precisión casi perfecta, pero la precisión disminuye del 10-20% para la información colocada en el medio (posiciones del 40-70% del contexto). Este efecto "perdido en el medio" varía según el modelo, pero afecta a todas las arquitecturas actuales.
+Pero atención (Attención) El costo no se ajusta al aumento de la longitud de la línea.$O(n^2)$, aunque la mayoría de los modelos de producción utilizan alta eficiencia de atención variable) ⋅ más importante es que la tasa de precisión de la información de la información de la información de la información de la información de la producción se reduce.                                                                                                                                                                                                                                      
 
-La lección práctica: tener 200K tokens disponibles no significa que usar 200K tokens sea efectivo. Un contexto de 10K de tokens cuidadosamente seleccionado a menudo supera un contexto de 100K de tokens descargados.
+实践结论是:有200K可用词元,不意味着使用满200K就有效──精心选的10K词元上下文,往往胜过直接堆入的100K上下文──上下文工程研究如何最大化窗口内的信噪比(Signal-to-noise ratio)──
 
-Cada token que pones en la ventana desplaza un token que podría llevar información más relevante. Cada definición de herramienta irrelevante, cada giro de conversación obsoleto, cada trozo de texto recuperado que no responde a la pregunta - cada uno hace que el modelo sea ligeramente peor en la tarea.
+ Cada palabra de la ventana, ocupa el lugar de la información más relevante que puede llevar  Cada herramienta sin relación define  Cada ronda de conversación  Cada bloque no puede responder al texto de la búsqueda de preguntas,  Todo permitirá que el modelo se mueva en la función 
 
-## El concepto
+## 概念(El concepto)
 
-### La ventana de contexto es un recurso escaso
+### 上下文窗口是稀缺资源 (la ventana de contexto es un recurso escaso)
 
-Piensa en la ventana de contexto como RAM, no como disco. Es rápido y directamente accesible, pero limitado. No puedes caber en todo. Tienes que elegir.
+Se piensa en la ventana de arriba abajo como memoria RAM, en lugar de disco.
 
 ```mermaid
 graph TD
-    subgraph Window["Context Window (128K tokens)"]
+    subgraph Window["上下文窗口（128K 词元）"]
         direction TB
-        S["System Prompt\n~500 tokens"] --> T["Tool Definitions\n~2K-8K tokens"]
-        T --> R["Retrieved Context\n~2K-10K tokens"]
-        R --> H["Conversation History\n~2K-20K tokens"]
-        H --> F["Few-shot Examples\n~1K-3K tokens"]
-        F --> Q["User Query\n~100-500 tokens"]
-        Q --> G["Generation Budget\n~2K-8K tokens"]
+        S["系统提示词\n约 500 词元"] --> T["工具定义\n约 2K-8K 词元"]
+        T --> R["检索上下文\n约 2K-10K 词元"]
+        R --> H["对话历史\n约 2K-20K 词元"]
+        H --> F["少样本示例\n约 1K-3K 词元"]
+        F --> Q["用户查询\n约 100-500 词元"]
+        Q --> G["生成预算\n约 2K-8K 词元"]
     end
 
     style S fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -54,30 +54,30 @@ graph TD
     style G fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-Cada componente compite por espacio. Agregar más definiciones de herramientas significa menos espacio para el historial de conversaciones. Agregar más contexto recuperado significa menos espacio para ejemplos de pocos disparos.
+Cada componente tiene un espacio de competencia. Añadir más herramientas significa dejar menos espacio para el diálogo. Añadir más búsquedas significa menos espacio para ejemplos.
 
-### Perdido en el medio
+### Mejor información perdida
 
-El resultado empírico más importante en la ingeniería de contexto. Los modelos prestan mejor atención a la información al principio y al final del contexto. La información en el medio obtiene menores puntajes de atención y es más probable que sea ignorada.
+Este es el descubrimiento práctico más importante del trabajo de texto superior. El modelo se centra más en el texto inicial y final.
 
-Liu et al. (2023) probaron esto sistemáticamente. Colocaron un documento relevante entre 20 documentos irrelevantes en varias posiciones y midieron la exactitud de la respuesta. Cuando el documento relevante era el primero o el último, la exactitud era de 85-90%. Cuando estaba en el medio (posición 10 de 20), la exactitud cayó a 60-70%.
+Liu 等(2023) realizó un sistema de pruebas. Ellos colocaron un documento relacionado en 20 posiciones diferentes de los documentos no relacionados, la medición de la respuesta de la tasa de precisión.
 
-Esto tiene implicaciones directas de ingeniería:
+Esto afecta directamente al diseño de la construcción:
 
-- Ponga en primer lugar la información más importante (instrucciones de sistema, instrucciones críticas)
-- Colocar la consulta actual y el contexto más relevante en último lugar (el sesgo reciente ayuda)
-- Tratar el centro del contexto como la zona de menor prioridad
-- Si debe incluir información en el medio, duplique el punto clave al final
+- Colocar la información más importante en la más anterior (sistema提示词、关键指令)
+- Colocar las preguntas actuales y las más relacionadas en la siguiente página en el último (por el hecho de que hay diferencias)
+- El Ministerio Central se considera como la región de menor prioridad
+- 必須在中部放入信息时,在末尾重复关键点
 
 ```mermaid
 graph LR
-    subgraph Attention["Attention Distribution Across Context"]
+    subgraph Attention["上下文中的注意力分布（Attention Distribution Across Context）"]
         direction LR
-        P1["Position 0-20%\nHIGH attention\n(system prompt)"]
-        P2["Position 20-40%\nMODERATE"]
-        P3["Position 40-70%\nLOW attention\n(lost in middle)"]
-        P4["Position 70-90%\nMODERATE"]
-        P5["Position 90-100%\nHIGH attention\n(current query)"]
+        P1["位置 0-20%\n高注意力\n（系统提示词）"]
+        P2["位置 20-40%\n中等"]
+        P3["位置 40-70%\n低注意力\n（中间信息丢失）"]
+        P4["位置 70-90%\n中等"]
+        P5["位置 90-100%\n高注意力\n（当前查询）"]
     end
 
     style P1 fill:#51cf66,color:#000
@@ -87,54 +87,54 @@ graph LR
     style P5 fill:#51cf66,color:#000
 ```
 
-### Componentes del contexto
+### 上下文组件(Componentes de contexto)
 
-**System prompt**Claude Code utiliza aproximadamente 6.000 tokens para su mensaje de sistema, incluyendo las definiciones de herramientas e instrucciones de comportamiento. Manténlo apretado. Cada palabra en el mensaje de sistema se repite en cada llamada de API.
+**系统提示词（System prompt）**Se encuentra en el primer período, en el transcurso de tiempo mantenerse invariable. El código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código
 
-**Tool definitions**Cada herramienta añade 50-200 tokens (nombre, descripción, esquema de parámetros). 50 herramientas en 150 tokens cada uno es 7.500 tokens antes de que ocurra cualquier conversación. La selección de herramientas dinámicas - sólo incluyendo herramientas relevantes para la consulta actual - puede reducir esto en 60-80%.
+**工具定义（Tool definitions）**Cada herramienta aumenta 50-200 palabras (incluyendo sólo las herramientas relacionadas con las consultas anteriores) puede reducirse en un 60-80% (incluyendo las herramientas relacionadas con las consultas anteriores).
 
-**Retrieved context**La calidad de la recuperación determina directamente la calidad de la respuesta. La mala recuperación es peor que ninguna recuperación - llena la ventana con ruido y engaña activamente el modelo.
+**检索上下文（Retrieved context）**El contenido del archivo de la base de datos de velocidad, el resultado de búsqueda, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el contenido del archivo, el archivo, etc.
 
-**Conversation history**Una conversación de 50 vueltas a 200 tokens por turno es de 10.000 tokens de historia. La mayoría de ellos son irrelevantes para la consulta actual.
+**对话历史（Conversation history）**El número de usuarios que han respondido a las preguntas y preguntas de los asistentes ha aumentado en un total de 50 palabras, la mayoría de las cuales no tienen relación con las preguntas actuales.
 
-**Few-shot examples**Los ejemplos bien elegidos a menudo mejoran la calidad de la salida más que miles de tokens de instrucciones. Pero cuestan espacio.
+**少样本示例（Few-shot examples）**Exemplos de tres ejemplos seleccionados para aumentar la calidad de la salida, a menudo superan las instrucciones de miles de palabras, pero también ocupan espacio.
 
-**Generation budget**Si se llena la ventana a la capacidad, el modelo no tiene espacio para responder. Reserva al menos 2.000-4.000 tokens para la generación.
+**生成预算（Generation budget）**Para el modelo responder a los pre-reservados de palabras. Después de que la ventana se llene, el modelo no responde a los espacios.
 
-### Estrategias de compresión de contexto
+### 上下文 compresión estrategias de contexto)
 
-**History summarization**En lugar de mantener todos los turnos anteriores en forma literal, resume periódicamente la conversación. "Discutimos X, decidimos Y, y el usuario quiere Z" en 100 tokens reemplaza a 10 turnos que tomaron 2,000 tokens. ejecuta resumen cuando la historia excede un umbral (por ejemplo, 5,000 tokens).
+**历史摘要（History summarization）**Con 100 palabras  hemos discutido X, decidido Y, el usuario desea Z, sustituyendo a 10 ramas de 2.000 palabras , en lugar de mantener el mismo.
 
-**Relevance filtering**Si ha recuperado 10 trozos pero sólo 3 son relevantes, descarte los otros 7. Es mejor tener 3 trozos altamente relevantes que 10 mediocres.
+**相关性过滤（Relevance filtering）**Según la evaluación de los archivos de búsqueda presentados en la consulta, se desecha el archivo de búsqueda inferior al valor de la consulta. Si la consulta tiene 10 bloques pero sólo 3 bloques relacionados, se desecha otros 7 bloques.
 
-**Tool pruning**Una pregunta de código no necesita herramientas de calendario. Una pregunta de programación no necesita herramientas de sistema de archivos. Esto puede reducir las definiciones de herramientas de 8,000 tokens a 1,000.
+**工具裁剪（Tool pruning）**Por ejemplo, el código de código no necesita de un sistema de archivos.
 
-**Recursive summarization**En el caso de documentos muy largos, resumen en etapas. primero resumen cada sección, luego resumen los resúmenes. Un documento de 50 páginas se convierte en un resumen de 500 tokens que capta los puntos clave.
+**递归摘要（Recursive summarization）**Para el primer capítulo, el primer capítulo de la serie de artículos de la revista, el primer capítulo de la serie, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo capítulo, el segundo, se puede leer en el siguiente:
 
-### Sistemas de memoria
+### 记忆系统(Sistemas de memoria)
 
-La ingeniería de contexto abarca tres horizontes de tiempo.
+La obra se transcende a través de tres medidas de tiempo.
 
-**Short-term memory**Se almacena en la ventana de contexto directamente. crece con cada giro.
+**短期记忆（Short-term memory）**: current dialog, direct deposit on down文窗口, cada ronda de crecimiento, mediante resumen y corte de gestión.
 
-**Long-term memory**"El usuario prefiere TypeScript". "El proyecto utiliza PostgreSQL". Almacenado en una base de datos, recuperado al inicio de la sesión. Claude Code almacena esto en archivos CLAUDE.md. ChatGPT lo almacena en su función de memoria.
+**长期记忆（Long-term memory）**Por ejemplo, el usuario prefiere que el proyecto TypeScript use PostgreSQL, archivado en la base de datos, en el inicio de la conversación, y revisado.
 
-**Episodic memory**: interacciones específicas del pasado que podrían ser relevantes. "El martes pasado, desactivamos un problema similar en el módulo auth". Almacenado como embebidos, recuperado cuando la conversación actual coincide con un episodio anterior.
+**情景记忆（Episodic memory）**Por ejemplo, en el módulo de certificación hemos probado problemas similares en forma de almacenamiento, en el diálogo actual y en el contexto pasado.
 
 ```mermaid
 graph TD
-    subgraph Memory["Memory Architecture"]
+    subgraph Memory["记忆架构（Memory Architecture）"]
         direction TB
-        STM["Short-term Memory\n(current conversation)\nDirect in context window"]
-        LTM["Long-term Memory\n(facts, preferences)\nDB -> retrieved on session start"]
-        EM["Episodic Memory\n(past interactions)\nEmbeddings -> retrieved on similarity"]
+        STM["短期记忆（Short-term Memory）\n（当前对话）\n直接放入上下文窗口"]
+        LTM["长期记忆（Long-term Memory）\n（事实、偏好）\n数据库 -> 会话开始时检索"]
+        EM["情景记忆（Episodic Memory）\n（历史交互）\n嵌入 -> 按相似度检索"]
     end
 
-    Q["Current Query"] --> STM
+    Q["当前查询"] --> STM
     Q --> LTM
     Q --> EM
 
-    STM --> CW["Context Window"]
+    STM --> CW["上下文窗口"]
     LTM --> CW
     EM --> CW
 
@@ -144,28 +144,28 @@ graph TD
     style CW fill:#1a1a2e,stroke:#ffa500,color:#fff
 ```
 
-### Asamblea de contexto dinámico
+### 动态上下文组装(Asociación de contexto dinámico)
 
-La clave: las diferentes consultas necesitan un contexto diferente. Un sistema estático de instrucción + herramientas estáticas + historial estático es un desperdicio. Los mejores sistemas ensamblan dinámicamente el contexto por consulta.
+关键洞见是: diferentes consultas necesitan diferentes 上下文──静态系统提示词 + 静态工具 + 静态历史会造成浪费──最好的系统按查询动态组装上下文──
 
-1. Clasificar la intención de la consulta
-2. Seleccionar las herramientas pertinentes (no todas)
-3. Recoger los documentos pertinentes (no un conjunto fijo)
-4. Incluir los giros de historia relevantes (no toda la historia)
-5. Añadir ejemplos de algunas tomas que coincidan con el tipo de tarea
-6. Ordenar todo por importancia: crítico primero, importante último, opcional en el medio
+1. Sección de preguntas
+2. 选择相关工具 (no todas las herramientas)
+3. 检索相关文档(no es un conjunto fijo)
+4. 包含相关历史轮次(不是全部历史)
+5. 添加匹配任务类型的少样本示例
+6. 按重要性排序全部内容:关键的在最前,重要在最后,可选的在中间
 
-Esto es lo que separa una buena aplicación de IA de una gran. El modelo es el mismo. El contexto es el diferenciador.
+Esta es la diferencia entre una buena aplicación de IA y una aplicación superior. El modelo es el mismo, y la diferencia es la siguiente.
 
 ```figure
 lost-in-the-middle
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Contador de tokens
+### 第 1 步:词元计数器(Pase 1: Contador de tokens)
 
-No se puede presupuestar lo que no se puede medir. Construye un contador de tokens simple (aproximación utilizando la división del espacio en blanco, ya que el conteo exacto depende del tokenizer).
+无法测量就无法制定预算――构建简单词元计计器(con el uso de cifras de cálculo aproximadas, ya que el cálculo exacto depende de los cifras de cálculo)
 
 ```python
 import json
@@ -181,9 +181,9 @@ def count_tokens_json(obj):
     return count_tokens(json.dumps(obj))
 ```
 
-### Paso 2: Gestión de presupuesto de contexto
+### Sector de gestión de presupuesto (Step 2: Context Budget Manager)
 
-El eje ejecutivo de presupuesto rastrea cuántos tokens cada componente utiliza y impone límites.
+Este es un abstracto central. El administrador de presupuesto sigue la cantidad de palabras utilizadas por los componentes, y obliga a ejecutar la máxima.
 
 ```python
 class ContextBudget:
@@ -238,9 +238,9 @@ class ContextBudget:
         return "\n".join(lines)
 ```
 
-### Paso 3: Reordenamiento perdido en el medio
+### Paso 3: Reordenamiento perdido en medio)
 
-Implementar la estrategia de reordenamiento: los elementos más importantes se encuentran en primer lugar y en último lugar, los menos importantes en el medio.
+实现重排策略: los artículos más importantes se colocan en el primero y el último, los más no importantes se colocan en el medio.
 
 ```python
 def reorder_lost_in_middle(items, scores):
@@ -269,9 +269,9 @@ def score_relevance(query, documents):
     return scores
 ```
 
-### Paso 4: Compresor de historial de conversación
+### 第 4 步:对话历史压缩器(Pase 4: Compresor de historia de conversación)
 
-Resumiendo una vieja conversación se vuelve a reclamar el presupuesto de los tokens.
+总结旧对话轮次,释放词元预算──
 
 ```python
 class ConversationManager:
@@ -320,9 +320,9 @@ class ConversationManager:
         return count_tokens(self.get_context())
 ```
 
-### Paso 5: Selector de herramientas dinámicas
+### 第 5 步:动态工具选择器(Pase 5: Selector de herramientas dinámicas)
 
-Sólo incluye herramientas relevantes para la consulta actual. Clasifique la intención, luego filtre.
+Sólo contiene herramientas relacionadas con las consultas actuales.
 
 ```python
 TOOL_REGISTRY = {
@@ -415,9 +415,9 @@ def select_tools(query, token_budget=2000):
     return relevant, total_tokens
 ```
 
-### Paso 6: Línea de ensamblaje de contexto completo
+### 第 6 步:完整上下文组装流水线(Pase 6: Pipeline de ensamblaje completo en contexto)
 
-En una consulta, ensamble dinámicamente el contexto óptimo.
+连接所有组件──给定查询,动态组装最佳上下文──
 
 ```python
 class ContextEngine:
@@ -527,68 +527,68 @@ def run_demo():
     print(f"  (Most relevant at start and end, least relevant in middle)")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-### Contexto administrado por el arnés
+### 运行框架管理的上下文(Harga-Contexto administrado)
 
-Claude Code administra el contexto con un enfoque en capas. El prompt del sistema incluye reglas de comportamiento y definiciones de herramientas (~ 6K tokens). Cuando abre un archivo, su contenido se inyecta como contexto. Cuando busca, se agregan resultados. Se resumen los tiempos de conversación antiguos. CLAUDE.md proporciona memoria a largo plazo que persiste a través de las sesiones.
+Claude Code 分层管理上下文──系统提示词包含行为规则和工具定义──约6K词元)──打开文件时,其内容被注入上下文;搜索时,结果被加入;旧对话轮次被总结──CLAUDE.md 提供跨会话持久保存的长期记忆──
 
-La decisión clave de ingeniería: Claude Code no descarga toda su base de código en el contexto.
+La decisión clave de la ingeniería es: el código de Claude no se acumula en el texto siguiente, sino en los documentos relacionados a la búsqueda de la necesidad.
 
-### Carga de contexto dinámico
+### 动态上下文加载(Dynamic Context Carga)
 
-Cursor indexa toda su base de código en embebidos. Cuando escribe una consulta, recupera los archivos y bloques de código más relevantes utilizando similitud vectorial. Sólo esas piezas entran en la ventana de contexto. Una base de código de 500K líneas se comprime en los 5-10 bloques de código más relevantes.
+Cursor para toda la biblioteca de códigos genera índices de inserción. Después de la consulta de entrada, utiliza la similaridad de velocidad para buscar los bloques de códigos y archivos más relevantes, solo estos fragmentos entran en la ventana de abajo. 500K de la biblioteca de códigos se comprimen en los 5 a 10 bloques de códigos más relevantes.
 
-Este es el patrón: incrustar todo, recuperar a pedido, incluir sólo lo que importa.
+模式是: embed todo el contenido, según la demanda, sólo incluye el contenido importante.
 
-### Asistente de memoria a largo plazo
+### 助手长期记忆 (Asistente de memoria a largo plazo)
 
-ChatGPT almacena las preferencias y hechos del usuario como memoria a largo plazo. En cada inicio de conversación, se extraen recuerdos relevantes e incluyen en el aviso del sistema. "El usuario prefiere Python" cuesta 5 tokens pero guarda cientos de tokens de instrucciones repetidas a través de las conversaciones.
+ChatGPT permite que las preferencias y hechos de los usuarios se conserven a largo plazo. Cuando cada conversación comienza, busque los recuerdos relacionados y introduzca los comentarios en el sistema.
 
-### RAG como ingeniería de contexto
+### 作为上下文工程的 RAG(RAG como Ingeniería de Contexto)
 
-La generación de recuperación aumentada es la ingeniería de contexto formalizada. En lugar de llenar el conocimiento en los pesos del modelo (entrenamiento) o en el sistema de instrucción (contexto estático), se extraen los documentos relevantes en el momento de la consulta e inyectan en la ventana de contexto. Toda la línea de RAG -- fragmentación, incorporación, recuperación, re-ranqueamiento -- existe para resolver un problema: poner la información correcta en la ventana de contexto.
+检索增强生成(Retrieval-Augmented Generation,RAG) es un proyecto de ingeniería de formalización. No se trata de un proceso de inserción de conocimientos en el modelo.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-context-optimizer.md`-- un mensaje reutilizable que audita una estrategia de ensamblaje de contexto y recomienda optimizaciones. Alimenta su mensaje de sistema, el número de herramientas, el tiempo promedio del historial y la estrategia de recuperación, y identifica el desperdicio de tokens y sugiere mejoras.
+本课产 出  `outputs/prompt-context-optimizer.md`:: recopilable sugerencia palabra, utilizada en auditoría en la siguiente página: estrategia de montaje y recomendación de optimización. Introducción de la palabra, número de herramientas, longitud histórica media y estrategia de búsqueda.
 
-También produce `outputs/skill-context-engineering.md`-- un marco de decisión para diseñar líneas de ensamblaje de contexto basadas en el tipo de tarea, el tamaño de la ventana de contexto y el presupuesto de latencia.
+También se producirá`outputs/skill-context-engineering.md`En función del tipo de tarea, el marco de decisión de la ventana de la estructura de la línea de flujo de agua en el diseño de presupuesto de la estructura de la ventana de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la estructura de la
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un "detektor de desechos de tokens" a la clase ContextBudget. Debe marcar componentes que utilizan más del 30% del presupuesto y sugerir estrategias de compresión específicas para cada tipo de componente (resumir el historial, herramientas de poda, re-ranquear documentos).
+1. Para el contextoBudget 类添加词元浪费检测器──marcar el uso de más del 30% 预算组件, y para los componentes 类建议缩略 (→ resumen histórico, 工具剪, 文档重排序) ‖
 
-2. Implemente deduplicación semántica para el contexto recuperado. Si dos documentos recuperados son más del 80% similares (por superposición de palabras o similitud cosina de sus embebidos), mantenga solo el más alto.
+2. Si la similitud de dos archivos de búsqueda supera el 80% (en función de la similitud de los otros dos archivos), sólo se puede conservar una parte más alta del porcentaje.
 
-3. Construir una herramienta de "replay de contexto". Dado una transcripción de conversación, replay a través de ContextEngine y visualizar cómo cambia la asignación de presupuesto a su vez. Plot el uso de tokens por componente con el tiempo. Identificar el turno en el que el contexto comienza a comprimirse.
+3. 构建上下文回放 (Context replay) 工具──给定对话记录,通过 ContextEngine 回放, mostrar cómo el presupuesto se distribuye en cada turno de cambios── dibujar el uso de cada componente de palabras en la curva de tiempo, encontrar la manera de comenzar a comprimir en la siguiente ronda──
 
-4. Implemente un selector de herramientas basado en prioridades. En lugar de incluir/excluir binario, asigne a cada herramienta una puntuación de relevancia a la consulta actual. Incluya herramientas en orden de relevancia descendente hasta que el presupuesto de la herramienta se agote. Compara el rendimiento de la tarea con 5, 10, 20 y 50 herramientas incluidas.
+4.  Ejecutar una selección de herramientas basada en la prioridad.  No sólo realizar una selección de contenidos/exclusiones, sino calcular por cada herramienta el número de correlaciones con las consultas actuales.
 
-5. Construir un compresor de contexto multiestrategia. Implementar tres estrategias de compresión (truncado, resumen, extracción de oraciones clave) y compararlas en un conjunto de 20 documentos. Medir el compromiso entre la relación de compresión y la retención de información (¿contiene la versión comprimida la respuesta a la consulta?).
+5. 构建多策略上下文压缩机. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 构建多策略上下文压缩机. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 构建多策略上下文压缩机. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略. 实现三种压缩策略.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Context window | "How much the model can read" | The maximum number of tokens (input + output) the model processes in a single forward pass -- 400K for GPT-5, 200K (1M beta) for Claude Opus 4.7, 2M for Gemini 3 Pro |
-| Context engineering | "Advanced prompt engineering" | The discipline of deciding what goes into the context window, in what order, and at what priority -- encompasses retrieval, compression, tool selection, and memory management |
-| Lost-in-the-middle | "Models forget stuff in the middle" | Empirical finding that LLMs attend better to the beginning and end of context, with 10-20% accuracy drop for information placed in the middle |
-| Token budget | "How many tokens you have left" | An explicit allocation of context window capacity across components (system prompt, tools, history, retrieval, generation) with per-component limits |
-| Dynamic context | "Loading stuff on the fly" | Assembling the context window differently for each query based on intent classification, relevant tool selection, and retrieval results |
-| History summarization | "Compressing the conversation" | Replacing verbatim old conversation turns with a concise summary, reducing token cost while preserving key information |
-| Tool pruning | "Only including relevant tools" | Classifying query intent and only including tool definitions that match, reducing tool token cost by 60-80% |
-| Long-term memory | "Remembering across sessions" | Facts and preferences stored in a database and retrieved at session start -- CLAUDE.md, ChatGPT Memory, and similar systems |
-| Episodic memory | "Remembering specific past events" | Past interactions stored as embeddings and retrieved when the current query is similar to a past conversation |
-| Generation budget | "Room for the answer" | Tokens reserved for the model's output -- if the context fills the window completely, the model has no room to respond |
+| 上下文窗口（Context window） | “模型能读多少” | 模型单次前向传播处理的最大词元数（输入 + 输出）；GPT-5 为 400K，Claude Opus 4.7 为 200K（测试版 1M），Gemini 3 Pro 为 2M |
+| 上下文工程（Context engineering） | “高级提示词工程” | 决定上下文窗口放什么、按什么顺序和优先级放置的学科，涵盖检索、压缩、工具选择和记忆管理 |
+| 中间信息丢失（Lost-in-the-middle） | “模型忘记中间的内容” | 实证发现：LLM 更关注上下文开头和结尾，中部信息的准确率下降 10-20% |
+| 词元预算（Token budget） | “还剩多少词元” | 在组件（系统提示词、工具、历史、检索、生成）间明确分配窗口容量，并设置组件上限 |
+| 动态上下文（Dynamic context） | “即时加载内容” | 根据意图分类、相关工具选择和检索结果，为每个查询以不同方式组装上下文窗口 |
+| 历史摘要（History summarization） | “压缩对话” | 用简洁摘要替换旧对话原文，在保留关键信息的同时减少词元成本 |
+| 工具裁剪（Tool pruning） | “只放相关工具” | 分类查询意图，仅包含匹配的工具定义，降低 60-80% 工具词元成本 |
+| 长期记忆（Long-term memory） | “跨会话记住” | 存入数据库、在会话开始时检索的事实和偏好，如 CLAUDE.md、ChatGPT Memory 及类似系统 |
+| 情景记忆（Episodic memory） | “记住特定历史事件” | 将历史交互存为嵌入，在当前查询与过去对话相似时检索 |
+| 生成预算（Generation budget） | “留给答案的空间” | 为模型输出预留的词元；上下文占满窗口后，模型就没有回答空间 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Liu et al., 2023 -- "Lost in the Middle: How Language Models Use Long Contexts"](https://arxiv.org/abs/2307.03172)-- el estudio definitivo sobre la atención dependiente de la posición, que muestra que los modelos luchan con la información en medio de contextos largos
-- [Anthropic's Contextual Retrieval blog post](https://www.anthropic.com/news/contextual-retrieval)-- cómo Anthropic se acerca a la recuperación de piezas conscientes del contexto, reduciendo el fracaso de recuperación en un 49%
-- [Simon Willison's "Context Engineering"](https://simonwillison.net/2025/Jun/27/context-engineering/)-- la publicación del blog que nombró la disciplina y la distinguió de la ingeniería rápida
-- [LangChain documentation on RAG](https://python.langchain.com/docs/tutorials/rag/)-- implementación práctica de la generación aumentada mediante recuperación como patrón de ingeniería contextual
-- [Greg Kamradt's Needle in a Haystack test](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)-- el índice de referencia que reveló fallas de recuperación dependientes de la posición en todos los modelos principales
-- [Pope et al., "Efficiently Scaling Transformer Inference" (2022)](https://arxiv.org/abs/2211.05102)-- por qué la longitud del contexto impulsa la memoria y la latencia, y cómo KV cache, MQA, y GQA cambian el cálculo del presupuesto.
-- [Agrawal et al., "SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills" (2023)](https://arxiv.org/abs/2308.16369)-- las dos fases de inferencia que hacen que las instrucciones largas sean caras en TTFT pero baratas en TPOT; la verdad fundamental detrás de las compensaciones de empaquetado de contexto.
-- [Ainslie et al., "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints" (EMNLP 2023)](https://arxiv.org/abs/2305.13245)-- el papel de atención de consulta agrupada que corta memoria KV 8 veces en los decodificadores de producción sin pérdida de calidad.
+- [Liu 等，2023：《迷失在中间：语言模型如何使用长上下文》（Lost in the Middle: How Language Models Use Long Contexts）](https://arxiv.org/abs/2307.03172): sobre el estudio de la autoridad de la dependencia de la atención, que muestra que el modelo es difícil de procesar información en el contexto
+- [Anthropic 上下文检索博文（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval):Antropic  Cómo realizar un bloque de análisis de los conocimientos, el fracaso del análisis se reducirá en un 49%
+- [Simon Willison 的《上下文工程》（Context Engineering）](https://simonwillison.net/2025/Jun/27/context-engineering/)Por lo tanto, el nombre de este curso se distingue de la palabra "ingeniería" en el texto.
+- [LangChain 的 RAG 文档（Documentation on RAG）](https://python.langchain.com/docs/tutorials/rag/): se va a realizar la investigación de aumento de generación como la práctica de la modalidad de ingeniería de arriba abajo
+- [Greg Kamradt 的大海捞针测试（Needle in a Haystack test）](https://github.com/gkamradt/LLMTest_NeedleInAHaystack): revela que todos los modelos principales existen en una posición de base de la búsqueda de fracaso
+- [Pope 等：《高效扩展 Transformer 推理》（Efficiently Scaling Transformer Inference，2022）](https://arxiv.org/abs/2211.05102)Por ejemplo, el programa de trabajo de la Comisión de Educación, la Educación y la Educación (CEDEFOP) se centra en la elaboración de programas de formación y de formación en el ámbito de la educación y la educación.
+- [Agrawal 等：《SARATHI：通过分块预填充搭载解码实现高效 LLM 推理》（SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills，2023）](https://arxiv.org/abs/2308.16369)Las dos fases de la formulación de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulario de la formulación de un formulación de un formulario de la formulación de un formulación de un formulario de la formulación de un formulación de un formulario de la formulación de un formulación de un formulación de un formulario de la formulación de un formulación de un formulación de un formulación de un formulario de un formulario de la formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formulación de un formula
+- [Ainslie 等：《GQA：从多头检查点训练广义多查询 Transformer 模型》（GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints，EMNLP 2023）](https://arxiv.org/abs/2305.13245)En el caso de los sistemas de resolución de datos, la producción de KV se reducirá 8 veces.
