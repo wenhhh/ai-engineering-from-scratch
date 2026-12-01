@@ -1,101 +1,101 @@
 ---
 id: distributed-training
-title: DDP, FSDP, ZeRO and Pipeline Parallel
+title: DDP、FSDP、ZeRO 与流水线并行
 code: DF
-subtitle: Pick a parallelism, size the memory, wire the collectives and fix the hangs. PyTorch gloo on CPU.
+subtitle: 选择并行策略、估算显存、连接集合通信并排查挂起问题。CPU 上采用 PyTorch gloo。
 hue: 280
 sources: phases/10-llms-from-scratch/05-scaling-distributed, phases/10-llms-from-scratch/19-dualpipe-parallelism, phases/19-capstone-projects/48-distributed-fsdp-ddp, phases/19-capstone-projects/76-collective-ops-from-scratch, phases/19-capstone-projects/77-data-parallel-ddp, phases/19-capstone-projects/78-zero-parameter-sharding, phases/19-capstone-projects/79-pipeline-parallel
 source_hash: a601a24bdbc9c6e0
 ---
 
-## Four strategies side by side
+## 四种策略横向对比
 type: comparison
 span: 2
 from: phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md, phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md
 
-| Factor | DDP | FSDP or ZeRO-3 | Pipeline | Tensor parallel |
+| 维度 | DDP | FSDP 或 ZeRO-3 | 流水线并行 | 张量并行 |
 |---|---|---|---|---|
-| Splits | the batch | params, grads, optimizer | the model by layers | each weight matrix |
-| Per-GPU memory | full copy, no drop | 1/N of each state | one group of layers | a slice of each layer |
-| Traffic | all-reduce of gradients | all-gather per layer, reduce-scatter | activations at layer boundaries | all-reduce after each matmul |
-| Link | overlaps with compute | more than plain DP | low bandwidth, across nodes | NVLink inside a node |
-| Main cost | memory | gather every forward pass | pipeline bubbles | latency after every layer |
+| 切分对象 | 批次数据 | 参数、梯度、优化器 | 按层切分模型 | 每个权重矩阵 |
+| 单卡显存 | 完整副本，无减少 | 每份状态的 1/N | 一组网络层 | 每层的分片 |
+| 通信流量 | 梯度 all-reduce | 逐层 all-gather 与 reduce-scatter | 层边界的激活值 | 每次矩阵乘后 all-reduce |
+| 互联要求 | 与计算重叠 | 高于普通数据并行 | 跨节点低带宽 | 节点内 NVLink |
+| 主要开销 | 显存占用 | 每次前向都要聚合 | 流水线气泡 | 每层之后的延迟 |
 
-## Use each one when
+## 适用场景
 type: concepts
 from: phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md, phases/19-capstone-projects/78-zero-parameter-sharding/docs/en.md, phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md, phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md
 
-- **DDP**: the model fits on one device. The dataset does not.
-- **FSDP**: the model does not fit on one device either.
-- **ZeRO-1**: the default. Same bandwidth as DDP, memory drop linear in N.
-- **ZeRO-2 or ZeRO-3**: the parameter shard memory is also a problem.
-- **Tensor parallel**: inside a node. It needs fast inter-GPU links.
-- **Pipeline**: across nodes. Bandwidth needs are low.
-- **DualPipe**: EP-heavy MoE at multi-thousand GPU scale.
-- **DualPipeV**: dense or EP-light models. One parameter copy.
+- **DDP**: 模型放得进单卡，但数据集放不下。
+- **FSDP**: 模型也无法装入单张加速卡。
+- **ZeRO-1**: 默认选项。通信带宽与 DDP 相同，显存随 N 线性下降。
+- **ZeRO-2 或 ZeRO-3**: 参数分片显存也成为瓶颈时选用。
+- **张量并行**: 节点内使用，依赖高速 GPU 互联。
+- **流水线并行**: 跨节点扩展，带宽需求较低。
+- **DualPipe**: 千卡以上规模、专家并行（EP）繁重的 MoE 模型。
+- **DualPipeV**: 稠密模型或轻量 EP 模型，仅保留一份参数副本。
 
-## ZeRO stages
+## ZeRO 各阶段对比
 type: comparison
 span: 2
 from: phases/19-capstone-projects/78-zero-parameter-sharding/docs/en.md, phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md
 
-| Factor | DDP | ZeRO-1 | ZeRO-2 | ZeRO-3 |
+| 维度 | DDP | ZeRO-1 | ZeRO-2 | ZeRO-3 |
 |---|---|---|---|---|
-| Sharded | nothing | optimiser state | optim + grads | optim + grads + params |
-| Memory per rank | params + grads + optim | params + grads + optim/N | params + grads/N + optim/N | params/N + grads/N + optim/N |
-| Comm per step | 1x allreduce | 1x reduce_scatter + 1x allgather | 1x reduce_scatter + 1x allgather | allgather and reduce_scatter per layer |
-| Savings | none | ~4x reduction | ~8x reduction | ~Nx reduction |
-| PyTorch FSDP name | not listed | not listed | `ShardingStrategy.SHARD_GRAD_OP` | `FULL_SHARD` |
+| 分片内容 | 无 | 优化器状态 | 优化器 + 梯度 | 优化器 + 梯度 + 参数 |
+| 单 rank 显存 | 参数 + 梯度 + 优化器 | 参数 + 梯度 + 优化器/N | 参数 + 梯度/N + 优化器/N | 参数/N + 梯度/N + 优化器/N |
+| 单步通信 | 1 次 allreduce | 1 次 reduce_scatter + 1 次 allgather | 1 次 reduce_scatter + 1 次 allgather | 逐层 allgather 与 reduce_scatter |
+| 显存节省 | 无 | 约降至 1/4 | 约降至 1/8 | 约降至 1/N |
+| PyTorch FSDP 名称 | 未列出 | 未列出 | `ShardingStrategy.SHARD_GRAD_OP` | `FULL_SHARD` |
 
-## Memory numbers
+## 显存数字速查
 type: concepts
 from: phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md, phases/19-capstone-projects/78-zero-parameter-sharding/docs/en.md
 
-- **Adam states**: m and v in FP32. 70B x 4 bytes x 2 = 560GB.
-- **Vanilla, mixed precision**: 16P bytes per rank.
-- **ZeRO-1**: 4P + 12P/N bytes. At N=8 that is 5.5P, a 65% drop.
-- **FSDP, 70B on 8 GPUs**: 105 GB per GPU. Still over 80GB.
-- **Mixed precision, 7B**: 112 GB to 84 GB. Optimizer stays FP32.
-- **Effective batch size**: per_gpu_batch_size x N.
+- **Adam 状态**: FP32 的 m 与 v。70B x 4 字节 x 2 = 560GB。
+- **普通混合精度**: 每个 rank 需 16P 字节。
+- **ZeRO-1**: 4P + 12P/N 字节。N=8 时为 5.5P，减少 65%。
+- **70B 模型 8 卡 FSDP**: 每卡 105 GB，仍超过 80GB 显存。
+- **7B 混合精度**: 112 GB 降至 84 GB，优化器仍保持 FP32。
+- **有效批大小**: per_gpu_batch_size x N。
 
-## Pipeline schedules
+## 流水线调度对比
 type: comparison
 from: phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md, phases/10-llms-from-scratch/19-dualpipe-parallelism/code/main.py
 
-| Factor | 1F1B | Zero Bubble | DualPipe | DualPipeV |
+| 维度 | 1F1B | Zero Bubble | DualPipe | DualPipeV |
 |---|---|---|---|---|
-| Param copies | 1 | 1 | 2 | 1 |
-| Bubble vs micro-batches | grows | grows | constant | small growth |
-| Overlap | minimal | partial | full | partial |
-| Simulator | `bubble_1f1b` | `bubble_zero_bubble` | `bubble_dualpipe` | `bubble_dualpipev` |
+| 参数副本数 | 1 | 1 | 2 | 1 |
+| 气泡随微批变化 | 增长 | 增长 | 恒定 | 小幅增长 |
+| 计算通信重叠 | 极少 | 部分 | 完全 | 部分 |
+| 模拟器函数 | `bubble_1f1b` | `bubble_zero_bubble` | `bubble_dualpipe` | `bubble_dualpipev` |
 
-## Collectives
+## 集合通信操作
 type: comparison
 from: phases/19-capstone-projects/76-collective-ops-from-scratch/docs/en.md
 
-| Factor | Ring allreduce | Tree allreduce | Allgather | Reduce_scatter |
+| 维度 | Ring allreduce | Tree allreduce | Allgather | Reduce_scatter |
 |---|---|---|---|---|
-| Per-rank bytes | 2T(N-1)/N | T log2(N) | T(N-1)/N | T(N-1)/N |
-| Steps | 2(N-1) | 2 log2(N) | N-1 | N-1 |
-| Use when | large T | small T, high latency | ZeRO unshard | ZeRO gradient sharding |
-| Message size | above ~1 MB | below ~1 MB | any | any |
+| 单 rank 通信量 | 2T(N-1)/N | T log2(N) | T(N-1)/N | T(N-1)/N |
+| 通信步数 | 2(N-1) | 2 log2(N) | N-1 | N-1 |
+| 适用场景 | 大消息 T | 小消息 T、高延迟 | ZeRO 参数聚合 | ZeRO 梯度分片 |
+| 消息大小 | 约 1 MB 以上 | 约 1 MB 以下 | 任意 | 任意 |
 
-## Ring allreduce on a queue mesh
+## 队列网格上的 Ring Allreduce
 type: architecture
 from: phases/19-capstone-projects/76-collective-ops-from-scratch/docs/en.md, phases/19-capstone-projects/76-collective-ops-from-scratch/code/main.py
 
 ```arch
-node | r0 | 1,1 | rank 0 | owns chunk 0 | process
-node | r1 | 2,1 | rank 1 | owns chunk 1 | process
-node | r2 | 2,2 | rank 2 | owns chunk 2 | process
-node | r3 | 1,2 | rank 3 | owns chunk 3 | process
-edge | r0 | r1 | queue 0 to 1
-edge | r1 | r2 | queue 1 to 2
-edge | r2 | r3 | queue 2 to 3
-edge | r3 | r0 | queue 3 to 0
+node | r0 | 1,1 | rank 0 | 持有分片 0 | process
+node | r1 | 2,1 | rank 1 | 持有分片 1 | process
+node | r2 | 2,2 | rank 2 | 持有分片 2 | process
+node | r3 | 1,2 | rank 3 | 持有分片 3 | process
+edge | r0 | r1 | 队列 0->1
+edge | r1 | r2 | 队列 1->2
+edge | r2 | r3 | 队列 2->3
+edge | r3 | r0 | 队列 3->0
 ```
 
-## DDP worker loop
+## DDP 工作进程循环
 type: annotated-code
 lang: python
 from: phases/19-capstone-projects/77-data-parallel-ddp/code/main.py
@@ -103,88 +103,88 @@ from: phases/19-capstone-projects/77-data-parallel-ddp/code/main.py
 ```python
 dist.init_process_group(
     backend="gloo",
-    init_method=f"file://{init_file}",  # file rendezvous
+    init_method=f"file://{init_file}",  # 文件集合点
     rank=rank,
     world_size=world_size,
 )
-torch.manual_seed(SEED)  # same init on every rank
-ddp = DistributedDataParallel(model, world_size=world_size)  # broadcasts params
+torch.manual_seed(SEED)  # 各 rank 保持相同初始化
+ddp = DistributedDataParallel(model, world_size=world_size)  # 广播参数
 for step in range(steps):
-    offset = step * world_size * batch + rank * batch  # own slice
+    offset = step * world_size * batch + rank * batch  # 当前进程的数据切片
     optim.zero_grad(set_to_none=True)
     loss.backward()
-    ddp.sync_grads()  # all_reduce SUM, then div_ by world_size
+    ddp.sync_grads()  # all_reduce SUM，再除以 world_size
     optim.step()
 ```
 
-## Collective calls
+## 集合通信调用
 type: task-table
 span: 2
 from: phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md, phases/19-capstone-projects/77-data-parallel-ddp/code/main.py, phases/19-capstone-projects/78-zero-parameter-sharding/code/main.py, phases/19-capstone-projects/79-pipeline-parallel/code/main.py, phases/19-capstone-projects/77-data-parallel-ddp/docs/en.md
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Set the rendezvous port | `os.environ["MASTER_PORT"] = str(port)` |
-| Start a CPU group | `dist.init_process_group(backend="gloo", rank=rank, world_size=world_size)` |
-| Same params on all ranks | `dist.broadcast(p.data, src=0)` |
-| Sum gradients | `dist.all_reduce(p.grad.data, op=dist.ReduceOp.SUM)` |
-| Mean gradients | `p.grad.data.div_(world_size)` |
-| ZeRO-1 gradient shard | `dist.reduce_scatter(local_grad, chunks, op=dist.ReduceOp.SUM)` |
-| ZeRO-1 params back | `dist.all_gather(gathered, self.master_shard)` |
-| GPipe bubble | `bubble_fraction(num_stages, num_microbatches)` |
+| 设置集合点端口 | `os.environ["MASTER_PORT"] = str(port)` |
+| 启动 CPU 进程组 | `dist.init_process_group(backend="gloo", rank=rank, world_size=world_size)` |
+| 同步所有 rank 的初始参数 | `dist.broadcast(p.data, src=0)` |
+| 梯度求和 | `dist.all_reduce(p.grad.data, op=dist.ReduceOp.SUM)` |
+| 梯度求均值 | `p.grad.data.div_(world_size)` |
+| ZeRO-1 梯度归约分片 | `dist.reduce_scatter(local_grad, chunks, op=dist.ReduceOp.SUM)` |
+| ZeRO-1 聚合参数分片 | `dist.all_gather(gathered, self.master_shard)` |
+| 计算 GPipe 气泡率 | `bubble_fraction(num_stages, num_microbatches)` |
 
-## Run the lessons
+## 运行课程示例
 type: command-table
 from: phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md, phases/19-capstone-projects/48-distributed-fsdp-ddp/code/main.py, phases/19-capstone-projects/76-collective-ops-from-scratch/docs/en.md, phases/19-capstone-projects/77-data-parallel-ddp/docs/en.md, phases/19-capstone-projects/78-zero-parameter-sharding/docs/en.md, phases/19-capstone-projects/79-pipeline-parallel/docs/en.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 code/main.py` | Lesson 48: two gloo ranks, writes `outputs/ddp-demo.json` |
-| `--world-size 4` | Lesson 48: four ranks. Param spread stays under 1e-3 |
-| `--no-write` | Lesson 48: skip the JSON file |
-| `python3 code/main.py` | Lesson 76: queue mesh against gloo, byte counter |
-| `python3 code/main.py` | Lesson 77: single process against DDP on 4 ranks |
-| `python3 code/main.py` | Lesson 78: loss and the ZeRO-1 memory table |
-| `python3 code/main.py` | Lesson 79: Gantt chart and bubble percentage |
+| `python3 code/main.py` | 第 48 课：2 个 gloo rank，写入 `outputs/ddp-demo.json` |
+| `--world-size 4` | 第 48 课：4 个 rank，参数偏差小于 1e-3 |
+| `--no-write` | 第 48 课：跳过写入 JSON 文件 |
+| `python3 code/main.py` | 第 76 课：队列网格对比 gloo 与字节计数 |
+| `python3 code/main.py` | 第 77 课：单进程对比 4 rank DDP |
+| `python3 code/main.py` | 第 78 课：损失与 ZeRO-1 显存对比表 |
+| `python3 code/main.py` | 第 79 课：甘特图与流水线气泡百分比 |
 
-## Defaults in the code
+## 代码默认值
 type: defaults
 from: phases/19-capstone-projects/48-distributed-fsdp-ddp/code/main.py, phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md, phases/19-capstone-projects/76-collective-ops-from-scratch/code/main.py, phases/19-capstone-projects/76-collective-ops-from-scratch/docs/en.md, phases/19-capstone-projects/79-pipeline-parallel/code/main.py
 
-| Setting | Default | Note |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `--world-size` | 2 | Lesson 48 ranks |
-| `--backend` | `gloo` | Use `nccl` on GPUs |
-| `--num-steps` | 6 | Lesson 48 training steps |
-| `--batch-size` | 8 | Per rank |
-| `RECV_TIMEOUT_S` | 30.0 | Queue mesh receive deadline |
-| DDP bucket size | 25 MB | One allreduce per bucket |
-| `NUM_STAGES` | 4 | Lesson 79 pipeline |
-| `NUM_MICROBATCHES` | 8 | Lesson 79 pipeline |
+| `--world-size` | 2 | 第 48 课进程数 |
+| `--backend` | `gloo` | GPU 上改用 `nccl` |
+| `--num-steps` | 6 | 第 48 课训练步数 |
+| `--batch-size` | 8 | 每个 rank 的批大小 |
+| `RECV_TIMEOUT_S` | 30.0 | 队列网格接收超时时间 |
+| DDP 分桶大小 | 25 MB | 每个桶执行一次 allreduce |
+| `NUM_STAGES` | 4 | 第 79 课流水线阶段数 |
+| `NUM_MICROBATCHES` | 8 | 第 79 课微批数量 |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/19-capstone-projects/48-distributed-fsdp-ddp/docs/en.md, phases/19-capstone-projects/77-data-parallel-ddp/docs/en.md, phases/19-capstone-projects/79-pipeline-parallel/docs/en.md, phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md
 
-| Symptom | Cause | Fix |
+| 症状 | 原因 | 解决方法 |
 |---|---|---|
-| Ranks diverge from step one | Each rank uses its own init | `dist.broadcast(tensor, src=0)` at construction |
-| All ranks see the same batches | One shared seed for shuffling | `torch.manual_seed(seed + rank)` for shuffling |
-| Allreduce deadlocks | Skipped params have no gradient | `find_unused_parameters=True` |
-| Accumulation is slow | Allreduce on every microbatch | Wrap microbatches in `no_sync()` |
-| LR breaks when N changes | SUM without the division | Divide by world_size |
-| Pipeline hangs on the wire | Every stage sends before receive | Even ranks send first, odd ranks receive first |
-| One stage gates every cycle | Stages split by parameter count | Equalise FLOPs per stage |
-| 70B FSDP over 80GB on 8 GPUs | 105 GB per GPU | 16 GPUs or activation checkpointing |
+| 各 rank 从第一步即发散 | 每个 rank 各自随机初始化 | 构造时执行 `dist.broadcast(tensor, src=0)` |
+| 所有 rank 看到相同批次 | 数据洗牌共用同一种子 | 洗牌时使用 `torch.manual_seed(seed + rank)` |
+| Allreduce 发生死锁 | 被跳过的参数没有梯度 | 设置 `find_unused_parameters=True` |
+| 梯度累积训练变慢 | 每个微批都触发 allreduce | 将微批包裹在 `no_sync()` 中 |
+| N 变化后学习率失效 | 仅求和未除以进程数 | 梯度总和除以 `world_size` |
+| 流水线通信挂起 | 所有阶段先发送再接收 | 偶数 rank 先发后收，奇数 rank 先收后发 |
+| 某一阶段拖慢整轮周期 | 按参数量均分阶段 | 按各阶段 FLOPs 均衡切分 |
+| 8 卡 80GB 跑 70B FSDP 溢出 | 每卡需要 105 GB | 扩至 16 卡或启用激活重计算 |
 
-## Q&A
+## 问答
 type: qa
 from: phases/19-capstone-projects/77-data-parallel-ddp/docs/en.md, phases/10-llms-from-scratch/05-scaling-distributed/docs/en.md, phases/19-capstone-projects/79-pipeline-parallel/docs/en.md, phases/19-capstone-projects/78-zero-parameter-sharding/docs/en.md, phases/10-llms-from-scratch/19-dualpipe-parallelism/docs/en.md
 
-- **Why mean and not sum?** An LR tuned at one rank then works at four ranks.
-- **Does mixed precision halve memory?** No. It saves about 25%.
-- **GPipe bubble at M=8, N=4?** 27%. At M=64, N=4 it is 4.5%.
-- **GPipe or 1F1B?** Same bubble. 1F1B bounds activation memory.
-- **Why reduce_scatter in ZeRO?** Each rank gets only its own shard sum.
-- **Is ZeRO-3 the same as FSDP?** Yes. The mechanism is the same.
-- **DualPipe under 1k GPUs?** Overkill. Bubbles are a small share of cost.
+- **为什么求均值而不直接求和？** 单卡调好的学习率可直接沿用到四卡。
+- **混合精度能让显存减半吗？** 不能，大约节省 25%。
+- **M=8, N=4 时 GPipe 气泡多大？** 27%。当 M=64, N=4 时降至 4.5%。
+- **GPipe 还是 1F1B？** 二者气泡比例相同，1F1B 可限制激活显存上限。
+- **为什么 ZeRO 使用 reduce_scatter？** 每个 rank 只需拿回属于自己分片的求和结果。
+- **ZeRO-3 和 FSDP 是一样的吗？** 是的，二者底层机制相同。
+- **不足千卡有必要用 DualPipe 吗？** 大材小用，此时气泡占总开销的比例很小。

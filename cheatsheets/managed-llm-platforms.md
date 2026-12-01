@@ -1,145 +1,145 @@
 ---
 id: managed-llm-platforms
-title: Managed Platforms and Self-Hosting Compared
+title: 托管平台与自托管对比
 code: MN
-subtitle: Pick a hyperscaler, an inference platform or a self-hosted engine. Price it, size it, cut cold starts.
+subtitle: 选择超大规模云厂商、推理平台或自托管引擎。计算成本、评估容量并缩短冷启动时间。
 hue: 28
 sources: phases/17-infrastructure-and-production/01-managed-llm-platforms, phases/17-infrastructure-and-production/02-inference-platform-economics, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 source_hash: 989d353d0e149310
 ---
 
-## Three hyperscalers side by side
+## 三大超大规模云厂商对比
 type: comparison
 span: 2
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms
 
-| Factor | Bedrock | Azure OpenAI | Vertex AI |
+| 维度 | Bedrock | Azure OpenAI | Vertex AI |
 |---|---|---|---|
-| Strategy | Model marketplace | Exclusive OpenAI models | Gemini first |
-| Catalog | Claude, Llama, Titan, Mistral, Cohere | GPT, o-series, DALL·E, Whisper | Gemini plus Model Garden |
-| Median TTFT | ~75 ms on-demand | ~50 ms with PTUs | 60 ms in `main.py` |
-| Dedicated capacity | Provisioned Throughput, $21-$50/hr | PTU, up to 70% savings | Per Gemini SKU |
-| Break-even | About half peak utilization | ~40-60% sustained utilization | Less publicly advertised |
-| Cost attribution | Application Inference Profiles | Scopes, tags, PTU reservations | Project per team, BigQuery export |
-| Compliance | BAAs, VPC endpoints, guardrails | HIPAA, SOC 2, ISO 27001 | HIPAA, GDPR, residency per region |
+| 策略 | 多模型市场 | OpenAI 模型独占 | Gemini 优先 |
+| 模型目录 | Claude、Llama、Titan、Mistral、Cohere | GPT、o 系列、DALL·E、Whisper | Gemini 加上 Model Garden |
+| 中位 TTFT | 按需约 75 ms | 使用 PTU 约 50 ms | `main.py` 中设为 60 ms |
+| 专用容量 | Provisioned Throughput，$21-$50/小时 | PTU，最高可省 70% | 按 Gemini SKU 划分 |
+| 盈亏平衡点 | 约为峰值利用率的半数 | ~40-60% 持续利用率 | 较少公开标注 |
+| 成本归因 | Application Inference Profiles | 作用域、标签、PTU 预留 | 每团队独立项目，导出 BigQuery |
+| 合规保障 | BAA、VPC 端点、护栏 | HIPAA、SOC 2、ISO 27001 | HIPAA、GDPR、按区域驻留 |
 
-## Inference platforms side by side
+## 推理平台横向对比
 type: comparison
 span: 2
 from: phases/17-infrastructure-and-production/02-inference-platform-economics
 
-| Factor | Fireworks | Together | Baseten | Modal |
+| 维度 | Fireworks | Together | Baseten | Modal |
 |---|---|---|---|---|
-| Optimizes | Latency | Catalog breadth | Enterprise polish | Python-native DX |
-| Billing | Per token | Per token | Per minute | Per second |
-| Rate in `main.py` | $0.90/M output | $0.88/M output | $0.55/min | $0.48/min |
-| Reserved floor | None | None | 1440 min/day | 60 min/day |
-| Cold start in `main.py` | 1.5 s | 2.0 s | 5.0 s | 2.5 s |
-| Key fact | Batch tier ~50% of serverless | 200+ models | Truss, SOC 2 Type II | `@modal.function(gpu="A100")` |
+| 优化重点 | 低延迟 | 模型目录广度 | 企业级完备度 | Python 原生开发体验 |
+| 计费方式 | 按 token | 按 token | 按分钟 | 按秒 |
+| `main.py` 费率 | $0.90/百万输出 | $0.88/百万输出 | $0.55/分钟 | $0.48/分钟 |
+| 预留保底 | 无 | 无 | 1440 分钟/天 | 60 分钟/天 |
+| `main.py` 冷启动 | 1.5 s | 2.0 s | 5.0 s | 2.5 s |
+| 关键特性 | 批处理层约为按量价 50% | 200+ 个模型 | Truss，SOC 2 Type II | `@modal.function(gpu="A100")` |
 
-## Use a hyperscaler when
+## 何时选用超大规模云厂商
 type: concepts
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms
 
-- **Bedrock**: you need Claude, Llama and others behind one API and one IAM surface.
-- **Bedrock**: you need cost per team, product or feature with no post-processing.
-- **Azure OpenAI**: you need GPT models and TTFT P99 under 100 ms on PTUs.
-- **Vertex AI**: you need 1M-token Gemini context or multimodal input.
-- **Two providers**: every product-critical call runs on two hyperscalers.
-- **Common pair**: Claude from Bedrock, GPT from Azure OpenAI, one gateway.
+- **Bedrock**: 需要在单一 API 与同一套 IAM 权限面背后调用 Claude、Llama 等多种模型。
+- **Bedrock**: 需要按团队、产品或功能分摊成本且无需事后拆账处理。
+- **Azure OpenAI**: 需要 GPT 模型且借助 PTU 将 P99 TTFT 压在 100 ms 以下。
+- **Vertex AI**: 需要 1M-token Gemini 长上下文或多模态输入能力。
+- **双供应商策略**: 所有产品关键调用都在两家超大规模云厂商上同时运行。
+- **常见组合**: Bedrock 调 Claude，Azure OpenAI 调 GPT，前置统一网关。
 
-## Use a platform or self-host when
+## 何时选用推理平台或自托管
 type: concepts
 from: phases/17-infrastructure-and-production/02-inference-platform-economics, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 
-- **Custom silicon**: latency is critical. Groq is the pick for voice agents.
-- **Fireworks**: you need low latency and LoRA at the base model rate.
-- **Together**: you need new open models within days of release.
-- **Baseten**: you need a fine-tuned model, dedicated GPUs, SOC 2 and HIPAA.
-- **Modal**: your team writes Python and wants per-second billing.
-- **Replicate**: you serve image, video and audio models per prediction.
-- **Anyscale**: inference is one node in a larger Ray graph.
-- **Self-host**: data residency, custom fine-tune, cost at scale or no hosted model.
+- **专用芯片**: 延迟决定成败时使用；语音智能体首选 Groq。
+- **Fireworks**: 需要低延迟，并希望以基座模型单价运行 LoRA 微调模型。
+- **Together**: 需要在新开源模型发布数天内即刻接入使用。
+- **Baseten**: 需要托管微调模型、专用 GPU 及 SOC 2 / HIPAA 合规。
+- **Modal**: 团队以 Python 为主力，并希望按秒计费。
+- **Replicate**: 按单次预测计费运行图像、视频与音频模型。
+- **Anyscale**: 推理只是大型 Ray 计算图中的一个节点。
+- **自托管**: 因数据驻留、定制微调、规模降本或无可用托管模型而自行部署。
 
-## Pick a self-hosted engine
+## 选择自托管推理引擎
 type: flow
 from: phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 
-1. **Hardware CPU**: use llama.cpp. No other engine is competitive on CPU.
-2. **Hardware AMD**: use vLLM with ROCm. TRT-LLM is NVIDIA-locked.
-3. **Hardware Blackwell**: TRT-LLM leads on B200/GB200. vLLM and SGLang follow.
-4. **Scale 1 user**: use Ollama. One command, first token in seconds.
-5. **Scale 10-100 users**: use vLLM on a single GPU.
-6. **Scale 100-10k users**: use vLLM production-stack or SGLang.
-7. **Workload agentic or prefix heavy**: use SGLang RadixAttention.
-8. **Pipeline**: dev Ollama, staging llama.cpp, prod vLLM. Convert GGUF to safetensors.
+1. **CPU 硬件**: 选用 llama.cpp，CPU 场景下没有其他引擎具备竞争力。
+2. **AMD 硬件**: 选用搭配 ROCm 的 vLLM；TRT-LLM 绑定 NVIDIA。
+3. **Blackwell 硬件**: B200/GB200 上 TRT-LLM 领先，vLLM 与 SGLang 紧随其后。
+4. **1 用户规模**: 选用 Ollama，一条命令即可在数秒内吐出首个 token。
+5. **10-100 用户规模**: 在单张 GPU 上部署 vLLM。
+6. **100-10k 用户规模**: 使用 vLLM production-stack 或 SGLang。
+7. **智能体或长前缀负载**: 选用支持 RadixAttention 的 SGLang。
+8. **流转链路**: 开发用 Ollama、预发用 llama.cpp、生产用 vLLM；将 GGUF 转为 safetensors。
 
-## Cold start of a 70B model (seconds)
+## 70B 模型冷启动耗时（秒）
 type: comparison
 span: 2
 from: phases/17-infrastructure-and-production/10-cold-start-mitigation
 
-| Phase | Raw | Pre-seeded image | Model streamer | GPU snapshot |
+| 阶段 | 原始冷启动 | 预制镜像 | 模型流式加载 | GPU 快照 |
 |---|---|---|---|---|
-| node provision | 50.0 | 50.0 | 50.0 | 0.5 |
-| image pull | 180.0 | 0.0 | 180.0 | 0.0 |
-| weights to HBM | 75.0 | 75.0 | 35.0 | 0.0 |
-| engine init | 20.0 | 20.0 | 20.0 | 2.0 |
-| first forward | 3.0 | 3.0 | 3.0 | 0.5 |
-| Tool | none | Bottlerocket, `EC2NodeClass` | Run:ai Model Streamer | Modal checkpoints |
-| Gain | 328s total | 2-4 minutes saved | ~2x weight-load speedup | 10x faster restart |
+| 节点拉起 | 50.0 | 50.0 | 50.0 | 0.5 |
+| 镜像拉取 | 180.0 | 0.0 | 180.0 | 0.0 |
+| 权重载入 HBM | 75.0 | 75.0 | 35.0 | 0.0 |
+| 引擎初始化 | 20.0 | 20.0 | 20.0 | 2.0 |
+| 首次前向推理 | 3.0 | 3.0 | 3.0 | 0.5 |
+| 工具 | 无 | Bottlerocket、`EC2NodeClass` | Run:ai Model Streamer | Modal checkpoints |
+| 收益 | 共 328s | 节省 2-4 分钟 | 权重加载提速 ~2x | 重启提速 10x |
 
-## Run the models in code
+## 在代码中运行模型对比
 type: task-table
 span: 2
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms/code/main.py, phases/17-infrastructure-and-production/02-inference-platform-economics/code/main.py, phases/17-infrastructure-and-production/10-cold-start-mitigation/code/main.py, phases/17-infrastructure-and-production/28-self-hosted-serving-selection/code/main.py
 
-| Task | Code |
+| 任务 | 代码 |
 |---|---|
-| Cost and TTFT per hyperscaler | `simulate(tokens_in_per_day, tokens_out_per_day, sla_ttft_ms, use_ptu)` |
-| Azure PTU break-even sweep | `break_even_demo()` |
-| Cost of the two-provider minimum | `lock_in_cost()` |
-| Cost per day for one vendor | `cost_per_day(v, tokens_per_day, predictions_per_day)` |
-| Per-token vs per-minute sweep | `utilization_breakeven()` |
-| Cold start for a mitigation stack | `total_for_stack({"pre_seeded", "streamer"})` |
-| Warm pool break-even | `warm_pool_break_even(gpu_hourly=4.50, cold_seconds=328, sla_tolerated_drops_per_day=5)` |
-| Engine for hardware, scale, workload | `pick_engine(hardware, scale, workload)` |
+| 计算各云厂商成本与 TTFT | `simulate(tokens_in_per_day, tokens_out_per_day, sla_ttft_ms, use_ptu)` |
+| Azure PTU 盈亏平衡扫描 | `break_even_demo()` |
+| 双供应商最低锁定成本 | `lock_in_cost()` |
+| 单一平台每日成本 | `cost_per_day(v, tokens_per_day, predictions_per_day)` |
+| 按 token 与按分钟盈亏平衡扫描 | `utilization_breakeven()` |
+| 组合优化方案的冷启动耗时 | `total_for_stack({"pre_seeded", "streamer"})` |
+| 温热池（Warm pool）盈亏平衡 | `warm_pool_break_even(gpu_hourly=4.50, cold_seconds=328, sla_tolerated_drops_per_day=5)` |
+| 按硬件/规模/负载选引擎 | `pick_engine(hardware, scale, workload)` |
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 修复方法 |
 |---|---|---|
-| P99 TTFT misses 100 ms on-demand | Shared capacity competes with other traffic | Buy PTUs or Provisioned Throughput |
-| PTU bill high at low traffic | You pay for the reservation when idle | Reserve only at ~40-60% sustained utilization |
-| Bedrock bill up 4x, same traffic | No per-feature attribution | Route calls through Application Inference Profiles |
-| No per-request cost on Azure | Tags come from resource groups | Application Insights custom metrics or gateway headers |
-| Product down in a provider outage | Single-vendor lock-in | Two-provider minimum behind one gateway |
-| First token takes 3-8 minutes | Raw 70B cold start after scale to zero | Stack pre-seeded image, streamer, snapshot |
-| Snapshot restore fails on new node | Snapshots are per GPU topology | Re-checkpoint on the new SKU |
-| New project picks TGI | Maintenance mode since Dec 11, 2025 | Default to vLLM or SGLang |
+| 按需模式下 P99 TTFT 无法满足 100 ms | 共享容量与其他租户流量竞争 | 购买 PTU 或 Provisioned Throughput |
+| 低流量时 PTU 账单过高 | 空闲时段仍需为预留容量付费 | 仅在持续利用率达到 ~40-60% 时预留 |
+| 相同流量下 Bedrock 账单暴涨 4 倍 | 缺少按功能维度的成本归因 | 通过 Application Inference Profiles 路由调用 |
+| Azure 无法统计单次请求成本 | 标签仅作用于资源组级别 | 使用 Application Insights 自定义指标或网关请求头 |
+| 某厂商故障导致产品全线宕机 | 单一供应商锁定 | 在统一网关后配置双供应商最低冗余 |
+| 缩容至零后首字耗时达 3-8 分钟 | 70B 模型的原始冷启动开销 | 叠加预制镜像、流式加载与 GPU 快照 |
+| 新节点恢复快照失败 | GPU 快照与特定 GPU 拓扑绑定 | 在新 SKU 上重新生成检查点 |
+| 新项目仍选用 TGI | 已于 2025 年 12 月 11 日进入维护模式 | 默认选用 vLLM 或 SGLang |
 
-## Q&A
+## 常见问答
 type: qa
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms, phases/17-infrastructure-and-production/02-inference-platform-economics, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 
-- **Why is Bedrock ~25 ms slower?** Shared on-demand capacity. Azure PTUs reserve GPUs for your tenant.
-- **When does per-minute beat per-token?** The docs say above ~30% sustained utilization. `main.py` says ~60-70% under reserved-minute billing.
-- **When is a warm pool mandatory?** Typically at TTFT P99 < 60s on a 70B+ model.
-- **What does a warm pool cost?** Five products with one warm replica use 3,600 GPU-hours/month.
-- **Why does live migration move tokens?** Input is KB. KV cache is GB. Recompute is cheaper.
-- **Why not Ollama in production?** 15-30% slower than llama.cpp, 3x gap under prod load.
+- **为什么 Bedrock 慢约 25 ms？** 因为采用共享按需容量，而 Azure PTU 为当前租户预留专用 GPU。
+- **何时按分钟计费优于按 token 计费？** 文档指出持续利用率超过 ~30%；`main.py` 在按预留分钟计费模型下算出约为 ~60-70%。
+- **何时必须维持温热池（warm pool）？** 70B+ 模型要求 TTFT P99 < 60s 时通常不可或缺。
+- **维持温热池的成本有多高？** 五条产品线各保留一个温热副本，每月就会消耗 3,600 GPU 小时。
+- **为什么在线迁移只搬运 token 而不搬 KV？** 输入文本仅几 KB，而 KV 缓存高达数 GB，重算成本更低。
+- **为什么生产环境不推荐 Ollama？** 它比 llama.cpp 慢 15-30%，高并发生产负载下差距可达 3 倍。
 
-## Glossary
+## 术语表
 type: glossary
 from: phases/17-infrastructure-and-production/01-managed-llm-platforms, phases/17-infrastructure-and-production/02-inference-platform-economics, phases/17-infrastructure-and-production/10-cold-start-mitigation, phases/17-infrastructure-and-production/28-self-hosted-serving-selection
 
-- **PTU**: Provisioned Throughput Unit. Reserved inference GPUs, priced per hour.
-- **BAA**: Business Associate Agreement. Required for PHI. All three provide it.
-- **Application Inference Profile**: tagged Bedrock profile with cost per profile in CloudWatch.
-- **Truss**: Baseten manifest for dependencies, secrets and serving config.
-- **FireAttention**: Fireworks custom attention kernel.
-- **RayTurbo**: Anyscale proprietary inference engine on Ray.
-- **min_workers**: serverless keep-alive count. `min_workers=1` is a warm pool.
-- **GGUF**: llama.cpp weight format with bundled K-quant variants.
+- **PTU**: 预置吞吐量单元（Provisioned Throughput Unit），按小时计费的预留推理 GPU。
+- **BAA**: 商业伙伴协议（Business Associate Agreement），处理受保护健康信息（PHI）所必需，三家云厂商均提供。
+- **Application Inference Profile**: 带标签的 Bedrock 配置档案，可在 CloudWatch 中按档案统计成本。
+- **Truss**: Baseten 的模型声明清单，用于定义依赖、密钥与服务配置。
+- **FireAttention**: Fireworks 自研的高性能注意力内核。
+- **RayTurbo**: Anyscale 在 Ray 之上构建的专有推理引擎。
+- **min_workers**: 无服务器平台保活实例数；`min_workers=1` 即相当于温热池。
+- **GGUF**: llama.cpp 的权重文件格式，内置多种 K-quant 量化变体。
