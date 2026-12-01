@@ -248,29 +248,29 @@
       return el('li', {}, [
         el('a', { href: lessonHref(lesson.path) }, [
           el('span', { className: 'lp-week-title', text: lesson.title }),
-          el('span', { className: 'lp-week-min', text: lesson.minutes + ' min' })
+          el('span', { className: 'lp-week-min', text: lesson.minutes + ' 分钟' })
         ]),
         el('p', { text: lesson.why })
       ]);
     }));
     body.appendChild(el('div', { className: 'lp-first' }, [
       el('a', { className: 'lp-primary', href: lessonHref(first.path) + '&playground=1' }, [
-        el('span', { className: 'lp-primary-label', text: 'Run your first lesson' }),
+        el('span', { className: 'lp-primary-label', text: '运行你的第一节课' }),
         el('strong', { text: first.title })
       ]),
-      el('p', { className: 'lp-first-note', text: 'The code runs right in your browser. Nothing to install, no account.' })
+      el('p', { className: 'lp-first-note', text: '代码直接在浏览器中运行，无需安装环境或登录账号。' })
     ]));
-    body.appendChild(el('h3', { text: 'Your first week' }));
+    body.appendChild(el('h3', { text: '你的第一周' }));
     body.appendChild(list);
     body.appendChild(el('p', { className: 'lp-aside' }, [
-      'New to Python? Start with ',
+      '还不熟悉 Python？可以先看：',
       el('a', { href: lessonHref(Start.PYTHON_PREP.path), text: Start.PYTHON_PREP.title }),
-      ' (' + Start.PYTHON_PREP.minutes + ' min). ' + Start.PYTHON_PREP.why
+      '（约 ' + Start.PYTHON_PREP.minutes + ' 分钟）。' + Start.PYTHON_PREP.why
     ]));
     body.appendChild(el('p', { className: 'lp-aside' }, [
-      'Setting up your computer comes later, only when a lesson needs it: ',
+      '配置本地电脑环境可以稍后再做，等到课程确实需要时再参考：',
       el('a', { href: lessonHref(Start.SETUP.path), text: Start.SETUP.title }),
-      '.'
+      '。'
     ]));
   }
 
@@ -283,16 +283,16 @@
     plan.hidden = false;
     var first = goal.lessons[0];
     plan.appendChild(el('a', { className: 'lp-primary', href: lessonHref(first) }, [
-      el('span', { className: 'lp-primary-label', text: 'Start here' }),
+      el('span', { className: 'lp-primary-label', text: '从这里开始' }),
       el('strong', { text: lessonTitle(first) })
     ]));
-    plan.appendChild(el('ol', { className: 'lp-goal-steps', 'aria-label': goal.title + ' lessons in order' }, goal.lessons.map(function (path) {
+    plan.appendChild(el('ol', { className: 'lp-goal-steps', 'aria-label': goal.title + ' 课程顺序' }, goal.lessons.map(function (path) {
       return el('li', {}, [el('a', { href: lessonHref(path), text: lessonTitle(path) })]);
     })));
     plan.appendChild(el('p', { className: 'lp-aside' }, [
-      'Then build the project: ',
+      '接着完成综合项目：',
       el('a', { href: lessonHref(goal.project), text: lessonTitle(goal.project) }),
-      '.'
+      '。'
     ]));
   }
 
@@ -309,7 +309,7 @@
       }, [
         el('strong', { text: goal.title }),
         el('span', { className: 'lp-goal-outcome', text: goal.outcome }),
-        el('span', { className: 'lp-goal-meta', text: goal.lessons.length + ' lessons, then one project' })
+        el('span', { className: 'lp-goal-meta', text: goal.lessons.length + ' 节课 + 1 个实战项目' })
       ]);
       card.addEventListener('click', function () {
         Start.setGoal(goal.id);
@@ -336,11 +336,11 @@
       return el('a', attrs, [el('strong', { text: item.title }), el('span', { text: item.detail })]);
     })));
     body.appendChild(el('p', { className: 'lp-aside' }, [
-      'Prefer your own editor? Clone the ',
-      el('a', { href: 'https://github.com/rohitg00/ai-engineering-from-scratch', target: '_blank', rel: 'noopener', text: 'repository' }),
-      ' and run any lesson\'s tests from its code folder, for example ',
+      '更习惯用本地编辑器？克隆 ',
+      el('a', { href: 'https://github.com/rohitg00/ai-engineering-from-scratch', target: '_blank', rel: 'noopener', text: '代码仓库' }),
+      '，然后在任意课程的 code 目录运行测试，例如 ',
       el('code', { text: 'python3 -m unittest discover tests' }),
-      '.'
+      '。'
     ]));
   }
 

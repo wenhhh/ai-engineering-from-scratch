@@ -1,6 +1,6 @@
 const SOURCE_ORIGIN = 'https://rohitghumare.com';
 const COURSE_ORIGIN = 'https://aiengineeringfromscratch.com';
-const COURSE_NAME = 'AI Engineering from Scratch';
+const COURSE_NAME = '从零开始的 AI 工程';
 const ARTICLE_PATH = /^\/(?:blog|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/;
 const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const ATTRIBUTE = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
@@ -115,7 +115,7 @@ function rewriteAttributes(token, rewrite) {
 
 function readerNavigation(themeButton = '', fallback = false) {
   const fallbackAttribute = fallback ? ' data-aiefs-fallback' : '';
-  return '<div class="aiefs-reader-header"><nav class="aiefs-reader-nav" aria-label="Primary"' + fallbackAttribute + '><a class="aiefs-reader-brand" href="/"><span class="aiefs-reader-mark" aria-hidden="true"></span>AI / FROM SCRATCH</a><div class="aiefs-reader-links"><a href="/catalog.html">Catalog</a><a href="/roadmap.html">Roadmap</a><a aria-current="location" href="/blogs">Blogs &amp; Guides</a>' + themeButton + '</div></nav></div>';
+  return '<div class="aiefs-reader-header"><nav class="aiefs-reader-nav" aria-label="主导航"' + fallbackAttribute + '><a class="aiefs-reader-brand" href="/"><span class="aiefs-reader-mark" aria-hidden="true"></span>AI / 从零开始</a><div class="aiefs-reader-links"><a href="/catalog.html">课程目录</a><a href="/roadmap.html">路线图</a><a aria-current="location" href="/blogs">博客与指南</a>' + themeButton + '</div></nav></div>';
 }
 
 function rewriteBreadcrumbs(body, item) {
@@ -135,8 +135,8 @@ function rewriteBreadcrumbs(body, item) {
     const types = [].concat(node['@type'] || []);
     if (types.includes('BreadcrumbList')) {
       node.itemListElement = [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: COURSE_ORIGIN + '/' },
-        { '@type': 'ListItem', position: 2, name: 'Blogs & Guides', item: COURSE_ORIGIN + '/blogs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: COURSE_ORIGIN + '/' },
+        { '@type': 'ListItem', position: 2, name: '博客与指南', item: COURSE_ORIGIN + '/blogs' },
         { '@type': 'ListItem', position: 3, name: item.title, item: COURSE_ORIGIN + item.id },
       ];
       changed = true;
@@ -237,7 +237,7 @@ function mirrorArticle(html, item, items) {
     }
     if (token.name === 'footer') {
       index = elementEnd(tokens, index);
-      output.push('<footer><a href="/blogs">Blogs &amp; Guides</a> · <a href="/">AI Engineering from Scratch</a></footer>');
+      output.push('<footer><a href="/blogs">博客与指南</a> · <a href="/">从零开始的 AI 工程</a></footer>');
       continue;
     }
     if (token.name === 'a' && ancestors.some(ancestor => ancestor.name === 'nav' && classIncludes(ancestor, 'crumb'))) {
@@ -246,7 +246,7 @@ function mirrorArticle(html, item, items) {
       if (mapped === '/' || mapped === '/blogs') {
         const end = elementEnd(tokens, index);
         output.push(rewriteAttributes(token, (name, value) => name === 'href' ? mapped : value));
-        output.push(mapped === '/' ? 'Home' : 'Blogs &amp; Guides', tokens[end].raw);
+        output.push(mapped === '/' ? '首页' : '博客与指南', tokens[end].raw);
         index = end;
         continue;
       }

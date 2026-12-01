@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AI Engineering from Scratch public resources",
+    "title": "从零开始的 AI 工程（AI Engineering from Scratch）公开资源",
     "version": "1.4.0",
-    "description": "Read-only, public machine-readable resources for the AI Engineering from Scratch curriculum. Lesson source remains canonical in the GitHub repository. No authentication is required. REST uses /api/v1/ and X-API-Version: 1. Additive changes preserve v1; breaking changes require a new major path. Retirement requires a migration guide and RFC 9745 Deprecation and RFC 8594 Sunset headers with at least 90 days notice. See /docs for quotas and MCP transport details. Platform errors may be non-JSON and omit application headers; honor Retry-After when present.",
+    "description": "《从零开始的 AI 工程（AI Engineering from Scratch）》课程公开提供的只读、机器可读资源。GitHub 仓库中的课程源文件仍是权威版本。无需身份验证。REST 接口使用 /api/v1/ 与 X-API-Version: 1。向后兼容的增量变更保留在 v1；破坏性变更需启用新的主版本路径。接口下线前须提供迁移指南，并在至少提前 90 天返回 RFC 9745 Deprecation 与 RFC 8594 Sunset 响应头。配额与 MCP 传输详情请见 /docs。平台级错误可能非 JSON 且省略应用响应头；如存在 Retry-After，请按其指示重试。",
     "contact": {
       "name": "AI Engineering from Scratch maintainers",
       "url": "https://aiengineeringfromscratch.com/contact.html"
@@ -16,12 +16,12 @@
   ],
   "paths": {
     "/api/v1/markdown": {
-      "description": "Version 1 of the public navigation-page representation API. /api/markdown remains a compatible alias. Additive changes preserve v1; breaking representation changes require a new versioned path. Only GET and HEAD are supported. This cacheable handler does not enforce a local quota. Platform limits may return 429 before it runs.",
+      "description": "公开导航页面表示接口（Representation API）第 1 版。/api/markdown 保留为兼容别名。增量扩展保留 v1；破坏性表示变更需启用新的版本化路径。仅支持 GET 和 HEAD。此可缓存处理程序本身不设本地配额，但平台限流可能在其运行前返回 429。",
       "parameters": [
         {
           "name": "path",
           "in": "query",
-          "description": "Public navigation path, including /, /about, /docs, /developer.html, /projects, and other navigation .html URLs. Unknown paths return 404. Accept selects HTML or page-specific Markdown; HTML wins a wildcard tie.",
+          "description": "公开导航路径，包含 /、/about、/docs、/developer.html、/projects 等 .html 导航地址。未知路径返回 404。通过 Accept 请求头选择返回 HTML 或对应页面的 Markdown；通配符权重相同时优先返回 HTML。",
           "schema": {
             "type": "string",
             "default": "/"
@@ -29,11 +29,11 @@
         }
       ],
       "get": {
-        "summary": "Read a public navigation page as HTML or Markdown",
+        "summary": "以 HTML 或 Markdown 读取公开导航页面",
         "operationId": "getPublicRepresentationV1",
         "responses": {
           "200": {
-            "description": "Selected navigation page representation, with page content in Markdown",
+            "description": "选定的导航页面表示，其中包含该页面的 Markdown 内容",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -59,7 +59,7 @@
             }
           },
           "404": {
-            "description": "Unknown path, with HTML or Markdown recovery links when accepted, otherwise RFC 9457 problem details. Errors are not cached.",
+            "description": "未知路径。若客户端接受 HTML 或 Markdown，则返回带引导链接的恢复页面；否则返回 RFC 9457 问题详情（Problem Details）。错误响应不缓存。",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -90,7 +90,7 @@
             "$ref": "#/components/responses/UnsupportedRepresentation"
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -105,7 +105,7 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -120,14 +120,14 @@
             }
           }
         },
-        "description": "Read a public navigation page as HTML or Markdown. Public read-only resource."
+        "description": "以 HTML 或 Markdown 读取公开导航页面。公开只读资源。"
       },
       "head": {
-        "summary": "Read representation metadata without a response body",
+        "summary": "读取表示元数据，不返回响应体",
         "operationId": "headPublicRepresentationV1",
         "responses": {
           "200": {
-            "description": "Same headers and status as GET, without a body",
+            "description": "响应头与状态码同 GET，但不包含响应体",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -135,7 +135,7 @@
             }
           },
           "404": {
-            "description": "Unknown path, without a response body",
+            "description": "未知路径，不含响应体",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -143,7 +143,7 @@
             }
           },
           "406": {
-            "description": "Neither HTML nor Markdown is acceptable, without a response body",
+            "description": "客户端既不接受 HTML 也不接受 Markdown，不含响应体",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -151,7 +151,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -159,7 +159,7 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
@@ -167,16 +167,16 @@
             }
           }
         },
-        "description": "Read representation metadata without a response body. Returns no response body."
+        "description": "读取表示元数据，不返回响应体。"
       }
     },
     "/llms.txt": {
       "get": {
-        "summary": "Read the agent-oriented curriculum map",
+        "summary": "读取面向智能体的课程导览地图",
         "operationId": "getAgentIndex",
         "responses": {
           "200": {
-            "description": "Markdown lesson and resource index",
+            "description": "Markdown 格式的课程与资源索引",
             "content": {
               "text/markdown": {
                 "schema": {
@@ -186,16 +186,16 @@
             }
           }
         },
-        "description": "Read the agent-oriented curriculum map. Public read-only resource."
+        "description": "读取面向智能体的课程导览地图。公开只读资源。"
       }
     },
     "/sitemap.xml": {
       "get": {
-        "summary": "Read canonical public URLs",
+        "summary": "读取规范公开地址（Canonical URL）列表",
         "operationId": "getSitemap",
         "responses": {
           "200": {
-            "description": "XML sitemap",
+            "description": "XML 站点地图（Sitemap）",
             "content": {
               "application/xml": {
                 "schema": {
@@ -205,7 +205,7 @@
             }
           }
         },
-        "description": "Read canonical public URLs. Public read-only resource."
+        "description": "读取规范公开地址列表。公开只读资源。"
       }
     },
     "/learn/{phase}/{lesson}": {
@@ -218,7 +218,7 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]*$"
           },
-          "description": "Phase slug: the phase directory name without its number prefix, for example math-foundations"
+          "description": "阶段别名（Phase slug）：不含数字前缀的阶段目录名，例如 math-foundations"
         },
         {
           "name": "lesson",
@@ -228,13 +228,13 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]*$"
           },
-          "description": "Lesson slug: the lesson directory name without its number prefix, for example linear-algebra-intuition"
+          "description": "课程别名（Lesson slug）：不含数字前缀的课程目录名，例如 linear-algebra-intuition"
         },
         {
           "name": "lang",
           "in": "query",
           "required": false,
-          "description": "Optional translation language. Lessons listed in a language sitemap render that translation with a self-referencing canonical URL and hreflang alternates; otherwise the English lesson is served with the English canonical URL.",
+          "description": "可选翻译语言代码。包含在对应语言站点地图中的课程会渲染该语言译文并输出自指规范 URL 与 hreflang 备选链接；否则提供英文原文与英文规范 URL。",
           "schema": {
             "type": "string",
             "enum": [
@@ -254,11 +254,11 @@
         }
       ],
       "get": {
-        "summary": "Open a crawlable rendered course lesson",
+        "summary": "打开可供爬虫抓取的已渲染课程页面",
         "operationId": "getCourseLesson",
         "responses": {
           "200": {
-            "description": "Rendered lesson page with lesson-specific metadata and visible content, or the lesson Markdown when Accept prefers text/markdown",
+            "description": "已渲染的课程页面（含元数据与可见正文），或当 Accept 优先请求 text/markdown 时返回课程 Markdown 原文",
             "content": {
               "text/html": {
                 "schema": {
@@ -276,7 +276,7 @@
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown lesson path",
+            "description": "课程路径缺失、无效或不存在",
             "content": {
               "text/html": {
                 "schema": {
@@ -286,7 +286,7 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "content": {
               "text/html": {
                 "schema": {
@@ -296,7 +296,7 @@
             }
           },
           "500": {
-            "description": "Lesson page could not be assembled",
+            "description": "无法组装课程页面",
             "content": {
               "text/html": {
                 "schema": {
@@ -306,29 +306,29 @@
             }
           }
         },
-        "description": "Open a crawlable rendered course lesson at its canonical URL. Public read-only resource."
+        "description": "按规范 URL 打开可供爬虫抓取的已渲染课程页面。公开只读资源。"
       },
       "head": {
-        "summary": "Read lesson response metadata",
+        "summary": "读取课程响应元数据",
         "operationId": "headCourseLesson",
         "responses": {
           "200": {
-            "description": "Lesson exists"
+            "description": "课程存在"
           },
           "308": {
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown lesson path"
+            "description": "课程路径缺失、无效或不存在"
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD"
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD"
           },
           "500": {
-            "description": "Lesson page could not be assembled"
+            "description": "无法组装课程页面"
           }
         },
-        "description": "Read lesson response metadata. Returns no response body."
+        "description": "读取课程响应元数据，不返回响应体。"
       }
     },
     "/lesson": {
@@ -341,13 +341,13 @@
             "type": "string",
             "pattern": "^(phases|certifications)/"
           },
-          "description": "Repository-relative lesson path, for example phases/01-math-foundations/01-linear-algebra-intuition"
+          "description": "相对于仓库根目录的课程路径，例如 phases/01-math-foundations/01-linear-algebra-intuition"
         },
         {
           "name": "lang",
           "in": "query",
           "required": false,
-          "description": "Optional translation language. Lessons listed in a language sitemap render that translation with a self-referencing canonical URL and hreflang alternates; otherwise the English lesson is served with the English canonical URL.",
+          "description": "可选翻译语言代码。包含在对应语言站点地图中的课程会渲染该语言译文并输出自指规范 URL 与 hreflang 备选链接；否则提供英文原文与英文规范 URL。",
           "schema": {
             "type": "string",
             "enum": [
@@ -367,11 +367,11 @@
         }
       ],
       "get": {
-        "summary": "Open a crawlable rendered lesson",
+        "summary": "打开可供爬虫抓取的已渲染课程页面",
         "operationId": "getLesson",
         "responses": {
           "200": {
-            "description": "Rendered lesson page with lesson-specific metadata and visible content, or the lesson Markdown when Accept prefers text/markdown",
+            "description": "已渲染的课程页面（含元数据与可见正文），或当 Accept 优先请求 text/markdown 时返回课程 Markdown 原文",
             "content": {
               "text/html": {
                 "schema": {
@@ -389,7 +389,7 @@
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown lesson path",
+            "description": "课程路径缺失、无效或不存在",
             "content": {
               "text/html": {
                 "schema": {
@@ -399,7 +399,7 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "content": {
               "text/html": {
                 "schema": {
@@ -409,7 +409,7 @@
             }
           },
           "500": {
-            "description": "Lesson page could not be assembled",
+            "description": "无法组装课程页面",
             "content": {
               "text/html": {
                 "schema": {
@@ -419,29 +419,29 @@
             }
           }
         },
-        "description": "Open a crawlable rendered certification lesson. Course lesson paths answer 308 to /learn/{phase}/{lesson}. Public read-only resource."
+        "description": "打开可供爬虫抓取的已渲染认证课程页面。常规阶段课程路径将返回 308 重定向至 /learn/{phase}/{lesson}。公开只读资源。"
       },
       "head": {
-        "summary": "Read lesson response metadata",
+        "summary": "读取课程响应元数据",
         "operationId": "headLesson",
         "responses": {
           "200": {
-            "description": "Lesson exists"
+            "description": "课程存在"
           },
           "308": {
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown lesson path"
+            "description": "课程路径缺失、无效或不存在"
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD"
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD"
           },
           "500": {
-            "description": "Lesson page could not be assembled"
+            "description": "无法组装课程页面"
           }
         },
-        "description": "Read lesson response metadata. Returns no response body."
+        "description": "读取课程响应元数据，不返回响应体。"
       }
     },
     "/certification": {
@@ -454,15 +454,15 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9._-]*$"
           },
-          "description": "Certification track identifier, for example claude-ccao-f"
+          "description": "认证学习路径标识符，例如 claude-ccao-f"
         }
       ],
       "get": {
-        "summary": "Open a crawlable certification track",
+        "summary": "打开可供爬虫抓取的认证学习路径页面",
         "operationId": "getCertification",
         "responses": {
           "200": {
-            "description": "Rendered certification page with track-specific metadata and visible content",
+            "description": "已渲染的认证页面，包含该路径元数据与可见正文",
             "content": {
               "text/html": {
                 "schema": {
@@ -475,7 +475,7 @@
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown certification track ID",
+            "description": "认证路径 ID 缺失、无效或不存在",
             "content": {
               "text/html": {
                 "schema": {
@@ -485,7 +485,7 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "content": {
               "text/html": {
                 "schema": {
@@ -495,7 +495,7 @@
             }
           },
           "500": {
-            "description": "Certification page could not be assembled",
+            "description": "无法组装认证页面",
             "content": {
               "text/html": {
                 "schema": {
@@ -505,29 +505,29 @@
             }
           }
         },
-        "description": "Open a crawlable certification track. Public read-only resource."
+        "description": "打开可供爬虫抓取的认证学习路径页面。公开只读资源。"
       },
       "head": {
-        "summary": "Read certification response metadata",
+        "summary": "读取认证响应元数据",
         "operationId": "headCertification",
         "responses": {
           "200": {
-            "description": "Certification track exists"
+            "description": "认证学习路径存在"
           },
           "308": {
             "$ref": "#/components/responses/PermanentRedirect"
           },
           "404": {
-            "description": "Missing, invalid, or unknown certification track ID"
+            "description": "认证路径 ID 缺失、无效或不存在"
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD"
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD"
           },
           "500": {
-            "description": "Certification page could not be assembled"
+            "description": "无法组装认证页面"
           }
         },
-        "description": "Read certification response metadata. Returns no response body."
+        "description": "读取认证响应元数据，不返回响应体。"
       }
     },
     "/lesson.html": {
@@ -539,19 +539,19 @@
           "schema": {
             "type": "string"
           },
-          "description": "Repository-relative lesson path preserved by the compatibility redirect"
+          "description": "兼容重定向保留的仓库相对课程路径"
         }
       ],
       "get": {
-        "summary": "Redirect a legacy lesson URL to /lesson",
+        "summary": "将旧版课程 URL 重定向至 /lesson",
         "operationId": "redirectLegacyLesson",
         "deprecated": true,
         "responses": {
           "308": {
-            "description": "Permanent compatibility redirect to /lesson with the query string preserved",
+            "description": "永久兼容重定向至 /lesson 并保留查询参数",
             "headers": {
               "Location": {
-                "description": "Canonical extensionless lesson URL",
+                "description": "规范的无扩展名课程 URL",
                 "schema": {
                   "type": "string"
                 }
@@ -559,18 +559,18 @@
             }
           }
         },
-        "description": "Redirect a legacy lesson URL to /lesson. Public read-only resource."
+        "description": "将旧版课程 URL 重定向至 /lesson。公开只读资源。"
       },
       "head": {
-        "summary": "Redirect a legacy lesson HEAD request to /lesson",
+        "summary": "将旧版课程 HEAD 请求重定向至 /lesson",
         "operationId": "redirectLegacyLessonHead",
         "deprecated": true,
         "responses": {
           "308": {
-            "description": "Permanent compatibility redirect to /lesson with the query string preserved",
+            "description": "永久兼容重定向至 /lesson 并保留查询参数",
             "headers": {
               "Location": {
-                "description": "Canonical extensionless lesson URL",
+                "description": "规范的无扩展名课程 URL",
                 "schema": {
                   "type": "string"
                 }
@@ -578,7 +578,7 @@
             }
           }
         },
-        "description": "Redirect a legacy lesson HEAD request to /lesson. Returns no response body."
+        "description": "将旧版课程 HEAD 请求重定向至 /lesson，不返回响应体。"
       }
     },
     "/certification.html": {
@@ -590,19 +590,19 @@
           "schema": {
             "type": "string"
           },
-          "description": "Certification track ID preserved by the compatibility redirect"
+          "description": "兼容重定向保留的认证路径 ID"
         }
       ],
       "get": {
-        "summary": "Redirect a legacy certification URL to /certification",
+        "summary": "将旧版认证 URL 重定向至 /certification",
         "operationId": "redirectLegacyCertification",
         "deprecated": true,
         "responses": {
           "308": {
-            "description": "Permanent compatibility redirect to /certification with the query string preserved",
+            "description": "永久兼容重定向至 /certification 并保留查询参数",
             "headers": {
               "Location": {
-                "description": "Canonical extensionless certification URL",
+                "description": "规范的无扩展名认证 URL",
                 "schema": {
                   "type": "string"
                 }
@@ -610,18 +610,18 @@
             }
           }
         },
-        "description": "Redirect a legacy certification URL to /certification. Public read-only resource."
+        "description": "将旧版认证 URL 重定向至 /certification。公开只读资源。"
       },
       "head": {
-        "summary": "Redirect a legacy certification HEAD request to /certification",
+        "summary": "将旧版认证 HEAD 请求重定向至 /certification",
         "operationId": "redirectLegacyCertificationHead",
         "deprecated": true,
         "responses": {
           "308": {
-            "description": "Permanent compatibility redirect to /certification with the query string preserved",
+            "description": "永久兼容重定向至 /certification 并保留查询参数",
             "headers": {
               "Location": {
-                "description": "Canonical extensionless certification URL",
+                "description": "规范的无扩展名认证 URL",
                 "schema": {
                   "type": "string"
                 }
@@ -629,7 +629,7 @@
             }
           }
         },
-        "description": "Redirect a legacy certification HEAD request to /certification. Returns no response body."
+        "description": "将旧版认证 HEAD 请求重定向至 /certification，不返回响应体。"
       }
     },
     "/api/v1/catalog": {
@@ -638,19 +638,19 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Case-insensitive words matched against title, description, and path; every word must match.",
+          "description": "按不区分大小写的词匹配标题、简介与路径；所有词均须匹配。",
           "schema": {
             "type": "string",
             "maxLength": 200,
             "default": "",
-            "description": "Case-insensitive words matched against title, description, and path; every word must match."
+            "description": "按不区分大小写的词匹配标题、简介与路径；所有词均须匹配。"
           }
         },
         {
           "name": "kind",
           "in": "query",
           "required": false,
-          "description": "Resource category to include.",
+          "description": "要包含的资源类别。",
           "schema": {
             "type": "string",
             "enum": [
@@ -659,49 +659,49 @@
               "project"
             ],
             "default": "all",
-            "description": "Resource category to include."
+            "description": "要包含的资源类别。"
           }
         },
         {
           "name": "limit",
           "in": "query",
           "required": false,
-          "description": "Maximum number of results.",
+          "description": "最大返回结果数。",
           "schema": {
             "type": "integer",
             "minimum": 1,
             "maximum": 50,
             "default": 10,
-            "description": "Maximum number of results."
+            "description": "最大返回结果数。"
           }
         },
         {
           "name": "offset",
           "in": "query",
           "required": false,
-          "description": "Zero-based offset; use nextOffset to continue.",
+          "description": "从 0 开始的偏移量；使用 nextOffset 继续翻页。",
           "schema": {
             "type": "integer",
             "minimum": 0,
             "maximum": 10000,
             "default": 0,
-            "description": "Zero-based offset; use nextOffset to continue."
+            "description": "从 0 开始的偏移量；使用 nextOffset 继续翻页。"
           }
         }
       ],
       "get": {
         "operationId": "searchCurriculumV1",
-        "summary": "Search public lessons and projects by title, description, and path",
-        "description": "Search public lessons and projects by title, description, and path. Every query word must match. Results are ordered by path; follow nextOffset until null. Restart pagination after deployments for a consistent snapshot.",
+        "summary": "按标题、简介和路径搜索公开课程与实践项目",
+        "description": "按标题、简介与路径搜索公开课程与实践项目。每个查询词均须匹配。结果按路径排序，可沿 nextOffset 翻页直至为 null。重新部署后请重头分页以获取一致快照。",
         "responses": {
           "200": {
-            "description": "Public curriculum data",
+            "description": "公开课程数据",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -716,20 +716,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -745,20 +745,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -780,20 +780,20 @@
             }
           },
           "406": {
-            "description": "Request application/json",
+            "description": "请使用 Accept: application/json 请求",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -809,27 +809,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -845,20 +845,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -877,17 +877,17 @@
       },
       "head": {
         "operationId": "headCurriculumV1",
-        "summary": "Read response metadata without a body",
-        "description": "Same status and headers as GET, without content. Consumes the same client IP quota on this instance.",
+        "summary": "读取响应元数据（不含响应体）",
+        "description": "状态码与响应头同 GET，但不返回正文。同样消耗本实例上该客户端 IP 的配额。",
         "responses": {
           "200": {
-            "description": "Public curriculum data",
+            "description": "公开课程数据",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -895,20 +895,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -917,20 +917,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -945,20 +945,20 @@
             }
           },
           "406": {
-            "description": "Request application/json",
+            "description": "请使用 Accept: application/json 请求",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -967,27 +967,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -996,20 +996,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1026,41 +1026,41 @@
           "name": "q",
           "in": "query",
           "required": true,
-          "description": "Keywords or a natural-language question. Ranked with BM25 over passage text, section headings, and page titles; not every word has to match. When scores are close, a lesson passage ranks above other kinds.",
+          "description": "关键词或自然语言问题。使用 BM25 对段落文本、小节标题与页面标题排序，无需所有词都匹配；得分接近时课程段落排序优先于其他类别。",
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 300,
-            "description": "Keywords or a natural-language question."
+            "description": "关键词或自然语言问题。"
           }
         },
         {
           "name": "limit",
           "in": "query",
           "required": false,
-          "description": "Maximum number of passages. At most two come from one page.",
+          "description": "最大返回段落数。同一页面最多返回两段。",
           "schema": {
             "type": "integer",
             "minimum": 1,
             "maximum": 20,
             "default": 8,
-            "description": "Maximum number of passages."
+            "description": "最大返回段落数。"
           }
         }
       ],
       "get": {
         "operationId": "searchSiteV1",
-        "summary": "Search the full text of the course and get ranked passages",
-        "description": "Search lessons, projects, glossary terms, cheat sheets, practice tasks, manuals, and interview questions. Returns retrieved passages with their source URLs, not a generated answer. Markdown is the default; send Accept: application/json for typed results. The same handler answers /api/v1/search. It also accepts the HTTP QUERY method (RFC 10008) with the question as a text/plain body or as JSON {\"q\": \"...\"}; QUERY responses are not cached.",
+        "summary": "全文搜索整套课程并获取按相关度排序的段落",
+        "description": "搜索课程、实践项目、术语表词条、速查表、编程练习、实战手册与面试题库。仅返回检索到的原始段落及其来源 URL，而非生成式回答。默认返回 Markdown；传入 Accept: application/json 可获取结构化 JSON 结果。同一处理程序也响应 /api/v1/search，并支持 HTTP QUERY 方法（RFC 10008，请求体可为 text/plain 问题文本或 JSON {\"q\": \"...\"}）；QUERY 响应不缓存。",
         "responses": {
           "200": {
-            "description": "Ranked passages",
+            "description": "按相关度排序的段落列表",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -1070,7 +1070,7 @@
               "text/markdown": {
                 "schema": {
                   "type": "string",
-                  "description": "A heading per passage with its score, then Source, Kind, and the passage text."
+                  "description": "每段对应一个带分数的标题，随后给出 Source、Kind 与段落正文。"
                 }
               },
               "application/json": {
@@ -1081,20 +1081,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1110,20 +1110,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET, HEAD, or QUERY",
+            "description": "不允许使用该请求方法；请使用 GET、HEAD 或 QUERY",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1145,20 +1145,20 @@
             }
           },
           "406": {
-            "description": "Request text/markdown or application/json",
+            "description": "请请求 text/markdown 或 application/json",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1174,27 +1174,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -1210,20 +1210,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1242,17 +1242,17 @@
       },
       "head": {
         "operationId": "headSearchSiteV1",
-        "summary": "Read response metadata without a body",
-        "description": "Same status and headers as GET, without content. Consumes the same client IP quota on this instance.",
+        "summary": "读取响应元数据（不含响应体）",
+        "description": "状态码与响应头同 GET，但不返回正文。同样消耗本实例上该客户端 IP 的配额。",
         "responses": {
           "200": {
-            "description": "Ranked passages",
+            "description": "按相关度排序的段落列表",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -1260,20 +1260,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1282,20 +1282,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET, HEAD, or QUERY",
+            "description": "不允许使用该请求方法；请使用 GET、HEAD 或 QUERY",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1310,20 +1310,20 @@
             }
           },
           "406": {
-            "description": "Request text/markdown or application/json",
+            "description": "请请求 text/markdown 或 application/json",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1332,27 +1332,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -1361,20 +1361,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1391,19 +1391,19 @@
           "name": "path",
           "in": "query",
           "required": true,
-          "description": "Exact resource identifier returned by search.",
+          "description": "搜索接口返回的精确资源标识符。",
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 240,
-            "description": "Exact resource identifier returned by search."
+            "description": "搜索接口返回的精确资源标识符。"
           }
         },
         {
           "name": "lang",
           "in": "query",
           "required": false,
-          "description": "Optional language. Use en or a code listed in the lesson translations. Translations are fetched from the public translations branch.",
+          "description": "可选语言代码。使用 en 或课程译文列表中包含的语言代码；译文从公开翻译分支获取。",
           "schema": {
             "type": "string",
             "enum": [
@@ -1424,17 +1424,17 @@
       ],
       "get": {
         "operationId": "readResourceV1",
-        "summary": "Read original Markdown and source links for an exact catalog path",
-        "description": "Read original Markdown and source links for an exact catalog path. Arbitrary filesystem paths and remote URLs are not accepted. With lang, returns the lesson translation in that language.",
+        "summary": "按精确目录路径读取原始 Markdown 与源码链接",
+        "description": "按精确目录路径读取原始 Markdown 与源码链接，不接受任意文件系统路径或远程 URL。传入 lang 参数时返回对应语言的课程译文。",
         "responses": {
           "200": {
-            "description": "Public curriculum data",
+            "description": "公开课程数据",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -1449,20 +1449,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1478,20 +1478,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1513,20 +1513,20 @@
             }
           },
           "406": {
-            "description": "Request application/json",
+            "description": "请使用 Accept: application/json 请求",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1542,27 +1542,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -1578,20 +1578,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1607,20 +1607,20 @@
             }
           },
           "404": {
-            "description": "Resource not found",
+            "description": "未找到指定资源",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1639,17 +1639,17 @@
       },
       "head": {
         "operationId": "headResourceV1",
-        "summary": "Read response metadata without a body",
-        "description": "Same status and headers as GET, without content. Consumes the same client IP quota on this instance.",
+        "summary": "读取响应元数据（不含响应体）",
+        "description": "状态码与响应头同 GET，但不返回正文。同样消耗本实例上该客户端 IP 的配额。",
         "responses": {
           "200": {
-            "description": "Public curriculum data",
+            "description": "公开课程数据",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "Cache-Control": {
-                "description": "public, max-age=300, s-maxage=86400. Content changes only on deploy.",
+                "description": "public, max-age=300, s-maxage=86400。内容仅在部署时更新。",
                 "schema": {
                   "type": "string"
                 }
@@ -1657,20 +1657,20 @@
             }
           },
           "400": {
-            "description": "Invalid parameters",
+            "description": "参数无效",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1679,20 +1679,20 @@
             }
           },
           "405": {
-            "description": "Method not allowed; use GET or HEAD",
+            "description": "不允许使用该请求方法；请使用 GET 或 HEAD",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1707,20 +1707,20 @@
             }
           },
           "406": {
-            "description": "Request application/json",
+            "description": "请使用 Accept: application/json 请求",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1729,27 +1729,27 @@
             }
           },
           "429": {
-            "description": "Client quota or instance tracking capacity exhausted",
+            "description": "客户端配额或实例限流追踪容量已耗尽",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";r=119;t=60"
               },
               "Retry-After": {
-                "description": "Seconds to wait before retrying.",
+                "description": "重试前需等待的秒数。",
                 "schema": {
                   "type": "integer",
                   "minimum": 1
@@ -1758,20 +1758,20 @@
             }
           },
           "503": {
-            "description": "Content temporarily unavailable",
+            "description": "内容暂时不可用",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1780,20 +1780,20 @@
             }
           },
           "404": {
-            "description": "Resource not found",
+            "description": "未找到指定资源",
             "headers": {
               "X-API-Version": {
                 "$ref": "#/components/headers/ApiVersion"
               },
               "RateLimit-Policy": {
-                "description": "Enforced per-client-IP fixed window on this function instance, using draft-ietf-httpapi-ratelimit-headers-10. Clients sharing an IP share the quota.",
+                "description": "在本函数实例上按客户端 IP 强制实施固定时间窗口限流（遵循 draft-ietf-httpapi-ratelimit-headers-10）。共享同一 IP 的客户端共享该配额。",
                 "schema": {
                   "type": "string"
                 },
                 "example": "\"client-instance\";q=120;w=60"
               },
               "RateLimit": {
-                "description": "Remaining requests for this client IP on this instance and seconds until reset. Cold starts and scaled instances have independent windows. Tracking capacity exhaustion also reports zero.",
+                "description": "当前实例上该客户端 IP 的剩余请求次数及距离重置的秒数。冷启动和扩缩容实例拥有独立时间窗口；追踪容量耗尽时也会返回 0。",
                 "schema": {
                   "type": "string"
                 },
@@ -1808,7 +1808,7 @@
   "components": {
     "headers": {
       "ApiVersion": {
-        "description": "Public representation API major version",
+        "description": "公开表示接口主版本号",
         "schema": {
           "type": "string",
           "const": "1"
@@ -2174,7 +2174,7 @@
     },
     "responses": {
       "ReadOnlyMethod": {
-        "description": "Method not allowed; use GET or HEAD. Errors are not cached.",
+        "description": "不允许使用该请求方法；请使用 GET 或 HEAD。错误响应不缓存。",
         "headers": {
           "Allow": {
             "schema": {
@@ -2195,7 +2195,7 @@
         }
       },
       "UnsupportedRepresentation": {
-        "description": "Request text/html or text/markdown. Errors are not cached.",
+        "description": "请请求 text/html 或 text/markdown。错误响应不缓存。",
         "headers": {
           "X-API-Version": {
             "$ref": "#/components/headers/ApiVersion"
@@ -2210,10 +2210,10 @@
         }
       },
       "PermanentRedirect": {
-        "description": "Permanent redirect to the canonical public URL",
+        "description": "永久重定向到规范公开 URL",
         "headers": {
           "Location": {
-            "description": "Canonical destination URL",
+            "description": "规范目标 URL",
             "schema": {
               "type": "string"
             }
@@ -2223,7 +2223,7 @@
     }
   },
   "externalDocs": {
-    "description": "API, authentication, versioning, MCP, and CLI documentation",
+    "description": "API、鉴权、版本演进、MCP 与 CLI 使用文档",
     "url": "https://aiengineeringfromscratch.com/docs"
   },
   "security": []

@@ -268,7 +268,7 @@
     var fromQuery = '';
     try { fromQuery = new URLSearchParams(root.location.search).get('lang') || ''; } catch (_) {}
     if (fromQuery) return fromQuery;
-    try { return root.localStorage.getItem('lang') || 'en'; } catch (_) { return 'en'; }
+    try { return root.localStorage.getItem('lang') || 'zh-CN'; } catch (_) { return 'zh-CN'; }
   }
 
   function start() {

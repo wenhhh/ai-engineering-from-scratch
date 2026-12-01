@@ -104,6 +104,8 @@
   "Systems": "系统",
   "Frontier": "前沿",
   "starter": "入门",
+  "builder": "构建",
+  "engineer": "工程",
   "core": "核心",
   "stretch": "进阶",
   "advanced": "高级",
@@ -225,7 +227,14 @@
   "Reduce a long agent run to the smallest event sequence that still breaks a rule.": "将长智能体运行缩减为仍会违反规则的最短事件序列。",
   "Transactional Workspace Patch Broker": "事务式工作区补丁协调器",
   "Publish a coordinated set of agent edits only when its input revision still matches.": "仅在输入版本仍匹配时，发布一组相互协调的智能体修改。",
-  "Unable to read report: ": "无法读取评分报告："
+  " reduced work": "工作量减少",
+  "Unable to read report: ": "无法读取评分报告：",
+  "All roles": "全部职业路线",
+  "Planned projects are not part of a role route yet": "规划中的项目暂未列入职业路线",
+  "These projects give proof for <strong>": "这些项目可用于证明你在 <strong>",
+  "</strong>. Start with the lowest level and finish one project before you start the next. <a href=\"learning-paths.html#career-route-": "</strong> 方向的实战能力。建议从最低级别开始，完成一个项目后再开启下一个。<a href=\"learning-paths.html#career-route-",
+  "\">See the lessons for this route</a>.": "\">查看该路线的配套课程</a>。",
+  "\" projects for this role yet. Choose All to see its projects.</div>": "\" 项尚无该职业路线的项目，请选择“全部”查看所有项目。</div>"
 };
   function create(language) {
     var chinese = /^zh(?:-|$)/i.test(String(language || ''));

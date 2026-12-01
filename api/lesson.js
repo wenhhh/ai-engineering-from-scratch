@@ -384,8 +384,8 @@ function lessonFallback(entry, lessonPath, contextParams, page, body) {
     ? entry.sourceUrl
     : '';
   const links = [];
-  if (previous) links.push(`<a class="lesson-nav-btn prev" href="${lessonHref(previous, contextParams)}"><span class="nav-label">&larr; Previous</span><span class="nav-title">${escapeHtml(previous.title)}</span></a>`);
-  if (next) links.push(`<a class="lesson-nav-btn next" href="${lessonHref(next, contextParams)}"><span class="nav-label">Next &rarr;</span><span class="nav-title">${escapeHtml(next.title)}</span></a>`);
+  if (previous) links.push(`<a class="lesson-nav-btn prev" href="${lessonHref(previous, contextParams)}"><span class="nav-label">&larr; 上一课</span><span class="nav-title">${escapeHtml(previous.title)}</span></a>`);
+  if (next) links.push(`<a class="lesson-nav-btn next" href="${lessonHref(next, contextParams)}"><span class="nav-label">下一课 &rarr;</span><span class="nav-title">${escapeHtml(next.title)}</span></a>`);
   const excerpt = entry.excerpt || entry.description;
   const certification = entry.context && entry.context.kind === 'certification';
   const disclaimer = certification ? entry.context.disclaimer : '';
@@ -401,12 +401,12 @@ function lessonFallback(entry, lessonPath, contextParams, page, body) {
   return [
     '        <article class="lesson-article lesson-seo-fallback" data-server-rendered="true">',
     `          <p class="lesson-meta-tag">${escapeHtml(context)}</p>`,
-    disclaimer ? `          <aside class="cert-notice lesson-cert-notice" aria-label="Independent certification preparation"><strong>Independent preparation</strong><p>${escapeHtml(disclaimer)}</p></aside>` : '',
+    disclaimer ? `          <aside class="cert-notice lesson-cert-notice" aria-label="独立认证备考声明"><strong>Independent preparation</strong><p>${escapeHtml(disclaimer)}</p></aside>` : '',
     ...summary,
-    `          <p>This free lesson is part of the AI Engineering from Scratch curriculum. Read the full explanation, run the lesson code, and verify the result in the interactive reader or from the repository source.</p>`,
-    '          <p><a href="catalog.html">Browse the complete course catalog</a>' + (sourceUrl ? ` or <a href="${escapeHtml(sourceUrl)}">open this lesson on GitHub</a>` : '') + '.</p>',
+    `          <p>这节免费课程属于从零开始的 AI 工程。请通过交互式阅读器或仓库源码阅读完整讲解、运行课程代码并验证结果。</p>`,
+    '          <p><a href="catalog.html">浏览完整课程目录</a>' + (sourceUrl ? `，或<a href="${escapeHtml(sourceUrl)}">在 GitHub 打开本课</a>` : '') + '。</p>',
     languageLinks(page, lessonPath, contextParams),
-    links.length ? `          <nav class="lesson-nav-bottom" aria-label="Lesson navigation">${links.join('')}</nav>` : '',
+    links.length ? `          <nav class="lesson-nav-bottom" aria-label="课程导航">${links.join('')}</nav>` : '',
     '        </article>',
     embedded,
   ].filter(Boolean).join('\n');
@@ -447,7 +447,7 @@ function lessonHubLinks(entry, page, lessonTerms, sheets, practice) {
 }
 
 function errorPage(title, message) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${escapeHtml(title)} - AI Engineering from Scratch</title></head><body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><nav aria-label="Recovery links"><ul><li><a href="/catalog.html">Course catalog</a></li><li><a href="/sitemap.xml">Sitemap</a></li><li><a href="/llms.txt">Agent curriculum index</a></li></ul></nav></main></body></html>`;
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${escapeHtml(title)} - 从零开始的 AI 工程</title></head><body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><nav aria-label="返回导航"><ul><li><a href="/catalog.html">课程目录</a></li><li><a href="/sitemap.xml">站点地图（Sitemap）</a></li><li><a href="/llms.txt">智能体课程索引</a></li></ul></nav></main></body></html>`;
 }
 
 function send(res, method, status, body, cacheControl, type = 'text/html') {
@@ -557,12 +557,12 @@ function sendRedirect(res, method, location) {
 
 function localizedTemplate(template, lang) {
   if (lang === 'en') return template;
-  if ((template.match(/<html lang="en"/g) || []).length !== 1) throw new Error('template-html-lang');
-  return template.replace('<html lang="en"', `<html lang="${escapeHtml(lang)}" dir="${RTL_LANGUAGES.has(lang) ? 'rtl' : 'ltr'}"`);
+  if ((template.match(/<html lang="[^"]+"/g) || []).length !== 1) throw new Error('template-html-lang');
+  return template.replace(/<html lang="[^"]+"/, `<html lang="${escapeHtml(lang)}" dir="${RTL_LANGUAGES.has(lang) ? 'rtl' : 'ltr'}"`);
 }
 
 function sendUnavailable(res, method) {
-  send(res, method, 500, errorPage('Lesson page unavailable', 'The lesson page could not be assembled. Continue from the course catalog while this page is restored.'), 'no-store');
+  send(res, method, 500, errorPage('课程页面暂不可用', '无法组装该课程页面。在页面恢复期间，请通过课程目录继续学习。'), 'no-store');
 }
 
 function createHandler(options) {
@@ -576,14 +576,14 @@ function createHandler(options) {
     const method = String(req.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') {
       res.setHeader('Allow', 'GET, HEAD');
-      send(res, method, 405, errorPage('Method not allowed', 'Use GET or HEAD for lesson pages.'), 'no-store');
+      send(res, method, 405, errorPage('不支持此请求方法', '课程页面请使用 GET 或 HEAD 请求。'), 'no-store');
       return;
     }
 
     const cleanRequest = cleanRequestPath(req);
     const queryPath = queryValue(req, 'path');
     if (!cleanRequest && !validLessonPath(queryPath)) {
-      send(res, method, 404, errorPage('Lesson not found', 'This lesson path does not exist. Use the catalog, sitemap, or agent curriculum index to continue.'), 'no-store');
+      send(res, method, 404, errorPage('未找到课程', '课程路径不存在，请通过课程目录、站点地图或智能体课程索引继续。'), 'no-store');
       return;
     }
     try {
@@ -597,7 +597,7 @@ function createHandler(options) {
         ? manifest.lessons[lessonPath]
         : null;
       if (!entry || entry.path !== lessonPath || !entry.title) {
-        send(res, method, 404, errorPage('Lesson not found', 'This lesson path is not part of the current curriculum. Use the catalog, sitemap, or agent curriculum index to continue.'), 'no-store');
+        send(res, method, 404, errorPage('未找到课程', '当前课程体系中没有该课程路径，请通过课程目录、站点地图或智能体课程索引继续。'), 'no-store');
         return;
       }
       const normalized = normalizedLessonLocation(req, lessonPath, entry, assets, Boolean(cleanRequest));

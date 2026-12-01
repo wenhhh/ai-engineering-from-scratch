@@ -87,7 +87,7 @@
     else {
       if (entry.description.length > MAX_DESCRIPTION) errors.push('"description" must be ' + MAX_DESCRIPTION + ' characters or fewer (now ' + entry.description.length + ')');
       if (/\n/.test(entry.description)) errors.push('"description" must be one line');
-      if (!/[.]$/.test(entry.description.trim())) errors.push('"description" must end with a period');
+      if (!/[.。]$/.test(entry.description.trim())) errors.push('"description" must end with a period');
       if (CRYPTO.test(entry.description + ' ' + (entry.name || ''))) errors.push('this tool is outside the scope of the landscape');
       var promo = entry.description.match(PROMOTIONAL);
       if (promo) errors.push('"description" must say what the tool does, without promotional words ("' + promo[0] + '")');

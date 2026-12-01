@@ -104,7 +104,7 @@ test('home and lesson pages load the next-step runtime with cache keys', () => {
     assert.match(html, /<link rel="stylesheet" href="next-step\.css\?v=[a-z0-9]+">/);
   }
   assert.match(read('index.html'), /id="homeNextStep"/);
-  assert.match(read('lesson.html'), /This lesson needs your own computer\. First time\? Set it up with /);
+  assert.match(read('lesson.html'), /本课程需要在你自己的电脑上运行。初次使用？请先学习 /);
 });
 
 test('choosing the same level again keeps the saved goal', () => {

@@ -113,7 +113,7 @@
   }
 
   function phaseLabel(phase) {
-    return 'Phase ' + (phase < 10 ? '0' : '') + phase;
+    return '阶段 ' + (phase < 10 ? '0' : '') + phase;
   }
 
   function sourceUrls(path) {
@@ -187,9 +187,8 @@
 
   function droppedLine(dropped) {
     if (!dropped.length) return null;
-    var names = dropped.map(function (anchor) { return anchor.name; }).join(', ');
-    var verb = dropped.length === 1 ? 'it is' : 'they are';
-    return h('p', { className: 'placement-notice', role: 'note', text: 'Could not load questions for ' + names + ', so ' + verb + ' left out and counted as not yet checked.' });
+    var names = dropped.map(function (anchor) { return anchor.name; }).join('、');
+    return h('p', { className: 'placement-notice', role: 'note', text: '未能加载 ' + names + ' 的题目，已跳过并计为尚未检查。' });
   }
 
   function mount(el) {
@@ -223,29 +222,29 @@
       var count = anchors.length * PER_ANCHOR;
       var savedAnchor = saved ? anchorFor(saved.phase) : null;
       var savedBlock = saved ? h('div', { className: 'placement-saved' }, [
-        h('span', { className: 'placement-label', text: 'Your last result' }),
+        h('span', { className: 'placement-label', text: '你上次的自测结果' }),
         h('p', { className: 'placement-saved-title' }, [
-          'Start at ',
-          h('a', { href: lessonHref(saved.start), text: savedAnchor ? savedAnchor.name : 'your saved lesson' })
+          '建议起点：',
+          h('a', { href: lessonHref(saved.start), text: savedAnchor ? savedAnchor.name : '已保存的课程' })
         ]),
-        h('p', { className: 'placement-saved-meta', text: (saved.known || []).length + ' of ' + anchors.length + ' phases marked known.' })
+        h('p', { className: 'placement-saved-meta', text: '已标记掌握 ' + (saved.known || []).length + ' / ' + anchors.length + ' 个阶段。' })
       ]) : null;
 
       screen('start', [
         h('div', { className: 'placement-head' }, [
-          h('span', { className: 'placement-label', text: 'Placement check' }),
-          h('h2', { className: 'placement-title', id: uid + '-title', tabindex: '-1', text: 'Skip what you already know' })
+          h('span', { className: 'placement-label', text: '分级自测' }),
+          h('h2', { className: 'placement-title', id: uid + '-title', tabindex: '-1', text: '跳过你已经掌握的内容' })
         ]),
-        h('p', { className: 'placement-lede', text: 'Answer ' + count + ' short questions from the curriculum, about 10 minutes. Each phase you get fully right is marked known, and you start at the first phase that is not.' }),
+        h('p', { className: 'placement-lede', text: '回答 ' + count + ' 道来自课程的简短问题，约需 10 分钟。全对的阶段将标记为已掌握，你会从第一个尚未掌握的阶段开始学习。' }),
         h('ul', { className: 'placement-facts' }, [
-          h('li', { text: count + ' questions' }),
-          h('li', { text: 'About 10 minutes' }),
-          h('li', { text: 'Nothing is sent anywhere. Answers stay in this browser.' })
+          h('li', { text: count + ' 道题' }),
+          h('li', { text: '约 10 分钟' }),
+          h('li', { text: '不会上传任何数据，作答仅保存在本地浏览器。' })
         ]),
         savedBlock,
         note ? h('p', { className: 'placement-notice', role: 'alert', text: note }) : null,
         h('div', { className: 'placement-actions' }, [
-          h('button', { type: 'button', className: 'placement-btn placement-btn--primary', 'data-action': 'start', onclick: begin, text: saved ? 'Retake the check' : 'Start the check' })
+          h('button', { type: 'button', className: 'placement-btn placement-btn--primary', 'data-action': 'start', onclick: begin, text: saved ? '重新自测' : '开始自测' })
         ])
       ]);
     }
@@ -253,8 +252,8 @@
     function renderLoading() {
       screen('loading', [
         h('div', { className: 'placement-head' }, [
-          h('span', { className: 'placement-label', text: 'Placement check' }),
-          h('p', { className: 'placement-loading', role: 'status', text: 'Loading questions...' })
+          h('span', { className: 'placement-label', text: '分级自测' }),
+          h('p', { className: 'placement-loading', role: 'status', text: '正在加载题目...' })
         ])
       ]);
     }
@@ -262,12 +261,12 @@
     function renderFailed() {
       screen('failed', [
         h('div', { className: 'placement-head' }, [
-          h('span', { className: 'placement-label', text: 'Placement check' }),
-          h('h2', { className: 'placement-title', tabindex: '-1', text: 'The questions did not load' })
+          h('span', { className: 'placement-label', text: '分级自测' }),
+          h('h2', { className: 'placement-title', tabindex: '-1', text: '未能加载题目' })
         ]),
-        h('p', { className: 'placement-lede', role: 'alert', text: 'Check your connection and try again. Nothing was saved.' }),
+        h('p', { className: 'placement-lede', role: 'alert', text: '请检查网络连接后重试。尚未保存任何内容。' }),
         h('div', { className: 'placement-actions' }, [
-          h('button', { type: 'button', className: 'placement-btn placement-btn--primary', 'data-action': 'retry', onclick: begin, text: 'Try again' })
+          h('button', { type: 'button', className: 'placement-btn placement-btn--primary', 'data-action': 'retry', onclick: begin, text: '重试' })
         ])
       ]);
       focusFirst('[data-action="retry"]');
@@ -320,7 +319,7 @@
       screen('question', [
         h('div', { className: 'placement-progress' }, [
           h('span', { className: 'placement-label', text: phaseLabel(item.phase) + ' / ' + item.name }),
-          h('span', { className: 'placement-count', 'data-role': 'count', text: 'Question ' + (state.index + 1) + ' of ' + total })
+          h('span', { className: 'placement-count', 'data-role': 'count', text: '第 ' + (state.index + 1) + ' 题 / 共 ' + total + ' 题' })
         ]),
         h('div', { className: 'placement-bar', 'aria-hidden': 'true' }, [
           h('span', { className: 'placement-bar-fill', 'data-role': 'bar', style: 'transform: scaleX(' + (state.index / total).toFixed(4) + ')' })
@@ -330,7 +329,7 @@
         group,
         h('div', { className: 'placement-feedback', 'data-role': 'feedback', role: 'status', 'aria-live': 'polite' }),
         h('div', { className: 'placement-actions placement-actions--question', 'data-role': 'actions' }, [
-          h('button', { type: 'button', className: 'placement-btn placement-btn--ghost', 'data-action': 'skip', onclick: function () { choose(-1); }, text: "I don't know" })
+          h('button', { type: 'button', className: 'placement-btn placement-btn--ghost', 'data-action': 'skip', onclick: function () { choose(-1); }, text: '我不知道' })
         ])
       ]);
     }
@@ -365,11 +364,11 @@
         var mark = button.querySelector('.placement-option-mark');
         if (i === q.correct) {
           button.classList.add('is-correct');
-          mark.textContent = 'Answer';
+          mark.textContent = '正确答案';
         }
         if (i === picked && !right) {
           button.classList.add('is-wrong');
-          mark.textContent = 'Your pick';
+          mark.textContent = '你的选择';
         }
         if (i === picked) button.classList.add('is-picked');
       });
@@ -377,15 +376,15 @@
       var finished = isFinished(items, state.answers, state.index);
       var total = plannedTotal(items, state.answers);
       var left = total - state.index - 1;
-      el.querySelector('[data-role="count"]').textContent = 'Question ' + (state.index + 1) + ' of ' + total;
+      el.querySelector('[data-role="count"]').textContent = '第 ' + (state.index + 1) + ' 题 / 共 ' + total + ' 题';
       el.querySelector('[data-role="bar"]').style.transform = 'scaleX(' + ((state.index + 1) / total).toFixed(4) + ')';
 
-      var verdict = right ? 'Right.' : picked < 0 ? 'Skipped. That counts as a miss.' : 'Not this one.';
-      var answerLine = right ? null : 'The answer is ' + LETTERS[q.correct] + ': ' + q.options[q.correct];
+      var verdict = right ? '回答正确。' : picked < 0 ? '已跳过，按未掌握处理。' : '答错了。';
+      var answerLine = right ? null : '正确答案是 ' + LETTERS[q.correct] + '：' + q.options[q.correct];
       var stopping = total < items.length;
       var after = finished
-        ? 'That was the last question you need.'
-        : left + (left === 1 ? ' question' : ' questions') + ' left' + (stopping ? ' in this phase, then your result.' : '.');
+        ? '这是你需要作答的最后一题。'
+        : '本阶段还有 ' + left + ' 题' + (stopping ? '，作答完毕后即显示定位结果。' : '。');
       var feedback = el.querySelector('[data-role="feedback"]');
       feedback.textContent = '';
       feedback.classList.add(right ? 'is-right' : 'is-miss');
@@ -410,7 +409,7 @@
             focusFirst('.placement-option');
           }
         },
-        text: finished ? 'See where to start' : 'Next question'
+        text: finished ? '查看推荐起点' : '下一题'
       });
       actions.appendChild(next);
       el.setAttribute('data-screen', 'feedback');
@@ -437,10 +436,10 @@
       var title = state.queue && state.queue.titles[result.start];
       var rows = anchors.map(function (anchor) {
         var status = 'ahead';
-        var tag = 'Not checked';
+        var tag = '未检查';
         var got = state.answers[anchor.phase];
-        if (known.indexOf(anchor.phase) >= 0 || (got && got.total && got.right === got.total)) { status = 'known'; tag = 'Known'; }
-        if (anchor.phase === result.phase && !result.done) { status = 'start'; tag = 'Start here'; }
+        if (known.indexOf(anchor.phase) >= 0 || (got && got.total && got.right === got.total)) { status = 'known'; tag = '已掌握'; }
+        if (anchor.phase === result.phase && !result.done) { status = 'start'; tag = '从这里开始'; }
         return h('li', { className: 'placement-phase is-' + status }, [
           h('span', { className: 'placement-phase-num', text: phaseLabel(anchor.phase) }),
           h('a', { className: 'placement-phase-name', href: lessonHref(anchor.lesson), text: anchor.name }),
@@ -449,23 +448,23 @@
       });
 
       var summary = result.done
-        ? 'You got every question right. Start with ' + result.name + ', or pick a goal and go straight to a project.'
+        ? '所有问题全部答对！你可以从「' + result.name + '」开始，或直接选定一个项目目标。'
         : known.length
-          ? 'You know ' + known.length + (known.length === 1 ? ' phase' : ' phases') + ' already. ' + result.name + ' is the first one with a gap.'
-          : result.name + ' is the first phase with a gap, so start from the top.';
+          ? '你已掌握 ' + known.length + ' 个阶段。「' + result.name + '」是第一个存在知识缺口的阶段。'
+          : '「' + result.name + '」是第一个存在知识缺口的阶段，建议从这里循序渐进开始。';
 
       screen('result', [
         h('div', { className: 'placement-head' }, [
-          h('span', { className: 'placement-label', text: 'Your result' }),
-          h('h2', { className: 'placement-title', tabindex: '-1', text: 'Start at ' + result.name })
+          h('span', { className: 'placement-label', text: '你的定位结果' }),
+          h('h2', { className: 'placement-title', tabindex: '-1', text: '建议从「' + result.name + '」开始' })
         ]),
         h('p', { className: 'placement-lede', text: summary }),
         h('div', { className: 'placement-actions' }, [
-          h('a', { className: 'placement-btn placement-btn--primary', 'data-action': 'open', href: lessonHref(result.start), text: 'Open ' + (title || result.name) }),
-          h('button', { type: 'button', className: 'placement-btn placement-btn--ghost', 'data-action': 'retake', onclick: begin, text: 'Retake' })
+          h('a', { className: 'placement-btn placement-btn--primary', 'data-action': 'open', href: lessonHref(result.start), text: '打开：' + (title || result.name) }),
+          h('button', { type: 'button', className: 'placement-btn placement-btn--ghost', 'data-action': 'retake', onclick: begin, text: '重新自测' })
         ]),
-        h('ol', { className: 'placement-phases', 'aria-label': 'Phases' }, rows),
-        h('p', { className: 'placement-note', text: 'Phases marked known stay open. Read any of them anytime. Your result is saved in this browser only.' })
+        h('ol', { className: 'placement-phases', 'aria-label': '阶段列表' }, rows),
+        h('p', { className: 'placement-note', text: '标记为已掌握的阶段仍然开放，你可以随时回看。自测结果仅保存在当前浏览器。' })
       ]);
       focusFirst('.placement-title');
     }

@@ -35,18 +35,18 @@ test('the complete article keeps executable figures, anchors, source metadata, a
   assert.match(result, /marker-end="url\(#head\)"/);
   assert.match(result, /<link rel="canonical" href="https:\/\/rohitghumare.com\/blog\/example\/">/);
   assert.match(result, /<meta property="og:url" content="https:\/\/rohitghumare.com\/blog\/example\/">/);
-  assert.match(result, /<meta property="og:site_name" content="AI Engineering from Scratch">/);
+  assert.match(result, /<meta property="og:site_name" content="从零开始的 AI 工程">/);
   assert.match(result, /class="byline">Rohit Ghumare/);
   assert.match(result, /class="n">Rohit Ghumare/);
-  assert.match(result, /AI \/ FROM SCRATCH/);
-  assert.match(result, /href="\/blogs">Blogs &amp; Guides/);
+  assert.match(result, /AI \/ 从零开始/);
+  assert.match(result, /href="\/blogs">博客与指南/);
   assert.doesNotMatch(result, /<base\b|src="\/search.js"|>rohitghumare<|class="brand"/);
 });
 
 test('legacy breadcrumb headers retain their theme button and receive course navigation', () => {
   const result = mirrorArticle(fixture({ legacy: true }), item, catalog);
   assert.equal((result.match(/id="theme"/g) || []).length, 1);
-  assert.match(result, /<nav class="aiefs-reader-nav" aria-label="Primary">/);
+  assert.match(result, /<nav class="aiefs-reader-nav" aria-label="主导航">/);
   assert.doesNotMatch(result, /class="topbar"/);
   assert.ok(result.includes('<script>' + script + '</script>'));
 });
@@ -104,9 +104,9 @@ test('drafts, redirects, mismatched canonicals, and malformed reader documents f
 test('valid future layouts get reader navigation without requiring an article tag or theme control', () => {
   const minimal = '<!doctype html><html><head><link rel="canonical" href="' + item.url + '"></head><body><main><h1>Future layout</h1><p>Still readable.</p></main></body></html>';
   const result = mirrorArticle(minimal, item, catalog);
-  assert.match(result, /<nav class="aiefs-reader-nav" aria-label="Primary" data-aiefs-fallback>/);
+  assert.match(result, /<nav class="aiefs-reader-nav" aria-label="主导航" data-aiefs-fallback>/);
   assert.match(result, /<main><h1>Future layout<\/h1><p>Still readable.<\/p><\/main>/);
-  assert.match(result, /href="\/blogs">Blogs &amp; Guides/);
+  assert.match(result, /href="\/blogs">博客与指南/);
   assert.doesNotMatch(result, /id="theme"/);
 
   const noTheme = fixture().replace(theme, '').replace('<script>' + script + '</script>', '');
@@ -130,7 +130,7 @@ test('social sharing points at the canonical URL and names the course site', () 
   assert.match(result, /property="og:url" content="https:\/\/rohitghumare.com\/blog\/example\/"/);
   assert.match(result, /rel="canonical" href="https:\/\/rohitghumare.com\/blog\/example\/"/);
   assert.equal((result.match(/og:site_name/g) || []).length, 1);
-  assert.match(result, /property="og:site_name" content="AI Engineering from Scratch"/);
+  assert.match(result, /property="og:site_name" content="从零开始的 AI 工程"/);
 });
 
 test('structured breadcrumbs match the course navigation without altering article identity or other schema', () => {
@@ -154,8 +154,8 @@ test('structured breadcrumbs match the course navigation without altering articl
     assert.deepEqual(actual[0], article);
     assert.deepEqual(actual[2], faq);
     assert.deepEqual(actual[1].itemListElement, [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://aiengineeringfromscratch.com/' },
-      { '@type': 'ListItem', position: 2, name: 'Blogs & Guides', item: 'https://aiengineeringfromscratch.com/blogs' },
+      { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aiengineeringfromscratch.com/' },
+      { '@type': 'ListItem', position: 2, name: '博客与指南', item: 'https://aiengineeringfromscratch.com/blogs' },
       { '@type': 'ListItem', position: 3, name: title, item: 'https://aiengineeringfromscratch.com/blog/example/' },
     ]);
     assert.ok(result.includes('<script>' + script + '</script>'));

@@ -26,7 +26,7 @@
   }
 
   function licenseBadge(entry) {
-    return el('span', entry.open_source ? 'ls-badge ls-badge-open' : 'ls-badge', entry.open_source ? 'Open source' : 'Closed source');
+    return el('span', entry.open_source ? 'ls-badge ls-badge-open' : 'ls-badge', entry.open_source ? '开源' : '闭源');
   }
 
   function logoImage(entry) {
@@ -72,7 +72,7 @@
     meta.appendChild(licenseBadge(entry));
     if (entry.x) meta.appendChild(el('span', 'ls-handle', '@' + entry.x));
     body.appendChild(meta);
-    if (entry.sponsor) link.appendChild(el('span', 'ls-sponsor-tag', 'Sponsor'));
+    if (entry.sponsor) link.appendChild(el('span', 'ls-sponsor-tag', '赞助方'));
     link.appendChild(body);
     return link;
   }
@@ -180,8 +180,8 @@
       title.appendChild(el('span', 'ls-category-name', category.name));
       head.appendChild(title);
       head.appendChild(el('span', 'ls-category-count', String(visible.length)));
-      var learn = el('a', 'ls-learn', 'Learn');
-      learn.title = 'Lessons that teach how this kind of tool works';
+      var learn = el('a', 'ls-learn', '学习');
+      learn.title = '讲解此类工具原理的课程';
       learn.href = category.learn;
       head.appendChild(learn);
       section.appendChild(head);
@@ -190,7 +190,7 @@
       var tiles = el('div', 'ls-tiles');
       visible.forEach(function (entry) { tiles.appendChild(tile(entry)); });
       if (!all.length) {
-        var empty = el('a', 'ls-empty', 'No tools listed yet. Add the first one.');
+        var empty = el('a', 'ls-empty', '尚未收录工具，来添加第一个吧。');
         empty.href = '#add';
         empty.addEventListener('click', function () { selectFormCategory(category.id); });
         tiles.appendChild(empty);
@@ -200,9 +200,9 @@
     });
 
     if (!shown && filtering) {
-      grid.appendChild(el('p', 'ls-no-results', 'No tools match these filters.'));
+      grid.appendChild(el('p', 'ls-no-results', '没有符合筛选条件的工具。'));
     }
-    if (count) count.textContent = data.entries.filter(matches).length + ' of ' + data.entries.length + ' tools';
+    if (count) count.textContent = '共显示 ' + data.entries.filter(matches).length + ' / ' + data.entries.length + ' 款工具';
     watchLogos(Array.prototype.slice.call(grid.querySelectorAll('.ls-category')));
   }
 
@@ -212,8 +212,8 @@
     chips.textContent = '';
     var select = el('select', 'ls-select');
     select.id = 'landscapeCategory';
-    select.setAttribute('aria-label', 'Category');
-    var every = el('option', '', 'All ' + data.categories.length + ' categories');
+    select.setAttribute('aria-label', '分类');
+    var every = el('option', '', '全部 ' + data.categories.length + ' 个分类');
     every.value = 'all';
     select.appendChild(every);
     var groups = {};
@@ -314,7 +314,7 @@
     var badges = document.getElementById('detailBadges');
     badges.textContent = '';
     badges.appendChild(licenseBadge(entry));
-    if (entry.sponsor) badges.appendChild(el('span', 'ls-badge ls-badge-sponsor', 'Sponsor'));
+    if (entry.sponsor) badges.appendChild(el('span', 'ls-badge ls-badge-sponsor', '赞助方'));
     var list = document.getElementById('detailList');
     list.textContent = '';
     var categoryLinks = el('span', 'ls-detail-cats');
@@ -330,14 +330,14 @@
       });
       categoryLinks.appendChild(categoryLink);
     });
-    list.appendChild(detailRow(entry.categories.length > 1 ? 'Categories' : 'Category', categoryLinks));
-    list.appendChild(detailRow('Group', document.createTextNode(category.group)));
-    list.appendChild(detailRow('Website', outLink(entry.url, entry.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))));
-    if (entry.repo) list.appendChild(detailRow('Source', outLink(entry.repo, entry.repo.replace(/^https:\/\//, ''))));
+    list.appendChild(detailRow(entry.categories.length > 1 ? '所属分类' : '分类', categoryLinks));
+    list.appendChild(detailRow('分组', document.createTextNode(category.group)));
+    list.appendChild(detailRow('官网', outLink(entry.url, entry.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))));
+    if (entry.repo) list.appendChild(detailRow('源码', outLink(entry.repo, entry.repo.replace(/^https:\/\//, ''))));
     if (entry.x) list.appendChild(detailRow('X', outLink('https://x.com/' + entry.x, '@' + entry.x)));
-    var learn = el('a', '', 'Lessons for this category');
+    var learn = el('a', '', '该分类相关课程');
     learn.href = category.learn;
-    list.appendChild(detailRow('Learn', learn));
+    list.appendChild(detailRow('学习', learn));
     var visit = document.getElementById('detailVisit');
     visit.href = entry.url;
     var edit = document.getElementById('detailEdit');
@@ -414,10 +414,25 @@
     };
   }
 
-  var FORM_LABELS = { name: 'Tool name', url: 'Website', category: 'Category', description: 'Description', repo: 'Source repository', logo_url: 'Link to your logo', x: 'X account' };
+  var FORM_LABELS = { name: '工具名称', url: '网站地址', category: '分类', description: '简介', repo: '源码仓库', logo_url: 'Logo 链接', x: 'X 账号' };
 
   function formProblem(problem) {
-    if (/^give "logo_url"/.test(problem)) return 'Link to your logo is required';
+    if (/^give "logo_url"/.test(problem)) return '必须填写 Logo 链接';
+    var fieldMatch = /^"([a-z_]+)"/.exec(problem);
+    var label = fieldMatch ? (FORM_LABELS[fieldMatch[1]] || fieldMatch[1]) : '';
+    if (/is required$/.test(problem)) return label ? (label + '为必填项') : '请填写必填字段';
+    if (/must be a public https URL$/.test(problem)) return label + '必须是公开的 https 网址';
+    if (/must be one of/.test(problem)) return '请选择有效的分类';
+    if (/characters or fewer/.test(problem)) return '简介不能超过 ' + rules.MAX_DESCRIPTION + ' 个字符';
+    if (/must be one line$/.test(problem)) return '简介必须为单行';
+    if (/must end with a period$/.test(problem)) return '简介必须以句号（. 或 。）结尾';
+    if (/sounds promotional/.test(problem)) return '简介不得包含宣传推广性词汇';
+    if (/outside the scope/.test(problem)) return '该工具超出本生态图谱的收录范围';
+    if (/must be true or false/.test(problem)) return '开源状态必须为布尔值';
+    if (/public repository/.test(problem)) return '开源工具必须提供公开的 GitHub、GitLab 或 Codeberg 仓库地址';
+    if (/own domain/.test(problem)) return '闭源工具必须使用自有域名';
+    if (/\.svg or \.png file/.test(problem)) return 'Logo 链接必须是公开 https 地址，且指向 .svg 或 .png 文件';
+    if (/X handle/.test(problem)) return 'X 账号格式无效（最多 15 位字母、数字或下划线）';
     return problem.replace(/^"([a-z_]+)"/, function (match, field) { return FORM_LABELS[field] || match; });
   }
 
@@ -430,7 +445,7 @@
     var categoryIds = data.categories.map(function (category) { return category.id; });
     var errors = rules.validateEntry(slug || 'your-tool', entry, categoryIds);
     var taken = data.entries.some(function (existing) { return existing.slug === slug; });
-    if (taken) errors.unshift('"' + entry.name + '" is already listed. Open its file on GitHub to change it.');
+    if (taken) errors.unshift('“' + entry.name + '”已被收录。请在 GitHub 打开对应文件进行修改。');
 
     document.getElementById('addRepoRow').hidden = !values.open_source;
     document.getElementById('addCounter').textContent = entry.description.length + ' / ' + rules.MAX_DESCRIPTION;
@@ -442,7 +457,7 @@
     list.textContent = '';
     if (touched) errors.forEach(function (problem) { list.appendChild(el('li', '', formProblem(problem))); });
     var status = document.getElementById('addStatus');
-    if (status) status.textContent = errors.length ? 'The button turns on when the form has no problems. ' + errors.length + ' left.' : 'Ready. GitHub opens in a new tab.';
+    if (status) status.textContent = errors.length ? '表单校验全部通过后即可提交（还剩 ' + errors.length + ' 项问题）。' : '已就绪，点击将在新标签页打开 GitHub。';
 
     var submit = document.getElementById('addSubmit');
     var ready = errors.length === 0;
@@ -482,7 +497,7 @@
     button.addEventListener('click', function () {
       if (!navigator.clipboard) return;
       navigator.clipboard.writeText(text()).then(function () {
-        button.textContent = 'Copied';
+        button.textContent = '已复制';
         setTimeout(function () { button.textContent = label; }, 1600);
       });
     });
@@ -514,7 +529,7 @@
     var stat = document.getElementById('landscapeStat');
     if (!stat) return;
     var open = data.entries.filter(function (entry) { return entry.open_source; }).length;
-    [[data.entries.length, 'Tools'], [data.categories.length, 'Categories'], [open, 'Open source']].forEach(function (pair) {
+    [[data.entries.length, '款工具'], [data.categories.length, '个分类'], [open, '款开源']].forEach(function (pair) {
       var block = el('div');
       block.appendChild(el('dt', '', pair[1]));
       block.appendChild(el('dd', '', String(pair[0])));

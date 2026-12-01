@@ -5,8 +5,8 @@
   var KATEX_JS_SRI = 'sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp';
   var KATEX_CSS_SRI = 'sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA';
   var BOOT_LIMIT_MS = 180000;
-  var LAYER_TITLES = { examples: 'Examples', properties: 'Properties', edge: 'Edge cases', reference: 'Reference' };
-  var STATUS_LABELS = { 'new': 'Not started', attempted: 'Attempted', solved: 'Solved' };
+  var LAYER_TITLES = { examples: '示例测试', properties: '性质检查', edge: '边界用例', reference: '参考对比' };
+  var STATUS_LABELS = { 'new': '未开始', attempted: '已尝试', solved: '已通过' };
   var store = window.AIFSPracticeStore || null;
 
   function $(selector, root) {
@@ -46,7 +46,7 @@
       var counts = store ? store.counts(ids) : { solved: 0, total: ids.length };
       var label = $('[data-track-progress]', node);
       var meter = $('[data-track-meter]', node);
-      if (label) label.textContent = counts.solved + ' / ' + ids.length + ' solved';
+      if (label) label.textContent = '已完成 ' + counts.solved + ' / ' + ids.length + ' 题';
       if (meter) meter.style.transform = 'scaleX(' + (ids.length ? counts.solved / ids.length : 0) + ')';
     });
   }
@@ -142,7 +142,7 @@
         row.hidden = !ok;
         if (ok) shown += 1;
       });
-      count.textContent = shown === rows.length ? rows.length + ' problems' : shown + ' of ' + rows.length + ' problems';
+      count.textContent = shown === rows.length ? '共 ' + rows.length + ' 题' : '显示 ' + shown + ' / ' + rows.length + ' 题';
       empty.hidden = shown > 0;
       if (push) {
         var params = new URLSearchParams();
@@ -175,7 +175,7 @@
       $('[data-stat="solved"]', box).textContent = counts.solved + ' / ' + ids.length;
       $('[data-stat="attempted"]', box).textContent = String(counts.attempted);
       var streak = store.streak();
-      $('[data-stat="streak"]', box).textContent = streak + (streak === 1 ? ' day' : ' days');
+      $('[data-stat="streak"]', box).textContent = streak + ' 天';
       ['easy', 'medium', 'hard'].forEach(function (level) {
         var group = rows.filter(function (row) { return row.getAttribute('data-difficulty') === level; }).map(function (row) { return row.getAttribute('data-id'); });
         var node = $('[data-stat="' + level + '"]', box);
@@ -188,7 +188,7 @@
         link.hidden = false;
         var row = rows[ids.indexOf(next)];
         var title = row ? $('.pr-row-title', row).textContent : '';
-        link.textContent = 'Continue: ' + title;
+        link.textContent = '继续学习：' + title;
       }
     }
 
@@ -205,7 +205,7 @@
         var pool = visible.length ? visible : ids;
         var pick = store ? store.randomUnsolved(pool) : pool[Math.floor(Math.random() * pool.length)];
         if (!pick) {
-          random.textContent = 'All solved';
+          random.textContent = '已全部完成';
           return;
         }
         location.href = '/practice/' + pick;
@@ -567,12 +567,12 @@
 
     function paintRuntime(phase, ms) {
       var text = {
-        loading: 'Downloading Python (about 15 MB the first time)',
-        runtime: 'Starting Python',
-        numpy: 'Loading numpy',
-        ready: 'Python ready' + (ms ? ' in ' + (ms / 1000).toFixed(1) + ' s' : ''),
-        stopped: 'Python stopped. It restarts on the next run',
-        failed: 'Python did not load. It tries again on the next run'
+        loading: '正在下载 Python 运行环境（首次约 15 MB）',
+        runtime: '正在启动 Python',
+        numpy: '正在加载 numpy',
+        ready: 'Python 已就绪' + (ms ? '（耗时 ' + (ms / 1000).toFixed(1) + ' 秒）' : ''),
+        stopped: 'Python 已停止，下次运行时会自动重启',
+        failed: 'Python 未能加载，下次运行时将重试'
       }[phase] || '';
       runtimeLabel.textContent = text;
       runtimeLabel.setAttribute('data-phase', phase);
@@ -593,7 +593,7 @@
       executing = true;
       var code = editor.value();
       persist(code);
-      setBusy(true, kind === 'submit' ? 'Running every check' : 'Running the examples');
+      setBusy(true, kind === 'submit' ? '正在运行全部测试' : '正在运行示例测试');
       data().then(function (problem) {
         curve.reset();
         return runner.run({ tests: problem.tests, fixtures: problem.fixtures, support: problem.support, code: code, layers: kind === 'submit' ? [] : ['examples'], limit: problem.limit || limit });
@@ -602,13 +602,13 @@
         if (outcome.busy) return;
         setBusy(false);
         if (outcome.timeout) {
-          results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>Time limit.</strong> The checks did not finish in ' + Math.round(outcome.limit / 1000) + ' seconds. Look for a loop that does not end, or for work that grows too fast with the input size.</p>';
+          results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>运行超时。</strong> 测试未在 ' + Math.round(outcome.limit / 1000) + ' 秒内完成，请检查是否存在死循环或计算复杂度随输入规模增长过快。</p>';
           if (store) store.record(id, kind, 0, 1);
           paintStatuses();
           return;
         }
         if (outcome.error) {
-          results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>The run did not complete.</strong> ' + escapeHtml(outcome.error) + '</p>';
+          results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>运行未完成。</strong> ' + escapeHtml(outcome.error) + '</p>';
           return;
         }
         var report = outcome.report;
@@ -623,21 +623,21 @@
       }, function (error) {
         executing = false;
         setBusy(false);
-        results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>The run did not start.</strong> ' + escapeHtml(error.message) + '</p>';
+        results.innerHTML = '<p class="pr-verdict pr-verdict-fail" role="status"><strong>运行未能启动。</strong> ' + escapeHtml(error.message) + '</p>';
       });
     }
 
     function renderHints(problem, count) {
       hintsShown = Math.min(count, problem.hints.length);
       hintList.innerHTML = problem.hints.slice(0, hintsShown).map(function (html, index) {
-        return '<li class="pr-hint"><p class="pr-hint-n">Hint ' + (index + 1) + '</p>' + html + '</li>';
+        return '<li class="pr-hint"><p class="pr-hint-n">提示 ' + (index + 1) + '</p>' + html + '</li>';
       }).join('');
       renderMath(hintList);
       if (hintsShown >= problem.hints.length) {
         hintButton.hidden = true;
       } else {
         hintButton.hidden = false;
-        hintButton.textContent = 'Show hint ' + (hintsShown + 1) + ' of ' + problem.hints.length;
+        hintButton.textContent = '查看第 ' + (hintsShown + 1) + ' / ' + problem.hints.length + ' 条提示';
       }
     }
 
@@ -660,11 +660,11 @@
         if (!response.ok) throw new Error(String(response.status));
         return response.json();
       }).then(function (solution) {
-        lock.textContent = 'Open';
+        lock.textContent = '已解锁';
         lock.setAttribute('data-open', '');
         lockedNote.hidden = true;
         solutionBox.hidden = false;
-        solutionBox.innerHTML = '<h3>Reference solution</h3>' + solutionHtml(solution.solution) + '<div class="pr-notes"><h3>Notes</h3>' + solution.notes + '</div>';
+        solutionBox.innerHTML = '<h3>参考实现</h3>' + solutionHtml(solution.solution) + '<div class="pr-notes"><h3>要点说明</h3>' + solution.notes + '</div>';
         renderMath(solutionBox);
         if (fresh) solutionBox.closest('.pr-solution').classList.add('pr-flash');
       }).catch(function () {});

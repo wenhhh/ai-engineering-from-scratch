@@ -183,10 +183,10 @@ test('the hamburger menu and every page footer link to the sponsors page', () =>
     if (!text.includes('<div class="footer-links">')) continue;
     footers++;
     const links = between(text, '<div class="footer-links">', '</div>', page);
-    assert.ok(links.includes('<a href="sponsors.html">Sponsor us</a>'), page);
+    assert.ok(/<a href="sponsors\.html">(?:Sponsor us|赞助我们)<\/a>/.test(links), page);
   }
   assert.ok(footers >= 13);
-  assert.ok(read('site/header.js').includes("ensureNavigationLink(nav, 'sponsors.html', 'Sponsor us', 'header-mobile-only');"));
+  assert.ok(read('site/header.js').includes("ensureNavigationLink(nav, 'sponsors.html', '赞助我们', 'header-mobile-only');"));
   assert.ok(JSON.parse(read('site/ui-strings.json')).keys.includes('Sponsor us'));
   const vercel = JSON.parse(read('vercel.json'));
   assert.ok(vercel.rewrites.some(rule => rule.source === '/sponsors' && rule.has && rule.destination === '/agent-pages/sponsors.md'));

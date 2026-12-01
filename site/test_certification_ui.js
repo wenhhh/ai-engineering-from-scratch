@@ -135,7 +135,7 @@ test('review retake and reload preserve history and clear only the current draft
  await env.choose('q1',[1]);await env.choose('q2',[0,2]);await env.submit();
  await env.document.getElementById('assessmentRetake').click();
  assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3).length,1);assert.equal(env.window.AIFSCertProgress.getBest('unit-bank',3).percent,100);
- assert.deepEqual(plain(env.window.AIFSCertProgress.getDraft('unit-bank',3).answers),{});assert.ok(!env.window.location.search.includes('result='));
+ assert.equal(env.window.AIFSCertProgress.getDraft('unit-bank',3),null);assert.ok(!env.window.location.search.includes('result='));
  const reload=setup({page:'assessment',data:x.data,search:'?id=unit-bank&result=latest',initialStorage:env.storage});
  assert.match(reload.document.getElementById('assessmentResultsSummary').textContent,/100%/);assert.equal(reload.timers.size,0);
 });
@@ -152,7 +152,7 @@ test('invalid or stale draft answers are rejected without changing bank version 
  const x=small(),start=1700000000000;
  for(const answers of [{q1:[2,3]},{q1:[4]},{q2:[0,0]},{unknown:[1]}]){
   const env=setup({page:'assessment',data:x.data,search:'?id=unit-bank',initialStorage:oldDraft(x.bank,answers,start),now:start+1000});
-  assert.deepEqual(plain(env.window.AIFSCertProgress.getDraft('unit-bank',3).answers),{});
+  assert.equal(env.window.AIFSCertProgress.getDraft('unit-bank',3),null);
  }
 });
 test('storage unavailable remains explicitly temporary and still grades without server calls',async()=>{
@@ -161,8 +161,9 @@ test('storage unavailable remains explicitly temporary and still grades without 
  await env.choose('q1',[1]);await env.choose('q2',[0,2]);await env.submit();
  assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3)[0].percent,100);assert.equal(env.fetches.length,0);
 });
-test('normal timer expiry submits once, stops timer and marks automatic submission',()=>{
+test('normal timer expiry submits once, stops timer and marks automatic submission',async()=>{
  const x=small(),env=setup({page:'assessment',data:x.data,search:'?id=unit-bank'});
+ await env.choose('q1',[1]);
  env.tick(60001);assert.equal(env.timers.size,0);env.tick(60001);
  assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3).length,1);
  assert.match(env.document.getElementById('assessmentResultsSummary').textContent,/计时结束时已自动提交/);
@@ -190,17 +191,20 @@ test('supplemental reference keeps fromTrack and uses translated label after sub
  assert.ok(!mount.querySelectorAll('a').some(a=>a.href.includes('../secret')||a.href.includes('lessons%2Fmissing')));
 });
 
-test('expired restore followed by retake starts one fresh timer and retains one old attempt',async()=>{
+test('expired restore followed by retake starts one fresh timer on interaction and retains one old attempt',async()=>{
  const x=small(),start=1700000000000;
  const env=setup({page:'assessment',data:x.data,search:'?id=unit-bank',initialStorage:oldDraft(x.bank,{q1:[1]},start),now:start+60001});
  await env.document.getElementById('assessmentRetake').click();
- assert.equal(env.timers.size,1);assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3).length,1);
+ assert.equal(env.timers.size,0);assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3).length,1);
+ await env.choose('q1',[1]);
+ assert.equal(env.timers.size,1);
  assert.equal(env.window.AIFSCertProgress.getDraft('unit-bank',3).deadlineAt,start+120001);
  env.tick(1000);assert.equal(env.window.AIFSCertProgress.getAttempts('unit-bank',3).length,1);
 });
-test('untimed assessment never installs a timer and retains zero deadline',()=>{
+test('untimed assessment never installs a timer and retains zero deadline',async()=>{
  const x=small();x.bank.timeLimitMinutes=0;
  const env=setup({page:'assessment',data:x.data,search:'?id=unit-bank'});
+ await env.choose('q1',[1]);
  assert.equal(env.timers.size,0);assert.equal(env.window.AIFSCertProgress.getDraft('unit-bank',3).deadlineAt,0);
  assert.match(env.document.getElementById('assessmentMount').textContent,/不限时/);
 });

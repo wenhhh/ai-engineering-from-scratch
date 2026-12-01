@@ -11,10 +11,10 @@ function renderCards(items) {
   return '<div class="writing-list">' + items.map(item => {
     let date = '';
     if (item.datePublished) {
-      const label = new Date(item.datePublished).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      const label = new Date(item.datePublished).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
       date = `<time datetime="${escapeHtml(item.datePublished)}">${escapeHtml(label)}</time>`;
     }
-    return `<article class="writing-card" data-kind="${item.kind}"><span class="writing-kind">${item.kind === 'blog' ? 'Blog' : 'Guide'}</span><h2><a href="${escapeHtml(item.id)}">${escapeHtml(item.title)}</a></h2><p>${escapeHtml(item.description)}</p><footer>${date}<a href="${escapeHtml(item.id)}" aria-label="Read ${escapeHtml(item.title)}">Read ${item.kind === 'blog' ? 'article' : 'guide'} <span aria-hidden="true">→</span></a></footer></article>`;
+    return `<article class="writing-card" data-kind="${item.kind}"><span class="writing-kind">${item.kind === 'blog' ? '博客' : '指南'}</span><h2><a href="${escapeHtml(item.id)}">${escapeHtml(item.title)}</a></h2><p>${escapeHtml(item.description)}</p><footer>${date}<a href="${escapeHtml(item.id)}" aria-label="阅读 ${escapeHtml(item.title)}">阅读${item.kind === 'blog' ? '文章' : '指南'} <span aria-hidden="true">→</span></a></footer></article>`;
   }).join('\n') + '</div>';
 }
 
@@ -24,7 +24,7 @@ function renderCollection(template, items) {
   const before = template.indexOf(start);
   const after = template.indexOf(end);
   if (before < 0 || after < before) throw new Error('Missing writing template markers');
-  const content = items.length ? renderCards(items) : '<p>No articles or guides have been published yet.</p>';
+  const content = items.length ? renderCards(items) : '<p>暂未发布任何文章或指南。</p>';
   const document = template.slice(0, before + start.length) + '\n' + content + '\n' + template.slice(after);
   const schemaPattern = /(<script id="writing-schema" type="application\/ld\+json">)([\s\S]*?)(<\/script>)/;
   const schemaMatch = document.match(schemaPattern);

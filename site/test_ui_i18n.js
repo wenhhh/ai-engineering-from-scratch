@@ -23,7 +23,7 @@ function decodeEntities(text) {
 }
 
 function siteSource() {
-  const skip = /^(ui-i18n\.js|test_.*\.js|data\.js|langs\.js|certification-data\.js|figure.*\.js|figures-.*\.js|lesson-figures\.js|build\.js)$/;
+  const skip = /^(ui-i18n\.js|test_.*\.js|data\.js|langs\.js|certification-data\.js|figure.*\.js|figures-.*\.js|lesson-figures\.js|build\.js|build-meta\.js)$/;
   const files = fs.readdirSync(SITE).filter((name) => /\.(html|js)$/.test(name) && !skip.test(name));
   return files.map((name) => decodeEntities(fs.readFileSync(path.join(SITE, name), 'utf8'))).join('\n');
 }
@@ -56,7 +56,11 @@ test('every key still appears in the site pages or scripts', () => {
   const source = siteSource().replace(/\s+/g, ' ');
   const templated = source.replace(i18n.NUMBER, '{n}');
   for (const key of KEYS) {
-    assert.ok(source.includes(key) || templated.includes(key), `orphaned ui-strings.json key: ${JSON.stringify(key)}`);
+    const localized = SOURCE.sourceLocale === 'zh-CN' && SOURCE.sourceAliases && SOURCE.sourceAliases[key];
+    assert.ok(
+      source.includes(key) || templated.includes(key) || (typeof localized === 'string' && (source.includes(localized) || templated.includes(localized))),
+      `orphaned ui-strings.json key: ${JSON.stringify(key)}`
+    );
   }
 });
 
@@ -141,4 +145,35 @@ test('the picker marks the language the page applied, not a newer stored choice'
   const source = fs.readFileSync(path.join(SITE, 'lang-picker.js'), 'utf8');
   assert.match(source, /if \(supported\(q\)\) return q;\s*if \(applied\) return applied;/);
   assert.match(source, /applied = supported\(code\) \? code : 'en';/);
+});
+
+// 译名必须真实存在于页面或脚本；仅登记别名不能让孤立消息通过。
+test('Chinese source aliases point to real non-empty localized UI text', () => {
+  const source = siteSource().replace(/\s+/g, ' ');
+  const templated = source.replace(i18n.NUMBER, '{n}');
+  for (const [key, value] of Object.entries(SOURCE.sourceAliases || {})) {
+    assert.ok(KEYS.includes(key), key);
+    assert.match(value, /[\u3400-\u9fff]/, key);
+    assert.ok(source.includes(value) || templated.includes(value), key + ': missing localized source');
+  }
+  assert.ok(!source.includes('THIS_LOCALIZED_LABEL_DOES_NOT_EXIST_20261005'));
+});
+
+test('Chinese fork UI dictionary does not fetch the upstream translations branch', () => {
+  const originalFetch = global.fetch;
+  const originalDictionary = global.__AIFS_UI_ZH;
+  global.fetch = () => { throw new Error('unexpected network request'); };
+  global.__AIFS_UI_ZH = { 'Complete Lesson': '完成本课' };
+  try {
+    let called = false;
+    i18n.loadDictionary('zh-CN', dictionary => {
+      called = true;
+      assert.equal(dictionary['Complete Lesson'], '完成本课');
+    });
+    assert.ok(called);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalDictionary === undefined) delete global.__AIFS_UI_ZH;
+    else global.__AIFS_UI_ZH = originalDictionary;
+  }
 });

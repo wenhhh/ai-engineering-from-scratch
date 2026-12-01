@@ -72,18 +72,18 @@
     var step = start.nextStep(progress);
     if (!step) return null;
     var result = { level: step.level, path: step.path || null, title: step.title || '', minutes: step.minutes || null, reason: step.reason || '', href: '' };
-    if (step.goal && step.reason) result.reason = 'Next for your goal: ' + step.reason + '.';
+    if (step.goal && step.reason) result.reason = '当前目标下一课：' + step.reason + '。';
     if (result.path && isDone(progress, result.path)) {
       var after = nextOpenAfter(result.path, progress, phases);
       result.title = '';
       result.minutes = null;
       if (after) {
         result.path = after;
-        result.reason = 'The lesson after the one you finished.';
+        result.reason = '已学完上一课，继续学习下一课。';
       } else {
         result.path = null;
         result.href = step.level === 'advanced' ? 'catalog' : START_PAGE;
-        result.reason = step.level === 'advanced' ? 'Search every lesson.' : 'Pick what to learn next.';
+        result.reason = step.level === 'advanced' ? '检索全部课程。' : '选择接下来要学的内容。';
       }
     }
     if (result.path) {
@@ -93,7 +93,7 @@
     } else {
       if (!result.href) result.href = step.href || START_PAGE;
       result.href = pageHref(result.href);
-      if (!result.title) result.title = result.href === 'catalog.html' ? 'Open the lesson catalog' : 'Choose a goal';
+      if (!result.title) result.title = result.href === 'catalog.html' ? '打开课程目录' : '选择一个学习目标';
     }
     return result;
   }
@@ -129,7 +129,7 @@
       el.classList.add('next-step--new');
       var newLink = node(doc, 'a', 'next-step-new');
       newLink.href = START_PAGE;
-      newLink.appendChild(node(doc, 'span', '', 'New here? Pick where to start'));
+      newLink.appendChild(node(doc, 'span', '', '初次来到这里？选择起点'));
       newLink.appendChild(node(doc, 'span', 'next-step-arrow', '→')).setAttribute('aria-hidden', 'true');
       el.appendChild(newLink);
       return null;
@@ -141,19 +141,19 @@
     }
     el.hidden = false;
     el.setAttribute('data-level', result.level);
-    el.appendChild(node(doc, 'p', 'next-step-label', 'Your next step'));
+    el.appendChild(node(doc, 'p', 'next-step-label', '你的下一步'));
     var main = node(doc, 'a', 'next-step-main');
     main.href = result.href;
     var head = node(doc, 'span', 'next-step-head');
     head.appendChild(node(doc, 'span', 'next-step-title', result.title));
-    if (result.minutes) head.appendChild(node(doc, 'span', 'next-step-time', result.minutes + ' min'));
+    if (result.minutes) head.appendChild(node(doc, 'span', 'next-step-time', result.minutes + ' 分钟'));
     main.appendChild(head);
     if (result.reason) main.appendChild(node(doc, 'span', 'next-step-reason', result.reason));
-    var go = node(doc, 'span', 'next-step-go', result.path ? 'Open lesson ' : 'Open ');
+    var go = node(doc, 'span', 'next-step-go', result.path ? '打开课程 ' : '打开 ');
     go.appendChild(node(doc, 'span', '', '→')).setAttribute('aria-hidden', 'true');
     main.appendChild(go);
     el.appendChild(main);
-    var change = node(doc, 'a', 'next-step-change', 'Change level');
+    var change = node(doc, 'a', 'next-step-change', '切换水平');
     change.href = START_PAGE;
     el.appendChild(change);
     return result;

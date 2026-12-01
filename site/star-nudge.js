@@ -157,9 +157,9 @@
     note = doc.createElement('div');
     note.className = 'aifs-star-note';
     note.setAttribute('role', 'status');
-    note.innerHTML = '<p>Learning something here? A star helps other engineers find the course.</p>' +
-      '<div class="aifs-star-row"><a href="' + REPO_URL + '" target="_blank" rel="noopener" data-star-nudge-star>Star on GitHub</a>' +
-      '<button type="button" data-star-nudge-later>Not now</button></div>';
+    note.innerHTML = '<p>觉得有收获吗？点亮 Star 可以帮助更多工程师发现这套课程。</p>' +
+      '<div class="aifs-star-row"><a href="' + REPO_URL + '" target="_blank" rel="noopener" data-star-nudge-star>在 GitHub 点亮 Star</a>' +
+      '<button type="button" data-star-nudge-later>暂不</button></div>';
     doc.body.appendChild(note);
     place(button);
     root.requestAnimationFrame(function () {

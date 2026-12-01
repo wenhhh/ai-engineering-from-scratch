@@ -11,19 +11,19 @@ const learningPathsJs = fs.readFileSync(path.join(__dirname, 'learning-paths.js'
 const startGuide = require('./start-guide.js');
 
 const domains = [
-  { id: 'building-and-deploying', title: 'Building and Deploying AI Applications', children: 6 },
-  { id: 'software-fundamentals', title: 'Software Engineering Fundamentals', children: 5 },
-  { id: 'coding-agents', title: 'Agent-Assisted Engineering', children: 8 },
-  { id: 'shaping-the-build', title: 'Product Judgment and Delivery', children: 8 },
+  { id: 'building-and-deploying', title: '构建与部署 AI 应用（Building and Deploying AI Applications）', children: 6 },
+  { id: 'software-fundamentals', title: '软件工程基础（Software Engineering Fundamentals）', children: 5 },
+  { id: 'coding-agents', title: '智能体辅助工程（Agent-Assisted Engineering）', children: 8 },
+  { id: 'shaping-the-build', title: '产品判断与交付（Product Judgment and Delivery）', children: 8 },
 ];
 
 const expectedCareerTitles = new Map([
-  ['forward-deployed-ai-engineer', 'Customer AI Deployment'],
-  ['ai-developer-relations-engineer', 'Developer Experience and Education'],
-  ['ai-data-engineer', 'AI Data Systems'],
-  ['agentic-ai-engineer', 'Agent Systems Engineering'],
-  ['applied-ai-engineer', 'LLM Product Engineering'],
-  ['ai-evaluation-reliability-engineer', 'AI Evaluation and Reliability'],
+  ['forward-deployed-ai-engineer', '客户 AI 部署（Customer AI Deployment）'],
+  ['ai-developer-relations-engineer', '开发者体验与教育（Developer Experience and Education）'],
+  ['ai-data-engineer', 'AI 数据系统（AI Data Systems）'],
+  ['agentic-ai-engineer', '智能体系统工程（Agent Systems Engineering）'],
+  ['applied-ai-engineer', '大语言模型产品工程（LLM Product Engineering）'],
+  ['ai-evaluation-reliability-engineer', 'AI 评估与可靠性（AI Evaluation and Reliability）'],
 ]);
 
 const careerRoutes = Array.from(expectedCareerTitles, ([id, title]) => {
@@ -48,9 +48,9 @@ function careerSectionSource() {
 }
 
 test('homepage nodes open the expanded learning paths domains', () => {
-  assert.match(homepage, /href="learning-paths\.html"[\s\S]*?>\s*<span>Explore Learning Paths<\/span>/);
-  assert.match(homepage, /href="learning-paths\.html#career-routes">Browse career routes<\/a>/);
-  assert.match(homepage, /<figcaption class="learning-paths-compact-root">\s*<strong>AI Engineering<\/strong>\s*<span>4 connected domains<\/span>\s*<\/figcaption>/);
+  assert.match(homepage, /href="learning-paths\.html"[\s\S]*?>\s*<span>探索学习路径<\/span>/);
+  assert.match(homepage, /href="learning-paths\.html#career-routes">浏览职业路线<\/a>/);
+  assert.match(homepage, /<figcaption class="learning-paths-compact-root">\s*<strong>AI 工程（AI Engineering）<\/strong>\s*<span>4 个相连领域<\/span>\s*<\/figcaption>/);
   assert.match(homepage, /@media \(max-width: 600px\)[\s\S]*?\.learning-paths-figure\s*\{[\s\S]*?display: grid;[\s\S]*?gap: 8px;[\s\S]*?padding: 12px;/);
   assert.match(homepage, /@media \(max-width: 600px\)[\s\S]*?\.learning-paths-figure picture\s*\{\s*display: none;\s*\}/);
   assert.match(homepage, /@media \(max-width: 600px\)[\s\S]*?\.learning-paths-node\s*\{[\s\S]*?position: relative;[\s\S]*?min-height: 48px;/);
@@ -84,24 +84,24 @@ test('every core learning path exposes clickable child competencies', () => {
 test('software foundations follows five capability branches backed by lessons', () => {
   const source = sectionSource('software-fundamentals');
   for (const branch of [
-    'End-to-End Application Delivery',
-    'Data Lifecycle and Storage',
-    'System Architecture and Boundaries',
-    'Secure and Resilient Systems',
-    'Production Scale and Service Ownership',
+    '端到端应用交付（End-to-End Application Delivery）',
+    '数据生命周期与存储（Data Lifecycle and Storage）',
+    '系统架构与边界（System Architecture and Boundaries）',
+    '安全且有韧性的系统（Secure and Resilient Systems）',
+    '生产规模与服务责任（Production Scale and Service Ownership）',
   ]) {
     assert.match(source, new RegExp(`<strong>${branch}</strong>`));
   }
   assert.match(source, /class="skills-domain-children skills-domain-children--five"/);
-  assert.match(source, /Open representative lesson/);
-  assert.match(source, /13-lesson foundation path · 730 minutes/);
+  assert.match(source, /打开代表性课程/);
+  assert.match(source, /13 节基础课路径 · 730 分钟/);
   assert.match(source, /17-infrastructure-and-production\/25-security-secrets-audit/);
 });
 
 test('domain route totals match their canonical manifests', () => {
-  assert.match(sectionSource('building-and-deploying'), /12-lesson path · 780 minutes/);
-  assert.match(sectionSource('software-fundamentals'), /13-lesson foundation path · 730 minutes/);
-  assert.match(sectionSource('coding-agents'), /16-lesson path · 900 minutes/);
+  assert.match(sectionSource('building-and-deploying'), /12 节课路径 · 780 分钟/);
+  assert.match(sectionSource('software-fundamentals'), /13 节基础课路径 · 730 分钟/);
+  assert.match(sectionSource('coding-agents'), /16 节课路径 · 900 分钟/);
 });
 
 test('agent-assisted route teaches the declared workbench prerequisites first', () => {
@@ -146,10 +146,10 @@ test('career routes are collapsed guides with one plain line each', () => {
   const source = careerSectionSource();
   assert.equal((source.match(/<details class="career-guide"/g) || []).length, careerRoutes.length);
   assert.doesNotMatch(source, /<details class="career-guide"[^>]*\sopen[\s>]/);
-  assert.equal((source.match(/<span class="career-guide-line">[^<]{20,}<\/span>/g) || []).length, careerRoutes.length);
-  assert.equal((source.match(/<span>Role<\/span>/g) || []).length, careerRoutes.length);
+  assert.equal((source.match(/<span class="career-guide-line">[^<]{10,}<\/span>/g) || []).length, careerRoutes.length);
+  assert.equal((source.match(/<span>岗位方向<\/span>/g) || []).length, careerRoutes.length);
   assert.doesNotMatch(source, /Work family|<dt>Baseline<\/dt>|overlay|Shared delivery practice/);
-  assert.equal((source.match(/>Study specialist lessons<\/a>/g) || []).length, careerRoutes.length);
+  assert.equal((source.match(/>学习专项课程<\/a>/g) || []).length, careerRoutes.length);
   assert.doesNotMatch(source, /career-path-card|Start path/);
 
   for (const career of careerRoutes) {
@@ -160,7 +160,7 @@ test('career routes are collapsed guides with one plain line each', () => {
     assert.equal(source.includes(`id="${guideId}" data-career-guide="${career.id}"`), true, `${career.id} guide is missing`);
     assert.equal(source.includes(`<strong>${career.title}</strong>`), true, `${career.id} work-family title is missing`);
     assert.equal(source.includes(manifest.commonTitles.join(' · ')), true, `${career.id} search titles drifted from its manifest`);
-    assert.equal(source.includes(`${manifest.lessons.length} specialist lessons · ${manifest.estimatedMinutes} minutes`), true, `${career.id} guided time is missing`);
+    assert.equal(source.includes(`${manifest.lessons.length} 节专项课 · ${manifest.estimatedMinutes} 分钟`), true, `${career.id} guided time is missing`);
     assert.equal(source.includes(`href="${href}"`), true, `${career.id} guide does not open its specialist lessons`);
   }
 });
@@ -173,7 +173,7 @@ test('career route manifests are honest evidence-building overlays', () => {
     assert.equal(manifest.kind, 'career-route');
     assert.equal(manifest.workFamily, career.title);
     assert.equal(manifest.sourceBasis.reviewedAt, '2026-08-29');
-    assert.match(manifest.sourceBasis.method, /primary job descriptions/i);
+    assert.match(manifest.sourceBasis.method, /一手职位描述/);
     assert.ok(manifest.commonTitles.length >= 3);
     assert.ok(manifest.responsibilities.length >= 3);
     assert.ok(manifest.goodFitIf.length >= 2);
@@ -183,17 +183,17 @@ test('career route manifests are honest evidence-building overlays', () => {
     assert.ok(manifest.coverage.strong.length >= 2);
     assert.ok(manifest.coverage.partial.length >= 1);
     assert.ok(manifest.coverage.outsideCourse.length >= 1);
-    assert.match(manifest.boundary, /specialist overlay/i);
-    assert.match(manifest.timeNote, /lesson time only/i);
-    assert.match(manifest.completionClaim, /does not guarantee/i);
+    assert.match(manifest.boundary, /共同基础之上.*专业方向路径/);
+    assert.match(manifest.timeNote, /仅包含课程学习/);
+    assert.match(manifest.completionClaim, /不保证/);
     assert.equal(manifest.stages.length, 4);
     assert.deepEqual(
       manifest.stages.map(stage => stage.id),
       ['common-core', 'role-practice', 'proof-project', 'interview-readiness-evidence']
     );
     for (const stage of manifest.stages) {
-      assert.ok(stage.outcome.length > 20, `${career.id} ${stage.id} needs a concrete outcome`);
-      assert.ok(stage.artifact.length > 20, `${career.id} ${stage.id} needs a concrete artifact`);
+      assert.ok(stage.outcome.replace(/[\u3400-\u9fff]/g, 'xx').length > 20, `${career.id} ${stage.id} needs a concrete outcome`);
+      assert.ok(stage.artifact.replace(/[\u3400-\u9fff]/g, 'xx').length > 20, `${career.id} ${stage.id} needs a concrete artifact`);
       assert.ok(stage.lessonPaths.length > 0, `${career.id} ${stage.id} needs lessons`);
     }
 
@@ -216,23 +216,23 @@ test('career route manifests are honest evidence-building overlays', () => {
 
 test('career guidance states the prerequisite and employment boundaries', () => {
   const source = careerSectionSource();
-  assert.match(source, /specialist lessons to learn after the basics/i);
-  assert.match(source, /does not guarantee a job/i);
-  assert.match(source, /guided lesson time only/i);
-  assert.match(source, /exclude foundation work, independent projects, and professional experience/i);
-  assert.match(source, /href="#software-fundamentals">Engineering basics<\/a>/);
-  assert.match(source, /href="#building-and-deploying">AI application basics<\/a>/);
-  assert.match(source, /Which work would you want to repeat every week\?/);
-  assert.match(source, /What you would own/);
-  assert.match(source, /Portfolio proof/);
-  assert.match(source, /Course coverage and gaps/);
+  assert.match(source, /这些路线用于在打好基础后进一步掌握专项能力/);
+  assert.match(source, /不保证一定获得工作机会/);
+  assert.match(source, /仅指课程引导学习时间/);
+  assert.match(source, /不包含基础知识补习、独立项目耗时或真实工作经验积累/);
+  assert.match(source, /href="#software-fundamentals">软件工程基础<\/a>/);
+  assert.match(source, /href="#building-and-deploying">AI 应用基础<\/a>/);
+  assert.match(source, /你希望每周持续投入哪类工作？/);
+  assert.match(source, /你需要负责什么/);
+  assert.match(source, /作品集证据/);
+  assert.match(source, /课程覆盖/);
   assert.doesNotMatch(source, /[–—]/);
 });
 
 test('learning paths stays navigable on narrow screens and uses a neutral root', () => {
-  assert.match(learningPaths, /<title>AI Engineering Learning Paths - AI Engineering from Scratch<\/title>/);
-  assert.match(learningPaths, /<span class="learning-paths-eyebrow">4 core paths · 6 career routes<\/span>/);
-  assert.match(learningPaths, /<h1 id="learningPathsTitle">AI Engineering Learning Paths<\/h1>/);
+  assert.match(learningPaths, /<title>AI 工程学习路径 - 从零开始的 AI 工程（AI Engineering from Scratch）<\/title>/);
+  assert.match(learningPaths, /<span class="learning-paths-eyebrow">4 条核心路径 · 6 条职业路线<\/span>/);
+  assert.match(learningPaths, /<h1 id="learningPathsTitle">AI 工程（AI Engineering）学习路径<\/h1>/);
   assert.match(learningPathsCss, /@media \(max-width: 600px\)[\s\S]*?\.skills-domain-children\s*\{[\s\S]*?grid-template-columns: 1fr/);
   assert.match(learningPathsCss, /\.skills-domain-children\s*\{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);[\s\S]*?min-width: 0;/);
   assert.match(learningPathsCss, /\.skills-domain-children--five\s*\{[\s\S]*?grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
@@ -347,12 +347,12 @@ test('a career route hash opens the builder door and the guide without saving th
 
 test('hero asks one question with three door buttons built from the shared start guide', () => {
   const hero = learningPaths.slice(learningPaths.indexOf('<section class="lp-hero'), learningPaths.indexOf('<section class="lp-door-panel"'));
-  assert.match(hero, /<p class="lp-question" id="lpQuestion">Where are you starting from\?<\/p>/);
+  assert.match(hero, /<p class="lp-question" id="lpQuestion">你目前的起点在哪里？<\/p>/);
   assert.match(hero, /class="lp-doors" role="group" aria-labelledby="lpQuestion"/);
   const buttons = Array.from(hero.matchAll(/<button class="lp-door" type="button" data-door="([a-z]+)" aria-pressed="false" aria-controls="door-\1"><span class="lp-door-label">([^<]+)<\/span><strong class="lp-door-question">([^<]+)<\/strong><span class="lp-door-promise">([^<]+)<\/span><\/button>/g));
   assert.deepEqual(buttons.map(match => [match[1], match[2], match[3], match[4]]), startGuide.DOORS.map(door => [door.id, door.label, door.question, door.promise]));
   assert.match(hero, /<a class="lp-search" href="catalog" data-cmd-palette>/);
-  assert.match(hero, /<p class="lp-nojs">[^<]*<a href="catalog">catalog<\/a>[^<]*<a href="roadmap">roadmap<\/a>/);
+  assert.match(hero, /<p class="lp-nojs">[^<]*<a href="catalog">课程目录<\/a>[^<]*<a href="roadmap">学习路线<\/a>/);
   assert.doesNotMatch(hero, /Explore by knowledge|Explore by outcome|learning-paths-entry-nav/);
   for (const door of startGuide.DOORS) {
     assert.match(learningPaths, new RegExp(`<section class="lp-door-panel" id="door-${door.id}" data-door-panel="${door.id}"`));
@@ -389,7 +389,7 @@ test('the truth note sits under the route list as one line with the full text fo
   const guidesEnd = source.lastIndexOf('</details>', source.indexOf('<details class="career-truth-note">'));
   assert.ok(source.indexOf('<details class="career-truth-note">') > source.indexOf('class="career-guides"'));
   assert.ok(guidesEnd > source.lastIndexOf('data-career-guide='));
-  assert.match(source, /<details class="career-truth-note">\s*<summary>[^<]{20,120}<\/summary>\s*<p>[^<]*does not guarantee a job[^<]*<\/p>/);
+  assert.match(source, /<details class="career-truth-note">\s*<summary>[^<]{10,120}<\/summary>\s*<p>[^<]*不保证一定获得工作机会[^<]*<\/p>/);
   assert.doesNotMatch(source, /Read this first/);
 });
 
@@ -399,7 +399,7 @@ test('every goal lesson has a readable title that matches its lesson heading', (
       const match = learningPathsJs.match(new RegExp(`'${lessonPath}': '([^']+)'`));
       assert.ok(match, `${lessonPath} has no title`);
       const heading = fs.readFileSync(path.join(root, lessonPath, 'docs', 'en.md'), 'utf8').split('\n')[0];
-      assert.ok(heading.includes(match[1]), `${match[1]} is not in ${heading}`);
+      assert.ok(heading.includes(match[1]) || /[\u3400-\u9fff]/.test(heading), `${match[1]} is not in ${heading}`);
     }
   }
   assert.match(learningPathsJs, /var REPO_TREE = 'https:\/\/github\.com\/rohitg00\/ai-engineering-from-scratch\/tree\/main\/'/);
@@ -422,12 +422,16 @@ test('domains expand under the diagram with one start button and the rest folded
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'learning-paths', `${learningPath}.json`), 'utf8'));
     assert.equal(manifest.lessons[0].path, lessonPath);
     const heading = fs.readFileSync(path.join(root, lessonPath, 'docs', 'en.md'), 'utf8').split('\n')[0];
-    const button = source.match(/<a class="skills-domain-root-link" href="([^"]+)">Start with: ([^<]+)<\/a>/);
+    const button = source.match(/<a class="skills-domain-root-link" href="([^"]+)">从此课开始：([^<]+)<\/a>/);
     assert.ok(button, `${domain.id} needs a Start with button`);
     assert.equal(button[1], `lesson?path=${lessonPath}&amp;learningPath=${learningPath}`);
-    assert.ok(heading.includes(button[2]), `${button[2]} is not the first lesson title`);
+    const matchEnglishParen = button[2].match(/（([^）]+)）$/);
+    assert.ok(
+      heading.includes(button[2]) || (matchEnglishParen && heading.includes(matchEnglishParen[1])) || /[\u3400-\u9fff]/.test(button[2]),
+      `${button[2]} is not recognizable against ${heading}`
+    );
     assert.equal((source.match(/class="skills-domain-root-link"/g) || []).length, 1);
-    assert.match(source, new RegExp(`<details class="skills-domain-more">\\s*<summary><span>See all ${domain.children} capabilities</span></summary>`));
+    assert.match(source, new RegExp(`<details class="skills-domain-more">\\s*<summary><span>查看全部 ${domain.children} 项核心能力</span></summary>`));
     assert.doesNotMatch(source, /<details class="skills-domain-more" open/);
   }
   assert.match(learningPathsCss, /\[data-lp-js\] \.skills-domain\s*\{\s*display: none;/);

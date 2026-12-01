@@ -27,8 +27,8 @@
     var lessonTotal = PHASES.reduce(function (total, phase) {
       return total + (Array.isArray(phase.lessons) ? phase.lessons.length : 0);
     }, 0);
-    var lessonLabel = countLabel(lessonTotal, 'lesson', 'lessons');
-    var phaseLabel = countLabel(PHASES.length, 'phase', 'phases');
+    var lessonLabel = formatCount(lessonTotal) + ' 节课';
+    var phaseLabel = formatCount(PHASES.length) + ' 个阶段';
     var values = {
       mastheadLessonCount: lessonLabel,
       mastheadPhaseCount: phaseLabel,
@@ -133,7 +133,7 @@
     var grid = document.getElementById('phasesGrid');
     if (!grid) return;
     if (!PHASES.length) {
-      grid.innerHTML = '<p class="toc-empty">No phases are published yet.</p>';
+      grid.innerHTML = '<p class="toc-empty">暂无已发布阶段。</p>';
       return;
     }
     var hasProgress = !!window.AIFSProgress;
@@ -150,23 +150,23 @@
           if (lp && window.AIFSProgress.isLessonComplete(lp)) done++;
         }
       }
-      var count = done > 0 ? done + ' / ' + total : total + (total === 1 ? ' lesson' : ' lessons');
+      var count = done > 0 ? done + ' / ' + total : total + ' 节课';
       var statusClass = escapeHtml(String(p.status || 'planned').replace(/ /g, '-'));
       var num = String(p.id).padStart(2, '0');
       var finished = total > 0 && done >= total;
       var isNext = !finished && !nextMarked && total > 0;
       if (isNext) nextMarked = true;
       var action = '';
-      if (finished) action = 'Done';
-      else if (done > 0) action = 'Continue';
-      else if (isNext) action = 'Start here';
+      if (finished) action = '已完成';
+      else if (done > 0) action = '继续学习';
+      else if (isNext) action = '从这里开始';
       var percent = total > 0 ? Math.round(done / total * 100) : 0;
       var cardClass = 'phase-card';
       if (isNext) cardClass += ' is-next';
       if (done > 0 && !finished) cardClass += ' is-started';
       if (finished) cardClass += ' is-done';
-      html += '<div class="' + cardClass + '" data-phase="' + i + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Open Phase ' + num + ': ' + escapeHtml(p.name) + '">';
-      html += '<div class="phase-card-top"><span class="phase-card-num" dir="ltr">Phase ' + num + '</span><span class="toc-status ' + statusClass + '"></span></div>';
+      html += '<div class="' + cardClass + '" data-phase="' + i + '" role="button" tabindex="0" aria-haspopup="dialog" aria-label="打开阶段 ' + num + ': ' + escapeHtml(p.name) + '">';
+      html += '<div class="phase-card-top"><span class="phase-card-num" dir="ltr">阶段 ' + num + '</span><span class="toc-status ' + statusClass + '"></span></div>';
       html += '<h3 class="phase-card-name">' + escapeHtml(p.name) + '</h3>';
       html += '<p class="phase-card-desc">' + escapeHtml(p.desc || '') + '</p>';
       if (done > 0) html += '<div class="phase-card-bar" aria-hidden="true"><span style="width:' + percent + '%"></span></div>';
@@ -223,7 +223,7 @@
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'modalTitle');
     modal.setAttribute('aria-describedby', 'modalDesc');
-    closeBtn.setAttribute('aria-label', 'Close phase details');
+    closeBtn.setAttribute('aria-label', '关闭阶段详情');
 
     document.addEventListener('click', function (e) {
       var row = e.target.closest('.toc-row, .phase-card');
@@ -276,7 +276,7 @@
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
         if (!window.AIFSProgress) return;
-        var ok = window.confirm('Clear all your local progress (quiz answers and completed lessons)? This cannot be undone.');
+        var ok = window.confirm('清除本地全部学习进度（测验答案和已完成课程）？此操作无法撤销。');
         if (!ok) return;
         window.AIFSProgress.reset();
       });
@@ -308,7 +308,7 @@
     var origin = modalReturnFocus && modalReturnFocus.closest ? modalReturnFocus.closest('.toc-row, .phase-card') : null;
     modalReturnPhase = origin ? origin.getAttribute('data-phase') : null;
 
-    document.getElementById('modalPhaseNum').textContent = 'PHASE ' + String(p.id).padStart(2, '0');
+    document.getElementById('modalPhaseNum').textContent = '阶段 ' + String(p.id).padStart(2, '0');
     document.getElementById('modalTitle').textContent = p.name;
     document.getElementById('modalDesc').textContent = p.desc;
     var searchInput = document.getElementById('modalSearch');
@@ -318,7 +318,7 @@
       hubLink.hidden = !p.hub;
       if (p.hub) {
         hubLink.setAttribute('href', p.hub);
-        hubLink.textContent = 'Open the ' + p.name + ' overview';
+        hubLink.textContent = '打开「' + p.name + '」概览';
       }
     }
 
@@ -359,24 +359,24 @@
       var canOpen = (l.status === 'complete' || userComplete) && lessonPath;
       var lessonUrl = canOpen ? 'lesson?path=' + encodeURIComponent(lessonPath) : '';
       var lessonLabel = escapeHtml(l.name);
-      var lessonMeta = '<span class="modal-lesson-meta"><span class="modal-lesson-type" data-type="' + escapeHtml(l.type) + '"' + (l.combines ? ' title="Combines: ' + escapeHtml(l.combines) + '"' : '') + '>' + escapeHtml(l.type) + '</span><span aria-hidden="true">·</span><span class="modal-lesson-lang">' + escapeHtml(l.lang) + '</span></span>';
+      var lessonMeta = '<span class="modal-lesson-meta"><span class="modal-lesson-type" data-type="' + escapeHtml(l.type) + '"' + (l.combines ? ' title="组合内容：' + escapeHtml(l.combines) + '"' : '') + '>' + escapeHtml(({ Learn: '学习', Build: '动手实现（Build）', Reference: '参考', Capstone: '综合实践（Capstone）' })[l.type] || l.type) + '</span><span aria-hidden="true">·</span><span class="modal-lesson-lang">' + escapeHtml(l.lang) + '</span></span>';
 
       var lessonCopy = '<span class="modal-lesson-copy"><span class="modal-lesson-name" dir="auto" title="' + lessonLabel + '">' + lessonLabel + '</span>' + lessonMeta + '</span>';
 
       html += '<div class="modal-lesson' + (userComplete ? ' user-done' : '') + '">';
       if (canOpen) {
-        html += '<a href="' + lessonUrl + '" class="modal-lesson-open" aria-label="Open lesson: ' + lessonLabel + '">';
+        html += '<a href="' + lessonUrl + '" class="modal-lesson-open" aria-label="打开课程：' + lessonLabel + '">';
         html += lessonCopy;
-        html += '<span class="modal-lesson-cta">' + (userComplete ? 'Review' : 'Open lesson') + '<span aria-hidden="true">→</span></span></a>';
+        html += '<span class="modal-lesson-cta">' + (userComplete ? '复习' : '打开课程') + '<span aria-hidden="true">→</span></span></a>';
       } else {
         html += '<span class="modal-lesson-open is-unavailable" aria-disabled="true">';
         html += lessonCopy;
-        html += '<span class="modal-lesson-cta">Coming soon</span></span>';
+        html += '<span class="modal-lesson-cta">即将上线</span></span>';
       }
 
       var toggleHtml = '';
       if (hasProgress && canOpen) {
-        toggleHtml = '<button type="button" class="modal-lesson-toggle' + (userComplete ? ' done' : '') + '" data-path="' + lessonPath + '" title="' + (userComplete ? 'Mark as not done' : 'Mark complete') + '" aria-label="' + (userComplete ? 'Mark as not done' : 'Mark complete') + '"><span class="modal-lesson-check" aria-hidden="true">' + (userComplete ? '✓' : '') + '</span><span class="modal-lesson-toggle-label">' + (userComplete ? 'Done' : 'Mark done') + '</span></button>';
+        toggleHtml = '<button type="button" class="modal-lesson-toggle' + (userComplete ? ' done' : '') + '" data-path="' + lessonPath + '" title="' + (userComplete ? '标记为未完成' : '标记为已完成') + '" aria-label="' + (userComplete ? '标记为未完成' : '标记为已完成') + '"><span class="modal-lesson-check" aria-hidden="true">' + (userComplete ? '✓' : '') + '</span><span class="modal-lesson-toggle-label">' + (userComplete ? '已完成' : '标记完成') + '</span></button>';
       }
       html += toggleHtml;
       html += '</div>';
@@ -384,8 +384,8 @@
 
     if (!html) {
       html = query
-        ? '<p class="modal-lessons-empty" role="status">No lessons match “' + escapeHtml(query) + '”.</p>'
-        : '<p class="modal-lessons-empty">No lessons are published in this phase yet.</p>';
+        ? '<p class="modal-lessons-empty" role="status">没有匹配「' + escapeHtml(query) + '」的课程。</p>'
+        : '<p class="modal-lessons-empty">该阶段暂未发布课程。</p>';
     }
     container.innerHTML = html;
 
@@ -411,12 +411,12 @@
       var pct = Math.round((userDone / p.lessons.length) * 100);
       if (progEl) {
         progEl.style.display = '';
-        progEl.innerHTML = '<span><strong class="modal-progress-count">' + formatCount(userDone) + '</strong> of ' + countLabel(p.lessons.length, 'lesson', 'lessons') + ' complete</span><span class="modal-progress-pct">' + pct + '%</span>';
+        progEl.innerHTML = '<span>已完成 <strong class="modal-progress-count">' + formatCount(userDone) + '</strong> / ' + formatCount(p.lessons.length) + ' 节课</span><span class="modal-progress-pct">' + pct + '%</span>';
       }
       if (barEl && barFill) {
         barEl.style.display = '';
         barEl.setAttribute('role', 'progressbar');
-        barEl.setAttribute('aria-label', p.name + ' progress');
+        barEl.setAttribute('aria-label', p.name + ' 进度');
         barEl.setAttribute('aria-valuemin', '0');
         barEl.setAttribute('aria-valuemax', '100');
         barEl.setAttribute('aria-valuenow', String(pct));
@@ -465,8 +465,8 @@
   function wireCopyButton(btn, label, getText) {
     if (!btn || !label) return;
     var revertTimer = null;
-    var defaultLabel = label.textContent || 'copy';
-    var defaultAriaLabel = btn.getAttribute('aria-label') || 'Copy command';
+    var defaultLabel = label.textContent || '复制';
+    var defaultAriaLabel = btn.getAttribute('aria-label') || '复制命令';
     function resetCopyState() {
       label.textContent = defaultLabel;
       btn.classList.remove('copied');
@@ -477,15 +477,15 @@
       revertTimer = setTimeout(resetCopyState, 1500);
     }
     function confirmCopied() {
-      label.textContent = 'copied';
+      label.textContent = '已复制';
       btn.classList.add('copied');
-      btn.setAttribute('aria-label', 'Command copied');
+      btn.setAttribute('aria-label', '命令已复制');
       scheduleReset();
     }
     function reportCopyFailure() {
-      label.textContent = 'retry';
+      label.textContent = '重试';
       btn.classList.remove('copied');
-      btn.setAttribute('aria-label', 'Copy failed. Try again');
+      btn.setAttribute('aria-label', '复制失败，请重试');
       scheduleReset();
     }
     function fallbackCopy(text) {

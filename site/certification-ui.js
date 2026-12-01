@@ -41,7 +41,10 @@
   "diagnostic": "诊断评估（Diagnostic）",
   "mock": "模拟考试（Mock）",
   "Multiple-choice and multiple-response": "单选与多选（Multiple-choice and Multiple-response）",
-  "Scenario-based multiple-choice and multiple-response; four scenarios drawn from six": "基于场景的单选与多选：从六个场景中抽取四个"
+  "Scenario-based multiple-choice and multiple-response; four scenarios drawn from six": "基于场景的单选与多选：从六个场景中抽取四个",
+  "PRACTICE RESULT": "练习结果",
+  "Revisit latest result": "查看最近结果",
+  "Result not saved": "结果未保存"
 };
   function create(language) {
     var chinese = /^zh(?:-|$)/i.test(String(language || ''));

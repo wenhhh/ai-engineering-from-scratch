@@ -136,8 +136,8 @@ test('clean URLs route to the practice pages and the run data is not indexed', (
 });
 
 test('the menu, the footers and the hub pages link to the practice pages', () => {
-  assert.match(fs.readFileSync(path.join(__dirname, 'header.js'), 'utf8'), /ensureNavigationLink\(nav, '\/practice', 'Practice', ''\)/);
-  assert.match(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), /<a href="\/practice">Practice<\/a>/);
+  assert.match(fs.readFileSync(path.join(__dirname, 'header.js'), 'utf8'), /ensureNavigationLink\(nav, '\/practice', '实战练习', ''\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), /<a href="\/practice">专项练习<\/a>/);
   assert.match(fs.readFileSync(path.join(__dirname, 'build-hubs.js'), 'utf8'), /\['\/practice', 'Practice'\]/);
 });
 

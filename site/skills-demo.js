@@ -46,11 +46,11 @@
 
     function report(sum, shown, request) {
       var used = base + sum;
-      loadedTotal.textContent = shown ? shown + (shown === 1 ? ' file · ' : ' files · ') + number(sum) + ' tokens' : 'nothing yet';
-      meterLabel.textContent = number(used) + ' of ' + number(data.full) + ' tokens';
+      loadedTotal.textContent = shown ? shown + ' 个文件 · ' + number(sum) + ' 个 Token' : '尚未加载';
+      meterLabel.textContent = number(used) + ' / ' + number(data.full) + ' 个 Token';
       meter.style.transform = 'scaleX(' + Math.max(0.004, used / data.full) + ')';
       var share = (used / data.full * 100).toFixed(1);
-      verdict.textContent = 'Loaded ' + number(used) + ' tokens of ' + number(data.full) + ' (' + share + '%) for "' + request.say + '". Loading every skill in full costs ' + number(data.full) + '.';
+      verdict.textContent = '为“' + request.say + '”加载了 ' + number(used) + ' / ' + number(data.full) + ' 个 Token（' + share + '%）。若全量加载所有技能需消耗 ' + number(data.full) + ' 个 Token。';
     }
 
     function row(file, isRef, animate) {
