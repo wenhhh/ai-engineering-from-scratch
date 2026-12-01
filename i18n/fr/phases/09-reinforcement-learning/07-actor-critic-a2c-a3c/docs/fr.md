@@ -1,67 +1,75 @@
-# Acteur-critique  A2C et A3C
+# 演员评论家:A2C et A3C(Acteur-Critique  A2C et A3C)
 
-> La force est bruyante, ajoutez un critique qui apprend.`V̂(s)`A2C le fait en synchronisation, A3C le fait en travers de fils. Les deux sont le modèle mental de chaque méthode moderne de RL profonde.
+> RENFORCE 噪声很大──加入学习 $\hat{V}(s)$Les critiques, et en le déduisant du récit, ont obtenu les mêmes attentes et les mêmes avantages que les autres.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 04 (TD Learning), Phase 9 · 06 (REINFORCE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 04（TD 学习），阶段 9 · 06（REINFORCE）
+**Time:** 约 75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La vanille de la force de renversement fonctionne, mais sa variance est terrible.`G_t`Il peut s'élever sur un facteur de 10 entre les épisodes.`∇ log π`et la moyenne produit un estimateur de gradient qui prend des milliers d'épisodes pour déplacer la politique à la même distance que vous pourriez le déplacer avec beaucoup moins de mises à jour DQN.
+La force de réinforcement est efficace, mais la situation est mauvaise.$G_t$Dans différents contextes, la différence peut être supérieure à 10 fois.$\nabla \log \pi$En moyenne, l'estimation de la température obtenue nécessite des milliers de revirements pour permettre à la stratégie de se déplacer avec une petite quantité de DQN de renouveler la même distance.
 
-La variance provient de l'utilisation de rendements bruts.`b(s_t)` toute fonction d'état, y compris une valeur apprise  l'attente est inchangée et la variance diminue.`V̂(s_t)`La quantité se multiplie .`∇ log π`est l'avantage:
+方差来自使用原始回报──减去基线 $b(s_t)$, c'est-à-dire que la fonction d'état, y compris la valeur apprise, est attendue de ne pas changer, la différence va diminuer.$\hat{V}(s_t)$    $\nabla \log \pi$La quantité de l'eau est de l'avantage.
 
-`A(s, a) = G - V̂(s)`
+```math
+A(s, a) = G - \hat{V}(s)
+```
 
-Une action est bonne si elle produit un rendement supérieur à la moyenne; mauvaise si elle est inférieure. REINFORCE avec un critique érudit est *acteur-critique*. Le critique donne à l'acteur un professeur de faible variance. C'est chaque méthode de politique profonde après 2015 (A2C, A3C, PPO, SAC, IMPALA).
+Le référencement des commentaires est un élément important de la formation des commentaires.
 
-## Le concept
+## 概念(Le concept)
 
-![Actor-critic: policy net plus value net, TD residual as advantage](../assets/actor-critic.svg)
+![演员—评论家：策略网络加价值网络，以 TD 残差作为优势](../assets/actor-critic.svg)
 
-**Two networks, one shared loss:**
+**两个网络，一个共同损失：**
 
-- **Actor** `π_θ(a | s)`Le programme de formation est un programme de formation de base.
-- **Critic** `V_φ(s)`Les résultats de l'enquête ont été évalués en fonction des résultats obtenus.`(V_φ(s) - target)²`- Je suis désolé .
+- **演员（Actor）** $\pi_\theta(a \mid s)$Le programme de formation est un programme de formation de formation.
+- **评论家（Critic）** $V_\phi(s)$: estimation des attentes de retour de l'état, par minimisation $(V_\phi(s) - \text{target})^2$- Je suis en train de faire des exercices.
 
-**The advantage.**Deux formulaires standard:
+**优势。**两种标准形式:
 
-- *Avantage du MC*`A_t = G_t - V_φ(s_t)`- Inpartieux, plus varié.
-- *Avantages du TD*`A_t = r_{t+1} + γ V_φ(s_{t+1}) - V_φ(s_t)`. Utilisation biaisée `V_φ`La variance est beaucoup plus faible.`δ_t`- Je suis désolé .
+- *MC 优势:* $A_t = G_t - V_\phi(s_t)$Il y a beaucoup de différences.
+- *TD 优势:* $A_t = r_{t+1} + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)$有偏,因为使用 $V_\phi$, mais la différence est plus faible.$\delta_t$Il y a une autre.
 
-**n-step advantage.**Interpolez les deux:
+**n 步优势（n-step Advantage）。**Entre les deux, la valeur de l'intervalle:
 
-`A_t^{(n)} = r_{t+1} + γ r_{t+2} + … + γ^{n-1} r_{t+n} + γ^n V_φ(s_{t+n}) - V_φ(s_t)`
+```math
+A_t^{(n)} = r_{t+1} + \gamma r_{t+2} + \ldots + \gamma^{n-1} r_{t+n} + \gamma^n V_\phi(s_{t+n}) - V_\phi(s_t)
+```
 
-`n = 1`est une TD pure. `n = ∞`La plupart des mises en œuvre utilisent `n = 5`pour Atari, `n = 2048`Pour le PPO sur MuJoCo.
+$n = 1$est purement TD,$n = \infty$C'est le cas de la plupart des réalisations d'Atari.$n = 5$, MuJoCo 上的 PPO usage $n = 2048$Il y a une autre.
 
-**Generalized Advantage Estimation (GAE).**Schulman et coll. (2016) ont proposé une moyenne pondérée exponentielle sur tous les avantages de l'étape n:
+**广义优势估计（Generalized Advantage Estimation，GAE）。**Schulman et 2016) a proposé à tous les n'étape de l'avantage de faire un index de plus de la moyenne:
 
-`A_t^{GAE} = Σ_{l=0}^{∞} (γλ)^l δ_{t+l}`
+```math
+A_t^{\text{GAE}} = \sum_{l=0}^{\infty} (\gamma \lambda)^l \delta_{t+l}
+```
 
-avec `λ ∈ [0, 1]`- Je suis là .`λ = 0`est TD (faible variance, haut biais). `λ = 1`est MC (haute variance, impartiale). `λ = 0.95`est la tonne  par défaut 2026 jusqu'à ce que le cadran biais/variance soit là où vous le voulez.
+Parmi eux $\lambda \in [0, 1]$Il y a une autre.$\lambda = 0$Pour la gestion des différences de niveau (TDD)$\lambda = 1$Pour répondre à MC(高方差、无偏)$\lambda = 0.95$Il s'agit de la valeur par défaut de l'année 2026; il faut la régler jusqu'à ce que le poids nécessaire soit atteint.
 
-**A2C: synchronous advantage actor-critic.**Rassembler`T`pas à travers `N`Environments parallèles, calculer les avantages pour chaque étape, mettre à jour l'acteur et le critique sur le lot combiné, répète, le frère plus simple et plus évolutif d'A3C.
+**A2C：同步优势演员—评论家（Advantage Actor-Critic）。**De $N$个并行环境各集 $T$步, calculer chaque étape, mettre à jour les acteurs et les critiques sur la masse combinée, puis répéter── c'est A3C plus simple, plus facile à étendre.
 
-**A3C: asynchronous advantage actor-critic.**Mnih et coll. (2016). Spawn `N`Chaque travailleur calcule les gradients localement sur son propre déploiement, puis les applique de manière asynchrone à un serveur de paramètres partagé. Aucun tampon de répétition n'est nécessaire  les travailleurs se décorèrent en exécutant différentes trajectoires. A3C a prouvé que vous pouviez vous entraîner sur des processeurs à grande échelle. En 2026, A2C basé sur des processeurs parallèles en série (environnements parallèles en série) domine parce que les processeurs veulent de grands lots.
+**A3C：异步优势演员—评论家（Asynchronous Advantage Actor-Critic）。**Mnih 等(2016) a été proposée.$N$Chaque ligne de travail est appliquée à un serveur de paramètres partagés en fonction de son propre parcours. Il n'est pas nécessaire de le faire en cas de besoin.
 
-**The combined loss.**
+**组合损失。**
 
-`L(θ, φ) = -E[ A_t · log π_θ(a_t | s_t) ]  +  c_v · E[(V_φ(s_t) - G_t)²]  -  c_e · E[H(π_θ(·|s_t))]`
+```math
+L(\theta, \phi) = -\mathbb{E}[ A_t \cdot \log \pi_\theta(a_t \mid s_t) ] + c_v \cdot \mathbb{E}[(V_\phi(s_t) - G_t)^2] - c_e \cdot \mathbb{E}[H(\pi_\theta(\cdot \mid s_t))]
+```
 
-Trois termes: perte de la politique, régression de la valeur, bonus d'entropie. `c_v ~ 0.5`- Je suis là .`c_e ~ 0.01`sont des points de départ canoniques.
+Trois éléments sont la stratégie de la réduction de la valeur et la récompense.`c_v ~ 0.5`- Je suis là.`c_e ~ 0.01`C'est une valeur de départ classique.
 
 ```figure
 actor-critic
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: un critique
+### 第 1 步:评论家(Étapes 1: un critique)
 
-Le critique linéaire `V_φ(s) = w · features(s)`mis à jour avec MSE:
+Utilisation moyenne de l'erreur de la moyenne, MSE)$V_\phi(s) = w \cdot \text{features}(s)$- Le numéro de la liste:
 
 ```python
 def critic_update(w, x, target, lr):
@@ -72,11 +80,11 @@ def critic_update(w, x, target, lr):
     return v_hat
 ```
 
-Sur une enveloppe tabulaire, le critique converge en quelques centaines d'épisodes. sur Atari, remplacer le critique linéaire par une tête de valeur CNN partagée.
+Dans un environnement de diffusion, plusieurs centaines de critiques sont disponibles.
 
-### Étape 2: avantage de n-étape
+### 第 2 步:n 步优势(Étapes 2: avantage de l'étape n)
 
-Compte tenu de la longueur de la déploiement `T`et une finale à la traîne`V(s_T)`- Le numéro de la liste:
+给定长度为 $T$Le trajet, ainsi que la fin de l'auto-élevage$V(s_T)$- Le numéro de la liste:
 
 ```python
 def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
@@ -91,9 +99,9 @@ def compute_advantages(rewards, values, gamma=0.99, lam=0.95, last_value=0.0):
     return advantages, returns
 ```
 
-`returns`est la cible critique. `advantages`est ce qui se multiplie `∇ log π`- Je suis désolé .
+`returns`Il est le but de l'écrivain.`advantages`Avec moi$\nabla \log \pi$À la fois.
 
-### Étape 3: mise à jour combinée
+### 第 3 步:组合更新(Étapes 3: mise à jour combinée)
 
 ```python
 for step_i, (x, a, _r, probs) in enumerate(traj):
@@ -110,88 +118,88 @@ for step_i, (x, a, _r, probs) in enumerate(traj):
             theta[i][j] += lr_a * adv * grad_logpi * x[j]
 ```
 
-On-policy, un déploiement par mise à jour, taux d'apprentissage séparés pour acteur et critique.
+采用同策略方式,每条轨迹更新一次, les acteurs et les commentateurs utilisent le taux d'apprentissage indépendant.
 
-### Étape 4: parallélisation (A3C contre A2C)
+### Section 4 步:并行化,A3C et A2C
 
-- **A3C:**tourner vers le haut `N`Chaque course est en mode environnemental et en mode avant.
-- **A2C:**courir`N`Env instances dans un seul processus, enchaînement des observations en un `[N, obs_dim]`Les données de l'échantillon sont plus précises, plus précises, plus faciles à raisonner.
+- **A3C：** lancement $N$个线程, leur propre fonctionnement environnement et leur propre propagation, régulièrement vers le point principal de propagation de la tendance à la mise à jour.
+- **A2C：**Dans un processus unique$N$个环境实例,将观测堆叠为 `[N, obs_dim]`批量,批量前向、批量反向传播──GPU utilisation rate plus élevé, avec une certitude, également plus facile à analyser, est le schéma standard de 2026
 
-Notre code de jouet est un seul fil pour la clarté; réécrire à A2C en lots est trois lignes de numpy.
+Pour être plus facile à comprendre, le code de jouets est utilisé en un seul fil; modifier en masse A2C ne nécessite que trois lignes de numpy.
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Critic bias before actor gradient.**Si le critique est aléatoire, sa ligne de départ est non informative et vous vous entraînez sur le bruit pur. Réchauffez le critique pendant quelques centaines d'étapes avant d'activer le gradient de politique, ou utilisez un taux d'apprentissage lent des acteurs.
-- **Advantage normalization.**Normalement, les avantages sont réduits à zéro moyenne/unit-std par lot.
-- **Shared trunk.**Utilisez un extracteur de fonctionnalités partagées pour les acteurs et les critiques sur les entrées d'image.
-- **On-policy contract.**A2C réutilise les données pour une mise à jour. Plus et votre gradient est biaisé (correction d'importance-échantillonnage est ce que PPO ajoute).
-- **Entropy collapse.**Sans`c_e > 0`La politique devient presque déterministe dans quelques centaines de mises à jour et cesse d'explorer.
-- **Reward scale.**Les magnitudes d'avantage dépendent de l'échelle de récompense. Normalize les récompenses (par exemple, la division run-std) pour des magnitudes de gradient cohérentes entre les tâches.
+- **演员梯度之前的评论家偏差。** Les critiques sont aléatoires, mais ils n'ont pas d'information, ce qui équivaut à s'entraîner sur le bruit pur.
+- **优势归一化。**Les avantages de chaque lot seront réduits à zéro valeur moyenne, à la différence de la norme unitaire, sans augmenter de coûts, mais en termes de stabilité significative.
+- **共享主干。**图像输入下, les acteurs et les commentateurs utilisent des extracteurs de caractéristiques de partage 独立输出头.
+- **同策略约定。**Les données de chaque A2C ne peuvent être mises à jour qu'une seule fois.
+- **熵坍缩。**Il n' y a pas de$c_e > 0$La stratégie est presque définie, et elle ne s'arrête pas à explorer.
+- **奖励尺度。**La largeur des avantages dépend de la largeur des récompenses.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-A2C/A3C sont rarement le choix final en 2026 mais ils sont l'architecture que tout raffinera plus tard:
+En 2026, très peu de gens choisissent finalement A2C/A3C, mais les méthodes suivantes sont en train de modifier leur architecture:
 
-| Method | Relation to A2C |
+| 方法 | 与 A2C 的关系 |
 |--------|----------------|
-| PPO | A2C + clipped importance ratio for multi-epoch updates |
-| IMPALA | A3C + V-trace off-policy correction |
-| SAC (Phase 9 · 07) | Off-policy A2C with a soft-value critic (next lesson) |
-| GRPO (Phase 9 · 12) | A2C without the critic — group-relative advantage |
-| DPO | A2C collapsed into a preference-ranking loss, no sampling |
-| AlphaStar / OpenAI Five | A2C with league training + imitation pre-training |
+| PPO | A2C 加裁剪的重要性比率，支持多轮更新 |
+| IMPALA | A3C 加 V-trace 离策略修正 |
+| SAC（阶段 9 · 07） | 带软价值评论家的离策略 A2C（下一课） |
+| GRPO（阶段 9 · 12） | 去掉评论家的 A2C，使用组相对优势 |
+| DPO | 将 A2C 化为偏好排序损失，无需采样 |
+| AlphaStar / OpenAI Five | A2C 加联赛训练与模仿预训练 |
 
-Si vous voyez "avantage" dans un article de 2026, pensez à un critique acteur.
+Dans le document de 2026 voir les avantages, il faut penser aux acteurs et aux commentateurs.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-actor-critic-trainer.md`- Le numéro de la liste:
+保存为 `outputs/skill-actor-critic-trainer.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: actor-critic-trainer
-description: Produce an A2C / A3C / GAE configuration for a given environment, with advantage estimation and loss weights specified.
+description: 为给定环境生成 A2C / A3C / GAE 配置，明确优势估计与损失权重。
 version: 1.0.0
 phase: 9
 lesson: 7
 tags: [rl, actor-critic, gae]
 ---
 
-Given an environment and compute budget, output:
+给定环境和计算预算，输出：
 
-1. Parallelism. A2C (GPU batched) vs A3C (CPU async) and the number of workers.
-2. Rollout length T. Steps per env per update.
-3. Advantage estimator. n-step or GAE(λ); specify λ.
-4. Loss weights. `c_v` (value), `c_e` (entropy), gradient clip.
-5. Learning rates. Actor and critic (separate if using).
+1. 并行方式。A2C（GPU 批量）或 A3C（CPU 异步），以及工作线程数。
+2. 轨迹长度 T。每次更新、每个环境收集的步数。
+3. 优势估计器。n 步或 GAE(λ)，明确 λ。
+4. 损失权重。`c_v`（价值）、`c_e`（熵）、梯度裁剪。
+5. 学习率。演员和评论家的学习率；若独立设置则分别给出。
 
-Refuse single-worker A2C on environments with horizon > 1000 (too on-policy, too slow). Refuse to ship without advantage normalization. Flag any run with `c_e = 0` and observed entropy < 0.1 as entropy-collapsed.
+时域超过 1000 的环境中，拒绝单工作线程 A2C，因为过度依赖同策略采样且太慢。没有优势归一化时拒绝交付。若 `c_e = 0` 且观测熵 < 0.1，标记为熵坍缩。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Traîneur-critique acteur avec avantage MC (`G_t - V(s_t)`Comparer l'efficacité de l'échantillon à la base moyenne de REINFORCE avec fonctionnement de la leçon 06.
-2. **Medium.**Passer à l'avantage de la TD (`r + γ V(s') - V(s)`La différence entre les lots d'avantage est mesurée.
-3. **Hard.**Implémentation de l'AEA (L).`λ ∈ {0, 0.5, 0.9, 0.95, 1.0}`Où est le point de vue de la différence pour cette tâche ?
+1. **简单。**Dans le monde entier, avec MC 优势 $(G_t - V(s_t))$                                                                                                                                                                                                                                                              
+2. **中等。**改用 TD                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $(r + \gamma V(s') - V(s))$- la différence de taille des lots, combien a-t-elle diminué ?
+3. **困难。**实现 GAE(λ),扫描 $\lambda \in \lbrace 0, 0.5, 0.9, 0.95, 1.0 \rbrace$Le rapport entre le retour final et l'efficacité de l'échantillon, quel est le meilleur point de décalage de la tâche ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Actor | "The policy net" | `π_θ(a\|s)`, updated by policy gradient. |
-| Critic | "The value net" | `V_φ(s)`, updated by MSE regression to returns / TD targets. |
-| Advantage | "How much better than average" | `A(s, a) = Q(s, a) - V(s)` or its estimators. Multiplier for `∇ log π`. |
-| TD residual | "δ" | `δ_t = r + γ V(s') - V(s)`; one-step advantage estimate. |
-| GAE | "The interpolation knob" | Exponentially weighted sum of n-step advantages, parameterized by `λ`. |
-| A2C | "Synchronous actor-critic" | Batched across envs; one gradient step per rollout. |
-| A3C | "Async actor-critic" | Worker threads push gradients to a shared param server. Original paper; less common in 2026. |
-| Bootstrap | "Use V at the horizon" | Truncate the rollout, add `γ^n V(s_{t+n})` to close the sum. |
+| 演员（Actor） | “策略网络” | $\pi_\theta(a \mid s)$，通过策略梯度更新。 |
+| 评论家（Critic） | “价值网络” | $V_\phi(s)$，通过对回报 / TD 目标做 MSE 回归更新。 |
+| 优势（Advantage） | “比平均好多少” | $A(s, a) = Q(s, a) - V(s)$ 或其估计器，用来乘以 $\nabla \log \pi$。 |
+| TD 残差（TD Residual） | “δ” | $\delta_t = r + \gamma V(s') - V(s)$；单步优势估计。 |
+| 广义优势估计（GAE） | “插值旋钮” | n 步优势的指数加权和，由 $\lambda$ 参数化。 |
+| 优势演员—评论家（A2C） | “同步演员—评论家” | 跨环境组成批量，每段轨迹做一次梯度更新。 |
+| 异步优势演员—评论家（A3C） | “异步演员—评论家” | 工作线程向共享参数服务器推送梯度；原始论文的方法，2026 年较少使用。 |
+| 自举（Bootstrap） | “在时域末端使用 V” | 截断轨迹，加上 $\gamma^n V(s_{t+n})$ 补足求和。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Mnih et al. (2016). Asynchronous Methods for Deep Reinforcement Learning](https://arxiv.org/abs/1602.01783) A3C, le papier critique acteur-critique original.
-- [Schulman et al. (2016). High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438) GAE.
-- [Sutton & Barto (2018). Ch. 13 — Actor-Critic Methods](http://incompleteideas.net/book/RLbook2020.pdf) fondations; associer ceci au chapitre 9 sur l'approximation des fonctions lorsque le critique est un réseau neuronal.
-- [Espeholt et al. (2018). IMPALA](https://arxiv.org/abs/1802.01561) critique distribuée d'acteurs évolutifs avec correction hors politique de V-trace.
-- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/) des mises en œuvre de production A2C/PPO qui méritent d'être lues.
-- [Konda & Tsitsiklis (2000). Actor-Critic Algorithms](https://papers.nips.cc/paper/1786-actor-critic-algorithms) le résultat de convergence fondamental de la décomposition acteur-critique à deux échelles.
+- [Mnih 等（2016）：深度强化学习的异步方法](https://arxiv.org/abs/1602.01783)A3C, premier groupe d'experts
+- [Schulman 等（2016）：使用广义优势估计进行高维连续控制](https://arxiv.org/abs/1506.02438)Je suis désolé.
+- [Sutton 与 Barto（2018）：第 13 章，演员—评论家方法](http://incompleteideas.net/book/RLbook2020.pdf)Le récit de la première partie de la lecture est le suivant:
+- [Espeholt 等（2018）：IMPALA](https://arxiv.org/abs/1802.01561): Avec V-trace 离策略修正的可扩展分布式演员评论家──
+- [OpenAI Baselines / Stable-Baselines3](https://stable-baselines3.readthedocs.io/)Le projet de loi de la Commission sur les mesures de protection des consommateurs (CPA) a été adopté par le Conseil de la Commission.
+- [Konda 与 Tsitsiklis（2000）：演员—评论家算法](https://papers.nips.cc/paper/1786-actor-critic-algorithms)Les résultats obtenus sont les suivants:

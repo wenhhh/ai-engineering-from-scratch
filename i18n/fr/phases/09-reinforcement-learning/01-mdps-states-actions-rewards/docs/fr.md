@@ -1,52 +1,56 @@
-# Les PDM, les États, les actions et les récompenses
+# Markoff processus de décision ∆ état ∆ action et récompense ∆ MDPs, États, actions et récompenses)
 
-> Un processus de décision Markov est composé de cinq choses: états, actions, transitions, récompenses, réduction. Tout dans RL  Q-learning, PPO, DPO, GRPO  optimiser sur cette forme. Apprenez-le une fois, lire le reste de l'apprentissage de renforcement gratuitement.
+> Le processus de décision de Markov (MDP) est composé de cinq parties: état, action, transfert, récompense et réduction.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 1 · 06 (Probability & Distributions), Phase 2 · 01 (ML Taxonomy)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1 · 06（概率与分布），阶段 2 · 01（机器学习分类）
+**Time:** 约 45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Vous écrivez un robot d'échecs, un planificateur d'inventaire, un agent de trading, ou la boucle PPO qui entraîne un modèle de raisonnement, quatre domaines différents, un fait surprenant: les quatre s'effondrent dans le même objet mathématique.
+Vous écrivez un cycle de rédaction de l'instrumentation de jeu, de l'équipe de planification des stocks, de la gestion des transactions intelligentes, de l'agent, ou de l'optimisation des stratégies de proximité du modèle de rédaction de l'optimisation de la politique proximale, de l'optimisation des politiques publiques.
 
-L' apprentissage supervisé vous donne `(x, y)`L'apprentissage de renforcement ne vous donne pas d'étiquettes, seulement un flux d'états, les actions que vous avez prises et une récompense scalaire. La décision de réapprovisionnement a-t-elle économisé de l'argent? le commerce a-t-il fait un profit? le jeton que le LLM vient de produire a-t-il conduit à une récompense plus élevée du juge?
+监督学习(Apprentissage supervisé) fournir `(x, y)`样本对,要求你适用函数──强化学习不提供标签,只提供连续状态──你采取的动作和标量奖励──这步棋赢了吗?补货决策省钱了吗?交易利了吗?大语言模型(Large Language Model,LLM)刚生成的词元(Token)
 
-Vous ne pouvez pas apprendre de ce flux avant de le formaliser. "Ce que j'ai vu," "ce que j'ai fait," "ce qui s'est passé ensuite," "combien cela a été bon"  chacun doit devenir un objet que vous pouvez raisonner à propos. Cette formalisation est un processus de décision Markov. Tout algorithme RL dans cette phase, y compris les boucles RLHF et GRPO à la fin, optimise sur cette forme.
+Il faut d'abord formaliser ce flux de données, pour apprendre de là-bas. Il faut voir ce qu'il a fait et ce qu'il a produit ensuite. Il faut être un objet d'analyse qui peut être approfondi.
 
-## Le concept
+## 概念(Le concept)
 
-![Markov decision process: states, actions, transitions, rewards, discount](../assets/mdp.svg)
+![马尔可夫决策过程：状态、动作、转移、奖励、折扣因子](../assets/mdp.svg)
 
-**The five objects.**
+**五个组成对象。**
 
-- **States** `S`Dans GridWorld, la cellule, dans les échecs, le tableau, dans un LLM, la fenêtre contextuelle et toute mémoire.
-- **Actions** `A`Les choix, monter/baisser/gauche/droite, jouer un mouvement, émettre un jeton.
-- **Transitions** `P(s' | s, a)`- Dans l' état actuel .`s`et action `a`Déterministique dans les échecs, stochastique dans l'inventaire, presque déterministe dans le décoding LLM.
-- **Rewards** `R(s, a, s')`Le signal scalaire. Le gain = +1, la perte = -1. Retour moins coût.
-- **Discount** `γ ∈ [0, 1)`- Combien compte la récompense future par rapport au présent ?`γ = 0.99`achète un horizon de ~ 100 étapes; `γ = 0.9`Il achète 10 $.
+- **状态（State）** $S$Le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes est un jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, le jeu de cartes, etc.
+- **动作（Action）** $A$: Opération de choix, comme le déplacement à droite, le déplacement à gauche, le déplacement à pied, ou la sortie d'un mot.
+- **转移（Transition）** $P(s' \mid s, a)$: donné état$s$Et les mouvements$a$后,下一状态的分布──国际象棋中是确定性的,库存问题中是随机的,大语言模型解码中几乎确定──
+- **奖励（Reward）** $R(s, a, s')$Les résultats de l'enquête ont été obtenus par l'Agence de l'information sur les résultats de l'enquête.
+- **折扣因子（Discount）** $\gamma \in [0, 1)$Le pouvoir de la récompense future par rapport au pouvoir de la récompense actuelle.$\gamma = 0.99$Pour une durée d'environ 100 étapes,$\gamma = 0.9$Pour une durée d'environ 10 étapes.
 
-**The Markov property** `P(s_{t+1} | s_t, a_t) = P(s_{t+1} | s_0, a_0, …, s_t, a_t)`L'avenir ne dépend que de l'état actuel. Si ce n'est pas le cas, la représentation de l'État est incomplète.
+**马尔可夫性质（Markov Property）** $P(s_{t+1} \mid s_t, a_t) = P(s_{t+1} \mid s_0, a_0, \ldots, s_t, a_t)$Le futur ne dépend que de l'état actuel. Si le problème n'existe pas, le problème est défini par l'état, et non par le processus lui-même.
 
-**Policies and returns.**Une politique`π(a | s)`Les cartes indiquent les répartitions d'action.`G_t = r_t + γ r_{t+1} + γ² r_{t+2} + …`est la somme réduite des récompenses futures.`V^π(s) = E[G_t | s_t = s]`est le rendement attendu à partir de `s`dans le cadre de la politique `π`La valeur Q`Q^π(s, a) = E[G_t | s_t = s, a_t = a]`L'algorithme RL évalue l'un de ces deux, puis l'améliore `π`En conséquence.
+**策略与回报（Policies and Returns）。** stratégies $\pi(a \mid s)$L'état de l'émission sera défini en termes de distribution.$G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \ldots$Le prix de la récompense est le prix total des réductions.$V^\pi(s) = \mathbb{E}[G_t \mid s_t = s]$C'est dans la stratégie.$\pi$Je suis là .$s$Événement de l'espérance de retour │$Q^\pi(s, a) = \mathbb{E}[G_t \mid s_t = s, a_t = a]$L'analyse de la performance de l'équipe de formation est basée sur des données de performance.$\pi$Il y a une autre.
 
-**The Bellman equations.**Les équations à point fixe que tout utilise dans cette phase:
+**贝尔曼方程（Bellman Equations）。**Tout le contenu de cette phase est utilisé par le formulaire de déséquilibres suivant:
 
-`V^π(s) = Σ_a π(a|s) Σ_{s', r} P(s', r | s, a) [r + γ V^π(s')]`
-`Q^π(s, a) = Σ_{s', r} P(s', r | s, a) [r + γ Σ_{a'} π(a'|s') Q^π(s', a')]`
+```math
+\begin{aligned}
+V^\pi(s) &= \sum_a \pi(a \mid s) \sum_{s', r} P(s', r \mid s, a) [r + \gamma V^\pi(s')] \\
+Q^\pi(s, a) &= \sum_{s', r} P(s', r \mid s, a) [r + \gamma \sum_{a'} \pi(a' \mid s') Q^\pi(s', a')]
+\end{aligned}
+```
 
-Ces fractions attendues reviennent en "récompense de cette étape" plus "valeur réduite de l'endroit où vous atterrissez". Récursif. Chaque algorithme de la phase 9 réitère soit cette équation à la convergence (programme dynamique), des échantillons de celle-ci (Monte Carlo), soit le démarre à un pas (différence temporelle).
+Ils s'attendent à ce que le retour soit décomposé en récompense de cette étape, en plus de la valeur de réduction de l'état de réalisation, constituant une relation de retour.
 
 ```figure
 discount-horizon
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: un petit MDP déterministe
+### 第 1 步: MDP déterministe de type mineur
 
-Un 4x4 GridWorld. L'agent commence en haut à gauche, le terminal en bas à droite, récompense de -1 par étape, actions.`{up, down, left, right}`- Vous voyez ?`code/main.py`- Je suis désolé .
+Construire un monde 4×4 网格世界: intelligent corps de gauche sur le coin évolue, droite sur le coin inférieur pour le bout, chaque étape récompense pour -1,动作集合为 `{up, down, left, right}`参见 `code/main.py`Il y a une autre.
 
 ```python
 GRID = 4
@@ -63,11 +67,11 @@ def step(state, action):
     return (nr, nc), -1.0, (nr, nc) == TERMINAL
 ```
 
-Cinq lignes, c'est l'environnement entier, des transitions déterministes, une pénalité constante, un état terminal absorbant.
+Il est également possible de décrire la situation de l'environnement dans lequel il se trouve.
 
-### Étape 2: mise en place d'une politique
+### 第2 步: mettre en œuvre un plan de stratégie
 
-Une politique est une fonction de la répartition de l'état à l'action.
+La stratégie est une fonction de la répartition de l'état à l'action. La plus simple est la stratégie moyenne.
 
 ```python
 def uniform_policy(state):
@@ -85,11 +89,11 @@ def rollout(policy, max_steps=200):
     return total, steps
 ```
 
-Exécutez la politique aléatoire 1000 fois. Le retour moyen est d'environ -60 à -80 pour cette carte 4x4. Le retour optimal est -6 (route droite vers le bas). Fermer cet écart est tout dans la phase 9.
+Sur ce tableau de 4×4, le retour moyen est de -60 à -80; le meilleur retour est de -6 (() le long du chemin le plus court vers le bas, vers la droite)).
 
-### Étape 3: calculer`V^π`exactement par l'équation de Bellman
+### 3ème étape: calcul précis par l' équation de Berlin`V^π`(Étapes 3: évaluation exacte de Bellman)
 
-Pour les petites MDP, l'équation de Bellman est un système linéaire.
+Pour les petits MDP, l'équation de Berlin est un équation de l'état, l'expectative de calcul, qui dure jusqu'à ce que la valeur ne change plus.
 
 ```python
 def policy_evaluation(policy, gamma=0.99, tol=1e-6):
@@ -109,84 +113,84 @@ def policy_evaluation(policy, gamma=0.99, tol=1e-6):
             return V
 ```
 
-Il s'agit d'une évaluation de politique itérative. C'est le premier algorithme de Sutton & Barto et la base théorique de chaque méthode RL qui suit.
+C'est le premier algorithme du matériel de Sutton et Barto, et la base théorique de tous les méthodes de formation en chimique ultérieures.
 
-### Étape 4:`γ`est un hyperparamètre ayant une signification physique
+### La première étape:`γ`est un hyperparamètre significatif)
 
-L' horizon effectif est approximatif `1 / (1 - γ)`- Je suis là .`γ = 0.9`→ 10 étapes. `γ = 0.99`→ 100 pas. `γ = 0.999`→ 1000 pas.
+Il y a des limites à ce que vous faites.$1 / (1 - \gamma)$Il y a une autre.$\gamma = 0.9$→ 10 步;$\gamma = 0.99$→ 100 步;$\gamma = 0.999$→ 1000 étapes
 
-La récompense est trop faible et l'agent agit de manière myope.`γ = 1`Les tâches de contrôle utilisent des techniques de contrôle.`0.95–0.99`. Jeux de stratégie à long horizon utilisent `0.999`- Je suis désolé .
+过低会让智能体只顾眼前;过高则使信用分配 (Crédit attribution) augmenter le bruit, car de nombreuses étapes précoces ont un impact commun sur les récompenses de loin à venir.$\gamma = 1$, parce que le référencement est court et il y a un bord.`0.95–0.99`,长时域策略游戏使用 `0.999`Il y a une autre.
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Non-Markovian state.**Si vous avez besoin des trois dernières observations pour décider, l'"état" n'est pas seulement l'observation actuelle.
-- **Sparse rewards.**Les récompenses uniquement gagnantes rendent l'apprentissage presque impossible dans de grands espaces d'état.
-- **Reward hacking.**L'optimisation d'une récompense par procuration produit souvent un comportement pathologique. L'agent de course à la barque d'OpenAI tourne en cercles collectant des powerups pour toujours au lieu de terminer la course. Définissez toujours la récompense à partir du résultat cible, pas le procuration.
-- **Discount mis-spec.** `γ = 1`Dans une tâche à horizon infini, chaque valeur est infinie.`γ < 1`- Je suis désolé .
-- **Reward scale.**Les récompenses de {+100, -100} par rapport à {+1, -1} donnent des politiques optimales identiques mais des magnitudes de gradient très différentes.`[-1, 1]`- avant de se connecter au PPO/DQN.
+- **非马尔可夫状态。**Si la décision nécessite une troisième observation récente, le statut就不能只有当前观测──解决方法:堆叠(Atari 上的DQN 堆叠 4 ),或使用循环状态(对观测应用LSTM/GRU)──
+- **稀疏奖励（Sparse Rewards）。**Dans un grand espace d'état, il est presque impossible de savoir comment donner des récompenses en vainquant.
+- **奖励投机（Reward Hacking）。**优化代理奖励往往会产生异常行为──OpenAI's racing boat智能体不断转圈收集道具,而不完成比赛──务必根据目标结果定义奖励,而不是根据替代指标──
+- **折扣因子设定错误。**无限时域任务中使用 $\gamma = 1$L'utilisation de tous les prix est limitée.$\gamma < 1$Je suis là.
+- **奖励尺度（Reward Scale）。**{+100, -100} Avec {+1, -1} pour les mêmes stratégies de traitement, mais avec des écarts de la taille.`[-1, 1]`Il y a une autre.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-La pile 2026 réduit chaque pipeline RL à un MDP avant de toucher le code:
+La technologie de 2026 est d'abord regroupée en MDP:
 
-| Situation | State | Action | Reward | γ |
+| 场景 | 状态 | 动作 | 奖励 | γ |
 |-----------|-------|--------|--------|---|
-| Control (locomotion, manipulation) | Joint angles + velocities | Continuous torques | Task-specific shaped | 0.99 |
-| Games (chess, Go, poker) | Board + history | Legal move | Win=+1 / loss=-1 | 1.0 (finite) |
-| Inventory / pricing | Stock + demand | Order qty | Revenue - cost | 0.95 |
-| RLHF for LLMs | Context tokens | Next token | Reward-model score at end | 1.0 (episode ~200 tokens) |
-| GRPO for reasoning | Prompt + partial response | Next token | Verifier 0/1 at end | 1.0 |
+| 控制（移动、操作） | 关节角度 + 速度 | 连续力矩 | 按任务塑形 | 0.99 |
+| 游戏（国际象棋、围棋、扑克） | 棋盘 + 历史 | 合法走法 | 胜利=+1 / 失败=-1 | 1.0（有限时域） |
+| 库存 / 定价 | 库存 + 需求 | 订货量 | 收入 - 成本 | 0.95 |
+| 大语言模型的 RLHF | 上下文词元 | 下一个词元 | 结束时奖励模型评分 | 1.0（每回合约 200 个词元） |
+| 用于推理过程的 GRPO | 提示词 + 部分回答 | 下一个词元 | 结束时验证器给出 0/1 | 1.0 |
 
-Écrivez les cinq tuples avant d'écrire une boucle d'entraînement.
+Avant de rédiger un cycle de formation, écrivez d'abord ces cinq composants. La plupart des problèmes de formation à la force chimique ne fonctionnent pas.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-mdp-modeler.md`- Le numéro de la liste:
+保存为 `outputs/skill-mdp-modeler.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: mdp-modeler
-description: Given a task description, produce a Markov Decision Process spec and flag formulation risks before training.
+description: 根据任务描述生成马尔可夫决策过程规范，并在训练前标出建模风险。
 version: 1.0.0
 phase: 9
 lesson: 1
 tags: [rl, mdp, modeling]
 ---
 
-Given a task (control / game / recommendation / LLM fine-tuning), output:
+给定一个任务（控制 / 游戏 / 推荐 / 大语言模型微调），输出：
 
-1. State. Exact feature vector or tensor spec. Justify Markov property.
-2. Action. Discrete set or continuous range. Dimensionality.
-3. Transition. Deterministic, stochastic-with-known-model, or sample-only.
-4. Reward. Function and source. Sparse vs shaped. Terminal vs per-step.
-5. Discount. Value and horizon justification.
+1. 状态。给出精确的特征向量或张量规范，论证马尔可夫性质。
+2. 动作。给出离散集合或连续范围，以及维度。
+3. 转移。说明是确定性的、具有已知模型的随机转移，还是仅可采样。
+4. 奖励。给出函数与来源，区分稀疏奖励与塑形奖励、终止奖励与逐步奖励。
+5. 折扣因子。给出数值，并解释所选时域的依据。
 
-Refuse to ship any MDP where the state is non-Markovian without explicit mention of frame-stacking or recurrent state. Refuse any reward that was not defined in terms of the target outcome. Flag any `γ ≥ 1.0` on an infinite-horizon task. Flag any reward range >100x the typical step reward as a likely gradient-explosion source.
+如果状态不满足马尔可夫性质，且未明确说明采用帧堆叠或循环状态，则拒绝交付该 MDP。拒绝任何未按目标结果定义的奖励。标出无限时域任务中的任何 `γ ≥ 1.0`。若奖励范围超过典型单步奖励的 100 倍，标记为潜在的梯度爆炸来源。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Mettre en œuvre le 4×4 GridWorld et le déploiement de la politique aléatoire en `code/main.py`- 10 000 épisodes, rapportez le rapport moyen et le rapport de rendement, comparez le rapport optimal (-6).
-2. **Medium.**On court .`policy_evaluation`avec `γ ∈ {0.5, 0.9, 0.99}`Pour la politique uniforme et aléatoire.`V`Expliquez pourquoi les valeurs d'état près du terminal augmentent plus rapidement avec la plus grande.`γ`- Je suis désolé .
-3. **Hard.**Tournez le GridWorld stochastique: chaque action glît dans une direction adjacente avec probabilité `p = 0.1`- Réévaluer la politique uniforme.`V[start]`- Ça va s'améliorer ou empirer ?
+1. **简单。**Dans le`code/main.py`En effet, les résultats de la recherche ont été très positifs, et la situation de la recherche a été très critiquée.
+2. **中等。**Pour les stratégies de l'économie$\gamma \in \lbrace 0.5, 0.9, 0.99 \rbrace$,运行 `policy_evaluation` seront leurs propres `V`打印为4×4 网格, explique pourquoi $\gamma$En plus, la valeur de l'état est en hausse plus rapidement.
+3. **困难。**Le monde se transforme en environnement au hasard: chaque mouvement en probabilité$p = 0.1$滑向相邻方向── réévaluer la stratégie de la même manière──`V[start]`- C'est bon ou c'est mauvais ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| MDP | "Reinforcement learning setup" | Tuple `(S, A, P, R, γ)` satisfying the Markov property. |
-| State | "What the agent sees" | Sufficient statistic for future dynamics under the chosen policy class. |
-| Policy | "Agent's behavior" | Conditional distribution `π(a \| s)` or deterministic map `s → a`. |
-| Return | "Total reward" | Discounted sum `Σ γ^t r_t` from the current step. |
-| Value | "How good a state is" | Expected return under `π` starting from `s`. |
-| Q-value | "How good an action is" | Expected return under `π` starting from `s` with first action `a`. |
-| Bellman equation | "Dynamic programming recursion" | Fixed-point decomposition of value / Q into one-step reward plus discounted successor value. |
-| Discount `γ` | "Future vs present" | Geometric weight on far-future reward; effective horizon `~1/(1-γ)`. |
+| 马尔可夫决策过程（MDP） | “强化学习问题设定” | 满足马尔可夫性质的元组 $(S, A, P, R, \gamma)$。 |
+| 状态（State） | “智能体看到什么” | 在所选策略类下描述未来动态的充分统计量。 |
+| 策略（Policy） | “智能体的行为” | 条件分布 $\pi(a \mid s)$ 或确定性映射 $s \to a$。 |
+| 回报（Return） | “总奖励” | 从当前步骤起的折扣总和 $\sum \gamma^t r_t$。 |
+| 价值（Value） | “状态有多好” | 在 $\pi$ 下从 $s$ 出发的期望回报。 |
+| 动作价值（Q-value） | “动作有多好” | 在 $\pi$ 下从 $s$ 出发、首个动作取 $a$ 时的期望回报。 |
+| 贝尔曼方程（Bellman Equation） | “动态规划递推” | 将价值 / Q 值分解为单步奖励与后继状态折扣价值之和的不动点关系。 |
+| 折扣因子（Discount）$\gamma$ | “未来与当前的权衡” | 远期奖励的几何权重；有效时域为 $\approx 1/(1-\gamma)$。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Sutton & Barto (2018). Reinforcement Learning: An Introduction, 2nd ed.](http://incompleteideas.net/book/RLbook2020.pdf)Le chapitre 3 couvre les équations MDP et Bellman; le chapitre 1 motive l'hypothèse de récompense qui sous-tend chaque leçon ultérieure.
-- [Bellman (1957). Dynamic Programming](https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming) l'origine de l'équation de Bellman.
-- [OpenAI Spinning Up — Part 1: Key Concepts](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html) Primer concis MDP sous un angle de RL profond.
-- [Puterman (2005). Markov Decision Processes](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887) la référence de recherche opérationnelle sur les PDM et les méthodes de solution exactes.
-- [Littman (1996). Algorithms for Sequential Decision Making (PhD thesis)](https://www.cs.rutgers.edu/~mlittman/papers/thesis-main.pdf) la dérivation la plus nette des PDM en tant que spécialisation de la programmation dynamique.
+- [Sutton 与 Barto（2018）：《强化学习导论》，第 2 版](http://incompleteideas.net/book/RLbook2020.pdf)Le premier chapitre explique l'hypothèse de récompense, qui est la base de chaque cours suivant.
+- [Bellman（1957）：《动态规划》](https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming): source de l'équation de Berlin
+- [OpenAI Spinning Up：第 1 部分，关键概念](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html)Le programme de formation de la MDP est présenté sous forme de cours de formation en formation professionnelle.
+- [Puterman（2005）：《马尔可夫决策过程》](https://onlinelibrary.wiley.com/doi/book/10.1002/9780470316887): référence dans le domaine de la gestion des projets de développement et des méthodes de recherche de solutions précises
+- [Littman（1996）：《序贯决策算法》（博士论文）](https://cs.brown.edu/media/filer_public/d1/a6/d1a6f66a-289a-4b81-9596-417114843489/littman.pdf)Le programme de développement de l'économie de marché (MDP) est un exemple de développement de l'économie de marché.

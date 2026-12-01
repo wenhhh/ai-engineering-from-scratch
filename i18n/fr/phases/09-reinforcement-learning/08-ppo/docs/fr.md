@@ -1,73 +1,79 @@
-# Optimisation des politiques proximales (PPO)
+# • la mise en œuvre de la politique de proximité (PPO)
 
-> A2C jette chaque déploiement après une mise à jour. PPO enveloppe le gradient de politique dans un ratio d'importance réduit afin que vous puissiez faire 10+ époques sur les mêmes données sans que la politique explose. Schulman et al. (2017).
+> A2C, chaque fois qu'il est mis à jour, abandonne sa trajectoire. Le PPO propose cette méthode en 2026, qui reste un algorithme de trajectoire par défaut en 2026.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 06 (REINFORCE), Phase 9 · 07 (Actor-Critic)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 06（REINFORCE），阶段 9 · 07（演员—评论家）
+**Time:** 约 75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-A2C (leçon 07) est sur la politique: le gradient `E_{π_θ}[A · ∇ log π_θ]`nécessite des données prélevées à partir du * courant* `π_θ`- Prenez une mise à jour, et `π_θ`Les données que vous avez utilisées sont désormais hors politique.
+A2C (第 07 课) est la même méthode stratégique:$\mathbb E_{\pi_\theta}[A \cdot \nabla \log \pi_\theta]$要求数据来自*当前* $\pi_\theta$Une fois, une fois, une fois.$\pi_\theta$En revanche, les données de la technologie sont devenues des données stratégiques.
 
-Les déploiements sont chers. Sur Atari, un déploiement sur 8 envs × 128 étapes = 1024 transitions et une douzaine de secondes de temps environnemental. Jeter cela après un pas de gradient est gaspillé.
+采集轨迹很昂贵── Dans Atari, une seule fois une seule piste a été mise à disposition à travers 8 environnements × 128 étapes = 1024 étapes de transfert, il faut 10 secondes de temps de fonctionnement de l'environnement── une seule fois une nouvelle étape a été mise à jour et elle a été abandonnée.
 
-L'optimisation des politiques de la région de confiance (TRPO, Schulman 2015) a été la première solution: restreindre chaque mise à jour afin que la divergence KL entre les anciennes et les nouvelles politiques reste inférieure `δ`- En théorie propre, mais nécessite une solution de gradient conjugué par mise à jour.
+La stratégie de confiance dans la région de la confiance (TRPO;Schulman, 2015) a d'abord résolu ce problème:$\delta$ La théorie est simple, mais chaque mise à jour doit être réalisée à la même échelle.
 
-PPO (Schulman et coll. 2017) remplace la contrainte de la région de confiance avec un objectif simple coupé. Une ligne de code supplémentaire. Dix époques par déploiement. Pas de gradients conjugués.
+PPO(Schulman et autres, 2017) avec un simple objectif de coupe pour remplacer le domaine de confiance de la loi.
 
-## Le concept
+## 概念(Le concept)
 
-![PPO clipped surrogate objective: ratio clipping at 1 ± ε](../assets/ppo.svg)
+![PPO 裁剪替代目标：在 1 ± ε 处裁剪比率](../assets/ppo.svg)
 
-**The importance ratio.**
+**重要性比率（Importance Ratio）。**
 
-`r_t(θ) = π_θ(a_t | s_t) / π_{θ_old}(a_t | s_t)`
+```math
+r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}
+```
 
-Il s'agit du ratio de probabilité entre la nouvelle politique et la politique qui a recueilli les données. `r_t = 1`Ça ne change rien.`r_t = 2`Cela signifie que la nouvelle politique est deux fois plus susceptible de prendre`a_t`comme les anciens.
+C'est une nouvelle stratégie par rapport à la stratégie de collecte de données.$r_t = 1$Indiquer qu'il n'y a pas de changement;$r_t = 2$Indiquer une nouvelle stratégie$a_t$La probabilité est deux fois plus élevée que l'ancienne stratégie.
 
-**The clipped surrogate.**
+**裁剪替代目标（Clipped Surrogate）。**
 
-`L^{CLIP}(θ) = E_t [ min( r_t(θ) A_t, clip(r_t(θ), 1-ε, 1+ε) A_t ) ]`
+```math
+L^{\text{CLIP}}(\theta) = \mathbb{E}_t \left[ \min\left( r_t(\theta) A_t, \mathop{\mathrm{clip}}(r_t(\theta), 1-\epsilon, 1+\epsilon) A_t \right) \right]
+```
 
-Deux termes:
+Deux branches:
 
-- Si l' avantage `A_t > 0`et le ratio essaie de passer `1 + ε`, le clip aplatit le gradient  ne pousse pas une bonne action plus loin que `+ε`au-dessus de la vieille probabilité.
-- Si l' avantage `A_t < 0`et le ratio essaie de passer `1 - ε`(ce qui signifie que nous rendrions une mauvaise action plus probable par rapport à sa réduction coupée), le clip coupe le gradient  ne poussent pas une mauvaise action en dessous `-ε`- Je suis désolé .
+- Je suis un bon$A_t > 0$, et le taux tente de dépasser $1 + \epsilon$, coupure de la échelle: ne pas augmenter la probabilité de bons mouvements à une probabilité supérieure à l'ancienne$+\epsilon$Je suis là.
+- Je suis un bon$A_t < 0$Le taux a tenté de tomber.$1 - \epsilon$(ce qui signifie que par rapport à l'ancienne stratégie, nous allons faire de mauvais mouvements plus impossible), réduire la température de changement: ne pas faire de mauvais mouvements pressés à une probabilité plus basse que l'ancienne.$-\epsilon$Voici le résumé.
 
-Le `min`Il s'agit de la direction opposée: si le ratio a déménagé dans la direction * bénéfique*, vous obtenez toujours le gradient (pas de coupure sur le côté qui vous ferait mal).
+`min`处理另一个方向: si le ratio se déplace dans une direction favorable, vous obtenez toujours une tendance, en ayant un effet négatif, en ne coupe pas le côté.
 
-Typique`ε = 0.2`. Tracer l'objectif en fonction de `r_t`: une fonction linéaire en morceaux avec un toit plat sur le "bon côté" et un plancher plat sur le "mauvais côté".
+La valeur typique est $\epsilon = 0.2$Il est en train de mourir.$r_t$Pour le schéma de la variable, on obtient une fonction de la ligne:
 
-**The full PPO loss.**
+**完整 PPO 损失。**
 
-`L(θ, φ) = L^{CLIP}(θ) - c_v · (V_φ(s_t) - V_t^{target})² + c_e · H(π_θ(·|s_t))`
+```math
+L(\theta, \phi) = L^{\text{CLIP}}(\theta) - c_v \cdot (V_\phi(s_t) - V_t^{\text{target}})^2 + c_e \cdot H(\pi_\theta(\cdot \mid s_t))
+```
 
-La même structure acteur-critique que l'A2C. Trois coefficients, généralement `c_v = 0.5`- Je suis là .`c_e = 0.01`- Je suis là .`ε = 0.2`- Je suis désolé .
+Les acteurs et les critiques sont généralement comparables à A2C.$c_v = 0.5$- Je suis là.$c_e = 0.01$- Je suis là.$\epsilon = 0.2$Il y a une autre.
 
-**The training loop.**
+**训练循环。**
 
-1. Rassembler`N × T`transitions à travers `N`environnements parallèles pour `T`chaque étape.
-2. Comptez les avantages (GAE), congélez-les comme constantes.
-3. Le gel`π_{θ_old}`comme une capture d'écran de courant `π_θ`- Je suis désolé .
-4. Pour `K`Les épisodes de la première série de l'époque sont les suivants:`(s, a, A, V_target, log π_old(a|s))`- Le numéro de la liste:
-   - Compte `r_t(θ) = exp(log π_θ(a|s) - log π_old(a|s))`- Je suis désolé .
-   - Appliquer `L^{CLIP}`+ perte de valeur + entropie.
-   - Un pas de plus.
-5. Jetez le déploiement et retournez à l'étape 1.
+1. Dans le$N$个并行环境中各采集 $T$- Je suis là.$N \times T$条转移──
+2. 計算优势 (GAE),并结为常量──
+3. Il va$\pi_{\theta_{\text{old}}}$结为当前 $\pi_\theta$Je suis en train de faire une photo.
+4.  entraînement $K$Ronde, pour chacun`(s, a, A, V_target, log π_old(a|s))`Petit groupe:
+   - 计算 $r_t(\theta) = \exp(\log \pi_\theta(a \mid s) - \log \pi_{\text{old}}(a \mid s))$Il y a une autre.
+   -  appli $L^{\text{CLIP}}$、Périt de valeur et de pertes ̇
+   - 执行梯度更新──
+5. J'ai abandonné le chemin, je suis revenu à la première étape.
 
-`K = 10`Les données de l'analyse de la quantité de données de l'indice de référence sont très précises, et les mini-parts de 64 sont un ensemble standard d'hyperparamètres.
+标准超参数组合为 $K = 10$、小批量大小 64──PPO 很稳健: la valeur spécifique est de ±50%
 
-**KL-penalty variant.**Le document original proposait une alternative à l' utilisation d' une pénalité KL adaptative: `L = L^{PG} - β · KL(π_θ || π_old)`avec `β`La version de coupage est devenue dominante; la variante KL survit dans le RLHF (où KL à la politique de référence est une contrainte séparée que l'on veut toujours de toute façon).
+**KL 惩罚变体。**Le premier article a également proposé l'adaptation à KL 惩罚:$L = L^{\text{PG}} - \beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{old}})$, selon l' observation de KL 调整 $\beta$ La version de coupe est plus tard largement utilisée, mais la KL est encore utilisée par RLHF, car la KL est une exigence indépendante par rapport à la stratégie de référence.
 
 ```figure
 ppo-clip
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: capture `log π_old(a | s)`au moment du déploiement
+### 第 1 步:采集轨迹时记录 `log π_old(a | s)`(Étapes 1: capturer l'ancienne probabilité de log)
 
 ```python
 for step in range(T):
@@ -82,13 +88,13 @@ for step in range(T):
     s = s_next
 ```
 
-L'instantané est pris une fois, au moment du déploiement.
+快照只在采集轨迹时采一次,后续各轮更新中不变──
 
-### Étape 2: calculer les avantages de l'AEG (leçon 07)
+### 第 2 步:计算 GAE 优势,第 07 课(Étapes 2: calculer les avantages de la GAE)
 
-La même chose que l'A2C. Normalize à travers le lot.
+Par rapport à A2C, la réduction en masse est la même.
 
-### Étape 3: Mise à jour de substitution coupée
+### 第 3 步:裁剪替代目标更新(Étap 3: mise à jour de substitution coupée)
 
 ```python
 for _ in range(K_EPOCHS):
@@ -114,96 +120,96 @@ for _ in range(K_EPOCHS):
                     theta[i][j] += LR * pg_grad * grad_logpi[i] * x[j]
 ```
 
-Le modèle "gradient réduit → zéro" est au cœur de la PPO. Si la nouvelle politique a déjà dérivé trop loin dans la direction bénéfique, la mise à jour s'arrête.
+ été coupé → 梯度为零是PPO's core mode。 si la nouvelle stratégie a déjà dévié vers la direction favorable, le renouvellement s'arrête。
 
-### Étape 4: valeur et entropie
+### 第4 步:价值与(Étapes 4: valeur et entropie)
 
-Ajouter des MSE standard à la cible critique et un bonus d'entropie sur l'acteur, le même que A2C.
+ Comme A2C, rejoignez les normes de MSE visées par les critiques, ainsi que les récompenses des acteurs
 
-### Étape 5: diagnostic
+### 第5 步: diagnostique
 
-Trois choses à regarder à chaque mise à jour:
+Chaque mise à jour de surveillance trois éléments:
 
-- **Mean KL** `E[log π_old - log π_θ]`- Je devrais rester .`[0, 0.02]`Si ça passe ,`0.1`, réduire `K_EPOCHS`ou `LR`- Je suis désolé .
-- **Clip fraction** la fraction des échantillons dont le ratio se trouve à l'extérieur `[1-ε, 1+ε]`- Ça devrait être .`~0.1-0.3`Si vous ...`~0`, le clip ne déclenche jamais → augmentation `LR`ou `K_EPOCHS`Si vous ...`~0.5+`Vous les faites trop bas.
-- **Explained variance** `1 - Var(V_target - V_pred) / Var(V_target)`Il devrait grimper vers 1 à mesure que le critique apprend.
+- **平均 KL** $\mathbb{E}[\log \pi_{\text{old}} - \log \pi_\theta]$Il faut rester là.`[0, 0.02]`Si tu veux`0.1`, réduit `K_EPOCHS`Ou `LR`Il y a une autre.
+- **裁剪比例（Clip Fraction）**: le taux de$[1-\epsilon, 1+\epsilon]$                                                                                                                                                                                                                                                              `~0.1-0.3`若为 `~0`, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe, coupure de coupe de coupe, coupure de coupe, coupure de coupe de coupe, coupure de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure de coupe de coupe, coupure`LR`Ou `K_EPOCHS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `~0.5+`Il faut les réduire.
+- **解释方差（Explained Variance）** $1 - \text{Var}(V_{\text{target}} - V_{\text{pred}}) / \text{Var}(V_{\text{target}})$◊ Mesurer la qualité des commentaires, avec l'apprentissage à 1
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Clip coefficient mistuned.** `ε = 0.2`C'est la norme de fait.`0.1`rend les mises à jour trop timides; `0.3+`Il y a une instabilité.
-- **Too many epochs.** `K > 20`La politique de l'Union européenne est en train de détériorer de manière régulière la stabilité de l'Union européenne.`π_old`- Époques de cap, en particulier pour les grands réseaux.
-- **No reward normalization.**Les grandes échelles de récompense entrent dans la gamme des clips.
-- **Forgetting advantage normalization.**La normalisation par lot de zéro moyenne/unit-std est standard.
-- **Learning rate not decayed.**La PPO bénéficie d'une décomposition de la LR linéaire à zéro.
-- **Importance ratio math errors.**Toujours .`exp(log_new - log_old)`pour la stabilité numérique, non `new / old`- Je suis désolé .
-- **Wrong gradient sign.**Maximiser la mère porteuse = *minimiser* `-L^{CLIP}`Un panneau inversé est le virus le plus courant.
+- **裁剪系数不合适。** $\epsilon = 0.2$Il est vrai que c'est un problème.`0.1`La mise à jour sera trop conservée,`0.3+`Il est facile de ne pas être sûr.
+- **训练轮数过多。** $K > 20$ souvent en raison de la stratégie$\pi_{\text{old}}$Il est trop loin pour que l'entraînement soit instable.
+- **没有奖励归一化。**Les mesures de récompense sont utilisées pour réduire la consommation de récompenses.
+- **忘记优势归一化。**La réduction de la quantité de produits en 0 est une pratique standard.
+- **学习率不衰减。**Le PPO bénéficie d'un taux d'apprentissage de déclin à zéro.
+- **重要性比率计算错误。**Pour assurer la valeur de la valeur stable, toujours utilisez `exp(log_new - log_old)`, au lieu de `new / old`Il y a une autre.
+- **梯度符号错误。**Objectif de mise au maximum = * minimisation* $-L^{\text{CLIP}}$◊ Les erreurs de PPO les plus fréquentes sont les
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-PPO est l'algorithme RL par défaut de 2026 sur un nombre surprenant de domaines:
+En 2026, le PPO est un algorithme de formation de force et de force dans de nombreux domaines, couvrant une gamme de domaines:
 
-| Use case | PPO variant |
+| 使用场景 | PPO 变体 |
 |----------|-------------|
-| MuJoCo / robotics control | PPO with Gaussian policy, GAE(0.95) |
-| Atari / discrete games | PPO with categorical policy, rolling 128-step rollouts |
-| RLHF for LLMs | PPO with KL penalty to reference model, reward from RM at end of response |
-| Large-scale game agents | IMPALA + PPO (AlphaStar, OpenAI Five) |
-| Reasoning LLMs | GRPO (Lesson 12) — PPO variant without critic |
-| Preference-only data | DPO — closed-form collapsing of PPO+KL, no online sampling |
+| MuJoCo / 机器人控制 | 高斯策略、GAE(0.95) 的 PPO |
+| Atari / 离散游戏 | 类别策略、滚动采集 128 步轨迹的 PPO |
+| 大语言模型 RLHF | 相对参考模型施加 KL 惩罚，回答结束时由奖励模型（Reward Model，RM）给奖励的 PPO |
+| 大规模游戏智能体 | IMPALA + PPO（AlphaStar、OpenAI Five） |
+| 推理大语言模型 | GRPO（第 12 课），不带评论家的 PPO 变体 |
+| 仅偏好数据 | DPO：PPO+KL 的闭式化简，无需在线采样 |
 
-La forme de PPO *perte*  coupée surrogée + valeur + entropie  est l'échafaudage pour DPO, GRPO et presque tous les pipelines RLHF.
+La structure de la PPO* perdue*, c'est-à-dire la réduction de l'objectif + de la valeur + de la valeur, est le cadre de base de la DPO、 la GRPO 和 presque tous les RLHF 流水线。
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-ppo-trainer.md`- Le numéro de la liste:
+保存为 `outputs/skill-ppo-trainer.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: ppo-trainer
-description: Produce a PPO training config and a diagnostic plan for a given environment.
+description: 为给定环境生成 PPO 训练配置和诊断计划。
 version: 1.0.0
 phase: 9
 lesson: 8
 tags: [rl, ppo, policy-gradient]
 ---
 
-Given an environment and training budget, output:
+给定环境和训练预算，输出：
 
-1. Rollout size. `N` envs × `T` steps.
-2. Update schedule. `K` epochs, minibatch size, LR schedule.
-3. Surrogate params. `ε` (clip), `c_v`, `c_e`, advantage normalization on.
-4. Advantage. GAE(`λ`) with explicit `γ` and `λ`.
-5. Diagnostics plan. KL, clip fraction, explained variance thresholds with alerts.
+1. 轨迹规模。`N` 个环境 × `T` 步。
+2. 更新调度。`K` 轮、小批量大小、学习率调度。
+3. 替代目标参数。`ε`（裁剪）、`c_v`、`c_e`，开启优势归一化。
+4. 优势。使用 GAE(`λ`)，明确 `γ` 和 `λ`。
+5. 诊断计划。KL、裁剪比例、解释方差的阈值及告警。
 
-Refuse `K > 30` or `ε > 0.3` (unsafe trust region). Refuse any PPO run without advantage normalization or KL/clip monitoring. Flag clip fraction sustained above 0.4 as drift.
+拒绝 `K > 30` 或 `ε > 0.3`，因为信赖域不安全。没有优势归一化或 KL/裁剪监控时，拒绝运行 PPO。裁剪比例持续高于 0.4 时标记为漂移。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Réglez le PPO sur 4×4 GridWorld avec `ε=0.2, K=4`- Comparez l'efficacité de l'échantillon à A2C (une époque par déploiement) à des étapes d'environnement correspondantes.
-2. **Medium.**- Le balayage .`K ∈ {1, 4, 10, 30}`- Retour de l'intrigue vers l'env étapes et suivre la moyenne KL par mise à jour.`K`KL explose sur cette tâche ?
-3. **Hard.**Le remplaçant coupé est remplacé par une pénalité KL adaptative (`β`double si `KL > 2·target`, réduit de moitié si `KL < target/2`) Comparer le rendement final, la stabilité et la non-clip.
+1. **简单。**Dans le monde entier$\epsilon=0.2, K=4$运行 PPO──在环境步数相相同时, comparer avec A2C (en anglais seulement)
+2. **中等。**扫描 $K \in \lbrace 1, 4, 10, 30 \rbrace$, tracer le récit avec la courbe de changement de l'environnement, et suivre chaque mise à jour de la moyenne KL.$K$Il va exploser quand ?
+3. **困难。**Utiliser l'adaptation KL 惩罚替代裁剪替代目标:若 $\mathrm{KL} > 2 \cdot \text{target}$则将 $\beta$翻倍,若 $\mathrm{KL} < \text{target}/2$则减半──比较最终回报、稳定性及不依赖剪裁的表现──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Importance ratio | "r_t(θ)" | `π_θ(a\|s) / π_old(a\|s)`; deviation from the policy that collected the data. |
-| Clipped surrogate | "PPO's main trick" | `min(r·A, clip(r, 1-ε, 1+ε)·A)`; flat gradient past the clip on beneficial side. |
-| Trust region | "TRPO / PPO intent" | Limit each update's KL to guarantee monotone improvement. |
-| KL penalty | "Soft trust region" | Alternative PPO: `L - β · KL(π_θ \|\| π_old)`. Adaptive `β`. |
-| Clip fraction | "How often clipping triggers" | Diagnostic — should be 0.1-0.3; outside means mistuned. |
-| Multi-epoch training | "Data reuse" | K epochs on each rollout; variance cost traded for sample efficiency. |
-| On-policy-ish | "Mostly on-policy" | PPO is nominally on-policy but K>1 epochs uses slightly-off-policy data safely. |
-| PPO-KL | "The other PPO" | KL-penalty variant; used in RLHF where KL-to-reference is already a constraint. |
+| 重要性比率（Importance Ratio） | “r_t(θ)” | $\pi_\theta(a \mid s) / \pi_{\text{old}}(a \mid s)$；相对于采集数据策略的偏离。 |
+| 裁剪替代目标（Clipped Surrogate） | “PPO 的主要技巧” | $\min(r \cdot A, \mathop{\mathrm{clip}}(r, 1-\epsilon, 1+\epsilon) \cdot A)$；有利方向超出裁剪边界后梯度变平。 |
+| 信赖域（Trust Region） | “TRPO / PPO 的意图” | 限制每次更新的 KL，以保证单调改进。 |
+| KL 惩罚（KL Penalty） | “软信赖域” | PPO 的替代形式：$L - \beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{old}})$，使用自适应 $\beta$。 |
+| 裁剪比例（Clip Fraction） | “多久触发一次裁剪” | 诊断指标，应为 0.1-0.3；超出说明调参不当。 |
+| 多轮训练（Multi-epoch Training） | “数据复用” | 每条轨迹训练 K 轮，以方差代价换取样本效率。 |
+| 近似同策略（On-policy-ish） | “基本同策略” | PPO 名义上是同策略，但 K>1 轮时会安全地使用略微离策略的数据。 |
+| PPO-KL | “另一种 PPO” | KL 惩罚变体，用于本就约束参考策略 KL 的 RLHF。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Schulman et al. (2017). Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347)- Le journal.
-- [Schulman et al. (2015). Trust Region Policy Optimization](https://arxiv.org/abs/1502.05477) TRPO, prédécesseur de PPO.
-- [Andrychowicz et al. (2021). What Matters In On-Policy RL? A Large-Scale Empirical Study](https://arxiv.org/abs/2006.05990) tous les hyperparametres de PPO supprimés.
-- [Ouyang et al. (2022). Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) InstructGPT; la recette de PPO-in-RLHF.
-- [OpenAI Spinning Up — PPO](https://spinningup.openai.com/en/latest/algorithms/ppo.html) exposition moderne propre avec PyTorch.
-- [CleanRL PPO implementation](https://github.com/vwxyzjn/cleanrl) référence PPO à fichier unique utilisé par de nombreux documents.
-- [Hugging Face TRL — PPOTrainer](https://huggingface.co/docs/trl/main/en/ppo_trainer) la recette de production de PPO sur les modèles linguistiques; lire à côté de la leçon 09 (RLHF).
-- [Engstrom et al. (2020). Implementation Matters in Deep Policy Gradients](https://arxiv.org/abs/2005.12729) le document "37 optimisations au niveau du code"; quelles astuces PPO sont portables et quelles sont folklore.
+- [Schulman 等（2017）：近端策略优化算法](https://arxiv.org/abs/1707.06347): original论文──
+- [Schulman 等（2015）：信赖域策略优化](https://arxiv.org/abs/1502.05477)Le président de la République a déclaré:
+- [Andrychowicz 等（2021）：同策略强化学习中什么最重要？大规模实证研究](https://arxiv.org/abs/2006.05990)Pour les PPO, les différents super-paramètres sont désintégrés.
+- [Ouyang 等（2022）：利用人类反馈训练语言模型遵循指令](https://arxiv.org/abs/2203.02155)Le programme de PPO est utilisé dans le cadre de l'InstructionGPT,RLHF.
+- [OpenAI Spinning Up：PPO](https://spinningup.openai.com/en/latest/algorithms/ppo.html):清晰的现代讲解,附 PyTorch 实现──
+- [CleanRL 的 PPO 实现](https://github.com/vwxyzjn/cleanrl): nombreux articles utilisés par un seul document PPO 参考实现。
+- [Hugging Face TRL：PPOTrainer](https://huggingface.co/docs/trl/main/en/ppo_trainer)Le programme de production de PPO est utilisé dans le cadre de la formation de la langue.
+- [Engstrom 等（2020）：深度策略梯度中的实现细节很重要](https://arxiv.org/abs/2005.12729)Le thème de la rédaction de la série est:
