@@ -1,117 +1,123 @@
-# آلات الدعم المتجهة
+# 支持向量机(آلات الدعم المتجهة)
 
-> إبحث عن أوسع شارع بين فئتين، هذه هي الفكرة
+> بين فئتين أجدوا الطريق الأوسع.. هذا كل الفكر..
 
 **Type:** Build
 **Language:**بايثون
-**Prerequisites:** Phase 1 (Lessons 08 Optimization, 14 Norms and Distances, 18 Convex Optimization)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（第 08 课优化、第 14 课范数与距离、第 18 课凸优化）
+**Time:** ~90 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- تنفيذ SVM خطي من الصفر باستخدام فقدان المزج وتراجع التراجع على الصيغة الأساسية
-- شرح مبدأ الحد الأقصى للخفض وتحديد متجهات الدعم من نموذج مدرب
-- مقارنة الأجزاء الخطية والكثرية والRBF وشرح كيفية تجنب خدعة الأجزاء الخريطة المبرمة
-- تقييم التنازل الذي يتم التحكم فيه بمعيار C بين عرض الحافة وأخطاء التصنيف
+- استخدام ضياع الصفحة، على النموذج الأصلي تنخفض التدرج، من الصفر تحقيق الدعم الحريري للقطار
+- 解释最大间隔原则,并从训练好的模型中识别支持向量
+- مقارنة النووي الالكتروني والنووي المتعدد النواحي مع النووي الروسي، شرح كيفية تجنب التكنولوجيا النووية للتخطيط الكبير
+- قيام تقييم بين فاصل الوساطة والخطأ في الفئة
 
-## المشكلة
+## مشكلة (المشكلة)
 
-لديك فئتين من نقاط البيانات و تحتاج إلى رسم خط (أو طائرة فائقة) يفصلها. يمكن أن تعمل خطوط لا نهاية لها. أي واحد يجب أن تختار؟
+لديك نوعان من النقاط البيانية، تحتاج إلى رسم خط مستقيم (أو فوق مستوى، طائرة) سوف تفرق بينهما.
 
-الحد الأكبر. الحد هو المسافة بين حدود القرار والأقرب نقاط البيانات على كل جانب. الحد الأوسع يعني أن المصنف أكثر ثقة وتعميم أفضل للبيانات غير المرئية.
+选择间隔(Margin) أكبر من ذلك条──间隔 هو المسافة بين الحدود القصوى للقرار والنقاط البيانية القريبة على الجانبين──间隔越宽,分类器越有把握,对未见的数据的泛化也越好──
 
-هذه الحدس تؤدي إلى آلات الدعم المتجهة، واحدة من أكثر خوارزميات أروعة رياضيا في ML. كانت SVM طريقة التصنيف المهيمنة قبل التعلم العميق وتظل أفضل خيار لمجموعات بيانات صغيرة، والبيانات عالية الأبعاد، والمشاكل التي تحتاج إلى نموذج مبدئي ومفهوم جيد مع ضمانات نظرية.
+هذا الإحساس أدى إلى دعم محركات النمط (Support Vector Machine،SVM) ، واحدة من أروع خوارزميات التعلم في مجال الرياضيات. قبل ظهور التعلم العميق، كانت SVM طريقة فئة رئيسية. بالنسبة لمجموعة صغيرة من البيانات، والبيانات العالية، وكذلك مشكلة النموذج التي تحتاج إلى مبدأ واضح، لا يزال أفضل خيار.
 
-تتصل SVM مباشرةً بالمرحلة الأولى: التكيف متواصل (المرحلة 18) ، ويتم قياس الحافة مع المعايير (المرحلة 14) ، وتستغل خدعة النواة منتجات النقاط للتعامل مع الحدود غير الخطية دون الحساب في الفضاء العالي الأبعاد.
+SVM مع المرحلة 1 直接相连:其优化是凸的 (第 18 课),间隔通过范数 (范数) (Norm) 量 (范数) (第 14 课),核技巧 (Kernel Trick)
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### تصنيف الحد الأقصى للخفض
+### 最大间隔分类器 (صنف الحد الأقصى للمجاري)
 
-نظراً للبيانات القابلة للفصل بشكل خطي مع علامات y_i في {-1, +1} و متجهات ميزة x_i، نريد طائرة خارقة w^T x + b = 0 التي تفصل الفئات.
+给定线性可分数据,标签 $y_i \in \lbrace -1, +1 \rbrace$, خصائص$x_i$نريد أن نجد فئة منفصلة من المواصفات الفائقة$w^T x + b = 0$.
 
-المسافة من نقطة x_i إلى المخطط العابر هي:
+$x_i$المسافة إلى الفضاء:
 
+```math
+\text{distance} = \frac{\lvert w^T x_i + b \rvert}{\lVert w \rVert}
 ```
-distance = |w^T x_i + b| / ||w||
-```
 
-بالنسبة لمكان مصنف بشكل صحيح: y_i * (w^T x_i + b) > 0. الحافة هي ضعف المسافة من المخطط العابر إلى أقرب نقطة على كل جانب.
+على النقاط الصحيحة،$y_i (w^T x_i + b) > 0$ المسافة المتساوية إلى المواجهة فوق المدى إلى أي جانب من المسافة القريبة نقطة بضع مرات
 
 ```mermaid
 graph LR
-    subgraph Margin
+    subgraph Margin["间隔（Margin）"]
         direction TB
         A["w^T x + b = +1"] ~~~ B["w^T x + b = 0"] ~~~ C["w^T x + b = -1"]
     end
-    D["+ class points"] --> A
-    E["- class points"] --> C
-    B --- F["Decision boundary"]
+    D["+ 类数据点"] --> A
+    E["- 类数据点"] --> C
+    B --- F["决策边界"]
 ```
 
-مشكلة التحسين:
+优化问题为:
 
-```
-maximize    2 / ||w||     (the margin width)
-subject to  y_i * (w^T x_i + b) >= 1  for all i
-```
-
-على نحو مماثل (تحقيق الحد الأدنى من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدلات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات من المعدات:
-
-```
-minimize    (1/2) ||w||^2
-subject to  y_i * (w^T x_i + b) >= 1  for all i
+```math
+\begin{aligned}
+\text{maximize} \quad & \frac{2}{\lVert w \rVert} \quad \text{(the margin width)} \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
 ```
 
-هذا هو برنامج مربع متواصل. لديه حل عالمي فريد. نقاط البيانات التي تقع بالضبط على حدود الحافة (حيث y_i * (w^T x_i + b) = 1) هي متجهات الدعم. هي النقاط الوحيدة التي تحدد حدود القرار. تحريك أو إزالة أي نقطة غير متجهة الدعم، والحدود لا تتغير.
+等价地، تحدّد $\lVert w \rVert^2$أسهل تحسين:
 
-### متجهات الدعم: القليل الحرج
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
+```
+
+هذا هو المخططات المتكافئة المربعية) ، مع حل كامل واحد.$y_i (w^T x_i + b) = 1$نقاط، هي دعم النقاط، والنقاط التي لا تؤيدها، لا تتغير إلا إذا قررت الحدود.
+
+### 支持向量:关键的少数(متنقلات الدعم: القليل الحرج)
 
 ```mermaid
 graph TD
-    subgraph Classification
-        SV1["Support Vector (+ class)<br>y(w'x+b) = 1"] --- DB["Decision Boundary<br>w'x+b = 0"]
-        DB --- SV2["Support Vector (- class)<br>y(w'x+b) = 1"]
+    subgraph Classification["分类（Classification）"]
+        SV1["支持向量（+ 类）<br>y(w'x+b) = 1"] --- DB["决策边界<br>w'x+b = 0"]
+        DB --- SV2["支持向量（- 类）<br>y(w'x+b) = 1"]
     end
-    O1["Other + points<br>(do not affect boundary)"] -.-> SV1
-    O2["Other - points<br>(do not affect boundary)"] -.-> SV2
+    O1["其他 + 类点<br>（不影响边界）"] -.-> SV1
+    O2["其他 - 类点<br>（不影响边界）"] -.-> SV2
 ```
 
-معظم نقاط التدريب لا علاقة لها بالضرورة. فقط متجهات الدعم هي المهمة. لهذا السبب تكون المواد السويدية فعالة في الذاكرة في وقت التنبؤ: تحتاج فقط إلى تخزين متجهات الدعم، وليس مجموعة التدريب بأكملها.
+لا توجد معظم نقاط التدريب ذات صلة بالضرورة، ولكن فقط حجم الدعم مهم.
 
-عدد متجهات الدعم يعطي أيضا حدود على خطأ التعميم. أقل متجهات الدعم بالنسبة إلى حجم مجموعة البيانات يعني التعميم الأفضل.
+支持向量数也给出了泛化差异的界限──相对于数据集大小,支持向量越少,泛化越好──
 
-### الحافة الناعمة: التعامل مع الضجيج مع المعلم C
+### 软间隔:用 C 参数处理噪声(حافة لينة: التعامل مع الضوضاء مع معايير C)
 
-البيانات الحقيقية نادرًا ما تكون قابلة للفصل الكامل. قد تكون بعض النقاط على الجانب الخطأ من الحدود، أو داخل الحافة. يسمح صياغة الحافة الناعمة بالانتهاكات عن طريق إدخال متغيرات الهدوء.
+∆ατττα πολύ λίγα πλήρως可分──有些点可能位于边界错误的一侧,或落在间隔内部──软间隔(Soft Margin)
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i \xi_i \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 - \xi_i \\
+& \xi_i \ge 0 \quad \text{for all } i
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i)
-subject to  y_i * (w^T x_i + b) >= 1 - xi_i
-            xi_i >= 0  for all i
-```
 
-متغير التخفيف xi_i يقيس كمية نقطة i تنتهك الهامش.
+松变量 $\xi_i$衡量点 $i$违反间隔约束的程度──$C$ التحكم في هذا الوزن:
 
-| C value | Behavior |
+| $C$ 值 | 行为 |
 |---------|----------|
-| Large C | Penalizes violations heavily. Narrow margin, fewer misclassifications. Overfits |
-| Small C | Allows more violations. Wide margin, more misclassifications. Underfits |
+| 大 $C$ | 重罚违约。间隔窄，误分类少。过拟合 |
+| 小 $C$ | 允许更多违约。间隔宽，误分类多。欠拟合 |
 
-C هو قوة التنظيم، عكس. C الكبير = تقليص التنظيم. C الصغيرة = تقليص أكثر.
+$C$مع القوة القانونية إلى المعاكسة$C$= 弱正则化──小 $C$= 强正则化。
 
-### فقدان المضغوطات: وظيفة فقدان SVM
+### 合页损失:SVM 的损失函数(خسارة الحنجر: وظيفة خسارة SVM)
 
-يمكن إعادة كتابة SVM الحد الهائل كتحسين غير مقيد:
+软间隔 SVM يمكن تغييرها لتحسين بلا قيود:
+
+```math
+\text{minimize} \quad \frac{1}{2} \lVert w \rVert^2 + C \sum_i \max(0, 1 - y_i (w^T x_i + b))
+```
+
+من بينهم$\max(0, 1 - y_i f(x_i))$= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 
 ```
-minimize    (1/2) ||w||^2 + C * sum(max(0, 1 - y_i * (w^T x_i + b)))
-```
-
-المصطلح max(0, 1 - y_i * f(x_i)) هو خسارة الحلزون. هو صفر عندما يتم تصنيف النقطة بشكل صحيح وخارج الحافة. هو خطي عندما تكون النقطة داخل الحافة أو غير مصنفة.
-
-```
-Hinge loss for a single point:
+单个点的合页损失：
 
 loss
   |
@@ -124,112 +130,120 @@ loss
   +-----|-----|-------->  y * f(x)
        0     1
 
-Zero loss when y*f(x) >= 1 (correctly classified, outside margin).
-Linear penalty when y*f(x) < 1.
+y*f(x) >= 1 时损失为零（分类正确，位于间隔之外）。
+y*f(x) < 1 时施加线性惩罚。
 ```
 
-مقارنة مع الخسارة اللوجستية (التراجع اللوجستية):
+مع منطقية خسارة
 
-```
-Hinge:     max(0, 1 - y*f(x))          Hard cutoff at margin
-Logistic:  log(1 + exp(-y*f(x)))        Smooth, never exactly zero
-```
-
-إن خسرة الحنجة تنتج حلول نادرة (فقط متجهات الدعم لها مساهمة غير صفر). يستخدم الخسارة اللوجستية جميع نقاط البيانات. وهذا يجعل SVM أكثر كفاءة في الذاكرة في وقت التنبؤ.
-
-### تدريب جهاز SVM خطي مع انخفاض تراجع
-
-يمكنك تدريب SVM خطي باستخدام انخفاض التراجع على الخسارة المزج زائد L2 التنظيم، دون حل QP المحدود:
-
-```
-L(w, b) = (lambda/2) * ||w||^2 + (1/n) * sum(max(0, 1 - y_i * (w^T x_i + b)))
-
-Gradient with respect to w:
-  If y_i * (w^T x_i + b) >= 1:  dL/dw = lambda * w
-  If y_i * (w^T x_i + b) < 1:   dL/dw = lambda * w - y_i * x_i
-
-Gradient with respect to b:
-  If y_i * (w^T x_i + b) >= 1:  dL/db = 0
-  If y_i * (w^T x_i + b) < 1:   dL/db = -y_i
+```math
+\begin{aligned}
+\text{Hinge:} \quad & \max(0, 1 - y f(x)) && \text{Hard cutoff at margin} \\
+\text{Logistic:} \quad & \log(1 + \exp(-y f(x))) && \text{Smooth, never exactly zero}
+\end{aligned}
 ```
 
-يُطلق على هذا الصيغة الأساسية. يُجري في O(n * d) لكل عصر، حيث n هو عدد العينات و d هو عدد الميزات. بالنسبة للبيانات الكبيرة والنادرة والمتعددة العالية (تصنيف النص) ، هذا سريع.
+合页损失产生稀疏解(Sparse Solution) ، فقط دعم حجم المساهمة غير صفر.
 
-### الصيغة المزدوجة و خدعة النواة
+### 用梯度下降训练线性 SVM(تدريب SVM خطي مع انخفاض تراجع)
 
-ثنائي اللجرنجية لمشكلة SVM (من الدروس الأولى 18 ، شروط KKT) هي:
+يمكن أن يتم إجراء التدابير التدريبية للخسارة المشتركة مع L2 ، (معدل التراجع) ، تدريب الخطوط السريعة (SVM) ، لا حاجة إلى حل الحزمة
 
-```
-maximize    sum(alpha_i) - (1/2) * sum_ij(alpha_i * alpha_j * y_i * y_j * (x_i . x_j))
-subject to  0 <= alpha_i <= C
-            sum(alpha_i * y_i) = 0
-```
-
-يتضمن الثنائي فقط منتجات النقاط x_i . x_j بين نقاط البيانات. هذه هي المعلومات الرئيسية. استبدل كل منتج نقطة بمهمة النواة K(x_i, x_j) ويمكن لـ SVM تعلم الحدود غير الخطية دون حساب التحويل صراحة.
-
-```
-Linear kernel:      K(x, z) = x . z
-Polynomial kernel:  K(x, z) = (x . z + c)^d
-RBF (Gaussian):     K(x, z) = exp(-gamma * ||x - z||^2)
+```math
+\begin{aligned}
+& L(w, b) = \frac{\lambda}{2} \lVert w \rVert^2 + \frac{1}{n} \sum_i \max(0, 1 - y_i (w^T x_i + b)) \\[6pt]
+& \text{Gradient with respect to } w\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w - y_i x_i \\[6pt]
+& \text{Gradient with respect to } b\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial b} = 0 \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial b} = -y_i
+\end{aligned}
 ```
 
-يقوم النواة RBF بتخريط البيانات إلى مساحة غير محدودة. النقاط التي تقترب من مساحة المدخل لها قيمة النواة بالقرب من 1. النقاط التي تبعد عن بعضها لديها قيمة النواة بالقرب من 0.
+هذا يسمى النسخة الأساسية (الأساسية)$O(n \cdot d)$، من بينهم$n$هو نموذج$d$يخصّص العدد. بالنسبة للبيانات الكبيرة، والتي هي نادرة، والتي هي كبيرة، فإن هذه الطريقة سريعة جدا.
+
+### على بعض الأحيان النموذج مع النووية تيك巧 ((الصيغة المزدوجة و خدعة النواة)
+
+سيفم 拉格朗日对偶 ((Lagrangian Dual,见阶段 1 第 18 课 KKT 条件) لل:
+
+```math
+\begin{aligned}
+\text{maximize} \quad & \sum_i \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j (x_i \cdot x_j) \\
+\text{subject to} \quad & 0 \le \alpha_i \le C \\
+& \sum_i \alpha_i y_i = 0
+\end{aligned}
+```
+
+لا يُمكن أن يُعَدّ على المشكلة إلا أنّها تتعلق بـ"نقاط بين النقاط".$x_i \cdot x_j$这是关键:把每个点积替换为核函数(Kernel Function)$K(x_i, x_j)$،SVM يمكنها تعلم الحدود غير الخطية، دون الحاجة إلى تغييرات حسابية واضحة.
+
+```math
+\begin{aligned}
+\text{Linear kernel:} \quad & K(x, z) = x \cdot z \\
+\text{Polynomial kernel:} \quad & K(x, z) = (x \cdot z + c)^d \\
+\text{RBF (Gaussian):} \quad & K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)
+\end{aligned}
+```
+
+径向基函数核 (RBF) يُخطي البيانات إلى بيضاء مجهول.
 
 ```mermaid
 graph LR
-    subgraph "Input Space (not separable)"
-        A["Data points in 2D<br>circular boundary"]
+    subgraph "Input Space (not separable)" ["输入空间（不可分）"]
+        A["二维数据点<br>圆形边界"]
     end
-    subgraph "Feature Space (separable)"
-        B["Data points in higher dim<br>linear boundary"]
+    subgraph "Feature Space (separable)" ["特征空间（可分）"]
+        B["更高维的数据点<br>线性边界"]
     end
-    A -->|"Kernel trick<br>K(x,z) = phi(x).phi(z)"| B
+    A -->|"核技巧<br>K(x,z) = phi(x).phi(z)"| B
 ```
 
-خدعة النواة يحسب الناتج النقطي في الفضاء العالي الأبعاد دون الذهاب إلى هناك. بالنسبة للنواة متعددة النقاط من درجة d في أبعاد D، فإن مساحة الميزة الصريحة لها أبعاد O(D^d. ولكن يتم حساب K(x، z) في وقت O(D).
+لا توجد حاجة للتكنولوجيا النووية لدخول الفضاء العالي، فيمكنك حساب النقاط في الفضاء.$D$维输入上 $d$ثمة العديد من النواحي،$O(D^d)$维,而计算 $K(x, z)$فقط تحتاج$O(D)$الوقت
 
-### (SVR)
+### تستخدم لـ SVM العودة
 
-يُصنع النقل الانسحابي للدعم أنبوبًا من عرض إيبسيلون حول البيانات. النقاط داخل الأنبوب لها خسارة صفرية. النقاط خارج الأنبوب تعاقب خطيًا.
+支持向量回归(دعم الجهاز الرجوع،SVR) حول البيانات المتناسبة مع عرض عرض$\epsilon$النقاط داخل الأنابيب تعاني من خسارة صفر، النقاط الخارجية من العقاب الهادي.
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i (\xi_i + \xi_i^*) \\
+\text{subject to} \quad & y_i - (w^T x_i + b) \le \epsilon + \xi_i \\
+& (w^T x_i + b) - y_i \le \epsilon + \xi_i^* \\
+& \xi_i, \xi_i^* \ge 0
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i + xi_i*)
-subject to  y_i - (w^T x_i + b) <= epsilon + xi_i
-            (w^T x_i + b) - y_i <= epsilon + xi_i*
-            xi_i, xi_i* >= 0
-```
 
-يحدد معايير إيبسيلون عرض الأنابيب. الأنابيب الأوسع = أقل متجهات دعم = تناسب أكثر سلاسة. الأنابيب الأصغر = متجهات دعم أكثر = تناسب أكثر ضيقة.
+$\epsilon$参数控制管道宽度──管道越宽,支持向量越少,拟合越平滑;管道越窄,支持向量越多,拟合越紧密──
 
-### لماذا خسر المعلمون السريعون للتعلم العميق (ومتى ما زالوا يفوزون)
+### لماذا يتم تعليميّة العميقة أكثر من اللازم، فضلاً عن لماذا لا تزال تستغلّ فائدة
 
-سيطرت المعلمات السريعة على التعلم الذكي من أواخر التسعينات حتى أوائل عامي 2010. فالتعلم العميق تجاوزهم لعدة أسباب:
+من نهاية 1990s إلى أوائل 2010s، تمتد SVM 主导机器学习──深度学习因以下原因超越它:
 
-| Factor | SVMs | Deep learning |
+| 因素 | SVM | 深度学习（Deep Learning） |
 |--------|------|---------------|
-| Feature engineering | Requires it | Learns features |
-| Scalability | O(n^2) to O(n^3) for kernel | O(n) per epoch with SGD |
-| Image/text/audio | Needs handcrafted features | Learns from raw data |
-| Large datasets (>100k) | Slow | Scales well |
-| GPU acceleration | Limited benefit | Massive speedup |
+| 特征工程 | 需要 | 学习特征 |
+| 可扩展性 | 核方法为 $O(n^2)$ 到 $O(n^3)$ | SGD 每轮为 $O(n)$ |
+| 图像/文本/音频 | 需要手工特征 | 从原始数据学习 |
+| 大数据集（>100k） | 慢 | 扩展性好 |
+| GPU 加速 | 收益有限 | 大幅提速 |
 
-لا يزال الـ "سيفم" يفوزون في هذه الحالات:
-- مجموعات بيانات صغيرة (مئات إلى آلاف العينات)
-- بيانات نادرة عالية الأبعاد (نص مع ميزات TF-IDF)
-- عندما تحتاج إلى ضمانات رياضية (حدود الهامش)
-- عندما يكون وقت التدريب الحد الأدنى (السي.إس.إم الخطية سريعة جدا)
-- التصنيف الثنائي مع هيكل هامش واضح
-- الكشف عن التشوهات (معدل التحكم في المعدات الفنية من فئة واحدة)
+ويشكل الوضع في الوضع التالي:
+- مجموعة صغيرة من البيانات، مئات إلى آلاف العينات
+- 高维稀疏数据، مثل استخدام TF-IDF خصائص النص
+- 需要数学保证,如间隔界(حدود الهامش)
+- يجب أن أقصر وقت التدريب بسرعة
+- 间隔结构清楚的二分类
+- 异常检测(اكتشاف التشوهات) ، استخدام单类SVM
 
 ```figure
 svm-margin
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: فقدان الدرع والتحرّك
+### 第 1 步:合页损失与梯度 (انخفاض الدرج والانحدار)
 
-أساس، حساب خسارة المزج للكبيرة و تراجعتها
+أول تحقيق: حساب مجموعة من الخسائر المشتركة ودرجةها.
 
 ```python
 def hinge_loss(X, y, w, b):
@@ -241,9 +255,9 @@ def hinge_loss(X, y, w, b):
     return total_loss / n
 ```
 
-### الخطوة الثانية: SVM الخطية عبر انخفاض التدفق
+### 第 2 步: من خلال التدفق إلى التراجع لتحقيق السلطة السريعة (SVM)
 
-تدريب من خلال تقليل خسارة المزج المعتاد لا حاجة لحل QP.
+أقل تعديل للشكل الصحيح
 
 ```python
 class LinearSVM:
@@ -274,9 +288,9 @@ class LinearSVM:
         return [1 if dot(self.w, x) + self.b >= 0 else -1 for x in X]
 ```
 
-### الخطوة الثالثة: وظائف النواة
+### 第 3 步: تابعات النووية
 
-تنفيذ الأجزاء الخطية والكثرية و RBF.
+实现线性核、多项式核和RBF核──
 
 ```python
 def linear_kernel(x, z):
@@ -290,9 +304,9 @@ def rbf_kernel(x, z, gamma=0.5):
     return math.exp(-gamma * dot(diff, diff))
 ```
 
-### الخطوة الرابعة: تحديد الحافة والمتجهات الداعمة
+### 第4 步:间隔与支持向量识别 (تحديد الحافة ومركز الدعم)
 
-بعد التدريب، حدد نقاط المتجهات الداعمة وحسب عرض الحافة.
+بعد التدريب تحديد أي نقاط هي دعم الطاقة،并 حساب الفاصل واسع.
 
 ```python
 def find_support_vectors(X, y, w, b, tol=1e-3):
@@ -304,11 +318,11 @@ def find_support_vectors(X, y, w, b, tol=1e-3):
     return support_vectors
 ```
 
-انظر`code/svm.py`للتنفيذ الكامل مع جميع الادعاءات.
+يحتوي على جميع العروض`code/svm.py`.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-مع التعلم المُسلّق:
+استخدام المعلم:
 
 ```python
 from sklearn.svm import SVC, LinearSVC, SVR
@@ -324,9 +338,9 @@ print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 print(f"Support vectors: {clf['svm'].n_support_}")
 ```
 
-المهم: دائماً قم بتحديد ميزاتك قبل تدريب المعلم السريع. السريع السريع هو حساس لجميع الميزات لأن الحافة تعتمد على الميزات غير المتوسطة، وتشوه الهندسة.
+مهم: تدريب SVM 前始终先缩放特征──SVM حساسة لمتطلبات الصفات، لأن الفاصل يعتمد على$\lVert w \rVert$، لا يتم توضيح الخصائص سوف تلتوي الهيكل الهرمي
 
-لمجموعات بيانات كبيرة، استخدم `LinearSVC`(الصيغة الأولية، O ((n) لكل عصر) بدلاً من `SVC`(صيغة مزدوجة، O(n^2) إلى O(n^3)):
+对于大数据集,使用 `LinearSVC`(أصلى، في كل دور)$O(n \cdot d)$عن$n$(من أجل) ، بدلاً من`SVC`(بالإضافة إلى:$O(n^2)$إلى$O(n^3){}$):
 
 ```python
 from sklearn.svm import LinearSVC
@@ -337,40 +351,40 @@ clf = Pipeline([
 ])
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. إنشاء مجموعة بيانات قابلة للفصل خطي 2D. قم بتدريب LinearSVM الخاص بك وتحديد متجهات الدعم. تحقق من أن متجهات الدعم هي النقاط القريبة من حدود القرار.
+1. تكوين مجموعة بيانات قابلة للتقاسم في التشكيلات الثنائية. تدريبك على خطية القيادة المتحركة.
 
-2. يختلف C من 0.001 إلى 1000 على مجموعة بيانات ضوضاء. رسم الحد القرار لكل قيمة C. لاحظ الانتقال من الهامش واسع (غير مناسب) إلى الهامش الضيق (تجاوز).
+2. في المجموعة البيانية$C$من 0.001 调 إلى 1000 ∙$C$值绘制决策边界,观察宽间隔(欠拟合) إلى狭间隔(过拟合) 的转变──
 
-3. قم بإنشاء مجموعة بيانات تكون حدود الفئة دائرية (ليس خطية). أظهر أن SVM خطية تفشل. احسب ماتريكس النواة RBF و أظهر أن الفصول تصبح قابلة للفصل في مساحة الميزات التي يسببها النواة.
+3. 创建类别边界为圆形而非线性数据集,展示线性SVM的失败;;计算RBF 核矩阵,展示类别在核诱导特征空间变得可分;;
 
-4. مقارنة خسارة الخزينة مقابل خسارة اللوجستية على نفس مجموعة البيانات. قم بتدريب SVM خطي والانسحاب اللوجستي. احسب عدد نقاط التدريب التي تساهم في حدود القرار لكل نموذج (متنقلات الدعم مقابل جميع النقاط).
+4. في نفس المجموعة من البيانات مقارنة مع الخسارة المرتبطة بالخسارة المنطقية.
 
-5. قم بتنفيذ SVR (خسارة غير حساسة لـ epsilon). قم بتصويرها إلى y = sin(x) + ضجيج. رسم أنبوب epsilon حول التنبؤات وبرز متجهات الدعم (النقاط خارج الأنبوب).
+5. 实现 SVR,采用 ايبسيلون 不敏感损失( ايبسيلون-غير حساس الخسارة)$y = \sin(x) + \text{noise}$، حول تخطيط المخططات الوقائية للأنابيب ،并突出标志支持向量,即管道外的点──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| Support vectors | The training points closest to the decision boundary. The only points that determine the hyperplane |
-| Margin | The distance between the decision boundary and the nearest support vectors. SVMs maximize this |
-| Hinge loss | max(0, 1 - y*f(x)). Zero when correctly classified and outside the margin. Linear penalty otherwise |
-| C parameter | Trade-off between margin width and classification errors. Large C = narrow margin, small C = wide margin |
-| Soft margin | SVM formulation that allows margin violations via slack variables. Handles non-separable data |
-| Kernel trick | Computing dot products in a high-dimensional feature space without explicitly mapping to that space |
-| Linear kernel | K(x, z) = x . z. Equivalent to standard dot product. For linearly separable data |
-| RBF kernel | K(x, z) = exp(-gamma * \|\|x-z\|\|^2). Maps to infinite dimensions. Learns any smooth boundary |
-| Polynomial kernel | K(x, z) = (x . z + c)^d. Maps to a feature space of polynomial combinations |
-| Dual formulation | Reformulation of the SVM problem that depends only on dot products between data points. Enables kernels |
-| SVR | Support Vector Regression. Fits an epsilon-tube around the data. Points inside the tube have zero loss |
-| Slack variables | xi_i: measures how much a point violates the margin. Zero for correctly classified points outside margin |
-| Maximum margin | The principle of choosing the hyperplane that maximizes the distance to the nearest points of each class |
+| 支持向量（Support Vectors） | 距决策边界最近的训练点，只有它们决定超平面 |
+| 间隔（Margin） | 决策边界与最近支持向量之间的距离，SVM 将其最大化 |
+| 合页损失（Hinge Loss） | $\max(0, 1 - y f(x))$。分类正确且在间隔外时为零，否则线性惩罚 |
+| C 参数（C Parameter） | 权衡间隔宽度与分类错误。大 $C$ = 窄间隔，小 $C$ = 宽间隔 |
+| 软间隔（Soft Margin） | 通过松弛变量允许违反间隔约束的 SVM 形式，用于不可分数据 |
+| 核技巧（Kernel Trick） | 无须显式映射到高维特征空间，即可计算该空间中的点积 |
+| 线性核（Linear Kernel） | $K(x, z) = x \cdot z$。等价于标准点积，用于线性可分数据 |
+| RBF 核（RBF Kernel） | $K(x, z) = \exp(-\gamma \Vert x-z \Vert^2)$。映射到无限维，学习任意平滑边界 |
+| 多项式核（Polynomial Kernel） | $K(x, z) = (x \cdot z + c)^d$。映射到由多项式组合构成的特征空间 |
+| 对偶形式（Dual Formulation） | 将 SVM 问题改写为仅依赖数据点间点积的形式，使核方法成为可能 |
+| 支持向量回归（Support Vector Regression，SVR） | 围绕数据拟合 epsilon 管道，内部点的损失为零 |
+| 松弛变量（Slack Variables） | $\xi_i$：衡量某点违反间隔约束的程度。分类正确且位于间隔外时为零 |
+| 最大间隔（Maximum Margin） | 选择使到每个类别最近点的距离最大的超平面的原则 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Vapnik: The Nature of Statistical Learning Theory (1995)](https://link.springer.com/book/10.1007/978-1-4757-3264-1)- النص الأساسي حول الوسائط السريعة والتعلم الإحصائي
-- [Cortes & Vapnik: Support-vector networks (1995)](https://link.springer.com/article/10.1007/BF00994018)- ورقة SVM الأصلية
-- [Platt: Sequential Minimal Optimization (1998)](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/)- خوارزمية SMO التي جعلت تدريب SVM عملية
-- [scikit-learn SVM documentation](https://scikit-learn.org/stable/modules/svm.html)- دليل عملي مع تفاصيل التنفيذ
-- [LIBSVM: A Library for Support Vector Machines](https://www.csie.ntu.edu.tw/~cjlin/libsvm/)- مكتبة C ++ وراء معظم تنفيذات SVM
+- [Vapnik：统计学习理论的本质（The Nature of Statistical Learning Theory，1995）](https://link.springer.com/book/10.1007/978-1-4757-3264-1):SVM و إحصائيات الدراسة
+- [Cortes 与 Vapnik：支持向量网络（Support-vector networks，1995）](https://link.springer.com/article/10.1007/BF00994018):SVM 的原始论文
+- [Platt：序列最小优化（Sequential Minimal Optimization，1998）](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/): جعل تدريبات SVM قابلة للاستخدام في عملية SMO
+- [scikit-learn SVM 文档（documentation）](https://scikit-learn.org/stable/modules/svm.html): يتضمن تحديدات عملية
+- [LIBSVM：支持向量机库（A Library for Support Vector Machines）](https://www.csie.ntu.edu.tw/~cjlin/libsvm/): معظم SVM 实现背后的C++ 库
