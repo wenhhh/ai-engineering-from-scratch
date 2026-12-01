@@ -1,138 +1,138 @@
-# जनरेटिव मॉडल  टैक्सोनामी और इतिहास
+# 生成模型:分类与历史(जनरेटिव मॉडल  टैक्सोनामी और इतिहास)
 
-> प्रत्येक छवि मॉडल, पाठ मॉडल, वीडियो मॉडल और 3 डी मॉडल पांच बाल्टियों में से एक में फिट बैठता है। गलत बाल्ट चुनें और आप हफ्तों तक गणित से लड़ेंगे। सही एक चुनें और क्षेत्र के पिछले बारह वर्षों की प्रगति आपके सिर में साफ-सुथरा ढेर हो जाएगा।
+> 图像,文本,视频, 3D 模型 सभी पांच बड़ी श्रेणियों में से एक में गिना जा सकता है।
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 2 (ML Fundamentals), Phase 3 (Deep Learning Core), Phase 7 · 14 (Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2（机器学习基础），阶段 3（深度学习核心），阶段 7 · 14（Transformer）
+**Time:** ~45 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-एक जनरेटिव मॉडल एक काम करता हैः किसी अज्ञात वितरण से लिए गए प्रशिक्षण नमूने `p_data(x)`चेहरे, वाक्य, मिडी फ़ाइलें, प्रोटीन संरचना  सभी एक ही समस्या है यदि आप आँखें बंद.
+生成模型 (जनरेटिव मॉडल) केवल एक काम करेंः अज्ञात वितरण से निर्धारित करें$p_{\text{data}}(x)$️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-मसाला यह है कि `p_data`एक 512x512 RGB छवि ~ 786k आयामों है), नमूने उस अंतरिक्ष के अंदर एक पतले मल्टीफ़ोल्ड पर बैठे हैं, और आपके पास केवल 10M उदाहरण हैं। घनत्व को क्रूर रूप से मजबूर करना निराशाजनक है। प्रत्येक जनरेटिव मॉडल एक समझौता है जो एक कठिन समस्या को थोड़ा कम कठिन के लिए बदल देता है।
+ कठिन बिंदु है $p_{\text{data}}$इसमें कई प्रकार के उदाहरण हैं। प्रत्येक प्रकार के उत्पन्न मॉडल में एक समस्या को थोड़ा आसान समस्या में बदलना हैः
 
-पिछले बारह वर्षों में पांच परिवार जीवित रहे हैं। यह जानकर कि प्रत्येक परिवार किस तरह का समझौता करता है, आपको पता चलता है कि यह कुछ कार्यों पर क्यों जीतता है और दूसरों पर क्यों गिरता है।
+पिछले 12 वर्षों में पांच प्रकार के तरीके हैं जो नीचे हैं। विभिन्न प्रकार के तरीकों के खंडों को समझने से यह पता चलता है कि वे कुछ कार्यों में क्यों सफल रहे हैं, अन्य कार्यों में क्यों विफल रहे हैं।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Five families of generative models — taxonomy by what they model](../assets/taxonomy.svg)
+![生成模型的五大类：按建模对象分类](../assets/taxonomy.svg)
 
-**1. Explicit density, tractable.**लिखें `log p(x)`एक वास्तविक आंकड़ा के रूप में आप वास्तव में मूल्यांकन कर सकते हैं। autoregressive मॉडल (PixelCNN, WaveNet, GPT) कारक`p(x) = ∏ p(x_i | x_<i)`. सामान्य प्रवाह (रियलएनवीपी, चमक) निर्माण `p(x)`एक साधारण आधार के एक पलटाव योग्य परिवर्तन के रूप में। प्रोः सटीक संभावना, साफ प्रशिक्षण हानि। कॉनः ऑटोरेग्रेसिव इन्फेरेंस अनुक्रमिक है (लंबे अनुक्रमों के लिए धीमा), प्रवाह को पलटाव योग्य वास्तुकला की आवश्यकता है (आर्किटेक्चरल रूप से प्रतिबंधात्मक) ।
+**1. 显式密度，可精确计算（Explicit Density, Tractable）。**$\log p(x)$写成实际可计算的求和──自归归模型(Autoregressive Model, जैसे पिक्सेलसीएन、वेवनेट、जीपीटी)分解 $p(x) = \prod_i p(x_i \mid x_{<i})$△归一化流(नियमित प्रवाह, जैसे RealNVP、Glow) के साथ सरल基分布 के可逆变换构造 $p(x)$△优点:精确似然、清晰的训练损失──缺点:自归推理是串行的(长序列慢),流需要可逆架构(限制架构选择)
 
-**2. Explicit density, approximate.**बंधा हुआ`log p(x)`एवीई (किंगमा 2013) एक एसीओडर-डेकोडर का उपयोग करते हैं जिसमें एक वैरिएशनल पछाड़ होता है। विसारण मॉडल (डीडीपीएम, हो 2020) एक डीनोइज़र को प्रशिक्षित करते हैं जो संवेदी रूप से एक भारित एएलबीओ को अनुकूलित करता है। विसारण 2026 में प्रमुख छवि, वीडियो और 3 डी रीढ़ की हड्डी है।
+**2. 显式密度，近似计算（Explicit Density, Approximate）。**$\log p(x)$构造证据下界(Evidence Lower Bound,ELBO)并优化它──变分自编码器(变化自编码器,VAE;Kingma,2013) के साथ परिवर्तन के बाद प्रयोग के साथ编码器与解码器──扩散模型(Difusion Model,如DDPM;Ho,2020) प्रशिक्षण शोर निकालने,隐式优化加权 ELBO──扩散是 2026年图像、视频和3D 的主流骨干──
 
-**3. Implicit density.**घनत्व पूरी तरह से छोड़; एक जनरेटर सीखें `G(z)`जो नमूने और भेदभाव का उत्पादन करता है `D(x)`जीएएन (गुडफेलो 2014). अनुमान लगाने में तेज़ (एक आगे पास) लेकिन प्रशिक्षण के दौरान कुख्यात रूप से अस्थिर। स्टाइलजीएएन 1/2/3 2026 में भी फिक्स्ड-डोमेन फोटोरियलिज्म (चाहे, बेडरूम) के लिए अत्याधुनिक है।
+**3. 隐式密度（Implicit Density）。** पूर्णता से अधिक घनत्व; नमूना उत्पन्न करने के लिए सीखने के जनरेटर $G(z)$और भेदभाव वास्तविकता के लिए एक झूठा पहचानकर्ता $D(x)$ यही है जनरेटिव विरोधी नेटवर्क का निर्माण करना,GAN;Goodfellow,2014) 推理快(एक बार पूर्ववर्ती प्रसार), लेकिन प्रशिक्षण से नाम की स्थिति में असुरक्षा पैदा हुई है।
 
-**4. Score-based / continuous-time.**लकड़ी घनत्व की ग्रेडिएंट जानें `∇_x log p(x)`(स्कोर) सीधे। Song & Ermon (2019) ने दिखाया स्कोर मिलान एक SDE में विसारण को सामान्य बनाता है। प्रवाह मिलान (लिपमैन 2023) 2024-2026 की गर्मजोशी हैः सिमुलेशन-मुक्त प्रशिक्षण, सीधे पथ, डीडीपीएम की तुलना में 4-10 गुना तेज़ नमूनाकरण। स्थिर विसारण 3, प्रवाह, ऑडियोक्राफ्ट 2 सभी प्रवाह मिलान का उपयोग करते हैं।
+**4. 基于分数／连续时间（Score-based / Continuous-time）。**प्रत्यक्ष सीखना $\nabla_x \log p(x)$,即分数(स्कोर) ・Song与Ermon(2019)证明分数匹配(Score Matching) will spread推广为随机微分方程(Stochastic Differential Equation,SDE) ・流匹配(Flow Matching;Lipman,2023) है 2024 से 2026 वर्ष के लिए热门方法: प्रशिक्षण无需模拟、路径更直,采样比DDPM 快 4 至 10倍── स्थिर विसार 3、Flux、AudioCraft 2 都使用流匹配──
 
-**5. Token-based autoregressive over discrete codes.**VQ-VAE या अवशिष्ट क्वांटायर के साथ उच्च-डिम डेटा को एक छोटे से डिस्क्रिट टोकन अनुक्रम में संपीड़ित करें, फिर टोकन अनुक्रम को मॉडल करने के लिए एक ट्रांसफार्मर का उपयोग करें। पार्टि, म्यूज़नेट, ऑडियोएलएम, वाल-ई, सोरा के पैच टोकनराइज़र सभी इसका उपयोग करते हैं। यह बाल्टी 1 प्लस एक सीखा टोकनराइज़र है।
+**5. 离散编码上的词元自回归（Token-based Autoregressive）。**वेक्टर क्वांटिज़्ड वीएई, वीक्यू-वीएई) या残差量化器 उच्च आकार डेटा को लघु अलग शब्द में संकुचित करें, पुनः उपयोग करें ट्रांसफार्मर 建模序列──Parti、MuseNet、AudioLM、VALL-E 和 Sora के 图块分词器都采用此法──这是第1类加上学习得到的分词器──Tokenizer)──
 
-## संक्षिप्त इतिहास
+## 简史 (एक संक्षिप्त इतिहास)
 
-| Year | Model | Why it mattered |
+| 年份 | 模型 | 重要意义 |
 |------|-------|-----------------|
-| 2013 | VAE (Kingma) | First deep generative model with a usable training loss. |
-| 2014 | GAN (Goodfellow) | Implicit density, no likelihood — shockingly sharp samples. |
-| 2015 | DRAW, PixelCNN | Sequential image generation. |
-| 2017 | Glow, RealNVP | Invertible flows; exact likelihood with depth. |
-| 2017 | Progressive GAN | First megapixel faces. |
-| 2019 | StyleGAN / StyleGAN2 | Photorealistic faces still hard to beat for that one domain. |
-| 2020 | DDPM (Ho) | Diffusion becomes practical. |
-| 2021 | CLIP, DALL-E 1, VQGAN | Text-to-image goes mainstream. |
-| 2022 | Imagen, Stable Diffusion 1, DALL-E 2 | Latent diffusion + text conditioning = commodity. |
-| 2022 | ControlNet, LoRA | Fine control over pretrained diffusion. |
-| 2023 | SDXL, Midjourney v5, Flow matching | Scale + better training dynamics. |
-| 2024 | Sora, Stable Diffusion 3, Flux.1 | Video diffusion; flow matching wins. |
-| 2025 | Veo 2, Kling 1.5, Runway Gen-3, Nano Banana | Production-grade video. |
-| 2026 | Consistency + Rectified Flow | One-step sampling from diffusion backbones. |
+| 2013 | VAE（Kingma） | 首个具有可用训练损失的深度生成模型。 |
+| 2014 | GAN（Goodfellow） | 隐式密度，无需似然，却生成了惊人清晰的样本。 |
+| 2015 | DRAW、PixelCNN | 序列式图像生成。 |
+| 2017 | Glow、RealNVP | 可逆流；用深层模型计算精确似然。 |
+| 2017 | Progressive GAN | 首次生成百万像素人脸。 |
+| 2019 | StyleGAN / StyleGAN2 | 在人脸这一领域，照片级真实感仍难以超越。 |
+| 2020 | DDPM（Ho） | 扩散走向实用。 |
+| 2021 | CLIP、DALL-E 1、VQGAN | 文生图进入主流。 |
+| 2022 | Imagen、Stable Diffusion 1、DALL-E 2 | 潜空间扩散加文本条件成为普及能力。 |
+| 2022 | ControlNet、LoRA | 精细控制预训练扩散模型。 |
+| 2023 | SDXL、Midjourney v5、流匹配（Flow Matching） | 扩大规模并改善训练动力学。 |
+| 2024 | Sora、Stable Diffusion 3、Flux.1 | 视频扩散；流匹配胜出。 |
+| 2025 | Veo 2、Kling 1.5、Runway Gen-3、Nano Banana | 生产级视频。 |
+| 2026 | 一致性（Consistency）与整流流（Rectified Flow） | 从扩散骨干实现单步采样。 |
 
-## पांच प्रश्नों का वर्गीकरण
+## 五问初(पांच प्रश्नों का वर्गीकरण)
 
-जब कोई नया जनरेटिव मॉडल पेपर गिर जाता है, तो विधि अनुभाग पढ़ने से पहले इन पांच सवालों के जवाब दें।
+看到新生成模型论文时,先回答以下五问,再读方法部分──
 
-1. **What is being modeled?**पिक्सेल, लातेंट, डिस्क्रिट टोकन, 3 डी गौसीयन, जाल, तरंगों के रूप?
-2. **Is the density explicit or implicit?**क्या वे लिखते हैं `log p(x)`?
-3. **Sampling: one-shot or iterative?**पुनरावृत्ति का अर्थ है धीमा निष्कर्ष; एक शॉट का अर्थ आमतौर पर प्रतिकूल या डिस्टिल होता है।
-4. **Conditioning: unconditional, class, text, image, pose?**इससे नुकसान और वास्तुकला के ढांचे का निर्धारण होता है।
-5. **Evaluation: FID, CLIP score, IS, human preference, task accuracy?**प्रत्येक में असफलता के तरीके ज्ञात हैं (पाठ 14 देखें) ।
+1. **建模对象是什么？**像素、潜变量、离散词元、3D 高斯、网格, या波形?
+2. **密度是显式还是隐式？**लेखक क्या लिखा है$\log p(x)$?
+3. **采样一次完成还是迭代完成？**代 का अर्थ है विचार करना धीमा; एकल उत्पादन का अर्थ है प्रतिरोध प्रशिक्षण या蒸──
+4. **条件是无条件、类别、文本、图像，还是姿态？**यह संरचनाओं के नुकसान और संरचनाओं का निर्धारण करता है।
+5. **评估采用弗雷歇起始距离（Fréchet Inception Distance，FID）、CLIP 分数、起始分数（Inception Score，IS）、人类偏好，还是任务准确率？**प्रत्येक प्रकार के लिए एक ज्ञात विफलता मॉडल है।
 
-इस चरण में आप इन पांचों को हर पाठ के लिए फिर से जवाब देंगे। अंत तक, वे प्रतिबिंब होंगे।
+इस चरण में प्रत्येक कक्षा में आप सभी इन पांच प्रश्नों का उत्तर पुनः देंगे।
 
 ```figure
 autoencoder-bottleneck
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-इस पाठ के लिए कोड एक हल्के दृश्य है: तीन खिलौना दृष्टिकोणों (कर्नेल घनत्व, विवश हिस्टोग्राम, और निकटतम नमूना "GAN-ish" जनरेटर) का उपयोग करके नमूनों से 1-डी गॉसियन मिश्रण को फिट करें ताकि आप एक स्क्रीन पर प्रिंट कर सकें।
+इस वर्ग के कोड का एक छोटा सा दृश्यमानीकरण हैः तीन प्रकार के खिलौना तरीकों का उपयोग करके (परमाणु घनत्व, विखंडन, सीधा चित्र, हालिया नमूना प्रकार, GAN  जनरेटर) नमूना के अनुरूप एक उच्च-उच्च मिश्रित वितरण से, आपको एक स्क्रीन पर मुद्रित करने के लिए एक समस्या में स्पष्ट स्पष्ट और छिपे हुए घनत्व के बीच अंतर को देखने के लिए अनुमति देता है।
 
-दौड़ें`code/main.py`यह दो मोड वाले गौसी मिश्रण से 2000 नमूने निकालता है, फिर प्रिंट करता हैः
+运行 `code/main.py`यह दो मॉडल से 2000 नमूने निकालकर मुद्रित करता हैः
 
-```
+```text
 explicit density (histogram): p(x in [-0.5, 0.5]) ≈ 0.38
 approximate density (KDE):     p(x in [-0.5, 0.5]) ≈ 0.41
 implicit (nearest-sample gen): 20 new samples printed, no p(x)
 ```
 
-ध्यान देंः पहले दो आपको यह पूछने देते हैं कि "यह बिंदु कितना संभव है?" तीसरा नहीं कर सकता। यह *स्पष्ट बनाम अप्रत्यक्ष* अंतर है जो भविष्य के प्रत्येक पाठ के लिए मायने रखता है।
+ध्यान देंः पहले दो तरीकों से आप यह पूछ सकते हैं कि इस बिंदु के होने की संभावना कितनी है?, तीसरा प्रकार नहीं होता है।
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-किस परिवार, किस कार्य के लिए, 2026 में?
+2026 में, किस प्रकार का कार्य करना है?
 
-| Task | Best family | Why |
+| 任务 | 最佳类别 | 原因 |
 |------|-------------|-----|
-| Photoreal faces, narrow domain | StyleGAN 2/3 | Still sharpest, fastest inference. |
-| General text-to-image | Latent diffusion + flow matching | SD3, Flux.1, DALL-E 3. |
-| Fast text-to-image | Rectified flow + distillation | SDXL-Turbo, SD3-Turbo, LCM. |
-| Text-to-video | Diffusion Transformer + flow matching | Sora, Veo 2, Kling. |
-| Speech + music | Token-based AR (AudioLM, VALL-E, MusicGen) or flow matching (AudioCraft 2) | Discrete tokens scale cheaply. |
-| 3D scenes | Gaussian Splatting fit, diffusion prior | 3D-GS for reconstruction, diffusion for novel-view. |
-| Density estimation (no sampling) | Flows | Only family with exact `log p(x)`. |
-| Simulation / physics | Flow matching, score SDE | Straight-line paths, smooth vector fields. |
+| 窄领域照片级人脸 | StyleGAN 2/3 | 仍然最清晰，推理最快。 |
+| 通用文生图 | 潜空间扩散（Latent Diffusion）与流匹配 | SD3、Flux.1、DALL-E 3。 |
+| 快速文生图 | 整流流与蒸馏（Distillation） | SDXL-Turbo、SD3-Turbo、LCM。 |
+| 文生视频 | 扩散 Transformer 与流匹配 | Sora、Veo 2、Kling。 |
+| 语音与音乐 | 基于词元的自回归（AR；AudioLM、VALL-E、MusicGen）或流匹配（AudioCraft 2） | 离散词元可低成本扩展。 |
+| 3D 场景 | 高斯泼溅（Gaussian Splatting）拟合与扩散先验 | 3D-GS 用于重建，扩散用于新视角。 |
+| 密度估计（不采样） | 流（Flow） | 唯一具有精确 $\log p(x)$ 的类别。 |
+| 仿真／物理 | 流匹配、分数 SDE | 直线路径、平滑向量场。 |
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-model-chooser.md`. .
+保存为 `outputs/skill-model-chooser.md`
 
-कौशल में एक कार्य विवरण और आउटपुट शामिल हैंः (1) किस परिवार का उपयोग करना है, (2) तीन खुले और तीन होस्ट किए गए विकल्पों की एक क्रमबद्ध सूची, (3) संभावित विफलता मोड जिसे आपको देखना चाहिए, और (4) एक गणना / समय बजट।
+इस कौशल को प्राप्त करने के लिए कार्य विवरण, आउटपुटः 1) उपयोग किए जाने वाले मॉडल वर्ग, 2) तीन खुले कार्यक्रम और तीन प्रबंधन कार्यक्रमों की क्रमबद्ध सूची, 3) संभावित विफलता के बारे में चिंता करना, 4) गणना और समय बजट।
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**इन पांच उत्पादों में से प्रत्येक के लिए, परिवार और रीढ़ की हड्डी की पहचान करेंः चैटजीपीटी छवि, मिडजॉर्नी v7, सोरा, रनवे जेन-3, इलेवनलैब्स। सबूत सार्वजनिक तकनीकी रिपोर्टों से होना चाहिए।
-2. **Medium.**कल आप जो पेपर पढ़ रहे हैं, उसमें फैलाव से 100 गुना तेज नमूना लेने का दावा किया गया है। यह जांचने के लिए तीन प्रश्न लिखिए कि क्या स्पीडअप कंडीशनिंग और उच्च रिज़ॉल्यूशन से बचता है।
-3. **Hard.**एक डोमेन लें जो आपको रुचि रखता है (जैसे प्रोटीन संरचना, सीएडी, अणु, पटरियां) उस डोमेन में वर्तमान SOTA मॉडल के लिए पांच-सवाल का triage उत्तर दें और स्केच करें कि एक बेहतर मॉडल क्या बदल सकता है।
+1. **简单。**判断以下五款产品的模型类别与骨干:ChatGPT छवि、Midjourney v7、Sora、Runway Gen-3、ElevenLabs── साक्ष्य应来自公开技术报告──
+2. **中等。**कल तैयार पढ़ने के लिए लेख का दावा है कि यह तेजी से फैलता है 100 गुना तेजी से।
+3. **困难。**选择一个关注的领域 (如蛋白质结构、CAD、分子、轨迹) ◊ इस क्षेत्र के लिए वर्तमान में सबसे उन्नत (SOTA) मॉडल का चयन करें
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generative model | "It makes new stuff" | Learns a sampler for `p_data(x)`, optionally exposes `log p(x)`. |
-| Explicit density | "You can evaluate it" | Model provides a closed-form or tractable `log p(x)`. |
-| Implicit density | "GAN-style" | Only a sampler — no way to evaluate `p(x)` of a given point. |
-| ELBO | "Evidence lower bound" | A tractable lower bound on `log p(x)`; VAEs and diffusion optimize it. |
-| Score | "Gradient of log-density" | `∇_x log p(x)`; diffusion and SDE models learn this field. |
-| Manifold hypothesis | "Data lives on a surface" | High-dim data concentrates on a low-dim manifold; why dimensionality reduction works. |
-| Autoregressive | "Predict the next piece" | Factorize joint as product of conditionals. |
-| Latent | "Compressed code" | Low-dim representation from which a decoder can reconstruct the input. |
+| 生成模型（Generative Model） | “生成新东西” | 学习 $p_{\text{data}}(x)$ 的采样器，也可能提供 $\log p(x)$。 |
+| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 $\log p(x)$。 |
+| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 $p(x)$。 |
+| 证据下界（ELBO） | “证据下界” | $\log p(x)$ 的可计算下界；VAE 与扩散优化它。 |
+| 分数（Score） | “对数密度的梯度” | $\nabla_x \log p(x)$；扩散和 SDE 模型学习这个场。 |
+| 流形假设（Manifold Hypothesis） | “数据分布在曲面上” | 高维数据集中于低维流形，解释了降维为何有效。 |
+| 自回归（Autoregressive） | “预测下一个部分” | 将联合分布分解为条件分布的乘积。 |
+| 潜变量（Latent） | “压缩编码” | 解码器可据以重建输入的低维表示。 |
 
-## उत्पादन नोटः पांच परिवार, पांच निष्कर्ष आकार
+## 生产说明:五类模型,五种推理形态(उत्पादन नोटः पांच परिवार, पांच निष्कर्ष आकार)
 
-प्रत्येक परिवार एक अलग अनुमान-सेवर लागत वक्र के लिए नक्शे बनाता है। उत्पादन-उत्पाद साहित्य LLM अनुमान को प्रीफिल + डिकोड के रूप में ढांचे; यहां एक ही विघटन लागू होता हैः
+प्रत्येक वर्ग के मॉडल के लिए विभिन्न अनुमानों का उपयोग करना सेवा की लागत की वक्रता।
 
-- **Autoregressive (bucket 1 and 5).**अनुक्रमिक डिकोडिंग में विलंबता पर हावी होती है; KV-कैश, निरंतर बैचिंग और अनुमानित डिकोडिंग सभी सीधे लागू होते हैं।
-- **VAE / diffusion / flow-matching (buckets 2 and 4).**LLM के अर्थ में कोई डिकोड नहीं है।`num_steps × step_cost`, और `step_cost`उत्पादन बटन चरण गणना (डीडीआईएम / डीपीएम-सोल्वर / डिस्टिलिशन), बैच आकार और सटीकता (बीएफ 16 / एफपी 8 / इंट 4) हैं।
-- **GAN (bucket 3).**एक आगे पास, कोई कार्यक्रम, कोई KV कैश नहीं TTFT ≈ कुल विलंबता. यही कारण है कि StyleGAN अभी भी संकीर्ण डोमेन UX पर जीतता है.
+- **自回归（第 1、5 类）。**串行解码主导延迟;键值缓存(KV-cache) 、连续批处理(Continuous Batching) और推测解码(Speculative Decoding) सभी सीधे लागू हो सकते हैं。
+- **VAE／扩散／流匹配（第 2、4 类）。**LLM 意义上的解码──成本 = `num_steps × step_cost`, उनमें से `step_cost`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
+- **GAN（第 3 类）。**एक बार पूर्ववर्ती प्रसारण── बिना अनुक्रमण, बिना KV-कैश──首词元时间(Time to First Token,TTFT)≈ 总延迟── यही कारण है कि StyleGAN संकीर्ण क्षेत्र में उपयोगकर्ता अनुभव पर अभी भी जीत हासिल कर सकता है──
 
-जब आप एक पेपर सार में "प्रसार से तेज" देखें, तो इसे "कम कदम × समान कदम लागत" या "समान कदम × सस्ता कदम लागत" में अनुवाद करें। बाकी सब विपणन है।
+论文摘要中比扩散更快,应解读成更少步数 × 相同步数或相同步数 × 更低步数── शेष सभी विपणन विधियाँ हैं──
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661) GAN पेपर।
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) वीएई पेपर।
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) डीडीपीएम पेपर।
-- [Song et al. (2021). Score-Based Generative Modeling through SDEs](https://arxiv.org/abs/2011.13456) एसडीई के रूप में विसारण।
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) प्रवाह संगत कागज।
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) स्थिर विसारण 3.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661):GAN 论文──
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文──
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239): डीडीपीएम 论文──
+- [Song 等（2021）：通过 SDE 进行基于分数的生成建模（Score-Based Generative Modeling through SDEs）](https://arxiv.org/abs/2011.13456):将扩散视为 एसडीई
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747):流匹配论文──
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):स्थिर विसारण 3
