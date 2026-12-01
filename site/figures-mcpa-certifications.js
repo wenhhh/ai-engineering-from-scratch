@@ -159,11 +159,11 @@
   function blueprintWeightsFigure(host) {
     var D = 7;
     var domains = [
-      ['Fundamentals', 16],
-      ['Architecture', 14],
-      ['Interactions', 26],
-      ['Security', 24],
-      ['Use Cases', 20]
+      ['MCP 基础', 16],
+      ['架构', 14],
+      ['交互', 26],
+      ['安全', 24],
+      ['用例', 20]
     ];
     var baseline = 210;
     var barWidth = 70;
@@ -189,15 +189,15 @@
     for (i = 0; i < spots.length; i++) {
       svg.appendChild(spot(spots[i][0], spots[i][1], spots[i][2], spots[i][3], D, 0.6, 0.78, BP));
     }
-    card(host, D, svg, 'MCPA Blueprint', 'five domains weighted by percent of exam content',
-      'Bar chart of the five MCPA domain weights: MCP Fundamentals 16 percent, Architecture and Components 14 percent, Interactions and Execution 26 percent, Security and Governance 24 percent, Use Cases and Ecosystem 20 percent',
-      'Interactions and Execution and Security and Governance together carry half the blueprint. Study hours split evenly across five domains would starve the two tallest bars.');
+    card(host, D, svg, 'MCPA 考试大纲', '按考试内容比例分配五个领域的权重',
+      '五个领域的权重柱状图：MCP 基础 16%，架构与组件 14%，交互与执行 26%，安全与治理 24%，用例与生态 20%。',
+      '交互与执行、安全与治理合计占据一半大纲。平均分配五个领域的学习时间，会使这两个最高权重领域投入不足。');
   }
 
   function specMapFigure(host) {
     var D = 9;
-    var must = ['Base Protocol', 'Versioning', 'Message Patterns'];
-    var may = ['Authorization', 'Server Features', 'Client Features', 'Utilities'];
+    var must = ['基础协议', '版本管理', '消息模式'];
+    var may = ['授权', '服务器功能', '客户端功能', '实用功能'];
     var mustW = 150, mustGap = 10, mustStartX = 45, mustY = 66, mustH = 26;
     var mayW = 125, mayGap = 8, mayStartX = 18, mayY = 138, mayH = 26;
     var rootX = 200, rootY = 12, rootW = 160, rootH = 32;
@@ -206,10 +206,10 @@
     var svg = stage(560, 300);
     svg.appendChild(pop([
       rct(rootX, rootY, rootW, rootH, BP, SURF, { 'stroke-width': 1.4 }),
-      txt(rootCx, rootY + 14, 'Specification', INK, MID),
-      txt(rootCx, rootY + 27, '2026-07-28, Current', INK, MID)
+      txt(rootCx, rootY + 14, '规范', INK, MID),
+      txt(rootCx, rootY + 27, '2026-07-28，现行', INK, MID)
     ], rootCx, rootY + rootH / 2, D, 0.03, 0.09));
-    svg.appendChild(show(txt(mustStartX, mustY - 6, 'MUST support', MUTE), D, 0.11));
+    svg.appendChild(show(txt(mustStartX, mustY - 6, 'MUST 支持', MUTE), D, 0.11));
     var i, x, cx, a;
     for (i = 0; i < must.length; i++) {
       x = mustStartX + i * (mustW + mustGap);
@@ -219,7 +219,7 @@
       svg.appendChild(pop([rct(x, mustY, mustW, mustH, BP, BP, { 'fill-opacity': 0.14, 'stroke-width': 1.2 }), txt(cx, mustY + 17, must[i], INK, MID)], cx, mustY + mustH / 2, D, a, a + 0.06));
     }
     var busX = 550, busY = 118, firstCx = mayStartX + mayW / 2;
-    svg.appendChild(show(txt(mayStartX, busY - 10, 'MAY support', MUTE), D, 0.35));
+    svg.appendChild(show(txt(mayStartX, busY - 10, 'MAY 支持', MUTE), D, 0.35));
     svg.appendChild(draw(pth(route([[rootX + rootW, rootY + rootH / 2], [busX, rootY + rootH / 2], [busX, busY], [firstCx, busY]]), MUTE, { 'stroke-width': 0.7, opacity: 0.65 }), (busX - rootX - rootW) + (busY - rootY - rootH / 2) + (busX - firstCx), D, 0.36, 0.4));
     for (i = 0; i < may.length; i++) {
       x = mayStartX + i * (mayW + mayGap);
@@ -237,16 +237,16 @@
       svg.appendChild(pop([rct(x, chipY, chipW, chipH, SOFT, SURF, { rx: 13 }), txt(cx, chipY + 17, chips[i], INK, MID)], cx, chipCy, D, chipT[i][0], chipT[i][1]));
       if (i > 0) svg.appendChild(send([[x - chipGap, chipCy], [x - 4, chipCy]], D, chipT[i - 1][1], chipT[i][0], BP));
     }
-    svg.appendChild(show(txt(chipStartX, chipY + chipH + 18, 'feature lifecycle, independent of the revision state', MUTE), D, 0.835, 0.875));
-    card(host, D, svg, 'Reading the Specification', 'what every implementation MUST support, what it MAY add, and how a feature ages',
-      'A map of the MCP specification: a root node for the 2026-07-28 Current revision branches to three MUST-support components, base protocol, versioning, and message patterns, and four MAY components, authorization, server features, client features, and utilities. Below, three chips show a feature moving from Active to Deprecated to Removed, a lifecycle independent of the revision.',
-      'Every implementation MUST support the base protocol, versioning, and message patterns. Authorization, server features, client features, and utilities are added as needed. A feature also carries its own Active, Deprecated, or Removed state, tracked separately from whether the document itself is Draft, Current, or Final.');
+    svg.appendChild(show(txt(chipStartX, chipY + chipH + 18, '功能生命周期独立于修订版状态', MUTE), D, 0.835, 0.875));
+    card(host, D, svg, '阅读规范', '必需支持项、可选项与功能生命周期',
+      'MCP 规范结构：2026-07-28 现行版连接三个必需部分——基础协议、版本管理、消息模式——以及授权、服务器功能、客户端功能、实用功能四个可选部分。下方展示 Active、Deprecated、Removed 功能生命周期，独立于修订版状态。',
+      '每个实现 MUST 支持基础协议、版本管理和消息模式，其余部分按需添加。功能自身的 Active、Deprecated、Removed 状态，与文档的 Draft、Current、Final 状态分开追踪。');
   }
 
   function nByMFigure(host) {
     var D = 8;
-    var apps = ['chat', 'editor', 'agent', 'portal'];
-    var systems = ['files', 'tickets', 'crm', 'docs', 'db', 'ci'];
+    var apps = ['聊天', '编辑器', '智能体', '门户'];
+    var systems = ['文件', '工单', 'CRM', '文档', '数据库', 'CI'];
     var svg = stage(560, 230);
     var i, j, mesh, a;
     for (i = 0; i < apps.length; i++) {
@@ -268,7 +268,7 @@
       }
       svg.appendChild(show(grp(mesh), D, 0.05 + i * 0.06));
     }
-    svg.appendChild(show(txt(96, 222, 'N x M = 24 integrations', MUTE), D, 0.31));
+    svg.appendChild(show(txt(96, 222, 'N x M = 24 套集成', MUTE), D, 0.31));
     svg.appendChild(pop([rct(420, 100, 20, 40, 'none', BP, { rx: 3 })], 430, 120, D, 0.4));
     for (i = 0; i < apps.length; i++) {
       svg.appendChild(draw(ln(376, 46 + i * 44, 420, 120, BP), Math.sqrt(Math.pow(376 - 420, 2) + Math.pow(46 + i * 44 - 120, 2)), D, 0.49, 0.55));
@@ -285,23 +285,23 @@
       a = 0.65 + i * 0.04;
       svg.appendChild(packet(route(routes[i]), D, a, a + 0.08, BP));
     }
-    svg.appendChild(show(txt(358, 222, 'N + M = 10 implementations', MUTE), D, 0.82, 0.86));
-    card(host, D, svg, 'The Integration Problem', '24 custom links versus 10 protocol implementations',
-      'Left: four applications wired to six systems with twenty-four links. Right: the same applications and systems each connect once to one shared protocol, ten connections.',
-      'Bespoke glue grows with every application-system pair. With one protocol, each application implements a client once and each system implements a server once, and any client can discover any server at runtime.');
+    svg.appendChild(show(txt(358, 222, 'N + M = 10 份实现', MUTE), D, 0.82, 0.86));
+    card(host, D, svg, '集成问题', '24 套定制集成与 10 份协议实现',
+      '左：四个应用分别连接六个系统，共二十四条连接。右：每个应用和系统只连接共享协议一次，共十条连接。',
+      '定制胶水代码随应用与系统的配对数量增长。共享协议让每个应用只实现一次客户端、每个系统只实现一次服务器；任意客户端都可在运行时发现服务器。');
   }
 
   function envelopeFigure(host) {
     var D = 8;
     var shapes = [
-      ['request', 'id required', 'not null'],
-      ['notification', 'no id field', 'no reply sent'],
-      ['result', 'id matches call', 'has resultType'],
-      ['error', 'id if readable', 'code + message']
+      ['请求', '必须有 id', '不能为 null'],
+      ['通知', '不能有 id', '不发送回复'],
+      ['结果', 'id 对应请求', '包含 resultType'],
+      ['错误', '可读时回传 id', 'code + message']
     ];
     var cardW = 120, gap = 12, startX = 18;
     var svg = stage(560, 220);
-    svg.appendChild(txt(18, 14, 'four message shapes share one envelope', INK, BOLD));
+    svg.appendChild(txt(18, 14, '四种消息结构共用消息封套', INK, BOLD));
     var i, x, a;
     for (i = 0; i < shapes.length; i++) {
       x = startX + i * (cardW + gap);
@@ -313,7 +313,7 @@
         txt(x + 8, 80, shapes[i][2], MUTE)
       ], x + cardW / 2, 57, D, a));
     }
-    svg.appendChild(txt(18, 112, 'is a _meta key reserved for MCP?', INK, BOLD));
+    svg.appendChild(txt(18, 112, '_meta 键是否保留给 MCP？', INK, BOLD));
     var keyRow = function (parts, y, mark, markAttrs, a, markA) {
       var kids = [];
       var x = 12;
@@ -330,12 +330,12 @@
       svg.appendChild(show(grp(kids), D, a, a + 0.06));
     };
     keyRow(['io.', 'modelcontextprotocol', '/protocolVersion'], 136, BP, { 'fill-opacity': 0.22 }, 0.4, 0.47);
-    svg.appendChild(show(txt(18, 154, 'second label is modelcontextprotocol: reserved', MUTE), D, 0.55, 0.61));
+    svg.appendChild(show(txt(18, 154, '第二标签为 modelcontextprotocol：保留', MUTE), D, 0.55, 0.61));
     keyRow(['com.', 'example', '.mcp/scanId'], 182, RULE, { 'fill-opacity': 0.6 }, 0.65, 0.72);
-    svg.appendChild(show(txt(18, 200, 'second label is example, not mcp: not reserved', MUTE), D, 0.8, 0.86));
-    card(host, D, svg, 'The JSON-RPC Envelope', 'four message shapes and the _meta key anatomy',
-      'Top row: four message shape cards, request, notification, result, and error, each with the field that defines it. Bottom: two _meta keys split into prefix labels and a name, with the second label highlighted. io dot modelcontextprotocol is reserved because its second label is modelcontextprotocol. com dot example dot mcp is not reserved because its second label is example.',
-      'A request always carries a non-null id, a notification never carries one, and a result or error echoes the id it answers. A _meta key is reserved for MCP only when its second dot-separated label is modelcontextprotocol or mcp, wherever mcp itself might also appear.');
+    svg.appendChild(show(txt(18, 200, '第二标签为 example，而非 mcp：不保留', MUTE), D, 0.8, 0.86));
+    card(host, D, svg, 'JSON-RPC 消息封套', '四种消息结构与 _meta 键的组成',
+      '上方：请求、通知、结果和错误四种消息卡片，分别列出关键字段。下方：两个 _meta 键拆为前缀标签和名称，并高亮第二个标签。io.modelcontextprotocol 的第二标签为 modelcontextprotocol，因此保留；com.example.mcp 的第二标签为 example，因此不保留。',
+      '请求必须携带非 null 的 id，通知不能携带 id，结果或错误回传所回答请求的 id。只有 _meta 键前缀的第二个点分标签为 modelcontextprotocol 或 mcp 时，该前缀才保留给 MCP；mcp 在其他位置出现不影响判断。');
   }
 
   function statelessRequestsFigure(host) {
@@ -346,15 +346,15 @@
     svg.appendChild(rct(14, 140, 76, 26));
     svg.appendChild(txt(22, 157, 'bob'));
     svg.appendChild(rct(150, 80, 100, 40));
-    svg.appendChild(txt(158, 97, 'router'));
-    svg.appendChild(txt(158, 112, 'round robin'));
+    svg.appendChild(txt(158, 97, '路由器'));
+    svg.appendChild(txt(158, 112, '轮询'));
     svg.appendChild(rct(300, 14, 100, 30));
-    svg.appendChild(txt(308, 33, 'replica A'));
+    svg.appendChild(txt(308, 33, '副本 A'));
     svg.appendChild(rct(300, 156, 100, 30));
-    svg.appendChild(txt(308, 175, 'replica B'));
+    svg.appendChild(txt(308, 175, '副本 B'));
     svg.appendChild(rct(452, 60, 96, 80, BP, BG, DASH));
-    svg.appendChild(txt(460, 95, 'shared'));
-    svg.appendChild(txt(460, 113, 'store'));
+    svg.appendChild(txt(460, 95, '共享'));
+    svg.appendChild(txt(460, 113, '存储'));
     var links = [
       [[90, 39], [148, 90]],
       [[90, 153], [148, 110]],
@@ -380,20 +380,20 @@
       svg.appendChild(spot(452, 60, 96, 80, D, t + 0.16, t + 0.2, BP));
     }
     svg.appendChild(show(grp([
-      txt(14, 222, 'same handle, either replica', MUTE),
-      txt(300, 222, 'state lives in the store', MUTE)
+      txt(14, 222, '同一句柄，任意副本', MUTE),
+      txt(300, 222, '状态保存在共享存储中', MUTE)
     ]), D, 0.74, 0.8));
-    card(host, D, svg, 'The Stateless Core', 'any replica answers, because state lives off the process',
-      'Two clients, alice and bob, send requests through a round robin router to two interchangeable server replicas, A and B. Both replicas read and write the same shared handle store, so whichever replica gets the next request answers it correctly.',
-      'Alice\'s and bob\'s requests are routed round robin, with no stickiness to either replica. Neither replica keeps basket state in memory; both read and write the same shared store keyed by the opaque handle a tool call returned, so whichever replica answers the next request answers it correctly.');
+    card(host, D, svg, '无状态核心', '状态独立于副本，任意副本均可作答',
+      'alice 和 bob 经轮询路由器向可互换的 A、B 两个服务器副本发送请求。两个副本读写同一个共享句柄存储，因此无论下一个请求到达哪个副本，都能正确回答。',
+      'alice 和 bob 的请求按轮询分派，不固定到某个副本。购物篮状态不属于任一副本私有内存；两者都以工具返回的不透明句柄为键，读写同一共享存储，所以任意副本都可正确回答后续请求。');
   }
 
   function eraMatrixFigure(host) {
     var D = 8;
-    var mid = [['DiscoverResult', 95], ['-32022 (recognized)', 280], ['other error / timeout', 465]];
-    var out = [['Modern: use it', 95], ['Modern: retry version', 280], ['Legacy: use initialize', 465]];
+    var mid = [['DiscoverResult', 95], ['-32022（可识别）', 280], ['其他错误 / 超时', 465]];
+    var out = [['现代：直接使用', 95], ['现代：换版本重试', 280], ['旧版：用 initialize', 465]];
     var svg = stage(560, 210);
-    svg.appendChild(pop([rct(190, 10, 180, 30), txt(207, 29, 'server/discover probe')], 280, 25, D, 0.03, 0.1));
+    svg.appendChild(pop([rct(190, 10, 180, 30), txt(207, 29, 'server/discover 探测')], 280, 25, D, 0.03, 0.1));
     var i, cx, t;
     for (i = 0; i < mid.length; i++) {
       cx = mid[i][1];
@@ -404,24 +404,24 @@
       svg.appendChild(pop([rct(cx - 85, 150, 170, 28, BP, SURF, { 'stroke-width': 1.2 }), txt(cx - 77, 168, out[i][0])], cx, 164, D, t + 0.14, t + 0.19));
     }
     svg.appendChild(show(grp([
-      txt(18, 193, 'Era is a property of the server: cache the decision per', SOFT),
-      txt(18, 206, 'process (stdio) or origin (HTTP).', SOFT)
+      txt(18, 193, '时代属于服务器属性，按以下范围缓存判断：', SOFT),
+      txt(18, 206, '进程（stdio）或源站（HTTP）。', SOFT)
     ]), D, 0.76, 0.82));
-    card(host, D, svg, 'Protocol Era Probe', 'one server/discover probe, three outcomes, no handshake required to ask',
-      'A server/discover probe fans out to three outcomes: a DiscoverResult means the server is modern, a recognized -32022 UnsupportedProtocolVersion error means modern with a different version to retry, and any other error or a timeout means legacy, falling back to the initialize handshake.',
-      'The same probe sorts every stdio server into modern, modern with a different version, or legacy. A recognized modern error never falls back; only an unrecognized error or a timeout does.');
+    card(host, D, svg, '协议时代探测', '一次 server/discover 探测，三种结果，无须预先握手',
+      'server/discover 探测产生三类结果：DiscoverResult 表示现代服务器；可识别的 -32022 UnsupportedProtocolVersion 错误表示现代服务器需要以其他版本重试；其他错误或超时则按旧版处理，回退到 initialize 握手。',
+      '同一探测将 stdio 服务器分为现代、不同版本的现代和旧版。可识别的现代错误不会触发回退；只有无法识别的错误或超时才会回退。');
   }
 
   function topologyFigure(host) {
     var D = 9;
     var rows = [
-      ['client: files', 'server: files', 'local . stdio . tools', 'reports: "primary"', 32],
-      ['client: notes', 'server: notes', 'local . stdio . tools', 'reports: "primary"', 104],
-      ['client: metrics', 'server: metrics', 'remote . http . resources', 'reports: "metrics-svc"', 176]
+      ['客户端：files', '服务器：files', '本地 · stdio · tools', '自报："primary"', 32],
+      ['客户端：notes', '服务器：notes', '本地 · stdio · tools', '自报："primary"', 104],
+      ['客户端：metrics', '服务器：metrics', '远程 · http · resources', '自报："metrics-svc"', 176]
     ];
     var svg = stage(560, 330);
     svg.appendChild(rct(6, 6, 190, 248));
-    svg.appendChild(txt(16, 22, 'host process', MUTE, { style: 'text-transform:uppercase;letter-spacing:.06em' }));
+    svg.appendChild(txt(16, 22, '宿主进程', MUTE, { style: 'text-transform:uppercase;letter-spacing:.06em' }));
     var i, r, y, cy, t;
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
@@ -438,42 +438,42 @@
       ], 450, cy, D, t + 0.12, t + 0.19));
     }
     var regs = [
-      'registry keys are host-assigned ids, never serverInfo.name',
-      'search -> files (first to declare the name keeps it)',
-      'notes/search -> notes (the collision gets a server-id prefix)'
+      '注册表使用宿主分配的 id，不使用 serverInfo.name',
+      'search -> files（先声明者保留原名）',
+      'notes/search -> notes（冲突时加服务器 id 前缀）'
     ];
     for (i = 0; i < regs.length; i++) {
       svg.appendChild(show(txt(20, 282 + i * 18, regs[i], SOFT), D, 0.68 + i * 0.06, 0.74 + i * 0.06));
     }
     svg.appendChild(spot(14, 304, 414, 18, D, 0.83, 0.89, BP));
-    card(host, D, svg, 'Hosts, Clients, and Servers', 'one client per server, one registry behind the host',
-      'One host embeds three clients, each bound to one server. Files and notes run locally over stdio and both self-report the name primary. Metrics runs remotely over Streamable HTTP. The registry keeps search for files and prefixes the colliding notes tool as notes slash search.',
-      'The host embeds one client per server. Files and notes are local stdio subprocesses that both self-report the name "primary", so the host keys its registry on the connection id it assigned, files and notes, never on that self-reported name. Metrics is a remote Streamable HTTP server with no tools capability, so its tools are never listed. Both files and notes declare a tool named search; the aggregator keeps the first as the canonical name and exposes the second as notes/search.');
+    card(host, D, svg, '宿主、客户端与服务器', '每台服务器一个客户端，由宿主统一注册',
+      '宿主嵌入三个客户端，每个绑定一台服务器。files 与 notes 在本地通过 stdio 运行，均自报名称 primary；metrics 通过远程 Streamable HTTP 运行。注册表让 files 保留 search，将 notes 的同名工具命名为 notes/search。',
+      '宿主为每台服务器嵌入一个客户端。files 与 notes 是本地 stdio 子进程，均自报名称“primary”，因此宿主使用自行分配的连接 id files 和 notes 索引注册表，不依赖自报名称。metrics 是未声明 tools 能力的远程 Streamable HTTP 服务器，宿主不查询它的工具列表。files 与 notes 都声明 search；聚合器让前者保留规范名称，将后者暴露为 notes/search。');
   }
 
   function discoverCapabilityFigure(host) {
     var D = 8;
     var svg = stage(560, 210);
-    svg.appendChild(txt(16, 24, 'discover: optional, once', INK, { 'font-size': 12, 'font-weight': 700 }));
-    svg.appendChild(txt(16, 100, 'every tools/call: declare capabilities again', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 24, '发现：可选，可缓存', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 100, '每次 tools/call 都须重新声明能力', INK, { 'font-size': 12, 'font-weight': 700 }));
     [
       [46, 'server/discover', 'supportedVersions + capabilities + ttlMs', BP, null, SOFT, 0.03],
-      [124, 'clientCapabilities: {}', '-32021 missing elicitation', MUTE, DASH, ERR, 0.28],
+      [124, 'clientCapabilities: {}', '-32021：缺少 elicitation', MUTE, DASH, ERR, 0.28],
       [172, 'clientCapabilities: {elicitation:{form:{}}}', 'result: complete', BP, null, BP, 0.53]
     ].forEach(function (lane) {
       var y = lane[0];
       var a = lane[6];
-      svg.appendChild(box(16, y - 12, 84, 24, 'client'));
-      svg.appendChild(box(460, y - 12, 84, 24, 'server'));
+      svg.appendChild(box(16, y - 12, 84, 24, '客户端'));
+      svg.appendChild(box(460, y - 12, 84, 24, '服务器'));
       if (lane[5] !== SOFT) svg.appendChild(spot(458, y - 14, 88, 28, D, a + 0.09, a + 0.19, lane[5]));
       svg.appendChild(show(txt(280, y - 8, lane[1], SOFT, MID), D, a));
       svg.appendChild(send([[100, y], [460, y]], D, a, a + 0.09, lane[3], lane[4]));
       svg.appendChild(show(txt(280, y + 14, lane[2], lane[5], MID), D, a + 0.1));
       svg.appendChild(packet(route([[460, y], [100, y]]), D, a + 0.1, a + 0.19, lane[5] === SOFT ? BP : lane[5]));
     });
-    card(host, D, svg, 'Discovery and Capability Negotiation', 'discover once; declare capabilities on every call',
-      'Top lane: a client calls server/discover once, optionally, and gets back supported versions, capabilities, instructions, and cache hints. Bottom lane: every tools/call still declares its own client capabilities in that request; without elicitation declared the server returns -32021, and with it declared the call completes.',
-      'server/discover is optional and cacheable, a one-time summary of what a server can do. Every tools/call still carries its own clientCapabilities in _meta, checked fresh: missing elicitation gets -32021 naming it, declaring it lets the call complete.');
+    card(host, D, svg, '发现与能力协商', '发现可缓存；每次调用都须声明能力',
+      '上方：客户端可选调用一次 server/discover，获得支持版本、服务器能力、指引和缓存提示。下方：每个 tools/call 仍须声明当前请求的客户端能力；未声明 elicitation 时服务器返回 -32021，声明后调用完成。',
+      'server/discover 可选且可缓存，用于汇总服务器能力。每个 tools/call 仍在自己的 _meta 中携带 clientCapabilities，并重新接受检查：缺少 elicitation 时返回指出该缺失项的 -32021，声明后才能完成。');
   }
 
   function schemaContractFigure(host) {
@@ -481,9 +481,9 @@
     var svg = stage(560, 260);
     svg.appendChild(rct(16, 14, 190, 64));
     svg.appendChild(txt(24, 30, 'tool: lookup_product'));
-    svg.appendChild(txt(24, 44, 'inputSchema: sku required', MUTE));
-    svg.appendChild(txt(24, 58, 'outputSchema: 4 fields', MUTE));
-    svg.appendChild(txt(24, 72, 'extra properties: refused', MUTE));
+    svg.appendChild(txt(24, 44, 'inputSchema: 必需 sku', MUTE));
+    svg.appendChild(txt(24, 58, 'outputSchema: 4 个字段', MUTE));
+    svg.appendChild(txt(24, 72, '拒绝额外属性', MUTE));
     svg.appendChild(arrow([[111, 78], [111, 90]], MUTE));
     svg.appendChild(arrow([[111, 124], [111, 148]], MUTE));
     svg.appendChild(box(51, 150, 120, 32, 'validate()', undefined, BP));
@@ -496,13 +496,13 @@
     svg.appendChild(send([[171, 166], [328, 166]], D, 0.36, 0.42, BP));
     svg.appendChild(pop([box(330, 150, 212, 32, 'handler(arguments)', undefined, BP)], 436, 166, D, 0.42));
     svg.appendChild(send([[436, 182], [436, 196]], D, 0.49, 0.55, BP));
-    svg.appendChild(pop([box(330, 198, 212, 48, 'structuredContent: {...}', 'content[0].text: same JSON', BP)], 436, 222, D, 0.55));
-    svg.appendChild(pop([box(330, 14, 212, 46, 'name: "delete_catalog"', 'not in tools/list')], 436, 37, D, 0.62));
+    svg.appendChild(pop([box(330, 198, 212, 48, 'structuredContent: {...}', 'content[0].text: 相同 JSON', BP)], 436, 222, D, 0.55));
+    svg.appendChild(pop([box(330, 14, 212, 46, 'name: "delete_catalog"', '不在 tools/list 中')], 436, 37, D, 0.62));
     svg.appendChild(packet(route([[436, 60], [436, 74]]), D, 0.69, 0.75, MUTE));
     svg.appendChild(pop([rct(330, 76, 212, 32, MUTE, SURF, DASH), txt(344, 97, 'error -32602 Invalid params')], 436, 92, D, 0.75));
-    card(host, D, svg, 'The Schema Contract', 'one gate, two ways out',
-      'A tool definition with inputSchema and outputSchema. Arguments enter a validate gate. A schema failure returns a result with isError true. A pass runs the handler and returns structuredContent plus a text mirror conforming to outputSchema. A tool name the server never advertised takes a separate path to a protocol error, -32602, off to the side of the gate.',
-      'A schema failure inside a known tool comes back as a normal result with isError true, content the model can read and correct. A tool name the server never advertised comes back as a JSON-RPC protocol error instead, on a separate path that never reaches the handler.');
+    card(host, D, svg, '模式契约', '一个校验门禁，两条结果路径',
+      '工具定义包含 inputSchema 和 outputSchema。参数进入校验门禁：模式失败返回 isError true 的结果；通过则运行处理器，返回符合 outputSchema 的 structuredContent 及其文本镜像。服务器从未发布的工具名称走独立路径，直接返回协议错误 -32602。',
+      '已知工具的模式校验失败通过 isError true 的正常结果返回，模型能够读取内容并修正。服务器从未发布的工具名称则走不进入处理器的独立路径，返回 JSON-RPC 协议错误。');
   }
 
   function manifestAnatomyFigure(host) {
@@ -510,7 +510,7 @@
     var svg = stage(560, 200);
     var panels = [
       { t: 'server/discover', x: 8, rows: [['capabilities', 0], ['instructions', 1], ['cacheScope, ttlMs', 0]] },
-      { t: 'tools/list', x: 196, rows: [['annotations: none', 1], ['x-mcp-header', 1], ['cacheScope: public', 1]] },
+      { t: 'tools/list', x: 196, rows: [['annotations: 未声明', 1], ['x-mcp-header', 1], ['cacheScope: public', 1]] },
       { t: 'server.json', x: 384, rows: [['name: acme-tools', 1], ['packages: npm', 0], ['remotes: http', 0]] }
     ];
     var bodyHeight = 138;
@@ -535,27 +535,27 @@
       a = 0.33 + i * 0.08;
       svg.appendChild(spot(flags[i][0] - 10, flags[i][1] - 10, 20, 20, D, a, a + 0.08, ERR));
     }
-    svg.appendChild(show(txt(8, 188, 'circle marks a field; the exclamation is one a reviewer should not skip', SOFT), D, 0.78));
-    card(host, D, svg, 'Manifest Anatomy', 'three documents, read before the first call',
-      'Three panels: a server/discover result with capabilities and instructions, a tools/list result with a tool\'s annotations and x-mcp-header, and a registry server.json with its namespaced name. Flagged fields mark what a reviewer checks first: steering instructions, a tool with no annotations, a header exposing a secret-looking parameter, and a name with no namespace.',
-      'A manifest is three documents: what a server claims to support, what it currently offers, and how the registry names it. Marked fields, steering instructions, a tool with no annotations, a header exposing a secret-looking parameter, and a namespace-free name, are the ones a reviewer checks before the first real call.');
+    svg.appendChild(show(txt(8, 188, '圆点标记字段；带感叹号的内容需要重点审查', SOFT), D, 0.78));
+    card(host, D, svg, '服务器清单结构', '首次调用前审阅三份材料',
+      '三个面板分别展示发现结果的能力与指引、工具列表中的注解和 x-mcp-header，以及注册表 server.json 的命名空间。标记指出优先审阅的内容：操纵模型的指引、缺少注解的工具、暴露疑似秘密参数的请求头，以及缺少命名空间的名称。',
+      '清单包含三份材料：服务器声称支持什么、当前提供什么，以及注册表如何命名它。首次实际调用前，应重点检查操纵模型的指引、未声明注解的工具、暴露疑似秘密参数的请求头，以及没有命名空间的名称。');
   }
 
   function modelInteractionFlowFigure(host) {
     var D = 9;
     var svg = stage(560, 296);
-    svg.appendChild(box(6, 26, 90, 44, 'user asks'));
-    svg.appendChild(box(104, 26, 116, 44, 'host: context'));
-    svg.appendChild(box(228, 26, 112, 44, 'model selects'));
-    svg.appendChild(box(348, 26, 104, 44, 'confirm gate', undefined, BP));
-    svg.appendChild(box(460, 26, 94, 44, 'server'));
+    svg.appendChild(box(6, 26, 90, 44, '用户提问'));
+    svg.appendChild(box(104, 26, 116, 44, '宿主：上下文'));
+    svg.appendChild(box(228, 26, 112, 44, '模型选择'));
+    svg.appendChild(box(348, 26, 104, 44, '确认门禁', undefined, BP));
+    svg.appendChild(box(460, 26, 94, 44, '服务器'));
     svg.appendChild(arrow([[96, 48], [104, 48]], BP));
     svg.appendChild(arrow([[220, 48], [228, 48]], BP));
     svg.appendChild(arrow([[340, 48], [348, 48]], BP));
     svg.appendChild(arrow([[452, 48], [460, 48]], BP));
-    svg.appendChild(txt(410, 18, 'approved', MUTE));
+    svg.appendChild(txt(410, 18, '已批准', MUTE));
     svg.appendChild(rct(20, 110, 140, 40, MUTE, 'none', DASH));
-    svg.appendChild(txt(28, 134, 'held (denied)'));
+    svg.appendChild(txt(28, 134, '留在本地（拒绝）'));
     svg.appendChild(arrow([[507, 70], [75, 180]], BP));
     svg.appendChild(arrow([[507, 70], [230, 180]], BP));
     svg.appendChild(arrow([[507, 70], [415, 180]], BP));
@@ -563,7 +563,7 @@
     svg.appendChild(packet(route([[96, 48], [460, 48]]), D, 0.03, 0.17, BP));
     svg.appendChild(spot(348, 26, 104, 44, D, 0.13, 0.17, BP));
     svg.appendChild(send([[402, 70], [90, 110]], D, 0.19, 0.24, MUTE));
-    svg.appendChild(show(txt(20, 160, 'denied, never sent', MUTE), D, 0.2));
+    svg.appendChild(show(txt(20, 160, '已拒绝，未发送', MUTE), D, 0.2));
     svg.appendChild(packet(route([[507, 70], [75, 180]]), D, 0.26, 0.31, BP));
     svg.appendChild(pop([box(20, 180, 110, 44, 'complete')], 75, 202, D, 0.31, 0.37));
     svg.appendChild(packet(route([[507, 70], [230, 180]]), D, 0.37, 0.42, BP));
@@ -571,28 +571,28 @@
     svg.appendChild(packet(route([[507, 70], [415, 180]]), D, 0.48, 0.53, BP));
     svg.appendChild(pop([box(330, 180, 170, 44, 'input_required')], 415, 202, D, 0.53, 0.59));
     svg.appendChild(send([[230, 180], [230, 80], [284, 80], [284, 70]], D, 0.59, 0.64, MUTE, DASH));
-    svg.appendChild(show(txt(166, 240, 'retry, corrected args', MUTE), D, 0.6));
+    svg.appendChild(show(txt(166, 240, '修正参数后重试', MUTE), D, 0.6));
     svg.appendChild(send([[415, 180], [415, 86], [300, 86], [300, 70]], D, 0.63, 0.68, MUTE, DASH));
-    svg.appendChild(show(txt(330, 240, 'retry, new id, requestState echoed', MUTE), D, 0.64));
+    svg.appendChild(show(txt(330, 240, '新 id 重试，原样回传 requestState', MUTE), D, 0.64));
     svg.appendChild(packet(route([[75, 224], [85, 250]]), D, 0.68, 0.73, BP));
-    svg.appendChild(pop([box(10, 250, 150, 36, 'answer to user')], 85, 268, D, 0.73, 0.79));
-    card(host, D, svg, 'Model Interaction Flow', 'context, selection, confirmation, call, and back',
-      'A user request flows through a host that builds model context, a model that selects a tool and drafts arguments, and a confirmation gate. An approved call reaches the server; a denied one is held and never sent. The server can return a complete result that becomes the answer, a tool execution error that sends the model back to correct its arguments, or an input required result that sends the host to gather an answer and retry with a new id and the same requestState.',
-      'The loop has one branch the wire never sees: a denied confirmation stops before the client sends anything. Of the branches that reach the server, a tool execution error and an input required result both return control to the model, but only the input required branch is a retry with a new id and an echoed requestState; a protocol error also returns control to the model, with nothing to correct, so the loop does not send it again.');
+    svg.appendChild(pop([box(10, 250, 150, 36, '回答用户')], 85, 268, D, 0.73, 0.79));
+    card(host, D, svg, '模型交互流程', '上下文、选择、确认、调用与结果反馈',
+      '用户请求经宿主构建上下文、模型选择工具并拟定参数，再进入确认门禁。批准后调用到达服务器，拒绝则留在本地不发送。服务器可以返回形成答案的完整结果、让模型修正参数的工具执行错误，或要求宿主收集输入、用新 id 和原样 requestState 重试的 input_required。',
+      '被拒确认在客户端发送前终止，不会成为调用报文。已到达服务器的分支中，工具执行错误和 input_required 都会把控制权交回模型；MRTR 分支除使用新 id 外，还需原样回传 requestState。协议错误也交回控制权，但不能靠原样重复修复，因此循环不重发同一请求。');
   }
 
   function toolCallFigure(host) {
     var D = 7;
     var svg = stage(560, 230);
     svg.appendChild(rct(16, 36, 110, 40));
-    svg.appendChild(txt(71, 60, 'Client', INK, MID));
+    svg.appendChild(txt(71, 60, '客户端', INK, MID));
     svg.appendChild(rct(434, 36, 110, 40));
-    svg.appendChild(txt(489, 60, 'Server', INK, MID));
+    svg.appendChild(txt(489, 60, '服务器', INK, MID));
     svg.appendChild(send([[126, 48], [434, 48]], D, 0.04, 0.11, BP));
     svg.appendChild(show(txt(280, 40, 'tools/call', MUTE, MID), D, 0.04));
     svg.appendChild(send([[434, 70], [126, 70]], D, 0.14, 0.21, BP));
     svg.appendChild(show(txt(280, 86, 'CallToolResult', MUTE, MID), D, 0.14));
-    svg.appendChild(show(txt(8, 112, 'content can hold:', MUTE), D, 0.26));
+    svg.appendChild(show(txt(8, 112, 'content 可包含：', MUTE), D, 0.26));
     var chipLabels = ['text', 'image', 'audio', 'resource_link', 'resource'];
     var chipX = [8, 120, 232, 344, 456];
     var chipW = [104, 104, 104, 104, 96];
@@ -600,12 +600,12 @@
     for (i = 0; i < chipLabels.length; i++) {
       svg.appendChild(pop([rct(chipX[i], 122, chipW[i], 26), txt(chipX[i] + chipW[i] / 2, 139, chipLabels[i], INK, MID)], chipX[i] + chipW[i] / 2, 135, D, 0.3 + i * 0.06));
     }
-    svg.appendChild(show(txt(8, 172, 'and reports:', MUTE), D, 0.62));
-    svg.appendChild(pop([rct(8, 182, 140, 26), txt(78, 199, 'isError omitted', INK, MID)], 78, 195, D, 0.66));
+    svg.appendChild(show(txt(8, 172, '同时报告：', MUTE), D, 0.62));
+    svg.appendChild(pop([rct(8, 182, 140, 26), txt(78, 199, '省略 isError', INK, MID)], 78, 195, D, 0.66));
     svg.appendChild(pop([rct(170, 182, 140, 26), txt(240, 199, 'isError: true', INK, MID)], 240, 195, D, 0.72));
-    card(host, D, svg, 'The Tools Primitive', 'one call, five kinds of content, two error channels',
-      'A client sends tools/call to a server and gets back a CallToolResult. The result content list can hold text, image, audio, resource_link, or resource blocks. The same result also reports isError, omitted or false on success, true when the tool itself failed.',
-      'A tools/call request names one tool and its arguments; the CallToolResult that comes back carries a content list built from any mix of the five block types, an optional structuredContent value, and isError. Omitted or false means the call succeeded; true means the tool ran into a problem the model can read and correct.');
+    card(host, D, svg, '工具原语', '一次调用、五种内容、两个错误通道',
+      '客户端发送 tools/call，服务器返回 CallToolResult。content 列表可包含 text、image、audio、resource_link 或 resource。结果还通过 isError 表示执行状态：省略或 false 为成功，true 表示工具遇到问题。',
+      'tools/call 指定工具名称和参数；返回的 CallToolResult 包含五种内容块任意组合的 content、可选 structuredContent，以及 isError。isError 省略或 false 表示成功，true 表示工具遇到模型能够读取并修正的问题。');
   }
 
   function resourceReadFigure(host) {
@@ -613,45 +613,45 @@
     var svg = stage(560, 232);
     svg.appendChild(rct(224, 76, 150, 64));
     svg.appendChild(txt(234, 96, 'resources/read', INK, BOLD));
-    svg.appendChild(txt(234, 112, 'sanitize against root', MUTE));
-    svg.appendChild(txt(234, 128, 'then look up the uri', MUTE));
+    svg.appendChild(txt(234, 112, '按根目录校验路径', MUTE));
+    svg.appendChild(txt(234, 128, '再查询 URI', MUTE));
     svg.appendChild(arrow([[180, 108], [224, 108]], BP));
-    svg.appendChild(txt(182, 100, 'expand', MUTE));
-    svg.appendChild(pop([rct(8, 76, 172, 64), txt(18, 96, 'template', INK, BOLD), txt(18, 112, 'file:///project/{+path}', MUTE), txt(18, 128, 'path = src/app.py', MUTE)], 94, 108, D, 0.04));
+    svg.appendChild(txt(182, 100, '展开', MUTE));
+    svg.appendChild(pop([rct(8, 76, 172, 64), txt(18, 96, '模板', INK, BOLD), txt(18, 112, 'file:///project/{+path}', MUTE), txt(18, 128, 'path = src/app.py', MUTE)], 94, 108, D, 0.04));
     svg.appendChild(packet(route([[180, 108], [224, 108]]), D, 0.14, 0.2, BP));
     svg.appendChild(spot(224, 76, 150, 64, D, 0.19, 0.27, BP));
     svg.appendChild(send([[374, 92], [400, 40]], D, 0.3, 0.37, BP));
-    svg.appendChild(show(txt(330, 60, 'found', MUTE), D, 0.3));
+    svg.appendChild(show(txt(330, 60, '已找到', MUTE), D, 0.3));
     svg.appendChild(pop([rct(400, 10, 156, 66), txt(408, 30, 'complete', INK, BOLD), txt(408, 46, 'contents[]', MUTE), txt(408, 62, 'ttlMs + cacheScope', MUTE)], 478, 43, D, 0.37));
     svg.appendChild(send([[374, 124], [400, 176]], D, 0.47, 0.54, ERR));
-    svg.appendChild(show(txt(320, 164, 'missing', MUTE), D, 0.47));
-    svg.appendChild(pop([rct(400, 146, 156, 66), txt(408, 166, '-32602', ERR, BOLD), txt(408, 182, 'data.uri', MUTE), txt(408, 198, 'never empty contents[]', MUTE)], 478, 179, D, 0.54));
-    svg.appendChild(show(txt(8, 222, 'sanitize before lookup: a path segment can never resolve outside the project root', SOFT), D, 0.63));
-    card(host, D, svg, 'Reading a Resource', 'one URI, two lawful outcomes',
-      'A URI template, file colon slash slash slash project slash plus path, expands into a concrete URI, which resources read resolves against the project root. A resource that exists returns a complete result carrying contents, ttlMs, and cacheScope. A resource that is missing, or a path that tries to climb outside the root, returns JSON-RPC error -32602 naming the requested URI in data.uri, never a result with an empty contents array.',
-      'A URI template expands into a concrete URI, and resources/read sanitizes it against the server\'s root before any lookup. A resource that exists returns a complete result carrying contents, ttlMs, and cacheScope. A resource that does not exist, or a path that tries to climb outside the root, returns JSON-RPC error -32602 naming the requested URI in data.uri, never a successful result with an empty contents array.');
+    svg.appendChild(show(txt(320, 164, '不存在', MUTE), D, 0.47));
+    svg.appendChild(pop([rct(400, 146, 156, 66), txt(408, 166, '-32602', ERR, BOLD), txt(408, 182, 'data.uri', MUTE), txt(408, 198, '不能用空 contents[]', MUTE)], 478, 179, D, 0.54));
+    svg.appendChild(show(txt(8, 222, '查询前先校验路径，不能解析到项目根目录之外', SOFT), D, 0.63));
+    card(host, D, svg, '读取资源', '一个 URI，两种合法结果',
+      'URI 模板 file:///project/{+path} 展开为具体 URI，再由 resources/read 按项目根目录校验。资源存在时返回含 contents、ttlMs 和 cacheScope 的完整结果；资源不存在或路径试图越界时，返回 JSON-RPC 错误 -32602，并在 data.uri 指出请求目标，不能返回空 contents 数组代替错误。',
+      'URI 模板展开后，resources/read 先按服务器根目录校验，再执行查询。资源存在时返回含 contents、ttlMs 和 cacheScope 的完整结果；不存在或路径越界时返回 -32602，并用 data.uri 指明目标，不能以成功结果和空 contents 数组表示缺失。');
   }
 
   function promptTemplateFigure(host) {
     var D = 7;
     var svg = stage(560, 204);
-    svg.appendChild(txt(14, 18, 'prompts/get renders a template', MUTE));
+    svg.appendChild(txt(14, 18, 'prompts/get 渲染模板', MUTE));
     svg.appendChild(arrow([[131, 70], [131, 84]], BP));
     svg.appendChild(arrow([[131, 130], [131, 144]], BP));
-    svg.appendChild(txt(312, 18, 'completion narrows with context', MUTE));
-    svg.appendChild(pop([rct(14, 26, 234, 44), txt(22, 42, 'text: {language} snippet,'), txt(22, 58, 'follow {framework} style')], 131, 48, D, 0.04));
+    svg.appendChild(txt(312, 18, '上下文缩小补全范围', MUTE));
+    svg.appendChild(pop([rct(14, 26, 234, 44), txt(22, 42, 'text: {language} 代码片段，'), txt(22, 58, '遵循 {framework} 风格')], 131, 48, D, 0.04));
     svg.appendChild(packet(route([[131, 70], [131, 84]]), D, 0.13, 0.19, BP));
     svg.appendChild(pop([rct(14, 86, 234, 44), txt(22, 102, 'language: python'), txt(22, 118, 'framework: flask')], 131, 108, D, 0.19));
     svg.appendChild(packet(route([[131, 130], [131, 144]]), D, 0.28, 0.34, BP));
-    svg.appendChild(pop([rct(14, 146, 234, 44, BP), txt(22, 162, 'rendered: python snippet,'), txt(22, 178, 'follow flask style')], 131, 168, D, 0.34));
-    svg.appendChild(pop([rct(312, 26, 234, 44), txt(320, 42, 'framework "fa", no context:'), txt(320, 58, 'falcon, fastapi, fastify')], 429, 48, D, 0.44));
+    svg.appendChild(pop([rct(14, 146, 234, 44, BP), txt(22, 162, '渲染：python 代码片段，'), txt(22, 178, '遵循 flask 风格')], 131, 168, D, 0.34));
+    svg.appendChild(pop([rct(312, 26, 234, 44), txt(320, 42, 'framework 为 "fa"，无上下文：'), txt(320, 58, 'falcon, fastapi, fastify')], 429, 48, D, 0.44));
     svg.appendChild(send([[429, 70], [429, 84]], D, 0.54, 0.6, BP));
-    svg.appendChild(show(txt(366, 80, '+ context', MUTE), D, 0.54));
-    svg.appendChild(pop([rct(312, 86, 234, 44, BP), txt(320, 102, 'language: python'), txt(320, 118, 'narrows to: falcon, fastapi')], 429, 108, D, 0.6));
-    svg.appendChild(show(txt(312, 146, '3 matches narrow to 2', MUTE), D, 0.72));
-    card(host, D, svg, 'Prompt Template and Completion', 'arguments fill a template; context narrows suggestions',
-      'Left: a code_review prompt template fills language and framework placeholders to render its text. Right: completion for the framework argument returns three matches with no context, narrowing to two once context.arguments supplies the chosen language.',
-      'A prompt argument fills its placeholder to render PromptMessage content. completion/complete ranks suggestions for one argument, and narrows them further once context.arguments carries an answer already given, such as the chosen language.');
+    svg.appendChild(show(txt(366, 80, '+ 上下文', MUTE), D, 0.54));
+    svg.appendChild(pop([rct(312, 86, 234, 44, BP), txt(320, 102, 'language: python'), txt(320, 118, '缩小为：falcon, fastapi')], 429, 108, D, 0.6));
+    svg.appendChild(show(txt(312, 146, '匹配从 3 项减少为 2 项', MUTE), D, 0.72));
+    card(host, D, svg, '提示词模板与补全', '参数填入模板，上下文缩小候选范围',
+      '左侧：code_review 模板填入 language 和 framework 占位符，生成文本。右侧：framework 参数无上下文时有三个补全匹配，context.arguments 提供已选语言后缩小为两个。',
+      '提示词参数代入占位符，渲染 PromptMessage。completion/complete 对某个参数的建议排序；context.arguments 携带用户已有答案，例如已选语言后，可进一步缩小候选范围。');
   }
 
   function mrtrFigure(host) {
@@ -660,26 +660,26 @@
     [100, 460].forEach(function (x, i) {
       svg.appendChild(ln(x, 40, x, 272, RULE, { 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
       svg.appendChild(rct(x - 36, 16, 72, 22));
-      svg.appendChild(txt(x, 31, i ? 'Server' : 'Client', INK, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 }));
+      svg.appendChild(txt(x, 31, i ? '服务器' : '客户端', INK, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 }));
     });
     svg.appendChild(pop([rct(188, 229, 184, 18, BP, BP, { 'fill-opacity': 0.1, rx: 9 })], 280, 238, D, 0.78));
     [
       [70, 100, 460, 'tools/call (id 1): deploy_release', 0.04, undefined],
-      [118, 460, 100, 'input_required: confirm + requestState', 0.2, null],
-      [206, 100, 460, 'tools/call (id 2): new id, inputResponses', 0.5, null],
+      [118, 460, 100, 'input_required: 确认 + requestState', 0.2, null],
+      [206, 100, 460, 'tools/call (id 2): 新 id，inputResponses', 0.5, null],
       [254, 460, 100, 'complete: deployed = true', 0.66, undefined]
     ].forEach(function (row) {
       svg.appendChild(show(txt(280, row[0] - 13, row[3], INK, MID), D, row[4]));
       svg.appendChild(send([[row[1], row[0]], [row[2], row[0]]], D, row[4], row[4] + 0.12, BP, null, row[5]));
     });
-    svg.appendChild(show(txt(296, 160, 'client gathers confirmation from the user', MUTE, { 'text-anchor': 'middle', 'font-style': 'italic' }), D, 0.34));
+    svg.appendChild(show(txt(296, 160, '客户端向用户收集确认', MUTE, { 'text-anchor': 'middle', 'font-style': 'italic' }), D, 0.34));
     var token = grp([rct(-47, -9, 94, 18, BP, BG, { rx: 9 }), txt(0, 4, 'requestState', BP, MID)], { opacity: '0' });
     token.appendChild(anim('opacity', '0;1;0;0', D, { calcMode: 'discrete', keyTimes: '0;0.2;0.62;1' }));
     token.appendChild(svgEl('animateMotion', { path: 'M460 118L100 118L100 206L460 206', dur: D + 's', repeatCount: 'indefinite', calcMode: 'linear', keyPoints: '0;0;0.446;0.554;1;1', keyTimes: '0;0.2;0.32;0.48;0.62;1' }));
     svg.appendChild(token);
-    card(host, D, svg, 'Multi Round-Trip Requests', 'one call, an input_required pause, a fresh retry that echoes requestState',
-      'A client sends tools/call with id 1. The server ends that request with an input_required result carrying inputRequests and requestState instead of holding a stream open. The client gathers the confirmation from the user, then sends an independent tools/call with a new id 2 that carries inputResponses and echoes requestState exactly. The server replies complete.',
-      'The server never pushes a request to the client. It ends the first call with input_required, and the client starts an independent second call, with a new JSON-RPC id, that echoes requestState byte for byte and supplies inputResponses.');
+    card(host, D, svg, '多轮往返请求', 'input_required 结束本轮，再用原样 requestState 发起新请求',
+      '客户端发送 id 1 的 tools/call。服务器用包含 inputRequests 和 requestState 的 input_required 结束该请求，不维持原流等待。客户端收集用户确认，再发起 id 2 的独立 tools/call，携带 inputResponses 并准确回传 requestState，服务器随后返回 complete。',
+      '服务器不主动向客户端推送请求，而是以 input_required 结束第一轮。客户端使用新 JSON-RPC id 发起独立的第二轮调用，逐字节回传 requestState，并提供 inputResponses。');
   }
 
   function deprecationTimelineFigure(host) {
@@ -694,7 +694,7 @@
       { label: 'Logging', y: 140 }
     ];
     var svalid = [
-      'roots/list (MRTR input request)',
+      'roots/list（MRTR 输入请求）',
       'sampling/createMessage (MRTR)',
       'logLevel + notifications/message'
     ];
@@ -707,16 +707,16 @@
     svg.appendChild(ln(depX, 40, endX, 40, MUTE));
     svg.appendChild(ln(18, 160, 542, 160, RULE));
     for (i = 0; i < lns.length; i++) svg.appendChild(txt(18, lns[i].y + 4, lns[i].label));
-    svg.appendChild(txt(18, 176, 'Deprecated, still on the wire', INK, BOLD));
-    svg.appendChild(txt(300, 176, 'Fully removed', INK, BOLD));
+    svg.appendChild(txt(18, 176, '已弃用，报文仍可使用', INK, BOLD));
+    svg.appendChild(txt(300, 176, '已完全移除', INK, BOLD));
     svg.appendChild(pop([
       svgEl('circle', { cx: depX, cy: 40, r: 4, fill: BP }),
-      txt(depX, 24, 'Deprecated', INK, MID),
+      txt(depX, 24, '已弃用', INK, MID),
       txt(depX, 56, '2026-07-28', MUTE, MID)
     ], depX, 40, D, 0.03));
     svg.appendChild(pop([
       svgEl('circle', { cx: remX, cy: 40, r: 4, fill: BP }),
-      txt(remX, 24, 'Eligible for removal', INK, MID),
+      txt(remX, 24, '具备移除资格', INK, MID),
       txt(remX, 56, '2027-07-28+', MUTE, MID)
     ], remX, 40, D, 0.35));
     for (i = 0; i < lns.length; i++) svg.appendChild(svgEl('circle', { cx: depX, cy: lns[i].y, r: 3, fill: BP }));
@@ -736,9 +736,9 @@
       y = 196 + i * 20;
       svg.appendChild(show(box(300, y - 8, 6, 6, rmv[i], 0, 'none', MUTE), D, 0.56 + (svalid.length + i) * 0.055));
     }
-    card(host, D, svg, 'Deprecated, Not Removed', 'roots, sampling, and logging keep answering through the removal window',
-      'Timeline from the 2026-07-28 deprecation of roots, sampling, and logging to their earliest possible removal on or after 2027-07-28, each lane solid then dashed to show the feature keeps working past the marker. Below, one column lists roots/list, sampling/createMessage, and per-request logLevel with notifications/message as still valid on the wire, and a second column lists logging/setLevel and notifications/roots/list_changed as already removed.',
-      'Deprecated in 2026-07-28 starts a twelve month clock, not a deletion: roots, sampling, and logging keep their exact wire shape past the earliest-removal marker, while logging/setLevel and notifications/roots/list_changed are already gone, replaced by MRTR input requests and a per-request logLevel key.');
+    card(host, D, svg, '已弃用但仍可用', 'roots、sampling 和 logging 在等待期内仍可正常响应',
+      '时间线从 roots、sampling 和 logging 在 2026-07-28 弃用，延伸到 2027-07-28 当天或之后最早可移除的版本。实线转为虚线，表示越过标记后功能仍可能继续存在。下方一列列出仍合法的 roots/list、sampling/createMessage、每请求 logLevel 与 notifications/message；另一列列出已经移除的 logging/setLevel 和 notifications/roots/list_changed。',
+      '2026-07-28 的弃用标记启动至少十二个月等待期，不会立即删除功能。roots、sampling 和 logging 继续保留相应报文结构；logging/setLevel 与 notifications/roots/list_changed 则已经移除，相关交互迁移到 MRTR 输入请求和每请求 logLevel。');
   }
 
   function subscriptionStreamFigure(host) {
@@ -747,17 +747,17 @@
     var cX = 61;
     var sX = 499;
     var beats = [
-      [cX, sX, 'ok', 'listen id=1: toolsListChanged, config.json'],
-      [sX, cX, 'ok', 'ack: _meta.subscriptionId=1'],
-      [cX, sX, 'ok', 'listen id=2: resourcesListChanged'],
-      [sX, cX, 'ok', 'ack: _meta.subscriptionId=2'],
+      [cX, sX, 'ok', '监听 id=1: toolsListChanged, config.json'],
+      [sX, cX, 'ok', '确认: _meta.subscriptionId=1'],
+      [cX, sX, 'ok', '监听 id=2: resourcesListChanged'],
+      [sX, cX, 'ok', '确认: _meta.subscriptionId=2'],
       [sX, cX, 'ok', 'resources/updated, subscriptionId=1'],
       [sX, cX, 'ok', 'resources/list_changed, subscriptionId=2'],
       [cX, sX, 'ok', 'tools/call id=3, _meta.progressToken=job-42'],
-      [sX, cX, 'prog', 'progress 0.2, 0.6, 1.0: no subscriptionId'],
-      [sX, cX, 'ok', 'result id=3: resultType complete'],
+      [sX, cX, 'prog', 'progress 0.2, 0.6, 1.0：无 subscriptionId'],
+      [sX, cX, 'ok', '结果 id=3: resultType complete'],
       [cX, sX, 'no', 'notifications/cancelled requestId=2'],
-      [sX, cX, 'drop', 'late update for sub=2: dropped locally']
+      [sX, cX, 'drop', '订阅 2 的迟到更新：本地丢弃']
     ];
     var top = 46;
     var step = 26;
@@ -770,8 +770,8 @@
     var x2;
     var a;
     var midX;
-    svg.appendChild(box(16, 6, 90, 22, 'client'));
-    svg.appendChild(box(454, 6, 90, 22, 'server'));
+    svg.appendChild(box(16, 6, 90, 22, '客户端'));
+    svg.appendChild(box(454, 6, 90, 22, '服务器'));
     svg.appendChild(ln(cX, 28, cX, lfB, RULE, { 'stroke-dasharray': '2 3' }));
     svg.appendChild(ln(sX, 28, sX, lfB, RULE, { 'stroke-dasharray': '2 3' }));
     for (i = 0; i < beats.length; i++) {
@@ -795,23 +795,23 @@
         svg.appendChild(send([[x1, y], [x2, y]], D, a, a + 0.09, cls === 'no' ? MUTE : BP, cls === 'no' ? DASH : null));
       }
     }
-    card(host, D, svg, 'Notification Streams, Progress, and Cancellation', 'the listen stream tags every message with a subscriptionId; a request’s own progress never does',
-      'Sequence between a client and a server. The client opens two subscriptions/listen requests, id 1 and id 2; each is acknowledged first with the matching subscriptionId in _meta, then resources/updated and list_changed notifications arrive tagged with that same id so the client can tell them apart. A separate tools/call request runs on its own response channel: its progress notifications carry only a progressToken, never a subscriptionId, and its result arrives on that same request, not on the listen stream. The client then cancels subscription 2 with notifications/cancelled, and a stray update for subscription 2 that arrives afterward is dropped rather than delivered.',
-      'Two subscriptions share one channel and are told apart only by the subscriptionId every acknowledgment and notification carries in _meta, matching the id of the subscriptions/listen request that opened it. Progress and the final result for an ordinary call travel on that call’s own response, never on the listen stream, so they never carry a subscriptionId. Cancelling a subscription stops new messages for it; a message already in flight when the cancel lands still arrives and must be dropped, not delivered.');
+    card(host, D, svg, '通知流、进度与取消', '监听流的每条消息携带 subscriptionId；请求自己的进度不携带该标记',
+      '客户端先打开 id 为 1 和 2 的两个 subscriptions/listen，服务器分别确认，并在 _meta 中携带匹配的 subscriptionId。后续 resources/updated 和 list_changed 沿用各自标记。独立 tools/call 的进度只有 progressToken，没有 subscriptionId，最终结果也经同一请求返回。客户端随后取消订阅 2，迟到的更新被丢弃，不再交付。',
+      '两个订阅共用通道，通过每条确认和通知在 _meta 中携带的 subscriptionId 区分，其值等于打开订阅的请求 id。普通调用的进度与最终结果走该调用自己的响应通道，不携带 subscriptionId。取消后不再生成新订阅消息，但已在途的消息仍可能到达，接收方须丢弃。');
   }
 
   function toolLifecycleFigure(host) {
     var D = 9;
     var svg = stage(560, 384);
     var stg = [
-      'DISCOVER: server/discover',
-      'LIST: tools/list, cached',
-      'SELECT: model picks a tool',
-      'CONFIRM: host approval gate',
-      'CALL: tools/call sent',
-      'VALIDATE: is the tool known',
-      'EXECUTE: validate args, run',
-      'RESULT: resultType'
+      '发现：server/discover',
+      '列举：tools/list，可缓存',
+      '选择：模型选择工具',
+      '确认：宿主批准门禁',
+      '调用：发送 tools/call',
+      '校验：工具是否存在',
+      '执行：校验参数并运行',
+      '结果：resultType'
     ];
     var barX = 16;
     var barW = 234;
@@ -834,31 +834,31 @@
     var rX = 340;
     var rW = 204;
     var rE = barX + barW;
-    svg.appendChild(show(grp([ln(rE, ys[5] + 13, rX, ys[5] + 13, MUTE, DASH), box(rX, ys[5], rW, barH, 'unknown tool: -32602', 0, MUTE)]), D, 0.465));
-    svg.appendChild(show(grp([ln(rE, ys[6] + 13, rX, ys[6] + 13, MUTE, DASH), box(rX, ys[6], rW, barH, 'isError (actionable)', 0, MUTE)]), D, 0.54));
+    svg.appendChild(show(grp([ln(rE, ys[5] + 13, rX, ys[5] + 13, MUTE, DASH), box(rX, ys[5], rW, barH, '未知工具：-32602', 0, MUTE)]), D, 0.465));
+    svg.appendChild(show(grp([ln(rE, ys[6] + 13, rX, ys[6] + 13, MUTE, DASH), box(rX, ys[6], rW, barH, 'isError（可修正）', 0, MUTE)]), D, 0.54));
     svg.appendChild(show(grp([
       ln(rE, ys[7] + 13, rX, ys[7] + 13, BP, DASH),
       rct(rX, ys[7], rW, barH, BP, SURF, { 'stroke-width': 1.6 }),
-      txt(rX + 10, ys[7] + 17, 'complete: final')
+      txt(rX + 10, ys[7] + 17, 'complete：最终结束')
     ]), D, 0.615));
     var yRetry = ys[7] + step;
     var eX = rE + 30;
     var cY = yRetry + 8;
-    svg.appendChild(show(grp([pth(route([[rE, ys[7] + 13], [eX, ys[7] + 13], [eX, cY], [rX, cY]]), MUTE, DASH), box(rX, yRetry, rW, barH, 'input_required: retry', 0, MUTE)]), D, 0.675));
+    svg.appendChild(show(grp([pth(route([[rE, ys[7] + 13], [eX, ys[7] + 13], [eX, cY], [rX, cY]]), MUTE, DASH), box(rX, yRetry, rW, barH, 'input_required：重试', 0, MUTE)]), D, 0.675));
     var lX = rE + 18;
     var lY = yRetry + 18;
     svg.appendChild(send([[rX, lY], [lX, lY], [lX, yCall + 13], [rE + 2, yCall + 13]], D, 0.75, 0.82));
-    card(host, D, svg, 'The Tool Invocation Lifecycle', 'eight checkpoints, two error channels, one loop back for input_required',
-      'A vertical chain of eight checkpoints: discover, list, select, confirm, call, validate, execute, result. Validate branches right to an unknown tool -32602 protocol error. Execute branches right to an isError tool execution result. Result branches right to two outcomes: complete, which is final, and input_required, which loops back up to call with a new request id.',
-      'Validate only asks whether the tool exists; failing there is always a protocol error, -32602, with no execute or result stage after it. Everything discovered once execute has started, a bad argument or a business rule, comes back isError inside a normal complete result so the model can read it and retry. A result of input_required is not the end: the client answers it and calls again with a new id, running validate, execute, and result a second time.');
+    card(host, D, svg, '工具调用生命周期', '八个检查点、两个错误通道，以及 input_required 重试循环',
+      '八个检查点纵向排列：发现、列举、选择、确认、调用、校验、执行、结果。校验遇到未知工具时分向 -32602 协议错误；执行遇到工具问题时分向 isError 结果。结果又分成 complete 最终结束，以及以新请求 id 回到调用的 input_required 路径。',
+      '本课校验阶段只检查工具是否存在，未知时返回 -32602，不进入执行或正常结果阶段。执行中的无效参数和业务问题以 complete 中的 isError 返回，让模型读取原因并修正。input_required 尚未结束逻辑调用：客户端回答后使用新 id，再次经过校验、执行与结果。');
   }
 
   function errorTaxonomyFigure(host) {
     var D = 7;
     var svg = stage(560, 300);
     var pCodes = [
-      ['-32601', 'Method not found'],
-      ['-32602', 'Invalid params (unknown tool)'],
+      ['-32601', '找不到方法'],
+      ['-32602', '参数无效（未知工具）'],
       ['-32020', 'HeaderMismatch'],
       ['-32021', 'MissingRequiredClientCapability'],
       ['-32022', 'UnsupportedProtocolVersion']
@@ -868,9 +868,9 @@
     var sY = 40;
     var i;
     var y;
-    svg.appendChild(txt(16, 14, 'two channels answer a failed request; only one of them is content the model reads', SOFT, BOLD));
-    svg.appendChild(txt(16, 30, 'protocol error -> JSON-RPC error', SOFT, BOLD));
-    svg.appendChild(txt(296, 30, 'tool problem -> isError: true', SOFT, BOLD));
+    svg.appendChild(txt(16, 14, '两个错误通道：工具执行结果可作为内容交给模型修正', SOFT, BOLD));
+    svg.appendChild(txt(16, 30, '协议错误 -> JSON-RPC error', SOFT, BOLD));
+    svg.appendChild(txt(296, 30, '工具问题 -> isError: true', SOFT, BOLD));
     svg.appendChild(ln(282, 36, 282, 224, RULE));
     for (i = 0; i < pCodes.length; i++) {
       y = sY + i * (rh + gap);
@@ -885,96 +885,96 @@
       txt(304, 58, 'isError: true', INK, { 'font-size': 12, 'font-weight': 700 })
     ], 420, 132, D, 0.40));
     svg.appendChild(show(grp([
-      txt(304, 76, 'API failures', MUTE),
-      txt(304, 92, 'input validation errors', MUTE),
-      txt(304, 108, 'business logic refusals', MUTE),
-      txt(304, 124, 'expired server-minted handles', MUTE)
+      txt(304, 76, 'API 调用失败', MUTE),
+      txt(304, 92, '输入校验错误', MUTE),
+      txt(304, 108, '业务规则拒绝', MUTE),
+      txt(304, 124, '服务器生成的句柄过期', MUTE)
     ]), D, 0.48));
     svg.appendChild(show(grp([
       ln(304, 138, 536, 138, RULE),
-      txt(304, 158, 'content the model reads,', MUTE),
-      txt(304, 176, 'then retries with a fix', MUTE)
+      txt(304, 158, '模型读取问题说明，', MUTE),
+      txt(304, 176, '修正后重新尝试', MUTE)
     ]), D, 0.60));
     svg.appendChild(pop([
       rct(16, 240, 528, 48, MUTE, 'none', { 'stroke-dasharray': '4 3' }),
-      txt(28, 260, 'forbidden: -32000 to -32019 legacy, -32002 and -32042 retired', INK, BOLD),
-      txt(28, 278, 'a 2026-07-28 server must refuse to put any of these on the wire', MUTE)
+      txt(28, 260, '禁用：旧版 -32000 至 -32019；已退役 -32002、-32042', INK, BOLD),
+      txt(28, 278, '2026-07-28 服务器不得发送这些错误码', MUTE)
     ], 280, 264, D, 0.73));
     svg.appendChild(spot(16, 240, 528, 48, D, 0.75, 0.80, ERR));
-    card(host, D, svg, 'Two Ways for a Request to Fail', 'a protocol error travels as a JSON-RPC error object; a tool problem travels as a normal result with isError true',
-      'Left column: five JSON-RPC protocol error codes, -32601 method not found, -32602 invalid params, -32020 header mismatch, -32021 missing required client capability, -32022 unsupported protocol version. Right column: a tool problem card showing API failures, input validation errors, business logic refusals, and expired handles all reported as a result with isError true, which is content the model reads and then retries with a fix. Bottom band: the forbidden zone, -32000 to -32019 legacy and -32002 and -32042 retired, labeled as codes a 2026-07-28 server must refuse to put on the wire.',
-      'A protocol error is a JSON-RPC error object the client handles itself. A tool problem is a normal result with isError true, content the model can read and act on. Both are legitimate channels; a code from the forbidden band below is never legitimate, whichever channel would carry it.');
+    card(host, D, svg, '请求失败的两个通道', '协议错误采用 JSON-RPC error；工具问题通过带 isError true 的正常结果返回',
+      '左列列出五个协议错误：-32601 方法未知、-32602 参数无效、-32020 头部不一致、-32021 缺少客户端能力、-32022 版本不支持。右列展示 API 失败、输入校验、业务拒绝和过期句柄，它们通过 isError true 的内容让模型读取并修正。底部标出不得发送的旧版 -32000 至 -32019，以及已退役的 -32002、-32042。',
+      '协议错误由客户端处理 JSON-RPC error 对象。工具问题以 isError true 的正常结果返回，供模型读取并采取修正行动。两个通道均合法，但不能通过它们发送底部列出的禁用错误码。');
   }
 
   function transportsFigure(host) {
     var D = 7;
     var svg = stage(560, 232);
     var i;
-    svg.appendChild(txt(8, 16, 'STDIO (SUBPROCESS)', MUTE));
-    svg.appendChild(box(8, 24, 254, 28, 'client process'));
-    svg.appendChild(box(8, 118, 254, 28, 'server (child process)'));
+    svg.appendChild(txt(8, 16, 'STDIO（子进程）', MUTE));
+    svg.appendChild(box(8, 24, 254, 28, '客户端进程'));
+    svg.appendChild(box(8, 118, 254, 28, '服务器（子进程）'));
     svg.appendChild(txt(296, 16, 'STREAMABLE HTTP (POST /mcp)', MUTE));
-    svg.appendChild(box(296, 24, 256, 28, 'client (any HTTP peer)'));
-    svg.appendChild(box(296, 118, 256, 28, 'server (validate + dispatch)'));
+    svg.appendChild(box(296, 24, 256, 28, '客户端（HTTP 对端）'));
+    svg.appendChild(box(296, 118, 256, 28, '服务器（校验并分派）'));
     svg.appendChild(show(txt(68, 80, 'stdin', MUTE), D, 0.05));
     svg.appendChild(send([[60, 52], [60, 116]], D, 0.05, 0.16));
     svg.appendChild(show(txt(358, 80, 'POST /mcp', MUTE), D, 0.05));
     svg.appendChild(send([[350, 52], [350, 116]], D, 0.05, 0.16));
     svg.appendChild(show(txt(158, 80, 'stdout', MUTE), D, 0.22));
     svg.appendChild(send([[150, 116], [150, 52]], D, 0.22, 0.33));
-    svg.appendChild(show(txt(498, 80, 'response', MUTE), D, 0.40));
+    svg.appendChild(show(txt(498, 80, '响应', MUTE), D, 0.40));
     svg.appendChild(send([[490, 116], [490, 52]], D, 0.40, 0.51));
     svg.appendChild(show(txt(226, 100, 'stderr', MUTE), D, 0.40));
     svg.appendChild(send([[220, 116], [220, 52]], D, 0.40, 0.51, MUTE, DASH));
     svg.appendChild(pop([
       svgEl('circle', { cx: 372, cy: 100, r: 7, fill: ERR }),
       txt(372, 104, '!', '#fff', { 'font-size': 9, 'font-weight': 700, 'text-anchor': 'middle' }),
-      txt(384, 97, 'mismatch:', MUTE),
+      txt(384, 97, '不一致：', MUTE),
       txt(384, 111, '400 + -32020', MUTE)
     ], 420, 100, D, 0.22));
     svg.appendChild(spot(343, 90, 14, 20, D, 0.22, 0.30, ERR));
     var fnotes = [
-      'protocol semantics are identical on every transport; only the binding differs',
-      'stdio has no header layer: version and capabilities travel only in _meta',
-      'HTTP mirrors method, name, and x-mcp-header params; a mismatch is 400 + -32020'
+      '不同传输保持相同协议语义，仅绑定方式不同',
+      'stdio 无请求头层，版本和能力在 _meta 中传递',
+      'HTTP 镜像 method、name 与 x-mcp-header 参数；不一致返回 400 + -32020'
     ];
     for (i = 0; i < fnotes.length; i++) {
       svg.appendChild(show(txt(8, 178 + i * 16, fnotes[i], SOFT), D, 0.58 + i * 0.08));
     }
-    card(host, D, svg, 'Transports and Headers', 'the same message, two bindings',
-      'Left: stdio transport between a client and a child server process, connected by a stdin line down, a stdout line up, and a dashed stderr line up, with no header layer at all. Right: Streamable HTTP, where a client posts to the server and the server posts back a response; a checkpoint on the request arrow marks where mismatched headers are rejected with HTTP 400 and error code -32020.',
-      'stdio carries every message inline over stdin and stdout, with logs on a separate stderr line and no header layer at all. Streamable HTTP mirrors the method, the tool or resource name, and any x-mcp-header argument into headers so a gateway can route without parsing the body, but the body stays the source of truth: a header that disagrees with it is rejected with HTTP 400 and a HeaderMismatch (-32020) error before the tool ever runs.');
+    card(host, D, svg, '传输与请求头', '同一消息，两种传输绑定',
+      '左侧：客户端经 stdin、stdout 与服务器子进程通信，虚线 stderr 承载日志，没有请求头层。右侧：客户端向 Streamable HTTP 服务器发送 POST，服务器返回响应；请求箭头上的校验点将不一致的请求头拒绝为 HTTP 400 与 -32020。',
+      'stdio 通过 stdin 与 stdout 直接交付消息，stderr 单独记录日志，没有额外请求头层。Streamable HTTP 将方法、工具或资源名及 x-mcp-header 参数镜像到请求头，便于网关路由；正文仍是事实来源，镜像不一致会在工具运行前以 HTTP 400 和 HeaderMismatch（-32020）拒绝。');
   }
 
   function cacheFreshnessFigure(host) {
     var D = 7;
     var svg = stage(560, 208);
-    svg.appendChild(txt(70, 16, 'A. TTL alone: fresh until t_received + ttlMs', INK, { 'font-size': 12 }));
+    svg.appendChild(txt(70, 16, 'A. 仅 TTL：新鲜至 t_received + ttlMs', INK, { 'font-size': 12 }));
     svg.appendChild(ln(70, 54, 500, 54, RULE));
     svg.appendChild(ln(70, 54, 70, 60, RULE));
     svg.appendChild(ln(310, 54, 310, 60, RULE));
     svg.appendChild(txt(70, 72, 't_received', MUTE));
-    svg.appendChild(txt(70, 100, 'B. Notification during the window: stale immediately', INK, { 'font-size': 12 }));
+    svg.appendChild(txt(70, 100, 'B. 有效期内收到通知：立即过期', INK, { 'font-size': 12 }));
     svg.appendChild(ln(70, 178, 500, 178, RULE));
     svg.appendChild(ln(70, 178, 70, 184, RULE));
     svg.appendChild(ln(310, 178, 310, 184, RULE));
     svg.appendChild(txt(70, 196, 't_received', MUTE));
     svg.appendChild(grow([rct(70, 30, 240, 24, 'none', BP, { 'fill-opacity': 0.2 })], 70, 30, D, 0.05, 0.38, undefined, true));
-    svg.appendChild(show(txt(190, 46, 'fresh', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.38));
+    svg.appendChild(show(txt(190, 46, '新鲜', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.38));
     svg.appendChild(show(grp([
       rct(310, 30, 190, 24, 'none', MUTE, { 'fill-opacity': 0.16 }),
-      txt(405, 46, 'stale', INK, { 'font-size': 12, 'text-anchor': 'middle' }),
+      txt(405, 46, '过期', INK, { 'font-size': 12, 'text-anchor': 'middle' }),
       txt(310, 72, 't_received + ttlMs', MUTE, MID)
     ]), D, 0.44));
     svg.appendChild(grow([rct(70, 154, 160, 24, 'none', BP, { 'fill-opacity': 0.2 })], 70, 154, D, 0.05, 0.28, undefined, true));
-    svg.appendChild(show(txt(230, 124, 'list_changed notification', MUTE, MID), D, 0.20));
+    svg.appendChild(show(txt(230, 124, 'list_changed 通知', MUTE, MID), D, 0.20));
     svg.appendChild(send([[230, 130], [230, 148]], D, 0.22, 0.28));
-    svg.appendChild(show(txt(150, 170, 'fresh', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.28));
-    svg.appendChild(show(grp([rct(230, 154, 270, 24, 'none', MUTE, { 'fill-opacity': 0.16 }), txt(365, 170, 'stale', INK, { 'font-size': 12, 'text-anchor': 'middle' })]), D, 0.28));
-    svg.appendChild(show(grp([ln(310, 150, 310, 178, SOFT, DASH), txt(310, 196, 'ttl would end here', MUTE, MID)]), D, 0.34));
-    card(host, D, svg, 'Cache Freshness', 'a TTL window ends on the clock, unless a notification ends it first',
-      'Two timelines that share the same t_received. In scenario A the cached response stays fresh until t_received plus ttlMs, then goes stale. In scenario B a list_changed notification arrives before the TTL would have expired, and the response goes stale immediately at the notification, leaving the remaining TTL unused.',
-      'A cached response stays fresh until its ttlMs runs out, but a relevant list_changed notification invalidates it immediately on arrival, even with time left on the clock. TTL and notifications are complementary, not competing.');
+    svg.appendChild(show(txt(150, 170, '新鲜', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.28));
+    svg.appendChild(show(grp([rct(230, 154, 270, 24, 'none', MUTE, { 'fill-opacity': 0.16 }), txt(365, 170, '过期', INK, { 'font-size': 12, 'text-anchor': 'middle' })]), D, 0.28));
+    svg.appendChild(show(grp([ln(310, 150, 310, 178, SOFT, DASH), txt(310, 196, '原 TTL 到期位置', MUTE, MID)]), D, 0.34));
+    card(host, D, svg, '缓存新鲜度', 'TTL 到期时失效，相关通知可以使它提前失效',
+      '两条时间线从相同 t_received 开始。场景 A 在 t_received 加 ttlMs 之前保持新鲜，随后过期；场景 B 提前收到 list_changed 通知，缓存立即过期，不再使用剩余 TTL。',
+      '缓存通常在 ttlMs 到期前保持新鲜，但相关 list_changed 通知一到达就立即使它失效，即使尚有剩余时间。TTL 和变更通知互为补充。');
   }
 
   function taskStateLifecycleFigure(host) {
@@ -1001,11 +1001,11 @@
     }
     svg.appendChild(spot(boxes[1][0], boxes[1][1], boxes[1][2], boxes[1][3], D, 0.04, 0.10));
     var edges = [
-      [6, 105, 'needs input', [[95, 185], [95, 71]], BP, 0.10, 0.20, 0],
+      [6, 105, '需要输入', [[95, 185], [95, 71]], BP, 0.10, 0.20, 0],
       [132, 155, 'tasks/update', [[118, 71], [118, 185]], BP, 0.26, 0.36, 1],
-      [262, 34, 'work finishes', [[183, 196], [230, 196], [230, 40], [377, 40]], BP, 0.42, 0.54, 2],
+      [262, 34, '工作完成', [[183, 196], [230, 196], [230, 40], [377, 40]], BP, 0.42, 0.54, 2],
       [262, 124, 'tasks/cancel', [[183, 210], [250, 210], [250, 130], [377, 130]], MUTE, 0.64, 0.72, -1],
-      [262, 216, 'protocol error', [[183, 222], [377, 222]], MUTE, 0.70, 0.78, -1]
+      [262, 216, '协议错误', [[183, 222], [377, 222]], MUTE, 0.70, 0.78, -1]
     ];
     for (i = 0; i < edges.length; i++) {
       e = edges[i];
@@ -1013,26 +1013,26 @@
       svg.appendChild(send(e[3], D, e[5], e[6], e[4]));
       if (e[7] >= 0) svg.appendChild(spot(boxes[e[7]][0], boxes[e[7]][1], boxes[e[7]][2], boxes[e[7]][3], D, e[6], e[6] + 0.06));
     }
-    card(host, D, svg, 'Task Status Lifecycle', 'working pauses at input_required until tasks/update resumes it, then ends in one terminal status',
-      'State diagram of an MCP task. Working moves to input_required when the server needs client input, and back to working after a tasks/update call. Working moves to completed when the work finishes, to cancelled after tasks/cancel, or to failed on a protocol error. Completed, cancelled, and failed are terminal and shown with a dashed border.',
-      'Every tasks/get poll repeats a working snapshot until a terminal status arrives; that self-loop is not drawn. A cancel or a protocol error can also end a task directly from input_required. SEP-2663 inlines the completed result and the failed error into this same tasks/get response; there is no separate tasks/result call.');
+    card(host, D, svg, '任务状态生命周期', 'working 可暂停为 input_required，经 tasks/update 恢复，最终进入终态',
+      'MCP 任务状态图：服务器需要输入时，working 变为 input_required；tasks/update 提交答案后恢复 working。工作完成进入 completed，取消进入 cancelled，协议错误进入 failed；三个终态使用虚线边框。',
+      'tasks/get 在终态前持续返回任务快照，图中省略重复轮询的自环。任务也可从 input_required 直接取消或失败。SEP-2663 将最终结果与错误内嵌到同一个 tasks/get 响应，不再单独调用 tasks/result。');
   }
 
   function trustZonesFigure(host) {
     var D = 7;
     var svg = stage(560, 230);
-    svg.appendChild(txt(91, 18, 'trusted zone', MUTE, MID));
-    svg.appendChild(txt(380, 18, 'untrusted zone', MUTE, MID));
+    svg.appendChild(txt(91, 18, '可信区域', MUTE, MID));
+    svg.appendChild(txt(380, 18, '不可信区域', MUTE, MID));
     svg.appendChild(pth('M8 26L174 26L174 206L8 206Z', RULE, DASH));
     svg.appendChild(ln(190, 26, 190, 206, RULE, DASH));
-    svg.appendChild(txt(196, 34, 'trust boundary', MUTE));
-    svg.appendChild(box(20, 40, 140, 36, 'host', 'the user\'s app'));
-    svg.appendChild(box(20, 88, 140, 36, 'client', 'one per server'));
-    svg.appendChild(box(230, 94, 110, 36, 'server', 'third party'));
-    svg.appendChild(box(390, 94, 140, 36, 'upstream systems', 'once removed'));
-    svg.appendChild(box(20, 156, 140, 40, 'model', 'sees labeled data'));
+    svg.appendChild(txt(196, 34, '信任边界', MUTE));
+    svg.appendChild(box(20, 40, 140, 36, '宿主', '用户的应用'));
+    svg.appendChild(box(20, 88, 140, 36, '客户端', '每台服务器一个'));
+    svg.appendChild(box(230, 94, 110, 36, '服务器', '第三方'));
+    svg.appendChild(box(390, 94, 140, 36, '上游系统', '间接访问'));
+    svg.appendChild(box(20, 156, 140, 40, '模型', '读取带来源标记的数据'));
     svg.appendChild(pth('M190 90L206 108L190 126L174 108Z', BP, { fill: SURF, 'stroke-width': 2 }));
-    svg.appendChild(txt(195, 142, 'trust filter', MUTE, MID));
+    svg.appendChild(txt(195, 142, '信任过滤', MUTE, MID));
     svg.appendChild(send([[90, 76], [90, 88]], D, 0.03, 0.13, BP));
     svg.appendChild(send([[160, 98], [230, 98]], D, 0.15, 0.25, BP));
     svg.appendChild(send([[340, 112], [390, 112]], D, 0.31, 0.41, MUTE, DASH));
@@ -1042,23 +1042,23 @@
     svg.appendChild(packet(route([[190, 118], [160, 118]]), D, 0.63, 0.75, BP));
     svg.appendChild(send([[90, 124], [90, 156]], D, 0.77, 0.85, BP));
     svg.appendChild(spot(20, 156, 140, 40, D, 0.85, 0.89, BP));
-    card(host, D, svg, 'Trust Zones in an MCP Exchange', 'host and client trusted, server and upstream untrusted, the model reads only labeled content',
-      'Host, client, and model sit inside a trusted zone on the left, connected by short arrows. A dashed trust boundary separates them from the server zone on the right. A request crosses the boundary to the server. Content returning from the server crosses back through a trust filter marked untrusted before the model reads it. The server connects onward to upstream systems that the client never sees directly.',
-      'The host and the client it owns sit with the model inside one trust domain. A request crosses the dashed boundary to reach the server; whatever the server returns crosses back through the trust filter, marked untrusted, before the model reads it. The server may reach further upstream systems that the client never observes directly.');
+    card(host, D, svg, 'MCP 交互中的信任区域', '宿主与客户端可信，服务器及上游默认不可信，模型读取带来源标记的内容',
+      '左侧可信区域包含宿主、客户端和模型，以短箭头连接。虚线边界将它们与右侧服务器隔开。请求跨边界发送，响应返回时经过信任过滤并标注不可信，再进入模型。服务器可进一步调用客户端无法直接观察的上游。',
+      '宿主及其客户端与模型位于同一信任域。请求跨虚线到达服务器；返回内容通过信任过滤器，在模型读取前标为不可信。服务器还可能访问客户端无法直接观察的上游系统。');
   }
 
   function oauthFlowFigure(host) {
     var D = 8;
     var svg = stage(560, 228);
     [
-      [46, '1. tools/call with no token', 'mcp server', 'tools/call, no Authorization header', MUTE, DASH, '401 + WWW-Authenticate: resource_metadata=...', ERR, false, 0.04],
-      [122, '2. discover, PKCE, authorize', 'auth server', 'PRM + AS metadata + S256 challenge + resource + state', BP, null, 'code + iss checked against the recorded issuer', BP, false, 0.32],
-      [198, '3. retry with a bearer token', 'mcp server', 'tools/call, Authorization: Bearer <token>', BP, null, '200, resultType complete (audience validated)', BP, true, 0.58]
+      [46, '1. tools/call 未带令牌', 'MCP 服务器', 'tools/call，未带 Authorization', MUTE, DASH, '401 + WWW-Authenticate: resource_metadata=...', ERR, false, 0.04],
+      [122, '2. 发现、PKCE 与授权', '授权服务器', '资源与授权元数据 + S256 + resource + state', BP, null, '核对 code 与 iss，匹配已记录签发者', BP, false, 0.32],
+      [198, '3. 携 bearer 令牌重试', 'MCP 服务器', 'tools/call, Authorization: Bearer <token>', BP, null, '200，resultType complete（受众已验证）', BP, true, 0.58]
     ].forEach(function (lane) {
       var y = lane[0];
       var a = lane[9];
       svg.appendChild(txt(16, y - 22, lane[1], INK, { 'font-size': 12, 'font-weight': 700 }));
-      svg.appendChild(box(16, y - 12, 84, 24, 'client'));
+      svg.appendChild(box(16, y - 12, 84, 24, '客户端'));
       svg.appendChild(box(460, y - 12, 84, 24, lane[2]));
       svg.appendChild(show(txt(280, y - 8, lane[3], SOFT, MID), D, a));
       svg.appendChild(send([[100, y], [460, y]], D, a, a + 0.09, lane[4], lane[5]));
@@ -1066,19 +1066,19 @@
       svg.appendChild(packet(route([[460, y], [100, y]]), D, a + 0.11, a + 0.2, lane[7]));
       if (lane[8]) svg.appendChild(spot(458, y - 14, 88, 28, D, a + 0.2, a + 0.26, BP));
     });
-    card(host, D, svg, 'Authorizing an MCP Request', 'a 401, a round trip to the authorization server, then a bearer-authenticated retry',
-      'Three lanes. Top: the client calls tools/call with no token and the server replies HTTP 401 with a WWW-Authenticate header naming the Protected Resource Metadata URL, no JSON-RPC body. Middle: the client discovers Protected Resource Metadata and authorization server metadata, generates a PKCE S256 pair, and the authorization server returns a code and an iss value the client checks against what it recorded. Bottom: the client retries the same tools/call with an Authorization Bearer header and the server returns a complete result after validating the token audience.',
-      'Rejection happens at the HTTP layer with no JSON-RPC body. The middle lane resolves entirely outside the MCP wire: Protected Resource Metadata, authorization server metadata, PKCE, and an iss check the client applies itself. Only the retried tools/call, now carrying a bearer token whose audience matches this server, reaches the tool.');
+    card(host, D, svg, 'MCP 请求授权', '收到 401 后访问授权服务器，再携 bearer 令牌重试',
+      '三条通道：上方无令牌 tools/call 被 HTTP 401 拒绝，WWW-Authenticate 指出资源元数据地址，无 JSON-RPC 正文。中间发现资源和授权服务器元数据，生成 PKCE S256，并核对返回的授权码与 iss。下方携带 bearer 令牌重试，受众验证通过后返回 complete。',
+      '拒绝发生在 HTTP 层，没有 JSON-RPC 正文。中间的资源元数据、授权服务器发现、PKCE 与 iss 检查都在 MCP 报文之外完成。只有携带面向本服务器有效令牌的重试，才会到达工具处理器。');
   }
 
   function registrationPathsFigure(host) {
     var D = 8;
     var svg = stage(560, 300);
     var steps = [
-      ['1', 'Pre-registered credentials', 'client id already on file', false],
-      ['2', 'Client ID Metadata Document', 'AS advertises CIMD support', false],
-      ['3', 'Dynamic Client Registration', 'deprecated fallback via DCR', true],
-      ['4', 'Ask the user', 'no automated path available', false]
+      ['1', '预注册凭据', '已有保存的 client id', false],
+      ['2', '客户端 ID 元数据文档', '授权服务器声明支持 CIMD', false],
+      ['3', '动态客户端注册', '已弃用的 DCR 回退', true],
+      ['4', '询问用户', '没有可用自动注册路径', false]
     ];
     var rowH = 54, gapY = 16, top = 18, colX = 8, colW = 300, midX = colX + colW / 2;
     var seq = [0.04, 0.2, 0.36, 0.52];
@@ -1094,23 +1094,23 @@
         var y2 = y1 + gapY - 4;
         var a = seq[i] + 0.08;
         svg.appendChild(send([[midX, y1], [midX, y2]], D, a, seq[i + 1] - 0.02, MUTE));
-        svg.appendChild(show(txt(midX + 10, y1 + gapY / 2 + 4, 'if unavailable', SOFT), D, a));
+        svg.appendChild(show(txt(midX + 10, y1 + gapY / 2 + 4, '不可用时', SOFT), D, a));
       }
     });
     var panelX = colX + colW + 18;
     var panelW = 560 - panelX - 8;
     var panelH = steps.length * (rowH + gapY) - gapY;
     svg.appendChild(rct(panelX, top, panelW, panelH, RULE, SURF));
-    svg.appendChild(txt(panelX + 12, top + 22, 'a CIMD checked like this', INK, BOLD));
-    var checklist = ['client_id equals the URL', 'https scheme with a path', 'redirect_uris validated', 'kept keyed by issuer'];
+    svg.appendChild(txt(panelX + 12, top + 22, 'CIMD 检查项', INK, BOLD));
+    var checklist = ['client_id 与 URL 相同', 'HTTPS 且包含路径', '校验 redirect_uris', '按 issuer 保存'];
     checklist.forEach(function (item, i) {
       var cy = top + 46 + i * 46;
       var a = 0.6 + i * 0.06;
       svg.appendChild(pop([svgEl('circle', { cx: panelX + 18, cy: cy, r: 5, fill: BP }), txt(panelX + 32, cy + 4, item, MUTE)], panelX + 18, cy, D, a));
     });
-    card(host, D, svg, 'Client Registration Paths', 'priority order for a client an authorization server has never met',
-      'A four step priority ladder: pre-registered credentials, Client ID Metadata Document, Dynamic Client Registration marked deprecated, and asking the user, each tried in order when the one above is unavailable. Beside it, a checklist of what an authorization server verifies in a Client ID Metadata Document and why credentials are kept per issuer.',
-      'A client tries each path in order and stops at the first one available: pre-registered credentials, then a Client ID Metadata Document if the authorization server advertises it, then Dynamic Client Registration as a deprecated fallback, then asking the user. Credentials from any path are kept keyed by the issuing authorization server and are never reused against a different one.');
+    card(host, D, svg, '客户端注册路径', '客户端与授权服务器尚无既有关系时，按优先级选择',
+      '四层优先级：预注册凭据、客户端 ID 元数据文档、标为已弃用的动态客户端注册，以及询问用户。只有上层不可用时才尝试下一层。右侧列出 CIMD 校验内容，以及凭据按签发者保存的原则。',
+      '客户端依次尝试并采用首个可用路径：预注册信息、授权服务器声明支持的 CIMD、已弃用 DCR 回退，最后询问用户。凭据按签发它们的授权服务器保存，不能向其他签发者复用。');
   }
 
   function consentGatesFigure(host) {
@@ -1118,32 +1118,32 @@
     var svg = stage(560, 210);
     var loop1 = 'M172 80 C150 132 245 132 222 80';
     var loop2 = 'M334 80 C310 132 410 132 386 80';
-    svg.appendChild(grp([rct(8, 40, 96, 40), txt(14, 57, 'tools/call'), txt(14, 72, 'client sends', MUTE)]));
-    svg.appendChild(box(140, 40, 112, 40, 'scope check', '403 if short'));
-    svg.appendChild(box(304, 40, 112, 40, 'consent check', 'input_required'));
+    svg.appendChild(grp([rct(8, 40, 96, 40), txt(14, 57, 'tools/call'), txt(14, 72, '客户端发送', MUTE)]));
+    svg.appendChild(box(140, 40, 112, 40, '权限检查', '不足返回 403'));
+    svg.appendChild(box(304, 40, 112, 40, '同意检查', 'input_required'));
     svg.appendChild(pth(loop1, MUTE, DASH));
     svg.appendChild(pth(loop2, MUTE, DASH));
     svg.appendChild(send([[104, 60], [138, 60]], D, 0.03, 0.11, BP));
     svg.appendChild(spot(140, 40, 112, 40, D, 0.13, 0.2, BP));
-    svg.appendChild(show(txt(137, 150, '403: union + retry', SOFT), D, 0.22));
+    svg.appendChild(show(txt(137, 150, '403：取并集后重试', SOFT), D, 0.22));
     svg.appendChild(packet(loop1, D, 0.22, 0.34, MUTE));
     svg.appendChild(send([[252, 60], [302, 60]], D, 0.37, 0.45, BP));
-    svg.appendChild(show(txt(278, 32, 'scope ok', SOFT, { 'text-anchor': 'middle' }), D, 0.37));
+    svg.appendChild(show(txt(278, 32, '权限满足', SOFT, { 'text-anchor': 'middle' }), D, 0.37));
     svg.appendChild(spot(304, 40, 112, 40, D, 0.47, 0.54, BP));
-    svg.appendChild(show(txt(273, 150, 'no consent: elicit, retry', SOFT), D, 0.57));
+    svg.appendChild(show(txt(273, 150, '未同意：征询后重试', SOFT), D, 0.57));
     svg.appendChild(packet(loop2, D, 0.57, 0.69, MUTE));
     svg.appendChild(send([[416, 60], [438, 60]], D, 0.71, 0.79, BP));
-    svg.appendChild(show(txt(428, 32, 'consent ok', SOFT, { 'text-anchor': 'middle' }), D, 0.71));
-    svg.appendChild(pop([box(440, 40, 104, 40, 'tool runs', 'isError: false')], 492, 60, D, 0.8));
-    card(host, D, svg, 'Consent and Least Privilege', 'one tools/call, two independent gates before it runs',
-      'A client tools/call first meets a scope check. Insufficient scope returns HTTP 403 and the client retries with the union of its old and challenged scopes. Once scope is sufficient the call meets a consent check. If consent is required the server returns input_required and the client retries after an elicitation round trip. Only then does the tool run.',
-      'A tools/call meets the scope gate first: insufficient scope comes back as HTTP 403, and the client retries with the union of its old and newly challenged scopes, capped at a few attempts. Only once scope clears does the call meet the consent gate: a tool needing approval comes back input_required, and the client retries after an elicitation round trip. Either gate can turn a call away on its own.');
+    svg.appendChild(show(txt(428, 32, '已同意', SOFT, { 'text-anchor': 'middle' }), D, 0.71));
+    svg.appendChild(pop([box(440, 40, 104, 40, '执行工具', 'isError: false')], 492, 60, D, 0.8));
+    card(host, D, svg, '同意授权与最小权限', '一次 tools/call 在执行前经过两道独立门禁',
+      'tools/call 首先接受权限范围检查。不足时返回 HTTP 403，客户端取已有与新要求范围的并集后重试。权限满足后再检查同意；需要批准时返回 input_required，收集用户答案后重试，最终才执行工具。',
+      '先检查权限范围：不足时返回 HTTP 403，客户端对已有及新增要求取并集，并在有界次数内重新授权。通过后再检查用户同意，需要批准的调用通过 input_required 与信息征询往返完成。两道门禁都能独立阻止操作。');
   }
 
   function attackSurfaceFigure(host) {
     var D = 8;
     var svg = stage(560, 300);
-    var threats = ['poisoned description', 'rug pull', 'tool shadowing', 'token passthrough', 'requestState tamper', 'network $ref (SSRF)', 'DNS rebinding', 'supply chain drift'];
+    var threats = ['描述投毒', '获批后篡改', '工具遮蔽', '令牌透传', 'requestState 篡改', '网络 $ref（SSRF）', 'DNS 重绑定', '供应链漂移'];
     var cx = 280, cy = 150, r = 128;
     var spokes = threats.map(function (label, i) {
       var angle = (Math.PI * 2 * i) / threats.length - Math.PI / 2;
@@ -1155,8 +1155,8 @@
     ring.appendChild(anim('opacity', '0.15;0.45;0.15', D));
     svg.appendChild(ring);
     svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 56, fill: BG, stroke: BP, 'stroke-width': 1.6 }));
-    svg.appendChild(txt(cx, cy - 4, 'gateway', INK, { 'text-anchor': 'middle', 'font-weight': 600 }));
-    svg.appendChild(txt(cx, cy + 12, 'pin . scan . limit', SOFT, { 'text-anchor': 'middle', 'font-size': 10 }));
+    svg.appendChild(txt(cx, cy - 4, '网关', INK, { 'text-anchor': 'middle', 'font-weight': 600 }));
+    svg.appendChild(txt(cx, cy + 12, '固定 · 扫描 · 限制', SOFT, { 'text-anchor': 'middle', 'font-size': 10 }));
     threats.forEach(function (label, i) {
       var p = spokes[i];
       var a = 0.04 + i * 0.075;
@@ -1164,25 +1164,25 @@
       svg.appendChild(pop([rct(p[0] - 70, p[1] - 12, 140, 24, RULE, SURF, { rx: 3 }), txt(p[0] - 60, p[1] + 4, label, INK, { 'font-size': 10 })], p[0], p[1], D, a));
     });
     svg.appendChild(spot(cx - 64, cy - 64, 128, 128, D, 0.68, 0.78, BP, { rx: 64 }));
-    card(host, D, svg, 'Attack Surface Around a Tool Call', 'eight threats a gateway still faces after consent and OAuth are both correct',
-      'A central gateway node surrounded by eight labeled threats: poisoned description, rug pull, tool shadowing, token passthrough, requestState tamper, network dollar-ref SSRF, DNS rebinding, and supply chain drift, each connected to the gateway by a spoke.',
-      'Each spoke names one threat this lesson covers. The gateway at the center holds the controls that answer them: definition pinning and quarantine for rug pulls, an injection scanner for poisoned descriptions, server-qualified names against shadowing, audience validation against passthrough, integrity-protected state, a refusal to auto-dereference network references, and admission pinning against supply chain drift, so no single control has to catch everything alone.');
+    card(host, D, svg, '工具调用周围的攻击面', '即使同意门禁与 OAuth 正确，网关仍需应对八类威胁',
+      '网关位于中心，周围八个节点分别表示投毒描述、获批后篡改、工具遮蔽、令牌透传、requestState 篡改、网络引用 SSRF、DNS 重绑定和供应链漂移，各自以连线连接中心。',
+      '各连线代表一种威胁。对应控制包括定义固定与隔离、注入扫描、服务器限定名称、令牌受众与独立上游凭据、状态完整性保护、受限网络引用获取和供应链准入固定。需要叠加控制，不能要求单一机制识别所有问题。');
   }
 
   function tracePropagationFigure(host) {
     var D = 7;
     var svg = stage(560, 170);
-    [[8, 'client'], [234, 'ops-desk'], [460, 'cred-vault']].forEach(function (b) {
+    [[8, '客户端'], [234, 'ops-desk'], [460, 'cred-vault']].forEach(function (b) {
       svg.appendChild(grp([rct(b[0], 20, 92, 34), txt(b[0] + 46, 41, b[1], INK, MID)]));
     });
-    svg.appendChild(txt(280, 104, 'own audit log', MUTE, MID));
-    svg.appendChild(txt(506, 104, 'own audit log', MUTE, MID));
+    svg.appendChild(txt(280, 104, '独立审计日志', MUTE, MID));
+    svg.appendChild(txt(506, 104, '独立审计日志', MUTE, MID));
     svg.appendChild(send([[100, 37], [234, 37]], D, 0.03, 0.12, BP));
-    svg.appendChild(show(txt(167, 64, 'trace a1e4c9d0', MUTE, MID), D, 0.14));
-    svg.appendChild(show(txt(167, 78, 'span 5f2b8e13', MUTE, MID), D, 0.14));
+    svg.appendChild(show(txt(167, 64, '追踪 a1e4c9d0', MUTE, MID), D, 0.14));
+    svg.appendChild(show(txt(167, 78, '跨度 5f2b8e13', MUTE, MID), D, 0.14));
     svg.appendChild(send([[326, 37], [460, 37]], D, 0.24, 0.33, BP));
-    svg.appendChild(show(txt(393, 64, 'trace a1e4c9d0', MUTE, MID), D, 0.35));
-    svg.appendChild(show(txt(393, 78, 'span d40a7c66', MUTE, MID), D, 0.35));
+    svg.appendChild(show(txt(393, 64, '追踪 a1e4c9d0', MUTE, MID), D, 0.35));
+    svg.appendChild(show(txt(393, 78, '跨度 d40a7c66', MUTE, MID), D, 0.35));
     var chainX = [[245, 471], [273, 499], [301, 527]];
     chainX.forEach(function (pair, k) {
       var a = 0.48 + k * 0.08;
@@ -1193,19 +1193,19 @@
         svg.appendChild(show(ln(chainX[k - 1][1] + 14, 119, pair[1], 119, BP), D, a));
       }
     });
-    svg.appendChild(show(txt(393, 152, 'same trace id above, its own hash chain below', MUTE, MID), D, 0.74));
-    card(host, D, svg, 'Trace Propagation and the Audit Chain', 'one trace id, three programs, two independent logs',
-      'A client calls ops-desk, which calls credential-vault. Both arrows carry the same trace id and a different span id per hop. Below ops-desk and credential-vault, two separate three-entry hash chains represent each server keeping its own independent audit log.',
-      'The trace id stays constant across both hops while each arrow mints its own span id. ops-desk and credential-vault each keep an independent, hash-chained audit log: neither log reads or writes the other’s entries, so the only thing that ties one server’s entry to the other’s is a shared trace id, never a shared request id.');
+    svg.appendChild(show(txt(393, 152, '共享追踪 ID，各自维护哈希链', MUTE, MID), D, 0.74));
+    card(host, D, svg, '追踪传播与审计链', '同一追踪 ID，三个程序，两份独立日志',
+      '客户端调用 ops-desk，再由其调用 credential-vault。两跳共享追踪 ID，跨度 ID 分别生成。两台服务器下方的三条目哈希链表示各自独立维护审计日志。',
+      '追踪 ID 贯穿两跳，每跳使用新的跨度 ID。ops-desk 与 credential-vault 各自保存独立哈希链，不读写对方条目；共享追踪 ID 将两份日志关联，请求 ID 无须相同。整链防重写仍需外部可信检查点。');
   }
 
   function rolesMapFigure(host) {
     var D = 7;
     var svg = stage(560, 200);
     var panels = [
-      ['stdio', 8, [['author: discover', false], ['operator: env creds', true], ['user: can deny call', false]]],
-      ['http, no gateway', 196, [['author: PRM, origin', true], ['client: RFC 8707', false], ['governance: tokens', false]]],
-      ['gateway-fronted', 384, [['operator: origin', true], ['author: keeps PRM', false], ['governance: tokens', false]]]
+      ['stdio', 8, [['作者：发现', false], ['运营：环境凭据', true], ['用户：可拒绝调用', false]]],
+      ['HTTP，无网关', 196, [['作者：PRM、Origin', true], ['客户端：RFC 8707', false], ['治理：令牌', false]]],
+      ['网关前置', 384, [['运营：Origin', true], ['作者：保留 PRM', false], ['治理：令牌', false]]]
     ];
     var pw = 168, hh = 26, rh = 34, top = 30, bh = hh + 3 * rh + 10;
     var pulses = [];
@@ -1225,23 +1225,23 @@
     pulses.forEach(function (p, i) {
       svg.appendChild(spot(p[0], p[1], p[2], p[3], D, 0.4 + i * 0.14, 0.5 + i * 0.14, ERR));
     });
-    svg.appendChild(show(txt(8, 188, 'circle marks the owner; the flagged row is the requirement that changes owner', SOFT), D, 0.76));
-    card(host, D, svg, 'Roles Map', 'the same MUST, three deployments, two different owners',
-      'Three panels: stdio, plain HTTP with no gateway, and a gateway-fronted deployment. Each panel names which role owns a sample of that shape\'s MUST and SHOULD requirements. The origin validation requirement is flagged in both HTTP panels: the server author owns it under plain HTTP, but ownership moves to the platform or gateway operator once a gateway sits in front of the server.',
-      'Adoption changes who signs up for a MUST, not whether it still applies. Origin validation is a server MUST in every HTTP-reachable deployment; plain HTTP leaves it with the server author, and a gateway-fronted deployment moves it to the platform or gateway operator who terminates the connection first.');
+    svg.appendChild(show(txt(8, 188, '圆点标示负责角色；感叹号所在行的负责人随部署改变', SOFT), D, 0.76));
+    card(host, D, svg, '角色责任图', '同一 MUST，三种部署，不同负责人',
+      '三个面板分别为 stdio、无网关的直接 HTTP 和网关前置部署。各面板展示相应要求的负责角色。Origin 校验在直接 HTTP 下由服务器作者承担，前置网关后转给首先终止连接的平台或网关运营者。',
+      '部署方式改变由谁承担 MUST，要求本身仍然适用。每个 HTTP 可访问部署都需要 Origin 校验：直接 HTTP 由服务器作者负责，网关前置时由首先终止连接的平台或网关运营者负责。');
   }
 
   function useCaseMatrixFigure(host) {
     var D = 7;
     var svg = stage(560, 254);
-    var header = ['use case', 'primitive', 'transport', 'extension'];
+    var header = ['用例', '原语', '传输', '扩展'];
     var rows = [
-      ['developer tools', 'tool', 'stdio', 'none'],
-      ['data access', 'resource', 'http', 'none'],
-      ['long job', 'tool', 'http', 'tasks'],
-      ['interactive UI', 'tool', 'http', 'ui'],
-      ['reusable flow', 'prompt', 'http', 'skills'],
-      ['M2M sync', 'tool', 'http', 'auth-cc']
+      ['开发工具', '工具', 'stdio', '无'],
+      ['数据访问', '资源', 'http', '无'],
+      ['长任务', '工具', 'http', 'tasks'],
+      ['交互 UI', '工具', 'http', 'ui'],
+      ['可复用流程', '提示词', 'http', 'skills'],
+      ['机器间同步', '工具', 'http', 'auth-cc']
     ];
     var colX = [8, 168, 296, 424];
     var rowH = 28, headerH = 28, top = 20;
@@ -1259,17 +1259,17 @@
       row.forEach(function (cell, c) { kids.push(txt(colX[c] + 8, rowY + 19, cell, c === 0 ? INK : MUTE)); });
       svg.appendChild(show(grp(kids), D, a));
     });
-    svg.appendChild(show(grp([txt(8, 234, 'http stands for streamable-http;', SOFT), txt(8, 248, 'auth-cc stands for the OAuth client credentials extension', SOFT)]), D, 0.82));
-    card(host, D, svg, 'Operational Use Case Matrix', 'six scenarios, four questions each',
-      'A table of six operational use cases (developer tools, data access, long job, interactive UI, reusable flow, machine to machine sync) against the MCP primitive, transport, and extension each one recommends. Developer tools takes a tool over stdio with no extension. Data access takes a resource over HTTP. A long job takes a tool with the tasks extension. An interactive UI takes a tool with the MCP Apps ui extension. A reusable flow takes a prompt with the skills extension. Machine to machine sync takes a tool with the OAuth client credentials extension.',
-      'Four questions, who initiates the call, how sensitive is the data, how long does it run, and does it need an interactive surface, pick the primitive, the transport, the auth path, and the extension for each use case in this lesson\'s catalog.');
+    svg.appendChild(show(grp([txt(8, 234, 'http 代表 streamable-http；', SOFT), txt(8, 248, 'auth-cc 代表 OAuth 客户端凭据扩展', SOFT)]), D, 0.82));
+    card(host, D, svg, '实际用例矩阵', '六个场景，各回答四个问题',
+      '六类用例按原语、传输和扩展列出推荐方案：开发工具采用 stdio 工具；数据访问采用 HTTP 资源；长任务采用 tasks；交互界面采用 MCP Apps ui；可复用流程采用提示词与 skills；机器间同步采用 OAuth 客户端凭据扩展。',
+      '谁发起调用、数据多敏感、执行多久、是否需要交互界面，这四个问题共同决定原语、传输、授权路径和扩展。表中 HTTP 代表 Streamable HTTP，auth-cc 代表客户端凭据授权扩展。');
   }
 
   function extensionNegotiationFigure(host) {
     var D = 8;
     var svg = stage(560, 248);
-    svg.appendChild(txt(16, 26, 'client _meta declares', INK, { 'font-size': 12, 'font-weight': 700 }));
-    svg.appendChild(txt(304, 26, 'server capabilities declares', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 26, '客户端 _meta 声明', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(304, 26, '服务器 capabilities 声明', INK, { 'font-size': 12, 'font-weight': 700 }));
     svg.appendChild(rct(16, 34, 240, 70, RULE, 'none'));
     svg.appendChild(rct(304, 34, 240, 70, RULE, 'none'));
     var chips = [
@@ -1286,82 +1286,82 @@
     svg.appendChild(spot(312, 42, 224, 24, D, 0.27, 0.37));
     svg.appendChild(send([[136, 104], [270, 132]], D, 0.4, 0.5));
     svg.appendChild(send([[424, 104], [290, 132]], D, 0.44, 0.54));
-    svg.appendChild(pop([rct(150, 132, 260, 28, BP, SURF, { 'stroke-width': 1.4 }), txt(160, 150, 'active: com.example/priority-routing')], 280, 146, D, 0.56));
+    svg.appendChild(pop([rct(150, 132, 260, 28, BP, SURF, { 'stroke-width': 1.4 }), txt(160, 150, '启用：com.example/priority-routing')], 280, 146, D, 0.56));
     svg.appendChild(send([[26, 54], [10, 54], [10, 118]], D, 0.65, 0.69, MUTE, DASH, null));
     svg.appendChild(send([[424, 90], [464, 118]], D, 0.68, 0.72, MUTE, DASH, null));
     var legend = [
-      [BP, 'none', null, 176, 'both sides declare an optional extension: it activates, response is enhanced'],
-      [SURF, MUTE, DASH, 198, 'only one side declares it: the call falls back to core behavior'],
-      [INK, 'none', null, 220, 'required but not mutually active: the call is rejected, -32021']
+      [BP, 'none', null, 176, '双方声明可选扩展：启用增强行为'],
+      [SURF, MUTE, DASH, 198, '仅一侧声明：回退核心行为'],
+      [INK, 'none', null, 220, '必需扩展未共同启用：拒绝，-32021']
     ];
     legend.forEach(function (le, i) {
       var sw = rct(16, le[3], 12, 12, le[1], le[0], le[2]);
       svg.appendChild(show(grp([sw, txt(36, le[3] + 10, le[4], SOFT)]), D, 0.73 + i * 0.03));
     });
-    card(host, D, svg, 'The Extensions Framework', 'per-request negotiation, then activate, fall back, or reject',
-      'Two boxes show what the client declares in its per-request clientCapabilities.extensions and what the server declares in its server/discover capabilities.extensions. A solid line converges the identifier present in both into an active box; dashed lines show identifiers only one side declared. Below, three outcomes: both sides declaring an optional extension gives an enhanced response, only one side declaring it gives a core fallback, and a required extension that is not mutually active is rejected with -32021.',
-      'The client declares extensions in _meta[\'io.modelcontextprotocol/clientCapabilities\'].extensions on every request; the server declares its own in server/discover capabilities.extensions. Only an identifier both sides name becomes active. An unmatched optional extension falls back to core behavior; an unmatched mandatory extension gets MissingRequiredClientCapability, -32021, naming what was needed.');
+    card(host, D, svg, '扩展框架', '每请求协商，再决定启用、回退或拒绝',
+      '左框为客户端当前 clientCapabilities.extensions 声明，右框为服务器发现结果的 capabilities.extensions。双方共有的标识汇入有效集合；仅一侧声明的标识不启用。可选扩展匹配则增强，不匹配则回退；必需扩展缺失则返回 -32021。',
+      '客户端通过每个请求的 _meta 中 clientCapabilities.extensions 声明扩展，服务器通过 server/discover 的 capabilities.extensions 公布支持。只有双方同名支持才启用；可选项不匹配则回退核心，必需项缺失则以 -32021 指出所需能力。');
   }
 
   function appSandboxFigure(host) {
     var D = 9;
     var svg = stage(560, 260);
-    svg.appendChild(txt(10, 16, 'negotiate the ui extension per request, then review before rendering', MUTE));
-    svg.appendChild(box(8, 92, 84, 56, 'server', 'tool + ui'));
-    svg.appendChild(box(126, 92, 104, 56, 'review', 'mime + csp'));
-    svg.appendChild(box(426, 92, 110, 56, 'consent', 'tool call'));
+    svg.appendChild(txt(10, 16, '逐请求协商 UI 扩展，渲染前审阅资源', MUTE));
+    svg.appendChild(box(8, 92, 84, 56, '服务器', '工具 + UI'));
+    svg.appendChild(box(126, 92, 104, 56, '审阅', 'MIME + CSP'));
+    svg.appendChild(box(426, 92, 110, 56, '同意', '工具调用'));
     svg.appendChild(send([[92, 120], [126, 120]], D, 0.03, 0.11));
     svg.appendChild(show(txt(40, 84, 'resources/read', MUTE), D, 0.03));
     svg.appendChild(spot(124, 90, 108, 60, D, 0.11, 0.18));
     svg.appendChild(send([[230, 120], [270, 120]], D, 0.2, 0.28));
-    svg.appendChild(show(txt(200, 84, 'review passes', MUTE), D, 0.2));
-    svg.appendChild(pop([box(270, 92, 120, 56, 'app view', 'in sandbox')], 330, 120, D, 0.28));
+    svg.appendChild(show(txt(200, 84, '审阅通过', MUTE), D, 0.2));
+    svg.appendChild(pop([box(270, 92, 120, 56, '应用视图', '沙箱内')], 330, 120, D, 0.28));
     svg.appendChild(send([[390, 120], [426, 120]], D, 0.37, 0.45));
-    svg.appendChild(show(txt(355, 84, 'app requests call', MUTE), D, 0.37));
+    svg.appendChild(show(txt(355, 84, '应用请求调用', MUTE), D, 0.37));
     svg.appendChild(spot(424, 90, 114, 60, D, 0.45, 0.52));
     svg.appendChild(send([[481, 148], [481, 240], [50, 240], [50, 148]], D, 0.55, 0.66));
-    svg.appendChild(show(txt(250, 232, 'tools/call, new id', MUTE), D, 0.55));
+    svg.appendChild(show(txt(250, 232, 'tools/call，新 ID', MUTE), D, 0.55));
     svg.appendChild(send([[178, 148], [178, 190]], D, 0.69, 0.76, MUTE));
-    svg.appendChild(show(txt(186, 172, 'reject', MUTE), D, 0.69));
-    svg.appendChild(pop([rct(128, 190, 100, 38, BP, SURF, DASH), txt(136, 206, 'fallback'), txt(136, 220, 'no ui ext', MUTE)], 178, 209, D, 0.76));
-    card(host, D, svg, 'Rendering an Interactive Interface', 'negotiate, review, then render or fall back',
-      'A tool\'s ui resource flows from the server through a host review of its mime type and CSP origins, either rendering inside a sandboxed iframe that requests further tool calls through a consent gate back to the server, or falling back to plain text when the extension is not declared or the review fails.',
-      'A tool\'s ui:// resource only becomes a sandboxed app after the host checks its mime type and CSP origins against its own allowlist; failing either check, or never declaring the extension at all, routes to the same text fallback every tool already returns. An app-initiated tool call still crosses the host\'s consent gate before it reaches the server as an ordinary tools/call.');
+    svg.appendChild(show(txt(186, 172, '拒绝', MUTE), D, 0.69));
+    svg.appendChild(pop([rct(128, 190, 100, 38, BP, SURF, DASH), txt(136, 206, '文本回退'), txt(136, 220, '无 UI 扩展', MUTE)], 178, 209, D, 0.76));
+    card(host, D, svg, '渲染交互界面', '先协商和审阅，再渲染或回退',
+      '工具的 UI 资源从服务器进入宿主的 MIME 和 CSP 域审阅。通过后在沙箱 iframe 渲染，应用继续请求工具调用时经过同意门禁；未声明扩展或审阅失败则回退文本。',
+      '宿主核对 MIME，并将 CSP 域与自身允许列表比较，之后才把 ui:// 资源作为沙箱应用加载。检查失败或未声明扩展时回退普通文本。应用发起的工具调用还须满足可见性与同意要求，再作为普通 tools/call 送达服务器。');
   }
 
   function registryGatewayFigure(host) {
     var D = 8;
     var svg = stage(560, 320);
     function stat(b) { svg.appendChild(box(b[0], b[1], b[2], b[3], b[4], b[5], BP, SURF)); }
-    [[30, 20, 120, 44, 'Publisher', 'proves owner'], [200, 20, 150, 44, 'Registry', 'server.json'], [420, 20, 120, 44, 'Aggregator', 'polls hourly'],
-      [30, 104, 110, 44, 'Client', 'the caller'], [190, 104, 170, 44, 'Gateway', 'header = body?'], [410, 104, 120, 44, 'Backend', 'Tier 1 SDK']].forEach(stat);
-    svg.appendChild(txt(30, 78, 'public listings only; the registry is a preview', SOFT));
-    svg.appendChild(txt(30, 246, 'SDK conformance tiers, checked continuously', SOFT));
+    [[30, 20, 120, 44, '发布者', '证明所有权'], [200, 20, 150, 44, '注册目录', 'server.json'], [420, 20, 120, 44, '聚合器', '按小时轮询'],
+      [30, 104, 110, 44, '客户端', '调用方'], [190, 104, 170, 44, '网关', '头部 = 正文？'], [410, 104, 120, 44, '后端', 'Tier 1 SDK']].forEach(stat);
+    svg.appendChild(txt(30, 78, '固定资料：公开条目，目录处于预览阶段', SOFT));
+    svg.appendChild(txt(30, 246, 'SDK 符合性等级：持续检查', SOFT));
     svg.appendChild(send([[150, 42], [200, 42]], D, 0.03, 0.09, MUTE));
-    svg.appendChild(show(txt(148, 14, 'verified', SOFT), D, 0.03));
+    svg.appendChild(show(txt(148, 14, '已核验', SOFT), D, 0.03));
     svg.appendChild(send([[350, 42], [420, 42]], D, 0.11, 0.17, MUTE));
-    svg.appendChild(show(txt(358, 14, 'polled', SOFT), D, 0.11));
+    svg.appendChild(show(txt(358, 14, '已获取', SOFT), D, 0.11));
     svg.appendChild(send([[140, 126], [190, 126]], D, 0.22, 0.28, MUTE));
     svg.appendChild(spot(188, 102, 174, 48, D, 0.28, 0.34));
     svg.appendChild(send([[360, 126], [410, 126]], D, 0.36, 0.42));
-    svg.appendChild(show(txt(370, 118, 'match', SOFT), D, 0.36));
+    svg.appendChild(show(txt(370, 118, '匹配', SOFT), D, 0.36));
     svg.appendChild(send([[140, 126], [190, 126]], D, 0.47, 0.53, MUTE));
     svg.appendChild(send([[275, 148], [275, 180]], D, 0.55, 0.61, ERR));
-    svg.appendChild(show(txt(283, 172, 'mismatch', SOFT), D, 0.55));
-    svg.appendChild(pop([rct(190, 180, 170, 40, MUTE, SURF, DASH), txt(200, 198, '-32020', INK, BOLD), txt(200, 214, 'header != body', MUTE)], 275, 200, D, 0.61));
-    [[30, 'Tier 1', '100% conformance'], [210, 'Tier 2', '80% conformance'], [390, 'Tier 3', 'experimental']].forEach(function (t, i) {
+    svg.appendChild(show(txt(283, 172, '不匹配', SOFT), D, 0.55));
+    svg.appendChild(pop([rct(190, 180, 170, 40, MUTE, SURF, DASH), txt(200, 198, '-32020', INK, BOLD), txt(200, 214, '头部与正文不符', MUTE)], 275, 200, D, 0.61));
+    [[30, 'Tier 1', '100% 符合性'], [210, 'Tier 2', '80% 符合性'], [390, 'Tier 3', '实验性']].forEach(function (t, i) {
       svg.appendChild(pop([rct(t[0], 256, 160, 46), txt(t[0] + 10, 274, t[1], BP, BOLD), txt(t[0] + 10, 290, t[2], MUTE)], t[0] + 80, 279, D, 0.68 + i * 0.05));
     });
-    card(host, D, svg, 'Finding, Routing To, and Trusting a Server', 'registry admission, gateway header checks, and SDK tiers as three separate gates',
-      'A publisher proves namespace ownership before the registry admits a server.json entry, which an aggregator polls on its own schedule. Separately, a client request to a gateway is routed only after its Mcp-Method and Mcp-Name headers are checked against the request body: a match reaches a Tier 1 backend, a mismatch is rejected as error -32020 before any backend is touched. Below, three SDK conformance tier badges show the pass rate each tier requires, checked continuously rather than once.',
-      'A verified namespace gets a server.json into the registry, where only an aggregator reads it on its own schedule. That is unrelated to whether any one request later reaches a backend: a gateway checks Mcp-Method and Mcp-Name against the request body first, routes a match to the backend, and rejects a mismatch as -32020 before it goes further. An SDK tier badge is a third, independent fact, re-measured continuously rather than granted once.');
+    card(host, D, svg, '发现、路由与判断服务器', '目录准入、网关头部检查、SDK 等级分别判断',
+      '发布者先证明命名空间所有权，目录才接纳 server.json，再由聚合器按节奏读取。另一路径中，网关核对 Mcp-Method、Mcp-Name 与正文，一致才访问后端，不一致在进入后端前返回 -32020。下方列出持续测量的三个 SDK 符合性等级。',
+      '验证命名空间使 server.json 可以进入目录，但不保证每个请求都获准访问后端。网关独立核对请求头与正文，匹配后路由，不匹配则返回 -32020。SDK 等级又是独立的实现覆盖与维护信号，需要持续测量。');
   }
 
   function capstoneFlowFigure(host) {
     var D = 8;
     var svg = stage(560, 176);
-    var stages = [[4, 84, 'discover'], [96, 108, 'schema check'], [212, 116, 'MRTR consent'], [336, 92, 'task poll'], [436, 120, 'audited result']];
-    svg.appendChild(txt(4, 84, 'traceparent: one trace id end to end', MUTE));
+    var stages = [[4, 84, '发现'], [96, 108, '模式检查'], [212, 116, 'MRTR 同意'], [336, 92, '任务轮询'], [436, 120, '可审查结果']];
+    svg.appendChild(txt(4, 84, 'traceparent：同一追踪 ID 贯穿全程', MUTE));
     svg.appendChild(pth('M4 90L556 90', MUTE, DASH));
     svg.appendChild(packet(route([[4, 50], [556, 50]]), D, 0.03, 0.4));
     var arrivals = [0.058, 0.128, 0.208, 0.283, 0.36];
@@ -1373,17 +1373,17 @@
       svg.appendChild(spot(s[0] - 2, 26, s[1] + 4, 48, D, arrivals[i], arrivals[i] + 0.06));
       svg.appendChild(pop([svgEl('circle', { cx: cx, cy: 90, r: 3, fill: BP })], cx, 90, D, arrivals[i]));
     });
-    svg.appendChild(txt(4, 153, 'audit log:', MUTE));
+    svg.appendChild(txt(4, 153, '审计日志：', MUTE));
     var entries = [76, 118, 160, 202];
     entries.forEach(function (e, i) {
       if (i) svg.appendChild(show(arrow([[entries[i - 1] + 30, 149], [e, 149]]), D, 0.44 + i * 0.07));
       svg.appendChild(pop([rct(e, 134, 30, 30, BP, SURF, { rx: 3 }), txt(e + 8, 153, 'e' + (i + 1))], e + 15, 149, D, 0.44 + i * 0.07, 0.44 + i * 0.07 + 0.06));
     });
-    svg.appendChild(show(txt(240, 153, 'verify: ok', MUTE), D, 0.72));
-    svg.appendChild(pop([rct(330, 134, 226, 30, MUTE, 'none', DASH), txt(338, 153, 'OAuth: audience checked')], 443, 149, D, 0.78));
-    card(host, D, svg, 'Capstone Exchange', 'discovery through consent, a task, and an audited result',
-      'A capstone exchange: server discover feeds a schema check, an MRTR consent round trip, a task that is polled to completion, and an audited result. A dashed line beneath the pipeline shows one trace id propagated across every stage. Below that, a four entry hash chained audit log verifies, and a separate OAuth audience check gates one HTTP call.',
-      'One incident response exchange touches every domain at once: discovery with cache hints, a schema check that returns isError before it ever asks for consent, an MRTR round trip protected by an HMAC signed requestState, a task polled to completion, and a result. The same trace id threads every hop, an OAuth audience check gates the one HTTP call, and a hash chained audit log records the outcome of each step and still verifies at the end.');
+    svg.appendChild(show(txt(240, 153, '校验：通过', MUTE), D, 0.72));
+    svg.appendChild(pop([rct(330, 134, 226, 30, MUTE, 'none', DASH), txt(338, 153, 'OAuth：受众已检查')], 443, 149, D, 0.78));
+    card(host, D, svg, '综合实训交互', '从发现、同意和任务，到可审查的结果',
+      '一次综合交互经服务器发现、模式检查、MRTR 同意往返和任务轮询得到结果。下方虚线表示追踪 ID 跨阶段传播，四条目审计哈希链进行内部验证，独立 OAuth 受众检查约束其中一次 HTTP 调用。',
+      '一次模拟事故响应汇入多个领域：带缓存提示的发现，先返回 isError 的模式检查，HMAC 保护 requestState 的 MRTR 同意，以及任务轮询结果。共享追踪 ID 串联各跳，HTTP 调用检查 OAuth 受众，审计链记录部分决策并接受内部完整性检查；这些都不代替真实部署验收。');
   }
 
   LF.register({
