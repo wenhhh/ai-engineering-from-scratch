@@ -1,6 +1,6 @@
 ---
 id: flush-before-you-compare
-title: The knee that the prefix cache hid
+title: 被前缀缓存掩盖的延迟拐点
 card: inference-serving
 kind: debug
 level: 2
@@ -16,19 +16,19 @@ related: []
 updated: 2026-11-03
 ---
 
-Your first concurrency sweep on an L4 shows a first-token median of 0.3 s up to 16 users and 1.8 s at 32, so you set the production limit at 20 users per replica. A second sweep with a reset before each run puts the first token at 1.6 s already at 16 users. Which sweep do you trust, and why do the two disagree?
+在 L4 上做的第一轮并发扫描显示，16 个用户以内中位首词元时间只有 0.3 秒，到 32 个用户时才跳到 1.8 秒，于是你把生产单副本上限设成了 20 个用户。第二轮测试在每次运行前重置了缓存，结果 16 个用户时首词元时间就已经达到了 1.6 秒。你该相信哪一轮扫描，两轮结果又为什么互相矛盾？
 
 ## Short answer
 
-Trust the sweep with the reset. The first sweep kept one server for all the user counts and sent the same first prompts at every count with a fixed seed, so below 32 users many requests found their prompt in the prefix cache and skipped the prefill. With the reset the median first token rose at every step, about 0.65 s at 4 users, 1.0 s at 8 and 1.6 s at 16, and the P99 ITL jumped from about 70 ms at 8 users to 522 ms at 16, so the knee on this card sits between 8 and 16 users, not between 16 and 32.
+应该相信每次运行前重置过缓存的那一轮扫描。第一轮扫描全程共用同一台服务器，并用固定随机种子在每个并发档位发出同一批靠前的提示词，因此 32 个用户以下的许多请求都在前缀缓存里命中了提示词并跳过了预填充。重置缓存后，中位首词元时间随每档并发稳步上升：4 个用户约 0.65 秒，8 个用户约 1.0 秒，16 个用户约 1.6 秒，而 P99 ITL 也从 8 个用户的约 70 毫秒跳到 16 个用户的 522 毫秒，说明这张卡的真实拐点在 8 到 16 个用户之间，而不是 16 到 32 个用户之间。
 
 ## Full answer
 
-### How the cache inflated the first sweep
+### 缓存是如何虚增第一轮扫描成绩的
 
-The random dataset with a fixed seed sends the same prompts in every run. The first sweep ran all the user counts against one server, so each run found the prompts of the earlier runs in the cache. This was the table it produced, Qwen/Qwen3-8B on vLLM 0.31.0, three seeds per point:
+使用固定随机种子的 random 数据集每次都会发送完全相同的提示词。第一轮扫描把所有并发档位都打在同一台服务器上，导致后一档运行在缓存里直接命中了前一档留下的提示词。以下是那轮测试的结果（vLLM 0.31.0 运行 Qwen/Qwen3-8B，每个点跑三个种子）：
 
-| Users | Output tok/s | Median TTFT | Median TPOT | P99 ITL |
+| 用户数 | 输出词元/秒 | 中位 TTFT | 中位 TPOT | P99 ITL |
 |---|---|---|---|---|
 | 1 | 13.5 | 191 ms | 60.4 ms | 105 ms |
 | 8 | 112.8 | 253 ms | 65.8 ms | 67 ms |
@@ -36,50 +36,50 @@ The random dataset with a fixed seed sends the same prompts in every run. The fi
 | 32 | 275.1 | 1,800 ms | 101.8 ms | 613 ms |
 | 64 | 242.3 | 11,181 ms | 129.2 ms | 1,233 ms |
 
-The jump between 16 and 32 users looked like the knee. It was the throughput peak. A cached prompt skips its prefill, so its first token comes fast, and most requests below 32 users had that advantage.
+16 到 32 个用户之间的那次跃升看起来像拐点，其实只是吞吐量见顶的位置。命中缓存的提示词跳过了预填充，所以首词元来得飞快，而 32 个用户以下的大部分请求都占了这个便宜。
 
-### The flushed comparison
+### 清空缓存后的对比
 
-The same sweep at 900 MHz, the cache reset ahead of every run, against an unflushed run of the same session:
+在同一轮 900 MHz 锁频测试中，每次运行前清空缓存与不清空缓存的对比如下：
 
-| Users | vLLM, flushed against unflushed | SGLang, flushed against unflushed |
+| 用户数 | vLLM，清空对比未清空 | SGLang，清空对比未清空 |
 |---|---|---|
-| 4 | 650 / 145 ms | 532 to 645 / 141 ms |
-| 8 | 951 to 978 / 264 to 274 ms | 1,174 to 1,273 / 173 to 178 ms |
-| 16 | 1,550 to 1,587 / 294 to 295 ms | 1,804 to 1,944 / 218 ms |
-| 32 | 1,982 to 2,084 / 2,012 to 3,091 ms | 3,216 to 3,228 / 2,710 to 2,917 ms |
+| 4 | 650 / 145 ms | 532 至 645 / 141 ms |
+| 8 | 951 至 978 / 264 至 274 ms | 1,174 至 1,273 / 173 至 178 ms |
+| 16 | 1,550 至 1,587 / 294 至 295 ms | 1,804 至 1,944 / 218 ms |
+| 32 | 1,982 至 2,084 / 2,012 至 3,091 ms | 3,216 至 3,228 / 2,710 至 2,917 ms |
 
-From 32 users the queue dominated and the reset changed little. Below it, the cache made most of the fast first tokens.
+从 32 个用户开始，排队延迟占主导，是否清空缓存影响不大。但在这之下，缓存制造了绝大多数看似很快的首词元时间。
 
-### The size of the effect on one load
+### 单一负载下的影响幅度
 
-The same 64 prompts at 16 users, four times in a row, median TTFT in ms: vLLM read 925 fresh, 148 on a repeat without a flush, 1,163 on a repeat after a flush, and 184 on another repeat without one. SGLang read 394, 82.5, 289 and 77. The repeat without a flush read a first token about 6 times lower on vLLM and 4.8 times lower on SGLang. The time per token changed by less than 15 percent, because a hit removes prefill work and leaves the decode work the same.
+在 16 个用户下连续四次发送同一批 64 条提示词，中位 TTFT（单位毫秒）分别为：vLLM 首次冷跑 925，未清空复跑 148，清空后复跑 1,163，再次未清空复跑 184。SGLang 则分别为 394、82.5、289 和 77。未清空时的复跑让首词元时间在 vLLM 上虚低了约 6 倍，在 SGLang 上虚低了 4.8 倍。与此同时每词元耗时变化不到 15%，因为缓存命中只省去了预填充工作，解码工作量保持不变。
 
-On the GB10 the effect reversed a sweep. A single kit run read 677.61 ms as the median time to first token with a cap of 8 and 390.38 ms with a cap of 32: more load, a faster first token. The prefill lines showed why. At a cap of 8, 16 of the 64 prompts were in the cache before the run started; at 32, 64 of 128; at 64, 128 of 256. Three seeds with fresh servers put the first token back in order, 209.98 ms at 8 and 416.37 at 32.
+在 GB10 上，这种效应甚至把整条扫描曲线彻底颠倒了。单次套件测试在并发上限为 8 时测得中位首词元时间 677.61 毫秒，而在上限为 32 时反而是 390.38 毫秒：负载越高，首词元反而越快。预填充日志说明了原因：上限为 8 时，64 条提示词里有 16 条在开跑前就已经躺在缓存里；到 32 时有 64 of 128 条；到 64 时有 128 of 256 条。改用三个种子且每次重启全新服务器后，首词元时间才恢复正常顺序：上限 8 时为 209.98 毫秒，上限 32 时为 416.37 毫秒。
 
-### The protocol
+### 标准压测协议
 
-1. Start each run with an empty cache. Restart the server, or call the reset route: `POST /reset_prefix_cache` on vLLM, which exists only with `VLLM_SERVER_DEV_MODE=1` and must never be exposed, or `--flush-cache` on the SGLang client, which calls `/flush_cache` after the warm-up. SGLang flushes only when no request runs or waits; otherwise the route answers HTTP 400 and the log says so.
-2. Use a new seed for each run, so that the random dataset sends new prompts.
-3. Record the cached tokens. Read the prefix cache counters before and after the run, or turn on the per-response count, `--enable-prompt-tokens-details` on vLLM and `--enable-cache-report` on SGLang.
-4. Write the cache setting and the cached tokens next to the result.
+1. 每次运行前都从空缓存起步。可以重启服务器，或者调用重置接口：vLLM 上是 `POST /reset_prefix_cache`（仅在开启 `VLLM_SERVER_DEV_MODE=1` 时存在，严禁对外暴露），SGLang 客户端则是传入 `--flush-cache`（在预热后调用 `/flush_cache`）。SGLang 仅在没有任何请求运行或等待时才会执行清空，否则该接口返回 HTTP 400 并在日志中记录。
+2. 每次运行使用新的随机种子，确保 random 数据集发送全新的提示词。
+3. 记录已缓存词元数。读取运行前后的前缀缓存计数器，或者开启逐响应统计：vLLM 用 `--enable-prompt-tokens-details`，SGLang 用 `--enable-cache-report`。
+4. 在每份测试结果旁边写明缓存设置与已缓存词元数。
 
-The vLLM sweep tool resets the server caches between its runs for you.
+vLLM 的 sweep 扫描工具会自动替你在各次运行之间重置服务器缓存。
 
 ## Follow-ups
 
-- **Level 2:** Why did the time per token barely move between the flushed and the unflushed runs? Expected: a cache hit removes prefill work and leaves the decode work the same, so TTFT falls and TPOT moves by less than 15 percent.
-- **Level 3:** On the GB10 a single run read a faster first token at a cap of 32 than at a cap of 8. How is that possible? Expected: the runs shared one server and one seed, so the run at 32 found 64 of its 128 prompts in the cache from the earlier runs and half of its requests skipped prefill; three seeds on fresh servers put the first token back in order.
-- **Level 3:** The flush route on SGLang answered HTTP 400. What happened? Expected: the server flushes only when no request runs or waits; a request was still pending, so the flush did not run and the log says so, and the run must wait or restart the server.
-- **Level 4:** How would you make the warm-cache effect part of a benchmark on purpose? Expected: measure it as its own axis; record the cached tokens per run from the counters or the per-response field, and report a warm-cache row next to a cold row, each with its hit rate, instead of letting an unknown mix of the two set the knee.
+- **Level 2:** 为什么清空缓存与不清空缓存两次运行之间，每词元耗时（TPOT）几乎没有变化？ Expected: 缓存命中只消除了预填充工作，解码阶段的计算量不变，因此 TTFT 大幅下降而 TPOT 变化不到 15%。
+- **Level 3:** 在 GB10 上，同一次运行测出上限 32 时的首词元反而比上限 8 时更快。这怎么可能？ Expected: 各档测试共用了同一台服务器和同一个种子，因此上限 32 这一档从前面几轮留在缓存里的提示词中直接命中了 128 条里的 64 条，一半请求跳过了预填充；换用全新服务器跑三个种子后，首词元时间就恢复了正常递增顺序。
+- **Level 3:** SGLang 的清空缓存接口返回了 HTTP 400。发生了什么？ Expected: 服务器只有在没有任何请求正在运行或排队时才允许清空缓存；当时仍有未完成的请求，所以清空没有执行且日志记录了原因，必须等请求排空或直接重启服务器。
+- **Level 4:** 如果想在基准测试中有意衡量热缓存的影响，应该怎么做？ Expected: 把缓存命中作为独立维度来测量；通过计数器或逐响应字段记录每次运行的已缓存词元数，并把热缓存行与冷缓存行并排报告且各自附上命中率，而不能让比例未知的混合数据来决定拐点。
 
 ## Wrong answers
 
-- "The jump from 0.3 to 1.8 s between 16 and 32 users is the knee." That sweep ran without a reset, so most requests below 32 users skipped their prefill; with a reset the P99 ITL jumped from about 70 to 522 ms between 8 and 16 users, and that is the knee.
-- "Turn the prefix cache off for benchmarks." Production runs with it on; reset it between runs, use a new seed per run and record the cached tokens instead.
-- "The time per token is inflated too, so throw the whole sweep away." A hit removes prefill work only; the time per token changed by less than 15 percent between flushed and unflushed runs, so the TPOT column stands and the TTFT column does not.
-- "The random dataset gives new prompts every run." With the same seed the client sends the same prompts; the dataset is random only across seeds, so use a new seed per run.
+- "16 到 32 个用户之间从 0.3 秒跳到 1.8 秒的位置就是拐点。" 那轮扫描没有重置缓存，导致 32 个用户以下大多数请求跳过了预填充；重置缓存后，P99 ITL 在 8 到 16 个用户之间就从约 70 毫秒跳到了 522 毫秒，那才是真正的拐点。
+- "做基准测试时直接把前缀缓存关掉。" 生产环境是开启前缀缓存的；正确做法是在各次运行之间重置缓存、每次换用新种子并记录已缓存词元数，而不是关掉缓存功能。
+- "每词元耗时肯定也被虚增了，整轮扫描数据都得作废。" 缓存命中只省去预填充计算；清空与未清空两次运行之间的每词元耗时相差不到 15%，因此 TPOT 列依然有效，失效的只是 TTFT 列。
+- "random 数据集每次运行都会生成新提示词。" 只要随机种子不变，客户端就会发送完全相同的提示词；该数据集只在不同种子之间才是随机的，因此每次运行必须更换新种子。
 
 ## Taught in
 
-[Benchmark your server in 15 minutes](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md) and [the SGLang benchmark section](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md) show the flushed and unflushed runs and the reset protocol.
+[15 分钟完成服务器基准测试](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md)与[SGLang 服务基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)对比了清空与未清空缓存的测试结果，并给出了缓存重置规范。

@@ -1,6 +1,6 @@
 ---
 id: same-throughput-two-choices
-title: Same throughput, two choices at a full pool
+title: 吞吐量相同，满池时的两种截然选择
 card: inference-serving
 kind: tradeoff
 level: 4
@@ -16,21 +16,21 @@ related: []
 updated: 2026-11-03
 ---
 
-On one L4 with Qwen/Qwen3-8B and the same 24,096-token pool, a closed-loop sweep at 64 users gives vLLM 241 tokens of output per second and SGLang 257, so the engines tie on throughput. Yet the chat team says one of them is unusable at that load and the other is fine. What are they seeing, and which engine do you choose for chat?
+在单张 L4 上用同样的 24,096 词元缓存池部署 Qwen/Qwen3-8B，64 个用户下的闭环压测显示 vLLM 每秒输出 241 个词元、SGLang 每秒输出 257 个词元，两款引擎吞吐量相当。然而对话产品团队却反馈其中一款在这个负载下几乎不可用，另一款则一切正常。他们看到了什么现象，在对话场景下你又会如何选型？
 
 ## Short answer
 
-They are seeing two different choices at a full pool. At 64 users vLLM ran 40 requests and kept 11 waiting with its pool 99.5 percent full, so its first token came 1.7 times sooner, 10,953 against 18,356 ms, but each new prefill shared the step with the running decodes and the P99 gap between tokens was 1,363 ms against 114 on SGLang, which ran 37 requests and kept 27 waiting. For chat, read the P99 ITL next to the first token at your real load and traffic shape, because the two engines pick different sides of that trade by default, and one flag on SGLang moved its side.
+他们看到的是两款引擎在缓存池写满时做出的不同调度取舍。在 64 个用户下，vLLM 同时运行 40 个请求、仅让 11 个排队，缓存池占用高达 99.5%，因此它的首词元时间快了 1.7 倍（10,953 对比 18,356 毫秒），但每次新预填充都要和正在进行的解码流共享同一步，导致 P99 词元间延迟飙到 1,363 毫秒，而同时只运行 37 个请求、让 27 个排队的 SGLang 只有 114 毫秒。用于对话服务时，必须在真实负载与流量形态下把 P99 ITL 放在首词元时间旁边一起评估，因为两款引擎默认站在了这个权衡的不同侧，而且 SGLang 上只要一个开关就能把它的侧重点移过去。
 
 ## Full answer
 
-### Matched pools, matched clocks
+### 对齐缓存池，对齐时钟频率
 
-The manual made three choices so that only the engine differed. The vLLM server got `--num-gpu-blocks-override 1506`, 1,506 blocks of 16 tokens, which is 24,096 tokens, while SGLang sized 24,094 tokens for itself. Both ran in one session on one GPU, every run started at 72 C or below, and a run with a median SM clock under 1,000 MHz was set aside and repeated, up to three times. The vLLM server got `--max-model-len 8192`, which every request fits, and its sampler build problem was worked around; the benchmark is greedy, so the sampler does not change the output.
+为了确保测试变量只有引擎本身，手册做了三项对齐设置。vLLM 传入了 `--num-gpu-blocks-override 1506`（1,506 个 16 词元块，即 24,096 个词元），而 SGLang 自己分配的池大小是 24,094 个词元。两者都在同一张 GPU 的同一次会话内交替运行，每次运行都从 72 摄氏度或更低温度起步，任何中位 SM 时钟频率低于 1,000 MHz 的运行都会被剔除并重测，最多三次。vLLM 配置了 `--max-model-len 8192`（足以覆盖所有请求），并绕开了它的采样器编译故障；该基准测试采用贪心解码，因此采样器不影响输出。
 
-### The closed loop
+### 闭环并发压测结果
 
-| Concurrency | Output tok/s, SGLang / vLLM | Median TTFT, SGLang / vLLM | P99 ITL, SGLang / vLLM | Median SM clock, SGLang / vLLM |
+| 并发度 | 输出词元/秒，SGLang / vLLM | 中位 TTFT，SGLang / vLLM | P99 ITL，SGLang / vLLM | 中位 SM 时钟频率，SGLang / vLLM |
 |---|---|---|---|---|
 | 1 | 13.84 / 13.51 | 185 / 192 ms | 104 / 105 ms | 1,290 / 1,290 MHz |
 | 8 | 112.46 / 112.79 | 170 / 253 ms | 71 / 68 ms | 1,485 / 1,470 MHz |
@@ -38,45 +38,45 @@ The manual made three choices so that only the engine differed. The vLLM server 
 | 32 | 271.28 / 273.93 | 2,871 / 1,813 ms | 102 / 619 ms | 1,320 / 1,275 MHz |
 | 64 | 256.62 / 241.39 | 18,356 / 10,953 ms | 114 / 1,363 ms | 1,215 / 1,013 MHz |
 
-Up to 32 users the engines were within 3 percent on throughput and within 6 percent on the time per token. Below the point where the pool fills, SGLang gave the first token sooner, 170 against 253 ms at 8 users.
+在 32 个用户以内，两款引擎的吞吐量差距在 3% 以内，每词元耗时差距在 6% 以内。在缓存池尚未装满的区间，SGLang 的首词元返回更快，在 8 个用户下为 170 毫秒对比 253 毫秒。
 
-### What the stats lines show
+### 统计日志揭露了调度差异
 
-Above that point the engines made different choices. SGLang ran 37 requests and kept 27 waiting, with the pool 92 percent full. vLLM ran 40 requests and kept 11 waiting, filled 99.5 percent of its pool, and prefilled new prompts at 460 tokens per second while it did. More requests started, so their first token came sooner. Each new prefill then shared the step with the running decodes, so the streams stalled. The clock caveat belongs with the last row: even after three tries the vLLM runs at 64 users had a median clock of 1,013 MHz against 1,215, so part of the throughput gap is the card. The 12-times gap in the inter-token tail is too large for a 17 percent clock difference.
+越过满池拐点后，两款引擎做出了截然不同的抉择。SGLang 仅运行 37 个请求并让 27 个请求在队列里等待，缓存池占用率为 92%。vLLM 则同时跑了 40 个请求、只让 11 个排队，把缓存池填到了 99.5%，同时以每秒 460 个词元的速率穿插执行新提示词的预填充。因为准入了更多请求，所以首词元来得更早。但每一次新预填充都要和正在解码的流共享同一步计算，导致用户的输出流频频卡顿。最后一行数据需要附带一条时钟频率说明：即使重测了三次，vLLM 在 64 个用户下的中位时钟频率仍是 1,013 MHz，低于 SGLang 的 1,215 MHz，因此吞吐差距有一部分来自硬件频率。不过词元间尾延迟高达 12 倍的差距，绝不是 17% 的频率差能解释的。
 
-### A fixed arrival rate
+### 固定到达率开环测试
 
-Up to 2 requests per second the engines tied on throughput, SGLang gave the first token sooner, 284 against 317 ms at 0.5 per second, and vLLM had the shorter time per token, 68 against 74 ms at 1 per second. At 2 per second vLLM served a median of 1.36 requests per second within the latency target and SGLang 0.88, with overlapping seed ranges. From 4 per second both fell behind the arrivals, and the same admission choice appeared: vLLM gave 286.6 against 257.5 tokens per second, 11 percent more, and its P99 time per token was 187 against 127 ms.
+在每秒 2 个请求以内，两款引擎吞吐量持平：在每秒 0.5 个请求时 SGLang 首词元更快（284 对比 317 毫秒），在每秒 1 个请求时 vLLM 每词元耗时更短（68 对比 74 毫秒）。在每秒 2 个请求时，vLLM 在延迟目标内服务了中位每秒 1.36 个请求，SGLang 为 0.88 个，两者的种子区间有重叠。从每秒 4 个请求开始两者都处理不过来了，同样的准入取舍再次显现：vLLM 每秒输出 286.6 个词元，比 SGLang 的 257.5 高出 11%，但其 P99 每词元耗时为 187 毫秒，高于 SGLang 的 127 毫秒。
 
-### Waves and mixed lengths
+### 齐长波峰与混合长度
 
-With fixed prompt lengths at 16 users, requests arrive in waves, and the engines tied on throughput while vLLM gave the first token sooner, 1,499 against 1,775 ms, and SGLang kept the stream smooth, with a P99 ITL of 81 against 502 ms. With mixed lengths vLLM led by default: 169.6 against 159.6 tokens per second and a P99 ITL of 191 against 363 ms. Then `--enable-mixed-chunk` on SGLang, which puts the running decodes into the prefill batch, closed that gap to 193 against 191 ms, at the cost of a worse P99 ITL with fixed lengths, from 81 to 203 ms.
+在 16 个用户下使用固定提示词长度时，请求会以波峰形态集中抵达，两款引擎吞吐量相同，vLLM 首词元更快（1,499 对比 1,775 毫秒），而 SGLang 保持输出流极其平顺，P99 ITL 为 81 毫秒对比 vLLM 的 502 毫秒。换用混合长度提示词后，默认配置下反而是 vLLM 领先：输出每秒 169.6 个词元对比 159.6 个，P99 ITL 为 191 毫秒对比 363 毫秒。而在 SGLang 上开启 `--enable-mixed-chunk`（把正在进行的解码步塞进预填充批次）后，混合长度下的 P99 ITL 追平到了 193 毫秒对比 191 毫秒，代价是固定长度波峰下的 P99 ITL 从 81 毫秒恶化到 203 毫秒。
 
-### Shared prompts
+### 共享提示词场景
 
-With a shared system prompt both caches hit, and both engines kept the median first token under 500 ms at every shared length. With the cache off SGLang took 14,706 ms and vLLM 13,353 at 4,096 shared tokens. The cache is the result, not the engine.
+在有共享系统提示词时，两款引擎的缓存都能命中，无论共享长度多大，两者的中位首词元时间都保持在 500 毫秒以内。关闭缓存时，4,096 个共享词元下 SGLang 耗时 14,706 毫秒、vLLM 耗时 13,353 毫秒。真正起决定性作用的是缓存机制，而不是哪款引擎。
 
-### The GB10
+### GB10 上的对比
 
-On the GB10 the two engines gave the same output at 32 and 64 users, and the vLLM P99 ITL was about twice as high, 478 against 220 ms at 32 users.
+在 GB10 上，两款引擎在 32 和 64 个用户下的输出吞吐量相同，而 vLLM 的 P99 ITL 约高出一倍：在 32 个用户下是 478 毫秒对比 220 毫秒。
 
-### How to pick
+### 如何选型
 
-On this card with unique prompts the choice was mostly a latency decision, and the shape of the traffic picked the winner. When requests arrived together, at a full pool or in waves, SGLang protected the stream and vLLM the first token. With mixed lengths vLLM led by default and one flag removed the lead. Decide on model support, startup time and the hardware you have, then measure your own length mix, and read the P99 ITL next to the first token. Compare engines at matched pools and matched clocks, or not at all.
+在这张卡上处理互不相同的提示词时，选型主要取决于你想要哪种延迟分布，而流量的到达形态决定了谁更合适。当请求成批到达、处于满池状态或呈现波峰时，SGLang 保护了输出流，vLLM 保护了首词元。当提示词长度混杂时，vLLM 默认领先，而一个参数就能抹平这个差距。请先根据模型支持度、启动时间与现有硬件做初筛，再用自家真实的长度混合比例做实测，并且把 P99 ITL 放在首词元时间旁边一并读取。对比两款引擎时必须在对齐的缓存池与对齐的时钟频率下进行，否则就没有对比价值。
 
 ## Follow-ups
 
-- **Level 3:** Why did vLLM give the sooner first token and the worse stream at the same throughput? Expected: it admitted more requests, 40 against 37, and filled 99.5 percent of its pool while it prefilled new prompts at 460 tokens per second; each new prefill shared the step with the running decodes, so the streams stalled while the first tokens came sooner.
-- **Level 4:** With mixed prompt lengths vLLM led on the stream, and then SGLang tied it. What changed? Expected: the mixed-chunk flag put the running decodes into the prefill batch, so a new prompt no longer stopped the stream; the P99 ITL fell from 363 to 193 ms with mixed lengths, and the cost was a worse P99 ITL with fixed lengths, 81 to 203 ms, because whole waves then shared steps with decodes.
-- **Level 4:** A published comparison shows one engine 29 percent ahead. What do you ask before you believe it? Expected: the versions and the date, whether the workload matches yours including the share of repeated prefix, whether the memory budgets and context flags were matched, whether the concurrency passed the decode graph limit, whether the flags were mapped correctly, and who paid for the test.
+- **Level 3:** 为什么在吞吐量相同的情况下，vLLM 给出了更早的首词元，输出流却更差？ Expected: 它准入了更多请求（40 个对比 37 个），把缓存池占满到 99.5% 并以每秒 460 个词元穿插预填充新提示词；每次新预填充都与运行中的解码步共享同一步，因此首词元更快到达，但输出流卡顿。
+- **Level 4:** 在混合提示词长度下最初是 vLLM 的输出流领先，后来 SGLang 却追平了。中间改了什么？ Expected: 开启了 mixed-chunk 参数，把运行中的解码词元放进预填充批次，使新提示词不再阻塞输出流；混合长度下的 P99 ITL 从 363 降到了 193 毫秒，代价是固定长度下的 P99 ITL 从 81 恶化到 203 毫秒，因为整波新请求都会和解码共享步数。
+- **Level 4:** 一份公开发表的对比报告显示某款引擎领先 29%。在相信这个数字之前你会追问什么？ Expected: 引擎版本与测试日期，测试负载是否贴合你的业务（包括重复前缀占比），显存预算与上下文长度参数是否对齐，并发数是否超过了捕获的解码图上限，参数映射是否正确，以及这份测试是谁出资做的。
 
 ## Wrong answers
 
-- "They tie on throughput, so pick either." At 64 users the P99 gap between tokens was 1,363 ms on one and 114 on the other at the same output; for chat that is the number the users feel.
-- "The engine with the sooner first token is better for chat." It bought the first token with stalls in the stream; the P99 ITL was 12 times higher, and no cap fixed it; read both numbers.
-- "The faster engine in the benchmark is faster." Compare only at matched pools and clocks; one published test left one engine at its automatic memory fraction and the other at 0.9 of GPU memory, so the two pools differed.
-- "The result transfers to our mixed traffic." The winner changed with the traffic shape: at a full pool and in waves one engine protected the stream, with mixed lengths the other led by default, and one flag removed that lead; measure your own length mix.
+- "两者吞吐量打平，选哪个都一样。" 在 64 个用户下，相同输出吞吐量对应的 P99 词元间延迟一个高达 1,363 毫秒，另一个只有 114 毫秒；对对话产品而言，这正是用户最敏感的体验。
+- "首词元更快的引擎对对话场景更好。" 它用输出流的剧烈卡顿换取了首词元提速；它的 P99 ITL 高出了 12 倍且加并发上限也修不好，必须同时看两个指标。
+- "基准测试里跑得更快的引擎就一定更快。" 只能在对齐缓存池与时钟频率的条件下做对比；曾经有一份公开测试让一款引擎按自动显存比例分配、另一款却按 0.9 显存比例分配，两者的缓存池容量根本不等价。
+- "标准测试的结果可以直接迁移到我们的混合流量上。" 不同流量形态下胜出者会调换：满池和波峰流量下 SGLang 保护流式体验，混合长度下 vLLM 默认领先，而一个开关就能抹平差距；必须实测自己的长度分布。
 
 ## Taught in
 
-[Reading other people's SGLang benchmarks](../../../manuals/sglang-101/sections/5-3-reading-other-peoples-benchmarks.md) has the matched-pool comparison, and [Tune chat for many users](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md) adds the GB10 P99 ITL.
+[读懂他人的 SGLang 基准测试](../../../manuals/sglang-101/sections/5-3-reading-other-peoples-benchmarks.md)完成了对齐缓存池对比，[为多用户对话场景调优](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md)补充了 GB10 上的 P99 ITL 实测。

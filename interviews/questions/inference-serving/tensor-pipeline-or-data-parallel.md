@@ -1,6 +1,6 @@
 ---
 id: tensor-pipeline-or-data-parallel
-title: Choose tensor, pipeline or data parallelism
+title: 张量、流水线还是数据并行的选型指南
 card: inference-serving
 kind: design
 level: 2
@@ -16,69 +16,69 @@ related: []
 updated: 2026-11-03
 ---
 
-You have a model that does not fit on one GPU, or you need more throughput than one GPU gives. Walk me through how you choose between tensor, pipeline and data parallelism, and what each one costs in communication.
+你有一个单张 GPU 装不下的模型，或者你需要超过单张 GPU 所能提供的吞吐量。请向我梳理你在张量并行、流水线并行和数据并行之间做选型的思路，以及每一种并行方式在通信上的开销。
 
 ## Short answer
 
-Ask three questions. If the model fits on one GPU with room for the KV cache you need, use data parallelism, one full copy per GPU, and the output grows with the copies. If it does not fit, split it: tensor parallelism inside one machine when the GPUs have a fast link and the GPU count divides the attention heads, and pipeline parallelism when they do not or when the model needs more than one machine. Tensor parallelism talks after every layer, pipeline parallelism once per stage boundary, and data parallelism not at all between copies.
+依次问三个问题。如果模型在单张 GPU 上装得下，且能留出所需的 KV 缓存空间，就用数据并行，每张卡放一份完整副本，总产出随副本数线性扩展。如果单卡装不下，就需要拆分模型：在单机内部，如果 GPU 之间有高速互联且 GPU 数量能整除注意力头数，就选张量并行；如果不满足这两个条件或者模型大到必须跨多台机器，就选流水线并行。张量并行在每一层之后都要通信，流水线并行只在阶段边界通信一次，而数据并行在副本之间完全不通信。
 
 ## Full answer
 
-### Three questions
+### 三个决策问题
 
-| Question | If yes | If no |
+| 问题 | 如果是 | 如果否 |
 |---|---|---|
-| Does the model fit on one GPU, with room for the KV cache you need? | Data parallelism: one copy per GPU, `--data-parallel-size N`. | Split the model; the next question decides where. |
-| Does the split model fit inside one machine? | Keep the split inside the machine; the next question picks the layout. | Add pipeline parallelism across machines. |
-| Do the GPUs have NVLink, and does the GPU count divide the model evenly? | Tensor parallelism, `--tensor-parallel-size N`. | Pipeline parallelism inside the machine, `--pipeline-parallel-size N`. |
+| 模型在单张 GPU 上装得下，且能留出所需的 KV 缓存空间吗？ | 数据并行：每张 GPU 一份完整副本，`--data-parallel-size N`。 | 拆分模型；由下一个问题决定拆到哪里。 |
+| 拆分后的模型能装进同一台机器吗？ | 把拆分留在单机内；由下一个问题决定布局。 | 跨机器增加流水线并行。 |
+| GPU 之间有 NVLink，且 GPU 数量能整除模型注意力头数吗？ | 张量并行，`--tensor-parallel-size N`。 | 机内使用流水线并行，`--pipeline-parallel-size N`。 |
 
-Across machines: set the pipeline size to the number of machines and the tensor size to the GPUs in each machine. The tensor size must divide the attention-head count. If the GPUs in a machine do not divide it, use a tensor size of 1 and put the whole GPU count into the pipeline size.
+跨多台机器部署时：将流水线并行大小设为机器台数，将张量并行大小设为每台机器内的 GPU 数量。张量并行大小必须能整除注意力头数。如果机器内的 GPU 数量无法整除它，就把张量并行设为 1，把全部 GPU 数量放进流水线并行大小。
 
-### What each layout costs
+### 每种布局的开销
 
-| Layout | What it splits | Communication | Best for |
+| 并行布局 | 拆分对象 | 通信频率 | 最适用场景 |
 |---|---|---|---|
-| Tensor | each layer across GPUs | after every layer, so it needs a fast link | a model too big for one GPU, inside one machine |
-| Pipeline | the layers into stages | once per stage boundary | a model too big for one machine, or GPUs without a fast link |
-| Data | nothing, each GPU holds a copy | none between copies | more output from a model that fits |
-| Expert | the experts of a mixture-of-experts model | before and after the expert layers | large expert models |
+| 张量并行（Tensor） | 把每一层切分到多张 GPU | 每一层之后都要通信，因此必须有高速互联 | 单卡放不下、但能装进单机内的大模型 |
+| 流水线并行（Pipeline） | 把网络层按阶段切分 | 每个阶段边界通信一次 | 需要跨多机的大模型，或缺少高速互联的 GPU |
+| 数据并行（Data） | 不拆分，每张 GPU 保留完整副本 | 副本之间完全零通信 | 单卡已经放得下、需要更高总吞吐的模型 |
+| 专家并行（Expert） | 切分混合专家模型中的各个专家 | 在专家层前后通信 | 大规模混合专家模型 |
 
-Tensor parallelism also splits the KV cache, so each GPU has more room for it. When the weights fill most of one GPU, two GPUs can hold several times the pool of one. The exception is a model with multi-head latent attention: it stores one compressed latent per token that cannot be split across heads, so every tensor-parallel rank keeps the full cache and more ranks add no tokens. Attention data parallelism answers that case.
+张量并行同时也会切分 KV 缓存，让每张 GPU 腾出更多缓存空间。当模型权重快要填满单张 GPU 时，两张卡往往能提供单卡数倍的缓存池总容量。唯一的例外是采用多头潜在注意力（MLA）的模型：它为每个词元只存一份压缩后的潜在向量，无法按头数切分，因此每个张量并行等级都要保留完整的缓存，加再多张量并行卡也不会增加缓存容量。针对这种场景的解法是注意力数据并行（Attention Data Parallelism）。
 
-### Check the link
+### 务必核对卡间互联
 
-Tensor parallelism sends data after every layer. On GPUs joined only by PCIe, such as two L4s in one host, that traffic can cost more than the split saves. The vLLM documentation suggests pipeline parallelism on such a machine, because it sends data only at stage boundaries, and it also accepts a GPU count that does not divide the model evenly. The manual did not run either layout on its two L4s, so measure them against each other before you pick.
+张量并行在每一层计算之后都要交换数据。在仅靠 PCIe 相连的 GPU（例如同一宿主机内的两张 L4）上，这笔通信开销可能比切分省下来的时间还大。vLLM 官方文档建议在这类机器上采用流水线并行，因为它只在阶段边界通信一次，而且允许 GPU 数量不整除模型头数。手册没有在自己的两张 L4 上把这两种布局互相实测对比，因此选型前应实测比较。
 
-### Start a second machine
+### 启动第二台机器
 
-Run the collective test script on both machines first. When the network and the drivers work, each process prints its success lines. Then start the server with a launcher that spans the machines, and start the API on one machine only. The traffic between the machines is not encrypted and can run code on the other side, so keep it on a private network.
+先在两台机器上运行集合通信测试脚本。当网络和驱动都正常时，每个进程都会打印成功信息。接着使用跨机启动器拉起服务器，且只在其中一台机器上暴露 API 服务。机器之间的集合通信流量默认不加密且具备远端执行代码的权限，因此务必将其隔离在私有网络内。
 
-### Count the processes
+### 盘点进程与控制器行为
 
-With data parallelism vLLM starts one engine core per copy and one coordinator that keeps them in step. With tensor parallelism it starts one worker per GPU under one engine core. In SGLang the world size is `--tp-size` times `--pp-size`, and `--dp-size` copies get a controller that sends each request to one copy, round robin by default. That controller does not look at pools or queues. On the manual's two L4s, where one card was shared and its copy had a pool of 2,925 tokens against 24,094, the pair served less than one card at every load.
+在数据并行下，vLLM 为每份副本启动一个引擎核心进程，外加一个负责协调同步的协调器。在张量并行下，它在一个引擎核心下面为每张 GPU 启动一个工作进程。在 SGLang 中，总进程世界大小为 `--tp-size` 乘以 `--pp-size`，而 `--dp-size` 份副本前面会挂一个控制器，默认按轮询（Round-robin）把每个请求发给其中一份副本。这个控制器根本不看各副本的缓存池大小或队列深度。在手册的两张 L4 测试中，第二张卡被其他任务占用后只分到 2,925 个词元的缓存池（主卡是 24,094 个），结果两张卡在所有负载下的总产出反而不如单卡。
 
-### Give a tensor group whole GPUs
+### 给张量并行组分配整张独占的 GPU
 
-Before SGLang loads weights for a tensor group, each rank measures its free memory and the group keeps the smallest value. If that value is under 90 percent of the local free memory, the server stops. On the shared pair the second card had 18.28 GB free against the 19.53 GB that the check required, so `--tp-size 2` refused to start, and no flag turns the check off. Every rank holds the same share of weights and the same pool, so the smallest card sets the size for all of them.
+SGLang 在为张量并行组加载权重之前，每个等级（Rank）都会测量自己的空闲显存，并取全组中的最小值作为基准。如果这个最小值低于某张卡本地空闲显存的 90%，服务器会直接报错停止。在那对共享显卡上，第二张卡只剩 18.28 GB 空闲显存，低于校验要求的 19.53 GB，因此 `--tp-size 2` 直接拒绝启动，而且没有任何开关能关掉这项检查。因为张量组的每个等级都必须持有相同比例的权重和同等大小的缓存池，最小的那张卡决定了所有卡的上限。
 
-### Very long prompts
+### 超长提示词场景
 
-For prompts of hundreds of thousands of tokens, vLLM can split one sequence across GPUs with context parallelism. Use it when one long request is the problem, not when many short ones are.
+如果遇到几十万词元级别的超长提示词，vLLM 还支持用上下文并行（Context Parallelism）把单条序列切分到多张 GPU 上。这只在单条超长请求是瓶颈时使用，不适合用于解决大量短请求并发的场景。
 
 ## Follow-ups
 
-- **Level 2:** Two GPUs in one host joined by PCIe only, and the model fits on one. What do you run? Expected: data parallelism, two full copies, because nothing moves between copies; tensor parallelism would pay after every layer over the slow link.
-- **Level 3:** The model needs two machines of 8 GPUs. How do you set the sizes, and what do you check first? Expected: pipeline size 2 for the machines and tensor size 8 inside each, with 8 dividing the attention heads; run the collective test on both machines first and keep the traffic on a private network, because it is not encrypted.
-- **Level 3:** Tensor parallelism on two GPUs where one is shared with another job. What does SGLang do at startup? Expected: it measures free memory on each rank, keeps the smallest, and stops if that is under 90 percent of the local free memory, because every rank holds the same share and pool; give the group whole GPUs.
-- **Level 4:** Why does tensor parallelism add no KV capacity when the attention keeps one latent per token? Expected: that attention stores one compressed latent per token that cannot be split across heads, so every rank keeps the full cache; attention data parallelism gives each group its own requests and cache, so capacity grows with the groups.
+- **Level 2:** 同台宿主机上有两张仅靠 PCIe 相连的 GPU，且单卡放得下模型。你会跑什么并行方式？ Expected: 数据并行，放两份完整副本，因为副本之间完全没有通信；张量并行走慢速 PCIe 链路在每层之后都要通信，开销得不偿失。
+- **Level 3:** 模型需要两台各有 8 张 GPU 的机器才装得下。并行大小怎么设，启动前先检查什么？ Expected: 流水线并行设为 2（对应两台机器），每台机内张量并行设为 8（前提是 8 能整除注意力头数）；先在两台机器上跑通集合通信测试，并把机间流量隔离在私有网络内，因为这些流量是不加密的。
+- **Level 3:** 在两张 GPU 上开张量并行，其中一张卡同时跑着别的任务。SGLang 启动时会发生什么？ Expected: 它会检查每个等级的空闲显存并取最小值，若低于本地空闲显存的 90% 就会中止启动，因为所有等级必须持有相同比例的权重和缓存池；因此必须给张量并行组分配独占的整卡。
+- **Level 4:** 当注意力机制每个词元只保存一个潜在向量时，为什么张量并行无法增加 KV 缓存总容量？ Expected: 因为每个词元只对应一份压缩潜在向量，无法按注意力头切分到各张卡上，所以每个等级都必须完整保留整份缓存；改用注意力数据并行让每组各自处理不同请求和缓存，容量才能随组数增长。
 
 ## Wrong answers
 
-- "Tensor parallelism is the default way to use more GPUs." It is the way to make a model fit; when the model fits, data parallelism adds output with no traffic between copies, and tensor parallelism over PCIe can cost more than it saves.
-- "More copies always mean more throughput." Only when every copy has about the same pool; a pair where one copy had an eighth of the pool served less than one card, because the round-robin controller fed it half the requests.
-- "Pipeline parallelism is only for several machines." Inside one machine it is the choice when the GPUs lack a fast link or when the GPU count does not divide the model evenly.
-- "Any GPU count works with tensor parallelism." The size must divide the attention-head count of the model; otherwise use a tensor size of 1 and put the whole count into the pipeline size.
+- "多卡部署默认就用张量并行。" 张量并行是为了让单卡放不下的模型装得下；只要单卡放得下，数据并行就能在副本间零通信地扩展产出，而在 PCIe 上硬上张量并行往往得不偿失。
+- "副本越多吞吐量肯定越高。" 这只在每份副本拥有相近大小缓存池时成立；如果其中一份副本的缓存池只有另一份的八分之一，默认的轮询控制器照样把一半请求塞过去，导致双卡产出低于单卡。
+- "流水线并行只是跨多台机器时才用的。" 在单机内，当 GPU 缺乏高速互联或卡数无法整除模型注意力头数时，流水线并行同样是正确选择。
+- "只要有几张 GPU，任意卡数都能配张量并行。" 张量并行数必须能整除模型的注意力头数；如果不能整除，只能把张量并行设为 1 并把全部卡数放进流水线并行。
 
 ## Taught in
 
-[Choose tensor, pipeline, or data parallelism](../../../manuals/vllm-101/sections/6-1-choose-tensor-pipeline-or-data-parallelism.md) gives the decision tree, and [the SGLang parallelism section](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md) adds the memory balance check and the unequal pair.
+[选择张量、流水线还是数据并行](../../../manuals/vllm-101/sections/6-1-choose-tensor-pipeline-or-data-parallelism.md)给出了完整决策树，[SGLang 并行配置章节](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md)补充了显存均衡校验与不对等双卡案例。

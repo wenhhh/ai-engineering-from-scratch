@@ -1,6 +1,6 @@
 ---
 id: token-budget-at-low-load
-title: A larger token budget at low load
+title: 低负载下调大词元预算的得与失
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,19 +16,19 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate proposes `--max-num-batched-tokens 16384` so that long prompts get their first token sooner. The server runs a model with mixture-of-experts layers on one card. Requests arrive at about half a request per second, with prompts between 1,024 and 4,096 tokens. What do you expect to change, and what would you measure before you accept the change?
+一位队友提议设置 `--max-num-batched-tokens 16384`，想让长提示词更快吐出第一个词元。服务器在单张卡上运行一个混合专家模型。请求到达率约为每秒半个请求，提示词长度在 1,024 到 4,096 个词元之间。你预期哪些指标会发生变化，在批准这项改动前又会实测什么？
 
 ## Short answer
 
-A larger budget lets a long prompt finish its prefill in fewer steps, but each of those steps takes longer, and every running stream waits for it. At low load I expect a faster first token and a worse P99 ITL, and I would measure both with several seeds at the real request rate. On our GB10 at 0.5 requests per second, 16,384 raised the P99 ITL from 574 to 798 ms, while the first-token gain did not clear the seed spread.
+更大的词元预算能让长提示词用更少的步骤完成预填充，但其中每一步的耗时都会变长，所有正在流式输出的请求都得跟着干等。在低负载下，我预期首词元会更快而 P99 词元间延迟会变差，因此会在真实请求到达率下跑多个随机种子同时测量这两项指标。在我们的 GB10 上，每秒 0.5 个请求时把预算设到 16,384 让 P99 ITL 从 574 毫秒恶化到了 798 毫秒，而首词元时间的改善幅度根本没有超出种子波动区间。
 
 ## Full answer
 
-### What the manual measured
+### 手册的实测结果
 
-Budgets of 2,048 and 16,384 tokens on the GB10 with Qwen3-30B-A3B, requests at a fixed rate, three seeds per point, each request asking for 64 to 256 tokens:
+在 GB10 上运行 Qwen3-30B-A3B，对比 2,048 和 16,384 两种词元预算，采用固定到达率，每个点跑三个随机种子，每次请求生成 64 到 256 个词元：
 
-| Requests per second | Budget | Median TTFT | Median TPOT | P99 ITL |
+| 每秒请求率 | 词元预算 | 中位 TTFT | 中位 TPOT | P99 ITL |
 |---|---|---|---|---|
 | 0.5 | 2,048 | 1,145 ms | 149.3 ms | 574 ms |
 | 0.5 | 16,384 | 906 ms | 139.4 ms | 798 ms |
@@ -37,37 +37,37 @@ Budgets of 2,048 and 16,384 tokens on the GB10 with Qwen3-30B-A3B, requests at a
 | 2 | 2,048 | 560 ms | 205.5 ms | 587 ms |
 | 2 | 16,384 | 595 ms | 205.1 ms | 586 ms |
 
-At 0.5 requests per second the larger budget raised the P99 ITL by 39 percent, and the seed ranges did not overlap. The first token came sooner, but the seed ranges of the first token overlapped. So the cost is clear and the gain is not confirmed. At 1 and 2 requests per second the two budgets gave the same numbers within the seed ranges. All runs held a median clock of 2,398 to 2,411 MHz, so the clock does not explain any row.
+在每秒 0.5 个请求时，大预算让 P99 ITL 上升了 39%，且两组种子区间完全不重叠。首词元时间确实提前了，但两组的 TTFT 种子区间存在重叠。也就是说，代价非常确凿，而收益尚未被证实。在每秒 1 和 2 个请求下，两种预算的所有指标在种子波动范围内完全打平。所有运行的中位时钟频率都维持在 2,398 到 2,411 MHz，因此硬件频率变化无法解释任何一行数据。
 
-### Why the effect fades with the rate
+### 为什么到达率升高后差异会消失
 
-At a higher rate more requests share each step. One long prompt then fills a smaller share of the budget, and how it is chunked matters less. The result is narrow: two budgets, three low rates, one model, one machine. The P-PAS paper found that no single fixed budget was best at every load: a large budget won at low prefill pressure, a small one when several prefills competed with running streams.
+到达率升高时，同一步中有更多请求一起分摊计算。单条长提示词在总预算中所占的比例变小，它究竟被拆成几块也就没那么重要了。这项结论适用范围较窄：只有两个预算值、三个较低的到达率、单一模型和单台机器。P-PAS 论文同样指出，没有任何一个固定预算能在所有负载下都最优：预填充压力较低时大预算占优，而多个预填充互相竞争或与解码流争抢时则是小预算更优。
 
-### An open result
+### 一个尚未解开的实测现象
 
-The median first token at 0.5 requests per second was slower than at 1 request per second for both budgets. All three seeds at 0.5 were above 900 ms with the 2,048 budget, and all three at 1 were below 600 ms. One slow seed does not explain it. The manual did not find the cause and says so.
+在两种预算配置下，每秒 0.5 个请求时的中位首词元时间反而都比每秒 1 个请求时更慢。在 2,048 预算下，每秒 0.5 个请求的三个种子全都高于 900 毫秒，而每秒 1 个请求的三个种子全都低于 600 毫秒。这绝不是某一个慢种子导致的偶然波动。手册尚未查明这一现象的根因，并在文中如实说明了这一点。
 
-### How to decide
+### 如何决策
 
-1. Read the budget that your server uses. The run with no flag matched 2,048 on this machine.
-2. If the P99 ITL is too high and long prompts arrive, lower the budget.
-3. If the first token of long prompts is too slow and the P99 ITL has room, raise it.
-4. Measure at your real request rate, and again when your load changes.
+1. 先查看服务器当前实际使用的预算。在这台机器上不传参数时默认匹配 2,048。
+2. 如果 P99 ITL 过高且流量中常有长提示词到达，就调小预算。
+3. 如果长提示词的首词元太慢而 P99 ITL 还有富余，就调大预算。
+4. 务必在你真实的请求到达率下实测，并在未来负载水平发生变化时重新测定。
 
-`--long-prefill-token-threshold` caps the tokens that one long prompt gets in a step when other requests wait. It is off by default and the manual did not test it.
+`--long-prefill-token-threshold` 可以在有其他请求等待时限制单条长提示词在每步中拿走的词元上限。它默认关闭，手册也未实测该参数。
 
 ## Follow-ups
 
-- **Level 3:** At the two higher rates the budgets tied. Why does the difference vanish as the rate rises? Expected: more requests share each step, so one long prompt fills a smaller share of the budget and its chunking matters less.
-- **Level 3:** Both budgets gave a later first token at the lowest rate than at the next rate up. How do you report that? Expected: all three seeds agreed, so it is not one slow seed; the cause was not found, so it stays an open result and no rule is built on it.
-- **Level 4:** Is there one budget that wins at every load? Expected: no; a large budget wins when prefill pressure is low and a small one when several prefills compete with streams, so the value must move with the load.
+- **Level 3:** 在两个更高的请求率下两种预算打平了。为什么到达率升高后差异会消失？ Expected: 同一步中有更多请求共享预算，单条长提示词占总预算的比例变小，因此它的分块方式影响也就变弱了。
+- **Level 3:** 在最低请求率下两种预算的首词元反而都比高一档请求率更慢。你该如何汇报这个现象？ Expected: 三个随机种子全都呈现同一趋势，所以并非单个异常种子；既然尚未定位根因，就应当作为待定现象如实记录，不要据此编造规则。
+- **Level 4:** 是否存在一个在所有负载下都最优的词元预算？ Expected: 不存在；预填充压力低时大预算更优，多条预填充与流式解码激烈竞争时小预算更优，因此预算值必须随负载动态或定期重测调整。
 
 ## Wrong answers
 
-- "A larger budget is free because the GPU has spare compute at low load." Each step with a bigger chunk takes longer and every running stream waits for it; the P99 ITL rose 39 percent at 0.5 requests per second.
-- "Set the budget once from the GPU size and leave it." The best value moved with the request rate in these runs, so measure at your real rate and again when the load changes.
-- "The drop from 1,145 to 906 ms proves the first-token gain." The seed ranges of the first token overlapped, so the cost is confirmed and the gain is not.
+- "低负载下 GPU 算力本来就闲着，把预算调大没有成本。" 哪怕在低负载下，含更大分块的单步耗时依然更长，所有正在解码的流都会卡住等待；在每秒 0.5 个请求时，P99 ITL 实实在在涨了 39%。
+- "根据 GPU 显存大小设好一次预算就不用再改了。" 在这些实测中，最优预算随请求到达率变化而变化，因此必须在真实到达率下实测，并在负载变化后重测。
+- "TTFT 从 1,145 降到 906 毫秒已经证明首词元提速了。" 两者的种子区间存在重叠，因此目前只有 P99 ITL 恶化的代价被证实，首词元提速并未被证实。
 
 ## Taught in
 
-[Keep long prompts from stalling short ones](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md) has the six measured rows and the tuning order.
+[防止长提示词阻塞短提示词](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md)给出了全部六行实测数据与调优顺序。

@@ -1,6 +1,6 @@
 ---
 id: how-speculation-keeps-the-output
-title: How speculative decoding keeps the output the same
+title: 推测解码如何保证输出分布不变
 card: inference-serving
 kind: concept
 level: 2
@@ -16,57 +16,57 @@ related: []
 updated: 2026-11-03
 ---
 
-Speculative decoding promises several tokens per step with no change to what the model writes. Explain how the engine keeps that promise, where the speedup comes from, and why the gain shrinks as more users share the server.
+推测解码承诺在不改变模型输出的前提下，每一步生成多个词元。请解释引擎是如何守住这一承诺的，加速究竟从哪里来，以及为什么当更多用户共享服务器时收益会缩小。
 
 ## Short answer
 
-A cheap proposer guesses the next few tokens, and the target model runs once over all the guesses and computes its own distribution at every position. A rejection sampler keeps each guess that the target supports, samples a correct token from the target at the first rejection, and stops, so one pass gives at least one token and at most the number of guesses plus one, with the same output distribution as plain decoding. The gain comes from idle GPU time: a small decode batch waits for memory, and as the batch grows that idle time goes away, so the checks of rejected guesses start to cost real compute.
+一个低开销的提议器先猜出接下来的几个词元，目标模型随后一次性前向扫描所有猜测，并算出每个位置的真实概率分布。拒绝采样器保留目标模型认可的猜测，在第一次被拒绝的位置从目标模型分布中重新采样一个正确词元并立即停止，从而使单次验证前向传播至少产出一个词元、至多产出猜测数加一个词元，且输出分布与普通解码完全一致。加速来自空闲的 GPU 算力：小批量解码步一直在等待显存带宽，而随着批大小增加，这些空闲时间消失，验证被拒绝猜测的开销便开始消耗真实算力。
 
 ## Full answer
 
-### Guess, then check
+### 先猜再验
 
-A decode step on a small batch reads all the weights to produce one token per request, and most of the GPU sits idle while it waits for memory. Speculation uses that idle time. With greedy sampling a guess stays only if it equals the top token of the target at that position. With random sampling the rejection rule keeps the output distribution equal to the target's distribution. In SGLang the accept thresholds default to 1.0, so a greedy request produces the same tokens it would produce without speculation.
+小批量上的解码步为了给每个请求产出一个词元就要读取全部模型权重，在此期间 GPU 大部分计算单元都在闲置等待显存。推测解码正是利用了这段空闲时间。在贪心采样下，只有当猜测词元恰好等于目标模型在该位置的最高概率词元时才会被保留。在随机采样下，拒绝采样规则保证了最终输出分布与目标模型分布严格相等。在 SGLang 中，接受阈值默认为 1.0，因此贪心请求产出的词元序列与关闭推测解码时完全相同。
 
-The acceptance length is the number of tokens committed per verify pass: the accepted drafts plus one bonus token from the target. One real Qwen3-8B request on our L4 got about 1.8 tokens per pass.
+接受长度是指每次验证前向传播提交的词元总数：即被接受的草稿词元数加上目标模型额外给出的一个奖励词元。在我们的 L4 上，一条真实的 Qwen3-8B 请求每次前向传播大约得到 1.8 个词元。
 
-### The proposers
+### 各类提议器
 
-| Method | Where the guesses come from |
+| 方法 | 猜测的来源 |
 |---|---|
-| `ngram` | earlier text in the same request that matches the last few tokens |
-| `suffix` | a suffix tree over earlier prompts and answers |
-| `eagle`, `eagle3` | a small draft head that reads the hidden states of the target |
-| `*_mtp` | extra prediction heads that come with some models |
-| `draft_model` | a separate small model |
+| `ngram` | 同一请求中此前出现过、与最近几个词元相匹配的文本 |
+| `suffix` | 基于过往提示词与回答构建的后缀树 |
+| `eagle`, `eagle3` | 读取目标模型隐藏状态的小型草稿头 |
+| `*_mtp` | 部分模型自带的额外多词元预测头 |
+| `draft_model` | 一个独立的小模型 |
 
-N-gram costs almost nothing and needs no extra weights. It pays when the answer copies the prompt: an edit of a document, a summary that quotes the source, a code change that keeps most lines, extraction from a long input. On our L4 with random prompts it cut the time per token from 241.7 to 76.6 ms at one user, and at four users the P99 ITL rose from 290 to 1,691 ms. It also turns off async scheduling, with only a warning in the log. An EAGLE3 head needs training for your target; the public head for Qwen3-8B has one layer and a draft vocabulary of 32,000 tokens.
+N-gram 几乎零成本且无需额外权重。它在回答需要大量复制提示词时很划算：例如编辑文档、引用原文做摘要、保留大部分行修改代码、或从长输入中抽取信息。在我们的 L4 上跑随机提示词时，它把单用户的每词元耗时从 241.7 毫秒降到了 76.6 毫秒，但到了四个用户时 P99 ITL 却从 290 毫秒飙升到了 1,691 毫秒。它还会关闭异步调度，且仅在日志里打一条告警。EAGLE3 草稿头则需要针对目标模型训练；公开的 Qwen3-8B 草稿头包含一层网络和一个 32,000 词元的草稿词表。
 
-### Why the gain falls with load
+### 为什么收益随负载升高而下降
 
-The idle time exists only while the step reads more memory than it computes. As the batch grows, the step does more compute for each byte, and the idle time goes away. The checks of rejected guesses then cost real compute. One report shows both ends on the same GPU and model: at batch 1 output went from 42.0 to 92.5 tokens per second, and at concurrency 20 it fell from 217.8 to 164.4. The maintainer's answer was that speculation is meant for small batches. The dynamic mode follows from this rule: it sets the number of guesses from the batch size and stops guessing for large batches.
+只有当单步计算受限于显存读取而非算力时，才存在空闲算力。随着批大小增大，每读取一字节权重所做的计算量增加，空闲时间随之消失。此时验证被拒绝的猜测就开始付出实打实的计算成本。一份报告在同一张 GPU 和同一模型上展示了两端表现：批大小为 1 时，输出从每秒 42.0 个词元涨到 92.5 个；并发 20 时，却从 217.8 跌到了 164.4。维护者的回应是：推测解码本就是为小批量设计的。动态模式正是这一规律的体现：它根据批大小调整猜测数，并在大批量时停止猜测。
 
-### The lesson's arithmetic
+### 课程中的算术公式
 
-Expected tokens per target forward are 1 + K x alpha, with K the draft length and alpha the acceptance rate. For K of 5 and alpha of 0.7, with about 10 percent verify overhead, that is 4.5 divided by 1.1, about 4.1 times. Real gains cluster around 2 to 3 times, because alpha is rarely that high on production traffic and the overhead grows with the batch. The lesson puts the break-even alpha at high concurrency near 0.45 to 0.55.
+目标模型每次前向传播的期望词元数为 1 + K x alpha，其中 K 是草稿长度，alpha 是接受率。当 K 为 5、alpha 为 0.7 且验证开销约为 10% 时，加速比是 4.5 除以 1.1，约 4.1 倍。实际生产中的收益多集中在 2 到 3 倍，因为生产流量上的 alpha 很少这么高，且开销随批大小增长。课程估算高并发下的盈亏平衡 alpha 大约在 0.45 到 0.55 之间。
 
-### What to watch
+### 需要监控什么
 
-The engine exports the proposed and the accepted tokens. Divide accepted by proposed for the acceptance rate, and read the mean tokens per step. A high acceptance rate with no gain in the time per token means the batch is already compute bound.
+引擎会导出提议词元数和被接受词元数。用被接受数除以提议数得到接受率，再看每步平均产出词元数。如果接受率很高但每词元耗时没有下降，说明当前批次已经处于计算受限状态。
 
 ## Follow-ups
 
-- **Level 2:** Which proposer needs no extra model, and when does it pay? Expected: n-gram, which matches the last tokens of the output against earlier text in the request; it pays for edits, quotes, code changes and extraction, and fails on open chat.
-- **Level 3:** Acceptance is high but the time per token did not fall. What does that tell you? Expected: the batch is already compute bound; the idle memory time that speculation uses is gone, so the checks cost as much as they save.
-- **Level 3:** With greedy sampling, how does the check decide at each position? Expected: a guess stays only if it equals the top token of the target there; the first mismatch is replaced by the target's token and the rest are dropped.
-- **Level 4:** Why can one verify pass never commit more tokens than the draft length plus one? Expected: the target computes a distribution at every draft position and one past the last guess, so when all guesses pass the sampler still draws one bonus token from that last distribution; at a rejection it samples a correct token there and stops.
+- **Level 2:** 哪种提议器不需要额外模型，它在什么场景下划算？ Expected: n-gram，它将输出的最后几个词元与同一请求此前的文本做匹配；它在文档编辑、原文引用、代码修改和信息抽取上很划算，在开放式对话上则会失效。
+- **Level 3:** 接受率明明很高，每词元耗时却没降下来。这说明了什么？ Expected: 当前批次已经处于计算受限状态；推测解码原本利用的空闲显存等待时间已经消失，因此验证开销抵消了节省的时间。
+- **Level 3:** 在贪心采样下，验证阶段如何逐位置做决定？ Expected: 只有当猜测等于目标模型在该位置的最高概率词元时才保留；遇到第一个不匹配的位置时，用目标模型的词元替换它，并丢弃之后的所有猜测。
+- **Level 4:** 为什么一次验证前向传播提交的词元数永远不可能超过草稿长度加一？ Expected: 目标模型会为每个草稿位置以及最后一个猜测之后多出的一个位置计算分布，因此即便所有猜测全部通过，采样器也只能从最后一个分布中再抽一个奖励词元；如果中途拒绝，就在拒绝位置采样一个正确词元并立即停止。
 
 ## Wrong answers
 
-- "Speculation changes the output a little, so you trade some quality for speed." With greedy sampling a guess stays only if it equals the target's top token, and with random sampling the rejection rule keeps the output distribution equal to the target's, so the quality does not change, although one sampled run can differ from a run without speculation.
-- "The draft is where the speed comes from, so a faster draft always helps." The gain comes from idle GPU time in a small batch; a fast draft with low acceptance adds checks that cost compute, and at concurrency 20 one report lost a quarter of its throughput.
-- "Turn it on for the stress test too." At batch 1 one report more than doubled its speed and at concurrency 20 it was slower; the maintainer's answer was that speculation is for small batches.
+- "推测解码会稍微改变输出，本质是用一点质量换速度。" 在贪心采样下只有等于目标模型最高概率词元的猜测才保留，在随机采样下拒绝采样规则保证了输出分布与目标模型严格一致，因此质量不会变化（尽管单次随机采样结果可能与不开启时不同）。
+- "速度来自草稿模型本身，所以更快的草稿一定有帮助。" 收益来自小批量下的空闲 GPU 时间；一个接受率低的快速草稿会增加消耗算力的验证工作，一份报告显示在并发 20 时它损失了四分之一的吞吐量。
+- "压力测试也把推测解码打开。" 一份报告在批大小为 1 时把速度翻了一倍多，而在并发 20 时反而更慢；维护者明确指出推测解码适用于小批量场景。
 
 ## Taught in
 
-[How speculative decoding checks drafts](../../../manuals/vllm-101/sections/8-7-how-speculative-decoding-checks-drafts.md) and [the SGLang speculative decoding section](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md) explain the rule, [the n-gram section](../../../manuals/vllm-101/sections/4-2-use-n-gram-speculation-for-copy-heavy-work.md) measures the free proposer, and [the EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/docs/en.md) gives the acceptance arithmetic.
+[推测解码如何验证草稿](../../../manuals/vllm-101/sections/8-7-how-speculative-decoding-checks-drafts.md)与[SGLang 推测解码章节](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md)讲解了验证规则，[n-gram 章节](../../../manuals/vllm-101/sections/4-2-use-n-gram-speculation-for-copy-heavy-work.md)实测了免权重提议器，[EAGLE-3 课程](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/docs/en.md)给出了接受率计算公式。

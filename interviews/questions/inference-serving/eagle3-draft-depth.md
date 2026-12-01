@@ -1,6 +1,6 @@
 ---
 id: eagle3-draft-depth
-title: Pick the EAGLE3 draft depth for your concurrency
+title: 按并发度选择 EAGLE3 草稿深度
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,25 +16,25 @@ related: []
 updated: 2026-11-03
 ---
 
-You turn on an EAGLE3 draft for Qwen/Qwen3-8B on one L4 and must set `num_speculative_tokens`. The draft config suggests a value, but you want to set it yourself. How do you choose, and how does the right value move with the number of users?
+你在单张 L4 上为 Qwen/Qwen3-8B 开启了 EAGLE3 草稿模型，需要设置 `num_speculative_tokens`。草稿配置给出了一个建议值，但你想自己定。你会如何选择，最优深度又会如何随用户数量变化？
 
 ## Short answer
 
-Set the depth yourself and sweep it at your real concurrency, because the depth that pays falls as more users share each step. On our clock-locked L4 at 32 users, depth 3 gave 333.6 output tokens per second against 208.8 with no speculation, and depth 5 fell back to 289.5, so the extra guesses cost more than they returned. At one user depths 3 and 5 tied, so start at 3 and move only on a measurement.
+请亲自设定草稿深度并在真实并发度下做扫描测试，因为随着更多用户共享同一步计算，能带来收益的深度会下降。在时钟频率锁定的 L4 上，32 个用户时深度 3 跑出每秒 333.6 个输出词元（无推测解码为 208.8），而深度 5 回落到 289.5，说明额外的猜测付出的算力超过了回报。单用户下深度 3 和深度 5 打平，因此建议从 3 起步，只在有实测依据时调整。
 
 ## Full answer
 
-### Why the depth matters
+### 为什么草稿深度很关键
 
-A deeper draft can give more tokens for each pass of the target, but each guess also costs work in the check. With one user the GPU has spare compute in each step, so extra guesses are almost free. With many users each step is already full, and wrong guesses take compute from real tokens.
+更深的草稿有机会让目标模型每次前向传播吐出更多词元，但每一个猜测都会在验证阶段消耗算力。单用户时 GPU 在每一步都有富余算力，多猜几个几乎免费。用户一多，每一步的计算就已经饱和，猜错的词元会直接挤占真实词元的算力。
 
-### The sweep
+### 深度扫描结果
 
-Depths 1, 3 and 5 against no speculation, with the clock locked at 900 MHz, 512 tokens in and 128 out, two seeds each:
+把时钟频率锁定在 900 MHz，输入 512 个词元、输出 128 个词元，每个配置跑两个随机种子，对比深度 1、3、5 与无推测解码：
 
-| Users | Config | Median TPOT | Output tok/s | Median SM clock |
+| 用户数 | 配置 | 中位 TPOT | 输出词元/秒 | 中位 SM 时钟频率 |
 |---|---|---|---|---|
-| 32 | no speculation | 119.9 ms | 208.8 | 881 MHz |
+| 32 | 无推测解码 | 119.9 ms | 208.8 | 881 MHz |
 | 32 | depth 1 | 100.4 ms | 271.1 | 900 MHz |
 | 32 | depth 3 | 77.8 ms | 333.6 | 900 MHz |
 | 32 | depth 5 | 83.7 ms | 289.5 | 885 MHz |
@@ -42,40 +42,40 @@ Depths 1, 3 and 5 against no speculation, with the clock locked at 900 MHz, 512 
 | 1 | depth 3 | 27.8 ms | 31.3 | 900 MHz |
 | 1 | depth 5 | 26.2 ms | 31.7 | 900 MHz |
 
-At 32 users depth 3 gave 1.6 times the output of no speculation, and its seed range did not overlap with any other config. At one user depth 3 cut the time per token from 39.4 to 27.8 ms against depth 1, and depth 5 was the same within the seeds. The run with no speculation at one user fell to 210 MHz, below the lock, so the manual does not compare it.
+在 32 个用户下，深度 3 给出了无推测解码 1.6 倍的输出吞吐，且其种子区间与其他任何配置都不重叠。单用户下，深度 3 把每词元耗时从深度 1 的 39.4 毫秒降到 27.8 毫秒，深度 5 在种子波动范围内与深度 3 相当。单用户无推测解码那组掉到了 210 MHz（低于锁频值），因此手册未将其纳入对比。
 
-### The stream gets lumpier
+### 输出流会变得更成块
 
-The median TPOT fell, but the gaps between token groups grew. At 32 users the median ITL rose from 84 ms with no speculation to 133 ms at depth 3. Each step now sends several tokens at once, so the stream arrives in larger and less frequent groups.
+中位 TPOT 虽然下降了，但各批词元之间的间隔却变大了。在 32 个用户下，中位 ITL 从无推测解码时的 84 毫秒升至深度 3 下的 133 毫秒。因为现在每一步会一次性发出多个词元，输出流会以更大但频率更低的批次到达。
 
-### The limits of the result
+### 结果的适用边界
 
-The gain holds for random prompts and outputs of 128 tokens. Other teams found that synthetic prompts overstate the gain on real prompts and that the best depth changes with the batch size. One study saw the acceptance length fall from about 3.7 to about 1.5 on answers that ran toward 20,000 tokens. The manual's own test up to 4,096 tokens did not see a steady fall; the acceptance stayed near 2.1 to 2.8 tokens per step. So test on your own long answers before you trust the gain.
+上述增益是在随机提示词和 128 个输出词元下测得的。其他团队发现，合成提示词会高估真实提示词上的收益，且最佳深度会随批大小变化。有一项研究观测到，当回答长度走向 20,000 个词元时，接受长度会从约 3.7 降至约 1.5。手册自己在 4,096 个词元以内的测试中并未看到持续下降，接受长度一直保持在每次前向传播 2.1 到 2.8 个词元附近。因此，在信任该收益之前，先用你自己的长回答做测试。
 
-### Lock the clock before you compare
+### 对比前先锁定 GPU 时钟频率
 
-The first EAGLE3 runs had no lock. At one user the run with no speculation ran at 210 MHz and the EAGLE3 run at about 1,400 MHz. A gap that large hides the effect of speculation, so those runs were set aside. Lock the SM clock with the driver tool before a comparison and release it after, and compare two runs only at the same clock.
+最初几轮 EAGLE3 测试没有锁频。单用户时，无推测解码组跑在 210 MHz，而 EAGLE3 组跑在约 1,400 MHz。这么大的频率差会彻底掩盖推测解码本身的效果，因此那些数据被剔除了。做对比前请用驱动工具锁定 SM 时钟频率并在结束后解除，且只对比处于同一时钟频率下的两组运行。
 
-### Choose
+### 如何决策
 
-- Start at 3 for Qwen3-8B with this draft. It gave the best output at 32 users and tied at one.
-- For a busy server, sweep the depth on your own model; depth 5 lost output at 32 users here.
-- If the load changes a lot through the day, vLLM can set the depth by batch size with `num_speculative_tokens_per_batch_size`. The manual did not test it.
-- Read the two counters, `spec_decode_num_draft_tokens` and `spec_decode_num_accepted_tokens`, and divide; read the P99 ITL and the P99 TTFT, not only the median.
+- 用 Qwen3-8B 配这套草稿模型时先从 3 起步。它在 32 个用户下输出最高，在单用户下也打平最优。
+- 对于高负载服务器，请在自己的模型上扫描深度；在这里，32 个用户下深度 5 的输出已经开始倒退。
+- 如果全天负载波动很大，vLLM 支持用 `num_speculative_tokens_per_batch_size` 按批大小动态调整深度。手册未实测该参数。
+- 读取 `spec_decode_num_draft_tokens` 和 `spec_decode_num_accepted_tokens` 两个计数器并相除；同时关注 P99 ITL 和 P99 TTFT，不要只看中位数。
 
 ## Follow-ups
 
-- **Level 3:** Why did depth 5 lose to depth 3 at 32 users but tie at one user? Expected: at one user the step has spare compute, so two more guesses are nearly free; at 32 users the step is full, and each rejected guess takes compute from real tokens.
-- **Level 3:** The median time per token fell and users still said the stream felt uneven. Why? Expected: each step now sends several tokens at once, so tokens arrive in larger and less frequent groups; the median ITL rose from 84 to 133 ms at depth 3 with 32 users.
-- **Level 4:** Your load swings from 2 users at night to 32 by day. What do you set? Expected: sweep the depth at both loads, because the depth that pays falls with the batch; vLLM can set the depth per batch size, which the manual did not test, so measure before you trust it.
+- **Level 3:** 为什么深度 5 在 32 个用户下输给深度 3，在单用户下却打平？ Expected: 单用户时每一步仍有富余算力，多猜两个位置几乎不花代价；到了 32 个用户时每一步已经算满，每个被拒绝的猜测都在抢占真实词元的计算资源。
+- **Level 3:** 中位每词元耗时下降了，用户却依然反映输出流不够连贯。为什么？ Expected: 现在每一步会一次性发送多个词元，词元到达的批次更大但间隔更长；在 32 个用户下深度 3 的中位 ITL 从 84 毫秒上升到了 133 毫秒。
+- **Level 4:** 你的业务负载夜间只有 2 个用户，白天会涨到 32 个用户。应该如何设置深度？ Expected: 在两种负载下分别扫描深度，因为有收益的深度会随批大小下降；vLLM 支持按批大小设置深度，但手册未实测该特性，上线依赖前必须实测验证。
 
 ## Wrong answers
 
-- "Deeper is better, because more guesses mean more tokens per step." At 32 users depth 5 gave 289.5 tokens per second against 333.6 at depth 3; the extra guesses cost more compute than they returned.
-- "Leave the depth out and let the draft config decide." Then you do not know what runs; set it yourself so that the number in the command is the number you measured.
-- "Compare speculation with the baseline at one user and ship the ratio." The one-user baseline ran at 210 MHz while the EAGLE3 run ran near 1,400 MHz, so the ratio measured the clock; compare at the same clock and at the concurrency you serve.
-- "The gain on the random dataset transfers to chat." Synthetic prompts overstate the gain and the acceptance can fall on long answers; measure the acceptance on your own traffic with real output lengths and without ignore-eos.
+- "草稿越深越好，因为猜得多每步吐出的词元就多。" 在 32 个用户下，深度 5 只跑出每秒 289.5 个词元，低于深度 3 的 333.6；多余猜测消耗的算力超过了回报。
+- "干脆省掉深度参数，让草稿配置自己决定。" 这样你就不知道线上实际跑的是什么值；请显式设置该参数，保证命令行里的数字就是你实测过的数字。
+- "在单用户下把推测解码和基线对比一下，直接按这个加速比上线。" 当时单用户基线掉到了 210 MHz，而 EAGLE3 组跑在接近 1,400 MHz，那个比值测出来的是频率差；必须在相同频率且贴近线上并发度下做对比。
+- "随机数据集上的收益可以直接迁移到对话场景。" 合成提示词会高估收益，而且长回答上的接受长度可能会下滑；必须关闭 ignore-eos 并用真实输出长度在自家流量上实测。
 
 ## Taught in
 
-[Speed up decode with EAGLE3](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md) has the depth sweep, the acceptance tables and the clock rule.
+[用 EAGLE3 加速解码](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md)提供了草稿深度扫描、接受长度统计表以及锁频对比原则。

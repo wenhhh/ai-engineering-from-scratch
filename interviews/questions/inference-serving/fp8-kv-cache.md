@@ -1,6 +1,6 @@
 ---
 id: fp8-kv-cache
-title: What an FP8 KV cache buys and costs
+title: FP8 键值缓存的收益与代价
 card: inference-serving
 kind: tradeoff
 level: 2
@@ -16,71 +16,71 @@ related: []
 updated: 2026-11-03
 ---
 
-Your server queues requests because the KV cache is full. Someone suggests `--kv-cache-dtype fp8`. What does it buy, what can it cost, and how do you check both before production?
+你的服务器因为键值缓存（KV Cache）占满而出现请求排队。有人建议加上 `--kv-cache-dtype fp8`。它能带来什么收益、可能付出什么代价，上线前又该如何把两项都核验清楚？
 
 ## Short answer
 
-An FP8 KV cache stores each key and value in 1 byte instead of 2, so the same memory holds twice the tokens: for Qwen/Qwen3-8B a token falls from 144 KiB to 72 KiB, and one GiB holds about 14,600 tokens instead of about 7,300. It can cost accuracy, because FP8 needs a scale per tensor and a checkpoint without scales runs with a scale of 1.0, and it can change the attention backend, which on our L4 broke the first start. Check it with an accuracy run on your own task and with the startup log: on 500 GSM8K questions our FP8 KV run scored 90.8 percent against 91.8 in BF16, with overlapping intervals.
+FP8 键值缓存用 1 个字节而非 2 个字节存储每个键和值，因此相同显存能装下两倍的词元：对于 Qwen/Qwen3-8B，单词元占用从 144 KiB 降到 72 KiB，每 GiB 显存能容纳约 14,600 个词元而非约 7,300 个。它可能带来精度损失，因为 FP8 需要按张量提供缩放因子，缺少缩放因子的检查点会全部按 1.0 运行，同时它还可能切换注意力后端，在我们的 L4 上就导致了首次启动失败。上线前要结合启动日志和自有任务精度测试一起检查：在 500 道 GSM8K 题目上，我们的 FP8 键值缓存拿到了 90.8% 的准确率，与 BF16 的 91.8% 置信区间重叠。
 
 ## Full answer
 
-### What it buys
+### 它能买来什么
 
-Only the cache changes; the weights stay in BF16. Use the KV formula with 1 byte per value. Twice the tokens fit, so twice the users fit at the same length, or each user can have a context twice as long.
+只有键值缓存发生改变，模型权重依然保持 BF16。套用键值公式时把每个数值的字节数改为 1 即可。显存能装下两倍词元，意味着在相同上下文长度下能多服务一倍用户，或者在同用户数下把上下文翻倍。
 
-The speed change is small. With the pool held fixed at 24,096 tokens on our L4, one user got a median TPOT of 101.8 ms against 104.1 ms in BF16, 2.3 percent faster at the same 210 MHz clock, and the seed ranges did not overlap. At 32 users the seed ranges overlapped and the FP8 run had a higher clock, so the manual claims no gain there. Two things changed together in that run, the cache dtype and the attention backend.
+速度本身的变化很小。在 L4 上把缓存池固定为 24,096 个词元时，单用户下中位 TPOT 为 101.8 毫秒，对比 BF16 的 104.1 毫秒，在同样的 210 MHz 频率下快了 2.3%，且两组种子区间不重叠。但在 32 个用户下两组种子区间重叠，而且 FP8 组时钟频率更高，因此手册不宣称那里有速度提升。实际上那次运行同时改变了两件事：缓存数据类型与注意力后端。
 
-A field report shows the capacity effect at scale. With a BF16 cache a service produced 1,558 tokens per second at 32 concurrent requests and ran out of memory at 64. With an FP8 cache it reached 2,192 tokens per second at 64, about 41 percent above the best BF16 result, while it was a few percent slower per token at every concurrency both could run. It won because twice as many requests fit: the context held in memory went from about 686,000 to about 1.37 million tokens.
+一份现网报告展示了规模化下的容量效应。使用 BF16 缓存时，服务在 32 并发下输出每秒 1,558 个词元，到 64 并发时显存耗尽。换用 FP8 缓存后，64 并发下输出达到每秒 2,192 个词元，比 BF16 的最佳成绩高出约 41%，尽管在双方都能跑通的每一个并发度下它的单词元耗时反而慢了几个百分点。它胜出是因为能同时装下两倍的请求：显存中容纳的总上下文从约 686,000 个词元扩大到了约 1.37 百万个。
 
-### What it costs
+### 它会付出什么代价
 
-FP8 needs a scale for each tensor. Without a scale file, every scale is 1.0. vLLM logs `Using KV cache scaling factor 1.0` and SGLang logs `Using FP8 KV cache but no scaling factors provided`. The vLLM team treats a scale of 1.0 as the worst case for accuracy; in their tests most models stayed close to BF16, and one model family on a latent-attention backend did not.
+FP8 需要为每个张量配备缩放因子（Scale）。如果没有缩放因子文件，所有缩放因子默认取 1.0。vLLM 会输出 `Using KV cache scaling factor 1.0`，SGLang 会输出 `Using FP8 KV cache but no scaling factors provided`。vLLM 团队把缩放因子 1.0 视为精度最差的情况；在他们的测试中多数模型依然接近 BF16，但某一个采用潜在注意力后端的模型家族出现了明显掉点。
 
-Our own check, on 2026-10-23, ran the first 500 GSM8K questions, 8-shot and greedy, on the L4. Qwen3-8B has no KV scales, so the FP8 KV runs used a scale of 1.0:
+我们自己在 2026-10-23 进行的核验在 L4 上以 8-shot 贪心解码跑了前 500 道 GSM8K 题目。Qwen3-8B 没有 KV 缩放因子，因此 FP8 键值缓存组全部使用 1.0 运行：
 
-| Engine | Config | Correct | Accuracy | Wilson 95 percent interval |
+| 引擎 | 配置 | 正确题数 | 准确率 | Wilson 95% 置信区间 |
 |---|---|---|---|---|
-| vLLM | BF16 | 459/500 | 91.8% | 89.1 to 93.9 |
-| vLLM | FP8 KV cache | 454/500 | 90.8% | 87.9 to 93.0 |
-| SGLang | BF16 | 458/500 | 91.6% | 88.8 to 93.7 |
-| SGLang | FP8 KV cache | 458/500 | 91.6% | 88.8 to 93.7 |
+| vLLM | BF16 | 459/500 | 91.8% | 89.1 至 93.9 |
+| vLLM | FP8 KV 缓存 | 454/500 | 90.8% | 87.9 至 93.0 |
+| SGLang | BF16 | 458/500 | 91.6% | 88.8 至 93.7 |
+| SGLang | FP8 KV 缓存 | 458/500 | 91.6% | 88.8 至 93.7 |
 
-Every interval overlaps the BF16 interval, so this run did not show a difference. With 500 questions it cannot rule out a loss of a few points. It is one model and one benchmark. A model with a different attention layout can lose more.
+所有置信区间都与 BF16 重叠，因此这轮运行没有测出显著差异。不过 500 道题的样本量也无法排除掉几个百分点的损失。这只是单一模型在单一基准上的结果，换用不同注意力结构的模型可能损失更大。
 
-### The backend trap on an L4
+### L4 上的后端陷阱
 
-The first FP8 start on our L4 failed. FlashAttention in vLLM 0.31.0 reads an FP8 cache only on Hopper and Blackwell data center GPUs, and the L4 is an Ada GPU, SM 8.9. So vLLM moved to FlashInfer, which builds its kernels on the first start, and that build failed on our node. The fix was `--attention-backend TRITON_ATTN`, which reads FP8 and needs no build, with `VLLM_USE_FLASHINFER_SAMPLER=0` for the same reason. Read the attention backend line after every change to the cache dtype.
+在 L4 上首次启动 FP8 时直接失败了。vLLM 0.31.0 中的 FlashAttention 仅在 Hopper 和 Blackwell 数据中心 GPU 上支持读取 FP8 缓存，而 L4 属于 Ada 架构 GPU（SM 8.9）。于是 vLLM 自动回退到在首次启动时编译内核的 FlashInfer，而这次编译在我们的节点上失败了。解决方法是指定 `--attention-backend TRITON_ATTN`（支持读取 FP8 且无需编译），并出于同样原因加上 `VLLM_USE_FLASHINFER_SAMPLER=0`。每次修改缓存数据类型后，务必查看启动日志里的注意力后端那一行。
 
-### Check that your scales load
+### 确认缩放因子确实已加载
 
-1. Search the weight index of the checkpoint for tensor names that end in `k_scale` or `v_scale`. For a checkpoint with an index, no output means no scales. A checkpoint with one weight file has no index; for it, list the tensor names with the `safetensors` Python package.
-2. Read the startup log for the scale warning. If the checkpoint has scales and the warning still prints, the loader dropped them. At 0.31.0 one model family never loads its KV scales, and the issue is open.
-3. Run your own prompts with and without FP8 and compare the answers before you go to production.
+1. 在检查点的权重索引中搜索以 `k_scale` 或 `v_scale` 结尾的张量名。带索引的检查点如果搜不到任何结果，就说明没有缩放因子。只有单个权重文件的检查点没有索引文件，可以用 Python 的 `safetensors` 包列出全部张量名。
+2. 检查启动日志里的缩放因子告警。如果检查点明明带有缩放因子却仍然打印告警，说明加载器把它丢弃了。在 0.31.0 版本中有一个模型家族始终无法加载 KV 缩放因子，相关问题仍在跟踪中。
+3. 上线前分别在开启和关闭 FP8 下运行自己的业务提示词，对照输出结果。
 
-The FP8 checkpoint of Qwen3-30B-A3B lists weight scales and no KV scales, so weight scales do not imply KV scales.
+Qwen3-30B-A3B 的 FP8 检查点列出了权重缩放因子，但没有 KV 缩放因子，因此不能因为模型有权重缩放因子就以为它一定有 KV 缩放因子。
 
-### The order of checks
+### 核查顺序
 
-1. Is the pool the limit? Read the cache usage and the queue. If the pool has room, keep the model dtype.
-2. Search the checkpoint for KV scales.
-3. Start the server and read the backend line and the scale warning.
-4. Run an accuracy check on your own task.
-5. Measure speed at the same clock, and expect little change per token.
+1. 缓存池真的是瓶颈吗？先查看缓存使用率和排队情况。如果缓存池还有余量，就保持模型原有数据类型。
+2. 在检查点中搜索 KV 缩放因子。
+3. 启动服务器并核对注意力后端输出行以及缩放因子告警。
+4. 在你自己的任务上做精度核验。
+5. 在锁定的相同 GPU 时钟频率下对比速度，心理预期是单词元耗时变化不大。
 
 ## Follow-ups
 
-- **Level 2:** The pool has room and requests do not queue. Do you still switch? Expected: no; the cache dtype is a capacity decision, and with room in the pool it buys nothing and still carries the accuracy and backend risks.
-- **Level 3:** The scale warning prints although the checkpoint has k_scale tensors. What does it mean? Expected: the loader dropped the scales; at 0.31.0 one model family never loads its KV scales and the issue is open, so the server runs with a scale of 1.0 until you change the checkpoint or the version.
-- **Level 3:** Why did the first FP8 start fail on the L4 and not on a data center GPU? Expected: the default attention backend reads an FP8 cache only on Hopper and Blackwell data center GPUs, so vLLM fell back to a backend that compiles its kernels on the first start, and that build failed; the Triton backend reads FP8 and skips the build.
-- **Level 4:** The GSM8K check gave 91.8 against 90.8 percent, and the two intervals overlap. What can you conclude? Expected: this run did not show a difference and cannot rule out a loss of a few points; it is one model and one benchmark, so run the same check on your model and task, and expect a model with another attention layout to lose more.
+- **Level 2:** 缓存池还有富余，请求也没有排队。这时还要切到 FP8 键值缓存吗？ Expected: 不需要；缓存数据类型是一个容量决策，缓存池有空间时它带不来容量收益，却依然要承担精度和注意力后端的风险。
+- **Level 3:** 检查点里明明有 k_scale 张量，启动日志却还是打印了缩放因子告警。这意味着什么？ Expected: 加载器把缩放因子丢弃了；在 0.31.0 版本中有一个模型家族始终无法加载 KV 缩放因子且问题尚未关闭，因此在更换检查点或升级版本之前，服务器只能按 1.0 的缩放因子运行。
+- **Level 3:** 为什么首次开启 FP8 在 L4 上启动失败，在数据中心 GPU 上却能正常启动？ Expected: 默认注意力后端只支持在 Hopper 和 Blackwell 数据中心 GPU 上读取 FP8 缓存，导致 vLLM 回退到首次启动时需要编译内核的后端并在该节点编译失败；改用 Triton 后端即可直接读取 FP8 且跳过编译。
+- **Level 4:** GSM8K 测试给出 91.8% 对比 90.8%，且两者的置信区间重叠。你能得出什么结论？ Expected: 本次运行未测出差异，但也无法排除几个百分点的损失；这只是单个模型在单个基准上的结果，必须在自家模型和任务上复测，且换用其他注意力布局的模型时要预期可能掉得更多。
 
 ## Wrong answers
 
-- "FP8 KV halves memory, so it doubles throughput." It doubles the tokens that fit; in the field report it was a few percent slower per token at every load both caches could run, and won only because the BF16 cache ran out at 64 requests.
-- "The checkpoint is FP8, so the KV scales are there." Weight scales and KV scales are different tensors; the FP8 checkpoint of Qwen3-30B-A3B lists weight scales and no k_scale or v_scale, so its cache ran with a scale of 1.0.
-- "Accuracy is a property of the model, so test it once." The loss depends on the model, the attention layout and the task; one family that needs calibrated scales lost accuracy with a scale of 1.0 while most models stayed close to BF16 in the same tests.
-- "The attention backend does not matter for a cache dtype." On the L4 the dtype change moved vLLM to another backend and the start failed; read the backend line after every change to the cache dtype.
+- "FP8 KV 缓存把显存减半，所以吞吐量也能翻倍。" 它只是把能装下的词元数量翻倍；现网报告中在双方都能跑通的每个并发下它每词元都慢了几个百分点，最后胜出只是因为 BF16 缓存在 64 并发时耗尽了显存。
+- "检查点本身是 FP8 的，那 KV 缩放因子肯定就在里面。" 权重缩放因子与 KV 缩放因子是不同的张量；Qwen3-30B-A3B 的 FP8 检查点有权重缩放因子却没有 k_scale 或 v_scale，所以它的缓存仍按 1.0 运行。
+- "精度只取决于模型本身，测过一次就行了。" 精度损失取决于模型、注意力布局和具体任务；需要校准缩放因子的某个模型家族在 1.0 下出现了掉点，而同一轮测试中多数模型仍接近 BF16。
+- "改个缓存数据类型而已，跟注意力后端没关系。" 在 L4 上更改缓存数据类型直接让 vLLM 切换了后端并导致启动失败；每次修改缓存数据类型后都必须检查后端日志行。
 
 ## Taught in
 
-[Fit more users with an FP8 KV cache](../../../manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md) and [the SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) measure the pool, the speed and the GSM8K accuracy on both engines.
+[用 FP8 KV 缓存容纳更多用户](../../../manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md)与[SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)在两款引擎上实测了缓存池容量、速度与 GSM8K 准确率。

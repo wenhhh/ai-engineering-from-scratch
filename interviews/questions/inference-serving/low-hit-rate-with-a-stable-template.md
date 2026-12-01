@@ -1,6 +1,6 @@
 ---
 id: low-hit-rate-with-a-stable-template
-title: Cached tokens at zero with a stable template
+title: 模板稳定但已缓存词元却为零
 card: inference-serving
 kind: debug
 level: 2
@@ -16,62 +16,62 @@ related: []
 updated: 2026-11-03
 ---
 
-A team runs long agent sessions on SGLang with hierarchical caching on. Their dashboards show `#cached-token: 0` on requests that resend a long history. They have tuned the cache tiers and the write policy, and the hit rate barely moves. The prompt template looks stable to them. Where do you look first, and what do you expect to find?
+某团队在开启分层缓存的 SGLang 上运行长智能体（Agent）会话。监控面板显示，尽管请求反复发送长历史记录，却始终出现 `#cached-token: 0`。他们反复调了缓存层级和写入策略，命中率几乎纹丝不动。从他们手里看，提示词模板似乎很稳定。你最先检查哪里，预期会发现什么问题？
 
 ## Short answer
 
-Look at the first tokens of the request as the server sees them, not at the template. A relay or a chat template often adds something that changes on every request near the start, such as a request ID, a session hash or the date, and the tree matches from the first token and stops at the first difference. In the manual's incident a random hash in the system prompt cost 27.6 points of hit rate, and removing it moved the engine hit rate from 66.8 to 94.4 percent.
+请直接查看服务器实际收到的请求最前面几个词元，而不是只看代码里的模板。中转网关或对话模板常常会在请求开头附近插入每次都在变的字段，例如请求 ID、会话哈希或日期，而前缀树从第一个词元起逐个匹配并在第一处差异立即中断。在手册记录的事故中，系统提示词里的一个随机哈希让命中率白白损失了 27.6 个百分点，去掉它之后引擎命中率直接从 66.8% 升至 94.4%。
 
 ## Full answer
 
-### Reproduce it with one identifier in three places
+### 用同一个标识符放在三个位置来复现
 
-The manual's capture kit sends one 2,999-token system prompt and a short question, five times in each of three forms, with `--enable-cache-report` on so that each response reports its cached tokens:
+手册的采集套件发送同一段 2,999 个词元的系统提示词加一个短问题，分别按三种形态各发五次，并开启 `--enable-cache-report` 让每个响应回报自己的已缓存词元数：
 
-| Form | Cached tokens | Prompt tokens | Median TTFT |
+| 形态 | 已缓存词元数 | 提示词词元数 | 中位 TTFT |
 |---|---|---|---|
-| stable system prompt | 2,998 | 2,999 | 45.1 ms |
-| random ID at the start | 5 | 3,034 | 1,255.3 ms |
-| the same ID at the end | 2,985 | 3,028 | 88.2 ms |
+| 稳定的系统提示词 | 2,998 | 2,999 | 45.1 ms |
+| 开头带随机 ID | 5 | 3,034 | 1,255.3 ms |
+| 同一 ID 放在末尾 | 2,985 | 3,028 | 88.2 ms |
 
-The ID at the start made the first token 28 times slower. The ID at the end cost 43 ms. The tokens are almost the same in the three forms; only their order differs. The ID at the start matched the 5 tokens before the random hex digits and nothing after them.
+把 ID 放在开头让首词元耗时慢了 28 倍，而放在末尾只多花 43 毫秒。三种形态下的词元几乎完全相同，唯一的区别只有顺序。放在开头时，只有随机十六进制数字前面的 5 个词元匹配成功，后面全部失效。
 
-### Why nothing after a change can match
+### 为什么变动之后的任何内容都无法命中
 
-The attention values of every later token depend on every earlier token. A cache that reused the later tokens would return wrong answers. So the tree is exact, and a change in the system prompt invalidates everything behind it, while a change in the newest message invalidates only that message.
+后面每一个词元的注意力值都依赖于它前面的所有词元。如果缓存复用后面改变了前置上下文的词元，模型就会吐出错误答案。因此前缀树在设计上要求严格精确匹配：系统提示词里的一处改动会让它后面的所有历史都失效，而最新一条消息里的改动只会让那一条消息失效。
 
-### The incident behind the question
+### 这道题背后的真实事故
 
-The reporter found three causes stacked on each other:
+事故报告人在排查中发现了三个叠加在一起的根因：
 
-1. The relay put a per-session random hash and a rotating system message into every request. Removing them moved the engine hit rate from 66.8 to 94.4 percent.
-2. The client wrote its task-list snapshot at the end of the system prompt. Every task update changed the system prompt and invalidated more than 100,000 tokens of history behind it.
-3. Hierarchical cache load-back, when it found no room, evicted the prefixes of other sessions. The reporter counted 250,000 evict calls against 376 completed load-backs.
+1. 中转网关在每个请求中都塞入了按会话生成的随机哈希以及一条轮换的系统消息。移除之后，引擎命中率从 66.8% 提升到 94.4%。
+2. 客户端把任务列表快照写在了系统提示词末尾。每次任务状态更新都会改变系统提示词，导致后面超过 100,000 个词元的对话历史全部失效。
+3. 分层缓存回载（Load-back）在 GPU 空间不足时，直接驱逐了其他会话的前缀。报告人统计到了 250,000 次驱逐调用，而完成回载的只有 376 次。
 
-The first fix was a prompt edit. No cache flag could have recovered the 27.6 points that the hash cost. The lesson tells the same story from another deployment, where moving dynamic content out of the cacheable prefix took the hit rate from 7 to 74 percent.
+第一项修复靠的是调整提示词布局。没有任何缓存开关能救回那个哈希白白丢掉的 27.6 个百分点。相关课程也讲过另一套部署中的相同经历：把动态内容移出可缓存前缀后，命中率从 7% 跃升到 74%。
 
-### The order of checks
+### 排查顺序
 
-1. Dump the exact token sequence of two consecutive requests and compare them from the first token. Include what the relay and the chat template add.
-2. Read `cached_tokens` in the usage block with `--enable-cache-report`, or in `meta_info` of the native `/generate` route.
-3. Read `#new-token` and `#cached-token` in the `Prefill batch` lines.
-4. Read `sglang:cache_hit_rate` from `/metrics`.
-5. With several servers, check routing. A request that lands on a server without its prefix misses whatever the prompt looks like. One report moved from 64.7 to 92.1 percent by routing each conversation to the same server.
+1. 导出连续两个请求送进引擎的完整词元序列，从第一个词元开始逐个对比，务必包含中转网关和对话模板添加的内容。
+2. 开启 `--enable-cache-report` 读取用量块里的 `cached_tokens`，或者读取原生 `/generate` 路由返回结果中 `meta_info` 里的对应字段。
+3. 查看 `Prefill batch` 日志行里的 `#new-token` 和 `#cached-token`。
+4. 从 `/metrics` 读取 `sglang:cache_hit_rate`。
+5. 如果是多机部署，检查路由策略。请求只要落到没有自己前缀的服务器上，提示词再稳定也会未命中；一份报告通过将同一对话固定路由到同一台服务器，把命中率从 64.7% 提高到了 92.1%。
 
-Two server settings look like prompt problems. A request for prompt log probabilities from position k can reuse only the first k tokens. Different LoRA adapters never share tree nodes, because the adapter is part of the tree key.
+还有两个服务端设置会让现象看起来像提示词出了问题：请求从位置 k 开始输出提示词对数概率（logprobs）时只能复用前 k 个词元；不同的 LoRA 适配器也绝不会共享树节点，因为适配器本身就是树键的一部分。
 
 ## Follow-ups
 
-- **Level 2:** The same random ID moves behind the fixed text instead. What does it cost now? Expected: about 45 tokens of prefill instead of about 3,027; in the experiment that was 43 ms more than the stable prompt instead of 28 times longer.
-- **Level 3:** After the prompt fix, one server hits well and the fleet still misses. What next? Expected: routing; a request that lands on a server without its prefix misses, and routing each conversation to the same server moved one report from 64.7 to 92.1 percent.
-- **Level 4:** The host tier still hurts other sessions after the prompt fix. What did the incident count, and what does it mean? Expected: 250,000 evict calls against 376 completed load-backs; a load-back that finds no room evicts other sessions from the GPU pool, so the pool size and the write policy need a look only after the prompt is fixed.
+- **Level 2:** 把同一个随机 ID 挪到固定文本后面，现在会付出什么代价？ Expected: 只需要重新预填充约 45 个词元，而不是约 3,027 个词元；在实验中这只比稳定提示词多花 43 毫秒，而不是慢 28 倍。
+- **Level 3:** 修好提示词布局后，单机命中率很高，但整个集群的命中率依然很低。下一步查什么？ Expected: 查路由策略；请求落到没有对应前缀的服务器上就会未命中，通过将每段对话路由到同一台服务器，一份报告把命中率从 64.7% 拉到了 92.1%。
+- **Level 4:** 修完提示词后，主机内存层级依然在拖累其他会话。事故里统计到了什么数字，说明了什么问题？ Expected: 统计到 250,000 次驱逐调用却只完成了 376 次回载；当回载找不到空闲空间时，它会把其他会话的前缀从 GPU 缓存池踢出去，因此只有在修好提示词之后才需要回头调整缓存池大小与写入策略。
 
 ## Wrong answers
 
-- "Raise the hierarchical cache ratio until the hit rate recovers." No cache flag can recover a miss that starts at token 5; the first fix was a prompt edit, worth 27.6 points of hit rate.
-- "The template is stable, so the prompt is stable." The template is not what the server sees; a relay, a gateway or the chat template can insert a hash, a date or a snapshot, so compare the token sequences of two consecutive requests from the start.
-- "A changed field in the middle only costs the tokens of that field." Every token after the change is a different branch of the tree, because the attention values of later tokens depend on every earlier token.
+- "调高分层缓存比例直到命中率恢复为止。" 没有任何缓存参数能救回从第 5 个词元就开始分叉的未命中；第一项修复是调整提示词，这直接挽回了 27.6 个百分点的命中率。
+- "模板本身是稳定的，所以提示词肯定也是稳定的。" 模板代码并不等于服务器实际收到的输入；中转服务、网关或对话模板都可能在开头插入哈希、日期或快照，必须直接从头对比连续两个请求的词元序列。
+- "中间改了一个字段，只会损失那几个词元的缓存。" 改动之后的每一个词元都会落入前缀树的不同分支，因为后续词元的注意力值依赖此前的全部词元。
 
 ## Taught in
 
-[Prefix-friendly prompts](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md) has the three-form experiment and the incident, and [the RadixAttention lesson](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md) states the ordering rule.
+[对前缀友好的提示词](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md)展示了三种形态实验与真实事故数据，[RadixAttention 课程](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md)总结了提示词排布规则。

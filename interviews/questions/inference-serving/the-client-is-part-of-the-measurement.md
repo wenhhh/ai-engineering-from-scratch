@@ -1,6 +1,6 @@
 ---
 id: the-client-is-part-of-the-measurement
-title: Two clients, two numbers, one server
+title: 同一台服务器，两个客户端测出两个结果
 card: inference-serving
 kind: concept
 level: 2
@@ -16,73 +16,73 @@ related: []
 updated: 2026-11-03
 ---
 
-Two engineers benchmark the same server on the same day and report numbers that differ by a few percent. Both used standard benchmark clients. Before you look at the server, what about the clients could explain the gap, and what rules would you set for the team?
+两位工程师在同一天对同一台推理服务器做基准测试，报告出来的数字却相差几个百分点。两人都使用的是标准基准测试客户端。在怀疑服务器之前，客户端本身有哪些差异能解释这个差距，你又会为团队制定哪些测试规范？
 
 ## Short answer
 
-The client is part of the measurement. On one vLLM server the SGLang client read a median first token 3 to 10 percent higher and an output throughput 2 to 8 percent lower than the vLLM client, the two clients sent different random prompts, and temperature 0.7 raised the time per token by 10 to 13 percent at one user against temperature 0. The rules: one client, one temperature, one prompt length distribution with the range ratio stated, a flush and a new seed per run, the clock recorded, and all of that written next to every number.
+客户端本身就是测量仪器的组成部分。面对同一台 vLLM 服务器，SGLang 客户端测出的中位首词元时间比 vLLM 客户端高 3% 到 10%，输出吞吐量低 2% 到 8%，两款客户端发送的随机提示词也各不相同，而且温度 0.7 在单用户下就会让每词元耗时比温度 0 高出 10% 到 13%。因此团队规范必须明确：统一客户端版本、固定温度、统一提示词长度分布并注明范围比例、每次运行前清空缓存并更换新种子、记录 GPU 时钟频率，并把这些条件写在每一个测试结果旁边。
 
 ## Full answer
 
-### Three clients on one server
+### 三个客户端压同一台服务器
 
-The manual ran the SGLang client, `vllm bench serve` and its Rust version against one vLLM server with Qwen/Qwen3-0.6B, with a cache reset before every run and the clients alternated over two rounds. Output tokens per second at 64 users:
+手册用 SGLang 客户端、`vllm bench serve` 及其 Rust 版本交替压测同一台运行 Qwen/Qwen3-0.6B 的 vLLM 服务器，每次运行前都重置缓存，跑了两轮。64 个并发用户下的输出词元/秒如下：
 
-| Temperature | SGLang client | vllm bench | vllm bench, Rust |
+| 温度 | SGLang 客户端 | vllm bench | vllm bench（Rust 版） |
 |---|---|---|---|
 | 0 | 359, 348 | 379, 377 | 371, 365 |
 | 0.7 | 331, 343 | 360, 363 | 356, 353 |
 
-The two vLLM clients agreed within the noise at 1, 16 and 64 users. The SGLang client read a slower server: a median first token 3 to 10 percent higher, and at 16 and 64 users an output throughput 2 to 8 percent lower. The two clients send different prompt tokens from their random datasets, so part of a small gap can come from the prompts. Temperature 0.7 raised the median time per token over temperature 0 by 10 to 13 percent at one user and 3 to 6 percent at 16 and 64 users.
+两款 vLLM 客户端在 1、16 和 64 个用户下在误差范围内一致。SGLang 客户端测出的服务器明显更慢：中位首词元时间高出 3% 到 10%，在 16 和 64 个用户下输出吞吐量低了 2% 到 8%。两款客户端从各自随机数据集里抽出的提示词词元并不相同，因此小幅差距有一部分也来自提示词内容。此外，温度 0.7 相比温度 0 让单用户下的中位每词元耗时高出了 10% 到 13%，在 16 和 64 个用户下高出了 3% 到 6%。
 
-### Four defaults that change the result
+### 四个悄悄改写结果的默认参数
 
-The SGLang client makes choices before it measures anything:
+SGLang 客户端在发压之前就已经替你做了一些默认选择：
 
-| Setting | Default | What it does to the result |
+| 设置项 | 默认值 | 对测试结果的影响 |
 |---|---|---|
-| `--random-range-ratio` | 0.0 | each length is drawn from 1 to the length you asked for, so the average prompt is about half of it |
-| `ignore_eos` | on | every request generates exactly the output length you asked for |
-| `--request-rate` | inf | all requests are sent at time 0, and only the concurrency cap holds them back |
-| `--warmup-requests` | 1 | one request runs before the clock starts |
+| `--random-range-ratio` | 0.0 | 每条提示词长度从 1 到指定长度均匀抽取，导致平均长度只有设定值的一半 |
+| `ignore_eos` | on | 每个请求都强制生成满你要求的最大输出长度 |
+| `--request-rate` | inf | 所有请求在 0 时刻一次性发出，仅由并发上限挡住流量 |
+| `--warmup-requests` | 1 | 在正式计时开始前只预热一个请求 |
 
-The first row is the trap. With the default ratio, an input length of 512 gives an average prompt near 256 tokens, and the report says 512. Pass 1.0 or write the length distribution next to the result. With 1.0, 32 prompts of 512 tokens give an input total of 16384 in the report.
+第一行就是最隐蔽的陷阱。在默认比例 0.0 下，即便你把输入长度设为 512，实际发送的平均提示词也只有大约 256 个词元，而报告标题里却写着 512。务必传入 1.0，或者在结果旁边明确写明长度分布。传入 1.0 时，32 条 512 词元的提示词在报告中的输入总词元数恰好等于 16384。
 
-### Fixed lengths form waves
+### 固定长度会制造请求波峰
 
-With the ratio at 1.0 every request has the same length, so requests that start together finish together and their replacements arrive together. At 16 users on the L4, fixed lengths gave a median time to first token of 1,996 ms and a P99 ITL of 82 ms; mixed lengths gave 291 ms and 300 ms. The two settings measure two different servers. Fixed lengths measure bursts, with a slow first token and smooth tokens. Mixed lengths measure steady traffic, with a fast first token and stalls in the stream. Keep 1.0 to compare two builds, and run your real length mix before you set a latency target.
+把范围比例设为 1.0 后，每条请求长度完全一样，因此同时出发的请求会同时结束，它们的接替请求也会在同一时刻蜂拥而至。在 L4 的 16 个用户下，固定长度跑出了 1,996 毫秒的中位首词元时间和 82 毫秒的 P99 ITL；而混合长度跑出的却是 291 毫秒和 300 毫秒。这两种设置测出的是两种完全不同的服务器表现。固定长度测的是脉冲突发负载，首词元慢而输出流平顺；混合长度测的是平稳混杂流量，首词元快但输出流容易出现卡顿。对比两个软件构建版本时可以保持 1.0 以求稳定复现，但在定线上延迟目标前必须跑真实长度分布。
 
-### The client's own queue
+### 客户端自身的排队瓶颈
 
-The SGLang client sends every request from one Python process. A 2026 study found that such a client adds its own queue at high request rates and then reports a first token and a time per token higher than the server gave. Before you trust a number at a high rate, compare one client process with two processes that each send half the rate. The lesson names the same trap for a general load tester: tokenization under the interpreter lock in the client inflates the reported inter-token latency, and one prompt sent in a loop hits the prefix cache on almost every request and inflates the throughput.
+SGLang 客户端默认从单个 Python 进程发出所有请求。2026 年的一项研究发现，高请求速率下这种单进程客户端自己就会出现内部排队，导致报告出来的首词元时间和每词元耗时高于服务器实际给出的延迟。在采信高请求速率的数据前，请对比一个客户端进程与两个各发一半流量的客户端进程的结果。相关课程也点出了通用压测工具的两个陷阱：客户端在解释器全局锁下做分词会虚增测得的词元间延迟，而循环发送同一条提示词会让几乎每次请求都命中前缀缓存，从而虚增吞吐量。
 
-### Hand-written scripts
+### 手写压测脚本
 
-One report measured 13 tokens per second for a large model on eight GPUs against 60 from a hosted API. The script counted words split on spaces and included the first-token time in the rate. A word is not a token, and TTFT is not decode time. Use the benchmark client, which counts tokens and keeps TTFT and TPOT apart.
+曾有一份报告为八张 GPU 上的大模型测出了每秒 13 个词元的成绩，而同一模型在托管 API 上却能跑出 60。排查发现那个脚本按空格切分单词来计数，而且把首词元等待时间也算进了生成速率。单词不是词元，TTFT 也不是解码时间。请使用能够按词元计数并把 TTFT 与 TPOT 分开统计的专业压测客户端。
 
-### The rules
+### 团队基准测试铁律
 
-1. One client, one version, named in every result.
-2. One temperature, named in every result.
-3. `--random-range-ratio 1.0`, or the length distribution written down.
-4. A flush and a new seed before every run, and the cached tokens recorded.
-5. The GPU clock recorded and the hot runs set aside.
-6. Throughput reported only together with the median and P99 TTFT and TPOT at the same cap.
+1. 每份结果必须注明唯一的客户端名称及版本号。
+2. 每份结果必须注明温度设置。
+3. 使用 `--random-range-ratio 1.0`，或者清楚写明实际长度分布。
+4. 每次运行前清空缓存并更换新随机种子，同时记录已缓存词元数。
+5. 记录 GPU 时钟频率并剔除过热运行。
+6. 吞吐量绝不单独汇报，必须与同一并发上限下的中位及 P99 TTFT、TPOT 并列给出。
 
 ## Follow-ups
 
-- **Level 2:** Why does the default range ratio describe half the work? Expected: each length is drawn from 1 to the length asked, so the average prompt is about half of it; with 1.0 every prompt has the full length and the input token total in the report confirms it.
-- **Level 3:** Fixed lengths gave a late first token and a steady stream, mixed lengths the opposite. Which do you use? Expected: fixed lengths to compare two builds, because they repeat exactly; your real length mix before you set a latency target, because the two shapes measure two different servers.
-- **Level 3:** A teammate's hand-written timing loop reads 13 tokens per second where a hosted API reads 60. What is wrong with the loop? Expected: it counted words split on spaces and included the first-token time in the rate; a word is not a token and TTFT is not decode time, so use the benchmark client.
-- **Level 4:** At 16 requests per second the client reports a first token you do not believe. How do you check the client itself? Expected: a single-process client adds its own queue at high rates; run two client processes that each send half the rate and compare, and record the CPU use of the client.
+- **Level 2:** 为什么默认的范围比例参数其实只测了一半的工作量？ Expected: 因为它把每条提示词的长度从 1 到设定值之间随机抽取，导致平均提示词长度只有设定值的一半；传入 1.0 才会让每条提示词达到完整长度，报告里的输入总词元数可以验证这一点。
+- **Level 3:** 固定长度测出首词元慢而流顺，混合长度测出首词元快而流卡。到底该用哪一种？ Expected: 对比两个构建版本时用固定长度，因为它能精确复现；在设定生产延迟目标前必须用真实长度分布，因为两种形态测出来的是完全不同的服务器行为。
+- **Level 3:** 队友手写的计时脚本只跑出每秒 13 个词元，而托管 API 能跑 60。脚本里哪里写错了？ Expected: 它按空格切分单词来计数，并且把首词元时间也混进了生成速率；单词不等于词元，TTFT 也不等于解码耗时，应当改用专业压测客户端。
+- **Level 4:** 在每秒 16 个请求的速率下，客户端报告了一个你觉得高得离谱的首词元时间。怎么排查是不是客户端自己的问题？ Expected: 单进程客户端在高请求速率下自己就会产生内部排队；改用两个客户端进程各自发送一半请求速率做对照，并监控客户端进程自身的 CPU 占用率。
 
 ## Wrong answers
 
-- "Both are standard clients, so the numbers are comparable." On one server the SGLang client read 3 to 10 percent higher first-token times and 2 to 8 percent lower throughput than the vLLM client; a gap of a few percent can come from the client alone.
-- "Temperature does not change speed." Temperature 0.7 raised the median time per token 10 to 13 percent at one user and 3 to 6 percent at 16 and 64 users over temperature 0.
-- "Set the input length to 512 and the prompts are 512 tokens." With the default range ratio of 0.0 the average prompt is about 256 tokens; pass 1.0 or state the distribution.
-- "A load tester that handles HTTP handles model traffic." A generic tool sends one prompt in a loop, which hits the prefix cache almost every time, and it does not read the token gaps of a stream; use a client that samples prompt lengths and counts tokens.
+- "两边用的都是标准客户端，所以数字直接可比。" 在同一台服务器上，SGLang 客户端测出的首词元时间比 vLLM 客户端高 3% 到 10%，吞吐量低 2% 到 8%；几个百分点的差距光靠客户端差异就足以解释。
+- "温度参数不影响推理速度。" 温度 0.7 在单用户下让中位每词元耗时比温度 0 高出 10% 到 13%，在 16 和 64 个用户下高出 3% 到 6%。
+- "把输入长度设为 512，发出去的提示词就是 512 个词元。" 在默认范围比例 0.0 下，实际平均提示词只有约 256 个词元；必须传入 1.0 或明确报告实际长度分布。
+- "只要能发 HTTP 请求的压测工具都能用来压模型服务。" 通用工具往往循环发送同一条提示词，导致前缀缓存几乎每次命中，而且不会去拆解流式响应里的词元间隔；必须使用能抽样提示词长度并按词元计数的工具。
 
 ## Taught in
 
-[Benchmark your server in 15 minutes](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md) and [the SGLang benchmark section](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md) compare the clients, and [the load testing lesson](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md) names the two client traps.
+[15 分钟完成服务器基准测试](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md)与[SGLang 服务基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)横向对比了三款客户端，[大模型 API 负载测试课程](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md)点出了两类客户端常见陷阱。
