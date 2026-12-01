@@ -1,30 +1,30 @@
-# Serve MoE models with expert parallelism
+# 用专家并行部署 MoE 模型
 
-> Expert parallelism spreads the experts of a MoE model across GPUs, and one GPU can still serve a small MoE model.
+> 专家并行可将混合专家（MoE）模型的各个专家分散到多张 GPU 上；不过对于小型 MoE 模型，单张 GPU 依然能够胜任。
 
-You serve a mixture-of-experts model. When you finish this section, you can decide when expert parallelism helps.
+当你需要部署混合专家（Mixture-of-Experts, MoE）模型时，读完本节可以判断何时启用专家并行才真正有帮助。
 
-**Our result:** one DGX Spark served Qwen3-30B-A3B without expert parallelism, at 239 tokens per second for 64 users.
+**我们的结论：**单台 DGX Spark 未开启专家并行即成功运行了 Qwen3-30B-A3B，在 64 个并发用户下达到每秒 239 个词元。
 
-## Know what changes with a MoE model
+## 了解 MoE 模型的特殊之处 {#s-serve-moe-models-with-expert-parallelism-know-what-changes-with-a-moe-model}
 
-A mixture-of-experts layer has many experts, and each token uses only a few of them. `Qwen/Qwen3-30B-A3B-Instruct-2507` has 30 billion parameters, and about 3 billion are active for each token. So the model needs memory for all its weights, but each token costs compute for only a small part.
+混合专家层包含大量专家网络，而每个词元在推理时只激活其中少数几个。以 `Qwen/Qwen3-30B-A3B-Instruct-2507` 为例，总参数量为 300 亿，但每个词元仅激活约 30 亿参数。这意味着模型需要能容纳全部权重的显存空间，但单步计算量只占其中一小部分。
 
-## Start with one device if the model fits
+## 模型放得下时优先从单卡起步 {#s-serve-moe-models-with-expert-parallelism-start-with-one-device-if-the-model-fits}
 
-On our DGX Spark, one GB10 held the whole model in BF16. The weights took 56.93 GiB, and the server gave 239.3 tok/s at 64 users. One device needs no communication between GPUs. If the model and its KV cache fit, start there.
+在我们的 DGX Spark 上，单颗 GB10 即可容纳完整的 BF16 模型。权重占用 56.93 GiB，服务器在 64 个用户下达到了 239.3 tok/s。单卡部署完全没有跨 GPU 通信开销。只要模型权重和 KV 缓存能放进单卡，就应当从单卡开始。
 
-Our reading: a batch of many tokens uses many different experts, so a decode step reads more of the weights as the batch grows. On a device with limited memory bandwidth, that makes the time per token grow with the batch. On our GB10, the median time per token went from 32 ms at one user to 244 ms at 64 users.
+我们的读数说明：当一个批次包含大量词元时，会命中许多不同的专家，因此随着批大小增大，每次解码步需要读取的权重比例也随之增加。在显存带宽受限的设备上，这会导致单词元耗时随批大小上升。在我们的 GB10 上，单词元耗时中位数从 1 个用户时的 32 ms 升至 64 个用户时的 244 ms。
 
-## Add expert parallelism for large models
+## 为大模型开启专家并行 {#s-serve-moe-models-with-expert-parallelism-add-expert-parallelism-for-large-models}
 
-On one machine with eight GPUs, spread the experts across all of them:
+在单台配备八张 GPU 的机器上，可以将专家分散到所有卡上：
 
 ```bash
 vllm serve <model> --data-parallel-size 8 --enable-expert-parallel
 ```
 
-For a model that does not fit one machine, such as the large DeepSeek models, run one command on each machine. This example uses two machines with eight GPUs each. First install DeepEP and DeepGEMM on both machines, as the expert parallel guide in the vLLM documentation describes. They are not part of the normal install, and a server with a DeepEP backend stops at startup without DeepEP. The first machine takes the requests:
+对于单机放不下的模型（例如大型 DeepSeek 模型），需要在每台机器上分别执行命令。以下示例使用两台各配八张 GPU 的机器。首先按 vLLM 专家并行指南在两台机器上安装 DeepEP 与 DeepGEMM。它们不包含在常规安装中，如果在未安装 DeepEP 的情况下选用 DeepEP 后端，服务会在启动时直接退出。第一台机器负责接收请求：
 
 ```bash
 vllm serve <model> --enable-expert-parallel \
@@ -33,7 +33,7 @@ vllm serve <model> --enable-expert-parallel \
   --data-parallel-address 192.168.1.100 --data-parallel-rpc-port 13345
 ```
 
-The second machine runs headless, with no API server. Its start rank is the count of ranks on the machines before it:
+第二台机器以无头（headless）模式运行，不启动 API 服务器。它的起始 rank 等于前面机器上的 rank 总数：
 
 ```bash
 vllm serve <model> --enable-expert-parallel \
@@ -44,25 +44,25 @@ vllm serve <model> --enable-expert-parallel \
   --headless
 ```
 
-Set the address to the IP of the first machine, and use the same RPC port on both. Across machines, the vLLM documentation uses the DeepEP kernels for the exchange of tokens.
+将地址设为第一台机器的 IP，并在两台机器上使用相同的 RPC 端口。跨机场景下，vLLM 文档使用 DeepEP 内核完成词元交换。
 
-With expert parallelism, each GPU holds some of the experts, and tokens travel to the GPU that holds their expert and back. The attention layers run in data parallel on each GPU. The all-to-all exchange of tokens needs fast links between the GPUs.
+开启专家并行后，每张 GPU 只存放部分专家，词元会被路由到对应专家所在的 GPU 计算后再传回；而注意力层则在每张 GPU 上以数据并行方式运行。这种全对全（all-to-all）的词元交换非常依赖 GPU 之间的高速互联。
 
-Two more features help at large scale:
+在大规模部署下，还有两项特性很有用：
 
-- **Expert load balancing.** `--enable-eplb` moves busy experts to spread the load, because some experts receive far more tokens than others.
-- **Elastic expert parallelism.** It adds or removes GPUs from a running deployment. Release 0.32 brought it to Model Runner V2.
+- **专家负载均衡。** 由于部分专家收到的词元数量远超其他专家，`--enable-eplb` 可以动态迁移高负载专家以均衡压力。
+- **弹性专家并行。** 支持在运行中的部署里动态增减 GPU。v0.32 版本已为 Model Runner V2 引入该特性。
 
-Not measured on our hardware. We have one GPU on each machine, so we have not run expert parallelism.
+这部分未在我们的硬件上实测。我们每台测试机只有一张 GPU，因此尚未运行过专家并行。
 
-## Check the setup
+## 检查配置效果 {#s-serve-moe-models-with-expert-parallelism-check-the-setup}
 
-On a multi-GPU deployment, watch the time per token as the load grows, and compare it with the same model on fewer GPUs. If the time per token rises faster than the output, the exchange between GPUs limits the step.
+在多卡部署中，请观察单词元耗时随并发负载增长的变化曲线，并与更少 GPU 跑同一模型的结果对比。如果单词元耗时的增长速度明显快于总输出吞吐量的提升，说明 GPU 之间的数据交换已经成为计算步的瓶颈。
 
 ```takeaways
-- A MoE model needs memory for all its experts and compute for only a few.
-- Start on one device if the model fits, because one device needs no exchange.
-- Use expert parallelism with fast links for models too large for one machine.
+- MoE 模型需要能装下全部专家的显存，但每个词元只消耗少量专家的计算量。
+- 只要单卡放得下就从单设备起步，因为单卡没有任何跨卡交换开销。
+- 当模型大到单机无法容纳时，再配合高速互联启用专家并行。
 ```
 
-Sources: capture/gpu/summary/gb10.json (load.vllm), capture/gpu/out-gb10/server-load-vllm.log, vLLM documentation at v0.31.0 (docs/serving/expert_parallel_deployment.md), the vLLM source at v0.31.0 (vllm/config/parallel.py), the release notes for v0.32.0.
+Sources: capture/gpu/summary/gb10.json（load.vllm）、capture/gpu/out-gb10/server-load-vllm.log、vLLM v0.31.0 文档（docs/serving/expert_parallel_deployment.md）、vLLM v0.31.0 源码（vllm/config/parallel.py）、v0.32.0 发行说明。

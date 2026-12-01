@@ -1,14 +1,14 @@
-# Run vLLM on Kubernetes
+# 在 Kubernetes 上运行 vLLM
 
-> A layer above vLLM adds routing and scaling, and you pick it by the features you need.
+> 在 vLLM 之上加一层编排可提供路由与扩缩容能力，你可以按所需特性来挑选这一层。
 
-You must run many vLLM servers on a cluster. When you finish this section, you can pick the layer that runs vLLM on Kubernetes.
+你需要在集群中运行多个 vLLM 服务器。读完本节后，你可以选出最适合自己场景的 Kubernetes 运行层。
 
-## Start with what one Deployment gives you
+## 先了解单个 Deployment 能提供什么 {#s-run-vllm-on-kubernetes-start-with-what-one-deployment-gives-you}
 
-The vLLM documentation shows a plain Kubernetes setup. It has a volume for the weights, a secret for the Hugging Face token, a Deployment that runs `vllm serve`, and a Service. A small Helm chart in the vLLM repository packages the same pieces. It adds a job that downloads the model and an optional Kubernetes autoscaler.
+vLLM 官方文档给出了一套基础的 Kubernetes 部署方案：一个用于存放权重的卷、一个保存 Hugging Face 访问令牌的 Secret、一个运行 `vllm serve` 的 Deployment，以及一个 Service。vLLM 仓库中的一个小型 Helm chart 也打包了同样这些组件，并额外提供了一个用于下载模型的 Job 以及一个可选的 Kubernetes 自动扩缩器。
 
-Here is a minimal version in our own form, for one GPU and one model. We did not run it on a cluster. It needs a cluster where the NVIDIA device plugin offers `nvidia.com/gpu`. For a model with restricted access, add a Secret named `hf-token` with a `token` key. Create a Secret named `vllm-api-key` with a `key` key, so that the `/v1` routes need the key.
+下面是我们按统一格式整理的极简版本，适用于单卡单模型场景，我们未在真实集群上运行过该配置。它要求集群中已部署提供 `nvidia.com/gpu` 资源的 NVIDIA 设备插件。对于受限访问的模型，请添加一个名为 `hf-token`、键为 `token` 的 Secret；同时创建一个名为 `vllm-api-key`、键为 `key` 的 Secret，使 `/v1` 路由启用密钥校验。
 
 ```yaml
 apiVersion: apps/v1
@@ -89,40 +89,40 @@ spec:
       targetPort: 8000
 ```
 
-The image starts `vllm serve`, so `args` holds only the model and the flags. The startup probe allows 90 checks 10 seconds apart, which is 15 minutes. Our DGX Spark took about 8 minutes for its first start, so set the limit from your own measured cold start. The probes stop Kubernetes from sending traffic or restarting the pod while the weights load.
+官方镜像会自动启动 `vllm serve`，因此 `args` 只需填写模型名和启动标志。启动探针（startupProbe）每 10 秒检查一次，最多允许 90 次，合计 15 分钟。我们的 DGX Spark 首次启动耗时约 8 分钟，请务必依据你自己实测的冷启动时间来设置上限。这些探针可以防止 Kubernetes 在权重尚未加载完成时就转发流量或重启 Pod。
 
-Replace the `emptyDir` cache with a PersistentVolumeClaim, so a new pod does not download the weights again. The memory volume at `/dev/shm` gives the processes shared memory, as `--ipc=host` does with Docker. The API key does not protect `/health` or `/metrics`, so also limit which pods can reach the Service with a NetworkPolicy.
+生产中应将 `emptyDir` 缓存替换为 PersistentVolumeClaim，避免新 Pod 重建时重复下载权重。挂载在 `/dev/shm` 的内存卷用于为多进程提供共享内存，作用相当于 Docker 中的 `--ipc=host`。API 密钥并不保护 `/health` 和 `/metrics`，因此还需配合 NetworkPolicy 限制哪些 Pod 可以访问该 Service。
 
-This is enough for a few replicas of one model. A plain Service spreads requests at random, so a user's next turn can go to a replica that never cached the earlier turns. An autoscaler on CPU use also scales on the wrong signal, because GPU load is not CPU load.
+对于单模型的少量副本而言，这套方案已经足够。但普通 Service 会随机分发请求，导致用户下一轮对话可能被送到从未缓存其前几轮内容的副本上。此外，基于 CPU 使用率的自动扩缩器也会依据错误信号扩容，因为 GPU 负载并不等于 CPU 负载。
 
-## Pick a layer for the features you need
+## 按所需特性选择上层编排层 {#s-run-vllm-on-kubernetes-pick-a-layer-for-the-features-you-need}
 
-| Layer | What it adds | Pick it when |
+| 编排层 | 额外提供的能力 | 适用时机 |
 |---|---|---|
-| vLLM production stack | a Helm chart, a router that keeps sessions on one replica, KV cache offloading through LMCache, and Grafana dashboards | you want the reference setup from the vLLM project |
-| llm-d | a router that reads vLLM metrics and KV cache events to pick a replica, prefill and decode split, wide expert parallelism | you run large models or split prefill and decode on a cluster |
-| KServe | a model-serving platform with a vLLM runtime, and an LLM resource built on llm-d | your company already runs KServe for other models |
-| AIBrix | a control plane with routing, LoRA management, and autoscaling on engine metrics | you need many models and adapters with one control plane |
-| Ray Serve LLM | vLLM inside Ray Serve, with multi-model serving | your stack already runs on Ray |
+| vLLM production stack | Helm chart、会话亲和路由（将同一会话固定到同一个副本）、通过 LMCache 实现 KV 缓存卸载，以及 Grafana 仪表盘 | 希望直接采用 vLLM 官方参考架构时 |
+| llm-d | 读取 vLLM 指标和 KV 缓存事件来选择副本的路由器、预填充与解码分离、大规模专家并行 | 在集群上运行大模型或需要拆分预填充与解码时 |
+| KServe | 带 vLLM 运行时的模型服务平台，以及基于 llm-d 构建的 LLM 资源抽象 | 团队已经在用 KServe 托管其他模型时 |
+| AIBrix | 统一控制平面，提供路由、LoRA 管理以及基于引擎指标的自动扩缩容 | 需要在一个控制平面下管理大量模型与适配器时 |
+| Ray Serve LLM | 在 Ray Serve 内部运行 vLLM，支持多模型服务 | 技术栈已经运行在 Ray 之上时 |
 
-llm-d published its version 1.0 on 2026-10-20. It joined the CNCF as a sandbox project in March 2026. Its router follows the Gateway API Inference Extension, a Kubernetes project for routing to model servers.
+llm-d 已于 2026-10-20 发布 1.0 版本，并于 2026 年 3 月作为沙箱项目加入 CNCF。它的路由器遵循 Gateway API Inference Extension——一个用于向模型服务器路由的 Kubernetes 项目。
 
-## Know which vLLM features the layers use
+## 了解各编排层依赖哪些 vLLM 特性 {#s-run-vllm-on-kubernetes-know-which-vllm-features-the-layers-use}
 
-The layers read the same vLLM interfaces. Check that your vLLM version supports the ones your layer needs:
+这些编排层读取的都是同一套 vLLM 接口。请确认你的 vLLM 版本支持所选方案依赖的特性：
 
-- **Metrics.** The routers read `vllm:num_requests_waiting`, `vllm:num_requests_running`, and `vllm:kv_cache_usage_perc` to pick a replica.
-- **KV cache events.** With `--kv-events-config`, vLLM publishes each block it stores and removes. A router uses these events to send a request to the replica that holds its prefix.
-- **KV connectors.** The prefill and decode split and the shared cache use `--kv-transfer-config`.
-- **Health.** `/health` serves the startup, liveness, and readiness probes.
+- **指标（Metrics）。** 路由器会读取 `vllm:num_requests_waiting`、`vllm:num_requests_running` 和 `vllm:kv_cache_usage_perc` 来挑选副本。
+- **KV 缓存事件。** 配置 `--kv-events-config` 后，vLLM 会发布每个存储和淘汰的块事件，路由器据此将请求发送给持有对应前缀的副本。
+- **KV 连接器。** 预填充与解码分离以及共享缓存功能依赖 `--kv-transfer-config`。
+- **健康检查。** `/health` 同时服务于启动探针、存活探针和就绪探针。
 
-Not measured on our hardware. We have no cluster run, and we did not apply the manifest above.
+这部分未在我们的硬件上实测。我们没有集群实操运行记录，也未实际应用上述清单。
 
 ```takeaways
-- Start with one Deployment, a GPU limit, and a startup probe longer than your cold start.
-- A plain Deployment works for a few replicas, but it routes at random and scales on the wrong signal.
-- Pick the layer by the feature you need: session routing, the prefill and decode split, or many adapters.
-- Check that your vLLM version supports the metrics, events, and connectors your layer reads.
+- 先从单个 Deployment 起步，配置 GPU 资源上限，并将启动探针的容忍时长设得大于冷启动耗时。
+- 普通 Deployment 适合少量副本，但它会随机路由请求，且默认按错误的信号做扩缩容。
+- 按业务最需要的特性选择上层方案：会话路由、预填充解码分离或多适配器管理。
+- 确认当前 vLLM 版本支持该编排层所读取的指标、事件与连接器接口。
 ```
 
-Sources: vLLM documentation at v0.31.0 (docs/deployment/k8s.md, docs/deployment/frameworks/helm.md, docs/deployment/integrations/), the llm-d v1.0.0 release notes and architecture documents (2026-10-20), the CNCF announcement of llm-d (2026-03-24), the production-stack, AIBrix, and KServe documentation (accessed 2026-10-21), our GB10 start log capture/gpu/out-gb10/server-load-vllm.log (arguments at 10:53:02, server ready at 11:00:59), vLLM source at v0.31.0 vllm/entrypoints/serve/middleware/authenticate.py (the key guards only paths under /v1, /v2, /inference and /cohere).
+Sources: vLLM v0.31.0 文档（docs/deployment/k8s.md、docs/deployment/frameworks/helm.md、docs/deployment/integrations/）、llm-d v1.0.0 发行说明与架构文档（2026-10-20）、CNCF 关于 llm-d 的公告（2026-03-24）、production-stack、AIBrix 与 KServe 文档（访问于 2026-10-21）、我们的 GB10 启动日志 capture/gpu/out-gb10/server-load-vllm.log（10:53:02 传入参数，11:00:59 服务就绪）、vLLM v0.31.0 源码 vllm/entrypoints/serve/middleware/authenticate.py（密钥仅保护 /v1、/v2、/inference 和 /cohere 下的路径）。

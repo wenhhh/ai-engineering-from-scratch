@@ -1,23 +1,23 @@
-# Sources
+# 参考来源与权威分级
 
-> This page ranks the sources of the manual by authority.
+> 本页按权威性由高到低排列本手册所依据的信息来源。
 
-Use this page to judge how much weight a statement in the manual carries.
+你可以用本页来判断手册中某条论断的可信权重。
 
-When two sources disagree, the higher one wins, and the page says so.
+当两个来源的结论相互冲突时，以排名更高者为准，并在对应页面中明确说明。
 
-| Rank | Source | What the manual takes from it |
+| 优先级 | 来源 | 本手册从中采信的内容 |
 |---|---|---|
-| 1 | the vLLM source at release 0.31.0 | every default, every flag name, and every mechanism in Part 8 |
-| 2 | our own runs on an NVIDIA L4 and a DGX Spark | every number marked as measured |
-| 3 | vLLM issues and pull requests | known failures and the history of each feature |
-| 4 | the vLLM release notes | what each release added, changed, or removed |
-| 5 | the vLLM documentation at release 0.31.0 | documented behavior, checked against the source |
-| 6 | papers | the original design of PagedAttention and speculative decoding |
-| 7 | blog posts and talks by the vLLM team and others | context and history, never a default or a number |
+| 1 | vLLM 0.31.0 版本源码 | 全部默认值、标志名称以及第 8 部分涉及的内部机制 |
+| 2 | 我们在 NVIDIA L4 与 DGX Spark 上的实测运行 | 全部标注为“实测”的数值 |
+| 3 | vLLM Issue 与 Pull Request | 已知故障及各项特性的演进脉络 |
+| 4 | vLLM 发行说明 | 每个版本的新增、变更与移除项 |
+| 5 | vLLM 0.31.0 官方文档 | 文档描述的行为（均已对照源码核实） |
+| 6 | 学术论文 | PagedAttention 与投机解码的原始设计思想 |
+| 7 | vLLM 团队及社区的博客与演讲 | 背景脉络与历史演进，绝不从中采信默认值或性能数字 |
 
-## What we did not use
+## 我们没有采信的内容 {#s-ref-sources-what-we-did-not-use}
 
-We did not use benchmark numbers from vendors or from other teams as evidence for a decision. Where the manual reports a result from another team, it names the team once and says that the number is theirs.
+我们没有将硬件厂商或其他团队公布的基准测试数字作为决策依据。只要手册中引用了其他团队的结果，都会明确点出团队名称并注明该数字来自对方测试。
 
-Sources: this manual.
+Sources: 本手册。

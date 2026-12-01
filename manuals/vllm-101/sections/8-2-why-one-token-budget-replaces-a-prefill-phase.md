@@ -1,46 +1,46 @@
-# Why one token budget replaces a prefill phase
+# 为什么单个词元预算能取代预填充阶段
 
-> This page explains the scheduler loop, decode first, and preemption by recompute.
+> 本节解释调度器循环、解码优先原则，以及基于重计算的抢占机制。
 
-Most explanations of LLM serving describe a prefill phase and a decode phase. The vLLM scheduler has neither. When you finish this section, you can explain what the scheduler does in one step, and why that design makes chunked prefill the default.
+大多数介绍大语言模型推理服务的文章都会划分“预填充（Prefill）阶段”和“解码（Decode）阶段”，而 vLLM 调度器里并没有这两个阶段之分。读完本节后，你可以解释清楚调度器在单步内究竟做什么，以及这一设计为何自然地把分块预填充（Chunked prefill）变成了默认行为。
 
-## One question for every request
+## 对每个请求问同一个问题 {#s-why-one-token-budget-replaces-a-prefill-phase-one-question-for-every-request}
 
-The scheduler asks the same question about every request: how many tokens does this request still need to compute? A new request needs all of its prompt tokens. A running request needs one token, or more with speculative decoding. A comment in the scheduler source says the same in its own words. No decode phase and no prefill phase exist, only a count of tokens still to compute.
+调度器对每个请求只问同一个问题：这条请求还需要计算多少个词元？新到达的请求需要计算它全部的提示词词元；正在运行的请求需要计算 1 个词元（若启用投机解码则会更多）。调度器源码里的一段注释也用直白的话表达了同样的意思：这里不存在解码阶段，也不存在预填充阶段，只有“仍需计算的词元数”。
 
-In each step, the scheduler has a budget of tokens, set by `--max-num-batched-tokens`. For `vllm serve` on a GPU with less than 70 GiB, such as the L4, the default is 2,048. It spends the budget in this order:
+在每一步中，调度器都有一个由 `--max-num-batched-tokens` 设定的词元总预算。对于显存低于 70 GiB 的 GPU（如 L4），`vllm serve` 的默认预算是 2,048。调度器按如下顺序分配这份预算：
 
-1. It gives each running request the tokens it needs, up to the budget.
-2. It admits waiting requests while budget and room for running requests remain. `--max-num-seqs` limits the running requests. For `vllm serve`, the default is 256 on a GPU with less than 70 GiB and 1,024 on a larger one other than an A100.
+1. 首先为每个正在运行的请求分配它所需的词元数，直至预算耗尽。
+2. 如果预算和并发槽位还有余量，再接纳等待队列中的请求。正在运行的请求数上限由 `--max-num-seqs` 控制；在 `vllm serve` 中，显存低于 70 GiB 的 GPU 默认值为 256，除 A100 外更大显存的 GPU 默认值为 1,024。
 
-A long prompt that does not fit the rest of the budget gets a part of the budget now and the rest in later steps. That is chunked prefill. It is on by default, because the budget design needs nothing else to support it.
+如果一条长提示词装不进本步剩余的预算，它就先消耗当前剩余的部分预算，剩下的部分留到后续步骤继续计算。这就是分块预填充。因为基于统一预算的设计无需任何额外机制就能支持它，所以它默认就是开启的。
 
 ```figure
 id: fig-8-2
 kind: timeline
-title: one token budget
-claim: Each step spends 2,048 tokens: running requests get a decode token first, and a new prompt fills the rest in chunks.
-caption: Each row is one scheduler step. Prompt chunks are drawn to scale, and decode blocks are widened so you can see them. Dashed space is unused budget. From the vLLM source at v0.31.0.
+title: 单一词元预算
+claim: 每一步分配 2,048 个词元预算：正在运行的请求先获得解码词元，新提示词则以分块形式填满剩余预算。
+caption: 每一行代表调度器的一个步长。提示词分块按比例绘制，解码块为了便于观察做了加宽处理；虚线空白代表未用完的预算。依据 vLLM v0.31.0 源码绘制。
 ```
 
-## Why decode goes first
+## 为什么解码优先 {#s-why-one-token-budget-replaces-a-prefill-phase-why-decode-goes-first}
 
-Running requests come first, so a user who already sees a stream keeps seeing it. A new prompt waits for the budget that is left. The vLLM documentation states the trade. A smaller budget gives a smoother stream, and a larger one gives a faster first token for long prompts. The small default of 2,048 is a choice for the stream. GPUs with 70 GiB or more get 8,192, and [the long prompts page](#s-keep-long-prompts-from-stalling-short-ones) lists the rule.
+正在运行的请求排在前面，这样已经看到输出流的用户可以持续平稳地接收后续内容，而新来的提示词只需使用剩余预算。vLLM 文档明确指出了这其中的权衡：较小的预算带来更平稳的输出流，较大的预算则能加快长提示词的首词元时间。2,048 这个偏小的默认值正是偏向输出流平稳性的选择；70 GiB 及以上显存的 GPU 默认值为 8,192，具体规则列在[长提示词调优页](#s-keep-long-prompts-from-stalling-short-ones)。
 
-## What happens when memory runs out
+## 显存耗尽时会发生什么 {#s-why-one-token-budget-replaces-a-prefill-phase-what-happens-when-memory-runs-out}
 
-A running request needs a new KV block every 16 tokens. If no block is free, the scheduler preempts a request. Under the default first-come policy, it picks the newest running request. It frees all of its blocks and puts the request back at the head of the waiting queue. When the request runs again, vLLM computes its tokens again from the start.
+正在运行的请求每生成 16 个词元就需要申请一个新的 KV 块。如果此时已无空闲块，调度器就会抢占（Preempt）一条请求。在默认的先来先服务（first-come）策略下，它会挑出最新加入的运行中请求，释放该请求占用的全部 KV 块，并将其放回等待队列头部。当这条请求后续重新获得调度时，vLLM 会从头重新计算它的全部词元。
 
-Older vLLM versions could also copy the blocks to CPU memory and back. The current engine only recomputes, because the documentation judges the recompute cheaper in this architecture. The cost shows up as a longer time for the preempted request, and as the `vllm:num_preemptions` counter.
+旧版 vLLM 还支持把 KV 块拷贝到 CPU 内存并在之后换回。当前引擎则只采用重计算（Recompute），因为文档认为在这种架构下重计算的代价更低。抢占的代价体现在被抢占请求的总耗时变长，以及 `vllm:num_preemptions` 计数器的上升。
 
-## Why one budget
+## 为什么采用单一预算 {#s-why-one-token-budget-replaces-a-prefill-phase-why-one-budget}
 
-One budget for every kind of work keeps the scheduler simple. Prefix caching only lowers the count of tokens to compute. Speculative decoding only raises the count for a running request. The same loop serves all of them. The cost is that one number decides the balance between the first token and the stream. No single value of that number suits every workload.
+用单一预算统管所有工作让调度器逻辑保持极其简洁：前缀缓存只是减少了需要计算的词元数，投机解码只是增加了运行中请求单步所需的词元数，同一套循环即可全部处理。这样做的代价在于，所有业务要在首词元延迟和流式生成平滑度之间共享同一个权衡旋钮——没有任何一个固定数值能通吃所有工作负载。
 
 ```takeaways
-- The scheduler gives each request the tokens it still needs, from one budget for each step.
-- Running requests get the budget first, so the stream stays smooth.
-- When memory runs out, vLLM frees a request and computes it again later.
+- 调度器基于每步单一的词元预算，为每个请求分配它仍需计算的词元。
+- 正在运行的请求优先获得预算，从而保证输出流平稳。
+- 显存耗尽时，vLLM 会释放某条请求的块并稍后从头重算。
 ```
 
-Sources: the vLLM source at v0.31.0 (vllm/v1/core/sched/scheduler.py, vllm/config/scheduler.py), vLLM documentation at v0.31.0 (docs/configuration/optimization.md).
+Sources: vLLM v0.31.0 源码（vllm/v1/core/sched/scheduler.py、vllm/config/scheduler.py）、vLLM v0.31.0 文档（docs/configuration/optimization.md）。
