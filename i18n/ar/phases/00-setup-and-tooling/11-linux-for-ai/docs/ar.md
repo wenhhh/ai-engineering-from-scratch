@@ -1,47 +1,47 @@
-# لينكس للذكاء الاصطناعي
+# 面向 AI من لينكس
 
-> معظم الذكاء الاصطناعي يعمل على لينكس يجب ان تعرف ما يكفي لكي لا تكون عالقاً
+> معظم أعمال الذكاء الاصطناعي تعمل على لينكس. تحتاج إلى معرفة كافية لتجنب التعوق في العملية.
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- التنقل في نظام الملفات لينكس وإجراء عمليات الملفات الأساسية من خط الأوامر
-- إدارة الإذنات الملفية مع `chmod`و`chown`لحل أخطاء "منح السماح"
-- قم بتثبيت حزم النظام مع `apt`ووضع صندوق جديد لـ (GPU) للعمل الذكي
-- تحديد الاختلافات بين macOS و Linux التي عادة ما تعثّر على المطورين الذين يعملون على أجهزة بعيدة
+- 浏览 Linux 文件系统(File System) ، من أمر行执行基本文件操作
+- استخدام `chmod`和 `chown`管理文件权限(الافصاح) ، حلالافصاح رفض(الافصاح تم رفضه) خطأ
+- استخدام `apt`تنصيب نظام، لـ GPU جديد  آلات تكوين الذكاء الاصطناعي 工作环境
+- التعرف على الاختلافات والشوارع المعتادة في العمل على الآلات البعيدة
 
-## المشكلة
+## مشكلة (المشكلة)
 
-تطوير على macOS أو Windows. ولكن في اللحظة التي تقوم بها في صندوق GPU السحابية، أو تستأجر مثالاً للامبدا، أو تقوم بتشغيل جهاز EC2، أنت تهبط في أوبونتو. المحطة هي واجهتك الوحيدة لا يوجد "فيندر" ولا "إكسبلورر" ولا "GUI". إذا لم تتمكن من التنقل في نظام الملفات، وتثبيت الحزم، وإدارة العمليات من خط الأوامر، فأنت عالق في دفع ساعات عمل الجيبو المتداولة أثناء بحثك في جوجل "كيفية فك زيب ملف في لينكس".
+أنت في macOS أو Windows 上开发. ولكن بمجرد مرور SSH                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-هذا دليل للبقاء. يغطى بالضبط ما تحتاج إليه لتشغيل جهاز لينكس عن بعد للعمل على الذكاء الاصطناعي. لا شيء آخر.
+هذا هو دليل على البقاء، والذي يغطي فقط العمليات اللازمة للقيام بالعمل الذكية على أجهزة لينكس بعيدة، دون أن يتم توسيعها بشكل إضافي.
 
-## ترتيب نظام الملفات
+## 文件系统布局(تخطيط نظام الملفات)
 
-لينكس يُنظم كل شيء تحت جذور واحدة`/`لا يوجد`C:\`أو`/Volumes`المجلات التي ستلمسها فعلاً:
+لينكس سوف تنظم كل المحتوى في المجلد الجذري الوحيد`/`لا يوجد`C:\`أو`/Volumes`你实际会接触的目录如下:
 
 ```mermaid
 graph TD
-    root["/"] --> home["home/your-username/<br/>Your files — clone repos, run training"]
-    root --> tmp["tmp/<br/>Temporary files, cleared on reboot"]
-    root --> usr["usr/<br/>System programs and libraries"]
-    root --> etc["etc/<br/>Config files"]
-    root --> varlog["var/log/<br/>Logs — check when something breaks"]
-    root --> mnt["mnt/ or /media/<br/>External drives and volumes"]
-    root --> proc["proc/ and /sys/<br/>Virtual files — kernel and hardware info"]
+    root["/"] --> home["home/your-username/<br/>你的文件：克隆仓库、运行训练"]
+    root --> tmp["tmp/<br/>临时文件，重启时清空"]
+    root --> usr["usr/<br/>系统程序与库"]
+    root --> etc["etc/<br/>配置文件"]
+    root --> varlog["var/log/<br/>日志：出错时查看"]
+    root --> mnt["mnt/ 或 /media/<br/>外接磁盘与卷（Volume）"]
+    root --> proc["proc/ 和 /sys/<br/>虚拟文件：内核（Kernel）与硬件信息"]
 ```
 
-دليل منزلك هو`~`أو`/home/your-username`كل ما تفعله تقريباً يحدث هنا
+(كتابة الرئيسية)`~`أو`/home/your-username`تقريبا كل العمل سوف يتم هنا
 
-## الأوامر الأساسية
+## 基本命令(أوامر أساسية)
 
-هذه هي الأوامر الخمسة عشر التي تغطي 95٪ من ما ستفعله على مربع GPU عن بعد.
+تلي 13 أمرًا تغطي معظم عمليات اليومية على أجهزة GPU بعيدة المدى.
 
-### التنقل
+### 切换位置(تحرك حول)
 
 ```bash
 pwd                         # Where am I?
@@ -52,7 +52,7 @@ cd ~                        # Go home
 cd ..                       # Go up one level
 ```
 
-### الملفات والمؤشرات
+### 文件与目录(ملفات ومؤشرات)
 
 ```bash
 mkdir my-project            # Create a directory
@@ -68,9 +68,9 @@ rm file.txt                 # Delete a file (no trash, it's gone)
 rm -rf my-dir/              # Delete a directory and everything inside
 ```
 
-`rm -rf`لا يوجد إعادة التأجيل، تحقق من المسار قبل الضربة على الدخول
+`rm -rf`سوف يتم حذف محتوياتها بشكل دائم، لا يمكن إلغاءها.
 
-### قراءة الملفات
+### 读取文件(قراءة الملفات)
 
 ```bash
 cat file.txt                # Print entire file
@@ -80,7 +80,7 @@ tail -f log.txt             # Follow a log file in real time (Ctrl+C to stop)
 less file.txt               # Scroll through a file (q to quit)
 ```
 
-### البحث
+### 搜索(بحث)
 
 ```bash
 grep "error" training.log           # Find lines containing "error"
@@ -91,9 +91,9 @@ find . -name "*.py"                 # Find all Python files under current dir
 find . -name "*.ckpt" -size +1G     # Find checkpoint files larger than 1GB
 ```
 
-## الإذن
+## 权限(الاجازات)
 
-كل ملف في لينكس لديه مالك وفرص الإذن سوف تجد هذا عندما لا تنفذ النصوص أو لا يمكنك الكتابة إلى دليل
+كل ملف في لينكس لديه مالك (ملك) ومركز تصريح (طفل)
 
 ```bash
 ls -l train.py
@@ -103,7 +103,7 @@ ls -l train.py
 #        ^^        everyone else: read only
 ```
 
-الإصلاحات المشتركة:
+常见修复方法:
 
 ```bash
 chmod +x train.sh           # Make a script executable
@@ -113,11 +113,11 @@ chmod 644 config.yaml       # Owner: read+write, others: read only
 chown user:group file.txt   # Change who owns a file (needs sudo)
 ```
 
-عندما يقول شيء "الاجازة رفضت" انها دائما تقريبا مشكلة الإذن. `chmod +x`أو`sudo`سوف تصحح معظم الحالات
+عندما يتم رفض السماح (السلطة تم رفضها) ، يكون الأمر دائماً مشكلة السماح.`chmod +x`أو`sudo`حل
 
-## إدارة الحزمة (مستحقة)
+## 包管理(إدارة الحزم، تطبيق)
 
-استخدامات Ubuntu`apt`هكذا تقوم بتثبيت البرمجيات على مستوى النظام
+Ubuntu 使用 `apt`، من خلالها تثبيت نظام درجة البرمجيات
 
 ```bash
 sudo apt update             # Refresh the package list (always do this first)
@@ -129,7 +129,7 @@ apt list --installed        # What's installed?
 sudo apt remove htop        # Uninstall
 ```
 
-الحزم المشتركة التي ستثبّتها على صندوق جديد لـ (GPU):
+محفظة جديدة لجهازات الجيبو
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -143,9 +143,9 @@ sudo apt update && sudo apt install -y \
     python3-venv
 ```
 
-## المستخدمين و sudo
+## 用户与 sudo(المستخدمين و sudo)
 
-عادة ما تكون مستخدمًا منتظمًا. بعض العمليات تحتاج إلى وصول الجذر (الإدارة).
+أنت عادةً تسجل كالمستخدم العادي. بعض العمليات تتطلب الحدود.
 
 ```bash
 whoami                      # What user am I?
@@ -153,11 +153,11 @@ sudo command                # Run a single command as root
 sudo su                     # Become root (exit to go back, use sparingly)
 ```
 
-في حالات مجرى GPU السحاب، أنت عادة المستخدم الوحيد ولديك بالفعل إمكانية الوصول إلى sudo. لا تشغيل كل شيء كجذر. استخدم sudo فقط عندما يكون هناك حاجة.
+في مثالات الجيبو في النظام التشغيلي، عادة ما تكون المستخدم الوحيد، ولديه بالفعل السلطة على sudo. لا تستخدم sudo فقط عندما تحتاج.
 
-## العمليات والأنظمة
+## 进程与系统 (عمليات ونظم)
 
-عندما يتوقف تدريبك أو تحتاج للتحقق من ما يجري
+訓練挂起 ((Hang) أو تحتاج إلى فحص في عملية التشغيل:
 
 ```bash
 htop                        # Interactive process viewer (q to quit)
@@ -167,7 +167,7 @@ kill -9 12345               # Force kill (use when graceful doesn't work)
 nvidia-smi                  # GPU processes and memory usage
 ```
 
-نظام (د) يدير الخدمات (الشيطانيات الخلفية). ستستخدمها إذا قمت بتشغيل خوادم الاستخدام:
+نظامd 管理服务,也就是后台守护进程(دايمون)。运行推理服务器(Inference Server)
 
 ```bash
 sudo systemctl start nginx          # Start a service
@@ -177,9 +177,9 @@ sudo systemctl status nginx         # Check if it's running
 sudo systemctl enable nginx         # Start automatically on boot
 ```
 
-## مساحة القرص
+## 磁盘空间(مساحة القرص)
 
-علبات GPU غالباً ما تكون محدودة مساحة القرص. النماذج ومجموعات البيانات تملأها بسرعة.
+مساحة القرص الصوتي لجهاز GPU عادة ما تكون محدودة، والنموذج والكتابات سوف تملأها قريبا.
 
 ```bash
 df -h                       # Disk usage for all mounted drives
@@ -193,7 +193,7 @@ du -sh /data/checkpoints/   # Check how big your checkpoints are
 du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20
 ```
 
-الجهاز المشترك لإنقاذ المساحة:
+常见节省空间的方法:
 
 ```bash
 # Clear pip cache
@@ -206,9 +206,9 @@ sudo apt clean
 rm -rf checkpoints/epoch_01/ checkpoints/epoch_02/
 ```
 
-## شبكات
+## 网络操作(شبكات)
 
-سوف تنزيل النماذج ونقل الملفات و تضغط على APIs من خط الأوامر.
+سوف تقوم بتنزيل النماذج وملفات النقل و تدوين API
 
 ```bash
 # Download files
@@ -226,11 +226,11 @@ rsync -avz --progress ./data/ user@remote:/data/
 rsync -avz --progress user@remote:/results/ ./results/
 ```
 
-استخدام`rsync`- لقد انتهت`scp`لا شيء كبير، إنه يُحمل فقط الإتصال المتقطع
+传输大型内容时,优先使用 `rsync`و لا`scp`                                                                                                                                                                                                                                                              
 
-## أبقوا الجلسات حية
+## (تمرّك: حافظ على جلسات الحياة)
 
-عندما تضعها في صندوق بعيد، إغلاق الكمبيوتر المحمول يقتل تدريبك.
+通过 SSH 连接远程机器后,合上笔记本电脑会终止训练──tmux يمكن تجنب هذه الحالة──
 
 ```bash
 tmux new -s train           # Start a new session named "train"
@@ -246,11 +246,11 @@ tmux attach -t train        # Reattach to session
 # Ctrl+B, then arrow keys   # Switch between panes
 ```
 
-دائماً أدير وظائف تدريب طويلة داخل المتحرك
+长时间训练任务务必在tmux内运行,每次都应如此──
 
-## WSL2 لمستخدمي Windows
+## Windows User's WSL2(WSL2 للمستخدمين Windows)
 
-إذا كنت على ويندوز، WSL2 يعطيك بيئة لينكس حقيقية دون إعادة تشغيل مزدوجة.
+إذا استخدمت ويندوز، يمكن أن توفر WSL2 حقيقي لينكس بيئة، لا حاجة لتثبيت نظامين
 
 ```bash
 # In PowerShell (admin)
@@ -260,48 +260,60 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 ```
 
-وسل2 تشغيل نواة لينكس حقيقية كل شيء في هذه الدروس يعمل بداخلها. ملفات ويندوز الخاصة بك في`/mnt/c/Users/YourName/`من داخل WSL.
+WSL2 运行真正的Linux内核──本课所有操作都能在其中使用──在WSL 内部,你的Windows 文件位于 `/mnt/c/Users/YourName/`.
 
-يعمل GPU pasthrough مع برامج تشغيل NVIDIA مثبتة على جانب Windows. قم بتثبيت برامج تشغيل Windows NVIDIA (وليس لينكس) ، وسوف تكون CUDA متاحة داخل WSL2.
+GPU 直通(GPU Passthrough) مع Windows 端安装的NVIDIA 驱动工作──安装 Windows NVIDIA 驱动,而不是 Linux 驱动,WSL2 يمكنك استخدام CUDA──
 
-## Gotchas: macOS إلى Linux
+## من macOS إلى Linux 常见陷(جوتشاس: macOS إلى Linux)
 
-أشياء ستعثر عليك إذا كنت قادما من macOS:
+من macOS  انتقال إلى، التفاوتات التالية سهلة جعلك تواجه المشاكل:
 
-| macOS | Linux | Notes |
+| macOS | Linux | 说明 |
 |-------|-------|-------|
-| `brew install` | `sudo apt install` | Different package names sometimes. `brew install htop` vs `sudo apt install htop` works the same, but `brew install readline` vs `sudo apt install libreadline-dev` does not. |
-| `open file.txt` | `xdg-open file.txt` | But you won't have a GUI on a remote box. Use `cat` or `less`. |
-| `pbcopy` / `pbpaste` | Not available | Pipe to/from clipboard doesn't exist over SSH. |
-| `~/.zshrc` | `~/.bashrc` | macOS defaults to zsh. Most Linux servers use bash. |
-| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | Binaries live in different places. |
-| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed needs an empty string after `-i`. Linux does not. |
-| Case-insensitive filesystem | Case-sensitive filesystem | `Model.py` and `model.py` are two different files on Linux. |
-| Line endings `\n` | Line endings `\n` | Same. But Windows uses `\r\n`, which breaks bash scripts. Run `dos2unix` to fix. |
+| `brew install` | `sudo apt install` | 包名称有时不同。`brew install htop` 与 `sudo apt install htop` 的包名相同，但 `brew install readline` 对应的是 `sudo apt install libreadline-dev`。 |
+| `open file.txt` | `xdg-open file.txt` | 但远程机器通常没有 GUI，应使用 `cat` 或 `less`。 |
+| `pbcopy` / `pbpaste` | 不可用 | SSH 中没有这种通过管道读写剪贴板的方式。 |
+| `~/.zshrc` | `~/.bashrc` | macOS 默认使用 zsh，大多数 Linux 服务器使用 bash。 |
+| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | 二进制程序位于不同位置。 |
+| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed 在 `-i` 后需要空字符串，Linux 不需要。 |
+| 不区分大小写的文件系统 | 区分大小写的文件系统 | 在 Linux 上，`Model.py` 和 `model.py` 是两个不同文件。 |
+| 换行符 `\n` | 换行符 `\n` | 两者相同。但 Windows 使用 `\r\n`，会破坏 bash 脚本，可运行 `dos2unix` 修复。 |
 
-## بطاقة مرجع سريعة
+## 速查表(بطاقة مرجع سريعة)
 
-```
-Navigation:     pwd, ls, cd, find
-Files:          cp, mv, rm, mkdir, cat, head, tail, less
-Search:         grep, find
-Permissions:    chmod, chown, sudo
-Packages:       apt update, apt install
-Processes:      htop, ps, kill, nvidia-smi
-Services:       systemctl start/stop/restart/status
-Disk:           df -h, du -sh
-Network:        curl, wget, scp, rsync
-Sessions:       tmux new/attach/detach
+```text
+目录导航：      pwd, ls, cd, find
+文件操作：      cp, mv, rm, mkdir, cat, head, tail, less
+搜索：          grep, find
+权限：          chmod, chown, sudo
+包管理：        apt update, apt install
+进程：          htop, ps, kill, nvidia-smi
+服务：          systemctl start/stop/restart/status
+磁盘：          df -h, du -sh
+网络：          curl, wget, scp, rsync
+会话：          tmux new/attach/detach
 ```
 
 ```figure
 s0-process-fork
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. SSH إلى أي جهاز لينكس (أو فتح WSL2) والتنقل إلى دليل منزلك. إنشاء مجلد مشروع، وإنشاء ثلاثة ملفات فارغة داخلها مع `touch`، ثم قم بإدراجهم مع`ls -la`. . .
-2. إثباط`htop`مع apt، تشغيله، وتحديد أي عملية تستخدم أكثر الذاكرة.
-3. أبدأ جلسة التمكس، أبدأ`sleep 300`داخلها، انفصل، قائمة جلسات، وإعادة ربط.
-4. استخدام`df -h`للتحقق من مساحة القرص المتاحة ، ثم استخدم `du -sh ~/.cache/*`لإيجاد ما يأخذ مساحة في مخزنك
-5. نقل ملف من جهازك المحلي إلى جهاز بعيد عن بعد باستخدام `scp`، ثم قم بنفس النقل مع`rsync`و مقارنة الخبرة.
+1. 通过 SSH 连接任意 Linux 机器(或打开 WSL2), دخول المقال الرئيسي.`touch`في ذلك خلق ثلاثة ملفات فارغة، استعمل مرة أخرى`ls -la`-أخرجهم
+2. معتدلة`htop`, , وتحديد أكثر عمليات استغلال الذاكرة
+3. 启动 tmux 会话,在其中运行 `sleep 300`, , انفصل عن المحادثة , ليلقاء , إعادة إضافة
+4. استخدام`df -h`检查可用磁盘空间,再使用 `du -sh ~/.cache/*`找出缓存中占用空间的内容──
+5. استخدام`scp`لنقل الملفات من المحلية إلى آلة بعيدة، لاستخدامها مرة أخرى`rsync`完成同样传输,比较使用体验──
+
+### 提示(معلومات)
+
+**练习 1。**استخدام `cd ~`.`mkdir`创建目录并 `cd`دخول ثم استخدام`touch`创建三个文件名──在 `ls -la`تحقق من ان هذه الملفات الثلاث تظهر حجمها 0 و صاحبها اسم المستخدم الخاص بك.
+
+**练习 2。**استخدام `sudo apt install -y htop`قم بتثبيتها، طبعاً`F6`(أو نقطة الرد)`MEM%`排序──排在列表最顶端的进程即占内存最多的进程──
+
+**练习 3。**استخدام本课中 `tmux new -s train`،运行`sleep 300`, مجدداً`Ctrl+B`后按 `d` 分离──运行 `tmux ls`查看会话, ثم运行 `tmux attach -t train`؛ من بينهم `sleep`لا يزال يجب أن يكون في النشاط
+
+**练习 4。**运行 `df -h`وشاهد الاحتفاظ بنظام الملفات في السجل الرئيسي`Avail`列──接着运行 `du -sh ~/.cache/* | sort -h`، بحيث يحتل أكبر مساحة في المخطوطة في الصف الأخير.
+
+**练习 5。**أول استخدام`scp file.txt user@host:~/`复制文件,再对同一文件执行 `rsync -avP file.txt user@host:~/`紧接下第二次运行这条 `rsync`أوامر: نظراً لأن الملفات البعيدة لم تتغير، فإنه لن ينقل أي بيانات تقريباً.
