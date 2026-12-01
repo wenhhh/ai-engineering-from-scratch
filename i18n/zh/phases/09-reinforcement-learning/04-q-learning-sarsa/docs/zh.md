@@ -1,61 +1,69 @@
-# 时间差异 Q学习和SARSA
+# 时序差分:Q 学习与SARSA(时间差异 Q学习和SARSA)
 
-> 蒙特卡洛等到集结束.TD每一步都会通过启动下一个值估计进行更新.Q-学习是非政策和乐观的;SARSA是政策和谨慎的.这两条都是一个代码线.这两条都支持了这个阶段的每种深度RL方法.
+> 蒙特卡洛方法应等回合结束. 时序差分. 通过下一状态的价值估计,每一步都更新.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming), Phase 9 · 03 (Monte Carlo)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（MDP），阶段 9 · 02（动态规划），阶段 9 · 03（蒙特卡洛）
+**Time:** 约 75 分钟
 
-## 问题
+## 问题问题问题
 
-蒙特卡洛工作,但它有两个昂贵的要求.它需要结束的集,并且只有在最后的回报后更新.如果你的集是1000步,MC等待1000步更新任何东西.它是高变异,低偏见,并缓慢的实践.
+卡洛回合方法有效,但有两个昂贵的要求:回合必须结束,而且只有最终回合才能更新. 如果回合长1000步,MC就需要等1000步才能做任何更新.
 
-动态编程具有相反的配置文件,但需要已知的模型.
+动态规划恰好相反,采用零方差的自举备份,但要求模型已知.
 
-时间差异 (TD) 学习将差异分开.`(s, a, r, s')`形成一个步骤的目标`r + γ V(s')`着着`V(s)`没有模型,没有完整的集,使用近似的偏见.`V`在RHS上,但与MC和在线更新相比,
+时间差分学习取两者的长度.$(s, a, r, s')$构建单步目标$r + \gamma V(s')$让我们$V(s)$靠近它.不需要模型,也不需要完整回合.$V$差距远低于MC,而且从第一步就能在线更新.
 
-现在,我们在第9阶段的基础上将使用一个步骤的TD更新,然后再进行一个步骤的TD更新.
+这是所有现代强化学习方法,包括DQN、A2C、PPO和SAC的核心转折点――9阶段的后续内容,都在本课单步的TD更新上叠加函数的接近和各种技巧――
 
-## 概念
+## 概念:概念
 
-![Q-learning vs SARSA: off-policy max vs on-policy Q(s', a')](../assets/td.svg)
+![Q 学习与 SARSA：离策略的最大值与同策略的 Q(s', a')](../assets/td.svg)
 
-**The TD(0) update for V:**
+**V 的 TD(0) 更新：**
 
-`V(s) ← V(s) + α [r + γ V(s') - V(s)]`
+```math
+V(s) \leftarrow V(s) + \alpha [r + \gamma V(s') - V(s)]
+```
 
-括数量是TD错误`δ = r + γ V(s') - V(s)`它是网上模拟的`G_t - V(s_t)`在MC. 融合需要`α`满足罗宾斯-蒙罗的需求 (`Σ α = ∞`现在`Σ α² < ∞`许多国家都经常访问.
+方括号中的量是 TD 误差$\delta = r + \gamma V(s') - V(s)$相当于MC中$G_t - V(s_t)$收要求 收要求$\alpha$满足罗宾斯-蒙罗条件$\sum \alpha = \infty$,我知道.$\sum \alpha^2 < \infty$),并且所有状态都被无限次访问.
 
-**Q-learning.**控制的非政策TD方法:
+**Q 学习（Q-learning）。**一种用于控制的离策略 TD 方法:
 
-`Q(s, a) ← Q(s, a) + α [r + γ max_{a'} Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \max_{a'} Q(s', a') - Q(s, a)]
+```
 
-其他`max`假设从`s'`无论代理人做什么,这种脱而出,使Q学习学习.`Q*`在Atari (课程05) 上,Mnih et al. (2015) 将这转化为深度Q学习.
+`max`假设从$s'$执行*贪心*策略,不管智能体实际采取什么动作.$Q^{\ast}$〔Mnih 等(2015) 将其转化为Atari 上的深度 Q 学习 ((第 05 课) 』
 
-**SARSA.**政策上的TD方法:
+**SARSA。**一种同策略 TD 方法:
 
-`Q(s, a) ← Q(s, a) + α [r + γ Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma Q(s', a') - Q(s, a)]
+```
 
-现在,这个叫""`(s, a, r, s', a')` SARSA使用该行动`a'`现在,那个代理人是接下来的,而不是贪的人.`argmax`合到`Q^π`为了什么是贪的`π`现在,它正在运行,`ε → 0`成为`Q*`现在,我们要去.
+名称来自元组$(s, a, r, s', a')$◎ SARSA 使用智能体 下一步*实际*采取的动作$a'$没有贪.`argmax`,它收到正在执行的贪策略.$\pi$的$Q^\pi$现在$\epsilon \to 0$时,极限为$Q^{\ast}$,我知道.
 
-**The cliff-walking difference.**在经典的悬崖行走任务 (落下悬崖 = 奖励 -100),Q-学习学习沿悬崖边缘的最佳路径,但偶尔在探索过程中承担罚款.SARSA学习一个更安全的路径,因为它将探索噪音纳入其Q值.`ε → 0`在实践中,这很重要:当探索实际发生在部署时,SARSA的行为更保守.
+**悬崖行走中的差别。**在经典悬崖走任务中,崖奖励为 -100──Q 学习学会沿悬崖边走最好的路径,但探索时偶尔受到罚款──SARSA 将探索噪音计入Q值,因此会学到离悬崖远一步的安全路径──经过训练,当$\epsilon \to 0$时两者都达到最佳. 实践中,这是很重要的:若部署时仍在探索,SARSA的行为更保守.
 
-**Expected SARSA.**取代`Q(s', a')`预期值低于`π`其他:
+**期望 SARSA（Expected SARSA）。**用$Q(s', a')$在$\pi$下的期望替代它:
 
-`Q(s, a) ← Q(s, a) + α [r + γ Σ_{a'} π(a'|s') Q(s', a') - Q(s, a)]`
+```math
+Q(s, a) \leftarrow Q(s, a) + \alpha [r + \gamma \sum_{a'} \pi(a' \mid s') Q(s', a') - Q(s, a)]
+```
 
-较 SARSA较低的变异性 (没有样本`a'`常常是现代教科书中的默认.
+差别比 SARSA更低,因为没有采样$a'$现代教材通常是默认选择.
 
-**n-step TD and TD(λ).**通过等待来间隔TD(0) 和MC`n`起步前的步骤.`n=1`是TD,`n=∞`是 MC. TD(λ) 平均值`n`具有几何权重`(1-λ)λ^{n-1}`大多数深度RL使用`n`在3到20之间.
+**n 步 TD 与 TD(λ)。**等待吧$n$步自举,就能在 TD 0) 与 MC 之间插值.$n=1$是TD,$n=\infty$是MC──TD(λ) 用几何权重$(1-\lambda)\lambda^{n-1}$对于所有人$n$求加权平均――多数深度强化学习使用3到20之间$n$,我知道.
 
 ```figure
 qlearning-gridworld
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:关于利政策的SARS
+### 第1步:贪心策略上的 SARSA(第一步:贪政策的 SARSA)
 
 ```python
 def sarsa(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
@@ -80,9 +88,9 @@ def sarsa(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
     return Q
 ```
 
-只有一个区别与Q学习是目标线.
+八行完成──与Q学习的唯一区别是目标值那一行──
 
-### 步骤2:Q学习
+### 第2步:Q 学习(第二步:Q学习)
 
 ```python
 def q_learning(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
@@ -100,89 +108,89 @@ def q_learning(env, episodes, alpha=0.1, gamma=0.99, epsilon=0.1):
     return Q
 ```
 
-其他`max`目标与行为分离. 这一符号是政策和非政策之间的区别.
+`max`实现目标与行为的解.
 
-### 步骤3:学习曲线
+### 第3步:学习曲线(步骤3:学习曲线)
 
-追踪平均回报每100集.Q学习在简单的确定性格里德世界上更快地融合;SARSA在悬崖行走上更保守.在4×4格里德世界上`code/main.py`两部都在2000集后接近最佳`α=0.1, ε=0.1`现在,我们要去.
+每100个回合记录平均回报. 学习在简单的确定性网格中收获更快;SARSA在悬崖走行中更保守.`code/main.py`的四×四 网格世界中,设置$\alpha=0.1, \epsilon=0.1$时,两者在约2000回合后都接近最优.
 
-### 步骤4:与DP真相相比较
+### 第4步:与DP真值比较(步骤4:与DP真相比较)
 
-运行值回复 (课程02) 得到`Q*`查看`max_{s,a} |Q_learned(s,a) - Q*(s,a)|`一个健康的表表表TD代理落地在`~0.5`在4×4格林世界上,经过1万集.
+运行价值代第02课)得到$Q^{\ast}$检查$\max_{s,a} \lvert Q_{\text{learned}}(s,a) - Q^{\ast}(s,a) \rvert$△正常表格 TD 智能体在4×4 网格世界运行后10,000回合,误差应在`~0.5`在内
 
-## 陷
+## 常见陷 (陷)
 
-- **Initial Q values matter.**乐观的初步 (`Q = 0`悲观的初步可以永远陷入贪的政治陷.
-- **α schedule.**持续`α`对于非静态问题来说,很好.`α_n = 1/n`在理论上,它能实现相近性,但在实践中却太慢了.`α`在`[0.05, 0.3]`监视学习曲线.
-- **ε schedule.**开始高 (`ε=1.0`), 衰退到`ε=0.05`利 (贪在极限的探索) 是化条件.
-- **Max bias in Q-learning.**其他`max`操作员偏向上升时`Q`导致过度估值 哈塞尔特的双重Q学习 (DDQN在05课中使用) 用两个Q表来解决这一问题.
-- **Non-terminating episodes.**标准:把作为非终端,继续启动.
-- **State hashing.**如果状态是体/体,请使用可的键 (体,而不是列表;体圆,而不是原始).
+- **初始 Q 值很重要。**乐观初始化 负奖励任务中取$Q = 0$为了鼓励探索,悲观初始化可能永远困住贪心策略.
+- **α 调度。**不平稳问题可使用常数$\alpha$衰退的$\alpha_n = 1/n$理论上保证收费,但实践中太慢;将$\alpha$固定在`[0.05, 0.3]`并监控学习曲线.
+- **ε 调度。**从较高值$\epsilon=1.0$)开始,衰减至$\epsilon=0.05$无限探索下极限贪心 贪心在无限探索的极限里,GLIE) 是收条件
+- **Q 学习中的最大化偏差。** $Q$有噪音,`max`算子上偏,导致高估──哈塞尔的双Q学习(双Q学习,第05课 DDQN 使用) 用两个Q表解决它──
+- **不终止的回合。**无需终止状态也可以学习,但必须限制步数,或在触及上限时正确处理自举.
+- **状态哈希。**状态若为元组或张量,应使用可哈希键:用元组而非列表;浮点数元组应先进进,而不是使用原始值。
 
-## 用它
+## 实际应用 (使用它)
 
-2026年特工技术景观:
+技术的应用图:
 
-| Task | Method | Reason |
+| 任务 | 方法 | 原因 |
 |------|--------|--------|
-| Small tabular environments | Q-learning | Learns optimal policy directly. |
-| On-policy safety-critical | SARSA / Expected SARSA | Conservative during exploration. |
-| High-dimensional state | DQN (Phase 9 · 05) | Neural-net Q-function with replay and target net. |
-| Continuous actions | SAC / TD3 (Phase 9 · 07) | TD update on a Q-network; policy net emits actions. |
-| LLM RL (reward-model-based) | PPO / GRPO (Phase 9 · 08, 12) | Actor-critic with TD-style advantage via GAE. |
-| Offline RL | CQL / IQL (Phase 9 · 08) | Q-learning with conservative regularization. |
+| 小型表格环境 | Q 学习 | 直接学习最优策略。 |
+| 同策略安全关键任务 | SARSA / 期望 SARSA | 探索时更保守。 |
+| 高维状态 | DQN（阶段 9 · 05） | 神经网络 Q 函数，配合回放和目标网络。 |
+| 连续动作 | SAC / TD3（阶段 9 · 07） | 对 Q 网络执行 TD 更新，策略网络输出动作。 |
+| 大语言模型强化学习（基于奖励模型） | PPO / GRPO（阶段 9 · 08、12） | 演员—评论家架构，使用 GAE 得到 TD 风格优势。 |
+| 离线强化学习 | CQL / IQL（阶段 9 · 08） | 加入保守正则化的 Q 学习。 |
 
-在2026年报纸中,你读到的"RL"中90%是Q学习或SARSA的精细化.
+继续深入前,先亲手掌握表格更新――
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-td-agent.md`其他:
+保存为`outputs/skill-td-agent.md`其他:
 
 ```markdown
 ---
 name: td-agent
-description: Pick between Q-learning, SARSA, Expected SARSA for a tabular or small-feature RL task.
+description: 为表格或少量特征的强化学习任务选择 Q 学习、SARSA 或期望 SARSA。
 version: 1.0.0
 phase: 9
 lesson: 4
 tags: [rl, td-learning, q-learning, sarsa]
 ---
 
-Given a tabular or small-feature environment, output:
+给定表格或少量特征的环境，输出：
 
-1. Algorithm. Q-learning / SARSA / Expected SARSA / n-step variant. One-sentence reason tied to on-policy vs off-policy and variance.
-2. Hyperparameters. α, γ, ε, decay schedule.
-3. Initialization. Q_0 value (optimistic vs zero) and justification.
-4. Convergence diagnostic. Target learning curve, `|Q - Q*|` check if DP is possible.
-5. Deployment caveat. How will exploration behave at inference? Is SARSA's conservatism needed?
+1. 算法。Q 学习 / SARSA / 期望 SARSA / n 步变体。结合同策略与离策略区别和方差，用一句话说明理由。
+2. 超参数。α、γ、ε 及衰减调度。
+3. 初始化。Q_0 的值（乐观值或零）及理由。
+4. 收敛诊断。目标学习曲线；若可用 DP，则检查 `|Q - Q*|`。
+5. 部署注意事项。推理时探索将如何表现？是否需要 SARSA 的保守性？
 
-Refuse to apply tabular TD to state spaces > 10⁶. Refuse to ship a Q-learning agent without a max-bias caveat. Flag any agent trained with ε held at 1.0 throughout (no exploitation phase).
+拒绝将表格 TD 应用于超过 10⁶ 个状态的空间。没有最大化偏差警告时，拒绝交付 Q 学习智能体。标出训练全程将 ε 固定为 1.0 的智能体，因为它没有利用阶段。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**实现Q学习和SARSA在4×4格林世界. 绘制学习曲线 (每100集的平均回报) 进行2000集.谁更快地融合?
-2. **Medium.**建立一个悬崖走路环境 (4×12,最后一行是悬崖,奖励 -100,重新设置开始).比较Q学习和SARSA最终政策.截图每个路径.哪个离悬崖更近?
-3. **Hard.**在一个噪音奖励格里德世界 (加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加加`V*(0,0)`双重Q学习没有.
+1. **简单。**在4×4网格世界中实现Q学习与SARSA──运行2000回合,绘制学习曲线(每100回合的平均回报)──谁收更快?
+2. **中等。**构建悬崖走走环境(4×12,最后行为悬崖,奖励 -100并重置起点) ・比较Q学习和SARSA的最终策略,分别截图展示路径――哪条更接近悬崖?
+3. **困难。**实现双Q学习──在带噪音奖励的网格世界中(每步奖励加入 $\sigma=5$高的噪音),展示Q 学习明显高估 $V^{\ast}(0,0)$两Q学习不会.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| TD error | "The update signal" | `δ = r + γ V(s') - V(s)`, the bootstrapped residual. |
-| TD(0) | "One-step TD" | Update after every transition using only the next state's estimate. |
-| Q-learning | "Off-policy RL 101" | TD update with `max` over next-state actions; learns `Q*` regardless of behavior policy. |
-| SARSA | "On-policy Q-learning" | TD update using the actual next action; learns `Q^π` for current ε-greedy π. |
-| Expected SARSA | "The low-variance SARSA" | Replace sampled `a'` with its expectation under π. |
-| GLIE | "Correct exploration schedule" | Greedy in the Limit with Infinite Exploration; needed for Q-learning convergence. |
-| Bootstrapping | "Using current estimate in the target" | What distinguishes TD from MC. Source of bias but massive variance reduction. |
-| Maximization bias | "Q-learning overestimates" | `max` over noisy estimates is upward-biased; fixed by Double Q-learning. |
+| TD 误差（TD Error） | “更新信号” | $\delta = r + \gamma V(s') - V(s)$，即自举残差。 |
+| TD(0) | “单步 TD” | 每次转移后，仅使用下一状态的估计更新。 |
+| Q 学习（Q-learning） | “离策略强化学习入门” | 对下一状态动作取 `max` 的 TD 更新；无论行为策略如何，都学习 $Q^{\ast}$。 |
+| SARSA | “同策略 Q 学习” | 使用实际下一动作进行 TD 更新，学习当前 ε-贪心 π 的 $Q^\pi$。 |
+| 期望 SARSA（Expected SARSA） | “低方差 SARSA” | 用 π 下的期望替代采样的 $a'$。 |
+| GLIE | “正确的探索调度” | 无限探索下的极限贪心，是 Q 学习收敛所需条件。 |
+| 自举（Bootstrapping） | “在目标中使用当前估计” | TD 与 MC 的区别所在，会引入偏差，但大幅降低方差。 |
+| 最大化偏差（Maximization Bias） | “Q 学习高估” | 对有噪声估计取 `max` 会向上偏；双 Q 学习可修复。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Watkins & Dayan (1992). Q-learning](https://link.springer.com/article/10.1007/BF00992698)原始文件和相近性证明.
-- [Sutton & Barto (2018). Ch. 6 — Temporal-Difference Learning](http://incompleteideas.net/book/RLbook2020.pdf) TD(0),SARSA,Q学习,预期SARSA.
-- [Hasselt (2010). Double Q-learning](https://papers.nips.cc/paper_files/paper/2010/hash/091d584fced301b442654dd8c23b3fc9-Abstract.html)对最大化偏见的修正.
-- [Seijen, Hasselt, Whiteson, Wiering (2009). A Theoretical and Empirical Analysis of Expected SARSA](https://ieeexplore.ieee.org/document/4927542)预期 SARSA动机.
-- [Rummery & Niranjan (1994). On-line Q-learning using connectionist systems](https://www.researchgate.net/publication/2500611_On-Line_Q-Learning_Using_Connectionist_Systems)创建了SARSA的论文 (当时被称为"修改的连接性Q学习").
-- [Sutton & Barto (2018). Ch. 7 — n-step Bootstrapping](http://incompleteideas.net/book/RLbook2020.pdf)将TD(0) 概括为TD(n),从Q学习到资格追踪的路径,后来,在PPO中GAE.
+- [Watkins 与 Dayan（1992）：Q 学习](https://link.springer.com/article/10.1007/BF00992698)关于""的研究
+- [Sutton 与 Barto（2018）：第 6 章，时序差分学习](http://incompleteideas.net/book/RLbook2020.pdf)们在们的生活中,
+- [Hasselt（2010）：双 Q 学习](https://papers.nips.cc/paper_files/paper/2010/hash/091d584fced301b442654dd8c23b3fc9-Abstract.html)修复最大化偏差
+- [Seijen、Hasselt、Whiteson、Wiering（2009）：期望 SARSA 的理论与实证分析](https://ieeexplore.ieee.org/document/4927542)预期 SARSA 的动机
+- [Rummery 与 Niranjan（1994）：使用连接主义系统的在线 Q 学习](https://www.researchgate.net/publication/2500611_On-Line_Q-Learning_Using_Connectionist_Systems)提出了SARSA的论文,当时被称为修正连接主义Q 学习──
+- [Sutton 与 Barto（2018）：第 7 章，n 步自举](http://incompleteideas.net/book/RLbook2020.pdf)接下来,我们将推广到TD (N),连接Q 学习、资格迹及后来的PPO中的GAE──

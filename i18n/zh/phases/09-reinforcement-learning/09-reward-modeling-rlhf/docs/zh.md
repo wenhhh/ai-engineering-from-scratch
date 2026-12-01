@@ -1,68 +1,67 @@
-# 奖励模型和RLHF
+# 奖励建模与人类反强化学习(奖励建模 & RLHF)
 
-> 人类不能写一个奖励函数"好助手响应",但他们可以比较两个响应,选择更好的. 适应一个奖励模型,然后 RL语言模型对比它. 基督徒 2017. 指示GPT 2022. 食谱使GPT-3变成ChatGPT. 2026年它主要被DPO 取代,但心理模型仍然存在.
+> 人类无法为好助手回答写奖励函数,但能比较两个答案并选择更好的.根据这些比较合适的奖励模型,再让语言模型针对它进行强化学习.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment), Phase 9 · 08 (PPO)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析），阶段 9 · 08（PPO）
+**Time:** 约 45 分钟
 
-## 问题
+## 问题问题问题
 
-你训练了一个语言模型,以下一个代币预测目标.它写着语法英语.它也说谎,乱,拒绝拒绝.你不能通过更多的预训来解决这个问题.
+你用下一词预测目标训练一个语言模型――它可以写出语法正确的英语,但也会说谎、,该拒绝时不拒绝――更多预训不能解决:
 
-您想要一个*scalar reward*,上面写着"A的反应比对 X的反应更好".写出奖励函数是不可能的."Helpfulness"不是一个封闭形式的表达式.但人类可以比较两个输出并标记一个偏好.
+你需要一个*标识奖励*,表达对指令X,回答A比回答B 好──手写这样的奖励函数是不可能的──有帮助不是词元上的闭式表达式──但人类可以比较两个输出和标识偏好,而且可以低成本大规模收集──
 
-根据RLHF (Christiano et al. 2017; Ouyang et al. 2022) 将偏好转换为奖励模型,然后通过PPO来优化LM对付该奖励.在三个步骤中:SFT → RM → PPO.这是ChatGPT,Claude,Gemini和其他所有符合LLM在 20232025的配方.
+基于人类反的强化学习(Refurcement Learning from Human Feedback,RLHF;Christiano等,2017;Ouyang等,2022年) 将偏好转化为奖励模型,再通过PPO 根据该奖励优化语言模型。三步是:监督微调(监督细调,SFT)→ 奖励模型(奖励模型,RM)→PPO──这是2023年2025年推出ChatGPT齐齐、Claude、Gemini 及其他对大语言模型的方案──
 
-2026年,PPO步骤主要被DPO (Phase 10 · 08) 取代,因为它更便宜,几乎对对对齐调整效果很好.但*奖励模型*仍然是每个Best-of-N样本,每个RL-from-verifiable-rewards管道的基础,以及使用过程奖励模型的每个推理模型的基础.了解RLHF,你将理解整个对齐堆.
+2026年,PPO 步骤大多被直接偏好优化,DPO;阶段 10 · 08) 替代,因为成本较低,对齐调优效果几乎相同.但*奖励模型*仍然是所有N 选优.
 
-## 概念
+## 概念:概念
 
-![Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty](../assets/rlhf.svg)
+![三阶段 RLHF：SFT、根据成对偏好训练 RM、带 KL 惩罚的 PPO](../assets/rlhf.svg)
 
-**Stage 1: Supervised Fine-Tuning (SFT).**开始从预训练的基础模型. 精细调理人类写的目标行为示范 (遵循指示的反应,有用的答案等). 结果:一个模型 `π_SFT`虽然它是对良好的行为有偏见的,但仍然具有无限的行动空间.
+**阶段 1：监督微调（SFT）。**从预训基座模型开始,对人类编写的目标行为示范进行微调,如遵循指令的答案,有帮助的回复等.$\pi_{\text{SFT}}$但它的动作空间仍然无限.
 
-**Stage 2: Reward Model training.**
+**阶段 2：奖励模型训练。**
 
-- 收集对答案`(y_+, y_-)`为了得到提示`x`标记为"y_+ 优先于y_-."
-- 培养一个奖励模式`R_φ(x, y)`给更高的分数`y_+`现在,我们要去.
-- 损失:**Bradley-Terry pairwise logistic**其他:
+- 收集提示词$x$成对回答$(y_+, y_-)$通过人类标注 优于 y_──
+- 训练奖励模型$R_\phi(x, y)$让它给我$y_+$更高分.
+- 损失:**Bradley-Terry 成对逻辑损失**其他:
 
-  `L(φ) = -E[ log σ(R_φ(x, y_+) - R_φ(x, y_-)) ]`
+  $L(\phi) = -\mathbb{E}[ \log \sigma(R_\phi(x, y_+) - R_\phi(x, y_-)) ]$
 
-  由于BT是标准的,它是现代RLHF中的主导选择.
+  $\sigma$是一个标志性函数. 奖励之差对应偏好的对数胜算.
 
-- `R_φ`转变器的背骨相同;单个线性层输出奖励.
+- $R_\phi$通常从SFT模型初始化,顶部添加标标量输出头──变压器 主干相同,单个线性层输出奖励──
 
-**Stage 3: PPO against the RM with KL penalty.**
+**阶段 3：针对 RM 运行带 KL 惩罚的 PPO。**
 
-- 启动可培训的政策`π_θ`其他`π_SFT`保持一个结的 * 参考 *`π_ref = π_SFT`现在,我们要去.
-- 答复结束时的奖励`y`其他:
+- 从$\pi_{\text{SFT}}$开始可训练策略$\pi_\theta$保留结的*参考模型* $\pi_{\text{ref}} = \pi_{\text{SFT}}$,我知道.
+- 回答$y$结束时的奖励:
+  $r_{\text{total}}(x, y) = R_\phi(x, y) - \beta \cdot \mathrm{KL}(\pi_\theta(\cdot \mid x) \Vert \pi_{\text{ref}}(\cdot \mid x))$
 
-  `r_total(x, y) = R_φ(x, y) - β · KL(π_θ(·|x) || π_ref(·|x))`
+  惩罚防止$\pi_\theta$任意偏离$\pi_{\text{SFT}}$是正规的,不是硬信赖的.$\beta$通常取 0.01-0.05──
+- 优势在词元级轨迹上计算,但RM只给完整的回答评分.
 
-  克莱特的罚款阻止了`π_θ`由于自主而偏离`π_SFT`它是一个*规范性*的地区,而不是一个难以信任的地区.`β`通常`0.01`- 没有什么.`0.05`现在,我们要去.
-- 运行PPO (课程 08) 通过此奖励.优势在代币水平轨迹上计算,但RM仅得分了全部响应.
+**为什么需要 KL？**没有它,PPO 很容易找到奖励投机策略,因为RM只在分布式中补充全文上训练――分布式外答案可能比任何人写的答案得分都高――KL 让$\pi_\theta$留在RM训练时的流形附近,是RLHF最重要的单个调节参数.
 
-**Why the KL?**没有它,PPO会很高兴找到奖励黑客策略. 人民币只在在分销完成中训练.`π_θ`机器在RLHF中最重要的单个.
+**2026 年现状：**
 
-**2026 status:**
-
-- **DPO**(拉法伊洛夫 2023):闭式代数崩 2+3阶段成为一个监督损失对偏好数据.没有RM,没有PPO.对计算的部分的对齐基准的质量相同.
-- **GRPO**(DeepSeek 20242025):PPO以组相关基线而不是批评者,奖励来自*验证者* (代码运行 /数学答案匹配) 而不是人类训练的RM. 主导于推理模型.
-- **Process reward models (PRMs):**评分部分解决方案 (每个推理步骤),用于RLHF和GRPO变体中的推理.
-- **Constitutional AI / RLAIF:**通过一个合并的法定律师来生成偏好,而不是人类.
+- **DPO**通过关闭式代数,将阶段2+3 合并为偏好数据上的单个监督损失――无需RM和PPO,仅使用一小部分计算量就在对齐基准上达到相同质量――见阶段10 · 08。
+- **组相对策略优化（Group Relative Policy Optimization，GRPO）**根据"深度搜索20242025"的研究结果,该研究人员的研究结果显示,该研究结果是来自*验证器* (代码运行/ 数学答案匹配),而不是人类训练的 RM──它占据了推理模型中的主导地位,见9 · 12阶段.
+- **过程奖励模型（Process Reward Model，PRM）：**对于部分解答,也就是每个推理步骤评分,用于推理任务的RLHF和GRPO变体.
+- **宪法式 AI（Constitutional AI）/ 基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）：**用已准备的大语言模型代替人类产生偏好,扩展偏好数据预算.
 
 ```figure
 reward-model
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-通过使用微小的合成"提示"和"反应"作为字符串.RM是线性得分符号表现.没有真正的LLM 管道的 *形状*是重要的,而不是规模.`code/main.py`现在,我们要去.
+本课使用字符串表示的微型合成提示词和回答──RM是词元袋表示上的线性评分器──不使用真实大语言模型,重点是流水线的*结构*,不是规模──参见`code/main.py`,我知道.
 
-### 步骤1:合成优先数据
+### 第1步:合成偏好数据 (步骤1:合成偏好数据)
 
 ```python
 PROMPTS = ["help me", "answer me", "explain this"]
@@ -76,11 +75,11 @@ def make_pair(rng):
     return (x, y_good, y_bad)
 ```
 
-在真正的RLHF中,这些标签被人类标签所取代.`(prompt, preferred_response, rejected_response)`是相同的.
+在真实RLHF中,这个步骤是由人类标记员完成的.`(prompt, preferred_response, rejected_response)`,我知道.
 
-### 步骤2:布拉德利-特里奖励模型
+### 第2步:布拉德利-特利奖励模型 (第2步:布拉德利-特利奖励模型)
 
-线性分数:`R(x, y) = w · bag(y)`减轻BT双日记损失:
+线性评分为`R(x, y) = w · bag(y)`△通过训练最小化BT成对对数损失:
 
 ```python
 def rm_train_step(w, x, y_pos, y_neg, lr):
@@ -93,11 +92,11 @@ def rm_train_step(w, x, y_pos, y_neg, lr):
         w[tok] -= lr * (1 - p) * cnt
 ```
 
-经过几百次更新,`w`给好词标记赋予正面权重,给坏词赋予负面权重.
+几百次更新后,`w`会给好词词元正权重,给坏词负权重.
 
-### 步骤3:除了人民币外,PPO类似的政策
+### 第3步:在人民币上训练类 PPO 策略(步骤3:在人民币上,类似于 PPO 的政策)
 
-我们的玩具政策从词汇中产生一个代币.`log π_θ(token | prompt)`加入KL-to-reference罚款,并使用切割的PPO替代品.
+玩具策略从词表中生成一个词元――使用RM评分,计算$\log \pi_\theta(\text{token} \mid \text{prompt})$加入相对参考模型的 KL 惩罚,再应用 PPO 剪切替代目标.
 
 ```python
 def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
@@ -111,13 +110,13 @@ def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
     ...
 ```
 
-### 步骤4:监控KL
+### 第4步:监控 KL(步骤4:监控 KL)
 
-轨道平均值`KL(π_θ || π_ref)`如果它过去,`~5-10`政策已经远离了`π_SFT`低`β`这就是真正的RLHF的顶级诊断.
+每次更新跟踪平均$\mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$若逐渐超过`~5-10`(按回答累加的每词元 KL,单位为nat,即TRL记录的单位),策略已远离$\pi_{\text{SFT}}$  $\beta$过低(提高它以拉回策略),要么奖励投机开始出现――这是真正的RLHF中首要的诊断标志――
 
-### 步骤5:使用TRL的生产配方
+### 第5步:使用TRL的生产方案 (第5步:使用TRL的生产配方)
 
-一旦你明白了玩具的管道, 这里就像一个真正的图书馆用户写的循环.[TRL](https://huggingface.co/docs/trl)是参考实施`RewardTrainer`对于第二阶段和`PPOTrainer`对于第三阶段,
+了解玩具流水线后,下面展示实际库用户如何编写一个循环―― 拥抱脸的[TRL 库](https://huggingface.co/docs/trl)是参考实现:阶段 2 使用 `RewardTrainer`阶段 3 使用内置参考模型 KL 约束的 `PPOTrainer`,我知道.
 
 ```python
 # Stage 2: reward model from pairwise preferences
@@ -159,85 +158,85 @@ for batch in dataloader:
     # stats includes: mean_kl, clip_frac, value_loss — the three PPO diagnostics
 ```
 
-图书馆为你做了三件事.`adap_kl_ctrl=True`执行适应β时间表:如果观察到的KL超过`target_kl`参考模型是按照惯例结的, 您不能意外地与`policy`价值率与政策的基础 (`AutoModelForCausalLMWithValueHead`由于TRL的数据显示,`policy/kl`其他`value/loss`单独的.
+库帮你完成三件事.`adap_kl_ctrl=True`实现自适应 β 调度:观测 KL 超过 `target_kl`时 β 翻倍,低于一半时 β 减半.`policy`共享参数――价值输出头位与策略相同的主干,`AutoModelForCausalLMWithValueHead`增加一个标志量MLP输出头,这是TRL分别报告`policy/kl`和 `value/loss`原因是:
 
-## 陷
+## 常见陷 (陷)
 
-- **Over-optimization / reward hacking.**子是不完美的.`π_θ`发现高分但不佳的对立性完成. 症状:奖励无限上升,而人类评价分水平高或下降. 修正:早点停止,提高 `β`增加了训练数据.
-- **Length hacking.**训练在有用的反应上,RM通常隐含地奖励长度.政策学习填补响应.补救:长度正常化的奖励,或RLAIF与长度意识的RM.
-- **Too-small RM.**只有一个小的RM才能准确地评分出口.
-- **KL tuning.**太低 β →漂移和奖励黑客.太高 β →政策几乎没有改变.标准技巧是*适应性* β 针对每步的固定 KL.
-- **Preference-data noise.**通过训练RM使用协议过数据或使用BT温度进行校准.
-- **Off-policy problems.**监测剪辑分数,如第08课.
+- **过度优化 / 奖励投机。**没有完美,$\pi_\theta$结果是奖励持续上升,而人工评估停滞或下降.$\beta$、扩大RM训练数据覆盖――
+- **长度投机（Length Hacking）。**通过有助于回答训练的RM常含有奖励长度,策略因此学会灌水.可用长度归结奖励,或带有长度感知RM的RLAIF修复.
+- **RM 太小。**微型RM 无法准确评价策略输出.
+- **KL 调参。**太低会导致漂移和奖励投机,太高则使策略几乎不变.
+- **偏好数据噪声。**约30%的人类标签有噪音或差异性.可根据一致性选择数据训练RM,或给BT加温参数进行校准.
+- **离策略问题。**根据第8课监督裁剪比例.
 
-## 用它
+## 实际应用 (使用它)
 
-2026年RLHF是层次的:
+2026年RLHF分为多层次:
 
-| Layer | Target | Method |
+| 层次 | 目标 | 方法 |
 |-------|--------|--------|
-| Instruction following, helpfulness, harmlessness | Alignment | DPO (Phase 10 · 08) preferred over RLHF-PPO. |
-| Reasoning correctness (math, code) | Capability | GRPO with verifier reward (Phase 9 · 12). |
-| Long-horizon multi-step tasks | Agentic | PPO / GRPO with process reward models over steps. |
-| Safety / refusal behavior | Safety | RLHF-PPO with separate safety RM, or Constitutional AI. |
-| Best-of-N at inference | Fast alignment | Use RM at decode time; no policy training needed. |
-| Reward distillation | Inference compute | Train a small "reward head" on top of a frozen LM. |
+| 指令遵循、有帮助性、无害性 | 对齐 | 优先使用 DPO（阶段 10 · 08），而非 RLHF-PPO。 |
+| 推理正确性（数学、代码） | 能力 | 使用验证器奖励的 GRPO（阶段 9 · 12）。 |
+| 长时域多步任务 | 智能体式能力 | PPO / GRPO，结合逐步过程奖励模型。 |
+| 安全 / 拒绝行为 | 安全 | 带独立安全 RM 的 RLHF-PPO，或宪法式 AI。 |
+| 推理时 N 选优 | 快速对齐 | 解码时使用 RM，无需训练策略。 |
+| 奖励蒸馏 | 推理计算 | 在冻结语言模型上训练小型“奖励输出头”。 |
 
-在2026年,生产配线管道将用于RM密集型或安全关键的步骤,仅用于DPO.
+水源化技术是2022年2024年*核心*方法.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-rlhf-architect.md`其他:
+保存为`outputs/skill-rlhf-architect.md`其他:
 
 ```markdown
 ---
 name: rlhf-architect
-description: Design an RLHF / DPO / GRPO alignment pipeline for a language model, including RM, KL, and data strategy.
+description: 为语言模型设计 RLHF / DPO / GRPO 对齐流水线，包含 RM、KL 与数据策略。
 version: 1.0.0
 phase: 9
 lesson: 9
 tags: [rl, rlhf, alignment, llm]
 ---
 
-Given a base LM, a target behavior (alignment / reasoning / refusal / agent), and a preference or verifier budget, output:
+给定基座语言模型、目标行为（对齐 / 推理 / 拒绝 / 智能体）及偏好或验证器预算，输出：
 
-1. Stage. SFT? RM? DPO? GRPO? With justification.
-2. Preference or verifier source. Humans, AI feedback, rule-based, unit-test-pass, or reward distillation.
-3. KL strategy. Fixed β, adaptive β, or DPO (implicit KL).
-4. Diagnostics. Mean KL, reward stability, over-optimization guard (holdout human eval).
-5. Safety gate. Red-team set, refusal rate, safety RM separate from helpfulness RM.
+1. 阶段。SFT？RM？DPO？GRPO？说明选择依据。
+2. 偏好或验证器来源。人类、AI 反馈、规则、单元测试通过，或奖励蒸馏。
+3. KL 策略。固定 β、自适应 β，或 DPO（隐式 KL）。
+4. 诊断。平均 KL、奖励稳定性、过度优化防护（留出人工评估）。
+5. 安全门槛。红队测试集、拒绝率，安全 RM 与有帮助性 RM 分离。
 
-Refuse to ship RLHF-PPO without a KL monitor. Refuse to use an RM smaller than the target policy. Refuse length-only rewards. Flag any pipeline that does not hold back a blind human-eval set as lacking over-optimization protection.
+没有 KL 监控时，拒绝交付 RLHF-PPO。拒绝使用小于目标策略的 RM。拒绝仅按长度给奖励。没有保留盲测人工评估集的流水线，标记为缺乏过度优化防护。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**训练布拉德利-特里奖励模型`code/main.py`在500个合成优先对上,对100个被持久对上,测量对准.应超过90%.
-2. **Medium.**使用玩具PPO-RLHF循环运行`β ∈ {0.0, 0.1, 1.0}`对于每一个,图片的RM分数与KL参考更新.
-3. **Hard.**根据相同的偏好数据实施DPO (闭式形式偏好概率损失),并在计算中使用的RLHF-PPO管道和最终RM分数中进行比较.
+1. **简单。**通过500个对合成偏好数据进行训练.`code/main.py`中央布拉德利-特里奖励模型:在留下的100个数据中,准确率应超过90%.
+2. **中等。**取 $\beta \in \lbrace 0.0, 0.1, 1.0 \rbrace$运行玩具PPO-RLHF循环――分别绘制更新过程中RM与参考模型KL的关系――哪些运行发生奖励投机?
+3. **困难。**在相同偏好数据上实现DPO (闭式偏好像然损失),与RLHF-PPO流水线相比计算消耗和最终RM得分.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| RLHF | "Alignment RL" | Three-stage SFT + RM + PPO pipeline (Christiano 2017, Ouyang 2022). |
-| Reward Model (RM) | "The scoring net" | Learned scalar function fit to pairwise preferences via Bradley-Terry. |
-| Bradley-Terry | "Pairwise logistic loss" | `P(y_+ ≻ y_-) = σ(R(y_+) - R(y_-))`; the standard RM objective. |
-| KL penalty | "Stay near the reference" | `β · KL(π_θ \|\| π_ref)` in the reward; the anti-reward-hacking regularizer. |
-| Reward hacking | "Goodhart's law" | Policy exploits RM flaws; symptoms: reward up, human eval flat. |
-| RLAIF | "AI-labeled preferences" | RLHF where labels come from another LM instead of humans. |
-| PRM | "Process Reward Model" | Scores partial reasoning steps; used in reasoning pipelines. |
-| Constitutional AI | "Anthropic's method" | AI-generated preferences guided by explicit rules. |
+| 人类反馈强化学习（RLHF） | “对齐强化学习” | SFT + RM + PPO 三阶段流水线（Christiano，2017；Ouyang，2022）。 |
+| 奖励模型（RM） | “评分网络” | 通过 Bradley-Terry 拟合成对偏好的标量函数。 |
+| Bradley-Terry | “成对逻辑损失” | $P(y_+ \succ y_-) = \sigma(R(y_+) - R(y_-))$；标准 RM 目标。 |
+| KL 惩罚（KL Penalty） | “留在参考模型附近” | 奖励中的 $\beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$，抵御奖励投机的正则项。 |
+| 奖励投机（Reward Hacking） | “古德哈特定律” | 策略利用 RM 缺陷；症状是奖励上升、人工评估不变。 |
+| AI 反馈强化学习（RLAIF） | “AI 标注偏好” | 标签来自其他语言模型而非人类的 RLHF。 |
+| 过程奖励模型（PRM） | “过程评分模型” | 对部分推理步骤评分，用于推理流水线。 |
+| 宪法式 AI（Constitutional AI） | “Anthropic 的方法” | 根据明确规则引导 AI 生成偏好。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Christiano et al. (2017). Deep Reinforcement Learning from Human Preferences](https://arxiv.org/abs/1706.03741)是RLHF创始人.
-- [Ouyang et al. (2022). InstructGPT — Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) ChatGPT背后的食谱.
-- [Stiennon et al. (2020). Learning to summarize with human feedback](https://arxiv.org/abs/2009.01325)之前的RLHF进行总结.
-- [Rafailov et al. (2023). Direct Preference Optimization](https://arxiv.org/abs/2305.18290)                           
-- [Bai et al. (2022). Constitutional AI: Harmlessness from AI Feedback](https://arxiv.org/abs/2212.08073)                  
-- [Anthropic RLHF paper (Bai et al. 2022). Training a Helpful and Harmless Assistant](https://arxiv.org/abs/2204.05862)HH纸.
-- [Hugging Face TRL library](https://huggingface.co/docs/trl)生产`RewardTrainer`其他`PPOTrainer`阅读训练人员来源,了解适应性KL和值值.
-- [Hugging Face — Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf)通过三阶段管道的可行通行图表.
-- [von Werra et al. (2020). TRL: Transformer Reinforcement Learning](https://github.com/huggingface/trl)图书馆;`examples/`对于Llama,Mistral和Qwen,它有了端到端的RLHF脚本.
-- [Sutton & Barto (2018). Ch. 17.4 — Designing Reward Signals](http://incompleteideas.net/book/RLbook2020.pdf)奖励假设观点;对于考虑奖励黑客的基本前提.
+- [Christiano 等（2017）：从人类偏好进行深度强化学习](https://arxiv.org/abs/1706.03741)开启RLHF的论文.
+- [Ouyang 等（2022）：InstructGPT，利用人类反馈训练语言模型遵循指令](https://arxiv.org/abs/2203.02155)聊GPT 背后方案
+- [Stiennon 等（2020）：利用人类反馈学习摘要](https://arxiv.org/abs/2009.01325)更多关于"RLHF"的摘要
+- [Rafailov 等（2023）：直接偏好优化](https://arxiv.org/abs/2305.18290)根据"中国人民共和国"的规定,
+- [Bai 等（2022）：宪法式 AI，从 AI 反馈学习无害性](https://arxiv.org/abs/2212.08073)们的自我评价循环
+- [Anthropic 的 RLHF 论文，Bai 等（2022）：训练有帮助且无害的助手](https://arxiv.org/abs/2204.05862)关于""的论文
+- [Hugging Face TRL 库](https://huggingface.co/docs/trl)生产级`RewardTrainer`和 `PPOTrainer`△阅读训练器源码,了解自适应 KL 与价值输出头细节.
+- [Hugging Face：图解基于人类反馈的强化学习](https://huggingface.co/blog/rlhf)标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签:
+- [von Werra 等（2020）：TRL，Transformer 强化学习](https://github.com/huggingface/trl)应对库`examples/`提供拉马,Mistral,Qwen 的端到端 RLHF 脚本。
+- [Sutton 与 Barto（2018）：第 17.4 节，设计奖励信号](http://incompleteideas.net/book/RLbook2020.pdf)奖励假设视角是思考奖励投机的必要前提.

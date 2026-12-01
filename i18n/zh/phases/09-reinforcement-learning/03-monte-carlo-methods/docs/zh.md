@@ -1,56 +1,58 @@
-# 蒙特卡罗方法 从完整的剧集中学习
+# 蒙特卡洛方法:从完整回合中学习(蒙特卡洛方法 从完整节目中学习)
 
-> 动态编程需要一个模型.蒙特卡罗只需要一段时间. 运行政策,观察收益,平均它们. 在RL 中最简单的想法,并解锁下游的想法.
+> 动态规划需要模型,蒙特卡洛方法(蒙特卡洛,MC) 只有回合需要.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 9 · 01 (MDPs), Phase 9 · 02 (Dynamic Programming)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 9 · 01（MDP），阶段 9 · 02（动态规划）
+**Time:** 约 75 分钟
 
-## 问题
+## 问题问题问题
 
-动态编程是优雅的,但它假设你可以查询`P(s' | s, a)`实际上,几乎没有什么都能这样做. 机器人不能分析地计算相机像素的分布,在合并扭矩之后. 定价算法不能整合每一个可能的客户反应.
+动态规划很优秀,但假设你可以查询每个状态和动作.$P(s' \mid s, a)$△现实世界几乎没有什么满足这一点――机器无法计算施加关节力矩后相机像素的分布;定价算法无法对客户的所有可能反应积分;大语言模型无法枚举一个词后的所有续写――
 
-需要一种方法,只需要从环境中*样本*的能力.`s_0, a_0, r_1, s_1, a_1, r_2, …, s_T`运用它来估计价值.这是蒙特卡罗.
+你需要一个可以从环境中采用的方法.`s_0, a_0, r_1, s_1, a_1, r_2, …, s_T`现在,再用它来估计价值.
 
-从DP到MC的转变是哲学上重要的:我们从*已知模型+精确备份*转移到*样本推出+平均回报*.差异跳跃,但可用性爆炸.此课后的每一个RL算法T,Q-学习,REINFORCE,PPO,GRPO都是蒙特卡罗估计器,有时在上面有层次的启动.
+从DP到MC的转变在思维上很重要:从*已知模型+精确备份*转向*采样轨迹+平均回报*。方差增加了,但适用范围大幅扩大了。本课后的所有强化学习算法,包括时序差分(时间差,TD)、Q学习、REINFORCE、PPO、GRPO,本质上都是蒙特卡洛估计器,有些在此基础上叠加自动举起(Bootstrapping)。
 
-## 概念
+## 概念:概念
 
-![Monte Carlo: rollout, compute returns, average; first-visit vs every-visit](../assets/monte-carlo.svg)
+![蒙特卡洛：执行轨迹、计算回报并取平均；首次访问与每次访问的比较](../assets/monte-carlo.svg)
 
-**The core idea, in one line:** `V^π(s) = E_π[G_t | s_t = s] ≈ (1/N) Σ_i G^{(i)}(s)`在哪里`G^{(i)}(s)`访问后的回报`s`政策`π`现在,我们要去.
+**一句话概括核心思想：** $V^\pi(s) = \mathbb E_\pi[G_t \mid s_t = s] \approx (1/N) \sum_i G^{(i)}(s)$在其中$G^{(i)}(s)$是在策略中$\pi$下访问 $s$后观测到的回报.
 
-**First-visit vs every-visit MC.**考虑到一个访问国家事件`s`首先,每次访问的MC只会计算出第一次访问的回报;每次访问的MC只会计算所有访问.这两次访问在限制中都是无偏见的.第一次访问更容易分析 (iid样本).每次访问每集使用更多数据,通常在实践中更快地融合.
+**首次访问与每次访问 MC。**如果一个回合多次访问状态$s$首次访问 MC 仅包括第一次访问后的回报;每次访问 MC 计入所有访问.首次访问 MC 无偏见;每次访问 MC 在有限的回合后可能有偏见,因为它对每回合随机回报的平均数量,并且这个数量可能与回报相关,但随着访问次数趋于无穷,两者都收到了.$V^\pi(s)$△首次访问更易分析,样本独立同分布,iid;每次访问能利用每回合更多的数据,实践中通常收更快――
 
-**Incremental mean.**更新运行平均值:
+**增量均值（Incremental Mean）。**无需存储全部回报,只需更新运行平均值:
 
-`V_n(s) = V_{n-1}(s) + (1/n) [G_n - V_{n-1}(s)]`
+```math
+V_n(s) = V_{n-1}(s) + (1/n) [G_n - V_{n-1}(s)]
+```
 
-重新组织:`V_new = V_old + α · (target - V_old)`随着`α = 1/n`换个`1/n`对于一个恒定的步骤尺寸`α ∈ (0, 1)`并且你得到一个非静止的MC估计器,`π`这一举动是从MC到TD到每一个现代的RL算法的全部跳跃.
+整理为$V_{\text{new}} = V_{\text{old}} + \alpha \cdot (\text{target} - V_{\text{old}})$在其中$\alpha = 1/n$子$1/n$变成常数步长$\alpha \in (0, 1)$现在我们可以跟踪$\pi$变化不平稳的MC估计器. 这种变化从MC到TD再到现代强化学习算法的发展.
 
-**Exploration is now a problem.**根据统计,DP 通过统计查询接触到每个州.`π`总是说,在一个特定的位置上,整个区域的状态空间从来没有得到样本,
+**探索现在成为问题。**通过举报到每个状态,MC只能看到策略访问状态.$\pi$根据历史顺序,有三种解决方案:
 
-1. **Exploring starts.**开始每一集从一个随机对 (s, a). 保障覆盖; 实际上不现实 (你不能"重置"机器人到任意状态).
-2. **ε-greedy.**现在,我会做什么?`ε`随机行动,所有状态行动对均被抽样.
-3. **Off-policy MC.**根据行为政策收集数据`μ`了解目标政策`π`通过重点样本采集. 差异很高,但它是重播缓冲方法的桥梁,比如DQN.
+1. **探索性起点（Exploring Starts）。**每回合从随机 (s,a) 对开始. 可保证覆盖,但实践中不现实,例如无法将机器重置到任意状态.
+2. **ε-贪心（ε-greedy）。**对于当前的Q 贪心行动,但概率$\epsilon$选择随机动作.渐近地,所有状态动作对所有都可以得到采样.
+3. **离策略 MC（Off-policy MC）。**在行为策略中$\mu$下收集数据,通过重要采样 (Importance Sampling,IS) 学习目标策略$\pi$△方差较高,但连接了DQN等使用回放缓冲区的方法.
 
-**Monte Carlo Control.**评估 →改善 →评估,就像政策代一样,但评估是基于样本:
+**蒙特卡洛控制（Monte Carlo Control）。**像策略代一样执行评估 → 改进 → 评估,但评估基于采样:
 
-1. 跑步`π`让我们看一段话.
-2. 更新`Q(s, a)`根据观察到的回报.
-3. 造`π`贪的子.`Q`现在,我们要去.
-4. 复制.
+1. 运行$\pi$得到一个回合.
+2. 根据观测回报更新$Q(s, a)$,我知道.
+3. 让$\pi$成为相对$Q$们的们,
+4. 重复上述过程.
 
-向`Q*`其他`π*`在温和条件下,每对都会无限频繁访问,`α`为了满足罗宾斯-蒙罗的需求.
+在温和条件下,每对都被无限次访问,$\alpha$满足罗宾斯-蒙罗条件),以概率1 收到$Q^{\ast}$和 $\pi^{\ast}$,我知道.
 
 ```figure
 epsilon-greedy
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:推出 →列表 (s, a, r)
+### 第1步:执行轨迹,得到 (s, a, r) 列表(步骤1:推广)
 
 ```python
 def rollout(env, policy, max_steps=200):
@@ -66,9 +68,9 @@ def rollout(env, policy, max_steps=200):
     return trajectory
 ```
 
-没有模型,只有`env.reset()`其他`env.step(s, a)`接口与健身房环境相同,但被剥离.
+不需要模型,只需要`env.reset()`和 `env.step(s, a)`接口与健身房环境相同,但精简了.
 
-### 步骤2:计算返回 (反扫)
+### 第2步:反向扫描计算回报
 
 ```python
 def returns_from(trajectory, gamma):
@@ -80,9 +82,9 @@ def returns_from(trajectory, gamma):
     return list(reversed(returns))
 ```
 
-一个通行,`O(T)`逆转复发`G_t = r_{t+1} + γ G_{t+1}`避免再总结.
+单次遍历,复杂性为$O(T)$△反向递送$G_t = r_{t+1} + \gamma G_{t+1}$避免重复求和──
 
-### 步骤3:第一次访问的MC评估
+### 第3步:首次访问MC 评估(第三步:第一次访问MC 评估)
 
 ```python
 def mc_policy_evaluation(env, policy, episodes, gamma=0.99):
@@ -101,9 +103,9 @@ def mc_policy_evaluation(env, policy, episodes, gamma=0.99):
     return V
 ```
 
-工作的三个行:标记状态,如第一次访问,增量数量,更新运行平均.
+三行完成核心工作:第一次访问时标记状态,增加计数,更新运行平均值.
 
-### 步骤4: ε贪的MC控制 (政策)
+### 第4步:同策略 ε-贪心 MC 控制(步骤4: ε-贪心 MC 控制)
 
 ```python
 def mc_control(env, episodes, gamma=0.99, epsilon=0.1):
@@ -128,81 +130,81 @@ def mc_control(env, episodes, gamma=0.99, epsilon=0.1):
     return Q, policy
 ```
 
-### 步骤5:与DP黄金标准进行比较
+### 第5步:与DP金标准比较(第5步:与DP黄金标准比较)
 
-你的 MC估计`V^π`实际上:4×4格里德世界上5万集让你进入了`~0.1`答案的答案.
+随着回合数量变得无穷,你的$V^\pi$实际上,4×4 网格世界运行5万回合,使得估计与DP答案相差不超过`~0.1`,我知道.
 
-## 陷
+## 常见陷 (陷)
 
-- **Infinite episodes.**如果你的政策可以永远循环,`max_steps`格里德世界随机政策经常出,这是正常的,只是确保你正确计算它.
-- **Variance.**在长期的节目中,差异很大.`V(s_0)`通过启动,TD方法 (课4) 减少了这一点.
-- **State coverage.**贪的MC在新鲜的Q带领只会尝试一个行动.你必须*探索 (ε-贪,探索开始,UCB).
-- **Non-stationary policies.**如果`π`常数α MC处理这个问题;样本平均MC不.
-- **Off-policy importance sampling.**体重`π(a|s)/μ(a|s)`变量随着视界爆炸. 顶随着每决策权重的IS或转换为TD.
+- **无限回合。**要求回合*终止*──如果策略可能无限循环,设置`max_steps`网格世界中的随机策略经常超时,这是正常的,只需要确保统计方式正确的.
+- **方差。**收费时间很长,时间很大.$V(s_0)$同幅度变化――TD 方法 (第04课) 通过自举降低方差――
+- **状态覆盖。**首先,你必须*探索,可采用 ε-贪心、探索性起点或置信上界.
+- **非平稳策略。**如果$\pi$发生变化 (如 MC 控制),旧回报来自不同策略.
+- **离策略重要性采样。**权重$\pi(a \mid s)/\mu(a \mid s)$沿轨迹相乘,方差随时域爆裂.
 
-## 用它
+## 实际应用 (使用它)
 
-蒙特卡罗方法的2026年作用:
+2026年蒙特卡洛方法的用途:
 
-| Use case | Why MC |
+| 使用场景 | 为什么使用 MC |
 |----------|--------|
-| Short-horizon games (blackjack, poker) | Episodes terminate naturally; returns are clean. |
-| Offline evaluation of a logged policy | Average discounted returns over stored trajectories. |
-| Monte Carlo Tree Search (AlphaZero) | MC rollouts from tree leaves guide selection. |
-| LLM RL evaluation | Compute average reward over sampled completions for a given policy. |
-| Baseline estimation in PPO | The advantage target `A_t = G_t - V(s_t)` uses an MC `G_t`. |
-| Teaching RL | Simplest algorithm that actually works — strip bootstrapping to see the core. |
+| 短时域游戏（21 点、扑克） | 回合自然终止，回报明确。 |
+| 对已记录策略进行离线评估 | 对存储轨迹的折扣回报取平均。 |
+| 蒙特卡洛树搜索（AlphaZero） | 从树叶节点执行 MC 轨迹，引导选择。 |
+| 大语言模型强化学习评估 | 对给定策略的采样补全文本计算平均奖励。 |
+| PPO 中的基线估计 | 优势目标 $A_t = G_t - V(s_t)$ 使用 MC 的 $G_t$。 |
+| 强化学习教学 | 最简单且确实有效的算法，去掉自举即可看清核心。 |
 
-现代深度RL算法 (PPO,SAC) 通过纯 MC (完全返回) 和纯 TD (单步启动) 间进行间接`n`两种终点都是同一估计器的实例.
+现代深度强化学习算法 (PPO、SAC) 通过$n$步回报或广义优势估计 (Generalised Advantage Estimation,GAE),在纯 MC (完整回报) 和纯 TD (单步自举) 之间插值.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-mc-evaluator.md`其他:
+保存为`outputs/skill-mc-evaluator.md`其他:
 
 ```markdown
 ---
 name: mc-evaluator
-description: Evaluate a policy via Monte Carlo rollouts and produce a convergence report with DP-comparison if available.
+description: 通过蒙特卡洛轨迹评估策略，生成收敛报告，并在可用时与 DP 比较。
 version: 1.0.0
 phase: 9
 lesson: 3
 tags: [rl, monte-carlo, evaluation]
 ---
 
-Given an environment (episodic, with reset+step API) and a policy, output:
+给定一个环境（按回合运行，提供 reset+step API）和一个策略，输出：
 
-1. Method. First-visit vs every-visit MC. Reason.
-2. Episode budget. Target number, variance diagnostic, expected standard error.
-3. Exploration plan. ε schedule (if needed) or exploring starts.
-4. Gold-standard comparison. DP-optimal V* if tabular; otherwise a bound from a Q-learning / PPO baseline.
-5. Termination check. Max-step cap, timeouts, handling of non-terminating trajectories.
+1. 方法。首次访问还是每次访问 MC，并说明理由。
+2. 回合预算。目标回合数、方差诊断、预期标准误差。
+3. 探索计划。ε 调度（如需要）或探索性起点。
+4. 金标准比较。表格任务使用 DP 最优 V*；否则使用 Q 学习 / PPO 基线提供的界。
+5. 终止检查。最大步数限制、超时、非终止轨迹的处理方式。
 
-Refuse to run MC on non-episodic tasks without a finite horizon cap. Refuse to report V^π estimates from fewer than 100 episodes per state for tabular tasks. Flag any policy with zero-variance actions as an exploration risk.
+没有有限时域上限时，拒绝对非回合式任务运行 MC。对于表格任务，每个状态不足 100 个回合时拒绝报告 V^π 估计。将动作方差为零的策略标记为探索风险。
 ```
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**执行第一次访问 MC 评估4×4格林世界的统一随机政策. 运行10,000集.`V(0,0)`根据事件数与DP答案的函数.
-2. **Medium.**执行 ε-贪的 MC控制`ε ∈ {0.01, 0.1, 0.3}`现在,我们在20000集后的平均回报.
-3. **Hard.**实施*非政策* MC与重要样本采集:根据统一随机政策收集数据`μ`估计`V^π`对于确定性最佳政策`π`根据决定与权重 IS. 哪个有最低差异?
+1. **简单。**在4×4 网格世界中实现均随机策略的首次访问 MC 评估.$V(0,0)$随着回合数变化的曲线,并与DP 答案相比较.
+2. **中等。**取 $\epsilon \in \lbrace 0.01, 0.1, 0.3 \rbrace$实现 ε-贪心 MC 控制,比较20,000回合后的平均回报.
+3. **困难。**通过重要性采样实现*离策略* MC:在均随机策略$\mu$下收集数据,估计确定性最佳策略$\pi$的$V^\pi$△比普通的决策是加权的.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Monte Carlo | "Random sampling" | Estimate expectations by averaging over iid samples from the distribution. |
-| Return `G_t` | "Future reward" | Sum of discounted rewards from step `t` to episode end: `Σ_{k≥0} γ^k r_{t+k+1}`. |
-| First-visit MC | "Count each state once" | Only the first visit in an episode contributes to the value estimate. |
-| Every-visit MC | "Use all visits" | Every visit contributes; slightly biased but more sample-efficient. |
-| ε-greedy | "Exploration noise" | Pick greedy action with prob `1-ε`; random action with prob `ε`. |
-| Importance sampling | "Correcting for sampling from the wrong distribution" | Reweight returns by `π(a\|s)/μ(a\|s)` products to estimate `V^π` from `μ` data. |
-| On-policy | "Learn from my own data" | Target policy = behavior policy. Vanilla MC, PPO, SARSA. |
-| Off-policy | "Learn from someone else's data" | Target policy ≠ behavior policy. Importance-sampled MC, Q-learning, DQN. |
+| 蒙特卡洛（Monte Carlo） | “随机采样” | 对来自分布的独立同分布样本取平均以估计期望。 |
+| 回报（Return）$G_t$ | “未来奖励” | 从步骤 $t$ 到回合结束的折扣奖励总和：$\sum_{k\ge 0} \gamma^k r_{t+k+1}$。 |
+| 首次访问 MC（First-visit MC） | “每个状态只计一次” | 只有回合中的首次访问对价值估计有贡献。 |
+| 每次访问 MC（Every-visit MC） | “使用所有访问” | 每次访问都计入，有限样本下略有偏差，极限下一致，且样本效率更高。 |
+| ε-贪心（ε-greedy） | “探索噪声” | 以概率 $1-\epsilon$ 选贪心动作，以概率 $\epsilon$ 选随机动作。 |
+| 重要性采样（Importance Sampling） | “纠正从错误分布采样的影响” | 用 $\pi(a \mid s)/\mu(a \mid s)$ 的乘积对回报重新加权，从 $\mu$ 的数据估计 $V^\pi$。 |
+| 同策略（On-policy） | “从自己的数据学习” | 目标策略 = 行为策略。例如普通 MC、PPO、SARSA。 |
+| 离策略（Off-policy） | “从别人的数据学习” | 目标策略 ≠ 行为策略。例如重要性采样 MC、Q 学习、DQN。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Sutton & Barto (2018). Ch. 5 — Monte Carlo Methods](http://incompleteideas.net/book/RLbook2020.pdf)法典治疗.
-- [Singh & Sutton (1996). Reinforcement Learning with Replacing Eligibility Traces](https://link.springer.com/article/10.1007/BF00114726)第一次访问与每次访问分析.
-- [Precup, Sutton, Singh (2000). Eligibility Traces for Off-Policy Policy Evaluation](http://incompleteideas.net/papers/PSS-00.pdf)非政策 MC和变化控制.
-- [Mahmood et al. (2014). Weighted Importance Sampling for Off-Policy Learning](https://arxiv.org/abs/1404.6362)现代低变量IS估计器.
-- [Tesauro (1995). TD-Gammon, A Self-Teaching Backgammon Program](https://dl.acm.org/doi/10.1145/203330.203343)第一次大规模实验性演示 MC/TD自动游戏融合到超人游戏;在这个阶段下半段的每个课程的概念前.
+- [Sutton 与 Barto（2018）：第 5 章，蒙特卡洛方法](http://incompleteideas.net/book/RLbook2020.pdf)经典论述.
+- [Singh 与 Sutton（1996）：使用替换资格迹的强化学习](https://link.springer.com/article/10.1007/BF00114726)首次访问与每次访问的分析
+- [Precup、Sutton、Singh（2000）：用于离策略策略评估的资格迹](http://incompleteideas.net/papers/PSS-00.pdf):离策略 MC 与方差控制
+- [Mahmood 等（2014）：用于离策略学习的加权重要性采样](https://arxiv.org/abs/1404.6362)现代低方差是估计器.
+- [Tesauro（1995）：TD-Gammon，自学型双陆棋程序](https://dl.acm.org/doi/10.1145/203330.203343)首先,大规模实验展示了MC/TD自我对收到超人水平的概念,是本阶段后半部分所有课程的概念前身.
