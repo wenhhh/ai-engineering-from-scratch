@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 710" role="img" aria-labelledby="fig-6-1-title fig-6-1-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-6-1-title">One serve api session and one streamed run</title>
-  <desc id="fig-6-1-desc">Four lifelines: curl on the host, docker-agent serve api on 127.0.0.1:8080 serving pong.yaml, the session database work/api-session.db, and the cassette 23-api that --fake replays in place of ai/qwen3:4b. curl lists the agents and gets pong, creates a session with an empty body, and posts the message ping to /api/sessions/&lt;uuid&gt;/agent/pong with Accept text/event-stream. The server streams team_info, toolset_info, user_message, and stream_started, makes one chat completion that the cassette answers with pong, then streams agent_choice, message_added, token_usage, and stream_stopped. A last GET reads the stored session with both messages.</desc>
+  <title id="fig-6-1-title">一次 serve api 会话与流式运行</title>
+  <desc id="fig-6-1-desc">四条生命线：宿主机上的 curl、在 127.0.0.1:8080 提供 pong.yaml 的 docker-agent serve api、会话数据库 work/api-session.db，以及替代 ai/qwen3:4b 由 --fake 回放的录像带 23-api。curl 查询智能体列表并获得 pong，以空请求体创建会话，随后携带 Accept: text/event-stream 向 /api/sessions/&lt;uuid&gt;/agent/pong 发送消息 ping。服务端依次流式返回 team_info、toolset_info、user_message 与 stream_started，发起一次由录像带返回 pong 的对话补全，再推送 agent_choice、message_added、token_usage 与 stream_stopped。最后一次 GET 读取已保存的包含两条消息的会话。</desc>
   <defs><marker id="fig-6-1-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-6-1-head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-teal-ink, #18696a)"/></marker><marker id="fig-6-1-head-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-indigo-ink, #4b4f9e)"/></marker><marker id="fig-6-1-head-plum" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-plum-ink, #8a3d72)"/></marker></defs>
   <rect x="20" y="10" width="130" height="30" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)"/>
   <text x="85" y="28.3" font-size="11" text-anchor="middle" font-weight="700">curl</text>
@@ -12,7 +12,7 @@
   <text x="395" y="28.3" font-size="11" text-anchor="middle" font-weight="700">api-session.db</text>
   <line x1="395" y1="40" x2="395" y2="702" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="485" y="10" width="130" height="30" fill="var(--m-plum-fill, #f4e6ef)" stroke="var(--m-plum-ink, #8a3d72)"/>
-  <text x="550" y="28.3" font-size="11" text-anchor="middle" font-weight="700">cassette 23-api</text>
+  <text x="550" y="28.3" font-size="11" text-anchor="middle" font-weight="700">录像带 23-api</text>
   <line x1="550" y1="40" x2="550" y2="702" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="76" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -44,7 +44,7 @@
   <line x1="240" y1="202" x2="394" y2="202" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" marker-end="url(#fig-6-1-head-teal)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-teal-ink, #18696a)" opacity="0"><animateMotion path="M240 202 L394 202" keyPoints="0;0;1;1" keyTimes="0;0.692;0.904;1" calcMode="linear" dur="2.6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.692;0.723;0.904;1" dur="2.6s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="266.2" y="185.03" width="102.6" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="317.5" y="196" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">session &lt;uuid&gt;</text>
+  <text x="317.5" y="196" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">会话 &lt;uuid&gt;</text>
   </g>
   <g data-beat="5"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="244" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -88,9 +88,9 @@
   <line x1="240" y1="412" x2="549" y2="412" stroke="var(--m-plum-ink, #8a3d72)" stroke-width="1.2" marker-end="url(#fig-6-1-head-plum)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-plum-ink, #8a3d72)" opacity="0"><animateMotion path="M240 412 L549 412" keyPoints="0;0;1;1" keyTimes="0;0.857;0.955;1" calcMode="linear" dur="5.6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.857;0.871;0.955;1" dur="5.6s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="281.6" y="395.03" width="226.8" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="395" y="406" font-size="11.5" text-anchor="middle" fill="var(--m-plum-ink, #8a3d72)">chat completion, dmr/ai/qwen3:4b</text>
+  <text x="395" y="406" font-size="11.5" text-anchor="middle" fill="var(--m-plum-ink, #8a3d72)">对话补全，dmr/ai/qwen3:4b</text>
   <rect class="m-knock" x="291.02" y="416.42" width="207.96" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="395" y="427" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">--fake replays the recorded answer</text>
+  <text x="395" y="427" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">--fake 回放已录制的回答</text>
   </g>
   <g data-beat="10"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.923;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.923;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.85s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="454" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -140,6 +140,6 @@
   <rect class="m-knock" x="108" y="647.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="180" y="658" font-size="11.5" text-anchor="middle">messages: ping, pong</text>
   <rect class="m-knock" x="111.66" y="668.42" width="136.68" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="180" y="679" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">with reasoning_content</text>
+  <text x="180" y="679" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">含 reasoning_content</text>
   </g>
 </svg>
