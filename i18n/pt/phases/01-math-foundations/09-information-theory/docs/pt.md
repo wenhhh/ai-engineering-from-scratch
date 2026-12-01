@@ -1,155 +1,161 @@
-# Teoria da informação
+# 信息论(Teoria da Informação)
 
-> A teoria da informação mede a surpresa.
+> 信息论 mede a incapacidade, a perda função baseada nisso.
 
 **Type:** Learn
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Compute a entropia, a entropia cruzada e a divergência KL a partir do zero e explique sua relação
-- Derivar por que minimizar a perda de entropia cruzada é equivalente a maximizar a probabilidade de log
-- Calcular informações mútuas entre características e um alvo para classificar a importância das características
-- Explique a perplexidade como o tamanho do vocabulário eficaz que um modelo de linguagem escolhe entre
+- Desde zero cálculo(Entropia) 交叉(Cross-entropia) e KL 散度(KullbackLeibler Divergence,KL), explicar a relação entre eles
+- 推导为什么最小化交叉损失等价于最大化对数似然
+- 计算特征与目标之间的互信息(Mutual Information), de acordo com a ordem de importância das características
+- 将困惑度(Perplexity) explicar para um modelo de linguagem escolha
 
-## O problema
+## 问题(O problema)
 
-Tu ligas .`CrossEntropyLoss()`Em cada modelo de classificação que você treina, você vê "perplexidade" em cada modelo de idioma. Você lê sobre divergência KL em VAEs, destilação e RLHF. Estes não são conceitos desconectados.
+Você treina cada classe de modelos quando estiverem a usar.`CrossEntropyLoss()`, em linguagem modelo de trabalho vai ver 困惑度, em transformação em codificadores (Variational Autoencoder, VAE) 蒸和基于人类反的强化学习 (Reflection Learning from Human Feedback, RLHF)
 
-A teoria da informação dá-lhe a linguagem para raciocinar sobre incerteza, compressão e previsão. Claude Shannon inventou-o em 1948 para resolver problemas de comunicação.
+O teorema da informação forneceu uma linguagem de discussão sobre incerteza, compressão e previsão. Claude Shannon fundou o teorema da informação em 1948, com o objetivo de resolver problemas de comunicação.
 
-Esta lição construiu todas as fórmulas a partir do zero para que você veja de onde vêm e por que funcionam.
+Esta aula construiu cada fórmula a partir de zero, para que você entenda a sua origem e por que é eficaz.
 
-## O conceito
+## 概念(O conceito)
 
-### Conteúdo de informação (surpresa)
+### 信息量:意外程度(Contenido de informação (surpresa))
 
-Quando algo improvável acontece, ele carrega mais informações.
+Quando algo muito improvável acontece, carrega mais informações.
 
-O conteúdo de informação de um evento com probabilidade p é:
+概率为 $p$的事件,其信息量(Contenido de informação)
 
-```
-I(x) = -log(p(x))
-```
-
-Usando o log base 2 dá bits, usando o log natural dá nats, a mesma ideia, unidades diferentes.
-
-```
-Event              Probability    Surprise (bits)
-Fair coin heads    0.5            1.0
-Rolling a 6        0.167          2.58
-1-in-1000 event    0.001          9.97
-Certain event      1.0            0.0
+```math
+I(x) = -\log(p(x))
 ```
 
-Alguns eventos não contêm informação, já sabias que acontecerão.
-
-### Entropia (surpresa média)
-
-Entropia é a surpresa esperada em todos os resultados possíveis de uma distribuição.
+Em 2 por baixo do número obtiveram bit, natural para o número obtiveram net.
 
 ```
-H(P) = -sum( p(x) * log(p(x)) )  for all x
+事件               概率           意外程度（比特）
+公平硬币正面       0.5            1.0
+掷出 6 点          0.167          2.58
+千分之一的事件     0.001          9.97
+必然事件           1.0            0.0
 ```
 
-Uma moeda justa tem entropia máxima para uma variável binária: 1 bit. Uma moeda tendenciosa (99% de cabeças) tem entropia baixa: 0,08 bits. Você já sabe o que vai acontecer, então cada virada diz-lhe quase nada.
+A quantidade de informações sobre eventos inevitavelmente é zero, porque já sabes que eles acontecerão.
 
-```
-Fair coin:    H = -(0.5 * log2(0.5) + 0.5 * log2(0.5)) = 1.0 bit
-Biased coin:  H = -(0.99 * log2(0.99) + 0.01 * log2(0.01)) = 0.08 bits
-```
+### : média inesperada (Entropia)
 
-A entropia mede a incerteza irredutível numa distribuição.
+ é uma expectativa de incidental de distribuição de todos os resultados possíveis.
 
-### A entropia cruzada (a função de perda que você usa todos os dias)
-
-A entropia cruzada mede a surpresa média quando se usa a distribuição Q para codificar eventos que realmente vêm da distribuição P.
-
-```
-H(P, Q) = -sum( p(x) * log(q(x)) )  for all x
+```math
+H(P) = -\sum_{x} p(x) \log(p(x))
 ```
 
-P é a distribuição verdadeira (as etiquetas). Q é a previsão do seu modelo. Se Q coincide perfeitamente com P, a entropia cruzada é igual à entropia. Qualquer desajuste a torna maior.
+O valor máximo de uma variação de 2 divisões é de 1 bits. Há um previo de moeda.
 
-Na classificação, P é um vetor de um só calor (a classe verdadeira tem probabilidade 1, tudo o resto 0).
-
-```
-H(P, Q) = -log(q(true_class))
-```
-
-Isso é toda a fórmula de perda de entropia cruzada para classificação. Maximizar a probabilidade prevista da classe correta.
-
-### KL Divergência (Distança entre Distribuições)
-
-A divergência KL mede a quantidade de surpresa extra que você obtém usando Q em vez de P.
-
-```
-D_KL(P || Q) = sum( p(x) * log(p(x) / q(x)) )  for all x
-             = H(P, Q) - H(P)
+```math
+\begin{aligned}
+\text{Fair coin:} \quad & H = -(0.5 \log_2(0.5) + 0.5 \log_2(0.5)) = 1.0 \text{ bit} \\
+\text{Biased coin:} \quad & H = -(0.99 \log_2(0.99) + 0.01 \log_2(0.01)) = 0.08 \text{ bits}
+\end{aligned}
 ```
 
-A entropia cruzada é entropia mais divergência KL. Como a entropia da distribuição verdadeira é constante durante o treinamento, minimizar a entropia cruzada é o mesmo que minimizar a divergência KL. Você está empurrando a distribuição do seu modelo para a distribuição verdadeira.
+ Não é possível eliminar a incerteza na distribuição de medidas.
 
-A divergência KL não é simétrica: D_KL(P ∫ Q) != D_KL(Q ∫ P). Não é uma métrica de distância verdadeira.
+### 交叉: 你每日使用的损失函数(Cross-Entropy (A função de perda que você usa todos os dias))
 
-### Informações mútuas
+交叉衡量用分布 $Q$编码实际来自己布 $P$Na média, há muitos acidentes.
 
-A informação mútua mede o quanto saber uma variável diz-lhe sobre outra.
-
-```
-I(X; Y) = H(X) - H(X|Y)
-        = H(X) + H(Y) - H(X, Y)
+```math
+H(P, Q) = -\sum_{x} p(x) \log(q(x))
 ```
 
-Se X e Y são independentes, a informação mútua é zero. Saber um não diz nada sobre o outro. Se eles estão perfeitamente correlacionados, a informação mútua é igual à entropia de qualquer uma das variáveis.
+$P$É verdade distribuição (标签),$Q$É a previsão do modelo.$Q$Com$P$完全一致,交叉就等于──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-Na seleção de características, uma alta informação mútua entre uma característica e o alvo significa que a característica é útil.
+- Em classe,$P$É um vector de um só calor, real classe de probabilidade é 1, restante é 0.
 
-### Entropia condicional
-
-H(Y de X) mede a quantidade de incerteza que permanece sobre Y após a observação de X.
-
-```
-H(Y|X) = H(X,Y) - H(X)
+```math
+H(P, Q) = -\log(q(\text{true\_class}))
 ```
 
-Dois extremos:
-- Se X determina completamente Y, então H(Y ≠X) = 0. Conhecer X elimina toda a incerteza sobre Y. Exemplo: X = temperatura em Celsius, Y = temperatura em Fahrenheit.
-- Se X não lhe diz nada sobre Y, então H(YX não) = H(Y). Saber X não reduz sua incerteza em tudo.
+É a fórmula completa da perda: maximizar a probabilidade de previsão da classe correta.
 
-A entropia condicional é sempre não negativa e nunca excede H(Y):
+### KL 散度: Distância entre distribuições
 
-```
-0 <= H(Y|X) <= H(Y)
-```
+KL 散度衡用 $Q$ substituir $P$O número de acidentes aumentou muito.
 
-Em aprendizado de máquina, a entropia condicional aparece em árvores de decisão. Em cada divisão, o algoritmo escolhe a característica X que minimiza H(Y X) - a característica que remove a maior incerteza sobre o rótulo Y.
-
-### Entropia conjunta
-
-H ((X,Y) é a entropia da distribuição conjunta de X e Y juntos.
-
-```
-H(X,Y) = -sum sum p(x,y) * log(p(x,y))   for all x, y
+```math
+\begin{aligned}
+D_{KL}(P \,\|\, Q) &= \sum_{x} p(x) \log(p(x) / q(x)) \\
+&= H(P, Q) - H(P)
+\end{aligned}
 ```
 
-Propriedade chave:
+交叉等于加 KL 散度── 恒定的真实分布在训练期间,因此最小化交叉等于最小化 KL 散度── 你在推动模型分布接近真实分布──
 
-```
-H(X,Y) <= H(X) + H(Y)
+KL 散度不对称:$D_{KL}(P \Vert Q) \ne D_{KL}(Q \Vert P)$Não é uma medida de distância real.
+
+### 互信息(Informação mútua)
+
+互信息衡知道一个变量之后,能获得多少关于另一个变量的信息──
+
+```math
+\begin{aligned}
+I(X; Y) &= H(X) - H(X \mid Y) \\
+&= H(X) + H(Y) - H(X, Y)
+\end{aligned}
 ```
 
-A igualdade é válida quando X e Y são independentes. Se eles compartilham informações, a entropia conjunta é menor que a soma de entropias individuais. A entropia "missente" é exatamente a informação mútua.
+Se $X$Com$Y$独立,互信息为零, saber que uma variação não pode fornecer informação de outra variação.
+
+Características selecionadas, características e objetivos de informação em conjunto são altos, ilustrando que a informação em conjunto é útil; informações em conjunto são baixas, ilustrando que é ruído.
+
+### 条件(Entropia condicional)
+
+$H(Y \mid X)$衡量观察 $X$后,$Y$Ainda há muita incerteza.
+
+```math
+H(Y \mid X) = H(X,Y) - H(X)
+```
+
+两种极端情况:
+- Se $X$完全决定 $Y$, , ,$H(Y \mid X) = 0$- Não sei.$X$E isso acabou .$Y$de total incerteza:$X$= temperatura de temperatura,$Y$= 华氏温度──
+- Se $X$Não dá nada sobre$Y$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $H(Y \mid X) = H(Y)$- Não sei.$X$完全不会减少不确定性── por exemplo:$X$= resultado da moeda,$Y$= O clima de amanhã...
+
+Condições 始终非负,且不超过 $H(Y)$- Não .
+
+```math
+0 \le H(Y \mid X) \le H(Y)
+```
+
+Em aprendizado de máquina, o árvore de decisão utiliza as condições──.$H(Y \mid X)$Os menores sintomas$X$, ou seja , eliminar os rótulos$Y$As características mais incertas:
+
+### 联合(Entropia conjunta)
+
+$H(X,Y)$Sim $X$Com$Y$联合分布的──
+
+```math
+H(X,Y) = -\sum_{x} \sum_{y} p(x,y) \log(p(x,y))
+```
+
+关键性质:
+
+```math
+H(X,Y) \le H(X) + H(Y)
+```
+
+- Não .$X$Com$Y$Se elas compartilham informações, um grupo é menor que o outro.
 
 ```mermaid
 graph TD
-    subgraph "Information Venn Diagram"
+    subgraph "信息维恩图（Information Venn Diagram）"
         direction LR
         HX["H(X)"]
         HY["H(Y)"]
-        MI["I(X;Y)<br/>Mutual<br/>Information"]
+        MI["I(X;Y)<br/>互信息"]
         HXgY["H(X|Y)<br/>= H(X) - I(X;Y)"]
         HYgX["H(Y|X)<br/>= H(Y) - I(X;Y)"]
         HXY["H(X,Y) = H(X) + H(Y) - I(X;Y)"]
@@ -166,120 +172,126 @@ graph TD
     HXY -.- HYgX
 ```
 
-As relações:
-- H(X,Y) = H(X) + H(Y que seja X) = H(Y) + H(X que seja)
-- O valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de um valor de valor de valor de valor de um valor de valor de um valor de valor de valor de valor de um valor de valor de um valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor de valor
-- H(X,Y) = H(X) + H(Y) - I(X;Y)
+Relações como:
+- $H(X,Y) = H(X) + H(Y \mid X) = H(Y) + H(X \mid Y)$
+- $I(X;Y) = H(X) - H(X \mid Y) = H(Y) - H(Y \mid X)$
+- $H(X,Y) = H(X) + H(Y) - I(X;Y)$
 
-### Informações mútuas (mergulho profundo)
+### Profundamente compreendido (deep dive))
 
-Informação mútua I  X; Y) quantifica o quanto o conhecimento de uma variável reduz a incerteza sobre a outra.
+互信息  Informações$I(X;Y)$Quantificação sabe que, após uma variação, a incerteza da outra variação diminuiu muito.
 
+```math
+\begin{aligned}
+I(X;Y) &= H(X) - H(X \mid Y) \\
+&= H(Y) - H(Y \mid X) \\
+&= H(X) + H(Y) - H(X,Y) \\
+&= \sum_{x} \sum_{y} p(x,y) \log\left(\frac{p(x,y)}{p(x) \, p(y)}\right)
+\end{aligned}
 ```
-I(X;Y) = H(X) - H(X|Y)
-       = H(Y) - H(Y|X)
-       = H(X) + H(Y) - H(X,Y)
-       = sum sum p(x,y) * log(p(x,y) / (p(x) * p(y)))
-```
 
-Propriedades:
-- I ((X;Y) >= 0 sempre. Você nunca perde informações observando algo.
-- I ((X;Y) = 0 se e apenas se X e Y são independentes.
-- I(X;Y) = I(Y;X). É simétrico, ao contrário da divergência KL.
-- I ((X;X) = H ((X). Uma variável compartilha todas as suas informações consigo mesma.
+Sexualidade:
+- Sempre houve .$I(X;Y) \ge 0$Observar não vai fazer-te perder informação.
+- Quando e quando$X$Com$Y$Independência$I(X;Y) = 0$- Não.
+- $I(X;Y) = I(Y;X)$                                                                                                                                                                                                                                                              
+- $I(X;X) = H(X)$变量与自己共享全部信息──
 
-**Mutual information for feature selection.**Em ML, você quer recursos que sejam informativos sobre o alvo.
+**用互信息做特征选择。**No aprendizado de máquina, você precisa ser capaz de fornecer características de informação objetiva.
 
-1. Para cada característica X_i, calcular I(X_i; Y) onde Y é a variável alvo.
-2. Características de classificação por pontuação MI.
-3. Mantém as características de cima.
+1. Para cada característica$X_i$, calcular $I(X_i; Y)$, entre os $Y$É o objetivo da mudança.
+2. 按互信息(MI) 得分对特征排序──
+3.  保留前                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $k$- É um bom sinal.
 
-Isto funciona para qualquer relação entre característica e alvo -- linear, não linear, monótono ou não. A correlação só capta relações lineares.
+Isso se aplica a relações arbitrárias entre características e objetivos: linear, não linear, monolítico ou não-linear. Os coeficientes relacionados podem apenas capturar relações lineares.
 
-| Method | Detects | Computational cost | Handles categorical? |
+| 方法 | 可检测关系 | 计算成本 | 能处理类别变量？ |
 |--------|---------|-------------------|---------------------|
-| Pearson correlation | Linear relationships | O(n) | No |
-| Spearman correlation | Monotonic relationships | O(n log n) | No |
-| Mutual information | Any statistical dependency | O(n log n) with binning | Yes |
+| 皮尔逊相关（Pearson Correlation） | 线性关系 | $O(n)$ | 否 |
+| 斯皮尔曼相关（Spearman Correlation） | 单调关系 | $O(n \log n)$ | 否 |
+| 互信息（Mutual Information） | 任意统计依赖 | 使用分箱时 $O(n \log n)$ | 是 |
 
-### Limeamento de etiquetas e entropia cruzada
+### 标签平滑与交叉(Líquido de etiqueta e entropia cruzada)
 
-A classificação padrão usa alvos duros: [0, 0, 1, 0]. A classe verdadeira recebe probabilidade 1, tudo o resto recebe 0.
+标准分类使用硬目标:[0, 0, 1, 0]──真实类别概率为 1,其余为 0──标签平滑(Label Smoothing) 用软目标替代它们:
 
-```
-soft_target = (1 - epsilon) * hard_target + epsilon / num_classes
-```
-
-Com epsilon = 0,1 e 4 classes:
-- Alvo duro: [0, 0, 1, 0]
-- Alvo suave: [0,025, 0,025, 0,925, 0,025]
-
-De uma perspectiva da teoria da informação, o suavizamento de rótulos aumenta a entropia da distribuição de alvos. Alvos rígidos com um só calor têm entropia 0 - não há incerteza. Alvos moles têm entropia positiva.
-
-Por que isso ajuda:
-- Impede que o modelo conduza logits para valores extremos (seria necessário logits infinitos para combinar perfeitamente um alvo de uma única temperatura em entropia cruzada)
-- A atuação como regularização: o modelo não pode ser 100% confiante
-- Melhora a calibração: as probabilidades previstas refletem melhor a verdadeira incerteza
-- Reduz a diferença entre o treinamento e o comportamento de inferência
-
-A perda de entropia cruzada com o suavização da etiqueta torna-se:
-
-```
-L = (1 - epsilon) * CE(hard_target, prediction) + epsilon * H_uniform(prediction)
+```math
+\text{soft\_target} = (1 - \epsilon) \cdot \text{hard\_target} + \epsilon / \text{num\_classes}
 ```
 
-O segundo termo penaliza previsões que estão longe de ser uniformes -- uma regularização direta da confiança.
+- Não .$\epsilon = 0.1$且有4类别时:
+- 硬目标:[0, 0, 1, 0]
+- 软目标:[0.025, 0.025, 0.925, 0.025]
 
-### Por que a entropia cruzada é a perda de classificação
+Do ponto de vista da informação, o tagginâmica aumentou a distribuição de objetivos ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ── ──                                                                                                                
 
-Três perspectivas, a mesma conclusão.
+Benefícios de fazer isso:
+- 防止模型将 logits 推到极端值 (em交叉下, para se adequar completamente ao único objetivo, é necessário logits infinitos)
+- 起正则化作用: o modelo não pode atingir 100% de confiança
+- 改善校准:预测概率更能反映真实不确定性
+-  Reduzir as diferenças entre o exercício e o comportamento de avaliação
 
-**Information theory view.**A entropia cruzada mede quantos bits você desperdiça usando a distribuição do modelo em vez da distribuição real. Minimizando isso, o modelo torna-se o codificador mais eficiente da realidade.
+Utilizando o seu nome, o seu nome é:
 
-**Maximum likelihood view.**Para amostras de formação N com classes verdadeiras y_i:
-
-```
-Likelihood     = product( q(y_i) )
-Log-likelihood = sum( log(q(y_i)) )
-Negative log-likelihood = -sum( log(q(y_i)) )
-```
-
-Minimizar a entropia cruzada = maximizar a probabilidade dos dados de treinamento sob o seu modelo.
-
-**Gradient view.**O gradiente de entropia cruzada em relação às logitas é simples (previsto - verdadeiro). limpo, estável e rápido de calcular.
-
-### Bits vs Nats
-
-A única diferença é a base do log.
-
-```
-log base 2   -> bits      (information theory tradition)
-log base e   -> nats      (machine learning convention)
-log base 10  -> hartleys  (rarely used)
+```math
+L = (1 - \epsilon) \cdot \text{CE}(\text{hard\_target}, \text{prediction}) + \epsilon \cdot H_{\text{uniform}}(\text{prediction})
 ```
 
-1 nat = 1/ln(2) bits = 1,4427 bits. PyTorch e TensorFlow usam log natural (nats) por padrão.
+Segundo, a previsão de distribuição de desvio de uma taxa de desvio é de normalização direta da confiança.
 
-### Perplexidade
+### 交叉为何是标准分类损失 (por que a entropia cruzada é a perda de classificação)
 
-A perplexidade é o exponencial da entropia cruzada.
+Três perspectivas, conclusão igual.
+
+**信息论视角。**交叉 Meter distribuição com modelo em vez de distribuição real desperdiçou muito bits. Minimizá-lo, fazendo do modelo um codificador mais eficaz da realidade.
+
+**最大似然视角。**对于真实类别为 $y_i$de $N$个训练样本:
+
+```math
+\begin{aligned}
+\text{Likelihood} &= \prod_i q(y_i) \\
+\text{Log-likelihood} &= \sum_i \log(q(y_i)) \\
+\text{Negative log-likelihood} &= -\sum_i \log(q(y_i))
+\end{aligned}
+```
+
+A última linha é a de um trânsito.
+
+**梯度视角。**交叉对logits的梯度就是 (previsto - verdadeiro),简洁、稳定、计算快──因此, é muito parecido com softmax.
+
+### 比特与奈特(Bits vs Nats)
+
+A única diferença é o fundo do número.
 
 ```
-Perplexity = 2^H(P,Q)   (if using bits)
-Perplexity = e^H(P,Q)   (if using nats)
+以 2 为底的对数  -> 比特（bits，信息论传统）
+以 e 为底的对数  -> 奈特（nats，机器学习惯例）
+以 10 为底的对数 -> 哈特莱（hartleys，很少使用）
 ```
 
-Um modelo de linguagem com perplexidade 50 é, em média, tão confuso como se tivesse que escolher uniformemente entre 50 tokens possíveis.
+1 nat = $1/\ln(2)$bits = 1.4427 bits。PyTorch 和 TensorFlow 默认使用自然对数(奈特)。
 
-O GPT-2 alcançou uma perplexidade de ~30 em referências comuns.
+### 困惑度(Perplexidade)
+
+A confusão é um índice de intersecção, que significa que o modelo não pode determinar a escolha, equivalente a enfrentar quantas e outras opções possíveis.
+
+```math
+\begin{aligned}
+\text{Perplexity} &= 2^{H(P,Q)} \quad \text{(if using bits)} \\
+\text{Perplexity} &= e^{H(P,Q)} \quad \text{(if using nats)}
+\end{aligned}
+```
+
+困惑度为 50 的语言模型,平均而言,相当于必须从 50 个可能的下一个词元中均选择──越低越好──
+
+GPT-2 em geral, a confusão sobre o básico é de cerca de 30%.
 
 ```figure
 entropy-kl
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Conteúdo da informação e entropia
+### 第 1 步:信息量与(Passo 1: Conteúdo da informação e entropia)
 
 ```python
 import math
@@ -304,7 +316,7 @@ print(f"Biased coin entropy: {entropy(biased_coin):.4f} bits")
 print(f"Fair die entropy:    {entropy(fair_die):.4f} bits")
 ```
 
-### Passo 2: Entropia cruzada e divergência KL
+### 第 2 步:交叉与 KL 散度(Passo 2: Entropia cruzada e divergência KL)
 
 ```python
 def cross_entropy(p, q, base=2):
@@ -330,7 +342,7 @@ print(f"KL divergence (good):     {kl_divergence(true_dist, good_model):.4f} bit
 print(f"KL divergence (bad):      {kl_divergence(true_dist, bad_model):.4f} bits")
 ```
 
-### Passo 3: Entropia cruzada como perda de classificação
+### 第 3 步:将交叉用作分类损失(Étap 3: Entropia cruzada como perda de classificação)
 
 ```python
 def softmax(logits):
@@ -356,7 +368,7 @@ print(f"Loss:        {loss:.4f} nats")
 print(f"Perplexity:  {math.exp(loss):.2f}")
 ```
 
-### Passo 4: Entropia cruzada é igual à probabilidade de log negativo
+### 第 4 步:交叉等于负对数似然(Étap 4: A entropia cruzada é igual à probabilidade de log negativo)
 
 ```python
 import random
@@ -383,7 +395,7 @@ print(f"Negative log-likelihood: {nll:.6f}")
 print(f"Difference:              {abs(ce_loss - nll):.2e}")
 ```
 
-### Passo 5: Informação mútua
+### 第 5 步:互信息(Passo 5: Informação mútua)
 
 ```python
 def mutual_information(joint_probs, base=2):
@@ -408,9 +420,9 @@ print(f"MI (independent): {mutual_information(independent):.4f} bits")
 print(f"MI (dependent):   {mutual_information(dependent):.4f} bits")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Os mesmos conceitos que usam o NumPy, a forma como os usará na prática:
+Utilize NumPy 实现 the same concept, este é também o uso na prática:
 
 ```python
 import numpy as np
@@ -437,35 +449,45 @@ print(f"Cross-ent:  {np_cross_entropy(true, pred):.4f} nats")
 print(f"KL div:     {np_kl_divergence(true, pred):.4f} nats")
 ```
 
-Construiste a partir do nada o que ?`torch.nn.CrossEntropyLoss()`Agora sabe por que a perda diminui durante o treinamento: a distribuição prevista do seu modelo está a aproximar-se da distribuição real, medida em nats de informações desperdiçadas.
+Tu conseguiste isso.`torch.nn.CrossEntropyLoss()`内部计算── agora você sabe por que a perda no treinamento diminuiu: em medida do número de notas de dados de perda, a distribuição de previsão do modelo está se aproximando da distribuição real──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Calcule a entropia do alfabeto inglês assumindo uma distribuição uniforme (26 letras).
+1. 假设英语字母均分布(26 个字母),计算其,再用实际字母频率估计──哪个更高?为什么?
 
-2. Um modelo produz logits [5,0, 2.0, 0.5] para uma amostra com classe verdadeira 1. Calcule a perda de entropia cruzada à mão, em seguida, verifique com o seu `cross_entropy_loss`Qual logite daria perda zero?
+2. 模型对真实类别为 1 的样本输出 logits [5.0, 2.0, 0.5]──手算交叉损失,再用你的 `cross_entropy_loss`Qual é a lógica de um erro?
 
-3. Mostre que a divergência KL não é simétrica. Escolha duas distribuições P e Q e calcula D_K_K  Q) e DL  Q  P). Explique por que elas diferem.
+3. 展示 KL 散度不对称──选择两个分布 $P$和 $Q$, calcular $D_{KL}(P \Vert Q)$Com$D_{KL}(Q \Vert P)$Explica-me por que são diferentes.
 
-4. Construir uma função que calcula a perplexidade para uma sequência de previsões de tokens. Dada uma lista de pares (true_token_index, predicted_logits), retorne a perplexidade da sequência.
+4. 构建函数,计算词元预测序列的困惑度──给定 (true_token_index, predicted_logits) 对的列表,返回序列的困惑度──
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Utilize 26 个相等的概率调用 `entropy`, o resultado deve ser$\log_2 26 \approx 4.70$比特──真字母频率 não é uniforme, portanto, usar os seus cálculos deve ser mais baixo──
+
+**练习 2。**Para logits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `softmax`, e depois pegar um índice de probabilidade .$-\ln$,并与 `cross_entropy_loss(1, logits)`Comparar; ambos devem aproximar-se de 3.06¬, apenas quando a lógica da classe 1 é muito maior que a das outras duas categorias, a perda tende a aproximar-se de 0¬.
+
+**练习 3。**Utilize duas formas diferentes de distribuição, por exemplo.$P = [0.9, 0.1]$和 $Q = [0.5, 0.5]$, segundo duas ordens de diferentes tipos de manipulação`kl_divergence` Estes dois valores são necessariamente diferentes, pois cada direcção tem uma distribuição diferente para o valor de contra-indicação.
+
+**练习 4。**Para cada um de nós`cross_entropy_loss(true_token_index, predicted_logits)`,Permita o valor médio, re-transmitir `perplexity`- Não.$V$个词元上的平均 logits 检查:困惑度必须等于 $V$- Não.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Information content | "Surprise" | The number of bits (or nats) needed to encode an event: -log(p) |
-| Entropy | "Randomness" | The average surprise across all outcomes of a distribution. Measures irreducible uncertainty. |
-| Cross-entropy | "The loss function" | Average surprise when using model distribution Q to encode events from true distribution P. |
-| KL divergence | "Distance between distributions" | Extra bits wasted by using Q instead of P. Equals cross-entropy minus entropy. Not symmetric. |
-| Mutual information | "How related are X and Y" | Reduction in uncertainty about X from knowing Y. Zero means independent. |
-| Softmax | "Turn logits into probabilities" | Exponentiate and normalize. Maps any real-valued vector to a valid probability distribution. |
-| Perplexity | "How confused the model is" | Exponential of cross-entropy. The effective vocabulary size the model is choosing from at each step. |
-| Bits | "Shannon's unit" | Information measured with log base 2. One bit resolves one fair coin flip. |
-| Nats | "ML's unit" | Information measured with natural log. Used by PyTorch and TensorFlow by default. |
-| Negative log-likelihood | "NLL loss" | Identical to cross-entropy loss for one-hot labels. Minimizing it maximizes the probability of correct predictions. |
+| 信息量（Information Content） | “意外程度” | 编码事件所需的比特数（或奈特数）：$-\log(p)$ |
+| 熵（Entropy） | “随机性” | 分布所有结果的平均意外程度，衡量不可消除的不确定性。 |
+| 交叉熵（Cross-entropy） | “损失函数” | 用模型分布 $Q$ 编码来自真实分布 $P$ 的事件时，平均的意外程度。 |
+| KL 散度（KL Divergence） | “分布间的距离” | 用 $Q$ 代替 $P$ 浪费的额外比特，等于交叉熵减熵，不对称。 |
+| 互信息（Mutual Information） | “X 和 Y 有多相关” | 知道 $Y$ 后，$X$ 的不确定性减少的量。零表示独立。 |
+| Softmax | “把 logits 转为概率” | 求指数并归一化，将任意实数向量映射为有效概率分布。 |
+| 困惑度（Perplexity） | “模型有多困惑” | 交叉熵的指数，模型每一步选择时面对的有效词表大小。 |
+| 比特（Bits） | “Shannon 的单位” | 用以 2 为底的对数衡量的信息。1 比特消除一次公平抛硬币的不确定性。 |
+| 奈特（Nats） | “机器学习的单位” | 用自然对数衡量的信息，是 PyTorch 和 TensorFlow 的默认单位。 |
+| 负对数似然（Negative Log-likelihood，NLL） | “NLL 损失” | 对独热标签而言等同于交叉熵损失。最小化它就是最大化正确预测的概率。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Shannon 1948: A Mathematical Theory of Communication](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- o papel original, ainda legível
-- [Visual Information Theory (Chris Olah)](https://colah.github.io/posts/2015-09-Visual-Information/)- melhor explicação visual da entropia e da divergência KL
-- [PyTorch CrossEntropyLoss docs](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- como o quadro implementa o que acaba de construir
+- [Shannon 1948：通信的数学理论](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)- Origem do artigo, ainda vale a pena ler
+- [可视化信息论（Chris Olah）](https://colah.github.io/posts/2015-09-Visual-Information/)-  Explicação de forma visível da escala de KL
+- [PyTorch CrossEntropyLoss 文档](https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)- framework como implementar o seu novo construção função

@@ -1,125 +1,122 @@
-# Vectores, Matriças e Operações
+# Para quantidade, rectangular e operação (Vectores, Matrizes e Operações)
 
-> Cada rede neural é apenas uma multiplicação de matriz com passos extras.
+> O núcleo da rede neuronal é a matriz multiplicada, mais alguns outros passos.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lesson 01 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construir uma classe de Matrix com operações de elementos, multiplicação de matriz, transposição, determinante e inversos
-- Distinguir a multiplicação por elemento da multiplicação por matriz e explicar quando cada uma se aplica
-- Implementar uma única camada de rede neural densa (`relu(W @ x + b)`) utilizando apenas a classe Matrix do zero
-- Explique as regras de radiodifusão e como a adição de preconceitos funciona em estruturas de rede neural
+- 构建 Matrix 类,支持逐元素运算 (Element-wise operation) 矩阵乘法、转置、行列式和逆矩阵
+- 区分分分元素乘法与矩阵乘法,并解释各自的适用场景
+-  Utilizando apenas a partir de zero                                                                                                                                                                                                                                                          `relu(W @ x + b)`
+- 解释广播(Broadcasting) regras, bem como como como completar a configuração
 
-## O problema
+## 问题(O problema)
 
-Se quiser construir uma rede neural, lê o código e vê isto:
+Se você quer construir uma rede neural, ler o código e ver esta linha:
 
-```
+```text
 output = activation(weights @ input + bias)
 ```
 
-Isso .`@`é a multiplicação de matriz.`weights`São uma matriz.`input`Se você não sabe o que essas operações fazem, esta linha é mágica. se você sabe, é toda a passagem para a frente de uma camada em três operações.
+Entre eles `@`Expressão de um movimento de movimento`weights`É uma linha,`input`Se não entender estes cálculos, este código é como magia; depois de entender, descobrirá que ele usa três passos para completar uma camada de operação de toda a rede.
 
-Cada imagem que o seu modelo processa é uma matriz de valores de píxeles. Cada palavra incorporada é um vetor. Cada camada de cada rede neural é uma transformação de matriz. Você não pode construir sistemas de IA sem ser fluente em operações de matriz da mesma forma que não pode escrever código sem entender variáveis.
+Cada imagem processada pelo modelo é uma matriz de valores de imagem, cada palavra é um embuxo, cada nível da rede neuronal é um embuxo, e não é possível construir um sistema artificial, como se não compreendesse uma variância, como se não pudesse programar.
 
-Esta lição construiu essa fluência a partir do zero.
+Esta aula vai passar do zero realizando, ajudando-o a aprender a fazer esses cálculos.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Vectores: listas ordenadas de números
+### 向量:有序数字列表(Vectores: listas ordenadas de números)
 
-Um vetor é uma lista de números com uma direção e magnitude.
+Em AI, o vector é uma linha de números com direção e tamanho.
 
-```
-v = [3, 4]        -- a 2D vector
-w = [1, 0, -2]    -- a 3D vector
-```
-
-Um vetor 2D `[3, 4]`A sua extensão (magnitude) é de 5 (o triângulo 3-4-5).
-
-### Matrizes: grades de números
-
-Uma matriz é uma grade 2D. fileiras e colunas. uma matriz m x n tem m fileiras e n colunas.
-
-```
-A = | 1  2  3 |     -- 2x3 matrix (2 rows, 3 columns)
-    | 4  5  6 |
+```text
+v = [3, 4]        -- 二维向量
+w = [1, 0, -2]    -- 三维向量
 ```
 
-Em redes neurais, matrizes de peso transformam vetores de entrada em vetores de saída. Uma camada com 784 entradas e 128 saídas usa uma matriz de peso de 128x784.
+2 dimensões`[3, 4]`Indicação em quadrado (3, 4) ・ Sua longitude, é o modelo, é de 5, em relação ao 3-4-5 直角三角形──
 
-### Por que as formas importam
+### 矩阵:二维数字网格 (matrices: grades de números)
 
-A multiplicação de matriz tem uma regra estritamente regida:`(m x n) @ (n x p) = (m x p)`As dimensões internas devem corresponder.
+矩阵(Matrix) é composto por行和列.$m \times n$- Não .$m$- Não.$n$- Não.
 
+```math
+A = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix} \quad \text{2x3 matrix (2 rows, 3 columns)}
 ```
+
+Em redes neuronais, a massa de peso será transformada em massa de entrada e saída. Uma é composta por 784 entradas e 128 saídas, usando uma massa de peso de 128×784.
+
+### Por que a forma é importante?
+
+A lei de rectangular é muito rigorosa.`(m x n) @ (n x p) = (m x p)`, interior dimensão deve corresponder.
+
+```text
 (128 x 784) @ (784 x 1) = (128 x 1)
-  weights       input       output
+  权重          输入        输出
 
-Inner dimensions: 784 = 784  -- valid
+内侧维度： 784 = 784  -- 合法
 ```
 
-Se você receber um erro de desajuste de forma em PyTorch, é por isso.
+Quando a PyTorch informa de erros de forma incompatível, normalmente é relacionado com esta regra.
 
-### Mapa das operações
+### 运算速览(O mapa das operações)
 
-| Operation | What it does | Neural network use |
+| 运算 | 作用 | 神经网络中的用途 |
 |-----------|-------------|-------------------|
-| Addition | Element-wise combine | Adding bias to output |
-| Scalar multiply | Scale every element | Learning rate * gradients |
-| Matrix multiply | Transform vectors | Layer forward pass |
-| Transpose | Flip rows and columns | Backpropagation |
-| Determinant | Single number summary | Checking invertibility |
-| Inverse | Undo a transformation | Solving linear systems |
-| Identity | Do-nothing matrix | Initialization, residual connections |
+| 加法（Addition） | 逐元素相加 | 为输出添加偏置（Bias） |
+| 标量乘法（Scalar multiply） | 缩放每个元素 | 学习率乘以梯度 |
+| 矩阵乘法（Matrix multiply） | 变换向量 | 网络层前向传播 |
+| 转置（Transpose） | 交换行与列 | 反向传播（Backpropagation） |
+| 行列式（Determinant） | 用一个数概括矩阵的性质 | 检查可逆性（Invertibility） |
+| 逆矩阵（Inverse） | 撤销变换 | 求解线性方程组 |
+| 单位矩阵（Identity） | 不改变输入的矩阵 | 初始化、残差连接（Residual connection） |
 
-### Multiplicação por elemento versus matriz
+### 逐元素乘法与矩阵乘法 (multiplicação de elementos versus matriz)
 
-Esta distinção atrapalha os iniciantes constantemente.
+Os iniciantes frequentemente misturam estas duas formas de cálculo.
 
-Elementos-wise: multiplicar posições correspondentes. Ambas as matrizes devem ser da mesma forma.
+逐元素乘法: será multiplicado por dois elementos da sua posição, as duas matrizes devem ter a mesma forma.
 
-```
-| 1  2 |   | 5  6 |   | 5  12 |
-| 3  4 | * | 7  8 | = | 21 32 |
-```
-
-Multiplicação de matriz: produtos de pontos de linhas e colunas.
-
-```
-| 1  2 |   | 5  6 |   | 1*5+2*7  1*6+2*8 |   | 19  22 |
-| 3  4 | @ | 7  8 | = | 3*5+4*7  3*6+4*8 | = | 43  50 |
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} * \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 5 & 12 \\ 21 & 32 \end{bmatrix}
 ```
 
-Diferentes operações, resultados diferentes, regras diferentes.
+矩阵乘法: calcular行与列的点积 (Ponto de produto), interior dimensiones devem corresponder.
 
-### Transmissão
-
-Quando adicionar um vetor de viés a uma matriz de saídas, as formas não coincidem.
-
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} @ \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 1 \cdot 5 + 2 \cdot 7 & 1 \cdot 6 + 2 \cdot 8 \\ 3 \cdot 5 + 4 \cdot 7 & 3 \cdot 6 + 4 \cdot 8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
 ```
+
+Os dois são diferentes, resultados diferentes, regras diferentes também.
+
+### 广播(Broadcasting)
+
+Quando se adiciona um vector de desvio à matriz de saída, as duas formas não são as mesmas.
+
+```text
 | 1  2  3 |   +   [10, 20, 30]
 | 4  5  6 |
 
-Broadcasting stretches the vector across rows:
+广播将该向量扩展到各行：
 
 | 1  2  3 |   | 10  20  30 |   | 11  22  33 |
 | 4  5  6 | + | 10  20  30 | = | 14  25  36 |
 ```
 
-Cada estrutura moderna faz isso automaticamente.
+O quadro moderno completará automaticamente esta operação. Depois de compreender a difusão, o código não pode funcionar, mas não será confuso.
 
 ```figure
 vector-projection
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Classe de vetores
+### 步骤 1:向量类(Classe de vetores)
 
 ```python
 class Vector:
@@ -146,7 +143,7 @@ class Vector:
         return sum(x ** 2 for x in self.data) ** 0.5
 ```
 
-### Passo 2: Classe de matriz com operações de núcleo
+### 步骤 2: suportar núcleo de operações de matrizes (matrix class with core operations)
 
 ```python
 class Matrix:
@@ -230,7 +227,7 @@ class Matrix:
         ])
 ```
 
-### Passo 3: Veja como funciona
+### 步骤 3:运行验证(Veja como funciona)
 
 ```python
 A = Matrix([[1, 2], [3, 4]])
@@ -246,7 +243,7 @@ I = Matrix.identity(2)
 print("A @ A^-1 =", A.matmul(A.inverse_2x2()).data)
 ```
 
-### Passo 4: Conectar-se a redes neurais
+### 步骤 4: Conectar-se à rede neural
 
 ```python
 import random
@@ -270,11 +267,11 @@ print(f"Output shape: {output.shape}")
 print(f"Output: {output.data}")
 ```
 
-Esta é uma única camada densa:`output = relu(W @ x + b)`Cada camada densa em cada rede neural faz exatamente isso.
+É uma ligação completa.`output = relu(W @ x + b)` Todas as ligações da rede neuronal executam esse tipo de cálculo.
 
-## Usá-lo
+## 实际应用(Use It)
 
-NumPy faz tudo acima em menos linhas e ordens de magnitude mais rápido.
+NumPy com menos código para completar todas as operações acima, velocidade também pode aumentar vários níveis de quantidade.
 
 ```python
 import numpy as np
@@ -299,9 +296,9 @@ print(f"\nNeural network layer: {weights.shape} @ {inputs.shape} = {output.shape
 print(f"Output:\n{output}")
 ```
 
-O `@`operador em chamadas Python `__matmul__`NumPy implementa com rotinas BLAS optimizadas escritas em C e Fortran.
+Python `@`运算符调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `__matmul__`◊ NumPy 通過使用C 和 Fortran 编写、通過优化基础线性代数子程序(BLAS) realizar-se ◊ matemática calcular igual, velocidade pode ser rápida 100 倍──
 
-Transmissão em NumPy:
+NumPy 中的广播:
 
 ```python
 matrix = np.array([[1, 2, 3], [4, 5, 6]])
@@ -309,38 +306,46 @@ bias = np.array([10, 20, 30])
 print(matrix + bias)
 ```
 
-NumPy transmite automaticamente o preconceito 1D em ambas as linhas. É assim que a adição de preconceitos funciona em cada framework de rede neural.
+NumPy automaticamente irá um-dimensional de partilha de dados em duas linhas.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz um prompt para ensinar operações de matriz através da intuição geométrica.`outputs/prompt-matrix-operations.md`- Não .
+Este curso é desenvolvido por um grupo de professores de matemática e matemática.`outputs/prompt-matrix-operations.md`- Não.
 
-A classe Matrix construída aqui é a base para a estrutura de rede neural mini que construímos na fase 3, lição 10.
+Esta matriz de construção, será a base do quadro da rede de minúsculas neurônicas da fase 3 do curso 10.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Verify the inverse.**Multiplicar`A @ A.inverse_2x2()`e confirmar que você tem a matriz de identidade. Tente com três diferentes matriz 2x2. O que acontece quando o determinante é zero?
+1. **验证逆矩阵。**计算 `A @ A.inverse_2x2()`, confirmam a unidade de matrizes. Usando três diferentes 2x2 matrizes tentativas.
 
-2. **Implement 3x3 inverse.**Extenda a classe Matrix para calcular inversos para matrizes 3x3 usando o método de adjugação.`np.linalg.inv`- Não .
+2. **实现 3x3 逆矩阵。**扩展 Matrix 类, usando acompanhamento de matrizes  Adjugate método) calcular 3x3 矩阵的逆,并与NumPy 的 `np.linalg.inv`Para testes de comparação.
 
-3. **Build a two-layer network.**Usando apenas a sua classe Matrix (sem NumPy), crie uma rede neural de duas camadas: entrada (3) -> oculta (4) -> saída (2). Inicie pesos aleatórios, execute uma passagem para a frente e verifique se todas as formas são corretas.
+3. **构建两层网络。**Apenas com seu próprio Matrix 类, não usando NumPy, criar duas camadas de rede:输入 (3) -> 隐藏层 (4) -> 输出 (2)。随机初始化权重,执行一次前向传播,并验证所有形状。
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Para três matrizes de cálculo`A @ A.inverse_2x2()`, e`1e-9`Para a linha de distribuição em 0 de uma linha de distribuição, por exemplo, [1, 2], [2, 4]`inverse_2x2`- Vou sair .`ValueError`É o resultado esperado.
+
+**练习 2。**Primeiro calcular 3x3 余子式矩阵, transformar em conjunto com a矩阵, re-alizar cada elemento`determinant()` Inspecção`A @ A_inv`Se não obtém uma unidade de matrizes, e cada elemento está em`1e-9`Introdução`np.linalg.inv(A)`Uma vez.
+
+**练习 3。**Como se escrever antes de escrever a forma de cada rectângulo:`W1`É 4x3,`W2`É 2x4, é 2x4.`demo_neural_network_layer`Uma aproximação de 3x1 deve ser obtida por 4x1 de hidemetração e 2x1 de saída.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | An ordered list of numbers. In AI: a point in high-dimensional space. |
-| Matrix | "A table of numbers" | A linear transformation. It maps vectors from one space to another. |
-| Matrix multiply | "Just multiply the numbers" | Dot products between every row of the first matrix and every column of the second. Order matters. |
-| Transpose | "Flip it" | Swap rows and columns. Turns an m x n matrix into n x m. Critical in backpropagation. |
-| Determinant | "Some number from the matrix" | Measures how much the matrix scales area (2D) or volume (3D). Zero means the transformation crushes a dimension. |
-| Inverse | "Undo the matrix" | The matrix that reverses the transformation. Only exists when the determinant is not zero. |
-| Identity matrix | "The boring matrix" | The matrix equivalent of multiplying by 1. Used in residual connections (ResNets). |
-| Broadcasting | "Magic shape fixing" | Stretching a smaller array to match a larger one by repeating along missing dimensions. |
-| Element-wise | "Regular multiplication" | Multiply matching positions. Both arrays must have the same shape (or be broadcastable). |
+| 向量（Vector） | “一支箭头” | 一列有序数字；在 AI 中表示高维空间中的一个点。 |
+| 矩阵（Matrix） | “一张数字表” | 一种线性变换，将向量从一个空间映射到另一个空间。 |
+| 矩阵乘法（Matrix multiply） | “把数字乘起来” | 第一个矩阵的每一行与第二个矩阵的每一列分别求点积，顺序不能随意交换。 |
+| 转置（Transpose） | “翻过来” | 交换行和列，将 $m \times n$ 矩阵变为 $n \times m$，在反向传播中不可或缺。 |
+| 行列式（Determinant） | “从矩阵算出的某个数” | 衡量矩阵对二维面积或三维体积的缩放程度。为零意味着变换压缩掉了一个维度。 |
+| 逆矩阵（Inverse） | “撤销矩阵操作” | 逆转原变换的矩阵，只在行列式非零时存在。 |
+| 单位矩阵（Identity matrix） | “没什么作用的矩阵” | 相当于数字运算中的乘以 1，用于残差网络（ResNet）的残差连接。 |
+| 广播（Broadcasting） | “自动修复形状的魔法” | 沿缺失维度重复较小数组，使其形状能够匹配较大数组。 |
+| 逐元素（Element-wise） | “普通乘法” | 对应位置相乘，两个数组必须形状相同或可以广播。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [3Blue1Brown: Essence of Linear Algebra](https://www.3blue1brown.com/topics/linear-algebra)- Intuição visual para cada operação aqui coberta
-- [NumPy documentation on broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html)- as regras exatas que o NumPy segue
-- [Stanford CS229 Linear Algebra Review](http://cs229.stanford.edu/section/cs229-linalg.pdf)- referência concisa para a álgebra linear específica do ML
+- [3Blue1Brown：线性代数的本质（Essence of Linear Algebra）](https://www.3blue1brown.com/topics/linear-algebra)O que é o "Visual Direct"
+- [NumPy 广播文档（Broadcasting）](https://numpy.org/doc/stable/user/basics.broadcasting.html)Numero de regras de precisão
+- [斯坦福 CS229 线性代数复习资料（Linear Algebra Review）](http://cs229.stanford.edu/section/cs229-linalg.pdf): face towards machine learning linear factor de referência

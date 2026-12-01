@@ -1,395 +1,404 @@
-# Optimização convexa
+# 凸优化(Optimização convexa)
 
-> Os problemas convexos têm um vale, as redes neurais têm milhões, e saber a diferença importa.
+> O problema da contagem é um só fundo, mas as redes neuronais têm milhões.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 04 (Calculus for ML), 08 (Optimization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 04 课（机器学习微积分，Calculus for ML）、第 08 课（优化，Optimization）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Teste se uma função é convexa usando a definição, a segunda derivada e os critérios de Hessian
-- Implementar o método de Newton e comparar sua convergência quadrática contra a descida de gradiente
-- Resolver problemas de otimização restritos usando multiplicadores de Lagrange e interpretar condições KKT
-- Explicar por que as paisagens de perda de rede neural não são convexas, mas a SGD ainda encontra boas soluções
+- Utilize definição、二阶导数及海森矩阵判定根据检验函数是否为凸函数
+- Realizar a lei de Newton, e comparar sua segunda taxa de receção com a taxa de descenso
+- Utilize Laglang日乘子 求解约束优化问题,并解释 KKT 条件
+- Explicar por que a perda de rede neural não é significativa e por que a SGD ainda pode encontrar uma melhor solução
 
-## O problema
+## 问题背景 (O problema)
 
-A lição 08 ensinou-lhe descida de gradiente, impulso e Adão. Esses optimistas caminham descendo em qualquer superfície. Mas eles não têm garantias.
+No capítulo 8, a primeira parte da aula apresenta a redução da gradiência (Gradent Descent) 动量 (Momentum) e Adam. Estes optimizadores podem se mover em qualquer curva, mas não são garantidos.
 
-Mas muitos problemas no aprendizado de máquina são convexos. Regressão linear, regressão logística, SVMs, LASSO, regressão de crista. Para estes, existe algo mais forte: otimização com garantias matemáticas. Um problema convexo tem exatamente um vale. Qualquer algoritmo que caminhe para baixo vai atingir o mínimo global. Não é necessário reiniciar. Não há horários de taxa de aprendizagem. Não há oração.
+Mas muitos problemas do Machine Learning (ML) são de ponta, como por exemplo, linear regresso, logical regresso, support向量机, Support Vector Machine, SVM, minimal absolute contração e seleção de algoritmos, LASSO, e regresso. Para esses problemas, existem ferramentas mais fortes: com métodos de otimização matemáticos garantidos.
 
-Compreender a convexidade faz três coisas. Primeiro, ele diz quando o seu problema é fácil (convexo) versus difícil (não convexo). Segundo, ele lhe dá ferramentas mais rápidas como o método de Newton para problemas convexos. Terceiro, ele explica conceitos que aparecem em todo o ML: regularização como restrição, dualidade em SVMs, e por que o aprendizado profundo funciona apesar de violar todas as propriedades agradáveis que a convexidade lhe dá.
+Compreender que a camada tem três aspectos. Primeiro, ele diz-lhe o problema como é fácil, segundo ele, ele fornece ferramentas mais rápidas para o problema da camada.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Sete convexos
+### 凸集(convex conjuntos)
 
-Um conjunto S é convexo se, para quaisquer dois pontos em S, o segmento de linha entre eles também se encontra inteiramente em S.
+Se juntar$S$No meio de qualquer dois pontos entre os dois, o intervalo também está completamente localizado.$S$- Não, não.$S$Por que não?
 
-| Convex sets | Not convex |
+| 凸集 | 非凸集 |
 |---|---|
-| **Rectangle**: any two points inside can be connected by a line segment that stays inside | **Star/crescent shape**: a line between two interior points can pass outside the set |
-| **Triangle**: same property holds for all interior points | **Donut/annulus**: the hole means some line segments leave the set |
-| The line segment between any two points stays within the set | The line segment between some pairs of points exits the set |
+| **矩形**：内部任意两点的连线都留在内部 | **星形/月牙形**：内部两点之间的连线可能穿出集合 |
+| **三角形**：所有内部点也满足同样性质 | **甜甜圈形/圆环**：孔洞使一些线段离开集合 |
+| 任意两点间的线段都在集合内 | 某些点对之间的线段会离开集合 |
 
-Teste formal: para qualquer ponto x, y em S e qualquer t em [0, 1], o ponto tx + (1-t) y também está em S.
+форма化检验: para $S$中任意点 $x, y$和 arbitrária $t \in [0, 1]$,点 $tx + (1-t)y$Também pertence$S$- Não.
 
-Exemplos de conjuntos convexos:
-- Uma linha, um plano, todos os R^n
-- Uma bola (círculo, esfera, hiperesfera)
-- Um espaço de meia-fase: {x: a^T x <= b}
-- A intersecção de qualquer número de conjuntos convexos
+凸集 exemplo:
+- Linea, plano, toda a linha.$\mathbb{R}^n$
+- 球(圆盘、球体、超球体)
+- 半空间(Memóvel de espaço):$\lbrace x : a^T x \le b \rbrace$
+- 任意多凸集的交交交
 
-Exemplos de conjuntos não convexos:
-- Um donut (annulus)
-- A união de dois círculos desarticulados
-- Qualquer conjunto com um "dent" ou "buraco"
+Não-conclusão exemplo:
+- 甜甜圈形 (o círculo de aço)
+- 两个不相交交的并集
+- Qualquer conjunto de armadilhas ou buracos
 
-### Funções convexas
+### 凸函数(Funções convexas)
 
-Uma função f é convexa se o seu domínio é um conjunto convexo e para qualquer dois pontos x, y no seu domínio e qualquer t em [0, 1]:
+若函数 $f$Definição do domínio é um conjunto de pontos, e para definição do domínio qualquer dois pontos.$x, y$和 arbitrária $t \in [0, 1]$, satisfazer:
 
+```math
+f(tx + (1-t)y) \le t f(x) + (1-t) f(y)
 ```
-f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
-```
 
-Geometricamente: o segmento de linha entre quaisquer dois pontos no gráfico fica acima ou no gráfico.
+几何意义: qualquer linha de dois pontos entre as funções está situada acima da imagem, ou em conjunto com a imagem.
 
-| Property | Convex function | Non-convex function |
+| 性质 | 凸函数 | 非凸函数 |
 |---|---|---|
-| **Line segment test** | The line between any two points on the graph lies **above or on** the curve | The line between some points on the graph dips **below** the curve |
-| **Shape** | Single bowl/valley curving upward | Multiple peaks and valleys with mixed curvature |
-| **Local minima** | Every local minimum is the global minimum | Multiple local minima may exist at different heights |
+| **线段检验** | 图像上任意两点间的连线都在曲线**上方或与之重合** | 图像上某些点之间的连线会落到曲线**下方** |
+| **形状** | 单个向上弯曲的碗形/谷地 | 多个峰谷，曲率正负混合 |
+| **局部最小值** | 每个局部最小值都是全局最小值 | 可能存在高度不同的多个局部最小值 |
 
-Funções convexas comuns:
-- f ((x) = x^2 (parabola)
-- f(x) = ↓x (valor absoluto)
-- f(x) = e^x (exponencial)
-- f(x) = max(0, x) (ReLU, embora linear em pedaços)
-- f(x) = -log(x) para x > 0 (log negativo)
-- Qualquer função linear f ((x) = a^T x + b (tanto convexa quanto côncava)
+常见凸函数:
+- $f(x) = x^2$(抛物线)
+- $f(x) = \lvert x \rvert$(valor absoluto)
+- $f(x) = e^x$(Funtura de índice)
+- $f(x) = \max(0, x)$(modificação de unidades lineares, ReLU, embora seja dividido por um segmento linear)
+- $f(x) = -\log(x)$- Não .$x > 0$(负对数)
+- 任意线性函数 $f(x) = a^T x + b$(既凸又)
 
-### Teste de convexidade
+### 凸性检验 (teste de convexidade)
 
-Três testes práticos, do mais fácil ao mais rigoroso.
+Abaixo damos três tipos de exames práticos, desde os mais simples até os mais rigorosos:
 
-**Test 1: Second derivative test (1D).**Se f'(x) >= 0 para todos os x, então f é convexa.
+**检验 1：二阶导数检验（一维）。**Se para tudo$x$- Não .$f''(x) \ge 0$, , ,$f$Porquê?
 
-- F'''(x) = 2 >= 0.
-- f''(x) = x^3: f''(x) = 6x. Negativo para x < 0. Não é convexo.
-- F''(x) = e^x: f''(x) = e^x > 0.
+- $f(x) = x^2$- Não .$f''(x) = 2 \ge 0$- Não.
+- $f(x) = x^3$- Não .$f''(x) = 6x$, em $x < 0$时为负,非凸──
+- $f(x) = e^x$- Não .$f''(x) = e^x > 0$- Não.
 
-**Test 2: Hessian test (multivariate).**Se a matriz hessiana H ((x) é semidefinita positiva para todos os x, então f é convexa.
+**检验 2：海森矩阵检验（多变量）。**Se para tudo$x$,海森矩阵(Matriz Hessiana)$H(x)$É meio certo.$f$Por exemplo, a linha de direção é a linha de direção de direção.
 
-**Test 3: Definition test.**Verifique a desigualdade f ((tx + (1-t) y) <= t * f ((x) + (1-t) * f ((y) diretamente. Útil para funções onde as derivadas são difíceis de calcular.
+**检验 3：定义检验。**直接检查不等式 $f(tx + (1-t)y) \le t f(x) + (1-t) f(y)$                                                                                                                                                                                                                                                              
 
-### Por que a convexidade é importante
+### 凸性为何重要 (por que a convexidade é importante)
 
-O teorema central da otimização convexa:
+凸优化的核心定理:
 
-**For a convex function, every local minimum is a global minimum.**
+**对于凸函数，每个局部最小值都是全局最小值。**
 
-O algoritmo é garantido para convergir para a solução ideal.
+Isso significa que a redução de gradiente não ficará empenhada em um valor mínimo local ruim. É possível que cada valor mínimo alcançado tenha o mesmo valor de perda. Para a função de curvatura de menor valor existente, a redução de gradiente de um passo adequado garante a obtenção do valor máximo.
 
 ```mermaid
 graph LR
-    subgraph "Convex: ONE answer"
+    subgraph "凸：一个答案"
         direction TB
-        C1["Loss surface has a single valley"] --> C2["Gradient descent ALWAYS finds the global minimum"]
+        C1["损失曲面没有虚假谷底"] --> C2["采用合适步长的梯度下降收敛到全局最小值"]
     end
-    subgraph "Non-convex: MANY traps"
+    subgraph "非凸：许多陷阱"
         direction TB
-        N1["Loss surface has multiple valleys and peaks"] --> N2["Gradient descent may get stuck in a local minimum"]
-        N2 --> N3["Global minimum might be missed"]
+        N1["损失曲面有多个峰谷"] --> N2["梯度下降可能困在局部最小值"]
+        N2 --> N3["可能错过全局最小值"]
     end
 ```
 
-Consequências:
-- Não é preciso reiniciar aleatoriamente
-- Não é necessário um ritmo de aprendizagem sofisticado
-- É possível verificar a convergência (a taxa depende das propriedades da função)
-- A solução é única (até regiões planas)
+Por isso, eu tenho:
+- Não precisa de reiniciar
+- Não precisa de uma modulação de taxa de aprendizagem complexa
+- Pode provar receptividade, velocidade depende da natureza da função
+- 解是唯一, excluindo a zona plana
 
-### Convexo vs não convexo em ML
+### 机器学习中的凸与非凸(Convex vs não-convex em ML)
 
-| Problem | Convex? | Why |
+| 问题 | 是否凸？ | 原因 |
 |---------|---------|-----|
-| Linear regression (MSE) | Yes | Loss is quadratic in weights |
-| Logistic regression | Yes | Log-loss is convex in weights |
-| SVM (hinge loss) | Yes | Maximum of linear functions |
-| LASSO (L1 regression) | Yes | Sum of convex functions is convex |
-| Ridge regression (L2) | Yes | Quadratic + quadratic = convex |
-| Neural network (any loss) | No | Nonlinear activations create non-convex landscape |
-| k-means clustering | No | Discrete assignment step |
-| Matrix factorization | No | Product of unknowns |
+| 线性回归（均方误差，Mean Squared Error，MSE） | 是 | 损失是权重的二次函数 |
+| 逻辑回归 | 是 | 对数损失关于权重是凸的 |
+| SVM（合页损失，Hinge Loss） | 是 | 线性函数的最大值 |
+| LASSO（L1 回归） | 是 | 凸函数之和仍然凸 |
+| 岭回归（L2） | 是 | 二次函数 + 二次函数 = 凸 |
+| 神经网络（任意损失） | 否 | 非线性激活产生非凸地形 |
+| k 均值聚类（k-means Clustering） | 否 | 存在离散分配步骤 |
+| 矩阵分解（Matrix Factorization） | 否 | 存在未知量的乘积 |
 
-Os modelos lineares com perdas convexas são convexas.
+Utilizando o modelo linear de perda de camada é de camada. Uma vez que se inscreve a camada oculta de atividade não linear, a camada é destruída.
 
-### A Matriz Hessiana
+### 海森矩阵 (A Matriz Hessiana)
 
-O Hessiano de uma função f: R^n -> R é a matriz n x n de derivadas parciais de segunda.
+Função$f: \mathbb{R}^n \to \mathbb{R}$É um grande problema.$H$É composto por dois grupos de orientação.$n \times n$- Não.
 
-```
-H[i][j] = d^2 f / (dx_i dx_j)
-```
-
-Para f ((x, y) = x^2 + 3xy + y^2:
-
-```
-df/dx = 2x + 3y       d^2f/dx^2 = 2      d^2f/dxdy = 3
-df/dy = 3x + 2y       d^2f/dydx = 3      d^2f/dy^2 = 2
-
-H = [ 2  3 ]
-    [ 3  2 ]
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
 
-O Hessiano fala-lhe sobre a curvatura:
-- Valores próprios todos positivos: a função curva para cima em todas as direções (convexa nesse ponto)
-- Valores próprios todos negativos: curvas para baixo em todas as direções (concavo, um local máximo)
-- Sinais mistos: ponto de sela (curvas para cima em algumas direções, para baixo em outras)
-- Valor próprio zero: plano nessa direcção (degenerado)
+Para o$f(x, y) = x^2 + 3xy + y^2$- Não .
 
-Para a convexidade, o Hessiano deve ser semidefinito positivo (todos os valores próprios >= 0) em todos os lugares, não apenas em um ponto.
-
-### Método de Newton
-
-A descida gradiente usa informações de primeira ordem (o gradiente). O método de Newton usa informações de segunda ordem (o Hessiano).
-
-```
-Update rule:
-  x_new = x - H^(-1) * gradient
-
-Compare to gradient descent:
-  x_new = x - lr * gradient
+```math
+\begin{gathered}
+\begin{aligned}
+\frac{\partial f}{\partial x} &= 2x + 3y & \frac{\partial^2 f}{\partial x^2} &= 2 & \frac{\partial^2 f}{\partial x \, \partial y} &= 3 \\
+\frac{\partial f}{\partial y} &= 3x + 2y & \frac{\partial^2 f}{\partial y \, \partial x} &= 3 & \frac{\partial^2 f}{\partial y^2} &= 2
+\end{aligned} \\[8pt]
+H = \begin{bmatrix} 2 & 3 \\ 3 & 2 \end{bmatrix}
+\end{gathered}
 ```
 
-O método de Newton substitui a taxa de aprendizagem escalar pelo Hessiano inverso.
+O que é o "prefeito" do Rio de Janeiro?
+- Características de valor total para correcto: função em cada direção são para cima, para cima, para cima
+- Características: valor total negativo: em cada direção todo para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo, para baixo ou para baixo.
+- 符号混合:点(Saddle Point), certas direções para cima, outras direções para baixo
+- Características: Valor em zero:
+
+Para satisfazer a constrangência, a linha do mar deve estar em um estado semi-regular.$\ge 0$), não apenas em algum ponto de criação.
+
+### 牛顿法(Método de Newton)
+
+梯度下降使用一阶信息,即梯度; Newton法 (Newton's Method) utiliza segunda etapa informação,即海森矩阵── é em ponto presente, se encontra em segundo aproximação, saltando diretamente para o ponto mínimo da função secundária──
+
+```math
+\begin{aligned}
+\text{Update rule:} \quad & x_{\text{new}} = x - H^{-1} \cdot \text{gradient} \\
+\text{Compare to gradient descent:} \quad & x_{\text{new}} = x - \text{lr} \cdot \text{gradient}
+\end{aligned}
+```
+
+O Newton usa a rotatividade de aprendizagem de um conjunto de rotas de tensão, de acordo com a curvatura local, ajustando automaticamente o seu tempo e direção.
 
 ```mermaid
 graph TD
-    subgraph "Gradient Descent"
-        GD1["Start"] --> GD2["Step 1"]
-        GD2 --> GD3["Step 2"]
+    subgraph "梯度下降"
+        GD1["起点"] --> GD2["第 1 步"]
+        GD2 --> GD3["第 2 步"]
         GD3 --> GD4["..."]
-        GD4 --> GD5["Step ~500: Converged"]
-        GD_note["Follows gradient blindly — many small steps"]
+        GD4 --> GD5["约第 500 步：收敛"]
+        GD_note["盲目沿梯度前进，需要许多小步"]
     end
-    subgraph "Newton's Method"
-        NM1["Start"] --> NM2["Step 1"]
+    subgraph "牛顿法"
+        NM1["起点"] --> NM2["第 1 步"]
         NM2 --> NM3["..."]
-        NM3 --> NM4["Step ~5: Converged"]
-        NM_note["Uses curvature for optimal steps"]
+        NM3 --> NM4["约第 5 步：收敛"]
+        NM_note["利用曲率选择最优步长"]
     end
 ```
 
-Benefícios:
-- Convergência quadrática próxima ao mínimo (quadrados de erro em cada passo)
-- Não há taxa de aprendizagem para sintonizar
-- Invariante de escala (funciona independentemente de como você parâmetre o problema)
+优点:
+- Em segundo recebimento próximo ao mínimo, cada passo de erro é transformado em quadrado.
+- Não precisa de um ritmo de aprendizagem
+- A medida não muda, qualquer que seja o problema de parametrização são adequados
 
-Desvantagens:
-- O cálculo do Hessian custa O  n^2) memória e O  n^3) para inverter
-- Para uma rede neural com 1 milhão de pesos, isto é, 10^12 entradas e 10^18 operações
-- Não prático para aprendizagem profunda
+缺点:
+- 計算海森矩阵需要 $O(n^2)$Inserção, procura contra custo$O(n^3)$
+- Para possuir um milhão de poderes de rede neuronal, isso significa$10^{12}$个元素与                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $10^{18}$Próximo
+- Não é prático para o aprendizado de profundidade
 
-### Optimização limitada
+### 约束优化(Optimização limitada)
 
-Optimização sem restrições: minimizar f ((x) sobre todos os x.
-Otimizamento restrito: minimizar f ((x) sujeito a restrições.
+Não há restrições.$x$Minimizar$f(x)$- Não.
+约束优化: Minimizar no pressuposto de satisfazer o seu$f(x)$- Não.
 
-Os problemas reais têm limitações. Você quer minimizar os custos, mas o seu orçamento é limitado. Você quer minimizar os erros, mas a sua complexidade do modelo é limitada.
+ Problemas reais têm limitações.  Você quer minimizar custos, mas orçamento limitado;  Você quer minimizar erros, mas a complexidade do modelo tem limites.
 
 ```mermaid
 graph LR
-    subgraph "Unconstrained"
-        U1["Loss function"] --> U2["Free minimum: lowest point of the loss surface"]
+    subgraph "无约束"
+        U1["损失函数"] --> U2["无约束最小值：损失曲面的最低点"]
     end
-    subgraph "Constrained"
-        C1["Loss function"] --> C2["Constrained minimum: lowest point within the feasible region"]
-        C3["Constraint boundary limits the search space"]
+    subgraph "有约束"
+        C1["损失函数"] --> C2["约束最小值：可行域中的最低点"]
+        C3["约束边界限制搜索空间"]
     end
 ```
 
-### Multiplicadores de lagrança
+### 拉格朗日乘子 (multiplicadores de largura)
 
-O método dos multiplicadores de Lagrange converte um problema restrito em um sem restrições.
+拉格朗日乘子法 (Lagrange Multiplicators) vai ter problemas de restrição transformado em problemas de restrição não.
 
-Problema: minimizar f ((x) sujeito a g ((x) = 0.
+问题: em $g(x) = 0$O que é que é isso?$f(x)$- Não.
 
-Solução: introduzir uma nova variável (o lambda do multiplicador de Lagrange) e resolver o problema sem restrições:
+解法: Introdução à nova variação,即拉格朗日乘子 $\lambda$,Problema de soltura:
 
-```
-L(x, lambda) = f(x) + lambda * g(x)
-```
-
-Na solução, o gradiente de L é zero:
-
-```
-dL/dx = df/dx + lambda * dg/dx = 0
-dL/dlambda = g(x) = 0
+```math
+L(x, \lambda) = f(x) + \lambda g(x)
 ```
 
-Intuição geométrica: no mínimo restrito, o gradiente de f deve ser paralelo ao gradiente da restrição g. Se não forem paralelas, você pode se mover ao longo da superfície da restrição e reduzir f ainda mais.
+Em um lugar,$L$É um nível de 0:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial x} &= \frac{\partial f}{\partial x} + \lambda \frac{\partial g}{\partial x} = 0 \\
+\frac{\partial L}{\partial \lambda} &= g(x) = 0
+\end{aligned}
+```
+
+几何直觉: em um valor mínimo de um conjunto,$f$A escala deve estar ligada à$g$Se não for, podemos mover-nos ao longo do limite, reduzindo ainda mais.$f$- Não.
 
 ```mermaid
 graph LR
-    A["Contours of f(x,y): concentric ellipses"] --- S["Solution point"]
-    B["Constraint curve g(x,y) = 0"] --- S
-    S --- C["At the solution, gradient of f is parallel to gradient of g"]
+    A["f(x,y) 的等高线：同心椭圆"] --- S["解所在的点"]
+    B["约束曲线 g(x,y) = 0"] --- S
+    S --- C["在解处，f 的梯度与 g 的梯度平行"]
 ```
 
-Exemplo: minimizar f ((x,y) = x^2 + y^2 sujeito a x + y = 1.
+exemplo: em$x + y = 1$É um problema.$f(x,y) = x^2 + y^2$- Não.
 
-```
-L = x^2 + y^2 + lambda(x + y - 1)
-
-dL/dx = 2x + lambda = 0  =>  x = -lambda/2
-dL/dy = 2y + lambda = 0  =>  y = -lambda/2
-dL/dlambda = x + y - 1 = 0
-
-From first two: x = y
-Substituting: 2x = 1, so x = y = 0.5, lambda = -1
-```
-
-O ponto mais próximo da linha x + y = 1 à origem é (0,5, 0,5).
-
-### Condições da KKT
-
-As condições Karush-Kuhn-Tucker estendem os multiplicadores de Lagrange a restrições de desigualdade.
-
-Problema: minimizar f  x) sujeito a g  i  x) <= 0 para i = 1, ..., m.
-
-As condições de KKT (necessárias para a otimização):
-
-```
-1. Stationarity:    df/dx + sum(lambda_i * dg_i/dx) = 0
-2. Primal feasibility:  g_i(x) <= 0  for all i
-3. Dual feasibility:    lambda_i >= 0  for all i
-4. Complementary slackness:  lambda_i * g_i(x) = 0  for all i
+```math
+\begin{aligned}
+L &= x^2 + y^2 + \lambda(x + y - 1) \\[4pt]
+\frac{\partial L}{\partial x} &= 2x + \lambda = 0 \implies x = -\lambda/2 \\
+\frac{\partial L}{\partial y} &= 2y + \lambda = 0 \implies y = -\lambda/2 \\
+\frac{\partial L}{\partial \lambda} &= x + y - 1 = 0 \\[4pt]
+&\text{From first two: } x = y \\
+&\text{Substituting: } 2x = 1, \text{ so } x = y = 0.5, \ \lambda = -1
+\end{aligned}
 ```
 
-A lenteza complementar é a principal noção: ou a restrição é ativa (g_i = 0, a solução fica na fronteira) ou o multiplicador é zero (a restrição não importa).
+Direct Line$x + y = 1$A distância do ponto de origem é o ponto mais próximo.$(0.5, 0.5)$- Não.
 
-As condições KKT são fundamentais para os SVM. Os vetores de apoio são os pontos de dados onde a restrição é ativa (lambda > 0).
+### KKT 条件(Condições KKT)
 
-### Regularização como otimização limitada
+卡鲁什库恩塔克条件(Karush-Kuhn-Tucker Conditions,KKT) vai se prolongar em dias de viagem
 
-A regularização L1 e L2 não são truques arbitrários, são problemas de otimização limitada disfarçados.
+问题: em $g_i(x) \le 0$- Não.$i = 1, \ldots, m$O que é que é isso?$f(x)$- Não.
 
-**L2 regularization (Ridge):**
+KKT 条件(最优性的必要条件):
 
-```
-minimize  Loss(w)  subject to  ||w||^2 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||^2
-```
-
-A restrição de desvio em desvio <= t define uma bola (círculo em 2D, esfera 3D).
-
-**L1 regularization (LASSO):**
-
-```
-minimize  Loss(w)  subject to  ||w||_1 <= t
-
-Equivalent unconstrained form:
-minimize  Loss(w) + lambda * ||w||_1
+```math
+\begin{aligned}
+&\text{1. Stationarity:} && \frac{\partial f}{\partial x} + \sum_i \lambda_i \frac{\partial g_i}{\partial x} = 0 \\
+&\text{2. Primal feasibility:} && g_i(x) \le 0 \quad \text{for all } i \\
+&\text{3. Dual feasibility:} && \lambda_i \ge 0 \quad \text{for all } i \\
+&\text{4. Complementary slackness:} && \lambda_i \, g_i(x) = 0 \quad \text{for all } i
+\end{aligned}
 ```
 
-A restrição de que não é necessário <= t define um diamante (quadrado rotativo em 2D).
+关键是互补松(Complementary Slackness): 要么约束处于激活状态($g_i = 0$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,$\lambda = 0$- Não.
 
-| Property | L2 constraint (circle) | L1 constraint (diamond) |
+KKT 条件是SVM's核心──支持向量就是约束被激活$\lambda > 0$O que é o problema?$\lambda = 0$, não afetam as fronteiras de decisão.
+
+### 将正则化视为约束优化 (Regularizar como otimização limitada)
+
+L1 e L2 não são pequenas técnicas arbitrárias, elas são uma forma de mudança de forma de problema de otimização de restrições.
+
+**L2 正则化（岭回归，Ridge）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert^2 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert^2
+\end{aligned}
+```
+
+约束 $\lVert w \rVert^2 \le t$定義一球,二维为圆,三维为球体──解位于损失等高线第一次接触该球的位置──
+
+**L1 正则化（LASSO）：**
+
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert_1 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert_1
+\end{aligned}
+```
+
+约束 $\lVert w \rVert_1 \le t$定義一形,即二维中旋后的正方形── definição de uma forma, isto é, forma de um quadrado em segundo plano.
+
+| 性质 | L2 约束（圆） | L1 约束（菱形） |
 |---|---|---|
-| **Constraint shape** | Circle (sphere in higher dims) | Diamond (rotated square in 2D) |
-| **Where loss contour touches** | Smooth boundary — any point on the circle | Corner — aligned with an axis |
-| **Solution behavior** | Weights are small but nonzero | Some weights are exactly zero (sparse) |
-| **Result** | Weight shrinkage | Feature selection |
+| **约束形状** | 圆，高维为球 | 菱形，二维中旋转后的正方形 |
+| **损失等高线接触位置** | 光滑边界，圆上的任意一点 | 与坐标轴对齐的顶角 |
+| **解的行为** | 权重较小但不为零 | 部分权重恰好为零，即稀疏 |
+| **结果** | 权重收缩 | 特征选择 |
 
-Isso explica por que L1 produz modelos escassos (seleção de características) enquanto L2 apenas reduz os pesos. O diamante tem cantos alinhados com eixos. Os contornos de perda são mais propensos a tocar um canto, definindo um ou mais pesos exatamente a zero.
+Isso explica por que L1  produz um modelo raro, ou seja, seleção de características, enquanto L2 apenas reduz o peso.
 
-### Dualismo
+### (Dualidade)
 
-Cada problema de otimização restrita (o primário) tem um problema companheiro (o duplo). Para os problemas convexos, o primário e o duplo têm o mesmo valor ideal.
+Cada problema de limite de otimização (primário) tem um problema de resposta (dual) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de pontos) (quantidade de ponto) (quantidade de ponto) (quantidade de ponto) (quantidade de ponto) (quantidade de ponto) (quantidade de ponto)).
 
-A função dupla de Lagrange:
+拉格朗日对偶函数:
 
-```
-Primal: minimize f(x) subject to g(x) <= 0
-Lagrangian: L(x, lambda) = f(x) + lambda * g(x)
-Dual function: d(lambda) = min_x L(x, lambda)
-Dual problem: maximize d(lambda) subject to lambda >= 0
-```
-
-Por que a dualidade é importante:
-- O problema duplo é às vezes mais fácil de resolver do que o problema primário.
-- Os SVM são resolvidos em sua forma dupla, onde o problema depende de produtos de pontos entre pontos de dados (activação do truque do kernel)
-- O duplo fornece um limite inferior do óptimo primário, útil para verificar a qualidade da solução
-
-Para os SVM especificamente:
-
-```
-Primal: find w, b that maximize the margin 2/||w|| subject to
-        y_i(w^T x_i + b) >= 1 for all i
-
-Dual:   maximize sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
-        subject to alpha_i >= 0 and sum(alpha_i * y_i) = 0
-
-The dual only involves dot products x_i^T x_j.
-Replace x_i^T x_j with K(x_i, x_j) to get the kernel trick.
+```math
+\begin{aligned}
+&\text{Primal:} && \text{minimize } f(x) \text{ subject to } g(x) \le 0 \\
+&\text{Lagrangian:} && L(x, \lambda) = f(x) + \lambda g(x) \\
+&\text{Dual function:} && d(\lambda) = \min_x L(x, \lambda) \\
+&\text{Dual problem:} && \text{maximize } d(\lambda) \text{ subject to } \lambda \ge 0
+\end{aligned}
 ```
 
-### Por que o aprendizado profundo funciona apesar da não-convexidade
+Importância para o sexo:
+- Para problemas ocasionais, às vezes, é mais fácil de resolver do que o original.
+- SVM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+- Para o problema de par, dar o limite inferior do valor ideal original, ajuda a verificar a qualidade da solução.
 
-As funções de perda de rede neural são muito não convexas. Por todas as medidas clássicas, otimizá-las deve falhar. No entanto, a descida do gradiente estocástico encontra boas soluções de forma confiável. Vários fatores explicam isso.
+具体到 SVM:
 
-**Most local minima are good enough.**Em espaços de alta dimensão, pontos críticos aleatórios (onde o gradiente é zero) são em grande parte pontos de sela, não mínimos locais. Os poucos mínimos locais que existem tendem a ter valores de perda próximos ao mínimo global. Ficar preso em um mínimo local terrível é extremamente improvável quando o espaço de parâmetros tem milhões de dimensões.
+```
+原始问题： 寻找 w, b，使其 最大化 间隔 2/||w|| 满足约束
+        y_i(w^T x_i + b) >= 1 对所有 i
 
-**Saddle points, not local minima, are the real obstacle.**Em uma função com n parâmetros, um ponto de sela tem uma mistura de direções de curvatura positiva e negativa. Para um ponto crítico aleatório em dimensões altas, a probabilidade de todos os n valores próprios serem positivos (mínimo local) é aproximadamente 2 ^ - n. Quase todos os pontos críticos são pontos de sela.
+对偶问题：   最大化 sum(alpha_i) - 0.5 * sum_ij(alpha_i * alpha_j * y_i * y_j * x_i^T x_j)
+        满足约束 alpha_i >= 0 且 sum(alpha_i * y_i) = 0
 
-**Overparameterization smooths the landscape.**As redes com mais parâmetros do que os exemplos de treinamento têm superfícies de perda mais suaves e conectadas.
+对偶问题只涉及点积 x_i^T x_j。
+将 x_i^T x_j 替换为 K(x_i, x_j)，便得到核技巧。
+```
 
-**Loss landscape structure:**
+### A profundidade de aprendizagem porquê em condições não-convexitas ainda é válida
 
-| Property | Low-dimensional space | High-dimensional space |
+A função de perda de uma rede nervosa é altamente não-confusa. De acordo com vários padrões de medição clássicos, otimizá-las e deve-se falhar.
+
+**大多数局部最小值已经足够好。**Em alto espaço, os pontos de limite (ascendentes) são a maioria pontos, e não o mínimo local. O menor número de pontos de limite é o mínimo local, e sua perda é geralmente próxima ao mínimo local.
+
+**真正的障碍是鞍点，而不是局部最小值。**Em que está?$n$Em funções de 个参数, 点 simultaneamente tem curvatura positiva e curvatura negativa.$n$个特征值全部为正 (%) 局部最小值) 概率大约是 $2^{-n}$Quase todos os pontos clínicos são pontos, o ruído do SGD ajuda a escapar deles.
+
+**过参数化使地形更平滑。**参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,损曲面更平滑,连通性更好. 参数多于训练样本网络,更宽网络具有更少的不良局部最小值.
+
+**损失地形结构：**
+
+| 性质 | 低维空间 | 高维空间 |
 |---|---|---|
-| **Landscape** | Many isolated peaks and valleys | Smoothly connected valleys |
-| **Minima** | Many isolated local minima | Few bad local minima; most are near-optimal |
-| **Navigation** | Hard to find global minimum | Many paths lead to good solutions |
-| **Critical points** | Mix of local minima and saddle points | Overwhelmingly saddle points, not local minima |
+| **地形** | 许多孤立的峰谷 | 平滑相连的谷地 |
+| **最小值** | 许多孤立的局部最小值 | 很少有不良局部最小值，大多接近最优 |
+| **搜索** | 难以找到全局最小值 | 许多路径通向较好的解 |
+| **临界点** | 局部最小值与鞍点混合 | 绝大多数是鞍点，而非局部最小值 |
 
-**Stochastic noise acts as implicit regularization.**O SGD de mini-batch adiciona ruído que impede o estabelecimento em mínimos nítidos. mínimos nítidos superfiquem; mínimos planos generalizam. O ruído favorece a otimização em direção a regiões planas da paisagem de perda.
+**随机噪声起到隐式正则化作用。**O aumento de ruído pode impedir a optimização de permanecer no mínimo de ponta. O mínimo de ponta é fácil de adaptar, o mínimo de ponta ajuda a generalizar.
 
-### Métodos de segunda ordem na prática
+### 实践中的二阶方法 (Métodos de segunda ordem na prática)
 
-O método de Newton puro é impraticável para grandes modelos. Várias aproximações tornam a informação de segunda ordem útil.
+A prática de Newton não é adequada para modelos grandes, mas vários métodos similares podem tornar a informação de segunda fase disponível.
 
-**L-BFGS (Limited-memory BFGS):**Aproxima o Hessiano inverso usando as últimas diferenças de gradiente m. Requer memória O(mn em vez de O(n^2). Funciona bem para problemas com até ~ 10.000 parâmetros.
+**有限内存 BFGS（Limited-memory BFGS，L-BFGS）：**Usado recentemente $m$Segundo gradiente diferença aproximada do inverso da linha do mar.$O(n^2)$降为 $O(mn)$ Adaptado para um tamanho de parametros não superior a cerca de 10.000, usado para o aprendizado em máquinas clássicas, como logística regressiva, condições com o campo de acaso condicional, CRF), em vez de aprendizado em profundidade.
 
-**Natural gradient:**Utiliza a matriz de informação Fisher (esperado Hessian da probabilidade de log) em vez do Hessian padrão. Isso explica a geometria das distribuições de probabilidade. K-FAC (Curvatura aproximada de Cronécker-Fatorado) aproxima a matriz Fisher como um produto de Cronécker, tornando-a prática para redes neurais.
+**自然梯度（Natural Gradient）：**Utilize Feischer Information Matrix, opção de cálculo de números de probabilidades (Fisher Information Matrix, opção de cálculo de probabilidades) para substituir o padrão de cálculo de probabilidade, em função da distribuição geométrica.
 
-**Hessian-free optimization:**Utiliza gradiente conjugado para resolver Hx = g sem nunca formar H. Só requer produtos de vetor Hessiano, que podem ser calculados em tempo O ((n) através de diferenciação automática.
+**无海森矩阵优化（Hessian-free Optimization）：**Utilize                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            $Hx = g$,始终不显式构造 $H$                                                                                                                                                                                                                                                              $O(n)$タイム内計算──
 
-**Diagonal approximations:**O segundo momento de Adam é uma aproximação diagonal da diagonal de Hessian. AdaHessian estende isso usando elementos diagonais de Hessian reais através do estimador de Hutchinson.
+**对角近似（Diagonal Approximations）：**A segunda fase de Adão é a aproximação de um ângulo de uma linha de direção ao oceano. Ada Hessian  adiante através de Hutchinson  estimador usando elementos reais de direção ao oceano.
 
-| Method | Memory | Per-step cost | When to use |
+| 方法 | 内存 | 每步成本 | 适用场景 |
 |--------|--------|--------------|-------------|
-| Gradient descent | O(n) | O(n) | Baseline, large models |
-| Newton's method | O(n^2) | O(n^3) | Small convex problems |
-| L-BFGS | O(mn) | O(mn) | Medium convex problems |
-| Adam | O(n) | O(n) | Deep learning default |
-| K-FAC | O(n) | O(n) per layer | Research, large-batch training |
+| 梯度下降 | $O(n)$ | $O(n)$ | 基线方法、大型模型 |
+| 牛顿法 | $O(n^2)$ | $O(n^3)$ | 小型凸问题 |
+| L-BFGS | $O(mn)$ | $O(mn)$ | 中型凸问题 |
+| Adam | $O(n)$ | $O(n)$ | 深度学习默认选择 |
+| K-FAC | $O(n)$ | 每层 $O(n)$ | 研究、大批量训练 |
 
 ```figure
 convex-vs-nonconvex
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Verificador de convexidade
+### 第 1 步:凸性检查器(Passo 1: verificador de convexidade)
 
-Construir uma função que teste a convexidade empiricamente por meio de pontos de amostragem e verificação da definição.
+编写函数,通过采样点并检查凸性定义,对凸性进行经验检查──
 
 ```python
 import random
@@ -409,9 +418,9 @@ def check_convexity(f, dim, bounds=(-5, 5), samples=1000):
     return violations == 0, violations
 ```
 
-### Passo 2: Método de Newton para 2D
+### 第 2 步:二维牛顿法(Passo 2: Método de Newton para 2D)
 
-Implemente o método de Newton usando um Hessiano explícito.
+Utilizando a matriz de Newton, a velocidade de recepção é reduzida em relação à velocidade de declínio.
 
 ```python
 def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
@@ -438,9 +447,9 @@ def newtons_method(f, grad_f, hessian_f, x0, steps=50, tol=1e-12):
     return history
 ```
 
-### Passo 3: Solvente do multiplicador de lagrança
+### 第 3 步:拉格朗日乘子求解器(Passo 3: Solvente do multiplicador de lagranha)
 
-Resolver a otimização limitada usando a descida de gradiente no Lagrangiano.
+Para a redução da taxa de utilização da função de largura, procura solução do problema de otimização do conjunto.
 
 ```python
 def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
@@ -461,9 +470,9 @@ def lagrange_solve(f_grad, g_val, g_grad, x0, lr=0.01,
     return history
 ```
 
-### Passo 4: Comparar o primeiro e o segundo
+### 第 4 步: Comparar o primeiro e o segundo métodos (Etapho 4: Comparar o primeiro e o segundo)
 
-Execute a descida do gradiente e o método de Newton na mesma função quadrática.
+Em função secundária, a taxa de descenso e a lei de Newton, a taxa de receção de dados, são
 
 ```python
 def quadratic(x):
@@ -476,22 +485,22 @@ def quadratic_hessian(x):
     return [[10, 0], [0, 2]]
 ```
 
-O método de Newton converge em 1 passo (é exato para quadrática). A descida gradual levará centenas de passos porque os valores próprios do Hessiano diferem por um fator de 5, criando um vale alongado.
+A lei de Newton será recebida em 1 passo, pois é precisa para a segunda função. A redução da gradiência requer centenas de passos, pois o valor das características da matriz de Haisen diferem 5 vezes, formando um estreito vale.
 
-## Usá-lo
+## 实际应用(Use It)
 
-A análise da convexidade aplica-se directamente na escolha de modelos e solventes ML.
+选择机器学习模型和求解器时, pode ser aplicada diretamente à análise gráfica.
 
-Para problemas convexos (regressão logística, SVM, LASSO):
-- Utilize solventes dedicados (liblinear, CVXPY, scipy.optimize.minimize com method='L-BFGS-B')
-- Esperem uma solução global única
-- Os métodos de segunda ordem são práticos e rápidos
+对于凸问题(逻辑回归、SVM、LASSO):
+- Utilize especializado de busca, como liblinear, CVXPY, adoptação método = 'L-BFGS-B' de scipy.optimize.minimize
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 2o Caso de método prático e rápido
 
-Para problemas não convexos (redes neurais):
-- Utilize métodos de primeira ordem (SGD, Adam)
-- Aceitar que a solução depende da inicialização e aleatoriedade
-- Usar o excesso de parametrização, ruído e horários de taxa de aprendizagem como regularização implícita
-- Não perca tempo à procura do mínimo global.
+对于非凸问题 (→ " não-conhecido "):
+- Use a primeira fase método, como SGD、Adam
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Utilizando a parâmetrosidade, ruído e a regulação da taxa de aprendizagem como forma de normalização
+- Não perca tempo procurando o mínimo local, o mínimo local é o suficiente.
 
 ```python
 from scipy.optimize import minimize
@@ -504,7 +513,7 @@ result = minimize(
 )
 ```
 
-Para SVMs, a dupla formulação permite usar o truque do núcleo:
+Para o SVM, para a forma ocasional, você pode usar técnicas nucleares:
 
 ```python
 from sklearn.svm import SVC
@@ -514,42 +523,54 @@ svm.fit(X_train, y_train)
 print(f"Support vectors: {svm.n_support_}")
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Convexity gallery.**Teste estas funções para convexidade usando o comprovador: f(x) = x^4, f(x) = sin(x), f(x,y) = x^2 + y^2, f(x,y) = x*y, f(x) = max(x, 0). Explique por que cada resultado faz sentido.
+1. **凸性示例集。**Utilize checkchercher test:$f(x) = x^4$- Não.$f(x) = \sin(x)$- Não.$f(x,y) = x^2 + y^2$- Não.$f(x,y) = xy$- Não.$f(x) = \max(x, 0)$ Explique cada resultado porquê razoável
 
-2. **Newton vs gradient descent race.**Execute ambos os métodos em f ((x,y) = 50*x^2 + y^2 a partir do ponto de partida (10, 10). Quantas etapas cada um precisa para alcançar a perda < 1e-10? O que acontece com a descida de gradiente quando o número de condição (ratio do maior ao menor valor próprio hessiano) aumenta?
+2. **牛顿法与梯度下降竞速。**Desde o início$(10, 10)$- Não, não.$f(x,y) = 50x^2 + y^2$Como é que o aumento da taxa de descenso ocorre quando a taxa de descenso aumenta?
 
-3. **Lagrange multiplier geometry.**Minimizar f ((x,y) = (x-3) ^ 2 + (y-3) ^ 2 sujeito a x + 2y = 4. Verificar a solução verificando que o gradiente de f é paralelo ao gradiente de g na solução.
+3. **拉格朗日乘子的几何意义。**Em$x + 2y = 4$O que é que é isso?$f(x,y) = (x-3)^2 + (y-3)^2$ Inspecção de informações$f$                                                                                                                                                                                                                                                              $g$A escala é igual, para verificar os resultados.
 
-4. **Regularization constraint.**Implementar a otimização com restrição L1: minimizar (x-3)^2 + (y-2)^2 sujeito a ≠x ≠x ≠y ≠ <= 1. Mostre que a solução tem uma coordenada igual a zero (sparidade da restrição de diamante).
+4. **正则化约束。**实现 L1 约束优化:在 $\lvert x \rvert + \lvert y \rvert \le 1$Baixa-o ao mínimo .$(x-3)^2 + (y-2)^2$ demonstrar a solução de um sitã igual a zero, isto é, a rareza que traz um conjunto.
 
-5. **Hessian eigenvalue analysis.**Calcule o Hessiano da função Rosenbrock em (1,1) e em (-1,1). Calcule os valores próprios em ambos os pontos. O que os valores próprios lhe dizem sobre a curvatura no mínimo versus longe dele?
+5. **海森矩阵特征值分析。**计算 Rosenbrock 函数在 (1,1) 和 (-1,1) 处的海森矩阵,并计算两处的特征值――特征值揭示了最小值附近和远离最小值时曲率的区别?
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What it means |
+**练习 1。**Em funcionamento`check_convexity`Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo Previo$f''(x)$O símbolo, de forma tridimensional, é o valor das características da matriz do oceano.$f(x,y) = xy$, o valor de características da matriz de Haisen é de 1 e -1, portanto, o examinador deve relatar que não é uma função de contagem.
+
+**练习 2。**Utilização $f$O nível e a linha do mar`optimize_gd`和 `newtons_method` Newton's law para a função secundária apenas precisa de um passo para a solução.$50x^2$ existência, a taxa de aprendizagem deve ser menor que $2/100$, portanto $y$方向移动缓慢──改用 $100x^2$Repetido novamente:
+
+**练习 3。**取 $g(x,y) = x + 2y - 4$调用 `lagrange_solve`在解处检查 $x + 2y = 4$,并检查 $\nabla f = (2(x-3), 2(y-3))$Sim ou não ?$\nabla g = (1, 2)$De multiplicidade.
+
+**练习 4。**无约束最小值 (3, 2) 位于形外, portanto, a resposta está sobre suas fronteiras.$\lvert x \rvert + \lvert y \rvert \le 1$◊ Verificar se os resultados estão em conformidade com o seu significado.`demo_regularization_geometry`Comparado.
+
+**练习 5。**Em cada ponto de rodagem`rosenbrock_hessian`, e transmitirá os resultados .`hessian_eigenvalues_2d` Em (1, 1) dois valores de características são muito grandes e correctos, indicando que o vale é estreito numa direcção e plano numa outra.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 含义 |
 |------|---------------|
-| Convex set | A set where the line segment between any two points in the set stays inside the set |
-| Convex function | A function where the line between any two points on its graph lies above or on the graph. Equivalently, Hessian is positive semidefinite everywhere |
-| Local minimum | A point lower than all nearby points. For convex functions, every local minimum is the global minimum |
-| Global minimum | The lowest point of a function over its entire domain |
-| Hessian matrix | The matrix of all second partial derivatives. Encodes curvature information |
-| Positive semidefinite | A matrix whose eigenvalues are all non-negative. The multidimensional analogue of "second derivative >= 0" |
-| Condition number | Ratio of largest to smallest eigenvalue of the Hessian. High condition number means elongated valleys and slow gradient descent |
-| Newton's method | Second-order optimizer that uses the inverse Hessian to determine step direction and size. Quadratic convergence near the minimum |
-| Lagrange multiplier | A variable introduced to convert a constrained optimization problem into an unconstrained one |
-| KKT conditions | Necessary conditions for optimality with inequality constraints. Generalize Lagrange multipliers |
-| Complementary slackness | At the solution, either a constraint is active or its multiplier is zero. Never both nonzero |
-| Duality | Every constrained problem has a companion dual problem. For convex problems, both have the same optimal value |
-| Strong duality | Primal and dual optimal values are equal. Holds for convex problems satisfying Slater's condition |
-| L-BFGS | Approximate second-order method that stores the last m gradient differences instead of the full Hessian |
-| Saddle point | A point where the gradient is zero but it is a minimum in some directions and a maximum in others |
-| Overparameterization | Using more parameters than training examples. Smooths the loss landscape and reduces bad local minima |
+| 凸集（Convex Set） | 集合内任意两点间的线段都留在集合内 |
+| 凸函数（Convex Function） | 图像上任意两点的连线位于图像上方或与之重合；等价地，海森矩阵处处半正定 |
+| 局部最小值（Local Minimum） | 比所有邻近点更低的点。对于凸函数，每个局部最小值都是全局最小值 |
+| 全局最小值（Global Minimum） | 函数在整个定义域上的最低点 |
+| 海森矩阵（Hessian Matrix） | 所有二阶偏导数组成的矩阵，编码曲率信息 |
+| 半正定（Positive Semidefinite） | 矩阵的所有特征值均非负，是“二阶导数 >= 0”的多维对应概念 |
+| 条件数（Condition Number） | 海森矩阵最大与最小特征值之比。条件数大意味着谷地狭长、梯度下降缓慢 |
+| 牛顿法（Newton's Method） | 使用海森矩阵的逆确定步长和方向的二阶优化器，在最小值附近二次收敛 |
+| 拉格朗日乘子（Lagrange Multiplier） | 为将约束优化转化为无约束优化而引入的变量 |
+| KKT 条件（KKT Conditions） | 不等式约束下最优性的必要条件，是拉格朗日乘子的推广 |
+| 互补松弛（Complementary Slackness） | 在解处，要么约束激活，要么其乘子为零；两者绝不同时非零 |
+| 对偶性（Duality） | 每个约束问题都有对应的对偶问题。对于凸问题，两者最优值相同 |
+| 强对偶性（Strong Duality） | 原始与对偶最优值相等，对满足 Slater 条件的凸问题成立 |
+| L-BFGS | 近似二阶方法，存储最近 $m$ 次梯度差，而非完整海森矩阵 |
+| 鞍点（Saddle Point） | 梯度为零，但在某些方向为最小值、其他方向为最大值的点 |
+| 过参数化（Overparameterization） | 参数数量多于训练样本，使损失地形平滑并减少不良局部最小值 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Boyd & Vandenberghe: Convex Optimization](https://web.stanford.edu/~boyd/cvxbook/)- o livro-texto padrão, disponível gratuitamente na Internet
-- [Bottou, Curtis, Nocedal: Optimization Methods for Large-Scale Machine Learning (2018)](https://arxiv.org/abs/1606.04838)- ponte teoria da otimização convexa e prática de aprendizagem profunda
-- [Choromanska et al.: The Loss Surfaces of Multilayer Networks (2015)](https://arxiv.org/abs/1412.0233)- porque as redes neurais não convexas não são tão ruins como parecem
-- [Nocedal & Wright: Numerical Optimization](https://link.springer.com/book/10.1007/978-0-387-40065-5)- referência abrangente do método de Newton, L-BFGS, e otimização limitada
+- [Boyd 与 Vandenberghe：凸优化（Convex Optimization）](https://web.stanford.edu/~boyd/cvxbook/)O texto é publicado em inglês.
+- [Bottou、Curtis、Nocedal：大规模机器学习的优化方法（Optimization Methods for Large-Scale Machine Learning，2018）](https://arxiv.org/abs/1606.04838)O que é o "conjunto" entre a teoria da "conjunto" e a prática do "aprendizagem profunda"
+- [Choromanska 等：多层网络的损失曲面（The Loss Surfaces of Multilayer Networks，2015）](https://arxiv.org/abs/1412.0233)Explicação: Não-campa de Neuro-Network
+- [Nocedal 与 Wright：数值优化（Numerical Optimization）](https://link.springer.com/book/10.1007/978-0-387-40065-5)O estudo foi realizado em uma área de investigação e investigação.

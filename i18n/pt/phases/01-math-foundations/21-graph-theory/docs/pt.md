@@ -1,223 +1,222 @@
-# Teoria do gráfico para aprendizado de máquina
+# 机器学习图论(Teoria de gráficos para aprendizado de máquina)
 
-> Os gráficos são a estrutura de dados das relações. Se os dados têm conexões, você precisa de teoria de gráficos.
+> 图是表示关系的数据结构. Se os dados existem relações conectadas, é necessário um quadro.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-03 (linear algebra, matrices)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–03 课（线性代数、矩阵）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construir uma classe de gráfico com representações de matriz/lista adjacentes e implementar transmissões BFS e DFS
-- Compute o gráfico Laplacian e use seus próprios valores para detectar componentes conectados e nós do cluster
-- Implementar uma rodada de mensagem de estilo GNN passando como uma matriz de adjacência normalizada multiplicação
-- Aplicar agrupamento espectral para particionar um gráfico usando o vetor Fiedler
+- Construir apoiar quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros de quadros
+- 计算图拉普拉斯矩阵, usando seu valor de característica de teste de ligação divisão e de concentração de pontos
+- A transmissão de mensagens GNN de um ciclo será implementada em modo de reintegração da matriz vizinha multiplicada
+-  aplicar a seleção de dados, usando Fiedler
 
-## O problema
+## 问题背景 (O problema)
 
-Redes sociais, moléculas, bases de conhecimento, redes de citações, mapas de estrada - são todos gráficos. A ML tradicional trata os dados como tabelas planas. Cada linha é independente. Cada característica é uma coluna. Mas quando a estrutura das conexões importa, as tabelas falham.
+社交网络、分子、知識库、引用网络、路线图,全都是图──传统机器学习 (Machine Learning,ML) considera os dados como uma forma plana, cada linha independente de si mesma, cada característica ocupando uma linha── mas quando a estrutura de ligação em si é importante, a forma já não é suficiente──
 
-Considerem uma rede social. Você quer prever que produto um usuário vai comprar. Seu histórico de compra importa. Mas o histórico de compra de seus amigos importa mais. As conexões carregam sinal.
+Em redes sociais, por exemplo, você quer prever o que os usuários vão comprar. O histórico de compra dos usuários é importante, mas o histórico de compra dos amigos pode ser mais importante.
 
-Ou, se pensarmos numa molécula, queremos prever se ela se liga a uma proteína. Os átomos são importantes, mas o que realmente importa é como os átomos estão ligados uns aos outros. A estrutura é os dados.
+Reveja moléculas: Você quer prever se ela vai se unir com proteínas.
 
-Graph Neural Networks (GNNs) são a área de mais rápido crescimento na aprendizagem profunda. Eles impulsionam a descoberta de drogas, recomendação social, detecção de fraude e raciocínio gráfico de conhecimento.
+图神经网络 (GNN) é o campo de crescimento mais rápido do aprendizado profundo, que ajuda a descobrir drogas, recomendações sociais, exames fraudulentos e teorias de esquemas de conhecimento.
 
 Precisas de quatro coisas:
-1. Uma maneira de representar gráficos como matrizes (para que você possa multiplicá-los)
-2. Algoritmos de travessia para explorar a estrutura do gráfico
-3. O Laplacian - a matriz mais importante na teoria dos gráficos espectrais
-4. Passagem de mensagens - a operação que faz com que GNNs funcionem
+1. Usar o método de representação de matrizes, para realizar a multiplicação de matrizes
+2. Explorar o algoritmo de estrutura
+3. 拉普拉斯矩阵, é a mais importante das matrizes do esquema
+4. 消息传递, mesmo GNN 运转的操作
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Gráficos: nós e bordas
+### 图:节点与边(Grafos: nós e bordes)
 
-Um gráfico G = (V, E) consiste em vértices (nodos) V e bordas E. Cada bordo conecta dois nós.
+图(grafo)$G = (V, E)$由顶点(节点,Vertices/Nodes)$V$E o que é que eu faço?$E$组成, cada linha está ligada a dois pontos.
 
-**Directed vs undirected.**Em um gráfico não direcionado, o limite (u, v) significa que u se conecta a v E v se conecta a u. Em um gráfico direcionado (digrafo), o limite (u, v) significa que u aponta para v, mas não necessariamente o contrário.
+**有向与无向。**Em gráfico não direcionado$(u, v)$Indicar$u$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $v$, ao mesmo tempo $v$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $u$△ em direção a gráfico, gráfico)$(u, v)$Indicar$u$Indicador$v$Mas a relação contrária não é necessariamente estabelecida.
 
-**Weighted vs unweighted.**Em um gráfico não ponderado, existem bordas ou não. Em um gráfico ponderado, cada bordas tem um peso numérico - uma distância, um custo, uma força.
+**加权与无权。**无权图 ({{compartilha de peso}}) em gráfico não ponderado) é um dos dois estados que existe ou não existe.
 
-| Graph type | Example |
+| 图类型 | 示例 |
 |-----------|---------|
-| Undirected, unweighted | Facebook friendship network |
-| Directed, unweighted | Twitter follow network |
-| Undirected, weighted | Road map (distances) |
-| Directed, weighted | Web page links (PageRank scores) |
+| 无向、无权 | Facebook 好友网络 |
+| 有向、无权 | Twitter 关注网络 |
+| 无向、加权 | 路线图，权重为距离 |
+| 有向、加权 | 网页链接，权重为 PageRank 分数 |
 
 ### A Matriz de Adjacência
 
-A matriz de adjacência A é a representação do núcleo. Para um gráfico com n nós:
+邻接矩阵(Matrix de Adjacencia)$A$É o núcleo do expressão.$n$个节点的图:
+
+```math
+A[i][j] = \begin{cases} 1 & \text{if there is an edge from node } i \text{ to node } j \\ 0 & \text{otherwise} \end{cases}
+```
+
+Não tem sentido.$A$Em nome de:$A[i][j] = A[j][i]$❖加权图中,$A[i][j]$= 边 $(i, j)$O peso do poder.
+
+**示例：三角形。**
 
 ```
-A[i][j] = 1    if there is an edge from node i to node j
-A[i][j] = 0    otherwise
-```
-
-Para gráficos não direcionados, A é simétrico: A[i][j] = A[j][i]. Para gráficos ponderados, A[i][j] = peso da borda (i, j).
-
-**Example -- a triangle:**
-
-```
-Nodes: 0, 1, 2
-Edges: (0,1), (1,2), (0,2)
+节点： 0, 1, 2
+边： (0,1), (1,2), (0,2)
 
 A = [[0, 1, 1],
      [1, 0, 1],
      [1, 1, 0]]
 ```
 
-A matriz de adjacência é a entrada para cada GNN. As operações de matriz em A correspondem às operações no gráfico.
+A matriz vizinha é cada entrada de GNN.$A$de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um quadrado de um
 
-### Graduação
+### 度(Degrado)
 
-O grau de um nó é o número de bordas conectadas a ele. Para gráficos direcionados, você tem grau (edges entering) e grau (edges going out).
+节点的度(Degree) é o número de bordes conectados com ele.
 
-A matriz de graus D é diagonal:
+度矩阵(Degrado Matrix)$D$É contra o lado:
 
+```math
+\begin{aligned}
+D[i][i] &= \text{degree of node } i \\
+D[i][j] &= 0 \quad \text{for } i \ne j
+\end{aligned}
 ```
-D[i][i] = degree of node i
-D[i][j] = 0    for i != j
-```
 
-Para o exemplo triangular: D = diag(2, 2, 2) porque cada nó se conecta a outros dois.
+对于三角形示例,$D = \mathop{\mathrm{diag}}(2, 2, 2)$Porque cada ponto está ligado a outros dois.
 
-Graus diz-lhe sobre a importância do nó. Graus alto = nó de hub. A distribuição de graus de uma rede revela sua estrutura. Redes sociais seguem leis de potência (poucos hubs, muitos nós de folha). Graus aleatórios têm graus distribuídos por Poisson.
+度反映节点重要性──度高意味着枢纽节点(Hub Node)──度分布网络的分布揭示其结构: rede social segue 律, uma pequena quantidade de núcleos em massa;随机图的度则呈泊松分布──
 
 ### BFS e DFS
 
-Os dois algoritmos fundamentais de travesso de gráficos.
+É um dos dois tipos básicos de algoritmos, que todos precisam ser conhecidos.
 
-**Breadth-First Search (BFS):**Explore todos os vizinhos primeiro, depois os vizinhos dos vizinhos.
-
-```
-BFS from node 0:
-  Visit 0
-  Queue: [1, 2]        (neighbors of 0)
-  Visit 1
-  Queue: [2, 3]        (add neighbors of 1)
-  Visit 2
-  Queue: [3]           (neighbors of 2 already visited)
-  Visit 3
-  Queue: []            (done)
-```
-
-O BFS encontra os caminhos mais curtos em gráficos não ponderados. A distância do início a qualquer nó é igual ao nível BFS no qual esse nó é descoberto pela primeira vez.
-
-**Depth-First Search (DFS):**- Vai o mais fundo possível antes de voltar atrás.
+**广度优先搜索（Breadth-First Search，BFS）：**Primeiro explorar todos os vizinhos, novo explorar vizinhos de vizinhos.
 
 ```
-DFS from node 0:
-  Visit 0
-  Stack: [1, 2]        (neighbors of 0)
-  Visit 2               (pop from stack)
-  Stack: [1, 3]         (add neighbors of 2)
-  Visit 3               (pop from stack)
-  Stack: [1]
-  Visit 1               (pop from stack)
-  Stack: []             (done)
+从节点 0 开始 BFS：
+  访问 0
+  队列： [1, 2]        (0 的邻居)
+  访问 1
+  队列： [2, 3]        (加入 1 的邻居)
+  访问 2
+  队列： [3]           (2 的邻居已经访问)
+  访问 3
+  队列： []            (完成)
 ```
 
-O DFS é útil para:
-- Encontrar componentes conectados (exercer DFS a partir de nós não visitados)
-- Detecção de ciclo (borda traseira na árvore DFS)
-- Classificação topológica (ordem de finalização inversa do DFS)
+BFS encontra o caminho mais curto do gráfico sem direitos. A distância do ponto de partida para o ponto de partida é igual ao número de camadas que o BFS encontra pela primeira vez no ponto.
 
-| Algorithm | Data structure | Finds | Use case |
+**深度优先搜索（Depth-First Search，DFS）：**尽可能深入,再回溯──使用后进先出(Last In, First Out,LIFO) 或递归──
+
+```
+从节点 0 开始 DFS：
+  访问 0
+  栈： [1, 2]        (0 的邻居)
+  访问 2               (出栈)
+  栈： [1, 3]         (加入 2 的邻居)
+  访问 3               (出栈)
+  栈： [1]
+  访问 1               (出栈)
+  栈： []             (完成)
+```
+
+DFS pode ser utilizado:
+- 寻找连通分量,从未访问节点开始运行 DFS
+- 环检测,检查 DFS 树中的回边
+- 拓排序,反转 DFS 完成顺序
+
+| 算法 | 数据结构 | 可找到 | 使用场景 |
 |-----------|---------------|-------|----------|
-| BFS | Queue | Shortest paths | Social network distance, knowledge graph traversal |
-| DFS | Stack | Components, cycles | Connectivity, topological sort |
+| BFS | 队列 | 最短路径 | 社交网络距离、知识图谱遍历 |
+| DFS | 栈 | 分量、环 | 连通性、拓扑排序 |
 
-### O gráfico laplaciano
+### O gráfico laplaciano)
 
-L = D - A. A matriz mais importante na teoria dos gráficos espectrais.
+$L = D - A$这是谱图论                                                                                                                                                                                                                                                            
 
-Para o triângulo:
+对于三角形:
 
-```
-D = [[2, 0, 0],    A = [[0, 1, 1],    L = [[2, -1, -1],
-     [0, 2, 0],         [1, 0, 1],         [-1, 2, -1],
-     [0, 0, 2]]         [1, 1, 0]]         [-1, -1,  2]]
+```math
+D = \begin{bmatrix} 2 & 0 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{bmatrix} \qquad A = \begin{bmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix} \qquad L = \begin{bmatrix} 2 & -1 & -1 \\ -1 & 2 & -1 \\ -1 & -1 & 2 \end{bmatrix}
 ```
 
-O Laplaciano tem propriedades notáveis:
+A rotina de rapra é de grande importância:
 
-1. **L is positive semi-definite.**Todos os valores próprios são >= 0.
+1. **$L$ 是半正定的（Positive Semidefinite）。**Todas as características$\ge 0$- Não.
 
-2. **The number of zero eigenvalues equals the number of connected components.**Um gráfico conectado tem exatamente um valor próprio zero. Um gráfico com 3 componentes desconectados tem três valores próprios zero.
+2. **零特征值的数量等于连通分量数。**连通图恰好有一个零特征值; contém 3 互连通分数图有三个零特征值.
 
-3. **The smallest non-zero eigenvalue (Fiedler value) measures connectivity.**Um grande valor Fiedler significa que o gráfico está bem conectado. Um pequeno valor Fiedler significa que o gráfico tem um ponto fraco - um gargalo de engarrafamento.
+3. **最小非零特征值（Fiedler 值）衡量连通性。**O valor fiedler 大 significa que está ligado, o valor menor significa que há fraquezas, isto é, que há uma grande quantidade de substâncias.
 
-4. **The eigenvector of the Fiedler value (Fiedler vector) reveals the best split.**Os nós com valores positivos vão para um grupo, os nós com valores negativos vão para o outro.
+4. **Fiedler 值对应的特征向量（Fiedler 向量）揭示最佳划分。**Por isso, a distribuição de dados é feita em grupos de dados.
 
 ```mermaid
 graph TD
-    subgraph "Graph to Matrices"
-        G["Graph G"] --> A["Adjacency Matrix A"]
-        G --> D["Degree Matrix D"]
-        A --> L["Laplacian L = D - A"]
+    subgraph "从图到矩阵"
+        G["图 G"] --> A["邻接矩阵 A"]
+        G --> D["度矩阵 D"]
+        A --> L["拉普拉斯矩阵 L = D - A"]
         D --> L
     end
-    subgraph "Spectral Analysis"
-        L --> E["Eigenvalues of L"]
-        L --> V["Eigenvectors of L"]
-        E --> C["Connected components (zeros)"]
-        E --> F["Connectivity (Fiedler value)"]
-        V --> S["Spectral clustering"]
+    subgraph "谱分析"
+        L --> E["L 的特征值"]
+        L --> V["L 的特征向量"]
+        E --> C["连通分量（零特征值）"]
+        E --> F["连通性（Fiedler 值）"]
+        V --> S["谱聚类"]
     end
 ```
 
-### Propriedades Espectrais
+### 谱性质(Propriedades Espectrais)
 
-Os valores próprios da matriz adjacente e do laplaciano revelam propriedades estruturais sem qualquer travessia.
+O valor das características da matriz vizinha e da matriz de rapra não precisa ser revelado para revelar a natureza estrutural.
 
-**Spectral clustering**funciona assim:
-1. Calcule o Laplacian L
-2. Encontre os k menores vetores próprios de L (salte o primeiro, que é todos-one para gráficos conectados)
-3. Use esses vetores próprios como novas coordenadas para cada nó
-4. Execute k-media nessas coordenadas
+**谱聚类**Os processos são os seguintes:
+1. 计算拉普拉斯矩阵 $L$
+2. 寻找 $L$de $k$个最小特征值对应的特征向量,跳过第一,连通图中它是全1向量
+3. Colocar estas características como um novo ponto de referência para cada ponto
+4. Em estas praças .$k$- significa 聚类
 
-Os próprios vetores de L codificam as funções "mais suaves" no gráfico. Os nós que estão bem conectados obtêm valores próprios semelhantes. Os nós separados por um gargalo de engarrafamento obtêm valores diferentes. Os próprios vetores naturalmente separam aglomerados.
+- Porquê?$L$Funções de um nó de ligação estreita obtêm valores de um nó de características mais próximos, sendo os nós separados por botelhas obtêm valores diferentes, de modo que os pontos de características se separam naturalmente.
 
-**Random walk connection.**O laplaciano normalizado se relaciona com caminhadas aleatórias no gráfico. A distribuição estática de uma caminhada aleatória é proporcional ao grau de nó. O tempo de mistura (a rapidez com que a caminhada converge) depende da lacuna espectral.
+**与随机游走的联系。**归一化拉普拉斯矩阵与图上的随机游走 (随机游走) 关于──随机游走的平稳分布与节点度成正比;混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间── 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间 混合时间  混合时间 混合时间  混合时间  混合时间  混合时间   混合时间   混合时间                                                                                                                                                                                                                                                                                        
 
-### Mensagem de passagem
+### 消息传递(Messagem Passando)
 
-A operação central das redes neurais gráficas. Cada nó coleta mensagens de seus vizinhos, as agrega e atualiza seu próprio estado.
+É o núcleo da operação da rede: cada ponto recolhe informações dos vizinhos, depois de se reunir e atualizar o seu estado.
 
-```
-h_v^(k+1) = UPDATE(h_v^(k), AGGREGATE({h_u^(k) : u in neighbors(v)}))
-```
-
-Na forma mais simples, AGGREGATE = média e UPDATE = transformação linear + ativação:
-
-```
-h_v^(k+1) = sigma(W * mean({h_u^(k) : u in neighbors(v)}))
+```math
+h_v^{(k+1)} = \text{UPDATE}\left(h_v^{(k)}, \text{AGGREGATE}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
 
-Esta é a multiplicação de matriz disfarçada. Se H é a matriz de todas as características do nó e A é a matriz adjacente:
+最简单的形式中,AGGREGATE = 平均值,UPDATE = 线性变换 + 激活:
 
+```math
+h_v^{(k+1)} = \sigma\left(W \cdot \text{mean}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
-H^(k+1) = sigma(A_norm * H^(k) * W)
+
+É, em essência, uma forma de quadrado.$H$É uma matriz composta por todos os elementos,$A$É vizinho.
+
+```math
+H^{(k+1)} = \sigma\left(A_{\text{norm}} H^{(k)} W\right)
 ```
 
-onde A_norm é a matriz de adjacência normalizada (cada linha soma a 1).
+Entre eles $A_{\text{norm}}$É um conjunto de matrizes vizinhas, por linha de elementos e por 1.
 
-Uma rodada de mensagem permite que cada nó "veja" seus vizinhos imediatos. Duas rodadas permitem que veja vizinhos de vizinhos.
+Uma rodada de mensagem faz com que cada ponto veja o vizinho direto, duas rodadas faz com que veja o vizinho do vizinho,$K$轮则给每个节点提供 $K$跳邻域内信息──
 
 ```mermaid
 graph LR
-    subgraph "Round 0"
-        A0["Node A: [1,0]"]
-        B0["Node B: [0,1]"]
-        C0["Node C: [1,1]"]
+    subgraph "第 0 轮"
+        A0["节点 A： [1,0]"]
+        B0["节点 B： [0,1]"]
+        C0["节点 C： [1,1]"]
     end
-    subgraph "Round 1 (aggregate neighbors)"
-        A1["Node A: avg(B,C) = [0.5, 1.0]"]
-        B1["Node B: avg(A,C) = [1.0, 0.5]"]
-        C1["Node C: avg(A,B) = [0.5, 0.5]"]
+    subgraph "第 1 轮（聚合邻居）"
+        A1["节点 A： avg(B,C) = [0.5, 1.0]"]
+        B1["节点 B： avg(A,C) = [1.0, 0.5]"]
+        C1["节点 C： avg(A,B) = [0.5, 0.5]"]
     end
     A0 --> A1
     B0 --> A1
@@ -228,26 +227,26 @@ graph LR
     B0 --> C1
 ```
 
-### Conceptos e aplicações de ML
+### 概念与机器学习应用 (Conceptos e Aplicações do ML)
 
-| Concept | ML Application |
+| 概念 | 机器学习应用 |
 |---------|---------------|
-| Adjacency matrix | GNN input representation |
-| Graph Laplacian | Spectral clustering, community detection |
-| BFS/DFS | Knowledge graph traversal, path finding |
-| Degree distribution | Node importance, feature engineering |
-| Message passing | GNN layers (GCN, GAT, GraphSAGE) |
-| Eigenvalues of L | Community detection, graph partitioning |
-| Spectral clustering | Unsupervised node grouping |
-| PageRank | Node importance, web search |
+| 邻接矩阵 | GNN 输入表示 |
+| 图拉普拉斯矩阵 | 谱聚类、社区发现 |
+| BFS/DFS | 知识图谱遍历、路径查找 |
+| 度分布 | 节点重要性、特征工程 |
+| 消息传递 | GNN 层，如图卷积网络（GCN）、图注意力网络（GAT）、GraphSAGE |
+| L 的特征值 | 社区发现、图划分 |
+| 谱聚类 | 无监督节点分组 |
+| PageRank | 节点重要性、网页搜索 |
 
 ```figure
 graph-degree-distribution
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Classe de gráfico a partir do zero
+### 第 1 步: desde zero implement Graph 类(Passo 1: Graph class do zero)
 
 ```python
 class Graph:
@@ -267,6 +266,9 @@ class Graph:
     def degree(self, node):
         return len(self.adj[node])
 
+    def weighted_degree(self, node):
+        return sum(self.adj[node].values())
+
     def adjacency_matrix(self):
         import numpy as np
         A = np.zeros((self.n, self.n))
@@ -279,16 +281,16 @@ class Graph:
         import numpy as np
         D = np.zeros((self.n, self.n))
         for i in range(self.n):
-            D[i][i] = self.degree(i)
+            D[i][i] = self.weighted_degree(i)
         return D
 
     def laplacian(self):
         return self.degree_matrix() - self.adjacency_matrix()
 ```
 
-A lista de adjacências (`self.adj`A conversão de matriz adjacente utiliza o numpy porque todas as operações espectrais precisam dele.
+Lista de proximidade,`self.adj`O sistema de armazenamento de dados é um sistema de armazenamento de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de
 
-### Passo 2: BFS e DFS
+### 第 2 步:BFS e DFS(Passo 2: BFS e DFS)
 
 ```python
 from collections import deque
@@ -326,9 +328,9 @@ def dfs(graph, start):
     return order
 ```
 
-O BFS usa um deque (fila de dois extremos) para O(1) pop-left. O DFS usa uma lista como uma pilha. Ambos visitam cada nó exatamente uma vez - O(V + E) tempo.
+BFS 使用双端队列 (deque),以$O(1)$完成 popleft;DFS 使用列表作为──两者都恰好访问每节一次,时间复杂度为 $O(V + E)$- Não.
 
-### Passo 3: Componentes conectados e valores próprios laplacianos
+### 第 3 步:连通分量与拉普拉斯特征值(Step 3: componentes conectados e valores próprios laplacianos)
 
 ```python
 def connected_components(graph):
@@ -349,9 +351,9 @@ def laplacian_eigenvalues(graph):
     return eigenvalues
 ```
 
-`eigvalsh`é para matrizes simétricas - o Laplacian é sempre simétrico para gráficos não direcionados. Retorna valores próprios em ordem ascendente. Conte os zeros para encontrar o número de componentes conectados.
+`eigvalsh`Usado para definir o matriço, o matriço de rapraça sem direção é sempre definido.
 
-### Passo 4: Agrupamento espectral
+### 第 4 步:谱聚类(Passo 4: Agrupamento Espectrático)
 
 ```python
 def spectral_clustering(graph, k=2):
@@ -369,9 +371,9 @@ def spectral_clustering(graph, k=2):
     return labels
 ```
 
-Para k=2, o signo do vetor Fiedler divide o gráfico em dois aglomerados. Para k>2, você executaria k-media nos primeiros k vetores próprios (excluindo o vetor próprio trivial de todos os).
+$k=2$O símbolo da quantidade de campo será dividido em dois.$k>2$时,应在前 $k$个特征向量上运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     $k$- significa, excluindo o normal de todo 1
 
-### Passo 5: Passagem de mensagem
+### 第 5 步:消息传递(Passo 5: Mensagem de passagem)
 
 ```python
 def message_passing(graph, features, weight_matrix):
@@ -385,11 +387,11 @@ def message_passing(graph, features, weight_matrix):
     return output
 ```
 
-Esta é uma rodada de mensagem GNN passando. As novas características de cada nó são a média ponderada das características de seus vizinhos, transformada pela matriz de peso.
+É uma rodada de transmissão de notícias GNN. As novas características de cada ponto são aumentadas em média, e a reversão da rotina de peso é alterada.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com networkx e numpy, as mesmas operações são de linha única:
+Utilize networkx 和 numpy, a mesma operação pode ser feita:
 
 ```python
 import networkx as nx
@@ -412,9 +414,9 @@ top_nodes = sorted(pr.items(), key=lambda x: x[1], reverse=True)[:5]
 print(f"Top 5 PageRank nodes: {top_nodes}")
 ```
 
-networkx lida com gráficos de qualquer tamanho com backends C otimizados. Use-o na produção. Use a sua implementação do zero para entender o que ele faz.
+A redex                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-### Análise espectral de nómpia
+### Análise espétral de nómpia)
 
 ```python
 import numpy as np
@@ -442,65 +444,77 @@ print(f"Cluster A: {group_a}")
 print(f"Cluster B: {group_b}")
 ```
 
-O vetor Fiedler faz o trabalho pesado. entradas positivas em um grupo, negativas no outro. Não é necessária otimização iterativa - apenas uma própria composição.
+O trabalho principal é realizado pelo Fiedler para a quantidade de resultados.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-graph-analysis.md`-- uma referência de habilidade para analisar dados estruturados em gráficos
+本课产出:
+- `outputs/skill-graph-analysis.md`: análise de dados estruturais
 
-## Relações
+## 关联知识(Conexões)
 
-| Concept | Where it shows up |
+| 概念 | 出现场景 |
 |---------|------------------|
-| Adjacency matrix | GCN, GAT, GraphSAGE input |
-| Laplacian | Spectral clustering, ChebNet filters |
-| BFS | Knowledge graph traversal, shortest path queries |
-| Message passing | Every GNN layer, neural message passing |
-| Spectral gap | Graph connectivity, mixing time of random walks |
-| Degree distribution | Power-law networks, node feature engineering |
-| Connected components | Preprocessing, handling disconnected graphs |
-| PageRank | Node importance ranking, attention initialization |
+| 邻接矩阵 | GCN、GAT、GraphSAGE 输入 |
+| 拉普拉斯矩阵 | 谱聚类、ChebNet 滤波器 |
+| BFS | 知识图谱遍历、最短路径查询 |
+| 消息传递 | 每个 GNN 层、神经消息传递 |
+| 谱间隙 | 图连通性、随机游走的混合时间 |
+| 度分布 | 幂律网络、节点特征工程 |
+| 连通分量 | 预处理、处理非连通图 |
+| PageRank | 节点重要性排序、注意力初始化 |
 
-GNNs merecem menção especial. A operação de convolução do gráfico em GCN (Kipf & Welling, 2017) usa a matriz de adjacência com loops auto adicionados, A_hat = A + I:
+GNN 值得特别说明──图卷积网络(Graph Convolutional Network,GCN,Kipf 与 Welling,2017) 图卷积使用添加自环的邻属矩阵 $\hat{A} = A + I$- Não .
 
-```text
-H^(l+1) = sigma(D_hat^(-1/2) * A_hat * D_hat^(-1/2) * H^(l) * W^(l))
+```math
+H^{(l+1)} = \sigma\left(\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2} H^{(l)} W^{(l)}\right)
 ```
 
-onde A_hat = A + I (adjacência mais auto-loops) e D_hat é a matriz de graus de A_hat. Os circuitos autônomos asseguram que cada nó inclui suas próprias características durante a agregação. Esta é exatamente a mensagem que passa com normalização simétrica. D_hat^(-1/2) * A_hat * D_hat^(-1/2) é a matriz de adjacência normalizada. O Laplaciano aparece porque esta normalização está relacionada a L_sym = I - D^(-1/2) * A * D^(-1/2). Entender o Laplaciano significa entender por que funcionam as GCN.
+Entre eles $\hat{A} = A + I$, ou seja, a vizinhança do círculo;$\hat{D}$Sim $\hat{A}$A dimensão da matriz. A circunferência garante que cada ponto na concentração contém suas características.$\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2}$É a reintegração da matriz vizinha.$L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$Compreendo a matriz de Laplace, já entendi por que o GCN é eficaz.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Implement PageRank from scratch.**Comece com pontuações uniformes. Em cada etapa: pontuação ((v) = (1-d) /n + d * soma (((pontuação ((u) /out_degree ((u)))) para todos os u apontando para v. Use d = 0,85. Corra até a convergência (mudança < 1e-6). Teste em um pequeno gráfico web.
+1. **从零实现 PageRank。**Desde o início, cada passo para todos os pontos v de u 計算:score(v) = (1-d) /n + d * soma(score(u) /out_degree(u))。
 
-2. **Find communities using spectral clustering.**Crie um gráfico com dois aglomerados claramente separados (por exemplo, duas cliques conectadas por uma única borda). Execute aglomeração espectral e verifique se encontra a divisão certa. O que acontece quando você adiciona mais bordas cruzadas?
+2. **使用谱聚类发现社区。**创建包含两个明显分离的图,例如两个通过一个边缘连接的团 () .
 
-3. **Implement Dijkstra's algorithm**Para os caminhos mais curtos em gráficos ponderados, compare os resultados com BFS no mesmo gráfico com pesos uniformes.
+3. **实现 Dijkstra 算法，**                                                                                                                                                                                                                                                              
 
-4. **Build a 2-layer message passing network.**Aplique mensagem passando duas vezes com matrizes de peso diferentes. Mostre que após 2 rodadas, cada nó tem informações de sua vizinhança de 2 saltos.
+4. **构建两层消息传递网络。**Utilizando diferentes tipos de dados, cada um dos pontos recebe informações de dois domínios próximos.
 
-5. **Analyze a real-world graph.**Use o gráfico do Clube de Karate (34 nós, 78 bordas). Compute distribuição de graus, valores próprios laplacianos e agrupamento espectral. Compare o resultado do agrupamento espectral com a divisão de verdade do solo conhecida.
+5. **分析真实世界的图。**Utilize空手道俱乐部图,Karate Club Graph,34 个节点、78 条边) ・・・ cálculo distribuição、拉普拉斯特征值和谱聚类,将谱聚类结果与已知真实划分比较──
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**Use formulação dada no exercício. Não há nenhum ponto de saída que deve dividir seu próprio ponto de pontuação em média para todos os pontos, caso contrário o ponto de pontuação total será inferior a 1.`pagerank(graph)`Comparado.
+
+**练习 2。**Utilização `add_edge`Construir dois grupos, juntá-los a um lado e depois convocá-los.`spectral_clustering(graph, k=2)` Verifique se cada grupo está dividido na mesma etiqueta.`laplacian()`O segundo traço do valor, com a ligação dos dois grupos, aumenta gradualmente.
+
+**练习 3。**Utilização `heapq`维护优先队列,每次都扩展目前已知距离最小节点――将所有边权重设为 1,检查每个节点到起点的 Dijkstra 距离是否等`bfs(graph, start)`Número de camadas do ponto central.
+
+**练习 4。**Como unidade de rectangular`features`, assim cada linha é marcada por um ponto, e depois aplicada duas vezes.`message_passing`       $v$Os elementos não-zero no seu circuito indicam quais pontos foram alcançados.$v$                                                                                                                                                                                                                                                              
+
+**练习 5。** `networkx.karate_club_graph()` forneceu uma lista de bordes e atributos de pontos `club`Entre as principais categorias de tags:`Graph`Verifique se tem 34 pontos e 78 pontos.`spectral_clustering`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `club`Valor comparativo, note dois rótulos podem ser trocados.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Graph | "Nodes and edges" | A mathematical structure G=(V,E) encoding pairwise relationships |
-| Adjacency matrix | "The connection table" | An n x n matrix where A[i][j] = 1 if nodes i and j are connected |
-| Degree | "How connected a node is" | The number of edges touching a node |
-| Laplacian | "D minus A" | L = D - A, the matrix whose eigenvalues reveal graph structure |
-| Fiedler value | "The algebraic connectivity" | The smallest non-zero eigenvalue of L, measuring how well-connected the graph is |
-| BFS | "Level-by-level search" | Traversal that visits all neighbors before going deeper, finds shortest paths |
-| DFS | "Go deep first" | Traversal that follows one path to its end before backtracking |
-| Message passing | "Nodes talk to neighbors" | Each node aggregates information from its neighbors, the core of GNNs |
-| Spectral clustering | "Cluster by eigenvectors" | Partition a graph using eigenvectors of its Laplacian |
-| Connected component | "A separate piece" | A maximal subgraph where every node can reach every other node |
+| 图（Graph） | “节点与边” | 编码两两关系的数学结构 $G=(V,E)$ |
+| 邻接矩阵（Adjacency Matrix） | “连接表” | $n \times n$ 矩阵，节点 $i$ 与 $j$ 相连时 $A[i][j] = 1$ |
+| 度（Degree） | “节点连接有多广” | 与节点相接的边数 |
+| 拉普拉斯矩阵（Laplacian） | “D 减 A” | $L = D - A$，其特征值揭示图结构 |
+| Fiedler 值（Fiedler Value） | “代数连通度” | $L$ 的最小非零特征值，衡量图连接的紧密程度 |
+| 广度优先搜索（BFS） | “逐层搜索” | 先访问所有邻居再深入的遍历，能找到最短路径 |
+| 深度优先搜索（DFS） | “先深入” | 沿一条路径走到底再回溯的遍历 |
+| 消息传递（Message Passing） | “节点与邻居交流” | 各节点聚合邻居信息，是 GNN 的核心 |
+| 谱聚类（Spectral Clustering） | “按特征向量聚类” | 使用图拉普拉斯矩阵的特征向量划分图 |
+| 连通分量（Connected Component） | “独立的一块” | 每个节点都可到达其他任意节点的极大子图 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- **Kipf & Welling (2017)**-- "Classificação semi-supervisada com redes de convolução gráfica". O artigo que lançou as GNNs modernas. Mostra que as convoluções espetais dos gráficos simplificam a passagem de mensagens.
-- **Spielman (2012)**- Notas de aula sobre "Teoria do Gráfico Espectrálico". A introdução definitiva aos Laplacianos, as lacunas espectrais e a partição do gráfico.
-- **Hamilton (2020)**-- "Ler de representação gráfica". Livro que abrange GNNs desde os fundamentos até as aplicações.
-- **Bronstein et al. (2021)**-- "A aprendizagem geométrica profunda: Grades, Grupos, Gráficos, Geodésicas e Medidores". O documento de enquadramento unificador.
-- **Veličković et al. (2018)**-- "Graph Attention Networks". Estende a mensagem que passa com mecanismos de atenção.
+- **Kipf 与 Welling（2017）**O mapa de dados da GNN é um dos principais dados da rede de dados da GNN.
+- **Spielman（2012）**O que é um sistema de distribuição de dados?
+- **Hamilton（2020）**O programa de aprendizagem de representação gráfica (GNN) é um programa de aprendizagem de representação gráfica (GNN) que inclui o programa de aprendizagem de representação gráfica (GNN).
+- **Bronstein 等（2021）**O estudo foi desenvolvido em uma área de estudo de geografia e geografia.
+- **Veličković 等（2018）**O sistema de atenção é um sistema de comunicação que permite a atenção e a atenção.

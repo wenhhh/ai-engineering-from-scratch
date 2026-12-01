@@ -1,103 +1,103 @@
-# Processos estocásticos
+# 随机过程(Processos stocásticos)
 
-> A matemática por trás de caminhadas aleatórias, cadeias de Markov e modelos de difusão.
+> Há estrutura de randomization: as matemáticas por trás do modelo de expansão.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 06-07 (probability, Bayes)
-**Time:** ~75 minutes
+**Prerequisites:** 第 1 阶段，第 06–07 课（概率、贝叶斯）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Simulação de caminhadas aleatórias 1D e 2D e verificação da escala de deslocamento
-- Construir um simulador de cadeia Markov e calcular sua distribuição estacionária através de sua própria composição
-- Implementar a dinâmica MCMC e Langevin Metropolis-Hastings para a amostragem das distribuições-alvo
-- Conecte o processo de difusão para a frente ao movimento de Brownian e explique como o processo inverso gera dados
+- 模拟一维和二维随机游走,验证位移按 $\sqrt{n}$缩放
+- Construção de cadeia de modelo de Markov, através de características de descomposição calculada distribuição plana
+- 实现 Metropolis-Hastings MCMC 和朗之万动力学, de uma distribuição de objetivos
+- Para relacionar o processo de expansão para frente com o movimento de browning, explicar como o processo de expansão para frente gera dados
 
-## O problema
+## 问题背景 (O problema)
 
-Muitos sistemas de IA envolvem aleatoriedade que evolui ao longo do tempo, não aleatoriedade estática -- aleatoriedade estruturada e seqüencial onde cada passo depende do que aconteceu antes.
+Muitos sistemas de IA contêm o acaso de evolução ao longo do tempo. Não é um acaso estático, mas sim um acaso estruturado, que depende de cada passo do que aconteceu antes.
 
-Os modelos de linguagem geram tokens um a cada vez. Cada token depende do contexto anterior. O modelo produz uma distribuição de probabilidade, amostras a partir dele, e segue em frente. Isso é um processo estocástico.
+语言模型逐个生成词元(Token), cada palavra元都依先前上下文──模型输出概率分布,从中采样,然后继续──这是随机过程(Stochastic Process)──
 
-Os modelos de difusão adicionam ruído a uma imagem passo a passo até que ela se torne pura estática. Em seguida, eles invertam o processo, denonciando passo a passo até que uma nova imagem emerge. O processo para a frente é uma cadeia de Markov. O processo inverso é uma cadeia de Markov aprendida correndo para trás.
+Modelo de difusão) gradualmente dá a imagem a aumentar o ruído, até que ela se torne puro ruído; então reverso processo, gradualmente para ruído, até que surja uma nova imagem;.
 
-Os agentes de aprendizagem de reforço tomam ações em um ambiente. Cada ação leva a um novo estado com alguma probabilidade. O agente segue uma política aleatória em um mundo aleatório.
+强化学习(Reforço de Aprendizagem,RL) Inteligência (Agenta) em ambiente, cada movimento em determinado tipo de probabilidade direcionado para um novo estado.
 
-A amostragem MCMC - a espinha dorsal da inferência Bayesiana - constrói uma cadeia de Markov cuja distribuição estática é a posterior da qual queremos amostragem.
+A cadeia de Markov Monte Carlo (MCMC) é um pilar do teorema de Beyaz, que constrói uma cadeia de Markov, que faz com que sua distribuição seja equilibrada à distribuição posterior.
 
-Todas estas construem-se sobre quatro ideias fundamentais:
-1. Caminhos aleatórios - o processo estocástico mais simples
-2. Cadens de Markov -- aleatoriedade estruturada com uma matriz de transição
-3. Dinâmica de Langevin - descida de gradiente com ruído
-4. Metropolis-Hastings - amostragem de qualquer distribuição
+Estes métodos são baseados em quatro ideias fundamentais:
+1. Como se fosse, o processo mais simples
+2. Markovchains, com o acaso de organização de transferência de matrizes
+3. A redução do volume de ruído
+4. Metropolis-Hastings, de forma arbitrária
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Caminhos aleatórios
+### 随机游走(Random Walks)
 
-Comece na posição 0. Em cada passo, lance uma moeda justa. cabeças: mover-se à direita (+1). caudas: mover-se à esquerda (-1).
+A partir da posição 0 sair, cada passo lançar uma moeda equitativa.
 
-Após n passos, a sua posição é a soma de n valores aleatórios +/-1. A posição esperada é 0 (o andar é imparcial). Mas a distância esperada da origem aumenta como sqrt(n).
+- Não .$n$步, posição é $n$个随机                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $\pm 1$之和── expectativa de posição é de 0, pois o movimento é imparcial; mas a expectativa de ponto de origem é de distância de acordo com $\sqrt{n}$- Não.
 
-Isto é contra-intuitivo. A caminhada é justa - não deriva em qualquer direção. Mas ao longo do tempo, vai andando mais e mais longe do lugar onde começou. O desvio padrão após n passos é sqrt(n).
+Isto é oposto ao intuito. O movimento é justo, não se move em duas direções, mas com o passar do tempo, ele vai descer de um ponto de partida e de outro.$n$步后的标准差为 $\sqrt{n}$- Não.
 
 ```
-Step 0:  Position = 0
-Step 1:  Position = +1 or -1
-Step 2:  Position = +2, 0, or -2
+第 0 步：位置 = 0
+第 1 步：位置 = +1 或 -1
+第 2 步：位置 = +2, 0, 或 -2
 ...
-Step 100: Expected distance from origin ~ 10 (sqrt(100))
-Step 10000: Expected distance from origin ~ 100 (sqrt(10000))
+第 100 步：距原点的期望距离 ~ 10 (sqrt(100))
+第 10000 步：距原点的期望距离 ~ 100 (sqrt(10000))
 ```
 
-**In 2D**A mesma escala de quadrado é aplicada à distância da origem. O caminho rastreia um padrão de tipo fractal.
+**在二维中，**Os movimentos de direita e esquerda são iguais.$\sqrt{n}$缩放,轨迹形成类似分形的图案──
 
-**Why sqrt(n)?**Cada passo é +1 ou -1 com probabilidade igual. Depois de n passos, a posição S_n = X_1 + X_2 + ... + X_n onde cada X_i é +/-1. A variância de cada passo é 1, e os passos são independentes, então Var(S_n) = n. Desvio padrão = sqrt(n. Pelo teorema de limite central, S_n / sqrt(n) converge para uma distribuição normal padrão.
+**为什么是 $\sqrt{n}$？**Cada passo com a mesma probabilidade recebe +1 ou -1$n$步后, posição $S_n = X_1 + X_2 + \cdots + X_n$, cada um deles .$X_i$Por$\pm 1$ Cada passo é igual a 1, e cada passo é independente, portanto $\mathop{\mathrm{Var}}(S_n) = n$,标准差 = $\sqrt{n}$△ base center极限定理 (Teorema do Limites Central),$S_n / \sqrt{n}$收到标准正态分布──
 
-Esta escala de n (squared) aparece em todos os lugares do ML. SGD escala de ruído como 1/squared.
+Esta espécie$\sqrt{n}$缩放在机器学习中无处不在──SGD 噪音按1/sqrt(batch_size) 缩放,嵌入维度按 $\sqrt{d}$缩放──平方根是独立随机量相加的标志──
 
-**Connection to Brownian motion.**Faça um passeio aleatório com tamanho de passo 1/sqrt(n) e n passos por unidade de tempo. À medida que n vai para o infinito, o passeio converge para o movimento browniano B(t) - um processo contínuo de tempo onde B(t) é normalmente distribuído com média 0 e variância t.
+**与布朗运动的联系。**Fazer o seu caminho.$1/\sqrt{n}$, por unidade de tempo$n$- Não.$n$趋向无穷时,游走收到布朗运动(Brownian Motion)$B(t)$Um processo de tempo continuado.$B(t)$服从平均值为 0 方差为 $t$De distribuição normal.
 
-O movimento browniano é a base matemática da difusão. Modela o balanço aleatório de partículas num fluido, as flutuações dos preços das ações e - crucialmente - o processo de ruído nos modelos de difusão.
+O movimento de Browning é uma base matemática de expansão, usada para descrever o movimento de partículas no fluxo, bem como o processo de ruído do modelo de expansão.
 
-**Gambler's ruin.**Um caminhador aleatório que começa na posição k, com barreiras de absorção em 0 e N. Qual a probabilidade de chegar a N antes de 0? Para um caminhador justo: P(reach N) = k/N. Isso é surpreendentemente simples e elegante. Ele se conecta à teoria dos martingales - o caminhador aleatório justo é um martingale (valor futuro esperado = valor atual).
+**赌徒破产问题（Gambler's Ruin）。**Como viajar de posição.$k$開始,在 0 和 $N$处设吸收边界──先到 $N$E a probabilidade de não 0 é quanto?$P(\text{reach } N) = k/N$                                                                                                                                                                                                                                                              
 
-### Cadeias de Markov
+### 马尔可夫链(Markov Chains)
 
-Uma cadeia de Markov é um sistema que faz transições entre estados de acordo com probabilidades fixas.
+O sistema de transferência de probabilidade fixa entre estados é o seguinte: o estado seguinte depende apenas do estado presente, não da história.
 
-```
-P(X_{t+1} = j | X_t = i, X_{t-1} = ...) = P(X_{t+1} = j | X_t = i)
-```
-
-Isto é a propriedade Markov. Significa que você pode descrever toda a dinâmica com uma matriz de transição P:
-
-```
-P[i][j] = probability of going from state i to state j
+```math
+P(X_{t+1} = j \mid X_t = i, X_{t-1} = \ldots) = P(X_{t+1} = j \mid X_t = i)
 ```
 
-Cada linha de P soma a 1 (você deve ir para algum lugar).
+É o que significa que podemos usar a Matriz de Transição.$P$descrição do processo de atividade:
 
-**Example -- Weather:**
-
-```
-States: Sunny (0), Rainy (1), Cloudy (2)
-
-P = [[0.7, 0.1, 0.2],    (if sunny: 70% sunny, 10% rainy, 20% cloudy)
-     [0.3, 0.4, 0.3],    (if rainy: 30% sunny, 40% rainy, 30% cloudy)
-     [0.4, 0.2, 0.4]]    (if cloudy: 40% sunny, 20% rainy, 40% cloudy)
+```math
+P[i][j] = \text{probability of going from state } i \text{ to state } j
 ```
 
-Comece em qualquer estado. Após muitas transições, a distribuição de estados converge para a distribuição estacionária pi, onde pi * P = pi. Este é o vetor próprio esquerdo de P com valor próprio 1.
+$P$Cada linha de 1, porque o sistema deve se transferir para um estado.
 
-Para a cadeia meteorológica, a distribuição estática é [0,55, 0,18, 0,27] - a longo prazo, é ensolarado 55% do tempo, independentemente do estado de partida.
+**示例：天气。**
+
+```
+状态： 晴天 (0), 雨天 (1), 多云 (2)
+
+P = [[0.7, 0.1, 0.2],    (若为晴天： 70% 晴天, 10% 雨天, 20% 多云)
+     [0.3, 0.4, 0.3],    (若为雨天： 30% 晴天, 40% 雨天, 30% 多云)
+     [0.4, 0.2, 0.4]]    (若为多云： 40% 晴天, 20% 雨天, 40% 多云)
+```
+
+De um estado arbitrário, após muitas mudanças, a distribuição de estado recebe para uma distribuição estática.$\pi$, satisfazer$\pi P = \pi$É isso.$P$Para a taxa de variação da variação de características de 1
+
+Para a cadeia de clima, a distribuição estável é de [0,55, 0,18, 0,27]──, em geral, o tempo é de 55%.
 
 ```mermaid
 graph LR
-    S["Sunny"] -->|0.7| S
-    S -->|0.1| R["Rainy"]
-    S -->|0.2| C["Cloudy"]
+    S["晴天"] -->|0.7| S
+    S -->|0.1| R["雨天"]
+    S -->|0.2| C["多云"]
     R -->|0.3| S
     R -->|0.4| R
     R -->|0.3| C
@@ -106,135 +106,135 @@ graph LR
     C -->|0.4| C
 ```
 
-**Computing the stationary distribution.**Há duas abordagens:
+**计算平稳分布。**Há duas formas:
 
-1. **Power method**Multiplicar qualquer distribuição inicial por P repetidamente.
-2. **Eigenvalue method**: encontrar o vetor próprio esquerdo de P com o valor próprio 1.
+1. **幂法（Power Method）：**A distribuição inicial será repetida$P$O que é que eu quero dizer?
+2. **特征值法（Eigenvalue Method）：**寻找 $P$Para a taxa de variação do valor de 1 da taxa de variação da taxa de variação, isto é,$P^T$Para a taxa de variação de características de valor 1.
 
-Ambas as abordagens exigem que a cadeia satisfaça as condições de convergência.
+Os dois métodos exigem que a cadeia satisfaça as condições de receção.
 
-**Convergence conditions.**Uma cadeia de Markov converge para uma distribuição estacionária única se for:
-- **Irreducible**Todos os estados são acessíveis a partir de todos os outros estados
-- **Aperiodic**: a cadeia não funciona com um período fixo
+**收敛条件。** satisface as seguintes condições, a cadeia de Markov recebe uma distribuição única e estável:
+- **不可约（Irreducible）：**Cada estado pode chegar a qualquer outro estado.
+- **非周期（Aperiodic）：**A cadeia não vai em ciclo fixo
 
-A maioria das cadeias que encontram no ML satisfazem ambas as condições.
+A maioria das cadeias encontradas no aprendizado de máquinas satisfazem estas duas condições.
 
-**Absorbing states.**Um estado é absorvente se, uma vez que você o entra, você nunca sai (P[i][i] = 1). Absorção de cadeias de Markov modela processos com estados terminais - um jogo que termina, um cliente que treme, uma sequência de token que atinge o token final do texto.
+**吸收态（Absorbing State）。**Se entrar num estado, nunca sairá.$P[i][i] = 1$, este estado é o estado de absorção. A cadeia de absorção descreve um processo com estado de terminação, por exemplo, o fim do jogo.
 
-**Mixing time.**Quantos passos até que a cadeia esteja "quase" à distribuição estacionária? Formalmente, o número de passos até que a distância total de variação da estacionariedade cai abaixo de algum limiar. Mistura rápida = poucos passos necessários. O espaço espectral de P (1 menos o segundo maior valor próprio) controla o tempo de mistura.
+**混合时间（Mixing Time）。**链需要多少步才接近平稳分布? 链需要多少步才接近平稳分布? 链需要多少步才才需要平稳分布? 链需要多少步才才需要平稳分布? 链需要多少步才需要平稳分布? 链需要多少步才需要平稳分布? 链需要多少步才需要平稳分布? 链需要多少步才需要步数? 链需要多少步才需要步数? 链需要多少步数? 链需要多少步步数? 链需要多少步数? 链需要多少步数? 链需要多少步数? 链需要多少步数? 链需要多少步数? 链需要多少步数? 链数? 链需要多少步数? 链数? 链数?$P$√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
 
-### Conexão com modelos de linguagem
+### 与语言模型的联系(Conecção a Modelos de Língua)
 
-A geração de tokens em um modelo de linguagem é aproximadamente um processo de Markov. Dada a situação atual, o modelo produz uma distribuição sobre o próximo token.
+语言模型的词元生成近似为马尔可夫过程──给定当前上下文,模型输出下一词元的分布──温度(temperatura) controle grau de distribuição:
 
-```
-P(token_i) = exp(logit_i / temperature) / sum(exp(logit_j / temperature))
-```
-
-- Temperatura = 1,0: distribuição padrão
-- Temperatura < 1,0: mais nítida (mais determinista)
-- Temperatura > 1,0: mais plana (mais aleatória)
-- Temperatura -> 0: argmax (com ganância)
-
-A amostragem top-k truncates para os tokens de maior probabilidade k. A amostragem top-p (núcleo) truncates para o menor conjunto de tokens cuja probabilidade acumulada excede p. Ambos modificam as probabilidades de transição de Markov.
-
-### Movimento brownista
-
-O limite de tempo contínuo do passeio aleatório. A posição B ((t) tem três propriedades:
-1. B(0) = 0
-2. B(t) - B(s) é normalmente distribuído com média 0 e variância t - s (para t > s)
-3. Os incrementos em intervalos não sobrepostos são independentes
-
-O movimento browniano é contínuo, mas em nenhum lugar diferenciável, ele balança em todas as escalas.
-
-Na simulação discreta, aproximamos o movimento de Brownian por:
-
-```
-B(t + dt) = B(t) + sqrt(dt) * z,    where z ~ N(0, 1)
+```math
+P(\text{token}_i) = \frac{\exp(\text{logit}_i / \text{temperature})}{\sum_j \exp(\text{logit}_j / \text{temperature})}
 ```
 
-A escala sqrt(dt) é importante. Ela vem do teorema limite central aplicado a caminhadas aleatórias.
+- Temperatura = 1,0: Standard Distribution
+- Temperatura < 1,0: mais尖, mais determinado
+- Temperatura > 1,0: mais plano, mais fácil
+- Temperatura $\to 0$:argmax,即贪心选择
 
-### Dinâmica de Langevin
+Top-k 采样截断为概率最高 $k$个词元──Top-p(核采样,Nucleus Sampling)$p$O conjunto de palavras mínimas. Ambas modificaram a probabilidade de transferência de dados.
 
-A descida gradiente encontra o mínimo de uma função. A dinâmica de Langevin encontra a distribuição de probabilidade proporcional a exp ((-U ((x) / T), onde U é uma função de energia e T é temperatura.
+### 布朗运动(Movimento Browniano)
 
+O movimento de Brown é o limite de tempo de um movimento.$B(t)$Tem três características:
+1. $B(0) = 0$
+2. $B(t) - B(s)$服从平均值为 0 方差为 $t - s$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t > s$
+3. Não sobrepostos
+
+O movimento de Brown continua, mas a sua forma é inevitável, em cada escala há movimentos.
+
+离散模拟中, através do movimento de descida
+
+```math
+B(t + dt) = B(t) + \sqrt{dt} \, z, \quad \text{where } z \sim \mathcal{N}(0, 1)
 ```
-x_{t+1} = x_t - dt * gradient(U(x_t)) + sqrt(2 * T * dt) * z_t
+
+$\sqrt{dt}$O envelhecimento é muito importante, originado em que o termo "centro" é usado como um "quadro de movimento".
+
+### 朗之万动力学 (Dynamics de Langhevin)
+
+梯度下降寻找函数最小值──朗之万动力学(Langevin Dynamics) 寻找与 $\exp(-U(x)/T)$Distribuição de probabilidade de um determinado número de casos.$U$é energia função,$T$É a temperatura.
+
+```math
+x_{t+1} = x_t - dt \, \nabla U(x_t) + \sqrt{2 T \, dt} \, z_t
 ```
 
-Duas forças agem sobre a partícula:
-1. **Gradient force**(-dt * gradiente(U)): empurra em direcção a energia baixa (como descida de gradiente)
-2. **Random force**(sqrt(2*T*dt) * z): empurra em direções aleatórias (exploração)
+As partículas são afectadas por duas forças:
+1. **梯度力**($-dt \cdot \nabla U$): Como a gradiência de baixa, em direção a regiões de baixa energia
+2. **随机力**($\sqrt{2T dt} \cdot z$): em direcção àquela que se desloque, para explorar
 
-A temperatura T = 0, é uma descida de gradiente pura. A temperatura alta, é quase um passeio aleatório. A temperatura certa, a partícula explora a paisagem energética e passa mais tempo em regiões de baixa energia.
+ temperatura $T = 0$Quando, é que a pura gradiência baixa. Quando a alta temperatura, é quase como o tempo de movimento. Quando a temperatura é adequada, as partículas exploram o terreno energético e permanecem na região de baixa energia por mais tempo.
 
-**Connection to diffusion models.**O processo avançado de um modelo de difusão é:
+**与扩散模型的联系。**扩散模型的前向过程为:
 
+```math
+x_t = \sqrt{\alpha_t} \, x_{t-1} + \sqrt{1 - \alpha_t} \cdot \text{noise}
 ```
-x_t = sqrt(alpha_t) * x_{t-1} + sqrt(1 - alpha_t) * noise
-```
 
-Esta é uma cadeia de Markov que gradualmente mistura os dados com ruído.
+É uma cadeia de dados que mistura dados e ruído.$x_T$- Não. - Não.
 
-O processo inverso - passando do ruído de volta aos dados - é também uma cadeia de Markov, mas as probabilidades de transição são aprendidas por uma rede neural. A rede aprende a prever o ruído que foi adicionado em cada passo, e depois subtrai-o.
+O processo reverso do ruído para os dados, também é uma cadeia de rotas, mas sua probabilidade de transferência é estimada pelo aprendizado em rede.
 
 ```mermaid
 graph LR
-    subgraph "Forward Process (add noise)"
-        X0["x_0 (data)"] -->|"+ noise"| X1["x_1"]
-        X1 -->|"+ noise"| X2["x_2"]
-        X2 -->|"..."| XT["x_T (pure noise)"]
+    subgraph "前向过程（加噪）"
+        X0["x_0（数据）"] -->|"+ 噪声"| X1["x_1"]
+        X1 -->|"+ 噪声"| X2["x_2"]
+        X2 -->|"..."| XT["x_T（纯噪声）"]
     end
-    subgraph "Reverse Process (denoise)"
-        XT2["x_T (noise)"] -->|"neural net"| XR2["x_{T-1}"]
-        XR2 -->|"neural net"| XR1["x_{T-2}"]
-        XR1 -->|"..."| XR0["x_0 (generated data)"]
+    subgraph "反向过程（去噪）"
+        XT2["x_T（噪声）"] -->|"神经网络"| XR2["x_{T-1}"]
+        XR2 -->|"神经网络"| XR1["x_{T-2}"]
+        XR1 -->|"..."| XR0["x_0（生成数据）"]
     end
 ```
 
-### MCMC: Markov Chain Monte Carlo
+### 马尔可夫链蒙特卡洛(MCMC: Markov Chain Monte Carlo)
 
-Às vezes, você precisa tomar uma amostra de uma distribuição p ((x) que você pode avaliar (até uma constante) mas não pode tomar uma amostra diretamente. posteriores Bayesianos são o exemplo clássico - você sabe a probabilidade vezes o anterior, mas a constante de normalização é intratavel.
+Às vezes, tens de te deslocar.$p(x)$Por exemplo, pode obter valor, permitindo diferir um constante, mas não pode ser tomado diretamente.
 
-**Metropolis-Hastings**Construi uma cadeia de Markov cuja distribuição estática é p ((x):
+**Metropolis-Hastings**构造一条平稳分布为 $p(x)$- Não, não.
 
-1. Comece em alguma posição x
-2. Proporcionar uma nova posição x' de uma distribuição de proposta Q(x'
-3. Relação de aceitação de cálculo: a(x') * Q(x (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = (x) = = (x) = = = (x) = = = = (x) = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-4. Aceite x' com probabilidade min ((1, a).
-5. Repito. - Não.
+1. De alguma posição.$x$ começam
+2. 提议分布 (Distribuição de propostas)$Q(x' \mid x)$ propõe nova posição $x'$
+3. 计算接受比:$a = p(x') Q(x \mid x') / (p(x) Q(x' \mid x))$
+4. É$\min(1, a)$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $x'$, se permanecer em$x$
+5. O que é isso?
 
-Se Q é simétrico, por exemplo, Q(x' ( ( ( ( () ), = Q(x (x) = N, sigma^2)), a relação se simplifica para a = p(x') / p(x. Você só precisa da relação de probabilidades - as constantes normalizantes cancelam.
+Se $Q$Para o que diz, por exemplo.$Q(x' \mid x) = Q(x \mid x') = \mathcal{N}(x, \sigma^2){}$, aceitação por simplificação$a = p(x') / p(x)$                                                                                                                                                                                                                                                              
 
-A cadeia é garantida a convergência para p ((x) em condições suaves. Mas a convergência pode ser lenta se a proposta for pequena demais (marcha aleatória) ou grande demais (alta rejeição).
+Em condições de temperatura e de segurança, esta cadeia garante a receção.$p(x)$Mas a proposta é quase sempre rejeitada, o que pode levar a uma receita lenta.
 
-**Why it works.**O índice de aceitação garante o equilíbrio detalhado: a probabilidade de estar em x e se mover para x' é igual à probabilidade de estar em x' e se mover para x. O equilíbrio detalhado implica que p(x) é a distribuição estacionária da cadeia.
+**为什么有效。**接受比确保细致平衡(Detailed Balance): situado $x$Não se moveu$x'$de probabilidade, igual a localizada $x'$Não se moveu$x$O que significa "preferência"?$p(x)$É uma distribuição estável da cadeia.$p(x)$- Não.
 
-**Practical considerations:**
-- **Burn-in**A cadeia precisa de tempo para chegar à distribuição estacionária a partir do seu ponto de partida.
-- **Thinning**A redução da autocorrelação.
-- **Multiple chains**Se convergem para a mesma distribuição, há evidências de convergência.
-- **Acceptance rate**Para as propostas gaussianas em dimensões d, a taxa de aceitação ideal é de cerca de 23% (Roberts & Rosenthal, 2001).
+**实践注意事项：**
+- **预热（Burn-in）：**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $N$个样本,链从起点到平稳分布需要时间──
+- **抽稀（Thinning）：**Cada um$k$O que é que é que é?
+- **多链（Multiple Chains）：**Desde diferentes pontos de funcionamento, várias cadeias. Se a receita for distribuída de forma igual, obtém-se a prova de receita.
+- **接受率（Acceptance Rate）：**Para o$d$维高斯提议, melhor taxa de aceitação de cerca de 23% (Roberts v Rosenthal, 2001) Too high significa cadeia quase inmovível, too low significa quase rejeitar tudo
 
-### Processos estocásticos em IA
+### AI 中的随机过程(Processos stocásticos em IA)
 
-| Process | AI Application |
+| 过程 | AI 应用 |
 |---------|---------------|
-| Random walk | Exploration in RL, Node2Vec embeddings |
-| Markov chain | Text generation, MCMC sampling |
-| Brownian motion | Diffusion models (forward process) |
-| Langevin dynamics | Score-based generative models, SGLD |
-| Markov decision process | Reinforcement learning |
-| Metropolis-Hastings | Bayesian inference, posterior sampling |
+| 随机游走 | RL 探索、Node2Vec 嵌入 |
+| 马尔可夫链 | 文本生成、MCMC 采样 |
+| 布朗运动 | 扩散模型的前向过程 |
+| 朗之万动力学 | 基于得分的生成模型、SGLD |
+| 马尔可夫决策过程 | 强化学习 |
+| Metropolis-Hastings | 贝叶斯推断、后验采样 |
 
 ```figure
 random-walk-diffusion
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Simulador de caminhada aleatória
+### 第 1 步:随机游走模拟器(Passo 1: Simulador de caminhada aleatória)
 
 ```python
 import numpy as np
@@ -260,9 +260,9 @@ def random_walk_2d(n_steps, seed=None):
     return x, y
 ```
 
-A caminhada 1D armazena somas cumulativas. Cada passo é +1 ou -1. Depois de n passos, a posição é a soma. A variância cresce linearmente com n, então o desvio padrão cresce como sqrt(n).
+Uma dimensão de acumulação de armazenamento, cada passo é +1 ou -1,$n$A posição posterior é a soma e a diferença entre estes passos.$n$O crescimento é de uma forma muito diferente.$\sqrt{n}$- Não.
 
-### Passo 2: Cadeia de Markov
+### Segundo passo: cadeia de Markov
 
 ```python
 class MarkovChain:
@@ -294,9 +294,9 @@ class MarkovChain:
         return np.abs(stationary)
 ```
 
-A distribuição estacionária é o próprio vetor esquerdo de P com o valor próprio 1. Encontramo-lo computação de próprios vetores de P^T (transposando virou os próprios vetores esquerdo em vetores próprios direito).
+Está bem distribuído.$P$Para a taxa de variação de valores de 1 de características de esquerda.$P^T$O traço de um traço encontra-o, porque o traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de um traço de outro traço de um traço de um traço de um traço de um traço de um traço de outro traço de um traço de um traço de um traço de um traço de outro traço de um traço de um traço de um traço de um traço de outro traço de um traço de um traço de um traço de outro traço de um traço de um traço de um traço de um traço de um traço de um traço de outro.
 
-### Passo 3: Dinâmica de Langevin
+### 第 3 步:朗之万动力学(Passo 3: Dinâmica de Langevin)
 
 ```python
 def langevin_dynamics(grad_U, x0, dt, temperature, n_steps, seed=None):
@@ -310,9 +310,9 @@ def langevin_dynamics(grad_U, x0, dt, temperature, n_steps, seed=None):
     return np.array(trajectory)
 ```
 
-O gradiente empurra x em direção a energia baixa. O ruído impede que ele fique preso. No equilíbrio, a distribuição das amostras é proporcional à exp ((-U ((x) / temperatura).
+梯度将 $x$ impulsionar para a região de baixa energia, ruído impedir que seja preso.$\exp(-U(x)/\text{temperature})$É verdade.
 
-### Passo 4: Metrópole-Hastings
+### 第 4 步:Metropolis-Hastings(Passo 4: Metropolis-Hastings)
 
 ```python
 def metropolis_hastings(target_log_prob, proposal_std, x0, n_samples, seed=None):
@@ -331,11 +331,11 @@ def metropolis_hastings(target_log_prob, proposal_std, x0, n_samples, seed=None)
     return np.array(samples), acceptance_rate
 ```
 
-O algoritmo propõe um novo ponto, verifica se ele tem maior probabilidade (ou aceita com probabilidade proporcional à proporção), e repete.
+O algoritmo propõe um novo ponto, verifica se a probabilidade é maior, ou se a probabilidade é maior do que a probabilidade de uma relação positiva, e depois repete.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Na prática, usamos bibliotecas estabelecidas para esses algoritmos, mas entender a mecânica é importante para o depósito e sintonização.
+Na prática, os algoritmos são implementados através de uma biblioteca de dados mais maduros, mas o mecanismo de compreensão é muito importante para os processos de regulação e regulação.
 
 ```python
 import numpy as np
@@ -347,7 +347,7 @@ print(f"Expected distance: {np.sqrt(10000):.1f}")
 print(f"Actual distance: {abs(walk[-1])}")
 ```
 
-### Numpy para matrizes de transição
+### Utilize numpy 处理转移矩阵(numpy para matrizes de transição)
 
 ```python
 import numpy as np
@@ -363,15 +363,15 @@ for _ in range(100):
 print(f"Stationary distribution: {np.round(distribution, 4)}")
 ```
 
-Multiplicar a distribuição inicial por P repetidamente. Após enough iterações, converge para a distribuição estacionária independentemente de onde você começou. Este é o método de potência para encontrar o próprio vetor esquerdo dominante.
+A distribuição inicial será repetida$P$︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎ ︎
 
-### Conexões a estruturas reais
+### Com relação a estrutura real (Connections to real frameworks)
 
-- **PyTorch diffusion:**O `DDPMScheduler`Em cara abraçada .`diffusers`Implementa as cadeias Markov para a frente e para trás
-- **NumPyro / PyMC:**Usar MCMC (NUTS sampleler, que melhora em Metropolis-Hastings) para inferência bayesiana
-- **Gymnasium (RL):**A função de etapa do ambiente define um processo de decisão de Markov
+- **PyTorch 扩散：**Abraçando o rosto`diffusers`Em meio`DDPMScheduler` realização da cadeia de marcos
+- **NumPyro / PyMC：**Utilizando MCMC  fazer o seu cálculo, incluindo não-reformar a amostra
+- **Gymnasium（RL）：**环境的步骤 函数定义 环境的步骤 函数定义 环境的步骤 函数定义 环境的步骤 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数 函数
 
-### Verificação da convergência da cadeia de Markov
+### 验证马尔可夫链收(Verificando a convergência da cadeia de Markov)
 
 ```python
 import numpy as np
@@ -385,77 +385,89 @@ print(f"Spectral gap: {spectral_gap:.4f}")
 print(f"Approximate mixing time: {1/spectral_gap:.1f} steps")
 ```
 
-A lacuna espectral diz-nos quão rapidamente a cadeia esquece o seu estado inicial. Uma lacuna de 0,2 significa cerca de 5 passos para misturar. Uma lacuna de 0,01 significa cerca de 100 passos. Verifique sempre isso antes de executar simulações longas - um cálculo de resíduos de cadeia de mistura lenta.
+谱间隙告诉你链忘初状态有多快――间隙为0.2 significa cerca de 5 步混合,间隙为0.01 significa cerca de 100 步――运行长模拟前一定要检查,混合缓慢的链会浪费算力――
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-stochastic-process-advisor.md`-- um prompt que ajuda a identificar qual estrutura de processo estocástico se aplica a um determinado problema
+本课产出:
+- `outputs/prompt-stochastic-process-advisor.md`: ajudar a determinar o problema adaptado a qual tipo de processo frameworks de sugestões
 
-## Relações
+## 关联知识(Conexões)
 
-| Concept | Where it shows up |
+| 概念 | 出现场景 |
 |---------|------------------|
-| Random walk | Node2Vec graph embeddings, exploration in RL |
-| Markov chain | Token generation in LLMs, MCMC sampling |
-| Brownian motion | Forward diffusion process in DDPM, SDE-based models |
-| Langevin dynamics | Score-based generative models, stochastic gradient Langevin dynamics (SGLD) |
-| Stationary distribution | MCMC convergence target, PageRank |
-| Metropolis-Hastings | Bayesian posterior sampling, simulated annealing |
-| Temperature | LLM sampling, Boltzmann exploration in RL, simulated annealing |
-| Mixing time | Convergence speed of MCMC, spectral gap analysis |
-| Absorbing state | End-of-sequence token, terminal states in RL |
-| Detailed balance | Correctness guarantee for MCMC samplers |
+| 随机游走 | Node2Vec 图嵌入、RL 探索 |
+| 马尔可夫链 | 大语言模型（Large Language Model，LLM）词元生成、MCMC 采样 |
+| 布朗运动 | DDPM 前向扩散、基于随机微分方程（Stochastic Differential Equation，SDE）的模型 |
+| 朗之万动力学 | 基于得分的生成模型、随机梯度朗之万动力学（SGLD） |
+| 平稳分布 | MCMC 收敛目标、PageRank |
+| Metropolis-Hastings | 贝叶斯后验采样、模拟退火 |
+| 温度 | LLM 采样、RL 中的玻尔兹曼探索、模拟退火 |
+| 混合时间 | MCMC 收敛速度、谱间隙分析 |
+| 吸收态 | 序列结束词元、RL 终止状态 |
+| 细致平衡 | MCMC 采样器正确性保证 |
 
-Os modelos de difusão merecem atenção especial. DDPM (Ho et al., 2020) define uma cadeia Markov avançada:
+扩散模型值得特别关注──去噪散概率模型(Denoising Diffusion Probabilistic Models,DDPM,Ho等,2020) define一条前向马尔可夫链:
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1-beta_t) * x_{t-1}, beta_t * I)
-```
-
-O processo inverso é parametrizado por uma rede neural que prevê o ruído:
-
-```
-p_theta(x_{t-1} | x_t) = N(x_{t-1}; mu_theta(x_t, t), sigma_t^2 * I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1-\beta_t} \, x_{t-1}, \beta_t I\right)
 ```
 
-Cada passo da geração é um passo numa cadeia de Markov aprendida.
+Entre eles $\beta_t$Por um ruído moderado.$T$步后,$x_T$Quase como um substituto.$\mathcal{N}(0, I)$ Controlo processo por pré-processo de ruído
 
-A SGLD (Stochastic Gradient Langevin Dynamics) combina a descida de gradiente de mini-batch com o ruído de Langevin. Em vez de calcular o gradiente completo, usa uma estimativa estocástica e adiciona ruído calibrado. À medida que a taxa de aprendizagem declina, a SGLD passa da otimização para a amostragem -- obtemos amostras posteriores Bayesianas aproximadamente de graça. Esta é uma das formas mais simples de obter estimativas de incerteza de uma rede neural.
+```math
+p_\theta(x_{t-1} \mid x_t) = \mathcal{N}\left(x_{t-1}; \mu_\theta(x_t, t), \sigma_t^2 I\right)
+```
 
-A principal ideia sobre todas estas conexões: os processos estocásticos não são apenas ferramentas teóricas. São os mecanismos computacionais dentro dos sistemas modernos de IA. Quando ajustes a temperatura de um LLM, estás a ajustar uma cadeia de Markov. Quando você treina um modelo de difusão, você está aprendendo a reverter um processo de movimento browniano. Quando executamos a inferência Bayesiana, estamos construindo uma cadeia que converge para o posterior.
+Cada etapa da geração é um passo de aprendizagem da cadeia de dados.
 
-## Exercícios
+随机梯度朗之万动力学(Stochastic Gradient Langevin Dynamics,SGLD) irá reduzir a menor escala de volume combinada com a menor escala de ruído. Não calculará a escala completa, mas usará estimativas随机并添加经校准的噪音. Com a diminuição da taxa de aprendizagem, a SGLD pode ser utilizada para obter amostras de avaliação de incerteza de uma rede neural.
 
-1. **Simulate 1000 random walks of 10000 steps.**Descreva a distribuição das posições finais. Verifique que é aproximadamente gaussiano com média 0 e desvio padrão sqrt ((10000) = 100.
+ através destas ligações                                                                                                                                                                                                                                                            
 
-2. **Build a text generator using a Markov chain.**Treinar em um pequeno corpus: para cada palavra, contar transições para a próxima palavra. Construir a matriz de transição. Gerar novas frases através da amostragem da cadeia.
+## 练习(Exercícios)
 
-3. **Implement simulated annealing**Em primeiro lugar, a utilização de Metropolis-Hastings. Comece a uma temperatura elevada (aceite quase tudo) e descolhe gradualmente (aceite apenas melhorias).
+1. **模拟 1000 次、每次 10000 步的随机游走。**Mapear a distribuição final de localização, verificando que é quase como um valor médio de 0 ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰ ‰                                                                                                                                                                                                                                                                                                            $\sqrt{10000} = 100$A alta distribuição.
 
-4. **Compare Langevin dynamics at different temperatures.**Amostra de um potencial de poço duplo U(x) = (x^2 - 1)^2. Em baixa temperatura, as amostras se agrupam em um poço. Em alta temperatura, elas se espalham por ambos.
+2. **使用马尔可夫链构建文本生成器。**Em pequenos linguagens, treinamos para cada palavra, para a seguinte palavra, para a seguinte palavra, para a seguinte palavra.
 
-5. **Implement the forward diffusion process.**Comece com um sinal 1D (por exemplo, uma onda sinusal). Adicione ruído progressivamente em mais de 100 passos com um cronograma de ruído linear. Mostre como o sinal se degrada para ruído puro. Em seguida, implemente um denoizador simples que inverte o processo (mesmo um ingênuo que apenas subtrai o ruído estimado).
+3. **使用 Metropolis-Hastings 实现模拟退火（Simulated Annealing）。**Desde a alta temperatura, quase todos os propósitos são aceitos, e gradualmente reduzidos, apenas aceitos de melhoria.
 
-## Termos-chave
+4. **比较不同温度的朗之万动力学。**De duas posições$U(x) = (x^2 - 1)^2$采样──低温时样本聚集在一个势,高温时分布在两个势. 采样──高温时分布在两个势. 采样──低温时样本聚集在一个势,高温时分布在两个势. 采样──高温时时分布在两个势. 采样──低温时样本聚集在一个势,高温时分布在两个势. 采样──高温时分为两个势. 采样──高温时分为两个势. 采样──高温时分为两个势. 采样──高温时分为两个势. 采样──高温时分为两个势. 采样──高温时分为两个势. 采样──高温时分为两个势.
 
-| Term | What people say | What it actually means |
+5. **实现前向扩散过程。**A partir de um sinal de dimensão, por exemplo, a onda de cordas começou, usando a regulação de ruído linear, aumentando o ruído gradualmente em 100 passos.
+
+### 提示(Pensas)
+
+**练习 1。**Usando mil sementes .`random_walk_1d(10000, seed=i)`E conservam a posição final de cada período. Verificam se o valor médio está próximo de 0, se a diferença está próximo de 100, e se cerca de 68% da posição final está entre -100 e 100.
+
+**练习 2。**统计每对相邻词的出现次数,然后将每行除为每行的总次数,使每行之和为1――将矩阵传给 统计每行之和为1――将矩阵传给`MarkovChain(transition_matrix, state_names)`Não é necessário`simulate`◊ Verifique se cada par de palavras próximas da sua saída também estão presentes na linguagem.
+
+**练习 3。**E probabilidade $\exp(-\Delta / T)$Aceitar o melhor e seguir em cada passo.$T$乘以一个因子 ((如 0.99) ⋅ em um teste em uma função de menor valor conhecido,并将结果与精细网格搜索对比──
+
+**练习 4。**梯度为 $4x(x^2 - 1)$, por isso, transmitir-lhe .`langevin_dynamics(grad_U, x0, dt, temperature, n_steps)` Em posição de$x = 0$A altitude do local é de 1, portanto, a temperatura estatística é de 0,05 a 1 hora.$x$O número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes que o número de vezes o número de vezes que o número de vezes o número de vezes que o número de vezes o número de vezes que o número de vezes o número de vezes que o número de vezes o número de vezes o número de vezes que o número de vezes o número de vezes o número de vezes o que o número de vezes o número de vezes o que o número de vezes o número de vezes o número de vezes o que o número de vezes o número de vezes o número de vezes o que o número de vezes o que o número de vezes o número de vezes o número de vezes o que o número de vezes o número de vezes o número de vezes o número de vezes o número de vezes o número de vezes o que o número de vezes o que o número de vezes o número de vezes o que o número de vezes o número de vezes o que o que o número de vezes o número de vezes o que o número de vezes o que o número de vezes o que o que o número de vezes o que o que o número de vezes o número de vezes o número de vezes o que o que o número de vezes o que o número de vezes o que o que o o número de vezes o que o o o número de vezes o que o número de vezes o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o o
+
+**练习 5。**调用 `diffusion_forward(signal, 100)`, e vai dar o último passo .$\bar{\alpha}$计算为 $(1 - \beta_t)$Se não é assim.$\bar{\alpha}$远离0,说明信号还不是纯噪音,所以请提高 `beta_end`Primeiro, teste o teu aparelho de ruído real.$(x_t - \sqrt{1 - \bar{\alpha}_t} \epsilon)/\sqrt{\bar{\alpha}_t}$必須精确恢复原始信号──
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Random walk | "Coin-flip movement" | A process where position changes by random increments at each step |
-| Markov property | "Memoryless" | The future depends only on the present state, not on the history |
-| Transition matrix | "The probability table" | P[i][j] = probability of moving from state i to state j |
-| Stationary distribution | "The long-run average" | The distribution pi where pi*P = pi -- the chain's equilibrium |
-| Brownian motion | "Random jiggling" | The continuous-time limit of a random walk, B(t) ~ N(0, t) |
-| Langevin dynamics | "Gradient descent with noise" | Update rule that combines deterministic gradient and random perturbation |
-| MCMC | "Walking toward the target" | Constructing a Markov chain whose stationary distribution is the one you want |
-| Metropolis-Hastings | "Propose and accept/reject" | MCMC algorithm that uses acceptance ratios to ensure convergence |
-| Temperature | "The randomness knob" | Parameter controlling the tradeoff between exploration and exploitation |
-| Diffusion process | "Noise in, noise out" | Forward: gradually add noise. Reverse: gradually remove it. Generates data. |
+| 随机游走（Random Walk） | “抛硬币式移动” | 每步位置按随机增量变化的过程 |
+| 马尔可夫性质（Markov Property） | “无记忆” | 未来只依赖当前状态，不依赖历史 |
+| 转移矩阵（Transition Matrix） | “概率表” | $P[i][j]$ = 从状态 $i$ 转移到状态 $j$ 的概率 |
+| 平稳分布（Stationary Distribution） | “长期平均” | 满足 $\pi P = \pi$ 的分布 $\pi$，即链的平衡状态 |
+| 布朗运动（Brownian Motion） | “随机抖动” | 随机游走的连续时间极限，$B(t) \sim \mathcal{N}(0, t)$ |
+| 朗之万动力学（Langevin Dynamics） | “带噪声的梯度下降” | 结合确定性梯度与随机扰动的更新规则 |
+| 马尔可夫链蒙特卡洛（MCMC） | “走向目标” | 构造平稳分布等于目标分布的马尔可夫链 |
+| Metropolis-Hastings | “提议并接受/拒绝” | 通过接受比确保收敛的 MCMC 算法 |
+| 温度（Temperature） | “随机性旋钮” | 控制探索与利用权衡的参数 |
+| 扩散过程（Diffusion Process） | “加噪再去噪” | 前向逐渐添加噪声，反向逐渐移除噪声，从而生成数据 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- **Ho, Jain, Abbeel (2020)**O artigo do DDPM que lançou a revolução do modelo de difusão.
-- **Song & Ermon (2019)**-- "Modelagem gerativa estimando gradientes da distribuição de dados".
-- **Roberts & Rosenthal (2004)**"Cadenas Markovs do espaço e algoritmos MCMC". A teoria por trás de quando e porquê o MCMC funciona.
-- **Norris (1997)**"Cadenas de Markov". O livro padrão, abrange convergência, distribuições estacionárias e tempos de batimento.
-- **Welling & Teh (2011)**"Aprendizagem Bayesiana através da Dinâmica de Langevin Gradiente Estocástico". Combina SGD com Dinâmica de Langevin para inferência Bayesiana escalável.
+- **Ho、Jain、Abbeel（2020）**O modelo de probabilidade de difusão é o modelo de probabilidade de difusão.
+- **Song 与 Ermon（2019）**A metodologia de modelagem gerativa é feita através da estimativa de dados distribuídos.
+- **Roberts 与 Rosenthal（2004）**O sistema de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
+- **Norris（1997）**• • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •
+- **Welling 与 Teh（2011）**A aprendizagem básica através da dinâmica de Langevin em gradiente estocástico)

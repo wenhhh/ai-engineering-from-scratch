@@ -1,78 +1,78 @@
-# Reduzir a dimensão
+# 降维(Reduzir a dimensão)
 
-> Os dados de alta dimensão têm estrutura.
+> Alta dimensão de dados contendo estrutura, observado de um ponto de vista adequado, pode-se descobrir.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations), 03 (Eigenvalues & Eigenvectors), 06 (Probability & Distributions)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量、矩阵与运算）、第 03 课（特征值与特征向量）、第 06 课（概率与分布）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar PCA a partir do zero: dados centrais, calcular a matriz de covariância, composição própria e projeto
-- Utilize o coeficiente de variância explicado e o método de cotovelo para escolher o número de componentes principais
-- Comparar PCA, t-SNE e UMAP para visualizar os dígitos MNIST em 2D e explicar suas compensações
-- Aplicar PCA do kernel com um kernel RBF para separar estruturas de dados não lineares que o PCA padrão não pode lidar
+- Desde zero realçar análise de componentes principais: análise de componentes principais, PCA: centralização de dados, cálculo de cores diferentes, características, descomposição e projeção
+- 使用解释方差比(Ratio de Variância Explicada) vs. Elbow法(Método do Elbo) Selecionar a quantidade de componentes principais
+- Comparar PCA, t-SNE e UMAP para números MNIST para realizar efeitos de visualização em segundo grau, e explicar o peso deles
+-  aplicativo 带径向基函数核(Radial Base Function,RBF) do núcleo PCA, separada do padrão PCA 无法处理的非线性数据结构
 
-## O problema
+## 问题(O problema)
 
-Você tem um conjunto de dados com 784 características por amostra. Talvez sejam valores de pixels de dígitos manuscritos. Talvez sejam níveis de expressão genética. Talvez sejam sinais de comportamento do usuário. Você não pode visualizar 784 dimensões. Você não pode traçar-as. Nem sequer pode pensar nelas.
+Em seu datacenter, cada amostra tem 784 características. Podem ser valores de imagem digitais escritos à mão, níveis de expressão genética ou sinais de comportamento do usuário. Você não pode visualizar 784 dimensões, não pode desenhá-las, nem sequer pode imaginar em seu cérebro.
 
-Mas a maioria dessas características 784 são redundantes. A informação real vive em uma superfície muito menor. Uma "7" manuscrita não precisa de 784 números independentes para descrevê-la.
+Mas estes 784 caracteres são muito redundantes. A informação real está localizada numa curva muito pequena. Descreve um "7" escrito por uma mão.
 
-A redução de dimensões encontra a superfície menor, toma os dados 784 e comprime-os para 2, 10 ou 50 dimensões, mantendo a estrutura que importa.
+降维就是寻找这个更小的曲面──它把784维数据压缩到2、10或50维,同时保留重要结构──
 
-## O conceito
+## 概念(O conceito)
 
-### A maldição da dimensionalidade
+### A maldição da dimensão.
 
-Os espaços de alta dimensão não são intuitivos.
+O espaço elevado viola a percepção.
 
-**Distance becomes meaningless.**Em dimensões altas, a distância entre dois pontos aleatórios converge para o mesmo valor. Se cada ponto é aproximadamente a mesma distância de todos os outros pontos, a busca do vizinho mais próximo deixa de funcionar.
+**距离失去意义。**Em um espaço elevado, a distância entre dois pontos arbitrários tende a ser a mesma. Se cada ponto estiver distante dos outros, a busca próxima não funcionará.
 
 ```
-Dimension    Avg distance ratio (max/min between random points)
+维度         平均距离比（随机点之间的最大值/最小值）
 2            ~5.0
 10           ~1.8
 100          ~1.2
 1000         ~1.02
 ```
 
-**Volume concentrates in corners.**Um hipercubo unitário em dimensões d tem curvas 2^d. Em 100 dimensões, quase todo o volume está nos curvas, longe do centro.
+**体积集中在角落。** $d$维单位超立方体有 $2^d$个角── Em 100 dimensiones, quase todos os volumos estão localizados em um canto distante do centro── dados de pontos espalhados até a borda, o modelo na região interna não tem dados suficientes──
 
-**You need exponentially more data.**Para manter a mesma densidade de amostras em um espaço, passar de 2D para 20D significa que você precisa de 10×18 vezes mais dados. Você nunca tem o suficiente. Dimensões reduzidas traz a densidade de dados de volta para algo viável.
+**数据需求呈指数增长。**Para manter a mesma densidade de amostra, de 2 dimensiones expandindo para 20 dimensiones significa necessidade.$10^{18}$倍的数据――数据永远不够―― Dimensiões reduzidas podem tornar a densidade de dados de volta ao nível disponível――
 
-### PCA: encontrar as direções que importam
+### PCA: busca importantes direcções
 
-A análise de componentes principais (PCA) encontra os eixos ao longo dos quais os seus dados variam mais.
+O PCA procura o maior eixo de variação de dados.
 
-O algoritmo:
+算法如下:
 
 ```
-1. Center the data        (subtract the mean from each feature)
-2. Compute covariance     (how features move together)
-3. Eigendecomposition     (find the principal directions)
-4. Sort by eigenvalue     (biggest variance first)
-5. Project               (keep top k eigenvectors, drop the rest)
+1. 中心化数据             （每个特征减去其均值）
+2. 计算协方差             （特征如何共同变化）
+3. 特征分解               （寻找主要方向）
+4. 按特征值排序           （方差最大的在前）
+5. 投影                   （保留前 k 个特征向量，丢弃其余）
 ```
 
-Por que a própria composição? A matriz de covariância é simétrica e semidefinida positiva. Seus próprios vetores são direções ortogonais no espaço de características. Os valores próprios dizem-lhe quanta variância cada direção capta. O próprio vetor com os maiores pontos de valor próprio ao longo da direção da variância máxima.
+Por que usar características de descomposição? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?
 
 ```mermaid
 graph LR
-    A["Original data (2D)\nData spread in both\nx and y directions"] -->|"PCA rotation"| B["After PCA\nPC1 captures the elongated spread\nPC2 captures the narrow spread\nDrop PC2 and you lose little info"]
+    A["原始数据（二维）\n数据同时沿\nx 和 y 方向分散"] -->|"PCA 旋转"| B["PCA 之后\nPC1 捕捉伸展方向的分布\nPC2 捕捉狭窄方向的分布\n丢弃 PC2 只损失少量信息"]
 ```
 
-- **Before PCA:**A nuvem de dados está espalhada diagonalmente em ambos os eixos x e y
-- **After PCA:**O sistema de coordenadas é rotado de modo que o PC1 se alinhe com a direcção da variância máxima (espandimento prolongado) e o PC2 se alinhe com a direcção da variância mínima (espandimento estreito).
-- **Dimensionality reduction:**Deixando o PC2 projetar os dados para o PC1, perdendo muito pouca informação
+- **PCA 之前：**Número de pontos de distribuição em direção ao canto, atravessando os dois eixos
+- **PCA 之后：**坐标系旋转, fazer PC1 em direção à maior diferença de quadros (extensão), PC2 em direção à menor diferença de quadros (estensão de quadros)
+- **降维：** Perder PC2  equivale a projetar dados para PC1, apenas perder pouca quantidade de informação
 
-### Relação de variância explicada
+### 解释方差比(Reição de variância explicada)
 
-Cada componente principal capta uma fração da variância total.
+Cada componente principal (o componente principal) capta uma parte da diferença geral, a diferença de explicação diz-te que esta parte tem mais grande.
 
 ```
-Component    Eigenvalue    Explained ratio    Cumulative
+主成分       特征值        解释方差比         累积值
 PC1          4.73          0.473              0.473
 PC2          2.51          0.251              0.724
 PC3          1.12          0.112              0.836
@@ -80,123 +80,132 @@ PC4          0.89          0.089              0.925
 ...
 ```
 
-Quando a variância explicada acumulativa atinge 0,95, você sabe que muitos componentes capturam 95% das informações.
+Quando a diferença de explicação acumulada atinge 0,95, estes componentes principais capturam 95% da informação.
 
-### Escolha do número de componentes
+### 选择主成分数量 (escolher o número de componentes)
 
 Três estratégias:
 
-1. **Threshold.**Mantenha componentes suficientes para explicar 90-95% da variação.
-2. **Elbow method.**A trama explicou a variação por componente.
-3. **Downstream performance.**Use o PCA como pré-processamento, varre o k e mede a precisão do seu modelo.
+1. **阈值。**Mantém o suficiente de ingredientes essenciais, explica 9095% de diferença.
+2. **肘部法。** desenhar as diferenças de interpretação de cada componente principal, procurar a posição de precipitação.
+3. **下游性能。**Usar PCA fazer preprocessamento, escavação $k$E não medir a taxa de precisão do modelo.$k$- Não.
 
-### T-SNE: preservar os bairros
+### t-SNE: conservar vizinhanças)
 
-A Integração de Vezinho Stocástico Distribuído (t-SNE) é projetada para visualização.
+t-SNE) especializada em conceção visual. Ele irá manter a proximidade entre os pontos.
 
-A intuição: no espaço original, calcular uma distribuição de probabilidade sobre pares de pontos com base em suas distâncias. pontos próximos obtêm alta probabilidade. pontos distantes obtêm baixa probabilidade. Então, encontrar um arranjo 2D onde a mesma distribuição de probabilidade ocorre. pontos que eram vizinhos em 784 dimensões permanecem vizinhos em 2D.
+直觉是: em espaço primitivo, de acordo com a distribuição de probabilidade de ponto de cálculo em relação à distância. Probabilidade de ponto próximo é alta, probabilidade de ponto distante é baixa.
 
-Propriedades-chave do t-SNE:
-- Não linear, pode desenrolar variedades complexas que a PCA não pode.
-- As corridas diferentes produzem layouts diferentes.
-- O parâmetro de perplexidade controla quantos vizinhos devem ser considerados (intervalo típico: 5-50).
-- As distâncias entre os aglomerados na saída não são significativas.
-- Lenta em grandes conjuntos de dados.
+Os principais elementos do t-SNE:
+- Não linear. Pode desenvolver PCA.
+- 随机性── diferentes operações ocorrerão diferentes estruturas──
+- 困惑度(perplexidade)参数控制考虑多少邻居(典型范围:550)。
+- A distância entre o produto e o produto não tem significado, só que o produto tem significado em si mesmo.
+- O Big Data é mais lento, por definição, mais complexo.$O(n^2)$- Não.
 
-### UMAP: estrutura global mais rápida e melhor
+### UMAP:更快且更好地保留全局结构(UMAP: mais rápida, melhor estrutura global)
 
-A aproximação e projeção de manifusão uniforme (UMAP) funciona de forma semelhante à t-SNE, mas com duas vantagens:
-- Ele usa gráficos aproximados do vizinho mais próximo em vez de calcular todas as distâncias em pares.
-- Melhor estrutura global: as posições relativas dos clusters na produção tendem a ser mais significativas do que na t-SNE.
+统一流形近似与投影 (Uniform Manifold Approximation and Projection, UMAP) é um método de trabalho semelhante ao T-SNE, mas com duas vantagens:
+- Mais rapidamente, utiliza um mapa de proximidade aproximada, sem calcular a distância.
+- A estrutura global é melhor. A posição relativa de cada saída é geralmente mais significativa do que a de T-SNE.
 
-UMAP constrói um gráfico ponderado em espaço de alta dimensão (a "representação topológica confusa") e, em seguida, encontra um layout de baixa dimensão que preserva este gráfico o melhor possível.
+UMAP em alto espaço construção aumentou o poder de mapa, Representação Topológica Fuzzy), novamente procurando o máximo possível para manter o plano de baixo nível.
 
-Parâmetros-chave:
-- `n_neighbors`A definição de um sistema de construção local é mais ampla, mas não é necessária para a definição de um sistema de construção local.
-- `min_dist`Os valores inferiores criam aglomerados mais densos.
+关键参数:
+- `n_neighbors`O valor é maior, a estrutura total é maior.
+- `min_dist`O resultado é o resultado de uma análise de dados.
 
-### Quando utilizar qual
+### 如何选择方法(Quando usar qual)
 
-| Method | Use case | Preserves | Speed |
+| 方法 | 使用场景 | 保留内容 | 速度 |
 |--------|----------|-----------|-------|
-| PCA | Preprocessing before training | Global variance | Fast (exact), works on millions of samples |
-| PCA | Quick exploratory visualization | Linear structure | Fast |
-| t-SNE | Publication-quality 2D plots | Local neighborhoods | Slow (< 10k samples ideal) |
-| UMAP | 2D visualization at scale | Local + some global structure | Medium (handles millions) |
-| PCA | Feature reduction for models | Variance-ranked features | Fast |
-| t-SNE / UMAP | Understanding cluster structure | Cluster separation | Medium to slow |
+| PCA | 训练前预处理 | 全局方差 | 快（精确），可处理数百万样本 |
+| PCA | 快速探索性可视化 | 线性结构 | 快 |
+| t-SNE | 可用于发表的二维图 | 局部邻域 | 慢（理想情况为 < 10k 样本） |
+| UMAP | 大规模二维可视化 | 局部及部分全局结构 | 中等（可处理数百万样本） |
+| PCA | 模型特征降维 | 按方差排序的特征 | 快 |
+| t-SNE / UMAP | 理解簇结构 | 簇的分离情况 | 中等到慢 |
 
-Regra geral: utilizar PCA para pré-processamento e compressão de dados.
+experiência: Preprocessamento e compressão de dados usando PCA, necessitam de estrutura em dois dimensões visualizada quando usam t-SNE ou UMAP。
 
-### PCA do núcleo
+### 核主成分分析 (PCA do núcleo)
 
-O PCA padrão encontra subespaços lineares. Ele gira o seu sistema de coordenadas e deixa cair eixos. Mas e se os dados estiverem em um variável não linear? Um círculo em 2D não pode ser separado por nenhuma linha.
+標準PCA 尋找线性子空間,旋轉坐标系并丟坐轴── mas se os dados estiverem em forma de fluxo não-linear, não pode ser usado para a separação direta,標準PCA 无法提供帮助──
 
-O PCA do núcleo aplica o PCA em um espaço de características de alta dimensão induzido por uma função do núcleo, sem calcular explicitamente as coordenadas nesse espaço.
+核PCA em alta dimensão característico induzido pelo núcleo função de espaço aplicado PCA, não calcula claramente o sitão desse espaço.
 
-O algoritmo:
-1. Calcule a matriz do kernel K onde K_ij = k(x_i, x_j)
-2. Centrar a matriz do kernel no espaço de recursos
-3. Eigendecompose a matriz do kernel centrado
-4. Os vetores próprios superiores (escalados por 1/sqrt(eigenvalue)) são as projeções
+算法如下:
+1. 计算核矩阵 $K$, entre os $K_{ij} = k(x_i, x_j)$
+2. Em característico espaço em centro
+3. Para a desintegração da matriz nuclear após a centralização
+4. Há um grande número de pessoas que estão a fazer isso.$1/\sqrt{\text{eigenvalue}}$缩放) é o lançamento
 
-Funções comuns do kernel:
+常见核函数:
 
-| Kernel | Formula | Good for |
+| 核 | 公式 | 适用情况 |
 |--------|---------|----------|
-| RBF (Gaussian) | exp(-gamma * \|\|x - y\|\|^2) | Most nonlinear data, smooth manifolds |
-| Polynomial | (x . y + c)^d | Polynomial relationships |
-| Sigmoid | tanh(alpha * x . y + c) | Neural network-like mappings |
+| 径向基函数（RBF，高斯） | $\exp(-\gamma \lVert x - y \rVert^2)$ | 多数非线性数据、光滑流形 |
+| 多项式（Polynomial） | $(x \cdot y + c)^d$ | 多项式关系 |
+| Sigmoid | $\tanh(\alpha x \cdot y + c)$ | 类似神经网络的映射 |
 
-Quando utilizar PCA do kernel versus PCA padrão:
+核 PCA 与标准 PCA 的选择:
 
-| Criterion | Standard PCA | Kernel PCA |
+| 标准 | 标准 PCA | 核 PCA |
 |-----------|-------------|------------|
-| Data structure | Linear subspace | Nonlinear manifold |
-| Speed | O(min(n^2 d, d^2 n)) | O(n^2 d + n^3) |
-| Interpretability | Components are linear combinations of features | Components lack direct feature interpretation |
-| Scalability | Works on millions of samples | Kernel matrix is n x n, memory-limited |
-| Reconstruction | Direct inverse transform | Requires pre-image approximation |
+| 数据结构 | 线性子空间 | 非线性流形 |
+| 速度 | $O(\min(n^2 d, d^2 n))$ | $O(n^2 d + n^3)$ |
+| 可解释性 | 主成分是特征的线性组合 | 主成分无法直接从特征角度解释 |
+| 可扩展性 | 可处理数百万样本 | 核矩阵为 $n \times n$，受内存限制 |
+| 重建 | 直接逆变换 | 需要原像近似（Pre-image Approximation） |
 
-O exemplo clássico: círculos concêntricos em 2D. Dois anéis de pontos, um dentro do outro. PCA padrão projeta ambos na mesma linha - inútil para classificação. PCA kernel com um kernel RBF mapeia o círculo interno e o círculo externo em diferentes regiões, tornando-os linearmente separáveis.
+ 经典例是二维同心圆:两圈点,一圈位于另一圈内部――标准PCA Colocar-os projetados na mesma linha, para classificação inútil―― usar PCA nuclear de RBF 核将内圈和外圈映射到不同区域,使它们线性可分――
 
-### Erro de Reconstrução
+### 重建误差 (Erro de reconstrução)
 
-Comprei 784 dimensões para 50.
+Como é que se reduz a 784 a 50?
 
-Meter o erro de reconstrução:
-1. Dados do projeto para dimensões k: X_reduzido = X @ W_k
-2. Reconstruir: X_hat = X_reduzido @ W_k^T
-3. MSE de cálculo: média (X - X_hat) ^2)
+衡量重建差:
+1. O que é que é o que é ?$k$维:$X_{\text{reduced}} = X W_k$
+2. - Não .$\hat{X} = X_{\text{reduced}} W_k^T$
+3. 计算均方误差 (Mediano erro quadrado, MSE):$\text{mean}((X - \hat{X})^2)$
 
-Para PCA, o erro de reconstrução tem uma relação clara com a variância explicada:
+No que diz respeito à PCA, existe uma relação simples entre o erro de reconstrução e o erro de interpretação:
 
-```
-Reconstruction error = sum of eigenvalues NOT included
-Total variance = sum of ALL eigenvalues
-Fraction lost = (sum of dropped eigenvalues) / (sum of all eigenvalues)
-```
-
-A relação de variância explicada para cada componente é:
-
-```
-explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
+```math
+\begin{aligned}
+\text{Reconstruction error} &= \text{sum of eigenvalues NOT included} \\
+\text{Total variance} &= \text{sum of ALL eigenvalues} \\
+\text{Fraction lost} &= \frac{\text{sum of dropped eigenvalues}}{\text{sum of all eigenvalues}}
+\end{aligned}
 ```
 
-A traçação da variância explicada acumulativa contra o número de componentes dá-lhe a curva "cotovelo".
-- A curva se aplania (retorno em diminuição)
-- A variância acumulada ultrapassa o seu limiar (geralmente 0,90 ou 0,95)
-- Planícies de desempenho de tarefas a jusante
+Cada componente principal é explicado de forma diferente:
 
-O erro de reconstrução é útil além da escolha de k. Você pode usá-lo para a detecção de anomalias: amostras com alto erro de reconstrução são anormais que não se encaixam no subspaço aprendido. Esta é a base da detecção de anomalias baseada em PCA em sistemas de produção.
+```math
+\text{explained\_ratio}_k = \frac{\text{eigenvalue}_k}{\sum \text{all eigenvalues}}
+```
+
+Em termos de número de componentes principais para o eixo vertical, a diferença entre os eixos longitudinais e os eixos longitudinais, obtém-se um número de componentes principais para o eixo vertical.
+- 曲线趋平处(收益递减)
+- 累积方差越过值处(normalmente em 0,90 ou 0,95)
+- O desempenho das missões entra na plataforma
+
+O erro de construção não só pode ser usado para escolher$k$, também pode ser usado para exames anormais: um modelo de reconstrução com alto erro de construção não é conforme com o valor de separação do espaço de estudo.
 
 ```figure
 pca-axes
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: PCA a partir do zero
+TypeScript 移植版 está localizado em`code/dim_reduction.ts`❖MNIST 演示需要小学学习,因此只运行在Python中──
+
+```bash
+python3 code/dim_reduction.py
+npx tsx code/dim_reduction.ts
+```
+
+### 第 1 步: desde zero implementar PCA(Passo 1: PCA a partir do zero)
 
 ```python
 import numpy as np
@@ -237,7 +246,7 @@ class PCA:
         return self.transform(X)
 ```
 
-### Passo 2: Teste em dados sintéticos
+### 第 2 步:在合成数据上测试 (fase 2: teste em dados sintéticos)
 
 ```python
 np.random.seed(42)
@@ -259,7 +268,7 @@ print(f"Explained variance ratios: {pca.explained_variance_ratio_}")
 print(f"Total variance captured: {sum(pca.explained_variance_ratio_):.4f}")
 ```
 
-### Passo 3: Números MNIST em 2D
+### 第 3 步:二维 MNIST 数字(Passo 3: Números MNIST em 2D)
 
 ```python
 from sklearn.datasets import fetch_openml
@@ -277,7 +286,7 @@ X_pca2d = pca_2d.fit_transform(X_mnist)
 print(f"2 components capture {sum(pca_2d.explained_variance_ratio_):.2%} of variance")
 ```
 
-### Passo 4: Compare com sklearn
+### 第 4 步:与 sklearn比较(Passo 4: Comparar com sklearn)
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -297,7 +306,7 @@ X_tsne = tsne.fit_transform(X_mnist)
 print(f"\nt-SNE output shape: {X_tsne.shape}")
 ```
 
-### Passo 5: Comparação UMAP
+### 第 5 步:UMAP比较(Passo 5: Comparação UMAP)
 
 ```python
 try:
@@ -310,9 +319,9 @@ except ImportError:
     print("Install umap-learn: pip install umap-learn")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-A PCA como pré-processamento antes de um classificador:
+Usar PCA 作为分类器前的预处理:
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -338,37 +347,45 @@ for k in [10, 30, 50, 100, 200]:
     print(f"k={k:>3d}  accuracy={acc:.4f}  variance={var_captured:.4f}")
 ```
 
-O plano de desempenho muito antes das dimensões 784.
+远未达到784维时, performance就进入平台期──该平台期就是适合使用配置点──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-dimensionality-reduction.md`- habilidade para escolher a técnica de redução de dimensões adequada para uma determinada tarefa
+本课交付:
+- `outputs/skill-dimensionality-reduction.md`- para a escolha de competências técnicas adequadas para determinadas tarefas
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Modificar a classe PCA para suportar `inverse_transform`. Reconstruir os dígitos MNIST a partir de 10, 50 e 200 componentes. Imprimir o erro de reconstrução (diferença média quadrada do original) para cada um.
+1. 修改 PCA 类,使其支持 `inverse_transform`△ separadamente com 10、50 和 200 个主要成分重建MNIST 数字, imprimir seus próprios erros de reconstrução (%) com o valor médio dos dados originais ().
 
-2. Exerça t-SNE no mesmo subconjunto MNIST com valores de perplexidade de 5, 30 e 100. Descreva como a saída muda.
+2. Em um mesmo MNIST, separadamente usando a confusão 5、30 和 100 运行 t-SNE── descrever como a saída muda── Por que a confusão afeta a intensidade?
 
-3. Tomar um conjunto de dados com 50 características onde apenas 5 são informativas (gerar um com `sklearn.datasets.make_classification`) Aplicar PCA e verificar se a curva de variância explicada identifica corretamente que os dados são efetivamente 5D.
+3. Tome um que contém 50 características, dos quais apenas 5 fornecem dados de dados.`sklearn.datasets.make_classification`O PCA, que é aplicado em todos os tipos de dados, é um sistema de análise de dados de 5 dimensões.
 
-## Termos-chave
+### 提示(Pensas)
 
-| Term | What people say | What it actually means |
+**练习 1。**阅读 `PCA`类中 `inverse_transform`, e para cada número de componentes principais se adequam separadamente a um modelo.`reconstruction_error`• Com o aumento do número de componentes principais, o erro deve diminuir.
+
+**练习 2。**Em um mesmo episódio só mudam.`perplexity`Para o`sklearn.manifold.TSNE`拟合三次,并使用相同 `random_state`                                                                                                                                                                                                                                                              
+
+**练习 3。**调用 `make_classification(n_features=50, n_informative=5, n_redundant=45)`,拟合 `PCA`Não imprimiram diferenças de explicação acumuladas. As características redundantes são a combinação de características de informação, por isso a curva em 5 componentes principais chega a quase 1.0 .`n_redundant=0`O resto de 45 caracteres são transformados em ruídos independentes, e a curva não se torna mais suave.
+
+## 关键术语(Condimentos-chave)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Curse of dimensionality | "Too many features" | Distances, volumes, and data density all behave counterintuitively as dimensions grow. Models need exponentially more data to compensate. |
-| PCA | "Reduce dimensions" | Rotate your coordinate system so the axes align with the directions of maximum variance, then drop the low-variance axes. |
-| Principal component | "An important direction" | An eigenvector of the covariance matrix. The direction in feature space along which the data varies most. |
-| Explained variance ratio | "How much info this component has" | The fraction of total variance captured by one principal component. Sum the top k ratios to see how much k components preserve. |
-| Covariance matrix | "How features correlate" | A symmetric matrix where entry (i,j) measures how feature i and feature j move together. Diagonal entries are individual variances. |
-| t-SNE | "That cluster plot" | A nonlinear method that maps high-dimensional data to 2D by preserving pairwise neighborhood probabilities. Good for visualization, not for preprocessing. |
-| UMAP | "Faster t-SNE" | A nonlinear method based on topological data analysis. Preserves both local and some global structure. Scales better than t-SNE. |
-| Perplexity | "A t-SNE knob" | Controls the effective number of neighbors each point considers. Low perplexity focuses on very local structure. High perplexity captures broader patterns. |
-| Manifold | "The surface the data lives on" | A lower-dimensional surface embedded in a higher-dimensional space. A sheet of paper crumpled in 3D is a 2D manifold. |
+| 维度灾难（Curse of Dimensionality） | “特征太多” | 随维度增加，距离、体积和数据密度都表现得违背直觉，模型需要指数增长的数据来弥补。 |
+| 主成分分析（PCA） | “减少维度” | 旋转坐标系，使轴对齐最大方差方向，然后丢弃低方差轴。 |
+| 主成分（Principal Component） | “重要方向” | 协方差矩阵的特征向量，即特征空间中数据变化最多的方向。 |
+| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 $k$ 个比例求和，可知 $k$ 个成分保留了多少信息。 |
+| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 $(i,j)$ 项衡量特征 $i$ 和 $j$ 如何共同变化，对角项为各特征的方差。 |
+| t 分布随机邻域嵌入（t-SNE） | “那个聚类图” | 通过保留点对邻域概率将高维数据映射到二维的非线性方法，适合可视化，不适合预处理。 |
+| 统一流形近似与投影（UMAP） | “更快的 t-SNE” | 基于拓扑数据分析的非线性方法，保留局部和部分全局结构，比 t-SNE 更易扩展。 |
+| 困惑度（Perplexity） | “t-SNE 的调节旋钮” | 控制每个点考虑的有效邻居数量。低困惑度关注很局部的结构，高困惑度捕捉更广泛的模式。 |
+| 流形（Manifold） | “数据所在的曲面” | 嵌入高维空间的低维曲面。一张在三维空间中揉皱的纸就是二维流形。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [A Tutorial on Principal Component Analysis](https://arxiv.org/abs/1404.1100)(Shlens) - derivação clara do PCA a partir do zero
-- [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/)(Wattenberg et al.) - guia interativo sobre as armadilhas e as opções de parâmetros do t-SNE
-- [UMAP documentation](https://umap-learn.readthedocs.io/)- orientações teóricas e práticas dos autores do UMAP
+- [主成分分析教程](https://arxiv.org/abs/1404.1100)(Shlens) - Desde a base começaram claramente a promover PCA
+- [如何有效使用 t-SNE](https://distill.pub/2016/misread-tsne/)(Wattenberg etc) -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+- [UMAP 文档](https://umap-learn.readthedocs.io/)- Orientação teórica e prática fornecida pelos autores da UMAP
