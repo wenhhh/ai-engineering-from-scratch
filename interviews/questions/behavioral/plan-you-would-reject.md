@@ -1,6 +1,6 @@
 ---
 id: plan-you-would-reject
-title: What you check before you approve an execution plan
+title: 批准执行计划前需要核查的事项
 card: behavioral
 kind: debug
 level: 2
@@ -16,53 +16,53 @@ related: [behavioral/leave-work-resumable, behavioral/split-that-only-looks-para
 updated: 2026-11-03
 ---
 
-A teammate, or a coding agent, hands you this plan for a change to a public API: update the endpoint, add tests, update the documentation. They want approval to start. What do you ask for before you say yes, and what would make you reject the plan outright?
+一位队友或编程智能体交给你一份修改对外 API 的执行计划：更新接口端点、补充测试、更新文档，并请求批准开工。在点头之前你会要求补充什么，又有哪些情况会让你直接驳回这份计划？
 
 ## Short answer
 
-That list repeats the request in future tense. I ask for five things on each item: a stable identifier, the smallest change, the repository facts that justify it, the items it depends on, and the exact check that closes it. I reject a plan with a duplicate identifier, an item without evidence or proof, a dependency on an unknown item, a cycle, or an irreversible step scheduled before the uncertainty it depends on is resolved.
+这份清单只是把原始请求用将来时复述了一遍。我会要求每个工作项都具备五项内容：稳定标识符、最小改动内容、支撑该改动的仓库事实、前置依赖项，以及关闭该项的精确检查命令。只要计划中出现重复标识符、缺少证据或证明的工作项、指向未知项的依赖、依赖环，或者把不可逆步骤排在所依赖的不确定性消除之前，我都会直接驳回。
 
 ## Full answer
 
-### Why the three-line plan fails
+### 为什么三行式计划注定失效
 
-Nothing in it says what was found in the repository, why those files are the right ones, which contract changes first, or what can run at the same time. Someone can complete every line and still create rework.
+那三行文字既没交代在仓库里查到了什么、为什么改这些文件、哪份契约要先变更，也没说明哪些工作可以并行。执行者完全可能把三行全部「做完」，却制造出大量返工。
 
-### The five commitments
+### 五项核心承诺
 
-| Commitment | Purpose |
+| 承诺项 | 作用 |
 |---|---|
-| Identifier | A stable reference for dependencies and handoff |
-| Change | The smallest behavior or contract change |
-| Evidence | Repository facts that justify the change |
-| Dependencies | Work that must be true first |
-| Proof | The exact check that closes the item |
+| 标识符 | 用于依赖引用与交接的稳定编号 |
+| 改动内容 | 最小的行为或契约变更范围 |
+| 仓库证据 | 证明该改动合理的具体仓库事实 |
+| 前置依赖 | 必须先成立的前置工作项 |
+| 完成证明 | 关闭该工作项的精确检查 |
 
-### Order by dependency, not by prose
+### 按依赖排序，而非按文字顺序
 
-When several surfaces depend on one behavior, the contract comes first. Tests, implementation and documentation then share one definition instead of inventing four. A dependency graph also shows safe concurrency: implementation and documentation can proceed together after the contract is fixed, and the integration gate waits for both.
+当多个界面或模块依赖同一项行为时，契约必须排在最前面。这样测试、实现和文档才能共享同一份定义，而不是各自编出四套说法。依赖图还能揭示安全的并发关系：契约固定后，实现和文档可以并行推进，而集成门禁则等待两者全部完成。
 
-### Evidence must be able to change the plan
+### 证据必须有能力改变计划
 
-An existing helper removes a planned abstraction. A compatibility test forces a migration step. A deployment constraint moves a schema change into another task. If a piece of evidence cannot change the plan, it is decoration, not evidence.
+一个已有的辅助函数可能让原计划中的新抽象变得多余；一条兼容性测试可能迫使你增加迁移步骤；一条部署约束可能把模式变更拆到另一项任务里。如果一条所谓的证据不可能改变任何计划内容，那它只是装饰，不是证据。
 
-### The rejection list
+### 驳回清单
 
-The first five checks are mechanical: duplicate identifiers, items without evidence, items without proof, unknown dependencies, cycles. The last check needs judgment: does the first irreversible action, such as a migration or a public release, happen before the relevant uncertainty is resolved? I call that one out explicitly in the review.
+前五项检查完全可以机械化判定：重复标识符、缺少证据的工作项、缺少证明的工作项、引用未知依赖、存在依赖环。最后一项则需要工程判断：首个不可逆动作（例如数据迁移或公开发布）是否被安排在了相关不确定性解决之前？评审时我会专门把这一项标出来。
 
 ## Follow-ups
 
-- **Level 2:** One item lists two proof commands. What do you do? Expected: split it into two items, because one item needs one clear completion proof.
-- **Level 2:** Two items depend on each other. What does that usually hide? Expected: an unresolved product or design disagreement; the cycle is the symptom, the missing decision is the cause.
-- **Level 3:** The plan sits in a chat thread as checked boxes. Why is that a problem? Expected: a session can end at any moment, and another person cannot see which proof ran or which item is now unblocked; the plan belongs next to the work.
-- **Level 3:** A migration item needs a human approval. How do you express that in the graph? Expected: as an explicit item with the approval as its proof, which every dependent item waits for.
+- **Level 2:** 如果一个工作项列了两条验证命令，该怎么处理？ Expected: 把它拆成两个独立工作项，因为单个工作项只应对应一条明确的完成证明。
+- **Level 2:** 两个工作项互相依赖，通常掩盖了什么问题？ Expected: 掩盖了一个尚未解决的产品或设计分歧；依赖环只是表象，缺少拍板决策才是根因。
+- **Level 3:** 计划只以勾选框的形式放在聊天记录里会有什么问题？ Expected: 会话随时可能中断，其他人无法看清跑过什么验证或哪一项已解除阻塞；计划必须紧邻工作存放在仓库中。
+- **Level 3:** 某次迁移项需要人工审批，如何在依赖图里表达？ Expected: 将审批本身建为一个显式工作项，以批准记录作为它的完成证明，让所有下游项显式依赖它。
 
 ## Wrong answers
 
-- "Trust the author and review the result instead." Rework found at review time costs more than a plan rejected before editing.
-- "A longer plan is a better plan." Length adds nothing; evidence and proof on each item do.
-- "Dependencies are obvious from the order of the list." Prose order hides which steps can run together and which must wait.
+- "先信任作者，等做完再评审最终结果。" 等到代码评审阶段才发现返工，成本远高于在动手前驳回一份空洞的计划。
+- "计划写得越长越详细，质量就越高。" 篇幅本身毫无价值；真正起作用的是每个工作项附带的仓库事实与完成证明。
+- "看列表的先后顺序就能明白依赖关系。" 纯文本顺序会掩盖哪些步骤能并行、哪些步骤必须等待。
 
 ## Taught in
 
-The [evidence-backed plan lesson](../../../phases/14-agent-engineering/44-plan-from-evidence/) gives the five commitments and the validation rules.
+课程 [基于证据制定计划](../../../phases/14-agent-engineering/44-plan-from-evidence/) 给出了五项承诺与计划校验规则。

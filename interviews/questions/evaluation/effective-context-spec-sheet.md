@@ -1,6 +1,6 @@
 ---
 id: effective-context-spec-sheet
-title: A long context battery for every model upgrade
+title: 面向每次模型升级的长上下文评估套件
 card: evaluation
 kind: design
 level: 4
@@ -16,49 +16,49 @@ related: [evaluation/niah-is-not-enough]
 updated: 2026-11-03
 ---
 
-Your team will adopt a new model next quarter and needs a long context evaluation that runs again on every future upgrade. Design the battery for a product that answers questions over long documents and sometimes has to combine facts from several places: the tests, the sampling grid, the metrics, the cutoffs and the regression procedure.
+你们团队下个季度准备切换新模型，并且需要一套以后每次模型升级都能重跑的长上下文评估方案。产品需要在长文档上回答问题，且有时必须综合多处分散的事实。请设计这套评估套件：包括测试任务、采样网格、度量指标、截断阈值以及回归对比流程。
 
 ## Short answer
 
-Build a fixed in house harness with three parts: a needle grid over depth and length on your own documents, a multi hop variable tracing task at the same lengths, and a slice of real long document questions. Sample five depths at each length and record pass rates, time to first token and cost per query. Publish two cutoffs, the effective retrieval length at a 90 percent pass and the effective reasoning length at 70 percent, and rerun the same harness on every upgrade.
+搭建一套固定不变的自研评估运行框架，包含三部分测试：基于自有文档按深度与长度网格构建的大海捞针测试、同等长度下的多跳变量追踪任务，以及一份真实长文档问答切片。每个长度采样五个深度位置，记录通过率、首词元时间与单次查询成本。最后发布两个截断指标，即 90% 通过率下的有效检索长度与 70% 通过率下的有效推理长度，并在每次模型升级时原封不动重跑同一套框架。
 
 ## Full answer
 
-### The tests
+### 测试任务设计
 
-1. **Domain needle.** Plant a fact from your domain in filler built from your documents at a chosen depth ratio and total length. Use needles that share no words with the filler, so retrieval needs one step of reasoning rather than keyword matching.
-2. **Multi needle.** Plant three facts at different depths and ask for all three. Single needle success does not predict this.
-3. **Variable tracing.** Plant a chain such as a first value, a second defined from the first and a third defined from the second, and ask for the last one. This is the task that fails first, and it is the one your product does when it combines facts.
-4. **Real questions.** A fixed subset of your long documents with answers, graded per category.
+1. **领域大海捞针。** 从你自己的业务文档构造填充文本，在指定深度比例和总长度处埋入一条领域事实。刻意避免让「针」与填充文本共用关键词，迫使检索依赖一步语义推理而不是字面关键字匹配。
+2. **多针检索。** 在不同深度同时埋入三条事实并要求一次全部找齐。单针测试全过并不能预测多针的表现。
+3. **变量追踪。** 在长文里埋入一条依赖链（例如先定义第一个值、再由第一个值算出第二个值、再由第二个值算出第三个值），最后询问最终结果。这是最先崩溃的任务，也正是产品跨段落综合事实时真正要做的事。
+4. **真实业务问答。** 固定一份带有标准答案的自有长文档问答子集，按问题类别分别打分。
 
-### The grid
+### 采样网格
 
-Depths 0, 0.25, 0.5, 0.75 and 1.0 at each length, because models under attend to the middle. Lengths 1k, 4k, 16k, 64k and your target. Plot pass rate as a heatmap per task type.
+每个长度都覆盖 0、0.25、0.5、0.75 和 1.0 五个深度点，因为模型普遍对上下文中间位置注意力不足。长度梯度设为 1k、4k、16k、64k 直至你的目标上限。按任务类型分别绘制通过率热力图。
 
-### The metrics
+### 核心度量指标
 
-Retrieval pass rate, reasoning pass rate, time to first token and cost per query at every length. A million token prompt can take 30 to 120 seconds to prefill, so the product's length budget comes from latency as much as from accuracy.
+在每个长度档位同时记录检索通过率、推理通过率、首词元时间以及单次查询成本。百万词元级的提示词仅预填充就可能耗时 30 到 120 秒，因此产品能承受的长度预算，既受准确率制约，同样受延迟制约。
 
-### The cutoffs
+### 两个有效长度截断值
 
-The effective retrieval length is the longest length where the needle grid passes at 90 percent. The effective reasoning length is the longest length where tracing passes at 70 percent. Expect the second to be 25 to 50 percent of the advertised window, and put both on the spec sheet.
+有效检索长度定义为大海捞针网格保持 90% 通过率的最长上下文；有效推理长度定义为变量追踪保持 70% 通过率的最长上下文。通常有效推理长度只有标称窗口的 25% 到 50%，这两个实测上限都要写进模型规格表。
 
-### The regression rule
+### 回归测试流程
 
-Keep the harness fixed and version it. Run it on every candidate model and publish the deltas per task type. Refuse the model card as evidence, refuse vendor self reported scores, and refuse a needle only result for a multi hop workload.
+评估运行框架保持固定并做版本锁定。每次切换候选模型都重跑一遍，并按任务类型公布各分项的差值。拒绝把模型卡宣称当成证据，拒绝轻信厂商自测分数，也拒绝拿纯大海捞针结果去代表多跳推理负载。
 
 ## Follow-ups
 
-- **Level 3:** Why a fixed harness instead of the newest public benchmark each time? Expected: a regression needs the same test on both models; a changing benchmark confounds the model change with the test change.
-- **Level 3:** The new model passes the needle grid at the target length but fails tracing at a quarter of it. What do you ship? Expected: the reasoning effective length as the product limit; chunk or retrieve beyond it and say so on the spec sheet.
-- **Level 4:** Prefill at the target length takes two minutes. Does it change the design? Expected: yes; the length budget is what the product can afford in latency and cost, not what the model can read.
+- **Level 3:** 为什么每次升级要跑固定的自研框架，而不是直接用最新的公开基准？ Expected: 回归对比要求新旧两个模型跑在同一份考卷上；测试集本身变化会把模型改动和测试改动混杂在一起。
+- **Level 3:** 新模型在目标长度上通过了大海捞针测试，但变量追踪在四分之一长度就崩了，你按哪个指标上线？ Expected: 把有效推理长度作为产品上下文上限；超出该长度的内容改走切块或检索，并在规格表里明确写出来。
+- **Level 4:** 目标长度下的预填充耗时高达两分钟，这会改变设计决策吗？ Expected: 会改变；产品实际能承受的长度预算取决于业务能容忍的延迟与成本，而不只是模型理论上能读多长。
 
 ## Wrong answers
 
-- "Run the needle test at the advertised length and stop." Needle only says nothing about multi hop; the lesson refuses it for any multi hop workload.
-- "Use the vendor's published long context scores." They are self reported; rerun independently on your use case.
-- "Test the middle depth at one length." Models under attend to the middle and degrade with length; one point hides both effects.
+- "在厂商标称的窗口长度跑完大海捞针就行了。" 纯大海捞针根本测不出多跳能力；课程明确禁止拿它代表任何多跳推理负载。
+- "直接引用模型厂商公布的长上下文成绩。" 厂商自报成绩不可替代独立复核；必须用你自己的真实业务场景重跑一遍。
+- "挑一个长度测一下中间深度位置就够了。" 模型不仅对中间位置注意力衰减，还会随总长度增加整体退化；单点采样会同时掩盖这两种效应。
 
 ## Taught in
 
-The [long context evaluation lesson](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/) gives the battery, the sampling grid, the two cutoffs and the regression rule.
+课程 [长上下文评估](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/) 给出了完整评估套件、采样网格、两个有效长度截断标准以及回归测试规则。

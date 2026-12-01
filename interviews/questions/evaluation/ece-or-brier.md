@@ -1,6 +1,6 @@
 ---
 id: ece-or-brier
-title: An ECE of 0.02 on too few predictions
+title: 样本过少时的 0.02 期望校准误差
 card: evaluation
 kind: concept
 level: 3
@@ -16,47 +16,47 @@ related: [evaluation/perplexity-health-check]
 updated: 2026-11-03
 ---
 
-Your multiple choice eval reports an expected calibration error of 0.02 on a hundred predictions with ten bins, and the team calls the model well calibrated. What does that number measure, what does it miss, and which second number do you add?
+你的选择题评估在分十个桶、共一百条预测的条件下，算出了 0.02 的期望校准误差（ECE），于是团队宣布模型已经校准得很好。请说明这个数字究竟度量了什么、遗漏了什么，以及你还应当补上哪第二个指标？
 
 ## Short answer
 
-ECE bins predictions by confidence and averages the gap between confidence and accuracy, weighted by bin size. With ten bins and a hundred predictions you cannot tell 0.02 from noise, and inside one bin overconfident and underconfident predictions can offset each other in the bin average. Add the Brier score, the mean squared error between confidence and outcome per prediction, and report how many bins were populated.
+ECE 按置信度把预测分桶，再对各桶内「平均置信度与真实准确率之间的绝对差」按样本占比加权求平均。但在十个分桶、总共才一百条预测的情况下，你根本无法分辨 0.02 究竟是校准良好还是随机噪声；而且在同一个分桶内部，过度自信与自信不足的预测还会在桶均值里相互抵消。你必须补上逐条计算置信度与真实结果均方误差的布赖尔分数（Brier score），并同时报告实际有样本落入的非空分桶数。
 
 ## Full answer
 
-### What ECE computes
+### ECE 究竟在算什么
 
-Sort the predictions into equal width confidence bins, ten by the publishing convention or 15 by the comparison convention. In each bin take the mean confidence and the mean accuracy. ECE is the sum over bins of the absolute gap, weighted by the bin's share of the predictions. The capstone returns the count of populated bins with the value, so the runner can refuse to report a single number on too few samples.
+把所有预测按置信度划入等宽分桶，发布报告惯例通常取十个桶，横向对比惯例常取 15 个桶。算出每个桶内的平均置信度与平均准确率。ECE 就是各桶两者差值的绝对值，按该桶样本占总预测数的比例加权求和。综合项目在返回 ECE 时会一并返回非空分桶数，防止运行器在样本过少时硬报出一个误导性的单一数值。
 
-### What it misses
+### ECE 会漏掉什么问题
 
-ECE is biased by bin count and sample size. The absolute gap per bin stops gaps in different bins from cancelling, but the bin means can hide spread: overconfident and underconfident predictions in the same bin offset each other, so a low ECE can hide poor calibration at the level of single predictions.
+ECE 受分桶数量和样本规模的偏差影响很大。逐桶取绝对值虽然阻止了「不同分桶之间」的正负偏差相互抵消，但桶内先求均值依然会掩盖离散分布：同一分桶里的过度自信样本和自信不足样本会互相抵消，导致哪怕单条预测校准很差，整体 ECE 看起来依然很低。
 
-### What Brier adds
+### 布赖尔分数补上了什么
 
-Brier is the mean of the squared difference between confidence and the outcome, per prediction. It penalizes every miss directly, so cancellation is impossible. It decomposes into reliability, resolution and uncertainty. A predictor that says one half on everything has a Brier score of exactly 0.25, and an ECE equal to the gap between one half and the accuracy.
+布赖尔分数计算的是每条预测的置信度与实际结果之间差值的平方均值。它直接惩罚每一条预测的偏差，彻底杜绝了正负抵消。同时它还可以分解为可靠性、分辨力与不确定性三项。如果一个预测器对所有样本永远输出二分之一概率，它的布赖尔分数恒为精确的 0.25，而其 ECE 则等于二分之一与总体准确率之差。
 
-### The diagram
+### 可靠性图的数据留存
 
-Keep the per bin mean confidence, mean accuracy and count. Plotted, the diagonal is perfect calibration. That data also lets a reader compute adaptive variants of ECE later.
+应当保留每个分桶的平均置信度、平均准确率与样本数量。画在图上，对角线就代表完美校准。保留这些分桶明细数据，也能让后续读者自行计算自适应分桶版本的 ECE。
 
-### Where confidence comes from
+### 置信度从何而来
 
-For multiple choice, a softmax over the option log likelihoods. For free text, the model's stated probability or the exponential of its mean log likelihood. The harness accepts any number in the unit range per prediction; where it comes from is the adapter's job. A model that states high confidence and is right far less often shows the gap in that bin.
+对于选择题，对各选项的对数似然做 Softmax 即可得到概率。对于自由生成文本，可以取模型自报的概率，或者其平均对数似然的指数值。评估运行框架对每条预测只要求传入单位区间内的数值，具体怎么提取由适配器负责。如果一个模型嘴上给出高置信度却频频答错，对应分桶的落差就会立刻暴露出来。
 
 ## Follow-ups
 
-- **Level 3:** A predictor says one half on every item. What is its Brier score, and why? Expected: exactly 0.25, because the squared error is 0.25 whether the outcome is zero or one.
-- **Level 3:** Why can ECE be low while calibration is bad? Expected: inside one bin, overconfident and underconfident predictions offset each other in the bin means; the absolute gap stops cancelling only across bins, and Brier penalizes each prediction's error.
-- **Level 4:** Why is calibration a per model report and not a per task metric? Expected: the runner accumulates confidence and correctness pairs across the whole eval and computes it once; per task bins would be nearly empty.
-- **Level 4:** One model has higher accuracy and a worse Brier score than a rival. Which do you deploy? Expected: the capstone argues for the better calibrated one, because it reports its uncertainty reliably; confirm with the reliability diagram.
+- **Level 3:** 如果一个预测器对每条样本都输出二分之一的置信度，它的布赖尔分数是多少，为什么？ Expected: 精确等于 0.25，因为无论真实结果是零还是一，置信度与结果之差的平方都是 0.25。
+- **Level 3:** 为什么会出现 ECE 很低但实际校准很差的情况？ Expected: 因为在同一个分桶内部，过度自信和自信不足的预测会在桶均值里相互抵消；取绝对值只能防止跨桶抵消，而布赖尔分数会惩罚每条样本自身的误差。
+- **Level 4:** 为什么校准报告是按整个模型维度汇报，而不是按单个子任务汇报？ Expected: 运行器会在整个评估集上累积所有置信度与正误配对再统一计算一次；如果拆到单个子任务再分桶，绝大多数分桶都会几乎是空的。
+- **Level 4:** 甲模型准确率更高但布赖尔分数比乙模型差，你会部署哪一个？ Expected: 综合项目主张优先考虑校准更好的模型，因为它能如实反映自身的不确定性；最终再结合可靠性图加以确认。
 
 ## Wrong answers
 
-- "An ECE of 0.02 means calibrated." On a hundred predictions with ten bins the value is inside the noise; report populated bins and collect a larger sample.
-- "Accuracy is enough." Two models with equal accuracy can differ in whether their confidence means anything; the capstone calls calibration the most ignored axis.
-- "Brier replaces ECE." They answer different questions; ECE shows the shape per bin and Brier the per prediction error. Report both with the diagram data.
+- "ECE 只有 0.02 就证明模型校准良好。" 在十个桶配一百条预测的规模下，0.02 完全落入噪声区间；必须报告非空分桶数并收集更大样本。
+- "只看准确率就够了。" 两个准确率完全相同的模型，其置信度是否可信可能天差地别；综合项目指出校准是最常被忽视的评估维度。
+- "用布赖尔分数直接替代 ECE。" 两者回答不同的问题：ECE 展示各置信度分桶的曲线形态，布赖尔分数衡量逐条预测的误差；应当连同可靠性图数据一起汇报。
 
 ## Taught in
 
-The [perplexity and calibration capstone](../../../phases/19-capstone-projects/73-perplexity-calibration/) defines ECE, Brier and the reliability diagram and explains the sample size caveat.
+综合项目 [困惑度与校准](../../../phases/19-capstone-projects/73-perplexity-calibration/) 定义了 ECE、布赖尔分数与可靠性图，并解释了样本量过小的陷阱。

@@ -1,6 +1,6 @@
 ---
 id: fifty-cases-is-not-enough
-title: A four point win on fifty cases
+title: 在五十个用例上领先四个百分点
 card: evaluation
 kind: estimate
 level: 2
@@ -16,51 +16,51 @@ related: [evaluation/mean-hides-the-tail]
 updated: 2026-11-03
 ---
 
-A prompt change scores 90 percent on your 50 case golden set, and the baseline scored 86 on the same set. The author wants to ship it as a four point win. How sure can you be, and what sample size would you need to make this call?
+一次提示词改动在包含 50 个用例的黄金测试集上拿到了 90% 的得分，而基线版本在同一套题上得分是 86%。作者希望以「领先四个百分点」的战绩直接发布上线。你对这个结论有多大把握，又需要多大的样本量才能做出这类判断？
 
 ## Short answer
 
-At 50 cases and 90 percent observed accuracy, the 95 percent interval runs from 78 to 97 percent, a 19 point spread. A four point gap sits well inside that spread, so the win cannot be told from noise. You need about 200 cases to detect a 5 percent change, and 500 or more when two systems are close.
+在样本量为 50、观测准确率为 90% 时，95% 置信区间横跨 78% 到 97%，宽度足足有 19 个百分点。区区四个百分点的差距完全淹没在这个置信区间内部，因此根本无法将其与随机噪声区分开。想要稳定测出 5% 的变化大约需要 200 个用例；而当两个系统水平相近时，则需要 500 个甚至更多用例。
 
 ## Full answer
 
-### The table
+### 样本量与置信区间对照表
 
-| Cases | Observed accuracy | 95 percent interval width | Detects a 5 percent regression |
+| 用例数 | 观测准确率 | 95% 置信区间宽度 | 能否检出 5% 的退化 |
 |---|---|---|---|
-| 50 | 90 percent | 19 points | no |
-| 100 | 90 percent | 12 points | barely |
-| 200 | 90 percent | 9 points | yes |
-| 500 | 90 percent | 5 points | with confidence |
-| 1000 | 90 percent | 3 points | precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 可以 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确检出 |
 
-The width falls roughly with the square root of the sample size. Four times the cases cut the width by about half.
+区间宽度大约按样本量的平方根倒数缩小。也就是说，想把误差区间缩窄一半，用例数量必须翻四倍。
 
-### The interval
+### 为什么选用威尔逊区间
 
-For a pass rate the lesson uses the Wilson interval, which stays correct at small samples and at proportions near zero or one. The normal interval fails in both places, and those are the places where releases get decided.
+对于通过率指标，课程采用威尔逊区间，因为它在小样本以及比例接近零或一时依然保持准确。正态近似区间恰恰在这两种边界位置失灵，而发布门禁的生死决策往往就发生在这两个区域。
 
-### The paired case
+### 配对对比的重要性
 
-Both versions ran on the same 50 cases, so compare them as pairs. A paired test or a paired bootstrap on the per case differences is tighter than two separate intervals. It still will not rescue a four point gap on 50 cases, but it is the right test once the set is large enough.
+由于新旧两个版本跑在完全相同的 50 个用例上，应当把它们当作配对样本来比较。基于逐例差值的配对检验或配对自助法，得出的区间会比两份独立区间更紧凑。虽然这依然救不活 50 个样本上那四个百分点的微弱差距，但一旦样本量足够大，配对对比就是最正确的检验方法。
 
-### How to build to 200
+### 如何扩建到 200 个用例
 
-The lesson splits the set into a golden core of 50 to 100 curated cases, 20 to 50 adversarial cases and 100 to 200 samples of real traffic. Version the set, and compare two runs only on the same version.
+课程建议把评估集拆成三层：50 到 100 个精心挑选的黄金核心用例、20 到 50 个对抗性边界用例，以及 100 到 200 条真实线上流量抽样。整套集合必须进行版本管理，且只能在同一个版本上对比两次运行结果。
 
 ## Follow-ups
 
-- **Level 2:** Why does the interval shrink slowly as you add cases? Expected: the width falls with the square root of the sample size, so four times the cases halve the width.
-- **Level 2:** The two runs used identical cases. Does that help? Expected: yes; a paired comparison on per case differences is tighter than two independent intervals.
-- **Level 3:** Which interval does the lesson use for a pass rate, and why? Expected: the Wilson interval, because it behaves correctly at small samples and extreme proportions where the normal approximation fails.
-- **Level 3:** You can afford 200 judge calls per run. How do you split them? Expected: a golden core, an adversarial slice and a sample of production traffic, versioned and fixed between the two runs you compare.
+- **Level 2:** 为什么增加样本时置信区间收缩得那么慢？ Expected: 因为区间宽度大致与样本量的平方根成反比，所以要把宽度减半必须把用例数量扩充到原来的四倍。
+- **Level 2:** 两次运行跑的是完全相同的测试题，这对缩窄误差有帮助吗？ Expected: 有帮助；基于逐个用例差值的配对对比，算出的区间比两条彼此独立的置信区间更窄。
+- **Level 3:** 课程里计算通过率时选用哪种置信区间，为什么？ Expected: 选用威尔逊区间，因为它在小样本和极端接近零或一的通过率下依然准确，而正态近似在那些位置会失效。
+- **Level 3:** 每次评估预算最多只能支撑 200 次裁判调用，你会怎么分配这批用例？ Expected: 拆分为黄金核心集、对抗性切片和生产流量抽样三层，做好版本锁定并在对比的两个运行之间保持测试集完全一致。
 
 ## Wrong answers
 
-- "Four points is four points." On 50 cases the interval is 19 points wide; a four point gap is noise.
-- "Run the same 50 cases three times." Repeating the cases measures the model's variance, not the population; the interval over cases stays wide.
-- "Always use a thousand cases." A thousand cases give a 3 point width but cost five times a 200 case run; use 200 for routine decisions and 500 or more for close calls.
+- "四个百分点就是实打实的四个百分点。" 在 50 个用例上置信区间宽达 19 个百分点，四个百分点完全属于噪声范畴。
+- "把这 50 个用例连跑三遍取平均就行了。" 重复跑同一批题测出的只是模型输出方差，而不是样本总体代表性；跨用例的置信区间依然一样宽。
+- "干脆每次评估都一律跑一千个用例。" 一千个用例虽然能把区间缩到 3 个百分点，但成本是 200 用例的五倍；常规决策用 200 个即可，遇到难分伯仲的接近情况再上 500 或更多。
 
 ## Taught in
 
-The [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) gives the sample size table, the Wilson interval and the three layers of an eval set.
+课程 [评估与测试](../../../phases/11-llm-engineering/10-evaluation/) 给出了样本量对照表、威尔逊区间以及评估集的三层结构。

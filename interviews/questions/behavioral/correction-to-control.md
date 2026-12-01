@@ -1,6 +1,6 @@
 ---
 id: correction-to-control
-title: The same correction for the third time
+title: 同一项纠正已经重复第三次
 card: behavioral
 kind: concept
 level: 2
@@ -16,59 +16,59 @@ related: [behavioral/retire-a-rule, behavioral/feedback-ratchet-owner]
 updated: 2026-11-03
 ---
 
-For the third time this month you have told a coding agent not to edit the project README during a feature change. Each time it apologized and fixed the run. Tell me what you do now, and why the fix is not a better prompt.
+这个月你已经第三次告诉编程智能体，在开发功能变更时不要编辑项目 README。每次它都表示歉意并在当次运行中改了回来。请说明你现在会怎么做，以及为什么解决方案不是写一条更好的提示词。
 
 ## Short answer
 
-A correction that lives in chat fixes one run. I treat the repeat as evidence about the work system: the scope boundary was not executable. I find the cause behind the symptom, then put a control at the earliest layer that can stop the recurrence, which here is a scope or permission policy rather than another paragraph in the instructions. The control gets an owner, a verification and a date to review or retire it.
+停留在对话里的纠正只能修好单次运行。我把这种重复发生视为工作系统本身的证据：说明作用域边界并不具备可执行性。我会找出表象背后的根因，然后在能够阻止复发的最早层级加上控制措施；在这个场景下，应当采用作用域或权限策略，而不是在指令文件里再添一段文字。该控制措施还必须配备负责人、验证方式以及复审或退役日期。
 
 ## Full answer
 
-### Separate the cause from the symptom
+### 区分根因与表象
 
-"The agent edited the README" is a symptom. The cause can be any of these:
+「智能体编辑了 README」只是表象，背后的原因可能是以下任意一种：
 
-- the task allowed writes to the repository root;
-- documentation was treated as safe by default;
-- the plan bundled implementation and documentation in one item;
-- two workers had overlapping ownership.
+- 任务本身允许向仓库根目录写入文件；
+- 文档被默认视作可安全修改的范围；
+- 计划把功能实现和文档更新捆绑在了同一个工作项里；
+- 两名并行执行者之间存在重叠的所有权。
 
-Each cause belongs to a different control. A rule that only repeats the symptom fails in the next slightly different case.
+不同根因对应不同的控制措施。只重复描述表象的规则，在遇到下一个略有不同的场景时就会失效。
 
-### Promote to the earliest effective layer
+### 提升到最早生效的层级
 
-| Recurring failure | Durable destination |
+| 重复出现的失效 | 持久化落点 |
 |---|---|
-| Wrong result or regression | Test or evaluation |
-| Off-scope or unsafe action | Scope or permission policy |
-| Repeated setup or command mistake | Automation or tool |
-| Repeated output-format mistake | Canonical example plus validator |
-| Ambiguous local convention | Instruction with a scenario check |
-| Product disagreement | Human decision record |
+| 错误结果或回归问题 | 测试或评估 |
+| 越界或不安全动作 | 作用域或权限策略 |
+| 重复的环境配置或命令错误 | 自动化脚本或工具 |
+| 重复的输出格式错误 | 规范示例加校验器 |
+| 模棱两可的本地约定 | 带场景检查的指令规则 |
+| 产品意见分歧 | 人类决策记录 |
 
-Earlier controls are cheaper. A permission that makes the write impossible is stronger than a review comment that catches it later, and a focused test is stronger than a paragraph that asks the agent to remember.
+越早介入的控制成本越低。从权限上直接禁止写入，比事后靠评审意见拦截更可靠；一条精准的测试，也比写一段文字让智能体「记住」更有效。
 
-### The record
+### 控制记录
 
-For each promoted correction I capture the symptom, the root cause, the consequence, the recurrence count, the chosen control, how the control is verified, the owner, and a date to review or retire it. Not every one-off preference gets promoted. Recurrence or consequence has to justify permanent complexity.
+对于每一项被提升的纠正，我都会记录表象、根因、影响后果、复发次数、选定的控制措施、控制验证方法、负责人，以及复审或退役日期。并不是所有一次性的偏好都要提升为系统控制。必须有足够的复发次数或足够严重的后果，才能证明引入永久复杂性的合理性。
 
-### Why not a better prompt
+### 为什么不是写一条更好的提示词
 
-The prompt was already clear three times. The failure is that the boundary depended on the agent reading and remembering. A policy that refuses the write does not depend on memory.
+提示词前三次就已经表达得很清楚了。真正失效的地方在于，这条边界依赖智能体去阅读并记住规则。而直接拒绝写入的权限策略根本不依赖记忆。
 
 ## Follow-ups
 
-- **Level 2:** Two corrections use different words for the same cause. How do you keep them from becoming two rules? Expected: normalize them to a stable fingerprint of the cause, so they collapse into one control without merging unrelated failures.
-- **Level 2:** A first-time failure deleted customer data. Does it wait for recurrence? Expected: no; consequence weighting lets a severe first occurrence be promoted at once.
-- **Level 3:** When would you remove the control you added? Expected: when the architecture changed, a stronger executable control replaced it, the failure has not recurred across a meaningful window, or the control blocks more legitimate work than the risk it prevents.
-- **Level 3:** What is the smallest system you aim for? Expected: the smallest set of controls that preserves the hard-won judgment, not the longest instruction file.
+- **Level 2:** 两次纠正用了不同的措辞描述同一根因，如何避免它们变成两条重复规则？ Expected: 将它们规范化为对应根因的稳定指纹，从而合并进同一项控制措施，同时避免把互不相关的失效混为一谈。
+- **Level 2:** 如果某次首次出现的失效删除了客户数据，需要等它复发后再提升吗？ Expected: 不需要；后果加权机制允许将严重的首发事件立即提升为系统控制。
+- **Level 3:** 什么时候应该移除之前添加的控制措施？ Expected: 当系统架构发生变化、更强的可执行控制取而代之、该失效在有意义的窗口期内未再复发，或者该控制阻碍的合法工作多于它预防的风险时。
+- **Level 3:** 你追求的最小控制集合是什么样的？ Expected: 能够守住来之不易的工程判断力的最小控制集合，而不是一份越写越长的指令文件。
 
 ## Wrong answers
 
-- "Add the rule in capital letters at the top of the instructions." The instruction already existed; a louder copy still depends on the agent reading it.
-- "Promote every correction so nothing is lost." Controls accumulate, conflict and bloat context; promotion needs recurrence or consequence.
-- "The agent is the problem, switch models." The boundary was not executable; a different model meets the same missing control.
+- "把这条规则用全大写字母加粗放到指令最顶部。" 原指令原本就已经存在；语气更响亮的副本依然依赖智能体去阅读遵守。
+- "把每次纠正都提升成系统规则，免得漏掉任何经验。" 控制措施会不断堆积、互相冲突并膨胀上下文；只有复发或高后果事件才值得提升。
+- "是当前智能体有问题，换个模型就行。" 真正缺失的是可执行边界；换一个模型同样会踩到同一个缺失的控制。
 
 ## Taught in
 
-The [feedback-to-system lesson](../../../phases/14-agent-engineering/46-turn-feedback-into-system/) gives the destination table, the ratchet record and the retirement checks.
+课程 [把反馈转化为系统控制](../../../phases/14-agent-engineering/46-turn-feedback-into-system/) 给出了落点路由表、棘轮记录字段与规则退役检查方法。

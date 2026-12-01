@@ -1,6 +1,6 @@
 ---
 id: prototype-became-production
-title: A prototype that quietly acquired real users
+title: 悄悄收获了真实用户的原型系统
 card: behavioral
 kind: debug
 level: 3
@@ -16,52 +16,52 @@ related: [behavioral/smallest-slice-that-decides, behavioral/decision-brief-afte
 updated: 2026-11-03
 ---
 
-You discover that a weekend prototype you shared internally is now used every day by another team, with production data, and someone just reported an outage to you. Walk me through what went wrong before this moment and what you do in the first week.
+你突然发现，自己周末随手做完并在内部共享的一个原型，如今每天都被另一个团队拿去跑真实生产数据，而且刚有人向你报了一起线上故障。请复盘在此之前哪里出了问题，以及你在第一周会采取什么行动。
 
 ## Short answer
 
-The system drifted across stages. It gained users, data and authority without gaining ownership, and nothing in the system itself marked it as a prototype. In the first week I make the stage observable in configuration, access control, telemetry and documentation, cut the production data path until a named owner accepts it, and decide with that team whether the right next stage is a bounded pilot or a stop.
+这个系统发生了阶段漂移。它悄然获得了真实用户、生产数据和业务影响权限，却没有同步确立责任归属，而且系统自身没有任何机制标明它仍处于原型阶段。第一周里，我会在配置、访问控制、遥测和文档中把所处阶段显式化，在有具名负责人正式接手前切断生产数据通路，并与使用团队共同决定下一步究竟是启动有界试点还是直接下线终止。
 
 ## Full answer
 
-### Three stages ask three questions
+### 三个阶段回答三个问题
 
-| Stage | Primary question |
+| 阶段 | 核心问题 |
 |---|---|
-| Prototype | Can this mechanism produce the evidence at all? |
-| Pilot | Does it work safely with a bounded real audience and real conditions? |
-| Production | Can we own it continuously at the promised reliability and risk level? |
+| 原型（Prototype） | 这套机制到底能不能产出所需证据？ |
+| 试点（Pilot） | 它在受控的真实受众与真实条件下能否安全运行？ |
+| 生产（Production） | 我们能否按承诺的可靠性与风险水平持续承担运维责任？ |
 
-These are learning environments, not levels of polish. A prototype can be technically complete and still be disposable. Production begins when the organization accepts ongoing responsibility.
+这三个阶段代表的是不同的学习与验证环境，而不是打磨精细度。一个原型哪怕技术上再完整，依然可以是随时丢弃的；只有当组织正式接下持续运维责任时，生产阶段才算真正开始。
 
-### What went wrong
+### 之前哪里出了问题
 
-The prototype was built for one question and had no false operational guarantees, which was right. The failure was stage drift: it acquired an audience, real data and the authority to affect another team's work, and nobody acquired ownership. A warning banner would not have prevented this. The stage has to be enforced by the system: a configuration flag that blocks production data, access control that limits the audience, telemetry that shows who uses it, and documentation that says what it is.
+当初为了验证单一问题而搭建原型、不提供虚假的运维保障，本身并没有错。真正的失效在于阶段漂移：它陆续获得了真实受众、真实数据和影响其他团队业务的权限，却没有任何人承接责任归属。单纯挂一条警告横幅拦不住这种漂移。所处阶段必须由系统本身强制执行：用配置开关阻断生产数据接入、用访问控制限制受众范围、用遥测记录究竟谁在调用，并在文档中清楚标明系统定位。
 
-### The first week
+### 第一周行动清单
 
-1. Stop the bleeding: block the production data path with a technical control, not a message.
-2. Name the stage in the system so anyone can see it.
-3. Meet the other team with the pilot requirements: a named audience, a human owner, bounded duration and authority, audit and rollback, outcome and guardrail thresholds, and exit criteria for expand, revise or stop.
-4. Decide. If no one will own it, the honest outcome is a stop, and the evidence it produced still counts.
+1. 先止血：用技术控制手段直接切断生产数据通路，而不是发一条口头通知。
+2. 在系统中显式标出当前阶段，让任何访问者都能直接看到。
+3. 带着试点准入要求与使用团队会面：明确受众范围、指定人类负责人、限定试运行周期与权限边界、配备审计与回滚手段、定好结果与护栏阈值，以及扩大、修订或终止的退出条件。
+4. 做出明确裁决。如果没有人愿意承担所有权，最诚实的结论就是终止运行，而它此前产出的验证证据依然算数。
 
-### What production would require
+### 真正进入生产需要什么
 
-A service level objective, on-call and incident ownership, security and privacy review, cost and capacity controls, rollback and recovery, continuous monitoring, and a retirement path. Deployment is not production. Ownership is.
+服务等级目标（SLO）、值班与事故响应归属、安全与隐私评审、成本与容量控制、回滚与恢复预案、持续监控，以及退出退役路径。把代码部署上线不等于生产系统，确立所有权才是。
 
 ## Follow-ups
 
-- **Level 3:** The other team says the outage shows the tool is valuable. How do you answer? Expected: value is a reason to run a bounded pilot with an owner, not a reason to keep an unowned system on production data.
-- **Level 3:** Which technical control would have prevented the drift? Expected: a configuration or access control that refuses production data unless the stage is set to pilot or production by an owner.
-- **Level 4:** What is the first operational responsibility that makes a build production? Expected: someone accepts an on-call or incident ownership commitment; before that, the system has users but no owner.
-- **Level 4:** The team wants to skip the pilot and go straight to production. What evidence would justify that? Expected: low consequence, operational readiness, and measured outcome and guardrail results from a bounded real audience.
+- **Level 3:** 对方团队认为这次故障恰恰证明这个工具很有价值。你如何回应？ Expected: 有价值只能作为在明确负责人下开展有界试点的理由，不能成为让无主系统继续跑在生产数据上的理由。
+- **Level 3:** 哪类技术控制原本就能阻止这次漂移？ Expected: 一项配置或访问控制规则：除非负责人将阶段显式设为试点或生产，否则系统拒绝接入生产数据。
+- **Level 4:** 是哪一项最先确立的运维责任让一个系统真正成为生产系统？ Expected: 有人正式承接值班与事故响应归属；在此之前，系统只是有了用户，但依然没有主人。
+- **Level 4:** 对方团队想跳过试点直接上生产，什么证据才足以支持这一步？ Expected: 极低的影响后果、完备的运维就绪度，以及已在受控真实受众上测得的结果与护栏指标达标证据。
 
 ## Wrong answers
 
-- "Add a banner that says prototype." A banner does not stop data, users or authority from flowing in.
-- "Harden the prototype into the product since people already use it." Prototype code earned another stage only if the evidence says so; usage is not that evidence.
-- "Shut it down with no discussion." The evidence it produced is real; the decision owner needs options, not a surprise.
+- "在界面上加一条写着「原型」的提示横幅。" 横幅阻止不了数据、用户和业务权限继续流进系统。
+- "既然大家已经在用了，就直接把这个原型加固成正式产品。" 原型代码只有靠证据才能晋级下一阶段；单纯有人使用并不构成晋级证据。
+- "不打招呼直接关停下线。" 它产出的业务证据是真实的；决策负责人需要看到可选方案，而不是突然面对服务中断。
 
 ## Taught in
 
-The [prototype, pilot or production lesson](../../../phases/14-agent-engineering/53-prototype-pilot-or-production/) gives the three stage questions, the pilot requirements and the stage drift controls.
+课程 [原型、试点还是生产](../../../phases/14-agent-engineering/53-prototype-pilot-or-production/) 给出了三阶段核心问题、试点准入要求与阶段漂移控制手段。

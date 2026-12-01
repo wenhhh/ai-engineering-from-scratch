@@ -1,6 +1,6 @@
 ---
 id: aggregate-hides-tradeoffs
-title: The leaderboard winner is worst on code
+title: 排行榜总分第一的模型在代码上最差
 card: evaluation
 kind: tradeoff
 level: 4
@@ -16,43 +16,43 @@ related: [evaluation/paired-difference-interval, evaluation/eval-pipeline-take-h
 updated: 2026-11-03
 ---
 
-A leaderboard ranks your candidate models by one aggregate score, and the top model wins by a small margin. A colleague on the code team says that the top model is the worst of the three on their work. Both read the same report. How is this possible, what does the aggregate hide, and how do you publish so that both readers are served?
+一份排行榜用单一汇总分数给候选模型排出了名次，第一名以微弱优势胜出。但代码团队的一位同事指出，这个第一名在他们关心的代码任务上反而是三个模型里表现最差的。你们看的是同一份报告。这种情况怎么可能发生，汇总分数掩盖了什么，以及你该如何发布榜单以同时服务这两类读者？
 
 ## Short answer
 
-The aggregate is a weighted mean, so a model can win overall and lose in one category, and a small margin can sit inside the interval on the mean. Publish the per category means next to the aggregate, with intervals, and print the weights. If the leaderboard also mixes scales, a task with a wider range dominates the mean without anyone noticing.
+汇总分数本质上是加权均值，因此模型完全可能总分领先却在单一类别垫底，而且微弱的领先幅度也可能落在均值的置信区间之内。发布榜单时应在汇总分旁边同时公布附带置信区间的分类别均值，并公开印出各项权重。此外，如果榜单混用了不同量纲，取值范围更宽的任务会在无人察觉的情况下主导最终均值。
 
 ## Full answer
 
-### Where the aggregate comes from
+### 汇总分数是如何算出来的
 
-The eval pipeline normalizes each eval into the unit range and takes a weighted mean; the default mix there is 0.2 for perplexity, 0.3 for exact match, 0.3 for token F1 and 0.2 for the judge. The aggregator in the leaderboard lesson takes the plain mean over tasks. In both cases the headline is one weighting of several numbers, and a different weighting is a different winner.
+评估流水线会把每项评估归一化到单位区间再求加权均值；该处的默认权重组合是困惑度 0.2、精确匹配 0.3、词元 F1 0.3 与裁判模型 0.2。排行榜聚合课程中的聚合器则对各任务取简单算术平均。无论哪种方式，总榜成绩都只是若干数值在某一特定权重下的结果，换一套权重就可能换出另一位第一名。
 
-### What it hides
+### 它掩盖了哪些关键事实
 
-- **Category weakness.** The per category column, such as math, reasoning, code and safety, is the only place where a model that is strong overall and weak on code shows up.
-- **Task imbalance and outliers.** The mean is sensitive to both; the win rate is less sensitive and loses magnitude.
-- **Scale leakage.** A task that scores from 0 to 100 next to tasks in the unit range dominates the mean, so the aggregator refuses scores outside the unit range.
-- **The margin.** A small gap between the top two means nothing until the paired bootstrap of their per task difference excludes zero.
+- **特定类别的短板。** 按类别拆分的分列（例如数学、推理、代码与安全），是唯一能暴露「总分高但代码弱」模型的地方。
+- **任务分布失衡与离群值。** 算术均值对两者都很敏感；胜率虽然没那么敏感，却会丢失差距幅度信息。
+- **量纲泄漏。** 如果一个取值为 0 到 100 的任务和单位区间内的任务混在一起，前者会彻底主导均值，因此聚合器必须拒收超出单位区间的分数。
+- **微弱领先幅度。** 排名前两位的模型之间那点微小差距，在每任务的配对差异自助法置信区间排除零之前没有任何统计意义。
 
-The long context lesson states the same rule from another angle: report per category accuracy, because aggregate scores hide large task level differences.
+长上下文评估课程从另一个角度重申了同一条原则：必须报告分类别准确率，因为汇总分数会掩盖任务类型之间的巨大差异。
 
-### How to publish
+### 应该如何发布评估报告
 
-Three layers on one page. The aggregate at the top with its weights printed. Below it, every per eval or per category number with intervals and the win rate. Below that, the per example records a reviewer needs to chase a regression. Add the paired difference interval for the top two models, and if a category matters to the product, a block rule on that category.
+在同一页采用三层结构。最上方展示汇总总分并明确印出所用权重；中层列出每项评估或每个类别的分数、置信区间与胜率；最底层附上审阅者追查退化所需的逐样本记录。同时为前两名模型补上配对差异区间，如果某个类别对业务至关重要，还要为该类别设置拦截规则。
 
 ## Follow-ups
 
-- **Level 3:** The code team wants the code category to count double. Do you change the headline? Expected: no; keep the unweighted table and, if agreed, add a second weighted view with its weights printed, as the capstone leaves weighting an explicit hook.
-- **Level 3:** The top two means differ by less than their intervals. What does the leaderboard show? Expected: the paired bootstrap of the per task difference; if it includes zero the two are tied and the rank order is a coin flip.
-- **Level 4:** Which single change to the report would have stopped this argument? Expected: per category means with intervals under the headline, so the code weakness was visible on the same page.
+- **Level 3:** 代码团队希望把代码类别的权重翻倍。你会直接修改总榜头条吗？ Expected: 不会；保留无偏或默认权重的基准总表，若团队达成共识，可以另增一列加权视图并显式印出其权重，正如综合项目把权重设计为显式扩展钩子。
+- **Level 3:** 前两名均值的差距小于各自置信区间宽度时，榜单应展示什么？ Expected: 展示逐任务差值的配对自助法区间；若区间包含零，说明两者实质打平，名次顺序不过是抛硬币。
+- **Level 4:** 对报告做哪一项单独改动，原本就能直接避免这场争论？ Expected: 在总榜下方紧接着列出附带置信区间的分类别均值，让代码短板在同一页面上一目了然。
 
 ## Wrong answers
 
-- "The aggregate is the objective answer." It is the answer to one weighting; a different weighting is a different winner.
-- "Drop the aggregate and show only categories." The headline exists so people can decide; keep it, label its weights and put the categories under it.
-- "Rank by win rate instead." Win rate hides magnitude; publish both and the paired interval.
+- "汇总总分就是唯一客观的答案。" 它只是在特定权重设定下的答案；只要改一套权重，冠军就可能易主。
+- "干脆取消总榜，只展示分类别分数。" 汇总头条的作用是辅助高层快速决策；应当保留它、标明权重，并把分类明细列在下方。
+- "改用胜率来排名就行。" 胜率会掩盖输赢幅度；应当把胜率、均值以及配对差异区间一并公布。
 
 ## Taught in
 
-The [eval pipeline capstone](../../../phases/19-capstone-projects/41-eval-pipeline/) shows the three layers of a report and the weighted aggregate, the [leaderboard aggregation capstone](../../../phases/19-capstone-projects/74-leaderboard-aggregation/) adds categories and intervals, and the [long context evaluation lesson](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/) warns that an aggregate hides what each task type does.
+综合项目 [评估流水线](../../../phases/19-capstone-projects/41-eval-pipeline/) 展示了三层报告结构与加权汇总，综合项目 [排行榜聚合](../../../phases/19-capstone-projects/74-leaderboard-aggregation/) 补充了分类别与置信区间展示，课程 [长上下文评估](../../../phases/05-nlp-foundations-to-advanced/28-long-context-evaluation/) 则警示汇总分往往会掩盖各任务类型的真实表现。
