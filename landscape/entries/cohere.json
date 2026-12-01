@@ -2,7 +2,7 @@
   "name": "Cohere",
   "url": "https://cohere.com",
   "category": "models",
-  "description": "Language, embedding and rerank models for enterprise applications.",
+  "description": "面向企业应用的语言模型、嵌入模型与重排模型。",
   "open_source": false,
   "logo": "cohere.png"
 }

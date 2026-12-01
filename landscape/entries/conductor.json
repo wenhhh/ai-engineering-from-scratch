@@ -2,7 +2,7 @@
   "name": "Conductor",
   "url": "https://conductor.build",
   "category": "orchestrators",
-  "description": "Runs many coding agents in parallel on a Mac.",
+  "description": "在 Mac 上并行运行多个编程智能体的桌面工具。",
   "open_source": false,
   "logo": "conductor.png"
 }

@@ -2,7 +2,7 @@
   "name": "Context.dev",
   "url": "https://www.context.dev/",
   "category": "search",
-  "description": "Web scraping, search and crawl API for AI agents.",
+  "description": "面向 AI 智能体的网页抓取、搜索与爬取 API。",
   "open_source": false,
   "x": "getcontextdev",
   "logo": "context-dev.png"

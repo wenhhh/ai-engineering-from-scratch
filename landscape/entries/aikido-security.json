@@ -2,7 +2,7 @@
   "name": "Aikido Security",
   "url": "https://aikido.dev",
   "category": "security",
-  "description": "Code and cloud security with automated fixes.",
+  "description": "提供自动化修复的代码与云安全平台。",
   "open_source": false,
   "logo": "aikido-security.png"
 }

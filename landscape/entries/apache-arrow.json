@@ -2,7 +2,7 @@
   "name": "Apache Arrow",
   "url": "https://arrow.apache.org",
   "category": "data-platforms",
-  "description": "Columnar memory format and libraries.",
+  "description": "列式内存数据格式及相关程序库。",
   "open_source": true,
   "repo": "https://github.com/apache/arrow",
   "logo": "apache-arrow.png"

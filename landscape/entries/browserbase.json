@@ -2,7 +2,7 @@
   "name": "Browserbase",
   "url": "https://www.browserbase.com/",
   "category": "browser-infra",
-  "description": "Headless browsers in the cloud for agents that need to use the web.",
+  "description": "供需要操作网页的智能体使用的云端无头浏览器。",
   "open_source": false,
   "x": "browserbase",
   "logo": "browserbase.png"

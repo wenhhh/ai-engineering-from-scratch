@@ -2,7 +2,7 @@
   "name": "Gladia",
   "url": "https://gladia.io",
   "category": "voice-apis",
-  "description": "Speech-to-text API for real-time and batch audio.",
+  "description": "支持实时与批量音频处理的语音转文本 API。",
   "open_source": false,
   "logo": "gladia.png"
 }

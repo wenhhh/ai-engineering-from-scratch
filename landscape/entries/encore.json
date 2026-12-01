@@ -2,7 +2,7 @@
   "name": "Encore",
   "url": "https://encore.dev",
   "category": "hosting",
-  "description": "Backend framework with automated infrastructure.",
+  "description": "内置自动化基础设施配置的后端开发框架。",
   "open_source": true,
   "repo": "https://github.com/encoredev/encore",
   "logo": "encore.png"

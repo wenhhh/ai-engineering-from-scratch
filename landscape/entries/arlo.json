@@ -2,7 +2,7 @@
   "name": "Arlo",
   "url": "https://www.arlo.sh/",
   "category": "personal-assistants",
-  "description": "Personal AI assistant for calls, bookings and everyday tasks.",
+  "description": "用于拨打电话、预订与日常事务的个人 AI 助手。",
   "open_source": false,
   "x": "arlo_agent",
   "logo": "arlo.png"

@@ -2,7 +2,7 @@
   "name": "FusionAuth",
   "url": "https://fusionauth.io",
   "category": "identity",
-  "description": "Customer identity platform for developers.",
+  "description": "面向开发者的用户身份认证平台。",
   "open_source": false,
   "logo": "fusionauth.png"
 }

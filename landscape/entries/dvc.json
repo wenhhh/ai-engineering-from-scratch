@@ -2,7 +2,7 @@
   "name": "DVC",
   "url": "https://dvc.org",
   "category": "tracking",
-  "description": "Version control for data and models.",
+  "description": "面向机器学习数据集与模型的版本控制工具。",
   "open_source": true,
   "repo": "https://github.com/iterative/dvc",
   "logo": "dvc.png"

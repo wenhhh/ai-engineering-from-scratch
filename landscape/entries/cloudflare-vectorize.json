@@ -2,7 +2,7 @@
   "name": "Cloudflare Vectorize",
   "url": "https://developers.cloudflare.com/vectorize",
   "category": "databases",
-  "description": "Vector database on the Cloudflare network.",
+  "description": "部署在 Cloudflare 网络上的向量数据库。",
   "open_source": false,
   "logo": "cloudflare-vectorize.png"
 }

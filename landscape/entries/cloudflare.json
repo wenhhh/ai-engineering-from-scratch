@@ -2,7 +2,7 @@
   "name": "Cloudflare",
   "url": "https://cloudflare.com",
   "category": "hosting",
-  "description": "Developer platform for apps and agents at the edge.",
+  "description": "面向边缘应用与智能体的开发者平台。",
   "open_source": false,
   "logo": "cloudflare.png"
 }

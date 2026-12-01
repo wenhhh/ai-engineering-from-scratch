@@ -2,7 +2,7 @@
   "name": "Agent Skills",
   "url": "https://agentskills.io",
   "category": "protocols",
-  "description": "Open format for packaging skills for agents.",
+  "description": "用于打包智能体技能的开放格式。",
   "open_source": true,
   "repo": "https://github.com/agentskills/agentskills",
   "logo": "agent-skills.png"

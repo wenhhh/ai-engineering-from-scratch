@@ -2,7 +2,7 @@
   "name": "Currents",
   "url": "https://currents.dev",
   "category": "review",
-  "description": "Playwright test reporting, flaky test detection and CI orchestration, with an MCP server that gives agents test history.",
+  "description": "提供 Playwright 测试报告、不稳定测试检测与 CI 编排的平台，并附带 MCP 服务器。",
   "open_source": false,
   "x": "currents_dev",
   "logo_url": "https://currents.dev/icon.svg"

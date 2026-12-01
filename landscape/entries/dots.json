@@ -2,7 +2,7 @@
   "name": "Dots",
   "url": "https://openai.com/index/introducing-dots/",
   "category": "lab-assistants",
-  "description": "Personal agents from OpenAI that can work independently on delegated tasks.",
+  "description": "OpenAI 推出的个人智能体，可独立完成委派任务。",
   "open_source": false,
   "x": "OpenAI",
   "logo": "dots.png"

@@ -2,7 +2,7 @@
   "name": "Agentcard",
   "url": "https://agentcard.com/",
   "category": "payments",
-  "description": "Payment tools that let agents make online purchases.",
+  "description": "让智能体能够完成在线采购的支付工具。",
   "open_source": false,
   "x": "agentcardhq",
   "logo": "agentcard.png"

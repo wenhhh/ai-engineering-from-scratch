@@ -2,7 +2,7 @@
   "name": "Bland AI",
   "url": "https://bland.ai",
   "category": "voice-platforms",
-  "description": "Phone agents for enterprise calls.",
+  "description": "面向企业外呼与来电场景的电话智能体。",
   "open_source": false,
   "logo": "bland-ai.png"
 }

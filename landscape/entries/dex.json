@@ -2,7 +2,7 @@
   "name": "Dex",
   "url": "https://meetdex.ai/",
   "category": "work-assistants",
-  "description": "AI talent agent matching senior software engineers with top tech companies.",
+  "description": "为资深软件工程师与科技企业进行精准匹配的 AI 招聘顾问。",
   "open_source": false,
   "x": "meetdexai",
   "logo": "dex.png"

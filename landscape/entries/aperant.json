@@ -2,7 +2,7 @@
   "name": "Aperant",
   "url": "https://github.com/AndyMik90/Aperant",
   "category": "orchestrators",
-  "description": "Desktop app that plans, builds and checks work with parallel coding agents.",
+  "description": "使用并行编程智能体规划、构建并核查工作的桌面应用。",
   "open_source": true,
   "repo": "https://github.com/AndyMik90/Aperant",
   "logo": "aperant.png"

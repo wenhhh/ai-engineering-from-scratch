@@ -2,7 +2,7 @@
   "name": "Firecracker",
   "url": "https://firecracker-microvm.github.io",
   "category": "sandboxes",
-  "description": "MicroVMs for secure multi-tenant workloads.",
+  "description": "用于安全多租户工作负载的轻量级微虚拟机（MicroVM）。",
   "open_source": true,
   "repo": "https://github.com/firecracker-microvm/firecracker",
   "logo": "firecracker.png"

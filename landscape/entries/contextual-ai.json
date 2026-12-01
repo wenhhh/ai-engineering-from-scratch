@@ -2,7 +2,7 @@
   "name": "Contextual AI",
   "url": "https://contextual.ai",
   "category": "embeddings",
-  "description": "Grounded language models, rerankers and a RAG platform.",
+  "description": "提供可溯源语言模型、重排模型与 RAG 平台的企业级方案。",
   "open_source": false,
   "logo": "contextual-ai.png"
 }

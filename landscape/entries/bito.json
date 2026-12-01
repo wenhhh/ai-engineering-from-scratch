@@ -2,7 +2,7 @@
   "name": "Bito",
   "url": "https://bito.ai",
   "category": "review",
-  "description": "Code review agent for pull requests.",
+  "description": "面向拉取请求的代码审阅智能体。",
   "open_source": false,
   "logo": "bito.png"
 }

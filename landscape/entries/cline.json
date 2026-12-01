@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Coding agent that runs inside the editor.",
+  "description": "直接运行在编辑器内部的编程智能体。",
   "open_source": true,
   "repo": "https://github.com/cline/cline",
   "logo": "cline.png"

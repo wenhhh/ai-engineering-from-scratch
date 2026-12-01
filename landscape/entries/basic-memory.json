@@ -2,7 +2,7 @@
   "name": "Basic Memory",
   "url": "https://basicmemory.com",
   "category": "memory",
-  "description": "Local memory in markdown files over MCP.",
+  "description": "基于 MCP 协议、以 Markdown 文件存储的本地记忆工具。",
   "open_source": true,
   "repo": "https://github.com/basicmachines-co/basic-memory",
   "logo": "basic-memory.png"

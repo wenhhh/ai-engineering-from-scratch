@@ -2,7 +2,7 @@
   "name": "Cognee",
   "url": "https://www.cognee.ai/",
   "category": "memory",
-  "description": "Open-source agent memory platform.",
+  "description": "开源的智能体记忆平台。",
   "open_source": true,
   "repo": "https://github.com/topoteretes/cognee",
   "x": "cognee_",

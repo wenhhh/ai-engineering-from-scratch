@@ -2,7 +2,7 @@
   "name": "Accelerate",
   "url": "https://huggingface.co/docs/accelerate",
   "category": "training",
-  "description": "Runs PyTorch training code on any device setup.",
+  "description": "在各类设备配置上运行 PyTorch 训练代码的库。",
   "open_source": true,
   "repo": "https://github.com/huggingface/accelerate",
   "logo": "accelerate.png"

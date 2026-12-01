@@ -2,7 +2,7 @@
   "name": "Augment Code",
   "url": "https://augmentcode.com",
   "category": "coding",
-  "description": "Coding agent with a context engine for large codebases.",
+  "description": "配备大型代码库上下文引擎的编程智能体。",
   "open_source": false,
   "logo": "augment-code.png"
 }

@@ -2,7 +2,7 @@
   "name": "Atomic Agents",
   "url": "https://github.com/BrainBlend-AI/atomic-agents",
   "category": "agents",
-  "description": "Modular framework for building agents.",
+  "description": "用于构建智能体的模块化框架。",
   "open_source": true,
   "repo": "https://github.com/BrainBlend-AI/atomic-agents",
   "logo": "atomic-agents.png"

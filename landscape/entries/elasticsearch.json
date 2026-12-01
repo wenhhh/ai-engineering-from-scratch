@@ -2,7 +2,7 @@
   "name": "Elasticsearch",
   "url": "https://elastic.co",
   "category": "databases",
-  "description": "Search and analytics engine with vector search.",
+  "description": "支持向量检索的分布式搜索与分析引擎。",
   "open_source": true,
   "repo": "https://github.com/elastic/elasticsearch",
   "logo": "elasticsearch.png"

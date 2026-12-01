@@ -2,7 +2,7 @@
   "name": "Descript",
   "url": "https://descript.com",
   "category": "media",
-  "description": "Audio and video editing with AI tools.",
+  "description": "内置 AI 工具的音频与视频剪辑软件。",
   "open_source": false,
   "logo": "descript.png"
 }

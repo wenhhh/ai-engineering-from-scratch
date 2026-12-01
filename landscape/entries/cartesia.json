@@ -2,7 +2,7 @@
   "name": "Cartesia",
   "url": "https://cartesia.ai",
   "category": "voice-apis",
-  "description": "Low-latency speech synthesis and transcription.",
+  "description": "低延迟语音合成与语音转录服务。",
   "open_source": false,
   "logo": "cartesia.png"
 }

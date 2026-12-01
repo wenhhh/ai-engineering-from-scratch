@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Local agent that automates engineering tasks.",
+  "description": "在本地自动化执行工程任务的开源智能体。",
   "open_source": true,
   "repo": "https://github.com/block/goose",
   "logo": "goose.png"

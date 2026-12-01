@@ -2,7 +2,7 @@
   "name": "Chert",
   "url": "https://trychert.com/",
   "category": "messaging",
-  "description": "iMessage and FaceTime APIs for AI agents.",
+  "description": "面向 AI 智能体的 iMessage 与 FaceTime API。",
   "open_source": false,
   "x": "Cherthq",
   "logo": "chert.png"

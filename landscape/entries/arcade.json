@@ -2,7 +2,7 @@
   "name": "Arcade",
   "url": "https://www.arcade.dev/",
   "category": "connectors",
-  "description": "Actions runtime that governs every action for enterprise AI agents.",
+  "description": "为企业 AI 智能体管控每一项操作的动作运行时。",
   "open_source": false,
   "x": "tryarcade",
   "logo": "arcade.png"

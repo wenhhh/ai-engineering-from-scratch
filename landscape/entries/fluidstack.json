@@ -2,7 +2,7 @@
   "name": "Fluidstack",
   "url": "https://fluidstack.io",
   "category": "gpu-clouds",
-  "description": "Large GPU clusters for AI labs and enterprises.",
+  "description": "面向 AI 实验室与企业的大规模 GPU 算力集群服务。",
   "open_source": false,
   "logo": "fluidstack.png"
 }

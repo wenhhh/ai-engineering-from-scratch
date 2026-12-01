@@ -2,7 +2,7 @@
   "name": "ArangoDB",
   "url": "https://arangodb.com",
   "category": "databases",
-  "description": "Graph, document and vector database.",
+  "description": "支持图、文档与向量检索的多模型数据库。",
   "open_source": true,
   "repo": "https://github.com/arangodb/arangodb",
   "logo": "arangodb.png"

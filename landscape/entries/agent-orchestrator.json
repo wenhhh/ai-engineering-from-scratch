@@ -2,7 +2,7 @@
   "name": "Agent Orchestrator",
   "url": "https://orchestrator.inc",
   "category": "orchestrators",
-  "description": "Runs parallel coding agents, each in its own worktree and pull request.",
+  "description": "并行运行多个编程智能体的工具，各占独立 worktree 与拉取请求。",
   "open_source": true,
   "repo": "https://github.com/OrchestratorInc/agent-orchestrator",
   "logo": "agent-orchestrator.png"

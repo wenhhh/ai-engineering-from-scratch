@@ -2,7 +2,7 @@
   "name": "Frida",
   "url": "https://frida.chat/",
   "category": "personal-assistants",
-  "description": "A personal AI agent accessed through chat.",
+  "description": "通过聊天界面访问的个人 AI 智能体。",
   "open_source": false,
   "logo": "frida.png"
 }

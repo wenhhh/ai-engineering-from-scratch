@@ -2,7 +2,7 @@
   "name": "Celery",
   "url": "https://docs.celeryq.dev",
   "category": "orchestration",
-  "description": "Distributed task queue for Python.",
+  "description": "Python 分布式任务队列。",
   "open_source": true,
   "repo": "https://github.com/celery/celery",
   "logo": "celery.png"

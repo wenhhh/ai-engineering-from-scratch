@@ -2,7 +2,7 @@
   "name": "dbt",
   "url": "https://getdbt.com",
   "category": "data-platforms",
-  "description": "Transforms data in the warehouse with SQL.",
+  "description": "使用 SQL 在数据仓库中转换与建模数据的工具。",
   "open_source": true,
   "repo": "https://github.com/dbt-labs/dbt-core",
   "logo": "dbt.png"

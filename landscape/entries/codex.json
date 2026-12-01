@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Coding agent from OpenAI for the terminal, IDE and cloud.",
+  "description": "OpenAI 推出的编程智能体，支持终端、IDE 与云端环境。",
   "open_source": true,
   "repo": "https://github.com/openai/codex",
   "logo": "codex.png"

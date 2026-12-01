@@ -2,7 +2,7 @@
   "name": "Agency Swarm",
   "url": "https://agency-swarm.ai",
   "category": "agents",
-  "description": "Framework for agent teams with defined roles.",
+  "description": "用于构建角色分工明确的智能体团队的框架。",
   "open_source": true,
   "repo": "https://github.com/VRSEN/agency-swarm",
   "logo": "agency-swarm.png"

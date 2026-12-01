@@ -2,7 +2,7 @@
   "name": "Deft",
   "url": "https://heydeft.ai/",
   "category": "voice-agents",
-  "description": "A personal assistant for phone calls and WhatsApp tasks.",
+  "description": "用于处理电话通话与 WhatsApp 任务的个人助手。",
   "open_source": false,
   "x": "heydeftai",
   "logo": "deft.png"

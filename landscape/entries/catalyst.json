@@ -2,7 +2,7 @@
   "name": "Catalyst",
   "url": "https://catalyst.app/",
   "category": "finance-agents",
-  "description": "Researches investment ideas, builds strategies, and executes trades.",
+  "description": "研究投资思路、构建策略并执行交易的金融智能体。",
   "open_source": false,
   "x": "catalystapp",
   "logo": "catalyst.png"

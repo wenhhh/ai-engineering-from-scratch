@@ -2,7 +2,7 @@
   "name": "Ellipsis",
   "url": "https://ellipsis.dev",
   "category": "review",
-  "description": "Agent that reviews code and fixes bugs.",
+  "description": "自动审阅代码并修复缺陷的编程智能体。",
   "open_source": false,
   "logo": "ellipsis.png"
 }

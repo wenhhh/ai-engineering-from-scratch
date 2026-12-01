@@ -2,7 +2,7 @@
   "name": "AG2",
   "url": "https://ag2.ai",
   "category": "agents",
-  "description": "Open framework for multi-agent systems.",
+  "description": "开源的多智能体系统框架。",
   "open_source": true,
   "repo": "https://github.com/ag2ai/ag2",
   "logo": "ag2.png"

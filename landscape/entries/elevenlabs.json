@@ -2,7 +2,7 @@
   "name": "ElevenLabs",
   "url": "https://elevenlabs.io",
   "category": "voice-apis",
-  "description": "Speech synthesis, transcription and voice agents.",
+  "description": "语音合成、语音转录与对话式语音智能体平台。",
   "open_source": false,
   "logo": "elevenlabs.png"
 }

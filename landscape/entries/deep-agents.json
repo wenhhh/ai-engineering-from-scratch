@@ -2,7 +2,7 @@
   "name": "Deep Agents",
   "url": "https://docs.langchain.com/deepagents",
   "category": "harnesses",
-  "description": "Agent harness with planning, subagents and a file system.",
+  "description": "具备规划、子智能体调度与文件系统能力的智能体运行框架。",
   "open_source": true,
   "repo": "https://github.com/langchain-ai/deepagents",
   "logo": "deep-agents.png"

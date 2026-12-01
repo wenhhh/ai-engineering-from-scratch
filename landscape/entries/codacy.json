@@ -2,7 +2,7 @@
   "name": "Codacy",
   "url": "https://codacy.com",
   "category": "review",
-  "description": "Automated code quality and security checks.",
+  "description": "自动化代码质量与安全检查平台。",
   "open_source": false,
   "logo": "codacy.png"
 }

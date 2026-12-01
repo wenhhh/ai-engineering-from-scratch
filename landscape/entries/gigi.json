@@ -2,7 +2,7 @@
   "name": "Gigi",
   "url": "https://gigi.co/",
   "category": "connectors",
-  "description": "An agent network for finding people and relationship-based introductions.",
+  "description": "用于寻找人脉与基于关系引荐的智能体社交网络。",
   "open_source": false,
   "x": "gigi_network",
   "logo": "gigi.png"

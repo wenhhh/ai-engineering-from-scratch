@@ -2,7 +2,7 @@
   "name": "Daimon",
   "url": "https://www.daimonapp.ai/",
   "category": "personal-assistants",
-  "description": "A personal AI advisor with memory.",
+  "description": "具备长期记忆功能的个人 AI 顾问。",
   "open_source": false,
   "logo": "daimon.png"
 }

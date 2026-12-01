@@ -2,7 +2,7 @@
   "name": "Gradio",
   "url": "https://www.gradio.app",
   "category": "builders",
-  "description": "Python library for building web demos of machine learning models.",
+  "description": "用于快速构建机器学习模型网页演示界面的 Python 库。",
   "open_source": true,
   "repo": "https://github.com/gradio-app/gradio",
   "logo": "gradio.png"

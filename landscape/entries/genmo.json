@@ -2,7 +2,7 @@
   "name": "Genmo",
   "url": "https://genmo.ai",
   "category": "media",
-  "description": "Open video generation models.",
+  "description": "开放权重的视频生成模型研发机构。",
   "open_source": true,
   "repo": "https://github.com/genmoai/mochi",
   "logo": "genmo.png"

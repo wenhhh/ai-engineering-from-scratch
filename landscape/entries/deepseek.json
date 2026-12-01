@@ -2,7 +2,7 @@
   "name": "DeepSeek",
   "url": "https://deepseek.com",
   "category": "models",
-  "description": "Reasoning and chat models with an OpenAI-compatible API.",
+  "description": "提供推理模型与对话模型的研发机构，支持 OpenAI 兼容 API。",
   "open_source": false,
   "logo": "deepseek.png"
 }

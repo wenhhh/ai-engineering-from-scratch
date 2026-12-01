@@ -2,7 +2,7 @@
   "name": "Conductor OSS",
   "url": "https://conductor-oss.org",
   "category": "orchestration",
-  "description": "Workflow engine for microservices and agents.",
+  "description": "面向微服务与智能体的工作流编排引擎。",
   "open_source": true,
   "repo": "https://github.com/conductor-oss/conductor",
   "logo": "conductor-oss.png"

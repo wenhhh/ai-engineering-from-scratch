@@ -2,7 +2,7 @@
   "name": "DuckDB",
   "url": "https://duckdb.org",
   "category": "databases",
-  "description": "In-process analytical SQL database.",
+  "description": "进程内嵌入式分析型 SQL 数据库。",
   "open_source": true,
   "repo": "https://github.com/duckdb/duckdb",
   "logo": "duckdb.png"

@@ -2,7 +2,7 @@
   "name": "Auth0 AI Token Vault",
   "url": "https://auth0.com/ai",
   "category": "identity",
-  "description": "Identity and token vault so agents can call APIs securely.",
+  "description": "用于身份认证与令牌保管的服务，让智能体安全调用 API。",
   "open_source": false,
   "x": "auth0",
   "logo": "auth0-ai-token-vault.png"

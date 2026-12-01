@@ -2,7 +2,7 @@
   "name": "Airtop",
   "url": "https://airtop.ai",
   "category": "browser-infra",
-  "description": "Cloud browsers that agents control in natural language.",
+  "description": "可供智能体用自然语言控制的云端浏览器。",
   "open_source": false,
   "logo": "airtop.png"
 }

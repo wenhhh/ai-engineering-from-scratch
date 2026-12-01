@@ -2,7 +2,7 @@
   "name": "Chroma",
   "url": "https://trychroma.com",
   "category": "databases",
-  "description": "Embedding database for AI applications.",
+  "description": "面向 AI 应用的开源嵌入向量数据库。",
   "open_source": true,
   "repo": "https://github.com/chroma-core/chroma",
   "logo": "chroma.png"

@@ -2,7 +2,7 @@
   "name": "fastai",
   "url": "https://fast.ai",
   "category": "training",
-  "description": "Deep learning library with high-level training APIs.",
+  "description": "提供高层训练 API 的深度学习程序库。",
   "open_source": true,
   "repo": "https://github.com/fastai/fastai",
   "logo": "fastai.png"

@@ -2,7 +2,7 @@
   "name": "Galileo",
   "url": "https://galileo.ai",
   "category": "evaluation",
-  "description": "Evaluation and observability for agents.",
+  "description": "面向 AI 智能体的评估与可观测性平台。",
   "open_source": false,
   "logo": "galileo.png"
 }

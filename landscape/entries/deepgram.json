@@ -2,7 +2,7 @@
   "name": "Deepgram",
   "url": "https://deepgram.com",
   "category": "voice-apis",
-  "description": "Speech-to-text, text-to-speech and voice agent APIs.",
+  "description": "语音转文本、文本转语音与语音智能体 API。",
   "open_source": false,
   "logo": "deepgram.png"
 }

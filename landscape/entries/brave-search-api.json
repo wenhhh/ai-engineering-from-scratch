@@ -2,7 +2,7 @@
   "name": "Brave Search API",
   "url": "https://brave.com/search/api",
   "category": "search",
-  "description": "Web search API from an independent index.",
+  "description": "基于独立网页索引的搜索 API。",
   "open_source": false,
   "logo": "brave-search-api.png"
 }

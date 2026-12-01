@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Coding agent from Anthropic that works in the terminal and IDE.",
+  "description": "Anthropic 推出的编程智能体，可在终端与 IDE 中运行。",
   "open_source": false,
   "logo": "claude-code.png"
 }

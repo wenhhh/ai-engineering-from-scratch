@@ -2,7 +2,7 @@
   "name": "Evidently",
   "url": "https://evidentlyai.com",
   "category": "evaluation",
-  "description": "Evaluation and monitoring for ML and LLM systems.",
+  "description": "面向机器学习与大语言模型系统的评估与监控工具。",
   "open_source": true,
   "repo": "https://github.com/evidentlyai/evidently",
   "logo": "evidently.png"

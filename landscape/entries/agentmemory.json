@@ -2,7 +2,7 @@
   "name": "agentmemory",
   "url": "https://agent-memory.dev",
   "category": "memory",
-  "description": "Persistent memory for AI coding agents.",
+  "description": "面向 AI 编程智能体的持久化记忆层。",
   "open_source": true,
   "repo": "https://github.com/rohitg00/agentmemory",
   "logo": "agentmemory.png"

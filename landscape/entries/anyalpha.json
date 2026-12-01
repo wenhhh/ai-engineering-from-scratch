@@ -2,7 +2,7 @@
   "name": "AnyAlpha",
   "url": "https://anyalpha.ai/",
   "category": "finance-agents",
-  "description": "Agentic trading platform: your AI agent researches, backtests and trades 24/7.",
+  "description": "智能体驱动的交易平台，由 AI 全天候研究、回测并执行交易。",
   "open_source": false,
   "x": "anyalphaai",
   "logo": "anyalpha.png"

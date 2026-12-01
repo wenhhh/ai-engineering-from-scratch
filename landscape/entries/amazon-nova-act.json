@@ -2,7 +2,7 @@
   "name": "Amazon Nova Act",
   "url": "https://nova.amazon.com/act",
   "category": "browser-infra",
-  "description": "Agent SDK for actions in a web browser.",
+  "description": "用于在网页浏览器中执行操作的智能体 SDK。",
   "open_source": false,
   "logo": "amazon-nova-act.png"
 }

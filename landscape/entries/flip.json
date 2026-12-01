@@ -2,7 +2,7 @@
   "name": "Flip",
   "url": "https://fliptexts.com/",
   "category": "finance-agents",
-  "description": "A personal money-management assistant in iMessage.",
+  "description": "集成在 iMessage 中的个人理财与资金管理助手。",
   "open_source": false,
   "x": "fliptexts",
   "logo": "flip.png"

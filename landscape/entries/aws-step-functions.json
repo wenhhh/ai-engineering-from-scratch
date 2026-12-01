@@ -2,7 +2,7 @@
   "name": "AWS Step Functions",
   "url": "https://aws.amazon.com/step-functions",
   "category": "orchestration",
-  "description": "State machine service for workflows on AWS.",
+  "description": "AWS 上的状态机工作流编排服务。",
   "open_source": false,
   "logo": "aws-step-functions.png"
 }

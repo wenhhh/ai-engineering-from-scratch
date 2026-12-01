@@ -2,7 +2,7 @@
   "name": "Diffusers",
   "url": "https://huggingface.co/docs/diffusers",
   "category": "media",
-  "description": "Library for diffusion models.",
+  "description": "用于扩散模型的开源 Python 程序库。",
   "open_source": true,
   "repo": "https://github.com/huggingface/diffusers",
   "logo": "diffusers.png"

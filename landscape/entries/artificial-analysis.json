@@ -2,7 +2,7 @@
   "name": "Artificial Analysis",
   "url": "https://artificialanalysis.ai",
   "category": "evaluation",
-  "description": "Independent benchmarks of models and providers.",
+  "description": "针对模型与推理服务商的独立基准评测平台。",
   "open_source": false,
   "logo": "artificial-analysis.png"
 }

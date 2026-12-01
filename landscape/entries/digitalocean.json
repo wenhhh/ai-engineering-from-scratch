@@ -2,7 +2,7 @@
   "name": "DigitalOcean",
   "url": "https://digitalocean.com",
   "category": "hosting",
-  "description": "Cloud with GPU droplets and an agent platform.",
+  "description": "提供 GPU 云主机与智能体平台的云服务商。",
   "open_source": false,
   "logo": "digitalocean.png"
 }

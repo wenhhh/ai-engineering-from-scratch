@@ -2,7 +2,7 @@
   "name": "AgentEmail",
   "url": "https://www.agentemail.co/",
   "category": "messaging",
-  "description": "Email infrastructure for AI agents.",
+  "description": "面向 AI 智能体的电子邮件基础设施。",
   "open_source": false,
   "logo": "agentemail.png"
 }

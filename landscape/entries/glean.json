@@ -2,7 +2,7 @@
   "name": "Glean",
   "url": "https://glean.com",
   "category": "rag",
-  "description": "Enterprise search and agents over company data.",
+  "description": "基于企业内部数据的搜索与 AI 智能体平台。",
   "open_source": false,
   "logo": "glean.png"
 }

@@ -2,7 +2,7 @@
   "name": "Azure AI Foundry",
   "url": "https://ai.azure.com",
   "category": "model-clouds",
-  "description": "Model catalog, deployment and agent services on Azure.",
+  "description": "Azure 上的模型目录、部署与智能体服务平台。",
   "open_source": false,
   "logo": "azure-ai-foundry.png"
 }

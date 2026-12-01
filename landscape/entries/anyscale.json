@@ -2,7 +2,7 @@
   "name": "Anyscale",
   "url": "https://anyscale.com",
   "category": "inference-providers",
-  "description": "Managed Ray platform for training and serving models.",
+  "description": "用于模型训练与服务的托管式 Ray 平台。",
   "open_source": false,
   "logo": "anyscale.png"
 }

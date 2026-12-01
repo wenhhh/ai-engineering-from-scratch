@@ -2,7 +2,7 @@
   "name": "Aside",
   "url": "https://aside.com/",
   "category": "browser-infra",
-  "description": "An AI assistant that is also a browser.",
+  "description": "兼具浏览器功能的个人 AI 助手。",
   "open_source": false,
   "x": "AsideAI",
   "logo": "aside.png"

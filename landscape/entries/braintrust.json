@@ -2,7 +2,7 @@
   "name": "Braintrust",
   "url": "https://braintrust.dev",
   "category": "evaluation",
-  "description": "Evals, tracing and prompt iteration.",
+  "description": "集评估、追踪与提示词迭代于一体的平台。",
   "open_source": false,
   "logo": "braintrust.png"
 }

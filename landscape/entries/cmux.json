@@ -2,7 +2,7 @@
   "name": "cmux",
   "url": "https://cmux.com",
   "category": "orchestrators",
-  "description": "Terminal built for running many coding agents.",
+  "description": "专为同时运行多个编程智能体而打造的终端。",
   "open_source": true,
   "repo": "https://github.com/manaflow-ai/cmux",
   "logo": "cmux.png"

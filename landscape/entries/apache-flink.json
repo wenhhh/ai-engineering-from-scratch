@@ -2,7 +2,7 @@
   "name": "Apache Flink",
   "url": "https://flink.apache.org",
   "category": "data-platforms",
-  "description": "Stream processing framework.",
+  "description": "分布式流处理框架。",
   "open_source": true,
   "repo": "https://github.com/apache/flink",
   "logo": "apache-flink.png"

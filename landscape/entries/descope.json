@@ -2,7 +2,7 @@
   "name": "Descope",
   "url": "https://www.descope.com/",
   "category": "identity",
-  "description": "Identity platform for customers and AI agents, including outbound app access.",
+  "description": "面向终端用户与 AI 智能体的身份认证平台，支持出站应用访问控制。",
   "open_source": false,
   "x": "descopeinc",
   "logo": "descope.png"

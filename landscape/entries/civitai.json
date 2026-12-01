@@ -2,7 +2,7 @@
   "name": "Civitai",
   "url": "https://civitai.com",
   "category": "media",
-  "description": "Community hub for image models.",
+  "description": "图像生成模型与创作资源社区平台。",
   "open_source": false,
   "logo": "civitai.png"
 }

@@ -2,7 +2,7 @@
   "name": "DSPy",
   "url": "https://dspy.ai",
   "category": "agents",
-  "description": "Programs language models and optimizes their prompts.",
+  "description": "通过编程方式构建语言模型应用并自动优化提示词的框架。",
   "open_source": true,
   "repo": "https://github.com/stanfordnlp/dspy",
   "logo": "dspy.png"

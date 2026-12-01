@@ -2,7 +2,7 @@
   "name": "CodeRabbit",
   "url": "https://www.coderabbit.ai",
   "category": "review",
-  "description": "Automated code review on pull requests.",
+  "description": "面向拉取请求的自动化代码审阅工具。",
   "open_source": false,
   "logo": "coderabbit.png"
 }

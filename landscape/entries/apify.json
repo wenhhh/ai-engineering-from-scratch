@@ -2,7 +2,7 @@
   "name": "Apify",
   "url": "https://apify.com/",
   "category": "search",
-  "description": "Marketplace of ready-to-run tools and web data for AI agents.",
+  "description": "为 AI 智能体提供即用型工具与网页数据的市场平台。",
   "open_source": false,
   "x": "apify",
   "logo": "apify.png"

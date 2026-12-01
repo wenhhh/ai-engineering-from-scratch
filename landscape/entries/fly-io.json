@@ -2,7 +2,7 @@
   "name": "Fly.io",
   "url": "https://fly.io",
   "category": "sandboxes",
-  "description": "Runs apps and machines close to users.",
+  "description": "在靠近用户的位置运行应用与机器实例的云平台。",
   "open_source": false,
   "logo": "fly-io.png"
 }

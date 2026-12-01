@@ -2,7 +2,7 @@
   "name": "Blaxel",
   "url": "https://blaxel.ai",
   "category": "sandboxes",
-  "description": "Compute platform for agents with fast sandboxes.",
+  "description": "配备快速沙箱的智能体算力平台。",
   "open_source": false,
   "logo": "blaxel.png"
 }

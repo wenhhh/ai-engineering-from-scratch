@@ -2,7 +2,7 @@
   "name": "Conviction",
   "url": "https://www.convictiontrade.ai/",
   "category": "finance-agents",
-  "description": "Describe a trading idea; an AI agent backtests it, monitors the market and trades.",
+  "description": "用自然语言描述交易思路，由 AI 智能体自动回测、盯盘并执行交易。",
   "open_source": false,
   "x": "tryconviction",
   "logo": "conviction.png"

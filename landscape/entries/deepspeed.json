@@ -2,7 +2,7 @@
   "name": "DeepSpeed",
   "url": "https://deepspeed.ai",
   "category": "training",
-  "description": "Optimization library for large-scale training.",
+  "description": "面向大规模分布式训练的深度学习优化库。",
   "open_source": true,
   "repo": "https://github.com/deepspeedai/DeepSpeed",
   "logo": "deepspeed.png"

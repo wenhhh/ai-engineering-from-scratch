@@ -2,7 +2,7 @@
   "name": "Crystal",
   "url": "https://github.com/stravu/crystal",
   "category": "orchestrators",
-  "description": "Desktop app for running coding agent sessions in parallel worktrees.",
+  "description": "在并行 git worktree 中运行多个编程智能体会话的桌面应用。",
   "open_source": true,
   "repo": "https://github.com/stravu/crystal",
   "logo": "crystal.png"

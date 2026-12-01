@@ -2,7 +2,7 @@
   "name": "Chalk",
   "url": "https://chalk.ai",
   "category": "data-platforms",
-  "description": "Real-time feature platform.",
+  "description": "实时特征工程与特征存储平台。",
   "open_source": false,
   "logo": "chalk.png"
 }

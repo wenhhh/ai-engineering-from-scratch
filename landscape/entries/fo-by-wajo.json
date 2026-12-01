@@ -2,7 +2,7 @@
   "name": "Fo by Wajo",
   "url": "https://wajo.ai/",
   "category": "personal-assistants",
-  "description": "An assistant that makes calls, books services, and handles payments.",
+  "description": "可代为拨打电话、预订服务并完成支付的个人助手。",
   "open_source": false,
   "x": "wajo_ai",
   "logo": "fo-by-wajo.png"

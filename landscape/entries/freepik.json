@@ -2,7 +2,7 @@
   "name": "Freepik",
   "url": "https://freepik.com",
   "category": "media",
-  "description": "Image, video and audio generation suite with an API.",
+  "description": "提供图像、视频与音频生成套件及 API 的创作平台。",
   "open_source": false,
   "logo": "freepik.png"
 }

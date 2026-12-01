@@ -2,7 +2,7 @@
   "name": "Diffbot",
   "url": "https://diffbot.com",
   "category": "search",
-  "description": "Knowledge graph and extraction APIs for the web.",
+  "description": "面向网页数据的知识图谱与结构化提取 API。",
   "open_source": false,
   "logo": "diffbot.png"
 }

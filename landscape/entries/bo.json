@@ -2,7 +2,7 @@
   "name": "Bo",
   "url": "https://www.getbo.com/",
   "category": "home-health-agents",
-  "description": "A health-focused assistant accessed through text messages.",
+  "description": "通过短信交互的个人健康助手。",
   "open_source": false,
   "x": "boappofficial",
   "logo": "bo.png"

@@ -2,7 +2,7 @@
   "name": "Glama",
   "url": "https://glama.ai",
   "category": "protocols",
-  "description": "Directory and gateway for MCP servers.",
+  "description": "MCP 服务器的目录索引与网关平台。",
   "open_source": false,
   "logo": "glama.png"
 }

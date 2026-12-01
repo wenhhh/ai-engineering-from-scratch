@@ -2,7 +2,7 @@
   "name": "Adobe Firefly",
   "url": "https://firefly.adobe.com",
   "category": "media",
-  "description": "Image, video and audio generation from Adobe.",
+  "description": "Adobe 推出的图像、视频与音频生成工具。",
   "open_source": false,
   "logo": "adobe-firefly.png"
 }
