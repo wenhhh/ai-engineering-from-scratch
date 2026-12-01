@@ -76,12 +76,37 @@
 
   function variant(id) { return DATA.variants[id]; }
 
+  var CLAIM_ZH = {
+    'arg-registers': '参数寄存器',
+    'field-offsets': '字段偏移',
+    'branch-1': '分支 1',
+    'branch-2': '分支 2',
+    'calls': '函数调用',
+    'store-once': '单次写入',
+    'stride': '结构体步长',
+    'output': '程序输出'
+  };
+  var VERDICT_ZH = {
+    'confirmed': '已证实',
+    'refuted': '已证伪',
+    'not-observed': '未观测',
+    'pending': '待定'
+  };
+  var KIND_ZH = {
+    'entry': '函数入口',
+    'watchpoint': '硬件观察点',
+    'edge': '分支后继',
+    'exit': '程序退出'
+  };
+  function trClaim(id) { return CLAIM_ZH[id] || id; }
+  function trVerdict(v) { return VERDICT_ZH[v] || v; }
+
   function columns(id) {
     var stops = variant(id).stops;
     var cols = [];
     var i;
     for (i = 0; i < stops.length; i++) cols.push({ kind: stops[i].kind, stop: stops[i], label: String(i) });
-    cols.push({ kind: 'exit', stop: null, label: 'exit' });
+    cols.push({ kind: 'exit', stop: null, label: '退出' });
     return cols;
   }
 
@@ -148,8 +173,8 @@
     var i;
     var left = lay.x0;
     var right = lay.x0 + (cols.length - 1) * lay.col;
-    svg.appendChild(text(8, TOP, 'run of ' + variant(id).binary, INK, 'start', 12, '600'));
-    svg.appendChild(text(8, LINE_Y + 4, 'launch', MUTE, 'start', 11));
+    svg.appendChild(text(8, TOP, '运行 ' + variant(id).binary, INK, 'start', 12, '600'));
+    svg.appendChild(text(8, LINE_Y + 4, '启动', MUTE, 'start', 11));
     svg.appendChild(svgEl('line', { x1: left - 18, y1: LINE_Y, x2: right + 10, y2: LINE_Y, stroke: RULE, 'stroke-width': '1.5' }));
     if (summary.step > 0) {
       var reachX = summary.step >= cols.length ? right : lay.x0 + (summary.step - 1) * lay.col;
@@ -157,7 +182,7 @@
     }
     var groups = [];
     for (i = 0; i < cols.length; i++) {
-      var fn = cols[i].stop ? cols[i].stop.fn : 'exit ' + variant(id).exit;
+      var fn = cols[i].stop ? cols[i].stop.fn : '退出 ' + variant(id).exit;
       if (!groups.length || groups[groups.length - 1].fn !== fn) groups.push({ fn: fn, from: i, to: i });
       else groups[groups.length - 1].to = i;
     }
@@ -191,15 +216,15 @@
     var order = DATA.claimOrder;
     var cols = summary.columns;
     var i, j;
-    svg.appendChild(text(8, GRID_Y - 8, 'claim', MUTE, 'start', 10.5));
-    svg.appendChild(text(lay.x0, GRID_Y - 8, 'stop', MUTE, 'middle', 10.5));
-    svg.appendChild(text(W - 8, GRID_Y - 8, 'verdict so far', MUTE, 'end', 10.5));
+    svg.appendChild(text(8, GRID_Y - 8, '断言', MUTE, 'start', 10.5));
+    svg.appendChild(text(lay.x0, GRID_Y - 8, '停断点', MUTE, 'middle', 10.5));
+    svg.appendChild(text(W - 8, GRID_Y - 8, '当前判定', MUTE, 'end', 10.5));
     for (i = 0; i < order.length; i++) {
       var y = GRID_Y + i * ROW_H;
       var entry = summary.byClaim[order[i]];
       var rowColor = entry.present ? INK : MUTE;
       svg.appendChild(svgEl('line', { x1: 8, y1: y + ROW_H - 4, x2: W - 8, y2: y + ROW_H - 4, stroke: RULE, 'stroke-width': '0.6' }));
-      svg.appendChild(text(8, y + 12, order[i], rowColor, 'start', 11));
+      svg.appendChild(text(8, y + 12, trClaim(order[i]), rowColor, 'start', 11));
       for (j = 0; j < cols.length; j++) {
         var cx = lay.x0 + j * lay.col;
         var shown = j < summary.step;
@@ -210,56 +235,56 @@
       }
       var verdictText;
       var verdictColor = MUTE;
-      if (!entry.present) verdictText = 'no edge in this build';
-      else if (entry.verdict === 'pending') verdictText = 'pending';
+      if (!entry.present) verdictText = '此构建无该边';
+      else if (entry.verdict === 'pending') verdictText = '待定';
       else {
-        verdictText = entry.verdict;
+        verdictText = trVerdict(entry.verdict);
         if (entry.confirmed || entry.refuted) verdictText += ' (' + entry.confirmed + '/' + entry.refuted + ')';
         verdictColor = entry.verdict === 'refuted' ? BAD : entry.verdict === 'confirmed' ? BP : WARN;
       }
       svg.appendChild(text(W - 8, y + 12, verdictText, verdictColor, 'end', 10.5));
     }
     var legendY = GRID_Y + order.length * ROW_H + 14;
-    svg.appendChild(text(8, legendY, '✓ confirmed here   ✗ refuted here   ? never observed by the finished run   · not tested at this stop', MUTE, 'start', 9.5));
-    svg.appendChild(text(8, legendY + 14, 'circle: entry breakpoint   diamond: branch successor   square: watchpoint   open circle: exit', MUTE, 'start', 9.5));
+    svg.appendChild(text(8, legendY, '✓ 此处证实   ✗ 此处证伪   ? 运行结束仍未观测   · 此断点未检测', MUTE, 'start', 9.5));
+    svg.appendChild(text(8, legendY + 14, '圆圈：入口断点   菱形：分支后继   方块：观察点   空心圆：退出', MUTE, 'start', 9.5));
   }
 
   function detailText(id, summary) {
     var current = summary.current;
-    if (!current) return 'step 0 of ' + summary.total + ': press step to run to the first stop';
+    if (!current) return '第 0 / ' + summary.total + ' 步：点击“单步”运行至第一个停断点';
     if (current.kind === 'exit') {
       var v = variant(id);
-      var lines = ['exit: status ' + v.exit + ', stdout: ' + v.output.join(' | ')];
-      var hits = v.hits.map(function (h) { return h.spec.replace('name=', '').replace('address=0x00000001', '0x1') + ' hit ' + h.hits; });
-      lines.push('breakpoint hit counts: ' + hits.join(', '));
+      var lines = ['退出：状态码 ' + v.exit + '，标准输出：' + v.output.join(' | ')];
+      var hits = v.hits.map(function (h) { return h.spec.replace('name=', '').replace('address=0x00000001', '0x1') + ' 命中 ' + h.hits + ' 次'; });
+      lines.push('断点命中次数：' + hits.join('，'));
       var i;
-      for (i = 0; i < v.runLevel.length; i++) lines.push(v.runLevel[i].claim + ': ' + v.runLevel[i].verdict + ', ' + v.runLevel[i].observation);
+      for (i = 0; i < v.runLevel.length; i++) lines.push(trClaim(v.runLevel[i].claim) + '：' + trVerdict(v.runLevel[i].verdict) + '，' + v.runLevel[i].observation);
       return lines.join('\n');
     }
     var s = current.stop;
-    var out = ['stop ' + s.i + ': ' + s.pc + ' ' + s.fn + ' line ' + s.line + ', ' + s.reason + ' (' + s.kind + ')'];
+    var out = ['停断点 ' + s.i + '：' + s.pc + ' ' + s.fn + ' 第 ' + s.line + ' 行，' + s.reason + '（' + (KIND_ZH[s.kind] || s.kind) + '）'];
     var regs = [];
     var k;
     for (k in s.regs) if (Object.prototype.hasOwnProperty.call(s.regs, k)) regs.push(k + ' = ' + s.regs[k]);
     var args = [];
     for (k in s.args) if (Object.prototype.hasOwnProperty.call(s.args, k)) args.push(k + ' = ' + s.args[k]);
-    out.push('registers: ' + regs.join(', ') + '   arguments: ' + args.join(', '));
-    out.push('words at ' + (s.regs.x0 || '?') + ': ' + s.words.join(' '));
+    out.push('寄存器：' + regs.join('，') + '   参数：' + args.join('，'));
+    out.push((s.regs.x0 || '?') + ' 处的内存字：' + s.words.join(' '));
     if (s.balance !== null) out.push('a->balance = ' + s.balance);
-    if (s.watch) out.push('watchpoint: old ' + s.watch[0] + ', new ' + s.watch[1]);
+    if (s.watch) out.push('观察点：旧值 ' + s.watch[0] + '，新值 ' + s.watch[1]);
     var claims = [];
-    for (k in s.claims) if (Object.prototype.hasOwnProperty.call(s.claims, k)) claims.push(k + ' ' + s.claims[k]);
-    out.push('claims at this stop: ' + (claims.length ? claims.join(', ') : 'none'));
+    for (k in s.claims) if (Object.prototype.hasOwnProperty.call(s.claims, k)) claims.push(trClaim(k) + '：' + trVerdict(s.claims[k]));
+    out.push('此断点处核验的断言：' + (claims.length ? claims.join('，') : '无'));
     return out.join('\n');
   }
 
   function verdictText(id, summary) {
     var t = summary.totals;
-    var head = variant(id).binary + ', ' + (summary.atExit ? 'run finished' : 'after stop ' + summary.step + ' of ' + (summary.total - 1)) + ': ';
-    var parts = [t.confirmed + ' confirmed', t.refuted + ' refuted'];
-    if (summary.atExit) parts.push(t.notObserved + ' not observed'); else parts.push(t.pending + ' pending');
-    if (t.absent) parts.push(t.absent + ' with no edge in this build');
-    return head + parts.join(', ') + '.';
+    var head = variant(id).binary + '，' + (summary.atExit ? '运行已完成' : '第 ' + summary.step + ' / ' + (summary.total - 1) + ' 个停断点之后') + '：';
+    var parts = [t.confirmed + ' 项已证实', t.refuted + ' 项已证伪'];
+    if (summary.atExit) parts.push(t.notObserved + ' 项未观测'); else parts.push(t.pending + ' 项待定');
+    if (t.absent) parts.push(t.absent + ' 项在此构建中无对应边');
+    return head + parts.join('，') + '。';
   }
 
   function runTimeline(host) {
@@ -271,9 +296,9 @@
     var detail = el('div', { class: 're42__detail' });
     var verdict = el('div', { class: 're42__verdict', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     var buildButtons = [];
-    var stepButton = el('button', { type: 'button' }, ['step']);
-    var runButton = el('button', { type: 'button' }, ['run to exit']);
-    var resetButton = el('button', { type: 'button' }, ['reset']);
+    var stepButton = el('button', { type: 'button' }, ['单步']);
+    var runButton = el('button', { type: 'button' }, ['运行至退出']);
+    var resetButton = el('button', { type: 'button' }, ['重置']);
 
     function setDisabled(button, disabled) {
       if (disabled) button.setAttribute('disabled', 'disabled'); else button.removeAttribute('disabled');
@@ -285,7 +310,7 @@
       var i;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + lay.height);
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('Timeline of one lldb run with the static claim each stop confirms or refutes')]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('一次 lldb 调试运行时间线及每个停断点证实或证伪的静态断言')]));
       svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode(verdictText(state.build, summary))]));
       drawTimeline(svg, state.build, summary, lay);
       drawGrid(svg, state.build, summary, lay);
@@ -298,7 +323,7 @@
       verdict.setAttribute('data-tone', summary.totals.refuted ? 'bad' : (summary.atExit && summary.totals.notObserved ? 'warn' : 'pass'));
     }
 
-    var buildRow = el('div', { class: 're42__row re42__row--builds', role: 'group', 'aria-label': 'Build under the debugger' });
+    var buildRow = el('div', { class: 're42__row re42__row--builds', role: 'group', 'aria-label': '调试构建目标' });
     BUILDS.forEach(function (build) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [build.label]);
       button.addEventListener('click', function () {
@@ -314,20 +339,20 @@
     resetButton.addEventListener('click', function () { state.step = 0; render(); });
 
     var controls = el('div', { class: 're42__controls' }, [
-      el('div', {}, [el('div', { class: 're42__group-label' }, ['build']), buildRow]),
-      el('div', {}, [el('div', { class: 're42__group-label' }, ['stepper']), el('div', { class: 're42__row' }, [stepButton, runButton, resetButton])])
+      el('div', {}, [el('div', { class: 're42__group-label' }, ['构建版本']), buildRow]),
+      el('div', {}, [el('div', { class: 're42__group-label' }, ['步进器']), el('div', { class: 're42__row' }, [stepButton, runButton, resetButton])])
     ]);
 
     host.appendChild(el('div', { class: 'lf re42' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['RUN TIMELINE']), el('span', {}, ['account.c under lldb, ' + DATA.claimOrder.length + ' static claims'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['运行时间线（Run Timeline）']), el('span', {}, ['lldb 下的 account.c，' + DATA.claimOrder.length + ' 条静态断言'])]),
       el('div', { class: 'lf-body' }, [
-        el('p', { class: 're42__note' }, ['Pick a build, press reset, then step. Each step is one stop of the saved lldb session: a function entry, a branch successor, or the watchpoint. The grid marks the static claims that stop confirmed or refuted, and the exit column holds the verdicts that need the whole run.']),
+        el('p', { class: 're42__note' }, ['选择一个构建版本，点击“重置”，再按“单步”。每一步对应已捕获 lldb 会话中的一个停断点：函数入口、分支后继或硬件观察点。网格标出该断点证实或证伪的静态断言，而“退出”列记录需要完整运行才能得到的判定。']),
         controls,
         el('div', { class: 're42__scroll' }, [svg]),
         detail,
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['Circles are function-entry breakpoints, diamonds are breakpoints on a branch successor, the square is the hardware watchpoint on a->balance. A check is a claim confirmed at that stop, a cross is a refutation, a question mark is a claim the finished run never observed. The -O2 build runs to exit with no stop at all, so its only verdicts come from the exit column.'])
+      el('div', { class: 'lf-cap' }, ['圆圈代表函数入口断点，菱形代表分支后继断点，方块代表针对 a->balance 的硬件观察点。对勾表示断言在该断点获得证实，叉号表示被证伪，问号表示运行结束仍从未观测到。-O2 构建会直接运行至退出而不触发任何断点，因此其所有判定均来自“退出”列。'])
     ]));
     render();
   }

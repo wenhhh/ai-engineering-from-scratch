@@ -57,8 +57,8 @@
     var CW = 30, X0 = 30, MX = 330, MW = 160, H = 26;
     var AY = 70, BY = 162;
 
-    svg.appendChild(txt(X0 + 4 * CW, 24, 'dataset on disk, 8 rows', 9, MUTE));
-    svg.appendChild(txt(MX + MW / 2, 24, 'held in memory', 9, MUTE));
+    svg.appendChild(txt(X0 + 4 * CW, 24, '磁盘上的数据集，共 8 行', 9, MUTE));
+    svg.appendChild(txt(MX + MW / 2, 24, '内存中的占用', 9, MUTE));
 
     svg.appendChild(txt(X0, AY - 10, 'rows = list(read_rows(path))', 10, INK, 'start'));
     strip(X0, AY, 8, CW, H).forEach(function (n) { svg.appendChild(n); });
@@ -70,8 +70,8 @@
     var fillA = grow(MX, AY, MW, H, WARN, D);
     fillA.setAttribute('opacity', '0.55');
     svg.appendChild(fillA);
-    svg.appendChild(txt(MX + MW / 2, AY + H + 16, '8 of 8 rows held', 9, WARN));
-    var waitA = txt(MX + MW / 2, AY + H + 30, 'step 1 waits for every row', 9, INKS);
+    svg.appendChild(txt(MX + MW / 2, AY + H + 16, '共 8 行，全部驻留内存', 9, WARN));
+    var waitA = txt(MX + MW / 2, AY + H + 30, '第 1 步需等待所有行加载完毕', 9, INKS);
     waitA.setAttribute('opacity', '0');
     waitA.appendChild(svgEl('animate', { attributeName: 'opacity', values: '0;0;1;1;0', keyTimes: '0;0.45;0.5;0.92;1', dur: D, repeatCount: 'indefinite' }));
     svg.appendChild(waitA);
@@ -88,12 +88,12 @@
     fillB.setAttribute('opacity', '0.5');
     fillB.appendChild(svgEl('animate', { attributeName: 'opacity', values: '0.5;1;0.5;1;0.5;1;0.5;1;0.5', keyTimes: '0;0.04;0.2;0.24;0.42;0.46;0.64;0.68;1', dur: D, repeatCount: 'indefinite' }));
     svg.appendChild(fillB);
-    svg.appendChild(txt(MX + MW / 2, BY + H + 16, '2 of 8 rows held', 9, BP));
-    svg.appendChild(txt(MX + MW / 2, BY + H + 30, 'step 1 starts with batch 1', 9, INKS));
+    svg.appendChild(txt(MX + MW / 2, BY + H + 16, '共 8 行，仅驻留 2 行', 9, BP));
+    svg.appendChild(txt(MX + MW / 2, BY + H + 30, '第 1 步随第 1 批立即开始', 9, INKS));
 
-    svg.appendChild(txt(260, 242, 'same rows, same batches, different memory', 9, MUTE));
-    shell(host, 'LIST VS GENERATOR', 'a list holds every row, a generator holds one batch', svg,
-      'Both loops read the same eight rows. The list version reads every row into memory before the first training step starts. The generator version holds one batch of two rows, and the first step starts when that batch is ready. For a real dataset, the list needs memory for the whole file, and the generator needs memory for one batch.');
+    svg.appendChild(txt(260, 242, '相同的行，相同的批次，不同的内存占用', 9, MUTE));
+    shell(host, '列表与生成器（List vs Generator）', '列表容纳全部行，生成器每次只持有一个批次', svg,
+      '两个循环读取的是相同的八行数据。列表版本会在第一轮训练开始前把所有行读入内存；生成器版本每次只保留包含两行数据的一个批次（Batch），该批次就绪后第一轮训练即可启动。对于真实数据集，列表需要装下整个文件的内存，而生成器只需要容纳一个批次的内存。');
   }
 
   LF.register({

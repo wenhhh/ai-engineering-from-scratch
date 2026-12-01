@@ -163,8 +163,8 @@
   }
 
   function describe(cell, fn) {
-    var inputs = fn === 'percent_change' ? 'before ' + cell.args[0] + ', after ' + cell.args[1] : 'score ' + cell.args[0];
-    return inputs + ': original ' + cell.original + ', rebuild ' + cell.candidate;
+    var inputs = fn === 'percent_change' ? 'before ' + cell.args[0] + '，after ' + cell.args[1] : 'score ' + cell.args[0];
+    return inputs + '：原函数 ' + cell.original + '，重构版 ' + cell.candidate;
   }
 
   function renderGrid(panel, candidate, cells) {
@@ -173,7 +173,7 @@
     var j;
     var k = 0;
     if (candidate.fn === 'percent_change') {
-      grid = el('div', { class: 're36__grid re36__grid--pc', role: 'table', 'aria-label': 'percent_change over 36 inputs' });
+      grid = el('div', { class: 're36__grid re36__grid--pc', role: 'table', 'aria-label': 'percent_change 在 36 组输入上的输出' });
       grid.appendChild(text('div', 're36__hdr re36__hdr--row', 'b \\ a'));
       for (j = 0; j < AFTER.length; j++) grid.appendChild(text('div', 're36__hdr', short(AFTER[j])));
       for (i = 0; i < BEFORE.length; i++) {
@@ -183,7 +183,7 @@
         }
       }
     } else {
-      grid = el('div', { class: 're36__grid re36__grid--grade', role: 'table', 'aria-label': 'grade over 12 scores' });
+      grid = el('div', { class: 're36__grid re36__grid--grade', role: 'table', 'aria-label': 'grade 在 12 个分数上的输出' });
       for (i = 0; i < cells.length; i++) {
         grid.appendChild(cellNode(cells[i], 'grade', [el('span', {}, [short(cells[i].args[0])])]));
       }
@@ -192,8 +192,8 @@
     var misses = [];
     for (i = 0; i < cells.length; i++) if (!cells[i].match) misses.push(cells[i]);
     var detail = el('div', { class: 're36__detail' + (misses.length ? ' is-diff' : '') });
-    if (!misses.length) detail.textContent = 'every cell agrees, including zero guard, negative, rounding, and overflow inputs';
-    else detail.textContent = 'first differing cell: ' + describe(misses[0], candidate.fn) + (misses.length > 1 ? ' (' + (misses.length - 1) + ' more)' : '');
+    if (!misses.length) detail.textContent = '所有单元格均一致，包括零值守卫、负数、截断取整与溢出输入';
+    else detail.textContent = '首个差异单元格：' + describe(misses[0], candidate.fn) + (misses.length > 1 ? '（另有 ' + (misses.length - 1) + ' 处）' : '');
     panel.appendChild(detail);
     return misses.length;
   }
@@ -225,7 +225,7 @@
     var original = ORIGINAL[candidate.fn];
     var left = bytesOf(original.insns);
     var right = bytesOf(candidate.insns);
-    var strip = el('div', { class: 're36__bytes', role: 'img', 'aria-label': 'original bytes above rebuild bytes' });
+    var strip = el('div', { class: 're36__bytes', role: 'img', 'aria-label': '上方为原函数字节，下方为重构版字节' });
     var count = Math.max(left.length, right.length);
     var diffs = 0;
     var maskedCount = 0;
@@ -240,18 +240,18 @@
         byteNode(right[i], '··')
       ]));
     }
-    panel.appendChild(text('div', 're36__rowname', 'original ' + left.length + ' bytes (top), rebuild ' + right.length + ' bytes (bottom)'));
+    panel.appendChild(text('div', 're36__rowname', '原函数 ' + left.length + ' 字节（上），重构版 ' + right.length + ' 字节（下）'));
     panel.appendChild(strip);
     if (original.relocs.length) {
-      panel.appendChild(text('div', 're36__detail', 'dashed column: offset 0x' + original.relocs[0].offset.toString(16) + ' ' + original.relocs[0].type + ' field, original ' + original.relocs[0].target + ', rebuild ' + (candidate.relocs.length ? candidate.relocs[0].target : 'no relocation') + ', masked before the compare'));
+      panel.appendChild(text('div', 're36__detail', '虚线列：偏移 0x' + original.relocs[0].offset.toString(16) + ' 处的 ' + original.relocs[0].type + ' 字段，原函数指向 ' + original.relocs[0].target + '，重构版指向 ' + (candidate.relocs.length ? candidate.relocs[0].target : '无重定位') + '，比对前已掩码置零'));
     }
-    panel.appendChild(text('div', 're36__rowname', 'original listing'));
+    panel.appendChild(text('div', 're36__rowname', '原函数反汇编清单'));
     panel.appendChild(text('div', 're36__insns', insnText(original.insns)));
-    panel.appendChild(text('div', 're36__rowname', 'rebuild listing'));
+    panel.appendChild(text('div', 're36__rowname', '重构版反汇编清单'));
     panel.appendChild(text('div', 're36__insns', insnText(candidate.insns)));
     var tableDiffs = 0;
     if (original.table) {
-      panel.appendChild(text('div', 're36__rowname', 'constants the relocation points at (.rodata, five 4-byte entries)'));
+      panel.appendChild(text('div', 're36__rowname', '重定位指向的常量（.rodata，五个 4 字节表项）'));
       var row = el('div', { class: 're36__table' });
       for (i = 0; i < original.table.length; i++) {
         var candidateEntry = candidate.table ? candidate.table[i] : undefined;
@@ -259,7 +259,7 @@
         if (!same) tableDiffs++;
         row.appendChild(el('div', { class: 're36__col' + (same ? '' : ' is-diff') }, [
           el('div', { class: 're36__byte' }, [String(original.table[i])]),
-          byteNode(candidateEntry, 'none')
+          byteNode(candidateEntry, '无')
         ]));
       }
       panel.appendChild(row);
@@ -268,24 +268,24 @@
   }
 
   function verdictText(candidate, misses, cellCount, bytes) {
-    var one = 'Leg one: ' + (cellCount - misses) + ' of ' + cellCount + ' cells match.';
+    var one = '第一道验证：' + (cellCount - misses) + ' / ' + cellCount + ' 个单元格匹配。';
     var two;
     var equalBytes = bytes.sizeLeft === bytes.sizeRight && bytes.diffs === 0 && bytes.relocMatch;
-    if (bytes.sizeLeft !== bytes.sizeRight) two = 'Leg two: size ' + bytes.sizeRight + ' vs ' + bytes.sizeLeft + ' bytes, so no byte match.';
-    else two = 'Leg two: ' + (bytes.sizeLeft - bytes.maskedCount - bytes.diffs) + ' of ' + (bytes.sizeLeft - bytes.maskedCount) + ' unmasked bytes match, ' + bytes.maskedCount + ' masked' + (ORIGINAL[candidate.fn].table ? ', table entries that differ: ' + bytes.tableDiffs + ' of 5' : '') + '.';
+    if (bytes.sizeLeft !== bytes.sizeRight) two = '第二道验证：大小 ' + bytes.sizeRight + ' 对 ' + bytes.sizeLeft + ' 字节，字节不匹配。';
+    else two = '第二道验证：未掩码字节匹配 ' + (bytes.sizeLeft - bytes.maskedCount - bytes.diffs) + ' / ' + (bytes.sizeLeft - bytes.maskedCount) + '，已掩码 ' + bytes.maskedCount + ' 字节' + (ORIGINAL[candidate.fn].table ? '，常量表差异项：' + bytes.tableDiffs + ' / 5' : '') + '。';
     var pass = misses === 0 && equalBytes && bytes.tableDiffs === 0;
     var why = '';
-    if (misses === 0 && equalBytes && bytes.tableDiffs > 0) why = ' The masked byte compare alone would have passed it.';
-    if (misses > 0 && candidate.id === 'wide') why = ' Every differing cell is a 32-bit overflow the 64-bit intermediate skips.';
-    if (misses > 0 && candidate.id === 'thresholds') why = ' Scores of 110 and above fall through the original switch to 0.';
-    return one + ' ' + two + ' Verdict: ' + (pass ? 'equal on this grid and byte for byte.' : 'not equal.') + why;
+    if (misses === 0 && equalBytes && bytes.tableDiffs > 0) why = ' 仅看掩码后的字节比对原本会误判为通过。';
+    if (misses > 0 && candidate.id === 'wide') why = ' 每个差异单元格都是 64 位中间运算跳过了的 32 位溢出。';
+    if (misses > 0 && candidate.id === 'thresholds') why = ' 110 及以上的分数在原 switch 分支中会落入默认返回 0。';
+    return { text: one + ' ' + two + ' 结论：' + (pass ? '在当前网格与逐字节比对下等价。' : '不等价。') + why, pass: pass };
   }
 
   function proveEqual(host) {
     ensureStyles();
     var selected = 'wide';
     var buttons = [];
-    var choices = el('div', { class: 're36__choices', role: 'group', 'aria-label': 'Candidate rebuild' });
+    var choices = el('div', { class: 're36__choices', role: 'group', 'aria-label': '候选重构版本' });
     var gridPanel = el('div', { class: 're36__panel' });
     var bytePanel = el('div', { class: 're36__panel' });
     var verdict = el('div', { class: 're36__verdict', role: 'status' });
@@ -297,14 +297,14 @@
       for (i = 0; i < buttons.length; i++) buttons[i].button.setAttribute('aria-pressed', buttons[i].id === selected ? 'true' : 'false');
       clear(gridPanel);
       clear(bytePanel);
-      gridPanel.appendChild(text('div', 're36__panel-title', 'leg one · execute and compare · ' + candidate.fn));
-      bytePanel.appendChild(text('div', 're36__panel-title', 'leg two · recompile and compare · ' + candidate.file));
+      gridPanel.appendChild(text('div', 're36__panel-title', '第一道 · 执行并比对 · ' + candidate.fn));
+      bytePanel.appendChild(text('div', 're36__panel-title', '第二道 · 重编译并比对 · ' + candidate.file));
       var cells = cellsFor(candidate);
       var misses = renderGrid(gridPanel, candidate, cells);
       var bytes = renderBytes(bytePanel, candidate);
-      var textOut = verdictText(candidate, misses, cells.length, bytes);
-      verdict.textContent = textOut;
-      verdict.className = 're36__verdict' + (textOut.indexOf('Verdict: equal') === -1 ? ' is-fail' : '');
+      var out = verdictText(candidate, misses, cells.length, bytes);
+      verdict.textContent = out.text;
+      verdict.className = 're36__verdict' + (out.pass ? '' : ' is-fail');
     }
 
     CANDIDATES.forEach(function (candidate) {
@@ -318,14 +318,14 @@
     });
 
     host.appendChild(el('div', { class: 'lf re36' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['REBUILD PROOF']), el('span', {}, ['pick a candidate rebuild'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['重建等价证明（Rebuild Proof）']), el('span', {}, ['选择一个候选重构版本'])]),
       el('div', { class: 'lf-body re36__body' }, [
-        el('p', { class: 're36__prompt' }, ['Pick one rebuild. The grid runs it beside the original over the inputs in the headers, with 32-bit wrap and truncating division. The byte strip compares its compiled bytes with the original after masking the relocation field.']),
-        el('div', {}, [text('div', 're36__label', 'Candidate rebuild'), choices]),
+        el('p', { class: 're36__prompt' }, ['选择一个重构版本。左侧网格将其与原函数在表头输入上按 32 位回绕与截断除法规则并排执行；右侧字节条带在掩码掉重定位字段后比对重编译字节与原函数字节。']),
+        el('div', {}, [text('div', 're36__label', '候选重构版本'), choices]),
         el('div', { class: 're36__panels' }, [gridPanel, bytePanel]),
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['Blue cells and bytes agree with the original. Amber marks a cell or a byte that differs. The dashed column is the relocation field, set to zero on both sides before the compare. The constants row holds the five table entries the relocation points at. The verdict counts cells, unmasked bytes, and table entries.'])
+      el('div', { class: 'lf-cap' }, ['蓝色单元格和字节表示与原函数一致，琥珀色标出存在差异的单元格或字节。虚线列为重定位字段，比对前双方均置零。常量行展示重定位指向的五个跳转表表项。结论汇总单元格、未掩码字节与表项的比对结果。'])
     ]));
     render();
   }
