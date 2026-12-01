@@ -1,8 +1,8 @@
-title: the run with the tracker on and no group name
+title: 开启追踪器但未填分组名称时的运行报错
 source: manuals/miles-101/capture/gpu/out-gb10/tracker-eval-checks.txt
 lines: 2-4
 lang: text
-note: The error type and the two operand types.
+note: 错误类型以及两个操作数的类型。
 ---
 ## wandb without --wandb-group (wandb-tb.log)
             ~~~~~~~~~~~~~~~~~^~~~~

@@ -1,8 +1,8 @@
-title: the same run with the other tracker
+title: 改用另一款追踪器运行同一配方
 source: manuals/miles-101/capture/gpu/out-gb10/tracker-eval-checks.txt
 lines: 8-11
 lang: text
-note: The log line and the two event files.
+note: 一条日志行与两个事件文件。
 ---
 ## tensorboard (tb-check.log): step 0: step 1: 
 Saving tensorboard log to /root/lab/runs/plain/tb.

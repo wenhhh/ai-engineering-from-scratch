@@ -1,8 +1,8 @@
-title: the detail inside the HTTP+JSON error
+title: HTTP+JSON 错误响应内的详情
 source: manuals/a2a-101/capture/out/16-rest-binding.http
 lines: 196-204
 lang: text
-note: Compare the reason with the one in the JSON-RPC reply.
+note: 将这里的 reason 与 JSON-RPC 响应中的 reason 进行对比。
 ---
         "reason": "TASK_NOT_FOUND",
         "domain": "a2a-protocol.org",

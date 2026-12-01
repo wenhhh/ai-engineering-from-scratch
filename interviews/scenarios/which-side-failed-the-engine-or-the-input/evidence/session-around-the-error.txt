@@ -1,8 +1,8 @@
-title: three consecutive calls of the MCP session
+title: MCP 会话中连续的三次调用
 source: manuals/reverse-engineering-101/capture/out/10-mcp-session.txt
 lines: 12-14
 lang: text
-note: The call before and the call after the error both succeeded on the same open target.
+note: 错误发生前后的两次调用都在同一个已打开的目标上成功完成。
 ---
 12  tools/call analyze_function         ok     -> 10-mcp-12-analyze-function-grade-label-O1.json  (18 ms)
 13  tools/call analyze_function         error  -> 10-mcp-13-analyze-function-missing.json  (4 ms)

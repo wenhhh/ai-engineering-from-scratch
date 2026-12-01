@@ -1,8 +1,8 @@
-title: which errors a client may retry
+title: 客户端允许重试哪些错误
 source: manuals/a2a-101/sections/5-5-errors.md
 lines: 116-125
 lang: text
-note: Each line names the codes and the one action that fits them. The last line is about a retried send.
+note: 每行指明错误码及唯一适配的处理动作，最后一行说明发送重试规则。
 ---
 Most A2A errors describe the request or the task, so resending the same bytes gets the same answer:
 

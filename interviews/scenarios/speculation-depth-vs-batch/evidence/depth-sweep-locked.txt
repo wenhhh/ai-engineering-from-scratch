@@ -1,8 +1,8 @@
-title: EAGLE3 at three draft depths against no speculation, with the clock locked
+title: 锁定 GPU 时钟频率下，三种草稿深度的 EAGLE3 与无推测解码的对比
 source: manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md
 lines: 40-48
 lang: text
-note: Read the output column at 32 users from depth 1 to depth 5, then the time per token at one user.
+note: 查看 32 并发下从深度 1 到深度 5 的输出列，再查看 1 并发下的每词元耗时。
 ---
 | Users, L4 locked session | Config | Median TPOT | Output tok/s | Median SM clock |
 |---|---|---|---|---|

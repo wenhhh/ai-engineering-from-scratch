@@ -1,8 +1,8 @@
-title: the tensor parallel start, two seconds after NCCL came up
+title: 张量并行启动时在 NCCL 拉起两秒后的报错
 source: manuals/sglang-101/capture/gpu/incidents/l4-tp-unbalanced-memory.txt
 lines: 7-12
 lang: text
-note: The RuntimeError gives three numbers: the free memory before loading, the local GPU memory and 90 percent of it.
+note: RuntimeError 给出了三个数字：加载前空闲显存、本卡显存以及本卡显存的 90%。
 ---
 # runs/l4/load/tp2/server.log, lines after the NCCL version
 [2026-10-17 05:22:01 TP0] sglang is using nccl==2.30.7

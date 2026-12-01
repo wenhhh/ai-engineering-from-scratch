@@ -1,8 +1,8 @@
-title: how the default load balancing method filled the small copy
+title: 默认负载均衡策略如何把小容量副本塞满
 source: manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md
 lines: 137-139
 lang: text
-note: Read how many requests sat on the small copy at a concurrency of 64.
+note: 查看在 64 并发下有多少个请求落在了小容量副本上。
 ---
 The second card had 3.17 GB free after the weights, against 6.59 GB on the first, because the two pods held the rest. **We measured** a pool of 2,925 tokens on that copy, an eighth of the first. Four requests of 640 tokens fill it.
 

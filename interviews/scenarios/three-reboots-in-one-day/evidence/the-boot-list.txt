@@ -1,7 +1,7 @@
-title: the boot list of the machine, read four days later
+title: 四天后读取到的机器启动记录清单
 source: manuals/sglang-101/capture/gpu/incidents/gb10-boot-list.txt
 lang: text
-note: Three boots on 2026-10-18 lasted 13, 26 and 74 minutes, and the journal gives no cause.
+note: 2026-10-18 的三次开机分别持续了 13、26 和 74 分钟，系统日志未记录任何原因。
 ---
 # journalctl --list-boots on the GB10, read 2026-10-22. Three boots on 2026-10-18 lasted 13, 26 and 74 minutes.
 IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY

@@ -1,7 +1,7 @@
-title: the flags for the other tracker
+title: 另一款追踪器的启动参数
 source: manuals/miles-101/sections/5-1-read-the-run.md
 lines: 51-51
 lang: text
-note: A folder and one flag.
+note: 只需一个目录与一个参数。
 ---
 -e TENSORBOARD_DIR=/root/lab/runs/plain/tb -e MILES_EXTRA_ARGS="--use-tensorboard"

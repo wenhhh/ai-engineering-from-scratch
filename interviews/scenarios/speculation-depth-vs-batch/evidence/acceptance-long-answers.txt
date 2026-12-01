@@ -1,8 +1,8 @@
-title: the acceptance length on answers of about 2,000 tokens, both engines
+title: 两套引擎在约 2,000 词元长回答上的接受长度
 source: manuals/vllm-101/capture/gpu/out-l4/eagle3-long-outputs.txt
 lines: 8-15
 lang: text
-note: Read the acceptance per draft position, then the comparison with short answers under the table.
+note: 先读各草稿位置的接受率，再看表格下方与短回答的对比。
 ---
 engine          dataset    mean acceptance length   accepted per draft position 1 / 2 / 3
 SGLang EAGLE3   GSM8K      2.68

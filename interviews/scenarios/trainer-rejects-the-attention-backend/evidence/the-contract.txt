@@ -1,8 +1,8 @@
-title: the true on-policy contract: the models, the kernel and the two checks
+title: 真正同策略契约：模型范围、内核与两项检查
 source: manuals/miles-101/sections/4-6-know-the-true-on-policy-limits.md
 lines: 11-16
 lang: text
-note: Both sides must run the same attention kernel, and that kernel has a GPU range.
+note: 两侧必须运行相同的注意力计算核，且该计算核对 GPU 架构有范围限制。
 ---
 The Miles versions we checked have one true on-policy contract. It covers dense Qwen3 models: Qwen3-0.6B and three Qwen3-4B variants. Both sides must run FlashAttention 3: the engine as its attention backend, and the trainer as its attention implementation.
 

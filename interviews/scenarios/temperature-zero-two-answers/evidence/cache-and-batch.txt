@@ -1,8 +1,8 @@
-title: how many greedy outputs changed with the cache state and with the batch, both engines
+title: 两套引擎上贪心输出随缓存状态和批处理发生变化的次数
 source: manuals/vllm-101/capture/gpu/out-l4/greedy-output-cache-batch-dtype.txt
 lines: 8-24
 lang: text
-note: Read the two zero rows first, then the two rows under them, then the table at a concurrency of 64.
+note: 先看前两行零变化记录，再看下面两行，最后看 64 并发下的表格。
 ---
 Concurrency 1, 32 prompts, Qwen3-0.6B:
 

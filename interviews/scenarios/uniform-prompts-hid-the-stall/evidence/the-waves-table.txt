@@ -1,8 +1,8 @@
-title: the waves workload on the L4 by length ratio, both engines
+title: L4 上两款引擎按长度比例统计的波浪式负载数据
 source: manuals/vllm-101/sections/r-7-lab-notes.md
 lines: 98-107
 lang: text
-note: Read the P99 ITL column at ratio 1, then at ratio 0.
+note: 先看比例 1 下的 P99 ITL 列，再看比例 0 下的该列。
 ---
 ### L4, waves: 64 prompts at 16 users, by length ratio (1.0 means equal lengths)
 

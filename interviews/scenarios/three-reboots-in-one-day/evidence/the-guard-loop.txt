@@ -1,8 +1,8 @@
-title: the loop of the heat guard
+title: 温度守护脚本的主循环
 source: manuals/miles-101/capture/gpu/heat-guard.sh
 lines: 14-28
 lang: bash
-note: Read the two thresholds, the two timers and which container it pauses.
+note: 查看两个温度阈值、两个计时器以及它所暂停的容器名称。
 ---
 while [ ! -f "$DONE" ]; do
   t=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits | head -1)

@@ -1,8 +1,8 @@
-title: the same run with a group name
+title: 加上分组名称后的同一次运行
 source: manuals/miles-101/capture/gpu/out-gb10/tracker-eval-checks.txt
 lines: 5-7
 lang: text
-note: The run reached step 0 and step 1, and the tracker wrote offline runs.
+note: 运行走到了 step 0 和 step 1，追踪器也写出了离线运行目录。
 ---
 ## wandb with --wandb-group plain (wandb-check.log): step 0: step 1: 
 W&B offline mode enabled. Data will be saved locally.

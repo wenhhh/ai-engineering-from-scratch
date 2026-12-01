@@ -1,8 +1,8 @@
-title: how many greedy outputs changed between BF16 and FP16
+title: BF16 与 FP16 之间发生变化的贪心输出次数
 source: manuals/vllm-101/capture/gpu/out-l4/greedy-output-cache-batch-dtype.txt
 lines: 26-33
 lang: text
-note: The sentence before the table says what a repeat in one dtype gave.
+note: 表格前的一句话说明了同一种数据类型下重复运行的结果。
 ---
 BF16 against FP16 (B-09): 64 ShareGPT questions, greedy, 256 tokens, concurrency 1, prefix cache off.
 A repeat in the same dtype gave 0 of 64 different outputs on every engine and model.

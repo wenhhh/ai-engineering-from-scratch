@@ -1,6 +1,6 @@
 ---
 id: three-reboots-in-one-day
-title: Three reboots in one day under RL load
+title: 强化学习负载下的一天三次重启
 card: scenarios
 kind: incident
 level: 4
@@ -28,56 +28,56 @@ source:
 
 ## Situation
 
-A research team runs a 48-step GRPO run of `Qwen/Qwen3-0.6B` on a desktop machine with one GB10. On 2026-10-18 the machine reboots three times. The run dies with it each time, and so does every other job on the machine. The boot list shows that the three boots lasted 13, 26 and 74 minutes. The journal has no panic, no out-of-memory kill and no error line before any of the three ends. The team wants a cause and a fix before they start the next two seeds.
+一支研究团队在一台配备单张 GB10 的桌面主机上运行 `Qwen/Qwen3-0.6B` 的 48 步 GRPO 训练。2026-10-18 当天，这台机器连续重启了三次。每次重启不仅让当前训练中止，也让机上其他所有任务一并中断。启动记录显示，这三次开机分别只持续了 13、26 和 74 分钟。在三次意外终止之前，系统日志里没有任何内核崩溃（Panic）、内存溢出强杀（OOM kill）或任何错误行。团队希望在启动接下来的两个随机种子之前先查明原因并给出修复方案。
 
-Two proposals are on the table. One says the engine ran out of memory and asks for a lower engine memory fraction. The other says the machine is unfit for RL and asks for a cloud GPU. You have the boot list, a guard script that someone wrote that morning, its log, and the lab notes of the manual.
+桌面上摆着两份提议。一份认为引擎耗尽了内存，要求调低引擎的显存分配比例；另一份认为这台机器不适合跑强化学习，要求改用云端 GPU。你手上有机器的启动记录、当天早上有人编写的温度守护脚本、该脚本的运行日志，以及手册里的实验记录。
 
 ## Evidence
 
-- [the boot list of the machine, read four days later](evidence/the-boot-list.txt)
-- [what the manual records about the load of that day and the guard](evidence/what-ran-that-day.txt)
-- [the loop of the heat guard](evidence/the-guard-loop.txt)
-- [the first pauses and the rule change](evidence/the-first-hour-of-the-guard.txt)
-- [the guard four days later](evidence/a-later-afternoon.txt)
-- [the heat guard and the pause count in the lab notes](evidence/the-pause-count.txt)
+- [四天后读取到的机器启动记录清单](evidence/the-boot-list.txt)
+- [手册中关于当天负载与守护脚本的记录](evidence/what-ran-that-day.txt)
+- [温度守护脚本的主循环](evidence/the-guard-loop.txt)
+- [首批暂停记录与阈值调整](evidence/the-first-hour-of-the-guard.txt)
+- [四天后的守护脚本运行情况](evidence/a-later-afternoon.txt)
+- [实验记录中的温度守护配置与累计暂停次数](evidence/the-pause-count.txt)
 
 ## Questions
 
-1. Read the boot list. What do the three short boots have in common, and what does the last boot of that day show?
-2. The journal gives no cause. Name the candidate causes for a machine that stops without a log line, and say which ones the evidence rules out.
-3. Read the guard loop. What does it watch, what does it do, and what are its two timers for?
-4. The guard paused the container 1,005 times. What does that do to every measurement from those runs, and which numbers survive?
-5. The chaos lesson asks for a safety plane with a kill switch and blast-radius limits. Where does this guard sit in that design, and what does it lack?
-6. You must state the cause in the postmortem. What can you write, and what must you not write?
+1. 阅读启动记录清单。那三次短暂开机有什么共同特征，当天最后一次开机又说明了什么？
+2. 系统日志没有给出死因。列出能让整台机器无声停止的候选原因，并说明现有证据排除了其中哪些。
+3. 阅读温度守护循环。它监控什么、执行什么动作，它的两个计时器各自起什么作用？
+4. 守护脚本累计暂停了容器 1,005 次。这对这些运行的各项测量指标造成了什么影响，哪些数字依然可信？
+5. 混沌工程课程要求安全控制面具备急停开关和爆炸半径限制。这个守护脚本在该设计中处于什么位置，又缺少了什么？
+6. 你必须在事后复盘中写明原因。哪些内容可以写，哪些内容绝不能写？
 
 ## Walkthrough
 
-1. **Read the boots.** The boots of the two days before ran through the whole working day. On the day of the incident the machine came up at 04:22 and was gone within a quarter of an hour, came up at 04:44 and lasted half an hour, came up at 07:52 and lasted a bit over an hour. The boot that began at 10:44 ran until 03:00 the next morning, and the boot of 2026-10-21 ran into the next day. Every short boot ended without a shutdown record. The guard log begins at 10:57 on that same morning, inside the first boot that lasted.
-2. **Rule out what you can.** Four causes stop a whole machine and can leave the journal silent: a kernel panic, a memory kill, a power event and a thermal shutdown. A panic leaves a trace in the journal, and there is none. A memory kill on this machine is a logged event that stops one process: Ray writes the node memory line and kills a worker, and the machine stays up, as the Ray out-of-memory scenario shows. That rules out the proposal to lower the memory fraction of the engine, because the symptom does not match. Power and heat remain, and the evidence cannot separate them directly, because nobody recorded the GPU temperature at the moment of any stop. What the evidence can show is what happened once the heat was held down.
-3. **Read the guard.** Every 5 s the script reads the GPU temperature. When a Miles container is running and the temperature is at or above 84, it pauses the container and notes the time. While paused, it resumes when the temperature is at or below 74 and at least 45 s have passed, or after 120 s no matter what. If the container is gone, it forgets it, and on exit it resumes whatever it paused, so no run stays frozen. The two timers are a floor and a ceiling: the floor gives the GPU time to cool, and the ceiling bounds the cost of any one pause.
-4. **Read the first hour.** The first rule was 80 and 68. The log shows a pause at 80 C and a resume at 68 C fifteen seconds later, then pause after pause within a minute. The team changed the rule by hand twice that morning, and from 11:27 it ran at 84 and 74. Four days later the pattern is steady: pause at 84 or 85 C, resume at 72 or 73 C after 45 s, about once a minute under load. The lab notes count 1,005 pauses up to 2026-10-22.
-5. **Read what the pauses cost.** Over the 9.3 hours of seeds 2 and 3, the container was paused for about 58 percent of the time. A pause stops the process and does not change its arithmetic, so the manual reads the reward, the answer lengths, the share of cut answers and the log-probability gap as valid, and says that it did not test this with a paused and an unpaused run of the same seed. The rollout times are not valid, and the manual does not report them for those seeds. Every wall-clock number from a guarded run needs the clean-step rule of the lab notes: time only steps that overlap no pause, and compare step numbers.
-6. **Place the guard in the safety plane.** The chaos lesson names a safety plane of kill switch, suppression windows, blast-radius limits and error-budget gates. The guard is a blast-radius limit on one container, with a resume-on-exit that acts as a kill switch for the guard itself. It lacks an alert, a temperature log of its own beyond the pause and resume lines, a bound on the total paused share of a run, and a test that the pause leaves results unchanged. It is a mitigation, not a diagnosis.
-7. **Write the postmortem.** The honest statement is that the machine stopped three times under sustained RL load with no cause in the journal, that a guard which holds the GPU at or under 84 C was running during every later boot, and that no stop recurred under it. That is a correlation with a plausible mechanism. The sentence "thermal shutdown confirmed" needs a temperature reading across a stop or a hardware event log, and neither exists.
+1. **查看启动记录。** 前两天的每次开机都稳定运行了整整一个工作日。而在事发当天，机器于 04:22 启动并在一刻钟内掉线，04:44 启动并持续了半小时，07:52 启动并持续了一个多小时。直到 10:44 开始的那次开机一直运行到次日凌晨 03:00，而 2026-10-21 的开机也持续到了第二天。每一次短暂开机都在没有任何关机记录的情况下骤然结束。守护日志正是在当天上午 10:57（即第一次稳定运行的那次开机期间）开始记录的。
+2. **排除能够排除的候选原因。** 能让整台机器停机且系统日志保持沉默的原因有四种：内核崩溃、内存强杀、供电异常以及过热关机。内核崩溃会在日志中留下痕迹，而这里没有。在这台机器上，内存强杀是有日志记录的单进程事件：Ray 会写出节点内存行并杀掉某个工作进程，整台机器仍会保持开机，正如 Ray 内存溢出场景所示。这就排除了调低引擎显存比例的提议，因为现象根本对不上。剩下的候选只剩供电和过热，而现有证据无法直接把两者区分开，因为没有任何人记录三次停机瞬间的 GPU 温度。证据唯一能展示的，是温度被压住之后发生了什么。
+3. **阅读守护脚本。** 脚本每 5 s 读取一次 GPU 温度。当 Miles 容器正在运行且温度达到或超过 84 时，脚本暂停该容器并记下时间。在暂停状态下，只要温度降到 74 或以下且已暂停至少 45 s，或者无论温度如何只要已满 120 s，脚本就会恢复容器运行。如果容器已退出，脚本会清除跟踪状态；守护脚本本身退出时也会恢复被它暂停的任何容器，避免任务永久冻结。两个计时器分别构成下限与上限：下限给 GPU 留出冷却时间，上限限制单次暂停的时间代价。
+4. **查看最初一小时的日志。** 最初设定的规则是 80 和 68。日志显示容器在 80 C 暂停、十五秒后在 68 C 恢复，接着不到一分钟内反复暂停。团队当天上午手动修改了两次规则，从 11:27 起改为 84 和 74。四天后的模式非常稳定：在 84 或 85 C 暂停，45 s 后在 72 或 73 C 恢复，高负载下大约每分钟触发一次。实验记录统计截至 2026-10-22 累计暂停了 1,005 次。
+5. **评估暂停带来的代价。** 在种子 2 和种子 3 合计 9.3 小时的运行中，容器有约 58% 的时间处于暂停状态。暂停只是挂起进程而不改变其中的数值计算，因此手册认为奖励值、回答长度、截断回答占比以及对数概率差依然有效，同时坦诚并未用同一种子的暂停与未暂停版本做过对照测试。而生成的耗时（Rollout time）则不再有效，手册也未报告这两个种子的耗时。在受守护脚本保护的运行中，任何挂钟时间指标都必须遵循实验记录中的"纯净步"（Clean-step）规则：只统计未与任何暂停重叠的训练步耗时，并按步数序号对齐比较。
+6. **在安全控制面中定位该脚本。** 混沌工程课程定义了包含急停开关、抑制窗口、爆炸半径限制和错误预算门禁的安全控制面。这个守护脚本相当于针对单个容器的爆炸半径限制，其退出时自动恢复的逻辑充当了守护脚本自身的急停开关。但它缺少告警机制、在暂停与恢复行之外的独立温度日志、对单次运行累计暂停占比的上限，以及证明暂停不会改变计算结果的验证测试。它只是一条缓解措施，不是根因诊断。
+7. **撰写事后复盘。** 诚实的表述应当是：机器在持续强化学习负载下三次无日志中断，随后在每次开机期间都运行了将 GPU 控制在 84 C 以下的守护脚本，且在此之后再未发生停机。这是具备合理机制支撑的相关性证据。要想写下"确认为过热关机"，必须具备跨过停机瞬间的温度采样记录或硬件事件日志，而两者目前都不存在。
 
 ## Resolution
 
-The cause is not recorded, and the postmortem says so. The mitigation is a guard that treats the machine's heat as a budget: pause the container at 84 C, resume at 74 C after at least 45 s, and never hold one pause longer than 120 s. With the guard on, the boot that began at 10:44 on 2026-10-18 ran until 03:00 the next day, the boot of 2026-10-21 ran into 2026-10-22 while the guard logged pauses through the afternoon, and the machine did not stop again across 1,005 pauses. The cost is measured too: 58 percent of the wall-clock time of seeds 2 and 3 was spent paused, so their rollout times are not reported, and every later timing follows the clean-step rule.
+根因尚未有日志实证，复盘报告应如实说明。当前的缓解措施是把机器散热视为预算来管理的温度守护脚本：在 84 C 暂停容器，在至少经过 45 s 且降至 74 C 时恢复，单次暂停绝不超过 120 s。开启守护后，2026-10-18 上午 10:44 的开机一路稳跑至次日凌晨 03:00，2026-10-21 的开机也持续到 2026-10-22 且整个下午都在正常触发暂停，机器在累计 1,005 次暂停期间再未意外停机。代价也同样被量化出来：种子 2 和种子 3 有 58% 的挂钟时间花在暂停上，因此不报告其生成耗时，之后所有计时都严格遵循纯净步规则。
 
-The memory proposal is declined, because a memory kill is a logged event that stops a process and leaves the machine up. The cloud proposal is deferred, because the machine held for four days under the guard. The next steps are the ones that would turn the correlation into a cause: record the GPU temperature once a second to a file that survives a reboot, read the hardware event log after any stop, and run the same load once without the guard on a day when a stop costs nothing.
+降低内存比例的提议被否决，因为内存强杀会留下日志且只杀单个进程，不会让整机重启。迁移云端 GPU 的提议暂缓，因为这台机器在守护脚本保护下连续稳跑了四天。后续要把相关性坐实为因果，需要三步：每秒记录一次 GPU 温度并落盘到重启不丢失的文件中、在任何停机后读取硬件事件日志，以及选一个停机无损的时段在关闭守护脚本的条件下复现一次相同负载。
 
 ## Wrong turns
 
-- "Lower the engine memory fraction, it must be out of memory." A memory kill writes a line and stops a process, and the journal has none while the whole machine stopped. A lower fraction also shrinks the pool for every rollout.
-- "The journal is empty, so it was power, call facilities." Not excluded, and worth a check. But the stops came under sustained load on one day and did not recur once the GPU was held at or under 84 C. Record the correlation and keep both candidates open.
-- "Set the guard to 80 C to be safe." The first rule ran at 80 and 68, and the log shows a pause every minute. The team raised it to 84 and 74 that morning. A tighter limit buys more pauses, and every pause enters a step time.
-- "Keep the guard and trust the step times." Seeds 2 and 3 spent 58 percent of their time paused. Time only steps that overlap no pause, and compare step numbers, as the lab notes do.
-- "Call it a thermal shutdown in the postmortem." No temperature was recorded at the moment of any stop. Write what was seen: three stops without a cause, and no stop since the guard.
+- "一定是内存溢出，把引擎显存比例调低。" 内存强杀会写日志并只杀掉单个进程，而当时系统日志一片空白、整台机器直接掉线。调低比例反而会压缩每次生成的可用缓存池。
+- "日志里什么都没有，肯定是供电问题，找机房报修。" 供电问题并未被排除，确实值得排查；但三次停机都集中发生在持续高负载的同一天，且把 GPU 压在 84 C 以下后便不再复发。应当记录这一相关性，同时保留两个候选方向。
+- "为了安全起见，把守护阈值设成 80 C。" 最初规则就是 80 和 68，日志显示几乎每分钟都在暂停。团队当天早上才调高到 84 和 74。更紧的阈值只会换来更频繁的暂停，而每次暂停都会污染步耗时。
+- "开着守护脚本跑，同时直接信任每步耗时。" 种子 2 和种子 3 有 58% 的时间都在暂停中。必须按实验记录的做法，只给没有与暂停重叠的纯净步计时，并对比步数序号。
+- "在事后复盘里直接写死为过热关机。" 没有任何一次停机瞬间记录了温度。只能写观察到的事实：三次无因停机，以及启用守护后未再复发。
 
 ## Generalize
 
-When a machine stops without a log line, the honest postmortem names the candidates, the evidence that rules each one out, and the mitigation you applied with its cost. A guard that keeps a resource under a limit is a safety plane for one container: it buys uptime with wall-clock time, so the measurement rules change on the day you turn it on, and the postmortem says "did not recur under the guard", never "cause found".
+当一台机器在毫无日志的情况下停机时，诚实的事后复盘要写清所有候选原因、逐一排除它们的证据，以及你所采用的缓解措施及其代价。把某项资源压在上限以下的守护脚本，本质上只是单个容器的安全控制面：它用挂钟时间换取了可用性，因此自你开启它的那一天起，测量口径就彻底变了，而且复盘里只能写"在守护下未再复发"，绝不能写成"已查明根因"。
 
 ## Taught in
 
-The Miles lab notes give the guard and the clean-step rule in [the heat guard section](../../../manuals/miles-101/sections/r-3-lab-notes.md#the-heat-guard), the SGLang manual records the three shutdowns and the paused share in [the two more seeds part of the rollout engine page](../../../manuals/sglang-101/sections/7-2-sglang-as-an-rl-rollout-engine.md#two-more-seeds), and [the chaos engineering lesson](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/docs/en.md#guardrails-are-mandatory) and [the SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code) give the safety plane and the runbook shape.
+Miles 实验记录在[温度守护章节](../../../manuals/miles-101/sections/r-3-lab-notes.md#the-heat-guard)给出了守护脚本和纯净步规则，SGLang 手册在 [RL 推理引擎页的补充种子部分](../../../manuals/sglang-101/sections/7-2-sglang-as-an-rl-rollout-engine.md#two-more-seeds)记录了三次停机与暂停占比，而[混沌工程课程](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/docs/en.md#guardrails-are-mandatory)与 [AI SRE 课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code)则给出了安全控制面与操作手册（Runbook）的设计形态。

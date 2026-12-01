@@ -1,8 +1,8 @@
-title: the same draft on the other engine, time per token against output on the L4
+title: 同一草稿模型在另一引擎与 L4 上的每词元耗时与总输出对比
 source: manuals/sglang-101/sections/4-4-speculative-decoding.md
 lines: 149-154
 lang: text
-note: Compare the two time per token columns with the two output columns at 32 and 64.
+note: 对比 32 和 64 并发下的两列每词元耗时与两列总输出。
 ---
 | Concurrency | Default median TPOT | EAGLE-3 median TPOT | Default output tok/s | EAGLE-3 output tok/s |
 |---|---|---|---|---|
