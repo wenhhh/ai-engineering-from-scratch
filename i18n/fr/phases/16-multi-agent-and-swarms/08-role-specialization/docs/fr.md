@@ -1,133 +1,134 @@
-# Spécialisation du rôle  Planificateur, critique, exécuteur, vérificateur
+# 角色专门化:规划者,批评者,执行者,验证者 (rôle de spécialisation)
 
-> La décomposition multi-agent la plus courante en 2026: un agent planifie, un exécute, un critique ou vérifie. MetaGPT (arXiv:2308.00352) formalite cela en tant que SOP codés en instructions de rôle  Product Manager, Architect, Project Manager, Engineer, QA Engineer  suivant `Code = SOP(Team)`- Je suis désolé . ChatDev (arXiv:2307.07924) renferme le concepteur, le programmeur, l'examen, le testeur à travers une "chaîne de chat" avec "déhallucination communicative" (les agents demandent explicitement des détails manquants). Le vérificateur est porteur de charge: Cemri et al. (MAST, arXiv:2503.13657) montre que chaque défaillance multi-agent peut être tracée à la vérification manquante ou cassée. PwC a rapporté un gain de précision de 7 fois (10% → 70%) à partir de boucles de validation structurées dans CrewAI.
+> Le plus courant de 2026: un planning, un execution, un critique ou un test.`Code = SOP(Team)` ChatDev (ArXiv:2307.07924)  Chat Chain  Chat Chain                                                                                                                                                                                                                                                  
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 05 (Supervisor)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 05 监督者（Supervisor）
+**Time:** ~60 分钟
 
-## Problème
+## 问题(Problem)
 
-Les systèmes multi-agents génériques produisent des sorties génériques. Trois codeurs dans un chat de groupe écrivent trois saveurs du même code médiocre. Vous pouvez ajouter plus d'agents, ajouter plus de tours, et toujours ne pas franchir le seuil de qualité.
+Les trois éditeurs ont écrit trois versions du même code.
 
-La solution n'est pas plus d'agents  c'est * différents * agents. Assignez des rôles distincts. Donnez aux outils critiques que le planificateur n'a pas. Donnez au vérificateur une suite de tests objective. Maintenant, le système a un désaccord interne avec la correction à la terre, pas seulement des devinettes parallèles.
+La solution n'est pas plus d'intelligents, mais de différents êtres intelligents.
 
-## Concept
+## 概念(Concept)
 
-### Les quatre rôles canoniques
+### 四种标准角色(Les quatre rôles canoniques)
 
-**Planner.**Lire l'objectif, produire une liste d'étapes ou une spécification.
+**规划者（Planner）。**读取目标,产出步骤列表或规范──工具:知识检索、文档──输出: structuration plan──
 
-**Executor.**Lire un plan étape par étape, produire l'artefact. outils: les outils de travail réels (compilateur de code, shell, client API).
+**执行者（Executor）。**Chaque étape du plan de lecture, produit et produit.
 
-**Critic.**Lire l'exécution de l'exécuteur contre l'intention du planificateur. outils: accès uniquement en lecture à l'artefact, analyse statique.
+**批评者（Critic）。**Selon le programmeur intitulé "Executive Review and Exercise"
 
-**Verifier.**Lire l'artefact et effectuer un contrôle déterministe. outils: test runner, type checker, validateur de schéma. sortie: passer/échouer avec des preuves.
+**验证者（Verifier）。**读取交付物,运行确定性检查──工具:测试运行器、类型检查器、模式校验器──输出:通过/失败及证据──
 
-Le critique est subjectif, opinionné, souvent basé sur le LLM. Le vérificateur est objectif, déterministe, souvent basé sur le code.
+objet de critique 、有立场, généralement basé sur LLM; 验证人客观、确定性, généralement basé sur le code── les deux ne sont pas le même rôle──
 
-### Le modèle de traitement des méta-gPT
+### Le modèle de SOP de MetaGPT)
 
-MetaGPT (arXiv:2308.00352) code les SOP de l'ingénierie logicielle comme des instructions de rôle:
+MetaGPT(arXiv:2308.00352)将软件工程 SOP 编码为角色提示词:
 
-- **Product Manager**écrit le PRD.
-- **Architect**produit la conception du système.
-- **Project Manager**- Il partage les tâches.
-- **Engineer**les outils.
-- **QA Engineer**Il fait des tests.
+- **产品经理（Product Manager）**编写产品需求文档 (en anglais seulement)
+- **架构师（Architect）**产出系统设计:
+- **项目经理（Project Manager）**Je suis en train de démêler les tâches.
+- **工程师（Engineer）** réaliser 
+- **质量保证工程师（QA Engineer）**Je suis en train de faire une expérience.
 
-Chaque rôle a un schéma d'entrée/sortie strict.`Code = SOP(Team)`Les SOP déterministes transforment une équipe de LLM en un pipeline prévisible.
+Chaque rôle a un mode d'entrée et de sortie strict.`Code = SOP(Team)`Le terme "SOP" signifie: "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP" signifie "SOP signifie "SOP" signifie "SOP signifie "SOP signifie "S" signifie "SOP signifie "Sop" signifie "S" signifie "Sop" signifie "S" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "S" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "S" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "Sop" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L" signifie "L
 
-### La déhallucination communicative de ChatDev
+### ChatDev's communication avec le chatDev)
 
-ChatDev ajoute un mouvement clé: lorsqu'un exécuteur a besoin d'un détail spécifique qui n'était pas dans le plan, il demande explicitement au concepteur avant de continuer.
+ChatDev 增加一个关键动作: lorsque l'exécuteur a besoin de détails spécifiques non donnés dans le plan, demandez d'abord à l'auteur de la conception de poursuivre.
 
-Mise en œuvre: le prompt de rôle comprend "lorsque vous avez besoin d'informations spécifiques qui ne vous ont pas été données, demandez le rôle pertinent par son nom avant de produire une sortie".
+实现方式: rôle提示词包含需要未提供具体信息时,先按角色名称询问相关角色,再产出结果──
 
-### Pourquoi le vérificateur est le plus important
+### 验证者为何最重要 (pourquoi le vérificateur est le plus important)
 
-Cemri et al. (MAST) ont suivi 1642 échecs d'exécution multi-agent. 21,3% étaient des lacunes de vérification  le système a envoyé une réponse que personne n'avait vérifiée. Les 79% restants remontent souvent à "il y avait un contrôle qui a échoué silencieusement ou n'a jamais été exécuté. " La vérification est le rôle porteur de charge.
+Le système a livré la réponse à la vérification sans personne, mais le reste de 79% est toujours possible de la vérifier, mais le silence ne fonctionne pas ou ne fonctionne pas.
 
-PwC a rapporté (CrewAI deployments, 2025) que l'ajout d'une boucle de validation structurée a déplacé la précision de 10% à 70%.
+Le rapport de PwC (2025 année CrewAI 部署), augmenter le cycle de vérification structurée, augmenter le taux de précision de 10% 升至70%── un rôle entraîne 7 fois plus de bénéfices──
 
-### Critic vs vérificateur
+### 批评者与验证者 (Critique contre vérificateur)
 
-- Un critique est un maître d'école qui examine un artefact pour la qualité.
-- Un vérificateur est un programme déterministe exécuté sur l'artefact. objectif. donne le passage/échec avec des preuves.
+- Les critiques sont des critiques de la qualité de la livraison de la matière LLM.
+- Le vérificateur est un processus de détermination qui fonctionne sur les objets livrés.
 
-Utilisez les deux. Le critique capture les problèmes de goût que le vérificateur ne peut pas articuler. Le vérificateur capture les bugs que le critique ne peut pas voir parce qu'ils ne se montrent que pendant la mise en marche.
+Les critiques trouvent que les éprouvés ne peuvent pas exprimer les problèmes de goût; les éprouvés trouvent que les défauts ne se présentent que pendant la mise en œuvre.
 
-### Le modèle anti-
+### 反模式(L'anti-pattern)
 
-Chaque rôle dans votre système est un LLM et chaque rôle est "il me semble bon". Mode de défaillance MAST classique. Ajoutez au moins un vérificateur dont le passage/fail est décidé par code, pas par un LLM.
+Chaque rôle est un LLM, chaque rôle est un émetteur de problèmes. C'est un modèle typique de MAST.
 
-### Cartographie du cadre
+### 框架映射(Mapping du cadre)
 
-- **CrewAI** `Agent(role, goal, backstory)`est la surface de spécialisation du livre.
-- **LangGraph** les nœuds peuvent avoir des instructions spécialisées; les bords forcent le pipeline.
-- **AutoGen** Agents conversables spécifiques à un rôle avec des noms d'un mot dans un chat de groupe.
-- **OpenAI Agents SDK** les outils de transfert entre les agents spécialisés dans les rôles.
+- **CrewAI**- Le numéro de la liste:`Agent(role, goal, backstory)`Il est un cours spécialisé en interaction.
+- **LangGraph**Le point de référence est le point de référence.
+- **AutoGen**:GroupChat 中使用单词名称、面向特定角色的可谈话的代理──
+- **OpenAI Agents SDK**: rôle spécialisé  entre agents 
 
 ```figure
 swarm-roles
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`met en œuvre un pipeline à 4 rôles construisant une fonction Python simple:
+`code/main.py`实现构建简单 Python 函数的4 角色流水线:
 
-- **Planner**produit une spécification.
-- **Executor**génère une chaîne de code.
-- **Critic**(SIMULATION de L'ALM) indique des problèmes évidents.
-- **Verifier**exécute le code généré dans une boîte à sable (`exec`) contre un cas d'essai.
+- **规划者（Planner）**- Il y a une autre question.
+- **执行者（Executor）**Je suis en train de faire une petite histoire.
+- **批评者（Critic）**模拟 LLM, souligne les problèmes évidents:
+- **验证者（Verifier）**Dans une boîte`exec`) dans le cadre de la production de code, avec test usage de cas de test.
 
-La démo se déroule deux fois: une fois où l'exécuteur produit un code correct (critique + vérificateur tous les deux passent), une fois où l'exécuteur produit un code hors spécificité (critique manque le bug parce qu'il semble plausible, vérificateur le capture parce que le test échoue).
+Deux fois: une fois l'exécuteur génère le code correct, le critique et l'autorisateur sont passés; une autre fois, le code déviant de la norme est généré, le critique en raison du code semble raisonnable et manque de défauts, l'autorisateur en raison de l'échec du test et de la découverte.
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`outputs/skill-role-designer.md`Il prend une tâche et produit la liste de rôles (3-5 rôles), le schéma d'entrée/sortie par rôle et le contrôle du vérificateur.
+`outputs/skill-role-designer.md`接收任务,产出角色名单(3-5 个角色) 、 chaque rôle est soumis à des contrôles de mode de sortie et de sortie et de vérification.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Liste de contrôle:
+检查清单:
 
-- **At least one deterministic verifier.**Jamais tout-LLM.
-- **Explicit I/O schema per role.**Le planificateur renvoie une spécification, pas de la prose; l'exécuteur lit ce schéma.
-- **Communicative dehallucination.**L'exécuteur doit demander à l'organisateur quand les informations manquent; ne jamais les inventer.
-- **Critic/verifier ordering.**Exécutez le critique d'abord (bon marché, il capture des problèmes de conception), le vérificateur en second (légers, il capture des bugs).
-- **Loop budget.**Max 2 critique-exécuteur revue rounds avant d'escalader à humain.
+- **至少一个确定性验证者。**绝不全部使用 LLM。
+- **每个角色明确输入输出模式。**规划者返回规范而非散文;执行者读取该模式──
+- **沟通式去幻觉。**L'exécuteur doit demander au planificateur, absolument pas la fabrication.
+- **批评者/验证者顺序。**Il y a aussi des critiques de la même façon.
+- **循环预算。** critiqueur et exécuteur maximum modification 2 rounds, réélévation de la classe de l'homme
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`et observez comment le vérificateur détecte le bug que le critique a raté.`return`En ce qui concerne les tests de fonctionnement, qu'est-ce qui est pris en compte si le test de fonctionnement est manqué ?
-2. Ajouter un cinquième rôle: "analyste des exigences" qui traduit le souhait de l'utilisateur en spécification prête à l'emploi.
-3. Lisez la section 3 de MetaGPT ("Agent"). Lisez le schéma d'entrée/sortie de chacun des 5 rôles de MetaGPT.
-4. Lisez le diagramme de la chaîne de chat de ChatDev (arXiv:2307.07924 Figure 3). Identifiez où la déhallucination communicative rompt une boucle qui serait autrement infinie.
-5. L'augmentation de la précision de 7 fois de PwC est venue des boucles de vérification.
+1. 运行  référencement`code/main.py`, comment les observateurs ont découvert les défauts des critiques.`return`Le test d'analyse statique en tant qu'expérienceur supplémentaire peut-il détecter quelles sont les erreurs de test en cours de fonctionnement ?
+2. 增加第五个角色需求分析员,将用户愿望转换为可交付规范── quels sont les problèmes de communication et de détail qui doivent être soumis à celui-ci?
+3. 阅读 MetaGPT 第 3 节智能体 (Agent) ,列出其 5 角色的输入输出模式──
+4. 阅读 ChatDev 聊天链图(arXiv:2307.07924 图 3), soulignant le processus de communication de l'illusion où briser le cycle original illimité.
+5. Le taux de précision de 7 fois plus élevé de PwC est tiré du cycle de vérification.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Role specialization | "Different agents, different jobs" | Distinct system prompts tuned for planner/executor/critic/verifier roles. |
-| SOP pattern | "Encoded standard operating procedure" | MetaGPT's framing: strict I/O schemas per role turn a team into a pipeline. |
-| Communicative dehallucination | "Ask before inventing" | ChatDev pattern: executor asks planner when a detail is missing rather than making one up. |
-| Critic | "LLM reviewer" | Subjective, opinionated reviewer. Catches taste issues. Can be fooled by plausible prose. |
-| Verifier | "Deterministic check" | Code-based pass/fail. Test runner, type checker, schema validator. Cannot be fooled. |
-| Verification gap | "No one checked" | 21.3% of MAST failures. Answer shipped without a check that would have caught the bug. |
-| Revision loop | "Critic sends it back" | Critic rejection triggers executor re-run with feedback. Needs a budget. |
-| All-LLM anti-pattern | "Looks good to me" | Every role is an LLM, no deterministic check. Classic MAST failure. |
+| 角色专门化（Role specialization） | “不同智能体，不同工作” | 为规划者/执行者/批评者/验证者调校不同系统提示词。 |
+| SOP 模式（SOP pattern） | “编码的标准操作规程” | MetaGPT 思路：每个角色严格的输入输出模式把团队变成流水线。 |
+| 沟通式去幻觉（Communicative dehallucination） | “先问，别编” | ChatDev 模式：缺细节时执行者问规划者，而非编造。 |
+| 批评者（Critic） | “LLM 评审员” | 主观、有立场的评审者，发现品味问题，但可能被合理文字蒙蔽。 |
+| 验证者（Verifier） | “确定性检查” | 基于代码判定通过/失败，如测试运行器、类型检查器、模式校验器，不会被蒙蔽。 |
+| 验证缺口（Verification gap） | “没人检查” | 占 MAST 失败的 21.3%。交付答案时未运行本能发现缺陷的检查。 |
+| 修改循环（Revision loop） | “批评者退回” | 批评者拒绝后，执行者根据反馈重跑，需要预算。 |
+| 全 LLM 反模式（All-LLM anti-pattern） | “我看没问题” | 每个角色都是 LLM，没有确定性检查，是典型 MAST 故障。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Hong et al. — MetaGPT: Meta Programming for Multi-Agent Collaboration](https://arxiv.org/abs/2308.00352) le document de référence du PPS en tant que rôle
-- [Qian et al. — Communicative Agents for Software Development (ChatDev)](https://arxiv.org/abs/2307.07924) Chaîne de chat + déhallucination communicative
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Taxonomie MAST; les lacunes de vérification représentent 21,3% des défaillances
-- [CrewAI docs — Agent roles](https://docs.crewai.com/en/introduction) surface spécifique de rôle de production
+- [Hong 等：MetaGPT，多智能体协作元编程（MetaGPT: Meta Programming for Multi-Agent Collaboration）](https://arxiv.org/abs/2308.00352):SOP 作为角色提示词的参考论文
+- [Qian 等：软件开发沟通智能体（Communicative Agents for Software Development，ChatDev）](https://arxiv.org/abs/2307.07924): Chatting链 + 沟通式去幻觉
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)Les résultats de la recherche ont été obtenus en moyenne en France.
+- [CrewAI 文档：智能体角色（Agent roles）](https://docs.crewai.com/en/introduction): production rôle définition de l'accès

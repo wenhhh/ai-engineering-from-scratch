@@ -1,29 +1,29 @@
-# L'architecture hiérarchique et son mode d'échec
+# 层级架构及其故障模式 (architecture hiérarchique et son mode d'échec)
 
-> La hiérarchie est le superviseur enraciné, les agents de direction sur les sous-gérants sur les travailleurs.`Process.hierarchical`est la version du manuel: a `manager_llm`La fonction de déléguer dynamiquement les tâches et de valider les sorties.`create_supervisor(create_supervisor(...))`. C'est le modèle naturel lorsque la tâche est un vrai tableau d'org. C'est aussi le modèle le plus susceptible de s'effondrer dans un boucle de gestion  les agents de gestion attribuent mal le travail, interprètent mal les sous-produits ou ne parviennent pas à un consensus.
+> 层级结构 (hierarchical) = 嵌套的监督者:管理智能体下设子管理者,再下设工作者── CrewAI `Process.hierarchical`C'est une version de la Bible.`manager_llm`动态委派任务并验证输出──Langgraph 对应形式为 `create_supervisor(create_supervisor(...))` Lorsque les tâches présentent une structure organisationnelle, ce modèle est naturel. Mais il est aussi le plus facile de tomber dans le cycle de gestion: gérer les erreurs de distribution des tâches intelligentes, les erreurs de production ou de non-conformité.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）
+**Time:** ~60 分钟
 
-## Problème
+## 问题(Problem)
 
-Une fois que le modèle de superviseur est cliqué, la prochaine étape naturelle est "et si les travailleurs sont eux-mêmes superviseurs?" Les équipes ont des sous-équipes; les entreprises ont des départements de départements.
+En effet, les entreprises ont des structures de travail qui sont en train de se former, et qui sont en train de se former.
 
-Le problème: les gestionnaires de LLM ne sont pas les mêmes que les gestionnaires humains. Un gestionnaire humain a des antécédents stables sur ce que savent ses rapports. Un gestionnaire de LLM redécouvre l'org à chaque tournant de ce qui est dans son contexte.
+Le problème réside dans le fait que les gestionnaires de l'LLM ne sont pas égaux aux gestionnaires humains. Les humains ont une expérience préalable de la connaissance de ce qui est stable.
 
-## Concept
+## 概念(Concept)
 
 ### La forme
 
 ```
-                 Manager
+                 管理者
                  ┌─────┐
                  └──┬──┘
            ┌────────┴────────┐
            ▼                 ▼
-       Sub-Mgr A         Sub-Mgr B
+       子管理者 A        子管理者 B
        ┌─────┐           ┌─────┐
        └──┬──┘           └──┬──┘
          ┌┴──┬──┐          ┌┴──┐
@@ -31,100 +31,101 @@ Le problème: les gestionnaires de LLM ne sont pas les mêmes que les gestionnai
        W1  W2  W3         W4  W5
 ```
 
-Chaque nœud interne planifie, délègue et synthétise.
+Chaque élément interne est responsable de la planification, du dépôt et de l'ensemble, mais seul le élément interne est responsable de l'exécution du travail.
 
-### Là où il brille
+### 适用优势(Là où il brille)
 
-- **Clear org mapping.**Si la tâche réelle est départementale ("révision juridique du document, révision financière du document, révision technique du document, puis résumé pour l'exécutif"), la hiérarchie est explicite.
-- **Local summarization.**Chaque sous-gérant synthétise la production de son équipe avant que le chef de file ne la voie.
+- **明确的组织映射。**Si les tâches réelles sont réparties par département, les relations de niveau sont évidentes.
+- **局部汇总（Local summarization）。**Chaque fils de manager avant de compléter cette équipe de production, il est ensuite remis au chef de niveau supérieur.
 
-### Où il se brise
+### Où il se casse
 
-Trois modes de défaillance les post-mortem de 2026 continuent de trouver:
+2026 年复盘反复发现三种故障模式:
 
-1. **Task assignment error.**Le gestionnaire lit l'objectif, hallucine une décomposition et délègue à un sous-gestionnaire incorrect. Parce que le sous-gestionnaire travaille obéissamment sur ce qui lui a été donné, l'erreur ne surgit qu'à la synthèse supérieure  un niveau enlevée d'où un humain aurait pu l'avoir attrapé.
-2. **Output misinterpretation.**Le sous-gérant renvoie " incapable de vérifier la réclamation X. " Le supérieur gérant résume comme " la réclamation X n'a pas été confirmée. " La signification dérive à tous les niveaux.
-3. **Consensus loops.**Deux sous-gérants ne sont pas d'accord; le chef de file leur demande de se réconcilier; ils déléguent à nouveau; les travailleurs se réorganisent; les sous-gérants répondent légèrement différemment; boucle.`Process.hierarchical`Il y a des limites de niveau, mais la limite elle-même est maintenant un hyperparamètre.
+1. **任务分配错误（Task assignment error）。** administrateur                                                                                                                                                                                                                                                             
+2. **输出误解（Output misinterpretation）。**子管理者返回无法验证断言 X, top层概括为断言 X未获确认──含义在每层漂移──
+3. **共识循环（Consensus loops）。**Les deux fils administrateurs ont des opinions différentes; les exigences de haut niveau sont coordonnées; elles sont redirigées vers les commissions; les travailleurs recommencent à courir; les fils administrateurs retournent avec des réponses légèrement différentes; les cadres sont donc en circulation.`Process.hierarchical`Utilisez le nombre de paramètres limitant la protection, mais le limitation elle-même est également devenu un superparamètre.
 
-### La question décisive
+### Question décisive
 
-Sequentiel (pipeline linéaire) vs hiérarchique: votre tâche a-t-elle réellement des sous-équipes indépendantes, ou est-ce qu'il s'agit d'un flux linéaire prétendant être un arbre?
+串行 (线性流水线) est-il un niveau: tâche vraiment avoir un groupe indépendant, aussi un processus de ligne de bois ? Si c'est le dernier, avec 串行; si c'est le premier, avec le niveau, mais pour une coordination claire règles pré-réservation budgétaire;;
 
-### Mise en œuvre du cadre de rôle
+### 角色框架实现 (implémentation du cadre de rôle)
 
-Les équipages de l'AIA `Process.hierarchical`Le directeur:
+Le personnel de l' équipage`Process.hierarchical`Dans le cadre de la formation professionnelle, il y a:
 
-- reçoit la tâche de premier niveau,
-- attribue des sous-tâches aux équipages,
-- évalue les résultats de l'équipage,
-- décide de l'acceptation, de la rédélégation ou de l'itération.
+- 接收顶层任务,
+- Donner les tâches à l'équipe,
+- 评估团队输出,
+- Décider de l'accepter 、 de la réincarner ou de la remplacer ∞
 
-Documents: https://docs.crewai.com/en/introduction(voir "Processus hiérarchiques" dans les concepts de base).
+文档:https://docs.crewai.com/en/introduction（在核心概念Concepts de base 下查找 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层级流程 层流程 层流程 层流程 层流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程 流程
 
-### Implementation du cadre graphique
+### 图框架实现(implémentation du cadre graphique)
 
-LangGraph utilise des nids `create_supervisor`Le superviseur interne a son propre graphique; le superviseur externe traite le graphique interne comme un nœud opaque. C'est plus propre que CrewAI pour débogage (vous pouvez passer par chaque graphique séparément), mais plus difficile à exprimer la remodelage dynamique de l'arbre.
+LangGraph utilise le schéma `create_supervisor`调用──内层监督人拥有自己的图,外层把内层图视为不透明节点──调试时比CrewAI更清晰,因为可以分别单步检查每张图;但更难表达树结构的动态重塑──
 
-Référence: https://reference.langchain.com/python/langgraph-supervisor.
+ référence:https://reference.langchain.com/python/langgraph-supervisor。
 
 ```figure
 swarm-hierarchy-token
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il dispose d'une hiérarchie de 3 niveaux:
+`code/main.py`运行一个3层结构:
 
-- Directeur principal: divise une tâche en branches "ingénierie" et "juridique",
-- sous-gérant de l'ingénierie: divisé en travailleurs "frontend" et "backend",
-- sous-directeur juridique: un travailleur.
+- 顶层管理员:把任务拆为工程和法务分支,
+- 工程子管理者: démolition pour 前端和后端工作者,
+- Il est également un employé.
 
-La démo contraste avec le chemin heureux (tous sont d'accord) contre un **perturbed path**Lorsque la décomposition du directeur supérieur étiquette mal "legal" comme "financial" et observe la cascade d'erreurs  le sous-directeur effectue obéissamment les travaux financiers, le synthétiseur supérieur rapporte les résultats financiers, la question juridique initiale reste sans réponse.
+演示对比正常路径 (conformément à la définition de la méthode de formation)**扰动路径（Perturbed path）**Le premier est le cas de la réforme des comptes de la société civile.
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La sortie montre les deux chemins avec un côté-à-côté clair de "ce qui a été demandé" vs "ce qui a été livré".
+输出并排展示 两条路径中提出什么要求与交付什么──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`outputs/skill-hierarchy-fitness.md`Les données de référence sont les données de référence de la structure de l'organisation, de la structure des organes, du budget de réconciliation, de la production, de la recommandation de modèle avec les modes d'échec spécifiques à prévenir.
+`outputs/skill-hierarchy-fitness.md`évaluer les tâches déterminées 串行还是平监督者应使用层级 串行还是平监督者──输入: description of the task、 organisation structure、 coordination budget──输出:模式建议及需要防范的具体故障模式──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Si vous envoyez des hiérarchiques:
+交付层级模式时:
 
-- **Cap tree depth at 2.**Trois niveaux cachent déjà la plupart des erreurs de l'observabilité.
-- **Explicit reconciliation budget.**Mettez au maximum des tirs avant que le chef de l'équipe ne s'engage.
-- **Provenance on every synthesis.**Le résumé de chaque nœud doit indiquer les sorties de feuilles qui l'ont produit.
-- **Alert on decomposition drift.**Enregistrez la décomposition du gestionnaire par étape; diffère par rapport à la requête utilisateur. Si la décomposition ne couvre plus la requête, activez une alerte.
+- **树深度上限设为 2。**Les trois niveaux permettent à la plupart des erreurs de se démarquer de la scène de l'observation.
+- **明确协调预算。**Le gestionnaire de haut niveau doit prendre la décision finale avant le nombre maximal de tours, généralement de 2*.
+- **每次综合保留来源（Provenance）。**Le résumé de chaque nœud doit être cité pour générer son nœud de sortie.
+- **分解漂移告警。**Chaque étape de la gestion des enregistrements décompose le résultat, comparé avec la requête de l'utilisateur.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Combien de niveaux de gestion de la remise avant que la sortie de haut dévient complètement de la question de l'utilisateur?
-2. Ajoutez un troisième niveau (supérieur → sous → sous → travailleur). Mesurez la fréquence à laquelle le chemin perturbé se corrige et diverge complètement à mesure que la profondeur augmente.
-3. Mettre en œuvre un "canary" employé à chaque sous-administrateur qui est toujours posé la question initiale de l'utilisateur inchangé. Utilisez la réponse canarienne pour détecter la décomposition dérive. Comment le gestionnaire devrait-il réagir lorsque le canary ne convient pas à la réponse synthétisée?
-4. Lisez le journal de CrewAI `Process.hierarchical`Identifier une barrière de protection concrète appliquée par CrewAI (limite de pas, contrainte manager_llm) et décrire le mode de défaillance visé.
-5. Comparer les superviseurs LangGraph à la hiérarchie CrewAI.
+1. 运行  référencement`code/main.py`En ce qui concerne les interfaces entre les administrateurs de plusieurs niveaux, les sorties de haut niveau seront complètement déconnectées des utilisateurs.
+2. 增加第三层(顶层 → 子层 → 子子层 → 工作者) ―― mesure la profondeur augmentée, perturbation des voies de réparation automatique avec la fréquence de l'écart complet―
+3. Dans chaque cas, les utilisateurs peuvent être interrogés sur la façon dont ils réagissent.
+4. 阅读 CrewAI `Process.hierarchical`文档, pointant un mécanisme de protection spécifique, décrivant le mode de détérioration visé.
+5. Comparer le modèle de niveau LangGraph  surveillant et CrewAI : quel cycle de coordination de contrôle peut être plus économique ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hierarchical | "Org chart pattern" | Supervisors over supervisors; only leaves do work. |
-| Manager LLM | "The boss" | The LLM that decomposes, assigns, and validates at an internal node. |
-| Decomposition drift | "The boss lost the plot" | Top manager's split no longer covers the original question. |
-| Reconciliation loop | "Endless meetings" | Sub-managers disagree; top re-delegates; workers re-run; loop until budget exhausted. |
-| Depth-2 ceiling | "Don't go deeper than 2 levels" | Empirical guardrail: 3+ levels collapses observability. |
-| Canary question | "Ground truth at every level" | A worker that is always asked the original query unchanged, to detect drift. |
-| Provenance chain | "Who said what" | Trace from each synthesis back to the leaf outputs that produced it. |
+| 层级结构（Hierarchical） | “组织结构图模式” | 监督者之上还有监督者，只有叶节点执行工作。 |
+| 管理者 LLM（Manager LLM） | “老板” | 在内部节点负责分解、分配和验证的 LLM。 |
+| 分解漂移（Decomposition drift） | “老板偏离了主题” | 顶层管理者的拆分不再覆盖原始问题。 |
+| 协调循环（Reconciliation loop） | “无休止开会” | 子管理者有分歧，顶层重新委派，工作者重跑，循环到预算耗尽。 |
+| 深度 2 上限（Depth-2 ceiling） | “别超过 2 层” | 经验防护机制：3 层及以上会摧毁可观测性。 |
+| 金丝雀问题（Canary question） | “每层都有真实基准” | 始终原样接收原始查询、用于检测漂移的工作者。 |
+| 来源链（Provenance chain） | “谁说了什么” | 从每次综合追溯到生成它的叶节点输出。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [CrewAI introduction — Process.hierarchical](https://docs.crewai.com/en/introduction) manuel hiérarchique avec un directeur LLM
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor) superviseur en nid via `create_supervisor`
-- [Anthropic engineering — Research system](https://www.anthropic.com/engineering/multi-agent-research-system)Pourquoi Anthropic a délibérément choisi un superviseur plat plutôt que hiérarchique
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Taxonomie MAST; section sur les défaillances de coordination documents décomposition dérive
+- [CrewAI 简介：Process.hierarchical（CrewAI introduction）](https://docs.crewai.com/en/introduction)Modèle de niveau de cours de la maîtrise de la loi
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor)Par le passé`create_supervisor`嵌套监督者
+- [Anthropic 工程：Research 系统（Research system）](https://www.anthropic.com/engineering/multi-agent-research-system)Le modèle anthropologique pourquoi il est prévu de choisir 平监督者而非层级模式
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657):MAST 分类法; coordonn故障章节记录了分解漂移

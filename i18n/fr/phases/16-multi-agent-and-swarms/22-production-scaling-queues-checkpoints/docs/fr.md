@@ -1,183 +1,184 @@
-# Écalement de la production  Cours, points de contrôle, durabilité
+# Expansion de la production: rangées, points de contrôle et durée de vie
 
-> L' évolue des systèmes multi-agents à des milliers de circuits simultanés nécessite **durable execution** les files d'attente de travail plus les points de contrôle, de sorte que tout travailleur peut reprendre toute course après un accident, à condition que la gestion des contrats de location, les effets secondaires idempotents et la répétition déterministe soient en place.`thread_id`Les agents peuvent dormir indéfiniment en attendant l'entrée humaine. **MegaAgent**(arXiv:2408.09955) a mené une file d'attente producteur-consommateur par agent avec trois états (Idle / Processing / Response) et une coordination à deux couches (chat intragroupe + chat administrateur intergroupe). **Fiber/async**Les fils restent inactifs 99% du temps en attendant des jetons, les fibres produisent coopérativement sur la prise en charge/transmission.**FastAPI + Postgres + nothing else**Cette leçon construit un journal de checkpoint durable, une file de travail par agent avec des transitions d'état, une démo asynchrone-versus-thread, et atterrit la règle pragmatique "start simple".
+> Le système multi-intelligents est étendu à des milliers de fonctionnalités, nécessitant**持久化执行（durable execution）**Le long graphe est un exemple de référence: chaque étape après la mise en œuvre, selon le tableau de bord.`thread_id`写入检查点(默认使用 Postgres); le processus de travail se déroule en rupture de l'ordre du jour, le processus de travail se rétablit par un autre processus de travail, le système intelligent peut s'endormir à l'infini, attendre l'entrée artificielle,**MegaAgent**(arXiv:2408.09955) Pour chaque équipe de producteurs et de consommateurs de projets intelligents, avec trois types de situations:**纤程 / 异步（Fiber/async）**优于每任务一线程:线程 99% of the time空等待代币,纤程在I/O 时协作式让出执行权──相反观点:Ashpreet Bedi'sScaling Agentic Software主张,在载证明需要更多组件前,只用**FastAPI + Postgres，不加其他东西**Les concepts simples peuvent aller plus loin que prévu. Le cours de construction de l'architecture de contrôle de point de contrôle de duration, avec des lignes de travail de transformation de l'état par corps intelligent, des étapes différentes et des lignes par rapport à la présentation, et de mise en œuvre de la simple mise en œuvre des principes pratiques.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `asyncio`, `sqlite3`)
-**Prerequisites:** Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `asyncio`, `sqlite3`), TypeScript
+**Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## Problème
+## 问题(Problem)
 
-Un prototype de système multi-agent fonctionne sur un ordinateur portable avec trois agents dans une boucle d'événements en mémoire.
+Le modèle original de plusieurs smartphones fonctionne sur un seul ordinateur, trois smartphones partagent un cycle d'événements de mémoire.
 
-- Les agents courent parfois pendant des heures (longues recherches, des attentes humaines en cours de cycle).
-- Les processus de travail se déroulent, le redémarrage perd son état.
-- La charge maximale est 10 fois moyenne; vous avez besoin d'échelle horizontale.
-- Les utilisateurs paient par agent, vous avez besoin de la sémantique pour le chargement.
+- 智能体有时运行数小时(长期研究、 les gens dans le circuit attendant)
+- 工作进程会崩, redémarrer l'état perdu.
+- Le niveau de charge de la valeur maximale est 10 fois supérieur à la valeur moyenne, il faut une expansion du niveau.
+- Les utilisateurs doivent payer pour le fonctionnement de leur système de gestion de données.
 
-La boucle d'événements en mémoire ne fait aucun de ces. Vous avez besoin d'une couche d'exécution durable en dessous.
+Le cycle d'événements de mémoire ne peut traiter aucun problème.
 
-1. Un moteur de flux de travail avec des points de contrôle (temporal, LangGraph runtime).
-2. Une file d'attente de messages avec un magasin d'État (Postgres + SQS/RabbitMQ).
-3. Cadres de modèle d'acteur (producteur-consommateur de MegaAgent par agent).
-4. FastAPI + Postgres laminé à la main (argument de Bedi).
+1. 带检查点工作流引擎(Temporal、Langgraph 运行时)
+2. 带状态存储的消息队列(Postgres + SQS/RabbitMQ)
+3. 行动者模型框架(MegaAgent pour chaque organisme intelligent qui établit un producteur consommateur)
+4. Autonomie et développement de l'entreprise
 
-Cette leçon est une miniature de chacun.
+Ce cours est une version micro de chaque programme.
 
-## Concept
+## 概念(Concept)
 
-### Exécution durable, modèle
+### 持久化执行模式(Exécution durable, le modèle)
 
-Un moteur d'exécution durable persiste dans l'état complet du programme après chaque "pas" (superpas, en langgraph).
-
-```
-worker crashes mid-step
-  -> lease timeout
-  -> another worker picks up the thread_id
-  -> resumes from last checkpoint
-  -> no duplicate side effects
-```
-
-Les exigences pour que cela fonctionne:
-
-- **Serializable state.**Tout l'état de l'agent doit être persistant.
-- **Deterministic resume.**En raison du même état et des mêmes entrées, l'agent produit les mêmes actions (ou se déplace vers un oracle déterministe externe pour les appels LLM).
-- **Idempotent side effects.**Les appels externes (appels à l'outil, paiements) doivent être idempotents ou utiliser une clé de déduplication.
-
-LangGraph écrit un point de contrôle après chaque super-étape; Temporal écrit après chaque activité; Restate utilise des journaux basés sur des événements.
-
-### Un temps de fonctionnement par point de contrôle
-
-L'exemple de fonctionnement de LangGraph est celui de chaque agent.`thread_id`Le code de contrôle est un code de contrôle de la ligne de contrôle, qui est un code de contrôle de la ligne de contrôle.`interrupt()`En attendant l'entrée humaine, le temps de fonctionnement persiste et libère le travailleur.
-
-Il s'agit du modèle de production de référence en avril 2026.
-
-### La file d'attente par agent de MegaAgent
-
-arXiv:2408.09955 décrit une expérience à grande échelle: des milliers d'agents concurrents dans un seul cluster.
+持久化执行引擎在每步(LangGraph est appelé super步) 后持久化完整程序状态──崩时:
 
 ```
-agent i:
+工作进程在步骤中途崩溃
+  -> 租约超时
+  -> 另一个工作进程接手 thread_id
+  -> 从最后的检查点恢复
+  -> 不产生重复副作用
+```
+
+成立条件:
+
+- **可序列化状态（Serializable state）。**Toutes les fonctions de connexion de base de données actives ne peuvent être sauvegardées et récupérées.
+- **确定性恢复（Deterministic resume）。** donner le même état et l'entrée, le même effet d'action  ou LLM 调用交给外部确定性预言机) 
+- **幂等副作用（Idempotent side effects）。**Il faut utiliser les outils de réparation ou de réparation.
+
+LangGraph dans chaque superétape après la rédaction du point de contrôle; Temporal dans chaque activité après la rédaction; Restate Using Events Traceau de journée;.
+
+### Chaque étape de contrôle (un point de contrôle par étape)
+
+Dans le langgraph, chaque organe intelligent possède un seul système.`thread_id`; l'état est le type de dictionnaire; chaque super pas vers le point de contrôle écrit une ligne;. au moment du rétablissement, le point de contrôle dernier est le point de rétablissement, et non le point de départ;.`interrupt()`Attendre l'entrée artificielle; le processus de travail est maintenu en cours de fonctionnement et libéré.
+
+C'est une conception de production de référence pour le mois d'avril 2026.
+
+### L'équipe de méga-agent pour chaque agent
+
+ArXiv:2408.09955  décrit une expérience à grande échelle:
+
+```
+智能体 i：
   state ∈ {Idle, Processing, Response}
-  in_queue   <- messages addressed to agent i
-  out_queue  -> replies + side effects
+  in_queue   <- 发给智能体 i 的消息
+  out_queue  -> 回复 + 副作用
 
-coordinators:
-  intra-group chat  (agents in the same group)
-  inter-group admin chat  (high-level routing)
+协调者：
+  组内聊天（同组智能体）
+  组间管理员聊天（高层路由）
 ```
 
-La coordination à deux couches permet à la conversation intragroupe de se dérouler densément tandis que l'intergroupe reste rare  le modèle utilisé pour maintenir le coût linéaire dans des milliers d'agents.
+∆ deux niveaux coordonnent le dialogue entre les groupes pour maintenir une étroite, le dialogue entre les groupes pour maintenir une étroite, ce qui est un modèle de maintien des coûts de ligne à l'échelle de milliers d'organismes intelligents.
 
-### Asynchrony par rapport au fil par travail
+### 异步与每任务一线程(Async vs thread-per-job)
 
-Les appels LLM sont liés I/O. Un fil en attente du prochain jeton est inactif 99% du temps. Les fils coûtent ~ 1 MB de RAM chacun; à 10 000 appels simultanés, c'est 10 GB seulement pour les piles.
+LLM 调用受 I/O 限制──等下一个代币线程 99% du temps est dans l'air.
 
-Les fibres (Python `asyncio`, Go goroutines, Rust `tokio`Les mêmes 10 000 appels s'inscrivent confortablement dans le processus.
+纤程(Python `asyncio`Allez les routines, rouille`tokio`En effet, les changements de conception et de conception de l'entreprise peuvent être considérés comme des changements de conception.
 
-Exception: le post-traitement lié au processeur (embedding, tokenizer tricks) nécessite toujours des fils ou des processus. Séparer votre couche I/O de votre couche CPU.
+Exception: traitement ultérieur à la CPU (en utilisant des techniques de mise en place et de mise en œuvre de la CPU) nécessite encore des processus ou des processus.
 
-### Le contre-point de Bedi
+### Le point de vue de Bedi est opposé à celui de Bedi.
 
-"Scaling Agentic Software" (Ashpreet Bedi, 2026) affirme que la plupart des équipes sur-ingénier avant de mesurer la charge.
+Scaling Agentic Software(Ashpreet Bedi,2026) pense que la plupart des équipes sont en charge de la mise à l'échelle de l'échelle et ont déjà fait des travaux de conception.
 
 - Rapide et postgrés.
-- Chaque course d'agent est une ligne; état mis à jour en place avec une concurrence optimiste.
-- Travails de fond via `pg_notify`ou un simple travailleur de Sellery.
-- Retest la politique dans le code de demande.
+- Chaque fois que le corps intelligent fonctionne à la même manière, il utilise le même état.
+- - Je suis là.`pg_notify`Ou simplement de la cellule 工作进程执行后台任务──
+- Dans l'application code, il est possible de réessayer la stratégie.
 
-Pour les charges inférieures à ~ 100 opérations simultanées d'agent sur des tâches gérables, c'est souvent tout ce dont vous avez besoin.
+Lorsque le système intelligent fonctionne moins de 100 fois, la taille de la tâche est contrôlable, ce qui est généralement tout ce dont il faut.
 
-La règle: adopter des cadres d'exécution durables lorsque vous rencontrez un problème concret que des architectures simples ne peuvent pas résoudre.
+Principe: lorsque des problèmes spécifiques sont rencontrés dans une structure simple qui ne peut être résolue, il est nécessaire d'adopter un cadre d'exécution durable.
 
-### Une sémantique unique
+### 恰好一次语义(C'est exactement une fois la sémantique)
 
-Pour les courses d'agents payants, vous avez besoin d'une "exclusivité effective" (au moins une livraison + un consommateur idempotent).
+Pour payer des frais de fonctionnement, il faut une fois de plus effectuer des opérations de paiement.
 
-- **Dedup key per run.**Incluez-le dans chaque appel d'effet secondaire.
-- **Outbox pattern.**Les effets secondaires sont écrits sur une table, puis exécutés par un processus séparé.
-- **Compensating transactions.**Si un effet secondaire réussit mais que son écriture de suivi échoue, prévoyez une compensation.
+- **每次运行一个去重键（Dedup key per run）。**Il est utilisé pour les effets secondaires.
+- **发件箱模式（Outbox pattern）。**Les effets secondaires sont d'abord inscrits dans la liste, puis exécutés par un processus indépendant.
+- **补偿事务（Compensating transactions）。**Les effets secondaires réussissent, mais lorsque les dossiers de suivi sont inscrits, réglez la compensation.
 
-Il s'agit de modèles d'ingénierie de base de données, pas spécifiques à la LLM. La taxe de la LLM est seulement que les appels à la LLM sont lents; tout le reste sont des systèmes distribués standard.
+Ce sont des modèles d'ingénierie de base de données, non LLM spéciaux.
 
-### Déploiement de l'arc-en-ciel
+### 彩虹部署 (Renbow déploiement)
 
-Le système de recherche multi-agents d'Anthropic utilise des " déploiements d'arc-en-ciel ": plusieurs versions de l'agent runtime fonctionnent simultanément de sorte que les agents de longue durée n'ont pas à être tués lors de chaque déploiement de code.
+Le système de recherche de plusieurs codes de l'Anthropic utilise 彩虹部署: plusieurs codes de code sont déployés et déployés, éviter que chaque déploiement de code soit terminé.
 
-C'est la norme pour les systèmes à long terme; l'adaptation de 2026 est que les agents peuvent vivre des heures, donc les cycles de déploiement doivent s'adapter.
+C'est la pratique standard du système de longue durée; le point d'adaptation pour l'année 2026 est que le système intelligent est durable pendant plusieurs heures, le cycle de déploiement doit donc être compatible.
 
-### Liste de contrôle de la production canonique
+### 典型生产检查清单(La liste de contrôle de la production canonique)
 
-- État durable (checkpoints, instantanés ou boîte de réception + journal jouable).
-- Effets secondaires inapte.
-- Couche de synchronisation de l'entrée/sortie pour les appels de licence.
-- Au moins une livraison avec dedup.
-- Déploiement arc-en-ciel/canary pour les charges de travail à grande intensité.
-- Observabilité: traces par agent, vérification super-étape, compteur de réessayer.
+- 持久化状态(检查点、快照,或发件箱 + 可重放日志)
+-  autres effets secondaires 
+- Pour le LLM, il est nécessaire de fournir des cours de formation à niveau I/O.
+- Au moins une fois, je me suis remise à nouveau.
+- Pour un état de travail chargé d'adopter Rainbow / 金丝雀部署
+- 可观测性: par voie intelligente, par voie auditive, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation, par voie de réévaluation.
 
 ```figure
 sw-checkpoint-replay
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- `CheckpointStore` Registre de checkpoint supporté par SQLite avec les clés de thread-id. Chaque super-étape ajoute une rangée.
-- `run_with_checkpoint(agent, thread_id)` simulation d'un accident à mi-courrier; un deuxième travailleur reprend à partir du dernier point de contrôle.
-- `AgentQueue` par agent Machine d'état d'ouverture / traitement / réponse avec une petite file de travail.
-- `demo_async_vs_threads()` exécute 500 "appels LLM" simulés simultanément via async et via des fils; rapporte le mur-horloge et la mémoire de pointe (approximativement).
+- `CheckpointStore`: en SQLite pour le dernier bout, en ligne ID pour le jour de contrôle de la clé, chaque étape supplémentaire une ligne,
+- `run_with_checkpoint(agent, thread_id)`Le deuxième processus de travail a été réalisé à partir du dernier point de contrôle.
+- `AgentQueue`:逐智能体的无力 / Processing / Response 状态机,带小型工作队列──
+- `demo_async_vs_threads()`: séparément par async et par voie de fonctionnement 500 个并发模拟LLM 调用, rapport le temps réel et l'estimation de la valeur maximale de l'inventaire.
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Sortie attendue: le point de contrôle reprend avec succès après un crash simulé; la version asynchronous traite 500 appels concurrents en < 1s; la version de fil prend plusieurs secondes et utilise des ordres de magnitude de mémoire en plus par unité concurrente.
+预期输出:模拟崩后检查点恢复成功;异步版本在 < 1 秒内处理 500 并发调用;线程版本需要几秒,且每个并发单元使用内存高出若干数级.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-`outputs/skill-scaling-advisor.md`conseille sur le choix d'exécution durable: FastAPI + Postgres, LangGraph runtime, Temporal ou personnalisé. Calibré par charge, besoins de rétention d'état et déploiement de fréquence.
+`outputs/skill-scaling-advisor.md`Pour la définition de la mise en œuvre, le programme de mise en œuvre propose:FastAPI + Postgres、LangGraph 运行时、Temporal或自定义──en fonction du chargement、 de la demande de conservation de l'état et du déploiement de la fréquence校准──
 
-## La faire partir
+## 交付上线(Viaillez le faire)
 
-Resserrement de la production canonique:
+典型生产加固:
 
-- **Start simple (Bedi's rule).**Rapide API + Postgres jusqu'à ce que vous la mesuriez en échec.
-- **Instrument everything before optimizing.**Histogramme de latence par exécution, temps par étape, compte de répétition, catégorisation des défaillances.
-- **Outbox pattern for side effects.**Surtout les paiements et les appels API externes.
-- **Rainbow deploys.**Ne tuez jamais les agents en vol pendant les déploiements.
-- **Adopt durable-execution engines (Temporal / LangGraph / Restate) when**Vous rencontrez des problèmes spécifiques: des heures d'attente humaine en boucle, une coordination entre régions, des politiques complexes de retrait/compensation.
-- **Async for the I/O layer.**Les fils sont uniquement destinés au post-traitement lié au processeur.
+- **从简单开始（Start simple，Bedi 原则）。**Utilisez FastAPI + Postgres, jusqu'à ce que la mesure prouve qu'elle a échoué.
+- **优化前先全面埋点（Instrument everything before optimizing）。**                                                                                                                                                                                                                                                              
+- **副作用采用发件箱模式（Outbox pattern for side effects）。**¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦ ¦    ¦ ¦     ¦                                                                                                                                                                                                         
+- **彩虹部署（Rainbow deploys）。**Le déploiement de l'intelligence mobile est en cours.
+- **遇到以下具体问题时，采用持久化执行引擎（Adopt durable-execution engines，Temporal / LangGraph / Restate）：**长达一小时的人在回路等待、跨区域协调、复杂重试 / 补偿策略──
+- **I/O 层采用异步（Async for the I/O layer）。**线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线程 线 线程 线程 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线 线     线 线             线                                                                                
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Confirmer les travaux de résumé du point de contrôle; mesurer la différence de synchronisation par rapport au fil.
-2. La mise en œuvre d'une**outbox**Table: chaque appel à l'outil écrit d'abord à la boîte sortante, puis une routine/tâche séparée est exécutée.
-3. Simuler une**rainbow deploy**: deux versions en temps de fonctionnement simultanées; router la moitié des nouveaux threads_ids à chacune; confirmer que les threads en vol sur l'ancienne version ne sont pas interrompus.
-4. Lisez le document de fonctionnement de LangGraph (ligné ci-dessous). Identifiez quelles fonctionnalités de la fonctionnalité prendraient le plus de temps à reproduire dans une version FastAPI + Postgres roulée à la main. Est-ce une raison d'adopter, ou pouvez-vous reporter?
-5. Lisez MegaAgent (arXiv:2408.09955) Section 3. La coordination à deux couches (inter-group + intergroup admin chat) est explicite.
+1. 运行  référencement`code/main.py` Confirmer que le point de contrôle est rétabli; mesurer les différences entre les étapes et les lignes de transmission.
+2.  réaliser**发件箱（outbox）**Pour chaque outil, il est nécessaire de faire une mise en œuvre indépendante.
+3. 模拟**彩虹部署（rainbow deploy）**Deux versions sont en cours de fonctionnement; chaque route est composée de deux nouveaux fichiers; confirme que les fichiers en cours sur l'ancienne version ne sont pas interrompus.
+4. Dans la version FastAPI + Postgres, qui est le plus long de la fonctionnalité de fonctionnement ?
+5. 阅读MegaAgent(arXiv:2408.09955) 第3节──其两层协调──组内 + 组间管理员聊天) est évidente──画出如何将其映射到具有两类队列的消息队列──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Durable execution | "Persist the program state" | Engine writes state after each super-step; crash recovery is deterministic. |
-| Super-step | "Transactional boundary" | Unit of work between checkpoints. LangGraph term. |
-| thread_id | "Agent run identifier" | Key that binds checkpoints and resume logic. |
-| Idempotency | "Safe to retry" | Repeating a side effect produces the same result as one attempt. |
-| Outbox pattern | "Decouple side effects" | Write intent to a table; a separate executor performs and marks done. |
-| At-least-once delivery | "Possible duplicates" | Message queue semantics; dedup key makes consumer effective-once. |
-| Rainbow deploy | "Overlapping versions" | Multiple runtime versions concurrent during long-running workloads. |
-| Async fiber | "Cooperative yielding" | User-mode concurrency; cheap compared to threads for I/O-bound loads. |
-| Checkpoint | "State snapshot" | Serialized state at a super-step boundary; key for resume. |
+| 持久化执行（Durable execution） | “持久化程序状态” | 引擎在每个超步后写入状态；崩溃恢复具有确定性。 |
+| 超步（Super-step） | “事务边界” | 检查点之间的工作单元。LangGraph 术语。 |
+| thread_id | “智能体运行标识符” | 绑定检查点与恢复逻辑的键。 |
+| 幂等性（Idempotency） | “可安全重试” | 重复副作用产生的结果与执行一次相同。 |
+| 发件箱模式（Outbox pattern） | “解耦副作用” | 将意图写入表；由独立执行器执行并标记完成。 |
+| 至少一次投递（At-least-once delivery） | “可能重复” | 消息队列语义；去重键使消费者实现有效一次。 |
+| 彩虹部署（Rainbow deploy） | “版本重叠” | 长时工作负载期间，多个运行时版本并发存在。 |
+| 异步纤程（Async fiber） | “协作式让出” | 用户态并发；对于受 I/O 限制的负载，比线程便宜。 |
+| 检查点（Checkpoint） | “状态快照” | 超步边界处的序列化状态，是恢复的关键。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LangChain — The runtime behind production deep agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) Conception de l'exécution de LangGraph
-- [MegaAgent](https://arxiv.org/abs/2408.09955) Coordonnées de production et de consommation par agent; coordination à deux couches à des milliers d'agents concurrents
-- [Matrix](https://arxiv.org/abs/2511.21686) cadre décentralisé avec des files d'attente de messages comme substrat de coordination
-- [Temporal docs](https://docs.temporal.io/) le moteur de référence du flux de travail pour une exécution durable
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) les leçons de production, y compris le déploiement de l'arc-en-ciel
+- [LangChain：生产级深度智能体背后的运行时（The runtime behind production deep agents）](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents):LangGraph 运行时设计。
+- [MegaAgent](https://arxiv.org/abs/2408.09955): Chaque équipe de producteurs de l'intelligence; milliers de collaborateurs coordonnent les deux niveaux de l'intelligence.
+- [Matrix](https://arxiv.org/abs/2511.21686)Le système de coordination est un cadre de décentralisation.
+- [Temporal 文档（docs）](https://docs.temporal.io/)Le projet de loi de la Commission sur les mesures de protection des consommateurs
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system)Le projet de loi sur la protection des données (LIC) est une initiative de la Commission européenne.

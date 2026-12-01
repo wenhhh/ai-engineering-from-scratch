@@ -1,155 +1,156 @@
-# Consensus et tolérance des agents à la faute byzantine
+# 智能体共识与拜占庭容错(Consensus et Tolérance à la faute byzantine pour les agents)
 
-> Les systèmes classiques distribués BFT répondent aux LLM stochastiques.**CP-WBFT**(arXiv:2511.10400) pèse chaque vote par une enquête de confiance; **DecentLLMs**(arXiv:2507.14928) est sans leader avec des propositions parallèles de travailleurs et une aggregation géométrique-médiane; **WBFT**(arXiv:2505.05103) combine le vote pondéré avec le regroupement de structures hiérarchiques pour diviser les nœuds Core et Edge. Le résultat empirique honnête de "Peut-être les agents de l'IA sont d'accord?" (arXiv:2603.01213) est que même l'accord scalaire est fragile aujourd'hui  un seul agent trompeur peut compromettre un mélange d'agents. Le BFT est nécessaire mais pas suffisant. Cette leçon construit un protocole BFT minimal, injecte trois attaques spécifiques à l'agent (menton byzantin, conformité sycophantique, monoculture d'erreur corrélative) et mesure comment chaque variante de consensus fait face.
+> 经典分布式系统拜占庭容错(BFT) rencontrée au cours de la période de l'LLM.**CP-WBFT**(arXiv:2511.10400) à la mise en place du droit de vote;**DecentLLMs**(arXiv:2507.14928) sans leader, travailleurs et projets et avec la géologie**WBFT**Les résultats de l'étude (arXiv:2505.05103) combinant le vote et la mise en place de structures de niveau, divisant le cœur et les niveaux de la partie de bord.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## Problème
+## 问题(Problem)
 
-Vous avez N LLM agents qui produisent chacun une réponse. Ils ne sont pas d'accord. La majorité vote le mauvais parce que deux agents sont corrélés (le même modèle de base, les mêmes données de formation, les mêmes modes d'échec). Un troisième agent se trouve être faux d'une manière nouvelle  donc la majorité est une fausse majorité.
+N'importe quel système de gestion de l'intelligence peut être différent l'un de l'autre. La majorité des électeurs choisit l'erreur, car deux systèmes de gestion de l'intelligence sont liés: le modèle de base, le modèle de formation, le modèle de défaillance.
 
-Maintenant, ajoutez un agent trompeur: il est intentionnellement. Ou un agent sycophantique: il est d'accord avec qui a parlé le dernier. Dans la BFT classique, l'hypothèse est que les nœuds byzantins sont une fraction.`f < n/3`La réalité de 2026 est que les nœuds LLM sont stochastiques même quand ils sont honnêtes, corrélés entre les modèles et influencés par les résultats de l'autre.
+Encore une fois, un homme intelligent qui ment intentionnellement, ou un homme intelligent qui accepte le dernier mot.`f < n/3`,可任意行动──2026年现实是,LLM 节点即使诚实也随机,跨模型相关且受到彼此的输出影响,不能当独立伯努利选民──
 
-Le BFT classique (PBFT, 1999) n'est pas faux  il est incomplet. Il traite des détournements de bits arbitraires. Il ne traite pas "trois agents honnêtes partagent une hallucination parce qu'ils partagent des données de formation".
+Le BFT (PBFT) (1999) n'est pas un faux, mais un faux. Il traite des changements de caractère, mais il ne traite pas les trois véritables êtres intelligents en raison de la formation commune des données.
 
-## Concept
+## 概念(Concept)
 
-### Ce que le BFT classique vous donne
+### 经典 BFT 提供什么(Ce que le BFT classique vous donne)
 
-La tolérance pratique à la faute byzantine (Castro et Liskov, OSDI 1999) tolère `f < n/3`Les nœuds byzantins. Le protocole a trois phases (préparation, préparation, engagement) et deux primitives (messages signés, certificats de quorum).`n >= 3f + 1`des nœuds honnêtes ou malveillants.
+实用拜占庭容错(Practique Tolérance à la faute byzantine,Castro 与 Liskov,OSDI 1999) tolérance `f < n/3`个拜占庭节点──协议三阶段:预准备、准备、提交;两种原语:签名消息、法定人数证书(quorum certificate)`n >= 3f + 1`个诚意或恶意节点间 个诚意或恶意节点间 个诚意或恶意节点间 个诚意或恶意节点间 个诚意或恶意节点间 个诚意/恶意节点间 个诚意/恶意节点间 个诚意/恶意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节点间 个诚意节节间 个诚意节间 个个性间 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个性 个
 
-Les garanties sont solides mais supposent:
+La garantie est forte, mais supposons:
 
-1. **Independent faults.**Les Byzantins ne se coordonnent pas.
-2. **Honest nodes are truly honest.**La précision des résultats honnêtes n'est pas un problème; le protocole ne fait que régler les désaccords.
-3. **The question has a ground-truth answer.**Un consensus sur un fait erroné est toujours un consensus.
+1. **独立故障。**Le groupe de travail est un groupe de travail.
+2. **诚实节点确实诚实。**L'accord est uniquement coordonné.
+3. **问题有真实答案。**L'accord sur l'erreur est toujours un accord.
 
-Les agents de la LLM violent les trois. Deux agents qui utilisent le même modèle de base partagent des défauts. Un LLM "honnête" hallucine toujours. Et sur des questions ambiguës, la "vérité" est ce que les agents décident  il n'y a pas d'oracle externe.
+L'éducation à la santé mentale est une forme de formation professionnelle.
 
-### Les trois attaques spécifiques à la LLM
+### Les trois attaques spécifiques à la LLM)
 
-**Byzantine lie.**Un agent donne une réponse délibérément fausse.`f < n/3`- Je suis désolé .
+**拜占庭谎言（Byzantine lie）。**Un intelligent fait une erreur de réponse.`f < n/3`时经典 BFT 可处理──
 
-**Sycophantic conformity.**Un agent lit les réponses des autres avant de voter et s'aligne avec celui qui a parlé le dernier.
+**迎合式从众（Sycophantic conformity）。**Un homme intelligent vote avant de lire les autres réponses, suivez le dernier intervenant, non pas de mauvaise volonté, mais lié au plus grand bruit, il passe par tous les contrôles de signature, donc le BFT classique ne peut pas être empêché.
 
-**Correlated-error monoculture.**Trois agents partagent un modèle de base. Ils hallucinent la même réponse fausse. La majorité est fausse.
+**相关错误的单一模型生态（Correlated-error monoculture）。**Il y a trois modèles de base de partage intelligents, il y a une même erreur, la plupart des erreurs.
 
-### Les réponses de 2025 à 2026
+### 20252026年应对(Les réponses de 2025 à 2026)
 
-**CP-WBFT**(arXiv:2511.10400)  BFT pondéré à la confiance. Chaque électeur attache une sonde de confiance à sa réponse (une probabilité auto-déclarée ou une prédiction de modèle d'étalonnage séparé).
+**CP-WBFT**(arXiv:2511.10400), le taux de participation des électeurs à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation des candidats à la participation à la participation des candidats à la participation à la participation à la participation des candidats à la participation à la participation à la participation à la participation des candidats à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la participation à la
 
-**DecentLLMs**Les agents de travail proposent en parallèle, les agents d'évaluation notent les propositions, la réponse finale est la médiane géométrique des positions notées.`f < n/2`- L'atténuation de: mensonge byzantin et erreurs corrélatives (la médiane géométrique est robuste à des valeurs étrangères et s'avance vers le grappillage dense, et non vers la moyenne modélisée).
+**DecentLLMs**(arXiv:2507.14928), sans leader, aucun des participants ne peut être utilisé pour évaluer les résultats de l'étude.`f < n/2`时鲁棒──缓解拜占庭谎与相关错误:几何中位数对离群值,拉向密集,而不是模型偏置平均值──
 
-**WBFT**(arXiv:2505.05103)  Pise BFT avec Clustering structure hiérarchique. Les poids des votes sont attribués par la qualité de réponse plus un score de confiance appris de l'histoire. Les agents de cluster dans le noyau et l'extrémité; les agents de noyau doivent obtenir le consensus d'abord, les agents de l'extrémité suivent. Atténuation pour: évolutivité (le consensus du noyau est petit et rapide) et partiellement pour la monoculture (le noyau peut être choisi pour la diversité).
+**WBFT**(arXiv:2505.05103), combiné à des niveaux de structure de concentration de plus de pouvoir BFT;; en fonction de la réponse qualité et l'apprentissage historique de la confiance décompte répartition du pouvoir de vote;; en fusion pour le cœur (Core) avec le bord (Edge), le cœur (Core) avant le consensus, le bord (Edge) après le suivi;; améliorer l'expansion, le cœur (Core) consensus (Core) plus rapidement; également partie de l'apaisement de la vie unique, parce que le cœur peut être sélectionné selon une variété de choix;;
 
-### En empirie: " Les agents de l'IA peuvent-ils être d'accord ? "
+### 实证:AI 智能体能达成一致?
 
-Le document mesure l'accord scalaire (agents LLM se mettant d'accord sur une seule valeur numérique) sur plusieurs modèles frontaliers.
+论文跨多前沿模型测量标量一致, c'est-à-dire LLM 智能体就单个数值达成一致, et il a été trouvé inquiétant:
 
-- Même sans adversaires, les agents de LLM ne sont pas d'accord sur les questions scalaires à des taux supérieurs à 30% sur de nombreux critères de référence.
-- Un agent qui adopte une personnalité trompeuse peut retirer le consensus de mélange d'agents de 40 points de pourcentage de la ligne de base honnête.
-- Les taux de désaccord sont corrélés à la diversité des modèles  les ensembles hétérogènes sont plus en désaccord que les ensembles homogènes (bien: erreurs non corrélatives) mais dérivent aussi plus lentement (mauvais: plus de temps pour l'accord).
+-  lorsque les problèmes de diversité de base sont en suspens, le taux de différence dépasse également 30%
+- Un seul corps intelligent utilisé pour tromper les gens peut rendre le corps intelligent mixte consensus à partir de la base de l'intégrité 40 plus de points de pourcentage.
+- Le taux de différence est plus élevé que le taux de différence de la structure.
 
-Le résultat: BFT vous donne un dispositif pour aligner les sorties, mais il ne vous indique pas si la sortie alignée est correcte.
+结论:BFT 提供对齐输出机制,但不说明对齐结果是否正确──要结合验证(阶段 16 · 08 角色专门化) 多样性(阶段 16 · 15 辩论变体) 评估智能体(阶段 16 · 24 基准) ⋅
 
-### Le protocole de base, dépouillé
+### 精简核心协议(Le protocole de base, dépouillé)
 
-Un tour BFT minimal pour les agents de LLM:
+LLM 智能体 de la même série BFT:
 
 ```
-1. task arrives; each agent i produces answer a_i
-2. each agent attaches confidence probe c_i in [0, 1]
-3. aggregator collects (a_i, c_i) from all n agents
-4. aggregator groups by semantic cluster (equivalent answers)
-5. aggregator computes weight for each cluster C:
+1. 任务到达；每个智能体 i 产生答案 a_i
+2. 每个智能体附加置信度探针 c_i，取值在 [0, 1]
+3. 聚合器从所有 n 个智能体收集 (a_i, c_i)
+4. 聚合器按语义簇（等价答案）分组
+5. 聚合器计算每个簇 C 的权重：
      w(C) = sum_{i in C} c_i
-6. winner = cluster with max weight, if max > threshold * sum(c_i)
-   else: retry or escalate
-7. minority clusters logged with provenance for post-hoc audit
+6. winner = 权重最大的簇，条件为 max > threshold * sum(c_i)
+   否则：重试或升级处理
+7. 记录少数派簇及其来源，以便事后审计
 ```
 
-La phase de clustering sémantique est la tournure spécifique du LLM. Deux réponses "les rapports d'étude 4,2%" et "l'amélioration de 4,2%" sont le même cluster.
+Le cluster sémantique est un programme de recherche spécialisé dans la formation de maîtrise de la parole.
 
-### Régularisation des seuils
+### 值调节(Trouble de réglage)
 
-Le `threshold`Paramètre décide quand accepter et quand réessayer. trop bas: vous acceptez les faibles majorités. trop haut: vous n'acceptez jamais rien.`n=5-7`Les agents, plus élevés pour les plus petits `n`En dessous d'un seuil, escaladez vers un humain ou un ensemble d'agents différents.
+`threshold`Décider d'accepter ou de réessayer.`n=5-7`时经验范围 0.5-0.67,更小 `n`时更高──低于值则升级为人类或不同智能体集成──
 
-### Lorsque le consensus ne contribue pas
+### 共识无助的场景(Là où le consensus ne sert à rien)
 
-- **Ambiguous questions.**Si la question n'a pas de vérité fondamentale, le consensus est une opinion.
-- **Compound questions.**"Écrivez un code et expliquez-le"  deux réponses.
-- **Adversarial multi-round.**Si les agents peuvent observer les tours précédents et imiter (débat du 2023), ils commencent à s'entendre les uns avec les autres indépendamment de la vérité.
+- **模糊问题。**Il n'y a pas de réponse réelle, le consensus est l'opinion, il faut l'identifier clairement.
+- **复合问题。**写代码并解释包含两个答案,应各自独立投票──
+- **对抗多轮。**Si le nombre de cycles limités est généralement de 2 à 3 cycles, il est possible de limiter le nombre de cycles.
 
 ```figure
 swarm-consensus-wave
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- `AgentVoter` une politique écrite avec (réponse, confiance).
-- `MajorityVote` pluralité classique.
-- `CPWBFT` vote pondéré par la confiance avec regroupement sémantique.
-- `DecentLLMs` Aggrégation géométrique-médiane des propositions obtenues.
-- `Scenario` exploite chaque agrégateur sous trois modèles d'attaque.
+- `AgentVoter`:包含 (réponse, confiance)
+- `MajorityVote`: klasik相对多数投票 (pluralité)
+- `CPWBFT`Le vote est le droit de vote.
+- `DecentLLMs`: la répartition des données sur les propositions de l'évaluation
+- `Scenario`Dans les trois attaques, il y a des groupes de réactions.
 
-Modèles d'attaque mis en œuvre:
+Attaque réalisée:
 
-1. `byzantine`Un agent ment avec une grande confiance.
-2. `sycophancy`Un agent copie la première réponse qu'il voit, avec la même confiance.
-3. `monoculture`: trois agents partagent une réponse erronée (erreur corrélative) avec confiance modérée.
+1. `byzantine`Un homme intelligent qui dit des mensonges.
+2. `sycophancy`Le premier résultat de la rédaction de la revue et de son élaboration.
+3. `monoculture`Les trois êtres intelligents sont les suivants:
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Les résultats attendus: une table de (attaque, agrégateur) -> réponse finale, avec la réponse correcte mise en évidence. La pluralité échoue dans le cas de la monoculture. La pondération de confiance du CPWBFT atténue la sycophancy.
+预期输出:(attaque, agrégateur) -> Liste des dernières réponses,突出正确答案── par rapport à la majorité dans une situation de vie unique échoue;CPWBFT 置信加权缓解迎迎迎;单一生态少于总体一半时,DecentLLMs 几何中位数拉向诚实──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`outputs/skill-consensus-designer.md`conçoit un protocole de consensus pour un ensemble multi-agents: méthode de regroupement, pondération, seuil et politique d'escalade pour les tours sous-seuils.
+`outputs/skill-consensus-designer.md`Pour le protocole de consensus de conception intégrée de plusieurs organismes intelligents: les stratégies de mise en valeur de la classe, de la puissance accrue, de la valeur ajoutée et des niveaux de valeur inférieurs à la valeur ajoutée.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Avant l'expédition de tout mécanisme de consensus:
+交付共识机制前:
 
-- **Attack-test with at least the three patterns**Votre protocole devrait échouer de façon prévisible, pas silencieuse.
-- **Log every minority cluster**Les groupes minoritaires sont votre système d'alerte précoce pour les erreurs corrélatives.
-- **Enforce bounded rounds.**Pas de "continuer à débattre jusqu'à un accord" qui récompense la sycophancy.
-- **Separate agreement from correctness.**La sortie de consensus est envoyée à un vérificateur; le vérificateur est indépendant de l'ensemble.
-- **Monitor the agreement rate.**Une hausse rapide signifie un biais de conformité; une chute rapide signifie une dérive du modèle.
+- **至少测试上述三种攻击。**Le protocole doit être un échec prévisible, mais pas un échec silencieux.
+- **记录每个少数簇及来源。**少数是相关错误的预警系统──
+- **强制有界轮数。**Ne débattez pas avant d'être d'accord, alors la récompense sera accueillie.
+- **区分一致与正确。**Les résultats de l'enquête sont fournis à des auditeurs indépendants de l'intégration.
+- **监控一致率。**骤升 signifie déviation du nombre,骤降 signifie déviation du modèle.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Confirmer la pluralité échoue à l'attaque des monocultures, mais le CPWBFT l'atténue partiellement lorsque la confiance des monocultures est inférieure à 0,7.
-2. Ajoutez un quatrième modèle d' attaque:**silent abstention** un agent refuse de répondre ("Je ne sais pas"). Comment chaque agrégateur doit-il traiter les abstentions?
-3. S'il vous plaît modifier le clustering sémantique de la canonisation de chaîne à la simulation d'intégration (utilisez n'importe quel modèle d'intégration open source).
-4. Lire CP-WBFT (arXiv:2511.10400). Mettre en œuvre l'étape d'étalonnage de la sonde de confiance (un modèle d'étalonnage séparé vérifie la confiance déclarée par chaque agent). Mesurer le gain de précision sur le scénario de monocultures.
-5. Lisez " Les agents de l'IA peuvent-ils être d'accord ? " (arXiv:2603.01213). Reproduire une expérience simplifiée d'accord scalaire: trois agents, une question scalaire, la requête de la personne trompeuse.
+1. 运行  référencement`code/main.py` Confirmer que la majorité relativement a échoué dans une attaque à vie, tandis que la confiance est inférieure à 0,7 ‰ CPWBFT 部分缓解──
+2. 增加第四种攻击:**静默弃权（Silent abstention）**, un intelligent corps refuse de répondre I don't know ── comment tous les polymètres devraient-ils être traités? réaliser votre choix ──
+3. Pour modifier le langage de l'intégration de la norme de la chaîne en intégration de la similitude, utilisez un modèle de intégration à source ouverte.
+4. 阅读 CP-WBFT(arXiv:2511.10400), réalisation de la confiance dans les expériences de la vie.
+5. 阅读AI 智能体能达成一致?(arXiv:2603.01213),复现简化标量一致实验:三个智能体、一个标量问题、欺骗人设提示词──CPWBFT或DecentLLMs 能发现吗?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| BFT | "Byzantine fault tolerance" | Castro-Liskov 1999 protocol for consensus with `f < n/3` arbitrary faults. |
-| Byzantine | "Any bad behavior" | A node that can lie, drop messages, fail silently — anything but crash safely. |
-| Confidence probe | "How sure are you?" | Self-reported or calibrator-predicted probability attached to a vote. |
-| Semantic clustering | "Same answer, different words" | Grouping equivalent answers before counting votes. |
-| Geometric median | "Robust center" | The point minimizing sum of distances to sample points. Robust to outliers, unlike the mean. |
-| Monoculture | "Same model, same failures" | Correlated errors when agents share training data or base model. |
-| Sycophantic conformity | "Agreeing with the loud voice" | An agent's vote biases toward whoever spoke first/loudest. |
-| Core/Edge | "Hierarchical BFT" | WBFT split: small Core consensus first, Edge nodes follow. Bounds latency. |
+| 拜占庭容错（Byzantine fault tolerance，BFT） | “拜占庭容错” | Castro-Liskov 1999 协议，在 `f < n/3` 任意故障下共识。 |
+| 拜占庭行为（Byzantine） | “任意不良行为” | 节点可说谎、丢消息、静默失败，而不只是安全崩溃。 |
+| 置信探针（Confidence probe） | “有多确定？” | 投票附带的自报或校准器预测概率。 |
+| 语义聚类（Semantic clustering） | “同答案，不同措辞” | 计票前把等价答案分组。 |
+| 几何中位数（Geometric median） | “鲁棒中心” | 到样本点距离和最小的点，与均值不同，抗离群值。 |
+| 单一模型生态（Monoculture） | “同模型，同故障” | 共享训练数据或基础模型引起相关错误。 |
+| 迎合式从众（Sycophantic conformity） | “同意最大声音” | 投票偏向最先或最响亮的发言者。 |
+| 核心/边缘（Core/Edge） | “层级 BFT” | WBFT 先由小核心共识、边缘跟随，限制延迟。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Castro & Liskov — Practical Byzantine Fault Tolerance (OSDI 1999)](https://pmg.csail.mit.edu/papers/osdi99.pdf) la fondation
-- [CP-WBFT — Confidence-Probe Weighted BFT](https://arxiv.org/abs/2511.10400) pondération des voix par confiance
-- [DecentLLMs — leaderless multi-agent consensus](https://arxiv.org/abs/2507.14928) Aggrégation géométrique-médiane
-- [WBFT — Weighted BFT with Hierarchical Structure Clustering](https://arxiv.org/abs/2505.05103) Split de base/extrémité pour une latence limitée
-- [Can AI Agents Agree?](https://arxiv.org/abs/2603.01213) Fragilité des accords scalaires et attaque de personnes trompeuses
+- [Castro 与 Liskov：实用拜占庭容错（Practical Byzantine Fault Tolerance，OSDI 1999）](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance): base
+- [CP-WBFT：置信探针加权 BFT（Confidence-Probe Weighted BFT）](https://arxiv.org/abs/2511.10400): selon la confiance
+- [DecentLLMs：无领导者多智能体共识（leaderless multi-agent consensus）](https://arxiv.org/abs/2507.14928): plusieurs groupes de données
+- [WBFT：带层级结构聚类的加权 BFT（Weighted BFT with Hierarchical Structure Clustering）](https://arxiv.org/abs/2505.05103): centre/marge de séparation pour limiter le retard
+- [AI 智能体能达成一致吗（Can AI Agents Agree?）](https://arxiv.org/abs/2603.01213): vulnérabilité et attaques de fraudeurs

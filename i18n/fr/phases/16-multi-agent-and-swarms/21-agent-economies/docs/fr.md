@@ -1,159 +1,160 @@
-# Économie des agents, incitations aux jetons, réputation
+# 智能体经济、代币激励与声誉(Économies des agents, incitations aux jetons, réputation)
 
-> Les agents autonomes à long horizon (curve de travail de 1 à 8 heures de METR) ont besoin d'un agent économique.**5-layer stack**est: **DePIN**(compute physique) → **Identity**(DIDs du W3C + capital de réputation) → **Cognition**(RAG + MCP) → **Settlement**(abstraction du compte) → **Governance**Les réseaux d'incitations aux agents de production comprennent:**Bittensor**(les sous-réseaux de TAO récompensent les modèles spécifiques à la tâche), **Fetch.ai / ASI Alliance**(Token ASI-1 Mini LLM + FET), et **Gonka**(PoW basé sur un transformateur qui réaffecte l'informatique aux tâches d'IA productives).**Shapley-value credit attribution**Les résultats de recherche sur les données de recherche et de recherche sont également très intéressants.**token auctions**Cette leçon construit un marché d'agents minimal, applique l'attribution de crédit Shapley à un pipeline multi-agents, et exécute une vente aux enchères de jetons de deuxième prix afin que la machine de théorie du jeu atterrisse concrètement.
+> 长程自主智能体(METR de 1h à 8h) nécessite une autonomie économique―en train de se former**五层技术栈**Oui:**DePIN**(物理计算) → Le référencement**身份（Identity）**(W3C DID + 声誉资本) →**认知（Cognition）**(RAG + MCP) →**结算（Settlement）**(en anglais)**治理（Governance）**(DAO) ―― production classe de l'incitation à l'intelligence**Bittensor**(TAO 子网奖励特定任务模型)**Fetch.ai / ASI Alliance**(ASI-1 Mini LLM + FET 代币), ainsi que **Gonka**(basé sur la preuve de la quantité de travail de Transformer, sera calculé réaffecté à des tâches d'IA produites)**Shapley 值贡献归因（Shapley-value credit attribution）**Le mécanisme de conception du modèle linguistique de Google Research propose de payer le prix de la deuxième catégorie en un seul mode de regroupement.**代币拍卖（token auctions）** Construire un marché intelligent à la moindre échelle, attribuer la valeur de Shapley à la mise en service de plusieurs flux d'eau, et mettre en œuvre des opérations de vente au détail.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 16 (Negotiation and Bargaining), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 16 协商与议价（Negotiation and Bargaining）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## Problème
+## 问题(Problem)
 
-Les systèmes multi-agents deviennent compliqués lorsque les agents produisent de la valeur conjointement mais doivent être récompensés individuellement. Les mécanismes classiques  partage égal, dernier contributeur prend tout  sont injustes ou jouables. La récompense basée sur la coalition par les valeurs de Shapley est juste par construction mais coûteuse à calculer. La littérature 2025-2026 pousse à des approximations utiles: le prélèvement d'échantillons de Shapley, les enchères monotones d'agrégation et la réputation sur la chaîne qui s'accumule à partir de contributions confirmées.
+Lorsque les êtres intelligents créent ensemble de la valeur, mais doivent obtenir des récompenses séparément, les systèmes multi-intelligents deviennent complexes. Les mécanismes traditionnels, tels que la distribution moyenne, le dernier contributeur obtient tout, sont à la fois inéquitables et faciles à manipuler.
 
-Au-delà de l'attribution de crédit, le domaine s'est tourné vers des agents économiques réels: Bittensor TAO récompense le calcul minier pour affiner les modèles spécifiques au sous-réseau, Fetch.ai/ASI récompense l'utilisation de la mini-LLC ASI-1 avec des jetons FET, Gonka réaffecte la preuve de travail des transformateurs vers des tâches d'IA productives.
+En plus de contributions attribuées, le domaine est également tourné vers l'intelligence économique réelle:Bittensor TAO  récompense pour le calcul des mines de micro调子网专属模型;Fetch.ai/ASI avec FET 代币 récompense ASI-1 Mini LLM usage;Gonka 将 Transformer 工作量证明重新用于有产出的AI 任务──自主交易的智能体今天已经存在;问题在如何对齐激励──
 
-Cette leçon traite les économies d'agents comme une famille de problèmes spécifiques  attribution de crédit, conception de mécanisme et réputation  et construit chacune avec les mathématiques minimales afin que les idées restent.
+Ce cours va considérer l'économie de l'esprit comme un ensemble de problèmes spécifiques: contribution à l'attribution, au design de mécanisme, à la réputation, et à la construction de mathématiques séparées, avec le minimum nécessaire, pour aider à comprendre ces idées.
 
-## Concept
+## 概念(Concept)
 
-### La pile de 5 couches d'agent-économie
+### 智能体经济五层技术(La pile de 5 couches de l'agent-économie)
 
-1. **DePIN (physical compute).**Une infrastructure décentralisée qui loue des GPU, du stockage, de la bande passante, des sous-réseaux de Bittensor, du Render Network, Akash, pas spécifique à l'agent, les agents l'utilisent.
-2. **Identity.**Les identifiants décentralisés (DID) du W3C donnent à chaque agent une ID durable indépendante de toute plateforme. La réputation accumule à la DID. Le protocole réseau d'agent (ANP) utilise la DID comme couche de découverte.
-3. **Cognition.**Le cycle de raisonnement de l'agent: LLM + RAG + MCP. C'est ce que construisent les autres phases.
-4. **Settlement.**L'abstraction des comptes (ERC-4337) permet aux agents de payer le gaz à partir de leurs propres soldes sans détenir d'ETH. Les agents peuvent payer pour des services, entre eux ou calculer.
-5. **Governance.**Les DAO agencés: structures de gouvernance où les humains *et* les agents votent sur les changements de protocole, avec le pouvoir de vote lié à la réputation.
+1. **DePIN（物理计算）。**Le logiciel de décentralisation de la GPU, le stockage et le bandwidth, y compris le Bittensor 子网, le Render Network, Akash, n'est pas exclusivement conçu pour les smart body, mais les smart body l'utilisent.
+2. **身份（Identity）。**W3C 去中心化标识符(DID) pour chaque organisme intelligent de fournir indépendamment de n'importe quelle plateforme de ID permanente;; réputation accumulée dans DID 上;;Agent Network Protocol(ANP) sera utilisé comme un niveau de découverte;;
+3. **认知（Cognition）。**Le cycle de la conception du corps intelligent: LLM + RAG + MCP.
+4. **结算（Settlement）。**kontoustrase(abstraction de compte,ERC-4337) faire que le smartbody ne soit pas obligé de détenir ETH, il peut également payer le gaz à partir de son résidu personnel.
+5. **治理（Governance）。**智能体 DAO(Agentic DAO): humains* et* intelligents ensemble à l'accord de changement de vote, le droit de vote et la réputation liée à la structure gouvernementale。
 
-Tous les systèmes de production n'utilisent pas les cinq. Bittensor utilise 1, 2, partiellement 3, partiellement 4, aucun des 5.
+Il n'est pas nécessaire de créer un système de production qui utilise tous les 5 niveaux.
 
-### Bittensor, Fetch.ai, Gonka  ce qui fonctionne
+### Bittensor、Fetch.ai、Gonka: content de la fonctionnement réel
 
-**Bittensor (TAO).**Les sous-réseaux sont des tâches spécialisées (modélisation de langage, génération d'images, prévision). Les mineurs soumettent des sorties de modèle. Les validateurs les classent; le score pondéré par les enjeux distribue les récompenses TAO. Chaque sous-réseau a sa propre évaluation.
+**Bittensor（TAO）。**                                                                                                                                                                                                                                                              
 
-**Fetch.ai / ASI Alliance.**L'ASI-1 Mini LLM fonctionne sur le réseau de Fetch.ai; les utilisateurs paient des jetons FET pour l'inférence.
+**Fetch.ai / ASI Alliance。**ASI-1 Mini LLM 运行在 Fetch.ai 网络; utilisateur à FET 代币支付推理费用──
 
-**Gonka.**Prouver le travail du transformateur: le " travail " est des passes avant d'un transformateur. Les mineurs gagnent en exécutant des tâches d'inférence qui ont connu des sorties correctes (à partir des données de formation). PoW productif des ressources au lieu de PoW basé sur le hachage.
+**Gonka。**Le transformateur 工作量证明: so-called工作是 transformateur 的前向传播──矿工通过运行具有已知正确输出──来自训练数据) 推理任务获利──这是能产出有效计算的PoW,而不是基于哈希的PoW──
 
-Les trois sont de qualité de production à partir d'avril 2026. La distribution des paiements diffère.
+截至2026年4月,三者均达到生产级──收益分配方式不同──Bittensor 按子网验证人评估的相对质量奖励;Fetch 按付费用户量度效用奖励;Gonka 奖励可验证推理工作──
 
-### Attribution de crédit à valeur Shapley
+### Shapley 值贡献归因(attribution de crédit à la valeur de Shapley)
 
-Trois agents collaborent sur une tâche.
+Trois projets de collaboration intelligents ont été réalisés, avec un score de 0,8...
 
-Value de Shapley: la répartition unique de crédit répondant à quatre axiomes (efficacité, symétrie, linéalité, nul).`i`- Le numéro de la liste:
+Shapley  Value: unique satisfaction à quatre critères de l'efficacité, de la comparaison, de la ligne, de la contribution à la distribution de l'énergie.`i`- Le numéro de la liste:
 
 ```
 shapley(i) = (1/N!) * sum over all orderings O of (v(S_i_O ∪ {i}) - v(S_i_O))
 ```
 
-où `S_i_O`est l' ensemble d' agents avant `i`dans l'ordre `O`. En pratique: énumérer toutes les permutations, enregistrer la contribution marginale de chaque agent dans chaque permutation, moyenne.
+Parmi eux,`S_i_O`est la répartition`O`Le centre de la ville`i`之前的智能体集合──实际做法:枚举全部排列,记录各智能体在每个排列中的边际贡献,再取平均──
 
-Pour N=3, il y a 6 permutations. Pour N=10, 3.6M  donc en pratique vous prenez des échantillons d'ordres plutôt que de les énumérer.
+N=3 个智能体时有6种排列; N=10 时有360万种,因此实际会采样排列,而不是枚举.
 
-### Enchère à prix de seconde instance pour l'agrégation
+### Utilisation de la deuxième vente au détail pour l'agrégation
 
-Google Research ("Mécanisme de conception pour les grands modèles linguistiques") propose des enchères de jetons à prix second pour l'agrégation des résultats de la LLM. Configuration: N agents proposent chacun une finition; chacun a une valeur privée pour être sélectionné. Le vendeur choisit la proposition de valeur la plus élevée et paie la valeur la plus élevée. En agrégation monotone (la valeur dépend de la proposition choisie, pas du nombre de soumissions), c'est vrai  les agents proposent leur vraie valeur.
+Google Research (en anglais seulement) propose une deuxième vente au détail à prix de 2,0 millions de dollars pour la fusion de LLM 输出.
 
-Pourquoi cela importe pour les systèmes de LLM: vous pouvez externaliser les tâches de finalisation à plusieurs agents avec des prix différents; l'enchère choisit le meilleur + paie équitablement, et les agents n'ont aucune incitation à faire des déclarations erronées.
+Cela signifie que vous pouvez compléter l'ensemble des tâches de l'entreprise en fournissant à plusieurs smartphones différents prix; les enchères choisissent le meilleur programme et paiement équitable, et les smartphones n'ont pas d'incitation à faire de faux rapports.
 
-### Capitaux de réputation
+### 声誉资本(capital de réputation)
 
-Un score de réputation lié à la DID s'accumule à partir de contributions confirmées.
+Le nombre de réputations liées à la DID est calculé par la somme des contributions confirmées.
 
+```math
+\text{rep}(i, t+1) = \alpha \cdot \text{rep}(i, t) + (1 - \alpha) \cdot \text{contribution\_quality}(i, t)
 ```
-rep(i, t+1) = alpha * rep(i, t) + (1 - alpha) * contribution_quality(i, t)
-```
 
-Avec un facteur de décomposition `alpha`Près de 1. réputation:
+衰减因子  réaction`alpha`接近 1──声誉 possède les caractéristiques suivantes:
 
-- Il est bon marché de lire pour les décisions de routage ("envoyer des tâches difficiles à des agents de haute réputation").
-- Il est coûteux à forger (il s'accumule au fil du temps, lié à la DID).
-- Peut être réduit: les contributions qui échouent à la vérification soustraire.
+- Pour le processus de prise de décision, le coût de la lecture est faible.
+- 伪造成本高 (随时累积,与DID 绑定)
+- Les frais de participation à la formation sont réduits.
 
-### AAMAS 2025 LaMAS décentralisée
+### AAMAS 2025 去中心化 LaMAS(LaMAS décentralisée)
 
-La proposition LaMAS (AAMAS 2025) combine: l'identité DID, l'attribution de crédit à valeur Shapley et un mécanisme d'enchères simple.
+La proposition de la LAMAS (AAMAS 2025) combine le DID Identity Shappley  Value contribution attribution et simple vente au détail mécanisme.
 
-### Où l'économie s'effondre
+### 经济机失效之处 (lorsque l'économie est en ruine)
 
-- **Price oracle manipulation.**Si la fonction de crédit peut être jouée, les agents le feront.
-- **Sybil attacks.**Un opérateur fait tourner N faux agents pour gonfler leur propre contribution.
-- **Verification cost.**L'attribution de crédit est juste comme le vérificateur.Si la vérification est bon marché (petit LLM), elle peut être jouée; si elle est coûteuse (panneau humain), le système n'est pas à l'échelle.
-- **Regulatory overhang.**Les économies d'agents se croisent avec la réglementation financière. Bittensor, Fetch et Gonka travaillent tous dans des zones grises légales dans certaines juridictions à partir de 2026.
+- **价格预言机操纵（Price oracle manipulation）。**Si une fonction contributive peut être utilisée, le corps intelligent l'utilisera.
+- **女巫攻击（Sybil attacks）。**Un opérateur lance un faux esprit, exagère sa propre contribution.
+- **验证成本（Verification cost）。**贡献归因的公平性受验证人限制──如果验证便宜((小型 LLM),就可能被操纵;如果昂贵(人工评审组),系统便无法扩展──
+- **监管不确定性（Regulatory overhang）。**智能体经济与金融监管相交──截至2026年,Bittensor、Fetch 和 Gonka dans certains territoires de compétence sont tous en zone de grises de la loi──
 
-### Lorsque les économies d'agents ont du sens
+### 智能体经济何时合理 (Quand les économies d'agents ont du sens)
 
-- **Open networks with heterogeneous operators.**Aucune équipe ne contrôle tous les agents.
-- **Verifiable outputs.**Sans vérification, l'attribution du crédit est une devinette.
-- **Long-horizon workflows.**Les tâches simples ne bénéficient pas de l'accumulation de réputation.
-- **Tokenized payments are legally viable**dans votre juridiction.
+- **具有异构运营方的开放网络（Open networks with heterogeneous operators）。**Il n'y a pas de groupe qui contrôle tous les êtres intelligents.
+- **可验证输出（Verifiable outputs）。**没有验证, contributions attribuées à la seule supposition.
+- **长程工作流（Long-horizon workflows）。**Une tâche de nature ne peut être bénéficiée de la réputation accumulée.
+- Dans votre juridiction,**代币化支付在法律上可行（Tokenized payments are legally viable）**Il y a une autre.
 
-Dans les systèmes d'entreprise fermés, l'économie cède la place à une allocation plus simple (les gestionnaires attribuent du travail, les mesures sont internes).
+Dans le système d'entreprise fermé, le mécanisme économique permet de simplifier la distribution des tâches des gestionnaires, en utilisant les indicateurs internes.
 
 ```figure
 swarm-auction
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- `shapley(value_fn, agents)` calcul exact de Shapley par énumération pour petit N.
-- `second_price_auction(bids)` mécanisme véridique; le gagnant paie le deuxième plus élevé.
-- `Reputation` réputation liée à la DID avec déclin exponentiel et coupures.
-- Trois agents collaborent, et Shapley attribue le crédit exact.
-- Démo 2: cinq agents proposent une place de travail; la deuxième vente aux enchères choisit le gagnant + paiement.
-- Démo 3: 100 tours de tâches attribuées à des agents avec une représentation hétérogène; routage pondéré par une représentation bat au hasard.
+- `shapley(value_fn, agents)`: dans N 较小时通过枚举精确计算 Shapley 值──
+- `second_price_auction(bids)`Le prix de vente est de 0,5% pour les entreprises.
+- `Reputation`Le taux de déficit de l'emploi est de 0,5% en moyenne.
+- 演示 1: trois intelligentes corps collaborations, en précisant la valeur de distribution de Shapley contribution。
+- 演示 2: Five intelligentes body auction tâche nomenclature; second prix auction décider le gagnant et le montant de paiement.
+- 演示 3: Répartition des tâches de distribution de différents êtres intelligents à la réputation,共 100 轮; réputation accrue
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Résultats attendus: valeurs Shapley pour chaque agent; résultat de la vente aux enchères montrant un équilibre de l'offre vraie; routage pondéré par répétition montrant un gain de qualité de 10-20% par rapport au hasard après le réchauffement.
+预期输出: Shapley 值 de chaque intelligent; afficher des résultats de vente équilibrés; réputation augmentée en termes de qualité de 1020% par rapport à l'accélération de la qualité de l'ensemble des circuits.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-`outputs/skill-economy-designer.md`Il conçoit une économie d'agent minimale: choix de couche d'identité, mécanisme d'attribution du crédit, mécanisme de paiement, règle de réputation.
+`outputs/skill-economy-designer.md`design minimisation de l'économie intelligente: sélection de niveau de statut, contribution attribution mécanisme, mécanisme de paiement et de réputation
 
-## La faire partir
+## 交付上线(Viaillez le faire)
 
-Diriger une économie d'agents en 2026:
+2026 années de fonctionnement de l'économie intelligente:
 
-- **Start with reputation, not tokens.**La réputation est bon marché à mettre en œuvre et précieuse à elle seule; les jetons ajoutent une complexité juridique et économique.
-- **Verify before you reward.**Ne distribuez jamais de crédit sans vérification indépendante.
-- **Shapley-sample, not Shapley-exact.**Prenons l'échantillon de 100 à 1000 commandes; l'énumération exacte ne s'établit pas.
-- **Cap decay factor and floor reputation.**La décomposition illimitée efface les contributeurs légitimes; la décomposition trop lente récompense les agents obsolètes à forte réaction.
-- **Audit mechanisms adversarially.**Chaque mécanisme a une théorie du jeu, vous voulez trouver les trous, pas les attaquants.
+- **从声誉开始，而非代币（Start with reputation, not tokens）。**La réputation de réaliser des prix avantageux, en soi, a une valeur; la popularité de la monnaie augmente la complexité juridique et économique.
+- **先验证，再奖励（Verify before you reward）。**Il n'y a pas de processus de vérification indépendants, aucune contribution n'est jamais distribuée.
+- **采用 Shapley 采样，而非精确枚举（Shapley-sample, not Shapley-exact）。**采样 1001000 排序; 精确枚举无法扩展──
+- **限制衰减因子，并设置声誉下限（Cap decay factor and floor reputation）。**无界衰减会抹掉正当贡献者;衰减过慢会奖励声誉已过时的高分智能体──
+- **以对抗方式审计机制（Audit mechanisms adversarially）。**开放网络前运行红队场景── chaque mécanisme a une logique logique; il faut que vous découvriez les failles en premier lieu, et non l'attaquant──
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Confirmer la somme des valeurs de Shapley à la valeur totale (axiome d'efficacité). Modifier la fonction de valeur; les allouements de Shapley changent-ils dans la direction attendue?
-2. Implémenter Shapley *sampling* (Monte Carlo sur K ordonnements). Comment K affecte-t-il la précision des approximations ?
-3. La mise en œuvre d'une phase de formation de coalition avant l'enchère: les agents peuvent se fusionner en équipes et faire des offres en tant qu'unité.
-4. Lisez le message de conception de mécanisme de recherche de Google. Identifiez une hypothèse qui, si violée, enfreint la véracité.
-5. Lisez le document LaMAS décentralisé AAMAS 2025. Implémenter leur Shapley pas sur 10 agents sur une tâche synthétique. Combien de temps prend le calcul exact?
+1. 运行  référencement`code/main.py` Confirmer Shapley 值之和等于总价值 (%) 效率公理)  Modifier la fonction de valeur; Shapley 分配是否 selon la direction prévue de changement?
+2. 实现 Shapley *采样(échantillonnage) *((pour effectuer des séries de K 排序 à la séquence de K 卡洛) ◊ Comment K 如何影响近似精度?
+3. Dans le cadre de la mise en vente, les liens peuvent être regroupés en équipe, à un prix global.
+4. Lire le mécanisme de conception de Google Research. Il souligne une hypothèse qui, si elle est violée, va détruire l'intégrité.
+5. 阅读AAMAS 2025's Decentralization LaMAS 论文──在合成任务上,为10智能体实现其Shapley 步骤──精确计算需要多久?采样100次能多接近精确值?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| DePIN | "Decentralized physical infrastructure" | Token-incentivized compute/storage/bandwidth. Bittensor, Akash, Render. |
-| DID | "Decentralized identifier" | W3C spec for portable IDs. Agent reputation binds to DID, not to a platform. |
-| ERC-4337 | "Account abstraction" | Contract accounts that can sponsor gas, enabling agent payments. |
-| Shapley value | "Fair credit attribution" | Unique allocation satisfying efficiency, symmetry, linearity, null. |
-| Second-price auction | "Vickrey auction" | Truthful mechanism: winner pays second-highest bid. Monotone aggregation compatible. |
-| Reputation capital | "Accumulated quality score" | DID-bound score from confirmed contributions; decays over time. |
-| Agentic DAO | "Agents + humans govern" | DAO with agent voters as first-class, voting power tied to reputation. |
-| TAO / FET / GPU credits | "Token denominations" | Bittensor TAO, Fetch.ai FET, various DePIN tokens. |
+| DePIN | “去中心化物理基础设施（Decentralized physical infrastructure）” | 代币激励的计算 / 存储 / 带宽。Bittensor、Akash、Render。 |
+| 去中心化标识符（DID） | “Decentralized identifier” | W3C 的可移植 ID 规范。智能体声誉绑定到 DID，而非平台。 |
+| ERC-4337 | “账户抽象（Account abstraction）” | 可赞助 gas 的合约账户，支持智能体支付。 |
+| Shapley 值（Shapley value） | “公平贡献归因” | 唯一满足效率、对称性、线性、零贡献公理的分配。 |
+| 第二价格拍卖（Second-price auction） | “维克里拍卖（Vickrey auction）” | 诚实机制：赢家支付第二高出价。兼容单调聚合。 |
+| 声誉资本（Reputation capital） | “累积质量分数” | 来自已确认贡献、与 DID 绑定的分数，随时间衰减。 |
+| 智能体 DAO（Agentic DAO） | “智能体与人类共同治理” | 将智能体投票者作为一等参与者的 DAO，投票权与声誉绑定。 |
+| TAO / FET / GPU 额度 | “代币计价单位” | Bittensor TAO、Fetch.ai FET、各种 DePIN 代币。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [The Agent Economy](https://arxiv.org/abs/2602.14219) Enquête de 2026 sur la pile de cinq couches d'agents-économie
-- [Google Research — Mechanism design for large language models](https://research.google/blog/mechanism-design-for-large-language-models/) ventes aux enchères symboliques avec aggregation monotone
-- [AAMAS 2025 — decentralized LaMAS](https://www.ifaamas.org/Proceedings/aamas2025/pdfs/p2896.pdf) attribution de crédit à valeur Shapley
-- [Bittensor TAO documentation](https://docs.bittensor.com/) Structure du sous-réseau et répartition des récompenses
-- [Fetch.ai / ASI Alliance](https://fetch.ai/) ASI-1 Mini LLM et jeton FET
-- [W3C Decentralized Identifiers (DIDs) spec](https://www.w3.org/TR/did-core/) fondation de l'identité
+- [智能体经济（The Agent Economy）](https://arxiv.org/abs/2602.14219):2026 综述──
+- [Google Research：大语言模型机制设计（Mechanism design for large language models）](https://research.google/blog/mechanism-design-for-large-language-models/)Le prix de vente est de 0,5%
+- [AAMAS 2025：去中心化 LaMAS（decentralized LaMAS）](https://www.ifaamas.org/Proceedings/aamas2025/pdfs/p2896.pdf):Shapley 值贡献归因──
+- [Bittensor TAO 文档（documentation）](https://docs.bittensor.com/):子网结构与奖励分配──
+- [Fetch.ai / ASI Alliance](https://fetch.ai/):ASI-1 Mini LLM avec FET 代币。
+- [W3C 去中心化标识符（Decentralized Identifiers，DID）规范](https://www.w3.org/TR/did-core/)La base de la personne

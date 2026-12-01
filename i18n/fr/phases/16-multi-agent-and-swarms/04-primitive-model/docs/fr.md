@@ -1,176 +1,177 @@
-# Le modèle primitif multi-agent
+# 多智能体原语模型 (Le modèle primitif multi-agent)
 
-> Quatre primitives, rien de plus  l'agent, la remise en main, l'état partagé, l'orchestrateur  couvrent un espace de conception quadri-dimensionnel, et les principaux cadres multi-agents expédiés en 2026 (AutoGen, LangGraph, CrewAI, OpenAI Agents SDK, Microsoft Agent Framework) sont des points dans celui-ci. Cette leçon les construit à partir de zéro, exécute un système de jouets sur les quatre, puis repère chaque cadre majeur sur les mêmes axes afin que vous puissiez lire toute nouvelle version en un paragraphe.
+> 只有四种原语(Primitive):智能体(Agent) 交接(Handoff) 共有状态(Shared state) 和编排者(Orchestrator) ⋅ elles sont张成四维设计空间,2026年推出主要多智能体框架(AutoGen、LangGraph、CrewAI、OpenAI Agents SDK、Microsoft Agent Framework) sont parmi eux.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 (Agent Engineering), Phase 16 · 01 (Why Multi-Agent)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 14 智能体工程（Agent Engineering）, Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
+**Time:** ~60 分钟
 
-## Problème
+## 问题(Problem)
 
-Chaque six mois, un nouveau framework multi-agents est lancé. AutoGen en 2023. CrewAI en 2024. LangGraph et OpenAI Swarm en 2024. Google ADK en avril 2025. Microsoft Agent Framework RC en février 2026. Chaque communiqué de presse affirme être "l'abstraction correcte".
+Chaque six mois, un nouveau cadre multi-intelligents est publié: AutoGen 2023, CrewAI 2024, LangGraph 2024 et OpenAI Swarm 2025, Google ADK 2025, Microsoft Agent Framework RC en février 2026. Chaque communiqué de presse se déclare être un véritable abstrait.
 
-Si vous essayez de les apprendre un à la fois, vous allez vous épuiser. Les API sont différentes. Les docs ne sont pas d'accord sur ce qu'est un "agent". Un cadre appelle sa mémoire partagée un "tableau noir", un autre le nomme un "pools de messages", un troisième le nomme un "StateGraph". Vous commencez à soupçonner que le champ est juste en train de se bouger.
+个个学习会让你疲于奔命――API 看起来不同,文档对智能体的定义不一致――一个框架把共享内存叫做黑板 (黑板) ,另一个叫做消息池 (消息池) ,第三个叫做州图──你开始怀疑这个领域只是在反复折──
 
-Les quatre primitives sont stables, apprenez-les une fois, lisez chaque nouveau cadre en un paragraphe.
+Il n'est pas ainsi. Sous le signe de la publicité, les quatre langues originales sont stables.
 
-## Concept
+## 概念(Concept)
 
-### Les quatre primitifs
+### Les quatre primitifs)
 
-1. **Agent** un prompt système plus une liste d'outils. Stateless; chaque exécution commence à partir de son prompt système et de l'historique de message actuel.
-2. **Handoff** un transfert structuré de contrôle d'un agent à un autre. mécaniquement, un appel à l'outil qui renvoie un nouvel agent ou un bord de graphique qui suit une condition.
-3. **Shared state** toute structure de données que plus d'un agent peut lire (parfois écrire).
-4. **Orchestrator** qui décide qui parle ensuite. Options: un graphique explicite (déterministique), un sélecteur de haut-parleurs LLM (mous), l'appel de l'autre haut-parleur (OpenAI Swarm), ou un planificateur sur une file d'attente (architecture de swarm).
+1. **智能体（Agent）**: système提示词加工具列表──无状态; chaque opération commence par le système提示词和当前消息历史开始──
+2. **交接（Handoff）**Le contrôle est transféré d'un organe intelligent à un autre par un mécanisme structuré, c'est-à-dire le retour à l'utilisation ou à la mise en place d'un nouvel organe intelligent.
+3. **共享状态（Shared state）**:: à disposition de plusieurs intelligents readership (à écrire parfois) de la structure de données, comme la pile de messages, le tableau noir, le stockage de valeurs clés, la mémoire de volume, etc.
+4. **编排者（Orchestrator）**Le groupe de l'architecture est composé de:
 
-Chaque cadre choisit les paramètres par défaut pour chaque axe; le reste est la syntaxe de surface.
+C'est tout le design space. Chaque cadre est utilisé pour choisir la valeur de chaque élément.
 
-### Comment chaque cadre 2026 le trace
+### Comment chaque cadre 2026 le cartographiera)
 
-| Framework | Agent | Handoff | Shared state | Orchestrator |
+| 框架 | 智能体 | 交接 | 共享状态 | 编排者 |
 |-----------|-------|---------|--------------|--------------|
-| OpenAI Swarm / Agents SDK | `Agent(instructions, tools)` | tool returns Agent | caller's problem | the LLM's next handoff call |
-| AutoGen v0.4 / AG2 | `ConversableAgent` | speaker-selector on GroupChat | message pool | selector function (LLM or round-robin) |
-| CrewAI | `Agent(role, goal, backstory)` | `Process.Sequential / Hierarchical` | Task outputs chained | manager LLM or static order |
-| LangGraph | node function | graph edge + condition | `StateGraph` reducer | the graph, deterministic |
-| Microsoft Agent Framework | agent + orchestration patterns | pattern-specific | thread / context | pattern-specific |
-| Google ADK | agent + A2A card | A2A task | A2A artifacts | host decides |
+| OpenAI Swarm / Agents SDK | `Agent(instructions, tools)` | 工具返回 Agent | 调用者负责 | LLM 的下一次交接调用 |
+| AutoGen v0.4 / AG2 | `ConversableAgent` | GroupChat 中的发言者选择器 | 消息池 | 选择函数（LLM 或轮询） |
+| CrewAI | `Agent(role, goal, backstory)` | `Process.Sequential / Hierarchical` | 串联 Task 输出 | 管理者 LLM 或静态顺序 |
+| LangGraph | 节点函数 | 图边 + 条件 | `StateGraph` 归约器（Reducer） | 图本身，确定性 |
+| Microsoft Agent Framework | 智能体 + 编排模式 | 依模式而定 | 线程 / 上下文 | 依模式而定 |
+| Google ADK | 智能体 + A2A 卡片 | A2A 任务 | A2A 交付物 | 宿主决定 |
 
-Les différences de surface sont énormes, sous les quatre boutons.
+La différence de surface est grande, mais la surface inférieure est la même avec quatre dimensions.
 
-### Pourquoi cela importe ?
+### Pourquoi ça compte ?
 
-Une fois que vous voyez les primitifs, la comparaison du cadre devient une courte liste de contrôle:
+Après le début de la période, le framework comparé devient simplement simple:
 
-- Le chef d'orchestre fait-il confiance au LLM pour le routage (Swarm) ou le routage est-il en code (LangGraph)?
-- Est-ce que l'état est partagé dans l'histoire complète (GroupChat) ou projeté (Reducteur de l'état-graphe)?
-- Les agents peuvent-ils modifier les instructions de l'autre (gérant de l'équipement d'exploration) ou seulement les envoyer (swarm)?
+- Le code de la loi est-il encore en cours de rédaction ?
+- 共享状态包含完整历史(GroupChat), ou encore投影视图(StateGraph 归约器)?
+- 智能体能修改彼此提示词(CrewAI 管理者), ou seulement pouvoir communiquer(Swarm)?
 
-Ces trois questions répondent à 80% du cadre qui correspond à un problème donné. Vous arrêtez de chercher le meilleur cadre multi-agents et commencez à concevoir pour l'axe qui vous intéresse vraiment.
+Ces trois problèmes peuvent être résolus dans un cadre de sélection de problèmes, 80% du jugement. Vous ne cherchez plus le meilleur cadre multi-intelligents, mais commencez à vous intéresser à la conception de l'axe de coordonnées.
 
-### Le discernement sans État
+### 无状态的洞见 (Le discernement de l' apatrid)
 
-Tout élément primitif, à l'exception de l'état partagé, est sans état. L'agent est une fonction de (prompte, outils).**The only stateful thing in the system is shared state.**C'est là que vivent tous les bugs intéressants: empoisonnement de la mémoire (leçon 15), commande de messages, versionnement, contention de rédaction.
+À l'exception du mode de partage, chaque langue originale est sans état.**系统中唯一有状态的事物就是共享状态。**Toutes les failles à prendre en compte sont ici: mémories intoxications, 15ème cours)
 
-Les cadres qui cachent l'état partagé (Swarm) poussent le problème vers l'appelant. Les cadres qui le centralisent (checkpoint LangGraph, pool AutoGen) le rendent inspectable mais déplacent le coût de coordination sur la mise en œuvre de l'état partagé.
+藏藏共享状态的框架(Swarm) 把问题推向调调用者──将其集中的框架(Langgraph 检查点、AutoGen 消息池) 让状态可检查,但把协调成本转移到共享状态实现──
 
-### Anatomie d'une seule primitive
+### 单个原语的剖析(Anathomie d'une seule primitive)
 
-#### - Ça va ?
+#### 智能体(Agent)
 
 ```
 Agent = (system_prompt, tools, model, optional_name)
 ```
 
-Deux agents avec le même système de commande et des outils sont interchangeables. Tout ce qui ressemble à l'état par agent est en fait dans l'état partagé ou le protocole de transfert.
+没有记忆,没有状态――系统提示词和工具两者智能体相同的可以互换――看似属于每个智能体的状态,实际上都在共享状态或交互协议中――
 
-#### Retour
+#### - Je suis en train de faire une demande.
 
 ```
 Handoff = (from_agent, to_agent, reason, payload)
 ```
 
-Trois mises en œuvre dominent:
+3 types de réalisation:
 
-- **Function return** l'outil renvoie le prochain agent. Ceci est le modèle OpenAI Swarm. Les agents transportent le routage dans leurs schémas d'outils.
-- **Graph edge** LangGraph. Les bords sont déclaratifs. Le LLM produit une valeur; une condition sélectionne le nœud suivant.
-- **Speaker selection** AutoGen GroupChat. Une fonction sélectrice (parfois elle-même appel LLM) lit le pool et choisit qui parle ensuite.
+- **函数返回（Function return）**Il s'agit d'un modèle OpenAI Swarm, un modèle de roulement de l'intelligence.
+- **图边（Graph edge）**:LangGraph──边是声明式的,LLM 产出一个值,条件根据此选择下一节点──
+- **发言者选择（Speaker selection）**Le groupe AutoGen Chat。 sélection fonction(有时本身就是LLM 调用)
 
-#### État partagé
+#### 共享状态(État partagé)
 
 ```
 SharedState = { messages: [], artifacts: {}, context: {} }
 ```
 
-Au moins une liste de messages. Plus souvent: des objets structurés (expériences de tâches CrewAI), un contexte typé (réducteurs de LangGraph), une mémoire externe (MCP, vecteur DB).
+Au moins, elle contient une liste de messages, généralement comprenant des éléments structurés (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Structured Delivery Objects) (en anglais: Langgraph: Langiogramme) et une mémoire externe (en anglais: MCP: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium: Langium Langium: Langium Langium: Langium Langium Langium Langium Langium Langium Langium Langium Langium Langium Langium Langium Langium Langium L
 
-Deux topologies: **full pool**(tous les agents voient chaque message) et **projected**Les pools complets sont simples et à faible échelle.
+Il y a deux types de champs:**完整消息池（Full pool）**, chaque intelligent voit toutes les nouvelles;**投影（Projected）**Les projets peuvent être élargis, mais nécessitent un modèle de conception préalable.
 
-#### Orchestreur
+#### 编排者(Orchestrateur)
 
 ```
 Orchestrator = ({state, last_speaker}) -> next_agent
 ```
 
-Quatre saveurs:
+4 formes:
 
-- **Static** le graphique est fixé au moment de la construction (Deterministique LangGraph, Sequentiel CrewAI).
-- **LLM-selected** un LLM lit le tableau et choisit le prochain conférencier (AutoGen, CrewAI Hiérarchique).
-- **Handoff-driven** l'agent actuel décide en appelant un outil de remise (Swarm).
-- **Queue-driven** les travailleurs tirent de la file d'attente partagée; aucun haut-parleur suivant explicite (architectures de masse, Matrix).
+- **静态（Static）**:图在构建时固定(Langgraph 确定性模式、CrewAI Sequential)
+- **LLM 选择（LLM-selected）**Le groupe de travail de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de l'équipe de formation de l'équipe de l'équipe de l'équipe de formation de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de la formation de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de la formation de l'équipe de la formation de la formation de l'équipe de la formation de la formation de la formation de l'équipe de la formation de la ligne de la ligne de l'équipe de la ligne de la ligne de l'équipe de la ligne de la ligne
+- **交接驱动（Handoff-driven）**Il est également le premier à avoir fait une décision.
+- **队列驱动（Queue-driven）**Les travailleurs sont exclus de la liste de travail, sans aucun autre intervenant apparent.
 
-### Quels changements entre cadres
+### 框架间的变化(Quels changements entre les cadres)
 
-Une fois les primitives fixées, les décisions de conception restantes sont:
+Après la détermination du langage initial, les décisions de conception restantes sont:
 
-- **Memory strategy** contrôle éphémère par rapport à contrôle durable (contrôle LangGraph).
-- **Safety boundary** qui peut approuver une remise (humain-in-the-loop).
-- **Cost accounting** budgets de jetons par agent.
-- **Observability** Tracer les remises, persister dans l'état pour la répétition.
+- **记忆策略（Memory strategy）**: état temporaire ou encore de contrôle de longue durée
+- **安全边界（Safety boundary）**Qui peut le faire ?
+- **成本核算（Cost accounting）**: chaque organe intelligent's词元预算。
+- **可观测性（Observability）**: suivi, maintenir l'état afin de le rétablir.
 
-Toutes sont mises en œuvre en plus des primitives.
+Tout cela peut être réalisé sur le langage original, il n'y a pas de nouveau langage original.
 
 ```figure
 a5-primitive-radar
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il est utilisé pour la mise en œuvre des quatre primitives dans ~ 150 lignes de stdlib Python.
+`code/main.py`Il existe environ 150 langues originales Python. Il n'y a pas de véritable LLM. Chaque organe intelligent est une stratégie de scripting.
 
-Les exportations de dossiers:
+文件导出:
 
-- `Agent` une classe de données de nom, de prompt système, d'outils, de fonction de politique.
-- `Handoff` une fonction qui renvoie un nouvel agent.
-- `SharedState` une base de messages sécurisée.
-- `Orchestrator` trois variantes: `StaticOrchestrator`- Je suis là .`HandoffOrchestrator`- Je suis là .`LLMSelectorOrchestrator`(simulé).
+- `Agent`: contenant le nom, le système de suggestions, les outils, les stratégies et les données de la fonction.
+- `Handoff`: retourner à la fonction du nouveau intelligent.
+- `SharedState`Je suis sûr que tu es là.
+- `Orchestrator`: trois variantes, à savoir:`StaticOrchestrator`- Je suis là.`HandoffOrchestrator`- Je suis là.`LLMSelectorOrchestrator`Je suis désolé.
 
-La démo exécute le même pipeline de trois agents (recherche → écrit → révision) à travers les trois types d'orchestrateur et imprime le pool de messages à la fin. Vous pouvez voir que les sorties ne diffèrent que dans *qui choisit ensuite*; les agents et l'état partagé sont identiques sur les circuits.
+演示用三种编排者运行同一条三智能体流水线(研究 → 写作 → 评审),最后印印消息池──可以看,输出差异仅取决于*谁选择下一位*; chaque fois que le système de gestion est utilisé, le système de gestion est identique à celui de la distribution.
 
-- Je vais le faire.
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Les résultats attendus: trois circuits d'orchestrateur, un par modèle. Chacun imprime le groupe de messages final. La course guidée par la remise atteint moins d'agents si le chercheur décide de le faire tôt  c'est le compromis de routage LLM en miniature.
+预期输出: trois fois le rédacteur en chef, chaque mode une fois, chacun imprimant une nouvelle série de messages.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`outputs/skill-primitive-mapper.md`est une compétence qui lit toute base de code multi-agent ou document cadre et renvoie le cartographie quatre-primitive.
+`outputs/skill-primitive-mapper.md`Il est nécessaire de lire les compétences de la cartographie en quatre langues et de revenir à la cartographie en quatre langues.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Avant d'adopter un nouveau cadre, écrivez la cartographie primitive pour elle. Si vous ne pouvez pas, les documents sont incomplets ou le cadre invente une cinquième primitive (rétrogradation  vérifier pour une saveur d'état partagé que vous n'avez pas vu).
+采用新框架之前,写出它的原语映射──若写不出来,要么文档不完整,要么框架正在发明第五种原语(很少见,先检查是否只是未见的共享状态变体)──
 
-Enfoncer la cartographie dans votre document d'architecture. Quand un nouveau membre de l'équipe rejoint, envoyez-lui la cartographie avant les documents API. Lorsque les versions du framework changent, différez la cartographie, pas le changelog.
+Pour les nouveaux membres de la communauté, il est nécessaire de mettre en place un programme de mise à niveau de l'API.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Observez comment le choix de l'orchestre change les agents.
-2. La mise en œuvre d'un quatrième type d'orchestre: un type de rangée où les agents pollent partagent l'état du travail.
-3. Prenez le démarrage rapide LangGraph (https://docs.langchain.com/oss/python/langgraph/workflows-agentsQuelles sont les cartes d'abstractions de LangGraph 1:1 et quelles sont les enveloppes de commodité ?
-4. Lisez le livre de cuisine OpenAI Swarm (https://developers.openai.com/cookbook/examples/orchestrating_agentsIdentifier lequel des quatre primitifs que Swarm rend le plus ergonomique et lequel il pousse à l'appelant.
-5. Trouvez un cadre dans ce tableau qui cache l'état partagé entièrement. Expliquez ce qui se brise lorsque les agents doivent coordonner entre les remises sans relire l'histoire.
+1. Utiliser différentes stratégies intelligentes `code/main.py`Trois fois, observez comment les organisateurs choisissent de modifier les fonctionnalités de l'organisation.
+2. 实现第四种编排者:智能体轮询共享状态领取工作的队列驱动模式――
+3. Pour la première fois, je vais faire une vidéo.https://docs.langchain.com/oss/python/langgraph/workflows-agents）重写为四原语形式。哪些LangGraph 抽象一一对应, quels sont les emballages faciles ?
+4. 阅读 OpenAI Swarm示例指南(https://developers.openai.com/cookbook/examples/orchestrating_agents）。指出Swarm 让哪种原语最易用,哪种又推给调用者──
+5. Dans le tableau, on trouve un cadre de partage totalement caché. Il est clair que les êtres intelligents ont besoin de coordination entre eux.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "An LLM with tools" | A `(system_prompt, tools, model)` triple. Stateless. |
-| Handoff | "Transfer of control" | A structured call that names the next agent and optional payload. Three implementations: function return, graph edge, speaker selection. |
-| Shared state | "Memory" / "context" | The only stateful part of a multi-agent system. Message pool or blackboard. |
-| Orchestrator | "Coordinator" | Whoever decides who runs next. Static graph, LLM selector, handoff-driven, or queue-driven. |
-| Primitive | "Abstraction" | One of the four axes every framework parameterizes. Not a framework feature. |
-| Message pool | "Shared chat history" | Full-history shared state. Easy to reason about, scales badly. |
-| Projected state | "Scoped view" | Role-specific view into shared state. Scales, requires schema design. |
-| Speaker selection | "Who talks next" | Orchestrator pattern where a function (often an LLM) picks the next agent from a group. |
+| 智能体（Agent） | “带工具的 LLM” | `(system_prompt, tools, model)` 三元组，无状态。 |
+| 交接（Handoff） | “控制权转移” | 指明下一智能体和可选有效载荷的结构化调用。三种实现：函数返回、图边、发言者选择。 |
+| 共享状态（Shared state） | “记忆”/“上下文” | 多智能体系统唯一有状态的部分，即消息池或黑板。 |
+| 编排者（Orchestrator） | “协调者” | 决定谁接着运行的一方：静态图、LLM 选择器、交接驱动或队列驱动。 |
+| 原语（Primitive） | “抽象” | 每个框架参数化的四个维度之一，不是框架特性。 |
+| 消息池（Message pool） | “共享聊天历史” | 保存完整历史的共享状态，易理解但扩展性差。 |
+| 投影状态（Projected state） | “限定范围的视图” | 共享状态中面向特定角色的视图。可扩展，需要模式设计。 |
+| 发言者选择（Speaker selection） | “谁接着说” | 由函数（通常为 LLM）从群组中选出下一智能体的编排模式。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [OpenAI cookbook: Orchestrating Agents — Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents) l'articulation la plus claire de l'orchestration guidée par la main
-- [AutoGen stable docs](https://microsoft.github.io/autogen/stable/) GroupChat + sélection de conférenciers est la référence pour l'orchestration sélectionnée par le LLM
-- [LangGraph workflows and agents](https://docs.langchain.com/oss/python/langgraph/workflows-agents) Orchestration du bord du graphique et état partagé basé sur un réducteur
-- [CrewAI introduction](https://docs.crewai.com/en/introduction) agents de rôle-objectif-histoire de fond, processus séquentiels / hiérarchiques
-- [AG2 (community AutoGen continuation)](https://github.com/ag2ai/ag2) la ligne AutoGen v0.2 en direct après que Microsoft ait mis v0.4 en maintenance
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents — Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents): Exposé le plus clair sur la mise en relation
+- [AutoGen 稳定版文档（AutoGen stable docs）](https://microsoft.github.io/autogen/stable/):GroupChat + 发言人选择是 LLM 选择式编排的参考
+- [LangGraph 工作流与智能体（LangGraph workflows and agents）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): Le tableau de bord et l'état de partage du routeur basé sur le routeur
+- [CrewAI 简介（CrewAI introduction）](https://docs.crewai.com/en/introduction): rôle, objectif, contexte, histoire, processus
+- [AG2，社区延续的 AutoGen（community AutoGen continuation）](https://github.com/ag2ai/ag2)Microsoft va transférer la version 0.4 dans la gamme de générations AutoGen v0.2 qui est toujours active après la maintenance

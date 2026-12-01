@@ -1,156 +1,157 @@
-# Optimisation des effectifs de l'équipe pour les LLM (PSO, ACO)
+# 面向 LLM 的群体优化(Swarm Optimisation pour les LLM,PSO、ACO)
 
-> L'optimisation bio-inspirée fait un retour à la maîtrise de la loi. **LMPSO**(arXiv:2504.09247) utilise PSO où la vitesse de chaque particule est un prompt et le LLM génère le candidat suivant; fonctionne bien sur les sorties de séquences structurées (expressions mathématiques, programmes). **Model Swarms**(arXiv:2410.11163) traite chaque expert LLM comme une particule PSO sur un modèle-poids variété et rapports **13.3% average gain**plus de 12 lignes de base sur 9 ensembles de données avec seulement 200 instances. **SwarmPrompt**(ICAART 2025) hybride PSO + Grey Wolf pour une optimisation rapide. **AMRO-S**(arXiv:2603.12933) est un spécialiste des phéromones inspiré par l'ACO pour le parcours LLM multi-agent  **4.7x speedup**Cette leçon met en œuvre le PSO sur l'espace paramétrique rapide et le ACO sur l'itinérance des agents, mesure pourquoi ces algorithmes classiques correspondent à l'ère du LLM et quand ils ne le font pas.
+> Le retour à la maîtrise de la loi.**LMPSO**(arXiv:2504.09247) utilise le PSO, pour indiquer la vitesse de chaque particule comme indiqué, par LLM 生成下一个候选人; il est adapté à la production de séquences structurées ([[expression mathématique]], procédé) ]]**Model Swarms**(arXiv:2410.11163) sera obtenu par chaque LLM 专家 en utilisant seulement 200 exemples, sur 9 ensembles de données par rapport à 12 bases de données.**平均 13.3% 的提升**Il y a une autre.**SwarmPrompt**(ICAART 2025) Mélange de l'OPPS et de l'algorithme de grêle**AMRO-S**(arXiv:2603.12933) détenir un mécanisme spécialisé en matière de formation professionnelle de l'ACO, pour le MLL de plusieurs entreprises intelligentes, obtenir**4.7 倍加速**、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、 、     、 、   、                                                                                                                                                                      
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 14 (Consensus and BFT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
+**Time:** ~75 分钟
 
-## Problème
+## 问题(Problem)
 
-Vous avez un prompt qui marque 62% sur votre évaluation de tâche. Vous voulez l'améliorer. Le mouvement naïf est le tweaking manuel sans gradient, qui évolue mal. L'apprentissage du renforcement a besoin de signaux de récompense et de déploiements suffisants pour s'entraîner. Backprop à travers les prompt n'est pas vraiment possible  le prompt est une chaîne discrète, pas un paramètre différenciable.
+Votre suggestion a obtenu un score de 62% dans l'évaluation des tâches, vous souhaitez l'améliorer. La pratique la plus simple est la modulation manuelle sans degré, mais son élargissement est très faible.
 
-L'optimisation classique bio-inspirée  PSO pour les espaces de recherche continus, ACO pour la sélection de chemin  a été conçue exactement pour ce régime: sans gradient, basé sur la population, bon marché par évaluation.
+L'optimisation classique, comprenant les OPS et les ACO dans le domaine de la recherche continue, est conçue pour ce type de situation: sans gradient, basé sur le groupe, avec un coût d'évaluation faible.
 
-Les mêmes schémas s'appliquent au routage des agents dans les systèmes multi-agents. Un phéromone de type ACO enregistre la piste de l'agent qui a travaillé le mieux sur quel type de tâche, permet au routeur d'exploiter la piste et décompose les phéromones afin que les routes puissent être redécouvertes.
+Le même modèle s'applique également aux systèmes intelligents dans les systèmes multi-intelligents.
 
-## Concept
+## 概念(Concept)
 
-### Récupération de l'OPS (Kennedy & Eberhart 1995)
+### Le Conseil européen a adopté une directive sur les droits de l'homme en 1995 et a adopté une directive sur les droits de l'homme en 1995.
 
-Optimisation de l'accumulation de particules: population de particules dans un espace de recherche continu.`x_i`et la vitesse `v_i`- Chaque itération:
+粒子群优化(Particle Swarm Optimisation):连续搜索空间中的粒子群──每个粒子具有位置 `x_i`et la vitesse `v_i`Pour chaque génération:
 
 ```
 v_i <- w * v_i + c1 * r1 * (p_best_i - x_i) + c2 * r2 * (g_best - x_i)
 x_i <- x_i + v_i
-evaluate fitness(x_i)
-update p_best_i if improved
-update g_best if global best
+评估 fitness(x_i)
+若有改善，更新 p_best_i
+若为全局最优，更新 g_best
 ```
 
-Où ?`p_best`est le meilleur de la particule,`g_best`est le meilleur de swarm, `w, c1, c2`sont l'inertie + les poids cognitifs + les poids sociaux, `r1, r2`sont des facteurs aléatoires.
+Parmi eux,`p_best`C'est la plus belle des particules.`g_best`C'est le meilleur de ce groupe,`w, c1, c2`La différence entre la connotation et le pouvoir social,`r1, r2`C'est une chose.
 
-### PSO sur les résultats de la LLM  LMPSO
+### L'OPS: LMPSO (PSO sur les résultats de la LLM)
 
-Le programme d'exécution de la vitesse est un programme de détection de la vitesse de détection de la vitesse. le programme d'exécution de la vitesse est un programme de détection de la vitesse de détection de la vitesse.
+arXiv:2504.09247 Va mettre en place une PSO adaptée à la production structurée de l'émission de la LM. La vitesse d'une telle augmentation est la même que la vitesse d'une telle augmentation.
 
-Cela fonctionne bien lorsque:
-- La sortie est structurée (perçable, évaluable).
-- La condition physique est automatique (expérience, évaluation arithmétique).
-- La population est petite (~10-30 particules) et les appels LLM totaux restent gérables.
+Les conditions suivantes sont bonnes:
+- 输出具有结构(可解析、可评估)
+- 适应度 (l'équilibre) 可自动计算 (l'équilibre) 运行测试、算术求值)
+- Les particules sont plus petites que les particules de la masse, et les particules sont plus petites que les particules de la masse.
 
-Il ne fonctionne pas bien lorsque la forme physique a besoin d'un examen humain  le coût de la réitération devient prohibitif.
+Lorsque l'adaptation nécessite une inspection artificielle, l'effet est mauvais, car les coûts de chaque génération deviennent difficiles à supporter.
 
 ### Des essaims modèles
 
-Le nombre de particules est de 12 lignes de base sur 9 ensembles de données, avec seulement 200 instances par itération.
+Le résultat du rapport: chaque génération utilise seulement 200 exemples, obtenant une augmentation moyenne de 13,3% par rapport aux 12 lignes de base dans 9 ensembles de données.
 
-L'idée clé est que les modèles experts de la LLM sont déjà proches dans un variété de paramètres partagés (poids d'adaptateur, delta de LoRA).
+关键洞见是:LLM 专家模型在共享参数流形 (POSO) 中本就彼此接近.
 
-### Récupération de l'ACO (Dorigo 1992)
+### ACO reconsidérant l'ACO, Dorigo, 1992)
 
-Optimisation de la colonie de fourmis: les fourmis traversent un graphique; chaque chemin a une trace de phéromones. Les fourmis déplacent les probabilités de poids par la force des phéromones. Les fourmis qui terminent la tâche déposent des phéromones proportionnellement à la qualité de la solution. Les phéromones se décomposent avec le temps.
+群优化(Ant Colony Optimisation): 遍历图, chaque chemin a un tracé d'information── de la probabilité de déplacement en fonction de la force de l'information 加权──完成任务的按解质量比例沉积信息素──信息素随时间衰减──
 
-### AMRO-S  ACO pour le routage des agents
+### AMRO-S: pour le routage des agents)
 
-Le phéromone est un phéromone qui renforce les routes qui produisent de bons résultats.
+ArXiv:2603.12933 ACO sera utilisé pour plusieurs routes intelligentes. Chaque type de tâche est un but, chaque corps intelligent est un chemin à choisir.
 
-- **Interpretable routing evidence.**La force des phéromones est un signal lisible par l'homme.
-- **Quality-gated asynchronous update.**Les phéromones ne se mettent à jour qu'après la réussite des contrôles de qualité, déconnectant les inférences de l'apprentissage.
-- **4.7x speedup**sur le point de référence de routage multi-agents.
+- **可解释的路由证据（Interpretable routing evidence）。**La force de l'information est un signal lisible par l'homme.
+- **质量门控异步更新（Quality-gated asynchronous update）。** seulement après avoir passé l'examen de qualité, la mise à jour de l'information sera considérée et apprise.
+- Dans le cadre de la réalisation de la stratégie**4.7 倍加速**Il y a une autre.
 
-La qualité est importante: sans elle, les agents rapides mais mal conçus accumulent des phéromones, et le système s'enferme sur de mauvaises voies.
+Le contrôle de la qualité est important: sans elle, la vitesse rapide mais la réponse erronée des êtres intelligents accumulent également des informations, ce qui fait que le système est bloqué sur de mauvais routes.
 
-### Quand utiliser le PSO / ACO pour les LLM
+### 何时将 PSO / ACO 用于 LLM(Quand utiliser PSO / ACO pour LLM)
 
-**Use PSO when:**
-- L'espace de recherche est continu ou des cartes à des paramètres continu (embeddings de prompt, poids LoRA, paramètres de génération numérique).
-- Le fitness est bon marché et automatique.
-- La population peut être petite (10-30).
+**以下情况使用 PSO：**
+- 搜索空间连续,或能映射为连续参数(提示嵌入、LoRA 权重、数值生成参数)
+- 适应度计算成本低且可自动完成──
+- Il y a aussi des gens qui ont des problèmes avec la musique.
 
-**Use ACO when:**
-- Vous avez un problème de routage ou de sélection de chemin.
-- Les décisions se renforcent au fil du temps (les mêmes types de tâches reviennent).
-- Vous avez besoin de preuves interprétables pour les décisions de routage.
+**以下情况使用 ACO：**
+- 问题涉及路由或路径选择──
+- 决策随时间强化 ()                                                                                                                                                                                                                                                          
+- 需要可解释的路由决策证据──
 
-**Do not use either when:**
-- La forme physique nécessite une révision humaine (trop coûteuse par itération).
-- L'espace de recherche est discrète et combinatoire de manière à ne pas être couvert par le PSO (utiliser des algorithmes génétiques à la place).
-- Les décisions en temps réel nécessitent une latence stricte (convergence PSO/ACO lentement par rapport aux heuristiques à passage unique).
+**以下情况两者都不要使用：**
+- La révision de la législation sur les droits de l'homme est un facteur important pour la révision de la législation sur les droits de l'homme.
+- 搜索空间 无法覆盖的形式呈现离散组合结构 (en anglais seulement)
+- Les décisions prises en temps réel sont très retards.
 
-### Pourquoi l'inspiration biologique gagne toujours
+### Pourquoi l'inspiration bio gagne toujours ?
 
-Les méthodes basées sur les gradients ont besoin de signaux différenciables. Les résultats du LLM et les décisions de routage ne sont pas trivialement différenciables.
+La méthode de formation à la gradience nécessite des signaux et des conseils.
 
-PSO et ACO n'ont besoin que d'une fonction d'évaluation. Si vous pouvez marquer une sortie de candidat ou une décision de routage, vous pouvez optimiser l'espace. Cela rend la barre d'applicabilité beaucoup plus faible.
+PSO et ACO n'ont besoin que d'un évaluateur (évaluateur) fonctionnelle.
 
-### Limits pratiques
+### 实际限制 (limites pratiques)
 
-- **Population budget.**N particules × T itérations × coût par éval. Pour les évaluations LLM à ~$0.02 / call, a 20-particle PSO running 50 iterations costs ~$20 - Planifiez en conséquence.
-- **Exploration vs exploitation.**Le taux de décomposition des phéromones et l'inertie de l'OPS se décompensent; décomposition trop rapide → oubli de solutions; trop lent → collé à l'optima locale précoce.
-- **Catastrophic drift.**Les deux algorithmes peuvent converger et ensuite diverger si le paysage de la condition physique change (nouvelle distribution de données).
+- **群体预算（Population budget）。**N 个粒子 × T 次代 × 单次评估成本――若 LLM 评估约为每次调用 $0.02，20 个粒子的 PSO 运行 50 次迭代约花费 $20 ◊ devrait être prévu
+- **探索与利用（Exploration vs exploitation）。**Le taux de déclin des informations et l'habitude de l'OPS sont liés au poids; le déclin des informations est rapidement oublié, le déclin des informations est lentement en phase précoce.
+- **灾难性漂移（Catastrophic drift）。**Si l'adaptation au changement de la situation (la nouvelle distribution des données) est possible, deux types d'algorithmes peuvent être utilisés pour contrôler la stabilité de la meilleure adaptation.
 
 ```figure
 swarm-stigmergy
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-`code/main.py`les implémentations:
+`code/main.py`实现:
 
-- `LMPSO` PSO sur les paramètres numériques de prompt (température, poids top_k). La "génération LLM" de chaque particule est simulée comme une fonction de conditionnement scriptée.
-- `AMRO_S` Routage à la mode ACO. 3 agents, 4 types de tâches, matrice phéromone, 100 tâches routées.
-- Comparaison: routage aléatoire par rapport au routage ACO sur le même flux de tâches. Mesure la qualité et la latence.
+- `LMPSO`Le nombre de particules de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément
+- `AMRO_S`:ACO 风格路由──3 个智能体、4 种任务类型、信息素矩阵、100 个路由任务──打印随时间变化的(task_type → 智能体选择) répartition, démonstration de la formation de trajectoires──
+- Comparaison: par rapport à des routes aléatoires et des routes ACO sur le même flux de tâches, la qualité et le retard de mesure.
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Résultats attendus:
-- LMPSO: g_best fitness s'améliore de façon aléatoire à presque optimale sur 30 itérations.
-- AMRO-S: la table des phéromones se stabilise sur le bon agent par type de tâche; le routage ACO bat au hasard de ~ 30 à 40% sur la qualité et réduit également la latence (moins de retries).
+预期输出:
+- LMPSO:g_best 适应度在30次代中 de niveau de l'éventuel à celui de la meilleure.
+- AMRO-S: le taux de la qualité de l'information est stable à la qualité de chaque classe de tâches; la qualité du chemin de l'ACO est de 30 à 40% plus élevée que celle du chemin de l'accueil, et la latence est également plus faible.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-`outputs/skill-swarm-optimizer.md`aide à choisir entre les algorithmes génétiques, les algorithmes de PSO et les optimisateurs basés sur les gradients pour les problèmes d'optimisation de l'agent.
+`outputs/skill-swarm-optimizer.md` aider à choisir des systèmes d'optimisation de l'esprit ou des algorithmes génétiques ou des systèmes d'optimisation basés sur la échelle 
 
-## La faire partir
+## 交付上线(Viaillez le faire)
 
-- **Start small.**10 à 20 particules, 20 à 50 itérations.
-- **Log pheromones or g_best per iteration.**Débarrasser les optimisateurs sans trace est douloureux.
-- **Quality-gate updates.**Surtout pour le routage ACO: les agents rapides et mal conçus ne doivent pas accumuler de phéromone.
-- **Reset decay on distribution shift.**Lorsque la distribution de votre évaluation change, les phéromones vieillissants sont stériles; réinitialisez ou doublons temporairement le taux de décomposition.
-- **Cap the per-iteration cost.**Émettez une métrique de coût par itération. PSO qui coûte 500 $ / itération et gagne 0,5% n'est pas expédible.
+- **从小规模开始（Start small）。**10 20 粒子,20 50 代―― seulement la courbe de réception montre clairement le bénéfice et l'échelle de réception est de plus en plus grande――
+- **逐次迭代记录信息素或 g_best（Log pheromones or g_best per iteration）。**Il n'y a pas de tracé, il est difficile de trouver un bon moyen de faire des efforts.
+- **对更新施加质量门控（Quality-gate updates）。**En particulier, le système d'information doit accumuler des informations.
+- **分布变化时重设衰减（Reset decay on distribution shift）。** évaluer la répartition après changement, les informations vieilles seront périmées; les réinstaller, ou temporairement doubler le taux de déclin.
+- **限制单次迭代成本（Cap the per-iteration cost）。**输出每次代成本指标──每次代花费$500──只有提升0.5% de PSO 无法交付──
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Observez la convergence de l'OMPSO. La taille de la population varie 5, 10, 20, 50.
-2. La fonction de fitness est modifiée après l'itération 30.`p_best`- Je peux vous aider ?
-3. Ajouter une passerelle de qualité à AMRO-S: dépôt de phéromone uniquement sur les courses avec un score d'évaluation > 0,7. Comment cela change-t-il la convergence par rapport à la version non-gérée?
-4. Lire LMPSO (arXiv:2504.09247). Mettez la "vitesse comme une demande" du papier à votre vitesse numérique.
-5. Lisez AMRO-S (arXiv:2603.12933). Implémenter le " chemin rapide d'inférence " déconnecté avec la mise à jour phéromonique asynchrone. Comment cela change-t-il la latence du système sous charge soutenue ?
+1. 运行  référencement`code/main.py`, observe LMPSO 收──将群体大小设为5、10、20、50──, après avoir atteint une grande échelle, les gains du temps de réception tendent à s'accroître ?
+2. 实现灾难性漂移实验: dans la première 30 fois代后改变适应度函数──PSO 适应有多多快?重置 `p_best`Est-ce que ça a été utile ?
+3. Pour AMRO-S augmenter la qualité des informations contrôlées: comment les informations reçues ont-elles changé par rapport à la version sans contrôle ?
+4. L'article est publié en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne en ligne
+5. 阅读 AMRO-S(arXiv:2603.12933)。实现解的推理快速路径,异步更新信息素──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PSO | "Particle Swarm Optimization" | Kennedy-Eberhart 1995. Population-based gradient-free optimizer. |
-| ACO | "Ant Colony Optimization" | Dorigo 1992. Path/route optimization via pheromone trails. |
-| LMPSO | "PSO with LLM generation" | arXiv:2504.09247. Velocity is a prompt; LLM produces candidates. |
-| Model Swarms | "PSO on expert weights" | arXiv:2410.11163. Gradient-free update on model parameter subspace. |
-| AMRO-S | "ACO for agent routing" | arXiv:2603.12933. Pheromone matrix over task-type × agent. |
-| p_best / g_best | "Personal / global best" | Per-particle and swarm-wide best solutions found so far. |
-| Pheromone | "Routing memory" | Strength on an edge; decays over time; deposits on quality. |
-| Quality-gated update | "Only learn from good runs" | Pheromone deposit conditioned on quality check. |
-| Catastrophic drift | "Distribution shift" | Fitness landscape changes; old p_best and pheromones become stale. |
+| 粒子群优化（PSO） | “Particle Swarm Optimization” | Kennedy 与 Eberhart，1995。基于群体的无梯度优化器。 |
+| 蚁群优化（ACO） | “Ant Colony Optimization” | Dorigo，1992。通过信息素轨迹优化路径或路由。 |
+| LMPSO | “结合 LLM 生成的 PSO” | arXiv:2504.09247。速度是提示；LLM 产生候选。 |
+| Model Swarms | “专家权重上的 PSO” | arXiv:2410.11163。在模型参数子空间执行无梯度更新。 |
+| AMRO-S | “用于智能体路由的 ACO” | arXiv:2603.12933。任务类型 × 智能体上的信息素矩阵。 |
+| p_best / g_best | “个体 / 全局最优” | 每个粒子及整个群体截至当前发现的最优解。 |
+| 信息素（Pheromone） | “路由记忆” | 边上的强度，随时间衰减，依据质量沉积。 |
+| 质量门控更新（Quality-gated update） | “只从良好运行中学习” | 以质量检查作为信息素沉积的条件。 |
+| 灾难性漂移（Catastrophic drift） | “分布变化” | 适应度景观改变；旧 p_best 和信息素过时。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Kennedy & Eberhart — Particle Swarm Optimization](https://ieeexplore.ieee.org/document/488968) le document de l'OPS de 1995
-- [Dorigo — Ant Colony Optimization](https://www.aco-metaheuristic.org/about.html) Fondations de l'ACO 1992
-- [LMPSO — Language Model Particle Swarm Optimization](https://arxiv.org/abs/2504.09247) OPS pour les résultats structurés de la LLM
-- [Model Swarms — gradient-free LLM expert optimization](https://arxiv.org/abs/2410.11163) PSO sur le sous-espace de poids de modèle
-- [AMRO-S — ant-colony multi-agent routing](https://arxiv.org/abs/2603.12933) routage à phéromone avec passerelle de qualité
+- [Kennedy 与 Eberhart：粒子群优化（Particle Swarm Optimization）](https://ieeexplore.ieee.org/document/488968)Le projet de loi de la Commission européenne sur les droits de l'homme
+- [Dorigo：蚁群优化（Ant Colony Optimization）](https://www.aco-metaheuristic.org/about.html)Le projet de loi sur les droits de l'homme
+- [LMPSO：语言模型粒子群优化（Language Model Particle Swarm Optimization）](https://arxiv.org/abs/2504.09247)Le projet de loi de l'Union européenne sur les droits de l'homme est en cours de réalisation.
+- [Model Swarms：无梯度 LLM 专家优化（gradient-free LLM expert optimization）](https://arxiv.org/abs/2410.11163)Le modèle de l'espace
+- [AMRO-S：蚁群多智能体路由（ant-colony multi-agent routing）](https://arxiv.org/abs/2603.12933)Le système de communication est un système de communication de données.

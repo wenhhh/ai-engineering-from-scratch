@@ -1,44 +1,44 @@
-# Sélection de chat et de conférenciers
+# 群聊与发言者选择(Chats de groupe et sélection de conférenciers)
 
-> L'orchestration de la conversation partagée met N agents dans une conversation; une fonction sélectrice (LLM, round-robin ou personnalisé) choisit qui parle ensuite. C'est l'archétype de la conversation multi-agents émergente  les agents ne connaissent pas leur rôle dans un graphique statique, ils réagissent simplement au pool partagé. AutoGen GroupChat et AG2 GroupChat sont les mises en œuvre de référence: la sémantique de GroupChat d'AutoGen v0.2 a été préservée dans la fourchette AG2; AutoGen v0.4 l'a réécrite comme un modèle d'acteur axé sur les événements. Microsoft a mis AutoGen en mode maintenance en février 2026 et l'a fusionné avec le Kernel sémantique dans le Microsoft Agent Framework (RC février 2026). Le GroupeChat primitif survit dans AG2 et Microsoft Agent Framework  apprendre une fois, l'utiliser partout.
+> C'est le modèle de dialogue multi-intelligents qui est en plein essor: le corps intelligent ne sait pas se tenir dans un tableau statique, il ne répond qu'à un bloc de partage. AutoGen GroupChat et AG2 GroupChat sont des références pour la réalisation: AG2 Branch a conservé le GroupeChat de AutoGen v0.2 en termes de langage, AutoGen v0.4 est réécrit comme un modèle d'action d'événement (actrice) ￼￼Microsoft a transféré AutoGen en mode maintenance en février 2026, et a rejoint le Kernel sémantique ￼Monté Microsoft et les agents du cadre de travail de l'agence de Microsoft RC en février 2026.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## Problème
+## 问题(Problem)
 
-Les graphiques statiques (LangGraph) sont excellents lorsque le flux de travail est connu. Les vraies conversations ne sont pas statiques: parfois le codeur demande au critique, parfois au chercheur, parfois à l'écrivain. Le codage dur de chaque dépôt possible produit une explosion de bord. Vous voulez * agents réagissant à un pool partagé*, avec une fonction décidant qui parle ensuite.
+工作流已知时,静态图 (图片) 长图) 很适合──但真实对话不是静态:编辑员有时问评审员,有时问研究员,有时问写作者──硬编码所有可能交往会导致边数爆炸──你需要*智能体对共享池作出反应*,由某函数决定谁接着说──
 
-C'est exactement ce que fait AutoGen GroupChat.
+C'est le rôle de AutoGen GroupChat.
 
-## Concept
+## 概念(Concept)
 
 ### La forme
 
 ```
-              ┌─── shared pool ────┐
+              ┌─── 共享消息池 ─────┐
               │   m1  m2  m3  ...  │
               └─────────┬──────────┘
-                        │ (everyone reads all)
-      ┌───────┬─────────┼─────────┬───────┐
-      ▼       ▼         ▼         ▼       ▼
-    Agent A  Agent B  Agent C  Agent D  Selector
-                                           │
-                                           ▼
-                                  "next speaker = C"
+                        │（所有人读取全部消息）
+      ┌─────────┬───────┼─────────┬─────────┐
+      ▼         ▼       ▼         ▼         ▼
+   智能体 A  智能体 B 智能体 C  智能体 D  选择器
+                                             │
+                                             ▼
+                                     “下一发言者 = C”
 ```
 
-Chaque agent voit chaque message, une fonction de sélection est invoquée à chaque tour pour choisir qui parle ensuite.
+Chaque corps intelligent voit tout le message. Chaque tour de la fonction de choix, décide le dernier éditeur.
 
-### Les trois saveurs sélectionnantes
+### 三种选择器(Les trois saveurs sélectionnantes)
 
-**Round-robin.**Cycle fixe. déterministe. Équelle linéairement en N mais ignore le contexte  un codeur obtient le tour même lorsque le sujet est une revue juridique.
+**轮询（Round-robin）。** Fixed cycle、 determination── avec N 线性扩展, mais ignorer sur le texte suivant: même si on discute de l'évaluation juridique, on se tourne vers le rédacteur en chef──
 
-**LLM-selected.**Un appel à un LLM qui lit le pool récent et renvoie le meilleur intervenant suivant. Context-conscient mais lent: à chaque tour ajoute un appel à un LLM. Autogénération par défaut.
+**LLM 选择（LLM-selected）。**调用 LLM 读取近期消息池,返回最适合的下一位发言人──感知上下文但慢,每轮多次 LLM 调用──这是AutoGen's默认方式──
 
-**Custom.**Une fonction Python avec la logique que vous voulez. Typique: LLM sélectionné avec des règles de retour (par exemple, "donner toujours le vérificateur le tour après le codeur").
+**自定义（Custom）。**按需编写Python 函数──常见做法是LLM 选择加底规则,如编码者后总让验证者发言──
 
 ### L'API de l'agent conversiblement
 
@@ -52,98 +52,99 @@ chat = GroupChat(agents=[coder, reviewer, tester], messages=[])
 manager = GroupChatManager(groupchat=chat, llm_config={...})
 ```
 
-`GroupChatManager`Quand un agent termine un tour, le gestionnaire appelle le sélecteur, qui renvoie le prochain agent.
+`GroupChatManager`持有选择机──智能体完成一轮后,管理器调用选择机返回下一个智能体,循环直至终止条件成立──
 
-### Résolution
+### - Je suis en train de vous dire.
 
-Trois modèles communs:
+3 modes habituels:
 
-- **Max rounds.**Une boucle dure sur les virages totaux.
-- **"TERMINATE" token.**Les agents peuvent envoyer un message de sentinelle; le gestionnaire s'arrête quand il apparaît.
-- **Goal-reached check.**Un vérificateur léger passe à chaque tour et arrête la conversation.
+- **最大轮数。**Le nombre de roues est limité.
+- **“TERMINATE”词元。**Le gestionnaire voit le poste.
+- **目标达成检查。**Chaque tour de la course est terminé.
 
-### Lignée: forcs et fusions
+### 谱系:分支与合并(Ligne: fourches et fusions)
 
-Au début de 2025, Microsoft a commencé une réécriture majeure d'AutoGen (v0.4) autour d'un modèle d'acteur axé sur les événements.
+Au début de 2025, Microsoft a commencé à réécrire de manière significative AutoGen (v0.4) ⋅ communauté GroupChat de l'AutoGen v0.2 语义分支为 AG2, en conservant les API déjà intégrées des utilisateurs précoces ⋅
 
-En février 2026, Microsoft a annoncé que AutoGen passerait au mode maintenance, avec le modèle d'acteur axé sur les événements fusionnant dans **Microsoft Agent Framework**Le concept de GroupChat survit dans les deux pistes; les détails de mise en œuvre diffèrent. AG2 est le code préféré en amont pour le code compatible v0.2.
+En février 2026, Microsoft a annoncé que AutoGen est en train de se développer.**Microsoft Agent Framework**Le concept de GroupeChat est conservé dans les deux directions, mais il est possible de réaliser des détails différents.
 
-### Quand le groupe chat est adapté
+### GroupeChat 何時适合(Quand le GroupeChat est adapté)
 
-- **Emergent conversations.**Vous ne voulez pas pré-cabeler chaque haut-parleur possible.
-- **Role-mixing tasks.**Le codeur demande au chercheur, le chercheur demande à l'archiviste, l'archiviste demande au codeur de retour.
-- **Exploratory problem-solving.**Pensez à la réunion de la tempête, pas à la ligne d'assemblage.
+- **涌现式对话。**Je ne veux pas être connecté à tous les autres.
+- **角色混合任务。**Les éditeurs interrogent les chercheurs, les chercheurs interrogent les archivistes, les archivistes interrogent les éditeurs, le processus n'est pas orienté vers l'involontaire.
+- **探索式解题。**Il est aussi un peu comme la tempête.
 
-### Quand il échoue
+### 何时失败 (Quand elle échoue)
 
-- **Strict determinism.**Le sélecteur de la licence peut être incohérent, le même prompt, des coups différents, des intervenants différents.
-- **Sycophancy cascades.**Les agents se déposent à qui parle le plus en confiance.
-- **Context bloat.**Chaque agent lit chaque message; après 10 tours, le contexte est énorme.
-- **Hot speakers.**Un agent domine la conversation parce que le sélecteur favorise ses spécialités.
+- **严格确定性。**LLM 选择器可能不一致, les mêmes提示词在不同运行中选出不同发言人──
+- **迎合级联（Sycophancy cascade）。**Le plus confiant des éditeurs, il faut leur donner des conseils.
+- **上下文膨胀（Context bloat）。**Chaque corps intelligent lise toutes les informations, 10 roues, 15 sections, avec des projections, limiter les images.
+- **热点发言者（Hot speakers）。**Le choix de l'équipe de choix est un processus de communication qui entraîne un échange de mots.
 
-### Chat de groupe contre superviseur
+### 群聊与监督者 (en groupe avec le superviseur)
 
-Les mêmes primitifs, différents par défaut:
+Comme dans le texte original, différentes paramètres:
 
-- Un agent planifie et d'autres exécutent.
-- Chat de groupe: tous les agents sont des pairs; le sélecteur est une fonction sur le pool partagé.
+- 监督者:一个智能体规划,其他执行――选择器就是一个智能体规划者应做什么──
+- 群聊: Tous les êtres intelligents, les sélectionneurs sont des fonctions du groupe commun.
 
-Les deux utilisent les quatre primitives de la leçon 04. Les discussions de groupe par défaut à l'orchestration sélectionnée par le LLM et à l'état partagé complet.
+Les deux utilisent le 4e langage du cours.
 
 ```figure
 swarm-speaker
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il est possible de mettre en œuvre un groupechat à partir de zéro dans stdlib.`TERMINATE`Je vous en prie.
+`code/main.py`Il est également possible de choisir les différents types de programmes de formation en ligne, en utilisant les critères de base de la mise en œuvre de Groupe Chat.`TERMINATE`Je suis en train de vous dire:
 
-La démo imprime la transcription de la conversation plus la trace de décision du sélecteur pour les deux variantes.
+演示印两种变体的对话记录和选择器决策轨迹──
 
-Je vais courir .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`outputs/skill-groupchat-selector.md`configure un sélecteur GroupChat pour une tâche donnée  round-robin vs LLM-selected vs custom, et quelles entrées sélecteur (messages récents, spécialités d'agent, compteurs de tour) utiliser.
+`outputs/skill-groupchat-selector.md`Pour déterminer la configuration des tâches GroupChat 选择器:轮询、LLM 选择或自定义,以及使用哪些输入(近期消息、智能体专长、发言轮数)
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Liste de contrôle:
+检查清单:
 
-- **Max rounds cap.**Toujours. 10 à 20 pour les tâches typiques.
-- **Speaker-balance metric.**Tournées de piste par agent; alerte lorsque le déséquilibre dépasse un seuil.
-- **Termination token.** `TERMINATE`ou un agent de vérification dédié.
-- **Projection or scoped memory.**Après ~ 10 messages, envisagez de donner à chaque agent seulement une vue à portée de main pour éviter le gonflement de contexte.
-- **Selector logging.**Pour les variantes sélectionnées par LLM, enregistrer à la fois l'entrée du sélecteur et son choix.
+- **最大轮数上限。**始终设置, tâche typique de 10-20 rounds
+- **发言均衡指标。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- **终止词元。** `TERMINATE`Ou un test spécial intelligent.
+- **投影或限域记忆。**Après environ 10 minutes, ne considérez que les images limitées de chaque organe intelligent, pour éviter l'inflation de la liste ci-dessus.
+- **选择器日志。**LLM 选择式变体同时记录输入与选择, sinon ne peut être modifié.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Comparer la conversation sous round-robin vs LLM-selectionné.
-2. Ajoutez une règle de "maximum parle par agent" dans le sélecteur.
-3. Mettre en œuvre une fin d'essai atteinte: arrêter lorsque l'examen est "approuvé".
-4. Lisez les documents stables d' AutoGen sur le GroupeChat (https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html                                            `GroupChatManager`- Je suis désolé .
-5. Lire le rapport AG2 (https://github.com/ag2ai/ag2) et comparer sa version v0.2 de GroupChat à la version v0.4 basée sur des événements.
+1. 运行  référencement`code/main.py`Les questions de formation et de formation en droit sont-elles les principales ?
+2. Dans le sélectionneur, ajoutez à chaque ordinateur le plus grand nombre de fois de parole, observez l'impact sur les enregistrements de conversation.
+3.  réaliser l'objectif de finalisation: le réviseur retourne à l'approuvé l'arrêt .
+4. 阅读 AutoGen 稳定版 GroupeChat 文档(https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html），指出 `GroupChatManager`默认选择器──
+5. 阅读 AG2 仓库(https://github.com/ag2ai/ag2），比较V0.2 GroupChat 和 v0.4 事件驱动版──v0.4 增加了哪种具体性质(吞吐量、容错、可组合性?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GroupChat | "Agents in one chat room" | Shared message pool + selector function. AutoGen / AG2 primitive. |
-| Speaker selection | "Who talks next" | The function that picks the next agent. Round-robin, LLM-selected, or custom. |
-| GroupChatManager | "The meeting host" | AutoGen component that owns the selector and loops over turns. |
-| ConversableAgent | "The base agent" | AutoGen base class; an agent that can send and receive messages. |
-| Termination token | "The 'stop' word" | Sentinel string (usually `TERMINATE`) that ends the chat. |
-| Hot speaker | "One agent dominates" | Failure mode where the selector keeps picking the same agent. |
-| Context bloat | "Pool grows unbounded" | Each agent reads every prior message; context grows with turns. |
-| Projection | "Scoped view" | Role-specific view into the shared pool to prevent context bloat. |
+| 群聊（GroupChat） | “智能体同处聊天室” | 共享消息池 + 选择函数，AutoGen / AG2 原语。 |
+| 发言者选择（Speaker selection） | “谁接着说” | 选择下个智能体的函数，轮询、LLM 选择或自定义。 |
+| GroupChatManager | “会议主持人” | 持有选择器并循环轮次的 AutoGen 组件。 |
+| ConversableAgent | “基础智能体” | AutoGen 基类，可发送和接收消息的智能体。 |
+| 终止词元（Termination token） | “‘停止’词” | 结束聊天的哨兵字符串，通常为 `TERMINATE`。 |
+| 热点发言者（Hot speaker） | “一个智能体主导” | 选择器反复选择同一智能体的故障模式。 |
+| 上下文膨胀（Context bloat） | “池无限增长” | 每个智能体读取所有历史消息，上下文随轮次增长。 |
+| 投影（Projection） | “限域视图” | 共享池面向特定角色的视图，防止上下文膨胀。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [AutoGen group chat docs](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html) la mise en œuvre de référence
-- [AG2 repo](https://github.com/ag2ai/ag2) communauté AutoGen v0.2 continuation
-- [Microsoft Agent Framework docs](https://learn.microsoft.com/en-us/agent-framework/) le successeur fusionné, RC février 2026
-- [AutoGen v0.4 release notes](https://microsoft.github.io/autogen/stable/) Récris détails du modèle d'acteur axé sur l'événement
+- [AutoGen 群聊文档（group chat docs）](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/group-chat.html): pour réaliser
+- [AG2 仓库（AG2 repo）](https://github.com/ag2ai/ag2): communauté prolongée de AutoGen v0.2
+- [Microsoft Agent Framework 文档（docs）](https://learn.microsoft.com/en-us/agent-framework/): Rédacteur en chef, 2026
+- [AutoGen v0.4 发布说明（release notes）](https://microsoft.github.io/autogen/stable/): événement motivateur
