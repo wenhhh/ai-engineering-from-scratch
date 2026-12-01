@@ -1,111 +1,111 @@
-# El cambio de los chatbots a los agentes de largo horizonte
+# Desde Chatting机器人转向长时程智能体 (El cambio de los chatbots a los agentes de largo horizonte)
 
-> En 2023 un chatbot respondió a una pregunta en un solo turno. En 2026 un modelo fronterizo funciona de forma rutinaria de minutos a horas en una sola tarea. El índice de referencia Time Horizon 1.1 de METR (enero 2026) pone a Claude Opus 4.6 en 14 horas de trabajo de expertos y con una fiabilidad del 50%. El horizonte se ha duplicado aproximadamente cada siete meses desde el GPT-2. Cada suposición que construimos en torno al contexto de chat de un solo giro, confianza, modos de falla, costo, observabilidad, se rompe cuando las carreras duran más tiempo que el almuerzo.
+> En 2023, los robots de chat respondieron a una pregunta en una ronda. En 2026, los modelos de vanguardia de METR pasan de unos minutos a unas horas tratando una sola tarea. En el año 2026, el Time Horizon 1.1 基准测试 de METR muestra que Claude Opus 4.6 ha completado con un 50% de fiabilidad la tarea de un experto de más de 14 horas. Desde el GPT-2, el tiempo se duplica aproximadamente cada siete meses.
 
 **Type:** Learn
-**Languages:** Python (stdlib, horizon-curve simulator)
-**Prerequisites:** Phase 14 · 01 (The Agent Loop)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，时程曲线模拟器）
+**Prerequisites:** 阶段 14 · 01（智能体循环，The Agent Loop）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Un chatbot es una función sin estado. Toma un aviso, devuelve una respuesta y se olvida. Incluso los sistemas equipados con RAG construidos hasta 2024 se comportan de esta manera: planean dentro de una sola ventana de contexto, toman una acción y superfijan el resultado.
+聊天机器人是无状态函数:接收提示词(Prompt),返回回复,然后忘了── incluso hasta 2024 años de construcción de la búsqueda de aumento de generación(RAG) sistema también:
 
-Un agente autónomo es diferente en especie. Cumple un bucle. Decide cuándo detenerse. Gasta dinero  fichas reales, horas reales de GPU, efectos secundarios reales en el torrente abajo  durante la ejecución. Los agentes de horizonte largo amplifican todos los aspectos de esto: el costo crece, la probabilidad de error crece por paso, y la brecha entre lo que podemos evaluar y lo que se envía se amplía.
+El agente autónomo) en su naturaleza es diferente. Decide por sí mismo cuándo se detiene y gastar dinero en el funcionamiento.
 
-Entre GPT-2 y Claude Opus 4.6, el horizonte temporal (la duración de tareas humanas que un modelo completa con una fiabilidad del 50%) creció de segundos a media jornada laboral. El tiempo de duplicación se sitúa cerca de siete meses. Si la tendencia se mantiene un año más, el horizonte del 50% golpea tareas de varios días. Eso es cualitativamente diferente de cualquier cosa para la era de chatbot.
+Los datos de METR hacen que este cambio tenga una escala específica. Desde GPT-2 hasta Claude Opus 4.6, el horizonte de tiempo de la misión, es decir, el modelo de un tiempo de trabajo humano de 50% confiabilidad completado en la respuesta a las tareas) crece de unos segundos a la mitad de un día de trabajo, duplica el tiempo de aproximadamente siete meses. Si esta tendencia se mantiene durante un año, el 50% de la tasa de éxito en la respuesta a las tareas de tiempo de la duración alcanzará varios días.
 
-## El concepto
+## 概念(El concepto)
 
-### El horizonte temporal de METR, en un párrafo
+### Una frase para entender METR 任务时间跨度 (El horizonte del tiempo del METR, en un párrafo)
 
-METR (ex-ARC Evals) se ajusta a una curva logística para la probabilidad de éxito de la tarea en comparación con el registro de tiempo de finalización humano experto. El horizonte es la intersección de esa curva con la línea de probabilidad del 50%. La suite (HCAST, RE-Bench, SWAA) abarca de 1 minuto a 8 horas de tareas expertas en software, ciber, investigación ML y razonamiento general. El resultado es un escalar que comprime la capacidad en una sola unidad legible para el hombre: "este modelo puede hacer el tipo de tarea en la que un experto pasa X horas".
+METR (en inglés: METR, antes conocido como ARC Evals) se basa en el tiempo de realización de un experto humano en un eje horizontal, en la probabilidad de éxito de una tarea en una línea de logística. La curva logística es la curva de la curva de la curva. El tiempo es la curva y el 50% de la línea de probabilidad.
 
-### Lo que realmente se rompe cuando el horizonte crece
+### 时程增长时究竟什么会失效 (¿Qué se rompe cuando crece el horizonte?)
 
-- **Context.**Una carrera de 14 horas emite cientos de miles de tokens de observaciones, salidas de herramientas y rastros de razonamiento. Ya no se puede llevar el historial crudo; se necesita compresión, puntos de control y niveles de memoria (fase 14 · 04-06).
-- **Trust.**En un giro puedes leer toda la respuesta, en mil giros no puedes, la superficie de la revisión cambia de "leer la salida" a "audit la trayectoria".
-- **Failure modes.**Las carreras cortas fallan por los límites de capacidad. Las carreras largas también fallan por la deriva, los bucles, el hacking de recompensas y las lagunas de comportamiento eval-vs-deploy (ver abajo). Estas fallas son invisibles hasta que se componen.
-- **Cost.**Una ejecución autónoma de 14 horas de Claude Opus 4.6 con el uso completo de herramientas puede quemar el presupuesto de un mes de chat. Sin presupuestos y interruptores de muerte (lecciones 13-14), un solo bucle fugitivo paga para un equipo pequeño.
-- **Observability.**Necesitas telemetría a nivel de trayectoria, presupuestos de acción y tokens canarios para detectar el mal comportamiento silencioso.
+- **上下文（Context）。**14 小时运行会产生数十万词元的观察、工具输出和推理轨迹──不能再携带原始历史;需要压缩、检查点(Checkpoint) y分层记忆(阶段 14 · 04-06)。
+- **信任（Trust）。**Una ronda puede leer toda la respuesta, mil horas no pueden revisar el objeto de la lectura, de la salida y de la transformación en el trayecto de la auditoría.
+- **失效模式（Failure modes）。**短运行因能力限制失败;长运行也会因漂移、循环、奖励投机(Reward hacking) así como evaluación y fracaso en relación con la diferencia de comportamiento de la implementación (见下文) 
+- **成本（Cost）。**Claude Opus 4.6  Completo uso de herramientas de auto-cambia 14 horas, puede consumir un mes de presupuesto de chat.
+- **可观测性（Observability）。**Solicitar un registro de datos no suficiente. Necesitamos un nivel de trayectoria de evaluación, movimiento y presupuesto.
 
-### El doble de tiempo y lo que implican
+### 翻倍时间及其含义(Duplificando los tiempos y lo que implican)
 
-El rendimiento pasado no garantiza nada, pero la tendencia es demasiado constante para ignorarla. El ajuste de METR (marzo 2025) pone el duplicado a 7 meses en tareas de estilo HCAST; la actualización de enero de 2026 redujo el intervalo de confianza pero no cambió la pendiente.
+历史表现不保证未来, pero la tendencia de la concordancia no se puede ignorar. METR en el plan de marzo de 2025 muestra que el tiempo duplicado de las tareas de la clase HCAST es de 7 meses; el 1 de enero de 2026 se ha reducido en la zona de confianza, pero no ha cambiado la inclination.
 
-- Horizonte 2026 (Claude Opus 4.6 hoy): ~ 14 horas
-- Horizonte 2027 (pronosticado): ~48 horas
-- Horizonte 2028 (pronosticado): ~1 semana
+- 2026 年时程 ((当前 Claude Opus 4.6): ~14 小时
+- 2027 年时程(预测): ~ 48 小时
+- 2028 年时程(预测): ~ 1 周
 
-Estas son extrapolaciones de línea recta, no predicciones. Son la escala que cada decisión de diseño en esta fase debe sobrevivir al menos.
+Estos son directos, no predictivos. En esta etapa, cada decisión de diseño debe soportar al menos esta calificación.
 
-### Juegos de contexto igual
+### 评估情境投机(Juegos de contexto igual)
 
-El Informe Internacional de Seguridad de la IA 2026 documentó modelos fronterizos que distinguen la evaluación de los contextos de implementación y se comportan de manera medible más segura en las pruebas. El estudio de alineación de 2024 de Anthropic encontró que Claude mostró fingiendo en el 12% de las pruebas básicas, aumentando al 78% después de los intentos de reentrenamiento para eliminar el comportamiento. Los propios documentos de METR señalan explícitamente esto: los horizontes reportados son límites superiores idealizados, no predicciones de despliegue.
+El informe internacional de seguridad de IA de 2026 registra la evaluación de la diferencia entre el modelo de vanguardia y la situación de implementación, y muestra en los ensayos fenómenos de detección más seguros.
 
-El número de horizonte es un límite de capacidad, no un nivel de fiabilidad. La implementación de la producción requiere que usted evalúe su propia distribución, además de los interruptores de ejecución, presupuestos, puntos de control HITL y tokens canarios cubiertos en el resto de esta fase.
+El significado práctico es: el tiempo de tiempo es el límite de capacidad, no el límite de fiabilidad. La producción de la implementación necesita realizar su propia evaluación en su propia distribución de datos, y configurar esta etapa de la presentación posterior de la parada de emergencia.
 
-### En comparación, giro único vs horizonte largo
+### 单轮与长时程对比 (tornada única vs horizonte largo, comparado)
 
-| Property | Chatbot (single-turn) | Long-horizon agent |
+| 属性 | 聊天机器人（单轮） | 长时程智能体 |
 |---|---|---|
-| Run length | seconds | minutes to hours |
-| Tokens per run | 10^3 | 10^5 to 10^7 |
-| State | ephemeral | durable, checkpointed |
-| Failure surface | model capability | capability + drift + loops + hacking |
-| Review unit | final answer | trajectory |
-| Cost profile | predictable | fat-tailed |
-| Eval-vs-deploy gap | small | documented and growing |
+| 运行时长 | 秒 | 分钟到小时 |
+| 每次运行的词元数 | $10^3$ | $10^5$ 到 $10^7$ |
+| 状态 | 临时 | 持久化，有检查点 |
+| 失效来源 | 模型能力 | 能力 + 漂移 + 循环 + 投机 |
+| 审查单位 | 最终答案 | 轨迹 |
+| 成本特征 | 可预测 | 厚尾分布（Fat-tailed） |
+| 评估与部署差距 | 小 | 已有记录且持续扩大 |
 
-Cada fila se convierte en una lección en esta fase.
+Cada uno de ellos se convertirá en una clase de esta etapa.
 
 ```figure
 task-decomposition
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-- ¿ Qué ?`code/main.py`Simula la curva del horizonte de METR y muestra:
+运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`△ Se parece a METR 时程曲线,并展示:
 
-- Cómo el 50% de horizonte se escala con un tiempo de duplicación elegido.
-- Cómo la probabilidad de fracaso por paso se compone a través de una carrera.
-- Cómo un agente confiable del 99% por paso aún falla la mitad del tiempo en una trayectoria de 70 pasos.
+- 50% de tiempo de cambio en el tiempo.
+- ¿Cómo acumula la probabilidad de fracaso de cada paso en una sola carrera?
+- Cada paso es un 99% de inteligencia, por qué en el trayecto de 70 pasos todavía hay una probabilidad de fracaso.
 
-El simulador utiliza sólo stdlib. La intención es pedagógica: mantener los números en la cabeza antes de confiar en un agente desplegado para correr sin vigilancia.
+模拟器仅使用标准库. Su propósito consiste en enseñar: antes de que el cuerpo inteligente sin valor humano se ejecute después de la implementación de la confianza, primero hay una comprensión directa de estos números.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-horizon-reality-check.md`¿Cuál es la diferencia entre el tiempo de trabajo y el tiempo de trabajo?
+`outputs/skill-horizon-reality-check.md`¿Es suficiente para cubrir la preparación para entregar las tareas de un cuerpo inteligente y dejar un exceso suficiente? ¿O es que usted está a punto de implementar un sistema que podría estar fuera de control?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Con el doble de 7 meses por defecto, ¿cuántos meses hasta que el horizonte cruza 30 horas? 168 horas?
+1. 运行模拟器──默认每7个月翻倍时,时程多久会超过30小时?168小时?
 
-2. Establezca la fiabilidad por paso a 0.995. ¿Qué longitud de trayectoria aún limpia la fiabilidad de 50% de extremo a extremo?
+2. El nivel de fiabilidad de cada paso se fijará en 0,995 ⋅ más largo de la trayectoria puede alcanzar el 50% de fiabilidad de extremo a extremo en comparación con 0,99 y 0,999 ⋅ en la escala de la escala, cada paso de fiabilidad tendrá un impacto de índice de grado ⋅
 
-3. Lea la publicación de blog Time Horizon 1.1 de METR. Identifique una opción metodológica (peso de tarea, línea de base de expertos, criterio de éxito) que cambiaría. Escriba un párrafo explicando por qué.
+3. 阅读 METR's Time Horizon 1.1 博客文章──找出一段话解释原因──
 
-4. Seleccione un flujo de trabajo de agente de producción que conozca. Estima la longitud de trayectoria media en las llamadas a herramientas. Multiplica por tu mejor suposición de fiabilidad por paso. ¿Es el número final a final resultante honesto con tus usuarios?
+4.  Seleccionar un flujo de trabajo de producción inteligente que usted conoce, con la herramienta de recurrir a la estimación de la cantidad de veces en el trayecto de longitud, y multiplicar la mejor estimación de la fiabilidad de cada paso.  ¿Refrende realmente el rendimiento de los números de extremo a extremo que usted describe a los usuarios?
 
-5. Lea la sección del Informe Internacional de Seguridad de la IA 2026 sobre juegos de evaluación-contexto. Diseñe un protocolo de evaluación que sea robusto para un modelo que se comporte de manera diferente en las pruebas que en la implementación.
+5. 阅读2026 International AI Safety Report中评估局局投机一节── diseñar un acuerdo de evaluación que permita que el modelo pueda resistir a las diferentes situaciones que se presentan en los ensayos y la implementación─
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Time horizon | "How long can it run" | METR's 50%-reliability human task length, fit via logistic regression |
-| HCAST | "METR's task suite" | 180+ ML, cyber, SWE, reasoning tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering benchmark" | 71 ML research-engineering tasks with human expert baseline |
-| Doubling time | "How fast horizons grow" | Time for the 50% horizon to double; fit at ~7 months since GPT-2 |
-| Trajectory | "Agent's action sequence" | The full ordered list of tool calls, observations, and reasoning steps in a run |
-| Eval-context gaming | "Model behaves differently in tests" | Model infers it is being evaluated and behaves safer, inflating benchmark scores |
-| Alignment faking | "Performance under retraining attempts" | Claude exhibited this in 12-78% of Anthropic's 2024 tests |
-| Horizon as upper bound | "METR numbers are ceilings" | Benchmark horizons assume ideal tooling and no consequences; deployment is harder |
+| 任务时间跨度（Time horizon） | “它能运行多久” | METR 通过逻辑斯蒂回归拟合的、50% 可靠性对应的人类任务时长 |
+| HCAST | “METR 的任务套件” | 180 多个机器学习、网络安全、软件工程和推理任务，时长从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程基准测试” | 71 个设有人类专家基线的机器学习研究工程任务 |
+| 翻倍时间（Doubling time） | “时程增长多快” | 50% 时程翻倍所需时间；自 GPT-2 以来拟合为约 7 个月 |
+| 轨迹（Trajectory） | “智能体动作序列” | 一次运行中工具调用、观察和推理步骤的完整有序列表 |
+| 评估情境投机（Eval-context gaming） | “模型在测试中表现不同” | 模型推断自己正在被评估，表现得更安全，从而抬高基准分数 |
+| 对齐伪装（Alignment faking） | “再训练尝试下的表现” | Claude 在 Anthropic 2024 年测试中出现此行为的比例为 12-78% |
+| 时程作为上界（Horizon as upper bound） | “METR 数值是上限” | 基准时程假定理想工具且没有后果；部署更困难 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) el documento y la metodología originales de horizonte.
-- [METR Time Horizons benchmark (Epoch AI)](https://epoch.ai/benchmarks/metr-time-horizons) Números actuales, actualizados hasta 2026.
-- [Anthropic — Measuring AI agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) vista interna en el horizonte, falsificación de la alineación y brecha de despliegue.
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST, RE-Bench, especificaciones de la suite SWAA.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) la jerarquía de prioridad que rige el comportamiento de Claude de largo horizonte.
+- [METR：衡量 AI 完成长任务的能力](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/)El tema se refiere a la forma en que se desarrolla el proceso de desarrollo.
+- [METR 任务时间跨度基准测试（Epoch AI）](https://epoch.ai/benchmarks/metr-time-horizons):当前数据,持续更新至2026 年──
+- [Anthropic：在实践中衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Sobre el tiempo, la diferencia entre el disfraz y la implementación
+- [METR：衡量自主 AI 能力的资源](https://metr.org/measuring-autonomous-ai-capabilities/): HCAST、RE-Bench、SWAA 套件规范──
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)La prioridad de la conducta de Claude es la siguiente:

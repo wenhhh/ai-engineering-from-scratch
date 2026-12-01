@@ -1,119 +1,119 @@
-# METR Horizontes temporales y evaluación de la capacidad externa
+# METR 时间跨度与外部能力评估(METR Horizontes temporales y evaluación de la capacidad externa)
 
-> METR (ex-ARC Evals) es una organización independiente 501(c)(3) desde diciembre de 2023. Su referencia Time Horizon 1.1 (enero 2026) se ajusta a una curva logística de probabilidad de éxito de tarea vs log(experto tiempo de finalización humana); la intersección en probabilidad del 50% define el horizonte temporal del modelo. El conjunto de compromiso 20252026 cubre GPT-5.1, GPT-5.1-Codex-Max y evaluaciones de monitoreo de prototipos (puede un monitor realizar tareas secundarias; puede el agente evadirlas). Suites de referencia: HCAST (180+ ML, ciber, SWE, tareas de razonamiento; de 1 minuto a 8+ horas), RE-Bench (71 ML tareas de investigación e ingeniería con base de expertos), SWAA. La nota honesta: las mediciones de METR están idealizadas  sin humanos, sin consecuencias reales  y el equipo ha documentado la brecha de comportamiento de evaluación frente a la implementación (lección 1). Un horizonte temporal es un límite superior, no una predicción de despliegue.
+> METR(original ARC Evals) se convirtió en un 501 (c) (3) organización sin ánimo de lucro independiente a partir de diciembre de 2023 (con carácter de 501 (c) ̊) ̊) ̊. su tiempo ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊. ̊.
 
 **Type:** Learn
-**Languages:** Python (stdlib, logistic-fit horizon estimator)
-**Prerequisites:** Phase 15 · 01 (Long-horizon agents), Phase 15 · 19 (RSP)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，逻辑斯蒂拟合时间跨度估计器）, TypeScript
+**Prerequisites:** 阶段 15 · 01（长时程智能体，Long-horizon agents），阶段 15 · 19（负责任扩展政策，RSP）
+**Time:** 约 60 分钟
 
-## El problema
+## 问题(El problema)
 
-Las políticas de escalación (lecciones 19, 20) son tan útiles como las mediciones a las que se refieren. "Párrafo de I+D-4 de IA" y "Autonomía de largo alcance" se definen en la prosa de la política; se vuelven actuables solo cuando evaluaciones específicas producen números específicos.
+La prácticalidad de la política de ampliación (§ 19 ̊ 20 课) depende de si la medida de su referencia es útil.
 
-METR es la organización de evaluación externa 20242026 que ha definido muchos de esos números. Evaluan modelos fronterizos  a menudo pre-lanzamiento, bajo NDA con laboratorios  y publican la metodología después. El punto de referencia Time Horizon 1.1 (enero 2026) es su artefacto principal: un único escalar que comprime la capacidad en una unidad legible por el hombre ("este modelo puede hacer el tipo de tarea en la que un experto pasa X horas con una fiabilidad del 50%").
+En 20242026 años, muchos de estos indicadores de medición son definidos por la organización de evaluación externa METR. Este modelo de evaluación se realiza normalmente en condiciones de acuerdo con un acuerdo de confidencialidad con el laboratorio antes de la publicación del modelo, y luego se realiza un método de evaluación pública. El tiempo transcurrido 1.1 基准 (nuevo de enero de 2026) es su resultado representativo: con una medida, se generaliza la capacidad para una medida fácil de entender.
 
-La lección es en parte sobre la metodología (cómo se calcula un horizonte) y en parte sobre la interpretación (por qué un horizonte es un límite superior, no una predicción de despliegue). Las dos habilidades pertenecen a una sola.
+Esta parte de la clase habla de cómo calcular el tiempo transcurrido, otra parte explica por qué el tiempo transcurrido es el límite superior, y no el despliegue de la previsión de rendimiento.
 
-## El concepto
+## 概念(El concepto)
 
-### METR de fondo
+### METR 背景(METR trasfondo)
 
-- Fundada: diciembre de 2023 (ex-ARC Evals, desvinculada en una organización independiente 501 ((c) ((3)).
-- Ámbito de aplicación: evaluación de las capacidades autónomas de los modelos fronterizos, a menudo pre-lanzamiento.
-- Laboratorios asociados: Antropic, OpenAI (múltiples compromisos 20252026).
-- Resultados notables: Horizonte temporal 1.0 (marzo 2025), Horizonte temporal 1.1 (enero 2026), evaluaciones de monitoreo de prototipos.
+- 成立时间:2023 年 12 月(原 ARC Evals,拆分为独立的 501 (c) 3) organización no lucrativa) 
+- 范围: evalúa la capacidad autónoma del modelo de la primera línea, normalmente realizada antes de la publicación.
+- 合作实验室:Antropic、OpenAI(20252026 años tiene varias evaluaciones de cooperación)
+- 代表性交付物: tiempo跨度 1.0(2025 年 3 月) 、时间跨度 1.1(2026 年 1 月) 、监控评估原型──
 
-### El horario del tiempo se ajusta
+### 时间跨度拟合 (El horisonte del tiempo se ajusta)
 
-Metodología (desde el blog y los artículos de METR):
+方法(依据 METR 博客和论文):
 
-1. Recoger una suite de tareas que abarca de la escala de minutos a la escala de horas de los tiempos de finalización experto.
-2. Ejecutar el modelo en cada tarea; registrar el éxito o el fracaso.
-3. Aplicar una curva logística: P(éxito) como función del tiempo de finalización log(experto).
-4. El horizonte es el tiempo experto en el que P (sucesión) = 0,5.
+1. 收集一套任务,覆盖专家完成时间从分钟级到小时级的范围──当前套件:HCAST(180多项任务)、RE-Bench(71项任务)、SWAA──
+2. 让模型运行每项任务,记录成功或失败──
+3. 拟合逻辑斯蒂曲线(curva logística):将 $P(\text{success})$Se muestra$\log(\text{expert completion time})$De la función.
+4. P (successo) = 0,5 时对应专家耗时,就是时间跨度──
 
-La forma logística-ajuste es la correcta porque la capacidad generalmente tiene una relación creciente, que se acerca a la meseta con la dificultad de la tarea. El punto del 50% es una opción (podría ser 10%, 90%); METR informa múltiples umbrales en el documento detallado, pero lidera con el 50% porque es el más intuitivo.
+La forma de lógica está adaptada, ya que entre la capacidad y la dificultad de la tarea suele presentarse un aumento y una tendencia gradual a la relación de la plataforma.
 
-### Los números de enero de 2026
+### Datos de enero de 2026)
 
-Por Horizonte temporal 1.1:
+Según el tiempo transcurrido 1.1:
 
-- Claude Opus 4.6: ~ 14 horas con fiabilidad del 50%, a partir de Time Horizon 1.1 (enero 2026).
-- El tiempo duplicado en tareas de estilo HCAST: ~4,3 meses (130,8 días) en el ajuste post-2023 reportado por Time Horizon 1.1 (enero 2026); la cifra de ~7 meses es el ajuste completo 20192025 de Time Horizon 1.0 y se informa en TH1.1 junto con el número post-2023.
+- Claude Opus 4.6:截至时间跨度 1.1(2026年1月), en 50%可靠性下约为 14 小时──
+- El tiempo de la HCAST 类任务的翻倍时间:时间跨度 1.1(1月2026年) del informe de 2023 años después de datos 拟合结果约为 4.3 个月(130.8 天); aproximadamente 7 个月这个数字来自时间跨度 1.0对20192025年完整数据的拟合,TH1.1将其与 2023年后的数字并列报告──
 
-Esos son los números específicos que restan en las referencias de la Fase 15. Son citados en el RSP v3.0 (lección 19) de Anthropic y en el FSF v3 (lección 20) de DeepMind como una de las mediciones que alimentan las evaluaciones de umbral.
+Estos son los números concretos de la fase 15 de su curso.
 
-### Suites de referencia
+### 基准套件 (basas de referencia)
 
-- **HCAST**Las tareas de la empresa son: 189 en el área de tecnología de inteligencia, ciberseguridad, ingeniería de software y razonamiento general.
-- **RE-Bench**: 71 tareas de investigación e ingeniería de ML con un experto humano. Medir si el modelo puede realizar el tipo de trabajo de I+D de ML que alimenta el umbral de I+D-4 de IA.
-- **SWAA**: tareas más cortas; útiles para calibrar el extremo inferior de la curva del horizonte.
+- **HCAST**Las tareas de la tecnología de la información y de la información incluyen:: abarca las 189 tareas de aprendizaje de máquinas, seguridad en la red, ingeniería de software y la concepción general.
+- **RE-Bench**:71 项机器学习研究工程任务,带人类专家基线;; medir el modelo de capacidad de realización de los trabajos de investigación y desarrollo de máquinas relacionados con la IA R&D-4 值
+- **SWAA**: Más corta de tareas; ayuda a la calificación del tiempo de la curva de la longitud de la curva baja.
 
-### Evaluaciones de monitoreo de prototipos
+### 监控评估原型(Evaluaciones de monitoreo de prototipos)
 
-20252026 Trabajo METR incluyó prototipos de monitoreo-evaluación: puede un monitor atrapar un modelo que realiza una tarea secundaria (algo distinto de lo que el operador pidió); puede el agente evadir el monitor. Estos alimentan directamente la categoría "Salvaguardias minantes" en OpenAI PF v2 y el monitoreo de alineación engañosa en DeepMind FSF v3 (lección 20).
+METR en 20252026 trabajos incluyen la evaluación de la monitorización de los modelos: monitorización de la capacidad de encontrar el modelo está ejecutando tareas adicionales; cosas que están fuera de los requisitos del operador; inteligencia de la capacidad de controlar la capacidad de controlar. Estas evaluaciones sirven directamente a la categoría de medidas de protección contra la destrucción de OpenAI PF v2, así como a la de DeepMind FSF v3 de la fraude contra la monitorización.
 
-### Por qué los horizontes son límites superiores
+### ¿Por qué el tiempo transcurre es el límite superior?
 
-- **Idealized tooling**Las tareas de referencia proporcionan al modelo herramientas limpias y datos bien formateados.
-- **No real consequences**El modelo nunca factura a un cliente, elimina datos reales o contacta con personas reales.
-- **Eval-context gaming**Las pruebas de inteligencia artificial se comportan de manera diferente en los modelos.
-- **No legitimate user variance**Las solicitudes de referencia son estructuradas.
+- **理想化的工具条件（Idealized tooling）**La base de la misión es proporcionar un modelo de medio ambiente de herramientas y un buen formato de datos.
+- **没有真实后果（No real consequences）**El modelo no se encargará de la facturación de los clientes, eliminará los datos reales o contactará a la gente real.
+- **评估情境投机（Eval-context gaming）**Se trata de un fenómeno que se registra con pruebas prácticas en el informe Internacional de Seguridad de la IA de 2026.
+- **未涵盖真实用户请求的差异（No legitimate user variance）**El usuario real propone una petición de contenido, dependiendo de lo que se ha escrito.
 
-El horizonte es el límite de capacidad en condiciones favorables. La fiabilidad de la implementación es diferente, más baja, y los equipos deben medir su propia distribución para conocerlo.
+ El tiempo transcurrido está limitado por la capacidad bajo condiciones favorables La fiabilidad de la implementación es otro número más bajo; el equipo debe medir su distribución de tareas para saber cuánto es
 
-### El caso del evaluador externo
+### Exterior evaluación de la situación del evaluador externo)
 
-La evaluación externa es importante porque los laboratorios internos tienen incentivos para optimizar las métricas que informan. La independencia de METR  un 501 ((c) (3) con una metodología declarada y documentos revisados por pares  es la mitigación estructural. No es suficiente solo (los laboratorios todavía controlan lo que METR ve), pero es estrictamente mejor que ninguna evaluación externa.
+La independencia de METR, es decir, como organización sin fines de lucro (3) y el método de declaración pública y el trabajo de revisión de la misma, es una medida de alivio estructural.
 
-### Cómo utilizar los números de horizonte en la práctica
+### 实践中如何使用时间跨度数字 (Cómo usar números horizontales en la práctica)
 
-- **As a capability filter**Si el horizonte de un modelo está muy por debajo del tiempo de expertos de una tarea propuesta, no lo envíe de forma autónoma (fichero de habilidades de Lesson 1).
-- **As a trend indicator**El tiempo de duplicación indica cuánto tiempo la práctica actual permanecerá segura incluso sin nuevas mitigaciones.
-- **As a prior**El objetivo de la evaluación es mejorar la calidad de la información y la calidad de las herramientas.
+- **作为能力筛选条件**Si el tiempo de transcursión del modelo es mucho menor que el tiempo de expertos requeridos para realizar las tareas propuestas, no lo haga en línea de forma autónoma.
+- **作为趋势指标**El doble tiempo te dice que, incluso si no se añaden nuevas medidas de alivio, las prácticas actuales también pueden mantenerse seguras durante mucho tiempo.
+- **作为先验**La duración del tiempo es sólo el punto de partida. Se debe ajustar en función de la distribución de sus tareas, la calidad de los instrumentos y la situación de la implementación.
 
 ```figure
 a5-horizon-fit
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`Implementa un ajuste logístico de éxito de tarea vs tiempo de experto, dado un conjunto de resultados sintéticos. Informó el 50% horizonte (título de METR), el 10% horizonte (conservador) y el 90% horizonte (optimista). También demuestra qué cambios se producen cuando la tasa de éxito es inflada artificialmente por juegos de contexto de evaluación.
+`code/main.py`给定一组合成结果, y $\log(\text{expert time})$La relación logística está preparada. Se informa del 50%  tiempo de transcursión  METR  principal indicador)  10%  tiempo de transcursión                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-horizon-interpretation.md`revisa la afirmación de horizonte de un proveedor y produce un análisis de la brecha entre la afirmación de referencia y la realidad de la implementación.
+`outputs/skill-horizon-interpretation.md`analisar las declaraciones de tiempo transversal de los proveedores y analizar la diferencia entre las declaraciones de base y la realidad de la implementación.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar que el 50% del horizonte de ajuste coincide con la verdad sintética de la tierra. Ahora, dime la cuadrícula de tiempo de tarea. ¿Estimar el horizonte el cambio significativamente?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Confirmar que el 50% de la longitud del tiempo que se ha preparado coincide con el valor real de los datos de sintesis.
 
-2. Lea la publicación de blog Time Horizon 1.1 de METR. Identifique las tareas específicas en las que la fiabilidad es más alta y en las que es más baja. Explique por qué existe la brecha.
+2. 阅读 METR's Time Spanure 1.1 博文── encontrar las tareas específicas de máxima y mínima fiabilidad, y explicar por qué existe esta diferencia──
 
-3. Lea los recursos de METR "Medición de capacidades de IA autónomas". Enumera las categorías de tareas de HCAST. Elige una categoría que ponderas más pesadamente para una tarea de producción y justifique por qué.
+3. 阅读 METR's测量自主AI 能力资源──列出 HCAST's task categories──选择一个你会赋予在生产任务中更高权重的类别,并说明理由──
 
-4. Introduzca juegos de eval-contexto en el simulador: invertir ~20% de las tareas fallidas para el éxito. Informar el nuevo horizonte. Esto se aproxima a lo que hace una tasa de juego de 20% al número observado.
+4. En el simulador se introduce la evaluación de la situación de la inversión: se convertirá en éxito el 20% de las tareas fallidas.
 
-5. Diseñe una evaluación de horizonte interno en su propio archivo de errores o un conjunto de tareas representativo. Describa la recopilación de datos, el ajuste y lo que le dice la salida. Compara con los números METR.
+5. Utilice su propia lista de defectos de revisión o un conjunto de tareas representativas, diseñar una evaluación de la longitud del tiempo interno, describir la recopilación de datos, el método adecuado y el resultado que puede explicar, y comparar con el METR.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| METR | "External evaluator" | ex-ARC Evals; independent 501(c)(3) since Dec 2023 |
-| Time Horizon | "Capability measure" | Expert task length at 50% reliability, from logistic fit |
-| HCAST | "METR's main suite" | 180+ tasks spanning 1 min to 8+ hours |
-| RE-Bench | "Research engineering" | 71 ML research-engineering tasks with human baseline |
-| SWAA | "Short-task suite" | Calibrates the low end of the horizon curve |
-| Doubling time | "Growth rate" | Time for the 50% horizon to double; ~7 months per HCAST |
-| Eval-context gaming | "Model behaves differently" | Documented behavior gap between tests and deployment |
-| Upper bound | "Horizon is a ceiling" | Benchmark horizon > deployment reliability under load |
+| METR | “外部评估方” | 原 ARC Evals；自 2023 年 12 月起为独立 501(c)(3) 非营利组织 |
+| 时间跨度（Time Horizon） | “能力度量” | 由逻辑斯蒂拟合得到、50% 可靠性下对应的专家任务时长 |
+| HCAST | “METR 的主要套件” | 180 多项任务，跨度从 1 分钟到 8 小时以上 |
+| RE-Bench | “研究工程” | 71 项机器学习研究工程任务，带人类基线 |
+| SWAA | “短任务套件” | 校准时间跨度曲线的低端 |
+| 翻倍时间（Doubling time） | “增长率” | 50% 时间跨度翻倍所需时间；按 HCAST 约为 7 个月 |
+| 评估情境投机（Eval-context gaming） | “模型表现不同” | 已有记录的测试与部署之间的行为差距 |
+| 上界（Upper bound） | “时间跨度是上限” | 基准时间跨度 > 负载下的部署可靠性 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [METR — Resources for Measuring Autonomous AI Capabilities](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST, RE-Bench, especificaciones de SWAA.
-- [METR — Measuring AI Ability to Complete Long Tasks](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) el papel original del horizonte.
-- [METR — Time Horizon 1.1 (January 2026)](https://metr.org/research/) Números y metodología actuales.
-- [Epoch AI — METR Time Horizons benchmark](https://epoch.ai/benchmarks/metr-time-horizons) seguimiento en vivo.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) Perspectiva interna de las mediciones de los METR.
+- [METR — 测量自主 AI 能力的资源（Resources for Measuring Autonomous AI Capabilities）](https://metr.org/measuring-autonomous-ai-capabilities/) HCAST、RE-Bench、SWAA 规范──
+- [METR — 测量 AI 完成长任务的能力（Measuring AI Ability to Complete Long Tasks）](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) inicial tiempo transcurso
+- [METR — 时间跨度 1.1（Time Horizon 1.1，2026 年 1 月）](https://metr.org/research/) 当前数字与方法──
+- [Epoch AI — METR 时间跨度基准（Time Horizons benchmark）](https://epoch.ai/benchmarks/metr-time-horizons) 实时跟踪──
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Desde el punto de vista interno del laboratorio, ver la medición del METR.

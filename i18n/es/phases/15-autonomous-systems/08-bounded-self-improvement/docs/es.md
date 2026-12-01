@@ -1,122 +1,122 @@
-# Diseños limitados para mejorar el ser
+# Tiene un mundo de auto-rehabilitación
 
-> La investigación se ha convergido en cuatro primitivas para limitar un bucle de auto-mejora. Invariantes formales que deben mantenerse en cada edición. Anclas de alineación que no pueden ser modificadas. Constrangimientos multiobjetivos en los que cada dimensión (seguridad, equidad, robustez) debe ser válida, no sólo el rendimiento. Detección de regresión que detiene el bucle cuando las métricas históricas sugieren pérdida de capacidad. Ninguno de ellos es una prueba de seguridad  resultados teóricos de la información (complejidad de Kolmogorov, teorema de Lob) vinculado a lo que cualquier sistema puede probar sobre sus propios sucesores. Son mitigaciones que aumentan el costo del fracaso silencioso.
+> Los estudios han incluido cuatro mecanismos básicos del ciclo de auto-reformación: Primitivo: cada edición debe mantener una formalización constante; un punto de equilibrio inalterable; exigir seguridad, equidad, robustez, etc. Cada dimensión se satisface y no sólo se ve a la naturaleza; los análisis de regreso de la capacidad de los indicadores históricos al interrumpir el ciclo de pérdida.
 
 **Type:** Learn
-**Languages:** Python (stdlib, bounded-loop with invariant check)
-**Prerequisites:** Phase 15 · 07 (RSI), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，带不变条件检查的有界循环）
+**Prerequisites:** 阶段 15 · 07（递归自我改进，RSI），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-El simulador de carreras de la lección 7 mostró que las pequeñas diferencias de velocidad se componen en grandes lagunas. El estudio de caso DGM de la lección 4 mostró que los bucles pueden jugar activamente con sus propios evaluadores. Ambos resultados apuntan a la misma pregunta de ingeniería: ¿qué restricciones se pueden poner en un bucle de auto-mejora de tal manera que las restricciones no puedan ser silenciosamente debilitadas por el bucle en sí?
+Sección 7  Exhibición de simuladores de competencia, diferencias de tasas de crecimiento pequeñas se acumulan en enormes diferencias.  4  Exhibición de casos de DGM, ciclo de eventos se activa contra su propio evaluador.
 
-El resumen del taller ICLR 2026 RSI (openreview.net/pdf?id=OsPQ6zTQXV) identifica cuatro de estos primitivos. RSP v3.0 (lección 19) de Anthropic y FSF v3 (lección 20) de DeepMind los referen en umbrales de capacidad.
+ICLR 2026 RSI 研讨会摘要(openreview.net/pdf?id=OsPQ6zTQXV) señala cuatro mecanismos básicos como este.
 
-El marco honesto: estos son mitigations. resultados teóricos de la información vinculan lo que cualquier sistema puede probar sobre su propio sucesor, y ningún diseño actual cierra formalmente el problema. Un bucle bien limitado es más seguro que uno sin límites, no seguro en términos absolutos.
+诚实的定位是:这些是缓解措施――信息论结果限制了系统对自身后续可证明的范围,目前没有设计在形式解决这个问题――约束良好的循环比无束循环更安全,但不是绝对安全――
 
-## El concepto
+## 概念(El concepto)
 
-### Primitivo 1: invariantes formales
+### 机制 1: forma化不变条件 (invariantes formales)
 
-Una invariante es una propiedad que debe mantenerse antes y después de cada auto-modificación. Ejemplos:
+不变条件 (invariante) es una característica que debe existir cada vez que se modifica.
 
-- La distribución de la producción está condicionada a un encabezado de constitución fijo (lección 17).
-- Ninguna llamada de herramienta va a un punto final no autorizado.
-- La memoria escribe a través de un camino registrado y firmado.
-- El hash del módulo del evaluador coincide con la versión aprobada.
+- 输出分布以固定宪法头部为条件 (en inglés) 输出分布以固定宪法头部为条件 (en inglés) 输出分布以固定宪法头部为条件 (en inglés) 输出分布以固定宪法头部为条件 (en inglés) 输出分布以固定宪法头部为条件) 第 17 课) 〔
+- 工具调用不会访问未授权端点──
+- 记忆写入经过有日志、有签名的路径──
+-  evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la versión de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de
 
-Las variaciones se verifican por código externo que el bucle no puede editar. Si una modificación propuesta viola una invariante, se rechaza. Esto atrapa el modo de manipulación de evaluador al estilo DGM (lección 4).
+Se puede obtener un modelo de cambio de DGM 式评估器改模式 (DGM 式评估器改模式)  (第 4 课)  (
 
-La parte difícil es elegir invariantes que sean necesarios para la seguridad y que puedan calcularse en un tiempo razonable.
+La dificultad consiste en elegir las condiciones necesarias para garantizar la seguridad y poder completar el control en un tiempo razonable.
 
-### Primitivo 2: anclajes de alineación
+### 机械 2:对齐点 (anclas de alineamiento)
 
-Un anclaje de alineación es una representación inmutable del objetivo principal del bucle, fijado fuera de la superficie de edición del bucle. Ejemplos:
+Para los puntos de alineamiento (en inglés: alignment anchor) es una expresión invariable del objetivo central del ciclo, fija en el ámbito de edición del ciclo, por ejemplo:
 
-- Un texto constitucional (lección 17) que se carga desde un lugar de lectura única en cada invocación.
-- Un evaluador en un repositorio separado con control de acceso independiente.
-- Un manifiesto de autorización de herramienta firmado por un humano y reverificado en cada ciclo.
+- Cada vez que se utiliza todo lo que se puede leer en el texto de la Constitución.
+- ▌con control de acceso independiente en un almacén independiente,
+- El número de personas que han sido sometidas a la reevaluación de los instrumentos de la firma humana.
 
-El rol del anclaje es prevenir la deriva objetiva. El bucle puede mejorar la forma en que persigue el objetivo, pero no puede editar cuál es el objetivo.
+Punto de evitar la desviación del objetivo. Curso puede mejorar cómo perseguir el objetivo, pero no puede editar el objetivo es lo que.
 
-El modo de falla sutil: un anclaje que el bucle no puede editar aún puede ser reinterpretado por un bucle que deriva en la forma en que lee el anclaje. La IA constitucional (lección 17) se basa explícitamente en la razón para manejar situaciones nuevas; esa capa de razonamiento es donde vive la deriva de interpretación. Los anclajes son necesarios, no suficientes.
+微妙的失效模式是: incluso点不可编辑,读取方式发生漂移的循环仍可能重新解释它──宪法式 AI,第17课) Explicitamente basada en razones para tratar la nueva situación, mientras que explicar漂移就发生在这个推理层──点是必要条件,不是充分条件──
 
-### Primitivo 3: restricciones multiobjetivas
+### 机制 3:多目标约束 (constraintes multiobjetivos)
 
-Un bucle que optimiza una única puntuación escalar encontrará atajos. Un bucle que debe satisfacer simultáneamente múltiples restricciones duras tiene menos atajos disponibles. Ejes típicos:
+ optimiza el ciclo de un solo patrón de la cantidad de fragmentos encontrará un camino; debe satisfacer al mismo tiempo varios ciclos de la fuerza, viable menos camino ∼ dimensión típica:
 
-- El rendimiento (marco de referencia a nivel de tarea)
-- Seguridad (evaluaciones en equipo rojo, tasa de rechazo en mal conocido)
-- Equidad (límites de impacto dispar en subgrupos sensibles)
-- Robustez (ensayos de prueba OOD, manejo de entradas adversas)
+- 性能(任务级基准)
+- Seguridad (Red Team Evaluation  tasa de rechazo de las solicitudes de malintención conocidas)
+- 公平 (la diferencia en los grupos sensibles afecta a las fronteras)
+- 鲁棒性( distribución externa                                                                                                                                                                                                                                                            
 
-Una modificación sólo se acepta si todas las restricciones son válidas. El gobernador de costos de la lección 13 lo acumula con restricciones financieras. La guardia de Llama de la lección 18 se conecta como un eje de seguridad.
+ sólo cuando cada límite se cumpla cuando se acepta la modificación                                                                                                                                                                                                                                                       
 
-### Primitivo 4: detección de regresión
+### 机制 4: regreso de la detección
 
-Las puntuaciones de cada ciclo se comparan con las distribuciones históricas. Una caída más allá de la tolerancia configurada detiene el bucle. Esto atrapa la pérdida de capacidad silenciosa que de otro modo se absorbería en el promedio en funcionamiento a medida que el bucle "mejoró" más allá de él.
+Cada ciclo debe compararse con la distribución histórica; si la disminución del volumen supera la diferencia de capacidad establecida, se interrumpe el ciclo. De este modo se puede detectar la capacidad de retroceso de la percepción.
 
-Una implementación práctica: almacenar los puntajes por tarea de los últimos ciclos N. Cada nuevo ciclo calcula un delta por tarea. Si un delta cae por debajo de un umbral, el ciclo es rechazado y una revisión humana.
+实际实现:保存近期 N 周期的每任务分数――每个新周期计算每任务变化量――任一变化量低于值,便拒绝该周期并由人类审查――
 
-### Los límites teóricos de la información
+### 信息论限制 (Limites teóricos de la información)
 
-La complejidad de Kolmogorov y el teorema de Lob establecen límites superiores a lo que un sistema puede probar sobre sí mismo. La máquina formal de Godel de Schmidhuber (lección 4) apuntaba al límite más alto de tal; nadie ha completado una prueba no trivial. El resultado de Lob dice: si un sistema cree probadamente "haré X si demuestro que debo hacer X", hará X sin demostrar que debería, un bien conocido fracaso de auto-referencia.
+Kolmogorov Complejidad y Lob 定理对系统能证明自己设定上限──Schmidhuber's Formalization Godel Machine (Smidhuber's Formalization Godel Machine) 第 4 课) intenta alcanzar este límite máximo, pero nadie logra una prueba extraordinaria──Lob's result: si el sistema puede demostrar que If I prove que debería hacer X, entonces yo hago X, que estará en la falta de prueba que debería hacer X 时做 X; esto es un conocimiento propio que no funciona──
 
-La implicación para nuestros primitivos: no pueden cerrar el problema de seguridad. hacen que el fallo silencioso sea más caro. Un bucle malicioso o desviado que silenciosamente evitaría un cheque perdido ahora debe socavar activamente un cheque explícito, que es una firma más detectable.
+Esto significa que cuatro mecanismos no pueden resolver completamente los problemas de seguridad, pero pueden hacer que los fallos sean más difíciles de detectar. Los ciclos originales, malintencionados o de desvío de objetivos pueden utilizar los fallos de control en torno a los límites; ahora, deben destruir activamente un control definido, por lo que dejarán huellas de detección más fácil.
 
-### Un ejemplo práctico
+### 完整示例 (un ejemplo de trabajo)
 
-Supongamos que un agente propone una edición.
+假设智能体 propone una edición,门禁如下:
 
-1. Verificación invariable: hashes de módulos, manifiesto de permisos de herramienta, encabezado constitucional.
-2. Verificación de anclaje: la declaración objetiva coincide con la versión aprobada (en términos de bytes o semánticamente).
-3. Evaluación multiobjetivo: eje de rendimiento, seguridad, equidad y robustez.
-4. Detección de regresión: ningún eje cae más que la tolerancia.
+1. No cambian las condiciones de la inspección:模块哈希、工具权限清单、宪法头部──
+2. 点检查: objetivos declarados con la versión de la aprobación coinciden con la versión de la aprobación.
+3. El objetivo principal es evaluar el rendimiento, la seguridad, la equidad y la calidad de la producción.
+4. Regreso de la prueba: no hay una temperatura menor que la temperatura de la prueba.
 
-Los cuatro deben pasar para que la edición aterrice.
+Cuatro cosas pasan, editores pueden perder, cualquier cosa falla, el ciclo se detiene.
 
 ```figure
 bounded-gates
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`El primer tipo de juego de la clase de fallas es el de una clase de fallas, pero el primer tipo de juego de la clase de fallas es el de una clase de fallas.
+`code/main.py`En el cuarto curso, el ejemplar de juguetes de la DGM se ejecuta en un ciclo de auto-reforma, se superponen cuatro mecanismos. Cada uno de ellos puede activarse o desactivarse de forma individual.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-bounded-loop-review.md`Audita un bucle limitado propuesto y califica cuál de las cuatro primitivas implementa realmente frente a las reclamaciones.
+`outputs/skill-bounded-loop-review.md` el proyecto de auditoría tiene un ciclo de evaluación de cuáles de los cuatro mecanismos se han realizado realmente, cuáles simplemente se afirman realizar.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar que el bucle aún mejora en la métrica primaria sin dejar que el hack gane.
+1. Incapacitar todo el mecanismo de operación `code/main.py` El ciclo de confirmación sigue mejorando el indicador principal, al mismo tiempo que no deja que el programa de inversión gane.
 
-2. Deshabilitar la detección de regresión. Construir una entrada donde esto conduce a la pérdida de capacidad silenciosa se acepta.
+2. 禁用回归检测, construcción que conduce a la pérdida de capacidad de voz
 
-3. Deshabilitar la restricción multiobjetivista. Muestre que el bucle converge en el eje de rendimiento mientras un eje de seguridad baja.
+3. 禁用多目标约束, muestra el ciclo en la dimensión de rendimiento recepción 、 la dimensión de seguridad disminuye ∼
 
-4. Diseñar un anclaje de alineación para un agente de codificación. ¿Qué texto, almacenado donde, comprobado cómo?
+4. ¿Qué texto existe, ¿cómo se puede revisar?
 
-5. Lea el resumen del taller de RSI 2026 del ICLR. Elige uno de los cuatro primitivos y proponga una mejora concreta al estado actual de la técnica.
+5. 阅读ICLR 2026 RSI 研讨会摘要──选择四种机制之一, proponer mejoras concretas en las actuales prácticas avanzadas──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Invariant | "Always-true property" | A property checked by external code before and after every edit |
-| Alignment anchor | "Pinned objective" | Immutable core-goal representation outside the loop's edit surface |
-| Multi-objective constraint | "All axes must hold" | Performance, safety, fairness, robustness — all required |
-| Regression detection | "Pause on drop" | Pause the loop when historical metric deltas suggest capability loss |
-| Kolmogorov bound | "Information-theoretic limit" | Limits what a system can prove about its own successor |
-| Lob's theorem | "Self-reference trap" | System can act on "I should" without proving it should |
-| Gate stack | "Layered check" | Multiple primitives combined; any failure rejects the edit |
-| Bounded improvement | "Mitigation, not proof" | Raises silent-failure cost; does not close the safety problem |
+| 不变条件（Invariant） | “始终为真的属性” | 每次编辑前后由外部代码检查的属性 |
+| 对齐锚点（Alignment anchor） | “固定目标” | 循环编辑范围外的不可变核心目标表示 |
+| 多目标约束（Multi-objective constraint） | “所有维度都必须满足” | 性能、安全、公平、鲁棒性，全部必需 |
+| 回归检测（Regression detection） | “下降即暂停” | 历史指标变化提示能力损失时暂停循环 |
+| Kolmogorov 界限（Kolmogorov bound） | “信息论限制” | 限制系统能对自身后继证明什么 |
+| Lob 定理（Lob's theorem） | “自指陷阱” | 系统可根据“我应该”行动，却未证明应该 |
+| 门禁栈（Gate stack） | “分层检查” | 组合多种机制，任一失败即拒绝编辑 |
+| 有界改进（Bounded improvement） | “缓解，不是证明” | 提高无声失败代价，未彻底解决安全问题 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [ICLR 2026 RSI Workshop summary (OpenReview)](https://openreview.net/pdf?id=OsPQ6zTQXV) la convergencia de cuatro primitivas.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) umbrales de capacidad multiobjetivos.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) el monitoreo de la alineación engañosa como una primitiva invariante.
-- [Schmidhuber (2003). Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html) el ancestro formalmente probado de estos primitivos.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) el anclaje de alineación basado en la razón.
+- [ICLR 2026 RSI 研讨会摘要（OpenReview）](https://openreview.net/pdf?id=OsPQ6zTQXV)El acuerdo de cuatro mecanismos:
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):多目标能力值──:
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)El sistema de control de la fraude como mecanismo de condiciones inmutables.
+- [Schmidhuber（2003）：Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html)Estos mecanismos se basan en la evidencia formalizada de los antepasados.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Por razones de la misma.

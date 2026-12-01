@@ -1,105 +1,105 @@
-# Política de escalación responsable antropófica v3.0
+# Política de escalación responsable) v3.0
 
-> RSP v3.0 entró en vigor el 24 de febrero de 2026, reemplazando a la política de 2023. Mitigamiento de dos niveles: lo que Anthropic hará unilateralmente frente a lo que se enmarca como una recomendación a nivel de la industria (incluyendo las normas de seguridad RAND SL-4). Añade mapas de ruta de seguridad fronteriza e informes de riesgos como documentos permanentes en lugar de entregas únicas. Se deja de cumplir el compromiso de pausa para 2023. Introduce el umbral de I+D-4 de la IA: una vez superado, Anthropic debe publicar un caso afirmativo que identifique los riesgos y mitigaciones de desalineamiento. Claude Opus 4.6 no lo cruza. En el anuncio de v3.0, Anthropic dice que "con confianza descartar esto se está volviendo difícil". SaferAI calificó el RSP 2023 en 2.2; redujeron el v3.0 a 1.9, poniendo a Anthropic en la categoría de RSP "débil" junto con OpenAI y DeepMind. Los límites cualitativos sustituyeron a los compromisos cuantitativos de 2023; la eliminación de la cláusula de pausa es la regresión más acentuada.
+> RSP v3.0 se publica en 2026 y se sustituye a la política de 2023  medidas de alivio se dividen en dos niveles: acciones antropológicas que se tomarán de un solo lado, así como recomendaciones para toda la industria  incluyendo RAND SL-4 seguridad estándar  nueva versión  Ruta de seguridad de la frontera  y informe de riesgo  RSP  se fija en un archivo de mantenimiento continuo, no en una sola entrega; elimina el compromiso de suspensión de 2023  Introducción de R&D-4  AI: una transición de este año , Antropic  debe publicar un caso afirmativo , explicación de la falta de preparación  y medidas de alivio  Claude Opus 4.6  no ha superado este valor  En el anuncio de v3.0 SP  SP  en el anuncio publicativo:  Se ha eliminado esta posibilidad,  Deferencia de la capacidad de la RAI de evaluar las dificultades de la entrada en vigor de la RAI                                                                                                                                       
 
 **Type:** Learn
-**Languages:** Python (stdlib, RSP threshold decision engine)
-**Prerequisites:** Phase 15 · 06 (AAR), Phase 15 · 07 (RSI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，RSP 阈值决策引擎）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，AAR），阶段 15 · 07（递归自我改进，RSI）
+**Time:** 约 45 分钟
 
-## El problema
+## 问题(El problema)
 
-Los laboratorios fronterizos publican políticas de escalación que son en parte documentos técnicos, en parte documentos de gobernanza y en parte señales a los reguladores. RSP v3.0 es el documento antropológico actual. Leerlo de cerca importa no porque el cumplimiento con él sea vinculante (no lo es), sino porque el marco da forma a cómo un laboratorio concibe el riesgo catastrófico y cómo comunica compromisos al público.
+La política de expansión de los laboratorios de la primera línea, incluidos los documentos técnicos, de gobierno y de transmisión de señales a las autoridades reguladoras. La RSP 3.0 es la Antropic de los documentos de política actuales.
 
-La diferencia entre v3.0 y v2.0 es la unidad útil. Lo que se añadió: Hojas de ruta de seguridad fronteriza, informes de riesgos, el umbral de I+D-4 de IA. Lo que se eliminó: el compromiso de pausa de 2023. Lo que se reformó: un calendario de mitigación de dos niveles dividido entre la recomendación unilateral de Anthropic y la de la industria. Revisas externas  SaferAI  rebajó la puntuación de 2.2 (v2) a 1.9 (v3.0). Así es como una política de escala puede ser menos rigurosa mientras se ve más pulida.
+Análisis de esta política, el método más útil es la modificación de la v3.0 y la v2.0.  Nuevo es el mapa de ruta de seguridad de vanguardia  el informe de riesgo y la IA R&D-4 valor; se elimina el compromiso de suspensión de 2023  se redistribuye la medida de alivio, se divide en la acción antropológica                                                                                                                                                                                                                                                                                                                                                                                                                                        
 
-## El concepto
+## 概念(El concepto)
 
-### El calendario de mitigación de dos niveles
+### 两层缓解措施安排 (la programación de mitigación de dos niveles)
 
-- **Anthropic unilateral actions**La formación se detiene por encima de un umbral, medidas de seguridad específicas, puertas de despliegue específicas.
-- **Industry-wide recommendations**En el caso de la empresa, la empresa no se compromete a cumplir con el objetivo de garantizar la seguridad de los usuarios, sino que se trata de una política de defensa.
+- **Anthropic 单方面行动（unilateral actions）**En el caso de los laboratorios, los sistemas de detección de la presencia de células humanas en el cuerpo humano pueden ser utilizados para detectar la presencia de células humanas en el cuerpo humano.
+- **全行业建议（industry-wide recommendations）**La Antropic  considera que la industria debe adoptar medidas comunes, entre ellas RAND SL-4 seguridad estándar ⋅ Estos no son compromisos de la Antropic ⋅ sí, sino iniciativas políticas ⋅
 
-La estructura de dos niveles no estaba en v2. Significa que un lector necesita ver en qué columna vive cada compromiso. Una medida de seguridad en la columna "recomendación a nivel de la industria" no es la promesa de Anthropic; es la esperanza de Anthropic.
+En el v2 no hay esta estructura de dos niveles. Esto significa que el lector necesita ver cada compromiso que se encuentra en el que se encuentra.
 
-### El umbral de I+D-4 de IA
+### La investigación y desarrollo de IA-4 值(El umbral de investigación y desarrollo de IA-4)
 
-Este es el nivel de capacidad RSP v3.0 nombra como el próximo umbral importante. Específicamente: un modelo que podría automatizar una parte sustancial de la investigación de IA a un costo competitivo. Una vez que Anthropic cree que un modelo lo cruza, deben publicar un caso afirmativo identificando los riesgos de desalinamiento y las mitigaciones antes de continuar escalado.
+Es el siguiente valor de capacidad importante que RSP v3.0 define. En concreto: el modelo puede competir con el costo, y una proporción considerable de la IA se automatizará. Una vez que Anthropic cree que el modelo ha superado este valor, debe publicar un análisis positivo antes de continuar su expansión, explicando los riesgos y medidas de alivio.
 
-Claude Opus 4.6 no lo cruza según el anuncio de v3.0. El documento agrega: "Es difícil descartar esto con confianza". Esa frase es importante; admite que el umbral está lo suficientemente cerca como para ser una preocupación real, no un límite especulativo.
+Según la declaración de v3.0, Claude Opus 4.6  aún no ha superado este valor. El documento añade: Si se tiene una idea de la posibilidad de eliminar esta posibilidad, se está volviendo cada vez más difícil. Este es un eslogan que reconoce que la capacidad del modelo ya se acerca lo suficiente a este valor, necesita ahora ser enfocada, y no puede ser vista sólo como una frontera en la hipótesis.
 
-La lección 6 (Investigación de Alineación Automática) y la lección 7 (Mejora de Sí Misma Recurrente) se alimentan directamente de este umbral.
+Sección 6                                                                                                                                                                                                                                                              
 
-### Carta de ruta de seguridad fronteriza y informes de riesgos
+### Mapa de ruta y informes de riesgos de seguridad fronteriza)
 
-v3.0 eleva dos tipos de artefactos a documentos permanentes:
+v3.0 se desarrollará dos clases de productos para el mantenimiento continuo de los archivos:
 
-- **Frontier Safety Roadmap**: documento prospectivo que describe el trabajo de seguridad planificado, las expectativas de capacidad y la investigación sobre la mitigación.
-- **Risk Report**: documento retrospectivo sobre modelos específicos después de su liberación, que describe la capacidad observada y el riesgo residual.
+- **前沿安全路线图（Frontier Safety Roadmap）**El proyecto de investigación sobre la seguridad y la capacidad de los trabajadores en el futuro, que se desarrolla en el marco de la investigación sobre la seguridad y la capacidad de los trabajadores en el futuro, se desarrolla en el marco de la investigación sobre la seguridad y la capacidad de los trabajadores en el futuro.
+- **风险报告（Risk Report）**Para los archivos de reflexión de modelos específicos publicados, describir las capacidades observadas y los residuos de riesgo.
 
-Ambos son públicos. Ambos se actualizan en una cadencia declarada. La utilidad es: el lector puede rastrear cómo lo que Anthropic dijo que haría en una hoja de ruta se compara con lo que informan en un informe de riesgo.
+两都公开发布,并按声明频率更新──其价值在于:
 
-### Eliminar la cláusula de pausa
+### 删除暂停条款(Remover la cláusula de pausa)
 
-El RSP 2023 incluyó un compromiso explícito de pausa: si un modelo cruzaba los umbrales de capacidad específicas, la capacitación se detendría hasta que las mitigaciones estuvieran en marcha. v3.0 reemplaza la pausa explícita con una formulación más suave (publicar un caso afirmativo, proceder si las mitigaciones son adecuadas). SaferAI y otros analistas lo calificaron directamente como la regresión más fuerte en el nuevo documento.
+RSP de 2023 incluye un compromiso de suspensión claro: si el modelo transpasa un valor específico de capacidad, se suspende el entrenamiento, hasta que las medidas de alivio estén disponibles.
 
-El argumento de la política para el cambio: los umbrales cuantitativos en 2023 resultaron ser inalcanzables por los puntos de referencia de capacidad de la era 2026 porque los mismos puntos de referencia fueron reescalados.
+El argumento político que apoya este cambio es: debido a que el marco de capacidad en sí mismo ha reajustado la escala, el valor de la cuantía del año 2023 a 2026 se volverá imposible de alcanzar.
 
-### Descenso de la clasificación de SaferAI
+### SaferAI 的降级(La rebaja de la seguridad de la seguridad)
 
-SaferAI es una organización independiente que califica documentos de estilo RSP. Su calificación pública: 2023 Anthropic RSP obtuvo 2.2 (de una escala en la que 4.0 es el mejor RSP actual y 1.0 es nominal). v3.0 obtuvo 1.9. Esto movió a Anthropic de "moderado" a "débil", uniéndose a OpenAI y DeepMind en la categoría débil.
+SaferAI es una organización independiente que evalúa los archivos de RSP. En sus evaluaciones públicas, el RSP antropológico de 2023 obtiene 2.2 puntos, 4.0 puntos en el índice de referencia, 1.0 puntos en la política de referencia) v3.0 puntos en 1.9 puntos. Esto hace que el RSP antropológico de la mediana a la baja, con OpenAI, DeepMind, sea de la baja.
 
-Los factores de rebaja por SaferAI:
-- Los umbrales cualitativos sustituyeron a los cuantitativos.
-- Se ha eliminado el compromiso de pausa.
-- Las mitigaciones del umbral de I+D-4 de IA se describen como "casos afirmativos" en lugar de medidas específicas.
-- Los mecanismos de revisión dependen del Grupo de Asesoría de Seguridad de Anthropic, con una supervisión independiente limitada.
+Los factores de reducción que ofrece la SAFERAI incluyen:
+- 定性 值取代了定量 值──
+- 暂停承诺被删除──
+- La IA R&D-4 value contre-response  medidas de alivio, se describen como 正面论证, y no medidas concretas
+- 评审机制依赖Antropic的安全顾问组(Grupo Asesor de Seguridad), independiente监督有限──
 
-### ¿Qué no es esta lección?
+### 本课不是什么(Qué es esta lección no)
 
-La lección es leer el documento con la especificidad y el escepticismo que merece. Las políticas de escalación son los principales laboratorios públicos de señales fronterizas que emiten sobre posturas de riesgo catastrófico.
+Esta no es una disciplina de conformidad. La RSP v3.0 no es una norma ilegal, no es una disciplina antropológica obligatoria.
 
 ```figure
 a5-rsp-ladder
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`Implementa un pequeño motor de decisión que refleja la forma de evaluación del umbral de RSP: dado un modelo candidato y un conjunto de mediciones de capacidad, devuelve si el umbral de I&D-4 de IA se cruza, las secciones de casos afirmativos requeridas y si la implementación puede continuar. Es intencionalmente simple; el punto es hacer explícita la lógica del documento.
+`code/main.py` Implementar un pequeño motor de decisión, simulado RSP value assessment de la estructura: dado un modelo de candidato y un grupo de valores de medición de capacidad, devolver si se cruzó AI R&D-4 value、 face论证 must contain which parts, as well as whether it can continue deployment―;
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-scaling-policy-review.md`revisa una política de escalado (Antropic, OpenAI, DeepMind o interna) en comparación con la referencia de v3.0: estructura de dos niveles, umbrales, compromisos de pausa, revisión independiente.
+`outputs/skill-scaling-policy-review.md`En el caso de la política de desarrollo de la sociedad, la política de desarrollo de la sociedad en general, la política de desarrollo de la sociedad en general, la política de desarrollo de la sociedad en general y la política de desarrollo de la sociedad en general, incluye la política de desarrollo de la sociedad en general, la política de desarrollo de la sociedad en general y la política de desarrollo de la sociedad en general.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Introducir tres modelos sintéticos en diferentes niveles de capacidad.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` introducir tres niveles de capacidad diferentes de modelo de sintesis  confirmar que el evaluador de valores cumple con la expectativa y generar modelos de análisis de la realidad correcta 
 
-2. Lea RSP v3.0 en su totalidad (32 páginas). Identifique cada compromiso que vive en el nivel de "recomendación a nivel de la industria". ¿Cuál de esos compromisos habría sido "antrópico unilateral" en v2?
+2. 完整阅读 RSP v3.0(32 páginas)  Finding out all located 全行业建议层的承诺── ¿Cuál de ellos en v2 中原本属于Anthropic 单方面行动?
 
-3. Lea la metodología de clasificación de RSP de SaferAI. Reproduce su puntaje 1.9 para la versión 3.0 aplicando su rúbrica al documento. ¿Qué fila de rúbrica impulsó la rebaja más?
+3. ¿Cuál de las líneas de la lista de evaluación tiene mayor impacto en la reducción?
 
-4. Proponer un compromiso de reemplazo que preserve la credibilidad de la política y reconozca el problema de recalentamiento de los valores de referencia de 2026.
+4. El compromiso de suspensión del 2023 ha sido eliminado. Se ha propuesto un compromiso alternativo, la credibilidad de la política ya conservada, y se reconoce también la cuestión de la reajuste de la base de medidas del 2026.
 
-5. Compare RSP v3.0 con OpenAI Preparedness Framework v2 (lección 20). Elige un área donde v3.0 es más fuerte. Elige un área donde el Framework de Preparación es más fuerte.
+5. Para comparar el RSP v3.0 con el marco de preparación de OpenAI (RFP) v2 (RFP) v2 (RFP) v2 (RFP) v2 (RFP) v2 (RFP) v2.2) v2 (RFP) v3.0) v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v3.0 v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v. v.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| RSP | "Anthropic's scaling policy" | Responsible Scaling Policy; v3.0 effective Feb 24, 2026 |
-| AI R&D-4 | "Research-automation threshold" | Capability to automate substantial AI research at competitive cost |
-| Affirmative case | "Safety justification" | Published argument that risks are identified and mitigations adequate |
-| Frontier Safety Roadmap | "Forward plan" | Standing document on planned safety work and expected capabilities |
-| Risk Report | "Retrospective on a model" | Standing document on observed capability and residual risk after release |
-| Two-tier mitigation | "Unilateral vs industry" | Anthropic commitments vs industry recommendations, separated |
-| Pause commitment | "2023 clause" | Explicit promise to pause training; removed in v3.0 |
-| SaferAI rating | "Independent RSP grade" | Third-party rubric; v3.0 scored 1.9 (v2 was 2.2) |
+| 负责任扩展政策（RSP） | “Anthropic 的扩展政策” | Responsible Scaling Policy；v3.0 于 2026 年 2 月 24 日生效 |
+| AI R&D-4 | “研究自动化阈值” | 以有竞争力的成本，将大量 AI 研究自动化的能力 |
+| 正面论证（Affirmative case） | “安全性论证” | 公开论证风险已被识别、缓解措施充分 |
+| 前沿安全路线图（Frontier Safety Roadmap） | “未来计划” | 持续维护的文档，描述计划中的安全工作及预期能力 |
+| 风险报告（Risk Report） | “模型回顾” | 持续维护的文档，描述发布后观察到的能力及残余风险 |
+| 两层缓解措施（Two-tier mitigation） | “单方面与行业层面” | 将 Anthropic 的承诺与行业建议分开列示 |
+| 暂停承诺（Pause commitment） | “2023 年条款” | 明确承诺暂停训练；v3.0 已删除 |
+| SaferAI 评级（SaferAI rating） | “独立 RSP 评分” | 第三方评分准则；v3.0 得分 1.9（v2 为 2.2） |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) la política completa de 32 páginas.
-- [Anthropic — RSP v3.0 announcement](https://www.anthropic.com/news/responsible-scaling-policy-v3) resumen de los cambios de v2.
-- [Anthropic — Frontier Safety Roadmap](https://www.anthropic.com/research/frontier-safety) documento permanente vinculado a partir de RSP v3.0.
-- [Anthropic — Risk Report: Claude Opus 4.6](https://www.anthropic.com/research/risk-report-claude-opus-4-6) retrospectiva del modelo fronterizo actual.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) conecta AI R&D-4 a la autonomía medida.
+- [Anthropic — 负责任扩展政策（Responsible Scaling Policy）v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) 完整的 32 页政策──
+- [Anthropic — RSP v3.0 公告（announcement）](https://www.anthropic.com/news/responsible-scaling-policy-v3) 相比 v2 的变更摘要──
+- [Anthropic — 前沿安全路线图（Frontier Safety Roadmap）](https://www.anthropic.com/responsible-scaling-policy/roadmap) RSP v3.0 引用的持续维护文档──
+- [Anthropic — 2026 年 2 月风险报告（Risk Report: February 2026）](https://www.anthropic.com/feb-2026-risk-report) Reflexionando sobre el modelo de vanguardia del informe publicado en el Opus 4.6
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Conectar la IA R&D-4 con la autodeterminación de la realidad.

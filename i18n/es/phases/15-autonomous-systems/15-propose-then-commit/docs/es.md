@@ -1,112 +1,112 @@
-# El hombre en el círculo: proponer y luego comprometerse
+# 人在回路:先提案后提交 (Hombre en el círculo: Proponer y luego comprometer)
 
-> El consenso de 2026 sobre HITL es específico. No es "el agente pregunta, el usuario hace clic en Aprobar". Es proponer-entonces-comprometer: la acción propuesta se persiste a una tienda duradera con una clave de idempotencia; aparece ante un revisor con intención, linaje de datos, permisos tocados, radio de explosión y un plan de retroceso; se comete solo después de un reconocimiento positivo; verificado después de la ejecución para confirmar que el efecto secundario realmente ocurrió. El de LangGraph `interrupt()`Además de la verificación PostgreSQL, el marco de Microsoft Agent `RequestInfoEvent`, y Cloudflare's `waitForApproval()`El modo de falla canónica es la aprobación de sello de goma: "Aplicar?" se hace clic sin revisión. La mitigación documentada es el reto y la respuesta con una lista de verificación explícita.
+> El consenso de personas en el año 2026 es muy específico: no es una consulta inteligente, el usuario hace clic en la aprobación, sino una propuesta previa a la presentación de una propuesta, sino que se realiza después de la presentación de una propuesta.`interrupt()`配 PostgreSQL 检查点、Microsoft Agent Framework `RequestInfoEvent`、Cloudflare de `waitForApproval()`Los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la cuadro de la investigación de la investigación de la cuadro de la cuadro de la investigación de la investigación de la cuadro de la investigación de la cuadro de la investigación de la investigación de la investigación de la cuadro de la investigación de la cuadro de cuadro de la investigación de cuadro de cuadro de cuento de cuento de la investigación de cuento de la investigación de cuento de la investigación de la investigación de cuento de cuento de cuento
 
 **Type:** Learn
-**Languages:** Python (stdlib, propose-then-commit state machine with idempotency)
-**Prerequisites:** Phase 15 · 12 (Durable execution), Phase 15 · 14 (Tripwires)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，带幂等性的先提案后提交状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 14（告警触发机制，Tripwires）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-El usuario debe decidir: aprobar o no. Si la decisión es instantánea, probablemente no sea una revisión. Si la decisión está estructurada, es lenta pero confiable. La pregunta de ingeniería es cómo hacer una revisión estructurada el camino de menor resistencia.
+En el caso de una operación frente a un cuerpo inteligente, el usuario debe decidir si se aprueba. Si se toma una decisión al instante, es muy probable que no se realice una revisión; si se sigue a un examen de pasos definidos, aunque se ralentice, el resultado es más creíble.
 
-El patrón HITL de la era 2023 era una solicitud sincrónica: "¿El agente quiere enviar correo electrónico a X con el cuerpo Y  aprobar?" El usuario hace clic en Aprobar. Todo el mundo siente que el sistema es seguro. En la práctica esta superficie está fuertemente marcada con goma: los usuarios aprueban rápidamente, las aprobaciones predicen poco, y cuando el agente falla, la pista de auditoría muestra un largo historial de aprobaciones que el usuario no puede recordar.
+El modelo HITL de 2023 es un paso a paso: ¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿
 
-El patrón 2026  proponer-then-commit  traslada HITL a un sustrato duradero, adjunta metadatos estructurados y requiere un compromiso positivo.`interrupt()`, Microsoft Agent Framework `RequestInfoEvent`, Cloudflare `waitForApproval()`Los nombres de las API difieren; la forma no.
+El modelo de presentación de la propuesta anterior de 2026 años, HITL solicitará que se guarde hasta el almacenamiento permanente, además de datos estructurados, y requiere que se confirme claramente que se ha presentado la ejecución.`interrupt()`、Microsoft Agent Framework `RequestInfoEvent`、Cloudflare `waitForApproval()` API 名称不同, el modelo de adopción es el mismo.
 
-## El concepto
+## 概念(El concepto)
 
-### La máquina del Estado de proponer y luego de comprometerse
+### La máquina del estado de la propuesta-entonces-compromiso)
 
-1. **Propose.**El agente produce una acción propuesta. Persistido a un almacén duradero (PostgreSQL, Redis, Objeto Durable). Incluye:
-   - Intención (por qué el agente está haciendo esto)
-   - linaje de datos (de qué fuente se derivó la propuesta)
-   - permisos tocados (que es el alcance / archivos / puntos finales)
-   - radio de explosión (cuál es el peor caso)
-   - plan de retroceso (si se ha cometido, cómo lo deshacemos)
-   - clave de independencia (única por propuesta; la reaprobación devuelve el mismo registro)
-2. **Surface.**El revisor ve la propuesta con todos los metadatos.
-3. **Commit.**El reconocimiento positivo.
-4. **Verify.**Después de la ejecución, el efecto secundario se lee de nuevo y se confirma. Si el paso de verificación falla, el sistema está en un estado conocido de mala calidad y la alerta se activa.
+1. **提案（Propose）。**智能体生成拟议动作,持久化到存储(PostgreSQL、Redis、Durable Object), incluye:
+   - ¿Por qué hacer ?
+   - Número de datos: ¿Qué origen lleva a la propuesta?
+   - 涉及权限: ¿qué es el alcance / 文件 / 端点
+   - 影响范围(Radio de explosión): peor peor situación
+   - 回滚计划: cómo se puede retirar después de la presentación
+   - 等键(Clé de independencia): cada propuesta única, re-presentada de nuevo a la misma documentación
+2. **呈现（Surface）。**El examinador es un hombre, no un cuerpo inteligente.
+3. **提交（Commit）。**明确确认,然后执行动作──
+4. **验证（Verify）。**执行后回读并确认副作用──验证失败即进入已知异常状态,启动告警──
 
-### La clave de la impotencia
+### 等键(La llave de la impotencia)
 
-Sin una clave de idempotencia, un retiro después de un fallo transitorio puede duplicar la ejecución de una acción aprobada. Ejemplo concreto: el usuario aprueba "transferir $100 de A a B". Blip de red. El flujo de trabajo vuelve a intentar. El usuario ha aprobado una vez, pero la transferencia se ejecuta dos veces. La clave de idempotencia une la aprobación a un solo efecto secundario único; la segunda ejecución es una no-op.
+没有等键,瞬时故障后的重试可能重复执行已批准动作──例如, usuario 批准从A转账到B转账$100,网络动、工作流重试; sólo se ratifica una vez, pero se转账两次──等键将批准绑定到单一唯一副作用,第二次执行为空操作──
 
-Este es el mismo patrón de idempotencia que utilizan las API de Stripe y AWS.
+Este es el mismo modelo que el uso de la API de Stripe, AWS, etc.
 
-### Durabilidad: por qué los procesos de aprobación duran más que el de los demás
+### 持久性: proceso de retiro después de lo que todavía puede conservarse registro de la aprobación
 
-La sala de espera de la aprobación es un estado que el agente no posee. El flujo de trabajo se detiene (lección 12).`interrupt()`con el punto de control PostgreSQL y no sólo en estado de memoria  una aprobación dos días después todavía encuentra el flujo de trabajo intacto.
+Esperar la aprobación es un estado, no es un proceso de conservación del propio organismo.`interrupt()`Con PostgreSQL checkpoint compatibilidad de uso, no sólo depende del estado de memoria: incluso dos días después de recibir la aprobación, el estado de trabajo flujo sigue siendo completo.
 
-### Aprobaciones de sello de caucho y la mitigación de los retos y respuestas
+### 皮图章式批准与挑战应答(Aplicaciones de sello de goma y la mitigación de los retos y respuestas)
 
-La interfaz de usuario predeterminada para HITL ("Aplicar" / "Rechazar" botones) produce aprobaciones rápidas sin revisión genuina. Mitigation documentada: una lista de verificación de desafíos y respuestas que requiere respuestas positivas a preguntas específicas antes de que se habilite el botón Aprobar.
+默认 HITL 界面(批准 / 拒绝按) producir rápida pero no experimentada revisión de la aprobación.
 
-- "¿Entiendes qué recurso se refiere a esto?
-- "¿Ha verificado que el radio de la explosión es aceptable?
-- "¿Tienes un plan de retroceso si esto falla?"
+- ¿Sabes que esto se refiere a qué recursos?
+- ¿Has experimentado que el alcance de la influencia es aceptable?
+- ¿Tienes planes de volver a rodar cuando fracasas?
 
-La investigación sobre la seguridad de los agentes antropóficos cita explícitamente el HITL basado en la lista de verificación como una mitigación para los patrones de aprobación de sello de goma.
+Esto no se hace con el fin de aumentar el proceso formal, sino para forzar a completar los controles necesarios. Si el examinador no puede seleccionar algo, debe exigir una clarificación, un tratamiento por personas más adecuadas, o rechazarlo según el valor de seguridad predeterminado.
 
-### Lo que cuenta como consecuencia
+### ¿Qué hay de esencial?
 
-No todas las acciones necesitan propuestas y luego compromisos.
+No es necesario que todos los movimientos sean presentados después de la presentación de la propuesta.
 
-- **Consequential actions**(siempre HITL): escritos irreversibles, transacciones financieras, comunicación de salida, cambios en la base de datos de producción, operaciones destructivas del sistema de archivos.
-- **Reversible actions**(a veces HITL): modificaciones de archivos locales, cambios de env de puesta en escena, escritos reversibles con retroceso claro.
-- **Reads and inspections**(nunca HITL): leer un archivo, listar recursos, llamar a una API de sólo lectura.
+- **有实质后果的动作**(始终 HITL):不可逆写入、金融交易、对外通信、生产数据库变更、破坏性文件系统操作── también se puede decir que el sistema de datos de la información es un sistema de información de información de la información de la información.
+- **可逆动作**(có veces HITL): local archivos edit 预发布环境修改 有明确回滚的可逆写入──
+- **读取与检查**(从不HITL): Read文件、列资源、调用只读API。
 
-### Verificación posterior a la acción
+### 动作后验证 (verificación posterior a la acción)
 
-"La ejecución de compromisos" no es lo mismo que "el efecto secundario ocurrió". Las condiciones de partición de red y carrera pueden producir un flujo de trabajo que cree que tuvo éxito mientras que el backend no persistió.`RETURNING`cláusulas o AWS `GetObject`después de`PutObject`¿ Qué ?
+ La operación de envío ya se ha ejecutado  no equivale a  los cambios externos esperados ya se han producido                                                                                                                                                                                                                                               `RETURNING`En la base de datos de las operaciones, o en AWS `PutObject`后调用 `GetObject`¿Qué es eso?
 
-### Artículo 14 de la Ley de IA de la UE
+### 欧盟 AI 法案第 14 条(Ley de IA de la UE Artículo 14)
 
-El artículo 14 exige una supervisión humana efectiva de los sistemas de IA de alto riesgo en la UE. "Eficaz" no es decorativo. El lenguaje regulador excluye específicamente los patrones de sello de goma. Proponer-a continuación, comprometerse con desafío y respuesta es la forma que sobrevive al escrutinio del artículo 14 en los documentos de cumplimiento del Kit de herramientas de gobernanza de agentes de Microsoft.
+Se trata de un proyecto de ley que se ha propuesto en el marco de la aplicación de la Ley de Derechos Humanos de la Unión Europea (Leiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiweiwei
 
 ```figure
 mx-propose-then-commit
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`Implementa una máquina de estado de proponer y luego realizar en stdlib Python. El almacén duradero es un archivo JSON. La clave de idempotency es un hash de (thread_id, action_signature). El controlador simula tres casos: un flujo de aprobación limpio, un retiro después de un fallo transitorio (que no debe ejecutarse en doble), y un sello de goma por defecto frente a un flujo de desafío y respuesta.
+`code/main.py`Usar Python 标准库实现先提案后提交状态机──JSON 文件作为持久存储,等键为(thread_id、action_signature) 的哈希──驱动模拟三种情况:正常批准、瞬时故障后重试(不得重复执行)、默认皮图章与挑战应答流程对比──
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-hitl-design.md`revisa un flujo de trabajo de HITL propuesto para proponer y luego comprometer formas y señales de las capas de metadatos faltantes, de idempotencia, de verificación o de desafío y respuesta.
+`outputs/skill-hitl-design.md`审查拟议 HITL 工作流是否符合前提议后提交形态,标记元数据、等性、验证、挑战应答缺失──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`- Confirmar que una nueva prueba de una propuesta aprobada utiliza el registro duradero y no reejecuta.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, confirmación de la propuesta aprobada, reprobar con registros persistentes, no volver a ejecutarse, re-
 
-2. Extenda el registro de las propuestas con un `rollback`Simula una ejecución cuyo paso de verificación falla. Muestre el tiro de retroceso automáticamente.
+2. 给 propuestas registros aumentados `rollback`字段,模拟验证失败的执行, mostrar automáticamente触发回滚──
 
-3. Lea el marco de Microsoft Agent `RequestInfoEvent`Identificar un campo de metadatos que la API incluye que el motor de juguete está faltando. Añade y explique contra lo que protege.
+3. 阅读 Microsoft Agent Framework de `RequestInfoEvent`文档, encontrar API y el motor de juguete falta de los datos de la base, agregar y explicar lo que se defiende.
 
-4. Diseñar una lista de comprobación de retos y respuestas para una acción específica (por ejemplo, "postar a una cuenta pública de Twitter"). ¿Qué tres preguntas debe responder el revisor? ¿Por qué esas tres?
+4. Para realizar acciones concretas como:  hacia público Twitter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
 
-5. Seleccione un caso en el que una solicitud sincrónica de "¿Aplicar?" sea suficiente (no se necesita almacenamiento duradero). Explica por qué y nombra la clase de riesgo que está aceptando.
+5. 选择同步批准吗 提示已足够、无需持久存储情况,解释原因及接受风险类别──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Propose-then-commit | "Two-phase approval" | Persisted proposal + positive commit + verify |
-| Idempotency key | "Retry-safe token" | Unique per proposal; second execution no-ops |
-| Data lineage | "Where it came from" | The specific source content that led to the proposal |
-| Blast radius | "Worst case" | Scope of effect if the action goes wrong |
-| Rubber-stamp | "Fast approval" | "Approve" clicked without genuine review |
-| Challenge-and-response | "Forcing checklist" | Reviewer must positively acknowledge specific questions |
-| RequestInfoEvent | "MS Agent Framework primitive" | Durable HITL request with structured metadata |
-| `interrupt()` / `waitForApproval()` | "Framework primitives" | LangGraph / Cloudflare equivalents of the same shape |
+| 先提案后提交（Propose-then-commit） | “两阶段批准” | 持久提案 + 明确提交 + 验证 |
+| 幂等键（Idempotency key） | “可安全重试的令牌” | 每提案唯一，第二次执行为空操作 |
+| 数据血缘（Data lineage） | “来自哪里” | 导致提案的具体源内容 |
+| 影响范围（Blast radius） | “最坏情况” | 动作出错后的影响范围 |
+| 橡皮图章（Rubber-stamp） | “快速批准” | 未真实审查就点击批准 |
+| 挑战应答（Challenge-and-response） | “强制清单” | 审查者必须明确确认具体问题 |
+| RequestInfoEvent | “MS Agent Framework 基本机制” | 带结构化元数据的持久 HITL 请求 |
+| `interrupt()` / `waitForApproval()` | “框架基本机制” | LangGraph / Cloudflare 中相同形态的等价实现 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Microsoft Agent Framework — Human in the loop](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)¿ Qué es esto ?`RequestInfoEvent`, aprobaciones duraderas.
-- [Cloudflare Agents — Human in the loop](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/)¿ Qué es esto ?`waitForApproval()`y objetos duraderos.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) HITL como mitigación del riesgo a largo plazo.
-- [EU AI Act — Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/) base de regulación para los sistemas de alto riesgo.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) marco constitucional en torno a la supervisión.
+- [Microsoft Agent Framework：人在回路](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)¿Qué es esto ?`RequestInfoEvent`、durante la aprobación.
+- [Cloudflare Agents：人在回路](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/)¿Qué es esto ?`waitForApproval()`Con objetos duraderos.
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy):HITL 缓解长时程风险。
+- [欧盟 AI 法案第 14 条：人工监督](https://artificialintelligenceact.eu/article/14/)El sistema de control de las emisiones de gases de efecto invernadero
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)El gobierno de la República de Turquía ha adoptado una política de protección de las personas.

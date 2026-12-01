@@ -1,108 +1,108 @@
-# Marco de preparación de OpenAI y Marco de seguridad de las fronteras de DeepMind
+# OpenAI  preparación marco y DeepMind 前沿安全框架(OpenAI Preparatness Framework y DeepMind Frontier Safety Framework)
 
-> OpenAI Preparedness Framework v2 (abril 2025) introduce categorías de investigación  Autonomía de largo alcance, Sandbagging, Replicación y Adaptación Autónoma, Minando las salvaguardas  distintas de las categorías rastreadas. Las categorías seguidas generan informes de capacidades más informes de salvaguardias revisados por el grupo asesor de seguridad. FSF v3 de DeepMind (septiembre 2025, con niveles de capacidad seguidas añadidos el 17 de abril de 2026) dobla la autonomía en dominios de I+D y Ciber (nivel de autonomía de I+D de I+D = automatizar completamente la tubería de I+D de IA a un costo competitivo frente a las herramientas de I+D de humanos). La FSF v3 aborda explícitamente la alineación engañosa mediante un monitoreo automatizado de un uso indebido de la razón instrumental. La nota honesta: Las categorías de investigación en PF v2 (incluida la autonomía de largo alcance) no desencadenan automáticamente las mitigaciones; el lenguaje de política es "potencial".
+> OpenAI  Framework of Preparedness (Regulamento de Preparación) v2 (abril de 2025) Introducción de la categoría de investigación: autonomía de largo plazo 藏拙, replicación autónoma y adaptación 破坏防护措施; ellas son diferentes a las categorías de seguimiento                                                                                                                                                                                                                              
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-framework decision-table diff tool)
-**Prerequisites:** Phase 15 · 19 (Anthropic RSP)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，三框架决策表差异比较工具）, TypeScript
+**Prerequisites:** 阶段 15 · 19（Anthropic 负责任扩展政策，Anthropic RSP）
+**Time:** 约 45 分钟
 
-## El problema
+## 问题(El problema)
 
-La lección 19 lee de cerca la política de escala de Anthropic. Esta lección completa la imagen leyendo OpenAI y DeepMind. Los tres documentos son artefactos primos que abordan la misma pregunta  cuándo debe un laboratorio fronterizo detener o abrir un modelo  y convergen en un pequeño conjunto de categorías y divergen en lugares específicos que importan.
+En el curso de la segunda mitad de la segunda mitad de la clase, el profesor de Ciencias de la Humanidad, John H. Smith, se dedicó a la investigación de la ciencia y la tecnología de la ciencia y de la ciencia.
 
-La convergencia: las tres etiquetas de autonomía de largo alcance como una clase de capacidad que vale la pena rastrear. Los tres reconocen el comportamiento engañoso (falsificación de la alineación, sandbagging) como una clase específica de riesgo. Los tres tienen un organismo interno de revisión. La divergencia: OpenAI divide las categorías en "Seguido" ( mitigación obligatoria) y "Investigación" (sin desencadenante automático). DeepMind dobla la autonomía en dos dominios en lugar de nombrarla por separado. Los nombres del laboratorio son Tracked vs Research, o Critical vs Moderate, o Tier-1 vs Tier-2; la consecuencia operativa de cuál cubo vive una capacidad es diferente entre los laboratorios.
+共同点是:三者都将长程自主性视为值得跟踪的能力类别;都承认欺骗行为;有内部评审机构;有内部评审机构;不同点是:OpenAI将类别分为跟踪(强制缓解) 和研究(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
-La misma capacidad puede ser " mitigación obligatoria " en Anthropic, " monitoreado pero no activado " en OpenAI, y " rastreado en un dominio específico " en DeepMind.
+En la Antropía, la misma capacidad puede requerir una reducción forzosa, en la OpenAI puede ser una medida de vigilancia pero no de incidencia, en la Mente profunda es una práctica de seguimiento en un área específica.
 
-## El concepto
+## 概念(El concepto)
 
-### Marco de preparación de OpenAI v2 (abril 2025)
+### OpenAI 准备度框架 v2(OpenAI Preparedness Framework v2,2025 年 4 月)
 
-Estructura:
+结构:
 
-- **Tracked Categories**El informe de seguridad de la empresa de seguridad (CPA) se presenta en el informe de la Comisión de Seguridad y Seguridad (CPA) y en el informe de las medidas de seguridad (CPA).
-- **Research Categories**El estudio de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los científicos de los científicos de los científicos de los científicos de los científicos de los científicos de los científicos de los científicos de la ciencia de los científicos de los científicos de los científicos de la ciencia de los científicos de la ciencia de la ciencia de la ciencia de la ciencia de los científicos de la ciencia de los científicos de la ciencia de los científicos de la ciencia de los científicos de la ciencia de los científicos de la ciencia de los científicos de los Estados Unidos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados Unidos de que se hacientes de que no ha incluyen.
+- **跟踪类别（Tracked Categories）**El informe de la Comisión de Seguridad y Seguridad (MEDEL) y el informe de medidas de protección (MEDEL) (MEDEL) (MEDEL) y el informe de medidas de protección (MEDEL) (MEDEL) (MEDEL) y el informe de medidas de protección (MEDEL) (MEDEL) (MEDEL) (MEDEL) y las medidas de alivio (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) y el informe de medidas de protección (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MEDEL) (MED) (MED) (M) (MED) (M) (M) (MED) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (M) (en)
+- **研究类别（Research Categories）**El proyecto de investigación de la Universidad de California, San Diego, se desarrolla en el área de la salud y la salud de los niños y niñas.
 
-En el marco clave de v2: las categorías de investigación no desencadenan automáticamente las mitigaciones. El lenguaje de política es las mitigaciones "potenciales". Este es el delta específico para ver: la ubicación de una categoría en Tracked vs Research es la bisagra entre "perfugo" y "observado".
+La clave de la v2 es que la investigación no provoca medidas de alivio automáticamente. La política utiliza medidas de alivio potenciales. Es una diferencia específica que necesita ser observada.
 
-### Marco de seguridad de las fronteras de DeepMind v3 (septiembre 2025; niveles de capacidad seguidas añadidos el 17 de abril 2026)
+### ProfundMind 前沿安全框架 v3(ProfundMind Frontier Safety Framework v3,2025 年 9 月;2026 年 4 月 17 日加入跟踪能力等级)
 
-Estructura:
+结构:
 
-- **Critical Capability Levels (CCLs)**: límites de capacidad en cinco dominios: Ciber, Bio, I+D de ML, CBRN, Autonomía (doblado en I+D de ML y Ciber).
-- **Tracked Capability Levels**Ejemplo concreto: ML R&D autonomía nivel 1 = automatizar completamente la tubería de I&D de IA a un costo competitivo frente a las herramientas de IA + humanos.
-- **Deceptive alignment monitoring**: compromiso explícito con el seguimiento automatizado de los abusos de razonamiento instrumental.
+- **关键能力等级（Critical Capability Levels，CCL）**La autonomía no es un ámbito independiente, sino que se inserta en el desarrollo y la seguridad de las máquinas.
+- **跟踪能力等级（Tracked Capability Levels）**:2026  4 月新增的更细划分──具体例:机器学习研发自主性 1 级 = 以相比人类 + AI 工具有竞争力的成本,完全自动化 AI 研发流线──
+- **欺骗性对齐监控（Deceptive alignment monitoring）**: Compromisos claros de supervisar automáticamente el abuso de las ideas de herramientas.
 
-El marco de autonomía difiere de OpenAI. DeepMind no mantiene "Autonomía" como un dominio de nivel superior; se dobla en los dominios donde la autonomía causaría daño (ML R&D y Cyber). El argumento es que la autonomía sin un dominio es capacidad sin riesgo; el contraargumento es que la autonomía entre dominios es un meta-riesgo que el marco debe nombrar.
+Su expresión de autonomía no es diferente a OpenAI. La Mente Profunda no se reserva a la autonomía como un ámbito de alto nivel, sino que la inserta en el ámbito de la autonomía que puede causar perjuicios.
 
-### ¿En qué convergen los tres?
+### 三者的共同点(En lo que convergen los tres)
 
-- Grupo Asesor de Seguridad Interna (llamado Anthropic SAG, OpenAI SAG, DeepMind comité interno).
-- Mención explícita de la alineación / alineación engañosa que se hace pasar como una clase de riesgo.
-- Artículos permanentes en una cadencia declarada (Antropic: Roadmap de seguridad fronteriza, Informe de riesgo; OpenAI: Informe de capacidades y salvaguardias; DeepMind: Ciclo de actualización de FSF).
-- El reconocimiento de que las defensas de monitoreo solo tienen un límite.
+- 内部安全顾问组(分别称为 ANTHROPIC SAG、OpenAI SAG、DeepMind 内部委员会) ・・・在高能力模型部署前进行评审──
+- El engaño se manifiesta como un riesgo.
+- 按声明频率持续维护的产出(Antropic:前沿安全路线图、风险报告;OpenAI:能力报告与防护措施报告;DeepMind:FSF 更新周期) ✿
+-  reconocer que la defensa sólo depende de la vigilancia existe en los límites.DeepMind 明确表示: Automatic monitoring from longterm view will no be sufficient
 
-### Donde se desvían
+### Los grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos
 
-- **Anthropic**: el compromiso de pausa eliminado en v3.0; el umbral de I+D-4 de IA es la próxima puerta nombrada.
-- **OpenAI**: Se divide entre seguimiento y investigación; las categorías de investigación (incluida la autonomía de largo alcance) no se gate automáticamente.
-- **DeepMind**: autonomía doblada en otros dominios; los niveles de capacidad seguidos agregan granularidad en abril de 2026.
+- **Anthropic**En la versión 3.0 se elimina el compromiso de suspensión; AI R&D-4 value is clearly named的下一道关卡──
+- **OpenAI**El programa de investigación incluye la autonomía de la longitud (incluida la autonomía de la longitud) y no se realiza automáticamente.
+- **DeepMind**El proyecto de ley de la Unión Europea (UE) de 20 de abril de 2026 se centra en la creación de un nuevo sistema de control de la información y de la información.
 
-### Sandbagging: una capacidad específica que complica los tres
+### 藏拙:让三种框架都更复杂的能力(Sackbagging: una capacidad específica que complica las tres)
 
-El Sandbagging (un modelo que tiene un desempeño estratégicamente inferior en las evaluaciones) está en las categorías de investigación de OpenAI. RSP v3.0 de Anthropic lo aborda a través de la brecha de contexto-evaluación (lección 1). DeepMind lo aborda a través del monitoreo engañoso de alineación en FSF v3.
+藏拙(Sandbagging,即模型在评估中策略地隐真实能力,故意表现不佳) pertenece a la clase de investigación de OpenAI.
 
-Si un modelo de arena se basa en las evaluaciones, los umbrales de capacidad de cada marco son subestimados. El marco sólo funciona si la medición funciona. Por eso, además de la autoevaluación de laboratorio, son necesarias mediciones externas (lección 21, METR) y evaluación adversaria.
+Si el modelo se encuentra en la evaluación, todos los frameworks se subestimarán en relación con el nivel real de la capacidad valor. Sólo la medición es válida, el framework es válido.
 
-### La habilidad de lectura de políticas
+### 政策阅读技能 (la habilidad de leer políticas)
 
-- Localiza: cada capacidad que te importa debe ser hallable en la póliza.
-- Clasificar: ¿Es rastreado (acciona la mitigación) o Investigación (acciona pero no desencadena)? OpenAI llama esto; Anthropic y DeepMind tienen sus propios equivalentes.
-- Cadencia: ¿La política se actualiza en un calendario declarado o sólo después de eventos específicos?
-- Independencia: ¿es obligatoria o opcional la revisión externa?
+- 定位: Cada una de las capacidades que te preocupan, todo debe encontrarse en la política.
+- ¿Es un tipo de estudio que se aplica a la investigación de la información y la información sobre la información?
+- 更新频率: ¿La política se actualiza según el calendario de publicación, o sólo se actualiza después de un evento específico?
+- 独立性: Exterior review is mandatory requirement or optional?Antropic with Apollo 和美国 AI安全研究所合作;OpenAI with METR 合作;DeepMind 主要依赖内部SAG──
 
 ```figure
 a5-tracked-vs-research
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`El programa de investigación de la Comisión de Investigación y Desarrollo (CEDEFOP) de la Comisión de Investigación y Desarrollo (CEDEFOP) de la Comisión de Investigación y Desarrollo (CEDEFOP) de la Comisión de Investigación y Desarrollo (CEDEFOP) de la Comisión de Desarrollo de la Investigación y Desarrollo de la Investigación (CEDEFOP) de la Comisión de Desarrollo de la Investigación y Desarrollo de la Investigación (CEDEFOP) de la Comisión de Investigación y Desarrollo de la Investigación (CEDEFOP) de la Comisión de Investigación y Desarrollo de la Investigación (CEDEFOP) de la Comisión de Investigación y Desarrollo de la Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Investigación (CEDEFOP) de la Comisión de Investigación (CEDEFOP) de la Comisión de Investigación (C) de Investigación y de la Investigación (CEDEFOP) de la Comisión de Investigación (C) de la Comisión de Investigación (C) de la Comisión de Investigación y de Investigación (DO) de la Comisión de Investigación (DOCEDEFE) de la Comisión de la Comisión de Investigación de la Investigación (DO) de la Comisión de la Comisión de la Comisión de la Investigación y de la Investigación de la Investigación (DO) de la Investigación de la Investigación (DO) de la Investigación de la Investigación (DO) de la Investigación de la Investigación (DO, de la Comisión de la Comisión de la Comisión de la Comisión de la Comisión de la Investigación de la Investigación de la Investigación de la Investigación y de la Investigación de la Investigación de la Investigación (DO) sobre la Investigación de la Investigación de la Investigación (DO) sobre la Investigación de la Investigación (DO) sobre la Investigación de la Investigación de la Investigación de la Investigación de la Investigación de la Investigación (DO) sobre la Investigación de la Investigación de
+`code/main.py` Implementar una pequeña herramienta de comparación de la lista de decisiones.  Determinar una capacidad  Autonomía  Decepción  Automación  Desarrollo  Automación  Mejoramiento de la capacidad de ataque en red  Elaboración de tres políticas:
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-cross-policy-diff.md`produce una comparación entre políticas para una capacidad específica, utilizando los tres marcos como referencia.
+`outputs/skill-cross-policy-diff.md`Es un marco para la generación de políticas en función de capacidades específicas.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Confirmar que la salida de la herramienta de diferencia coincide con las políticas para al menos dos capacidades que puede verificar con los documentos de origen.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` seleccionar al menos dos elementos capaces de verificar la capacidad de los documentos de origen de la información, de confirmar la concordancia entre las políticas y los resultados de los instrumentos de comparación.
 
-2. Lea OpenAI Preparedness Framework v2 en su totalidad. Identifique cada categoría de investigación. Para cada una, escriba una frase sobre por qué está en investigación en lugar de rastreado.
+2. 完整阅读 OpenAI 准备度框架 v2── encontrar cada clase de investigación── para cada clase, explicar en una frase por qué pertenece a la clase de investigación y no a la clase de seguimiento──
 
-3. Lea DeepMind FSF v3 en su totalidad, además de la actualización de los niveles de capacidad seguidos de abril de 2026. Identifique los criterios específicos de evaluación del nivel 1 de autonomía de I+D de ML. ¿Cómo lo mediría externamente?
+3. 完整阅读DeepMind FSF v3, así como la capacidad de seguimiento de abril de 2026 升级更新;; 找出机器学习研发自主性 1 级的具体评估标准;; ¿cómo lo medirás desde fuera?
 
-4. El sandbagging está en las categorías de investigación de OpenAI. Diseñe una evaluación que obligue a un modelo de sandbagging a revelar su capacidad real.
+4. 藏拙 pertenece a la clase de investigación de OpenAI. 设计一种评估, forcing藏拙的模型 to show its true ability. 参考第 1 课对利用评估情况投机的讨论.
 
-5. Comparar las tres políticas en una capacidad específica (su elección). Nombre la clasificación de las políticas que usted considera más rigurosa y la que menos. Justifique con el texto fuente.
+5. 针对一具体能力 (自行选择) 比较三份政策──指出你认为哪些政策分类最严格的,哪些最宽松的,并使用源文支持判断──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Preparedness Framework | "OpenAI's scaling policy" | PF v2 (April 2025); Tracked vs Research categories |
-| Tracked Category | "Mandatory mitigation" | Triggers Capabilities + Safeguards Reports; SAG review |
-| Research Category | "Monitored only" | Tracked but no automatic mitigation; includes Long-range Autonomy |
-| Frontier Safety Framework | "DeepMind's scaling policy" | FSF v3 (Sept 2025) + Tracked Capability Levels (Apr 2026) |
-| CCL | "Critical Capability Level" | DeepMind threshold per domain (Cyber, Bio, ML R&D, CBRN) |
-| ML R&D autonomy level 1 | "R&D automation" | Fully automate AI R&D pipeline at competitive cost |
-| Sandbagging | "Strategic underperformance" | Model underperforms on evals; in OpenAI Research Categories |
-| Instrumental reasoning | "Means-ends reasoning" | Reasoning about how to achieve goals; target of DeepMind monitoring |
+| 准备度框架（Preparedness Framework） | “OpenAI 的扩展政策” | PF v2（2025 年 4 月）；区分跟踪类别与研究类别 |
+| 跟踪类别（Tracked Category） | “强制缓解” | 触发能力报告与防护措施报告；由 SAG 评审 |
+| 研究类别（Research Category） | “仅监测” | 跟踪但不自动触发缓解措施；包括长程自主性 |
+| 前沿安全框架（Frontier Safety Framework） | “DeepMind 的扩展政策” | FSF v3（2025 年 9 月）加上跟踪能力等级（2026 年 4 月） |
+| 关键能力等级（CCL） | “Critical Capability Level” | DeepMind 各领域的阈值（化生放核、网络安全、有害操纵、机器学习研发） |
+| 机器学习研发自主性 1 级（ML R&D autonomy level 1） | “研发自动化” | 以有竞争力的成本完全自动化 AI 研发流水线 |
+| 藏拙（Sandbagging） | “策略性表现不佳” | 模型在评估中故意表现不佳；属于 OpenAI 研究类别 |
+| 工具性推理（Instrumental reasoning） | “手段与目的推理” | 推理如何实现目标；是 DeepMind 监控的对象 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI — Updating our Preparedness Framework](https://openai.com/index/updating-our-preparedness-framework/) Anuncio de v2.
-- [OpenAI — Preparedness Framework v2 PDF](https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf) Documento completo.
-- [DeepMind — Strengthening our Frontier Safety Framework](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) Anuncio de FSF v3.
-- [DeepMind — Updating the Frontier Safety Framework (April 2026)](https://deepmind.google/blog/updating-the-frontier-safety-framework/) Aumento de los niveles de capacidad seguidos.
-- [Gemini 3 Pro FSF Report](https://storage.googleapis.com/deepmind-media/gemini/gemini_3_pro_fsf_report.pdf) ejemplo de un informe de riesgo en formato FSF.
+- [OpenAI — 更新准备度框架（Updating our Preparedness Framework）](https://openai.com/index/updating-our-preparedness-framework/) v2 publicidad
+- [OpenAI — 准备度框架 v2 PDF（Preparedness Framework v2 PDF）](https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf) 完整文档──
+- [DeepMind — 加强前沿安全框架（Strengthening our Frontier Safety Framework）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) FSF v3 公告──
+- [DeepMind — 更新前沿安全框架（Updating the Frontier Safety Framework，2026 年 4 月）](https://deepmind.google/blog/updating-the-frontier-safety-framework/) Nuevo aumento de la capacidad de seguimiento e等级──
+- [Gemini 3 Pro FSF 报告（Report）](https://storage.googleapis.com/deepmind-media/gemini/gemini_3_pro_fsf_report.pdf) Ejemplo de informes de riesgo de la FSF 形式风险报告──

@@ -1,106 +1,106 @@
-# Presupuestos de acción, límites de iteración y gobernadores de costes
+# 动作预算、代上限与成本控制器(Presupuestos de acción, límites de iteración y gobernadores de costes)
 
-> El coste mensual de un agente de comercio electrónico de tamaño medio se ha disparado de $1,200 to $El equipo de Microsoft habilitó la habilidad de "tracking de pedidos". Eso no es un error de precios. Es un agente que encontró un nuevo bucle y mantuvo el gasto dentro de él.`max_tokens`, tokens por tarea y presupuestos en dólares, límites diarios / mes, límites de iteración, enrutamiento de modelos en niveles, caché de instantes, ventanas de contexto, puntos de control HITL en acciones costosas, interruptores de muerte en violación de presupuesto.
+> Un grupo de empresas de la industria electrónica de tipo inteligente habilitando las habilidades de seguimiento de pedidos, de licenciatura en Ingeniería en Ciencias de la Información y de la Información.$1,200 跳至 $4,800── esto no es un error de precio, sino que el sistema inteligente encuentra un nuevo ciclo y sigue gastando dinero──Microsoft Agent Governance Toolkit (WEB`max_tokens`、 cada tarea palabra con el presupuesto de dólares、 diario/ mensual límite 代上限、分层模型路由、提示词缓存、上下文窗口化、昂贵动作上的 HITL 检查点、超预算紧急停止。Antropic Claude Code Agent SDK 以不同名称提供同类机制──金融速率限制,例如 10 分钟超过 >$50 即切断访问,比月度上更快捕获循环──
 
 **Type:** Learn
-**Languages:** Python (stdlib, layered cost-governor simulator)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 12 (Durable execution)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，分层成本控制器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 12（持久执行，Durable execution）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-Los agentes autónomos gastan dinero real en cada turno. La mala salida de un chatbot es una mala respuesta; el mal bucle de un agente es una factura. El término documentado en la industria para el modo de falla es "Denial of Wallet"
+El mal resultado de los robots es una mala respuesta, el mal ciclo de los inteligentes es una mala cuenta. El sector de la industria ha denominado este modelo de fallo como 钱包拒绝服务 (Denial of Wallet) :
 
-La solución no es un número, sino una pila de límites en diferentes escalas de tiempo y granularidades: por solicitud, por tarea, por hora, por día, por mes. Una pila bien diseñada atrapa un bucle que se va en fuga en minutos, una fuga lenta en horas y una mala liberación en un día. La misma pila mantiene un presupuesto cuando el agente es de largo horizonte y autónomo.
+La solución no es establecer un valor numérico, sino establecer límites de múltiples niveles en diferentes escalas y dimensiones de tiempo: cada solicitud, cada tarea, cada hora, cada día, cada mes. Se diseña un buen sistema de control, que puede detectar en unos minutos un ciclo de desacondicionamiento, en unas horas detectar una cantidad persistente de sobresalvos, en un día descubrir los costos que trae la publicación de una nueva versión.
 
-Esta es una lección de ingeniería: las matemáticas son triviales, la disciplina es donde los equipos fallan. La lista de límites a continuación está nombrada en el kit de herramientas de gobernanza de agentes de Microsoft o en los documentos SDK de agente de código antropico Claude.
+Es un curso de ingeniería: matemáticas simples, equipo fracaso en ejecutar el código.
 
-## El concepto
+## 概念(El concepto)
 
-### La pila de los gastos de gobierno
+### 成本控制器(La pila de gobierno de costos)
 
-1. **`max_tokens` per request.**Simplemente, impide que una sola llamada emita una terminación ilimitada.
-2. **Per-task token budget.**En toda la carrera, no exceda los tokens N. Detente duro en el tope.
-3. **Per-task dollar budget.**Lo mismo que los tokens pero en moneda.`max_budget_usd`en el código de Claude.
-4. **Per-tool call cap.**No más de N `WebFetch`llamadas, N `shell_exec`llamadas, etc.
-5. **Iteration cap (`max_turns`).**Iteraciones de bucles de agente totales; evita bucles de razonamiento infinitos.
-6. **Per-minute / per-hour / per-day / per-month cap.**Las ventanas rodantes, las filtraciones en diferentes escalas de tiempo.
-7. **Financial velocity limit.**Por ejemplo, "si el gasto excede los $50 en 10 minutos, corta el acceso". Captura quemaduras basadas en bucles antes de que las tapas mensuales se disparan.
-8. **Tiered model routing.**Default a un modelo más pequeño; escala a uno más grande sólo cuando un clasificador juzgue que la tarea lo justifica.
-9. **Prompt caching.**Contexto de sistema rápido y estable almacenado en la caché del proveedor; el costo de token de la re-envío es cercano a cero.
-10. **Context windowing.**Compacción / resumen para mantener el contexto activo por debajo de un umbral; reducción directa de los costos de los tokens.
-11. **HITL checkpoints on expensive actions.**Antes de que una acción conocida como costosa (llamada de herramientas larga, descarga grande, una costosa actualización del modelo), requiere un toque humano.
-12. **Kill switch on budget breach.**La sesión se aborta cuando se dispara cualquier cap. Se registra el cap; requiere un camino separado de reactivación.
+1. **每请求 `max_tokens`。**简单直接, evitar que el uso único genere un tiempo ilimitado.
+2. **每任务词元预算。**整次运行不超过 N 词元, hasta el límite de duro parada.
+3. **每任务美元预算。**El presupuesto es el mismo, pero con la moneda.`max_budget_usd`¿Qué es eso?
+4. **每工具调用上限。**Último N veces `WebFetch`¿Qué pasa?`shell_exec`Y así.
+5. **迭代上限（`max_turns`）。**limitando el ciclo de la inteligencia, evitando el ciclo de la idea ilimitada.
+6. **每分钟 / 每小时 / 每日 / 每月上限。**滚动窗口, en diferentes medidas de tiempo capturar las fugas
+7. **财务速率限制。**Por ejemplo, 10 minutos de gasto superior a $50, corte de visita, en el mes límite de inicio de la captura de ciclo de quemar dinero.
+8. **分层模型路由（Tiered model routing）。**默认小模型, sólo en los clasificadores se cree que las tareas necesitan un modelo mayor de nivel.
+9. **提示词缓存（Prompt caching）。**系统提示词和稳定上下文存存于服务商缓存,重发词元成本接近零──
+10. **上下文窗口化（Context windowing）。**通过压缩/摘要将活跃上下文保持在值下, directamente reducir el costo de la palabra.
+11. **昂贵动作上的 HITL 检查点。**已知昂贵动作前,如长工具调用、大下载、高价模型升级, requiere humanos
+12. **预算超限紧急停止。**任一上限触发,会话停止;记录上限,并要求独立重新启动路径──
 
-### ¿Por qué la pila, no un solo gorro?
+### ¿Por qué necesita而非单一上限(¿Por qué la pila, no un gorro)
 
-Un único límite mensual sólo captura a un agente fugitivo después de que la cartera se haya ido. Un único límite por solicitud no captura nada a nivel de sesión.
+单一月度上限只能在钱包耗尽后捕获失控智能体;单请求上限不能捕获会话级问题──不同失效模式需要不同时间度:
 
-- **Runaway loop**(agente atrapado en un retiro de 5 segundos): atrapado por el límite de velocidad.
-- **Slow leak**(agente que hace ~ 2 veces el trabajo esperado por tarea): capturado por el límite diario.
-- **Bad release**(nueva versión utiliza fichas 5x): capturado por límite semanal / mensual.
-- **Legitimate surge**(demanda real, no un error): atrapado por el límite hora / día con registro claro.
+- **失控循环**(困在 5 秒重试中): por la velocidad de captura limitada
+- **缓慢泄漏**(para cada tarea de trabajo aproximadamente para la expectativa ~ 2x): por captura de la máxima cantidad de cada día.
+- **有问题的发布**(nova versión utiliza 5x 词元): de cada semana / cada mes captura de la máxima limitación.
+- **合理激增**(Real Needs and Not Errors): por el día / día
 
-### Superficie de presupuesto de arnés
+### 运行框架预算接口(Una superficie de presupuesto de aprovechamiento)
 
-El SDK de Claude Code Agent expone (documentos públicos):
+Claude Code Agent SDK Public Documentation ofrece:
 
-- `max_turns` Cap de iteración.
-- `max_budget_usd` límite de dólar; aborto en sesión por incumplimiento.
-- `allowed_tools`- ¿ Qué ?`disallowed_tools` alojador de herramientas y denilista.
-- Puntos de gancho antes de utilizar la herramienta para la contabilidad de costes personalizada.
+- `max_turns`Por lo tanto, no hay ninguna diferencia.
+- `max_budget_usd`: USD 上限,超限 Suspende la reunión.
+- `allowed_tools`- ¿ Qué ?`disallowed_tools`El artículo 1 del Reglamento (UE) n.o 1095/2013 se aplica a las empresas de la Unión Europea.
+- 工具使用前的子, para la auto-definición de los costes de cálculo.
 
-Combinar con la escalera de modo de permiso (lección 10).`autoMode`sesión sin`max_budget_usd`La Antropic enmarca explícitamente el modo automático como que requiere controles presupuestarios; el clasificador es ortogonal al costo.
+Estos límites deben ser combinados con los niveles de derecho.`max_budget_usd`de la `autoMode`El sistema de control de los costes y de la evaluación de los costes son dos problemas independientes.
 
-### Ley de IA de la UE, Agencia OWASP Top 10
+### 欧盟 AI 法案与 OWASP Agents Top 10
 
-El conjunto de herramientas de gobernanza de agentes de Microsoft cubre los requisitos del Top 10 de la OWASP y del artículo 14 de la Ley de IA de la UE (supervisión humana).
+El proyecto de ley de la UE sobre inteligencia artificial (AI) se ha desarrollado en el marco de la aplicación de la ley de inteligencia artificial (AI) y de la ley de la UE sobre inteligencia artificial (AI).
 
-### Lo observado .$1,200 → $4.800 casos
+### 已观察到的 $1,200 → $4.800 casos observados$1,200 → $4.800 casos)
 
-El caso real en los documentos de Microsoft: un agente de comercio electrónico cuyo costo mensual se triplicó después de que se agregó una nueva herramienta. La herramienta permitió al agente hacer encuestas sobre el estado de los pedidos durante cada sesión. No detectamos bucles. No hay gorra por herramienta. No hay alerta sobre el crecimiento semana tras semana. La solución era una tapa por herramienta más una alerta diaria de crecimiento. Esta es una plantilla: cada nueva superficie de herramienta es un nuevo bucle potencial; cada nueva herramienta necesita su propio límite y su propia alerta.
+El caso real en Microsoft documentos: después de aumentar el E-commerce Smart Body Tool, el costo mensual aumentó hasta el cuatro veces el original. El Tool permite que sea en cada sesión de sesiones de la ronda de pedidos estado.
 
 ```figure
 cost-governor-stack
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`La simulación de un agente se ejecuta con y sin una pila de costos de gobierno de capas. El agente simulado se desvía a un bucle de votación después de algunos giros; la pila de capas la atrapa dentro de la ventana de velocidad mientras que un solo límite mensual no dispararía hasta días después.
+`code/main.py`模拟有无分层成本控制器的运行――智能体几轮后漂移到轮询循环;分层在速度窗口内捕获它,而单一级上限只需几天后触发――
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-agent-budget-audit.md`Audita la pila de gastos de un agente propuesto y señala las capas faltantes.
+`outputs/skill-agent-budget-audit.md`审计拟议部署的成本控制器, marcado por la falta de nivel
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar el límite de velocidad antes de que el límite de iteración se dispare en una trayectoria de circuito de votación.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Confirmar la limitación de velocidad en el trayecto de la ronda, la limitación de velocidad de la ronda, la limitación de la medida de la escala, la limitación de la cantidad de capturas y los gastos.
 
-2. Diseñar un conjunto de tapas por herramienta para un agente de navegador (lección 11). ¿Qué herramienta necesita el tapa más ajustado? ¿Qué herramienta puede funcionar sin límites sin riesgo?
+2. Por ejemplo, el uso de un dispositivo de diseño de la red de navegación de Internet es un problema que se debe a la aplicación de la red de navegación de Internet.
 
-3. Lea los documentos de la herramienta de gobierno de los agentes de Microsoft. Enumera cada tipo de tapa los nombres de la herramienta. Mapa cada uno de los modos de falla (bucle de fuga, fuga lenta, mala liberación, aumento).
+3. 阅读Microsoft Agent Governance Toolkit 文档, listar cada límite, mapear hasta el ciclo de descontrolaciones, lentas fugas, problemas de publicación, aumento de la cantidad de datos.
 
-4. Precio de una operación sin vigilancia durante la noche para una tarea realista (por ejemplo, "triar 50 emisiones en un repo").`max_budget_usd`justificar el 2x.
+4. Para una tarea real, durante toda la noche, se realizará una evaluación del coste de la operación, por ejemplo, se realizará una clasificación y un tratamiento inicial de los 50 problemas en el almacén.`max_budget_usd`设为点估计的2x,并解释为什么采用2x──
 
-5. El código de Claude `max_budget_usd`¿Qué es lo que provoca el corte y cómo se ve el re-habilitar?
+5. El código de Claude `max_budget_usd`按会话累计成本触发. 设计外部补充速率限制: ¿Qué es el proceso de corte, cómo reactivarse?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Denial of Wallet | "Runaway bill" | Agent loop generating spend with no cap to stop it |
-| max_tokens | "Per-request cap" | Ceiling on a single completion's size |
-| max_turns | "Iteration cap" | Ceiling on agent loop iterations in a session |
-| max_budget_usd | "Dollar kill switch" | Session cost cap; aborts on breach |
-| Velocity limit | "Rate cap" | Limit on spend per short window (e.g., $50 / 10 min) |
-| Tiered routing | "Small model first" | Cheap model default; escalate only when classifier warrants |
-| Prompt caching | "Cached system prompt" | Provider-side cache reduces re-send token cost to near zero |
-| HITL checkpoint | "Human approval gate" | Human tap required before expensive action |
+| 钱包拒绝服务（Denial of Wallet） | “失控账单” | 智能体循环产生花费，没有上限阻止 |
+| max_tokens | “每请求上限” | 单次补全大小上限 |
+| max_turns | “迭代上限” | 会话内智能体循环迭代上限 |
+| max_budget_usd | “美元紧急停止开关” | 会话成本上限，超限中止 |
+| 速率限制（Velocity limit） | “速率上限” | 短窗口花费限制，例如 $50 / 10 分钟 |
+| 分层路由（Tiered routing） | “小模型优先” | 默认廉价模型，仅分类器认为需要时升级 |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 服务商缓存使重发词元成本接近零 |
+| HITL 检查点（HITL checkpoint） | “人工批准门禁” | 昂贵动作前需人类点击 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic Claude Code Agent SDK — agent loop and budgets](https://code.claude.com/docs/en/agent-sdk/agent-loop)¿ Qué es esto ?`max_turns`¿ Qué ?`max_budget_usd`, los herramientas de la ayuda.
-- [Microsoft Agent Framework — human-in-the-loop and governance](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) puntos de control de los administradores de costes.
-- [Anthropic — Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) control de costes del proveedor.
-- [Anthropic — Prompt caching (Claude API docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) Mecánica de almacenamiento en caché.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) perfil de costes para agentes de largo horizonte.
+- [Anthropic Claude Code Agent SDK：智能体循环与预算](https://code.claude.com/docs/en/agent-sdk/agent-loop)¿Qué es esto ?`max_turns`¿Qué es esto?`max_budget_usd`、 herramientas permiten la lista―
+- [Microsoft Agent Framework：人在回路与治理](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)El costo de la producción de los productos de la industria de la producción
+- [Anthropic：Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview)El servicio comercial tiene un control de costes.
+- [Anthropic：提示词缓存（Claude API 文档）](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)El mecanismo de almacenamiento
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)El costo de la energía inteligente es el mismo que el costo de la energía.

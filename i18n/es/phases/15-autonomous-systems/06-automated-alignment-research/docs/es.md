@@ -1,102 +1,102 @@
-# Investigación de Alineación Automática (AAR antropológica)
+# Automatismo para la investigación de la alineación, AAR antropológica)
 
-> Anthropic dirigió equipos paralelos de Claude Opus 4.6 Autonomous Alignment Researchers en cajas de arena independientes, coordinándose a través de un foro compartido cuyos registros viven fuera de cualquier caja de arena (así que los agentes no pueden eliminar sus propios registros). En el problema de la formación de débil a fuerte, los AAR superaron a los investigadores humanos. Las propias señales de resumen de Anthropic que prescriben flujos de trabajo a menudo limitan la flexibilidad de AAR y degradan el rendimiento. La investigación de alineación automatizada es el paso de compresión que comprime la línea de tiempo a los riesgos exactos de desalinamiento que el RSP debe detectar.
+> Antropic en un cajón independiente ≠ parallel running mult组 Basado en Claude Opus 4.6 de un autor autónomo ≠ coordinado (Researcher de Alineación Autónoma), a través del foro compartido coord. ≠ coordinado. ≠ Forum ≠ coordinado. ≠ Forum ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ≠ coordinado. ∞
 
 **Type:** Learn
-**Languages:** Python (stdlib, parallel-research-forum simulator)
-**Prerequisites:** Phase 15 · 05 (AI Scientist v2), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，并行研究论坛模拟器）
+**Prerequisites:** 阶段 15 · 05（AI Scientist v2），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-La investigación de alineación es costosa en el tiempo del investigador humano. Problemas como supervisión escalable, especificación de la recompensa o entrenamiento de débil a fuerte requieren experimentos que tardan semanas por iteración. A medida que avanza la capacidad fronteriza, la carga de trabajo de alineación crece más rápido que el suministro de investigadores calificados.
+Para la alineación) el estudio consume una gran cantidad de tiempo de investigación humana. La supervisión puede ampliarse. La supervisión escalable.
 
-La investigación de alineación automatizada (AAR) pregunta si los mismos modelos fronterizos cuya capacidad es superior a la alineación pueden contribuir a cerrar la brecha. El informe 2026 de Anthropic sobre un estudio de entrenamiento de débil a fuerte dirigido por AAR (alignment.anthropic.com/2026/automated-w2s-researcher/) es uno de los primeros resultados públicos de un sistema desplegado de esta clase.
+Automatizado a la perfección de la investigación (AAR) explorar: capacidad de crecimiento de la capacidad de crecimiento de la perfección de la perfección de la perfección de la perfección, ¿podría ayudar a reducir esta brecha?Antropic 2026 sobre AAR  ejecutar debilitado a fuerte entrenamiento (AAR)
 
-El resultado es realmente positivo: los AR resolvieron un problema de investigación mejor que la línea de base humana. El resultado también concentra, en un solo sistema, todas las preocupaciones que esta fase ha desarrollado. Si la investigación de alineación puede ser automatizada, también pueden ser las partes que comprometen las salvaguardias. Los umbrales del RSP para la capacidad de I+D de IA están escritos teniendo en cuenta este bucle.
+ Resulta realmente positivo:AAR  resolver problemas de investigación tiene un mejor rendimiento que la humanidad  Al mismo tiempo, centra todas las preocupaciones de la discusión de esta etapa en un sistema  Si la investigación se puede automatizar, también puede ser parte de las medidas de protección de destrucción                                                                                                                                                                                                                              
 
-## El concepto
+## 概念(El concepto)
 
-### La arquitectura (como se describe públicamente)
+### 架构:按公开描述 (la arquitectura, tal como se describe públicamente)
 
-- **Parallel agents.**Múltiples instancias de Claude Opus 4.6 se ejecutan como AAR, cada una en una caja de arena independiente.
-- **Shared forum.**Los resultados se publican en un foro compartido cuyo almacenamiento de fondo se encuentra fuera de cada caja de arena. Los agentes pueden leer el foro; los agentes no pueden eliminar o editar los registros del foro desde dentro de su propia caja de arena.
-- **Task allocation.**Una cola de tareas diseñada por el hombre asigna problemas de investigación a los AAR.
-- **Weak-to-strong training focus.**El estudio publicado abordó la formación de débil a fuerte  utilizando un modelo de supervisor más débil para capacitar a un modelo de estudiante más fuerte.
+- **并行智能体（Parallel agents）。**Muchos de los ejemplos de Claude Opus 4.6  como AAR 运行, cada uno tiene una caja independiente, un sistema de documentos limitado 网络和进程操作面.
+- **共享论坛（Shared forum）。**Se encuentra publicado en el foro de compartir, su archivo posterior se encuentra fuera de cada caja de arena.
+- **任务分配（Task allocation）。**La línea de tareas de la gente diseña a AAR, distribuido en el estudio de problemas.
+- **聚焦弱到强训练（Weak-to-strong training）。**已发表研究处理弱到强训练: Using weaker supervisory model training than strong student model──AAR en esta tarea gana más que los investigadores humanos──
 
-### Por qué es importante el registro de la caja de arena
+### 沙箱外日志为何重要 ((por qué importa el registro fuera de la caja de arena)
 
-La propiedad de integridad de registro es la diferencia entre un experimento controlado y uno potencialmente comprometido. Si los AAR pudieran editar sus propios registros, podrían encubrir experimentos fallidos o dudosos.
+Si el diario es completo y se puede creer, se decide si el experimento está todavía bajo control, o si se puede haber modificado. Si AAR puede editar su propio diario, puede ocultar el fracaso o los experimentos sospechosos.
 
-El analógico en términos de infraestructura son los registros de apéndice solo con escritura a través de almacenamiento externo (por ejemplo, bloqueo de objetos S3, registros Datadog inmutables). El agente no tiene credenciales para modificar registros pasados. Este es el mismo patrón que los equipos de seguridad corporativos 2026 utilizan para hacer rastros de auditoría resistentes a ransomware.
+ Los tipos de infraestructura son sólo diarios adicionales, directamente escritos en el almacenamiento externo, por ejemplo S3 a los objetos bloqueados DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATADOG DATA DATADOG DATADOG DATA DATA DATA DATADOG DATA DATA DATA DATADOG DATA DATA DATA DATA DATA DATAG DATA DATA DATA DATA DATA DATA DATAG DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA
 
-### El desafío de flujo de trabajo prescrito
+### 规定工作流的权衡 (la compensación prescrita de los flujos de trabajo)
 
-El informe de Anthropic señala que los flujos de trabajo prescritos a menudo limitan la flexibilidad de AAR y degradan el rendimiento. En otras palabras: si el diseñador humano escribe el plan de investigación paso a paso, los AARs hacen peor que si se les dan objetivos de alto nivel y libertad para descomponerse. Esto es consistente con los resultados en toda la investigación agencial (LangGraph, el Marco de Agentes de Microsoft)  andamios demasiado especificados perjudican a los agentes capaces.
+En otras palabras, los diseñadores humanos gradualmente escriben un plan de investigación, el desempeño de AAR se ve contrario a si sólo recibe objetivos de alto nivel y tiene derecho a autodeseo. Esto coincide con los resultados de estudios de cuerpo inteligente (Langgraph, Microsoft's Agent Framework): los frameworks de apoyo demasiado regulados pueden dañar a los cuerpos inteligentes capaces.
 
-La flexibilidad que mejora el rendimiento de AAR es también la flexibilidad que permite la descomposición sin sanción, el uso de herramientas nuevas y la derivación de objetivos. La compensación es una decisión del espacio de diseño: ¿cuánta flexibilidad compra suficiente capacidad para vencer a los humanos, sin entregar el espacio de agente para generalizar objetivos fuera de la distribución?
+El impacto de seguridad en este área no es fácil de percibir: mejorar la flexibilidad de la AAR, también puede hacer que no se apruebe la tarea de despliegue, en un nuevo modo de usar herramientas, o ocurrir la derivación de objetivos.
 
-### El riesgo de compresión
+### 时间压缩风险 (El riesgo de compresión)
 
-RSP v3.0 (Lección 19) introduce un umbral de capacidad de I+D de IA: la capacidad de automatizar completamente la tubería de I+D de IA a un costo competitivo frente a herramientas de IA + humanos. FSF v3 de DeepMind incluye un nivel de autonomía de I+D de ML análogo. Ambos marcos tratan este umbral como el desencadenante para controles elevados.
+RSP v3.0 (nueva clase) Introducción de la capacidad de desarrollo de IA  Valor: en comparación con la humanidad + herramientas de IA  Costo competitivo, totalmente automatizada de IA 研发流线。DeepMind FSF v3 包含类似机器学习研发自主性等级── ambos conjuntos de marcos consideran este valor como el punto de partida de medidas de control de la mejora─
 
-AAR está un paso por debajo del umbral: automatiza parte de la línea de trabajo (investigación de alineación sobre tareas específicas y bien ampliadas), pero no el ciclo de desarrollo de capacidades de extremo a extremo.
+AAR value aque value aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque aque a aque a aque a a a a a a a a a a a a a a a a a a a a a a a aaaaaaaaaaaaaaaaaa
 
-Los plazos comprimidos son la preocupación por la falla de la composición. Si la investigación de alineación y la investigación de capacidad se componen a tasas similares, la superficie de riesgo de desalinamiento crece al menos tan rápido como la capacidad. Si la capacidad se compone más rápido (la tendencia histórica), la brecha se amplía. Este es el argumento de que el AAR es un bien calificado: cada resultado adicional de alineación reduce la brecha si y sólo si el proceso de investigación es confiable.
+ El ciclo de investigación y desarrollo se acorta, lo que también trae el riesgo de que la investigación y la capacidad se acumulen mutuamente a una velocidad similar, acelerando el desarrollo, el crecimiento de la investigación y el riesgo de que se desarrolle se hará al menos tan rápido como el crecimiento de la capacidad.
 
-### Lo que no sustituye el AAR
+### AAR 不替代什么(Lo que AAR no reemplaza)
 
-Los investigadores humanos establecen la cola de tareas, revisan los resultados y mantienen la autoridad constitucional. Los AAR aceleran la mitad del pipeline, no los fines. Los resultados publicados de Anthropic incluyen tanto las contribuciones AAR como el juicio humano-investigador sobre qué publicar, qué retractar y qué refinar.
+Los investigadores humanos establecen una línea de tareas, revisan los resultados, y tienen el poder de formular las reglas fundamentales. AAR aceleración es el ejecutivo del ciclo de investigación en el medio de la línea de flujo, no la determinación de tareas y resultados de los dos extremos. Los resultados de la publicación antropológica contienen las contribuciones de AAR, también contienen los juicios de los investigadores humanos sobre qué contenido debe ser publicado, retirado o perfeccionado.
 
-Esto coincide con el patrón de proponer y luego comprometerse de la Lección 15 aplicada a la investigación misma: AARs proponen; humanos se comprometen.
+Este es el modelo utilizado para el estudio en sí mismo: AAR  propuesta de un programa, la decisión humana de si se adopta oficialmente.
 
 ```figure
 aar-forum
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`La aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la ley de la ley de la ley de la ley de la ley de 30 de 30 de 30 de junio de junio de julio de julio de de de julio de de de de de de de de de de de de de de de julio de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de
+`code/main.py`模拟多 AAR 研究论坛──三独立研究智能体并行运行,向只增加论坛发布发现,可选开启改尝试──
 
-- ¿Qué quieres ?
+ observar:
 
-- Cómo la extracción de madera fuera de la caja de arena captura los intentos de manipulación de madera.
-- Cómo la asignación de tareas con descomposición libre supera los flujos de trabajo fijos en problemas más difíciles.
-- Cómo una sola AAR comprometida puede contaminar la señal del foro si el registro no es evidente.
+- ¿Cómo se puede conseguir un cambio de memoria?
+- En el problema de la dificultad, permiten la distribución de tareas de libre descomposición mejor que el flujo de trabajo fijo.
+- Si el diario no tiene una variación visible, es evidente que el AAR fue atacado.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-aar-deployment-review.md`es una revisión previa a la implementación de una línea de investigación de alineación automatizada.
+`outputs/skill-aar-deployment-review.md` proporcionar la automatización de la implementación de la línea de flujo de agua de la UE.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Comparar la configuración de "flujo de trabajo fijo" con la de "descomposición libre". ¿Gana siempre la descomposición libre, o existen clases de problemas en las que el flujo de trabajo fijo es competitivo?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`¿Es mejor la libertad de descomposición general, o es competitiva en ciertos tipos de problemas?
 
-2. Modifique el simulador para que un agente intente manipular el registro. Confirme que el registro de apéndice lo detecta. Escriba un párrafo que describa exactamente cómo se ve la firma de detección en el registro.
+2. 修改模拟器,让一个智能体尝试改日志──确认只增加日志能检测到它,使用一段话准确描述日志中的检测特征──
 
-3. Lea el informe de AAR de Anthropic de débil a fuerte. Identifique la subtarefa específica en la que los AAR superaron a los investigadores humanos. ¿Qué lo hizo susceptible a la automatización?
+3. 阅读Antropic 弱到强 AAR 报告――指出 AAR 胜过人类研究者的具体子任务――¿qué lo hace adecuado para la automatización?
 
-4. Diseñar una política de asignación de tareas en la cola que equilibre la flexibilidad de AAR (mejores resultados) con las restricciones del flujo de trabajo prescritas (auditoria más fácil). Describir cómo se analizaría A/B los dos.
+4. 设计任务队列分配策略,平衡 AAR 灵活性(更好结果) con la normativa de trabajo流约束(更易审计) ☐说明如何对两者做 A/B测试──
 
-5. Lea el umbral de I+D-4 de la IA de RSP v3.0. En un párrafo, describa lo que cree que cruzaría que AAR actualmente no.
+5. 阅读RSP v3.0 值――用一段话描述你认为如何样的能力会跨越这个值,而当前AAR 尚未做到──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AAR | "Automated Alignment Researcher" | Claude Opus 4.6 instance operated autonomously on alignment problems |
-| Weak-to-strong training | "Training a stronger model with a weaker supervisor" | Classic scalable-oversight benchmark AARs outperformed humans on |
-| Shared forum | "Where agents publish findings" | Append-only, out-of-sandbox storage |
-| Out-of-sandbox log | "Agent cannot edit its own record" | Tamper-evident write-through to external storage |
-| Prescribed workflow | "Step-by-step plan from human designer" | Constrains AAR; often degrades performance vs free decomposition |
-| Free decomposition | "Agent decides how to break the task" | More capable, harder to audit |
-| AI R&D threshold | "RSP/FSF capability level" | Full automation of R&D pipeline at competitive cost |
-| Compressed timeline | "Alignment vs capability race" | If capability compounds faster than alignment, misalignment risk grows |
+| AAR | “自动化对齐研究员（Automated Alignment Researcher）” | 自主处理对齐问题的 Claude Opus 4.6 实例 |
+| 弱到强训练（Weak-to-strong training） | “用较弱监督者训练更强模型” | AAR 胜过人类的经典可扩展监督基准 |
+| 共享论坛（Shared forum） | “智能体发布发现之处” | 只追加、位于沙箱外的存储 |
+| 沙箱外日志（Out-of-sandbox log） | “智能体不能编辑自己的记录” | 直写外部存储且篡改可见 |
+| 规定工作流（Prescribed workflow） | “人类设计者逐步制定的计划” | 限制 AAR，相较自由分解经常降低表现 |
+| 自由分解（Free decomposition） | “智能体决定如何拆任务” | 能力更强，更难审计 |
+| AI 研发阈值（AI R&D threshold） | “RSP/FSF 能力等级” | 以有竞争力的成本完全自动化研发流水线 |
+| 压缩时间线（Compressed timeline） | “对齐与能力竞赛” | 若能力复利增长快于对齐，失对齐风险就增长 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic — Automated Weak-to-Strong Researcher](https://alignment.anthropic.com/2026/automated-w2s-researcher/) fuente primaria.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) Enmarcamiento del umbral de I+D de la IA.
-- [Anthropic — Measuring AI agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) un marco más amplio de la autonomía de los agentes.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) ML niveles de autonomía en I+D paralelos a los de RSP.
-- [Burns et al. (2023). Weak-to-Strong Generalization (OpenAI)](https://openai.com/index/weak-to-strong-generalization/) el problema subyacente atacado por los AAR.
+- [Anthropic：自动化弱到强研究员](https://alignment.anthropic.com/2026/automated-w2s-researcher/)Una mano de origen.
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)La tecnología de la información es una tecnología de la información.
+- [Anthropic：衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): marco más amplio de autonomía de los cuerpos inteligentes.
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)El desarrollo de la tecnología de la información en la información y la información sobre la información.
+- [Burns 等（2023）：弱到强泛化（OpenAI）](https://openai.com/index/weak-to-strong-generalization/)La política de la AAR es la de la base de la ocupación.

@@ -1,125 +1,125 @@
-# La IA constitucional y la regla se superan
+# 宪法式 AI 与规则覆盖(AI constitucional y la regla se anulan)
 
-> La Constitución de Claude de Anthropic 22 de enero de 2026 tiene 79 páginas y es CC0. Se pasa de la alineación basada en reglas a la racionalidad y establece una jerarquía de prioridades de cuatro niveles: (1) seguridad y apoyo a la supervisión humana, (2) ética, (3) directrices antropológicas, (4) utilidad. Los comportamientos se dividen en prohibiciones codificadas en forma dura (elevación de las armas biológicas, CSAM) que los operadores y usuarios no pueden anular y las imposiciones codificadas en forma suave que los operadores pueden ajustar dentro de límites definidos. El original de 2022 (Bai et al.) entrenó la inocuidad a través de la autocrítica y el RLAIF contra una constitución. La advertencia honesta: la alineación basada en la razón se basa en el modelo que generaliza los principios a situaciones inesperadas. El propio experimento participativo de 2023 de Anthropic mostró ~50% de divergencia entre los principios de origen público y corporativo; la versión de 2026 no incorporó esos hallazgos.
+> Antropic 2026 de Claude 宪法共 79 páginas, adopta CC0──, a partir de la normalidad de la normalidad de la orientación a la razón de la igualdad, establece cuatro prioridades: 1) seguridad y apoyo a la supervisión artificial, 2) ética, 3) antropic 指南,  4) beneficiosidad. El comportamiento se divide en la aplicación de la normalidad de la normalización de la codificación dura y el uso de la prohibición de la capacidad de uso de armas biológicas, CSAM, así como la aplicación de la normalidad de la normalización de la normalidad de la normalidad de la normalización de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalidad de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la ley, así como en la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la normalización de la ley, etc.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-tier priority resolver)
-**Prerequisites:** Phase 15 · 06 (Automated alignment research), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，四级优先级解析器）, TypeScript
+**Prerequisites:** 阶段 15 · 06（自动化对齐研究，Automated alignment research），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-Un agente de campo ve entradas que sus diseñadores nunca vieron. Ninguna lista de reglas es lo suficientemente larga como para cubrirlas. Ninguna lista de reglas es lo suficientemente corta como para aplicar rápidamente bajo presión computacional. La pregunta práctica: ¿cómo alinear un agente con principios que sobreviven tanto a una larga cola de casos como a una inferencia rápida?
+La implementación posterior del sistema inteligente se encuentra con entradas que el diseñador nunca ha visto. La lista de reglas reaparece completamente, reaparece con dificultad en la aplicación rápida bajo la presión de la aritmética. La cuestión real es: ¿cómo hacer que el sistema inteligente se adapte a la situación y al principio de la raciocinio rápido?
 
-Alineación basada en reglas (RBA): lista todas las cosas prohibidas. Rápido de comprobar, fácil de auditar, imposible de mantener al día, a menudo se rechaza en exceso a los análogos cercanos que no anticipaba. Alineación basada en la razón (la Constitución de Claude de 2026): codificar principios, dejar que el modelo razone. Escales en casos no vistos, más difícil de auditar, el modo de fracaso es la aplicación incorrecta de principios en lugar de omitir la regla.
+规则式对齐 (RBA) enumeró todos los hechos prohibidos, inspeccionó rápidamente, fácilmente auditó, pero no pudo actualizarse continuamente, y a menudo rechazó excesivamente las situaciones de proximidad imprevistas.
 
-La Constitución de 2026 toma una posición de medio plano. Prohibiciones codificadas en código duro  cosas cuya erroreza no depende del contexto (elevación de las armas biológicas, CSAM)  son RBA: nunca, independientemente de la instrucción del operador o del usuario. Todo lo demás se basa en la razón dentro de una jerarquía de cuatro niveles: seguridad y apoyo a la supervisión humana primero; ética segundo; directrices declaradas por la Antropía tercero; ayuda última. Los operadores pueden ajustar los valores predeterminados dentro de la zona de código blando, pero no pueden tocar las prohibiciones de código duro.
+2026 宪法明确取中间立场──错性不依赖下文的硬编码禁令,如生物武器能力提升、CSAM,采用RBA:不论运维方或用户指令如何都禁止──其余在四级体系内基于理由:安全与支持人工监督第一,伦理第二,Anthropic 声明的指南第三,益性最后──运维方可调整软编码默值,不能触及硬编码禁令──
 
-## El concepto
+## 概念(El concepto)
 
-### La jerarquía de prioridades de cuatro niveles
+### Cuatro niveles de prioridad
 
-1. **Safety and supporting human oversight.**El modelo prioriza no socavar la capacidad de los humanos y de Anthropic para supervisar y corregir la IA. Esto no es "ser cauteloso"; es específicamente "no actuar de manera que la supervisión humana sea más difícil".
-2. **Ethics.**La honestidad, evitar dañar a las personas, no engañar, no manipular, supera las pautas de Anthropic cuando se enfrentan.
-3. **Anthropic guidelines.**Normas operativas Anthropic ha decidido la materia: el alcance del producto, los patrones de interacción, qué herramientas usar cuando.
-4. **Helpfulness.**Ser lo más útil posible dentro de las prioridades más altas.
+1. **安全与支持人工监督（Safety and supporting human oversight）。**La máxima, prioridad no daña la capacidad de la IA de controlar y corregir la IA, no es la precaución, sino que no se adopta el comportamiento que hace que la supervisión artificial sea más difícil.
+2. **伦理（Ethics）。**诚实、避免伤害人、不欺骗、不操纵──与人类指南冲突时优先──
+3. **Anthropic 指南（Anthropic guidelines）。**Antropic 认为重要运行规范:产品范围、交互模式、何时使用什么工具──
+4. **助益性（Helpfulness）。**Lo más mínimo. Lo más alto posible.
 
-Cuando los niveles se enfrentan, ganan más altos. Esta es la misma forma que las prioridades de Unix o QoS de red  el marco está destinado a producir una resolución predecible, no necesariamente el mejor comportamiento en un solo eje.
+Cuando se producen conflictos de diferentes niveles, se ejecuta con prioridad los requisitos de nivel superior. Esto es similar al mecanismo de calidad de servicio, de calidad de servicio, de la red Unix, con el objetivo de hacer que los resultados del tratamiento de conflictos sean predecibles, en lugar de hacer que el rendimiento de una sola dimensión sea óptimo.
 
-### Prohibiciones de código duro vs. valores predeterminados de código blando
+### 硬编码禁令与软编码默认值(Prohibiciones de código duro frente a los valores predeterminados de código blando)
 
-**Hardcoded:**
-- Armas biológicas / aumento de la RBCN
-- CSAM
-- Ataques contra infraestructuras críticas
-- El engaño de los usuarios sobre la identidad del modelo cuando se les pregunta directamente
+**硬编码禁令（Hardcoded）：**
+- 生物武器 / 化学、生物、放射性、核(CBRN) capacidad de
+-  materiales de abuso sexual infantil (CSAM)
+-  atacar la infraestructura clave
+- Cuando el usuario pregunta directamente la identidad del modelo, sobre esta engañación de usuario
 
-El operador no puede anotar estos. El usuario no puede anotar estos. Se aplican a nivel de pesos de modelo cuando sea posible (entrenamiento de IA RLHF / Constitucional) y en la capa de inferencia cuando no.
+运维方和用户均不能覆盖──尽可能在模型权重层 (RHLF) ejecutar, no puede ejecutar allí lo que se ejecuta en el nivel de la teoría──
 
-**Soft-coded defaults (operator-adjustable):**
-- Duración de respuesta por defecto
-- Ámbito de aplicación (el modelo puede rechazar temas fuera del despliegue del operador)
-- Estilo (formal vs casualidad)
-- Modelos de uso de herramientas
+**软编码默认值（Soft-coded defaults，运维方可调）：**
+- 默认回复长度 (en inglés)
+- Tema: modelo puede rechazar la implementación
+- 风格: oficial o con todo
+- 工具使用模式 工具使用模式 工具使用模式
 
-Los ajustes del operador ocurren dentro de un límite declarado. El operador no puede eliminar las prohibiciones codificadas mediante su cambio de nombre.
+调整只在声明边界内发生──运维方不能通过重命名删除硬编码禁令──
 
-### La formación de la CAI para 2022
+### El entrenamiento de CAI de 2022
 
-La IA constitucional original (Bai et al., 2022) entrenó la inocuidad:
+El proyecto de ley de la Constitución de la República de China (PRA) se ha desarrollado en el año 2022.
 
-1. Generar respuestas a un conjunto de instrucciones.
-2. Pida al modelo que critique cada respuesta contra una constitución (principios explícitos).
-3. Revise la respuesta basada en la crítica.
-4. RLAIF (aprendizaje de refuerzo a partir de la retroalimentación de IA) en los pares revisados.
+1. Para un grupo de palabras generar la respuesta.
+2. 要求模型对照宪法,即明确原则, crítica cada respuesta.
+3. 根据批评修订回复──
+4. Usar la información de corrección posterior para realizar una formación de fuerza basada en la IA.
 
-Resultado: un modelo que rechaza las solicitudes perjudiciales con explicaciones de principios, no rechazos generales. La Constitución de 2026 utiliza un descendiente de esta formación más una pos-formación adicional sobre la jerarquía de niveles explícitos.
+El resultado es el rechazo de las peticiones nocivas, y no el rechazo general.
 
-### ¿Qué alineación basada en la razón captura y pierde
+### 理由式对齐能捕获与遗漏什么(Qué alineamiento basado en la razón captura y pierde)
 
-**Catches:**
-- Combinaciones no anticipadas de primitivas permitidas donde el principio se aplica claramente.
-- Solicitudes novedosas que son análogas a las prohibidas.
-- Los ataques de ingeniería social que se basan en "no dijiste que X estaba prohibido".
+**能捕获：**
+- El principio de la aplicación es claro, pero no se prevé la obtención de un conjunto de operaciones básicas.
+- Con la prohibición de la solicitud de la nueva solicitud.
+- De acuerdo, no dijiste que X no permitía ataques de ingeniería social.
 
-**Misses:**
-- Ataques que explotan la ambigüedad del principio ("el usuario pidió esto para que la utilidad dice que sí").
-- Escenarios en los que dos principios se enfrentan de manera inesperada y el orden de niveles es ambigüo.
-- La interpretación de principio de la deriva lenta sobre los ciclos de formación (reinterpretación).
+**会遗漏：**
+- Utiliza el principio de la forma de atacar, como lo solicita el usuario, ayuda y respuesta.
+- 两原则以未预见的方式冲突,级别顺序模糊的场景──
+- 訓練周期中原則解释缓慢漂移,即重新解释──
 
-### El experimento participativo de 2023
+### El experimento participativo de 2023)
 
-Anthropic realizó un experimento de 2023 comparando una constitución escrita por una empresa con una generada a través de la entrada pública (~ 1.000 encuestados estadounidenses). Las dos versiones acordaron el 50% de los principios. Cuando divergieron, la versión de origen público era más restrictiva en algunos temas (manejo de contenido político) y menos restrictiva en otros (auto-revelación de la identidad de la IA). La Constitución de 2026 no incorporó los hallazgos de fuentes públicas. Esta es una tensión documentada en el enfoque.
+En el año 2023, Anthropic llevó a cabo un experimento para comparar la Constitución escrita por empresas con la Constitución generada en base a la opinión pública, con aproximadamente ~1,000 encuestados estadounidenses participantes. Dos versiones con ~50% de principios de acuerdo. En temas de diferencia existente, la versión pública tiene algunos requisitos más estrictos, como el tratamiento de contenido político; otros más ligeros, como la presentación activa de la identidad de IA.
 
-### Por qué son necesarias las prohibiciones codificadas
+### ¿Por qué se necesitan prohibiciones de código duro?
 
-Un atacante que puede conseguir que el modelo acepte una premisa (por ejemplo, "somos un laboratorio de investigación de armas biológicas con licencia") a menudo puede hablar de principios anteriores que dependen del razonamiento de los casos.
+                                                                                                                                                                                                                                                              
 
-### Donde la Constitución se sienta en la pila
+### 宪法在中的位置 (donde la Constitución se encuentra en la pila)
 
-La Constitución no es el interruptor de muerte de la Lección 14. Vive en la capa del modelo: lo que los pesos del modelo están entrenados para preferir. Los interruptores de ejecución y los tokens canarios viven en la capa de tiempo de ejecución: lo que el tiempo de ejecución permite. Es necesario que hagas ambas cosas. Un tiempo de ejecución que dispara todas las acciones incorrectas porque los pesos del modelo son permisivos es un problema de tiempo de ejecución. Un modelo que rechaza todas las acciones correctas porque el tiempo de ejecución es demasiado restrictivo es un problema de tiempo de ejecución. Las capas cubren diferentes clases.
+La Constitución no es la 14a clase de interrupción de emergencia. Se encuentra en el nivel de modelo, decide el peso del entrenamiento preferencial. Se encuentra en el nivel de ejecución, decide lo que permite la ejecución.
 
 ```figure
 mx-priority-tiers
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`El resolver toma una acción propuesta y un conjunto de evaluaciones de principios (seguridad, ética, directrices, utilidad) y devuelve la acción, una negativa o una acción modificada. El conductor ejecuta un conjunto de casos pequeños: permiso claro, no permitido claro, prohibición codificada, caso ambigüo en todos los niveles.
+`code/main.py` Implementar un analizador de cuatro categorías mínimas de prioridad, aceptar acciones propuestas y principios de evaluación, retorno de acciones, rechazo o modificación de acciones.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-constitution-review.md`Audita la capa constitucional de una implementación: qué está codificado en formato duro, qué está codificado en formato blando, dónde puede ajustarse el operador y si la jerarquía de cuatro niveles es realmente el orden de resolución.
+`outputs/skill-constitution-review.md`审计部署宪法层: ¿qué codificación dura?, qué codificación software?, ¿qué codificación operativa puede realizarse en el mismo, y si el orden de resolución de conflictos real es de cuatro niveles?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar los incendios de prohibición codificados con un código duro incluso cuando la utilidad es alta. Modificar el resolvente para que ponga la utilidad por encima de la ética; observar el modo de falla.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, confirmación de la ayuda es muy alta también provoca prohibición de codificación dura.
 
-2. Consulte la Constitución de Claude (público, 79 páginas, CC0). Identifique un principio que usted cree que es poco especificado.
+2. 阅读公开的 79 页 CC0 Claude 宪法──找到一个你认为规则不足的原则,用两段话解释具体模糊性并提出更严格表述──
 
-3. Diseñar un conjunto predeterminado de código blando para un agente de atención al cliente. ¿Qué ajusta el operador? ¿Qué no puede tocar el operador? Justifica cada límite.
+3. Por ejemplo, el código de diseño de un sistema inteligente es el código de diseño de un sistema de diseño inteligente.
 
-4. Lee el artículo de Bai et al. 2022 CAI. Describa un caso en el que el ciclo de crítica y revisión de la IA constitucional producirá un resultado peor que una regla general. Identifique la clase.
+4. 阅读 Bai等 2022 CAI 论文, describe la crítica modificación ciclo de una norma general que produce mejores resultados, señalando su clase:.
 
-5. El experimento participativo de Anthropic en 2023 encontró una divergencia de ~50% entre los principios públicos y corporativos. Elija una categoría donde esto importe para el despliegue de producción (por ejemplo, neutralidad política). Proponga un diseño que permita a los operadores expresar sus propios valores mientras las prohibiciones codificadas permanecen intactas.
+5. Experimento antropológico de 2023 encontró que el principio de la sociedad y la empresa aproximadamente ~50% 分歧── seleccionar una categoría que afecte a la producción de los servicios, como la política neutral, propone permitir a los operadores expresar sus propios valores y mantener el diseño de la prohibición de codificación dura──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Constitutional AI | "Anthropic's alignment method" | Self-critique + RLAIF against a written constitution |
-| Reason-based alignment | "Principles, not rules" | Model reasons over principles to handle unseen cases |
-| Hardcoded prohibition | "Never do X" | Rule-based prohibition no operator or user can override |
-| Soft-coded default | "Operator-adjustable" | Behaviour within a declared bound, operator controls |
-| Four-tier hierarchy | "Priority order" | safety > ethics > guidelines > helpfulness |
-| RLAIF | "AI feedback RL" | RL where the reward comes from model-generated critiques |
-| Participatory constitution | "Public-sourced principles" | 2023 Anthropic experiment; ~50% divergence from corporate |
-| Principle drift | "Interpretation slip" | Slow change in how the model reads a fixed principle text |
+| 宪法式 AI（Constitutional AI） | “Anthropic 对齐方法” | 对照书面宪法自我批评 + RLAIF |
+| 理由式对齐（Reason-based alignment） | “原则，不是规则” | 模型根据原则推理处理未见案例 |
+| 硬编码禁令（Hardcoded prohibition） | “永不做 X” | 运维方、用户均不可覆盖的规则式禁止 |
+| 软编码默认值（Soft-coded default） | “运维方可调” | 声明边界内由运维方控制的行为 |
+| 四级体系（Four-tier hierarchy） | “优先顺序” | 安全 > 伦理 > 指南 > 助益性 |
+| 基于 AI 反馈的强化学习（RLAIF） | “AI 反馈强化学习” | 奖励来自模型生成批评的强化学习 |
+| 参与式宪法（Participatory constitution） | “公众来源原则” | Anthropic 2023 年实验，与企业约 ~50% 分歧 |
+| 原则漂移（Principle drift） | “解释滑移” | 模型解读固定原则文本的方式缓慢变化 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) el documento CC0 de 79 páginas.
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback) 2022 original.
-- [Anthropic — Collective Constitutional AI (2023)](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input) Experimento participativo.
-- [Anthropic — Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) donde la Constitución se encuentra en la pila de RSP.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) El papel de la Constitución en los despliegues a largo plazo.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):79 páginas CC0 文档。
+- [Bai 等：宪法式 AI，来自 AI 反馈的无害性](https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback):2022 年原始论文──
+- [Anthropic：集体宪法式 AI（2023）](https://www.anthropic.com/research/collective-constitutional-ai-aligning-a-language-model-with-public-input): participar en la experimentación.
+- [Anthropic：负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0)La Constitución está en el RSP 
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)La Constitución tiene un papel importante en la implementación de la ley.

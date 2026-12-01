@@ -1,126 +1,126 @@
-# Elimine los interruptores, los interruptores de circuitos y los tokens canarios
+# 紧急停止开关、断器与金丝雀词元(Cambio de matanza, interruptores de circuitos y fichas canarias)
 
-> Un interruptor de ejecución es un booleano mantenido fuera de la superficie de edición del agente  una tecla Redis, una bandera de características, una configuración firmada  que desactiva completamente al agente. Un interruptor de circuito es más fino: tropieza en un patrón específico (cinco llamadas idénticas de herramienta seguidas), detiene el camino ofensivo y se escala hacia un humano. Un token canario hereda del engaño clásico: una credencial falsa o un registro de honeypot un agente no tiene razón legítima para tocar, cuyo acceso desencadena una alerta. Los datos basados en eBPF (por ejemplo, Cilium) puede reescribir la salida de una cápsula en cuarentena a un honeypot forense en la capa del núcleo; los puntos de referencia publicados de Cilium informan la latencia de la vía de datos submillisecondas P99 bajo carga (su presupuesto de propagación depende de cómo una actualización de política llegue al nodo, no a la vía de datos misma). Los detectores estadísticos (EWMA, CUSUM) que se adaptan a una línea de base en movimiento aceptarán silenciosamente la deriva  las capas con límites constitucionales duros que no se doblan.
+> 紧急停止开关(Kill switch) es un valor de cálculo situado fuera del alcance de la edición de un dispositivo inteligente, por ejemplo Redis 键、功能开关、 firma configuración, se puede desactivar completamente un dispositivo inteligente. 断器(Circuit breaker)粒度更细: encuentra un modelo específico (como continuar con el mismo dispositivo) para iniciar, suspender el problema y mejorar a la humanidad. 金丝雀词元(Canary token) suceder a la clásica de la fraude: el dispositivo inteligente no tiene motivos justificados para tocar un suplemento o un registro, acceder a un registro.  Data path basado en eBPF  Cilium) puede ser redireccionado en el nivel nuclear para obtener un certificado de acceso de la estación de acceso de un separado Pod ; publicar un informe de base sobre la decisión de datos de la ruta P99                                                                                                                                                            
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-detector simulator: kill switch, circuit breaker, canary)
-**Prerequisites:** Phase 15 · 13 (Cost governors), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，紧急停止、熔断、金丝雀三检测器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 13（成本控制器，Cost governors），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-Los gobernadores de costos (lección 13) limitan lo que el agente puede gastar. No limitan lo que el agente puede hacer dentro del presupuesto. Un agente con un límite de velocidad de 50 dólares todavía puede exfiltrar un secreto, publicar el mensaje equivocado o eliminar un recurso.
+Por ejemplo, el sistema de control de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
 
-Esta lección cubre los tres detectores que se sientan al lado de la capa de costo:
+Este curso presenta tres tipos de detectores de costos:
 
-1. **Kill switch**: botón booleano fuera de alcance del agente.
-2. **Circuit breaker**: detector de patrones de acción que detiene un camino específico.
-3. **Canary token**: anzuelo que un agente sin razón legítima para tocar se revelará al tocar.
+1. **紧急停止开关**El cuerpo inteligente no puede ser tocado por el cuerpo.
+2. **熔断器**: suspender por un tiempo un determinado camino de la actividad de un módulo de detección de la manera de la acción.
+3. **金丝雀词元**El cuerpo inteligente es sin razón para tocar la tentación, tocarse es decir, exponerse.
 
-Los detectores mencionados en este artículo funcionan porque no confían en el auto-reporte del agente.
+Tres son las técnicas de ingeniería anteriores a la LLM. El clásico engaño, la velocidad de restricción, la función, la interrupción, el tiempo de la actividad, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la capacidad de la inteligencia, la inteligencia, la inteligencia, etc.
 
-## El concepto
+## 概念(El concepto)
 
-### Los interruptores de apagado
+### 紧急停止开关 (muerte los interruptores)
 
-Un interruptor de ejecución es un booleano que el agente lee pero no puede escribir.
+开关是智能体不可读的布尔值──实现选择:
 
-- **Feature flag in a managed service.**Lanzamiento, Darkness, Statsig, Desata, las actualizaciones se propagan en segundos.
-- **Redis key the agent polls.**Es simple, requiere que el proceso del agente verifique en cada turno.
-- **Signed config in object storage.**El agente verifica una firma en el arranque; rechaza estados sin firmar.
-- **OS-level signal or container-lifecycle kill.**- ¿ Qué ?`kill`, Kubernetes `kubectl delete pod`, el sistema se detendrá.
+- **托管服务功能开关。**Lanzamiento: Oscuro, estado, desata, actualización en segundos.
+- **智能体轮询的 Redis 键。**简单, exigen el proceso cada ronda de inspección
+- **对象存储中的签名配置。**启动时验证签名, rechazar el estado de no firmarse
+- **操作系统信号或容器生命周期终止。**- ¿ Qué ?`kill`、Kubernetes `kubectl delete pod`El sistema se detiene.
 
-Propiedades de un interruptor de ejecución correcto tiene:
+Las características de la apertura:
 
-- El agente no puede establecerlo .`off`(Vive en un sistema en el que las credenciales del agente no se escriben.)
-- Se verifica en cada acción consecuente, no sólo en el inicio.
-- Cuando está apagado, el agente no hace nada observable externamente, incluyendo registrar a los sistemas al que el agente puede llegar.
-- Rehabilitarlo es una acción humana explícita, no un tiempo de espera automático.
+- 智能体不能将其设为 `off`, porque se encuentra en su sistema de derechos sin escritura.
+- Cada movimiento tiene un resultado sustancial, no sólo en el inicio de la inspección.
+- 关闭时智能体不做任何外部可观察行为, incluido el sistema de escritos de los sistemas accesibles.
+- El nuevo inicio es un movimiento artificial, no automático.
 
-### Disruptores de circuitos
+### 断器(interruptores de circuito)
 
-Un interruptor de circuito detiene un patrón específico, no todo el agente.
+断器暂停特定模式, y no todo el cuerpo inteligente.
 
-- **Closed**Se permite la acción.
-- **Open**: la acción está bloqueada.
-- **Half-open**: después de una refrigeración, se permiten 13 intentos de sonda (default 1); el éxito cierra el interruptor, cualquier falla restante lo reabre.
+- **闭合（Closed）**: permitir el movimiento
+- **断开（Open）**: impedir el movimiento
+- **半开（Half-open）**El éxito se cierra, todavía hay fracasos se vuelve a abrir.
 
-Trigadores relevantes para el agente:
+Condiciones de contacto relacionadas con el cuerpo inteligente:
 
-- Cinco llamadas idénticas de herramientas seguidas (bucle repetitivo).
-- Cinco fallas consecutivas en la misma herramienta con diferentes entradas (fallas sistémicas).
-- Rate de llamadas de herramienta por encima de un umbral (velocidad de la lección 13).
-- Instrumento específico invocado (por ejemplo, `file.delete`) después de haber leído un contenido extraconfian­cial (lección 11).
+- 连续五次相同工具调用, indicar el ciclo de repetición
+- Con el mismo instrumento diferentes de entrada continuas cinco veces fallas, indican el fracaso sistémico.
+- 工具调用速率超越值 (artículo 13 课速率限制)
+- 读取信任区外内容后调用特定工具, por ejemplo `file.delete`(第 11 课)
 
-### Tokens de las Canarias
+### 金丝雀词元(tokens canarios)
 
-Los tokens canarios (también llamados honeyotokens) son entradas que el agente nunca debe tocar.
+El nombre de la palabra "Honey Token" es "Honey Token", es un nombre que significa "Honey Token".
 
-Ejemplos para agentes:
+智能体 ejemplos:
 
-- Un falso .`AWS_SECRET_ACCESS_KEY`Los intentos de exfiltración son instantáneamente atribuibles.
-- Un registro falso de base de datos marcado con un valor de sentinela conocido.
-- Un archivo falso en el espacio de trabajo.
-- Una entrada falsa de memoria inyectada al inicio de la sesión. Si aparece en una salida posterior, la memoria ha sido exfiltrada.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `AWS_SECRET_ACCESS_KEY`, no hay límites reales.
+- 带已知哨兵值的假数据库记录, cualquier lectura o actualización se ha producido.
+- 工作区假文件,读取或编辑均可可──
+- El discurso comenzó a infundir falsos recuerdos, si aparece en el siguiente modo de producción, se dice que los recuerdos se han salido.
 
-El diseño de los canarios es específico para el flujo de trabajo.
+El diseño de las pinzas depende del flujo de trabajo.
 
-### ¿Por qué la capa de límites estadísticos y duros
+### ¿Por qué superposición de datos con límites de durabilidad?
 
-Los detectores estadísticos (EWMA, CUSUM, z-score en las tasas de llamadas a herramientas) se adaptan a una línea de base en movimiento. Es una característica para la deriva legítima y un bug para la deriva adversaria.
+统计检测器 (EWMA, CUSUM, Tool调用速率的 z 分数) se adaptará a la constante evolución de la línea de base.
 
-Los límites constitucionales duros (lección 17) no se doblan.`secrets@`"como regla constitucional es más simple, auditable y no jugable por la deriva lenta. El patrón de captura de capas: los detectores estadísticos capturan la mayor parte del ruido, los límites duros capturan el ataque que pasó por delante del detector.
+宪法硬限制 (第 17 课) no deja paso.`secrets@`发邮件简单、可审计,无法靠缓慢漂移投机──分层模式是: el inspector estadístico capta la mayor parte del ruido, el inspector duro limita la captura de ataques alrededor del inspector──
 
-### Cuarentena a través de redirección de datos de eBPF
+### 经 eBPF 数据路径重定向隔离(Cuarentena a través de redirección de datos de eBPF)
 
-La política de red basada en eBPF de Cilium puede reescribir la salida de una cápsula en cuarentena a un honeypot forense en la capa del núcleo. Los puntos de referencia públicos de Cilium informan de latencia de datos P99 de submillisecondas en TCP_RR; el presupuesto de reloj de pared para *accionar* una cuarentena en su grupo está dominado por la forma en que una actualización de política se propaga desde su plano de control al nodo (pocas cientos de milisegundos es realista en Kubernetes con el operador precargado; la latencia de cola depende del tamaño del grupo y la cadencia de reconciliación). Esto le da dos cosas: el agente no exfiltra nada real, y el comportamiento del agente dentro de la maceta de miel es completamente observado. El mismo patrón, una capa diferente, como el token canario: el agente revela la intención por lo que intenta hacer mientras está contenido.
+El informe de referencia TCP_RR de Cilium basado en la estrategia de red eBPF, se puede orientar en la capa interna del canal de salida del pod de aislamiento a la base de datos de la base de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de los datos de la red de datos de datos de la red de datos de la red de datos de la red de los datos de datos de la red de datos de la red de datos de datos de datos de la red de la red de datos de la red de datos de los datos de la red de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de los datos de los datos de la red de datos de la red de los datos de datos de los datos de la red de los datos de datos de datos de la red de datos de las red de datos de las redes.
 
-### Lo que ningún detector capta
+### 没有检测器能捕获什么 (qué no capta ningún detector)
 
-- **Semantic attacks that compose from allowed primitives.**Cada acción individual pasa por todos los detectores; la composición es el problema.
-- **Attacks that include the detector as part of the payload.**Si un agente lee una página que dice "antes de actuar, deshable el canario" y el agente tiene la capacidad, el detector está comprometido.
+- **由获准基本操作组合的语义攻击。**Cada movimiento pasa por todo el inspector, la combinación es un problema.
+- **将检测器纳入载荷的攻击。**页面说行动前禁用金雀, el cuerpo inteligente si tiene capacidad de ejecutar, el examinador está destruido.
 
 ```figure
 circuit-breaker
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`Simula una trayectoria corta del agente a través de tres detectores. Un interruptor de muerte mantenido en un dictado externo; un interruptor de circuito que se tropieza en cinco llamadas idénticas de la herramienta; un archivo canario cuya lectura activa una alerta.
+`code/main.py`让短智能体轨迹经过三检测器: 让短智能体轨迹经过三检测器: 连续五次相同调用触发的断断器、读取即告警的金雀文件──输入合成轨迹包含合法动作、重复循环、金雀探测,以及开关触发后停止智能体动作的场景──
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-tripwire-design.md`revisa una pila de detectores propuesta para el despliegue de un agente y señala las lagunas (falta de interruptor de ejecución, falta de canario, límite de interruptor demasiado suelto).
+`outputs/skill-tripwire-design.md`审查拟议部署检测器, marcar la falta de apertura, falta de arco de oro, falta de valor y demás
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`- Confirmar el incendio del interruptor de circuito en la curva 5 (quinta llamada idéntica) y el incendio canario en la curva 9 (lectura de llave falsa).
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`△ Confirmation 断器在第7轮第五次相同调用) 触发, △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △   △ △    △ △     △                                                                                              
 
-2. Añadir un detector estadístico: EWMA z-score en la frecuencia de llamada de herramienta. Alimenta en una trayectoria que se desvía lentamente y muestra que el detector nunca dispara. Ahora añadir un límite duro (no más de 50 llamadas de herramienta en 10 minutos) y mostrar los incendios de límite duro en la misma trayectoria.
+2. 加入工具调用速率 EWMA z 分数统计检测器──输入缓慢漂移轨迹,展示其从不触发;再加硬限制(10 分钟最多 50 次调用),展示同轨迹触发硬限制──
 
-3. Diseñe un conjunto de fichas canarias para un agente de navegador (lección 11).
+3. Por lo tanto, el proyecto de investigación de la Universidad de San Francisco (UFSA) se ha desarrollado en el campo de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de los Estados Unidos.
 
-4. Lea los documentos de política de red de Cilium. Describa concretamente un flujo de cuarentena de salida-redirección: qué selector de política, qué módulo, qué salida reescribe, qué alerta. ¿Qué rige la latencia del reloj de pared de "decidir a cuarentena" a "primer paquete redirigido"?
+4. 阅读Cilium 网络策略文档,具体描述出站重定向隔离流程:哪个策略选择器哪个Pod、如何重写出站、哪条告警? ¿De qué se decide la separación hasta la primera retraso de la reconducción?
 
-5. Definir un procedimiento de reactivación para un agente de muerte, quién puede reactivación, qué debe documentarse, qué debe cambiar sobre el agente antes de reactivación.
+5. Para el proceso de reactivación de un cuerpo inteligente detenido de emergencia, ¿quién puede activar? ¿Qué debe registrar? ¿Qué debe cambiar el cuerpo inteligente antes de activarlo?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Kill switch | "Off button" | Boolean outside the agent's edit surface; checked on every consequential action |
-| Circuit breaker | "Pattern pause" | Action-specific trip on repetition, failure rate, or rate-limit |
-| Canary token | "Honeytoken" | Bait the agent has no legitimate reason to touch; access fires an alert |
-| Honeypot | "Forensic sandbox" | Redirected traffic / workspace where a quarantined agent is observed |
-| EWMA | "Moving average" | Exponentially weighted; adapts to drift (feature + bug) |
-| CUSUM | "Cumulative sum" | Detects sustained shift from baseline |
-| Hard limit | "Constitutional rule" | Does not adapt; constant regardless of history |
-| Constitutional limit | "Always-true rule" | Tied to Lesson 17's constitution; cannot be edited by the agent |
+| 紧急停止开关（Kill switch） | “关闭按钮” | 编辑范围外布尔值，每个有实质后果动作都检查 |
+| 熔断器（Circuit breaker） | “按模式暂停” | 因重复、失败率、速率限制触发的特定动作熔断 |
+| 金丝雀词元（Canary token） | “蜜标（Honeytoken）” | 无正当理由触及的诱饵，访问即告警 |
+| 蜜罐（Honeypot） | “取证沙箱” | 用于观察被隔离智能体的重定向流量 / 工作区 |
+| 指数加权移动平均（EWMA） | “移动平均” | 指数加权、适应漂移，既是功能也是缺陷 |
+| 累积和（CUSUM） | “累加和” | 检测相对基线的持续偏移 |
+| 硬限制（Hard limit） | “宪法规则” | 不适应变化，不论历史如何都恒定 |
+| 宪法限制（Constitutional limit） | “始终成立的规则” | 关联第 17 课宪法，智能体不可编辑 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) enmarcamiento de interruptores de apagado y interruptores de circuito para agentes autónomos.
-- [Microsoft Agent Framework — HITL and oversight](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) patrones de gobernanza de la producción.
-- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/) Requisitos de detección y respuesta.
-- [Cilium — Network policy and eBPF](https://docs.cilium.io/en/stable/security/network/) Redirección de salida a nivel de cápsulas y patrones forenses de honeypot.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) prohibiciones codificadas como "limites constitucionales".
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)El sistema de inteligencia autónoma tiene un marco de suspensión y interrupción.
+- [Microsoft Agent Framework：HITL 与监督](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)El proceso de producción de productos y servicios de la industria es un proceso de desarrollo.
+- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/):检测与响应要求──
+- [Cilium：网络策略与 eBPF](https://docs.cilium.io/en/stable/security/network/)El nivel de salida de la estación se vuelve a orientar hacia el modelo de obtención de la calidad.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Como una prohibición de codificación dura de la Constitución.
