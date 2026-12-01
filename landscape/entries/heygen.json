@@ -2,7 +2,7 @@
   "name": "HeyGen",
   "url": "https://heygen.com",
   "category": "voice-platforms",
-  "description": "Avatar video generation and streaming.",
+  "description": "数字人视频生成与流式播报平台。",
   "open_source": false,
   "logo": "heygen.png"
 }

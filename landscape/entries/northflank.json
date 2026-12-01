@@ -2,7 +2,7 @@
   "name": "Northflank",
   "url": "https://northflank.com",
   "category": "sandboxes",
-  "description": "Platform for workloads, sandboxes and GPUs.",
+  "description": "用于部署工作负载、沙箱与 GPU 的云平台。",
   "open_source": false,
   "logo": "northflank.png"
 }

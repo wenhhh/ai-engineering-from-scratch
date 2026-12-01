@@ -2,7 +2,7 @@
   "name": "Heroku",
   "url": "https://heroku.com",
   "category": "hosting",
-  "description": "Platform for deploying apps.",
+  "description": "应用部署云平台。",
   "open_source": false,
   "logo": "heroku.png"
 }

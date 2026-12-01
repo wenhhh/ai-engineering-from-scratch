@@ -2,7 +2,7 @@
   "name": "LangChain",
   "url": "https://www.langchain.com",
   "category": "agents",
-  "description": "Framework for building applications and agents on top of language models.",
+  "description": "基于语言模型构建应用与智能体的开发框架。",
   "open_source": true,
   "repo": "https://github.com/langchain-ai/langchain",
   "logo": "langchain.png"

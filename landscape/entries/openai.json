@@ -2,7 +2,7 @@
   "name": "OpenAI",
   "url": "https://openai.com",
   "category": "models",
-  "description": "Model provider with APIs for text, image, audio and embedding models.",
+  "description": "提供文本、图像、音频与嵌入模型 API 的模型服务商。",
   "open_source": false,
   "logo": "openai.png"
 }

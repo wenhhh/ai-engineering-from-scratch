@@ -2,7 +2,7 @@
   "name": "Lithic",
   "url": "https://www.lithic.com/solutions/agentic-commerce",
   "category": "payments",
-  "description": "Card and payments infrastructure for agentic commerce.",
+  "description": "面向智能体商业的发卡与支付基础设施。",
   "open_source": false,
   "x": "lithic",
   "logo": "lithic.png"

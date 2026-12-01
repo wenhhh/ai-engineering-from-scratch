@@ -2,7 +2,7 @@
   "name": "Meshy",
   "url": "https://meshy.ai",
   "category": "media",
-  "description": "3D model generation from text and images.",
+  "description": "根据文本与图像生成 3D 模型的平台。",
   "open_source": false,
   "logo": "meshy.png"
 }

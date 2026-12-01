@@ -2,7 +2,7 @@
   "name": "Luke",
   "url": "https://www.getluke.app/",
   "category": "personal-assistants",
-  "description": "A personal assistant built around your context.",
+  "description": "围绕个人上下文打造的智能助手。",
   "open_source": false,
   "logo": "luke.png"
 }

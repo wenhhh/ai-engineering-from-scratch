@@ -2,7 +2,7 @@
   "name": "Great Expectations",
   "url": "https://greatexpectations.io",
   "category": "data-platforms",
-  "description": "Data quality testing.",
+  "description": "数据质量测试工具。",
   "open_source": true,
   "repo": "https://github.com/great-expectations/great_expectations",
   "logo": "great-expectations.png"

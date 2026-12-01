@@ -2,7 +2,7 @@
   "name": "Hetzner",
   "url": "https://hetzner.com",
   "category": "hosting",
-  "description": "European cloud and dedicated servers.",
+  "description": "欧洲云服务器与独立服务器托管商。",
   "open_source": false,
   "logo": "hetzner.png"
 }

@@ -2,7 +2,7 @@
   "name": "Orbits",
   "url": "https://tryorbits.com/",
   "category": "home-health-agents",
-  "description": "An AI assistant for household tasks.",
+  "description": "用于处理家庭事务的 AI 助手。",
   "open_source": false,
   "x": "tryorbits",
   "logo": "orbits.png"

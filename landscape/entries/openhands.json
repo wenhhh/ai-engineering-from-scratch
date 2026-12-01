@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Platform for software development agents.",
+  "description": "面向软件开发智能体的平台。",
   "open_source": true,
   "repo": "https://github.com/All-Hands-AI/OpenHands",
   "logo": "openhands.png"

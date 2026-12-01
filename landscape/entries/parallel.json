@@ -2,7 +2,7 @@
   "name": "Parallel",
   "url": "https://parallel.ai/",
   "category": "search",
-  "description": "Web infrastructure for AI agents.",
+  "description": "面向 AI 智能体的网页基础设施。",
   "open_source": false,
   "x": "p0",
   "logo": "parallel.png"

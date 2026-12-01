@@ -2,7 +2,7 @@
   "name": "oh-my-pi",
   "url": "https://github.com/can1357/oh-my-pi",
   "category": "harnesses",
-  "description": "Coding agent harness built on Pi, with extra tools and subagents.",
+  "description": "基于 Pi 构建的编程智能体运行框架，内置扩展工具与子智能体。",
   "open_source": true,
   "repo": "https://github.com/can1357/oh-my-pi",
   "logo": "oh-my-pi.png"

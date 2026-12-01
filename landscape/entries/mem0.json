@@ -2,7 +2,7 @@
   "name": "Mem0",
   "url": "https://mem0.ai/",
   "category": "memory",
-  "description": "Persistent memory layer for AI agents and apps.",
+  "description": "面向 AI 智能体与应用的持久化记忆层。",
   "open_source": true,
   "repo": "https://github.com/mem0ai/mem0",
   "x": "mem0ai",

@@ -2,7 +2,7 @@
   "name": "Omnara",
   "url": "https://omnara.com",
   "category": "orchestrators",
-  "description": "Command center for coding agents on web and mobile.",
+  "description": "支持 Web 端与移动端的编程智能体指挥中心。",
   "open_source": false,
   "logo": "omnara.png"
 }

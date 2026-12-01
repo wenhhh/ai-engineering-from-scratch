@@ -2,7 +2,7 @@
   "name": "Labelbox",
   "url": "https://labelbox.com",
   "category": "data",
-  "description": "Data labeling platform and expert workforce.",
+  "description": "数据标注平台与专家标注服务。",
   "open_source": false,
   "logo": "labelbox.png"
 }

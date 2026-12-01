@@ -2,7 +2,7 @@
   "name": "Morphik",
   "url": "https://morphik.ai",
   "category": "rag",
-  "description": "Retrieval over visually rich documents.",
+  "description": "面向富视觉元素文档的检索系统。",
   "open_source": true,
   "repo": "https://github.com/morphik-org/morphik-core",
   "logo": "morphik.png"

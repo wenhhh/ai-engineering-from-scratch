@@ -2,7 +2,7 @@
   "name": "lakeFS",
   "url": "https://lakefs.io",
   "category": "data-platforms",
-  "description": "Version control for data lakes.",
+  "description": "面向数据湖的版本控制系统。",
   "open_source": true,
   "repo": "https://github.com/treeverse/lakeFS",
   "logo": "lakefs.png"

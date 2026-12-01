@@ -2,7 +2,7 @@
   "name": "MindStudio",
   "url": "https://mindstudio.ai",
   "category": "agent-platforms",
-  "description": "No-code builder for AI agents.",
+  "description": "无代码 AI 智能体构建平台。",
   "open_source": false,
   "logo": "mindstudio.png"
 }

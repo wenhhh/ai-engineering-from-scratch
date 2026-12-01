@@ -2,7 +2,7 @@
   "name": "Jan",
   "url": "https://jan.ai",
   "category": "inference",
-  "description": "Desktop app that runs models offline.",
+  "description": "可离线运行模型的桌面应用。",
   "open_source": true,
   "repo": "https://github.com/janhq/jan",
   "logo": "jan.png"

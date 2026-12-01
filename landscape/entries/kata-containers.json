@@ -2,7 +2,7 @@
   "name": "Kata Containers",
   "url": "https://katacontainers.io",
   "category": "sandboxes",
-  "description": "Containers that run in lightweight virtual machines.",
+  "description": "运行在轻量级虚拟机中的容器运行时。",
   "open_source": true,
   "repo": "https://github.com/kata-containers/kata-containers",
   "logo": "kata-containers.png"

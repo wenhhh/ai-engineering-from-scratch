@@ -2,7 +2,7 @@
   "name": "Ory",
   "url": "https://ory.com",
   "category": "identity",
-  "description": "Identity, OAuth2 and permission services.",
+  "description": "身份认证、OAuth2 与权限管理服务。",
   "open_source": true,
   "repo": "https://github.com/ory/kratos",
   "logo": "ory.png"

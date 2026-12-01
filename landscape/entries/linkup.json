@@ -2,7 +2,7 @@
   "name": "Linkup",
   "url": "https://linkup.so",
   "category": "search",
-  "description": "Web search API for AI applications.",
+  "description": "面向 AI 应用的网页搜索 API。",
   "open_source": false,
   "logo": "linkup.png"
 }

@@ -2,7 +2,7 @@
   "name": "Outlines",
   "url": "https://dottxt.co",
   "category": "agents",
-  "description": "Structured text generation with guaranteed formats.",
+  "description": "支持格式约束的结构化文本生成库。",
   "open_source": true,
   "repo": "https://github.com/dottxt-ai/outlines",
   "logo": "outlines.png"

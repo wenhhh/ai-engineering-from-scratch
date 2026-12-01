@@ -2,7 +2,7 @@
   "name": "Metorial",
   "url": "https://metorial.com",
   "category": "protocols",
-  "description": "Platform for connecting agents to MCP servers.",
+  "description": "用于将智能体连接到 MCP 服务器的平台。",
   "open_source": true,
   "repo": "https://github.com/metorial/metorial",
   "logo": "metorial.png"

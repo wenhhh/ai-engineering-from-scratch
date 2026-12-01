@@ -2,7 +2,7 @@
   "name": "Nanonets",
   "url": "https://nanonets.com",
   "category": "docs",
-  "description": "Document extraction and workflow automation.",
+  "description": "文档信息提取与工作流自动化平台。",
   "open_source": false,
   "logo": "nanonets.png"
 }

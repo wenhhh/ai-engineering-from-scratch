@@ -2,7 +2,7 @@
   "name": "mcp-use",
   "url": "https://mcp-use.com",
   "category": "protocols",
-  "description": "Library for connecting agents to MCP servers.",
+  "description": "用于将智能体连接到 MCP 服务器的开发库。",
   "open_source": true,
   "repo": "https://github.com/mcp-use/mcp-use",
   "logo": "mcp-use.png"

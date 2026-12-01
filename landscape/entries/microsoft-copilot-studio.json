@@ -2,7 +2,7 @@
   "name": "Microsoft Copilot Studio",
   "url": "https://microsoft.com/microsoft-copilot/microsoft-copilot-studio",
   "category": "agent-platforms",
-  "description": "Low-code builder for agents on Microsoft 365.",
+  "description": "面向 Microsoft 365 的低代码智能体构建平台。",
   "open_source": false,
   "logo": "microsoft-copilot-studio.png"
 }

@@ -2,7 +2,7 @@
   "name": "OpenRouter",
   "url": "https://openrouter.ai",
   "category": "gateways",
-  "description": "One API that routes requests to models from many providers.",
+  "description": "通过单一 API 将请求路由至多家提供商模型的网关。",
   "open_source": false,
   "logo": "openrouter.png"
 }

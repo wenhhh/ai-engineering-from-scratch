@@ -2,7 +2,7 @@
   "name": "KServe",
   "url": "https://kserve.github.io/website",
   "category": "inference",
-  "description": "Model serving on Kubernetes.",
+  "description": "基于 Kubernetes 的模型推理服务框架。",
   "open_source": true,
   "repo": "https://github.com/kserve/kserve",
   "logo": "kserve.png"

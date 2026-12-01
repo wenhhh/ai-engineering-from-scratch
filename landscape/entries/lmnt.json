@@ -2,7 +2,7 @@
   "name": "LMNT",
   "url": "https://lmnt.com",
   "category": "voice-apis",
-  "description": "Low-latency text-to-speech API.",
+  "description": "低延迟文本转语音 API。",
   "open_source": false,
   "logo": "lmnt.png"
 }

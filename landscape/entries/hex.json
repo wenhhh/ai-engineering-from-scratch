@@ -2,7 +2,7 @@
   "name": "Hex",
   "url": "https://hex.tech",
   "category": "notebooks",
-  "description": "Collaborative workspace for data analysis.",
+  "description": "面向数据分析的协作式工作区。",
   "open_source": false,
   "logo": "hex.png"
 }

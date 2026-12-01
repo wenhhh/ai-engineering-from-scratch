@@ -2,7 +2,7 @@
   "name": "Migoo",
   "url": "https://migoo.ai/",
   "category": "work-assistants",
-  "description": "An AI agent for video work.",
+  "description": "用于处理视频任务的 AI 智能体。",
   "open_source": false,
   "x": "MigooAI",
   "logo": "migoo.png"

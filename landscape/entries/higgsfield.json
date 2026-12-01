@@ -2,7 +2,7 @@
   "name": "Higgsfield",
   "url": "https://higgsfield.ai",
   "category": "media",
-  "description": "Video generation with camera controls.",
+  "description": "支持运镜控制的视频生成工具。",
   "open_source": false,
   "logo": "higgsfield.png"
 }

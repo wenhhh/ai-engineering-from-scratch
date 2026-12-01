@@ -2,7 +2,7 @@
   "name": "Keycloak",
   "url": "https://keycloak.org",
   "category": "identity",
-  "description": "Identity and access management server.",
+  "description": "身份与访问管理服务。",
   "open_source": true,
   "repo": "https://github.com/keycloak/keycloak",
   "logo": "keycloak.png"

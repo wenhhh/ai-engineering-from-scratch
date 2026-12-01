@@ -2,7 +2,7 @@
   "name": "LLM Guard",
   "url": "https://github.com/protectai/llm-guard",
   "category": "security",
-  "description": "Scanners for prompt and output security.",
+  "description": "用于检查提示词与模型输出安全性的扫描工具。",
   "open_source": true,
   "repo": "https://github.com/protectai/llm-guard",
   "logo": "llm-guard.png"

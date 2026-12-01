@@ -2,7 +2,7 @@
   "name": "LocalAI",
   "url": "https://localai.io",
   "category": "inference",
-  "description": "Self-hosted server with an OpenAI-compatible API.",
+  "description": "提供 OpenAI 兼容 API 的自托管服务器。",
   "open_source": true,
   "repo": "https://github.com/mudler/LocalAI",
   "logo": "localai.png"

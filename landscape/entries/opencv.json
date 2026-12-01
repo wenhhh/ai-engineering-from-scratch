@@ -2,7 +2,7 @@
   "name": "OpenCV",
   "url": "https://opencv.org",
   "category": "media",
-  "description": "Computer vision library.",
+  "description": "计算机视觉库。",
   "open_source": true,
   "repo": "https://github.com/opencv/opencv",
   "logo": "opencv.png"

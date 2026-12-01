@@ -2,7 +2,7 @@
   "name": "Graphlit",
   "url": "https://graphlit.com",
   "category": "rag",
-  "description": "Platform that ingests content for agents.",
+  "description": "为智能体摄取各类内容的平台。",
   "open_source": false,
   "logo": "graphlit.png"
 }

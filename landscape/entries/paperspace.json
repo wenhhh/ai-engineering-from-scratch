@@ -2,7 +2,7 @@
   "name": "Paperspace",
   "url": "https://paperspace.com",
   "category": "gpu-clouds",
-  "description": "GPU machines and notebooks from DigitalOcean.",
+  "description": "DigitalOcean 旗下的云端 GPU 主机与笔记本平台。",
   "open_source": false,
   "logo": "paperspace.png"
 }

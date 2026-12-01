@@ -2,7 +2,7 @@
   "name": "Meta AI",
   "url": "https://meta.ai",
   "category": "chat-assistants",
-  "description": "Chat assistant from Meta across its apps.",
+  "description": "Meta 旗下跨应用集成的对话助手。",
   "open_source": false,
   "logo": "meta-ai.png"
 }

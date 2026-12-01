@@ -2,7 +2,7 @@
   "name": "LangGraph",
   "url": "https://www.langchain.com/langgraph",
   "category": "agents",
-  "description": "Library for building stateful agents as graphs of steps.",
+  "description": "以步骤图方式构建有状态智能体的开发库。",
   "open_source": true,
   "repo": "https://github.com/langchain-ai/langgraph",
   "logo": "langgraph.svg"

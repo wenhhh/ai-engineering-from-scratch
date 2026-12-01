@@ -2,7 +2,7 @@
   "name": "Memori",
   "url": "https://memorilabs.ai",
   "category": "memory",
-  "description": "SQL-native memory engine for agents.",
+  "description": "面向智能体的原生 SQL 记忆引擎。",
   "open_source": true,
   "repo": "https://github.com/MemoriLabs/Memori",
   "logo": "memori.png"

@@ -2,7 +2,7 @@
   "name": "HoneyHive",
   "url": "https://honeyhive.ai",
   "category": "evaluation",
-  "description": "Observability and evaluation for agents.",
+  "description": "智能体的可观测性与评估平台。",
   "open_source": false,
   "logo": "honeyhive.png"
 }

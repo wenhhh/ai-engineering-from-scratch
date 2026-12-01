@@ -2,7 +2,7 @@
   "name": "MetaGPT",
   "url": "https://deepwisdom.ai",
   "category": "agents",
-  "description": "Multi-agent framework modeled on a software company.",
+  "description": "模拟软件公司协作模式的多智能体框架。",
   "open_source": true,
   "repo": "https://github.com/FoundationAgents/MetaGPT",
   "logo": "metagpt.png"

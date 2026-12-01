@@ -2,7 +2,7 @@
   "name": "oh-my-openagent",
   "url": "https://omo.dev",
   "category": "harnesses",
-  "description": "Agent harness and plugin pack for OpenCode.",
+  "description": "面向 OpenCode 的智能体运行框架与插件包。",
   "open_source": true,
   "repo": "https://github.com/code-yeongyu/oh-my-openagent",
   "logo": "oh-my-openagent.png"

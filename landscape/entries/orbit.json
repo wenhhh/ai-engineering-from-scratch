@@ -2,7 +2,7 @@
   "name": "Orbit",
   "url": "https://developer.orbitsearch.com/",
   "category": "context",
-  "description": "Agent login and people context so products can personalize from the first session.",
+  "description": "提供智能体登录与用户上下文能力，使产品从首次会话起即可实现个性化。",
   "open_source": false,
   "x": "orbitai",
   "logo": "orbit.png"

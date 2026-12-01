@@ -2,7 +2,7 @@
   "name": "Miso Nutrition",
   "url": "https://withmiso.ai/",
   "category": "home-health-agents",
-  "description": "An assistant for logging meals through conversation.",
+  "description": "通过对话记录日常饮食的助手。",
   "open_source": false,
   "logo": "miso-nutrition.png"
 }

@@ -2,7 +2,7 @@
   "name": "Littl",
   "url": "https://dolittl.ai/",
   "category": "shopping-agents",
-  "description": "A personal assistant that takes action with your permission.",
+  "description": "在获得你授权后执行操作的个人助手。",
   "open_source": false,
   "x": "dolittlai",
   "logo": "littl.png"

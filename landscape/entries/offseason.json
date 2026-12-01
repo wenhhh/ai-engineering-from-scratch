@@ -2,7 +2,7 @@
   "name": "Offseason",
   "url": "https://offseasonwellness.com/",
   "category": "home-health-agents",
-  "description": "A wellness assistant on iMessage that plans and books routines around your calendar, goals, and wearable data.",
+  "description": "运行在 iMessage 上的健康助手，结合日程、目标与可穿戴设备数据规划并预约日常计划。",
   "open_source": false,
   "x": "offseasonai",
   "logo": "offseason.png"

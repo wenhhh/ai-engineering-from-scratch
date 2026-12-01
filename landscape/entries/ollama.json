@@ -2,7 +2,7 @@
   "name": "Ollama",
   "url": "https://ollama.com",
   "category": "inference",
-  "description": "Runs open-weight language models on a local machine behind a simple API.",
+  "description": "在本地机器上运行开放权重语言模型并提供简洁 API 的工具。",
   "open_source": true,
   "repo": "https://github.com/ollama/ollama",
   "logo": "ollama.png"

@@ -2,7 +2,7 @@
   "name": "Lava",
   "url": "https://www.lava.so/",
   "category": "work-assistants",
-  "description": "An agent that works across the tools you use.",
+  "description": "可跨常用工具协同工作的智能体。",
   "open_source": false,
   "x": "trylava",
   "logo": "lava.png"

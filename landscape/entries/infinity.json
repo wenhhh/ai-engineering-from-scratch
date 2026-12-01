@@ -2,7 +2,7 @@
   "name": "Infinity",
   "url": "https://github.com/michaelfeil/infinity",
   "category": "embeddings",
-  "description": "Server for embedding and rerank models.",
+  "description": "用于部署嵌入模型与重排模型的服务端。",
   "open_source": true,
   "repo": "https://github.com/michaelfeil/infinity",
   "logo": "infinity.png"

@@ -2,7 +2,7 @@
   "name": "Microsoft Copilot",
   "url": "https://copilot.com/",
   "category": "chat-assistants",
-  "description": "An AI assistant across Windows, Microsoft 365, and the web.",
+  "description": "横跨 Windows、Microsoft 365 与网页端的 AI 助手。",
   "open_source": false,
   "x": "Microsoft",
   "logo": "microsoft-copilot.png"

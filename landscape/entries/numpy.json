@@ -2,7 +2,7 @@
   "name": "NumPy",
   "url": "https://numpy.org",
   "category": "data-platforms",
-  "description": "Array computing library for Python.",
+  "description": "Python 科学计算数组库。",
   "open_source": true,
   "repo": "https://github.com/numpy/numpy",
   "logo": "numpy.png"

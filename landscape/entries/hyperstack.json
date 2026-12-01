@@ -2,7 +2,7 @@
   "name": "Hyperstack",
   "url": "https://hyperstack.cloud",
   "category": "gpu-clouds",
-  "description": "GPU cloud for AI training and inference.",
+  "description": "面向 AI 训练与推理的 GPU 云平台。",
   "open_source": false,
   "logo": "hyperstack.png"
 }

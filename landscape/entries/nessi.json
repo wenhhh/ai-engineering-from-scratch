@@ -2,7 +2,7 @@
   "name": "Nessi",
   "url": "https://getnessi.ai/",
   "category": "personal-assistants",
-  "description": "A personal assistant you can text.",
+  "description": "可通过短信交互的个人助手。",
   "open_source": false,
   "logo": "nessi.png"
 }

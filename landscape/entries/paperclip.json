@@ -2,7 +2,7 @@
   "name": "Paperclip",
   "url": "https://paperclip.ing",
   "category": "orchestrators",
-  "description": "Orchestration for teams of agents that run a company.",
+  "description": "用于编排运营公司的智能体团队的平台。",
   "open_source": true,
   "repo": "https://github.com/paperclipai/paperclip",
   "logo": "paperclip.png"

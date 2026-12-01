@@ -2,7 +2,7 @@
   "name": "Ona",
   "url": "https://ona.com",
   "category": "sandboxes",
-  "description": "Cloud environments for software engineering agents.",
+  "description": "面向软件工程智能体的云端开发环境。",
   "open_source": false,
   "logo": "ona.png"
 }

@@ -2,7 +2,7 @@
   "name": "Lindy",
   "url": "https://www.lindy.ai/",
   "category": "work-assistants",
-  "description": "An AI employee that connects to your tools and does real work for the team.",
+  "description": "可连接团队工具并实际承担工作的 AI 数字员工。",
   "open_source": false,
   "x": "getlindy",
   "logo": "lindy.png"

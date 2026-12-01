@@ -2,7 +2,7 @@
   "name": "Link",
   "url": "https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet",
   "category": "payments",
-  "description": "Stripe's Link Agent Wallet: agents request a payment, the user approves.",
+  "description": "Stripe 推出的 Link 智能体钱包：由智能体发起付款请求，用户确认批准。",
   "open_source": false,
   "x": "link",
   "logo": "link.png"

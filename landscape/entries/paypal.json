@@ -2,7 +2,7 @@
   "name": "PayPal",
   "url": "https://paypal.ai",
   "category": "payments",
-  "description": "Agent toolkit and commerce APIs.",
+  "description": "面向智能体的工具包与电商 API。",
   "open_source": false,
   "logo": "paypal.png"
 }

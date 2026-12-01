@@ -2,7 +2,7 @@
   "name": "Inference.net",
   "url": "https://inference.net",
   "category": "inference-providers",
-  "description": "Hosted inference for open models with batch pricing.",
+  "description": "支持批处理计费的开放模型托管推理服务。",
   "open_source": false,
   "logo": "inference-net.png"
 }

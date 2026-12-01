@@ -2,7 +2,7 @@
   "name": "Meticulous",
   "url": "https://meticulous.ai",
   "category": "review",
-  "description": "Generates visual tests from recorded sessions.",
+  "description": "根据录制的会话生成可视化测试的工具。",
   "open_source": false,
   "logo": "meticulous.png"
 }

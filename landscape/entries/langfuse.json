@@ -2,7 +2,7 @@
   "name": "Langfuse",
   "url": "https://langfuse.com",
   "category": "evaluation",
-  "description": "Tracing, evals and prompt management for model apps.",
+  "description": "面向模型应用的链路追踪、评估与提示词管理平台。",
   "open_source": true,
   "repo": "https://github.com/langfuse/langfuse",
   "logo": "langfuse.png"

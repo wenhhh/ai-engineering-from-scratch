@@ -2,7 +2,7 @@
   "name": "LandingAI",
   "url": "https://landing.ai",
   "category": "docs",
-  "description": "Agentic document extraction and vision tools.",
+  "description": "智能体文档提取与计算机视觉工具。",
   "open_source": false,
   "logo": "landingai.png"
 }
