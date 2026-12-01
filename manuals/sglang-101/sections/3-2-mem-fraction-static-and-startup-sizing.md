@@ -1,20 +1,20 @@
-# --mem-fraction-static and startup sizing
+# --mem-fraction-static 与启动定容
 
-> SGLang sizes the KV pool once at startup from a snapshot of free memory, so a machine that changes after startup can kill the whole server.
+> SGLang 只在启动那一刻根据空闲内存快照为 KV 池定容，因此启动后机器内存一旦被其他进程挤占，整台服务器都可能崩溃。
 
-One of our first SGLang servers on the capture Mac ran for four minutes. Then a benchmark at 32 concurrent requests crashed it with a Metal out-of-memory error, and every process of the server exited. The KV pool at that moment was 95 percent empty. The memory had gone to the pool, and the next prefill had nowhere to run.
+我们在采集用 Mac 上跑的最初几台 SGLang 服务器之一，稳稳运行了四分钟后，在一次 32 并发基准测试中突然因 Metal 显存不足而崩溃，所有进程全部退出。而就在崩溃那一刻，KV 池其实有 95% 都是空的——内存全被池子提前圈占了，导致下一个 prefill 的激活张量无处落脚。
 
-When you finish this section, you can read how SGLang divides memory at startup and predict when that division fails. You can also set `--mem-fraction-static` on purpose.
+学完本节后，你能读懂 SGLang 启动时如何切分内存、预判这种切分何时会失效，并有意识地正确设定 `--mem-fraction-static`。
 
-## The crash we recorded
+## 我们记录下的一次崩溃现场 {#s-mem-fraction-static-and-startup-sizing-the-crash-we-recorded}
 
-We started the server twice before the capture kit existed, with the same command and no `--mem-fraction-static`. The two startups sized the pool very differently.
+在搭建采集套件之前，我们用完全相同的命令（未传 `--mem-fraction-static`）启动过两次服务器。两次启动划出的 KV 池大小大相径庭：
 
 ```listing
-title: two startups, two pool sizes
+title: 两次启动，两个截然不同的 KV 池大小
 source: capture/out/oom-exploratory.log
 lang: text
-note: Lines from two exploratory runs on the same Mac, before the capture kit. The comment lines are ours.
+note: 节选自正式采集套件搭建前同一台 Mac 上的两次探索性运行，注释行为我们所加。
 ---
 # run 1 startup
 [2026-10-16 13:30:31] Auto-sized attention KV pool: sys_available=27.81 GB, mlx_limit=51.8 GB, mlx_used=0.31 GB, kv_budget=24.25 GB, bytes_per_slot=114688, pool_size=227022
@@ -23,13 +23,13 @@ note: Lines from two exploratory runs on the same Mac, before the capture kit. T
 [2026-10-16 13:38:58] Auto-sized attention KV pool: sys_available=38.29 GB, mlx_limit=51.8 GB, mlx_used=0.31 GB, kv_budget=33.39 GB, bytes_per_slot=114688, pool_size=312581
 ```
 
-Nothing changed in SGLang between the runs. Other programs on the Mac used less memory at the second start, so `sys_available` grew from 27.81 GB to 38.29 GB. The pool grew with it, from 24.25 GB to 33.39 GB. Both budgets are 87.2 percent of the free memory, because the automatic `mem_fraction_static` resolved to 0.872.
+两次运行之间 SGLang 没有任何改动。只是在第二次启动时 Mac 上的其他程序占用变少了，于是 `sys_available` 从 27.81 GB 涨到了 38.29 GB，KV 池也跟着从 24.25 GB 膨胀到 33.39 GB。两者的预算正好都是当时可用内存的 87.2%，因为自动计算出的 `mem_fraction_static` 落在了 0.872。
 
 ```listing
-title: the crash at concurrency 32
+title: 32 并发时的崩溃现场
 source: capture/out/oom-exploratory.log
 lang: text
-note: Lines from run 2. The traceback above the RuntimeError line is cut.
+note: 节选自第二次运行的日志，省略了 RuntimeError 上方的 traceback。
 ---
 [2026-10-16 13:42:53] Decode batch, #running-req: 32, #token: 16095, token usage: 0.05, cuda graph: False, gen throughput (token/s): 564.55, #queue-req: 0
 [2026-10-16 13:42:55] Prefill batch, #new-seq: 1, #new-token: 511, #cached-token: 0, token usage: 0.00, #running-req: 0, #queue-req: 9, #pending-token: 0, cuda graph: False, input throughput (token/s): 66.85
@@ -40,45 +40,45 @@ RuntimeError: [METAL] Command buffer execution failed: Insufficient Memory (0000
 [2026-10-16 13:43:02] kill_process_tree called: parent_pid=81559, include_parent=True, pid=81559
 ```
 
-Read `token usage: 0.05` first. Thirty-two requests held 16,095 tokens, which is 5 percent of a 312,581-token pool. The pool reserved 33 GB and used under 2 GB of it. The activations of the next forward pass needed memory outside the pool, and the operating system had none left. One failed command buffer took down the scheduler, and the server killed its whole process tree.
+先看 `token usage: 0.05`：32 条请求只占用了 16,095 个 token，仅相当于 312,581 容量池子的 5%。池子圈走了 33 GB 却只用掉不到 2 GB，而紧接着下一条 prefill 的前向激活值需要在池外分配内存，此时操作系统已经一滴不剩。一个命令缓冲区分配失败拖垮了调度器，主进程随即杀掉了整棵进程树。
 
 ```figure
 id: fig-3-2
 kind: comparison
-title: the same Mac, two memory splits
-claim: A pool sized at 87 percent of free memory left too little for activations, and a fraction of 0.4 kept the server alive.
-caption: Read each bar left to right. The green part is the KV pool, and the grey part is everything else. From capture/out/oom-exploratory.log and capture/out/server-default.log.
+title: 同一台 Mac，两种内存切分比例
+claim: 按可用内存的 87% 划定 KV 池导致激活值空间捉襟见肘，而将比例设为 0.4 让服务器稳稳跑完测试。
+caption: 每个柱条从左向右阅读。绿色部分为 KV 池，灰色部分为其余所有开销。数据取自 capture/out/oom-exploratory.log 与 capture/out/server-default.log。
 ```
 
-## How SGLang decides the split
+## SGLang 如何计算切分比例 {#s-mem-fraction-static-and-startup-sizing-how-sglang-decides-the-split}
 
-**--mem-fraction-static:** the share of memory that SGLang gives to the model weights plus the KV pool. Everything outside that share is for activations, CUDA graphs, and other programs. The flag defaults to `None`, and SGLang computes a value at startup {{code}}.
+**--mem-fraction-static：** SGLang 分配给“模型权重 + KV 池”的内存占比。这一比例之外的所有空间都留给前向激活值、CUDA Graph 以及系统中的其他程序。该参数默认为 `None`，由 SGLang 在启动时自动计算 {{code}}。
 
-On a GPU, the automatic value comes from a reserve. SGLang starts with 512 MB and adds 1.5 MB for each token of the prefill chunk {{code}}. Then it adds more for tensor and pipeline parallelism and for CUDA graphs. On a GPU with more than 60 GB, the reserve is at least 10 GiB. The fraction is then the GPU memory minus the reserve, divided by the GPU memory. When SGLang cannot read the device capacity, it uses 0.95.
+在独立 GPU 上，自动比例由“预留空间”反推得出。SGLang 先预留 512 MB 基础开销，再为 prefill 分块的每个 token 额外加 1.5 MB {{code}}，接着加上张量并行、流水线并行和 CUDA Graph 的预留；在 60 GB 以上的大显存 GPU 上，总预留量至少为 10 GiB。随后用 GPU 总显存减去预留空间，再除以 GPU 总显存算出比例；如果无法读取设备总容量，则直接取 0.95。
 
-After the weights load, SGLang measures free memory again. The KV budget is the free memory minus the `1 - fraction` share of the memory that was free before loading {{code}}. The pool holds that budget divided by the bytes per token from [section 3.1](#s-kv-bytes-per-token-and-the-kv-pool). If the budget is not positive, startup stops and prints the smallest fraction that would work.
+权重加载完成后，SGLang 会再次测量剩余显存，并用当前空闲显存减去加载前空闲显存的 `1 - fraction` 部分，作为最终 KV 预算 {{code}}。池子能容纳的 token 数就是这份预算除以[第 3.1 节](#s-kv-bytes-per-token-and-the-kv-pool)的每 token 字节数。如果预算非正，启动会直接报错并打印出能跑起来的最小比例。
 
-The MLX backend on Apple silicon uses a simpler rule {{code}}. It takes the smaller of two numbers. The first is the fraction of the Metal working set, minus memory already in use. The second is the fraction of system memory available right now. The second term is the snapshot that changed between our two runs.
+Apple Silicon 上的 MLX 后端使用更简单的规则 {{code}}，取以下两个数中的较小值：一是 Metal 工作集上限乘以该比例再减去已用内存，二是此刻系统可用内存乘以该比例。第二项正是前面两次运行之间悄悄变化的那个瞬时快照。
 
-Read the fraction as the share for the weights and the KV pool together. That is what the code does.
+请务必记住：这个比例管的是“权重加 KV 池”之和，代码里正是这样写的。
 
-## The default assumes the machine belongs to SGLang
+## 默认策略假定整台机器归 SGLang 独占 {#s-mem-fraction-static-and-startup-sizing-the-default-assumes-the-machine-belongs-to-sglang}
 
-The automatic rule is reasonable on a dedicated GPU. Nothing else allocates memory there, and the reserve covers the activations of one prefill chunk and the CUDA graphs. The rule fails in three common cases.
+在独占式 GPU 上自动规则相当合理——没有其他程序抢占显存，预留量也足够覆盖单个 prefill 分块的激活和 CUDA Graph。但在以下三种常见场景下它会直接失灵：
 
-- **A shared machine.** A laptop, a workstation, or a node with other jobs. The snapshot at startup does not hold for the life of the server.
-- **Unknown capacity.** On a device where SGLang cannot read the memory size, the fraction becomes 0.95 and leaves 5 percent for activations. Issue #39675 reports exactly that failure on Apple MPS, an out-of-memory error on the first prefill {{issue #39675}}.
-- **Extra memory the estimate does not know about.** Issue #42510 shows draft-model copies that stay in memory while the target pool is sized, so the draft pool allocation fails {{issue #42510}}. Issue #6027 shows a 64K-token DeepSeek-V3 prompt that ran out of memory in attention, although the log reported room for 274,934 KV tokens {{issue #6027}}.
+- **共享机器。** 笔记本、工作站或跑着其他任务的节点，启动那一刻的可用内存快照不可能在整个服务生命周期内保持不变。
+- **无法读取设备容量。** 当 SGLang 读不到设备显存上限时，比例会直接取 0.95，只给激活值留 5%。Issue #39675 汇报的正是 Apple MPS 上的这一故障：刚到第一条 prefill 就显存溢出 {{issue #39675}}。
+- **估算未覆盖的额外内存。** Issue #42510 展示了目标模型分配 KV 池时草稿模型副本仍占着显存，导致草稿池分配失败 {{issue #42510}}；Issue #6027 则记录了一条 64K token 的 DeepSeek-V3 prompt 在注意力计算阶段 OOM，尽管启动日志明明显示池子能装下 274,934 个 KV token {{issue #6027}}。
 
-## Unified memory on a GB10
+## GB10 上的统一内存 {#s-mem-fraction-static-and-startup-sizing-unified-memory-on-a-gb10}
 
-**We measured** the same rule on an NVIDIA GB10, the chip of a DGX Spark. Its CPU and GPU share 121.7 GiB of memory. There is no separate GPU memory, and that changes what each number in the startup log means.
+**我们实测**了同一套规则在 NVIDIA GB10（DGX Spark 搭载的芯片）上的表现。它的 CPU 和 GPU 共享 121.7 GiB 统一内存，没有独立显存，这彻底改变了启动日志中每个数字的含义。
 
 ```listing
-title: one GB10 startup, from capacity to pool
+title: 单次 GB10 启动日志：从总容量到 KV 池
 source: capture/gpu/out-gb10/server-default.log
 lang: text
-note: Lines cut from the startup of the default GPU configuration, Qwen3-30B-A3B in BF16 with a fraction of 0.7.
+note: 节选自默认 GPU 配置（BF16 精度 Qwen3-30B-A3B，比例 0.7）的启动日志。
 ---
 [2026-10-17 14:12:57] Failed to get GPU memory capacity from nvidia-smi. Falling back to torch.cuda.mem_get_info(). Reported total GPU memory per device (MiB): [124610], using min: 124610 MiB.
 …
@@ -89,146 +89,146 @@ note: Lines cut from the startup of the default GPU configuration, Qwen3-30B-A3B
 [2026-10-17 14:18:32] Memory pool end. avail mem=31.22 GB
 ```
 
-The first line is the capacity. `nvidia-smi` reports no memory size for the GB10, so SGLang takes the total from PyTorch.
+第一行读取总容量。因为 `nvidia-smi` 不会报告 GB10 的显存大小，SGLang 退而向 PyTorch 查询总量。
 
-The second line is free memory, and here the code is careful. On a device that shares system memory, `torch.cuda.mem_get_info()` counts the file cache of the kernel as used. On a day with a large file cache, that reading can be far below what the machine can give. SGLang checks whether the device is integrated, and then it reads the available memory of the operating system instead {{code}}. That number counts cache that the kernel can free. In our recording after a reboot, the two numbers agreed: 112.1 GiB from PyTorch and 112.59 GB from SGLang.
+第二行报告可用内存，这里代码处理得很细致：在共享系统内存的设备上，`torch.cuda.mem_get_info()` 会把操作系统的文件页缓存算作“已用内存”，如果当天系统缓存很大，这个读数会远低于机器实际能腾出的空间。SGLang 会先检测设备是否为集成式统一内存，如果是，就转而读取操作系统的可用内存 {{code}}，把内核可随时回收的缓存算进来。在重启机器后的那次录制中，两边读数基本吻合：PyTorch 报 112.1 GiB，SGLang 报 112.59 GB。
 
-The cost of that choice is that the pool size moves with the rest of the machine. Six BF16 starts used the same command and the same weights:
+这种做法的代价是：KV 池大小会随着整机内存波动。在六次使用相同命令和相同权重的 BF16 启动中，结果各不相同：
 
-| Configuration | Available before weights | Weights, as SGLang measured them | KV pool, tokens |
+| 配置 | 加载权重前可用内存 | SGLang 测得的权重占用 | KV 池容量（token） |
 |---|---|---|---|
 | default | 112.59 GB | 57.75 GB | 227,243 |
 | no CUDA graph | 113.21 GB | 54.78 GB | 258,017 |
 | deterministic | 113.44 GB | 57.90 GB | 234,517 |
 | no radix cache | 113.17 GB | 57.34 GB | 236,315 |
 | no overlap | 113.37 GB | 57.92 GB | 233,822 |
-| EAGLE-3, with a draft model | 113.45 GB | 57.49 GB | 216,775 |
+| EAGLE-3（含草稿模型） | 113.45 GB | 57.49 GB | 216,775 |
 
-The weights did not change, yet their measured size went from 54.78 GB to 57.92 GB. SGLang measures them as the drop in available memory, and the kernel cache changed during each load. Among the five starts without a draft model, the pool differs by 14 percent. The flags do not explain the spread, because the same weights measured 3 GB apart. On unified memory, a pool size from one start is an estimate for the next start, not a constant.
+模型权重一字节没变，测出来的“权重占用”却在 54.78 GB 到 57.92 GB 之间晃动。原因是 SGLang 通过加载前后的可用内存差值来推算权重大小，而加载期间系统内核缓存恰好发生了变动。五次没有草稿模型的启动之间，KV 池容量相差高达 14%。参数差异并不足以解释这种跨度——明明同一份权重自己就测出了 3 GB 的落差。在统一内存设备上，某一次启动得到的池容量只是下一次的估算值，而非固定常量。
 
-## A pool that other programs see
+## 其他程序能直接感受到的 KV 池抢占 {#s-mem-fraction-static-and-startup-sizing-a-pool-that-other-programs-see}
 
-On a GB10, the KV pool is tens of GB, and SGLang allocates it in a few seconds. Every other program on the machine sees that memory go. Our GB10 also ran a memory guard daemon for its other users. It stops the process that grows fastest when free memory gets low. It stopped our scheduler three times during startup:
+在 GB10 上，KV 池动辄几十 GB，而且 SGLang 在几秒钟内就会一口气分配完毕，机器上的其他所有进程都会立刻感受到可用内存骤降。我们的 GB10 上恰好还运行了一个面向多租户的内存守护进程（memory guard），专门在剩余内存偏低时暂停增长最快的进程——结果它在启动阶段把我们的调度器暂停了三次：
 
 ```listing
-title: the memory guard stops the scheduler
+title: 内存守护进程暂停调度器
 source: capture/gpu/incidents/gb10-memory-guard-pauses.txt
 lang: text
-note: The first two lines of the guard log for our runs on the GB10.
+note: 节选自 GB10 上运行期间内存守护日志的前两行。
 ---
 2026-10-16T12:53:16+00:00 2026/10/16 12:53:16 guardian level: Critical: 34.2 GiB left before the freeze zone.
 2026-10-16T12:53:16+00:00 2026/10/16 12:53:16 guardian pause: Paused sglang::schedul (pid 2983880, rohit): it grew 36.7 GiB in 5s with 34.2 GiB left. Resume or stop it from the app.
 ```
 
-We did not keep the server logs of those three starts. The guard log shows the scheduler growing by 36.7 GiB in 5 seconds, which is the size of a KV pool allocation. The guard was correct by its own rule: the scheduler was the fastest-growing process. Seconds later the guard logged "Back to normal", because the pool was complete. We agreed with the owner of the machine to stop the guard for the time of our runs.
+这三次启动的服务器日志我们没有保留。但守护日志清楚记录了调度器在 5 秒内暴涨了 36.7 GiB——正好是分配 KV 池的体量。守护进程按自己的规则判断完全没错：调度器确实是当时增长最快的进程。几秒之后因为 KV 池已分配结束，守护进程又打印了“Back to normal”。我们在与机器主人沟通后，测试期间临时停用了该守护进程。
 
-The NVIDIA driver also reports memory errors at startup. The kernel log of the GB10 holds bursts of this line:
+与此同时，NVIDIA 驱动在启动阶段也会报出内存错误。GB10 的内核日志中记录了一簇一簇的下面这行报错：
 
 ```listing
-title: the driver line at server startup
+title: 服务器启动时的驱动报错行
 source: capture/gpu/incidents/gb10-driver-no-memory.txt
 lang: text
-note: The last line of the file. The lines above it count the bursts per minute.
+note: 该文件的最后一行，其上方统计了每分钟的爆发次数。
 ---
 NVRM: nvCheckOkFailedNoLog: Check failed: Out of memory [NV_ERR_NO_MEMORY] (0x00000051) returned from _memdescAllocInternal(pMemDesc) @ mem_desc.c:1359
 ```
 
-The bursts are dated 2026-10-16, the day of our first test and sweep starts on the GB10. We did not keep the server logs of that day, so we cannot match each burst to one start. Every server in our later captures became healthy and finished its benchmarks.
+这些报错集中出现在 2026-10-16，也就是我们在 GB10 上第一次跑测试和扫描的那天。当天没有保留服务器日志，无法逐一对应到具体哪次启动；而此后所有保留了完整采集日志的服务器全部健康就绪并跑完了基准测试。
 
-**Our position:** on unified memory, the KV pool is memory that the whole machine gives up. Pass `--mem-fraction-static` on purpose, and tell the other users of the machine before you start. Do not alert on the driver line alone. Alert when a server does not become healthy.
+**我们的建议：** 在统一内存设备上，KV 池划走的内存是整台机器共同让渡出来的。务必有意识地传入 `--mem-fraction-static`，并在启动前通知机器上的其他用户。不要只因为看到驱动报出那一行就触发告警，真正该告警的是服务器未能进入健康状态。
 
-### Memory outside the fraction
+### 比例之外的内存开销 {#s-mem-fraction-static-and-startup-sizing-memory-outside-the-fraction}
 
-The fraction does not bound all the memory that SGLang takes at startup. One user served a 27B model with SGLang on a DGX Spark. The user reported 25 to 40 GB of short-lived allocations outside the memory accounting of SGLang. The FlashInfer autotuner and the CUDA graph capture made them. Run directly on the host, the server froze the machine, and it needed a power cycle. The user then ran it in a container with a memory cap and `--mem-fraction-static 0.50`.
+这个比例并不能兜住 SGLang 启动期间的全部内存占用。有用户在 DGX Spark 上用 SGLang 部署 27B 模型时，报告在 SGLang 内存统计之外出现了 25 至 40 GB 的短时分配峰值，来源是 FlashInfer 自动调优器（autotuner）与 CUDA Graph 捕获。直接在宿主机上跑直接把机器冻死，必须断电重启；该用户后来改在带内存上限的容器中配合 `--mem-fraction-static 0.50` 运行才稳定下来。
 
-That is a field report from before v0.5.22, and it does not name its SGLang version. Treat it as a warning, not as a fact about v0.5.22. We did not measure it ourselves. Our guard log above shows a fast growth at startup, but it does not separate the pool from the other allocations.
+这是一条早于 v0.5.22 的一线经验，报告里未写明具体 SGLang 版本。请把它当作风险预警，不要直接当成 v0.5.22 的定论——我们自己也没有专项测量过这笔开销。前面的守护日志虽然确实看到了启动时的快速增长，但无法区分哪些属于 KV 池、哪些属于池外分配。
 
-On a GB10 that other programs share, start SGLang in a container with a memory limit. Start below the fraction of 0.7 that our kit used. Log the free memory of the machine once a second during startup. Raise the fraction only after you saw the peak.
+在与其他程序共享的 GB10 上，应当在带内存限制的容器中启动 SGLang，并把比例设得比我们套件用的 0.7 更低。启动期间每秒记录一次机器空闲内存，观察到真实峰值之后再逐步调高比例。
 
-## Our position: set the fraction yourself on any shared machine
+## 我们的建议：在任何共享机器上手动设定比例 {#s-mem-fraction-static-and-startup-sizing-our-position-set-the-fraction-yourself-on-any-shared-machine}
 
-On a machine that runs anything besides SGLang, pass `--mem-fraction-static` yourself. The capture kit uses 0.4 on the Mac. With that value, the same benchmark that crashed run 2 finished all 128 requests at concurrency 32.
+只要机器上还跑着 SGLang 以外的任何程序，就务必自己指定 `--mem-fraction-static`。采集套件在 Mac 上固定设为 0.4；用上这个值后，之前把第二次运行跑崩的同一个 32 并发基准测试稳稳跑完了全部 128 条请求。
 
 ```listing
-title: the kit's server, with an explicit fraction
+title: 显式指定比例后的套件服务器日志
 source: capture/out/server-default.log
 lang: text
-note: One startup line from the default kit configuration.
+note: 节选自默认采集配置的一行启动日志。
 ---
 [2026-10-16 13:58:03] Auto-sized attention KV pool: sys_available=48.49 GB, mlx_limit=51.8 GB, mlx_used=0.31 GB, kv_budget=19.39 GB, bytes_per_slot=114688, pool_size=181574
 ```
 
-The budget is now 19.39 GB, which is 0.4 of the 48.49 GB snapshot. The pool still holds 181,574 tokens, far more than 32 requests of 640 tokens need. A smaller pool cost nothing in this workload, because the workload never filled the pool.
+现在的 KV 预算是 19.39 GB，恰好是 48.49 GB 快照的 0.4 倍。池子依然能装下 181,574 个 token，远远超过 32 条 640-token 请求的需求。在这套负载下把池子改小没有任何性能损失，因为负载本身根本填不满池子。
 
-We tested the other direction on the GB10. The load sweep of [section 5.1](#s-sglang-benchmark-serving) ran twice, at the kit's fraction of 0.7 on 2026-10-16 and at 0.82 on 2026-10-17, three seeds per point.
+我们也在 GB10 上向相反方向测试了扩大比例的效果。[第 5.1 节](#s-sglang-benchmark-serving)的负载扫描先后跑了两遍：2026-10-16 使用套件的 0.7，2026-10-17 提高到 0.82，每个数据点跑三个随机种子。
 
 ```listing
-title: a larger pool on the GB10, at its fullest
+title: GB10 上更大的 KV 池及其最高占用时刻
 source: capture/gpu/out-gb10/server-load-default-kv-max.log
 lang: text
-note: The pool at a fraction of 0.82, and the decode line with the highest token usage in the whole sweep.
+note: 比例设为 0.82 时的 KV 池大小，以及整轮扫描中 token usage 最高的一行 decode 日志。
 ---
 [2026-10-17 16:35:26] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 383065, K size: 17.54 GB, V size: 17.54 GB
 [2026-10-17 16:47:45] Decode batch, #running-req: 64, #token: 40751, token usage: 0.11, cuda graph: True, gen throughput (token/s): 263.88, #queue-req: 0
 ```
 
-**We measured** a BF16 pool of 383,065 tokens against 234,600, 63 percent more. The FP8 pool grew from 1,084,458 to 1,378,545 tokens. The throughput did not move. At 64 users, BF16 gave 238.72 against 235.38 tok/s, and FP8 gave 442.71 against 440.86. At every concurrency, the two medians were within 2 percent of each other.
+**我们实测** BF16 KV 池从 234,600 个 token 增加到 383,065 个，多出 63%；FP8 池从 1,084,458 个增长到 1,378,545 个。但闭环吞吐量纹丝不动：在 64 并发下，BF16 为 238.72 对比 235.38 tok/s，FP8 为 442.71 对比 440.86 tok/s；在每一个并发度下，两组中位数的差距都在 2% 以内。
 
 ```figure
 id: fig-3-2c
 kind: chart
-title: A larger pool bought nothing when the pool was never full
-claim: Raising the fraction from 0.7 to 0.82 on the GB10 grew the BF16 pool by 63 percent and changed closed-loop throughput by less than 2 percent.
-caption: Output throughput against max concurrency, three seeds per point. Solid lines are 0.7 and dashed lines are 0.82. Plum is BF16 and green is FP8 with an FP8 KV cache. From capture/gpu/summary/gb10.json.
+title: 当 KV 池从未打满时，扩容池子换不来任何收益
+claim: 在 GB10 上将比例从 0.7 提高到 0.82 让 BF16 KV 池扩大了 63%，但闭环吞吐量的变化不足 2%。
+caption: 输出吞吐量随最大并发数的变化，每点三个随机种子。实线为 0.7，虚线为 0.82；梅红色为 BF16，绿色为 FP8 权重配 FP8 KV 缓存。数据取自 capture/gpu/summary/gb10.json。
 ```
 
-The log line explains it. Sixty-four requests held 40,751 tokens, 11 percent of the pool. On the kit's server at 0.7, the highest token usage was 18 percent. The pool was never the limit, so a larger pool had nothing to do. Compare the L4 in [section 4.3](#s-quantization), where the BF16 pool was full at 64 users and FP8 nearly tripled the throughput.
+日志行直接给出了答案：64 条并发请求总共只占用了 40,751 个 token，也就是池子的 11%；即便在 0.7 比例下，峰值 token usage 也只有 18%。既然池子压根不是瓶颈，扩得再大也派不上用场。对比[第 4.3 节](#s-quantization)中 L4 的情况：那里 64 并发下 BF16 池被彻底填满，换用 FP8 后吞吐几乎翻了三倍。
 
-The open-loop sweep of [section 5.1](#s-sglang-benchmark-serving) gave the other half of the answer. At 16 requests per second, more than the GB10 serves, requests kept arriving while earlier ones still ran. There the larger pool did matter.
+[第 5.1 节](#s-sglang-benchmark-serving)的开环扫描给出了答案的另一半。在每秒 16 条请求的突发速率下（已经超出 GB10 的消化能力），老请求还没跑完新请求就源源不断涌入，此时更大的 KV 池就真正派上用场了。
 
 ```listing
-title: the pool at 0.7 under an open-loop overload
+title: 0.7 比例在开环过载下的 KV 池状态
 source: capture/gpu/out-gb10/server-rate-default-full.log
 lang: text
-note: One decode line at 16 offered requests per second, at a fraction of 0.7.
+note: 比例为 0.7、到达速率每秒 16 条请求时的一行 decode 日志。
 ---
 [2026-10-16 19:08:23] Decode batch, #running-req: 374, #token: 227530, token usage: 0.96, cuda graph: False, gen throughput (token/s): 866.37, #queue-req: 101
 ```
 
 ```listing
-title: the pool at 0.82 under the same overload
+title: 0.82 比例在相同过载下的 KV 池状态
 source: capture/gpu/out-gb10/server-rate-default-kv-max.log
 lang: text
-note: The decode line with the highest token usage at 16 offered requests per second, at a fraction of 0.82.
+note: 比例为 0.82、到达速率每秒 16 条请求时 token usage 最高的一行 decode 日志。
 ---
 [2026-10-17 18:00:45] Decode batch, #running-req: 480, #token: 289721, token usage: 0.75, cuda graph: False, gen throughput (token/s): 994.20, #queue-req: 0
 ```
 
-At 0.7 the pool was 96 percent full, and 101 requests waited outside it. At 0.82 all 480 requests of the run fit at once. **We measured** 5.19 completed requests per second against 3.88, 34 percent more, and 664 against 497 output tok/s, three seeds each. The two runs were a day apart, so part of the gap can be the machine. The log lines show the mechanism, and the size of the gain belongs to this run. FP8 had a pool of over a million tokens at both fractions, and its rate did not change: 8.29 against 8.26.
+在 0.7 比例下，KV 池被塞到 96% 满，101 条请求被挡在队列外；而在 0.82 比例下，整轮全部 480 条请求得以同时驻留池内。**我们实测**每秒完成请求数从 3.88 提升到 5.19（多出 34%），输出吞吐从 497 升至 664 tok/s（各跑三个种子）。因为两组测试相隔一天，部分差异可能来自机器状态波动；日志清楚展示了起效机制，而具体提升幅度仅归属于本次实录运行。FP8 在两个比例下池容量都超过了百万 token，因此完成速率几乎不变（8.29 对比 8.26）。
 
-So the extra 13.6 GB bought nothing at 64 users and a third more throughput in an overload. Size the pool from your token usage at peak load, including the burst that arrives faster than you serve. On a machine that the GB10 shares with other programs, memory you do not need is memory another program cannot use.
+可见多出来的 13.6 GB 显存在 64 并发稳态下毫无贡献，却在过载积压时换来了三分之一的额外吞吐。应当根据峰值负载（包含超过处理能力的突发队列）时的 token 占用量来为池子定容；在与其他程序共享的 GB10 上，你不需要的那份内存，正是留给其他程序正常运行的空间。
 
-On a dedicated GPU, trust the automatic value first. Raise the fraction in steps of 0.02 only when the scheduler log shows a full pool and retractions. Find the upper limit in staging with your longest prompts, then run production one or two steps below it. Lower it when long prompts fail in attention, as in issue #6027.
+在独占 GPU 上，可以先信任自动计算的值。只有当调度器日志显示池满并触发回退时，再以 0.02 为步长逐步调高比例。先在预发环境用最长 prompt 摸出崩溃上限，生产环境退回一到两档运行。如果像 issue #6027 那样长 prompt 在注意力阶段 OOM，就往下调低比例。
 
-The fraction also changes comparisons. One independent benchmark ran SGLang with its automatic fraction and vLLM with its default of 0.9 of GPU memory {{field Rawlinson 2025-12}}. The two engines had KV pools of very different sizes. Read [section 5.3](#s-reading-other-peoples-benchmarks) before you trust a comparison that does not state both values.
+此外，这个比例还会左右横评结论。曾有一项独立基准测试用默认配置对比两个引擎：SGLang 用了它的自动比例，而 vLLM 用了默认的 0.9 显存占比 {{field Rawlinson 2025-12}}，结果两者的 KV 池大小根本不在一个量级。在采信未同时写明双方池大小的对比报告前，请先读[第 5.3 节](#s-reading-other-peoples-benchmarks)。
 
-## What to measure
+## 实测时看什么指标 {#s-mem-fraction-static-and-startup-sizing-what-to-measure}
 
-- The `max_total_num_tokens` line at startup. It is the result of the whole calculation.
-- `token usage` in decode lines. A value near 1.0 means the pool is full.
-- The free memory of the machine during the heaviest prefill, from the operating system.
+- 启动日志里的 `max_total_num_tokens` 行，它是整套定容计算的最终输出。
+- Decode 日志行里的 `token usage`，数值逼近 1.0 说明 KV 池已满。
+- 在最重 prefill 发生期间，从操作系统层面观测整机的剩余空闲内存。
 
-One more caution for Apple silicon. The `kv_cache_memory_usage_gb` metric read 0.0 in our capture, because the MLX backend allocates its own pool outside the accounting that the metric reads. Use the `MlxAttentionKVPool` log line, which reported about 19,860 MB.
+针对 Apple Silicon 再补一条提醒：在我们的采集中 `kv_cache_memory_usage_gb` 指标读数恒为 0.0，因为 MLX 后端自行管理 KV 池，绕开了该指标统计的账本。请以启动日志里的 `MlxAttentionKVPool` 行为准（实录约 19,860 MB）。
 
 ```takeaways
-- Size the KV pool from token usage at peak load, bursts included, not from free memory.
-- Pass --mem-fraction-static yourself on any machine that runs other programs.
-- Read kv_budget and max_total_num_tokens in the startup log after every change.
-- Raise the fraction in small steps only when the pool is full and requests retract.
-- Lower the fraction when long prompts fail with out-of-memory errors in attention.
-- Compare engines only when both report their KV pool sizes.
-- On a GB10, read the pool size in each startup log, because it changes between starts.
-- On a shared GB10, run SGLang in a memory-capped container with a lower fraction, and log free memory.
+- 按峰值负载（含突发积压）的 token 占用量定容 KV 池，不要只盯着空闲内存。
+- 在任何运行有其他程序的机器上，务必手动传入 --mem-fraction-static。
+- 每次调整比例后，去启动日志里核对 kv_budget 和 max_total_num_tokens。
+- 只有当池满且出现请求回退时，才小步上调显存比例。
+- 当长 prompt 在注意力计算阶段 OOM 时，向下调低显存比例。
+- 只有双方都披露了实际 KV 池大小时，引擎间的横向对比才有意义。
+- 在 GB10 上每次启动都要重看日志里的池容量，因为它在两次启动间会变化。
+- 在多租户共享的 GB10 上，应把 SGLang 放进限额容器并调低比例，同时记录空闲内存变化。
 ```
 
-Sources: python/sglang/srt/arg_groups/memory_hook.py (handle_gpu_memory_settings), python/sglang/srt/mem_cache/kv_cache_configurator.py (_profile_available_bytes), python/sglang/srt/hardware_backend/mlx/model_runner.py (_compute_pool_size), python/sglang/srt/arg_groups/fields/schedule.py (mem_fraction_static) at v0.5.22, capture/out/oom-exploratory.log, capture/out/server-default.log, capture/out/metrics.txt, python/sglang/srt/utils/common.py (get_available_gpu_memory) at v0.5.22, capture/gpu/out-gb10/server-*.log, capture/gpu/out-gb10/environment.json, capture/gpu/incidents/gb10-memory-guard-pauses.txt, capture/gpu/incidents/gb10-driver-no-memory.txt, issues #39675, #42510, and #6027, the Rawlinson benchmark of 2025-12-05. capture/gpu/out-gb10/server-load-default-kv-max.log, capture/gpu/summary/gb10.json. capture/gpu/out-gb10/server-rate-default-full.log, capture/gpu/out-gb10/server-rate-default-kv-max.log, capture/gpu/out-gb10/server-default.log, capture/gpu/out-gb10/server-pools.log, basbunarhasan, Qwen3.8-27B at 34-38 tok/s on DGX Spark, open-source one-command setup (SGLang + NVFP4 + DSpark), NVIDIA developer forum (2026-08-15)
+Sources: python/sglang/srt/arg_groups/memory_hook.py (handle_gpu_memory_settings), python/sglang/srt/mem_cache/kv_cache_configurator.py (_profile_available_bytes), python/sglang/srt/hardware_backend/mlx/model_runner.py (_compute_pool_size), python/sglang/srt/arg_groups/fields/schedule.py (mem_fraction_static)（v0.5.22）, capture/out/oom-exploratory.log, capture/out/server-default.log, capture/out/metrics.txt, python/sglang/srt/utils/common.py (get_available_gpu_memory)（v0.5.22）, capture/gpu/out-gb10/server-*.log, capture/gpu/out-gb10/environment.json, capture/gpu/incidents/gb10-memory-guard-pauses.txt, capture/gpu/incidents/gb10-driver-no-memory.txt, issues #39675, #42510, 与 #6027, Rawlinson 2025-12-05 基准测试; capture/gpu/out-gb10/server-load-default-kv-max.log, capture/gpu/summary/gb10.json; capture/gpu/out-gb10/server-rate-default-full.log, capture/gpu/out-gb10/server-rate-default-kv-max.log, capture/gpu/out-gb10/server-default.log, capture/gpu/out-gb10/server-pools.log, basbunarhasan, Qwen3.8-27B at 34-38 tok/s on DGX Spark, open-source one-command setup (SGLang + NVFP4 + DSpark), NVIDIA 开发者论坛 (2026-08-15)。

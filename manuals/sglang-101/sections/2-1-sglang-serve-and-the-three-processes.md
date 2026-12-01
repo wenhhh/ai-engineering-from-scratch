@@ -1,66 +1,66 @@
-# sglang serve and the three processes
+# sglang serve 与三个进程
 
-> SGLang splits one server into a tokenizer process, a scheduler process, and a detokenizer process, because Python text work must never delay the loop that feeds the GPU.
+> SGLang 将单台服务器拆分为分词进程、调度进程和反分词进程，因为 Python 的文本处理绝不能拖慢向 GPU 喂送批次的主循环。
 
-You start a server, send one request, and it works. Then you put real traffic on it, and the GPU sits at 40 percent while users wait. Most people blame the kernels first. LinkedIn did the work to find out, and the slow parts were the tokenizer, the messages between processes, Python garbage collection, and the GIL {{field LinkedIn 2026-02}}.
+你启动了服务器、发了一条请求，一切正常；可一旦接入真实流量，GPU 利用率却只有 40%，而用户在苦苦等待。大多数人第一反应会去怀疑内核算子。LinkedIn 专门做了排查定位，结果发现拖慢性能的元凶其实是分词器、进程间消息传递、Python 垃圾回收以及 GIL {{field LinkedIn 2026-02}}。
 
-When you finish this section, you can start SGLang with `sglang serve` and name the three processes it starts. You can also read the startup log for the numbers that decide everything later.
+学完本节后，你可以用 `sglang serve` 启动 SGLang，说出它拉起的三个进程各自的作用，并能读懂启动日志里决定后续一切行为的关键数值。
 
-## The cost: one Python thread cannot do everything
+## 代价：单个 Python 线程扛不住所有工作 {#s-sglang-serve-and-the-three-processes-the-cost-one-python-thread-cannot-do-everything}
 
-A language model server does two kinds of work. GPU work is the forward pass: one prefill or decode step every few milliseconds. CPU work is everything around it: parsing HTTP, applying the chat template, tokenizing, turning token ids back into text, and checking stop strings.
+语言模型服务器需要做两类工作。GPU 工作是前向传播：每隔几毫秒执行一次 prefill 或 decode 步。CPU 工作是围绕前向传播的所有外围事务：解析 HTTP 请求、套用聊天模板、分词、把 token id 还原回文本，以及检查停止词。
 
-The obvious design puts all of it in one Python process. That design fails under load. Python runs one thread at a time under the GIL. A 3,000-token prompt that is being tokenized holds the interpreter that must launch the next GPU step. Every millisecond of text work becomes a millisecond of idle GPU.
+最直觉的设计是把这些全塞进同一个 Python 进程，但这种设计在高负载下一定会崩。受限于 GIL，Python 同一时刻只能运行一个线程。一个正在做分词的 3,000-token prompt 会占住整个解释器，导致本来应该发起下一步 GPU 计算的调度线程干等。文本处理每耽误一毫秒，GPU 就空转一毫秒。
 
-LinkedIn measured this on H100 GPUs with small ranking models. Batch tokenization alone moved P99 latency from 4,583 ms to 464 ms at 500 queries per second {{field LinkedIn 2026-02}}. The model did not change. Only the CPU path around it changed.
+LinkedIn 在 H100 GPU 上使用小型排序模型实测过这一点：仅靠批量分词一项优化，在每秒 500 次查询的负载下就把 P99 延迟从 4,583 ms 降到了 464 ms {{field LinkedIn 2026-02}}。模型本身没有任何改动，改动的只有外围的 CPU 路径。
 
-## What SGLang starts
+## SGLang 启动的进程 {#s-sglang-serve-and-the-three-processes-what-sglang-starts}
 
-**TokenizerManager:** the object in the main process that receives each request, applies the chat template, tokenizes the text, and waits for the answer. The HTTP server and the TokenizerManager share one process and one asyncio loop.
+**TokenizerManager（分词管理器）：** 位于主进程中的对象，负责接收每条请求、套用聊天模板、将文本分词，并等待响应结果。HTTP 服务器与 TokenizerManager 共用同一个进程和同一个 asyncio 事件循环。
 
-**Scheduler:** a separate process that owns the GPU. It decides which tokens run next, builds the batch, runs the forward pass, and samples. With tensor parallelism there is one scheduler process per GPU.
+**Scheduler（调度器）：** 独占 GPU 的独立进程。它决定接下来由哪些 token 执行计算、组装批次、执行前向传播并完成采样。在开启张量并行时，每张 GPU 都会对应一个调度进程。
 
-**DetokenizerManager:** a third process that turns output token ids into text, one small piece at a time, and sends the text back to the TokenizerManager.
+**DetokenizerManager（反分词管理器）：** 第三个进程，负责把输出的 token id 一小段一小段地增量还原为文本，再发回给 TokenizerManager。
 
-The processes talk over ZMQ sockets. The TokenizerManager sends a `TokenizedGenerateReqInput` to the scheduler. The scheduler sends a `BatchTokenIDOutput` to the detokenizer. The detokenizer sends a `BatchStrOutput` back. At v0.5.22 the messages are pickled by default, because `SGLANG_USE_PICKLE_IPC` is true {{code}}.
+这三个进程通过 ZMQ 套接字通信。TokenizerManager 向调度器发送 `TokenizedGenerateReqInput`，调度器向反分词器发送 `BatchTokenIDOutput`，反分词器再将 `BatchStrOutput` 发回。在 v0.5.22 中，因为 `SGLANG_USE_PICKLE_IPC` 默认为真，这些消息默认使用 pickle 序列化 {{code}}。
 
 ```figure
 id: fig-2-1
 kind: flow
-title: the three processes of one SGLang server
-claim: One request crosses three processes over ZMQ, and only the scheduler touches the model, so text work never runs on the thread that launches GPU steps.
-caption: Read the numbered arrows in order. Blue boxes are SGLang processes, the olive box is the client. Process ids 5782 and 5909 are from the default server log of our Mac run.
+title: 单个 SGLang 服务器的三个进程
+claim: 单条请求通过 ZMQ 跨过三个进程，只有调度器直接接触模型，从而确保文本处理绝不会运行在发起 GPU 计算的线程上。
+caption: 按编号箭头顺序阅读。蓝色方框为 SGLang 进程，橄榄绿方框为客户端。进程号 5782 与 5909 取自我们 Mac 默认运行时的服务器日志。
 ```
 
-With tensor parallelism, only rank 0 of the scheduler opens the ZMQ sockets. It broadcasts each request to the other ranks, so every GPU builds the same batch {{code}}. No rank decides on its own.
+在张量并行模式下，只有 rank 0 的调度器会打开 ZMQ 套接字。它会把每条请求广播给其他 rank，因此每张 GPU 都会构造出完全一致的批次 {{code}}，没有任何一个 rank 会擅自做主。
 
-## The command we ran
+## 我们运行的启动命令 {#s-sglang-serve-and-the-three-processes-the-command-we-ran}
 
-We started the server on an Apple silicon Mac with the MLX backend and a 4-bit Qwen3 0.6B model. `sglang serve` is the recommended command at v0.5.22. The older `python -m sglang.launch_server` still works and prints a warning that names `sglang serve` as the recommended entrypoint {{code}}.
+我们在 Apple Silicon Mac 上使用 MLX 后端和 4-bit 量化的 Qwen3 0.6B 模型启动了服务器。在 v0.5.22 中，`sglang serve` 是推荐的启动命令；旧版的 `python -m sglang.launch_server` 虽然仍能运行，但会打印警告提示推荐使用 `sglang serve` 作为入口 {{code}}。
 
 ```listing
-title: the server command for every default capture
+title: 每次默认采集使用的服务器启动命令
 source: capture/out/server-default.command.txt
 lang: text
 ---
 SGLANG_USE_MLX=1 sglang serve --model-path mlx-community/Qwen3-0.6B-4bit --disable-cuda-graph --host 127.0.0.1 --port 30000 --enable-cache-report --enable-metrics --mem-fraction-static 0.4
 ```
 
-Three flags are not defaults, and all three are deliberate. `--enable-cache-report` puts the cached token count into every OpenAI-style response, so [section 2.5](#s-streaming-stop-strings-and-the-openai-api) can show it. `--enable-metrics` turns on the `/metrics` endpoint that [section 5.2](#s-the-metrics-endpoint) reads. `--mem-fraction-static 0.4` limits the KV pool, and [section 3.2](#s-mem-fraction-static-and-startup-sizing) explains the crash we had without it.
+其中有三个非默认参数都是我们有意指定的。`--enable-cache-report` 会把缓存命中的 token 数写入每条 OpenAI 风格响应，供[第 2.5 节](#s-streaming-stop-strings-and-the-openai-api)展示；`--enable-metrics` 开启供[第 5.2 节](#s-the-metrics-endpoint)读取的 `/metrics` 端点；`--mem-fraction-static 0.4` 用于限制 KV 池大小，[第 3.2 节](#s-mem-fraction-static-and-startup-sizing)会解释不加它时遭遇的崩溃。
 
-The log objects to one flag. The Apple silicon page of the SGLang docs tells you to pass `--disable-cuda-graph`. The second line of our log says the flag "is deprecated and will be removed in a future release", and names `--cuda-graph-backend-{decode,prefill}=disabled` as the replacement.
+日志对其中一个参数提出了异议。SGLang 文档的 Apple Silicon 页面告诉你要传入 `--disable-cuda-graph`，但我们日志的第二行就提示该参数“已弃用，将在未来版本中移除”，并给出替代参数 `--cuda-graph-backend-{decode,prefill}=disabled`。
 
-The docs and the code disagree here, and the code wins. The flag still works at v0.5.22. Plan to replace it before the next release removes it.
+此处文档与代码存在分歧，以代码为准。在 v0.5.22 中该参数依然有效，但请做好准备，在下一版本将其移除前完成替换。
 
-## Read the startup log before anything else
+## 动手前先读懂启动日志 {#s-sglang-serve-and-the-three-processes-read-the-startup-log-before-anything-else}
 
-The startup log tells you what SGLang decided on your behalf. Most of those numbers are not flags you set. They are values that SGLang computed from your memory, your model, and your hardware.
+启动日志会告诉你 SGLang 替你做出了哪些决策。其中大多数数字并不是你手动传入的标志，而是 SGLang 根据你的显存、模型和硬件自动算出来的值。
 
 ```listing
-title: the limits SGLang computed at startup
+title: SGLang 在启动时计算出的各项上限
 source: capture/out/server-default.log
 lang: text
-note: Lines cut from the startup section. The same lines appear in every capture with different memory numbers.
+note: 节选自启动日志阶段，除显存数字不同外，其余每次采集都会出现相同日志行。
 ---
 [2026-10-16 13:58:05] max_total_num_tokens=181574, chunked_prefill_size=4096, max_prefill_tokens=16384, max_running_requests=4096, context_len=40960, available_gpu_mem=47.96 GB
 …
@@ -69,21 +69,21 @@ note: Lines cut from the startup section. The same lines appear in every capture
 [2026-10-16 13:58:06] Engine startup timings (s): load_weight=0.00, kv_cache_allocation=0.00, scheduler_e2e=7.01, cuda_graph={prefill=0.00, decode=0.00, target_verify=0.00, draft_prefill=0.00, draft_decode=0.00, draft_extend=0.00}, tokenizer_e2e=11.92
 ```
 
-Read the first line field by field:
+逐字段解读第一行：
 
-- `max_total_num_tokens=181574` is the size of the KV pool in tokens. [Part 3](#s-kv-bytes-per-token-and-the-kv-pool) shows where it comes from.
-- `chunked_prefill_size=4096` is the largest piece of one prompt that runs in one step. A longer prompt runs in pieces.
-- `max_running_requests=4096` is how many requests can decode at the same time. It is a computed value, not a promise of good latency.
-- `context_len=40960` is the longest sequence the model accepts.
+- `max_total_num_tokens=181574` 是按 token 计的 KV 池容量。[第 3 部分](#s-kv-bytes-per-token-and-the-kv-pool)会拆解它的计算来源。
+- `chunked_prefill_size=4096` 是单条 prompt 在一步中允许执行的最大分块大小；更长的 prompt 会被拆分多次执行。
+- `max_running_requests=4096` 是可以同时处于 decode 阶段的请求上限。它只是个计算上限，不代表在这个并发下延迟依然理想。
+- `context_len=40960` 是模型允许接收的最长序列长度。
 
-The tree cache lines matter too. On Linux the radix tree runs in Rust by default since v0.5.21. On our Mac it runs in Python, and the log says so.
+树缓存日志行同样关键。自 v0.5.21 起，Linux 上的基数树默认由 Rust 实现；而在我们的 Mac 上它运行在 Python 中，日志也如实写明了这一点。
 
-## The warm-up and the garbage collector
+## 预热与垃圾回收冻结 {#s-sglang-serve-and-the-three-processes-the-warm-up-and-the-garbage-collector}
 
-Before the server says it is ready, it sends itself one request. Then it calls its own `/freeze_gc` endpoint.
+在宣告就绪前，服务器会先向自己发送一条请求，随后调用自身的 `/freeze_gc` 端点。
 
 ```listing
-title: the warm-up request and the frozen garbage collector
+title: 预热请求与冻结垃圾回收器
 source: capture/out/server-default.log
 lang: text
 ---
@@ -93,14 +93,14 @@ lang: text
 [2026-10-16 13:58:08] The server is fired up and ready to roll!
 ```
 
-That `/freeze_gc` call has a history. LinkedIn saw garbage collection pauses of 100 to 300 ms every few seconds and fixed them with a warm-up and `gc.freeze()` {{field LinkedIn 2026-02}}. At v0.5.22 the server does the same thing for you after its warm-up, for the scheduler and the detokenizer too {{code}}.
+这个 `/freeze_gc` 调用颇有渊源。LinkedIn 曾观测到每隔几秒就会发生 100 至 300 ms 的垃圾回收停顿，后来通过预热加 `gc.freeze()` 修复了这个问题 {{field LinkedIn 2026-02}}。在 v0.5.22 中，服务器会在预热后自动帮你完成这一步，而且覆盖了调度器和反分词器进程 {{code}}。
 
-## The processes in the shutdown log
+## 关闭日志里的三个进程 {#s-sglang-serve-and-the-three-processes-the-processes-in-the-shutdown-log}
 
-The clearest proof of the process split comes when the server stops. Our capture kit stops each server with SIGTERM.
+进程拆分最直观的证据出现在停止服务器时。我们的采集套件使用 SIGTERM 停止每台服务器。
 
 ```listing
-title: shutdown, seen from the main process
+title: 从主进程视角看到的关闭过程
 source: capture/out/server-default.log
 lang: text
 ---
@@ -108,19 +108,19 @@ lang: text
 [2026-10-16 14:01:45] Subprocess scheduler_0 (pid=5909) crashed with exit code -15. Triggering SIGQUIT for cleanup...
 ```
 
-The main process is pid 5782 and the scheduler is pid 5909. Exit code -15 is our own SIGTERM, so the word "crashed" is misleading. A real scheduler crash looks different. It prints a traceback and then "SIGQUIT received ... It usually means one child failed", as [section 2.4](#s-the-overlap-scheduler) shows.
+主进程 pid 为 5782，调度器 pid 为 5909。退出码 -15 正是我们自己发送的 SIGTERM，因此这里写的“crashed”容易让人误解。真正的调度器崩溃表现完全不同：它会先打印一段 traceback，然后输出“SIGQUIT received ... It usually means one child failed”，如[第 2.4 节](#s-the-overlap-scheduler)所示。
 
-## Our position
+## 我们的建议 {#s-sglang-serve-and-the-three-processes-our-position}
 
-Treat the CPU path as part of the model server. When time to first token is high and the GPU is not busy, look at the tokenizer process before you look at kernels. SGLang gives you more workers for both ends: `--tokenizer-worker-num` and `--detokenizer-worker-num`, both 1 by default {{code}}.
+把 CPU 路径当作模型服务器不可分割的一部分来对待。当 TTFT 偏高而 GPU 并不繁忙时，先查分词进程，再去怀疑 GPU 内核。SGLang 为首尾两端都提供了多工作进程配置：`--tokenizer-worker-num` 和 `--detokenizer-worker-num`，两者默认值均为 1 {{code}}。
 
-Do not run every experiment on the defaults that the startup log reports. Write the computed limits down, then decide which ones to set yourself. [Section 7.1](#s-operating-sglang) gives the order.
+不要把启动日志报出的默认值当作固定不变的基准去跑所有实验。把服务器算出的各项上限记录下来，再决定哪些需要自己显式设定；具体顺序见[第 7.1 节](#s-operating-sglang)。
 
 ```takeaways
-- Start the server with sglang serve and keep its startup log.
-- Copy the computed limits from the startup log into your notes.
-- Look at the tokenizer process first when the GPU is idle and latency is high.
-- Read exit codes in shutdown lines before you call a stop a crash.
+- 使用 sglang serve 启动服务器，并留存完整的启动日志。
+- 把启动日志里自动算出的容量与并发上限抄录进运维记录。
+- 当 GPU 空闲但延迟偏高时，优先排查分词进程。
+- 在把停机判定为崩溃之前，先看清楚关闭日志里的退出码。
 ```
 
-Sources: python/sglang/srt/entrypoints/engine.py (Engine docstring and process launch), python/sglang/srt/managers/io_struct.py, python/sglang/srt/environ.py (SGLANG_USE_PICKLE_IPC), python/sglang/srt/managers/scheduler_components/request_receiver.py, python/sglang/launch_server.py, python/sglang/srt/entrypoints/http_server.py (warm-up and /freeze_gc), python/sglang/srt/arg_groups/fields/serving.py at v0.5.22; docs/docs/hardware-platforms/apple_metal.mdx at v0.5.22; capture/out/server-default.command.txt and capture/out/server-default.log; LinkedIn Engineering, "Scaling LLM-based ranking systems with SGLang at LinkedIn", 2026-02-20, https://www.linkedin.com/blog/engineering/ai/scaling-llm-based-ranking-systems-with-sglang-at-linkedin.
+Sources: python/sglang/srt/entrypoints/engine.py (Engine docstring 与进程启动), python/sglang/srt/managers/io_struct.py, python/sglang/srt/environ.py (SGLANG_USE_PICKLE_IPC), python/sglang/srt/managers/scheduler_components/request_receiver.py, python/sglang/launch_server.py, python/sglang/srt/entrypoints/http_server.py (预热与 /freeze_gc), python/sglang/srt/arg_groups/fields/serving.py（v0.5.22）; docs/docs/hardware-platforms/apple_metal.mdx（v0.5.22）; capture/out/server-default.command.txt 与 capture/out/server-default.log; LinkedIn Engineering, "Scaling LLM-based ranking systems with SGLang at LinkedIn", 2026-02-20, https://www.linkedin.com/blog/engineering/ai/scaling-llm-based-ranking-systems-with-sglang-at-linkedin。
