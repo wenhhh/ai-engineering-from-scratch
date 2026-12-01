@@ -1,149 +1,149 @@
-# Difusão latente e difusão estável
+# 潜空间扩散与稳定扩散 (Difusão latente e difusão estável)
 
-> A difusão de pixels em imagens 512×512 é um crime de guerra computacional. Rombach et al. (2022) notou que você não precisa de todas as dimensões 786k para gerar uma imagem.
+> Em 512×512 图像上做像素空间扩散,计算浪费堪称灾难──Rombach等(2022) observe, gerar imagens não precisa de 786k 维, apenas precisa de expressar o tamanho da estrutura, o restante parte é entregue a um soldeador único.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 02（VAE），阶段 8 · 06（DDPM），阶段 7 · 09（视觉 Transformer）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-A difusão no espaço-pixel no 5122 significa que a U-Net funciona em tensores de forma .`[B, 3, 512, 512]`Cada passo de amostragem é de ~100 GFLOPS para uma rede U-Net de 500M. Cinquenta passos são 5 TFLOPS por imagem.
+5122 像素空间扩散 significa U-Net 处理形为 `[B, 3, 512, 512]`A rede U-Net de 500M de parâmetros Cada fase de amostragem requer cerca de 100 GFLOPS──50 步就是每张图像 5 TFLOPS──
 
-A maioria desses FLOPs vai empurrar detalhes perceptivamente não importantes através da rede  a textura de alta frequência que um VAE perdedor poderia comprimir. A ideia de Rombach: treinar um VAE uma vez (o * primeiro estágio *), congelar-o e executar a difusão inteiramente no espaço latente de 4 canais 64×64 (o * segundo estágio *).
+O número de pontos de operação é reduzido para um número de pontos de operação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação de rotação
 
-Esta é a receita da Estabilidade de Difusão.`64×64×4`Os dados dos dados de dados dos sistemas de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados`128×128×4`O SD3 trocou a U-Net por um Transformador de Difusão (DiT) com correspondência de fluxo. Flux.1-dev (Black Forest Labs, 2024) envia um DiT-MMDiT de 12B-param. Todos funcionam no mesmo substrato de dois estágios.
+É o sistema de difusão estável. SD 1.x/2.x usando 860M U-Net  Processamento `64×64×4`- O que é isso?`128×128×4`,SD3 vai transformar a U-Net em um transformer de difusão, DiT) ――Flux.1-dev(Black Forest Labs,2024) fornecerá 12B 参数 DiT-MMDiT── todos operam na mesma fase.
 
-## O conceito
+## 概念(O conceito)
 
-![Latent diffusion: VAE compression + diffusion in latent space](../assets/latent-diffusion.svg)
+![潜空间扩散：VAE 压缩与潜空间内的扩散](../assets/latent-diffusion.svg)
 
-**Two stages, separately trained.**
+**两个阶段，分别训练。**
 
-1. **Stage 1 — VAE.**Encoder `E(x) → z`, decodificador`D(z) → x`. Compressão alvo: 8x amostra descendente em cada eixo espacial + ajuste de canais para que o tamanho total latente seja ~1/16 da contagem de pixels. perda = reconstrução (L1 + LPIPS perceptivo) + KL (pequeno peso, portanto `z`Não é forçado Gaussian, porque não precisamos de amostragem exata de`z`O que é que é uma forma de fazer isso?
+1. **阶段 1：VAE。**编码器 $E(x) \to z$, descifrador $D(z) \to x$△ Objetivo de compressão: para cada espaço轴下采样 8 倍, reajuste o caminho, fazer potencial variação总大小约为像素数的 1/16──损失 = 重建(L1 + 学习感知图像块相似度(Lerned Perceptual Image Patch Similarity,LPIPS)感知损失) + KL(权重小,不强迫$z$É muito mais alto, porque não é preciso.$z$精确采样) 常加入对抗损失训练,使解码图像清晰──
 
-2. **Stage 2 — diffusion on `z`.**Tratar`z = E(x_real)`- A formação de uma rede U-Net (ou DiT) para denúncia`z_t`- Em inferência: amostra`z_0`através da difusão, então `x = D(z_0)`- Não .
+2. **阶段 2：在 $z$ 上扩散。**- Não .$z = E(x_{\text{real}})$视为数据, training U-Net (U-Net) $z_t$O ruído é estimado em média em cerca de 100 mil pessoas.$z_0$, re- orden $x = D(z_0)$- Não.
 
-**Text conditioning.**Dois componentes adicionais: um codificador de texto congelado (CLIP-L para SD 1.x, CLIP-L+OpenCLIP-G para SD 2/XL, T5-XXL para SD3 e Flux).`[Q = image features, K = V = text tokens]`Os tokens são a única forma de texto influenciar a imagem.
+**文本条件（Text Conditioning）。**额外两个组件──结文本编码器(SD 1.x 用 CLIP-L,SD 2/XL 用 CLIP-L+OpenCLIP-G,SD3 和 Flux 用 T5-XXL)──交叉注意力(Cross-attention) 注入:`[Q = image features, K = V = text tokens]`Não mistura.
 
-**The loss function is identical to Lesson 06.**O mesmo DDPM / fluxo de correspondência MSE no ruído.
+**损失函数与第 06 课完全相同。**Da mesma forma, no DDPM/流匹配均差 (MSE) no ruído, apenas mudanças de domínio de dados.
 
-## Variantes de arquitetura
+## 架构变体(variantes de arquitetura)
 
-| Model | Year | Backbone | Latent shape | Text encoder | Params |
+| 模型 | 年份 | 骨干 | 潜变量形状 | 文本编码器 | 参数 |
 |-------|------|----------|--------------|--------------|--------|
-| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L (77 tokens) | 860M |
+| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L（77 词元） | 860M |
 | SD 2.1 | 2022 | U-Net | 64×64×4 | OpenCLIP-H | 865M |
-| SDXL | 2023 | U-Net + refiner | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
-| SDXL-Turbo | 2023 | Distilled | 128×128×4 | same | 1-4 step sampling |
-| SD3 | 2024 | MMDiT (multimodal DiT) | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
+| SDXL | 2023 | U-Net + 精修器（Refiner） | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
+| SDXL-Turbo | 2023 | 蒸馏模型 | 128×128×4 | 同上 | 1 至 4 步采样 |
+| SD3 | 2024 | 多模态 DiT（Multimodal DiT，MMDiT） | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
 | Flux.1-dev | 2024 | MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B |
-| Flux.1-schnell | 2024 | MMDiT distilled | 128×128×16 | T5-XXL + CLIP-L | 12B, 1-4 step |
+| Flux.1-schnell | 2024 | 蒸馏 MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B，1 至 4 步 |
 
-A tendência: substituir a U-Net por DiT (transformador sobre patches latentes), escalar o codificador de texto (T5 supera o CLIP para adesão rápida), aumentar os canais latentes (4 → 16 dá mais espaço de detalhe).
+趋势: utilizar DiT 替换 U-Net(在潜变量图块上运行Transformer), ampliar文本编码器(T5 在提示词遵循上优于CLIP),增加潜变量通道(4 → 16 为更多细节留出空间)
 
 ```figure
 noise-schedule
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Estabelece um brinquedo 1-D "VAE" (encodeador de identidade + decodeador, para demonstração; um verdadeiro VAE seria uma rede de conexão) em cima do DDPM da lição 06 e adiciona condicionamento de classe com orientação sem classificador.
+`code/main.py`Na segunda aula DDPM  上叠加玩具一维VAE( para a demonstração de um codificador fixo de 0,5 vezes acréscimo e seu precisamente oposto operação; real VAE 会是卷积网络),并通过无分类器引导(Classifier-Free Guidance,CFG)加入类别条件──它展示,无论处理原始一维值还是编码值,同样扩散损失都有效,这正是关键洞见──
 
-### Passo 1: codificador/decodificador
+### 第 1 步:编码器与解码器(Passo 1: codificador/decodificador)
 
 ```python
 def encode(x):    return x * 0.5          # toy "compression" to smaller scale
 def decode(z):    return z * 2.0
 ```
 
-Para a pedagogia, este mapa linear é suficiente para mostrar que a difusão opera em`z`sem se preocupar com o espaço de dados original.
+A verdade é que a VAE tem um bom peso de treinamento.$z$A primeira é a "Show Me Your Life".
 
-### Passo 2: difusão em`z`- Espaço
+### Segundo passo:`z`空间扩散(Passo 2: difusão no espaço z)
 
-A mesma DDPM que a lição 06.`z = E(x)`Após a amostragem`z_0`, decodificar com `D(z_0)`- Não .
+O mesmo que o DDPM do curso 06 ⋅ dados vistos na rede são $z = E(x)$- Sim, sim.$z_0$后,用 $D(z_0)$- Não.
 
-### Passo 3: Orientação sem classificador
+### 第 3 步:无分类器引导(Passo 3: orientação sem classificador)
 
-Durante o treino, deixe de lado a etiqueta de classe 10% do tempo (substitua-a por um token zero).`ε_cond`E ...`ε_uncond`, então:
+ training 时以 10% 概率丢弃类别标签(换为空词元) 推理时计算 $\epsilon_{\text{cond}}$Com$\epsilon_{\text{uncond}}$E depois:
 
 ```python
 eps_cfg = (1 + w) * eps_cond - w * eps_uncond
 ```
 
-`w = 0`= não há orientação (plena diversidade), `w = 3`= padrão, `w = 7+`= saturado / demasiado nítido.
+$w = 0$Indicações de desempenho$w = 3$É um valor de referência,$w = 7+$O que é que é o que é?
 
-### Passo 4: condicionamento de texto (conceito, não código)
+### 第 4 步:文本条件,概念而非代码(Passo 4: condicionamento de texto (conceito, não código))
 
-Substitua o rótulo de classe com uma saída de codificador de texto congelado. Alimenta o texto incorporado para a U-Net através da atenção cruzada:
+Us结文编码器的输出替换类别标签──通过交叉注意力将文本嵌入输入U-Net:
 
 ```python
 h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 ```
 
-Esta é a única diferença substancial entre um modelo de difusão condicional de classe e a difusão estável.
+É a única diferença substancial entre o modelo de expansão e a difusão estável.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **VAE-scale mismatch.**SD 1.x VAEs têm uma constante de escala (`scaling_factor ≈ 0.18215`O que é que é o problema é que a rede U-Net está em latência com variação muito errada.
-- **Text encoder silently wrong.**SD3 precisa de T5-XXL com >=128 tokens, e o regresso para CLIP-só é perdedor.`use_t5=True`ou crateras de fidelidade.
-- **Mixing latent spaces.**SDXL, SD3, Flux todos usam diferentes VAEs. Um LoRA treinado em latentes SDXL não funcionará em SD3.
-- **CFG too high.** `w > 10`O ponto mais interessante é que a sua qualidade de vida é muito mais elevada.`w = 3-7`- Não .
-- **Negative prompts leaking.**Um prompt negativo vazio torna-se o token zero; um prompt negativo preenchido torna-se o `ε_uncond`Não são os mesmos; alguns oleodutos silenciosamente param para o zero.
+- **VAE 尺度不匹配。**SD 1.x VAE 编码后应用缩放常量(`scaling_factor ≈ 0.18215`O U-Net pode ser treinado em variáveis de erro grave.
+- **文本编码器静默出错。**SD3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `use_t5=True`,否则提示词保真度骤降──
+- **混用潜空间。**SDXL、SD3、Flux Utilize different VAE。 em SDXL 潜变量上训练的低秩适配(Low-Rank Adaptation,LoRA) não pode ser usado em SD3。Hugging Face difusores 0.30+ 拒绝加载不匹配检查点。
+- **CFG 太高。** `w > 10`产生过和、油图像,过拟提示词而牺牲多样性──最佳区间为 `w = 3-7`- Não.
+- **负向提示词泄漏。**空负向提示词成为空词元;有内容的负向提示词成为 $\epsilon_{\text{uncond}}$                                                                                                                                                                                                                                                              
 
-## Usá-lo
+## 实际应用(Use It)
 
-Estacas de produção em 2026:
+2026       
 
-| Target | Recommended backbone |
+| 目标 | 推荐骨干 |
 |--------|----------------------|
-| Narrow domain, paired data, training a model from scratch | SDXL fine-tune (LoRA / full) — fastest to ship |
-| Open-domain text-to-image, open weights | Flux.1-dev (12B, Apache / non-commercial) or SD3.5-Large |
-| Fastest inference, open weights | Flux.1-schnell (1-4 step, Apache) or SDXL-Lightning |
-| Best prompt adherence, hosted | GPT-Image / DALL-E 3 (still), Midjourney v7, Imagen 4 |
-| Edit workflows | Flux.1-Kontext (Dec 2024) — natively accepts image + text |
-| Research, baseline | SD 1.5 — ancient but well-studied |
+| 窄领域、成对数据、从零训练模型 | SDXL 微调（LoRA／全量），交付最快 |
+| 开放领域文生图、开放权重 | Flux.1-dev（12B，Apache／非商业）或 SD3.5-Large |
+| 最快推理、开放权重 | Flux.1-schnell（1 至 4 步，Apache）或 SDXL-Lightning |
+| 最佳提示词遵循、托管 | GPT-Image／DALL-E 3（仍然）、Midjourney v7、Imagen 4 |
+| 编辑工作流 | Flux.1-Kontext（2024 年 12 月），原生接收图像与文本 |
+| 研究、基线 | SD 1.5，虽旧但研究充分 |
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salvar`outputs/skill-sd-prompter.md`. A Skill assume um prompt de texto + estilo de destino e as saídas: modelo + ponto de verificação, escala CFG, amostragem, prompt negativo, resolução, combinação opcional de ControlNet/IP-Adapter e uma lista de verificação de qualidade por etapa.
+保存 `outputs/skill-sd-prompter.md` habilidades de recepção de texto ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒   ⇒  ⇒ ⇒     ⇒  ⇒ ⇒ ⇒                                                                                                                                                                                                                                          
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`com orientação.`w ∈ {0, 1, 3, 7, 15}`- Registrar a amostra média por classe.`w`Os meios de classe divergem além dos meios de dados reais?
-2. **Medium.**Troque o codificador linear do brinquedo por um par de codificador/decodificador tanh-MLP com perda de reconstrução. Retrain difusão nos novos latentes.
-3. **Hard.**Configurar uma verdadeira inferência de difusão estável com difusores: carga `sdxl-base`, executar 30 passos de Euler com CFG=7, tempo. Agora, desligue para `sdxl-turbo`O mesmo assunto, qualidade diferente descreve o que mudou e porquê.
+1. **简单。**Utilize guia $w \in \lbrace 0, 1, 3, 7, 15 \rbrace$运行 `code/main.py`, segundo o tipo de registos, valor médio de amostras.$w$O valor médio da categoria abaixo é superior ao valor médio dos dados reais?
+2. **中等。**O que é o problema? O que é o problema?
+3. **困难。**Usar difusores  configurar real Estabilidade de difusão 推理:加载 `sdxl-base`,CFG=7,运行 30 个 Euler 步并计时――再换成 `sdxl-turbo`,4 步、CFG=0── o mesmo objeto、 diferente qualidade, descrição de mudança及原因──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| First stage | "The VAE" | Trained encoder/decoder pair; compresses 512² to 64². |
-| Second stage | "The U-Net" | Diffusion model over the latent space. |
-| CFG | "Guidance scale" | `(1+w)·ε_cond - w·ε_uncond`; tunes conditioning strength. |
-| Null token | "Empty prompt embed" | Unconditional embed used for `ε_uncond`. |
-| Cross-attention | "How text gets in" | Each U-Net block attends to text tokens as K and V. |
-| DiT | "Diffusion Transformer" | Replace U-Net with a transformer over latent patches; scales better. |
-| MMDiT | "Multi-modal DiT" | SD3's architecture: text and image streams with joint attention. |
-| VAE scaling factor | "Magic number" | Divides latents by ~5.4 so diffusion operates in unit-variance space. |
+| 第一阶段（First Stage） | “VAE” | 训练好的编码器与解码器，将 512² 压缩为 64²。 |
+| 第二阶段（Second Stage） | “U-Net” | 潜空间上的扩散模型。 |
+| CFG | “引导尺度” | $(1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$；调节条件强度。 |
+| 空词元（Null Token） | “空提示词嵌入” | 用于 $\epsilon_{\text{uncond}}$ 的无条件嵌入。 |
+| 交叉注意力（Cross-attention） | “文本进入的方式” | 每个 U-Net 块将文本词元作为 K 和 V 进行注意力计算。 |
+| DiT | “扩散 Transformer” | 用潜变量图块上的 Transformer 替代 U-Net，扩展性更好。 |
+| MMDiT | “多模态 DiT” | SD3 架构，文本与图像流通过联合注意力交互。 |
+| VAE 缩放因子（VAE Scaling Factor） | “魔法数字” | 潜变量除以约 5.4，让扩散在单位方差空间运行。 |
 
-## Nota de produção: execução de Flux-12B em uma GPU de consumo de 8 GB
+## 生产说明:在 8GB 消费级 GPU 上运行 Flux-12B(Nota de produção: executando Flux-12B em uma GPU de consumo de 8GB)
 
-A integração de Flux de referência é a receita canônica "Eu tenho uma GPU de consumo, posso enviar isso?" O truque é o mesmo de três botões de receita de produção de inferência de literatura de listas aplicadas a uma difusão DiT:
+Referência Flux 集成是我只有消费级GPU,能交付吗?                                                                                                                                                                                                                                                    
 
-1. **Staggered loading.**Flux tem três redes que nunca precisam coexistir na VRAM: T5-XXL codificador de texto (~ 10 GB em fp32), CLIP-L (pequeno), o 12B MMDiT e o VAE. Encode o prompt primeiro, * excluir* os codificadores, carregar o DiT, denoise, * excluir* o DiT, carregar o VAE, decodificar. GPUs de consumo de 8 GB apenas cabem em uma etapa por vez.
-2. **4-bit quantization via bitsandbytes.** `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`No codificador T5 e no DiT. Cortando a memória 8x, a queda de qualidade é imperceptível para o texto-à-imagem por referências do Aritra (linkado no notebook).
-3. **CPU offload.** `pipe.enable_model_cpu_offload()`Auto-swaps módulos entre CPU e GPU como cada passo avança. Adiciona 10-20% de latência, mas faz o pipeline funcionar em tudo.
+1. **错峰加载（Staggered Loading）。**Flux tem quatro sistemas de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de
+2. **通过 bitsandbytes 做 4 位量化（Quantization）。**T5 编码器和 DiT 都使用 `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)` O volume de memória reduzido 8 vezes; segundo o estudo de Aritra, a qualidade do texto é invisível.
+3. **CPU 卸载（CPU Offload）。** `pipe.enable_model_cpu_offload()`随着前向传播自动在CPU与GPU 间交换模块──延迟增加10%至20%,但让流水线可运行──
 
-A contabilidade da memória é: `10 GB T5 / 8 = 1.25 GB`quantizada, `12 B params × 0.5 bytes = ~6 GB`DiT quantizado, mais ativações. Em termos de stas00 esta é a extremidade da inferência TP=1  sem paralelismo de modelo, quantização máxima. Para produção você executaria TP=2 ou TP=4 em H100s; para um único laptop de desenvolvimento, esta é a receita.
+内存计算: 量化 T5 为 `10 GB T5 / 8 = 1.25 GB`, quantificar o DiT para`12 B params × 0.5 bytes = ~6 GB`,另加激活──用 stas00 的术语,这是张量并行(Tensor Parallelism,TP) =1 推理的极端形形:无模型并行,量化到极致──生产会在H100 上运行 TP=2 或 TP=4;单台开发笔记本则使用此方案──
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Rombach et al. (2022). High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752) Difusão estável.
-- [Podell et al. (2023). SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis](https://arxiv.org/abs/2307.01952) SDXL.
-- [Peebles & Xie (2023). Scalable Diffusion Models with Transformers (DiT)](https://arxiv.org/abs/2212.09748)- Não.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, MMDiT.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598)- CFG.
-- [Labs (2024). Flux.1 — Black Forest Labs announcement](https://blackforestlabs.ai/announcing-black-forest-labs/) Família Flux.1.
-- [Hugging Face Diffusers docs](https://huggingface.co/docs/diffusers/index) Implementação de referência para cada ponto de controlo acima.
+- [Rombach 等（2022）：使用潜空间扩散模型合成高分辨率图像（High-Resolution Image Synthesis with Latent Diffusion Models）](https://arxiv.org/abs/2112.10752):Difusão estável:
+- [Podell 等（2023）：SDXL：改进潜空间扩散模型以合成高分辨率图像（SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis）](https://arxiv.org/abs/2307.01952)- Não, não.
+- [Peebles 与 Xie（2023）：使用 Transformer 的可扩展扩散模型（Scalable Diffusion Models with Transformers，DiT）](https://arxiv.org/abs/2212.09748)- Não.
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3、MMDiT。
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)- Não, não.
+- [Labs（2024）：Flux.1，Black Forest Labs 公告（Black Forest Labs announcement）](https://blackforestlabs.ai/announcing-black-forest-labs/)Fluxo 1 系列──
+- [Hugging Face Diffusers 文档](https://huggingface.co/docs/diffusers/index)A Comissão Europeia (UE) não pode fazer qualquer alteração.

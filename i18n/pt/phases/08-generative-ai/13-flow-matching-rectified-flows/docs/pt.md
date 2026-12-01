@@ -1,90 +1,90 @@
-# Fluxo de correção e fluxos corrigidos
+# 流匹配与整流流(Flow Matching & Rectified Flow)
 
-> Os modelos de difusão tomam 20-50 passos de amostragem porque percorrem um caminho curvo do ruído para os dados. A combinação de fluxo (Lipman et al., 2023) e fluxo retificado (Liu et al., 2022) treinaram caminhos retos. Os caminhos mais retos significam menos passos significam inferência mais rápida.
+> O modelo de expansão do ruído em direção ao caminho da música vai para o dados, por isso é necessário 20 a 50 个采样步骤――流匹配(Lipman等,2023) com o total流流(Liu等,2022) treinamento de 直线路径──路径更直意味着步数更少、推理更快──Stable Diffusion 3、Flux.1、AudioCraft 2 都在 2024年转向流匹配──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-O processo inverso do DDPM é um passeio estocástico de 1000 passos de `N(0, I)`O DDIM desmoronou-o para 20-50 passos deterministas. Você quer menos passos  idealmente um. O bloqueador é que o ODE resolvendo o processo inverso é rígido; o caminho é curvo.
+O processo de reversão do DDPM é de$\mathcal{N}(0, I)$De acordo com o estudo, a diferença entre o teor de um e outro é que o teor de um equação diferencial ordinário (ODE) é um equação de uma forma diferente.
 
-Se pudesse treinar o modelo de tal forma que o caminho do ruído para os dados fosse uma *linha reta*, um único passo de Euler de `t=1`- Não .`t=0`A combinação de fluxos constrói isto diretamente: definir uma interpolação reta a partir de`x_1 ∼ N(0, I)`- Não .`x_0 ∼ data`, treinar um campo vetorial `v_θ(x, t)`para combinar a sua derivada do tempo, integrar na inferência.
+Se puder fazer o ruído do modelo para o caminho de dados se tornar *direita*, de $t=1$Até$t=0$de um único Euler 步就可行──流匹配 (Flow Matching)$x_1 \sim \mathcal{N}(0, I)$Até$x_0 \sim \text{data}$O que é o "training" ?$v_\theta(x, t)$匹配时间导数,推理时积分──
 
-O fluxo retificado (Liu 2022) vai mais longe: endireita iterativamente os caminhos com um procedimento de refluxo que produz um ODE progressivo mais próximo a linear. Após duas iterações de refluxo, um amostragem de 2 passos corresponde à qualidade de DDPM de 50 passos.
+整流流(Retified Flow;Liu,2022) 更多: 通过重流(Reflow) 代拉直路径,让 ODE 逐步接近线性──两次重流后,两步采样器即可匹配 50 步 DDPM质量──
 
-## O conceito
+## 概念(O conceito)
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### Fluxo em linha reta
+### Direct line flow (fluxo em linha reta)
 
-Define:
+ definição:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-onde`x_0 ~ data`E ...`x_1 ~ N(0, I)`A derivada temporal ao longo desta reta é constante:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-Defina um campo de vetor neural `v_θ(x_t, t)`e treinar para combinar com esta derivada:
+Entre eles $x_0 \sim \text{data}$- Não .$x_1 \sim \mathcal{N}(0, I)$  O número de direções de tempo a longo desta linha é constante:
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-É o que eu faço .**conditional flow matching**O programa de formação é gratuito: nunca se desbloqueia o ODE.`(x_0, x_1, t)`e regressão.
-
-### Amostragem
-
-Na inferência, integra o campo vetorial aprendido * para trás* no tempo:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-Começa em`x_1 ~ N(0, I)`, Euler-passo para baixo para `t=0`- Não .
+定義神经向量场 $v_\theta(x_t, t)$, treinamento para a correspondência:
 
-### Fluxo rectificado (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-O fluxo em linha reta funciona, mas os caminhos aprendidos não são realmente retos.`x_0`s pode mapear para o mesmo `x_1`. Passo de refluxo do fluxo corrigido:
+É isso.**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023) ・ training无需模拟,从不展开 ODE──只采样 $(x_0, x_1, t)$Não voltei.
 
-1. Modelo de fluxo de trem v_1 com acoplamento aleatório.
-2. Amostra N pares `(x_1, x_0)`integrando v_1 de `x_1`até ao seu pouso .`x_0`- Não .
-3. Como os pares agora são "ODE-matched", o interpolante em linha reta entre eles é realmente mais plano.
-4. Repito. - Não.
+### 采样(Muitas de amostras)
 
-Na prática, 2 iterações de reflow levam você a quase linear, permitindo inferência de 2-4 passos. SDXL-Turbo, SD3-Turbo, LCM são todos modelos destilados de fluxo-matching.
+推理时沿时间*反向*积分学习到的量场:
 
-### Por que isto ganhou por imagens em 2024
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
+
+De$x_1 \sim \mathcal{N}(0, I)$Começa, com Euler.$t=0$- Não.
+
+### 整流流(Liu,2022)(Fluxo corrigido (Liu 2022))
+
+Directamente, mas o caminho de aprendizagem não é mesmo direto, porque há muitos.$x_0$Pode ser visualizado com o mesmo.$x_1$, route会曲──整流流的重流步骤:
+
+1. Use o seu modelo de treinamento.$v_1$- Não.
+2. - Não .$v_1$De$x_1$积分至落点 $x_0$, por exemplo , N para$(x_1, x_0)$- Não.
+3. Em estas combinações de exemplos de treinamento$v_2$配对现在经过ODE 匹配, entre ambos os valores de inserção direta são realmente mais planos
+4. - Não, não.
+
+Na prática, 2 vezes o fluxo de carga pode ser aproximado de linha, realizando 2 a 4 passos de raciocínio.
+
+### Por que 2024 anos em campo de imagens vencer
 
 Três razões:
 
-1. **Simulation-free training** não haverá ODE que se desenrolem durante a formação, sendo trivial a implementar.
-2. **Better loss geometry** Os caminhos retos têm um sinal-ruído consistente, enquanto o DDPM ε-loss tem um SNR ruim nas bordas do cronograma.
-3. **Faster inference** 4-8 etapas com qualidade SDXL-Turbo; 1 etapa com destilação de consistência.
+1. **训练无需模拟**O ODE não está disponível, é simples.
+2. **损失几何更好**A taxa de sinal-ruído (SNR) é igual, enquanto a DDPM ε 损失在调度两端 SNR 差──
+3. **推理更快**4 a 8 passos para alcançar a qualidade SDXL-Turbo;
 
-## Correspondência de fluxo versus DDPM  a conexão exata
+## 流匹配与 DDPM 的精确联系(Flow matching vs DDPM  a conexão exata)
 
-A correspondência de fluxo com um caminho condicional de Gauss é difusão *com um cronograma específico de ruído*.`x_t = α(t) x_0 + σ(t) x_1`O calendário e o fluxo correspondentes recuperam a difusão reformulada por Stratonovich com `v = α'·x_0 - σ'·x_1`Os dois são algébricos equivalentes para os caminhos de Gaussian.
+A corrida de corrida do alto padrão de condições é a *diplitude* sob uma determinada regulação de ruído.$x_t = \alpha(t) x_0 + \sigma(t) x_1$O que é que é que é?$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$高斯路径下两者代数等价
 
-O que o fluxo de correspondência adicionou: a *clarity* do alvo (uma velocidade simples), uma perda mais limpa, e a licença para experimentar com interpolantes não gaussianos.
+O novo valor acrescentado que a correspondência traz é a perda de uma "capacidade de cálculo" e a liberdade de experimentar o valor de um "desemprego" não elevado.
 
 ```figure
 normalizing-flow
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa a correspondência de fluxo 1-D em uma mistura de Gaussian de dois modos.`v_θ(x, t)`A conclusão é que, ao fazer uma conclusão, integrar 1, 2, 4 e 20 passos de Euler e comparar a qualidade da amostra.
+`code/main.py`Em dois modelos de alta mistura, alcançar uma dimensão de correspondência.$v_\theta(x, t)$É usado para treinar diretamente o objetivo de um pequeno e multi-campo de perceção de máquina.
 
-### Passo 1: perda de formação
+### 第 1 步: training loss (perda de treinamento)
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### Passo 2: inferência em várias etapas
+### 第 2 步:多步推理(Passo 2: inferência em vários passos)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### Passo 3: comparação de números de passos
+### 第 3 步:比较步数(Passo 3: comparar os contagens de passos)
 
-Esperem que o amostragem de 4 passos já corresponda à qualidade de 20 passos, um grande problema para a latência.
+预期四步采样器已匹配二十步质量, isto significa muito para o atraso.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Time parameterization.**Utilizações de correspondência de fluxo `t ∈ [0, 1]`com`t=0`em dados, `t=1`- a utilização de DDPM`t ∈ [0, T]`com`t=0`em dados, `t=T`O mesmo rumo, em escala diferente, os papéis estão sempre errados.
-- **Schedule choice.**A linha reta do fluxo corrigido é "o" cronograma de correspondência de fluxo, mas você pode usar o cosino ou logit-normal t-sampling (SD3 faz isso) para uma melhor cobertura em escala.
-- **Reflow cost.**Gerar o conjunto de dados emparelhados para refluxo é uma passagem completa de inferência por amostra. Só fazer refluxo quando você realmente precisa de inferência de 1-2 passos.
-- **Classifier-free guidance still applies.**Basta trocar ε por v na combinação linear: `v_cfg = (1+w) v_cond - w v_uncond`- Não .
+- **时间参数化。**流匹配 $t \in [0, 1]$- Não .$t=0$É dados,$t=1$É ruído.$t \in [0, T]$- Não .$t=0$É dados,$t=T$É um ruído. As mesmas direções.
+- **调度选择。**整流流直线是典型流匹配调度,但可用余弦或logit 正态(Logit-normal) t采样(SD3 如此),改善尺度覆盖──
+- **重流成本。**O processo de produção de pesos em conjunto com os conjuntos de dados, cada amostra precisa ser analisada por completo uma vez.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**É um grupo de pessoas que se envolvem em um processo de$\epsilon$- Não .$v$- Não .$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$- Não.
 
-## Usá-lo
+## 实际应用(Use It)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-Sempre que um artigo diz "mais rápido do que a difusão" em 2025-2026, é quase sempre o fluxo de correspondência + destilação.
+2025 a 2026 anos de estudo diz que a expansão é mais rápida do que a expansão, quase sempre é a mesma.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salvar`outputs/skill-fm-tuner.md`. A Skill toma uma especificação de modelo de estilo difusão e converte-a em uma configuração de treinamento de correspondência de fluxo: escolha de horário, distribuição de amostragem de tempo (uniforme / logit-normal), optimizador, plano de refluxo, contagem de etapas-alvo, protocolo de avaliação.
+保存 `outputs/skill-fm-tuner.md` capacidade de recepção de modelos de desenvolvimento, transformação de fluxos de equipamento de treinamento de configuração:调度选择、时间采样分布(均/logit 正态) 、优化器、重流计划、目标步数、评估方案──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`e comparar a distribuição de dados real com a MSE de 1 passo versus 20 passos.
-2. **Medium.**- Desliga-te do uniforme .`t`A amostragem para logit-normal (concentra a amostragem em meados de t).
-3. **Hard.**Implementar uma iteração de reflow: gerar emparelhado (x_0, x_1) integrando o primeiro modelo, treinar um segundo modelo nos pares e comparar a qualidade da amostra em 1 passo.
+1. **简单。**运行 `code/main.py`, comparação de um passo com um passo de 20 em relação à distribuição de dados reais
+2. **中等。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t$采样改为逻辑 正态(采样集中于 t 中部) ―― O modelo está melhorando?
+3. **困难。**实现一次重流:积分第一个模型产生配对 $(x_0, x_1)$, em conjunto, em formação, segundo modelo, comparar a qualidade de um único passo.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## Nota de produção: Flux.1-schnell está a corresponder fluxo em seu mais rápido
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(Nota de produção: Flux.1-schnell é o fluxo que corresponde mais rápido)
 
-A vitória de produção do fluxo de correspondência é Flux.1-schnell  um fluxo-correspondente DiT destilado para 1-4 passos de inferência mantendo a qualidade de grau Flux-dev. O notebook de Niels "Run Flux em uma máquina de 8GB" é a receita de implantação de referência: T5 + código CLIP, denotação quantizada de MMDiT (em 4 passos para rápido vs 50 para dev), decodificação VAE. A contabilidade de custos:
+流匹配的生产胜利是Flux.1-schnell:将流匹配 DiT 蒸为1至4推理步骤,保留Flux-dev 级质量。Niels 的在8GB 机器运行Flux笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪音(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-Regra de produção: **flow-matched base + distillation = the 2026 default for fast text-to-image.**Todos os principais fornecedores enviam esta combinação: SD3-Turbo (SD3 + fluxo + destilação), Flux-schnell (Flux-dev + rectified-flow straightening), CogView-4-Flash.
+Regras de produção:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**Os principais fabricantes de produtos são: SD3-Turbo, SD3 + 流 + 蒸, Flux-schnell, Flux-dev, Flux-dev, Flow-dev, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow, Flow-Run, Flow-Run, Flow-Run, Flow-Run, Flow, Flow, Flow-Run, Flow, Flow-Run, Flow, F
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003) fluxo rectificado.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) correspondência de fluxo.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, fluxo rectificado em escala.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797) quadro geral que abrange a difusão FM+.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) Destilação em 1 etapa de difusão/ fluxo.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042)- Variante turbo.
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/) correspondência de fluxo na produção.
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003)- Não, não.
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)- Não, não.
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206)SD3, grande quantidade de fluxo.
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797)• abrangendo o quadro geral de adaptação e difusão.
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469)O processo de desenvolvimento é um processo de desenvolvimento.
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042)Turbo 变体──
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/)A produção é adequada.

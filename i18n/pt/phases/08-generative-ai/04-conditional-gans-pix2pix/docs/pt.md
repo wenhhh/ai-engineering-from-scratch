@@ -1,54 +1,56 @@
-# GANs condicionais & Pix2Pix
+# 条件生成对抗网络与 Pix2Pix(GANs condicionais & Pix2Pix)
 
-> A primeira grande desbloqueio de 2014-2017 foi controlar o que um GAN faz. Anexe um rótulo, ou uma imagem, ou uma frase. Pix2Pix fez a versão de imagem e ainda vence todos os modelos genéricos de texto para imagem em tarefas estreitas de imagem para imagem.
+> O primeiro grande avanço de 2014 a 2017 foi o controle do GAN. O GAN produziu: tags adicionais, imagens ou frases. O Pix2Pix conseguiu uma versão condicional de imagem, em áreas estreitas, que ainda venceu todos os modelos de imagem em uso geral.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 03 (GANs), Phase 4 · 06 (U-Net), Phase 3 · 07 (CNNs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 06（U-Net），阶段 3 · 07（卷积神经网络）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Uma GAN incondicional mostra rostos arbitrários. Útil para uma demonstração, inútil na produção. Você quer: *mapear um esboço para uma foto*, *mapear um mapa para uma foto aérea*, *mapear uma cena diurna para a noite*, *colorizar uma imagem em escala de cinza*. Em todos eles, você recebe uma imagem de entrada`x`e deve ser emitido`y`Há muitas hipóteses plausíveis.`y`S por`x`O erro médio quadrado aplania-os em massa, mas a perda adversária não, porque "parece real" é acentuada.
+无条件 GAN 随机生成人脸,演示有用,生产无用――你想要的就是:*草图转照片*、*地图转飞拍照片*、*白天场景转夜晚*、*灰度图上色*──$x$, exigir o produto que tenha algum significado para a relação$y$Todos.$x$Há muitas razões .$y$△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                                                            
 
-GAN condicional (Mirza & Osindero, 2014) adiciona uma condição `c`como uma entrada para ambos `G`E ...`D`. Pix2Pix (Isola et al., 2017) especializou-se nisso: condição é uma imagem de entrada completa, gerador é uma U-Net, discriminador é um classificador baseado em patch (PatchGAN), e perda é adversária + L1. Essa receita supera modelos de texto a imagem de zero em domínios de imagem a imagem estreitos mesmo em 2026 porque é treinado em * dados em pares *  você tem exatamente o sinal que precisa.
+条件生成对抗网络(Conditional Generative Adversarial Network,cGAN;Mirza 与 Osindero,2014) 将条件 $c$Com o tempo de participar$G$和 $D$O sistema de configuração de imagens é um sistema de configuração de imagens de imagem em formato de imagem, que é um sistema de configuração de imagem de imagem em formato de imagem, que é um sistema de configuração de imagem em formato de imagem, que é um sistema de configuração de imagem em formato de imagem, que é um sistema de configuração de imagem em formato de imagem.
 
-## O conceito
+## 概念(O conceito)
 
-![Pix2Pix: U-Net generator, PatchGAN discriminator](../assets/pix2pix.svg)
+![Pix2Pix：U-Net 生成器与 PatchGAN 判别器](../assets/pix2pix.svg)
 
-**Conditional G.** `G(x, z) → y`- Na Pix2Pix,`z`é descontinuado dentro de G (sem ruído de entrada  Isola encontrou ruído explícito foi ignorado).
+**条件 G。** $G(x, z) \to y$ Em Pix2Pix,$z$Não há ruído de entrada, pois isoladamente o ruído é ignorado.
 
-**Conditional D.** `D(x, y) → [0, 1]`. A entrada é o *par* (condição, saída). Esta é a diferença chave: D deve julgar se `y`é consistente com `x`Não só se`y`Parece real.
+**条件 D。** $D(x, y) \to [0, 1]$◊输入是(条件,输出) * esse é o seu *──关键区别在此:D 必须判断 $y$Sim ou não$x$Uma致, não apenas $y$É verdade?
 
-**U-Net generator.**Encoder-decodificador com conexões de saltar através do gargalo de engarrafamento. É crítico para tarefas onde entrada e saída compartilham estrutura de baixo nível (borda, silueta). Sem os saltos, detalhes de alta frequência desaparecem.
+**U-Net 生成器。**带跨越瓶的跳跃连接(Skip Connection) 编码器和解码器──对输入和输出共享低层结构(边缘、轮) 任务至关重要──没有跳跃连接,高频细节会消失──
 
-**PatchGAN discriminator.**Em vez de emitir uma única pontuação real/falsa, D emitirá uma`N×N`Grade onde cada célula julga um campo receptivo de ~70×70 pixels. média. Esta é uma suposição de campo aleatório de Markov: realismo é local. muito mais rápido para treinar, menos parâmetros, saída mais nítida.
+**PatchGAN 判别器。**D não produz um único número falso, e produz$N \times N$网格, cada unidade julga cerca de 70×70 像素的感受野,最后取平均──这是马尔可夫随机场(Markov Random Field)
 
-**Loss.**
+**损失。**
 
+```math
+\begin{aligned}
+\text{loss}_G &= -\log D(x, G(x)) + \lambda \cdot \lVert y - G(x) \rVert_1 \\
+\text{loss}_D &= -\log D(x, y) - \log(1 - D(x, G(x)))
+\end{aligned}
 ```
-loss_G = -log D(x, G(x)) + λ · ||y - G(x)||_1
-loss_D = -log D(x, y) - log (1 - D(x, G(x)))
-```
 
-O termo L1 estabiliza o treinamento e empurra G para o alvo conhecido.`λ = 100`Era o Pix2Pix padrão.
+L1 项稳定训练,将 G 推向已知目标──L1 产生 L2 较 L1 产生更清晰的边缘,因为要求是中位数而非均值──Pix2Pix 默认$\lambda = 100$- Não.
 
-## CycleGAN  quando não tiver pares
+## CycleGAN: não está em data 
 
-Pix2Pix precisa de paragem `(x, y)`Os dados. CycleGAN (Zhu et al., 2017) reduz esta exigência ao custo de uma perda extra: a perda de *consistência do ciclo*.`G: X → Y`E ...`F: Y → X`Treinar-lhes assim .`F(G(x)) ≈ x`E ...`G(F(y)) ≈ y`Isto permite que se traduza cavalos em zebras, verão em inverno, sem exemplos emparelhados.
+Pix2Pix 需要成对 $(x, y)$Datação: Zhu 等,2017) através de aderir * ciclo de concordância:$G: X \to Y$和 $F: Y \to X$, treinamento $F(G(x)) \approx x$且 $G(F(y)) \approx y$                                                                                                                                                                                                                                                              
 
-Em 2026, a imagem-para-imagem não-parejada é feita principalmente através da difusão (ControlNet, IP-Adapter) em vez do CycleGAN, mas a ideia de consistência de ciclo sobrevive em quase todos os documentos de adaptação de domínio não-parejado.
+Em 2026, as tarefas de imagem sem parâmetros são utilizadas principalmente em proliferação (ControlNet、IP-Adapter) em vez de CycleGAN, mas a ideia de concordança de ciclo ainda existe em quase todos os artigos de adaptação em áreas sem parâmetros.
 
 ```figure
 gx-patchgan
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa uma pequena GAN condicional em dados 1-D.`c`é um rótulo de classe (0 ou 1). A tarefa: produzir uma amostra da distribuição condicional para a classe dada.
+`code/main.py`Em um nível de dados, a realização de micro-condições GAN.$c$É uma classificação de um tipo de classificação.
 
-### Passo 1: apenda condição tanto às entradas G como D
+### 第 1 步:在 G 与 D 的输入中附加条件(Passo 1: aplique condição tanto às entradas G como D)
 
 ```python
 def G(z, c, params):
@@ -58,9 +60,9 @@ def D(x, c, params):
     return mlp(concat([x, one_hot(c)]), params)
 ```
 
-A codificação de um só-quente é a maneira mais simples. Os modelos maiores usam incorporados aprendidos, modulação FiLM ou atenção cruzada.
+独热编码(One-hot Encoding) 最简单──较大模型使用学习得到的嵌入 (嵌入) ‧逐特征线性调制 (调制) ‧Feature-wise Linear Modulation (FiLM) ‧交叉注意力 (交叉注意力) ‧ Cross-attention (Attenção cruzada) ‧
 
-### Passo 2: com condição de trem
+### 第 2 步: realizar treinamento condicional
 
 ```python
 for step in range(steps):
@@ -70,9 +72,9 @@ for step in range(steps):
     update_G(noise, c)
 ```
 
-O gerador deve corresponder à distribuição real * para a dada condição *, não à marginalidade.
+O gerador deve corresponder à distribuição real de uma determinada condição, e não à distribuição de margens.
 
-### Passo 3: Verificação de saída por classe
+### 第 3 步:逐类验证输出(Passo 3: verificar a saída por classe)
 
 ```python
 for c in [0, 1]:
@@ -81,71 +83,71 @@ for c in [0, 1]:
     assert_near(mean_c, real_mean_for_class_c)
 ```
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Condition ignored.**G aprende a marginalizar, D nunca penaliza porque o sinal de condição é fraco.
-- **L1 weight too low.**G deriva para saídas arbitrárias de aparência real, não fiéis. Comece λ≈100 para tarefas de estilo Pix2Pix.
-- **L1 weight too high.**O G produz resultados borrosos porque o L1 continua a ser uma norma de L_p.
-- **Ground-truth leakage in D.**Concatenato `(x, y)`como entrada D, não apenas `y`Sem este D não podemos verificar a consistência.
-- **Mode collapse per class.**Cada classe pode colapsar de forma independente.
+- **忽略条件。**G 学会了边缘化,D 因条件信号太弱而从不惩罚──修复:更强地给 D 注入条件(在早期层,而不仅在末层),使用投影判别器(Projection Discriminator;Miyato 与 Koyama,2018)。
+- **L1 权重太低。**G 漂向任意看似真实、但不忠于输入的输出──Pix2Pix 类任务从 $\lambda \approx 100$Começa.
+- **L1 权重太高。**G 生成模糊输出, porque L1  ainda $L_p$范数── treinamento estabilizado 后向下退火──
+- **D 中的真实目标泄漏。**- Não .$(x, y)$拼接为 D 输入,而不只是 $y$◊ não pode verificar a concordância.
+- **类内模式崩溃（Mode Collapse）。**Cada classe pode ser separada.
 
-## Usá-lo
+## 实际应用(Use It)
 
-2026 estado das tarefas de imagem em imagem:
+2026 ano imagem para imagem de missão actual:
 
-| Task | Best approach |
+| 任务 | 最佳方法 |
 |------|---------------|
-| Sketch → photo, same domain, paired data | Pix2Pix / Pix2PixHD (still fast, still sharp) |
-| Sketch → photo, unpaired | ControlNet with a Scribble conditioning model |
-| Semantic seg → photo | SPADE / GauGAN2 or SD + ControlNet-Seg |
-| Style transfer | Diffusion with IP-Adapter or LoRA; GAN methods are legacy |
-| Depth → photo | ControlNet-Depth over Stable Diffusion |
-| Super-resolution | Real-ESRGAN (GAN), ESRGAN-Plus, or SD-Upscale (diffusion) |
-| Colorization | ColTran, diffusion-based colorizers, or Pix2Pix-color |
-| Daytime → nighttime, seasons, weather | CycleGAN or ControlNet-based |
+| 草图 → 照片，同领域、成对数据 | Pix2Pix／Pix2PixHD（仍然快且清晰） |
+| 草图 → 照片，无配对 | 配合 Scribble 条件模型的 ControlNet |
+| 语义分割 → 照片 | SPADE／GauGAN2 或 SD + ControlNet-Seg |
+| 风格迁移（Style Transfer） | 扩散搭配 IP-Adapter 或 LoRA；GAN 方法属于旧方案 |
+| 深度 → 照片 | Stable Diffusion 上的 ControlNet-Depth |
+| 超分辨率（Super-resolution） | Real-ESRGAN（GAN）、ESRGAN-Plus 或 SD-Upscale（扩散） |
+| 上色 | ColTran、基于扩散的上色器或 Pix2Pix-color |
+| 白天 → 夜晚、季节、天气 | CycleGAN 或基于 ControlNet 的方案 |
 
-Pix2Pix continua a ser a ferramenta certa quando (a) você tem milhares de exemplos emparelhados, (b) a tarefa é estreita e repetível e (c) você precisa de inferência rápida. Em tarefas genéricas de domínio aberto, a difusão ganha.
+A Pix2Pix continua a ser um instrumento adequado: a) Há milhares de componentes para exemplos; b) As missões são estreitas e repetidas; c) Necessitam de uma rápida avaliação.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salvar`outputs/skill-img2img-chooser.md`. A competência assume uma descrição da tarefa, a disponibilidade de dados (pareados vs. não-pareados, amostras N) e o orçamento de latência/qualidade, e em seguida, as saídas: abordagem (Pix2Pix, CycleGAN, variante ControlNet, SDXL + IP-Adapter), requisitos de dados de treinamento, custo de inferência e protocolo de avaliação (LPIPS, FID, específico de tarefa).
+保存 `outputs/skill-img2img-chooser.md` habilidades de recepção de tarefas descrição  dados disponíveis  de parâmetros de comparação de imagens  de parâmetros de imagem (LPIPS)  de distância de início de trabalho (Fréchet Inception Distance, FID)  de tarefas especiais (Transação de parâmetros de imagem)  de parâmetros de comparação de imagens (LPIPS)  de parâmetros de comparação de imagens (Pix2Pix, CycleGAN, ControlNet, Variante, SDXL + IP-Adapter)  de treinamento
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Modificar`code/main.py`Confirme que o G ainda mapeia o ruído de cada classe para o modo correto.
-2. **Medium.**Substituir o L1 por uma perda de estilo perceptivo na configuração 1-D (por exemplo, um pequeno D congelado que atua como extractor de características).
-3. **Hard.**Esboçar um CycleGAN na configuração 1-D: duas distribuições, dois geradores, perda de ciclo. Mostrar que ele aprende a mapear entre eles sem dados emparelhados.
+1. **简单。**修改 `code/main.py`, aumentar a terceira classe, confirmar que cada classe de ruído continuará a ser mapeada de forma correta,
+2. **中等。**Em um nível de configuração, será alterado o L1 para perda sensorial (como com um pequeno conjunto D)
+3. **困难。**Em um nível de configuração, a estrutura CycleGAN: duas distribuições, dois geradores, ciclo de perda.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Conditional GAN | "GAN with labels" | G(z, c), D(x, c). Both networks see the condition. |
-| Pix2Pix | "Image-to-image GAN" | Paired cGAN with U-Net G and PatchGAN D + L1 loss. |
-| U-Net | "Encoder-decoder with skips" | Symmetric conv network; skips preserve high-freq. |
-| PatchGAN | "Local-realism classifier" | D outputs per-patch score instead of global score. |
-| CycleGAN | "Unpaired image translation" | Two G's + cycle-consistency loss; no paired data. |
-| SPADE | "GauGAN" | Normalizes intermediate activations with the semantic map; segmentation-to-image. |
-| FiLM | "Feature-wise linear modulation" | Per-feature affine transform from the condition; cheap conditioning. |
+| 条件 GAN（Conditional GAN） | “带标签的 GAN” | G(z, c)、D(x, c)。两个网络都能看到条件。 |
+| Pix2Pix | “图像到图像 GAN” | 使用 U-Net G、PatchGAN D 和 L1 损失的成对 cGAN。 |
+| U-Net | “带跳跃连接的编码器与解码器” | 对称卷积网络，跳跃连接保留高频信息。 |
+| PatchGAN | “局部真实感分类器” | D 输出逐图块分数，而非全局分数。 |
+| CycleGAN | “无配对图像转换” | 两个 G 加循环一致性损失，无需成对数据。 |
+| SPADE | “GauGAN” | 用语义图归一化中间激活，实现分割到图像生成。 |
+| FiLM | “逐特征线性调制” | 条件产生逐特征仿射变换，低成本实现条件控制。 |
 
-## Nota de produção: Pix2Pix como uma linha de base limitada à latência
+## 生产说明:Pix2Pix 作为延迟受限场景的基线(Nota de produção: Pix2Pix como uma linha de base limitada à latência)
 
-Quando você combina dados e uma tarefa estreita (esquisa → renderização, mapa semântica → foto, dia → noite), a inferência de uma só vez da Pix2Pix supera a difusão em uma ordem de magnitude na latência.
+Quando o Pix2Pix                                                                                                                                                                                                                                                            
 
-| Path | Steps | Typical latency at 512² on a single L4 |
+| 路径 | 步数 | 单张 L4 在 512² 下的典型延迟 |
 |------|-------|----------------------------------------|
-| Pix2Pix (U-Net forward) | 1 | ~30 ms |
-| SD-Inpaint or SD-Img2Img | 20 | ~1.2 s |
+| Pix2Pix（U-Net 前向传播） | 1 | ~30 ms |
+| SD-Inpaint 或 SD-Img2Img | 20 | ~1.2 s |
 | SDXL-Turbo Img2Img | 1-4 | ~0.15-0.35 s |
 | ControlNet + SDXL base | 20-30 | ~3-5 s |
 
-Pix2Pix ganha em throughput em lotes estáticos (cada solicitação é a mesma FLOPs). Diffusão ganha na qualidade e generalização. O jogo moderno é muitas vezes enviar um modelo destilado estilo Pix2Pix para a tarefa estreita e uma falha de difusão para entradas de cauda.
+Pix2Pix em estado estático batch de troca de volume (s) = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Mirza & Osindero (2014). Conditional Generative Adversarial Nets](https://arxiv.org/abs/1411.1784)- o papel do CGAN.
-- [Isola et al. (2017). Image-to-Image Translation with Conditional Adversarial Networks](https://arxiv.org/abs/1611.07004)- Pix2Pix.
-- [Zhu et al. (2017). Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks](https://arxiv.org/abs/1703.10593) CycleGAN.
-- [Wang et al. (2018). High-Resolution Image Synthesis with Conditional GANs](https://arxiv.org/abs/1711.11585)- Pix2PixHD.
-- [Park et al. (2019). Semantic Image Synthesis with Spatially-Adaptive Normalization](https://arxiv.org/abs/1903.07291)- SPADE / Gaugan.
-- [Miyato & Koyama (2018). cGANs with Projection Discriminator](https://arxiv.org/abs/1802.05637) a projecção D.
+- [Mirza 与 Osindero（2014）：条件生成对抗网络（Conditional Generative Adversarial Nets）](https://arxiv.org/abs/1411.1784)O que é que é o problema?
+- [Isola 等（2017）：使用条件对抗网络进行图像到图像转换（Image-to-Image Translation with Conditional Adversarial Networks）](https://arxiv.org/abs/1611.07004)- Não, não.
+- [Zhu 等（2017）：使用循环一致对抗网络进行无配对图像转换（Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks）](https://arxiv.org/abs/1703.10593)- O que é isso?
+- [Wang 等（2018）：使用条件 GAN 合成高分辨率图像（High-Resolution Image Synthesis with Conditional GANs）](https://arxiv.org/abs/1711.11585)- Não, não.
+- [Park 等（2019）：使用空间自适应归一化进行语义图像合成（Semantic Image Synthesis with Spatially-Adaptive Normalization）](https://arxiv.org/abs/1903.07291):SPADE/GauGAN。
+- [Miyato 与 Koyama（2018）：带投影判别器的 cGAN（cGANs with Projection Discriminator）](https://arxiv.org/abs/1802.05637):投影 D。

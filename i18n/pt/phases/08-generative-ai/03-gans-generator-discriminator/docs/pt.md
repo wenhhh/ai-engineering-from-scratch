@@ -1,69 +1,69 @@
-# GANs  Generador vs Discriminador
+# 生成对抗网络: generator与判别器(GANs  Generador vs Discriminador)
 
-> O truque de Goodfellow em 2014 foi ignorar a densidade inteiramente. Duas redes. Uma faz falsas. Uma as apanha. Eles lutam até que as falsas sejam indistinguíveis do real. Não deveria funcionar. Muitas vezes não funciona. Quando acontece, as amostras ainda são as mais nítidas na literatura para domínios estreitos.
+> Bom amigo, em 2014 as técnicas foram completamente saltar sobre a densidade. Duas redes, uma falsidade, uma falsidade; contínuo oposição, até que a falsidade não pode ser distinguida. Parece que não deve funcionar, também frequentemente falha.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 3 · 08 (Optimizers), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 3 · 08（优化器），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Os VAEs produzem amostras borrosas porque a perda do decodificador MSE é Bayes-óptima para a imagem * média *  e a média de muitos dígitos plausíveis é um dígito confuso. Você quer uma perda que recompensa * plausibilidade*, não proximidade de pixel para um alvo. Não há forma fechada para plausibilidade. Você tem que aprender.
+变分自编码器 (Variational Autoencoder, VAE) é um modelo de erro, devido ao erro de forma média do decodificador.
 
-A ideia do Goodfellow: treinar um classificador.`D(x)`Para distinguir imagens reais de falsas.`G(z)`Para enganar .`D`O sinal de perda para o`G`É o que quer que seja.`D`O sinal atualiza-se como:`G`Se as duas redes convergem,`G`Aprendeu a distribuição de dados sem escrever.`log p(x)`- Não .
+O bom amigo de pensamento:$D(x)$Diferenciar imagens reais e imagens falsas, re-treinar gerador $G(z)$ fraudulent $D$- Não.$G$O sinal de perda vem de$D$Quando estamos a julgar a realidade.$G$改进,信号也更新,追逐不断移动的目标―― Se duas redes estiverem recebidas,$G$Nunca escrevi.`log p(x)`Em caso de aprendizagem de dados distribuídos.
 
-Isto é treinamento adversário.
+É o que eu quero dizer.
 
+```math
+\min_G \max_D \; \mathbb{E}_{\text{real}}[\log D(x)] + \mathbb{E}_{\text{fake}}[\log(1 - D(G(z)))]
 ```
-min_G max_D  E_real[log D(x)] + E_fake[log(1 - D(G(z)))]
-```
 
-Em 2026 os GANs não são mais o gerador de SOTA (difusão e fluxo de correspondência cometeu essa coroa). Mas o StyleGAN 2/3 continua sendo os modelos de rosto mais nítidos já enviados, os discriminadores GAN são usados como *perdas perceptivas* no treinamento de difusão, e o treinamento adversário alimenta as destilações rápidas em 1 passo (SDXL-Turbo, SD3-Turbo, LCM) que permitem enviar difusão em tempo real.
+Em 2026, a generação de geradores de redes (GAN) deixou de ser o gerador mais avançado, a propagação e a combinação de recursos já se tornaram mais populares. Mas o StyleGAN 2/3 ainda é o modelo de cara mais claro já entregue.
 
-## O conceito
+## 概念(O conceito)
 
-![GAN training: generator and discriminator in minimax](../assets/gan.svg)
+![GAN 训练：生成器与判别器的极小极大博弈](../assets/gan.svg)
 
-**Generator `G(z)`.**Mapas de um vetor de ruído `z ~ N(0, I)`para uma amostra `x̂`- Uma rede em forma de decodificador (conventes densos ou transpostos).
+**生成器（Generator）$G(z)$。**- Não .$z \sim \mathcal{N}(0, I)$映射为样本 $\hat{x}$△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                       
 
-**Discriminator `D(x)`.**Mapas de uma amostra para uma probabilidade escalar (ou pontuação).
+**判别器（Discriminator）$D(x)$。**将样本映射为标量概率 (或分数) ⋅真实 → 1,伪造 → 0⋅
 
-**Loss.**Duas atualizações alternativas:
+**损失。**两种交替更新:
 
-- **Train `D`:** `loss_D = -[ log D(x) + log(1 - D(G(z))) ]`Entropia binária cruzada em real=1, falso=0.
-- **Train `G`:** `loss_G = -log D(G(z))`Esta é a forma * não saturante * usada por Goodfellow (original `log(1 - D(G(z)))`satura e mata os gradientes quando `D`- Não é um problema.
+- **训练 $D$：** $\text{loss}_D = -[ \log D(x) + \log(1 - D(G(z))) ]$△真实=1、伪造=0 的二元交叉(Binary Cross-Entropy, BCE) △
+- **训练 $G$：** $\text{loss}_G = -\log D(G(z))$这是好友 使用的*非和(Non-saturating) *形式;原始的 $\log(1 - D(G(z)))$Em$D$Muito confiante, faz a escala desaparecer.
 
-**Training loop.**Um passo de `D`, um passo de `G`Repito.
+**训练循环。** $D$更新一步,$G$更新一步,反复执行──
 
-**Why it works.**Se`G`- Sim . - Sim .`p_data`, então`D`Não pode fazer melhor do que o acaso e as saídas 0,5 em todos os lugares; `G`Não há mais gradiente.
+**为何有效。**- Não .$G$完美匹配 $p_{\text{data}}$- Não .$D$Não é possível fazer melhor que adivinhar, só pode fazer 0,5.$G$Não se consegue mais obter gradiente, alcançar o equilíbrio.
 
-**Why it breaks.**Colapso de modo (`G`encontra um modo `D`Não podemos classificar e minar para sempre), desvanecendo gradiente (`D`Aprende muito rápido e `log D`A Comissão propõe que os programas de formação sejam desenvolvidos em todos os Estados-Membros.
+**为何失效。**模式崩(Mode Collapse;$G$找到 $D$∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞$D$Aprendi muito depressa.$\log D$和) 、 treinamento não estável (和) 
 
-## Variantes que fizeram funcionar os GAN
+## 让 GAN 可用变体(Variantes que fizeram os GAN funcionar)
 
-| Year | Innovation | Fix |
+| 年份 | 创新 | 解决办法 |
 |------|------------|-----|
-| 2015 | DCGAN | Conv/deconv, batch norm, LeakyReLU — the first stable architecture. |
-| 2017 | WGAN, WGAN-GP | Replace BCE with Wasserstein distance + gradient penalty. Fixes vanishing gradient. |
-| 2017 | Spectral normalization | Lipschitz-bound the discriminator. Still used in 2026 discriminators. |
-| 2018 | Progressive GAN | Train low-res first, add layers. First megapixel results. |
-| 2019 | StyleGAN / StyleGAN2 | Mapping network + adaptive instance norm. State of the art for fixed-domain photorealism. |
-| 2021 | StyleGAN3 | Alias-free, translation-equivariant — still the face gold standard in 2026. |
-| 2022 | StyleGAN-XL | Conditional, class-aware, larger scale. |
-| 2024 | R3GAN | Rebrands with stronger regularization; works on 1024² without tricks. |
+| 2015 | DCGAN | 卷积／反卷积、批归一化、LeakyReLU：首个稳定架构。 |
+| 2017 | WGAN、WGAN-GP | 用 Wasserstein 距离与梯度惩罚替换 BCE，解决梯度消失。 |
+| 2017 | 谱归一化（Spectral Normalization） | 对判别器施加 Lipschitz 界。2026 年判别器仍在使用。 |
+| 2018 | Progressive GAN | 先训练低分辨率，再逐层增加。首次实现百万像素结果。 |
+| 2019 | StyleGAN / StyleGAN2 | 映射网络与自适应实例归一化。固定领域照片级真实感的最先进方法。 |
+| 2021 | StyleGAN3 | 无混叠、平移等变，2026 年仍是人脸金标准。 |
+| 2022 | StyleGAN-XL | 有条件、感知类别、更大规模。 |
+| 2024 | R3GAN | 用更强的正则化重塑方案；无需技巧即可处理 1024²。 |
 
 ```figure
 gan-minimax
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`O gerador e o discriminador são MLPs de camada única oculta. Implementamos o loop avançado, retroativo e mínimox à mão. O objetivo é ver os dois modos de falha chave (collapso de modo + gradiente de desaparecimento) à medida que acontecem.
+`code/main.py`Em um nível duplo de dados mistos, treinamos o GAN de pequeno tipo. Geradores e divisores são máquinas de percepção de múltiplas camadas de um único concebido.
 
-### Passo 1: perda não saturante
+### 第 1 步:非和损失(Passo 1: perda não saturante)
 
-A perda do Vanilla Goodfellow .`log(1 - D(G(z)))`O gradiente para G é basicamente zero  G não pode melhorar. A forma não saturante `-log D(G(z))`tem a asintóte oposta: explode quando D está confiante, dando a G um sinal forte.
+Quando D é um grande homem de confiança , G é um falso homem , um bom amigo .$\log(1 - D(G(z)))$趋向 0──此时 G 的梯度基本为零,无法改进──非和形式 $-\log D(G(z))$O comportamento de crescimento é muito confiante quando aumenta rapidamente, para que G forneça fortes sinais.
 
 ```python
 def g_loss(d_fake):
@@ -71,7 +71,7 @@ def g_loss(d_fake):
     return -sum(math.log(max(p, 1e-8)) for p in d_fake) / len(d_fake)
 ```
 
-### Passo 2: um passo discriminador por passo gerador
+### 第 2 步: generator cada novo passo,判别器也更新一步(Passo 2: um discriminador passo por passo gerador)
 
 ```python
 for step in range(steps):
@@ -85,9 +85,9 @@ for step in range(steps):
     update_G(fake_batch)
 ```
 
-Falsas frescas para o G, caso contrário, os gradientes são velhos.
+G                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-### Passo 3: vigilância para o colapso do modo
+### 第 3 步:监测模式崩(Passo 3: vigiar o colapso do modo)
 
 ```python
 if step % 200 == 0:
@@ -98,70 +98,70 @@ if step % 200 == 0:
         print("  [!] mode collapse: one mode is starved")
 ```
 
-O sintoma canônico: um dos dois modos reais deixa de ser gerado. O discriminador deixa de corrigi-lo porque nunca é visto como falso.
+Sintoma típico: um dos dois modelos reais não é mais gerado.
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **Discriminator too strong.**Reduzir a taxa de aprendizagem de D em 2-5x, ou adicionar ruído de instância/camada.
-- **Generator memorizes a mode.**Adicionar ruído às entradas D, usar uma camada de minibatch-discriminator, ou mudar para WGAN-GP.
-- **Batch norm leaking statistics.**Batch real + batch falso fluindo através da mesma camada BN mistura suas estatísticas.
-- **Inception-score gaming.**FID e IS são barulhentos em baixas quantidades de amostras.
-- **One-shot sampling is a lie for conditional tasks.**Ainda precisas de escalas CFG, truques de truncamento e re-muitas para obter resultados utilizáveis.
+- **判别器过强。**A taxa de aprendizagem de D é reduzida de 2 a 5 vezes, ou se inscreve no exemplo/ruído de nível.
+- **生成器记住单个模式。**给 D 输入加噪声, use小批量判别层 (Minibatch Discrimination), ou modificar WGAN-GP。
+- **批归一化泄漏统计量。**Real batches e falsificados batches passaram por um mesmo batch de regeneração
+- **钻起始分数的空子。**样本少时,弗雷歇起始距离(Fréchet Inception Distance,FID)
+- **条件任务中的单次采样并不属实。**Você ainda precisa de um guia de classe para obter uma saída disponível.
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de GAN 2026:
+GAN 技术:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Photoreal human faces, fixed pose | StyleGAN3 (sharpest, smallest) |
-| Anime / stylized faces | StyleGAN-XL or Stable Diffusion LoRA |
-| Image-to-image translation | Pix2Pix / CycleGAN (Phase 8 · 04) or ControlNet (Phase 8 · 08) |
-| Fast 1-step text-to-image | Adversarial distillation of diffusion (SDXL-Turbo, SD3-Turbo) |
-| Perceptual loss inside a diffusion trainer | Small GAN discriminator on image crops |
-| Anything multi-modal, open-ended | Don't — use diffusion or flow matching |
+| 固定姿态的照片级真实人脸 | StyleGAN3（最清晰、最小） |
+| 动漫／风格化人脸 | StyleGAN-XL 或 Stable Diffusion LoRA |
+| 图像到图像转换 | Pix2Pix／CycleGAN（阶段 8 · 04）或 ControlNet（阶段 8 · 08） |
+| 快速单步文生图 | 扩散的对抗蒸馏（SDXL-Turbo、SD3-Turbo） |
+| 扩散训练器内部的感知损失 | 对图像裁剪块使用小型 GAN 判别器 |
+| 多模态、开放式任务 | 不用 GAN，改用扩散或流匹配 |
 
-O GAN é agudo, mas estreito. Uma vez que o seu domínio abre fotos, instruções de texto arbitrárias, vídeo, comuta para difusão.
+GAN 清晰但领域狭──一旦领域扩展到照片、任意文本提示词、视频,就转向扩散──对抗技巧作为组件(感知损失、蒸)延续,而不是独立生成器──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salvar`outputs/skill-gan-debugger.md`. A Skill toma uma execução GAN falha (curvas de perda, rede de amostragem, tamanho do conjunto de dados) e produz uma lista classificada de causas prováveis, correções de uma linha e um protocolo de reiniciação.
+保存 `outputs/skill-gan-debugger.md` capacidade de recepção de GAN  operação de GAN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`com as configurações de ações.`D_LR = 5 * G_LR`A perda do G desmorona-se rapidamente para uma constante.
-2. **Medium.**Substituir a perda do Goodfellow BCE pela perda do WGAN: `loss_D = E[D(fake)] - E[D(real)]`- Não .`loss_G = -E[D(fake)]`, e clip D pesos para `[-0.01, 0.01]`Comparar a convergência entre o relógio de parede.
-3. **Hard.**Extenda o exemplo 1-D para dados 2-D (mistura de 8 Gaussians em um anel).
+1. **简单。**Usado por definição`code/main.py`, re-configurar `D_LR = 5 * G_LR`A perda de peso de G.D.D. vai tornar-se num número normal?
+2. **中等。**Usar WGAN 损失替换Goodfellow BCE:$\text{loss}_D = \mathbb{E}[D(\text{fake})] - \mathbb{E}[D(\text{real})]$- Não.$\text{loss}_G = -\mathbb{E}[D(\text{fake})]$, vai ter o direito de cortar`[-0.01, 0.01]`O treinamento é mais estável?
+3. **困难。**Para ampliar um exemplo de dimensão para dados de dimensão dupla, os dados de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de dimensão de
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generator | "G" | Noise-to-sample network, `G: z → x̂`. |
-| Discriminator | "D" | Classifier `D: x → [0, 1]`, real vs fake. |
-| Minimax | "The game" | `min_G max_D` of a joint objective. |
-| Non-saturating loss | "The fix" | Use `-log D(G(z))` for G instead of `log(1 - D(G(z)))`. |
-| Mode collapse | "G memorized one thing" | Generator produces few distinct outputs despite diverse data. |
-| WGAN | "Wasserstein" | Replace BCE with Earth-Mover distance + gradient penalty; smoother gradient. |
-| Spectral norm | "Lipschitz trick" | Constrain D's weight norms to bound its slope; stabilizes training. |
-| StyleGAN | "The one that works" | Mapping network + AdaIN; best-in-class for faces, still in 2026. |
+| 生成器（Generator） | “G” | 噪声到样本的网络，`G: z → x̂`。 |
+| 判别器（Discriminator） | “D” | 区分真假的分类器 `D: x → [0, 1]`。 |
+| 极小极大（Minimax） | “博弈” | 对联合目标执行 $\min_G \max_D$。 |
+| 非饱和损失（Non-saturating Loss） | “修复方法” | G 使用 $-\log D(G(z))$，而非 $\log(1 - D(G(z)))$。 |
+| 模式崩溃（Mode Collapse） | “G 只记住了一样东西” | 尽管数据多样，生成器只产生很少几种输出。 |
+| WGAN | “Wasserstein” | 以推土机距离（Earth-Mover Distance）加梯度惩罚替换 BCE，梯度更平滑。 |
+| 谱归一化（Spectral Norm） | “Lipschitz 技巧” | 限制 D 的权重范数以约束斜率，稳定训练。 |
+| StyleGAN | “那个能用的” | 映射网络与自适应实例归一化（Adaptive Instance Normalization，AdaIN）；2026 年仍是顶尖人脸方案。 |
 
-## Nota de produção: a inferência de um só tiro é a vantagem duradoura da GAN
+## 生产说明:单次推理是 GAN 的长期优势(Nota de produção: inferência de um tiro é a vantagem duradoura da GAN)
 
-Os GANs não ganham mais a qualidade da amostra para a geração de domínio aberto, mas ainda ganham o custo de inferência.
+O GAN não é mais líder na qualidade de amostras produzidas no setor aberto, mas o custo de produção ainda é líder.
 
-- **No prefill, no decode stages.**Um único .`G(z)`Passagem para a frente. TTFT ≈ latência total.
-- **No KV-cache pressure.**O tamanho do lote é limitado pela memória de ativação, não pelo cache.
-- **Trivial continuous batching.**Uma vez que cada solicitação recebe os mesmos FLOPs fixos, um lote estático na ocupação alvo do servidor é geralmente ideal.
+- **没有预填充和解码阶段。**Só uma vez.$G(z)$Antes de divulgar, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da primeira marca, o tempo da marca.
+- **没有键值缓存（KV-cache）压力。**O único estado é o poder de carga.
+- **连续批处理很简单。**Cada pedido de floating point operations (FLOPs) é igual e fixo, permitindo que o servidor atinja a sua taxa de ocupação objetiva.
 
-É por isso que a destilação GAN (SDXL-Turbo, SD3-Turbo, ADD, LCM) é a técnica dominante para a rápida transmissão de texto para imagem em 2026: desintegra um tubo de difusão de 20 a 50 passos em passes avançadas de 1 a 4 GAN ao mesmo tempo que mantém a distribuição de uma base de difusão.
+Assim, o GAN 蒸(SDXL-Turbo、SD3-Turbo、ADD、LCM) é a principal tecnologia de 2026: manter a distribuição do modelo de distribuição de base de expansão, que irá comprimir 20 a 50 passos de distribuição de fluxo de água para 1 a 4 vezes o GAN 式前向传播──对抗损失仍作为训练时调节手段,将慢生成器变快──
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661) o papel original do GAN.
-- [Radford et al. (2015). Unsupervised Representation Learning with DCGAN](https://arxiv.org/abs/1511.06434)A primeira arquitetura estável.
-- [Arjovsky, Chintala, Bottou (2017). Wasserstein GAN](https://arxiv.org/abs/1701.07875) WGAN.
-- [Miyato et al. (2018). Spectral Normalization for GANs](https://arxiv.org/abs/1802.05957) SN.
-- [Karras et al. (2020). Analyzing and Improving the Image Quality of StyleGAN](https://arxiv.org/abs/1912.04958)- StyleGAN2.
-- [Karras et al. (2021). Alias-Free Generative Adversarial Networks](https://arxiv.org/abs/2106.12423)- StyleGAN3.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation](https://arxiv.org/abs/2311.17042)- SDXL-Turbo.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661):原始 GAN 论文──
+- [Radford 等（2015）：用 DCGAN 进行无监督表示学习（Unsupervised Representation Learning with DCGAN）](https://arxiv.org/abs/1511.06434)A primeira estática.
+- [Arjovsky、Chintala、Bottou（2017）：Wasserstein GAN](https://arxiv.org/abs/1701.07875)- Não.
+- [Miyato 等（2018）：GAN 的谱归一化（Spectral Normalization for GANs）](https://arxiv.org/abs/1802.05957)Não é o que eu quero.
+- [Karras 等（2020）：分析与改进 StyleGAN 图像质量（Analyzing and Improving the Image Quality of StyleGAN）](https://arxiv.org/abs/1912.04958)- Não, não.
+- [Karras 等（2021）：无混叠生成对抗网络（Alias-Free Generative Adversarial Networks）](https://arxiv.org/abs/2106.12423)- Não, não.
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation）](https://arxiv.org/abs/2311.17042)- O que é isso?

@@ -1,97 +1,97 @@
-# Avaliação  FID, CLIP Score, Preferência Humana
+# 评估:FID、CLIP 分数与人类偏好(Evaluation  FID, CLIP Score, Preferência Humana)
 
-> Cada quadro de classificação de modelos geracionais cita o FID, a pontuação CLIP e uma taxa de vitória de uma arena de preferência humana. Cada número tem um modo de falha que um pesquisador determinado pode jogar.
+> Cada classificação de modelos gerados cita o FID, o CLIP, o número de partições e a taxa de ganhos dos seres humanos.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 01 (Taxonomy), Phase 2 · 04 (Evaluation Metrics)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 01（分类），阶段 2 · 04（评估指标）
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-Um modelo gerativo é julgado em * qualidade de amostra * e * adesão de condicionamento *. Nem tem uma medida de forma fechada. Seu modelo tem que renderizar 10.000 imagens; algo tem que atribuí-las números; você tem que confiar nos números em todas as famílias de modelos, em todas as resoluções, em todas as arquiteturas. Três métricas sobreviveram ao guante 2014-2026.
+O modelo deve ser feito em conformidade com a qualidade da amostra. A qualidade da amostra deve ser feita em conformidade com a condição de adesão.
 
-- **FID (Fréchet Inception Distance).**Distância entre duas distribuições  reais e geradas  no espaço de recursos de uma rede de iniciação.
-- **CLIP score.**A semelhança cosínea entre a incorporação de imagem CLIP de uma imagem gerada e a incorporação de texto CLIP de um prompt. Mais alto é melhor. Medidas de adesão de prompt.
-- **Human preference.**Coloque dois modelos frente a frente no mesmo prompt, faça com que os humanos (ou um modelo de classe GPT-4) escolham o melhor, agregando para uma pontuação Elo.
+- **弗雷歇起始距离（Fréchet Inception Distance，FID）。**Incepção 网络特征空间中真实与生成分布间的距离,越低越好──
+- **CLIP 分数（CLIP Score）。**Clip de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem em formato de imagem de imagem em formato de imagem de imagem em formato de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de imagem de
+- **人类偏好（Human Preference）。**两个模型在同一提示词上对决,由人类 (或 GPT-4级模型) 选择更好,再汇总为 Elo 分数――
 
-Você também verá: IS (pontuação inicial, em grande parte aposentado), KID, CMMD, ImageReward, PickScore, HPSv2, MJHQ-30k. Cada corrigir para um fracasso do anterior.
+Você também encontrará: 起始分数(Inception Score,IS;基本退役) 核起始距离(Kernel Inception Distance,KID) 、CMMD、ImageReward、PickScore、HPSv2、MJHQ-30k──每种都修正前一种的某项不足──
 
-## O conceito
+## 概念(O conceito)
 
-![FID, CLIP, and preference: three axes, different failure modes](../assets/evaluation.svg)
+![FID、CLIP 与偏好：三个维度，不同失效模式](../assets/evaluation.svg)
 
-### Qualidade da amostra
+### FID:样本质量(FID  qualidade da amostra)
 
-Heusel et al. (2017). Passo:
+Heusel 等(2017)。步骤:
 
-1. Extrair recursos Inception-v3 (2048-D) para N imagens reais e N geradas.
-2. Aplique um Gaussian a cada piscina: média de cálculo `μ_r, μ_g`e covariância `Σ_r, Σ_g`- Não .
-3. FID = `||μ_r - μ_g||² + Tr(Σ_r + Σ_g - 2 · (Σ_r · Σ_g)^0.5)`- Não .
+1. 提取 N 张真实图像与 N 张生成图像的Inception-v3特征(2048 维) 』
+2. Para cada grupo, a média de distribuição é calculada.$\mu_r, \mu_g$Com relação à diferença$\Sigma_r, \Sigma_g$- Não.
+3. $\text{FID} = \lVert \mu_r - \mu_g \rVert^2 + \mathop{\mathrm{Tr}}\left(\Sigma_r + \Sigma_g - 2 \cdot (\Sigma_r \cdot \Sigma_g)^{0.5}\right)$- Não.
 
-Interpretação: Distância de Fréchet entre dois Gaussianos multivariados no espaço de características.
+Explicação: características do espaço distribuído entre dois múltiplos valores de diferença entre as distâncias.
 
-Modos de falha:
-- **Biased on small N.**O FID é o quadrado médio sobre a distribuição de características  pequena N subestima a covariância, dá falsamente baixo FID.
-- **Inception-dependent.**Inception-v3 foi treinado na ImageNet. Domínios longe da ImageNet (faces, arte, imagens de texto) produzem FID sem sentido. Use um extractor de recursos específico de domínio.
-- **Gaming.**O excesso de montagem ao prévio de iniciação dá uma baixa FID sem melhoria da qualidade visual.
+失效模式:
+- **小 N 时有偏。**FID em características distribuídas calculadas em média, pequena N 低估协方差, giveout虚低 FID──始终使用 $N \ge 10{,}000$- Não.
+- **依赖 Inception。**Inception-v3 em ImageNet 上訓練──远离 ImageNet's domain ([[人脸]],美术、文字图像) ]]) vai ser obtido sem sentido FID──应使用领域专用特征提取器──
+- **刷分。**过拟合Inception 先验可降低 FID,但不提升视觉质量──用下文 CMMD 应对──
 
-### Ponto CLIP  adesão rápida
+### CLIP 分数:提示词遵循(Clip pontuação  adesão rápida)
 
-Radford et al. (2021). Para uma imagem gerada + prompt:
+Radford 等(2021)。对生成图像与提示词:
 
-```
+```text
 clip_score = cos_sim( CLIP_image(x_gen), CLIP_text(prompt) )
 ```
 
-Uma média de 30k imagens geradas → um escala comparável entre os modelos.
+Em 30k 张 张 图片生成上平均, obtém um modelo entre comparação de escala.
 
-Modos de falha:
-- **CLIP's own blind spots.**O CLIP tem um raciocínio composto fraco ("um cubo vermelho em uma esfera azul" muitas vezes falha). Os modelos podem classificar bem no resultado do CLIP sem realmente seguir instruções complexas.
-- **Short prompt bias.**As instruções curtas têm mais coincidências de imagem CLIP na natureza.
-- **Prompt gaming.**Incluindo "alta qualidade, 4k, obra-prima" no prompt infla a pontuação CLIP sem melhorar a ligação imagem-texto.
+失效模式:
+- **CLIP 自身盲点。**O modelo pode ser CLIP dividido em números elevados, mas não segue um complexo argumento.
+- **短提示词偏差。**现实数据中短提示词有更多 CLIP 图像匹配──长提示词在机器上分数较低──
+- **提示词刷分。**提示词加入高质量、4k、杰作会升高 CLIP 分数,但没有改善图文绑定──
 
-CMMD (Jayasumana et al., 2024) corrige algumas destas: utiliza recursos CLIP em vez de Inception, discrepância máxima-média em vez de Fréchet. Melhor na detecção de diferenças de qualidade sutis.
+CMMD(Jayasumana 等,2024)修复部分问题: us CLIP特征替换Inception, us μέγιστο μέσο τιμή差异 (MMD) substituir Frequência Distância,更能检测细微质量差异,
 
-### Preferência humana  a verdade fundamental
+### O que é que é o "preferimento humano" (página 1)
 
-Escolha um conjunto de instruções. Gerencie com o modelo A e o modelo B. Mostre pares para os seres humanos (ou um forte juiz de LLM).
+提示选择词集合,用模型 A、B 生成,将配对展示给人类或强大语言模型 (LLM) 提示选择词集合,把胜负汇总为 Elo 或 Bradley-Terry 分数――基准包括:
 
-- **PartiPrompts (Google)**1.600 indicações diversas, 12 categorias.
-- **HPSv2**: 107 mil anotações humanas, amplamente utilizadas como proxy automatizado.
-- **ImageReward**137K pares de preferências de imagem rápida, licenciados pelo MIT.
-- **PickScore**- formação em preferências de Pick-a-Pic 2.6M.
-- **Chatbot-Arena-style image arenas**- Não .https://imagearena.ai/E outros.
+- **PartiPrompts（Google）**:1,600 个多样提示词,12 类──
+- **HPSv2**:107k 人类标注, amplamente utilizado como indicador de agente automático.
+- **ImageReward**O que é que é que é o que é?
+- **PickScore**O que é que é isso?
+- **Chatbot Arena 式图像竞技场**- Não .https://imagearena.ai/E assim...
 
-Modos de falha:
-- **Judge variance.**Os não-especialistas têm preferências diferentes das dos especialistas.
-- **Prompt distribution.**As instruções escolhidas favorem uma família.
-- **LLM-judge reward hacking.**O juiz GPT-4 é enganado por resultados bonitos, mas errados.
+失效模式:
+- **裁判差异。**Não especialistas e especialistas preferem diferentes, ambos são usados.
+- **提示词分布。**精选提示词可能偏某类模型, deve registar a distribuição.
+- **LLM 裁判奖励投机（Reward Hacking）。**O GPT-4 será um juiz de guerra que será enganado por uma fraude de saída.
 
-## Utilização conjunta
+## 组合使用(Use juntos)
 
-Um relatório de avaliação da produção deve incluir:
+O relatório de avaliação do produto deve incluir:
 
-1. FID em amostras de 10 a 30 mil em relação a uma distribuição real prolongada (qualidade da amostra).
-2. Ponto CLIP / CMMD nas mesmas amostras versus as suas indicações (adherença).
-3. Taxa de vitória em uma arena cegar em relação ao modelo anterior (preferência geral).
-4. Análise do modo de falha: 50 saídas randomizadas, marcadas por problemas conhecidos (anatomia da mão, renderização de texto, contagem consistente de objetos).
+1. Em 10k a 30k amostras, em comparação deixaram fora de distribuição real de FID ((sample quality) ⋅
+2. Compartilhar a informação com os dados do grupo de dados.
+3. Por exemplo, a taxa de vitória de um jogo de futebol é de 0,5% em relação ao modelo anterior.
+4. 失效模式分析:随机抽取 50 输出,标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已知问题 (), 标记已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已已
 
-Qualquer métrica é uma mentira. Três métricas corroboradoras + revisão qualitativa são uma alegação.
+单一指标都不可信――三相互佐证的指标加定性评审,才支结论――
 
 ```figure
 gx-fid-distributions
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa a agregação de FID, CLIP-score-like e Elo em "vectores de características" sintéticos (usamos vectores 4D como substitutos para características de Inception).
+`code/main.py`Em sintese 特征向量上实现 FID、类 CLIP 分数与 Elo 汇总(u using 四维向量替代Inception特征) 你会看到:
 
-- Calculação FID em um pequeno N e em um grande N  o viés.
-- "Colocação CLIP" como similaridade cosínea entre as pools de características.
-- Regra de atualização de Elo a partir de um fluxo de preferências sintéticas.
+- 小 N 与大 N 的 FID 计算及其偏差──
+- Características do conjunto entre o restante do conjunto de partes de forma semelhante.
+- 合成偏好流驱动的 Elo 更新规则──
 
-### Passo 1: FID em quatro linhas
+### 第 1 步:四行实现 FID(Passo 1: FID em quatro linhas)
 
 ```python
 def fid(real_features, gen_features):
@@ -102,7 +102,7 @@ def fid(real_features, gen_features):
     return mean_diff + trace_term
 ```
 
-### Passo 2: Similaridade cosínica de estilo CLIP
+### 第 2 步:CLIP 式余弦相似度 ((Étapes 2: similaridade cosínica de estilo CLIP)
 
 ```python
 def clip_like(image_feat, text_feat):
@@ -111,7 +111,7 @@ def clip_like(image_feat, text_feat):
     return dot / max(norm, 1e-8)
 ```
 
-### Passo 3: Agregação de Elo
+### 第 3 步:Elo 汇总(Passo 3: Agregação de Elo)
 
 ```python
 def elo_update(r_a, r_b, winner, k=32):
@@ -122,66 +122,66 @@ def elo_update(r_a, r_b, winner, k=32):
     return r_a_new, r_b_new
 ```
 
-## Encurralagens
+## 常见陷(Pitfalls)
 
-- **FID at N=1000.**Os documentos que relatam baixa N FID estão a jogar.
-- **Comparing FID across resolutions.**O tamanho de 299×299 da Inception altera a distribuição de recursos.
-- **Reporting one seed.**Faça 3 sementes no mínimo.
-- **CLIP score inflation via negative prompts.**Alguns canais aumentam o CLIP, ajustando o sinal de sinal.
-- **Elo bias from prompt overlap.**Se ambos os modelos viram um prompt de referência durante o treinamento, o Elo não tem sentido.
-- **Human eval paid-crowd skew.**Prolíficos, os anotadores MTurk tendem a ser mais jovens / amigáveis à tecnologia.
+- **N=1000 的 FID。**N 低于 10k 时这种启发式不可靠――报告低 N FID 的论文是刷分――
+- **跨分辨率比较 FID。**A criação de 299×299 缩放会改变特征分布, apenas em correspondência de resolução abaixo comparar:
+- **仅报告一个种子。**Pelo menos, 3 sementes, segundo os padrões.
+- **负向提示词抬高 CLIP 分数。**Alguns fluxos de água passaram por cima de um ponto de encontro.
+- **提示词重叠造成 Elo 偏差。**两模型若训练时都见过基准提示词,Elo 就无意义──使用留出提示词集──
+- **付费众包人评偏差。**Prolific、MTurk 标注者偏年轻、偏技术友好──混合招募美术/设计专家──
 
-## Usá-lo
+## 实际应用(Use It)
 
-Protocolo de avaliação da produção em 2026:
+Programa de avaliação da produção de 2026:
 
-| Pillar | Minimum | Recommended |
+| 支柱 | 最低要求 | 推荐 |
 |--------|---------|-------------|
-| Sample quality | FID on 10k vs held-out real | + CMMD on 5k + FID on subset per category |
-| Prompt adherence | CLIP score on 30k | + HPSv2 + ImageReward + VQA-style question answering |
-| Preference | 200 blinded pairs vs baseline | + 2000 paired human + LLM-judge + Chatbot Arena |
-| Failure analysis | 50 hand-flagged | 500 hand-flagged + automated safety classifier |
+| 样本质量 | 10k 样本对留出真实集的 FID | 加 5k CMMD 与逐类子集 FID |
+| 提示词遵循 | 30k CLIP 分数 | 加 HPSv2、ImageReward、视觉问答（Visual Question Answering，VQA）式问答 |
+| 偏好 | 相对基线的 200 对盲测 | 加 2000 对人评、LLM 裁判、Chatbot Arena |
+| 失效分析 | 人工标记 50 个 | 人工标记 500 个，加自动安全分类器 |
 
-Os quatro pilares num relatório = reivindicação.
+Os quatro pilares são colocados num relatório para formar conclusões.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salvar`outputs/skill-eval-report.md`. A Skill toma um novo ponto de controlo modelo + linha de base e elabora um plano de avaliação completo: tamanhos de amostra, métricas, sondas de modo de falha, critérios de assinatura.
+保存 `outputs/skill-eval-report.md` habilidades de recepção de novos modelos de inspecção e de base, produção de um plano de avaliação completo: quantidade de amostras, indicadores, modelos de inefficiência,
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`. Comparar FID em N=100 vs N=1000 nas mesmas distribuições sintéticas.
-2. **Medium.**Implementar CMMD a partir de características sintéticas de estilo CLIP (ver Jayasumana et al., 2024 para a fórmula).
-3. **Hard.**Replicar a configuração HPSv2: pegue 1000 pares de imagens de um subconjunto de Pick-a-Pic, ajuste o pequeno marcador baseado em CLIP nas preferências e mensure sua concordância com um conjunto mantido.
+1. **简单。**运行 `code/main.py`❖ Em comparação com a distribuição do mesmo composto, N=100 e N=1000, o FID, relatar a amplitude de diferença.
+2. **中等。**Com a utilização de características sintéticas CLIP 式 para a realização do CMMD (formula see Jayasumana etc. 2024) , compará-lo com a sensibilidade da FID à diferença de qualidade.
+3. **困难。**复现 HPSv2 设置:从 Pick-a-Pic 子集取 1000 个图像与提示词对, de acordo com preferências
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| FID | "Fréchet Inception Distance" | Fréchet distance of Gaussian fits to real vs gen Inception features. |
-| CLIP score | "Text-image similarity" | Cosine similarity between CLIP image and text embeddings. |
-| CMMD | "FID's replacement" | CLIP-feature MMD; less biased, no Gaussian assumption. |
-| IS | "Inception score" | Exp KL(p(y|x) || p(y)); correlates poorly on modern models, retired. |
-| HPSv2 / ImageReward / PickScore | "Learned preference proxies" | Small models trained on human preferences; used as automatic judges. |
-| Elo | "Chess rating" | Bradley-Terry aggregation of pairwise wins. |
-| PartiPrompts | "The benchmark prompt set" | 1,600 Google-curated prompts across 12 categories. |
-| FD-DINO | "Self-sup replacement" | FD using DINOv2 features; better for out-of-ImageNet domains. |
+| FID | “弗雷歇起始距离” | 真实与生成 Inception 特征高斯拟合之间的弗雷歇距离。 |
+| CLIP 分数（CLIP Score） | “图文相似度” | CLIP 图像与文本嵌入间余弦相似度。 |
+| CMMD | “FID 替代品” | CLIP 特征 MMD，偏差更小，无高斯假设。 |
+| IS | “起始分数” | Exp KL(p(y|x) || p(y))；与现代模型质量相关性差，已退役。 |
+| HPSv2 / ImageReward / PickScore | “学习得到的偏好代理” | 在人类偏好上训练的小模型，用作自动裁判。 |
+| Elo | “国际象棋等级分” | 配对胜负的 Bradley-Terry 汇总。 |
+| PartiPrompts | “基准提示词集” | Google 精选的 1,600 个提示词，覆盖 12 类。 |
+| FD-DINO | “自监督替代品” | 使用 DINOv2 特征的弗雷歇距离（FD），更适合 ImageNet 之外领域。 |
 
-## Nota de produção: a avaliação é também uma carga de trabalho de inferência
+## 生产说明:评估也是推理负载(Nota de produção: a avaliação também é uma carga de trabalho de inferência)
 
-Para uma base SDXL de 50 passos em 10242 em um único L4, isto é ~ 11 horas de inferência de pedido único. Os orçamentos de avaliação são reais, e o enquadramento é exatamente o cenário de inferência offline (máxima o throughput, ignore o TTFT):
+Para 10k de amostras calcular FID, significa gerar 10k de imagens 张图像──单张 L4 上,10242、50 步 SDXL base de um único pedido de cálculo requer cerca de 11 horas── avaliar o orçamento real existência, totalmente pertencente à offline 推理情形: maximization吞吐量, ignorar o tempo das palavras TTFT)──
 
-- **Batch hard, forget latency.**Avaliação offline = batch estático no maior tamanho que se encaixa na memória. `pipe(...).images`com`num_images_per_prompt=8`num H100 de 80 GB funciona 4 a 6 vezes mais rápido do que um único pedido.
-- **Cache the real features.**A extracção da função Inception (FID) ou CLIP (CLIP-score, CMMD) sobre o conjunto de referência real é executada *once*, armazenada como um`.npz`Não recomputem por avaliação.
+- **增大批次，忽略延迟。**O valor de transferência é o máximo de carga de armazenamento estático de 80 GB H100`pipe(...).images`和 `num_images_per_prompt=8`, o tempo de utilização real é de 4 a 6 vezes maior do que o de um único pedido.
+- **缓存真实特征。**Tráfico de referência de Inception (FID) ou CLIP (CLIP)`.npz`Não reconsidere cada avaliação.
 
-Para os portões de CI / regressão: executar o FID + CLIP em um subconjunto de 500 amostras por PR (~ 30 min); executar o FID + HPSv2 + Elo completo por noite.
+持续集成 (Continuous Integration,CI) /回归门禁: cada PR 在 500 样本子集上运行 FID 与 CLIP 分数(约 30 分钟);
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Heusel et al. (2017). GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium (FID)](https://arxiv.org/abs/1706.08500)Papel da FID.
-- [Jayasumana et al. (2024). Rethinking FID: Towards a Better Evaluation Metric for Image Generation (CMMD)](https://arxiv.org/abs/2401.09603) CMMD.
-- [Radford et al. (2021). Learning Transferable Visual Models from Natural Language Supervision (CLIP)](https://arxiv.org/abs/2103.00020)- O que é isso?
-- [Wu et al. (2023). HPSv2: A Comprehensive Human Preference Score](https://arxiv.org/abs/2306.09341) HPSv2.
-- [Xu et al. (2023). ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation](https://arxiv.org/abs/2304.05977) ImageReward.
-- [Yu et al. (2023). Scaling Autoregressive Models for Content-Rich Text-to-Image Generation (Parti + PartiPrompts)](https://arxiv.org/abs/2206.10789) PartiPrompts.
-- [Stein et al. (2023). Exposing flaws of generative model evaluation metrics](https://arxiv.org/abs/2306.04675) Pesquisa de modo de falha.
+- [Heusel 等（2017）：双时间尺度更新规则训练的 GAN 收敛到局部纳什均衡（GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium，FID）](https://arxiv.org/abs/1706.08500)O que é o "FID"
+- [Jayasumana 等（2024）：重新思考 FID：迈向更好的图像生成评估指标（Rethinking FID: Towards a Better Evaluation Metric for Image Generation，CMMD）](https://arxiv.org/abs/2401.09603)- Sim, sim.
+- [Radford 等（2021）：从自然语言监督学习可迁移视觉模型（Learning Transferable Visual Models from Natural Language Supervision，CLIP）](https://arxiv.org/abs/2103.00020)- Não, não.
+- [Wu 等（2023）：HPSv2：全面的人类偏好分数（HPSv2: A Comprehensive Human Preference Score）](https://arxiv.org/abs/2306.09341)- Não, não.
+- [Xu 等（2023）：ImageReward：学习和评估文生图的人类偏好（ImageReward: Learning and Evaluating Human Preferences for Text-to-Image Generation）](https://arxiv.org/abs/2304.05977)ImagemReward:
+- [Yu 等（2023）：扩展自回归模型以生成内容丰富的文生图（Scaling Autoregressive Models for Content-Rich Text-to-Image Generation，Parti + PartiPrompts）](https://arxiv.org/abs/2206.10789)PartiPrompts.
+- [Stein 等（2023）：揭示生成模型评估指标的缺陷（Exposing flaws of generative model evaluation metrics）](https://arxiv.org/abs/2306.04675)O que é que é o problema?
