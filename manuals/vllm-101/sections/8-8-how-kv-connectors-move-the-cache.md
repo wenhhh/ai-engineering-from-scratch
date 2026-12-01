@@ -1,47 +1,47 @@
-# How KV connectors move the cache
+# KV 连接器如何搬运缓存
 
-> This page explains the connector interface and the transfer layers.
+> 本节解释 KV 连接器接口及其底层的传输实现。
 
-Some setups need the KV cache of a request in a place other than the GPU that computed it. When you finish this section, you can name the jobs a KV connector does, and say what disaggregated prefill buys and what it does not.
+有些部署架构需要把某条请求的 KV 缓存搬运到计算它的 GPU 之外的地方。读完本节后，你可以说清 KV 连接器承担的工作，以及预填充解码分离究竟能带来什么、又带不来什么。
 
-## Why move the cache
+## 为什么要搬运缓存 {#s-how-kv-connectors-move-the-cache-why-move-the-cache}
 
-Three setups need it:
+主要有三类架构需要这项能力：
 
-- **Disaggregated prefill.** One server computes the prompt, and another server generates the answer. The KV cache must move from the first to the second.
-- **Offloading.** Blocks that do not fit on the GPU go to CPU memory or to storage. They come back when a later request needs the same prefix.
-- **A shared cache.** Several servers read prefixes from one store, so a prefix computed once serves all of them.
+- **分离式预填充（Disaggregated prefill）。** 一台服务器计算提示词，另一台服务器生成回复，KV 缓存必须从前者传输到后者。
+- **缓存卸载（Offloading）。** 将 GPU 显存装不下的块卸载到 CPU 内存或持久化存储中，待后续请求命中同一前缀时再加载回来。
+- **跨实例共享缓存（Shared cache）。** 多台服务器从同一个共享存储读取前缀，让计算过一次的前缀可以服务所有实例。
 
-## One interface, many transports
+## 一个接口，多种传输后端 {#s-how-kv-connectors-move-the-cache-one-interface-many-transports}
 
-vLLM puts these jobs behind one interface, the KV connector. The scheduler asks the connector which blocks of a request it can load from outside. It then counts those tokens as computed, the same as a prefix-cache hit. The worker asks the connector to load or save the blocks around each forward pass.
+vLLM 将这些需求统一抽象在同一个接口——KV 连接器（KV connector）之后。调度器向连接器询问一条请求的哪些块可以从外部加载，随后把这些块对应的词元记为已计算（处理方式与命中前缀缓存相同）。工作进程则在每次前向传播前后调用连接器加载或保存相应块。
 
-At 0.31.0, the repository has connectors for several transports:
+在 0.31.0 中，仓库内置了面向多种传输后端的连接器：
 
-| Connector | What it moves the cache with |
+| 连接器 | 缓存搬运载体 |
 |---|---|
-| NIXL | the NVIDIA transfer library, over RDMA or the network |
-| Mooncake | the Mooncake transfer engine |
-| LMCache | the LMCache library, for CPU, disk, and shared stores |
-| Offloading | the native offload to CPU memory |
-| MultiConnector | two or more connectors together |
+| NIXL | NVIDIA 传输库，支持走 RDMA 或普通网络 |
+| Mooncake | Mooncake 传输引擎 |
+| LMCache | LMCache 库，支持 CPU、磁盘与共享存储 |
+| Offloading | 原生卸载到 CPU 内存 |
+| MultiConnector | 将两个或多个连接器组合使用 |
 
-Set the connector with `--kv-transfer-config`, which gives the connector name, the role of the server, and the options of the transport. The role says whether the server produces the cache, consumes it, or does both.
+通过 `--kv-transfer-config` 可以配置连接器，需要指定连接器名称、服务器角色以及传输参数。角色决定了服务器是生产缓存、消费缓存，还是兼具两者。
 
-## What disaggregation buys
+## 分离式架构能买到什么 {#s-how-kv-connectors-move-the-cache-what-disaggregation-buys}
 
-The vLLM documentation says that disaggregated prefill does not raise throughput. It gives two other reasons to use it. You can tune the first token and the stream on separate servers. You can also keep long prompts from stalling the stream of other users, which controls the tail of the inter-token latency.
+vLLM 文档指出，分离式预填充并不会提高总吞吐量。采用它主要有另外两个理由：第一，可以在不同服务器上独立调优首词元延迟和输出流平滑度；第二，避免长提示词阻塞其他用户的生成流，从而控制词元间延迟的尾部表现。
 
-The price is a transfer for every request, and more machines to run. If a load fails, the default policy is to fail the request. A recompute policy exists as an option.
+付出的代价是每条请求都需要一次缓存传输，并且需要部署更多机器。如果加载缓存失败，默认策略是让该请求直接失败；也可以将策略设为可选的重计算（recompute）。
 
-## Where it goes
+## 演进方向 {#s-how-kv-connectors-move-the-cache-where-it-goes}
 
-The connector interface is one of the most active parts of the code. In October 2026, the open work had three parts. One was KV offloading that does not depend on the tensor-parallel size. Another was a compression layer for the transferred blocks. The last was a fix for blocks released during a remote read. Pin the version when you build on a connector, and read its open issues first.
+连接器接口是当前代码库中最活跃的模块之一。截至 2026 年 10 月，社区正在推进三项主要工作：不依赖张量并行度的 KV 卸载、针对传输块的压缩层，以及修复远程读取过程中块被提前释放的问题。如果要在生产中基于某个连接器构建方案，请先锁定版本并查阅它的未关闭 Issue。
 
 ```takeaways
-- A KV connector lets vLLM load and save cache blocks outside the GPU that computed them.
-- Disaggregated prefill controls the first token and the stream separately, and it does not raise throughput.
-- Pin the version and read the open issues before you build on a connector.
+- KV 连接器使 vLLM 能够在计算它的 GPU 之外加载和保存缓存块。
+- 分离式预填充可以独立控制首词元和生成流，但不会提高总吞吐量。
+- 基于连接器构建系统前，请先锁定版本并检查相关未关闭的 Issue。
 ```
 
-Sources: the vLLM source at v0.31.0 (vllm/distributed/kv_transfer/, vllm/config/kv_transfer.py), vLLM documentation at v0.31.0 (docs/features/disagg_prefill.md, docs/features/nixl_connector_usage.md), vLLM issues 61886, 59538, and 61229.
+Sources: vLLM v0.31.0 源码（vllm/distributed/kv_transfer/、vllm/config/kv_transfer.py）、vLLM v0.31.0 文档（docs/features/disagg_prefill.md、docs/features/nixl_connector_usage.md）、vLLM Issues 61886、59538 与 61229。

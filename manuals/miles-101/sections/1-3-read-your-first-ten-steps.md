@@ -1,22 +1,22 @@
-# Read your first ten steps
+# 解读前十步训练指标
 
-> Ten steps are enough to tell a healthy GRPO run from a broken one, if you read five numbers and not only the reward.
+> 只看奖励很容易被单步波动误导；只要读懂日志里的五个数字，前十步就足以判断 GRPO 运行是否健康。
 
-The reward goes up and down in the first steps, and it is easy to read too much into one step. Five numbers in the log tell you more. Each one has a healthy range on this setup, and each one breaks in a different way.
+在前几步里，奖励上下波动很大，单看某一步很容易做出过度解读。日志中的五个数字能提供更可靠的信号：在这套配置下，每个指标都有明确的健康区间，而且各自以不同方式暴露异常。
 
-When you finish this section, you can pull five numbers out of a run log. You can then compare them with our ranges and decide if the run is healthy.
+学完本节后，你能从运行日志中提取这五个关键数值，并与我们的基准范围对照，判断训练是否正常。
 
-**Our result:** in the first ten steps of three seeds, the reward per step was 0.53 to 0.74. The log probability gap was 0.0141 to 0.0164.
+**实测结果：**在三个随机种子的前十步中，单步奖励范围为 0.53 至 0.74，对数概率差范围为 0.0141 至 0.0164。
 
-## Pull the numbers out of the log
+## 从日志中提取指标 {#s-read-your-first-ten-steps-pull-the-numbers-out-of-the-log}
 
-Each step writes its numbers on two lines: a `rollout N` line for the samples and a `step N` line for the training update. Go to the folder of the log from [section 1.1](#s-run-grpo-on-one-gpu) with `cd ~/miles-lab/runs`. Then use `grep` to read one number over the steps:
+每一步都会把数值写入两行日志：记录采样结果的 `rollout N` 行，以及记录训练更新的 `step N` 行。进入[第 1.1 节](#s-run-grpo-on-one-gpu)的日志目录 `cd ~/miles-lab/runs`，然后用 `grep` 提取某项指标在各步的数值：
 
 ```listing
-title: two numbers over the first ten steps
+title: 前十步中的两项核心指标
 source: capture/gpu/out-gb10/read-steps.txt
 lang: text
-note: The reward and the log probability gap from our 12-step run. One line is one step.
+note: 摘自我们 12 步运行的奖励与对数概率差，每行对应一步。
 ---
 $ grep -o "'rollout/raw_reward': [0-9.]*" plain.log | head -10
 'rollout/raw_reward': 0.62890625
@@ -30,62 +30,62 @@ $ grep -o "'train/train_rollout_logprob_abs_diff': [0-9.]*" plain.log | head -10
 …
 ```
 
-Change the metric name in the pattern to read any other number.
+替换正则里的指标名，即可查看任意其他指标。
 
-## Compare with the healthy ranges
+## 与健康区间对照 {#s-read-your-first-ten-steps-compare-with-the-healthy-ranges}
 
-**KL:** the Kullback-Leibler divergence, a distance between two probability distributions. It is 0 when the two distributions are the same.
+**KL 散度（KL）：**Kullback-Leibler 散度，用于衡量两个概率分布之间的距离。当两个分布完全相同时，KL 为 0。
 
-We ran the same 48-step job with three seeds. These are the values over the first ten steps of all three:
+我们用三个随机种子运行了相同的 48 步任务，第 0 至第 9 步的指标范围如下：
 
-| Metric | Log name | Healthy range in steps 0 to 9 | What it tells you |
+| 指标 | 日志字段名 | 第 0 至第 9 步健康区间 | 说明 |
 |---|---|---|---|
-| reward | `rollout/raw_reward` | 0.53 to 0.74, mean 0.62 to 0.65 per seed | the share of correct answers |
-| answer length | `rollout/response_lengths` | 626 to 787 tokens | how long the model talks |
-| cut share | `rollout/truncated` | 0.19 to 0.43 | the share of answers that hit the 1,024-token limit |
-| log probability gap | `train/train_rollout_logprob_abs_diff` | 0.0141 to 0.0164 | how far the trainer and the engine disagree on the same tokens |
-| KL between trainer and engine | `train/train_rollout_kl` | 0.00063 to 0.00075 | the same disagreement, as a distance between two probability distributions |
+| 奖励 | `rollout/raw_reward` | 0.53 至 0.74，各种子均值 0.62 至 0.65 | 回答正确的比例 |
+| 回答长度 | `rollout/response_lengths` | 626 至 787 token | 模型输出长度 |
+| 截断比例 | `rollout/truncated` | 0.19 至 0.43 | 触及 1,024 token 上限的回答占比 |
+| 对数概率差 | `train/train_rollout_logprob_abs_diff` | 0.0141 至 0.0164 | 训练器与引擎在同一批 token 上的概率偏差 |
+| 训练器与引擎间的 KL | `train/train_rollout_kl` | 0.00063 至 0.00075 | 同一种偏差的概率分布距离度量 |
 
-**Log probability gap:** the mean absolute difference between the log probability that the engine gave each sampled token and the one the trainer computes. It is never zero, because the two sides run different kernels.
+**对数概率差（Log probability gap）：**引擎为每个采样 token 给出的对数概率与训练器重新计算的对数概率之间的平均绝对差。由于两侧运行的计算内核不同，该值通常不为零。
 
-From one step to the next, the reward moved by up to 0.14 in the first ten steps. Over 48 steps, it moved by up to 0.21. Read the mean over five or more steps, not one step.
+在前十步里，相邻两步之间的奖励波动最高可达 0.14；在完整的 48 步中，相邻波动最高可达 0.21。请至少看连续五步的均值，而不要只盯单一步骤。
 
-## Read the trend over the full run
+## 观察完整运行的趋势 {#s-read-your-first-ten-steps-read-the-trend-over-the-full-run}
 
-Over 48 steps, all three seeds moved the same way. The reward rose, the answers got shorter, fewer answers hit the length limit, and the log probability gap stayed flat. [Section 5.3](#s-repeat-a-run) gives the numbers for each seed.
+在 48 步运行中，三个种子的变化趋势完全一致：奖励上升、回答变短、触及长度上限的回答减少，而对数概率差保持平稳。[第 5.3 节](#s-repeat-a-run)列出了各个种子的详细数据。
 
 ```figure
 id: fig-1-3
 kind: chart
-title: Reward over 48 steps, three seeds
-claim: The reward of one step jumps around, and the trend over 48 steps goes up for every seed.
-caption: Mean reward per step for three seeds of the same run.
+title: 三个种子在 48 步中的奖励曲线
+claim: 单步奖励会上下跳动，但所有种子在 48 步内的整体趋势均呈上升。
+caption: 同一配置下三个随机种子的单步平均奖励。
 ```
 
 ```figure
 id: fig-1-3b
 kind: chart
-title: Answers get shorter as the model learns
-claim: The mean answer length falls from about 720 to about 460 tokens, so fewer answers hit the 1,024-token cap.
-caption: Mean answer length per step for the same three seeds.
+title: 随着模型学习，回答逐渐变短
+claim: 平均回答长度从约 720 token 降至约 460 token，因此触及 1,024 token 上限的回答更少。
+caption: 同一组三个随机种子的单步平均回答长度。
 ```
 
-## Know the signs of a broken run
+## 识别异常运行的征兆 {#s-read-your-first-ten-steps-know-the-signs-of-a-broken-run}
 
-| What you see | What it means | Where to go |
+| 观察到的现象 | 含义 | 处理参考 |
 |---|---|---|
-| no step lines after ten minutes | the engine or the trainer did not start | [section 7.1](#s-troubleshoot-by-symptom) |
-| `503 Service Unavailable` lines that do not stop for minutes | the rollout engine died. Short bursts of a minute or less can come from a healthy engine | [section 1.2](#s-add-a-watchdog) |
-| the log probability gap grows step after step | the trainer and the engine hold different weights | [section 5.2](#s-check-the-first-step) |
-| the reward stays flat and many groups score the same | most groups give no learning signal | [section 3.1](#s-train-math-on-gsm8k) |
+| 十分钟后仍没有任何 step 日志行 | 引擎或训练器未能启动 | [第 7.1 节](#s-troubleshoot-by-symptom) |
+| `503 Service Unavailable` 持续数分钟不停 | rollout 引擎已崩溃。一分钟以内的短时突发可能只是引擎繁忙 | [第 1.2 节](#s-add-a-watchdog) |
+| 对数概率差逐 step 持续增大 | 训练器与引擎持有的权重不一致 | [第 5.2 节](#s-check-the-first-step) |
+| 奖励停滞不前，且大量分组得分完全相同 | 大多数分组没有提供学习信号 | [第 3.1 节](#s-train-math-on-gsm8k) |
 
-The last row needs one more number. The rollout side writes a `perf N` line for each step, and it counts groups where every answer got the same reward. In our first step, `rollout/zero_std/count_1` was 7 and `rollout/zero_std/count_0` was 3. So 10 of the 32 groups had every answer right or every answer wrong, and GRPO learns nothing from those groups.
+最后一行还需要查看另一组指标。rollout 侧在每步的 `perf N` 行中统计组内所有回答奖励完全相同的分组数。在我们的第一步里，`rollout/zero_std/count_1` 为 7，`rollout/zero_std/count_0` 为 3。也就是说，32 个分组里有 10 个要么全对、要么全错，GRPO 无法从这些分组中学到任何东西。
 
 ```takeaways
-- Read the reward as a mean over five or more steps.
-- Check the log probability gap and the KL on every run, next to the reward.
-- Count groups with one reward for every answer, because they teach nothing.
-- Compare each new run with the ranges from your own seeds.
+- 按至少五步的平均值来评估奖励，不要盯单步波动。
+- 每次运行都要同时查看对数概率差与 KL，不能只看奖励。
+- 统计组内奖励全相同的分组数量，因为它们不产生训练信号。
+- 用你自己的多种子基线区间来评估新运行。
 ```
 
-Sources: capture/gpu/out-gb10/read-steps.txt; capture/gpu/out-gb10/plain-first-step.log; capture/gpu/summary/miles-gb10-lab.json (runs.plain-48, runs.plain-48-s2, runs.plain-48-s3); Miles rollout metrics at main 08752a12.
+Sources: capture/gpu/out-gb10/read-steps.txt; capture/gpu/out-gb10/plain-first-step.log; capture/gpu/summary/miles-gb10-lab.json (runs.plain-48, runs.plain-48-s2, runs.plain-48-s3); Miles rollout 指标定义（main 08752a12）。

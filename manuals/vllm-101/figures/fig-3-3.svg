@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img" aria-labelledby="fig-3-3-title fig-3-3-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-3-3-title">A larger token budget at 0.5 requests per second on the DGX Spark</title>
-  <desc id="fig-3-3-desc">vLLM with Qwen3-30B-A3B on an NVIDIA GB10, prompts of 1,024 to 4,096 tokens, 64 to 256 output tokens, 0.5 requests per second, three seeds. With a budget of 2,048 tokens, the median first token took 1,145 ms and the P99 ITL was 574 ms. With 16,384 tokens, the first token took 906 ms and the P99 ITL was 798 ms.</desc>
-  <text x="66" y="30" font-size="12" fill="var(--m-ink, #1a1a1a)">median first token, ms</text>
+  <title id="fig-3-3-title">DGX Spark 在 0.5 req/s 负载下增大单步 token 预算的影响</title>
+  <desc id="fig-3-3-desc">在 NVIDIA GB10 上用 vLLM 运行 Qwen3-30B-A3B，提示词 1,024 至 4,096 token、输出 64 至 256 token、速率 0.5 req/s（三个随机种子）。预算 2,048 token 时首 token 中位数为 1,145 ms、P99 ITL 为 574 ms；预算增至 16,384 token 时首 token 降至 906 ms，但 P99 ITL 升至 798 ms。</desc>
+  <text x="66" y="30" font-size="12" fill="var(--m-ink, #1a1a1a)">首 token 延迟中位数（ms）</text>
   <line x1="66" y1="260" x2="286" y2="260" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="264" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="66" y1="155" x2="286" y2="155" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -16,7 +16,7 @@
   <rect x="201" y="133.14" width="60" height="126.86" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="231" y="127.14" font-size="11" text-anchor="middle" fill="var(--m-blue-ink, #2f5d9a)">906</text>
   <text x="231" y="277" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">16,384</text>
-  <text x="366" y="30" font-size="12" fill="var(--m-ink, #1a1a1a)">P99 ITL, ms</text>
+  <text x="366" y="30" font-size="12" fill="var(--m-ink, #1a1a1a)">P99 ITL（ms）</text>
   <line x1="366" y1="260" x2="586" y2="260" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="360" y="264" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="366" y1="155" x2="586" y2="155" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -31,5 +31,5 @@
   <rect x="501" y="92.46" width="60" height="167.54" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="531" y="86.46" font-size="11" text-anchor="middle" fill="var(--m-blue-ink, #2f5d9a)">798</text>
   <text x="531" y="277" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">16,384</text>
-  <text x="66" y="312" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Lower is better on both. Bars are labelled by --max-num-batched-tokens.</text>
+  <text x="66" y="312" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">两项指标均越低越好。柱下方标注为 --max-num-batched-tokens 取值。</text>
 </svg>

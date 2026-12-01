@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 676" role="img" aria-labelledby="plate-vllm-request-title plate-vllm-request-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="plate-vllm-request-title">One block pool on one L4</title>
-  <desc id="plate-vllm-request-desc">The vLLM 0.31.0 API server and EngineCore run on the host CPU and talk over ZMQ. The Scheduler inside EngineCore builds one step under a token budget of 2,048 tokens: requests A and B decode one token each, and request C adds a prefill chunk. The block table of the KVCacheManager maps each request to blocks that are not all next to each other. Below is one NVIDIA L4 with its SM array of 58 SMs and 24 GB of GDDR6, where the KV cache is a grid of 16-token blocks: 1,506 blocks hold 24,096 tokens, and the grid shows 40 of them: the blocks of A and B, some of the blocks of C, and free blocks.</desc>
+  <title id="plate-vllm-request-title">单张 L4 上的调度步骤与 KV 块池全景</title>
+  <desc id="plate-vllm-request-desc">主机 CPU 上运行的 vLLM 0.31.0 API 服务器与 EngineCore 通过 ZMQ 通信。EngineCore 内的 Scheduler 在 2,048 token 预算下构造单步批次：请求 A 与 B 各解码 1 个 token，请求 C 填入一个预填充块。KVCacheManager 的块表将请求映射到非连续物理块。下方为单张 NVIDIA L4（58 个 SM、24 GB GDDR6），其 KV 缓存池共 1,506 个 16-token 块（24,096 token），网格示意其中 40 块及 A/B/C 的占用与空闲状态。</desc>
   <defs><marker id="plate-vllm-request-head-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-indigo-ink, #4b4f9e)"/></marker><marker id="plate-vllm-request-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker></defs>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">HOST CPU · VLLM 0.31.0 PROCESSES</text>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">主机 CPU · VLLM 0.31.0 进程</text>
   <rect x="20" y="30" width="150" height="52" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="95" y="51.25" font-size="12.5" text-anchor="middle" font-weight="700">API server</text>
-  <text x="95" y="68.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">HTTP, tokenizer</text>
+  <text x="95" y="51.25" font-size="12.5" text-anchor="middle" font-weight="700">API 服务器</text>
+  <text x="95" y="68.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">HTTP、分词器</text>
   <rect x="200" y="30" width="180" height="66" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="290" y="50.75" font-size="12.5" text-anchor="middle" font-weight="700">EngineCore</text>
   <text x="290" y="68.05" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Scheduler</text>
   <text x="290" y="83.05" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">KVCacheManager</text>
   <rect x="410" y="30" width="210" height="84" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="420" y="48" font-size="12" font-weight="700">block table</text>
+  <text x="420" y="48" font-size="12" font-weight="700">块表映射</text>
   <text x="420" y="68" font-size="11" font-weight="700" fill="var(--m-olive-ink, #515f26)">A · 2, 13, 31</text>
   <text x="420" y="84" font-size="11" font-weight="700" fill="var(--m-amber-ink, #85590c)">B · 7, 8, 26, 38</text>
-  <text x="420" y="100" font-size="11" font-weight="700" fill="var(--m-indigo-ink, #4b4f9e)">C · 17, 18, 27, 28, 35, more</text>
+  <text x="420" y="100" font-size="11" font-weight="700" fill="var(--m-indigo-ink, #4b4f9e)">C · 17、18、27、28、35 等</text>
   <polygon points="14,175 626,175 626,169 626,119 14,119 14,169" fill="var(--m-panel, #f3f1e8)"/>
   <polygon points="14,175 626,175 626,169 14,169" fill="var(--m-paper, #fafaf5)"/>
   <polygon points="14,169 626,169 626,119 14,119" fill="var(--m-paper, #fafaf5)"/>
@@ -93,11 +93,11 @@
   <rect class="m-knock" x="355.03" y="120.42" width="98.4" height="15" fill="var(--m-panel, #f3f1e8)"/>
   <text x="404.23" y="131" font-size="11" text-anchor="middle">allocate_slots</text>
   </g>
-  <text x="20" y="206" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">x86_64 host</text>
+  <text x="20" y="206" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">x86_64 主机</text>
   <line x1="20" y1="216" x2="620" y2="216" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="5 4"/>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
-  <text x="20" y="236" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">ONE SCHEDULER STEP</text>
-  <text x="620" y="236" font-size="12" text-anchor="end" font-weight="700">budget 2,048 tokens</text>
+  <text x="20" y="236" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">单次调度步</text>
+  <text x="620" y="236" font-size="12" text-anchor="end" font-weight="700">预算 2,048 个 token</text>
   <polygon points="20,330 620,330 620,296 620,271 20,271 20,296" fill="var(--m-panel, #f3f1e8)"/>
   <polygon points="20,330 620,330 620,296 20,296" fill="var(--m-paper, #fafaf5)"/>
   <polygon points="20,296 620,296 620,271 20,271" fill="var(--m-paper, #fafaf5)"/>
@@ -128,20 +128,20 @@
   <polygon points="48,328 616,328 616,300 616,279 48,279 48,300" fill="none" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1.4" stroke-linejoin="round"/>
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
-  <text x="20" y="258" font-size="11.5" font-weight="700" fill="var(--m-olive-ink, #515f26)">A decode, 1 token</text>
-  <text x="186" y="258" font-size="11.5" font-weight="700" fill="var(--m-amber-ink, #85590c)">B decode, 1 token</text>
+  <text x="20" y="258" font-size="11.5" font-weight="700" fill="var(--m-olive-ink, #515f26)">A 解码，1 个 token</text>
+  <text x="186" y="258" font-size="11.5" font-weight="700" fill="var(--m-amber-ink, #85590c)">B 解码，1 个 token</text>
   <polyline points="29,262 29,288" fill="none" stroke="var(--m-olive-ink, #515f26)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="29" cy="288" r="2" fill="var(--m-olive-ink, #515f26)"/>
   <polyline points="190,262 41,283" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="41" cy="283" r="2" fill="var(--m-amber-ink, #85590c)"/>
   </g>
   <g data-beat="5"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.842;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.85s" begin="indefinite" fill="freeze"/>
-  <text x="332" y="312" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--m-indigo-ink, #4b4f9e)">C prefill chunk, 2,046 tokens</text>
+  <text x="332" y="312" font-size="12.5" text-anchor="middle" font-weight="700" fill="var(--m-indigo-ink, #4b4f9e)">C 预填充块，2,046 个 token</text>
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
-  <text x="20" y="350" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">The decode slivers are drawn wider. Decodes go first, then a prompt chunk fills the rest.</text>
+  <text x="20" y="350" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">解码窄条在图中适当加宽以便展示；调度时解码优先，随后由提示词块填满剩余预算。</text>
   </g>
-  <text x="20" y="370" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">NVIDIA L4 · GPU MEMORY</text>
+  <text x="20" y="370" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">NVIDIA L4 · GPU 显存</text>
   <polygon points="14,575 626,575 630.8,576.2 18.8,576.2" fill="var(--m-accent, #3553ff)" fill-opacity="0.12"/>
   <polygon points="14,575 626,575 626,567 626,442 14,442 14,567" fill="var(--m-panel, #f3f1e8)"/>
   <polygon points="14,575 626,575 626,567 14,567" fill="var(--m-grey-fill, #ecebe3)"/>
@@ -274,21 +274,21 @@
   <polygon points="408,485.7 452,485.7 452,469.1 408,469.1" fill="var(--m-indigo-fill, #e9e9f6)" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1.6" stroke-linejoin="round"/>
   <polygon points="360,466.1 404,466.1 404,449.5 360,449.5" fill="var(--m-indigo-fill, #e9e9f6)" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1.6" stroke-linejoin="round"/>
   </g>
-  <text x="20" y="398" font-size="12" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">SM array</text>
-  <text x="20" y="414" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">58 SMs, Ada</text>
+  <text x="20" y="398" font-size="12" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">SM 计算阵列</text>
+  <text x="20" y="414" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">58 个 SM，Ada 架构</text>
   <polyline points="100,420 100,494.5" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="100" cy="494.5" r="2" fill="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="620" y="398" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-green-ink, #336b40)">KV cache · 16-token blocks</text>
-  <text x="620" y="414" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)">1,506 blocks, 24,096 tokens</text>
+  <text x="620" y="398" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-green-ink, #336b40)">KV 缓存 · 16-token 块</text>
+  <text x="620" y="414" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)">1,506 块，共 24,096 个 token</text>
   <polyline points="560,420 504,527.9" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="504" cy="527.9" r="2" fill="var(--m-green-ink, #336b40)"/>
   <polyline points="196,606 240,556" fill="none" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="240" cy="556" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="20" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">24 GB GDDR6, six packages</text>
+  <text x="20" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">24 GB GDDR6，六颗颗粒</text>
   <polygon points="330,600 342,600 342,612 330,612" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)" stroke-width="0.8" stroke-linejoin="round"/>
-  <text x="348" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">in use</text>
+  <text x="348" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">已占用</text>
   <polygon points="420,600 432,600 432,612 420,612" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-linejoin="round" stroke-dasharray="5 4"/>
-  <text x="438" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">free · 40 of 1,506 shown</text>
-  <text x="20" y="642" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">With 8 users the log read: GPU KV cache usage 77.2%, prefix cache hit rate 87.2%.</text>
-  <text x="20" y="662" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">Block ids show the mapping only. Pool, block size, and budget are from our L4 runs.</text>
+  <text x="438" y="610" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">空闲 · 示出 1,506 中的 40 块</text>
+  <text x="20" y="642" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">8 并发时实测日志显示：GPU KV 缓存占用率 77.2%，前缀缓存命中率 87.2%。</text>
+  <text x="20" y="662" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">块编号仅作映射示意；缓存池总容量、块大小与步预算均取自 L4 实测。</text>
 </svg>

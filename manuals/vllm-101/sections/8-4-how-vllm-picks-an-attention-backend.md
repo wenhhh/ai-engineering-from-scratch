@@ -1,47 +1,47 @@
-# How vLLM picks an attention backend
+# vLLM 如何选择注意力后端
 
-> This page explains the selection order for each GPU class and what vLLM picks when the first choice cannot run.
+> 本节解释不同 GPU 世代的选择顺序，以及首选后端无法运行时 vLLM 会如何回退。
 
-The attention kernel is the one part of the forward pass that changes most between GPUs. When you finish this section, you can predict the backend vLLM picks on your GPU, and explain why one flag change can swap it.
+注意力内核是前向传播过程中随 GPU 型号变化最大的部分。读完本节后，你可以预测 vLLM 在你的 GPU 上会选中哪个后端，也能解释为什么只改一个启动标志就会导致后端被悄悄替换。
 
-## A list for each GPU class
+## 按 GPU 世代排列的候选列表 {#s-how-vllm-picks-an-attention-backend-a-list-for-each-gpu-class}
 
-vLLM 0.31.0 has more than 30 attention backends. On a CUDA GPU, it walks an ordered list and takes the first backend that can run the model with your settings. For a model with standard attention, the list is:
+vLLM 0.31.0 内置了超过 30 种注意力后端。在 CUDA GPU 上，它会按顺序遍历一张列表，选用第一个能以当前配置运行该模型的后端。对于采用标准注意力的模型，顺序如下：
 
-| GPU | Order |
+| GPU 类别 | 候选顺序 |
 |---|---|
-| Blackwell datacenter GPUs, such as the B200 | FlashInfer, FlashAttention, Triton, FlexAttention, TurboQuant |
-| Every other CUDA GPU, which includes the L4 and the GB10 | FlashAttention, FlashInfer, Triton, FlexAttention, TurboQuant |
+| Blackwell 架构数据中心 GPU（如 B200） | FlashInfer, FlashAttention, Triton, FlexAttention, TurboQuant |
+| 其他所有 CUDA GPU（包括 L4 与 GB10） | FlashAttention, FlashInfer, Triton, FlexAttention, TurboQuant |
 
-Models with multi-head latent attention, such as the DeepSeek family, have their own lists.
+采用多头潜在注意力（MLA）的模型（如 DeepSeek 系列）则有各自的独立列表。
 
-FlashAttention itself has versions. vLLM uses version 3 on Hopper GPUs and version 4 on the Blackwell datacenter GPUs where it is supported. Every other GPU gets version 2, so both our L4 and our GB10 ran FlashAttention 2. Our GB10 log names the choice and the list:
+FlashAttention 本身也分版本：vLLM 在 Hopper GPU 上使用第 3 版，在支持的 Blackwell 数据中心 GPU 上使用第 4 版，其余 GPU 一律使用第 2 版。因此我们的 L4 和 GB10 运行的都是 FlashAttention 2。以下是 GB10 启动日志中打印的选定后端与候选列表：
 
 ```listing
-title: the backend line from a GB10 start
+title: GB10 启动日志中的后端选择行
 source: capture/gpu/out-gb10/server-load-vllm.log
 lang: text
-note: vLLM took the first entry of the list.
+note: vLLM 选用了候选列表中的第一项。
 ---
 (EngineCore pid=143) INFO 10-21 10:53:17 [cuda.py:526] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
 ```
 
-## Why a flag changes the backend
+## 为什么改一个标志就会切换后端 {#s-how-vllm-picks-an-attention-backend-why-a-flag-changes-the-backend}
 
-Each backend declares what it supports: the data type of the KV cache, the head size, the block size, and the CUDA graph modes. If your settings ask for something the first backend cannot do, vLLM moves to the next one.
+每个后端都会声明自己支持的能力范围：KV 缓存数据类型、头维度大小、块大小以及 CUDA graph 模式。一旦你的配置请求了首选后端不支持的能力，vLLM 就会顺延到列表中的下一项。
 
-The FP8 KV cache is the common case. On an L4, FlashAttention 2 cannot read an FP8 cache. With `--kv-cache-dtype fp8`, vLLM skips it and picks FlashInfer if it is installed, or Triton if it is not. Your FP8 result then measures a new data type and a new kernel at the same time. On our L4 the FlashInfer build failed, as [the FP8 KV cache page](#s-fit-more-users-with-an-fp8-kv-cache) shows.
+FP8 KV 缓存就是最常见的例子。在 L4 上，FlashAttention 2 无法读取 FP8 缓存。传入 `--kv-cache-dtype fp8` 后，vLLM 会跳过 FlashAttention 2，如果安装了 FlashInfer 就选它，否则再退到 Triton。这样一来，你测出的 FP8 结果其实同时改变了数据类型和底层计算内核。在我们的 L4 上，FlashInfer 编译失败，具体经过见[使用 FP8 KV 缓存页](#s-fit-more-users-with-an-fp8-kv-cache)。
 
-## Why the order differs
+## 为什么不同硬件的顺序不同 {#s-how-vllm-picks-an-attention-backend-why-the-order-differs}
 
-Our reading: the order reflects which kernels were fastest and best tested on each class when the list was written. FlashInfer has kernels tuned for the Blackwell datacenter GPUs, so it comes first there. On older classes, FlashAttention has the longer record. The list is a judgment that changes between releases, not a law.
+我们的理解是：列表顺序反映了编写该列表时，各类硬件上速度最快、验证最充分的内核组合。FlashInfer 为 Blackwell 数据中心 GPU 做了深度调优，因此在那类卡上排在首位；而在更早的架构上，FlashAttention 拥有更长期的稳定性验证。这份顺序本质上是随版本演进而调整的工程判断，而非一成不变的定律。
 
-That is why the manual tells you to read the backend line after every start, and after every flag change. If two runs used different backends, you compared kernels, not settings. `--attention-backend` pins one backend by its enum name, such as `TRITON_ATTN`.
+正因如此，本手册要求你在每次启动、以及每次调整标志之后，都检查日志里的后端选择行。如果两次对比实验用了不同的后端，你比出来的其实是内核差异，而不是参数效果。通过 `--attention-backend` 可以按枚举名称（例如 `TRITON_ATTN`）锁定某一个后端。
 
 ```takeaways
-- vLLM takes the first backend in a list for your GPU class that supports your settings.
-- An FP8 KV cache on an L4 swaps FlashAttention 2 for FlashInfer or Triton.
-- Read the backend line after every start, and pin the backend when you compare settings.
+- vLLM 会按你所在 GPU 类别的候选列表顺序，选用第一个支持当前配置的后端。
+- 在 L4 上开启 FP8 KV 缓存会把后端从 FlashAttention 2 切换为 FlashInfer 或 Triton。
+- 每次启动后都要核对后端日志行，并在对比不同参数设置时锁定后端。
 ```
 
-Sources: the vLLM source at v0.31.0 (vllm/platforms/cuda.py, vllm/v1/attention/backends/registry.py, vllm/v1/attention/backends/fa_utils.py), vLLM documentation at v0.31.0 (docs/design/attention_backends.md), vLLM issue 60262, capture/gpu/out-gb10/server-load-vllm.log.
+Sources: vLLM v0.31.0 源码（vllm/platforms/cuda.py、vllm/v1/attention/backends/registry.py、vllm/v1/attention/backends/fa_utils.py）、vLLM v0.31.0 文档（docs/design/attention_backends.md）、vLLM Issue 60262、capture/gpu/out-gb10/server-load-vllm.log。

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="fig-3-2b-title fig-3-2b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-3-2b-title">With the cache on, the first token stays near 400 ms at every shared length</title>
-  <desc id="fig-3-2b-desc">Median time to first token against the shared system prompt length, on an NVIDIA L4 with Qwen3-8B, 8 users, three seeds, log scale. With the cache on, it stays between 375 and 488 ms. With it off, it grows to 1,213 ms at 1,024 tokens and 13,353 ms at 4,096 tokens, where the GPU clock also fell.</desc>
+  <title id="fig-3-2b-title">开启前缀缓存后，不同共享长度下首 token 延迟均维持在 400 ms 左右</title>
+  <desc id="fig-3-2b-desc">在 NVIDIA L4 上以 8 并发运行 Qwen3-8B（三个随机种子，纵轴为对数刻度），测量不同共享系统提示词长度下的 TTFT 中位数。开启缓存时稳定在 375 至 488 ms；关闭后在 1,024 token 处增至 1,213 ms，在 4,096 token 处飙升至 13,353 ms（此时 GPU 频率亦出现下降）。</desc>
   <line x1="70" y1="280" x2="606" y2="280" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="64" y="284" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">300</text>
   <line x1="70" y1="218.08" x2="606" y2="218.08" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -21,8 +21,8 @@
   <text x="472" y="297" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">3,072</text>
   <line x1="606" y1="280" x2="606" y2="284" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="297" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">4,096</text>
-  <text x="338" y="314" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">shared system prompt, tokens</text>
-  <text x="70" y="52" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">median TTFT, ms (log scale)</text>
+  <text x="338" y="314" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">共享系统提示词长度（token）</text>
+  <text x="70" y="52" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">TTFT 中位数（ms，对数刻度）</text>
   <path d="M70.0 259.7 L103.5 254.7 L204.0 256.4 L338.0 254.2 L606.0 252.6 L606.0 270.2 L338.0 268.8 L204.0 265.9 L103.5 255.3 L70.0 269.1 Z" fill="var(--m-green-ink, #336b40)" fill-opacity="0.14" stroke="none"/>
   <path d="M70.0 264.2 L103.5 255.0 L204.0 265.7 L338.0 264.0 L606.0 268.6" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="70" cy="264.2" r="2.8" fill="var(--m-green-ink, #336b40)"/>
@@ -41,7 +41,7 @@
   <rect class="m-knock" x="211" y="201.57" width="35.7" height="15" fill="var(--m-panel, #f3f1e8)"/>
   <text x="214" y="212.15" font-size="11" class="m-serif" fill="var(--m-rose-ink, #b0344d)">1,213</text>
   <path d="M70 18 H88" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="94" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">prefix cache on, the default</text>
+  <text x="94" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">开启前缀缓存（默认）</text>
   <path d="M296.79999999999995 18 H314.79999999999995" fill="none" stroke="var(--m-rose-ink, #b0344d)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="320.8" y="22" font-size="11" fill="var(--m-rose-ink, #b0344d)">prefix cache off</text>
+  <text x="320.8" y="22" font-size="11" fill="var(--m-rose-ink, #b0344d)">关闭前缀缓存</text>
 </svg>

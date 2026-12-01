@@ -1,53 +1,53 @@
-# How speculative decoding checks drafts
+# 投机解码如何校验草稿
 
-> This page explains draft proposal, verification, and acceptance.
+> 本节解释草稿生成、目标模型校验与接受规则。
 
-Speculative decoding promises more tokens for each step without a change to the output. When you finish this section, you can explain how vLLM keeps that promise, and why the gain shrinks as the batch grows.
+投机解码（Speculative decoding）承诺在不改变输出分布的前提下，每一步产出更多词元。读完本节后，你可以解释 vLLM 如何兑现这一承诺，以及为什么它的加速收益会随着批大小增大而缩水。
 
-## Guess, then check
+## 先猜再验 {#s-how-speculative-decoding-checks-drafts-guess-then-check}
 
-A decode step on a small batch reads all the weights to produce one token for each request. Most of the GPU sits idle while it waits for memory. Speculative decoding uses that idle time.
+在小批次的解码步中，GPU 需要把全部模型权重读一遍，却只为每条请求生成 1 个词元。等待显存读取期间，GPU 的算力大多处于闲置状态。投机解码正是利用了这段空闲算力。
 
-A cheap proposer guesses the next few tokens. The target model then runs once over the guesses and computes its own distribution at every position. A rejection sampler walks the guesses in order. It keeps each guess that the target model's distribution supports, and at the first rejection it samples a correct token from the target and stops. One step therefore gives at least one token and at most the number of guesses plus one.
+一个轻量级提议器（Proposer）先猜测接下来的几个词元，随后目标模型对这些猜测一次性做一轮前向计算，得到每个位置上的概率分布。接着，拒绝采样器（Rejection sampler）按顺序逐个检查猜测：只要目标模型的分布支持该猜测就保留，一旦遇到第一个被拒绝的位置，就从目标分布中采样一个正确词元并立即停止。因此，单步至少产出 1 个词元，最多产出“猜测数 + 1”个词元。
 
-The check is what keeps the output the same. With greedy sampling, a guess stays only if it equals the target's top token. With random sampling, the rejection rule keeps the output distribution equal to the target's distribution.
+正是这一步校验保证了输出等价性：在贪心采样下，只有当猜测词元恰好等于目标模型的最高概率词元时才会被保留；在随机采样下，拒绝规则能够保证最终输出分布与纯目标模型采样完全一致。
 
 ```figure
 id: fig-8-7
 kind: sequence
-title: one verify pass
-claim: One target pass keeps the drafts up to the first rejection and adds one token, so one real request got about 1.8 tokens per pass.
-caption: The top half shows the rule by position. The bottom half is a real Qwen3-8B request on our L4, served by SGLang with EAGLE3, the same rule vLLM uses. Green tokens came from verify passes. From manuals/sglang-101/capture/gpu/out-l4/eagle3-generate.txt.
+title: 单次校验过程
+claim: 目标模型一次前向遍历会保留直到首次拒绝为止的所有草稿词元并额外补出一个词元，使一次真实请求平均每步产出约 1.8 个词元。
+caption: 上半部分按位置展示校验规则；下半部分是在我们 L4 上由 SGLang 搭配 EAGLE3 运行一次真实 Qwen3-8B 请求的记录（与 vLLM 使用同一套校验规则），绿色词元来自校验通过的结果。数据来自 manuals/sglang-101/capture/gpu/out-l4/eagle3-generate.txt。
 ```
 
-## The proposers
+## 提议器类型 {#s-how-speculative-decoding-checks-drafts-the-proposers}
 
-vLLM 0.31.0 has several kinds of proposer, set with `--speculative-config`:
+vLLM 0.31.0 支持多种提议器，可通过 `--speculative-config` 配置：
 
-| Method | Where the guesses come from |
+| 方法 | 猜测来源 |
 |---|---|
-| `ngram` | earlier text in the same prompt that matches the last few tokens |
-| `suffix` | a suffix tree over earlier prompts and answers |
-| `eagle`, `eagle3` | a small draft head that reads the target model's hidden states |
-| `*_mtp` | extra prediction heads that come with some models, such as DeepSeek |
-| `draft_model` | a separate small model |
+| `ngram` | 同一提示词前文中与最近几个词元相匹配的片段 |
+| `suffix` | 基于历史提示词与回复构建的后缀树 |
+| `eagle`, `eagle3` | 读取目标模型隐藏状态的小型草稿预测头 |
+| `*_mtp` | 部分模型自带的额外多词元预测头（如 DeepSeek） |
+| `draft_model` | 独立的小型草稿模型 |
 
-N-gram and suffix methods cost almost nothing, and they help when the answer copies the prompt, as in code edits. A draft head like EAGLE3 needs a trained head for your model, and it helps on open text. For `Qwen/Qwen3-8B`, a public EAGLE3 head exists with one layer and a draft vocabulary of 32,000 tokens.
+N-gram 和 suffix 方法几乎没有额外开销，适合回复大量复刻提示词的场景（例如代码编辑）。而像 EAGLE3 这样的草稿头需要针对你的目标模型专门训练，在开放文本生成上效果更好。对于 `Qwen/Qwen3-8B`，社区已有现成的单层 EAGLE3 预测头，其草稿词表大小为 32,000 个词元。
 
-## Why the gain falls with load
+## 为什么收益随负载升高而下降 {#s-how-speculative-decoding-checks-drafts-why-the-gain-falls-with-load}
 
-The idle time that speculation uses exists only while the step reads more memory than it computes. As the batch grows, the step does more compute for each byte, and the idle time goes away. The checks of rejected guesses then cost real compute. The vLLM documentation rates the gain of EAGLE as high at a low request rate and lower at a high one.
+投机解码借用的空闲时间，只存在于“每读一字节权重所做计算量很少”的内存受限阶段。随着批大小增大，单位字节对应的计算密度上升，空闲算力逐渐消失。此时再去校验被拒绝的猜测词元反而会消耗真实的计算资源。vLLM 文档也指出，EAGLE 在低请求速率下收益高，在高请求速率下收益明显下降。
 
-The dynamic mode follows from this. It sets the number of guesses from the batch size and stops guessing for large batches. At 0.31.0, its online example runs on the older model runner.
+动态投机模式正是基于这一规律：它会根据当前批大小动态调整猜测数量，并在大批次时停止猜测。在 0.31.0 中，它的在线服务示例仍运行在旧版模型运行器上。
 
-## What to watch
+## 需要关注的指标 {#s-how-speculative-decoding-checks-drafts-what-to-watch}
 
-The engine exports the proposed and the accepted tokens. The acceptance rate and the mean number of tokens for each step tell you whether the proposer guesses well on your text. A high acceptance rate with no gain in the time per token means the batch is already compute-bound.
+引擎会导出提议词元数和被接受词元数。接受率与每步平均产出词元数能反映提议器在你的文本分布上猜得准不准。如果接受率很高但单词元耗时却没有改善，说明批次已经进入计算受限阶段。
 
 ```takeaways
-- A proposer guesses tokens, and one pass of the target model keeps or rejects them.
-- The rejection rule keeps the output distribution equal to the target's distribution.
-- The gain comes from idle GPU time, so it falls as the batch grows.
+- 提议器先猜测多个词元，目标模型只需一轮前向计算即可决定保留或拒绝它们。
+- 拒绝采样规则保证最终输出分布与原始目标模型严格一致。
+- 加速收益来自 GPU 等待显存时的空闲算力，因此会随批大小增大而下降。
 ```
 
-Sources: the vLLM source at v0.31.0 (vllm/config/speculative.py, vllm/v1/spec_decode/, vllm/v1/sample/rejection_sampler.py), vLLM documentation at v0.31.0 (docs/features/speculative_decoding/), the model config of Tengyunw/qwen3_8b_eagle3.
+Sources: vLLM v0.31.0 源码（vllm/config/speculative.py、vllm/v1/spec_decode/、vllm/v1/sample/rejection_sampler.py）、vLLM v0.31.0 文档（docs/features/speculative_decoding/）、Tengyunw/qwen3_8b_eagle3 的模型配置。

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-labelledby="fig-4-2-title fig-4-2-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-2-title">N-gram speculation cut the time per token to about a third for one user</title>
-  <desc id="fig-4-2-desc">Median time per output token on an NVIDIA L4 with Qwen3-8B, a small KV pool, two seeds, random prompts. At one user, 241.7 ms without speculation and 76.6 ms with n-gram. At four users, 272.6 ms and 101.3 ms. The GPU ran at 375 to 443 MHz in all four runs.</desc>
+  <title id="fig-4-2-title">N-gram 投机解码将单用户每 token 耗时降至约三分之一</title>
+  <desc id="fig-4-2-desc">在 NVIDIA L4 上使用较小 KV 缓存池运行 Qwen3-8B（两个随机种子，随机提示词）的每 token 耗时中位数。1 并发下无投机为 241.7 ms，开启 n-gram 为 76.6 ms；4 并发下分别为 272.6 ms 与 101.3 ms。四组运行中 GPU 频率均处于 375 至 443 MHz。</desc>
   <line x1="66" y1="250" x2="606" y2="250" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="254" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="66" y1="183.33" x2="606" y2="183.33" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -11,18 +11,18 @@
   <text x="60" y="54" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">300</text>
   <line x1="66" y1="250" x2="606" y2="250" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <line x1="66" y1="50" x2="66" y2="250" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
-  <text x="66" y="38" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">median ms per token</text>
+  <text x="66" y="38" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每 token 耗时中位数（ms）</text>
   <rect x="98.5" y="88.87" width="70" height="161.13" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)"/>
   <text x="133.5" y="82.87" font-size="11" text-anchor="middle" fill="var(--m-grey-ink, #5e5e59)">241.7</text>
-  <text x="133.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">1 user, none</text>
+  <text x="133.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">1 并发，无投机</text>
   <rect x="233.5" y="198.95" width="70" height="51.05" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="268.5" y="192.95" font-size="11" text-anchor="middle" fill="var(--m-green-ink, #336b40)">76.6</text>
-  <text x="268.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">1 user, n-gram</text>
+  <text x="268.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">1 并发，n-gram</text>
   <rect x="368.5" y="68.27" width="70" height="181.73" fill="var(--m-grey-fill, #ecebe3)" stroke="var(--m-grey-ink, #5e5e59)"/>
   <text x="403.5" y="62.27" font-size="11" text-anchor="middle" fill="var(--m-grey-ink, #5e5e59)">272.6</text>
-  <text x="403.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">4 users, none</text>
+  <text x="403.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">4 并发，无投机</text>
   <rect x="503.5" y="182.5" width="70" height="67.5" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="538.5" y="176.5" font-size="11" text-anchor="middle" fill="var(--m-green-ink, #336b40)">101.3</text>
-  <text x="538.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">4 users, n-gram</text>
-  <text x="66" y="306" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Lower is faster. Random prompts, acceptance counters not recorded.</text>
+  <text x="538.5" y="267" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">4 并发，n-gram</text>
+  <text x="66" y="306" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">越低越快。测试采用随机提示词，未记录接受率计数器。</text>
 </svg>

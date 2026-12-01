@@ -1,80 +1,80 @@
-# Speed up decode with EAGLE3
+# 用 EAGLE3 加速 Decode 阶段
 
-> EAGLE3 pays at low concurrency, and the draft depth that pays falls as more users share each step.
+> EAGLE3 在低并发下收益显著，但随着共享每一步的用户数增多，合算的草稿深度（draft depth）会随之下降。
 
-Your users wait for long answers at low load. When you finish this section, you can choose the draft depth for your concurrency.
+你的用户在低负载下苦等长回答。学完本节后，你将能够根据自己的并发规模挑选合适的草稿深度。
 
-**Our result:** on our clock-locked L4, EAGLE3 at depth 3 gave 1.6 times the baseline output at 32 users, on random prompts with 128-token outputs.
+**我们的实测结果：** 在锁频的 L4 上，对于 512 输入、128 输出的随机提示词，32 并发时深度为 3 的 EAGLE3 产出了基线 1.6 倍的输出吞吐。
 
-## Turn it on
+## 开启 EAGLE3 {#s-speed-up-decode-with-eagle3-turn-it-on}
 
-EAGLE3 adds a small draft model that guesses the next tokens from the hidden states of the target model. The target model checks the guesses in one pass, as [the speculative decoding page](#s-how-speculative-decoding-checks-drafts) explains. The target model keeps only the guesses it would have written itself.
+EAGLE3 会挂载一个小型草稿模型（draft model），根据目标模型的隐藏状态（hidden states）猜测接下来的几个 token；随后目标模型在一次前向传播中并行校验这些猜测，只保留它自己本来也会写出的 token，具体机制见[投机解码验证原理页](#s-how-speculative-decoding-checks-drafts)。
 
-You need a draft that someone trained for your target model. For `Qwen/Qwen3-8B`, we used `Tengyunw/qwen3_8b_eagle3`:
+你需要为目标模型配套训练好的草稿模型。对于 `Qwen/Qwen3-8B`，我们使用了 `Tengyunw/qwen3_8b_eagle3`：
 
 ```bash
 vllm serve Qwen/Qwen3-8B \
   --speculative-config '{"method": "eagle3", "model": "Tengyunw/qwen3_8b_eagle3", "num_speculative_tokens": 3}'
 ```
 
-`num_speculative_tokens` is the draft depth: the number of tokens the draft guesses in each step. If you leave it out, vLLM takes the value from the draft config, if the config has one. Set it yourself, so you know what runs.
+`num_speculative_tokens` 就是草稿深度，即每一步草稿模型猜测的 token 数量。如果省略该参数，vLLM 会尝试从草稿模型配置中读取默认值（若存在）。建议显式设定该值，确保清楚实际跑的是多少深度。
 
-EAGLE3 keeps async scheduling on. [The async scheduling page](#s-leave-async-scheduling-on) lists the methods that turn it off.
+EAGLE3 会继续保持异步调度开启；会关闭异步调度的方法清单见[保持异步调度开启](#s-leave-async-scheduling-on)。
 
-## Know why the depth matters
+## 了解草稿深度为什么重要 {#s-speed-up-decode-with-eagle3-know-why-the-depth-matters}
 
-A deeper draft can give more tokens for each pass of the target model. But each guess also costs work in the check. With one user, the GPU has spare compute in each step, so the extra guesses are almost free. With many users, each step is already full, and wrong guesses take compute from real tokens.
+更深的草稿有机会让目标模型每跑一次就吐出更多 token，但每一个猜测在校验阶段都要消耗计算开销。单用户时，GPU 在每一步都有大量富余算力，多猜几个几乎是免费的；但到了高并发下，每一步本身就已经算力打满，猜错的 token 会直接抢占真实 token 的计算资源。
 
-## See what our runs show
+## 查看我们的实测结果 {#s-speed-up-decode-with-eagle3-see-what-our-runs-show}
 
-**We measured** EAGLE3 at depths 1, 3, and 5 against no speculation on our L4 with `Qwen/Qwen3-8B` on 2026-10-22. This was [the session locked at 900 MHz](#l4-sessions), and we ran 1 and 32 users with two seeds each. The prompts came from the random dataset of the benchmark tool, with 512 tokens in and 128 tokens out.
+**我们实测了** `Qwen/Qwen3-8B` 在 L4 上开启深度 1、3、5 的 EAGLE3 与无投机解码的对比，测试日期为 2026-10-22。测试运行在[锁定为 900 MHz 的会话](#l4-sessions)中，覆盖 1 并发和 32 并发，每组两个随机种子，使用压测工具的随机数据集（512 输入 token、128 输出 token）。
 
 ```figure
 id: fig-4-1
 kind: chart
-title: EAGLE3 output by draft depth
-claim: With the clock locked, a draft depth of 3 gave the highest output at 32 users, and depths 3 and 5 tied at one user.
-caption: Each bar is the median of two seeds. The run with no speculation at one user is left out, because its clock fell to 210 MHz. From capture/gpu/summary/l4.json.
+title: 不同草稿深度下 EAGLE3 的输出吞吐
+claim: 在锁频状态下，32 并发时草稿深度 3 取得了最高吞吐，而单用户时深度 3 与深度 5 基本打平。
+caption: 每根柱子为两个种子的中位值；由于无投机解码的单用户组时钟跌至 210 MHz，未列入对比。来自 capture/gpu/summary/l4.json。
 ```
 
-| Users, L4 locked session | Config | Median TPOT | Output tok/s | Median SM clock |
+| 并发用户数（L4 锁频会话） | 配置 | 中位 TPOT | 输出 tok/s | 中位 SM 时钟频率 |
 |---|---|---|---|---|
-| 32 | no speculation | 119.9 ms | 208.8 | 881 MHz |
-| 32 | depth 1 | 100.4 ms | 271.1 | 900 MHz |
-| 32 | depth 3 | 77.8 ms | 333.6 | 900 MHz |
-| 32 | depth 5 | 83.7 ms | 289.5 | 885 MHz |
-| 1 | depth 1 | 39.4 ms | 22.4 | 900 MHz |
-| 1 | depth 3 | 27.8 ms | 31.3 | 900 MHz |
-| 1 | depth 5 | 26.2 ms | 31.7 | 900 MHz |
+| 32 | 无投机解码 | 119.9 ms | 208.8 | 881 MHz |
+| 32 | 深度 1 | 100.4 ms | 271.1 | 900 MHz |
+| 32 | 深度 3 | 77.8 ms | 333.6 | 900 MHz |
+| 32 | 深度 5 | 83.7 ms | 289.5 | 885 MHz |
+| 1 | 深度 1 | 39.4 ms | 22.4 | 900 MHz |
+| 1 | 深度 3 | 27.8 ms | 31.3 | 900 MHz |
+| 1 | 深度 5 | 26.2 ms | 31.7 | 900 MHz |
 
-At 32 users, depth 3 gave 1.6 times the output of no speculation. Its seed range did not overlap with any other config. Depth 5 gave less output than depth 3, so the extra guesses cost more than they gave.
+在 32 并发下，深度 3 达到了无投机解码吞吐的 1.6 倍，且随机种子区间与其余任何配置都没有重叠。深度 5 的产出反而不如深度 3，说明多猜的 token 得不偿失。
 
-At one user, depth 3 cut the time per token from 39.4 to 27.8 ms against depth 1. Depth 5 gave about the same as depth 3, and their seed ranges overlapped.
+在单用户下，深度 3 相比深度 1 把单 token 耗时从 39.4 ms 降到了 27.8 ms；深度 5 与深度 3 表现相近，两者的种子区间存在重叠。
 
-The run with no speculation at one user fell to 210 MHz, below the lock. A lock sets the highest clock, and it cannot stop the GPU from throttling. So we do not compare EAGLE3 against no speculation at one user.
+无投机解码的单用户组频率跌到了 210 MHz（低于锁频值）。锁定频率只能限制上限，无法阻止 GPU 因空闲或功耗策略降频。因此我们在单用户下不将 EAGLE3 与无投机基线做对比。
 
-We did not collect acceptance data from these runs, so we give no acceptance length here.
+这组测试没有采集接受率计数器，因此这里不给出平均接受长度。
 
-The median TPOT fell, but the gaps between the token groups grew. At 32 users, the median ITL rose from 84 ms with no speculation to 133 ms at depth 3. Each step now sends several tokens at once, so the stream arrives in larger and less frequent groups.
+虽然中位 TPOT 下降了，但 token 组与组之间的间隔却变大了：32 并发下，中位 ITL 从无投机时的 84 ms 上升到了深度 3 时的 133 ms。因为现在每一步会一次性吐出多个 token，输出流变成了一批批更大但间隔更长的突发光束。
 
-## Know the limits of our result
+## 了解我们测试结果的边界 {#s-speed-up-decode-with-eagle3-know-the-limits-of-our-result}
 
-Our gain holds for random prompts and outputs of 128 tokens. Other teams found that real traffic can give less. We did not measure these effects ourselves:
+上述收益仅针对随机提示词与 128-token 输出。其他团队的评测显示真实业务流量上的收益可能会低不少（以下研究我们未亲自复测）：
 
-- The 2026 paper "SPEED-Bench: A Unified and Diverse Benchmark for Speculative Decoding", by NVIDIA researchers, found that synthetic prompts overstate the speculative throughput of real prompts. It also found that the best draft depth changes with the batch size.
-- The 2026 paper "Test-Time Speculation" studied EAGLE-3 and other drafts on MATH answers that ran toward 20,000 tokens. The acceptance length fell from about 3.7 to about 1.5 over those answers.
+- NVIDIA 研究团队 2026 年的论文《SPEED-Bench: A Unified and Diverse Benchmark for Speculative Decoding》发现，合成随机提示词往往会高估真实提示词下的投机加速比，且最佳草稿深度会随批大小变化。
+- 2026 年论文《Test-Time Speculation》在长达近 20,000 token 的 MATH 解答上研究了 EAGLE-3 等草稿模型，发现在超长回答过程中平均接受长度从约 3.7 跌到了约 1.5。
 
-So a gain on short random answers does not predict a gain on long chat answers or on reasoning traces.
+因此，短随机回答上的提速，不能直接推导出长对话或长推理链路上的提速。
 
-## Read the acceptance over a long answer
+## 观察长回答中的草稿接受率 {#s-speed-up-decode-with-eagle3-read-the-acceptance-over-a-long-answer}
 
-We measured the acceptance length against the position in the answer on 2026-10-23. We used `Qwen/Qwen3-8B-FP8` with an EAGLE3 draft and 3 speculative tokens, on the second GPU of our L4 node. Each of 8 prompts ran with thinking on, greedy, at one user, up to 4,096 tokens.
+2026-10-23，我们在 L4 节点的第二张 GPU 上测量了接受长度随回答位置的变化：使用 `Qwen/Qwen3-8B-FP8` 搭配 EAGLE3（3 个投机 token），8 条提示词在开启思考模式、贪心采样、单用户下最多生成 4,096 个 token。
 
 ```listing
-title: mean acceptance length by position in the answer
+title: 按回答分段统计的平均接受长度
 source: capture/gpu/out-l4/eagle3-acceptance-by-position.txt
 lang: text
-note: The range across prompts, with the number of prompts that reached each segment in brackets. The SGLang column comes from the same prompts on SGLang 0.5.22.
+note: 给出各提示词的区间范围，括号内为到达该长度分段的提示词数量；SGLang 列来自 SGLang 0.5.22 对同一批提示词的测试。
 ---
 segment of the output   SGLang                 vLLM
 0 to 256                2.05 to 2.64 (8)       2.14 to 2.51 (8)
@@ -84,15 +84,15 @@ segment of the output   SGLang                 vLLM
 2,048 to 4,096          2.33 and 2.48 (2)      2.35 and 2.60 (2)
 ```
 
-Up to 4,096 tokens, the acceptance length did not fall steadily. It stayed at about 2.1 to 2.8 tokens for each step on both engines. Only 2 of the 8 prompts ran past 2,048 tokens, so the last segment rests on two answers. The GPU was shared and had no clock lock, which changes the speed but not the acceptance. Our limit of 4,096 tokens came from the memory we could use on that GPU. So we did not reach the range of the paper.
+在 4,096 token 以内，接受长度并没有单调下滑，两款引擎始终维持在每步约 2.1 到 2.8 个 token。8 条里只有 2 条超过了 2,048 token，因此最后一段样本量仅有两条。这块卡是共享卡且未锁频，但时钟频率只会改变速度而不会改变接受率。4,096 的上限受限于该卡当时可用的显存，因此我们没有测到前文论文中 20,000 token 的区间。
 
-A second test on 2026-10-23 used `Qwen/Qwen3-8B` in BF16 on the first GPU of the node. It ran 8 users, with answers of up to 2,048 tokens and no ignore-eos. The median answer was 1,800 to 2,000 tokens. vLLM gave the acceptance from its counters before and after each run:
+2026-10-23，我们在该节点的第一张 GPU 上用 BF16 的 `Qwen/Qwen3-8B` 跑了第二项测试：8 并发用户，不加 ignore-eos，最大输出 2,048 token，中位回答长度为 1,800 到 2,000 token。vLLM 在每轮前后记录了接受率计数器：
 
 ```listing
-title: EAGLE3 acceptance on answers of about 2,000 tokens, 8 users
+title: 约 2,000 token 长回答下的 EAGLE3 接受情况（8 用户）
 source: capture/gpu/out-l4/eagle3-long-outputs.txt
 lang: text
-note: The table of the file. The comparison with short outputs is cut.
+note: 节选了原文件表格；与短输出的对比部分已省略。
 ---
 engine          dataset    mean acceptance length   accepted per draft position 1 / 2 / 3
 SGLang EAGLE3   GSM8K      2.68
@@ -101,50 +101,50 @@ vLLM EAGLE3     GSM8K      2.69                     0.77 / 0.54 / 0.38
 vLLM EAGLE3     ShareGPT   2.35                     0.67 / 0.42 / 0.26
 ```
 
-The first draft token was accepted 77 percent of the time on GSM8K and 67 percent on ShareGPT, and each later position less. On short 128-token answers in the same session, SGLang gave 2.69 to 2.78 on GSM8K and 2.33 to 2.43 on ShareGPT. Its long answers stayed within 0.01 of those ranges. We have no short-answer acceptance for vLLM from this session, so the vLLM rows show only the level on long answers.
+第一个草稿位置在 GSM8K 上有 77% 的概率被接受、在 ShareGPT 上有 67%，越往后接受率越低。同一会话中跑 128-token 短回答时，SGLang 在 GSM8K 上为 2.69 到 2.78，在 ShareGPT 上为 2.33 到 2.43，长回答与短回答差距在 0.01 以内。该会话没有采集 vLLM 的短回答接受率，因此表中 vLLM 行仅反映长回答水平。
 
-Read the acceptance on your own long answers before you trust a gain. The metrics at the end of this page give it.
+在正式采信任何收益前，务必先用文末的指标查看你自己的长回答接受率。
 
-## Lock the clock before you compare
+## 对比前先锁定 GPU 时钟频率 {#s-speed-up-decode-with-eagle3-lock-the-clock-before-you-compare}
 
-Our first EAGLE3 runs had no clock lock. At one user, the run with no speculation ran at 210 MHz, and the EAGLE3 run at about 1,400 MHz. A gap that large hides the effect of speculation, so we set those runs aside.
+我们最初跑 EAGLE3 时没有锁频：单用户下无投机基线跑在 210 MHz，而 EAGLE3 跑在约 1,400 MHz。这么大的频率差会彻底掩盖投机解码本身的真实效果，因此我们作废了那批数据。
 
-Before you compare speculative decoding with no speculation, lock the clock or record it for each run. Compare two runs only at the same clock. The lock needs root:
+对比开启与关闭投机解码时，务必先锁定 GPU 频率，或在每次运行期间全程记录频率，只在相同时钟频率下比较两组结果。锁频需要 root 权限：
 
 ```bash
 sudo nvidia-smi -lgc 900,900
 sudo nvidia-smi -rgc
 ```
 
-The first command locks the SM clock at 900 MHz, and the second releases the lock after the runs.
+第一条命令将 SM 时钟锁定在 900 MHz，第二条命令在测试完成后解除锁定。
 
-## Choose the depth
+## 选择草稿深度 {#s-speed-up-decode-with-eagle3-choose-the-depth}
 
-- For Qwen3-8B with this draft, start with a depth of 3. On our L4 it gave the best output at 32 users and tied at one user.
-- For a busy server, sweep the depth on your own model. On our L4, depth 5 lost output at 32 users.
-- If your load changes a lot through the day, vLLM can set the depth by batch size with `num_speculative_tokens_per_batch_size`. We did not test it.
+- 对于 Qwen3-8B 配这款草稿模型，建议从深度 3 起步；在我们的 L4 上它在 32 并发下输出最高，在单用户下也与深度 5 打平。
+- 面向高并发繁忙服务器时，请在自己的模型上扫描不同深度；在我们的 L4 上，32 并发时深度 5 反而掉了吞吐。
+- 如果一天之内并发波动剧烈，vLLM 支持用 `num_speculative_tokens_per_batch_size` 按批大小动态调整深度。我们尚未测试该特性。
 
-## Check the gain on your prompts
+## 用你自己的提示词验证收益 {#s-speed-up-decode-with-eagle3-check-the-gain-on-your-prompts}
 
-Run a sample of your own traffic with and without the config. Keep your real output lengths, and do not use `--ignore-eos`. Compare these numbers:
+抽取一份真实业务流量，分别在开启与关闭该配置下各跑一遍。保留真实输出长度，切勿使用 `--ignore-eos`，然后对比以下四项：
 
-1. The acceptance rate, from the two counters below.
-2. The median TPOT and the output throughput.
-3. The P99 ITL and the P99 TTFT, because a gain in the median can hide a loss in the tail.
-4. The acceptance rate of your longest answers alone, if your answers run to thousands of tokens.
+1. 通过下方两个计数器算出的接受率。
+2. 中位 TPOT 与总输出吞吐量。
+3. P99 ITL 与 P99 TTFT，因为中位数变快有时会掩盖长尾变差。
+4. 如果你的回答常达数千 token，单独统计最长回答的接受率。
 
-Read the two counters from `/metrics`:
+从 `/metrics` 读取这两个计数器：
 
 ```bash
 curl -s http://localhost:8000/metrics | grep -E "spec_decode_num_(draft|accepted)_tokens"
 ```
 
-Divide the accepted tokens by the draft tokens. vLLM also writes a `SpecDecoding metrics` line to the log, with the mean acceptance length.
+用被接受的 token 数除以草稿预测的总 token 数即可。vLLM 也会在日志里定期打印一行 `SpecDecoding metrics`，其中直接包含平均接受长度。
 
 ```takeaways
-- Use a draft trained for your target model, and start with a depth of 3.
-- Measure the acceptance rate and the P99 latency on your own traffic.
-- Lock or record the GPU clock before you compare speculative decoding.
+- 选用针对目标模型专门训练的草稿模型，建议从深度 3 开始尝试。
+- 务必在自己的真实流量上实测接受率与 P99 延迟。
+- 对比投机解码性能前，先锁定或同步记录 GPU 时钟频率。
 ```
 
-Sources: capture/gpu/summary/l4.json (load.vllm-lock-b, load.vllm-lock-eagle3-k1, load.vllm-lock-eagle3-k3, load.vllm-lock-eagle3-k5, and the unlocked load.vllm-eagle3 and load.vllm-eagle3-k5), the vLLM source at v0.31.0 (vllm/config/speculative.py, vllm/v1/spec_decode/metrics.py), vLLM documentation at v0.31.0 (docs/features/speculative_decoding/eagle.md, docs/features/speculative_decoding/dynamic_speculative_decoding.md), SPEED-Bench: A Unified and Diverse Benchmark for Speculative Decoding (arXiv 2604.09557, 2026), Test-Time Speculation (arXiv 2605.09329, 2026), capture/gpu/out-l4/eagle3-acceptance-by-position.txt, capture/gpu/out-l4/eagle3-long-outputs.txt.
+Sources: capture/gpu/summary/l4.json (load.vllm-lock-b, load.vllm-lock-eagle3-k1, load.vllm-lock-eagle3-k3, load.vllm-lock-eagle3-k5, 以及未锁频的 load.vllm-eagle3 与 load.vllm-eagle3-k5), vLLM v0.31.0 源码 (vllm/config/speculative.py, vllm/v1/spec_decode/metrics.py), vLLM v0.31.0 官方文档 (docs/features/speculative_decoding/eagle.md, docs/features/speculative_decoding/dynamic_speculative_decoding.md), 论文 SPEED-Bench: A Unified and Diverse Benchmark for Speculative Decoding (arXiv 2604.09557, 2026), 论文 Test-Time Speculation (arXiv 2605.09329, 2026), capture/gpu/out-l4/eagle3-acceptance-by-position.txt, capture/gpu/out-l4/eagle3-long-outputs.txt.

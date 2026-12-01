@@ -1,92 +1,92 @@
-# Lab notes
+# 实验说明
 
-> The machine, the image, the seeds, and the thermal rule behind every measured number in this manual.
+> 本手册中每一项实测数据背后的硬件平台、容器镜像、随机种子与温控计时规则。
 
-This page is reference. It lists how each number in the manual was made, so you can repeat the run or judge the result.
+本页为参考文档，完整记录了手册中各项数值的产生条件，便于你复现实验或判断结论的适用范围。
 
-## Machine and image
+## 硬件与容器镜像 {#s-ref-lab-notes-machine-and-image}
 
-| Item | Value |
+| 项目 | 配置值 |
 |---|---|
-| Machine | NVIDIA DGX Spark, one GB10 GPU, 128 GB of unified memory |
-| Memory that Ray reported | 121.69 GB |
-| Image | `radixark/miles@sha256:c64fa344e3a86715f03c0a1b6a422c474e0035355591a2f6da87bf52a74c52da`, arm64 |
-| Miles in the image | main `08752a1283`, 2026-10-15 |
-| SGLang in the image | `0.5.22.dev46+g7b6993a` |
-| Model | `Qwen/Qwen3-0.6B`, unless the run name gives another size |
-| Data | GSM8K prompts with a binary math reward |
+| 实验机器 | NVIDIA DGX Spark，单颗 GB10 GPU，128 GB 统一内存 |
+| Ray 识别到的总内存 | 121.69 GB |
+| 容器镜像 | `radixark/miles@sha256:c64fa344e3a86715f03c0a1b6a422c474e0035355591a2f6da87bf52a74c52da`, arm64 |
+| 镜像内的 Miles 版本 | main `08752a1283`, 2026-10-15 |
+| 镜像内的 SGLang 版本 | `0.5.22.dev46+g7b6993a` |
+| 模型 | `Qwen/Qwen3-0.6B`（除非运行名称另有注明） |
+| 数据集 | GSM8K 提示词，配合二值数学奖励 |
 
-## Default run settings
+## 默认运行参数 {#s-ref-lab-notes-default-run-settings}
 
-Every run used these settings unless its name says otherwise:
+除非运行名称另有说明，所有实验均采用以下默认配置：
 
-| Setting | Value |
+| 设置项 | 参数值 |
 |---|---|
-| Prompts per step | 32 (`--rollout-batch-size`) |
-| Answers per prompt | 8 (`--n-samples-per-prompt`) |
-| Samples per optimizer step | 256 (`--global-batch-size`) |
-| Answer limit | 1,024 tokens |
-| Temperature | 1 |
-| Learning rate | 1e-6, constant |
-| Trainer | FSDP on one GPU, colocated with the engine |
-| Engine memory fraction | 0.4 |
-| Weight update bucket | 536870912 bytes, 512 MiB |
+| 每步提示词数 | 32 (`--rollout-batch-size`) |
+| 每条提示词回答数 | 8 (`--n-samples-per-prompt`) |
+| 每次优化器更新样本数 | 256 (`--global-batch-size`) |
+| 回答长度上限 | 1,024 词元 |
+| 采样温度 | 1 |
+| 学习率 | 1e-6，恒定 |
+| 训练器 | 单卡 FSDP，与推理引擎同卡部署 |
+| 引擎静态显存占比 | 0.4 |
+| 权重更新分桶大小 | 536870912 字节，512 MiB |
 
-## Runs
+## 实验运行清单 {#s-ref-lab-notes-runs}
 
-| Run | Steps | Seed | What changed |
+| 运行名称 | 步数 | 随机种子 | 改动项 |
 |---|---|---|---|
-| plain | 12 | default | none, before the heat guard |
-| plain-48 | 48 | default | none, before the heat guard |
-| plain-48-s2, plain-48-s3 | 48 | 2, 3 | none |
-| e6a-base | 12 | 1 | none |
-| e6b, e6c, e6d | 12 | 1 | deterministic inference on Triton, FlashInfer, and Triton again |
-| e11-topp-topk | 12 | 1 | top-p 0.95 and top-k 64 |
-| e3b, e3c, e3d | 12 | 1 | offload only the KV cache, keep the engine loaded at memory fraction 0.25, keep the trainer loaded |
-| e4-0.6b, e4-1.7b | 4 | 1 | answers cut at 256 tokens, model size |
-| e2-n4, e2-n16 | 24 | 1 | 4 and 16 answers per prompt |
-| e3e, e3f | 12 | 1 | a same-day pair at memory fraction 0.25, default offload and the engine kept loaded |
-| e2b-dapo-filter | 12 | 1 | the DAPO zero-variance filter, with batches of 48 prompts |
+| plain | 12 | 默认 | 无改动，运行于启用温控保护之前 |
+| plain-48 | 48 | 默认 | 无改动，运行于启用温控保护之前 |
+| plain-48-s2, plain-48-s3 | 48 | 2, 3 | 无改动 |
+| e6a-base | 12 | 1 | 无改动 |
+| e6b, e6c, e6d | 12 | 1 | 分别在 Triton、FlashInfer 和再次在 Triton 上开启确定性推理 |
+| e11-topp-topk | 12 | 1 | 设置 top-p 0.95 与 top-k 64 |
+| e3b, e3c, e3d | 12 | 1 | 仅卸载 KV 缓存、在显存占比 0.25 下保持引擎常驻、保持训练器常驻 |
+| e4-0.6b, e4-1.7b | 4 | 1 | 回答上限缩至 256 词元，对比不同模型规模 |
+| e2-n4, e2-n16 | 24 | 1 | 每条提示词分别生成 4 个和 16 个回答 |
+| e3e, e3f | 12 | 1 | 同日配对实验，显存占比均为 0.25，对比默认卸载与保持引擎常驻 |
+| e2b-dapo-filter | 12 | 1 | 启用 DAPO 零方差过滤器，每批 48 条提示词 |
 
-Four runs failed and are left out of every table: two true on-policy runs that stopped at start, and two Qwen3-4B runs that Ray stopped. Our run queue gave each run a time limit, and stopped the container when the limit came. The e2-n16 and e2b-dapo-filter runs had finished all their steps and were shutting down at that time. The summary marks them as partial.
+另有四次失败的运行未列入各表格中：两次严格同策略运行在启动即中止，两次 Qwen3-4B 运行被 Ray 终止。我们的任务队列为每次运行设置了超时上限并在到期后停止容器；e2-n16 与 e2b-dapo-filter 在到达时限时均已跑完全部步数、正在收尾关闭，汇总文件中将这两次标记为 partial。
 
-## The heat guard
+## 温控保护规则 {#s-ref-lab-notes-the-heat-guard}
 
-The GB10 runs hot under sustained load, so a script pauses the Miles container when the GPU reaches 84 C. It resumes the container when the GPU is at 74 C or below after at least 45 seconds, or after 120 seconds at most. On its first day the limits were 80 C and 68 C, and they changed to 84 C and 74 C that morning. When the guard stops, it resumes a paused container first, so no run stays paused.
+GB10 在持续高负载下容易发热，因此一个守护脚本会在 GPU 温度达到 84 C 时暂停 Miles 容器。当 GPU 冷却至 74 C 及以下（且至少暂停 45 秒后），或暂停满 120 秒时恢复容器。守护脚本上线的第一天曾使用 80 C 与 68 C 阈值，当天上午便调整为 84 C 与 74 C。守护脚本退出前会先恢复所有处于暂停状态的容器，确保不会有任务一直挂起。
 
-The pause log holds 1,005 pauses, each with its resume, up to 2026-10-22.
+截至 2026-10-22，暂停日志共记录了 1,005 次暂停，且每一次均有对应的恢复记录。
 
-## The timing rule
+## 计时筛选规则 {#s-ref-lab-notes-the-timing-rule}
 
-A pause adds wall-clock time to the phase it falls in. So every time in this manual comes from steps that no pause touched, with one exception. The DAPO filter run of section 3.2 had no clean step, so its rollout times take the pause time out of each step instead:
+温控暂停会把墙钟时间叠加到所在阶段上。因此，本手册中所有耗时数据都只取自未受任何暂停影响的干净步骤，仅有一处例外：第 3.2 节的 DAPO 过滤运行没有任何干净步骤，因此其 rollout 耗时改用每步总耗时减去对应暂停时长计算：
 
-- **Rollout times:** the rollout window ends at the timestamp of the rollout metrics line and lasts `perf/rollout_time`. A step counts when that window overlaps no pause.
-- **Whole-step times:** the window ends at the timestamp of the trainer metrics line and lasts `perf/step_time`. A step counts when that window overlaps no pause.
+- **Rollout 耗时：**时间窗口以 rollout 指标日志行的时间戳为终点，向前回溯 `perf/rollout_time` 时长。若该窗口与任何暂停均无重叠，则计入有效步骤。
+- **单步总耗时：**时间窗口以训练器指标日志行的时间戳为终点，向前回溯 `perf/step_time` 时长。若该窗口与任何暂停均无重叠，则计入有效步骤。
 
-The summary file stores both medians, all steps and clean steps, with the number of clean steps next to each. Under the heat guard, few whole steps escape a pause. So whole-step times in this manual come from `plain` and `plain-48`. Both ran before we added the heat guard, so no pause could touch them. `plain-48` ended at 00:11 on 2026-10-18, and the guard logged its first pause at 10:57 that day.
+汇总文件同时保存了全部步骤与干净步骤两组中位数，并在旁标注了干净步骤数。在开启温控保护后，很少有完整单步能完全避开暂停，因此本手册的整步耗时来自 `plain` 与 `plain-48`——这两次都跑在加入温控保护之前，不可能受到暂停干扰。`plain-48` 于 2026-10-18 00:11 结束，而温控保护在当天 10:57 才记录下第一次暂停。
 
-## Check the stored outputs
+## 离线核验已保存的输出 {#s-ref-lab-notes-check-the-stored-outputs}
 
-The capture kit checks the stored outputs without a GPU. It replays the watchdog rule on the stored error times of the 16-answer run. It also marks the pauses again from the pause log, and it computes every median again from the stored steps. The raw run logs stay on the GB10. With those logs, the kit can also build the summary again and compare it with the stored one.
+采集套件无需 GPU 即可核验已保存的输出：它会在 16 回答运行的已保存报错时间序列上重放看门狗规则，也会根据暂停日志重新标记所有暂停，并基于已保存的步骤记录重新计算全部中位数。原始完整运行日志留在 GB10 本机上；只要拿到原始日志，套件还可以重新生成汇总文件并与仓库中保存的版本比对一致。
 
-## Compare the same steps
+## 在相同步号上对比 {#s-ref-lab-notes-compare-the-same-steps}
 
-A median over clean steps can still mislead. The default setting gave a 47.5 s rollout in `plain-48` and 59.1 s in the 6 clean steps of `e6a-base`. On the same 6 step numbers, `plain-48` took 60.9 s. The rollout time follows the answer length, so compare times on the same step numbers.
+即使只看干净步骤的中位数，仍可能产生误导。默认配置在 `plain-48` 上的 rollout 中位数是 47.5 s，而在 `e6a-base` 的 6 个干净步骤上是 59.1 s；但在相同的这 6 个步号上，`plain-48` 实际耗时为 60.9 s。由于 rollout 耗时直接随回答长度变化，因此必须对齐到相同步号再做对比。
 
-## Results from one run
+## 仅基于单次运行的结论 {#s-ref-lab-notes-results-from-one-run}
 
-These numbers rest on one run, and each page that uses them says so:
+以下数据均仅来自单次运行，引用它们的章节也都明确标明了这一点：
 
-- The rollout time with the engine kept loaded, in section 2.2. A same-day pair gave 1 to 3 percent on one seed.
-- The cost of deterministic inference, in section 4.5.
-- The group sizes of 4 and 16 answers, in section 3.1.
-- The reward and the rollout cost of the DAPO filter, in section 3.2. Its rollout times take the pause time out, because no step was clean.
+- 第 2.2 节中保持引擎常驻内存的 rollout 耗时：同日单随机种子配对实验显示差异为 1% 至 3%。
+- 第 4.5 节中确定性推理的耗时代价。
+- 第 3.1 节中每条提示词生成 4 个和 16 个回答的分组规模对比。
+- 第 3.2 节中 DAPO 过滤器的奖励与 rollout 开销；由于没有干净步骤，其 rollout 耗时采用扣除暂停时长的方式计算。
 
 
-## Why the first offload pair does not hold
+## 为什么第一组卸载对照实验结论不成立 {#s-ref-lab-notes-why-the-first-offload-pair-does-not-hold}
 
-Our first pair compared `e6a-base` with `e3c`. It showed a clean rollout median of 59.1 s for the default and 52.0 s with the engine kept loaded, a gain of 12 percent. The two runs also used different engine memory fractions, 0.4 and 0.25, and their clean steps were different steps.
+我们最初的那组对比把 `e6a-base` 与 `e3c` 放在一起比较，结果显示默认卸载的干净 rollout 中位数为 59.1 s，而保持引擎常驻为 52.0 s，看似快了 12%。但这两次运行不仅改变了卸载设置，还同时使用了不同的引擎显存占比（0.4 与 0.25），而且各自的干净步骤对应的步号也不同。
 
-Step 10 was clean in both runs. The engine kept loaded took 46.7 s with answers of 599 tokens. The default took 56.3 s with answers of 695 tokens. The rollout time follows the answer length, so the shorter answers explain most of that gap. The same-day pair `e3e` and `e3f` then changed only the offload setting, and gave 1 to 3 percent.
+第 10 步在两次运行中都是干净步骤：保持引擎常驻耗时 46.7 s，对应回答长度 599 词元；默认卸载耗时 56.3 s，对应回答长度 695 词元。因为 rollout 耗时随回答长度线性变化，更短的回答本身就解释了大部分差距。随后仅改动卸载设置的同日配对实验 `e3e` 与 `e3f` 显示，真实差异只有 1% 至 3%。
 
-Sources: capture/gpu/heat-guard.sh; capture/run.py; capture/gpu/watchdog_replay.py; capture/gpu/out-gb10/image-identity.txt; capture/gpu/miles_grpo.py; capture/gpu/summarize_miles.py; capture/gpu/summary/miles-gb10-lab.json; capture/gpu/out-gb10/thermostat.log; capture/gpu/out-gb10/unpaused-timing.txt; capture/gpu/out-gb10/ray-oom-4b.log.
+Sources: 本节参考 capture/gpu/heat-guard.sh；capture/run.py；capture/gpu/watchdog_replay.py；capture/gpu/out-gb10/image-identity.txt；capture/gpu/miles_grpo.py；capture/gpu/summarize_miles.py；capture/gpu/summary/miles-gb10-lab.json；capture/gpu/out-gb10/thermostat.log；capture/gpu/out-gb10/unpaused-timing.txt；capture/gpu/out-gb10/ray-oom-4b.log。

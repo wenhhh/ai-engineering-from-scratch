@@ -1,21 +1,21 @@
-# Index of figures
+# 插图索引
 
-> Every figure of this manual, in order, by the one claim it makes.
+> 按顺序列出本手册每一幅插图，以及它各自阐明的核心结论。
 
-Each row links to its figure. Measured numbers in a figure come from [our runs on the GPUs](manuals/vllm-101/capture/gpu), and each section links the files it uses. The colours follow the palette of the front matter:
+每一行都可直接跳转至对应插图。图中的实测数据均来自[我们在 GPU 上的运行记录](manuals/vllm-101/capture/gpu)，各个章节也链接了其引用的原始文件。全书配图色彩遵循卷首说明的统一配色规范：
 
-- blue is the vLLM server: the API server process and the engine core
-- violet is the model and its forward pass: kernels, attention backends, CUDA graphs
-- green is the KV cache: blocks, the block pool, cached prefixes
-- plum is model compute: prefill and decode steps
-- olive is the client and the network: HTTP, the OpenAI API, the benchmark client
-- indigo is streams and messages between processes, and streamed tokens
-- amber is lifecycle: request states and scheduler steps
-- teal is durable state: weights on disk, host memory, offloaded KV
-- rose is failure: out of memory, preemption, aborts, crashes
-- grey is outside vLLM: the operating system, other programs, the GPU driver
+- 蓝色（blue）代表 vLLM 服务器：API 服务器进程与引擎核心
+- 紫色（violet）代表模型与前向传播：计算内核、注意力后端、CUDA graph
+- 绿色（green）代表 KV 缓存：KV 块、块池、已缓存的前缀
+- 梅红色（plum）代表模型计算：预填充与解码步
+- 橄榄绿（olive）代表客户端与网络：HTTP、OpenAI API、压测客户端
+- 靛蓝色（indigo）代表进程间的流与消息，以及流式输出的词元
+- 琥珀色（amber）代表生命周期：请求状态与调度步
+- 蓝绿色（teal）代表持久化状态：磁盘权重、主机内存、卸载的 KV 缓存
+- 玫瑰红（rose）代表故障：显存溢出、抢占、请求中止与崩溃
+- 灰色（grey）代表 vLLM 外部组件：操作系统、其他程序、GPU 驱动
 
 ```figure-index
 ```
 
-Sources: the figure blocks of front.md and of every file under sections/; manual.json (palette)
+Sources: front.md 与 sections/ 下全部文件中的插图块；manual.json（palette 配色）。

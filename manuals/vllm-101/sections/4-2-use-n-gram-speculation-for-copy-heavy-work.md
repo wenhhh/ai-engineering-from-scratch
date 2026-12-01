@@ -1,79 +1,79 @@
-# Use n-gram speculation for copy-heavy work
+# 为复制密集型任务启用 n-gram 投机解码
 
-> N-gram speculation needs no draft model and pays when the answer copies the prompt, and it turns off async scheduling.
+> n-gram 投机解码不需要额外草稿模型，在回答大量复述提示词的场景下收益明显，但它会悄然关闭异步调度。
 
-Your users ask for edits of documents they send. When you finish this section, you can decide when n-gram speculation beats a draft model.
+你的用户经常让模型修改他们发来的文档。学完本节后，你将能够判断何时 n-gram 投机解码会胜过独立草稿模型。
 
-**Our result:** on our L4, n-gram cut the time per token from 242 to 77 ms for one user, on random prompts with 128-token outputs.
+**我们的实测结果：** 在 L4 上，针对 512 输入、128 输出的随机提示词，单用户时 n-gram 将每 token 平均耗时从 242 ms 降到了 77 ms。
 
-## Turn it on
+## 开启 n-gram 投机解码 {#s-use-n-gram-speculation-for-copy-heavy-work-turn-it-on}
 
-N-gram speculation guesses the next tokens from text that the request already holds. It takes the last few tokens of the output and finds the same tokens earlier in the request. Then it proposes the tokens that came after them. The target model then checks the guesses in one pass, as [the speculative decoding page](#s-how-speculative-decoding-checks-drafts) explains.
+n-gram 投机解码直接从当前请求已有的文本里猜接下来的 token。它拿输出末尾的几个 token 去请求前面的文本里匹配相同片段，然后把当年紧跟在后面的 token 提议为候选猜测；目标模型随后在一次前向传播中集中校验这些猜测，具体原理见[投机解码验证原理页](#s-how-speculative-decoding-checks-drafts)。
 
-It needs no draft model, so it uses no extra GPU memory for weights. Start the server with a speculative config:
+因为它不需要加载草稿模型，所以不会占用任何额外显存来存草稿权重。启动时只需传入投机配置：
 
 ```bash
 vllm serve Qwen/Qwen3-8B \
   --speculative-config '{"method": "ngram", "num_speculative_tokens": 3, "prompt_lookup_max": 4}'
 ```
 
-`num_speculative_tokens` is the number of guesses in each step. `prompt_lookup_max` is the longest run of tokens that the proposer tries to match. Our runs used these two values.
+`num_speculative_tokens` 是每步猜测的 token 数；`prompt_lookup_max` 则是提议器尝试匹配的最长连续 token 窗口。我们的测试统一采用了这两个参数值。
 
-## Know when it pays
+## 了解什么场景下划算 {#s-use-n-gram-speculation-for-copy-heavy-work-know-when-it-pays}
 
-The proposer can only guess text that already appears in the request. Work that copies the prompt gives it many matches:
+提议器只能猜出请求文本中已经出现过的内容，因此大量照抄或改写输入的任务命中率最高：
 
-- an edit of a document that the user sends
-- a summary that quotes the source
-- a code change that keeps most lines
-- extraction of fields from a long input
+- 修改用户发来的现成文档
+- 大段引用原文的摘要提取
+- 保留大部分原行不动的代码重构
+- 从长输入中抽取原始字段
 
-Open chat copies little. For that work, most guesses fail, and each step writes one token, as it would without speculation.
+开放式闲聊几乎不怎么照搬上文；在这类任务上绝大多数猜测都会落空，每步照样只吐出一个 token，甚至还白费了校验开销。
 
-## See what our run shows
+## 查看我们的实测结果 {#s-use-n-gram-speculation-for-copy-heavy-work-see-what-our-run-shows}
 
-**We measured** the time per token with and without n-gram speculation in [the shared-GPU session](#l4-sessions) of our L4 node, with `Qwen/Qwen3-8B`, on 2026-10-22. That GPU held a pool of 2,928 tokens, so we tested 1 and 4 users with two seeds each. The prompts came from the random dataset of the benchmark tool, with 512 tokens in and 128 tokens out.
+**我们实测了**开启与关闭 n-gram 投机解码时每 token 耗时的对比，测试于 2026-10-22 在 L4 节点的[共享 GPU 会话](#l4-sessions)中使用 `Qwen/Qwen3-8B` 完成。该卡分配了 2,928 个 token 的缓冲池，因此我们测试了 1 并发与 4 并发，每组两个随机种子，提示词来自压测工具的随机数据集（512 输入 token、128 输出 token）。
 
 ```figure
 id: fig-4-2
 kind: chart
-title: the time per token with n-gram speculation
-claim: On our L4, n-gram speculation cut the median time per token to about a third for one user and to 37 percent for four users.
-caption: Each bar is the median of two runs. Lower is faster. From capture/gpu/summary/l4-gpu1.json.
+title: n-gram 投机解码下的单 token 耗时
+claim: 在我们的 L4 上，n-gram 投机解码把单用户的中位单 token 耗时砍到了约三分之一，4 并发下则降到了原来的 37%。
+caption: 每根柱子为两次运行的中位值，数值越低代表越快。来自 capture/gpu/summary/l4-gpu1.json。
 ```
 
-| Users, L4 shared-GPU session | Median TPOT, none / n-gram | Output tok/s, none / n-gram | P99 ITL, none / n-gram | Median SM clock, none / n-gram |
+| 并发用户数（L4 共享 GPU 会话） | 中位 TPOT（无投机 / n-gram） | 输出 tok/s（无投机 / n-gram） | P99 ITL（无投机 / n-gram） | 中位 SM 时钟频率（无投机 / n-gram） |
 |---|---|---|---|---|
 | 1 | 241.7 / 76.6 ms | 3.98 / 7.39 | 274 / 284 ms | 375 / 413 MHz |
 | 4 | 272.6 / 101.3 ms | 13.02 / 19.22 | 290 / 1,691 ms | 428 / 443 MHz |
 
-The GPU ran at 375 to 443 MHz, far below its full clock, because the GPU is shared and throttled. The times are slow for that reason. Read the ratio between the two columns, not the absolute times. The n-gram runs had a clock about 10 percent higher, which is small next to the threefold gain.
+因为该卡被共享且处于温控/功耗降频状态，测试时仅运行在 375 到 443 MHz（远低于满频），所以绝对耗时很慢。请看两列之间的相对比值，不要看绝对时间。n-gram 组的时钟频率高了约 10%，但相比三倍的速度提升来说微不足道。
 
-At one user, output rose by 86 percent. At four users it rose by 48 percent, and the worst token gap grew from 290 to 1,691 ms. We did not trace the cause of that gap.
+单用户下输出吞吐提升了 86%；4 并发下吞吐提升了 48%，但最差 token 间隔（P99 ITL）却从 290 ms 暴增到 1,691 ms。我们没有继续追踪这个长尾卡顿的根因。
 
-We did not record the acceptance counters, so we cannot say how many guesses matched. Treat our gain as a result for random prompts and 128-token outputs only. On your own prompts, the gain depends on how much the output copies the input.
+这轮测试未记录接受率计数器，因此无法给出究竟命中了多少猜测。请把这里的增益仅视为 128-token 随机提示词测试下的结果；在你自己的提示词上能快多少，完全取决于输出多大程度上复用了输入文本。
 
-Another team reports the same limit, and we did not measure it ourselves. The paper "Speculative Decoding: Performance or Illusion?", posted at the end of 2025, studied speculation in vLLM. It found that the acceptance length changes a lot between requests and between datasets. Our own run also shows that a lower median can hide a worse tail. At four users the median time per token fell, and the P99 ITL rose.
+其他团队也报告了同样的局限（我们未亲自复测）：2025 年底发布的论文《Speculative Decoding: Performance or Illusion?》研究了 vLLM 中的投机解码，发现不同请求、不同数据集之间的接受长度波动极剧烈。我们自己的测试也印证了中位数降低有时会掩盖长尾恶化——4 并发时中位单 token 耗时确实下降了，但 P99 ITL 却大幅上升。
 
-## Know what it costs
+## 了解它的代价 {#s-use-n-gram-speculation-for-copy-heavy-work-know-what-it-costs}
 
-- N-gram speculation turns off async scheduling, with only a warning in the log. [The async scheduling page](#s-leave-async-scheduling-on) lists the methods that do this.
-- It runs on the older model runner, not on Model Runner V2.
+- n-gram 投机解码会自动关闭异步调度，且只在日志里打一条警告。哪些方法会触发同样行为见[保持异步调度开启](#s-leave-async-scheduling-on)。
+- 它运行在旧版模型运行器上，而不会运行在 Model Runner V2 上。
 
-## Check the gain on your prompts
+## 用你自己的提示词验证收益 {#s-use-n-gram-speculation-for-copy-heavy-work-check-the-gain-on-your-prompts}
 
-Run a sample of your own traffic with and without the config. Keep your real output lengths, and do not use `--ignore-eos`. Compare the median TPOT, the P99 ITL, and the P99 TTFT, not only the median. Then read two counters from `/metrics`:
+拿一份自己的真实流量样本，在开启与关闭该配置下各跑一遍。保持真实输出长度，不要开启 `--ignore-eos`。同时比对中位 TPOT、P99 ITL 与 P99 TTFT，不能只看中位数。然后从 `/metrics` 读取两个计数器：
 
 ```bash
 curl -s http://localhost:8000/metrics | grep -E "spec_decode_num_(draft|accepted)_tokens"
 ```
 
-Divide the accepted tokens by the draft tokens. A high share means that your output copies the prompt and the method pays. A low share means that a draft model such as EAGLE3 is the better test.
+用被接受的 token 数除以草稿猜测的总 token 数。如果比例很高，说明输出大量复用了提示词，n-gram 很划算；如果比例很低，改试 EAGLE3 这类独立草稿模型会更合适。
 
 ```takeaways
-- Try n-gram speculation for edits, quotes, code changes, and extraction.
-- Measure the acceptance rate and the P99 ITL on your own prompts.
-- Read the log for the warning that async scheduling is off.
+- 在文档编辑、原文引用、代码修改和信息抽取等场景下尝试 n-gram 投机解码。
+- 用你自己的真实提示词实测接受率与 P99 ITL。
+- 留意启动日志中异步调度已被关闭的警告。
 ```
 
-Sources: capture/gpu/summary/l4-gpu1.json (load.vllm-fast-b, load.vllm-ngram), the vLLM source at v0.31.0 (vllm/config/vllm.py, vllm/v1/spec_decode/), vLLM documentation at v0.31.0 (docs/features/speculative_decoding), Speculative Decoding: Performance or Illusion? (arXiv 2601.11580).
+Sources: capture/gpu/summary/l4-gpu1.json (load.vllm-fast-b, load.vllm-ngram), vLLM v0.31.0 源码 (vllm/config/vllm.py, vllm/v1/spec_decode/), vLLM v0.31.0 官方文档 (docs/features/speculative_decoding), 论文 Speculative Decoding: Performance or Illusion? (arXiv 2601.11580).

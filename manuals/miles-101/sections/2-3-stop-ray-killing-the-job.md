@@ -1,22 +1,22 @@
-# Stop Ray from killing the job on unified memory
+# 在统一内存上防止 Ray 终止任务
 
-> On a GB10, the GPU allocations and the host share one memory, so a Ray memory kill there means the machine really was close to full.
+> 在 GB10 上，GPU 内存分配与主机共享同一内存池，因此 Ray 的内存终止报错意味着机器确实已接近耗尽。
 
-Our Qwen3-4B run finished its first rollout, then stopped in the training phase of that step, 15 minutes after start. The log holds no CUDA out-of-memory error. Ray had stopped the trainer because the node was nearly full.
+我们的 Qwen3-4B 运行完成了第一次 rollout，但在启动 15 分钟后的该步训练阶段被停止。日志里没有 CUDA 内存不足（out-of-memory）错误，而是 Ray 因为节点内存快满了直接杀掉了训练器。
 
-When you finish this section, you can recognize a Ray memory kill and lower the memory that the run needs.
+学完本节后，你能识别 Ray 的内存终止信号，并降低任务所需的内存占用。
 
-**Our result:** Ray stopped our 4B trainer twice, with the node at 115.86 and then 119.18 of 121.69 GB. Both stops were real memory pressure.
+**实测结果：**Ray 两次终止了我们的 4B 训练器，触发时节点已用内存分别为 115.86 GB 和 119.18 GB（总可用 121.69 GB）。两次停止均源于真实的内存压力。
 
-## Read the kill message
+## 解读终止日志 {#s-stop-ray-killing-the-job-read-the-kill-message}
 
-Search the log for `OutOfMemoryError` before you change anything. A Ray memory kill names the node, not a GPU:
+在修改任何参数之前，先在日志中搜索 `OutOfMemoryError`。Ray 的内存终止报错指向的是整个节点，而不是某张 GPU：
 
 ```listing
-title: Ray stops the trainer of a Qwen3-4B run
+title: Ray 终止 Qwen3-4B 任务的训练器
 source: capture/gpu/out-gb10/ray-oom-4b.log
 lang: text
-note: The first line gives the share of node memory in use. The table lists the largest processes. The last line names the two settings that control the kill.
+note: 第一行给出节点当前内存使用率，表格列出占用最多的进程，最后一行说明控制终止行为的两个环境变量。
 ---
 (TrainerController pid=2656) ray.exceptions.OutOfMemoryError: 1 worker(s) were killed due to the node running low on memory. Memory on the node (IP: 172.17.0.3, ID: 08904870a17c5413c623abfc21db2e7fcfdc39d5be90e997b2391f37) was 115.86GB / 121.69GB (0.952127)
 (TrainerController pid=2656) Top 10 memory users: PID	MEM(GB)	COMMAND
@@ -26,38 +26,38 @@ note: The first line gives the share of node memory in use. The table lists the 
 To adjust the kill threshold, set the environment variable `RAY_memory_usage_threshold` when starting Ray. To disable worker killing, set the environment variable `RAY_memory_monitor_refresh_ms` to zero.
 ```
 
-The node held 115.86 GB of 121.69 GB, which is 95.2 percent. The trainer process alone held 36.77 GB. The rest of the used memory was not in the process list.
+此时节点已占用 121.69 GB 中的 115.86 GB，即 95.2%。其中训练器进程本身占了 36.77 GB，其余已用内存并未出现在进程列表里。
 
-## Why this happens on a GB10
+## 为什么在 GB10 上会这样 {#s-stop-ray-killing-the-job-why-this-happens-on-a-gb10}
 
-On a GB10, the CPU and the GPU use one pool of memory. Ray reads the memory of the whole node. So the GPU allocations count in the number that Ray watches. Those are the model weights, the optimizer state, and the KV cache. That is our explanation of the memory that the process list does not show. We did not measure the split.
+在 GB10 上，CPU 与 GPU 共用同一块内存池，而 Ray 监控的是整台节点的内存总量。因此 GPU 侧分配的模型权重、优化器状态和 KV 缓存都会计入 Ray 看到的数字。这就是进程列表未统计出来的那部分内存的去向——我们没有单独测量各部分的拆分占比。
 
-That number is real. When it reaches 100 percent, the machine has no memory left for anyone. So a Ray kill at 95 percent is a warning that the run does not fit, and not a false alarm.
+这个数字是真实的。一旦涨到 100%，机器上所有进程都会无内存可用。因此 Ray 在 95% 时杀掉任务是在提醒任务装不下，并非误报。
 
 ```figure
 id: fig-2-3
 kind: layers
-title: Ray reads one memory for the whole GB10
-claim: On a GB10, Ray reads one memory for the whole node, so its kill means the machine is close to full.
-caption: The memory Ray read when it stopped the first 4B run, drawn as one bar.
+title: Ray 监控整台 GB10 的同一块内存
+claim: 在 GB10 上，Ray 监控整个节点的单一内存池，因此触发终止说明机器已接近满载。
+caption: 以单一柱形展示 Ray 在首次终止 4B 运行时读取到的节点内存占用。
 ```
 
-## Lower the memory the run needs
+## 降低任务所需的内存 {#s-stop-ray-killing-the-job-lower-the-memory-the-run-needs}
 
-Change the run, not the watcher:
+要调整的是任务本身，而不是监控器：
 
-1. Use a smaller model. On our GB10, only a smaller model got past the kill.
-2. Lower the work per step. Use fewer prompts, fewer answers per prompt, or shorter answers. We did not test this on 4B.
-3. Lower the engine memory. `--sglang-mem-fraction-static` sets the share of GPU memory that the rollout engine takes. In our 4B test, 0.2 in place of 0.4 did not prevent the kill.
+1. 改用更小的模型。在我们的 GB10 上，只有换用更小的模型才跨过了这一关。
+2. 减少每步的工作量：减少提示词数、减少每个提示词的回答数，或缩短回答长度。我们未在 4B 模型上验证此项。
+3. 降低引擎内存占比。`--sglang-mem-fraction-static` 用于设置 rollout 引擎占用的 GPU 内存比例。不过在我们的 4B 测试中，将该值从 0.4 降到 0.2 并没能阻止任务被终止。
 
-The log also names `RAY_memory_usage_threshold`. Do not raise it on unified memory. A higher threshold lets the node get closer to full. If the node does run out, the operating system can stop any process on the machine, and that stop leaves no Ray message to read.
+报错日志还提到了 `RAY_memory_usage_threshold`。在统一内存机器上不要调高它：提高阈值只会让节点更接近彻底耗尽；一旦真正耗尽，操作系统可能会随机杀掉机器上的任何进程，而且不会留下可供排查的 Ray 报错。
 
-We ran the same Qwen3-4B job again with `--sglang-mem-fraction-static 0.2` and the default Ray threshold. Ray stopped it again, at 119.18 GB. The trainer process held 36.75 GB, almost the same as in the first run, so the smaller engine share did not make room. [Section 2.1](#s-pick-a-model-size) shows how to choose a model size that fits.
+我们用 `--sglang-mem-fraction-static 0.2` 和默认 Ray 阈值再次运行了同一 Qwen3-4B 任务，Ray 依然在节点内存达到 119.18 GB 时终止了它。训练器进程占用了 36.75 GB，与第一次几乎相同，说明缩小引擎比例并未腾出足够空间。[第 2.1 节](#s-pick-a-model-size)说明了如何选择能装下的模型尺寸。
 
 ```takeaways
-- Read the Ray OutOfMemoryError line before you change anything.
-- On unified memory, treat a Ray memory kill as a real shortage.
-- Use a smaller model or less work per step, and leave the Ray threshold at its default.
+- 在改动任何配置前，先完整查看 Ray 的 OutOfMemoryError 报错行。
+- 在统一内存机器上，应把 Ray 内存终止视为真实的资源不足信号。
+- 改用更小的模型或减少单步工作量，保持 Ray 阈值使用默认值。
 ```
 
-Sources: capture/gpu/out-gb10/ray-oom-4b.log; capture/gpu/out-gb10/ray-oom-4b-timing.txt; capture/gpu/out-gb10/ray-oom-4b-lowmem.log; capture/gpu/summary/miles-gb10-lab.json (excluded.e4-4b); Ray memory monitor message in the e4-4b run log.
+Sources: capture/gpu/out-gb10/ray-oom-4b.log; capture/gpu/out-gb10/ray-oom-4b-timing.txt; capture/gpu/out-gb10/ray-oom-4b-lowmem.log; capture/gpu/summary/miles-gb10-lab.json (excluded.e4-4b); e4-4b 运行日志中的 Ray 内存监控提示。

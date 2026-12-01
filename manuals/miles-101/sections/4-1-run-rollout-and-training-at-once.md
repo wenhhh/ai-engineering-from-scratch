@@ -1,60 +1,60 @@
-# Run rollout and training at the same time
+# 同时运行 Rollout 与训练
 
-> Async training lets rollout run during training, but on one GPU the two phases still wait for each other.
+> 异步训练允许在训练的同时进行 rollout，但在单块 GPU 上，这两个阶段依然只能互相等待。
 
-In a normal Miles step, rollout runs, then training runs, then rollout runs again. On many GPUs, the rollout GPUs wait while the trainer works, and the trainer waits while the rollout GPUs work. Async training removes part of that wait, and pays for it with samples from older weights.
+在常规 Miles 步骤中，先跑 rollout、再跑训练、然后再跑下一轮 rollout。在多卡环境下，训练器工作时 rollout GPU 在空等，rollout 时训练器 GPU 也在空等。异步训练能消除其中一部分等待时间，代价是训练样本会来自较旧的权重版本。
 
-When you finish this section, you can decide if async training helps your layout, and which settings control the cost.
+学完本节后，你可以判断异步训练是否适合你的硬件拓扑，并知道用哪些参数控制陈旧样本的代价。
 
-We have not run async training on our GB10. This page comes from the Miles source and documentation.
+我们未在 GB10 上实跑异步训练，本页内容整理自 Miles 源码与官方文档。
 
-## Two async modes
+## 两种异步模式 {#s-run-rollout-and-training-at-once-two-async-modes}
 
-Both modes start from `train_async.py` instead of `train.py`:
+两种模式均通过 `train_async.py`（而非 `train.py`）启动：
 
-| Mode | How to start it | What overlaps |
+| 模式 | 启动方式 | 并行重叠的部分 |
 |---|---|---|
-| One step ahead | `train_async.py` | the rollout of the next step runs while the current step trains |
-| Fully async | `train_async.py --fully-async` | a worker keeps generation going, and the trainer takes groups from a buffer |
+| 单步超前（One step ahead） | `train_async.py` | 当前步在训练时，下一步的 rollout 同步生成 |
+| 全异步（Fully async） | `train_async.py --fully-async` | 后台工作进程持续生成样本，训练器从缓冲区取走已完成的分组 |
 
-In the first mode, with the default update interval, every sample is at most one weight version old. In the fully async mode, the age of a sample depends on how fast the trainer drains the buffer.
+在第一种模式下，按默认更新间隔，每条样本最多只落后当前权重一个版本；在全异步模式下，样本的陈旧程度取决于训练器消耗缓冲区的速度。
 
-## What async gives on one GPU
+## 异步模式在单块 GPU 上的表现 {#s-run-rollout-and-training-at-once-what-async-gives-on-one-gpu}
 
-With `--colocate`, the trainer and the engine share the GPU. Miles allows colocation only with `--fully-async`, so the one-step-ahead mode needs separate GPUs. The fully async mode can run on one GPU with `--colocate`, but only with the Megatron trainer, not the FSDP trainer of this manual. Generation also stops for the whole training window, so the two phases still take turns.
+使用 `--colocate` 时，训练器与引擎共享同一块 GPU。Miles 仅允许 `--fully-async` 与同卡部署配合使用，因此单步超前模式必须使用分离的 GPU。全异步模式虽然可以在单块 GPU 上加 `--colocate` 跑起来，但也只支持 Megatron 训练器，不支持本手册使用的 FSDP 训练器；而且在整个训练窗口期间生成仍会暂停，两个阶段依然得轮流执行。
 
-So on one GPU, async training does not save time. It adds the cost of older samples and gives no overlap. Use it on one GPU only to learn its settings before a larger run.
+因此在单块 GPU 上，异步训练不仅省不下时间，反而平白增加了旧权重样本的代价。在单卡上使用它，只适合在大规模多卡运行前先熟悉参数配置。
 
-## Control the age of the samples
+## 控制样本陈旧度 {#s-run-rollout-and-training-at-once-control-the-age-of-the-samples}
 
-On a layout with separate rollout GPUs, these settings decide how old a sample can get:
+当 rollout 与训练各自占用独立 GPU 时，以下参数控制样本允许落后多少个权重版本：
 
-- `--update-weights-interval` sets how many steps run between weight updates to the engine.
-- `--max-weight-staleness` drops samples that are older than this many weight versions. Unset means no limit.
-- `--async-unused-samples-handler` decides what happens to a dropped sample: `drop` or `retry`.
-- `--async-max-concurrent-samples` caps the number of samples that the engines generate at one time.
-- `--pause-generation-mode` decides what happens to running requests during a weight update: `abort`, `retract`, or `in_place`. The default is `retract`. The fully async mode refuses `abort`, and refuses `in_place` with `--colocate`.
+- `--update-weights-interval` 设置每训练多少步向引擎同步一次最新权重。
+- `--max-weight-staleness` 丢弃权重版本差距超过该阈值的样本；未设置则表示不设上限。
+- `--async-unused-samples-handler` 决定如何处理被丢弃的样本：`drop`（直接丢弃）或 `retry`（重新生成）。
+- `--async-max-concurrent-samples` 限制引擎同时生成的最大样本数。
+- `--pause-generation-mode` 决定权重更新期间正在进行的请求如何处理：`abort`、`retract` 或 `in_place`，默认值为 `retract`。全异步模式禁止使用 `abort`，并在 `--colocate` 下禁止使用 `in_place`。
 
-`--over-sampling-batch-size` has no effect under `--fully-async`.
+在 `--fully-async` 模式下，`--over-sampling-batch-size` 不再生效。
 
-## Lower the learning rate as samples get older
+## 样本越旧，学习率应越低 {#s-run-rollout-and-training-at-once-lower-the-learning-rate-as-samples-get-older}
 
-Sample age and learning rate work together. A 2026 study of async GRPO on Llama models of 1B and 3B parameters changed both. [The sources](#s-ref-sources) list it as the study of collapse in asynchronous GRPO. The largest stable learning rate fell in proportion to the number of steps between weight updates. Twice the steps allowed about half the learning rate.
+样本陈旧度与学习率密切相关。2026 年一项针对 1B 与 3B 参数 Llama 模型的异步 GRPO 研究同时变化了这两个因素（[参考来源](#s-ref-sources)中将其列为异步 GRPO 崩溃研究）。结果显示，保持训练稳定的最大学习率与两次权重更新之间的步数成反比——更新间隔翻倍，允许的最大学习率大约减半。
 
-We have not tested this. Use it as a starting rule: when you raise `--update-weights-interval` or the age limit, lower the learning rate by the same factor. Then watch the gap and the reward.
+我们尚未亲自验证该规律，但可以把它作为起步经验：每当你把 `--update-weights-interval` 或陈旧度上限提高几倍时，就把学习率按同比例下调，随后密切观察对数概率差和奖励变化。
 
-## What to watch
+## 需要关注的指标 {#s-run-rollout-and-training-at-once-what-to-watch}
 
-- The weight version of each sample. The rollout metrics report how old the samples are.
-- The share of dropped or retried samples. A high share means the engine works for nothing.
-- The gap between the trainer and the engine, as in [section 5.2](#s-check-the-first-step). Older samples add a gap that the kernels did not cause.
+- 每条样本对应的权重版本。rollout 指标会报告样本的陈旧程度。
+- 被丢弃或重试的样本占比。比例过高说明引擎做了大量无用功。
+- 训练器与引擎之间的对数概率差（见[第 5.2 节](#s-check-the-first-step)）。陈旧样本会带来并非由计算内核差异引起的额外概率差。
 
-On our single GB10, we cannot measure the overlap that async training gives, because there is no second GPU to overlap with.
+在单块 GB10 上，由于没有第二块 GPU 可供并行重叠，我们无法实测异步训练带来的加速比。
 
 ```takeaways
-- Use async training only when rollout and training run on different GPUs.
-- Set a limit on sample age, and lower the learning rate as you let samples get older.
-- On one GPU, use async mode only to learn its settings.
+- 只有在 rollout 与训练分布在不同 GPU 上时，才使用异步训练。
+- 为样本陈旧度设置上限，并随样本允许变旧而等比例调低学习率。
+- 在单块 GPU 上，只把异步模式当作调试参数配置的工具。
 ```
 
-Sources: Miles fully async documentation, train_async.py, and async rollout arguments at main 08752a12; Scaling Laws for Collapse in Asynchronous GRPO, arXiv 2607.01083.
+Sources: Miles 全异步训练文档、train_async.py 与异步 rollout 参数（main 08752a12）; Scaling Laws for Collapse in Asynchronous GRPO（arXiv 2607.01083）。

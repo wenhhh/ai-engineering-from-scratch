@@ -1,41 +1,41 @@
-# What Model Runner V2 changed
+# Model Runner V2 改变了什么
 
-> This page explains the new model runner and why async scheduling needs it.
+> 本节解释新版模型运行器的设计思路，以及为什么异步调度离不开它。
 
-At 0.31.0, vLLM has two model runners, and the one you get depends on your flags. When you finish this section, you can say which runner your server uses, and why a speculation method can change it.
+在 vLLM 0.31.0 中同时存在两代模型运行器（Model runner），实际启用哪一代取决于你的启动标志。读完本节后，你可以判断自己的服务正在运行哪一代运行器，并理解为什么某些投机解码方法会悄悄切回旧版。
 
-## What a model runner does
+## 模型运行器负责什么 {#s-what-model-runner-v2-changed-what-a-model-runner-does}
 
-The model runner lives in each GPU worker. It takes the batch that the scheduler chose, builds the input tensors, runs the forward pass, and samples the next tokens. It also loads the weights, runs the startup profile, and captures the CUDA graphs.
+模型运行器驻留在每个 GPU 工作进程内部。它接收调度器选出的批次，组装输入张量，执行前向传播并采样下一个词元；此外，它还负责加载权重、运行启动显存剖析（Profile）以及捕获 CUDA graph。
 
-The first runner of the V1 engine grew to more than 7,500 lines. The design notes of the vLLM team say that the first version had design mistakes and technical debt. The team then built Model Runner V2 from first principles. The new runner is about a third of that size.
+V1 引擎的第一代运行器膨胀到了 7,500 多行代码。vLLM 团队在设计说明中坦言，第一版存在设计失误与技术债，于是团队从第一性原理出发重写了 Model Runner V2，代码规模缩减到了原来的三分之一左右。
 
-## Two ideas
+## 两大核心设计 {#s-what-model-runner-v2-changed-two-ideas}
 
-**A fixed table of request rows.** Model Runner V2 keeps a persistent batch with one row for each `--max-num-seqs` slot, 256 on our GPUs. Each request owns one row for its whole life. A preempted request leaves its row, the same as a finished one. The runner updates only what changed in each step, instead of building the batch again.
+**固定行槽位的请求表。** Model Runner V2 维护一个持久化批处理表，为每个 `--max-num-seqs` 槽位分配固定一行（在我们的 GPU 上默认为 256 行）。每条请求在自己的整个生命周期内独占其中一行，请求被抢占时处理方式与结束时一样会释放该行。每一步中，运行器只需增量更新发生变化的行，而不必每次都重新构建整个批次。
 
-**No waits for the CPU.** The runner keeps its work on one CUDA stream and avoids points where the CPU must wait for the GPU. That lets the scheduler plan the next step while the GPU still runs the current one. The name for this is async scheduling, and it is on by default for most generate models.
+**消除 CPU 等待。** 运行器将工作约束在一条 CUDA 流上，尽量避免 CPU 必须阻塞等待 GPU 的同步点。这使得调度器能够在 GPU 仍在执行当前步的同时，提前规划下一步。这种机制称为异步调度（Async scheduling），在绝大多数生成模型上默认开启。
 
-## When you get the old runner
+## 什么时候会退回旧版运行器 {#s-what-model-runner-v2-changed-when-you-get-the-old-runner}
 
-Model Runner V2 is the default on CUDA when Triton is installed. vLLM 0.31.0 uses the old runner instead in these cases, among others:
+只要 CUDA 环境中安装了 Triton，Model Runner V2 就是默认选项。但在以下场景（以及部分其他情况）下，vLLM 0.31.0 会退回旧版运行器：
 
-- The n-gram, suffix, Medusa, or MLP speculator methods.
-- The Mamba cache mode `all`, which release 0.32 removed.
-- The stock torch.compile mode, and some parallel features such as sequence parallelism with tensor parallelism.
+- 使用 n-gram、suffix、Medusa 或 MLP 投机提议器方法。
+- 使用 Mamba 缓存模式 `all`（该模式已在 0.32 版本中移除）。
+- 使用原生 torch.compile 模式，以及部分并行特性（例如张量并行叠加序列并行）。
 
-`VLLM_USE_V2_MODEL_RUNNER=0` or `=1` pins the choice.
+通过设置 `VLLM_USE_V2_MODEL_RUNNER=0` 或 `=1` 可以强制锁定选择。
 
-This matters most for speculation. EAGLE3 keeps the new runner and async scheduling. N-gram speculation moves you to the old runner and turns async scheduling off. A comparison of the two methods is then also a comparison of two runners.
+这一点在测试投机解码时影响尤其明显：EAGLE3 会继续使用新版运行器和异步调度，而 n-gram 投机解码则会把你切回旧版运行器并关闭异步调度。此时如果直接拿两者对比，测出来的其实是两代运行器之间的差异，而不只是投机算法本身。
 
-## Where it goes next
+## 后续演进方向 {#s-what-model-runner-v2-changed-where-it-goes-next}
 
-The vLLM roadmap for the fourth quarter of 2026 lists the full removal of the old runner. Each release since 0.30 moved more features to the new one. If a flag puts you on the old runner, check the next release before you build on that combination.
+vLLM 2026 年第四季度路线图已明确计划彻底移除旧版运行器。自 0.30 起的每个版本都在把更多特性迁移到新版运行器上。如果某个标志目前会把你切到旧版运行器，在长期依赖该组合前请先关注下一版本的演进。
 
 ```takeaways
-- Model Runner V2 keeps a fixed row for each request and avoids CPU waits.
-- It is the default on CUDA, and some speculation methods move you back to the old runner.
-- Pin the runner with VLLM_USE_V2_MODEL_RUNNER when you compare two methods.
+- Model Runner V2 为每条请求保留固定槽位，并消除了 CPU 阻塞等待。
+- 它在 CUDA 上默认启用，但部分投机解码方法会退回旧版运行器。
+- 在对比两种解码方法时，使用 VLLM_USE_V2_MODEL_RUNNER 锁定运行器版本。
 ```
 
-Sources: the vLLM source at v0.31.0 (vllm/config/vllm.py, vllm/v1/worker/gpu_model_runner.py, vllm/v1/worker/gpu/model_runner.py, vllm/envs.py), vLLM documentation at v0.31.0 (docs/design/model_runner_v2.md), the vLLM roadmap for Q4 2026 (issue 61024), the release notes for v0.30.0 and v0.32.0.
+Sources: vLLM v0.31.0 源码（vllm/config/vllm.py、vllm/v1/worker/gpu_model_runner.py、vllm/v1/worker/gpu/model_runner.py、vllm/envs.py）、vLLM v0.31.0 文档（docs/design/model_runner_v2.md）、vLLM 2026 年第四季度路线图（Issue 61024）、v0.30.0 与 v0.32.0 发行说明。
