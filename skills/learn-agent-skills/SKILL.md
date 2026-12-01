@@ -89,6 +89,10 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 `prerequisites` 下按稳定的 `id` 解析每项检查。确认第 25 课已完成，且
 `tool-poisoning-and-untrusted-instructions` 为 `Confirmed`，依据是学习者能够解释为什么技能与工具元数据属于不可信输入（Untrusted Input）。如果知识预检未通过，提供路线之外的阶段 13 第 15 课作为可选复习。第 25 课变为 `Done` 且知识预检变为 `Confirmed` 之前，第 26 课必须保持 `Locked`；满足后才能改为 `Next`。不得凭假设删除前置条件或将其标为完成。
 
+## 课程屏幕（Lesson Screen）
+
+当宿主能够运行 `node` 20 或更高版本并在学习者机器上打开浏览器时，每次会话提供一次可移植技能 `lesson-screen`，并按宿主的调用形式呈现。它会以真实数值展示本课的图表与代码追踪（Code trace），并在你授课期间为本课构建一张图表。如果学习者拒绝或本地没有可用浏览器，则仅提供一次该课在 aiengineeringfromscratch.com 上的页面链接。每次回复前，使用其 `events` 命令读取屏幕点击事件。屏幕点击仅作为给你的提示信号，绝不计作测验答案、检查点证据或实验结果；每项状态变更仍由本路线的证据规则决定。
+
 ## 教授一课（Teach One Lesson）
 
 1. 将选中行设为 `In progress`。

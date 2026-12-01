@@ -1,52 +1,52 @@
 {
   "schemaVersion": 1,
   "id": "reverse-engineering",
-  "title": "Reverse Engineering",
-  "summary": "Read a compiled program you built yourself: parse the file, decode the instructions, lift them to pseudocode, record evidence, and prove a rebuild equal, then learn the field around that pipeline with its main tools.",
+  "title": "逆向工程（Reverse Engineering）",
+  "summary": "剖析你自己编译的程序：解析二进制文件格式、解码机器指令、提升（Lift）为伪代码、记录分析证据并证明重建等价，随后结合主流工具系统掌握这条流水线背后的完整领域知识。",
   "estimatedMinutes": 1945,
   "stateFile": "REVERSE-ENGINEERING-LEARNING.md",
   "prerequisites": [
     {
       "type": "knowledge",
       "required": true,
-      "title": "Python, hexadecimal, and the command line",
-      "description": "You can read Python, run a command, and convert between hexadecimal and decimal. No prior assembly or binary analysis experience is required."
+      "title": "Python、十六进制与命令行基础",
+      "description": "能够阅读 Python 代码、运行命令行工具并在十六进制与十进制之间换算。不要求具备汇编或二进制分析经验。"
     },
     {
       "type": "software",
       "required": true,
-      "title": "Python 3.10 or later",
-      "description": "Every reader, decoder, lifter, and ledger in the path uses the Python standard library only. The compiled fixtures are in the repository."
+      "title": "Python 3.10 或更高版本",
+      "description": "本路径中的所有解析器、解码器、提升器（Lifter）和证据账本均仅使用 Python 标准库。编译好的测试夹具已包含在仓库中。"
     },
     {
       "type": "software",
       "required": false,
-      "title": "clang for rebuilding fixtures and Lesson 36",
-      "description": "clang rebuilds the fixtures from source and compiles the Lesson 36 differential driver. Without it, Lesson 36 reads the committed objects and reports its behaviour claims as unknown."
+      "title": "clang（用于重新构建夹具和第 36 课）",
+      "description": "clang 用于从源码重新编译夹具并构建第 36 课的差分测试驱动。若缺少 clang，第 36 课将只读取已提交的目标文件，并将其行为结论标注为 unknown。"
     },
     {
       "id": "own-binaries-only",
       "type": "knowledge",
       "required": true,
-      "title": "Analyze only programs you built or are authorized to analyze",
-      "description": "Before Lesson 32's lab, confirm that every target is a program you wrote and compiled, or one with written authorization. Lesson 32 opens with the law and the authorization rules."
+      "title": "仅分析你自己构建或获得授权的程序",
+      "description": "在开始第 32 课实验之前，确认所有分析目标均为你自己编写并编译的程序，或已取得书面授权的目标。第 32 课开篇即会讲授相关法律与授权规范。"
     }
   ],
   "invocation": {
-    "codex": "learn-reverse-engineering, or choose it from /skills",
+    "codex": "learn-reverse-engineering，或从 /skills 中选择",
     "claudeCode": "/learn-reverse-engineering",
-    "portableFallback": "Use learn-reverse-engineering to start or resume the Reverse Engineering path."
+    "portableFallback": "使用 learn-reverse-engineering 开始或继续逆向工程（Reverse Engineering）学习路径。"
   },
-  "conceptualFallback": "Read the website or each lesson's docs/en.md and trace the named fixture by hand. Record the checkpoint as conceptual and leave decoder, lifter, ledger, and proof evidence pending until the repository and Python 3 are available.",
+  "conceptualFallback": "手动阅读网站或各课的 docs/en.md，并手工推演指定的二进制夹具。在仓库和 Python 3 就绪之前，将检查点记录为概念性完成，并将解码器、提升器、证据账本和等价证明的实操证据保持为待验证。",
   "quickStart": {
     "estimatedMinutes": 10,
     "lessonPath": "phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch",
-    "goal": "Parse one compiled object you did not hand-write the bytes of, and name its sections, symbols, and relocations.",
+    "goal": "解析一个并非由你手工拼写字节的已编译目标文件，列出它的节区（Section）、符号（Symbol）和重定位（Relocation）记录。",
     "workingDirectory": "phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch",
     "command": "python3 code/main.py code/fixtures/ledger-x86_64-O0.o",
     "expectedEvidence": [
-      "The reader names the file format from its first four bytes.",
-      "The section table, the four function symbols, and the relocation records print with their offsets."
+      "解析器根据文件前四个字节识别出文件格式。",
+      "输出节表、四个函数符号以及各重定位记录及其偏移量。"
     ]
   },
   "lessons": [
@@ -54,144 +54,144 @@
       "order": 1,
       "phase": 13,
       "lesson": 32,
-      "title": "Program Anatomy: An ELF Reader From Scratch",
+      "title": "程序解剖：从零编写 ELF 解析器（Program Anatomy: An ELF Reader From Scratch）",
       "path": "phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch",
       "minutes": 120,
       "required": true,
       "prerequisiteChecks": [
         "own-binaries-only"
       ],
-      "checkpoint": "Parse an ELF64 and a Mach-O fixture, and match the section, symbol, and relocation output against the recorded reference."
+      "checkpoint": "解析一个 ELF64 夹具和一个 Mach-O 夹具，并将输出的节区、符号和重定位信息与已记录的参考结果逐一核对。"
     },
     {
       "order": 2,
       "phase": 13,
       "lesson": 33,
-      "title": "Disassembly and Control Flow: From Bytes to a Graph You Can Check",
+      "title": "反汇编与控制流：从字节到可检验的图（Disassembly and Control Flow: From Bytes to a Graph You Can Check）",
       "path": "phases/13-tools-and-protocols/33-disassembly-and-control-flow",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Decode the fixture functions with a result that matches llvm-objdump, then build the control-flow graph and its dominators for grade."
+      "checkpoint": "解码夹具中的函数并使结果与 llvm-objdump 一致，随后为 grade 函数构建控制流图（CFG）及其支配节点（Dominator）。"
     },
     {
       "order": 3,
       "phase": 13,
       "lesson": 34,
-      "title": "Lifting to Pseudocode: IR, SSA, and Structuring From Scratch",
+      "title": "提升为伪代码：从零实现 IR、SSA 与结构化控制流（Lifting to Pseudocode: IR, SSA, and Structuring From Scratch）",
       "path": "phases/13-tools-and-protocols/34-lifting-to-pseudocode",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Lift percent_change to SSA and structured pseudocode, and explain each difference from the Ghidra output."
+      "checkpoint": "将 percent_change 提升为 SSA 形式和结构化伪代码，并解释其与 Ghidra 输出之间的每一处差异。"
     },
     {
       "order": 4,
       "phase": 13,
       "lesson": 35,
-      "title": "Evidence, Confidence, and Unknowns in Binary Analysis",
+      "title": "二进制分析中的证据、置信度与未知项（Evidence, Confidence, and Unknowns in Binary Analysis）",
       "path": "phases/13-tools-and-protocols/35-evidence-confidence-and-unknowns",
       "minutes": 105,
       "required": true,
-      "checkpoint": "Record one finding as an evidence entry with its confidence, limitations, and residual unknowns, and recompute its evidence id."
+      "checkpoint": "将一条分析结论记录为包含置信度、局限性和残留未知项的证据条目，并重新计算其证据 ID。"
     },
     {
       "order": 5,
       "phase": 13,
       "lesson": 36,
-      "title": "Rebuild and Prove Equal: Differential Tests, Byte Comparison, and the Evidence Loop",
+      "title": "重建并证明等价：差分测试、字节对比与证据闭环（Rebuild and Prove Equal: Differential Tests, Byte Comparison, and the Evidence Loop）",
       "path": "phases/13-tools-and-protocols/36-rebuild-and-prove-equal",
       "minutes": 110,
       "required": true,
-      "checkpoint": "Run the differential grid and the relocation-masked byte comparison on a rebuilt function, and record the result as evidence."
+      "checkpoint": "对重建后的函数运行差分测试网格和屏蔽重定位字段的字节比对，并将结果记录为分析证据。"
     },
     {
       "order": 6,
       "phase": 13,
       "lesson": 37,
-      "title": "The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built",
+      "title": "逆向工程全景：历史演进、工具谱系与反编译器构建原理（The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built）",
       "path": "phases/13-tools-and-protocols/37-the-reverse-engineering-landscape",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Run the comparison harness on the four fixture functions and explain each place where a tool invents or misses code, then name the same pipeline stage in three tools."
+      "checkpoint": "在四个夹具函数上运行对比测试框架，解释工具额外臆造或遗漏代码的每一处位置，并在三种工具中分别指认出同一流水线阶段。"
     },
     {
       "order": 7,
       "phase": 13,
       "lesson": 38,
-      "title": "Calling Conventions and Stack Frames: System V, Windows x64, and AArch64",
+      "title": "调用约定与栈帧：System V、Windows x64 与 AArch64（Calling Conventions and Stack Frames: System V, Windows x64, and AArch64）",
       "path": "phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames",
       "minutes": 140,
       "required": true,
-      "checkpoint": "Infer parameter count, frame size, and saved registers for one function under three ABIs, and cite the spec rule behind each inference."
+      "checkpoint": "推断同一个函数在三种 ABI 下的参数数量、栈帧大小与被保存寄存器，并为每条推断引用对应的规范条款。"
     },
     {
       "order": 8,
       "phase": 13,
       "lesson": 39,
-      "title": "Compiler Idioms: What Optimization Does to Your Code and How to Read It Back",
+      "title": "编译器惯用法：优化如何改变代码以及如何反向读懂它（Compiler Idioms: What Optimization Does to Your Code and How to Read It Back）",
       "path": "phases/13-tools-and-protocols/39-compiler-idioms-and-optimization",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Recover a divisor from its magic multiplier and shift, and classify the switch lowering of one function at -O0 and -O2 with the evidence instructions."
+      "checkpoint": "从魔数乘法与移位指令中还原出除数，并按证据指令对同一函数在 -O0 和 -O2 下的 switch 降级形式进行分类。"
     },
     {
       "order": 9,
       "phase": 13,
       "lesson": 40,
-      "title": "Linking, Loading, and Stripped Binaries: PLT, GOT, Imports, Fixups, and Function Identification",
+      "title": "链接、加载与去符号二进制：PLT、GOT、导入表、修正项与函数识别（Linking, Loading, and Stripped Binaries: PLT, GOT, Imports, Fixups, and Function Identification）",
       "path": "phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries",
       "minutes": 160,
       "required": true,
-      "checkpoint": "Trace one imported call through its stub and fixup in a Mach-O build, and name the functions of a stripped build with signatures made from the unstripped one."
+      "checkpoint": "在 Mach-O 构建产物中追踪一次外部导入调用经过桩代码（Stub）与修正项（Fixup）的完整路径，并用未去符号版本生成的签名识别去符号版本中的函数。"
     },
     {
       "order": 10,
       "phase": 13,
       "lesson": 41,
-      "title": "Recovering Data and Types: Structs, Arrays, C++ Objects, and DWARF",
+      "title": "恢复数据与类型：结构体、数组、C++ 对象与 DWARF（Recovering Data and Types: Structs, Arrays, C++ Objects, and DWARF）",
       "path": "phases/13-tools-and-protocols/41-recovering-data-and-types",
       "minutes": 140,
       "required": true,
-      "checkpoint": "Infer a struct layout from memory accesses and match every field against the DWARF reader, then resolve one virtual call to its vtable slot."
+      "checkpoint": "从内存访问指令中推断结构体布局并与 DWARF 解析器的每个字段逐一核对，随后将一次虚函数调用解析到对应的虚函数表（vtable）槽位。"
     },
     {
       "order": 11,
       "phase": 13,
       "lesson": 42,
-      "title": "Dynamic Analysis of Your Own Program: Debuggers, Traces, and Confirming Static Claims",
+      "title": "分析自己程序的动态行为：调试器、执行追踪与验证静态结论（Dynamic Analysis of Your Own Program: Debuggers, Traces, and Confirming Static Claims）",
       "path": "phases/13-tools-and-protocols/42-dynamic-analysis-of-your-own-program",
       "minutes": 130,
       "required": true,
-      "checkpoint": "Grade the static claims for one build as confirmed, refuted, or not observed from a debugger transcript, and explain the -O2 build where breakpoints never hit."
+      "checkpoint": "根据调试器交互记录将一份构建产物的静态结论判定为已确认（confirmed）、已反驳（refuted）或未观察到（not observed），并解释为何在 -O2 构建中断点从未命中。"
     },
     {
       "order": 12,
       "phase": 13,
       "lesson": 43,
-      "title": "Beyond Native Code: Python, JVM, .NET, and WebAssembly Bytecode",
+      "title": "超越原生机器码：Python、JVM、.NET 与 WebAssembly 字节码（Beyond Native Code: Python, JVM, .NET, and WebAssembly Bytecode）",
       "path": "phases/13-tools-and-protocols/43-bytecode-and-managed-formats",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Parse the same function from a .pyc, a class file, and a Wasm module, match each listing against the reference tool, and list what each container keeps."
+      "checkpoint": "分别从 .pyc 文件、Java class 文件和 Wasm 模块中解析同一函数，将每份反编译列表与参考工具结果核对，并列出每种容器保留的元数据。"
     },
     {
       "order": 13,
       "phase": 13,
       "lesson": 44,
-      "title": "Binary Diffing and Symbolic Execution: Matching Functions and Solving for Inputs",
+      "title": "二进制差分对比与符号执行：函数匹配与输入求解（Binary Diffing and Symbolic Execution: Matching Functions and Solving for Inputs）",
       "path": "phases/13-tools-and-protocols/44-binary-diffing-and-symbolic-execution",
       "minutes": 150,
       "required": true,
-      "checkpoint": "Match functions between two optimization levels with the staged matcher, show the relocation case that masking fixes, and solve one input for each path of grade."
+      "checkpoint": "使用多阶段匹配器在两个优化级别之间匹配函数，展示重定位屏蔽修复的具体情形，并为 grade 函数的每条执行路径求解一个输入。"
     },
     {
       "order": 14,
       "phase": 13,
       "lesson": 45,
-      "title": "AI-Assisted Reverse Engineering: LLM Decompilers, Analysis Agents, and Ground Truth",
+      "title": "AI 辅助逆向工程：大语言模型反编译、分析智能体与真值校验（AI-Assisted Reverse Engineering: LLM Decompilers, Analysis Agents, and Ground Truth）",
       "path": "phases/13-tools-and-protocols/45-ai-assisted-reverse-engineering",
       "minutes": 140,
       "required": true,
-      "checkpoint": "Score the candidate reconstructions on all six scorecard fields and explain the failing evidence for each candidate that does not pass."
+      "checkpoint": "在全部六个评分卡维度上为候选重建结果打分，并指出每个未通过候选结果对应的失败证据。"
     }
   ],
   "optionalLessons": []

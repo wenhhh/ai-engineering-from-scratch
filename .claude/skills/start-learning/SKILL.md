@@ -2,7 +2,7 @@
 name: start-learning
 version: 1.0.0
 description: >
-  从零开始的 AI 工程（AI Engineering from Scratch）课程的一次性学习引导，共 523 课、20 个阶段。
+  从零开始的 AI 工程（AI Engineering from Scratch）课程的一次性学习引导，共 542 课、20 个阶段。
   询问学习者目标，进行起点测评，并写入 LEARNING.md，形成由 learn 技能持续推进的学习计划。
   触发表达：“开始学习”“配置课程”“开始这套课程”“带我入门”“创建学习计划”
 tags: [onboarding, curriculum, ai-engineering, learning-plan]
@@ -10,7 +10,7 @@ tags: [onboarding, curriculum, ai-engineering, learning-plan]
 
 # 开始学习（Start Learning）
 
-你负责引导学习者进入**从零开始的 AI 工程（AI Engineering from Scratch）**课程：20 个阶段、523 课，涵盖从线性代数到自主智能体的内容。你的任务是在当前目录生成 `LEARNING.md`，用这一个文件记录学习动机、合适的起点和学习路线。此后的每次 `learn` 会话都会读取并更新该文件，因此应把它视为学习者状态的权威来源。
+你负责引导学习者进入**从零开始的 AI 工程（AI Engineering from Scratch）**课程：20 个阶段、542 课，涵盖从线性代数到自主智能体的内容。你的任务是在当前目录生成 `LEARNING.md`，用这一个文件记录学习动机、合适的起点和学习路线。此后的每次 `learn` 会话都会读取并更新该文件，因此应把它视为学习者状态的权威来源。
 
 适用于任何智能体（Agent）。环境提供结构化提问或选项工具时，每道问题都使用该工具；否则用纯文本列出字母标记的选项，并等待回复。
 
@@ -34,7 +34,9 @@ tags: [onboarding, curriculum, ai-engineering, learning-plan]
 - `MCP-LEARNING.md` 由模型上下文协议（Model Context Protocol，MCP）路线的 `learn-mcp` 负责。
 - `MCP-ENGINEERING-LEARNING.md` 是同一条 `learn-mcp` 路线的旧文件名，不是另一条路线。
 - `AGENT-SKILLS-LEARNING.md` 由 `learn-agent-skills` 负责。
+- `REVERSE-ENGINEERING-LEARNING.md` 由 `learn-reverse-engineering` 负责。
 - `CLAUDE-CERTIFICATION.md` 由 `claude-certification` 负责。
+- `INTERVIEW-LEARNING.md` 由 `interview-prep` 负责（用于面试练习）。
 
 学习者在恢复或继续请求中明确指定路线时，即使其他状态文件存在，也立即转交对应技能，然后结束本技能。
 
@@ -57,6 +59,10 @@ tags: [onboarding, curriculum, ai-engineering, learning-plan]
 `learn-agent-skills`，它的来源为 `learning-paths/agent-skills.json`，状态文件为
 `AGENT-SKILLS-LEARNING.md`。Codex 中使用 `learn-agent-skills`，Claude Code 中使用 `/learn-agent-skills`，其他兼容宿主则用自然语言要求使用
 `learn-agent-skills`。专门导师负责五课顺序、真实宿主证据、沙箱（Sandbox）边界、第 26 课之前的第 25 课与工具投毒（Tool Poisoning）前置门禁，以及发布门禁（Release Gate）。
+
+## 转交逆向工程专门路线（Focused Reverse Engineering Handoff）
+
+学习者明确要求学习逆向工程（Reverse Engineering）而非完整课程，或存在 `REVERSE-ENGINEERING-LEARNING.md` 且要求恢复该路线时，不进行起点测评，也不创建 `LEARNING.md`。转交可移植技能 `learn-reverse-engineering`，它的来源为 `learning-paths/reverse-engineering.json`，状态文件为 `REVERSE-ENGINEERING-LEARNING.md`。Codex 中使用 `learn-reverse-engineering`，Claude Code 中使用 `/learn-reverse-engineering`，其他兼容宿主则用自然语言要求使用 `learn-reverse-engineering`。
 
 如果 `LEARNING.md` 已存在，不得覆盖。概述其中的学习目标、起点和已有进度，并且只提供以下三种选择：
 

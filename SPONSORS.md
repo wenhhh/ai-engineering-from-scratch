@@ -1,6 +1,6 @@
 # 赞助（Sponsorship）
 
-`ai-engineering-from-scratch` 是一套免费课程，采用 MIT 许可证，共 20 个阶段、523 课，由 [Rohit Ghumare](https://github.com/rohitg00) 开发和维护。
+`ai-engineering-from-scratch` 是一套免费课程，采用 MIT 许可证，共 20 个阶段、542 课，由 [Rohit Ghumare](https://github.com/rohitg00) 开发和维护。
 
 现金赞助用于支付课程开发、站点运营和问题单回复所需的时间成本。生产级硬件按[硬件实验室合作伙伴](#hardware-lab-partner)政策单独处理。不接受服务额度、股权或“我们替你写内容”等合作形式，详见[不可协商的规则](#hard-rules)。
 
@@ -18,26 +18,31 @@
 
 - **GitHub Sponsors：**[github.com/sponsors/rohitg00](https://github.com/sponsors/rohitg00)
 
-GitHub Sponsors 负责计费、收据和税务表单。根据 [GitHub 政策](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/about-github-sponsors-for-open-source-contributors)，个人赞助的平台手续费为 0%，组织赞助最高为 6%。
+GitHub Sponsors 负责计费、收据和税务表单。根据 [GitHub 政策](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/about-github-sponsors-for-open-source-contributors)，个人赞助的平台手续费为 0%，组织赞助最高为 6%。如果需要使用公司抬头开具发票，或有任何其他账单问题，请发邮件至 [ghumare64@gmail.com](mailto:ghumare64@gmail.com)。
 
 明确说明：本课程没有代币、加密货币、非同质化代币（NFT）、钱包或区块链合作伙伴。维护者不为任何加密项目背书、推广或合作，也不接受其付款。上方资助链接是唯一渠道；其他使用本项目名称的渠道均与本项目无关。
 
 ## 覆盖人群（Reach）
 
-以下是实际数据，而非推介材料中的估算。站点数据来自生产环境的 [Vercel Web Analytics](https://vercel.com/docs/analytics) 控制台。站点和 GitHub 数据核实于 2026-08-29。
+以下是实际数据，而非推介材料中的估算。站点数据来自生产环境的 [Vercel Web Analytics](https://vercel.com/docs/analytics) 控制台。GitHub 数据来自仓库流量 API（统计最近 14 天）。通讯订阅数据来自 Substack 控制台。所有数据均核实于 2026-10-07。
 
-| 统计周期 | 访客数 | 页面浏览量 | 跳出率（Bounce rate） |
-|---|---:|---:|---:|
-| 最近 30 天 | 114,584 (+4%) | 181,995 (+3%) | 71% (-1%) |
-| 2026-03-31 至 2026-08-29 | 477,679 | 765,584 | 72% |
+| 渠道 | 统计周期 | 数据 |
+|---|---|---:|
+| 网站页面浏览量 | 最近 30 天 | 521,690 |
+| [AI Engineering Newsletter](https://thatdevopsguy.substack.com) 订阅人数 | 累计 | 11,000+ |
+| GitHub 仓库浏览量 | 2026-09-22 至 2026-10-05 | 280,632 |
+| GitHub 仓库浏览量（按 30 天折算） | 基于 14 天数据估算 | 约 601,000 |
+| GitHub 独立访客数 | 2026-09-22 至 2026-10-05 | 72,761 |
+| GitHub 克隆次数 | 2026-09-22 至 2026-10-05 | 20,228（独立克隆 5,625） |
+| GitHub 星标数（Stars） | 累计 | 65,223 |
+| GitHub 派生数（Forks） | 累计 | 11,242 |
 
-- **GitHub 星标数（Stars）：**50,728
-- **最近 30 天主要来源：**Google (17K)、X / t.co (9.7K)、GitHub (4.2K)
-- **最近 30 天热门页面：**`/` (84K)、`/index.html` (34K)、`/prereqs.html` (10K)、`/catalog.html` (5.5K)、`/glossary.html` (2.6K)
+- **最近 14 天 GitHub 主要来源：**GitHub（28.0K）、LinkedIn（网页与应用合计 15.6K）、Google（9.2K）、课程官网（5.8K）、X / t.co（5.4K）、Threads（4.0K）
+- **最近 14 天 GitHub 热门页面：**README（108K 次浏览）、中文 README（8.1K）、阶段 0 环境配置（4.8K）
 
-黄金、铂金和钻石档赞助商还可获得下方档位表规定的跨平台联合展示。
+GitHub 仅提供最近 14 天的流量统计。按同一日均速率折算，仓库 30 天浏览量约为 601,000，超过官网本身。两处渠道合计，项目每月吸引超过 110 万次浏览。AI Engineering Newsletter 每周向超过 11,000 名订阅者发送一期 AI 专题通讯。黄金、铂金和钻石档赞助商还可获得下方档位表规定的跨平台联合展示。
 
-这一流量规模的赞助展示位，可与月度受众 10 万至 25 万的开发者通讯或中等规模独立开发者博客的付费展示位相比。
+这一流量规模的赞助展示位，可与月浏览量达一百万次的开发者出版物的付费展示位相比。
 
 <a id="tier-ladder"></a>
 ## 赞助档位（Tier ladder）
@@ -82,15 +87,15 @@ GitHub Sponsors 负责计费、收据和税务表单。根据 [GitHub 政策](ht
 <a id="pricing-anchors"></a>
 ## 定价参照（Pricing anchors）
 
-上述档位价格参考两类来源：同类开源项目的公开赞助页面，以及月访客 10 万至 25 万的开发者媒体常见赞助位价格。受众数据和 GitHub 星标数核实于 2026-08-29。
+上述档位价格参考两类来源：同类开源项目的公开赞助页面，以及跨渠道月浏览量达一百万次的开发者媒体常见赞助位价格。受众数据和 GitHub 星标数核实于 2026-10-07。
 
 可比较的开源项目价目表：
 
 - **开源项目基准**：[Drupal AI Developer Assistant](https://opencollective.com/drupal-ai-initiative/projects/aidev)、[Babel](https://opencollective.com/babel)、[Parcel](https://opencollective.com/parcel)、[Vue.js](https://opencollective.com/vuejs) 的青铜档均从每月 $100 起，仅提供文字署名。本课程青铜档为 $250，因为其受众流量超过这些仓库各自的流量。
 - **$750 白银档**高于 Babel 白银档（$500）和 Drupal AI 黄金档（$500），低于 Vue 铂金档（$2,000）。本课程的月度流量支持这一价格。
 - **$2,000 黄金档**与 Babel 基础支持档（Base Support，按年收取 $24K，即每月 $2K）和 Vue 铂金档相当。
-- **$5,000 铂金档**与 Vue 钻石档相当。50.7K 星标、114.6K 月访客，加上专门课程和首屏展示位，构成定价依据。
-- **$10,000 钻石 / 冠名合作伙伴档**每年仅设一个独家名额。定价考虑了 50.7K 星标、2026-03-31 至 2026-08-29 期间的 477.7K 访客和 765.6K 页面浏览量、冠名展示、季度报告，以及维护者编写的集成内容。
+- **$5,000 铂金档**与 Vue 钻石档相当。65.2K 星标、521.7K 月页面浏览量，加上专门课程和首屏展示位，构成定价依据。
+- **$10,000 钻石 / 冠名合作伙伴档**每年仅设一个独家名额。定价考虑了 65.2K 星标、11.2K 派生、30 天内 521.7K 网站页面浏览量、14 天内 280.6K 仓库浏览量（折合每月约 601K）、冠名展示、季度报告，以及维护者编写的集成内容。
 
 ## 赞助资金用途（What sponsorship pays for）
 
@@ -106,9 +111,9 @@ GitHub Sponsors 负责计费、收据和税务表单。根据 [GitHub 政策](ht
 
 1. 选择上方的一个档位。
 2. 通过 [GitHub Sponsors](https://github.com/sponsors/rohitg00) 订阅。
-3. 白银及以上档位需向维护者发送邮件，提供标志（优先使用 SVG）、标志的跳转 URL，以及承诺的合作期限。
+3. 白银及以上档位需向 [ghumare64@gmail.com](mailto:ghumare64@gmail.com) 发送邮件，提供标志（优先使用 SVG）、标志的跳转 URL，以及承诺的合作期限。
 4. 标志将在下一次站点部署时上线，通常在 48 小时内。
-5. GitHub Sponsors 自动开具收据和发票。
+5. GitHub Sponsors 自动开具收据和发票。如果需要使用公司抬头开具发票，请发邮件至 [ghumare64@gmail.com](mailto:ghumare64@gmail.com)。
 
 硬件合作伙伴按独立的[硬件实验室合作伙伴](#hardware-lab-partner)流程办理，寄送设备前须同意书面条款。
 

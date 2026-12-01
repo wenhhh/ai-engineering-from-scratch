@@ -2,7 +2,7 @@
 
 本仓库贡献者与 AI 智能体（Agent）的操作手册。提交拉取请求（PR）前，请先阅读。
 
-本仓库是一套课程，不是软件即服务（SaaS）应用。课程内容就是产品。以下规则用于让 523 课在持续维护中保持一致。
+本仓库是一套课程，不是软件即服务（SaaS）应用。课程内容就是产品。以下规则用于让 542 课在持续维护中保持一致。
 
 > 中文分支说明：以下规范翻译自上游。原文中的认证课程仅提供英文、排除机器翻译等限制描述上游流程；本次用户明确要求的全量中文翻译包含认证内容，以 TRANSLATION.md 为准。本文的命令示例不是执行授权，处理冲突时仍须保护现有改动。
 
@@ -10,7 +10,7 @@
 
 ## 理念（Philosophy）
 
-523 课，20 个阶段。每种算法都先从原始数学原理实现，再引入框架。你会使用 Python、TypeScript、Rust 或 Julia，手写反向传播（Backpropagation）、分词器（Tokenizer）、注意力机制（Attention mechanism）和智能体循环（Agent loop）。随后通过生产级库运行相同操作，让框架不再是黑箱。“动手实现 / 实际应用（Build It / Use It）”是贯穿课程的主线。每节课都交付一个可复用的交付物（Artifact），可接入日常工作流。
+542 课，20 个阶段。每种算法都先从原始数学原理实现，再引入框架。你会使用 Python、TypeScript、Rust 或 Julia，手写反向传播（Backpropagation）、分词器（Tokenizer）、注意力机制（Attention mechanism）和智能体循环（Agent loop）。随后通过生产级库运行相同操作，让框架不再是黑箱。“动手实现 / 实际应用（Build It / Use It）”是贯穿课程的主线。每节课都交付一个可复用的交付物（Artifact），可接入日常工作流。
 
 ---
 
@@ -35,6 +35,12 @@ certifications/claude/
   tracks/*.json               # 考试大纲、按顺序排列的路线与学习计划
   lessons/NN-slug/            # 共用认证课程契约
   assessments/<exam-code>/    # 原创诊断测评与完整模拟考试
+manuals/
+  AUTHORING.md                # 手册契约：结构、图表、离线采集套件与篇幅限制
+  <id>/manual.json            # 固定主题、配色板、分部与章节定义
+  <id>/sections/*.md          # 每节一个文件
+  <id>/figures/*.svg          # 静态图表；图表套件源码位于 figures/src/
+  <id>/capture/               # 离线采集套件及其输出记录
 scripts/                      # 自动化
 .github/workflows/
   curriculum.yml              # 不变条件检查与自动同步工作流
@@ -44,13 +50,14 @@ scripts/                      # 自动化
 
 ## 硬性规则（Hard rules）
 
-1. **每个课程目录单独提交。** 不得将多节课合并为一次提交。包含 10 节课的 PR 应有 10 次提交。
+1. **按判断合理划分提交（Size commits by judgment）。** 提交次数依据变更逻辑决定，而非强制每课一次提交。小型修复用 1 到 2 次提交；大型改动拆分为若干逻辑清晰的提交，每一步都能让审阅者独立阅读。
 2. **约定式提交（Conventional Commits）的标题**不超过 72 个字符，格式为 `feat(phase-NN/MM): <slug>`。提交正文解释原因，而不是重复描述改动。
 3. 图表**只使用 Mermaid 或 SVG**，不使用 ASCII / Unicode 线框字符绘图。
-4. **每个围栏代码块都必须带语言标签。** 按内容选用 `text`、`json`、`python`、`typescript`、`rust`、`julia`、`bash`、`console`、`mermaid`、`yaml`。
+4. **每个围栏代码块都必须带语言标签。** 按内容选用 `text`、`json`、`python`、`typescript`、`rust`、`julia`、`bash`、`console`、`mermaid`、`yaml`。`bash` 放命令，`console` 放带 `$ ` 提示符的终端会话（复制时仅复制命令），`text` 放纯输出（无复制按钮），`ansi` 放带颜色的日志。详见 [代码块说明](CONTRIBUTING.md#code-blocks)。
 5. **只接受原创实现。** 不在文档、代码注释或提交文字中引用外部课程仓库。RFC、官方规范和学术论文作为权威来源时，应予引用。
 6. **遵守依赖白名单（Dependency allowlist）**，详见下方 `Dependencies`。优先使用标准库（Standard library）。
 7. **绝不提交生成文件**：`catalog.json` 已由 gitignore 排除；`site/data.js` 由 CI 重建；`package-lock.json` 不纳入版本跟踪。
+8. **回复每一条审阅机器人意见（Review bot thread）。** CodeRabbit 和 Devin 会审阅每个 PR。修复指出的问题，或回复说明不适用原因，然后解决（Resolve）该会话。
 
 ---
 
@@ -110,7 +117,7 @@ scripts/                      # 自动化
 
 ### Claude 认证课程契约（Claude certification contract）
 
-`certifications/claude/lessons/` 下的认证课程遵循与阶段课程相同的文档、测验、图表、依赖及每课独立提交规则。每节认证课程都需要可运行的主文件和至少五个确定性测试（Deterministic test）。学习路线引用稳定的课程路径，使同一节课能够服务多种认证而不重复内容。概念课程也必须包含实践：使用场景运行器、策略评分器、交付物校验器、审批模拟器、威胁模型检查器或证据评分器，而不是生硬拼凑服务商 API 代码。路线也可引用已有 `phases/` 课程作为选修深入内容。
+`certifications/claude/lessons/` 下的认证课程遵循与阶段课程相同的文档、测验、图表、依赖及提交粒度规则。每节认证课程都需要可运行的主文件和至少五个确定性测试（Deterministic test）。学习路线引用稳定的课程路径，使同一节课能够服务多种认证而不重复内容。概念课程也必须包含实践：使用场景运行器、策略评分器、交付物校验器、审批模拟器、威胁模型检查器或证据评分器，而不是生硬拼凑服务商 API 代码。路线也可引用已有 `phases/` 课程作为选修深入内容。
 
 完整对齐标准的认证课程，应采用与优质阶段课程相同的讲解、操作、构建、交付和验证循环。每节认证课程必须包含对应 `Interactive Lab`、`Practice Lab`、`Shipped Artifact`、`Verify It` 和 `Capstone Connection` 的章节；嵌入已注册的 `figure` 交互机制；在 `outputs/` 下交付至少一个文件；并提供带测试的可运行场景、模拟器、评分器或交付物校验器。概念课的代码必须实际检验本课所教的判断能力。不得为了满足“可运行”这一表面要求，添加虚假的 API 集成。治理课程可以采用模拟事故、策略评分器、威胁模型检查、架构决策记录（ADR）校验、审批工作流或证据包评分器。
 
@@ -150,6 +157,18 @@ scripts/                      # 自动化
 
 在学习模式下，将仓库作为交互式导师使用。阅读所选路线清单，每次讲授路线中的一课，运行其真实场景与测试，要求学习者在 `learning-artifacts/` 下创建自己的交付物，使用仓库保存的测验或评估评分，并将进度保存在 `CLAUDE-CERTIFICATION.md` 中。不得把已签入版本库的参考交付物改作学习者作业。认证课程通过 GitHub 和网站提供，有意排除在电子书生成流水线之外。上游规定它仍仅提供英文，也不进入机器翻译流水线；本次中文分支的例外见页首说明。
 
+### 面试练习学习模式（Interview practice learner mode）
+
+当用户请求模拟面试、面试题、事故排查场景、针对某一岗位的面试轮次，或回顾面试薄弱项时，提问前必须先阅读并遵守 `skills/interview-prep/SKILL.md`。Claude Code 也会发现 `.claude/skills/` 下的对应副本。该技能每次只问一道题，等待学习者独立作答，对照题库评分，并将每项薄弱点路由到条目所指明的课程与手册章节。在学习者作答前绝不展示答案的任何部分。其学习状态保存在只追加写入的 `INTERVIEW-LEARNING.md` 中，任何其他技能均不得写入该文件。
+
+### 手册契约（Manual contract）
+
+`manuals/<id>/` 下的每本手册基于离线采集数据和权威分级来源，讲解某一固定版本下的单一主题。编写前请先阅读 `manuals/AUTHORING.md`。`node scripts/audit_manuals.js` 必须输出 `TOTAL 0`：该检查校验章节结构、篇幅限制、图表清晰度、代码列表溯源、逐字引用以及采集漂移。按判断合理划分提交，例如将一节及其图表与采集结果作为一次提交 `feat(manual/<id>): <section slug>`。手册不进入电子书与机器翻译流水线；其 PDF 作为发布资产提供，绝不提交入库。
+
+### 面试题库契约（Interview bank contract）
+
+`interviews/` 下的题目与场景遵循 `interviews/AUTHORING.md`。答案中任何大于等于 10 或带小数点的数字，都必须出自该条目点名的课程、手册章节或采集文件。证据列表须为仓库文件的逐字节副本。不得出现具体公司名称。`node scripts/interviews/validate.js` 必须通过，运行 `node scripts/interviews/validate.js --write` 会重新生成对应的 README 文件。网站将每份答案折叠在“Show answer”之后，若有答案暴露在折叠区域之外，`node site/build-interviews.js --check` 会报错失败。切勿手工编辑自动生成的 README 文件。若导师技能中出现题库答案部分的连续 24 个字符片段，`node --test site/test_skills_page.js` 会失败。
+
 ### code/
 
 - 使用该语言的标准运行命令，能够端到端执行并以退出码 0 结束。
@@ -171,6 +190,10 @@ scripts/                      # 自动化
 python3 scripts/audit_lessons.py
 python3 scripts/audit_certifications.py
 python3 scripts/check_readme_counts.py        # 提示性检查，合并时由 CI 修复
+node --test site/test_manuals.js && node scripts/audit_manuals.js   # 修改 manuals/ 时执行
+node site/build-cheatsheets.js --check && node site/build-cheatsheets.js --check-quality   # 修改 cheatsheets/ 或课程时执行
+node site/build.js && node --test site/test_*.js   # 修改 site/ 时执行；随后运行 git checkout -- site/data.js
+CHROME_PATH=<chrome> NODE_PATH=<dir with puppeteer-core>/node_modules node scripts/audit_lesson_figures.js   # 修改 site/figures*.js 或 site/lesson-figures.js 时执行；必须输出 TOTAL 0
 
 # 对每节改动过的课程执行：
 cd phases/NN-phase/MM-lesson/code
@@ -207,6 +230,14 @@ CI 门禁（`.github/workflows/curriculum.yml`）：
 | `glossary/terms.md` | 引入被多节课程使用的术语时 |
 
 **常见问题**：合并后，如果 `grep -c 'tree/main/phases/NN-' site/data.js` 返回 0，说明阶段 NN 的 README 条目使用了纯文本，缺少 `[Title](phases/NN-...)` 形式的 Markdown 链接。`site/build.js` 从该链接推导 URL。
+
+### 社交分享卡片（Social cards）
+
+每个页面都通过 `/og/<type>/<id>.png` 提供专属的 1200x630 分享卡片，由 `api/og.js` 结合 `lib/og-render.js` 渲染。卡片文案来自构建页面所用的数据：`lesson-seo.json`、`certification-seo.json` 以及由 `site/build.js` 写入的 `site/og-cards.json`。每个卡片 URL 都带有内容哈希参数（`?v=`），因此标题或数量变更后会自动获得新 URL。
+
+- 新增静态页面需要在 `lib/og-cards.js` 的 `PAGES` 中注册条目，并添加指向 `/og/page/<id>.png` 的 `og:image` 标签。`site/version-assets.js` 中的部署步骤会自动写入其余图片标签与版本号。
+- 版本号同样会对 `lib/og-render.js` 和 `lib/og-fonts/` 计算哈希，因此修改布局或字形图集后无需手动递增版本号即可获得新 URL。
+- `node scripts/build-og-fonts.js` 会借助 Chrome 重建字形图集。仅在开发者本机运行，绝不在 CI 或 Vercel 构建中运行。
 
 ---
 
@@ -256,7 +287,7 @@ mkdir -p phases/NN-phase-slug/MM-new-lesson/{docs,code/tests,outputs}
 
 # 8. 在本地验证。
 
-# 9. 原子提交（Atomic commit）：
+# 9. 提交（按判断合理划分提交粒度）：
 git add phases/NN-phase-slug/MM-new-lesson README.md ROADMAP.md
 git commit -m "feat(phase-NN/MM): add <slug>"
 git push -u origin <your-branch>
@@ -267,4 +298,4 @@ gh pr create --title "feat(phase-NN/MM): add <slug>" --body "<5-line summary>"
 
 ---
 
-最近审阅日期：2026-05-27。
+最近审阅日期：2026-10-23。

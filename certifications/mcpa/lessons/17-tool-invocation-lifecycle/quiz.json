@@ -28,15 +28,15 @@
     },
     {
       "stage": "check",
-      "question": "【上游答案键存在勘误，见解析】调用 publish_release 时缺少必需参数。失败发生在哪个阶段，通过什么通道报告？",
+      "question": "调用 publish_release 时缺少必需参数。失败发生在哪个阶段，通过什么通道报告？",
       "options": [
         "在 execute 阶段，返回 JSON-RPC 错误 -32603",
-        "在 execute 阶段，返回 complete 且 isError 为 true",
+        "在 validate 阶段，因校验失败而返回 JSON-RPC 错误 -32602",
         "在 confirm 阶段，因为宿主本应在发送前发现问题",
-        "在 validate 阶段，返回 JSON-RPC 错误 -32602"
+        "在 execute 阶段，返回 complete 且 isError 为 true"
       ],
       "correct": 3,
-      "explanation": "Validate 只确认工具是否存在；Execute 才检查工具参数的结构定义，因此缺少或无效参数应返回可供修正的 isError 结果。译注：上游 correct=3 指向第四项，与正文、本段原始解析和 test_validation_failure_lands_as_is_error_at_execute_stage 一致性测试相反。按课程内容应选择第二项；本分支暂保留上游答案索引并登记待勘误，当前自动判分不应作为本题正误依据。"
+      "explanation": "Validate 只确认工具是否存在；缺少或格式错误的参数是在 execute 阶段按工具自身模式（Schema）校验参数时捕获的，并以可供修正的 isError 结果返回。"
     },
     {
       "stage": "check",

@@ -296,6 +296,6 @@ python3 -m unittest discover -s code/tests -v
 
 - [Claude 工具使用文档（tool use documentation）](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
 - [MCP 规范（specification）](https://modelcontextprotocol.io/specification/latest)
-- [Claude Code MCP 文档（documentation）](https://docs.anthropic.com/en/docs/claude-code/mcp)
+- [Claude Code MCP 文档（documentation）](https://code.claude.com/docs/en/mcp)
 - 阶段 13，第 05 课：工具模式设计
 - 阶段 13，第 15 课：工具投毒威胁

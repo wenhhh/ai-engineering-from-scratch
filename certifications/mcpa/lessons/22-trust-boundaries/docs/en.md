@@ -105,6 +105,6 @@ python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/22-trust-boundari
 - [MCP 安全最佳实践](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)，重点阅读本地 MCP 服务器被攻陷与 stdio 传输安全部分
 - [MCP 规范 2026-07-28：基础协议](https://modelcontextprotocol.io/specification/2026-07-28/basic)，了解 `_meta` 自报身份规则和图标安全要求
 - [MCP 规范 2026-07-28：工具（Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)，了解不可信注解警告及人工参与指引
-- [SEP-1024：本地服务器安装的 MCP 客户端安全要求](https://modelcontextprotocol.io/community/seps/1024-mcp-client-security-requirements-for-local-server-installation)
+- [SEP-1024：本地服务器安装的 MCP 客户端安全要求](https://modelcontextprotocol.io/seps/1024-mcp-client-security-requirements-for-local-server-)
 - `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 3、12、13 节
 - `phases/13-tools-and-protocols/15-mcp-security-tool-poisoning`，基于相同报文结构构建更深入的威胁模型

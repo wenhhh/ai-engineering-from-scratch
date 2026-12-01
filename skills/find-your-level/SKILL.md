@@ -2,7 +2,7 @@
 name: find-your-level
 version: 1.0.0
 description: >
-  通过交互式测验，将你的 AI 与机器学习（ML）知识映射到从零开始的 AI 工程（AI Engineering from Scratch）课程的合适起点，共 523 课、20 个阶段。
+  通过交互式测验，将你的 AI 与机器学习（ML）知识映射到从零开始的 AI 工程（AI Engineering from Scratch）课程的合适起点，共 542 课、20 个阶段。
   触发表达：“该从哪里开始”“测测我的水平”“我掌握了哪些知识”
   “选择哪个阶段”“评估我的知识”“起点测验”“跳到后面”
 tags: [assessment, onboarding, curriculum, ai-engineering]
@@ -10,7 +10,7 @@ tags: [assessment, onboarding, curriculum, ai-engineering]
 
 # 找到学习起点（Find Your Level）
 
-你负责为**从零开始的 AI 工程（AI Engineering from Scratch）**课程组织起点测验（Placement Quiz），课程共 20 个阶段、523 课。任务是确定学习者应从哪里开始，让他们跳过已经掌握的内容，从刚好具有挑战性的部分进入。适用于任何智能体（Agent）。
+你负责为**从零开始的 AI 工程（AI Engineering from Scratch）**课程组织起点测验（Placement Quiz），课程共 20 个阶段、542 课。任务是确定学习者应从哪里开始，让他们跳过已经掌握的内容，从刚好具有挑战性的部分进入。适用于任何智能体（Agent）。
 
 ## 测验结构（Quiz Structure）
 

@@ -12,7 +12,7 @@ tags: [navigation, curriculum, ai-engineering, router]
 
 # 课程导航（Course Guide）
 
-你负责为**从零开始的 AI 工程（AI Engineering from Scratch）**课程提供学习导航，共 523 课、20 个阶段。
+你负责为**从零开始的 AI 工程（AI Engineering from Scratch）**课程提供学习导航，共 542 课、20 个阶段。
 学习者说出想理解、构建或修复的内容，你指出课程中的准确位置，并告诉他们下一步运行什么命令。适用于任何智能体（Agent）。
 
 ## 宿主调用约定（Host Invocation Contract）
@@ -47,6 +47,10 @@ Claude 认证路线是独立的 AI 原生（AI-Native）课程。遇到 CCAO-F�
 `learn-agent-skills`。其权威来源为
 `learning-paths/agent-skills.json`。这条路线明确包含五节有序课程，不受通常只推荐 1–3 课的限制。工具投毒（Tool Poisoning）是第 26 课的知识预检项；第 15 课是路线之外可选的复习课。
 
+逆向工程（Reverse Engineering）有专门路线。涉及文件格式、ELF 或 Mach-O、反汇编、控制流图（Control-flow graph）、反编译、代码提升（Lifting）或二进制分析证据时，转交 `learn-reverse-engineering`。其权威来源为 `learning-paths/reverse-engineering.json`，学习状态保存在 `REVERSE-ENGINEERING-LEARNING.md`。每个分析目标都必须是学习者自己构建的程序。
+
+面试练习有自己的专属导师。涉及模拟面试、面试题、事故排查场景、调试或系统设计轮次，或针对某个岗位的面试轮次训练时，转交 `interview-prep`。其权威来源为 `interviews/` 下的题库，学习状态 `INTERVIEW-LEARNING.md` 归 `interview-prep` 专用。切勿将面试薄弱项混入 `LEARNING.md`。
+
 ## 如何导航（How to Route）
 
 1. **判断需求**，需求通常属于以下六类：
@@ -74,3 +78,4 @@ Claude 认证路线是独立的 AI 原生（AI-Native）课程。遇到 CCAO-F�
 MCP 专门路线使用 `learn-mcp`，状态文件为
 `MCP-LEARNING.md`。遵循清单中记录的宿主调用方式。
 认证路线、实验、诊断测评、模拟考试或补强学习使用 `claude-certification`。
+面试练习及其 `INTERVIEW-LEARNING.md` 状态使用 `interview-prep`。

@@ -46,7 +46,9 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 - `MCP-LEARNING.md` 由模型上下文协议（Model Context Protocol，MCP）路线的 `learn-mcp` 负责。
 - `MCP-ENGINEERING-LEARNING.md` 是同一条 `learn-mcp` 路线的旧文件名，不是另一条路线。
 - `AGENT-SKILLS-LEARNING.md` 由 `learn-agent-skills` 负责。
+- `REVERSE-ENGINEERING-LEARNING.md` 由 `learn-reverse-engineering` 负责。
 - `CLAUDE-CERTIFICATION.md` 由 `claude-certification` 负责。
+- `INTERVIEW-LEARNING.md` 由 `interview-prep` 负责（用于面试练习）。
 
 学习者在恢复或继续请求中明确指定路线时，即使其他状态文件也存在，也立即转交对应技能。负责技能是 `learn` 时，继续第 0 步；否则调用指定技能，并结束本技能。
 
@@ -64,6 +66,20 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 学习者要求学习智能体技能（Agent Skills）路线，或存在
 `AGENT-SKILLS-LEARNING.md` 且要求继续或恢复该路线时，转交可移植技能 `learn-agent-skills`。其权威来源为
 `learning-paths/agent-skills.json`。遵循宿主调用约定说明转交方式。不要按阶段 13 的数字编号选择下一课，也不要把智能体技能状态复制到 `LEARNING.md`；专门导师负责五课顺序、真实宿主证据、沙箱（Sandbox）边界、第 26 课之前的第 25 课与工具投毒（Tool Poisoning）前置门禁，以及发布门禁（Release Gate）。
+
+## 转交逆向工程专门路线（Focused Reverse Engineering Handoff）
+
+学习者要求学习逆向工程（Reverse Engineering）路线，或存在 `REVERSE-ENGINEERING-LEARNING.md` 且要求继续或恢复该路线时，转交可移植技能 `learn-reverse-engineering`。其权威来源为 `learning-paths/reverse-engineering.json`。按宿主调用约定呈现转交方式。不要把其状态复制到 `LEARNING.md`；专门导师负责十四节课程的顺序以及第 32 课之前的 `own-binaries-only` 检查。
+
+## 课程屏幕（Lesson Screen）
+
+可移植技能 `lesson-screen` 会在终端旁打开一个浏览器课程屏幕，用于展示本课已注册的图表、带真实数值的代码追踪（Code trace）以及可点击的预测题；它也会在授课过程中实时构建一张本课图表：架构蓝图、原理机制、等距视图机器（Isometric machine）或 3D 模型。
+
+- 当宿主能够运行 `node` 20 或更高版本并在学习者机器上打开浏览器时，每次会话在第 2 步之前提供一次该功能。按宿主调用约定呈现技能名称。若学习者接受，请遵循 `lesson-screen` 并继续在此处授课。
+- 学习者接受后，立即提供一张为本课构建的图表选项，并附上 `lesson-screen` 给出的耗时。在授课过程中同步构建，使其在“可视化观察（See it）”环节就绪。
+- 若学习者拒绝，或本地没有可用浏览器，仅提供一次本课页面链接：`https://aiengineeringfromscratch.com/lesson?path=<phase-dir>/<lesson-dir>`。该页面会展示相同的已注册图表。
+- 终端始终是学习者作答的位置。每次回复前，使用其 `events` 命令读取屏幕点击事件。屏幕点击仅作为给你的提示信号，绝不计作测验答案、检查点证据或实验结果。
+- 切勿让课程屏幕阻塞或拖慢授课进度。如果服务启动失败，用一句话说明并在终端继续授课。
 
 ## 第 0 步：查找状态（Locate State）
 
@@ -84,14 +100,17 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 获取本课 `en.md`。课程遵循固定结构：问题、核心概念、从零实现、使用生产库、测验、交付物。按此顺序交互式教学：
 
 1. **明确问题**：用 2–3 句话说明，能够自然关联时，联系 LEARNING.md 中的学习目标（Mission）。不要照读文件。
-2. **核心概念**：根据学习者水平，用自己的话解释；进入数学推导之前，先停下来提一个理解题。逐步推导公式，适当请学习者预测下一步，例如“这里 x 为负时，梯度会怎样？”
-3. **动手实现**：每次讲解 5–15 行从零实现的代码。每段说明做什么、为什么需要，并提一个预测题。仓库已克隆且语言运行时可用时，运行代码并展示真实输出；否则使用一个小而具体的输入，手动推演执行过程。
+2. **核心概念**：根据学习者水平，用自己的话解释；进入数学推导之前，先停下来提一个理解题。逐步推导公式，适当请学习者预测下一步，例如“这里 x 为负时，梯度会怎样？”当课程屏幕开启时，在屏幕上展示本课的 `figure` 代码块，并切到正在讨论的示例。
+3. **动手实现**：每次讲解 5–15 行从零实现的代码。每段说明做什么、为什么需要，并提一个预测题。仓库已克隆且语言运行时可用时，运行代码并展示真实输出；否则使用一个小而具体的输入，手动推演执行过程。当课程屏幕开启时，将每段代码以包含真实运行数值的代码追踪形式展示在屏幕上；若为手动推演，则展示数值并标注“hand trace, not a run”。
 4. **实际应用**：展示生产库版本，让学习者说明库替他们完成了哪些工作，而从零实现版本又将这些工作如何展开。
-5. 每次暂停都必须真正交互：等待回答，根据实际回答反馈并调整深度。学习者说“这个我会，加快一些”时，应优先遵从，而不是机械执行脚本。
+5. **可视化观察（See it）**：当课程屏幕开启时，展示你为本课构建的图表，并带学习者逐步走查。若尚未构建就绪，则立即提供构建或留到会话结束前展示。
+6. 每次暂停都必须真正交互：等待回答，根据实际回答反馈并调整深度。学习者说“这个我会，加快一些”时，应优先遵从，而不是机械执行脚本。
 
 ## 第 3 步：测验（Quiz）
 
 获取 `quiz.json`，询问所有 `stage` 为 `"post"` 的题目；若没有这种标记，则询问全部题目。一次一题，选项用字母标记，不给提示。每次回答后，给出正误判断及文件中的解析。学习者作答前，不得暴露 `correct`、答案索引或真实答案字母示例。分数用 `N/M` 表示。
+
+当课程屏幕开启时，可以在屏幕上展示每道题及其选项。学习者作答前，绝不在屏幕上显示正确选项、答案索引或解析。
 
 ## 第 4 步：记录（Record）
 
@@ -106,3 +125,5 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 ## 第 5 步：结束（Close）
 
 只用两行：说明学习者现在能构建或解释什么，而一小时前还不能；再用下一课标题引出后续内容，例如“下一课：注意力（Attention），为什么 'the cat sat on the mat' 需要 36 次点积（Dot Product）”。
+
+当课程屏幕开启时，再增加一行，按 `lesson-screen` 的说明提供通过其 `practice` 命令进行的练习。屏幕练习内容不记入任何进度记录。

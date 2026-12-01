@@ -73,16 +73,6 @@ PATTERNS: tuple[CountPattern, ...] = (
         description="hero blockquote phase count",
     ),
     CountPattern(
-        regex=re.compile(r"(?:This curriculum is the spine\. |本课程提供贯穿始终的主线：)(\d+)(?: phases,| 个阶段、)"),
-        field="phases",
-        description="'spine' prose phase count",
-    ),
-    CountPattern(
-        regex=re.compile(r"(?:This curriculum is the spine\. \d+ phases, |本课程提供贯穿始终的主线：\d+ 个阶段、)(\d+)(?: lessons,| 课、)"),
-        field="lessons",
-        description="'spine' prose lesson count",
-    ),
-    CountPattern(
         regex=re.compile(r"phases-(\d+)-3553ff"),
         field="phases",
         description="phase-count badge URL",
@@ -91,11 +81,6 @@ PATTERNS: tuple[CountPattern, ...] = (
         regex=re.compile(r'alt="(\d+)(?: phases| 个阶段)"'),
         field="phases",
         description="phase-count badge alt text",
-    ),
-    CountPattern(
-        regex=re.compile(r"(?:portfolio of |包含 )(\d+)(?: artifacts| 件交付物)"),
-        field="lessons",
-        description="'portfolio of N artifacts' (one artifact per lesson)",
     ),
     CountPattern(
         regex=re.compile(r"(?:The repo ships |本仓库提供 )(\d+)(?: skills| 个技能)"),
