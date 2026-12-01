@@ -1,54 +1,54 @@
-# Compiler Idioms: What Optimization Does to Your Code and How to Read It Back
+# 编译器惯用模式：优化对代码做了什么，以及如何还原读懂（Compiler Idioms: What Optimization Does to Your Code and How to Read It Back）
 
-> An optimizing compiler replaces source constructs with cheaper instruction shapes. Each shape has a derivation, and this lesson builds the recognizer that runs the derivation backwards and checks it against the source.
+> 优化编译器会用代价更低的指令形态替换源码结构。每种形态背后都有精确的数学或规则推导，本课将构建能够逆向执行推导并对照源码加以核验的识别器。
 
 **Type:** Build
-**Languages:** Python, TypeScript, C, x86-64 assembly, AArch64 assembly
-**Prerequisites:** Phase 13 · 33 (disassembly and control flow), Phase 13 · 34 (lifting to pseudocode), Phase 13 · 38 (calling conventions)
-**Time:** ~150 minutes
+**Languages:** Python、TypeScript、C、x86-64 汇编、AArch64 汇编
+**Prerequisites:** 阶段 13 · 33（反汇编与控制流）、阶段 13 · 34（提升为伪代码）、阶段 13 · 38（调用约定）
+**Time:** 约 150 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Derive the magic number and shift for division by any constant with the Granlund-Montgomery bound, and recover the divisor from the constants clang emitted.
-- Name the five ways LLVM lowers a `switch` and read the entry count, the table location, and the entries from the object.
-- Read a vectorized loop as lanes, accumulators, elements per iteration, trip-count mask, reduction, and remainder loop.
-- Recognize tail calls, inlined callees, branchless selects, and loops that became `memset` or `memcpy`.
-- Report every idiom with its evidence instructions and its decoded source form, on x86-64 and on AArch64, at `-O0` through `-O3`.
-- Compare the result with what Ghidra, angr, radare2, rizin, and lldb show for the same bytes.
+- 依据 Granlund-Montgomery 误差界推导任意常量除法的魔数与移位量，并从 clang 生成的常量还原出除数。
+- 说出 LLVM 降级 `switch` 语句的五种方式，并从目标文件中读出条目数量、表位置与各分支取值。
+- 将向量化循环拆解为通道数（Lanes）、累加器数量、每次迭代处理元素数、迭代次数掩码、归约与余数循环。
+- 识别尾调用、内联被调用函数、无分支选择，以及被替换为 `memset` 或 `memcpy` 的循环。
+- 在 x86-64 与 AArch64 的 `-O0` 至 `-O3` 构建上，为每个惯用模式报告其证据指令与解码后的源码形式。
+- 将识别结果与 Ghidra、angr、radare2、rizin 和 lldb 对同一段字节的输出进行对比。
 
-## The Problem
+## 问题（The Problem）
 
-You compiled `idioms.c` at `-O2` and asked an agent what `div7u` does. The agent read `imulq $0x24924925, %rax, %rax` and answered that the function multiplies by 613566757, shifts, and adds. Every word is true. The function computes `x / 7`.
+你以 `-O2` 编译了 `idioms.c`，然后问智能体 `div7u` 做了什么。智能体读到 `imulq $0x24924925, %rax, %rax`，回答说该函数乘以 613566757、右移并相加。它说的每一个字都对，但这个函数真正计算的是 `x / 7`。
 
-The same object holds a `switch` with seven cases that has no jump at all, a `switch` with five cases that is a jump table, a `switch` with two cases that is a `sete` and a `cmovne`, and a loop over `n` integers that runs eight integers per iteration in two `xmm` registers and then finishes the rest in a second loop. At `-O0` the same source produced `divl`, seven-entry jump tables, and one scalar loop. At `-O1` the seven-case switch became a table of values and the vector loop did not exist yet.
+同一个目标文件中还藏着：一个有七个分支却完全没有跳转指令的 `switch`、一个有五个分支的跳转表 `switch`、一个只有两个分支的 `sete` 加 `cmovne`，以及一个遍历 `n` 个整数的循环——它在两个 `xmm` 寄存器中每次迭代处理八个整数，再用第二个循环收尾剩余元素。而在 `-O0` 下，同一份源码生成的却是 `divl`、七个条目的跳转表，以及单个标量循环。到了 `-O1`，七分支的 `switch` 变成了数值查找表，而向量循环尚未出现。
 
-These shapes are idioms. A compiler emits each one from a rule you can read in its source, and each one can be decoded back to the construct it came from. The decoding is arithmetic, and arithmetic can be checked. Lesson 34 proved one of them, the multiply by `0x66666667`. This lesson builds the recognizer for all of them, runs it over 18 builds of our own code, and verifies all 373 reports against the C source.
+这些形态就是编译器惯用模式（Idiom）。编译器依据源码中可见的规则生成每种形态，而每种形态也都能反向解码回对应的源码结构。这种解码本质上是算术推导，而算术推导是可以校验的。第 34 课已经证明了其中之一——乘以 `0x66666667`。本课将为所有常见模式构建识别器，在我们自己编译的 18 个构建产物上运行它，并对照 C 源码核验全部 373 条报告。
 
 ```figure
 re-39-idioms-by-level
 ```
 
-## An Idiom Is a Shape With a Derivation
+## 惯用模式是带有推导来源的形态（An Idiom Is a Shape With a Derivation）
 
-An idiom is a sequence of instructions the compiler emits for one source construct. Three things make it recognizable. It has a fixed shape, the operands carry constants that the derivation predicts, and the shape differs from what a programmer would write by hand.
+惯用模式是编译器针对某一种源码结构生成的一段指令序列。三个特征使其可被识别：它具有固定形态；操作数中携带可由推导预测的常量；它的形态与程序员手写代码截然不同。
 
-The recognizer in `code/main.py` works on the text of `llvm-objdump -d -r`, which lesson 33 established as the oracle for instruction boundaries. It parses each function into instructions with address, bytes, mnemonic, operands, and the relocation line that follows it. It reads the object file for two things only: the bytes of `.rodata`, where value tables live, and the `.rela.rodata` entries, where jump-table targets live before linking.
+`code/main.py` 中的识别器直接处理 `llvm-objdump -d -r` 的文本输出——第 33 课已经确立了它作为指令边界基准的地位。识别器将每个函数解析为包含地址、字节、助记符、操作数及紧随其后的重定位行的指令列表；它读取目标文件只为做两件事：读取存放数值表的 `.rodata` 字节，以及读取链接前存放跳转表目标的 `.rela.rodata` 条目。
 
-Every detection is an `Idiom` record with a `kind`, a decoded `source` form, a list of `evidence` addresses, a `detail` dictionary, and a `verified` flag. The flag comes from the C source. `parse_source()` reads `idioms.c`, finds each function, and extracts the divisors after `/` and `%`, the multipliers after `*`, the `switch` cases and their values, the `? :` operators, the `for` loops, and the callees. A division idiom is verified when its divisor is in the function's division list. A lookup table is verified when its entries match the case values, up to a constant factor. A tail call is verified when the callee is called in the source. The demo report ends with an `unverified` list, and the test suite asserts that the list is empty for all 18 builds.
+每条识别结果都是一条 `Idiom` 记录，包含 `kind`、解码后的 `source` 形式、`evidence` 地址列表、`detail` 字典以及 `verified` 标志。该标志源自 C 源码。`parse_source()` 读取 `idioms.c`，定位每个函数，并提取 `/` 和 `%` 后的除数、`*` 后的乘数、`switch` 的分支及其值、`? :` 条件运算符、`for` 循环以及被调用函数。当除数出现在该函数的除法列表中时，除法模式即通过核验；当表项与分支值在差一个常数因子的范围内一致时，查找表通过核验；当源码中存在对应调用时，尾调用通过核验。演示报告末尾带有一个 `unverified` 列表，测试套件断言在全部 18 个构建上该列表为空。
 
-Decoding needs names. The recognizer runs a small symbolic evaluator over each function's basic blocks, in listing order, with the parameter names from the source in the argument registers of the System V and AAPCS64 conventions from lesson 38. Stack slots are tracked by their operand text so `-O0` code reads through its spills. At each block entry the states of the predecessors are merged, and where they differ a name that an earlier idiom assigned wins over a constant. That is how `cmovll %edx, %eax` in `digest` reads back as `sum % 10 < 5 ? sum % 10 : 5`: the loop idiom named the accumulator `sum`, the division idiom named its quotient `sum / 10`, and the modulo idiom named its result `sum % 10`. The source writes `rem > 5 ? 5 : rem`. Both expressions give the smaller of `rem` and 5, and they agree at `rem == 5`.
+解码需要变量名称。识别器在每个函数的基本块上按清单顺序运行一个小型符号求值器，按照第 38 课的 System V 与 AAPCS64 调用约定为参数寄存器赋上源码参数名。栈槽位按其操作数文本跟踪，使 `-O0` 代码也能穿透溢出读写还原语义。在每个基本块入口处合并前驱状态，若前驱之间存在分歧，先前惯用模式赋予的名称优先于常量保留。正因如此，`digest` 中的 `cmovll %edx, %eax` 才能还原为 `sum % 10 < 5 ? sum % 10 : 5`：循环模式将累加器命名为 `sum`，除法模式将其商命名为 `sum / 10`，取模模式将其结果命名为 `sum % 10`。源码写的是 `rem > 5 ? 5 : rem`，两个表达式都取 `rem` 与 5 中的较小值，并在 `rem == 5` 时一致。
 
-## Division by a Constant
+## 常量除法（Division by a Constant）
 
-Granlund and Montgomery, "Division by Invariant Integers using Multiplication" (PLDI 1994), replace `n / d` with a multiply and a shift. Pick a shift `s` and a multiplier `m = ceil(2^s / d)`. Then `floor(n * m / 2^s)` equals `floor(n / d)` for every `n` in range when the error `e = m * d - 2^s` is small enough. For unsigned 32-bit `n` the bound is `e <= 2^(s - 32)`. For signed `n` with `|n| < 2^31` the bound is `e <= 2^(s - 31)`, and a sign fix-up adds 1 when `n` is negative, because the floor rounds the wrong way for negative quotients.
+Granlund 与 Montgomery 在论文《Division by Invariant Integers using Multiplication》（PLDI 1994）中用乘法加移位替换 `n / d`。选取移位量 `s` 与乘数 `m = ceil(2^s / d)`。只要误差 `e = m * d - 2^s` 足够小，对范围内所有 `n` 都有 `floor(n * m / 2^s)` 等于 `floor(n / d)`。对于无符号 32 位 `n`，误差界为 `e <= 2^(s - 32)`；对于满足 `|n| < 2^31` 的有符号 `n`，误差界为 `e <= 2^(s - 31)`，且由于向下取整对负商方向相反，在 `n` 为负时需加 1 做符号修正。
 
-`magic_numbers(d, bits, signed)` in `main.py` searches `s` upward from 32 and returns the first pair that satisfies the bound. That search reproduces every constant clang emitted in the fixtures.
+`main.py` 中的 `magic_numbers(d, bits, signed)` 从 32 起向上搜索 `s`，返回第一组满足误差界的配对。这一搜索能精确复现 clang 在夹具中生成的每一个常量。
 
-### Unsigned 10 by hand
+### 手算无符号除以 10（Unsigned 10 by hand）
 
-`2^35 / 10 = 3435973836.8`. The ceiling is `3435973837 = 0xCCCCCCCD`. The error is `0xCCCCCCCD * 10 - 2^35 = 2`, and the bound at `s = 35` is `2^3 = 8`. At `s = 34` the error would be 6 against a bound of 4, so 35 is the smallest shift. Check with `n = 123`: `123 * 3435973837 = 422624781951`, and `422624781951 >> 35 = 12`.
+`2^35 / 10 = 3435973836.8`，向上取整为 `3435973837 = 0xCCCCCCCD`。误差为 `0xCCCCCCCD * 10 - 2^35 = 2`，在 `s = 35` 时的界为 `2^3 = 8`。若取 `s = 34`，误差为 6 而界只有 4，因此 35 是最小合法移位量。用 `n = 123` 验算：`123 * 3435973837 = 422624781951`，`422624781951 >> 35 = 12`。
 
-clang emits exactly this for `div10u` at `-O2` on x86-64:
+clang 在 x86-64 `-O2` 下为 `div10u` 生成的正是这段指令：
 
 ```text
        0: 89 f9                        	movl	%edi, %ecx
@@ -57,13 +57,13 @@ clang emits exactly this for `div10u` at `-O2` on x86-64:
        b: 48 c1 e8 23                  	shrq	$0x23, %rax
 ```
 
-`0x23` is 35. The `movl %edi, %ecx` zero-extends the 32-bit argument into a 64-bit register, which is the unsigned form. The recognizer reads the multiplier from the `movl $imm` that feeds the two-operand `imulq`, reads the shift, and calls `divisor_from_magic(0xCCCCCCCD, 35)`. That function tries `2^35 // m = 10` and 11, and accepts 10 because `magic_numbers(10)` gives the same multiplier and shift back.
+`0x23` 即 35。`movl %edi, %ecx` 将 32 位参数零扩展为 64 位，这正是无符号除法的标志。识别器从馈入双操作数 `imulq` 的 `movl $imm` 中读出乘数、读出移位量，再调用 `divisor_from_magic(0xCCCCCCCD, 35)`。该函数尝试 `2^35 // m = 10` 与 11，并接受 10，因为 `magic_numbers(10)` 反过来会给出完全相同的乘数和移位量。
 
-On AArch64 the same function is `mov w8, #0xcccd; movk w8, #0xcccc, lsl #16; umull x8, w0, w8; lsr x0, x8, #35`. The constant arrives in two 16-bit halves, the multiply is `umull`, and the shift is written in decimal. The recognizer assembles the halves and reports the same divisor.
+在 AArch64 上，同一函数为 `mov w8, #0xcccd; movk w8, #0xcccc, lsl #16; umull x8, w0, w8; lsr x0, x8, #35`。常量分两个 16 位半字加载，乘法使用 `umull`，移位以十进制表示。识别器拼合两个半字，同样报告除数 10。
 
-### Unsigned 7 by hand, with the add fix-up
+### 手算带加法修正的无符号除以 7（Unsigned 7 by hand, with the add fix-up）
 
-`2^35 / 7 = 4908534052.57`. The ceiling is `4908534053 = 0x124924925`, which needs 33 bits. The error is 3 against a bound of 8, so the shift is 35, and no smaller shift works. A 32-bit multiply cannot hold the multiplier, so the compiler multiplies by the low 32 bits `0x24924925` and adds the dividend back in a fixed sequence:
+`2^35 / 7 = 4908534052.57`，向上取整为 `4908534053 = 0x124924925`，需要 33 位。误差为 3 而界为 8，因此移位量是 35，且没有更小的移位可行。32 位乘法放不下 33 位乘数，于是编译器先乘以低 32 位 `0x24924925`，再通过固定序列把被除数补加回来：
 
 ```text
       32: 48 69 c0 25 49 92 24         	imulq	$0x24924925, %rax, %rax
@@ -74,27 +74,27 @@ On AArch64 the same function is `mov w8, #0xcccd; movk w8, #0xcccc, lsl #16; umu
       43: c1 e8 02                     	shrl	$0x2, %eax
 ```
 
-Read it as `t = (n * 0x24924925) >> 32`, then `q = (((n - t) >> 1) + t) >> 2`. The total shift is `32 + 1 + 2 = 35`. With `n = 100`: `t = 14`, `(100 - 14) >> 1 = 43`, `43 + 14 = 57`, `57 >> 2 = 14`. The recognizer detects the `sub`, `shr`, `add`, `shr` tail after a 32-bit shift, adds `2^32` back to the multiplier, and recovers 7. `evaluate_division()` runs this exact sequence and the test checks it against `n // 7` on the 32-bit edge values. The AArch64 form is `sub w9, w0, w8; add w8, w8, w9, lsr #1; lsr w0, w8, #2`, one instruction shorter because the shifted add is one instruction.
+将其读作 `t = (n * 0x24924925) >> 32`，随后 `q = (((n - t) >> 1) + t) >> 2`。总移位量为 `32 + 1 + 2 = 35`。取 `n = 100`：`t = 14`，`(100 - 14) >> 1 = 43`，`43 + 14 = 57`，`57 >> 2 = 14`。识别器检测到 32 位移位之后的 `sub`、`shr`、`add`、`shr` 尾部，将 `2^32` 加回乘数，从而还原出 7。`evaluate_division()` 按该精确序列求值，测试套件则在 32 位边界值上将其与 `n // 7` 逐一核对。AArch64 版本为 `sub w9, w0, w8; add w8, w8, w9, lsr #1; lsr w0, w8, #2`，因为带移位加法只需一条指令，整体还少了一条指令。
 
-### Signed 3 by hand
+### 手算有符号除以 3（Signed 3 by hand）
 
-`2^32 / 3 = 1431655765.33`, ceiling `1431655766 = 0x55555556`, error 2, and the signed bound at `s = 32` is `2^1 = 2`. The bound holds with no room to spare, so the shift is 32 and clang uses `shrq $0x20`. With `n = -7`: the product is `-10021590362`, the arithmetic shift by 32 gives `-3`, the sign bit is set, so the fix-up adds 1 and the result is `-2`, which is `-7 / 3` in C. The signed fixtures `div10s` and `div3s` both carry the fix-up as `shrq $0x3f` on a copy of the product followed by `addl`.
+`2^32 / 3 = 1431655765.33`，向上取整 `1431655766 = 0x55555556`，误差为 2，而 `s = 32` 时的有符号界为 `2^1 = 2`。界限贴边成立，因此移位量是 32，clang 使用 `shrq $0x20`。取 `n = -7`：乘积为 `-10021590362`，算术右移 32 位得 `-3`，符号位为 1 触发修正加 1，结果得 `-2`，恰好是 C 语言中 `-7 / 3` 的结果。有符号夹具 `div10s` 与 `div3s` 都通过复制一份乘积执行 `shrq $0x3f` 后再 `addl` 来完成符号修正。
 
-### What the constants are not
+### 常量本身并不代表什么（What the constants are not）
 
-The multiplier alone names no divisor. `0x66666667` with shift 34 is 10. The same multiplier with shift 33 is 5, as lesson 34 showed. The recognizer therefore always pairs the multiplier with the total shift, and the `clangMatchesAlgorithm` field records that the pair is the one the search produces. Powers of two never use the multiply. `magic_numbers()` refuses them, because the compiler emits a shift with a sign bias instead, and `mod8s` in the next section shows that shape.
+仅有乘数本身无法唯一确定除数。`0x66666667` 配移位 34 是除以 10；同一个乘数配移位 33 则是除以 5，正如第 34 课所示。因此识别器总是将乘数与总移位量成对使用，并用 `clangMatchesAlgorithm` 字段记录该对数值是否与算法搜索结果一致。2 的幂次从不使用乘法：`magic_numbers()` 会拒绝它们，因为编译器改为生成带符号偏置的移位，下一节的 `mod8s` 就展示了这种形态。
 
-### The idiom belongs to the instruction selector
+### 惯用模式出自指令选择器（The idiom belongs to the instruction selector）
 
-At `-O0`, `div10u` is `movl $0xa, %ecx; xorl %edx, %edx; divl %ecx`. `div10s` is `cltd; idivl %ecx`. In the same object, `digest` divides its loop sum by 10 with `imulq $0x66666667`. One flag explains the difference. The fixture `idioms-x86_64-nofastisel-O0.o` was built with `-O0 -mllvm -fast-isel=false`, and in it every division is the multiply, including `div10u` with `movl $0xcccccccd, %ecx; imulq %rcx, %rax; shrq $0x23`. The hardware divide is the fast instruction selector's choice at `-O0`. The multiply is SelectionDAG's lowering, which is what LLVM's `UnsignedDivisionByConstantInfo` and `SignedDivisionByConstantInfo` produce. The `digest` block that holds the division also holds a `switch`, and that block went to SelectionDAG. The recognizer reports both forms, `hardware idivl` and `magic multiply`, and the figure shows the mixed `-O0` function.
+在 `-O0` 下，`div10u` 是 `movl $0xa, %ecx; xorl %edx, %edx; divl %ecx`，`div10s` 是 `cltd; idivl %ecx`。但就在同一个目标文件中，`digest` 用 `imulq $0x66666667` 将循环总和除以 10。一个编译标志解释了这一差异。夹具 `idioms-x86_64-nofastisel-O0.o` 使用 `-O0 -mllvm -fast-isel=false` 构建，其中所有除法都变成了魔数乘法，包括 `div10u` 的 `movl $0xcccccccd, %ecx; imulq %rcx, %rax; shrq $0x23`。硬件除法是快速指令选择器（FastISel）在 `-O0` 下的选择，而魔数乘法是 SelectionDAG 的降级结果，由 LLVM 的 `UnsignedDivisionByConstantInfo` 与 `SignedDivisionByConstantInfo` 生成。`digest` 中包含除法的基本块里恰好还有一条 `switch`，导致该块被移交给了 SelectionDAG。识别器同时支持这两种形式——`hardware idivl` 与 `magic multiply`——交互图也展示了这一混合的 `-O0` 函数。
 
-## Modulo Follows the Quotient
+## 紧随商之后的取模（Modulo Follows the Quotient）
 
-`x % d` is `x - (x / d) * d`. The compiler computes the quotient with the idiom above, multiplies it back, and subtracts. On x86-64 the multiply back by 10 is `addl %ecx, %ecx; leal (%rcx,%rcx,4), %ecx`, which is `2 * q * 5`. On AArch64 it is one instruction, `msub w0, w8, w9, w0`, which computes `w0 - w8 * w9` with `w9 = 10`. The recognizer follows the quotient register through copies, tracks the accumulated factor through `add`, `lea`, `shl`, and `imul`, and accepts a `sub` when the factor equals the divisor.
+`x % d` 等于 `x - (x / d) * d`。编译器先用上述惯用模式算出商，再乘回除数并相减。在 x86-64 上，乘回 10 的写法是 `addl %ecx, %ecx; leal (%rcx,%rcx,4), %ecx`，即 `2 * q * 5`。在 AArch64 上则只需一条指令 `msub w0, w8, w9, w0`，以 `w9 = 10` 计算 `w0 - w8 * w9`。识别器沿着复制指令追踪商寄存器，在 `add`、`lea`、`shl` 与 `imul` 中累计乘回因子，当后续 `sub` 所减因子的值等于除数时确认取模模式。
 
-When the same quotient also feeds another expression, both idioms stay in the report. At `-O1` the compiler computes `sum / 10` once in `digest` and uses it for the `switch` index and for the modulo. On x86-64 it even combines the quotient twice, `leal (%rax,%rsi), %edi` for the modulo and `addl %esi, %eax` for the switch. The recognizer reports one division and one modulo and marks the quotient as shared. A report that lost the division here would make the `switch` index unreadable.
+当同一个商还同时馈入另一个表达式时，两个惯用模式都会保留在报告中。在 `-O1` 下，编译器在 `digest` 中只计算一次 `sum / 10`，同时用于 `switch` 索引和取模计算。在 x86-64 上甚至把商与符号修正组合了两次：`leal (%rax,%rsi), %edi` 用于取模，`addl %esi, %eax` 用于 switch。识别器会同时报告一次除法和一次取模，并将该商标记为共享。如果在这里漏掉除法记录，就会导致 `switch` 索引无法看懂。
 
-Signed modulo by a power of two has its own shape, because the quotient is never computed:
+有符号数对 2 的幂次取模有自己的形态，因为它根本不会先求商：
 
 ```text
       92: 8d 48 07                     	leal	0x7(%rax), %ecx
@@ -104,25 +104,25 @@ Signed modulo by a power of two has its own shape, because the quotient is never
       9d: 29 c8                        	subl	%ecx, %eax
 ```
 
-For a negative `x` the code biases by 7 before masking, so that the truncation rounds toward zero as C requires. The masked value is `x` rounded to a multiple of 8, and the subtraction leaves `x % 8`. AArch64 does it with `negs w8, w0; and w9, w0, #0x7; and w8, w8, #0x7; csneg w0, w9, w8, mi`: mask both `x` and `-x`, then pick and negate by the sign. Ghidra names its rule for this `RuleSignMod2nOpt`, with the brief "Convert INT_SREM forms: `(V + (sign >> (64-n)) & (2^n-1)) - (sign >> (64-n)) => V s% 2^n`".
+当 `x` 为负数时，代码在掩码之前先加偏置 7，使截断按 C 语言要求向零舍入。掩码后的值是将 `x` 向零舍入到 8 的倍数，再相减就得到 `x % 8`。AArch64 则写作 `negs w8, w0; and w9, w0, #0x7; and w8, w8, #0x7; csneg w0, w9, w8, mi`：同时对 `x` 与 `-x` 取掩码，再按符号选择并取反。Ghidra 将对应规则命名为 `RuleSignMod2nOpt`，简述为“转换 INT_SREM 形式：`(V + (sign >> (64-n)) & (2^n-1)) - (sign >> (64-n)) => V s% 2^n`”。
 
-At `-O0` AArch64 writes modulo as `sdiv w9, w8, w10; mul w9, w9, w10; subs w0, w8, w9`. The recognizer accepts that form too and reports `hardware sdiv + mul + subs`.
+在 `-O0` 下，AArch64 将取模写成 `sdiv w9, w8, w10; mul w9, w9, w10; subs w0, w8, w9`。识别器同样接受该形态并报告为 `hardware sdiv + mul + subs`。
 
-## Five Ways to Lower a switch
+## 降级 switch 的五种方式（Five Ways to Lower a switch）
 
-LLVM decides the shape of a `switch` in two places. `SimplifyCFG::simplifySwitchLookup` runs at `-O1` and above and turns a switch whose cases all produce constants into a table of values, when there are at least three cases and the target can build lookup tables. Its table kinds are `SingleValueKind`, `LinearMapKind`, `BitMapKind`, and `ArrayKind`. The `-O0` pipeline never runs this pass. The remaining switches reach `SwitchLowering::findJumpTables` in instruction selection, which builds a jump table when the cluster has at least `min-jump-table-entries` entries, 4 by default, and is dense enough: `NumCases * 100 >= Range * MinDensity` with `jump-table-density` 10 for normal functions and 40 under `-Os`. What is left becomes a binary search over the case constants, with `splitWorkItem` choosing the pivot. The fixtures hold one function per outcome.
+LLVM 在两个位置决定 `switch` 的形态。`SimplifyCFG::simplifySwitchLookup` 在 `-O1` 及以上运行，当分支数至少为 3、所有分支都产出常量且目标支持构造查找表时，将 switch 转为数值表，其表类型包括 `SingleValueKind`、`LinearMapKind`、`BitMapKind` 和 `ArrayKind`；`-O0` 流水线从不运行该遍。其余的 switch 进入指令选择阶段的 `SwitchLowering::findJumpTables`：当分支簇至少包含 `min-jump-table-entries`（默认为 4）个条目且足够稠密（`NumCases * 100 >= Range * MinDensity`，普通函数 `jump-table-density` 为 10，`-Os` 下为 40）时生成跳转表。剩下的情况则由 `splitWorkItem` 选择枢轴（Pivot），降级为针对分支常量的二分查找树。夹具中为每种结果都准备了一个代表函数。
 
-| Function | Source | `-O0` x86-64 | `-O2` x86-64 | `-O2` AArch64 |
+| 函数 | 源码 | `-O0` x86-64 | `-O2` x86-64 | `-O2` AArch64 |
 |---|---|---|---|---|
-| `linear_switch` | cases 0 to 6 return 10 to 70 | jump table, 7 entries | linear map `10*k + 10`, default -1 | `madd` and `csinv` |
-| `table_switch` | cases 0 to 6 return 10 to 60 then 71 | jump table, 7 entries | lookup table at `.rodata+0x28` | lookup table at `.rodata+0x0` |
-| `call_switch` | cases 0 to 4 call one of five pointers | jump table, 5 entries | jump table, 5 entries | comparison tree, pivot 1 |
-| `sparse_switch` | cases 1, 100, 10000, 1000000, 100000000 | compare chain | comparison tree, pivot 9999 | comparison tree, pivot 9999 |
-| `two_cases` | cases 3 and 4 return 7 and 9 | compare chain | select chain `k != 3 ? (k == 4)*9 : 7` | two `csel` |
+| `linear_switch` | 分支 0 至 6 返回 10 至 70 | 跳转表，7 个条目 | 线性映射 `10*k + 10`，默认 -1 | `madd` 与 `csinv` |
+| `table_switch` | 分支 0 至 6 返回 10 至 60 后接 71 | 跳转表，7 个条目 | 位于 `.rodata+0x28` 的查找表 | 位于 `.rodata+0x0` 的查找表 |
+| `call_switch` | 分支 0 至 4 调用五个函数指针之一 | 跳转表，5 个条目 | 跳转表，5 个条目 | 比较树，枢轴 1 |
+| `sparse_switch` | 分支 1、100、10000、1000000、100000000 | 比较链 | 比较树，枢轴 9999 | 比较树，枢轴 9999 |
+| `two_cases` | 分支 3 和 4 返回 7 和 9 | 比较链 | 选择链 `k != 3 ? (k == 4)*9 : 7` | 两条 `csel` |
 
-### The lookup table, read from the object
+### 从目标文件读取查找表（The lookup table, read from the object）
 
-`table_switch` at `-O2`:
+`-O2` 下的 `table_switch`：
 
 ```text
       d0: b8 ff ff ff ff               	movl	$0xffffffff, %eax
@@ -135,13 +135,13 @@ LLVM decides the shape of a `switch` in two places. `SimplifyCFG::simplifySwitch
       e6: c3                           	retq
 ```
 
-The bounds check `cmpl $6; ja` means 7 valid entries. The relocation addend `0x24` plus the 4 bytes of the RIP-relative field puts the table at `.rodata+0x28`, the rule lesson 33 derived. The bytes there are `0a 00 00 00 14 00 00 00 ...`, so the entries are `[10, 20, 30, 40, 50, 60, 71]`, and they equal the source case values. The assembler named this table `.Lswitch.table.table_switch` in the `.s` file, with a comment `@switch.table.table_switch`. In the object only the relocation and the bytes remain. There is no jump, so the control-flow graph has three blocks.
+边界检查 `cmpl $6; ja` 表示有 7 个有效条目。重定位加数 `0x24` 加上 RIP 相对寻址字段的 4 字节，将表定位于 `.rodata+0x28`——这正是第 33 课推导的规则。该处字节为 `0a 00 00 00 14 00 00 00 ...`，因此表项是 `[10, 20, 30, 40, 50, 60, 71]`，与源码分支值完全一致。汇编器在 `.s` 文件中将该表命名为 `.Lswitch.table.table_switch`，并带有注释 `@switch.table.table_switch`；在目标文件中只剩下重定位与字节数据。由于没有间接跳转，控制流图只有三个基本块。
 
-The AArch64 form puts the table address together with `adrp x8` and `add x8, x8, #0x0`, each carrying its own relocation to `.rodata`, and loads with `ldr w0, [x8, w0, uxtw #2]`. The recognizer reads the addend from the `add` relocation.
+AArch64 形式通过 `adrp x8` 与 `add x8, x8, #0x0` 拼出表地址（两条指令各自携带一条指向 `.rodata` 的重定位），再用 `ldr w0, [x8, w0, uxtw #2]` 加载。识别器从 `add` 的重定位中读取加数。
 
-### The linear map, with no table at all
+### 根本没有表的线性映射（The linear map, with no table at all）
 
-`linear_switch` returns `10 * (k + 1)` for `k` in 0 to 6. `simplifySwitchLookup` detects the affine relation and emits arithmetic:
+`linear_switch` 对 0 至 6 的 `k` 返回 `10 * (k + 1)`。`simplifySwitchLookup` 检测到这一仿射关系后直接生成算术指令：
 
 ```text
       b0: 83 ff 07                     	cmpl	$0x7, %edi
@@ -151,23 +151,23 @@ The AArch64 form puts the table address together with `adrp x8` and `add x8, x8,
       bf: 0f 42 c1                     	cmovbl	%ecx, %eax
 ```
 
-The evaluator reads `leal (%rdi,%rdi,4)` as `5*k`, `leal 0xa(%rax,%rax)` as `10*k + 10`, and the `cmovb` after `cmpl $7` as `k < 7 ? 10*k + 10 : -1`. The recognizer then checks the formula against every source case and marks the idiom verified. AArch64 reaches the same expression with `madd w8, w0, w8, w9` and `csinv w0, w8, wzr, lo`, where `csinv` with `wzr` yields `-1` on the default path.
+求值器将 `leal (%rdi,%rdi,4)` 读作 `5*k`，将 `leal 0xa(%rax,%rax)` 读作 `10*k + 10`，将 `cmpl $7` 后的 `cmovb` 读作 `k < 7 ? 10*k + 10 : -1`。识别器随后逐一验证每个源码分支是否满足该公式，并将该模式标记为已核验。AArch64 则用 `madd w8, w0, w8, w9` 与 `csinv w0, w8, wzr, lo` 算出相同表达式，其中配合 `wzr` 的 `csinv` 在默认路径上产生 `-1`。
 
-### The jump table, read from relocations
+### 从重定位读取的跳转表（The jump table, read from relocations）
 
-`call_switch` at `-O2` is the shape lesson 33 recovered in `grade` at `-O0`: `cmpl $4; ja`, a `leaq` to `.rodata-0x4`, a `movslq` of a 4-byte entry, `addq`, and `jmpq *%rax`. The five entries are relocations in `.rela.rodata`, and `target = addend - 4k` gives `0x10c, 0x107, 0x10e, 0x110, 0x109`, five distinct blocks that each tail-jump through a function pointer. The `dispatch` fixture scales this to 16 cases: 16 relocation entries on x86-64, and on AArch64 a compressed table of 16 single bytes read with `ldrb w11, [x9, x8]`, scaled by 4 with `add x10, x10, x11, lsl #2`, and based on an `adr` of the first case block. The recognizer decodes `[0x24, 0x74, 0x54, ...]` from the byte table and reports `compressed: true`.
+`-O2` 下的 `call_switch` 就是第 33 课在 `-O0` 的 `grade` 中恢复的形态：`cmpl $4; ja`、指向 `.rodata-0x4` 的 `leaq`、加载 4 字节表项的 `movslq`、`addq` 以及 `jmpq *%rax`。五个条目是 `.rela.rodata` 中的重定位记录，按 `target = addend - 4k` 计算得到 `0x10c, 0x107, 0x10e, 0x110, 0x109`，指向五个各自通过函数指针尾跳转的不同基本块。`dispatch` 夹具将其扩展到 16 个分支：x86-64 上为 16 条重定位条目；AArch64 上则是一张由 16 个单字节构成的压缩表，通过 `ldrb w11, [x9, x8]` 读取、用 `add x10, x10, x11, lsl #2` 乘以 4 缩放，并以首个分支块的 `adr` 作为基址。识别器从字节表中解码出 `[0x24, 0x74, 0x54, ...]` 并报告 `compressed: true`。
 
-### The same switch at four levels
+### 四个优化级别下的同一个 switch（The same switch at four levels）
 
-`digest` holds a switch on `sum / 10` with cases 6 to 10 and values 1, 2, 4, 8, 8, then multiplies the result by 16. On x86-64 it is a jump table at `-O0`, a lookup table at `-O1` with entries `[16, 32, 64, 128, 128]`, and a jump table again at `-O2` and `-O3` whose four case blocks store `0x10`, `0x20`, `0x40`, `0x80`. From `-O1` upward the multiplication by 16 has moved into the cases. At `-O0` the cases store 1, 2, 4, and 8, and the multiplication stays after the switch. For the `-O1` lookup table the recognizer compares the entries with the source values, finds a constant ratio, and reports `foldedFactor: 16`. On AArch64 the `-O2` form is a comparison tree with a pivot at 8, equality tests for 6, 7, and 8, and a range test `sub w9, w9, #9; cmp w9, #2; b.hs` that covers cases 9 and 10 in two instructions. The recognizer reports `rangeTests: [[9, 10]]`.
+`digest` 中包含一个针对 `sum / 10` 的 switch，分支 6 至 10 分别取值 1、2、4、8、8，之后再把结果乘以 16。在 x86-64 上，它在 `-O0` 下是跳转表，在 `-O1` 下变成条目为 `[16, 32, 64, 128, 128]` 的查找表，到了 `-O2` 和 `-O3` 又变回跳转表，其四个分支块分别存入 `0x10`、`0x20`、`0x40`、`0x80`。从 `-O1` 起，乘以 16 被折进了各个分支；而在 `-O0` 下分支只存入 1、2、4、8，乘法留在 switch 之后。对于 `-O1` 的查找表，识别器将其表项与源码分支值比对，发现恒定比例后报告 `foldedFactor: 16`。在 AArch64 上，`-O2` 形式是一棵枢轴在 8 的比较树，对 6、7、8 做相等判断，并用 `sub w9, w9, #9; cmp w9, #2; b.hs` 两条指令覆盖分支 9 和 10 的范围测试，识别器据此报告 `rangeTests: [[9, 10]]`。
 
-Two flags move these boundaries. `-fno-jump-tables` turns `table_switch`, `call_switch`, and the `digest` switch into comparison trees on x86-64, with pivots 2 and 4 for the seven-case function. On AArch64, `-mllvm -min-jump-table-entries=4` leaves `call_switch` as a comparison tree, so on that target the entry count was not the deciding input for a five-case switch of indirect calls. The fixture `idioms-arm64-jt4-O2.o` records that run.
+两个编译选项会移动这些阈值。`-fno-jump-tables` 在 x86-64 上将 `table_switch`、`call_switch` 以及 `digest` 的 switch 都变成比较树，其中七分支函数采用枢轴 2 和 4。在 AArch64 上，`-mllvm -min-jump-table-entries=4` 依然让 `call_switch` 保持为比较树，说明在该目标上条目数并非决定五分支间接调用 switch 形态的唯一输入——夹具 `idioms-arm64-jt4-O2.o` 记录了这次编译。
 
-GCC puts both decisions in `tree-switch-conversion.cc`, with the classes `jump_table_cluster`, `bit_test_cluster`, `switch_decision_tree`, and `switch_conversion`. Its `-ftree-switch-conversion` is on at `-O2`, `-fjump-tables` and `-fbit-tests` at `-O1`, and the jump table threshold comes from `case-values-threshold`, whose default is the machine's value. No GCC is installed on this machine, so those names come from the GCC source and manual, and Compiler Explorer is where you check them.
+GCC 将这两种决策放在 `tree-switch-conversion.cc` 中，涉及 `jump_table_cluster`、`bit_test_cluster`、`switch_decision_tree` 和 `switch_conversion` 类。它的 `-ftree-switch-conversion` 在 `-O2` 开启，`-fjump-tables` 与 `-fbit-tests` 在 `-O1` 开启，跳转表阈值取决于机器默认值 `case-values-threshold`。本机未安装 GCC，这些名称引自 GCC 源码与手册，可用 Compiler Explorer 实际验证。
 
-## Loops: Vectorized, Unrolled, or Replaced
+## 循环：向量化、展开或库调用替换（Loops: Vectorized, Unrolled, or Replaced）
 
-LLVM's loop vectorizer is on at `-O2`, `-O3`, and `-Os`, and off at `-O0` and `-O1`, a rule that dates to LLVM 3.4 in January 2014. `sum_n` at `-O2` shows every part of the shape:
+LLVM 的循环向量化器在 `-O2`、`-O3` 和 `-Os` 下开启，在 `-O0` 和 `-O1` 下关闭——这一策略可追溯至 2014 年 1 月的 LLVM 3.4。`-O2` 下的 `sum_n` 展示了这一形态的所有组成部分：
 
 ```text
      1f6: 83 fe 07                     	cmpl	$0x7, %esi
@@ -186,39 +186,39 @@ LLVM's loop vectorizer is on at `-O2`, `-O3`, and `-Os`, and off at `-O0` and `-
      279: 75 f5                        	jne	0x270 <sum_n+0x80>
 ```
 
-The guard `cmpl $7; ja` sends trip counts below 8 to the scalar loop. The mask `andl $0x7ffffff8` rounds the trip count down to a multiple of 8. The body loads 32 bytes per iteration into two `xmm` accumulators, four 32-bit lanes each, so the vectorization factor is 4 and the interleave factor is 2. After the loop, `paddd`, two `pshufd`, two more `paddd`, and `movd` reduce the eight lanes to one integer. The loop at `0x270` is the scalar remainder for the last 0 to 7 elements. The recognizer finds the loop from its back edge, sees the SIMD registers, reads the lane count from `paddd`, counts distinct accumulators, divides the step `0x20` by 4, and reports `4 lanes x 2 accumulators = 8 elements per iteration`, with the mask, the guard, the reduction, and the remainder loop as fields. AArch64 does the same with `ldp q2, q3`, two `add v.4s`, `addv s0, v0.4s`, and `fmov w8, s0`.
+守卫 `cmpl $7; ja` 将不足 8 次的迭代转入标量循环；掩码 `andl $0x7ffffff8` 将迭代次数向下舍入到 8 的倍数。循环体每次迭代加载 32 字节到两个 `xmm` 累加器中，每个容纳四条 32 位通道，即向量化因子为 4、交错因子为 2。循环结束后，通过 `paddd`、两次 `pshufd`、另两次 `paddd` 和 `movd` 将八条通道归约为单个整数。位于 `0x270` 的循环则是处理最后 0 到 7 个元素的标量余数循环。识别器通过回边找到循环，发现 SIMD 寄存器，从 `paddd` 读出通道数，统计独立累加器数量，用步长 `0x20` 除以 4，最后报告 `4 lanes x 2 accumulators = 8 elements per iteration`，并附上掩码、守卫、归约与余数循环字段。AArch64 则使用 `ldp q2, q3`、两条 `add v.4s`、`addv s0, v0.4s` 与 `fmov w8, s0` 实现相同模式。
 
-A fixed trip count removes the loop. `sum4` is one `movdqu`, the reduction, and `movd`, with no back edge. `poly8` cannot vectorize, because each iteration depends on the previous accumulator, so the compiler unrolls it eight times: eight loads at offsets 0 through `0x1c` from `%rdi`, each followed by a shift by 5 and a subtract that compute `acc * 31`. The recognizer counts the loads at consecutive offsets from one base and reports `loop unrolled by 8, no back edge`. On AArch64 the same loads arrive as four `ldp` pairs.
+固定迭代次数会消除循环本身。`sum4` 只有一条 `movdqu`、归约和 `movd`，没有回边。`poly8` 因为每次迭代都依赖上一轮的累加器而无法向量化，于是编译器将其展开 8 次：基于 `%rdi` 在偏移 0 至 `0x1c` 处连续加载八次，每次加载后左移 5 位再相减以计算 `acc * 31`。识别器统计同一基址上连续偏移的加载次数，报告 `loop unrolled by 8, no back edge`。在 AArch64 上，同样的八次加载以四对 `ldp` 指令出现。
 
-Turn the vectorizer off with `-fno-vectorize -fno-slp-vectorize` and `sum_n` becomes a scalar loop unrolled by 8, with eight `addl k(%rdi,%rdx,4), %eax` and `addq $8`, plus a remainder loop. `sum4` becomes four adds. The recognizer reports `unrolled loop` with `copies: 8` and `indexStep: 8` for the first and `copies: 4` for the second.
+若用 `-fno-vectorize -fno-slp-vectorize` 关闭向量化，`sum_n` 会变成展开 8 次的标量循环，包含八条 `addl k(%rdi,%rdx,4), %eax` 与 `addq $8`，外加一个余数循环；`sum4` 则变成四条加法。识别器为前者报告 `unrolled loop`（`copies: 8` 且 `indexStep: 8`），为后者报告 `copies: 4`。
 
-Lesson 33 found two back edges in `total` at `-O2` and called them two loops. This lesson names them: one vector body and one scalar remainder of the same source loop. A back edge is a loop only when its target can reach it again. `is_loop()` checks that, because `digest` on AArch64 contains backward branches to a shared default block that are not loops, and the first version of the recognizer counted them as vector loops.
+第 33 课在 `-O2` 的 `total` 中发现了两条回边，当时将它们称作两个循环。本课为它们正式命名：它们分别是同一条源码循环的向量化主体与标量余数循环。只有当回边的目标能够再次到达该回边时，才构成真正的循环。`is_loop()` 会专门核查这一点，因为 AArch64 上 `digest` 存在跳向共享默认块的向后分支，它们并不是循环，而识别器的初版曾误把它们计作向量循环。
 
-### Loops that become library calls
+### 变成库调用的循环（Loops that become library calls）
 
-`LoopIdiomRecognize` turns a loop that stores zero into every byte into a call to `memset`, from `-O1` upward. `fill` at `-O2` is `testl %esi, %esi; jle; movl %esi, %edx; xorl %esi, %esi; jmp memset@PLT`. The call is a tail jump with the relocation `R_X86_64_PLT32 memset-0x4`, and the function's `retq` is only on the empty path. The recognizer reports `store loop recognized as memset(...)` and verifies it against the source loop, because the source never names `memset`.
+从 `-O1` 开始，`LoopIdiomRecognize` 会将向每个字节写入零的循环替换为 `memset` 调用。`-O2` 下的 `fill` 是 `testl %esi, %esi; jle; movl %esi, %edx; xorl %esi, %esi; jmp memset@PLT`。该调用是一条携带 `R_X86_64_PLT32 memset-0x4` 重定位的尾跳转，函数自身的 `retq` 只留在空输入路径上。识别器报告 `store loop recognized as memset(...)`，并对照源码循环核验——因为源码中从未出现 `memset`。
 
-`copy16` calls `memcpy` with a constant 16, and the x86 backend expands it inline as `movups (%rsi), %xmm0; movups %xmm0, (%rdi)`, within its limit of 8 stores per `memcpy`. At `-O0` the same call is two 8-byte `movq` pairs. With `-fno-builtin` the call stays a call, `jmp memcpy@PLT` with `movl $0x10, %edx`, and `fill` keeps its loop, which the vectorizer then turns into a loop of two 16-byte `movups` stores per iteration. The recognizer reports `vectorized store loop: 2 x 16-byte stores = 32 bytes per iteration` for that build.
+`copy16` 以常量 16 调用 `memcpy`，x86 后端在每 `memcpy` 不超过 8 次存储的阈值内将其内联展开为 `movups (%rsi), %xmm0; movups %xmm0, (%rdi)`；在 `-O0` 下同一调用则是两对 8 字节 `movq`。加上 `-fno-builtin` 后，该调用保持为 `jmp memcpy@PLT`（配 `movl $0x10, %edx`），而 `fill` 保留循环结构并随后被向量化为每次迭代两条 16 字节 `movups` 存储。识别器在该构建上报告 `vectorized store loop: 2 x 16-byte stores = 32 bytes per iteration`。
 
-## Calls That Disappear or Become Jumps
+## 消失或变为跳转的调用（Calls That Disappear or Become Jumps）
 
-`tail_caller` returns `tail_target(x + 1)`. At `-O0` it is `addl $0x1, %edi; callq tail_target@PLT; addq $0x10, %rsp; popq %rbp; retq`. At `-O2` it is `incl %edi; jmp tail_target@PLT` and nothing else. The caller's frame is gone and the callee returns to the caller's caller. On AArch64 the jump is `b tail_target` with `R_AARCH64_JUMP26`. The recognizer treats a `jmp` or `b` that carries a call relocation as a tail call. Lesson 33's recursive descent must treat it as a function exit, because the target is outside the function.
+`tail_caller` 返回 `tail_target(x + 1)`。在 `-O0` 下它是 `addl $0x1, %edi; callq tail_target@PLT; addq $0x10, %rsp; popq %rbp; retq`；在 `-O2` 下则只剩 `incl %edi; jmp tail_target@PLT`。调用方栈帧消失，被调用方直接返回给调用方的调用方。在 AArch64 上，这条跳转是携带 `R_AARCH64_JUMP26` 的 `b tail_target`。识别器将携带调用重定位的 `jmp` 或 `b` 识别为尾调用；第 33 课的递归下降也必须将其视为函数出口，因为目标位于函数外部。
 
-`twice_sum` calls `leaf_add`. At `-O0` the call is there, `callq leaf_add@PLT`. From `-O1` the body of `leaf_add`, `leal (%rdi,%rsi), %eax`, appears inside `twice_sum` and no call remains. At `-O0` clang marks every function `optnone` and `noinline` and runs only the always-inliner. The recognizer knows from the source that `twice_sum` calls `leaf_add`, finds no call or tail jump to it, and then looks for the callee's body shape in the caller: the mnemonic and source operands with the destination removed, so `add w8, w1, w0` in the AArch64 caller matches `add w0, w1, w0` in the callee. One match is the evidence.
+`twice_sum` 调用 `leaf_add`。在 `-O0` 下能看到 `callq leaf_add@PLT`；从 `-O1` 起，`leaf_add` 的函数体 `leal (%rdi,%rsi), %eax` 直接嵌入 `twice_sum` 内部，调用指令消失。在 `-O0` 下 clang 为每个函数标上 `optnone` 与 `noinline`，只运行 always-inliner。识别器从源码得知 `twice_sum` 调用了 `leaf_add`，在找不到对它的调用或尾跳转时，便在调用方中搜寻被调用方的函数体形态——去掉目的操作数后比对助记符与源操作数，从而让 AArch64 调用方中的 `add w8, w1, w0` 匹配被调用方中的 `add w0, w1, w0`。一处匹配即为证据。
 
-`dispatch` combines both: a 16-entry jump table whose every case is `movl %esi, %edi; jmp fN@PLT`. The recognizer reports one switch and 16 tail calls, all verified against the 16 calls in the source.
+`dispatch` 结合了两者：一张 16 条目的跳转表，每个分支都是 `movl %esi, %edi; jmp fN@PLT`。识别器报告 1 个 switch 与 16 个尾调用，全部对照源码中的 16 次调用完成核验。
 
-## Branches That Became Data Moves
+## 变成数据传送的分支（Branches That Became Data Moves）
 
-`clamp_max` is `movl %esi, %eax; cmpl %esi, %edi; cmovgl %edi, %eax`. The evaluator names `%edi` as `a` and `%esi` as `b`, records the compare, and reads the `cmovg` as `a > b ? a : b`, which is the source text. `abs_int` is `movl %edi, %eax; negl %eax; cmovsl %edi, %eax` and reads as `-x < 0 ? x : -x`; AArch64 writes it as `cmp w0, #0; cneg w0, w0, mi` and reads as `x < 0 ? -x : x`. `is_pos` is `xorl %eax, %eax; testl %edi, %edi; setg %al`, which reads as `(x > 0)`. These are `-fif-conversion` in GCC's words and `cmov` selection in LLVM's. LLVM's `X86CmovConversion` pass can turn a `cmov` back into branches when it judges that profitable, which is why the same source can show either shape in a loop.
+`clamp_max` 是 `movl %esi, %eax; cmpl %esi, %edi; cmovgl %edi, %eax`。求值器将 `%edi` 命名为 `a`、将 `%esi` 命名为 `b`，记录比较条件，并将 `cmovg` 解读为与源码文本一致的 `a > b ? a : b`。`abs_int` 是 `movl %edi, %eax; negl %eax; cmovsl %edi, %eax`，解码为 `-x < 0 ? x : -x`；AArch64 则写作 `cmp w0, #0; cneg w0, w0, mi`，解码为 `x < 0 ? -x : x`。`is_pos` 是 `xorl %eax, %eax; testl %edi, %edi; setg %al`，解码为 `(x > 0)`。这些变换在 GCC 术语中叫 `-fif-conversion`，在 LLVM 中叫 `cmov` 选择。LLVM 的 `X86CmovConversion` 遍在认为有利可图时还会把 `cmov` 改回分支，这也是同一份源码在不同循环里可能呈现不同形态的原因。
 
-At `-O0` none of these exist. `clamp_max` is a compare, a `jle`, two stores to the same slot, and a load. The recognizer reports nothing for it at `-O0` and `branchless select` from `-O1`, which is one of the facts the figure makes visible.
+在 `-O0` 下这些形态都不存在：`clamp_max` 会编译成一次比较、一条 `jle`、向同一槽位的两次存储以及一次加载。识别器在 `-O0` 下不报告无分支选择，从 `-O1` 起开始报告 `branchless select`，这正是交互图呈现的事实之一。
 
-`mul9` is one `leal (%rdi,%rdi,8), %eax`, and the recognizer reports `strength reduction` with `x * 9`, because the source multiplies by 9. It only does so when the source has the factor; a `lea` that scales a table index is not a multiplication.
+`mul9` 只是一条 `leal (%rdi,%rdi,8), %eax`，识别器因其源码存在乘以 9 而报告 `strength reduction`（强度削减）`x * 9`。只有当源码确实带有对应因子时它才报告强度削减；用于缩放表索引的 `lea` 不会被当成乘法。
 
-## Two Hardening Features That Look Like Idioms
+## 形似惯用模式的两种加固特性（Two Hardening Features That Look Like Idioms）
 
-The stack protector is a compiler feature, and it leaves a shape that an agent will otherwise read as program logic. `canary.c` compiled with `-fstack-protector-strong` for x86-64 Linux gives:
+栈保护（Stack protector）是一项编译器特性，它留下的代码形态很容易被智能体误读为业务逻辑。用 `-fstack-protector-strong` 为 x86-64 Linux 编译 `canary.c` 会得到：
 
 ```text
        7: 64 48 8b 04 25 28 00 00 00   	movq	%fs:0x28, %rax
@@ -230,25 +230,25 @@ The stack protector is a compiler feature, and it leaves a shape that an agent w
 		000000000000003c:  R_X86_64_PLT32	__stack_chk_fail-0x4
 ```
 
-`%fs:0x28` is `stack_guard` in glibc's `tcbhead_t`, at byte offset 40, and LLVM's `getIRStackGuard` names that slot for glibc, bionic, and Fuchsia. The prologue copies the guard above the buffer, the epilogue compares, and the failure path calls `__stack_chk_fail`. On AArch64 Linux the guard comes from the global `__stack_chk_guard` through the GOT with `adrp` and `ldr`, and the failure is `bl __stack_chk_fail`. The recognizer reports the guard source, the slot, the compare, and the fail call. `plain_leaf`, which has no array, has no canary under `strong`, which protects functions with arrays, `alloca`, or address-taken locals. The research notes also record the MSVC form under `/GS`, a cookie mixed with `%rsp` and checked by `__security_check_cookie`; no MSVC linker exists on this machine, so that shape is described from the compiler's assembly output only.
+`%fs:0x28` 是 glibc `tcbhead_t` 中偏移 40 字节处的 `stack_guard`，LLVM 的 `getIRStackGuard` 为 glibc、bionic 与 Fuchsia 指定了这个槽位。序言把保护值复制到缓冲区上方，尾声进行比较，失败路径调用 `__stack_chk_fail`。在 AArch64 Linux 上，保护值通过 GOT 经由 `adrp` 与 `ldr` 从全局符号 `__stack_chk_guard` 加载，失败路径调用 `bl __stack_chk_fail`。识别器报告保护值来源、槽位、比较指令与失败调用。没有数组的 `plain_leaf` 在 `strong` 模式下没有金丝雀值，因为 strong 仅保护包含数组、`alloca` 或取地址局部变量的函数。研究笔记还记录了 MSVC `/GS` 的形态——一个与 `%rsp` 异或混淆并由 `__security_check_cookie` 校验的 Cookie；本机未安装 MSVC 链接器，因此该形态仅依据编译器的汇编输出描述。
 
-`-fcf-protection=full` puts `endbr64`, bytes `f3 0f 1e fa`, as the first instruction of every function. It is a landing pad for indirect branches on processors with control-flow enforcement, and it executes as a `nop` elsewhere. Ghidra's x86-64 function-start patterns include the `endbr64` prefixed variants of `push rbp; mov rbp, rsp` for this reason. The recognizer reports it as `cet landing pad`, so a function that starts with four unusual bytes is not mistaken for data.
+`-fcf-protection=full` 会在每个函数开头插入 `endbr64`（字节 `f3 0f 1e fa`）。在支持控制流强制技术（CET）的处理器上，它是间接分支的着陆垫（Landing pad），在其他处理器上则等价于 `nop`。正因如此，Ghidra 的 x86-64 函数起始模式专门包含了带 `endbr64` 前缀的 `push rbp; mov rbp, rsp` 变体。识别器将其报告为 `cet landing pad`，防止将函数开头的这四个特殊字节误判为数据。
 
-## What the Decompilers Fold
+## 反编译器折叠了哪些模式（What the Decompilers Fold）
 
-Every decompiler in lesson 37 runs some of these derivations as rewrite rules. Ghidra's decompiler names them in `ruleaction.cc`. `RuleDivOpt` is "Convert INT_MULT and shift forms into INT_DIV or INT_SDIV", with the forms `sub( (zext(V)*c), d) >> e => V / (2^n/(c-1)) where n = d*8 + e` and the signed variant with `sext` and `s>>`. `RuleModOpt` is "Simplify expressions that optimize INT_REM and INT_SREM". `RuleDivTermAdd` handles the add fix-up, `RuleSignDiv2` turns `(V + -1*(V s>> 31)) s>> 1` into `V s/ 2`, and `RulePositiveDiv` turns a signed division of values with clear sign bits into the unsigned one. Lesson 37 captured Ghidra 12.1.4 on lesson 33's `grade` at `-O1`, and the output reads `uVar2 = param_1 / 10 - 6;`. The division is folded.
+第 37 课提到的每款反编译器都会以重写规则的形式运行部分推导。Ghidra 反编译器在 `ruleaction.cc` 中命名了这些规则：`RuleDivOpt` 的说明是“将 INT_MULT 与移位形式转换为 INT_DIV 或 INT_SDIV”，匹配 `sub( (zext(V)*c), d) >> e => V / (2^n/(c-1)) where n = d*8 + e` 及其使用 `sext` 和 `s>>` 的有符号变体；`RuleModOpt` 负责“化简优化 INT_REM 与 INT_SREM 的表达式”；`RuleDivTermAdd` 处理加法修正；`RuleSignDiv2` 将 `(V + -1*(V s>> 31)) s>> 1` 化为 `V s/ 2`；`RulePositiveDiv` 将符号位已知为非负的有符号除法转为无符号除法。第 37 课捕获了 Ghidra 12.1.4 对第 33 课 `-O1` 版 `grade` 的输出，结果显示 `uVar2 = param_1 / 10 - 6;`——除法已被成功折叠。
 
-The input to those rules is visible without Java. The venv's pypcode 4.0.1 lifts with the same SLEIGH specification Ghidra uses, and `code/fixtures/idioms-x86_64-O2.lifts.json` holds the raw P-code for `div10s`: 112 entries for seven instructions, of which 7 are the `IMARK` markers that open each instruction, among them `RAX = RAX * unique[95a00:8]` after `unique[95a00:8] = sext(0x66666667)`, `RCX = RCX >> unique[d1a00:4]`, and `RAX = RAX s>> unique[c5c00:4]`. The `shrq` carries 41 operations and the `sarq` carries 40, and most of them compute the flags. `RuleDivOpt` matches the multiply and the two shifts in this stream, and dead-code elimination removes the flags that nothing reads.
+无需 Java 环境即可观察这些规则的输入。虚拟环境中的 pypcode 4.0.1 使用与 Ghidra 相同的 SLEIGH 规范进行提升，`code/fixtures/idioms-x86_64-O2.lifts.json` 保存了 `div10s` 的原始 P-code：七条指令共 112 条记录，其中 7 条是每条指令开头的 `IMARK` 标记，期间可见 `unique[95a00:8] = sext(0x66666667)` 之后的 `RAX = RAX * unique[95a00:8]`、`RCX = RCX >> unique[d1a00:4]` 以及 `RAX = RAX s>> unique[c5c00:4]`。其中 `shrq` 展开为 41 条操作，`sarq` 展开为 40 条，绝大多数都在计算标志位。`RuleDivOpt` 正是在这段流中匹配乘法与两次移位，随后死代码消除删去未被读取的标志位。
 
-angr 10.0.3 ran on our `-O2` object, and `idioms-x86_64-O2.angr.json` holds its decompiler output for 20 functions. It folds the unsigned form: `div10u` is `return a0 / 10;`. It does not fold the signed form: `div10s` is `v1 = a0 * 1717986919; return ((long long)(v1) >> 0x22) + (v1 >> 63);` and `mod10s` is `a0 - (...) * 2 * 5`. For `div7u` it prints `(a0 / 7 + ((a0 * 6 / 7 & 0xffffffff) >> 1 & 0xffffffff) & 0xffffffff) >> 2`, where the fix-up terms survive as arithmetic. It folds `mul9` to `a0 * 9`, `linear_switch` to `(a0 < 7 ? a0 * 10 + 10 : 0xffffffff)`, `clamp_max` to `((int)a1 < (int)a0 ? a0 : a1)`, `is_pos` to `a0 > 0`, and `fill` to `return memset(a0, 0, a1);`. It prints `table_switch` as a load `*(int *)(4 * a0 + 4195400)` without the values, `sum_n` with `_mm_add_epi32` and `_mm_shuffle_epi32` intrinsics, and `tail_caller` as `tail_target(); return;` with the argument lost. In `digest` the jump table becomes `goto *((void *)(...))` with the table arithmetic written out.
+我们在 `-O2` 目标文件上实际运行了 angr 10.0.3，`idioms-x86_64-O2.angr.json` 保存了它对 20 个函数的反编译输出。它折叠了无符号除法：`div10u` 输出为 `return a0 / 10;`。它没有折叠有符号除法：`div10s` 输出为 `v1 = a0 * 1717986919; return ((long long)(v1) >> 0x22) + (v1 >> 63);`，`mod10s` 输出为 `a0 - (...) * 2 * 5`。对于 `div7u`，它打印 `(a0 / 7 + ((a0 * 6 / 7 & 0xffffffff) >> 1 & 0xffffffff) & 0xffffffff) >> 2`，修正项仍然以算术形式存在。它把 `mul9` 折叠为 `a0 * 9`，`linear_switch` 折叠为 `(a0 < 7 ? a0 * 10 + 10 : 0xffffffff)`，`clamp_max` 折叠为 `((int)a1 < (int)a0 ? a0 : a1)`，`is_pos` 折叠为 `a0 > 0`，`fill` 折叠为 `return memset(a0, 0, a1);`。它将 `table_switch` 打印为不带数值的指针加载 `*(int *)(4 * a0 + 4195400)`，将 `sum_n` 打印为 `_mm_add_epi32` 与 `_mm_shuffle_epi32` 内联函数，并将 `tail_caller` 打印为丢失了参数的 `tail_target(); return;`。在 `digest` 中，跳转表变成了展开表算术的 `goto *((void *)(...))`。
 
-radare2 6.2.4 and rizin 0.9.1, built from source into the research cache, were run on the same object. radare2's `pdc` prints `div10s` as `rax = rax * 0x66666667; rcx >>>= 0x3f; rax >>= 0x22; eax += ecx`, register-level pseudo-C with no folding, and `table_switch` as `eax = dword [rcx + rax*4]` with a `RELOC 32 .rodata` comment on the `lea`. rizin has no built-in decompiler; its `aoi` prints the RzIL of the `imul` as a 128-bit product. lldb-1703.0.236.21 loads the ELF object and its `disassemble -n div10s` prints the same seven instructions as `llvm-objdump`, because both use LLVM's disassembler. Capstone 5.0.7 decodes the same bytes and reports groups such as `ret` and `mode64`; it is a decoder, and an idiom is never in a decoder's output. IDA Pro and Binary Ninja were not run here. Their documentation describes the stages where such rewriting happens, microcode optimization and the MLIL to HLIL passes, and this lesson makes no claim about which idioms they fold.
+我们还在同一目标文件上运行了研究缓存中源码编译的 radare2 6.2.4 与 rizin 0.9.1。radare2 的 `pdc` 将 `div10s` 打印为未折叠的寄存器级伪 C 代码 `rax = rax * 0x66666667; rcx >>>= 0x3f; rax >>= 0x22; eax += ecx`，并将 `table_switch` 打印为在 `lea` 上带 `RELOC 32 .rodata` 注释的 `eax = dword [rcx + rax*4]`。rizin 没有内置反编译器，其 `aoi` 将 `imul` 打印为计算 128 位乘积的 RzIL。lldb-1703.0.236.21 加载该 ELF 目标文件后，`disassemble -n div10s` 打印出与 `llvm-objdump` 完全相同的七条指令，因为两者底层共用 LLVM 反汇编器。Capstone 5.0.7 解码相同字节并报告 `ret` 和 `mode64` 等指令组，但它只是解码器，解码器输出中绝不会出现惯用模式。本课未运行 IDA Pro 与 Binary Ninja；两者文档描述了发生此类重写的阶段（microcode 优化及 MLIL 到 HLIL 遍），本课不对它们各自折叠哪些模式作断言。
 
-Compiler Explorer is the tool for the forward direction. Paste `idioms.c`, pick a compiler entry such as "x86-64 clang 18.1.0" or "ARM64 GCC 14.2.0", and set the flags. The service lists about 1,050 C compiler entries and has an API: `GET /api/compilers/c` returns the identifiers and `POST /api/compiler/<id>/compile` returns the assembly as JSON. Matt Godbolt's 2019 ACM Queue article walks through the division, population count, chained conditional, and summation idioms with this tool. Use it for GCC output, which this machine cannot produce, and compare GCC's jump table thresholds and `-O2` vectorization defaults from GCC 12 with the clang output in the fixtures.
+Compiler Explorer 是正向前推的利器。粘贴 `idioms.c`，挑选 "x86-64 clang 18.1.0" 或 "ARM64 GCC 14.2.0" 等编译器条目并设置编译选项即可。该服务列出约 1,050 个 C 编译器条目并提供 API：`GET /api/compilers/c` 返回编译器标识符列表，`POST /api/compiler/<id>/compile` 以 JSON 返回汇编输出。Matt Godbolt 在 2019 年 ACM Queue 文章中正是借助该工具剖析了除法、人口计数、条件链与求和模式。对于本机无法生成的 GCC 输出，请用它查看，并对照 GCC 12 的跳转表阈值和 `-O2` 向量化默认行为与夹具中的 clang 输出。
 
-## Build It
+## 动手实现（Build It）
 
-Run the demo:
+运行演示：
 
 ```bash
 cd phases/13-tools-and-protocols/39-compiler-idioms-and-optimization
@@ -256,9 +256,9 @@ python3 code/main.py
 npx tsx code/main.ts
 ```
 
-The output is one JSON report. For each of the 18 builds it lists every function and its idioms, with kind, source form, evidence addresses, verification, and the detail fields. It ends with a kind matrix per build, the `-O2` versus `-O3` comparison for both architectures, and the `unverified` list.
+输出为一份 JSON 报告。对于全部 18 个构建产物，报告逐函数列出识别出的惯用模式，包含种类、解码后的源码形式、证据地址、核验状态以及详细字段。报告末尾附带各构建的种类矩阵、两种架构下 `-O2` 与 `-O3` 的对比，以及 `unverified` 列表。
 
-Expected shape:
+预期结构：
 
 ```json
 {
@@ -278,43 +278,43 @@ Expected shape:
 }
 ```
 
-Read `code/main.py` in this order:
+按以下顺序阅读 `code/main.py`：
 
-1. `parse_listing()` turns the `llvm-objdump -d -r` text into functions, instructions, and attached relocations for both architectures.
-2. `ElfFile` reads sections, symbols, and `.rela.*` entries, and `words()` reads table entries.
-3. `magic_numbers()`, `divisor_from_magic()`, and `evaluate_division()` are the Granlund-Montgomery derivation forward, backward, and as the instruction sequence.
-4. `parse_source()` extracts the constructs the verification needs from the C file.
-5. `Evaluator` is the block-by-block symbolic pass that names registers and stack slots.
-6. `find_divisions()` and `find_modulos()` match the multiply, shift, fix-up, multiply-back, and power-of-two forms.
-7. `find_switches()` classifies jump tables, lookup tables, linear maps, select chains, comparison trees, and compare chains.
-8. `find_vector_loops()`, `find_unrolled_loops()`, `find_tail_calls()`, `find_inlined_calls()`, `find_selects()`, `find_memory_builtins()`, `find_stack_protector()`, `find_cet()`, and `find_strength_reduction()` cover the rest.
-9. `analyze_function()` runs them in order, feeding each idiom's result name into the next evaluator pass.
+1. `parse_listing()` 将两种架构的 `llvm-objdump -d -r` 文本解析为函数、指令及关联的重定位条目。
+2. `ElfFile` 读取节、符号与 `.rela.*` 条目，`words()` 读取表项数据。
+3. `magic_numbers()`、`divisor_from_magic()` 与 `evaluate_division()` 分别实现 Granlund-Montgomery 公式的正向推导、逆向还原与指令序列求值。
+4. `parse_source()` 从 C 文件中提取核验所需的源码结构。
+5. `Evaluator` 是按基本块运行的符号求值遍，负责为寄存器与栈槽位命名。
+6. `find_divisions()` 与 `find_modulos()` 匹配乘法、移位、修正、乘回以及 2 的幂次等形态。
+7. `find_switches()` 识别跳转表、查找表、线性映射、选择链、比较树和比较链。
+8. `find_vector_loops()`、`find_unrolled_loops()`、`find_tail_calls()`、`find_inlined_calls()`、`find_selects()`、`find_memory_builtins()`、`find_stack_protector()`、`find_cet()` 与 `find_strength_reduction()` 覆盖其余模式。
+9. `analyze_function()` 按顺序执行上述识别器，并将每个模式赋出的结果名称传入下一遍求值器。
 
-Three more commands exist. `python3 code/main.py scan FILE.objdump.txt [FUNCTION]` runs the recognizer on one listing, with the object and the matching C file found beside it. `python3 code/main.py magic DIVISOR [signed]` prints the multiplier, shift, error, and whether the identity holds on the edge values. `python3 code/main.py figure-data` prints the data the figure embeds.
+另外还有三个命令：`python3 code/main.py scan FILE.objdump.txt [FUNCTION]` 在单个清单上运行识别器（会在同目录寻找对应的目标文件与 C 源码）；`python3 code/main.py magic DIVISOR [signed]` 打印乘数、移位、误差及边界值恒等式验证结果；`python3 code/main.py figure-data` 打印嵌入交互图的数据。
 
-## Use It
+## 实际应用（Use It）
 
-Use the recognizer in this order on a new object you built.
+按以下顺序在你自己编译的新目标文件上使用识别器：
 
-1. Capture `llvm-objdump -d -r` from the object and keep the exact compiler command beside it. The recognizer reads the architecture from the listing header.
-2. Run `scan` on the listing and read the `unverified` entries first. Each one is either a construct the source parser did not see or a shape the recognizer misread, and both deserve a look at the evidence addresses.
-3. For every division, read the `algorithm` field. When `clangMatchesAlgorithm` is true, the compiler chose the smallest valid shift. When it is false, the compiler had a reason you do not know yet; write the constants down.
-4. For every switch, compare the `lowering` across the levels you built. A table that becomes a tree, or a tree that becomes a table, marks a threshold you can name from the LLVM source.
-5. For every loop, read `elementsPerIteration` and `scalarRemainderLoop`, then confirm the two back edges lesson 33 reports are one source loop.
-6. Run one decompiler on the same object, quote its text next to each idiom, and record which ones it folded. That record is the baseline for lesson 45.
+1. 从目标文件捕获 `llvm-objdump -d -r`，并将精确编译命令保存在旁。识别器从清单文件头识别目标架构。
+2. 在清单上运行 `scan`，优先查看 `unverified` 条目。每条未核验条目要么是源码解析器遗漏了该结构，要么是识别器误判了形态，两者都值得对照证据地址逐一检查。
+3. 对每处除法查看 `algorithm` 字段。当 `clangMatchesAlgorithm` 为真时，编译器选择了满足条件的最小移位；当为假时，说明编译器有你尚未掌握的考量，把常量记下来。
+4. 对每处 switch 跨优化级别比较 `lowering` 字段。表变成树或树变成表的位置，标示着你可以从 LLVM 源码中查明的阈值。
+5. 对每个循环查看 `elementsPerIteration` 与 `scalarRemainderLoop`，确认第 33 课报告的两条回边实属同一条源码循环。
+6. 在同一目标文件上运行一款反编译器，将它的输出文本引述在每个惯用模式旁，并记录它折叠了哪些模式。这份记录就是第 45 课的基准。
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-### Lab A: derive a magic number, then find it
+### 实验 A：先推导魔数，再反推它（Lab A: derive a magic number, then find it）
 
-From the `code` directory, open Python:
+在 `code` 目录中启动 Python：
 
 ```bash
 cd phases/13-tools-and-protocols/39-compiler-idioms-and-optimization/code
 python3 -q
 ```
 
-Run:
+运行：
 
 ```python
 from main import *
@@ -323,9 +323,9 @@ magic_numbers(7), magic_numbers(7, signed=True)
 divisor_from_magic(0x66666667, 34, signed=True), divisor_from_magic(0x66666667, 33, signed=True)
 ```
 
-Compute `ceil(2^35 / 10)` on paper before the first call. Then add a function `unsigned div13(unsigned x) { return x / 13; }` to a copy of `idioms.c`, build it at `-O2` with the command in `build_fixtures.sh`, and check the constant in the listing against `magic_numbers(13)`.
+在第一次调用前先在纸上算出 `ceil(2^35 / 10)`。随后在 `idioms.c` 的副本中加入 `unsigned div13(unsigned x) { return x / 13; }`，用 `build_fixtures.sh` 中的命令以 `-O2` 编译，并将清单中的常量与 `magic_numbers(13)` 核对。
 
-### Lab B: the table and the tree
+### 实验 B：表与树（Lab B: the table and the tree）
 
 ```python
 listing = load_listing("idioms-x86_64-O2.objdump.txt")
@@ -336,47 +336,47 @@ sources = load_source("idioms.c")
 elf.words(".rodata", 0x28, 7)
 ```
 
-Change `71` back to `70` in a copy of `table_switch`, rebuild at `-O2`, and watch the lookup table become a linear map. Then change one case value to 1000 and watch it stay an `ArrayKind` table.
+在 `table_switch` 的副本中把 `71` 改回 `70` 并重新以 `-O2` 编译，观察查找表如何变成线性映射。接着把其中一个分支值改为 1000，观察它如何继续保持为 `ArrayKind` 查找表。
 
-### Lab C: the loop at three settings
+### 实验 C：三种设置下的循环（Lab C: the loop at three settings）
 
 ```python
 for name in ("idioms-x86_64-O1", "idioms-x86_64-O2", "idioms-x86_64-novec-O2"):
     print(name, [i.source for i in analyze_function(load_listing(name + ".objdump.txt"), "sum_n", load_elf(name + ".o"), sources)])
 ```
 
-Draw the control-flow graph of `sum_n` at `-O2` by hand, mark the guard, the mask, the vector body, the reduction, and the remainder loop, and compare with the `detail` fields.
+手绘 `-O2` 下 `sum_n` 的控制流图，标出守卫、掩码、向量主体、归约与余数循环，并与 `detail` 字段核对。
 
-### Lab D: the shared quotient
+### 实验 D：共享的商（Lab D: the shared quotient）
 
 ```python
 for name in ("idioms-x86_64-O1", "idioms-arm64-O1"):
     print([(i.kind, i.source, i.detail.get("sharedQuotient")) for i in analyze_function(load_listing(name + ".objdump.txt"), "digest", load_elf(name + ".o"), sources)])
 ```
 
-Read the `-O1` listing of `digest` and find the two instructions that combine the quotient with its sign fix-up on x86-64. Then explain why the AArch64 build needs only one.
+阅读 `digest` 的 `-O1` 清单，在 x86-64 上找出把商与符号修正组合起来的两条指令，并解释为什么 AArch64 构建只需要一条。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Add bit tricks to the fixtures and extend the recognizer.
+为夹具添加位运算技巧并扩展识别器。
 
-Requirements:
+要求：
 
-- Write `popcount`, `ctz`, and `rotl` functions with the GCC builtins and a shift-or rotate, build them at `-O2` with and without `-mpopcnt -mbmi`, and commit the objects with their listings.
-- Recognize the `0x55555555`, `0x33333333`, `0x0f0f0f0f`, `0x01010101` population-count sequence that `TargetLowering::expandCTPOP` emits, and report it as `popcount` with the four constants as evidence.
-- Recognize `rep bsfl` as the `tzcnt`-or-`bsf` encoding and `roll %cl` as the rotate, and decode both to the builtin.
-- Add the new kinds to `parse_source()` verification, so a `popcount` idiom is verified only when the source calls `__builtin_popcount`.
-- Add a test per idiom that reads the constants from the fixture listing.
+- 编写使用 GCC 内建函数及移位/旋转实现的 `popcount`、`ctz` 和 `rotl` 函数，在带与不带 `-mpopcnt -mbmi` 的 `-O2` 下编译，并提交目标文件及清单。
+- 识别 `TargetLowering::expandCTPOP` 生成的 `0x55555555`、`0x33333333`、`0x0f0f0f0f`、`0x01010101` 人口计数序列，并以这四个常量作为证据报告为 `popcount`。
+- 识别作为 `tzcnt` 或 `bsf` 编码的 `rep bsfl` 与作为循环左移的 `roll %cl`，并将两者解码为对应内建函数。
+- 将新种类加入 `parse_source()` 核验逻辑，确保只有当源码调用 `__builtin_popcount` 时 `popcount` 模式才标记为已核验。
+- 为每种新模式添加一个从夹具清单读取常量的单元测试。
 
-Success means `python3 code/main.py` reports the three new kinds with `verified: true` in both builds, and the suite still reports an empty `unverified` list.
+完成标准是：`python3 code/main.py` 在两个构建上均以 `verified: true` 报告这三种新模式，且测试套件仍报告空的 `unverified` 列表。
 
-## Lesson Artifact
+## 交付物（Lesson Artifact）
 
-This lesson includes `outputs/skill-compiler-idioms-and-optimization.md`. Use it to turn a listing, an object, and its source into a verified idiom report with a decompiler comparison. It requires evidence addresses for every claim, the magic-number derivation for every division, the lowering kind and entry source for every switch, and a quoted decompiler line for every idiom.
+本课包含 `outputs/skill-compiler-idioms-and-optimization.md`。你可以用它将反汇编清单、目标文件与 C 源码转化为经过核验的惯用模式报告，并附带反编译器对比。它要求每条结论都给出证据地址，每处除法给出魔数推导，每处 switch 给出降级类型与条目来源，以及为每个惯用模式引述反编译器的对应输出行。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the demo and the deterministic suite:
+运行演示与确定性测试套件：
 
 ```bash
 cd phases/13-tools-and-protocols/39-compiler-idioms-and-optimization
@@ -385,75 +385,75 @@ npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
-Verification should prove:
+验证应证明：
 
-- the listing parser reads 25 functions from the `-O2` object, keeps the bytes, and attaches `R_X86_64_PC32 .rodata+0x24` to the `leaq` in `table_switch`
-- the ELF reader returns `[10, 20, 30, 40, 50, 60, 71]` from `.rodata+0x28` and ten relocations in `.rela.rodata`
-- `magic_numbers` returns `0xcccccccd` with shift 35, `0x66666667` with 34, `0x124924925` with 35 and the add form, `0x55555556` with 32, and `0xaaaaaaab` with 33
-- the identity holds on the 32-bit edge values for every divisor from 2 to 64 that is not a power of two, signed and unsigned
-- `divisor_from_magic` recovers 10, 5, 7, and 3 from their pairs and rejects a wrong pair
-- the add fix-up sequence computes `n // 7` exactly
-- the four x86-64 divisions report the right multiplier, shift, divisor, and form, and the four AArch64 divisions decode `mov` and `movk`
-- `-O0` uses `divl` and `idivl`, `-O0 -fast-isel=false` uses the multiply, and `digest` at `-O0` mixes the two
-- modulo is recognized as multiply-back, `msub`, power-of-two, `sdiv` plus `mul` plus `subs`, and hardware `idivl`
-- a shared quotient keeps both the division and the modulo at `-O1`
-- the five lowerings are classified at `-O2` on both architectures, with the formula, the values, the targets, the pivots, and the select expression
-- `-O0` switches are jump tables on x86-64 and compare chains on AArch64
-- the `digest` switch is a jump table, then a lookup table with folded factor 16, then a jump table with four distinct targets on x86-64, and a comparison tree with the range test 9 to 10 on AArch64
-- `-fno-jump-tables` produces comparison trees, and the 16-case `dispatch` reads its targets from relocations on x86-64 and from a compressed byte table on AArch64
-- the vector loop reports 4 lanes, 2 accumulators, 8 elements per iteration, the mask, the guard, the reduction, and the remainder loop
-- fixed-trip loops are fully vectorized or fully unrolled, and `-fno-vectorize` unrolls by 8
-- `-O1` has no vectorization, `-O2` and `-O3` are identical on x86-64, and on AArch64 they differ only in `call_switch`, where `-O3` has 17 instructions and `-O2` has 18
-- `-fno-builtin` turns the store loop into a vectorized store loop and keeps `memcpy` a call
-- tail calls, the `memset` replacement, the inline 16-byte copy, and the `-O0` two-move copy are recognized
-- the inlined callee is found from `-O1` by its body shape
-- selects decode to `a > b ? a : b`, `-x < 0 ? x : -x`, `(x > 0)`, and `sum % 10 < 5 ? sum % 10 : 5`
-- the stack protector reports `%fs:0x28`, the slot, and `__stack_chk_fail`, and `endbr64` is reported on every function of the CET build
-- the source parser reads function-pointer parameters, the switch cases, the calls, and the accumulator names
-- every idiom in every build is verified and the kind matrices match
-- the interactive figure embeds the same data the analysis produces
+- 清单解析器从 `-O2` 目标文件读取 25 个函数、保留字节，并将 `R_X86_64_PC32 .rodata+0x24` 关联到 `table_switch` 中的 `leaq`
+- ELF 解析器从 `.rodata+0x28` 返回 `[10, 20, 30, 40, 50, 60, 71]`，并在 `.rela.rodata` 中返回十条重定位
+- `magic_numbers` 分别返回：`0xcccccccd` 配移位 35、`0x66666667` 配 34、`0x124924925` 配 35 及加法形式、`0x55555556` 配 32，以及 `0xaaaaaaab` 配 33
+- 对 2 至 64 之间所有非 2 的幂的除数（有符号与无符号），恒等式在 32 位边界值上均成立
+- `divisor_from_magic` 从各自配对中还原出 10、5、7 和 3，并拒绝错误配对
+- 加法修正序列精确计算 `n // 7`
+- 四个 x86-64 除法报告正确的乘数、移位、除数与形式，四个 AArch64 除法正确解码 `mov` 与 `movk`
+- `-O0` 使用 `divl` 与 `idivl`，`-O0 -fast-isel=false` 使用乘法，而 `-O0` 下的 `digest` 混合使用两者
+- 取模被识别为乘回、`msub`、2 的幂次偏置掩码、`sdiv` 加 `mul` 加 `subs`，以及硬件 `idivl`
+- `-O1` 下共享的商同时保留了除法和取模两条记录
+- 两种架构在 `-O2` 下均正确分类五种 switch 降级形态，并给出公式、数值、目标、枢轴与选择表达式
+- `-O0` 的 switch 在 x86-64 上为跳转表，在 AArch64 上为比较链
+- `digest` 的 switch 在 x86-64 上依次为跳转表、折叠因子 16 的查找表、四目标跳转表，在 AArch64 上则是带 9 至 10 范围测试的比较树
+- `-fno-jump-tables` 生成比较树；16 分支 `dispatch` 在 x86-64 上从重定位读取目标，在 AArch64 上从压缩字节表读取
+- 向量循环报告 4 通道、2 累加器、每次迭代 8 元素、掩码、守卫、归约与余数循环
+- 固定迭代次数循环被完全向量化或完全展开，`-fno-vectorize` 则展开 8 次
+- `-O1` 无向量化；x86-64 下 `-O2` 与 `-O3` 完全相同，AArch64 下仅在 `call_switch` 处有差异（`-O3` 为 17 条指令而 `-O2` 为 18 条）
+- `-fno-builtin` 将存储循环变为向量化存储循环，并使 `memcpy` 保持为调用
+- 尾调用、`memset` 替换、内联 16 字节复制以及 `-O0` 两次移动复制均被识别
+- 从 `-O1` 起通过函数体形态识别出内联被调用函数
+- 选择表达式解码为 `a > b ? a : b`、`-x < 0 ? x : -x`、`(x > 0)` 以及 `sum % 10 < 5 ? sum % 10 : 5`
+- 栈保护报告 `%fs:0x28`、槽位与 `__stack_chk_fail`，且 CET 构建的每个函数开头均报告 `endbr64`
+- 源码解析器读取函数指针参数、switch 分支、调用与累加器名称
+- 每个构建中的每条惯用模式均通过核验，且种类矩阵完全匹配
+- 交互图嵌入的数据与分析器输出一致
 
-## Production Failure Modes
+## 生产故障模式（Production Failure Modes）
 
-| Failure | What the weak tool reports | What the analysis must prove |
+| 故障 | 薄弱工具的说法 | 分析器必须证明的事实 |
 |---|---|---|
-| Multiply by a large odd constant | "multiplies by 1717986919" | The constant is `ceil(2^s / d)` for one `d`, the error satisfies the bound, and the shift is the smallest valid one |
-| Add fix-up after a 32-bit shift | Five arithmetic instructions | The multiplier is 33 bits wide and the tail is the add form of the same method |
-| Same multiplier, different shift | The same divisor | The shift selects the divisor: 34 is 10, 33 is 5 |
-| Power-of-two signed modulo | "adds 7, masks, subtracts" | The bias rounds toward zero and the result is `x % 8` |
-| Indexed load from `.rodata` | "a jump table" | A lookup table of values, with entries read from the bytes at addend plus 4 |
-| Affine arithmetic and a `cmov` | "computes 10k + 10" | A switch lowered as a linear map, verified against every source case |
-| Compare chain with ordered splits | "a sequence of ifs" | A binary search over the case constants with the pivots named |
-| Backward branch to a default block | "a loop" | The target leaves the region with an unconditional jump; it is a shared tail |
-| Two back edges in one function | "two loops" | One source loop: the vector body and its scalar remainder |
-| `jmp memset@PLT` with no `ret` | "the function has no return" | A tail call that returns through the callee, replacing a store loop |
-| Callee missing from the call graph | "never called" | Inlined: the callee's body shape appears in the caller |
-| `%fs:0x28` load and compare | "reads thread-local data" | The stack protector canary, with the fail path to `__stack_chk_fail` |
-| Four odd bytes at function start | "data before the function" | `endbr64`, the CET landing pad |
-| Decompiler shows raw arithmetic | "the tool is wrong" | The tool did not apply a fold; the derivation gives the source form and the quoted output records the gap |
+| 乘以一个大奇数常量 | “乘以 1717986919” | 该常量是某个 `d` 的 `ceil(2^s / d)`，误差满足界限，且移位为最小合法值 |
+| 32 位移位后的加法修正 | “五条算术指令” | 乘数宽 33 位，尾部序列属于同一种方法的加法修正形式 |
+| 相同乘数对应不同移位 | “同一个除数” | 移位量共同决定除数：34 为 10，33 为 5 |
+| 2 的幂次有符号取模 | “加 7、掩码、相减” | 偏置实现向零舍入，最终结果为 `x % 8` |
+| 基于 `.rodata` 的变址加载 | “一张跳转表” | 这是数值查找表，条目从“加数 + 4”处的字节直接读取 |
+| 仿射算术加一条 `cmov` | “计算 10k + 10” | 这是降级为线性映射的 switch，对照所有源码分支核验 |
+| 带顺序分割的比较链 | “一连串 if 语句” | 这是对分支常量的二分查找，且能指明所有枢轴 |
+| 跳向默认块的向后分支 | “一个循环” | 目标块以无条件跳转离开该区域，它是共享尾部 |
+| 同一个函数里两条回边 | “两个循环” | 属于同一条源码循环：向量主体与标量余数循环 |
+| 无 `ret` 的 `jmp memset@PLT` | “该函数没有返回” | 这是通过被调用方返回的尾调用，替换了存储循环 |
+| 调用图中缺少某被调用函数 | “从未被调用” | 已被内联：被调用方的函数体形态出现在调用方内部 |
+| 读取并比较 `%fs:0x28` | “读取线程局部数据” | 栈保护金丝雀，失败路径通往 `__stack_chk_fail` |
+| 函数开头的四个奇怪字节 | “函数前面有数据” | `endbr64`，控制流强制保护（CET）着陆垫 |
+| 反编译器显示原始算术 | “该工具出错了” | 工具未应用对应折叠规则；数学推导给出源码形式，引述输出记录该差异 |
 
-## Operational Rule
+## 运维规则（Operational Rule）
 
-Match the shape, run the derivation backwards, and write the constants that prove it. Report every idiom with its evidence addresses and its decoded source form, verify each one against the source you compiled, and quote what each decompiler printed for the same bytes.
+匹配形态、逆向运行推导，并写下证明结论的常量。为每个惯用模式报告其证据地址与解码后的源码形式，逐一对照自己编译的源码核验，并引述各反编译器对同一段字节打印的内容。
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Granlund, Montgomery, "Division by Invariant Integers using Multiplication" (PLDI 1994)](https://gmplib.org/~tege/divcnst-pldi94.pdf)
-- [Warren, Hacker's Delight, 2nd edition, Chapter 10: Integer Division By Constants](https://www.informit.com/store/hackers-delight-9780321842688)
-- [Lemire, Kaser, Kurz, "Faster Remainder by Direct Computation" (2019)](https://arxiv.org/abs/1902.01961)
-- [libdivide, header-only division by runtime constants](https://github.com/ridiculousfish/libdivide)
-- [LLVM `DivisionByConstantInfo.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Support/DivisionByConstantInfo.cpp)
-- [LLVM `SwitchLoweringUtils.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/SwitchLoweringUtils.cpp) and [`TargetLoweringBase.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/TargetLoweringBase.cpp)
-- [LLVM `SimplifyCFG.cpp`, `simplifySwitchLookup`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Transforms/Utils/SimplifyCFG.cpp)
-- [LLVM Auto-Vectorization documentation](https://llvm.org/docs/Vectorizers.html) and [LLVM 3.4 release notes](https://releases.llvm.org/3.4/docs/ReleaseNotes.html)
-- [LLVM `LoopIdiomRecognize.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Transforms/Scalar/LoopIdiomRecognize.cpp)
-- [LLVM `X86CmovConversion.cpp`](https://github.com/llvm/llvm-project/blob/release/20.x/llvm/lib/Target/X86/X86CmovConversion.cpp)
-- [LLVM `StackProtector.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/StackProtector.cpp) and [`X86ISelLoweringCall.cpp`, `getIRStackGuard`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/X86/X86ISelLoweringCall.cpp)
-- [glibc `sysdeps/x86_64/nptl/tls.h`, `tcbhead_t`](https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/x86_64/nptl/tls.h)
-- [GCC `tree-switch-conversion.cc`](https://github.com/gcc-mirror/gcc/blob/master/gcc/tree-switch-conversion.cc), [GCC Optimize Options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html), and [GCC 12 release notes](https://gcc.gnu.org/gcc-12/changes.html)
-- [Ghidra decompiler `ruleaction.cc`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Features/Decompiler/src/decompile/cpp/ruleaction.cc)
-- [angr decompiler documentation](https://docs.angr.io/en/latest/analyses/decompiler.html)
-- [radare2 book: decompilers](https://book.rada.re/arch/decompile.html)
-- [Compiler Explorer API](https://github.com/compiler-explorer/compiler-explorer/blob/main/docs/API.md)
-- [Godbolt, "Optimizations in C++ Compilers: A practical journey", ACM Queue 17(5), 2019](https://queue.acm.org/detail.cfm?id=3372264)
-- [Microsoft, `/GS` (Buffer Security Check)](https://learn.microsoft.com/en-us/cpp/build/reference/gs-buffer-security-check)
+- [Granlund、Montgomery，《Division by Invariant Integers using Multiplication》（PLDI 1994）](https://gmplib.org/~tege/divcnst-pldi94.pdf)
+- [Warren，《Hacker's Delight》第 2 版，第 10 章：常量整数除法](https://www.informit.com/store/hackers-delight-9780321842688)
+- [Lemire、Kaser、Kurz，《Faster Remainder by Direct Computation》（2019）](https://arxiv.org/abs/1902.01961)
+- [libdivide：运行时常量除法的纯头文件库](https://github.com/ridiculousfish/libdivide)
+- [LLVM `DivisionByConstantInfo.cpp` 源码](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Support/DivisionByConstantInfo.cpp)
+- [LLVM `SwitchLoweringUtils.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/SwitchLoweringUtils.cpp) 与 [`TargetLoweringBase.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/TargetLoweringBase.cpp)
+- [LLVM `SimplifyCFG.cpp` 中的 `simplifySwitchLookup`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Transforms/Utils/SimplifyCFG.cpp)
+- [LLVM 自动向量化文档](https://llvm.org/docs/Vectorizers.html) 与 [LLVM 3.4 发行说明](https://releases.llvm.org/3.4/docs/ReleaseNotes.html)
+- [LLVM `LoopIdiomRecognize.cpp` 源码](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Transforms/Scalar/LoopIdiomRecognize.cpp)
+- [LLVM `X86CmovConversion.cpp` 源码](https://github.com/llvm/llvm-project/blob/release/20.x/llvm/lib/Target/X86/X86CmovConversion.cpp)
+- [LLVM `StackProtector.cpp`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/CodeGen/StackProtector.cpp) 与 [`X86ISelLoweringCall.cpp` 中的 `getIRStackGuard`](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Target/X86/X86ISelLoweringCall.cpp)
+- [glibc `sysdeps/x86_64/nptl/tls.h` 中的 `tcbhead_t`](https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/x86_64/nptl/tls.h)
+- [GCC `tree-switch-conversion.cc`](https://github.com/gcc-mirror/gcc/blob/master/gcc/tree-switch-conversion.cc)、[GCC 优化选项手册](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html) 与 [GCC 12 发行说明](https://gcc.gnu.org/gcc-12/changes.html)
+- [Ghidra 反编译器 `ruleaction.cc` 源码](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Features/Decompiler/src/decompile/cpp/ruleaction.cc)
+- [angr 反编译器文档](https://docs.angr.io/en/latest/analyses/decompiler.html)
+- [radare2 手册：反编译器章节](https://book.rada.re/arch/decompile.html)
+- [Compiler Explorer API 文档](https://github.com/compiler-explorer/compiler-explorer/blob/main/docs/API.md)
+- [Godbolt，《Optimizations in C++ Compilers: A practical journey》，ACM Queue 17(5)，2019](https://queue.acm.org/detail.cfm?id=3372264)
+- [Microsoft，`/GS`（缓冲区安全检查）文档](https://learn.microsoft.com/en-us/cpp/build/reference/gs-buffer-security-check)

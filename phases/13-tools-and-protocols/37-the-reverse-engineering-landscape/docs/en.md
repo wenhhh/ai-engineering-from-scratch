@@ -1,182 +1,182 @@
-# The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built
+# 逆向工程全景：发展历史、工具家族与反编译器构造（The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built）
 
-> Five tools read the same object and give four addresses, three block counts, and two answers for one switch, and this lesson builds the harness that shows which is which.
+> 五款工具读取同一个目标文件，却给出四个地址、三种基本块数量，以及同一条 switch 语句的两种解释——本课将构建一套对比测试框架，看清各自究竟为何如此。
 
 **Type:** Build
-**Languages:** Python, TypeScript, C, x86-64 assembly, Java (one Ghidra script)
-**Prerequisites:** Phase 13 · 32 (ELF from scratch), Phase 13 · 33 (disassembly and control flow), Phase 13 · 34 (lifting to pseudocode)
-**Time:** ~150 minutes
+**Languages:** Python、TypeScript、C、x86-64 汇编、Java（1 个 Ghidra 脚本）
+**Prerequisites:** 阶段 13 · 32（从零构建 ELF 解析器）、阶段 13 · 33（反汇编与控制流）、阶段 13 · 34（提升为伪代码）
+**Time:** 约 150 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Place the main tools of the field on a dated timeline from 1973 to 2026 and name the family each one belongs to.
-- Name the eight stages of a decompiler and the term that Ghidra, Binary Ninja, Hex-Rays, radare2, rizin, and angr use for each stage.
-- Lift one instruction into ESIL, RzIL, P-code, and VEX and explain which of them write flags eagerly and which store a thunk.
-- Reduce the addresses of five tools to one `.text` offset and prove the reduction on one function.
-- Build a comparison harness that reads captured tool outputs and reports agreement on instruction starts, blocks, edges, and function starts.
-- Name, from captured evidence, where each tool invents code, misses code, or stops at an indirect jump.
+- 将该领域的主要工具置于 1973 至 2026 年的带日期时间线上，并指出每个工具所属的家族。
+- 说出反编译器的八个阶段，以及 Ghidra、Binary Ninja、Hex-Rays、radare2、rizin 和 angr 在每个阶段使用的术语。
+- 将同一条指令分别提升（Lift）为 ESIL、RzIL、P-code 和 VEX，并解释哪些形式会即时写入标志位，哪些形式保存延迟计算块（Thunk）。
+- 将五款工具给出的地址归约到同一个 `.text` 偏移量，并在单个函数上验证该归约。
+- 构建一套对比测试框架，读取捕获的工具输出，报告各工具在指令起始位置、基本块、边以及函数起始位置上的一致性。
+- 根据捕获的证据，指出每款工具在何处凭空构造代码、遗漏代码，或在间接跳转处停滞。
 
-## The Problem
+## 问题（The Problem）
 
-You ask an agent to summarise what three reverse engineering tools say about `grade` in `ledger-x86_64-O1.o`. The agent runs each tool, reads three listings, and reports that the function sits at `0x08000050` in one tool, `0x400010` in another, and `0x100010` in the third. It concludes that the tools disagree about where the function is.
+你让智能体总结三款逆向工程工具对 `ledger-x86_64-O1.o` 中 `grade` 函数的分析结果。智能体分别运行三款工具并读取三份反汇编清单，报告该函数在一个工具中位于 `0x08000050`，在另一个工具中位于 `0x400010`，在第三个工具中位于 `0x100010`，从而得出结论：各工具对函数所在位置存在分歧。
 
-The tools agree. The object is relocatable and has no load address, so each tool chooses one. Subtract the address each tool gave `.text` and every answer is `0x10`. The agent compared raw addresses because nothing told it what the address meant in each tool.
+实际上工具们达成了一致。该文件是可重定位目标文件（Relocatable object），本身没有加载地址，因此每个工具各自选定了一个基址。减去每个工具分配给 `.text` 节的地址后，所有结果都是 `0x10`。智能体直接比较了原始地址，因为没有任何机制告诉它这些地址在各工具中的含义。
 
-Later the same agent reads `grade` in the `-O0` build and reports 3, 8, 8, and 9 basic blocks from four tools. All four numbers are real. One tool stopped at `jmp rax`. Two tools read the jump table through its relocations. One tool split a block at the jump to place a label. A block count without the reason behind it is a number without a claim.
+随后，同一名智能体读取 `-O0` 构建版本中的 `grade`，报告四款工具分别给出了 3、8、8 和 9 个基本块。这四个数字都真实存在：一款工具停在了 `jmp rax`；两款工具通过重定位表解析出了跳转表；另一款工具则在跳转指令处拆分了基本块以放置标签。没有背后原因的基本块数量，只是一个缺乏依据的数字。
 
-This lesson is the map you need before you trust any of those numbers. Lessons 32 to 36 built one decoder, one lifter, one evidence record, and one rebuild. The second half of the track puts them next to the tools people use. To do that you need the history of the field, the families the tools fall into, the pipeline every decompiler runs, and a harness that compares what the tools say on objects you compiled yourself.
+在信任任何这类数字之前，本课为你提供所需的全景图。第 32 至 36 课已经构建了一个解码器、一个提升器（Lifter）、一份证据记录和一次重建验证。本专题的后半部分将它们与业界常用工具并列对比。为此，你需要了解该领域的历史、工具所属的家族、每个反编译器都运行的流水线，以及一套在你自己编译的目标文件上对比各工具输出的测试框架。
 
 ```figure
 re-37-field-map
 ```
 
-## Fifty-Three Years in Dated Steps
+## 带日期的五十三年演进（Fifty-Three Years in Dated Steps）
 
-The field is older than most of its tools. Each date below has a primary source in Further Reading.
+逆向工程领域的历史比绝大多数现存工具都要悠久。下文每个日期在“延伸阅读”中均有原始出处。
 
-### 1973 to 1991: debuggers first, then disassemblers
+### 1973 至 1991 年：先有调试器，后有反汇编器（1973 to 1991: debuggers first, then disassemblers）
 
-The first decompilation theses are from 1973. Hollander at Stanford and Housel at Purdue wrote them, and both are known today through citations. The practical tools of the period were debuggers. Maranzano and Bourne wrote the `adb` tutorial at Bell Labs in 1977, and the debugger shipped with UNIX V7 in 1979. Tim Paterson's `DEBUG`, with an 8086 disassembler, shipped in PC-DOS 1.00 in August 1981. Richard Stallman's GDB entered distribution in 1986. SoftICE put a kernel debugger under DOS in 1987.
+最早的反编译学位论文诞生于 1973 年。斯坦福大学的 Hollander 与普渡大学的 Housel 各自完成了相关论文，如今主要通过文献引用为人所知。那一时期的实用工具主要是调试器。Maranzano 和 Bourne 于 1977 年在贝尔实验室撰写了 `adb` 教程，该调试器于 1979 年随 UNIX V7 发布。Tim Paterson 编写的 `DEBUG`（内置 8086 反汇编器）于 1981 年 8 月随 PC-DOS 1.00 发布。Richard Stallman 的 GDB 于 1986 年开始分发。SoftICE 于 1987 年将内核级调试器带到了 DOS 平台。
 
-Batch disassemblers came next. Sourcer, from V Communications in 1988, ran multiple passes over a DOS program and wrote a commented listing. GNU binutils began with unnumbered snapshots in 1988, and `objdump` carries a 1990 copyright. Ilfak Guilfanov wrote the first line of IDA in January 1991 and released IDA 0.1 as shareware on 20 May 1991.
+批处理反汇编器紧随其后。V Communications 于 1988 年推出的 Sourcer 能对 DOS 程序进行多遍扫描，并生成带注释的清单。GNU binutils 于 1988 年以未编号快照形式起步，其中 `objdump` 带有 1990 年的版权声明。Ilfak Guilfanov 于 1991 年 1 月写下 IDA 的第一行代码，并于 1991 年 5 月 20 日以共享软件形式发布了 IDA 0.1。
 
-### 1991 to 2009: interactive disassemblers and the first decompilers
+### 1991 至 2009 年：交互式反汇编器与首批反编译器（1991 to 2009: interactive disassemblers and the first decompilers）
 
-Cristina Cifuentes finished "Reverse Compilation Techniques" at QUT in July 1994. Her decompiler, `dcc`, took i80286 DOS programs to C, and her 1995 paper with Gough set the phases that every later decompiler kept. REC followed in 1997 and Boomerang in 2002, the first open-source decompiler, under a BSD licence.
+Cristina Cifuentes 于 1994 年 7 月在昆士兰科技大学（QUT）完成了博士论文《Reverse Compilation Techniques》。她的反编译器 `dcc` 将 i80286 DOS 程序转换为 C 代码，而她与 Gough 在 1995 年合著的论文确立了此后所有反编译器沿用的阶段划分。随后，REC 于 1997 年发布，Boomerang 于 2002 年发布——后者是首个采用 BSD 许可证的开源反编译器。
 
-IDA became a commercial product at DataRescue in 1996, gained a plugin SDK in 1999, and moved to Hex-Rays, founded in 2005. The Hex-Rays Decompiler 1.0 shipped on 17 September 2007. In the same year Mike Van Emmerik submitted "Static Single Assignment for Decompilation", the thesis that put SSA at the centre of decompiler data flow. Halvar Flake's "Structural Comparison of Executable Objects" (2004) started the diffing family, and BinDiff went on sale in August 2004.
+IDA 于 1996 年在 DataRescue 成为商业产品，1999 年加入插件 SDK，并随后移交至 2005 年成立的 Hex-Rays 公司。Hex-Rays Decompiler 1.0 于 2007 年 9 月 17 日发布。同年，Mike Van Emmerik 提交了论文《Static Single Assignment for Decompilation》，将静态单赋值（SSA）确立为反编译器数据流分析的核心。Halvar Flake 于 2004 年发表的《Structural Comparison of Executable Objects》开创了二进制比对（Diffing）家族，BinDiff 于 2004 年 8 月正式发售。
 
-radare started in February 2006 as a forensic hex editor with 64-bit offsets. radare2, the modular rewrite under LGPL-3.0, had its first release on 7 March 2009.
+radare 于 2006 年 2 月作为一个支持 64 位偏移量的取证十六进制编辑器起步；其基于 LGPL-3.0 的模块化重写版本 radare2 于 2009 年 3 月 7 日发布首个版本。
 
-### 2009 to 2019: frameworks and intermediate representations
+### 2009 至 2019 年：分析框架与中间表示（2009 to 2019: frameworks and intermediate representations）
 
-LLDB was announced as an LLVM subproject on 8 June 2010. BAP, the Binary Analysis Platform with its BIL intermediate language, appeared at CAV 2011. Google acquired zynamics, the makers of BinDiff, on 1 March 2011. Hopper appeared on the Mac App Store around the end of 2011. Matt Godbolt started Compiler Explorer in 2012 so that a C++ programmer could see the assembly a compiler produced.
+LLDB 于 2010 年 6 月 8 日作为 LLVM 子项目公布。采用 BIL 中间语言的二进制分析平台 BAP 于 CAV 2011 亮相。Google 于 2011 年 3 月 1 日收购了 BinDiff 的开发商 zynamics。Hopper 于 2011 年底左右上架 Mac App Store。Matt Godbolt 于 2012 年创办 Compiler Explorer，让 C++ 程序员能直观看到编译器生成的汇编代码。
 
-angr received its first line of code in August 2013. The Phoenix paper (Schwartz, Lee, Woo, Brumley, USENIX Security 2013) showed semantics-preserving structuring with 40 `goto` statements across 8,676 functions. DREAM (Yakdan and others, NDSS 2015) removed the `goto` statements with pattern-independent structuring. Vector 35 was founded on 14 January 2015, and Binary Ninja went on sale on 23 July 2016 with its Low Level IL and a Python API. angr was released publicly in 2015 and placed third at the DARPA Cyber Grand Challenge in August 2016. BinDiff became free of charge in March 2016. Cutter 1.0 gave radare2 a Qt GUI in December 2017. In 2018 Guilfanov presented "Decompiler internals: microcode" at Recon, the first public description of the Hex-Rays IR.
+angr 于 2013 年 8 月写下第一行代码。Phoenix 论文（Schwartz、Lee、Woo、Brumley，USENIX Security 2013）在 8,676 个函数上仅用 40 条 `goto` 语句实现了保持语义的结构化重构。DREAM（Yakdan 等人，NDSS 2015）通过不依赖特定模式的结构化算法消除了 `goto` 语句。Vector 35 成立于 2015 年 1 月 14 日，Binary Ninja 于 2016 年 7 月 23 日带着其 Low Level IL 与 Python API 正式发售。angr 于 2015 年公开发布，并在 2016 年 8 月的 DARPA 网络大挑战（Cyber Grand Challenge）中获得第三名。BinDiff 于 2016 年 3 月转为免费。Cutter 1.0 于 2017 年 12 月为 radare2 提供了 Qt 图形界面。2018 年，Guilfanov 在 Recon 上发表《Decompiler internals: microcode》，首次公开介绍了 Hex-Rays 的中间表示（IR）。
 
-### 2019 to 2026: open decompilers and the research turn
+### 2019 至 2026 年：开源反编译器与研究转向（2019 to 2026: open decompilers and the research turn）
 
-Ghidra 9.0 was released by the NSA at the RSA Conference on 5 March 2019 under Apache-2.0, with full source on GitHub a month later. angr 8.19.2.4 added a preliminary decompiler the same year. Binary Ninja 2.0 shipped its High Level IL decompiler on 20 May 2020. Rizin was announced as a fork of radare2 on 8 December 2020, and the Cutter team moved to it. IDA Freeware 7.6 added a cloud x64 decompiler in May 2021.
+2019 年 3 月 5 日，美国国家安全局（NSA）在 RSA 大会上以 Apache-2.0 协议发布了 Ghidra 9.0，一个月后在 GitHub 上开放了完整源码。angr 8.19.2.4 同年加入了初步的反编译器。Binary Ninja 2.0 于 2020 年 5 月 20 日发布其 High Level IL 反编译器。Rizin 于 2020 年 12 月 8 日宣布从 radare2 分叉，Cutter 团队也随之迁往 Rizin。IDA Freeware 7.6 于 2021 年 5 月增加了云端 x64 反编译器。
 
-BinDiff 8 was open-sourced under Apache-2.0 on 25 September 2023. SAILR (Basque and others, USENIX Security 2024) became angr's default structurer and argued that only spurious `goto` statements should be removed, because Linux 6.1 has 3,754 of them in its source. Binary Ninja 4.0 added a Free edition in February 2024, and IDA 9.0 added `idalib` for headless use. The learned-decompiler papers run from SLaDe (2023) through LLM4Decompile (2024) to DecompileBench (2025) and two 2026 studies on agent-assisted readability and on decompilers that recompile more and preserve less.
+BinDiff 8 于 2023 年 9 月 25 日以 Apache-2.0 协议开源。SAILR（Basque 等人，USENIX Security 2024）成为 angr 的默认结构化器，并指出只应消除多余的 `goto` 语句，因为 Linux 6.1 源码本身就包含 3,754 处 goto。Binary Ninja 4.0 于 2024 年 2 月新增免费版（Free edition），IDA 9.0 则新增用于无头运行（Headless）的 `idalib`。基于学习型反编译器的研究论文从 SLaDe（2023）到 LLM4Decompile（2024）、DecompileBench（2025），一直延续到 2026 年的两项研究——分别探讨智能体辅助的可读性优化，以及能提高重编译率却降低语义保真度的反编译器问题。
 
-The versions this lesson ran are the current ones on 14 October 2026: Ghidra 12.1.4 (21 September 2026), radare2 6.2.4 (5 October 2026), rizin 0.9.1 (29 June 2026), and angr 10.0.3 (10 October 2026). Binary Ninja 6.0 "Krypton" (3 September 2026) and IDA 9.4 (13 July 2026) are the current closed tools. This lesson did not run them.
+本课实际运行的版本为截至 2026 年 10 月 14 日的当前版本：Ghidra 12.1.4（2026 年 9 月 21 日）、radare2 6.2.4（2026 年 10 月 5 日）、rizin 0.9.1（2026 年 6 月 29 日）和 angr 10.0.3（2026 年 10 月 10 日）。Binary Ninja 6.0 "Krypton"（2026 年 9 月 3 日）与 IDA 9.4（2026 年 7 月 13 日）是当前的闭源商业工具，本课未直接运行这两款工具。
 
-## The Tool Families
+## 工具家族（The Tool Families）
 
-A tool belongs to a family by what it produces. The families overlap in one program, and the overlap is where most confusion starts.
+工具按其产出内容划分家族。同一个程序往往会让多个家族产生重叠，而大部分混淆正是从这些重叠处开始的。
 
-### Disassemblers
+### 反汇编器（Disassemblers）
 
-A linear sweep decodes from the first byte of a code section to the last. GNU `objdump -d` and `llvm-objdump -d` work this way, and neither builds a control-flow graph. GNU `objdump` treats symbols as instruction boundaries and sweeps between them. binutils 2.47 (26 July 2026) is GPL-3.0-or-later. LLVM 23.1.3 is Apache-2.0 with the LLVM exception. Apple's Command Line Tools ship `llvm-objdump` as "Apple LLVM version 17.0.0", and that is the copy this lesson captured.
+线性扫描（Linear sweep）从代码节的第一个字节解码到最后一个字节。GNU `objdump -d` 和 `llvm-objdump -d` 都采用这种方式，且两者都不构建控制流图。GNU `objdump` 将符号视为指令边界并在符号之间扫描。binutils 2.47（2026 年 7 月 26 日）采用 GPL-3.0-or-later 协议；LLVM 23.1.3 采用带 LLVM 例外条款的 Apache-2.0 协议。Apple 命令行工具随附的 `llvm-objdump` 标识为 "Apple LLVM version 17.0.0"，本课捕获的正是该版本。
 
-An interactive disassembler runs recursive descent from known entries, adds heuristics for function starts, and keeps a database. IDA Pro (processor modules, autoanalysis queues, FLIRT signatures), Ghidra (`Disassembler` plus Auto Analysis analyzers), Binary Ninja (recursive descent, then linear sweep over unknown regions), Hopper, radare2 and rizin (`aa`, `aaa`, `af`), with Cutter and iaito as GUIs, are all in this family. Andriesse and others (USENIX Security 2016) measured nine of them on compiler-generated binaries. Instruction accuracy was close to 100 percent, and the hard primitive was function starts, with false negative rates of 20 percent or more.
+交互式反汇编器从已知入口点开始运行递归下降（Recursive descent），结合启发式方法搜索函数起始位置，并维护数据库。IDA Pro（处理器模块、自动分析队列、FLIRT 签名）、Ghidra（`Disassembler` 加 Auto Analysis 分析器）、Binary Ninja（先递归下降，再对未知区域线性扫描）、Hopper、radare2 与 rizin（`aa`、`aaa`、`af`，以 Cutter 和 iaito 作为图形界面）都属于这一家族。Andriesse 等人（USENIX Security 2016）在编译器生成的二进制文件上评测了其中九款工具：指令识别准确率接近 100%，而最困难的原语是函数起始位置识别，漏报率高达 20% 以上。
 
-### Decompilers
+### 反编译器（Decompilers）
 
-Commercial decompilers: the Hex-Rays Decompiler (twelve target families from x86 to RISC-V), Binary Ninja's HLIL with its Pseudo C rendering, and Hopper's pseudo-code view. Open decompilers: the Ghidra decompiler, a C++ engine under Apache-2.0 that r2ghidra and rz-ghidra reuse as a plugin and that pypcode reuses as a lifter; the angr decompiler on AIL with SAILR structuring under BSD-2-Clause; r2dec and jsdec in JavaScript; Boomerang and `dcc` as history. radare2 also has a built-in `pdc`, "pseudo disassembler output in C-like syntax". rizin has no built-in decompiler. The command `pdc` does not exist in rizin 0.9.1, and `pdg` needs the rz-ghidra plugin.
+商业反编译器包括：Hex-Rays Decompiler（支持从 x86 到 RISC-V 的十二个目标架构家族）、Binary Ninja 的 HLIL 及其 Pseudo C 渲染，以及 Hopper 的伪代码视图。开源反编译器包括：Ghidra 反编译器（基于 Apache-2.0 的 C++ 引擎，r2ghidra 与 rz-ghidra 将其作为插件复用，pypcode 则复用其提升器）、angr 基于 AIL 与 SAILR 结构化器的反编译器（BSD-2-Clause）、JavaScript 编写的 r2dec 与 jsdec，以及作为历史先驱的 Boomerang 和 `dcc`。radare2 还内置了 `pdc`，即“类 C 语法的伪反汇编输出”；而 rizin 没有内置反编译器，在 rizin 0.9.1 中不存在 `pdc` 命令，`pdg` 则需要安装 rz-ghidra 插件。
 
-### Debuggers
+### 调试器（Debuggers）
 
-GDB (1986) with the GEF and pwndbg front-ends, LLDB (2010), WinDbg with Time Travel Debugging (2017), OllyDbg (frozen in 2014), x64dbg (GPL-3.0, 2014), the Ghidra Debugger with its Python connectors, the Binary Ninja debugger, and the built-in debuggers of radare2 and rizin. Lesson 42 uses two of them on your own builds.
+调试器包括带 GEF 和 pwndbg 前端的 GDB（1986）、LLDB（2010）、支持时间旅行调试（Time Travel Debugging）的 WinDbg（2017）、OllyDbg（2014 年停止更新）、x64dbg（GPL-3.0，2014）、带 Python 连接器的 Ghidra Debugger、Binary Ninja 调试器，以及 radare2 和 rizin 的内置调试器。第 42 课将在你自己的构建产物上使用其中两款调试器。
 
-### Binary analysis frameworks
+### 二进制分析框架（Binary analysis frameworks）
 
-angr (VEX IR, symbolic execution, `CFGFast` and `CFGEmulated`, decompiler), BAP (BIL, OCaml), Dyninst, Jakstab, and ByteWeight are the frameworks that Andriesse named. Ghidra is a library through PyGhidra, Binary Ninja through `import binaryninja`, and IDA through `idalib`.
+Andriesse 列举的框架包括 angr（VEX IR、符号执行、`CFGFast` 与 `CFGEmulated`、反编译器）、BAP（BIL、OCaml）、Dyninst、Jakstab 和 ByteWeight。Ghidra 可通过 PyGhidra 作为库调用，Binary Ninja 可通过 `import binaryninja` 调用，IDA 则通过 `idalib` 调用。
 
-### Format and engine libraries
+### 格式与引擎库（Format and engine libraries）
 
-LIEF 1.0.0 (12 July 2026, Apache-2.0) parses ELF, PE, Mach-O, COFF, and the Android formats. CLE, "CLE Loads Everything", is angr's loader. Capstone 5.0.9 (28 May 2026, BSD-3-Clause) decodes; Keystone 0.9.2 (GPL-2.0) assembles; Unicorn 2.1.4 (GPL-2.0) emulates. radare2 6.2.4 bundles Capstone 5, and rizin 0.9.1 vendors Capstone, Zydis, and tree-sitter.
+LIEF 1.0.0（2026 年 7 月 12 日，Apache-2.0）可解析 ELF、PE、Mach-O、COFF 及 Android 格式。CLE（“CLE Loads Everything”）是 angr 的加载器。Capstone 5.0.9（2026 年 5 月 28 日，BSD-3-Clause）负责解码，Keystone 0.9.2（GPL-2.0）负责汇编，Unicorn 2.1.4（GPL-2.0）负责模拟执行。radare2 6.2.4 内置 Capstone 5，而 rizin 0.9.1 同时集成了 Capstone、Zydis 与 tree-sitter。
 
-### Diffing tools and compiler-side viewers
+### 二进制比对工具与编译器侧查看器（Diffing tools and compiler-side viewers）
 
-BinDiff 8 (Apache-2.0) with its BinExport 12 plugin for IDA Pro, Binary Ninja, and Ghidra; Diaphora 3.4.3 (11 October 2026, AGPL-3.0) as an IDA plugin; `radiff2` and `rz-diff`. Compiler Explorer (BSD-2-Clause) shows the assembly a compiler emits for a source fragment, which is the forward direction of everything else in this list. Lesson 44 uses the diffing family.
+这一类包括 BinDiff 8（Apache-2.0）及其用于 IDA Pro、Binary Ninja 和 Ghidra 的 BinExport 12 插件，作为 IDA 插件的 Diaphora 3.4.3（2026 年 10 月 11 日，AGPL-3.0），以及 `radiff2` 和 `rz-diff`。Compiler Explorer（BSD-2-Clause）展示编译器为一段源码生成的汇编，恰好与列表中其他工具处于相反方向。第 44 课将深入使用比对家族工具。
 
-### Versions, licences, and what this lesson ran
+### 版本、许可证与本课实测范围（Versions, licences, and what this lesson ran）
 
-| Tool | Version read on 2026-10-14 | Licence | Headless entry | Ran here |
+| 工具 | 2026-10-14 记录版本 | 许可证 | 无头入口 | 本课是否实测 |
 |---|---|---|---|---|
-| Ghidra | 12.1.4 | Apache-2.0 | `analyzeHeadless`, `pyghidra.start()` | yes, on all four objects |
-| radare2 | 6.2.4 | LGPL-3.0 | `r2 -qc '<cmds>' file`, `rabin2` | yes |
-| rizin | 0.9.1 | LGPL-3.0 | `rizin -qc '<cmds>' file`, `rz-bin` | yes |
-| angr | 10.0.3 | BSD-2-Clause | `angr.Project` in Python | yes |
-| llvm-objdump | Apple LLVM 17.0.0 | Apache-2.0 with LLVM exception | `llvm-objdump -d -r` | yes |
-| Binary Ninja | 6.0 "Krypton" | commercial; Free edition for non-commercial use | `binaryninja.load()` with a Commercial, Ultimate, or headless licence | no, documentation only |
-| IDA Pro | 9.4 | commercial subscription; IDA Free for non-commercial x86 and x86-64 | `idat`, `ida -A -S`, `idalib` | no, documentation only |
-| Hopper | 6.6.0 | commercial, perpetual | none documented | no, documentation only |
-| Cutter | 2.5.0 | GPL-3.0 | GUI over rizin | no |
+| Ghidra | 12.1.4 | Apache-2.0 | `analyzeHeadless`, `pyghidra.start()` | 是，全部四个目标文件 |
+| radare2 | 6.2.4 | LGPL-3.0 | `r2 -qc '<cmds>' file`, `rabin2` | 是 |
+| rizin | 0.9.1 | LGPL-3.0 | `rizin -qc '<cmds>' file`, `rz-bin` | 是 |
+| angr | 10.0.3 | BSD-2-Clause | `angr.Project`（Python） | 是 |
+| llvm-objdump | Apple LLVM 17.0.0 | Apache-2.0（含 LLVM 例外） | `llvm-objdump -d -r` | 是 |
+| Binary Ninja | 6.0 "Krypton" | 商业软件；免费版限非商用 | 需 Commercial、Ultimate 或无头许可证的 `binaryninja.load()` | 否，仅依据文档 |
+| IDA Pro | 9.4 | 商业订阅；IDA Free 限非商用 x86 与 x86-64 | `idat`, `ida -A -S`, `idalib` | 否，仅依据文档 |
+| Hopper | 6.6.0 | 商业软件，买断制 | 无公开无头接口 | 否，仅依据文档 |
+| Cutter | 2.5.0 | GPL-3.0 | 基于 rizin 的图形界面 | 否 |
 
-The Free edition of Binary Ninja decompiles x86, x86-64, ARMv7, and AArch64 only and has no API. IDA Free has no IDAPython, no SDK, and no `idalib`, and its decompiler runs in the cloud. Every statement about those two tools in this lesson comes from their documentation and release notes, and the figure marks them as not run.
+Binary Ninja 免费版仅支持反编译 x86、x86-64、ARMv7 与 AArch64，且不提供 API。IDA Free 不含 IDAPython、SDK 与 `idalib`，且反编译器运行在云端。本课中关于这两款工具的所有描述均来自其官方文档与发行说明，图中也将其标记为未实测。
 
-## The Decompiler Pipeline, Stage by Stage
+## 逐阶段拆解反编译器流水线（The Decompiler Pipeline, Stage by Stage）
 
-Cifuentes named the phases in 1994: syntax analysis, semantic analysis, intermediate code generation, control-flow graph generation, data-flow analysis, control-flow analysis, and code generation. She split them into a machine-dependent front end, a machine- and language-independent middle, and a language-dependent back end. Every decompiler since keeps that shape and renames the parts. The table below gives the eight stages this lesson uses and the name each tool gives them. The figure shows the same table with the tool columns selectable.
+Cifuentes 于 1994 年将反编译划分为七个阶段：词法语法分析、语义分析、中间代码生成、控制流图生成、数据流分析、控制流分析与代码生成。她进一步将其分成依赖机器的前端、与机器和语言无关的中端，以及依赖目标语言的后端。此后的每款反编译器都保留了这一结构，只是对各部分重新命名。下表列出了本课采用的八个阶段以及各工具的对应名称；交互图展示了同一张表，并支持按工具列筛选查看。
 
-| Stage | Ghidra | Binary Ninja | Hex-Rays / IDA | radare2 | rizin | angr |
+| 阶段 | Ghidra | Binary Ninja | Hex-Rays / IDA | radare2 | rizin | angr |
 |---|---|---|---|---|---|---|
-| Loader | `ElfLoader`, `MachoLoader`, `PeLoader`; `.ldefs` picks the language | `BinaryView`, `BinaryViewType` | loader module (`LDSC`) | RBin (`rabin2`) | RzBin (`rz-bin`) | CLE (`cle.Loader`, `main_object`) |
-| Disassembly | `Disassembler`; SLEIGH `.slaspec` compiled to `.sla`; analyzers "Disassemble Entry Points", "Function Start Search" | architecture plugin; Recursive Descent, then linear sweep phases | processor module (`ana.cpp`, `emu.cpp`, `out.cpp`); autoanalysis queues; FLIRT | RArch plugin to `RAnalOp`; `aa`, `aaa`, `af` | RzAnalysis plugin; `aa`, `aaa`, `af` | Capstone blocks; `CFGFast` function start search |
-| CFG recovery | "Generate Basic Blocks and the CFG"; `BlockGraph`; "Decompiler Switch Analysis" | `Function`, `BasicBlock`; "Control Flow Graph (CFG) Analysis" phase | `mbl_graph_t`, ready at `MMAT_LOCOPT` | `afb`, `agf`, `aab` | `afb`, `agf`, `aab` (Nucleus) | `CFGFast`, `CFGEmulated`; `kb.functions`; IRSB |
-| Lifting | "Generate Raw P-code"; Varnodes in `ram`, `register`, `const`, `unique` | Lifted IL, LLIL, Mapped MLIL, MLIL | microcode (`minsn_t`, `mop_t`); `MMAT_GENERATED` | ESIL (`asm.esil`, `ae`) | RzIL (`aoi`, `aez`) | VEX (`pyvex.lift`, IRSB), then AIL |
-| SSA | `Heritage`, `ActionHeritage`; `MULTIEQUAL`, `INDIRECT` | LLIL SSA, MLIL SSA, HLIL SSA; `HLIL_VAR_PHI` | no named SSA; use-def data flow in `MMAT_GLBOPT1` to `3` | none; ESIL is built for emulation | none; RzIL is built for emulation | `_stage_transform_to_ssa_level0` and `level1`; `SeqNodeDephication` |
-| Data flow and types | `ActionDeadCode`, `ActionInferTypes`, the `Rule` pool; prototype from `.cspec` | MLIL constant propagation, variables and types; `analyzeReturns` | "Transform microcode"; `MMAT_CALLS`, `MMAT_GLBOPT`, `MMAT_LVARS`; TIL | `afv`, `afc`, `aaft`; ESIL emulation | `afv`, `afc`, `aft` | `CallingConventionAnalysis`, `VariableRecoveryFast`, `Typehoon` |
-| Structuring | `CollapseStructure`; `BlockIf`, `BlockWhileDo`, `BlockSwitch`, `BlockGoto` | `HLIL_IF`, `HLIL_WHILE`, `HLIL_SWITCH`; AST at `root` | "Generate ctree"; structural analysis; goto regions | `pdc`; `pdd` (r2dec); `pdg` (r2ghidra) | `pdg` (rz-ghidra); jsdec | `RegionIdentifier`; `RecursiveStructurer` with `SAILRStructurer` |
-| Emission | "Emit Final C Tokens"; `PrintC`, `ActionNameVars`, `ActionSetCasts` | HLIL rendering; Pseudo C, Pseudo Rust, Pseudo Python | "Beautify ctree; Print ctree"; `cfunc_t` | text of `pdc`, `pdd`, `pdg` | `pdg` text | `CStructuredCodeGenerator`; `codegen.text` |
+| 加载器 | `ElfLoader`, `MachoLoader`, `PeLoader`; `.ldefs` 选择语言 | `BinaryView`, `BinaryViewType` | 加载器模块（`LDSC`） | RBin (`rabin2`) | RzBin (`rz-bin`) | CLE (`cle.Loader`, `main_object`) |
+| 反汇编 | `Disassembler`; 编译为 `.sla` 的 SLEIGH `.slaspec`; 分析器 "Disassemble Entry Points", "Function Start Search" | 架构插件; 先递归下降，再线性扫描 | 处理器模块 (`ana.cpp`, `emu.cpp`, `out.cpp`); 自动分析队列; FLIRT | RArch 插件输出 `RAnalOp`; `aa`, `aaa`, `af` | RzAnalysis 插件; `aa`, `aaa`, `af` | Capstone 基本块; `CFGFast` 函数起始搜索 |
+| CFG 恢复 | "Generate Basic Blocks and the CFG"; `BlockGraph`; "Decompiler Switch Analysis" | `Function`, `BasicBlock`; "Control Flow Graph (CFG) Analysis" 阶段 | `mbl_graph_t`，在 `MMAT_LOCOPT` 阶段就绪 | `afb`, `agf`, `aab` | `afb`, `agf`, `aab` (Nucleus) | `CFGFast`, `CFGEmulated`; `kb.functions`; IRSB |
+| 提升 | "Generate Raw P-code"; 位于 `ram`, `register`, `const`, `unique` 空间的 Varnode | Lifted IL, LLIL, Mapped MLIL, MLIL | microcode (`minsn_t`, `mop_t`); `MMAT_GENERATED` | ESIL (`asm.esil`, `ae`) | RzIL (`aoi`, `aez`) | VEX (`pyvex.lift`, IRSB)，随后转为 AIL |
+| SSA | `Heritage`, `ActionHeritage`; `MULTIEQUAL`, `INDIRECT` | LLIL SSA, MLIL SSA, HLIL SSA; `HLIL_VAR_PHI` | 无具名 SSA; 在 `MMAT_GLBOPT1` 至 `3` 进行使用-定义数据流分析 | 无; ESIL 面向模拟执行 | 无; RzIL 面向模拟执行 | `_stage_transform_to_ssa_level0` 与 `level1`; `SeqNodeDephication` |
+| 数据流与类型 | `ActionDeadCode`, `ActionInferTypes`, `Rule` 规则池; 来自 `.cspec` 的原型 | MLIL 常量传播、变量与类型分析; `analyzeReturns` | "Transform microcode"; `MMAT_CALLS`, `MMAT_GLBOPT`, `MMAT_LVARS`; TIL | `afv`, `afc`, `aaft`; ESIL 模拟执行 | `afv`, `afc`, `aft` | `CallingConventionAnalysis`, `VariableRecoveryFast`, `Typehoon` |
+| 结构化 | `CollapseStructure`; `BlockIf`, `BlockWhileDo`, `BlockSwitch`, `BlockGoto` | `HLIL_IF`, `HLIL_WHILE`, `HLIL_SWITCH`; 位于 `root` 的 AST | "Generate ctree"; 结构分析; goto 区域 | `pdc`; `pdd` (r2dec); `pdg` (r2ghidra) | `pdg` (rz-ghidra); jsdec | `RegionIdentifier`; 带 `SAILRStructurer` 的 `RecursiveStructurer` |
+| 代码生成 | "Emit Final C Tokens"; `PrintC`, `ActionNameVars`, `ActionSetCasts` | HLIL 渲染; Pseudo C, Pseudo Rust, Pseudo Python | "Beautify ctree; Print ctree"; `cfunc_t` | `pdc`, `pdd`, `pdg` 文本输出 | `pdg` 文本输出 | `CStructuredCodeGenerator`; `codegen.text` |
 
-### Loader
+### 加载器（Loader）
 
-The loader parses the container, maps sections, and reads symbols and relocations. In a relocatable object nothing has an address yet, so the loader picks one. radare2 and rizin map the file at `0x08000000`, which puts `.text` at `0x08000040` because the section starts at file offset `0x40`. CLE places `.text` at `0x400000`. Ghidra's `ElfLoader` places it at `0x100000`. `llvm-objdump` prints section offsets and no base at all.
+加载器负责解析容器格式、映射各节（Section）并读取符号与重定位表。在可重定位目标文件中尚未分配地址，因此加载器会自行选定一个基址。radare2 和 rizin 将文件映射到 `0x08000000`，由于 `.text` 位于文件偏移 `0x40`，该节就落在了 `0x08000040`。CLE 将 `.text` 放在 `0x400000`。Ghidra 的 `ElfLoader` 将其放在 `0x100000`。而 `llvm-objdump` 只打印节内偏移，完全不使用基址。
 
-The loaders also differ on relocations. Ghidra processes them on import, and CLE applies them. radare2 prints a hint when it opens the object: relocations were not applied, and `bin.relocs.apply=true` changes that. What a loader does with relocations decides what every later stage can see, and you will meet the effect in the `-O0` jump table below.
+加载器在重定位处理上也各有差异。Ghidra 在导入时处理重定位，CLE 也会应用它们。radare2 在打开目标文件时会打印一条提示，说明重定位尚未应用，而设置 `bin.relocs.apply=true` 可以改变这一行为。加载器如何对待重定位，直接决定了后续每个阶段能看到什么——你将在下文的 `-O0` 跳转表案例中看到这种影响。
 
-### Disassembly
+### 反汇编（Disassembly）
 
-Lesson 33 built both methods. Every tool in the table except `llvm-objdump` runs recursive descent and then adds a search for function starts. Binary Ninja's documentation names the phases in order: Recursive Descent, Call Target Analysis, CFG Analysis as "linear disassembly of the unknown regions", and Tail Call Analysis. Ghidra runs its analyzers by priority, with "Disassemble Entry Points" and "Function Start Search" early. IDA keeps autoanalysis queues, each with a priority, and FLIRT signatures for library code. angr's `CFGFast` documents four sources of function starts: symbols, a prologue scan, call targets, and a complete scan of the remaining bytes. That last source is where angr invents functions at padding.
+第 33 课已经手工实现了线性扫描与递归下降两种方法。上表中除 `llvm-objdump` 之外的所有工具都会先执行递归下降，再叠加函数起始位置搜索。Binary Ninja 的文档按顺序列出了这些阶段：Recursive Descent（递归下降）、Call Target Analysis（调用目标分析）、CFG Analysis（称为“对未知区域的线性反汇编”）以及 Tail Call Analysis（尾调用分析）。Ghidra 按优先级依次运行分析器，其中 "Disassemble Entry Points" 与 "Function Start Search" 排在靠前位置。IDA 维护多条按优先级排列的自动分析队列，并用 FLIRT 签名识别库代码。angr 的 `CFGFast` 文档记录了函数起始位置的四个来源：符号表、序言（Prologue）扫描、调用目标，以及对剩余字节的完整扫描。正是最后一个来源导致 angr 会在对齐填充（Padding）字节上凭空构造出函数。
 
-### CFG recovery
+### CFG 恢复（CFG recovery）
 
-Each tool cuts blocks the way lesson 33 did, with one difference you will measure. angr ends a block at a `call`, because its IRSB is a single-entry, multiple-exit block and a call is an exit. Ghidra, radare2, and rizin run through a call. On `grade_label` at `-O0`, which calls `grade`, angr reports 2 blocks and the other three report 1. The instructions are the same.
+各工具切分基本块的方式与第 33 课一致，只有一处差异需要实际测量。angr 会在 `call` 指令处结束一个基本块，因为它的 IRSB 是单入口、多出口的基本块，而调用被视为出口之一。Ghidra、radare2 和 rizin 则会穿过调用指令继续延伸基本块。在 `-O0` 的 `grade_label` 函数中（该函数内部调用 `grade`），angr 报告 2 个基本块，而其余三款工具均报告 1 个。两者看到的机器指令完全相同。
 
-### Lifting
+### 提升（Lifting）
 
-Binary Ninja defines lifting as "translating from a lower level language to an intermediate language considered higher". The IRs differ in what they are for. P-code and VEX were built for analysis and decompilation. ESIL and RzIL were built for emulation, and neither has an SSA stage. Hex-Rays microcode starts as RISC-like code with 72 opcodes and passes through maturity levels from `MMAT_GENERATED` to `MMAT_LVARS`. Binary Ninja lifts to Lifted IL, then folds flags into conditions in LLIL, and MLIL "translates registers and memory accesses into variables". The next section puts four of these IRs side by side on one instruction.
+Binary Ninja 将提升定义为“从较低层级的语言翻译为被视为更高层级的中间语言”。不同 IR 的设计目标各不相同。P-code 和 VEX 专为分析与反编译而设计；ESIL 和 RzIL 则面向模拟执行，因此都没有 SSA 阶段。Hex-Rays 的 microcode 起初是包含 72 个操作码的类 RISC 代码，随后经历从 `MMAT_GENERATED` 到 `MMAT_LVARS` 的成熟度演进。Binary Ninja 先提升为 Lifted IL，接着在 LLIL 中将标志位折叠进条件表达式，并在 MLIL 中“将寄存器与内存访问转换为变量”。下一节将把其中四种 IR 并排展示在同一条指令上。
 
 ### SSA
 
-Van Emmerik's thesis lists what SSA buys a decompiler: expression propagation, parameter and return identification without an ABI assumption, preservation analysis, type analysis as a sparse data-flow problem, and the analysis of indirect jumps and calls. Ghidra calls its SSA construction `Heritage` and adds two operations that exist only in the graph, `MULTIEQUAL` for the phi and `INDIRECT` for side effects. Binary Ninja exposes an SSA form at every IL level. angr has two SSA stages inside `Clinic`. Hex-Rays does not name an SSA form and does use-def data flow in its global optimisation passes. ESIL and RzIL have none.
+Van Emmerik 的博士论文列出了 SSA 为反编译器带来的收益：表达式传播、不依赖 ABI 假设的参数与返回值识别、寄存器保存分析、转化为稀疏数据流问题的类型分析，以及间接跳转与调用分析。Ghidra 将其 SSA 构建过程称为 `Heritage`，并新增了两个只存在于图中的操作：`MULTIEQUAL`（对应 phi 节点）与 `INDIRECT`（表示副作用）。Binary Ninja 在每一层 IL 上都提供 SSA 形式。angr 在 `Clinic` 中包含两个 SSA 阶段。Hex-Rays 没有显式命名的 SSA 形式，而是在全局优化遍中执行使用-定义（use-def）数据流分析。ESIL 和 RzIL 则完全没有 SSA。
 
-### Data flow and types
+### 数据流与类型（Data flow and types）
 
-Ghidra's main simplification loop runs "Eliminate Dead Code", "Propagate Local Types", and "Perform Term Rewriting" until nothing changes, with the rewriting done by a pool of `Rule` objects. Hex-Rays transforms microcode, detects call arguments at `MMAT_CALLS`, and allocates local variables at `MMAT_LVARS`. angr runs `CallingConventionAnalysis`, `VariableRecoveryFast`, and `Typehoon`, an implementation of Noonan, Loginov, and Cok's polymorphic type inference. Lesson 41 is about this stage.
+Ghidra 的主化简循环会反复运行 "Eliminate Dead Code"（死代码消除）、"Propagate Local Types"（局部类型传播）和 "Perform Term Rewriting"（项重写），直到不再发生变化，其中重写工作由一组 `Rule` 对象池完成。Hex-Rays 会变换 microcode，在 `MMAT_CALLS` 阶段检测调用参数，并在 `MMAT_LVARS` 阶段分配局部变量。angr 运行 `CallingConventionAnalysis`、`VariableRecoveryFast` 以及实现了 Noonan、Loginov 和 Cok 多态类型推断算法的 `Typehoon`。第 41 课将专门讨论这一阶段。
 
-### Structuring
+### 结构化（Structuring）
 
-Ghidra's `CollapseStructure` searches for sub-graphs that match a structure, collapses them to one node, and when it gets stuck removes an edge and marks it unstructured. Hex-Rays reduces the CFG to `if`, `while`, `do`, and `switch` and leaves the rest as goto regions. angr identifies single-entry, single-exit regions and structures them with `SAILRStructurer` by default, with `PhoenixStructurer` and `DreamStructurer` as alternatives. Lesson 34 wrote one structurer by hand.
+Ghidra 的 `CollapseStructure` 搜索与已知结构匹配的子图，将其折叠为单个节点，在遇到卡住的情况时移除一条边并标记为非结构化。Hex-Rays 将 CFG 归约为 `if`、`while`、`do` 和 `switch`，其余部分保留为 goto 区域。angr 识别单入口单出口区域，默认使用 `SAILRStructurer` 进行结构化，也提供 `PhoenixStructurer` 和 `DreamStructurer` 作为替代方案。第 34 课已经手写过一个结构化器。
 
-### Emission
+### 代码生成（Emission）
 
-Ghidra emits C tokens through `PrintC` with an Oppen pretty-printer after `ActionNameVars` and `ActionSetCasts`. Hex-Rays beautifies and prints the ctree. Binary Ninja renders HLIL as Pseudo C, Pseudo Rust, or Pseudo Python. angr returns `codegen.text`. radare2 prints `pdc`, `pdd`, or `pdg`.
+Ghidra 在 `ActionNameVars` 和 `ActionSetCasts` 之后，通过带 Oppen 美化打印器的 `PrintC` 输出 C 词法单元。Hex-Rays 对 ctree 进行美化并打印。Binary Ninja 将 HLIL 渲染为 Pseudo C、Pseudo Rust 或 Pseudo Python。angr 返回 `codegen.text`。radare2 则打印 `pdc`、`pdd` 或 `pdg`。
 
-## One Instruction in Four IRs
+## 四种 IR 中的同一条指令（One Instruction in Four IRs）
 
-Take `48 83 ec 10`, `subq $0x10, %rsp`. Decode it on paper with the rules from lesson 33.
+以 `48 83 ec 10`（即 `subq $0x10, %rsp`）为例，先用第 33 课的规则在纸上手动解码：
 
-1. `48` is REX with `W = 1`. The operand is 64 bits.
-2. `83` is the group-1 arithmetic opcode with an 8-bit immediate. The ModRM reg field picks the operation.
-3. `ec` is ModRM `11 101 100`. `mod = 11` is the register form. `reg = 101` is `/5`, which is `sub`. `r/m = 100` is `%rsp`.
-4. `10` is the immediate, 16.
+1. `48` 是带 `W = 1` 的 REX 前缀，表示操作数为 64 位。
+2. `83` 是带 8 位立即数的第 1 组算术操作码，ModRM 的 reg 字段决定具体运算。
+3. `ec` 是 ModRM 字节 `11 101 100`。`mod = 11` 为寄存器寻址模式；`reg = 101` 即 `/5`，对应 `sub`；`r/m = 100` 对应 `%rsp`。
+4. `10` 是立即数 16。
 
-Four lifters were given those four bytes. The fixtures hold the exact commands and the full text.
+四个提升器都收到了这四个字节。夹具文件中保存了精确命令和完整输出文本。
 
-ESIL from radare2 6.2.4 is one comma-separated string of 30 tokens:
+来自 radare2 6.2.4 的 ESIL 是一条由逗号分隔的 30 个词元的字符串：
 
 ```text
 16,0x8000000000000000,-,!,16,rsp,-=,63,$o,^,of,:=,63,$s,sf,:=,$z,zf,:=,$p,pf,:=,64,$b,cf,:=,4,$b,af,:=
 ```
 
-It is a stack machine. `16,rsp,-=` subtracts in place. Every flag is then written with an internal operator: `$o` overflow, `$s` sign, `$z` zero, `$p` parity, `$b` borrow.
+它本质上是一个栈机。`16,rsp,-=` 原地完成减法。随后每个标志位都通过内部操作符显式写入：`$o` 表示溢出，`$s` 表示符号，`$z` 表示零，`$p` 表示奇偶，`$b` 表示借位。
 
-RzIL from rizin 0.9.1 is an S-expression with 14 `set` effects:
+来自 rizin 0.9.1 的 RzIL 是一条包含 14 个 `set` 副作用的 S 表达式：
 
 ```text
 (seq (set op1 (var rsp)) (set op2 (bv 64 0x10)) (set sub (- (var op1) (var op2))) (set rsp (var sub))
@@ -184,9 +184,9 @@ RzIL from rizin 0.9.1 is an S-expression with 14 `set` effects:
      (set zf (is_zero (var _result))) (set sf (msb (var _result))) ... (set cf (|| ...)) (set of (|| ...)) (set af (|| ...)))
 ```
 
-Every flag is a boolean expression over bitvectors. The parity flag alone is a four-level `let`.
+每个标志位都是位向量上的布尔表达式。仅奇偶标志位就嵌套了四层 `let`。
 
-P-code from the SLEIGH specification `x86:LE:64:default` through pypcode 4.0.1 is nine operations after the `IMARK`:
+通过 pypcode 4.0.1 调用 SLEIGH 规范 `x86:LE:64:default` 得到的 P-code 在 `IMARK` 之后共有九条操作：
 
 ```text
 CF = RSP < 0x10
@@ -200,9 +200,9 @@ unique[58500:1] = unique[58400:1] & 0x1
 PF = unique[58500:1] == 0x0
 ```
 
-Register transfers with temporaries in the `unique` space. The flags are computed at the instruction, eagerly, and `CF` and `OF` are computed before the subtraction overwrites `RSP`.
+它是带 `unique` 临时空间的寄存器传输表示。标志位在指令处即时（Eagerly）计算，且 `CF` 与 `OF` 在减法覆盖 `RSP` 之前就已完成计算。
 
-VEX from pyvex 10.0.3 is seven statements after the `IMark`:
+来自 pyvex 10.0.3 的 VEX 在 `IMark` 之后共有七条语句：
 
 ```text
 t2 = GET:I64(offset=48)
@@ -214,67 +214,67 @@ PUT(offset=168) = 0x0000000000000000
 PUT(offset=48) = t0
 ```
 
-No flag appears. VEX names registers by their offset in the guest state, and offset 48 is `rsp`. Offsets 144 to 168 are `cc_op`, `cc_dep1`, `cc_dep2`, and `cc_ndep`. The lifter stores the operation code 8, which is the 64-bit subtraction, and the two operands. A later branch that reads a flag computes it from the thunk. That is why `pcode.writesFlags` is true and `vex.computesFlags` is false in the harness report, and why VEX is the shortest of the four.
+其中没有出现任何标志位。VEX 按客户机状态（Guest state）中的偏移量命名寄存器，偏移 48 即 `rsp`。偏移 144 至 168 分别对应 `cc_op`、`cc_dep1`、`cc_dep2` 和 `cc_ndep`。提升器只保存操作码 8（即 64 位减法）以及两个操作数。后续读取标志位的分支指令再根据这个延迟计算块（Thunk）求值。这就是为什么在测试框架报告中 `pcode.writesFlags` 为真而 `vex.computesFlags` 为假，也是 VEX 在四者中最短的原因。
 
-The same four lifters on `48 63 c7`, `movslq %edi, %rax`, the first instruction of `grade` at `-O1`, give 5 ESIL tokens (`32,edi,~,rax,=`), 1 RzIL `set`, 1 P-code operation (`RAX = sext(EDI)`), and 4 VEX statements. No lifter writes a flag, because the instruction has none. Ghidra's own listing of that instruction, captured through the headless script, prints the same operation as `(register, 0x0, 8) INT_SEXT (register, 0x38, 4)`: register offset 0 is `RAX`, offset `0x38` is `RDI`, and the sizes are 8 and 4 bytes.
+将同样的四个提升器作用于 `-O1` 版 `grade` 的第一条指令 `48 63 c7`（`movslq %edi, %rax`），会得到 5 个 ESIL 词元（`32,edi,~,rax,=`）、1 个 RzIL `set`、1 条 P-code 操作（`RAX = sext(EDI)`）以及 4 条 VEX 语句。由于该指令不影响标志位，没有任何提升器写入标志位。通过无头脚本捕获的 Ghidra 自身清单将同一操作打印为 `(register, 0x0, 8) INT_SEXT (register, 0x38, 4)`：寄存器偏移 0 是 `RAX`，偏移 `0x38` 是 `RDI`，位宽分别是 8 字节和 4 字节。
 
-`83 f9 04`, `cmpl $0x4, %ecx`, from the bounds check in `grade`, gives 30 ESIL tokens, 13 RzIL `set` effects, 10 P-code operations, and 7 VEX statements with `cc_op` 7, the 32-bit subtraction. Nothing writes `%ecx`. The two subtraction widths you will meet in VEX are 7 for 32 bits and 8 for 64 bits, and the translator you build carries that table.
+来自 `grade` 边界检查的 `83 f9 04`（`cmpl $0x4, %ecx`）则产生 30 个 ESIL 词元、13 个 RzIL `set` 副作用、10 条 P-code 操作，以及 7 条 VEX 语句（其中 `cc_op` 为 7，即 32 位减法），且没有任何部分写入 `%ecx`。你在 VEX 中会遇到的两种减法宽度编码分别是：7 代表 32 位，8 代表 64 位——你构建的翻译器正包含这张对照表。
 
-## Four Address Bases for One Function
+## 同一个函数的四个地址基址（Four Address Bases for One Function）
 
-Before the harness can compare anything it has to agree with itself about where a function is. Do the arithmetic once by hand for `grade` in `ledger-x86_64-O1.o`.
+在对比任何内容之前，测试框架必须先对齐各工具对函数位置的理解。请先对 `ledger-x86_64-O1.o` 中的 `grade` 手算一遍。
 
-| Tool | Address of `.text` | Address of `grade` | Offset |
+| 工具 | `.text` 的地址 | `grade` 的地址 | 偏移量 |
 |---|---|---|---|
 | `llvm-objdump` | `0x0` | `0x10` | `0x10 - 0x0 = 0x10` |
 | radare2, rizin | `0x08000040` | `0x08000050` | `0x08000050 - 0x08000040 = 0x10` |
 | angr | `0x400000` | `0x400010` | `0x400010 - 0x400000 = 0x10` |
 | Ghidra | `0x100000` | `0x100010` | `0x100010 - 0x100000 = 0x10` |
 
-The symbol table says `grade` is at `.text + 0x10` with size 46. Every tool agrees once the base is removed. The harness reads the base from each capture: `iSj` in radare2 and rizin, the `.text` section entry in the angr capture, the `.text` memory block in the Ghidra capture, and zero for the sweep. The test `test_every_tool_places_grade_at_offset_0x10_from_its_own_base` fixes that fact.
+符号表表明 `grade` 位于 `.text + 0x10`，长度为 46 字节。减去各自的基址后，所有工具的结论完全一致。测试框架会从每份捕获结果中读取基址：radare2 和 rizin 中来自 `iSj`，angr 捕获来自 `.text` 节条目，Ghidra 捕获来自 `.text` 内存块，而线性扫描取 0。单元测试 `test_every_tool_places_grade_at_offset_0x10_from_its_own_base` 将这一事实固化为断言。
 
-## Where the Tools Agree and Where They Split
+## 工具在何处一致、在何处分歧（Where the Tools Agree and Where They Split）
 
-The harness in `code/main.py` reads the captures, reduces every address, and compares. These are the numbers it reports, and the tests assert each of them.
+`code/main.py` 中的测试框架读取捕获文件，归约所有地址并进行比较。以下就是它报告的数值，测试套件对每一项都做了断言。
 
-### The agreement case: ledger at -O1
+### 一致情形：-O1 编译的 ledger（The agreement case: ledger at -O1）
 
-Four functions, 56 instructions in the sweep, 54 inside the symbols and 2 in padding. Every tool reports the same instruction starts in every function: 9, 14, 13, and 18. The four graph builders report 3, 3, 5, and 4 blocks and 2, 3, 5, and 4 edges, and the edge sets are identical, pair for pair, across radare2, rizin, angr, and Ghidra. The five blocks and five edges of `total` are the ones lesson 33 drew by hand.
+四个函数，线性扫描共有 56 条指令，其中 54 条位于符号范围内，2 条位于填充区。每个工具在每个函数中报告的指令起始位置完全相同：分别为 9、14、13 和 18 条。四个图构建器分别报告 3、3、5、4 个基本块以及 2、3、5、4 条边，且在 radare2、rizin、angr 和 Ghidra 之间，边集合两两完全一致。其中 `total` 的 5 个基本块和 5 条边正是第 33 课手绘出的图形。
 
-The one difference is at the padding. The 3 bytes between functions (`66 90` after `grade`, `90` after `total`) are decoded by the sweep, which has no reason to stop, and by angr, which creates `sub_40003e` and `sub_40005f` with no symbol. radare2, rizin, and Ghidra claim none of them.
+唯一的差异出现在填充区。函数之间的 3 个填充字节（`grade` 之后的 `66 90` 以及 `total` 之后的 `90`）会被没有停止理由的线性扫描解码，也会被 angr 解码——angr 在此创建了两个没有对应符号的函数 `sub_40003e` 和 `sub_40005f`。radare2、rizin 和 Ghidra 均未认领这些字节。
 
-### The vectorised case: ledger at -O2
+### 向量化情形：-O2 编译的 ledger（The vectorised case: ledger at -O2）
 
-`total` is 41 instructions in 10 blocks with 13 edges, in every one of the four graph builders. The SSE2 loop and the scalar remainder loop from lesson 33 are cut the same way everywhere. angr again adds two functions at padding.
+在四款图构建器中，`total` 均为 41 条指令、10 个基本块和 13 条边。来自第 33 课的 SSE2 循环与标量余数循环在各工具中切分方式完全相同。angr 再次在填充字节上额外添加了两个函数。
 
-### The jump table: grade at -O0
+### 跳转表：-O0 编译的 grade（The jump table: grade at -O0）
 
-Here the tools split, and the split is the lesson.
+工具在这里产生分歧，而分歧本身正是本课的核心。
 
-| Tool | Blocks | Edges | What the capture says |
+| 工具 | 基本块 | 边 | 捕获记录说明 |
 |---|---|---|---|
-| radare2 | 3 | 2 | the block at `0x62` has no successor; bytes `0x76` to `0x9a` are never reached; 8 instruction starts missing |
-| rizin | 8 | 11 | the block at `0x62` carries a `switch_op` with 5 cases and 4 distinct targets |
-| angr | 8 | 7 | the case blocks exist, and the transfer at `0x62` goes to an unresolvable target node |
-| Ghidra | 9 | 12 | `switchD` label at `0x74` splits the block; four `COMPUTED_JUMP` flows to `0x76`, `0x7f`, `0x88`, `0x91` |
+| radare2 | 3 | 2 | 位于 `0x62` 的基本块没有后继；`0x76` 到 `0x9a` 的字节从未到达；缺失 8 个指令起始位置 |
+| rizin | 8 | 11 | 位于 `0x62` 的基本块带有包含 5 个分支、4 个不同目标的 `switch_op` |
+| angr | 8 | 7 | 各分支基本块存在，但 `0x62` 处的转移指向一个无法解析的目标节点 |
+| Ghidra | 9 | 12 | 位于 `0x74` 的 `switchD` 标签拆分了基本块；四条 `COMPUTED_JUMP` 控制流分别指向 `0x76`, `0x7f`, `0x88`, `0x91` |
 
-All four decoded the same 33 instructions when they reached them. radare2 stopped at `jmp rax` and left 36 bytes unclaimed, and the harness names that range as missed code. rizin and Ghidra found the four distinct targets that lesson 33 read from the five relocations in `.rela.rodata`. angr lists the case blocks inside `grade` and still has no edge from the jump block to them; its capture records the transfer at `0x62` as leading to an unresolvable target node, and its decompiler printed a computed `goto`. Ghidra has one block and one edge more than rizin for the same control flow because its switch analysis placed a label on the `jmp rax` and the block model starts a new block at a label.
+只要能到达指令，四款工具解码出的 33 条指令完全相同。radare2 停在 `jmp rax`，留下 36 字节未被认领，测试框架将这段范围标记为遗漏代码。rizin 和 Ghidra 找到了第 33 课从 `.rela.rodata` 五条重定位记录中读出的四个不同目标。angr 在 `grade` 中列出了各个分支块，但跳转块到它们之间仍缺少边；其捕获记录表明 `0x62` 处的转移指向一个不可解析的目标节点，而反编译器则打印出了计算型 `goto`。在相同的控制流下，Ghidra 比 rizin 多出 1 个基本块和 1 条边，因为其 switch 分析在 `jmp rax` 上放置了一个标签，而它的基本块模型会在标签处开启新基本块。
 
-The lesson-33 graph had 8 blocks and 11 edges. rizin matches it exactly. The point is to see that 9 and 11 and 7 and 2 are not four measurements of code found. They are four answers to how far a tool followed one indirect jump and where it chose to cut.
+第 33 课手绘的控制流图有 8 个基本块和 11 条边，rizin 与之分毫不差。关键在于看清：9 和 11、7 和 2 并不是对“发现了多少代码”的四次不同测量，而是对“工具沿着一条间接跳转追踪了多远，以及它在何处选择切分基本块”的四种回答。
 
-### Data in code: sweep-trap
+### 代码中的数据：sweep-trap（Data in code: sweep-trap）
 
-`lookup` is 24 bytes with the 4 table bytes `31 c0 90 48` at `0x10`. The sweep reports 8 instruction starts in that range. The harness lists its differences from the majority: extra starts at `0x10`, `0x12`, and `0x13`, and a missing start at `0x14`. That is the `addq $0x1, %rax` from lesson 33 one byte early. radare2, rizin, and Ghidra report 6 starts, 2 blocks, 1 edge, and leave `0x10` to `0x14` unclaimed. angr reports the same 2 blocks and 1 edge for `lookup` and then invents `sub_400010` on the table bytes: 2 instructions in a 4-byte block that ends at `0x14`, where the second block of `lookup` starts, so the REX byte at `0x13` belongs to no instruction. The harness's last finding for this object is that no graph builder decodes `0x10` to `0x14`, so those bytes sit inside a function and are data.
+`lookup` 共 24 字节，其中 `0x10` 处嵌入了 4 字节的表数据 `31 c0 90 48`。线性扫描在这段范围内报告了 8 个指令起始位置。测试框架列出了它与多数工具的差异：在 `0x10`、`0x12` 和 `0x13` 处多出了起始位置，同时遗漏了 `0x14` 处的起始位置——这正是第 33 课中那条被提前了一个字节吞并的 `addq $0x1, %rax`。radare2、rizin 和 Ghidra 均报告 6 个起始位置、2 个基本块、1 条边，并将 `0x10` 至 `0x14` 留作未认领。angr 为 `lookup` 报告了同样的 2 个基本块和 1 条边，但随后在表字节上凭空构造了 `sub_400010`：一个位于 4 字节块中的 2 条指令片段，在 `0x14` 处结束（那里恰好是 `lookup` 第二个基本块的起点），致使 `0x13` 处的 REX 字节不属于任何指令。测试框架对该目标文件的最后一项结论是：没有任何图构建器解码 `0x10` 至 `0x14`，因此这些位于函数内部的字节属于数据。
 
-### Invented and missed, by tool
+### 按工具统计的构造与遗漏（Invented and missed, by tool）
 
-Across the four objects the harness names 9 functions that angr invents with no symbol, every one at padding or at the trap table. It names one range that radare2 misses, the 36 case bytes of `grade` at `-O0`. It names 9 ranges that the linear sweep decodes and no graph builder treats as code: the eight padding gaps plus the trap table. It names no missed function in any tool.
+在全部四个目标文件上，测试框架点名了 angr 凭空构造的 9 个无符号函数——全部位于填充区或陷阱表数据上；点名了 radare2 遗漏的 1 段范围——`-O0` 下 `grade` 的 36 字节分支代码；点名了线性扫描解码但没有任何图构建器视为代码的 9 段范围——8 处填充间隙加上陷阱表。没有任何工具漏掉哪怕一个真实函数。
 
-## Three Decompilers on grade
+## 三款反编译器对 grade 的输出（Three Decompilers on grade）
 
-Three of the captured tools emit C-like text for `grade` at `-O1`. The source is `switch (score / 10)` with five cases, compiled to a bounds check and a table of return values.
+被捕获的工具中有三款为 `-O1` 编译的 `grade` 输出了类 C 文本。其原始代码是带五个分支的 `switch (score / 10)`，编译器将其降级为边界检查和返回值查找表。
 
-Ghidra 12.1.4:
+Ghidra 12.1.4：
 
 ```c
 uint grade(int param_1)
@@ -291,7 +291,7 @@ uint grade(int param_1)
 }
 ```
 
-angr 10.0.3:
+angr 10.0.3：
 
 ```c
 extern unsigned int g_4000b4[4];
@@ -309,7 +309,7 @@ unsigned int grade(int a0)
 }
 ```
 
-radare2 6.2.4, `pdc`:
+radare2 6.2.4，`pdc`：
 
 ```c
 void sym.grade (int64_t arg1) {
@@ -331,13 +331,13 @@ void sym.grade (int64_t arg1) {
 }
 ```
 
-Read the three against the pipeline. Ghidra's term rewriting folded the multiply by `0x66666667` and the shift by 34 back into `param_1 / 10`, which is lesson 34's idiom. angr lifted the same bytes and left the arithmetic as `a0 * 1717986919 >> 0x22`. radare2's `pdc` is ESIL emulation plus pseudo syntax: register names, no variables, no types, and the bounds check printed as `<= 0` after an unsigned subtraction. Ghidra typed the table load through `DAT_001000b4`; angr declared `g_4000b4[4]`, four elements where the source has five. Neither Ghidra nor angr recovered the enumeration of cases, because at `-O1` there is no switch left in the bytes. At `-O0`, where the jump table exists, Ghidra printed `switch(param_1 / 10)` with cases 6 to 10 and a default, and angr printed a computed `goto`.
+对照流水线来读这三份输出。Ghidra 的项重写将乘以 `0x66666667` 并右移 34 位的操作折叠回了 `param_1 / 10`，这正是第 34 课讲过的编译器惯用模式。angr 提升了同一段字节，却把算术保留成了 `a0 * 1717986919 >> 0x22`。radare2 的 `pdc` 是 ESIL 模拟加上伪语法：只有寄存器名，没有变量和类型，边界检查被打印成无符号减法后的 `<= 0`。Ghidra 通过 `DAT_001000b4` 为查表加载标注了类型；angr 声明了 `g_4000b4[4]`，即 4 个元素，而源码中实际有 5 个。Ghidra 和 angr 都没有恢复出各个分支枚举，因为在 `-O1` 下字节码中已经不存在 switch 结构了。而在保留了跳转表的 `-O0` 下，Ghidra 打印出带 6 到 10 及默认分支的 `switch(param_1 / 10)`，angr 则打印出一个计算型 `goto`。
 
-rizin has no decompiler of its own, and the capture records that `pdc` does not exist there. Binary Ninja's HLIL and the Hex-Rays ctree are the two outputs this lesson could not capture.
+rizin 没有自带反编译器，捕获记录显示其中不存在 `pdc`。Binary Ninja 的 HLIL 与 Hex-Rays 的 ctree 则是本课未能捕获的另外两份输出。
 
-## Build It
+## 动手实现（Build It）
 
-Run the demo:
+运行演示：
 
 ```bash
 cd phases/13-tools-and-protocols/37-the-reverse-engineering-landscape
@@ -345,9 +345,9 @@ python3 code/main.py
 npx tsx code/main.ts
 ```
 
-The output is one JSON report. It opens with the tool versions recorded at capture time and with the tools present on your machine, which may all be absent. Then for each of the four objects it gives the symbol extents, the padding gaps, the base each tool used, the function starts each tool found or invented, and for each function the instruction-start agreement, block counts, edge counts, and the edges each tool lacks. It ends with byte accounting per tool, the tools' own notes, a list of findings in plain sentences, and the IR section: the translator's output for the three instructions next to the counts measured on the captured lifts.
+输出为一份 JSON 报告。开头是捕获时记录的工具版本以及你本机当前存在的工具（它们可能全部缺席）。随后针对四个目标文件分别给出：符号范围、填充间隙、各工具使用的基址、各工具发现或构造的函数起始位置，以及每个函数的指令起始一致情况、基本块数、边数和各工具缺失的边。最后给出按工具统计的字节账目、工具自带备注、纯句子形式的发现列表，以及 IR 部分：翻译器为三条指令生成的输出，并排对比捕获的提升文本中测得的计数。
 
-Expected shape:
+预期结构：
 
 ```json
 {
@@ -364,45 +364,45 @@ Expected shape:
 }
 ```
 
-Read `code/main.py` in this order:
+按以下顺序阅读 `code/main.py`：
 
-1. `read_text_symbols()` reads the section headers and the `STT_FUNC` symbols of `.text`. The symbol table is the only ground truth the harness has, and `TextSection.gaps()` derives the padding from it.
-2. `parse_objdump()`, `parse_r2_family()`, `parse_angr()`, and `parse_ghidra()` each turn one capture into a `ToolView`: a base, the instructions as offset to length, and one `FunctionView` per function with blocks, edges, and any decompiled text. Each parser knows one tool's vocabulary and nothing else.
-3. `majority()` and `ranges()` are the two helpers every comparison uses.
-4. `function_report()` compares instruction starts against the majority of the graph builders, then block counts, then edge sets, and lists what each tool lacks.
-5. `byte_report()` accounts for every byte as code inside a symbol, padding, unclaimed, invented, or missed, and names the bytes inside symbols that no graph builder decodes.
-6. `findings()` turns those into sentences, and `compare()` assembles one report per object.
-7. `decode_small()`, `to_pcode_like()`, and `to_vex_like()` are the translator: three encodings in register form, one eager style, one thunk style.
-8. `observed_ir()` measures the captured lifts, and `figure_data()` assembles the timeline, the stage table, and the evidence the figure shows.
+1. `read_text_symbols()` 读取节头与 `.text` 中的 `STT_FUNC` 符号。符号表是测试框架唯一依赖的真值基准，`TextSection.gaps()` 据此推导出填充区。
+2. `parse_objdump()`、`parse_r2_family()`、`parse_angr()` 和 `parse_ghidra()` 各自将一份捕获输出转换为 `ToolView`：包含基址、以偏移量到长度表示的指令集合，以及每个函数的 `FunctionView`（含基本块、边及反编译文本）。每个解析器只认识一种工具的术语。
+3. `majority()` 与 `ranges()` 是每次比较都会用到的两个辅助函数。
+4. `function_report()` 先对照图构建器的多数派集合比较指令起始位置，再比较基本块数，最后比较边集合，并列出每款工具缺失的内容。
+5. `byte_report()` 将每个字节归类为符号内代码、填充字节、未认领字节、凭空构造字节或遗漏字节，并点名没有任何图构建器解码的符号内字节。
+6. `findings()` 将上述结果整理成句，`compare()` 为每个目标文件组装完整报告。
+7. `decode_small()`、`to_pcode_like()` 和 `to_vex_like()` 构成翻译器：覆盖三种寄存器形式编码，分别输出即时风格与延迟计算风格。
+8. `observed_ir()` 统计捕获到的提升结果，`figure_data()` 则组装时间线、阶段对照表以及交互图展示的证据数据。
 
-Three more commands exist. `python3 code/main.py compare FIXTURE.o` prints one object's report. `python3 code/main.py ir 4883ec10` prints the translator's two forms for one instruction. `python3 code/main.py figure-data` prints the data embedded in the figure.
+另外还有三个子命令：`python3 code/main.py compare FIXTURE.o` 打印单个目标文件的报告；`python3 code/main.py ir 4883ec10` 打印单条指令的两种 IR 翻译形式；`python3 code/main.py figure-data` 打印嵌入交互图的数据。
 
-The captures were made once by `code/fixtures/capture_tools.py`, which records every command and version in `captures.json`. The harness and the tests never start a tool. If you have the tools, run the capture script to refresh the files, and read the fixtures README for the environment it needs.
+捕获文件由 `code/fixtures/capture_tools.py` 一次性生成，每条命令和版本号都记录在 `captures.json` 中。测试框架与单元测试本身从不启动外部工具。如果你的机器上装有这些工具，可运行捕获脚本刷新文件，并阅读 fixtures 目录下的 README 了解所需环境。
 
-## Use It
+## 实际应用（Use It）
 
-Use the harness on a new object in this order.
+按以下顺序在新目标文件上使用该测试框架：
 
-1. Build the object yourself and keep the compiler command. Read its symbol table before you open any tool, so you know how many functions there are and where the padding is.
-2. Capture each tool once in headless mode. Store the raw output and the exact command beside the object. A disagreement you cannot re-read is not a finding.
-3. Check the base. Pick one function and confirm that every tool places it at the same offset after you subtract its `.text` address. If one does not, stop and find out what that tool loaded.
-4. Compare instruction starts first. If the graph builders disagree here, the rest of the comparison is about decoding and not about analysis.
-5. Compare blocks and edges, and read each tool's notes before you judge a count. A `switch_op`, a `COMPUTED_JUMP`, or an unresolvable target node explains most differences.
-6. Account for bytes. Padding that a tool claims is a heuristic at work. Symbol bytes that a tool leaves are a stopped walk. Symbol bytes that no graph builder claims are data.
-7. Write down which tools you did not run. A description from documentation is useful and is a different kind of evidence from a capture.
+1. 自行编译目标文件并保留编译命令。在打开任何逆向工具之前先读取符号表，明确函数数量与填充区位置。
+2. 在无头模式下一次性捕获每个工具的输出。将原始输出与精确命令保存在目标文件旁。无法复读对照的分歧不能算作结论。
+3. 核对基址。挑选一个函数，确认减去各工具的 `.text` 地址后，所有工具给出的偏移量完全一致。若有工具不一致，立即停下来查明该工具究竟加载了什么。
+4. 先比较指令起始位置。如果图构建器在此处就产生分歧，后续对比反映的是解码差异而非分析差异。
+5. 比较基本块与边，在评价数字前先阅读工具自身的备注。`switch_op`、`COMPUTED_JUMP` 或无法解析的目标节点往往能解释绝大多数差异。
+6. 对字节进行账目核算。工具认领的填充区字节体现的是启发式策略；工具留下的符号字节体现的是分析路径中止；没有任何图构建器认领的符号内字节则是数据。
+7. 明确列出你没有运行过哪些工具。基于文档的描述同样有价值，但与实际捕获属于不同性质的证据。
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-### Lab A: one function, four bases
+### 实验 A：一个函数，四个基址（Lab A: one function, four bases）
 
-From the `code` directory, open Python:
+在 `code` 目录中启动 Python：
 
 ```bash
 cd phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/code
 python3 -q
 ```
 
-Run:
+运行：
 
 ```python
 from main import *
@@ -411,9 +411,9 @@ views = load_views("ledger-x86_64-O1.o")
 {tool: hex(view.functions["grade"].start + view.base) for tool, view in views.items()}
 ```
 
-Write the four raw addresses down before you run the second line and check them against the table in this lesson. Then replace `grade` with `grade_label` and compute by hand where it sits in Ghidra.
+在运行第二行之前，先手写出四个原始地址并与本课表格核对。随后把 `grade` 替换为 `grade_label`，手动算出它在 Ghidra 中的地址。
 
-### Lab B: the jump table from four sides
+### 实验 B：从四个视角看跳转表（Lab B: the jump table from four sides）
 
 ```python
 report = compare("ledger-x86_64-O0.o")
@@ -424,9 +424,9 @@ report["notes"]["ghidra"]
 report["bytes"]["radare2"]["misses"]
 ```
 
-Count the edges radare2 lacks and match each one to a line of the `-O0` listing from lesson 33. Then read the Ghidra note and find the `switchD` label in the Ghidra capture.
+数出 radare2 缺失的边，并将每一条对应到第 33 课 `-O0` 清单中的具体行。接着阅读 Ghidra 备注，在 Ghidra 捕获文件里找出 `switchD` 标签。
 
-### Lab C: eager flags against a thunk
+### 实验 C：即时标志位与延迟计算块（Lab C: eager flags against a thunk）
 
 ```python
 translate("48 83 ec 10")["pcodeLike"]
@@ -435,9 +435,9 @@ translate("83 f9 04")["vexLike"]
 {row["name"]: (row["pcode"]["ops"], row["vex"]["statements"]) for row in observed_ir()["instructions"]}
 ```
 
-Find the `cc_op` constant in both outputs and explain why one is 8 and the other 7. Then try `translate("48 01 c8")` and read the `TranslateError`.
+找出两份输出中的 `cc_op` 常量，解释为什么一个是 8 而另一个是 7。再尝试执行 `translate("48 01 c8")`，阅读返回的 `TranslateError`。
 
-### Lab D: the trap under five tools
+### 实验 D：五款工具下的陷阱（Lab D: the trap under five tools）
 
 ```python
 report = compare("sweep-trap.o")
@@ -446,29 +446,29 @@ report["bytes"]["dataInsideSymbols"]
 report["functionStarts"]["angr"]
 ```
 
-Decode the bytes `31 c0 90 48 83 c0 01` on paper as a sweep would, then as a descent would after the `jmp`. Match your two listings to the extra and missing starts the harness reports.
+先按线性扫描的方式在纸上解码 `31 c0 90 48 83 c0 01`，再按 `jmp` 之后递归下降的方式解码一遍。将两份清单与测试框架报告的多出与缺失起始位置一一对应。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Add a fifth capture and extend the harness.
+添加第五份工具捕获，并扩展测试框架。
 
-Requirements:
+要求：
 
-- Pick one tool this lesson did not capture and that you can run on your machine: GNU `objdump`, LIEF with Capstone, a Binary Ninja Free session exported by hand, or Ghidra with a different analyzer set. Capture its output on all four objects with the exact command and version in `captures.json`.
-- Write one parser that turns the capture into a `ToolView` with the tool's base, instructions, functions, blocks where the tool has them, and edges where it has them.
-- Add the tool to `TOOLS` and, if it builds a graph, to `DESCENT_TOOLS`. Run the demo and read what changed in the majority sets.
-- Write a test that asserts the tool's block counts on `ledger-x86_64-O1.o` and a test that asserts what it does with the trap table.
-- Write one paragraph for the lesson that says, in the tool's own words, what it calls the loader, the disassembler, and the CFG.
+- 任选一款本课未捕获、且能在你本机运行的工具：GNU `objdump`、结合 Capstone 的 LIEF、手工导出的 Binary Ninja Free 会话，或使用不同分析器组合的 Ghidra。在全部四个目标文件上捕获其输出，并将精确命令与版本号记入 `captures.json`。
+- 编写一个解析器，将捕获输出转换为包含工具基址、指令集合、函数，以及（若工具支持）基本块与边的 `ToolView`。
+- 将该工具加入 `TOOLS`，若其能构建控制流图则同时加入 `DESCENT_TOOLS`。运行演示程序，查看多数派集合发生了哪些变化。
+- 编写一个断言该工具在 `ledger-x86_64-O1.o` 上基本块数量的测试，以及一个断言其如何处理陷阱表的测试。
+- 为本课补充一段说明，用该工具自己的术语阐述它如何称呼加载器、反汇编器与 CFG。
 
-Success means `python3 code/main.py` reports the new tool in `captureTools`, every function in `ledger-x86_64-O1.o` keeps `allDescentToolsAgree` true, and the findings for `sweep-trap.o` say what the new tool did with bytes `0x10` to `0x14`.
+完成标准是：`python3 code/main.py` 在 `captureTools` 中报告新工具，`ledger-x86_64-O1.o` 中的每个函数仍保持 `allDescentToolsAgree` 为真，且 `sweep-trap.o` 的发现列表清楚说明新工具如何处理 `0x10` 至 `0x14` 字节。
 
-## Lesson Artifact
+## 交付物（Lesson Artifact）
 
-This lesson includes `outputs/skill-the-reverse-engineering-landscape.md`. Use it to run several tools on one object you built, reduce their addresses to one base, and report, per function, where they agree on instruction starts, blocks, and edges, and which bytes each tool invents or misses. It requires captures with recorded commands and versions, a symbol table read from the file, and a statement of which tools were described from documentation only.
+本课包含 `outputs/skill-the-reverse-engineering-landscape.md`。你可以用它对你自己编译的一个目标文件运行多款工具，将所有地址归约到同一基址，并按函数报告各工具在指令起始位置、基本块与边上何处一致，以及每款工具凭空构造或遗漏了哪些字节。它要求捕获结果附带记录的命令与版本、直接从文件读取符号表，并明确声明哪些工具仅依据文档进行描述。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the demo and the deterministic suite:
+运行演示与确定性测试套件：
 
 ```bash
 cd phases/13-tools-and-protocols/37-the-reverse-engineering-landscape
@@ -477,98 +477,98 @@ npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
-Verification should prove:
+验证应证明：
 
-- the ELF reader finds four function symbols in `ledger-x86_64-O1.o` with sizes 16, 46, 31, and 63, and two padding gaps
-- the sweep captures hold 86, 56, 84, and 11 instructions for the four objects
-- radare2 and rizin report the same instructions, blocks, and edges on `ledger-x86_64-O1.o`, and only radare2 has `pdc` text
-- angr marks `sub_40003e` and `sub_40005f` as functions with no symbol
-- Ghidra's blocks for `total` are the five blocks of lesson 33 and its call flows are not graph edges
-- every tool places `grade` at offset `0x10` after its base is removed
-- every tool agrees on every instruction start in every function of `ledger-x86_64-O1.o`
-- the four graph builders report 3, 3, 5, 4 blocks and 2, 3, 5, 4 edges there, with identical edge sets
-- `total` at `-O2` has 10 blocks and 13 edges in every graph builder
-- `grade` at `-O0` has 3, 8, 8, and 9 blocks and 2, 11, 7, and 12 edges in radare2, rizin, angr, and Ghidra, with the reasons in each tool's notes
-- `grade_label` at `-O0` is one block everywhere except angr, which ends a block at the call
-- angr invents one function per padding gap plus one on the trap table, and no other tool invents or misses a function
-- the sweep gains starts `0x10`, `0x12`, `0x13` and loses `0x14` on the trap, and no graph builder decodes `0x10` to `0x14`
-- the findings name the missed range in radare2 and every invented function in angr
-- the manifest records a version and a command for all 21 capture files
-- three tools decompile `grade`, and only Ghidra folds the division idiom
-- the translator writes CF, OF, SF, ZF, PF eagerly in one style and a `cc_op` thunk in the other, writes no register for `cmp`, and no flag for `movslq`
-- the translator refuses memory forms, other opcodes, extra REX bits, and wrong lengths
-- the translator's `cc_op` numbers 8 and 7 equal the ones in the captured VEX
-- the captured lifts give 9, 1, 10 P-code operations and 7, 4, 7 VEX statements for the three instructions
-- the timeline runs from 1973 to 2026 in order, the pipeline has eight stages and six tools with a term in every cell, and the two closed tools are marked as not run
-- the interactive figure embeds the same data the harness produces
+- ELF 解析器在 `ledger-x86_64-O1.o` 中找到 4 个函数符号（大小分别为 16、46、31、63）及 2 处填充间隙
+- 线性扫描捕获在四个目标文件上分别包含 86、56、84 和 11 条指令
+- radare2 与 rizin 在 `ledger-x86_64-O1.o` 上报告相同的指令、基本块与边，且仅 radare2 拥有 `pdc` 文本
+- angr 将无符号的 `sub_40003e` 与 `sub_40005f` 标记为函数
+- Ghidra 为 `total` 生成的基本块与第 33 课的 5 个基本块一致，且其调用流不计入图边
+- 减去各自基址后，所有工具都将 `grade` 放在偏移 `0x10` 处
+- 在 `ledger-x86_64-O1.o` 的每个函数中，所有工具对每个指令起始位置达成一致
+- 四款图构建器在该文件上分别报告 3、3、5、4 个基本块与 2、3、5、4 条边，且边集合完全一致
+- `-O2` 下每款图构建器中 `total` 均有 10 个基本块和 13 条边
+- `-O0` 下 `grade` 在 radare2、rizin、angr 和 Ghidra 中分别有 3、8、8、9 个基本块及 2、11、7、12 条边，原因见各工具备注
+- `-O0` 下 `grade_label` 在除 angr 之外的所有工具中均为 1 个基本块，而 angr 在调用处切分基本块
+- angr 在每处填充间隙及陷阱表上各构造了 1 个函数，其他工具未构造也未遗漏任何函数
+- 在陷阱表上，线性扫描多出 `0x10`、`0x12`、`0x13` 起始位置并丢失 `0x14`，而所有图构建器均不解码 `0x10` 至 `0x14`
+- 发现列表点明了 radare2 遗漏的范围以及 angr 构造的每一个函数
+- 清单为全部 21 个捕获文件记录了版本号与命令
+- 三款工具反编译了 `grade`，且仅 Ghidra 折叠了除法惯用模式
+- 翻译器在一种风格中即时写入 CF、OF、SF、ZF、PF，在另一种风格中写入 `cc_op` 延迟计算块；对 `cmp` 不写入寄存器，对 `movslq` 不写入标志位
+- 翻译器拒绝内存操作数形式、其他操作码、多余 REX 位以及错误长度
+- 翻译器的 `cc_op` 编号 8 与 7 与捕获的 VEX 输出一致
+- 捕获的提升结果对三条指令分别给出 9、1、10 条 P-code 操作与 7、4、7 条 VEX 语句
+- 时间线按顺序从 1973 年延续至 2026 年，流水线表格包含八个阶段与六款工具且每个单元格均有术语，两款闭源工具均标注为未运行
+- 交互图嵌入的数据与测试框架生成的数据一致
 
-## Production Failure Modes
+## 生产故障模式（Production Failure Modes）
 
-| Failure | What the weak report says | What the harness must prove |
+| 故障 | 薄弱报告的说法 | 测试框架必须证明的事实 |
 |---|---|---|
-| Raw addresses from different tools | "the tools disagree about where grade is" | one offset after each base is removed, checked on one function |
-| Block count as a measure of code found | "Ghidra found the most code" | the same instruction starts, with the extra block explained by a label |
-| One tool as the oracle | "objdump shows the table bytes are instructions" | the sweep is a linear sweep; three graph builders leave the bytes unclaimed |
-| Padding functions counted as discoveries | "angr found seven more functions" | every one sits in a padding gap or on data, and none has a symbol |
-| A stopped walk reported as dead code | "the four case blocks are unreachable" | 36 bytes missed by one tool and reached by three |
-| Edge counts compared without the notes | "rizin and Ghidra disagree on grade" | the same four computed targets, one extra split at a label |
-| A decompiler's arithmetic read as the program | "the function multiplies by 1717986919" | the idiom from lesson 34, folded by one tool and left by another |
-| A closed tool described as if run | "Binary Ninja reports five blocks" | the figure and the table mark it as documentation only |
-| Captures without commands | "we ran radare2" | the manifest with version, command, and date for every file |
-| An IR with no flags read as a lossy lift | "VEX dropped the flags" | the thunk in `cc_op`, `cc_dep1`, `cc_dep2`, evaluated at the branch |
+| 混用不同工具的原始地址 | “各工具对 grade 的位置存在分歧” | 减去各工具基址后偏移量一致，并在单个函数上验证 |
+| 把基本块数量当作发现代码量 | “Ghidra 发现的代码最多” | 指令起始位置相同，多出的基本块源于标签拆分 |
+| 将单一工具奉为权威基准 | “objdump 表明表字节也是指令” | 线性扫描按字节顺序解码；三款图构建器均未认领这些字节 |
+| 把填充函数计入新发现 | “angr 多发现了七个函数” | 每个额外函数都位于填充间隙或数据区，且均无符号 |
+| 将中止的路径报为死代码 | “四个分支基本块不可达” | 某工具在 36 字节处中止未达，另外三款工具均成功到达 |
+| 不看备注直接比较边数量 | “rizin 与 Ghidra 在 grade 上不一致” | 四处计算跳转目标完全一致，差异仅在于标签处多出一次拆分 |
+| 把反编译算术当成源码逻辑 | “该函数乘以 1717986919” | 第 34 课的除法惯用模式，一款工具已折叠而另一款未折叠 |
+| 把未实测的闭源工具写得像已运行 | “Binary Ninja 报告五个基本块” | 图表与表格均明确将其标记为仅依据文档 |
+| 捕获结果缺少命令记录 | “我们运行了 radare2” | 清单为每个文件记录版本号、命令与日期 |
+| 把无标志位的 IR 误读为有损提升 | “VEX 丢弃了标志位” | 信息保存在 `cc_op`、`cc_dep1`、`cc_dep2` 延迟计算块中，在分支处求值 |
 
-## Operational Rule
+## 运维规则（Operational Rule）
 
-Capture every tool once with its command and version, reduce every address to one base, and compare instruction starts before blocks and blocks before edges. Account for every byte as claimed, padding, data, or missed. Read a tool's own note before you judge its count, and say which tools you only read about.
+一次性捕获每款工具的输出并记录其命令与版本，将所有地址归约到同一基址，再按“指令起始位置 → 基本块 → 边”的顺序进行比较。将每个字节明确归入已认领代码、填充区、数据或遗漏代码。评价任何计数前先阅读工具自身备注，并说明哪些工具仅来自文档查阅。
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Cifuentes, "Reverse Compilation Techniques", PhD thesis, QUT (1994)](https://eprints.qut.edu.au/36820/)
-- [Cifuentes and Gough, "Decompilation of Binary Programs", Software: Practice and Experience (1995)](https://doi.org/10.1002/spe.4380250706)
-- [Van Emmerik, "Static Single Assignment for Decompilation", PhD thesis, University of Queensland (2007)](https://espace.library.uq.edu.au/view/UQ:158682)
-- [Schwartz, Lee, Woo, Brumley, "Native x86 Decompilation Using Semantics-Preserving Structural Analysis and Iterative Control-Flow Structuring" (USENIX Security 2013)](https://www.usenix.org/conference/usenixsecurity13/technical-sessions/presentation/schwartz)
-- [Yakdan et al., "No More Gotos" (NDSS 2015)](https://www.ndss-symposium.org/ndss2015/ndss-2015-programme/no-more-gotos-decompilation-using-pattern-independent-control-flow-structuring-and-semantics/)
-- [Basque et al., "Ahoy SAILR! There is No Need to DREAM of C" (USENIX Security 2024)](https://www.usenix.org/conference/usenixsecurity24/presentation/basque)
-- [Andriesse et al., "An In-Depth Analysis of Disassembly on Full-Scale x86/x64 Binaries" (USENIX Security 2016)](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/andriesse)
-- [Flake, "Structural Comparison of Executable Objects" (DIMVA 2004)](https://dl.gi.de/items/7f573931-cb51-49ef-a12c-0452a9fb0ea4)
-- [Maranzano and Bourne, "A Tutorial Introduction to ADB", Bell Labs (1977)](http://squoze.net/UNIX/v7/files/doc/18_adb.pdf)
-- [Stallman, KTH lecture on GDB entering distribution (30 October 1986)](https://www.gnu.org/philosophy/stallman-kth.html)
-- [Hex-Rays, "IDA: celebrating 30 years of binary analysis innovation"](https://hex-rays.com/blog/ida-celebrating-30-years-of-binary-analysis-innovation)
-- [Guilfanov, "Decompiler internals: microcode", Recon Brussels 2018 (slides)](https://www.recon.cx/2018/brussels/resources/slides/RECON-BRX-2018-Decompiler-internals-microcode.pdf)
-- [Hex-Rays, microcode view and maturity levels](https://docs.hex-rays.com/core/decompiler/how-tos/microcode-view)
-- [Hex-Rays, IDA 9.4 release notes](https://docs.hex-rays.com/release-notes/9_4)
-- [Hex-Rays, IDA Free](https://hex-rays.com/ida-free)
-- [Ghidra releases (12.1.4)](https://github.com/NationalSecurityAgency/ghidra/releases)
-- [Ghidra P-code reference](https://github.com/NationalSecurityAgency/ghidra/blob/master/GhidraDocs/languages/html/pcoderef.html)
-- [Ghidra decompiler source, main work flow and Action classes](https://github.com/NationalSecurityAgency/ghidra/tree/master/Ghidra/Features/Decompiler/src/decompile/cpp)
-- [Ghidra analyzeHeadless README](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/RuntimeScripts/support/analyzeHeadlessREADME.md)
-- [Binary Ninja, BNIL overview](https://docs.binary.ninja/dev/bnil-overview.html)
-- [Binary Ninja, "Architecture Agnostic Function Detection in Binaries" (2017)](https://binary.ninja/2017/11/06/architecture-agnostic-function-detection-in-binaries.html)
-- [Binary Ninja, batch processing and headless licences](https://docs.binary.ninja/dev/batch.html)
-- [Binary Ninja 6.0 "Krypton" release post](https://binary.ninja/2026/09/03/binary-ninja-6.0-krypton.html)
-- [Binary Ninja Free](https://binary.ninja/free/)
-- [radare2 book, ESIL](https://book.rada.re/emulation/esil.html)
-- [radare2 book, decompilers](https://book.rada.re/arch/decompile.html)
-- [radare2 releases (6.2.4)](https://github.com/radareorg/radare2/releases)
-- [rizin, RzIL design notes](https://github.com/rizinorg/rizin/blob/dev/doc/rzil.md)
-- [rizin releases (0.9.1)](https://github.com/rizinorg/rizin/releases)
-- [Announcing Rizin (8 December 2020)](https://rizin.re/posts/announcing-rizin/)
-- [Cutter releases (2.5.0)](https://github.com/rizinorg/cutter/releases)
-- [angr documentation, CFG recovery](https://docs.angr.io/en/latest/analyses/cfg.html)
-- [angr documentation, the decompiler and its analysis passes](https://docs.angr.io/en/latest/analyses/decompiler.html)
-- [angr documentation, intermediate representation (VEX)](https://docs.angr.io/en/latest/advanced-topics/ir.html)
-- [angr on PyPI (10.0.3)](https://pypi.org/project/angr/)
-- [pypcode on PyPI](https://pypi.org/project/pypcode/)
-- [llvm-objdump command guide](https://llvm.org/docs/CommandGuide/llvm-objdump.html)
-- [GNU objdump manual](https://sourceware.org/binutils/docs/binutils/objdump.html)
-- [LIEF documentation](https://lief.re/doc/stable/index.html)
-- [Capstone releases](https://github.com/capstone-engine/capstone/releases)
-- [BinDiff releases (v8, open source)](https://github.com/google/bindiff/releases/tag/v8)
-- [Diaphora](https://github.com/joxeankoret/diaphora)
-- [Hopper Disassembler downloads](https://www.hopperapp.com/download.html)
-- [Compiler Explorer](https://github.com/compiler-explorer/compiler-explorer)
-- [LLDB announced as an LLVM subproject (2010)](https://blog.llvm.org/2010/06/new-lldb-debugger.html)
-- [Boomerang decompiler](https://boomerang.sourceforge.net/)
-- [Tan et al., "LLM4Decompile" (EMNLP 2024)](https://aclanthology.org/2024.emnlp-main.203/)
-- [Gao et al., "DecompileBench" (Findings of ACL 2025)](https://aclanthology.org/2025.findings-acl.1194/)
-- [Liu, Raff, Micinski, "When LLM Decompilers Recompile More and Preserve Less" (2026)](https://arxiv.org/abs/2609.05370)
+- [Cifuentes，博士论文《Reverse Compilation Techniques》，QUT（1994）](https://eprints.qut.edu.au/36820/)
+- [Cifuentes 与 Gough，《Decompilation of Binary Programs》，Software: Practice and Experience（1995）](https://doi.org/10.1002/spe.4380250706)
+- [Van Emmerik，博士论文《Static Single Assignment for Decompilation》，昆士兰大学（2007）](https://espace.library.uq.edu.au/view/UQ:158682)
+- [Schwartz、Lee、Woo、Brumley，《Native x86 Decompilation Using Semantics-Preserving Structural Analysis and Iterative Control-Flow Structuring》（USENIX Security 2013）](https://www.usenix.org/conference/usenixsecurity13/technical-sessions/presentation/schwartz)
+- [Yakdan 等人，《No More Gotos》（NDSS 2015）](https://www.ndss-symposium.org/ndss2015/ndss-2015-programme/no-more-gotos-decompilation-using-pattern-independent-control-flow-structuring-and-semantics/)
+- [Basque 等人，《Ahoy SAILR! There is No Need to DREAM of C》（USENIX Security 2024）](https://www.usenix.org/conference/usenixsecurity24/presentation/basque)
+- [Andriesse 等人，《An In-Depth Analysis of Disassembly on Full-Scale x86/x64 Binaries》（USENIX Security 2016）](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/andriesse)
+- [Flake，《Structural Comparison of Executable Objects》（DIMVA 2004）](https://dl.gi.de/items/7f573931-cb51-49ef-a12c-0452a9fb0ea4)
+- [Maranzano 与 Bourne，《A Tutorial Introduction to ADB》，贝尔实验室（1977）](http://squoze.net/UNIX/v7/files/doc/18_adb.pdf)
+- [Stallman 在 KTH 关于 GDB 开始分发的演讲（1986 年 10 月 30 日）](https://www.gnu.org/philosophy/stallman-kth.html)
+- [Hex-Rays，《IDA: celebrating 30 years of binary analysis innovation》](https://hex-rays.com/blog/ida-celebrating-30-years-of-binary-analysis-innovation)
+- [Guilfanov，《Decompiler internals: microcode》，Recon Brussels 2018（幻灯片）](https://www.recon.cx/2018/brussels/resources/slides/RECON-BRX-2018-Decompiler-internals-microcode.pdf)
+- [Hex-Rays，microcode 视图与成熟度层级文档](https://docs.hex-rays.com/core/decompiler/how-tos/microcode-view)
+- [Hex-Rays，IDA 9.4 发行说明](https://docs.hex-rays.com/release-notes/9_4)
+- [Hex-Rays，IDA Free 介绍页](https://hex-rays.com/ida-free)
+- [Ghidra 发布页（12.1.4）](https://github.com/NationalSecurityAgency/ghidra/releases)
+- [Ghidra P-code 参考文档](https://github.com/NationalSecurityAgency/ghidra/blob/master/GhidraDocs/languages/html/pcoderef.html)
+- [Ghidra 反编译器源码：主工作流与 Action 类](https://github.com/NationalSecurityAgency/ghidra/tree/master/Ghidra/Features/Decompiler/src/decompile/cpp)
+- [Ghidra analyzeHeadless README 说明](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/RuntimeScripts/support/analyzeHeadlessREADME.md)
+- [Binary Ninja，BNIL 概览](https://docs.binary.ninja/dev/bnil-overview.html)
+- [Binary Ninja，《Architecture Agnostic Function Detection in Binaries》（2017）](https://binary.ninja/2017/11/06/architecture-agnostic-function-detection-in-binaries.html)
+- [Binary Ninja，批处理与无头许可证文档](https://docs.binary.ninja/dev/batch.html)
+- [Binary Ninja 6.0 "Krypton" 发布公告](https://binary.ninja/2026/09/03/binary-ninja-6.0-krypton.html)
+- [Binary Ninja Free 免费版介绍页](https://binary.ninja/free/)
+- [radare2 手册：ESIL 章节](https://book.rada.re/emulation/esil.html)
+- [radare2 手册：反编译器章节](https://book.rada.re/arch/decompile.html)
+- [radare2 发布页（6.2.4）](https://github.com/radareorg/radare2/releases)
+- [rizin，RzIL 设计说明](https://github.com/rizinorg/rizin/blob/dev/doc/rzil.md)
+- [rizin 发布页（0.9.1）](https://github.com/rizinorg/rizin/releases)
+- [Rizin 宣布发布公告（2020 年 12 月 8 日）](https://rizin.re/posts/announcing-rizin/)
+- [Cutter 发布页（2.5.0）](https://github.com/rizinorg/cutter/releases)
+- [angr 文档：CFG 恢复](https://docs.angr.io/en/latest/analyses/cfg.html)
+- [angr 文档：反编译器与分析遍](https://docs.angr.io/en/latest/analyses/decompiler.html)
+- [angr 文档：中间表示（VEX）](https://docs.angr.io/en/latest/advanced-topics/ir.html)
+- [PyPI 上的 angr（10.0.3）](https://pypi.org/project/angr/)
+- [PyPI 上的 pypcode](https://pypi.org/project/pypcode/)
+- [llvm-objdump 命令指南](https://llvm.org/docs/CommandGuide/llvm-objdump.html)
+- [GNU objdump 使用手册](https://sourceware.org/binutils/docs/binutils/objdump.html)
+- [LIEF 官方文档](https://lief.re/doc/stable/index.html)
+- [Capstone 发布页](https://github.com/capstone-engine/capstone/releases)
+- [BinDiff 发布页（v8 开源版本）](https://github.com/google/bindiff/releases/tag/v8)
+- [Diaphora 项目仓库](https://github.com/joxeankoret/diaphora)
+- [Hopper Disassembler 下载页](https://www.hopperapp.com/download.html)
+- [Compiler Explorer 项目仓库](https://github.com/compiler-explorer/compiler-explorer)
+- [LLDB 作为 LLVM 子项目公布公告（2010）](https://blog.llvm.org/2010/06/new-lldb-debugger.html)
+- [Boomerang 反编译器主页](https://boomerang.sourceforge.net/)
+- [Tan 等人，《LLM4Decompile》（EMNLP 2024）](https://aclanthology.org/2024.emnlp-main.203/)
+- [Gao 等人，《DecompileBench》（Findings of ACL 2025）](https://aclanthology.org/2025.findings-acl.1194/)
+- [Liu、Raff、Micinski，《When LLM Decompilers Recompile More and Preserve Less》（2026）](https://arxiv.org/abs/2609.05370)
