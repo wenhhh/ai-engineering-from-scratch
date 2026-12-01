@@ -1,8 +1,8 @@
-title: the run length of the rate sweep
+title: 速率扫描每轮运行的持续时间
 source: manuals/sglang-101/sections/5-3-reading-other-peoples-benchmarks.md
 lines: 199-201
 lang: text
-note: The last sentence gives the run length: at least 32 prompts, or 30 seconds of arrivals.
+note: 最后一句话给出了运行时长：至少 32 条提示词，或持续 30 秒的到达窗口。
 ---
 ### The same pair at a fixed arrival rate
 

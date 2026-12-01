@@ -1,8 +1,8 @@
-title: the end of the default run, after a SIGTERM to the whole process group
+title: 向整个进程组发送 SIGTERM 后默认运行的结尾日志
 source: manuals/sglang-101/capture/out/server-default.log
 lines: 565-570
 lang: text
-note: The scheduler child died with exit code -15 before the parent could drain, so the parent took the crash path and killed the tree.
+note: 调度器子进程在父进程排空前以退出码 -15 死亡，迫使父进程走崩溃路径并杀掉整棵进程树。
 ---
 [2026-10-16 14:01:45] SIGTERM received. signum=None frame=None. Draining requests and shutting down...
 [2026-10-16 14:01:45] Subprocess scheduler_0 (pid=5909) crashed with exit code -15. Triggering SIGQUIT for cleanup...

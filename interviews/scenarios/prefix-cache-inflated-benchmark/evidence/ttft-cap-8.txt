@@ -1,8 +1,8 @@
-title: time to first token at a cap of 8
+title: 并发上限为 8 时的首词元时间
 source: manuals/sglang-101/capture/gpu/out-gb10/bench-random-c8.txt
 lines: 34-39
 lang: text
-note: The first-token block of the report for 64 requests at a cap of 8.
+note: 并发上限 8 下 64 个请求的报告首词元区块。
 ---
 ---------------Time to First Token----------------
 Mean TTFT (ms):                          681.92    

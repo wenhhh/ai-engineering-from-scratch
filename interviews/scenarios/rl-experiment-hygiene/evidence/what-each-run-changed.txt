@@ -1,8 +1,8 @@
-title: the engine settings of five runs, read from their logs
+title: 从日志中读取的五次运行的引擎参数设置
 source: manuals/miles-101/capture/gpu/out-gb10/engine-settings.txt
 lines: 4-9
 lang: text
-note: Find the rows that differ in exactly one column.
+note: 找出恰好只有一列存在差异的行。
 ---
 run                    attention_backend  enable_deterministic_inference  sampling_backend  --rollout-top-p  --rollout-top-k
 e6a-base               flashinfer         False                           flashinfer        not set          not set

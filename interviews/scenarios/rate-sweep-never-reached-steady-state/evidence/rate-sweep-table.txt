@@ -1,8 +1,8 @@
-title: the L4 rate sweep from 0.5 to 16 requests per second
+title: L4 上从每秒 0.5 到 16 次请求的速率扫描表
 source: manuals/vllm-101/sections/r-7-lab-notes.md
 lines: 81-96
 lang: text
-note: Follow the median TTFT column down the table, then read the output and the clock columns.
+note: 顺着表中 TTFT 中位数列往下看，再对照输出吞吐与时钟频率列。
 ---
 ### L4, rate: requests each second, 512 prompt and 128 output tokens
 

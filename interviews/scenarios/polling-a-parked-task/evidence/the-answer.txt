@@ -1,8 +1,8 @@
-title: the message that answers the question
+title: 回答该问题的消息
 source: manuals/a2a-101/capture/out/06-input-required.http
 lines: 82-99
 lang: text
-note: Read which ids the message carries and where they came from.
+note: 观察消息中携带了哪些 ID，以及它们分别来自哪里。
 ---
 {
   "jsonrpc": "2.0",

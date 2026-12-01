@@ -1,6 +1,6 @@
 ---
 id: port-published-on-ipv4-only
-title: A published port that answered on one loopback
+title: 只在一个回环地址上响应的已发布端口
 card: scenarios
 kind: incident
 level: 1
@@ -30,48 +30,48 @@ source:
 
 ## Situation
 
-A developer serves a static site from inside a sandbox on port 8080 and publishes it to the host with `sbx ports m101-demo --publish 18081:8080`. A browser on the host opens the page. A test harness on the same host reports that it could not connect, and its log shows that it tried `::1`. The developer suspects that the server inside the sandbox listens on one interface only and starts editing its configuration.
+一名开发者在沙箱内部 8080 端口启动了一个静态网站服务，并通过 `sbx ports m101-demo --publish 18081:8080` 将其发布到宿主机。宿主机上的浏览器可以正常打开页面。但同一宿主机上的测试框架却报告无法连接，日志显示它尝试连接了 `::1`。开发者怀疑沙箱内的服务器只监听了单个网卡接口，于是开始动手修改服务配置。
 
-You have the publish command and its listing, the same URL fetched on both loopback addresses, the listing in `sbx ls`, a second publish with a protocol named, and the unpublish calls.
+你手头有发布端口命令及其输出列表、在两个回环地址上请求同一 URL 的结果、`sbx ls` 中的端口列信息、指定了协议的第二次发布记录，以及取消发布端口的调用记录。
 
 ## Evidence
 
-- [a port published without a protocol, and the listing](evidence/publish-and-list.txt)
-- [the same URL on the two loopback addresses](evidence/two-loopbacks.txt)
-- [the binding in the PORTS column of sbx ls](evidence/the-ports-column.txt)
-- [a publish with the protocol named, and the JSON listing](evidence/a-dual-stack-publish.txt)
-- [two unpublish calls and the empty listing](evidence/unpublish.txt)
+- [未指定协议的端口发布命令与列表](evidence/publish-and-list.txt)
+- [在两个回环地址上访问同一 URL](evidence/two-loopbacks.txt)
+- [sbx ls 中 PORTS 列的绑定信息](evidence/the-ports-column.txt)
+- [指定协议后的发布记录与 JSON 列表](evidence/a-dual-stack-publish.txt)
+- [两次取消发布调用与清空后的列表](evidence/unpublish.txt)
 
 ## Questions
 
-1. Which side refused the connection, the server in the sandbox or the host binding? What in the listing says so?
-2. What does a publish without a protocol bind, and since which release?
-3. How do you publish so that both loopbacks answer?
-4. The -p flag on sbx run did not help on a re-attach. Why?
-5. How do you remove a binding, and how do you check that it is gone?
+1. 拒绝连接的是哪一侧：沙箱内的服务，还是宿主机侧的绑定？列表中的哪项信息能证明？
+2. 不指定协议时发布端口会绑定什么，这项行为从哪个版本开始生效？
+3. 如何发布端口才能让两个回环地址都正常响应？
+4. 在重新附加到现有沙箱时，往 `sbx run` 传入 `-p` 参数没有起作用，为什么？
+5. 如何移除一条端口绑定，又如何确认它已经彻底消失？
 
 ## Walkthrough
 
-1. **Read the protocol column.** The publish answered `Published 127.0.0.1:18081 -> 8080/tcp4`, and the listing shows one row with the host address `127.0.0.1` and the protocol `tcp4`. The host binding is IPv4 only. The server inside was never asked.
-2. **Confirm with the two fetches.** `127.0.0.1:18081` returns 200. `[::1]:18081` fails to connect and curl exits 7. The failing side is the host loopback where nothing listens.
-3. **Name the rule.** Without a protocol, publishing uses `tcp4`, so the host side is `127.0.0.1` alone. The manual dates the change to v0.42.0: a published port no longer listens on `::1` unless you name the protocol. The 2025 plugin bound both loopbacks, which conflict C39 records. `sbx ls` shows the same binding in its `PORTS` column.
-4. **Publish for both families.** `--publish 8080/tcp` binds `127.0.0.1` and `[::1]` on ephemeral host ports, and `sbx ports --json` lists three records: the first `tcp4` binding and two `tcp` ones, one per address. Name a host port in the spec when the harness needs a fixed one.
-5. **Remove what you no longer need.** `--unpublish 18081:8080` and `--unpublish <port>:8080/tcp` each remove their mapping, and the JSON listing ends empty. `-p` on `sbx run` applies at creation only, so later changes go through `sbx ports`.
+1. **查看协议列。** 发布命令返回了 `Published 127.0.0.1:18081 -> 8080/tcp4`，列表也只显示了一行，宿主机地址为 `127.0.0.1`，协议为 `tcp4`。宿主机侧的绑定是纯 IPv4 的，请求根本没有触及沙箱内部的服务。
+2. **用两次请求结果确认。** 访问 `127.0.0.1:18081` 返回 200。访问 `[::1]:18081` 则连接失败，curl 以退出码 7 结束。失败的一侧是没有监听器在监听的宿主机回环地址。
+3. **指出背后规则。** 不写协议时，端口发布会默认采用 `tcp4`，因此宿主机侧只有 `127.0.0.1`。手册指出这项变更始于 v0.42.0：除非显式写出协议，否则已发布端口不再监听 `::1`。而 2025 年的旧版插件曾同时绑定两个回环地址，这一点记录在冲突条目 C39 中。`sbx ls` 的 `PORTS` 列展示的也是同一份绑定信息。
+4. **面向双协议族发布端口。** 执行 `--publish 8080/tcp` 会同时在临时宿主机端口上绑定 `127.0.0.1` 和 `[::1]`，`sbx ports --json` 会列出三条记录：原有的那条 `tcp4` 绑定，以及对应两个地址的两条 `tcp` 记录。当测试框架需要固定端口时，在规约中写明宿主机端口即可。
+5. **移除不再需要的映射。** `--unpublish 18081:8080` 和 `--unpublish <port>:8080/tcp` 各自移除对应的映射，最终 JSON 列表变为空。`sbx run` 的 `-p` 参数只在创建沙箱时生效，之后的修改都要通过 `sbx ports` 完成。
 
 ## Resolution
 
-The server was fine. The host binding was `tcp4`, so only `127.0.0.1` listened, and the harness's connection to `::1` found no listener. Publishing `8080/tcp` with a fixed host port gives both loopbacks a binding, and the harness connects. The edits inside the sandbox are reverted.
+沙箱内的服务本身没有问题。真正的问题在于宿主机绑定的是 `tcp4`，因此只有 `127.0.0.1` 在监听，测试框架向 `::1` 发起连接时找不到监听端口。改为带固定宿主机端口发布 `8080/tcp`，即可让两个回环地址都建立绑定，测试框架随即能够正常连接。同时还原在沙箱内部做过的配置修改。
 
 ## Wrong turns
 
-- "Bind the server inside the sandbox to all interfaces." The guest side already answered through the IPv4 mapping. The missing listener was on the host loopback.
-- "Pass -p 18081:8080/tcp on the next sbx run." On an existing sandbox the flag is ignored. Use sbx ports.
-- "Turn off IPv6 in the test harness." It works, and it hides a binding rule that the next harness will hit again.
+- "把沙箱内部的服务改成监听所有网卡接口。" 访客侧通过 IPv4 映射已经能够正常响应。缺失的监听器在宿主机的回环地址上。
+- "下次运行 sbx run 时加上 -p 18081:8080/tcp。" 对已经存在的沙箱，这个参数会被忽略，必须使用 sbx ports。
+- "在测试框架里关闭 IPv6。" 这样虽能暂时绕过，却掩盖了绑定规则，下一个测试框架还会再次踩坑。
 
 ## Generalize
 
-When one client reaches a service and another does not, compare the addresses each one used before you touch the service. A port mapping has its own address family, and a listing that prints it saves an hour of edits in the wrong place.
+当一个客户端能连通服务而另一个不能时，先对比双方实际使用的地址，再去动服务端配置。端口映射本身带有地址族属性，查看把地址族打印出来的绑定列表，能省下在错误位置折腾一小时的时间。
 
 ## Taught in
 
-[The ports page](../../../manuals/docker-sandboxes-101/sections/2-2-sbx-exec-cp-and-ports.md) gives the `tcp4` rule and the protocol table, and [the conflicts register](../../../manuals/docker-sandboxes-101/sections/r-7-sources-and-the-conflicts-register.md) records the change as C39.
+[端口操作章节](../../../manuals/docker-sandboxes-101/sections/2-2-sbx-exec-cp-and-ports.md)给出了 `tcp4` 规则与协议对照表，[冲突登记表](../../../manuals/docker-sandboxes-101/sections/r-7-sources-and-the-conflicts-register.md)将这项变更记录为 C39。

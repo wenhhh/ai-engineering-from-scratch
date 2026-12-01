@@ -1,8 +1,8 @@
-title: the verification status, the summary, and the first claim
+title: 验证状态、摘要以及第一条声明
 source: manuals/reverse-engineering-101/capture/out/10-mcp-22-verify-reconstruction.json
 lines: 81-98
 lang: json
-note: Two passed and two failed. The first claim reads unchanged on its one dimension.
+note: 两条通过、两条失败；第一条声明在其单一维度上显示为 unchanged。
 ---
           "status": "fail",
           "specification_sha256": "9e8d22fa6db331994f2e80be5b728575a0e9cb17ff1e63d24ece22d235084bfe",

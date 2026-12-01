@@ -1,6 +1,6 @@
 ---
 id: plausible-is-not-equal
-title: A rebuilt function that was plausible, not equal
+title: 重写函数看似合理，实则并不等价
 card: scenarios
 kind: incident
 level: 4
@@ -30,56 +30,56 @@ source:
 
 ## Situation
 
-An agent is asked to rebuild two functions of the `ledger` fixture from Ghidra pseudocode, `percent_change` and `grade`, so that a team can drop the original object file. It writes `percent_change` with the `long` that the decompiler offered and `grade` as four threshold comparisons. It runs the ten hand-written tests of the lesson harness, and all ten pass. It then calls `verify_reconstruction` over two `compare_functions` records that cover the `-O1` and `-O2` builds, sees two claims pass and two fail, and reports: "percent_change is verified equal; total has changed between builds, so the compiler broke it."
+一名智能体接到任务，需要根据 Ghidra 伪代码重写 `ledger` 测试夹具中的两个函数 `percent_change` 和 `grade`，以便团队移除原始目标文件。它采用反编译器给出的 `long` 类型编写了 `percent_change`，并用四个阈值比较实现了 `grade`。随后它运行了课程测试框架中手写的十个测试，十个全部通过。接着它针对覆盖 `-O1` 与 `-O2` 两次构建的两条 `compare_functions` 记录调用 `verify_reconstruction`，看到两条声明通过、两条失败，便汇报称：“percent_change 已验证等价；total 在两次构建之间发生了变化，说明编译器把它编坏了。”
 
-The team lead reads the report and asks two questions. What does a passed claim in that tool prove about a function, and what does a failed one prove? And which test decides whether the rebuilt functions are equal to the originals? You have the verification record, the harness notes, and the harness outputs for two candidate pairs.
+团队负责人看完报告后提出两个问题。该工具中一条通过的声明能证明函数的什么性质，一条失败的声明又证明了什么？又该由哪项测试来裁定重写后的函数是否与原函数等价？你手头有验证记录、测试框架说明，以及两组候选函数对的测试框架输出。
 
 ## Evidence
 
-- [the verification status, the summary, and the first claim](evidence/verify-status-and-first-claim.txt)
-- [the total-assembly claim](evidence/total-assembly-claim.txt)
-- [what the harness is and what it ran](evidence/the-harness.txt)
-- [the agent's pair over the grid, head and first mismatch](evidence/plausible-pair.txt)
-- [the two grade cells that the threshold rebuild got wrong](evidence/plausible-grade-misses.txt)
-- [the equal pair over the same grid](evidence/equal-pair.txt)
-- [a rebuild with one wrong table entry in the byte comparison](evidence/wrong-constant-passes-bytes.txt)
+- [验证状态、摘要与第一条声明](evidence/verify-status-and-first-claim.txt)
+- [total 汇编比对声明](evidence/total-assembly-claim.txt)
+- [测试框架的构成与实际运行内容](evidence/the-harness.txt)
+- [智能体提交的函数对在网格上的表现：头部摘要与首个不匹配点](evidence/plausible-pair.txt)
+- [阈值写法在 grade 中出错的两个网格单元](evidence/plausible-grade-misses.txt)
+- [等价函数对在同一网格上的结果](evidence/equal-pair.txt)
+- [字节比对中存在一处查表项错误的重写实现](evidence/wrong-constant-passes-bytes.txt)
 
 ## Questions
 
-1. A claim passed with `observed_status: "unchanged"`. What was compared, and what does unchanged mean here?
-2. The `total` claims failed although both builds come from one source line. Does a failed claim say that the function changed its behaviour?
-3. All ten naive tests passed for the agent's pair. How many of the 92 grid cells did it get wrong, and which hazard classes do the failures belong to?
-4. Which pair agrees on every cell, and what else must that pair pass before you call it equal?
-5. A candidate with one wrong table entry has equal masked bytes and matching relocations. What check catches it?
-6. Write the acceptance rule for a rebuilt function, in order.
+1. 有一条声明以 `observed_status: "unchanged"` 通过。它实际比较了什么？这里的 unchanged 又是什么意思？
+2. 尽管两次构建来自同一行源码，`total` 的声明却失败了。声明失败是否意味着函数的行为发生了改变？
+3. 智能体提交的函数对通过了全部十个朴素测试。在 92 个网格单元中它做错了多少个，这些失败属于哪几类风险？
+4. 哪一组函数对在每个网格单元上都一致？在认定它等价之前，它还必须通过什么检查？
+5. 若某个候选实现仅有一项查表值错误，其掩码后的字节与重定位记录仍完全匹配。什么检查能抓住它？
+6. 请按顺序列出重写函数的验收规则。
 
 ## Walkthrough
 
-1. **Read what the verifier compares.** The verification record has `status: "fail"` with two passed and two failed structural claims. The first claim, `percent-change-assembly`, reads `pass` with an observed status of `unchanged`. A structural claim takes its status from one dimension of one `compare_functions` record, and that dimension is a line diff of the text that Ghidra printed. So a pass says that the two assembly texts matched line for line, and nothing more. The record's own limitation says that a pass is no proof that the whole implementation is equivalent.
-2. **Read the failed claim.** `total-assembly` reads `fail` with an observed status of `changed`. The `-O2` build of `total` has different Ghidra text from the `-O1` build, because the optimizer unrolled the loop. The manual counts 62 instructions where `-O1` had 13. One source line, two texts. A failed text claim does not say that behaviour changed, and the agent's sentence about a broken `total` has no support.
-3. **Read what the harness does.** The harness notes describe two legs. Leg one compiles the original source and each candidate into one program and runs both over 92 cells. Leg two compiles each candidate for the original target and compares it with the original object after relocation masking. rea 6.7.0 has neither leg; this is the part that the agent had to run and did not.
-4. **Read the agent's pair on the grid.** The plausible pair is the `long` rebuild of `percent_change` with the threshold rebuild of `grade`. `naive_passed` is true and the mismatch list starts at once: at `before` 3 and `after` 2147483647 the original returns -133 and the candidate returns -1431655899. The manual's count over the file is 28 of the 92 cells, 26 of them overflow cells of `percent_change` where the original wraps the product to 32 bits before it divides and the `long` rebuild does not.
-5. **Read the two grade cells.** The threshold rebuild returns 4 for a score of 110 and for `INT_MAX`, where the original switch has no case and returns 0. The hazard class is "beyond the switch". Ten naive tests never reached either hazard, which is why they all passed.
-6. **Read the equal pair.** The pair that multiplies first and keeps the switch has an empty mismatch list and an empty oracle disagreement list on the same 92 cells. That is leg one passed. It is still not a proof of equal bytes.
-7. **Read leg two on the wrong constant.** The candidate `grade_case10_wrong` has 46 code bytes equal to the original after masking, one relocation of the same offset, type and section, and the status `fail`. Its table reads 1, 2, 3, 4, 3 against the original's 1, 2, 3, 4, 4. Only the read through the relocation catches it. A rebuild can pass a text claim, pass the masked byte compare, and still compute a different grade.
+1. **看清验证器到底在比较什么。** 这份验证记录的 `status: "fail"` 下有两条通过和两条失败的结构声明。第一条声明 `percent-change-assembly` 显示 `pass`，观测状态为 `unchanged`。结构声明的状态源于所引用 `compare_functions` 结果中的某个维度，而这个维度只是对 Ghidra 输出文本做的行级差异比对。因此，通过只说明两份汇编文本逐行一致，仅此而已。记录自带的局限性说明也明确指出，声明通过并不证明整个实现等价。
+2. **读懂失败的那条声明。** `total-assembly` 显示 `fail`，观测状态为 `changed`。`total` 的 `-O2` 构建之所以与 `-O1` 的 Ghidra 文本不同，是因为优化器展开了循环。手册统计显示它有 62 条指令，而 `-O1` 只有 13 条。同一行源码，两份文本。文本声明失败并不代表行为改变，智能体关于“total 被编坏”的结论毫无依据。
+3. **了解测试框架做了什么。** 测试框架说明描述了两个阶段。第一阶段将原始源码和各个候选实现编译进同一个程序，并在 92 个网格单元上同时运行双方。第二阶段按原始目标环境编译各候选实现，并在屏蔽重定位字节后与原始目标文件对比。rea 6.7.0 本身不包含这两个阶段；这正是智能体本该运行却没有运行的部分。
+4. **查看智能体函数对在网格上的表现。** 这个“看似合理”的函数对由 `long` 版本的 `percent_change` 与阈值版本的 `grade` 组成。`naive_passed` 为 true，但不匹配列表紧接着就开始报错：在 `before` 为 3、`after` 为 2147483647 时，原函数返回 -133，而候选实现返回 -1431655899。手册统计整份文件共有 28 个出错单元（总共 92 个），其中 26 个是 `percent_change` 的溢出单元：原实现会在除法前将乘积截断回 32 位，而 `long` 版本没有这样做。
+5. **查看 `grade` 出错的两个单元。** 阈值写法在分数为 110 和 `INT_MAX` 时均返回 4，而原 `switch` 语句在这些值上没有匹配分支，会返回 0。这类风险称为“超出 switch 范围”。十个朴素测试从未触及这两类风险，所以全部通过了。
+6. **检查等价函数对。** 先做乘法再除法并保留 `switch` 结构的那组实现，在同样的 92 个网格单元上不匹配列表和预言机分歧列表均为空。这标志着第一阶段通过，但仍然不能证明编译后的字节等价。
+7. **查看第二阶段如何对待错误常量。** 候选实现 `grade_case10_wrong` 在屏蔽重定位后有 46 个代码字节与原实现一致，且拥有一条偏移量、类型和节区都相同的重定位记录，但状态仍是 `fail`。它的查找表内容是 1, 2, 3, 4, 3，而原表是 1, 2, 3, 4, 4。只有顺着重定位去读取目标数据才能抓住这个错误。一个重写实现完全可能通过文本声明、通过掩码字节比对，但算出的等级依然是错的。
 
 ## Resolution
 
-The report is withdrawn and rewritten. The `percent_change` claims that passed say that Ghidra printed the same text for both builds, and the `total` claims that failed say that it printed different text; neither says anything about behaviour, and nothing in the `-O2` build is broken. The agent's two candidates are plausible: they compile, they pass the ten naive tests, and they fail 28 of the 92 grid cells. The accepted candidates are the multiply-first `percent_change` and the switch `grade`. They agree with the original on all 92 cells, their masked bytes equal the original's, their relocation records have the same shape, and the table they reference reads 1, 2, 3, 4, 4 on both sides.
+撤回并重写原报告。通过的那两条 `percent_change` 声明仅表示 Ghidra 为两次构建打印出了相同的文本，而失败的那两条 `total` 声明仅表示它打印出了不同的文本；两者都与函数行为无关，`-O2` 构建也并未损坏。智能体的两个候选实现只是“看似合理”：能编译、能通过十个朴素测试，却在 92 个网格单元里错了 28 个。应当接收的是先乘再除的 `percent_change` 与使用 `switch` 的 `grade`。它们在全部 92 个网格单元上与原函数一致，掩码后的字节与原目标文件相等，重定位记录形态相同，且重定位所指向的查找表在双方均为 1, 2, 3, 4, 4。
 
-The acceptance rule the team writes down has four steps, and nothing weaker than a pass at any step adds up to a pass: the structural claims pass in rea, leg one agrees on every grid cell on a named host, leg two matches the masked bytes and the relocation records, and the bytes that each relocation points at are read and compared. The host and the compiler are recorded with the proof, because the trap cell returns a value on this arm64 host and traps on x86-64.
+团队定下的验收规则分为四步，任意一步不达标都不能算整体验收通过：在 rea 中通过结构声明；第一阶段在指定宿主机上于全部网格单元达成一致；第二阶段匹配掩码后的字节与重定位记录；读取并比对每条重定位指向的字节内容。证明记录中还需同时写明宿主机架构与编译器信息，因为陷阱测试单元在这台 arm64 宿主机上会返回一个值，而在 x86-64 上会触发异常陷阱。
 
 ## Wrong turns
 
-- "verify_reconstruction passed for percent_change, so the rebuild is verified." The claims compared two Ghidra texts of two builds of the original. They never saw the rebuild, and a pass means same text.
-- "The total claims failed, so the compiler changed what total computes." Different text from one source line. The failure says the texts differ and stops there.
-- "Ten tests pass, including a zero divisor and a negative score, so the rebuild is right." None of the ten reaches an overflow cell or a score beyond the last case. The grid has 92 cells for that reason.
-- "The masked bytes are equal and the relocation matches, so skip the table read." That is the one check that fails the wrong-constant candidate. Read the bytes each relocation points at.
+- "verify_reconstruction 对 percent_change 验证通过，说明重写实现已验证等价。" 这些声明对比的是原始函数两次构建的 Ghidra 文本，根本没看过重写代码，通过只意味着文本相同。
+- "total 的声明失败了，所以编译器改变了 total 的计算逻辑。" 同一行源码也会生成不同文本。失败只说明文本有差异，不能再往外推论。
+- "包括零除数和负分在内的十个测试都通过了，所以重写一定正确。" 这十个测试没有一个触及溢出单元或超出最后一个分支的分数，92 单元网格正是为此而设。
+- "掩码字节相等且重定位匹配，所以可以跳过查表数据读取。" 这恰恰是唯一能拦截错误常量候选实现的检查。必须读取每条重定位所指向的字节。
 
 ## Generalize
 
-A verifier can only grade the claims it was built to grade, and its pass carries the limitation it prints. Before you accept a verdict, ask what was compared and against what, and whether the artifact you care about was ever an input. For a rebuilt function, equality is a chain of checks, each one catching a defect the one before lets through: text, behaviour over a grid that reaches every hazard the listing shows, masked bytes, and the data those bytes point at. Tests that pass without reaching a hazard measure nothing about it.
+验证器只能对它设计用来评估的声明打分，它的“通过”永远附带着自身打印出的前提限制。在采信任何结论前，先追问到底是什么与什么在做对比，以及你真正关心的交付物是否真的进入过输入。对于重写函数而言，等价是一条检查链，每一环都在拦截前一环放过的缺陷：文本、覆盖反汇编中每类风险的网格行为、掩码字节，以及这些字节所引用的数据。没有触及风险边界的测试就算全通过，也测不出该风险的任何情况。
 
 ## Taught in
 
-The [verification page of Reverse Engineering 101](../../../manuals/reverse-engineering-101/sections/7-1-verify-reconstruction.md#what-a-pass-does-not-prove) reads the four claims, the [harness page](../../../manuals/reverse-engineering-101/sections/7-2-a-proof-harness-outside-rea.md#leg-two-recompile-and-compare-bytes) runs both legs over these candidates, [lesson 36](../../../phases/13-tools-and-protocols/36-rebuild-and-prove-equal/) builds the harness, and the [failure modes lesson](../../../phases/14-agent-engineering/26-failure-modes-agentic/) names a success claim that no state check supports.
+[《逆向工程 101》的验证章节](../../../manuals/reverse-engineering-101/sections/7-1-verify-reconstruction.md#what-a-pass-does-not-prove)逐条解读了这四项声明，[测试框架章节](../../../manuals/reverse-engineering-101/sections/7-2-a-proof-harness-outside-rea.md#leg-two-recompile-and-compare-bytes)在这些候选实现上运行了两阶段测试，[第 36 课](../../../phases/13-tools-and-protocols/36-rebuild-and-prove-equal/)构建了该测试框架，而[智能体失效模式课程](../../../phases/14-agent-engineering/26-failure-modes-agentic/)则界定了那种缺少状态检查支撑的成功声明。

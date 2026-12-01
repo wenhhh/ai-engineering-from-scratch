@@ -1,7 +1,7 @@
-title: what the client saw across the drain
+title: 排空全过程中客户端侧观测到的结果
 source: manuals/sglang-101/capture/out/shutdown-exploratory.txt
 lang: text
-note: The request for 3000 tokens finished, and the exit code was 0.
+note: 3000 词元的请求顺利完成，服务端退出码为 0。
 ---
 health before SIGTERM: 200
 sent SIGTERM to the server process only

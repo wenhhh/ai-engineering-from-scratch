@@ -1,8 +1,8 @@
-title: the trainer state estimate by model size, and what happened on the GB10
+title: 按模型规模估算的训练器状态内存以及 GB10 实测结果
 source: manuals/miles-101/sections/2-1-pick-a-model-size.md
 lines: 13-18
 lang: text
-note: The estimate counts 16 bytes for each parameter and leaves out activations and the engine.
+note: 估算值按每参数 16 字节计算，尚未计入激活值和推理引擎开销。
 ---
 | Model | Trainer state, estimate | Result on our GB10 |
 |---|---|---|

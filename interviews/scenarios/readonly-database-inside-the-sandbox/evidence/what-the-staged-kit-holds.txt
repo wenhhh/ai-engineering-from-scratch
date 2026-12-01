@@ -1,7 +1,7 @@
-title: the auto-kit that docker-agent staged under the workspace
+title: docker-agent 在工作区下暂存的自动套件内容
 source: manuals/docker-sandboxes-101/capture/out/27-kit-cache.txt
 lang: console
-note: The manifest has two fields and nothing about a database.
+note: manifest 只有两个字段，里面没有任何与数据库相关的配置。
 ---
 $ find fixtures/repo-sandbox/.m101/cache/sandbox-kits -maxdepth 3 | sort
 fixtures/repo-sandbox/.m101/cache/sandbox-kits

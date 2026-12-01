@@ -1,8 +1,8 @@
-title: the four choices when the pool holds too few users, in order of cost
+title: 当池中容纳的用户数过少时按代价排序的四种选择
 source: manuals/vllm-101/sections/2-1-count-the-memory-before-you-pick-a-gpu.md
 lines: 83-90
 lang: text
-note: The first choice is the one that this ticket is about.
+note: 排在第一的选择恰恰与这张工单讨论的选项相反。
 ---
 ## Decide what to change
 

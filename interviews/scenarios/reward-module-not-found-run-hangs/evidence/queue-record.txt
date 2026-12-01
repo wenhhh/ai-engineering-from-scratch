@@ -1,8 +1,8 @@
-title: what the run queue recorded for this run
+title: 任务队列为本次运行记下的记录
 source: manuals/miles-101/capture/gpu/out-gb10/custom-rm-noenv-hang.txt
 lines: 17-19
 lang: text
-note: RC is the exit code that the queue saw when its time limit came, and steps counts the finished steps.
+note: RC 是时间上限到达时队列记录的退出码，steps 为已完成的步数。
 ---
 queue log:
 2026-10-23T00:19:01Z LC684 RUN custom-rm-noenv

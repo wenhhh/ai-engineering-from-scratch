@@ -1,6 +1,6 @@
 ---
 id: rl-experiment-hygiene
-title: An RL speedup that was not an effect
+title: 并不是真实效果的 RL 加速
 card: scenarios
 kind: incident
 level: 3
@@ -29,58 +29,58 @@ source:
 
 ## Situation
 
-A teammate posts a result in the team channel: keeping the rollout engine loaded between phases makes the rollout 12 percent faster. The post shows two runs on the GB10, a baseline with a median rollout of 59.1 s and the new setting at 52.0 s, and proposes to make the new setting the default. The same post reports a reward gain of 0.01 from a second change, on one seed, with a loss curve that "looks better".
+一位同事在团队频道里发了一条实验战报：在训练阶段之间不卸载推演引擎能让推演速度提升 12%。帖子里贴了 GB10 上的两组运行数据：基线方案推演耗时中位数为 59.1 s，新设置降到了 52.0 s，因此提议把新设置设为默认。同一条帖子还声称另一项改动在单个随机种子上带来了 0.01 的奖励提升，且损失曲线“看起来更好看”。
 
-A reviewer asks for the run manifest. The two runs were four days apart. The memory fraction for the engine was not the same in the second run either. The medians cover different steps, because the heat guard put the container on hold whenever the GPU reached 84 C, 1,005 times that week. A third teammate, who wants the trainer and engine log probabilities to agree more closely, has switched the engine to FP16 and left the trainer in BF16.
+审阅者索要了完整的运行清单。一查发现，两组对比运行相隔了四天；第二次运行连引擎的内存占比都和基线不一样；而且两者的中位数甚至统计自不同的训练步，因为温控守卫每当 GPU 达到 84 C 就会暂停容器，那一周足足暂停了 1,005 次。与此同时，第三位同事为了让训练器与推理引擎的对数概率更加接近，已经把引擎切换成了 FP16，却把训练器留在了 BF16。
 
 ## Evidence
 
-- [the rollout time per step of every run, over all steps and over clean steps](evidence/all-steps-against-clean-steps.txt)
-- [the same-day pair that changed only the engine offload](evidence/same-day-pair.txt)
-- [three seeds of the same 48-step run](evidence/three-seeds.txt)
-- [the engine settings of five runs, read from their logs](evidence/what-each-run-changed.txt)
-- [the image digest, the commit and the engine version that every run used](evidence/what-we-ran.txt)
-- [the log probability gap between the engine and a trainer forward pass, by dtype](evidence/dtype-on-one-side.txt)
+- [每次运行全部步数与纯净步数的单步推演耗时](evidence/all-steps-against-clean-steps.txt)
+- [同一天内仅改变引擎卸载开关的对照运行](evidence/same-day-pair.txt)
+- [同一 48 步配方的三个随机种子结果](evidence/three-seeds.txt)
+- [从日志中读取的五次运行各自引擎参数设置](evidence/what-each-run-changed.txt)
+- [每次运行使用的镜像摘要、提交哈希与引擎版本](evidence/what-we-ran.txt)
+- [引擎与训练器前向传播之间按数据精度统计的对数概率差距](evidence/dtype-on-one-side.txt)
 
 ## Questions
 
-1. Two runs, two medians, 12 percent. List everything that differed between the runs before you believe the number.
-2. The same-day pair shows 60.7 s against 56.7 s over different clean steps. Why is even that not enough, and what comparison is?
-3. Three seeds of the baseline ended at 0.758, 0.736 and 0.766. What does a gain of 0.01 on one seed mean, and what would make it reportable?
-4. The heat guard paused the container 1,005 times. How does a pause enter a median, and which steps may you time?
-5. Predict from the dtype table what FP16 on the engine alone does to the gap.
-6. Write the manifest that every run records before it starts, and the rule for reporting a change.
+1. 两组运行、两个中位数、12% 的提升。在采信这个数字前，列出两组运行之间所有存在差异的因素。
+2. 同一天内的对照实验在不同纯净步数上得出 60.7 s 对比 56.7 s。为什么连这也还不够充分，真正公平的对比应该怎么做？
+3. 基线方案的三个随机种子最终收敛在 0.758、0.736 和 0.766。单种子上 0.01 的增益说明了什么，达到什么条件才值得报告？
+4. 温控守卫共暂停容器 1,005 次。暂停是如何混入中位数的，计时时应当只取哪些步数？
+5. 根据数据精度对比表，预测仅把引擎改成 FP16 会对差距造成什么影响。
+6. 写出每次运行启动前都必须记录的清单内容，以及报告某项改动有效性的判定规范。
 
 ## Walkthrough
 
-Start with the timing table. Every row has two medians, one over all steps and one over the steps whose rollout overlapped no heat pause. For the baseline, `e6a-base`, they are 83.9 s and 59.1 s, from 6 clean steps of 12. For the two runs of the offload pair at a fraction of 0.25 they are 102.0 against 60.7 s and 102.2 against 56.7 s, from 4 and 3 clean steps. The 48-step run from before the heat guard existed, `plain-48`, has 47.5 s in both columns, because no pause could touch it. A 16-answer run has no clean step at all. So a median over all steps is a median over pauses, and the pause count differs between any two runs.
+先看耗时总表。每一行都有两个中位数：一个覆盖全部步数，另一个只覆盖推演过程中未遇到任何温控暂停的“纯净步数”。以基线 `e6a-base` 为例，两个中位数分别是 83.9 s 和 59.1 s（12 步里只有 6 步是纯净的）。卸载对照实验在 0.25 占比下的两组运行分别是 102.0 对比 60.7 s 以及 102.2 对比 56.7 s（分别来自 4 个和 3 个纯净步）。而在温控守卫出现之前跑的 48 步运行 `plain-48`，两列数字都是 47.5 s，因为没有任何暂停干扰它。至于每次生成 16 个回答的任务，甚至连一个纯净步都没有。可见全步数中位数测的其实是暂停情况，而任何两次运行的暂停次数都不可能相等。
 
-The same-day pair is the honest version of the claim. Only `--no-offload-rollout` differed, the fraction was 0.25 in both runs, and the clean medians were 60.7 s against 56.7 s. Even that is not a fair pair, because the two medians come from different steps. The rollout time follows the answer length, and answers get shorter as the model learns, from about 800 tokens in early steps to about 690 later. On the three steps that were clean in both runs the engine kept loaded saved 69.4 against 68.0 s, 58.5 against 56.7 s and 55.8 against 55.2 s. That is 0.6 to 1.8 s of a rollout of about a minute, 1 to 3 percent, on one seed. The original 12 percent came from a pair that changed the fraction as well and compared different steps.
+同一天内那组对照才是这个结论的诚实版本。两边只有 `--no-offload-rollout` 不同，内存占比都是 0.25，纯净步中位数为 60.7 s 对比 56.7 s。但即便如此也算不上严格公平，因为两个中位数取自不同的步号。推演耗时会随回答长度变化，而随着模型学习推进，回答会越来越短，从早期约 800 词元降到后期约 690 词元。在两组运行都保持纯净的那三个共同步号上，保留引擎不卸载节省的时间分别是 69.4 对比 68.0 s、58.5 对比 56.7 s，以及 55.8 对比 55.2 s。在一分钟左右的推演里只省了 0.6 到 1.8 s（即 1% 到 3%），而且还只是单个种子的结果。最初宣称的 12% 不仅顺手改了内存占比，还拿不同步号的数据做对比。
 
-The three seeds give the noise floor. Seeds 1234, 2 and 3 of the same 48-step recipe reached final rewards of 0.758, 0.736 and 0.766 over the last 8 steps, with answer lengths of 447, 480 and 456 tokens. All three learned, and the final reward still spread by 0.03 with nothing changed. One seed cannot see a gain of 0.01 inside that spread. A change of 0.05 on two seeds is worth a third run.
+三个随机种子标出了噪声底噪。相同 48 步配方的种子 1234、2 和 3 在最后 8 步的平均奖励分别达到 0.758、0.736 和 0.766，对应回答长度为 447、480 和 456 词元。三个种子都学成了，但在没有任何改动的情况下，最终奖励依然有 0.03 的自然波动。在这个波动区间里，单一种子上的 0.01 增益根本看不出任何意义。只有当两个种子同时出现约 0.05 的提升时，才值得追加第三个种子验证。
 
-The engine settings table is what a manifest looks like after the fact. It was read from the server arguments line of each run log, and it shows which runs differ in one column only: the deterministic runs differ from the base in the flag, the sampler and sometimes the backend, and the top-p run differs in the two sampler flags alone. The identity listing is the other half, taken before the runs: the image digest, the commit inside the image and the version of the engine build. Without those three lines, a run from last week cannot be compared with one from today, because the `latest` tag moves.
+引擎参数表展示了事后回溯清单的样子。它是从每次运行日志的服务端参数行里提取的，清楚标出了哪些运行只改了单列：确定性推理运行相对基线只动了确定性标志、采样器和部分后端参数，而 top-p 运行只改了两个采样器标志。镜像身份记录则是开跑前留下的另一半清单：镜像摘要、镜像内代码的提交哈希，以及引擎构建版本。少了这三行，上周的运行和今天的运行根本没法对比，因为 `latest` 标签随时都在变。
 
-The dtype table answers the third teammate before the run. With BF16 on both sides the median gap per token was 0.0073. With FP16 on the engine only it was 0.0085, and with FP16 on the trainer only 0.0079. Neither helped. With FP16 on both sides the median fell to 0.00094, about 7.8 times lower. The BF16 engine stayed near 0.0076 even against an FP32 trainer, so the rounding of the engine set that floor. A dtype change pays only when both sides make it.
+精度对比表在开跑前就给出了第三位同事的答案。双侧都用 BF16 时，每词元对数概率差距的中位数是 0.0073；只把引擎改成 FP16 是 0.0085；只把训练器改成 FP16 是 0.0079，哪边单独改都没有改善。只有两边同时换成 FP16，中位数才骤降到 0.00094（降低了约 7.8 倍）。即便搭配 FP32 训练器，BF16 引擎的差距也卡在 0.0076 附近，说明是引擎侧的舍入误差设定了下限。修改精度只有在双方同步切换时才有收益。
 
 ## Resolution
 
-The 12 percent is withdrawn. The defensible statement is that keeping the engine loaded saved 0.6 to 1.8 s of a rollout of about a minute on the steps that were clean in both runs of a same-day pair, on one seed, which is inside the step-to-step noise of this machine under heat pauses. The default offload stays. The reward gain of 0.01 is not reportable until it appears on two seeds and falls outside the 0.736 to 0.766 spread of the baseline seeds.
+撤回 12% 加速的说法。经得起检验的表述是：在同日单变量对照的单个随机种子上，于两组均未受温控暂停影响的共同步号上对比，不卸载推演引擎在一分钟左右的推演中节省了 0.6 到 1.8 s，完全落在这台机器受热暂停干扰时的步间噪声范围内。保持默认卸载策略不变。那项 0.01 的奖励提升也暂不予报告，除非它在两个随机种子上稳定复现，且跳出基线 0.736 到 0.766 的波动区间。
 
-Before it starts, every run now records the image digest, the commit, the engine version, the full command, the seeds and the names of its log files. During the run the trainer, the engine and the heat guard each write their own log, and at the end the run writes one exit code line. A change gets one run against a baseline from the same day with one setting different, two seeds, and a comparison on the same step numbers, from clean steps only. The dtype of the engine and the trainer move together or not at all, and deterministic inference is kept for repeating an experiment, because it made the engine repeat its step 0 exactly and left the gap at 0.01518 against 0.01526 while it cost 40 to 45 percent more rollout time.
+此后每次运行在启动前都必须记录：镜像摘要、提交哈希、引擎版本、完整启动命令、随机种子以及所有日志文件名称。运行期间训练器、引擎和温控守卫各自写独立日志，结束时统一写出退出码行。验证一项改动时，必须与当天的基线只相差这一个变量、至少跑两个随机种子，并且仅在相同步号的纯净步上做比较。引擎与训练器的数据精度必须同步调整或保持不动；确定性推理仅在需要复现某次实验时开启，因为它虽然让引擎在第 0 步做到了完全重复，但对数概率差距依然停在 0.01518 对比 0.01526，同时却付出了推演耗时暴涨 40% 到 45% 的代价。
 
 ## Wrong turns
 
-- "Both runs had pauses, so the medians over all steps are fair." The pauses are not equal. The two runs of the pair had 4 and 3 clean steps, and their all-step medians of 102.0 and 102.2 s sit forty seconds above their clean medians.
-- "The run from before the heat guard is the clean baseline." Its 47.5 s covers 48 steps, with the late short answers inside. On the same 6 step numbers as the later run it took 60.9 s. Compare step numbers, not whole runs.
-- "A gain of 0.01 is small but the curve looks better." Three seeds of the same recipe spread by 0.03 at the end. One seed cannot see 0.01.
-- "Switch the engine to FP16 to lower the gap." On one side only the gap was 0.0085 and 0.0079, no better than 0.0073 with BF16 on both. Both sides or neither.
-- "Turn on deterministic inference so runs are comparable." It makes the engine repeat itself and costs 40 to 45 percent of the rollout time. The gap stayed between 0.01515 and 0.01526, and the trainer still drifted from step 1.
+- "两组运行都遇到过暂停，所以拿全部步数的中位数来比很公平。" 两组遇到的暂停并不相同。那组同日对照各自只有 4 个和 3 个纯净步，它们的全步数中位数高达 102.0 和 102.2 s，比纯净步中位数整整高出四十秒。
+- "温控守卫上线前那次运行是最干净的基线。" 它的 47.5 s 统计了全部 48 步，里面掺进了后期短回答拉低的耗时。如果只取和后期实验相同的那 6 个步号，它的中位数其实是 60.9 s。必须按相同步号对比，而不是拿整轮均值对比。
+- "0.01 的提升虽然不大，但曲线确实更好看了。" 同一配方的三个种子在末尾就有 0.03 的自然波动，单个种子根本分辨不出 0.01。
+- "把引擎切成 FP16 来缩小概率差距。" 单侧切换的差距是 0.0085 和 0.0079，一点都不比双侧 BF16 的 0.0073 更小。要么两边一起改，要么都不改。
+- "打开确定性推理让各次实验严格可比。" 它只能让引擎重复自己，却会吞掉 40% 到 45% 的推演时间。概率差距依然徘徊在 0.01515 到 0.01526 之间，而且训练器从第 1 步开始还是会发生数值漂移。
 
 ## Generalize
 
-A measured difference is a claim about everything that differed between two runs, so write down what differed before you write down the number. Hold the machine, the code and the data identity fixed, change one thing, pay for a second seed, and compare like with like down to the step. A result that survives that is small, and it is yours.
+任何测量出的差异，其实都是对两次运行之间“所有差异项总和”的断言；因此在写下对比数字之前，先把一切发生变化的东西全部写下来。锁定机器、代码与数据身份，每次只改一个变量，舍得为第二个随机种子付算力成本，并精确到相同步号做同类比较。经受住这套检验后依然存活下来的结果或许不大，但那是真正属于你的结论。
 
 ## Taught in
 
-The Miles manual gives the manifest in [the comparable runs page](../../../manuals/miles-101/sections/7-2-keep-runs-comparable.md), the seeds and the clean steps in [the repeat page](../../../manuals/miles-101/sections/5-3-repeat-a-run.md), the same-day pair in [the offload page](../../../manuals/miles-101/sections/2-2-choose-what-to-offload.md), the deterministic runs in [the repeatable engine page](../../../manuals/miles-101/sections/4-5-use-deterministic-inference.md) and the clean-step rule in [the lab notes](../../../manuals/miles-101/sections/r-3-lab-notes.md).
+Miles 手册在[可比实验章节](../../../manuals/miles-101/sections/7-2-keep-runs-comparable.md)给出了实验清单规范，在[重复实验章节](../../../manuals/miles-101/sections/5-3-repeat-a-run.md)分析了多种子波动与纯净步数，在[卸载策略章节](../../../manuals/miles-101/sections/2-2-choose-what-to-offload.md)给出了同日对照数据，在[确定性推理章节](../../../manuals/miles-101/sections/4-5-use-deterministic-inference.md)实测了确定性开关的代价，并在[实验记录](../../../manuals/miles-101/sections/r-3-lab-notes.md)中归档了纯净步判定规则。

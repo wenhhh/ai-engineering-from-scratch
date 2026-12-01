@@ -1,8 +1,8 @@
-title: the SGLang table on the L4 by shared length, with the clock caveat
+title: L4 上 SGLang 按共享长度统计的对比表及频率说明
 source: manuals/sglang-101/sections/3-3-radixcache.md
 lines: 86-94
 lang: text
-note: The two paragraphs under the table bound the factor.
+note: 表格下方的两段文字给出了放大倍数的上下界说明。
 ---
 | Shared prompt | Median TTFT, cache on | Median TTFT, cache off | Output tok/s, cache on | Output tok/s, cache off |
 |---|---|---|---|---|

@@ -1,7 +1,7 @@
-title: the same agent file started by hand inside the VM
+title: 直接在虚拟机内部手动启动同一智能体文件
 source: manuals/docker-sandboxes-101/capture/out/27-inside-run.txt
 lang: console
-note: Read the three state flags in the command, then the answer.
+note: 留意命令里的三个状态目录参数，以及最终得到的回答。
 ---
 $ sbx exec docker-agent-<hash> sh -c 'docker-agent --config-dir /tmp/m101 --data-dir /tmp/m101 --cache-dir /tmp/m101 run --exec --last --working-dir $CAPTURE/fixtures/repo-sandbox $CAPTURE/fixtures/agents/files-sandbox.yaml '"'"'List the files in the working directory and count the lines of README.md.'"'"''
 <ts> WARN Self-update skipped; continuing with current binary error="current version \"main\" is not a release version: invalid semantic version"

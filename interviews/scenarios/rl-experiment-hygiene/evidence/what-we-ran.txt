@@ -1,7 +1,7 @@
-title: the image digest, the commit and the engine version that every run used
+title: 每次运行使用的镜像摘要、提交哈希与引擎版本
 source: manuals/miles-101/capture/gpu/out-gb10/image-identity.txt
 lang: console
-note: Three commands, run before the first run and kept with the results.
+note: 首轮运行前执行的三条命令，并与实验结果一同存档。
 ---
 $ docker image inspect --format "{{index .RepoDigests 0}} {{.Architecture}}" radixark/miles:latest
 radixark/miles@sha256:c64fa344e3a86715f03c0a1b6a422c474e0035355591a2f6da87bf52a74c52da arm64

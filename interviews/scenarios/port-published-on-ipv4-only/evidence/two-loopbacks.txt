@@ -1,7 +1,7 @@
-title: the same URL on the two loopback addresses
+title: 在两个回环地址上请求同一 URL
 source: manuals/docker-sandboxes-101/capture/out/05-ports-curl.txt
 lang: console
-note: Read the status code and the exit code of each request.
+note: 对比每次请求返回的状态码与退出码。
 ---
 $ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18081/README.md
 200

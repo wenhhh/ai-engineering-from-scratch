@@ -1,8 +1,8 @@
-title: the request completes and the server exits
+title: 请求完成返回后服务端正常退出
 source: manuals/sglang-101/capture/out/shutdown-exploratory.log
 lines: 176-182
 lang: text
-note: The in-flight request returns 200, the remaining count reaches 0, and the server process finishes.
+note: 正在处理的请求返回 200，剩余计数归零，服务端进程正常结束。
 ---
 [2026-10-16 14:14:04] INFO:     127.0.0.1:53209 - "POST /generate HTTP/1.1" 200 OK
 [2026-10-16 14:14:07] Gracefully exiting... Remaining number of requests 0. Remaining requests remaining_rids=[].

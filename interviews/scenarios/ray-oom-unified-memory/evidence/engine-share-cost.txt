@@ -1,8 +1,8 @@
-title: what a very small engine share did to the pool and the rollout time
+title: 极小的引擎内存占比对词元池和推演耗时的影响
 source: manuals/miles-101/capture/gpu/out-gb10/frac-low-kv.txt
 lines: 3-6
 lang: text
-note: Compare the token pool and the rollout time of the three rows.
+note: 对比三行的词元池大小与推演耗时。
 ---
 frac-low: max_total_num_tokens=3082 perf/rollout_time': 385.5003604888916 rollout/raw_reward': 0.61328125 steps=1
 frac-check: max_total_num_tokens=211813 perf/rollout_time': 60.696292877197266 rollout/raw_reward': 0.66015625 steps=1

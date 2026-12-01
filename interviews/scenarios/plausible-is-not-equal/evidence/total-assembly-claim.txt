@@ -1,8 +1,8 @@
-title: the total-assembly claim
+title: total 的汇编比对声明
 source: manuals/reverse-engineering-101/capture/out/10-mcp-22-verify-reconstruction.json
 lines: 195-199
 lang: json
-note: The observed status is the status of one dimension of one comparison record.
+note: 观测状态仅反映单条比较记录在单一维度上的状态。
 ---
                 "claim_id": "total-assembly",
                 "kind": "structural-function",

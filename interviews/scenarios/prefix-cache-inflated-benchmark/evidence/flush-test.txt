@@ -1,8 +1,8 @@
-title: one load four times in a row, with and without a flush
+title: 同一负载分别在不刷新与刷新缓存下连续运行四次
 source: manuals/sglang-101/capture/gpu/out-l4/prefix-cache-flush.txt
 lines: 9-11
 lang: text
-note: A smaller model on another GPU. Read the ratios, not the times.
+note: 这是在另一块 GPU 上用更小模型测得的结果；重点看倍率变化，而非绝对耗时。
 ---
 engine        fresh   repeat, not flushed   repeat after a flush   repeat, not flushed
 SGLang 0.6B   394     82.5                  289                    77

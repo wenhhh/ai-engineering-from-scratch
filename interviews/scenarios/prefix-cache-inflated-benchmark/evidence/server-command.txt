@@ -1,6 +1,6 @@
-title: the server under test
+title: 受测服务的启动命令
 source: manuals/sglang-101/capture/gpu/out-gb10/server-default.command.txt
 lang: text
-note: The command that the benchmark kit used to start the server. Note what is on and what is not.
+note: 基准测试套件用于启动服务端的命令，留意开启和未开启的参数。
 ---
 sglang serve --model-path Qwen/Qwen3-30B-A3B-Instruct-2507 --host 127.0.0.1 --port 30000 --enable-cache-report --enable-metrics --mem-fraction-static 0.7

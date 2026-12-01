@@ -1,8 +1,8 @@
-title: a rebuild with one wrong table entry in leg two
+title: 第二阶段中存在一处查表项错误的重写实现
 source: manuals/reverse-engineering-101/capture/out/17-harness-bytes.json
 lines: 261-300
 lang: json
-note: Masked bytes equal, relocations match, and the status is still fail. Read the two tables.
+note: 掩码字节相等，重定位匹配，但状态依然为 fail；请查看两份表。
 ---
       "candidate": "grade_case10_wrong",
       "source": "phases/13-tools-and-protocols/36-rebuild-and-prove-equal/code/fixtures/candidates/grade_case10_wrong.c",

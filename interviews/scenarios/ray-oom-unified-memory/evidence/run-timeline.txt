@@ -1,7 +1,7 @@
-title: three timestamps from the log of the failed run
+title: 失败运行日志中的三个时间戳
 source: manuals/miles-101/capture/gpu/out-gb10/ray-oom-4b-timing.txt
 lang: console
-note: Read the start, the end of the first rollout, and the failure of the training phase.
+note: 依次查看任务启动、第一次推演结束以及训练阶段失败的时间点。
 ---
 $ sed "s/\x1b\[[0-9;]*m//g" e4-4b.log | grep -m1 "launcher\] common.py:290 - EXEC" | cut -c1-110
 [2026-10-22 05:58:05.178 launcher] common.py:290 - EXEC: mkdir -p /root/lab/models /root/lab/datasets
