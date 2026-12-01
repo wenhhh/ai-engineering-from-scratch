@@ -1,145 +1,146 @@
-# रिपो मेमोरी और टिकाऊ स्थिति
+# 仓库记忆与持久状态(Repo Memory and Durable State)
 
-> चैट इतिहास अस्थिर है। रेपो टिकाऊ है। वर्कबेंच स्टोर एजेंट संस्करण फ़ाइलों में स्टेटस है ताकि अगले सत्र, अगले एजेंट, और अगले समीक्षक सभी एक ही सत्य स्रोत से पढ़ते हैं।
+> 聊天历史易失,仓库持久──工作台将智能体状态存入版本化文件,使下面的会话、下面的智能体和下位审查者都从同一事实来源读取──
 
 **Type:** Build
-**Languages:** Python (stdlib + `jsonschema` optional)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，可选 `jsonschema`）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 60 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- रेपो मेमोरी में क्या है और चैट इतिहास में क्या है, उसे परिभाषित करें।
-- लेखक JSON स्कीम के लिए `agent_state.json`और `task_board.json`. .
-- एक राज्य प्रबंधक का निर्माण जो लोड करता है, सत्यापित करता है, उत्परिवर्तन करता है, और परमाणु रूप से राज्य में रहता है।
-- खराब लेखन को अस्वीकार करने के लिए योजना का उपयोग करें इससे पहले कि वे कार्य डेस्क को भ्रष्ट करें।
+- 定义什么属于仓库记忆,什么属于聊天历史──
+- `agent_state.json`和 `task_board.json`编写 JSON 结构定义(JSON Schema)。
+- 构建状态管理器,原子地加载、校验、修改和持久化状态──
+- संरचना परिभाषा का उपयोग करना (Schema) गलत लेखन से इनकार करना, खराब काम करने से बचना
 
-## समस्या
+## 问题(प्रश्न)
 
-एजेंट एक सत्र समाप्त करता है। चैट बंद हो जाती है। अगला सत्र खुलता है और पूछता है कि कहां शुरू करना है। मॉडल कहता है "मुझे फ़ाइलों की जांच करने दें", पुराने नोट्स पढ़ता है, और पहले से ही पूरा हो चुका काम फिर से करता है। या इससे भी बदतर, यह एक तैयार फ़ाइल को फिर से लिखता है क्योंकि किसी ने उसे नहीं बताया कि फ़ाइल समाप्त हो गई है।
+智能体结束会话,聊天关闭――下个会话开启,问从哪里开始――模型说让我检查文件,读取过时笔记,重复已完成工作――更糟的时候,它重写已完成文件,因为没有人告诉它文件已完成――
 
-वर्कबेंच फिक्स रेपो मेमोरी हैः रेपो में JSON फ़ाइलों में राज्य रहता है, एक योजना के तहत लिखा जाता है, परमाणु रूप से बरकरार रहता है, कोड समीक्षा में अंतर-अनुकूल है। चैट एक पारगमन फ़ीड है; रेपो रिकॉर्डिंग प्रणाली है।
+工作台的解决办法是仓库记忆: स्थिति को भंडारण JSON 文件 में रखा गया है, संरचना परिभाषित के अनुसार (Schema) लिखा गया है, परमाणु स्थिरता, कोड समीक्षा में तुलना में अंतर में आसान है।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Manager[StateManager]
+  Agent[智能体循环] --> Manager[StateManager]
   Manager --> Schema[agent_state.schema.json]
-  Schema --> Validate{valid?}
-  Validate -- yes --> Write[agent_state.json]
-  Validate -- no --> Reject[refuse + raise]
+  Schema --> Validate{有效?}
+  Validate -- 是 --> Write[agent_state.json]
+  Validate -- 否 --> Reject[拒绝并抛出异常]
   Write --> Manager
 ```
 
-### रेपो मेमोरी में क्या है
+### 什么属于仓库记忆(जो रेपो मेमोरी में आता है)
 
-| Belongs | Does not belong |
+| 应包含 | 不应包含 |
 |---------|-----------------|
-| Active task id | Raw chat transcripts |
-| Touched files this session | Token-level reasoning traces |
-| Assumptions the agent made | "The user seemed frustrated" |
-| Open blockers | Sampled completions |
-| Next action | Vendor-specific model ids |
+| 活跃任务 ID | 原始聊天记录 |
+| 本会话改动文件 | 词元级推理追踪 |
+| 智能体所作假设 | “用户似乎不耐烦” |
+| 未解决阻塞 | 采样生成内容 |
+| 下一步动作 | 厂商特定模型 ID |
 
-परीक्षण टिकाऊपन है: क्या यह तीन महीने में एक आईसी पुनरावृत्ति में उपयोगी होगा? यदि हां, रेपो। यदि नहीं, टेलीमेट्री।
+判据是持久价值: तीन महीने बाद CI 重跑时是否仍有用?
 
-### योजना-पहली स्थिति
+### 结构定义优先的状态(अनुसूची-पहली स्थिति)
 
-JSON Schema contract है. इसके बिना, हर एजेंट नए फ़ील्ड का आविष्कार करता है, हर समीक्षक एक नया आकार सीखता है, और प्रत्येक CI स्क्रिप्ट को पिछले संस्करणों के लिए विशेष मामले हैं। इसके साथ, एक खराब लेखन एक अस्वीकृत लेखन है।
+JSON 结构定义(JSON Schema)就是契约──没有它,每个智能体都会自行添加新字段,审查者每次都能重新理解数据结构,CI 脚本也必须为旧版本编写特殊处理逻辑──有它,错误写就会被拒绝──
 
-योजना में शामिल हैंः
+结构 परिभाषा समाहित हैः
 
-- आवश्यक कुंजी।
-- अनुमति दी गई है`status`मूल्य।
-- निषिद्ध मान (जैसे `null`सरणी के लिए) ।
-- पैटर्न प्रतिबंध (कार्य आईडी मेल `T-\d{3,}`) ।
-- प्रवासन के लिए संस्करण फ़ील्ड।
+- अनिवार्य कुंजी
+- अनुमति`status`≈ मूल्य
+- 禁止值, उदाहरण के लिए数组不能为 `null`
+- 模式约束, उदाहरण के लिए मिशन आईडी 匹配 `T-\d{3,}`
+- प्रयोग में लिए गए संस्करण
 
-### परमाणु लिखता है
+### 原子写入(अटॉमिक लिखता है)
 
-राज्य लिखता है आंशिक विफलताओं को जीवित रहने की जरूरत हैः एक टेम्पफ़ाइल में लिखें, fsync, लक्ष्य पर नाम बदलें। राज्य फ़ाइल सत्य का स्रोत है; आधा लिखा एक फ़ाइल नहीं से भी बदतर है।
+状态写入必须能承受部分失败:先写临时文件,fsync,再命名覆盖目标――状态文件是事实来源,半写文件比没有文件更糟――
 
-### प्रवास
+### 迁移(प्रवास)
 
-जब स्कीमा बदलता है, स्कीमा बूम के बगल में एक माइग्रेशन स्क्रिप्ट भेजें। राज्य फ़ाइल एक `schema_version`फ़ील्ड; प्रबंधक एक फ़ाइल को उस संस्करण से लोड करने से इनकार करता है जिसे वह माइग्रेट नहीं कर सकता है।
+结构 परिभाषा परिवर्तन,应在升级版本的同时交交迁脚本──状态文件携带 `schema_version`字段;管理器拒绝加载无法迁移的版本──
 
 ```figure
 wb-state-persist
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-`code/main.py`कार्य करता हैः
+`code/main.py`实现:
 
-- `agent_state.schema.json`और `task_board.schema.json`. .
-- केवल stdlib-केवल सत्यापनकर्ता (JSON योजना का उपसमूहः आवश्यक, प्रकार, enum, पैटर्न, आइटम) ।
-- `StateManager.load`,`StateManager.update`,`StateManager.commit`परमाणु समय और नाम परिवर्तन के साथ लिखता है।
-- एक डेमो जो राज्य को उत्परिवर्तन करता है, बरकरार रहता है, पुनः लोड करता है, और वापस यात्रा साबित करता है।
+- `agent_state.schema.json`和 `task_board.schema.json`
+- 纯标准库验证器,支持 JSON 结构定义(JSON Schema) का उपखंड:आवश्यक、प्रकार、enum、 पैटर्न、इटम。
+- `StateManager.load``StateManager.update``StateManager.commit`, प्रयोग अस्थायी दस्तावेज加重命名实现原子写入──
+- 修改、持久化、重载状态并证明往返一致性演示──
 
-इसे चलाओः
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-स्क्रिप्ट लिखता है `workdir/agent_state.json`और `workdir/task_board.json`, उन्हें दो मोड़ पर उत्परिवर्तन करता है, और प्रत्येक कदम पर मान्य स्थिति प्रिंट करता है।
+脚本写入 `workdir/agent_state.json`和 `workdir/task_board.json`, इन दोनों राउंड में संशोधन करें, प्रत्येक चरण में परीक्षा की स्थिति से मुद्रित करें।
 
-## जंगली में उत्पादन के पैटर्न
+## 真实生产模式 (उत्पादन के तरीके जंगली में)
 
-चार पैटर्न सबक के न्यूनतम को कुछ एक बहु-एजेंट monorepo जीवित रह सकता है में बदल देता है।
+निम्नलिखित चार प्रकार के अभ्यास इस पाठ्यक्रम के न्यूनतम कार्यक्रम को बहु-बुद्धिमान सहयोग के एकल भंडारण में उपयोग करने में सक्षम बनाते हैं।
 
-**Atomic temp-and-rename is not optional.**मार्च 2026 Hive परियोजना बग रिपोर्ट विफलता मोड को साफ ढंग से दस्तावेज करता हैः `state.json`द्वारा लिखा गया था `write_text()`और अपवादों को पकड़ा गया और चुप कर दिया गया. आंशिक लिखता है बाएं सत्रों भ्रष्ट राज्य के खिलाफ बिना संकेत के फिर से शुरू. फिक्स हमेशा हैः`tempfile.mkstemp`लक्ष्य के साथ एक ही निर्देशिका में लिखें, `fsync`,`os.replace`(पोसिक्स और विंडोज पर परमाणु नाम परिवर्तन) यह सबक है `atomic_write`ठीक यही करता है।
+**临时文件加重命名的原子写入不是可选项。**2026 साल 3 月 Hive  परियोजना दोष रिपोर्ट स्पष्ट रिकॉर्ड इस विफलता मोड: पारित `write_text()`写入 `state.json`, असामान्य रूप से पकड़ा गया और चुपचाप खा लिया गया। भाग लिखने से सभाओं को खराब स्थिति से बहाल होने में मदद मिली, लेकिन कोई संकेत नहीं मिला।`tempfile.mkstemp`, लिखना,`fsync`,`os.replace`, बाद में POSIX और Windows में ऊपर परमाणु पुनः नामकरण।`atomic_write`बस यही किया गया है.
 
-**Idempotency keys on every non-idempotent tool call.**यदि एक एजेंट किसी टूल को कॉल करने के बाद दुर्घटनाग्रस्त हो जाता है लेकिन परिणाम को चेकपॉइंट करने से पहले, रिकवरी टूल कॉल को फिर से प्रयास करती है। पढ़ने के लिए सुरक्षित; ईमेल, डीबी सम्मिलन, फ़ाइल अपलोड के लिए खतरनाक। पैटर्नः निष्पादन से पहले प्रत्येक टूल कॉल आईडी को लॉग इन करें।`pending_calls.jsonl`. पुनः प्रयास पर, आईडी की जांच करें; यदि मौजूद है, तो कॉल को छोड़ दें और कैश किए गए परिणाम का उपयोग करें। मानव और लैंगचेन दोनों ही इसे 2026 दिशा में बुलाते हैं; लैंगग्राफ का चेक पॉइंटर उसी कारण से लेखन के लिए इंतजार में रहता है।
+**每次非幂等工具调用都要有幂等键。**智能体在调用工具后、 为了结果建立检查点前崩,恢复就会再试调用──读取安全,邮件、数据库插入、文件上传危险── 模式是:执行前把每个工具调用 ID 记录到`pending_calls.jsonl`◊ पुनः परीक्षण करते समय चेक आईडी, अस्तित्व में है                                                                                                                                                                                                                                                         
 
-**Separate large artifacts from state.**CSV, लंबे प्रतिलेखन, या उत्पन्न फ़ाइलों को स्टोर नहीं करते `agent_state.json`. कलाकृतियों को एक अलग फ़ाइल के रूप में सहेजें (या ऑब्जेक्ट स्टोरेज में अपलोड करें) और केवल पथ को राज्य में रखें। चेकपॉइंट छोटे और तेज़ रहते हैं; कलाकृतियां स्वतंत्र रूप से बढ़ती हैं।
+**大型产物与状态分离。**CSV को लॉग इन न करें, या फाइलें उत्पन्न न करें`agent_state.json`️ उत्पाद को फ़ाइल के रूप में अकेले संग्रहीत किया जाएगा, या वस्तु भंडारण, स्थिति केवल पथ को बनाए रखेगी️ निरीक्षण बिंदु को छोटा और तेज़ बनाए रखेगा, उत्पाद स्वतंत्र रूप से बढ़ेगा️
 
-**Event sourcing for audit, snapshots for resume.**घटना लॉग में संलग्न करें (`state.events.jsonl`) पर प्रत्येक उत्परिवर्तन; आवधिक रूप से स्नैपशॉट`state.json`. रिज्यूम स्नैपशॉट पढ़ता है, फिर स्नैपशॉट के समय टिकट के बाद किसी भी घटना को दोहराता है। यह अधिक डिस्क लागत है लेकिन आपको डब्ल्यूएएल के लिए उसी आकार का उपयोग करता है।
+**事件溯源用于审计，快照用于恢复。**प्रत्येक संशोधन अतिरिक्त घटना日志`state.events.jsonl`), नियमित रूप से `state.json`◊ पुनर्प्राप्ती समय पढ़取快照,再重放快照时间后的事件──磁盘成本较高,但可原样重放智能体决策,调试长期周期运行不可缺少── पोस्टग्रेस ने भंडारण स्तर पर अपने पूर्वलिखित日志 (WAL) का उपयोग करते हुए एक ही日志加检点思路 (日志加检点思路) को अपनाया, हालांकि अनुप्रयोग स्तर की घटनाओं की तुलना में अधिक निचले स्तर पर है──
 
-**Schema migrations or refuse to load.**`schema_version`पूर्णांक अनुबंध है. जब प्रबंधक एक फ़ाइल को अज्ञात संस्करण पर लोड करता है, तो यह पढ़ने से इनकार करता है. स्कीमा बूम के बगल में एक माइग्रेशन स्क्रिप्ट भेजें; `tools/migrate_state.py`हर स्टार्टअप पर निष्क्रिय रूप से चलाता है।
+**迁移结构定义（Schema），否则拒绝加载。**整数 `schema_version`है चॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊॊ`tools/migrate_state.py`प्रत्येक प्रक्षेपण और प्रचालन
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-उत्पादन मेंः
+生产中:
 
-- **LangGraph checkpointers.**एक ही विचार, अलग भंडारण. चेक पॉइंटर SQLite, Postgres या एक कस्टम बैकेंड के लिए ग्राफ स्टेट में रहता है. इस पाठ में सिखाया गया स्कीमा यह है कि जब चेक पॉइंटर मर जाता है तो आप क्या प्राप्त करते हैं और आपको हाथ से स्टेट पढ़ना होगा।
-- **Letta memory blocks.**संरचनात्मक योजनाओं के साथ निरंतर ब्लॉक (चरण 14 · 08) ।
-- **OpenAI Agents SDK session store.**प्लग करने योग्य बैकेंड, स्कीम-जागरूक. इस पाठ में राज्य फ़ाइल स्थानीय फ़ाइल बैकेंड है.
+- **LangGraph 检查点存储器（Checkpointers）。**इसी तरह विचार, अलग भंडारण। चित्र की स्थिति SQLite तक बनी रहेगी। पोस्टग्रेस या स्व-परिभाषित बाद के अंत में।
+- **Letta 记忆块（Memory blocks）。**遵循结构定义 (Schema) के持久记忆块 (第14 阶段 · 08) ⋅
+- **OpenAI Agents SDK 会话存储（Session store）。**को जोड़ना और संरचना को परिभाषित करना।
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-state-schema.md`परियोजना विशिष्ट JSON योजना जोड़ी (राज्य + बोर्ड), एक पायथन उत्पन्न करता है `StateManager`परमाणु लिखता है, और एक प्रवासन मंच है, ताकि अगले योजना bump काम के डेस्क नहीं तोड़ता है.
+`outputs/skill-state-schema.md`परियोजना उत्पन्न करने के लिए एक JSON संरचना परिभाषित करना, अलग से स्थिति और कार्य बोर्ड के लिए उपयोग किया जाता है, एक ही समय में परमाणुओं के साथ Python में लिखना उत्पन्न करना`StateManager`和迁移脚本骨架,避免下次结构定义升级破坏工作台──
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. एक जोड़ें `last_human_touch`मानव संपादन के पांच सेकंड के भीतर किसी भी एजेंट को लिखने से मना करें।
-2. समर्थन करने के लिए वैधकर्ता का विस्तार करें `oneOf`तो एक कार्य या तो एक निर्माण कार्य या विभिन्न आवश्यक क्षेत्रों के साथ एक समीक्षा कार्य हो सकता है।
-3. एक जोड़ें `schema_version`फ़ील्ड और v1 से v2 में प्रवासन लिखें (पुनर्नाम `blockers``risks`) ।
-4. स्थानीय फ़ाइल से SQLite में भंडारण बैकेंड स्थानांतरित करें। `StateManager`एपीआई समान है।
-5. एक ही राज्य फ़ाइल के खिलाफ दो एजेंटों को चलाएं 50 एमएस लेखन दौड़ के साथ। क्या गलत हो जाता है और परमाणु नामकरण आपको कैसे बचाता है?
+1. 添加 `last_human_touch`时间──人工编辑后五秒内拒绝智能体写入──
+2. 扩展验证器支持 `oneOf`, ताकि कार्य विभिन्न आवश्यक खण्डों के निर्माण कार्य या समीक्षा कार्य हो सकें।
+3. 添加 `schema_version`,编写 v1到 v2 迁移,将 `blockers`重命名为 `risks`
+4. भंडारण के बाद के अंत से स्थानीय फ़ाइलों SQLite में स्थानांतरित करने के लिए, बनाए रखने के लिए `StateManager`एपीआई 
+5.  दो बुद्धिमान शरीरों को एक ही स्थिति के लिए 50 मिलीसेकंड उत्पन्न करने दें 
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Repo memory | "Notes file" | State stored in tracked files in the repo, under schema |
-| Schema-first | "Validate inputs" | Define the contract before the writer, refuse drift |
-| Atomic write | "Just rename" | Write to temp, fsync, rename, so partial failures cannot corrupt |
-| Migration | "Schema bump" | A script that turns vN state into v(N+1) state |
-| System of record | "Source of truth" | The artifact the workbench treats as authoritative |
+| 仓库记忆（Repo memory） | “笔记文件” | 按结构定义（Schema）存储在仓库跟踪文件中的状态 |
+| 结构定义优先（Schema-first） | “校验输入” | 先定义契约，再写入，拒绝漂移 |
+| 原子写入（Atomic write） | “重命名就行” | 写临时文件、fsync、重命名，防止部分失败造成损坏 |
+| 迁移（Migration） | “结构定义升级” | 将 vN 状态转换为 v(N+1) 状态的脚本 |
+| 权威记录系统（System of record） | “事实来源” | 工作台视为权威的产物 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [JSON Schema specification](https://json-schema.org/specification.html)
-- [LangGraph checkpointers](https://langchain-ai.github.io/langgraph/concepts/persistence/)
-- [Letta memory blocks](https://docs.letta.com/concepts/memory)
-- [Fast.io, AI Agent State Checkpointing: A Practical Guide](https://fast.io/resources/ai-agent-state-checkpointing/) इडम्पोटेन्स के साथ स्कीम-पहला चेकपोइंटिंग
-- [Fast.io, AI Agent Workflow State Persistence: Best Practices 2026](https://fast.io/resources/ai-agent-workflow-state-persistence/) समवर्ती नियंत्रण, टीटीएल, घटना सोर्सिंग
-- [Hive Issue #6263 — non-atomic state.json writes silently ignored](https://github.com/aden-hive/hive/issues/6263) वास्तविक परियोजना में विफलता मोड
-- [eunomia, Checkpoint/Restore Systems: Evolution, Techniques, Applications](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/) एजेंटों पर लागू ओएस इतिहास से सीआर आदिम
-- [Indium, 7 State Persistence Strategies for Long-Running AI Agents in 2026](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction) विक्रेता चेकपोस्ट प्रबंधक
-- चरण 14 · 08  मेमोरी ब्लॉक और नींद समय की गणना
-- चरण 14 · 32  तीन फ़ाइल न्यूनतम इस पाठ योजनाबद्ध
-- चरण 14 · 40  उसी योजना से पठनित हस्तान्तरण पैकेट
+- [JSON 结构定义（JSON Schema）规范](https://json-schema.org/specification.html)
+- [LangGraph 检查点存储器（Checkpointers）](https://langchain-ai.github.io/langgraph/concepts/persistence/)
+- [Letta 记忆块（Memory blocks）](https://docs.letta.com/v1-sdk/memory/memory-blocks)
+- [Fast.io《AI 智能体状态检查点实践指南》（AI Agent State Checkpointing: A Practical Guide）](https://fast.io/resources/ai-agent-state-checkpointing/): प्राथमिकता परिभाषित संरचनाएँ, पास है  आदि की जाँच बिंदु
+- [Fast.io《AI 智能体工作流状态持久化：2026 最佳实践》（AI Agent Workflow State Persistence: Best Practices 2026）](https://fast.io/resources/ai-agent-workflow-state-persistence/):并发控制、TTL、事件追溯源
+- [Hive 问题 #6263：非原子 state.json 写入被静默忽略](https://github.com/aden-hive/hive/issues/6263): वास्तविक परियोजना में विफलता मोड
+- [eunomia《检查点/恢复系统：演进、技术、应用》（Checkpoint/Restore Systems: Evolution, Techniques, Applications）](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/):将操作系统历史中的检查点/恢复智能体 के लिए बुनियादी घटक
+- [Indium《2026 年长时间运行 AI 智能体的七种状态持久化策略》（7 State Persistence Strategies for Long-Running AI Agents in 2026）](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
+- [Microsoft Agent Framework，压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction):厂商检查点管理器
+- 第14 阶段 · 08: स्मृति块与休眠计算
+- 第14 阶段 · 32: इस वर्ग के लिए संरचना परिभाषित के तीन दस्तावेजों को कम से कम एक योजना
+- धारा 14 阶段 · 40: उसी संरचना के अनुसार परिभाषित

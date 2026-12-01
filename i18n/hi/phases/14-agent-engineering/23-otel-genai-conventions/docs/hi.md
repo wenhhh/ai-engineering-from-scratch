@@ -1,132 +1,133 @@
-# ओपनटेलीमेट्री जेएनएआई सेमेटिक सम्मेलन
+# ओपनटेलीमेट्री GenAI 语义约定(OpenTelemetry GenAI सेमेन्टिक सम्मेलन)
 
-> ओपनटेलीमेट्री के जेएनएआई एसआईजी (अप्रैल 2024 में लॉन्च) एजेंट टेलीमेट्री के लिए मानक योजना को परिभाषित करता है। स्पैन नाम, विशेषताएं और सामग्री कैप्चर नियम विक्रेताओं के बीच एक जैसे होते हैं इसलिए एजेंट ट्रैक का मतलब डेटाडॉग, ग्राफाना, जैगर और हनीकॉमब में एक ही बात होती है।
+> OpenTelemetry के GenAI 特别兴趣小组(SIG, स्थापित 2024 साल 4 月) के लिए स्मार्ट बॉडी दूर परीक्षण मानक डेटा मॉडल (SSM) ￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼￼
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 13 (LangGraph), Phase 14 · 24 (Observability Platforms)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 24（可观测性平台）
+**Time:** 约 60 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- GenAI अवधि श्रेणियों का नाम देंः मॉडल/ग्राहक, एजेंट, उपकरण।
-- अंतर करें `invoke_agent`ग्राहक बनाम आंतरिक अवधि और जब प्रत्येक लागू होता है।
-- शीर्ष स्तर के GenAI गुणों की सूची बनाएंः प्रदाता नाम, अनुरोध मॉडल, डेटा स्रोत आईडी।
-- सामग्री कैप्चर अनुबंध की व्याख्या करेंः ऑप्ट-इन, `OTEL_SEMCONV_STABILITY_OPT_IN`, बाहरी संदर्भ सिफारिश।
+- 列出 GenAI 跨度类别:模型/客户端、智能体、工具──
+- 区分 `invoke_agent`跨度, तथा उनके अनुकूल परिस्थितियों में
+- 列出顶层 GenAI 属性: प्रदाता名称、 अनुरोध मॉडल、 डेटा स्रोत आईडी──
+- 解释内容采集契约: स्पष्ट रूप से सक्षम`OTEL_SEMCONV_STABILITY_OPT_IN`, तथा बाहरी संदर्भ सुझावों
 
-## समस्या
+## 问题(प्रश्न)
 
-प्रत्येक विक्रेता अपना स्वयं का नाम बनाता है। ऑपरेशन टीमें प्रति फ्रेमवर्क डैशबोर्ड बनाती हैं। ओपनटेलीमेट्री के जेएनएआई एसआईजी पूरे पारिस्थितिकी तंत्र के लक्ष्यों को एक मानक द्वारा परिभाषित करके इसे ठीक करता है।
+प्रत्येक निर्माता ने अपना स्वयं का नाम विकसित किया, परिचालन टीम को अंततः प्रत्येक ढांचे के लिए अलग-अलग उपकरण बनाने की आवश्यकता होती है।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-### स्पेन श्रेणियाँ
+### 跨度类别(स्पेन श्रेणियाँ)
 
-1. **Model / client spans.**कच्चे एलएलएम कॉल को कवर करें। प्रदाता एसडीके (एथ्रोपिक, ओपनएआई, बेड्रॉक) और फ्रेमवर्क मॉडल एडाप्टर द्वारा जारी किया जाता है।
-2. **Agent spans.** `create_agent`(जब एजेंट का निर्माण किया जाता है) और `invoke_agent`(जब यह चलाता है) ।
-3. **Tool spans.**प्रति उपकरण कॉल एक; माता-पिता-बच्चे संबंध द्वारा एजेंट स्पैन से जुड़ा हुआ है।
+1. **模型 / 客户端跨度（Model / client spans）。**覆盖原始 LLM 调用,由提供商 SDK(Anthropic、OpenAI、Bedrock) तथा फ्रेमवर्क模型适配器发发出──
+2. **智能体跨度（Agent spans）。** `create_agent`जब बुद्धिजीवी का निर्माण होता है,`invoke_agent`运行时发出──
+3. **工具跨度（Tool spans）。**प्रत्येक उपकरण एक से जुड़ता है, पिता के साथ संबंध के माध्यम से, एक से एक के माध्यम से।
 
-### एजेंट स्पैन नामकरण
+### 智能体跨度命名(एजेंट स्पैन नामकरण)
 
-- स्पेनिश नाम: `invoke_agent {gen_ai.agent.name}`यदि नामित है; `invoke_agent`. .
-- स्पैन प्रकारः
-  - **CLIENT** दूरस्थ एजेंट सेवाओं (OpenAI सहायक एपीआई, बेडरोक एजेंट) के लिए।
-  - **INTERNAL** प्रक्रिया में एजेंट फ्रेमवर्क (लंगचेन, क्रूएआई, स्थानीय रिएक्ट) के लिए।
+- 跨度名称: यदि智能体名称,使用 `invoke_agent {gen_ai.agent.name}`, अन्यथा वापस लौट `invoke_agent`
+- 跨度类型:
+  - **CLIENT**: दूरस्थ बुद्धिमान सेवाओं के लिए, जैसे ओपनएआई असिस्टेंट्स एपीआई, बेडरोक एजेंट्स
+  - **INTERNAL**: प्रक्रम में प्रयोग किया जाता है, जैसे लैंगचेन, क्रूएआई, रीएक्ट।
 
-### मुख्य विशेषताएं
+### 关键属性(की विशेषताएं)
 
-- `gen_ai.provider.name` `anthropic`,`openai`,`aws.bedrock`,`google.vertex`. .
-- `gen_ai.request.model` मॉडल आईडी।
-- `gen_ai.response.model` हल मॉडल (रूटिंग के कारण अनुरोध से भिन्न हो सकता है) ।
-- `gen_ai.agent.name` एजेंट पहचानकर्ता।
-- `gen_ai.operation.name` `chat`,`completion`,`invoke_agent`,`tool_call`. .
-- `gen_ai.data_source.id` आरएजी के लिएः किस कॉर्पस या स्टोर से परामर्श किया गया था।
+- `gen_ai.provider.name`:`anthropic``openai``aws.bedrock``google.vertex`
+- `gen_ai.request.model`: मॉडल आईडी
+- `gen_ai.response.model`: अंतिम रूप से हल किया गया मॉडल, अनुरोधित मॉडल से मार्ग के कारण भिन्न हो सकता है।
+- `gen_ai.agent.name`:智能体标识──
+- `gen_ai.operation.name`:`chat``completion``invoke_agent``tool_call`
+- `gen_ai.data_source.id`: आरएजी के लिए, पहचान पूछताछ की गई कि कौन सा सामग्री भंडार या भंडारण है।
 
-मानव, Azure AI इन्फरेंस, AWS बेड्रॉक, OpenAI के लिए प्रौद्योगिकी-विशिष्ट सम्मेलन मौजूद हैं।
+मानव विज्ञान, Azure AI इन्फरेंस, AWS बेडरोक, ओपनएआई में अपनी-अपनी तकनीक के लिए विशिष्ट नियम हैं।
 
-### सामग्री कैप्चर
+### 内容采集(सामग्री कैप्चर)
 
-डिफ़ॉल्ट नियमः उपकरण डिफ़ॉल्ट रूप से इनपुट/आउटपुट को कैप्चर नहीं करना चाहिए। कैप्चर को ऑप्ट-इन के माध्यम से किया जाता हैः
+默认规则:插默认不应(SHOULD NOT)采集输入和输出──通过以下属性显式启用采集:
 
 - `gen_ai.system_instructions`
 - `gen_ai.input.messages`
 - `gen_ai.output.messages`
 
-अनुशंसित उत्पादन पैटर्नः सामग्री को बाहरी रूप से स्टोर करें (S3, आपका लॉग स्टोर), स्पैन पर संदर्भ रिकॉर्ड करें (पॉइंटर आईडी, प्रोसा नहीं) । यह पाठ 27 सामग्री विषाक्तता रक्षा है जो पर्यवेक्षण में तारबद्ध है।
+ के उत्पादन मोडः सामग्री को बाहरी रूप से संग्रहीत करना, जैसे S3 या आपका日志 भंडार, में跨度 में रिकॉर्ड्स का संदर्भ, यानी इंग्लिश आईडी, और न कि सही लेखन।
 
-### स्थिरता
+### 稳定性 (स्थिरता)
 
-मार्च 2026 तक अधिकांश सम्मेलन प्रयोगात्मक हैं।
+截至2026年3月, अधिकांश अनुबंध अभी भी प्रयोगात्मक चरण में हैं।
 
 ```
 OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental
 ```
 
-डेटाडॉग v1.37+ मानचित्र जेएनएआई ने अपने एलएलएम ऑब्जर्वेबिलिटी स्कीम में मूल रूप से श्रेय दिया है। अन्य बैकेंड (ग्राफाना, हनीकॉम्ब, जैगर) कच्चे गुणों का समर्थन करते हैं।
+डाटाडॉग v1.37+ GenAI 属性原生映射到其LLM Observability 数据模式(Schema) ・其他后端(Grafana、Honeycomb、Jaeger) समर्थन原始属性──
 
-### जहां यह पैटर्न गलत हो जाता है
+### 模式的失效点(जब यह पैटर्न गलत हो जाता है)
 
-- **Capturing full prompts in spans.**पीआई, रहस्य, ग्राहक डेटा जो ओपी पढ़ सकते हैं।
-- **No `gen_ai.provider.name`.**बहु-प्रदाता डैशबोर्ड टूट जाते हैं जब श्रेय गायब होता है।
-- **Spans without parent links.**अनाथ उपकरण फैलता है, हमेशा संदर्भ को फैलाने.
-- **Not setting stability opt-in.**आपके गुणों को बैक-एंड उन्नयन पर नाम बदल दिया जा सकता है।
+- **在跨度中采集完整提示词（Capturing full prompts in spans）。**पीआईआई, कुंजी और ग्राहक डेटा को परिवहन के लिए उपलब्ध ट्रैकिंग में प्रवेश किया जाना चाहिए।
+- **缺少 `gen_ai.provider.name`（No provider name）。**缺少归属信息会破坏多供应商仪表盘──
+- **跨度没有父链接（Spans without parent links）。**工具跨度成为孤立记录──始终传播上下文──
+- **未设置稳定性显式启用项（Not setting stability opt-in）。**后端升级可能重新命名你的属性──
 
 ```figure
 ae-genai-span-tree
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-`code/main.py`GenAI सम्मेलनों से मेल खाने वाले एक stdlib स्पैन उत्सर्जक को लागू करता हैः
+`code/main.py`उपयोग मानक库 को पूरा करने के लिए GenAI 约定的跨度发射器:
 
-- `Span`GenAI विशेषता योजना के साथ।
-- `Tracer`के साथ`start_span`, घोंसले हुए संदर्भों.
-- एक स्क्रिप्ट एजेंट चलाता है जो उत्सर्जन करता हैः `create_agent`,`invoke_agent`(आंतरिक), प्रति उपकरण स्पैन्स, `chat`LLM कॉल के लिए अवधि।
-- सामग्री कैप्चर मोड जो बाहरी रूप से संकेतों को संग्रहीत करता है और स्पैन पर आईडी रिकॉर्ड करता है।
+-  अनुपालन GenAI 属性结构定义(Schema) के `Span`
+- 带 `start_span`और नीचे के लिए एक सेट पर `Tracer`
+- 脚本化智能体运行,发出 `create_agent``invoke_agent`(INTERNAL) 、 प्रत्येक उपकरण, तथा LLM 调用 `chat`跨度──
+- 内容采集模式将提示词存储到外部, और跨度中记录 ID──
 
-इसे चलाओः
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-आउटपुटः सभी आवश्यक GenAI गुणों के साथ एक स्पैन ट्री और ऑप्ट-इन सामग्री संदर्भों को दिखाने वाला एक "बाहरी स्टोर"
+输出: समाहित सभी आवश्यक GenAI 属性跨度树, तथा स्पष्ट रूप से सक्षम सामग्री के संदर्भ के  बाहरी भंडारण ──
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-- **Datadog LLM Observability**(v1.37+) नक्शे गुण मूल रूप से.
-- **Langfuse / Phoenix / Opik**(पाठ 24)  ऑटो-इकोसिस्टम को उपकरण।
-- **Jaeger / Honeycomb / Grafana Tempo** कच्चे ओटेल निशान; GenAI गुणों से डैशबोर्ड बनाएँ।
-- **Self-hosted** ओटेल कलेक्टर को जीएनएआई प्रोसेसर से चलाएं।
+- **Datadog LLM Observability**(v1.37+): मूल जीवन का दृश्य
+- **Langfuse / Phoenix / Opik**(第 24 课): 对生态自动插──
+- **Jaeger / Honeycomb / Grafana Tempo**:原始 OTel 追踪; according GenAI 属性构建仪表盘──
+- **自托管（Self-hosted）**:运行带 GenAI 处理器 का ओटेल कलेक्टर。
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-otel-genai.md`तार OTel GenAI सामग्री कैप्चर डिफ़ॉल्ट और बाहरी संदर्भ भंडारण के साथ एक मौजूदा एजेंट में फैलता है।
+`outputs/skill-otel-genai.md`ओटीएल जनरल एआई को मौजूदा बुद्धिमान निकायों से पार-पार कनेक्ट करना, कॉन्फ़िगरेशन सामग्री इकट्ठा करना, डिफ़ॉल्ट वैल्यू और बाहरी संदर्भ भंडारण करना।
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. अपने पाठ 01 के साथ रीएक्ट लूप का उपयोग करें`invoke_agent`(आंतरिक) + प्रति उपकरण स्पैन. एक Jaeger उदाहरण भेजें.
-2. "केवल संदर्भ" मोड में सामग्री कैप्चर जोड़ेंः SQLite के लिए प्रॉम्प्ट, स्पैन गुण केवल पंक्ति आईडी रखते हैं।
-3. विवरण पढ़ें`gen_ai.data_source.id`. इसे अपने पाठ 09 मेमो खोज में वायर करें.
-4. सेट `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`और अपने गुणों को सत्यापित करने के लिए नहीं प्राप्त करने के लिए नाम संग्रहकर्ता द्वारा.
-5. एक डैशबोर्ड बनाएंः केवल GenAI गुणों से "कौन से उपकरण त्रुटियां किस मॉडल के साथ सहसंबंधित हैं।
+1. 第01 课 ReAct 循环加入 `invoke_agent`(INTERNAL) और प्रत्येक उपकरण पार, इसे Jaeger को भेजेगा 实例──
+2. 添加仅引用模式的内容采集:提示词存到SQLite,跨度属性只携带行 ID──
+3. 阅读 `gen_ai.data_source.id`规范, इसे अनुच्छेद 09 课的 Mem0 搜索 में जोड़ देंगे
+4.  सेटिंग `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, सत्यापन संग्रहक को पुनः नामित नहीं किया जाएगा गुणों
+5.  केवल GenAI  विशेषता निर्माण उपकरण की सूची के आधार पर, उत्तर कौन से उपकरण त्रुटियां हैं और कौन से मॉडल संबंधित हैं──
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| GenAI SIG | "OpenTelemetry GenAI group" | OTel working group defining the schema |
-| invoke_agent | "Agent span" | Name of the span representing an agent run |
-| CLIENT span | "Remote call" | Span for a call to a remote agent service |
-| INTERNAL span | "In-process" | Span for an in-process agent run |
-| gen_ai.provider.name | "Provider" | anthropic / openai / aws.bedrock / google.vertex |
-| gen_ai.data_source.id | "RAG source" | Which corpus/store a retrieval hit |
-| Content capture | "Prompt logging" | Opt-in capture of messages; store externally in prod |
-| Stability opt-in | "Preview mode" | Env var to pin experimental conventions |
+| GenAI SIG | “OpenTelemetry GenAI 小组” | 制定数据模式（Schema）的 OTel 工作组 |
+| invoke_agent | “智能体跨度” | 表示智能体运行的跨度名称 |
+| CLIENT 跨度 | “远程调用” | 调用远程智能体服务的跨度 |
+| INTERNAL 跨度 | “进程内” | 进程内智能体运行的跨度 |
+| gen_ai.provider.name | “提供商” | anthropic / openai / aws.bedrock / google.vertex |
+| gen_ai.data_source.id | “RAG 来源” | 检索命中了哪个语料库或存储 |
+| 内容采集（Content capture） | “提示词日志” | 显式启用消息采集；生产环境存到外部 |
+| 稳定性显式启用（Stability opt-in） | “预览模式” | 用于固定实验约定的环境变量 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) विनिर्देश
-- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) डिफ़ॉल्ट रूप से GenAI अवधि
-- [AutoGen v0.4 (Microsoft Research)](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) ओटीएल स्पैन्स में निर्मित
-- [Claude Agent SDK](https://platform.claude.com/docs/en/agent-sdk/overview) W3C ट्रैक संदर्भ प्रसार
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)नियम
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/):默认提供 GenAI 跨度
+- [AutoGen v0.4（Microsoft Research）](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/):内置 ओटीएल 跨度
+- [Claude Agent SDK](https://platform.claude.com/docs/en/agent-sdk/overview):W3C 追踪上下文传播
