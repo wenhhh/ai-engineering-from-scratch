@@ -1,20 +1,20 @@
-# sbx --cloud run, sbx move, and sbx ttl
+# sbx --cloud run、sbx move 与 sbx ttl
 
-> A cloud sandbox is the same microVM on Docker's compute, billed by the second in five shapes, with a 24 hour TTL ceiling and its own secrets and policies.
+> 云沙箱是运行在 Docker 云端算力上的同一套微虚拟机，提供五种规格按秒计费，TTL 上限为 24 小时，并拥有独立的密钥与策略存储。
 
-The agent in `m101-demo` is halfway through a long build, your laptop goes into a bag, and the sandbox stops with it. `sbx move m101-demo --to cloud` captures its filesystem and starts it again on Docker's compute, where a clock ends it and the lid does not. The build process does not move with it, so the agent runs the build again. When you finish this section, you can start a sandbox in the cloud, move one in either direction, and set the clock that ends it.
+`m101-demo` 里的智能体正在跑一次漫长的构建，你合上笔记本电脑放进包里，本地沙箱也随之停摆。执行 `sbx move m101-demo --to cloud` 可以把它的文件系统打包并在 Docker 云端算力上重新拉起，在那里决定何时终止的是超时计时器，而不是你的电脑合盖动作。运行中的构建进程不会随文件系统一并迁移，因此智能体需要在云端重新启动构建。学完本节后，你可以在云端启动沙箱、在本地与云端之间双向迁移沙箱，并配置控制其销毁时间的计时器。
 
-This edition recorded no cloud run, because a cloud sandbox costs money and that run was not approved. Every fact below comes from the help text and the documentation.
+由于云沙箱会产生费用且本次未获批实测预算，本版手册未录制云端运行实录；下文全部事实均来自 CLI 帮助文本与官方文档。
 
-## The --cloud flag and what it hides
+## --cloud 标志及其隐藏的命令 {#s-sbx-cloud-run-move-and-ttl-the-cloud-flag-and-what-it-hides}
 
-**Cloud sandbox:** a sandbox that `sbx` creates through the Cloud Sandboxes API instead of the local `sandboxd`, selected with the global `--cloud` flag {{help-sbx sbx}}.
+**云沙箱（Cloud sandbox）:** `sbx` 通过全局 `--cloud` 标志选用的远程沙箱，由 Cloud Sandboxes API 创建，而非本地 `sandboxd` 守护进程 {{help-sbx sbx}}。
 
 ```listing
-title: the verbs that answer to --cloud
+title: 响应 --cloud 的子命令集合
 source: research/sources/help-sbx-cloud.md
 lang: text
-note: The output of sbx --cloud --help on 2026-10-08, cut to two groups. Absent are daemon, prune, settings, and skills. Only here are attach, ttl, and volume.
+note: 2026-10-08 执行 sbx --cloud --help 的输出，节选两组。daemon、prune、settings 与 skills 在此模式下消失，新增了仅云端可用的 attach、ttl 与 volume。
 ---
 Sandbox Commands:
   attach      Attach to a cloud sandbox, starting it first if it is stopped
@@ -32,53 +32,53 @@ Sandbox Commands:
   volume      Manage persistent volumes (cloud-only)
 ```
 
-The cloud tree drops `daemon`, `prune`, `settings`, and `skills`, and `rm --all` is refused with `--cloud` {{help-sbx sbx rm}} ([conflict C47](#s-ref-sources-and-the-conflicts-register)). Sandboxes, templates, secrets, volumes, and network policy live in a separate cloud store {{docs-sbx Compare local and cloud sandboxes}}.
+云端命令树移除了 `daemon`、`prune`、`settings` 与 `skills`，且在携带 `--cloud` 时会拒绝执行 `rm --all` {{help-sbx sbx rm}}（[冲突 C47](#s-ref-sources-and-the-conflicts-register)）。沙箱、模板、密钥、卷（volume）以及网络策略均存放在独立的云端存储中 {{docs-sbx Compare local and cloud sandboxes}}。
 
-You need `sbx` 0.45.1 or later and a pay-as-you-go plan on a Personal or Pro account. The docs page says 0.45.0 and the launch blog says 0.45.1 ([conflict C36](#s-ref-sources-and-the-conflicts-register)), and Team and Business accounts are not mentioned ([conflict C103](#s-ref-sources-and-the-conflicts-register)). `sbx --cloud diagnose` checks sign-in, the cloud API, and account access without a local daemon {{docs-sbx Use cloud sandboxes}}. Docker Offload, a remote daemon for Docker Desktop, is a different product with no sandbox path ([conflicts C98 and C99](#s-ref-sources-and-the-conflicts-register)).
+使用云沙箱需要 `sbx` 0.45.1 或更高版本，以及开通按量付费（pay-as-you-go）的 Personal 或 Pro 账号。文档页面写的最低版本是 0.45.0，而发布博客写的是 0.45.1（[冲突 C36](#s-ref-sources-and-the-conflicts-register)），且资料未提及 Team 与 Business 账号（[冲突 C103](#s-ref-sources-and-the-conflicts-register)）。`sbx --cloud diagnose` 可在无需本地守护进程的情况下检查登录状态、云端 API 与账号权限 {{docs-sbx Use cloud sandboxes}}。另外，Docker Offload 是 Docker Desktop 的远程守护进程，属于完全不同的产品，不支持沙箱工作流（[冲突 C98 与 C99](#s-ref-sources-and-the-conflicts-register)）。
 
-## Shapes, prices, and quotas
+## 规格、价格与配额 {#s-sbx-cloud-run-move-and-ttl-shapes-prices-and-quotas}
 
-Without `--cpus` and `--memory` a cloud sandbox gets 2 CPUs and 4 GiB {{help-sbx sbx create}}. The pair must name one of five billable shapes {{help-sbx sbx template load}}. Prices come from the launch blog of 2026-09-24, and the docs tree prints none ([conflict C101](#s-ref-sources-and-the-conflicts-register)).
+若不指定 `--cpus` 和 `--memory`，云沙箱默认分配 2 颗 CPU 和 4 GiB 内存 {{help-sbx sbx create}}。这两个参数的组合必须精确匹配五种可计费规格之一 {{help-sbx sbx template load}}。下表价格来自 2026-09-24 的发布博客，官方文档树中未列出价格（[冲突 C101](#s-ref-sources-and-the-conflicts-register)）。
 
-| Shape | vCPU | Memory | Price per hour, blog of 2026-09-24 |
+| 规格（Shape） | vCPU | 内存 | 每小时价格（2026-09-24 博客） |
 |---|---|---|---|
 | `micro` | 1 | 2048 MiB | $0.07 |
-| `small`, the default | 2 | 4096 MiB | $0.14 |
+| `small`（默认） | 2 | 4096 MiB | $0.14 |
 | `medium` | 4 | 8192 MiB | $0.28 |
 | `large` | 8 | 16384 MiB | $0.56 |
 | `xl` | 16 | 32768 MiB | $1.12 |
 
-The blog meters compute per second, and the docs confirm half of that: a stopped sandbox is not billed for compute {{docs-sbx Use cloud sandboxes}}. The $250 credit in the same blog is promotional. An account starts with 10 concurrent sandboxes, 50 stored sandboxes, 100 volumes, 100 secrets, and 3 images in preparation {{docs-sbx-api Account quotas}}.
+该博客说明算力按秒计费，文档也印证了其中一半规则：已停止（stopped）的沙箱不计收算力费用 {{docs-sbx Use cloud sandboxes}}。同一篇博客提到的 $250 额度属于促销赠金。新账号初始配额为：10 个并发运行沙箱、50 个已存储沙箱、100 个卷、100 个密钥以及 3 个准备中的镜像 {{docs-sbx-api Account quotas}}。
 
-## sbx --cloud run and attach
+## sbx --cloud run 与 attach {#s-sbx-cloud-run-move-and-ttl-sbx-cloud-run-and-attach}
 
-`sbx --cloud run claude --name cloud-project` creates the sandbox and attaches to its agent, or restarts the named sandbox when it exists {{help-sbx sbx run}}. `Ctrl-\` detaches, and `sbx --cloud attach cloud-project` joins the session again {{help-sbx sbx attach}}. `sbx --cloud ports cloud-project --publish 8080` returns a public HTTPS URL, so the service behind it needs its own authentication {{docs-sbx Use cloud sandboxes}}. Secrets come from `sbx --cloud secret set anthropic`, and rules from `sbx --cloud policy init`, which can be run again {{help-sbx sbx policy init}}. HTTP method rules, `--protocol`, and governance profiles are refused in the cloud {{docs-sbx Manage cloud network policy}}.
+`sbx --cloud run claude --name cloud-project` 会创建云沙箱并接入其智能体；若同名沙箱已存在则重新启动并接入 {{help-sbx sbx run}}。按 `Ctrl-\` 可断开连接，之后通过 `sbx --cloud attach cloud-project` 可重新回到会话 {{help-sbx sbx attach}}。`sbx --cloud ports cloud-project --publish 8080` 会返回一个公网 HTTPS URL，因此其背后的服务必须自行做好身份验证 {{docs-sbx Use cloud sandboxes}}。密钥通过 `sbx --cloud secret set anthropic` 配置，规则通过 `sbx --cloud policy init` 初始化（可重复执行）{{help-sbx sbx policy init}}。云端拒绝 HTTP 方法级规则、`--protocol` 以及组织治理配置文件（profile）{{docs-sbx Manage cloud network policy}}。
 
-## sbx ttl and --on-timeout
+## sbx ttl 与 --on-timeout {#s-sbx-cloud-run-move-and-ttl-sbx-ttl-and-on-timeout}
 
-**TTL:** the time a cloud sandbox lives before its timeout action, one hour by default and at most 24 hours from creation {{help-sbx sbx ttl}}.
+**TTL:** 云沙箱在触发超时动作前的存活时间，默认 1 小时，自创建起最长不超过 24 小时 {{help-sbx sbx ttl}}。
 
-`sbx --cloud ttl +2h cloud-project` extends the expiration under that ceiling and never shortens it {{help-sbx sbx ttl}}. `--on-timeout` chooses `stop`, `restart`, or `delete` {{help-sbx sbx create}}. Omit it, and the server stops a sandbox it can resume and deletes the rest. `restart` needs a `--ttl` of at least one hour, and a volume-backed sandbox must use `delete` {{docs-sbx Use cloud sandboxes}}. Since v0.47.0 a stopped sandbox reports `stopped`, and its clock restarts on resume {{rel-sbx v0.47.0}}. A volume is a snapshot taken when the sandbox exits, and the last sandbox to exit overwrites it {{help-sbx sbx volume}}.
+`sbx --cloud ttl +2h cloud-project` 可在 24 小时上限内延长过期时间，且绝不会缩短剩余时间 {{help-sbx sbx ttl}}。`--on-timeout` 可选 `stop`、`restart` 或 `delete` {{help-sbx sbx create}}。若省略该参数，服务端对可恢复的沙箱执行停止操作，其余则直接删除。选择 `restart` 要求 `--ttl` 至少为 1 小时，而挂载持久化卷的沙箱必须使用 `delete` {{docs-sbx Use cloud sandboxes}}。自 v0.47.0 起，已停止的沙箱会正确报告 `stopped` 状态，恢复运行后计时器重新开始计算 {{rel-sbx v0.47.0}}。持久化卷是在沙箱退出时生成的一次性快照，最后一个退出的沙箱会覆盖已有卷内容 {{help-sbx sbx volume}}。
 
-## sbx move
+## 使用 sbx move 迁移沙箱 {#s-sbx-cloud-run-move-and-ttl-sbx-move}
 
 ```figure
 id: fig-7-1
 kind: flow
-title: what sbx move carries to the cloud
-claim: sbx move copies the sandbox filesystem as one image and nothing else, so secrets, mounts, local rules, and processes stay behind while the destination starts a TTL clock.
-caption: Read left to right along the top, then down. Green boxes travel inside the image, dashed grey boxes stay on the host, and the amber box is the destination's clock. From research/sources/help-sbx.md (sbx move) and docs-sandboxes.md (Move a sandbox), because no cloud run was recorded.
+title: sbx move 向云端迁移了哪些内容
+claim: sbx move 只将沙箱文件系统打包为单个镜像迁移过去，因此密钥、挂载目录、本地规则与运行中进程都会留在原地，同时目标端会开启一个新的 TTL 计时器。
+caption: 请沿上方从左向右阅读，再向下阅读。绿色方框表示随镜像迁移的内容，虚线灰色方框表示留在宿主机上的部分，琥珀色方框表示目标端的 TTL 计时器。由于未录制云端实录，内容来自 research/sources/help-sbx.md（sbx move）与 docs-sandboxes.md（Move a sandbox）。
 ```
 
-`sbx move m101-demo --to cloud` captures the filesystem as a template image, uploads it, and creates a sandbox with a new id, named `moved-m101-demo` plus a suffix {{help-sbx sbx move}}. Kit network rules and the local environment travel inside the image. The host bind mount, the secrets in the store, local policy rules, host port bindings, and running processes stay behind {{help-sbx sbx move}}. Credential files written by an interactive sign-in are ordinary files, so they travel unless you delete them first {{docs-sbx Move a sandbox}}.
+`sbx move m101-demo --to cloud` 会把沙箱文件系统捕获为模板镜像并上传，随后创建一个带新 ID 的云沙箱，命名为 `moved-m101-demo` 加随机后缀 {{help-sbx sbx move}}。套件（Kit）网络规则与沙箱本地环境会随镜像一并迁移；宿主机的绑定挂载（bind mount）、密钥存储里的密钥、本地策略规则、宿主机端口映射以及正在运行的进程全部留在本地 {{help-sbx sbx move}}。交互式登录写入的凭据文件属于普通文件，除非你在迁移前手动删除，否则也会随镜像一起传走 {{docs-sbx Move a sandbox}}。
 
-HTTP method rules prompt before the move, because the cloud cannot apply them, and `--force` answers the prompt and keeps the warning. The destination expires after the server's default of one hour unless `--ttl` and `--on-timeout` say otherwise. Moving to local can stage up to 32 GiB in the host's temporary directory {{help-sbx sbx move}}. The docs also warn that `docker exec` inside a cloud sandbox can read the VM filesystem instead of the container's ([conflict C104](#s-ref-sources-and-the-conflicts-register)). This edition did not confirm it.
+由于云端无法应用 HTTP 方法级规则，迁移前工具会提示确认；传入 `--force` 可自动应答提示并保留警告。除非另行指定 `--ttl` 和 `--on-timeout`，目标端云沙箱默认在 1 小时后过期。反向迁回本地时，宿主机临时目录最多可暂存 32 GiB 数据 {{help-sbx sbx move}}。官方文档还警告，在云沙箱内部执行 `docker exec` 有可能读取到微虚拟机本身的文件系统而非容器文件系统（[冲突 C104](#s-ref-sources-and-the-conflicts-register)），本版手册未实测验证该现象。
 
 ```takeaways
-- Set `--ttl` and `--on-timeout stop` on every cloud create or move that holds work you want back.
-- Configure `sbx --cloud secret` and `sbx --cloud policy` before the first cloud run, because the local stores do not apply.
-- Treat a published cloud port as a public endpoint and unpublish it when the demo ends.
-- Delete in-sandbox credential files before `sbx move` or `template save`, because snapshots copy them.
+- 创建或迁移包含需回收成果的云沙箱时，务必显式指定 `--ttl` 与 `--on-timeout stop`。
+- 首次云端运行前先配置 `sbx --cloud secret` 与 `sbx --cloud policy`，本地存储不会同步过去。
+- 将发布的云端端口视作公网端点并做好鉴权，演示结束后及时取消发布。
+- 执行 `sbx move` 或 `template save` 前先清理沙箱内的凭据文件，快照会原样打包它们。
 ```
 
-Sources: help-sbx sbx, sbx create, sbx run, sbx attach, sbx rm, sbx move, sbx ttl, sbx volume, sbx policy init, sbx template load (research/sources/help-sbx.md); research/sources/help-sbx-cloud.md; docs-sbx Cloud sandboxes, Authenticate cloud agents, Compare local and cloud sandboxes, Move a sandbox, Manage cloud network policy, Use cloud sandboxes (research/sources/docs-sandboxes.md); docs-sbx-api Compute sizes and limits, Account quotas (research/sources/docs-sandboxes-api.md); rel-sbx v0.45.0, v0.45.1, v0.47.0 (research/sources/sbx-releases.md); blog 2026-09-24 and research/conflicts-register.md rows C36, C47, C98, C99, C101, C103, C104; capture/out/01-help-sbx.txt
+Sources: help-sbx sbx, sbx create, sbx run, sbx attach, sbx rm, sbx move, sbx ttl, sbx volume, sbx policy init, sbx template load (research/sources/help-sbx.md); research/sources/help-sbx-cloud.md; docs-sbx Cloud sandboxes, Authenticate cloud agents, Compare local and cloud sandboxes, Move a sandbox, Manage cloud network policy, Use cloud sandboxes (research/sources/docs-sandboxes.md); docs-sbx-api Compute sizes and limits, Account quotas (research/sources/docs-sandboxes-api.md); rel-sbx v0.45.0, v0.45.1, v0.47.0 (research/sources/sbx-releases.md); blog 2026-09-24 与 research/conflicts-register.md 第 C36、C47、C98、C99、C101、C103、C104 条; capture/out/01-help-sbx.txt
