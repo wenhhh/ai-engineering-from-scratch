@@ -1,223 +1,225 @@
-# 处理不平衡的数据
+# 处理不平衡数据(处理不平衡数据)
 
-> 当99%的数据是"正常的",准确性是谎言.
+> 当99%的数据是正常的时,准确率是谎言.
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 2, Lessons 01-09 (especially evaluation metrics)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课，尤其是评估指标（Evaluation Metrics）
+**Time:** 约 90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施SMOTE,并解释合成过量样本采集与随机复制如何不同
-- 评估不平衡分类器使用F1,AUPRC和马修斯相关系数而不是准确性
-- 进行类权重,门调整和重新样本策略的比较,并选择对给定的失衡比率的正确方法
-- 构建一个完整的不平衡数据管道,结合SMOTE,类重量和门优化
+- 从零实现SMOTE,解释合成过采样的区别
+- 使用F1、AUPRC 和马修斯相关系数(马修斯相对系数)代替准确率评估不平衡分类器
+- 比较类别加权 (类权) 值调优 (值调优) 值调优 (值调优) 和重采样 (重采样) 样式策略,为给定不平衡比例选择合适方法
+- 构建结合 SMOTE、类权重和值优化完整不平衡数据流水线
 
-## 问题
+## 问题问题问题
 
-你建立一个欺诈检测模型,它得到99.9%的准确性,你庆祝,然后你意识到它预测"不欺诈"每一个交易.
+你建立了一个欺诈检测模型,准确率达到99.9%. 你庆祝一次,然后发现它对每笔交易都预测了非欺诈.
 
-只有0.1%的交易是欺诈性的.模型学会了总是猜测多数类最小化总体错误.这技术上是正确的,完全无用的.
+这不是程序错误. 当只有0.1%的交易是欺诈时,这样做是合理的.
 
-网络入侵率:0.01%攻击.制造业缺陷:0.5%缺陷.垃圾邮件过率:20%垃圾邮件. 缩预测:5%缩.少数群体的影响力越高,它往往越少.
+实际重要分类场景到处:疾病诊断阳性率1% ,网络入侵攻击率0.01%,制造缺陷率0.5%,垃圾邮件占20%,客户流失率5%──少数类越重要,往往越稀少──
 
-准确性失败,因为它对待所有正确的预测均等.正确标记合法的交易和正确捕获欺诈都是一个准确性点.但捕获欺诈是模型存在的全部原因.我们需要指标,技术和培训策略,迫使模型注意罕见但重要的类别.
+准确率失效,因为它平等地看待所有正确预测.正确标记正常交易与正确捕捉欺诈,对准确率的贡献相同;但捕捉欺诈是模型存在的全部原因.
 
-## 概念
+## 核心概念 (概念)
 
-### 为什么准确性失败
+### 准确率为何失效 (为什么准确性失败)
 
-考虑一个数据集,有1000个样本:990个负,10个正.一个模型总是预测负:
+考虑1000个样本的数据集:990个负类,10个正类――一个始终预测负类模型:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (TP) | 10 (FN) |
-| Actually Negative | 0 (FP) | 990 (TN) |
+| 实际为正 | 0 (TP) | 10 (FN) |
+| 实际为负 | 0 (FP) | 990 (TN) |
 
-精度 = (0 + 990) / 1000 = 99.0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
-模型没有欺诈,没有疾病,没有缺陷,但精确度是99%.
+模型没有发现任何欺诈,疾病或缺陷,但准确率说99%.
 
-### 更好的指标
+### 更好的指标(更好的指标)
 
-**Precision**值得注意的是,在每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上,每一个电路上.
+**精确率（Precision）**$\text{TP} / (\text{TP} + \text{FP})$,所有标记为正确的样本中,有多少确实正确?高精确率意味着少报错.
 
-**Recall**现在,我们已经发现了多少个正确的结果?
+**召回率（Recall）**$\text{TP} / (\text{TP} + \text{FN})$,在所有真实正品中,捕获到多少?高召回率意味着漏掉的正品类少.
 
-**F1 Score**准度和回忆之间的极端不平衡比算术平均更严重.
+**F1 得分（F1 Score）**$2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$是调和平均数,对精确率和召回率的极端不平衡,比算术平均惩罚更重.
 
-**F-beta Score**精度 (F2) 在欺诈检测中很常见 (错失欺诈比虚假报警更糟).
+**F-beta 得分（F-beta Score）**$(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$,我知道.$\beta > 1$时更重视召回率,$\beta < 1$时更重视精确率――欺诈检查常用F2,因为漏掉欺诈比报错更糟糕――
 
-**AUPRC**(精度回忆曲线下的区域).类似于AUC-ROC,但对于不平衡数据来说更有信息性.随机分类器具有AUPRC等于正分类率 (而不是0.5像ROC).这使得改善更容易看到.
+**精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）**△类似于AUC-ROC,但对不平衡数据有更多信息量──随机分类器的AUPRC等于正类比例,而不是ROC基线为0.5,因此更容易看到改善──
 
-**Matthews Correlation Coefficient**= (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN)).从 -1 到 +1. 只会给出高分,当模型在两个类中表现得很好时.即使类的尺寸非常不同时,也会平衡.
+**马修斯相关系数（Matthews Correlation Coefficient）**$(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$△ 范围为 -1 到 +1,只有模型对两个类别表现得很好,才给高分分.
 
-对于上述"总是预测负"模型:精度=0/0 (未定义,通常设置为0),回忆 =0/10 = 0,F1 = 0,MCC = 0. 这些指标正确地确定模型是无价值的.
+对于上述始终预测负类型模型:$\text{precision} = 0/0$,无定义,通常设为 0;$\text{recall} = 0/10 = 0$其他$\text{F1} = 0$其他$\text{MCC} = 0$这些指标正确指出模型无价值.
 
-### 失衡数据管道
+### 不平衡数据流水线 (不平衡数据管道)
 
 ```mermaid
 flowchart TD
-    A[Imbalanced Dataset] --> B{Imbalance Ratio?}
-    B -->|Mild: 80/20| C[Class Weights]
-    B -->|Moderate: 95/5| D[SMOTE + Threshold Tuning]
-    B -->|Severe: 99/1| E[SMOTE + Class Weights + Threshold]
-    C --> F[Train Model]
+    A[不平衡数据集] --> B{不平衡比例？}
+    B -->|轻度：80/20| C[类别权重]
+    B -->|中度：95/5| D[SMOTE + 阈值调优]
+    B -->|重度：99/1| E[SMOTE + 类别权重 + 阈值]
+    C --> F[训练模型]
     D --> F
     E --> F
-    F --> G[Evaluate with F1 / AUPRC / MCC]
-    G --> H{Good Enough?}
-    H -->|No| I[Try Different Strategy]
-    H -->|Yes| J[Deploy with Monitoring]
+    F --> G[使用 F1 / AUPRC / MCC 评估]
+    G --> H{足够好吗？}
+    H -->|否| I[尝试其他策略]
+    H -->|是| J[部署并监控]
     I --> B
 ```
 
-### 综合少数民族过量样本技术
+### 合成少数类过采样技术 (SMOTE:合成少数民族过量采样技术)
 
-随机过量样本复制现有少数样本. 这有效,但风险过度匹配,因为模型会多次看到相同的点.
+随时过采样复制现有少数类型的样本. 它有效,但模型反复看到完全相同的点,存在过适应风险.
 
-通过SMOTE创建新的合成少数样本,这些样本是可行的,但不是副本.
+创建合理但并非副本的新合成少数类样本――算法如下:
 
-1. 对于每个少数群体样本x,在其他少数群体样本中,找到其最近邻居的 k
-2. 随机选择一个邻居
-3. 在 x 与邻居之间的线段上创建一个新的样本
+1. 对于每一个少数样本$x$在其他少数类型中寻找$k$个近邻
+2. 随时选择一个邻居
+3. 在$x$建立新样本与邻居之间的线段
 
-公式:`new_sample = x + random(0, 1) * (neighbor - x)`
+公式为:`new_sample = x + random(0, 1) * (neighbor - x)`
 
-这种方法是对实际少数点进行间接的, 创造样本在同一区域的特征空间,而不仅仅是复制现有数据.
+它在真正的少数类点中插入值,在相同特征空间区域生成样本,而不是单纯复制数据.
 
 ```mermaid
 flowchart LR
-    subgraph Original["Original Minority Points"]
+    subgraph Original["原始少数类点"]
         P1["x1 (1.0, 2.0)"]
         P2["x2 (1.5, 2.5)"]
         P3["x3 (2.0, 1.5)"]
     end
-    subgraph SMOTE["SMOTE Generation"]
+    subgraph SMOTE["SMOTE 生成"]
         direction TB
-        S1["Pick x1, neighbor x2"]
-        S2["random t = 0.4"]
+        S1["选择 x1，邻居 x2"]
+        S2["随机取 t = 0.4"]
         S3["new = x1 + 0.4*(x2-x1)"]
         S4["new = (1.2, 2.2)"]
         S1 --> S2 --> S3 --> S4
     end
     Original --> SMOTE
-    subgraph Result["Augmented Set"]
+    subgraph Result["增广后的集合"]
         R1["x1 (1.0, 2.0)"]
         R2["x2 (1.5, 2.5)"]
         R3["x3 (2.0, 1.5)"]
-        R4["synthetic (1.2, 2.2)"]
+        R4["合成点 (1.2, 2.2)"]
     end
     SMOTE --> Result
 ```
 
-### 采样策略的比较
+### 采样策略比较(采样策略比较)
 
-**Random Oversampling**复制少数群体样本以匹配多数群体数量.
-- 优点:简单,没有信息丢失
-- 缺点:精确复制导致过度适应,增加了训练时间
+**随机过采样（Random Oversampling）**复制少数类样本,使数量与多数类相同.
+- 优点:简单,没有信息损失
+- 缺点:完全重复的点导致过适合,训练时间增加
 
-**Random Undersampling**取消多数样本,以匹配少数人数.
-- 优势:快速训练,简单
-- 缺点:丢弃潜在有用的多数数据,更高的差异性
+**随机欠采样（Random Undersampling）**删除多数类样本,使数量与少数类相同.
+- 优点:训练快,简单
+- 缺点:丢弃可能有用的大部分数据,方差更高
 
-**SMOTE**通过插射,创造合成少数群体样本.
-- 优点:生成新的数据点,减少随机过度采样相比过度匹配
-- 缺点:可以在决策边界附近产生噪音样本,不考虑多数类分布
+**SMOTE**通过插值生成合成少数类样本.
+- 优点:生成新数据点,相比随机采采量减少
+- 缺点:可能在决策边界附近产生噪音样本,不考虑多数类分布
 
-| Strategy | Data Changed | Risk | When to Use |
+| 策略 | 数据变化 | 风险 | 适用情况 |
 |----------|-------------|------|-------------|
-| Oversample | Minority duplicated | Overfitting | Small datasets, moderate imbalance |
-| Undersample | Majority removed | Information loss | Large datasets, want fast training |
-| SMOTE | Synthetic minority added | Boundary noise | Moderate imbalance, enough minority samples for k-NN |
+| 过采样（Oversample） | 复制少数类 | 过拟合 | 小数据集、中度不平衡 |
+| 欠采样（Undersample） | 删除多数类 | 信息损失 | 大数据集、希望训练快 |
+| SMOTE | 添加合成少数类 | 边界噪声 | 中度不平衡，少数类样本足够用于 k 近邻 |
 
-### 类型的重量
+### 类别权重(类重量)
 
-换取数据,更改模型处理错误的方式. 赋予更高的重量错误分类少数类.
+不改变数据,而是改变模型对待错误的方式.
 
-对于950负样本和50正样本的二进制问题:
-- 负类的重量 = n_samples / (2 * n_negative) = 1000 / (2 * 950) = 0.526
-- 积极类的重量 = n_样本 / (2 * n_积极) = 1000 / (2 * 50) = 10.0
+包含950个负类,50个正类二分类问题:
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- 正类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
-正面类型的重量是19倍.错误分类一个正面样本的成本是错误分类19个负面样本.模型被迫注意少数类型.
+正类权重是正类19倍. 错分为正类样本的价格,相当于错分为19个负类样本,因此模型被迫关注少数类.
 
-在物流回归中,这改变了损失函数:
+在逻辑回归中,这会修改损失函数:
 
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
-```
 
-在哪里 w_i 取决于样本 i 的类型.
+其中$w_i$取决于样本$i$的类别.
 
-类重量在数学上相当于预期过度样本,但没有创造新的数据点. 这使它们更快,避免了重复样本过度合适的风险.
+从预期看,类权重与采样在数学上等价,但无需创建新的数据点,因此更快,也避免重复样本带来的过于适合风险.
 
-### 值调整
+### 值调优(值调调)
 
-大多数分类器输出一个概率.默认门为0.5:如果P ((正) >=0.5,预测正.但0.5是任意的.当类是不平衡时,最佳门通常要低得多.
+大多数分类器输出概率,默认值为0.5:若$P(\text{positive}) \ge 0.5$根据预测正确类型.但0.5是任意选择.
 
-过程:
-1. 训练一个模型
-2. 在验证集中得到预测概率
-3. 扫描门从0到1.0
-4. 在每一个门时计算F1 (或您选择的指标)
-5. 选择最大化你的标准值
+过程如下:
+1. 训练模型
+2. 获取验证集预测概率
+3. 遍历0.0到1.0的值
+4. 在每个值计算 F1 或选定的指标
+5. 选择使指标最大的值
 
 ```mermaid
 flowchart LR
-    A[Model] --> B[Predict Probabilities]
-    B --> C[Sweep Thresholds 0.0 to 1.0]
-    C --> D[Compute F1 at Each]
-    D --> E[Pick Best Threshold]
-    E --> F[Use in Production]
+    A[模型] --> B[预测概率]
+    B --> C[遍历 0.0 到 1.0 的阈值]
+    C --> D[计算各阈值的 F1]
+    D --> E[选择最佳阈值]
+    E --> F[用于生产]
 ```
 
-模型可能输出 P ((欺诈) = 0.15 对欺诈交易.在0.5的门上,这个值被归类为不是欺诈.在0.10的门上,它被正确捕获.概率校准比排名更不重要 - 只要欺诈比非欺诈更高的概率,就有一个分离它们的门.
+模型可能为一个欺诈交易输出$P(\text{fraud}) = 0.15$△ 值为0.5 时被判为非欺诈,值为0.10 时可以正确捕捉.
 
-### 低成本的学习
+### 成本敏感学习(成本敏感学习)
 
-类重量概括. 代替统一成本,分配特定的错误分类成本:
+这就是类权重推广. 不使用统一成本,而是指定具体的误分类成本:
 
-| | Predict Positive | Predict Negative |
+| | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (correct) | C_FN = 100 |
-| Actually Negative | C_FP = 1 | 0 (correct) |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
-错过欺诈交易 (FN) 的成本高于虚假报警 (FP) 的100倍. 该模型优化了总成本,而不是总错误数量.
+漏掉欺诈交易的成本是FP的100倍,而不是总错误数量.
 
-没有发现癌症的确诊,与假报警,导致额外的生物检查,产生了非常不同的成本.
+能估计实际成本,这是最有原则的方法.
 
-### 决策流程图
+### 决策流程图 (决策流程图)
 
 ```mermaid
 flowchart TD
-    A[Start: Imbalanced Dataset] --> B{How imbalanced?}
-    B -->|"< 70/30"| C["Mild: try class weights first"]
-    B -->|"70/30 to 95/5"| D["Moderate: SMOTE + class weights"]
-    B -->|"> 95/5"| E["Severe: combine multiple strategies"]
-    C --> F{Enough data?}
+    A[开始：不平衡数据集] --> B{不平衡程度？}
+    B -->|"< 70/30"| C["轻度：先尝试类别权重"]
+    B -->|"70/30 to 95/5"| D["中度：SMOTE + 类别权重"]
+    B -->|"> 95/5"| E["重度：组合多种策略"]
+    C --> F{数据足够吗？}
     D --> F
     E --> F
-    F -->|"< 1000 samples"| G["Oversample or SMOTE, avoid undersampling"]
-    F -->|"1000-10000"| H["SMOTE + threshold tuning"]
-    F -->|"> 10000"| I["Undersampling OK, or class weights"]
-    G --> J[Train + Evaluate with F1/AUPRC]
+    F -->|"< 1000 个样本"| G["过采样或 SMOTE，避免欠采样"]
+    F -->|"1000-10000"| H["SMOTE + 阈值调优"]
+    F -->|"> 10000"| I["可欠采样，或使用类别权重"]
+    G --> J[训练，并用 F1/AUPRC 评估]
     H --> J
     I --> J
-    J --> K{Recall high enough?}
-    K -->|No| L[Lower threshold]
-    K -->|Yes| M{Precision acceptable?}
-    M -->|No| N[Raise threshold or add features]
-    M -->|Yes| O[Ship it]
+    J --> K{召回率足够高吗？}
+    K -->|否| L[降低阈值]
+    K -->|是| M{精确率可接受吗？}
+    M -->|否| N[提高阈值或增加特征]
+    M -->|是| O[交付]
 ```
 
 ```figure
 class-imbalance
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:生成一个不平衡的数据集
+### 第1步:生成不平衡数据集
 
 ```python
 import numpy as np
@@ -236,7 +238,7 @@ def make_imbalanced_data(n_majority=950, n_minority=50, seed=42):
     return X[shuffle_idx], y[shuffle_idx]
 ```
 
-### 步骤2:从零开始
+### 第2步:从零实现SMOTE(SMOTE从零开始)
 
 ```python
 def euclidean_distance(a, b):
@@ -271,7 +273,7 @@ def smote(X_minority, k=5, n_synthetic=100, seed=42):
     return np.array(synthetic)
 ```
 
-### 步骤3:随机过量样本和下样本
+### 第3步:随机过采样与缺采样 (随机过采样和下采样)
 
 ```python
 def random_oversample(X, y, seed=42):
@@ -316,7 +318,7 @@ def random_undersample(X, y, seed=42):
     return X_out[shuffle], y_out[shuffle]
 ```
 
-### 阶段4:与类权重的物流回归
+### 第4步:带类权重的逻辑归归 (代)
 
 ```python
 def sigmoid(z):
@@ -353,7 +355,7 @@ def compute_class_weights(y):
     return np.array([weight_map[yi] for yi in y])
 ```
 
-### 步骤5:调整门
+### 第5步:值调优 (值调优)
 
 ```python
 def find_optimal_threshold(y_true, y_probs, metric="f1"):
@@ -382,7 +384,7 @@ def find_optimal_threshold(y_true, y_probs, metric="f1"):
     return best_threshold, best_score
 ```
 
-### 步骤 6: 评估功能
+### 第6步:评估函数 (评估函数)
 
 ```python
 def confusion_matrix_values(y_true, y_pred):
@@ -412,7 +414,7 @@ def compute_metrics(y_true, y_pred):
     }
 ```
 
-### 步骤7:将所有方法进行比较
+### 第7步:比较所有方法 (比较所有方法)
 
 ```python
 X, y = make_imbalanced_data(950, 50, seed=42)
@@ -453,17 +455,23 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```
 
-代码文件将所有这些运行在一个脚本中,
+代码文件在单个脚本中运行以上全部内容并打印结果.
 
-## 用它
+## 实际应用 (使用它)
 
-通过学习和不平衡学习,这些技术是单行:
+使用小学习和失衡学习,这些技术都能调用:
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -493,42 +501,42 @@ pipeline.fit(X_train, y_train)
 print(classification_report(y_test, pipeline.predict(X_test)))
 ```
 
-首先,我们可以看到一个小组的数量,然后我们可以看到一个小组的数量.
+从零实现清楚地展示了每种技术的作用:SMOTE 只是对少数类做近邻插值,类别重乘在损失上,值调优是整个截止点的循环.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-imbalanced-data.md`-- 处理不平衡分类问题的决策检查清单
+本课产出:
+- `outputs/skill-imbalanced-data.md`处理不平衡分类问题决策清单
 
-## 运动
+## 练习(练习)
 
-1. **Borderline-SMOTE**通过修改SMOTE实现,只能生成接近决策边界的少数点的合成样本 (其中 k-近邻包括多数类样本).
+1. **边界 SMOTE（Borderline-SMOTE）：**修改SMOTE,仅为接近决策边界的少数类点生成合成样本,即 k近邻中包含大多数类型的样本点.
 
-2. **Cost matrix optimization**运用成本对比矩阵为参数的成本敏感学习.创建一个取成本矩阵的函数,返回最大的预测,以最大限度地降低预期成本.使用不同的成本比率 (1:10, 1:100, 1:1000) 测试,并绘制精度召回权衡如何变化.
+2. **成本矩阵优化：**实现成本矩阵为参数的成本敏感学习,创建函数,输入成本矩阵,返回最小化期望成本的最佳预测,测试 1:10:100、1:1000等成本比率,绘制精确率召回率权衡如何变化.
 
-3. **Threshold calibration**实现平板规模化 (将模型原始输出进行物流回归,以产生校准概率). 在校准之前和之后进行精度召回曲线的比较. 显示校准不会改变排名 (AUC保持不变),而是使概率变得更有意义.
+3. **阈值校准：**实现平板缩放 (Platt Scaling),在模型原始输出上拟合逻辑归归,生成校准概率――比较校准前后的精确率召回率曲线――展示校准不改变排序,AUC 保持相同,但让概率更有意义――
 
-4. **Ensemble with balanced bagging**训练多个模型,每个模型都基于均衡的启动样本 (所有少数+多数的随机子集).平均他们的预测.与单个模型进行比较.测量运行中的性能和差异.
+4. **平衡装袋集成（Balanced Bagging）：**训练多个模型,每个使用平衡的自助样本,即全部少数类加随多数类子集.
 
-5. **Imbalance ratio experiment**对于每一个比率,训练与与没有SMOTE. 剧情 F1对两个方法的不平衡比率. 在哪个比率上,SMOTE开始产生有意义的差异?
+5. **不平衡比例实验：**取一个平衡数据集,逐步增加不平衡比例:50/50、70/30、90/10、95/5、99/1──每比例都分别在使用和不使用SMOTE 时训练,绘制两种方法的F1 随比例变化的曲线──SMOTE 从哪个比例开始产生明显的影响?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Class imbalance | "One class has way more samples" | The distribution of classes in the dataset is significantly skewed, causing models to favor the majority class |
-| SMOTE | "Synthetic oversampling" | Creates new minority samples by interpolating between existing minority samples and their k-nearest minority neighbors |
-| Class weights | "Making errors on rare classes more expensive" | Multiplying the loss function by class-specific weights so the model penalizes minority misclassification more heavily |
-| Threshold tuning | "Moving the decision boundary" | Changing the probability cutoff for classification from the default 0.5 to a value that optimizes the desired metric |
-| Precision-recall tradeoff | "You cannot have both" | Lowering the threshold catches more positives (higher recall) but also flags more false positives (lower precision), and vice versa |
-| AUPRC | "Area under the PR curve" | Summarizes the precision-recall curve into a single number; more informative than AUC-ROC when classes are heavily imbalanced |
-| Matthews Correlation Coefficient | "The balanced metric" | A correlation between predicted and actual labels that produces a high score only when the model performs well on both classes |
-| Cost-sensitive learning | "Different mistakes cost different amounts" | Incorporating real-world misclassification costs into the training objective so the model optimizes for total cost, not error count |
-| Random oversampling | "Duplicate the minority" | Repeating minority class samples to balance class counts; simple but risks overfitting to duplicated points |
+| 类别不平衡（Class Imbalance） | “一个类别样本多得多” | 数据集类别分布显著偏斜，使模型偏向多数类 |
+| SMOTE | “合成过采样” | 在现有少数类样本与其 k 个最近少数类邻居间插值，创建新少数类样本 |
+| 类别权重（Class Weights） | “稀有类犯错代价更高” | 用类别特定权重乘损失函数，让模型更重地惩罚少数类误分类 |
+| 阈值调优（Threshold Tuning） | “移动决策边界” | 将分类概率截断点从默认 0.5 改为优化目标指标的值 |
+| 精确率–召回率权衡（Precision-Recall Tradeoff） | “不能两全” | 降低阈值捕捉更多正类、提高召回率，但也标记更多假阳性、降低精确率；反之亦然 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 将 PR 曲线汇总为一个数字，类别严重不平衡时比 AUC-ROC 更有信息量 |
+| 马修斯相关系数（Matthews Correlation Coefficient） | “平衡的指标” | 预测与实际标签之间的相关性，只有模型对两类均表现良好时才得到高分 |
+| 成本敏感学习（Cost-Sensitive Learning） | “不同错误代价不同” | 将真实误分类成本纳入训练目标，使模型优化总成本而非错误数量 |
+| 随机过采样（Random Oversampling） | “复制少数类” | 重复少数类样本以平衡数量，简单但可能对重复点过拟合 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [SMOTE: Synthetic Minority Over-sampling Technique (Chawla et al., 2002)](https://arxiv.org/abs/1106.1813)--原始的SMOTE论文,仍然是最受引用的不平衡学习论文
-- [Learning from Imbalanced Data (He & Garcia, 2009)](https://ieeexplore.ieee.org/document/5128907)综合调查包括采样,成本敏感和算法方法
-- [imbalanced-learn documentation](https://imbalanced-learn.org/stable/)-- 配备SMOTE变体,低样本策略和管道集成的Python库
-- [The Precision-Recall Plot Is More Informative than the ROC Plot (Saito & Rehmsmeier, 2015)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)-- 什么时候和为什么要偏好 PR 曲线而不是 ROC 曲线,以解决不平衡问题
+- [SMOTE：合成少数类过采样技术（Synthetic Minority Over-sampling Technique，Chawla 等，2002）](https://arxiv.org/abs/1106.1813)首先,在不平衡学习领域,最多引用的工作
+- [从不平衡数据中学习（Learning from Imbalanced Data，He 与 Garcia，2009）](https://ieeexplore.ieee.org/document/5128907)涵盖采样,成本敏感和算法方法的全面概述
+- [imbalanced-learn 文档](https://imbalanced-learn.org/stable/)提供SMOTE 变体、欠采样策略和流水线集成的Python库
+- [精确率–召回率图比 ROC 图更有信息量（The Precision-Recall Plot Is More Informative than the ROC Plot，Saito 与 Rehmsmeier，2015）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)问题中何时及为什么应优先使用 PR 曲线

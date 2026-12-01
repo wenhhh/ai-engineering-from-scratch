@@ -1,154 +1,154 @@
-# 模型评估
+# 模型评估 (模型评估)
 
-> 模型只能像你测量的方式一样好.
+> 模型是否优秀,取决于你如何衡量它.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 (Probability & Distributions, Statistics for ML), Phase 2 Lessons 1-8
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（概率与分布、机器学习统计学），阶段 2 第 1–8 课
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施K-fold和层次化K-fold交叉验证,并解释为什么对不平衡数据来说层次化是重要的
-- 从零开始计算精度,回忆,F1,AUC-ROC和回归指标 (MSE,RMSE,MAE,R-平方)
-- 解释学习曲线,以诊断模型是否存在高度偏见或高度差异性
-- 识别包括数据泄漏,误选指标和测试组污染等常见的评估错误
+- 从零实现 K 折及分层 K 折交叉验证,解释分层对不平衡数据的重要性
+- 从零计算精确率、召回率、F1、AUC-ROC,以及回归指标MSE、RMSE、MAE、R-平方
+- 解读学习曲线,诊断模型是高偏差还是高方差
+- 识别常见评估错误,包括数据泄露,标志选择错误和测试集污染
 
-## 问题
+## 问题问题问题
 
-你训练了一个模型,它可以在你的数据上获得95%的准确性.
+你训练了一个模型,在数据上获得了95%的准确率.
 
-没有什么可能. 也许没有. 如果您的数据的95%属于一个类,一个模型总是预测该类得到95%的准确性,同时完全无用的. 如果您根据您训练的数据进行评估, 95% 的数字是无意义的,因为模型只记住了答案. 如果你的数据集有时间组件,然后在分开之前随机混动,
+也许好,也许不好. 如果 95% 的数据属于同一类,总是预测该类模型就能获得 95% 的准确率,但完全没有用处. 如果在训练中使用相同的数据量进行评估,95% 的数据是无意义的,因为模型可能只是记住答案.
 
-模型评估是大多数 ML 项目错误的.错误的指标使一个坏模型看起来好.错误的分化让一个模型欺骗.错误的比较让你选择更糟糕的模型.正确的评估不是可选的.这是生产中运行的模型和真正数据看到时失败的模型之间的区别.
+模型评价是大多数机器学习项目错误的地方. 错误标志让坏模型看起来很好,错误分辨让模型作弊,错误比较让你选择更差的模型. 正确评价不是可选的:它决定模型能在生产中工作,也见真实数据就失败了.
 
-## 概念
+## 概念:概念
 
-### 训练,验证,测试
+### 训练、验证、测试(列车,验证,测试)
 
 ```mermaid
 flowchart LR
-    A[Full Dataset] --> B[Train Set 60-70%]
-    A --> C[Validation Set 15-20%]
-    A --> D[Test Set 15-20%]
-    B --> E[Fit Model]
+    A[完整数据集] --> B[训练集 60-70%]
+    A --> C[验证集 15-20%]
+    A --> D[测试集 15-20%]
+    B --> E[拟合模型]
     E --> C
-    C --> F[Tune Hyperparameters]
+    C --> F[调整超参数]
     F --> E
-    F --> G[Final Model]
+    F --> G[最终模型]
     G --> D
-    D --> H[Report Performance]
+    D --> H[报告性能]
 ```
 
-只有三个分区,三个目的:
+三种划分,三种用途:
 
-- **Training set**模型从这些数据中学习.
-- **Validation set**模型从来没有根据这些数据进行训练,但你的决定受到影响.
-- **Test set**检测结果,然后再回去改变模型,它不再是测试集,它已经成为第二个验证集.
+- **训练集（Training Set）**模型从这些数据学习,训练期间见到这些样本.
+- **验证集（Validation Set）**模型不上训练,但你的决策会受到影响.
+- **测试集（Test Set）**只有最后一次接触,用于报告最终性能. 如果看看测试性能再回去修改模型,它就不再是测试集,而是第二个测试集.
 
-测试组是您的保证,报告的性能反映了模型在真正未见的数据上表现如何.
+测试集是留出保证 (Hold-out Guarantee),确保报告的性能反映模型在真正未见的数据上的表现.
 
-### 基折叠交叉验证
+### 折交叉验证(K-Fold 交叉验证)
 
-通过小数据集,单一的火车/验证分断浪费数据并提供噪音估计.K-fold交叉验证使用所有数据用于培训和验证:
+在小数据集中,单次训练/验证分类数据浪费,并产生较大的噪音估计.
 
 ```mermaid
 flowchart TB
-    subgraph Fold1["Fold 1"]
+    subgraph Fold1["第 1 折"]
         direction LR
-        V1["Val"] --- T1a["Train"] --- T1b["Train"] --- T1c["Train"] --- T1d["Train"]
+        V1["验证"] --- T1a["训练"] --- T1b["训练"] --- T1c["训练"] --- T1d["训练"]
     end
-    subgraph Fold2["Fold 2"]
+    subgraph Fold2["第 2 折"]
         direction LR
-        T2a["Train"] --- V2["Val"] --- T2b["Train"] --- T2c["Train"] --- T2d["Train"]
+        T2a["训练"] --- V2["验证"] --- T2b["训练"] --- T2c["训练"] --- T2d["训练"]
     end
-    subgraph Fold3["Fold 3"]
+    subgraph Fold3["第 3 折"]
         direction LR
-        T3a["Train"] --- T3b["Train"] --- V3["Val"] --- T3c["Train"] --- T3d["Train"]
+        T3a["训练"] --- T3b["训练"] --- V3["验证"] --- T3c["训练"] --- T3d["训练"]
     end
-    subgraph Fold4["Fold 4"]
+    subgraph Fold4["第 4 折"]
         direction LR
-        T4a["Train"] --- T4b["Train"] --- T4c["Train"] --- V4["Val"] --- T4d["Train"]
+        T4a["训练"] --- T4b["训练"] --- T4c["训练"] --- V4["验证"] --- T4d["训练"]
     end
-    subgraph Fold5["Fold 5"]
+    subgraph Fold5["第 5 折"]
         direction LR
-        T5a["Train"] --- T5b["Train"] --- T5c["Train"] --- T5d["Train"] --- V5["Val"]
+        T5a["训练"] --- T5b["训练"] --- T5c["训练"] --- T5d["训练"] --- V5["验证"]
     end
-    Fold1 --> R["Average scores"]
+    Fold1 --> R["分数取平均"]
     Fold2 --> R
     Fold3 --> R
     Fold4 --> R
     Fold5 --> R
 ```
 
-1. 分成K等级的折叠
-2. 对于每一,将K-1列列在其余列上验证
-3. 平均K验证分数
+1. 将数据分成$K$个等大的折
+2. 为了每一折,用其他$K-1$折训练,在这一折上验证
+3. 对于$K$个验证分数取平均
 
-平均分数比任何单个分数更稳定的估计.
+$K=5$或$K=10$是标准选择. 每个数据点都适合一次验证.
 
-**Stratified K-fold**您的数据集如果是70%A类和30%B类,每个 Fold 将大致相同的比例. 这对于不平衡的数据集来说很重要,随机分区可能将所有少数样本放在一个 Fold.
+**分层 K 折（Stratified K-fold）**由于不平衡数据很重要,随机划分可能将所有少数类型的样本放在同一折.
 
-### 类别指标
+### 分类指标(分类指标)
 
-**Confusion matrix**对于二元分类:
+**混淆矩阵（Confusion Matrix）**是一切的基础.
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-根据此矩阵,其他所有指标是:
+其他指标都可由该矩阵推导:
 
-- **Accuracy**= (TP + TN) / (TP + TN + FP + FN).正确预测的部分.在类不平衡时误导.
-- **Precision**假正值是昂贵的 (例如,垃圾邮件过器标记真实电子邮件为垃圾邮件).
-- **Recall**(敏感性) =TP/ (TP+FN).我们从所有实际阳性中,我们发现了多少?
-- **F1 score**精度和回忆的和平均值. 任何一个都明显主导.
-- **AUC-ROC**接收器操作特征曲线下的区域.在各种分类门上绘制真正率与假正率.AUC = 0.5意味着随机猜测,AUC = 1.0意味着完美的分离. 门独立:它测量模型在哪个切割中如何排名正面比负面.
+- **准确率（Accuracy）**$(TP + TN) / (TP + TN + FP + FN)$△正确预测的比例,类别不平衡时会误导──
+- **精确率（Precision）**$TP / (TP + FP)$预测有多少正确的物体确实正确?适用于假正性成本高的情况,如垃圾邮件过器将正常邮件判定为垃圾邮件
+- **召回率（Recall，灵敏度 Sensitivity）**$TP / (TP + FN)$ 实际正确情况中发现了多少?适用于假阴性高成本的情况,如癌症查漏掉瘤
+- **F1 分数（F1 Score）**$2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$△精确率和召回率的调整和平均数,二者没有明确的优先级用于平衡.
+- **受试者工作特征曲线下面积（Area Under the Receiver Operating Characteristic Curve，AUC-ROC）**图:绘制各类值下真阳性率对假阳性率的曲线──AUC = 0.5 表示随机猜测,AUC = 1.0 表示完美分离──它与值无关,衡量模型将正例排在负例之前的能力,不受所选的截止值的影响──
 
-### 退缩指标
+### 回归指标(回归指标)
 
-- **MSE**平均平方错误 = 平均 y_true - y_pred) ^2). 处罚大错误方形. 敏感异常.
-- **RMSE**根平均平方错误 = 平方MSE. 与目标变量相同的单位.比MSE更容易解释.
-- **MAE**平均误差 (mean absolute error) =平均误差 (y_true - y_pred = 误差) 均为线性.比MSE更强到异常.
-- **R-squared**模型的变化分数是完美的.R^2 = 1.0. R^2 = 0.0意味着模型不比总是预测平均值更好.R^2可以是负的,如果模型比平均值差.
+- **均方误差（Mean Squared Error，MSE）**$\text{mean}((y_{\text{true}} - y_{\text{pred}})^2)$△按平方惩罚大差异,对异常值敏感.
+- **均方根误差（Root Mean Squared Error，RMSE）**$\sqrt{\text{MSE}}$△与目标变量单位相同,比MSE更容易解释.
+- **平均绝对误差（Mean Absolute Error，MAE）**$\text{mean}(\lvert y_{\text{true}} - y_{\text{pred}} \rvert)$△ 线性对待所有差异,比MSE更能抵御异常值.
+- **决定系数（R-squared）**$1 - SS_{\text{res}} / SS_{\text{tot}}$在其中$SS_{\text{res}} = \sum (y_{\text{true}} - y_{\text{pred}})^2$没有任何$SS_{\text{tot}} = \sum (y_{\text{true}} - y_{\text{mean}})^2$△表示模型解释的方差比例──$R^2 = 1.0$为了完美,$R^2 = 0.0$表示不优于始终预测平均值;若比平均值还差,$R^2$可以为负.
 
-### 学习曲线
+### 学习曲线 (学习曲线)
 
-根据培训集体规模,训练和验证分数:
+绘制训练和验证分数随着训练集大小变化的曲线:
 
-- **High bias (underfitting)**两个曲线都会接近低分数. 添加更多数据就不会有帮助. 你需要一个更复杂的模型.
-- **High variance (overfitting)**培训成绩高,但验证成绩低得多.
+- **高偏差（High Bias，欠拟合）**增加数据无用,需要更复杂的模型.
+- **高方差（High Variance，过拟合）**训练分数高,验证分数较低,差距很大.
 
-### 验证曲线
+### 验证曲线(验证曲线)
 
-根据超参数的功能的插图训练和验证分数:
+绘制训练和验证分数与某个超参数变化的曲线:
 
-- 复杂度低:两分均低 (不适合)
-- 在正确的复杂性下:两个分数都很高,
-- 高复杂性:培训分数保持高,但验证分数下降 (过度适应)
+- 复杂度低时:两个分数都低,即不合适
+- 复杂度合适时:两个分数都高且接近
+- 复杂度高时:训练分数仍然高,验证分数下降,即过拟合
 
-验证分数达到最高的最佳超参数值.
+验证分数达到峰值时对应的超参数值就是最佳值.
 
-### 评估常见错误
+### 常见评估错误 (常见评估错误)
 
-**Data leakage**测试集中的信息泄露到训练中. 举例:在分开之前将扩展器安装在整个数据集上,包括未来数据在时间序列预测中,使用从目标中衍生的功能. 总是分开先,然后进行预处理.
+**数据泄漏（Data Leakage）**测试集信息泄露到训练中.例如分类前在整个数据集上适合缩放器,在时间序列预测中包含未来数据,使用从目标中产生的特征.
 
-**Class imbalance**交易的99%是合法,1%是欺诈.一个总是预测"合法"的模型得到99%的准确性.使用精度,召回,F1,或AUC-ROC.
+**类别不平衡（Class Imbalance）**交易合法99%,1%是欺诈. 总是预测 合法的模型就有99%的准确率.
 
-**Wrong metric**您需要优化召回 (医疗诊断) 的准确性,或者优化RMSE,当数据有重异值 (使用MAE代替).
+**指标错误**医疗诊断的优化率 (或数据有严重异常值时优化RMSE,此时应使用MAE──
 
-**Not using stratified splits**随机分区可能会使验证文件中很少的少数样本,从而产生不稳定的估计.
+**不使用分层划分**随着随机分类,验证折扣可能只有极少数类型的样本,导致估计不稳定.
 
-**Testing too often**测试组的使用量:每次检查测试性能和调整,你会过度适应测试组.
+**测试过于频繁**根据测试性能的调整,都在向测试集过拟合.
 
 ```figure
 precision-recall-threshold
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1: 列车/验证/测试分区
+### 第1步:训练/验证/测试划分(火车/验证/测试分)
 
 ```python
 import random
@@ -178,7 +178,7 @@ def train_val_test_split(X, y, train_ratio=0.6, val_ratio=0.2, seed=42):
     return X_train, y_train, X_val, y_val, X_test, y_test
 ```
 
-### 步骤2:K-fold和层次的K-fold 交叉验证
+### 第2步:K折与分层K折交叉验证(K折和层次的K折交叉验证)
 
 ```python
 def kfold_split(n, k=5, seed=42):
@@ -252,7 +252,7 @@ def cross_validate(X, y, model_fn, k=5, metric_fn=None, stratified=False):
     return scores
 ```
 
-### 步骤3:混矩阵和分类指标
+### 第3步:混矩阵与分类指标 (混矩阵和分类指标)
 
 ```python
 def confusion_matrix(y_true, y_pred):
@@ -323,7 +323,7 @@ def auc_roc(y_true, y_scores):
     return area
 ```
 
-### 步骤4:退缩指标
+### 第4步:回归指标 (回归指标)
 
 ```python
 def mse(y_true, y_pred):
@@ -349,7 +349,7 @@ def r_squared(y_true, y_pred):
     return 1.0 - ss_res / ss_tot
 ```
 
-### 步骤5:学习曲线
+### 第五步:学习曲线 (学习曲线)
 
 ```python
 def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, seed=42):
@@ -388,7 +388,7 @@ def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, s
     return train_sizes, train_scores, val_scores
 ```
 
-### 步骤 6: 简单的测试分类器,加上完整的演示
+### 第6步:用于测试的简单分类器及完整演示(一个简单的测试分类器,加上完整的演示)
 
 ```python
 class SimpleLogistic:
@@ -629,9 +629,9 @@ if __name__ == "__main__":
     print(f"  (|t| > 2.78 for significance at p<0.05 with df=4)")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-通过 scikit-learn,评估是工作流程中内置的:
+通过简单学习,可以评估融入工作流:
 
 ```python
 from sklearn.model_selection import cross_val_score, StratifiedKFold, learning_curve
@@ -645,35 +645,35 @@ model = LogisticRegression()
 scores = cross_val_score(model, X, y, cv=StratifiedKFold(5), scoring="f1")
 ```
 
-从零开始的版本显示了交叉验证的作用 (没有魔法,只是前循环和指数跟踪),每个指标是如何计算的 (仅计算TP/FP/TN/FN),以及为什么层次化是重要的 (保留每个折叠中的类比).图书馆版本增加了平行性,更多的得分选项和与管道的集成.
+从零实现的版本准确展示交叉验证在做什么(没有魔法,只有为循环和索引跟踪) 、各指标如何计算(统计TP/FP/TN/FN),以及分层为什么重要(保持各折类比例) ⋅库版本增加并行计算、更多评分选项和流水线集成──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-evaluation.md`- 对于分类和回归模型的评估战略的技能
+本课产出:
+- `outputs/skill-evaluation.md`涵盖分类与归归模型评估策略的技能
 
-## 运动
+## 练习(练习)
 
-1. 执行精度回忆曲线:图形精度与不同门的回忆.计算平均精度 (PR曲线下的区域).在不平衡的数据集上将PR曲线与ROC曲线进行比较,并解释每一个曲线在何时更有信息性.
-2. 建立一个嵌入式交叉验证循环:外部循环评估模型性能,内部循环调整超参数. 使用它来公平地比较两个模型,而不会泄露验证数据到评估中.
-3. 执行模型比较的变量测试:混动标签,重训,测量性能.重复100次构建零分布.计算观察模型性能的p值与这种分布.
+1. 实现精确率召回率曲线(Precision-Retall Curve,PR):绘制不同值下精确率与召回率的关系,计算平均精确率(平均精确率,即PR 曲线下面积) ⋅在不平衡数据集上比较PR 和ROC 曲线,解释各自何时有更多信息量──
+2. 构建嵌套交叉验证(嵌套跨验证) 循环:外层评估模型性能,内层调整超参数――使用它公平比较两个模型,不让验证数据信息泄露到评估中――
+3. 实现用于模型比较的置换检验 (Permutation Test):打乱标签、重新训练并测量性能──重复 100次构建零假设分布 ((零分布),根据此计算实际模型性能的p 值──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Memorizing the training data" | The model captures noise in the training data, performing well on training but poorly on unseen data |
-| Cross-validation | "Testing on different subsets" | Systematically rotating which portion of data is used for validation, averaging results across all rotations |
-| Precision | "How many predicted positives are correct" | TP / (TP + FP): the fraction of positive predictions that are actually positive |
-| Recall | "How many actual positives we found" | TP / (TP + FN): the fraction of actual positives that were correctly identified |
-| AUC-ROC | "How well the model separates classes" | The area under the curve of true positive rate vs false positive rate across all thresholds, from 0.5 (random) to 1.0 (perfect) |
-| R-squared | "How much variance is explained" | 1 - (sum of squared residuals / total sum of squares): the fraction of target variance captured by the model |
-| Data leakage | "The model cheated" | Using information during training that would not be available at prediction time, leading to optimistic evaluation |
-| Learning curve | "How performance changes with more data" | A plot of training and validation scores vs training set size, revealing underfitting or overfitting |
-| Stratified split | "Keeping class ratios balanced" | Splitting data so each subset has the same proportion of each class as the full dataset |
+| 过拟合（Overfitting） | “记住训练数据” | 模型捕捉训练数据中的噪声，在训练数据上好，在未见数据上差 |
+| 交叉验证（Cross-validation） | “在不同子集上测试” | 系统轮换用于验证的数据部分，对所有轮换结果取平均 |
+| 精确率（Precision） | “预测正例中有多少正确” | $TP / (TP + FP)$：预测正例中实际为正的比例 |
+| 召回率（Recall） | “找到了多少实际正例” | $TP / (TP + FN)$：实际正例中被正确识别的比例 |
+| AUC-ROC | “模型区分类别的能力” | 所有阈值下真阳性率对假阳性率曲线的面积，从 0.5（随机）到 1.0（完美） |
+| 决定系数（R-squared） | “解释了多少方差” | $1 - (\text{sum of squared residuals} / \text{total sum of squares})$：模型捕捉的目标方差比例 |
+| 数据泄漏（Data Leakage） | “模型作弊了” | 训练时使用预测时不可获得的信息，导致评估乐观 |
+| 学习曲线（Learning Curve） | “数据增多时性能如何变化” | 训练、验证分数相对于训练集大小的图，揭示欠拟合或过拟合 |
+| 分层划分（Stratified Split） | “保持类别比例平衡” | 划分数据，使每个子集的各类别比例与完整数据集相同 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [scikit-learn Model Selection Guide](https://scikit-learn.org/stable/model_selection.html)- 综合参考跨验证,指标和超参数调整
-- [Beyond Accuracy: Precision and Recall (Google ML Crash Course)](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)- 通过互动示例进行清晰的解释
-- [A Survey of Cross-Validation Procedures (Arlot & Celisse, 2010)](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)- 严格处理不同简历策略的有效性以及为什么
+- [scikit-learn 模型选择指南（Model Selection Guide）](https://scikit-learn.org/stable/model_selection.html)交叉验证、指标及超参数调优的完整参考
+- [准确率之外：精确率与召回率（Beyond Accuracy: Precision and Recall，Google ML Crash Course）](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)结合交互示例的清楚解释
+- [交叉验证过程综述（A Survey of Cross-Validation Procedures，Arlot 与 Celisse，2010）](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)严谨讨论不同交叉验证策略何时有效以及原因

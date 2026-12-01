@@ -1,77 +1,75 @@
-# 决策树木和随机森林
+# 决策树与随机森林 (决策树和随机森林)
 
-> 决策树只是一个流程图,但森林是 ML 中最强大的工具之一.
+> 决策树就是一张流程图,但由它们组成的森林,是机器学习中最强大的工具之一.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1 (Lessons 09 Information Theory, 06 Probability)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 09 课信息论，第 06 课概率）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现基尼杂质,缩和信息获取计算,以找到最佳的决策树分区
-- 建立一个从零开始的决策树分类器,使用切割前控制 (最大深度,最小样本)
-- 使用启动线抽样和特征随机化构建随机森林,并解释为什么它减少差异性
-- 比较MDI特征的重要性与变量重要性,并确定MDI偏见何时
+- 实现基尼不纯度 (基尼不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度)  (基因不纯度) )  (基因不纯度) )  (基因不纯度) )  (基因不纯度) )  (基因不纯度) )  (基因因因因因不纯度)  (基因) )  () ) )  () )
+- 从零构建带有预剪枝 (Pre-cutting) 控制 (最大深度,最小样本数) 的决策树分类器.
+- 使用自助采样 (Bootstrap Sampling) 和特征随机化 (Feature Randomization) 构建随机森林,并解释为何能降低方差――
+- 比较平均不纯度下降 (平均不纯度下降,MDI) 特征重要性与排列重要性
 
-## 问题
+## 问题问题问题
 
-您有表格数据.行列是样本,列是特征,您想预测的目标列.您可以将神经网络扔进它.但对于表格数据,基于树的模型 (决策树,随机森林,梯度增强树) 始终超过深度学习.结构数据上的Kaggle竞赛由XGBoost和LightGBM主导,而不是转换器.
+你有一个表格数据:行是样本,列是特征,其中一个是你想预测的目标.你可以直接使用神经网络.但是对于表格数据,树模型 (决策树,随机森林,梯度升级树) 的表现一直优于深度学习.
 
-为什么?树木处理混合特征类型 (数量和类型) 没有预处理.它们处理无线性关系,没有特征工程.它们可以解释:你可以看树木并看到为什么确切地做出预测.随机森林,平均有很多树木,非常耐适合中等规模的数据集.
+为什么?树无需预处理就能处理混合特征类型,无需特征工程,无需特征工程) 特性工程) 能处理非线性关系.它们具有可解释性:查看树就能明确知道为什么会做出某种预测.
 
-通过使用复发分离,这个课程从零开始构建决策树,然后在顶部构建一个随机的森林.你将实现分离标准 (基尼杂质,透,获取信息) 背后的数学,并了解为什么一个弱的学习者集团成为一个强大的.
+本课程使用递归划分从零构建决策树,再以此构建随机森林――你将实现划分准则背后的数学计算 (基尼不纯度、、信息增益),并理解为什么弱学习器 (弱学习器) 的集成 (组合) 可以成为强学习器――
 
-## 概念
+## 概念:概念
 
-### 决策树的作用
+### 决策树做什么?
 
-决策树通过问答答/否问题进行序列,将特征空间分为矩形区域.
+决策树通过提出一连串非问题,把特征空间 (特征空间) 分为矩形区域.
 
 ```mermaid
 graph TD
-    A["Age < 30?"] -->|Yes| B["Income > 50k?"]
-    A -->|No| C["Credit Score > 700?"]
-    B -->|Yes| D["Approve"]
-    B -->|No| E["Deny"]
-    C -->|Yes| F["Approve"]
-    C -->|No| G["Deny"]
+    A["年龄 < 30？"] -->|是| B["收入 > 50k？"]
+    A -->|否| C["信用评分 > 700？"]
+    B -->|是| D["批准"]
+    B -->|否| E["拒绝"]
+    C -->|是| F["批准"]
+    C -->|否| G["拒绝"]
 ```
 
-每个内部节点都会测试一个特征,对一个门进行测试. 每个叶节点都会做一个预测.
+每个内部节点都将与值比较一个特征,每个叶节点都会给出一个预测.
 
-树由顶部下构建,在每个节点上选择最好分离数据的特征和门. "最好"是通过分类标准定义的.
+树自顶向下构建,在每个节点选择最能区分数据的特征和值.
 
-### 分类标准:测量杂质
+### 划分准则:衡量不纯度(分离标准:测量杂质)
 
-我们想把它们分为尽可能"纯净"的子节点,这意味着每个子都包含一个类.
+每个节点都有一个样本组. 我们希望把它们分为,得到的子节点尽可能纯净,即每个子节点主要包含一个类.
 
-**Gini impurity**测量随机选择的样本如果根据该节点的类分布标记,将被错误分类的概率.
+**基尼不纯度（Gini Impurity）**测量:如果按该节点的类别分布为随机选择的样本标签,该样本将被误分类的概率.
 
-```
-Gini(S) = 1 - sum(p_k^2)
-
-where p_k is the proportion of class k in set S.
+```math
+\text{Gini}(S) = 1 - \sum_k p_k^2 \quad \text{where } p_k \text{ is the proportion of class } k \text{ in set } S.
 ```
 
-对于一个纯节点 (所有一个类),吉尼=0.对于一个50/50类的二进制分区,吉尼=0.5.较低更好.
+对于纯节点 (全部属于一个类别),Gini = 0──对于各类占50/50的二分类分分,Gini = 0.5──越低越好────
 
 ```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Gini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
 ```
 
-**Entropy**测量节点中的信息内容 (混乱).
+**熵（Entropy）**衡量节点中的信息量 (乱程度) 阶段 1 第09课介绍过这个概念.
+
+```math
+\text{Entropy}(S) = -\sum_k p_k \log_2(p_k)
+```
+
+对于纯节点,气 = 0──对于类别占50/50的二分类分分,气 = 1.0──越低越好──
 
 ```
-Entropy(S) = -sum(p_k * log2(p_k))
-```
-
-对于纯节点,进化值=0.对于50/50的二进制分区,进化值=1.0.较低更好.
-
-```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = -(0.6 * -0.737 + 0.4 * -1.322)
@@ -79,125 +77,125 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = 0.971 bits
 ```
 
-**Information gain**分后的杂质 (化或基尼) 减少.
+**信息增益（Information Gain）**分后不纯度 (或基尼不纯度) 的下降量
 
-```
-IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurity(S_right))
-
-where the weights are the proportions of samples in each child.
-```
-
-它们的目标是: 尝试每一个功能和每一个可能的门.
-
-### 分裂的方法
-
-对于一个数据集,在当前节点上具有 n 个特征和 m 样本:
-
-1. 对于每个特征 j (j = 1 到 n):
-   - 按特征排序样本
-   - 试试连续不同的值之间的每个中点作为门
-   - 计算每个门的信息收益
-2. 选择具有最高信息获取的特征和门
-3. 按左 (特征 <=门) 和右 (特征 >门) 分开数据
-4. 每个孩子的重复
-
-利的方法不能保证全球最佳树.找到最佳树很难.
-
-### 停止条件
-
-树木在不停的条件下生长,直到每一张叶子都清纯 (每叶一样子). 这可以完美地记住训练数据,并将其普遍化得非常糟糕.
-
-**Pre-pruning**在树完全长大之前,停止:
-- 树木达到设定的深度时停止分开
-- 每叶的最小样本:如果节点的样本数小于k,则停止
-- 最低信息获取:如果最好的分离改善不度,则停止
-- 最多叶节:限制叶子总数
-
-**Post-pruning**树长满,然后剪下去.
-- 成本复杂性剪裁 (使用于剪刀学习):增加与叶子数量的比例的罚款.增加罚款以获得较小的树木
-- 减少错误剪裁:如果验证错误不增加,则删除子树
-
-切割前更简单,更快.切割后通常会产生更好的树木,因为它不会提前阻止可能导致更有用的切割的裂.
-
-### 归归的决策树
-
-对于回归,叶子预测是该叶子中目标值的平均值. 分裂标准也会改变:
-
-**Variance reduction**取代信息获取:
-
-```
-VR(S, feature, threshold) = Var(S) - weighted_avg(Var(S_left), Var(S_right))
+```math
+\begin{aligned}
+& IG(S, \text{feature}, \text{threshold}) = \text{Impurity}(S) - \text{weighted\_avg}(\text{Impurity}(S_{\text{left}}), \text{Impurity}(S_{\text{right}})) \\[4pt]
+& \text{where the weights are the proportions of samples in each child.}
+\end{aligned}
 ```
 
-选择最少变量的分区.树将输入空间分为区域,并预测每个区域的常数 (平均值).
+每节点采用贪心算法:尝试每个特征和每个可能的值,选择使信息增益最大的值组合.
 
-### 随机森林:集团的力量
+### 划分如何进行(分离如何工作)
 
-单个决策树具有很大的差异性.数据中的小变化可以产生完全不同的树木.随机森林通过平均计算许多树木来解决这一问题.
+对于当前节点中具有$n$个特征$m$个样本的数据集:
+
+1. 对于每一个特征$j$($j = 1$到了$n$):
+   - 按特征$j$对于样本排序
+   - 将相邻的不同取值之间的每个中点作为候选值
+   - 计算每一个价值的信息增益
+2. 选择信息增长最高的特征和价值
+3. 将数据分为左侧 (特征 <=门) 和右侧 (特征 >门)
+4. 对每个节点递归执行
+
+这种贪心方法不保证得到全局最好的树.寻找最好的树是 NP 难的问题,但贪心分分在实践中效果很好.
+
+### 停止条件(停止条件)
+
+没有停止条件,树会不断生长,直到每个叶节都是纯净的,或没有分分能够分开其中的样本,往往会细化到每个叶节一个样本.
+
+**预剪枝（Pre-pruning）**在树完全长成之前停止生长:
+- 最强深度:树达到设定深度时停止划分
+- 每个叶节点的最小样本数:节点样本数量少于 $k$个时停止
+- 最小信息增益:最佳分分带来的不纯度改善小于值时停止
+- 最大叶节点数:限制叶节点总数
+
+**后剪枝（Post-pruning）**先让树完全长成,再进行修剪:
+- 代价复杂度剪枝;;成本复杂性剪裁,小学学习使用方法):加与叶节点数量成正比的惩罚──增加的惩罚可得到更小的树
+- 错误率降低剪枝:如果移除某个小树不会增加验证错误,就将其移除
+
+预剪枝更简单,更快.后剪枝通常可以得到更好的树,因为它不会过早停止那些可能引发后有效的划分.
+
+### 用于归归的决策树 (决定树归归)
+
+对于回归 (回归),叶节点的预测是该叶节内目标值的平均值.
+
+用**方差减少量（Variance Reduction）**替代信息增益:
+
+```math
+VR(S, \text{feature}, \text{threshold}) = \text{Var}(S) - \text{weighted\_avg}(\text{Var}(S_{\text{left}}), \text{Var}(S_{\text{right}}))
+```
+
+选择使方差降低最多的划分――树将输入空间划分成多个区域,并预测每个区域一个常数 (平均值) .
+
+### 随机森林:集成的力量(随机森林:集团的力量)
+
+单棵决策树具有高方差. 数据的微小变化就可能产生完全不同的树.随着森林通过多棵树平均来解决这个问题.
 
 ```mermaid
 graph TD
-    D["Training Data"] --> B1["Bootstrap Sample 1"]
-    D --> B2["Bootstrap Sample 2"]
-    D --> B3["Bootstrap Sample 3"]
-    D --> BN["Bootstrap Sample N"]
-    B1 --> T1["Tree 1<br>(random feature subset)"]
-    B2 --> T2["Tree 2<br>(random feature subset)"]
-    B3 --> T3["Tree 3<br>(random feature subset)"]
-    BN --> TN["Tree N<br>(random feature subset)"]
-    T1 --> V["Aggregate Predictions<br>(majority vote or average)"]
+    D["训练数据"] --> B1["自助样本 1"]
+    D --> B2["自助样本 2"]
+    D --> B3["自助样本 3"]
+    D --> BN["自助样本 N"]
+    B1 --> T1["树 1<br>（随机特征子集）"]
+    B2 --> T2["树 2<br>（随机特征子集）"]
+    B3 --> T3["树 3<br>（随机特征子集）"]
+    BN --> TN["树 N<br>（随机特征子集）"]
+    T1 --> V["汇总预测<br>（多数投票或平均）"]
     T2 --> V
     T3 --> V
     TN --> V
 ```
 
-两种随机性来源使树木多样化:
+两种随机来源使树木多样性:
 
-**Bagging (bootstrap aggregating):**每棵树都采用一个引导链样本,一个随机样本,从训练数据中取代.大约63%的原始样本出现在每个引导链中 (其余的样本是可以用于验证的包装样本).
+**自助聚合（Bootstrap Aggregating，Bagging）：**每棵树都在一个自助样本上训练,即从训练数据中放回随机抽取的样本.
 
-**Feature randomization:**在每一个分区时,只考虑一个随机的特征子集.用于分类,默认是 sqrt(n_特征).对于回归,n_特征/3. 这阻止所有树木在同一主导特征上分区.
+**特征随机化（Feature Randomization）：**每个分类只考虑随机选择的特征集. 分类时默认数量是$\sqrt{n_{\text{features}}}$返回时是$n_{\text{features}}/3$                                                                                                                                                                                                                                                              
 
-基本的见解:平均数量多个不合并的树木可以减少差异性,而不会增加偏见.
+关键认识是:对多棵相关树的平均取量,可以减少方差而不会增加偏差.
 
-### 功能重要性
+### 特征重要性 (特征重要性)
 
-随机森林自然提供特征重要性分数.
+随机森林天然可以提供特征的重要性分数.
 
-**Mean Decrease in Impurity (MDI):**对于每个特征,总结所有树木和使用该特征的所有节点的污染总减少.在早期的分离中产生更大的污染减少的特征更重要.
+**平均不纯度下降（Mean Decrease in Impurity，MDI）：**对于每个特征,将在所有树中使用该特征的所有节点,加上带来的不纯度下降量. 在早期的分类中,产生更大的不纯度下降特征更重要.
 
+```math
+\text{importance}(\text{feature}_j) = \sum_{\text{nodes where feature}_j \text{ is used}} \frac{n_{\text{samples at node}}}{n_{\text{total samples}}} \cdot \text{impurity\_decrease}
 ```
-importance(feature_j) = sum over all nodes where feature_j is used:
-    (n_samples_at_node / n_total_samples) * impurity_decrease
-```
 
-这种方法是快速的 (训练期间计算),但偏向于高卡丁度的特征和功能,有很多可能的分区点.
+这种方法很快 (在训练中计算),但偏向高基数 (高cardinality) 特性和具有大量候选分点的特征.
 
-**Permutation importance**换个方式:将一个特征的值混为一谈,测量模型的精度有多下降.
+替代方法是**排列重要性（Permutation Importance）**测量模型准确率下降多少.
 
-### 当树木击败神经网络时
+### 树何时胜过神经网络 (当树木击败神经网络时)
 
-树木和森林在表格数据上占据了神经网络的主导地位.
+在表格数据上,树和森林优于神经网络,原因有几个:
 
-| Factor | Trees | Neural networks |
+| 因素 | 树 | 神经网络 |
 |--------|-------|----------------|
-| Mixed types (numeric + categorical) | Native support | Need encoding |
-| Small datasets (< 10k rows) | Work well | Overfit |
-| Feature interactions | Found by splitting | Need architecture design |
-| Interpretability | Full transparency | Black box |
-| Training time | Minutes | Hours |
-| Hyperparameter sensitivity | Low | High |
+| 混合类型（数值型 + 类别型） | 原生支持 | 需要编码 |
+| 小数据集（< 10k 行） | 效果好 | 过拟合 |
+| 特征交互 | 通过划分发现 | 需要架构设计 |
+| 可解释性 | 完全透明 | 黑箱 |
+| 训练时间 | 分钟级 | 小时级 |
+| 超参数（Hyperparameter）敏感性 | 低 | 高 |
 
-网络在数据具有空间或序列结构 (图像,文本,音频) 时获胜.
+当数据具有空间或序列结构时,神经网络占优点.
 
 ```figure
 decision-tree-depth
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:基尼杂质和缩
+### 第1步:基尼不纯度与(第1步:基尼杂质和化)
 
-建立两个分离标准从零开始,并验证他们同意哪些分离是好的.
+从零实现这两种分类原则,并验证它们对哪些分类更好地判断一致.
 
 ```python
 import math
@@ -223,9 +221,9 @@ def entropy(labels):
     )
 ```
 
-### 步骤 2: 找到最好的分区
+### 第2步:寻找最佳划分(步骤2:找到最好的分数)
 
-试试每一个特征和门,返回最多信息的门.
+尝试每一个特征和每一个值,回报信息增长最高的组合.
 
 ```python
 def information_gain(parent_labels, left_labels, right_labels, criterion="gini"):
@@ -243,9 +241,9 @@ def information_gain(parent_labels, left_labels, right_labels, criterion="gini")
     return parent_impurity - child_impurity
 ```
 
-### 步骤3:建立决策树类
+### 第3步:构建决策 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类 类
 
-复发分区,预测,以及特征重点跟踪. `_build`树的核心:它停止当一个节点是纯洁的或达到切割前的限制,否则它采取最好的分开,重复到两个孩子.
+实现递归划分,预测和特征的重要性跟踪.`_build`是树的核心:当节点纯净或达到预剪枝限制时停止;否则选择最佳分分,并返回处理两个子节点.
 
 ```python
 import random
@@ -371,9 +369,9 @@ class DecisionTree:
         return self._predict_one(x, node["right"])
 ```
 
-### 步骤4: 建立一个随机森林课程
+### 第4步:构建随机森林类 (步骤4:构建随机森林类)
 
-启动抽样,随机定位,以及多数投票.
+实现自助采样,特征随机化和多数投票.
 
 ```python
 class RandomForest:
@@ -414,11 +412,11 @@ class RandomForest:
         return predictions
 ```
 
-看到`code/trees.py`对于所有辅助方法的全面实施.
+包含所有辅助方法的完整实现`code/trees.py`,我知道.`code/trees.ts`是包含同一个函数和演示的TypeScript移植版,可使用`npx tsx code/trees.ts`运行.
 
-## 用它
+## 实际应用 (使用它)
 
-通过学习,训练一个随机的森林是三个线条:
+用小小的学习,训练随机森林只需三行:
 
 ```python
 from sklearn.ensemble import RandomForestClassifier
@@ -434,44 +432,44 @@ print(f"Accuracy: {rf.score(X_test, y_test):.4f}")
 print(f"Feature importances: {rf.feature_importances_}")
 ```
 
-实际上,梯度增强的树木 (XGBoost, LightGBM, CatBoost) 通常比随机树木强得多,因为它们连续构建树木,每个树都纠正了前一个的错误.
+实践中,梯度提升树 (如XGBoost、LightGBM、CatBoost) 通常比随机森林更强,因为它们按顺序构建树,每个树都纠正之前各树的错误.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-tree-interpreter.md`-- 一个提示,可以解释决策树分类的企业利益相关者. 给它提供训练有素的树结构 (深度,特征,分区门,准确性) 并将模型转化为简单的语言规则,排名特征的重要性,标志过度填充或泄漏,并建议下一步步骤. 随时使用它,你需要向一个不读代码的人解释树基模型.
+本课产出发 `outputs/prompt-tree-interpreter.md`为了提供训练有素的树结构,它将模型转化为通俗规则,排列特征的重要性,标记过适合或泄漏,并建议下一步行动.
 
-## 运动
+## 练习(练习)
 
-1. 训练一个单个决策树在3类的2D数据集上.手动追踪分区和绘制矩形决策边界.在max_depth=2 vsmax_depth=10上比较边界.
+1. 在包含3类的二维数据集上训练一个决策树.
 
-2. 实现回归树的变量减小分化.生成y = sin(x) +噪音为200点,并将回归树匹配. 绘制树的零件定位预测与真曲线相比.
+2. 为归树实现基于方差减少数量的分分.$y = \sin(x) + \text{noise}$图画树的分段常数预测,与真实的曲线相比.
 
-3. 构建一个随机森林,包括1,5,10,50和200棵树. 测试地图训练精度和测试精度与树数.观察测试精度高原但不会减少 (森林抵抗过度适应).
+3. 分别构建包含1、5、10、50、200棵树的随机森林──绘画训练准确率和测试准确率随着树数量的变化曲线──观察测试准确率趋于平稳而不会下降的现象──森林能抵抗过适应)──
 
-4. 根据5个不同的数据集进行基尼杂质与化比较.测量准确性和树深度.在大多数情况下,它们产生几乎相同的结果.解释原因.
+4. 在五个不同的数据集中,与基尼不纯度相比较与作为分类准则的效果.
 
-5. 实现变量重要性.在数据集中,一个特征是随机噪音,但具有高的特点.MDI将高分别的噪音特征.变量重要性不会.
+5. 实现排列的重要性. 在一个特征为高基数随机噪音的数据集中,将其与MDI的重要性进行比较.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Decision tree | "A flowchart for predictions" | A model that partitions feature space into rectangular regions by learning a sequence of if/else splits |
-| Gini impurity | "How mixed the node is" | Probability of misclassifying a random sample at a node. 0 = pure, 0.5 = maximum impurity for binary |
-| Entropy | "The disorder in a node" | Information content at a node. 0 = pure, 1.0 = maximum uncertainty for binary. From information theory |
-| Information gain | "How good a split is" | Reduction in impurity after a split. The greedy criterion for choosing splits |
-| Pre-pruning | "Stop the tree early" | Stopping tree growth early by setting max depth, min samples, or min gain thresholds |
-| Post-pruning | "Trim the tree after" | Growing the full tree, then removing subtrees that do not improve validation performance |
-| Bagging | "Train on random subsets" | Bootstrap aggregating. Train each model on a different random sample with replacement |
-| Random forest | "A bunch of trees" | Ensemble of decision trees, each trained on a bootstrap sample with random feature subsets at each split |
-| Feature importance (MDI) | "Which features matter" | Total impurity decrease contributed by each feature, summed across all trees and nodes |
-| Permutation importance | "Shuffle and check" | Accuracy drop when a feature's values are randomly shuffled. More reliable than MDI for noisy features |
-| Variance reduction | "The regression version of info gain" | The regression tree analogue of information gain. Picks the split that reduces target variance the most |
-| Bootstrap sample | "Random sample with repeats" | A random sample drawn with replacement from the original dataset. Same size, but with duplicates |
+| 决策树（Decision Tree） | “用于预测的流程图” | 通过学习一系列 if/else 划分，将特征空间分成矩形区域的模型 |
+| 基尼不纯度（Gini Impurity） | “节点有多混杂” | 在节点处将随机样本误分类的概率。0 = 纯净，0.5 = 二分类的最大不纯度 |
+| 熵（Entropy） | “节点中的混乱程度” | 节点的信息量。0 = 纯净，1.0 = 二分类的最大不确定性。源自信息论 |
+| 信息增益（Information Gain） | “划分有多好” | 划分后不纯度的下降量，是选择划分的贪心准则 |
+| 预剪枝（Pre-pruning） | “提前停止树生长” | 设置最大深度、最小样本数或最小增益阈值，让树提前停止生长 |
+| 后剪枝（Post-pruning） | “长完再修剪” | 先让树完全长成，再移除不能改善验证表现的子树 |
+| 自助聚合（Bootstrap Aggregating，Bagging） | “在随机子集上训练” | 每个模型在不同的有放回随机样本上训练 |
+| 随机森林（Random Forest） | “一堆树” | 决策树的集成，每棵树在自助样本上训练，每次划分使用随机特征子集 |
+| 特征重要性（Mean Decrease in Impurity，MDI） | “哪些特征重要” | 每个特征贡献的不纯度下降总量，在所有树和节点上求和 |
+| 排列重要性（Permutation Importance） | “打乱后检查” | 随机打乱特征值后准确率的下降量。对于噪声特征，比 MDI 更可靠 |
+| 方差减少量（Variance Reduction） | “回归版信息增益” | 回归树中与信息增益对应的量。选择使目标方差下降最多的划分 |
+| 自助样本（Bootstrap Sample） | “有重复的随机样本” | 从原始数据集中有放回抽取的随机样本。大小相同，但包含重复项 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Breiman: Random Forests (2001)](https://link.springer.com/article/10.1023/A:1010933404324)- 原始的随机森林纸
-- [Grinsztajn et al.: Why do tree-based models still outperform deep learning on tabular data? (2022)](https://arxiv.org/abs/2207.08815)- 树木与神经网络的严格比较
-- [scikit-learn Decision Trees documentation](https://scikit-learn.org/stable/modules/tree.html)- 实用指南,可用可视化工具
-- [XGBoost: A Scalable Tree Boosting System (Chen & Guestrin, 2016)](https://arxiv.org/abs/1603.02754)- 升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升升
+- [Breiman：随机森林（Random Forests，2001）](https://link.springer.com/article/10.1023/A:1010933404324)- 随机森林的原始论文
+- [Grinsztajn 等：为什么树模型在表格数据上仍然优于深度学习？（2022）](https://arxiv.org/abs/2207.08815)- 严格对树与神经网络进行比较
+- [scikit-learn 决策树文档](https://scikit-learn.org/stable/modules/tree.html)- 包含可视化工具的实用指南
+- [XGBoost：可扩展的树提升系统（Chen 与 Guestrin，2016）](https://arxiv.org/abs/1603.02754)- 主导 曲的梯度提升论文

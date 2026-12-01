@@ -1,159 +1,165 @@
-# 线性回归
+# 线性回归 (线性回归)
 
-> 线性回归通过数据绘制出最好的直线.
+> 线性归归为数据拟合最合适的直线,是机器学习 (机器学习) 的好世界──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 取代平均二次错误的梯度下降更新规则,从零开始实现线性回归
-- 计算复杂性和使用时间的比较
-- 建立一个多个线性回归模型,并将学习的权重解释
-- 解释如何通过惩罚大重量来防止Ridge回归 (L2规律化)
+- 推导平均差异的梯度下降更新规则,并从零实现线性回归
+- 与正规方程相比,梯度下降和各自的适用场景的计算复杂性
+- 构建采用标准化的多线性归归归模型,并解释学到的权重
+- 解释回归(Ridge Regression) 的L2 正则化如何通过惩罚大权重防止过拟合
 
-## 问题
+## 问题问题问题
 
-你有数据:房子尺寸和售价.你想预测一个新房子的价格,考虑到它的尺寸.你可以在散布地图上看它,但你需要一个公式.你需要一个最适合数据的线条,这样你可以插入任何尺寸,得到价格预测.
+你有一个套房面积和售价数据,希望根据新房面积预测价格. 你可以在散点图上预测,但实际上需要一个公式:找到最合适的数据直线,代入任何面积就能得到价格预测.
 
-线性回归给你这个线条.更重要的是,它引入了整个ML训练循环:定义模型,定义成本函数,优化参数.每个ML算法都遵循这个模式.
+线性归还可以给出这个直线. 更重要的是,它引发了完整的机器学习训练循环:定义模型"",定义代价函数"",优化参数".每个机器学习算法都遵循这个模式.
 
-线性回归在生产系统中用于需求预测,A/B测试分析,金融建模以及每个回归任务的基线.
+它不仅适用于简单的问题.生产系统使用线性归归进行需求预测,A/B测试分析和金融建模,它也是各类归归任务的基线.
 
-## 概念
+## 概念:概念
 
-### 榜样
+### 模型(模型)
 
-线性回归假设输入 (x) 和输出 (y) 之间有线性关系:
+线性回归假设输入($x$) 与输出$y$) 之间存在性关系:
 
-```
+```math
 y = wx + b
 ```
 
-- `w`(重量/倾斜):当x增加1时,y 变化量是多少
-- `b`(偏差/截图):当x = 0时,y的值
+- `w`子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/子/$x$增加 1 时$y$的变量
+- `b`(偏置/截距,偏/截截):$x = 0$时 时间$y$的值
 
-对于多个输入 (特征),这扩展到:
+对于多个输入 (特征,功能),可以扩展为:
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
-```
-
-或是向量形式:`y = w^T * x + b`
-
-目标:在所有训练示例中找到w和b的值,使预测的y尽可能接近实际y.
-
-### 成本函数 (平均平方错误)
-
-如何测量"尽可能接近"?你需要一个单一的数字来捕捉你的预测是多么错误.最常见的选择是平均平方错误 (MSE):
-
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-为什么是二次?两个原因.第一,它惩罚大错误比小错误 (一个错误10是100倍比一个错误10x).第二,二次函数在任何地方都是平滑的,可区分的,这使得优化更容易.
+或写成向量形式:$y = w^T x + b$
 
-成本函数创造了一个表面.对于单重量w和偏差b,MSE表面看起来像一个碗 (一个凸的抛物线).碗底是MSE最小化的.训练意味着找到底部.
+目标是找到$w$和 $b$让所有训练样本的预测$y$尽可能接近实际$y$,我知道.
 
-### 渐进的下降
+### 代价函数:均方误差(成本函数:平均平方错误)
 
-渐进下降,通过下坡步骤找到碗底部.
+如何衡量尽可能接近?需要使用一个数概括预测错误了多少──最常用的是均方误差 (平均平方错误,MSE):
+
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
+```
+
+为什么取平方?有两个原因.首先,它对大错误的惩罚更重:错误10的惩罚是错误1的100倍,而不是10倍.
+
+代价函数形成一个曲面――对单个权重$w$和偏置$b$面像一个碗,凸抛物面,凸抛物面) 面下面就是面下面,训练就是寻找这个碗下面.
+
+### 梯度下降 (升级下降)
+
+梯度下降通过逐步下坡寻找碗底.
 
 ```mermaid
 flowchart TD
-    A[Initialize w and b randomly] --> B[Compute predictions: y_hat = wx + b]
-    B --> C[Compute cost: MSE]
-    C --> D[Compute gradients: dMSE/dw, dMSE/db]
-    D --> E[Update parameters]
-    E --> F{Cost low enough?}
-    F -->|No| B
-    F -->|Yes| G[Done: optimal w and b found]
+    A[随机初始化 w 和 b] --> B[计算预测值：y_hat = wx + b]
+    B --> C[计算代价：MSE]
+    C --> D[计算梯度：dMSE/dw, dMSE/db]
+    D --> E[更新参数]
+    E --> F{代价足够低了吗？}
+    F -->|否| B
+    F -->|是| G[完成：找到最优 w 和 b]
 ```
 
-梯度告诉你两个东西:哪个方向移动每个参数,以及多少移动.
+梯度告诉你两个事情:每个参数应向哪个方向移动,以及多少移动.
 
-对于 y_hat = wx + b 的 MSE:
+当 当$\hat{y} = wx + b$时,MSE 的梯度为:
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
-```
-
-更新规则:
-
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
-学习速度控制步骤的尺寸.太大:你超越最小值,偏差.太小:训练需要永远.典型的起始值:0.01,0.001,或0.0001.
+更新规则如下:
 
-### 常态方程 (封闭形式解决方案)
-
-对于线性回归,有一个直接公式,它提供了没有任何代的最佳权重:
-
-```
-w = (X^T * X)^(-1) * X^T * y
-```
-
-这将一个矩阵转换为w在一个步骤中解决.它对小数据集工作很好.对于大数据集 (数百万行或数千个特征),梯度下降是最喜欢的,因为矩阵逆转是O(n^3) 在数值特征中.
-
-### 多个线性回归
-
-通过多个功能,模型成为:
-
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
-它们的重量是多少? 它们的重量是多少?
+学习率(学习率) 控制步长――太大时会过最小值并发散;太小时训练会十分长――常见初始值为0.01、0.001或0.0001──
 
-对于一个特征的范围从0到1和另一个从0到1,000,000,梯度下降将很难因为成本表面变得长.
+### 正规方程:闭式解 (正则方程:闭式形式解决方案)
 
-### 多项式回归
+对于线性回归,可以直接使用一个公式,无需代即可求出最优权重:
 
-如果关系不是线性,则如何?
-
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-这仍然是"线性"回归,因为模型在重量中是线性 (w1,w2,w3).
+通过矩阵求逆步求出$w$适合小数据集,大数据集,数百万行或数千个特征) 则优先采用梯度下降,因为矩阵的逆向对特征数的复杂性为$O(n^3)$,我知道.
 
-高度多项式可以适应更复杂的曲线,但有过度适应的风险.10度多项式将通过10点数据集中的每个点,但对新数据预测不好.
+### 多元线性回归 (多次线性回归)
 
-### 分数
+存在多个特征时,模型变为:
 
-根据MSE的数据,你会发现你错了多少,但这个数字取决于y的尺度.
-
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-- 率为1.0:完美的预测
-- 模型不比每次预测平均值更好
-- R^2 < 0.0:模型比预测平均水平更糟
+工作原理不变:以 MSE 为价格函数,通过梯度下降同时更新所有权重.唯一的区别是,现在适合的是超平面 (超平面) 而不是直线.
 
-### 调节预览 (回)
+此时特征缩小 (特征缩小) 很重要. 如果一个特征的范围是0到1,另一个是0到1,000,000,价格曲面就会长大,使得梯度下降难收取.
 
-杆回归 (L2规律化) 增加了罚款:
+### 多项式回归 (多项式回归)
 
+如果关系不是线性,通过构建多项特征,仍然可以使用线性归归:
+
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
-Cost = MSE + lambda * sum(w_i^2)
+
+这仍然是线性归归,因为模型关于权重$w_1, w_2, w_3$只是用了.$x$没有线性特征.
+
+高次多项式可适应更复杂的曲线,但存在过拟合的风险.
+
+### 决定系数 ((R-平方分数)
+
+们说错误很大,但数值取决于$y$尺度――决定系数$R^2$) 提供与尺度无关的尺度:
+
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-罚款术语不鼓励大重量.超参数lambda控制交易:较高的lambda意味着较小的重量和更大的规律化. 这将在稍后的课程中详细介绍. 现在,知道它存在和为什么它有帮助.
+- $R^2 = 1.0$预测完全准确
+- $R^2 = 0.0$模型不优于每次预测平均值
+- $R^2 < 0.0$模型比预测平均值还差
+
+### 正则化预览:回归(规范化预览:山坡退缩)
+
+模型可能因赋予过大的权重而过拟合.
+
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
+```
+
+惩罚项抑制大权重――超参数(超参数)$\lambda$控制这一权衡:$\lambda$越大,权重越小,正则化越强.
 
 ```figure
 linear-regression-fit
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:生成样本数据
+### 第1步:生成样本数据 (生成样本数据)
 
 ```python
 import random
@@ -173,7 +179,7 @@ print(f"True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)")
 print(f"First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}")
 ```
 
-### 步骤2:从零开始的线性回归与梯度下降
+### 第2步:用梯度下降从零实现线性回归 (从零开始的线性回归与梯度下降)
 
 ```python
 class LinearRegression:
@@ -226,7 +232,7 @@ print(f"True:    y = {TRUE_W}x + {TRUE_B}")
 print(f"R-squared: {model.r_squared(X, y):.4f}")
 ```
 
-### 步骤3:正常方程 (封闭式解决方案)
+### 第3步:正规方程与闭式解
 
 ```python
 class LinearRegressionNormal:
@@ -262,7 +268,7 @@ print(f"Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}")
 print(f"R-squared: {model_normal.r_squared(X, y):.4f}")
 ```
 
-### 步骤4:多个线性回归
+### 第4步:多元线性归归 (多次线性回归)
 
 ```python
 class MultipleLinearRegression:
@@ -351,7 +357,7 @@ print(f"Bias (standardized): {multi_model.bias:.4f}")
 print(f"R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}")
 ```
 
-### 步骤5:多项式回归
+### 第5步:多项式回归 (多项式回归)
 
 ```python
 class PolynomialRegression:
@@ -419,7 +425,7 @@ print("\nDegree 2 fits the true curve well. Degree 5 fits training data slightly
 print("but risks overfitting on new data.")
 ```
 
-### 步骤 6:坡回归 (L2规律化)
+### 第6步:回归与L2 正则化(Ridge回归:L2规律化)
 
 ```python
 class RidgeRegression:
@@ -464,9 +470,9 @@ print(f"Plain weights: {[round(w, 4) for w in multi_model.weights]}")
 print("Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-现在,同样的事情是用 scikit-learn,
+现在用小小的学习完成同样的工作,这是你在生产环境中实际使用的工具.
 
 ```python
 from sklearn.linear_model import LinearRegression as SklearnLR
@@ -510,39 +516,39 @@ print(f"Ridge R-squared: {r2_score(y_test, ridge.predict(X_test_scaled)):.4f}")
 print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ```
 
-您从零开始的实现和 scikit-learn 产生相同的结果.区别是: scikit-learn 处理边缘案例,数值稳定性和性能优化.使用图书馆进行制作.使用从零开始的版本来了解发生的事情.
+从零实现的版本与小学习产生相同的结果. 区别在于小学习处理边界情况,数值稳定性和性能优化.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-regression.md`- 根据问题选择正确的回归方法的能力
+本课产出:
+- `outputs/skill-regression.md`根据问题选择合适回归方法的技能
 
-## 运动
+## 练习(练习)
 
-1. 运用批次梯度下降,股票梯度下降 (SGD) 和小型批次梯度下降.在同一数据集上比较缩速度.哪个趋于最快?哪个具有最平滑的成本曲线?
-2. 从立方函数生成数据 (y = ax^3 + bx^2 + cx + d + 噪音). 1,3和10级的合适多项数.比较训练R^2和测试R^2.在何种程度上过度合适变得明显?
-3. 运行拉索回归 (L1规律化:罚款阿尔法 *(上不_w_i 否)). 训练多个特征的住房数据.比较哪些重量达到零与.为什么L1产生稀疏的解决方案而L2没有?
+1. 实现批量梯度下降 (BATCH GRADIENT DESCENT) 随机梯度下降 (SGD) 和小批量梯度下降 (Mini-batch Gradient Descent) 在同一数据集上比较收速度──哪种最快?哪种价格曲线最平滑?
+2. 用三次函数$y = ax^3 + bx^2 + cx + d + \text{noise}$) 生成数据――分别拟合 1、3、10次多项式,比较训练 $R^2$与测试 $R^2$,有多少次过了?
+3. 实现拉索回归 (拉索回归),采用L1 正则化:$\text{penalty} = \alpha \sum \lvert w_i \rvert$△在多个特征的房屋数据上训练,与它相比, 归归中哪些权重变为零?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear regression | "Draw a line through data" | Find weight w and bias b that minimize the sum of squared differences between wx+b and actual y values |
-| Cost function | "How bad the model is" | A function that maps model parameters to a single number measuring prediction error, which optimization minimizes |
-| Mean squared error | "Average of squared errors" | (1/n) * sum of (predicted - actual)^2, penalizing large errors disproportionately |
-| Gradient descent | "Walk downhill" | Iteratively adjust parameters in the direction that reduces the cost function, using partial derivatives |
-| Learning rate | "Step size" | A scalar that controls how much parameters change per gradient descent step |
-| Normal equation | "Solve it directly" | The closed-form solution w = (X^T X)^-1 X^T y that gives optimal weights without iteration |
-| R-squared | "How good the fit is" | The fraction of variance in y explained by the model, ranging from negative infinity to 1.0 |
-| Feature scaling | "Make features comparable" | Transforming features to similar ranges (e.g., zero mean, unit variance) so gradient descent converges faster |
-| Regularization | "Penalize complexity" | Adding a term to the cost function that shrinks weights, preventing overfitting |
-| Ridge regression | "L2 regularization" | Linear regression with a penalty of lambda * sum(w_i^2) added to MSE |
-| Polynomial regression | "Fitting curves with linear math" | Linear regression on polynomial features (x, x^2, x^3, ...), still linear in the weights |
-| Overfitting | "Memorizing training data" | Using a model so complex that it fits noise in training data and fails on new data |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
+| 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
+| 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
+| 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
+| 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
+| 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
+| 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [An Introduction to Statistical Learning (ISLR)](https://www.statlearning.com/)--免费的PDF,第三章和第六章涵盖线性回归和规律化,
-- [The Elements of Statistical Learning (ESL)](https://hastie.su.domains/ElemStatLearn/)--免费的PDF,更具数学性,更深度处理的ISLR的伴侣
-- [Stanford CS229 Lecture Notes on Linear Regression](https://cs229.stanford.edu/main_notes.pdf)-- 亚德鲁·恩格的笔记从第一原则中提取了正常方程和梯度下降
-- [scikit-learn LinearRegression documentation](https://scikit-learn.org/stable/modules/linear_model.html)-- 线性回归,,拉索和ElasticNet的实用参考,包括代码示例
+- [统计学习导论（An Introduction to Statistical Learning，ISLR）](https://www.statlearning.com/)免费 PDF,第3、6章结合 R 实践示例介绍线性归归与正规化
+- [统计学习基础（The Elements of Statistical Learning，ESL）](https://hastie.su.domains/ElemStatLearn/)免费的PDF,比ISLR更偏数学,对归和拉索的讲解更深入
+- [Stanford CS229 线性回归讲义（Lecture Notes on Linear Regression）](https://cs229.stanford.edu/main_notes.pdf)根据"基本原理推导正规方程和梯度下降"的讲义
+- [scikit-learn LinearRegression 文档（documentation）](https://scikit-learn.org/stable/modules/linear_model.html)包含线性回归、Ridge、Lasso、ElasticNet 代码示例的实用参考

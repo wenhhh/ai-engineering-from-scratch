@@ -1,241 +1,241 @@
-# 异常检测
+# 异常检测(异常检测)
 
-> 正常是很容易定义的,异常是不合适的东西.
+> 正常简单地定义,异常就是不符合正常模式的东西.
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施Z-score,IQR和隔离森林异常检测方法
-- 区分点,背景和集体异常,并选择适合每个异常的检测方法
-- 解释为什么异常检测是以正常数据的模型而不是分类异常的框架
-- 进行监督性分类的非监督性异常检测和监督性分类的比较,并评估新异常覆盖率和精度之间的差距
+- 从零实现Z 分数(Z-Score)、四分位距离(IQR) 和孤立森林(孤立森林)异常检测方法
+- 区分点异常、上下文异常和集体异常,为每类选择适当检测方法
+- 解释为什么异常检测界限是建立正常数据,而不是对异常分类
+- 对于无监督异常检查与监督分类的比较,评估新型异常覆盖范围与精确率之间的权衡
 
-## 问题
+## 问题问题问题
 
-在纽约晚上2点,然后在东京晚上2点05点使用信用卡.一个工厂传感器在正常范围为80到120度时读取150度.
+一张信用卡下午2点在纽约使用,2点05分又在东京使用;工厂传感器正常范围为80120度,但读到150度;服务器每天平均每秒发送200个请求,但突然达到每秒50,000个.
 
-这些都是异常,找到它们是重要的,欺诈成本数十亿,设备故障成本停机时间,网络入侵成本数据.
+发现这些都是非常重要的:欺诈造成数十亿美元的损失,设备故障导致停机,网络入侵导致数据损失.
 
-挑战是:你很少标记出异常的例子. 欺诈占交易的0.1%. 设备故障每年发生几次. 由于"异常"类几乎没有什么可以学习的. 尽管你有一些标签,但你看到的异常并不是唯一的类型. 明天的欺诈计划与今天的不同.
+挑战在于,你很少拥有标签的异常样本.欺诈占交易的0.1%,设备一年只故障几次.
 
-异常检测会扭转问题. 取而代之的是学习异常,学习正常.任何偏离正常的东西都是可疑的. 这无需标签,适应新的类型的异常,并扩展到大规模的数据集.
+异常检测将问题反过来:不学习什么是异常,而是学习什么是正常的.
 
-## 概念
+## 核心概念 (概念)
 
-### 异常类型
+### 异常类型 (异常类型)
 
-不是所有的异常都是一样的:
+异常不一样:
 
-- **Point anomalies.**单个数据点,不论环境如何,都是不寻常的.$50,000 from an account that normally spends $现在,我们要去.
-- **Contextual anomalies.**根据环境来看,一个不寻常的数据点. 90度温度是夏天正常的,冬天是异常的.同样的价值,不同的环境.
-- **Collective anomalies.**连续5次登录失败是正常的. 连续50次是粗暴的攻击.
+- **点异常（Point Anomalies）。**无论上下文如何,单个数据点都不寻常.例如温度读数500度,或者平时只花50美元的账户发生50,000美元交易.
+- **上下文异常（Contextual Anomalies）。**在特定下文中不寻常的数据点――例如,夏天正常、冬天异常的90度;价值相同,上下文不同――
+- **集体异常（Collective Anomalies）。**作为一个不寻常的数据序列,即使每个点单看可能正常,5次登录失败正常,连续50次则是暴力破解攻击.
 
-许多方法都能检测到点异常. 背景异常需要时间或位置特征. 集体异常需要序列意识的方法.
+大多数方法检测点异常――上下文异常需要时间或位置特征,集体异常需要理解序列的方法――
 
 ```mermaid
 flowchart TD
-    A[Anomaly Types] --> B[Point Anomaly]
-    A --> C[Contextual Anomaly]
-    A --> D[Collective Anomaly]
+    A[异常类型] --> B[点异常]
+    A --> C[上下文异常]
+    A --> D[集体异常]
 
-    B --> B1["Single unusual value<br/>Temperature: 500F"]
-    C --> C1["Unusual in context<br/>90F in January"]
-    D --> D1["Unusual sequence<br/>50 failed logins"]
+    B --> B1["单个异常值<br/>温度：500°F"]
+    C --> C1["在上下文中异常<br/>1 月出现 90°F"]
+    D --> D1["异常序列<br/>50 次登录失败"]
 
     style B fill:#fdd,stroke:#333
     style C fill:#ffd,stroke:#333
     style D fill:#fdf,stroke:#333
 ```
 
-### 无监督的制
+### 无监督问题界定 (无监督问题界定)
 
-在标准分类中,你有两个类的标签. 在异常检测中,你通常有三个情况之一:
+标准分类有两个类别的标签,异常检测通常面临三种情况之一:
 
-1. **Fully unsupervised.**没有标签,你将检测器放在所有数据上,希望异常是不够罕见的,
-2. **Semi-supervised.**你只能使用正常数据,你能在这个清洁的数据集中进行测量,然后得到其他数据.
-3. **Weakly supervised.**您有几个标记的异常. 运用它们来评估,而不是训练. 训练不受监督,然后在标记的子集上测量精度/回忆.
+1. **完全无监督（Fully Unsupervised）。**完全没有标签. 在所有数据上, 适合检测器,寄希望于异常足够少,不至于污染正常模型.
+2. **半监督（Semi-Supervised）。**只有一个包含正常数据的干净数据集. 适合其它数据,
+3. **弱监督（Weakly Supervised）。**没有监督训练,再在标签集中衡量精确率和召回率.
 
-基本的见解是:异常检测与分类基本不同.你正在模拟正常数据的分布,而不是两个类之间的决策界限.
+关键认识是:异常检测与分类根本不同.
 
-### 监督与未监督:交易
+### 监督与无监督的权衡 (监督与未监督:交易)
 
-如果您确实有标记异常,您应该使用它们用于训练 (监督分类) 或仅用于评估 (未监督检测)?
+如果确实有标签异常,应该用于训练,即监督分类,还是仅用于评估,即无监督检查?
 
-**Supervised (treat as classification):**
-- 捕捉到你以前见过的异常的确切类型
-- 已知异常类型的更高精度
-- 完全缺少了新奇的异常类型
-- 需要在出现新的异常类型时重新培训
-- 需要足够的异常例 (通常太少)
+**监督方式，将其视为分类：**
+- 捕捉以前见过的确切异常类型
+- 对已知异常类型的精度更高
+- 完全失去了新型异常
+- 新异常类型出现时需要重新训练
+- 需要足够的异常样本,但通常样本太少
 
-**Unsupervised (model normal, flag deviations):**
-- 捕获任何与正常的偏差,包括新型
-- 没有标记异常的要求
-- 较高的假阳性率 (不是不寻常的都是坏的)
-- 更强的分配转移
+**无监督方式，建模正常并标记偏离：**
+- 捕捉任何偏离正常的情况,包括新型异常
+- 不要求带标签异常
+- 误报率更高,因为不寻常不一定有害
+- 对于分布变化更为重要
 
-实际上,最好的系统结合了两种:无监督检测,以广泛报道,监督模型,以确定已知优先级异常类型,以及对模糊的案件的人类审查.
+实践中,最好的系统结合两者:无监督检测广泛覆盖,监督模型处理已知高优先级异常类型,不确定情况交给人工复核――
 
-### Z-Score方法
+### 分数方法 (分数方法)
 
-计算每个特征的平均和标准偏差. 标记任何比平均标准偏差的点.
+最简单的方法:计算每个特征的平均值和标准差,偏离平均值将超过$k$个标准差的点标记为异常.
 
 ```text
 z_score = (x - mean) / std
-anomaly if |z_score| > threshold
+若 |z_score| > threshold，则为异常
 ```
 
-默认门为3.0 (99.7%的正常数据在高斯分布的标准偏差3个范围内).
+默认值为3.0――高斯分布中99.7%的正常数据在3个标准差别内.
 
-**Strengths:**简单,快速,可解释 ("这个值是4.5标准偏差).
+**优点：**简单,快速,可解释,例如,该值偏离正常水平4.5 标准差.
 
-**Weaknesses:**假设数据通常分布. 对于训练数据中的异常值敏感 (异常值改变平均值并膨胀STD,使其更难检测).
+**缺点：**假设数据服从正确分布. 对于训练数据中的离群点敏感,因为离群点的移动平均值并增加了标准差异,使其更难被检测.
 
-**When it works well:**服务器响应时间,制造容量,稳定基线的传感器读数.
+**适用情况：**数据近似钟形单个特征监控,例如服务器响应时间,制造公差,基线稳定传感器读数.
 
-**When it fails:**多集群数据 (两个不同基线温度的办公地点),偏差数据 (交易额为1000美元,但不异常),训练集中异常值的数据.
+**失效情况：**多数据,如基准温度不同两个办公地点;偏斜数据,如1000美元罕见但不异常的交易金额;训练集包含离群点的数据.
 
-### 智能化检测方法
+### 四分位距离方法 (IQR方法)
 
-采用中位数范围而不是平均和标准偏差.
+比 Z 分数更鲁棒,使用四分位距离 (中隔区间) 而不是平均值和标准差.
 
 ```
-Q1 = 25th percentile
-Q3 = 75th percentile
+Q1 = 第 25 百分位数
+Q3 = 第 75 百分位数
 IQR = Q3 - Q1
 lower_bound = Q1 - factor * IQR
 upper_bound = Q3 + factor * IQR
-anomaly if x < lower_bound or x > upper_bound
+异常条件：x < lower_bound or x > upper_bound
 ```
 
-默认的因素是1.5.
+默认系数为1.5──
 
-**Strengths:**强度到异常值 (百分比不受到极端值的影响). 处理偏差分布. 没有正常性假设.
+**优点：**对于离群点,百分位数不受极端值的影响;适用于偏斜分布,不假设正态性.
 
-**Weaknesses:**只有单变 (单个特性独立适用).只有当考虑特征在一起时才能检测到异常的异常 (每个特征的点可能是正常的,但在关联空间中是异常的).
+**缺点：**仅适用于单变量,对各特征独立应用. 无法发现只有共同考虑特征时才是异常的点:一个点在每个特征上分别正常,但可能在联合空间中异常.
 
-**Practical note:**智能指数率为1.5的因子,与盒子图中的胡须相符.胡须之外的点是潜在的异常值.使用3.0而不是1.5使探测器更保守 (少的信号,更少的假阳性).正确的因子取决于你对假报警的容忍度.
+**实践说明：**根据测试器的使用率,测试器的使用率将会更低,标记更少,误报更少.
 
-### 孤立森林
+### 孤立森林 (孤立森林)
 
-基本的见解是:异常很少,而且很不同. 在随机分区数据中,异常更容易分离,
+关键认识是:异常稀少且不同. 当随时分类数据时,异常更容易被分离,需要更少随时分开才能与其他数据分开.
 
 ```mermaid
 flowchart TD
-    A[All Data Points] --> B{Random Feature + Random Split}
-    B --> C[Left Partition]
-    B --> D[Right Partition]
-    C --> E{Random Feature + Random Split}
-    E --> F[Normal Point - deep in tree]
-    E --> G[More splits needed...]
-    D --> H["Anomaly - isolated quickly (short path)"]
+    A[所有数据点] --> B{随机特征 + 随机分裂}
+    B --> C[左分区]
+    B --> D[右分区]
+    C --> E{随机特征 + 随机分裂}
+    E --> F[正常点：位于树深处]
+    E --> G[需要更多分裂……]
+    D --> H["异常点：很快被隔离（路径短）"]
 
     style H fill:#fdd,stroke:#333
     style F fill:#dfd,stroke:#333
 ```
 
-**How it works:**
-1. 建造许多随机树木 (一个孤立森林)
-2. 在每个节点,选择一个随机特征和一个随机分值之间的特征的min和max
-3. 继续分开,直到每个点分离 (在自己的叶子中)
-4. 异常的路径平均长度较短,
+**工作方式：**
+1. 构建多棵随机树,组成孤立森林
+2. 每个节点随机选择特征,再在特征中选择最小值和最大值之间随机分值
+3. 持续分裂,直到每个点被分离在自己的叶节点
+4. 异常在所有树木上的平均路径长度更短
 
-**Why it works:**常见点生活在密集区域.需要许多随机分离来隔离一个与邻居.异常点生活在稀疏区域.一个或两个随机分离足以隔离它们.
+**为何有效：**正常点位于密集区域,需要多次随机分裂才能与邻居分开;异常点位于稀疏区域,一两次随机分裂就足以分开.
 
-异常分数是基于所有树木的平均路径长度,以随机二进制搜索树的预期路径长度正常化:
+异常分数基于所有树的平均路径长度,再按随机二叉搜索树的期望路径长度归结:
 
+```math
+\text{score}(x) = 2^{-\text{average\_path\_length}(x) / c(n)}
 ```
-score(x) = 2^(-average_path_length(x) / c(n))
-```
 
-在哪里?`c(n)`接近1意味着异常.接近0.5意味着正常.接近0意味着非常正常 (密集集中).
+其中`c(n)`是 $n$个样本的期望路径长度──得分接近 1 表示异常,接近 0.5 表示正常,接近 0 表示非常正常,位于密集深处──
 
-**Strengths:**没有分布假设. 运行在高尺寸中. 尺寸很好 (样本尺寸是线下的,因为每个树使用一个子样本). 处理混合特征类型.
+**优点：**不假设分布,适用于高维,扩展性好. 每棵树使用子样本,因此相对于样本规模是次线性的.
 
-**Weaknesses:**密集区域的异常性 (掩盖效应) 难以应对.
+**缺点：**难以处理密集区域中的异常,即掩盖效应 (罩效应) ,随着分裂效果降低,大量特征无关.
 
-**Key hyperparameters:**
-- `n_estimators`更多的树木会给出更稳定的分数,但计算速度更慢.
-- `max_samples`树的样本数量. 256是原始纸上的默认值.较小的值使单个树木不太准确,但增加了多样性.
-- `contamination`预期异常的小部分.仅用于设定门.不会影响分数本身.
+**关键超参数：**
+- `n_estimators`树的数量:通常有100棵足够的树.
+- `max_samples`树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数量: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的样本数: 树的数据量: 树的数据量: 树的数量:
+- `contamination`预期异常比例――仅用于设置值,不会影响得分本身――
 
-### 地方外卖因素 (LOF)
+### 局部离群因子 (地方外差因素,LOF)
 
- LOF将一个点周围的地方密度与邻居周围的密度进行比较.
+LOF比较一个点周围的局部密度与邻居周围密度.
 
-**How it works:**
-1. 对于每个点,找到它的 k 最接近的邻居
-2. 计算当地可达度密度 (邻居密度)
-3. 比较每个点的密度与邻居的密度
-4. 如果一个点的密度比其邻居低得多,则它是异常的
+**工作方式：**
+1. 为每一个点寻找$k$个近邻
+2. 计算局部可达密度 (Local Reachability Density),即邻近域有多密集
+3. 比较每个点的密度与邻居密度
+4. 如果一个点的密度远低于邻居,就是离群点.
 
-**LOF score:**
-- 接近1.0的LOF意味着与邻居相似的密度 (正常)
-- 低于1.0的LOF意味着低于邻居的密度 (潜在异常)
-- 低于1.0的 LOF (例如2.0+) 表示显著低密度 (可能异常)
+**LOF 得分：**
+- 接近1.0:密度与邻居相近,正常
+- 大于1.0:密度低于邻居,可能异常
+- 远大于1.0,例如2.0以上:密度显著较低,很可能异常
 
-地方部分是关键的.考虑一个数据集,有两个集群:一个密集的集群1000点和一个稀疏的集群50点.稀疏集群边缘的一个点在全球范围内并不罕见 - 它有50个邻居. 但如果它的直接邻居比它更密集,则它在当地很不寻常. LOF捕捉到全球方法错过的这种细微差异.
+局部很关键.设数据集有两个:含1000个点密度和含50个点稀疏.稀疏边缘点从整个局部看来并不异常,它有50个邻居;但如果紧邻点比它更密集,它在局部就异常.LOF可以捕捉到整个方法遗漏的这些细节.
 
-**Strengths:**检测到地方异常 (在邻里不寻常的点,即使它们不是全球不寻常的点).
+**优点：**检测局部异常,即邻内异常,即使全局不异常的点.
 
-**Weaknesses:**对于非常高的维度来说,它不起作用 (维度的诅咒影响了距离计算).
+**缺点：**在大数据集中慢,简单实现为$O(n^2)$对$k$选择敏感;在很高维时效果不好,
 
-### 进行比较
+### 方法比较(比较)
 
-| Method | Assumptions | Speed | Handles High Dims | Detects Local Anomalies |
+| 方法 | 假设 | 速度 | 处理高维 | 检测局部异常 |
 |--------|------------|-------|-------------------|------------------------|
-| Z-score | Normal distribution | Very fast | Yes (per feature) | No |
-| IQR | None (per feature) | Very fast | Yes (per feature) | No |
-| Isolation Forest | None | Fast | Yes | Partially |
-| LOF | Distance is meaningful | Slow | Poorly | Yes |
+| Z 分数（Z-Score） | 正态分布 | 很快 | 是，逐特征 | 否 |
+| 四分位距（IQR） | 无，逐特征 | 很快 | 是，逐特征 | 否 |
+| 孤立森林（Isolation Forest） | 无 | 快 | 是 | 部分 |
+| 局部离群因子（LOF） | 距离有意义 | 慢 | 较差 | 是 |
 
-### 评估挑战
+### 评估挑战 (评估挑战)
 
-评估异常检测器比评估分类器更难:
+异常检测器比分类器更难评估:
 
-- **Extreme class imbalance.**预测"正常"的情况,就能达到99.9%的准确度.
-- **AUROC is misleading.**由于存在严重的不平衡,即使模型在实际门上错过了大多数异常,AUROC也可以看起来很好.
-- **Better metrics:**精度@k (上方k标记的项目中,有多少是真实异常),AUPRC (精度回忆曲线下的区域),并以固定的假正率回忆.
+- **极端类别不平衡。**异常占0.1%的时间,对所有点预测正常就有99.9%的准确率,因此准确率是无用的.
+- **AUROC 会误导。**严重的不平衡时,即使模型在实际价值下错过了大部分异常,AUROC也可能很好看.
+- **更好的指标：**前 k 项精确率(Precision@k,前 $k$个标记项中多少是真异常的),精确率召回率曲线下面积 (AUPRC),以及固定假阳性率下召回率──
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Train on Normal Data Only]
-    B --> C[Score All Test Data]
-    C --> D[Rank by Anomaly Score]
-    D --> E[Evaluate Top-K Flagged Items]
-    E --> F[Precision at K / AUPRC]
+    A[原始数据] --> B[只用正常数据训练]
+    B --> C[对所有测试数据评分]
+    C --> D[按异常得分排序]
+    D --> E[评估排名前 K 的标记项]
+    E --> F[前 K 项精确率 / AUPRC]
 
     style A fill:#f9f,stroke:#333
     style F fill:#9f9,stroke:#333
 ```
 
-### 异常检测管道
+### 异常检测流水线(异常检测管道)
 
-实际上,异常检测遵循以下工作流程:
+实践中采用以下流程:
 
-1. **Collect baseline data.**理想情况下,你知道没有 (或很少) 异常的时期.
-2. **Feature engineering.**原材料特征加上衍生特征 (滚动统计,时间特征,比率).
-3. **Train the detector.**模型可以了解"正常"的样子.
-4. **Score new data.**每次新的观察都会得到异常分数.
-5. **Threshold selection.**选择分数截止. 这是一个商业决定:较高的门意味着少的虚假报警,
-6. **Alert and investigate.**标志点将被人类审查或自动响应.
-7. **Feedback collection.**记录标记的物件是否是真实异常或是虚假报警.
+1. **收集基线数据。**理想情况下,选择已知没有异常或异常很少的时段.
+2. **特征工程。**基本特征加出生态特征,如滚动统计量,时间特征,比率.
+3. **训练检测器。**在基线数据上适合,让模型学习正常的样子.
+4. **对新数据评分。**每个新观测都得到一个异常的分数.
+5. **选择阈值。**确定分分截点――这是业务决策:值越高,误报越少,漏掉异常越多――
+6. **告警与调查。**将标记点交给人工复核或自动响应.
+7. **收集反馈。**记录标记项是真异常还是错误报道,使用这些数据评估检测器,并持续调整值.
 
-数据分布发生变化,出现新的异常类型,需要调整门.
+流水线永远不会一劳永逸──数据分布会发生变化,新异常类型会出现,值需要调整──把异常检测视为持续运行的系统,而不是一次性模型──
 
 ```figure
 f3-anomaly-fence
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-编码在`code/anomaly_detection.py`实现Z-score,IQR和隔离森林从零开始.
+`code/anomaly_detection.py`中代码从零实现Z 分数、IQR 和孤立森林──
 
-### 测量器
+### 测量器 (Z 分数检测器)
 
 ```python
 def zscore_detect(X, threshold=3.0):
@@ -246,9 +246,9 @@ def zscore_detect(X, threshold=3.0):
     return z.max(axis=1) > threshold
 ```
 
-标记一个点,如果任何特征超过门.
+实现简单和向量化,只要任何特征超过值就标记该点.
 
-### 智能仪表检测器
+### 四分位距检测器 (IQR探测器)
 
 ```python
 def iqr_detect(X, factor=1.5):
@@ -262,11 +262,19 @@ def iqr_detect(X, factor=1.5):
     return outside.any(axis=1)
 ```
 
-### 孤立森林从零开始
+### 从零实现孤立森林 (从零开始的孤立森林)
 
-从零开始实现建立了隔离树,这些树随机分区特征空间:
+从零实现到单独树的构建,随时分开空间的特征:
 
 ```python
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
 class IsolationTree:
     def __init__(self, max_depth):
         self.max_depth = max_depth
@@ -290,19 +298,32 @@ class IsolationTree:
         self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)
         self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)
         return self
+
+    def path_length(self, x, depth=0):
+        if self.is_leaf:
+            return depth + _c_factor(self.size)
+        if x[self.feature] < self.threshold:
+            return self.left.path_length(x, depth + 1)
+        return self.right.path_length(x, depth + 1)
 ```
 
-距离一个点的路径长度决定了其异常分数.
+隔离一个点的路径长度决定异常分数,路径越短越异常.
 
-其他`IsolationForest`类包裹多个树木:
+`IsolationForest`类封装多棵树:
 
 ```python
 class IsolationForest:
     def __init__(self, n_estimators=100, max_samples=256, seed=42):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
+        self.seed = seed
+        self.trees = []
+        self.n_train = 0
 
     def fit(self, X):
+        self.n_train = X.shape[0]
+        rng = np.random.RandomState(self.seed)
+        self.trees = []
         sample_size = min(self.max_samples, X.shape[0])
         max_depth = int(np.ceil(np.log2(sample_size)))
         for _ in range(self.n_estimators):
@@ -310,28 +331,33 @@ class IsolationForest:
             tree = IsolationTree(max_depth=max_depth)
             tree.fit(X[idx])
             self.trees.append(tree)
+        return self
 
     def anomaly_score(self, X):
-        avg_path = average path length across all trees
-        scores = 2.0 ** (-avg_path / c(max_samples))
-        return scores
+        avg_path = np.zeros(X.shape[0])
+        for tree in self.trees:
+            for i in range(X.shape[0]):
+                avg_path[i] += tree.path_length(X[i])
+        avg_path /= self.n_estimators
+        c = _c_factor(min(self.max_samples, self.n_train))
+        return 2.0 ** (-avg_path / c) if c > 0 else np.zeros(X.shape[0])
 ```
 
-正常化因素`c(n)`是一个包含 n 个元素的二进制搜索树中未能搜索的预期路径长度.`2 * H(n-1) - 2*(n-1)/n`在哪里`H`这种正常化确保不同尺寸的数据集中得分可比较.
+归一化因子`c(n)`现在,我们要做什么?`_c_factor`) 是包含的$n$个元素的二叉搜索树中失败搜索的期望路径长度等于`2 * H(n-1) - 2*(n-1)/n`在其中`H`是调和数 (和数) . 正如原始的孤立森林论文一样,代码使用标准近似.`H(i) ≈ ln(i) + 0.5772`统一化确保不同规模的数据集的分数可比较.
 
-### 演示场景
+### 演示场景(演示场景)
 
-代码生成多种测试场景:
+代码生成多个测试场景:
 
-1. **Single cluster with outliers.**两个维的高斯星团, 射了离中心的异常.
-2. **Multimodal data.**集群之间点是异常的. Z 积分是因为每个特征范围很宽.
-3. **High-dimensional data.**测试方法是否能在特征子集中找到异常.
+1. **带离群点的单簇。**,在远离中心处注入异常.
+2. **多峰数据。**间点为异常.
+3. **高维数据。**检查方法是否能在特征中找到异常
 
-每个演示都使用精度,召回,F1和Precision@k来比较所有方法.
+每个演示都使用精确率,召回率,F1 和精确@k 比较所有方法.
 
-## 用它
+## 实际应用 (使用它)
 
-通过 sklearn (使用图书馆实现,而不是从零开始):
+使用零实现而不是零实现:
 
 ```python
 from sklearn.ensemble import IsolationForest
@@ -346,24 +372,24 @@ lof.fit(X_train)
 predictions = lof.predict(X_test)
 ```
 
-备注`contamination`设置正确的情况是重要的--太低会错过异常,太高会产生虚假报警.
+注意,`contamination`设置预期异常比例――设置正确很重要:太低会漏掉异常,太高会产生错误报道――
 
-编码在`anomaly_detection.py`根据相同数据,与Skularn进行零部实施的比较.
+`anomaly_detection.py`中代码在相同数据上与零实现相比较.
 
-### 污染参数
+### 污染比例参数 (染参数)
 
-其他`contamination`根据Skularn的参数,将连续异常分数转换为二进制预测的门值.
+牛牛中`contamination`决定将连续异常分数转换为二元预测的值,不改变底层分数.
 
 ```python
 iso_5 = IsolationForest(contamination=0.05)
 iso_10 = IsolationForest(contamination=0.10)
 ```
 
-两者都产生相同的异常分数.`iso_5`标志着前5%的`iso_10`如果您不知道真正的异常率 (通常您不会),则设置污染为"自动"并直接处理原始分数.根据虚假正值和虚假负值之间的成本权衡,设置您自己的门.
+两者都产生相同的异常分数,但`iso_5`标记前 5%`iso_10`标记前10%──如果不知道真实异常率,通常是这样,将污染设为"自动",直接使用原始分分分──根据假阳性和假阴性成本权衡,自行设定值──
 
-### 一级SVM
+### 单类支持向量机 (单类SVM)
 
-另一个值得知道的未监督异常检测器. 一级SVM在高维特征空间中围绕正常数据的边界 (使用内核技巧).
+这也是值得了解的无监督异常检测器.
 
 ```python
 from sklearn.svm import OneClassSVM
@@ -373,91 +399,91 @@ oc_svm.fit(X_train)
 predictions = oc_svm.predict(X_test)
 ```
 
-其他`nu`一级SVM在小到中等数据集上运行良好,但不会扩展到非常大的数据 (内核矩阵的增长是四分之一).
+`nu`参数近似表示异常比例――单类SVM在中小数据集上有效,但无法扩展到很大数据,因为核矩阵呈平方增长――
 
-### 自动编码方法 (预览)
+### 自编码器方法预览(自动编码方法,预览)
 
-自动编码器是学习压缩和重建数据的神经网络.训练在正常数据上.在测试时,异常性具有高重建错误,因为网络只学会重建正常模式.
+自编码器 (自编码器) 是学习压缩和重建数据的神经网络.
 
-这在第三阶段 (深度学习) 中涵盖,但原则是一样的:
+第3阶段深度学习会介绍它,但原则相同:建模正常,标记偏离.
 
-### 组装异常检测
+### 集成异常检测(组装异常检测)
 
-像组合方法改善分类一样 (课11),结合多个异常检测器提高了检测.
+像第11课的集成方法改善分类,组合多个异常检测器也可以改善检测.
 
-1. 运行多个探测器 (Z-score,IQR,隔离森林,LOF)
-2. 调整每个探测器的分数为 [0, 1]
-3. 平均正常成绩
-4. 标志点超过平均分数的门值
+1. 运行多个检测器,如Z 分数,IQR,孤立森林,LOF
+2. 将各检测器分数归纳为 [0, 1]
+3. 归纳分数求平均
+4. 标记平均分数超过值的点
 
-这减少了假正的结果,因为不同的方法有不同的故障模式.所有四种方法标记的点几乎肯定是异常的.只有一个标记的点可能是该方法的特点.
+由于不同方法具有不同的失效模式,因此可以减少误报.
 
-较复杂的组件按每个探测器的估计可靠性 (如果有,测量在已知异常的验证组上).
+较复杂的集成将根据各检测器的估计可靠性加权.
 
-### 生产考虑
+### 生产环境注意事项 (生产考虑)
 
-1. **Threshold drift.**随着数据分布的转变,一个固定门变得过时.
-2. **Alert fatigue.**由于太多的虚假报警和运营商不再关注, 开始使用较高的门 (更少的,更可靠的报警) 并随着信任的增长而降低.
-3. **Ensemble approach.**在生产中,结合多个探测器. 只有多种方法同意它是异常的,才能标记一个点. 这会显著减少虚假阳性.
-4. **Feature engineering.**添加滚动统计,比率,自最后事件以来的时间,以及特定域的功能.一个好的功能比检测器的选择更重要.
-5. **Feedback loop.**当运营商检查标记的物品并确认或驳回它们时,将这些物品重新输入到系统中.
+1. **阈值漂移（Threshold Drift）。**随着数据分布变化,固定值会过时.
+2. **告警疲劳（Alert Fatigue）。**报道太多,操作人员就不再关注――先使用较高值,减少报道并提高可靠性,建立信任后再降低――
+3. **集成方案。**产品中组合多种检测器,只有多种方法一致认为异常才标记,可显著减少误报.
+4. **特征工程。**基本特征很少足够,应加入滚动统计量,比率,距离下一次事件时间和领域特征.
+5. **反馈循环（Feedback Loop）。**操作人员调查标记项并确认或排除后,将结果反给系统――逐步积累标签数据,评估并改进检测器――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-anomaly-detector.md`选择正确的探测器的决策技能
-- `code/anomaly_detection.py`通过Skularn比较,
+本课产出:
+- `outputs/skill-anomaly-detector.md`选择合适检测器的决策技能
+- `code/anomaly_detection.py`零实现Z 分数、IQR、孤立森林,并与结交比较
 
-### 选择一个门
+### 选择值 (选择一个门)
 
-对于做出二元决策,你需要一个门.这是一个商业决策,而不是技术决策.
+异常分数连续,需要值做出二元决策――这是业务决策,而不是技术决策――
 
-考虑两个情况:
-- **Fraud detection.**错失欺诈是昂贵的 (收费回报,客户信任). 假报警花费了5分钟的时间调查.
-- **Equipment maintenance.**假报警意味着不必要的关闭成本$50,000. A missed failure means a $设定一个值值,以平衡这些成本.
+考虑两种场景:
+- **欺诈检测。**漏掉欺诈成本高,包括拒绝付款和客户信任损失;误报只需分析员花5分钟调查;;应降低值,捕获更多欺诈,接受更多误报;;
+- **设备维护。**误报引发不必停机,成本5万美元;漏掉故障意味着5万美元维修――应设置值平衡两种成本――
 
-在两种情况下,最佳门取决于虚假正值和虚假负值之间的成本比率.
+两种情况下,最佳值都取决于假阳性与假阴性成本比率.
 
-### 规模到生产
+### 扩展到生产 (扩展到生产)
 
-对于生产中实时异常检测:
+生产环境中的实时异常检测:
 
-1. **Batch training, online scoring.**定期 (每天,每周) 训练模型使用最近的正常数据.
-2. **Feature computation must match.**如果您使用30天的滚动统计训练,则需要30天的历史,以计算新的观察的特性.
-3. **Score distribution monitoring.**如果中位数偏向上方,则数据正在改变,或者模型已经过时.
-4. **Explainability.**标记异常时,请说明原因.Z-score: "特征X是4.2标准偏差高于正常."隔离森林:"这个点平均分为3.1分 (正常分为8.5).
+1. **批量训练、在线评分。**定期,例如每天或每周,使用近期正常数据训练模型;每个新观测到达时即时评分.
+2. **特征计算必须一致。**如果练习使用30天滚动统计量,为新观测计算特征也需要30天历史,应缓存需要历史.
+3. **监控得分分布。**如果中位分数上升,可能是数据变化,也可能是模型过时.
+4. **可解释性（Explainability）。**标记异常时时说明原因──Z 分数:特征 X 高于正常水平 4.2 个标准差──孤立森林:此点平均经历了 3.1 次分裂就被隔离,正常点需要 8.5 次──
 
-## 运动
+## 练习(练习)
 
-1. **Threshold tuning.**运行Z-score探测器,以0.0到5.0的步骤进行.
+1. **阈值调优。**以0.5为步骤,从1.0到5.0运行Z分数检测器,绘制各值的精确率和召回率.
 
-2. **Multivariate anomalies.**创建2D数据,每个特征单独看起来正常,但组合是异常的 (例如,距离主集群角角的点). 显示每个特征的Z分数错过这些,但隔离森林抓住它们.
+2. **多变量异常。**构建二维数据,使每个特征单独看都正常,但组合异常,例如远离主对角线的点.
 
-3. **LOF from scratch.**根据相同数据,使用k-近邻实现本地外表因素.与 sklearn的本地外表因素进行比较.使用k=10和k=50 - 选择k如何影响结果?
+3. **从零实现 LOF。**使用近邻实现局部离群因子,在同一个数据上与 sklearn的 LocalOutlierFactor比较.$k=10$和 $k=50$没有任何$k$选择如何影响结果?
 
-4. **Streaming anomaly detection.**修改Z-score检测器以在流媒体设置中工作:随着新点的到来更新运行平均和变异 (威尔福德的在线算法).
+4. **流式异常检测。**修改Z分数检测器,使其适用于流式环境:新点到达时,使用Welford在线算法更新运行平均值和方差.
 
-5. **Real-world evaluation.**根据"Caggle"的信贷卡欺诈法,使用 precision@100,precision@500和AUPRC评估四种方法.
+5. **真实评估。**选择已知异常数据集,例如 Kaggle 信用卡欺诈数据――使用精度@100、精度@500 和 AUPRC 评估四种方法――哪种最好?为什么?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anomaly | "Outlier, unusual point" | A data point that deviates significantly from the expected pattern of normal data |
-| Point anomaly | "A single weird value" | An individual observation that is unusual regardless of context |
-| Contextual anomaly | "Normal value, wrong context" | An observation that is unusual given its context (time, location, etc.) but might be normal in another context |
-| Isolation Forest | "Random splits to find outliers" | An ensemble of random trees that isolates anomalies with fewer splits than normal points |
-| Local Outlier Factor | "Compare density to neighbors" | A method that flags points whose local density is much lower than their neighbors' density |
-| Z-score | "Standard deviations from mean" | (x - mean) / std, measuring how far a point is from the center in units of standard deviation |
-| IQR | "Interquartile range" | Q3 - Q1, measuring the spread of the middle 50% of data, used for robust outlier detection |
-| Contamination | "Expected fraction of anomalies" | A hyperparameter telling the detector what proportion of the data it should flag as anomalous |
-| Precision@k | "Of the top k flags, how many are real" | Precision computed on only the k most suspicious points, useful for imbalanced anomaly detection |
-| AUPRC | "Area under precision-recall curve" | A metric that summarizes precision-recall performance across all thresholds, better than AUROC for imbalanced data |
+| 异常（Anomaly） | “离群点、不寻常点” | 显著偏离正常数据预期模式的数据点 |
+| 点异常（Point Anomaly） | “单个奇怪的值” | 无论上下文如何都不寻常的单个观测 |
+| 上下文异常（Contextual Anomaly） | “正常值，错误上下文” | 在时间、地点等给定上下文中不寻常，但在其他上下文可能正常的观测 |
+| 孤立森林（Isolation Forest） | “随机分裂找离群点” | 通过比正常点更少的分裂隔离异常的随机树集成 |
+| 局部离群因子（Local Outlier Factor） | “与邻居比较密度” | 标记局部密度远低于邻居密度的点的方法 |
+| Z 分数（Z-Score） | “离均值多少个标准差” | $(x - \text{mean}) / \text{std}$，以标准差为单位衡量点偏离中心的距离 |
+| 四分位距（IQR） | “四分位间距” | $Q3 - Q1$，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
+| 污染比例（Contamination） | “预期异常比例” | 告诉检测器应将多少比例数据标为异常的超参数 |
+| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 $k$ 个点计算精确率，适用于不平衡异常检测 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 汇总所有阈值下精确率与召回率表现的指标，对不平衡数据优于 AUROC |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Liu et al., Isolation Forest (2008)](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf)-- 原始的孤立森林纸
-- [Breunig et al., LOF: Identifying Density-Based Local Outliers (2000)](https://dl.acm.org/doi/10.1145/342009.335388)-- LOF原始纸
-- [scikit-learn Outlier Detection docs](https://scikit-learn.org/stable/modules/outlier_detection.html)-- 总体所有Skularn异常检测器
-- [Chandola et al., Anomaly Detection: A Survey (2009)](https://dl.acm.org/doi/10.1145/1541880.1541882)-- 综合调查异常检测方法
-- [Goldstein and Uchida, A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms (2016)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)--实实数据集的10种方法的经验性比较
+- [Liu 等：孤立森林（Isolation Forest，2008）](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf)孤立森林原始论文
+- [Breunig 等：LOF：识别基于密度的局部离群点（Identifying Density-Based Local Outliers，2000）](https://dl.acm.org/doi/10.1145/342009.335388)爱的原始论文
+- [scikit-learn 离群检测文档（Outlier Detection Docs）](https://scikit-learn.org/stable/modules/outlier_detection.html)了解所有异常检测器概述
+- [Chandola 等：异常检测综述（Anomaly Detection: A Survey，2009）](https://dl.acm.org/doi/10.1145/1541880.1541882)异常检测方法的全面综述
+- [Goldstein 与 Uchida：无监督异常检测算法的比较评估（A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms，2016）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)实验比较实验数据集中的10种方法

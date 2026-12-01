@@ -1,195 +1,195 @@
-# 组建方法
+# 集成方法(组装方法)
 
-> 没有什么比喻,这是一个定理.
+> 一组弱学习器 (?? 弱学习器) 经过正确组合,可以成为强学习器 (?? 强学习器) .
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 2, Lesson 10 (Bias-Variance Tradeoff)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 10 课：偏差–方差权衡（Bias-Variance Tradeoff）
+**Time:** 约 120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实现AdaBoost和梯度推进,并解释推进如何顺序减少偏差
-- 建立一个包装组件,展示平均不对称模型如何减少差异性,而不会增加偏见
-- 根据每个方法的错误组件目标进行包装,增强和堆
-- 评估组合多样性,解释为什么大多数投票的准确性在较独立的弱者学习时会提高
+- 从零实现AdaBoost和梯度提升 (Gradient Boosting) 解释提升方法如何逐步降低偏差
+- 构建装袋集成 (包集成),展示对相关模型的平均要求如何在不增加偏差的情况下降低偏差
+- 比较装袋 () 提升 (提升) 增强 (增强) 和堆积 (堆积) 堆积 (堆积) 针对性差异分量
+- 评估集成多样性 (集成多样性),解释增加独立弱学习器为何能提高多数投票的准确率
 
-## 问题
+## 问题问题问题
 
-一个决策树是快速训练和易解释的,但它超越了. 一个线性模型适合复杂的边界.你可以花费几天时间设计完美的模型架构.或者你可以组合一堆不完美的模型,并得到比他们任何一个更好的东西.
+单个决策树 (单个决策树) 训练快,易解释,但会过于合适. 单个线性模型在复杂的边界上会过于不合适. 你可以花几天设计完美的模型架构,也可以组装一组不完美的模型,得到比任何一个模型都更好的结果.
 
-组装方法是这样做的.它们是最可靠的技术来赢得卡格尔比赛,它们支持大多数生产ML系统,并说明了偏差差差异的交易.包装减少差异.增强减少偏差.堆叠学习哪些模型可以信任哪些输入.
+集成方法正是这样做的.它们是赢得了Kaggle表格数据竞赛最可靠的技术,支持大多数生产环境中的机器学习系统,也展示了偏差差权衡的实际作用.
 
-## 概念
+## 核心概念 (概念)
 
-### 为什么团队工作
+### 集成为何有效 (为什么团队工作)
 
-假设您有N个独立的分类器,每个分类器的准确度为p > 0.5.
+假设有$N$个独立分类器 (个独立分类器) 个个的准确率为$p > 0.5$△多数投票的准确率为:
 
+```math
+P(\text{majority correct}) = \sum_{k > N/2} \binom{N}{k} p^k (1-p)^{N-k}
 ```
-P(majority correct) = sum over k > N/2 of C(N,k) * p^k * (1-p)^(N-k)
-```
 
-对于21个分类器,每种分类器具有60%的精度,多数票的精度约为74%. 在101个分类器,它上升到84%.
+如果有21个准确率平均为60%的分类器,多数投票的准确率约为74%,增加到101个时,准确率升至84%.
 
-关键要求是**diversity**如果所有模型都犯相同的错误,将它们结合起来就没有什么帮助.
+关键要求是**多样性（Diversity）**,如果所有模型都犯了相同的错误,组合它们就没有帮助.
 
-- 不同培训子组 (背后)
-- 不同特征子集 (随机森林)
-- 顺序错误纠正 (增强)
-- 不同型号家族 (堆叠)
+- 使用不同的训练子集
+- 使用不同特征子集 (随机森林)
+- 根据"修复错误"的规定,
+- 使用不同的模型家族 (堆叠)
 
-### 包装 (带集成)
+### 装袋:自助聚合 (包装/带集)
 
-包装通过训练每个模型在训练数据的不同启动样本来创造多样性.
+装袋通过让每个模型在训练数据的不同自助采样 (Bootstrap Sample) 上训练创造多样性.
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> B1[Bootstrap Sample 1]
-    D --> B2[Bootstrap Sample 2]
-    D --> B3[Bootstrap Sample 3]
-    D --> BN[Bootstrap Sample N]
+    D[训练数据] --> B1[自助样本 1]
+    D --> B2[自助样本 2]
+    D --> B3[自助样本 3]
+    D --> BN[自助样本 N]
 
-    B1 --> M1[Model 1]
-    B2 --> M2[Model 2]
-    B3 --> M3[Model 3]
-    BN --> MN[Model N]
+    B1 --> M1[模型 1]
+    B2 --> M2[模型 2]
+    B3 --> M3[模型 3]
+    BN --> MN[模型 N]
 
-    M1 --> V[Average or Majority Vote]
+    M1 --> V[平均或多数投票]
     M2 --> V
     M3 --> V
     MN --> V
 
-    V --> P[Final Prediction]
+    V --> P[最终预测]
 ```
 
-根据原始数据的尺寸,将取代原始数据进行启动样本.每一个启动样本中出现了约63.2%的独特样本.剩余的36.8% (袋外样本) 提供了免费验证集.
+通过自助样本进行原始数据的放回抽样,规模与原始数据相同. 每次自助样本约包含63.2%的不同原始样本,剩余的36.8%称为袋外样本.
 
-每个树都过度过到其引导样本,但过度过对每个树不同,因此平均取消噪音.
+装袋在明显增加偏差的情况下降低方差. 每棵树都适合自己的自助样本,但各棵树都不适合,因此需要平均抵消噪音.
 
-**Random Forests**树木的种类型是多样性,但它们的种类型是多样性,它们的种类型是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类是多样性,它们的种类型是多样性,它们的种类是多样性,它们的种类型是多样性,它们的种类型是多样性,它们的种类型是多样性,它们的种类型是多样性,它们的种类型的种类型是多样性,它们的种类型的种类型是多样性,它们的种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种种`sqrt(n_features)`类别和`n_features / 3`对于回归.
+**随机森林（Random Forests）**根据包装的基础增加一个步骤:每次分类只考虑随机选择的特征集.`sqrt(n_features)`归归中取`n_features / 3`,我知道.
 
-### 增强 (顺序错误纠正)
+### 提升:顺序纠错(提升 / 序列错误纠正)
 
-每个新车型都集中在之前的车型错误的例子上.
+提升按顺序训练模型,每个新模型都重点处理之前模型预测错误的样本――
 
 ```mermaid
 flowchart LR
-    D[Data with weights] --> M1[Model 1]
-    M1 --> E1[Find errors]
-    E1 --> W1[Increase weights on errors]
-    W1 --> M2[Model 2]
-    M2 --> E2[Find errors]
-    E2 --> W2[Increase weights on errors]
-    W2 --> M3[Model 3]
-    M3 --> F[Weighted sum of all models]
+    D[带权重的数据] --> M1[模型 1]
+    M1 --> E1[找出错误]
+    E1 --> W1[增加错误样本的权重]
+    W1 --> M2[模型 2]
+    M2 --> E2[找出错误]
+    E2 --> W2[增加错误样本的权重]
+    W2 --> M3[模型 3]
+    M3 --> F[所有模型的加权和]
 ```
 
-增强减少偏见.每一个新模型都纠正了迄今为止的组合系统错误. 最终预测是所有模型的权重总和,而更好的模型则获得更高的权重.
+提升降偏差――每一个新模型正确的前集成的系统性错误――最终预测是所有模型的加权和,表现更好的模型获得更高的权力――
 
-换句话说,如果你跑过多次, 放大就会过度适应, 因为它会不断适应更难的例子,
+价格是:轮数过多时,升级可能过适合,因为它持续适合更难的样本,其中一些可能只是噪音.
 
-### 适应性
+### 适应提升 (AdaBoost)
 
-适应性增强是第一个实用增强算法.它与任何基础学习者,通常是决策 (深度-1树) 合作.
+自适应提升 (AdaBoost/Adaptive Boosting) 是第一个实用提升算法. 它适用于任意基学习器.
 
-算法:
+算法如下:
 
 ```
-1. Initialize sample weights: w_i = 1/N for all i
+1. 初始化样本权重：对所有 i，w_i = 1/N
 
-2. For t = 1 to T:
-   a. Train weak learner h_t on weighted data
-   b. Compute weighted error:
+2. 对 t = 1 到 T：
+   a. 在加权数据上训练弱学习器 h_t
+   b. 计算加权误差：
       err_t = sum(w_i * I(h_t(x_i) != y_i)) / sum(w_i)
-   c. Compute model weight:
+   c. 计算模型权重：
       alpha_t = 0.5 * ln((1 - err_t) / err_t)
-   d. Update sample weights:
+   d. 更新样本权重：
       w_i = w_i * exp(-alpha_t * y_i * h_t(x_i))
-   e. Normalize weights to sum to 1
+   e. 归一化权重，使其总和为 1
 
-3. Final prediction: H(x) = sign(sum(alpha_t * h_t(x)))
+3. 最终预测：H(x) = sign(sum(alpha_t * h_t(x)))
 ```
 
-错误较低的模型会得到更高的阿尔法. 错误分类的样本会得到更高的重量,所以下一个模型将集中在它们上.
+误差较低的模型获得更大的阿尔法.
 
-### 逐步增长
+### 梯度提升 (升程度)
 
-渐进式增强将增强扩大到任意损失函数. 代替重量化样本,它将每个新模型与当前组的残余 (损失负梯度) 匹配.
+梯度提升将提升方法推广到任意损失函数――它不对样本重新加权,而是让每个新模型适应当前集成的残差 (余),即损失负梯度――
 
 ```
-1. Initialize: F_0(x) = argmin_c sum(L(y_i, c))
+1. 初始化：F_0(x) = argmin_c sum(L(y_i, c))
 
-2. For t = 1 to T:
-   a. Compute pseudo-residuals:
+2. 对 t = 1 到 T：
+   a. 计算伪残差（Pseudo-Residuals）：
       r_i = -dL(y_i, F_{t-1}(x_i)) / dF_{t-1}(x_i)
-   b. Fit a tree h_t to the residuals r_i
-   c. Find optimal step size:
+   b. 用树 h_t 拟合残差 r_i
+   c. 寻找最优步长：
       gamma_t = argmin_gamma sum(L(y_i, F_{t-1}(x_i) + gamma * h_t(x_i)))
-   d. Update:
+   d. 更新：
       F_t(x) = F_{t-1}(x) + learning_rate * gamma_t * h_t(x)
 
-3. Final prediction: F_T(x)
+3. 最终预测：F_T(x)
 ```
 
-对于二次错误损失,伪残留仅仅是实际残留:`r_i = y_i - F_{t-1}(x_i)`每棵树都符合前一个树的错误.
+对于平方差损失,伪残差就是实际残差:$r_i = y_i - F_{t-1}(x_i)$,每棵树的确实适合,
 
-学习速度 (缩小) 控制着每个树的贡献.较小的学习速度需要更多的树木,但更好地概括.典型值:0.01到0.3.
+学习率 (学习率),也称为收缩率 (收缩率),控制每棵树的贡献大小.较小的学习率需要更多的树,但泛化效果更好.
 
-### 图表数据为什么占据主导地位
+### XGBoost:为何主导表格数据任务(为什么它占据了表格数据的主导地位)
 
-升级是通过工程优化提高升率,使其快速,准确,并且能抵御过度适应:
+通过工程优化,使梯度提升运行更快,预测更准,并能抵抗过拟合:
 
-- **Regularized objective:**对于叶子重量,L1和L2处罚防止单个树木过于自信
-- **Second-order approximation:**通过使用损失的第一和第二衍生品,更好的分断决策
-- **Sparsity-aware splits:**通过学习每次分区的最佳方向来处理缺失值
-- **Column subsampling:**像随机森林一样,每个分区都有样本,以确保多样性
-- **Weighted quantile sketch:**有效地找到分布式数据中连续特征的分点
-- **Cache-aware block structure:**优化用于CPU缓存线的内存布局
+- **正则化目标（Regularized Objective）：**对于叶节权重施加L1和L2 惩罚,防止单棵树过度自信
+- **二阶近似（Second-Order Approximation）：**同时使用一阶段和二阶段的损失,做出更好的分离决策
+- **稀疏感知分裂（Sparsity-Aware Splits）：**每次分开都学习缺失数据的最佳向,原生处理缺失值
+- **列子采样（Column Subsampling）：**像随机森林一样,在每次分裂时采用特征来增加多样性
+- **加权分位数摘要（Weighted Quantile Sketch）：**高效地为分布式数据中连续特征寻找分区点
+- **缓存感知块结构（Cache-Aware Block Structure）：**针对CPU 缓存行优化内存布局
 
-对于表格数据,XGBoost (及其继任者LightGBM) 始终优于神经网络.这不会很快改变.如果您的数据适合一张有行列和列的表格,请开始加大梯度.
+对于表格数据,XGBoost和其后代 LightGBM) 持续优于神经网络,这种情况不会在短期内改变.
 
-### 堆叠 (Meta-Learning)
+### 堆叠:元学习(堆积 / 转学习)
 
-堆使用多个基模型的预测作为一个超学习者的特征.
+堆叠将多基模型的预测作为元学习器的特征.
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> M1[Model 1: Random Forest]
-    D --> M2[Model 2: SVM]
-    D --> M3[Model 3: Logistic Regression]
+    D[训练数据] --> M1[模型 1：随机森林]
+    D --> M2[模型 2：支持向量机]
+    D --> M3[模型 3：逻辑回归]
 
-    M1 --> P1[Predictions 1]
-    M2 --> P2[Predictions 2]
-    M3 --> P3[Predictions 3]
+    M1 --> P1[预测 1]
+    M2 --> P2[预测 2]
+    M3 --> P3[预测 3]
 
-    P1 --> META[Meta-Learner]
+    P1 --> META[元学习器]
     P2 --> META
     P3 --> META
 
-    META --> F[Final Prediction]
+    META --> F[最终预测]
 ```
 
-测量学习者学习哪个基模型可信任哪些输入.如果随机森林在某些地区更好,而SVM在其他地区,测量学习者将学习相应的路由.
+如果随机森林在某些地区更好,而支持向量机SVM在其他地区更好,元学习器就应地分配信任.
 
-为了避免数据泄露,必须通过训练集的交叉验证生成基模型预测.
+为了避免数据泄露,必须通过训练集中的交叉验证生成基模型预测.绝不能使用相同的数据训练基模型,再使用这些数据生成元特征.
 
-### 投票
+### 投票(投票)
 
-简单的组合,直接结合预测.
+这是最简单的集成,直接组合预测即可.
 
-- **Hard voting:**多数人投票对班级标签.
-- **Soft voting:**平均预测概率,选择具有最高平均概率的类别. 通常更好,因为它使用信任信息.
+- **硬投票（Hard Voting）：**对于标签类别进行多数投票.
+- **软投票（Soft Voting）：**对于预测概率求平均,选择平均概率最高的类别.
 
 ```figure
 f3-ensemble-average
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:决定的 (基础学习者)
+### 第1步:决策树,基学习器 (决策/基础学习者)
 
-编码在`code/ensembles.py`我们从一个决定的子开始:一个单个分断的树.
+`code/ensembles.py`我们首先从决策树开始:一个只进行一次的分开树.
 
 ```python
 class DecisionStump:
@@ -224,7 +224,7 @@ class DecisionStump:
         return pred
 ```
 
-### 步骤2:从零开始调动
+### 第2步:从零实现AdaBoost(AdaBoost从零开始)
 
 ```python
 class AdaBoostScratch:
@@ -258,7 +258,7 @@ class AdaBoostScratch:
         return np.sign(total)
 ```
 
-### 步骤3:从零开始逐步增强
+### 第3步:从零实现梯度提升 (从零实现梯度提升)
 
 ```python
 class GradientBoostingScratch:
@@ -288,68 +288,68 @@ class GradientBoostingScratch:
         return pred
 ```
 
-### 步骤 4:与 sklearn 相比
+### 第4步:与Skularn比较
 
-编码验证我们的从头开始的实现与Skularn的准确度相似.`AdaBoostClassifier`其他`GradientBoostingClassifier`并且将所有方法与其相比.
+代码验证我们的零实现与商业的`AdaBoostClassifier`和 `GradientBoostingClassifier`具有相对准确率,并对所有方法进行并列比较.
 
-## 用它
+## 实际应用 (使用它)
 
-### 每种方法何时使用
+### 各方法的适用时机 (每种方法的使用时间)
 
-| Method | Reduces | Best for | Watch out for |
+| 方法 | 降低的误差 | 最适合 | 注意事项 |
 |--------|---------|----------|---------------|
-| Bagging / Random Forest | Variance | Noisy data, many features | Does not help with bias |
-| AdaBoost | Bias | Clean data, simple base learners | Sensitive to outliers and noise |
-| Gradient Boosting | Bias | Tabular data, competitions | Slow to train, easy to overfit without tuning |
-| XGBoost / LightGBM | Both | Production tabular ML | Many hyperparameters |
-| Stacking | Both | Getting last 1-2% accuracy | Complex, risk of overfitting meta-learner |
-| Voting | Variance | Quick combination of diverse models | Only helps if models are diverse |
+| 装袋 / 随机森林（Bagging / Random Forest） | 方差 | 噪声数据、特征较多 | 无法改善偏差 |
+| AdaBoost | 偏差 | 干净数据、简单基学习器 | 对离群点和噪声敏感 |
+| 梯度提升（Gradient Boosting） | 偏差 | 表格数据、竞赛 | 训练慢，不调参容易过拟合 |
+| XGBoost / LightGBM | 两者 | 生产环境中的表格机器学习 | 超参数较多 |
+| 堆叠（Stacking） | 两者 | 争取最后 1–2% 的准确率提升 | 复杂，元学习器可能过拟合 |
+| 投票（Voting） | 方差 | 快速组合多样化模型 | 只有模型具有多样性时才有效 |
 
-### 表格数据的生产堆
+### 表格数据的生产技术组合 (表数据的生产堆)
 
-对于大多数表式预测问题,这是尝试的顺序:
+对于大多数表格预测问题,按以下顺序尝试:
 
-1. **LightGBM or XGBoost**具有默认参数
-2. 调整 n_estimators,学习率,最大深度,小孩体重
-3. 如果你需要最后的0.5%, 建立一个堆组, 3-5个不同的模型
-4. 通过使用截止验证
+1. 使用默认参数的**LightGBM 或 XGBoost**
+2. 调整 n_estimators、学习率、最大_深度、小孩_体重
+3. 如果需要再争取最后的0.5%的提升,使用35个多样化模型构建堆积集成
+4. 全程使用交叉验证
 
-尽管继续进行研究,表格数据上的神经网络几乎总是比梯度增强更糟糕.TabNet,NODE和类似的架构偶尔匹配,但很少击败了精确的XGBoost.
+尽管相关研究持续尝试,神经网络在表格数据上几乎总是有所升级.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-ensemble-selector.md`--一个提示提示提示提示提示提示提示提示提示建议启动超参数,并警告有关该方法的常见错误.`outputs/skill-ensemble-builder.md`随着选择指南的完整性.
+本课产出发 `outputs/prompt-ensemble-selector.md`提示词语帮助你选择合适的集成方法. 描述你的数据 (规模,特征类型,噪音水平,类型平衡情况) 以及解决的问题.提示词语将逐项执行决策清单,推方法,建议初始超参数,并提醒该方法的常见错误. 本课程还产生包含完整的选择指南.`outputs/skill-ensemble-builder.md`,我知道.
 
-## 运动
+## 练习(练习)
 
-1. 修改AdaBoost实现,以追踪训练精度每轮后. 图谱精度与估计器数量. 它什么时候融合?
+1. 修改AdaBoost 实现,记录每轮后的训练准确率――绘制准确率随着估计器数量变化的曲线――它何时收?
 
-2. 通过添加随机的子样本功能,从零开始实现随机森林.`max_features=sqrt(n_features)`它们可以将变异减少与单一树进行比较.
+2. 为归树加入随机特征采样,从零实现随机森林设置`max_features=sqrt(n_features)`训练100棵树,并对预测要求平均――与单棵树相比差距降低程度――
 
-3. 在梯度增强实现中,添加早期停止:每轮后追踪验证损失,并在连续10轮没有改善时停止.它实际上需要多少树?
+3. 在梯度提升实现中加入早停:记录每轮后验证损失,连续10轮没有改善就停止.
 
-4. 构建一个堆叠组合,包括三个基模型 (物流回归,决策树,k-近邻) 和一个物流回归的元学习器.使用5倍的交叉验证来生成元特征.单独比较每个基模型.
+4. 使用三个基模型 (逻辑归归,决策树,近邻) 和一个逻辑归归元学习器构建堆叠集成.
 
-5. 运行XGBoost在相同的数据集上,使用默认参数. 比较其准确度和从零开始的梯度增强. 时间两者. 速度差距是多大?
+5. 在同一数据集中使用默认参数运行 XGBoost,将准确率与你从零实现的梯度升级比较.记录两者耗时,速度差距有多大?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bagging | "Train on random subsets" | Bootstrap aggregating: train models on bootstrap samples, average predictions to reduce variance |
-| Boosting | "Focus on hard examples" | Train models sequentially, each correcting errors of the ensemble so far, to reduce bias |
-| AdaBoost | "Reweight the data" | Boosting via sample weight updates; misclassified points get higher weight for the next learner |
-| Gradient boosting | "Fit the residuals" | Boosting via fitting each new model to the negative gradient of the loss function |
-| XGBoost | "The Kaggle weapon" | Gradient boosting with regularization, second-order optimization, and systems-level speed tricks |
-| Stacking | "Models on top of models" | Use predictions of base models as input features for a meta-learner |
-| Random forest | "Many randomized trees" | Bagging with decision trees, adding random feature subsampling at each split for diversity |
-| Ensemble diversity | "Make different mistakes" | Models must be uncorrelated in their errors for the ensemble to improve over individuals |
-| Out-of-bag error | "Free validation" | Samples not in a bootstrap draw (~36.8%) serve as a validation set without needing a holdout |
+| 装袋（Bagging） | “在随机子集上训练” | 自助聚合：在自助样本上训练模型，通过预测平均降低方差 |
+| 提升（Boosting） | “关注难样本” | 顺序训练模型，让每个模型纠正当前集成的错误，以降低偏差 |
+| 自适应提升（AdaBoost） | “重新加权数据” | 通过更新样本权重进行提升；给误分类点更高权重，供下一个学习器使用 |
+| 梯度提升（Gradient Boosting） | “拟合残差” | 让每个新模型拟合损失函数的负梯度，实现提升 |
+| XGBoost | “Kaggle 利器” | 结合正则化、二阶优化和系统级加速技巧的梯度提升 |
+| 堆叠（Stacking） | “模型之上再放模型” | 将基模型的预测作为元学习器的输入特征 |
+| 随机森林（Random Forest） | “许多随机化的树” | 对决策树进行装袋，并在每次分裂时随机采样特征，以增加多样性 |
+| 集成多样性（Ensemble Diversity） | “犯不同的错误” | 模型错误之间必须不相关，集成才有可能优于单个模型 |
+| 袋外误差（Out-of-Bag Error） | “免费的验证” | 将未被自助采样抽中的样本（约 36.8%）作为验证集，无须另留数据 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Schapire & Freund: Boosting: Foundations and Algorithms](https://mitpress.mit.edu/9780262526036/)亚达博斯创作者的书
-- [Friedman: Greedy Function Approximation: A Gradient Boosting Machine (2001)](https://statweb.stanford.edu/~jhf/ftp/trebst.pdf)-- 原始的梯度增强纸
-- [Chen & Guestrin: XGBoost (2016)](https://arxiv.org/abs/1603.02754)-- 博的纸
-- [Wolpert: Stacked Generalization (1992)](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231)-- 原始的堆叠纸
-- [scikit-learn Ensemble Methods](https://scikit-learn.org/stable/modules/ensemble.html)-- 实际参考
+- [Schapire 与 Freund：提升方法：基础与算法（Boosting: Foundations and Algorithms）](https://mitpress.mit.edu/9780262526036/)编写书的创始人
+- [Friedman：贪心函数逼近：梯度提升机（Greedy Function Approximation: A Gradient Boosting Machine，2001）](https://doi.org/10.1214/aos/1013203451)升的原始论文
+- [Chen 与 Guestrin：XGBoost（2016）](https://arxiv.org/abs/1603.02754)论文:
+- [Wolpert：堆叠泛化（Stacked Generalization，1992）](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231)编译的原始论文
+- [scikit-learn 集成方法（Ensemble Methods）](https://scikit-learn.org/stable/modules/ensemble.html)实践参考

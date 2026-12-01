@@ -1,304 +1,304 @@
-# 机器学习是什么?
+# 什么是机器学习 (什么是机器学习)
 
-> 机器学习是教计算机在数据中找到模式,而不是手动写规则.
+> 机器学习 (机器学习,ML) 让计算机从数据中发现模式,而不是由人手工编写规则.
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 1 (Math Foundations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1：数学基础（Math Foundations）
+**Time:** ~45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释监督,无监督和加强学习之间的区别,并确定适用于特定问题的类型
-- 从零开始实现最接近的中位列分类器,并与随机基线进行评估
-- 区分分分类和回归任务,并为每个任务选择适当的损失函数
-- 评估一个特定的业务问题是否适合 ML 或更好地通过确定性规则解决
+- 解释监督学习、无监督学习与强化学习的区别,并判断给定问题适合哪种学习方式
+- 从零实现最近质心分类器 (近距离中心分类器),并与随机基线比较评估结果
+- 区分分类与归回任务,选择适合每个任务的损失函数
+- 判断一个业务问题是否适合机器学习,还是使用确定性规则解决更适合
 
-## 问题
+## 问题问题问题
 
-如果你想建立一个垃圾邮件过器.传统的方法:坐下来写数百条规则. "如果电子邮件包含"免费的钱",请标记为垃圾邮件.如果有超过3个呼声符,请标记为垃圾邮件".你花了几周时间写规则.然后垃圾邮件人员改变了他们的措辞.你的规则被打破.你写了更多规则.循环永远不会结束.
+你想建立垃圾邮件过器.传统做法是坐下来编写数百条规则:如果邮件包含免费送钱,就标记为垃圾邮件;如果感叹号超过3个,也标记为垃圾邮件.
 
-机器学习会扭转这个问题.你给计算机送了数千封标记的电子邮件 ("垃圾邮件"或"不是垃圾邮件") 让它自己弄清楚这些规则.计算机会发现你从来没有想到的模式.
+机器学习将这个过程推翻. 你不再编写规则,而是给计算机数千封标签的邮件 (垃圾邮件或非垃圾邮件),让它自己找到规则.
 
-机器学习的核心是从"编程规则"转向"数据学习". 每个推引擎,语音助理,自动驾驶汽车和语言模型都以这种方式运作.
+编写规则转向从数据中学习,就是机器学习的核心.
 
-## 概念
+## 概念:概念
 
-### 从数据中学会,而不是规则
+### 从数据而非规则中学习(从数据学习而不是规则)
 
-传统编程和机器学习解决了问题,
+传统编程与机器学习相反的方向解决问题.
 
 ```mermaid
 flowchart LR
-    subgraph Traditional["Traditional Programming"]
+    subgraph Traditional["传统编程（Traditional Programming）"]
         direction LR
-        R[Rules] --> P1[Program]
-        D1[Data] --> P1
-        P1 --> O1[Output]
+        R[规则] --> P1[程序]
+        D1[数据] --> P1
+        P1 --> O1[输出]
     end
 
-    subgraph ML["Machine Learning"]
+    subgraph ML["机器学习（Machine Learning）"]
         direction LR
-        D2[Data] --> P2[Learning Algorithm]
-        O2[Expected Output] --> P2
-        P2 --> M[Model / Rules]
+        D2[数据] --> P2[学习算法]
+        O2[预期输出] --> P2
+        P2 --> M[模型 / 规则]
     end
 ```
 
-传统编程:你写出规则.程序将它们应用到数据中,以产生输出.
+传统编程:你编写规则,程序将规则应用于数据,产生输出.
 
-机器学习:你提供数据和预期的输出.算法发现了规则.
+机器学习:你提供数据和预期输出,算法发现规则.
 
-训练中所产生的"模式"是规则,编码为数字 (重量,参数).它从已见的例子中概括,以对从未见过的数据进行预测.
+训练的模型本身就是规则,只不过它们被编码为数字,从见过的样本中归纳规则,再对从未见过的数据做预测,这就是泛化,一般化.
 
-### 机器学习的三个类型
+### 机器学习的三种类型 (三种类型的机器学习)
 
 ```mermaid
 flowchart TD
-    ML[Machine Learning] --> SL[Supervised Learning]
-    ML --> UL[Unsupervised Learning]
-    ML --> RL[Reinforcement Learning]
+    ML[机器学习] --> SL[监督学习]
+    ML --> UL[无监督学习]
+    ML --> RL[强化学习]
 
-    SL --> C[Classification]
-    SL --> R[Regression]
+    SL --> C[分类]
+    SL --> R[回归]
 
-    UL --> CL[Clustering]
-    UL --> DR[Dimensionality Reduction]
+    UL --> CL[聚类]
+    UL --> DR[降维]
 
-    RL --> PO[Policy Optimization]
-    RL --> VL[Value Learning]
+    RL --> PO[策略优化]
+    RL --> VL[价值学习]
 ```
 
-**Supervised Learning**模型学习如何将输入到输出地图.
-- "这里有1万张标记着猫或狗的照片.
-- "这里有房子的特征和价格.
+**监督学习（Supervised Learning）**模型学习从输入到输出映射.
+- 这里有1万张标记为猫或狗的照片,学会区分它们.
+- 这里有房屋特征和价格,学会预测价格.
 
-**Unsupervised Learning**只有输入,没有标签,模型本身就能找到结构.
-- "这里有1万个客户购买历史,找到自然的组合.
-- "这里有1000个维度数据点,同时保持结构.
+**无监督学习（Unsupervised Learning）**模型自行发现结构.
+- 这里有10,000位客户的购买记录,找到自然形成的分组.
+- 这里有1000维的数据点,同时将它们降至2维.
 
-**Reinforcement Learning**经纪人在环境中采取行动,获得奖励或处罚.他学习一种战略 (政策) 来最大化总奖励.
-- "玩这个游戏. 赢得1个,输掉1个,找出一个策略.
-- "控制这个机器人臂. 接收物体的 +1 ,每秒浪费的 -0.01".
+**强化学习（Reinforcement Learning，RL）**智能体 (智能体) 代理在环境中采取行动,并获得奖励或惩罚.
+- 玩这个游戏,赢得+1,输掉 -1,自己想出策略.
+- 控制这只机械臂,抓起物体 +1 每秒浪费 -0.01――
 
-您将在实践中建立的大部分东西都使用监督学习.未监督学习是预处理和探索的常见.强化学习为语言模型提供了游戏人工智能,机器人和RLHF的能力.
+实际工作中,你构建的大部分系统都使用监督学习――无监督学习常用于预处理和探索――强化学习则用于游戏AI、机器人,以及语言模型基于人类反的强化学习――
 
-### 超越三大
+### 三大类型之外 (超越大三)
 
-上面的三类都是清洁的,但现实世界ML经常模糊了线条.
+上面的三种类型界限是明确的,但现实机器学习常常融合多种思维方式.
 
-**Semi-supervised learning**您可能有100个标记的医疗图像和100,000个标记不标记的图像. 技术包括:
+**半监督学习（Semi-supervised Learning）**您可能会使用少量标签数据和大量无标签数据. 例如,您可能拥有100张无标签的医学图像,以及10万张无标签的图像.
 
-- **Label propagation:**建立一个连接类似数据点的图表.标签从标记节点到未标记的邻居通过图表传播.
-- **Pseudo-labeling:**训练一个模型,使用标签的数据,使用它来预测标签的数据,然后重新训练一切.
-- **Consistency regularization:**模型应该对输入提供相同的预测,并且该输入的版本稍微乱.
+- **标签传播（Label Propagation）：**构建一个连接相似的数据点图片.标签沿图从有标签节点传播到邻近无标签节点.
+- **伪标签（Pseudo-labeling）：**首先使用标签数据训练模型,再使用它预测无标签数据标签,最后使用全部数据重新训练――模型自动扩大自己的训练集――
+- **一致性正则化（Consistency Regularization）：**模型应对相同的输入及其轻微扰动版本提供相同的预测.
 
-**Self-supervised learning**模型从数据结构中创建了自己的预测任务.
+**自监督学习（Self-supervised Learning）**从数据本身构建监督信号,完全不需要人工标签.
 
-- **Masked language modeling (BERT):**隐藏15%的单词,训练模型预测缺失的单词.
-- **Contrastive learning (SimCLR):**让模型识别它们来自同一张图像,同时区分它们与其他图像的增强版本.
-- **Next-token prediction (GPT):**预测下一个词,给出了之前的所有词.
+- **掩码语言建模（Masked Language Modeling，BERT）：**藏句中 15% 的词,训练模型预测缺失词――标签 来自原始文本──
+- **对比学习（Contrastive Learning，SimCLR）：**训练模型将它们从同一图像中产生两个增强版本,同时将它们与其他图像的增强版本区分开来.
+- **下一词元预测（Next-token Prediction，GPT）：**根据前面所有词预测 下一个词――每篇文本文档都能成为训练样本――
 
-它们不是与大三大分类的单独类别.它们是结合监督和未监督的战略.自我监督的学习技术上是监督的 (模型预测某种东西),但标签是自动生成的,不是由人类.
+这些不是独立于三大类型的新类型,而是结合监督和无监督思想的策略. 从技术角度来看,自监督学习属于监督学习.
 
-### 归类与回归
+### 分类与归归 (分类与回归)
 
-这些是监督学习的两个主要任务.
+这是监督学习的两个主要任务.
 
-| Aspect | Classification | Regression |
+| 维度 | 分类（Classification） | 回归（Regression） |
 |--------|---------------|------------|
-| Output | Discrete categories | Continuous numbers |
-| Example | "Is this email spam?" | "What will the house price be?" |
-| Output space | {cat, dog, bird} | Any real number |
-| Loss function | Cross-entropy, accuracy | Mean squared error, MAE |
-| Decision | Boundaries between classes | A curve that fits the data |
+| 输出 | 离散类别 | 连续数值 |
+| 示例 | “这封邮件是垃圾邮件吗？” | “这套房子的价格会是多少？” |
+| 输出空间 | {猫, 狗, 鸟} | 任意实数 |
+| 损失函数 | 交叉熵（Cross-entropy）、准确率（Accuracy） | 均方误差（Mean Squared Error，MSE）、平均绝对误差（Mean Absolute Error，MAE） |
+| 决策 | 类别之间的边界 | 拟合数据的曲线 |
 
-归化回答"什么类别?" 退化回答"多少?"
+分类回答属于哪一类?,回归回答有多少?──
 
-预测股票上或下跌是分类.预测准确的价格是回归.
+预测股票上或下跌是分类,预测确切股价是回归.
 
-### 劳动力技术工作流程
+### 机器学习工作流 (ML工作流)
 
-每个机器学习项目都遵循相同的管道,不管算法如何.
+无论采用哪种算法,每个机器学习项目都遵循相同的流水线 (道) .
 
 ```mermaid
 flowchart LR
-    A[Collect Data] --> B[Clean & Explore]
-    B --> C[Feature Engineering]
-    C --> D[Split Data]
-    D --> E[Train Model]
-    E --> F[Evaluate]
-    F -->|Not good enough| C
-    F -->|Good enough| G[Deploy]
-    G --> H[Monitor]
-    H -->|Performance drops| A
+    A[收集数据] --> B[清洗与探索]
+    B --> C[特征工程]
+    C --> D[划分数据]
+    D --> E[训练模型]
+    E --> F[评估]
+    F -->|尚未达标| C
+    F -->|达到要求| G[部署]
+    G --> H[监控]
+    H -->|性能下降| A
 ```
 
-**Collect Data**收集原始数据. 更多数据几乎总是更好,但质量比数量更重要.
+**收集数据（Collect Data）**收集原始数据. 更多数据通常更好,但质量比数量更重要.
 
-**Clean & Explore**处理缺失值,删除重复,可视化分布,发现异常. 这一步通常需要60到80%的项目时间.
+**清洗与探索（Clean & Explore）**处理缺值,重量,可视化分布并发现异常.
 
-**Feature Engineering**转换原始数据成模型可以使用的功能.将日期转换为周日.正常化数值列.编码类别变量.好功能比精彩算法更重要.
+**特征工程（Feature Engineering）**转换原始数据成模型可用的特征.例如,将日期转换为星期几,归纳数值列,编码类别变量.
 
-**Split Data**模型训练基于训练数据,调整验证数据的超参数,并根据测试数据报告最终的性能.
+**划分数据（Split Data）**模型在训练集上训练,你在测试集上调整超参数,最后在测试集上报告性能.
 
-**Train Model**输入训练数据到一个算法.算法调整内部参数以最大限度地减少损失函数.
+**训练模型（Train Model）**预测:将训练数据输入算法,调整内部参数,使损失函数 (损失函数) 最小化.
 
-**Evaluate**测量验证/测试数据的性能. 如果性能不合适,请回来试试不同的功能,算法或超参数.
+**评估（Evaluate）**测试数据测量性能. 如果性能不达到要求,就回到前面,尝试不同的特征,算法或超参数.
 
-**Deploy**模型将投入生产,它可以对新数据进行预测.
+**部署（Deploy）**模型将投入生产环境,让它对新数据进行预测.
 
-**Monitor**随着时间的推移,跟踪性能.数据分布变化 (数据漂移),模型降低.
+**监控（Monitor）**模型性能也会衰退. 性能下降需要重新训练.
 
-### 训练,验证和测试分类
+### 训练集、验证集与测试集划分(训练,验证和测试分区)
 
-首先,你必须根据训练中从未见过的数据评估模型.否则你是测量记忆,而不是学习.
+这对于初学者来说是最容易理解的错误,也是最重要的概念.
 
 ```mermaid
 flowchart LR
-    subgraph Dataset["Full Dataset (100%)"]
+    subgraph Dataset["完整数据集（100%）"]
         direction LR
-        TR["Training Set (70%)"]
-        VA["Validation Set (15%)"]
-        TE["Test Set (15%)"]
+        TR["训练集（70%）"]
+        VA["验证集（15%）"]
+        TE["测试集（15%）"]
     end
 
-    TR -->|Train model| M[Model]
-    M -->|Tune hyperparameters| VA
-    VA -->|Final evaluation| TE
+    TR -->|训练模型| M[模型]
+    M -->|调整超参数| VA
+    VA -->|最终评估| TE
 ```
 
-| Split | Purpose | When used | Typical size |
+| 数据划分 | 用途 | 使用时机 | 常见比例 |
 |-------|---------|-----------|-------------|
-| Training | Model learns from this data | During training | 60-80% |
-| Validation | Tune hyperparameters, compare models | After each training run | 10-20% |
-| Test | Final unbiased performance estimate | Once, at the very end | 10-20% |
+| 训练集（Training） | 模型从这些数据中学习 | 训练期间 | 60–80% |
+| 验证集（Validation） | 调整超参数、比较模型 | 每次训练结束后 | 10–20% |
+| 测试集（Test） | 最终的无偏性能估计 | 全部工作结束时，仅一次 | 10–20% |
 
-测试组是神圣的.你只看一次.如果你继续根据测试性能调整你的模型,你就在测试组上有效地训练,你的报告数字是无意义的.
+测试集必须严格隔离,只需最后一次查看. 如果你不断根据测试性能调整模型,实际上就是在测试集上训练,报告的数字也就失去了意义.
 
-对于小数据集,使用k倍交叉验证:将数据分为k部分,训练在k-1部分,验证剩余部分,旋转和平均结果.
+对于小数据集,可以使用 k 折交叉验证(k 倍 跨验证):将数据分成 $k$份,用$k-1$部分训练,剩下一个验证,轮换各个角色,最后对结果取平均.
 
-### 过度适应与不足
+### 过拟合与欠拟合 (过拟合与不足)
 
 ```mermaid
 flowchart LR
-    subgraph UF["Underfitting"]
-        U1["Model too simple"]
-        U2["High bias"]
-        U3["Misses patterns"]
+    subgraph UF["欠拟合（Underfitting）"]
+        U1["模型过于简单"]
+        U2["高偏差"]
+        U3["遗漏模式"]
     end
 
-    subgraph GF["Good Fit"]
-        G1["Right complexity"]
-        G2["Balanced"]
-        G3["Generalizes well"]
+    subgraph GF["良好拟合（Good Fit）"]
+        G1["复杂度合适"]
+        G2["达到平衡"]
+        G3["泛化良好"]
     end
 
-    subgraph OF["Overfitting"]
-        O1["Model too complex"]
-        O2["High variance"]
-        O3["Memorizes noise"]
+    subgraph OF["过拟合（Overfitting）"]
+        O1["模型过于复杂"]
+        O2["高方差"]
+        O3["记住噪声"]
     end
 
-    UF -->|Increase complexity| GF
-    GF -->|Too much complexity| OF
+    UF -->|提高复杂度| GF
+    GF -->|复杂度过高| OF
 ```
 
-**Underfitting**模型太简单,无法捕捉数据中的模式. 试图合适曲线关系的直线. 训练错误很高. 测试错误很高.
+**欠拟合（Underfitting）**模型太简单,无法捕捉数据中的模式,例如直线拟合曲线关系――训练误差高,测试误差也高――
 
-**Overfitting**模型太复杂,并且记忆训练数据,包括噪音.一个曲线,通过每一个训练点,但失败于新数据.训练错误很低.测试错误很高.
+**过拟合（Overfitting）**模型太复杂,记住训练数据,包括其中的噪音.例如,一个曲线曲线穿过每个训练点,但无法适用于新数据.
 
-**Good fit**模型可以捕捉到实际的模式,而不会记住噪音.
+**良好拟合（Good Fit）**模型捕捉到真实模式,而没有记住噪音.
 
-过度装备的迹象:
-- 训练精度远高于验证精度
-- 模型在培训数据上表现良好,但在新数据上表现不佳
-- 增加更多的培训数据提高了性能 (模型是记忆,而不是学习)
+过拟合的迹象:
+- 训练准确率远高于验证准确率
+- 模型在训练数据上表现良好,在新数据上表现差
+- 增加训练数据能提升性能 (模型此前是记忆,而不是学习)
 
-过装的固定装置:
+解决过拟合的方法:
 - 获取更多训练数据
-- 减少模型复杂性 (参数少,建筑简单)
-- 规范 (加上大型重量罚款)
-- 休息 (训练期间随机零结神经元)
-- 早期停止 (验证错误开始增加时停止训练)
+- 降低模型复杂性 (降低参数,简化架构)
+- 正则化(规范化):对过大的权重添加惩罚
+- 随机失活(Dropout):训练时随机将神经元输出置零
+- 早停(早停):验证误差开始上升时停止训练
 
-适配不良的固定装置:
+解决不合适的方法:
 - 使用更复杂的模型
-- 添加更多功能
-- 减少规律化
-- 列车时间更长
+- 增加特征
+- 减弱正则化
+- 延长训练时间
 
-### 偏差差的交易
+### 偏差与方差的权衡 (偏差差与差异差)
 
-这就是超级配件和不足配件的数学框架.
+这就是解释了合适和不合适的数学框架.
 
-**Bias**错误的假设在模型中. 一个线性模型在真实的关系是非线性时具有高度偏见.高偏见导致不适合.
+**偏差（Bias）**模型中的错误假设造成的错误――当真实关系不线性时,线性模型就具有高偏差――高偏差会导致不合适――
 
-**Variance**错误:从敏感度到训练数据中的小波动.在不同数据子组上训练时,一个具有高差异的模型会提供非常不同的预测.高差异导致过度匹配.
+**方差（Variance）**模型对训练数据微波动的敏感性造成的误差. 高方差模型在不同数据集上训练后,会产生很大的差异预测.
 
-| Model complexity | Bias | Variance | Result |
+| 模型复杂度 | 偏差 | 方差 | 结果 |
 |-----------------|------|----------|--------|
-| Too low (linear model for curved data) | High | Low | Underfitting |
-| Just right | Medium | Medium | Good generalization |
-| Too high (degree-20 polynomial for 10 points) | Low | High | Overfitting |
+| 过低（用线性模型拟合曲线数据） | 高 | 低 | 欠拟合 |
+| 恰当 | 中 | 中 | 泛化良好 |
+| 过高（用 20 次多项式拟合 10 个点） | 低 | 高 | 过拟合 |
 
-总误差 = 偏差^2 + 变异 + 无可减小的噪音
+总误差分解为:$\text{Total error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible noise}$
 
-您不能减少不可减小的噪音 (这是数据本身的随机性).您想找到偏差^2+变异最小化的甜点点.
+无约噪音 (无约噪音) 来自数据本身的随机性,无法消除.$\text{bias}^2 + \text{variance}$最小的位置.
 
-### 没有免费午餐理论
+### 没有免费午餐定理 (没有免费午餐定理)
 
-没有单一算法能适用于每一个问题.一个在一个类问题上表现良好的算法会在另一个类问题上表现不好.这就是为什么数据科学家试验多个算法并比较结果.
+没有一个优越的单一算法对所有问题. 在某种类别的问题上表现好的算法可能表现差.
 
-实际上,选择取决于:
+实际选择取决于:
 - 你有多少数据
-- 现在有多少特征
-- 关系是否是线性或非线性
-- 您是否需要解释性
-- 你能承担多少的计算能力
+- 有多少特征
+- 关系是线性还是非线性
+- 是否需要可解释性
+- 你能承担多少计算开销
 
-### 什么时候不要使用机器学习
+### 何时不应使用机器学习 (何时不应使用机器学习)
 
-首先,问问你是否真的需要一个模型.
+机器学习很强大,但并不总是合适的工具.
 
-**Do not use ML when:**
+**以下情况不要使用机器学习：**
 
-- **Rules are simple and well-defined.**如果你可以用几种 if 语句写逻辑,模型就会增加复杂性,没有任何好处.
-- **You have no data or very little data.**对于 ML,需要学习的例子. 有10个数据点,你不能训练任何有意义的东西.
-- **The cost of being wrong is catastrophic and you need guaranteed correctness.**医疗剂量计算,核反应堆控制,加密验证.ML模型是概率的.它们有时会错误.如果"有时错误"是不可接受的,请使用确定性方法.
-- **A lookup table or heuristic solves the problem.**如果一个简单的门或表覆盖99%的案例,增加ML将增加维护成本,而不会有意义上的改善.
-- **You cannot explain the decision and explainability is required.**监管行业 (贷款,保险,刑事司法) 有时要求每个决定都能完全解释.有些ML模型可以解释 (线性回归,小决策树).大多数都不解释.
-- **The problem changes faster than you can retrain.**如果每天规则都会改变,再训练需要一周,
+- **规则简单而明确。**例如税额计算,排序算法,单位换算. 如果几条语句就能写清逻辑,引入模型只会增加复杂性,没有收益.
+- **没有数据或数据极少。**机器学习需要从样本中学习. 只有10个数据点,无法训练出有意义的模型.
+- **出错代价灾难性，而且必须保证正确。**例如药物剂量计算,核反应堆控制,密码学验证,机器学习模型具有概率,偶尔会出错.
+- **查找表或启发式规则就能解决。**如果简单的值或表格已经覆盖了99%,增加机器学习只会增加维护成本,不会带来有意义的改进.
+- **必须解释决策，但模型无法解释。**某些模型可以解释,例如线性回归,小型决策树;大多数模型则没有这种可解释性.
+- **问题变化速度超过重新训练速度。**如果规则每天都变化,重训需要一周,模型就始终落后.
 
-使用此决定流程图:
+使用下面的决策流程图:
 
 ```mermaid
 flowchart TD
-    A["Do you have data?"] -->|No| B["Collect data first or use rules"]
-    A -->|Yes| C["Can you write the rules explicitly?"]
-    C -->|"Yes, and they are simple"| D["Use rules. Skip ML."]
-    C -->|"No, or they are too complex"| E["Is the cost of errors acceptable?"]
-    E -->|"No, need guaranteed correctness"| F["Use deterministic methods"]
-    E -->|Yes| G["Do you need explainability?"]
-    G -->|"Yes, strictly"| H["Use interpretable models only"]
-    G -->|"No, or partially"| I["Use ML"]
-    I --> J["Do you have enough labeled data?"]
-    J -->|Yes| K["Supervised learning"]
-    J -->|"Some labels"| L["Semi-supervised learning"]
-    J -->|"No labels"| M["Unsupervised or self-supervised"]
+    A["有数据吗？"] -->|没有| B["先收集数据或使用规则"]
+    A -->|有| C["能明确写出规则吗？"]
+    C -->|"能，而且规则简单"| D["使用规则，不用机器学习"]
+    C -->|"不能，或规则太复杂"| E["能接受出错的代价吗？"]
+    E -->|"不能，必须保证正确"| F["使用确定性方法"]
+    E -->|能| G["需要可解释性吗？"]
+    G -->|"有严格要求"| H["只使用可解释模型"]
+    G -->|"不需要，或只需部分解释"| I["使用机器学习"]
+    I --> J["有足够的带标签数据吗？"]
+    J -->|有| K["监督学习"]
+    J -->|"只有部分标签"| L["半监督学习"]
+    J -->|"没有标签"| M["无监督或自监督学习"]
 ```
 
 ```figure
 f3-learning-boundary
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-编码在`code/ml_intro.py`它将从零开始实现最接近的中位数分类器,这是最简单的 ML 算法. 它展示了核心想法:从数据中学习,然后预测新的数据.
+`code/ml_intro.py`从零实现近期质心分类器,这是最简单的机器学习算法. 它演示了核心思想:从数据中学习,再对新数据做预测.
 
-### 步骤1:从零开始,最接近的中位列表
+### 第1步:从零实现最近质心分类器(步骤1:从零开始的最接近的中位数分类器)
 
-最接近的中位分类器计算了训练数据中的每个类的中心 (平均值).为了预测,它将每个新点分配给最接近中心的类.
+在最近质量分类计算训练数据中每个类的中心 (平均值) ⋅预测时,将每个新点分配给中心距离其最近的类的中心.
 
 ```python
 class NearestCentroid:
@@ -316,11 +316,11 @@ class NearestCentroid:
         return self.classes[distances.argmin(axis=0)]
 ```
 
-预测计算距离,没有梯度下降,没有反复,没有超参数.
+这就是整个算法. 拟合时计算两个平均值,预测时计算距离.
 
-### 步骤2:训练合成数据
+### 第2步:在合成数据上训练 (第2步:训练合成数据)
 
-我们生成一个2D分类数据集,其中两个类别略有重叠.
+我们生成了一个二维分类数据集,包含两个略重叠的类型.
 
 ```python
 rng = np.random.RandomState(42)
@@ -330,40 +330,40 @@ X = np.vstack([X_class0, X_class1])
 y = np.array([0] * 100 + [1] * 100)
 ```
 
-### 第三步:与原始标准相比较
+### 第3步:与基线比较(步骤3:与基线比较)
 
-任何ML模型都应该与一个微不足道的基线进行比较.这里,基线预测一个随机类.如果你的ML模型不胜随机猜测,那么有什么不对.
+每个机器学习模型都应与简单基线 (基线) 进行比较.
 
 ```python
 baseline_preds = rng.choice([0, 1], size=len(y_test))
 baseline_acc = np.mean(baseline_preds == y_test)
 ```
 
-平均平均的数据准确度是50%左右.
+在这个净数据集中,质心分类器的准确率应该达到90%或更高,而随机基线约为50%.
 
-### 为什么这很重要
+### 为什么这很重要?
 
-最接近的中位数分类器很简单.它没有超参数,没有反演,没有梯度下降.然而它捕捉了基本的ML模式:
+最近质心分类器非常简单,没有超参数,没有代,也没有梯度下降,但它体现了机器学习的基本模式:
 
-1. **Learn**培训数据的表示 (中心)
-2. **Predict**采用该表示的新数据 (最近距离)
-3. **Evaluate**根据基线 (随机猜测)
+1. 从训练数据中**学习**一种表示(质心)
+2. 用这种表示来做出新数据**预测**现在,我们要去那里.
+3. 与基线相比进行**评估**现在,我们要做什么?
 
-每个ML算法,从物流回归到变压器,都遵循相同的三步模式.表现变得更加复杂,但工作流程保持不变.
+从逻辑回归到变压器,每个机器学习算法都遵循了这三个步骤.
 
-### 步骤4:中部分类器不能做什么
+### 第4步:质心分类器做不到什么(步骤4:中位分类器不能做什么)
 
-最接近的中位分类器假设每个类都形成一个斑点.它绘制了线性决策界限.它失败了当:
+最近质心分类器假设每个类型形成一个单独的数据集团,并划出线性决策边界.
 
-- 类有多个集群 (例如,数字1可以用多种不同的方式写作)
-- 决策界限是非线性的 (例如,一个类围绕着另一个)
-- 特性具有非常不同的尺度 (距离由最大尺度特征主导)
+- 一类包含多个 (例如,数字1可以有几种不同的写法)
+- 决策边界非线性 (例如,一个类型围绕另一个类别)
+- 尺寸差异很大 (距离被尺寸最大的特征主导)
 
-这些限制激励了你学习的每一个算法.K-近邻处理多个集群.决策树处理非线性界限.特征扩展解决了规模问题.每个课程都基于前一个的限制.
+这些局限正是你学习其他算法的动机――K近邻――K近邻――K近邻――KNN)处理多个,决策树――决策树――处理非线性边界――特征缩小――特征缩小――特征扩展――解决尺度问题――每课都从前一课的局限继续展开――
 
-## 用它
+## 实际应用 (使用它)
 
- sklearn提供了`NearestCentroid`合成数据生成器:
+商店提供了`NearestCentroid`和合成数据生成器:
 
 ```python
 from sklearn.neighbors import NearestCentroid
@@ -381,35 +381,35 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.3f}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-ml-problem-framer.md`让模糊的业务问题变成具体的 ML 任务. 给它一个问题描述 ("我们想减少缩"或"预测下一个季度需求") 它确定了学习类型,定义了预测目标,列出了候选人的特征,选择了成功指标,建立了基线,并标记了数据泄漏或类分类失衡等陷. 为了避免构建错误的东西,
+本课产出发 `outputs/prompt-ml-problem-framer.md`简单的描述,例如我们想减少客户流失或预测下一个季度需求,它就会识别学习类型,定义预测目标,列出候选特征,选择成功标志,建立基线,并指出数据泄漏或类别不平衡等隐患.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Model | "The AI" | A mathematical function with learnable parameters that maps inputs to outputs |
-| Training | "Teaching the AI" | Running an optimization algorithm to adjust model parameters so predictions match known outputs |
-| Feature | "An input column" | A measurable property of the data that the model uses to make predictions |
-| Label | "The answer" | The known output for a training example, used to compute the error signal |
-| Hyperparameter | "A setting you tweak" | A parameter set before training that controls the learning process (learning rate, number of layers) |
-| Loss function | "How wrong the model is" | A function that measures the gap between predicted and actual outputs, which training tries to minimize |
-| Overfitting | "It memorized the test" | The model learned training-specific noise instead of general patterns, so it fails on new data |
-| Underfitting | "It didn't learn anything" | The model is too simple to capture the real patterns in the data |
-| Generalization | "It works on new data" | The model's ability to make accurate predictions on data it was not trained on |
-| Cross-validation | "Testing on different chunks" | Repeatedly splitting data into train/test folds and averaging results, giving a more robust performance estimate |
-| Regularization | "Keeping weights small" | Adding a penalty term to the loss function that discourages overly complex models |
-| Data drift | "The world changed" | The statistical distribution of incoming data shifts over time, degrading model performance |
+| 模型（Model） | “那个 AI” | 一个带可学习参数的数学函数，将输入映射为输出 |
+| 训练（Training） | “教 AI” | 运行优化算法调整模型参数，使预测匹配已知输出 |
+| 特征（Feature） | “一个输入列” | 数据中可度量的属性，模型利用它进行预测 |
+| 标签（Label） | “答案” | 训练样本的已知输出，用于计算误差信号 |
+| 超参数（Hyperparameter） | “你要调整的设置” | 训练前设置、用于控制学习过程的参数，例如学习率、层数 |
+| 损失函数（Loss Function） | “模型错得有多离谱” | 衡量预测输出与实际输出差距的函数，训练的目标是将其最小化 |
+| 过拟合（Overfitting） | “它把考题背下来了” | 模型学到了训练数据特有的噪声，而不是一般模式，因此在新数据上失效 |
+| 欠拟合（Underfitting） | “它什么也没学会” | 模型太简单，无法捕捉数据中的真实模式 |
+| 泛化（Generalization） | “它在新数据上也能用” | 模型对未参与训练的数据作出准确预测的能力 |
+| 交叉验证（Cross-validation） | “换几块数据测试” | 反复将数据划分为训练折与测试折并对结果取平均，获得更稳健的性能估计 |
+| 正则化（Regularization） | “让权重小一些” | 在损失函数中添加惩罚项，抑制过于复杂的模型 |
+| 数据漂移（Data Drift） | “世界变了” | 新输入数据的统计分布随时间变化，导致模型性能下降 |
 
-## 运动
+## 练习(练习)
 
-1. 根据"测试"的标准,您可以将数据集 (例如"Iris","Titanic") 分成70/15/15分成列车/验证/测试.
-2. 列出现实世界三大问题. 对于每一个问题,请确定它们是否是分类,退缩或集群,以及是否受到监督或不受监督.
-3. 模型在训练数据上获得99%的准确性,但在测试数据上获得60%的准确性.
+1. 任选一个数据集,例如Iris或Titanic,根据70/15/15 分为训练集,验证集和测试集.
+2. 列出三个现实问题. 逐步判断它属于分类,归归还是聚类,以及应采用监督还是无监督学习.
+3. 某个模型在训练数据上准确率为99%,在测试数据上只有60%――诊断问题,并列出了你会尝试的三个解决方案.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [An Introduction to Statistical Learning](https://www.statlearning.com/)- 免费的教科书,涵盖所有经典的 ML 方法,提供实用例子
-- [Google's Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)- 简单的视觉介绍 ML概念
-- [Scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)- Python 中实现 ML 的实用参考
+- [统计学习导论（An Introduction to Statistical Learning）](https://www.statlearning.com/)免费教材,结合实践示例介绍各种经典机器学习方法
+- [Google 机器学习速成课程（Machine Learning Crash Course）](https://developers.google.com/machine-learning/crash-course)简单的可视化方式介绍机器学习概念
+- [Scikit-learn 用户指南（User Guide）](https://scikit-learn.org/stable/user_guide.html) Python 中实现机器学习的实用参考

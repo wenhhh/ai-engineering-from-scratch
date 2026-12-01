@@ -1,214 +1,212 @@
-# 功能选择
+# 特征选择(特征选择)
 
-> 更多的功能不好,但正确的功能更好.
+> 优势不是越多越好,而是选择对才华.
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 2, Lessons 01-09, 08 (feature engineering)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课、08 课：特征工程（Feature Engineering）
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施过方法 (变量门,互通信息,千平方) 和包装方法 (RFE,前进选择)
-- 解释为什么相互信息捕捉到非线性特征目标关系,而相关性没有
-- 比较L1规律化 (嵌入式选择) 与RFE (包装选择) 并评估它们的计算权衡
-- 建立一个结合多种方法的功能选择管道,并证明保留数据的更好的通用化
+- 从零实现过法 (选方法,方差值,互信息) 包装法 (包装法) 和嵌入法 (嵌入法) 嵌入式方法,L1、树重要性)
+- 解释互信息为什么能捕捉相关性遗漏的非线性特征 目标关系
+- 与RFE (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (RFE) (R) (RFE) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R) (R)) (R)) (R)) (R) (R) (R))) (R)) (R)) (R)) (R)) (R) (R)) (R) (R)) (R) (R))) (R) (R)) (R)) (R) (R))
+- 构建组合多种方法的特征选择流线,显示在留出数据的泛化改善
 
-## 问题
+## 问题问题问题
 
-你有500个功能.你的模型慢慢训练,不断过度训练,没有人能解释它学到什么.你增加更多功能希望提高性能.
+你有500个特征. 模型训练慢慢,不断过度,没有人能解释它学到什么.
 
-随着功能数量增加,功能空间的体积会爆炸.数据点变得稀疏.点之间的距离趋于近距离.模型需要更多的数据来找到真正的模式.噪音功能淹没信号功能.过度调整成为默认.
+这就是维度灾难 (Dimensionality Curse) .随着特征数量增长,特征空间体积爆炸,数据点变稀疏,点间距离趋同.模型需要指数增长的数据量才能找到真实模式.
 
-选择特征是抗药物. 消除噪音. 消除冗余性. 保持有关目标的实际信息的特征. 结果:更快的训练,更好的概括,以及你可以实际解释的模型.
+选择特征就是解药:剥离噪音,移除冗余,保留真正携带目标信息的特征.
 
-目的不是使用所有可用的信息,而是使用正确的信息.
+目标不是使用所有可用的信息,而是使用正确的信息.
 
-## 概念
+## 核心概念 (概念)
 
-### 选项的三个类别
+### 特征选择的三类方法 (三类特征选择)
 
-每种特征选择方法都属于三个类别之一:
+每种特征选择方法都属于以下三类之一:
 
 ```mermaid
 flowchart TD
-    A[Feature Selection Methods] --> B[Filter Methods]
-    A --> C[Wrapper Methods]
-    A --> D[Embedded Methods]
+    A[特征选择方法] --> B[过滤法]
+    A --> C[包装法]
+    A --> D[嵌入法]
 
-    B --> B1["Variance Threshold"]
-    B --> B2["Mutual Information"]
-    B --> B3["Chi-squared Test"]
-    B --> B4["Correlation Filtering"]
+    B --> B1["方差阈值"]
+    B --> B2["互信息"]
+    B --> B3["卡方检验"]
+    B --> B4["相关性过滤"]
 
-    C --> C1["Recursive Feature Elimination"]
-    C --> C2["Forward Selection"]
-    C --> C3["Backward Elimination"]
+    C --> C1["递归特征消除"]
+    C --> C2["前向选择"]
+    C --> C3["后向消除"]
 
-    D --> D1["L1 / Lasso Regularization"]
-    D --> D2["Tree-based Importance"]
-    D --> D3["Elastic Net"]
+    D --> D1["L1 / Lasso 正则化"]
+    D --> D2["基于树的重要性"]
+    D --> D3["弹性网络"]
 ```
 
-**Filter methods**它们使用了一个模型. 快速,但它们错过了功能互动.
+**过滤法（Filter Methods）**用统计独立评价每个特征,不使用模型.
 
-**Wrapper methods**训练一个模型来评估功能子集. 他们使用模型性能作为分数. 结果更好,但昂贵,因为他们重训模型多次.
+**包装法（Wrapper Methods）**通过训练模型评估子集的特征,以模型性能作为得分.
 
-**Embedded methods**选择特征作为模型训练的一部分.L1规律化将重量推到零.决策树分为最有用的特征.选择是在安装过程中发生的,而不是作为单独的步骤.
+**嵌入法（Embedded Methods）**在模型训练过程中选择特征――L1 正则化将权重压到零,决策树根据最有用的特征分开――选择发生在拟合期间,而不是单独的步骤――
 
-### 变化门
+### 方差值 (变量门)
 
-如果一个特征在样本中几乎不存在差异,它几乎没有信息.
+如果一个特征在不同样本中几乎不变,它就几乎没有信息.
 
-考虑一个为1000个样本中的999个的特征为0.0. 其差距接近零. 没有模型可以使用它来区分类. 删除它.
+考虑一个特征,在1000个样本中,999个以上是0.0,其方差接近零.
 
-```
-variance(x) = mean((x - mean(x))^2)
-```
-
-设置门值 (例如0.01). 放下其以下变量的每个特征. 这就会消除不看目标变量的常态或近常态特征.
-
-什么时候使用:作为其他方法之前的预处理步骤. 它显然以接近零成本捕获无用的特性.
-
-限制:一个特征可以具有高差异性,但仍然是纯噪音.
-
-### 互通信息
-
-互通信息衡量了知道X特征的值有多大程度上减少了对目标Y的不确定性.
-
-```
-I(X; Y) = sum_x sum_y p(x, y) * log(p(x, y) / (p(x) * p(y)))
+```math
+\text{variance}(x) = \text{mean}\bigl((x - \text{mean}(x))^2\bigr)
 ```
 
-如果X和Y是独立的,p(x,y) =p(x) *p(y),所以日志术语是零,I(X;Y) =0.
+设置值,例如0.01,删除方差于该值的所有特征.
 
-关键优势:相互信息捕捉到非线性关系.一个特征可能与目标没有相关性,但由于关系是方形或周期性,相互信息很高.
+适用时机:在其他方法之前,作为预处理,几乎几乎没有成本找到明显无用的特征.
 
-对于连续特征,首先分为容器 (基于历史图的估计).容器数量影响了估计 - - 太少容器丢失了信息,太多容器增加了噪音.一个常见的选择:平方 (n) 容器或斯图尔格斯规则 (1 + log2(n)).
+极限:高方差特征仍然可能是纯噪音.
+
+### 互信息(互通信息)
+
+互信息衡量知道特征$X$值后,目标$Y$们的不确定性已经降低了多少.
+
+```math
+I(X; Y) = \sum_x \sum_y p(x, y) \cdot \log \frac{p(x, y)}{p(x) \cdot p(y)}
+```
+
+如果$X$与$Y$独立,$p(x, y) = p(x) \cdot p(y)$对于数项为零,$I(X; Y) = 0$,我知道.$X$提供$Y$信息越多,互信息越高.
+
+相比于相关性,关键优势是能够捕捉非线性关系.
+
+连续特征 首先分离盒子,即基于直方图估计.$\sqrt{n}$个箱,或斯特吉斯规则$1 + \log_2 n$
 
 ```mermaid
 flowchart LR
-    A[Feature X] --> B[Discretize into Bins]
-    B --> C["Compute Joint Distribution p(x,y)"]
-    C --> D["Compute MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
-    D --> E["Rank Features by MI Score"]
-    E --> F[Select Top K]
+    A[特征 X] --> B[离散化分箱]
+    B --> C["计算联合分布 p(x,y)"]
+    C --> D["计算 MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
+    D --> E["按互信息得分排序特征"]
+    E --> F[选择前 K 个]
 ```
 
-### 复发性特征消除 (RFE)
+### 递归特征消除 (RFE)
 
-采用模型的特征重要性,以反复剪切:
+包装法是利用模型本身的特征的重要性
 
-1. 训练模型,并提供所有功能
-2. 根据重要性排名特征 (线性模型的系数,树木的杂质减少)
-3. 删除最不重要的特征 (s)
-4. 重复直到所需数量仍然存在
+1. 用所有的特征训练模型
+2. 按重要性排序,线性模型使用系数,树使用不纯度下降
+3. 移除一个或多个最不重要的特征
+4. 重复,直到剩下目标数量的特征
 
 ```mermaid
 flowchart TD
-    A["Start: All N Features"] --> B["Train Model"]
-    B --> C["Rank Feature Importances"]
-    C --> D["Remove Least Important"]
-    D --> E{"Features == Target Count?"}
-    E -->|No| B
-    E -->|Yes| F["Return Selected Features"]
+    A["开始：全部 N 个特征"] --> B["训练模型"]
+    B --> C["按特征重要性排序"]
+    C --> D["移除最不重要的特征"]
+    D --> E{"特征数 == 目标数量？"}
+    E -->|否| B
+    E -->|是| F["返回选中特征"]
 ```
 
-通过RFE,模型可以将其所有剩余的特性视为相对的.删除一个特性会改变其它特性的重要性.这使得它比过方法更彻底.
+模型同时看到所有剩余特征,因此RFE可以考虑特征交互.
 
-费用:你训练模型N - 目标时间.500个功能和10个目标,即490个训练跑.对于昂贵的模型,这很慢.你可以通过每步删除多个功能来加快它 (例如,每轮删除下 10%).
+代价是训练模型$N - \text{target}$如果有500个特征,目标保持10个,就需要训练490次.对于昂贵的模型来说,这很慢.
 
-### 规范化
+### 拉索正则化 (L1 /拉索规律化)
 
-规律化 L1 将权重的绝对值添加到损失函数:
+值和加入损失函数:
 
-```
-loss = prediction_error + alpha * sum(|w_i|)
-```
-
-超高的阿尔法意味着更多的重量达到完全零.
-
-为什么是零?L1罚款在权重空间中创造了一个钻石形状的限制区域.最佳解决方案往往落在钻石的角落,其中一个或多个权重是零.L2规律化 () 创造了一个圆形的限制,重量缩小但很少达到零.
-
-模型在训练过程中学习哪些功能可以忽略.零重的功能被有效地删除.
-
-优点:单次训练运行,处理相关功能 (选择一个,其他是零),构建在大多数线性模型实现中.
-
-限制:仅适用于线性模型.不能捕捉非线性特征的重要性.
-
-### 树木的重要性
-
-决策树及其集合 (随机森林,梯度增强) 自然地排列特征.每一个分离都会减少杂质 (Gini或化为分类,变异为回归).产生更大的杂质减少的特征更重要.
-
-对于一个随机森林,有T树:
-
-```
-importance(feature_j) = (1/T) * sum over all trees of
-    sum over all nodes splitting on feature_j of
-        (n_samples * impurity_decrease)
+```math
+\text{loss} = \text{prediction\_error} + \alpha \cdot \sum \lvert w_i \rvert
 ```
 
-这为每个特征提供了正常化的重要性分数. 它自动处理非线性关系和特征互动.
+控制特征剪除强度──alpha 越高,越多权重会精确变为零──
 
-注意:树上的重要性偏向于具有多个独特值 (高特点) 的特征.随机ID列将显得很重要,因为它完美地分开每一个样本. 使用变量重要性作为智能检查.
+为何恰好为零?L1 惩罚在权重空间形成形约束区域,最优解倾向落在形顶点,在这里一个或多个权重为零.L2 正则化,即归归 (Ridge),形成圆形约束,权重缩小却很少恰好为零.
 
-### 转变的重要性
+这就是嵌入式特征选择:模型在训练中学习忽略哪些特征,零权重特征实际上被移除了.
 
-模型-化方法:
+优点:只训练一次,能处理相关特征,选择一个并将其他权重置零,大多数线性模型实现已内置支持.
 
-1. 训练模型并记录基线性能,使用验证数据
-2. 对于每个功能:随机混动其值,测量性能下降
-3. 随着下降的规模,
+局限性:仅适用于线性模型,无法捕捉非线性特征的重要性.
 
-如果混合一个功能不会损害性能,模型就不会依赖于它.
+### 基于树的特征的重要性
 
-转变重要性避免了基于树的重要性的枢纽偏见. 但它很慢:每个特征进行一次完整的评估,重复多次以保持稳定性.
+决策树及其集成,如随机森林,梯度升级,天然能对特征排序.
 
-### 较量表
+包含$T$树的随机森林:
 
-| Method | Type | Speed | Nonlinear | Feature Interactions |
+```math
+\text{importance}(\text{feature}_j) = \frac{1}{T} \sum_{\text{all trees}} \; \sum_{\text{all nodes splitting on } \text{feature}_j} (\text{n\_samples} \cdot \text{impurity\_decrease})
+```
+
+这为每个特征提供了归化重要性,自动处理非线性关系与特征交互.
+
+注意:树的重要性偏向具有许多不同的特征,即高基数 (高基数) 特征.随着ID 列的看起来也会很重要,因为它可以完美分离每个样本.
+
+### 置换重要性
+
+一种与模型无关的方法:
+
+1. 训练模型,记录验证数据上的基线性能
+2. 测量性能下降,每一个特征随着变化的变化而变得更低
+3. 下降越大,特征越重要
+
+打乱特征不影响性能,说明模型不依赖它;性能崩,则说明它至关重要.
+
+换重点避免树重点的基数偏差,但速度慢:每个特征必须一次完整评估,还需要多次重复以获得稳定结果.
+
+### 方法对照表(比较表)
+
+| 方法 | 类型 | 速度 | 非线性 | 特征交互 |
 |--------|------|-------|-----------|---------------------|
-| Variance threshold | Filter | Very fast | No | No |
-| Mutual information | Filter | Fast | Yes | No |
-| Correlation filter | Filter | Fast | No | No |
-| RFE | Wrapper | Slow | Depends on model | Yes |
-| L1 / Lasso | Embedded | Fast | No (linear) | No |
-| Tree importance | Embedded | Medium | Yes | Yes |
-| Permutation importance | Model-agnostic | Slow | Yes | Yes |
+| 方差阈值（Variance Threshold） | 过滤法 | 很快 | 否 | 否 |
+| 互信息（Mutual Information） | 过滤法 | 快 | 是 | 否 |
+| 相关性过滤（Correlation Filter） | 过滤法 | 快 | 否 | 否 |
+| 递归特征消除（RFE） | 包装法 | 慢 | 取决于模型 | 是 |
+| L1 / Lasso | 嵌入法 | 快 | 否，仅线性 | 否 |
+| 树重要性（Tree Importance） | 嵌入法 | 中等 | 是 | 是 |
+| 置换重要性（Permutation Importance） | 与模型无关 | 慢 | 是 | 是 |
 
-### 决策流程图
+### 决策流程图 (决策流程图)
 
 ```mermaid
 flowchart TD
-    A[Start: Feature Selection] --> B{How many features?}
-    B -->|"< 50"| C["Start with variance threshold + mutual information"]
-    B -->|"50-500"| D["Variance threshold, then L1 or tree importance"]
-    B -->|"> 500"| E["Variance threshold, then mutual info filter, then RFE on survivors"]
+    A[开始：特征选择] --> B{有多少特征？}
+    B -->|"< 50"| C["从方差阈值 + 互信息开始"]
+    B -->|"50-500"| D["先方差阈值，再 L1 或树重要性"]
+    B -->|"> 500"| E["先方差阈值，再互信息过滤，对剩余特征运行 RFE"]
 
-    C --> F{Using linear model?}
+    C --> F{使用线性模型？}
     D --> F
     E --> F
 
-    F -->|Yes| G["L1 regularization for final selection"]
-    F -->|No - trees| H["Tree importance + permutation importance"]
-    F -->|No - other| I["RFE with your model"]
+    F -->|是| G["用 L1 正则化完成最终选择"]
+    F -->|否：树模型| H["树重要性 + 置换重要性"]
+    F -->|否：其他模型| I["用你的模型执行 RFE"]
 
-    G --> J[Validate: compare selected vs all features]
+    G --> J[验证：比较选中特征与全部特征]
     H --> J
     I --> J
 
-    J --> K{Performance improved?}
-    K -->|Yes| L["Ship with selected features"]
-    K -->|No| M["Try different method or keep all features"]
+    J --> K{性能改善了吗？}
+    K -->|是| L["使用选中特征交付"]
+    K -->|否| M["尝试其他方法或保留全部特征"]
 ```
 
 ```figure
 f3-feature-prune
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:生成已知特征结构的合成数据
+### 第1步:生成特征结构已知的合成数据 (已知的特征结构)
 
 ```python
 import numpy as np
@@ -247,9 +245,9 @@ def make_feature_selection_data(n_samples=500, seed=42):
     return X, y, feature_names
 ```
 
-我们知道基本的真理: 0-4 个特征是信息性的 (加上 3 和 4 是 0 和 1 的相关副本), 5-9 个特征是信息性的特征, 10-19 个特征是纯噪音.一个好的选择方法应该排名 0-4 最高, 10-19 最低.
+我们知道真实结构:特征 04 含有信息,其中3 和 4 也是 0 和 1 的相关副本;特征 59 与有效特征相关;特征 1019 是纯噪音.
 
-### 步骤2:变异门
+### 第2步:方差值 (变量门)
 
 ```python
 def variance_threshold(X, threshold=0.01):
@@ -258,7 +256,7 @@ def variance_threshold(X, threshold=0.01):
     return mask, variances
 ```
 
-### 步骤3:相互信息 (谨慎)
+### 第3步:离散互信息
 
 ```python
 def discretize(x, n_bins=10):
@@ -294,7 +292,7 @@ def mutual_information(X, y, n_bins=10):
     return mi_scores
 ```
 
-### 步骤4:消除复发性特征
+### 第4步:递归特征消除 (回复特征消除)
 
 ```python
 def simple_logistic_importance(X, y, lr=0.1, epochs=100):
@@ -336,7 +334,7 @@ def rfe(X, y, n_features_to_select=5, lr=0.1, epochs=100):
     return selected_mask, rankings
 ```
 
-### 步骤5: L1 功能选择
+### 第5步:L1特征选择(L1特征选择)
 
 ```python
 def soft_threshold(w, alpha):
@@ -364,7 +362,7 @@ def l1_feature_selection(X, y, alpha=0.1, lr=0.01, epochs=500):
     return selected_mask, w
 ```
 
-### 步骤 6:树木基础上的重要性 (简单的决策树)
+### 第6步:基于简单决策树的重要性
 
 ```python
 def gini_impurity(y):
@@ -459,13 +457,13 @@ def _build_tree_importance(X, y, feature_subset, max_depth, depth=0):
     return importances
 ```
 
-### 步骤7:运行所有方法并比较
+### 第7步:运行并比较所有方法(运行所有方法和比较)
 
-代码文件将所有五种方法都运行在同一合成数据集上,并打印出一个显示每个方法选择的比较表.
+代码文件在同一组合数据集上运行全部五种方法,打印对照表,展示各方法选择的特征.
 
-## 用它
+## 实际应用 (使用它)
 
-通过 scikit-learn, 功能选择是建立在线的:
+通过使用小学习,可以将特征选择内置于流水线:
 
 ```python
 from sklearn.feature_selection import (
@@ -496,45 +494,45 @@ rf.fit(X, y)
 importances = rf.feature_importances_
 ```
 
-变异门只是计算.`var(X, axis=0)`互通信息是计算紧急表中的关节和边缘频率.RFE是一个循环,训练,排列和.L1是梯度下降,有软门步骤.树重量积累在分区之间杂质减少.没有魔法,只是统计和循环.
+从零实现中,每种方法内部的确切过程:差值只是计算`var(X, axis=0)`应用掩码;互信息在列联表 (局表) 中统计联合与边际频率;RFE是训练,排序,剪切循环;L1是带软值 (软值) 步骤的梯度下降;树的重要性累计各个分区的不纯度下降――没有魔法,只有统计和循环――
 
- sklearn 版本增加了强度 (例如, mutual_info_classif 使用k-NN密度估计而不是),速度 (C实现) 和管道集成.
+通过C实现加速,并支持流水线集成.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-feature-selector.md`-- 快速参考决策树,以选择合适的功能选择方法
+本课产出:
+- `outputs/skill-feature-selector.md`选择正确的特征选择方法的快速查询决策树
 
-## 运动
+## 练习(练习)
 
-1. **Forward selection**通过RFE的相反方式实现.从零功能开始.在每一步上,添加最能提高模型性能的功能.在添加功能时停止.将选定的功能与RFE结果进行比较.哪个功能更快?哪个结果更好?
+1. **前向选择（Forward Selection）：**实现RFE的反向过程. 从零个特征开始,每步加入最能改善模型性能的特征,直到增加特征不再有帮助. 与RFE比选中的特征.
 
-2. **Stability selection**运行L1功能选择50次,每次在随机80%的数据子样本上,有略有不同的阿尔法值.计算每个功能的选择频率.在>80%的运行中选择的功能是"稳定的".与单次运行L1选项相比较稳定的功能.哪个更可靠?
+2. **稳定性选择（Stability Selection）：**运行 L1 特征选择 50 次,每次随机使用80% 数据子样本和略有不同的阿尔法.
 
-3. **Multicollinearity detection**运行一个函数,以鉴于相关性门值 (例如0.9),将每个高度相关的对取出一个特征 (保持与目标相处的更高互通信息).测试合成数据集并验证它,消除了冗余的相关特征.
+3. **多重共线性检测（Multicollinearity Detection）：**计算所有特征的相关矩阵――实现函数,给定相关值,例如 0.9,从每个对高度相关特征中删除一个,保留与目标互信息更高的一个――在合成数据集上测试,验证它可以删除冗余相关特征――
 
-4. **Feature selection pipeline**首先,删除近零变异特性,然后通过相互信息保持前50%的功能,然后在幸存者上运行RFE.将这个管道与运行RFE单独的所有功能进行比较.管道更快吗?它同样准确吗?
+4. **特征选择流水线：**首先消除近零方差特征,再按互信息保留前50%,最后执行RFE.与直接运行RFE的所有特征相比,流水线是否更快?准确率相同?
 
-5. **Permutation importance from scratch**根据F1分数的平均下降,测量F1分数的平均下降. 根据树基的重要性进行排名比较. 找出不同意见的情况,并解释原因 (提示:相关的特征).
+5. **从零实现置换重要性：**对于每个特征打乱取值10次,测量F1分分的平均下降.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Filter method | "Score features independently" | A feature selection approach that ranks features using a statistical measure without training a model, evaluating each feature in isolation |
-| Wrapper method | "Use the model to pick features" | A feature selection approach that evaluates feature subsets by training a model and using its performance as the selection criterion |
-| Embedded method | "The model selects features during training" | Feature selection that happens as part of model fitting, such as L1 regularization driving weights to zero |
-| Mutual information | "How much one variable tells you about another" | A measure of the reduction in uncertainty about Y given knowledge of X, capturing both linear and nonlinear dependencies |
-| Recursive Feature Elimination | "Train, rank, prune, repeat" | An iterative wrapper method that trains a model, removes the least important feature(s), and repeats until a target count is reached |
-| L1 / Lasso regularization | "Penalty that kills features" | Adding the sum of absolute weight values to the loss function, which drives unimportant feature weights to exactly zero |
-| Variance threshold | "Remove constant features" | Dropping features whose variance across samples falls below a specified threshold, filtering out features that carry no information |
-| Feature importance | "Which features matter most" | A score indicating how much each feature contributes to model predictions, computed from split gains (trees) or coefficient magnitudes (linear) |
-| Permutation importance | "Shuffle and measure the damage" | Evaluating feature importance by randomly shuffling each feature's values and measuring the resulting drop in model performance |
-| Curse of dimensionality | "Too many features, not enough data" | The phenomenon where adding features increases the volume of the feature space exponentially, making data sparse and distances meaningless |
+| 过滤法（Filter Method） | “独立评价特征” | 不训练模型，使用统计量分别评估和排序每个特征的选择方法 |
+| 包装法（Wrapper Method） | “让模型挑特征” | 训练模型评估特征子集，以性能为选择标准的方法 |
+| 嵌入法（Embedded Method） | “模型训练时选择特征” | 在拟合过程中进行特征选择，例如 L1 正则化将权重压到零 |
+| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 $X$ 后 $Y$ 的不确定性降低多少，同时捕捉线性和非线性依赖 |
+| 递归特征消除（Recursive Feature Elimination） | “训练、排序、剪除、重复” | 训练模型、移除最不重要特征、重复直到目标数量的迭代包装法 |
+| L1 / Lasso 正则化（L1 / Lasso Regularization） | “杀掉特征的惩罚” | 将权重绝对值之和加入损失，把不重要特征的权重精确压到零 |
+| 方差阈值（Variance Threshold） | “移除常量特征” | 删除跨样本方差低于指定阈值的特征，过滤无信息特征 |
+| 特征重要性（Feature Importance） | “哪些特征最重要” | 表示各特征对预测贡献的得分，来自树分裂增益或线性模型系数大小 |
+| 置换重要性（Permutation Importance） | “打乱并测量损害” | 随机打乱各特征值，测量模型性能下降，以评估重要性 |
+| 维度灾难（Curse of Dimensionality） | “特征太多，数据不够” | 增加特征使特征空间体积指数增长，数据变稀疏、距离失去意义的现象 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [An Introduction to Variable and Feature Selection (Guyon & Elisseeff, 2003)](https://jmlr.org/papers/v3/guyon03a.html)基本调查,仍然广泛引用.
-- [scikit-learn Feature Selection Guide](https://scikit-learn.org/stable/modules/feature_selection.html)-- 选,包装和嵌入式方法的实用参考,包含代码示例
-- [Stability Selection (Meinshausen & Buhlmann, 2010)](https://arxiv.org/abs/0809.2932)-- 结合子样本与特征选择,以获得强,可复制的结果
-- [Beware Default Random Forest Importances (Strobl et al., 2007)](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)-- 证明树木的重要性中的性偏见,并提出条件性重要性作为替代
+- [变量与特征选择导论（An Introduction to Variable and Feature Selection，Guyon 与 Elisseeff，2003）](https://jmlr.org/papers/v3/guyon03a.html)基本的概述:
+- [scikit-learn 特征选择指南（Feature Selection Guide）](https://scikit-learn.org/stable/modules/feature_selection.html)带代码示例的过法,包装法和嵌入法实践参考
+- [稳定性选择（Stability Selection，Meinshausen 与 Buhlmann，2010）](https://arxiv.org/abs/0809.2932)结合子采样和特征选择,获得可复制的结果
+- [警惕默认随机森林重要性（Beware Default Random Forest Importances，Strobl 等，2007）](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)展示树的重要性基数偏差,并提出条件的重要性作为替代

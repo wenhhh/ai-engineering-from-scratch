@@ -1,117 +1,118 @@
-# 偏差差差异
+# 偏差与方差的权衡 (偏差差与差异差)
 
-> 每个模型错误都来自三个来源之一:偏见,变异或噪音.
+> 模型差异来自三种来源:偏差,方差或噪音.
 
 **Type:** Learn
 **Language:**字符串
-**Prerequisites:** Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 01–09 课（机器学习基础、回归、分类、评估）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 推导预期预测错误的偏差变量分解,并解释不可减噪噪音的作用
-- 诊断模型是否存在高度偏见或高度差异性,使用训练和测试错误模式
-- 解释如何调整技术 (L1,L2,退出,提前停止) 交易偏差
-- 实施对越来越复杂的模型的偏差差差异交易的实验
+- 推导期望预测差差的偏差方差分解,解释不可约的噪音作用
+- 根据训练和测试误差模式,诊断模型是高偏差还是高方差
+- 解释正则化技术 (L1、L2、随机失活、早停)
+- 实现实验,可视化复杂度逐渐增加的模型中差距方差权衡
 
-## 问题
+## 问题问题问题
 
-你训练了一个模型,它有一些测试数据上的错误.
+你训练了一个模型,它在测试数据上有一些错误.
 
-如果你的模型太简单 (在曲线数据集上线性回归),它将始终错过真实模式.这是偏见.如果你的模型太复杂 (在15个数据点上20度多项),它将完美地适应训练数据,但给出了非常不同的预测.这是变异.
+模型太简单,例如对曲线数据的线性回归,会持续错过真实模式,这是偏差.模型太复杂,例如对15个点适合20次多项式,将完美适合训练数据,但对新数据提供了剧烈变化预测,这是偏差.
 
-对于一个固定模型容量,你不能同时减少两者. 推偏差下降,变异增加. 推偏差下降,变异增加. 了解这种折衷是机器学习中最有用的诊断技能. 它告诉你是否要让你的模型变得更复杂或更少复杂,是否要获得更多数据或工程更好的功能,是否要更少或更少地规范.
+模型容量固定时,不能同时最小化二者――减偏差,方差会上升;减偏差,偏差会上升――理解这个权衡是机器学习中最有用的诊断技能:它告诉你应该增加或减少模型复杂性,增加数据或改进特征,增强或减弱正规化――
 
-## 概念
+## 概念:概念
 
-### 偏见:系统性错误
+### 偏差:系统性误差
 
-偏见测量模型的平均预测与真实值有多远.如果你从同一分布中训练了同一模型,并且平均预测,偏见是平均和真相之间的差距.
+偏差 (偏差) 衡量模型平均预测与真值相差多远远. 从同一分布抽取许多不同的训练集,训练相同模型,再对预测取平均,偏差就是该平均值与真值之差.
 
-模型太刚硬了,无法捕捉到真实模式.一个合适的直线永远会错过曲线,不管你给它多少数据.这是不合适的.
-
-```
-High bias (underfitting):
-  Model always predicts roughly the same wrong thing.
-  Training error: HIGH
-  Test error: HIGH
-  Gap between them: SMALL
-```
-
-### 变异:对培训数据的敏感性
-
-变化测量了你在训练不同子集数据时预测变化程度.如果训练集中的小变化导致模型发生大变化,则变化很高.
-
-模型在训练数据中适应噪音,而不是底层信号.一个20度多项字符将穿过每个训练点,但在它们之间会狂动.这是过度适应.
+高偏差意味着模型太硬了,无法捕捉到真实模式――使用直线合适抛物线,无论数据多少都无法合适曲线,这就是不合适的 (不合适) .
 
 ```
-High variance (overfitting):
-  Model fits training data perfectly but fails on new data.
-  Training error: LOW
-  Test error: HIGH
-  Gap between them: LARGE
+高偏差（欠拟合）：
+  模型总是给出大致相同的错误预测。
+  训练误差：高
+  测试误差：高
+  两者差距：小
 ```
 
-### 腐烂
+### 方差:对训练数据的敏感性
 
-对于任何点 x,在二次损失下预期预测错误完全分解:
+方差 (差) 变量 (差) 测量在不同数据集上训练时,预测变化多少――训练集中的微小变化若导致模型大幅变化,方差就高――
+
+高方差意味着模型适合的是训练数据中的噪音,而不是底层信号.
 
 ```
-Expected Error = Bias^2 + Variance + Irreducible Noise
-
-where:
-  Bias^2   = (E[f_hat(x)] - f(x))^2
-  Variance = E[(f_hat(x) - E[f_hat(x)])^2]
-  Noise    = E[(y - f(x))^2]             (sigma^2)
+高方差（过拟合）：
+  模型完美拟合训练数据，却无法适用于新数据。
+  训练误差：低
+  测试误差：高
+  两者差距：大
 ```
 
-- `f(x)`是真正的函数
-- `f_hat(x)`是你的模型的预测
-- `E[...]`是对不同培训组的预期
-- `y`是观察到的标签 (真实函数加噪音)
+### 分解: 解解
 
-噪音术语是不可减轻的. 任何模型都能在噪音数据上比sigma^2更好. 你的工作是找到偏差^2和变异之间的正确平衡.
+任何一个点$x$预期预测差距可以精确分为:
 
-### 模型复杂性与错误
+```math
+\begin{aligned}
+& \text{Expected Error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible Noise} \\[6pt]
+& \text{where:} \\
+& \quad \text{Bias}^2 = (\mathbb{E}[\hat{f}(x)] - f(x))^2 \\
+& \quad \text{Variance} = \mathbb{E}[(\hat{f}(x) - \mathbb{E}[\hat{f}(x)])^2] \\
+& \quad \text{Noise} = \mathbb{E}[(y - f(x))^2] \quad (\sigma^2)
+\end{aligned}
+```
+
+- $f(x)$是真实函数
+- $\hat{f}(x)$是模型预测
+- $\mathbb{E}[\ldots]$是对不同训练集取期望
+- $y$是观测标签,即真实函数加噪声
+
+在含噪数据上,任何模型都无法优于$\sigma^2$你的任务是$\text{bias}^2$与差异之间找到合适平衡.
+
+### 模型复杂度与误差 (模型复杂性与错误)
 
 ```mermaid
 graph LR
-    A[Simple Model] -->|increase complexity| B[Sweet Spot]
-    B -->|increase complexity| C[Complex Model]
+    A[简单模型] -->|增加复杂度| B[最佳平衡点]
+    B -->|增加复杂度| C[复杂模型]
 
     style A fill:#f9f,stroke:#333
     style B fill:#9f9,stroke:#333
     style C fill:#f99,stroke:#333
 ```
 
-经典的U形曲线:
+经典的U 形曲线:
 
-| Complexity | Bias | Variance | Total Error |
+| 复杂度 | 偏差 | 方差 | 总误差 |
 |-----------|------|----------|-------------|
-| Too low | HIGH | LOW | HIGH (underfitting) |
-| Just right | MODERATE | MODERATE | LOWEST |
-| Too high | LOW | HIGH | HIGH (overfitting) |
+| 过低 | 高 | 低 | 高，欠拟合 |
+| 合适 | 中等 | 中等 | 最低 |
+| 过高 | 低 | 高 | 高，过拟合 |
 
-### 规范化作为偏差变异控制
+### 用正则化控制偏差与方差 (规范化为偏差变量控制)
 
-规律化故意增加偏差,以减少变异性. 它限制模型,
+正则化(规范化) 有意增加偏差,降低偏差,约束模型,使其无法追赶噪音.
 
-- **L2 (Ridge):**缩小所有重量到零,保持所有特征,但减少它们的影响.
-- **L1 (Lasso):**按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数按数按数按数按数按数按数按数按数按数按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数按数量按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数按数量按数按数按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按数量按
-- **Dropout:**随机除神经元,在训练中,强迫过剩的表达.
-- **Early stopping:**在模型完全适应训练数据之前停止训练.
+- **L2（岭回归，Ridge）：**收缩权重回零,保留所有特征,但减弱影响.
+- **L1（Lasso）：**将部分权重压到恰好为零,进行特征选择.
+- **随机失活（Dropout）：**训练时随时禁用神经元,迫使模型形成冗余表示──
+- **早停（Early Stopping）：**在模型完全适合训练数据前停止训练――
 
-规律化强度 (lambda,脱节率,时间数) 直接控制你坐在偏差变异曲线上的位置.
+正则化强度 (正则化越强,偏差越高,偏差越低――)
 
-### 双代:现代观点
+### 双下降:现代视角 (双下降:现代视角)
 
-经典理论说:在甜点点之后,复杂性总是很痛苦.但自2019年以来的研究表明了一些意想不到的东西.如果你继续增加模型容量远远超过插射门 (模型具有足够的参数来完美地适应训练数据),测试错误可以再次减少.
+经典理论认为:越过最佳平衡点后,复杂度总会增加是有害的.但自2019年以来的研究发现意外现象:如果继续增加模型容量,远超插值值.
 
 ```mermaid
 graph LR
-    A[Underfit Zone] --> B[Classical Sweet Spot]
-    B --> C[Interpolation Threshold]
-    C --> D[Double Descent - Error Drops Again]
+    A[欠拟合区域] --> B[经典最佳平衡点]
+    B --> C[插值阈值]
+    C --> D[双下降：误差再次下降]
 
     style A fill:#fdd,stroke:#333
     style B fill:#dfd,stroke:#333
@@ -119,152 +120,152 @@ graph LR
     style D fill:#dfd,stroke:#333
 ```
 
-这种"双下降"现象解释了为什么大量过度参数化的神经网络 (比训练示例要多得多的参数) 仍然很好地普遍化.
+这种双下降 (双下降) 现象解释了为什么严重过参数化 (过参数化) 神经网络,即参数远远于训练样本,仍然可以很好地泛化.
 
-关于双重下降的关键观察:
-- 它们在线性模型,决策树和神经网络中发生
-- 更多的数据实际上会在插射区域中伤害 (样本方式的双下降)
-- 更多的训练时代也可能导致它 (以时代方式的双下降)
-- 规律化可以平滑到峰值,但不能消除它
+关于双下降的关键观察:
+- 在线模型,决策树和神经网络中都发生
+- 插值区域中,更多数据反而可能有害,即样本维度双下降(样本智能双下降)
+- 更多训练轮次也可能引发,即轮次维度双下降
+- 基本上可以平滑峰值,但不能消除它.
 
-为什么会发生这种情况? 在插射门时,该模型的容量足以适应所有训练点. 它被迫进入一个非常具体的解决方案, 通过每个点, 数据中的小扰乱导致了很大的变化. 这就是变异的高峰. 模型有很多可能的解决方案, 学习算法 (例如,含有隐含规律化的梯度下降) 往往选择其中最简单的. 这种对简单解决方案的隐含偏见是为什么过度参数化的模型普遍化.
+为什么会这样?在插值值处,模型容量刚好足以适应全部训练点,被迫选择一个穿越每个点的特定解.数据的微小扰动就会导致适应变化,方差在此达到峰值.
 
-| Regime | Parameters vs Samples | Behavior |
+| 区域 | 参数数与样本数 | 行为 |
 |--------|----------------------|----------|
-| Underparameterized | p << n | Classical tradeoff applies |
-| Interpolation threshold | p ~ n | Variance peaks, test error spikes |
-| Overparameterized | p >> n | Implicit regularization kicks in, test error drops |
+| 欠参数化（Underparameterized） | $p \ll n$ | 经典权衡适用 |
+| 插值阈值 | $p \sim n$ | 方差达峰，测试误差突增 |
+| 过参数化（Overparameterized） | $p \gg n$ | 隐式正则化起作用，测试误差下降 |
 
-实际目的:如果您使用神经网络或大型树团,不要在插射门点停留.要么远低于它 (明确规律化),要么远远超过它.最糟糕的地方就是在门点.
+实际上,在神经网络或大型树集成时,不要停在插值值──要么借助明显正规化远低于值,要么远远超过值──恰好处于值的最糟糕位置──
 
-### 诊断你的模式
+### 诊断模型 (诊断模型)
 
 ```mermaid
 flowchart TD
-    A[Compare train error vs test error] --> B{Large gap?}
-    B -->|Yes| C[High variance - overfitting]
-    B -->|No| D{Both errors high?}
-    D -->|Yes| E[High bias - underfitting]
-    D -->|No| F[Good fit]
+    A[比较训练误差与测试误差] --> B{差距大？}
+    B -->|是| C[高方差：过拟合]
+    B -->|否| D{两个误差都高？}
+    D -->|是| E[高偏差：欠拟合]
+    D -->|否| F[拟合良好]
 
-    C --> G[More data / Regularize / Simpler model]
-    E --> H[More features / Complex model / Less regularization]
-    F --> I[Deploy]
+    C --> G[更多数据 / 正则化 / 更简单模型]
+    E --> H[更多特征 / 复杂模型 / 减弱正则化]
+    F --> I[部署]
 ```
 
-| Symptom | Diagnosis | Fix |
+| 症状 | 诊断 | 修复 |
 |---------|-----------|-----|
-| High train error, high test error | Bias | More features, complex model, less regularization |
-| Low train error, high test error | Variance | More data, regularization, simpler model, dropout |
-| Low train error, low test error | Good fit | Ship it |
-| Train error decreasing, test error increasing | Overfitting in progress | Early stopping |
+| 训练误差高，测试误差高 | 偏差 | 更多特征、复杂模型、减弱正则化 |
+| 训练误差低，测试误差高 | 方差 | 更多数据、正则化、更简单模型、随机失活 |
+| 训练误差低，测试误差低 | 拟合良好 | 交付 |
+| 训练误差下降，测试误差上升 | 正在过拟合 | 早停 |
 
-### 实际的策略
+### 实用策略 (实际策略)
 
-**When bias is the problem:**
-- 添加多项或交互功能
-- 使用更灵活的模型 (树组而不是线性)
-- 降低规律化强度
-- 长时间的列车 (如果尚未融合)
+**问题是偏差时：**
+- 添加多项式或交互特征
+- 使用更灵活的模型,如使用树集成替代线性模型
+- 降低正则化强度
+- 尚未收时延长训练
 
-**When variance is the problem:**
+**问题是方差时：**
 - 获取更多训练数据
-- 使用包装 (随机森林)
-- 增加规律化 (更高的率,更高的退出率)
-- 功能选择 (删除噪音功能)
-- 使用跨验证以早期检测
+- 使用自助聚合 (自助聚合) 包装,如随机森林
+- 增强正规化,提高率,随着失活的增加
+- 标志选择,移除噪音标志
+- 用交叉验证及早发现问题
 
-### 组合方法和变化减少
+### 集成方法与方差降低 (结方法和变量减少)
 
-组合方法是打击差异的最实用的工具.
+集成方法 (集成方法) 是对抗差异最实用的工具.
 
-**Bagging (Bootstrap Aggregating)**训练数据的不同启动样本上训练多个模型,然后平均他们的预测.每个单个模型的差异很高,但平均差异要低得多.随机森林将用于决策树.
+**自助聚合（Bootstrap Aggregating，Bagging）**在训练数据的不同自助样本上训练多个模型,再对预测进行平均.
 
-为什么它运作数学上:如果你平均N独立预测,每个与差异sigma^2,平均差异是sigma^2 / N.模型不是真正独立的 (他们都看到类似的数据),所以减少小于1/N,但它仍然是实质性的.
+数学原因是:对$N$个方差均为$\sigma^2$独立预测取平均,平均值的方差为$\sigma^2 / N$模型并非真正独立,因为它们见到相似的数据,所以降幅不到独立的情况.$1/N$平,但仍然显著.
 
-**Boosting**通过顺序构建模型来减少偏差,每个新模型都集中在迄今为止的组合错误上.渐进增强和AdaBoost是主要的例子.如果添加过多的模型,增强可以过度适应,因此需要早期停止或规范化.
+**提升（Boosting）**通过顺序构建模型降低偏差,每个新模型关注当前集成的错误――梯度提升 (Gradient Boosting) 和AdaBoost是主要的例子――加入模型过多时,提升也过适合,因此需要早点停下来或正则化――
 
-| Method | Primary Effect | Bias Change | Variance Change |
+| 方法 | 主要效果 | 偏差变化 | 方差变化 |
 |--------|---------------|-------------|-----------------|
-| Bagging | Reduces variance | No change | Decreases |
-| Boosting | Reduces bias | Decreases | Can increase |
-| Stacking | Reduces both | Depends on meta-learner | Depends on base models |
-| Dropout | Implicit bagging | Slight increase | Decreases |
+| 自助聚合（Bagging） | 降低方差 | 不变 | 降低 |
+| 提升（Boosting） | 降低偏差 | 降低 | 可能增加 |
+| 堆叠（Stacking） | 二者都降低 | 取决于元学习器 | 取决于基模型 |
+| 随机失活（Dropout） | 隐式自助聚合 | 略增 | 降低 |
 
-**Practical rule:**如果你的基模型具有高变异性 (深树,高度多项),请使用包装.如果你的基模型具有高偏差 (浅茎,简单的线性模型),请使用增强.
+**实用规则：**基模型差高时,如深树、高次多项式,用自助聚合;基模型差高时,如浅树、简单线性模型,用提升──
 
-### 学习曲线
+### 学习曲线 (学习曲线)
 
-学习曲线是根据训练集的尺寸进行训练和验证错误的图表.它们是您拥有的最实用的诊断工具.与单一的训练/测试比较不同,学习曲线显示您的模型轨迹,并告诉您是否有更多数据有所帮助.
+学习曲线绘制训练、验证错误随着训练集的变化,是最实用的诊断工具――与单次训练/测试比较不同,学习曲线展示模型的变化趋势,告诉你更多数据是否有帮助――
 
 ```mermaid
 flowchart TD
-    subgraph HB["High Bias Learning Curve"]
+    subgraph HB["高偏差学习曲线"]
         direction LR
-        HB1["Small N: both errors high"]
-        HB2["Large N: both errors converge to HIGH error"]
+        HB1["N 小：两个误差都高"]
+        HB2["N 大：两个误差都收敛到高值"]
         HB1 --> HB2
     end
 
-    subgraph HV["High Variance Learning Curve"]
+    subgraph HV["高方差学习曲线"]
         direction LR
-        HV1["Small N: train low, test high (big gap)"]
-        HV2["Large N: gap shrinks but slowly"]
+        HV1["N 小：训练低、测试高，差距大"]
+        HV2["N 大：差距缩小，但缓慢"]
         HV1 --> HV2
     end
 
-    subgraph GF["Good Fit Learning Curve"]
+    subgraph GF["良好拟合学习曲线"]
         direction LR
-        GF1["Small N: some gap"]
-        GF2["Large N: both converge to LOW error"]
+        GF1["N 小：有一定差距"]
+        GF2["N 大：两个误差都收敛到低值"]
         GF1 --> GF2
     end
 ```
 
-如何读取:
+如何解读:
 
-| Scenario | Training Error | Validation Error | Gap | What It Means | What to Do |
+| 场景 | 训练误差 | 验证误差 | 差距 | 含义 | 行动 |
 |----------|---------------|-----------------|-----|---------------|------------|
-| High bias | High | High | Small | Model cannot capture the pattern | More features, complex model, less regularization |
-| High variance | Low | High | Large | Model memorizes training data | More data, regularization, simpler model |
-| Good fit | Moderate | Moderate | Small | Model generalizes well | Ship it |
-| High variance, improving | Low | Decreasing with more data | Shrinking | Variance problem that data can fix | Collect more data |
-| High bias, flat | High | High and flat | Small and flat | More data will NOT help | Change model architecture |
+| 高偏差 | 高 | 高 | 小 | 模型无法捕捉模式 | 更多特征、复杂模型、减弱正则化 |
+| 高方差 | 低 | 高 | 大 | 模型记住训练数据 | 更多数据、正则化、更简单模型 |
+| 拟合良好 | 中等 | 中等 | 小 | 泛化良好 | 交付 |
+| 高方差，正在改善 | 低 | 随数据增加而降低 | 缩小 | 数据能解决的方差问题 | 收集更多数据 |
+| 高偏差，曲线平坦 | 高 | 高且平坦 | 小且不变 | 更多数据无助 | 改变模型架构 |
 
-关键见解:如果两个曲线均,差距小,但两个错误都很大,则更多数据是无用的.你需要更好的模型.如果差距大,但仍然缩小,更多数据将有助于.
+关键是:两条曲线已经平台化了,差距小,但差距高,更多数据无用,需要更好的模型.
 
-### 如何产生学习曲线
+### 如何生成学习曲线 (如何生成学习曲线)
 
-两种方法:
+有两种方法:
 
-**Approach 1: Vary training set size, fixed model.**保持模型和超参数的恒定. 训练对训练数据的越来越大的子集. 测量训练错误和验证错误在每个尺寸. 这是标准学习曲线.
+**方法 1：固定模型，改变训练集大小。**保持模型和超参数不变,在越来越大的训练集中训练,测量各大小的训练和验证错误――这是标准学习曲线――
 
-**Approach 2: Vary model complexity, fixed data.**保持数据常数.扫描复杂性参数 (多项数值,树深度,层次).在每个复杂度上测量训练错误和验证错误.这是一个验证曲线,直接显示偏差差异交换.
+**方法 2：固定数据，改变模型复杂度。**保持数据不变,遍历复杂度参数,如多项式次数,树深层数,测量各复杂度下的训练和验证差异──这是验证曲线 (验证曲线),直接展示偏差方差权衡──
 
-两种方法都相互补充.第一种告诉你更多数据是否有帮助.第二种告诉你是否有不同的模型有帮助.
+两种方法互补. 第一种告诉你更多的数据是否有用,第二种告诉你改变模型是否有用.
 
 ```mermaid
 flowchart TD
-    A[Model underperforming] --> B[Generate learning curve]
-    B --> C{Gap between train and val?}
-    C -->|Large gap, val still decreasing| D[More data will help]
-    C -->|Small gap, both high| E[More data will NOT help]
-    C -->|Large gap, val flat| F[Regularize or simplify]
-    E --> G[Generate validation curve]
-    G --> H[Try more complex model]
+    A[模型表现不佳] --> B[生成学习曲线]
+    B --> C{训练与验证的差距？}
+    C -->|差距大，验证误差仍下降| D[更多数据有帮助]
+    C -->|差距小，两者都高| E[更多数据无助]
+    C -->|差距大，验证曲线平坦| F[正则化或简化]
+    E --> G[生成验证曲线]
+    G --> H[尝试更复杂模型]
 ```
 
 ```figure
 bias-variance
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-编码在`code/bias_variance.py`现在我们要做一个步骤的方法.
+`code/bias_variance.py`运行完整的偏差差差差分解实验―― 下面逐步说明方法――
 
-### 步骤1:从已知函数生成合成数据
+### 第1步:从已知函数生成合成数据 (已知函数生成合成数据)
 
-我们使用`f(x) = sin(1.5x) + 0.5x`知道真实函数可以计算出偏差和差异.
+使用 `f(x) = sin(1.5x) + 0.5x`已知真实函数后,就能精确计算偏差和方差.
 
 ```python
 def true_function(x):
@@ -277,9 +278,9 @@ def generate_data(n_samples=30, noise_std=0.5, x_range=(-3, 3), seed=None):
     return x, y
 ```
 
-### 步骤2:启动截图样本和多项式调整
+### 第2步:自助采样与多项式拟合 (杆样本和多项式配件)
 
-对于每个多项数的度数,我们绘制了许多启动训练集,适合多项数,并记录预测在固定测试网格上. 这给我们在每个测试点的预测分布.
+对于每一个多项次数,抽取许多自助训练集,拟合多项式,并记录固定测试网格上的预测,从而得到每个测试点的预测分布.
 
 ```python
 def fit_polynomial(x_train, y_train, degree, lam=0.0):
@@ -293,11 +294,11 @@ def fit_polynomial(x_train, y_train, degree, lam=0.0):
     return w
 ```
 
-我们可以使用200种不同的启动线样本.每个启动线样本都是从相同的基础分布中得到的,但包含不同的点.
+每个样本都来自相同的底层分布,但包含不同的点.
 
-### 步骤3:计算偏差^2,变量分解
+### 第3步:计算偏差平方与方差分解 (计算偏差^2,变化分解)
 
-通过每一个测试点的200套预测,我们可以直接从定义计算分解:
+每个测试点都有200组预测,可以直接根据定义计算分解:
 
 ```python
 mean_pred = predictions.mean(axis=0)
@@ -306,14 +307,14 @@ variance = np.mean(predictions.var(axis=0))
 total_error = np.mean(np.mean((predictions - y_true) ** 2, axis=1))
 ```
 
-- `mean_pred`是从启动线样本中估计的E[f_hat(x)
-- `bias_sq`是平均预测和真相之间的平方差距
-- `variance`是预测在启动线样本中平均分布
-- `total_error`差距2+变异+噪音
+- `mean_pred`是自助样本估计的$\mathbb{E}[\hat{f}(x)]$
+- `bias_sq`是平均预测与真值差距的平方
+- `variance`是跨自助样本预测分离程度的平均值
+- `total_error`应近似等于$\text{bias}^2 + \text{variance} + \text{noise}$
 
-### 步骤4:学习曲线
+### 第4步:学习曲线 (学习曲线)
 
-学习曲线扫描训练集的尺寸,同时保持模型复杂性固定.它们显示你的模型是否数据有限或容量有限.
+学习曲线固定模型复杂性,遍历训练集大小,展示模型受数据量限制或容量限制.
 
 ```python
 def demo_learning_curves():
@@ -335,16 +336,16 @@ def demo_learning_curves():
         # Average over runs gives the learning curve point
 ```
 
-对于高变量模型 (5级,数据小),您可以看到:
-- 训练错误开始很低,随着更多数据增加, 记忆变得更加困难
-- 测试错误开始高,随着模型获得更多信号而减少
-- 随着更多数据,差距会缩小
+对于高方差模型,例如小数据上的5次多项式,可以看到:
+- 训练错误起初低,随着数据增加,记忆变得困难,升级
+- 测试差异起初高,随着模型获得更多信号而下降
+- 数据增加时差距缩小
 
-对于高偏差模型 (级 1),两种错误都快速 konverge 到相同的高值,更多的数据没有帮助.
+对于高偏差模型 (高偏差模型) 两种差异迅速获得相同的高值,更多数据无助.
 
-### 步骤5:规律化扫描
+### 第五步:遍历正则化强度 (规律化扫描)
 
-该代码还包括`demo_regularization_sweep()`通过测试,我们可以将其从一个不同的角度来显示:而不是变化的模型复杂性,我们改变了限制强度.
+代码还包含`demo_regularization_sweep()`固定使用高次多项式 (高次多项式) 则将正则化强度从0.001 遍历到100──这从另一个角度显示偏差方差权衡:改变约束强度,而不是模型复杂性──
 
 ```python
 def demo_regularization_sweep():
@@ -355,15 +356,15 @@ def demo_regularization_sweep():
         print(f"alpha={alpha:.3f}  bias={r['bias_sq']:.4f}  var={r['variance']:.4f}")
 ```
 
-在低阿尔法时,15度多项几乎不受限制.变异占主导地位,因为模型在每个启动样中追逐噪音.在高阿尔法时,惩罚是如此强大,模型实际上成为一个近恒定函数.偏差占主导地位.最佳阿尔法位于这些极端之间.
+模型追逐各自的帮助样本中的噪音,方差占主导,alpha 大时,惩罚很强,模型实际上成为近似常数函数,偏差占主导,最优的alpha 位于两极端之间.
 
-这是一条不同多项级别的U曲线,但由连续的而不是单独的控制.在实践中,规律化是控制交易的首选方式,因为它允许细粒度的控制,而不会改变特征集.
+这与变化多项次数得到的是相同的U形曲线,但控制量从分离变化为连续.
 
-## 用它
+## 实际应用 (使用它)
 
- sklearn提供了`learning_curve`其他`validation_curve`通过自动化这些诊断,
+提供 提供`learning_curve`和 `validation_curve`没有必要编写自助样本循环,即可自动进行这些诊断.
 
-### 验证曲线:扫模复杂性
+### 验证曲线:遍历模型复杂度(验证曲线:扫描模型复杂性)
 
 ```python
 from sklearn.model_selection import validation_curve
@@ -385,9 +386,9 @@ for d in degrees:
     val_scores_all.append(-val_scores.mean())
 ```
 
-这直接给你带来偏差差差距曲线. 验证分数与训练分数相比最差的地方,偏差占主导地位.
+这直接给出差距方差权衡曲线.
 
-### 学习曲线:扫描训练集尺寸
+### 学习曲线:遍历训练集大小(学习曲线:扫练训练集尺寸)
 
 ```python
 from sklearn.model_selection import learning_curve
@@ -401,9 +402,9 @@ train_mse = -train_scores.mean(axis=1)
 val_mse = -val_scores.mean(axis=1)
 ```
 
-剧情`train_mse`其他`val_mse`反对`train_sizes`形状告诉你关于你的模型.
+绘制`train_mse`,我知道.`val_mse`随着`train_sizes`变化的曲线,其形状揭示模型状况――
 
-### 通过标准化扫描进行交叉验证
+### 结合正则化遍历的交叉验证 (经验证与规范化扫描)
 
 ```python
 from sklearn.model_selection import cross_val_score
@@ -415,53 +416,53 @@ for alpha in alphas:
     print(f"alpha={alpha:>7.3f}  MSE={-scores.mean():.4f} +/- {scores.std():.4f}")
 ```
 
-这样就可以查看一个固定模型复杂性的规律化强度. 你会看到相同的偏差变异权衡:低的阿尔法意味着高的变异,高的阿尔法意味着高的偏差.
+这种固定模型复杂性,遍历正则化强度.你会看到相同的偏差方差权衡:alpha 低意味着方差高,alpha 高意味着偏差高.
 
-### 整合:一个完整的诊断工作流程
+### 综合应用:完整诊断工作流(把它放在一起:一个完整的诊断工作流程)
 
-在实践中,你会按照顺序进行这些诊断:
+实践中,按顺序运行这些诊断:
 
-1. 训练模型,计算列车,测试错误.
-2. 如果两者都高,你有偏见问题.
-3. 如果列车低,但测试高:你有变异性问题.生成学习曲线,看看更多数据是否有帮助.如果没有,则定期.
-4. 通过验证曲线来扫描您的主要复杂性参数.
-5. 如果差距仍然很大,你需要更多的数据或规律化.
-6. 试用不同的阿尔法值的Ridge/Lasso`cross_val_score`选择最低的交叉验证错误的阿尔法.
+1. 训练模型,计算训练错误和测试错误――
+2. 两者都高:存在偏差问题,跳到第4步.
+3. 训练低、测试高:存在方差问题――生成学习曲线,判断更多数据是否有用;若无用,就正则化――
+4. 穿过主要复杂性参数生成验证曲线,找到最佳平衡点.
+5. 在该点生成学习曲线. 如果差距仍然很大,需要更多数据或正则化.
+6. 使用 `cross_val_score`尝试不同阿尔法 的Ridge/Lasso,选择交叉验证误差最低的阿尔法──
 
-这需要大多的表格数据集计算的10-15分钟,节省了几个小时的猜测.
+对于大多数表格数据集,这需要10~15分钟计算,但可以省下几个小时的猜测.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生的:`outputs/prompt-model-diagnostics.md`
+本课产出:`outputs/prompt-model-diagnostics.md`
 
-## 运动
+## 练习(练习)
 
-1. 运行分解`noise_std=0`没有噪音. 无可减小错误术语发生了什么?
+1. 用`noise_std=0`运行分解.不可约误差项会怎样变化?最佳复杂度会变吗?
 
-2. 增加训练集的尺寸从30到300. 这如何影响变异组件?
+2. 训练集将从30增加到300多次.
 
-3. 添加L2规律化 (Ridge回归) 实验.对于固定高度多项式 (15度),扫 lambda从0到100. 图谱偏差^2和变异作为 lambda 的函数.
+3. 在实验中加入L2 正则化 (回归) 〔固定高次多项式 (回归) 〕15 次,将 lambda从0遍历到100,绘制$\text{bias}^2$和变异与变化的曲线.
 
-4. 从多项式修改到`sin(x)`偏差变化分解如何变化? 还有明确的最佳程度吗?
+4. 将真实函数从多项式改为`sin(x)`偏差 方差分解如何变化?是否仍然存在明确的最佳次数?
 
-5. 实施一个简单的启动带集结 (背后) 包装:训练10个模型在启动带样本和平均预测. 展示这减少了差异,而不会增加偏见.
+5. 实现简单的自助聚合包装器:在自助样本上训练10个模型并平均预测,展示它如何减少方差而不是大幅增加偏差.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bias | "The model is too simple" | Systematic error from wrong assumptions. The gap between the average model prediction and truth. |
-| Variance | "The model is overfitting" | Error from sensitivity to training data. How much predictions change across different training sets. |
-| Irreducible error | "Noise in the data" | Error from randomness in the true data-generating process. No model can eliminate it. |
-| Underfitting | "Not learning enough" | Model has high bias. It misses the real pattern even on training data. |
-| Overfitting | "Memorizing the data" | Model has high variance. It fits noise in training data that does not generalize. |
-| Regularization | "Constraining the model" | Adding a penalty to reduce model complexity, trading bias for lower variance. |
-| Double descent | "More parameters can help" | Test error decreases again when model capacity far exceeds the interpolation threshold. |
-| Model complexity | "How flexible the model is" | The capacity of a model to fit arbitrary patterns. Controlled by architecture, features, or regularization. |
+| 偏差（Bias） | “模型太简单” | 错误假设产生的系统性误差，即模型平均预测与真值之差。 |
+| 方差（Variance） | “模型过拟合” | 对训练数据敏感而产生的误差，即不同训练集之间预测的变化程度。 |
+| 不可约误差（Irreducible Error） | “数据中的噪声” | 真实数据生成过程的随机性所带来的误差，任何模型都无法消除。 |
+| 欠拟合（Underfitting） | “学得不够” | 模型偏差高，甚至在训练数据上也错过真实模式。 |
+| 过拟合（Overfitting） | “记住数据” | 模型方差高，拟合训练数据中不能泛化的噪声。 |
+| 正则化（Regularization） | “约束模型” | 加入惩罚降低模型复杂度，用增加偏差换取降低方差。 |
+| 双下降（Double Descent） | “更多参数可能有用” | 模型容量远超插值阈值后，测试误差再次下降。 |
+| 模型复杂度（Model Complexity） | “模型有多灵活” | 模型拟合任意模式的容量，由架构、特征或正则化控制。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Hastie, Tibshirani, Friedman: Elements of Statistical Learning, Ch. 7](https://hastie.su.domains/ElemStatLearn/)--偏差变量分解的最终处理
-- [Belkin et al., Reconciling modern machine learning practice and the bias-variance trade-off (2019)](https://arxiv.org/abs/1812.11118)-- 双下降纸
-- [Nakkiran et al., Deep Double Descent (2019)](https://arxiv.org/abs/1912.02292)-- 时代和样本的双下降
-- [Scott Fortmann-Roe: Understanding the Bias-Variance Tradeoff](http://scott.fortmann-roe.com/docs/BiasVariance.html)-- 清晰的视觉解释
+- [Hastie、Tibshirani、Friedman：统计学习基础（Elements of Statistical Learning）第 7 章](https://hastie.su.domains/ElemStatLearn/)权力论述
+- [Belkin 等：调和现代机器学习实践与偏差–方差权衡（Reconciling modern machine learning practice and the bias-variance trade-off，2019）](https://arxiv.org/abs/1812.11118)两下降论文
+- [Nakkiran 等：深度双下降（Deep Double Descent，2019）](https://arxiv.org/abs/1912.02292)轮次维度及样本维度双下降
+- [Scott Fortmann-Roe：理解偏差–方差权衡（Understanding the Bias-Variance Tradeoff）](http://scott.fortmann-roe.com/docs/BiasVariance.html)清晰的可视化解释

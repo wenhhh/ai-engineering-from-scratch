@@ -1,117 +1,123 @@
-# 支持向量机
+# 支持向量机 (支持向量机)
 
-> 找出两个阶级之间的最宽的街道.
+> 在两个类别之间找到最宽的街道.
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 1 (Lessons 08 Optimization, 14 Norms and Distances, 18 Convex Optimization)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（第 08 课优化、第 14 课范数与距离、第 18 课凸优化）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现从零开始使用原始配方的链损失和梯度下降的线性SVM
-- 解释最大边缘原则,并从训练有素的模型中确定支持向量
-- 比较线性,多项和RBF内核,并解释内核技巧如何避免明确的高维映射
-- 评估边缘宽度和分类错误之间的C参数控制的权衡
+- 使用合页损失,在原始形式进行梯度下降,从零实现线性支持向量机
+- 解释最大间隔原则,并从训练好的模型中识别支持向量
+- 与RBF核相比,解释核技巧如何避免显而易见的高维映射
+- 评估C参数控制的间隔宽度与分类错误之间的权衡
 
-## 问题
+## 问题问题问题
 
-您有两个类的数据点,需要画一个线 (或超平面) 分离它们.无限的许多线可以工作.你应该选择哪一个?
+你有两个类型的数据点,需要画一个直线 (或超平面,超平面,超平面) 将它们分开.可行的直线有无限的条条,选择哪条?
 
-差距是决定边界和每一边最接近的数据点之间的距离. 较宽的差距意味着分类器更有信心,更好地将未见的数据概括.
+选择间隔 (选择间隔) 边缘最大的那条──间隔是决策边界与两侧最近数据点之间的距离──间隔越宽,分类器越有把握,对未见的数据的泛化也越好──
 
-这种直觉导致了支持向量机,这是 ML 中最具数学优雅的算法之一.SVM在深度学习之前是主导分类方法,并且仍然是小数据集,高维度数据和需要原则,理解良好模型的理论保障的问题最好的选择.
+这种直觉引发了支持量机 (Support Vector Machine,SVM),是机器学习中最优雅的算法之一.
 
- SVM 直接连接到第1阶段:优化是曲的 (课时18),边缘是用规范 (课时14) 测量的,并且内核技巧利用点产品来处理非线性界限,而无需在高维空间中计算.
+化是凸的 (第18课),间隔通过范数 (第14课),核技巧 (Kernel Trick) 利用点积处理非线性边界,无需实际在高维空间中计算――
 
-## 概念
+## 概念:概念
 
-### 最大利分类器
+### 最大间隔分类器 (最大分区分分类器)
 
-由于线性分离的数据, 标签 y_i 在 {-1, +1} 和特征向量 x_i, 我们想要一个超平面 w^T x + b = 0 分离类.
+给定线性可分数据,标签$y_i \in \lbrace -1, +1 \rbrace$标志向量为$x_i$我们希望找到将分类的超平面$w^T x + b = 0$,我知道.
 
-从点 x_i 到超平面的距离是:
+点 $x_i$到超平面的距离为:
 
+```math
+\text{distance} = \frac{\lvert w^T x_i + b \rvert}{\lVert w \rVert}
 ```
-distance = |w^T x_i + b| / ||w||
-```
 
-对于正确分类的点:y_i * (w^T x_i + b) > 0. 边缘是从超平面到两侧最近的点的距离的两倍.
+对于正确分类的点,有$y_i (w^T x_i + b) > 0$间隔宽度等于超平面到任意一边的近点距离的两倍.
 
 ```mermaid
 graph LR
-    subgraph Margin
+    subgraph Margin["间隔（Margin）"]
         direction TB
         A["w^T x + b = +1"] ~~~ B["w^T x + b = 0"] ~~~ C["w^T x + b = -1"]
     end
-    D["+ class points"] --> A
-    E["- class points"] --> C
-    B --- F["Decision boundary"]
+    D["+ 类数据点"] --> A
+    E["- 类数据点"] --> C
+    B --- F["决策边界"]
 ```
 
-优化问题:
+优化问题为:
 
-```
-maximize    2 / ||w||     (the margin width)
-subject to  y_i * (w^T x_i + b) >= 1  for all i
-```
-
-同样 (最小化时的时间更容易优化):
-
-```
-minimize    (1/2) ||w||^2
-subject to  y_i * (w^T x_i + b) >= 1  for all i
+```math
+\begin{aligned}
+\text{maximize} \quad & \frac{2}{\lVert w \rVert} \quad \text{(the margin width)} \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
 ```
 
-这是一个曲的方形程序. 它有一个独特的全球解决方案.坐落在边界边界 (w^T x_i + b) = 1) 的数据点是支持向量.它们是决定边界的唯一点.移动或移除任何非支持向量点,边界不会改变.
+等价地,最小化$\lVert w \rVert^2$更容易优化:
 
-### 支持向量:少数关键
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
+```
+
+这是凸二规划 (Convex Quadratic Program),具有唯一的全局解――恰好落在间隔边界上的数据点,即$y_i (w^T x_i + b) = 1$只有它们决定决策边界――移动或移除任何非支持向量点,边界不会改变――
+
+### 支持向量:关键的少数
 
 ```mermaid
 graph TD
-    subgraph Classification
-        SV1["Support Vector (+ class)<br>y(w'x+b) = 1"] --- DB["Decision Boundary<br>w'x+b = 0"]
-        DB --- SV2["Support Vector (- class)<br>y(w'x+b) = 1"]
+    subgraph Classification["分类（Classification）"]
+        SV1["支持向量（+ 类）<br>y(w'x+b) = 1"] --- DB["决策边界<br>w'x+b = 0"]
+        DB --- SV2["支持向量（- 类）<br>y(w'x+b) = 1"]
     end
-    O1["Other + points<br>(do not affect boundary)"] -.-> SV1
-    O2["Other - points<br>(do not affect boundary)"] -.-> SV2
+    O1["其他 + 类点<br>（不影响边界）"] -.-> SV1
+    O2["其他 - 类点<br>（不影响边界）"] -.-> SV2
 ```
 
-大多数训练点是无关紧要的.只有支持向量才有所重要.这就是为什么SVM在预测时间上具有记忆效率:你只需要存储支持向量,而不是整个训练集.
+大多数训练点无关紧要,只有支持向量重要.因此,SVM预测时内存效率高:只需要存储支持向量,不需要存储整个训练集.
 
-支持向量数量也给出了通用错误的限制.与数据集尺寸相比,支持向量较少意味着更好的通用.
+支持向量数量也给出了泛化差异的界限.
 
-### 软边缘:使用C参数处理噪音
+### 软间隔:用C 参数处理噪声(软边缘:处理噪音与C参数)
 
-实际数据很少完全可以分开.一些点可能位于边界的错误侧面或边界内部.软边界公式允许通过引入宽松变量来违反.
+真实数据很少完全可分. 有些点可能位于边界错误的一侧,或落在间隔内部.
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i \xi_i \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 - \xi_i \\
+& \xi_i \ge 0 \quad \text{for all } i
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i)
-subject to  y_i * (w^T x_i + b) >= 1 - xi_i
-            xi_i >= 0  for all i
-```
 
-宽松变量 xi_i 测量了 i 点违反了边际的程度. C 控制了交易:
+松变量$\xi_i$衡量点$i$违反间隔约束的程度.$C$控制这一权衡:
 
-| C value | Behavior |
+| $C$ 值 | 行为 |
 |---------|----------|
-| Large C | Penalizes violations heavily. Narrow margin, fewer misclassifications. Overfits |
-| Small C | Allows more violations. Wide margin, more misclassifications. Underfits |
+| 大 $C$ | 重罚违约。间隔窄，误分类少。过拟合 |
+| 小 $C$ | 允许更多违约。间隔宽，误分类多。欠拟合 |
 
-是规律化强度,逆转.大 C = 规律化较少.小 C = 规律化较大.
+$C$与正规化强度成反比.大.$C$弱正则化──小$C$强正则化.
 
-### 损失:SVM损失函数
+### 合页损失:SVM 的损失函数(损失:SVM损失函数)
 
-软边缘SVM可以被重写为无限制优化:
+软间隔 SVM 可以改写为无约束优化:
+
+```math
+\text{minimize} \quad \frac{1}{2} \lVert w \rVert^2 + C \sum_i \max(0, 1 - y_i (w^T x_i + b))
+```
+
+其中$\max(0, 1 - y_i f(x_i))$当分点正确且位于间隔之外时,它为零;当分点位于间隔内或被误分类时,它呈线性增长.
 
 ```
-minimize    (1/2) ||w||^2 + C * sum(max(0, 1 - y_i * (w^T x_i + b)))
-```
-
-术语max(0,1 - y_i * f(x_i)) 是链损失.当点正确分类后,它是零.当点在边缘内或错误分类后,它是线性.
-
-```
-Hinge loss for a single point:
+单个点的合页损失：
 
 loss
   |
@@ -124,112 +130,120 @@ loss
   +-----|-----|-------->  y * f(x)
        0     1
 
-Zero loss when y*f(x) >= 1 (correctly classified, outside margin).
-Linear penalty when y*f(x) < 1.
+y*f(x) >= 1 时损失为零（分类正确，位于间隔之外）。
+y*f(x) < 1 时施加线性惩罚。
 ```
 
-进行物流损失 (物流回归) 的比较:
+与逻辑损失 (逻辑回归使用) 相比:
 
-```
-Hinge:     max(0, 1 - y*f(x))          Hard cutoff at margin
-Logistic:  log(1 + exp(-y*f(x)))        Smooth, never exactly zero
-```
-
-损产生稀缺的解决方案 (只有支持向量有非零的贡献).物流损失使用所有数据点.这使得SVM在预测时间更有效的存储.
-
-### 训练直线SVM,梯度下降
-
-您可以使用链损失的梯度下降加上L2规律化来训练线性SVM,而不需要解决限制的QP:
-
-```
-L(w, b) = (lambda/2) * ||w||^2 + (1/n) * sum(max(0, 1 - y_i * (w^T x_i + b)))
-
-Gradient with respect to w:
-  If y_i * (w^T x_i + b) >= 1:  dL/dw = lambda * w
-  If y_i * (w^T x_i + b) < 1:   dL/dw = lambda * w - y_i * x_i
-
-Gradient with respect to b:
-  If y_i * (w^T x_i + b) >= 1:  dL/db = 0
-  If y_i * (w^T x_i + b) < 1:   dL/db = -y_i
+```math
+\begin{aligned}
+\text{Hinge:} \quad & \max(0, 1 - y f(x)) && \text{Hard cutoff at margin} \\
+\text{Logistic:} \quad & \log(1 + \exp(-y f(x))) && \text{Smooth, never exactly zero}
+\end{aligned}
 ```
 
-这称为原始式.它运行在O(n * d) 每个时代,其中n是样本数,d是特征数.对于大小,稀少,高维度数据 (文本分类),这是快速的.
+合页损失产生稀疏解 ((Sparse Solution),只有支持向量的贡献非零;;逻辑损失使用所有数据点,因此SVM 在预测时更省内存――
 
-### 双重配方和核心技巧
+### 用梯度下降训练线性SVM (训练直线性SVM)
 
-根据第一阶段18课,KKT条件,SVM问题的拉格兰基双数是:
+升降率 (升降率),训练线性SVM,无需求解约束二次规划
 
-```
-maximize    sum(alpha_i) - (1/2) * sum_ij(alpha_i * alpha_j * y_i * y_j * (x_i . x_j))
-subject to  0 <= alpha_i <= C
-            sum(alpha_i * y_i) = 0
-```
-
-双只涉及数据点之间的点产品x_i.x_j.这是关键见解.用内核函数K(x_i,x_j) 取代每个点产品,SVM可以学习非线性界限,而不会明确计算转换.
-
-```
-Linear kernel:      K(x, z) = x . z
-Polynomial kernel:  K(x, z) = (x . z + c)^d
-RBF (Gaussian):     K(x, z) = exp(-gamma * ||x - z||^2)
+```math
+\begin{aligned}
+& L(w, b) = \frac{\lambda}{2} \lVert w \rVert^2 + \frac{1}{n} \sum_i \max(0, 1 - y_i (w^T x_i + b)) \\[6pt]
+& \text{Gradient with respect to } w\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w - y_i x_i \\[6pt]
+& \text{Gradient with respect to } b\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial b} = 0 \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial b} = -y_i
+\end{aligned}
 ```
 
- RBF 核将数据映射到无限维度空间中.输入空间中接近的点具有接近 1 的核值.距离较远的点具有接近 0 的核值.它可以学习任何平滑的决策界限.
+这被称为原始形式 (原始形式) .$O(n \cdot d)$在其中$n$是样本数,$d$对于大型,稀疏,高维数据 (如文本分类) 这种方法很快.
+
+### 对偶形式与核技巧 (双重配方和核技巧)
+
+拉格朗日对偶尔的SVM问题 (拉格朗日对偶尔的Lagrangian Dual,见阶段 1 第 18 课 KKT 条件) 为:
+
+```math
+\begin{aligned}
+\text{maximize} \quad & \sum_i \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j (x_i \cdot x_j) \\
+\text{subject to} \quad & 0 \le \alpha_i \le C \\
+& \sum_i \alpha_i y_i = 0
+\end{aligned}
+```
+
+偶数问题只涉及数据点之间的点积分.$x_i \cdot x_j$△这是关键:把每个点积替换为核函数 (核函数)$K(x_i, x_j)$没有显著计算变化.
+
+```math
+\begin{aligned}
+\text{Linear kernel:} \quad & K(x, z) = x \cdot z \\
+\text{Polynomial kernel:} \quad & K(x, z) = (x \cdot z + c)^d \\
+\text{RBF (Gaussian):} \quad & K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)
+\end{aligned}
+```
+
+径向基函数核 (RBF) 将数据映射到无限维空间――输入空间中相近点的核值接近1,远离点的核值接近0――它可以学习任意平滑决策边界――
 
 ```mermaid
 graph LR
-    subgraph "Input Space (not separable)"
-        A["Data points in 2D<br>circular boundary"]
+    subgraph "Input Space (not separable)" ["输入空间（不可分）"]
+        A["二维数据点<br>圆形边界"]
     end
-    subgraph "Feature Space (separable)"
-        B["Data points in higher dim<br>linear boundary"]
+    subgraph "Feature Space (separable)" ["特征空间（可分）"]
+        B["更高维的数据点<br>线性边界"]
     end
-    A -->|"Kernel trick<br>K(x,z) = phi(x).phi(z)"| B
+    A -->|"核技巧<br>K(x,z) = phi(x).phi(z)"| B
 ```
 
-核技巧在高维空间中计算点产量,但从来没有到达那里.对于 D 维度的多项内核,明确的特征空间有 O  D 维度.但 K  x, z 计算在 O  D 时间.
+核技术不需要进入高维空间,就能计算这个空间中的点积.$D$维输入上$d$核的多项,显然具有空间特征.$O(D^d)$维,而计算$K(x, z)$只有需要$O(D)$时间.
 
-### 逆转的SVM (SVR)
+### 用于回归的SVM,回归的SVM,SVR)
 
-支持向量回归将宽度的子环绕数据.子内部的点是零损失的.子以外的点是线性地处罚的.
+支持向量回归 (SVR) 围绕数据拟合一个宽度为$\epsilon$管道内点损失为零,外部点受到线性惩罚.
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i (\xi_i + \xi_i^*) \\
+\text{subject to} \quad & y_i - (w^T x_i + b) \le \epsilon + \xi_i \\
+& (w^T x_i + b) - y_i \le \epsilon + \xi_i^* \\
+& \xi_i, \xi_i^* \ge 0
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i + xi_i*)
-subject to  y_i - (w^T x_i + b) <= epsilon + xi_i
-            (w^T x_i + b) - y_i <= epsilon + xi_i*
-            xi_i, xi_i* >= 0
-```
 
-宽管 = 支持向量较少 = 适合性更高.窄管 = 支持向量较多 = 适合性更紧.
+$\epsilon$参数控制管道宽度──管道越宽,支持向量越少,适合越平滑;管道越窄,支持向量越多,适合越紧──
 
-### 为什么SVM输给深度学习 (以及当他们仍然赢得时)
+### 如何使SVM被深度学习超越越,以及何时仍占优优
 
-从1990年代末到2010年代初,SVM主导了 ML.深度学习因多种原因超过了它们:
+从1990年代末到2010年代初,SVM 主导机器学习――深度学习因以下原因超越了它:
 
-| Factor | SVMs | Deep learning |
+| 因素 | SVM | 深度学习（Deep Learning） |
 |--------|------|---------------|
-| Feature engineering | Requires it | Learns features |
-| Scalability | O(n^2) to O(n^3) for kernel | O(n) per epoch with SGD |
-| Image/text/audio | Needs handcrafted features | Learns from raw data |
-| Large datasets (>100k) | Slow | Scales well |
-| GPU acceleration | Limited benefit | Massive speedup |
+| 特征工程 | 需要 | 学习特征 |
+| 可扩展性 | 核方法为 $O(n^2)$ 到 $O(n^3)$ | SGD 每轮为 $O(n)$ |
+| 图像/文本/音频 | 需要手工特征 | 从原始数据学习 |
+| 大数据集（>100k） | 慢 | 扩展性好 |
+| GPU 加速 | 收益有限 | 大幅提速 |
 
-在这些情况下,SVM仍然赢得胜利:
-- 小数据集 (数百到数千个样本)
-- 高维度稀疏数据 (含TF-IDF功能的文本)
-- 需要数学保证时 (边际额度)
-- 训练时间必须最小 (线性SVM非常快)
-- 具有明确的利结构的二元分类
-- 异常检测 (单类SVM)
+现状仍在优势:
+- 小数据集,几百到几千个样本
+- 高维稀疏数据,如采用TF-IDF特征文本
+- 需要数学保证,如间隔界(边际限制)
+- 必须尽可能缩短训练时间,线性SVM 快速
+- 间隔结构清楚的二分类
+- 异常检测(异常检测),使用单类SVM(一类SVM)
 
 ```figure
 svm-margin
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:痕损失和梯度
+### 第1步:合页损失与梯度 (损和梯度)
 
-根据,计算一批的杆损失及其梯度.
+实现基础:计算一批次的合页损失及其梯度.
 
 ```python
 def hinge_loss(X, y, w, b):
@@ -241,9 +255,9 @@ def hinge_loss(X, y, w, b):
     return total_loss / n
 ```
 
-### 步骤2:通过梯度下降的线性SVM
+### 第2步:通过梯度下降实现线性SVM (直线SVM通过梯度下降)
 
-通过减少规律化关损失来训练.
+最小化正则化合物损失进行训练,无需QP求解器.
 
 ```python
 class LinearSVM:
@@ -274,9 +288,9 @@ class LinearSVM:
         return [1 if dot(self.w, x) + self.b >= 0 else -1 for x in X]
 ```
 
-### 步骤3:内核函数
+### 第3步:核函数 (核函数)
 
-实现线性,多项和RBF核.
+实现线性核、多项式核和RBF核──
 
 ```python
 def linear_kernel(x, z):
@@ -290,9 +304,9 @@ def rbf_kernel(x, z, gamma=0.5):
     return math.exp(-gamma * dot(diff, diff))
 ```
 
-### 步骤4:边缘和支持向量识别
+### 第4步:间隔与支持向量识别 (利和支持向量识别)
 
-训练后,确定哪些点是支向量,并计算边缘宽度.
+训练后识别哪些点是支持向量,并计算间隔宽度.
 
 ```python
 def find_support_vectors(X, y, w, b, tol=1e-3):
@@ -304,11 +318,11 @@ def find_support_vectors(X, y, w, b, tol=1e-3):
     return support_vectors
 ```
 
-看到`code/svm.py`对于所有演示的全面实施.
+包含全部演示的完整实现见`code/svm.py`,我知道.
 
-## 用它
+## 实际应用 (使用它)
 
-通过"学习"
+使用小说学习:
 
 ```python
 from sklearn.svm import SVC, LinearSVC, SVR
@@ -324,9 +338,9 @@ print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 print(f"Support vectors: {clf['svm'].n_support_}")
 ```
 
-重要:在训练SVM之前,总是扩展特征.SVM对特征大小敏感,因为边缘取决于未扩展的特征,而扭曲了几何学.
+重要:训练SVM 前始终先缩小特征――SVM对特征量级敏感,因为间隔依赖于$\lVert w \rVert$没有缩小的特征会扭曲几何结构.
 
-对于大型数据集,使用`LinearSVC`(原始表达式,O(n) 按时代)`SVC`(双式表达,O(n^2) 到O(n^3)):
+对于大数据集,使用 `LinearSVC`(原始形式,每轮 $O(n \cdot d)$关于$n$为了线性),而不是`SVC`(对偶尔形式,$O(n^2)$到了$O(n^3){}$):
 
 ```python
 from sklearn.svm import LinearSVC
@@ -337,40 +351,40 @@ clf = Pipeline([
 ])
 ```
 
-## 运动
+## 练习(练习)
 
-1. 生成一个2D线性可分离的数据集.训练你的线性SVM并识别支持向量. 检查支持向量是决策边界最接近的点.
+1. 训练你的线性SVM 并识别支持向量,验证支持向量就是离决策边界的最近点.
 
-2. 在噪音集中的C从0.001到1000变化.为每个C值绘制决定界限.观察从宽边缘 (不适合) 到狭窄边缘 (过适合) 的过渡.
+2. 在含噪音数据集上将$C$从0.001调到1000.$C$值绘制决策边界,观察宽间隔的转变
 
-3. 创建一个类界限圆形 (非线性) 的数据集. 显示线性SVM失败.计算RBF内核矩阵,并显示内核诱导的功能空间中类变得可分离.
+3. 创建类别边界为圆形而非线性的数据集,展示线性SVM的失败――计算RBF核矩阵,展示类别在核诱导的特征空间中变得可分――
 
-4. 根据数据集进行链损失与物流损失的比较.训练线性SVM和物流回归.计算每个模型的决策边界 (支持向量与所有点) 贡献多少训练点.
+4. 在同一数据集中,与合页损失和逻辑损失相比.
 
-5. 执行SVR (epsilon-insensitive loss).将其调整为y = sin(x) +噪音. 围绕预测图画出epsilon管,并突出支持向量 (管外的点).
+5. 实现SVR,采用Epsilon 不敏感损失$y = \sin(x) + \text{noise}$道外的点,并突出标记支持向量,即管道外的点.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| Support vectors | The training points closest to the decision boundary. The only points that determine the hyperplane |
-| Margin | The distance between the decision boundary and the nearest support vectors. SVMs maximize this |
-| Hinge loss | max(0, 1 - y*f(x)). Zero when correctly classified and outside the margin. Linear penalty otherwise |
-| C parameter | Trade-off between margin width and classification errors. Large C = narrow margin, small C = wide margin |
-| Soft margin | SVM formulation that allows margin violations via slack variables. Handles non-separable data |
-| Kernel trick | Computing dot products in a high-dimensional feature space without explicitly mapping to that space |
-| Linear kernel | K(x, z) = x . z. Equivalent to standard dot product. For linearly separable data |
-| RBF kernel | K(x, z) = exp(-gamma * \|\|x-z\|\|^2). Maps to infinite dimensions. Learns any smooth boundary |
-| Polynomial kernel | K(x, z) = (x . z + c)^d. Maps to a feature space of polynomial combinations |
-| Dual formulation | Reformulation of the SVM problem that depends only on dot products between data points. Enables kernels |
-| SVR | Support Vector Regression. Fits an epsilon-tube around the data. Points inside the tube have zero loss |
-| Slack variables | xi_i: measures how much a point violates the margin. Zero for correctly classified points outside margin |
-| Maximum margin | The principle of choosing the hyperplane that maximizes the distance to the nearest points of each class |
+| 支持向量（Support Vectors） | 距决策边界最近的训练点，只有它们决定超平面 |
+| 间隔（Margin） | 决策边界与最近支持向量之间的距离，SVM 将其最大化 |
+| 合页损失（Hinge Loss） | $\max(0, 1 - y f(x))$。分类正确且在间隔外时为零，否则线性惩罚 |
+| C 参数（C Parameter） | 权衡间隔宽度与分类错误。大 $C$ = 窄间隔，小 $C$ = 宽间隔 |
+| 软间隔（Soft Margin） | 通过松弛变量允许违反间隔约束的 SVM 形式，用于不可分数据 |
+| 核技巧（Kernel Trick） | 无须显式映射到高维特征空间，即可计算该空间中的点积 |
+| 线性核（Linear Kernel） | $K(x, z) = x \cdot z$。等价于标准点积，用于线性可分数据 |
+| RBF 核（RBF Kernel） | $K(x, z) = \exp(-\gamma \Vert x-z \Vert^2)$。映射到无限维，学习任意平滑边界 |
+| 多项式核（Polynomial Kernel） | $K(x, z) = (x \cdot z + c)^d$。映射到由多项式组合构成的特征空间 |
+| 对偶形式（Dual Formulation） | 将 SVM 问题改写为仅依赖数据点间点积的形式，使核方法成为可能 |
+| 支持向量回归（Support Vector Regression，SVR） | 围绕数据拟合 epsilon 管道，内部点的损失为零 |
+| 松弛变量（Slack Variables） | $\xi_i$：衡量某点违反间隔约束的程度。分类正确且位于间隔外时为零 |
+| 最大间隔（Maximum Margin） | 选择使到每个类别最近点的距离最大的超平面的原则 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Vapnik: The Nature of Statistical Learning Theory (1995)](https://link.springer.com/book/10.1007/978-1-4757-3264-1)- 关于SVM和统计学学习的基础文本
-- [Cortes & Vapnik: Support-vector networks (1995)](https://link.springer.com/article/10.1007/BF00994018)- 原始的SVM纸
-- [Platt: Sequential Minimal Optimization (1998)](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/)-使SM培训成为实践的SMO算法
-- [scikit-learn SVM documentation](https://scikit-learn.org/stable/modules/svm.html)- 具体实施的实践指南
-- [LIBSVM: A Library for Support Vector Machines](https://www.csie.ntu.edu.tw/~cjlin/libsvm/)- 支持大多数SVM实现的C++库
+- [Vapnik：统计学习理论的本质（The Nature of Statistical Learning Theory，1995）](https://link.springer.com/book/10.1007/978-1-4757-3264-1)统计学与SVM的基础著作
+- [Cortes 与 Vapnik：支持向量网络（Support-vector networks，1995）](https://link.springer.com/article/10.1007/BF00994018)标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签
+- [Platt：序列最小优化（Sequential Minimal Optimization，1998）](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/)让SVM 训练可用于实践的SMO 算法
+- [scikit-learn SVM 文档（documentation）](https://scikit-learn.org/stable/modules/svm.html)包含实现细节的实用指南
+- [LIBSVM：支持向量机库（A Library for Support Vector Machines）](https://www.csie.ntu.edu.tw/~cjlin/libsvm/):大多数SVM实现后背的C++库
