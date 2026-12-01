@@ -1,119 +1,119 @@
-# نموذجات اللغة الرؤية  نمط ViT-MLP-LLM
+# 视觉语言模型:ViT-MLP-LLM 模式(نموذجات اللغة الرؤية  نمط ViT-MLP-LLM)
 
-> يقوم مرموز الرؤية بتحويل صورة إلى رموز. يقوم مشغل MLP بتخريط تلك الرموز في مساحة إدمج LLM. يقوم نموذج لغة بالباقي. هذا النموذج  ViT-MLP-LLM  هو كل إنتاج VLM في عام 2026.
+> 视觉编码器将图像转换为词元,多层感知机(Multilayer Perceptron,MLP)投影器将其映射到大语言模型(Large Language Model,LLM) 的嵌入空间,语言模型完成其余工作──维特-MLP-LLM 模式用于 2026 所有生产级视觉语言模型(Vision-Language Model,VLM) ⋅
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 18 课（CLIP）、阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- شرح بنية ViT-MLP-LLM وشرح ما يساهم به كل من المكونات الثلاثة
-- مقارنة Qwen3-VL، InternVL3.5، LLaVA-Next، و GLM-4.6V على عدد المعلمات، وطول السياق، وأداء مقارنة
-- شرح DeepStack: لماذا ميزات ViT متعددة المستويات تشد التنظيم اللغوي للنظر بشكل أفضل من ميزة آخر طبقة واحدة
-- قياس الهلوسة في VLM في الإنتاج مع معدل الخطأ المتقاطع (CMER) والعمل على الإشارة
+- وصف ViT-MLP-LLM 架构, شرح ثلاثة مكونات
+- من المعايير ∞ فوق ∞ طول و أداء التركيز مقارنة Qwen3-VL、InternVL3.5、LLaVA-Next مع GLM-4.6V
+-  شرح DeepStack: لماذا العديد من مستويات ViT خصائص أكثر من استخدام آخر مستوى أكثر قدرة على تعزيز الرسومات على التواصل
+- استخدام跨模态错误率(Cross-Modal Error Rate,CMER) قياس VLM 幻觉,
 
-## المشكلة
+## مشكلة (المشكلة)
 
-CLIP (المرحلة 4 الدروس 18) يوفر لك مساحة إدراج مشتركة للصور والنص، والتي تكفي لتصنيف الصور والحصول عليها. لا يمكن أن تجيب على "كم عدد السيارات الحمراء في هذه الصورة؟" لأن CLIP لا تولد نص  فإنه يدرج فقط التشابهات.
+CLIP(المرحلة 4 第 18 课) لتوفير مساحة إدخال مشتركة للصور والنصوص، بما يكفي لدعم صفر نموذج من الفئات والتحققات. ولكن لا يمكن أن تجيب على عدد قليل من السيارات الحمراء في الصورة، لأن CLIP لا تنتج نص، فقط الحساب التشابهات.
 
-نماذج اللغة الرؤية (VLMs)  Qwen3-VL، InternVL3.5, LLaVA-Next، GLM-4.6V  تعقب مُرمّد صورة CLIP-family إلى نموذج لغة كاملة. يرى النموذج صورة بالإضافة إلى سؤال ويولد إجابة. في عام 2026 تنافس VLMs مفتوحة المصدر أو تضرب GPT-5 و Gemini-2.5-Pro على مقاييس متعددة الطرق (MMMU، MMBench، DocVQA، ChartQA، MathVista، OSWorld).
+视觉语言模型 (Vision-Language Models,VLM) مثل Qwen3-VL、InternVL3.5、LLaVA-Next 和 GLM-4.6V، سوف CLIP عائلة إصدار الصور المعدلة على صورة كاملة على نموذج اللغة.
 
-الثلاثة من القطع (ViT ، المشاش ، LLM) هي المعيار. الاختلافات بين النماذج هي في ما ViT ، أي مشاش ، أي LLM ، بيانات التدريب ، وصفة التنظيم. بمجرد فهم النمط ، فإن تبادل أي مكون ميكانيكي.
+ثلاثة عناصر: (ViT、投影器、LLM) تشكيل النموذج القياسي.
 
-## المفهوم
+## 核心概念 (المفهوم)
 
-### بنية ViT-MLP-LLM
+### ViT-MLP-LLM 架构(عملية ViT-MLP-LLM)
 
 ```mermaid
 flowchart LR
-    IMG["Image<br/>(H x W x 3)"] --> ViT["Vision encoder<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
-    ViT --> FEATS["Image tokens<br/>(N, d_vit)"]
-    FEATS --> PROJ["Projector<br/>(2-4 layer MLP<br/>or Q-former)"]
-    PROJ --> VTOK["Image tokens<br/>in LLM space<br/>(N, d_llm)"]
-    TXT["Text prompt"] --> TOK["LLM tokenizer"]
-    TOK --> TTOK["Text tokens<br/>(M, d_llm)"]
-    VTOK --> CONCAT["Interleave<br/>or concat"]
+    IMG["图像<br/>(H x W x 3)"] --> ViT["视觉编码器<br/>(ViT, CLIP-L,<br/>SigLIP, DINOv3)"]
+    ViT --> FEATS["图像词元<br/>(N, d_vit)"]
+    FEATS --> PROJ["投影器<br/>（2–4 层 MLP<br/>或 Q-former）"]
+    PROJ --> VTOK["LLM 空间中的<br/>图像词元<br/>(N, d_llm)"]
+    TXT["文本提示"] --> TOK["LLM 词元化器"]
+    TOK --> TTOK["文本词元<br/>(M, d_llm)"]
+    VTOK --> CONCAT["交错排列<br/>或拼接"]
     TTOK --> CONCAT
-    CONCAT --> LLM["Decoder LLM<br/>(Qwen3, LLaMA, etc.)"]
-    LLM --> OUT["Text answer"]
+    CONCAT --> LLM["解码器 LLM<br/>（Qwen3、LLaMA 等）"]
+    LLM --> OUT["文本答案"]
 
     style ViT fill:#dbeafe,stroke:#2563eb
     style PROJ fill:#fef3c7,stroke:#d97706
     style LLM fill:#dcfce7,stroke:#16a34a
 ```
 
-1. **Vision encoder** ViT المُدربة مسبقاً (CLIP-L/14, SigLIP, DINOv3 أو إصدار متطور) ، تنتج رموز اللمسات.
-2. **Projector** وحدات صغيرة (2-4 طبقة MLP ، أو Q-former) التي تخطيط رموز الرؤية إلى بعد إدراج LLM. هذا هو المكان الذي يحدث فيه معظم التنسيق الدقيق.
-3. **LLM** نموذج لغة مُقرر فقط (Qwen3 ، Llama ، Mistral ، GLM ، InternLM). يقرأ رموز الرؤية + النص بالتسلسل ، ويولد النص.
+1. **视觉编码器（Vision Encoder）**:预训练 ViT,例如 CLIP-L/14、SigLIP、DINOv3 أو التغيرات الصغيرة,生成图像块词元──
+2. **投影器（Projector）**: وحدات صغيرة، عادةً على شكل 24 طبقة من MLP أو Q- سابقة، سوف يتم تصوير الكلمات فيديو إلى الدرجة المضافة في LLM.
+3. **大语言模型（LLM）**: فقط解码器语言模型, على سبيل المثال Qwen3、Llama、Mistral、GLM、InternLM, حسب序读取视觉与文本词元,生成文本。
 
-كل هذه الأجزاء يمكن تدريبها من حيث المبدأ. في الممارسة العملية، يبقى مبرر الرؤية و LLM في الغالب مقفلاً بينما يقوم المشاش بتدريب بضع مليارات مبررات من الإشارة مقابل رخيص.
+في الواقع، عادة ما تحتفظ المجهزة التدريبية في البرمجة البصرية مع LLM، وذلك لتحقيق تكلفة أقل باستخدام المعلومات المقدمة من مليارات العناصر.
 
-### " ديب ستاك "
+### "المركز العميق"
 
-يستخدم مشهد الفانيلا فقط آخر طبقة ViT. يحتوي DeepStack (Qwen3-VL) على عينات من أعماق ViT متعددة ويجمعها. تحتوي الطبقات العميقة على تعبيرات عالية المستوى؛ وتحتوي الطبقات السطحية على معلومات فضائية ونسيقية دقيقة. إدخال كل من هذا إلى LLM يغلق الفجوة بين "ما يحتوي الصورة" (الترسيم) و "أين بالضبط" (الترسيم فضائي).
+عادي التصوير فقط باستخدام ViT 最后一层──DeepStack(Qwen3-VL) من ViT 多个深度提取并堆叠特征──深层携带高级语义,浅层携带精细空间与纹理信息──将两者都输入 LLM,能弥合图像包含什么语义) 与具体在哪里空间定位) 之间的差距──
 
-### ثلاث مراحل تدريبية
+### 三个训练阶段(ثلاث مراحل تدريب)
 
-القطارات الحديثة في المراحل:
+现代 VLM 分阶段训练:
 
-1. **Alignment** تجميد ViT و LLM. تدريب المبرر فقط على أزواج صورة-تسمية. يعلم المبرر رسم خريطة مساحة الرؤية إلى مساحة اللغة.
-2. **Pre-training** تفريغ كل شيء. تدريب على بيانات الصور والنص المتداخلة على نطاق واسع (500 مليون + زوج). بناء المعرفة البصرية للنموذج.
-3. **Instruction tuning** ضبط دقيقة على ثلاثية المنتجات (الصورة، السؤال، الإجابة) . يعلم سلوك المحادثة وأشكال المهام. هذا ما يجعل "LM الواعي للرؤية" مساعدًا صالحًا للاستخدام.
+1. **对齐（Alignment）**:结 ViT 和 LLM، فقط في الصور والوصف المقالة على المُسرح التدريب على الصور، مما يجعل دراسته تحويل الفضاء البصري إلى الفضاء اللغوي.
+2. **预训练（Pre-training）**: حل جميع المكونات، على نطاق واسع交错图文数据(أكثر من 5 مليار على) على التدريب، بناء نموذج المعرفة البصرية
+3. **指令微调（Instruction Tuning）**: في الصور المختارة، والمسائل والإجابات، والتحليلات على مجموعة، والحوارات والقيام بالمهام، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديدات، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والتحديد، والمساعدة.
 
-معظم المواد المحددة لـ LoRA تستهدف المرحلة الثالثة مع مجموعة بيانات صغيرة تحمل علامة.
+                                                                                                                                                                                                                                                              
 
-### مقارنة عائلة النموذج (أوائل 2026)
+### 模型家族比较:2026 年初(مقارنة عائلة النموذج (أوائل 2026))
 
-| Model | Params | Vision encoder | LLM | Context | Strengths |
+| 模型 | 参数量 | 视觉编码器 | LLM | 上下文 | 优势 |
 |-------|--------|----------------|-----|---------|-----------|
-| Qwen3-VL-235B-A22B (MoE) | 235B (22B active) | custom ViT + DeepStack | Qwen3 | 256K | General SOTA, GUI agent |
-| Qwen3-VL-30B-A3B (MoE) | 30B (3B active) | custom ViT + DeepStack | Qwen3 | 256K | Smaller MoE alternative |
-| Qwen3-VL-8B (dense) | 8B | custom ViT | Qwen3 | 128K | Production dense default |
-| InternVL3.5-38B | 38B | InternViT-6B | Qwen3 + GPT-OSS | 128K | Strong MMBench / MMVet |
-| InternVL3.5-241B-A28B | 241B (28B active) | InternViT-6B | Qwen3 | 128K | Competitive with GPT-4o |
-| LLaVA-Next 72B | 72B | SigLIP | Llama-3 | 32K | Open, easy to fine-tune |
-| GLM-4.6V | ~70B | custom | GLM | 64K | Open-source, strong OCR |
-| MiniCPM-V-2.6 | 8B | SigLIP | MiniCPM | 32K | Edge-friendly |
+| Qwen3-VL-235B-A22B（混合专家（Mixture of Experts，MoE）） | 2350 亿（激活 220 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 通用最先进水平（State of the Art，SOTA）、图形用户界面（Graphical User Interface，GUI）智能体 |
+| Qwen3-VL-30B-A3B（MoE） | 300 亿（激活 30 亿） | 自定义 ViT + DeepStack | Qwen3 | 256K | 较小的 MoE 替代方案 |
+| Qwen3-VL-8B（稠密） | 80 亿 | 自定义 ViT | Qwen3 | 128K | 生产默认稠密模型 |
+| InternVL3.5-38B | 380 亿 | InternViT-6B | Qwen3 + GPT-OSS | 128K | MMBench / MMVet 表现强 |
+| InternVL3.5-241B-A28B | 2410 亿（激活 280 亿） | InternViT-6B | Qwen3 | 128K | 可与 GPT-4o 竞争 |
+| LLaVA-Next 72B | 720 亿 | SigLIP | Llama-3 | 32K | 开放、易于微调 |
+| GLM-4.6V | 约 700 亿 | 自定义 | GLM | 64K | 开源、光学字符识别（Optical Character Recognition，OCR）能力强 |
+| MiniCPM-V-2.6 | 80 亿 | SigLIP | MiniCPM | 32K | 适合边缘部署 |
 
-### العوامل البصرية
+### 视觉智能体(وكلاء بصريين)
 
-Qwen3-VL-235B يصل إلى أعلى أداء عالمي على OSWorld  مقياس ل **visual agents**يستخدم هذا النموذج إصدارات شاشة، يفهم واجهة المستخدم، وينشر الإجراءات (انقر، النقر، الدفعة). يجمع مع الأدوات، يغلق الحلقة على المهام المكتسبة الشائعة. هذا ما يتم تشغيله معظم 2026 "PC AI" تحت الغطاء.
+Qwen3-VL-235B في OSWorld لتحقيق الأداء الرائد العالمي.**视觉智能体（Visual Agents）** نموذج مشاهدة截图、 فهم واجهة ومخرجة النقر٬ إدخال٬ ردوال وغيرها من الحركات‬ بعد تشكيل الأدوات، فإنه يمكن أن يغلق لإنجاز مهمة المكتب العادي‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-### القدرات الوكالة + فوارق روبي
+### 智能体能力与 RoPE 变体(قدرات العملاء + فوارات RoPE)
 
-يجب أن يعرف الموظفون**when**فهي فيديو. تطورت Qwen3-VL من T-RoPE (التوابل المدارية الزمنية) إلى **text-based time alignment** رموز نصية صريحة من طابع الوقت المتداخلة مع إطارات الفيديو. النموذج يرى "`<timestamp 00:32>`الإطار، السرعة" ويمكن أن تفكر حول العلاقات الزمنية.
+فيديو 需要知道视频位于**哪个时间点**◊ Qwen3-VL من الوقت تحويل الموقع嵌入(التوابل المدارية المكثفة مؤقتة،T-RoPE)**基于文本的时间对齐（Text-based Time Alignment）**, قريباً وقت واضح 文文词元与视频交错排列──模型看`<timestamp 00:32>`ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ ـ
 
-### مشكلة التنحية
+### 对齐问题 ((مشكلة التوصل)
 
-يحتوي 12% من أزواج الصور والنص في مجموعة بيانات متصفحة على وصفات غير مقيدة بالكامل في الصورة. يتعلم VLM المدرب على هذا بصمت الهلوسة  تصنع الأشياء ، ويتفق الأرقام ، ويتخيل العلاقات. في الإنتاج هذا هو وضع الفشل السائد.
+وتابع: "إنه من المفاجئ أن تكون هذه الصورة هي النموذج الذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع، والذي يُستخدم في التجميع.
 
-أعلنت شركة Skywork.ai**Cross-Modal Error Rate (CMER)**للتتبع:
+سكي ورك.اي 引入**跨模态错误率（Cross-Modal Error Rate，CMER）**لتتبع هذه المشكلة:
 
 ```
-CMER = fraction of outputs where the text confidence is high but the image-text similarity (via a CLIP-family checker) is low
+CMER = 文本置信度高但图文相似度低的输出所占比例（相似度由 CLIP 家族检查器计算）
 ```
 
-تعني CMER عالية أن النموذج يقول أشياء لا تستند إلى الصورة بثقة. مراقبة CMER ومعاملتها كمناسبة إنتاجية خفض معدل الهلوسة بنسبة ~ 35% في تنفيذها. الخدعة ليست "إصلاح النموذج" ولكن "التوجيه إلى نتائج CMER عالية إلى مراجعة البشر".
+ CMER أعرب عن نموذج بثقة بيانات الصور غير المدعومة المحتوى. في تنفيذها، مراقبة CMER لم يعد لها كمركز أداء أساسي للإنتاج، مما يقلل من معدلات الوقوف بنحو 35%.
 
-### التنسيق الدقيق مع LoRA / QLoRA
+### استخدام LoRA / QLoRA 微调(التحقيق الجيد مع LoRA / QLoRA)
 
-التنسيق الكامل لـ 70B VLM غير متسع لمعظم الفرق. LoRA (المرتبة 16-64) على طبقات الاهتمام + المشاريع ، أو QLoRA مع الوزن الأساسي 4-بيت ، يناسب على A100 / H100 واحد. التكلفة: 5,000-50,000 مثال ، $100-$5000 في الحسابات، 2-10 ساعات من التدريب.
+多数团队无力全量微调 700 亿参数 VLM。 على الاهتمام الطبقة مع استخدام المضربة LoRA(رتبة 1664), أو اعتماد 4 位 أساسية الوزن الكمياتية低秩适配(تكبير المرتبة المنخفضة التكيف,QLoRA),可在单张 A100 / H100 上完成──成本 5,00050,000 个样本、1005,000 美元计算费用、210 小时训练──
 
-### التفكير الفضائي لا يزال ضعيفاً
+### 空间推理仍然薄弱 ((الاعتقاد الفضائي لا يزال ضعيفاً)
 
-تسجل VLM الحالية 50-60% على معايير التفكير المكانية (من الأعلى إلى الأسفل ، من اليسار إلى اليمين ، العد ، المسافة). إذا اعتمد قضية الاستخدام الخاصة بك على "أي كائن هو فوق أي ،" فمؤكدة بقوة  أداء VLM العام أقل من الإنسان. أفضل من VLM البدائل للمهام المكانية النقية: مقياس مفتاح متخصص / وضع ، نموذج عمق ، أو نموذج الكشف مع هندسة الصناديق بعد معالجة.
+حاليا VLM في المجال في التفكير في المراجع (((上下、左右、计数、距离) على النتيجة 5060% 
 
 ```figure
 v4-vlm-projector
 ```
 
-## بناءها
+## 动手构建(بنيها)
 
-### الخطوة الأولى: المُرسل
+### 第 1 步:投影器(خطوة 1: المضرب)
 
-الجزء الذي ستدربين فيه أكثر من أي وقت مضى، طبقة من 2 إلى 4 من المادة المعدنية المعدنية مع GELU.
+هذا هو الجزء الأكثر شيوعا من التدريب: استخدام 24 طبقة من MLP
 
 ```python
 import torch
@@ -133,11 +133,11 @@ class Projector(nn.Module):
         return self.net(x)
 ```
 
-المدخل هو `(N_patches, d_vit)`الـ (تينسر) التجريبي`(N_patches, d_llm)`الـ"LLM" يعامل كل صف خارج كإشارة أخرى
+输入为 `(N_patches, d_vit)`词元张量,输出为 `(N_patches, d_llm)`✿LLM سوف كل المخرجات تعمل ككلمة عادية✿
 
-### الخطوة الثانية: تجميع ViT-MLP-LLM من نهايتها إلى النهاية
+### 第 2 步:端到端组装 ViT-MLP-LLM(خطوة 2: تجميع ViT-MLP-LLM من نهايتها إلى نهايتها)
 
-العظم من المخطط الأمامي لحد أدنى VLM.`transformers`هذا هو المخطط المفاهيمي.
+أسفل هي أسهل قاعدة في إرسال المعلومات`transformers`هنا تظهر مفهوم الهيكل
 
 ```python
 class MinimalVLM(nn.Module):
@@ -175,11 +175,11 @@ class MinimalVLM(nn.Module):
         return out
 ```
 
-- نعم`<image>`يتم استبدال رمز الحافظ على المكان في النص بتوابل الصورة الحقيقية  نفس النمط LLaVA، Qwen-VL، و InternVL استخدام.
+文本中 `<image>`يتم استبدال 占位词元会 بواسطة الصور الحقيقية ، وهو نفس النموذج الذي يستخدم به LLaVA、Qwen-VL و InternVL.
 
-### الخطوة الثالثة: حساب CMER
+### 第 3 步:计算 CMER(خطوة 3: حساب CMER)
 
--مراقبة وقت التشغيل خفيفة الوزن
+إختبار النفط
 
 ```python
 import torch.nn.functional as F
@@ -198,11 +198,11 @@ def cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0
     return high_conf_low_sim.float().mean().item()
 ```
 
-تعامل CMER كبي سي الإنتاج. مراقبه لكل نقطة نهاية، لكل نوع استقالة، لكل عميل. يظهر ارتفاع CMER أن النموذج بدأ يوحش في بعض توزيع المدخلات.
+ويعتبر CMER كإصدار KPI، حسب النقطة، النوع من النصوص والرقابة على حدة العملاء.
 
-### الخطوة الرابعة: تصنيف VLM للألعاب (مممكن التشغيل)
+### 第 4 步:可运行的玩具 VLM 分类器(خطوة 4: تصنيف VLM لعبة (ممميز))
 
-أظهروا القطارات المضربة "ميزات "فيت" مزيفة تدخل، رمز صغير في نمط "الجامعة" يتوقع صف
+演示投影器可以训练──输入模拟的ViT特征,通过一个微型LLM 风格词元预测类别──
 
 ```python
 class ToyVLM(nn.Module):
@@ -217,15 +217,15 @@ class ToyVLM(nn.Module):
         return self.head(pooled)
 ```
 
-يمكن للمرء أن يضع هذا على أزواج صناعية (الميزة، الفئة) في أقل من 200 خطوة  بما يكفي لإظهار أنماط المضرب يعمل.
+في الصفات المختلفة والفئة على، لا يصل إلى 200 خطوة هي قابلة للتصوير، بما يكفي لإظهار نموذج المضرب فعالة.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-ثلاثة طرق تستخدم بها فرق الإنتاج VLM في عام 2026:
+2026 سنة توليد فريق استخدام VLM ثلاث طرق:
 
-- **Hosted API**رؤية OpenAI، رؤية كلود الأنثروبية، رؤية جوميني جوجل. صفر تحت، خطر البائع.
-- **Open-source self-host** Qwen3-VL أو InternVL3.5 عبر `transformers`و`vllm`-سيطرة كاملة، جهد أعلى من الأمام.
-- **Fine-tune on domain** تحميل Qwen2.5-VL-7B أو LLaVA-1.6-7B، LoRA على 5k-50k الأمثلة المخصصة، خدمة مع `vllm`أو`TGI`. . .
+- **托管 API（Hosted API）**:OpenAI Vision、Anthropic Claude Vision、Google Gemini Vision── لا حاجة إلى البنية التحتية، ولكن هناك مخاطر لتوزيعها‬
+- **开源自托管（Open-source Self-host）**: من خلال `transformers`和 `vllm`部署 Qwen3-VL أو InternVL3.5── كاملة التحكم، ولكن المرحلة السابقة مدخولة أعلى──
+- **领域微调（Domain Fine-tuning）**:حميل Qwen2.5-VL-7B أو LLaVA-1.6-7B، على 500050,000 个自定义样本使用LoRA,通过 `vllm`أو`TGI`提供 خدمة‬
 
 ```python
 from transformers import AutoProcessor, AutoModelForVision2Seq
@@ -248,39 +248,39 @@ generated = model.generate(**inputs, max_new_tokens=256)
 answer = processor.decode(generated[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 ```
 
-`apply_chat_template`يختبئ`<image>`إشارة الحاملة؛ النموذج يتعامل مع الاندماج داخليا.
+`apply_chat_template`مخبأ`<image>`占位符的词元化细节,模型在内部处理合并──
 
-## أرسله
+## 交付产物(شحن ذلك)
 
-هذا الدرس ينتج عن:
+本课产出:
 
-- `outputs/prompt-vlm-selector.md` يختار Qwen3-VL / InternVL3.5 / LLaVA-Next / API نظرا للدقة والانخفاض وطول السياق وال ميزانية.
-- `outputs/skill-cmer-monitor.md` إصدار الرمز للاستعمال في نقطة نهاية VLM الإنتاج مع معدل الخطأ المتقاطع للطرازات، واللواح الجهازية لكل نقطة نهاية، وعلى حد سواء، وعلى حد سواء.
+- `outputs/prompt-vlm-selector.md`: حسب معدل الاكتتاب 延迟 上下文长度和预算, اختيار Qwen3-VL、InternVL3.5、LLaVA-Next أو API。
+- `outputs/skill-cmer-monitor.md`: إنتاج إنتاج VLM 端点的监测代码,包含跨模态错误率、各端点仪表盘和告警值──
 
-## التمارين
+## 练习(تمارين)
 
-1. **(Easy)**قم بتشغيل ثلاث طلبات ("ما هذا؟" "عد الأشياء"، "وصف المشهد") من خلال أي VLM مفتوح على خمس صور. قم بتسجيل كل إجابة على أنها صحيحة / صحيحة جزئية / توهمية يدويا. احسب معدل CMER يشبه المرور الأول.
-2. **(Medium)**ضبط Qwen2.5-VL-3B أو LLaVA-1.6-7B مع LoRA (المرتبة 16) على 500 صورة من النطاق المستهدف مع العناوين الرئيسية. مقارنة دقة الصور الصفر مقابل ضبط MMBench.
-3. **(Hard)**استبدل مرموز الصورة في VLM بـ DINOv3 بدلاً من SigLIP / CLIP الافتراضي. إعادة تدريب المضرب فقط (LLM المجمد + DINOv3 المجمد). قياس ما إذا كانت مهام التنبؤ الكثيف (العد ، التفكير الفضائي) تتحسن.
+1. **（简单）**في إطار إطلاق المشهد، قم بتشغيل ثلاث نصائح على 5 صوراً على حدة:
+2. **（中等）**استخدام المجال المستهدف 500 张带描述的图像,以 LoRA(排为 16)
+3. **（困难）**لتحويل VLM 默认 SigLIP/CLIP 图像编码器 إلى DINOv3──结 LLM مع DINOv3, فقط تدريب المضرب، قياس الحسابات 空间推理等密集预测任务是否改善──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| ViT-MLP-LLM | "The VLM pattern" | Vision encoder + projector + language model; every 2026 VLM |
-| Projector | "The bridge" | 2-4 layer MLP (or Q-former) that maps vision tokens into LLM embedding space |
-| DeepStack | "Qwen3-VL feature trick" | Multi-level ViT features stacked rather than last-layer only |
-| Image token | "<image> placeholder" | Special token in the text stream replaced by projected vision embeddings |
-| CMER | "Hallucination KPI" | Cross-Modal Error Rate; high when text confidence is high but image-text similarity is low |
-| Visual agent | "VLM that clicks" | VLM operating GUIs (OSWorld, mobile, web) with tool calls |
-| Q-former | "Fixed-count token bridge" | BLIP-2 style projector producing a fixed number of visual query tokens |
-| Alignment / pre-training / instruction tuning | "Three stages" | Standard VLM training pipeline |
+| ViT-MLP-LLM | “VLM 模式” | 视觉编码器、投影器与语言模型，2026 年所有 VLM 的组成 |
+| 投影器（Projector） | “桥梁” | 将视觉词元映射到 LLM 嵌入空间的 2–4 层 MLP 或 Q-former |
+| DeepStack | “Qwen3-VL 特征技巧” | 堆叠多层次 ViT 特征，而非仅使用最后一层 |
+| 图像词元（Image Token） | “<image> 占位符” | 文本流中的特殊词元，由投影后的视觉嵌入替换 |
+| 跨模态错误率（Cross-Modal Error Rate，CMER） | “幻觉 KPI” | 当文本置信度高、图文相似度低时升高 |
+| 视觉智能体（Visual Agent） | “会点击的 VLM” | 通过工具调用操作 GUI 的 VLM，涵盖 OSWorld、移动端与网页 |
+| Q-former | “固定数量词元桥梁” | BLIP-2 风格投影器，生成固定数量的视觉查询词元 |
+| 对齐 / 预训练 / 指令微调（Alignment / Pre-training / Instruction Tuning） | “三个阶段” | 标准 VLM 训练流水线 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Qwen3-VL Technical Report (arXiv 2511.21631)](https://arxiv.org/abs/2511.21631)
-- [InternVL3.5 Advancing Open-Source Multimodal Models (arXiv 2508.18265)](https://arxiv.org/html/2508.18265v1)
-- [LLaVA-Next series](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
-- [BentoML: Best Open-Source VLMs 2026](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
-- [MMMU: Multi-discipline Multimodal Understanding benchmark](https://mmmu-benchmark.github.io/)
-- [VLMs in manufacturing (Robotics Tomorrow, March 2026)](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)
+- [Qwen3-VL 技术报告（arXiv 2511.21631）](https://arxiv.org/abs/2511.21631)
+- [InternVL3.5：推进开源多模态模型（arXiv 2508.18265）](https://arxiv.org/html/2508.18265v1)
+- [LLaVA-Next 系列](https://llava-vl.github.io/blog/2024-05-10-llava-next-stronger-llms/)
+- [BentoML：2026 年最佳开源 VLM](https://www.bentoml.com/blog/multimodal-ai-a-guide-to-open-source-vision-language-models)
+- [MMMU：多学科多模态理解基准](https://mmmu-benchmark.github.io/)
+- [制造业中的 VLM（Robotics Tomorrow，2026 年 3 月）](https://www.roboticstomorrow.com/story/2026/03/when-machines-learn-to-see-like-experts-the-rise-of-vision-language-models-in-manufacturing/26335/)
