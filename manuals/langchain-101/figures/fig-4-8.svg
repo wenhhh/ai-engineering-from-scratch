@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 468" role="img" aria-labelledby="fig-4-8-title fig-4-8-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-8-title">Four PII strategies on one input</title>
-  <desc id="fig-4-8-desc">One human message holds an email address, a card number, an IP address, and a URL, each underlined in the hue of the row that matched it. Five rows each ran one PIIMiddleware. email with redact replaced &quot;ada@example.com&quot; with &quot;[REDACTED_EMAIL]&quot;. credit_card with mask replaced &quot;4111 1111 1111&quot; with &quot;**** **** ****&quot;. ip with hash replaced &quot;192.168.1.20&quot; with &quot;&lt;ip_hash:55235459&gt;&quot;. url with redact replaced &quot;https://example.com/x&quot; with &quot;[REDACTED_URL]&quot;. email with block raised PIIDetectionError, &quot;Detected 1 instance(s) of email in text content&quot;, and the model got 0 calls. Each other run made 1 model call, and only the matched span of the newest human message changed.</desc>
+  <title id="fig-4-8-title">同一输入上的四种 PII 脱敏策略</title>
+  <desc id="fig-4-8-desc">一条人类消息包含邮箱地址、银行卡号、IP 地址与 URL，各自以下划线标出匹配所在行的颜色。五行分别运行一个 PIIMiddleware：email 的 redact 将 &quot;ada@example.com&quot; 替换为 &quot;[REDACTED_EMAIL]&quot;；credit_card 的 mask 将 &quot;4111 1111 1111&quot; 替换为 &quot;**** **** ****&quot;；ip 的 hash 将 &quot;192.168.1.20&quot; 替换为 &quot;&lt;ip_hash:55235459&gt;&quot;；url 的 redact 将 &quot;https://example.com/x&quot; 替换为 &quot;[REDACTED_URL]&quot;；email 的 block 抛出 PIIDetectionError（&quot;Detected 1 instance(s) of email in text content&quot;），模型调用 0 次。其余各次运行均调用模型 1 次，且仅最新人类消息中的匹配片段被修改。</desc>
   <defs><marker id="fig-4-8-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-4-8-head-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-rose-ink, #b0344d)"/></marker></defs>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">THE HUMAN MESSAGE</text>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">输入人类消息</text>
   <rect x="20" y="28" width="600" height="76" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <line x1="68" y1="65" x2="176" y2="65" stroke="var(--m-rose-ink, #b0344d)" stroke-width="2"/>
   <text x="122" y="46" font-size="11" text-anchor="middle" font-weight="700" fill="var(--m-rose-ink, #b0344d)">1</text>
@@ -15,8 +15,8 @@
   <text x="273.2" y="78" font-size="11" text-anchor="middle" font-weight="700" fill="var(--m-rose-ink, #b0344d)">4</text>
   <text x="32" y="92" font-size="12">from 192.168.1.20, see https://example.com/x</text>
   <text x="32" y="128" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">PIIMIDDLEWARE</text>
-  <text x="250" y="128" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">THE MATCHED SPAN BECOMES</text>
-  <text x="620" y="128" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">MODEL CALLS</text>
+  <text x="250" y="128" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">匹配片段替换为</text>
+  <text x="620" y="128" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">模型调用数</text>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <circle cx="16" cy="162" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="16" y="166" font-size="11" text-anchor="middle">1</text>
@@ -82,6 +82,6 @@
   <circle class="m-packet" r="3.5" fill="var(--m-rose-ink, #b0344d)" opacity="0"><animateMotion path="M222 386 L249 386" keyPoints="0;0;1;1" keyTimes="0;0.75;0.922;1" calcMode="linear" dur="3.2s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.75;0.775;0.922;1" dur="3.2s" begin="indefinite" fill="freeze"/></circle>
   <text x="600" y="391" font-size="13" text-anchor="middle" font-weight="700" fill="var(--m-rose-ink, #b0344d)">0</text>
   </g>
-  <text x="20" y="442" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Each row is one run. Grey: what the input held. Bold: what was saved and sent instead.</text>
-  <text x="20" y="458" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Only the newest human message changed, because apply_to_input is the default.</text>
+  <text x="20" y="442" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每行为一次运行。灰色：原始输入内容；加粗：实际保存并发送的替换结果。</text>
+  <text x="20" y="458" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">仅最新一条人类消息被改写，因为 apply_to_input 为默认设置。</text>
 </svg>

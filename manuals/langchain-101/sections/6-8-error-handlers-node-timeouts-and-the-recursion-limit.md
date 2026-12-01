@@ -1,21 +1,21 @@
-# Error handlers, node timeouts, and the recursion limit
+# 错误处理器、节点超时与递归限制
 
-> A failed node attempt goes to its `RetryPolicy` and then to its `error_handler`, a timeout counts as one failure, and the recursion limit stops an endless run.
+> 失败的节点尝试会先交由 `RetryPolicy` 处理，耗尽后再交由 `error_handler`；超时也算作一次失败，而递归限制则负责叫停无限循环。
 
-A node calls a service that fails, and you want the graph to try again and then go on to a report. Another node waits on a service that never answers. A third loop never meets its stop condition. LangGraph has one setting for each of these, and they act in a fixed order.
+某个节点调用的外部服务挂了，你希望图先重试几次，不行再跳转到一个报错汇总节点；另一个节点卡死在迟迟不响应的请求上；还有个循环永远满足不了退出条件。LangGraph 为这三种情况各自提供了一项配置，且它们严格按固定顺序生效。
 
-When you finish this section, you can give a node a retry policy, an error handler, and a timeout. You can also predict its attempts and set a fitting recursion limit.
+读完本节后，你将能够为节点配置重试策略、错误处理器与超时时间，并准确推算执行次数、设置合理的递归限制。
 
-## RetryPolicy, then the error handler
+## 先走 RetryPolicy，再走错误处理器 {#s-error-handlers-node-timeouts-and-the-recursion-limit-retrypolicy-then-the-error-handler}
 
-**RetryPolicy:** the settings for running a failed node again: `max_attempts`, the wait between attempts, and `retry_on`, which decides which exceptions to retry.
+**RetryPolicy（重试策略）：** 控制失败节点如何重试的配置，包括最大尝试次数 `max_attempts`、重试间隔，以及决定哪些异常需要重试的 `retry_on`。
 
-**Error handler:** a function that runs after the last failed attempt of a node. It gets the state and a `NodeError`, and it returns an update or a `Command`.
+**错误处理器（Error handler）：** 在节点最后一次重试依然失败后运行的函数。它接收当前状态与一个 `NodeError`，并返回一个状态更新或 `Command`。
 
-The kit node `flaky` raises `ValueError` on every attempt. It has a policy of 3 attempts that retries `ValueError`, and a handler that goes to `report`:
+捕获套件中的 `flaky` 节点每次尝试都会抛出 `ValueError`。它配置了允许重试 `ValueError`、最多尝试 3 次的策略，以及一个跳转到 `report` 节点的错误处理器：
 
 ```listing
-title: a node with a retry policy and an error handler
+title: 同时配置了重试策略与错误处理器的节点
 source: capture/s_graph.py
 lang: python
 ---
@@ -26,10 +26,10 @@ lang: python
     g.add_node("flaky", flaky, retry_policy=RetryPolicy(max_attempts=3, initial_interval=0.0, jitter=False, retry_on=ValueError), error_handler=handler)
 ```
 
-`compile` adds a node named `__error_handler__flaky` for the handler. The run made three attempts, then the handler ran, and the graph finished:
+`compile` 会自动为该处理器添加一个名为 `__error_handler__flaky` 的节点。运行时节点一共尝试了三次，随后错误处理器接手并顺利走完了整张图：
 
 ```listing
-title: three attempts, then the handler
+title: 三次尝试后交由错误处理器收尾
 source: capture/out/37-error-handler-timeout.txt
 lang: json
 ---
@@ -46,16 +46,16 @@ tries:
 ]
 ```
 
-`max_attempts` counts the first attempt. The fault tolerance page states the order: the retry policy decides first, and the handler runs only when no attempt is left {{docs oss/python/langgraph/fault-tolerance}}. `set_node_defaults(error_handler=...)` on the `StateGraph` gives every node the same handler. In the kit, a node that raised `KeyError` went to it, and the run ended with `default handler: KeyError in boom`.
+注意 `max_attempts` 包含首次尝试本身。官方文档的 fault tolerance 页面写明了生效顺序：重试策略优先决定是否重跑，只有用尽所有次数后才会触发错误处理器 {{docs oss/python/langgraph/fault-tolerance}}。在 `StateGraph` 上调用 `set_node_defaults(error_handler=...)` 可以为所有节点统一指定默认处理器；捕获套件中另一个抛出 `KeyError` 的节点就自动走向了它，最终输出 `default handler: KeyError in boom`。
 
-## The default retry_on does not retry ValueError
+## 默认的 retry_on 不会重试 ValueError {#s-error-handlers-node-timeouts-and-the-recursion-limit-the-default-retry-on-does-not-retry-valueerror}
 
-A `RetryPolicy()` with no arguments makes 3 attempts, waits 0.5 s before the second, doubles each wait up to 128 s, and adds jitter {{code libs/langgraph/langgraph/types.py}}. Its `retry_on` is `default_retry_on`. That function retries `ConnectionError` and HTTP status errors from 500 to 599 from `httpx` and `requests`. A `requests.HTTPError` with no response is retried too. It does not retry `ValueError`, `TypeError`, `ArithmeticError`, `ImportError`, `LookupError`, `NameError`, `SyntaxError`, `RuntimeError`, `ReferenceError`, `StopIteration`, `StopAsyncIteration`, or another `OSError`. It retries every other exception {{code libs/langgraph/langgraph/_internal/_retry.py}}.
+不带任何参数调用 `RetryPolicy()` 时，默认最多尝试 3 次：第二次前等待 0.5 秒，之后每次翻倍直至上限 128 秒，并附带随机抖动 {{code libs/langgraph/langgraph/types.py}}。它所用的默认 `retry_on` 规则是 `default_retry_on`，该函数会重试 `ConnectionError` 以及来自 `httpx` 和 `requests` 的 500–599 HTTP 状态错误（没有响应对象的 `requests.HTTPError` 也会重试）；而它**不会**重试 `ValueError`、`TypeError`、`ArithmeticError`、`ImportError`、`LookupError`、`NameError`、`SyntaxError`、`RuntimeError`、`ReferenceError`、`StopIteration`、`StopAsyncIteration` 以及其他 `OSError`；除此之外的其余异常均会重试 {{code libs/langgraph/langgraph/_internal/_retry.py}}。
 
-The kit gave `flaky` a policy of 2 attempts with the default `retry_on`. The node ran once, and the run raised:
+捕获套件给 `flaky` 配了一个允许 2 次尝试但使用默认 `retry_on` 的策略，结果节点只跑了 1 次就直接抛错退出：
 
 ```listing
-title: a ValueError with the default retry_on
+title: 默认 retry_on 下抛出 ValueError 的表现
 source: capture/out/37-error-handler-timeout.txt
 lang: text
 ---
@@ -67,44 +67,44 @@ tries:
 ]
 ```
 
-So a policy that you add for a flaky service does nothing for a parse error, and that is often what you want. `KeyError` is a `LookupError`, so it is not retried either. Name the exception types in `retry_on` when you want them retried.
+正因如此，你为不稳定外部服务加的重试策略默认不会去无谓地重试解析错误——这通常正是你想要的行为。由于 `KeyError` 继承自 `LookupError`，它同样不会被默认重试。如果你确实需要重试特定异常，请在 `retry_on` 中显式列出这些异常类。
 
-A retry runs the whole node again. The fault tolerance page says that the writes of a failed attempt are dropped, and that a side effect inside the node is not {{docs oss/python/langgraph/fault-tolerance}}. Send an idempotency key with each side effect. Section 1.1 shows what such a key did in the crash lab.
+每次重试都会从头重跑整个节点。fault tolerance 页面提醒：失败那次尝试产生的状态写入会被丢弃，但节点内部已经执行的外部副作用却无法撤回 {{docs oss/python/langgraph/fault-tolerance}}。因此每个副作用都要带上幂等键。第 1.1 节展示了这种幂等键在崩溃测试中的实际作用。
 
-## Node timeouts
+## 节点超时 {#s-error-handlers-node-timeouts-and-the-recursion-limit-node-timeouts}
 
-**Node timeout:** the `timeout` of `add_node`, in seconds, for each attempt of an async node. When an attempt runs longer, it fails with `NodeTimeoutError`.
+**节点超时（Node timeout）：** 传入 `add_node` 的 `timeout` 参数（单位为秒），用于限制异步节点单次尝试的运行时间；超时后该次尝试会以 `NodeTimeoutError` 失败。
 
-The kit node `slow` sleeps 2 s, with a timeout of 0.05 s. `ainvoke` raised:
+捕获套件中的异步节点 `slow` 休眠 2 秒，同时设置了 0.05 秒的超时。调用 `ainvoke` 时立即抛出超时异常：
 
 ```listing
-title: an async node past its timeout
+title: 异步节点超出运行超时时间
 source: capture/out/37-error-handler-timeout.txt
 lang: text
 ---
 raised langgraph.errors.NodeTimeoutError: Node 'slow' exceeded its run timeout of 0.050s (elapsed: <seconds>).
 ```
 
-A timeout is one failed attempt, so the retry policy and then the error handler see it. With a handler, the same node gave the state `NodeTimeoutError: Node 'slow' exceeded its run timeout of 0.050s (elapsed: <seconds>).` in `status`, and the run went on. [Figure](#fig-6-8) draws the path of a failure.
+超时被视为一次失败尝试，因此同样会先过重试策略，最后才交给错误处理器。为同一节点加上错误处理器后，最终 `status` 中记录了 `NodeTimeoutError: Node 'slow' exceeded its run timeout of 0.050s (elapsed: <seconds>).`，而图顺利跑到了终点。[图](#fig-6-8)画出了节点失败后的完整流转路径。
 
 ```figure
 id: fig-6-8
 kind: decision
-title: the path of a failed node attempt
-claim: Every failed attempt, a timeout too, goes to retry_on first, and the error handler runs only after the last attempt, or the run raises.
-caption: Read from the failed attempt at the top. Each grey box is one check, with the outcome of the kit beside its arrow. The rose box is the error that leaves invoke. From capture/out/37-error-handler-timeout.txt.
+title: 节点尝试失败后的处理路径
+claim: 每次失败尝试（包括超时）都会先经由 retry_on 判断，只有在最后一次尝试用尽后才会进入 error_handler，否则直接向调用方抛出异常。
+caption: 从顶部的失败尝试向下阅读。每个灰色方框代表一次判断，箭头旁标明了捕获套件的实际去向，玫红色方框表示直接逸出 invoke 的异常。数据源自 capture/out/37-error-handler-timeout.txt。
 ```
 
-A timeout applies only to async nodes. The code refuses a timeout on a sync node, because a sync Python function cannot be stopped from outside {{code libs/langgraph/langgraph/_internal/_timeout.py}}. The kit does not record that refusal yet. A capture of it comes in the next edition, with the other open items of [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition).
+超时参数仅适用于异步节点。源码会拒绝在同步节点上设置超时，因为从外部无法强行中断同步 Python 函数 {{code libs/langgraph/langgraph/_internal/_timeout.py}}。捕获套件目前尚未录制这条拒绝报错，相关捕获将在下一版补充，详见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
-## The recursion limit
+## 递归限制 {#s-error-handlers-node-timeouts-and-the-recursion-limit-the-recursion-limit}
 
-**Recursion limit:** the number of steps after which a run raises `GraphRecursionError`. Each step of the Pregel loop counts once, whatever number of nodes run in it.
+**递归限制（Recursion limit）：** 达到多少步后抛出 `GraphRecursionError` 的步数上限。无论某一步里同时跑了多少个节点，Pregel 循环每走一步都只算作 1 步。
 
-A loop with `recursion_limit=5` in the config raised after five steps:
+在配置中设置 `recursion_limit=5` 后，一个循环在跑完五步后抛出了如下错误：
 
 ```listing
-title: a loop past its recursion limit
+title: 超出递归限制的循环报错
 source: capture/out/38-recursion-limit.txt
 lang: text
 ---
@@ -112,43 +112,43 @@ raised langgraph.errors.GraphRecursionError: Recursion limit of 5 reached withou
 For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT
 ```
 
-Three numbers are the default limit in different places, and they are easy to mix up:
+不同组件里的默认限制有三个截然不同的数值，极易混淆：
 
-| Where | Default | What sets it |
+| 所在位置 | 默认值 | 由什么决定 |
 |---|---|---|
-| a compiled `StateGraph` | 10007 | `DEFAULT_RECURSION_LIMIT` in `langgraph`, or the variable `LANGGRAPH_DEFAULT_RECURSION_LIMIT` |
-| a `create_agent` graph | 9999 | the config that `create_agent` binds to its graph |
-| a `langchain-core` runnable config | 25 | `DEFAULT_RECURSION_LIMIT` in `langchain_core` |
+| 已编译的 `StateGraph` | 10007 | `langgraph` 中的 `DEFAULT_RECURSION_LIMIT`，或环境变量 `LANGGRAPH_DEFAULT_RECURSION_LIMIT` |
+| `create_agent` 构建的图 | 9999 | `create_agent` 绑定在其图上的配置 |
+| `langchain-core` 的 runnable 配置 | 25 | `langchain_core` 中的 `DEFAULT_RECURSION_LIMIT` |
 
-The graph API page gives 10,007 since `langgraph` 1.1.4, and 10,000 between 1.0.6 and 1.1.3 {{docs oss/python/langgraph/graph-api}}. Older advice names 25 as the graph default. At the pin, 25 is the default of a `langchain_core` runnable config, and a graph does not use it {{code libs/core/langchain_core/runnables/config.py}}. Pass `recursion_limit` at the top level of the config, not under `configurable` {{docs oss/python/langgraph/graph-api}}. This manual records the different numbers as conflict D105, and [section 8.1](#s-agent-server-langgraph-dev-up-and-deploy) shows the limit of Agent Server.
+graph API 页面说明该默认值自 `langgraph` 1.1.4 起为 10,007（1.0.6 至 1.1.3 之间为 10,000）{{docs oss/python/langgraph/graph-api}}。许多过时的资料仍说图默认限制是 25——在当前固定版本下，25 只是 `langchain_core` runnable 配置的默认值，图根本不会用它 {{code libs/core/langchain_core/runnables/config.py}}。另外，务必把 `recursion_limit` 放在配置字典的顶层，而不要放进 `configurable` 里面 {{docs oss/python/langgraph/graph-api}}。本手册将这组数值差异记录为冲突 D105，而 Agent Server 上的限制见[第 8.1 节](#s-agent-server-langgraph-dev-up-and-deploy)。
 
-**We measured** each default of a plain loop on the Mac, one run of each case, with no model. A plain loop stopped at 10007 steps. With the variable set to 25, or with `recursion_limit=25`, it stopped at 25.
+**我们实测了**无模型纯循环图在 Mac 上的各个默认值（每种情况运行一次）：普通循环在 10007 步停下；设置环境变量为 25 或直接传入 `recursion_limit=25` 后，均在 25 步停下。
 
-The agent ran with Qwen3 4B on the x86 server guest, told to call a tool until the tool answered finished, which it never did. With `recursion_limit=25`, the agent made 13 model calls (Qwen3 4B, x86 server guest, 3 of 3). It made 51 at `recursion_limit` 101. With no limit, the lab script stopped it at 1200 s, after 121 model calls. [Figure](#fig-6-8b) shows each run.
+接着我们在 x86 服务器虚拟机上用 Qwen3 4B 测试智能体：提示模型不断调用工具直到工具返回 finished（但工具永远不会返回该值）。在 `recursion_limit=25` 下，智能体在 3 次中有 3 次刚好发起了 13 次模型调用；在 `recursion_limit` 为 101 时发起了 51 次；若不设限，实验脚本在运行到 1200 s 时强制叫停，此时已经发起了 121 次模型调用。[图](#fig-6-8b)展示了全部运行数据。
 
 ```figure
 id: fig-6-8b
 kind: chart
-title: steps before GraphRecursionError
-claim: A plain graph stops at 10007 steps, and each agent step is one model call or one tool call, so 25 steps allow 13 model calls.
-caption: Read one dot for each case, on a log scale. The graph runs are from the Mac and the agent runs from Qwen3 4B on the x86 server guest. The label names the case and its model calls. From capture/lab/summary/recursion-mac.json and capture/lab/summary/recursion-x86.json.
+title: 触发 GraphRecursionError 前执行的步数
+claim: 普通图默认在 10007 步停止，而智能体的每步对应一次模型调用或一次工具调用，因此 25 步上限最多允许 13 次模型调用。
+caption: 每个圆点代表一个测试用例，横轴采用对数刻度。纯图数据测自 Mac，智能体数据测自 x86 服务器虚拟机上的 Qwen3 4B；标签注明了用例名称及实际模型调用次数。数据源自 capture/lab/summary/recursion-mac.json 与 capture/lab/summary/recursion-x86.json。
 ```
 
-So each turn of an agent is two steps, one in `model` and one in `tools`. Parallel tool calls from one model turn run as tasks of the same `tools` step {{code libs/langchain_v1/langchain/agents/factory.py}}. An agent that needs `n` sequential rounds of tool calls and one answer needs at least `2n + 1` steps.
+也就是说，智能体的每一轮对话占两步：`model` 占一步，`tools` 占一步。由单次模型回复触发的多个并行工具调用会作为同一个 `tools` 步骤中的多个任务一起执行 {{code libs/langchain_v1/langchain/agents/factory.py}}。因此，需要 `n` 轮顺序工具调用外加一次最终回答的智能体，至少需要 `2n + 1` 步。
 
-## RemainingSteps
+## RemainingSteps 剩余步数 {#s-error-handlers-node-timeouts-and-the-recursion-limit-remainingsteps}
 
-**RemainingSteps:** a managed value that you declare as a key of the state. LangGraph fills it with the number of steps left before the limit, and a node or an edge can read it.
+**RemainingSteps：** 一种可声明为状态键的托管值（managed value）。LangGraph 会自动用距离递归限制还剩的步数填充它，节点与路由函数都可以直接读取。
 
-The kit loop routes to `END` when `remaining_steps` is 2 or less. With `recursion_limit=5`, the run stopped by itself with `n` at 3 and raised nothing. Use it to end a long run with a partial answer instead of an exception.
+捕获套件的循环在 `remaining_steps` 小于等于 2 时主动路由到 `END`。传入 `recursion_limit=5` 运行时，图在 `n` 等于 3 时优雅退出，没有抛出任何异常。当你希望长循环在撞上限前主动给出一个部分结果而非直接崩溃时，就非常适合使用它。
 
 ```takeaways
-- Name the exception types in retry_on, because the default skips ValueError and RuntimeError.
-- Add an error_handler that routes to a node that reports the failure.
-- Give a slow async node a timeout, and let the retry policy treat it as one failure.
-- Set recursion_limit at the top level of the config for every run.
-- Allow at least 2n plus 1 steps for n sequential rounds of tool calls.
-- Read RemainingSteps in a loop to stop before the limit raises.
+- 若需要重试 ValueError 或 RuntimeError，务必在 retry_on 中显式指定异常类型，因为默认策略会跳过它们。
+- 配置一个将流程导向故障汇报节点的 error_handler。
+- 为耗时不确定的异步节点设置 timeout，并由重试策略将其当作一次失败尝试处理。
+- 每次运行时在配置字典的顶层设置 recursion_limit。
+- 为需要 n 轮串行工具调用的任务预留至少 2n + 1 步。
+- 在循环节点中读取 RemainingSteps，以便在触发异常限制前主动收尾退出。
 ```
 
-Sources: capture/s_graph.py, capture/out/37-error-handler-timeout.txt, capture/out/38-recursion-limit.txt; capture/lab/summary/recursion-mac.json, capture/lab/T17-claims-mac/01-recursion-limit.jsonl, capture/lab/summary/recursion-x86.json, capture/lab/T17-claims-x86/01-claims.jsonl, capture/lab/T17-claims-x86/02-nolimit.jsonl; libs/langgraph/langgraph/types.py, libs/langgraph/langgraph/_internal/_retry.py, libs/langgraph/langgraph/_internal/_timeout.py, libs/langgraph/langgraph/_internal/_config.py, and libs/langgraph/langgraph/graph/state.py at langgraph 1.2.22; libs/core/langchain_core/runnables/config.py and libs/langchain_v1/langchain/agents/factory.py at langchain==1.5.0; docs.langchain.com at docs commit 04d4d4a (oss/python/langgraph/fault-tolerance, oss/python/langgraph/graph-api).
+Sources: capture/s_graph.py, capture/out/37-error-handler-timeout.txt, capture/out/38-recursion-limit.txt; capture/lab/summary/recursion-mac.json, capture/lab/T17-claims-mac/01-recursion-limit.jsonl, capture/lab/summary/recursion-x86.json, capture/lab/T17-claims-x86/01-claims.jsonl, capture/lab/T17-claims-x86/02-nolimit.jsonl; libs/langgraph/langgraph/types.py、libs/langgraph/langgraph/_internal/_retry.py、libs/langgraph/langgraph/_internal/_timeout.py、libs/langgraph/langgraph/_internal/_config.py 与 libs/langgraph/langgraph/graph/state.py（langgraph 1.2.22）; libs/core/langchain_core/runnables/config.py 与 libs/langchain_v1/langchain/agents/factory.py（langchain==1.5.0）; docs.langchain.com（docs 提交 04d4d4a：oss/python/langgraph/fault-tolerance、oss/python/langgraph/graph-api）。

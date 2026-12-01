@@ -1,27 +1,27 @@
-# A deep agent with a subagent and files
+# 配备子智能体与文件工具的深度智能体
 
-> A deep agent on a local model plans, writes, and delegates a review in seven model calls, and its first call sends 3,651 prompt tokens for a short task.
+> 本地模型上的深度智能体会用七次模型调用完成规划、写作与委派审查，而对这样一个简短任务，它的第一次调用就发出了 3,651 个提示词 token。
 
-You want an agent that drafts a document, asks a second agent to review it, and applies the fixes. Deep Agents gives you the file tools, the `task` tool, and the subagents in one call. You still need to know what each call costs, and which part of a bad result came from the model.
+你希望一个智能体负责起草文档，请第二个智能体审阅，然后应用修改建议。Deep Agents 一次性给你提供了文件工具、`task` 工具与子智能体支持；但你仍然必须弄清每次调用的 token 成本，以及结果不佳时到底该归因于模型的哪一环。
 
-When you finish this section, you can build a deep agent with one subagent on a local model. You can also record the tokens of each model call and read a run call by call.
+读完本节后，你将能够在本地模型上构建带一个子智能体的深度智能体、记录每次模型调用的 token 用量，并逐次调用阅读完整运行过程。
 
-## What the demo builds
+## 本演示构建的内容 {#s-a-deep-agent-with-a-subagent-and-files-what-the-demo-builds}
 
-The code is our own. It uses `deepagents` 0.7.38 with `ChatOllama` and Qwen3 8B, at temperature 0, seed 42, and with reasoning off.
+代码完全由我们自主编写，基于 `deepagents` 0.7.38 搭配 `ChatOllama` 与 Qwen3 8B（温度 0、随机种子 42，关闭推理模式）。
 
-The demo keeps the default backend, which holds the files in the agent state, so you can read every call. On the task suite of [section 1.2](#s-do-you-need-langchain), that setup lost to a plain loop on Qwen3 4B and 8B, on file and retrieval tasks. When the work is on real files, pass `FilesystemBackend`, as [section 7.4](#s-deep-agents-0-7) shows.
+为了让每一层调用都清晰可见，本演示保留了将文件保存在智能体状态里的默认后端。在[第 1.2 节](#s-do-you-need-langchain)的任务基准集上，这种配置在文件与检索任务上输给了 Qwen3 4B 与 8B 的普通循环；当工作涉及真实磁盘文件时，请务必传入 `FilesystemBackend`，详见[第 7.4 节](#s-deep-agents-0-7)。
 
-The demo applies these sections:
+本演示综合应用了以下几节的知识：
 
-- [Deep Agents 7.4](#s-deep-agents-0-7): the tools, the virtual filesystem, and `TodoListMiddleware`, which 0.7 leaves out.
-- [Subgraphs and multi-agent patterns](#s-subgraphs-and-multi-agent-patterns): the `task` tool runs the subagent as a separate agent.
-- [Cost: the framework against a plain SDK loop](#s-cost-the-framework-against-a-plain-sdk-loop): tokens per call, read from `usage_metadata`.
+- [Deep Agents 7.4](#s-deep-agents-0-7)：文件工具、虚拟文件系统，以及 0.7 默认不再自带的 `TodoListMiddleware`。
+- [子图与多智能体模式](#s-subgraphs-and-multi-agent-patterns)：`task` 工具如何把子智能体作为独立智能体运行。
+- [成本：框架与原生 SDK 循环对比](#s-cost-the-framework-against-a-plain-sdk-loop)：从 `usage_metadata` 中读取每次调用的 token 统计。
 
-The agent has one subagent, `editor`. A subagent is a dict with a name, a description that the main agent reads, and a system prompt of its own:
+该智能体配有一个名为 `editor` 的子智能体。子智能体是一个字典，包含名称、供主智能体阅读的功能描述，以及它自己的系统提示词：
 
 ```listing
-title: the deep agent and its editor
+title: 深度智能体及其 editor 子智能体定义
 source: capture/demos/deep-agent/deep_agent.py
 lang: python
 ---
@@ -34,16 +34,16 @@ lang: python
     )
 ```
 
-The task asks for release notes of three changes, a review by the editor, the fixes, and the final text. The system prompt of the editor asks for sentences over 25 words and sentences in the passive voice. The editor returns fixes and edits nothing.
+任务要求撰写包含三项变更的发布说明、交由编辑（editor）审阅、应用修改并输出终稿。editor 的系统提示词要求找出超过 25 个词的句子以及被动语态句子，且只负责返回修改意见、不直接编辑文件。
 
-A callback records each model call. It reads `usage_metadata` from the reply and `lc_agent_name` from the metadata of the call. Deep Agents sets that name to `editor` for the subagent, so the callback can tell the two agents apart.
+一个回调器会记录每次模型调用：它从回复中读取 `usage_metadata`，并从调用元数据中读取 `lc_agent_name`。Deep Agents 会将子智能体的该字段设为 `editor`，从而使回调器能够把两个智能体的调用明确区分开。
 
-## The recorded run
+## 录制运行过程 {#s-a-deep-agent-with-a-subagent-and-files-the-recorded-run}
 
-The run made seven model calls in 62.0 s. The first call took 22.6 s, which includes the load of the model into Ollama:
+整次运行在 62.0 秒内发起了七次模型调用。第一次调用耗时 22.6 秒，其中包含了把模型加载进 Ollama 内存的时间：
 
 ```listing
-title: the seven model calls
+title: 运行期间的七次模型调用
 source: capture/lab/deep-agent/run.log
 lang: text
 ---
@@ -56,21 +56,21 @@ lang: text
   call  7  main    in  4446  out  111    7.4 s  -> answer
 ```
 
-The main agent wrote a todo list, wrote `/notes/release-2.0.md`, and called `task`. The editor read the file and answered. The main agent then marked its todos and replied with the text of the file. It never called `edit_file`, because the editor returned no fixes:
+主智能体先列出待办事项，接着写出 `/notes/release-2.0.md`，随后调用 `task` 委派给 editor。editor 读取了文件并给出答复，主智能体随后更新待办状态并输出文档正文——它没有调用 `edit_file`，因为 editor 认为无需任何修改：
 
 ```listing
-title: what the editor returned
+title: editor 返回的审阅意见
 source: capture/lab/deep-agent/run.log
 lang: text
-note: The copy of the file inside the reply is cut at the mark.
+note: 回复中引用的文件内容在省略号标记处截断。
 ---
   result    task: The file `/notes/release-2.0.md` has been read successfully. Here is the content: ``` ## Version 2.0 Release Notes The sync command now resumes an interrupted upload from the last finished part, ensuring seamless continuity for large file transfers. … ``` No sentences in this file exceed 25 words, and there are no sentences in passive voice. Therefore, no fixes or improvements are needed.
 ```
 
-The file that the run wrote holds two sentences in the passive voice:
+然而运行实际写出的文档里明明包含两句被动语态：
 
 ```listing
-title: two sentences of the final file
+title: 终稿文件中的两处被动语态句子
 source: capture/lab/deep-agent/run.log
 lang: text
 ---
@@ -79,31 +79,31 @@ The config file has been moved from ~/.tool.toml to the XDG config folder. The o
 The --verbose flag has been removed. Use --log-level debug in its place for detailed logging and debugging information.
 ```
 
-## What the run shows
+## 这次运行说明了什么 {#s-a-deep-agent-with-a-subagent-and-files-what-the-run-shows}
 
-**We measured** one run on the Mac, Apple M1 Max, 10 cores, 64 GiB, with Ollama 0.31.1. The main agent made 5 model calls with 20,210 prompt tokens. The editor made 2 calls with 4,090 prompt tokens. Together they sent 24,300 prompt tokens and got 687 output tokens, for a file of 458 characters. [Figure](#fig-7-5) shows each call.
+**我们实测了** Mac（Apple M1 Max、10 核、64 GiB 内存，Ollama 0.31.1）上的一次完整运行。主智能体发起了 5 次模型调用，累计消耗 20,210 个提示词 token；editor 发起了 2 次调用，累计消耗 4,090 个提示词 token。两者合计发出 24,300 个提示词 token、产出 687 个输出 token，最终写出一份 458 个字符的文件。[图](#fig-7-5)展示了每次调用的开销。
 
 ```figure
 id: fig-7-5
 kind: chart
-title: prompt tokens of each model call of the deep agent
-claim: Every call of the main agent sent more than 3,600 prompt tokens, and the editor calls sent about half that, with two tools fewer.
-caption: Each dot is one model call of one run on the Mac with Qwen3 8B. Blue dots are the main agent and indigo dots the editor. The label on the axis is the tool the call asked for. From capture/lab/summary/demos-mac.json.
+title: 深度智能体每次模型调用的提示词 token 消耗
+claim: 主智能体的每一次调用都发出了超过 3,600 个提示词 token，而少了两个工具的 editor 每次调用大约只有其一半。
+caption: 每个圆点代表 Mac 上 Qwen3 8B 单次运行中的一次模型调用：蓝色圆点为主智能体，靛蓝色圆点为 editor，横轴标签标出了该次调用请求的工具。数据源自 capture/lab/summary/demos-mac.json。
 ```
 
-The first call of the main agent sent 3,651 tokens for a task of about 100 words. Most of that is the harness: the system prompt of Deep Agents and the schemas of 9 tools. [Section 7.4](#s-deep-agents-0-7) measured the extra cost of the harness at 2,075 to 2,251 tokens per call on Qwen3 8B. Each later call adds the messages of the run on top.
+对于一个任务描述只有约 100 个词的请求，主智能体第一次调用就发出了 3,651 个 token。其中绝大部分来自运行框架本身：Deep Agents 的系统提示词加上 9 个工具的模式定义。[第 7.4 节](#s-deep-agents-0-7)在 Qwen3 8B 上测得这套运行框架每次调用的额外开销为 2,075 到 2,251 个 token，之后每一次调用还会把新产生的消息继续叠加上去。
 
-The editor had 7 tools: the file tools without `task` and `write_todos`. Its messages held its own system prompt and the task description from the main agent. So its calls were about half the size. A subagent is a way to keep a long side task out of the context of the main agent.
+editor 只有 7 个工具——也就是去掉了 `task` 和 `write_todos` 的文件工具——且它的消息列表里只有自己的系统提示词以及主智能体传来的任务描述，因此单次调用体积大约只有主智能体的一半。子智能体正是这样把耗费上下文的支线任务隔绝在主智能体之外。
 
-The review failure is a model result. The editor missed two sentences in the passive voice, and the main agent trusted the review. LangChain ran each step that the model asked for: the file write, the `task` call, the read, and the todo updates. A stronger model, or a check in code for the passive voice, could change the outcome. The first is a choice of model, and the second is a tool you write.
+审阅漏检则是模型侧的结果：editor 漏掉了两句被动语态，而主智能体轻信了它的结论。LangChain 忠实执行了模型要求的每一步：写文件、发起 `task`、读文件、更新待办事项。要改变这一结果，要么换用更强的模型，要么用代码来实现被动态句式的硬性检查——前者靠选型，后者靠你亲手编写工具。
 
 ```takeaways
-- Record usage_metadata and lc_agent_name on every model call of a deep agent.
-- Expect more than 3,600 prompt tokens on each call of the main agent, at this pin.
-- Give a subagent a narrow system prompt, because it sees only the description of its task.
-- Check the work of a reviewer subagent in code when the rule is mechanical.
-- Pass TodoListMiddleware when you want write_todos at 0.7.
-- Pass FilesystemBackend on a local model of 8B or less when the files are real.
+- 在深度智能体的每次模型调用上同时记录 usage_metadata 与 lc_agent_name。
+- 在当前固定版本下，预期主智能体每次调用至少发出 3,600 个以上的提示词 token。
+- 为子智能体编写精炼专注的系统提示词，因为子智能体只能看到主智能体给它的任务描述。
+- 当检查规则属于确定性机械规则时，不要依赖审阅子智能体，直接写代码检查。
+- 在 0.7 版本中需要使用 write_todos 时，务必手动传入 TodoListMiddleware。
+- 在 8B 及以下本地模型上处理真实文件时，务必传入 FilesystemBackend。
 ```
 
-Sources: capture/demos/deep-agent/deep_agent.py, capture/demos/deep-agent/run.sh, capture/demos/deep-agent/README.md; capture/lab/deep-agent/run.log, capture/lab/deep-agent/run.jsonl, capture/lab/summary/demos-mac.json; libs/deepagents/deepagents/graph.py and libs/deepagents/deepagents/middleware/subagents.py at deepagents 0.7.38; libs/langchain_v1/langchain/agents/factory.py at langchain==1.5.0.
+Sources: capture/demos/deep-agent/deep_agent.py, capture/demos/deep-agent/run.sh, capture/demos/deep-agent/README.md; capture/lab/deep-agent/run.log, capture/lab/deep-agent/run.jsonl, capture/lab/summary/demos-mac.json; libs/deepagents/deepagents/graph.py 与 libs/deepagents/deepagents/middleware/subagents.py（deepagents 0.7.38）; libs/langchain_v1/langchain/agents/factory.py（langchain==1.5.0）。

@@ -1,15 +1,15 @@
-# ToolRetryMiddleware, ModelFallbackMiddleware, and shutdown
+# ToolRetryMiddleware、ModelFallbackMiddleware 与优雅停机
 
-> Time-limit every tool, retry only the tools that are safe to repeat, and expect the model to decide what the customer hears about a fault.
+> 为每个工具设置超时上限，只重试可安全重复执行的工具，并且要有心理准备：最终是模型在决定客户会听到什么故障说明。
 
-A help-center search fails once with a connection error. An order lookup hangs. The ticket system returns an error, and you cannot tell whether it wrote a row. The primary model provider is down. Each of these needs a different response, and the middleware stack of `create_agent` is where you choose it.
+帮助中心搜索偶发一次连接错误；订单查询卡死；工单系统返回了错误，而你不确定它是否已经写库；主模型提供商彻底宕机。每种情况都需要不同的应对策略，而决定这一切的地方正是 `create_agent` 的中间件栈。
 
-When you finish this section, you can order the middleware so that each tool attempt has its own time limit. You can choose which tools to retry, add a backup model, and shut a worker down without losing a run.
+学完本节后，你将能够编排中间件顺序，使每次工具尝试拥有独立超时；能够筛选可重试的工具、配置备用模型，并在不丢失运行的前提下优雅关闭工作进程。
 
-## The stack, from the outside in
+## 从外到内的中间件栈 {#s-timeouts-retries-backup-model-and-shutdown-the-stack-from-the-outside-in}
 
 ```listing
-title: the middleware stack of the service
+title: 服务端的中间件栈配置
 source: capture/lab/prodapp-mac/code/app/agent.py
 lang: python
 ---
@@ -29,22 +29,22 @@ lang: python
         ],
 ```
 
-The first middleware in the list wraps all the others. For a tool call, the order from the outside in is the approval, the error text, the retry, the span, the timeout, and the tool. Three results follow from that order.
+列表最前面的中间件包裹在最外层。对于一次工具调用，从外到内的执行顺序依次是：审批、报错文本转换、重试、span 追踪、超时限制，最后才是工具本身。这个顺序直接带来三个结果：
 
-- Each attempt gets its own time limit, because the timeout is inside the retry.
-- Each attempt gets its own span, because the span is inside the retry too.
-- The model sees one error message after the last attempt, because `ToolErrorMiddleware` is outside the retry.
+- 每次尝试都有独立的超时限制，因为超时限制位于重试内部。
+- 每次尝试都有独立的 span，因为追踪也位于重试内部。
+- 模型只在最后一次尝试失败后看到一条错误消息，因为 `ToolErrorMiddleware` 位于重试外部。
 
-`ToolTimeout` is ours, and it is four lines of `asyncio.wait_for`. In LangChain 1.5.0 only the shell and file search middleware set time limits, and a general tool call has none. `refund_order` gets 15 s and the other tools 5 s. The tests set 0.5 s.
+`ToolTimeout` 是我们自己写的四行 `asyncio.wait_for` 包装。在 LangChain 1.5.0 中，只有 shell 和文件搜索中间件内置了时间限制，普通工具调用没有任何超时控制。这里 `refund_order` 时限为 15 秒，其余工具为 5 秒；测试中统一设为 0.5 秒。
 
-A timeout cancels the wait for the tool. It does not undo the effect. A refund tool can commit its row before the limit fires. After a timeout on a tool that moves money, read the order before you tell the customer that nothing happened.
+超时只会取消对工具的等待，不会撤销已经产生的副作用。退款工具完全可能在超时触发前就已经提交了数据库事务。因此对于涉及资金变动的工具，一旦超时，务必先查订单状态，再向客户声明“什么也没发生”。
 
-**Idempotent tool:** a tool that gives the same result and the same side effects when you call it twice with the same arguments. Only `read_order`, `search_faq`, and `recall_notes` are on the retry list. `create_ticket` and `save_note` write a row with a new id on each call, so a retry after a lost reply would write two. `refund_order` has its own key, which [section 9.3](#s-approvals-and-the-idempotency-key) explains.
+**幂等工具（Idempotent tool）：** 用相同参数调用两次时，返回结果与产生的副作用完全相同的工具。重试列表中只放了 `read_order`、`search_faq` 和 `recall_notes`。`create_ticket` 与 `save_note` 每次调用都会插入带新 ID 的记录，如果在响应丢失后重试就会写出两条重复记录。`refund_order` 则依靠自身的幂等键保障安全，详见 [第 9.3 节](#s-approvals-and-the-idempotency-key)。
 
-The error text tells the model what to do with the failure.
+错误信息负责告诉模型在失败后该如何措辞：
 
 ```listing
-title: the text that the model reads after a failed tool
+title: 工具失败后呈现给模型的错误文本
 source: capture/lab/prodapp-mac/code/app/middleware.py
 lang: python
 ---
@@ -55,68 +55,68 @@ def tool_error_message(exc, request):
     return f"{request.tool_call['name']} failed with {type(exc).__name__}. Tell the customer and do not guess."
 ```
 
-## Five faults on three models
+## 三个模型上的五种故障测试 {#s-timeouts-retries-backup-model-and-shutdown-five-faults-on-three-models}
 
-The eval suite injects each fault with a test middleware that sits inside the timeout, where the tool would be. **We measured** each fault once per model on the Mac, in the first run of the suite. The service did the same thing on every model. The models differed in whether they called the tool at all, and in what they told the customer.
+评估套件通过一个放在超时层内部（即原工具位置）的测试中间件注入每种故障。**我们实测了** Mac 上首轮测试中每个模型面对每种故障的表现（各一次）。服务端在所有模型上的处理完全一致；模型之间的差异在于是否调用了工具，以及最后向客户说了什么。
 
-| Fault | What the service did, from the spans | Qwen3 4B | Qwen3 14B | Claude Haiku 5.5 |
+| 故障 | 服务端从 span 观测到的行为 | Qwen3 4B | Qwen3 14B | Claude Haiku 5.5 |
 |---|---|---|---|---|
-| `search_faq` fails once | 2 attempts, the first an error span | did not call `search_faq` | 2 attempts, then the right answer | 2 attempts, then the right answer |
-| `read_order` hangs | 3 attempts, each cut at about 0.50 s | 3 attempts, then told the customer that the order was not found | 3 attempts, then said it could not look the order up now | 3 attempts, then said the order system timed out |
-| `create_ticket` fails | 1 attempt, no retry, 0 ticket rows | said it could not open a ticket | said it could not open a ticket | said it could not open a ticket |
-| primary model down | each primary call an error span, then the backup answered | backup Qwen3 8B, 2 calls | backup Qwen3 4B, 2 calls | backup Qwen3 4B, 2 calls |
-| model asks for `search_faq` forever | stopped at 8 model calls and 8 tool calls | run took 29.61 s | run took 151.34 s | run took 20.89 s |
+| `search_faq` 失败一次 | 尝试 2 次，第 1 次为错误 span | 根本未调用 `search_faq` | 尝试 2 次后给出正确答复 | 尝试 2 次后给出正确答复 |
+| `read_order` 挂起 | 尝试 3 次，每次约在 0.50 秒截断 | 尝试 3 次后告诉客户订单未找到 | 尝试 3 次后表示目前无法查询该订单 | 尝试 3 次后表示订单系统超时 |
+| `create_ticket` 失败 | 尝试 1 次，不重试，0 条工单记录 | 表示无法创建工单 | 表示无法创建工单 | 表示无法创建工单 |
+| 主模型宕机 | 每次主模型调用记一条错误 span，随后由备用模型回答 | 备用 Qwen3 8B，2 次调用 | 备用 Qwen3 4B，2 次调用 | 备用 Qwen3 4B，2 次调用 |
+| 模型无限请求 `search_faq` | 在 8 次模型调用和 8 次工具调用后停止 | 运行耗时 29.61 秒 | 运行耗时 151.34 秒 | 运行耗时 20.89 秒 |
 
-[Figure 9.5](#fig-9-5) lays the same runs out as one decision table.
+[图 9.8](#fig-9-5) 将同一批运行整理为一张决策表。
 
 ```figure
 id: fig-9-5
 kind: decision
-title: five faults, what the middleware did, and what each model said
-claim: The middleware handled each fault the same way on every model, and only the reply to the customer differed.
-caption: Read each row left to right: the fault, the attempts from the spans, and the reply of each model. A rose reply misled the customer or skipped the tool. From capture/lab/prodapp-mac/summary/faults-mac.json.
+title: 五种故障、中间件的处理方式以及各模型的答复
+claim: 中间件在每个模型上都以相同方式处理了每种故障，最终产生差异的只有回复给客户的措辞。
+caption: 按每行从左到右阅读：故障类型、从 span 中看到的重试次数，以及三个模型的最终答复。玫瑰红表示误导客户或跳过工具的答复。来自 capture/lab/prodapp-mac/summary/faults-mac.json。
 ```
 
-The row to remember is the hung order lookup on Qwen3 4B. The tool message said `read_order timed out. Tell the customer and do not guess.` The model told the customer `I couldn't find your order. Please check the order ID and try again`. That reply is false, and it sends the customer to fix an order id that was right. No middleware can stop it. Check the reply to a timeout in your evals, and choose a model that passes that check.
+最需要记住的是 Qwen3 4B 在订单查询挂起时的那一行。工具消息明明写着 `read_order timed out. Tell the customer and do not guess.`，模型却回复客户 `I couldn't find your order. Please check the order ID and try again`。这个回复是错的，它会误导客户去核对一个本来完全正确的订单号。任何中间件都拦不住这种回答。务必在评估集中检查超时后的模型回复，并选用能通过该项检查的模型。
 
-## The backup model
+## 备用模型 {#s-timeouts-retries-backup-model-and-shutdown-the-backup-model}
 
-`ModelFallbackMiddleware` tries the next model when a call raises. **We measured** the primary outage on the Mac: every primary call raised a `ConnectionError` and left an error span, and the backup made the call. The backup ran on each model call of the turn, so the primary was tried and failed twice. Nothing remembers that the primary is down. A circuit breaker that skips a failed provider for a while is code that you add.
+`ModelFallbackMiddleware` 会在调用抛出异常时尝试列表中的下一个模型。**我们实测了** Mac 上的主模型宕机场景：每次主模型调用都抛出 `ConnectionError` 并留下一条错误 span，随后由备用模型接手完成调用。由于同一轮对话的每一次模型调用都会触发该流程，主模型被尝试并失败了两次——中间件本身不会记住主模型已经宕机。如果要跳过暂时失效的提供商，需要自己编写熔断器（circuit breaker）。
 
-A backup on another provider is an option. For the Claude Haiku 5.5 runs the backup was Qwen3 4B on the Mac.
+备用模型也可以来自另一家提供商。例如在 Claude Haiku 5.5 的运行中，我们配置的备用模型是 Mac 本地运行的 Qwen3 4B。
 
-The same Haiku run had one fault that we did not inject. While the backup model loaded, one `read_order` attempt took 0.70 s and hit the 0.5 s limit of the tests. The retry returned in 0.06 s, and the customer got the order status. So the retry on an idempotent tool also covered an ordinary slow moment of the machine.
+在同一次 Haiku 运行中还发生了一次未刻意注入的故障。在加载备用模型期间，一次 `read_order` 尝试耗时 0.70 秒，撞上了测试设定的 0.5 秒上限。随后的重试在 0.06 秒内返回，客户顺利拿到了订单状态。可见对幂等工具开启重试，也能顺带兜住机器偶尔的卡顿。
 
-## A loop that does not end
+## 不会自行终止的循环 {#s-timeouts-retries-backup-model-and-shutdown-a-loop-that-does-not-end}
 
-`ModelCallLimitMiddleware` with `run_limit=8` and `exit_behavior="end"` ended the runaway runs after the eighth model call, on every model. The run ended with status `done` and a final AI message, so the client saw a normal end. The limit counts model calls in one run, so set it from the longest honest task in your evals.
+配置了 `run_limit=8` 和 `exit_behavior="end"` 的 `ModelCallLimitMiddleware` 在所有模型上都在第八次模型调用后终止了失控循环。运行以 `done` 状态和一条最终 AI 消息结束，因此客户端看到的是正常结束。这个上限统计的是单次运行内的模型调用次数，因此请根据评估集中最长的正常任务来设定它。
 
-## Shutdown
+## 优雅停机 {#s-timeouts-retries-backup-model-and-shutdown-shutdown}
 
-Uvicorn waits for open connections when it gets SIGTERM, up to `--timeout-graceful-shutdown`. Then the FastAPI lifespan exits, and the service waits up to `DRAIN_SECONDS` for each run task and cancels the rest. A cancelled run keeps the checkpoints that `durability="sync"` already wrote.
+收到 SIGTERM 信号时，uvicorn 会等待已有连接处理完成，最长等待 `--timeout-graceful-shutdown`。随后 FastAPI 的 lifespan 退出，此时服务还会最多等待 `DRAIN_SECONDS` 让每个活跃运行任务收尾，超时后取消剩余任务。被取消的运行依然保留了此前通过 `durability="sync"` 写入的检查点。
 
-**We measured** both cases with Qwen3 14B on the Mac, five trials each. Each trial asked a FAQ question, sent SIGTERM to the worker during the run, and read the thread from a new worker.
+**我们实测了** Mac 上 Qwen3 14B 对两种停机策略的表现（各五次试验）。每次试验发起一个 FAQ 问题，在运行期间向工作进程发送 SIGTERM，最后从新工作进程读取线程状态。
 
-| Case | Settings | Client | Thread after the restart |
+| 场景 | 参数设置 | 客户端表现 | 重启后的线程状态 |
 |---|---|---|---|
-| finish | SIGTERM at 0.3 s, uvicorn 20 s, drain 20 s | `done` in 8.28 to 9.16 s in 4 of 5 trials | answered in 5 of 5 |
-| cancel | SIGTERM at 0.3 s, uvicorn 1 s, drain 0.05 s | stream closed with an error in 5 of 5 | `next` was `["model"]`, with the human message only, in 5 of 5 |
+| 排空完成 | 0.3 秒发 SIGTERM，uvicorn 20 秒，drain 20 秒 | 5 次中有 4 次在 8.28 至 9.16 秒内收到 `done` | 5 次中有 5 次已完成作答 |
+| 强制取消 | 0.3 秒发 SIGTERM，uvicorn 1 秒，drain 0.05 秒 | 5 次中有 5 次流被报错关闭 | 5 次中有 5 次 `next` 为 `["model"]` 且仅含人类消息 |
 
-In the first finish trial, the first model call took 14.96 s, because Qwen3 14B loaded after the 4B trials. At 20 s uvicorn logged `Cancel 1 running task(s), timeout graceful shutdown exceeded` and closed the stream. The run task went on, and it finished during the drain at 21.58 s. The thread had its answer, and the client never saw `done`. The suite showed the same thing twice with a 10 s limit.
+在第一次“排空完成”试验中，由于 Qwen3 14B 紧接在 4B 试验之后重新加载，首次模型调用花了 14.96 秒。满 20 秒时，uvicorn 打印 `Cancel 1 running task(s), timeout graceful shutdown exceeded` 并关闭了 SSE 流。但后台运行任务继续执行，并在 drain 阶段的第 21.58 秒完成。线程里保存了答案，只是客户端没收到 `done`。在评估套件使用 10 秒限制时，同样现象又出现过两次。
 
-The Mac was loaded for these trials, with a load average of 15.6 to 28.7, so read the seconds as upper bounds. The counts are the result.
+这些试验运行期间 Mac 处于高负载（平均负载 15.6 至 28.7），因此秒数请只作上限参考，计数才是核心结论。
 
-After each cancel, a new worker resumed the thread with `/approve` and no decision. The run finished in 7.27 to 9.10 s and answered from the FAQ, in 5 of 5 trials.
+在每次“强制取消”试验之后，新工作进程都通过不带决策的 `/approve` 恢复了线程。5 次试验中有 5 次运行都在 7.27 至 9.10 秒内完成并从 FAQ 给出了答案。
 
-So a run outlives its stream when the uvicorn timer is shorter than the drain timer. Set the uvicorn graceful timeout above your longest run, and tell clients to read the thread state after a dropped stream.
+由此可见，只要 uvicorn 的超时短于服务的 drain 时长，运行的生命周期就会比它的 HTTP 流更长。请把 uvicorn 的优雅关闭超时设得大于最长单次运行时间，并让客户端在流意外断开后主动查询线程状态。
 
 ```takeaways
-- Put a timeout inside the retry, so each attempt has its own limit and its own span.
-- Retry only tools that are safe to call twice, and give a writing tool an idempotency key.
-- Tell the model in the error text what to say, and test what it says.
-- Add a backup model, and add a circuit breaker if a dead primary costs you time.
-- Set the model call limit from your longest honest task.
-- Give runs time to finish on SIGTERM, and resume a cancelled run from its checkpoint.
+- 把超时限制放在重试中间件内部，使每次尝试拥有独立时限与独立 span。
+- 只重试可安全重复调用的工具，并为写入类工具配备幂等键。
+- 在报错文本中明确告诉模型该如何向用户解释，并实测模型是否真的照做。
+- 配置备用模型；如果故障主模型拖慢了响应，再补上熔断器。
+- 依据评估集中最长的正常任务来设置模型调用次数上限。
+- 收到 SIGTERM 时预留足够的排空时间让运行完成，并支持从检查点恢复被取消的运行。
 ```
 
-Sources: capture/lab/prodapp-mac/code/app/agent.py, capture/lab/prodapp-mac/code/app/middleware.py, capture/lab/prodapp-mac/code/app/tools.py, capture/lab/prodapp-mac/code/app/server.py, capture/lab/prodapp-mac/code/tests/conftest.py, capture/lab/prodapp-mac/code/tests/test_evals.py, capture/lab/prodapp-mac/code/scripts/drain_real.py, capture/lab/prodapp-mac/summary/faults-mac.json, capture/lab/prodapp-mac/summary/drain-mac.json, capture/lab/prodapp-mac/runs/drain/drain-trials.json, capture/lab/prodapp-mac/runs/drain/finish-01.server.log, capture/lab/prodapp-mac/runs/drain/finish-01.log.jsonl, capture/lab/prodapp-mac/runs/suite/qwen3-4b/rep-1/cases/14-hung_tool_times_out.json; libs/langchain_v1/langchain/agents/middleware/tool_retry.py, model_fallback.py, model_call_limit.py, and tool_error.py at langchain==1.5.0.
+Sources: capture/lab/prodapp-mac/code/app/agent.py, capture/lab/prodapp-mac/code/app/middleware.py, capture/lab/prodapp-mac/code/app/tools.py, capture/lab/prodapp-mac/code/app/server.py, capture/lab/prodapp-mac/code/tests/conftest.py, capture/lab/prodapp-mac/code/tests/test_evals.py, capture/lab/prodapp-mac/code/scripts/drain_real.py, capture/lab/prodapp-mac/summary/faults-mac.json, capture/lab/prodapp-mac/summary/drain-mac.json, capture/lab/prodapp-mac/runs/drain/drain-trials.json, capture/lab/prodapp-mac/runs/drain/finish-01.server.log, capture/lab/prodapp-mac/runs/drain/finish-01.log.jsonl, capture/lab/prodapp-mac/runs/suite/qwen3-4b/rep-1/cases/14-hung_tool_times_out.json; langchain==1.5.0 中的 libs/langchain_v1/langchain/agents/middleware/tool_retry.py, model_fallback.py, model_call_limit.py 与 tool_error.py。（本节来源）

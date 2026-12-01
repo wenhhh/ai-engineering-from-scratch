@@ -1,21 +1,21 @@
-# StateGraph, state, and reducers
+# StateGraph、状态与归约器
 
-> A `StateGraph` node returns a partial update, and each state key merges that update with its reducer, or replaces the old value when the key has no reducer.
+> `StateGraph` 节点只返回部分更新（Partial update），每个状态键会通过其归约器（Reducer）合并该更新；若该键没有归约器，则直接覆盖旧值。
 
-You write a graph in which three nodes run in the same step, and each one adds a joke to a list. One version of the graph ends with three jokes. Another version raises an error before the step ends. What decides it is the reducer of the key that the nodes write.
+你编写了一张图，让三个节点在同一步中并行运行，各自向一个列表追加一条笑话。图的一个版本在结束时留下了三条笑话，另一个版本却在步骤结束前直接报错。决定这一差异的，正是节点所写入那个键上的归约器。
 
-When you finish this section, you can declare a state schema and choose a reducer for each key. You can also predict what two writes to one key in one step do.
+读完本节后，你将能够声明状态模式（Schema）并为每个键选择合适的归约器，同时准确预测同一步中对同一个键发起两次写入会发生什么。
 
-## The state schema
+## 状态模式 {#s-stategraph-state-and-reducers-the-state-schema}
 
-**State:** the shared data of one graph run, declared as a schema whose keys are the values that nodes read and write.
+**状态（State）：** 单次图运行期间的共享数据，以模式（Schema）形式声明，其中的键即为各节点读写的值。
 
-**Reducer:** a function of the old value and an update that returns the new value of one state key.
+**归约器（Reducer）：** 一个接收旧值与本次更新并返回该状态键新值的函数。
 
-`create_agent` built its graph for you in Part 1. A `StateGraph` is the same object, and you build it by hand. The kit declares its state as a `TypedDict`. Two keys carry a reducer in `Annotated`, and three keys have none:
+第 1 部分中的 `create_agent` 为你自动构建了图，而 `StateGraph` 就是同一个底层对象，只是改由你手动构建。捕获套件以 `TypedDict` 声明状态：其中两个键通过 `Annotated` 附带了归约器，另外三个键没有：
 
 ```listing
-title: a state schema with two reducers
+title: 带两个归约器的状态模式
 source: capture/s_graph.py
 lang: python
 ---
@@ -27,14 +27,14 @@ class Fanout(TypedDict):
     best: str
 ```
 
-A key with no reducer keeps the last value written to it. The graph API page states this default too, and it adds that a node returns only the keys it changes {{docs oss/python/langgraph/graph-api}}. LangGraph stores such a key in a `LastValue` channel, and a key with a reducer in a `BinaryOperatorAggregate` channel {{docs oss/python/langgraph/pregel}}. A schema can also be a dataclass or a Pydantic model, but `create_agent` needs a `TypedDict` {{docs oss/python/langgraph/graph-api}}.
+没有归约器的键只保留最后一次写入它的值。官方文档的 graph API 页面阐述了这一默认规则，并指出节点只需返回它修改了的键 {{docs oss/python/langgraph/graph-api}}。LangGraph 将这类键保存在 `LastValue` 通道中，而将带归约器的键保存在 `BinaryOperatorAggregate` 通道中 {{docs oss/python/langgraph/pregel}}。状态模式也可以使用 dataclass 或 Pydantic 模型，但 `create_agent` 要求必须是 `TypedDict` {{docs oss/python/langgraph/graph-api}}。
 
-## A node returns a partial update
+## 节点返回部分更新 {#s-stategraph-state-and-reducers-a-node-returns-a-partial-update}
 
-A node is a function of the state. It returns a dict with only the keys it changes. The first node of the kit graph writes two of the five keys:
+节点是一个接收状态的函数，只需返回包含它所修改键的字典。捕获套件图的第一个节点只写入了五个键中的两个：
 
 ```listing
-title: the plan node
+title: plan 节点实现
 source: capture/s_graph.py
 lang: python
 ---
@@ -42,15 +42,15 @@ lang: python
         return {"subjects": ["cats", "dogs", "owls"], "log": ["plan"]}
 ```
 
-LangGraph applies each key of the update with the reducer of that key. `subjects` has no reducer, so the list replaces the empty list of the input. `log` has `operator.add`, so `["plan"]` joins the end of the old list. Every node after it adds one entry to `log` in the same way.
+LangGraph 会使用对应键的归约器逐一应用更新。`subjects` 没有归约器，因此新列表直接替换掉了输入的空列表；`log` 配有 `operator.add`，所以 `["plan"]` 会拼接到旧列表末尾。之后的每个节点也以同样方式向 `log` 追加一条记录。
 
-The run ends with six entries in `log`, one for each node run:
+运行结束时，`log` 中共有六条记录，每次节点运行各贡献一条：
 
 ```listing
-title: the final state of the run
+title: 运行结束时的最终状态
 source: capture/out/34-stategraph-reducers-send-command.txt
 lang: json
-note: The final state. The topic and subjects keys are cut.
+note: 最终状态，topic 与 subjects 键已节略。
 ---
   "jokes": [
     "a joke about cats",
@@ -68,14 +68,14 @@ note: The final state. The topic and subjects keys are cut.
   "best": "a joke about cats"
 ```
 
-## Two writes to one key in one step
+## 同一步中对同一个键写入两次 {#s-stategraph-state-and-reducers-two-writes-to-one-key-in-one-step}
 
-The three `write_joke` runs happen in one step, and each returns one joke under `jokes`. The reducer joins the three updates, so the state holds three jokes. [Section 6.2](#s-edges-send-and-command) shows how the graph starts three runs of one node.
+`write_joke` 的三次执行发生在同一步中，每次都在 `jokes` 下返回一条笑话。归约器把这三次更新合并在一起，因此状态中保留了三条笑话。[第 6.2 节](#s-edges-send-and-command)将展示图是如何对同一个节点启动三次运行的。
 
-A key with no reducer accepts one write in each step. The kit builds a graph whose two nodes both start after `__start__`, and both write `value`:
+没有归约器的键在每一步只接受一次写入。捕获套件构建了一张两个节点都在 `__start__` 之后并行启动、且同时写入 `value` 的图：
 
 ```listing
-title: two nodes write one key with no reducer
+title: 两个节点同时写入一个无归约器的键
 source: capture/s_graph.py
 lang: python
 ---
@@ -89,10 +89,10 @@ lang: python
     g.add_edge(START, "b")
 ```
 
-The run raises at the end of the step, and the error names the key:
+运行会在该步结束时抛出异常，错误信息直接点出了冲突的键：
 
 ```listing
-title: the error for two writes to one key
+title: 对同一个键写入两次时的报错
 source: capture/out/34-stategraph-reducers-send-command.txt
 lang: text
 ---
@@ -100,29 +100,29 @@ raised langgraph.errors.InvalidUpdateError: At key 'value': Can receive only one
 For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE
 ```
 
-[Figure](#fig-6-1) sets the two keys side by side.
+[图](#fig-6-1)将这两种键的行为并列对比。
 
 ```figure
 id: fig-6-1
 kind: comparison
-title: two writes to one key in one step
-claim: Three writes to a key with operator.add join into one list, and two writes to a key with no reducer raise InvalidUpdateError at the end of the step.
-caption: Read each column from the writes at the top to the state at the bottom. The left column is jokes in the joke graph, and the right column is value in the two-node graph. From capture/out/34-stategraph-reducers-send-command.txt.
+title: 同一步中对同一个键发起两次写入
+claim: 对带 operator.add 的键写入三次会合并成一个列表，而对无归约器的键写入两次会在步骤结束时抛出 InvalidUpdateError。
+caption: 按列从顶部的写入操作向下阅读至底部的状态。左列是笑话图中的 jokes，右列是双节点图中的 value。数据源自 capture/out/34-stategraph-reducers-send-command.txt。
 ```
 
-The joined list keeps the order of the three subjects: cats, dogs, owls. The kit check records that order again on every run.
+合并后的列表保持了三个主题的原有顺序：cats、dogs、owls，捕获套件的检查在每次运行时都能稳定复现这一顺序。
 
-## What the error leaves in a saved thread
+## 报错会在已保存的线程中留下什么 {#s-stategraph-state-and-reducers-what-the-error-leaves-in-a-saved-thread}
 
-On a graph with a checkpointer, the error does more than fail one run. Both node bodies ran before the update raised, and both writes were saved as pending writes. Every later read of the thread applies those writes again, and raises again.
+在配备了检查点器的图上，这个报错的影响不止让单次运行失败。由于两个节点体都在更新阶段抛错之前执行完毕，它们的两次写入已经被存为待写入项（pending writes）。之后每次读取该线程都会重新应用这些写入，于是每一次读取都会再次报错。
 
-The runtime part ran the two-node graph with a checkpointer, `InMemorySaver`. Each node asked Qwen3 4B for a digit and returned it as `x`, on the x86 server guest:
+运行时部分使用 `InMemorySaver` 检查点器运行了上述双节点图，在 x86 服务器虚拟机上让每个节点调用 Qwen3 4B 生成一个数字并作为 `x` 返回：
 
 ```listing
-title: the thread after the conflict
+title: 写入冲突发生后的线程状态
 source: capture/lab/internals/02-channels/trace.txt
 lang: text
-note: The frame list and the per-checkpoint dump are cut.
+note: 调用栈帧列表与逐检查点转储已节略。
 ---
 raised InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
 …
@@ -135,17 +135,17 @@ raw saver.get_tuple works: checkpoint step=0 pending_writes=[('26351ed0', 'x', 1
 invoke(None) resume raises again: InvalidUpdateError; node bodies re-run on resume: [] (empty means the saved writes were reapplied, not re-executed)
 ```
 
-So `get_state` raises, and an admin page that reads the thread fails too. `invoke(None)` raises without running a node. A new turn on the same thread raises as well. Only `get_state_history` and the raw saver still read the thread. We reported this as langgraph issue #9712 {{issue langgraph#9712}}. [Section 2.2](#s-channels-and-colliding-writes) follows the raise through the update phase.
+于是 `get_state` 会抛出异常，读取该线程的管理后台页面也会跟着失败；`invoke(None)` 甚至不跑节点就直接抛错；在同一线程上开启新的一轮同样抛错。此时只有 `get_state_history` 和底层保存器本身还能读出这条线程。我们已将该问题提交为 langgraph issue #9712 {{issue langgraph#9712}}。[第 2.2 节](#s-channels-and-colliding-writes)追踪了该异常在更新阶段里的完整传播路径。
 
-## Recovering the thread
+## 修复受损线程 {#s-stategraph-state-and-reducers-recovering-the-thread}
 
-**We measured** four ways out on the x86 server guest with Qwen3 4B, one run each, on the same graph:
+**我们实测了**在 x86 服务器虚拟机上搭配 Qwen3 4B 修复同一张图时的四种做法（每种运行一次）：
 
 ```listing
-title: the first two of four ways out of a LastValue conflict
+title: 解决 LastValue 冲突的前两种方案
 source: capture/lab/internals/02-channels/repair.txt
 lang: text
-note: The checkpoint id in the update_state result is cut, and so are parts 3 and 4.
+note: update_state 返回结果中的检查点 ID 与第 3、第 4 部分已节略。
 ---
 ## 1. same graph, after the raise
 get_state: raises InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple v
@@ -160,24 +160,24 @@ invoke(None): ok -> {'x': 3}
 node bodies run by invoke(None): []; model calls so far 8
 ```
 
-- A reducer repairs the thread from its saved writes. The same saver, under a graph with `x: Annotated[int, operator.add]`, read the thread at once and finished the run. No node ran again, so no model call was paid twice. The value was 3, the input 0 plus 1 plus 2.
-- `update_state` recovers the thread too. It writes a new checkpoint with the value you pass, and the repro of issue #9712 reads the thread again after it. The graph is still wrong, though. The next `invoke(None)` ran both nodes and both model calls again, and raised again.
-- A fork from the input checkpoint, under the same graph, ran both nodes and raised.
-- `delete_thread` clears the thread, and you lose its history.
+- **补上归约器可直接从已保存写入中恢复线程：** 在同一个保存器上，将图重新编译为 `x: Annotated[int, operator.add]` 后，线程立刻恢复可读并完成了运行，没有任何节点被重跑，也没有多花一次模型调用。最终值为 3（即输入 0 加上 1 再加 2）。
+- **`update_state` 也能恢复线程：** 它会将你传入的值写入一个新检查点，在 issue #9712 的复现脚本里，调用它之后线程确实恢复可读。但如果图本身还没改对，下一次 `invoke(None)` 仍会重跑两个节点与两次模型调用并再次报错。
+- **从输入检查点分叉（Fork）：** 在同一张未修改的图上分叉仍会重跑两个节点并再次报错。
+- **`delete_thread`：** 直接清空整条线程，但你会丢失它的全部历史。
 
-So deploy the reducer first. Every broken thread then finishes from its saved writes. Use `update_state` when you must set the value by hand, and only on a graph that has the reducer. Choose the reducer for what the key means, because it decides the value of the repaired thread.
+因此应当先部署带归约器的图，这样所有受损线程都能直接基于已保存写入顺利跑完。只有需要手工设定数值时才使用 `update_state`，且务必在已经加上归约器的图上执行。请根据键的业务语义来挑选归约器，因为它决定了线程恢复后的最终值。
 
-## add_messages and MessagesState
+## add_messages 与 MessagesState {#s-stategraph-state-and-reducers-add-messages-and-messagesstate}
 
-**add_messages:** the reducer for a list of messages. It appends a message with a new id, replaces a message with the same id, and deletes the message that a `RemoveMessage` names.
+**add_messages：** 专门用于消息列表的归约器。遇到新 ID 的消息会追加，遇到相同 ID 的消息会原地替换，遇到 `RemoveMessage` 指定的 ID 则删除对应消息。
 
-The kit calls `add_messages` on two messages `m1` and `m2`. An update with a new text for `m2` and a new message `m3` replaced one and appended the other. An update with `RemoveMessage(id="m1")` left only `m2`:
+捕获套件在两条消息 `m1` 与 `m2` 上调用 `add_messages`：传入一条新文本的 `m2` 与一条新消息 `m3` 时，它替换了前者并追加了后者；再传入 `RemoveMessage(id="m1")` 后，列表里只剩下了 `m2`：
 
 ```listing
-title: add_messages replaces by id and removes
+title: add_messages 按 ID 替换与删除消息
 source: capture/out/34-stategraph-reducers-send-command.txt
 lang: json
-note: The first result is cut to its three ids and texts.
+note: 第一个结果已节略，仅保留三条消息的 ID 与文本。
 ---
 replace m2, append m3:
 …
@@ -200,21 +200,21 @@ remove m1:
 ]
 ```
 
-So the `messages` key of an agent can change in place. The agents page calls it append only {{docs oss/python/langchain/agents}}, and the short-term memory page removes messages with `RemoveMessage` {{docs oss/python/langchain/short-term-memory}}. The code of `add_messages` decides, and this manual records the disagreement as conflict D104.
+由此可见，智能体的 `messages` 键是可以原地修改的。官方文档的 agents 页面称其为仅追加（append only）{{docs oss/python/langchain/agents}}，而 short-term memory 页面则通过 `RemoveMessage` 删除消息 {{docs oss/python/langchain/short-term-memory}}。实际行为以 `add_messages` 代码为准，本手册将该表述差异记录为冲突 D104。
 
-`MessagesState` is a schema with one `messages` key and the `add_messages` reducer. A node can return a dict such as `{"role": "assistant", "content": "..."}`, and the reducer turns it into an `AIMessage` with a new UUID. Every message in the state then has an id, so a later update can replace or remove it.
+`MessagesState` 是只包含一个 `messages` 键且绑定了 `add_messages` 归约器的预置模式。节点可以返回诸如 `{"role": "assistant", "content": "..."}` 的字典，归约器会自动将其转换为带新 UUID 的 `AIMessage`。这样状态里的每条消息都有自己的 ID，后续更新便能精准替换或删除它。
 
-## Clearing a key that has a reducer
+## 清空带归约器的键 {#s-stategraph-state-and-reducers-clearing-a-key-that-has-a-reducer}
 
-A node that returns an empty list for `log` does not clear it, because `operator.add` joins the empty list to the old one. The state page says to wrap the value in `Overwrite` to skip the reducer {{docs oss/python/langgraph/graph-api-state}}. The kit does not run `Overwrite` yet. A capture of it comes in the next edition, with the other open items of [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition).
+节点如果为 `log` 返回一个空列表并不会清空它，因为 `operator.add` 只会把空列表拼接到旧列表后面。官方文档的 state 页面说明应当用 `Overwrite` 包装该值以跳过归约器 {{docs oss/python/langgraph/graph-api-state}}。捕获套件目前尚未运行 `Overwrite`，相关捕获记录将在下一版补充，详见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
 ```takeaways
-- Return only the keys a node changes, and let each reducer merge them.
-- Give a key a reducer when two nodes can write it in one step.
-- Read InvalidUpdateError as two writes to a key with no reducer.
-- After InvalidUpdateError on a saved thread, deploy the reducer, then resume with invoke(None).
-- Give each message an id when a later update must replace or remove it.
-- Use Overwrite to clear a key that has a merging reducer.
+- 节点只返回它所修改的键，其余交由各键的归约器合并。
+- 当两个节点可能在同一步写入同一个键时，务必为该键配置归约器。
+- 遇到 InvalidUpdateError 时，应明白这意味着同一步对一个无归约器的键写入了两次。
+- 已保存线程发生 InvalidUpdateError 后，先部署带归约器的新图，再调用 invoke(None) 恢复。
+- 如果后续更新需要替换或删除消息，确保每条消息都带有唯一 ID。
+- 若要清空带合并类归约器的键，使用 Overwrite 包装返回值。
 ```
 
-Sources: capture/s_graph.py, capture/out/34-stategraph-reducers-send-command.txt; capture/lab/internals/02-channels/trace.txt, capture/lab/internals/02-channels/run.py, capture/lab/internals/02-channels/repair.txt, capture/lab/internals/02-channels/repair.py; libs/langgraph/langgraph/graph/state.py, libs/langgraph/langgraph/graph/message.py, libs/langgraph/langgraph/channels/last_value.py, libs/langgraph/langgraph/pregel/_algo.py, and libs/langgraph/langgraph/pregel/main.py at langgraph 1.2.22; GitHub issue langchain-ai/langgraph#9712; docs.langchain.com at docs commit 04d4d4a (oss/python/langgraph/graph-api, oss/python/langgraph/graph-api-state, oss/python/langgraph/pregel, oss/python/langchain/agents, oss/python/langchain/short-term-memory).
+Sources: capture/s_graph.py, capture/out/34-stategraph-reducers-send-command.txt; capture/lab/internals/02-channels/trace.txt, capture/lab/internals/02-channels/run.py, capture/lab/internals/02-channels/repair.txt, capture/lab/internals/02-channels/repair.py; libs/langgraph/langgraph/graph/state.py、libs/langgraph/langgraph/graph/message.py、libs/langgraph/langgraph/channels/last_value.py、libs/langgraph/langgraph/pregel/_algo.py 与 libs/langgraph/langgraph/pregel/main.py（langgraph 1.2.22）; GitHub issue langchain-ai/langgraph#9712; docs.langchain.com（docs 提交 04d4d4a：oss/python/langgraph/graph-api、oss/python/langgraph/graph-api-state、oss/python/langgraph/pregel、oss/python/langchain/agents、oss/python/langchain/short-term-memory）。

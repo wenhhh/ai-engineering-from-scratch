@@ -1,42 +1,42 @@
-# Stream modes and event types
+# 流式模式与事件类型参考
 
-> A LangGraph run streams in eight modes, in two chunk versions, and through one beta event protocol, and each one has a fixed shape at `langgraph` 1.2.22.
+> 在 `langgraph` 1.2.22 下，一次 LangGraph 运行支持八种流式模式、两种块（chunk）版本以及一套 beta 事件协议，各自拥有固定的数据结构。
 
-Every row of this page comes from the code of `langgraph` 1.2.22 or from a capture of the same agent run. That run makes two model calls and one tool call. [Section 5.1](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) explains when to use each mode.
+本页每一行均来自 `langgraph` 1.2.22 的源码，或来自同一次智能体运行的捕获输出（该运行包含两次模型调用和一次工具调用）。[第 5.1 节](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) 说明了何时选用每种模式。
 
-## The modes of stream
+## stream 的八种模式 {#s-ref-stream-modes-and-event-types-the-modes-of-stream}
 
-The type `StreamMode` lists seven modes {{code libs/langgraph/langgraph/types.py:132-134}}. The loop also accepts `tools`, which the type leaves out {{code libs/langgraph/langgraph/pregel/main.py:2949-2950}}. The register of [the sources page](#s-ref-sources-and-conflicts) records that gap as D4.
+`StreamMode` 类型列出了七种模式 {{code libs/langgraph/langgraph/types.py:132-134}}。而主循环实际还接受未写进该类型中的 `tools` {{code libs/langgraph/langgraph/pregel/main.py:2949-2950}}。[信息来源页](#s-ref-sources-and-conflicts) 的冲突登记表将这一差异记为 D4。
 
-| Mode | One chunk in v1 | Chunks in our run | Capture |
+| 模式 | v1 中单个块的结构 | 我们运行中的块数 | 捕获文件 |
 |---|---|---|---|
-| `values` | the whole state after each step | 4 | `21-stream-updates-values.txt` |
-| `updates` | a dict from the node name to the update that the node returned | 3 | `21-stream-updates-values.txt` |
-| `messages` | a tuple of a message chunk and a metadata dict | 13 | `22-stream-messages.txt` |
-| `custom` | the value that a node or tool passed to `stream_writer` | 0, because no tool wrote one | `23-stream-tasks-custom-debug.txt` |
-| `tasks` | a task start with `id`, `name`, `input`, and `triggers`, or a task result with `error` and `result` | 6 | `23-stream-tasks-custom-debug.txt` |
-| `debug` | a dict with `step`, `timestamp`, a `type` of `checkpoint`, `task`, or `task_result`, and a `payload` | 6, with no checkpointer | `23-stream-tasks-custom-debug.txt` |
-| `checkpoints` | a checkpoint in the shape of `get_state` | not in the kit | none |
-| `tools` | a tool event, as the table below shows | 4, on the `slow_sum` agent | `26-stream-tools-mode.txt` |
+| `values` | 每一步之后的完整状态 | 4 | `21-stream-updates-values.txt` |
+| `updates` | 从节点名映射到该节点返回更新内容的字典 | 3 | `21-stream-updates-values.txt` |
+| `messages` | 由消息块和元数据字典构成的二元组 | 13 | `22-stream-messages.txt` |
+| `custom` | 节点或工具传给 `stream_writer` 的值 | 0（因为没有工具写入） | `23-stream-tasks-custom-debug.txt` |
+| `tasks` | 带 `id`、`name`、`input` 和 `triggers` 的任务开始事件，或带 `error` 和 `result` 的任务结果事件 | 6 | `23-stream-tasks-custom-debug.txt` |
+| `debug` | 包含 `step`、`timestamp`、`type`（`checkpoint`、`task` 或 `task_result`）与 `payload` 的字典 | 6（无检查点器） | `23-stream-tasks-custom-debug.txt` |
+| `checkpoints` | 与 `get_state` 形状相同的检查点 | 未纳入捕获套件 | 无 |
+| `tools` | 工具事件，具体结构见下文表格 | 4（在 `slow_sum` 智能体上） | `26-stream-tools-mode.txt` |
 
-A `create_agent` graph streams `updates` when you pass no mode {{code libs/langgraph/langgraph/graph/state.py:1357}}. A plain `Pregel` object streams `values` {{code libs/langgraph/langgraph/pregel/main.py:715}}. Inside another graph, a graph with no mode streams `values` too {{code libs/langgraph/langgraph/pregel/main.py:2850-2857}}.
+未指定模式时，`create_agent` 图默认流式输出 `updates` {{code libs/langgraph/langgraph/graph/state.py:1357}}，而普通 `Pregel` 对象默认输出 `values` {{code libs/langgraph/langgraph/pregel/main.py:715}}。在另一个图内部嵌套运行时，未指定模式的图同样输出 `values` {{code libs/langgraph/langgraph/pregel/main.py:2850-2857}}。
 
-The metadata of a `messages` chunk holds `langgraph_node`, `langgraph_step`, `langgraph_triggers`, `ls_provider`, and `ls_model_type`, among other keys. Read `langgraph_node` to tell the model of an agent from a model inside a tool.
+`messages` 块的元数据中包含 `langgraph_node`、`langgraph_step`、`langgraph_triggers`、`ls_provider`、`ls_model_type` 等键。读取 `langgraph_node` 可区分智能体自身的模型调用与工具内部发起的模型调用。
 
-## The shape of a chunk in v1
+## v1 中数据块的形状 {#s-ref-stream-modes-and-event-types-the-shape-of-a-chunk-in-v1}
 
-| Call | What `stream` yields |
+| 调用方式 | `stream` 产出的内容 |
 |---|---|
-| one mode | the chunk |
-| a list of modes | a tuple `(mode, chunk)` |
-| one mode with `subgraphs=True` | a tuple `(namespace, chunk)` |
-| a list of modes with `subgraphs=True` | a tuple `(namespace, mode, chunk)` |
+| 单一模式 | 单个块 |
+| 模式列表 | 二元组 `(mode, chunk)` |
+| 单一模式且 `subgraphs=True` | 二元组 `(namespace, chunk)` |
+| 模式列表且 `subgraphs=True` | 三元组 `(namespace, mode, chunk)` |
 
-## StreamPart in v2
+## v2 中的 StreamPart {#s-ref-stream-modes-and-event-types-streampart-in-v2}
 
-With `version="v2"`, every chunk is a `TypedDict` with the keys `type`, `ns`, and `data`, whatever modes you ask for. The `v2` value came in `langgraph` 1.1.0.
+指定 `version="v2"` 后，无论请求哪种模式，每个数据块都是包含 `type`、`ns` 与 `data` 键的 `TypedDict`。`v2` 取值自 `langgraph` 1.1.0 起引入。
 
-| Type | `type` value | Line in `types.py` |
+| 类型 | `type` 字段值 | 在 `types.py` 中的行号 |
 |---|---|---|
 | `ValuesStreamPart` | `values` | 274 |
 | `UpdatesStreamPart` | `updates` | 286 |
@@ -48,56 +48,56 @@ With `version="v2"`, every chunk is a `TypedDict` with the keys `type`, `ns`, an
 
 {{code libs/langgraph/langgraph/types.py:274-379}}
 
-`invoke(..., version="v2")` returns a `GraphOutput` with `value` and `interrupts` {{code libs/langgraph/langgraph/types.py:381-421}}. Access to it as a dict still works, and it warns `LangGraphDeprecatedSinceV11`, as capture `24-stream-v2.txt` shows.
+`invoke(..., version="v2")` 返回带有 `value` 和 `interrupts` 的 `GraphOutput` {{code libs/langgraph/langgraph/types.py:381-421}}。目前仍可按字典方式访问它，但会触发 `LangGraphDeprecatedSinceV11` 警告，如捕获记录 `24-stream-v2.txt` 所示。
 
-## Tool events
+## 工具事件 {#s-ref-stream-modes-and-event-types-tool-events}
 
-The `tools` mode yields one dict for each tool event. Its `event` key names the kind:
+`tools` 模式为每个工具事件产出一个字典，其 `event` 键指明事件种类：
 
-| `event` | Other keys | In our run |
+| `event` | 其他键 | 在我们运行中的数量 |
 |---|---|---|
 | `tool-started` | `tool_call_id`, `tool_name`, `input` | 1 |
-| `tool-output-delta` | `tool_call_id`, `delta` | 2, from `runtime.emit_output_delta` |
-| `tool-finished` | `tool_call_id`, `output`, the `ToolMessage` | 1 |
-| `tool-error` | defined by the protocol | 0 |
+| `tool-output-delta` | `tool_call_id`, `delta` | 2（来自 `runtime.emit_output_delta`） |
+| `tool-finished` | `tool_call_id`, `output`, `ToolMessage` | 1 |
+| `tool-error` | 由协议定义 | 0 |
 
-{{code libs/prebuilt/langgraph/prebuilt/tool_node.py:1766}} {{code langchain_protocol/protocol.py:518-534}}
+源码位置：{{code libs/prebuilt/langgraph/prebuilt/tool_node.py:1766}} {{code langchain_protocol/protocol.py:518-534}}
 
-## stream_events v3
+## stream_events v3 {#s-ref-stream-modes-and-event-types-stream-events-v3}
 
-`stream_events` defaults to `version="v2"`, and you must name `v3` {{code libs/langgraph/langgraph/pregel/main.py:3751-3758}}. Version v3 is beta, and it warns `LangChainBetaWarning: The v3 streaming protocol on Pregel is experimental.` {{code libs/langgraph/langgraph/pregel/main.py:3617}}. It returns a `GraphRunStream`, whose public members in capture `25-stream-events-v3.txt` are `abort`, `extensions`, `interleave`, `interrupted`, `interrupts`, `lifecycle`, `messages`, `output`, `subagents`, `subgraphs`, `tool_calls`, and `values`.
+`stream_events` 默认为 `version="v2"`，使用 v3 必须显式指定 `v3` {{code libs/langgraph/langgraph/pregel/main.py:3751-3758}}。v3 处于 beta 阶段，会发出警告 `LangChainBetaWarning: The v3 streaming protocol on Pregel is experimental.` {{code libs/langgraph/langgraph/pregel/main.py:3617}}。它返回一个 `GraphRunStream`，在捕获记录 `25-stream-events-v3.txt` 中其公开成员包括 `abort`、`extensions`、`interleave`、`interrupted`、`interrupts`、`lifecycle`、`messages`、`output`、`subagents`、`subgraphs`、`tool_calls` 与 `values`。
 
-| Rule | Where |
+| 规则 | 来源 |
 |---|---|
-| `stream_mode` and `subgraphs` raise `TypeError` under v3. | {{code libs/langgraph/langgraph/pregel/main.py:395-400}} |
-| A sync `stream_events` with v1 or v2 raises `NotImplementedError`. Use `astream_events` for those versions. | {{code libs/core/langchain_core/runnables/base.py:1818}} |
-| The kit pins the event shapes with `langchain-protocol` 0.0.21. | `capture/requirements.txt` |
+| v3 下传入 `stream_mode` 和 `subgraphs` 会抛出 `TypeError`。 | {{code libs/langgraph/langgraph/pregel/main.py:395-400}} |
+| 同步 `stream_events` 使用 v1 或 v2 会抛出 `NotImplementedError`。这两个版本请改用 `astream_events`。 | {{code libs/core/langchain_core/runnables/base.py:1818}} |
+| 捕获套件通过 `langchain-protocol` 0.0.21 锁定事件数据结构。 | `capture/requirements.txt` |
 
-Each raw event is a frame with `type` `event`, a `method`, `params` with `namespace`, `timestamp`, and `data`, and a `seq` number. Our run gave 23 frames: 4 `values`, 17 `messages`, and 2 `tools`.
+每条原始事件都是一帧数据，包含 `type`（值为 `event`）、`method`、`params`（含 `namespace`、`timestamp` 和 `data`）以及 `seq` 序号。我们的运行共产生 23 帧：4 帧 `values`、17 帧 `messages` 与 2 帧 `tools`。
 
-| `method` | What `data` holds | Line in `protocol.py` |
+| `method` | `data` 中包含的内容 | 在 `protocol.py` 中的行号 |
 |---|---|---|
-| `lifecycle` | the status of a graph or a subagent: `started`, `running`, `completed`, `failed`, or `interrupted` | 269, 462 |
-| `messages` | a message event and its metadata | 273 |
-| `tools` | a tool event | 277 |
-| `input.requested`, `input.answered` | an interrupt and its answer | 281, 285 |
-| `values`, `updates`, `checkpoints`, `custom`, `tasks` | the data of the v1 mode of the same name | 289 to 305 |
+| `lifecycle` | 图或子智能体的状态：`started`、`running`、`completed`、`failed` 或 `interrupted` | 269, 462 |
+| `messages` | 一条消息事件及其元数据 | 273 |
+| `tools` | 一条工具事件 | 277 |
+| `input.requested`, `input.answered` | 一次中断及其回答 | 281, 285 |
+| `values`, `updates`, `checkpoints`, `custom`, `tasks` | 与同名 v1 模式相同的数据 | 289 至 305 |
 
 {{code langchain_protocol/protocol.py:269-306}}
 
-A `messages` frame carries one of these events for one model message:
+针对单条模型消息，一个 `messages` 帧会携带下列事件之一：
 
-| Event | Keys | In our run |
+| 事件 | 键 | 在我们运行中的数量 |
 |---|---|---|
 | `message-start` | `role`, `id` | 2 |
 | `content-block-start` | `index`, `content` | 2 |
-| `content-block-delta` | `index`, `delta`, such as `{"type": "text-delta", "text": "The"}` | 9, of which 8 are `text-delta` and 1 is `tool-call-delta` |
-| `content-block-finish` | `index`, `content`, the whole block | 2 |
-| `message-finish` | none in our run | 2 |
-| `error` | defined by the protocol | 0 |
+| `content-block-delta` | `index`, `delta`（例如 `{"type": "text-delta", "text": "The"}`） | 9（其中 8 个为 `text-delta`，1 个为 `tool-call-delta`） |
+| `content-block-finish` | `index`, `content`（完整内容块） | 2 |
+| `message-finish` | 我们的运行中无 | 2 |
+| `error` | 由协议定义 | 0 |
 
 {{code langchain_protocol/protocol.py:470-495}}
 
-A provider that streams the arguments of a tool call sends `tool-call-delta` deltas {{code langchain_protocol/protocol.py:177}}. `ChatOllama` sends each call whole on one chunk before the last. So the v3 run of the kit has one `tool-call-delta`, which carries the whole call.
+支持流式输出工具调用参数的提供商会在块中发送 `tool-call-delta` 增量 {{code langchain_protocol/protocol.py:177}}。`ChatOllama` 在倒数第二个块上整块发送每次调用，因此捕获套件的 v3 运行中只有一个携带完整调用的 `tool-call-delta`。
 
-Sources: libs/langgraph/langgraph/types.py, libs/langgraph/langgraph/pregel/main.py, and libs/langgraph/langgraph/graph/state.py at langgraph 1.2.22; libs/prebuilt/langgraph/prebuilt/tool_node.py at langgraph-prebuilt 1.1.2; libs/core/langchain_core/runnables/base.py at langchain-core 1.8.0; langchain_protocol/protocol.py at langchain-protocol 0.0.21; capture/requirements.txt, capture/README.md, capture/out/21-stream-updates-values.txt, capture/out/22-stream-messages.txt, capture/out/23-stream-tasks-custom-debug.txt, capture/out/24-stream-v2.txt, capture/out/25-stream-events-v3.txt, capture/out/25-stream-events-v3.events.json, capture/out/26-stream-tools-mode.txt.
+Sources: langgraph 1.2.22 中的 libs/langgraph/langgraph/types.py, libs/langgraph/langgraph/pregel/main.py 与 libs/langgraph/langgraph/graph/state.py; langgraph-prebuilt 1.1.2 中的 libs/prebuilt/langgraph/prebuilt/tool_node.py; langchain-core 1.8.0 中的 libs/core/langchain_core/runnables/base.py; langchain-protocol 0.0.21 中的 langchain_protocol/protocol.py; capture/requirements.txt, capture/README.md, capture/out/21-stream-updates-values.txt, capture/out/22-stream-messages.txt, capture/out/23-stream-tasks-custom-debug.txt, capture/out/24-stream-v2.txt, capture/out/25-stream-events-v3.txt, capture/out/25-stream-events-v3.events.json, capture/out/26-stream-tools-mode.txt。（本节来源）

@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 382" role="img" aria-labelledby="fig-7-4c-title fig-7-4c-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-7-4c-title">The 20 file tasks: plain loop, deep agent, and deep agent on the disk</title>
-  <desc id="fig-7-4c-desc">A grid of the 20 file tasks for three models and three harnesses. A filled square is a pass, a rose square a fail. A green dot under a square marks a run where the model wrote with a Deep Agents file tool, and a grey dot a run where it only read with one. With the default backend those tools write to the agent state, and the checker reads the disk. Qwen3 4B passed 16 plain, 2 as a default deep agent, and 16 with FilesystemBackend. Qwen3 8B passed 17, 5 and 9. Claude Haiku 5.5 passed 20, 20 and 19.</desc>
-  <text x="20" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">MODEL, HARNESS</text>
-  <text x="204" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">FILES01 TO FILES20</text>
-  <text x="620" y="22" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">PASS</text>
-  <text x="566" y="22" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">BUILT-IN</text>
+  <title id="fig-7-4c-title">20 个文件任务对比：纯循环、默认 Deep Agent 与磁盘后端 Deep Agent</title>
+  <desc id="fig-7-4c-desc">网格展示三个模型在三种运行框架下完成 20 个文件任务的情况。实心方块表示通过，玫瑰红方块表示失败。方块下方的绿点表示模型调用了 Deep Agents 的文件写入工具，灰点表示仅调用了只读文件工具。在默认后端下这些工具会写入智能体状态而非磁盘，而校验器读取磁盘。Qwen3 4B 在纯循环、默认 Deep 与 FilesystemBackend 下分别通过 16、2 和 16 题；Qwen3 8B 为 17、5 和 9；Claude Haiku 5.5 为 20、20 和 19。</desc>
+  <text x="20" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">模型与运行框架</text>
+  <text x="204" y="22" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">FILES01 至 FILES20</text>
+  <text x="620" y="22" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">通过</text>
+  <text x="566" y="22" font-size="11" text-anchor="end" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">内置调用</text>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <text x="20" y="65" font-size="11" font-weight="700" fill="var(--m-plum-ink, #8a3d72)">Haiku 5.5</text>
-  <text x="100" y="65" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">plain loop</text>
+  <text x="100" y="65" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">纯循环</text>
   <rect x="204" y="54" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="219" y="54" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="234" y="54" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
@@ -30,7 +30,7 @@
   <rect x="489" y="54" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <text x="560" y="65" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)"></text>
   <text x="620" y="65" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">20/20</text>
-  <text x="100" y="91" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, default</text>
+  <text x="100" y="91" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，默认</text>
   <rect x="204" y="80" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="219" y="80" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="234" y="80" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -59,7 +59,7 @@
   <rect x="489" y="80" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <text x="560" y="91" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)">6/20</text>
   <text x="620" y="91" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">20/20</text>
-  <text x="100" y="117" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, on disk</text>
+  <text x="100" y="117" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，磁盘</text>
   <rect x="204" y="106" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="219" y="106" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="234" y="106" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -93,7 +93,7 @@
   </g>
   <g data-beat="2"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/>
   <text x="20" y="155" font-size="11" font-weight="700" fill="var(--m-plum-ink, #8a3d72)">Qwen3 8B</text>
-  <text x="100" y="155" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">plain loop</text>
+  <text x="100" y="155" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">纯循环</text>
   <rect x="204" y="144" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="219" y="144" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="234" y="144" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
@@ -116,7 +116,7 @@
   <rect x="489" y="144" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <text x="560" y="155" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)"></text>
   <text x="620" y="155" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">17/20</text>
-  <text x="100" y="181" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, default</text>
+  <text x="100" y="181" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，默认</text>
   <rect x="204" y="170" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="219" y="170" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="234" y="170" width="12" height="13" fill="var(--m-rose-ink, #b0344d)"/>
@@ -148,7 +148,7 @@
   <rect x="489" y="170" width="12" height="13" fill="var(--m-rose-ink, #b0344d)"/>
   <text x="560" y="181" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)">9/20</text>
   <text x="620" y="181" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">5/20</text>
-  <text x="100" y="207" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, on disk</text>
+  <text x="100" y="207" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，磁盘</text>
   <rect x="204" y="196" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="219" y="196" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <rect x="234" y="196" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -183,7 +183,7 @@
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
   <text x="20" y="245" font-size="11" font-weight="700" fill="var(--m-plum-ink, #8a3d72)">Qwen3 4B</text>
-  <text x="100" y="245" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">plain loop</text>
+  <text x="100" y="245" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">纯循环</text>
   <rect x="204" y="234" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="219" y="234" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <rect x="234" y="234" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
@@ -206,7 +206,7 @@
   <rect x="489" y="234" width="12" height="13" fill="var(--m-violet-ink, #5b4fa3)"/>
   <text x="560" y="245" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)"></text>
   <text x="620" y="245" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">16/20</text>
-  <text x="100" y="271" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, default</text>
+  <text x="100" y="271" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，默认</text>
   <rect x="204" y="260" width="12" height="13" fill="var(--m-rose-ink, #b0344d)"/>
   <circle cx="210" cy="279" r="2.6" fill="var(--m-green-ink, #336b40)"/>
   <rect x="219" y="260" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -247,7 +247,7 @@
   <circle cx="495" cy="279" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
   <text x="560" y="271" font-size="11" text-anchor="end" fill="var(--m-green-ink, #336b40)">18/20</text>
   <text x="620" y="271" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">2/20</text>
-  <text x="100" y="297" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">deep, on disk</text>
+  <text x="100" y="297" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">Deep，磁盘</text>
   <rect x="204" y="286" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
   <circle cx="210" cy="305" r="2.6" fill="var(--m-green-ink, #336b40)"/>
   <rect x="219" y="286" width="12" height="13" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -290,9 +290,9 @@
   <text x="620" y="297" font-size="11" text-anchor="end" font-weight="700" fill="var(--m-ink, #1a1a1a)">16/20</text>
   </g>
   <circle cx="24" cy="326" r="2.6" fill="var(--m-green-ink, #336b40)"/>
-  <text x="34" y="330" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">wrote with write_file, edit_file, or delete</text>
+  <text x="34" y="330" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">使用 write_file、edit_file 或 delete 写入</text>
   <circle cx="344" cy="326" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="354" y="330" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">read only: ls, glob, read_file</text>
-  <text x="20" y="352" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">default: StateBackend, files live in the agent state. on disk: FilesystemBackend on the task folder.</text>
-  <text x="20" y="370" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Every row also had the five task tools that write the folder. The checker reads the folder.</text>
+  <text x="354" y="330" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">仅读取：ls、glob、read_file</text>
+  <text x="20" y="352" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">默认：StateBackend，文件存于智能体状态。磁盘：挂载于任务目录的 FilesystemBackend。</text>
+  <text x="20" y="370" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每行测试均同时提供了可直接写入任务目录的五个任务工具，校验器最终检查该目录。</text>
 </svg>

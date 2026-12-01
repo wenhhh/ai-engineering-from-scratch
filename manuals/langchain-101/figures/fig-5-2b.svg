@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 370" role="img" aria-labelledby="fig-5-2b-title fig-5-2b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-5-2b-title">Runs per second and checkpoint write p99 on one AsyncPostgresSaver, by threads</title>
-  <desc id="fig-5-2b-desc">Two dot charts against threads at once, 1, 4, 16, and 64, on a log scale, two runs per point, on the x86 server guest with Qwen3 4B on CPU. Left: runs per second. One connection gives 0.18 and 0.22 at 1 thread and 0.22 and 0.22 at 64. A pool of 20 gives 0.23 and 0.23 at 1 thread and 0.22 and 0.22 at 64. Right: the p99 of aput in ms, on a log scale. At 64 threads it is 450 and 318 ms with one connection and 273 and 254 ms with the pool.</desc>
+  <title id="fig-5-2b-title">单个 AsyncPostgresSaver 按并发线程数划分的吞吐与检查点写入 p99</title>
+  <desc id="fig-5-2b-desc">x86 服务器虚拟机上 CPU 运行 Qwen3 4B 时，对数刻度下并发线程数为 1、4、16、64 时的两幅散点图（每点两次运行）。左图为每秒运行数：单连接在 1 线程为 0.18 与 0.22、64 线程为 0.22 与 0.22；20 连接池在 1 线程为 0.23 与 0.23、64 线程为 0.22 与 0.22。右图为 aput 的毫秒级 p99：64 线程下，单连接为 450 与 318 ms，连接池为 273 与 254 ms。</desc>
   <line x1="60" y1="270" x2="280" y2="270" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="54" y="274" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="60" y1="193.33" x2="280" y2="193.33" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -19,8 +19,8 @@
   <text x="203.11" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">16</text>
   <line x1="269.34" y1="270" x2="269.34" y2="274" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="269.34" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="170" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">threads at once</text>
-  <text x="60" y="28" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">runs per second</text>
+  <text x="170" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">并发线程数</text>
+  <text x="60" y="28" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每秒运行数</text>
   <path d="M70.7 115.1 L136.9 106.7 L203.1 104.0 L269.3 102.9" fill="none" stroke="var(--m-olive-ink, #515f26)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round"/>
   <circle cx="66.16" cy="128.17" r="3" fill="var(--m-olive-ink, #515f26)"/>
   <circle cx="69.16" cy="102.1" r="3" fill="var(--m-olive-ink, #515f26)"/>
@@ -57,8 +57,8 @@
   <text x="523.11" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">16</text>
   <line x1="589.34" y1="270" x2="589.34" y2="274" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="589.34" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="490" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">threads at once</text>
-  <text x="380" y="28" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">aput p99, ms</text>
+  <text x="490" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">并发线程数</text>
+  <text x="380" y="28" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">aput p99（ms）</text>
   <path d="M390.7 208.2 L456.9 181.8 L523.1 135.7 L589.3 71.9" fill="none" stroke="var(--m-olive-ink, #515f26)" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round"/>
   <circle cx="386.16" cy="207.17" r="3" fill="var(--m-olive-ink, #515f26)"/>
   <circle cx="389.16" cy="209.25" r="3" fill="var(--m-olive-ink, #515f26)"/>
@@ -78,9 +78,9 @@
   <circle cx="590.84" cy="83.22" r="3" fill="var(--m-teal-ink, #18696a)"/>
   <circle cx="593.84" cy="85.66" r="3" fill="var(--m-teal-ink, #18696a)"/>
   <path d="M60 314 H78" fill="none" stroke="var(--m-olive-ink, #515f26)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
-  <text x="84" y="318" font-size="11" fill="var(--m-olive-ink, #515f26)">one connection</text>
+  <text x="84" y="318" font-size="11" fill="var(--m-olive-ink, #515f26)">单连接</text>
   <path d="M194.39999999999998 314 H212.39999999999998" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="218.4" y="318" font-size="11" fill="var(--m-teal-ink, #18696a)">pool of 20</text>
-  <text x="60" y="344" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Each dot is one run. All 680 of 680 runs answered right, with 0 errors.</text>
-  <text x="60" y="360" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">The p99 is timed in the client, so it holds the wait of the event loop.</text>
+  <text x="218.4" y="318" font-size="11" fill="var(--m-teal-ink, #18696a)">20 连接池</text>
+  <text x="60" y="344" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每个圆点为 1 次运行；全部 680/680 次运行均正确作答，0 错误。</text>
+  <text x="60" y="360" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">p99 在客户端计时，因此包含了事件循环的等待时间。</text>
 </svg>

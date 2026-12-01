@@ -1,27 +1,27 @@
-# A retrieval agent over a local corpus
+# 面向本地语料库的检索智能体
 
-> A retrieval agent has two parts that fail apart: the retriever finds the right passage or not, and the model calls the retriever or not, so test each one.
+> 检索智能体由两个可能各自出错的部分组成：检索器是否找到了正确段落，以及模型是否调用了检索器——因此两者必须分开测试。
 
-Your team wants answers from its own documents, with the file named after each claim. You build a vector store and give the agent a search tool. The first answers look fine. Then someone asks a question that a document answers word for word, and the agent says the documents do not cover it.
+你的团队希望直接基于自有文档回答问题，并且每条结论都要附上来源文件名。你搭好了向量存储、给智能体配了搜索工具，最初几次回答看起来都不错。直到有人问了一个文档里一字不差写着答案的问题，智能体却回答“文档中没有涉及该内容”。
 
-When you finish this section, you can build a retrieval agent on a local embedding model and record the source of each answer. You can also say if a wrong answer came from the retriever or from the model.
+读完本节后，你将能够基于本地嵌入模型构建检索智能体并记录每条回答的出处，并准确区分错误究竟出在检索器还是模型本身。
 
-## What the demo builds
+## 本演示构建的内容 {#s-a-retrieval-agent-over-a-local-corpus-what-the-demo-builds}
 
-The corpus is six lesson files of this repository, on embeddings, RAG, LangGraph, agent frameworks, and durable execution. They hold about 89,600 characters. The repository is MIT licensed, so the demo reads the files where they are, and records their SHA-256.
+语料库由本课程仓库中的六份课程文档组成，主题涵盖嵌入、RAG、LangGraph、智能体框架与持久执行，总计约 89,600 个字符。由于仓库采用 MIT 许可，演示脚本直接从原路径读取这些文件，并记录它们的 SHA-256 哈希值。
 
-The demo applies these sections:
+本演示综合应用了以下几节的知识：
 
-- [Embeddings, splitters, vector stores, and retrievers](#s-embeddings-splitters-vector-stores-and-retrievers): the splitter, the store, and `create_retriever_tool`.
-- [Tools, ToolRuntime, and tool errors](#s-tools-toolruntime-and-tool-errors): the model sees only the content of a `ToolMessage`, so the source path goes into that text.
-- [The system prompt](#s-the-system-prompt): the rule to cite each claim, and to say when the lessons do not cover a question.
+- [嵌入、文本分割器、向量存储与检索器](#s-embeddings-splitters-vector-stores-and-retrievers)：文本分割器、向量存储与 `create_retriever_tool`。
+- [工具、ToolRuntime 与工具错误](#s-tools-toolruntime-and-tool-errors)：模型只能看到 `ToolMessage` 的文本内容，因此来源路径必须放进文本里。
+- [系统提示词](#s-the-system-prompt)：要求引用每条结论的来源，并在课程未覆盖时如实说明。
 
-## The pipeline
+## 流水线设计 {#s-a-retrieval-agent-over-a-local-corpus-the-pipeline}
 
-`nomic-embed-text` expects a task prefix on each text: `search_document:` for a passage and `search_query:` for a question. `OllamaEmbeddings` sends each text as it gets it {{code langchain_ollama/embeddings.py}}, so the demo wraps it:
+`nomic-embed-text` 要求给输入文本加上任务前缀：文档段落加 `search_document:`，查询问题加 `search_query:`。由于 `OllamaEmbeddings` 会把传入的文本原封不动地发给模型 {{code langchain_ollama/embeddings.py}}，演示脚本对它做了一层包装：
 
 ```listing
-title: the embedding wrapper
+title: 嵌入模型包装类
 source: capture/demos/retrieval-agent/retrieval_agent.py
 lang: python
 ---
@@ -36,12 +36,12 @@ class NomicEmbeddings(Embeddings):
         return self.inner.embed_query(f"search_query: {text}")
 ```
 
-The splitter cuts the files into chunks of at most 1,000 characters with 150 of overlap. `add_start_index=True` keeps the offset of each chunk, so a hit names a place in a file. The store is `InMemoryVectorStore`, rebuilt on every run.
+分割器把文件切分成最大 1,000 字符、重叠 150 字符的分块，并开启 `add_start_index=True` 记录每个分块在原文件中的字符偏移量，从而使命中结果能够精确定位到文件位置。存储采用每次运行时现场重建的 `InMemoryVectorStore`。
 
-The tool comes from `create_retriever_tool`. Its document prompt writes the path in square brackets in front of each passage. With `content_and_artifact`, the documents also stay on the message as its artifact, so the script can check each citation against what the search returned:
+搜索工具通过 `create_retriever_tool` 创建：它的文档提示词（document prompt）把文件路径放进方括号并写在每段内容之前；同时配合 `content_and_artifact`，原始文档列表会作为消息 artifact 留存下来，使脚本能够逐一核对模型引用的出处是否真的出现在检索结果里：
 
 ```listing
-title: the retriever as a tool
+title: 将检索器包装为工具
 source: capture/demos/retrieval-agent/retrieval_agent.py
 lang: python
 ---
@@ -56,16 +56,16 @@ lang: python
     agent = create_agent(model(), tools=[search], system_prompt=SYSTEM_PROMPT)
 ```
 
-Before each agent run, the script searches the store itself and prints the top four hits. That line shows the retriever alone, whatever the model then does.
+在每次启动智能体之前，脚本都会先直接检索存储并打印前四条命中结果——无论模型随后怎么表现，这几行输出都能单独检验检索器本身的效果。
 
-## The recorded run
+## 录制运行过程 {#s-a-retrieval-agent-over-a-local-corpus-the-recorded-run}
 
-The demo asks five questions. Four have an answer in one lesson file, and one, about which GPU to buy, has none. It runs once with Qwen3 4B and once with Qwen3 8B.
+演示共提出五个问题：其中四个在某份课程文件里有明确答案，另一个（关于该买哪款 GPU）语料库中并不包含。脚本分别使用 Qwen3 4B 与 Qwen3 8B 各运行了一次。
 
-The split gave 122 chunks, and embedding them took 2.2 s. For the question about Matryoshka embeddings, the first hit was the right file. Qwen3 8B searched, answered, and cited that file:
+切分后共得到 122 个分块，全部向量化耗时 2.2 秒。对于关于 Matryoshka 嵌入的问题，检索器排在第一的命中正是目标文件；Qwen3 8B 发起了搜索、正确作答并准确引用了该文件：
 
 ```listing
-title: one question, Qwen3 8B
+title: 一道问题在 Qwen3 8B 上的运行过程
 source: capture/lab/retrieval-agent/run-8b.log
 lang: text
 ---
@@ -82,13 +82,13 @@ lang: text
   model calls 2, prompt tokens 1802, 10.3 s
 ```
 
-Qwen3 4B got the same top four hits, because the retriever does not depend on the chat model. It never called the tool:
+Qwen3 4B 拿到的前四条命中其实完全一样（因为检索器不依赖对话模型），但它压根没有调用搜索工具：
 
 ```listing
-title: the same question, Qwen3 4B
+title: 同一道问题在 Qwen3 4B 上的运行过程
 source: capture/lab/retrieval-agent/run-4b.log
 lang: text
-note: The top four hits are cut. They are the same as in the run of Qwen3 8B.
+note: 前四条命中已节略，内容与 Qwen3 8B 运行中的完全相同。
 ---
 == matryoshka: How much storage does Matryoshka truncation from 1536 to 256 dimensions save, and what does it cost in accuracy?
 …
@@ -98,28 +98,28 @@ note: The top four hits are cut. They are the same as in the run of Qwen3 8B.
   model calls 1, prompt tokens 291, 0.9 s
 ```
 
-## What the run shows
+## 这次运行说明了什么 {#s-a-retrieval-agent-over-a-local-corpus-what-the-run-shows}
 
-**We measured** one run of each model on the Mac, Apple M1 Max, 10 cores, 64 GiB, with Ollama 0.31.1 and five questions per model.
+**我们实测了**两个模型各自的一轮完整运行：环境为 Mac（配备 10 核与 64 GiB 内存的 Apple M1 Max）、Ollama 0.31.1，每个模型回答五个问题。
 
-| Question | Top hit is the right file | Qwen3 4B | Qwen3 8B |
+| 问题 | 首条命中是否为正确文件 | Qwen3 4B | Qwen3 8B |
 |---|---|---|---|
-| a field with no reducer | yes | no search, said not covered | no search, said not covered |
-| Matryoshka truncation | yes | no search, said not covered | searched, cited the right file |
-| reliability decay | yes | no search, said not covered | searched, cited the right file |
-| the key of a checkpoint | yes | no search, said not covered | searched, cited the right file |
-| which GPU to buy | not in the corpus | said not covered | said not covered |
+| 无归约器的字段会发生什么 | 是 | 未搜索，回答未覆盖 | 未搜索，回答未覆盖 |
+| Matryoshka 截断 | 是 | 未搜索，回答未覆盖 | 已搜索，引用了正确文件 |
+| 可靠性衰减 | 是 | 未搜索，回答未覆盖 | 已搜索，引用了正确文件 |
+| 检查点的键 | 是 | 未搜索，回答未覆盖 | 已搜索，引用了正确文件 |
+| 该购买哪款 GPU | 语料库中无此内容 | 回答未覆盖 | 回答未覆盖 |
 
-The retriever put the right file first for all four questions that the corpus answers. The failures are all model results. Qwen3 4B answered every question from its own reading of the prompt and never called `search_lessons`. Qwen3 8B skipped the search once, on the reducer question. Every citation that either model wrote was a file that a search had returned in that run.
+对于语料库能回答的全部四个问题，检索器每一次都把正确文件排在了第一位。所有失误都源自模型侧：Qwen3 4B 每次都只读了一遍提示词就直接答“未覆盖”，一次也没有调用 `search_lessons`；Qwen3 8B 也在归约器那题上跳过了搜索。而在两个模型实际写出的所有引用中，每一处出处都确实来自该轮运行检索返回过的文件。
 
-So when an answer says the documents do not cover a question, check the trace for a tool call before you tune the retriever. A run with no search is a model problem. A run with a search and the wrong passages is a retriever problem.
+因此，当智能体回答“文档没有涵盖该问题”时，在急着调整检索器之前，先去追踪日志里检查它到底有没有发起工具调用：根本没搜索是模型的问题，搜了却返回了错误段落才是检索器的问题。
 
 ```takeaways
-- Put the source path into the text of each passage, because the model sees only that text.
-- Keep the documents as the artifact, and check each citation against them.
-- Log the top hits of the retriever beside each answer, so you can test it alone.
-- Check for a tool call before you tune chunks or embeddings.
-- Add the task prefixes that your embedding model expects.
+- 把来源路径写进每段返回文本中，因为模型只能看到这段文本。
+- 将原始文档保留在 artifact 里，并用它们核对模型给出的每一处引用。
+- 在每次回答旁单独打印检索器的前几名命中结果，以便独立测试检索器本身。
+- 动手调整分块或嵌入参数前，先确认模型是否真的发起了工具调用。
+- 务必加上你的嵌入模型所要求的任务前缀。
 ```
 
-Sources: capture/demos/retrieval-agent/retrieval_agent.py, capture/demos/retrieval-agent/run.sh, capture/demos/retrieval-agent/README.md; capture/lab/retrieval-agent/run-4b.log, capture/lab/retrieval-agent/run-8b.log, capture/lab/retrieval-agent/run-4b.jsonl, capture/lab/retrieval-agent/run-8b.jsonl, capture/lab/retrieval-agent/corpus.txt, capture/lab/summary/demos-mac.json; libs/core/langchain_core/tools/retriever.py at langchain-core 1.8.0; langchain_ollama/embeddings.py at langchain-ollama 1.1.0.
+Sources: capture/demos/retrieval-agent/retrieval_agent.py, capture/demos/retrieval-agent/run.sh, capture/demos/retrieval-agent/README.md; capture/lab/retrieval-agent/run-4b.log, capture/lab/retrieval-agent/run-8b.log, capture/lab/retrieval-agent/run-4b.jsonl, capture/lab/retrieval-agent/run-8b.jsonl, capture/lab/retrieval-agent/corpus.txt, capture/lab/summary/demos-mac.json; libs/core/langchain_core/tools/retriever.py（版本 langchain-core 1.8.0）; langchain_ollama/embeddings.py（版本 langchain-ollama 1.1.0）。

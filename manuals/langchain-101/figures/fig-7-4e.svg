@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 325" role="img" aria-labelledby="fig-7-4e-title fig-7-4e-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-7-4e-title">The graph of a deep agent</title>
-  <desc id="fig-7-4e-desc">The compiled graph of create_deep_agent with tools=[add], drawn from its draw_mermaid output. It has 6 nodes. PatchToolCallsMiddleware.before_agent runs before model, and _ParentNotifierMiddleware.after_agent runs before the end. The tools node holds 10 tools: ls, read_file, write_file, edit_file, delete, glob, grep, execute, task, add. The model node also has a conditional edge back to itself.</desc>
+  <title id="fig-7-4e-title">深度智能体（Deep Agent）的图结构</title>
+  <desc id="fig-7-4e-desc">根据 draw_mermaid 输出绘制的 create_deep_agent(tools=[add]) 编译后图结构，共 6 个节点。PatchToolCallsMiddleware.before_agent 在 model 之前运行，_ParentNotifierMiddleware.after_agent 在结束前运行。tools 节点包含 10 个工具：ls、read_file、write_file、edit_file、delete、glob、grep、execute、task 与 add；此外 model 节点还包含一条指向自身的条件边。</desc>
   <defs><marker id="fig-7-4e-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-7-4e-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker></defs>
-  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">GET_GRAPH() OF CREATE_DEEP_AGENT</text>
-  <text x="620" y="20" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">6 nodes, 10 tools</text>
+  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">CREATE_DEEP_AGENT 的 GET_GRAPH() 结构</text>
+  <text x="620" y="20" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">6 个节点，10 个工具</text>
   <line x1="320" y1="110" x2="320" y2="127" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-7-4e-head-ink)"/>
   <line x1="320" y1="68" x2="320" y2="85" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-7-4e-head-ink)"/>
   <line x1="336" y1="152" x2="466" y2="191.5" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-7-4e-head-amber)"/>
@@ -27,7 +27,7 @@
   <rect x="427" y="257" width="78" height="24" rx="12" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink-mute, #6f6f6a)"/>
   <text x="466" y="273" font-size="11.5" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">__end__</text>
   <line x1="20" y1="307" x2="54" y2="307" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-7-4e-head-ink)"/>
-  <text x="62" y="311" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">plain edge</text>
+  <text x="62" y="311" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">普通边</text>
   <line x1="145.4" y1="307" x2="179.4" y2="307" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-7-4e-head-amber)"/>
-  <text x="187.4" y="311" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">conditional edge, chosen at run time</text>
+  <text x="187.4" y="311" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">条件边（运行时选择）</text>
 </svg>

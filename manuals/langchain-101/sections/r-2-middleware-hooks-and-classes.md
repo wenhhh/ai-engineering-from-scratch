@@ -1,43 +1,43 @@
-# Middleware hooks and classes
+# 中间件钩子与内置类参考
 
-> `AgentMiddleware` has six hooks with a sync and an async form each, and `langchain` 1.5.0 builds 19 middleware classes on them.
+> `AgentMiddleware` 提供六个钩子（每个均有同步与异步两种形式），`langchain` 1.5.0 在此基础上构建了 19 个内置中间件类。
 
-Every middleware is a subclass of `AgentMiddleware` in `langchain.agents.middleware`. The module exports 50 names {{code libs/langchain_v1/langchain/agents/middleware/__init__.py}}. A path in this page is relative to `libs/langchain_v1/langchain/agents/middleware/` at `langchain==1.5.0`, unless it names another package. [Section 4.5](#s-middleware-hooks-and-their-order) gives the order of the hooks, and [section 4.6](#s-the-built-in-middleware) tells you when to use each class.
+每个中间件都是 `langchain.agents.middleware` 中 `AgentMiddleware` 的子类，该模块共导出 50 个名称 {{code libs/langchain_v1/langchain/agents/middleware/__init__.py}}。除非另有说明，本页中的路径均相对于 `langchain==1.5.0` 下的 `libs/langchain_v1/langchain/agents/middleware/`。[第 4.5 节](#s-middleware-hooks-and-their-order) 讲解各钩子的执行顺序，[第 4.6 节](#s-the-built-in-middleware) 说明何时选用各个内置类。
 
-## The six hooks
+## 六个钩子 {#s-ref-middleware-hooks-and-classes-the-six-hooks}
 
-`AgentMiddleware` starts at line 387 of `types.py` {{code libs/langchain_v1/langchain/agents/middleware/types.py:387}}.
+`AgentMiddleware` 在 `types.py` 第 387 行开始定义 {{code libs/langchain_v1/langchain/agents/middleware/types.py:387}}。
 
-| Hook | Async form | Kind | Arguments | Returns | Line |
+| 钩子 | 异步形式 | 类型 | 参数 | 返回值 | 行号 |
 |---|---|---|---|---|---|
-| `before_agent` | `abefore_agent` | node | `state`, `runtime` | a state update or `None` | 433, 444 |
-| `before_model` | `abefore_model` | node | `state`, `runtime` | a state update or `None` | 457, 468 |
-| `wrap_model_call` | `awrap_model_call` | wrap | `request`, `handler` | a `ModelResponse`, an `AIMessage`, or an `ExtendedModelResponse` | 505, 600 |
-| `after_model` | `aafter_model` | node | `state`, `runtime` | a state update or `None` | 481, 492 |
-| `wrap_tool_call` | `awrap_tool_call` | wrap | `request`, `handler` | a `ToolMessage` or a `Command` | 676, 758 |
-| `after_agent` | `aafter_agent` | node | `state`, `runtime` | a state update or `None` | 652, 663 |
+| `before_agent` | `abefore_agent` | 节点 | `state`, `runtime` | 状态更新字典或 `None` | 433, 444 |
+| `before_model` | `abefore_model` | 节点 | `state`, `runtime` | 状态更新字典或 `None` | 457, 468 |
+| `wrap_model_call` | `awrap_model_call` | 包装 | `request`, `handler` | `ModelResponse`、`AIMessage` 或 `ExtendedModelResponse` | 505, 600 |
+| `after_model` | `aafter_model` | 节点 | `state`, `runtime` | 状态更新字典或 `None` | 481, 492 |
+| `wrap_tool_call` | `awrap_tool_call` | 包装 | `request`, `handler` | `ToolMessage` 或 `Command` | 676, 758 |
+| `after_agent` | `aafter_agent` | 节点 | `state`, `runtime` | 状态更新字典或 `None` | 652, 663 |
 
-A middleware with only the sync form of a wrap hook raises `NotImplementedError` under `ainvoke`. The message lists three ways to fix it, and the reverse case raises too {{code libs/langchain_v1/langchain/agents/middleware/types.py:588-598}} {{code libs/langchain_v1/langchain/agents/middleware/types.py:640-650}}.
+仅实现同步形式包装钩子的中间件在 `ainvoke` 下会抛出 `NotImplementedError`。报错信息会列出三种修复方式；反之亦然，仅实现异步形式而在同步调用下运行也会报错 {{code libs/langchain_v1/langchain/agents/middleware/types.py:588-598}} {{code libs/langchain_v1/langchain/agents/middleware/types.py:640-650}}。
 
-## Order and names
+## 执行顺序与命名规则 {#s-ref-middleware-hooks-and-classes-order-and-names}
 
-| Rule | Where in the code |
+| 规则 | 源码位置 |
 |---|---|
-| A node hook becomes the graph node `<name>.<hook>`, such as `HumanInTheLoopMiddleware.after_model`. | {{code libs/langchain_v1/langchain/agents/factory.py:1639-1716}} |
-| The default `name` is the class name. Two middlewares with one name raise `AssertionError`. | {{code libs/langchain_v1/langchain/agents/middleware/types.py:425-431}} {{code libs/langchain_v1/langchain/agents/factory.py:1163-1165}} |
-| `before_agent` and `before_model` run in list order. | {{code libs/langchain_v1/langchain/agents/factory.py:1816-1857}} |
-| `after_model` runs in reverse list order, because the `model` node leads to the last one. | {{code libs/langchain_v1/langchain/agents/factory.py:1858-1873}} |
-| `after_agent` also runs in reverse list order, once at the end of the run. | {{code libs/langchain_v1/langchain/agents/factory.py:1875-1898}} |
-| The first middleware in the list is the outer layer of each wrap hook. | {{code libs/langchain_v1/langchain/agents/middleware/types.py:515-517}} |
-| A node hook can return `jump_to` only to targets that it declares with `hook_config(can_jump_to=...)`. | {{code libs/langchain_v1/langchain/agents/middleware/types.py:881}} |
+| 节点钩子会生成名为 `<name>.<hook>` 的图节点，例如 `HumanInTheLoopMiddleware.after_model`。 | {{code libs/langchain_v1/langchain/agents/factory.py:1639-1716}} |
+| 默认 `name` 为类名。两个同名的中间件会抛出 `AssertionError`。 | {{code libs/langchain_v1/langchain/agents/middleware/types.py:425-431}} {{code libs/langchain_v1/langchain/agents/factory.py:1163-1165}} |
+| `before_agent` 与 `before_model` 按列表正序执行。 | {{code libs/langchain_v1/langchain/agents/factory.py:1816-1857}} |
+| `after_model` 按列表逆序执行，因为 `model` 节点会先连向列表中的最后一个中间件。 | {{code libs/langchain_v1/langchain/agents/factory.py:1858-1873}} |
+| `after_agent` 同样按列表逆序执行，在整次运行结束时运行一次。 | {{code libs/langchain_v1/langchain/agents/factory.py:1875-1898}} |
+| 列表中的第一个中间件位于每个包装钩子的最外层。 | {{code libs/langchain_v1/langchain/agents/middleware/types.py:515-517}} |
+| 节点钩子返回的 `jump_to` 只能跳转到其通过 `hook_config(can_jump_to=...)` 声明的目标。 | {{code libs/langchain_v1/langchain/agents/middleware/types.py:881}} |
 
-Capture `09-middleware-order.txt` records the order for one tool round trip with three middlewares.
+捕获记录 `09-middleware-order.txt` 完整记录了挂载三个中间件时一次工具往返的调用顺序。
 
-## Decorators
+## 装饰器 {#s-ref-middleware-hooks-and-classes-decorators}
 
-Each decorator turns one function into a middleware class with one hook {{code libs/langchain_v1/langchain/agents/middleware/types.py:881-2039}}.
+每个装饰器都将单个函数转换为只带一个钩子的中间件类 {{code libs/langchain_v1/langchain/agents/middleware/types.py:881-2039}}。
 
-| Decorator | Hook | Line |
+| 装饰器 | 对应钩子 | 行号 |
 |---|---|---|
 | `before_agent` | `before_agent` | 1320 |
 | `before_model` | `before_model` | 954 |
@@ -45,55 +45,55 @@ Each decorator turns one function into a middleware class with one hook {{code l
 | `after_agent` | `after_agent` | 1532 |
 | `wrap_model_call` | `wrap_model_call` | 1866 |
 | `wrap_tool_call` | `wrap_tool_call` | 2039 |
-| `dynamic_prompt` | `wrap_model_call`, and it sets the system message | 1706 |
-| `hook_config` | none. It declares `can_jump_to` on a hook method | 881 |
+| `dynamic_prompt` | `wrap_model_call`，用于设置系统消息 | 1706 |
+| `hook_config` | 无。用于在钩子方法上声明 `can_jump_to` | 881 |
 
-The node hook decorators take the keywords `state_schema`, `tools`, `can_jump_to`, and `name`. The two wrap decorators take no `can_jump_to`.
+节点钩子装饰器接收关键字参数 `state_schema`、`tools`、`can_jump_to` 与 `name`。两个包装装饰器不接收 `can_jump_to`。
 
-## Request and response types
+## 请求与响应类型 {#s-ref-middleware-hooks-and-classes-request-and-response-types}
 
-| Type | Fields | Line |
+| 类型 | 字段 | 行号 |
 |---|---|---|
-| `ModelRequest` | `model`, `messages` without the system message, `system_message`, `tool_choice`, `tools`, `response_format`, `state`, `runtime`, `model_settings`. Change it with `override(**kw)` | `types.py:90` |
-| `ModelResponse` | `result`, a list of messages, and `structured_response` | `types.py:275` |
-| `ExtendedModelResponse` | `model_response` and an optional `command` | `types.py:293` |
-| `ToolCallRequest` | `tool_call`, `tool`, `state`, `runtime`. Change it with `override(**kw)` | `langgraph.prebuilt` `tool_node.py:141` |
+| `ModelRequest` | `model`、不含系统消息的 `messages`、`system_message`、`tool_choice`、`tools`、`response_format`、`state`、`runtime`、`model_settings`。使用 `override(**kw)` 修改它 | `types.py:90` |
+| `ModelResponse` | `result`（消息列表）与 `structured_response` | `types.py:275` |
+| `ExtendedModelResponse` | `model_response` 与可选的 `command` | `types.py:293` |
+| `ToolCallRequest` | `tool_call`、`tool`、`state`、`runtime`。使用 `override(**kw)` 修改它 | `langgraph.prebuilt` `tool_node.py:141` |
 
-{{code libs/langchain_v1/langchain/agents/middleware/types.py:90-317}} {{code libs/prebuilt/langgraph/prebuilt/tool_node.py:141-175}}
+相关源码位置：{{code libs/langchain_v1/langchain/agents/middleware/types.py:90-317}} {{code libs/prebuilt/langgraph/prebuilt/tool_node.py:141-175}}
 
-## The 19 classes
+## 19 个内置中间件类 {#s-ref-middleware-hooks-and-classes-the-19-classes}
 
-Each row gives the hooks, the constructor defaults that change behaviour, and the file and line of the class and of its `__init__`. A parameter without a default is required.
+每行列出其实现的钩子、会改变行为的构造函数默认值，以及类定义和 `__init__` 所在的文件与行号。没有默认值的参数为必填项。
 
-| Class | Hooks | Constructor defaults | File and line |
+| 类 | 钩子 | 构造函数默认值 | 文件与行号 |
 |---|---|---|---|
-| `SummarizationMiddleware` | `before_model` | `model` required, `trigger=None`, `keep=("messages", 20)`, `trim_tokens_to_summarize=4000` | `summarization.py:263`, `:282` |
+| `SummarizationMiddleware` | `before_model` | `model` 必填，`trigger=None`, `keep=("messages", 20)`, `trim_tokens_to_summarize=4000` | `summarization.py:263`, `:282` |
 | `ContextEditingMiddleware` | `wrap_model_call` | `edits=None`, `token_count_method="approximate"` | `context_editing.py:187`, `:201` |
-| `HumanInTheLoopMiddleware` | `after_model`, `wrap_tool_call` | `interrupt_on` required, `description_prefix="Tool execution requires approval"`, `interrupt_mode="batched"` | `human_in_the_loop.py:398`, `:491` |
+| `HumanInTheLoopMiddleware` | `after_model`, `wrap_tool_call` | `interrupt_on` 必填，`description_prefix="Tool execution requires approval"`, `interrupt_mode="batched"` | `human_in_the_loop.py:398`, `:491` |
 | `ModelCallLimitMiddleware` | `before_model`, `after_model` | `thread_limit=None`, `run_limit=None`, `exit_behavior="end"` | `model_call_limit.py:94`, `:126` |
 | `ToolCallLimitMiddleware` | `after_model` | `tool_name=None`, `thread_limit=None`, `run_limit=None`, `exit_behavior="continue"` | `tool_call_limit.py:141`, `:202` |
 | `ToolRetryMiddleware` | `wrap_tool_call` | `max_retries=2`, `tools=None`, `on_failure="continue"`, `backoff_factor=2.0`, `initial_delay=1.0`, `max_delay=60.0`, `jitter=True` | `tool_retry.py:32`, `:133` |
 | `ModelRetryMiddleware` | `wrap_model_call` | `max_retries=2`, `on_failure="continue"`, `backoff_factor=2.0`, `initial_delay=1.0`, `max_delay=60.0`, `jitter=True` | `model_retry.py:33`, `:116` |
-| `ModelFallbackMiddleware` | `wrap_model_call` | `first_model`, then any number of other models | `model_fallback.py:342`, `:368` |
-| `ModelRefusalMiddleware` | `wrap_model_call` | no parameters | `model_refusal.py:39` |
-| `ToolErrorMiddleware` | `wrap_tool_call` | `on_error=None`, `aon_error=None`, `tools=None`. With neither handler it raises `ValueError` | `tool_error.py:37`, `:84` |
-| `PIIMiddleware` | `before_model`, `after_model` | `pii_type` required, `strategy="redact"`, `apply_to_input=True`, `apply_to_output=False`, `apply_to_tool_results=False` | `pii.py:513`, `:577` |
-| `ModelRouterMiddleware` | `before_agent`, `wrap_model_call` | `choices`, `instructions`, and `classifier` required. Beta, marked with `@beta`, new in 1.5.0, by the release notes | `model_router.py:72`, `:121` |
-| `AutoModeMiddleware` | `wrap_tool_call` | `tools` and `classifier` required, `criteria=None`. Beta in its docstring only, with no `@beta` mark and no warning, new in 1.5.0, by the release notes | `auto_mode.py:64`, `:117` |
-| `TodoListMiddleware` | `wrap_model_call`, `after_model` | a default system prompt and tool description | `todo.py:174`, `:203` |
+| `ModelFallbackMiddleware` | `wrap_model_call` | `first_model`，后接任意数量的其他模型 | `model_fallback.py:342`, `:368` |
+| `ModelRefusalMiddleware` | `wrap_model_call` | 无参数 | `model_refusal.py:39` |
+| `ToolErrorMiddleware` | `wrap_tool_call` | `on_error=None`, `aon_error=None`, `tools=None`。两者皆未传时抛出 `ValueError` | `tool_error.py:37`, `:84` |
+| `PIIMiddleware` | `before_model`, `after_model` | `pii_type` 必填，`strategy="redact"`, `apply_to_input=True`, `apply_to_output=False`, `apply_to_tool_results=False` | `pii.py:513`, `:577` |
+| `ModelRouterMiddleware` | `before_agent`, `wrap_model_call` | `choices`、`instructions` 与 `classifier` 必填。Beta 特性，带有 `@beta` 标记，依据发布说明为 1.5.0 新增 | `model_router.py:72`, `:121` |
+| `AutoModeMiddleware` | `wrap_tool_call` | `tools` 与 `classifier` 必填，`criteria=None`。仅在文档字符串中标注 Beta，无 `@beta` 标记也无警告，依据发布说明为 1.5.0 新增 | `auto_mode.py:64`, `:117` |
+| `TodoListMiddleware` | `wrap_model_call`, `after_model` | 默认系统提示词与工具描述 | `todo.py:174`, `:203` |
 | `LLMToolSelectorMiddleware` | `wrap_model_call` | `model=None`, `max_tools=None`, `always_include=None`, `max_retries=1` | `tool_selection.py:121`, `:150` |
 | `LLMToolEmulator` | `wrap_tool_call` | `tools=None`, `model=None` | `tool_emulator.py:27`, `:71` |
 | `ProviderToolSearchMiddleware` | `wrap_model_call` | `searchable_tools=None` | `provider_tool_search.py:57`, `:93` |
-| `ShellToolMiddleware` | `before_agent`, `after_agent` | `workspace_root=None`, `execution_policy=None`, which becomes `HostExecutionPolicy()`, `tool_name="shell"` | `shell_tool.py:518`, `:537` |
-| `FilesystemFileSearchMiddleware` | none. It adds tools only | `root_path` required, `use_ripgrep=True`, `max_file_size_mb=10` | `file_search.py:108`, `:133` |
+| `ShellToolMiddleware` | `before_agent`, `after_agent` | `workspace_root=None`, `execution_policy=None`（默认转为 `HostExecutionPolicy()`）, `tool_name="shell"` | `shell_tool.py:518`, `:537` |
+| `FilesystemFileSearchMiddleware` | 无，仅添加工具 | `root_path` 必填，`use_ripgrep=True`, `max_file_size_mb=10` | `file_search.py:108`, `:133` |
 
-{{code libs/langchain_v1/langchain/agents/middleware/model_retry.py:116-125}} {{code libs/langchain_v1/langchain/agents/middleware/tool_call_limit.py:202-208}} {{code libs/langchain_v1/langchain/agents/middleware/model_call_limit.py:126-131}} {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:491-498}} {{code libs/langchain_v1/langchain/agents/middleware/summarization.py:282-292}} {{code libs/langchain_v1/langchain/agents/middleware/pii.py:577-586}} {{code libs/langchain_v1/langchain/agents/middleware/file_search.py:133-138}} {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py:117-124}} {{code libs/langchain_v1/langchain/agents/middleware/model_router.py:121-127}}
+相关源码位置：{{code libs/langchain_v1/langchain/agents/middleware/model_retry.py:116-125}} {{code libs/langchain_v1/langchain/agents/middleware/tool_call_limit.py:202-208}} {{code libs/langchain_v1/langchain/agents/middleware/model_call_limit.py:126-131}} {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:491-498}} {{code libs/langchain_v1/langchain/agents/middleware/summarization.py:282-292}} {{code libs/langchain_v1/langchain/agents/middleware/pii.py:577-586}} {{code libs/langchain_v1/langchain/agents/middleware/file_search.py:133-138}} {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py:117-124}} {{code libs/langchain_v1/langchain/agents/middleware/model_router.py:121-127}}
 
-A `max_retries` of 2 means 3 attempts in all. `retry_on` defaults to `default_retry_on` in both retry classes, as [section 4.7](#s-retries-backup-models-rate-limits-and-caching) explains. With the default `trigger=None`, `SummarizationMiddleware` never summarizes {{code libs/langchain_v1/langchain/agents/middleware/summarization.py:698-701}}.
+`max_retries` 为 2 意味着总共会尝试 3 次。如 [第 4.7 节](#s-retries-backup-models-rate-limits-and-caching) 所述，两个重试类的 `retry_on` 均默认采用 `default_retry_on`。当 `trigger=None`（默认值）时，`SummarizationMiddleware` 永远不会触发摘要 {{code libs/langchain_v1/langchain/agents/middleware/summarization.py:698-701}}。
 
-## Types of human review
+## 人工审核的类型 {#s-ref-middleware-hooks-and-classes-types-of-human-review}
 
-| Name | Values or fields | Line in `human_in_the_loop.py` |
+| 名称 | 取值或字段 | 在 `human_in_the_loop.py` 中的行号 |
 |---|---|---|
 | `DecisionType` | `approve`, `edit`, `reject`, `respond` | 87 |
 | `InterruptMode` | `batched`, `per_call` | 170 |
@@ -101,6 +101,6 @@ A `max_retries` of 2 means 3 attempts in all. `retry_on` defaults to `default_re
 | `HITLResponse` | `decisions` | 289 |
 | `InterruptOnConfig` | `allowed_decisions`, `description`, `args_schema`, `when` | 306 |
 
-`True` in `interrupt_on` allows all four decisions {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:586}}. [Section 6.5](#s-human-in-the-loop-batched-and-per-call) runs both modes.
+在 `interrupt_on` 中传入 `True` 表示允许全部四种决策 {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:586}}。[第 6.5 节](#s-human-in-the-loop-batched-and-per-call) 实测了两种中断模式。
 
-Sources: libs/langchain_v1/langchain/agents/middleware/__init__.py, types.py, summarization.py, context_editing.py, human_in_the_loop.py, model_call_limit.py, tool_call_limit.py, tool_retry.py, model_retry.py, model_fallback.py, model_refusal.py, tool_error.py, pii.py, model_router.py, auto_mode.py, todo.py, tool_selection.py, tool_emulator.py, provider_tool_search.py, shell_tool.py, file_search.py, and libs/langchain_v1/langchain/agents/factory.py at langchain==1.5.0; libs/prebuilt/langgraph/prebuilt/tool_node.py at langgraph 1.2.22; capture/out/09-middleware-order.txt.
+Sources: langchain==1.5.0 中的 libs/langchain_v1/langchain/agents/middleware/__init__.py, types.py, summarization.py, context_editing.py, human_in_the_loop.py, model_call_limit.py, tool_call_limit.py, tool_retry.py, model_retry.py, model_fallback.py, model_refusal.py, tool_error.py, pii.py, model_router.py, auto_mode.py, todo.py, tool_selection.py, tool_emulator.py, provider_tool_search.py, shell_tool.py, file_search.py 与 libs/langchain_v1/langchain/agents/factory.py; langgraph 1.2.22 中的 libs/prebuilt/langgraph/prebuilt/tool_node.py; capture/out/09-middleware-order.txt。（本节来源）

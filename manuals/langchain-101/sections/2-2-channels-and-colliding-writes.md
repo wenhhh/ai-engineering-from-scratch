@@ -1,31 +1,31 @@
-# Channels and colliding writes
+# 通道与写入冲突
 
-> Give every key that two nodes write in one superstep a reducer before you deploy: a conflict breaks every later read of the thread, and only a reducer repairs it.
+> 部署前，务必为任何可能在同一个超步内被两个节点同时写入的状态键配置归约器（Reducer）：一旦发生写入冲突，该线程之后的每一次读取都会报错，只有补上归约器才能修复它。
 
-You add a second branch to a graph that works. Both branches ask the model for a value and set `x`. The first run fails with `InvalidUpdateError`. You open the thread in your admin page to look. That read fails with the same error, and so does a retry of the run, and so does a new turn.
+你在原本运行正常的图里加了一条并行分支。两条分支各自向模型请求一个值并写入 `x`。第一次运行就因 `InvalidUpdateError` 失败了。你打开管理后台想查看这个线程，结果读取同样抛出这个异常；重试那次运行也抛出同样异常；甚至发起新一轮对话也一样报错。
 
-When you finish this section, you can say what each channel type does with zero, one, or two writes in a superstep. You can also repair a thread that a conflict broke, and say when a message id can change across a resume.
+读完本节后，你将能够说出每种通道类型在一个超步内收到零次、一次或两次写入时的行为。你还可以修复一个被写入冲突破坏的线程，并判断消息 ID 在什么情况下会在恢复运行后发生变化。
 
-## Seven channels, three cases
+## 七种通道，三种情形 {#s-channels-and-colliding-writes-seven-channels-three-cases}
 
-**Channel:** the object that holds one key of the graph state, or one internal value of the loop. `apply_writes` calls its `update` once per superstep with all the writes for it.
+**通道（Channel）：** 持有图状态中单个键或循环内部单个值的对象。每个超步中，`apply_writes` 会调用一次通道的 `update` 方法，并把属于它的全部写入一并传入。
 
-The capture drives each channel class directly with the same list of writes that `apply_writes` would pass. This part calls no model, because it tests the channel classes alone. The table is the result at `langgraph` 1.2.22:
+捕获脚本使用与 `apply_writes` 相同的写入列表直接驱动各个通道类。这一部分仅测试通道类本身的行为，因此不涉及任何模型调用。下表汇总了 `langgraph` 1.2.22 下的实测结果：
 
-| Channel | Used for | No write | One write | Two writes in one superstep |
+| 通道 | 用途 | 无写入 | 单次写入 | 同超步内两次写入 |
 |---|---|---|---|---|
-| `LastValue` | a state key with no reducer | keeps the value | replaces it | raises `InvalidUpdateError` |
-| `BinaryOperatorAggregate` | a key with a reducer, such as `add_messages` | keeps the value | folds it in | folds both, in task-path order |
-| `Topic(accumulate=False)` | `__pregel_tasks`, the queue of `Send` | clears the queue | holds it | holds both |
-| `EphemeralValue(guard=True)` | `__start__`, the input | clears it, new version | holds it | raises |
-| `EphemeralValue(guard=False)` | `branch:to:<node>`, `jump_to` | clears it, new version | holds it | keeps the last |
-| `NamedBarrierValue` | `join:a+b:c`, an edge that waits for several nodes | keeps the names seen | adds the name | adds both |
-| `DeltaChannel` (beta) | a message list that saves writes instead of values | keeps the value | one reducer call | one reducer call for both |
+| `LastValue` | 未配置归约器的状态键 | 保持原值 | 替换为新值 | 抛出 `InvalidUpdateError` |
+| `BinaryOperatorAggregate` | 配置了归约器的键，如 `add_messages` | 保持原值 | 归约折叠新值 | 按任务路径顺序依次折叠两值 |
+| `Topic(accumulate=False)` | `__pregel_tasks`，即 `Send` 队列 | 清空队列 | 保留该值 | 同时保留两值 |
+| `EphemeralValue(guard=True)` | `__start__`，即图输入 | 清空并递增版本 | 保留该值 | 抛出异常 |
+| `EphemeralValue(guard=False)` | `branch:to:<node>`、`jump_to` | 清空并递增版本 | 保留该值 | 仅保留最后一个 |
+| `NamedBarrierValue` | `join:a+b:c`，等待多个前置节点的汇聚边 | 保留已见名称 | 加入该名称 | 加入两个名称 |
+| `DeltaChannel`（beta） | 保存写入增量而非完整值的消息列表 | 保持原值 | 调用一次归约器 | 将两值合并传入一次归约器调用 |
 
-The rows come from the channel code: `LastValue` raises on more than one value {{code libs/langgraph/langgraph/channels/last_value.py:56-64}}. `BinaryOperatorAggregate` folds each value and refuses two `Overwrite` values {{code libs/langgraph/langgraph/channels/binop.py:127-148}}. The two ephemeral channels clear on an empty update {{code libs/langgraph/langgraph/channels/ephemeral_value.py:55-68}}. A `Topic` without `accumulate` empties itself first on every update {{code libs/langgraph/langgraph/channels/topic.py:77-85}}. The barrier adds each name it knows {{code libs/langgraph/langgraph/channels/named_barrier_value.py:56-67}}. `DeltaChannel` passes the whole list of writes to its reducer in one call {{code libs/langgraph/langgraph/channels/delta.py:159-183}}.
+上表每一行均直接对应通道源码：`LastValue` 在收到超过一个值时抛出异常 {{code libs/langgraph/langgraph/channels/last_value.py:56-64}}；`BinaryOperatorAggregate` 依次折叠每个值并拒绝同一超步内出现两个 `Overwrite` 值 {{code libs/langgraph/langgraph/channels/binop.py:127-148}}；两种临时通道在收到空更新列表时会自行清空 {{code libs/langgraph/langgraph/channels/ephemeral_value.py:55-68}}；未开启 `accumulate` 的 `Topic` 在每次更新开始时都会先清空自身 {{code libs/langgraph/langgraph/channels/topic.py:77-85}}；栅栏通道则把收到的所有已知名称加入集合 {{code libs/langgraph/langgraph/channels/named_barrier_value.py:56-67}}；`DeltaChannel` 则把整份写入列表在单次调用中交给归约器 {{code libs/langgraph/langgraph/channels/delta.py:159-183}}。
 
 ```listing
-title: one channel, three updates
+title: 单个通道与三种更新情况
 source: capture/lab/internals/02-channels/trace.txt
 lang: text
 ---
@@ -35,17 +35,17 @@ lang: text
   update([2, 3]) -> RAISES InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.; available=True get=1 checkpoint()=1
 ```
 
-## The conflict that breaks a thread
+## 会彻底卡死线程的冲突 {#s-channels-and-colliding-writes-the-conflict-that-breaks-a-thread}
 
-The error itself is documented in [section 6.1](#s-stategraph-state-and-reducers). What happens to the thread after it is not.
+该异常本身在[第 6.1 节](#s-stategraph-state-and-reducers)已有介绍，但冲突发生后线程究竟会变成什么样却鲜有文档说明。
 
-The capture runs `START -> a` and `START -> b` on `InMemorySaver`, with Qwen3 4B on the x86 server guest. `a` asks the model for the digit 1 and returns it as `x`, and `b` does the same for 2. `x` has no reducer. The raise comes from the update phase, after both node bodies and both model calls ran {{code libs/langgraph/langgraph/pregel/_loop.py:732}} {{code libs/langgraph/langgraph/pregel/_algo.py:319}}:
+捕获实验在 `InMemorySaver` 上运行了 `START -> a` 和 `START -> b`（x86 服务器虚拟机，Qwen3 4B）。`a` 向模型请求数字 1 并作为 `x` 返回，`b` 同样向模型请求数字 2，而 `x` 没有配置归约器。异常发生在更新阶段，此时两个节点体以及两次模型调用都已经执行完毕 {{code libs/langgraph/langgraph/pregel/_loop.py:732}} {{code libs/langgraph/langgraph/pregel/_algo.py:319}}：
 
 ```listing
-title: the raise, and the writes saved before it
+title: 异常现场与抛出前已持久化的写入
 source: capture/lab/internals/02-channels/trace.txt
 lang: text
-note: The frame list and the per-checkpoint dump are cut.
+note: 省略调用栈列表以及每个检查点的完整转储。
 ---
 raised InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple values.
 …
@@ -58,17 +58,17 @@ raw saver.get_tuple works: checkpoint step=0 pending_writes=[('26351ed0', 'x', 1
 invoke(None) resume raises again: InvalidUpdateError; node bodies re-run on resume: [] (empty means the saved writes were reapplied, not re-executed)
 ```
 
-Both writes were saved as pending writes of the checkpoint at step 0. `get_state` applies pending writes to build the state it returns {{code libs/langgraph/langgraph/pregel/main.py:1326-1333}}. So it calls the same `LastValue.update` with the same two values, and it raises the same error. `invoke(None)` reapplies the same writes and raises without running a node or the model. Only the raw saver reads the thread.
+两个节点的写入都已作为步骤 0 检查点的待处理写入（Pending Writes）保存下来。`get_state` 在构建返回状态时会自动应用待处理写入 {{code libs/langgraph/langgraph/pregel/main.py:1326-1333}}，因此它会带着同样的两个值再次调用 `LastValue.update`，进而抛出完全相同的异常。`invoke(None)` 同样直接重放这些已保存的写入并立即报错，既不会重跑节点也不会调用模型。此时只有直接读取底层的原始保存器才能看到线程内容。
 
-## Repairing a broken thread
+## 修复损坏的线程 {#s-channels-and-colliding-writes-repairing-a-broken-thread}
 
-**We measured** four ways out on the x86 server guest with Qwen3 4B, one run each, with the same graph and `InMemorySaver`. The file made 14 model calls in all:
+**我们实测了**四种处理方式（x86 服务器虚拟机，Qwen3 4B，每种运行一次，沿用同一张图与 `InMemorySaver`）。整个测试文件共发起了 14 次模型调用：
 
 ```listing
-title: four repairs of a thread with a LastValue conflict
+title: 针对存在 LastValue 冲突的线程的四种修复尝试
 source: capture/lab/internals/02-channels/repair.txt
 lang: text
-note: The checkpoint id in the update_state result is cut, and so are parts 3 and 4.
+note: 省略 update_state 返回中的 checkpoint_id 以及第 3、第 4 部分的输出。
 ---
 ## 1. same graph, after the raise
 get_state: raises InvalidUpdateError: At key 'x': Can receive only one value per step. Use an Annotated key to handle multiple v
@@ -83,30 +83,30 @@ invoke(None): ok -> {'x': 3}
 node bodies run by invoke(None): []; model calls so far 8
 ```
 
-`update_state` wrote a new checkpoint, and the next `invoke(None)` ran both nodes and both model calls again, then raised again. A new turn raised too, because the graph is still wrong. A fork from the input checkpoint ran both nodes and raised. Only a fixed schema helped. The same saver with `x: Annotated[int, operator.add]` read the thread at once and finished the run. No node ran again, so no model call was paid twice.
+调用 `update_state` 会写入一个新检查点，但随后的 `invoke(None)` 会重新运行两个节点及两次模型调用，然后再次报错。发起新一轮对话同样报错，因为图定义本身依然是错的。从输入检查点分叉（Fork）重跑也会同样触发两个节点并再次报错。真正起作用的只有修正状态 Schema：在同一个保存器上使用 `x: Annotated[int, operator.add]` 重新编译图后，线程立刻变得可读，且直接完成了运行。没有任何节点被重新执行，因此也没有为模型调用多付一遍费用。
 
-[Figure](#fig-2-2) draws the broken run and the repair.
+[Figure](#fig-2-2) 绘制了损坏的运行与修复后的流程。
 
 ```figure
 id: fig-2-2
 kind: sequence
-title: a LastValue conflict, the reads that fail after it, and the repair
-claim: Both writes are saved before the update raises, so every read replays the conflict until a schema with a reducer reapplies the same saved writes.
-caption: Read top to bottom. Teal arrows are pending writes saved to InMemorySaver, rose arrows are raises, and the lower block is the same thread under the fixed graph. From capture/lab/internals/02-channels/trace.txt and capture/lab/internals/02-channels/repair.txt.
+title: 一次 LastValue 冲突、后续失败的读取以及修复过程
+claim: 两条写入都在更新阶段抛错前已持久化，因此每次读取都会重放冲突，直到带归约器的新 Schema 重新应用同一批已保存的写入。
+caption: 自上而下阅读。青色箭头代表保存到 InMemorySaver 的待处理写入，玫瑰红箭头代表抛出异常，下方区块展示同一线程在修复后的图下的执行情况。数据来自 capture/lab/internals/02-channels/trace.txt 与 capture/lab/internals/02-channels/repair.txt。
 ```
 
-So a conflict needs no data repair. Deploy the reducer, and every broken thread finishes from its saved writes. The reducer you pick decides the value: `operator.add` gave 3 here, which is the input 0 plus 1 plus 2. Choose the reducer for what the key means, and expect it to see the writes in task-path order.
+也就是说，这类冲突不需要手工修补存储数据。只要上线补好归约器，每个卡死的线程都能直接利用已保存的写入跑完。你选用的归约器决定了最终值：这里 `operator.add` 算出了 3（即初始值 0 加 1 再加 2）。请根据状态键的业务含义选择归约器，并记住它会按照任务路径顺序接收写入。
 
-## The add_messages id race
+## add_messages 的 ID 竞态问题 {#s-channels-and-colliding-writes-the-add-messages-id-race}
 
-**add_messages:** the reducer of a message list. It replaces a message with the same id, removes the message that a `RemoveMessage` names, and appends the rest.
+**add_messages：** 消息列表的专用归约器。遇到相同 ID 的消息时会将其替换，遇到 `RemoveMessage` 时会删除对应的目标消息，其余消息则直接追加。
 
-A message with no id gets a new `uuid4` inside `add_messages`. The reducer sets it on the message object itself {{code libs/langgraph/langgraph/graph/message.py:199-205}}. That happens in the update phase. By then, the loop has already passed the same object to the background `put_writes` of the checkpointer. So the saved pending write has the id only if serialization ran after the reducer.
+如果一条消息没有 ID，`add_messages` 会在内部为它生成一个 `uuid4` 并直接写到该消息对象上 {{code libs/langgraph/langgraph/graph/message.py:199-205}}。这一步发生在更新阶段。但在此之前，主循环就已经把同一个消息对象交给了后台的检查点器 `put_writes`。因此，保存下来的待处理写入里是否带有这个 ID，完全取决于序列化是否在归约器赋 ID 之后才执行。
 
-A reply from a chat model already carries an id, which LangChain sets from the run, so the race cannot touch it. The test node returns the model reply and a second message that it builds from the reply text, with no id:
+来自对话模型的回复本身已经带有 ID（由 LangChain 根据运行 ID 自动设置），因此这个竞态不会影响模型回复。下面的测试节点同时返回模型回复以及一条代码自己构造、未指定 ID 的第二条消息：
 
 ```listing
-title: the node of the race test
+title: 竞态测试使用的节点代码
 source: capture/lab/internals/02-channels/race.py
 lang: python
 ---
@@ -116,23 +116,23 @@ lang: python
         return {"messages": [r, AIMessage(content="copied: " + r.text)]}
 ```
 
-**We measured** it on the x86 server guest with Qwen3 4B, two runs of 200, on `InMemorySaver` with `durability="async"`. All 400 model replies carried an id when the node returned. The built message was saved with its id in 200 of 200 runs, both times. A control with no model, where the node returns the built message at once, gave 200 of 200 twice. The same control with a 0.6 s sleep in the node saved 4 of 200 writes without an id:
+**我们实测了**这一竞态现象（x86 服务器虚拟机，Qwen3 4B，两轮各 200 次运行，使用 `InMemorySaver` 并开启 `durability="async"`）。所有 400 次模型回复在节点返回时都带有 ID。手工构造的那条消息在两轮 200 次运行中全部 200 次都成功保存了 ID。在不使用模型的对照组中（节点直接返回构造消息），两轮同样是 200/200 带 ID；但在节点中加入 0.6 秒休眠后，200 次写入中有 4 次在保存时丢失了 ID：
 
 ```listing
-title: the control run that lost the id
+title: 发生 ID 丢失的对照组运行统计
 source: capture/lab/internals/02-channels/race_control_sleep06.txt
 lang: text
 ---
   {"with id": 196, "without id": 4}
 ```
 
-So the race is rare, and only a message that your own code builds is exposed. When the saved write has no id, a resume reapplies it and `add_messages` gives the message a second, different id. A client that streamed the first id and later edits or removes the message by id then misses it. The loop gives stable ids only to messages in a `DeltaChannel` {{code libs/langgraph/langgraph/pregel/_messages.py:516-547}}. Set `id=str(uuid4())` on every message you build, so the reducer never has to.
+可见这种竞态比较罕见，且只有你自己代码构造的消息才会暴露在这一风险下。一旦保存下来的写入没有 ID，恢复运行重放该写入时，`add_messages` 就会为这条消息生成第二个截然不同的 ID。如果客户端此前流式收到了第一个 ID，之后试图按该 ID 编辑或删除消息时就会找不到目标。主循环只为 `DeltaChannel` 中的消息提供稳定的 ID {{code libs/langgraph/langgraph/pregel/_messages.py:516-547}}。为你代码构造的每条消息显式设置 `id=str(uuid4())`，就永远不会依赖归约器去补写 ID。
 
 ```takeaways
-- Give every key that two nodes can write in one superstep a reducer.
-- After a LastValue conflict, deploy the reducer and resume with invoke(None), because the saved writes are reapplied.
-- Use update_state only to make the thread readable, because only a reducer stops the next run from raising.
-- Set an id on every message your code builds, because model replies have one and built messages do not.
+- 为每一个可能在同超步内被多个节点写入的状态键配置归约器。
+- 发生 LastValue 冲突后，只需上线归约器并用 invoke(None) 恢复即可，已保存的写入会自动重放。
+- 不要指望只靠 update_state 修复冲突，它只能让线程暂时可读，只有归约器能阻止下次运行继续报错。
+- 为代码手工构造的每条消息显式设置 id，因为只有模型回复会自带 id。
 ```
 
-Sources: capture/lab/internals/02-channels/trace.txt, capture/lab/internals/02-channels/run.py, capture/lab/internals/02-channels/repair.txt, capture/lab/internals/02-channels/repair.py, capture/lab/internals/02-channels/race.py, capture/lab/internals/02-channels/race_run1.txt, capture/lab/internals/02-channels/race_run2.txt, capture/lab/internals/02-channels/race_control.py, capture/lab/internals/02-channels/race_control_nodelay_run1.txt, capture/lab/internals/02-channels/race_control_nodelay_run2.txt, capture/lab/internals/02-channels/race_control_sleep06.txt, capture/lab/internals/common/instrument.py, capture/lab/internals/common/real.py; libs/langgraph/langgraph/channels/last_value.py, libs/langgraph/langgraph/channels/binop.py, libs/langgraph/langgraph/channels/ephemeral_value.py, libs/langgraph/langgraph/channels/topic.py, libs/langgraph/langgraph/channels/named_barrier_value.py, libs/langgraph/langgraph/channels/delta.py, libs/langgraph/langgraph/graph/message.py, libs/langgraph/langgraph/pregel/_messages.py, libs/langgraph/langgraph/pregel/_loop.py, libs/langgraph/langgraph/pregel/_algo.py, and libs/langgraph/langgraph/pregel/main.py at langgraph 1.2.22.
+Sources: 轨迹与实验记录 capture/lab/internals/02-channels/trace.txt, capture/lab/internals/02-channels/run.py, capture/lab/internals/02-channels/repair.txt, capture/lab/internals/02-channels/repair.py, capture/lab/internals/02-channels/race.py, capture/lab/internals/02-channels/race_run1.txt, capture/lab/internals/02-channels/race_run2.txt, capture/lab/internals/02-channels/race_control.py, capture/lab/internals/02-channels/race_control_nodelay_run1.txt, capture/lab/internals/02-channels/race_control_nodelay_run2.txt, capture/lab/internals/02-channels/race_control_sleep06.txt, capture/lab/internals/common/instrument.py, capture/lab/internals/common/real.py；源码位置 libs/langgraph/langgraph/channels/last_value.py, libs/langgraph/langgraph/channels/binop.py, libs/langgraph/langgraph/channels/ephemeral_value.py, libs/langgraph/langgraph/channels/topic.py, libs/langgraph/langgraph/channels/named_barrier_value.py, libs/langgraph/langgraph/channels/delta.py, libs/langgraph/langgraph/graph/message.py, libs/langgraph/langgraph/pregel/_messages.py, libs/langgraph/langgraph/pregel/_loop.py, libs/langgraph/langgraph/pregel/_algo.py 与 libs/langgraph/langgraph/pregel/main.py（langgraph 1.2.22）。

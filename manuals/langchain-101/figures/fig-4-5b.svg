@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 707" role="img" aria-labelledby="fig-4-5b-title fig-4-5b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-5b-title">The graph of middleware A, B, and C</title>
-  <desc id="fig-4-5b-desc">The compiled graph of create_agent with tools=[add] and middleware=[A, B, C], drawn from its draw_mermaid output. It has 16 nodes, 12 of them hook nodes, and 17 edges, 4 of them conditional. The before hooks run A, B, C from the top. The after_model hooks run C, B, A under model. A.after_model has three conditional edges: to tools, to C.after_agent, and back to A.before_model. tools goes back to A.before_model.</desc>
+  <title id="fig-4-5b-title">中间件 A、B、C 构成的智能体图结构</title>
+  <desc id="fig-4-5b-desc">带有 tools=[add] 与 middleware=[A, B, C] 的 create_agent 编译图，依据其 draw_mermaid 输出绘制。全图共 16 个节点（含 12 个钩子节点）与 17 条边（含 4 条条件边）。before 钩子从顶部起按 A、B、C 顺序运行；after_model 钩子在 model 下方按 C、B、A 运行；A.after_model 拥有三条条件边，分别指向 tools、C.after_agent 以及返回 A.before_model；tools 随后返回 A.before_model。</desc>
   <defs><marker id="fig-4-5b-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker><marker id="fig-4-5b-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker></defs>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">GET_GRAPH() OF THE AGENT</text>
-  <text x="620" y="18" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">16 nodes, 12 of them hooks</text>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">智能体的 GET_GRAPH() 结果</text>
+  <text x="620" y="18" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">16 个节点，其中 12 个为钩子</text>
   <line x1="328" y1="484" x2="386" y2="508.5" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-4-5b-head-amber)"/>
   <line x1="312" y1="484" x2="254" y2="501" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-4-5b-head-amber)"/>
   <line x1="320" y1="106" x2="320" y2="123" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-4-5b-head-ink)"/>
@@ -55,7 +55,7 @@
   <rect x="347" y="643" width="78" height="24" rx="12" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink-mute, #6f6f6a)"/>
   <text x="386" y="659" font-size="11.5" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">__end__</text>
   <line x1="20" y1="691" x2="54" y2="691" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-4-5b-head-ink)"/>
-  <text x="62" y="695" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">plain edge</text>
+  <text x="62" y="695" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">普通边</text>
   <line x1="145.4" y1="691" x2="179.4" y2="691" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-4-5b-head-amber)"/>
-  <text x="187.4" y="695" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">conditional edge, chosen at run time</text>
+  <text x="187.4" y="695" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">条件边，运行时决定走向</text>
 </svg>

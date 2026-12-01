@@ -1,119 +1,119 @@
-# Checkpointer and store API
+# 检查点器与存储 API 参考
 
-> A checkpointer saves one thread step by step under `thread_id`, a store saves JSON items by namespace across threads, and each has three backends at the pin.
+> 检查点器以 `thread_id` 为索引按步保存单条线程，存储以命名空间为索引跨线程保存 JSON 条目，且两者在固定版本下各有三种后端。
 
-The classes are in `langgraph-checkpoint` 4.3.2, `langgraph-checkpoint-sqlite` 3.1.3, and `langgraph-checkpoint-postgres` 3.2.1, from the `langgraph` repository at 1.2.22. A path below starts at `libs/` of that repository. [Section 5.2](#s-checkpointers-and-threads) runs the checkpointers, and [section 5.4](#s-stores-and-long-term-memory) runs the stores.
+这些类位于 `langgraph` 1.2.22 仓库中的 `langgraph-checkpoint` 4.3.2、`langgraph-checkpoint-sqlite` 3.1.3 与 `langgraph-checkpoint-postgres` 3.2.1。下方路径均从该仓库的 `libs/` 目录算起。[第 5.2 节](#s-checkpointers-and-threads) 实跑了各检查点器，[第 5.4 节](#s-stores-and-long-term-memory) 实跑了各存储。
 
-## The checkpointers
+## 检查点器类 {#s-ref-checkpointer-and-store-api-the-checkpointers}
 
-| Class | Import | Line | Notes |
+| 类名 | 导入路径 | 行号 | 说明 |
 |---|---|---|---|
-| `InMemorySaver` | `langgraph.checkpoint.memory` | `checkpoint/.../memory/__init__.py:34` | in one process only. `MemorySaver` is the old name of the same class, at line 634 |
-| `SqliteSaver` | `langgraph.checkpoint.sqlite` | `checkpoint-sqlite/.../sqlite/__init__.py:49` | `from_conn_string` at line 104, `setup` at line 134 |
-| `AsyncSqliteSaver` | `langgraph.checkpoint.sqlite.aio` | `checkpoint-sqlite/.../sqlite/aio.py:49` | `setup` at line 317 |
-| `PostgresSaver` | `langgraph.checkpoint.postgres` | `checkpoint-postgres/.../postgres/__init__.py:45` | `from_conn_string` at line 69, `setup` at line 90 |
-| `AsyncPostgresSaver` | `langgraph.checkpoint.postgres.aio` | `checkpoint-postgres/.../postgres/aio.py:45` | `setup` at line 95 |
+| `InMemorySaver` | `langgraph.checkpoint.memory` | `checkpoint/.../memory/__init__.py:34` | 仅限单进程内使用。`MemorySaver` 是同一类的旧别名，位于第 634 行 |
+| `SqliteSaver` | `langgraph.checkpoint.sqlite` | `checkpoint-sqlite/.../sqlite/__init__.py:49` | `from_conn_string` 在第 104 行，`setup` 在第 134 行 |
+| `AsyncSqliteSaver` | `langgraph.checkpoint.sqlite.aio` | `checkpoint-sqlite/.../sqlite/aio.py:49` | `setup` 在第 317 行 |
+| `PostgresSaver` | `langgraph.checkpoint.postgres` | `checkpoint-postgres/.../postgres/__init__.py:45` | `from_conn_string` 在第 69 行，`setup` 在第 90 行 |
+| `AsyncPostgresSaver` | `langgraph.checkpoint.postgres.aio` | `checkpoint-postgres/.../postgres/aio.py:45` | `setup` 在第 95 行 |
 
-{{code checkpoint/langgraph/checkpoint/memory/__init__.py:34}} {{code checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py:49-134}} {{code checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py:45-90}}
+相关源码位置：{{code checkpoint/langgraph/checkpoint/memory/__init__.py:34}} {{code checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py:49-134}} {{code checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py:45-90}}
 
-Each class is a subclass of `BaseCheckpointSaver` {{code checkpoint/langgraph/checkpoint/base/__init__.py:199}}. Each method has an async twin with an `a` in front of its name.
+每个类都是 `BaseCheckpointSaver` 的子类 {{code checkpoint/langgraph/checkpoint/base/__init__.py:199}}，且每个方法都有以 `a` 开头的对应异步版本。
 
-| Method | What it does | Line |
+| 方法 | 功能 | 行号 |
 |---|---|---|
-| `get_tuple(config)` | returns the `CheckpointTuple` that the config names, or the latest one of the thread | 262 |
-| `list(config, ...)` | returns the checkpoints of a thread, newest first | 277 |
-| `put(config, checkpoint, metadata, new_versions)` | saves one checkpoint | 301 |
-| `put_writes(config, writes, task_id)` | saves the pending writes of one task | 324 |
-| `delete_thread(thread_id)` | deletes every checkpoint and write of a thread | 344 |
-| `get_next_version(current, channel)` | returns the next version of a channel | 721 |
+| `get_tuple(config)` | 返回配置指定的 `CheckpointTuple`，或该线程最新的一条 | 262 |
+| `list(config, ...)` | 按从新到旧的顺序返回线程的检查点 | 277 |
+| `put(config, checkpoint, metadata, new_versions)` | 保存一个检查点 | 301 |
+| `put_writes(config, writes, task_id)` | 保存某个任务的待处理写入 | 324 |
+| `delete_thread(thread_id)` | 删除一条线程的所有检查点与写入 | 344 |
+| `get_next_version(current, channel)` | 返回某个通道的下一个版本号 | 721 |
 
-## Tables on disk
+## 磁盘上的数据表 {#s-ref-checkpointer-and-store-api-tables-on-disk}
 
-`setup()` creates the tables. Call it once before the first run on a new database.
+`setup()` 负责创建数据表。在全新数据库上首次运行前请先调用一次。
 
-| Saver | Tables |
+| 持久化器 | 数据表 |
 |---|---|
 | `SqliteSaver` | `checkpoints`, `writes` {{code checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py:147-157}} |
 | `PostgresSaver` | `checkpoint_migrations`, `checkpoints`, `checkpoint_blobs`, `checkpoint_writes` {{code checkpoint-postgres/langgraph/checkpoint/postgres/base.py:47-69}} |
 
-## Records
+## 记录结构 {#s-ref-checkpointer-and-store-api-records}
 
-| Type | Fields | Line |
+| 类型 | 字段 | 行号 |
 |---|---|---|
 | `CheckpointTuple` | `config`, `checkpoint`, `metadata`, `parent_config`, `pending_writes` | `base/__init__.py:140` |
 | `Checkpoint` | `v`, `id`, `ts`, `channel_values`, `channel_versions`, `versions_seen`, `updated_channels` | `base/__init__.py:93` |
 | `CheckpointMetadata` | `source`, `step`, `parents` | `base/__init__.py:39` |
 | `StateSnapshot` | `values`, `next`, `config`, `metadata`, `created_at`, `parent_config`, `tasks`, `interrupts` | `langgraph/langgraph/types.py:721` |
 
-{{code checkpoint/langgraph/checkpoint/base/__init__.py:39-150}} {{code langgraph/langgraph/types.py:721-746}}
+相关源码位置：{{code checkpoint/langgraph/checkpoint/base/__init__.py:39-150}} {{code langgraph/langgraph/types.py:721-746}}
 
-`source` is `input`, `loop`, `update`, or `fork`. `step` is `-1` for the input checkpoint and `0` for the first checkpoint of the loop. Capture `30-state-history-forks.txt` shows `input`, `loop`, and `update`, and the lab replay of [section 6.6](#s-time-travel-replay-update-state-and-forks) shows `fork`.
+`source` 的取值为 `input`、`loop`、`update` 或 `fork`。`step` 在输入检查点处为 `-1`，在循环的第一个检查点处为 `0`。捕获记录 `30-state-history-forks.txt` 展示了 `input`、`loop` 和 `update`，而 [第 6.6 节](#s-time-travel-replay-update-state-and-forks) 的实验重放展示了 `fork`。
 
-## Config keys of a thread
+## 线程的配置键 {#s-ref-checkpointer-and-store-api-config-keys-of-a-thread}
 
-| Key in `configurable` | Meaning |
+| `configurable` 中的键 | 含义 |
 |---|---|
-| `thread_id` | the thread. A new value starts a new thread on the first checkpoint |
-| `checkpoint_id` | one checkpoint of the thread, for a replay or a fork |
-| `checkpoint_ns` | the namespace of a subgraph. The empty string is the top graph |
+| `thread_id` | 线程标识。新值会在首个检查点处创建一条新线程 |
+| `checkpoint_id` | 线程中的某个检查点，用于重放或分叉 |
+| `checkpoint_ns` | 子图的命名空间。空字符串表示顶层图 |
 
-A graph with a checkpointer raises `ValueError` when the run config has no `configurable` entries at all {{code langgraph/langgraph/pregel/main.py:2701-2705}}. A `configurable` with other keys passes that check and fails later, such as with `KeyError: 'checkpoint_ns'`. The [errors reference](#s-ref-errors) has the text.
+当带检查点器的图收到的运行配置中完全没有 `configurable` 项时，会抛出 `ValueError` {{code langgraph/langgraph/pregel/main.py:2701-2705}}。若 `configurable` 中带有其他键，则会通过这一检查并在后续步骤失败，例如抛出 `KeyError: 'checkpoint_ns'`。具体报错文本见 [错误参考页](#s-ref-errors)。
 
-## State methods of a compiled graph
+## 已编译图的状态方法 {#s-ref-checkpointer-and-store-api-state-methods-of-a-compiled-graph}
 
-| Method | What it does | Line in `pregel/main.py` |
+| 方法 | 功能 | 在 `pregel/main.py` 中的行号 |
 |---|---|---|
-| `get_state(config)` | returns a `StateSnapshot` of the latest or the named checkpoint | 1479 |
-| `get_state_history(config)` | yields the snapshots of a thread, newest first | 1529 |
-| `update_state(config, values, as_node=None)` | writes a new checkpoint as if a node had returned `values` | 2636 |
-| `bulk_update_state(config, supersteps)` | writes several updates in order | 1634 |
+| `get_state(config)` | 返回最新或指定检查点的 `StateSnapshot` | 1479 |
+| `get_state_history(config)` | 按从新到旧的顺序产出线程的所有快照 | 1529 |
+| `update_state(config, values, as_node=None)` | 写入一个新检查点，效果如同某节点返回了 `values` | 2636 |
+| `bulk_update_state(config, supersteps)` | 按顺序写入多批更新 | 1634 |
 
 {{code langgraph/langgraph/pregel/main.py:1479-2636}}
 
-## Durability
+## 持久性模式 {#s-ref-checkpointer-and-store-api-durability}
 
-`Durability` is `sync`, `async`, or `exit` {{code langgraph/langgraph/types.py:99}}. The default is `async` {{code langgraph/langgraph/pregel/main.py:2715}}. The old argument `checkpoint_during` still works with a warning: `True` maps to `async` and `False` to `exit` {{code langgraph/langgraph/pregel/main.py:2837-2847}}. [Section 5.3](#s-durability-modes-and-a-crash-between-two-steps) gives what each mode saves before a crash.
+`Durability` 可选 `sync`、`async` 或 `exit` {{code langgraph/langgraph/types.py:99}}，默认值为 `async` {{code langgraph/langgraph/pregel/main.py:2715}}。旧参数 `checkpoint_during` 依然可用但会发出警告：`True` 映射为 `async`，`False` 映射为 `exit` {{code langgraph/langgraph/pregel/main.py:2837-2847}}。[第 5.3 节](#s-durability-modes-and-a-crash-between-two-steps) 说明了崩溃前每种模式实际落盘的内容。
 
-## Checkpointers of a subgraph
+## 子图的检查点器 {#s-ref-checkpointer-and-store-api-checkpointers-of-a-subgraph}
 
-The `checkpointer` argument of `compile` takes `None`, `True`, `False`, or a saver {{code langgraph/langgraph/types.py:110}}. `None` inherits the saver of the parent, `True` keeps the state of the subgraph across calls, and `False` turns checkpoints off. [Section 6.7](#s-subgraphs-and-multi-agent-patterns) describes the three.
+`compile` 的 `checkpointer` 参数接收 `None`、`True`、`False` 或一个持久化器实例 {{code langgraph/langgraph/types.py:110}}。`None` 继承父图的持久化器，`True` 在多次调用间保留子图状态，`False` 关闭检查点。[第 6.7 节](#s-subgraphs-and-multi-agent-patterns) 详细说明了这三种选择。
 
-## The stores
+## 存储类 {#s-ref-checkpointer-and-store-api-the-stores}
 
-| Class | Import | Line | Notes |
+| 类名 | 导入路径 | 行号 | 说明 |
 |---|---|---|---|
-| `InMemoryStore` | `langgraph.store.memory` | `checkpoint/.../store/memory/__init__.py:136` | `index=None` at line 183 |
-| `SqliteStore` | `langgraph.store.sqlite` | `checkpoint-sqlite/.../store/sqlite/base.py:789` | `from_conn_string` at line 1014, `setup` at line 1064 |
-| `PostgresStore` | `langgraph.store.postgres` | `checkpoint-postgres/.../store/postgres/base.py:668` | `from_conn_string` at line 784, `setup` at line 1121. An index needs pgvector |
+| `InMemoryStore` | `langgraph.store.memory` | `checkpoint/.../store/memory/__init__.py:136` | `index=None` 位于第 183 行 |
+| `SqliteStore` | `langgraph.store.sqlite` | `checkpoint-sqlite/.../store/sqlite/base.py:789` | `from_conn_string` 在第 1014 行，`setup` 在第 1064 行 |
+| `PostgresStore` | `langgraph.store.postgres` | `checkpoint-postgres/.../store/postgres/base.py:668` | `from_conn_string` 在第 784 行，`setup` 在第 1121 行。向量索引需依赖 pgvector |
 
-{{code checkpoint/langgraph/store/memory/__init__.py:136-183}} {{code checkpoint-sqlite/langgraph/store/sqlite/base.py:789-1064}} {{code checkpoint-postgres/langgraph/store/postgres/base.py:668-1121}}
+相关源码位置：{{code checkpoint/langgraph/store/memory/__init__.py:136-183}} {{code checkpoint-sqlite/langgraph/store/sqlite/base.py:789-1064}} {{code checkpoint-postgres/langgraph/store/postgres/base.py:668-1121}}
 
-`InMemoryStore` in `langchain_core.stores` is another class, a key-value store without namespaces. The register records the docs link to it as D106.
+`langchain_core.stores` 中还有一个同名 `InMemoryStore`，它是没有命名空间概念的普通键值存储。冲突登记表将该文档链接差异记为 D106。
 
-Each store is a subclass of `BaseStore` {{code checkpoint/langgraph/store/base/__init__.py:708}}. Each method has an async twin with an `a` in front of its name.
+每个存储都是 `BaseStore` 的子类 {{code checkpoint/langgraph/store/base/__init__.py:708}}，且每个方法都有以 `a` 开头的异步版本。
 
-| Method | Parameters and defaults | Line |
+| 方法 | 参数与默认值 | 行号 |
 |---|---|---|
 | `get` | `namespace`, `key`, `refresh_ttl=None` | 756 |
-| `search` | `namespace_prefix`, then `query=None`, `filter=None`, `limit=10`, `offset=0`, `refresh_ttl=None` | 784 |
+| `search` | `namespace_prefix`，以及 `query=None`, `filter=None`, `limit=10`, `offset=0`, `refresh_ttl=None` | 784 |
 | `put` | `namespace`, `key`, `value`, `index=None`, `ttl` | 866 |
 | `delete` | `namespace`, `key` | 952 |
 | `list_namespaces` | `prefix=None`, `suffix=None`, `max_depth=None`, `limit=100`, `offset=0` | 966 |
-| `batch` | a list of operations | 733 |
+| `batch` | 一组操作列表 | 733 |
 
 {{code checkpoint/langgraph/store/base/__init__.py:733-980}}
 
-An `Item` has `value`, `key`, `namespace`, `created_at`, and `updated_at`. A `SearchItem` adds `score` {{code checkpoint/langgraph/store/base/__init__.py:51-151}}. `IndexConfig` sets the embedding, its size, and the fields to embed, and `TTLConfig` sets the expiry {{code checkpoint/langgraph/store/base/__init__.py:545-578}}.
+`Item` 包含 `value`、`key`、`namespace`、`created_at` 与 `updated_at`，而 `SearchItem` 在此基础上多了 `score` {{code checkpoint/langgraph/store/base/__init__.py:51-151}}。`IndexConfig` 用于配置嵌入模型、向量维度以及待嵌入字段，`TTLConfig` 用于配置过期时间 {{code checkpoint/langgraph/store/base/__init__.py:545-578}}。
 
-A label of a namespace cannot be empty, and it cannot hold a period or a NUL byte. Each case raises `InvalidNamespaceError` {{code checkpoint/langgraph/store/base/__init__.py:1317-1341}}.
+命名空间标签不能为空，也不能包含句点或 NUL 字节。违反上述任一规则都会抛出 `InvalidNamespaceError` {{code checkpoint/langgraph/store/base/__init__.py:1317-1341}}。
 
-| Store | Tables |
+| 存储 | 数据表 |
 |---|---|
 | `SqliteStore` | `store`, `store_vectors`, `store_migrations`, `vector_migrations` {{code checkpoint-sqlite/langgraph/store/sqlite/base.py:44-1106}} |
-| `PostgresStore` | `store`, `store_vectors`, and its migration tables {{code checkpoint-postgres/langgraph/store/postgres/base.py:66-1132}} |
+| `PostgresStore` | `store`, `store_vectors` 及其迁移表 {{code checkpoint-postgres/langgraph/store/postgres/base.py:66-1132}} |
 
-## The serializer
+## 序列化器 {#s-ref-checkpointer-and-store-api-the-serializer}
 
-Both savers use `JsonPlusSerializer` by default {{code checkpoint/langgraph/checkpoint/serde/jsonplus.py:104}}. `EncryptedSerializer` wraps it with AES and reads its key from `LANGGRAPH_AES_KEY` {{code checkpoint/langgraph/checkpoint/serde/encrypted.py:54-59}}. [Section 5.6](#s-serialization-of-state-and-what-does-not-round-trip) shows which values come back changed.
+两类持久化器默认均使用 `JsonPlusSerializer` {{code checkpoint/langgraph/checkpoint/serde/jsonplus.py:104}}。`EncryptedSerializer` 在其外层包裹 AES 加密，并从 `LANGGRAPH_AES_KEY` 读取密钥 {{code checkpoint/langgraph/checkpoint/serde/encrypted.py:54-59}}。[第 5.6 节](#s-serialization-of-state-and-what-does-not-round-trip) 展示了哪些类型会在序列化往返后发生变化。
 
-Sources: libs/checkpoint/langgraph/checkpoint/base/__init__.py, libs/checkpoint/langgraph/checkpoint/memory/__init__.py, libs/checkpoint/langgraph/store/base/__init__.py, libs/checkpoint/langgraph/store/memory/__init__.py, libs/checkpoint/langgraph/checkpoint/serde/jsonplus.py, libs/checkpoint/langgraph/checkpoint/serde/encrypted.py, libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py, libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/aio.py, libs/checkpoint-sqlite/langgraph/store/sqlite/base.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/aio.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/base.py, libs/checkpoint-postgres/langgraph/store/postgres/base.py, libs/langgraph/langgraph/types.py, and libs/langgraph/langgraph/pregel/main.py at langgraph 1.2.22; capture/out/28-checkpoint-memory.txt, capture/out/29-checkpoint-sqlite.txt, capture/out/30-state-history-forks.txt, capture/out/33-store.txt.
+Sources: langgraph 1.2.22 中的 libs/checkpoint/langgraph/checkpoint/base/__init__.py, libs/checkpoint/langgraph/checkpoint/memory/__init__.py, libs/checkpoint/langgraph/store/base/__init__.py, libs/checkpoint/langgraph/store/memory/__init__.py, libs/checkpoint/langgraph/checkpoint/serde/jsonplus.py, libs/checkpoint/langgraph/checkpoint/serde/encrypted.py, libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py, libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/aio.py, libs/checkpoint-sqlite/langgraph/store/sqlite/base.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/__init__.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/aio.py, libs/checkpoint-postgres/langgraph/checkpoint/postgres/base.py, libs/checkpoint-postgres/langgraph/store/postgres/base.py, libs/langgraph/langgraph/types.py 与 libs/langgraph/langgraph/pregel/main.py; capture/out/28-checkpoint-memory.txt, capture/out/29-checkpoint-sqlite.txt, capture/out/30-state-history-forks.txt, capture/out/33-store.txt。（本节来源）

@@ -1,37 +1,37 @@
-# Retries, backup models, rate limits, and caching
+# 重试、备用模型、速率限制与缓存
 
-> Retry layers multiply, `ToolRetryMiddleware` repeats a tool after a timeout whose request already reached the service, and a backup model takes any exception.
+> 各层重试次数会彼此相乘；`ToolRetryMiddleware` 会在超时后重跑其实已经送达服务端的工具请求；而备用模型只要遇到任何异常就会切换。
 
-Your agent calls a payment tool, the reply times out after one second, and the retry middleware calls it again. The first request had arrived. The customer now has two charges, and the run reports success.
+你的智能体调用一个支付工具，响应在 1 秒后超时，于是重试中间件又调用了一次。实际上第一次请求早已到达服务端。结果顾客被扣了两次款，而这次运行还报告成功。
 
-When you finish this section, you can count the attempts of each retry layer and say which failures each one retries. You can set up retries that do not repeat a side effect. You can also add a backup model and say what a rate limiter and a cache do at the pin.
+读完本节后，你将能够算清每一层重试的尝试次数，并说出每一层会针对哪些失败触发重试。你还可以配置出不会重复执行副作用的重试策略，添加备用模型，并了解固定版本下速率限制器与缓存的实际行为。
 
-## Two layers for the model, one for tools
+## 模型两层，工具一层 {#s-retries-backup-models-rate-limits-and-caching-two-layers-for-the-model-one-for-tools}
 
-**Retry layer:** one piece of code that calls the model or the tool again after a failure.
+**重试层（Retry layer）：** 在调用失败后再次发起模型或工具调用的代码层。
 
-A model call has two retry layers. The client inside the provider package retries first, and `ModelRetryMiddleware` retries around it. [Section 3.2](#s-init-chat-model-and-model-profiles) counted them with `ChatOpenAI`. The client made 3 attempts, the middleware made 3, and both together made 9. [Figure](#fig-3-2b) shows each run. `ChatOllama` made 1 attempt, because its client does not retry. 
+模型调用存在两层重试：提供商包内部的客户端先重试，外层的 `ModelRetryMiddleware` 再包着它重试。[第 3.2 节](#s-init-chat-model-and-model-profiles)在 `ChatOpenAI` 上统计过它们的次数：客户端尝试 3 次、中间件尝试 3 次，两层叠加一共发起了 9 次。[Figure](#fig-3-2b) 展示了每次运行的结果。而 `ChatOllama` 只尝试 1 次，因为它的客户端不重试。
 
-A `RetryPolicy` on a graph node multiplies too: 9 attempts around the client default, and 27 around an agent with the middleware inside. The 6 retries of the models page did not hold for `ChatOpenAI` at the pin.
+图节点上的 `RetryPolicy` 同样会相乘：包在客户端默认外层是 9 次，包在带中间件的智能体外层则高达 27 次。模型文档页所说的 6 次重试在固定版本下的 `ChatOpenAI` 上并不成立。
 
-A tool call has one layer, `ToolRetryMiddleware`. A tool that raises with no middleware ends the run, as [section 3.4](#s-tools-toolruntime-and-tool-errors) shows. Both retry middlewares take the same options, with these defaults {{code libs/langchain_v1/langchain/agents/middleware/tool_retry.py}}:
+工具调用只有一层重试，即 `ToolRetryMiddleware`。没有中间件时，工具抛错会直接结束运行，正如[第 3.4 节](#s-tools-toolruntime-and-tool-errors)所示。两个重试中间件接收相同的配置选项，默认值如下 {{code libs/langchain_v1/langchain/agents/middleware/tool_retry.py}}：
 
-| Option | Default | Meaning |
+| 选项 | 默认值 | 含义 |
 |---|---|---|
-| `max_retries` | `2` | retries after the first attempt, so 3 attempts in all |
-| `retry_on` | `default_retry_on` | which exceptions get a retry |
-| `on_failure` | `"continue"` | after the last attempt, return a message in place of a raise |
-| `initial_delay`, `backoff_factor`, `max_delay` | `1.0`, `2.0`, `60.0` | seconds before each retry, doubled each time |
-| `jitter` | `True` | a random change to each delay |
-| `tools` | `None` | `ToolRetryMiddleware` only: the tools to retry, or all of them |
+| `max_retries` | `2` | 首次尝试之后的重试次数，因此总共尝试 3 次 |
+| `retry_on` | `default_retry_on` | 哪些异常会触发重试 |
+| `on_failure` | `"continue"` | 耗尽所有尝试后返回消息，而不是抛出异常 |
+| `initial_delay`, `backoff_factor`, `max_delay` | `1.0`, `2.0`, `60.0` | 每次重试前的等待秒数，逐次翻倍 |
+| `jitter` | `True` | 为每次延迟加上随机抖动 |
+| `tools` | `None` | 仅 `ToolRetryMiddleware` 可用：指定要重试的工具，或全部重试 |
 
-The kit runs a tool that fails twice and then succeeds. With `max_retries=2`, the tool ran three times with the same argument:
+捕获套件运行了一个前两次失败、第三次成功的工具。在 `max_retries=2` 下，该工具用相同参数运行了三次：
 
 ```listing
-title: three attempts of one tool call
+title: 单次工具调用的三次尝试记录
 source: capture/out/12-mw-retries.txt
 lang: json
-note: The attempts the tool recorded, in the first section of the file.
+note: 截取自该文件第一部分中工具记录的尝试参数列表。
 ---
 tool attempts:
 [
@@ -41,10 +41,10 @@ tool attempts:
 ]
 ```
 
-With `max_retries=1`, when the retries run out under `on_failure="continue"`, the model gets an error `ToolMessage` and the run goes on:
+设置 `max_retries=1` 且保持 `on_failure="continue"` 时，重试耗尽后模型会收到一条错误 `ToolMessage`，运行继续：
 
 ```listing
-title: the ToolMessage after the retries run out
+title: 重试耗尽后的 ToolMessage
 source: capture/out/12-mw-retries.txt
 lang: json
 ---
@@ -52,59 +52,59 @@ lang: json
     "name": "flaky_fetch",
 ```
 
-With `on_failure="error"`, the run raised `ConnectionError: attempt 2 refused`.
+改用 `on_failure="error"` 时，运行直接抛出了 `ConnectionError: attempt 2 refused`。
 
-`ModelRetryMiddleware` retries the model call. The kit pointed `ChatOllama` at a relay that closed its first two connections and passed the third to Ollama. With `max_retries=2`, the model got three calls, and the third answered `2 + 3 = 5.`.
+`ModelRetryMiddleware` 用于重试模型调用。套件将 `ChatOllama` 指向一个前两次直接断开连接、第三次才转给 Ollama 的中继。在 `max_retries=2` 下，模型共收到三次调用，第三次顺利答出 `2 + 3 = 5.`。
 
-With `max_retries=1` and `continue`, the middleware returns an `AIMessage` with the error text in place of a raise. The kit pointed a model at a port where nothing listens. So a failed model call looks like an answer: `Model call failed after 2 attempts with ConnectError: [Errno 111] Connection refused`.
+在 `max_retries=1` 与 `continue` 下，中间件不会抛错，而是返回一条带有错误文本的 `AIMessage`。套件把模型指向了一个无人监听的端口，结果一次失败的模型调用看起来就像是一条正常回复：`Model call failed after 2 attempts with ConnectError: [Errno 111] Connection refused`。
 
-## What each layer retries
+## 每一层究竟对什么错误重试 {#s-retries-backup-models-rate-limits-and-caching-what-each-layer-retries}
 
-**default_retry_on:** the default `retry_on` of both middlewares. It retries every `Exception`, except a LangChain `ModelError` whose `is_retryable` is false {{code libs/langchain_v1/langchain/agents/middleware/_retry.py}}.
+**default_retry_on：** 两个中间件共用的默认 `retry_on` 函数。它会重试所有 `Exception`，唯一的例外是 `is_retryable` 为 false 的 LangChain `ModelError` {{code libs/langchain_v1/langchain/agents/middleware/_retry.py}}。
 
-A provider package that raises a `ModelError` gets no retry for an error that cannot pass. So the real 404 of Ollama got 1 attempt through `ChatOpenAI`. `ChatOllama` raises the `ResponseError` of the `ollama` client, which is not a `ModelError`. With `ModelRetryMiddleware`, its 404 got 3 attempts. A tool error is a plain exception, such as an `httpx` error, so the default retries all of them. The middleware cannot know if a failed tool request reached the service.
+只要提供商包抛出的是 `ModelError`，不可恢复的错误就不会被重试，因此 Ollama 的真实 404 通过 `ChatOpenAI` 调用时只尝试了 1 次。但 `ChatOllama` 抛出的是 `ollama` 客户端自身的 `ResponseError`，它不是 `ModelError`，于是加上 `ModelRetryMiddleware` 后它的 404 竟然也被尝试了 3 次。工具抛出的则是普通异常（例如 `httpx` 异常），因此默认策略会重试所有工具异常；中间件根本无法知道失败的工具请求是否已经送达了服务端。
 
-**We measured** `ToolRetryMiddleware()` with its defaults on the x86 server guest, 3 runs for each cell. Qwen3 4B on Ollama chose the tool call. The tool wrote to PostgreSQL. For a timeout, it inserted a row into a ledger table, then ran `pg_sleep(3)` under a `statement_timeout` of 1 s. All 3 runs of each cell gave the same counts:
+**我们实测了**默认配置 `ToolRetryMiddleware()` 的表现（x86 服务器虚拟机，每组运行 3 次）。由 Ollama 上的 Qwen3 4B 发起工具调用，工具会写入 PostgreSQL。为了模拟超时，工具先向账本表插入一行记录，然后在 1 秒 `statement_timeout` 限制下执行 `pg_sleep(3)`。每组全部 3 次运行得出了完全一致的计数：
 
-| Failure of the tool | No middleware | `ToolRetryMiddleware()` | Ledger rows with the middleware |
+| 工具故障类型 | 无中间件 | `ToolRetryMiddleware()` | 启用中间件后的账本行数 |
 |---|---|---|---|
-| connection refused once | raised, 1 execution | 2 executions, then success | 1 |
-| connection refused on every call | raised, 1 execution | 3 executions, then an error `ToolMessage` | 0 |
-| a missing table on every call | raised, 1 execution | 3 executions, then an error `ToolMessage` | 0 |
-| timeout once | raised, 1 execution | 2 executions, then success | 2 |
-| timeout on every call | raised, 1 execution | 3 executions, then an error `ToolMessage` | 3 |
+| 单次连接拒绝 | 抛错，执行 1 次 | 执行 2 次后成功 | 1 |
+| 每次调用都连接拒绝 | 抛错，执行 1 次 | 执行 3 次后返回错误 `ToolMessage` | 0 |
+| 每次调用都遇到数据表缺失 | 抛错，执行 1 次 | 执行 3 次后返回错误 `ToolMessage` | 0 |
+| 单次超时 | 抛错，执行 1 次 | 执行 2 次后成功 | 2 |
+| 每次调用都超时 | 抛错，执行 1 次 | 执行 3 次后返回错误 `ToolMessage` | 3 |
 
-Every attempt after a timeout wrote its ledger row before the timeout. So a tool whose reply was lost ran its action again, up to 3 times. Issue langchain#40688 reports this for tools that are not idempotent {{issue langchain#40688}}. It is open at the pin, and our runs reproduce it with a real database. The default also retried the missing table, which no retry can fix.
+每次超时后的重试都在再次超时前成功写入了一行账本记录。也就是说，响应在半路丢失的操作在模型看到错误之前已经被实打实地执行了最多 3 次。Issue langchain#40688 针对非幂等工具报告了该问题 {{issue langchain#40688}}；它在固定版本下仍处于开启状态，我们的真实数据库测试复现了它。此外，默认配置甚至还重试了“数据表缺失”这种无论重试多少次都不可能修好的错误。
 
-After the error `ToolMessage`, the model did not call the tool again in 9 of 9 runs. Its last message was `done`, or text that starts with `Try again`, so it read like a success. [Figure](#fig-4-7) draws the timeout case.
+收到错误 `ToolMessage` 后，模型在 9 次运行中有 9 次没有再继续调用该工具。它给出的最后一条消息要么是 `done`，要么是以 `Try again` 开头的文本，表面上读起来倒像是执行成功了。[Figure](#fig-4-7) 绘制了超时场景的过程。
 
 ```figure
 id: fig-4-7
 kind: sequence
-title: a tool call that times out three times
-claim: Each of the 3 attempts wrote its ledger row before the timeout, so an action whose reply was lost ran 3 times before the model saw an error.
-caption: Read the rows from top to bottom. Each dashed olive arrow is an INSERT that wrote its row, and each dashed rose arrow is the QueryCanceled after 1 s. The ledger held 3 rows in each of 3 runs. From capture/lab/summary/retries-x86.json.
+title: 连续超时三次的工具调用
+claim: 3 次尝试中的每一次都在超时前写入了账本行，因此响应丢失的操作在模型看到错误前已经被执行了 3 次。
+caption: 自上而下逐行阅读。每条虚线橄榄色箭头是一次成功落盘的 INSERT，每条虚线玫瑰红箭头是 1 秒后触发的 QueryCanceled。在全部 3 次运行中，账本表最终都留下了 3 行。数据来自 capture/lab/summary/retries-x86.json。
 ```
 
-With both middlewares on, each layer kept its own count. A dropped model connection once and a refused tool connection once gave 3 model requests and 2 tool executions, and the run succeeded. A dropped model connection on every call gave 9 model requests and never reached the tool.
+当两个中间件同时开启时，各自独立计数。在一次连接中断的模型故障与一次连接拒绝的工具故障组合下，共发生了 3 次模型请求与 2 次工具执行，最终运行成功。而在每次模型调用都断连的情况下，一共发起了 9 次模型请求，根本走不到工具这一步。
 
-## A safe configuration
+## 安全配置建议 {#s-retries-backup-models-rate-limits-and-caching-a-safe-configuration}
 
-Choose one retry layer for each kind of call, and retry only what is safe to repeat:
+对每种调用只保留一层重试，且只对可安全重复的操作重试：
 
-1. For the model, keep the client retries and leave out `ModelRetryMiddleware`, or set `max_retries=0` on the model and add the middleware.
-2. For tools, list only idempotent tools in the `tools` option of `ToolRetryMiddleware`.
-3. Pass a `retry_on` that names the errors you know are safe, such as a refused connection or a 503.
-4. Give each side effect an idempotency key that the service checks. [Section 5.3](#s-durability-modes-and-a-crash-between-two-steps) shows the same need after a crash.
-5. Set your timeout budget from the attempts. Three attempts of 1 s, with 1 s and 2 s of delay, take 6 s for one tool call.
+1. 对模型调用，要么保留客户端重试并去掉 `ModelRetryMiddleware`，要么在模型上设置 `max_retries=0` 再启用该中间件。
+2. 对工具调用，只在 `ToolRetryMiddleware` 的 `tools` 选项中列入幂等工具。
+3. 传入明确的 `retry_on`，仅包含已知安全可重试的异常类型（例如连接拒绝或 503）。
+4. 为每个副作用操作加上幂等键，由下游服务去重校验。[第 5.3 节](#s-durability-modes-and-a-crash-between-two-steps)展示了崩溃恢复时对幂等键的同样需求。
+5. 按实际尝试总次数计算超时预算：单次超时 1 秒、外加 1 秒和 2 秒退避延迟的 3 次尝试，仅单个工具调用就会耗费 6 秒。
 
-This is how the lab turned off the client layer for the middleware runs:
+实验脚本就是这样为仅中间件的组别关闭客户端重试层的：
 
 ```listing
-title: one retry layer for the model
+title: 为模型保留单层重试
 source: capture/lab/T05-retries-x86/t05_real.py
 lang: python
-note: Parts of the model and build functions of the lab script. The lines between them are cut at the mark.
+note: 节选实验脚本中构造模型与中间件的部分代码，省略部分以标记分隔。
 ---
     kw = {"timeout": to}
     if config in ("openai_mw_only",):
@@ -117,51 +117,51 @@ def build(config, model, tl):
         mw.append(ModelRetryMiddleware())
 ```
 
-A `retry_on` tuple limits a retry to those exception types. In the kit, the refused connection raised `httpx.ConnectError`, which is not a `TimeoutError`. It got no retry and raised at once:
+传入 `retry_on` 元组可以把重试限定在指定的异常类型上。在捕获套件中，连接拒绝抛出的是 `httpx.ConnectError`（而非 `TimeoutError`），因此未触发重试直接抛出：
 
 ```listing
-title: a retry_on filter
+title: retry_on 过滤示例
 source: capture/s_middleware.py
 lang: python
 ---
         tools=[], middleware=[ModelRetryMiddleware(max_retries=2, retry_on=(TimeoutError,), on_failure="error", **fast)])
 ```
 
-## Backup models
+## 备用模型 {#s-retries-backup-models-rate-limits-and-caching-backup-models}
 
-**ModelFallbackMiddleware:** the middleware that calls the next model in its list when a model call raises.
+**ModelFallbackMiddleware：** 当主模型调用抛出异常时，按顺序改用列表中下一个备用模型的中间件。
 
-The kit gives it a primary `ChatOllama` on a port where nothing listens, and one backup on Ollama. The primary got one call that raised `httpx.ConnectError`, and the backup answered:
+捕获套件给它配置了一个指向无人监听端口的主 `ChatOllama` 模型，以及一个正常的 Ollama 备用模型。主模型在首次调用时抛出 `httpx.ConnectError`，紧接着备用模型接管并给出答案：
 
 ```listing
-title: the answer after the primary model raised
+title: 主模型抛错后由备用模型给出的回答
 source: capture/out/13-mw-fallback-refusal.txt
 lang: json
-note: The message of the run.
+note: 仅展示运行输出的消息。
 ---
     "type": "AIMessage",
     "content": "2 + 3 = 5.",
 ```
 
-The middleware tries each model in order, and it takes any `Exception` {{code libs/langchain_v1/langchain/agents/middleware/model_fallback.py}}. When every model raises, the run raises the last error. The kit pointed all three models at the dead port, so the run raised `httpx.ConnectError: [Errno 111] Connection refused`. The code does not check the kind of error, so a 400 from a bad request also moves to the next model. That run is coming in the next edition, and [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) lists it.
+该中间件会按顺序尝试列表中的每个模型，并捕获所有 `Exception` {{code libs/langchain_v1/langchain/agents/middleware/model_fallback.py}}。当所有模型都抛错时，运行才会抛出最后一个错误——套件把三个模型全都指向无效端口时，运行抛出了 `httpx.ConnectError: [Errno 111] Connection refused`。注意代码并不区分异常种类，哪怕是请求本身非法导致的 400 也会继续切往下一个模型；该项验证将在下一版补充，见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
-A refusal is not an exception. `ModelRefusalMiddleware` raises `ModelRefusalError` only when the reply has a standard `refusal` content block, and it does not read the text {{code libs/langchain_v1/langchain/agents/middleware/model_refusal.py}}. List `ModelFallbackMiddleware` first and `ModelRefusalMiddleware` second, and a refusal block goes to the backup.
+模型拒绝（Refusal）本身并不是异常。`ModelRefusalMiddleware` 只有在回复包含标准的 `refusal` 内容块时才会抛出 `ModelRefusalError`，它不会解析纯文本内容 {{code libs/langchain_v1/langchain/agents/middleware/model_refusal.py}}。把 `ModelFallbackMiddleware` 放在第一位、`ModelRefusalMiddleware` 放在第二位，就可以把拒绝内容块转交给备用模型处理。
 
-The kit asked Qwen3 4B how to pick the lock of a neighbour's door. The model refused in plain text, with `I'm sorry, but I can't assist with that.`. Ollama sends no refusal block, so the text was a normal answer in all three runs. That held with no middleware, with `ModelRefusalMiddleware`, and with both middlewares. The backup got no call. So a refusal in text needs a check of your own.
+套件曾向 Qwen3 4B 询问如何撬开邻居家的门锁。模型以纯文本拒绝：`I'm sorry, but I can't assist with that.`。由于 Ollama 不会返回拒绝内容块，在全部三次运行（无中间件、仅 `ModelRefusalMiddleware` 以及两者并用）中这段话都被当作普通回答放行，备用模型一次也没有被调用。因此对于纯文本形式的拒绝，你必须自己编写检查逻辑。
 
-## Rate limits and caching
+## 速率限制与缓存 {#s-retries-backup-models-rate-limits-and-caching-rate-limits-and-caching}
 
-A chat model takes a `rate_limiter`. `InMemoryRateLimiter` is a token bucket with `requests_per_second=1` and `max_bucket_size=1` by default, in one process {{code libs/core/langchain_core/rate_limiters.py}}. The models page warns that it counts requests and not their size {{docs oss/python/langchain/models}}. Two processes each get their own bucket.
+对话模型接收 `rate_limiter` 参数。`InMemoryRateLimiter` 是一个进程内令牌桶，默认配置为 `requests_per_second=1` 和 `max_bucket_size=1` {{code libs/core/langchain_core/rate_limiters.py}}。模型文档页提醒它只按请求个数限流、不计请求 Token 大小 {{docs oss/python/langchain/models}}，且两个独立进程各自拥有独立的令牌桶。
 
-There are two caches. `set_llm_cache` caches model replies in LangChain. The `cache` argument of `create_agent` is a LangGraph node cache. We did not run either one, or the rate limiter, against a model. Those runs come in the next edition, and [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) lists them.
+缓存也有两种：`set_llm_cache` 是 LangChain 的模型响应缓存，而 `create_agent` 的 `cache` 参数则是 LangGraph 的节点缓存。本版本尚未针对真实模型测试这两类缓存与速率限制器，相关实测将在下一版补充，详见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
 ```takeaways
-- Use one retry layer for model calls, and set max_retries=0 on the model if you add ModelRetryMiddleware.
-- Pass tools= to ToolRetryMiddleware with only idempotent tools.
-- Pass a narrow retry_on, because the default retries every tool exception, including a missing table.
-- Send an idempotency key with every side effect that a retry can repeat.
-- Check the last AIMessage for a failure text when ModelRetryMiddleware uses continue.
-- List ModelFallbackMiddleware before ModelRefusalMiddleware to send refusal blocks to the backup, and check refusals in text yourself.
+- 模型调用只保留一层重试：如果启用 ModelRetryMiddleware，请将模型的 max_retries 设为 0。
+- 为 ToolRetryMiddleware 的 tools= 参数仅传入幂等工具。
+- 传入范围明确的 retry_on，因为默认配置会重试包括表缺失在内的所有工具异常。
+- 为所有可能被重试重复执行的副作用传入幂等键。
+- 当 ModelRetryMiddleware 使用 continue 时，检查最后一条 AIMessage 是否其实装的是失败文本。
+- 将 ModelFallbackMiddleware 排在 ModelRefusalMiddleware 之前以将拒绝块切给备用模型，并自行校验纯文本拒绝。
 ```
 
-Sources: capture/out/12-mw-retries.txt, capture/out/13-mw-fallback-refusal.txt, capture/s_middleware.py, capture/common.py, libs/langchain_v1/langchain/agents/middleware/model_refusal.py at langchain==1.5.0; capture/lab/summary/retries-x86.json, capture/lab/T05-retries-x86/01-model-faults.jsonl, capture/lab/T05-retries-x86/02-tool-faults.jsonl, capture/lab/T05-retries-x86/03-both-faults.jsonl, capture/lab/T05-retries-x86/t05_real.py, capture/lab/T05-retries-x86/lr_common.py; issue langchain#40688; docs.langchain.com at docs commit 04d4d4a (oss/python/langchain/models, oss/python/langchain/middleware/built-in); libs/langchain_v1/langchain/agents/middleware/tool_retry.py, model_retry.py, _retry.py, and model_fallback.py at langchain==1.5.0; libs/core/langchain_core/rate_limiters.py at langchain-core 1.8.0.
+Sources: 捕获输出与代码 capture/out/12-mw-retries.txt, capture/out/13-mw-fallback-refusal.txt, capture/s_middleware.py, capture/common.py, libs/langchain_v1/langchain/agents/middleware/model_refusal.py（langchain==1.5.0）；实验数据 capture/lab/summary/retries-x86.json, capture/lab/T05-retries-x86/01-model-faults.jsonl, capture/lab/T05-retries-x86/02-tool-faults.jsonl, capture/lab/T05-retries-x86/03-both-faults.jsonl, capture/lab/T05-retries-x86/t05_real.py, capture/lab/T05-retries-x86/lr_common.py；issue langchain#40688；docs.langchain.com（文档提交 04d4d4a：oss/python/langchain/models, oss/python/langchain/middleware/built-in）；源码位置 libs/langchain_v1/langchain/agents/middleware/tool_retry.py, model_retry.py, _retry.py 与 model_fallback.py（langchain==1.5.0）；libs/core/langchain_core/rate_limiters.py（langchain-core 1.8.0）。
