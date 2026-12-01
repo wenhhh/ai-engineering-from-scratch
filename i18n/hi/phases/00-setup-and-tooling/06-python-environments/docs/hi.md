@@ -1,46 +1,46 @@
-# पायथन वातावरण
+# पायथन 环境(पायथन वातावरण)
 
-> आश्रय नरक वास्तविक है. आभासी वातावरण इलाज है.
+> 依赖地狱 (निर्भरता नरक) 确实存在──虚拟环境 (虚拟环境) 虚拟环境 (虚拟环境) 就是解药──
 
 **Type:** Build
 **Languages:** Shell
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
--  का उपयोग करके अलग आभासी वातावरण बनाएँ`uv`,`venv`या `conda`
-- एक लिखें `pyproject.toml`वैकल्पिक निर्भरता समूहों के साथ और पुनरुत्पादन के लिए लॉकफ़ाइल उत्पन्न करें
-- सामान्य बाधाओं का निदान और समाधानः वैश्विक स्थापना, पाइप/कंड मिश्रण, CUDA संस्करण असंगतता
-- परस्पर निर्भरता वाले परियोजनाओं के लिए प्रति चरण पर्यावरण रणनीति लागू करना
+- उपयोग `uv``venv`या `conda`创建隔离的虚拟环境
+- 编写包含可选依赖组的 `pyproject.toml`,并生成锁文件(लॉकफाइल) को सुनिश्चित करने के लिए可复现性(पुनर्निमाण)
+- 诊断并修复常见问题:全局安装、混用 pip/conda、CUDA  संस्करण असंगत
+- संघर्ष पर निर्भर परियोजनाओं के कार्यान्वयन के लिए चरणबद्ध पर्यावरण रणनीति
 
-## समस्या
+## 问题(प्रश्न)
 
-आप एक सूक्ष्म-ट्यूनिंग परियोजना के लिए PyTorch 2.4 स्थापित करते हैं. अगले सप्ताह, एक अलग परियोजना PyTorch 2.1 की आवश्यकता है क्योंकि इसके CUDA बिल्ड चिपके हुए है. आप वैश्विक स्तर पर अपग्रेड करते हैं, और पहली परियोजना टूट जाती है. आप डाउनग्रेड करते हैं, और दूसरा टूट जाता है.
+आप एक माइक्रो-ट्यूनिंग परियोजना के लिए PyTorch 2.4 स्थापित करते हैं। अगला सप्ताह, एक अन्य परियोजना के लिए, क्योंकि CUDA  निर्माण संस्करण लॉक किया गया है, PyTorch 2.1 की आवश्यकता होती है।
 
-यह निर्भरता नरक है. यह लगातार एआई / एमएल काम में होता है क्योंकिः
+यही कारण है कि यह अक्सर एआई/मशीन लर्निंग (ML) में होता है।
 
-- PyTorch, JAX, और TensorFlow प्रत्येक अपने स्वयं के CUDA बंधन जहाज
-- मॉडल लाइब्रेरी विशिष्ट फ्रेमवर्क संस्करणों को पिन करती हैं
-- वैश्विक`pip install`जो कुछ भी पहले वहाँ था ओवरराइट करता है
-- CUDA 11.8 बिल्ड CUDA 12.x ड्राइवर के साथ काम नहीं करते (और इसके विपरीत)
+- PyTorch、JAX 和 TensorFlow अलग अलग अपने स्वयं के CUDA  बंधन(बंद)
+- 模型库会锁定特定框架版本
+- 全局 `pip install`会覆盖先前安装 की सामग्री
+- CUDA 11.8  निर्माण CUDA 12.x  ड्राइवर असमर्थ उपयोग, उलट
 
-समाधानः प्रत्येक परियोजना को अपने स्वयं के पैकेज के साथ अपना अलग वातावरण मिलता है।
+समाधानः प्रत्येक परियोजना का उपयोग स्वतंत्र रूप से अलग वातावरण, अपने स्वयं के एक सेट है।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
 ```mermaid
 graph TD
-    subgraph without["Without virtual environments"]
-        SP[System Python] --> T24["torch 2.4.0 (CUDA 12.4)\nProject A needs this"]
-        SP --> T21["torch 2.1.0 (CUDA 11.8)\nProject B needs this"]
-        SP --> CONFLICT["CONFLICT: only one\ntorch version can exist"]
+    subgraph without["不使用虚拟环境（Virtual Environment）"]
+        SP[系统 Python] --> T24["torch 2.4.0 (CUDA 12.4)\n项目 A 需要此版本"]
+        SP --> T21["torch 2.1.0 (CUDA 11.8)\n项目 B 需要此版本"]
+        SP --> CONFLICT["冲突：只能存在\n一个 torch 版本"]
     end
 
-    subgraph with["With virtual environments"]
-        PA["Project A (.venv/)"] --> PA1["torch 2.4.0 (CUDA 12.4)"]
+    subgraph with["使用虚拟环境"]
+        PA["项目 A (.venv/)"] --> PA1["torch 2.4.0 (CUDA 12.4)"]
         PA --> PA2["transformers 4.44"]
-        PB["Project B (.venv/)"] --> PB1["torch 2.1.0 (CUDA 11.8)"]
+        PB["项目 B (.venv/)"] --> PB1["torch 2.1.0 (CUDA 11.8)"]
         PB --> PB2["diffusers 0.28"]
     end
 ```
@@ -49,11 +49,11 @@ graph TD
 s0-env-isolation
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### विकल्प 1: uv venv (अनुशंसित)
+### 方案 1:uv venv,推(विकल्प 1: uv venv (अनुशंसित))
 
-`uv`यह सबसे तेज़ पायथन पैकेज मैनेजर है (10-100 गुना पाइप से तेज़) । यह एक उपकरण में वर्चुअल वातावरण, पायथन संस्करण और निर्भरता संकल्प को संभालता है।
+`uv`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -65,13 +65,13 @@ uv venv
 source .venv/bin/activate
 ```
 
-पैकेज स्थापित करेंः
+装包:
 
 ```bash
 uv pip install torch numpy
 ```
 
- के साथ एक परियोजना बनाएं`pyproject.toml`एक कदम मेंः
+एक कदम निर्माण के साथ `pyproject.toml`के परियोजनाएं:
 
 ```bash
 uv init my-ai-project
@@ -79,9 +79,9 @@ cd my-ai-project
 uv add torch numpy matplotlib
 ```
 
-### विकल्प 2: venv (बनाया गया)
+### 方案 2:venv,内置工具(विकल्प 2:venv (बनाया गया)
 
-यदि आप स्थापित नहीं कर सकते `uv`, पायथन जहाजों के साथ `venv`:
+यदि स्थापित नहीं किया जा सकता `uv`, पायथन से स्वयं का उपयोग कर सकते हैं `venv`:
 
 ```bash
 python3 -m venv .venv
@@ -91,15 +91,15 @@ source .venv/bin/activate  # Linux/macOS
 pip install torch numpy
 ```
 
-धीमी गति से `uv`, लेकिन काम करता है हर जगह पायथन स्थापित है.
+यह तुलना `uv`धीमी गति से, लेकिन जब तक आप पायथन स्थापित कर सकते हैं।
 
-### विकल्प 3: कॉंडा (जब आपको इसकी आवश्यकता हो)
+### 方案 3:conda,按需使用(विकल्प 3:conda (जब आपको इसकी आवश्यकता हो)
 
-कॉंडा गैर-पायथन निर्भरताओं जैसे CUDA टूलकिट, cuDNN, और C पुस्तकालयों का प्रबंधन करता है। इसका उपयोग जबः
+Conda को CUDA 工具包、cuDNN 和 C 库等等 को प्रबंधित किया जा सकता है, जो कि Python पर निर्भर नहीं करता हैः
 
-- आप सिस्टम भर में स्थापित किए बिना एक विशिष्ट CUDA टूलकिट संस्करण की जरूरत है
-- आप एक साझा क्लस्टर पर हैं जहां आप सिस्टम पैकेज स्थापित नहीं कर सकते
-- पुस्तकालय की स्थापना निर्देशों में "कंडो का उपयोग करें" कहते हैं
+- 需要特定版本的 CUDA 工具包, लेकिन सिस्टम के दायरे में स्थापित नहीं करना चाहता
+- उपयोग साझा समूह, स्थापित नहीं किया जा सकता
+- 某库的安装说明要求使用公寓
 
 ```bash
 # Install miniconda (not the full Anaconda)
@@ -112,33 +112,33 @@ conda activate myproject
 conda install pytorch torchvision torchaudio pytorch-cuda=12.4 -c pytorch -c nvidia
 ```
 
-एक नियमः यदि आप किसी वातावरण के लिए कॉंडा का उपयोग करते हैं, तो उस वातावरण में सभी पैकेज के लिए कॉंडा का उपयोग करें। मिश्रण `pip install`एक conda env निर्भरता संघर्षों का कारण बनता है जो डिबग करने के लिए दर्दनाक हैं।
+记住一条规则: यदि आप किसी वातावरण का प्रबंधन करते हैं, तो उस वातावरण में सभी वस्तुओं का प्रबंधन करें।`pip install`, निर्भरता संघर्ष को दूर करना मुश्किल होगा।
 
-### इस कोर्स के लिएः चरण-दर-चरण रणनीति
+### 本课程:按阶段管理环境(इस कोर्स के लिएः प्रति चरण रणनीति)
 
-आप पूरे कोर्स के लिए एक वातावरण बना सकते हैं। मत करो। विभिन्न चरणों को अलग (कभी-कभी विरोधाभासी) निर्भरता की आवश्यकता होती है।
+आप पूरे पाठ्यक्रम के लिए एक वातावरण बना सकते हैं, लेकिन ऐसा न करें। विभिन्न चरणों में विभिन्न निर्भरताएं होती हैं, कभी-कभी वे संघर्ष करते हैं।
 
-रणनीति:
+策略如下:
 
-```
+```text
 ai-engineering-from-scratch/
-├── .venv/                    <-- shared lightweight env for phases 0-3
+├── .venv/                    <-- 阶段 0–3 共用的轻量环境
 ├── phases/
 │   ├── 04-neural-networks/
-│   │   └── .venv/            <-- PyTorch env
+│   │   └── .venv/            <-- PyTorch 环境
 │   ├── 05-cnns/
-│   │   └── .venv/            <-- same PyTorch env (symlink or shared)
+│   │   └── .venv/            <-- 同一个 PyTorch 环境（符号链接或共享）
 │   ├── 08-transformers/
-│   │   └── .venv/            <-- might need different transformer versions
+│   │   └── .venv/            <-- 可能需要不同的 Transformer 版本
 │   └── 11-llm-apis/
-│       └── .venv/            <-- API SDKs, no torch needed
+│       └── .venv/            <-- API SDK，无需 torch
 ```
 
-`code/env_setup.sh`इस कोर्स के लिए आधार वातावरण बनाता है।
+`code/env_setup.sh`मध्यपाठिकालय इस पाठ्यक्रम के आधारभूत वातावरण का निर्माण करेगा।
 
-## pyproject.toml मूल बातें
+## pyproject.toml 基础(pyproject.toml मूल बातें)
 
-प्रत्येक पायथन परियोजना में एक होना चाहिए`pyproject.toml`. . यह प्रतिस्थापन करता है`setup.py`,`setup.cfg`और `requirements.txt`एक फ़ाइल में।
+प्रत्येक पायथन परियोजनाओं में एक होना चाहिए`pyproject.toml`, एक फ़ाइल के साथ प्रतिस्थापित `setup.py``setup.cfg`和 `requirements.txt`
 
 ```toml
 [project]
@@ -165,9 +165,9 @@ uv pip install -e ".[llm]"     # base + LLM SDKs
 uv pip install -e ".[torch,llm]" # everything
 ```
 
-## तालाबंदी
+## 锁文件(लॉकफ़ाइल)
 
-एक लॉकफ़ाइल प्रत्येक निर्भरता (संक्रमणशील सहित) को सटीक संस्करणों में चिपकाती है। यह पुनरुत्पादनशीलता की गारंटी देता हैः जो कोई भी लॉकफ़ाइल से इंस्टॉल करता है, उसे बिल्कुल समान पैकेज प्राप्त होते हैं।
+锁文件将每一个依赖 (transitive dependence) 锁定到确切版本,以保证可复现性: किसी भी व्यक्ति द्वारा लॉक फ़ाइल स्थापित, सभी को पूरी तरह से एक ही पैकेज प्राप्त होगा।
 
 ```bash
 # uv generates uv.lock automatically when using uv add
@@ -178,11 +178,11 @@ uv pip compile pyproject.toml -o requirements.lock
 uv pip install -r requirements.lock
 ```
 
-जब कोई रेपो क्लोन करता है, वे लॉक फ़ाइल से स्थापित करते हैं और समान संस्करण प्राप्त करते हैं।
+लॉक फाइल को जमा कर दिया जाएगा। अन्य लोग इसे जमा कर देंगे।
 
-## आम गलतियाँ
+## 常见错误(आम गलतियाँ)
 
-### 1. वैश्विक स्तर पर स्थापित करना
+### 1. 全局安装 (विश्व स्तर पर स्थापित)
 
 ```bash
 pip install torch  # BAD: installs to system Python
@@ -191,14 +191,14 @@ source .venv/bin/activate
 pip install torch  # GOOD: installs to virtual environment
 ```
 
-अपने पैकेज को कहां ले जाएं, जाँचेंः
+检查包安装到了哪里:
 
 ```bash
 which python       # should show .venv/bin/python, not /usr/bin/python
 which pip           # should show .venv/bin/pip
 ```
 
-### 2. पिप और कॉंडा मिश्रण
+### 2. 混用 पाइप 和 conda(मिश्रण पाइप और conda)
 
 ```bash
 conda create -n myenv python=3.12
@@ -208,9 +208,9 @@ pip install some-other-package   # BAD: can break conda's dependency tracking
 conda install some-other-package # GOOD: let conda manage everything
 ```
 
-यदि आपको कॉंडा के अंदर पिप का उपयोग करना है (कुछ पैकेज केवल पिप-केवल हैं), तो पहले सभी कॉंडा पैकेज स्थापित करें, फिर पिप पैकेज आखिरी हैं।
+यदि कॉन्डा में पाइप का उपयोग करना आवश्यक हो तो कुछ पैक केवल पाइप के माध्यम से ही स्थापित हो सकते हैं, पहले सभी कॉन्डा 包 को स्थापित करें, अंतिम पुनः स्थापित करें पाइप 包 ⋅
 
-### 3. सक्रिय करना भूलना
+### 3. 忘记激活环境(सक्रिय करना भूलना)
 
 ```bash
 python train.py           # uses system Python, missing packages
@@ -218,21 +218,21 @@ source .venv/bin/activate
 python train.py           # uses project Python, packages found
 ```
 
-आपके shell prompt में पर्यावरण का नाम दिखाना चाहिए:
+shell 提示符应显示环境名称:
 
-```
+```text
 (.venv) $ python train.py
 ```
 
-### 4. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+### 4. 将 .venv 提交到 git(Committing .venv to git)
 
 ```bash
 echo ".venv/" >> .gitignore
 ```
 
-वर्चुअल वातावरण 200MB-2GB है. वे स्थानीय हैं, मशीनों के बीच पोर्टेबल नहीं. प्रतिबद्धता.`pyproject.toml`और इसके बजाय ताला फ़ाइल.
+虚拟环境大小通常为200MB2GB──它们只适用于本机,不能直接移植到其他机器──应改为提交`pyproject.toml`और लॉक फाइलों
 
-### 5. CUDA संस्करण असंगत
+### 5. CUDA  संस्करण不匹配(CUDA संस्करण असंगत)
 
 ```bash
 nvidia-smi                # shows driver CUDA version (e.g., 12.4)
@@ -242,29 +242,39 @@ python -c "import torch; print(torch.version.cuda)"  # shows PyTorch CUDA versio
 # PyTorch CUDA version must be <= driver CUDA version.
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-अपने पाठ्यक्रम वातावरण बनाने के लिए सेटअप स्क्रिप्ट चलाएंः
+运行配置脚本,创建课程环境:
 
 ```bash
 bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh
 ```
 
-यह एक बना देता है`.venv`कोर निर्भरता स्थापित और सत्यापित के साथ रेपो रूट पर।
+यह भंडारण में रैंक सूची में बनाया जाएगा ।`.venv`,并安装、验证核心依赖──
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. दौड़ें`env_setup.sh`और सभी चेक पास की जांच करें
-2. एक दूसरा आभासी वातावरण बनाएं, इसमें numpy का एक अलग संस्करण स्थापित करें, और पुष्टि करें कि दोनों वातावरण अलग हैं
-3. एक लिखें `pyproject.toml`एक परियोजना के लिए जो PyTorch और मानव SDK दोनों की आवश्यकता है
-4. जानबूझकर एक पैकेज को वैश्विक रूप से स्थापित करें (विनव को सक्रिय किए बिना), नोट करें कि यह कहां जाता है, फिर इसे अनइंस्टॉल करें
+1. 运行 `env_setup.sh`, सभी जांच की पुष्टि
+2. दूसरा आभासी वातावरण बनाना, जिसमें विभिन्न संस्करणों की स्थापना की जाए, दो वातावरणों को एक दूसरे से अलग करना
+3. एक साथ PyTorch और मानव SDK के लिए परियोजनाओं को लिखने की आवश्यकता है ।`pyproject.toml`
+4. इसलिए, एक बैग को स्थापित करने के लिए, इसे स्थापित करने के लिए, और फिर इसे उतारने के लिए।
 
-## प्रमुख शर्तें
+### 提示(सूझाव)
 
-| Term | What people say | What it actually means |
+**练习 1。**भंडारणमूल सूची से运行 `bash phases/00-setup-and-tooling/06-python-environments/code/env_setup.sh`◊ प्रत्येक चरण में आउटपुट पढ़ें; यदि कोई जांच विफल हो जाती है, तो उस पर सुधार करें और पूरी जांच के बाद पुनः कार्यवाही करें।
+
+**练习 2。**नए दस्तावेजों में उपयोग`uv venv`创建第二环境,激活它,并指定版本号安装较旧版本的 numpy(例如 `numpy==1.26.4`)― दो वातावरणों में अलग-अलग परिचालन`python -c "import numpy; print(numpy.__version__)"`; आउटपुट दो संस्करणों को अलग होना चाहिए।
+
+**练习 3。**इस परियोजना के लिए एक उदाहरण है।`dependencies`नीचे सूचीबद्ध`torch`和 `anthropic`在新环境中运行 `uv pip install -e .`या `uv sync`; जब दो पैकेज में कोई त्रुटि नहीं होती है, तो फाइल सही रूप से तैनात होती है।
+
+**练习 4。**退出所有虚拟环境,运行 `pip install --user <small package>`, फिर निष्पादित `pip show <package>``Location`एक पंक्ति `pip uninstall <package>` इसे उतारना, फिर से एक बार चलाना `pip show`确认已被移除──
+
+## 关键术语(की शर्तें)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Virtual environment | "A venv" | An isolated directory containing a Python interpreter and packages, separate from the system Python |
-| Lockfile | "Pinned dependencies" | A file listing every package and its exact version, guaranteeing identical installs across machines |
-| pyproject.toml | "The new setup.py" | The standard Python project configuration file, replacing setup.py/setup.cfg/requirements.txt |
-| Transitive dependency | "A dependency of a dependency" | Package B depends on C; if you install A which depends on B, C is a transitive dependency of A |
-| CUDA mismatch | "My GPU isn't working" | PyTorch was compiled for a different CUDA version than what your GPU driver supports |
+| 虚拟环境（Virtual Environment） | “一个 venv” | 包含 Python 解释器和包的隔离目录，独立于系统 Python |
+| 锁文件（Lockfile） | “锁定的依赖” | 列出所有包及其确切版本的文件，保证不同机器安装结果一致 |
+| pyproject.toml | “新版 setup.py” | 标准 Python 项目配置文件，替代 setup.py/setup.cfg/requirements.txt |
+| 传递依赖（Transitive Dependency） | “依赖的依赖” | 包 B 依赖 C；如果安装的 A 依赖 B，那么 C 就是 A 的传递依赖 |
+| CUDA 版本不匹配（CUDA Mismatch） | “我的 GPU 不工作了” | 编译 PyTorch 所用的 CUDA 版本与 GPU 驱动支持的版本不同 |

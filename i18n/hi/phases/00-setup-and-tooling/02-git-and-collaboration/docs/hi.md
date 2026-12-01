@@ -1,33 +1,33 @@
-# Git & सहयोग
+# Git 与协作(Git & Collaboration)
 
-> प्रत्येक प्रयोग, प्रत्येक मॉडल, प्रत्येक पाठ जो आप यहां बनाते हैं, उसका ट्रैक किया जाता है।
+> 版本控制 (Version Control) कोई विकल्प नहीं है। यहाँ, प्रत्येक प्रयोग, प्रत्येक मॉडल, तथा प्रत्येक कक्षा के लिए उपलब्ध सामग्री को संस्करण नियंत्रण में शामिल किया जाना चाहिए।
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 第 0 阶段，第 01 课
+**Time:** ~30 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- git पहचान को कॉन्फ़िगर करें और जोड़ने, प्रतिबद्ध करने और पुश के दैनिक कार्यप्रवाह का उपयोग करें
-- बिना किसी प्रमुख टूटने के अलग-अलग प्रयोगों के लिए शाखाएं बनाएं और मिलाएं
-- एक लिखें `.gitignore`जो मॉडल चेकपोइंट और बड़ी बाइनरी फाइलों को छोड़कर
--  के साथ प्रतिबद्धता इतिहास में नेविगेट करें`git log`परियोजना विकास को समझने के लिए
+- 配置 git user身份,并掌握暂存(add) 、提交(commit) तथा推送(push) के दैनिक कार्यप्रवाह
+- 创建并合并分支 (शाखा) , मुख्य मुख्य分支 को विनाश किए बिना एक दूसरे से अलग होने के प्रयोग करें
+- 编写 `.gitignore`, excluding模型检查点(Model Checkpoint) और बड़े पैमाने पर द्वितीयक फाइलें
+- उपयोग `git log`浏览提交历史, जानें परियोजना के विकास प्रक्रिया
 
-## समस्या
+## 问题(प्रश्न)
 
-आप 20 चरणों में सैकड़ों कोड फ़ाइलें लिखने के बारे में हैं। बिना संस्करण नियंत्रण आप काम खो देंगे, आप चीजों को तोड़ देंगे आप रद्द नहीं कर सकते, और दूसरों के साथ सहयोग करने का कोई तरीका नहीं होगा।
+आप 20 चरणों में सैकड़ों कोड फ़ाइलों को लिखेंगे। यदि संस्करण नियंत्रण नहीं है, तो आप काम के परिणाम खो सकते हैं, अपूरणीय क्षति का कारण बन सकते हैं, और दूसरों के साथ सहयोग नहीं कर सकते हैं।
 
-Git उपकरण है. GitHub जहां कोड रहता है. यह सबक आप इस पाठ्यक्रम के लिए क्या जरूरत है और कुछ भी नहीं कवर.
+Git है संस्करण नियंत्रण उपकरण, GitHub है प्रबंधन कोड की जगह।
 
-## अवधारणा
+## 核心概念 (कन्सेप्ट)
 
 ```mermaid
 sequenceDiagram
-    participant WD as Working Directory
-    participant SA as Staging Area
-    participant LR as Local Repo
-    participant R as Remote (GitHub)
+    participant WD as 工作目录（Working Directory）
+    participant SA as 暂存区（Staging Area）
+    participant LR as 本地仓库（Local Repo）
+    participant R as 远程仓库（Remote，GitHub）
     WD->>SA: git add
     SA->>LR: git commit
     LR->>R: git push
@@ -35,25 +35,25 @@ sequenceDiagram
     LR->>WD: git pull
 ```
 
-तीन बातें याद रखनाः
-1. अक्सर बचत करें (`git commit`)
-2. दूरस्थ पर धक्का (`git push`)
-3. प्रयोगों के लिए शाखा (`git checkout -b experiment`)
+记住三件事:
+1. 经常保存(`git commit`)
+2. 推送到远程仓库(`git push`)
+3. 为了实验创建分支(`git checkout -b experiment`)
 
 ```figure
 s0-commit-dag
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: git को कॉन्फ़िगर करें
+### 步骤 1: git को कॉन्फ़िगर करें
 
 ```bash
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ```
 
-### चरण 2: दैनिक कार्यप्रवाह
+### 步骤 2: दैनिक कार्यप्रवाह
 
 ```bash
 git status
@@ -62,7 +62,9 @@ git commit -m "Add perceptron implementation"
 git push origin main
 ```
 
-### चरण 3: प्रयोगों के लिए शाखा
+### 步骤 3:为实验创建分支(चरण 3: प्रयोगों के लिए शाखा)
+
+प्रयोग में संशोधन और प्रस्तुत करने के लिए, फिर मुख्य भाग में वापस जाने के लिए।
 
 ```bash
 git checkout -b experiment/new-optimizer
@@ -73,9 +75,11 @@ git checkout main
 git merge experiment/new-optimizer
 ```
 
-### चरण 4: इस पाठ्यक्रम रेपो के साथ काम करना
+### 步骤 4: इस कोर्स को स्टोर करें
 
-आप पाठ्यक्रम रेपो खुद को धक्का नहीं कर सकते  केवल रखरखावकर्ताओं को लिखने की पहुंच है. इसे पहले GitHub पर फोर्क (फोर्क बटन, शीर्ष दाएं) तो `origin`अपने स्वयं के प्रति में अंकः
+आप सीधे पाठ्यक्रम भंडारण में नहीं भेज सकते, क्योंकि केवल रखरखावकर्ता ही लिखने का अधिकार है।`origin`अपने स्वयं के प्रति अपना हाथ बढ़ाओः
+
+अपने उन्नति में वर्ग-प्रति-वर्ग सीखें, तथा अपना कोड प्रस्तुत करें।
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/ai-engineering-from-scratch.git
@@ -86,31 +90,39 @@ git checkout -b my-progress
 git push origin my-progress
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-इस कोर्स के लिए, आपको इन आदेशों की आवश्यकता हैः
+इस कोर्स को निम्नलिखित आदेशों की आवश्यकता होती हैः
 
-| Command | When |
+| 命令 | 使用场景 |
 |---------|------|
-| `git clone` | Get the course repo |
-| `git add` + `git commit` | Save your work |
-| `git push` | Back it up to GitHub |
-| `git checkout -b` | Try something without breaking main |
-| `git log --oneline` | See what you've done |
+| `git clone` | 获取课程仓库 |
+| `git add` + `git commit` | 保存工作成果 |
+| `git push` | 将工作成果备份到 GitHub |
+| `git checkout -b` | 在不破坏 main 主分支的情况下尝试新想法 |
+| `git log --oneline` | 查看自己做过哪些修改 |
 
-यह है, आप इस पाठ्यक्रम के लिए रीबेस, चेरी-पिक, या उप मॉड्यूल की जरूरत नहीं है.
+ये पर्याप्त हैं। इस कोर्स को बदलने की जरूरत नहीं है।
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. इस रेपो फोर्क, अपने फोर्क क्लोन, एक शाखा का निर्माण कहा जाता है`my-progress`, एक फ़ाइल बनाने, इसे प्रतिबद्ध, इसे धक्का
-2. एक बनाओ `.gitignore`जो कि चेकपॉइंट फाइलों के मॉडल को छोड़कर (`.pt`,`.pth`,`.safetensors`)
-3. इस रेपो के साथ प्रतिबद्धता इतिहास को देखो `git log --oneline`और पढ़ें कि कैसे पाठों को जोड़ा गया
+1. 派生本仓库,克隆(Clone) 你派生副本,创建名为 `my-progress`का एक हिस्सा, एक नया फ़ाइल बनाएं, प्रस्तुत करें और भेजें
+2. 创建 `.gitignore`,排除模型检查点文件(`.pt``.pth``.safetensors`)
+3. उपयोग `git log --oneline`查看本仓库的提交历史, जानें प्रत्येक वर्ग कैसे जोड़ा गया है
 
-## प्रमुख शर्तें
+### 提示(सूझाव)
 
-| Term | What people say | What it actually means |
+**练习 1。**GitHub पर क्लिक करें फोर्क, फिर `git clone`अपने आप को भेजें भंडारण के URL.`git push -u origin my-progress` बाद में, GitHub पर अपने शिपिंग भंडार खोलें, पुष्टि करें कि विभाजन सूची में दिखाई दिया `my-progress`及你的文件──
+
+**练习 2。**भंडारण के मूल सूची में `.gitignore`文件中为每种扩展名各添加一行模式,例如 `*.pt`                                                                                                                                                                                                                                                              `git status`; वे सभी अवलोकन किए गए दस्तावेजों की सूची में दिखाई नहीं देना चाहिए।
+
+**练习 3。**运行 `git log --oneline`, पुनः运行 `git log --oneline -- phases/00-setup-and-tooling`इस चरण में केवल संशोधनों की प्रस्तुतियों को प्रदर्शित करना।`git show --stat <hash>`, देखो यह क्या नए पाठ्यक्रम दस्तावेजों को जोड़ा गया है.
+
+## 关键术语(की शर्तें)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Commit | "Saving" | A snapshot of your entire project at a point in time |
-| Branch | "A copy" | A pointer to a commit that moves forward as you work |
-| Merge | "Combining code" | Taking changes from one branch and applying them to another |
-| Remote | "The cloud" | A copy of your repo hosted somewhere else (GitHub, GitLab) |
+| 提交（Commit） | “保存” | 整个项目在某个时间点的快照 |
+| 分支（Branch） | “一个副本” | 指向某次提交的指针，会随着你的工作推进而向前移动 |
+| 合并（Merge） | “组合代码” | 将一个分支中的修改应用到另一个分支 |
+| 远程仓库（Remote） | “云端” | 托管在其他地方（GitHub、GitLab）的仓库副本 |

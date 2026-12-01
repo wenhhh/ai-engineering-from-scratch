@@ -1,47 +1,47 @@
-# एआई के लिए लिनक्स
+# 面向AI के लिए लिनक्स(Linux for AI)
 
-> अधिकांश एआई लिनक्स पर चलता है. आपको फंसने से बचने के लिए पर्याप्त ज्ञान होना चाहिए.
+> अधिकांश एआई काम लिनक्स पर चलती है। आपको पर्याप्त ज्ञान प्राप्त करने की आवश्यकता है, ताकि आपरेशन में बाधाएं न हो सकें।
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- लिनक्स फ़ाइल प्रणाली को नेविगेट करें और कमांड लाइन से आवश्यक फ़ाइल संचालन करें
--  के साथ फ़ाइल अनुमतियों का प्रबंधन करें`chmod`और `chown`"अनुमति अस्वीकृत" त्रुटियों को हल करने के लिए
--  के साथ सिस्टम पैकेज स्थापित करें`apt`और एआई काम के लिए एक नया जीपीयू बॉक्स सेट
-- मैकओएस-लिनक्स अंतरों की पहचान करें जो आमतौर पर दूरस्थ मशीनों पर काम करने वाले डेवलपर्स को ठोकर देते हैं
+- 浏览 लिनक्स 文件系统(फाइल सिस्टम), से आदेश行执行基本文件操作
+- उपयोग `chmod`和 `chown`管理文件权限(अनुमति), हलअनुमति अस्वीकार (权限被拒绝)错误
+- उपयोग `apt`安装系统包,为新GPU 机器配置 AI 工作环境
+-  पहचान  macOS  से Linux  में संक्रमण के दौरान, दूरस्थ मशीनों के काम में आम अंतर और फंदे
 
-## समस्या
+## 问题(प्रश्न)
 
-आप macOS या विंडोज पर विकसित करते हैं। लेकिन जैसे ही आप एक क्लाउड जीपीयू बॉक्स में SSH, एक लैम्ब्डा उदाहरण किराए पर, या एक EC2 मशीन को चालू करते हैं, आप उबंटू में उतरते हैं। टर्मिनल आपका एकमात्र इंटरफ़ेस है। कोई खोजकर्ता नहीं है, कोई एक्सप्लोरर नहीं है, कोई जीआई नहीं है। यदि आप फ़ाइल प्रणाली को नेविगेट नहीं कर सकते हैं, पैकेज स्थापित कर सकते हैं, और कमांड लाइन से प्रक्रियाओं का प्रबंधन नहीं कर सकते हैं, तो आप गुगल पर "लिनक्स में फ़ाइल को अनज़िप करने का तरीका" खोजते हुए निष्क्रिय GPU घंटों के लिए भुगतान कर रहे हैं।
+आप macOS या Windows पर ऊपर विकसित हैं। लेकिन एक बार SSH के माध्यम से  कनेक्ट करने के बादल के GPU 机器、 भाड़े के लिए Lambda 实例 实例 机器, या शुरू EC2 机器, आप में प्रवेश किया है उबंटू ∙ टर्मिनल एकमात्र ऑपरेटिंग इंटरफ़ेस है, कोई खोजक ∙ संसाधन प्रबंधक, न ही कोई ग्राफिक उपयोगकर्ता इंटरफ़ेस  ग्राफिक उपयोगकर्ता इंटरफ़ेस, GUI                                                                                                                                                                                                             
 
-यह एक अस्तित्व गाइड है. यह ठीक से कवर करता है कि आप एक रिमोट लिनक्स मशीन पर काम करने के लिए की जरूरत है एआई काम करने के लिए. और कुछ नहीं.
+यह एक अस्तित्व गाइड है, जो केवल दूरस्थ लिनक्स मशीनों पर एआई के काम के लिए आवश्यक संचालन को कवर करता है, अतिरिक्त विस्तार नहीं करता है।
 
-## फ़ाइल सिस्टम लेआउट
+## 文件系统布局(फाइल सिस्टम लेआउट)
 
-लिनक्स एक ही जड़ के तहत सब कुछ व्यवस्थित करता है `/`. . कोई नहीं है .`C:\`या `/Volumes`. . . निर्देशिकाओं आप वास्तव में स्पर्श करेंगेः
+लिनक्स सभी सामग्री को एक ही जड़ सूची में व्यवस्थित करेगा ।`/`नीचे, कोई नहीं `C:\`या `/Volumes`आपका वास्तविक संपर्क का सूची इस प्रकार हैः
 
 ```mermaid
 graph TD
-    root["/"] --> home["home/your-username/<br/>Your files — clone repos, run training"]
-    root --> tmp["tmp/<br/>Temporary files, cleared on reboot"]
-    root --> usr["usr/<br/>System programs and libraries"]
-    root --> etc["etc/<br/>Config files"]
-    root --> varlog["var/log/<br/>Logs — check when something breaks"]
-    root --> mnt["mnt/ or /media/<br/>External drives and volumes"]
-    root --> proc["proc/ and /sys/<br/>Virtual files — kernel and hardware info"]
+    root["/"] --> home["home/your-username/<br/>你的文件：克隆仓库、运行训练"]
+    root --> tmp["tmp/<br/>临时文件，重启时清空"]
+    root --> usr["usr/<br/>系统程序与库"]
+    root --> etc["etc/<br/>配置文件"]
+    root --> varlog["var/log/<br/>日志：出错时查看"]
+    root --> mnt["mnt/ 或 /media/<br/>外接磁盘与卷（Volume）"]
+    root --> proc["proc/ 和 /sys/<br/>虚拟文件：内核（Kernel）与硬件信息"]
 ```
 
-आपका होम डायरेक्टरी है `~`या `/home/your-username`लगभग सब कुछ आप यहाँ होता है.
+你的主目录(Home निर्देशिका) है `~`या `/home/your-username` लगभग सभी काम यहाँ किए जाते हैं
 
-## आवश्यक आज्ञाएँ
+## 基本命令(अवश्यक आदेश)
 
-ये 15 कमांड हैं जो 95% को कवर करते हैं जो आप एक रिमोट जीपीयू बॉक्स पर करेंगे।
+निम्नलिखित 13 आदेश दूरस्थ जीपीयू मशीनों पर अधिकांश दैनिक संचालन को कवर करते हैं।
 
-### घूमना
+### 切换位置(चलने के आसपास)
 
 ```bash
 pwd                         # Where am I?
@@ -52,7 +52,7 @@ cd ~                        # Go home
 cd ..                       # Go up one level
 ```
 
-### फ़ाइलें और निर्देशिकाएँ
+### 文件与目录(फाइल और निर्देशिकाएँ)
 
 ```bash
 mkdir my-project            # Create a directory
@@ -68,9 +68,9 @@ rm file.txt                 # Delete a file (no trash, it's gone)
 rm -rf my-dir/              # Delete a directory and everything inside
 ```
 
-`rm -rf`प्रवेश करने से पहले पथ की दो बार जांच करें।
+`rm -rf`会永久删除内容,不可撤销──按回车前务必再次核对路径──
 
-### फ़ाइलें पढ़ना
+### 读取文件(फाइल पढ़ने)
 
 ```bash
 cat file.txt                # Print entire file
@@ -80,7 +80,7 @@ tail -f log.txt             # Follow a log file in real time (Ctrl+C to stop)
 less file.txt               # Scroll through a file (q to quit)
 ```
 
-### खोज
+### 搜索(खोज)
 
 ```bash
 grep "error" training.log           # Find lines containing "error"
@@ -91,9 +91,9 @@ find . -name "*.py"                 # Find all Python files under current dir
 find . -name "*.ckpt" -size +1G     # Find checkpoint files larger than 1GB
 ```
 
-## अनुमति
+## 权限(अनुमति)
 
-लिनक्स में हर फ़ाइल में एक मालिक और अनुमति बिट्स है. आप इस पर चला जाएगा जब स्क्रिप्ट निष्पादित नहीं होगा या आप एक निर्देशिका में लिखने के लिए नहीं कर सकते.
+लिनक्स में प्रत्येक फ़ाइल में एक मालिक है।
 
 ```bash
 ls -l train.py
@@ -103,7 +103,7 @@ ls -l train.py
 #        ^^        everyone else: read only
 ```
 
-सामान्य सुधार:
+常见修复方法:
 
 ```bash
 chmod +x train.sh           # Make a script executable
@@ -113,11 +113,11 @@ chmod 644 config.yaml       # Owner: read+write, others: read only
 chown user:group file.txt   # Change who owns a file (needs sudo)
 ```
 
-जब कुछ कहता है "अनुमति अस्वीकार कर दी गई है", यह लगभग हमेशा एक अनुमतियों का मुद्दा है। `chmod +x`या `sudo`ज्यादातर मामलों को ठीक करेगा।
+ अनुमति अस्वीकार  अधिकार अस्वीकार किया गया) जब, लगभग हमेशा अधिकार समस्याएँ हैं`chmod +x`या `sudo`解決──
 
-## पैकेज प्रबंधन (अनुकूलित)
+## 包管理(पैकजेज मैनेजमेंट,अपना)
 
-उबंटू का उपयोग करता है `apt`यह है कि कैसे आप सिस्टम स्तर पर सॉफ्टवेयर स्थापित करते हैं.
+उबंटू 使用 `apt`, इसके द्वारा स्थापित सिस्टम क्लास सॉफ्टवेयर
 
 ```bash
 sudo apt update             # Refresh the package list (always do this first)
@@ -129,7 +129,7 @@ apt list --installed        # What's installed?
 sudo apt remove htop        # Uninstall
 ```
 
-सामान्य पैकेज आप एक ताजा GPU बॉक्स पर स्थापित करेंगेः
+नई GPU 机器上常需安装的包:
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -143,9 +143,9 @@ sudo apt update && sudo apt install -y \
     python3-venv
 ```
 
-## उपयोगकर्ता और sudo
+## user के साथ sudo(उपयोगकर्ता और sudo)
 
-आप आमतौर पर एक नियमित उपयोगकर्ता के रूप में लॉग इन कर रहे हैं. कुछ संचालन रूट (प्रशासक) पहुंच की आवश्यकता है.
+आप आमतौर पर सामान्य उपयोगकर्ता के रूप में लॉगिन करते हैं। कुछ ऑपरेशन को रूट करने की आवश्यकता होती है।
 
 ```bash
 whoami                      # What user am I?
@@ -153,11 +153,11 @@ sudo command                # Run a single command as root
 sudo su                     # Become root (exit to go back, use sparingly)
 ```
 
-क्लाउड जीपीयू उदाहरणों पर, आप आमतौर पर एकमात्र उपयोगकर्ता हैं और पहले से ही sudo पहुंच है. सब कुछ रूट के रूप में नहीं चलाना. केवल आवश्यक होने पर sudo का उपयोग करें.
+云端 GPU  के उदाहरण में, आप आमतौर पर एकमात्र उपयोगकर्ता होते हैं, और पहले से ही sudo  अधिकारों का मालिक होते हैं।
 
-## प्रक्रियाएँ और प्रणाली
+## 进程与系统d (प्रक्रिया और प्रणाली)
 
-जब आपका प्रशिक्षण लटका हुआ है, या आप जांच करने की जरूरत है कि क्या चल रहा हैः
+ प्रशिक्षण लटकना उठाना  या आवश्यकता जाँच चल रही प्रक्रिया में:
 
 ```bash
 htop                        # Interactive process viewer (q to quit)
@@ -167,7 +167,7 @@ kill -9 12345               # Force kill (use when graceful doesn't work)
 nvidia-smi                  # GPU processes and memory usage
 ```
 
-systemd सेवाओं (बैकग्राउंड डेमोन) का प्रबंधन करता है. आप इसका उपयोग करेंगे यदि आप inference सर्वर चलाते हैंः
+systemd 管理服务,也就是后台守护进程(डेमॉन) ・运行推理服务器(इन्फरेंस सर्वर)
 
 ```bash
 sudo systemctl start nginx          # Start a service
@@ -177,9 +177,9 @@ sudo systemctl status nginx         # Check if it's running
 sudo systemctl enable nginx         # Start automatically on boot
 ```
 
-## डिस्क स्थान
+## 磁盘空间(डिस्क स्थान)
 
-GPU बॉक्स में अक्सर डिस्क स्थान सीमित होता है। मॉडल और डेटासेट इसे तेजी से भरते हैं।
+GPU मशीनों की डिस्क स्थान आमतौर पर सीमित है, मॉडल और डेटा संग्रह जल्द ही इसे भर देंगे।
 
 ```bash
 df -h                       # Disk usage for all mounted drives
@@ -193,7 +193,7 @@ du -sh /data/checkpoints/   # Check how big your checkpoints are
 du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20
 ```
 
-सामान्य अंतरिक्ष बचतकर्ताः
+常见节省空间的方法:
 
 ```bash
 # Clear pip cache
@@ -206,9 +206,9 @@ sudo apt clean
 rm -rf checkpoints/epoch_01/ checkpoints/epoch_02/
 ```
 
-## नेटवर्किंग
+## 网络操作(नेटवर्क)
 
-आप मॉडल डाउनलोड करेंगे, फ़ाइलें स्थानांतरित, और कमांड लाइन से एपीआई हिट.
+आप आदेश से मॉडल डाउनलोड, फ़ाइलों का संचरण और एपीआई को अनुकूलित करेंगे.
 
 ```bash
 # Download files
@@ -226,11 +226,11 @@ rsync -avz --progress ./data/ user@remote:/data/
 rsync -avz --progress user@remote:/results/ ./results/
 ```
 
-उपयोग करें`rsync`खत्म हो गया`scp`यह केवल स्थानांतरण बदल गया बाइट्स और संभालता है टूट कनेक्शन.
+传输大型内容时, प्राथमिकता `rsync`और `scp` यह केवल संचरण परिवर्तन के साइट को संभाल सकता है,并能处理连接中断
 
-## सत्रों को जीवित रखें
+## tmux:保持会话运行(tmux: सत्रों को जीवित रखें)
 
-जब आप एक रिमोट बॉक्स में SSH, अपने लैपटॉप बंद करने के लिए अपने प्रशिक्षण रन को मारता है।
+ SSH connect remote machine 后,合上笔记本电脑会终止训练──tmux इस स्थिति से बचना संभव है──
 
 ```bash
 tmux new -s train           # Start a new session named "train"
@@ -246,11 +246,11 @@ tmux attach -t train        # Reattach to session
 # Ctrl+B, then arrow keys   # Switch between panes
 ```
 
-हमेशा Tmux के अंदर लंबे प्रशिक्षण काम करते हैं.
+长时间训练任务务必在tmux内运行,每次都应如此──
 
-## विंडोज उपयोगकर्ताओं के लिए WSL2
+## विंडोज उपयोगकर्ता के लिए WSL2(WSL2 विंडोज उपयोगकर्ताओं के लिए)
 
-यदि आप विंडोज पर हैं, तो WSL2 आपको डबल-बूटिंग के बिना एक वास्तविक लिनक्स वातावरण देता है।
+यदि विंडोज का उपयोग किया जाता है, तो डबल बूट (Dual Boot) (डबल बूट) (Dual Boot) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट)) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट) (डबल बूट)) (डबल बूट) (डबल) (डबल बूट) (डबल)) (डबल) (डबल)) (डबल) (डबल)) (डबल)) (डबल) (ड)) (डबल)) (ड) (ड)) (ड) (ड) (डबल) (ड))) (ड) (ड) (ड) (ड)) (ड)) (ड) (ड) (ड)) (ड)) (ड) (ड))
 
 ```bash
 # In PowerShell (admin)
@@ -260,48 +260,60 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 ```
 
-WSL2 एक असली लिनक्स कर्नेल चलाता है. इस सब कुछ इस सबक में अंदर काम करता है. आपके विंडोज फ़ाइलें पर हैं`/mnt/c/Users/YourName/`WSL के अंदर से।
+WSL2 运行真正的Linux内核──本课所有操作都能在其中使用──在 WSL 内部, आपके Windows 文件位于 `/mnt/c/Users/YourName/`
 
-जीपीयू पास के माध्यम से विंडोज पक्ष पर स्थापित एनवीआईडीआईए ड्राइवर के साथ काम करता है। विंडोज एनवीआईडीआईए ड्राइवर (लिनक्स नहीं) स्थापित करें, और CUDA WSL2 के अंदर उपलब्ध होगा।
+GPU 直通(GPU Passthrough) के साथ Windows 端安装的 NVIDIA 驱动工作──安装 Windows NVIDIA 驱动, बजाय लिनक्स 驱动, WSL2 में CUDA उपयोग कर सकते हैं──
 
-## Gotchas: macOS से लिनक्स
+## macOS से Linux तक का सामान्य दृश्य
 
-चीजें जो आपको ठोकर खाएगी यदि आप macOS से आ रहे हैंः
+macOS से संक्रमण के दौरान, निम्नलिखित अंतर आपको आसानी से समस्याएं उत्पन्न करते हैंः
 
-| macOS | Linux | Notes |
+| macOS | Linux | 说明 |
 |-------|-------|-------|
-| `brew install` | `sudo apt install` | Different package names sometimes. `brew install htop` vs `sudo apt install htop` works the same, but `brew install readline` vs `sudo apt install libreadline-dev` does not. |
-| `open file.txt` | `xdg-open file.txt` | But you won't have a GUI on a remote box. Use `cat` or `less`. |
-| `pbcopy` / `pbpaste` | Not available | Pipe to/from clipboard doesn't exist over SSH. |
-| `~/.zshrc` | `~/.bashrc` | macOS defaults to zsh. Most Linux servers use bash. |
-| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | Binaries live in different places. |
-| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed needs an empty string after `-i`. Linux does not. |
-| Case-insensitive filesystem | Case-sensitive filesystem | `Model.py` and `model.py` are two different files on Linux. |
-| Line endings `\n` | Line endings `\n` | Same. But Windows uses `\r\n`, which breaks bash scripts. Run `dos2unix` to fix. |
+| `brew install` | `sudo apt install` | 包名称有时不同。`brew install htop` 与 `sudo apt install htop` 的包名相同，但 `brew install readline` 对应的是 `sudo apt install libreadline-dev`。 |
+| `open file.txt` | `xdg-open file.txt` | 但远程机器通常没有 GUI，应使用 `cat` 或 `less`。 |
+| `pbcopy` / `pbpaste` | 不可用 | SSH 中没有这种通过管道读写剪贴板的方式。 |
+| `~/.zshrc` | `~/.bashrc` | macOS 默认使用 zsh，大多数 Linux 服务器使用 bash。 |
+| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | 二进制程序位于不同位置。 |
+| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed 在 `-i` 后需要空字符串，Linux 不需要。 |
+| 不区分大小写的文件系统 | 区分大小写的文件系统 | 在 Linux 上，`Model.py` 和 `model.py` 是两个不同文件。 |
+| 换行符 `\n` | 换行符 `\n` | 两者相同。但 Windows 使用 `\r\n`，会破坏 bash 脚本，可运行 `dos2unix` 修复。 |
 
-## त्वरित संदर्भ कार्ड
+## 速查表(त्वरित संदर्भ कार्ड)
 
-```
-Navigation:     pwd, ls, cd, find
-Files:          cp, mv, rm, mkdir, cat, head, tail, less
-Search:         grep, find
-Permissions:    chmod, chown, sudo
-Packages:       apt update, apt install
-Processes:      htop, ps, kill, nvidia-smi
-Services:       systemctl start/stop/restart/status
-Disk:           df -h, du -sh
-Network:        curl, wget, scp, rsync
-Sessions:       tmux new/attach/detach
+```text
+目录导航：      pwd, ls, cd, find
+文件操作：      cp, mv, rm, mkdir, cat, head, tail, less
+搜索：          grep, find
+权限：          chmod, chown, sudo
+包管理：        apt update, apt install
+进程：          htop, ps, kill, nvidia-smi
+服务：          systemctl start/stop/restart/status
+磁盘：          df -h, du -sh
+网络：          curl, wget, scp, rsync
+会话：          tmux new/attach/detach
 ```
 
 ```figure
 s0-process-fork
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. किसी भी लिनक्स मशीन (या खुला WSL2) में SSH और अपने होम निर्देशिका में नेविगेट करें। एक परियोजना फ़ोल्डर बनाएं, इसके अंदर तीन खाली फ़ाइलें बनाएँ`touch`, फिर उन्हें सूचीबद्ध करें `ls -la`. .
-2. स्थापित करें`htop`apt के साथ, इसे चलाएं, और पहचानें कि कौन सी प्रक्रिया सबसे अधिक स्मृति का उपयोग कर रही है।
-3. एक tmux सत्र शुरू करें, चलें `sleep 300`अंदर, अलग, सूची सत्र, और फिर से संलग्न.
-4. उपयोग करें`df -h`उपलब्ध डिस्क स्थान की जांच करने के लिए, फिर उपयोग करें `du -sh ~/.cache/*`अपने कैश में जगह ले रहा है क्या खोजने के लिए.
-5. अपने स्थानीय मशीन से एक फ़ाइल को रिमोट पर स्थानांतरित करें `scp`, फिर वही स्थानांतरण करें `rsync`और अनुभव की तुलना करें।
+1. SSH के माध्यम से connect any Linux 机器( या WSL2 खोलें), मुख्य सूची में प्रवेश करें`touch`उनमें से तीन रिक्त फाइलों का निर्माण, पुनः उपयोग `ls -la`列出它们──
+2. उपयोग योग्य स्थापना `htop`,运行并找出占用内存最多的进程──
+3. 启动 tmux 会话,其中运行 `sleep 300`, अलग से मिलने, से मिलने, फिर से जोड़ना
+4. उपयोग `df -h`检查可用磁盘空间, पुनः उपयोग `du -sh ~/.cache/*`找出缓存中占用空间的内容──
+5. उपयोग `scp`फ़ाइलों को स्थानीय से दूरस्थ मशीनों पर स्थानांतरित करने के लिए, पुनः उपयोग करें।`rsync`完成同样传输, तुलना करें प्रयोग अनुभव
+
+### 提示(सूझाव)
+
+**练习 1。**उपयोग `cd ~``mkdir`创建目录并 `cd` प्रवेश, फिर उपयोग `touch`创建三个文件名──在 `ls -la`इन तीनों फ़ाइलों का आकार 0 है और आपके उपयोगकर्ता नाम के लिए मालिक है या नहीं।
+
+**练习 2。**उपयोग `sudo apt install -y htop`इसे स्थापित करें, दबाएँ`F6`(या क्लिक करें)`MEM%`排序──排在列表最顶端的进程即内存占用最多的进程──
+
+**练习 3。**प्रयोग本课中 `tmux new -s train`,运行 `sleep 300`, पुनः按 `Ctrl+B`后按 `d` 分离──运行 `tmux ls`查看会话,然后运行 `tmux attach -t train`; उनमें से `sleep`仍应在运行──
+
+**练习 4。**运行 `df -h`और अपने मुख्य कैडस्ट्रे में फ़ाइल सिस्टम के लिए संग्रहण देखें`Avail`列──接着运行 `du -sh ~/.cache/* | sort -h`, इस प्रकार सबसे बड़ी जगह का उपयोग करने के लिए सूची अंतिम पंक्ति में खड़ी होगी
+
+**练习 5。**पूर्व प्रयोग`scp file.txt user@host:~/`复制文件, पुनः उसी फ़ाइल को निष्पादित करें `rsync -avP file.txt user@host:~/`                                                                                                                                                                                                                                                              `rsync`आदेश: दूरस्थ फ़ाइल में परिवर्तन नहीं होने के कारण, यह लगभग कोई डेटा ट्रांसफर नहीं करेगा।

@@ -1,61 +1,67 @@
-# GPU सेटअप और क्लाउड
+# GPU 配置与云端使用(GPU सेटअप और क्लाउड)
 
-> सीपीयू पर प्रशिक्षण सीखने के लिए ठीक है। वास्तविक के लिए प्रशिक्षण एक GPU की जरूरत है।
+> सीपीयू के साथ अभ्यास करने में कोई समस्या नहीं है।
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~45 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- स्थानीय GPU उपलब्धता का सत्यापन `nvidia-smi`और PyTorch के CUDA API
-- मुफ्त क्लाउड आधारित प्रयोगों के लिए T4 GPU के साथ Google Colab को कॉन्फ़िगर करें
-- CPU बनाम GPU पर बेंचमार्क मैट्रिक्स गुणन और गति को मापें
-- अपने VRAM में फिट बैठता है कि सबसे बड़ा मॉडल का अनुमान लगाने के लिए fp16 अंगूठे के नियम का उपयोग
+- उपयोग `nvidia-smi`和 PyTorch का CUDA API 验证本地 GPU
+- Google Colab  कॉन्फ़िगरेशन T4 GPU, निःशुल्क क्लाउड-इन प्रयोग करने के लिए
+- CPU और GPU के ऊपर के रैंक गुणा के लिए आधार परीक्षण करें (Benchmark), माप गति (Acceleration)
+-  fp16  अनुभव नियम के अनुसार, अनुमानित प्रदर्शित भंडारण (Video RAM, VRAM) क्षमता के अधिकतम मॉडल को समायोजित करने में सक्षम है
 
-## समस्या
+## 问题(प्रश्न)
 
-सीपीयू पर 8 घंटे का प्रशिक्षण 10 मिनट का होता है, लेकिन सीएनएन, ट्रांसफार्मर या एलएलएम (चरण 4+) को प्रशिक्षित करने के बाद आपको जीपीयू त्वरण की आवश्यकता होती है।
+阶段 13 के अधिकांश पाठ्यक्रम CPU का उपयोग करते हुए काम करते हैं। लेकिन जब आप प्रशिक्षण शुरू करते हैं तो आपको CPU में 8 घंटे का प्रशिक्षण, GPU में केवल 10 मिनट का प्रशिक्षण मिलता है।
 
-आपके पास तीन विकल्प हैंः स्थानीय जीपीयू, क्लाउड जीपीयू, या गूगल कोलब (मुफ्त) ।
+आप तीन विकल्प हैंः स्थानीय GPU,云端 GPU, या Google Colab (मुफ्त)
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-```
-Your options:
+```text
+可选方案：
 
-1. Local NVIDIA GPU
-   Cost: $0 (you already have it)
-   Setup: Install CUDA + cuDNN
-   Best for: Regular use, large datasets
+1. 本地 NVIDIA GPU
+   费用：$0（你已经拥有它）
+   配置：安装 CUDA + cuDNN
+   最适合：日常使用、大型数据集
 
-2. Google Colab (free tier)
-   Cost: $0
-   Setup: None
-   Best for: Quick experiments, no GPU at home
+2. Google Colab（免费套餐）
+   费用：$0
+   配置：无
+   最适合：快速实验、家中没有 GPU 的情况
 
-3. Cloud GPU (Lambda, RunPod, Vast.ai)
-   Cost: $0.20-2.00/hr
-   Setup: SSH + install
-   Best for: Serious training, large models
+3. 云端 GPU（Lambda、RunPod、Vast.ai）
+   费用：$0.20-2.00/小时
+   配置：SSH 连接 + 安装
+   最适合：正式训练、大型模型
 ```
 
 ```figure
 s0-gpu-dispatch
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### विकल्प 1: स्थानीय NVIDIA GPU
+### 方案 1:本地 NVIDIA GPU(विकल्प 1: स्थानीय NVIDIA GPU)
 
-जाँचें कि क्या आपके पास एक हैः
+ जाँचें कि क्या कोई उपलब्ध GPU हैः
 
 ```bash
 nvidia-smi
 ```
 
-CUDA के साथ PyTorch स्थापित करें:
+स्थापित करें CUDA का PyTorch समर्थन करें। लिनक्स पर ऊपर की डिफ़ॉल्ट रेंज में CUDA जोड़ा गया है; विंडोज पर ऊपर से pytorch.org के चयनकर्ता से CUDA की स्थापना आदेश को कॉपी करें।
+
+```bash
+pip install torch torchvision torchaudio
+```
+
+ अगला निरीक्षण PyTorch है या नहीं GPU को पहचानने के लिए सक्षमः
 
 ```python
 import torch
@@ -67,17 +73,17 @@ if torch.cuda.is_available():
     print(f"Memory: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB")
 ```
 
-### विकल्प 2: गूगल कोलाब
+### 方案 2:Google Colab(विकल्प 2:Google Colab)
 
-1. जाओ [colab.research.google.com](https://colab.research.google.com)
-2. रनटाइम > रनटाइम प्रकार बदलें > T4 GPU
-3. दौड़ें`!nvidia-smi`सत्यापित करने के लिए
+1. 访问 [colab.research.google.com](https://colab.research.google.com)
+2. 选择运行时(Runtime)> 更改运行时类型(चेंज रनटाइम प्रकार)> T4 GPU
+3. 运行 `!nvidia-smi`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-इस कोर्स से नोटबुक सीधे कोलाब में अपलोड करें।
+将本课程的笔记本 (Notebook) सीधे ऊपर传至 Colab
 
-### विकल्प 3: क्लाउड जीपीयू
+### 方案 3:云端 GPU(विकल्प 3: क्लाउड GPU)
 
-लैम्ब्डा लैब्स, रनपॉड या वास्ट.एआई के लिएः
+ल्याम्ब्डा लैब्स ऱनपॉड या वास्ट.एआई के लिएः
 
 ```bash
 ssh user@your-gpu-instance
@@ -86,16 +92,16 @@ pip install torch torchvision torchaudio
 python -c "import torch; print(torch.cuda.get_device_name(0))"
 ```
 
-### कोई GPU नहीं?
+### 没有GPU也没关系(कोई GPU नहीं? कोई समस्या नहीं है।
 
-अधिकांश पाठ CPU पर काम करते हैं. जिन लोगों को GPU की जरूरत है वे ऐसा कहेंगे और Colab लिंक शामिल करेंगे.
+अधिकांश पाठ्यक्रम CPU पर चल सकते हैं।
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using: {device}")
 ```
 
-## इसे बनाएंः GPU बनाम CPU बेंचमार्क
+## 动手实现:जीपीयू और सीपीयू 基准测试(बिल्ड यहः जीपीयू बनाम सीपीयू बेंचमार्क)
 
 ```python
 import torch
@@ -124,17 +130,25 @@ if torch.cuda.is_available():
     print(f"Speedup: {cpu_time / gpu_time:.0f}x")
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. ऊपर बेंचमार्क चलाएं और सीपीयू बनाम जीपीयू समय की तुलना करें
-2. यदि आपके पास एक GPU नहीं है, तो इसे Google Colab पर चलाएं और तुलना करें
-3. जांचें कि आपके पास कितनी GPU मेमोरी है और अनुमान लगाएं कि आप सबसे बड़ा मॉडल फिट कर सकते हैं (आंगूठे का नियमः fp16 के लिए प्रति पैरामीटर 2 बाइट्स)
+1. 运行上述基准测试, तुलना CPU और GPU के खपत
+2. यदि GPU नहीं है, तो गूगल कोलब में ऊपर चलाने और परिणाम की तुलना
+3. 检查显存容量,估算能容纳的最大模型 (अनुभव विधि: fp16 下每参数占 2 字节)
 
-## प्रमुख शर्तें
+### 提示(सूझाव)
 
-| Term | What people say | What it actually means |
+**练习 1。**मूल रूप से काम करता है 动手实现(Build It) 中代码,记下 CPU 耗时、GPU 耗时和加速比那一行──再运行第二次第一次 GPU 运行包含启动开销,因此第二次的数字才适合对比──
+
+**练习 2。**में Colab में चुनें रनटाइम > रनटाइम प्रकार बदलें > GPU, फिर इसे एक दूसरे में पेस्ट करें`!nvidia-smi`; जब तक यह वास्तव में GPU 型号 दिखाता है, तब तक आधार परीक्षण परिणामों का कोई अर्थ नहीं है।
+
+**练习 3。**参照 `code/gpu_check.py`, उपयोग `torch.cuda.get_device_properties(0).total_memory / 1e9`读取总显存──将字节数除以2 即可估算出fp16下的理论最大参数,但要留出余量,因为激活值和CUDA上下文同样占用显存──
+
+## 关键术语(की शर्तें)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| CUDA | "GPU programming" | NVIDIA's parallel computing platform that lets you run code on the GPU |
-| VRAM | "GPU memory" | Video RAM on the GPU, separate from system RAM. Limits model size. |
-| fp16 | "Half precision" | 16-bit floating point, uses half the memory of fp32 with minimal accuracy loss |
-| Tensor Core | "Fast matrix hardware" | Specialized GPU cores for matrix multiplication, 4-8x faster than regular cores |
+| CUDA | “GPU 编程” | NVIDIA 的并行计算平台，让你可以在 GPU 上运行代码 |
+| 显存（Video RAM，VRAM） | “GPU 内存” | GPU 上的视频内存，独立于系统内存，其容量限制了模型大小。 |
+| fp16 | “半精度（Half precision）” | 16 位浮点数，内存占用是 fp32 的一半，精度损失很小 |
+| 张量核心（Tensor Core） | “高速矩阵硬件” | 专用于矩阵乘法的 GPU 核心，比普通核心快 4–8 倍 |
