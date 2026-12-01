@@ -1,189 +1,191 @@
-# Jamba  Transformador híbrido SSM
+# Jamba:SSM y Transformer 混合架构(Hybrid SSM-Transformer)
 
-> Los modelos espaciales de estado (SSM) y transformadores quieren cosas diferentes. Los transformadores compran calidad a través de la atención a un costo cuadrático. Los SSM compran inferencia en tiempo lineal y memoria constante a través de una recurrencia pero calidad de retraso. Jamba (marzo 2024) y Jamba 1.5 (agosto 2024) de AI21 los ponen en el mismo modelo: 1 capa transformadora por cada 7 capas de Mamba, MoE en cada otro bloque, y una ventana de contexto de 256k que se ajusta a una sola GPU de 80 GB. Mamba-3 (ICLR 2026) aprueba el lado de SSM con espacios de estado de valor complejo y proyecciones MIMO. Esta lección lee ambas arquitecturas de extremo a extremo y explica por qué la receta híbrida ha sobrevivido tres años de escalado cuando los intentos de largo contexto de pure-SSM y pure-Transformer no lo han hecho.
+> 状态空间模型,SSM) con Transformer 追求的侧重点不同──Transformer 以二次复杂的注意换取质量;SSM 递推推(Recurrence) realizar linear tiempo de razonamiento y恒定内存, pero el质量落后──AI21 的 Jamba(2024 年 3 月) 和 Jamba 1.5 月) 将将两者放入同一模型:每7层 Mamba 配 1 层 Transformer,隔块应用混合专家(Mixture of Experts,MoE),256k 上文窗口装入单块 80GB GPU Mamba课-3MICLR 2026) 通过状态空间和多输出多输出Multi-Input Multi-Output,MIMO 影像SSM  没有完整阅读两类方案解释这两类结构,这两类结构的构建,这两类结构的投资,持续持续持续持续持续持续持续持续持续持续持续持续持续持续持续持续的SSM,MIMO 
 
 **Type:** Learn
-**Languages:** Python (stdlib, layer-mix calculator)
-**Prerequisites:** Phase 10 · 14 (open-model architectures), Phase 10 · 17 (native sparse attention)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, layer-mix calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型架构）、阶段 10 · 17（原生稀疏注意力）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica las tres primitivas en un bloque Jamba  capas de transformador, capas de Mamba, MoE  y la receta 1:7: incluso interdependiendo.
-- En el caso de los sistemas de memoria de base, el sistema de memoria de base debe tener una función de referencia.
-- Computa la huella de caché KV de un modelo Jamba en un contexto de 256k y compara con lo que un modelo puro-transformer necesitaría.
-- Nombrar las tres innovaciones de Mamba-3 (discretizamiento exponencial-trapezoidal, actualización de estado de valor complejo, MIMO) y el problema que cada uno tiene como objetivo.
+- Explicar tres componentes básicos del bloque Jamba: Transformer 层、Mamba 层和 MoE, así como 1:7、separate layer utilizando el esquema de intercambio de MoE―
+- Desde la descripción de alto nivel de la forma de transmisión del MSS, así como por qué puede lograrse el método de memoria permanente.
+- 计算 Jamba 在 256k 上下文下键值缓存(Key-Value Cache,KV Cache) ocupa, con pura Transformer 比较──
+- Explicar tres innovaciones de Mamba-3: índice de separación de forma exponencial-trapezoidal) 复数状态更新 (Complex-Valued State Update) ∼MIMO, así como sus respectivos problemas de solución──
 
-## El problema
+## 问题(El problema)
 
-La atención es cuadrada en longitud de la secuencia. Los modelos de espacio de estado son lineales. Esa diferencia es compuesta: en 256k tokens, un mapa de atención de transformador es de 65B entradas por cabeza; el estado recurrente de un SSM es de tamaño fijo independientemente de la longitud de la secuencia.
+Complejidad de la atención con la longitud de la secuencia de segundo crecimiento, el modelo espacial de estado es lineal. Esta diferencia se acumula en gran medida: 256k palabras en el transformer cada cabeza de la matriz de atención tiene 65B elementos; el estado de transmisión de SSM es de gran tamaño fijo, no tiene relación con la longitud de la secuencia.
 
-Los modelos de SSM puros (Mamba, Mamba-2) coinciden con la perplejidad de los transformadores a pequeñas escalas, pero se retrasan en las tareas de seguimiento de estado y fallan en algunas categorías de recuperación dentro del contexto.
+纯SSM 模型(Mamba、Mamba-2) en la confusión de pequeña escala (confusión) con el Transformer 相当, pero en estado de seguimiento (configuración de seguimiento) 状态跟踪 (configuración de seguimiento) 任务上落后,某些上下文内检索 (configuración de seguimiento) 类别也会失败──直观上,SSM va a presionar la historia en estado fijo, histórico cambia, tiempo pierde información; atención精确记住所有内容,却付出第二次成本──
 
-La solución obvia: usar ambas. Ponga las capas de Transformer donde importa el recuerdo exacto. Usa las capas de SSM en otro lugar. Ajusta la relación. Jamba es el primer modelo de producción en enviar esta receta híbrida a escala (52B total, 12B activo, contexto de 256k, GPU de 80GB). Jamba 1.5 extiende la familia a 398B total / 94B activo. Mamba-3 (ICLR 2026) es la mejor línea de base de SSM pura actual en la que los híbridos pueden ser reconstruidos.
+直接的解决方案是两者兼用:精确回忆重要位置使用变压器层,其他位置使用SSM层,再调节比例。Jamba 首次以生产级规模发布此混合方案:总参数 52B、激活参数 12B、256k 上下文、单块 80GB GPU。Jamba 1.5家族将扩展到总参数 398B、激活参数 94B、Mamba−3(ICLR 2026) es la mejor base actual de SSM, que puede ser utilizada como base para reconstruir el modelo mixto。
 
-Esta lección lee los tres artículos y produce el modelo mental para "garanse la relación correcta".
+Este es el primer libro de la serie de libros de ciencia ficción de la historia de la ciencia ficción.
 
-## El concepto
+## 概念(El concepto)
 
-### Un SSM en una página
+### Una página de comprensión de SSM (Una SSM en una página)
 
-Un modelo espacial de estado procesa una secuencia `x_1, ..., x_N`a través de un estado de tamaño fijo `h`¿Qué es esto ?
+ estado espacial modelo a través de fijo `h`处理序列   procesamiento`x_1, ..., x_N`¿Qué es esto ?
 
-```
-h_t = A h_{t-1} + B x_t
-y_t = C h_t
-```
-
-En cada paso el estado evoluciona a través de una dinámica lineal `A`, toma información `B x_t`, y emite la salida `C h_t`- ¿ Qué ?`A, B, C`No se puede aprender.`y_t`sólo necesita`h_{t-1}`y `x_t`, no antes .`x`La memoria es constante. La inferencia es O  1 por token.
-
-El truco para la calidad de la modelación es la estructura de`A`. S4 (Gu 2021) utilizó una matriz altamente estructurada que podía evaluarse de manera eficiente como una larga convolución durante el entrenamiento.`A, B, C`Mamba-2 (2024) simplificó aún más la estructura. Mamba-3 (2026) reaparece la complejidad en lugares específicos.
-
-La propiedad clave: para un decodificador LLM, una capa SSM es un reemplazo drop-in para una capa de atención, con estado de tamaño fijo por capa en lugar de un caché KV creciente.
-
-### El bloque de Jamba
-
-Un bloque de Jamba interlea capas de acuerdo con dos números:
-
-- `l`El uso de Jamba en el estudio de la relación entre la atención y la Mamba`l = 8`, es decir, 1 capa de transformador por cada 7 capas de Mamba (7 Mamba + 1 Atención = 8 capas por grupo).
-- `e`La frecuencia de la MoE.`e = 2`, lo que significa que cada otra capa aplica MoE.
-
-La secuencia de capas dentro de un bloque:
-
-```
-M  M  M  M  M  M  M  A    (7 Mamba + 1 Attention)
-|  M  |  M  |  M  |  M    (where | marks MoE applied)
+```math
+\begin{aligned}
+h_t &= A h_{t-1} + B x_t \\
+y_t &= C h_t
+\end{aligned}
 ```
 
-Cada bloque Jamba tiene 8 capas. A 4 bloques de profundidad (32 capas en total), obtienes 28 Mamba y 4 capas de atención. 16 de ellas utilizan MoE.
+Cada paso, estado a través de la línea de la dinámica`A`演化,接收输入 `B x_t`, de salida`C h_t`¿Qué es eso?`A, B, C`Puede aprender.`y_t`Sólo necesito`h_{t-1}`Y `x_t`, no necesita más temprano `x`◊内存恒定, cada palabra se basa en la complejidad$O(1)$¿Qué es eso?
 
-### ¿Por qué la proporción 1:7
+建模质量 es el elemento clave`A`La estructura es la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la estructura, la de la de la estructura, la de la de la estructura, la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de`A, B, C`换为数据依赖参数,这就是选择性(Selective) 的来源──Mamba-2(2024) Más simplificación de la estructura,Mamba-3(2026)
 
-AI21 ejecutó ablaciones: ¿qué relación de atención a mamba da la mejor perplejidad por parámetro Y recuerdo en contexto en sus evaluaciones de largo contexto?
+关键性质:对于解码器大语言模型(Large Language Model,LLM),SSM 层可以直接替代注意力层,用每层固定大小状态替代不断增长的KV 缓存──
 
-- Demasiada atención (1:1): la calidad aumenta pero la memoria y la velocidad se degradan.
-- Demasiada poca atención (1:15): la memoria es grande pero la recuperación en contexto falla.
-- Lugar dulce: 1:7 o 1:8.
+### Jamba 块(El bloque de Jamba)
 
-La intuición: las capas del Transformer manejan el retorno exacto y el seguimiento del estado.
+Jamba 块 según dos niveles de ordenamiento:
 
-### Codificación de posición
+- `l`: atención y Mamba:`l = 8`, es decir, cada 7 niveles Mamba 配 1 nivel Transformer, cada grupo 7 Mamba + 1 Atención = 8 niveles。
+- `e`: MoE 频率──Jamba 使用 `e = 2`, es una aplicación de la MOE
 
-Las capas de Mamba son ellas mismas conscientes de la posición (a través de la recurrencia). Las capas de atención en los híbridos originales basados en Mamba no utilizaron RoPE  las capas SSM proporcionaron información de posición. Jamba 1.5 agrega RoPE a las capas de atención para generalización de contexto más largo, una refinación post-hoc basada en la evaluación empírica de contexto largo.
+块内层序列:
 
-### El presupuesto de memoria
+```
+M  M  M  M  M  M  M  A    （7 层 Mamba + 1 层注意力（Attention））
+|  M  |  M  |  M  |  M    （| 表示该位置应用 MoE）
+```
 
-Para una forma Jamba-1 (32 capas: 28 Mamba + 4 Atención, oculta 4096, 32 cabezas de atención):
+Cada bloco de Jamba contiene 8 niveles. Se acumulan 4 bloques.
 
-- Caché KV (sólo capas de atención): `2 * 4 * 32 * 128 * 256k * 2 = 8.4 GB`En 256k BF16 sólo las 4 capas de atención contribuyen.
-- Estado del MSS: `28 * hidden * state_size`El estado típico de Mamba es de 16 por característica, oculto 4096: `28 * 4096 * 16 * 2 = 3.7 MB`- ¿Qué?
+### Por ejemplo, por qué la proporción 1: 7)
 
-Comparar con un transformador puro en 32 capas, la misma oculta, MHA completo en 32 cabezas: `2 * 32 * 32 * 128 * 256k * 2 = 128 GB`La reducción de 8 veces en el caché de KV.`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`), el híbrido 1:7 de Jamba con 16 GB es todavía 2 veces más pequeño.
+AI21  realizó un experimento de absorción (Ablación): ¿Qué atención con Mamba, por ejemplo, puede obtener al mismo tiempo la mejor unidad de parámetros confusión y capacidad de memoria en el texto siguiente en la evaluación de la duración?
 
-Eso es lo que AI21 significa por "contexto de 256k en una GPU de 80 GB". El caché KV de un transformador puro de MHA completo no encajaría; incluso una línea de base GQA no deja espacio para pesos y activaciones; Jamba sí.
+- Nota: La calidad mejora, pero la memoria y la velocidad cambian.
+- Nota: El registro de datos de la empresa está bien, pero el registro de datos de la empresa está mal.
+- Lo mejor es 1: 7 o 1: 8
 
-### Mamba-3: el límite de referencia de la MSS pura en 2026
+直观理解:La capa de transformador es responsable de la exacta memoria y el estado de seguimiento, la capa de manipulación es de bajo costo.
 
-Mamba-3 (ICLR 2026, arXiv:2603.15569) introduce tres innovaciones en el lado del SSM puro:
+### 位置编码(Codificación de posición)
 
-1. **Exponential-trapezoidal discretization.**Replace la discretization del método de Euler en Mamba-2 con una recurrencia más expressiva.`x_t`¿ Qué ?
+Mamba 层通过递推自身感知位置──最初基于 Mamba's混合模型,其注意层不使用旋转位置嵌入,因为 SSM 层已提供位置信息──Jamba 1.5 根据长上下文实测评估,事后改进为在注意层加入 RoPE,以增强更长上下文的泛化──
 
-2. **Complex-valued state update.**Mamba-3 re-agrega valores complejos  equivalentes a una incorporación rotativa dependiente de datos en el estado. Esto restaura las capacidades de seguimiento de estado que costaron las simplificaciones anteriores de valor real.
+### 内存预算 (el presupuesto de memoria)
 
-3. **Multi-input multi-output (MIMO) projections.**En lugar de proyecciones escalares por característica, utilice proyecciones con valor de matriz. Mejora el poder de modelado y la utilización del hardware de tiempo de inferencia sin aumentar la latencia de decodificación.
+对于 Jamba-1 的形状(32 层:28 Mamba + 4 注意力,隐藏维度 4096,32 个注意力头):
 
-En parámetros 1.5B, Mamba-3 mejora la precisión media en el torrente inferior en 0,6 puntos sobre el Gated DeltaNet; la variante MIMO agrega 1,2 más para una ganancia total de 1,8 puntos.
+- KV 缓存(仅注意力层):256k、BF16 下为 `2 * 4 * 32 * 128 * 256k * 2 = 16 GB`, sólo 4 niveles de atención contribuyen a la caché. Jamba publicado utiliza 8 niveles de KV  de GQA, por lo que se reducirá a 4 GB, es decir, el número en el artículo Jamba.
+- SSM  estado: cada palabra元前为 `28 * hidden * state_size`, pero cada estado de la capa está grande, no se ajusta a la secuencia de longitud de aumento.`28 * 4096 * 16 * 2 = 3.7 MB`¿Qué es eso?
 
-Mamba-3 aún no está enviando en un híbrido de producción a escala  pero es el candidato obvio para el lado SSM del próximo modelo de la clase Jamba.
+En comparación con el mismo tamaño oculto ≈ 32 niveles ≈ 32 cabezas completas ≈ Multireccional ≈ MHA) de la Transformer pura: 256k ≈ BF16 ≈`2 * 32 * 32 * 128 * 256k * 2 = 128 GB`△KV 缓存缩小 8 倍──即使对比大多数2024年模型采用分组查询注意力(Gruped-Query Attention,GQA)(8) 基线(`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`), con 32 KV 头的 1:7 混合模型(16 GB) todavía se ha reducido 2 veces.
 
-### Cuando se busca un híbrido
+Esto es lo que dice AI21  un solo bloque de 80 GB de GPU  soporte 256k 上下文── completa MHA 纯变压器的 KV 缓存装不下; incluso GQA 基线也没有空间留给权重和激活, mientras que Jamba 可以──
 
-Los híbridos ganan cuando:
+### Mamba-3:2026 años de puro SSM 基线(Mamba-3: el punto de partida del SSM puro en 2026)
 
-- El contexto es lo suficientemente largo como para que el caché KV de Transformer puro se vuelva doloroso (64k +).
-- Las tareas mezclan la estructura de corto alcance (buena para el SSM) con el retiro a largo alcance (necesidades de Transformer).
-- Quieres desplegar en presupuestos de memoria de un solo GPU donde la caché KV del Transformer por sí solo no encajaría.
+Mamba-3(ICLR 2026,arXiv:2603.15569) para puramente SSM  introducir tres proyectos innovadores:
 
-Los híbridos pierden cuando:
+1. **指数梯形离散化（Exponential-Trapezoidal Discretization）。**Usando la capacidad de expresar un mayor impulso de la Mamba-2 para la descentralización de la UE (Euler-Method Discretization) ⋅ operaciones similares a los volúmenes se aplican a la entrada de estado en el impulso central, no a la entrada de`x_t`Hacer un trabajo externo.
 
-- El contexto es corto (menos de 16k). La carga de SSM es desperdiciada; el transformador puro está bien.
-- Las tareas requieren atención en todas partes (razón profundo, referencia cruzada de varios documentos).
-- Se está escalado a modelos fronterizos de billones de parámetros. Pure-Transformer + MLA + MoE (estilo DeepSeek-V3) está ganando actualmente la carrera de capacidad.
+2. **复数状态更新（Complex-Valued State Update）。**Mamba-3 reinsertó la nueva matriz de estado de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de
 
-### El panorama competitivo
+3. **多输入多输出投影（Multi-Input Multi-Output，MIMO）。**Utilice la proyección de valores de rectángulo para sustituir las características de la proyección de valores de rango.
 
-| Model | Family | Scale | Unique claim |
+En 1.5B, el índice de precisión de Mamba-3 es de 0.6 puntos porcentuales más alto que el deltanet de Gated; MIMO variación reaparece de 1.2 puntos, el total aumenta de 1.8 puntos.
+
+Mamba-3 no se ha utilizado en la producción masiva de modelos mixtos, pero es claramente el candidato de la siguiente generación de modelos Jamba 类 SSM 部分.
+
+### 何时选择混合模型 (cuándo alcanzar un híbrido)
+
+混合模型在以下情况占优:
+
+- 上下文足够长(64k 以上), hacer que el KV de puro Transformer 缓存 se vuelva carga。
+- 任务同时涉及短程结构 (adaptado a la SSM) y长程回忆 (necesita un transformador)
+- Espero que la memoria de KV de un solo GPU esté disponible bajo el presupuesto, mientras que la memoria de KV de un puro transformador está en su propio estado.
+
+混合模型在以下情况不占优:
+
+- 上下文短(小于16k),SSM 开销没有价值,纯变压器即可──
+- 任务需要注意所有位置之间的,例如深度推理和跨文档交叉引用, en el mixto modelo la atención de nivel rara vez produce un efecto negativo.
+- 扩展至万亿参数前沿模型──目前纯变压器 + MLA + MoE(DeepSeek-V3 式) 在能力竞争中领先──
+
+### 竞争格局(El panorama competitivo)
+
+| 模型 | 家族 | 规模 | 独特主张 |
 |-------|--------|------|-------------|
-| Mamba-2 | pure SSM | 3B | linear time, constant memory |
-| Jamba | hybrid | 52B/12B | 256k on 80GB |
-| Jamba 1.5 Large | hybrid | 398B/94B | enterprise-grade long-context |
-| Mamba-3 | pure SSM | 1.5B (paper) | state-tracking restored |
-| DeepSeek-V3 | pure Transformer + MoE | 671B/37B | frontier capability |
+| Mamba-2 | 纯 SSM | 3B | 线性时间、恒定内存 |
+| Jamba | 混合 | 52B/12B | 80GB 上支持 256k |
+| Jamba 1.5 Large | 混合 | 398B/94B | 企业级长上下文 |
+| Mamba-3 | 纯 SSM | 1.5B（论文） | 恢复状态跟踪 |
+| DeepSeek-V3 | 纯 Transformer + MoE | 671B/37B | 前沿能力 |
 
-El panorama de 2026: el MoE de transformador puro domina la frontera, pero los híbridos poseen el nicho de contexto de 256k más.
+2026 格局: Pure Transformer MoE 主导前沿能力,混合模型则占占占据 256k以上以上下文的细分领域──Mamba-3 状态跟踪进步可能让下一代混合比例进一步降低,即更多SSM、更少注意──
 
 ```figure
 swiglu-ffn
 ```
 
-## Usalo
+## Usar el método
 
-`code/main.py`Es una calculadora de memoria para arquitecturas híbridas. Dada una relación SSM-Transformer y una configuración de tamaño oculto / recuento de capas, calcula:
+`code/main.py`Es un calculador de memoria de estructura mixta.
 
-- El caché KV en el contexto objetivo.
-- Memoria de estado de SSM.
-- Memoria total en contexto N para una gama de formas de modelo.
+- 目标上下文的 KV 缓存──
+- SSM  estado内存。
+- Muchos tipos de modelos en la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de la lista de archivos de archivos de la lista de archivos de archivos de la lista de archivos de archivos de la lista de archivos de archivos de archivos de archivos de la lista de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de archivos de
 
-La calculadora admite:
+计算器支持:
 
-- Línea de base de Pure-Transformer (la caché de KV crece con N).
-- El estilo Jamba 1: 7 híbrido.
-- Pure-SSM (no hay caché KV en absoluto).
+- 纯变压器 基线,KV 缓存随 N 增长──
+- Jamba 式 1:7 混合──
+- Puramente SSM, totalmente sin KV 缓存。
 
-Los números son directamente de los documentos Jamba-1 y Jamba-1.5 para formas publicadas y extrapolados para variantes hipotéticas.
+ El valor de la forma publicada proviene directamente de Jamba-1 y Jamba-1.5 论文,假想变体则通过外推得到──
 
-Considerancias de integración para un despliegue real:
+Los objetivos de la organización:
 
-- La mayoría de los servidores de inferencia de producción (vLLM, SGLang) admiten Jamba y Mamba.
-- En el contexto de 256k, la ventaja de la memoria de Jamba se muestra en el rendimiento de solicitud simultánea.
-- Mamba-3 como modelo independiente aún no está en producción  investigación preview en 1.5B.
+- La producción de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de la versión de
+- 256k 上下文下,Jamba's内存优势体现为并发请求吞吐量──同样显存(Video RAM,VRAM)
+- Mamba-3  Independent modelo aún no se ha utilizado en la producción, actualmente es un estudio de 1,5B    escala preview.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-hybrid-picker.md`. Dado un perfil de longitud de contexto, mezcla de tareas, presupuesto de memoria, el documento recomienda una combinación entre un transformador puro, un híbrido de estilo Jamba y un SSM puro, con razonamiento explícito sobre las diferencias de memoria y calidad.
+本课产 出  `outputs/skill-hybrid-picker.md` La distribución de la duración de las tareas, el conjunto de tareas, el presupuesto de la memoria, se hace en la medida en que se evalúa entre el modelo mixto de Transformer y el SSM.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Para calcular la caché KV en un contexto de 256k para un transformador puro de 32 capas (oculto 4096, 32 cabezas) y para un híbrido Jamba-1 de la misma forma.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, calcular 32 niveles puro Transformer ([[Him藏维度 4096、32头]]) y el mismo formato Jamba-1 混合模型在 256k 上下文的 KV 缓存――验证 AI21 论文声称的约8倍内存缩减――
 
-2. Modificar la calculadora para modelar un híbrido 1:3 (4 Mamba: 1 Atención) y un híbrido 1:15 (14 Mamba: 1 Atención).
+2. 修改计算器,模拟 1:3 混合(4 Mamba: 1 Atención) y 1:15 混合(14 Mamba: 1 Atención) ―― dibujar KV 缓存随比例变化的曲线──what proportion below KV 缓存等于SSM 状态内存?
 
-3. Leer la sección 3 del documento Jamba (arXiv:2403.19887). Explica por qué AI21 utiliza Mamba-1 en lugar de Mamba-2 a pesar de que Mamba-2 es más rápido.
+3. 阅读 Jamba 论文(arXiv:2403.19887) 第 3 节──解释为何 Mamba-2 更快,AI21 却采用 Mamba-1──提示:混合架构消融部分记录原因──
 
-4. Compute el parámetro de la carga de MoE-cada otra capa en Jamba 1.5 Large (398B total, 94B activo). Compara la relación activa con DeepSeek-V3 (37B/671B) y explique por qué la arquitectura de Jamba empuja la relación activa más alto.
+4. 计算 Jamba 1.5 Large(总参数 398B、激活参数 94B)隔层使用MoE 的参数开销──与DeepSeek-V3(37B/671B) 的激活比例比较,解释为什么Jamba 架构使激活比例更高──
 
-5. Lea la sección 3 del documento Mamba-3 (arXiv:2603.15569). Explique en tres frases por qué una actualización de estado de valor complejo es equivalente a una incorporación rotativa dependiente de datos.
+5. 阅读 Mamba-3 论文(arXiv:2603.15569) 第 3 节──用三句话解释复数状态更新为何等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State space model (SSM) | "Recurrence with a fixed state" | A layer with a learned recurrence `h_t = A h_{t-1} + B x_t`; constant memory per token |
-| Selective SSM | "Mamba's trick" | Data-dependent A, B, C parameters that give the model gating-like selectivity at linear time |
-| Attention-to-Mamba ratio | "How many attention layers" | In Jamba, `l = 8` means 1 attention layer per 7 Mamba layers |
-| Jamba block | "The 8-layer group" | One attention + seven Mamba + MoE on alternate positions |
-| SSM state | "The hidden buffer" | Fixed-size per-layer state that replaces the KV cache for Mamba layers |
-| 256k context | "Jamba's flagship number" | The sequence length Jamba-1 fits on a single 80GB GPU; pure Transformer cannot at that size |
-| Mamba-3 | "2026 pure SSM" | Current-best pure-SSM architecture with complex state + MIMO; the baseline hybrids rebuild around |
-| MIMO | "Multi-input multi-output" | Mamba-3 innovation using matrix-valued projections instead of scalar per-feature |
-| Exponential-trapezoidal discretization | "Mamba-3's recurrence" | More expressive recurrence that subsumes Mamba-2's Euler-method discretization |
-| Hybrid architecture | "Mix attention and SSM" | Any model that interleaves Transformer and SSM layers; Jamba is the production archetype |
+| 状态空间模型（State Space Model，SSM） | “固定状态递推” | 使用可学习递推 `h_t = A h_{t-1} + B x_t` 的层，每词元内存恒定 |
+| 选择性 SSM（Selective SSM） | “Mamba 的技巧” | 数据依赖的 A、B、C 参数，以线性时间提供类似门控的选择性 |
+| 注意力与 Mamba 比例（Attention-to-Mamba Ratio） | “多少注意力层” | Jamba 中 `l = 8` 表示每 7 层 Mamba 配 1 层注意力 |
+| Jamba 块（Jamba Block） | “8 层组” | 1 层注意力 + 7 层 Mamba，交替位置应用 MoE |
+| SSM 状态（SSM State） | “隐藏缓冲区” | 每层固定大小状态，在 Mamba 层替代 KV 缓存 |
+| 256k 上下文（256k Context） | “Jamba 的代表性数字” | Jamba-1 可在单块 80GB GPU 容纳的序列长度，纯 Transformer 在此规模做不到 |
+| Mamba-3 | “2026 年纯 SSM” | 当前最佳纯 SSM 架构，采用复数状态与 MIMO，可作为重建混合模型的基线 |
+| 多输入多输出（Multi-Input Multi-Output，MIMO） | “多输入多输出” | Mamba-3 用矩阵值投影替代逐特征标量投影的创新 |
+| 指数梯形离散化（Exponential-Trapezoidal Discretization） | “Mamba-3 递推” | 更有表达力的递推，涵盖 Mamba-2 欧拉法离散化 |
+| 混合架构（Hybrid Architecture） | “混合注意力与 SSM” | 交错排列 Transformer 和 SSM 层的模型，Jamba 是生产范例 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Lieber et al. — Jamba: A Hybrid Transformer-Mamba Language Model (arXiv:2403.19887)](https://arxiv.org/abs/2403.19887) el papel original de Jamba, ablaciones de ratio, reclamo de contexto de 256k
-- [AI21 — Jamba 1.5: Hybrid Transformer-Mamba at Scale (arXiv:2408.12570)](https://arxiv.org/abs/2408.12570) la familia ampliada, 398B/94B y 12B/52B publicaciones
-- [Gu, Dao — Mamba: Linear-Time Sequence Modeling with Selective State Spaces (arXiv:2312.00752)](https://arxiv.org/abs/2312.00752) el papel selectivo del MSS sobre el que se basa Jamba
-- [Dao, Gu — Mamba-2 (arXiv:2405.21060)](https://arxiv.org/abs/2405.21060) el sucesor del espacio estructurado-estado-espacio simplificado
-- [Lahoti et al. — Mamba-3 (arXiv:2603.15569, ICLR 2026)](https://arxiv.org/abs/2603.15569) Estado de valor complejo, MIMO, la frontera de 2026 con SSM puro
-- [Gu et al. — Efficiently Modeling Long Sequences with Structured State Spaces (arXiv:2111.00396)](https://arxiv.org/abs/2111.00396) el documento S4, punto de partida de la genealogía del MSS para los LLM
+- [Lieber 等人：Jamba，一种混合 Transformer-Mamba 语言模型（arXiv:2403.19887）](https://arxiv.org/abs/2403.19887)El proyecto de ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la
+- [AI21：Jamba 1.5，大规模混合 Transformer-Mamba（arXiv:2408.12570）](https://arxiv.org/abs/2408.12570): expansion后的家族, 公开 398B/94B 和 12B/52B 版本──
+- [Gu、Dao：Mamba，以选择性状态空间实现线性时间序列建模（arXiv:2312.00752）](https://arxiv.org/abs/2312.00752)Jamba La basada en la selección SSM
+- [Dao、Gu：Mamba-2（arXiv:2405.21060）](https://arxiv.org/abs/2405.21060): simplificación estructurada de los estados espaciales posteriormente.
+- [Lahoti 等人：Mamba-3（arXiv:2603.15569，ICLR 2026）](https://arxiv.org/abs/2603.15569)El estado de la MIMO y el año 2026 puro SSM
+- [Gu 等人：用结构化状态空间高效建模长序列（arXiv:2111.00396）](https://arxiv.org/abs/2111.00396)El proyecto de investigación de la Universidad de San Francisco (UCSF) se desarrolla en el ámbito de la investigación y la investigación.

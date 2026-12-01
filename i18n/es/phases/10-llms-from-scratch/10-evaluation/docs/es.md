@@ -1,104 +1,104 @@
-# Evaluación: índices de referencia, Evals, LM Harness
+# 评估:基准测试、专项评估与 LM Harness(Evaluación: puntos de referencia, Evals, LM Harness)
 
-> Ley de Goodhart: cuando una medida se convierte en un objetivo, deja de ser una buena medida. Cada juego de laboratorio fronterizo marca un punto de referencia. Las puntuaciones de MMLU aumentan mientras que los modelos aún no pueden contar confiablemente el número de R en "fresa". La única evaluación que importa es su evaluación - en su tarea, con sus datos.
+> 古德哈特定律 (古德哈特定律) La ley de Goodhart: cuando una medida se convierte en un objetivo, ya no es una buena medida. Cada laboratorio de primera línea está dirigido a la optimización de los análisis de base.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir un arnés de evaluación personalizado que ejecute puntos de referencia de múltiples opciones y de límite abierto en comparación con un modelo de lenguaje
-- Explicar por qué los valores de referencia estándar (MMLU, HumanEval) se saturan y no diferencian los modelos fronterizos
-- Implementar evaluaciones específicas de tareas con métricas adecuadas: coincidencia exacta, F1, BLEU y puntuación LLM-as-judge
-- Diseñar una suite de evaluación personalizada dirigida a su caso de uso específico en lugar de depender únicamente de tablas de clasificación públicas
+- 构建自定义评估框架(Evaluation Harness),对语言模型运行选择题和开放式基准测试
+- 解释标准基准测试(MMLU、HumanEval) ¿Por qué se tiende a和, imposible de distinguir el modelo de la primera línea
+- Utiliza恰当的指标实现任务专用评估:精确匹配 (Exact Match) 、F1、双语评估替补 (Bilingual Evaluation Understudy,BLEU)及大语言模型裁判 (LLM-as-Judge) 评分
+-  para su uso específico de escenarios diseño auto-definición de evaluación de los conjuntos, no sólo depende de la clasificación pública
 
-## El problema
+## 问题(El problema)
 
-MMLU fue publicado en 2020 con 15.908 preguntas en 57 temas. En tres años, los modelos fronterizos lo saturaron. GPT-4 obtuvo 86,4%. Claude 3 Opus obtuvo 86,8%. Llama 3 405B obtuvo 88,6%.
+MMLU fue lanzado en 2020, conteniendo una cobertura de 57 disciplinas de 15.908 temas. En tres años, el modelo de vanguardia deja que se tiende a hacer ruido.
 
-Mientras tanto, esos mismos modelos fallan en tareas que un niño de 10 años maneja sin pensar. Claude 3.5 Sonnet, con un puntaje del 88.7% en MMLU, inicialmente no podía contar las letras en "fresa" -- una tarea que requiere cero conocimiento del mundo y cero razonamiento, sólo la iteración a nivel de personajes. HumanEval prueba la generación de código con 164 problemas. Los modelos obtienen un puntaje de más del 90% mientras producen código que se estropea en los casos de borde que cualquier desarrollador junior atraparía.
+Al mismo tiempo, estos modelos no pueden completar 10 años de edad niños no piensan falsamente en la tarea que puede resolver. MMLU obtiene un 88,7% de Claude 3.5 Sonnet inicialmente no puede contar las letras en "fresa": esta tarea ya no necesita conocimiento del mundo, ni necesita razonamiento, sólo necesita caracteres por caracteres.
 
-La brecha entre el rendimiento de los valores de referencia y la fiabilidad del mundo real es el problema central de la evaluación de los LLM. Los puntos de referencia le dicen cómo funciona un modelo en el punto de referencia. No te dicen casi nada sobre cómo ese modelo se desempeñará en tu tarea específica, con tus datos específicos, bajo tus modos de falla específicos. Si estás construyendo un bot de atención al cliente, MMLU es irrelevante. Si estás construyendo un asistente de código, HumanEval sólo cubre la generación a nivel de función, no dice nada sobre depurar, refactorar o explicar el código en archivos.
+基准测试表现与现实可靠性之间的差距, es el problema central de la evaluación de los modelos de lenguaje grande. 基准测试 te dice cómo se desempeña el modelo en el test, pero casi no te puede decir cómo se desempeña en tu tarea específica, datos y fallos. Si estás construyendo un cliente, MMLU no está relacionado.
 
-Necesitas evaluaciones personalizadas. No porque los puntos de referencia sean inútiles, son útiles para la selección aproximada de modelos, sino porque la evaluación final debe coincidir exactamente con las condiciones de implementación.
+Usted necesita autoevaluación. No es porque los test de base no sean útiles, sino porque el análisis final debe estar en línea con las condiciones de su implementación.
 
-## El concepto
+## 概念(El concepto)
 
-### El paisaje de Eval
+### 评估全景(El paisaje de la Eval)
 
-Hay tres categorías de evaluación, cada una con un coste y una calidad de señal diferentes.
+ evaluación se divide en tres clases, cuyos costes y calidad de señal son diferentes.
 
-**Benchmarks**Los modelos de evaluación de la calidad de la información de los usuarios son un conjunto de pruebas estandarizadas. MMLU, HumanEval, SWE-bench, MATH, ARC, HellaSwag. Se ejecuta un modelo contra el índice de referencia y se obtiene una puntuación. La ventaja: todos utilizan la misma prueba, por lo que se pueden comparar los modelos. La desventaja: los modelos y los datos de capacitación cada vez más contaminan estos índices de referencia. Los laboratorios entrenan en datos que incluyen preguntas de referencia. Las puntuaciones aumentan. La capacidad puede no.
+**基准测试（Benchmark）**Es un conjunto de pruebas estandarizadas, por ejemplo MMLU, HumanEval, SWE-bench, MATH, ARC y HellaSwag. Deja que el modelo funcione con el mismo conjunto de pruebas, puede obtener un porcentaje. El beneficio es que todos utilizan el mismo conjunto de pruebas, capaces de comparar modelos. El punto de desventaja es que los modelos y los datos de entrenamiento se ven contaminados por estos análisis de bases.
 
-**Custom evals**Los datos de base de datos de SQL se evalúan en su esquema de base de datos. Estos son caros de crear pero son la única evaluación que predice el rendimiento de producción.
+**自定义评估（Custom Eval）**Es un conjunto de pruebas que se construyen para tu escenario específico. Por lo que se define la entrada, la salida y la evaluación de funciones.
 
-**Human evals**El chatbot Arena ha recogido más de 2 millones de votos de preferencia humana en más de 100 modelos.$0.10-$Las medidas de seguridad deben ser adoptadas en el marco de la aplicación de la Directiva.
+**人工评估（Human Eval）**Utilizaciones de marcadores de pago, basándose en la utilidad, la exactitud, la fluidez y la seguridad, etc. Estándares de evaluación de modelos de salida. Para las tareas abiertas que no funcionan con la evaluación automática, es el estándar de oro. Chatbot Arena ha reunido más de 200 millones de votos de preferencias humanas en más de 100 modelos.$0.10-$2.00) y velocidad (((cuantas horas hasta varios días)
 
 ```mermaid
 graph TD
-    subgraph Eval["Evaluation Landscape"]
+    subgraph Eval["评估全景（Evaluation Landscape）"]
         direction LR
-        B["Benchmarks\n(MMLU, HumanEval)\nCheap, standardized\nGameable, stale"]
-        C["Custom Evals\nYour task, your data\nHighest signal\nExpensive to build"]
-        H["Human Evals\n(Chatbot Arena)\nGold standard\nSlow, costly"]
+        B["基准测试（Benchmarks）\n(MMLU, HumanEval)\n成本低、标准化\n可被针对性优化、会过时"]
+        C["自定义评估（Custom Evals）\n你的任务、你的数据\n信号最强\n构建成本高"]
+        H["人工评估（Human Evals）\n(Chatbot Arena)\n金标准\n慢且昂贵"]
     end
 
-    B -->|"rough model selection"| C
-    C -->|"ambiguous cases"| H
+    B -->|"初步模型筛选"| C
+    C -->|"有歧义的情况"| H
 
     style B fill:#1a1a2e,stroke:#ffa500,color:#fff
     style C fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Por qué se rompen los índices de referencia
+### 基准测试为何失效 (por qué se rompen los puntos de referencia)
 
-Tres mecanismos hacen que los puntajes de referencia dejen de reflejar la capacidad real.
+Tres mecanismos permiten que el número de pruebas de base no refleje la capacidad real.
 
-**Data contamination.**Los cuerpos de entrenamiento raspan Internet. Las preguntas de referencia se transmiten en línea. Los modelos ven las respuestas durante el entrenamiento. Esto no es engaño en el sentido tradicional - los laboratorios no incluyen intencionalmente datos de referencia. Pero el raspado a escala web hace casi imposible excluirlos.
+**数据污染（Data Contamination）。**El lenguaje de entrenamiento proviene de Internet grabado, los temas de base también existen en Internet, por lo que el modelo en el entrenamiento ha visto la respuesta. Esto no es un engaño en el sentido tradicional, el laboratorio no ha incluido intencionalmente datos de base; pero el tamaño de la red de cogerlo hace que sea casi imposible de eliminar.
 
-**Teaching to the test.**Los laboratorios optimizan las mezclas de entrenamiento para el rendimiento de referencia. Si el 5% de la mezcla de entrenamiento es una opción múltiple al estilo MMLU, el modelo aprende el formato y la distribución de la respuesta. MMLU es una opción múltiple de cuatro vías. Los modelos aprenden que la distribución de la respuesta es aproximadamente uniforme en A / B / C / D, lo que ayuda incluso cuando el modelo no conoce la respuesta.
+**应试训练（Teaching to the Test）。**实验室为提高基准表现而优化训练数据混合比例――Si el 5% de los datos de entrenamiento es el tipo de MMLU, el modelo se basa en el tipo de tema y la distribución de la respuesta. MMLU es el tipo de tema y la distribución de la respuesta.
 
-**Saturation.**Cuando cada modelo fronterizo obtiene una puntuación del 85-90% en un índice de referencia, el índice de referencia deja de discriminar. El restante 10-15% de las preguntas pueden ser ambigüas, etiquetadas erróneamente o requerir conocimiento de dominio oscuro.
+**饱和（Saturation）。**Cuando todos los modelos de vanguardia alcanzan el 85-90% en un determinado gránfilo, este gránfilo pierde la capacidad de distinción. El resto del 10-15% de los temas puede tener diferencias, marcar errores o necesitar conocimientos en el campo de los fríos.
 
-### Perplejidad: un examen médico rápido
+### 困惑度:快速健康检查(Perplejidad: Una revisión rápida de salud)
 
-La perplejidad mide lo sorprendente que es un modelo por una secuencia de tokens.
+困惑度, Perplexity,PPL) mide el modelo de una serie de palabras (token) en forma, se equivale al índice de la probabilidad de log negativo de un número similar a uno (negativo)
 
+```math
+\text{PPL} = \exp\left(-\frac{1}{N} \sum_i \log P(\text{token}_i \mid \text{context})\right)
 ```
-PPL = exp(-1/N * sum(log P(token_i | context)))
-```
 
-Una perplejidad de 10 significa que el modelo es, en promedio, tan incierto como elegir uniformemente entre 10 opciones en cada posición de token. Bajo es mejor. GPT-2 obtiene una perplejidad de ~30 en WikiText-103. GPT-3 obtiene ~20. Llama 3 8B obtiene ~7.
+困惑度为 10, significa que el modelo tiene una incertidumbre media en la posición de cada palabra, equivalente a una elección media entre 10 opciones.
 
-La perplejidad es útil para comparar modelos en el mismo conjunto de pruebas, pero tiene puntos ciegos. Un modelo puede tener baja perplejidad al ser bueno en predecir patrones comunes mientras que es terrible en patrones raros pero importantes. Tampoco dice nada sobre la instrucción, el razonamiento o la exactitud de los hechos.
+La confusión es adecuada para el modelo comparado en el mismo ensayo de pruebas, pero también tiene puntos ciegos. El modelo puede tener una confusión menor porque es bueno para predecir los patrones comunes, pero no es bueno para tratar los patrones raros pero importantes. La confusión tampoco puede explicar la instrucción de seguir, el proceso de la racionalización o la exactitud de los hechos.
 
-### Licenciatura en Derecho como juez
+### Grandes lenguajes (LLM-como juez)
 
-Utilice un modelo fuerte para evaluar la producción de un modelo más débil. La idea es simple: pídale a GPT-4o o Claude Sonnet que califique una respuesta en una escala de 1-5 para la corrección, la utilidad y la seguridad. Esto cuesta alrededor de $0.01 por juicio con GPT-4o-mini y se correlaciona sorprendentemente bien con los juicios humanos - alrededor del 80% de acuerdo en la mayoría de las tareas.
+Usar un modelo fuerte para evaluar la producción de un modelo débil. La manera de pensar es muy simple: hacer que GPT-4o o Claude Sonnet responda en 1-5 minutos en cuanto a la exactitud, utilidad y seguridad.
 
-El prompt de puntuación es más importante que el modelo. Un prompt vago ("Rate this response") produce puntuaciones ruidosas. Un prompt estructurado con una rúbrica ("Score 5 si la respuesta es factualmente correcta y cita una fuente, 4 si es correcta pero sin fuente, 3 si es parcialmente correcta...") produce puntuaciones consistentes y reproducibles.
+评分提示词比模型本身更重要──含糊的提示词(为这个回答评分) generará un gran porcentaje de ruido──带评分量表(Rubric) 评分提示词的结构化提示词(答案事实正确且引用来源于5分;正确但没有来源于4分;部分正确得到3分......) puede producir coherente、可复现的分数──
 
-Los modos de falla: los modelos de juez muestran sesgo de posición (prefieren la primera respuesta en comparaciones pares), sesgo de verbosidad (prefieren respuestas más largas) y auto-preferencia (GPT-4 tasa de GPT-4 de salida más alta que las salidas equivalentes Claude).
+El modelo de juez se manifiesta por el modo de preferencia de posición (Posicion Bias, en el comparante) 冗长偏差 (Verbosidad Bias, preferencia por la larga respuesta) y el modo de preferencia de sí mismo (Self-preference, GPT-4 给自己的输出打分高于同质的Claude 输出) ◊缓解方法:随机化顺序,按长度归结,并使用不同于被评估模型的裁判――
 
-### Las calificaciones de ELO de las comparaciones de parejas
+### 从成对比较得到 ELO 评分(ELO Clasificaciones de las comparaciones de parejas)
 
-El enfoque de Chatbot Arena. Muestre dos respuestas a la misma solicitud de diferentes modelos. Un humano (o juez de LLM) elige la mejor. De miles de estas comparaciones, computa una calificación ELO para cada modelo - el mismo sistema utilizado en ajedrez.
+Este es el método de Chatbot Arena. Se muestra dos respuestas de diferentes modelos a la misma pregunta, seleccionadas por un juez de modelos humanos o de grandes idiomas.
 
-Las ventajas de ELO: el ranking relativo es más confiable que el puntuación absoluta, maneja las correcciones con gracia y converge con menos comparaciones que marcar cada salida de forma independiente. A principios de 2026, los rankings de Chatbot Arena muestran GPT-4o, Claude 3.5 Sonnet y Gemini 1.5 Pro dentro de 20 puntos ELO entre sí en la cima.
+ELO tiene ventajas: en comparación con el ranking es más fiable que el rating absoluto, puede tratar naturalmente la situación de la tasa de producción, en comparación con el rating individual independiente, sólo se necesita menos comparación en cuanto a la capacidad de recepción. Hasta principios de 2026 años, Chatbot Arena  ranking muestra, el GPT-4o de la lista, Clode 3.5 Sonnet y Gemini 1.5 Pro entre sí, la diferencia no es superior a 20  ELO 分──
 
 ```mermaid
 graph LR
-    subgraph ELO["ELO Rating Pipeline"]
+    subgraph ELO["ELO 评分流水线（ELO Rating Pipeline）"]
         direction TB
-        P["Prompt"] --> MA["Model A Output"]
-        P --> MB["Model B Output"]
-        MA --> J["Judge\n(Human or LLM)"]
+        P["提示词（Prompt）"] --> MA["模型 A 输出"]
+        P --> MB["模型 B 输出"]
+        MA --> J["裁判（Judge）\n（人类或大语言模型）"]
         MB --> J
-        J --> W["A Wins / B Wins / Tie"]
-        W --> E["ELO Update\nK=32"]
+        J --> W["A 胜 / B 胜 / 平局"]
+        W --> E["ELO 更新\nK=32"]
     end
 
     style P fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -106,44 +106,44 @@ graph LR
     style E fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Cuadro de Evaluación
+### 评估框架(Rámares equivalentes)
 
-**lm-evaluation-harness**(EleutherAI): el marco de evaluación estándar de código abierto. Soporta más de 200 puntos de referencia. ejecuta cualquier modelo de Hugging Face contra MMLU, HellaSwag, ARC, etc. con un solo comando.
+**lm-evaluation-harness**(EleutherAI): marco de evaluación de estándar, soporte 200 más基准测试――一条命令即可让任意 Hugging Face 模型运行MMLU、HellaSwag、ARC等测试――Open LLM Leaderboard Use it for evaluation――
 
-**RAGAS**El marco de evaluación específico para las tuberías RAG mide la fidelidad (¿correcta la respuesta al contexto recuperado?), la relevancia (¿el contexto recuperado es relevante para la pregunta?), y la corrección de la respuesta.
+**RAGAS**La respuesta es relevante, la respuesta es correcta y la respuesta es correcta.
 
-**promptfoo**: evaluación basada en configuración para la ingeniería de prompto. Definir casos de prueba en YAML, ejecutar contra múltiples modelos, obtener un informe de aprobación/fallo. Útil para las instrucciones de prueba de regresión - asegúrese de que un cambio rápido no rompe los casos de prueba existentes.
+**promptfoo**En YAML se define el caso de prueba, para varios modelos que se ejecutan, se consiguen o fracasan informes.
 
-### Construir Evals personalizados
+### 构建自定义评估 (Construcción de Evalos personalizados)
 
-La única evaluación que importa para la producción.
+Este es el proceso de evaluación de la producción realmente significativa:
 
-1. **Define the task.**¿Qué debe hacer exactamente el modelo? Sea preciso. "Responda a las preguntas" es demasiado vaga. "Dado un correo electrónico de queja del cliente, extraer el nombre del producto, la categoría del problema y el sentimiento" es una tarea que puede evaluar.
+1. **定义任务。**                                                                                                                                                                                                                                                              
 
-2. **Create test cases.**Un mínimo de 50 para un eval de prototipo, 200+ para la producción. Cada caso de prueba es un par (entrada, expect_output). Incluye casos de borde: entradas vacías, entradas adversarias, entradas ambigüas, entradas en otros idiomas.
+2. **创建测试用例。**El tipo de evaluación original requiere al menos 50 casos de uso, la producción requiere de 200 o más. Cada caso de uso es uno (entrada, espera_salida) para entrar en la frontera.
 
-3. **Define scoring.**Aplicación exacta para resultados estructurados. BLEU/ROUGE para similitud de texto. LLM-as-judge para calidad abierta. F1 para tareas de extracción. Combine múltiples métricas con pesos.
+3. **定义评分。**结构化输出采用精确匹配──文本相似度采用BLEU/ROUGE──开放式质量采用大语言模型裁判──抽取任务采用F1──为多个标标加权组合──
 
-4. **Automate.**Cada eval se ejecuta con un comando. No hay pasos manuales. Almacenar los resultados en un formato que permite la comparación a lo largo del tiempo.
+4. **自动化。**Cada evaluación se realiza mediante una orden de ejecución, sin pasos manuales.
 
-5. **Track over time.**Una puntuación de evaluación no tiene sentido en aislamiento. Necesitas la línea de tendencia. ¿La puntuación mejoró después del último cambio de aviso? ¿Regresó después de cambiar de modelo? Versión de su evaluación junto con sus instrucciones.
+5. **持续跟踪。**孤立的评估分数没有意义,你需要趋势线――¿Se ha mejorado el porcentaje de comentarios de las últimas modificaciones?¿Se ha desvanecido el modelo de cambio?
 
-| Eval Type | Cost per judgment | Agreement with humans | Best for |
+| 评估类型 | 每次判断成本 | 与人类的一致率 | 最适用场景 |
 |-----------|------------------|----------------------|----------|
-| Exact match | ~$0 | 100% (when applicable) | Structured output, classification |
-| BLEU/ROUGE | ~$0 | ~60% | Translation, summarization |
-| LLM-as-judge | ~$0.01 | ~80% | Open-ended generation |
-| Human eval | $0.10-$2.00 | N/A (is the ground truth) | Ambiguous, high-stakes tasks |
+| 精确匹配（Exact Match） | ~$0 | 100%（适用时） | 结构化输出、分类 |
+| BLEU/ROUGE | ~$0 | ~60% | 翻译、摘要 |
+| 大语言模型裁判（LLM-as-judge） | ~$0.01 | ~80% | 开放式生成 |
+| 人工评估（Human Eval） | $0.10-$2.00 | 不适用（本身就是真值） | 有歧义、高风险任务 |
 
 ```figure
 perplexity-loss
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Un marco mínimo de igualdad
+### 第 1 步: marco mínimo de evaluación (Etapia 1: un marco mínimo de evaluación)
 
-Definir las abstracciones centrales. Un caso eval tiene una entrada, una salida esperada y un dictado de metadatos opcionales. Un puntero toma una predicción y una referencia y devuelve una puntuación entre 0 y 1.
+定义核心抽象──un ejemplo de evaluación que contiene entradas, expectativas y opciones de datos.
 
 ```python
 import json
@@ -177,9 +177,9 @@ class EvalSuite:
         return results
 ```
 
-### Paso 2: Puntuación de las funciones
+### 第 2 步:评分函数(Pase 2: Puntualización de funciones)
 
-Construye una coincidencia exacta, un token F1, y un puntero simulado de LLM como juez.
+实现精确匹配、词元 F1(Token F1) y模拟大语言模型裁判评分器──
 
 ```python
 def exact_match(prediction, expected):
@@ -207,9 +207,9 @@ def llm_judge_simulated(prediction, expected):
     return round(overlap * 0.7 + length_penalty * 0.3, 3)
 ```
 
-### Paso 3: Sistema de clasificación de ELO
+### 第 3 步:ELO 评分系统(Etapado 3: Sistema de clasificación de ELO)
 
-Implemente comparaciones en pares con las actualizaciones de ELO. Este es exactamente el sistema que utiliza Chatbot Arena para clasificar los modelos.
+实现带 ELO 更新成对比较──这是 Chatbot Arena el sistema utilizado para dar el ranking de modelos──
 
 ```python
 class ELOTracker:
@@ -254,9 +254,9 @@ class ELOTracker:
         return sorted(self.ratings.items(), key=lambda x: -x[1])
 ```
 
-### Paso 4: Calculo de la complejidad
+### 第 4 步: calcular困惑度(Pase 4: Calculo de la perplejidad)
 
-Compute la perplejidad usando probabilidades de token. en la práctica obtendrías esto de las logits del modelo. aquí simulamos con una distribución de probabilidades.
+Utiliza palabras de probabilidad calcular la confusión. En el uso real, estas probabilidades provienen de los valores lógicos del modelo.
 
 ```python
 import numpy as np
@@ -282,9 +282,9 @@ def token_log_probs_simulated(text, model_quality=0.8):
     return log_probs
 ```
 
-### Paso 5: Resultados agregados
+### 第 5 步:汇总结果(Pase 5: Resultados agregados)
 
-Computa estadísticas de resumen en una carrera de evaluaciones: media, media, tasa de aprobación en un umbral y desgloses por métrica.
+计算一次评估运行的汇总计:均值,中位数,给定值下通过率,以及按指标细分的结果──
 
 ```python
 def summarize_results(results, threshold=0.8):
@@ -321,9 +321,9 @@ def print_summary(summary, suite_name="Eval"):
         print(f"    N:         {stats['n']}")
 ```
 
-### Paso 6: Cumple el oleoducto completo
+### Paso 6: ejecutar el oleoducto completo)
 
-Define una tarea, crea casos de prueba, simula dos modelos, ejecuta evaluaciones, computa ELO a partir de comparaciones pares e imprima el tablero de clasificación.
+连接所有组件: define tareas, crear casos de prueba, simula dos modelos, ejecutar evaluaciones, hacer comparaciones con el ELO, y imprimir una lista de resultados.
 
 ```python
 def demo_model_good(prompt):
@@ -371,11 +371,11 @@ print_summary(summarize_results(results_good), "Model A (concise)")
 print_summary(summarize_results(results_bad), "Model B (verbose)")
 ```
 
-El modelo "bueno" da respuestas exactas. El modelo "malo" da paráfrases verbales. La coincidencia exacta castiga severamente al modelo verbales. Token F1 y LLM como juez son más indulgentes. Esto ilustra por qué la elección métrica importa: el mismo modelo se ve grande o terrible dependiendo de cómo lo califiques.
+好模型给出精确答案,差模型给出冗长改写――精确匹配会严重惩罚冗长模型,词元 F1 和大语言模型裁判则更宽容―― esto explica la importancia de la selección de indicadores: el mismo modelo parece excelente o malo, depende de cómo te evalúes――
 
-### Paso 7: Torneo ELO
+### 第 7 步: ELO 锦标赛(Etap 7: Torneo ELO)
 
-Realice comparaciones en pares entre modelos en múltiples rondas.
+En varias rondas se realizó una comparación entre modelos.
 
 ```python
 elo = ELOTracker(k=32)
@@ -401,9 +401,9 @@ for name, rating in elo.leaderboard():
     print(f"  {name}: {rating:.0f}")
 ```
 
-### Paso 8: Comparancia de perplejidad
+### Paso 8: Perplejidad Comparación)
 
-Comparar la perplejidad entre "modelos" de diferentes niveles de calidad.
+Confusión entre los modelos de diferentes niveles de calidad
 
 ```python
 test_text = "The quick brown fox jumps over the lazy dog in the garden"
@@ -414,11 +414,11 @@ for quality, label in [(0.9, "Strong model"), (0.7, "Medium model"), (0.4, "Weak
     print(f"  {label} (quality={quality}): perplexity = {ppl:.2f}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
 ### El uso de la tecnología de evaluación (EleutherAI)
 
-La herramienta estándar para ejecutar valores de referencia en cualquier modelo.
+En cualquier modelo se ejecuta el método de prueba de base.
 
 ```python
 # pip install lm-eval
@@ -438,7 +438,7 @@ La herramienta estándar para ejecutar valores de referencia en cualquier modelo
 
 ### de inmediato
 
-Evaluación basada en configuración para ingeniería rápida. Defina pruebas en YAML y ejecuta contra múltiples proveedores.
+Utilizando el uso de la palabra "pregunta" para evaluar la configuración de los proyectos.
 
 ```yaml
 # promptfoo.yaml
@@ -462,7 +462,7 @@ tests:
         value: "4"
 ```
 
-### RAGAS para la evaluación de RAG
+### 使用 RAGAS 评估 RAG(RAGAS para la evaluación de RAG)
 
 ```python
 # pip install ragas
@@ -476,44 +476,44 @@ tests:
 # print(result)
 ```
 
-RAGAS mide lo que faltan las evaluaciones genéricas: si la respuesta del modelo se basa en el contexto recuperado, no solo si la respuesta es "correcta" en el abstracto.
+RAGAS Mejura aspectos de la evaluación general de la falta: ¿se basa la respuesta del modelo en lo que se ha buscado, y no sólo en sentido abstracto correcto──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-eval-designer.md`-- una solicitud reutilizable que diseña conjuntos de evaluaciones personalizadas para cualquier tarea. Dale una descripción de tarea y genera casos de prueba, funciones de puntuación y una recomendación de umbral de paso / fracaso.
+本课产 出  `outputs/prompt-eval-designer.md`, es un consejo de uso repetible, que puede ser diseñado para cualquier tarea de autoevaluación de su conjunto. Después de proporcionar una descripción de tarea, generará casos de prueba, funciones de evaluación y recomendaciones de valor de éxito o fracaso.
 
-También produce `outputs/skill-llm-evaluation.md`-- un marco de decisión para elegir la estrategia de evaluación adecuada en función de su tipo de tarea, presupuesto y requisitos de latencia.
+本课还产出                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `outputs/skill-llm-evaluation.md`, es un marco de decisión, que puede elegir estrategias de evaluación adecuadas según el tipo de tarea, el presupuesto y los requisitos de retraso.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un puntero de "constancia" que ejecuta la misma entrada a través del modelo 5 veces y mide la frecuencia con la que coinciden las salidas.
+1. 添加一致性(Consistencia) 评分器,让模型对同一输入运行 5 times,衡量输出一致的频率──确定性输入却得到不一致答案,可能暴露提示词脆弱或温度──温度)
 
-2. Extenda el rastreador ELO para soportar múltiples funciones de juez (combinación exacta, F1, LLM-as-judge) y ponga en peso. Compara cómo cambia el tablero de clasificación cuando ponga en peso la coincidencia exacta en comparación con la F1.
+2. 扩展 ELO 跟踪器,支持多个裁判函数(精确匹配、F1、大语言模型裁判) y su peso.
 
-3. Construir una suite de eval para una tarea específica: clasificación de correo electrónico en 5 categorías. Crear 100 casos de prueba con ejemplos diversos, incluyendo casos de borde ( correos electrónicos que podrían pertenecer a múltiples categorías, correos electrónicos vacíos, correos electrónicos en otros idiomas). Medir cómo funcionan diferentes "modelos" (basado en reglas, coincidencia de palabras clave, LLM simulado).
+3. Para tareas específicas, se debe crear un conjunto de evaluaciones: se divide el correo en 5 clases. Se crean 100 ejemplos de uso diversificados, que incluyen situaciones de frontera.
 
-4. Implementar la detección de contaminación: dada una serie de preguntas de evaluación y un corpus de formación, comprobar qué porcentaje de preguntas de evaluación (o parafrases cercanas) aparecen en los datos de formación.
+4.  Implementar los análisis de contaminación: se da un conjunto de temas de evaluación y un lenguaje de entrenamiento, se muestra que el análisis tiene una proporción de temas de evaluación o se ha escrito de forma aproximada en los datos de entrenamiento.
 
-5. Construir una herramienta de "modelo diferente". Dado los resultados de evaluación de dos versiones de modelo, resaltar qué casos de prueba específicos mejoraron, que regresaron y que se mantuvieron iguales. Este es el equivalente de evaluación de un código diferente - esencial para entender si un cambio ayudó o perjudicó.
+5. Construir  Diferencias de modelo  herramientas                                                                                                                                                                                                                                                        
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| MMLU | "The benchmark" | Massive Multitask Language Understanding -- 15,908 multiple choice questions across 57 subjects, saturated above 88% by 2025 |
-| HumanEval | "Code eval" | 164 Python function-completion problems from OpenAI, tests only isolated function generation |
-| SWE-bench | "Real coding eval" | 2,294 GitHub issues from 12 Python repos, measures end-to-end bug fixing including test generation |
-| Perplexity | "How confused the model is" | exp(-avg(log P(token_i given context))) -- lower means the model assigns higher probability to the actual tokens |
-| ELO rating | "Chess ranking for models" | A relative skill rating computed from pairwise win/loss records, used by Chatbot Arena to rank 100+ models |
-| LLM-as-judge | "Using AI to grade AI" | A strong model scores a weaker model's outputs against a rubric, ~80% agreement with human judges at ~$0.01/judgment |
-| Data contamination | "The model saw the test" | Training data includes benchmark questions, inflating scores without improving real capability |
-| Eval suite | "A bunch of tests" | A versioned collection of (input, expected_output, scorer) triples that measure a specific capability |
-| Pass rate | "What percentage it gets right" | Fraction of eval cases scoring above a threshold -- more actionable than mean score because it measures reliability |
-| Chatbot Arena | "Model ranking website" | LMSYS platform with 2M+ human preference votes, producing the most trusted LLM leaderboard via ELO ratings |
+| 大规模多任务语言理解（Massive Multitask Language Understanding，MMLU） | “那个基准测试” | 覆盖 57 个学科的 15,908 道选择题，到 2025 年得分超过 88%，已趋于饱和 |
+| HumanEval | “代码评估” | OpenAI 提供的 164 道 Python 函数补全题，仅测试孤立的函数生成 |
+| SWE-bench | “真实编程评估” | 来自 12 个 Python 仓库的 2,294 个 GitHub 问题，衡量包含测试生成的端到端缺陷修复 |
+| 困惑度（Perplexity） | “模型有多困惑” | $\exp(-\mathop{\mathrm{avg}}(\log P(\text{token}_i \text{ given context})))$，越低说明模型分配给实际词元的概率越高 |
+| ELO 评分（ELO Rating） | “模型的国际象棋排名” | 根据成对胜负记录计算的相对能力评分，Chatbot Arena 用它为 100 多个模型排名 |
+| 大语言模型裁判（LLM-as-judge） | “用 AI 给 AI 打分” | 强模型依据评分量表为弱模型的输出评分，与人类裁判的一致率约为 80%，成本约 $0.01/次 |
+| 数据污染（Data Contamination） | “模型见过试题” | 训练数据包含基准题目，使分数虚高，却没有提高真实能力 |
+| 评估套件（Eval Suite） | “一组测试” | 版本化的 (input, expected_output, scorer) 三元组集合，用来衡量具体能力 |
+| 通过率（Pass Rate） | “做对了百分之多少” | 分数高于阈值的评估用例比例；由于衡量可靠性，比平均分更便于采取行动 |
+| Chatbot Arena | “模型排名网站” | LMSYS 平台，拥有 200 多万人类偏好投票，通过 ELO 评分生成最受信任的大语言模型排行榜 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Hendrycks et al., 2021 -- "Measuring Massive Multitask Language Understanding"](https://arxiv.org/abs/2009.03300)-- el artículo de la MMLU, sigue siendo el referente de LLM más citado a pesar de su saturación
-- [Chen et al., 2021 -- "Evaluating Large Language Models Trained on Code"](https://arxiv.org/abs/2107.03374)-- el documento de HumanEval de OpenAI, metodología de evaluación de generación de código establecida
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge"](https://arxiv.org/abs/2306.05685)-- análisis sistemático del uso de los LLM para evaluar los LLM, incluidos los hallazgos de sesgo de posición y sesgo de verbosidad
-- [LMSYS Chatbot Arena](https://chat.lmsys.org/)-- plataforma de comparación de modelos de crowdsourcing con 2M+ votos, el ranking de LLM más confiable del mundo real
+- [Hendrycks 等，2021：《衡量大规模多任务语言理解》](https://arxiv.org/abs/2009.03300)MMLU 论文, a pesar de que el test ya ha sido realizado, sigue siendo el más citado modelo de lenguaje
+- [Chen 等，2021：《评估在代码上训练的大语言模型》](https://arxiv.org/abs/2107.03374)OpenAI's HumanEval 论文, estableció un método de evaluación de generación de código
+- [Zheng 等，2023：《评判大语言模型裁判》](https://arxiv.org/abs/2306.05685): Sistema de análisis con modelos de grandes idiomas para evaluar los métodos de modelos de grandes idiomas, que contienen la ubicación de los desviaciones y la longitud de los desviaciones
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/leaderboard)--  posee más de 2 millones de votos en la plataforma de comparación de modelos de lenguaje, es también la más confiable en la clasificación de modelos de lenguaje en escena real.

@@ -1,73 +1,73 @@
-# Los canales de datos para la formación previa
+# 预训练数据流水线(Pipeline de datos para la Pre-Formación)
 
-> El modelo es un espejo que refleja los datos que le das, le das basura, refleja basura con fluidez perfecta.
+> El modelo es un espejo, le das lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que quieres, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea, lo que sea.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)
-**Time:** ~90 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 10，第 01-02 课（分词器、构建分词器）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir una tubería de datos de transmisión que tokeniza, trozos, mezcla y lotes de terabytes de texto sin cargarlo todo en la memoria
-- Implementar filtros de calidad de datos (desduplicación, detección de lenguaje, filtración de contenido) utilizados en tuberías reales de pre-entrenamiento
-- Crear secuencias de entrenamiento de longitud fija con máscaras de atención adecuadas y manejo de los límites de los documentos
-- Descarga de la línea de perfil para garantizar que el cargador de datos siga el ritmo de entrenamiento de la GPU
+- 构建流式数据流水线(Streaming data pipeline), para TB 级文本分词、切块、打乱和组批,而无需全部加载到内存
+- 实现真实预训练 (Pre-entrenamiento) 流水线的数据质量过器, incluyendo el despecho, la prueba de lenguaje y el contenido过
+- 创建定长训序列,正确设置注意力掩码(Máscara de atención)并处理文档边界
+- 剖析流水线吞吐量, asegurar la velocidad de entrenamiento del procesador de gráficos, GPU)
 
-## El problema
+## 问题(El problema)
 
-Tienes un tokenizer, ahora necesitas datos.
+Ya tienes un separador de palabras, ahora necesitas datos.
 
-No un conjunto de datos. No un archivo CSV. Terabytes de texto, limpiados, deduplicados, filtrados por calidad, tokenizados en secuencias de longitud fija, y servidos en lotes aleatorios lo suficientemente rápido como para que su grupo de 8 GPU nunca espere al siguiente lote.
+No es un conjunto de datos, ni un archivo CSV, sino un texto de tipo TB: completando la limpieza, el despejo, la calidad, la secuencia de datos, la entrega de los datos, la velocidad de los 8 GPU.
 
-La mayoría de la gente piensa que entrenar un LLM es sobre la arquitectura del modelo. No lo es. Llama 3 usó 15.6 billones de tokens. GPT-3 usó 300 mil millones. DeepSeek-V2 usó 8.1 billones. La arquitectura en los tres es aproximadamente la misma: bloques de transformador apilados con capas de atención y retroalimentación. La diferencia en la calidad de salida proviene en gran parte de los datos.
+La mayoría de las personas piensan que entrenar un modelo de lenguaje grande (LLM) es clave para el modelo de lenguaje, pero en realidad no es así.
 
-El artículo de Chinchilla de DeepMind hizo esto con precisión. Para un presupuesto informático determinado, existe una relación óptima de parámetros del modelo con tokens de formación. Chinchilla mostró que la mayoría de los modelos en 2022 estaban dramáticamente poco capacitados -- tenían demasiados parámetros para la cantidad de datos que veían. Un modelo de parámetro 70B entrenado en 1,4 billones de tokens (Chinchilla-óptimo) superó a un modelo 280B entrenado en 300 mil millones de tokens (Gopher).
+El artículo de Chinchilla de DeepMind describe esto con precisión. En el presupuesto de cálculo, los parámetros de modelos y el número de palabras de entrenamiento existen la mejor proporción. En el estudio de Chinchilla se muestra que la mayoría de los modelos de entrenamiento de 2022 están gravemente insuficientes: en comparación con la cantidad de datos que ven, los parámetros son demasiado numerosos. En el estudio de 70B, el modelo de parámetros de 14 mil millones de palabras, que se adapta a la mejor configuración de Chinchilla, superó al modelo 280B de Gopher, que se ha entrenado en 3.000 mil millones de palabras.
 
-Su línea de datos determina si su modelo aprende el lenguaje o aprende el ruido.
+El modelo de decisión de los datos fluidos es el lenguaje o el ruido.
 
-## El concepto
+## 概念(El concepto)
 
-### De dónde provienen los datos
+### 数据来自哪里(De dónde vienen los datos)
 
-Cada modelo de lenguaje grande se entrena en una mezcla de fuentes. La composición exacta es un secreto muy bien guardado para la mayoría de los laboratorios, pero sabemos lo suficiente para entender las categorías.
+Todos los grandes modelos de lenguaje utilizan entrenamientos de datos de origen mixto. La mayoría de los laboratorios mantienen una relación específica, pero la información conocida es suficiente para que comprendamos estas categorías.
 
-| Source | Size | Quality | Used By |
+| 来源 | 规模 | 质量 | 使用模型 |
 |--------|------|---------|---------|
-| Common Crawl | ~250 TB raw | Low (needs heavy filtering) | GPT-3, Llama, most open models |
-| Wikipedia | ~20 GB | High | Every major LLM |
-| GitHub code | ~1 TB+ | Medium (lots of duplicates, dead code) | StarCoder, CodeLlama, DeepSeek-Coder |
-| Books (BookCorpus, Pile) | ~100 GB | High | GPT-2, GPT-3, early models |
-| Academic papers (arXiv, S2ORC) | ~100 GB | High for STEM | Llama, Galactica |
-| StackOverflow, Reddit | ~100 GB | Medium | Llama, Falcon |
-| Curated web (C4, RefinedWeb) | ~5 TB | Medium-High (pre-filtered) | T5, Falcon |
+| Common Crawl | 原始数据 ~250 TB | 低，需要大量过滤 | GPT-3、Llama、多数开放模型 |
+| Wikipedia | ~20 GB | 高 | 所有主流大语言模型 |
+| GitHub 代码 | ~1 TB+ | 中，重复和无用代码很多 | StarCoder, CodeLlama, DeepSeek-Coder |
+| 图书（BookCorpus、Pile） | ~100 GB | 高 | GPT-2、GPT-3、早期模型 |
+| 学术论文（arXiv、S2ORC） | ~100 GB | 科学、技术、工程、数学（Science, Technology, Engineering, Mathematics，STEM）领域质量高 | Llama, Galactica |
+| StackOverflow、Reddit | ~100 GB | 中 | Llama, Falcon |
+| 精选网页（C4、RefinedWeb） | ~5 TB | 中高，已预过滤 | T5, Falcon |
 
-Llama 3 reveló su mezcla de datos: aproximadamente el 50% de datos web, el 25% de código, el 13% de libros y documentos académicos, el 8% de datos matemáticos y el 4% de datos web multilingües.
+Llama 3  División de datos de la declaración es de aproximadamente: 50%                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-La proporción importa tanto como el tamaño total. Demasiados datos web y el modelo se convierte en un loro Reddit. Demasiado poco código y no puede programar. Demasiado poco matemáticas y no logra razonar.
+Por ejemplo y el volumen total es igualmente importante. Muchos datos de páginas web, el modelo sólo revisará Reddit; el código es demasiado pequeño, no programará; matemáticas son demasiado pequeñas, el proceso de cálculo (Rasonamiento) es un fracaso.
 
-### Limpieza de datos
+### Número de datos de limpieza
 
-Los datos de la web son sucios.
+Una página original de datos es muy interesante.
 
-- Etiquetas HTML y JavaScript
-- Cabezas de calderas, piezas, menús de navegación
-- Páginas duplicadas (exactas y casi duplicadas)
-- Spam generado por máquina
-- Información de identificación personal (PII)
-- Texto de baja calidad (listas de palabras clave, spam de SEO)
-- Contenido no textual codificado como texto
+- HTML 标签 y JavaScript
+- 模板化页眉、页脚、导航菜单
+- Página de repetición completa y de repetición aproximada
+- 机器生成的垃圾内容
+- 个人可识别信息 (Información personal identificable, PII)
+- 低质量文本,如关键词列表、搜索引擎优化(Search Engine Optimization,SEO) contenido basura
+- Está codificado en contenido no-textual
 
-La limpieza de esto no es opcional. Es la diferencia entre un modelo que genera párrafos coherentes y uno que saca etiquetas HTML mezcladas con listas de productos.
+清洗不是 una opción de pasos. El modelo que determina la generación es el 连贯段落, o 杂货列表的 HTML 标签.
 
 ```mermaid
 graph TD
-    A[Raw Text] --> B[HTML Strip]
-    B --> C[Language Detection]
-    C --> D[Quality Filter]
-    D --> E[Deduplication]
-    E --> F[PII Removal]
-    F --> G[Clean Text]
+    A[原始文本] --> B[去除 HTML]
+    B --> C[语言检测]
+    C --> D[质量过滤]
+    D --> E[去重]
+    E --> F[移除 PII]
+    F --> G[干净文本]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -78,32 +78,32 @@ graph TD
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Cada paso elimina una categoría de ruido:
+Cada paso elimina un tipo de ruido:
 
-**HTML stripping:**Elimina todo el marcador. Guarde sólo el contenido de texto visible.`trafilatura`o `readability`extraer contenido de artículo mientras descartes navegación, anuncios y placa de calderas.
+**去除 HTML：**删除所有标记, sólo conservar visible文本──`trafilatura`O `readability`Esperamos que el texto original se haga en línea, y luego se deje llevar.
 
-**Language detection:**Utilice el modelo de identificación de idioma de fastText (lid.176.bin) para clasificar cada documento. Filtra a sus idiomas objetivo. Un documento clasificado como inglés con menos de 0,8 confianza probablemente no sea inglés limpio.
+**语言检测（Language detection）：**Utiliza el modelo de reconocimiento de idiomas de FastText.176.bin para cada categoría de archivos, sólo conserva la lenguaje objetivo.
 
-**Quality filtering:**Aquí es donde se vuelve interesante. RefinedWeb (el conjunto de datos detrás de Falcon) utiliza un filtro basado en la perplejidad: entrenar un pequeño modelo de lenguaje en Wikipedia, luego calificar cada documento. Alta perplejidad significa que el documento es diferente a Wikipedia - probablemente spam, listas de palabras clave o contenido generado por máquina. Se eliminan los documentos con perplejidad por encima de un umbral.
+**质量过滤（Quality filtering）：**Hay un poco de interés en la información de Falcon sobre el uso de datos de RefinedWeb basados en la confusión: en Wikipedia, el modelo de lenguaje pequeño se vuelve a dar a cada archivo.
 
-**Deduplication:**El único paso de limpieza más impactante. Common Crawl contiene un enorme número de páginas duplicadas - disclaimer legal, avisos de cookies, términos de servicio.
+**去重（Deduplication）：**Este es el mayor impacto en los pasos de limpieza individuales. El rastreo común tiene una gran cantidad de páginas repetidas, por ejemplo, la ley de libre responsabilidad, las reglas de cookie y los términos de servicio.
 
-**PII removal:**Nombres, direcciones de correo electrónico, números de teléfono, números de seguridad social, detección basada en Regex para PII estructurados, modelos NER para nombres en contexto.
+**移除个人可识别信息（PII）：**Incluye el nombre de usuario, correo electrónico, teléfono, número de seguridad social, PII estructurado, uso de la expresión de la prueba, uso de nombres en el siguiente texto, identificación de entidades, NER, modelo.
 
-### Deduplicación con MinHash
+### Utiliza MinHash 去重(Deduplicación con MinHash)
 
-La deduplicación exacta es fácil: hash cada documento, eliminar duplicados. Pero los duplicados cercanos son el verdadero problema. Dos copias del mismo artículo de noticias con anuncios ligeramente diferentes alrededor de él son duplicados cercanos. El contenido es 95% idéntico, pero byte-for-byte difieren.
+精确去重很简单: para cada documento calcular哈希, eliminar重复项──但真正棘手是近似重复──但真正棘手是近似重复──但真正棘手是近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近似重复──但近字节不一致──
 
-MinHash + Hashing sensitivo a la localidad (LSH) resuelve esto de manera eficiente.
+Localidad-Sensible Hashing, LSH) puede resolver este problema de manera eficaz.
 
 ```mermaid
 graph LR
-    A[Document] --> B[Shingling]
-    B --> C[MinHash Signature]
-    C --> D[LSH Buckets]
-    D --> E[Candidate Pairs]
-    E --> F[Jaccard Similarity]
-    F --> G[Deduplicated Set]
+    A[文档] --> B[切片]
+    B --> C[MinHash 签名]
+    C --> D[LSH 分桶]
+    D --> E[候选对]
+    E --> F[雅卡尔相似度]
+    F --> G[去重后的集合]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -114,36 +114,36 @@ graph LR
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-La idea:
+Y ahora me lo digo.
 
-1. **Shingling:**Convertir cada documento en un conjunto de n-gramos (por ejemplo, 5 gramos de palabras o caracteres). "el zorro marrón rápido" con la barandillas de 3 palabras se convierte en {"el zorro marrón rápido", "zorro marrón rápido"}.
+1. **切片（Shingling）：**Añade cada documento a un grupo de 5 elementos, por ejemplo, un grupo de 5 elementos, como un grupo de palabras o un grupo de letras.
 
-2. **MinHash:**Para cada conjunto de barandas de documento, computa los valores de hash k. Cada valor de hash es el hash mínimo en todos los barandas de un hash diferente. Esto crea una "firma" de tamaño fijo que se aproxima a la similitud de Jaccard entre cualquier dos documentos.
+2. **最小哈希（MinHash）：**Para cada archivo, el conjunto de fragmentos calcula k 个哈希值. Cada valor es el mínimo哈希 de todos los fragmentos bajo una función diferente de哈希. De este modo se obtiene la firma de la longitud, para usar la similitud de jacard de cualquier archivo.
 
-3. **LSH:**Grupar documentos en cubos basados en bandas de su firma MinHash. Los documentos en el mismo cubo son candidatos casi duplicados. Esto evita comparar cada par - sólo comparas candidatos.
+3. **局部敏感哈希（LSH）：**Según MinHash  firma de分带(Band)将文档分桶──同桶文档是候选近似重复项──这样无需比较所有文档对,只比较候选项──
 
-4. **Verify:**Para cada par candidato, calcular la similitud exacta de Jaccard. Retire una copia si la similitud excede un umbral (normalmente 0,8).
+4. **验证：**Para cada candidato a calcular la similitud exacta de Yakkal, sobre el valor, normalmente de 0.8, se elimina una copia de ella.
 
-El equipo de Llama informó que eliminó aproximadamente el 38% de sus datos web a través de la deduplicación.
+El informe de Llama 团队, mediante la de-re-eliminación de aproximadamente el 38% de los datos de las páginas web, no es un pequeño número: el rastreo común  más de tres por ciento de su contenido es completamente repetido o casi repetido.
 
-### Envasado de secuencias
+### 序列打包(Secuencia de empaque)
 
-Su modelo espera secuencias de entrada de longitud fija. sus documentos son de longitud variable. algunos son 50 tokens. algunos son 50.000 tokens.
+El modelo requiere una duración determinada de la secuencia de entrada, pero la longitud del archivo varía.
 
-Abordaje ingenuo: empate cada documento a la longitud máxima de la secuencia. Esto desperdicia una enorme computación en tokens de empate que no contribuyen nada al aprendizaje.
+La práctica simple es llenar cada documento hasta la mayor longitud de secuencia, pero esto desperdicia una gran cantidad de cálculos en la carga de palabras sin ayuda para el aprendizaje.
 
-Mejor enfoque: empaque varios documentos en una sola secuencia, separados por tokens de final de secuencia. Una secuencia de 2048 tokens puede contener tres documentos cortos concatenados con tokens [EOS] entre ellos.
+Una mejor práctica es incluir varios documentos en una serie, con los que la serie termina con los términos separados. Por ejemplo, un 2048 puede contener tres documentos cortos, con los términos intermedios [EOS] conectados.
 
 ```mermaid
 graph TD
-    subgraph Naive Packing
-        A1["Doc A (200 tokens)"] --> P1["[PAD] x 1848"]
-        A2["Doc B (500 tokens)"] --> P2["[PAD] x 1548"]
-        A3["Doc C (100 tokens)"] --> P3["[PAD] x 1948"]
+    subgraph Naive["简单打包"]
+        A1["文档 A (200 个词元)"] --> P1["[PAD] x 1848"]
+        A2["文档 B (500 个词元)"] --> P2["[PAD] x 1548"]
+        A3["文档 C (100 个词元)"] --> P3["[PAD] x 1948"]
     end
 
-    subgraph Efficient Packing
-        B1["Doc A (200) | Doc B (500) | Doc C (100) | Doc D (400) | Doc E (848)"]
+    subgraph Efficient["高效打包"]
+        B1["文档 A (200) | 文档 B (500) | 文档 C (100) | 文档 D (400) | 文档 E (848)"]
     end
 
     style A1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -155,39 +155,41 @@ graph TD
     style B1 fill:#1a1a2e,stroke:#16c784,color:#fff
 ```
 
-La máscara de atención debe estar configurada correctamente. Los tokens del documento A no deben atender a los tokens del documento B dentro de la misma secuencia empaquetada. Esto requiere una máscara de atención de diagonal de bloque.
+En el mismo orden de pacotes, los términos de un arquivado A no deben ser los términos de un arquivado B, esto requiere un bloque de pacotes de pacotes de pacotes.
 
-Los documentos largos se truncan o se dividen en trozos en los límites de la secuencia. El punto de división es importante: dividir a mitad de la oración obliga al modelo a ver pensamientos incompletos. Algunas tuberías alinean las divisiones a los límites del párrafo o la oración cuando sea posible.
+长文档会被截断,或在序列边界切块──切分位置很重要:在句子中切开,会迫使模型看到不完整的意思──一些流水线会尽可能切分点对齐到段落或句子边界──
 
-### La ley de escala de Chinchilla
+### Chinchilla 缩放定律 (la ley de escalación de Chinchilla)
 
-Para un presupuesto de cálculo fijo C (medido en FLOP), el tamaño óptimo del modelo N y el tamaño del conjunto de datos D son los siguientes:
+ para el presupuesto fijo $C$,以浮点运算次数(operaciones de punto flotante, FLOPs) Medir, mejor tamaño del modelo $N$Y el tamaño de los datos $D$满足:
 
+```math
+\begin{aligned}
+N_{\text{opt}} &\sim C^{0.5} \\
+D_{\text{opt}} &\sim C^{0.5}
+\end{aligned}
 ```
-N_opt ~ C^0.5
-D_opt ~ C^0.5
-```
 
-En la práctica, esto significa que debe escalar el tamaño del modelo y el tamaño del conjunto de datos aproximadamente de manera igual. Un modelo con 10 veces más parámetros necesita aproximadamente 10 veces más tokens de entrenamiento para alcanzar la misma pérdida.
+ El significado real es que el tamaño del modelo y el tamaño del conjunto de datos deben ampliarse en gran medida en la misma proporción.
 
-| Model | Parameters | Training Tokens | Chinchilla-Optimal? |
+| 模型 | 参数量 | 训练词元数 | 是否符合 Chinchilla 最优配置？ |
 |-------|-----------|----------------|-------------------|
-| GPT-3 | 175B | 300B | No (undertrained 3-4x) |
-| Chinchilla | 70B | 1.4T | Yes (by design) |
-| Llama 2 | 70B | 2T | Overtrained (intentionally) |
-| Llama 3 | 70B | 15T | Heavily overtrained |
+| GPT-3 | 175B | 300B | 否，训练量不足 3-4 倍 |
+| Chinchilla | 70B | 1.4T | 是，按此设计 |
+| Llama 2 | 70B | 2T | 有意超额训练 |
+| Llama 3 | 70B | 15T | 大幅超额训练 |
 
-Llama 3 viola deliberadamente la ley de Chinchilla. Meta encontró que la sobreentrenamiento en más datos - mucho más allá de la relación computacional-óptima - produce mejores modelos para la inferencia. El costo adicional de la formación se paga una vez, pero el modelo más pequeño es más barato para servir para siempre. A veces se le llama el enfoque de escalación "inferencia-óptima", y se ha convertido en el estándar de la industria desde 2024.
+Llama 3 tiene intención de no seguir la ley de Chinchilla. Meta encontró que, en más datos, el exceso de entrenamiento, la proporción más óptima de cálculo, puede obtenerse más adecuado para el modelo de la inferencia. El costo de entrenamiento adicional solo se paga una vez, mientras que el costo de servicio del modelo pequeño después siempre es más bajo.
 
 ```figure
 l5-data-pipeline
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Limpiar el texto
+### 步骤 1:文本清洗(Paseo 1: Limpiar el texto)
 
-Descargar HTML, normalizar el espacio en blanco, eliminar el contenido no textual. Usaremos un texto de dominio público (Proyecto Gutenberg) como nuestro pequeño corpus.
+Eliminar HTML, normas y contenido de texto. Usamos el texto del proyecto Gutenberg en el ámbito público como un pequeño lenguaje.
 
 ```python
 import re
@@ -213,11 +215,11 @@ def quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1
     return True
 ```
 
-El filtro de calidad capta spam de SEO (Todos los CAPS), ruido generado por máquina (alta proporción de caracteres especiales) y páginas de contenido (demasiado cortas).
+质量过器会捕获SEO 垃圾内容(全大写) 机器生成噪音(特殊字符比例高) 和过短的存储根页面── solo estos tres controles, se puede eliminar una gran cantidad de basura de la página web capturar resultados──
 
-### Paso 2: Desduplicación de MinHash
+### 步骤 2: MinHash 去重(Pase 2: Desduplicación de MinHash)
 
-Implementar MinHash desde cero. No se requieren bibliotecas externas.`hashlib`¿ Qué ?
+Desde el punto de vista de MinHash, no se necesita una biblioteca externa, sólo se utiliza `hashlib`¿Qué es eso?
 
 ```python
 import hashlib
@@ -284,11 +286,11 @@ def deduplicate(documents, threshold=0.8, num_hashes=128, bands=16):
     return [doc for idx, doc in enumerate(documents) if idx not in removed], len(removed)
 ```
 
-El `num_hashes=128`y `bands=16`Los parámetros controlan el tradeoff de recuperación de precisión. Más hashes dan estimaciones de similitud más precisas. Más bandas aumentan la recuperación (captura más duplicados) a costa de más falsos positivos. Estos valores funcionan bien para el texto web típico.
+`num_hashes=128`Y `bands=16`控制精确率和召回率 (→ exacto-recall) 权衡──哈希越多,相似度估计越准;分带越多,召回率越高,能找到更多重复项,但误报也更多──
 
-### Paso 3: Tokeniza y empaque las secuencias
+### 步骤 3:分词与序列打包(Pase 3: Tokenize y Pack Sequencias)
 
-Tome el texto limpio, deduplicado, lo tokenize, y empaque en secuencias de longitud fija para entrenamiento.
+Para la limpieza, el re-embolso de la secuencia de tiempo necesario para el entrenamiento.
 
 ```python
 def tokenize_corpus(documents, tokenizer):
@@ -314,9 +316,9 @@ def pack_sequences(token_ids, seq_length, pad_id=0):
     return sequences, attention_masks
 ```
 
-### Paso 4: DataLoader para la formación
+### 步骤 4: training数据加载器(Pase 4: DataLoader para el entrenamiento)
 
-Produce lotes aleatorios de secuencias empaquetadas. Esto es lo que el ciclo de entrenamiento consume.
+Producción de productos de producción de producción de productos de producción de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de productos de producción de producción de productos de producción de productos de producción de producción de productos de producción de productos de producción de producción de productos de producción de producción de productos de producción de producción de producción de productos de producción de producción de producción de productos de producción de producción de producción de producción de productos de producción de producción de producción de producción de productos de producción de producción de producción de producción de producción de productos de producción de producción de producción de producción de producción de producción de producción de productos de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción de producción
 
 ```python
 import random
@@ -342,9 +344,9 @@ class PreTrainingDataLoader:
             yield batch_seqs, batch_masks
 ```
 
-### Paso 5: Estadísticas de conjunto de datos
+### 步骤 5: datos de la base de datos
 
-Computa los números que importan: tokens totales, tokens únicos, ratio de compresión, distribución de longitud del documento.
+计算关键数字:词元总数、不同词元数、压缩比、文档长度分布──
 
 ```python
 from collections import Counter
@@ -384,15 +386,15 @@ def compute_statistics(documents, token_ids, sequences, tokenizer_vocab_size):
     return stats
 ```
 
-La relación de compresión le dice cuán eficiente es el tokenizer en este corpus. El texto en inglés generalmente se comprime a aproximadamente 3-4 caracteres por token. Si ves 1,5 caracteres por token, tu tokenizer se divide demasiado agresivamente. Si ves 8+, ha aprendido fusiones muy específicas de dominio.
+压缩比(Compression ratio) indica la eficiencia de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de los cuyo de
 
-La utilización de secuencias le dice cuánto de sus secuencias empaquetadas son datos reales frente a relleno. por debajo del 90% significa que su empaquetado es ineficiente - usted está desperdiciando computación en tokens de relleno.
+序列利用率 (secuencia de utilización) es la proporción de datos reales y datos de relleno en la secuencia de relleno.
 
-## Usalo
+## 实际应用(Use It)
 
-### Comparar con los conjuntos de datos HuggingFace
+### Compare con los conjuntos de datos HuggingFace)
 
-Cargue el mismo corpus a través de la biblioteca de conjuntos de datos de HuggingFace y compare la velocidad de la tubería.
+通过 HuggingFace's datasets 库加载同语料,比较流水线速度──
 
 ```python
 from datasets import load_dataset
@@ -414,38 +416,38 @@ total_tokens = sum(len(t) for t in tokenized["input_ids"])
 print(f"HuggingFace: {total_tokens:,} tokens in {hf_time:.2f}s ({total_tokens/hf_time:,.0f} tokens/sec)")
 ```
 
-La tubería HuggingFace utiliza tokenizers de Rust bajo el capó y procesamiento paralelo en 4 núcleos. Su tubería de Python pura será 10-50 veces más lenta. Esa brecha es por qué los equipos de producción usan tokenizers compilados. El algoritmo es el mismo. El lenguaje de implementación es la diferencia.
+HuggingFace 流水线底层使用Rust 分词器,并行处理四个核心上并行处理──纯字thon 流水线会慢10-50倍──这就是生产团队使用编译型分词器的原因:算法相同,区别是实现语言──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce una invitación para validar y desactivar la calidad de los datos en las líneas de formación de LLM.`outputs/prompt-data-quality-checker.md`¿ Qué ?
+Este curso se ha desarrollado para la prueba y la prueba de un modelo de lenguaje.`outputs/prompt-data-quality-checker.md`¿Qué es eso?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy:**Añadir detección de lenguaje a la tubería de limpieza mediante un simple análisis heurístico (análisis de conjuntos de caracteres).
-2. **Medium:**Implemente la deduplicación exacta utilizando hashes SHA-256 junto con la deduplicación cercana MinHash. Compara el número de duplicados capturados por cada método en un corpus raspado por la red.
-3. **Hard:**Construye un filtro de calidad basado en la perplejidad. Entrenar un pequeño modelo de lenguaje de bigram en el texto de Wikipedia, calificar cada documento por perplejidad y eliminar el 20% inferior.
+1. **简单：**Usar el método de análisis de caracteres, para limpiar el flujo de agua, para hacer un análisis de lenguaje.
+2. **中等：**Además de MinHash 近似去重外, reutilice SHA-256 哈希 哈希 实现精确去重── en la página web para obtener el contenido en la página web.
+3. **困难：**Construir un filtro de calidad basado en la confusión. En Wikipedia 文本上训练小型二元语言模型 (en inglés 文本上训练小型二元语言模型) Bigram language model (en inglés 文本模型), según la confusión, se divide en cada documento, se elimina el 20% de la calidad más mala.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Common Crawl | "The internet" | A non-profit that crawls the web monthly -- ~250TB raw, the starting point for most LLM training data |
-| MinHash | "Some hashing trick" | A technique to estimate Jaccard similarity between sets using fixed-size signatures -- enables near-duplicate detection at scale |
-| LSH | "Locality-Sensitive Hashing" | A method to group similar items into the same bucket -- reduces pairwise comparisons from O(n^2) to near-linear |
-| Sequence packing | "Concatenating documents" | Fitting multiple documents into fixed-length sequences with proper attention masks -- eliminates padding waste |
-| Chinchilla scaling | "Train on more data" | For a fixed compute budget, optimal performance requires scaling model size and training tokens roughly equally |
-| Fertility | "Tokens per word" | Average number of tokens per word -- 1.3 for English in GPT-4, higher for non-Latin scripts |
-| Data mixing | "Choosing training data" | The ratio of code vs text vs math vs multilingual data -- no formula, requires experimentation |
-| Perplexity filter | "Quality scoring" | Use a small language model to score documents -- high perplexity means the text is unlike clean reference data |
-| Deduplication | "Removing copies" | Eliminating exact and near-duplicate documents -- typically removes 30-40% of raw web data |
-| Attention mask | "Which tokens to look at" | A binary mask that prevents attention across document boundaries in packed sequences |
+| Common Crawl | “互联网” | 每月抓取网页的非营利组织，原始数据约 250TB，是多数大语言模型训练数据的起点 |
+| 最小哈希（MinHash） | “某种哈希技巧” | 用定长签名估计集合间雅卡尔相似度的技术，支持大规模近似重复检测 |
+| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 $O(n^2)$ 降到近线性 |
+| 序列打包（Sequence packing） | “拼接文档” | 将多份文档装入定长序列并正确设置注意力掩码，消除填充浪费 |
+| Chinchilla 缩放（Chinchilla scaling） | “用更多数据训练” | 固定计算预算下，最优性能要求模型规模和训练词元数大致同比例扩展 |
+| 词元繁殖率（Fertility） | “每词词元数” | 每个词的平均词元数，GPT-4 的英文为 1.3，非拉丁文字更高 |
+| 数据混合（Data mixing） | “选择训练数据” | 代码、文本、数学、多语言数据之间的比例，没有公式，需实验确定 |
+| 困惑度过滤器（Perplexity filter） | “质量打分” | 用小型语言模型给文档打分，高困惑度表示文本不像干净的参考数据 |
+| 去重（Deduplication） | “删除副本” | 消除完全重复和近似重复文档，通常删除原始网页数据的 30-40% |
+| 注意力掩码（Attention mask） | “关注哪些词元” | 防止打包序列跨文档边界计算注意力的二值掩码 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Hoffmann et al., 2022 -- Training Compute-Optimal Large Language Models (Chinchilla)](https://arxiv.org/abs/2203.15556)-- el documento que cambió la forma en que pensamos sobre la escala de datos
-- [Penedo et al., 2023 -- The RefinedWeb Dataset for Falcon LLM](https://arxiv.org/abs/2306.01116)-- Cómo filtrar Common Crawl a alta calidad
-- [Touvron et al., 2023 -- Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288)-- detalles de la línea de datos para Llama 2
-- [Lee et al., 2022 -- Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)- ¿Por qué la deduplicación importa más de lo que piensas?
-- [Broder, 1997 -- On the Resemblance and Containment of Documents](https://ieeexplore.ieee.org/document/666900)-- el papel original de MinHash
-- [Meta, 2024 -- Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 15,6T tokens, ratio de mezcla de datos, filtración de la tubería
+- [Hoffmann 等，2022：《训练计算最优的大语言模型》（Chinchilla）](https://arxiv.org/abs/2203.15556)--  Cambiar nuestro conocimiento de la escala de datos
+- [Penedo 等，2023：《面向 Falcon 大语言模型的 RefinedWeb 数据集》](https://arxiv.org/abs/2306.01116)-- 如何将 Common Crawl 过成高质量数据
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Llama 2 数据流水线细节
+- [Lee 等，2022：《训练数据去重让语言模型更好》](https://arxiv.org/abs/2107.06499)- ¿Por qué es más importante que lo que imaginas ?
+- [Broder，1997：《论文档的相似性与包含关系》](https://ieeexplore.ieee.org/document/666900)-- original MinHash 论文
+- [Meta，2024：《Llama 3 技术报告》](https://arxiv.org/abs/2407.21783)-- 15.6T 词元、数据混合比例、过流水线

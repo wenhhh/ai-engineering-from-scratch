@@ -1,61 +1,61 @@
-# Control gradual y recomputada de activación
+# 梯度检查点与激活重计算 (Controle de puntos de control y recomputación de activación de gradientes)
 
-> Backprop mantiene cada activación intermedia. En parámetros 70B y 128K contexto que es 3 TB de activaciones por rango.
+> En el proceso de la distribución de datos, el número de datos de la base de datos de datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
 
 **Type:** Build
 **Languages:** Python (with numpy, optional torch)
-**Prerequisites:** Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling & Distributed)
-**Time:** ~70 minutes
+**Prerequisites:** 阶段 10 第 04 课（预训练 Mini-GPT）、阶段 10 第 05 课（扩展与分布式）
+**Time:** 约 70 分钟
 
-## El problema
+## 问题(El problema)
 
-El entrenamiento de un transformador almacena, para cada capa, las entradas de cada operación que se diferencia hacia atrás: las entradas de atención, las proyecciones Q/K/V, la salida de softmax, las entradas FFN, las salidas normales y el flujo residual.`d`, longitud de la secuencia `L`, lote `B`, esto es por orden de`12 * B * L * d`flotan por capa.
+训练 Transformer 时, cada nivel se conserva en contra de la demanda de la dirección de las operaciones de entrada:`d`、序列长度 `L`、 cantidad `B`De las capas, de las capas`12 * B * L * d`个浮点数── es el número de puntos
 
-Para`d=8192, L=8192, B=1`, es 800 MB / capa en BF16. Un modelo de 64 capas es 51 GB de activaciones  y eso es antes de que se multiplica por el tamaño del microbatch, antes de que se añade la atención-softmax intermedios (`L^2`y antes de que se factoren las copias parciales tensor-paralelo.
+En el`d=8192, L=8192, B=1`时, aproximadamente 8.05 亿(805M) 个值,BF16 下每层约1.6 GB,64 层模型激活约103 GB──这还没有乘微批量大小,没有加关注软max 中间量(每头`L^2`), tampoco se tiene en cuenta la cantidad de partes de la misma.
 
-El proyecto de ley de dos caras: los pesos BF16 más el estado de optimización pueden caber en 80 GB, pero las activaciones te empujan más allá. El punto de control gradual (también conocido como recomputo de activación) es la solución estándar. Deja caer la mayoría de las activaciones; vuelve a avanzar durante el retroceso para recuperarlas. Costo: FLOPs adicionales. Beneficio: caídas de memoria por la proporción de los segmentos de los puntos de control a las capas totales.
+El estado de la máquina de optimización puede alcanzar los 80 GB, pero la activación hace que el volumen total sea superior.
 
-Si se hace ingenuamente, el punto de control cuesta aproximadamente un 33% más de FLOPs de paso hacia adelante por paso. Si se hace bien, se ahorra 5 veces la memoria por la "elección inteligente" de Korthikanti et al. Se ahorra 5 veces la memoria para menos del 5% de FLOP. Y con las matmulas FP8, FSDP offload, y el experto paralelo MoE esto realmente importa: no puedes permitirte ni la memoria ni la computación desperdiciada.
+朴素检查点每步增加约33% 前向FLOPs──若采用Korthikanti等人的智能选择进行选择性检查点(Selective Checkpointing), puede ser inferior al 5% de FLOP 开销节省 5 倍内存──配合FP8 矩阵乘法、FSDP 卸载和专家并行 MoE, esto es especialmente importante:内存和费的计算都不起负担浪浪──
 
-## El concepto
+## 概念(El concepto)
 
-### Lo que realmente necesita el retraso
+### Reverso hacia la necesidad real de qué
 
-`output = layer(input)`- El retraso quiere .`grad_input`y `grad_params`Para calcularlos se necesita:
+`output = layer(input)` En contra de la necesidad`grad_input`Y `grad_params`, calcular las necesidades:
 
-- `input`(para calcular `grad_params = input.T @ grad_output`para capas lineales)
-- algunos intermedios derivados de activación (la derivada de ReLU/GELU/softmax depende del valor de activación)
+- `input`, línea de la capa con el cálculo `grad_params = input.T @ grad_output`¿Qué es eso?
+- 部分激活导数中量,ReLU/GELU/softmax 的导数取决于激活值──
 
-El pase delantero almacena estos automáticamente en el gráfico de autogrado.`tensor.retain_grad()`y cada operación que necesita su entrada conserva una referencia.
+Antes de que se realice una búsqueda automática de la imagen, se puede ver el gráfico de Autograd.`tensor.retain_grad()`, así como cada operación que necesita entrada, todos se reservarán los referentes.
 
-### Un control completo ingenuo
+### 朴素全量检查点 (Návio en el punto de control completo)
 
-Divide la red en dos .`N`Se puede utilizar el sistema de transferencia de datos de los segmentos. durante el futuro, almacena sólo la * entrada* de cada segmento. cuando el retroceso necesita intermedios, vuelva a ejecutar el paso del segmento hacia adelante para materializarlos, luego diferenciar.
+La red se deshacerá`N`段──前向只保存各段的*输入*──反向需要中间量时,重新运行该段前向,将中间量重新物化(Rematerialization),再求导──
 
-Ejemplo: Transformador de 32 capas dividido en 32 segmentos de 1 capa cada uno.
+Por ejemplo: 32 niveles Transformer se divide en 32 niveles, cada uno de ellos 1 nivel.
 
-- Memoria: 32 entradas de capas (pequeñas) vs 32 * (volumen de activación por capas) (enorme).
-- Computación adicional: 1 paso más adelante por segmento, es decir, ~33% más FLOPs hacia adelante en total (ya que el retroceso es 2 veces hacia adelante, el paso completo se convierte en 1 + 1 + 2 = 4 unidades en lugar de 1 + 2 = 3).
+- En el caso de los grupos de la población, el número de personas que viven en el área de la población es de 32 millones.
+- 额外计算: por cada tramo más una vez hacia adelante, el total de los FLOP hacia adelante aumentó aproximadamente un 33%; debido a que el inversor es hacia adelante dos veces, el entrenamiento completo pasó de 1 + 2 = 3 unidades a 1 + 1 + 2 = 4 unidades。
 
-Esta es la receta original de Chen et al. 2016: un punto de control cada `sqrt(L)`Para L=64, eso es 8 puntos de control.
+Este es el método original de Chen 等人 2016:`sqrt(L)`Un punto de control, equilibrio entre la memoria y el cálculo.$L=64$时为8 个检查点.
 
-### Control selectivo (Korthikanti 2022)
+### 选择性检查点(Punto de control selectivo,Korthikanti 2022)
 
-No todas las activaciones cuestan lo mismo.`B*L*L*heads`La activación oculta de FFN es `B*L*4d`Para secuencias largas, el softmax domina.
+Los costos de activación son diferentes.`B*L*L*heads`, con secuencia de longitud* segunda* crecimiento;FFN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                `B*L*4d`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , y , , , , , , , , , , , ,
 
-El control selectivo mantiene las activaciones baratas para almacenar (proyecciones lineales, residuos) y recalcula sólo las costosas (atención).
+选择性检查点保留存储便宜的激活,如线性投影、残差,只重算存储昂贵的注意力激活──只支付少量重算 FLOPs,就能省下$O(L^2)$¿Qué es eso?
 
-Megatron-Core implementa esto como recomputo de activación "selectiva".
+Megatron-Core se llevará a cabo para la selección de la activación de la carga de cálculo.
 
-### Descarga
+### 卸载(Offload)
 
-Alternativa a la recomputada: envío de activaciones a la RAM de la CPU entre hacia adelante y hacia atrás. Requiere ancho de banda PCIe; beneficioso cuando el ancho de banda ocioso excede el costo de la rematerialización.
+El método de cálculo pesado es: entre el frente y el reverso, enviar la activación al procesador central (CPU) en memoria. Requiere PCIe 带宽,空带宽 en relación con el costo de reubicación.
 
-FSDP2 descarga como una opción de primera clase. Descarga brilla cuando la GPU está cerrada en la memoria pero la transferencia de CPU-GPU tiene espacio de cabeza.
+完全分片数据并行第二版(Full Sharded Data Parallel 2,FSDP2) se descargará como un proyecto original── Cuando la GPU recibe un límite de memoria、CPU-GPU 传输 todavía tiene un volumen, descargará muy eficaz──
 
-### Modelo de costes de recomputo
+### 重计算成本模型 (modelo de costo de recomputo)
 
-FLOPs por paso con un control ingenuo cada `k`las capas de `L`¿Qué es esto ?
+En el`L`层中每 `k`层设置朴素检查点, cada paso FLOPs 为:
 
 ```
 flops_fwd_normal = L * f_layer
@@ -69,52 +69,52 @@ flops_total_ckpt = 4 * L * f_layer
 overhead = 4 / 3 - 1 = 0.33 = 33%
 ```
 
-Con el control selectivo recompite sólo el núcleo de atención, no toda la capa:
+选择性检查点只重算注意力内核 (en inglés)
 
 ```
 flops_recompute_selective = L * f_attention ~= L * f_layer * 0.15
 overhead_selective = (3 + 0.15) / 3 - 1 = 0.05 = 5%
 ```
 
-### Modelo de ahorro de memoria
+### 内存节省模型(Modelo de ahorro de memoria)
 
-Volumen de activación por capa: `A`- Para .`L`capas, memoria de activación total: `L * A`¿ Qué ?
+Cada nivel de activación`A`¿Qué es eso?`L`层总激活内存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `L * A`¿Qué es eso?
 
-Punto de control completo (tamaño del segmento 1): solo almacenamiento `L * input_volume`(~)`L * 1/10 A`para un transformador estándar).`9 * L * A * 1/10`¿ Qué ?
+¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡`L * input_volume`, Standard Transformer 约为 `L * 1/10 A`, el gobierno`9 * L * A * 1/10`¿Qué es eso?
 
-Punto de control cada`k`capas: almacenamiento `L/k * A`Además`k-1`valor de las capas dentro del segmento activo.
+Cada uno`k`层一个检查点: guardar `L/k * A`,加上当前活动段内 `k-1`La actividad de la capa.
 
-En el`k = sqrt(L)`, memoria y recomputo costos tanto de escala con `sqrt(L)` la compensación óptima para las capas de coste uniforme.
+Cuando`k = sqrt(L)`, memoria y el costo de cálculo`sqrt(L)`缩放, es el mejor peso de los diferentes niveles de costos en simultáneo.
 
-### Cuando no hay punto de control
+### 何时不做检查点 (cuando no a un punto de control)
 
-- Las capas más profundas de una fase de tubería ya están en vuelo.
-- Las primeras y últimas capas si dominan la computación del escenario (raras en transformadores).
-- Los núcleos de atención que ya usan FlashAttention  Flash ya recalcula el softmax rápido, por lo que el control adicional de nivel de capa añade poco en la parte superior.
+- en el nivel más interno de la fase de flujo de agua de ejecución, en cualquier caso, deben completarse
+- Si la primera etapa de la fase dominante calcula, entonces no se hace un punto de control;
+- 已使用 FlashAttention的注意力内核──Flash 已快速重算软max,额外层级检查点新增收益很少──
 
-### Modelos de aplicación
+### 实现模式(Putrones de implementación)
 
-1. **Function wrapper:**Envuelve un segmento en `torch.utils.checkpoint.checkpoint(fn, input)`Sólo las tiendas PyTorch .`input`, recalcula todo lo demás hacia atrás.
+1. **函数包装（Function Wrapper）：**¿ Qué ?`torch.utils.checkpoint.checkpoint(fn, input)`包装分段──PyTorch sólo conservar `input`, el resto está en contraposición.
 
-2. **Decorator-based:**las capas de etiqueta como puntos de control; el entrenador decide en el momento de la configuración qué segmentos se envuelven.
+2. **装饰器方式（Decorator-Based）：**Marcar las capas para que puedan ser inspeccionadas, y el entrenador decidir qué partes deben empacarse en la configuración.
 
-3. **Manual explicit recompute:**Escriba el pase hacia atrás usted mismo, llamando una costumbre `recompute_forward`que duplica el forward con la entrada almacenada.
+3. **手动显式重算（Manual Explicit Recompute）：**Auto-editar y escribir`recompute_forward`, usando el almacenamiento de la entrada
 
-Los tres dan el mismo resultado funcional.
+El resultado de las funciones es el mismo, el empaquetador es el uso habitual estándar.
 
-### Interacción con TP / PP / FP8
+### Las interacciones con el TP / PP / FP8
 
-- **Tensor parallel:**los datos de entrada de los puntos de control deben recogerse o redistribuirse en la recomputada; se encargarán de los costes de comunicación.
-- **Pipeline parallel:**El patrón típico es el de controlar el avance de cada etapa de la tubería para que los microbatches de orden inverso puedan reutilizar la memoria de activación.
-- **FP8 recompute:**los historias de amax actualizados durante la recomputada deben coincidir con los de los futuros originales, o las derivaciones de la escala FP8.
+- **张量并行（Tensor Parallelism，TP）：**El tiempo de recomposición de los puntos de control de entrada debe recogerse o redistribuirse, y debe tratarse el coste de la comunicación.
+- **流水线并行（Pipeline Parallelism，PP）：**Normalmente, los puntos de control de los pasos de cada flujo de agua se ponen en marcha, permitiendo que los pasos de los pasos de los pasos de control de los flujos de agua se vuelvan a utilizar.
+- **FP8 重计算（FP8 Recompute）：**El período de cálculo de actualización de la historia debe estar en consonancia con el anterior, de lo contrario el P8 se aclarará.
 
 ```figure
 activation-recompute
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Un modelo de juguete con segmentos
+### 步骤 1:分段玩具模型(Pase 1: Un modelo de juguete con segmentos)
 
 ```python
 import numpy as np
@@ -142,7 +142,7 @@ def model_forward(x, params):
     return h, activations
 ```
 
-### Paso 2: Naividad hacia atrás Necesita todas las actividades
+### Paso 2: Necesita toda la activación de la simple reversación
 
 ```python
 def model_backward(grad_output, activations, params):
@@ -165,7 +165,7 @@ def model_backward(grad_output, activations, params):
     return g, grads
 ```
 
-### Paso 3: punto de control-Cada memoria
+### Paso 3: Cada uno de los puntos de control de la memoria
 
 ```python
 def model_forward_checkpointed(x, params, k=4):
@@ -194,7 +194,7 @@ def model_backward_checkpointed(grad_output, saved_inputs, params, k=4):
     return g, grads
 ```
 
-### Paso 4: Modelo de costes
+### 步骤 4: costo modelo(Pase 4: Modelo de costo)
 
 ```python
 def checkpoint_cost(n_layers, segment_size, flops_per_layer=1.0):
@@ -224,7 +224,7 @@ def selective_checkpoint_cost(n_layers, attention_fraction=0.15,
     }
 ```
 
-### Paso 5: Estimador de memoria
+### 步骤 5:内存估算器(Pase 5: Estimador de memoria)
 
 ```python
 def activation_memory_mb(n_layers, hidden=8192, seq=8192,
@@ -240,14 +240,14 @@ def memory_after_checkpoint(n_layers, segment_size, hidden=8192,
     return saved / 1e6
 ```
 
-### Paso 6: Tamaño óptimo del segmento
+### 步骤 6: el mejor分段大小(Pase 6: tamaño óptimo del segmento)
 
 ```python
 def optimal_segment(n_layers):
     return int(round(np.sqrt(n_layers)))
 ```
 
-### Paso 7: Decisión selectiva sobre los puntos de control
+### 步骤 7: seleccionar puntos de control (selective checkpoint decision)
 
 ```python
 def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
@@ -258,49 +258,49 @@ def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
     return False
 ```
 
-## Usalo
+## Usar el método
 
-- **torch.utils.checkpoint**¿ Qué es esto ?`from torch.utils.checkpoint import checkpoint` el envoltorio canónico en PyTorch. Envuelve una función; almacena sólo entradas, recalcula hacia atrás.
-- **Megatron-Core activation recomputation**: apoyos `selective`¿ Qué ?`full`, y `block`Modos de formación estándar en 2024+ fronterizo.
-- **FSDP2 offload**¿ Qué es esto ?`module.to_empty(device="cpu")`con`offload_policy`en FSDP2 se desglosan las activaciones a la CPU en lugar de recomputar.
-- **DeepSpeed ZeRO-Offload**: Descarga de CPU para estados y activaciones de optimización, complementando el punto de control.
+- **torch.utils.checkpoint**¿Qué es esto ?`from torch.utils.checkpoint import checkpoint`,PyTorch's Standard Packaging Machine──Función de Packaging, sólo guardar la entrada, inverso tiempo de carga──
+- **Megatron-Core 激活重计算（Activation Recomputation）**: apoyo `selective`¿Qué es esto?`full`¿Qué es esto?`block`模式, es el estándar de entrenamiento de la vanguardia de 2024
+- **FSDP2 卸载（Offload）**¿Qué es esto ?`module.to_empty(device="cpu")`配合 de la FSDP2 `offload_policy`, activará los fragmentos de la CPU, y no volverá a calcular.
+- **DeepSpeed ZeRO-Offload**:将优化器状态和激活卸载到CPU,补充检查点策略──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-activation-recompute-policy.md` un prompt que toma la configuración de su modelo (capas, ocultos, secu, lotes) y la memoria de GPU disponible y emite una política de recomputo por capa (no / selectiva / completa / descarga).
+本课产 出  `outputs/prompt-activation-recompute-policy.md`,提示词接收模型配置(层数、隐藏维度、序列长度、批量) y GPU内存 disponible,输出逐层重计算策略(no / selectivo / completo / descargado)。
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Verifique la exactitud.`model_forward`¿ Qué es eso ?`model_backward`(activaciones completas) vs `model_forward_checkpointed`¿ Qué es eso ?`model_backward_checkpointed`Los gradientes de parámetros deben ser idénticos a la precisión de la máquina.
+1. 验证正确性── Comparación `model_forward`¿ Qué es eso ?`model_backward`(完整激活) con `model_forward_checkpointed`¿ Qué es eso ?`model_backward_checkpointed`(分段) ◊ Los elementos de la escala deben ser iguales en el rango de precisión del aparato.
 
-2. Tamaño del segmento de barrido `k`de 1 a `L`- Traza FLOP sobre la cabeza y la memoria.
+2. Se dividirá en grandes`k`Desde 1 扫描 hasta `L`, dibujar FLOP 开销和内存曲线, encontrar puntos de recuerdo
 
-3. Implementar un punto de control selectivo: almacenar la entrada del módulo de atención pero no sus intermediarios.
+3. 实现选择性检查点:保存注意力模块输入,但不保存中间量──对 seq=8192 de 32 niveles de modelo, la medición en relación con el FLOP de todo el nivel de control──
 
-4. Añadir descarga. Guardar las entradas de segmentos en un simulado "buffer de CPU" (una lista separada). Medir "ancho de banda de PCIe" como bytes/tiempo y encontrar el punto de equilibrio entre descarga y recomputo.
+4. 增加卸载──将分段输入保存到模拟的CPU 缓冲区(独立列表)──按字节/时间测量PCIe 带宽, encontrar el punto de equilibrio de la carga y el peso
 
-5. Indique un verdadero transformador PyTorch con y sin `torch.utils.checkpoint`. Medir la memoria (via `torch.cuda.max_memory_allocated`) y el tiempo de paso.
+5. Para el verdadero transformador PyTorch .`torch.utils.checkpoint`Hacer pruebas de base.`torch.cuda.max_memory_allocated`测内存, simultáneamente 测每步时间──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient checkpointing | "Save memory by redoing forward" | Store segment inputs only; recompute intermediates during backward to get gradient-support tensors |
-| Activation recomputation | "Same as checkpointing" | The HPC-flavored name for the same technique |
-| Segment size (k) | "How many layers per checkpoint" | Number of layers whose intermediates are dropped and rematerialized together |
-| Selective checkpointing | "Korthikanti's trick" | Recompute only expensive-to-store activations (attention softmax); keep cheap ones |
-| Full checkpointing | "The naive version" | Recompute every layer's intermediates in every segment |
-| Block checkpointing | "Coarse-grained" | Checkpoint whole transformer blocks; largest granularity |
-| FLOP overhead | "The compute tax" | Extra FLOPs per step = (recompute FLOPs) / (fwd + bwd FLOPs); 33% naive, 5% selective |
-| Activation offload | "Ship to CPU" | Move activations to CPU RAM across forward->backward; alternative to recompute |
-| sqrt-L rule | "The classical optimum" | For uniform-cost layers, optimal checkpoint spacing is sqrt(L) layers |
-| Attention-softmax volume | "The O(L^2) problem" | L^2 * heads * batch floats; dominates activation memory at long contexts |
+| 梯度检查点（Gradient Checkpointing） | “重做前向以省内存” | 只保存分段输入，反向重算中间量，得到梯度所需张量 |
+| 激活重计算（Activation Recomputation） | “就是检查点” | 同一技术在高性能计算（High-Performance Computing，HPC）中的称呼 |
+| 分段大小 k（Segment Size） | “每检查点多少层” | 一同丢弃并重新物化中间量的层数 |
+| 选择性检查点（Selective Checkpointing） | “Korthikanti 的技巧” | 只重算存储昂贵的激活，如注意力 softmax，保留便宜的 |
+| 全量检查点（Full Checkpointing） | “朴素版本” | 重算每段每层的中间量 |
+| 块检查点（Block Checkpointing） | “粗粒度” | 对整个 Transformer 块设置检查点，粒度最大 |
+| FLOP 开销（FLOP Overhead） | “计算税” | 每步额外 FLOPs = (recompute FLOPs) / (fwd + bwd FLOPs)；朴素为 33%，选择性为 5% |
+| 激活卸载（Activation Offload） | “送到 CPU” | 前向到反向期间将激活转移到 CPU 内存，替代重计算 |
+| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 $\sqrt{L}$ 层 |
+| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | $L^2 \cdot \text{heads} \cdot \text{batch}$ 个浮点数，长上下文下主导激活内存 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Chen et al., 2016 -- "Training Deep Nets with Sublinear Memory Cost"](https://arxiv.org/abs/1604.06174)-- el papel original que formalizó el control de gradientes
-- [Korthikanti et al., 2022 -- "Reducing Activation Recomputation in Large Transformer Models"](https://arxiv.org/abs/2205.05198)-- recomputo selectivo de activación y análisis formal de costes
-- [Pudipeddi et al., 2020 -- "Training Large Neural Networks with Constant Memory using a New Execution Algorithm"](https://arxiv.org/abs/2002.05645)-- enfoque alternativo de memoria constante mediante rematerialización en modo inverso
-- [Ren et al., 2021 -- "ZeRO-Offload: Democratizing Billion-Scale Model Training"](https://arxiv.org/abs/2101.06840)-- descarga de activación a escala
-- [PyTorch torch.utils.checkpoint docs](https://pytorch.org/docs/stable/checkpoint.html)-- la API estándar
-- [Megatron-Core activation recomputation documentation](https://docs.nvidia.com/nemo-framework/user-guide/latest/nemotoolkit/features/memory_optimizations.html)-- modos selectivos, completos y bloqueados
+- [Chen 等人，2016：以次线性内存成本训练深度网络](https://arxiv.org/abs/1604.06174)El proyecto de ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley.
+- [Korthikanti 等人，2022：减少大型 Transformer 模型的激活重计算](https://arxiv.org/abs/2205.05198)El análisis de costes y la evaluación de los costes
+- [Pudipeddi 等人，2020：使用新执行算法以恒定内存训练大型神经网络](https://arxiv.org/abs/2002.05645)Por medio de un modelo re-re-materializado, se logra un sistema de sustitución de la memoria permanente.
+- [Ren 等人，2021：ZeRO-Offload，让十亿级模型训练普及](https://arxiv.org/abs/2101.06840)El proyecto de ley de la Unión Europea se ha desarrollado en el marco de la aplicación de la ley de la Unión Europea.
+- [PyTorch torch.utils.checkpoint 文档](https://pytorch.org/docs/stable/checkpoint.html): standar aplikasi程序接口(Interfaz de programación de aplicaciones,API)
+- [Megatron Bridge 激活重计算文档](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/activation-recomputation.html)-- 选择性、全量和分块模式──

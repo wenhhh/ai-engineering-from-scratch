@@ -1,198 +1,198 @@
-# Async y Hogwild!
+# ¡Asínc y Hogwild! Inferencia)
 
-> La descifrado especulativo (fase 10 · 15) paralela a los tokens dentro de una secuencia. Los marcos multi-agentes se paralelalizan a través de secuencias enteras pero forzan una coordinación explícita (voting, subtask splitting). ¡Hogwild! Inference (Rodionov et al., arXiv:2504.06261) hace algo más: ejecuta N instancias del mismo LLM en paralelo contra una cache de valor clave SHARED. Cada trabajador ve instantáneamente los tokens generados por cada otro trabajador. Los modelos de razonamiento modernos  QwQ, DeepSeek-R1  pueden auto-coordinarse a través de ese caché compartido sin ningún ajuste fino. El enfoque es experimental pero abre un eje completamente nuevo de paralelismo de inferencia que se encuentra ortogonal a la especificación de decodificación. ¡Esta lección implementa a un Hogwild de dos trabajadores! simulador en stdlib Python y explica por qué la colaboración de caché compartido surge de las habilidades de razonamiento del modelo existente.
+> 推测解码,阶段 10 · 15) en una sola secuencia 并行生成词元──多智能体框架(Multi-Agent Framework) 跨完整序列并行,但强制要求显式协调,例如投票和子任务拆分──Hogwild! Inferencia(Rodionov 等人,arXiv:2504.06261) Adopta diferentes prácticas:让同样大语言模型:让同样大语言模型(Large Language,LLM) 模型的 N个例并行访问共享键缓存(共享键值缓存)──共享每个工作进程(Workers)立即看到其他进程生成的元素.──WWw、DeepSeek-R1等现代模型无需微调,就通过了自定义共识.──¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10 · 12 (inference optimization), Phase 10 · 15 (speculative decoding)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 · 12（推理优化）、阶段 10 · 15（推测解码）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Describa las tres topologías comunes paralelas de LLM (voting, subtask, Hogwild!) y nombre los problemas que cada uno de ellos tiene como objetivo.
-- En el caso de Hogwild! se puede establecer una configuración de base: múltiples trabajadores, una caché compartida de KV, coordinación emergente a través de auto-promulgación.
-- Calcule la velocidad de tiempo de Hogwild! en función del recuento de trabajadores`N`, paralelo a nivel de tareas `p`, y los gastos generales de coordinación `c`¿ Qué ?
-- Implemente un simulador Hogwild! de dos trabajadores en un problema de juguete y observa la división de tareas emergente.
+- 描述三种常见并行 LLM 拓(Topología): vota、子任务、Hogwild!, señalando sus respectivos problemas específicos―
+- 陈述 Hogwild! 核心配置:多个工作进程、一个共享 KV 缓存,以及通过自提示(Self-Prompting)涌现的协调──
+- 根据工作进程数 `N`、 tasas de tareas y porcentaje de ejecuciones `p`Y coordinar la venta`c`¡Cuenta Hogwild! ¡El tiempo de trabajo se acelera más rápido que el tiempo de trabajo!
+- En el tema de los juguetes, implementar el doble proceso de trabajo, observar las tareas que surgen.
 
-## El problema
+## 问题(El problema)
 
-Los LLM modernos resuelven problemas difíciles mediante la producción de largas cadenas de razonamiento  5000 tokens de lógica paso a paso es común, decenas de miles de tokens ocurren en problemas matemáticos profundos.
+现代 LLM 通过长推理链解决难题──5000 词元的逐步逻辑很常见, problemas matemáticos profundos pueden requerir cientos de millones de palabras──70B 模型以每秒 35 词元解码时,50k 词元需要24分钟,谈不上交互体验──
 
-La descifrado especulativo (fase 10 · 15) te da una velocidad de 3-5 veces paralela dentro de una secuencia.
+推测解码(阶段 10 · 15) a través de la unidad de secuencias dentro de la misma, el proceso de aceleración se vuelve más rápido 35 veces.
 
-La pregunta obvia es: ¿podemos paralelar a través de secuencias? ejecutar múltiples copias del mismo modelo en el mismo problema, dejar que cooperen, que dividan el trabajo?
+¿Puede una serie de ejemplares del mismo modelo tratar el mismo problema, cooperar y compartir el trabajo?
 
-Trabajo anterior: conjuntos de votación (exercer N modelos, elegir la respuesta de mayoría), árbol de pensamiento (caminos de razonamiento de rama y recombinar), y marcos multi-agentes (asignar a cada agente una subtarefa, usar un coordinador). Todos estos ayudan en dominios de tareas específicos. Todos también introducen una maquinaria de coordinación explícita  reglas de votación, lógica de rama y prune, protocolos de mensajería de agente a agente.
+Los métodos anteriores incluyen la votación en conjunto, la ejecución de N 个模型并选多数答案) 、思维树 (Tree of Thought,分支探索再合并推理路径) y el marco de múltiples cuerpos inteligentes (cada cuerpo inteligente distribuye tareas, por coordinador) ⋅ son válidos en un área de tareas específica, pero también introducen un mecanismo de coordinación evidente: reglas de votación 、分支剪枝逻辑、智能体间消息协议──
 
-¡Hogwild! La inferencia adopta un enfoque diferente. Los trabajadores N comparten una sola caché KV. Cada trabajador ve inmediatamente los tokens generados por cada otro trabajador, como si fueran su propio contexto. Los trabajadores  sin formación ni ajuste preciso  se ocupan de cómo dividir el trabajo. Los modelos modernos de razonamiento (QwQ, DeepSeek-R1, modo de razonamiento de la familia Claude) pueden leer la caché compartida y decir cosas como "Veo que el trabajador 2 ya manejó el caso base, así que trabajaré en el paso inductivo".
+Hogwild! Inferencia  adoptar diferentes métodos:N 个工作进程共享一个KV 缓存。 cada proceso inmediatamente ve los otros procesos generados en palabras, tal como en su propio 上下文。 no necesita entrenamiento o micro调, ellos pueden decidir por sí mismos分工。Modern推理模型(QwQ、DeepSeek-R1、Claude 家族推理模式)可读取共享缓存并表达:
 
-La aceleración es dependiente de la carga de trabajo y experimental a partir de abril de 2026. Pero la idea vale la pena conocer porque abre un nuevo eje de paralelismo de inferencia.
+Hasta abril de 2026, el efecto acelerado sigue dependiendo de la carga de trabajo y está en fase de experimentación.
 
-## El concepto
+## 概念(El concepto)
 
-### El diseño
+### 配置(La configuración)
 
-Iniciar N procesos de trabajadores, todos ejecutando el mismo LLM. En lugar de caché KV por trabajador, mantener una caché compartido.`i`genera símbolo`t_j`, el token se escribe en la caché compartida en la posición siguiente.`k`El sistema de almacenamiento de datos de N, que incluye todo lo que todos los trabajadores N han generado hasta ahora, lee el estado actual de la caché.
+Primero, todos los procesos de trabajo se ejecutan en el mismo LLM.`i` 生成词元                `t_j`时,将其写入共享缓存的下一个位置──工作进程 `k`执行下一步时,读取当前缓存, en el que se contienen todos los N 个 procesos hasta este momento generado contenido.
 
-En el tiempo de paso, los trabajadores compiten para escribir tokens. No hay índice de posición por trabajador.
+Cada paso, el proceso de trabajo compite en la escritura de palabras.
 
-### Por qué surge la coordinación
+### 协调为何涌现 (por qué surge la coordinación)
 
-Los trabajadores comparten una invitación. Normalmente algo así como "Usted es una de las N instancias trabajando juntos en este problema. Cada instancia lee la memoria compartida y puede ver lo que han escrito otras instâncias. Evite el trabajo redundante". El prompt más el caché compartido es suficiente. Los modelos de razonamiento leen el caché, notan qué partes del problema ya se han intentado y (a menudo, pero no siempre) se vuelven a partes no exploradas.
+工作进程共享提示词(Prompt), normalmente similar:你是共同解决这个问题的 N 个实例之一──每个实例都读取共享内存,能看到其他实例写下的内容──避免重复工作──提示词加共享缓存就已足够──推理模型读取缓存,注意哪些部分已经尝试过,并经常转向未探索的部分,但并非总能如此──
 
-El artículo Hogwild! (Rodionov et al., 2025) informa observaciones como:
+Hogwild! 论文(Rodionov 等人,2025) reportó los siguientes observancias:
 
-- Los trabajadores formularán planes y los comunicarán a otros trabajadores a través del caché.
-- Los trabajadores notan errores en el razonamiento de otros trabajadores y los denuncian.
-- Los trabajadores se adaptan cuando un plan falla y proponen alternativas.
-- Cuando se les pide que comprueben si hay un despido, los trabajadores lo detectan y se vuelven.
+- 工作进程制定计划, mediante caché transmisión a otros procesos.
+- 工作进程发现并指出其他进程推理中的错误――
+- 计划失败时,工作进程调整并提出替代方案──
+- 提示其检查冗余时,工作进程能识别重复并转转到其他工作──
 
-El comportamiento emergente proviene de las capacidades de razonamiento que ya tiene el modelo.
+Estos no necesitan cambios, el comportamiento actual proviene de la capacidad de cálculo existente del modelo.
 
-### El nombre
+### 命名来源 (la denominación)
 
-El nombre del documento deriva de Hogwild! SGD (Recht et al., 2011), un optimizador de actualizaciones asincronas. La analogía: los trabajadores asincronos de SGD escriben todos a un vector de parámetros compartido; Hogwild! los trabajadores de Inference escriben todos a un caché KV compartido. Ambos dependen de la convergencia empírica en lugar de las garantías de sincronización.
+论文名称借用了Hogwild! 随机梯度下降(Stochastic Gradient Descent,SGD) (Recht 等人,2011), un tipo de proceso de trabajo diferente de la SGD.
 
-### RoPE hace que esto sea tratable
+### RoPE 让方案可行(RoPE hace que esto sea tratable)
 
-Los embedidos de posición rotaria (RoPE, Su et al. 2021) codifican la información de posición a través de la rotación en los vectores Q y K. Debido a que las posiciones son rotación y no compensaciones de horno, la posición de un token puede cambiar sin recalcular la entrada de caché KV. Cuando el trabajador `i`escribe en el caché compartido en posición `p`, otros trabajadores que leen esa posición pueden utilizar la entrada almacenada en caché directamente  no se requiere re-rotar.
+旋转位置嵌入(Rotary Position Embedding,RoPE,Su 等,2021) mediante la rotación Q、K 向量编码位置──Debido a la consulta posterior a la rotación Query) y la clave posterior a la rotación Key) el porcentaje de atención entre la pregunta posterior a la rotación Cey depende únicamente de la distancia relativa entre ambos, todo el bloque de caché se puede mover a una nueva posición de desplazamiento sin necesidad de recalculación: sólo se necesita la consulta de rotación, sin necesidad de volver a rotear cada clave de caché──Hogwild! Inferencia para cada bloque de caché realiza esta operación una vez: para la posición inferior en un proceso de trabajo en un punto de vista.`i_q`La consulta y la información`i_k`开始的块, consulta en relación a distancia `i_q - i_k` rotar. Cada proceso de trabajo se realiza de esta manera en su orden de lectura de bloques de almacenamiento compartido. Esta técnica se aplica a la plana total de bloques continuos; si se mueven palabras individuales a diferentes lugares, cambian su ángulo de rotar, todavía se necesita volver a calcular.
 
-En un modelo de posición aprendida o posición absoluta, Hogwild! necesitaría la invalidación de caché en cada escritura simultánea.
+En el modelo de posición de aprendizaje o de posición absoluta, Hogwild! Cada vez que se escribe, se necesita que el caché se rompa.
 
-### Matemáticas de tiempo de pared
+### 实际耗时计算(Mátema de tiempo de la pared)
 
-- ¿ Qué ?`T_serial`El problema de la seguridad social se debe a que el trabajador pueda resolver el problema solo.`p`sea la fracción paralelable de nivel de tarea.`c`ser el coste general de coordinación por paso (lectura de la caché extendida, decisión de lo que escribir).
+设 `T_serial`Para el tiempo de un proceso de trabajo independiente,`p`Por lo tanto, el nivel de tarea puede ser ejecutado en proporción,`c`Para cada paso de coordinación de la distribución, incluida la lectura de la expansión de la reserva y la decisión de la redacción de contenido.
 
-Tiempo de trabajo solo: `T_serial`¿ Qué ?
-N-trabajador Hogwild! tiempo, si la coordinación es libre: `T_serial * ((1 - p) + p / N)`- El clásico Amdahl.
-Con gastos generales de coordinación: `T_serial * ((1 - p) + p / N) + c * steps_per_worker`¿ Qué ?
+单工作进程时间:`T_serial`¿Qué es eso?
+¡Si coordinamos gratis, ¡N proceso Hogwild!`T_serial * ((1 - p) + p / N)`, es la ley clásica de Amdal.
+计入协调开销:`T_serial * ((1 - p) + p / N) + c * steps_per_worker`¿Qué es eso?
 
-Para que un trabajador sea productivo,`c`En los modelos de razonamiento que producen 5k+ tokens, los trabajadores pueden permitirse cientos de tokens de coordinación y aún así salir adelante. En tareas de chat cortas, la coordinación domina y Hogwild! es peor que la serie.
+工作进程 para ser eficaz,`c`必須相對每步解码時間較小──對生成5k以上字元的推理模型,即使付出数百字元协调开销,仍可獲益──短聊天任务则由协调开销主导,Hogwild!比串行更差──
 
-### Ejemplo concreto
+### 具体示例 (ejemplo concreto)
 
-Problemas de razonamiento: 10 mil tokens de cadena de pensamiento.`p = 0.7`Los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de cuciaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaronaron (en)`c = 200`Los gastos generales de coordinación por trabajador.`N = 4`Trabajadores:
+推理问题需要10k 词元思维链(Chain of Thought,CoT)`p = 0.7`Por ejemplo, diferentes estrategias de demostración y clases de discusión, cada proceso se coordina y se distribuye en diferentes`c = 200`词元── adopción `N = 4`个进程时:
 
-- Tiempo en serie: 10000 pasos de decodificación.
-- Hogwild! tiempo: 10000 * (0.3 + 0.7 / 4) + 200 * 4 = 10000 * 0.475 + 800 = 5550 pasos de decodificación.
-- Aceleración: 10000 / 5550 = 1,8x.
+- 串行时间: 10000 个解码步.
+- Hogwild! 时间:10000 * (0.3 + 0.7 / 4) + 200 * 4 = 10000 * 0.475 + 800 = 5550 个解码步。
+- 加速比:10000 / 5550 = 1,8x。
 
-Pero en problemas de razonamiento más largos (50k tokens), la coordinación se amortiza y la aceleración se empuja 2,5-3x. Hogwild! es el equivalente de inferencia del paralelismo a nivel de hilo en un lenguaje que te permite escribir código de múltiples hilos naturalmente.
+Este beneficio no es grande. Pero en los problemas de la lógica de 50 mil palabras más largos, el coste de coordinación se desacelera, acelerándose a casi 2,53 veces.
 
-### ¿Cuándo alcanzar a Hogwild?
+### ¿Cuándo elegir Hogwild? ¡Cuándo llegar a Hogwild!
 
-- Problemas de razonamiento largo (miles de tokens) donde la tarea puede ser paralela a través de sub-objetivos independientes.
-- Los modelos razonantes que han sido entrenados para pensar paso a paso.
-- Despliegues de nodo único con suficiente VRAM para mantener la caché compartida más N procesos de trabajadores. La caché se comparte, pero cada trabajador tiene su propia memoria de activación.
+- El problema de la longitud de la palabra puede circular en torno a los objetivos independientes.
+- Ha sido entrenado para pensar de forma gradual en modelos de la hipótesis, no los modelos de la hipótesis no son buenos en coordinarse por sí mismos
+- 单节点部署,显存(Video RAM,VRAM) suficiente para admitir el almacenamiento compartido y N 个工作进程──缓存共享, pero cada proceso tiene un activado内存 independiente(Activation Memory)──
 
-### Cuando no
+### 何时不使用 (cuando no)
 
-- Un chat interactivo corto, y la coordinación en la cabeza.
-- Las tareas que no se paralelalizan (probas lineares únicas, compilación única). N = 1 es el máximo.
-- Modelos no razonables, no surge coordinación.
-- El caché compartido necesita sincronización de trabajadores cruzados muy rápida.
+- 短交互聊天, coordinar 开销主导──
+- tareas que no se realicen, por ejemplo, una prueba de línea única o una edición única, la mayoría de las cuales sólo pueden ser N = 1.
+- No se puede coordinar.
+- Por ejemplo, el tiempo de trabajo de los centros de trabajo de la empresa es de aproximadamente un millón de años.
 
-### El estado experimental
+### 实验状态 (Estado experimental)
 
-A partir de abril de 2026, Hogwild! es un método de investigación con una implementación PyTorch de código abierto.
+截至2026年4月,Hogwild! es un método de investigación de PyTorch de acceso abierto, que aún no ha entrado en producción y adopción.
 
-1. La gestión compartida de la caché KV en procesos simultáneos es ingeniería no trivial.
-2. La coordinación emergente depende de la tarea; todavía se están construyendo puntos de referencia.
-3. Los speedups son modestos en comparación con lo que ya ofrece la descodificación especulativa, y los dos pueden combinarse pero la ingeniería combinada es otra capa.
+1. Y发进程间管理共享 KV 缓存需要复杂工程──
+2. 涌现协调依赖任务,基准仍在建设――
+3. En comparación con la teoría de la composición, ya ha tenido beneficios, su aceleración limitada; ambos pueden combinarse, pero el proyecto de composición aumenta una capa de complejidad.
 
-Vale la pena experimentar, no vale la pena apostar por un producto.
+Vale la pena saber, vale la pena experimentar, pero no es adecuado para que los productos dependen de ella.
 
 ```figure
 continuous-batching
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Implementa un simulador de juguete Hogwild!
+`code/main.py`¡Hogwild! ¡Mejor de juego!
 
-- Dos procesos de trabajadores, cada uno un "LLM" determinista que produce una de varias categorías de tokens (tokens de trabajo, tokens de observación, tokens de coordinación) con probabilidades conocidas.
-- Una caché compartida (solo una lista de fichas) que ambos trabajadores leen y escriben.
-- Una lógica de coordinación simple: cuando un trabajador ve que el otro ya ha producido suficientes tokens de trabajo en una categoría, elige una categoría diferente.
+- 两个工作进程,各为确定性的LLM,按已知概率生成几类词元:工作词元(Work-Token)、观察词元(Observe-Token)、协调词元(Coordinate-Token)。
+- 共享缓存就是词元列表, dos procesos son legibles para escribir.
+- 简单协调逻辑: Si un proceso ve otro proceso ya ha generado suficientes palabras de trabajo en una categoría, entonces selecciona diferentes categorías.
 
-El simulador se ejecuta con un presupuesto de paso fijo y informa:
+模拟器在固定步数预算下运行, informe:
 
-- Total de tokens de trabajo producidos.
-- Tiempo total de pared (número de pasos del trabajador).
-- Aceleración efectiva sobre un solo trabajador.
-- Un rastro de qué trabajador escribió qué símbolo.
+- El número de trabajadores en el país
+- 总实际耗时,即工作进程步数──
+- En comparación con el proceso único, la aceleración efectiva es:
+- ¿Qué proceso escribe en qué palabras se encuentra en el rastro?
 
-### Paso 1: la caché compartida
+### 步骤 1: compartido缓存(Pase 1: el caché compartido)
 
-Una lista a la que ambos trabajadores se suman.`threading.Lock`En el caso de las empresas, el número de empresas que se encuentran en el mercado de la información se reduce a un 50% en el caso de las empresas.
+两个 procesos de trabajo hacia la misma lista adicional contenido── real realizar usando simples bloqueos, por ejemplo Python `threading.Lock`Aquí se utiliza un cuaderno de cálculo.
 
-### Paso 2: el bucle de trabajo
+### 步骤 2: el ciclo de trabajo
 
-Cada trabajador, en cada paso:
+Cada paso del proceso de trabajo:
 
-- Leer la caché compartida actual.
-- Decide qué categoría de token escribir en función de lo que ya está ahí.
-- Escribe una ficha.
+- 读取当前共享缓存──
+- 根据已有内容决定写入哪类词元──
+- 写入一个词元──
 
-### Paso 3: la heurística de coordinación
+### 步骤 3: coordinar iniciación
 
-Si la categoría X ya tiene tokens K en la caché y la categoría prevista del trabajador es X, el trabajador cambia a la categoría Y. Este es un juguete substituyente para el comportamiento del modelo de razonamiento de "observe que esto ya está cubierto, haz algo más en su lugar".
+Si en el archivo de clases X ya hay K 个词元, mientras que el proceso originalmente planeado para escribir X, es para cambiar a Y. Es un modelo de hipótesis que se encuentra ya cubierto, se modifica y se sustituye por la simplificación de los comportamientos.
 
-### Paso 4: aceleración medida
+### 步骤 4:实测加速(Pase 4: velocidad medida)
 
-El simulador se ejecuta con N=1 trabajador y con N=2 trabajadores, el mismo presupuesto total de pasos. Cuenta los tokens de trabajo producidos. N=2 debe producir aproximadamente 1,5-1,8 veces más tokens de trabajo debido a la división de tareas orientada a la coordinación.
+En el mismo presupuesto de la totalidad de los pasos, entre N=1 y N=2 运行模拟器,统计工作词元――由于协调驱动的任务分工, N=2 应产生约1.51.8 倍工作词元――
 
-### Paso 5: enfatizar la coordinación
+### 步骤 5:检验协调极限(Pase 5: enfatizar la coordinación)
 
-Reducir la sensibilidad de la heurística de coordinación. Repite. Observe que sin una buena coordinación, N=2 produce redundantemente los mismos tokens y la aceleración cae por debajo de 1. Esto coincide con la observación del papel: el truco solo funciona si los trabajadores tienen la capacidad de razonamiento para auto-coordinarse.
+降低协调启动式的敏感度,再运行──观察缺少良好协调时,N=2 重复生成相同词元,加速比降至以下1──
 
-## Usalo
+## Usar el método
 
-Hogwild! integración en la producción a partir de abril de 2026 es de grado de investigación. La implementación de referencia de Yandex/HSE/IST es basada en PyTorch y se dirige a configuraciones de múltiples procesos de un solo nodo en modelos DeepSeek-R1 y QwQ.
+截至 2026 年 4 月, la producción de Hogwild! está todavía en el ámbito de investigación.
 
-Caminos de adopción pragmáticos:
+务实的采用路径:
 
-1. Profilar su carga de trabajo de tarea de razonamiento. Medir la fracción de tokens que son exploratorios (múltiples estrategias, análisis de casos, búsqueda) vs lineal.
-2. Si la exploración domina, ejecuta un experimento Hogwild! con dos trabajadores.
-3. Si la mejora es inferior a 1.3x, estás en el régimen dominado por la coordinación.
-4. Si la mejora es superior a 1,5x, empuje a N=4 y mísera de nuevo.
+1. 分析推理任务负载,测量探索性词元(多策略、分类讨论、搜索) con la proporción de las palabras lineal
+2. Si explorar la ocupación dominante, llevar a cabo un doble proceso de trabajo Hogwild!
+3. Si la mejora es inferior a 1,3 veces, indicará que coordinan los procesos de venta y de retorno.
+4. Si la mejora supera las 1,5 veces, aumenta hasta que N=4 vuelve a medir, normalmente N=48  o más adelante, se produce una disminución de los beneficios.
 
-Combina con la descodificación especulativa: cada trabajador de Hogwild! puede usar de forma independiente el decodificación de especificaciones. Los dos aceleradores se multiplican (aproximadamente), lo que lleva a un decodificación de especificaciones de 3x y Hogwild! de 1,8x a un decodificación efectiva de 5,4x sobre la de un trabajador ingenuo.
+Compuesto: Cada Hogwild! 工作进程都可独立使用推测解码──两种加速近似相乘,3倍推测解码与1.8倍 Hogwild! 组合,相比简单单进程解码有效加速约5.4倍──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-parallel-inference-router.md`. Dado un perfil de carga de trabajo de razonamiento (presupuesto de tokens, perfil de paralelismo de tareas, familia de modelos, objetivo de implementación), se desplaza entre las estrategias de votación, árbol de pensamiento, multi-agente, Hogwild! y descifrado especulativo.
+本课产 出  `outputs/skill-parallel-inference-router.md`◊ dado el cálculo de la carga de la información (en inglés: "representative"); ◊ dado el cálculo de la carga de la información (en inglés: "representative"); ◊ dado el cálculo de la carga de la información (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊ dado el cálculo de la carga (en inglés: "representative"); ◊
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar que la configuración N=2 Hogwild! produce más tokens de trabajo que la línea de base N=1 en el mismo tiempo de pared.
+1. Uso de configuración de operaciones `code/main.py`¡Confirmar que en el mismo tiempo real, N=2 Hogwild!
 
-2. Reducir la fuerza de la heurística de coordinación (conjunto `coordination_weight=0.1`Re-run. Muestre que el acelerador se derrumba. Explique por qué: los trabajadores duplican el esfuerzo cuando no pueden coordinarse.
+2. 降低协调启发式强度, configuración `coordination_weight=0.1`, re-operación, muestra acelerar el efecto colapsar.
 
-3. Calcule la velocidad esperada Hogwild! para una tarea de razonamiento de 50k tokens con `p=0.8, c=500`Haga lo mismo para una tarea de chat de 1k-token con `p=0.3, c=200`¿Por qué uno es una victoria y el otro una pérdida?
+3. Para 50 mil palabras para hacer las tareas,`p=0.8, c=500`、N=4, calcular el esperado de aceleración比── re-para 1k 词元聊天任务,`p=0.3, c=200`¿N=4, hacer lo mismo cálculo... ¿Por qué una ganancia... otra pérdida?
 
-4. Lea la sección 4 (evaluación preliminar) del artículo Hogwild. Identifique los dos modos de falla que informan los autores.
+4. 阅读Hogwild! 论文 第4节初步评估, encontrar dos tipos de fallas del informe del autor.
 
-5. Combine Hogwild! con la descifrado especulativo en el juguete: cada trabajador utiliza un 2-token especificación-decodificación internamente. Informar el multiplicativo de aceleración. ¿Qué problema de contabilidad surge cuando dos trabajadores ambos quieren extender el mismo prefijo de caché compartido?
+5. En el complemento de la versión de juguete Hogwild! y el código de cálculo, cada proceso utiliza 2 palabras en el interior de la versión de cálculo.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hogwild! | "Parallel workers, shared cache" | N instances of the same LLM running concurrently with one shared KV cache; emergent coordination via self-prompting |
-| Shared KV cache | "The coordination medium" | A single growing KV buffer that all workers read and write; enables instant token visibility across workers |
-| Emergent coordination | "No training needed" | Reasoning-capable LLMs can read the shared cache and divide work without any fine-tuning or explicit protocol |
-| Coordination overhead (c) | "Tokens spent orienting" | The per-worker cost of reading the extended cache and deciding what to do; must stay small vs total decode time |
-| Parallelizable fraction (p) | "What can run in parallel" | Task-level parallelism: the fraction of the total work that is not intrinsically sequential |
-| RoPE enables Hogwild! | "Rotary positions are shift-invariant" | Because positions are rotations, writing into a shared cache does not require recomputing prior tokens |
-| Voting ensemble | "Run N, pick the majority" | The simplest parallel inference topology; useful for classification, less for long-form reasoning |
-| Tree of thought | "Branch and prune" | Reasoning strategy that explores multiple branches and prunes; explicit coordination logic |
-| Multi-agent framework | "Assign sub-tasks" | Each agent gets a role; a coordinator orchestrates; heavy protocol overhead |
+| Hogwild! | “并行进程，共享缓存” | 同一 LLM 的 N 个实例并发使用一个共享 KV 缓存，通过自提示涌现协调 |
+| 共享 KV 缓存（Shared KV Cache） | “协调媒介” | 所有进程读写的单个增长型 KV 缓冲区，使词元立即跨进程可见 |
+| 涌现协调（Emergent Coordination） | “无需训练” | 具备推理能力的 LLM 无需微调或显式协议，就能读共享缓存并分工 |
+| 协调开销 c（Coordination Overhead） | “用于了解情况的词元” | 每进程读取扩展缓存并决定行动的成本，必须远小于总解码时间 |
+| 可并行比例 p（Parallelizable Fraction） | “哪些可并行” | 任务级并行性，即总工作中并非天然顺序执行的比例 |
+| RoPE 支持 Hogwild!（RoPE Enables Hogwild!） | “旋转位置具平移不变性” | 位置通过旋转表示，写共享缓存无需重新计算先前词元 |
+| 投票集成（Voting Ensemble） | “运行 N 个，选多数” | 最简单的并行推理拓扑，适合分类，较不适合长篇推理 |
+| 思维树（Tree of Thought） | “分支与剪枝” | 探索多个分支并剪枝的推理策略，需要显式协调逻辑 |
+| 多智能体框架（Multi-Agent Framework） | “分配子任务” | 每个智能体承担角色，由协调者编排，协议开销较大 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Rodionov et al. — Hogwild! Inference: Parallel LLM Generation via Concurrent Attention (arXiv:2504.06261)](https://arxiv.org/abs/2504.06261) el documento Hogwild!, evaluación preliminar sobre QwQ y DeepSeek-R1
-- [Recht, Re, Wright, Niu — Hogwild!: A Lock-Free Approach to Parallelizing Stochastic Gradient Descent (arXiv:1106.5730, NeurIPS 2011)](https://arxiv.org/abs/1106.5730) el Hogwild original!, el origen del nombre
-- [Su et al. — RoFormer: Enhanced Transformer with Rotary Position Embedding (arXiv:2104.09864)](https://arxiv.org/abs/2104.09864) RoPE, la propiedad que hace que la inferencia compartida de caché sea tratable
-- [Yao et al. — Tree of Thoughts: Deliberate Problem Solving with Large Language Models (arXiv:2305.10601)](https://arxiv.org/abs/2305.10601) la estrategia de razonamiento de árbol de pensamiento Hogwild! se encuentra ortogonal a
-- [Leviathan et al. — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192)](https://arxiv.org/abs/2211.17192) Descodación especulativa, el paralelismo dentro de la secuencia Hogwild! compone con
-- [Hogwild! reference PyTorch implementation](https://github.com/eqimp/hogwild_llm) la única fuente de verdad para los experimentos del periódico
+- [Rodionov 等人：Hogwild! 推理，通过并发注意力并行生成 LLM 输出（arXiv:2504.06261）](https://arxiv.org/abs/2504.06261)¡Hogwild! 论文及 QwQ、DeepSeek-R1 初步评估。
+- [Recht、Re、Wright、Niu：Hogwild!，并行随机梯度下降的无锁方法（arXiv:1106.5730，NeurIPS 2011）](https://arxiv.org/abs/1106.5730)El nombre de la familia de Hogwild es:
+- [Su 等人：RoFormer，通过旋转位置嵌入增强 Transformer（arXiv:2104.09864）](https://arxiv.org/abs/2104.09864)El proyecto de ley de la Comisión sobre la protección de los derechos humanos y de las personas con discapacidad
+- [Yao 等人：思维树，用大语言模型审慎解决问题（arXiv:2305.10601）](https://arxiv.org/abs/2305.10601)¡Con Hogwild! ¡Está en contacto con el plan de la vida!
+- [Leviathan 等人：通过推测解码实现 Transformer 快速推理（arXiv:2211.17192）](https://arxiv.org/abs/2211.17192)¡Puede hacerse con Hogwild!
+- [Hogwild! 的 PyTorch 参考实现](https://github.com/eqimp/hogwild_llm)El único autor de la experiencia es la fuente de la realización.

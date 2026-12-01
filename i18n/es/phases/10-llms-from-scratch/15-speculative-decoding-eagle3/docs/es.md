@@ -1,87 +1,89 @@
-# Descifrado especulativo y EAGLE-3
+# 推测解码与 EAGLE-3(Descodificación especulativa y EAGLE-3)
 
-> Fase 7 · Lección 16 probó las matemáticas: la regla de rechazo Leviatán conserva exactamente la distribución del verificador. Esta lección es la visión de la pila de capacitación de la descifrado especulativo de producción de 2026. EAGLE-3 convirtió el modelo de proyecto de una aproximación barata en una red pequeña especialmente construida entrenada en los propios estados ocultos del verificador, luego agregó un bucle de prueba de tiempo de entrenamiento que alinea sus distribuciones de tren e inferencia. Resultado: 3x a 6.5x de velocidad de extremo a extremo, tasas aceptadas por token por encima de 0.9 en chat, sin compensación distributiva. Cada pila de inferencias de producción en 2026 lo envían por defecto.
+> 阶段 7 第 16 课已证明数学结论:Leviathan 拒绝规则精确保留验证模型的分布──本课从训练角度解读 2026年生产推测解码──EAGLE-3 将草稿模型从廉价近似变成专门设计的小网络,使用验证模型自隐状态训练,再加入训练时测试循环,使训练与推理分布一致──结果是端到端提升速度3到6.5倍,聊天任务逐词接受率超过0.9,且不牺牲分布精度──2026年每一个生产推都默认提供了它理性──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 7 第 16 课（推测解码数学），阶段 10 第 12 课（推理优化）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explique el teorema de Leviatán en una frase y demuestre que el bucle especulativo produce muestras distribuidas idénticamente al verificador.
-- Siga la progresión de dos años desde la descodificación de especificaciones de vainilla (Leviathan 2023) a través de EAGLE, EAGLE-2 y EAGLE-3 y nombre la limitación exacta que se retira en cada paso.
-- Calcule la velocidad esperada desde la tasa de aceptación `α`y la relación de costes entre proyectos y verificadores `c`, y elegir la longitud óptima del borrador `N`para cada régimen.
-- Implemente el ciclo especulativo completo desde cero: diseño, verificación, rechazo-muestra del residual, rodar la caché KV de nuevo en el rechazo, emitir el token de bonificación en la aceptación completa.
+- Usando una frase, el teorema de Leviatán se describe como un modelo de prueba y distribución de la producción de un ciclo de prueba.
+- Rício desde el principio de la teoría de los ejemplos de Leviathan (2023) hasta el desarrollo de EAGLE EAGLE-2 y EAGLE-3, señalando cada paso para eliminar las limitaciones concretas.
+- 根据接受率 `α`Comparado con el coste del modelo de proyecto y de prueba`c`计算预期加速,并为各区间选择最优草稿长度 `N`¿Qué es eso?
+- Desde el 0 hasta el ciclo completo de la sugerencia: desde el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el 0 hasta el punto de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de la fecha de fecha de fecha de fecha de la fecha de la fecha de fecha de la fecha de la fecha de la fecha de la fecha de fecha de la fecha de fecha de fecha de la fecha de fecha de fecha de la fecha de fecha de la fecha de fecha de fecha de la fecha de fecha de fecha de la fecha de fecha de fecha de la fecha de fecha de fecha de fecha de fecha de fecha de la fecha de fecha de fecha de la fecha de fecha
 
-## El problema
+## 问题(El problema)
 
-El código autoregresivista en un modelo 70B funciona a 35 tokens por segundo en un H100. La GPU no está ni cerca de saturada. El ancho de banda de memoria es el techo: cada token carga 70B de pesos de HBM, hace un paso de aritmética y produce una flotación.
+70B 模型在 H100 上自归归解码,可能每秒只生成 35 词元──GPU 远未和,上限来自内存带宽: cada palabra元从高带宽内存(HBM) carga en 70B 权重, ejecutar un cálculo de paso, generar un flotepoint number──计算单元大多置──
 
-El descifrado especulativo convierte eso en un problema de rendimiento que realmente se puede resolver.`N`fichas en `N`El verificador se ejecuta una vez en el prefijo más todos`N`Los proyectos de la Comisión de Asuntos Económicos y Monetarios`i`En el caso de los modelos de futuro grandes, el modelo de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de futuro de los modelos de los modelos de futuro de los modelos de los modelos de futuro de los modelos de los modelos de futuro de los modelos de los modelos de futuro de los modelos de los modelos de futuro de los modelos de los modelos de los modelos de futuro de los modelos de los modelos de los modelos de los modelos de los modelos de futuro de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los modelos de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los cuales son de los`N+1`aceptaron tokens en lugar de uno.
+推测解码将将其转化为可解决的吞吐量问题――低成本草稿通过 `N`Siguiente: Proposición de la Comisión`N`个词元──验证模型对前和全部 `N`个草稿只运行一次――如果位置 `i`La distribución de los resultados de la investigación se encuentra en el contexto de la distribución de los resultados de la investigación.`N+1`个接受词元,而非一个──
 
-El teorema que importa es Leviathan, Kalman, Matias (ICML 2023): la distribución de salida es idéntica a lo que el muestreo del verificador directamente habría producido. No aproximadamente. Identicamente. Esta es toda la razón por la que el descifrado especulativo es aceptable en la producción.
+关键定理由 Leviathan、Kalman、Matias en ICML 2023 提出: la distribución de salida es completamente la misma que la de la prueba del modelo de toma directa, no es casi, sino totalmente coincidente.
 
-Una buena versión vale 2 veces más velocidad que una versión barata. EAGLE, EAGLE-2, y EAGLE-3 (Li et al., 20242025) convirtieron "el borrador = versión más pequeña del mismo modelo" en una disciplina de ingeniería precisa.
+阶段 7 第 16 课提供数学,本课提供训练──优质草稿的加速收益可达到廉价草稿的2倍──EAGLE、EAGLE−2、EAGLE-3;;Li 等,20242025)
 
-## El concepto
+## 概念(El concepto)
 
-### El invariante: muestreo de rechazo de Leviatán
+### 不变量:Leviathan 拒绝采样(La invariante: muestreo de rechazo de Leviathan)
 
-- ¿ Qué ?`p(t)`ser la distribución del borrador para el siguiente símbolo dado algún prefijo, y `q(t)`Es el de la verificación.`d ~ p`- Aceptar con probabilidad .`min(1, q(d) / p(d))`. En caso de rechazo, muestra de la distribución residual `(q - p)_+ / ||(q - p)_+||_1`. Las muestras resultantes se distribuyen de acuerdo con `q`Esto es cierto sin importar lo malo que sea .`p`Es  peor es, más a menudo rechazas, pero la salida sigue siendo exacta.
+¿ Qué ?`p(t)`Para determinar la distribución de los siguientes términos del modelo del proyecto,`q(t)`Para probar el modelo de distribución.`d ~ p`, en la probabilidad`min(1, q(d) / p(d))` Acceptar y rechazar, desde la distribución de residuos `(q - p)_+ / ||(q - p)_+||_1`采样──最终样本服从 `q` `p`Hay más, esto es todo: más, menos, menos, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más, más.
 
-- ¿ Qué ?`N`de estas llamadas de ida a vuelta utilizando un verificador de paso hacia adelante `prefix + d_1 + ... + d_N`El verificador devuelve .`q_1, q_2, ..., q_{N+1}`Al primer rechazo en posición, el eje de la mano se encuentra en la posición de la mano.`j`, muestra de `residual(q_j, p_j)`Cuando se acepte, muestra un token de bonificación de`q_{N+1}`¿ Qué ?
+¿ Qué ?`N`Se trata de un proyecto de investigación que se ha desarrollado en el sector de la energía.`prefix + d_1 + ... + d_N`Sólo ejecutar una prueba de modelo de previo a la difusión.`q_1, q_2, ..., q_{N+1}` De izquierda a derecha, primera vez en posición `j` rechazar  `residual(q_j, p_j)`采样并停止──全部接受时,从 `q_{N+1}`采样一个奖励词元(Token de bonificación)。
 
-### Lo que determina la aceleración
+### 加速由什么决定 (¿Qué determina la velocidad)
 
-- ¿ Qué ?`α`Se calcula que el valor de la moneda de mercado de la moneda de mercado es el valor de la moneda de mercado de la moneda de mercado de la moneda de mercado de la moneda de mercado de la moneda de mercado de la moneda de mercado de la moneda de la Unión.`c = cost(draft) / cost(verifier)`El número esperado de tokens aceptados por verificador a plazo es:
+¿ Qué ?`α`Por lo que respecta a la tasa de aceptación prevista de cada proyecto,`c = cost(draft) / cost(verifier)`Por el costo comparado, el número de palabras aceptadas esperadas para cada prueba se traduce en:
 
+```math
+\mathbb{E}[\text{accepted}] = \frac{1 - \alpha^{N+1}}{1 - \alpha}
 ```
-E[accepted] = (1 - α^(N+1)) / (1 - α)
-```
 
-El tiempo total esperado de pared por token aceptado es `(N * c + 1) / E[accepted]`Minimizar eso con respecto a`N`Y obtienes el punto dulce.`α = 0.8, c = 0.05`: óptimo `N`Es alrededor de 57, velocidad es 3.2x.`α = 0.95, c = 0.02`: óptimo `N`es alrededor de 8×10, la aceleración empuja 5×.
+El tiempo real de cada aceptación es el tiempo total de cada aceptación.`(N * c + 1) / E[accepted]`¿Qué es esto?`N`Lo más mínimo, es encontrar el mejor punto.`α = 0.8, c = 0.05`, el mejor `N`Aproximadamente 57, acelerando 3,2 veces.`α = 0.95, c = 0.02`, el mejor `N`Aproximadamente 810 veces, acelerando casi 5 veces.
 
-La única palanca más grande es`α`- Desde el`α = 0.6`(proyecto de vainilla) a `α = 0.9`(EGLE-3) en fijo `N = 5`El resultado de la verificación de los tokens aceptados es de 2,2 tokens esperados por verificador, y se eleva a 4,1.
+El factor más importante es:`α`❖ Fija`N = 5`时, de `α = 0.6`(原始草稿) mejoró hasta `α = 0.9`(EGLE-3), el número de palabras aceptadas esperadas de cada prueba previo a la difusión aumentó de 2.2 a 4.1
 
-### El progreso de dos años
+### 两年的演进 (La progresión de dos años)
 
-**Vanilla speculative (Leviathan, 2023).**El modelo de proyecto es un LLM de formación independiente más pequeño de la misma familia.`α ≈ 0.6`, acelerar alrededor de 2x en el mejor de los casos.
+**原始推测解码（Vanilla Speculative，Leviathan，2023）。**El proyecto es un modelo de lenguaje más pequeño y más grande, fácil de incorporar,`α ≈ 0.6`, mejor que acelerar dos veces.
 
-**EAGLE-1 (Li et al., 2024).**Draft es un pequeño transformador  típicamente de una o dos capas  que toma el estado oculto de última capa del verificador como entrada y predice el siguiente token directamente. Debido a que el borrador ve la representación de las características del verificador, su distribución está mucho más cerca de la del verificador. `α`se eleva a 0,70,8.
+**EAGLE-1（Li 等，2024）。**El proyecto es generalmente un pequeño transformador de dos capas, con la última capa oculta del modelo de verificación para su entrada, directamente predicción.`α`提升到0.70.8──
 
-**EAGLE-2 (Li et al., 2024).**Añade un árbol de proyecto dinámico: en lugar de proponer una sola secuencia de `N`Los proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación y desarrollo de proyectos de investigación.`α`por token de camino aceptado sube por encima de 0.85.
+**EAGLE-2（Li 等，2024）。**增加动态草稿树(Dynamic Draft Tree): no se ha propuesto `N`个词元的单序列, sino que propone un pequeño árbol candidato, con el modelo de prueba una vez hacia adelante propagada a través del árbol de evaluación de la atención, en el camino de la mayor probabilidad.`α` Más de 0,85¬
 
-**EAGLE-3 (Li et al., 2025, NeurIPS).**Hay dos cambios más. Primero, deje de perder la predicción de características por completo  EAGLE-1/2 entrenó el borrador para que coincida con los estados ocultos del verificador, lo que limita la cantidad de datos que ayuda. EAGLE-3 se entrena directamente en la predicción de tokens. En segundo lugar, prueba de tiempo de formación (TTT): durante el entrenamiento de proyectos, devuelva las propias predicciones anteriores del proyecto como entradas en múltiples pasos, de la misma manera que funciona en la inferencia. Esto alinea la distribución del tren y de las pruebas y detiene la acumulación de errores. Aceleración medida: hasta 6,5 veces en chat, mejora del 38% en el rendimiento en el lote 64 en SGLang en H100.
+**EAGLE-3（Li 等，2025，NeurIPS）。**Reaccionar dos modificaciones. En primer lugar, eliminar completamente las características de la pérdida de predicción: EAGLE-1/2  entrenamiento  entrenamiento                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-### Revuelo de la caché KV
+### 键值缓存回滚(KV caché de regreso)
 
-La verificación extiende la caché KV del verificador en `N`En el caso de que el rechazo ocurra en posición`j`, el contenido del caché pasado posición `j-1`Las dos implementaciones comunes: escribir a un buffer de rasguño y comprometerse a la aceptación (vLLM, TensorRT-LLM), o mantener una caché KV física más una longitud lógica y truncate en rechazo.
+验证在一次传播中将验证模型键值缓存扩展 `N`个条目──如果位置 `j`Fue rechazado, puesto.`j-1`后后缓存内容就不再正确──常见实现有两种:写入临时缓冲区,接受后提交(vLLM、TensorRT-LLM);或维护物理缓存与逻辑长度,在拒绝时截断──无论哪种,回滚成本都是层次的字节操作,相对前向传播可忽略──
 
-Para la búsqueda de árboles EAGLE-2, el verificador ejecuta la atención con una máscara no causal que respeta la topología de los árboles.
+EAGLE-2 树搜索中,验证模型 utiliza el método de cálculo de la atención, pero el cálculo en sí mismo es el estándar de la búsqueda de la búsqueda de la búsqueda de los árboles.
 
-### Proyectos de arquitecturas para 2026
+### 2026 年草稿架构(Drafts de arquitecturas en 2026)
 
-| Strategy | Draft type | `α` | Speedup | Training cost |
+| 策略 | 草稿类型 | `α` | 加速 | 训练成本 |
 |----------|-----------|-----|---------|---------------|
-| Vanilla | Separate small LLM | 0.55-0.70 | 1.8-2.3× | None (reuse existing small model) |
-| Medusa | Extra LM heads on verifier | 0.65-0.75 | 2-3× | ~1B SFT tokens |
-| EAGLE-1 | 1-layer transformer on hidden states | 0.70-0.80 | 2.5-3× | ~60B tokens |
-| EAGLE-2 | EAGLE-1 + dynamic draft tree | 0.80-0.88 | 3-4× | ~60B tokens |
-| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B tokens |
-| Lookahead | No draft (Jacobi iteration) | N/A | 1.3-1.6× | None |
+| 原始方法（Vanilla） | 独立小型大语言模型 | 0.55-0.70 | 1.8-2.3× | 无（复用已有小模型） |
+| Medusa | 验证模型上的额外语言模型头 | 0.65-0.75 | 2-3× | ~1B SFT 词元 |
+| EAGLE-1 | 基于隐藏状态的单层 Transformer | 0.70-0.80 | 2.5-3× | ~60B 词元 |
+| EAGLE-2 | EAGLE-1 + 动态草稿树 | 0.80-0.88 | 3-4× | ~60B 词元 |
+| EAGLE-3 | 多层特征融合 + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B 词元 |
+| 前瞻方法（Lookahead） | 无草稿（雅可比迭代，Jacobi Iteration） | 不适用 | 1.3-1.6× | 无 |
 
-En 2026 producción: vLLM y SGLang por defecto a EAGLE-3 cuando esté disponible, EAGLE-2 de lo contrario. TensorRT-LLM tiene la ruta Medusa más rápida para los modelos públicos de Meta y NVIDIA. llama.cpp envío el borrador de vainilla para las implementaciones de CPU.
+Aquí está .`α`列是接受路径上每个词元的接受率,测量于聊天基准,且草稿模型在匹配的聊天数据上训练――这属于上限区间――阶段 10 · 25 在不同实验配置下引用EAGLE-3的0.82,而阶段 17 · 05 在规划通用聊天生产部署时按0.6至0.8 估算――在选择中.`N`Antes, por favor, primero en su propio tráfico`α`¿Qué es eso?
+
+En 2026 años de producción, vLLM y SGLang tienen puntos de inspección disponibles en el momento de adoptar EAGLE-3, en caso contrario adoptar EAGLE-2.
 
 ```figure
 l5-spec-decode-eagle
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-¿ Qué ?`code/main.py`. Este es el ciclo especulativo completo de Leviathan con todas las piezas: proyecto de N, verificación paralela de paso, rechazo por posición, muestreo residual, token de bonificación, KV rollback y verificación empírica de que la distribución de salida coincide con la muestreo directo de `q`¿ Qué ?
+¿ Qué ?`code/main.py` Este es un ciclo de proposición completo de Leviathan, que contiene N 词元草稿、验证模型并行传播、逐位置拒绝、残差采样、奖励词元、键值回滚, así como la distribución de salida y directamente de `q`采样一致的经验证── también se puede decir que el proceso de desarrollo de la tecnología es un proceso de desarrollo de la tecnología.
 
-### Paso 1: la regla de rechazo
+### 第 1 步: rechazar la regla
 
 ```python
 def accept(q_prob, p_prob, u):
@@ -90,7 +92,7 @@ def accept(q_prob, p_prob, u):
     return u < min(1.0, q_prob / p_prob)
 ```
 
-### Paso 2: distribución residual
+### 第 2 步: residual distribution (fase 2: distribución residual)
 
 ```python
 def residual(q, p):
@@ -101,25 +103,25 @@ def residual(q, p):
     return [r / s for r in raw]
 ```
 
-### Paso 3: un paso especulativo completo
+### Paso 3: un paso especulativo completo)
 
-El `spec_step`proyectos de función `N`fichas de `p`, luego los verifica todos en un paralelo .`q`El token de la prueba de la prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba de prueba`q_{N+1}`¿ Qué ?
+`spec_step`Desde`p`起草    proyecto de ley`N`个词元, otra vez a través de una vez并行 `q`评估验证全部草稿── para cada palabra aplicación rechazar la regla, rechazo por primera vez desde la distribución de residuos en la misma modificación──`q_{N+1}`输出奖励词元──
 
-### Paso 4: contabilidad de KV
+### 第 4 步:key value回滚记账(Pase 4: contabilidad de KV)
 
-El simulador rastrea una lógica .`kv_length`En el caso de los trabajadores, el número de trabajadores por trabajador se reduce a un`k`proyectos, `kv_length += k`. Sobre un rechazo en posición`j`, el caché ya está escrito pasado .`j`, pero la longitud lógica está fijada en `prefix_length + j + 1` uno más allá de la señal de corrección.
+模拟器为每工作器跟踪逻辑                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  `kv_length` Acceptar`k`个草稿时, ejecutar `kv_length += k` Posiciones`j` rechazar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `j`后,但逻辑长度设为 `prefix_length + j + 1`, es decir, una posición después de la palabra modificada.
 
-### Paso 5: el cheque de Leviatán
+### 第 5 步: Leviatán 检验(Pase 5: el cheque de Leviatán)
 
-Realice 50.000 pasos especulativos, cuenta la distribución empírica de los tokens aceptados, compara con 50.000 muestras directas de`q`La estadística del cuadrado de chi debe estar muy por debajo del valor crítico.
+运行 50,000 个推测步骤, estadística de la distribución de experiencias de los términos, con`q`采样 50,000 样本比较;;卡方统计量(Chi-quadrado Statistics) debe ser muy inferior al valor crítico, en la práctica
 
-### Paso 6: aceleración vs. α
+### Sección 6: Aceleración con α: Paso 6: aceleración con α:
 
-Arrojar la calidad del borrador perturbando`p`lejos de`q`en diferentes amplitudes.`α`, luego trazar los tokens esperados por llamada de verificador como función de `α`y `N`El código imprime una tabla que muestra la calidad de los proyectos de la clase EAGLE-3 (`α ≈ 0.9`) desbloquea 45 tokens por llamada de verificador.
+Usando diferentes amplitudes`p` perturbado por el`q`,扫描草稿质量──测量 `α`, volver a dibujar el número de palabras de la prueba de cada uno`α`Con`N`La información de la empresa se ha modificado en el marco de la investigación de la empresa.`α ≈ 0.9`) ¿Cómo hacer que cada prueba de uso obtenga 45 个词元──
 
-## Usalo
+## 实际应用(Use It)
 
-Nivel de producción `vllm serve`con EAGLE-3:
+Uso de EAGLE-3 de producción de la clase `vllm serve`¿Qué es esto ?
 
 ```bash
 vllm serve meta-llama/Llama-3.3-70B-Instruct \
@@ -130,57 +132,57 @@ vllm serve meta-llama/Llama-3.3-70B-Instruct \
   }'
 ```
 
-SGLang con EAGLE-3 en el lote 64 en H100: aproximadamente 1,38 veces más rendimiento que la descodificación de vainilla del lote 64, según el papel EAGLE-3.
+Según el artículo de EAGLE-3, en H100, la saturación de EAGLE-3 fue de aproximadamente 1,38 veces mayor que la de la saturación de 64 unidades.
 
-Cuando se busca la descifrado especulativo:
+适合使用推测解码的场景:
 
-- Cualquier carga de trabajo interactiva en la que la latencia p50 importa más que el máximo rendimiento.
-- Generación de código y salida estructurada (JSON, SQL). `α`El objetivo de la distribución es muy predecible.
-- La generación de forma larga (miles de tokens).
+- p50 延迟比峰值吞吐量更重要任何交互聊天负载──
+- 代码生成与结构化输出(JSON、SQL) ―― objetivo distribución altitud predecible, por lo tanto `α` Más de 0,9 ⋅
+- 长文本生成(1000词元) ―― la aceleración de la post-apropiación continúa generando beneficios。
 
-Cuando no:
+No está bien.
 
-- Los modelos muy pequeños (< 3B) el borrador no es mucho más barato que el verificador.
-- Pequeñas implementaciones de CPU de lote 1.
-- Muestreo creativo de muy alta temperatura donde `α`Se derrumba.
+- 很小的模型(< 3B), el proyecto no es tan barato que el modelo de prueba.
+- La distribución de CPU de lote 1 de pequeña escala, el proyecto de modelo de memoria puede no valer la pena.
+- 导致  `α`骤降的超高温度创作采样──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-eagle3-tuner.md`. Dado el volumen de trabajo de la inferencia (modelo, tamaño de lote, latencia objetivo, perfil de tarea), se recomienda una estrategia de descodificación especulativa y parámetros de ajuste (familia de proyectos, `N`, profundidad de árbol, cambio de temperatura consciente).
+本课产 出  `outputs/skill-eagle3-tuner.md`△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                    `N`、 árbol profundidad、 temperatura 感知切换──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar las estadísticas de chi-cuadrados en la verificación de distribución Leviathan se mantiene por debajo del valor crítico del 95% en 50.000 muestras.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`En el análisis de distribución de 50,000 muestras de Leviatán, la estadística de la carpeta de carbono es inferior al 95% del valor crítico.
 
-2. Especialización`N`de 1 a 10 con `α`se mantiene en 0,9 y `c`Se mantiene en 0.04. Entraña los tokens esperados por llamada de verificador y el tiempo de pared real por token.`N`Esto minimiza el tiempo de la pared.
+2.  Fija `α`Por 0,9`c`Por 0.04, el`N`Desde 1 扫描到10 绘制每次试验调用预期词元数与每词元实际时间, encontrar el tiempo real mínimo `N`, explicación de la forma de la línea.
 
-3. Modificar el código para simular la búsqueda de árboles EAGLE-2: en cada paso, el borrador propone un árbol de forma `[2, 2, 2]`El verificador se ejecuta una vez y el camino aceptado con mayor probabilidad gana.`α`comparar con la codificación de especificaciones de cadena lineal en cálculo equivalente.
+3. 修改代码模拟 EAGLE-2 树搜索: cada paso del proyecto se propone forma为 `[2, 2, 2]`El modelo de prueba se ejecuta una vez, la probabilidad más alta de que el método de aceptación sea ganado.`α`Con cada prueba de la combinación de un número de palabras, en la misma cantidad de cálculo con la línea de cadena de la comparación de un número de palabras.
 
-4. Implemente un simulador de retroceso de KV en lote para dos secuencias simultáneas. La secuencia A tiene todos los borradores aceptados; la secuencia B rechaza en la posición 2.`kv_length`Se actualiza por secuencia y no se pierde ningún trabajo.
+4. Para dos procesos de desarrollo de la serie de ejecución de la serie de valores de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de la serie de cambios de cambios de la serie de cambios de la serie de cambios de cambios de la serie de cambios de cambios de la serie de cambios de cambios de la serie de cambios de cambios de la serie de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios de cambios`kv_length`, y no hay trabajo perdido.
 
-5. Lea la sección 4 (Test de tiempo de entrenamiento) del documento EAGLE-3. Explique en dos frases por qué el entrenamiento de proyectos ingenuos sin TTT sufre de sesgo de exposición y por qué alimentar el proyecto con sus propias predicciones durante el entrenamiento lo corrige.
+5. 阅读EAGLE-3 论文第 4 节(训练时测试,Training-Time Test) ――用两句解释:没有TTT的朴素草稿训练为何存在暴露偏差(Exposure Bias),以及训练时输入自预测为何能修改它──联系序列到序列(seq2seq) 中的计划采样(Scheduled Sampling)文献──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Leviathan rule | "min(1, q over p)" | Bernoulli accept/reject with probability `min(1, q(d)/p(d))`, preserves the verifier distribution exactly when you sample from the residual on rejection |
-| Residual distribution | "(q minus p) plus, normalized" | `(q - p)_+` clamped at zero and renormalized — the correct distribution to sample from on rejection |
-| Acceptance rate α | "how often the draft is right" | Expected per-token Bernoulli-success probability under the rejection rule; governs all speedup math |
-| EAGLE-1 | "hidden-state draft" | Tiny transformer draft conditioned on the verifier's last-layer hidden state (Li et al., 2024) |
-| EAGLE-2 | "dynamic draft tree" | EAGLE-1 plus a tree of candidate continuations scored with tree attention in one verifier pass |
-| EAGLE-3 | "training-time test" | Drops the feature-prediction loss, trains on direct token prediction with the draft fed its own outputs during training |
-| Training-time test (TTT) | "exposure bias fix" | Run the draft autoregressively during training so train and test input distributions match — the direct analog of scheduled sampling |
-| KV rollback | "undo rejected drafts" | Bookkeeping that resets the verifier's KV cache to the accepted-prefix length after a rejection |
-| Bonus token | "the free one" | When all `N` drafts accept, sample one extra from `q_{N+1}` at no additional verifier cost |
-| Tree attention | "verify many candidates at once" | Attention with a non-causal mask that respects the topology of a draft tree; computes `q_i` for every node in the tree in one forward pass |
+| Leviathan 规则（Leviathan Rule） | “min(1, q 除以 p)” | 以 `min(1, q(d)/p(d))` 进行伯努利接受或拒绝；拒绝时从残差采样即可精确保留验证分布 |
+| 残差分布（Residual Distribution） | “q 减 p 的正部，再归一化” | 将 `(q - p)_+` 截断到非负并重新归一化，是拒绝时应采样的正确分布 |
+| 接受率 α（Acceptance Rate α） | “草稿答对的频率” | 拒绝规则下预期的逐词元伯努利成功概率，决定所有加速计算 |
+| EAGLE-1 | “隐藏状态草稿” | 以验证模型最后一层隐藏状态为条件的小型 Transformer 草稿（Li 等，2024） |
+| EAGLE-2 | “动态草稿树” | EAGLE-1 加候选续接树，通过一次验证传播中的树注意力评分 |
+| EAGLE-3 | “训练时测试” | 去掉特征预测损失，直接训练词元预测，训练时向草稿输入自身输出 |
+| 训练时测试（Training-time Test，TTT） | “修复暴露偏差” | 训练时自回归运行草稿，使训练与测试输入分布匹配，直接对应计划采样 |
+| 键值回滚（KV Rollback） | “撤销拒绝草稿” | 拒绝后将验证模型键值缓存重置到已接受前缀长度的记账操作 |
+| 奖励词元（Bonus Token） | “免费那个” | 全部 `N` 个草稿被接受时，从 `q_{N+1}` 额外采样一个，无需额外验证模型成本 |
+| 树注意力（Tree Attention） | “一次验证很多候选” | 使用遵循草稿树拓扑的非因果掩码，一次前向传播计算树中每个节点的 `q_i` |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Leviathan, Kalman, Matias — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192, ICML 2023)](https://arxiv.org/abs/2211.17192) el documento fundamental y el teorema de equivalencia
-- [Chen et al. — Accelerating Large Language Model Decoding with Speculative Sampling (arXiv:2302.01318)](https://arxiv.org/abs/2302.01318) introducción independiente simultánea con una prueba clara
-- [Li et al. — EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty (arXiv:2401.15077)](https://arxiv.org/abs/2401.15077) EAGLE-1, proyecto con condición de estado oculto
-- [Li et al. — EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees (arXiv:2406.16858)](https://arxiv.org/abs/2406.16858) búsqueda dinámica de árboles
-- [Li et al. — EAGLE-3: Scaling up Inference Acceleration via Training-Time Test (arXiv:2503.01840, NeurIPS 2025)](https://arxiv.org/abs/2503.01840) el incumplimiento de la producción de 2026
-- [Cai et al. — Medusa: Multiple Decoding Heads (arXiv:2401.10774)](https://arxiv.org/abs/2401.10774) Un enfoque alternativo libre de proyectos
-- [vLLM Speculative Decoding documentation](https://docs.vllm.ai/en/latest/features/spec_decode.html) referencia de producción canónica con todas las estrategias conectadas
+- [Leviathan、Kalman、Matias：《通过推测解码实现 Transformer 快速推理》（arXiv:2211.17192，ICML 2023）](https://arxiv.org/abs/2211.17192): La base de la teoría de los precios
+- [Chen 等：《使用推测采样加速大语言模型解码》（arXiv:2302.01318）](https://arxiv.org/abs/2302.01318)El método propuesto por la Comisión de Asuntos Exteriores
+- [Li 等：《EAGLE：推测采样需要重新思考特征不确定性》（arXiv:2401.15077）](https://arxiv.org/abs/2401.15077):Eagle-1, en estado oculto en condiciones de redacción
+- [Li 等：《EAGLE-2：通过动态草稿树加速语言模型推理》（arXiv:2406.16858）](https://arxiv.org/abs/2406.16858):动态树搜索
+- [Li 等：《EAGLE-3：通过训练时测试扩展推理加速》（arXiv:2503.01840，NeurIPS 2025）](https://arxiv.org/abs/2503.01840):2026 años de producción
+- [Cai 等：《Medusa：多解码头》（arXiv:2401.10774）](https://arxiv.org/abs/2401.10774): no necesita un modelo de proyecto
+- [vLLM 推测解码文档](https://docs.vllm.ai/en/latest/features/spec_decode.html): Integración de todas las estrategias de referencia de producción estándar

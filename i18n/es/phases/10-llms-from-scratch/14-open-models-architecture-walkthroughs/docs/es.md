@@ -1,70 +1,70 @@
-# Modelos abiertos: Accesos a la arquitectura
+# 开放模型:架构详解(Modelos abiertos: Arquitectura Paseos)
 
-> Construiste un GPT-2 pequeño desde cero en la Lección 04. Los modelos de fronteras abiertas en 2026 son la misma familia con cinco o seis cambios concretos. RMSNorm en lugar de LayerNorm. SwiGLU en lugar de GELU. RoPE en lugar de posiciones aprendidas. GQA o MLA en lugar de MHA completo. Una mezcla de expertos a escala. Las matemáticas que ya sabes cubren el 95% de ellos. Esta lección lee Llama 3, DeepSeek-V3, Mixtral, Qwen y Gemma lado a lado y nombra la línea exacta donde cada arquitectura diverge.
+> En la cuarta clase, tú construiste desde cero el modelo GPT-2 Small──2026 años de vanguardia abierto todavía pertenece a la misma familia, simplemente hiciste cinco cambios concretos: usar RMSNorm  sustituir LayerNorm, SwiGLU  sustituir GELU, RoPE  sustituir el código de posición de aprendizaje, GQA o MLA  sustituir el MHA completo, y en gran escala adoptar un mixto especializado  Mixture-of-Experts, MoE)──has dominado el 95% de la cobertura matemática de los cuales──本课并列阅读 L 3、DeepSeek-V3、Mixtral、Qwen 和 Gemma, señalando las diferentes estructuras específicas en donde producen diferencias.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 10, Lessons 04, 05, 12 (Pre-training, Scaling, Inference)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10，第 04、05、12 课（预训练、扩展、推理）
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Lea la configuración.json de Llama 3, Mistral, Mixtral, Gemma 2, Qwen 2.5, y DeepSeek-V3 y explique cada campo
-- Nombre el cambio arquitectónico específico que cada modelo hizo en comparación con GPT-2 Small y justifica desde los primeros principios
-- Conto de parámetros de cálculo, tamaño de caché KV y memoria de activación para cualquier modelo abierto desde su configuración sola
-- Elija el modelo abierto adecuado para un objetivo de implementación dado las restricciones de latencia, memoria y capacidad
+- 阅读 Llama 3、Mistral、Mixtral、Gemma 2、Qwen 2.5 和 DeepSeek-V3 的 config.json,并解释每个字段
+-  señalar los cambios concretos de la estructura en relación con los modelos GPT-2 Small, y de la primera naturaleza
+-  Sólo según la configuración, calcular la cantidad de parámetros del modelo abierto arbitrario  Cache de valor clave                                                                                                                                                                                                                                                                                                        
+- De acuerdo con la limitación de la memoria y la capacidad, el objetivo de la implementación es seleccionar el modelo abierto adecuado
 
-## El problema
+## 问题(El problema)
 
-En la Lección 04 escribiste 350 líneas de numpy y tenías un modelo en forma de GPT-2. El informe técnico de Llama 3 405B tiene 200 páginas. Tu instinto es que estas son bestias diferentes. No lo son. Las 200 páginas describen el mismo objeto con cinco o seis modificaciones bien motivadas, más mil detalles de implementación sobre la escala. El esqueleto -- incrustación, bloques transformadores, atención, MLP, norma, cabeza -- no ha cambiado.
+En la cuarta clase, se escribe un modelo de formato GPT-2 con 350 líneas de numpy. En el segundo ciclo, se escribe un informe técnico de 200 páginas. Se cree que las dos son completamente diferentes, en realidad no. Estas 200 páginas describen la misma estructura, además de cinco razones para la modificación completa, así como detalles de la gran cantidad de implementación de la ampliación.
 
-Esta lección es diferente. Para cada familia de modelos abiertos principales, enumeramos exactamente lo que cambió de GPT-2, por qué, y cuánto costó. Cuando hayas terminado puedes leer una nueva tarjeta de modelo y mentalmente traducirlo de nuevo a la línea de base de GPT-2.
+Este curso es una diferencia de comparación. Para cada familia de modelos abiertos principales, hemos precisado la lista relativa de lo que ha cambiado GPT-2, por qué ha cambiado, cuánto cuesta.
 
-La recompensa práctica es que cuando Meta lance Llama 5 o DeepSeek lanza V4, no necesitará un nuevo modelo mental. Verá la configuración, verá cuáles de los botones conocidos se movieron y sabrá cuáles son las implicaciones en el río abajo. Las arquitecturas 2026 son una caja de herramientas finita. Cada nuevo modelo elige un subconjunto diferente.
+ Recaudación real es: cuando Meta  lanza Llama 5 o DeepSeek  lanza V4, no tienes que re-establecer un modelo cognitivo―, ver la configuración, saber qué opciones de diseño conocidas cambian, entonces puedes entender los efectos de la infraestructura―, cada nuevo modelo solo elige diferentes subconjuntos―.
 
-## El concepto
+## 概念(El concepto)
 
-### El núcleo invariable
+### ¿Qué es el núcleo invariable?
 
-Todos los modelos abiertos autoregresivos comparten:
+Todos los modelos de auto-regreso abierto comparten la siguiente estructura:
 
-- Matriz de incorporación de tokens (vocab_size x hidden_dim).
-- Una pila de bloques de decodificación N: norma, autoatención, residual, norma, MLP, residual.
-- Norma final y cabeza lineal proyectada a vocab_size (a menudo gravada con embebidos).
-- Máscara causal, la siguiente pérdida de entropía cruzada.
+- 词元嵌入矩阵(Token Embedding Matrix,vocab_size x hidden_dim)
+- N 个解码器块堆叠:归一化、自注意力、残差、归一化、MLP、残差。
+- Finalmente se unificó con la proyección a la dimensión vocab_size, normalmente con el derecho de compartir de emplazamiento.
+- El resultado es un error de cálculo.
 
-Esa es la forma, el resto son botones.
+La estructura es esto, el resto son opciones de diseño ajustables.
 
-### Los seis nudos que realmente se mueven
+### Los 6 nudos que realmente se mueven)
 
-En cada modelo abierto fronterizo 2024-2026, las mismas seis opciones de diseño se recogen una y otra vez:
+Cada modelo abierto de 2024-2026 años, todos en repetidas opciones de diseño de los mismos seis proyectos:
 
-1. **Normalization.**LayerNorm -> RMSNorm.
-2. **Positional encoding.**Aprendió absoluto -> RoPE (más variantes: YaRN, NTK).
-3. **Activation.**GELU -> SwiGLU (o GeGLU).
-4. **Attention head sharing.**MHA -> GQA -> MQA -> MLA.
-5. **Dense vs sparse MLP.**Densa -> Mezcla de expertos.
-6. **Pre-norm placement.**La pre-norma se queda, la post-norma se ha ido.
+1. **归一化（Normalization）。**LayerNorm -> RMSNorm。
+2. **位置编码（Positional Encoding）。**El aprendizaje de la posición absoluta -> RoPE, así como YaRN、NTK等变体──
+3. **激活函数（Activation）。**GELU -> SwiGLU(or GeGLU)
+4. **注意力头共享（Attention Head Sharing）。**MHA -> GQA -> MQA -> MLA。
+5. **稠密与稀疏 MLP（Dense vs Sparse MLP）。**密 -> 混合专家──
+6. **预归一化位置（Pre-norm Placement）。**Mantenerse pre-regulado, retrocederse regreso.
 
-Todo lo demás (hora de aprendizaje, mezcla de datos, tamaño de lote, longitud de contexto) se encuentra en la configuración de la formación, no en la arquitectura.
+其他 contenidos, como la frecuencia de aprendizaje, la proporción de datos mezclados, la cantidad de grandes cantidades y la longitud de la letra, están en la configuración de entrenamiento, y no en la estructura.
 
-### Nodo 1: RMSNorm
+### 选项 1:均方根归一化(Nodo 1: RMSNorm)
 
-LayerNorm restará la media, dividida por std, escalas y cambios.
+层归归一化 (LayerNorm) 次减减平均值、除以标准差、缩放并平移──均方根归归一化 (Rot Mean Square Normalization, RMSNorm) 仅保留缩放:
 
+```math
+\mathop{\mathrm{RMSNorm}}(x) = \frac{x}{\sqrt{\mathop{\mathrm{mean}}(x^2) + \epsilon}} \cdot \gamma
 ```
-RMSNorm(x) = x / sqrt(mean(x^2) + eps) * gamma
-```
 
-Ninguna subtracción media. Ningún sesgo. Un matmul menos por token. Zhang y Sennrich (2019) argumentaron que coincide con LayerNorm en la traducción automática mientras es un 10% más rápido.
+No se reduce el valor medio, no hay prejuicios, cada palabra se reduce una vez la matriz multiplicada.
 
-Costo: nada. Beneficio: pequeña ganancia de rendimiento, código más simple.
+代价:无──收益:少量吞吐量提升,代码更简单──
 
-### Nudo 2: RoPE
+### 选项 2:旋转位置嵌入(Nodo 2: RoPE)
 
-Las incorporaciones de posición aprendidas fueron una tabla de búsqueda de 1024 ranuras en GPT-2. El contexto 1025 está fuera del final de la tabla.
+El modelo de GPT-2 está integrado en un módulo de búsqueda de 1024 tramos.
 
-Embarcación de posición rotativa (RoPE, Su et al. 2021) inyecta posición girando cada vector Q y K en pares antes del producto de punto de atención. El ángulo de rotación es una función determinista de posición, por lo que no hay nada aprendido y nada de lo que quedarse sin. Con trucos de escala (interpolación consciente de NTK, YaRN), un modelo entrenado en contexto de 8k puede extenderse a 128k a la inferencia con una pérdida modesta de precisión.
+Rotando posición de inserción Rotario posición de inserción, RoPE, Su etc,2021) Antes de la concentración de puntos de concentración, cada Q y K 向量按二维对旋转来注入位置信息──Rotando ángulo es la función de determinación de la posición, por lo tanto no se necesita aprender, tampoco hay problema con el uso de la tabla──借助缩放技巧(NTK 感知插值、YaRN), en el modelo de entrenamiento en 8k 上下文 上下文上, en el momento razonable se puede ampliar a 128k, sólo perder poca precisión──
 
 ```
 q_rotated = rotate(q, angle(pos))
@@ -72,40 +72,40 @@ k_rotated = rotate(k, angle(pos))
 score = q_rotated . k_rotated
 ```
 
-Cada Llama, Mistral, Qwen, DeepSeek y Gemma utiliza RoPE. Gemma 2 utiliza un híbrido (RoPE en la mayoría de las capas, atención local de ventana corredera en otras).
+Llama、Mistral、Qwen、DeepSeek 和 Gemma 都使用 RoPE。Gemma 2 采用混合方式:多数层使用 RoPE,其他层使用局部滑动窗口注意力。
 
-### Noto 3: SwiGLU
+### 选项 3:Swish 门控线性单元(Nuevo: SwiGLU)
 
-La MLP de GPT-2 es `x -> gelu(xW1 + b1) -> (...)W2 + b2`. SwiGLU (Shazeer 2020) sustituye la activación por un producto cerrado:
+MLP de GPT-2`x -> gelu(xW1 + b1) -> (...)W2 + b2`✿Swish 门控线性单元(Swish Gated Linear Unit,SwiGLU,Shazeer,2020) se activará sustituido por la unidad de control:
 
+```math
+\mathop{\mathrm{SwiGLU}}(x) = (xW_1) \cdot \mathop{\mathrm{sigmoid}}(xW_1) \cdot xV
 ```
-SwiGLU(x) = (xW1) * sigmoid(xW1) * xV
-```
 
-Dos proyecciones en paralelo en lugar de una, cerradas por la activación Swish. Empiricamente más fuerte en la perplejidad por parámetro. Llama 2 lo adoptó, todos lo siguieron. El tamaño oculto del MLP se establece generalmente para que el número total de parámetros coincida con el MLP denso original: si se utilizó GPT-2 `ff_dim = 4 * hidden`, SwiGLU utiliza `ff_dim = (2/3) * 4 * hidden = 8/3 * hidden`¿ Qué ?
+En el caso de las dos conjuntos de proyecciones, sustituye una proyección, por Swish  activar para realizar un control.`ff_dim = 4 * hidden`,SwiGLU en el uso `ff_dim = (2/3) * 4 * hidden = 8/3 * hidden`¿Qué es eso?
 
-### Nudo 4: Cuidado compartido
+### 选项 4:注意力头共享(Nodo 4: Cuidado de la cabeza compartida)
 
-Se utilizó el GPT-2 **Multi-Head Attention (MHA)**Cada cabeza tiene su propia proyección Q, K, V.
+GPT-2 使用**多头注意力（Multi-Head Attention，MHA）**Cada uno tiene su propio Q 、K 、V 投影。
 
-**Multi-Query Attention (MQA, Shazeer 2019)**El modelo de K-head tiene un K y un V en todas las cabezas. Cortar el cache de KV por num_heads, que es una reducción de 12 a 32 veces en un modelo típico.
+**多查询注意力（Multi-Query Attention，MQA，Shazeer，2019）**让所有头共享一个K 和一个V;; clave de almacenamiento de valores reducido num_heads 倍, típico modelo puede reducirse 12 a 32 veces;; dificultad de precisión en el基准略有下降;;
 
-**Grouped-Query Attention (GQA, Ainslie et al. 2023)**es el punto medio: los grupos G de cabezas Q comparten una K y una V. Llama 3 8B utiliza GQA con 32 cabezas Q y 8 cabezas KV (G=8), por lo que la caché KV se reduce 4x frente a la MHA completa.
+**分组查询注意力（Grouped-Query Attention，GQA，Ainslie 等，2023）**Es un programa de trabajo de la Comisión.$G$组,组内共享一个K 和一个V──Llama 3 8B 使用 32 个Q 头和 8 个KV 头($G=8$), por lo tanto, el valor de la caché se reduce 4 veces en comparación con el MHA completo.
 
-**Multi-Head Latent Attention (MLA, DeepSeek 2024)**El sistema de búsqueda de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de base de datos de datos de base de datos de base de datos de datos de base de datos de base de datos de datos de base de datos de datos de base de datos de datos de base de datos de base de datos de datos de base de datos de datos de base de datos de datos de base de datos de datos de base de datos de datos de datos de base de datos de datos de datos de base de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
+**多头潜在注意力（Multi-Head Latent Attention，MLA，DeepSeek，2024）**Se puede comprimir a K y V para compartir un potencial de bajo rango, reponerse a proyección de nuevo.
 
-| Scheme | KV Heads | KV Cache | Accuracy |
+| 方案 | KV 头 | 键值缓存 | 准确性 |
 |--------|----------|----------|----------|
-| MHA    | num_heads | full | best |
-| GQA    | num_groups (G < num_heads) | num_heads / G reduction | near-MHA |
-| MQA    | 1 | num_heads reduction | small hit |
-| MLA    | latent, per-head decompression | smaller than MQA | near-MHA |
+| MHA | num_heads | 完整 | 最好 |
+| GQA | num_groups (G < num_heads) | 缩小 num_heads / G 倍 | 接近 MHA |
+| MQA | 1 | 缩小 num_heads 倍 | 略有损失 |
+| MLA | 潜在表示，逐头解压 | 小于 MQA | 接近 MHA |
 
-Para cualquier modelo por encima de los parámetros ~13B, GQA o MLA es efectivamente obligatorio.
+ Para modelos de más de 13B 参数, GQA o MLA                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-### Nudo 5: Mezcla de expertos
+### 选项 5:混合专家(Knob 5: Mezcla de expertos)
 
-Un MLP denso activa todos sus parámetros para cada token. Un MLP de MoE tiene expertos K por bloque y un router que elige los expertos top-k por token (generalmente top-2).
+密 MLP para cada palabra activar todos los parámetros。MoE MLP Cada bloque contiene K 个专家, así como para cada palabra seleccionar top-k 专家(normalmente top-2) de los routers(Router)。 sólo el peso del especialista seleccionado participar en la transmisión del previo de este palabra。
 
 ```
 router_logits = xW_r
@@ -113,18 +113,18 @@ indices, weights = top_k(router_logits, k=2)
 output = sum_i weights[i] * expert[indices[i]](x)
 ```
 
-El atractivo: puede tener 64 expertos de tamaño 7B cada uno (por lo que el número total de parámetros es enorme) mientras que sólo ejecuta 2 de ellos por token (por lo que el cálculo por token coincide con un modelo 7B denso). Mixtral 8x7B tiene parámetros totales de 47B pero activa sólo 13B por token. DeepSeek-V3 tiene parámetros totales de 671B pero activa solo 37B por token.
+吸引力在于: puede tener 64 expertos de 7B, el total de los componentes es grande, pero cada uno de ellos sólo funciona 2 de ellos, por lo que cada componente calcula la cantidad de los componentes con el modelo de 7B es equivalente.
 
 ```mermaid
 graph LR
-    I["Token hidden state"] --> R["Router\n(linear -> softmax)"]
-    R --> T["Top-k selection"]
-    T --> E1["Expert 1\n(MLP)"]
-    T --> E2["Expert 2\n(MLP)"]
-    T --> EN["Expert 64\n(MLP, unused)"]
-    E1 --> S["Weighted sum"]
+    I["词元隐藏状态（Hidden State）"] --> R["路由器（Router）\n(linear -> softmax)"]
+    R --> T["Top-k 选择"]
+    T --> E1["专家 1\n(MLP)"]
+    T --> E2["专家 2\n(MLP)"]
+    T --> EN["专家 64\n(MLP，未使用)"]
+    E1 --> S["加权求和（Weighted Sum）"]
     E2 --> S
-    S --> O["Output"]
+    S --> O["输出（Output）"]
 
     style EN fill:#eeeeee,stroke:#999,color:#999
     style E1 fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -132,34 +132,35 @@ graph LR
     style R fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Pros: el mismo cálculo, más parámetros, mejor capacidad. Los inconvenientes: la memoria experta todavía tiene que vivir en algún lugar (así que el servicio necesita más VRAM que un equivalente denso), el balanceo de carga del router es difícil, y el ajuste fino del router durante la alineación es su propia área de investigación.
+优点: igual cálculo, más parámetros, mayor capacidad。缺点: especialista peso todavía necesita almacenarse, por lo que el servicio necesario para mantenerse en el mismo nivel de almacenamiento es más alto que el modelo de eficiencia 密; el balance de carga del router es difícil; el router en sí mismo es un campo de investigación。
 
-### Nudo 6: Pre-norma permanece
+### 选项 6: reserva预归一化(Nodo 6: permanece pre-norma)
 
-El transformador original aplicaba la norma de capa después de cada subcapas. Cada modelo abierto desde GPT-2 lo coloca *antes* de cada subcapas.
+Primero Transformer en cada subnivel después de la aplicación de la capa de regeneración. Desde GPT-2, cada modelo abierto se colocará en la subnivel antes de la regeneración.
 
-### Diferencias modelo por modelo
+### 逐模型差异比较(Modelo por modelo Diferencia)
 
-Aquí está la mesa que hace todo este concreto.
+Las diferencias se concretarán.
 
-| Model | Year | Total Params | Active Params | Norm | Activation | Position | Attention | MoE | Context |
+| 模型 | 年份 | 总参数 | 活跃参数 | 归一化 | 激活 | 位置 | 注意力 | MoE | 上下文 |
 |-------|------|-------------|---------------|------|-----------|----------|-----------|-----|---------|
-| GPT-2 Small | 2019 | 124M | 124M | LayerNorm | GELU | Learned | MHA (12 heads) | no | 1k |
-| Llama 3 8B | 2024 | 8B | 8B | RMSNorm | SwiGLU | RoPE | GQA (32/8) | no | 128k |
-| Llama 3 70B | 2024 | 70B | 70B | RMSNorm | SwiGLU | RoPE | GQA (64/8) | no | 128k |
-| Llama 3 405B | 2024 | 405B | 405B | RMSNorm | SwiGLU | RoPE | GQA (128/16) | no | 128k |
-| Mistral 7B | 2023 | 7.2B | 7.2B | RMSNorm | SwiGLU | RoPE | GQA | no | 32k |
-| Mixtral 8x7B | 2023 | 47B | 13B | RMSNorm | SwiGLU | RoPE | GQA | yes (8 experts, top-2) | 32k |
-| Gemma 2 9B | 2024 | 9B | 9B | RMSNorm (pre+post) | GeGLU | RoPE + sliding | GQA | no | 8k |
-| Qwen 2.5 72B | 2024 | 72B | 72B | RMSNorm | SwiGLU | RoPE (YaRN) | GQA (64/8) | no | 128k |
-| DeepSeek V2 236B | 2024 | 236B | 21B | RMSNorm | SwiGLU | RoPE | MLA | yes (160 experts, top-6) | 128k |
-| DeepSeek V3 | 2024 | 671B | 37B | RMSNorm | SwiGLU | RoPE | MLA | yes (256 experts, top-8) | 128k |
+| GPT-2 Small | 2019 | 124M | 124M | LayerNorm | GELU | 学习式 | MHA (12 头) | 否 | 1k |
+| Llama 3 8B | 2024 | 8B | 8B | RMSNorm | SwiGLU | RoPE | GQA (32/8) | 否 | 128k |
+| Llama 3 70B | 2024 | 70B | 70B | RMSNorm | SwiGLU | RoPE | GQA (64/8) | 否 | 128k |
+| Llama 3 405B | 2024 | 405B | 405B | RMSNorm | SwiGLU | RoPE | GQA (128/16) | 否 | 128k |
+| Mistral 7B | 2023 | 7.2B | 7.2B | RMSNorm | SwiGLU | RoPE | GQA | 否 | 32k |
+| Mixtral 8x7B | 2023 | 47B | 13B | RMSNorm | SwiGLU | RoPE | GQA | 是（8 个专家，top-2） | 32k |
+| Gemma 2 9B | 2024 | 9B | 9B | RMSNorm (前置+后置) | GeGLU | RoPE + 滑动窗口 | GQA | 否 | 8k |
+| Qwen 2.5 72B | 2024 | 72B | 72B | RMSNorm | SwiGLU | RoPE (YaRN) | GQA (64/8) | 否 | 128k |
+| DeepSeek V2 236B | 2024 | 236B | 21B | RMSNorm | SwiGLU | RoPE | MLA | 是（160 个专家，top-6） | 128k |
+| DeepSeek V3 | 2024 | 671B | 37B | RMSNorm | SwiGLU | RoPE | MLA | 是（256 个专家，top-8） | 128k |
+| Spark-X2.5 4B | 2026 | 4.1B | 4.1B | RMSNorm | GeGLU | RoPE + 滑动窗口（3:1） | GQA（16/4），门控输出 | 否 | 1M |
 
-Escanear las columnas. RMSNorm es universal. SwiGLU o su primo GeGLU es universal. RoPE es universal. GQA es universal por encima de 7B excepto cuando se sustituye por MLA. MoE es el diferenciador en el extremo superior.
+逐列查看:RMSNorm 已普遍使用;SwiGLU 或近亲GeGLU 已普遍使用;RoPE 已普遍使用;7B 以上普遍使用 GQA, excepto por MLA 替代──高端模型的差异在 MoE──
 
-### Leyendo una config.json
+### 阅读 config.json(Leer un config.json)
 
-Configuración de Llama 3 8B:
+Llama 3 8B  Configuración:
 
 ```
 {
@@ -175,58 +176,73 @@ Configuración de Llama 3 8B:
 }
 ```
 
-Cada campo corresponde a algo que ya ha implementado.
+Cada pasaje está a la altura de lo que ya has logrado.
+La nueva configuración ha añadido varios segmentos que cambian los resultados del cálculo, por lo que el calculador los lee en estos segmentos:
 
-- `hidden_size`: dimensiones de incorporación.
-- `intermediate_size`: tamaño MLP oculto (3.5x oculto -- matemáticas SwiGLU).
-- `num_hidden_layers`: profundidad de pila.
-- `num_attention_heads`Las cabezas de Q.
-- `num_key_value_heads`: cabezas de KV (GQA).
-- `max_position_embeddings`El curso de formación se desarrolla en el contexto de la formación.
-- `rope_theta`La meta la escala de 10k a 500k para la extrapolación de contexto largo.
-- `rms_norm_eps`: estabilidad numérica.
-- `vocab_size`: fichas.
+- `head_dim`Cuando no es igual a`hidden_size / num_attention_heads`时显式设置──Gemma 2 9B 隐藏维度为 3584 头号为 16,但`head_dim`Por lo tanto, su proyección Q es 3584 x 4096, y no cuadrangular.
+- `tie_word_embeddings`El problema es que el sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de 525M de configuración de un sistema de configuración de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de configuración de un sistema de un sistema de configuración de configuración de un sistema de un sistema de un sistema de configuración de configuración de un sistema de un sistema de un sistema de un sistema de un sistema de un sistema de configuración de un sistema de un sistema de un sistema de un sistema de un sistema de un sistema de un sistema de un sistema de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transmisión de transm
+- `layer_types`Con`sliding_window`¿Qué niveles se centran en el texto completo, qué niveles se centran en el texto reciente?
 
-Solo de estos se calculan los parámetros totales, KV caché y memoria de activación máximo.`code/main.py`para las fórmulas exactas.
+- `hidden_size`: Enlazada en la dimensión.
+- `intermediate_size`MLP 隐藏维度,为隐藏的3.5倍, proviene de la cálculo de SwiGLU.
+- `num_hidden_layers`¿Qué es lo que está pasando?
+- `num_attention_heads`¿Qué es eso?
+- `num_key_value_heads`:KV 头数(GQA)。
+- `max_position_embeddings`: entrenamiento sobre la longitud de la siguiente.
+- `rope_theta`:RoPE 基频──Meta 为长上下文外推, se ampliará de 10k 默认 a 500k──
+- `rms_norm_eps`: Número de valores de estabilidad
+- `vocab_size`:词元数量──
 
-### Presupuesto de memoria de activación
+ Con estos sólo, podemos calcular la cantidad total de elementos                                                                                                                                                                                                                                                         `code/main.py`¿Qué es eso?
 
-Las activaciones dominan la memoria de entrenamiento por encima de unos pocos miles de millones de parámetros.
+### 激活内存预算(Budget de memoria de activación)
+
+参数超过几十亿后, activ value dominated training内存──使用梯度检查点 (梯度检查点) Gradient Checkpointing) 时,预训的经验公式为:
 
 ```
 activation_mem ~ batch_size * seq_len * hidden_size * num_layers * bytes_per_element
 ```
 
-Para Llama 3 8B en el lote 1, seq 8192, BF16, 32 capas, ocultas 4096: aproximadamente 8 GB sólo para las activaciones con control, 40 GB sin. Es por eso que la atención flash y la atención ring importan - reescriben el cálculo de la atención para que las activaciones encajen.
+Llama 3 8B, lote de tamaño 1, secuencia de longitud 8192, BF16,32 层, dimensiones ocultas 4096: uso de un punto de control sólo activa el valor de alrededor de 8 GB, no utiliza en 40 GB.
 
-### Presupuesto de KV Cache
+### 键值缓存预算(KV presupuesto de caché)
 
-Para inferir en el contexto máximo:
+La máxima sobre la siguiente:
 
 ```
 kv_cache = 2 * num_layers * num_kv_heads * head_dim * max_seq_len * bytes_per_element
 ```
 
-Llama 3 8B en contexto 128k, BF16, cabeza_dim = oculta / num_heads = 128:
-`2 * 32 * 8 * 128 * 131072 * 2 = 17.2 GB`por secuencia.
+Llama 3 8B,128k 上下文,BF16, cabeza_dim = oculta / num_heads = 128:
+Cada secuencia es por`2 * 32 * 8 * 128 * 131072 * 2 = 17.2 GB`¿Qué es eso?
 
-Los pesos de 8B son 16 GB en BF16. La caché KV para una sola secuencia de 128k es mayor que los pesos. Esta es la presión de memoria que impulsa la investigación de cuantización de la caché GQA, MLA y KV.
+8B 权重采用BF16为16GB──单个128k 序列的键值缓存就大于权重──这种内存压力推动了GQA、MLA和键值缓存量化研究──
 
-### Cuando cada modelo gana
+La fórmula asume que cada una de las capas almacenará toda la secuencia. La capa de la ventana de desplazamiento solo necesita guardar las palabras W 个 u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u u
 
-- **Single 80GB GPU, no MoE**Llama 3 8B, Mistral 7B, Gemma 2 9B. Fácil de servir, herramientas amplias.
-- **Single node (8x80GB), big capacity**Llama 3 70B, Qwen 2.5 72B. Capacidad de apertura densa más alta.
-- **Biggest open capability, accept MoE complexity**: DeepSeek V3, Mixtral 8x22B. Mejor capacidad por FLOP activo.
-- **Long-context needs**: Llama 3 (128k con escala RoPE), DeepSeek (avantage MLA).
-- **Low-latency serving**: Gemma 2 9B (ventana deslizante corta el cálculo de contexto largo).
+```
+kv_cache = 2 * num_kv_heads * head_dim * bytes_per_element
+           * (full_layers * max_seq_len + sliding_layers * min(W, max_seq_len))
+```
+
+Spark-X2.5 4B Cada uno tiene una capa de atención completa en combinación con tres niveles de ventanas rodantes$W = 512$En su 1M de palabras en el modelo de abajo, cada secuencia en el BF16 es de aproximadamente 38.7 GB. Si todas las 36 capas están almacenadas en la siguiente, entonces se necesita 154.6 GB.
+
+### Diferentes modelos de ventajas en el escenario
+
+- **单张 80GB GPU，不用 MoE**El sistema de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información.
+- **单节点（8 张 80GB），大容量**La máxima capacidad en el modelo abierto
+- **最强开放能力，接受 MoE 复杂度**: Profundidad Buscar V3、Mixtral 8x22B──Unit activ浮点运算能力最佳──
+- **长上下文需求**El proyecto de ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la
+- **低延迟服务**Gemma 2 9B ((滑动窗口减少长上下文计算)
+- **小内存预算下的长上下文**El modelo de ventana de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de la máquina de
 
 ```figure
 rmsnorm-vs-layernorm
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El código de la lección es una calculadora. Dado cualquier config.json, imprime el conteo de parámetros por componente, el caché KV en contexto máximo, la relación SwiGLU MLP y un breve veredicto sobre la arquitectura (denso / GQA / MLA / MoE).
+Este código es un calculador. Se le da una configuración arbitraria. json, imprime los componentes de la configuración.
 
 ```python
 config = {
@@ -237,54 +253,58 @@ config = {
 }
 ```
 
-El script recorre el campo de arquitectura por campo, calcula los parámetros para la incorporación, la atención (con reducción de GQA), MLP (con expansión SwiGLU), las normas de capas y la cabeza. Luego calcula el caché KV en la longitud del contexto indicada y imprime un resumen.
+脚本逐字段遍历架构,计算嵌入、注意力(考虑 GQA 缩减,并配置指定时使用显式 `head_dim`(Multiplexing) (incluyendo la configuración de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página de la página de de de de de de de de de de de de de de de de de de de de de de .
 
-¿ Qué ?`code/main.py`para la ejecución.
+Para el modelo, el total de los parámetros y el número de parámetros de la publicación coinciden perfectamente: Llama 3 8B = 8,030,261,248, Gemma 2 9B = 9,241,705,984, Spark-X2.5 4B = 4,112,079,360;; Qwen 2.5 72B = 819,200, esto es exactamente el ejercicio 1──
 
-## Usalo
+实现见 `code/main.py`¿Qué es eso?
 
-ejecuta la calculadora en las configuraciones de Llama 3 8B, Mistral 7B, Mixtral 8x7B y DeepSeek V3 agrupadas en el guión. Compara las averías de parámetros. Observe que los modelos de MoE tienen un recuento total de parámetros que empequeñece a los modelos densos pero un recuento de parámetros activos que a menudo es menor. Observe que la caché KV de DeepSeek V3 es menor que la de Llama 3 405B a pesar de tener más parámetros totales - es decir, MLA en acción.
+## 实际应用(Use It)
 
-Luego conecte una configuración para cualquier modelo que tenga localmente, lea el resumen y decida si se ajusta a su GPU.
+Utiliza guión de autocarga Llama 3 8B、Mistral 7B、Mixtral 8x7B 和 DeepSeek V3 配置运行计算器,比较参数分布──注意 MoE 模型总参数远超密模型,活跃参数却往往更小── también tenga en cuenta, DeepSeek V3 总参数更多,键值缓存却小于 Llama 3 405B,这是MLA的作用──
 
-## Envío
+ Seguir comparando Gemma 2 9B con Spark-X2.5 4B。 Para ambos, el guión imprimirá el valor clave necesario real de la caché, así como la suposición de que cada nivel sea el valor clave necesario para toda la atención.
 
-Esta lección produce`outputs/skill-open-model-picker.md`. Dado un objetivo de implementación (tipo de GPU, VRAM, longitud de contexto, presupuesto de latencia) y un perfil de tarea (chat, código, razonamiento, contexto largo), recomienda un modelo abierto, un esquema de cuantificación de la Lección 11 y una pila de inferencias de la Lección 12, con razonamiento explícito sobre los seis botones arquitectónicos.
+Luego ingrese cualquier configuración del modelo local, lea el resumen, y juzgue si su GPU puede o no admitirlo.
 
-## Los ejercicios
+## 交付成果(Envío)
 
-1. Lea la configuración Qwen 2.5 72B de HuggingFace. Calcule los parámetros totales desde cero. Compara con el valor reportado por HF e identifique de dónde proviene cualquier delta (arrondamiento de la cabeza, factor de distribución de KV, etc.).
+本课产 出  `outputs/skill-open-model-picker.md` Proponer un modelo abierto, un esquema de cuantificación de la clase 11, así como una recomendación de la clase 12, y explicar claramente las bases de la selección de seis estructuras.
 
-2. DeepSeek V3 utiliza 256 expertos con roteamiento de 8 principales. Calcule la proporción de expertos activados a expertos totales y compare con los 2 principales de 8 de Mixtral 8x7B. ¿Qué implica el cambio de poco (25%) a más denso poco (3%) sobre la capacidad por FLOP?
+## 练习(Ejercicios)
 
-3. Compute la caché KV para Llama 3 405B en contexto 128k en FP8 y BF16. en FP8 es la mitad del número BF16. ¿Cuántas secuencias paralelas puede servir en un solo nodo 8xH100 (80 GB cada = 640 GB total, menos memoria de peso)?
+1. Desde HuggingFace leer Qwen 2.5 72B  Configuración, desde el cálculo de la cantidad total de elementos, desde el cálculo de la cantidad total de elementos, desde el cálculo de la cantidad total de elementos, desde el cálculo de la cantidad total de elementos, desde el cálculo de la cantidad total de elementos, desde el cálculo de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los cuentas de los cuento de los cuento de los cuento de los cuento de los cuento de los cuento de los cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de
 
-4. Gemma 2 alterna capas de atención completa y de atención de ventana deslizante. Escribe las matemáticas para el caché KV cuando la mitad de las capas usan una ventana deslizante de 4096 tokens en lugar de contexto completo. ¿Cuánto memoria ahorra eso en 8k contexto total?
+2. DeepSeek V3 utiliza 256 especialistas ‧top-8 路由── calcular activar especialistas ocupa la proporción de especialistas en total, y comparar con Mixtral 8x7B de 8 选2 ‧ from rare疏 (del 25%) a más denso de rare疏 (del 3%), ¿qué significa para la capacidad de cada flotación de puntos de operación?
 
-5. Encuentra un modelo abierto de fronteras reciente que se lanzó después de que se escribiera esta lección. Identifique cuál de los seis botones eligió y si introdujo un séptimo botón. El plan de estudios se sentirá obsoleto en el momento en que una nueva arquitectura se lance - el objetivo es actualizar tu mesa sin reconstruir tu modelo mental.
+3. 计算 Llama 3 405B 在 128k 上下文下 FP8 和 BF16 键值缓存──FP8 为 BF16 的一半──单个 8张H100节点(每张80GB,共 640GB,减权重内存)能并行服务多少序列?
 
-## Términos clave
+4. Gemma 2 交换使用完整注意与滑动窗口注意层―― Si la mitad de la capa utiliza 4096 词元滑动窗口而非完整上下文, escriba la fórmula de缓存键值――总上下文为 8k 时能节省多少内存?
 
-| Term | What people say | What it actually means |
+5. Busca un modelo abierto de vanguardia de reciente período publicado después de escribir este curso, identifique cuál de los seis diseños ha elegido, si se introduce el séptimo. Cuando se publica una nueva estructura, el curso ya se ve obsoleto; el objetivo es actualizar el modelo, sin necesidad de reconstruir tu modelo cognitivo.
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RMSNorm | "LayerNorm without the mean" | Normalize by root mean square only, with a learned scale — cheaper and comparable to LayerNorm |
-| RoPE | "Rotary positions" | Rotate each Q and K vector in 2D pairs by an angle that depends on position — extrapolates beyond training length with scaling tricks |
-| SwiGLU | "The new MLP activation" | Gated linear unit with Swish: `(xW1) * sigmoid(xW1) * xV` — standard in every 2024+ open model |
-| GQA | "Middle ground attention" | Grouped-Query Attention: G groups of Q heads share one K and one V head — shrinks KV cache without MQA's accuracy hit |
-| MLA | "DeepSeek's attention" | Multi-Head Latent Attention: compress K/V into a shared low-rank latent, decompress per head — smallest KV cache for large models |
-| MoE | "Sparse experts" | Mixture of Experts: N MLPs per block, router picks top-k per token — huge total params, small active params |
-| Top-k routing | "Pick k experts per token" | The router computes a score per expert and activates the k highest — typical k is 2 (Mixtral) to 8 (DeepSeek) |
-| YaRN | "Stretch RoPE" | Yet another RoPE extension — interpolates rotary angles to extend context from 8k to 128k+ at inference time |
-| Sliding-window attention | "Don't attend to everything" | Each token attends only to the last W tokens — caps attention cost at O(W) per token, used in Gemma 2 and early Mistral |
-| Active params | "What runs per token" | For MoE models, the parameter count that sees a forward pass per token (much smaller than total params) — governs per-token FLOPs |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 仅按均方根归一化，带可学习缩放，成本更低、效果与 LayerNorm 相当 |
+| 旋转位置嵌入（RoPE） | “旋转位置” | 按依赖位置的角度，成对旋转 Q 与 K 向量的二维分量；借助缩放技巧可外推到训练长度之外 |
+| Swish 门控线性单元（SwiGLU） | “新的 MLP 激活” | 带 Swish 的门控线性单元：`(xW1) * sigmoid(xW1) * xV`，2024 年后开放模型的标准 |
+| 分组查询注意力（GQA） | “折中注意力” | Q 头分为 G 组，每组共享一个 K 和一个 V 头；缩小键值缓存，避免 MQA 的准确性损失 |
+| 多头潜在注意力（MLA） | “DeepSeek 的注意力” | 将 K/V 压缩为共享低秩潜在表示，逐头解压，为大型模型提供最小键值缓存 |
+| 混合专家（MoE） | “稀疏专家” | 每块 N 个 MLP，路由器逐词元选择 top-k，总参数巨大，活跃参数少 |
+| Top-k 路由（Top-k Routing） | “每词元选 k 个专家” | 路由器为每个专家评分，激活最高的 k 个；典型 k 从 2（Mixtral）到 8（DeepSeek） |
+| 又一种 RoPE 扩展（Yet another RoPE extension，YaRN） | “拉伸 RoPE” | 插值旋转角，在推理时将上下文从 8k 扩展到 128k 以上 |
+| 滑动窗口注意力（Sliding-window Attention） | “不关注全部内容” | 每个词元仅关注最近 $W$ 个词元，将每词元注意力成本限制为 $O(W)$，Gemma 2 与早期 Mistral 使用 |
+| 活跃参数（Active Params） | “每词元运行的部分” | MoE 模型中参与每个词元前向传播的参数量，远小于总参数量，决定每词元 FLOPs |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Dubey et al., 2024 -- "The Llama 3 Herd of Models"](https://arxiv.org/abs/2407.21783)-- la referencia arquitectónica y de formación para la densa familia Llama 3
-- [DeepSeek-AI, 2024 -- "DeepSeek-V3 Technical Report"](https://arxiv.org/abs/2412.19437)-- MLA más balance de carga sin pérdidas auxiliares más 671B MoE
-- [Jiang et al., 2024 -- "Mixtral of Experts"](https://arxiv.org/abs/2401.04088)-- el modelo de papel abierto canónico de la MOE
-- [Su et al., 2021 -- "RoFormer: Enhanced Transformer with Rotary Position Embedding"](https://arxiv.org/abs/2104.09864)-- el papel RoPE
-- [Shazeer, 2020 -- "GLU Variants Improve Transformer"](https://arxiv.org/abs/2002.05202)- SwiGLU, GeGLU, y amigos
-- [Ainslie et al., 2023 -- "GQA: Training Generalized Multi-Query Transformer Models"](https://arxiv.org/abs/2305.13245)-- el documento de la GQA
-- [Gemma 2 Team, 2024 -- "Gemma 2: Improving Open Language Models at a Practical Size"](https://arxiv.org/abs/2408.00118)-- híbrido de atención completa+deslizante, pre+post-norma
-- [Qwen Team, 2024 -- "Qwen 2.5 Technical Report"](https://arxiv.org/abs/2412.15115)-- Extensión del contexto de la RNY y recetas de formación en largo contexto
+- [Dubey 等，2024：《Llama 3 模型家族》](https://arxiv.org/abs/2407.21783)密 Llama 3 Familiar arquitectura y entrenamiento referencia
+- [DeepSeek-AI，2024：《DeepSeek-V3 技术报告》](https://arxiv.org/abs/2412.19437)MLA 无辅助损失负载均衡及 671B MoE
+- [Jiang 等，2024：《Mixtral 专家模型》](https://arxiv.org/abs/2401.04088): clásico MoE 开放模型论文
+- [Su 等，2021：《RoFormer：以旋转位置嵌入增强 Transformer》](https://arxiv.org/abs/2104.09864): RoPE 论文
+- [Shazeer，2020：《GLU 变体改进 Transformer》](https://arxiv.org/abs/2002.05202):SwiGLU、GeGLU 等变体
+- [Ainslie 等，2023：《GQA：训练广义多查询 Transformer 模型》](https://arxiv.org/abs/2305.13245):GQA 论文
+- [Gemma 2 Team，2024：《Gemma 2：以实用规模改进开放语言模型》](https://arxiv.org/abs/2408.00118): completa y movimiento de la atención mezcla, pre-regulación y posterior regulación
+- [Qwen Team，2024：《Qwen 2.5 技术报告》](https://arxiv.org/abs/2412.15115)YaRN 上下文扩展及长上下文 entrenamiento

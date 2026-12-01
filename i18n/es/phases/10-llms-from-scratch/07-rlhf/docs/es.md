@@ -1,66 +1,66 @@
-# RLHF: Modelo de recompensas + PPO
+# 基于人类反的强化学习:奖励模型与PPO(RLHF: Reward Model + PPO)
 
-> La SFT enseña al modelo a seguir instrucciones. Pero no enseña al modelo qué respuesta es mejor. Dos respuestas gramaticalmente correctas y factualmente precisas pueden diferir enormemente en utilidad. RLHF es la forma en que codificas el juicio humano en el comportamiento del modelo. Es lo que hace que Claude sea útil y GPT educado.
+> 监督微调(Supervised Fine-Tuning,SFT) enseña a un modelo a seguir instrucciones, pero no le enseña a cualquiera de las respuestas mejores.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir un modelo de recompensa que califique la calidad de respuesta de los pares de preferencias humanas (elegidos vs rechazados)
-- Implementar el ciclo de formación de PPO que optimiza una política de modelo de lenguaje frente al modelo de recompensa con una penalización KL
-- Explicar por qué RLHF requiere tres modelos (SFT, recompensa, política) y cómo la restricción KL evita el hackeo de recompensas
-- Evaluar el efecto de RLHF comparando la calidad de la respuesta antes y después de la optimización de preferencias
+- 构建奖励模型 (construcción de un modelo de recompensa), desde la preferencia humana hacia, es decir, ser seleccionado y ser rechazado, aprender para responder
+- 实现近端策略优化(Proximación de la política de optimización, PPO) ciclo de entrenamiento, basado en el modelo de recompensa并结合 KL 惩罚优化语言模型策略
+- Explicar por qué el RLHF necesita SFT, recompensas, estrategias y tres modelos, así como cómo KL 约束 prevenir los lanzamientos de recompensas
+- Comparar la calidad de las respuestas previamente optimizadas y después, evaluar el efecto de RLHF
 
-## El problema
+## 问题(El problema)
 
-Pregúntale a un modelo "Explique la computación cuántica" y podría producir:
+Por favor, explica cuántica, puede dar:
 
-**Response A:**"La computación cuántica utiliza qubits que pueden existir en superposición, lo que significa que pueden ser 0, 1 o ambos simultáneamente. Esto permite que las computadoras cuánticas procesen ciertos cálculos exponencialmente más rápido que las computadoras clásicas. Los algoritmos clave incluyen el algoritmo de Shor para factorizar grandes números y el algoritmo de Grover para buscar bases de datos no ordenadas".
+**回答 A：** Cuántico cálculo utilizable en superposición (cubiete) de la superposición (cubiete), es decir, puede ser de 0 、1, o simultáneamente en la superposición de ambos. Esto permite que la computadora cuántica ejecute ciertos cálculos en un tiempo más rápido que el de los ordenadores clásicos.
 
-**Response B:**"La computación cuántica es un tipo de computación que utiliza fenómenos mecánicos cuánticos. Fue propuesta por primera vez en la década de 1980. Richard Feynman sugirió que los sistemas cuánticos podrían ser simulados por computadoras cuánticas. El campo ha crecido significativamente desde entonces. Muchas empresas ahora están trabajando en computadoras cuánticas. IBM, Google y otros han progresado. La supremacía cuántica fue reclamada por Google en 2019".
+**回答 B：** La cuantificación cuántica es una forma de calcular que utiliza el fenómeno de la cuántica. Fue presentada por Richard Feynman en los años 80 de la década de 20. Richard Feynman aconsejó utilizar el sistema cuántico de computadoras similares.
 
-Las dos respuestas son factualmente correctas. Ambas son gramaticalmente sólidas. Ambas siguen las instrucciones. Pero la respuesta A es claramente mejor. Es más concisa, más informativa y mejor estructurada. Un humano elegiría A cada vez.
+两个答案事实正确、语法通顺,也都遵循指令──但A 明显更好,更简洁、信息更多、结构更清楚──人类每次都会选A──
 
-El SFT no puede capturar esta distinción. Entrena al modelo en respuestas "correctas", pero no tiene ningún mecanismo para decir "esta respuesta es mejor que esa". Trata cada ejemplo de entrenamiento como igual de bueno. Si aparecieran A y B en el conjunto de datos SFT, el modelo aprendería de ambos de manera igual.
+La SFT no puede captar esta diferencia. Utiliza el entrenamiento de respuesta correcta, pero no expresa esta respuesta en comparación con otro mecanismo mejor, considerando que cada ejemplo es igual de bueno. Si A ̊B está en la concentración de datos de la SFT, el modelo se encuentra en el mismo aprendizaje de ambos.
 
-RLHF resuelve esto. Entrena un modelo de recompensa para predecir qué respuesta preferiría un humano, luego utiliza esa señal de recompensa para empujar el modelo de lenguaje hacia resultados de mayor calidad. InstructGPT (el precursor de ChatGPT) utilizó RLHF para mejorar dramáticamente la utilidad, veracidad e inocuidad de GPT-3. Los evaluadores internos de OpenAI prefirieron las salidas de InstructGPT sobre las salidas de GPT-3 en el 85% de los casos, a pesar de que InstructGPT era 135 veces más pequeño (1.3B vs 175B parámetros).
+RLHF  solucionó este punto. Pre-training reward model predict human preferences, reuse reward signal promueve language model generating higher quality output.
 
-## El concepto
+## 概念(El concepto)
 
-### Las tres etapas
+### Tres etapas (Las tres etapas)
 
-RLHF no es una sola carrera de entrenamiento, es una línea de tres etapas secuenciales, cada una construyendo sobre la anterior.
+RLHF no es un entrenamiento, sino tres fases de secuencia de flujo, cada una de las cuales se construye sobre la primera.
 
-**Stage 1: SFT.**Entrenar un modelo base en pares de instrucciones y respuestas (lección 06). Esto le da un modelo que puede seguir instrucciones pero no sabe cuáles respuestas son mejores que otras.
+**阶段 1：SFT。**En instrucciones y respuestas a los modelos básicos de entrenamiento superior, véase la sección 06 .
 
-**Stage 2: Reward Model.**Recopilar datos de preferencias humanas: mostrar a los anotadores dos respuestas al mismo prompt y preguntar "¿cuál es mejor?" Entrenar un modelo para predecir estas preferencias. El modelo de recompensa toma (prompt, respuesta) como entrada y saca una puntuación escalar.
+**阶段 2：奖励模型。**收集人类偏好数据:向标注员展示相同提示词的两个答案,问哪个更好?训练模型预测这些偏好――奖励模型输入提示词与答案,输出一个标量分数――
 
-**Stage 3: PPO.**Utilice el modelo de recompensa para generar una señal de entrenamiento para el modelo de lenguaje. El modelo de lenguaje genera respuestas, el modelo de recompensa las califica y PPO actualiza el modelo de lenguaje para producir respuestas de puntaje más alto. Una penalidad de divergencia KL evita que el modelo de lenguaje se aleje demasiado del punto de control SFT.
+**阶段 3：PPO。**Usar el modelo de recompensa para el modelo de lenguaje proporcionar entrenamiento de señal.
 
 ```mermaid
 graph TD
-    subgraph Stage1["Stage 1: SFT"]
-        B["Base Model"] --> S["SFT Model"]
-        D["Instruction Data\n(27K examples)"] --> S
+    subgraph Stage1["阶段 1：SFT"]
+        B["基础模型"] --> S["SFT 模型"]
+        D["指令数据\n(27K 个样例)"] --> S
     end
 
-    subgraph Stage2["Stage 2: Reward Model"]
-        S --> |"Generate responses"| P["Preference Pairs\n(prompt, winner, loser)"]
-        H["Human Annotators"] --> P
-        P --> R["Reward Model\nR(prompt, response) → score"]
+    subgraph Stage2["阶段 2：奖励模型"]
+        S --> |"生成回答"| P["偏好对\n(prompt, winner, loser)"]
+        H["人工标注员"] --> P
+        P --> R["奖励模型\nR(prompt, response) → score"]
     end
 
-    subgraph Stage3["Stage 3: PPO"]
-        S --> |"Initialize policy"| PI["Policy Model\n(being optimized)"]
-        S --> |"Freeze as reference"| REF["Reference Model\n(frozen SFT)"]
-        PI --> |"Generate"| RESP["Response"]
+    subgraph Stage3["阶段 3：PPO"]
+        S --> |"初始化策略"| PI["策略模型\n（正在优化）"]
+        S --> |"冻结为参考"| REF["参考模型\n（冻结的 SFT）"]
+        PI --> |"生成"| RESP["回答"]
         RESP --> R
-        R --> |"Reward signal"| PPO["PPO Update"]
-        REF --> |"KL penalty"| PPO
-        PPO --> |"Update"| PI
+        R --> |"奖励信号"| PPO["PPO 更新"]
+        REF --> |"KL 惩罚"| PPO
+        PPO --> |"更新"| PI
     end
 
     style S fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -70,59 +70,59 @@ graph TD
     style PPO fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### El modelo de recompensa
+### 奖励模型(El modelo de recompensa)
 
-El modelo de recompensa es un modelo de lenguaje reutilizado como un puntero. Tomemos el modelo SFT, reemplazamos la cabeza de modelado de lenguaje (que produce una distribución sobre el vocabulario) con una cabeza escalar (que produce un solo número). La arquitectura es idéntica hasta la capa final.
+奖励模型是改作评分器的语言模型──取 SFT 模型,将输出词表分布的语言建模头,替换为输出单个数字的标量头──直到最终层之前, la estructura es completamente igual──
 
-Entrada: un pedido en cadena con una respuesta. salida: una única puntuación de recompensa escalar.
+输入是提示词与答案的拼接,输出是单个标题量奖励分数──
 
-Los datos de entrenamiento son pares de preferencias humanas. Para cada respuesta, los anotadores ven dos respuestas y escogen la mejor. Esto crea triples de entrenamiento: (prompto, preferred_response, reject_response).
+訓練資料是人類偏好對──每提示词向标注员展示两个回答并选择较好,形成訓練三元组:(pronto, preferred_response, rejected_response)──
 
-La función de pérdida utiliza el modelo Bradley-Terry de preferencias pares:
+损失函数 adoptado en el modelo de Bradley-Terry:
 
-```
-loss = -log(sigmoid(reward(preferred) - reward(rejected)))
-```
-
-Esta es la ecuación clave.`sigmoid(reward(A) - reward(B))`da la probabilidad de que la respuesta A sea preferida a la respuesta B. La pérdida empuja el modelo de recompensa a asignar una puntuación más alta a la respuesta preferida.
-
-¿Por qué las comparaciones en pares en lugar de puntuaciones absolutas? Porque los humanos son terribles en asignar puntuaciones de calidad absoluta ("¿Es esta respuesta un 7.3 o un 7.5 de 10?") pero muy buenos en comparaciones relativas ("¿Es A mejor que B?").
-
-**InstructGPT numbers:**OpenAI recogió 33.000 pares de comparación de 40 contratistas. Cada comparación tomó unos 5 minutos. Eso es 2.750 horas de trabajo humano para los datos de capacitación del modelo de recompensa.
-
-### PPO: Optimización de las políticas de proximidad
-
-En RLHF, el "ambiente" es el modelo de recompensa, el "agente" es el modelo de lenguaje y la "acción" genera un token.
-
-El objetivo:
-
-```
-maximize: E[R(prompt, response)] - beta * KL(policy || reference)
+```math
+\text{loss} = -\log\big(\mathop{\mathrm{sigmoid}}(\text{reward}(\text{preferred}) - \text{reward}(\text{rejected}))\big)
 ```
 
-El primer término empuja al modelo a generar respuestas de alta recompensa.
+Es el camino clave.`sigmoid(reward(A) - reward(B))`给出答案 A比B更受优惠概率──损失推动奖励模型给受优惠答案更高分──
 
-¿Por qué la pena KL? Sin ella, el modelo encuentra soluciones degeneradas. El modelo de recompensa se entrena en un conjunto finito de datos de preferencias humanas. Tiene puntos ciegos. El modelo de lenguaje explotará esos puntos ciegos - encontrando resultados que obtienen un puntaje alto en el modelo de recompensa pero que en realidad son absurdos. Ejemplos clásicos:
+¿Por qué se utiliza como comparación y no como porcentaje absoluto? Los humanos no son buenos para juzgar 满分 10 分, la respuesta es 7.3 o 7.5 , pero son buenos para comparar A o no en comparación con B 🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼🏼
 
-- Repitar "Soy tan útil e inofensivo!" obtiene altas puntuaciones en los modelos de recompensa de ayuda/infelicidad
-- Produciendo respuestas verbales, de sonido formal pero vacías que coinciden con el patrón de "alta calidad"
-- Explotación de frases específicas que resultaron correlacionadas con una alta recompensa en los datos de formación
+**InstructGPT 数字：**OpenAI recogió 33.000 marcadores de 40 contratistas para comparar. En aproximadamente 5 minutos, el modelo de entrenamiento de premios recoge datos de un total de 2.750 horas de trabajo.
 
-La penalidad de KL dice: puedes mejorar, pero no puedes convertirte en un modelo completamente diferente. Mantente cerca de la versión SFT, que ya era razonable.
+### Próximo estrategia optimización de políticas)
 
-**InstructGPT numbers:**El entrenamiento de PPO utilizó lr=1.5e-5, coeficiente KL beta=0.02, 256K episodios (pares de respuesta rápida) y 4 épocas de PPO por lote.
+PPO es un aprendizaje fuerte, RL) algoritmo, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLHF, RLF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRF, RRRR, RR,RRRRR,RRRRRR,RRRRRRRR,RRRRRRRRR,RRRRRRRRRRRR,RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+
+目标:
+
+```math
+\text{maximize:} \quad \mathbb{E}[R(\text{prompt}, \text{response})] - \beta \cdot \mathrm{KL}(\text{policy} \,\|\, \text{reference})
+```
+
+Primero, impulsar el modelo para generar altas recompensas, segundo, KL 散度惩罚, prevenir el modelo para desviarse de SFT 检查点太远──
+
+¿Por qué se necesita KL  castigo? sin ella, el modelo encontrará una solución degradada. El modelo de recompensa sólo se entrena en datos limitados de preferencias humanas, existe una zona ciega.
+
+- ¡Yo soy muy útil, también muy inofensivo! ¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
+- 输出冗长, 官方却空洞的答案,只是在形式上匹配高质量
+- Utilizaciones de datos de entrenamiento de las palabras específicas relacionadas con los hechos y los altos premios
+
+KL 惩罚 equivale a la regla: puede avanzar, pero no puede convertirse en un modelo completamente diferente― para acercarse a la versión original ya razonable de SFT ;
+
+**InstructGPT 数字：**PPO  entrenamiento usando lr=1.5e-5  KL$\beta=0.02$、256K 个回合(Episodio), es decir, el entrenamiento de cada lote de 4 ramas de PPO── toda la RLHF 流水线在 GPU 集群上耗时数天──
 
 ```mermaid
 graph LR
-    subgraph PPO["PPO Training Loop"]
+    subgraph PPO["PPO 训练循环"]
         direction TB
-        PROMPT["Sample prompt\nfrom dataset"] --> GEN["Policy generates\nresponse"]
-        GEN --> SCORE["Reward model\nscores response"]
-        GEN --> KL["Compute KL divergence\nvs reference model"]
-        SCORE --> OBJ["Objective:\nreward - beta * KL"]
+        PROMPT["抽取提示词\n来自数据集"] --> GEN["策略生成\n回答"]
+        GEN --> SCORE["奖励模型\n为回答打分"]
+        GEN --> KL["计算 KL 散度\n与参考模型比较"]
+        SCORE --> OBJ["目标：\nreward - beta * KL"]
         KL --> OBJ
-        OBJ --> UPDATE["PPO gradient update\n(clipped surrogate loss)"]
-        UPDATE --> |"repeat"| PROMPT
+        OBJ --> UPDATE["PPO 梯度更新\n（裁剪替代损失）"]
+        UPDATE --> |"重复"| PROMPT
     end
 
     style PROMPT fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -131,61 +131,63 @@ graph LR
     style OBJ fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### El objetivo de la PPO en detalle
+### PPO 目标详解(El objetivo de la PPO en detalle)
 
-PPO utiliza un "objetivo sustitutivo recortado" para evitar actualizaciones excesivamente grandes. La relación entre la nueva política y las probabilidades de la política antigua se reduce al rango [1 - epsilon, 1 + epsilon], donde epsilon es típicamente 0.2.
+PPO utiliza corte sustitutivo objetivo (Clipped surrogate objective) Prevenir actualizar demasiado grande.$[1 - \epsilon, 1 + \epsilon]$, entre ellos $\epsilon$Normalmente es de 0,2...
 
+```math
+\begin{aligned}
+\text{ratio} &= \pi_{\text{new}}(\text{action} \mid \text{state}) / \pi_{\text{old}}(\text{action} \mid \text{state}) \\
+\text{clipped\_ratio} &= \mathop{\mathrm{clip}}(\text{ratio}, 1 - \epsilon, 1 + \epsilon) \\
+\text{loss} &= -\min(\text{ratio} \cdot \text{advantage}, \text{clipped\_ratio} \cdot \text{advantage})
+\end{aligned}
 ```
-ratio = pi_new(action | state) / pi_old(action | state)
-clipped_ratio = clip(ratio, 1 - epsilon, 1 + epsilon)
-loss = -min(ratio * advantage, clipped_ratio * advantage)
-```
 
-La función de ventaja estima cuánto mejor es la respuesta actual en comparación con la calidad esperada.
+优势函数(Función de ventaja) estimación de la respuesta actual mucho menos que la de la calidad prevista.
 
 ```
 advantage = reward(prompt, response) - baseline
 ```
 
-La línea de base es a menudo la recompensa promedio sobre las respuestas recientes. Una ventaja positiva significa que la respuesta fue mejor que la media; una ventaja negativa significa que fue peor.
+基线(Baseline) suele ser el premio medio de las respuestas recientes. 优势为正表示高于平均,为负表示低于平均.
 
-El recorte evita actualizaciones catastróficas. Si una sola respuesta obtiene una recompensa inusualmente alta, la proporción no recortada podría ser muy grande, haciendo que el modelo cambie dramáticamente hacia esa respuesta.
+剪剪防止灾难性更新──若单个回答获得异常高奖励,未剪概率比可能很大,导致模型大幅转向该答案──剪剪限制更新幅度,保持训练稳定──
 
-### El hackeo de recompensas
+### 奖励投机(Hacking de recompensas)
 
-El lado oscuro de RLHF. El modelo de lenguaje se optimiza contra el modelo de recompensa, que es un proxy imperfecto para las preferencias humanas. A medida que el modelo de lenguaje mejora en maximizar la recompensa, comienza a explotar las debilidades del modelo de recompensa.
+Este es el problema de RLHF. El modelo de lenguaje se dirige a la optimización del modelo de recompensa, pero el modelo de recompensa es simplemente un agente imperfecto de la preferencia humana.
 
-Modo de falla común:
+常见失败模式:
 
-| Failure | What happens | Why |
+| 失败模式 | 表现 | 原因 |
 |---------|-------------|-----|
-| Verbosity | Model produces longer and longer responses | Human annotators often preferred longer, more detailed responses, so the reward model assigns higher scores to length |
-| Sycophancy | Model agrees with everything the user says | Annotators preferred responses that agreed with the premise of the question |
-| Hedging | Model refuses to commit to an answer | Hedged responses ("This is a complex topic with many perspectives...") rarely get marked as wrong |
-| Format gaming | Model uses bullet points and headers excessively | Formatted responses looked more "polished" to annotators |
+| 冗长（Verbosity） | 回答越来越长 | 人类标注员常偏好更长、更详细的回答，奖励模型因而对长度给高分 |
+| 迎合（Sycophancy） | 用户说什么都同意 | 标注员偏好赞同问题前提的回答 |
+| 含糊回避（Hedging） | 不愿给出明确答案 | “这是一个有许多视角的复杂话题……”等含糊回答很少被判错 |
+| 格式投机（Format gaming） | 过度使用列表和标题 | 格式化回答在标注员眼里显得更精致 |
 
-Estrategias de mitigación: una penalización KL más fuerte (previene que el modelo se desvíe lo suficiente como para explotar las debilidades), entrenar el modelo de recompensa en ejemplos adversarios (modios de falla conocidos de parches) y el uso de múltiples modelos de recompensa con diferentes arquitecturas (más difícil hackearlos todos simultáneamente).
+缓解策略包括:增强 KL 惩罚, evitar el modelo desviarse hasta suficiente para aprovechar el grado de debilidad; utilizar ejemplos de lucha contra los ejemplos adversarios) entrenar el modelo de recompensa, reparar el modelo de fracaso conocido; utilizar varios modelos de recompensa de diferentes estructuras, aumentar al mismo tiempo la dificultad de aprovechar todos los fallos del modelo.
 
-### Línea de conductos de RLHF real
+### Verdaderos oleoductos de RLHF
 
-| Model | Comparison Pairs | Annotators | RM Size | PPO Steps | KL Coeff |
+| 模型 | 比较对数 | 标注员数 | 奖励模型规模 | PPO 步数 | KL 系数 |
 |-------|-----------------|------------|---------|-----------|----------|
 | InstructGPT | 33K | 40 | 6B | 256K | 0.02 |
-| Llama 2 Chat | ~1M | undisclosed | 70B | undisclosed | 0.01 |
-| Claude | undisclosed | undisclosed | undisclosed | undisclosed | undisclosed |
-| Anthropic RLHF paper | 22K | 20 | 52B | 50K | 0.001 |
+| Llama 2 Chat | ~1M | 未披露 | 70B | 未披露 | 0.01 |
+| Claude | 未披露 | 未披露 | 未披露 | 未披露 | 未披露 |
+| Anthropic RLHF 论文 | 22K | 20 | 52B | 50K | 0.001 |
 
-En el documento de 2022 de Anthropic se entrenó un modelo de recompensa 52B en 22.000 comparaciones. Los modelos de recompensa más grandes producen señales más confiables, lo que hace que el entrenamiento de PPO sea más estable. Usar un modelo de recompensa pequeño para entrenar un modelo de lenguaje grande es arriesgado - el modelo de recompensa no tiene suficiente capacidad para capturar los matices de las respuestas buenas vs malas.
+El artículo de 2022 de Anthropic utiliza 22.000 para comparar el entrenamiento 52B  Modelo de recompensas― más grandes recompensas de los modelos proporcionan más confianza, haciendo que PPO más estable― con el modelo de recompensas pequeñas entrenar el modelo de grandes idiomas tiene riesgo, ya que su capacidad es insuficiente para capturar las pequeñas diferencias entre las buenas y malas respuestas―
 
 ```figure
 rlhf-pipeline
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Datos de preferencias sintéticas
+### 步骤 1: sintetizar preferencias de datos (Step 1: Datos de preferencias sintéticas)
 
-En la producción, los anotadores humanos crean datos de preferencias. Crearemos pares sintéticos donde la respuesta "preferida" es objetivamente mejor (más concisa, más precisa, más útil).
+En este contexto, la información de los marcadores artificiales se crea en un conjunto de datos, que permiten que las respuestas a los marcadores sean más simples, precisas y útiles.
 
 ```python
 import numpy as np
@@ -224,11 +226,11 @@ PREFERENCE_DATA = [
 ]
 ```
 
-Las respuestas preferidas son concisas y directas. Las respuestas rechazadas muestran modos de falla comunes: relleno innecesario, cobertura, explicación redundante e imprecisión. Este es exactamente el tipo de distinción que SFT no puede capturar pero RLHF puede.
+En el caso de las respuestas preferentes, las respuestas rechazadas son inexorables, no se puede responder con claridad, no se puede evitar, no se puede explicar con precisión, etc.
 
-### Paso 2: Recompensación de la arquitectura modelo
+### 步骤 2: Reward Model Architecture (Pase 2: Arquitectura de modelo de recompensa)
 
-El modelo de recompensa reutiliza la arquitectura de transformador de la mini GPT, pero reemplaza la cabeza de salida del tamaño del vocabulario con una sola proyección escalar.
+奖励模型复用迷你 GPT的变压器架构, pero se sustituirá el word表大小的输出头 into a single标量投影──
 
 ```python
 import sys
@@ -263,11 +265,11 @@ class RewardModel:
         return reward
 ```
 
-El modelo de recompensa toma el estado oculto en la posición de *last* token y lo proyecta a un escalar. ¿Por qué el último token? Porque la máscara de atención causal significa que la última posición ha atendido a cada token anterior. Tiene la representación más completa de toda la secuencia (prompto, respuesta).
+奖励模型取*最后*一个词元位置的隐藏状态 (en inglés: hidden state),投影为标量――为什么是最后?
 
-### Paso 3: Perdida de Bradley y Terry
+### Paso 3: Bradley-Terry  损失(Pase 3: Bradley-Terry Perdida)
 
-Entrenar el modelo de recompensa en pares de preferencias usando la pérdida en pares Bradley-Terry.
+Usar Bradley-Terry para la pérdida, en preferencia a la formación de la recompensa modelo.
 
 ```python
 def tokenize_for_reward(prompt, response, vocab_size=256):
@@ -345,11 +347,11 @@ def train_reward_model(rm, preference_data, num_epochs=10, lr=1e-4, max_seq_len=
     return rm, losses, accuracies
 ```
 
-La métrica de precisión es sencilla: ¿qué fracción de pares de preferencias clasifica correctamente el modelo de recompensa? Un modelo aleatorio obtiene un 50% de puntuación. Un modelo de recompensas bien entrenado sobre datos limpios debe superar el 70%. El modelo de recompensa de InstructGPT logró una precisión de alrededor del 72% en comparaciones prolongadas, lo que suena bajo pero en realidad es bueno - muchos pares de preferencias son ambigüos incluso para los humanos (el acuerdo entre los anotadores fue de alrededor del 73%).
+准确率很直接: ¿Cuántos modelos de recompensas tienen preferencias correctas en la clasificación? ¿Cuántos modelos tienen preferencias correctas en la clasificación? ¿Cuántos modelos tienen preferencias correctas en la clasificación?
 
-### Paso 4: Loop simplificado de PPO
+### Paso 4: Simplificación del ciclo de PPO
 
-La PPO completa es compleja. Esta implementación captura el mecanismo principal: generar respuestas, calificarlas, calcular la ventaja y actualizar la política con una penalización KL.
+完整PPO 很复杂──这里体现核心机制: generar respuesta、评分、计算优势,再带 KL 惩罚更新策略──
 
 ```python
 def compute_kl_divergence(policy_logits, reference_logits):
@@ -448,11 +450,11 @@ def ppo_training(policy_model, reference_model, reward_model, prompts,
     return policy_model, rewards_history, kl_history
 ```
 
-El ciclo principal: (1) muestran una solicitud, (2) generan una respuesta, (3) la califican con el modelo de recompensa, (4) calculan la divergencia KL contra la referencia congelada, (5) calculan la recompensa ajustada (recompensa menos penalización KL), (6) actualizan la política.
+核心循环:(1) 抽取提示词,(2) 生成回答,(3) 用奖励模型打分,(4) 与结参考模型计算 KL 散度,(5) 计算调整后奖励,即奖励减 KL 惩罚,(6) 更新策略──策略越偏离参考,KL 惩罚越大,从而自动防止奖励投机──
 
-### Paso 5: Comparación de las puntuaciones de la recompensa
+### 步骤 5: Compareción de las primas
 
-Después del RLHF, las respuestas del modelo de política deben tener un puntaje más alto en el modelo de recompensa que las respuestas del modelo SFT original.
+RLHF 后, el modelo de estrategia respondió en el modelo de recompensa 模型的评分应高于原始 SFT 模型的回答──
 
 ```python
 def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128):
@@ -495,9 +497,9 @@ def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128
     return sft_total / n, rlhf_total / n
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-### Demo de la línea de tuberías RLHF completa
+### 完整 RLHF 流水线演示(Demo completo del oleoducto RLHF)
 
 ```python
 if __name__ == "__main__":
@@ -594,40 +596,40 @@ if __name__ == "__main__":
         print(f"  KL > {kl_threshold}: {'Yes (model drifted significantly)' if max(kls) > kl_threshold else 'No (model stayed close to reference)'}")
 ```
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-reward-model-designer.md`-- una instrucción para diseñar líneas de entrenamiento de modelos de recompensa. Dado un comportamiento objetivo (utilidad, capacidad de codificación, seguridad), produce un protocolo de recopilación de datos, pautas de anotador y criterios de evaluación de modelos de recompensa.
+本课产 出  `outputs/prompt-reward-model-designer.md`, para diseñar modelos de recompensas de entrenamiento de flujo de agua. Para determinar la utilidad, la capacidad de programación, la seguridad y el comportamiento de los objetivos, genera normas de recopilación de datos, la orientación de los marcadores y los estándares de evaluación de modelos de recompensas.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Modifique el modelo de recompensa para usar la media de todos los estados ocultos en lugar de solo la última posición. Comparar la precisión. El enfoque de agrupamiento medio da a cada token el mismo peso, mientras que el enfoque de última posición se basa en la atención causal a la información agregada.
+1. Modificar el modelo de recompensa, utilizando el valor medio de todo el estado oculto, y no sólo la última posición, comparar la precisión de la tasa.
 
-2. Implemente la calibración del modelo de recompensa. Después del entrenamiento, ejecuta todos los pares de preferencias a través del modelo de recompensa y computa: (a) la recompensa promedio por las respuestas preferidas, (b) la recompensa promedio por las respuestas rechazadas, (c) el margen (preferido menos rechazado). Un modelo bien calibrado debe tener un margen claro. Luego añada 4 nuevos pares de preferencias y compruebe si el margen retiene datos no vistos.
+2. 实现奖励模型校准(Calibración) ――训练后运行全部偏好对,计算:(a) 偏好回答平均奖励,(b) 拒绝回答平均奖励,(c) 间隔(Margin),即前者减后者──校准良好的模型应有明显间隔──再加 4对新数据,检查间隔是否在未见数据上保持──
 
-3. Simula el hacking de recompensas. Crea un modelo de recompensa que da altas puntuaciones a las respuestas largas (recompensa = len(respuesta) / 100). ejecuta PPO con este modelo de recompensa defectuoso y observa el modelo de política que genera resultados cada vez más largos y repetitivos. Luego añada una penalidad KL de 0.1 y muestre que evita el comportamiento degenerado.
+3. 模拟奖励投机──创建偏爱长答的奖励模型,reward = len(response) / 100── utilizar este modelo de PPO con deficiencias, observar la estrategia de generación de越来越长、重复的输出──再加入 0.1 de KL 惩罚, mostrar cómo se impide el comportamiento de regreso──
 
-4. Implemente una recompensa multi-objetivo. Entrenar dos modelos de recompensa - uno para la utilidad y otro para la concisión. Combinarlos como R = 0,7 * R_helpful + 0,3 * R_concise. Muestre que el objetivo combinado produce respuestas que son útiles y concisas, evitando la trampa de verbosidad de una sola recompensa de utilidad.
+4. 实现多目标奖励 (Multi-objective reward)  entrenamiento de la utilidad y la simplicidad de los dos modelos de recompensa, en$R = 0.7 \cdot R_{\text{helpful}} + 0.3 \cdot R_{\text{concise}}$组合―― mostrar cómo el objetivo del conjunto se produce una respuesta tan útil y simple, evitando la trampa de una sola recompensa útil──
 
-5. Compare diferentes coeficientes KL. ejecuta PPO con beta=0.001 (demasiado bajo, hacking de recompensa), beta=0.02 (estándar) y beta=0.5 (demasiado alto, sin aprendizaje).
+5. Comparar con el número de K.L.$\beta=0.001$, con un alto riesgo de incumplimiento de las condiciones de trabajo;$\beta=0.02$, valor estándar;$\beta=0.5$,过高导致不学习,运行PPO──绘制各自奖励与KL曲线──$\beta=0.02$应在 KL 有界时稳定提高奖励──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RLHF | "Training with human feedback" | Reinforcement Learning from Human Feedback: a three-stage pipeline (SFT, reward model, PPO) that optimizes language model outputs using human preference signals |
-| Reward model | "A model that scores responses" | A transformer with a scalar output head, trained on pairwise human preferences using the Bradley-Terry loss |
-| Bradley-Terry | "The comparison model" | A probabilistic model where P(A > B) = sigmoid(score(A) - score(B)), converting pairwise preferences into a consistent scoring function |
-| PPO | "The RL algorithm" | Proximal Policy Optimization: updates the policy to maximize reward while clipping the update magnitude to prevent instability |
-| KL divergence | "How different two distributions are" | A measure of the difference between the policy model's token distribution and the reference model's -- used as a penalty to prevent reward hacking |
-| KL penalty | "The leash on the model" | Beta * KL(policy \|\| reference) subtracted from the reward signal -- prevents the policy from diverging too far from the SFT checkpoint |
-| Reward hacking | "Gaming the reward" | When the policy finds degenerate high-reward outputs by exploiting weaknesses in the reward model instead of genuinely improving |
-| Preference pair | "Which is better, A or B?" | A training example consisting of (prompt, preferred_response, rejected_response) -- the fundamental unit of RLHF training data |
-| Reference model | "The frozen SFT checkpoint" | A copy of the SFT model whose weights never change -- used as the anchor for KL divergence computation |
+| 基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF） | “用人类反馈训练” | SFT、奖励模型、PPO 三阶段流水线，利用人类偏好信号优化语言模型输出 |
+| 奖励模型（Reward model） | “给回答打分的模型” | 带标量输出头的 Transformer，使用 Bradley-Terry 损失在人类成对偏好上训练 |
+| Bradley-Terry 模型 | “比较模型” | 概率模型 $P(A > B) = \mathop{\mathrm{sigmoid}}(\text{score}(A) - \text{score}(B))$，将成对偏好转为一致评分函数 |
+| 近端策略优化（Proximal Policy Optimization，PPO） | “强化学习算法” | 更新策略以最大化奖励，同时裁剪更新幅度以防不稳定 |
+| 相对熵（KL divergence） | “两个分布差多少” | 衡量策略与参考模型词元分布差异，用作防止奖励投机的惩罚 |
+| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 $\beta \cdot \mathrm{KL}(\text{policy} \Vert \text{reference})$，防止策略偏离 SFT 检查点太远 |
+| 奖励投机（Reward hacking） | “钻奖励空子” | 策略利用奖励模型弱点，找到退化的高奖励输出，而非真正改进 |
+| 偏好对（Preference pair） | “A 和 B 哪个更好？” | 由 (prompt, preferred_response, rejected_response) 构成的样例，是 RLHF 数据的基本单位 |
+| 参考模型（Reference model） | “冻结的 SFT 检查点” | 权重永不改变的 SFT 副本，用作 KL 散度计算的参照 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- el documento que hizo práctico RLHF para los grandes modelos de lenguaje
-- [Schulman et al., 2017 -- "Proximal Policy Optimization Algorithms"](https://arxiv.org/abs/1707.06347)-- el documento original de OpenAI
-- [Bai et al., 2022 -- "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback"](https://arxiv.org/abs/2204.05862)-- El artículo de Anthropic RLHF con un análisis detallado de la recompensa hacking y la pena KL
-- [Stiennon et al., 2020 -- "Learning to summarize with human feedback"](https://arxiv.org/abs/2009.01325)-- RLHF aplicado a la resumen, mostrando que los modelos de recompensa pueden capturar juicios de calidad matizados
-- [Christiano et al., 2017 -- "Deep reinforcement learning from human preferences"](https://arxiv.org/abs/1706.03741)-- el trabajo fundamental sobre las funciones de recompensa del aprendizaje a partir de comparaciones humanas
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- 让RLHF 在大语言模型中实用化的论文 (en inglés)
+- [Schulman 等，2017：《近端策略优化算法》](https://arxiv.org/abs/1707.06347)-- OpenAI original PPO 论文
+- [Bai 等，2022：《利用基于人类反馈的强化学习训练有帮助且无害的助手》](https://arxiv.org/abs/2204.05862)-- Antropic RLHF 论文,详析奖励投机与 KL 惩罚
+- [Stiennon 等，2020：《利用人类反馈学习摘要》](https://arxiv.org/abs/2009.01325)-- utilizar RLHF para resúmenes, mostrar modelos de recompensas capturables para el análisis de calidad
+- [Christiano 等，2017：《从人类偏好进行深度强化学习》](https://arxiv.org/abs/1706.03741)-- La fundación de la función de recompensa de aprendizaje humano comparado

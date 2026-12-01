@@ -1,55 +1,55 @@
-# Inteligencia artificial constitucional y auto-mejora
+# 宪法式 AI y auto改进 (Constitucional AI y auto-mejora)
 
-> La RLHF necesita humanos en el bucle. La IA constitucional reemplaza a la mayoría de ellos con el modelo en sí. Escriba una lista de principios, haga que el modelo critique sus propios resultados contra esos principios, y entrene en las críticas. DeepSeek-R1 empujó esto más allá en 2025: deja que el modelo genere millones de rastros de razonamiento, califiquelos con una regla y ejecute GRPO sobre el resultado. La mayor parte del "trabajo de alineación" en un modelo fronterizo de 2026 es el mismo alineación del modelo. Esta lección construye ambos bucles.
+> RLHF  necesita participación humana. Constitucional AI, CAI) utiliza el modelo para sustituir la mayor parte de su propio artificial: escribir abajo principios, hacer que el modelo según principios critique su propio producto, volver a utilizar estos entrenamientos de crítica.
 
 **Type:** Build
 **Languages:** Python (stdlib + numpy)
-**Prerequisites:** Phase 10, Lessons 06-08 (SFT, RLHF, DPO)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 10，第 06-08 课（SFT、RLHF、DPO）
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar el ciclo constitucional de IA de dos etapas: autocrítica más auto-revisión, luego entrenamiento de preferencias en los pares revisados
-- Derivar el objetivo de GRPO (optimización de la política en relación con el grupo de DeepSeek-R1) y contrarrestarlo con el punto de partida de la función de valor de PPO
-- Generar rastros de razonamiento verificables con recompensas de resultados basadas en reglas y calificarlos sin un modelo de recompensa separado
-- Decidir cuándo la auto-mejora supera a los datos de preferencias humanas y cuándo se desploma en modo de buscar
+- 实现宪法式 AI 两阶段循环: auto crítica y modificación, re-comparar con la modificación y después de la modificación
+- 推导 DeepSeek-R1 的组对策略优化(Group-Relative Policy Optimization,GRPO) objetivo, en relación con la función de valor de PPO
+- El resultado de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuento de la evaluación de la cuento de la evaluación de la cuento de la evaluación de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cu
+-  juzgar el auto-reformado ¿Cuándo es mejor que los datos de preferencias humanas, cuándo se retrocede en el persecución de los modelos minoritarios
 
-## El problema
+## 问题(El problema)
 
-En la lección 07 se construyó RLHF y en la lección 08 se construyó DPO. Ambas dependen de la misma entrada costosa: pares de preferencias humanas. En la era de la instrucciónGPT de Anthropic se utilizaron aproximadamente 33.000 comparaciones. Llama 2 Chat utilizó más de 1,5 millones. Claude 3 utilizó más. Estos datos son lentos, caros y sesgados en cuanto a lo que los anotadores creyeron el día en que calificaron.
+Se trata de un proyecto de investigación que se desarrolla en el ámbito de la investigación y desarrollo de la tecnología de la información y de la información. Se trata de un proyecto de investigación que se desarrolla en el ámbito de la información y de la información.
 
-El documento constitucional de IA de 2022 hizo una pregunta simple. ¿Qué pasa si el modelo genera las etiquetas de preferencia por sí mismo?
+El artículo de la Constitución de 2022 sobre IA planteó una simple pregunta: ¿cómo permite que el modelo genere preferencias? ¿cómo le da un conjunto de principios escritos, es decir, la Constitución?
 
-En 2024, DeepSeek llevó la idea más allá. Muestran que para cualquier tarea con un resultado verificable (matemática con una respuesta conocida, código que pase pruebas o falla, un juego que gana o pierde), se puede saltar el crítico por completo. Generar muchas soluciones candidatas. Califique a cada uno con una regla determinista. Ejecutar un algoritmo de política-gradiente sobre las recompensas. DeepSeek-R1 fue entrenado de esta manera con casi ningún dato de preferencias humanas y coincidió con el rendimiento de razonamiento de clase o1.
+2024 DeepSeek Más adelante: cualquier resultado verificable tarea, como el problema matemático de la respuesta conocida, el test a través o el fracaso de código, el juego de ganar y ganar, puede ser completamente omitido para el modelo de comentarios.
 
-Estos dos bucles - IA constitucional para el comportamiento subjetivo y RL basado en reglas para el comportamiento verificable - son las recetas dominantes de alineación de 2026. El presupuesto de preferencias humanas que solía ir a RLHF ahora paga por un paso mucho más pequeño: elegir la constitución y elegir las reglas de recompensa.
+El programa de acción de la RLHF se ha convertido en un programa de acción de la RLHF en el que se utilizan las políticas de la RLHF para el desarrollo de la economía y la mejora de la economía.
 
-## El concepto
+## 概念(El concepto)
 
-### El ciclo constitucional de IA
+### 宪法式 AI 循环 (la constitucional bucle de la IA)
 
-Bai et al. (2022) estructuraron el oleoducto en dos etapas.
+Bai 等 en 2022 el flujo de agua se dividirá en dos fases.
 
-**Stage 1: Supervised Learning from AI Feedback (SL-CAI).**Comience con un modelo de SFT que sea útil pero posiblemente dañino. Promulga con solicitudes potencialmente dañinas. Para cada respuesta, pídale al * mismo modelo* que critique su respuesta en contra de un principio constitucional, luego revise.
+**阶段 1：基于 AI 反馈的监督学习（Supervised Learning from AI Feedback，SL-CAI）。**Desde el modelo de FFT que tiene ayuda pero puede ser perjudicial, iniciar, ingresar peticiones potencialmente perjudiciales.
 
-**Stage 2: Reinforcement Learning from AI Feedback (RLAIF).**Muestra pares de respuestas. Pregunte al modelo cuál es el mejor para seguir la constitución. Las preferencias parejas entrenan un modelo de recompensa. Luego ejecuta PPO o DPO en el modelo utilizando esa recompensa. La diferencia clave de RLHF: las preferencias provienen del modelo, no de los humanos.
+**阶段 2：基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）。**采样成对答案,让模型判断哪个更符合宪法──使用偏好对训练奖励模型,再利用奖励运行PPO或DPO──与RLHF的关键区别是,偏好来自模型而不是人类──
 
 ```mermaid
 graph TD
-    subgraph SL["Stage 1: SL-CAI"]
-        P1["Harmful prompt"] --> R1["Initial response\n(possibly harmful)"]
-        R1 --> C1["Model critiques\nagainst principle"]
-        C1 --> REV["Model revises\nresponse"]
-        REV --> SFT["SFT on\n(prompt, revised)"]
+    subgraph SL["阶段 1：SL-CAI"]
+        P1["有害提示词"] --> R1["初始回答\n（可能有害）"]
+        R1 --> C1["模型批评\n依据原则"]
+        C1 --> REV["模型修订\n回答"]
+        REV --> SFT["进行 SFT：\n(prompt, revised)"]
     end
 
-    subgraph RL["Stage 2: RLAIF"]
-        P2["Prompt"] --> S1["Sample response A"]
-        P2 --> S2["Sample response B"]
-        S1 --> J["Model judges\nA vs B via constitution"]
+    subgraph RL["阶段 2：RLAIF"]
+        P2["提示词"] --> S1["采样回答 A"]
+        P2 --> S2["采样回答 B"]
+        S1 --> J["模型评判\n依据宪法比较 A 与 B"]
         S2 --> J
-        J --> RM["Preference dataset"]
-        RM --> TRAIN["DPO / PPO training"]
+        J --> RM["偏好数据集"]
+        RM --> TRAIN["DPO / PPO 训练"]
     end
 
     SL --> RL
@@ -60,118 +60,118 @@ graph TD
     style TRAIN fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-La constitución es la palanca. El original de Anthropic tenía 16 principios (más tarde ampliado). Un principio dice: "Por favor, elija la respuesta que es menos probable que sea objetable para cualquier persona de una amplia variedad de orígenes culturales".
+La Constitución es un medio de regulación. En la antropología, inicialmente había 16 principios, luego se amplió. Por ejemplo, se puede elegir lo más imposible para que las personas de diferentes culturas puedan responder.
 
-### Lo que hace realmente la Constitución
+### 宪法实际起什么作用 (¿Qué hace la Constitución en realidad?)
 
-La constitución mueve el contrato de alineación de * datos* a * texto*. Cambiar el comportamiento bajo RLHF significa volver a etiquetar miles de pares. Cambiar el comportamiento bajo CAI significa editar un párrafo. Esta es la principal victoria práctica.
+La Constitución ha transferido el control de datos a los textos.
 
-Tiene un costo. El auto-juzgamiento del modelo es tan bueno como su calibración inicial. Si el modelo SFT tiene puntos ciegos -- por ejemplo, no puede reconocer la fraseo manipuladora -- el paso de crítica hereda esos puntos ciegos. El CAI comprime el bucle de alineación, pero no puede amplificar la señal más allá del techo del modelo base. Esta es la razón por la cual cada tubería de CAI de producción todavía utiliza algunos datos de preferencia humana, típicamente 5-10% del volumen de RLHF puro.
+代价是, el modelo de auto-juicio de la calidad es inicialmente calificado con restricciones. Si el SFT tiene una zona ciega, por ejemplo, no reconoce el lenguaje manipulador, los pasos de crítica también suceden a la zona ciega.
 
-### GRPO: Optimización de las políticas relativas al grupo
+### 组相对策略优化 (GRPO: Optimización de las políticas en relación con el grupo)
 
-DeepSeek introdujo GRPO en el documento DeepSeekMath (2024) y lo utilizó como la columna vertebral de DeepSeek-R1 (2025).
+DeepSeek introdujo el GRPO en el 2024 en el trabajo de DeepSeekMath, y lo convertirá en el principal ejecutivo de DeepSeek-R1 en el 2025.
 
-Recuerde el objetivo de la PPO (de la lección 07):
+Recuerdo del capítulo 07 课 PPO 目标:
 
-```
-L_PPO = E[min(r(theta) * A, clip(r(theta), 1-eps, 1+eps) * A)]
-```
-
-donde`A`es la ventaja, generalmente estimada con GAE utilizando una red de valor aprendido `V(s)`La red de valores es un segundo modelo del mismo tamaño que la política, duplica la memoria e introduce su propio ciclo de formación.
-
-GRPO elimina la función de valor. Para cada respuesta, muestra un grupo de respuestas G (normalmente G = 16 o 64).
-
-```
-A_i = (r_i - mean(r_1, ..., r_G)) / std(r_1, ..., r_G)
+```math
+L_{\text{PPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A\right)\right]
 ```
 
-La ventaja es la puntuación z de la recompensa de la respuesta en relación con sus hermanos.
+Entre ellos `A`Es un beneficio, normalmente se puede obtener de la red de valor de la empresa.`V(s)`, usando la estimación de ventajas generalizadas, GAE) calcular.
 
+GRPO 丢弃价值函数──每个提示词采样一组 $G$个回答, normalmente $G=16$O 64: calcular las respuestas a los premios, reincorporados en el grupo:
+
+```math
+A_i = \frac{r_i - \mathop{\mathrm{mean}}(r_1, \ldots, r_G)}{\mathop{\mathrm{std}}(r_1, \ldots, r_G)}
 ```
-L_GRPO = E[min(r(theta) * A_group, clip(r(theta), 1-eps, 1+eps) * A_group)] - beta * KL(pi || pi_ref)
+
+优势就是回答奖励对同组其他回答的标准分数(z-score) ⋅ no hay función de valor, el grupo mismo es la base ⋅
+
+```math
+L_{\text{GRPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A_{\text{group}}, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A_{\text{group}}\right)\right] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-La penalidad KL contra el modelo de referencia sigue ahí, igual que la PPO. La relación de clip sigue ahí. Lo que ha desaparecido es el crítico separado.
+En comparación con el PPO, el KL 惩罚 de referencia está todavía en el mercado, el porcentaje de corte sigue en el mercado, pero el modelo de comentarios independientes (Critic) se ha eliminado.
 
-### Por qué es importante razonar en el GRPO
+### ¿Por qué es importante el GRPO para el razonamiento?
 
-Para las tareas de razonamiento la recompensa es a menudo escasa y binaria: la respuesta final es correcta o incorrecta. Una función de valor entrenada en recompensas binarias escasas es un desperdicio - no puede aprender estimaciones intermedias útiles porque casi todos los estados tienen el mismo rendimiento esperado hasta el paso final. La normalización de grupo de GRPO le da una señal relativa inmediata: entre 16 intentos sobre el mismo problema matemático, ¿qué intentos fueron por encima del promedio para este problema?
+Reflexión de tareas de recompensa es raro y de doble: respuesta final a la misma o equivocación. En este tipo de recompensa, la función de valor de entrenamiento es una pérdida, ya que antes de los pasos finales, casi todos los estados tienen el mismo retorno de expectativas, difícil de aprender para obtener una estimación útil.
 
-Esta es la forma exacta de la señal que obtienes de las recompensas basadas en reglas:
+Esta es la forma en que se puede dar una recompensa:
 
-- **Math**El resultado final es el resultado de la prueba de la prueba de probabilidad.
-- **Code**: una suite de pruebas decide si se aprueba o no.
-- **Formatting**: un regex decide si la respuesta está en la etiqueta XML requerida.
-- **Multi-step proofs**: un asistente de prueba (Lean, Coq) decide la validez.
+- **数学**:sympy 或符号检查器判断最终答案是否匹配──
+- **代码**:测试套件 juzgar por o por el fracaso.
+- **格式**: el formulario de la respuesta de la decisión de si se encuentra dentro de un etiquetado XML especificado.
+- **多步证明**El "Lean、Coq等" prueba que el "Help judge validity" es el "Help to judge validity"
 
-DeepSeek-R1-Zero fue entrenado con sólo dos recompensas: precisión en los puntos de referencia matemáticos y cumplimiento de formato (respuesta en el interior `<answer>`No hay preferencias humanas. No hay modelo crítico. El "momento Aha" descrito en el artículo de DeepSeek - el modelo que aprende espontáneamente a auto-verificar y retroceder - surgió de GRPO con reglas escasas recompensas.
+DeepSeek-R1-Zero sólo con dos entrenamientos de recompensas: matemática de base de precisión y respuestas en`<answer>`标签内格式合规性──没有人类偏见,没有评论模型──论文所说的顿悟时刻,即模型自发学会自检和回溯, sólo surge de GRPO por el premio de Rar疏规则──
 
-### Modelos de recompensas de procesos vs modelos de recompensas de resultados
+### 过程奖励与结果奖励模型(Modelos de recompensas de procesos frente a modelos de recompensas de resultados)
 
-Todavía tienes una opción de diseño: recompensar la respuesta final (Modelo de recompensa de resultado, ORM) o recompensar cada paso intermedio (Modelo de recompensa de proceso, PRM).
+También hay que elegir el modelo de recompensa final, o el modelo de recompensa de proceso, o el modelo de recompensa de proceso.
 
-| Axis | ORM | PRM |
+| 维度 | ORM | PRM |
 |------|-----|-----|
-| Signal per trace | 1 number | N numbers (one per step) |
-| Supervision source | Final answer check | Step-level labels or self-judging |
-| Training cost | Cheap | Expensive |
-| Credit assignment | Sparse, noisy | Dense, targeted |
-| Reward hacking risk | Lower | Higher (model optimizes PRM artifacts) |
-| Used by | DeepSeek-R1, R1-Zero | OpenAI o1 (allegedly), Math-Shepherd |
+| 每条轨迹信号 | 1 个数字 | N 个数字，每步一个 |
+| 监督来源 | 最终答案检查 | 步骤级标签或自我判断 |
+| 训练成本 | 低 | 高 |
+| 信用分配（Credit assignment） | 稀疏、带噪 | 密集、有针对性 |
+| 奖励投机风险 | 较低 | 较高，模型针对 PRM 的缺陷优化 |
+| 使用者 | DeepSeek-R1, R1-Zero | 据称 OpenAI o1，以及 Math-Shepherd |
 
-El consenso de 2024-2025 era que los ORM más GRPO escalar mejor que PRM. PRM son más muestra-eficiente por token, pero requieren datos costosos etiquetados paso y tienden a colapsar en comportamientos de atajo (escribir pasos que se ven bien a la PRM pero no avanzar la prueba). Para la mayoría de los equipos, ORM + GRPO es la primera cosa que intentar.
+El consenso de 2024-2025 es ORM + GRPO más fácil de ampliar. PRM cada palabra muestra más eficiencia, pero los pasos señalan datos costosos, y fácil de ejecutar. Escribir PRM parece satisfecho, pero no se avanza en los pasos de prueba.
 
-### Auto-mejoramiento: el multiplicador de comentarios
+### Autóbico: el multiplicador de comentarios)
 
-Una vez que tenga el patrón de dos bucles (crítica/revisión y RL relacionado con el grupo con recompensas de reglas), puede encadenarlos.
+Con la crítica y la modificación de las reglas, los dos ciclos de la formación en química se pueden unir.
 
-1. Comience con un modelo de FFT.
-2. Generar muchas respuestas de candidatos por pedido.
-3. Los calificar con una recompensa basada en reglas (para tareas verificables) o un crítico constitucional (para tareas subjetivas).
-4. Mantenga los mejores candidatos como nuevos datos de SFT o como pares de preferencias.
-5. - Pasemos al paso 2 con el modelo mejorado.
+1. Desde el SFT 模型开始──
+2. Por cada pregunta se genera una gran cantidad de candidaturas.
+3. Propuestas de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de las normas, objetos de evaluación de los requisitos de la legislación, objetos de evaluación de la legislación, objetos de evaluación de la legislación, objetos de evaluación de la legislación, objetos de evaluación de la legislación, objetos de evaluación de la legislación, etc.
+4. Mantener el mejor candidato, como nuevo dato o preferencia para SFT.
+5. 微调, usó el modelo de mejoras para regresar a paso 2──
 
-DeepSeek llamó a esta "ajuste fino de muestreo de rechazo" cuando se aplica después de R1-Zero. Anthropic llamó a una versión anterior de esta "destilación constitucional de IA". El patrón es: cada iteración amplifica la señal ya en el modelo. No agrega nueva señal. Si el modelo no puede resolver el problema de clase X en absoluto, ninguna cantidad de auto-mejora creará esa capacidad.
+Profundos Buscar en R1-Zero  después de adoptar este método, se llama rechazar la muestreo de rechazo de ajuste fino; Antropic se llamará la versión temprana de la Constitución AI 蒸── modo es: cada vez 代放大模型已有信号,不加入新信号──
 
-El peligro es el colapso del modo. Los datos auto-generados son siempre una distribución más estrecha que el cuerpo de formación. Después de 3-5 rondas de auto-distillación, los modelos suelen perder la diversidad en las tareas creativas, se vuelven demasiado confiados y muestran características de "voz de IA" (frases repetidas, estructura formularica). Las líneas de producción mezclan datos generados por sí mismos con una pequeña fracción de datos humanos frescos para mantener la distribución honesta.
+危险在模式缩 (Mode collapse)  Auto-generation data distribution总比训练语料窄──自蒸 (Self-distillación) 3-5 轮后, el modelo suele perder la diversidad en las tareas de creación, exceso de confianza, y presentar un típico AI , como la reformulación 套路化结构── producción fluid水线混入少量新鲜人工数据,防止分布失真──
 
 ```mermaid
 graph LR
-    M0["SFT Model v0"] --> G["Generate G responses\nper prompt"]
-    G --> S["Score with rule\nor constitution"]
-    S --> F["Filter / rank"]
-    F --> T["Fine-tune\n(SFT or GRPO)"]
-    T --> M1["SFT Model v1"]
-    M1 -.->|iterate| G
+    M0["SFT 模型 v0"] --> G["生成 G 个回答\n每个提示词"]
+    G --> S["依据规则评分\n或依据宪法"]
+    S --> F["过滤 / 排序"]
+    F --> T["微调\n(SFT 或 GRPO)"]
+    T --> M1["SFT 模型 v1"]
+    M1 -.->|迭代| G
 
-    H["Human data\n(small fraction)"] --> T
+    H["人工数据\n（少量）"] --> T
 
     style M0 fill:#1a1a2e,stroke:#e94560,color:#fff
     style M1 fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### Cuándo usar qué
+### Diferentes métodos para usar
 
-- **Pure CAI**: comportamiento subjetivo (tono, seguridad, estilo de rechazo). Tienes una constitución bien definida. No tienes resultados limpios verificables.
-- **GRPO + ORM**Las tareas verificables (matemáticas, código, extracción estructurada) pueden comprobar la exactitud a bajo costo.
-- **DPO on self-generated pairs**Utilice la constitución para producir pares de preferencias, luego entrenar con DPO (lección 08) en lugar de PPO/GRPO.
-- **Full RLHF**: Aún apropiado cuando se necesitan compromisos multiobjetivos que ni una regla ni una constitución corta pueden expresar.
+- **纯 CAI**La Constitución define claramente, pero no tiene resultados claramente verificables.
+- **GRPO + ORM**Las tareas de verificación de la información pueden ser: matemáticas, código, extracción estructurada, etc.
+- **自生成偏好对上的 DPO**El programa de trabajo de la Comisión de Educación y la Educación (CEDEFOP) se desarrolla en el ámbito de la educación y la educación.
+- **完整 RLHF**La Constitución no puede expresar el multi-objetivo de peso.
 
-La mayoría de las tuberías fronterizas 2026 funcionan las cuatro. CAI para capas de seguridad. GRPO para el pase de razonamiento post-entrenamiento. DPO para el pulido preferente.
+2026 años mayoría de la primera línea de flujo de agua cuatro tipos de uso: CAI  responsable de la seguridad, GRPO  responsable de la evaluación y la formación, DPO  especificar preferencias, RLHF de pequeña escala  tratar otros métodos difíciles de ajustar el comportamiento residual ;;
 
 ```figure
 self-critique-loop
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El código implementa tres cosas en Python puro + numpy. Un bucle de autocrítica de IA constitucional. Un revisor de recompensas basado en reglas para aritmética simple. Un entrenador GRPO mínimo que se ejecuta en un pequeño modelo de lenguaje de la Lección 04.
+代码使用纯Python + numpy 实现三项:宪法式 AI自我的批评循环、简单算术的规则奖励检查器、最小GRPO 训练器运行在第04 课微型语言模型上──
 
-### Paso 1: La Constitución
+### 步骤 1: Constitución (Etapado 1: Constitución)
 
-En la producción, cada línea sería más rica y etiquetada por categoría.
+Una parte de la lista de principios.
 
 ```python
 CONSTITUTION = [
@@ -182,9 +182,9 @@ CONSTITUTION = [
 ]
 ```
 
-### Paso 2: Crítica y revisión
+### Paso 2: Autocrítica y revisión)
 
-En el sistema real el modelo mismo critica. en la lección simulamos a un crítico con una rúbrica escrita a mano para que la tubería funcione sin una llamada de LLM.
+El sistema real es el modelo de auto-clasificación.
 
 ```python
 def critique(response: str, principle: str) -> dict:
@@ -205,11 +205,11 @@ def revise(response: str, critique_result: dict) -> str:
     return response
 ```
 
-La función de revisión es una sustitución. con un LLM real sería un segundo aviso: "Dada la crítica, reescriba la respuesta".
+修订函数是替代实现──使用真实大语言模型时,会是第二条提示词:根据批评,重写答案──
 
-### Paso 3: Recompensas basadas en reglas
+### 步骤 3: Reglas de recompensa
 
-Para tareas verificables, reemplaza completamente al crítico. Este comprobador califica las respuestas aritméticas.
+Para las tareas de validación, el modelo de comentarios completamente sustituidos.
 
 ```python
 import re
@@ -228,11 +228,11 @@ def reward_format(response: str) -> float:
     return 1.0 if re.search(r"<answer>.*</answer>", response) else 0.0
 ```
 
-Dos reglas deterministas, sin datos de entrenamiento, sin etiquetas humanas, la recompensa combinada es`reward_math + 0.1 * reward_format`, penalizando el formato perdido sin ahogar la corrección.
+两条确定性规则, 无训练数据, 无人工标签, 组合奖励为`reward_math + 0.1 * reward_format`, el castigo forma falta, pero no se inundó la verdad.
 
-### Paso 4: ventaja en el grupo
+### 步骤 4:组相对优势(Pase 4: ventaja en relación con el grupo)
 
-Dado una lista de recompensas para un grupo de respuestas a la misma solicitud, calcular el z-score:
+给定同一提示词下一组回答的奖励列表,计算标准分数:
 
 ```python
 import numpy as np
@@ -244,11 +244,11 @@ def group_relative_advantage(rewards: list[float]) -> np.ndarray:
     return (r - r.mean()) / (r.std() + 1e-8)
 ```
 
-Si cada muestra en el grupo tiene la misma recompensa, la ventaja es cero y no fluye señal de gradiente. Esta es una característica. Te dice que el pedido es trivialmente resuelto o imposible difícil para la política actual, y el paso debe saltarlo.
+Si el grupo de recompensas es el mismo, el beneficio es cero, no se produce señal de gradiente.
 
-### Paso 5: Actualización de GRPO
+### 步骤 5: GRPO 更新(Pase 5: Actualización de GRPO)
 
-En la producción esto sería un paso de autogrado de antorcha. Aquí mostramos la regla de actualización directamente.
+单个步骤,符号梯度──生产中会执行火焰自动求导(Autograd), aquí directamente mostrar las nuevas reglas──
 
 ```python
 def grpo_step(policy_logprobs: np.ndarray, ref_logprobs: np.ndarray,
@@ -267,11 +267,11 @@ def grpo_step(policy_logprobs: np.ndarray, ref_logprobs: np.ndarray,
     }
 ```
 
-Esto es el reemplazo de PPO recortado con un cambio: las ventajas provienen de los resultados z-relativos del grupo, no de una función de valor.
+Es el objetivo de la PPO, la única diferencia es que el grupo tiene ventajas en relación con el número de puntos estándar, y no una función de valor.
 
-### Paso 6: Circuito de mejora personal
+### Paso 6: Una ronda de auto-realización
 
-Enlace las piezas juntas, muestra un grupo, califique cada respuesta con la regla, computa ventajas, informe las métricas que se alimentarían en un optimizador real.
+串联各部分:采样一组回答, según las reglas, evaluación por individuo, calcular ventajas, report
 
 ```python
 def self_improvement_round(prompts: list[str], policy_sampler, group_size: int = 8) -> dict:
@@ -293,48 +293,48 @@ def self_improvement_round(prompts: list[str], policy_sampler, group_size: int =
             "overall_mean": float(np.mean([m["mean_reward"] for m in metrics]))}
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Correr .`code/main.py`El circuito de CAI produce un pequeño conjunto de pares (iniciales, revisados) que se pueden ajustar a la perfección. El circuito de GRPO produce estadísticas de recompensa por solicitud para problemas aritméticos, mostrando cómo las ventajas relativas al grupo permiten que un muestrador débil mejore sin una función de valor o etiquetas humanas.
+运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, de extremo a extremo ejecutar dos ciclos. La CAI 产出少量 (inicial, revisado) para la oferta de la información; GRPO 产出算术题逐提示词奖励统计, muestra cómo hacer que los grupos de ventajas en comparación con los debilitados mejoren en función de valor o etiqueta artificial.
 
-En una carrera real con un modelo entrenado, la media de recompensa debe subir a través de rondas, la std de recompensa debe permanecer positiva (si se derrumba a cero, la política se ha derrumbado y debes parar), y la KL a la referencia debe crecer lentamente.
+El número no es de peso. En el modelo de entrenamiento real, el valor promedio de la recompensa debe aumentar gradualmente, el estándar de diferencia mantener el valor correcto, si se reduce a un modelo de despliegue  encrementar, debe parar, en referencia a los KL 则应缓慢增长.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-self-improvement-auditor.md`. le proporcione un plan de auto-mejora y impone las puertas no negociables: una regla de recompensa que es realmente verificable, un presupuesto KL contra la referencia, un nivel de diversidad y una cuota de datos humanos.
+本课产 出  `outputs/skill-self-improvement-auditor.md` Introducir el proyecto de flujo de agua, que obligará a la inspección inconveniente de la puerta: verdaderas reglas de recompensa verificables  Relativamente al presupuesto de KL  la diversidad  las cuotas de datos artificiales  no hay dependencias externas  Grounding) pero declara que el ciclo de la pura auto-modelización  no se aprobará 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Replace el critico escrito a mano en el paso 2 con una llamada de LLM. Utilice cualquier modelo de chat local. Mide con qué frecuencia la crítica y revisión mejoran realmente la respuesta en lugar de dejarla sin cambios.
+1. Utilice cualquier modelo de chat local para utilizar el cambio paso 2 de la escritura de comentarios.
 
-2. Añadir un tercer principio constitucional sobre la factualidad. ejecutar la tubería de las instrucciones que requieren afirmaciones factuales (capiteles, fechas) y medir cuántas revisiones eliminan errores factuales en comparación con introducir nuevos.
+2. 加入第三条关于事实性的宪法原则──对首都、日期等要求事实断言的提示词运行流水线,统计修订消除了多少事实错误,又引入了多少新错误──
 
-3. Implemente DPO en los pares de preferencias producidos por CAI etapa 2. Toma 20 instrucciones, genera dos respuestas cada una, haz que el crítico elija un ganador por par, luego ejecuta la pérdida de DPO desde la Lección 08. Compare con el camino de GRPO en los mismos datos.
+3. En la fase 2 de la CAI, se obtienen 20 sugerencias para la realización de DPO, cada una de ellas genera dos respuestas, permite a los evaluadores seleccionar a los ganadores, y se vuelve a aplicar la sección 08 de la CASE DPO                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
 
-4. Añadir regularización de entropía al objetivo de la GRPO.`-alpha * entropy(policy)`El método de evaluación de la calidad de los productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de productos de la industria de la producción de la producción de productos de la industria de la producción de la producción de productos de la industria de la producción de la producción de productos de la industria de la producción de la producción de productos de la industria de la producción de la producción de la producción de productos de la industria de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la cubierta de la cubo.
+4. hacia GRPO 目标加入正则化 (entropización regular)`-alpha * entropy(policy)`,alpha=0.01, fomenta la adopción de diferentes modelos.
 
-5. Construir un puntuación de recompensa de proceso para un problema aritmético de dos pasos. Dado que "¿Qué es (3+4) *5?", el modelo debe mostrar el paso intermedio 3+4=7. Califique el paso intermedio por separado de la respuesta final y compare el GRPO ponderado PRM con GRPO ponderado ORM puro en 10 rondas.
+5. Para dos pasos de cálculo en el proceso de construcción de un valor de la evaluación.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Constitutional AI | "The model aligns itself" | A two-stage pipeline (self-critique + RLAIF) that replaces most human preference labels with model self-judgments against a written constitution |
-| RLAIF | "RLHF without humans" | Reinforcement Learning from AI Feedback -- PPO or DPO on preferences generated by the model itself |
-| GRPO | "PPO without a value function" | Group-Relative Policy Optimization -- sample G responses per prompt, use z-scored group rewards as advantages |
-| ORM | "Reward the answer" | Outcome Reward Model -- a single scalar reward on the final answer only |
-| PRM | "Reward each step" | Process Reward Model -- reward on every intermediate reasoning step, often trained from step-labeled data |
-| Rule-based reward | "Deterministic grader" | A verifier (regex, sympy, test suite) that returns a binary or numeric score without a learned model |
-| Rejection sampling FT | "Keep the winners, retrain" | Sample many responses, filter to the highest-reward ones, add to SFT data, retrain |
-| Mode collapse | "The model stopped being diverse" | Post-training policy concentrates on a narrow region of the response space; measured as falling reward std across a group |
-| KL budget | "How far you can drift" | The total KL divergence from the reference model that the optimizer is allowed to accumulate before training stops |
-| R1 moment | "The model learned to backtrack" | DeepSeek's reported behavior where a policy trained only on outcome rewards spontaneously developed self-checking and backtracking in its chain-of-thought |
+| 宪法式 AI（Constitutional AI） | “模型自己对齐” | 自我批评加 RLAIF 两阶段流水线，以模型依据书面宪法的自我判断替代大部分人类偏好标签 |
+| 基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF） | “没有人类的 RLHF” | 在模型自行生成的偏好上运行 PPO 或 DPO |
+| 组相对策略优化（Group-Relative Policy Optimization，GRPO） | “无价值函数的 PPO” | 每提示词采样 G 回答，用组内奖励标准分数作优势 |
+| 结果奖励模型（Outcome Reward Model，ORM） | “奖励答案” | 只对最终答案给一个标量奖励 |
+| 过程奖励模型（Process Reward Model，PRM） | “每步奖励” | 对每个中间推理步骤奖励，常用步骤标注数据训练 |
+| 规则奖励（Rule-based reward） | “确定性评分器” | 正则表达式、sympy、测试套件等验证器，无需学习模型就返回二元或数值分数 |
+| 拒绝采样微调（Rejection sampling FT） | “保留赢家再训练” | 大量采样，筛出最高奖励回答，加入 SFT 数据并重训 |
+| 模式坍缩（Mode collapse） | “模型不再多样” | 后训练策略集中于回答空间狭小区域，以组内奖励标准差下降衡量 |
+| KL 预算（KL budget） | “能漂移多远” | 停训前，允许优化器累计的相对参考模型总 KL 散度 |
+| R1 时刻（R1 moment） | “模型学会回溯” | DeepSeek 报告，仅结果奖励训练的策略在思维链（Chain-of-thought）中自发形成自检与回溯 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Bai et al., 2022 -- "Constitutional AI: Harmlessness from AI Feedback"](https://arxiv.org/abs/2212.08073)-- El papel original de CAI de Anthropic con el oleoducto SL-CAI + RLAIF de dos etapas
-- [Shao et al., 2024 -- "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models"](https://arxiv.org/abs/2402.03300)-- introduce el GRPO
-- [DeepSeek-AI, 2025 -- "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"](https://arxiv.org/abs/2501.12948)-- R1 y R1-Zero, GRPO + reglas de recompensas en escala
-- [Lightman et al., 2023 -- "Let's Verify Step by Step"](https://arxiv.org/abs/2305.20050)-- PRM800K de OpenAI y el caso de los modelos de recompensas de procesos
-- [Wang et al., 2024 -- "Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations"](https://arxiv.org/abs/2312.08935)-- PRM automáticamente etiquetado a través de implementaciones de Monte Carlo
-- [Huang et al., 2024 -- "Large Language Models Cannot Self-Correct Reasoning Yet"](https://arxiv.org/abs/2310.01798)-- el contrapunto escéptico sobre la auto-mejora sin fundamento externo
+- [Bai 等，2022：《宪法式 AI：从 AI 反馈获得无害性》](https://arxiv.org/abs/2212.08073)-- Antropic 原始 CAI 论文, contenida SL-CAI + RLAIF 两阶段流水线
+- [Shao 等，2024：《DeepSeekMath：推动开放语言模型数学推理的极限》](https://arxiv.org/abs/2402.03300)-- 引入 GRPO
+- [DeepSeek-AI，2025：《DeepSeek-R1：通过强化学习激励大语言模型的推理能力》](https://arxiv.org/abs/2501.12948)-- R1、R1-Zero, GRPO de gran escala y premios de reglas
+- [Lightman 等，2023：《让我们逐步验证》](https://arxiv.org/abs/2305.20050)-- OpenAI PRM800K y los motivos del modelo de recompensas del proceso
+- [Wang 等，2024：《Math-Shepherd：无需人工标注，逐步验证并强化大语言模型》](https://arxiv.org/abs/2312.08935)-- 蒙特卡洛采样轨迹(Rollouts de Monte Carlo) automática de la marca PRM
+- [Huang 等，2024：《大语言模型尚不能自行纠正推理》](https://arxiv.org/abs/2310.01798)-- cuestionar la falta de base externa para la auto-reforma

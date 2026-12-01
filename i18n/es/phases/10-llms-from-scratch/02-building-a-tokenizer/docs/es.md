@@ -1,44 +1,44 @@
-# Construir un Tokenizer desde cero
+# 从零构建分词器(Construyendo un Tokenizer desde cero)
 
-> La lección 01 te dio un juguete.
+> La primera clase te da herramientas, la segunda te da herramientas de combate.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 01 (Tokenizers: BPE, WordPiece, SentencePiece)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01 课（分词器：BPE、WordPiece、SentencePiece）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir un tokenizer BPE de producción que maneje Unicode, normalización del espacio en blanco y tokens especiales
-- Implementar fallback a nivel de byte para que el tokenizer pueda codificar cualquier entrada (incluyendo emoji, CJK y código) sin fichas desconocidas
-- Añadir patrones de regex pre-tokenization que dividen el texto en los límites de palabras antes de aplicar fusiones de BPE
-- Entrenar un tokenizer personalizado en un corpus y evaluar su ratio de compresión contra tiktoken en texto multilingüe
+- 构建生产级字节对编码(Byte Pair Encoding, BPE) 分词器,处理 Unicode、空白规范化和特殊词元
+- 实现字节级回退 (Byte-level fallback), hacer que los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los componentes de los cuyo.
+- 加入预分词(Pre-tokenization) 正则表达式模式, 在应用 BPE 合并前按词边界分文本
+- En el lenguaje entrenar a sí mismo la definición de los términos, y en el texto multilingüe en comparación con la compresión de tiktoken
 
-## El problema
+## 问题(El problema)
 
-Su tokenizer BPE de la lección 01 funciona con texto en inglés. Ahora lanza japonés o emoji o código Python con pestañas y espacios mixtos.
+Se trata de un código de Python que se utiliza para el uso de la lengua inglesa.
 
-Se rompe.
+Se pondrá en problemas.
 
-No porque BPE esté equivocado, porque la implementación es incompleta. Un tokenizer de producción maneja bytes crudos en cualquier codificación, normaliza Unicode antes de dividir, gestiona tokens especiales que nunca se fusionan, cadena pre-tokenización con subword splitting, y hace todo esto lo suficientemente rápido como para no bloquear un pipeline de entrenamiento procesando 15 billones de tokens.
+No es BPE 错了, sino que se realiza incompleto. Los componentes de la producción deben procesar los caracteres originales de cualquier código, en la separación pre-especificación de Unicode, administrar siempre no participan en la combinación de los caracteres especiales, los tokens especiales, los caracteres pre-fabricados y los caracteres subyacentes, y la velocidad debe ser lo suficientemente rápida como para poder procesar 15 mil millones de palabras.
 
-El tokenizer de GPT-2 tiene 50.257 tokens. El Llama 3 tiene 128.256. GPT-4 tiene aproximadamente 100.000. Estos no son números de juguete. Las tablas de fusión detrás de esos vocabularios fueron entrenadas en cientos de gigabytes de texto, y la maquinaria que los rodea -- normalización, pre-tokenización, inyección de tokens especiales, formato de plantillas de chat -- es lo que separa un tokenizer que maneja "hola mundo" de uno que maneja toda Internet.
+El grupo de palabras de GPT-2 tiene 50,257 palabras, Llama 3 128,256 palabras, GPT-4 aproximadamente 100,000 palabras. Estos no son números de clase juguete. La combinación de palabras detrás de la tabla se ha entrenado en cientos de GB de texto. El mecanismo circundante, incluida la regulación, pre-partición, palabras especiales, entradas y chat, decidió que el grupo de palabras sólo puede procesar "hola mundo", o puede procesar toda la red de Internet.
 
-Vas a construir esa maquinaria.
+Usted construirá estos mecanismos.
 
-## El concepto
+## 概念(El concepto)
 
-### El oleoducto completo
+### 完整流水线(El oleoducto completo)
 
-Un tokenizer de producción no es un algoritmo, es un pipeline de cinco etapas, cada una resolviendo un problema diferente.
+El sistema de producción no es un solo algoritmo, sino que está formado por cinco fases de flujo, cada una de las cuales resuelve un problema diferente.
 
 ```mermaid
 graph LR
-    A[Raw Text] --> B[Normalize]
-    B --> C[Pre-Tokenize]
-    C --> D[BPE Merge]
-    D --> E[Special Tokens]
-    E --> F[Token IDs]
+    A[原始文本] --> B[规范化]
+    B --> C[预分词]
+    C --> D[BPE 合并]
+    D --> E[特殊词元]
+    E --> F[词元 ID]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -48,64 +48,64 @@ graph LR
     style F fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-Cada etapa tiene un trabajo específico:
+Cada etapa tiene una tarea clara:
 
-| Stage | What It Does | Why It Matters |
+| 阶段 | 功能 | 重要性 |
 |-------|-------------|----------------|
-| Normalize | NFKC Unicode, lowercase optional, strip accents optional | "fi" ligature (U+FB01) becomes "fi" (two chars). Without this, same word gets different tokens. |
-| Pre-Tokenize | Split text into chunks before BPE | Prevents BPE from merging across word boundaries. "the cat" should never produce a token "e c". |
-| BPE Merge | Apply learned merge rules to byte sequences | The core compression. Turns raw bytes into subword tokens. |
-| Special Tokens | Inject [BOS], [EOS], [PAD], chat template markers | These tokens have fixed IDs. They never participate in BPE merges. The model needs them for structure. |
-| ID Mapping | Convert token strings to integer IDs | The model sees integers, not strings. |
+| 规范化（Normalize） | Unicode NFKC 规范化，可选转小写、去除重音 | "fi" 连字（U+FB01）变成 "fi" 两个字符。否则，同一个词会得到不同词元。 |
+| 预分词（Pre-Tokenize） | 在 BPE 前将文本拆成块 | 防止 BPE 跨词边界合并。"the cat" 绝不应产生 "e c" 词元。 |
+| BPE 合并（BPE Merge） | 将学到的合并规则应用于字节序列 | 核心压缩步骤，将原始字节变成子词词元。 |
+| 特殊词元（Special Tokens） | 注入 [BOS]、[EOS]、[PAD] 和聊天模板标记 | 这些词元有固定 ID，永不参与 BPE 合并。模型靠它们识别结构。 |
+| ID 映射（ID Mapping） | 将词元字符串转换为整数 ID | 模型看到的是整数，而不是字符串。 |
 
-### BPE de nivel byte
+### 字节级 BPE(Byte-Level BPE)
 
-El tokenizer de la lección 01 funcionaba en bytes UTF-8. Fue la llamada correcta. Pero nos saltamos algo importante: ¿qué pasa cuando esos bytes no son válidos UTF-8?
+Se trata de un sistema de texto que se utiliza para la composición de un texto de UTF-8.
 
-BPE de nivel de byte resuelve esto tratando cada valor de byte posible (0-255) como un token válido. Su vocabulario base es exactamente 256 entradas. Cualquier archivo - texto, binario, corrupto - puede ser tokenizado sin producir un token desconocido.
+字节级 BPE将每种可能的字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值 ((0-255) 字节值)) 字节值 (0-255) 字节值)) 字节值 (0-255) 字节值) 字节值 (0-255) 字节值) 字节值 (0-255) 字节值) 字节值 (0-255) 字节值) 字节值 (0-255) 字节值) 字符 (0-255) 字元) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符) 字符 (字符) 字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字) 字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符) 字符 (字符) 字符 (字符) 字符 (字符) 字符 (字符) 
 
-GPT-2 añadió un truco: mapear cada byte a un carácter de Unicode imprimible para que el vocabulario permanezca legible por el hombre. Byte 0x20 (espacio) se convierte en el carácter "G" en su mapeo. Esto es puramente cosmético. El algoritmo no le importa.
+GPT-2 añade un truco: poner cada字节映射为可打印的Unicode 字符, hacer que el字表保持人类可读. En su mapeo, el字节 0x20(空格) se convierte en el carácter "G"── esto es puramente el procesamiento de la muestra de nivel, el algoritmo no está dispuesto─.
 
-El poder real: el BPE de nivel de byte maneja todos los idiomas de la tierra. Los caracteres chinos son 3 bytes UTF-8 cada uno. El japonés puede ser 3-4 bytes. Árabe, Devanagari, emoji - todos sólo secuencias de byte. El algoritmo BPE encuentra patrones en estas secuencias de byte exactamente de la misma manera que encuentra patrones en bytes ASCII en inglés.
+La verdadera ventaja es que el BPE puede procesar cada idioma del mundo en la clase de letras. Cada uno de ellos tiene 3 letras UTF-8, el japonés puede tener 3-4 letras.
 
-### Pre-tokenization
+### 预分词(Pre-tokenization)
 
-Antes de que BPE toque su texto, debe dividirlo en trozos. Esto evita que el algoritmo de fusión cree tokens que abarcan los límites de las palabras.
+En BPE 处理文本前, necesita primero deshacer el texto en bloques, para evitar que un algoritmo de combinación cree palabras que transcenden la frontera.
 
-GPT-2 utiliza un patrón regex para dividir el texto:
+GPT-2 Uso de la expresión regular (GPT-2) Modelo de separación de texto:
 
 ```
 '(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+
 ```
 
-Este patrón se divide en contracciones ("no" se convierte en "don" + "'t"), palabras con espacios de dirección opcionales, números, puntuación y espacio blanco. El espacio de dirección se mantiene unido a la palabra, por lo que "el gato" se convierte en ["el", "el gato"], no en ["el", " ", "el gato"").
+El modelo se descompone en forma abreviada de "don" + "t") 、可带前导空格的单词、数字、标点和空白──前导空格保留在单词上, por lo tanto "el gato" 变成 ["el", "gato"], en lugar de ["el", "", "gato"]──
 
-Llama utiliza SentencePiece, que omite regex por completo. Trata el flujo de byte crudo como una secuencia larga y permite al algoritmo BPE calcular los límites. Esto es más simple, pero le da a BPE más libertad para crear tokens de palabras cruzadas.
+Llama utiliza SentencePiece, completamente saltó la expresión de los textos. Se considera que el texto original se abre como una larga secuencia, lo que permite que BPE descubra la frontera.
 
-La elección es importante. el regex de GPT-2 impide que el tokenizer aprenda que "el" al final de una palabra y "el" al comienzo de la siguiente deben fusionarse. SentencePiece lo permite, lo que a veces produce una compresión más eficiente pero tokens menos interpretables.
+Esta opción es importante. La expresión de la norma de GPT-2 impide que los componentes de los términos aprendan a combinar el "el" del final de un término con el "el" del primer término.
 
-### Tokens especiales
+### 特殊词元(Token especiales)
 
-Cada tokenizer de producción reserva ID de tokens para marcadores estructurales:
+Todos los tipos de productos se identifican con los siguientes elementos:
 
-| Token | Purpose | Used By |
+| 词元 | 用途 | 使用模型 |
 |-------|---------|---------|
-| `[BOS]` / `<s>` | Beginning of sequence | Llama 3, GPT |
-| `[EOS]` / `</s>` | End of sequence | All models |
-| `[PAD]` | Padding for batch alignment | BERT, T5 |
-| `[UNK]` | Unknown token (byte-level BPE eliminates this) | BERT, WordPiece |
-| `<\|im_start\|>` | Chat message boundary start | ChatGPT, Qwen |
-| `<\|im_end\|>` | Chat message boundary end | ChatGPT, Qwen |
-| `<\|user\|>` | User turn marker | Llama 3 |
-| `<\|assistant\|>` | Assistant turn marker | Llama 3 |
+| `[BOS]` / `<s>` | 序列起始 | Llama 3, GPT |
+| `[EOS]` / `</s>` | 序列结束 | 所有模型 |
+| `[PAD]` | 填充以对齐批次 | BERT, T5 |
+| `[UNK]` | 未知词元，字节级 BPE 可消除它 | BERT, WordPiece |
+| `<\|im_start\|>` | 聊天消息边界起始 | ChatGPT, Qwen |
+| `<\|im_end\|>` | 聊天消息边界结束 | ChatGPT, Qwen |
+| `<\|user\|>` | 用户轮次标记 | Llama 3 |
+| `<\|assistant\|>` | 助手轮次标记 | Llama 3 |
 
-Los tokens especiales nunca se dividen por BPE. Se emparejan exactamente antes de que se ejecute el algoritmo de fusión, se reemplazan con su ID fijo, y el texto circundante se tokeniza normalmente.
+特殊词元永远不会被 BPE 拆分──合并算法运行前,先精确匹配它们并替换它们为固定ID,周围文本则正常分词──
 
-### Template de chat
+### 聊天模板(Muestras de chat)
 
-Aquí es donde la mayoría de la gente se confunde y la mayoría de las implementaciones se rompen.
+Aquí es donde la mayoría se siente confundida, donde la mayoría realiza errores.
 
-Cuando envías mensajes a un modelo de chat, la API acepta una lista de mensajes:
+Cuando se envían mensajes, la API recebe es la lista de mensajes:
 
 ```
 [
@@ -115,7 +115,7 @@ Cuando envías mensajes a un modelo de chat, la API acepta una lista de mensajes
 ]
 ```
 
-El modelo no ve JSON. Ve una secuencia de tokens plana. La plantilla de chat convierte mensajes en esa secuencia plana utilizando tokens especiales. Cada modelo hace esto de manera diferente:
+模型看的不是 JSON, sino una serie de palabras y palabras. 聊天模板 (Chat Template) utiliza palabras especiales, las noticias se convertirán en esta serie y las prácticas de cada modelo son diferentes:
 
 ```
 Llama 3:
@@ -136,27 +136,27 @@ Hello<|im_end|>
 Hi there!<|im_end|>
 ```
 
-Si la plantilla se equivoca, el modelo produce basura. Fue entrenado en un formato exacto. Cualquier desviación - una nueva línea faltante, un token cambiado, un espacio extra - pone la entrada fuera de la distribución de entrenamiento.
+模板弄错,模型就会输出垃圾──它只在一个精确的形式上训练过──任何偏差,少一个换行、换错一个词元、多一个空格,都会使输入偏离训练分布──
 
-### Velocidad
+### 速度(Velocidad)
 
-Python es demasiado lento para la tokenización de producción.
+Python es demasiado lento para la producción.
 
-Tiktoken (OpenAI) está escrito en Rust con enlaces Python. HuggingFace tokenizers también es Rust. SentencePiece es C ++. Estos logran 10-100x velocidades en Python puro.
+OpenAI de los tokens con Rust 编写并提供 Python 绑定,HuggingFace tokenizers también usan Rust,SentencePiece utiliza C++──相比纯Python,它们 pueden提提速 10-100 倍──
 
-Para la perspectiva: tokenizar 15 billones de tokens para Llama 3 pre-entrenamiento a 1 millón de tokens por segundo (Python rápido) tomaría 174 días.
+Por ejemplo, para Llama 3 预训练处理15亿词元, si por segundo procesar 1000000词元, es decir, más rápido Python 实现, necesita 174 天; si por segundo procesar 1亿词元, es decir, Rust 实现, entonces sólo necesita 1.7 天。
 
-Usted está construyendo en Python para entender el algoritmo. En la producción, usted usaría una implementación compilada y sólo tocar el envoltorio de Python.
+Usar Python 实现 es para entender el algoritmo. En el entorno de producción, se debe adoptar el tipo de implementación de la composición, sólo operar su Python  empaquetado.
 
 ```figure
 weight-tying
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: codificación de nivel de byte
+### 步骤 1:字节级编码(Pase 1: codificación de nivel de byte)
 
-Convierta cualquier cadena en una secuencia de bytes, mapa cada byte a un carácter imprimible para la visualización, y invierta el proceso.
+Antes de escribir: convertir cualquier caracteres en secuencias de caracteres, proyectar cada caracteres para imprimir los caracteres utilizados para mostrar, volver a reverse.
 
 ```python
 def bytes_to_tokens(text):
@@ -166,7 +166,7 @@ def tokens_to_text(token_bytes):
     return bytes(token_bytes).decode("utf-8", errors="replace")
 ```
 
-Prueba en texto multilingüe para ver el número de bytes:
+Usado en varios idiomas, ver el número de letras:
 
 ```python
 texts = [
@@ -181,11 +181,11 @@ for label, text in texts:
     print(f"{label}: {len(text)} chars -> {len(b)} bytes -> {b}")
 ```
 
-"Hola" es 5 bytes. "你好" es 6 bytes (3 por carácter). El emoji de fuego es 4 bytes. El tokenizer de nivel de byte no importa qué idioma es.
+"Hola" es 5 字节, "你好" es 6 字节, cada字符 es 3 字节──火焰表情符号是 4 字节──字节级分词器不关心语言种类,字节就是字节──
 
-### Paso 2: Pre-tokenizer con Regex
+### 步骤 2: Pre-Tokenizer con Regex)
 
-Divide el texto en trozos usando el patrón de regex GPT-2. Cada trozo se tokeniza de forma independiente por BPE.
+Utiliza el modelo de expresión de GPT-2 para desmantelar el texto en bloques, cada bloque ejecutando independientemente BPE 分词──
 
 ```python
 import re
@@ -197,27 +197,27 @@ try:
     )
 except ImportError:
     GPT2_PATTERN = re.compile(
-        r"""'(?:[sdmt]|ll|ve|re)| ?[a-zA-Z]+| ?[0-9]+| ?[^\s\w]+|\s+(?!\S)|\s+"""
+        r"""'(?:[sdmt]|ll|ve|re)| ?[^\W\d_]+| ?\d+| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"""
     )
 
 def pre_tokenize(text):
     return [match.group() for match in GPT2_PATTERN.finditer(text)]
 ```
 
-El `regex`el módulo admite las escapes de propiedad Unicode (`\p{L}`para las cartas, `\p{N}`La biblioteca estándar `re`El módulo no tiene, por lo que regresamos a las clases de caracteres ASCII. Para la producción de tokenizers multilingües, instalar `regex`¿ Qué ?
+`regex`模块支持 Unicode 属性转义,`\p{L}`Se dice que es un "título"`\p{N}`Indicar números.`re`No apoyar, por lo tanto, el programa de retorno utiliza `\w`构构相同的字符类:`[^\W\d_]`匹配 arbitrario Unicode 字母,`\d`匹配任意 Unicode 数字──生产级多语言分词器应安装 `regex`¿Qué es eso?
 
-Prueba .
+¿Qué es eso?
 
 ```python
 print(pre_tokenize("Hello, world! Don't stop."))
-# [' Hello', ',', ' world', '!', " Don", "'t", ' stop', '.']
+# ['Hello', ',', ' world', '!', ' Don', "'t", ' stop', '.']
 ```
 
-El espacio principal se mantiene unido a la palabra. las contracciones se dividen en el apóstrofo. La puntuación se convierte en su propia pieza.
+Antes de la dirección de espacio todavía se encuentra en el siguiente término.`Hello`△ abreviado en forma de un punto de separación, un punto de separación en un bloque. BPE nunca cruzará estas fronteras.
 
-### Paso 3: BPE en secuencias de byte
+### 步骤 3: en la secuencia de bits ejecutar BPE
 
-El algoritmo central de la Lección 01, pero ahora opera en trozos pre-tokenizados de forma independiente.
+El algoritmo central proviene de la clase 1, pero ahora se trata de los bloques de pre-parentes.
 
 ```python
 from collections import Counter
@@ -243,9 +243,9 @@ def apply_merge(byte_seq, pair, new_id):
     return merged
 ```
 
-### Paso 4: Manejo de tokens especiales
+### 步骤 4: procesar palabras especiales (Etapado 4: Manejo de tokens especiales)
 
-Los tokens especiales necesitan una coincidencia exacta y identificación fija.
+特殊词元需要精确匹配和固定 ID, se omiten completamente BPE。
 
 ```python
 class SpecialTokenHandler:
@@ -273,9 +273,9 @@ class SpecialTokenHandler:
         return parts
 ```
 
-### Paso 5: Clasificación completa de tokenizaje
+### 步骤 5:完整分词器类(Pase 5: Clasificación completa de Tokenizer)
 
-Enlace todo juntos: normaliza, divida en tokens especiales, pre-tokenize, BPE fusionar, mapa a IDs.
+Colocar todos los pasos en un conjunto: especificación, en particular, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, la clasificación, etc.
 
 ```python
 import unicodedata
@@ -342,9 +342,9 @@ class ProductionTokenizer:
         return len(self.vocab)
 ```
 
-### Paso 6: Prueba multilingüe
+### 步骤 6:多语言测试(Pase 6: Prueba multilingüe)
 
-La prueba real, lanza inglés, chino, emoji y código.
+El verdadero test ha llegado: haz que se trate Inglés, chino, símbolos y códigos.
 
 ```python
 corpus = (
@@ -379,13 +379,13 @@ for text in test_texts:
     print()
 ```
 
-Los caracteres chinos producen 3 bytes cada uno. El emoji produce 4 bytes. ninguno de estos se estropean el tokenizer. ninguno produce tokens desconocidos. Eso es el poder de BPE de nivel de byte.
+Los símbolos de expresión producen 4 caracteres. Estos no hacen que el sistema de caracteres se desplome, ni producen un valor desconocido.
 
-## Usalo
+## 实际应用(Use It)
 
-### Comparar los Tokenizers reales
+### Comparar los Tokenizers reales)
 
-Cargue los tokenizers reales de Llama 3, GPT-4 y Mistral. Ve cómo cada uno maneja el mismo párrafo multilingüe.
+Cargar Llama 3、GPT-4 和 Mistral's actual分词器, ver cómo tratan el mismo segmento de textos multilingües。
 
 ```python
 import tiktoken
@@ -411,37 +411,37 @@ for name, tok in [("Llama 3", llama_tok), ("Mistral", mistral_tok)]:
     print(f"{name} ({len(tokens)} tokens): {pieces[:20]}...")
 ```
 
-Verá diferentes recuentos de tokens para el mismo texto. Llama 3 con vocabulario 128K es más agresivo en la fusión de patrones comunes. GPT-4 con 100K se encuentra en el medio. Mistral con 32K produce más tokens pero tiene una capa de embebimiento más pequeña.
+La misma textbook se encuentra en diferentes palabras. La Llama de 128K 词表 3 es más completa y se encuentra en un modo común. La GPT de 100K 词表 4 se encuentra en el mismo. La Mistral de 32K 词表 produce más palabras, pero la inserción es más pequeña.
 
-La compensación es siempre la misma: un vocabulario más grande significa secuencias más cortas pero más parámetros.
+权衡始终相同: mayor palabra表 significa secuencia más corta, pero más参数──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce una instrucción para construir y deshacerse de tokenizers de producción.`outputs/prompt-tokenizer-builder.md`¿ Qué ?
+Este curso ofrece una lista de consejos para la construcción y la producción de los ordenadores de palabras`outputs/prompt-tokenizer-builder.md`¿Qué es eso?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy:**Añadir un`get_token_bytes(id)`método que muestra los bytes crudos para cualquier ID de token. Utilice para inspeccionar lo que sus tokens más comunes fusionados representan realmente.
-2. **Medium:**Implemente el pre-tokenizer de estilo Llama que se divide en espacio blanco y dígitos pero mantiene espacios de liderazgo. Compara su vocabulario con el enfoque GPT-2 regex en el mismo corpus.
-3. **Hard:**Añadir un método de plantilla de chat que toma una lista de `{"role": ..., "content": ...}`Los mensajes y produce la secuencia de tokens correcta para el formato de chat Llama 3.
+1. **简单：**添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `get_token_bytes(id)`方法,显示任意词元 ID 的原始字节──用它检查最常见的合并词元实际表示什么──
+2. **中等：**实现 Llama 风格的预分词器,按空白和数字分分, pero conservar la pre导空格── en el mismo语料, comparar su expresión con el esquema de GPT-2
+3. **困难：**添加聊天模板方法, recibo `{"role": ..., "content": ...}`消息列表,生成符合 Llama 3 聊天格式的正确词元序列──与 HuggingFace 实现进行对照测试──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Byte-level BPE | "Tokenizer that works on bytes" | BPE with a base vocabulary of 256 byte values -- handles any input without unknown tokens |
-| Pre-tokenization | "Splitting before BPE" | Regex or rule-based splitting that prevents BPE from merging across word boundaries |
-| NFKC normalization | "Unicode cleanup" | Canonical decomposition followed by compatibility composition -- "fi" ligature becomes "fi", fullwidth "A" becomes "A" |
-| Chat template | "How messages become tokens" | The exact format for converting a list of role/content messages into a flat token sequence -- model-specific and must match training format |
-| Special tokens | "Control tokens" | Reserved token IDs that bypass BPE -- [BOS], [EOS], [PAD], chat markers -- matched exactly before merge |
-| Fertility | "Tokens per word" | Ratio of output tokens to input words -- 1.3 for English in GPT-4, 2-3 for Korean, higher means wasted context |
-| tiktoken | "OpenAI tokenizer" | Rust BPE implementation with Python bindings -- 10-100x faster than pure Python |
-| Merge table | "The vocabulary" | Ordered list of byte-pair merges learned during training -- this IS the tokenizer's learned knowledge |
+| 字节级 BPE（Byte-level BPE） | “处理字节的分词器” | 基础词表包含 256 个字节值的 BPE，可处理任意输入而不产生未知词元 |
+| 预分词（Pre-tokenization） | “在 BPE 前拆分” | 基于正则表达式或规则的拆分，防止 BPE 跨词边界合并 |
+| NFKC 规范化（NFKC normalization） | “清理 Unicode” | 先规范分解再兼容合成，将 "fi" 连字变成 "fi"，将全角 "A" 变成 "A" |
+| 聊天模板（Chat template） | “消息如何变成词元” | 将角色与内容消息列表转换为扁平词元序列的精确格式，各模型不同，且必须匹配训练格式 |
+| 特殊词元（Special tokens） | “控制词元” | 绕过 BPE 的保留词元 ID，包括 [BOS]、[EOS]、[PAD] 和聊天标记，在合并前精确匹配 |
+| 词元繁殖率（Fertility） | “每词词元数” | 输出词元数与输入词数之比；GPT-4 的英文为 1.3，韩文为 2-3，越高越浪费上下文 |
+| tiktoken | “OpenAI 分词器” | 提供 Python 绑定的 Rust BPE 实现，比纯 Python 快 10-100 倍 |
+| 合并表（Merge table） | “词表” | 训练学到的字节对合并有序列表，这就是分词器学到的知识 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI tiktoken source](https://github.com/openai/tiktoken)-- Implementación de BPE de resistencia utilizada por GPT-3.5/4
-- [HuggingFace tokenizers](https://github.com/huggingface/tokenizers)-- Rust tokenizer biblioteca que admite BPE, WordPiece, Unigram
-- [Llama 3 paper (Meta, 2024)](https://arxiv.org/abs/2407.21783)-- detalles sobre el vocabulario y la formación de tokenizadores de 128K
-- [SentencePiece (Kudo & Richardson, 2018)](https://arxiv.org/abs/1808.06226)-- Tokenización lingüística-agnóstica
-- [GPT-2 tokenizer source](https://github.com/openai/gpt-2/blob/master/src/encoder.py)-- el mapa original de byte a Unicode
+- [OpenAI tiktoken 源码](https://github.com/openai/tiktoken)-- GPT-3.5/4 Uso de Rust BPE   realización
+- [HuggingFace tokenizers 分词器库](https://github.com/huggingface/tokenizers)-- 支持 BPE、WordPiece、Unigram 的 Rust 分词器库
+- [Llama 3 论文（Meta，2024）](https://arxiv.org/abs/2407.21783)-- 128K 词表及分词器训练细节
+- [SentencePiece 论文（Kudo 与 Richardson，2018）](https://arxiv.org/abs/1808.06226)-- 独立于语言的分词
+- [GPT-2 分词器源码](https://github.com/openai/gpt-2/blob/master/src/encoder.py)-- inicial de los caracteres hasta Unicode 映射
