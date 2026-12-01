@@ -1,111 +1,113 @@
-# Attention différentielle (V2)
+# 差分注意力 V2(Attention différentielle (V2))
 
-> L'attention Softmax répand une petite quantité de probabilité sur chaque jeton non correspondant. Plus de 100 000 jetons qui ajoutent du bruit et noient le signal. Le transformateur différentiel (Ye et al., ICLR 2025) le corrige en calculant l'attention comme la différence de deux softmaxes, en soustrayant le sol de bruit partagé. DIFF V2 (Microsoft, janvier 2026) est la réécriture de la pile de production: correspondant la latence de décode à la ligne de base Transformer, aucun noyau personnalisé, compatible avec FlashAttention. Cette leçon est de bout en bout V1 à V2, avec une mise en œuvre de jeu de travail de l'opération différence que vous pouvez exécuter dans stdlib Python.
+> Softmax Attention se répartira pour chaque mot non correspondant pour une probabilité de faible volume. Après avoir traversé 100 000 mots, le bruit accumule et se met à flotter.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 7 · 02 (self-attention), Phase 7 · 15 (attention variants), Phase 10 · 14 (architecture walkthrough)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 7 第 02 课（自注意力）、阶段 7 第 15 课（注意力变体）、阶段 10 第 14 课（架构详解）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez précisément pourquoi l'attention softmax a un sol de bruit et pourquoi elle augmente avec la longueur du contexte.
-- Dériver la formule d'attention différentielle et expliquer pourquoi la soustraction annule le composant de bruit partagé tout en préservant le signal.
-- Parcourez la différence entre V1 et V2: ce qui est devenu plus rapide, ce qui est devenu plus simple, ce qui est devenu plus stable, et pourquoi chaque changement était nécessaire pour la formation préalable à la production.
-- Implémenter l'attention différentielle à partir de zéro dans Python pur et vérifier empiriquement la propriété d'annulation du bruit sur une requête synthétique signal-plus-bruit.
+- 准确说明 softmax 注意力为什么存在噪音底下 (噪 Floor),以及为什么它随着下文长度增长而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加而增加.
+- 推导差分注意力公式, expliquer pourquoi la réduction peut résister au volume de bruit commun tout en conservant le signal―
+-  Différences entre les V1 et V2: quels sont les plus rapides, les plus simples, les plus stables, ainsi que les changements nécessaires à la production de formation préalable
+- Utiliser Python purement à partir de zéro pour réaliser la différence d'attention et synthétiser les signaux et les requêtes de recherche sur l'évaluation du bruit.
 
-## Le problème
+## 问题(Le problème)
 
-L'attention standard softmax a une propriété mathématique qui se transforme en un mal de tête opérationnel à l'échelle.`q`, les poids d' attention sont `softmax(qK^T / sqrt(d))`. Softmax ne peut jamais produire de zéros exacts  chaque jeton non correspondant obtient une masse positive. Cette masse résiduelle est du bruit, et elle s'égale avec la longueur du contexte.
+标准 softmax Attention une nature mathématique, à grande échelle, se traduit par des problèmes difficiles à gérer.`q`, attention`softmax(qK^T / sqrt(d))` Softmax 永远不能产生精确零值: chaque expression non correspondante obtendra une bonne probabilité de qualité.  Ces caractéristiques restantes sont de bruit, avec l'augmentation de la longueur de la phrase.  Dans 128k 词元下, même chaque expression non correspondante ne représente que 0,0001% de la probabilité.
 
-En empirie, cela apparaît comme une interference de la tête d'attention: des citations hallucinées dans des RAG de long contexte, des échecs perdus au milieu sur les tâches de récupération de 100k-tokens et une dégradation subtile de la précision sur les points de référence de l'aiguille dans le paillot de foin après 32k. Le document Transformateur différentiel (arXiv:2410.05258, ICLR 2025) a mesuré l'écart: les Transformateurs DIFF ont atteint une plus faible perplexité, une plus grande précision dans le long contexte et moins d'hallucinations que les lignes de base de la même taille.
+实测表现为注意力头干扰:长上下文检索增强生成(RAG) dans le phénomène de référence, 100k 词元检索任务中中间信息丢失(Lost in the Middle), ainsi que plus de 32k 后大海捞针(Needle-in-haystack) sur le基准微准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准准
 
-Le DIFF V1 avait trois problèmes qui l'ont empêché de se rendre dans les pipelines de pré-entraînement frontaliers. Son cache de valeur devait être chargé deux fois par étape de décode, il nécessitait des noyaux CUDA personnalisés qui rompaient la compatibilité FlashAttention, et son RMSNorm par tête déstabilisé l'entraînement à long terme à l'échelle 70B-plus. DIFF V2 (blog unilm de Microsoft, 20 janvier 2026) a corrigé les trois. Cette leçon traverse les deux versions, construit l'opérateur de différence et compare l'annulation du bruit sur une requête de jouet.
+Les trois problèmes du DIFF V1 l'ont empêché d'entrer dans le flux de formation préliminaire: chaque étape de déchiffrement doit charger deux fois de valeur de cache; exige de se définir CUDA 内核, détruire FlashAttention 兼容性; chaque RMSNorm utilise 70B au-dessus de la taille de longue durée de formation est instable。 Le DIFF V2(Microsoft unilm 博客,2026 年 1 月 20 日) a résolu les trois éléments。 本课理理两版本,构建差分算子,并使用教学查询测试噪声抵消──
 
-## Le concept
+## 概念(Le concept)
 
-### Le sol bruyant de softmax
+### Sous le bruit du softmax
 
-Pour une question `q`et les clés `K = [k_1, ..., k_N]`, les poids d'attention sont:
+Pour les enquêtes`q`Avec la clé`K = [k_1, ..., k_N]`, attention attention权重为:
 
-```
-w_i = exp(q . k_i / sqrt(d)) / sum_j exp(q . k_j / sqrt(d))
-```
-
-- Je ne veux pas .`w_i`est toujours zéro.`k_i`est totalement sans rapport avec `q`, le score `q . k_i`n' est pas 0  il fluctue autour de zéro avec la variance `||q||^2 / d`Après la normalisation de softmax, chaque jeton non lié continue de contribuer `O(1/N)`La contribution totale des jetons non liés est `O((N-1)/N) = O(1)` pas une petite quantité.
-
-Ce que le modèle veut, c'est un truc comme un top-k dur: un poids élevé sur les jetons correspondants, un poids presque nul partout ailleurs.
-
-### L'idée différentielle
-
-Divisez les projections Q et K de chaque tête en deux: Q = (Q_1, Q_2) et K = (K_1, K_2).
-
-```
-A_1 = softmax(Q_1 K_1^T / sqrt(d))
-A_2 = softmax(Q_2 K_2^T / sqrt(d))
+```math
+w_i = \frac{\exp(q \cdot k_i / \sqrt{d})}{\sum_j \exp(q \cdot k_j / \sqrt{d})}
 ```
 
-Résultats:
+- Je ne sais pas .`w_i`Je serai à l'abri.`k_i`Avec `q`完全无关,分数 `q . k_i`Il n'y a pas de 0 mais de 0 à 0 à 0`||q||^2 / d` la douceur maximale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `O(1/N)`◊无关词元总贡献为 `O((N-1)/N) = O(1)`, n'est pas petite taille .
 
+模型想要类似硬顶-k 的行为:匹配词元权重高,其他位置接近零──Softmax 太平滑,无法直接做到──
+
+### 差分思想 (l'idée différentielle)
+
+Pour chaque Q et K, le projet est divisé en deux parties:$Q = (Q_1, Q_2)$- Je suis désolé .$K = (K_1, K_2)$△计算两个注意力图:
+
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d})
+\end{aligned}
 ```
-DiffAttn = (A_1 - lambda * A_2) V
+
+输出:
+
+```math
+\mathop{\mathrm{DiffAttn}} = (A_1 - \lambda \cdot A_2) V
 ```
 
-La soustraction annule toute distribution de bruit que les deux cartes partagent. Si les deux cartes ont un poids approximativement uniforme sur les 127k jetons non liés (qui ils le feront, à l'initialisation aléatoire), ceux-ci annulent. Le signal  poids maximum sur les quelques jetons réellement pertinents  annule uniquement s'il apparaît dans les deux cartes à la même magnitude, ce qui ne le sera pas une fois que le modèle traîne.
+减法抵消两个图共享的噪声分布――如果两个图在127,000 无关词元上有近似均权重,随时初始化时就这样,这些权重就会抵消――信号, c'est-à-dire le pic pic pic de la charge sur quelques véritables mots liés, ne sera pas抵消, que dans les deux phases de la longueur du tableau; la formation du modèle ne le sera pas après――
 
-`lambda`est un échelle par tête appréciable, paramétrisé comme `lambda = exp(lambda_q1 dot lambda_k1) - exp(lambda_q2 dot lambda_k2) + lambda_init`- Ça peut être négatif.`lambda_init`par défaut à un petit nombre positif comme 0,8.
+`lambda`Il est possible d'apprendre à chaque fois la quantité, la paramétrisation en`lambda = exp(lambda_q1 dot lambda_k1) - exp(lambda_q2 dot lambda_k2) + lambda_init`Il peut être négatif.`lambda_init`C'est un petit nombre normal.
 
-### Pourquoi cette correspondance de direction de l'annulation du bruit
+### Pourquoi ça correspond à la tête de l'annulation du bruit)
 
-Si vous retenez l'un de l'autre, le bruit partagé disparaît. La voix survit parce que les deux signaux diffèrent en phase ou en amplitude suffisamment pour éviter une annulation complète.`lambda`apprend exactement cet équilibre.
+Imaginez deux signaux de musique bruyants enregistrant la même voix, tous deux recueillant des voix de conversation et des bruits de fond associés.`lambda`C'est exactement ce que l'apprentissage fait.
 
-### V1 contre V2: la différence
+### Différence entre V1 et V2
 
-V1 a maintenu le nombre de paramètres égal au transformateur de ligne de base. Pour obtenir deux requêtes par tête, il a réduit de moitié la dimension de tête. Cela a coûté la expressivité de la tête et  plus douloureusement  a réduit de moitié le cache de valeur par tête.
+V1  maintenir des paramètres similaires à ceux du transformateur de ligne de base ⋅ pour que chaque tête ait deux requêtes, il réduira la taille de la tête à moitié, la capacité d'expression de la tête à moitié, plus grave encore est la capacité de mise en cache de la tête à moitié ⋅ de mettre en cache chaque étape doit être chargée deux fois, chaque softmax décompose une fois ⋅ le résultat est que même si les paramètres sont les mêmes, la mise en cache est toujours plus lente que la ligne de base ⋅
 
-V2 double le nombre de têtes de requête et garde les têtes KV les mêmes (empruntant des paramètres de la projection vers le haut). La dimension de tête reste la même que la ligne de base. Après la soustraction, la dimension supplémentaire est projetée vers le bas pour correspondre à la projection O_W de la ligne de base Transformer. Trois choses se produisent à la fois:
+V2 va doubler le nombre de requêtes, maintenir la KV en constante évolution, de la projection à la prise en charge par les paramètres.$O_W$投影── trois choses se sont produites en même temps:
 
-1. La vitesse de décode correspond à la ligne de base (le cache KV est chargé une fois).
-2. FlashAttention fonctionne inchangé (pas de noyau personnalisé).
-3. L'intensité arithmétique au décode augmente (plus de calcul par octet chargé à partir de HBM).
+1. La vitesse de décomposition est égale à la ligne de base, la valeur de la clé de cache est chargée une seule fois.
+2. FlashAttention 无需修改,不用自定义内核──
+3. 解码算术强度(Arithmétique Intensité) améliorer, chaque HBM 载入一字节, effectuer davantage de calcul。
 
-V2 supprime également le RMSNorm par tête que V1 utilisait pour stabiliser la soustraction. À des échelles de pré-entraînement de classe 70B, ce RMSNorm déstabilisait la formation tardive. V2 le remplace par un schéma d'initialisation plus simple qui maintient la formation stable sans le module supplémentaire.
+V2 a également déménagé le V1 utilisé pour la réduction de la stabilité RMSNorm.
 
-### Quand le trouver ?
+### 适用时机(Quand le faire)
 
-| Workload | Benefit |
+| 工作负载 | 收益 |
 |----------|---------|
-| Long-context RAG (64k+) | Cleaner attention maps, fewer hallucinated citations |
-| Needle-in-haystack benchmarks | Substantial accuracy lift past 32k |
-| Multi-document QA | Less cross-document interference |
-| Code completion at 8k | Marginal, not worth the architecture change |
-| Short chat (< 4k) | Essentially indistinguishable from baseline |
+| 长上下文 RAG（64k 以上） | 更干净的注意力图，更少幻觉引用 |
+| 大海捞针基准 | 超过 32k 后准确性明显提升 |
+| 多文档问答（Multi-document QA） | 减少跨文档干扰 |
+| 8k 代码补全 | 收益很小，不值得修改架构 |
+| 短对话（< 4k） | 与基线基本无法区分 |
 
-La valeur augmente avec la longueur du contexte. à 4k les jetons le sol bruyant est assez petit pour que l'attention standard est bien. à 128k il vous fait mal.
+La valeur augmente avec la longueur de la page de sortie.
 
-### Comment il s' amassent avec les autres boutons 2026
+### Avec 2026 années d'autres conceptions de la combinaison de l'appareil avec d'autres boutons 2026)
 
-| Feature | Compatible with DIFF V2? |
+| 特性 | 是否兼容 DIFF V2？ |
 |---------|------------------------|
-| GQA | Yes (V2 increases Q heads, not KV heads) |
-| MLA (DeepSeek) | Yes in principle, no published paper combining them |
-| MoE | Yes (attention is independent of MLP block) |
-| RoPE | Yes (unchanged) |
-| YaRN / long-context scaling | Yes (exactly where DIFF helps most) |
-| FlashAttention | Yes in V2 (was no in V1) |
-| Speculative decoding | Yes (attention change is invisible to the spec-decode loop) |
+| GQA | 是，V2 增加 Q 头而非 KV 头 |
+| MLA（DeepSeek） | 原理上可以，但尚无将两者结合的公开论文 |
+| MoE | 是，注意力独立于 MLP 块 |
+| RoPE | 是，无变化 |
+| YaRN / 长上下文缩放 | 是，正是 DIFF 最有帮助的场景 |
+| FlashAttention | V2 兼容，V1 不兼容 |
+| 推测解码（Speculative Decoding） | 是，注意力变化对推测解码循环不可见 |
 
 ```figure
 differential-attention
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Une requête de jouet avec une structure signal-plus-bruit connue vous permet de mesurer directement le rapport bruit-annulation.
+`code/main.py`Utilisation pure Python pour réaliser la différence de concentration.
 
-### Étape 1: attention de softmax standard
+### 第 1 步: standard softmax attention attention
 
-Opérations de matrice Stdlib: listes de listes, matmul manuel, softmax avec soustraction numérique-stabilité du max.
+Utilisation de la base de données: liste de la base de données, liste de la base de données, référencement de la base de données, et déduction de la valeur maximale de la valeur de la valeur stable.
 
 ```python
 def softmax(row):
@@ -115,11 +117,11 @@ def softmax(row):
     return [e / s for e in exps]
 ```
 
-### Étape 2: Divisez Q, K en deux parties
+### 第 2 步:将 Q、K 拆为两半(Étapes 2: Divisez Q, K en deux halves)
 
-V1 style: réduire de moitié la dimension de la tête. V2 style: maintenir la dimension de la tête et doubler le nombre de têtes. La mise en œuvre du jouet utilise V1 pour une clarté pédagogique  les mathématiques sont identiques, seulement la comptabilité diffère.
+La méthode V1 est de réduire la taille à moitié; la méthode V2 est de maintenir la taille, le nombre de têtes est multiplié.
 
-### Étape 3: deux branches de softmax + soustraction
+### 第 3 步: deux branches de la douceur max 分支再相减( Étape 3: deux branches de la douceur max + soustraction)
 
 ```python
 A1 = [softmax([dot(q1, k) / scale for k in K1]) for q1 in Q1]
@@ -128,75 +130,75 @@ diff_weights = [[a1 - lam * a2 for a1, a2 in zip(r1, r2)] for r1, r2 in zip(A1, 
 out = [[sum(w * v[j] for w, v in zip(row, V)) for j in range(d_v)] for row in diff_weights]
 ```
 
-Remarque: les poids de sortie peuvent être négatifs. C'est bien  le cache de valeur traite toujours les contributions signées. La projection V suivante absorbe le signe.
+Note: la valeur de la réserve est toujours en mesure de traiter avec le symbole contribution, le symbole de l'absorption de la réserve est en mesure de traiter avec le symbole contribution.
 
-### Étape 4: Mesure de l'annulation du bruit
+### 第 4 步:测量噪声抵消(Étapes 4: Mesure de l'annulation du bruit)
 
-Construisez une séquence synthétique de longueur 1024. Placez le signal dans une position connue, remplissez le reste de bruit. Comptez a) le poids d'attention standard softmax sur la position du signal et b) le poids d'attention différentiel. Mesurer le rapport signal-bruit dans chacun. L'attention DIFF produit de manière fiable un rapport signal-bruit plus élevé de 3x à 10x selon la différence entre les deux branches.
+Construire une longueur de 1024 séquences de synthèse, placer les mots de signal dans un endroit connu, le reste remplir le bruit. 
 
-### Étape 5: Comptabilité des paramètres V1 contre V2
+### 第 5 étape: V1 et V2 参数核算(Étape 5: comptabilité des paramètres V1 et V2)
 
-En fonction de la configuration (occultée = 4096, têtes = 32, d_tête = 128), imprimez:
+给定配置 ((hidden=4096  heads=32  heads=128), imprimer:
 
-- Transformateur de base: Q, K, V de chaque taille `hidden * hidden`, MLP à 4 * caché.
-- DIFF V1: Q, K de chaque taille `hidden * hidden`, taille V `hidden * hidden`(Inchangé), tête épaisse à moitié à l'intérieur.`lambda`Paramètres (têtes O)
-- DIFF V2: taille Q `2 * hidden * hidden`, taille K `hidden * hidden`, taille V `hidden * hidden`. Extra faible projeté vers le bas avant O_W. Ajoutée la même .`lambda`Paramètres.
+- 基线 Transformer: Q、K、V `hidden * hidden`, MLP pour 4 * caché
+- DIFF V1: Q、K                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `hidden * hidden`Pour moi.`hidden * hidden`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`lambda`参数 $(O(\text{heads} \cdot d_{\text{head}}))$Il y a une autre.
+- DIFF V2: Q`2 * hidden * hidden`Je suis là.`hidden * hidden`Pour moi.`hidden * hidden`◊ Extrême dimension dans$O_W$Avant de commencer à réfléchir, augmenter la même chose.`lambda`- Je suis un homme.
 
-Le jouet mesure le coût de paramètre supplémentaire pour V2 (environ `hidden * hidden`Il est également possible de l'imprimer.
+Le coût des paramètres supplémentaires de la V2 est augmenté pour chaque bloc d'attention.`hidden * hidden`Il y a une autre.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-DIFF V2 n'est pas encore livré dans tous les serveurs d'inférence de production en avril 2026, mais l'intégration est en cours dans vLLM et SGLang.
+截至 2026 年 4 月,DIFF V2  尚未出现所有生产推理服务器,但vLLM与SGLang 正在集成.
 
-- Modèles de production internes de long contexte de Microsoft.
-- Des réplications de recherche dans plusieurs formations de modèle ouvert ciblant 256k plus de contextes.
-- Des architectures hybrides qui combinent l'attention DIFF avec l'attention des fenêtres coulissantes sur des couches alternatives.
+- Microsoft 内部长上下文生产模型──
+- Plusieurs facteurs à 256k ou plus
+- Dans le cadre de la mise en place de la DIFF, attention et attention des fenêtres de glissement sont des structures mixtes.
 
-Quand vous atteindriez cela en 2026:
+En 2026, la situation de l'utilisation adaptée:
 
-- La formation d'un nouveau modèle à partir de zéro, en ciblant un contexte efficace de 64k et plus.
-- Un modèle de long-context où les défaillances perdues dans le milieu dominent votre évaluation.
+- De zéro entraînement nouveau modèle, objectif efficace sur la page ci-dessous dépasse 64k.
+- 微调长上下文模型,且评估失败主要来自中间信息丢失――在 Q 投影上进行低排适配 (Low-Rank Adaptation, LoRA),可以近似 DIFF 结构――
 
-Quand vous ne le feriez pas:
+Il n'est pas adapté à l'utilisation:
 
-- Vous utilisez un modèle dense prétrainé avec des performances stables dans un contexte long.
-- Votre contexte est toujours inférieur à 16 000 et le niveau sonore est négligeable.
+- Les coûts de reprise sont généralement irrécupérables pour les poids déjà accrus.
+- Le son est toujours inférieur à 16K, le bruit est négligeable.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-diff-attention-integrator.md`. Compte tenu de l'architecture du modèle, de la longueur du contexte cible, du profil d'hallucination et du budget de formation, il produit un plan d'intégration pour ajouter une attention différentielle à une nouvelle course pré-entraînement ou à un ajustement de la LoRA.
+本课产 出 `outputs/skill-diff-attention-integrator.md` Donner une structure de modèle  Objectif sur la longueur de texte  image d'images et budget de formation, il génère une différence d'attention entre les nouveaux entraînements ou les programmes d'intégration de la LoRA 
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- vérifier que le rapport signal-bruit rapporté pour l'attention différentielle est supérieur à l'attention softmax standard sur la requête synthétique.
+1. 运行  référencement`code/main.py` l'essai de la recherche synthétique sur le rapport de la différence de l'attention du bruit de la voix est supérieur à la norme de la douceurmax attention.
 
-2. Comptez le delta de comptage des paramètres de la ligne de base à la DIFF V1 et de la ligne de base à la DIFF V2 pour un modèle de classe 7B (hidden=4096, heads=32, d_head=128, 32 couches). Affichez quels composants ont obtenu des paramètres et lesquels sont restés les mêmes.
+2. Pour les modèles de classe 7B ((hidden=4096}}, heads=32、d_head=128、32 层), calculer la différence de paramètres entre les composants de DIFF V1、基线 et DIFF V2, montrant quels composants augmentent les paramètres, lesquels restent inchangés―
 
-3. Lisez la section 3 du document DIFF V1 (arXiv:2410.05258) et la section 2 du blog DIFF V2 Hugging Face.
+3. 阅读 DIFF V1 论文(arXiv:2410.05258) 节 3 et DIFF V2 Hugging Face 博客第2节──用两句话解释V1's per head RMSNorm 为何必要,以及V2为何能够移除它而不导致训练发散──
 
-4. Implémenter une ablation: calculer l' attention différentielle avec `lambda = 0`(première pure douceur max) et `lambda = 1`(soustraction complète). Dans la requête synthétique, mesurer comment le signal-à-bruit change à travers le balayage.`lambda`qui maximisent le signal-au-bruit.
+4. 实现消融实验(Ablation): usage `lambda = 0`(pure première douceur max) avec`lambda = 1`(réduction de la phase complète) calcul de la différence de concentration.`lambda`Il y a une autre.
 
-5. Extension du jouet à GQA + DIFF V2. Choisissez 8 têtes KV et 32 têtes Q. Montrez que la taille du cache KV correspond à un modèle GQA de base avec la même configuration (8, 32).
+5. Pour réaliser l'expansion de l'enseignement, vous devez utiliser 8 têtes KV et 32 têtes Q.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Differential attention | "Two softmaxes minus each other" | Split Q, K into two halves, compute two softmax maps, subtract the second (scaled by lambda) from the first, then multiply by V |
-| Noise floor | "The non-zero tail of softmax" | The O(1/N) weight softmax puts on every unrelated token, which sums to O(1) across long contexts |
-| lambda | "The subtraction scale" | Per-head learnable scalar parameterized as `exp(lq1.lk1) - exp(lq2.lk2) + lambda_init`; can be negative |
-| DIFF V1 | "The ICLR 2025 version" | Original Differential Transformer; halves head dim to preserve parameter count, needs custom kernel, slower decode |
-| DIFF V2 | "The January 2026 fix" | Doubles Q heads keeping KV heads; matches baseline decode speed and works with FlashAttention |
-| Per-head RMSNorm | "The V1 stabilizer" | Extra norm V1 applied after the difference; V2 removed it to prevent late-training instability |
-| Signal-to-noise ratio | "How much attention is wasted" | Ratio of weight on the true signal position to average weight on unrelated positions |
-| Lost in the middle | "Long-context failure mode" | Empirical phenomenon where retrieval accuracy dips for documents in the middle of a long context — DIFF attention reduces this |
-| Arithmetic intensity | "FLOPs per byte loaded" | Ratio V2 increased at decode by doubling queries per KV load; important for memory-bound decode |
+| 差分注意力（Differential Attention） | “两个 softmax 相减” | 将 Q、K 各拆成两半，计算两个 softmax 图，从第一个中减去经 $\lambda$ 缩放的第二个，再乘 V |
+| 噪声底（Noise Floor） | “softmax 非零尾部” | softmax 为每个无关词元分配 $O(1/N)$ 权重，在长上下文中总和为 $O(1)$ |
+| lambda | “相减缩放量” | 逐头可学习标量，参数化为 `exp(lq1.lk1) - exp(lq2.lk2) + lambda_init`，可为负 |
+| DIFF V1 | “ICLR 2025 版本” | 原始差分 Transformer，为保持参数量而将头维度减半，需要自定义内核，解码较慢 |
+| DIFF V2 | “2026 年 1 月修正版” | Q 头翻倍、KV 头不变，解码速度与基线相当，兼容 FlashAttention |
+| 逐头 RMSNorm（Per-head RMSNorm） | “V1 稳定器” | V1 在相减后应用的额外归一化，V2 为防止训练后期不稳定而移除 |
+| 信噪比（Signal-to-noise Ratio） | “多少注意力被浪费” | 真实信号位置权重与无关位置平均权重之比 |
+| 中间信息丢失（Lost in the Middle） | “长上下文故障模式” | 长上下文中间文档的检索准确性下降的经验现象，DIFF 可缓解 |
+| 算术强度（Arithmetic Intensity） | “每载入字节的 FLOPs” | V2 通过每次 KV 载入处理双倍查询，提高解码算术强度，对内存受限解码很重要 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Ye et al. — Differential Transformer (arXiv:2410.05258, ICLR 2025)](https://arxiv.org/abs/2410.05258) le document original avec la théorie de l'annulation du bruit et des ablations de long contexte
-- [Microsoft unilm — Differential Transformer V2 (Hugging Face blog, January 2026)](https://huggingface.co/blog/microsoft/diff-attn-v2) la réécriture de la pile de production, le décode de la ligne de base correspondant, compatible avec FlashAttention
-- [Understanding Differential Transformer Unchains Pretrained Self-Attentions (arXiv:2505.16333)](https://arxiv.org/abs/2505.16333) analyse théorique de la raison pour laquelle la soustraction récupère la structure d'attention prétrainée
-- [Shared DIFF Transformer (arXiv:2501.17900)](https://arxiv.org/html/2501.17900) Variante de partage des paramètres
-- [Vaswani et al. — Attention Is All You Need (arXiv:1706.03762)](https://arxiv.org/abs/1706.03762) le DIFF de transformateur de base soustrait de
-- [Liu et al. — Lost in the Middle (arXiv:2307.03172)](https://arxiv.org/abs/2307.03172) les objectifs d'attention du DIFF en matière de référence à long terme
+- [Ye 等：《差分 Transformer》（arXiv:2410.05258，ICLR 2025）](https://arxiv.org/abs/2410.05258): original article, contenant la théorie de l'élimination du bruit et longue durée de l'expérience de la dégradation du bruit
+- [Microsoft unilm：《差分 Transformer V2》（Hugging Face 博客，2026 年 1 月）](https://huggingface.co/blog/microsoft/diff-attn-v2): production重写,解码与基线相当,兼容 FlashAttention
+- [《理解差分 Transformer 如何释放预训练自注意力》（arXiv:2505.16333）](https://arxiv.org/abs/2505.16333): analyse de la réduction de la capacité de récupération pré-entraînement
+- [《共享 DIFF Transformer》（arXiv:2501.17900）](https://arxiv.org/html/2501.17900): paramètres communs
+- [Vaswani 等：《注意力就是你所需要的一切》（arXiv:1706.03762）](https://arxiv.org/abs/1706.03762)Transformateur basé sur le DIFF
+- [Liu 等：《迷失在中间》（arXiv:2307.03172）](https://arxiv.org/abs/2307.03172)Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Résumé Rés

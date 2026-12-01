@@ -1,216 +1,216 @@
-# Les symboles: BPE, WordPiece, SentencePiece
+# Les éditeurs de la série ont été invités à participer à la séance de lecture.
 
-> Votre LLM ne lit pas l'anglais, il lit les nombres entiers. Le tokenizer décide si ces nombres entiers ont une signification ou le gaspillent.
+> Le modèle de langue large (LLM) ne se lit pas en anglais, mais en entier.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 05 (NLP Foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 05（自然语言处理基础，NLP Foundations）
+**Time:** ~90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémenter des algorithmes de jetonage BPE, WordPiece et Unigram à partir de zéro et comparer leurs stratégies de fusion
-- Expliquez comment la taille du vocabulaire affecte l'efficacité du modèle: trop petit crée de longues séquences, trop grand déchet incrustant des paramètres
-- Analyse des objets de tokenization dans les langues et les codes, en identifiant les endroits où des tokenizers spécifiques se décomposent
-- Utilisez les bibliothèques de jetons et de pièces de phrase pour symboliser le texte et inspecter les identifiants de jetons résultants
+- De la réalisation de零字节 à la codification de paires de bits, BPE) 、WordPiece 和一元语言模型(Unigram) 分词算法, comparer leurs propres stratégies de fusion
+- 解释词表大小如何影响模型效率:过小会产生长序列,过大会浪费嵌入(Embedding)
+- Analyse des différences de mots et des mots dans le code, pour trouver des cas spécifiques de défaillance du mot
+- Utiliser un jeton et une phrase 库对文本分词,并检查生成的词元(Token) ID
 
-## Le problème
+## 问题(Le problème)
 
-Votre LLM ne lit pas l'anglais, il ne lit aucune langue, il lit les chiffres.
+Il est écrit en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français ou en français, en français, en français, en français ou en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français ou en français, en français, en français, en français, en français ou en français, en français, en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français ou en français, en français, en français ou en français, en français, en français, en français ou en français, en français, en français, en français, en français ou en français, en français ou en français, en français, en français, en français, en français, en français, en français ou en français, en français ou en français, en français, en français, en français, en français, en français, en français, en français, en français ou en français, en français, en français, en français ou en français, en français, en français, en français, en français, en français ou
 
-Le vide entre "Hello, world!" et [15496, 11, 995, 0] est le jeton. Chaque mot, chaque espace, chaque marque de ponctuation doit être converti en un entier avant qu'un modèle puisse le traiter. Cette conversion n'est pas neutre.
+Pour transformer "Hello, world!" en un mot, chaque mot, chaque espace, chaque point doit d'abord être transformé en un nombre entier, le modèle peut le traiter. Ce changement n'est pas intermédiaire: il va faire des hypothèses qui s'inséreront dans le modèle, et les choses ne pourront pas être annulées.
 
-Si vous vous trompez, votre modèle gaspille la capacité de codage des mots communs avec plusieurs jetons. "malheureusement" devient quatre jetons au lieu d'un. Votre fenêtre de contexte 128K a rétréci de 75% pour le texte lourd en mots multiesyllabiques. Faites-le bien et la même fenêtre contextuelle contient deux fois plus de sens. La différence entre "ce modèle gère bien le code" et "ce modèle étouffe Python" se résume souvent à la façon dont le tokeniseur a été formé.
+设计不当,模型就会浪费容量,使用多个词元编码常见词──"malheureusement" se transformeront en quatre mots, et non en un seul── Pour le texte intensif de plusieurs phrases, votre 128K 上下文窗口 (Context Window) équivaut à une réduction de 75%──
 
-Chaque appel d'API que vous faites à GPT-4 ou Claude est évalué par jeton. Chaque jeton que votre modèle génère coûte de calcul. Plus le nombre de jetons requis pour représenter une sortie est faible, plus l'inférence de bout en bout est rapide.
+Vous avez besoin de l'interface de programmation d'application (API) pour chaque application GPT-4 ou Claude.
 
-## Le concept
+## 概念(Le concept)
 
-### Trois méthodes qui ont échoué (et une qui a gagné)
+### 三种失败的方法与一种胜出的方法三种失败的方法 (et une qui a gagné))
 
-Il y a trois façons évidentes de convertir le texte en chiffres.
+Pour transformer le texte en numérique, il existe trois méthodes intuitives, dont deux ne peuvent pas être efficacement étendues à une application à grande échelle.
 
-**Word-level tokenization**Le mot "cat sat" devient simple. Mais qu'en est-il de la "tokenization"? ou "GPT-4o"? ou d'un mot composé allemand comme "Geschwindigkeitsbegrenzung"? Le niveau des mots nécessite un vocabulaire massif pour couvrir chaque mot dans chaque langue.`[UNK]`token -- la façon dont le modèle dit "je n'ai aucune idée de ce que c'est". L'anglais seul a plus d'un million de formes de mots. Ajoutez du code, des URL, des notations scientifiques et 100 autres langues et vous avez besoin d'un vocabulaire infini.
+**词级分词（Word-level tokenization）**Le chat s'est assis et a été transformé en un simple mot, mais la "tokenization" est une "GPT-4o" ou une "Geschwindigkeitsbegrenzung" est un mot qui a besoin d'un énorme nombre de mots pour couvrir chaque mot de la langue.`[UNK]`词元, équivalent à modèle 我完全不知道这是什么──仅英语就有超过一百万种词形──再加代码、URL、科学记号法和其他100种语言,就需要无限大的词表──
 
-**Character-level tokenization**Le vocabulaire est minuscule (quelques centaines de caractères). Aucun jeton inconnu jamais. Mais les séquences deviennent extrêmement longues. Une phrase qui serait de 10 jetons au niveau de mots devient de 50 jetons au niveau de caractères. Le modèle doit apprendre que "t", "h", "e" ensemble signifient "le" - la capacité d'attention brûlante sur quelque chose que l'homme apprend à l'âge de trois ans.
+**字符级分词（Character-level tokenization）**走向另一个极端──"hello" 变成 ["h", "e", "l", "l", "o"]──词表很小,只有几百字符,也不会出现未知词元──但序列会变得很长:原本只需要10个字符级词元的句子,会变成50个字符级词元──模型必须学习"t",、"h"、"e" 合起来就是"the",把注意力(Attention)
 
-**Subword tokenization**Les mots communs restent entiers: "le" est un symbole. Les mots rares se décomposent en morceaux significatifs: "malheur" devient ["un", "happy", "ness"]. Le vocabulaire reste gérable (30K à 128K de jetons). Les séquences restent courtes. Les jetons inconnus disparaissent essentiellement parce que n'importe quel mot peut être construit à partir de morceaux de sous-parts.
+**子词分词（Subword tokenization）**找到了折中点──常见词保持完整:"the" 是一个词元──罕见词分解成有意义的片段:"unhappy" 变成 ["un", "happy", "ness"]──词表大小可控,为30K到128K个词元;序列也保持较短──未知词元基本消失,因为任何词都可以由子词片段拼拼──
 
-Chaque LLM moderne utilise la symbolisation de sous-parts. GPT-2, GPT-4, BERT, Llama 3, Claude - tous. La question est de savoir quel algorithme.
+Les modèles modernes utilisent des mots différents, GPT-2、 GPT-4、 BERT、 Llama 3、 Claude 无一例外──区别在采用哪种算法──
 
 ```mermaid
 graph TD
-    A["Text: 'unhappiness'"] --> B{"Tokenization Strategy"}
-    B -->|Word-level| C["['unhappiness']\n1 token if in vocab\n[UNK] if not"]
-    B -->|Character-level| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 tokens"]
-    B -->|Subword BPE| E["['un','happi','ness']\n3 tokens"]
+    A["文本：'unhappiness'"] --> B{"分词策略"}
+    B -->|词级| C["['unhappiness']\n在词表中则为 1 个词元\n否则为 [UNK]"]
+    B -->|字符级| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 个词元"]
+    B -->|子词 BPE| E["['un','happi','ness']\n3 个词元"]
 
     style C fill:#ff6b6b,color:#fff
     style D fill:#ffa500,color:#fff
     style E fill:#51cf66,color:#fff
 ```
 
-### BPE: Codage par paire de octets
+### 字节对编码(BPE: Codage par paires de octets)
 
-BPE est un algorithme de compression avide réutilisé pour la tokenization.
+BPE était un algorithme de compression avide, utilisé plus tard pour la compression de la pensée.
 
-Commencez par des caractères individuels. Comptez chaque paire adjacente dans le corpus d'entraînement. Fusez la paire la plus fréquente dans un nouveau jeton. Répétez jusqu'à ce que vous atteigniez la taille de votre vocabulaire cible.
+De simples caractères, statistique entraînement de la langue de chaque couple de mots appartenant à un corps, apparaît le plus souvent un ensemble de mots en nouveaux mots.
 
 ```figure
 tokenizer-bpe
 ```
 
-Voici le BPE sur un petit corpus avec les mots "inférieur", "inférieur" et "nouveau":
+Les éléments suivants montrent comment les BPE sont "inférieurs""",inférieurs" et "nouveaux"
 
 ```
-Corpus (with word frequencies):
+语料（含词频）：
   "lower"  x5
   "lowest" x2
   "newest" x6
 
-Step 0 -- Start with characters:
+步骤 0 -- 从字符开始：
   l o w e r       (x5)
   l o w e s t     (x2)
   n e w e s t     (x6)
 
-Step 1 -- Count adjacent pairs:
+步骤 1 -- 统计相邻对：
   (e,s): 8    (s,t): 8    (l,o): 7    (o,w): 7
   (w,e): 13   (e,r): 5    (n,e): 6    ...
 
-Step 2 -- Merge most frequent pair (w,e) -> "we":
+步骤 2 -- 合并最频繁的相邻对 (w,e) -> "we"：
   l o we r        (x5)
   l o we s t      (x2)
   n e we s t      (x6)
 
-Step 3 -- Recount and merge (e,s) -> "es":
+步骤 3 -- 重新计数并合并 (e,s) -> "es"：
   l o we r        (x5)
-  l o we s t      (x2)    <- 'es' only forms from 'e'+'s', not 'we'+'s'
-  n e we s t      (x6)    <- wait, the 'e' before 'we' and 's' after 'we'
+  l o we s t      (x2)    <- 'es' 只能由 'e'+'s' 构成，不能由 'we'+'s' 构成
+  n e we s t      (x6)    <- 等等，'e' 在 'we' 前，'s' 在 'we' 后
 
-Actually tracking this precisely:
-  After "we" merge, remaining pairs:
+准确追踪实际过程：
+  合并 "we" 后，剩余相邻对为：
   (l,o): 7   (o,we): 7   (we,r): 5   (we,s): 8
   (s,t): 8   (n,e): 6    (e,we): 6
 
-Step 3 -- Merge (we,s) -> "wes" or (s,t) -> "st" (tied at 8, pick first):
-  Merge (we,s) -> "wes":
+步骤 3 -- 合并 (we,s) -> "wes" 或 (s,t) -> "st"（均为 8 次，选第一对）：
+  合并 (we,s) -> "wes"：
   l o we r        (x5)
   l o wes t       (x2)
   n e wes t       (x6)
 
-Step 4 -- Merge (wes,t) -> "west":
+步骤 4 -- 合并 (wes,t) -> "west"：
   l o we r        (x5)
   l o west        (x2)
   n e west        (x6)
 
-...continue until target vocab size reached.
+……继续，直到达到目标词表大小。
 ```
 
-La table de fusion est le tokenizer. Pour coder un nouveau texte, appliquez des fusions dans l'ordre dans lequel elles ont été apprises. Le corpus de formation détermine quelles fusions existent, et ce choix façonne définitivement ce que le modèle voit.
+La table de fusion est un composant de mots. La sélection de mots décide de la manière dont le modèle est utilisé.
 
 ```mermaid
 graph LR
-    subgraph Training["BPE Training Loop"]
+    subgraph Training["BPE 训练循环"]
         direction TB
-        T1["Start: character vocabulary"] --> T2["Count all adjacent pairs"]
-        T2 --> T3["Merge most frequent pair"]
-        T3 --> T4["Add merged token to vocab"]
-        T4 --> T5{"Reached target\nvocab size?"}
-        T5 -->|No| T2
-        T5 -->|Yes| T6["Done: save merge table"]
+        T1["开始：字符词表"] --> T2["统计所有相邻对"]
+        T2 --> T3["合并最频繁的一对"]
+        T3 --> T4["将合并后的词元加入词表"]
+        T4 --> T5{"达到目标\n词表大小了吗？"}
+        T5 -->|否| T2
+        T5 -->|是| T6["完成：保存合并表"]
     end
 ```
 
-### BPE de niveau octal (GPT-2, GPT-3, GPT-4)
+### 字节级 BPE(BPE de niveau byte):GPT-2、GPT-3、GPT-4
 
-Le BPE standard fonctionne sur des caractères Unicode. Le BPE de niveau octet fonctionne sur des octets bruts (0-255). Cela vous donne un vocabulaire de base de exactement 256, gère n'importe quel langage ou codage et ne produit jamais un jeton inconnu.
+标准 BPE 处理 Unicode 字符;字节级 BPE 处理原始字节(0-255)。 donc le vocabulaire de base a 256 états, peut traiter n'importe quelle langue ou code, et ne produit pas de mots inconnus。
 
-GPT-2 a introduit cette approche. Le vocabulaire de base couvre tous les octets possibles. BPE fusionne construit en plus de cela.
+GPT-2 introduit cette méthode. Les mots de base de chaque modèle sont les suivants:
 
-- GPT-2: 50 257 jetons
-- GPT-3.5/GPT-4: ~100,256 jetons (encoding cl100k_base)
-- GPT-4o: 200 019 jetons (encoding de base de 200 k)
+- GPT-2:50,257 个词元
+- GPT-3.5/GPT-4: ~100,256 个词元(cl100k_base 编码)
+- GPT-4o:200,019 个词元(o200k_base 编码)
 
 ### Le code de référence
 
-WordPiece ressemble à BPE mais choisit de fusionner différemment. Au lieu de fréquence brute, il maximize la probabilité des données de formation:
+WordPiece ressemble à BPE, mais choisit différemment le format de l'option.
 
 ```
-BPE merge criterion:      count(A, B)
-WordPiece merge criterion: count(AB) / (count(A) * count(B))
+BPE 合并准则：      count(A, B)
+WordPiece 合并准则： count(AB) / (count(A) * count(B))
 ```
 
-Le BPE demande: " Quel couple apparaît le plus souvent ? " WordPiece demande: " Quel couple apparaît plus souvent ensemble que vous ne le pensez par hasard ? " Cette différence subtile produit différents vocabulaires.
+La question de la BPE est: quel est le groupe le plus fréquent ? La question de la WordPiece est: quel est le groupe le plus fréquent qui dépasse les attentes ? Cette petite différence génère des différences de vocabulaire.
 
-WordPiece utilise également un préfixe "##" pour les sous-parts de la continuation:
+WordPiece utilise également "##"
 
 ```
 "unhappiness" -> ["un", "##happi", "##ness"]
 "embedding"   -> ["em", "##bed", "##ding"]
 ```
 
-Le préfixe "##" vous indique que cette pièce continue un jeton précédent. BERT utilise WordPiece avec un vocabulaire de 30 522 jetons.
+"##" pré signifie ce passage de texte qui se trouve dans le texte précédent.
 
 ### La phrase "Piece" (Llama, T5)
 
-SentencePiece traite les entrées comme un flux brut de caractères Unicode, y compris l'espace blanc. Aucune étape de pré-tokenization. Aucune règle spécifique pour la langue sur les limites des mots. Cela le rend véritablement linguistique - il fonctionne sur le chinois, le japonais, le thaïlandais et d'autres langues où les espaces ne séparent pas les mots.
+SentencePiece sera inséré comme étant contenant les caractères Unicode originaux en blanc. Il n'a pas de pré-paramètres (pré-tokenization) et n'utilise pas de règles de limite de mots de certaines langues. Il est donc vraiment indépendant de la langue, adapté au chinois, japonais, taïwan, etc.
 
-SentencePiece prend en charge deux algorithmes:
-- **BPE mode**: la même logique de fusion que la BPE standard, appliquée aux séquences de caractères bruts
-- **Unigram mode**Le contraire de BPE - prune au lieu de fusionner.
+La phrase "Piece" est une expression de l'expression "Piece"
+- **BPE 模式**: est la même que la norme BPE, directement appliquée à la séquence de caractères originaux
+- **Unigram 模式**Le BPE, au contraire, fait de la branche plutôt que de la coupe.
 
-Llama 2 utilise SentencePiece BPE avec un vocabulaire de 32 000 jetons. T5 utilise SentencePiece Unigram avec 32 000 jetons.
+Llama 2 utilise la phrasePiece BPE,词表有32,000 个词元──T5 使用 SentencePiece Unigram,同样有32,000 个词元──注意:Llama 3 改用基于TikToken的字节级 BPE 分词器,词表有128,256 个词元──
 
-### Comptes de taille du vocabulaire
+### 词表大小的权衡(La taille du vocabulaire)
 
-C'est une décision d'ingénierie avec des conséquences mesurables.
+C'est une décision technique réelle dont l'impact peut être mesuré.
 
 ```mermaid
 graph LR
-    subgraph Small["Small Vocab (32K)\ne.g., BERT, T5"]
-        S1["More tokens per text"]
-        S2["Longer sequences"]
-        S3["Smaller embedding matrix"]
-        S4["Better rare-word handling"]
+    subgraph Small["小词表（32K）\n例如 BERT、T5"]
+        S1["相同文本需要更多词元"]
+        S2["序列更长"]
+        S3["嵌入矩阵更小"]
+        S4["更好地处理罕见词"]
     end
-    subgraph Large["Large Vocab (128K+)\ne.g., Llama 3, GPT-4o"]
-        L1["Fewer tokens per text"]
-        L2["Shorter sequences"]
-        L3["Larger embedding matrix"]
-        L4["Faster inference"]
+    subgraph Large["大词表（128K+）\n例如 Llama 3、GPT-4o"]
+        L1["相同文本需要更少词元"]
+        L2["序列更短"]
+        L3["嵌入矩阵更大"]
+        L4["推理更快"]
     end
 ```
 
-Pour un vocabulaire de 128K avec des embeds de 4 096 dimensions, la matrice d'embedding seule est de 128 000 x 4 096 = 524 millions de paramètres. Pour un vocabulaire de 32K, il est de 131 millions de paramètres. C'est une différence de paramètres de 400M par rapport au choix du tokenizer seul.
+Regardez le chiffre spécifique: 128K 词表配合 4,096 维嵌入, uniquement dans la matrice de嵌入就有128,000 x 4,096 = 5,24 milliards de paramètres。32K 词表则是1.31 milliards de paramètres。
 
-Mais les vocabulaires plus grands comprennent le texte plus agressivement. Le même paragraphe anglais qui prend 100 jetons avec un vocabulaire de 32K pourrait prendre 70 jetons avec un vocabulaire de 128K. Cela signifie 30% moins de passes avant pendant la génération. Pour un modèle qui répond à des millions de demandes, c'est une réduction directe du coût de calcul.
+Mais un plus grand nombre de mots est également plus complet. Pour les mêmes termes, l'utilisation de 32K 词表 nécessite 100 词元, l'utilisation de 128K 词表可能只需要70 个. Cela signifie que le nombre de fois de production avant de passer à l'avance est réduit de 30%.
 
-La tendance est claire: les tailles du vocabulaire augmentent. GPT-2 utilise 50 257. GPT-4 utilise environ 100 K. Llama 3 utilise 128 K. GPT-4o utilise 200 K.
+趋势很明确:词表正在变大──GPT-2 使用 50,257 个词元,GPT-4 约100K,Llama 3 为128K,GPT-4o 为200K──
 
-| Model | Vocab Size | Tokenizer Type | Avg Tokens per English Word |
+| 模型 | 词表大小 | 分词器类型 | 每个英文单词的平均词元数 |
 |-------|-----------|----------------|---------------------------|
 | BERT | 30,522 | WordPiece | ~1.4 |
-| GPT-2 | 50,257 | Byte-level BPE | ~1.3 |
+| GPT-2 | 50,257 | 字节级 BPE | ~1.3 |
 | Llama 2 | 32,000 | SentencePiece BPE | ~1.4 |
-| GPT-4 | ~100,256 | Byte-level BPE | ~1.2 |
-| Llama 3 | 128,256 | Byte-level BPE (tiktoken) | ~1.1 |
-| GPT-4o | 200,019 | Byte-level BPE | ~1.0 |
+| GPT-4 | ~100,256 | 字节级 BPE | ~1.2 |
+| Llama 3 | 128,256 | 字节级 BPE（tiktoken） | ~1.1 |
+| GPT-4o | 200,019 | 字节级 BPE | ~1.0 |
 
-### La taxe multilingue
+### 多语言税 (la taxe sur les nombreuses langues)
 
-Les tokenizers formés principalement en anglais sont brutaux envers les autres langues. Le texte coréen dans le tokenizer de GPT-2 a en moyenne 2-3 tokens par mot. Le chinois peut être pire. Cela signifie qu'un utilisateur coréen a effectivement une fenêtre de contexte qui est la moitié de la taille d'un utilisateur anglais - payant le même prix pour une densité d'information moindre.
+Le traitement de la langue dans le monde entier est très difficile. En moyenne, chaque mot nécessite 2 à 3 mots; en chinois, il peut être pire. Cela signifie que la moitié des utilisateurs de la langue dans le monde entier ne paient pas le même prix, mais obtiennent une densité d'information inférieure.
 
-C'est pourquoi Llama 3 a quadruplé son vocabulaire de 32 000 à 128 000 Tokens plus dédiés aux scripts non anglais signifie une compression plus équitable entre les langues.
+C'est la raison pour laquelle Llama 3 va augmenter le nombre de mots de 32K à 128K. Pour les lettres non anglophones, la répartition de plus de mots signifie que chaque langue peut obtenir un taux de contraction plus équitable.
 
 ```figure
 tokenizer-tradeoff
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Tokenizer au niveau des caractères
+### 步骤 1:字符级分词器(Étapes 1: Tokenizer au niveau des caractères)
 
-Un jeton au niveau des caractères cartographiera chaque caractère à son point de code Unicode. Pas besoin de formation. Pas de jetons inconnus.
+De base à base à base à base à base à base à base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base à base de base de base à base de base de base à base de base de base à base de base de base à base de base de base à base de base de base.
 
 ```python
 class CharTokenizer:
@@ -221,11 +221,11 @@ class CharTokenizer:
         return "".join(chr(t) for t in tokens)
 ```
 
-"bonjour" devient [104, 101, 108, 108, 111]. Chaque personnage est son propre jeton.
+"Hello" est transformé en [104, 101, 108, 108, 111].
 
-### Étape 2: Tokenizer BPE à partir de zéro
+### 步骤 2: de la réalisation BPE 分词器(Étapes 2: Tokenizer BPE de zéro)
 
-La vraie mise en œuvre. Nous nous entraînons sur les octets bruts (comme GPT-2), compter les paires, fusionner les plus fréquents, et enregistrer chaque fusion dans l'ordre.
+开始真正实现──我们像GPT-2一样在原始字节上训练,统计相邻对,合并出现最多的对,并按顺序记录每次合并──合并表就是分词器──
 
 ```python
 from collections import Counter
@@ -280,13 +280,13 @@ class BPETokenizer:
         return byte_sequence.decode("utf-8", errors="replace")
 ```
 
-La boucle d'entraînement est le noyau de BPE: compter les paires, fusionner le gagnant, répéter.`num_merges`Les résultats de la recherche ont été obtenus en fonction des résultats obtenus.
+Le cycle d'entraînement est au cœur du BPE: statistique de l'équivalent, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus haut nombre de participants, du plus bas nombre de participants.`num_merges`轮后,词表 de 256 个基础字节增长为 256 + num_merges 项。
 
-Le codage applique les fusions dans l'ordre exact dans lequel elles ont été apprises. Cela compte. Si la fusion 1 crée "th" et la fusion 5 crée "the", le codage doit d'abord appliquer la fusion 1 afin que "the" puisse se former à partir de "th" + "e" dans la fusion 5.
+Le code doit être strictement appliqué selon le processus d'apprentissage et de réalisation. C'est important: si la première fois que le code est réalisé, la cinquième fois que le code est réalisé, il faut d'abord le faire pour obtenir le "th" + "e".
 
-Le décodeur est l'inverse: recherchez chaque identifiant de jeton dans le vocabulaire, concateniez les octets, décodez en UTF-8.
+解码则相反: dans le langage de chaque mot, recherchez l'identifiant de chaque mot, et reprenez UTF-8 解码──
 
-### Étape 3: Encode et décodeur de la route
+### 步骤 3:编码与解码往返验证(Étapes 3: Encode et décode Voyage en rond)
 
 ```python
 corpus = (
@@ -317,9 +317,9 @@ for sentence in test_sentences:
     print(f"  Roundtrip: {'PASS' if decoded == sentence else 'FAIL'}")
 ```
 
-Le ratio de compression vous indique l'efficacité du tokenizer. Un ratio de 0,50 signifie que le tokenizer a comprimé le texte à la moitié du nombre de jetons que les octets bruts. Plus bas, c'est mieux. Sur le corps d'entraînement, le rapport sera bon. Sur le texte hors distribution comme "malheur" (qui ne figure pas dans le corpus), le rapport sera pire - le tokenizer revient à l'encodage au niveau des caractères pour les modèles invisibles.
+Le ratio de compression (compression ratio) reflète l'effet du langage. Le ratio est de 0,50, ce qui signifie que le nombre de mots est comprimé à la moitié du nombre de caractères originaux, plus faible que bon.
 
-### Étape 4: Comparer avec tiktoken
+### 步骤 4: Comparer avec tiktoken
 
 ```python
 import tiktoken
@@ -343,9 +343,9 @@ for text in texts:
     print(f"  tiktoken:  {len(tiktoken_tokens)} tokens -> {tiktoken_pieces}")
 ```
 
-TikTok utilise exactement le même algorithme mais entraîné sur des centaines de gigaoctets de texte avec 100 000 fusions. L'algorithme est identique. La différence est les données de formation et le nombre de fusions. Votre tokeniseur entraîné sur un paragraphe avec 40 fusions ne peut pas rivaliser avec les 100K de tiktoken fusion sur un corpus massif. Mais le mécanisme est le même.
+tiktoken utilise le même algorithme, mais le texte de formation a 100 Go, et a exécuté 100 000 fois la même combinaison.
 
-### Étape 5: Analyse du vocabulaire
+### 步骤 5: Analyse de la parole
 
 ```python
 def analyze_vocabulary(tokenizer, test_texts):
@@ -375,11 +375,11 @@ def analyze_vocabulary(tokenizer, test_texts):
     print(f"\nUnused tokens: {len(unused)} out of {len(tokenizer.vocab)}")
 ```
 
-Cela révèle la distribution Zipf dans votre vocabulaire. Quelques jetons dominent (espaces, "le", "e"). La plupart des jetons sont rarement utilisés. Les jetons de production optimisent cette distribution - les modèles communs obtiennent des identifiants de jetons courts, les modèles rares obtiennent des représentations plus longues.
+Ceci révélera la distribution de la plupart des mots dans la liste des mots. La distribution de la plupart des mots est très rare.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Votre BPE fonctionne, voyez à quoi ressemblent les outils de production.
+Depuis la réalisation de zéro BPE  déjà en mesure de travailler.
 
 ### Tickets (OpenAI)
 
@@ -395,7 +395,7 @@ print(f"Pieces: {[enc.decode([t]) for t in tokens]}")
 print(f"Roundtrip: {enc.decode(tokens)}")
 ```
 
-tiktoken est écrit en Rust avec des liaisons Python. Il encode des millions de jetons par seconde. Le même algorithme BPE, une mise en œuvre de force industrielle.
+Tiktoken utilisant Rust 编写,并提供Python 绑定, par seconde peut être codifié plusieurs millions de mots.
 
 ### Les symboles de visage
 
@@ -416,9 +416,9 @@ print(f"Tokens: {output.tokens}")
 print(f"IDs: {output.ids}")
 ```
 
-La bibliothèque de jetons Hugging Face est également Rust sous le capot. Elle entraîne BPE sur des corpora à l'échelle de gigabyte en quelques secondes. C'est ce que vous utilisez pour entraîner votre propre modèle.
+Embracer face Tokenizers 库底层 également utiliser Rust, vous pouvez terminer en quelques secondes de BPE entraînement de GB 级语料.
 
-### Chargement du jeton de Llama
+### 加载 Llama 的分词器(Carré le Tokenizer de Llama)
 
 ```python
 from transformers import AutoTokenizer
@@ -437,42 +437,42 @@ for text in multilingual:
     print(f"'{text}' -> {len(ids)} tokens")
 ```
 
-Le vocabulaire 128K de Llama 3 comprime le texte non anglais nettement mieux que le vocabulaire 50K de GPT-2. Vous pouvez vérifier cela vous-même - encoder la même phrase dans plusieurs langues et compter les jetons.
+La compression de 128K de l'expression Llama 3 est nettement supérieure à celle de 50K de GPT-2.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-tokenizer-analyzer.md`-- une requête réutilisable qui analyse l'efficacité de la jetonisation pour toute combinaison de texte et de modèle.
+本课产 出 `outputs/prompt-tokenizer-analyzer.md`Une simple méthode de calcul est utilisée pour analyser l'efficacité des mots de chaque texte et de chaque ensemble de modèles.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Modifiez le tokenizer BPE pour imprimer le vocabulaire à chaque étape de fusion. Observez comment "t" + "h" devient "th", puis "th" + "e" devient "the". Suivez comment les mots anglais communs se rassemblent pièce par pièce.
+1. 修改 BPE 分词器,在每个合并步骤打印词表──观察 "t" + "h" 如何变成 "th",再由 "th" + "e" 变成 "the"──追踪常见英文单词如何逐片组装起来──
 
-2. Ajouter des jetons spéciaux (`<pad>`- Je suis là .`<eos>`- Je suis là .`<unk>`) au tokenizer BPE. attribuer les identifiants 0, 1, 2 et déplacer tous les autres tokens en conséquence.
+2. 给 BPE 分词器加入特殊词元(Token spéciaux)`<pad>`- Je suis là.`<eos>`- Je suis là.`<unk>`, distribuer ID 0、1、2,并相应移动其他词元的 ID──实现预分词步骤,在运行 BPE 前按空白字符拆分──
 
-3. Appliquez le critère de fusion WordPiece (ratio de probabilité au lieu de fréquence). Exercez à la fois BPE et WordPiece sur le même corpus avec le même nombre de fusions. Comparer les vocabulaires résultants - lequel produit des sous-words plus significatifs linguistiquement?
+3. 实现 WordPiece 合并准则,以似然比(probabilité ratio)取代频次──在同一语料上,以相同合并次数训练 BPE 和 WordPiece──比较所得词表:
 
-4. Construisez un benchmark d'efficacité du tokenizer multilingue. Prenez 10 phrases en anglais, espagnol, chinois, coréen et arabe. Tokenize chacune avec un tiktoken (cl100k_base) et mesurez les tokens moyens par caractère. Quantifiez la "taxe multilingue" pour chaque langue.
+4. Pour le langage anglais, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le langage chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, le chinois, et le chinois, et le chinois, et le chinois, et le chinois, et le chinois, et le
 
-5. Prenez votre jeton BPE sur un corpus plus grand (téléchargez un article de Wikipédia). Ajoutez le nombre de fusions pour obtenir un ratio de compression de 10% de tiktoken sur le même texte. Cela vous oblige à comprendre la relation entre la taille du corpus, le nombre de fusions et la qualité de compression.
+5. Utilisez un plus grand langage pour apprendre à utiliser des BPE, par exemple, pour télécharger un article de Wikipedia.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Token | "A word" | A unit in the model's vocabulary -- could be a character, subword, word, or multi-word chunk |
-| BPE | "Some compression thing" | Byte Pair Encoding -- iteratively merge the most frequent adjacent pair of tokens until the target vocabulary size is reached |
-| WordPiece | "BERT's tokenizer" | Like BPE but merges maximize the likelihood ratio count(AB)/(count(A)*count(B)) instead of raw frequency |
-| SentencePiece | "A tokenizer library" | A language-agnostic tokenizer that operates on raw Unicode without pre-tokenization, supporting BPE and Unigram algorithms |
-| Vocabulary size | "How many words it knows" | The total number of unique tokens: GPT-2 has 50,257, BERT has 30,522, Llama 3 has 128,256 |
-| Fertility | "Not a tokenizer term" | Average number of tokens per word -- measures tokenizer efficiency across languages (1.0 is perfect, 3.0 means the model works three times harder) |
-| Byte-level BPE | "GPT's tokenizer" | BPE operating on raw bytes (0-255) instead of Unicode characters, guaranteeing no unknown tokens for any input |
-| Merge table | "The tokenizer file" | Ordered list of pair merges learned during training -- this IS the tokenizer, and order matters |
-| Pre-tokenization | "Splitting on spaces" | Rules applied before subword tokenization: whitespace splitting, digit separation, punctuation handling |
-| Compression ratio | "How efficient the tokenizer is" | Tokens produced divided by input bytes -- lower means better compression and faster inference |
+| 词元（Token） | “一个单词” | 模型词表中的单位，可以是字符、子词、单词或多词片段 |
+| 字节对编码（Byte Pair Encoding，BPE） | “某种压缩技术” | 迭代合并出现最频繁的相邻词元对，直到达到目标词表大小 |
+| WordPiece | “BERT 的分词器” | 类似 BPE，但合并时最大化似然比 count(AB)/(count(A)*count(B))，而不是原始频次 |
+| SentencePiece | “一个分词器库” | 独立于语言的分词器，直接处理原始 Unicode，不做预分词，支持 BPE 和 Unigram 算法 |
+| 词表大小（Vocabulary size） | “它认识多少词” | 不同词元的总数：GPT-2 有 50,257 个，BERT 有 30,522 个，Llama 3 有 128,256 个 |
+| 词元繁殖率（Fertility） | “这不是分词术语吧” | 每个词的平均词元数，用于衡量跨语言分词效率；1.0 为理想值，3.0 表示模型需要付出三倍工作量 |
+| 字节级 BPE（Byte-level BPE） | “GPT 的分词器” | 在原始字节（0-255）而非 Unicode 字符上运行的 BPE，保证任何输入都不会出现未知词元 |
+| 合并表（Merge table） | “分词器文件” | 训练学到的词元对合并操作的有序列表，它本身就是分词器，且顺序很重要 |
+| 预分词（Pre-tokenization） | “按空格拆分” | 子词分词前应用的规则，包括空白拆分、数字分离、标点处理 |
+| 压缩比（Compression ratio） | “分词器有多高效” | 生成词元数除以输入字节数；越低表示压缩越好、推理越快 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Sennrich et al., 2016 -- "Neural Machine Translation of Rare Words with Subword Units"](https://arxiv.org/abs/1508.07909)-- le document qui a introduit le BPE pour la PNL, transformant un algorithme de compression de 1994 en la base de la tokenization moderne
-- [Kudo & Richardson, 2018 -- "SentencePiece: A simple and language independent subword tokenizer"](https://arxiv.org/abs/1808.06226)-- la symbolisation linguistique-agnostique qui a rendu les modèles multilingues pratiques
-- [OpenAI tiktoken repository](https://github.com/openai/tiktoken)-- mise en œuvre de la production BPE dans Rust avec liaisons Python, utilisée par GPT-3.5/4/4o
-- [Hugging Face Tokenizers documentation](https://huggingface.co/docs/tokenizers)-- formation en jeton de qualité de production avec performances Rust
+- [Sennrich 等，2016：《利用子词单元进行罕见词的神经机器翻译》](https://arxiv.org/abs/1508.07909)-- Pour introduire le BPE dans le traitement des langues naturelles (NLP), le complément de 1994 est devenu la base de la modernisation des mots
+- [Kudo 与 Richardson，2018：《SentencePiece：简单且独立于语言的子词分词器》](https://arxiv.org/abs/1808.06226)-- 让多语言模型走向实用语言无关分词方法
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken)-- Rust 编写、提供 Python 绑定的生产级 BPE 实现, pour GPT-3.5/4/4o Utilisation
+- [Hugging Face Tokenizers 文档](https://huggingface.co/docs/tokenizers)-- 具備 腐性能的生产级分词器训练工具

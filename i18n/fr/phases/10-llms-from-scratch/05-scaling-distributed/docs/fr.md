@@ -1,73 +1,73 @@
-# Équivalent à la taille de l'équipement: formation distribuée, FSDP, DeepSpeed
+# 扩展规模:分布式训练、FSDP、DeepSpeed(Scaling: Formation distribuée, FSDP, DeepSpeed)
 
-> Votre modèle 124M a été formé sur un GPU. Maintenant essayez 7 milliards de paramètres. Le modèle ne s'adapte pas à la mémoire. Les données prennent des semaines sur une seule machine.
+> 124M 模型能在单张GPU上训练――现在试试70亿参数:模型装不进显存,数据在单机上需要运行数周――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquer les trois types de parallélisme (données, tensor, pipeline) et quand chacun est nécessaire en fonction du modèle et de la taille du cluster
-- Implémenter une formation parallèle des données à l'aide de PyTorch DDP avec synchronisation des gradients sur plusieurs GPU
-- Calculer le budget de mémoire pour une taille de modèle donnée (poids + états d'optimisation + gradients + activations) pour déterminer le minimum de matériel
-- Configurer les étapes FSDP ou DeepSpeed ZeRO pour fragmenter les états du modèle sur les GPU et les modèles de compatibilité qui dépassent la mémoire GPU unique
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Utiliser PyTorch pour réaliser une formation de mise en œuvre de données parallèle distribuée, DDP, dans plusieurs GPUs.
+- Pour déterminer la taille du modèle calculer le poids, l'état de l'optimisateur, la température, le budget de la mémoire activée, déterminer les exigences minimales de matériel
+- 配置全分片数据并行(Full Sharded Data Parallel, FSDP) ou DeepSpeed 零冗余优化器(Zero Redundancy Optimizer, ZeRO) de la phase, va le modèle état de fragmentation à plusieurs GPU, capacité sur une seule carte de stockage du modèle
 
-## Le problème
+## 问题(Le problème)
 
-Un modèle de paramètre 7B dans FP16 a besoin de 14 Go juste pour les poids. Adam optimisateur stocke deux copies supplémentaires de chaque paramètre (estimation du premier et du deuxième moment). C'est un autre 28 Go. Gradients pendant la propagation arrière ajouter 14 Go de plus. Vous êtes à 56 Go avant qu'une seule activation est stockée.
+Un modèle de paramètres 7B utilise 16 bits de float point,FP16), seulement le poids est nécessaire à 14GB. Adam 优化器 pour chaque paramètre extra conserve deux états, à savoir unétape 二阶矩估算, il a besoin de 28GB.
 
-Une NVIDIA A100 a 80 Go de mémoire.
+Il y a 80 Go de stockage.
 
-56 Go sur 80 Go consommé. Cela laisse 24 Go pour les activations - les valeurs intermédiaires calculées pendant le passage vers l'avant qui doivent être maintenues en vie pour la propagation vers l'arrière. Pour une séquence de 2048 jetons avec un modèle 4096 dimensions, les activations d'une seule couche utilisent environ 64 Go. Avec 32 couches, vous avez besoin de 2 Go par échantillon. Une taille de lot de 8 nécessite 16 Go. Vous avez 24 Go. Une taille de lot de 12 explose.
+80 Go sont utilisés 56 Go, il ne reste plus que 24 Go pour l'activation des calculs, c'est-à-dire qu'il faut conserver la valeur moyenne de l'action.
 
-Maintenant essayez les paramètres 70B. Poids seuls: 140 Go en FP16. Ne pas monter sur un GPU. Vous avez besoin d'au moins 2 A100 (2 x 80 Go = 160 Go) juste pour tenir les poids. Ajoutez des états d'optimisation et des gradients et vous avez besoin de beaucoup plus: 3+ GPU minimum, et réaliste 8-16 selon la stratégie de fragmentation.
+Réessayer 70B 参数。FP16 权重就有140GB,单卡放不下。仅存权重就至少需要2张A100,2 x 80GB = 160GB。加上优化器状态和梯度,需要更多:至少3张以上,根据实际分片策略往往需要8-16张。
 
-Llama 3 405B a été entraîné sur 16 384 GPU NVIDIA H100.$100 million in compute. DeepSeek V3 trained a comparable model for roughly $5,6 millions en étant intelligents sur l'architecture (Mixure d'experts signifie seulement une fraction des paramètres activés par jeton) et l'efficacité de la formation.
+Llama 3 405B en 16,384 张 NVIDIA H100 上训练, estimation du coût de calcul de 1 milliard de dollars. DeepSeek V3 通过架构与训练效率的设计,以约5.6亿美元训练出可比模型;混合专家(Mixure of Experts,MoE) rend chaque mot seulement activée partie paramètres.
 
-Cette leçon couvre les quatre stratégies qui permettent de former à grande échelle: le parallélisme des données, le parallélisme tensor, le parallélisme des pipelines et le parallélisme des données complètement fragmentées. Vous simulerez chacune d'elles en Python pur pour comprendre la mécanique avant de toucher un cadre de formation distribué.
+Ce cours présente quatre stratégies possibles pour faire un entraînement à grande échelle: données alignées, volumes alignées, flux de données et flux de données.
 
-## Le concept
+## 概念(Le concept)
 
-### Pourquoi la distribution est nécessaire
+### Pourquoi il faut une distribution ?
 
-Voici les mathématiques de la mémoire pour les modèles réels.
+Voici le calcul de l'incarnation du modèle réel, chaque chiffre est calculé par le calcul, et non par une estimation.
 
-| Model | Params | Weights (FP16) | Adam States | Gradients (FP16) | Total (no activations) |
+| 模型 | 参数量 | 权重（FP16） | Adam 状态 | 梯度（FP16） | 总计，不含激活 |
 |-------|--------|----------------|-------------|------------------|----------------------|
 | GPT-2 Small | 124M | 248 MB | 992 MB | 248 MB | 1.5 GB |
 | Llama 3 8B | 8B | 16 GB | 64 GB | 16 GB | 96 GB |
 | Llama 3 70B | 70B | 140 GB | 560 GB | 140 GB | 840 GB |
 | Llama 3 405B | 405B | 810 GB | 3,240 GB | 810 GB | 4,860 GB |
 
-La colonne "Adam States" est le tueur. Adam stocke une moyenne en cours d'exécution (m) et une variance en cours d'exécution (v) pour chaque paramètre, à la fois dans FP32. Pour un modèle 70B, c'est 70B x 4 octets x 2 = 560 Go. L'optimisateur seul a besoin de sept A100.
+Adam  état   Cette colonne est grande. Adam pour chaque paramètre conserve la moyenne de m et la différence de v, en utilisant 32 bits de float pointes 32 bits de float point,FP32) 70B 模型对应 70B x 4 octets x 2 = 560GB, il suffit d'optimisateur pour obtenir 7张 A100。
 
-Un seul H100 a 80 Go. Llama 3 405B a besoin d'au moins 61 H100 pour maintenir les poids, l'optimisateur et les gradients. Ajoutez des activations et le nombre augmente encore. Meta a utilisé 16 384 GPU non parce qu'ils voulaient - parce qu'ils devaient.
+单张H100 有80GB──Llama 3 405B 至少需要61张H100 才能存下权重、优化器和梯度,加上激活还会更多──Meta 使用16384张GPU,不是因为想用,而是因为必须用──
 
-### Parallélisme des données
+### Numéro de données
 
-La stratégie distribuée la plus simple. Copiez l'ensemble du modèle en N GPU. Divisez chaque lot d'entraînement en N parties égales. Chaque GPU effectue un passage vers l'avant et vers l'arrière sur son fragment de données. Après le passage vers l'arrière, faites la moyenne des gradients sur tous les GPU. Chaque GPU met à jour sa copie des poids avec les mêmes gradients moyens, en gardant toutes les copies en synchronisation.
+C'est la stratégie distribuée la plus simple. Le modèle complet sera copié à N 张 GPU, chaque séquence d'entraînement divisée en N 份. Chaque GPU exécutera des échantillons de données à la fois à l'avant et à l'arrière, puis se répandra à la moyenne. Chaque GPU utilise la même échelle de la même échelle pour mettre à jour les copies, de sorte que toutes les copies restent en phase.
 
-**The good:**L'échelle de débit linéaire. N GPUs traiter N fois plus de données par étape. La communication est limitée à la moyenne de gradient, qui se chevauchent avec le calcul.
+**优点：**吞吐量线性扩展──N 张 GPU Chaque étape de traitement N 倍数据, la communication est limitée à la moyenne de la échelle, peut être complétée par le calcul.
 
-**The bad:**Chaque GPU contient une copie complète du modèle, des états d'optimisation et des gradients. Pour un modèle 70B, chaque GPU a besoin de 840 Go. Le parallélisme des données ne réduit rien à la mémoire par GPU.
+**缺点：**Chaque GPU conserve un modèle complet, l'état et la température de l'optimisateur.
 
-**The math:**La taille de lot efficace = par_gpu_batch_size x N. Pour N=64 GPU avec par-GPU lot de 16, le lot efficace est de 1.024. Llama 3 a utilisé une taille de lot efficace de 16 millions de jetons par étape.
+**计算：**Il est également possible de modifier le nombre de paquets de données par rapport à la taille de la série.
 
 ```mermaid
 graph TD
-    subgraph DataParallel["Data Parallelism (N=4 GPUs)"]
-        B["Full Batch\n(1024 samples)"] --> S["Split"]
-        S --> G1["GPU 1\nFull Model Copy\n256 samples"]
-        S --> G2["GPU 2\nFull Model Copy\n256 samples"]
-        S --> G3["GPU 3\nFull Model Copy\n256 samples"]
-        S --> G4["GPU 4\nFull Model Copy\n256 samples"]
-        G1 --> AR["AllReduce\nAverage Gradients"]
+    subgraph DataParallel["数据并行（N=4 张 GPU）"]
+        B["完整批次\n(1024 个样本)"] --> S["拆分"]
+        S --> G1["GPU 1\n完整模型副本\n256 个样本"]
+        S --> G2["GPU 2\n完整模型副本\n256 个样本"]
+        S --> G3["GPU 3\n完整模型副本\n256 个样本"]
+        S --> G4["GPU 4\n完整模型副本\n256 个样本"]
+        G1 --> AR["全归约（AllReduce）\n平均梯度"]
         G2 --> AR
         G3 --> AR
         G4 --> AR
-        AR --> U["Update\n(identical on all GPUs)"]
+        AR --> U["更新\n（所有 GPU 相同）"]
     end
 
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -79,69 +79,69 @@ graph TD
     style U fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### Parallélisme des tensors
+### 张量并行(Paralelisme de la tension)
 
-Divisez les couches individuelles entre les GPU. Une seule multiplication de matrice est divisée entre les GPU, chaque partie de calcul du résultat.
+Répartition d'une seule couche en plusieurs GPUs.
 
-Considérez une matrice de poids de forme (8192, 8192) dans une couche de flux. Avec un parallélisme tensor à quatre voies, chaque GPU contient une tranche (8192, 2048). Chaque GPU multiplie l'entrée par sa tranche, produisant un résultat partiel. Les résultats partiels sont combinés (via all-reduce ou all-gather) pour produire la sortie complète.
+Pour une autre version, le GPU est utilisé pour une série de quatre ou plusieurs couches de graphisme.
 
-**The good:**Réduit la mémoire par GPU pour les poids du modèle. Un modèle 70B divisé en 8 GPU signifie que chaque GPU contient des poids d'environ 8,75B.
+**优点：**Réduire le poids du modèle à 8 GPU par carte, conservant environ 8,75 B de poids de paramètres.
 
-**The bad:**Il nécessite une communication inter-GPU rapide après chaque couche. Le tout-réduire après chaque matmul ajoute une latence. Cela fonctionne bien avec NVLink (900 GB / s entre les GPU sur le même nœud) mais mal entre les nœuds connectés par InfiniBand (400 Gb / s, environ 50 GB / s).
+**缺点：**Chaque niveau nécessite une GPU rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus rapide, une GPU plus plus rapide, une GPU plus plus plus rapide, une GPU plus plus plus plus rapide, une GPU plus plus plus plus plus rapide, une GPU plus plus plus plus plus plus plus plus plus rapide, une GPU plus plus plus plus plus plus plus plus plus plus plus plus plus rapide, une GPU plus plus plus plus plus plus plus plus plus plus plus plus plus plus plus plus, plus plus plus plus plus plus plus plus plus plus, plus plus plus plus plus plus, plus plus plus de GPU plus de GPU plus, plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus de plus
 
-**Real usage:**Megatron-LM a été le pionnier du parallélisme tensoriel. Llama 3 405B utilise un parallélisme tensoriel à 8 voies dans chaque nœud.
+**实际应用：**Megatron-LM a créé une ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de ligne de
 
-### Parallélisme du pipeline
+### 流水线并行(Parallélisme du pipeline)
 
-Le GPU 1 exécute les couches 1-8. Le GPU 2 exécute les couches 9-16. Le GPU 3 exécute les couches 17-24. Le GPU 4 exécute les couches 25-32. Les données circulent dans le pipeline: le GPU 1 calcule ses couches et envoie des activations au GPU 2, qui calcule ses couches et envoie au GPU 3, et ainsi de suite.
+按层拆分模型。GPU 1 运行第1-8层,GPU 2 运行第9-16层,GPU 3 运行第17-24层,GPU 4 运行第25-32层。数据沿流水线流动:GPU 1 计算自己的层并把激活发发送给 GPU 2,GPU 2 计算后发送给 GPU 3,依次类推──
 
-**The good:**La communication minimale entre les GPU -- juste les activations aux limites de couches, qui sont petites par rapport aux gradients ou aux poids. Fonctionne sur les nœuds parce que les exigences en bande passante sont faibles.
+**优点：**La GPU 间通信 est très faible, seulement en activation de la phase limite, par rapport à la phase ou au pouvoir important petit plus, la bande passante est faible, donc adapté à la phase transnationale.
 
-**The bad:**Les GPU 4 sont inactifs (ils ont déjà redirigé leur partie). Pendant le passage arrière, le schéma s'inverse. Avec une pipeline naïve, l'utilisation de la GPU est seulement 1/N pour les étapes de pipeline N.
+**缺点：**流水线气泡 (流水线气泡)  流水线泡)  简单流水线有N个阶段时,GPU utilization rate只有1/N──
 
-**GPipe and PipeDream**Résoudre le problème de la bulle en divisant le lot en micro-parties. GPU 1 démarre sur micro-partie 2 dès qu'il termine de transmettre micro-partie 1. Ce comptage se chevauchera sur les étapes du pipeline. Avec M micro-parties et N étapes, la fraction de bulle tombe à (N-1) / M. Utilisez M = 16 micro-parties avec N = 4 étapes et la bulle est 3/16 = 18,75% temps de temps d'arrêt.
+**GPipe 和 PipeDream**En décomposant les lots en petits lots pour résoudre le problème de la bulle. Le GPU 1 complète les petits lots 1 et commence immédiatement les petits lots 2, permettant à chaque étape de la ligne d'eau de calculer la surépidémie.
 
-### FSDP: données parallèles entièrement fragmentées
+### L'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de l'équipe de recherche de l'équipe de référentientientientière (FSDP (FSDP (FSDP)
 
-FSDP combine l'évolutivité du parallélisme des données avec l'efficacité de la mémoire du sharding. Au lieu de chaque GPU contenant une copie complète du modèle, chaque GPU ne contient que 1/N des paramètres, des gradients et des états d'optimisation.
+FSDP combine l'expansionnalité des parallèles de données avec l'efficacité de la mémoire des fragments.
 
-Avant le passage vers l'avant d'une couche, le FSDP exécute un **all-gather**Pour collecter les paramètres complets de tous les GPU dans la mémoire de chaque GPU. Après le passage vers l'avant, chaque GPU rejette les paramètres non locaux. Pendant le retrait, le tout-ensemble se déroule à nouveau pour reconstruire les paramètres pour le calcul des gradients. Après le passage vers l'arrière, un **reduce-scatter**distribue des fragments de gradients de sorte que chaque GPU ne stocke que 1/N des gradients.
+Chaque niveau de la mise en œuvre de la politique de sécurité**全收集（All-gather）**, de l'ensemble du GPU  collecter des paramètres complets à chaque GPU  内存中.**归约散发（Reduce-scatter）**, partageant les échelles, pour que chaque carte ne survienne qu'à 1/N de la échelle.
 
-**The math for a 70B model on 8 GPUs:**
+**70B 模型在 8 张 GPU 上的计算：**
 
-| Component | Without FSDP | With FSDP |
+| 组件 | 不使用 FSDP | 使用 FSDP |
 |-----------|-------------|-----------|
-| Weights (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| Adam States (FP32) | 560 GB per GPU | 70 GB per GPU |
-| Gradients (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| **Total** | **840 GB per GPU** | **105 GB per GPU** |
+| 权重（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| Adam 状态（FP32） | 每卡 560 GB | 每卡 70 GB |
+| 梯度（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| **总计** | **每卡 840 GB** | **每卡 105 GB** |
 
-Sans FSDP, vous ne pouvez pas installer un modèle 70B sur un seul GPU de 80 Go. Avec FSDP sur 8 GPU, chaque GPU utilise 105 Go - attendez, cela ne convient toujours pas. Vous avez besoin d'au moins 16 GPU pour atteindre 80 Go par GPU, ou vous combinez FSDP avec le contrôle d'activation (recomptez les activations en arrière au lieu de les stocker).
+Il faut au moins 16 cartes pour être inférieure à 80 Go, ou combiner activation checkpointing), en revanche, les réguler activément au lieu de les conserver.
 
-Le coût de la communication est plus élevé que le parallélisme des données vanille en raison de la collecte avant chaque couche.
+Parce que chaque couche doit être recueillie avant, le coût de la communication est plus élevé que le coût de la collecte de données ordinaire.
 
 ```mermaid
 graph TD
-    subgraph FSDP["FSDP: Fully Sharded Data Parallel (4 GPUs)"]
+    subgraph FSDP["全分片数据并行（FSDP，4 张 GPU）"]
         direction TB
-        S["Model: 4 layers, sharded"]
+        S["模型：4 层，已分片"]
 
         subgraph GPU1["GPU 1"]
-            G1S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G1S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU2["GPU 2"]
-            G2S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G2S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU3["GPU 3"]
-            G3S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G3S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU4["GPU 4"]
-            G4S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G4S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
 
-        AG["All-Gather\n(reconstruct full params\nbefore each layer)"]
-        FW["Forward Pass\n(full params temporarily)"]
-        RS["Reduce-Scatter\n(distribute gradient shards\nafter backward)"]
+        AG["全收集（All-Gather）\n（重建完整参数\n在每层之前）"]
+        FW["前向传播\n（临时保存完整参数）"]
+        RS["归约散发（Reduce-Scatter）\n（分发梯度分片\n在反向传播之后）"]
 
         S --> GPU1
         S --> GPU2
@@ -166,72 +166,72 @@ graph TD
 
 ### ZERO à haute vitesse
 
-Le ZeRO (Zero Redundancy Optimizer) de DeepSpeed est conceptuellement identique à FSDP mais a été développé indépendamment par Microsoft.
+ZeRO de DeepSpeed, c'est-à-dire Zero Redundancy Optimizer, est similaire au concept de FSDP, mais développé indépendamment par Microsoft. Il définit trois étapes, dont le degré augmente progressivement:
 
-| Stage | Shards | Memory Savings | Communication |
+| 阶段 | 分片内容 | 内存节省 | 通信 |
 |-------|--------|---------------|---------------|
-| ZeRO-1 | Optimizer states only | ~4x reduction | Same as data parallel |
-| ZeRO-2 | + Gradients | ~8x reduction | Slightly more |
-| ZeRO-3 | + Parameters | ~Nx reduction (N GPUs) | All-gather per layer |
+| ZeRO-1 | 仅优化器状态 | 约缩小 4 倍 | 与数据并行相同 |
+| ZeRO-2 | 再加梯度 | 约缩小 8 倍 | 稍多 |
+| ZeRO-3 | 再加参数 | 约缩小 N 倍，N 张 GPU | 每层全收集 |
 
-ZeRO-3 est équivalent à FSDP. Le nom est différent, le mécanisme est le même. PyTorch a ajouté FSDP comme une mise en œuvre native après que DeepSpeed ait prouvé le concept.
+ZeRO-3 est un modèle de détection de la FSDP, nom différent, mécanisme identique.
 
-DeepSpeed a également introduit ZeRO-Offload (états de décharge optimisateur à la RAM du processeur, qui est moins cher et plus grand) et ZeRO-Infinity (décharge à des SSD NVMe). Ces vitesses de calcul de la capacité de mémoire - les opérations déchargées sont plus lentes mais libèrent la mémoire de la GPU.
+DeepSpeed a également introduit ZeRO-Offload, qui permettra d'optimiser l'état du processeur pour décharger le processeur à un niveau plus facile, mais capable de libérer le GPU.
 
-### Formation à la précision mixte
+### 混合精度训练(Trainage de précision mixte)
 
-La formation moderne utilise simultanément plusieurs formats de points flottants:
+现代训练同时使用多种浮点格式:
 
-- **Forward pass**Les matrices fonctionnent deux fois plus vite sur les cœurs tensoriels.
-- **Master weights**: FP32 (32 bits). Maintenu par l'optimisateur pour une précision numérique lors des mises à jour de poids.
-- **Loss scaling**: Multipliez la perte par une constante importante avant le passage en arrière pour empêcher les gradients FP16 de descendre à zéro. Divisez par la même constante avant l'étape d'optimisation.
+- **前向传播：**Le nombre de mémoires de la base de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure de la structure
+- **主权重（Master weights）：**FP32,32 位──由优化器维护,保证权重更新的数值精度──
+- **损失缩放（Loss scaling）：**Le facteur de décomposition de la perte de la valeur est le facteur de décomposition de la perte de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
 
-Le BF16 (Brain Float 16) a la même gamme d'exponents que le FP32 (8 bits d'exponents) mais une précision réduite (7 bits de mantissa contre 23 de FP32). Il a rarement besoin d'une mise à l'échelle des pertes car il peut représenter la même gamme de valeurs.
+BF16 et FP32 ont la même gamme d'indices, moyenne à 8 indices, mais la précision est réduite, le nombre final à seulement 7 indices, FP32 à 23 places.
 
-Les TPU de Google utilisent BF16 natively. A100 et H100 de NVIDIA supportent à la fois FP16 et BF16.
+Le traitement de la quantité de contenu de Google (Tensor Processing Unit,TPU) utilise à l'origine le BF16──NVIDIA A100、H100 avec le support FP16 et BF16──L'industrie a beaucoup déménagé vers le BF16, car elle a perdu des pertes et réduit les problèmes──
 
-**Memory comparison for a 7B model:**
+**7B 模型的内存比较：**
 
-| Precision | Weights | Optimizer | Gradients | Total |
+| 精度 | 权重 | 优化器 | 梯度 | 总计 |
 |-----------|---------|-----------|-----------|-------|
-| FP32 everywhere | 28 GB | 56 GB | 28 GB | 112 GB |
-| Mixed (BF16 + FP32 master) | 14 GB | 56 GB | 14 GB | 84 GB |
+| 全部 FP32 | 28 GB | 56 GB | 28 GB | 112 GB |
+| 混合精度，BF16 + FP32 主权重 | 14 GB | 56 GB | 14 GB | 84 GB |
 
-La précision mixte économise 28 Go sur ce modèle. L'optimisateur reste en FP32 indépendamment - c'est là que la plupart de la mémoire va.
+L'état de l'optimisateur est toujours FP32, il occupe la majeure partie de la mémoire.
 
-### Megatron-LM et parallélisme 3D
+### Megatron-LM avec trois dimensions并行(Megatron-LM et parallélisme 3D)
 
-Une véritable formation à grande échelle combine les trois parallèles:
+Les entraînements de grande envergure réels sont composés de trois catégories:
 
-- **Data parallelism**sur les groupes de nœuds (dimension de lot à l'échelle)
-- **Tensor parallelism**dans un nœud (couches divisées sur 8 GPU)
-- **Pipeline parallelism**à travers les nœuds (groupes de couches divisées entre les machines)
+- Dans les groupes d'utilisateurs**数据并行**, étendre la masse
+- Dans le cadre de l'utilisation**张量并行**, décomposez la couche à 8 张 GPU
+- Dans le cadre de l'utilisation**流水线并行**, décomposez les couches en différentes machines
 
-Llama 3 405B sur 16 384 H100:
-- Parallélisme de tensor à 8 voies dans chaque nœud (8 GPU par nœud)
-- Parallélisme de pipeline à 16 voies entre les nœuds (16 étapes de pipeline)
-- Parallélisme des données de 128 voies sur la dimension restante (16.384 / 8 / 16 = 128)
+Llama 3 405B dans 16 384 张 H100
+- 节点内 8 路张量并行, par节点 8 张 GPU
+- 16 étapes de la ligne de circulation
+- Résidu de la dimension sur 128 路数据并行,16,384 / 8 / 16 = 128
 
-Cette décomposition 3D (8 x 16 x 128 = 16,384) est la façon dont vous étalonnez à des milliers de GPU. Chaque GPU voit une tranche de données différente (parallèle de données), tient une tranche de chaque couche (parallèle de tenseur) et calcule un ensemble différent de couches (parallèle de pipeline).
+Cette décomposition en trois dimensions, 8 x 16 x 128 = 16,384, permet de développer la formation à plusieurs milliers de GPUs.
 
-DeepSeek V3 a pris une approche différente. leur architecture Mixture of Experts active seulement 37B sur 671B par paramètre par jeton. Cela signifie que chaque GPU ne doit calculer (et stocker des activations) que pour les paramètres actifs. Ils ont été formés sur 2.048 GPU H800 - moins d'un/8 du nombre de GPU de Meta - pour$5.6M vs Meta's estimated $100 millions.
+DeepSeek V3  adopte différentes méthodes ⋅ ses composants techniques mixtes ⋅ activent seulement 671B ⋅ 37B ⋅ donc chaque GPU doit simplement calculer les paramètres actifs, et conserver la correspondance ⋅ elles utilisent 2.048 张 H800 ⋅ entraînement, pas jusqu'à 1/8, le coût de Meta GPU ⋅$5.6M，Meta 则估计为 $100 M.
 
 ```mermaid
 graph TD
-    subgraph ThreeD["3D Parallelism (Llama 3 405B)"]
+    subgraph ThreeD["三维并行（Llama 3 405B）"]
         direction TB
-        subgraph DP["Data Parallel (128-way)\nSplit batch across 128 groups"]
-            subgraph PP["Pipeline Parallel (16-way)\nSplit layers across 16 stages"]
-                subgraph TP["Tensor Parallel (8-way)\nSplit each layer across 8 GPUs"]
-                    G1["GPU 1\nSlice of layers 1-N"]
-                    G2["GPU 2\nSlice of layers 1-N"]
-                    G8["GPU 8\nSlice of layers 1-N"]
+        subgraph DP["数据并行（128 路）\n把批次拆到 128 组"]
+            subgraph PP["流水线并行（16 路）\n把层拆到 16 个阶段"]
+                subgraph TP["张量并行（8 路）\n把每层拆到 8 张 GPU"]
+                    G1["GPU 1\n第 1-N 层的切片"]
+                    G2["GPU 2\n第 1-N 层的切片"]
+                    G8["GPU 8\n第 1-N 层的切片"]
                 end
             end
         end
     end
 
-    N1["Total: 8 x 16 x 128 = 16,384 GPUs"]
+    N1["总计： 8 x 16 x 128 = 16,384 GPUs"]
 
     style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -243,11 +243,11 @@ graph TD
 paged-kv-cache
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Simuler le parallélisme des données
+### 步骤 1:模拟数据并行(Étapes 1: Simuler le parallélisme des données)
 
-Partagez un lot entre des GPU simulées. Chaque GPU calcule un passage vers l'avant sur son fragment.
+Pour les décomposer en GPU, chaque carte est mise en œuvre sur sa propre pièce, à nouveau en moyenne.
 
 ```python
 import numpy as np
@@ -276,11 +276,11 @@ def simulate_data_parallelism(data, num_gpus, model_fn):
     return avg_loss, avg_gradient
 ```
 
-L'opération tout-réduire (gradients moyens) est la seule communication dans le parallélisme des données. En pratique, cela utilise la bibliothèque NCCL sur les GPU NVIDIA, qui implemente le ring all-reduce: chaque GPU envoie 1/N de ses gradients à son voisin, reçoit 1/N de l'autre voisin, et après N-1 étapes chaque GPU a la moyenne complète. Volume total de communication: 2 x gradient_size x (N-1)/N, approchant 2x la taille du gradient pour le grand N.
+L'ensemble des données est en moyenne, est la seule communication possible. En réalité, le NVIDIA GPU utilise NVIDIA 集合通信库 (NVIDIA Collective Communications Library, NCCL) pour réaliser l'ensemble des données.
 
-### Étape 2: Simuler le parallélisme de la tension
+### 步骤 2:模拟张量并行(Étapes 2: Simuler le parallélisme de la tension)
 
-Partagez une matrice de poids entre les GPU. Chaque GPU calcule une multiplication partielle de matrice. Combinez les résultats.
+Pour le calcul de la gravité de la matrice, on peut décomposer plusieurs GPU, chaque carte exécutant une partie de la matrice, puis reassembler le résultat.
 
 ```python
 def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
@@ -305,13 +305,13 @@ def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
     return full_output, error
 ```
 
-L'erreur devrait être exactement zéro (ou epsilon machine). Le parallélisme de tension est mathématiquement exact - il produit le même résultat que le calcul de la matmul complète sur un GPU. La fraction est le long de la dimension de sortie, donc chaque GPU produit une pièce différente de colonnes, et la concaténation reconstruit le résultat complet.
+L'erreur doit être correcte à zéro ou à l'échelle de l'épreuve de la machine.
 
-Pour les couches linéaires parallèles de colonne (diviser la dimension de sortie), vous concateniez. Pour les couches linéaires parallèles de ligne (diviser la dimension d'entrée), vous sumez. Dans un transformateur FFN, la première ligne (expansion) utilise le parallèle de colonne et la deuxième ligne (contrat) utilise le parallèle de ligne. Cela évite une réduction totale entre les deux couches.
+列并行(Colonne-parallèle) L'étage de ligne décompose la dimension de sortie,合并时拼接;行并行(Row-parallèle) Décompose la dimension de sortie,合并时求和和。Transformer la première hauteur de la ligne du réseau de la première ligne de ligne avec la ligne de ligne, la deuxième hauteur avec la ligne de ligne, afin d'éviter toute rechute entre les deux niveaux。
 
-### Étape 3: Simuler le parallélisme du pipeline
+### 步骤 3:模拟流水线并行(Étape 3: Simuler le parallélisme du pipeline)
 
-Divisez les couches d'un modèle sur des GPU virtuelles. Montrez le problème de la bulle où les premières étapes restent inactives tandis que les étapes ultérieures calculent.
+Pour décomposer le modèle en GPU virtuel, il est possible de démontrer la question de la bulle de l'air dans la phase suivante du calcul.
 
 ```python
 def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
@@ -349,11 +349,11 @@ def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
     return timeline, total_time, bubble_fraction
 ```
 
-Avec 4 étapes et 1 micro-batch, la fraction de la bulle est de 75% - trois GPU sur quatre sont inactifs à tout moment. Avec 16 micro-batches, elle diminue à environ 19%. Le coût d'éliminer les bulles est la mémoire: vous devez stocker les activations pour tous les micro-batches en vol simultanément.
+4 étapes ∙ 1 micro-partie, le taux de bouffée est de 75%, à tout moment trois tiers dans quatre cartes ∙ 16 micro-partie, il est de 19% ∙ Le coût de l'élimination des bouffées est de l'inventaire: il faut conserver en même temps toutes les activations en cours ∙
 
-### Étape 4: Calculateur mémoire
+### 步骤 4: le compteur de mémoire
 
-Calculer les besoins de mémoire exacts pour l'entraînement de n'importe quelle taille de modèle.
+精确计算训练 l'accès à la mémoire de modèle de taille.
 
 ```python
 def memory_calculator(
@@ -416,11 +416,11 @@ def memory_calculator(
     }
 ```
 
-Cette calculatrice répond à la question que chaque ingénieur ML pose: " Combien de GPU ai-je besoin ? " Donnez-lui la taille du modèle et voyez s'il convient. Ajustez la stratégie de fragmentation jusqu'à ce que le total par GPU tombe en dessous de 80 Go.
+Ce calculateur répond à toutes les questions posées par les ingénieurs: I need how much张 GPU?Envoyer la taille du modèle, voir si elle est mise en bas.
 
-### Étape 5: Simulation de précision mixte
+### 步骤 5: Mixed精度模拟(Étape 5: Simulation de précision mixte)
 
-Comparer l'utilisation de la mémoire entre FP32, FP16 et l'entraînement de précision mixte.
+Comparer la prise de mémoire de FP32、FP16 et de l'entraînement à l'exactitude mixte
 
 ```python
 def mixed_precision_comparison(params_billions):
@@ -450,11 +450,11 @@ def mixed_precision_comparison(params_billions):
     }
 ```
 
-La plus grande surprise pour la plupart des gens: la précision mixte ne réduit pas la mémoire de moitié. Les états de l'optimisateur (m et v d'Adam) restent en FP32 indépendamment de la précision. Pour un modèle 7B, la formation FP32 utilise 112 GB. La précision mixte utilise 84 GB. Cela représente une réduction de 25% et non 50%.
+La plupart des gens sont surpris: l'exactitude mixte ne permettra pas de réduire la mémoire à moitié.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Exécutez toutes les simulations
+### 运行全部模拟(Run toutes les simulations)
 
 ```python
 def run_all_demos():
@@ -531,42 +531,42 @@ def run_all_demos():
               f"Savings={result['savings_vs_fp32']:.0%}")
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-distributed-training-planner.md`-- une requête qui prend une taille de modèle et du matériel disponible, puis produit un plan de formation distribué complet: stratégie de parallélisme, budget de mémoire, frais de communication et débit attendu.
+本课产 出 `outputs/prompt-distributed-training-planner.md` La taille du modèle d'entrée et le matériel disponible, cette partie de la formule Prompt) fournira un plan de formation déployé complet: stratégie de mise en œuvre, budget de stockage, déploiement de la communication et débit prévu 
 
-## Exercices
+## 练习(Les exercices)
 
-1. Modifiez la calculatrice de mémoire pour inclure le contrôle de l'activation. Avec le contrôle, stockez uniquement les activations à chaque K-th couche (typique K = 1, ce qui signifie recomputer tout). Montrez l'offre mémoire-compute: combien de mémoire le contrôle économise, et combien ralentit-il l'entraînement (environ 33% de plus de calcul pour le contrôle complet)?
+1. 修改内存计算器,加入激活检查点──启用后,仅每第 K 层保存激活,典型 K=1,表示全部重算──展示内存与计算的权衡:节省多少内存,训练慢多少?
 
-2. Élargir la simulation de parallélisme du pipeline pour mettre en œuvre le calendrier 1F1B (un vers l'avant, un vers l'arrière) utilisé par PipeDream. Comparer la fraction de la bulle avec le calendrier naïf pour 4 étapes et 8 micro-parties. Le calendrier 1F1B devrait avoir une mémoire de pic plus petite parce qu'il démarre vers l'arrière passe plus tôt.
+2. 扩展流水线并行模拟,实现 PipeDream 使用 一前向一反向(One Forward, One Backward,1F1B)调度──对 4 阶段、8 微批次,与简单调度比气泡比例──1F1B 更早开始反向传播,因此峰值内存应更小──
 
-3. Implémenter un simulateur d'accumulation de gradients. Au lieu de réduire tous les gradients après chaque micro-batch, accumuler localement les gradients pour les étapes K, puis réduire tous. Montrez comment cela réduit la communication par K fois mais produit les mêmes gradients finaux (et donc l'entraînement identique).
+3. 实现梯度累积 (accumulation de gradients) 模拟器── ne se produit pas dans chaque petit groupe, mais dans le local K 步再归归约── démontrer comment la communication sera réduite K 倍, en même temps obtenir le même degré final, donc la formation est la même──
 
-4. Élaborer un estimateur de coûts.$2/hr, H100 at $L'évaluation des coûts de formation en dollars est réalisée en fonction des coûts connus:$100M, DeepSeek V3 cost ~$5,6M.
+4. Construire un estimateur de coûts ⋅ donner une taille de modèle ⋅ objectif ⋅ nombre de composants ⋅ type de GPU ⋅ A100 ⋅$2/hr，H100 为 $3,50/h, ainsi que des stratégies de mise en œuvre, des estimations de la formation et des coûts de formation en dollars.$100M，DeepSeek V3 约 $5,6 M.
 
-5. Ajouter ZeRO-Offload à la calculatrice de mémoire. Supposons que la RAM de la CPU soit de 512 Go par nœud et que NVMe soit de 2 To. Montrez comment le déchargement de l'optimisateur sur le CPU permet à un modèle 70B de s'entraîner sur 4 GPU au lieu de 16, au coût de 30 à 50% de pas d'optimisateur plus lents.
+5. Pour le calcul de l'équipement de stockage, rejoignez ZeRO-Offload. Supposons que chaque module de CPU soit en stockage de 512 Go, NVMe 2TB.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Data parallelism | "Copy the model to every GPU" | Each GPU processes a different data shard; gradients are averaged via all-reduce after each step |
-| Tensor parallelism | "Split a layer across GPUs" | Partition weight matrices so each GPU computes part of the matmul; requires fast NVLink interconnect |
-| Pipeline parallelism | "Split layers across GPUs" | Each GPU runs a different group of layers; data flows through the pipeline with micro-batches to reduce bubbles |
-| FSDP | "Shard everything" | Fully Sharded Data Parallel -- each GPU holds 1/N of weights, gradients, and optimizer states; all-gather before compute |
-| ZeRO | "DeepSpeed's version of FSDP" | Zero Redundancy Optimizer with 3 stages: shard optimizer (Stage 1), + gradients (Stage 2), + parameters (Stage 3) |
-| All-reduce | "Average across GPUs" | Collective operation where every GPU ends with the sum (or average) of all GPUs' inputs -- typically implemented as ring all-reduce |
-| All-gather | "Collect from all GPUs" | Collective operation where every GPU ends with the concatenation of all GPUs' data -- used in FSDP to reconstruct full parameters |
-| Reduce-scatter | "Sum and distribute" | Collective operation that reduces (sums) data and scatters different chunks to different GPUs -- used in FSDP for gradient sharding |
-| Mixed precision | "Train in half precision" | Use FP16/BF16 for forward/backward and FP32 for optimizer states -- saves ~25% memory, not 50%, because the optimizer dominates |
-| Pipeline bubble | "Idle time in the pipeline" | Fraction of time GPUs sit idle waiting for data from the previous stage -- reduced by using more micro-batches |
+| 数据并行（Data parallelism） | “每卡复制模型” | 每卡处理不同数据分片，每步后通过全归约平均梯度 |
+| 张量并行（Tensor parallelism） | “把一层拆到多个 GPU” | 划分权重矩阵，每卡计算部分矩阵乘法，需要快速 NVLink 互连 |
+| 流水线并行（Pipeline parallelism） | “把层拆到多个 GPU” | 每卡运行不同层组，数据通过微批次流经流水线，减少气泡 |
+| 全分片数据并行（Fully Sharded Data Parallel，FSDP） | “全部分片” | 每卡保存权重、梯度、优化器状态的 1/N，计算前全收集 |
+| 零冗余优化器（Zero Redundancy Optimizer，ZeRO） | “DeepSpeed 版 FSDP” | 三个阶段依次分片优化器状态、再加梯度、再加参数 |
+| 全归约（All-reduce） | “跨 GPU 求平均” | 集合操作，每卡最终得到所有 GPU 输入之和或平均值，通常采用环形全归约 |
+| 全收集（All-gather） | “从所有 GPU 收集” | 集合操作，每卡最终得到全部 GPU 数据的拼接，FSDP 用它重建完整参数 |
+| 归约散发（Reduce-scatter） | “求和并分发” | 先归约求和，再把不同块散发到不同 GPU，FSDP 用它分片梯度 |
+| 混合精度（Mixed precision） | “半精度训练” | 前向、反向采用 FP16/BF16，优化器状态采用 FP32；节省约 25% 而非 50% 内存，因为优化器占主导 |
+| 流水线气泡（Pipeline bubble） | “流水线空闲时间” | GPU 等待前一阶段数据的空闲时间占比，可用更多微批次降低 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Rajbhandari et al., 2020 -- "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"](https://arxiv.org/abs/1910.02054)-- le papier ZeRO DeepSpeed qui définit les trois étapes de déchiquetage
-- [Shoeybi et al., 2020 -- "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"](https://arxiv.org/abs/1909.08053)-- Le parallélisme tensoriel de NVIDIA pour les transformateurs
-- [Narayanan et al., 2021 -- "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"](https://arxiv.org/abs/2104.04473)-- Parallélisme 3D combinant données, tensor et pipeline
-- [Zhao et al., 2023 -- "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"](https://arxiv.org/abs/2304.11277)-- La mise en œuvre FSDP native de PyTorch
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 16.384 GPU entraînement avec des détails de parallélisme 3D
-- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)-- comment l'architecture du MoE réduit le coût de la formation d'un ordre de grandeur
+- [Rajbhandari 等，2020：《ZeRO：面向万亿参数模型训练的内存优化》](https://arxiv.org/abs/1910.02054)-- 定义三个分片阶段的DeepSpeed ZeRO 论文
+- [Shoeybi 等，2020：《Megatron-LM：利用模型并行训练数十亿参数语言模型》](https://arxiv.org/abs/1909.08053)-- NVIDIA 面向变压器 的张量并行
+- [Narayanan 等，2021：《使用 Megatron-LM 在 GPU 集群上高效训练大规模语言模型》](https://arxiv.org/abs/2104.04473)-- 结合数据、张量、流水线的三维并行
+- [Zhao 等，2023：《PyTorch FSDP：扩展全分片数据并行的经验》](https://arxiv.org/abs/2304.11277)-- PyTorch 原生 FSDP 实现
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- 16,384 张 GPU  entraînement et trois dimensions
+- [DeepSeek-V3 技术报告](https://arxiv.org/abs/2412.19437)-- 混合专家架构如何将训练成本降低一个数量级

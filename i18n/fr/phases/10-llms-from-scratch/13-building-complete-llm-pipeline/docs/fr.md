@@ -1,50 +1,50 @@
-# Construire un pipeline complet de LLM
+# 构建完整大语言模型流水线 (Construire un pipeline complet de la maîtrise en droit)
 
-> Tout, de la leçon 1 à 12, est une étape d'un pipeline. Cette leçon est l'échafaudage qui transforme ces étapes en une seule course de bout en bout: symboliser, pré-train, échelle, SFT, aligner, évaluer, quantifier, servir. Vous ne serez pas entraîner un modèle 70B sur un ordinateur portable. Vous produirez la couche d'orchestration, le manifeste, la passerelle d'évaluation et le plan de retour que l'équipe frontalière 2026 utilisera pour décider ce qui sera expédié. C'est la pierre angulaire.
+> Le contenu des cours 1 à 12 est le même de la même ligne de flux. Ce cours fournit une structure, les connecter à un bout à l'autre.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All Phase 10 lessons 01-12
-**Time:** ~120 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 的全部第 01-12 课
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Composer les onze leçons précédentes (tokenizer, données, pré-formation, mise à l'échelle, SFT, RLHF, DPO, CAI, évaluation, quantification, inférence) dans une seule spécification de pipeline reproduisable
-- Définir le contrat d'artéfact entre les étapes: ce que chaque étape consomme, ce qu'elle produit et comment la phase suivante vérifie l'entrée
-- Construisez un orchestrateur qui suit les expériences, hashes des artefacts et porte les décisions de l'expédition sur les seuils d'évaluation
-- Conception du plan de réouverture: quels objets sont bon marché à réutiliser, quels sont chers et quels sont les coûts d'un poste de contrôle corrompu
+- Les deux sections de la section "Cursus", données, pré-entraînement, expansion, SFT, RLHF, DPO, CAI, évaluation, quantification, recommandation" sont regroupées en un ensemble de règles de flux de données réalisables.
+- Contrat d'artisanat: chaque étape consomme quoi, produit quoi, ainsi que la phase suivante:
+- 构建编排器(Orchestrator), suivre l'expérimentation、计算交付物哈希,并依据评估值控制发布决策
+- 设计回滚方案(Rollback Plan): quelles sont les livraisons qui coûtent cher, quelles sont les prix et quelles sont les coûts de la livraison.
 
-## Le problème
+## 问题(Le problème)
 
-Les cours précédents fonctionnent. Tokenizer formé. Petit GPT pré-entraîné. SFT dataset assemblé. Modèle de récompense formé. DPO run. Evals mesurés. Poids quantifiés exportés. Serveur d'inférence dérivé. Chacun est un ordinateur portable. Chacun a ses propres conventions, ses propres chemins de sortie, sa propre semence.
+Avant de commencer, chaque classe peut travailler indépendamment: un petit GPT, un petit GPT, un ensemble de données, un modèle de bonus, un DPO, un modèle de mesure, un système de mesure, un système de calcul, un serveur de calcul, un ordinateur de calcul, mais chacun a son propre ordinateur, son propre chemin de sortie et son propre système de production.
 
-Une course de formation à la frontière n'est pas un carnet. Llama 3 405B a pris 30 millions d'heures sur environ 54 jours. DeepSeek-V3 a utilisé environ 2,8 millions d'heures H800. Pendant ce temps, un point de contrôle corrompu, une contamination de données, une régression d'évaluation peuvent coûter une semaine de temps de travail et un mois de budget de GPU à une équipe. La façon dont les équipes survivent à cela est par l'hygiène des pipelines: chaque étape a une entrée déterministe, une sortie déterministe, un manifeste, un hash et une porte.
+Le modèle de formation de l'avant-garde n'est pas un journal. Llama 3 405B a consommé environ 3 millions d'heures en 54 jours, DeepSeek-V3 utilise environ 2 800 millions d'heures en moyenne. Pendant ce temps, une fois un point de contrôle endommagé, une fois une contamination de données ou une fois une dégradation d'évaluation, tout peut faire perdre une semaine de temps réel et un mois de GPU.
 
-Vous n'exécuterez pas le pipeline de bout en bout sur un ordinateur portable. Vous écrirez l'orchestre qui coordonne les étapes, le manifeste qui décrit la course, le vérificateur qui contrôle les décisions des navires et le plan de répétition qui permet à un tiers de réexécuter votre travail à partir d'un seul fichier. Le code est petit; la discipline est grande.
+C'est une pratique globale. Vous ne ferez pas de travail de bout en bout sur votre ordinateur, mais vous rédigez un coordonnateur de chaque étape, vous décrivez le processus de travail, vous contrôlez la publication des décisions, vous laissez un tiers refaire votre travail avec un seul document.
 
-Le modèle s'échelle de 100M à 1T sans changement. Les mêmes quatre composants - manifeste, orchestrateur, porte d'évaluation, magasin d'artefacts - exécutent Llama 3 et exécutent aussi votre hobby GPT. La différence est la taille des nombres à l'intérieur de la configuration de chaque étape, pas la forme du pipeline.
+Ce modèle s'étend de 100M à 1T  Les paramètres restent inchangés  Les quatre composants suivants: le système de calcul, l'établissement de l'établissement de l'évaluation, la mise en place de l'établissement de l'établissement et le stockage des fournitures, déjà en mesure de fonctionner avec Llama 3, peuvent également fonctionner avec votre GPT de résidual  La différence est que la taille de chaque étape de la configuration est la taille du nombre, et non la structure de la ligne de flux 
 
-## Le concept
+## 概念(Le concept)
 
-### Les douze étapes
+### Les douze étapes)
 
-Chaque leçon de la phase 10 est une étape.
+Chaque classe de la phase 10 est en phase de traitement de la phase de la ligne de décharge.
 
 ```mermaid
 graph TD
-    S1["01 Tokenizer vocab"] --> S2["02 Trained tokenizer"]
-    S2 --> S3["03 Sharded dataset"]
-    S3 --> S4["04 Base model checkpoint"]
-    S4 --> S5["05 Scaled training recipe"]
-    S5 --> S6["06 SFT checkpoint"]
-    S6 --> S7["07 Reward model + PPO policy"]
-    S6 --> S8["08 DPO policy"]
-    S7 --> S9["09 CAI / GRPO refined policy"]
+    S1["01 分词器词表（Tokenizer Vocab）"] --> S2["02 已训练分词器"]
+    S2 --> S3["03 分片数据集"]
+    S3 --> S4["04 基座模型检查点"]
+    S4 --> S5["05 扩展训练配方"]
+    S5 --> S6["06 SFT 检查点"]
+    S6 --> S7["07 奖励模型 + PPO 策略"]
+    S6 --> S8["08 DPO 策略"]
+    S7 --> S9["09 CAI / GRPO 改进策略"]
     S8 --> S9
-    S9 --> S10["10 Eval report"]
-    S9 --> S11["11 Quantized weights"]
-    S11 --> S12["12 Inference server"]
-    S10 --> GATE["Ship gate"]
+    S9 --> S10["10 评估报告"]
+    S9 --> S11["11 量化权重"]
+    S11 --> S12["12 推理服务器"]
+    S10 --> GATE["发布门槛（Ship Gate）"]
     S12 --> GATE
 
     style S1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -53,11 +53,11 @@ graph TD
     style GATE fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-Les étapes 07 et 08 peuvent fonctionner en parallèle. Tout le reste est une dépendance difficile. Un changement de stade 02 (tokenizer) annule chaque artefact en aval. Un changement de stade 10 (eval) annule seulement la décision du navire.
+Les modifications de la phase 02 permettent de faire échouer toutes les transactions; les évaluations de la phase 10 permettent de faire échouer les décisions.
 
-### Le manifeste
+### Le Manifeste
 
-Un manifeste est un fichier unique qui décrit une course suffisamment complètement pour la reproduire. Rien du pipeline produit ne devrait dépendre de l'état qui n'est pas dans le manifeste. Les champs sont ennuyeux et obligatoires.
+运行清单(Manifest) est un document, décrivant complètement une seule opération, suffisamment pour être rechargée. Tout contenu qui est produit par la ligne de transport ne doit pas dépendre de l'état de l'émission.
 
 ```
 pipeline_version: 1.2.3
@@ -72,96 +72,96 @@ stages:
     cost_usd: 12
 ```
 
-Le hash de sortie de l'étape N est le hash d'entrée de l'étape N + 1. Tout déviation et le pipeline s'arrête. C'est ainsi que vous détectez la corruption des données tôt. C'est aussi comment un collègue d'équipe sur un autre continent vérifie que leur répétition a produit le même artefact que le vôtre.
+阶段 N's output哈希就是阶段 N+1's input哈希── tout décalage s'arrête sur la ligne de débit, de sorte que le plus tôt possible, des collègues de l'autre continent découvrent des données endommagées, et peuvent également vérifier de la même manière si leur réposition sur la phase de détermination a généré des livraisons similaires à la vôtre──
 
-En pratique, les équipes utilisent un petit schéma YAML plus un vérificateur manifeste qui diffère de la conduite réussie précédente.
+En pratique, l'équipe utilise un petit modèle YAML et un contrôleur de liste pour effectuer des comparaisons différentes avec la première opération réussie.
 
-### Tapeur d'objets
+### 交付物类型(Typage d'artisanat)
 
-La sortie de chaque étape est un artefact typé, pas une tache de répertoire, pas un picel, mais un type nommé avec un schéma connu.
+Chaque étape de sortie est un type de livraison. Ce n'est pas un catalogue non transparent, ni un pickle, mais un type de nom de modèle connu.
 
-| Stage | Artifact Type | Key Fields |
+| 阶段 | 交付物类型 | 关键字段 |
 |-------|--------------|-----------|
-| 01-02 | Tokenizer | vocab.json, merges.txt, config.json, hash |
-| 03 | Dataset | shards[], row count, token count, dedup stats |
-| 04-05 | Checkpoint | weights.safetensors, config.json, optimizer state, step count |
-| 06 | SFT Model | checkpoint + SFT recipe + data mix |
-| 07 | Reward Model | RM checkpoint + preference data hash |
-| 08-09 | Policy | checkpoint + reference hash + beta + KL budget consumed |
-| 10 | Eval Report | benchmark scores + regression diffs + eval data hash |
-| 11 | Quantized Model | quantized weights + calibration data + accuracy delta vs FP16 |
-| 12 | Server Spec | endpoint + model hash + config + observability hooks |
+| 01-02 | 分词器（Tokenizer） | vocab.json、merges.txt、config.json、哈希 |
+| 03 | 数据集（Dataset） | shards[]、行数、词元数、去重统计 |
+| 04-05 | 检查点（Checkpoint） | weights.safetensors、config.json、优化器状态、步数 |
+| 06 | 监督微调模型（SFT Model） | 检查点 + SFT 配方 + 数据混合比例 |
+| 07 | 奖励模型（Reward Model） | RM 检查点 + 偏好数据哈希 |
+| 08-09 | 策略（Policy） | 检查点 + 参考哈希 + beta + 已消耗 KL 预算 |
+| 10 | 评估报告（Eval Report） | 基准分数 + 回归差异 + 评估数据哈希 |
+| 11 | 量化模型（Quantized Model） | 量化权重 + 校准数据 + 相对 FP16 的准确性差值 |
+| 12 | 服务器规格（Server Spec） | 端点 + 模型哈希 + 配置 + 可观测性挂钩 |
 
-La typage empêche le mode d'échec le plus courant: en utilisant une sortie de stade 08 comme entrée de stade 06, en expédiant un modèle formé par DPO à travers le chemin SFT.
+Le type mécanisme prévient le mode de défaillance le plus courant: mettre la sortie de la phase 08 en entrée de la phase 06 en sorte que le modèle d'entraînement du DPO soit diffusé le long du chemin de la SFT.
 
-### La porte d'Eval
+### L'Eval Gate est une porte d'entrée.
 
-Le transport ne se fait pas "entraînement terminé". Le transport est "entraînement terminé et passer la passerelle d'évaluation". La passerelle est définie avant le début de la course.
+La mise en œuvre n'est pas une formation achevée, mais une formation achevée et évaluée.
 
 ```
 gates:
-  mmlu:      >= baseline + 0.5   # no regression
+  mmlu:      >= baseline + 0.5   # 不得退化
   humaneval: >= baseline + 1.0
-  truthfulqa: >= baseline         # no drop
+  truthfulqa: >= baseline         # 不得下降
   safety_refusal_rate: <= 0.05
   kl_from_reference: <= 25.0
   cost_total_usd: <= 50000
 ```
 
-Chaque porte est un seuil numérique. Aucune porte "a l'air bien". Aucune signature subjective. Si chaque porte passe, l'artefact est marqué expéditable. Si une porte échoue, la course est tenue en attendant une annulation explicite par un réviseur nommé, qui est elle-même enregistrée dans le manifeste.
+Chaque entré est une valeur numérique, ne peut pas être une valeur de référence, ne peut pas être une signature subjective. Si toutes les entrées sont passées, les livraisons sont marquées comme émises; si elles ne sont pas émises, les résultats de la mise en œuvre sont suspendus, l'auditeur désigné attend l'exemption précise, l'exemption elle-même est également enregistrée dans le tableau.
 
-Deux portes prennent la plupart des catastrophes. Une porte de régression (le nouveau modèle doit être au moins aussi bon que le précédent sur les critères de référence fondamentaux) prête l'attention aux bugs de formation. Une porte de budget de KL (la politique alignée ne doit pas avoir dérivé plus loin que X de sa référence) prête l'attention à la surcouture de l'alignement.
+两门能阻止多数灾难――*回归) *门要求新模型在核心基准上至少不低于旧模型,用于捕获训练缺陷――*KL 预算(KL Budget) *门要求对齐后策略对参考模型的漂移不超过X,用于发现过对齐――每条生产流水线都有两者――
 
-### L'orchestre
+### Le chef de l'orchestre
 
-Un petit morceau de code qui lit le manifeste, envoie des étapes, suit les artefacts et arrête toute violation de contrat. Ce n'est pas Airflow. Ce n'est pas Kubeflow. Pour l'hygiène des pipelines, vous voulez quelque chose d'ennuyeux que vous avez écrit.
+Le codeur est un petit morceau de code, responsable de lire le code, de suivre les livraisons et de mettre fin à tout contrat. Il n'est pas Airflow, ni Kubeflow.
 
-Le travail de l'orchestre est étroit:
+编排器职责很集中:
 
-1. Déterminez le jour de l'événement du manifeste.
-2. Pour chaque étape, vérifiez si la sortie attendue existe déjà au hash correct (s'il y a lieu, sautez).
-3. Faites le tour, capturez le stdout/stderr, mesurez l'horloge murale et le coût.
-4. Vérifiez le hash de sortie par rapport au hash d'entrée attendu de l'étape en aval.
-5. En cas d'échec, écrivez un manifeste partiel avec le stade exact d'échec et sortez non zéro.
+1. Du tableau de bord à la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la carte de la
+2. Pour chaque étape, vérifier si la sortie prévue existe déjà et si elle est correcte, si elle est passée.
+3. 运行阶段, capture stdout/stderr, mesure du temps et des coûts réels
+4. 验证输出哈希是否符合 les prévisions de la phase de sortie de l'appel de l'offre
+5. 失败时写出部分清单,记录确切失败阶段,并以非零状态退出──
 
-C'est 200 lignes de Python. Ça ressemblera au fichier.`code/main.py`Dans cette leçon, sous le capot, le vrai pipeline utilise`torchrun`ou `ray`pour exécuter des étapes individuelles sur des groupes, mais l'orchestre lui-même fonctionne sur une seule boîte.
+Cela nécessite environ 200 pages Python, comme dans ce cours.`code/main.py`◊ réellement l'utilisation de la ligne de fond`torchrun`Ou `ray`Le rédacteur de l'édition fonctionne lui-même sur un seul appareil.
 
-### Suivi des expériences et stockage des objets
+### 实验跟踪与交付物存储(Expérience Tracking et stockage d'artifacts)
 
-Deux systèmes externes ancrent le pipeline.
+Deux systèmes externes pour la conduite de l'eau fournissent un soutien de base.
 
-**Experiment tracker (wandb, neptune, mlflow).**Les journaux de perte de courbes, évaluer les métriques, système de télémétrie par étape. Le tracker est où vous allez quand vous devez comparer course A contre course B trois semaines plus tard. Les équipes utilisent presque toujours un tracker hébergé pour cela - écrire votre propre perd du temps qui devrait aller à l'entraînement.
+**实验跟踪器（Experiment Tracker，wandb、neptune、mlflow）。**按阶段记录损失曲线、评估标标标和系统遥测──三周后需要比较运行A与B,就去跟踪器中查看──团队几乎总使用托管跟踪器,因为自编编写会占据本应投入训练的时间──
 
-**Artifact store (S3, R2, GCS).**Les objets sont stockés par hash, pas par nom de fichier.`latest.pt`est une arme à feu;`ckpt-7b-step-20000-sha256:abc123.safetensors`C'est un contrat.
+**交付物存储（Artifact Store，S3、R2、GCS）。**Utilisé pour le stockage des objets immutables des points de contrôle, des ensembles de données, des composants et des rapports d'évaluation, les livraisons sont effectuées selon l'adresse, et non selon le nom du dossier.`latest.pt`Ce type de nom de fichier est facile à utiliser,`ckpt-7b-step-20000-sha256:abc123.safetensors`C'est une affaire.
 
-L'orchestre écrit aux deux, le tracker est pour les humains qui regardent les cartes, le magasin d'artifacts est pour la prochaine étape, pour rechercher les entrées.
+编排器向两者写入──跟踪器供应人查看图表, livré objet stockage pour la prochaine phase recherche d'entrée──
 
-### Coût
+### 成本核算 (coût de calcul)
 
-Une course frontalière a un numéro de dollar attaché.
+Une formation de premier plan a un montant précis, le budget est en vigueur en deux parties.
 
-**Pre-run estimate.**À partir du manifeste, calculer les FLOP attendus (pour la pré-formation: 6 x paramètres x jetons), les heures GPU attendues (FLOP / débit / utilisation maximale), et le coût en dollars au taux de location actuel. Si l'estimation dépasse la porte budgétaire, le pipeline refuse de commencer.
+**运行前估算（Pre-run Estimate）。**De la liste des opérations de calcul prévue à l'avance, le taux de débit est supérieur à celui du budget.
 
-**In-run tracking.**Les coûts sont enregistrés dans le manifeste étape par étape. Après chaque étape, le budget restant est vérifié. Si une étape est dépassée, la porte de la prochaine étape est évaluée avec le nouveau budget restant. Vous ne découvrez pas que vous êtes à court d'argent lorsque le VC appelle.
+**运行中跟踪（In-run Tracking）。**Chaque étape mettra en place un registre du temps et des coûts réels. Chaque étape se termine par un contrôle du budget restant. Si une étape dépasse le budget, l'évaluation du nouveau budget restant est effectuée au cours de la prochaine étape.
 
-Le coût déclaré de Llama 3 était $61M. DeepSeek-V3 reported $5,6 millions pour la première course de pré-entraînement. Le ratio est principalement l'efficacité matérielle plus le mélange d'experts -- mais le coût spécifique est visible parce que les deux équipes l'ont suivi par étape, pas par course.
+Llama 3  报告的成本为 $61M，DeepSeek-V3 报告的主要预训练成本为 $5.6M: la différence provient principalement de l'efficacité des matériaux et de l'hybridation des experts; mais on peut voir les coûts concrets parce que les deux équipes suivent les étapes et non seulement le suivi des opérations.
 
-### La reproductibilité par rapport au déterminisme
+### 可复现性与确定性 (Réproducibilité contre déterminisme)
 
-Ces paramètres ne sont pas les mêmes. *Reproducible* signifie le même manifeste plus le même code plus la même infrastructure produit un point de contrôle avec des mesures en aval équivalentes. *Deterministic* signifie une sortie identique à un bit.
+Les deux sont différents. Les deux sont différents. Les deux sont différents.
 
-La formation moderne en LLM est reproduisable mais non déterministe. Le système de formation distribuée réduit l'ordre, le non-determinisme du noyau GPU (cuBLAS, flash-attn) et l'arrondissement de précision mixte se combinent pour produire des floats qui diffèrent au niveau 1e-5 entre les courses. C'est bon pour les statistiques finales, qui ne bougent pas. Il est fatal si vous essayez de déboguer avec des différences de niveau de bits. Le remède est de noter le hash d'entrée de chaque étape, le hash de sortie et les métriques de titre -- si elles correspondent, la course est "reproducée" même si les poids ne sont pas bit-identiques.
+La formation de modèle de langage moderne est réalisable, mais elle est incertaine. L'incertitude du système de formation distribuée, de la cube de calcul, du flash-attn et de la concentration mixte, qui a entraîné des différences de niveau entre 1 et 5 dans le nombre de points de déplacement de différentes fonctions, n'a pas d'effet sur l'indicateur final qui est inchangé, mais rend l'essai de différence de niveau incapable de se faire.
 
 ```mermaid
 graph LR
-    M["Manifest v1.2.3"] --> O["Orchestrator"]
-    O --> S["Stages 01 → 12"]
-    S --> AS["Artifact Store\n(content-addressed)"]
-    S --> ET["Experiment Tracker\n(metrics, curves)"]
-    AS --> GATE["Eval Gate"]
+    M["运行清单（Manifest）v1.2.3"] --> O["编排器（Orchestrator）"]
+    O --> S["阶段 01 → 12"]
+    S --> AS["交付物存储（Artifact Store）\n（内容寻址）"]
+    S --> ET["实验跟踪器（Experiment Tracker）\n（指标、曲线）"]
+    AS --> GATE["评估门槛（Eval Gate）"]
     ET --> GATE
-    GATE -->|pass| SHIP["Ship"]
-    GATE -->|fail| ROLL["Rollback plan"]
+    GATE -->|通过| SHIP["发布（Ship）"]
+    GATE -->|失败| ROLL["回滚方案（Rollback Plan）"]
 
     style M fill:#1a1a2e,stroke:#0f3460,color:#fff
     style GATE fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -169,99 +169,105 @@ graph LR
     style ROLL fill:#1a1a2e,stroke:#c0392b,color:#fff
 ```
 
-### Plan de retour
+### Retour à la planche
 
-Avant le début de la course, écrivez ce qui se passe sur l'échec de chaque étape.
+运行开始前,写清每阶段失败后的处理,分为三类──
 
-- **Cheap to re-run**(heures): Tokenizer, évaluation, quantification, serveur d'inférence.
-- **Medium**(jours): SFT, DPO, CAI. Gardez le modèle de base; réinitialisez uniquement les étapes d'alignement.
-- **Expensive**Le plan de reprise ici n'est pas de "re-run". Il s'agit de "utiliser le dernier bon point de contrôle et de re-runner les étapes inférieures moins chères avec des données révisées".
+- **重跑便宜**(数小时):分词器、评估、量化、推理服务器, directement à nouveau
+- **中等成本**(数天):SFT、DPO、CAI, conserver le modèle de base, seulement recourir à la phase de préparation.
+- **昂贵**Le programme de randonnée n'est pas de randonnée, mais de recourir à un dernier point de contrôle valide pour modifier les données de randonnée plus abordable.
 
-Parce que les dépendances de scène sont typées et hashées, l'orchestre peut calculer le jeu de retour automatiquement: invalider la scène ratée plus chaque descendant. Une défaillance à l'étape 06 (SFT) invalidera 06, 07, 08, 09, 10, 11, 12.
+La phase dépend du type et de la différence, donc le rédacteur peut automatiquement calculer le rollout de la collection: faire défaut de la phase et de toutes les générations ultérieures à la phase 06 (SFT) Failure va faire défaut de la phase 06 ̊07 ̊08 ̊09 ̊10 ̊11 ̊12 ̊; phase 11 (quantitalisation) Failure va faire défaut seulement de la phase 11 ̊12 ̊̊̊̊¬¬¬¬¬¬¬¬¬.
 
-### Récepts de production observés en 2026
+### 2026 年观察到的生产配方(Reçets de production observés en 2026)
 
-La plupart des équipes frontalières se sont convergentes sur le même squelette.
+Le nombre de membres du groupe a été identique.
 
-- Tokenizer: 128k BPE avec byte fallback.
-- Pré-entraînement: 10 à 20 tokens T, principalement web plus code plus synthétique. Optimisateur Muon ou AdamW. FSDP2 ou DeepSpeed ZeRO-3.
-- SFT: paires d'instructions 500k-2M, mélangées humaine et synthétique, avec une déduction stricte par rapport à l'ensemble d'évaluation.
-- L'alignement: DPO ou CAI + GRPO. RLHF seulement lorsque le signal de préférence est trop multidimensionnel pour le DPO.
-- Eval: MMLU-Pro, MATH, HumanEval+, GPQA, SWE-Bench Verified, LiveBench, plus un ensemble privé détenu par le public ne voit jamais.
-- Quantisation: GPTQ ou AWQ de 4 bits pour la prestation, évaluations de sécurité de 8 bits pour les zones où la précision est importante.
-- Servir: vLLM, TensorRT-LLM, ou en interne.
+- Le code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code de code
+- 预训练:10-20T 词元, principalement en ligne, codes et données de synthèse, 采用 Muon或 AdamW 优化器,FSDP2或DeepSpeed ZeRO-3,梯度检查点(Gradient Checkpointing),BF16 权重与FP32 主副本。
+- 监督微调(Supervisé Fine-tuning,SFT):500k-2M instruction pour, mélangé données artificielles et synthétiques, pour évaluer les données de sérieusement à la charge.
+- Pour l'alignement: DPO ou CAI + GRPO。 seulement lorsque le signal de préférence est trop large、 DPO est difficile à traiter lorsque l'on utilise RLHF。
+- 评估:MMLU-Pro、MATH、HumanEval+、GPQA、SWE-Bench Verified、LiveBench, ainsi que les publices qui n'ont jamais vu de résidences privées
+- 量化: service utilisation 4 位 GPTQ ou AWQ;准确性差值
+- 服务:vLLM、TensorRT-LLM ou même le moteur de développement, adoption de la continuité de traitement de la série、 proposer le code et la valeur de la clé de la mise en cache de la mise en œuvre.
 
-Les chiffres changent tous les six mois.
+Le nombre de valeurs change chaque mois, les structures ne changent pas.
 
 ```figure
 beam-search
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le code de la leçon est un orchestrateur et un vérificateur manifeste, pas douze scripts d'entraînement. Chaque étape est simulée avec un placeholder qui produit un artefact de sortie avec la forme et le hash corrects.
+Ce code de cours est un éditeur et un inspecteur de liste, et non un script de formation de 12 parties. Chaque étape utilise un emplacement pour réaliser des simulations, des formes de génération et des livraisons de sorties correctes.
 
-Regardez !`code/main.py`Les éléments clés:
+完整实现见 `code/main.py`❖ Une partie clé:
 
-- `Manifest`Les données de classe: version du pipeline, seed, git commit, phases, gates.
-- `Stage`classe de données: nom, type, entrées (hashes), sortie (hashes), horloge murale, coût.
-- `Orchestrator.run()`: résolve le DAG, envoie les étapes, vérifie les hashes, les mises à jour se manifestent.
-- `EvalGate.check()`: lisent les seuils, comparent avec le dernier rapport d'évaluation, rendent le passage/échec.
-- `ArtifactStore`(in-memory stub): mettre/obtenir par hash, simulation S3.
-- `CostTracker`: par étape et cumulative, arrêts lorsque le plafond est dépassé.
+- `Manifest`Les données de la série sont fournies par le groupe de données.
+- `Stage`Les données de type: nom, type, entrée, sortie, coût, temps réel.
+- `Orchestrator.run()`Il est également possible de faire des recherches sur les différents types de produits.
+- `EvalGate.check()`: Read取值, comparer avec le dernier rapport d'évaluation, retour par défaut
+- `ArtifactStore`(内存实现): selon le cas de S3
+- `CostTracker`: étape par étape et suivi cumulé, au-delà de la limite de temps arrêté.
 
-Le pipeline en `main.py`Il utilise une passerelle d'évaluation pour montrer à quoi ressemble une course tenue.
+`main.py`Le projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet de projet
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Le flux de travail canonique a trois commandes.
+Le processus de travail standard a trois articles de commande.
 
+```bash
+python code/main.py plan    # 验证清单、估算成本、打印 DAG
+python code/main.py run     # 执行阶段，写入 manifest.out.yaml
+python code/main.py gate    # 读取 manifest.out.yaml，应用评估门槛，决定发布或暂缓
 ```
-python code/main.py plan    # validate manifest, compute cost estimate, print DAG
-python code/main.py run     # execute stages, writing to manifest.out.yaml
-python code/main.py gate    # read manifest.out.yaml, apply eval gates, ship-or-hold
+
+Rust 版本运行相同 `plan`步骤:
+
+```bash
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson plan
 ```
 
-On court .`plan`La plupart des bugs du pipeline apparaissent à l'heure prévue - seuils manquants de passerelle, hashes obsolètes, dépassements budgétaires.`plan`Il est libre.`run`Économisez de l'argent en attrapé des insectes au bon marché.
+Chaque première opération`plan`La plupart des défauts de la ligne de transport sont manifestes à la phase de planification, par exemple, la défaillance de la valeur de la porte, la détérioration du temps et la surcharge budgétaire.`plan`没有成本,运行 `run`Il est important de noter que les coûts de production sont réduits.
 
-La production de `gate`est soit `SHIP`ou `HOLD: <reason>`Un examen effectué n'est pas un échec, mais un point de décision.
+`gate`输出为 `SHIP`Ou `HOLD: <reason>` la mise en œuvre de la suspension n'a pas été un échec, mais un point de décision
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-llm-pipeline-reviewer.md`. Il lui donne un manifeste de pipeline proposé et il vérifie tous les contrats: taper des étapes, chaîne de hachage, portes, plan de retour, estimation des coûts. Il refuse d'approuver un manifeste avec une passerelle d'évaluation manquante, un budget KL illimité ou une course qui mélange les données d'évaluation et de formation.
+本课产 出 `outputs/skill-llm-pipeline-reviewer.md` Entrer dans le projet de liste des flux de l'eau, il examinera l'ensemble des accords: type de phase, chaîne de répartition, porte, programme de roulement, estimation des coûts, manque d'évaluation, porte, KL, budget, ou liste de fonctionnement de l'évaluation et de la formation, tous seront rejetés.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Étendre l'orchestre pour soutenir l'exécution parallèle des étapes 07 et 08. Utilisez le stdlib `concurrent.futures`Confirmer que le manifeste final enregistre les sorties des deux étapes et que le hash d'entrée de l'étape 09 est une combinaison déterministe des deux.
+1.  élargir le programme, soutenir la phase 07 et 08 et l'exécuter, utiliser la base de normes `concurrent.futures`模块── confirmer le bilan final des deux étapes de sortie, puis les entrées de la phase 09 哈希是两者的确定性组合──
 
-2. Ajouter une passerelle "contrôle de contamination". Compte tenu du hash du jeu de données eval et des fragments du jeu de données de formation, calculer la chevauchement (correspondance exacte de la chaîne ou correspondance de 13 grammes). La passerelle échoue si la chevauchement dépasse 0,1%.
+2. 添加污染检查) 门──给定评估数据集哈希与训练数据集分片,计算重叠(精确字符串匹配或13 元语法匹配) 重叠超过0.1% 时失败──输入被污染的训练集,确认门会暂缓运行结果发布──
 
-3. Pour la phase 04 (pré-entraînement), estimez les FLOP comme 6 x paramètres x jetons, en supposant 40% MFU (utilisation de modèles FLOP) sur H100 à 989 TFLOPs BF16, à 2,50 $/GPU-heure.
+3. De la première nature de la mise en œuvre de l'estimation des coûts. Etape 04 (pre-training) Le montant de l'estimation des coûts est de 6 x params x jetons, en supposant que le BF16 de H100 est de 989 TFLOPs, le taux d'utilisation des coûts de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitation de l'exploitant.
 
-4. Construisez un retour partiel. Simuler une défaillance à l'étape 09 (CAI), puis réinitialiser les étapes 09 à 12 tout en laissant 01-08 en cache. L'orchestre doit détecter les objets cachés par hash et les sauter. Mesurer l'horloge murale enregistrée par rapport à la réinitialisation complète.
+4. 实现部分回滚──模拟阶段 09(CAI) échoue, puis rentre à 09 à 12, conserve 01-08 缓存──编排器应通过哈希识别缓存交付物品并跳过它们──测量对整体重跑节省的实际时间──
 
-5. Ajouter l'observabilité. Émettez des étendues OpenTelemetry pour chaque étape, avec des attributs pour les paramètres, les jetons vus, la perte et le coût.
+5. 添加可观测性(Observability) ―― pour chaque étape émet OpenTelemetry 跨度(Span), attributs contenant les paramètres 已见元数、损失和成本── seront envoyés à travers le pays collecteur──重点 n'est pas un tableau de bord, mais avec un suivi ID 追溯 de chaque étape 健康状况──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Manifest | "The recipe file" | YAML or JSON describing pipeline version, seed, per-stage config, and gate thresholds — sufficient to replay a run |
-| Content-addressed | "By hash not name" | Artifacts stored by SHA-256 of their contents, so you can never confuse version A with version B |
-| Eval gate | "The ship criteria" | Numeric thresholds on benchmark metrics and safety scores that must pass before an artifact is marked shippable |
-| KL budget | "How far alignment drifted" | A cap on cumulative KL(policy || reference) across alignment stages, enforced as a gate |
-| MFU | "How much of the GPU you used" | Model FLOPs Utilization — achieved FLOPs divided by theoretical peak. 40% is typical at 70B scale, 55% at 7B |
-| Rollback plan | "What we do when it breaks" | Pre-written set of actions per stage on failure: re-run, fall back, retrain with revised inputs |
-| Orchestrator | "The conductor" | The process that reads the manifest, dispatches stages, verifies hashes, halts on any contract violation |
-| Artifact store | "Versioned S3 for weights" | Immutable content-addressed object store — single source of truth for checkpoints, datasets, eval reports |
-| Reproducible | "Same metrics on replay" | Different bit-level weights but equivalent downstream metrics — the realistic target for distributed LLM training |
-| Cost gate | "You cannot exceed X" | Pre-run cost estimate plus in-run tracker — the pipeline refuses to start if the estimate exceeds budget |
+| 运行清单（Manifest） | “配方文件” | 描述流水线版本、种子、逐阶段配置和门槛阈值的 YAML 或 JSON，足以重放一次运行 |
+| 内容寻址（Content-addressed） | “按哈希而非名称” | 按内容 SHA-256 存储交付物，避免混淆版本 A 和 B |
+| 评估门槛（Eval Gate） | “发布标准” | 基准指标和安全分数的数值阈值，通过后才能将交付物标为可发布 |
+| KL 预算（KL Budget） | “对齐漂移多远” | 对齐阶段累计 $\mathrm{KL}(\text{policy} \Vert \text{reference})$ 的上限，以门槛强制执行 |
+| 模型浮点运算利用率（Model FLOPs Utilization，MFU） | “用了多少 GPU” | 实际 FLOPs 除以理论峰值，70B 规模通常为 40%，7B 为 55% |
+| 回滚方案（Rollback Plan） | “坏了怎么办” | 预先为各阶段写好的失败动作：重跑、回退、修改输入后重训 |
+| 编排器（Orchestrator） | “指挥者” | 读取清单、调度阶段、验证哈希，并在任何契约违反时停止的进程 |
+| 交付物存储（Artifact Store） | “权重的版本化 S3” | 不可变、内容寻址的对象存储，是检查点、数据集和评估报告的唯一事实来源 |
+| 可复现（Reproducible） | “重放得到相同指标” | 权重逐位不同但下游指标等价，是分布式大语言模型训练的现实目标 |
+| 成本门槛（Cost Gate） | “不能超过 X” | 运行前成本估算与运行中跟踪器；估算超预算时流水线拒绝启动 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Dubey et al., 2024 -- "The Llama 3 Herd of Models"](https://arxiv.org/abs/2407.21783)- la description publique la plus détaillée d'un pipeline frontalier comprenant les données, la formation, l'alignement, l'évaluation
-- [DeepSeek-AI, 2024 -- "DeepSeek-V3 Technical Report"](https://arxiv.org/abs/2412.19437)-- première ligne d'efficacité à environ 1/10 du coût de la formation de classe Llama 3
-- [Kaplan et al., 2020 -- "Scaling Laws for Neural Language Models"](https://arxiv.org/abs/2001.08361)-- la relation d'échelle de calcul-données-paramètres d'origine
-- [Hoffmann et al., 2022 -- "Training Compute-Optimal Large Language Models (Chinchilla)"](https://arxiv.org/abs/2203.15556)-- la correction à Kaplan qui a récalibré les budgets de données modernes
-- [PyTorch FSDP2 documentation](https://pytorch.org/docs/stable/fsdp.html)-- le primitif de formation distribué remplaçant le FSDP1 dans PyTorch 2.4+
-- [Weights & Biases LLM Reports](https://wandb.ai/site/llms)-- réels manifestes et sortie de tracker d'expérience pour les cours de LLM open source, utiles comme modèles plagiatables
+- [Dubey 等，2024：《Llama 3 模型家族》](https://arxiv.org/abs/2407.21783)Les informations les plus détaillées sur les lignes de transport en commun, les données, les entraînements, la coordination et l'évaluation
+- [DeepSeek-AI，2024：《DeepSeek-V3 技术报告》](https://arxiv.org/abs/2412.19437)L'efficacité est prioritaire, le coût est d'environ un dixième de l'entraînement de niveau 3 de Llama
+- [Kaplan 等，2020：《神经语言模型的缩放定律》](https://arxiv.org/abs/2001.08361): relation de calcul initiale, données et paramètres
+- [Hoffmann 等，2022：《训练计算最优的大语言模型（Chinchilla）》](https://arxiv.org/abs/2203.15556): modification du plan, réécriture et mise à jour du budget moderne
+- [PyTorch FSDP2 文档](https://pytorch.org/docs/stable/fsdp.html): dans PyTorch 2.4+ 中替代 FSDP1 的分布式训练原语
+- [Weights & Biases 大语言模型报告](https://wandb.ai/site/solutions/llms/): vrais détails et expériences de suivi des résultats des travaux de l'étude

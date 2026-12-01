@@ -1,36 +1,36 @@
-# Réglage des instructions (RGF)
+# Il est également possible de modifier le code de l'application.
 
-> Un modèle de base prédit le prochain jeton. C'est tout. Il ne suit pas les instructions, ne répond pas aux questions ou ne refuse pas les demandes nuisibles. SFT est le pont entre un prédicteur de jeton et un assistant utile. Tous les modèles avec lesquels vous avez parlé - Claude, GPT, Llama Chat - ont traversé cette étape.
+> Le modèle de base ne prédit que le suivant, il ne suit pas les instructions, répond à la question ou refuse les requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne suit pas les instructions, il ne répond pas aux requêtes nuisibles, il ne répond pas aux requêtes nuisibles, il ne répond pas aux requêtes nuisibles, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond pas aux requêtes, il ne répond à des requêtes, il ne répond à des requêtes, il ne réponds, il ne réponds, il ne réponds, il ne répond pas de la demande, il ne répond pas de la demande, il ne répond pas de la demande, il ne répond pas de la demande, il ne répond pas de la demande.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implementer un ajustement fin supervisé (SFT) qui convertit un modèle de langue de base en un assistant suivant les instructions
-- Formater les données de formation à l'aide de modèles de chat avec les rôles de système, d'utilisateur et d'assistant, et perdre le masque sur les jetons non-assistants
-- Expliquer pourquoi la FFT est nécessaire: les modèles de base continuent le texte plutôt que de répondre aux questions
-- Évaluer la qualité des SFT en comparant les réponses du modèle de base et celles du modèle finement ajusté sur un ensemble d'instructions prolongé
+- 实现监督微调(SFT), faire du modèle de base de langue un assistant à l'instruction
+- Utilisation de données de formation de formatage du système, utilisateur, rôle d'assistant, et évitement de perte de la parole non-assistant
+- explication pourquoi il faut SFT: base modèle juste pour continuer à écrire le texte, pas répondre aux questions
+- Comparer les réponses du modèle de base et du modèle de micro-régulation sur le ensemble de instructions laissées, évaluer la qualité de la SFT
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez formé un modèle dans la leçon 04. Il peut prédire le prochain jeton donné une séquence.
+第 04 课训练的模型能根据序列预测 下一个词元──输入 "L'architecture du transformateur",它可能续写"a révolutionné le traitement du langage naturel. "──
 
-Essayez ceci: nourrissez-le "Quelle est la capitale de la France?" Un modèle de base ne répond pas "Paris". Il continue le modèle. Il pourrait produire "Quelle est la capitale de l'Allemagne? Quelle est la capitale de l'Espagne? " car elle en apprenait les documents contenant des listes de questions. Ou il pourrait produire "est une question que beaucoup de gens se posent" parce que c'est une plausible suite à un autre signe. Le modèle n'a pas de concept de *response*. Il ne sait que continuer.
+现在输入 "Qu'est-ce que la capitale de la France?"──基础模型不会回答"Paris.",而是继续这个模式──它可能输出 "Qu'est-ce que la capitale de l'Allemagne? Quelle est la capitale de l'Espagne?",因为它从包含问题列表的文档中学习过;也可能输出 "est une question que beaucoup de gens se posent",因为这是合理的下一词元续写──模型没有*回答*的概念,只懂*续写*──
 
-C'est le fossé entre GPT-3 (modèle de base, publié en juin 2020) et ChatGPT (instruction-tuned, publié en novembre 2022). La même architecture. La même pré-entraînement. La différence est de 20 000 à 100 000 paires soigneusement conçues (instruction, réponse) qui ont appris au modèle à suivre le modèle de conversation.
+C'est la différence entre le modèle de base GPT-3 publié en juin 2020 et le ChatGPT publié en novembre 2022 avec des instructions de modification. La structure est la même, la formation préliminaire est la même; la différence est de 20 000 à 100 000 pour les instructions et réponses écrites à l'esprit, le modèle est conforme au modèle de dialogue.
 
-Stanford Alpaca a prouvé que vous n'avez pas besoin de millions d'exemples. En mars 2023, ils ont affiné Llama 7B sur seulement 52 000 paires d'instructions-réponse générées par GPT-3.5.$600. The result was a chatbot that could follow instructions, answer questions, and hold conversations. Not as good as ChatGPT, but shockingly close for $600 et quelques heures d'entraînement.
+Stanford Alpaca  prouver ne nécessite pas de milliards d'exemplaires.$600。得到的聊天机器人能遵循指令、回答问题、进行对话。虽不如 ChatGPT，但只花 $600 heures d'entraînement sont si rapprochées, étonnamment.
 
-Le chat Llama 2 de Meta n'a utilisé que 27 000 exemples de haute qualité pour son stade initial de SFT. L'idée clé: la qualité compte plus que la quantité. 27 000 exemples écrits par des annotateurs qualifiés ont battu 1 million d'exemples bruyants extraits d'Internet.
+Le premier SFT 阶段 de Meta utilise seulement environ 27 000 exemples de haute qualité. Le plus important est le nombre de succès de qualité: 27 000 exemples de notes écrites par des annonceurs expérimentés, supérieurs à 100 000 exemples de bruit tirés de l'Internet.
 
-## Le concept
+## 概念(Le concept)
 
-### Ce que fait réellement la FFT
+### SFT 实际做了什么 (ce que le SFT fait réellement)
 
-La mise à jour supervisée continue la même boucle d'entraînement depuis la pré-entraînement - pass en avant, perte de calcul, pass en arrière, mises à jour de poids - mais avec un type différent de données. Au lieu de texte brut, vous vous entraînez sur des conversations structurées:
+监督微调延续预训练的相同训练循环:前向传播、计算损失、反向传播、更新权重,但改用不同类型的数据──不再训练原始文本,而是训练结构化对话:
 
 ```json
 {
@@ -40,15 +40,15 @@ La mise à jour supervisée continue la même boucle d'entraînement depuis la p
 }
 ```
 
-Le modèle sait déjà que Paris est la capitale de la France. Il a appris cela lors de la pré-formation sur Wikipedia, les manuels et les pages Web. SFT n'enseigne pas le modèle de nouveaux faits. Il enseigne le modèle un nouveau *comportement*: quand vous voyez une question, produisez une réponse. Quand vous voyez une instruction, produisez une finition. Quand vous voyez une demande nuisible, produisez un refus.
+模型 déjà sait que Paris est la capitale de la France, c'est ce que Wikipedia, les manuels et les pages de formation préapprennent à apprendre.
 
-Pensez à cela de cette façon. La pré-formation donne aux modèles la connaissance.
+On peut ainsi comprendre: pré-trainage à la connaissance du modèle, SFT enseigner à la façon dont le modèle réagit.
 
-### Formats de données
+### Numéro de données
 
-Trois formats dominent l'industrie. Chacun encode la même information - qui a dit quoi - avec des délimiteurs différents.
+Les industries utilisent principalement trois formes:
 
-**Alpaca Format**(Stanford, mars 2023):
+**Alpaca 格式（Alpaca Format）**,Stanford, 2023:
 
 ```json
 {
@@ -58,9 +58,9 @@ Trois formats dominent l'industrie. Chacun encode la même information - qui a d
 }
 ```
 
-Simple et largement utilisé.`input`Le champ est facultatif - beaucoup d'instructions n'ont pas besoin de contexte supplémentaire. Stanford a publié 52 000 exemples dans ce format, généré par GPT-3.5 pour 600 $. Cela a déclenché le mouvement de réglage des instructions open source.
+Ce format est simple et largement utilisé.`input`Stanford a publié 52 000 exemplaires de ce format, réalisés par GPT-3.5, coûtant 600 $, a ouvert la vague de commandes à faible intensité.
 
-**ShareGPT Format**(communauté, 2023):
+**ShareGPT 格式（ShareGPT Format）**,社区, 2023, année:
 
 ```json
 {
@@ -74,9 +74,9 @@ Simple et largement utilisé.`input`Le champ est facultatif - beaucoup d'instruc
 }
 ```
 
-Le champ "from" utilise "human" et "gpt" par convention, quel que soit le modèle réel. Vicuna a été formé sur 70 000 conversations ShareGPT extraites de transcriptions ChatGPT partagées par les utilisateurs.
+支持多轮对话(Multi-turn conversation) ―― Selon la pratique, "de" 字段使用 "human" 和 "gpt",与实际模型无关──Vicuna 在 70,000 段 ShareGPT 对话上训练,这些对话来自用户分享的ChatGPT 记录──
 
-**ChatML Format**(OpenAI, utilisé par de nombreux modèles open source):
+**ChatML 格式（ChatML Format）**,OpenAI, à plusieurs types de modèles open source:
 
 ```
 <|im_start|>system
@@ -87,98 +87,98 @@ What is the capital of France?<|im_end|>
 The capital of France is Paris.<|im_end|>
 ```
 
-Utilise des jetons spéciaux (`<|im_start|>`- Je suis là .`<|im_end|>`Ces jetons sont ajoutés au vocabulaire du tokenizer lors de la mise au point fine.
+Utilisation de mots spéciaux`<|im_start|>`- Je suis là.`<|im_end|>`Pour les autres, les mots sont utilisés dans le chat.
 
-Les trois formats accomplissent la même chose: ils disent au modèle "c'est l'instruction, c'est la réponse, apprenez ce modèle".
+Les trois formes sont en train de faire la même chose: dire au modèle c'est l'ordre, c'est la réponse, apprendre ce modèle。
 
-### Pourquoi cela fonctionne- t- il ?
+### Pourquoi ça marche ?
 
-Le modèle connaît déjà le langage depuis la formation préalable. Il a vu des milliards d'exemples de questions suivies de réponses, d'instructions suivies de compléments et de conversations entre les gens.
+模型 a passé une formation préalable à maîtriser le langage, a regardé des milliards de questions, a répondu à des milliards de questions, a reçu des instructions, a obtenu des résultats, a reçu des exemples de conversations entre personnes.
 
-La SFT concentre cette capacité latente. Au lieu que le modèle ait besoin de déterminer à partir du contexte si il doit répondre à une question ou poursuivre un document, la SFT s'entraîne explicitement sur le modèle de conversation. Après quelques milliers d'exemples, le modèle apprend: lorsque vous voyez le marqueur de rôle assistant, produisez une réponse utile.
+SFT va concentrer ses capacités potentielles. Le modèle ne doit pas revenir de la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la question à la suite de la rédaction du document, mais à la suite de quelques milliers d'exemples, le modèle devient un modèle à la recherche de l'aide à la réponse à la recherche de l'aide à la réponse à la réponse à la demande.
 
-C'est pourquoi 27 000 exemples suffisent. Vous n'enseignez pas le modèle d'anglais. Vous ne lui enseignez pas des faits sur le monde. Vous lui enseignez un comportement simple: réagir aux instructions. La connaissance était déjà là.
+Donc 27 000 exemples suffisent. Vous n'enseignez pas l'anglais, vous n'enseignez pas non plus le savoir du monde, mais vous enseignez simplement un simple comportement:
 
 ### La perte masquée
 
-C'est le détail technique le plus important en FTS, et la plupart des tutoriels le sautent.
+C'est le plus important des détails techniques de la SFT, mais la plupart des cours vont passer.
 
-Pendant la pré-entraînement, vous calculez la perte de chaque jeton. Le modèle apprend à prédire chaque jeton suivant dans la séquence. Pendant la SFT, vous ne calculez la perte que sur les jetons *response*. Les jetons d'instruction sont là pour le contexte, mais le modèle n'est pas pénalisé pour les "prédire" incorrectement.
+预训练在每词元上计算损失,让模型预测序列中每个下一词元──SFT 只有在*回答*词元上计算损失──指令词元提供上下文,但模型预测它们不准确时不会受到罚──
 
-Pourquoi ? parce que vous ne voulez pas que le modèle apprenne à * générer * instructions. Vous voulez qu'il apprenne à * répondre * instructions. Si vous comptez la perte sur les jetons d'instruction, vous entraînez le modèle à prédire " Quelle est la capitale de la France ? " comme si c'était celui qui pose la question. Cela gaspille le signal de gradient et peut confondre le modèle sur son rôle.
+Pourquoi ? Parce que tu ne veux pas du modèle apprendre à générer des instructions, mais du modèle apprendre à réagir. Si on calcule les pertes de la valeur des instructions, on peut dire que c'est la même chose que de faire une prédiction de modèle: "Qu'est-ce que la capitale de la France ?"
 
-En pratique, vous créez un masque de perte: 1 pour les jetons de réponse, 0 pour les jetons d'instruction. Multipliez la perte par jeton par ce masque avant de mesurer.
+实际实现中创建损失掩码(Loss mask): répondre à 1 mot, instruire à 0
 
 ```
-Tokens:    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
-Loss mask:   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
+词元：    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
+损失掩码：   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
 ```
 
-Seuls les jetons après `[ASST]`Le modèle voit la conversation complète pendant le passage avant (il a besoin de l'instruction pour produire la bonne réponse), mais ne met à jour ses poids que sur la base de la façon dont il a prédit la réponse.
+- Je ne sais pas .`[ASST]`Le modèle voit le dialogue complet, car il a besoin d'une instruction pour générer une réponse correcte; mais le pouvoir d'actualisation ne dépend que de la réponse prévue.
 
-### Hyperparametres de formation
+### 训练超参数(Expérience des hyperparametres)
 
-La FTS utilise des hyperparametres radicalement différents de ceux de la pré-entraînement.
+Les superparametres de la SFT sont très différents de ceux de la formation préalable.
 
-| Parameter | Pre-Training (Llama 2 7B) | SFT (Llama 2 Chat) |
+| 参数 | 预训练（Llama 2 7B） | SFT（Llama 2 Chat） |
 |-----------|---------------------------|---------------------|
-| Learning rate | 3e-4 (peak) | 2e-5 |
-| Epochs | 1 (single pass over data) | 2 |
-| Batch size | 4M tokens | 64 examples |
-| Warmup steps | 2,000 | 0-100 |
-| Weight decay | 0.1 | 0.0-0.1 |
-| Data size | 2T tokens | 27,000 examples |
+| 学习率 | 3e-4，峰值 | 2e-5 |
+| 训练轮数（Epochs） | 1，数据遍历一次 | 2 |
+| 批大小 | 4M 词元 | 64 个样例 |
+| 预热步数 | 2,000 | 0-100 |
+| 权重衰减 | 0.1 | 0.0-0.1 |
+| 数据规模 | 2T 词元 | 27,000 个样例 |
 
-Le taux d'apprentissage est 15 fois inférieur pour les SFT. C'est essentiel. Un taux d'apprentissage élevé pendant le réglage fin détruit les connaissances prétrainées. Le modèle "oublie" ce qu'il a appris et surpasse le petit ensemble de données de réglage fin. C'est un oubli catastrophique.
+Le taux d'apprentissage de la SFT est inférieur à 15 fois, c'est important. Le taux d'apprentissage de la SFT est trop élevé pour détruire les connaissances de formation préalable, le modèle est trop faible pour être adapté à un petit groupe de données de formation.
 
-Deux époques signifie que le modèle voit chaque exemple de formation deux fois. Plus de 3 époques sur un petit ensemble de données conduit à la mémorisation - le modèle commence à reproduire les exemples de formation littéralement au lieu de généraliser.
+两轮意味着每训练样例看两次――小数据集上超过3轮会导致记忆,模型开始逐字复现训练样例,而不是泛化――
 
-### L'oubli catastrophique
+### 灾难性遗忘 (oubli catastrophique)
 
-Le réglage fin peut détruire les capacités générales. Exercer trop longtemps sur les données suivant les instructions et le modèle perd sa capacité à écrire du code, faire des mathématiques ou de produire du texte créatif. Il devient très bon dans le format spécifique de ses données de formation et terrible dans tout le reste.
+微调可能破坏通用能力── entraîner sur les données en suivant les instructions trop longtemps, le modèle perdra la capacité d'écrire du code、 de faire des mathématiques、 de créer du texte── il sera très bon à entraîner les données dans un format spécifique, mais pas bien à d'autres choses──
 
-Trois mesures d'atténuation:
+Trois mesures de réparation:
 
-1. **Low learning rate.**1e-5 à 5e-5. Des mises à jour plus petites signifient moins de destruction des caractéristiques prétrainées.
+1. **低学习率。**1e-5 à 5e-5,.. ..actualiser plus petit, ... ..parce que les entraînements préliminaires sont moins nombreux.
 
-2. **Short training.**Arrêtez avant que le modèle ne dépasse.
+2. **短训练。**1 à 3 rounds.
 
-3. **Mix in pre-training data.**Llama 2 Chat a mélangé un petit pourcentage (2-5%) de données brutes pré-entraînement dans le jeu de données SFT. Cela " rappelle " le modèle de ses capacités générales tout en apprenant le nouveau comportement suivant les instructions.
+3. **混入预训练数据。**Llama 2 Chat va réduire la quantité de données pré-entraînement originales, environ 2-5%, mêler à des données SFT, faire suivre les instructions de modèle de formation lorsque le nouveau comportement, également se souvenir de la capacité générale.
 
-### Numéros réels
+### 实际数字(Nombre réel)
 
-Pour régler un modèle 7B sur 10 000 paires d'instructions de haute qualité, il faut environ une heure sur un seul GPU NVIDIA A100 de 80 Go. Voici les mathématiques:
+Dans le seul NVIDIA A100 80GB, avec 10 000 instructions de haute qualité, il faut environ 1 heure pour calculer comme suit:
 
-- 10 000 exemples x 512 jetons moyenne = 5,12 M jetons
-- 2 époques = 10,24M de jetons au total
-- A100 pour la mise à jour fine du modèle 7B: ~ 3000 jetons/seconde
-- 10,24M / 3000 = ~ 3,400 secondes = ~ 57 minutes
+- 10 000 个样例 x moyenne 512 词元 = 5,12M 词元
+- 2 roues = 总计 10.24M 词元
+- A100 微调 7B 模型的吞吐量: par seconde environ 3000 词元
+- 10,24M / 3000 = ~ 3,400 secondes = ~ 57 minutes, c'est environ 57 minutes
 
-Pour notre mini GPT (4 couches, 128 dims), l'entraînement est presque instantané.
+Pour notre 4 niveaux 128 维迷你 GPT, l'entraînement est presque instantanément terminé ⋅ l'accent est mis sur le mécanisme de compréhension, et non sur la taille ⋅
 
 ```mermaid
 graph TD
-    subgraph SFT["Supervised Fine-Tuning Pipeline"]
+    subgraph SFT["监督微调流水线"]
         direction TB
-        D["Instruction Dataset\n(10K-100K examples)"] --> F["Format into\n(instruction, response) pairs"]
-        F --> T["Tokenize with\nchat template"]
-        T --> M["Create loss mask\n(1 for response, 0 for instruction)"]
-        M --> FW["Forward pass\n(full sequence)"]
-        FW --> L["Compute masked loss\n(response tokens only)"]
-        L --> BW["Backward pass"]
-        BW --> U["Update weights\n(lr=2e-5, 1-3 epochs)"]
+        D["指令数据集\n(10K-100K 个样例)"] --> F["格式化为\n（指令，回答）对"]
+        F --> T["分词时使用\n聊天模板"]
+        T --> M["创建损失掩码\n（回答为 1，指令为 0）"]
+        M --> FW["前向传播\n（完整序列）"]
+        FW --> L["计算掩码损失\n（仅回答词元）"]
+        L --> BW["反向传播"]
+        BW --> U["更新权重\n(lr=2e-5, 1-3 轮)"]
     end
 
-    subgraph Base["Base Model\n(pre-trained)"]
-        B1["Knows language"]
-        B2["Knows facts"]
-        B3["No conversation pattern"]
+    subgraph Base["基础模型\n（已预训练）"]
+        B1["掌握语言"]
+        B2["掌握事实"]
+        B3["不具备对话模式"]
     end
 
-    subgraph Chat["Chat Model\n(after SFT)"]
-        C1["Knows language"]
-        C2["Knows facts"]
-        C3["Follows instructions"]
+    subgraph Chat["聊天模型\n（SFT 之后）"]
+        C1["掌握语言"]
+        C2["掌握事实"]
+        C3["遵循指令"]
     end
 
     Base --> SFT --> Chat
@@ -193,11 +193,11 @@ graph TD
 loss-masking
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Ensemble de données d'instructions
+### 步骤 1: instruction données
 
-Créer un ensemble de données d'instructions synthétiques. Dans la production, des entreprises comme Scale AI et Anthropic emploient des annotateurs humains pour écrire ces. Nous les créerons programmatiquement pour démontrer le format.
+创建合成指令数据集──生产中,Scale AI、Anthropic等公司雇佣人工标注员编写这些内容──这里以程序方式构建,演示形式──
 
 ```python
 import numpy as np
@@ -238,11 +238,11 @@ INSTRUCTION_DATA = [
 ]
 ```
 
-Stanford Alpaca a utilisé 52,000 mais la mécanique est identique que vous ayez 8 ou 52,000: jetons, masque, perte de calcul sur les réponses seulement.
+8 个例很少,Stanford Alpaca Utilise 52,000 个──但不论8个还是52,000个,机制一样:分词、掩码、仅计算答损失──
 
-### Étape 2: Symboliser avec le modèle de chat
+### 步骤 2: utiliser le mot de passe
 
-Convertir les paires d'instructions-réponse en séquences de symboles avec des marqueurs spéciaux.
+Pour les instructions et les réponses à la transformation en caractères spéciaux, la séquence de mots est marquée par un caractère spécial.
 
 ```python
 SPECIAL_TOKENS = {
@@ -284,11 +284,11 @@ def create_loss_mask(tokens):
     return mask
 ```
 
-Le masque de perte est tous des zéros pour les jetons d'instruction et tous ceux pour les jetons de réponse.`RESP_START`Le jeton lui-même obtient un masque de 0 parce qu'il est un délimiteur, pas une partie du contenu de réponse.
+Les défauts de l'ordre sont entièrement 0, les défauts de l'ordre sont entièrement 1.`RESP_START`Il est un "0, parce que c'est un "divisionnaire", il n'appartient pas au contenu de la réponse.
 
-### Étape 3: Perte de l'entropie croisée masquée
+### 步骤 3: masquer码交叉损失(Étapes 3: Perte masquée de l'entropie croisée)
 
-La forme standard est encroissée, mais multipliée par le masque de perte.
+标准交叉乘以损失掩码, seulement répondre à la contribution gradiente
 
 ```python
 def masked_cross_entropy_loss(logits, targets, loss_mask):
@@ -313,11 +313,11 @@ def masked_cross_entropy_loss(logits, targets, loss_mask):
     return loss
 ```
 
-Le dénominateur est `num_response_tokens`- Je ne sais pas .`seq_len`Si vous divisez par la longueur totale de la séquence, les instructions plus longues diluent le signal de gradient.
+- Je suis là .`num_response_tokens`- Je ne suis pas ...`seq_len`◊ Si, à l'exception de la longueur de la séquence, le long de l'ordre est rare­levé, le signal­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­­
 
-### Étape 4: cycle d'entraînement de la FFT
+### 步骤 4: cycle de formation de la FFT
 
-Réutilisez le MiniGPT de la leçon 04.
+复用第4 课程的MiniGPT── entraînement cycle est presque identique à celui de la formation préliminaire, ne fait qu'augmenter la formalisation des instructions et la perte de masque──
 
 ```python
 import sys
@@ -388,11 +388,11 @@ def sft_train(model, dataset, num_epochs=2, lr=2e-5, seq_len=64):
     return model, losses
 ```
 
-Le taux d'apprentissage est de 2e-5, correspondant à Llama 2 Chat. Comparer avec le 3e-4 utilisé dans la pré-entraînement - 15 fois plus petit. Le gradient est masqué: les jetons d'instruction produisent un gradient zéro. Seuls les jetons de réponse poussent les poids.
+Le taux d'apprentissage est de 2e-5, par rapport à Llama 2 Chat, par rapport à 3e-4 小 15 倍.
 
-### Étape 5: Comparer le modèle Base vs SFT
+### étape 5: Comparer le modèle de base avec le modèle de SFT
 
-Le but de la SFT est le changement de comportement. Mesurons-le en vérifiant comment le modèle répond aux entrées formatées par instruction par rapport aux continuations de texte brut.
+Le cœur de la SFT est le changement de comportement. Comparer les réponses du modèle à l'entrée de format d'instruction avec la rédaction du texte original, pour mesurer ce changement.
 
 ```python
 def generate_response(model, prompt_tokens, max_new_tokens=50, temperature=0.8):
@@ -439,11 +439,11 @@ def evaluate_instruction_following(model, instructions):
         print()
 ```
 
-Dans un modèle minuscule avec 8 exemples, les réponses ne seront pas significatives. C'est prévu. L'important est la *structure*: le modèle apprend à produire une sortie après le marqueur de réponse au lieu de continuer à générer plus d'instructions.
+ Il n'y a que 8 exemples de micro-modèles, la réponse ne sera pas significative, ce qui est dans l'attente.
 
-### Étape 6: Mesurer l'oubli catastrophique
+### 步骤 6: Mesurer l'oubli catastrophique
 
-Comparer la capacité de prédiction du prochain jeton du modèle avant et après la SFT. Si la SFT endommage les capacités générales, la perte sur le texte brut augmentera.
+Comparer les capacités de prévision des données de SFT à la suite du modèle SFT à la suite. Si les données de SFT nuisent à la capacité générale, les pertes sur le texte original augmenteront.
 
 ```python
 def measure_forgetting(model, test_text, seq_len=64):
@@ -474,11 +474,11 @@ def measure_forgetting(model, test_text, seq_len=64):
     return total_loss / max(num_windows, 1)
 ```
 
-Si la perte de texte brut augmente de plus de 10 à 15%, votre SFT est trop agressif. Réduire le taux d'apprentissage ou réduire le nombre d'époques.
+En effet, les résultats de la formation sont très variés, et les résultats de la formation sont très variés.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Démo de l'équipement de pipeline SFT
+### 完整 SFT 流水线演示(Demo du pipeline complet du SFT)
 
 ```python
 if __name__ == "__main__":
@@ -566,39 +566,39 @@ The model learns to predict the next token given all previous tokens."""
             print(f"  Steps {i:3d}-{i + len(chunk) - 1:3d}: avg loss = {avg:.4f}")
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-sft-data-curator.md`-- une requête qui vous aide à concevoir et à conserver des ensembles de données d'instructions pour SFT. Compte tenu de la capacité cible (génération de code, mathématiques, conversation), il produit un plan de collecte de données avec les spécifications de format, les critères de qualité et les exigences de diversité.
+本课产 出 `outputs/prompt-sft-data-curator.md`, aide à concevoir et à organiser des données de données SFT.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter une prise en charge rapide du système. Modifier `tokenize_instruction_pair`Créer 5 exemples avec des instructions système différentes ("Vous êtes un poète", "Vous êtes un professeur de mathématiques") et vérifier que le modèle voit différentes instructions système pendant la formation.
+1. 加入系统提示词支持──修改 `tokenize_instruction_pair`, recevoir système消息并放在指示之前──创建 5 个不同系统提示词的样例,例如"Tu es un poète"、"Tu es un professeur de mathématiques",验证模型训练时看不同系统提示词──
 
-2. Implémenter le mélange de données. Créer une fonction qui prend un ensemble de données SFT et un corpus de texte brut, puis produire des lots de formation où 5% des exemples sont du texte brut (pas de masquage) et 95% sont des paires d'instructions (masquées). Exécuter 3 époques et comparer les mesures d'oubli contre la formation pure SFT.
+2. 实现数据混合(Data mixing) ―― rédaction de fonctions, réception de données SFT avec le texte original, génération de séries de formation, dont 5% pour le texte original non masqué, 95% pour le texte original masqué, instruction pour le traitement de 3 rounds, par rapport au SFT pur comparé à l'indicateur d'oubli―
 
-3. Construisez un scoreur de qualité des données. Pour chaque paire de réponses-instructions, calculez: a) la longueur de réponse en jetons, b) le rapport entre les instructions et les réponses, c) la diversité du vocabulaire (tokens uniques / jetons totaux). Filtrez des exemples avec la longueur de réponse < 10 jetons ou la diversité < 0,3.
+3. 构建数据质量评分器──每个指令与答对计算: a) 回答词元长度, b) 指令与回答长度比, c) 词汇多样性,即不同词元数 / 词元总数──过回答少于10词元或多样性低于0.3 举例,展示过如何影响最终损失──
 
-4. Implémenter une formation de conversation multi-tours. Élargir la symbolisation pour gérer les conversations à 3 tours (utilisateur-assistant-utilisateur-assistant-utilisateur-assistant). Le masque de perte doit couvrir les trois tours d'assistant. Vérifiez que le masque est correct en imprimant l'alignement de la masque-token pour un exemple.
+4. 实现多轮对话训练――扩展分词,处理 3轮对话,即用户助手-user-assistant-user-assistant――损失掩码应覆盖全部三个助手轮次――打印一个样例的词元与掩码对齐结果,验证正确性――
 
-5. Comparez les taux d'apprentissage. Exercez le même modèle trois fois avec lr = 1e-4, lr = 2e-5, et lr = 1e-6. tracez les courbes de perte. La course 1e-4 devrait montrer une baisse rapide initiale mais une perte finale plus élevée (surmatch). La course 1e-6 devrait à peine bouger. La course 2e-5 devrait être le point de départ.
+5. Pour les autres, le taux d'apprentissage est plus élevé que le taux d'apprentissage.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| SFT | "Fine-tuning on conversations" | Supervised Fine-Tuning: continuing training on (instruction, response) pairs with loss computed only on response tokens |
-| Instruction tuning | "Teaching the model to follow instructions" | Training on explicit instruction-response pairs so the base model learns the conversation pattern, not new knowledge |
-| Loss masking | "Ignoring the prompt" | Setting loss to zero for instruction tokens so gradients only flow from response token predictions |
-| ChatML | "Chat Markup Language" | A token format using `<\|im_start\|>` and `<\|im_end\|>` delimiters to mark speaker roles in conversation data |
-| Alpaca format | "Stanford's format" | A JSON format with instruction/input/output fields, used for 52K GPT-3.5-generated examples that cost $600 |
-| Catastrophic forgetting | "The model gets dumber" | Fine-tuning destroys pre-trained capabilities because gradient updates overwrite general knowledge with task-specific patterns |
-| Weight tying | "Shared embeddings" | Using the same matrix for input token embeddings and output prediction head, saving parameters and improving coherence |
-| Chat template | "How you format the prompt" | The specific token sequence (role markers, delimiters) that structures a conversation for the model |
+| 监督微调（Supervised Fine-Tuning，SFT） | “在对话上微调” | 在指令与回答对上继续训练，只计算回答词元的损失 |
+| 指令微调（Instruction tuning） | “教模型遵循指令” | 用明确的指令与回答对训练，使基础模型学习对话模式，而非新知识 |
+| 损失掩码（Loss masking） | “忽略提示词” | 将指令词元损失设为零，梯度只来自回答词元预测 |
+| 聊天标记语言（Chat Markup Language，ChatML） | “聊天标记语言” | 使用 `<\|im_start\|>` 和 `<\|im_end\|>` 分隔符标记对话角色的词元格式 |
+| Alpaca 格式（Alpaca format） | “Stanford 的格式” | 包含 instruction/input/output 字段的 JSON 格式，用于成本 $600、由 GPT-3.5 生成的 52K 样例 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型变笨了” | 梯度更新用任务专用模式覆盖通用知识，使微调破坏预训练能力 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入和输出预测头使用同一矩阵，节省参数并改善一致性 |
+| 聊天模板（Chat template） | “如何格式化提示词” | 通过角色标记、分隔符等特定词元序列，为模型组织对话结构 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- le document qui a introduit l' écoute des instructions + RLHF à OpenAI
-- [Taori et al., 2023 -- "Stanford Alpaca: An Instruction-following LLaMA Model"](https://github.com/tatsu-lab/stanford_alpaca)-- 52K d'exemples d'instructions pour 600 $, prouvant que le SFT fonctionne sur de petits ensembles de données
-- [Touvron et al., 2023 -- "Llama 2: Open Foundation and Fine-Tuned Chat Models"](https://arxiv.org/abs/2307.09288)-- Le pipeline SFT + RLHF de Meta avec 27K exemples de haute qualité
-- [Chiang et al., 2023 -- "Vicuna: An Open-Source Chatbot Impressing GPT-4"](https://lmsys.org/blog/2023-03-30-vicuna/)-- formation sur les conversations ShareGPT de 70K
-- [Zhou et al., 2023 -- "LIMA: Less Is More for Alignment"](https://arxiv.org/abs/2305.11206)-- prouvant que 1000 exemples soigneusement sélectionnés peuvent correspondre à la FTS sur des ensembles de données beaucoup plus grands
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- OpenAI  introduction d'un manuel de micro-modification et de renforcement des compétences en matière de réaction humaine (RLHF)
+- [Taori 等，2023：《Stanford Alpaca：遵循指令的 LLaMA 模型》](https://github.com/tatsu-lab/stanford_alpaca)-- 600 $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $ $
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Meta utiliser 27K High Quality exemple de SFT + RLHF 流水线
+- [Chiang 等，2023：《Vicuna：令 GPT-4 印象深刻的开源聊天机器人》](https://lmsys.org/blog/2023-03-30-vicuna/)-- dans 70K 段 ShareGPT pour l' entraînement sur la conversation
+- [Zhou 等，2023：《LIMA：对齐中的少即是多》](https://arxiv.org/abs/2305.11206)-- provable 1000 精心整理的样例能美在更大的数据库上的SFT

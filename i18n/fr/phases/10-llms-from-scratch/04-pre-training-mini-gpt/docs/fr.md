@@ -1,63 +1,63 @@
-# Pré-entraînement d'un mini-GPT (124 M Parametres)
+# 预训迷你 GPT:124M 参数(Pré-entraînement d'un mini GPT (124M Parametres))
 
-> GPT-2 Small a 124 millions de paramètres. C'est 12 couches de transformateur, 12 têtes d'attention et 768 emblèmes dimensionnels. Vous pouvez l'entraîner à partir de zéro sur un seul GPU en quelques heures. La plupart des gens ne font jamais cela. Ils utilisent des points de contrôle prétraînés. Mais si vous ne l'entraînez pas vous-même, vous ne comprenez pas vraiment ce qui se passe à l'intérieur du modèle sur lequel vous construisez des produits.
+> GPT-2 Small a 1,24 milliards de paramètres, y compris 12 transformateurs de couches, 12 capteurs d'attention et 768 dimensions de mise en place. Vous pouvez l'utiliser sur un seul GPU pendant quelques heures à partir de zéro pour l'entraîner. La plupart des gens ne le font jamais, mais utilisent des points de contrôle de pré-entraînement.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-03 (Tokenizers, Building a Tokenizer, Data Pipelines)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-03 课（分词器、构建分词器、数据流水线）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémenter l'architecture GPT-2 complète (124 M paramètres) à partir de zéro: embeddings de jetons, embeddings positionnels, blocs de transformateurs et tête de modèle de langage
-- Exercer un modèle GPT sur un corpus de texte en utilisant la prédiction du prochain jeton avec perte d'entropie croisée
-- Implementer la génération de texte autorégressive avec échantillonnage de température et filtration top-k/top-p
-- Surveiller les courbes de perte de formation et valider que le modèle apprend des schémas linguistiques cohérents
+- De la réalisation à zéro de l'architecture GPT-2 complète, contenant 124M 参数:词元嵌入、位置嵌入、Transformer 块和语言模型头
+- Utilisation de la première phrase de la phrase "Prédiction de la prochaine édition" et "Prédiction de la prochaine édition"
+- 实现带温度采样 (temperature sampling)及 top-k/top-p 过的自归 (auto-récédent)
+- 监控训练损失曲线,验证模型是否学会连贯的语言模式
 
-## Le problème
+## 问题(Le problème)
 
-Vous savez ce qu'est un transformateur, vous avez lu les diagrammes, vous pouvez réciter "l'attention est tout ce dont vous avez besoin" et dessiner des boîtes sur un tableau blanc.
+Vous savez ce qu'est un transformateur, regardez ses diagrammes, pouvez vous concentrer sur tout ce dont vous avez besoin, et vous pouvez également dessiner sur une planche blanche un cadre avec de nombreuses notes.
 
-Rien de tout cela ne signifie que vous comprenez ce qui se passe quand un modèle génère du texte.
+Tout cela ne signifie pas que vous comprenez ce qui s'est passé lorsque le modèle génère du texte.
 
-Il y a 124.438.272 paramètres dans GPT-2 Small (avec liaison de poids). Chacun d'eux a été réglé en exécutant une boucle d'entraînement: passe avant, perte de calcul, passe arrière, poids de mise à jour. Douze blocs de transformateurs. Douze têtes d'attention par bloc. Un espace intégré de 768 dimensions. Un vocabulaire de 50 257 jetons. Chaque fois que le modèle génère un jeton, les 124 millions de paramètres participent à une chaîne de multiplication de matrice unique qui prend une séquence d'ID de jeton et produit une distribution de probabilité sur le jeton suivant.
+采用权重绑定(Teaison du poids) GPT-2 Small possède 124 438 272 个参数。 chaque paramètre est déterminé par un cycle de formation:前向传播、计算损失、反向传播、更新权重。 12 个变体块, chaque bloc 12 个注意力头,768 维嵌入空间,50,257 个词元的词表。 chaque modèle génère un seul mot, tous les 1,24 亿参数 sont impliqués dans une même réquête de multiplication, qui va transformer la séquence d'ID des mots en une réquête de probabilité de distribution de la valeur de l'un mot―
 
-Si vous n'avez jamais construit cela vous travaillez avec une boîte noire. Vous pouvez utiliser l'API. Vous pouvez affiner. Mais quand quelque chose ne va pas - quand le modèle hallucine, quand il se répète, quand il refuse de suivre les instructions - vous n'avez pas de modèle mental pour * pourquoi*.
+Si jamais construit par la main, vous êtes confronté à une boîte noire. Vous pouvez modifier l'API, vous pouvez modifier la mise à jour, mais une fois que le modèle apparaît, il se répéte ou refuse de suivre les instructions, vous n'avez pas encore expliqué la raison de son modèle cognitif.
 
-Cette leçon construit GPT-2 Small à partir de zéro. pas en PyTorch. en numpy. chaque multiplication de matrice est visible. chaque gradient est calculé par votre code. Vous verrez exactement comment 124 millions de nombres conspirent pour prédire le prochain mot.
+Le nombre de chiffres est de 1,24 milliards de chiffres.
 
-## Le concept
+## 概念(Le concept)
 
-### L'architecture du GPT
+### GPT 架构(L'architecture du GPT)
 
-GPT est un modèle de langage autorégressif. " Autorégressif " signifie qu'il génère un jeton à la fois, chacun conditionné sur tous les jetons précédents.
+GPT est un modèle de langage auto-régulier. Il signifie qu'un mot est généré à chaque fois et qu'il est constitué de plusieurs transformateurs.
 
-Voici le graphique complet des calculs des identifiants de jetons aux probabilités des jetons suivants:
+Du mot à mot de l'identifiant à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'élément à la probabilité de l'échelle.
 
-1. Les identifiants de jetons sont entrés.
-2. Chaque identifiant est cartographié à un vecteur 768 dimensions.
-3. Chaque position (0, 1, 2, ...) est représentée par un vecteur 768 dimensions.
-4. Ajouter des embeddings de jetons + des embeddings de position.
-5. Passez à travers 12 blocs de transformateurs.
-6. La normalisation de la couche finale.
-7. La projection linéaire à la taille du vocabulaire.
-8. Softmax pour obtenir des probabilités.
+1. 输入词元 ID,形状为 (taille de lot, séq_len)
+2. 查找词元嵌入(Token embedding), chaque ID 映射为 768 维向量,形状为 (grandesseau, séq_len, 768)
+3. 查找位置嵌入, chaque position (0, 1, 2, ...) 映射为 768 维向量,形状相同──
+4. Pour les mots, il faut les insérer dans la position.
+5. J'ai passé 12 blocs de transformateurs.
+6. 执行最终层归一化 (en anglais seulement)
+7. 线性投影至词表大小,形状为 (grandes de lot, poids, vocab)
+8. Utilisez Softmax  obtenir la probabilité:.
 
-Il n'y a pas de convulsions, pas de récurrence, juste des emblèmes, de l'attention, des réseaux de flux et des normes de couches empilées 12 fois.
+C'est le modèle tout entier. Il n'y a pas de boucle, pas de cycle, seulement de l'intégration, de l'attention, de la mise en réseau et de la recombination des couches, compilée 12 fois.
 
 ```mermaid
 graph TD
-    A["Token IDs\n(batch, seq_len)"] --> B["Token Embeddings\n(batch, seq_len, 768)"]
-    A --> C["Position Embeddings\n(batch, seq_len, 768)"]
-    B --> D["Add"]
+    A["词元 ID\n(batch, seq_len)"] --> B["词元嵌入\n(batch, seq_len, 768)"]
+    A --> C["位置嵌入\n(batch, seq_len, 768)"]
+    B --> D["相加"]
     C --> D
-    D --> E["Transformer Block 1"]
-    E --> F["Transformer Block 2"]
+    D --> E["Transformer 块 1"]
+    E --> F["Transformer 块 2"]
     F --> G["..."]
-    G --> H["Transformer Block 12"]
-    H --> I["Layer Norm"]
-    I --> J["Linear Head\n(768 -> 50257)"]
-    J --> K["Softmax\nNext-token probabilities"]
+    G --> H["Transformer 块 12"]
+    H --> I["层归一化"]
+    I --> J["线性输出头\n(768 -> 50257)"]
+    J --> K["Softmax\n下一词元概率"]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -73,25 +73,25 @@ graph TD
 
 ### Le bloc de transformateur
 
-Chacun des 12 blocs suit le même schéma.
+12 blocs suivent le même modèle, en utilisant la préposition de la transformation post-norme:
 
-1. LayerNorm
-2. Une attention personnelle à plusieurs têtes
-3. Connexion résiduelle (ajouter l'entrée en arrière)
-4. LayerNorm
-5. Réseau de transmission de données (RMS)
-6. Connexion résiduelle (ajouter l'entrée en arrière)
+1. La couche de la couche
+2. Il y a aussi le "Multi-Head Self-Attention".
+3. Résiduel connexion), mettre en ligne
+4. La couche de la couche
+5. Il est également utilisé dans les systèmes de communication de données.
+6. Restez connecté, mettez l'entrée et revenez
 
-Les connexions résiduelles sont essentielles. Sans elles, les gradients disparaissent au moment où ils atteignent le bloc 1 lors de la rétrécissement. Avec eux, les gradients peuvent couler directement de la perte à n'importe quelle couche à travers le chemin "salter". C'est pourquoi vous pouvez empiler 12, 32 ou même 96 blocs (GPT-4 est censé utiliser 120).
+Il est important de noter que la propagation de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de la chaîne de répartition de répartition de la chaîne de répartition de répartition de la chaîne de répartition de répartition de la chaîne de répartition de répartition de la chaîne de répartition de répartition de répartition de la chaîne de répartition de répartition de répartition de la chaîne de répartition de répartition de répartition de la chaîne de répartition de répartition de répartition de répartition de la chaîne de répartition de répartition de répartition de répartition de chaîne de répartition de chaîne de répartition de chaîne de répartition de chaîne de répartition de chaîne de chaîne de répartition de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de chaîne de cha
 
-### Attention: Le mécanisme principal
+### Attention: Le mécanisme central)
 
-L'auto-attention permet à chaque jeton de regarder chaque jeton précédent et de décider combien d'attention à chaque jeton.
+Autosouvenir (self-attention) Déterminer comment chaque mot se comporte.
 
-Pour chaque position de jeton, calculer trois vecteurs à partir de l'entrée:
-- **Query (Q)**"Que suis-je à la recherche ?"
-- **Key (K)**"Que contiens-je ?"
-- **Value (V)**"Quelles informations ai-je à porter?"
+Pour chaque position de mot, de l'entrée calculé trois émetteurs:
+- **查询（Query，Q）**Je suis à la recherche de quoi ?
+- **键（Key，K）**Qu'est-ce que je contiens ?
+- **值（Value，V）**Qu'est-ce que je peux vous dire ?
 
 ```
 Q = input @ W_q    (768 -> 768)
@@ -104,31 +104,31 @@ attention_weights = softmax(attention_scores)
 output = attention_weights @ V
 ```
 
-Le masque causal est ce qui rend le GPT autorégressif. La position 5 peut prendre en charge les positions 0-5 mais pas 6, 7, 8, etc. Cela empêche le modèle de " tricher " en regardant les futurs jetons pendant l'entraînement.
+On peut observer la position 0-5, mais on ne peut pas observer la position 6、7、8 etc. Dans le futur, on peut empêcher le modèle de s'entraîner à la recherche de l'avenir.
 
-**Multi-head attention**L'un des deux capteurs peut suivre les relations syntaxiques (accord sujet-verbe). Un autre peut suivre la similitude sémantique (synonymes). Un autre peut suivre la proximité positionnelle (mot proche). Les sorties des 12 capteurs sont concatenées et projetées vers 768 dimensions.
+**多头注意力（Multi-head attention）**Pour chaque tête, on peut décomposer les 768 dimensions de l'espace en 12 têtes, 64 dimensions. Chaque tête apprend avec un mode d'attention différent: un seul peut décomposer les principales significations de la relation, un autre peut décomposer les termes et les termes, et un autre peut décomposer les termes et les termes, et un autre peut décomposer les mots et les mots voisins.
 
 ```mermaid
 graph LR
-    subgraph MultiHead["Multi-Head Attention (12 heads)"]
+    subgraph MultiHead["多头注意力（12 个头）"]
         direction TB
-        I["Input (768)"] --> S1["Split into 12 heads"]
-        S1 --> H1["Head 1\n(64 dims)"]
-        S1 --> H2["Head 2\n(64 dims)"]
+        I["输入（768）"] --> S1["拆为 12 个头"]
+        S1 --> H1["头 1\n(64 维)"]
+        S1 --> H2["头 2\n(64 维)"]
         S1 --> H3["..."]
-        S1 --> H12["Head 12\n(64 dims)"]
-        H1 --> C["Concat (768)"]
+        S1 --> H12["头 12\n(64 维)"]
+        H1 --> C["拼接（768）"]
         H2 --> C
         H3 --> C
         H12 --> C
-        C --> O["Output Projection\n(768 -> 768)"]
+        C --> O["输出投影\n(768 -> 768)"]
     end
 
-    subgraph SingleHead["Each Head Computes"]
+    subgraph SingleHead["每个头的计算"]
         direction TB
         Q["Q = X @ W_q"] --> A["scores = Q @ K^T / 8"]
         K["K = X @ W_k"] --> A
-        A --> M["Apply causal mask"]
+        A --> M["应用因果掩码"]
         M --> SM["Softmax"]
         SM --> MUL["weights @ V"]
         V["V = X @ W_v"] --> MUL
@@ -141,44 +141,44 @@ graph LR
     style V fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-La division par sqrt(d_k) -- sqrt(64) = 8 -- est en train de s'élargir. Sans elle, les produits de point deviennent plus grands pour les vecteurs haute dimension, poussant le softmax dans des régions où les gradients sont presque zéro. C'était l'une des idées clés dans le papier original "Attention is All You Need".
+À l' exception de$\sqrt{d_k}$, qui est$\sqrt{64} = 8$, est une opération réduite. Sans elle, le point de concentration de haute dimension se développe, et la température de la température s'écarte de la zone zéro.
 
-### KV Cache: Pourquoi l'inférence est rapide
+### 键值缓存:推理为何更快(KV Cache: Pourquoi l'inférence est rapide)
 
-Pendant la formation, vous traitez toute la séquence à la fois. Pendant l'inférence, vous générez un jeton à la fois. Sans optimisation, générer un jeton N nécessite de recomputer l'attention pour tous les jetons précédents N-1.
+訓練時一次處理整列,推理(Inference) 时每次生成一个词元──若不优化,生成第 $N$Il faut recalculer.$N-1$L'attention des mots, la complexité de chaque génération de mots est due à$O(N^2)$,长度 $N$Le processus est complexe.$O(N^3)$Il y a une autre.
 
-KV Cache résout ça. Après avoir calculé K et V pour chaque jeton, stockez-les. Lorsque vous générez des jetons N + 1, vous devez seulement calculer Q pour le nouveau jeton et rechercher les K et V en cache de tous les jetons précédents. Cela réduit le coût par jeton de O(N) à O(1) pour le calcul K et V. Le calcul du score d'attention est toujours O(N) parce que vous prenez toutes les positions précédentes, mais vous évitez les multiplications de matrice redondantes sur l'entrée.
+键值缓存(Key-Value Cache,KV Cache) résolu ce problème.$N+1$个词元时, il suffit de calculer Q de nouveaux mots,并查找此前所有的词元缓存的 K、V──K、V 计算的每词元成本从 $O(N)$降至 $O(1)$                                                                                                                                                                                                                                                              $O(N)$, car il faut toujours se concentrer sur toutes les positions précédentes, mais éviter la répétition de la fréquence de multiplication de l'entrée.
 
-Pour GPT-2 avec 12 couches et 12 têtes, le cache KV stocke 2 (K + V) x 12 couches x 12 têtes x 64 dims = 18 432 valeurs par jeton. Pour une séquence de 1024 jetons, c'est environ 75 MB en FP32. Pour Llama 3 405B avec 128 couches, le cache KV pour une seule séquence peut dépasser 10 GB. C'est pourquoi l'inférence de long contexte est liée à la mémoire.
+GPT-2 a 12 niveaux,KV 缓存每词元保存 2 (K + V) x 12 niveaux x 12 têtes x 64 dims = 18,432 个值。1024 词元序列使用 32 位浮点数(32-bit Floating Point,FP32)时占约75MB。 possède 128 niveaux de Llama 3 405B,单序列 KV 缓存可超过10GB。这就是长上下文推理受内存限制的原因──
 
-### Préfill vs Décode: deux phases d'inférence
+### 预填充与解码:推理的两个阶段(Préfiler versus Décoder: Deux phases d'inférence)
 
-Quand vous envoyez une demande à un LLM, l'inférence se fait en deux phases distinctes.
+À l'heure actuelle, les propositions sont divisées en deux phases différentes.
 
-**Prefill**Le processeur de processeur de la carte graphique traite l'ensemble de votre prompt en parallèle. Tous les tokens sont connus, de sorte que le modèle peut calculer l'attention pour toutes les positions simultanément. Cette phase est liée au calcul - le GPU effectue des multiplications de matrice à plein débit. Pour un prompt de 1000 tokens sur un A100, le pré-remplissage prend environ 20 à 50 ms.
+**预填充（Prefill）**Il est possible de calculer l'ensemble des données de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de la phase de calcul de phase de phase de phase de phase de calcul de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de phase de
 
-**Decode**génère des jetons un à la fois. Chaque nouveau jeton dépend de tous les jetons précédents. Cette phase est liée à la mémoire -- le goulot d'étranglement est la lecture des poids du modèle et du cache KV de la mémoire GPU, pas la mathématique de la matrice elle-même. Les cœurs de calcul du GPU sont en grande partie inactifs en attendant les lectures de mémoire. Pour GPT-2, chaque étape de décode prend environ le même temps, quel que soit le nombre de FLOPs requis par les matmuls, car la bande passante de la mémoire est la contrainte.
+**解码（Decode）**个别生成词元,每个新词元都依赖于此前所有词元. 此阶段受内存限制,瓶是从 GPU 内存读取模型权重和 KV缓存,而不是矩阵运算本身. GPU 计算核心大多空,等内存读取. 对于GPT-2,而言,无论矩阵乘法需要多少浮点运算次数(浮点运算次数,FLOPs),每个解码步骤耗时不多,因为限制因素是内存带宽.
 
-Cette distinction est importante pour les systèmes de production. Remplissez les échelles de débit avec le calcul GPU (plus de FLOPS = pré-remplissement plus rapide). Décodez les échelles de débit avec la bande passante mémoire (mémoire plus rapide = décode plus rapide). C'est pourquoi le H100 de NVIDIA s'est concentré sur les améliorations de la bande passante mémoire par rapport à l'A100 - il accélère directement la génération de jetons.
+Cette différence est importante pour le système de production. La capacité de charge préalable augmentée avec la capacité de calcul de la GPU, le FLOPS augmenté, la capacité de charge préalable augmentée; la capacité de charge déformée augmentée avec la capacité de charge préalable, la capacité de charge préalable augmentée, la capacité de charge préalable augmentée, la capacité de charge préalable augmentée, la capacité de charge préalable augmentée, la capacité de charge préalable augmentée.
 
 ```mermaid
 graph LR
-    subgraph Prefill["Phase 1: Prefill"]
+    subgraph Prefill["阶段 1：预填充"]
         direction TB
-        P1["Full prompt\n(all tokens known)"]
-        P2["Parallel computation\n(compute-bound)"]
-        P3["Builds KV Cache"]
+        P1["完整提示词\n（所有词元已知）"]
+        P2["并行计算\n（计算受限）"]
+        P3["建立 KV 缓存"]
         P1 --> P2 --> P3
     end
 
-    subgraph Decode["Phase 2: Decode"]
+    subgraph Decode["阶段 2：解码"]
         direction TB
-        D1["Generate token N"]
-        D2["Read KV Cache\n(memory-bound)"]
-        D3["Append to KV Cache"]
-        D4["Generate token N+1"]
+        D1["生成词元 N"]
+        D2["读取 KV 缓存\n（内存受限）"]
+        D3["追加到 KV 缓存"]
+        D4["生成词元 N+1"]
         D1 --> D2 --> D3 --> D4
-        D4 -.->|repeat| D1
+        D4 -.->|重复| D1
     end
 
     Prefill --> Decode
@@ -192,39 +192,43 @@ graph LR
     style D4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Le cycle de formation
+### 训练循环 (la boucle d'entraînement)
 
-La formation d'un LLM est la prédiction du prochain jeton.
+La formation du modèle de langage est la distribution de probabilité de prédiction du modèle avec la répartition de la vraie valeur du langage.
 
-Une étape de formation:
+Une étape d'entraînement comprend:
 
-1. **Forward pass**: Exécuter le lot à travers les 12 blocs. Obtenir des logits (scores pré-softmax) pour chaque position.
-2. **Compute loss**: Entropie croisée entre logits et jetons cibles (l'entrée déplacée par une position).
-3. **Backward pass**: Comptez les gradients pour tous les paramètres 124M en utilisant la propagation à l'arrière.
-4. **Optimizer step**GPT-2 utilise Adam pour réchauffer le taux d'apprentissage et déclin cosyinal.
+1. **前向传播（Forward pass）**: faire passer le lot de tous les 12 blocs, obtenir la valeur logique de chaque position (logits), soit le softmax de la partition précédente.
+2. **计算损失**Le calcul de la valeur logique et de l'objet est le fait de transférer le mot à l'objet.
+3. **反向传播（Backward pass）**: par l'intermédiaire de l'opération de répartition totale de 124M 参数的梯度──
+4. **优化器步骤（Optimizer step）**Le taux d'apprentissage est de plus en plus élevé.
 
-Le programme de taux d'apprentissage compte plus que ce à quoi vous vous attendez. GPT-2 se réchauffe de 0 au taux d'apprentissage maximal au cours des deux premières étapes, puis se décompose suivant une courbe cosine.
+Le taux d'apprentissage est plus important que prévu. Le GPT-2 est le premier des 2 000 pas de 0 à la valeur maximale, puis le déclin de la courbe de l'extrémité.
 
-### GPT-2 Petit: les chiffres
+### GPT-2 Petit nombre de chiffres
 
-| Component | Shape | Parameters |
+| 组件 | 形状 | 参数量 |
 |-----------|-------|------------|
-| Token embeddings | (50257, 768) | 38,597,376 |
-| Position embeddings | (1024, 768) | 786,432 |
-| Per-block attention (W_q, W_k, W_v, W_out) | 4 x (768, 768) | 2,359,296 |
-| Per-block FFN (up + down) | (768, 3072) + (3072, 768) | 4,718,592 |
-| Per-block LayerNorms (2x) | 2 x 768 x 2 | 3,072 |
-| Final LayerNorm | 768 x 2 | 1,536 |
-| **Total per block** | | **7,080,960** |
-| **Total (12 blocks)** | | **85,054,464 + 39,383,808 = 124,438,272** |
+| 词元嵌入 | (50257, 768) | 38,597,376 |
+| 位置嵌入 | (1024, 768) | 786,432 |
+| 每块注意力（$W_q, W_k, W_v, W_{\text{out}}$） | 4 x (768, 768) | 2,359,296 |
+| 每块前馈网络（升维 + 降维） | (768, 3072) + (3072, 768) | 4,718,592 |
+| 每块层归一化（2 次） | 2 x 768 x 2 | 3,072 |
+| 最终层归一化 | 768 x 2 | 1,536 |
+| **每块总计** | | **7,080,960** |
+| **总计（12 个块）** | | **85,054,464 + 39,383,808 = 124,438,272** |
 
-La projection de sortie (tête de logits) partage des poids avec la matrice d'intégration de jeton. Cela s'appelle liage de poids - il réduit le nombre de paramètres de 38M et améliore les performances car il oblige le modèle à utiliser le même espace de représentation pour l'entrée et la sortie.
+输出投影, c'est-à-dire valeur logique, avec les mots emplacé dans la matrice de partage du poids. Ceci est appelé lien de poids, réduit à 38M, peut également améliorer les performances, car il oblige le modèle à utiliser le même espace de représentation pour les entrées et les sorties.
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Intégrer une couche
+```figure
+iso-machine {"machine":"mini-gpt"}
+```
 
-Les emplacements de jetons cartographient chacun des 50 257 jetons possibles à un vecteur 768 dimensions.
+### 步骤 1:嵌入层(Étapes 1: Embedding Layer)
+
+词元嵌入将 50,257 个可能词元各自映射为 768 维向量──位置嵌入加入词元在序列中处位置位置信息,两者相加──
 
 ```python
 import numpy as np
@@ -241,11 +245,11 @@ class Embedding:
         return tok_emb + pos_emb
 ```
 
-La déviation standard de 0,02 pour l'initialisation provient du papier GPT-2. trop grand et les passes avant initiales produisent des valeurs extrêmes qui déstabilisent la formation. trop petit et les sorties initiales sont presque identiques pour toutes les entrées, rendant inutiles les signaux de gradient précoces.
+La différence de référence initiale est de 0,02 par rapport à la différence de référence initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale initiale init init init init initiale initiale initiale initiale initiale init init init initiale initiale initiale initiale initiale init initiale initiale initiale initiale initiale init init init init init initiale initiale init init initiale initiale initiale init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init init
 
-### Étape 2: Attention à soi avec masque de causalité
+### 步骤 2: Avec l'effet de masquer de l'auto-attention
 
-Le masque de causalité fixe les positions futures à l'infini négatif avant le softmax, en veillant à ce que chaque position ne puisse s'occuper que de lui-même et des positions antérieures.
+Précédent réaliser une seule attention. En effet, le cache-feu est à la fois un point faible et un point négatif.
 
 ```python
 def attention(Q, K, V, mask=None):
@@ -258,11 +262,11 @@ def attention(Q, K, V, mask=None):
     return weights @ V
 ```
 
-La mise en œuvre de softmax soustrait le maximum avant d'exponentier. Sans cela, exp(large_number) dépasse à l'infini. Il s'agit d'un truc de stabilité numérique qui ne change pas la sortie car softmax(x - c) = softmax(x) pour n'importe quelle constante c.
+softmax 实现在取指数前先减最大值, sinon exp(large_number) 会溢出为无穷―― Cette technique de stabilité numérique ne changera pas la sortie, car à l'égard de n'importe quelle constante $c$- Je suis sûr .$\mathop{\mathrm{softmax}}(x - c) = \mathop{\mathrm{softmax}}(x)$Il y a une autre.
 
-### Étape 3: Attention à plusieurs têtes
+### 步骤 3:多头注意力(Étapes 3: Attention à plusieurs têtes)
 
-Divisez l'entrée 768-dimensionnelle en 12 têtes de 64 dimensions chacune. Chaque tête calcule l'attention de manière indépendante. Concaténez les résultats et projeter à nouveau à 768 dimensions.
+Pour les résultats de calcul, il est nécessaire de faire une analyse de la valeur de l'élément de référence.
 
 ```python
 class MultiHeadAttention:
@@ -291,11 +295,11 @@ class MultiHeadAttention:
         return attn_out @ self.W_out
 ```
 
-La danse de remodelage-transposition-remodelage est la partie la plus déroutante de l'attention multi-têtes. Voici ce qui se passe: le (batch, seq_len, 768) tensor devient (batch, seq_len, 12, 64), puis (batch, 12, seq_len, 64). Maintenant, chacune des 12 têtes a sa propre matrice (seq_len, 64) pour faire tourner l'attention. Après l'attention, nous inversons le processus: (batch, 12, seq_len, 64) devient (batch, seq_len, 12, 64) devient (batch, seq_len, 768).
+Le processus spécifique est: 張量变成 (batch, seq_len, 12, 64), 再变成 (batch, 12, seq_len, 64) ・・・ ainsi 12 个头各有自己的 (seq_len, 64) 矩阵来计算注意力――计算后反向操作: (batch, 12, seq_len, 64) 变成 (batch, seq_len, 12, 64),最后变成 (batch, seq_len, 768) ・・・
 
-### Étape 4: Bloc de transformateur
+### 步骤 4: bloc de transformateur (Étapes 4: bloc de transformateur)
 
-Un bloc transformateur complet: LayerNorm, attention multi-tête avec résiduel, LayerNorm, feedforward avec résiduel.
+完整Transformer 块包含: stratagème 带残差的多头注意力、 stratagème 带残差的前网络──
 
 ```python
 class LayerNorm:
@@ -336,11 +340,11 @@ class TransformerBlock:
         return x
 ```
 
-Le réseau feedforward étend l'entrée 768-dimensionnelle à 3 072 dimensions (4x), applique une non-linéarité, puis projette de nouveau à 768. Ce modèle d'expansion-contrition donne au modèle une représentation interne " plus large " pour travailler à chaque position. GPT-2 utilise l'activation GELU, mais nous utilisons ReLU ici pour la simplicité - la différence est mineure pour comprendre l'architecture.
+Le réseau a étendu les 768 维输入 à 3,072 维, soit 4 fois,施加非线性,再投影回 768 维. Ce modèle de contraction post-expansion, pour chaque position, fournit une représentation interne plus large.
 
-### Étape 5: Modèle GPT complet
+### 步骤 5: modèle GPT complet 模型(Étapes 5: modèle GPT complet)
 
-En pile 12 blocs de transformateurs, ajoutez la couche d'emballage à l'avant et la projection de sortie à l'arrière.
+堆叠 12 个 Transformer 块,前面加入嵌入层,后面加入输出投影──
 
 ```python
 class MiniGPT:
@@ -382,11 +386,11 @@ class MiniGPT:
         return total
 ```
 
-Notez la liaison de poids: `logits = x @ self.embedding.token_embed.T`. La projection de sortie réutilise la matrice d'embedding des jetons (transposée). Il ne s'agit pas seulement d'un truc de sauvegarde de paramètres.
+Attention à la prise de décision:`logits = x @ self.embedding.token_embed.T`◊输出投影复用转置后的词元嵌入矩阵―― ceci signifie non seulement économiser les paramètres, mais aussi que le modèle comprend les mots, c'est-à-dire les mots de mise en place, et les mots de prédiction, c'est-à-dire les mots de sortie, en utilisant le même émetteur de volume――
 
-### Étape 6: cycle d'entraînement
+### 步骤 6: cycle de formation
 
-Pour une véritable course d'entraînement sur 124M paramètres, vous auriez besoin d'un GPU et PyTorch. Cette boucle d'entraînement démontre la mécanique sur un petit modèle qui fonctionne en pure numpy. Nous utilisons un petit modèle (4 couches, 4 têtes, 128 dims) pour le rendre traitable.
+Pour le calcul, il faut utiliser 4 niveaux, 4 têtes, 128 dimensions de micro-modèles.
 
 ```python
 def cross_entropy_loss(logits, targets):
@@ -432,13 +436,13 @@ def train_mini_gpt(text, vocab_size=256, embed_dim=128, num_heads=4,
     return model
 ```
 
-La perte commence près de ln(vocab_size) - pour un vocabulaire de niveau octet de 256 jetons, c'est ln(256) = 5.55. Un modèle aléatoire attribue une probabilité égale à chaque jeton.
+Pour 256 mots, le langage de la classe des mots est ln(256) = 5.55♦. Le modèle distribue le même probabilité à chaque mot. Avec l'avancement de la formation, le modèle prédit le mode courant, par exemple, le "t" 后的 "th"、句号后的空格, le langage de la classe des mots est alors réduit.
 
-Dans la production, vous utiliserez l'optimisateur Adam avec accumulation de gradients, réchauffement du taux d'apprentissage et coupage de gradients.
+Il est également possible de faire des calculs de la quantité de l'énergie utilisée dans le processus de production.
 
-### Étape 7: génération de texte
+### 步骤 7: Génération de texte
 
-La génération utilise le modèle formé pour prédire un jeton à la fois.
+Le modèle de formation, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot, de prédiction par mot.
 
 ```python
 def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
@@ -460,17 +464,17 @@ def generate(model, prompt_tokens, max_new_tokens=100, temperature=0.8):
     return tokens
 ```
 
-La température contrôle la randomisation. La température 1.0 utilise la distribution brute. La température 0.5 l'aiguise (plus déterministe - le modèle choisit ses meilleurs choix plus souvent). La température 1.5 l'applique (plus aléatoire - les jetons à faible probabilité ont une plus grande chance). La température 0.0 est un décoding avide (choisissez toujours le jeton à plus grande probabilité).
+温度(Temperature) contrôler随机性。 1.0 Utilisation de la distribution originale, 0.5 使分布更尖、输出更确定,模型更常选择最高分项; 1.5 使分布更平坦、更随机,低概率词元机会更大──0.0 表示贪心解码(Greedy decoding),始终选择概率最高的词元。
 
-Le `tokens[-seq_len:]`La fenêtre est nécessaire parce que le modèle a une longueur de contexte maximale (1024 pour GPT-2). Une fois que vous l'avez dépassée, vous devez laisser tomber les jetons les plus anciens.
+`tokens[-seq_len:]`La fenêtre est indispensable, car le modèle a la longueur maximale du texte, GPT-2 est 1024[6]. Une fois dépassé, il faut abandonner les mots les plus anciens[6].
 
 ```figure
 sampling-decoder
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Formation complète et démonstration de génération
+### 完整训练与生成演示(Préparation complète et démonstration de génération)
 
 ```python
 corpus = """The transformer architecture has revolutionized natural language processing.
@@ -494,42 +498,42 @@ generated_text = bytes(output_tokens).decode("utf-8", errors="replace")
 print(f"\nGenerated: {generated_text}")
 ```
 
-Sur un petit corpus avec un petit modèle, le texte généré sera semi-cohérent au mieux. Il apprendra certains modèles de niveau octet du texte de formation mais ne peut pas généraliser la façon dont GPT-2 fait avec 40 Go de données de formation et l'architecture complète de paramètres 124M. Le problème n'est pas la qualité de la sortie. Le point est que vous pouvez suivre chaque étape: intégrer la recherche, calcul de l'attention, transformation de l'alimentation, projection logite, softmax et prélèvement d'échantillons. Chaque opération est visible.
+Il peut être utilisé comme un modèle de formation de 40 Go de données de formation et d'une architecture complète de 124 M de paramètres GPT-2. L'objectif n'est pas de la qualité de sortie, mais de pouvoir suivre chaque étape: intégrer recherche, calcul d'attention, prévisualisation, projection logique, prise en compte de valeur.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-gpt-architecture-analyzer.md`-- une requête qui analyse les choix d'architecture dans n'importe quel modèle de style GPT. Il lui donne une carte modèle ou un rapport technique et il décompose l'allocation des paramètres, la conception de l'attention et les décisions d'échelle.
+本课产 出 `outputs/prompt-gpt-architecture-analyzer.md`, cette partie de la formule peut analyser l'architecture de chaque modèle GPT 风格模型的选择――输入模型卡 (输入模型卡) 模型卡) 模型卡 (输入模型卡) 模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡 (输入模型卡) 模型卡) 模型模型模型 (输入模型卡) 模型模型) 模型 (输入模型模型) 模型模型 (输入模型) 模型) 模型 (输入模型) 模型) 模型 (输入模型) 模型) 模型 (输入模型) 模型) 模型 (输入组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组组
 
-## Exercices
+## 练习(Les exercices)
 
-1. Modifiez le modèle pour utiliser 24 couches et 16 têtes au lieu de 12/12.
+1. Pour modifier le modèle de 12 niveaux à 24 niveaux à 16 niveaux, les paramètres statistiques, la profondeur double de la largeur, c'est-à-dire la dimension d'emballage, double de la différence, c'est-à-dire la grandeur,
 
-2. Implémenter la fonction d'activation GELU (GELU(x) = x * 0.5 * (1 + erf(x / sqrt(2)))) et remplacer la ReLU dans le réseau de flux.
+2. 实现 GELU 激活函数 $(\mathop{\mathrm{GELU}}(x) = x \cdot 0.5 \cdot (1 + \mathop{\mathrm{erf}}(x / \sqrt{2})))$, remplaçant la première ligne de la ligne de réaction.
 
-3. Ajoutez un cache KV à la fonction de génération. Conservez les tensors K et V pour chaque couche après le premier passage vers l'avant, et réutilisez-les pour les jetons ultérieurs. Mesurez la vitesse: générez 200 jetons avec et sans le cache et comparez le temps de l'horloge murale.
+3. Dans la fonction de génération, rejoindre KV 缓存── la première fois avant de se propager, puis enregistrer chaque couche K、V 张量, puis terminer la réutilisation de la fonction.
 
-4. Prenez l'échantillonnage top-k (considérez uniquement les jetons de la plus grande probabilité k) et le top-p (échantillonnage nucléaire: considérez le plus petit ensemble de jetons dont la probabilité cumulée dépasse p).
+4. 实现 top-k 采样, seulement considérer la probabilité la plus élevée de k 个词元; ainsi que top-p 采样,即核采样, 核采样), considérer la probabilité cumulée dépassant la plus petite quantité de p 词元集合──在温度 0.8 下比较 top-k=50与 top-p=0.95 的输出质量──
 
-5. Construisez un plotter de courbe de perte d'entraînement. Prenez le modèle pour 1000 étapes et la perte de graphie par rapport à l'étape. Identifiez les trois phases: descente initiale rapide (apprentissage des octets communs), phase moyenne plus lente (apprentissage des octets), et plateau (surmontation sur le petit corpus).
+5. 构建训练损失曲线绘图器──训练1000步,绘画损失随步数变曲线──识别三个阶段:初速下降,学习常见字节;中期减慢,学习字节模式;最后平台期,在小语料上过拟合──不论训练128维模型还是GPT-4,曲线形状都相同──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Autoregressive | "It generates one word at a time" | Each output token is conditioned on all previous tokens -- the model predicts P(token_n \| token_0, ..., token_{n-1}) |
-| Causal mask | "It can't see the future" | An upper-triangular matrix of -infinity values that prevents attention to future positions during training |
-| Multi-head attention | "Multiple attention patterns" | Splitting Q, K, V into parallel heads (e.g., 12 heads of 64 dims each for GPT-2) so each head can learn different relationship types |
-| KV Cache | "Caching for speed" | Storing computed Key and Value tensors from previous tokens to avoid redundant computation during autoregressive generation |
-| Prefill | "Processing the prompt" | The first inference phase where all prompt tokens are processed in parallel -- compute-bound on GPU FLOPS |
-| Decode | "Generating tokens" | The second inference phase where tokens are generated one at a time -- memory-bound on GPU bandwidth |
-| Weight tying | "Sharing embeddings" | Using the same matrix for input token embeddings and the output projection head -- saves 38M params in GPT-2 |
-| Residual connection | "Skip connection" | Adding the input directly to the output of a sublayer (x + sublayer(x)) -- enables gradient flow in deep networks |
-| Layer normalization | "Normalizing activations" | Normalizing across the feature dimension to mean 0 and variance 1, with learnable scale and bias parameters |
-| Cross-entropy loss | "How wrong the predictions are" | -log(probability assigned to the correct next token), averaged over all positions -- the standard LLM training objective |
+| 自回归（Autoregressive） | “一次生成一个词” | 每个输出词元都以此前所有词元为条件，模型预测 P(token_n \| token_0, ..., token_{n-1}) |
+| 因果掩码（Causal mask） | “看不到未来” | 上三角位置为负无穷的矩阵，防止训练时关注未来位置 |
+| 多头注意力（Multi-head attention） | “多种注意力模式” | 将 Q、K、V 拆成并行头，例如 GPT-2 的 12 个 64 维头，各头学习不同关系类型 |
+| 键值缓存（KV Cache） | “缓存提速” | 保存此前词元已计算的键和值张量，避免自回归生成中的重复计算 |
+| 预填充（Prefill） | “处理提示词” | 第一推理阶段，并行处理全部提示词词元，受 GPU FLOPS 算力限制 |
+| 解码（Decode） | “生成词元” | 第二推理阶段，逐个生成词元，受 GPU 内存带宽限制 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入与输出投影头使用同一矩阵，在 GPT-2 中节省 38M 参数 |
+| 残差连接（Residual connection） | “跳跃连接” | 将输入直接加到子层输出，x + sublayer(x)，使梯度能流经深层网络 |
+| 层归一化（Layer normalization） | “归一化激活” | 沿特征维度归一化至均值 0、方差 1，并带可学习的缩放和偏置参数 |
+| 交叉熵损失（Cross-entropy loss） | “预测错得有多厉害” | $-\log(\text{probability assigned to the correct next token})$，即正确下一词元概率的负对数，在所有位置上取平均，是标准大语言模型训练目标 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Radford et al., 2019 -- "Language Models are Unsupervised Multitask Learners" (GPT-2)](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- le papier GPT-2 qui a introduit la famille de paramètres 124M à 1.5B
-- [Vaswani et al., 2017 -- "Attention Is All You Need"](https://arxiv.org/abs/1706.03762)-- le papier transformateur original avec une attention de produit à pointillés et une attention de tête multiples
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- comment Meta a étalé l'architecture GPT à 405B paramètres avec des GPU 16K
-- [Pope et al., 2022 -- "Efficiently Scaling Transformer Inference"](https://arxiv.org/abs/2211.05102)-- le document qui a formalisé le pré-remplissage versus décode et KV cache analyse
+- [Radford 等，2019：《语言模型是无监督多任务学习器》（GPT-2）](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)-- 介绍 124M à 1,5B 参数系列 GPT-2 论文
+- [Vaswani 等，2017：《注意力就是你所需要的一切》](https://arxiv.org/abs/1706.03762)--  proposé le thème original Transformer de l' accroissement du point de concentration et de l' accroissement du point de concentration
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- Meta  comment utiliser 16K 张 GPU pour étendre l'architecture GPT à 405B 参数
+- [Pope 等，2022：《高效扩展 Transformer 推理》](https://arxiv.org/abs/2211.05102)-- Pré-remplir, décoder et KV  analyse de la cache

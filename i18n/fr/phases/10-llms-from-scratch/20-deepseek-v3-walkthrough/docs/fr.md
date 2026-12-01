@@ -1,36 +1,36 @@
-# Une architecture de recherche profonde
+# Le projet de construction de la série "DeepSeek-V3" est un projet de construction de la série "DeepSeek-V3 Architecture Walkthrough"
 
-> La leçon 14 nomme les six boutons architecturaux que chaque modèle ouvert tourne. DeepSeek-V3 (décembre 2024, 671B paramètres totaux, 37B actif) tourne les six et ajoute quatre autres: Attention latente multi-tête, équilibrage de charge sans perte auxiliaire, prédiction multi-token et formation DualPipe. Cette leçon lit l'architecture de DeepSeek-V3 de haut en bas et dérive chaque nombre de paramètres de la configuration publiée. À la fin, vous pourrez expliquer pourquoi le ratio 671B/37B est le bon pari et pourquoi MLA + MoE ensemble battrait l'un ou l'autre seul à la frontière.
+> 阶段 10 第 14 课介绍了每个开放模型都会调整的六项架构设计――DeepSeek-V3(12月, 2024年,总参数 671B、激活参数 37B) a ajusté les six éléments, ajouté quatre éléments:多头潜在注意力(Multi-Head Latent Attention,MLA)、无助损负载均衡(Auxiliary-Loss-Free Load Balancing)、多词元预测(Multi-Token Prediction,MTP) ainsi que DualPipe 训练──本课本上下阅读DeepSeek-V3 架构,从公开推广导向各种参数量──学完毕后,你能解释为何选择671B/37B 比如,以及在前沿 MLA组合的模组中,MLA 专家使用了独的优点,MLA 专家使用了独的优点.
 
 **Type:** Learn
-**Languages:** Python (stdlib, parameter calculator)
-**Prerequisites:** Phase 10 · 14 (open-model walkthroughs), Phase 10 · 17 (NSA), Phase 10 · 18 (MTP), Phase 10 · 19 (DualPipe)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, parameter calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型详解）、阶段 10 · 17（NSA）、阶段 10 · 18（MTP）、阶段 10 · 19（DualPipe）
+**Time:** 约 75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Lisez la configuration DeepSeek-V3 de haut en bas et expliquez chaque champ en termes de six boutons GPT-2 plus quatre ajouts spécifiques à DeepSeek.
-- Dériver le nombre total de paramètres (671B), le nombre de paramètres actifs (37B) et les composants qui contribuent à chacun.
-- Computez l'empreinte cache KV de MLA dans un contexte de 128k et comparez à ce qu'un modèle densément actif avec GQA paierait.
-- Indiquez les quatre innovations spécifiques à DeepSeek (MLA, MTP, routage sans perte auxiliaire, DualPipe) et nommez la partie de l'architecture/de la stack de formation que chaque cible vise.
+- Depuis le début de la série, nous avons commencé à utiliser les six éléments de la configuration de DeepSeek-V3 et quatre nouveaux éléments de la configuration de DeepSeek.
+- 推导总参数(671B) 、激活参数(37B)及各组成部分的贡献──
+- 计算 MLA в 128k 上下文 下键值缓存(Key-Value Cache,KV Cache) occupation, avec la même activation paramètres taille、 adoption de la séquence de recherche attention(Grouped-Query Attention,GQA) 密模型比较──
+- 陈述四项DeepSeek特有创新 (MLA, MTP,无辅助损失路由, DualPipe), en précisant quelles sont les parties de leur structure ou de leur formation.
 
-## Le problème
+## 问题(Le problème)
 
-DeepSeek-V3 est le premier modèle ouvert de frontière dont l'architecture est significativement différente de la famille Llama. Llama 3 405B est "GPT-2 avec six boutons tournés". DeepSeek-V3 est GPT-2 avec les six boutons plus quatre autres. La lecture de la configuration Llama 3 est un réchauffement pour la lecture de la configuration DeepSeek, mais la structure profonde  la forme du bloc d'attention, la logique de routage, l'objectif de temps d'entraînement  est suffisamment différente pour que vous ayez besoin d'un passage séparé.
+DeepSeek-V3 est la première architecture à avoir des différences de substance avec Llama Familia. Llama 3 405B est la première à avoir modifié six conceptions de GPT-2, DeepSeek-V3 a modifié ces six éléments, ajoutant quatre autres. Llama 3 est la première à avoir modifié ses conceptions.
 
-La récompense de l'apprentissage: la sortie open-weights de DeepSeek-V3 a changé le sens de la "capacité frontalière" dans les modèles ouverts. L'architecture est le modèle que beaucoup de séances de formation 2026 copient.
+Leur architecture est devenue un des nombreux projets de formation de 2026 à l'étude.
 
-## Le concept
+## 概念(Le concept)
 
-### Le noyau invariant, encore une fois
+### La base invariante, encore une fois)
 
-DeepSeek-V3 est toujours autorégressif. Il empile encore des blocs de décodeur. Chaque bloc a toujours une attention plus MLP plus deux RMSNorms. Il utilise toujours SwiGLU dans le MLP. Il utilise encore RoPE. Pré-norme. Embeddings liés au poids. La même base que chaque Llama ou Mistral.
+DeepSeek-V3 仍是自归归(Autoregressive) modèle, encore堆叠解码器块(Decoder Blocks) ・・・每块仍包含注意力、多层感知机(Multilayer Perceptron,MLP) 和两次均方根归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归归
 
-### Le tournant: MLA au lieu de GQA
+### 变化:以 MLA 替代 GQA(Le virage: MLA au lieu de GQA)
 
-Dès la phase 10 · 14, vous savez que GQA réduit le cache KV en partageant K et V entre groupes de têtes Q. L'attention latente multi-tête (MLA) va plus loin: K et V sont compressés dans une représentation latente de rang bas partagée (la `kv_lora_rank`Le cache KV ne stocke que le cache latent  généralement 512 floats par jeton par couche, pas 8 x 128 = 1024 floats.
+阶段 10 · 14 已说明,GQA 让多组 Q 头共享 K 和 V, afin de réduire KV 缓存──MLA 更进一步:将 K 和 V 压缩为共享低排潜在表示(Low-Rank Latent Representation),维度由`kv_lora_rank`指定,再按头即时解压;; KV 缓存 缓存 保存 潜能表示, chaque couche par mots est généralement de 512 浮点数, plutôt que de 8 x 128 = 1024 个。
 
-Dans le contexte 128k, DeepSeek-V3 avec MLA (un latente partagé `c^{KV}`par jeton par couche; K et V sont tous deux dérivés de ce latente par des projections à la hausse qui peuvent être absorbées dans le matmul ultérieur):
+Dans 128k 上下文下,DeepSeek-V3 Utilisez MLA: chaque niveau par mot un potentiel de partage `c^{KV}`,K et V sont des projections qui sortent du milieu; ces projections peuvent être absorbées dans les multiples matrices suivantes:
 
 ```
 kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
@@ -38,106 +38,106 @@ kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
          = 7.6 GB
 ```
 
-Une ligne de base hypothétique de GQA (forme Llama 3 70B, 8 têtes KV, tête épaisse 128) paierait:
+假设采用 GQA 基线(Llama 3 70B 的形状,8 个 KV 头、头维度 128),其成本为:
 
 ```
 kv_cache = 2 * 61 * 8 * 128 * 131072 * 2
          = 30.5 GB
 ```
 
-MLA est 4 fois plus petit qu'un cache GQA de style Llama-3-70B à 128k de contexte.
+Dans le 128k 上下文下, MLA 缓存大小是 Llama-3-70B 式 GQA 的四分之一──
 
-Le compromis: MLA ajoute une étape de décompression par attente calcul (par tête). Le calcul supplémentaire est petit par rapport à la bande passante enregistrée.
+Le coût est MLA, chaque attention calculée, chaque tête est plus d'un pas à l'autre.
 
-### Le routage: équilibrage de la charge sans perte auxiliaire
+### 路由: aucun bilan de charge auxiliaire
 
-Les routeurs MoE décident des experts top-k qui traitent chaque jeton. Un routeur naïf concentre trop de travail sur quelques experts, laissant d'autres inactifs.
+Le MoE 路由器 (Router) décide de chaque mot par le score le plus élevé de k 个专家处理──朴素路由器将把过多工作集中在少数专家,让其他专家空──标准修复是增加惩罚负载不均衡的辅助损失项──辅助损失── ceci est efficace, mais va légèrement réduire la performance de la tâche principale──
 
-DeepSeek-V3 introduit un schéma sans perte auxiliaire.`e`est surchargé, diminuer `bias_e`Si vous êtes sous-chargé, augmentez-le. Pas de délai supplémentaire de perte.
+DeepSeek-V3  introduction sans aide logiciel: dans le routeur de non-réintégration分数 (Logits)`e`- Je suis en train de tomber.`bias_e`, la charge insuffisante est améliorée, il n'y a pas besoin de perte supplémentaire, l'objectif de formation est de garder la simplicité, le charge spécialisé est de garder l'équilibre.
 
-L'effet sur l'architecture du MoE: plus propre, pas d'hyperparamètre de perte auxiliaire à régler.
+L'impact sur la structure de l'Etat: plus simple, plus facile à régler
 
-### Le MTP: formation plus dense + projet libre
+### MTP: plus denses entraînements avec un projet gratuit)
 
-À partir de la phase 10 · 18, vous savez que DeepSeek-V3 ajoute le module D=1 MTP qui prédit les deux positions du jeton. À l'inférence, le module formé est réutilisé comme un projet de décoding spéculatif avec une acceptation de 80%+.
+阶段 10 · 18 已说明,DeepSeek-V3 增加 D=1 个 MTP 模块,预测后方两个位置的词元──推理时,训练好的模块改作推测解码(Spéculative Decoding)
 
-Parametres: 14B sur le 671B principal.
+参数:671B En plus du modèle principal, la vente a augmenté de 14B à 2,1%
 
-### La formation: DualPipe
+### 训练:DualPipe
 
-Du stade 10 · 19 vous savez que DualPipe est un pipeline bidirectionnel qui se chevauchent en avant et en arrière avec des communications tout-à-tout à l'intersection de nœuds croisés.
+阶段 10 · 19 已说明,DualPipe est un routeur à double sens, va être un routeur à double sens et un routeur à double sens avec un routeur à travers un point de communication.
 
-### La configuration, champ par champ
+### 逐字段阅读配置(La configuration, champ par champ)
 
-Voici la configuration de DeepSeek-V3 (simplifiée):
+Voici une configuration simplifiée de DeepSeek-V3:
 
 ```
 hidden_size: 7168
-intermediate_size: 18432   (dense MLP hidden size, used on first few layers)
-moe_intermediate_size: 2048 (expert MLP hidden size)
+intermediate_size: 18432   （稠密 MLP 隐藏维度，用于前几层）
+moe_intermediate_size: 2048 （专家 MLP 隐藏维度）
 num_hidden_layers: 61
-first_k_dense_layers: 3    (first 3 layers use dense MLP)
+first_k_dense_layers: 3    （前 3 层使用稠密 MLP）
 num_attention_heads: 128
-num_key_value_heads: 128   (formally equal to num_heads under MLA, but
-                           the real compression is in kv_lora_rank)
-kv_lora_rank: 512          (MLA latent dimension)
-num_experts: 256            (MoE expert count per block)
-num_experts_per_tok: 8      (top-8 routing)
-shared_experts: 1           (always-on shared expert per block)
+num_key_value_heads: 128   （MLA 下形式上等于 num_heads，但
+                           真正的压缩由 kv_lora_rank 决定）
+kv_lora_rank: 512          （MLA 潜在维度）
+num_experts: 256            （每块 MoE 专家数）
+num_experts_per_tok: 8      （前 8 路由）
+shared_experts: 1           （每块始终启用的共享专家）
 max_position_embeddings: 163840
 rope_theta: 10000.0
 vocab_size: 129280
-mtp_module: 1               (1 MTP module at depth 1)
+mtp_module: 1               （深度 1 的一个 MTP 模块）
 ```
 
-Pars le:
+逐项解析:
 
-- `hidden_size=7168`: dimension d'intégration.
-- `num_hidden_layers=61`: profondeur totale du bloc.
-- `first_k_dense_layers=3`Les 3 premiers blocs utilisent un MLP dense de taille 18432.
-- `num_attention_heads=128`: 128 têtes de requête.
-- `kv_lora_rank=512`: K et V sont compressés à cette dimension latente et décomprimés par tête.
-- `num_experts=256, num_experts_per_tok=8`: chaque bloc du MoE compte 256 experts, les routes sont les 8 premières.
-- `shared_experts=1`En plus des 256 experts délégués, un expert toujours en service contribue à chaque jeton.
-- `moe_intermediate_size=2048`Le nombre de MLP cachées de chaque expert est inférieur à celui du MLP dense car il en existe 256.
+- `hidden_size=7168`Il est en train de se faire remarquer.
+- `num_hidden_layers=61`Il est très proche de la ville.
+- `first_k_dense_layers=3`Les 3 blocs utilisant le MLP de 18432, les 58 blocs utilisant le MoE。
+- `num_attention_heads=128`Je suis en train de vous demander comment vous avez pu faire.
+- `kv_lora_rank=512`:K et V  pressions à cette dimension potentielle, repressées à la résolution de la pression 
+- `num_experts=256, num_experts_per_tok=8`Chaque bloc de MoE compte 256 spécialistes, en choisissant 8 .
+- `shared_experts=1`Outre les 256 spécialistes, il existe un spécialiste en permanence qui traite chaque mot.
+- `moe_intermediate_size=2048`: chaque MLP de spécialiste a une dimension cachée.
 
-### Comptabilité des paramètres
+### 参数核算 (compte tenu des paramètres)
 
-Le calcul complet se fait en `code/main.py`Le titre:
+完整计算位于 `code/main.py`Les résultats principaux sont les suivants:
 
-- Intégration: `vocab * hidden = 129280 * 7168 = ~0.93B`- Je suis désolé .
-- Les 3 premiers blocs denses: attention avec MLA (~144M par bloc) + MLP dense (~260M par bloc) + normes.
-- 58 blocs MoE: attention avec MLA (~144M) + 256 experts chacun (30M chacun) + 1 expert partagé (30M) + norme. Total ~7.95B par bloc, y compris tous les experts. 461B total pour les 58 blocs MoE.
-- Module MTP: 14B.
+- 嵌入:`vocab * hidden = 129280 * 7168 = ~0.93B`Il y a une autre.
+- Il y a aussi des échanges de données sur les données de l'entreprise.`3 * 7168 * 18432 = ~396M`) + 归一化,总计约1.4B。
+- 58 个 MoE 块:MLA 注意力(约 84M) + 256 个路由专家(每个 `3 * 7168 * 2048 = ~44M`) + 1 个共享专家(约44M) + 路由器 + 归一化──包含全部专家时每块约11.4B,58块共约661B──
+- MTP: un module ouvert est de 14B, le calculateur utilise environ 0,8B de modules alternatifs.
 
-Total total: ~476B pour l'architecture de base + 14B MTP + distinctement le numéro 671B publié représente des paramètres structurels supplémentaires (tensors de biais, composants spécifiques aux experts, échelle partagée des experts, etc.). Le nombre que nous reproduisons dans la calculatrice est à l'intérieur de 3-5% de la publication  le delta provient des documents de rapport de comptabilité de grains fins de DeepSeek dans son annexe de la section 2.
+总计: calculateur a obtenu un modèle principal d'environ 664B, un modèle public de 671B. Hugging Face 检查点为 685B, car il est comptabilisé sur 671B  14B MTP 模块──余下约1% de différence du traitement simplifié: calculateur a obtenu une solution RoPE 维度、未绑定输出头以及少量小张量──
 
-Paramètres actifs par transfert:
+Parmi les paramètres d'activation de chaque précédent:
 
-- Attention: 144 M par couche * 61 = 8,8 B (toutes couches en feu).
-- MLP actif: les 3 premières couches denses (3 * 260M = 780M), 58 couches MoE actives chacune avec 8 routiers + 1 partagé + coût de routage.
-- Embedding + normes: 1.2B.
-- Total actif: environ 26B de noyau + 14B MTP (entraîné mais pas toujours exécuté à l'inférence) ≈ 37B.
+- Attention: chaque niveau 84M * 61 = ~5.1B, tous les niveaux sont exécutés.
+- 激活 MLP:前 3 层为密(`3 * 396M = ~1.2B`);58 个 MoE 层每层激活8 个路由专家 +1 个共享专家(每层 `9 * 44M = ~396M`,共约23B) ⋅合计约24B⋅
+- Enregistrement + intégration: environ 0,9B
+-  Activation totale: résultats du calculateur sont d'environ 30B, valeur publique est de 37B。 la majorité de la différence est prise en compte: MLA complet contient RoPE 维度以及 plus large de requêtes et de clés, par rapport à la statistique simplifiée.
 
-### Le rapport 671B / 37B
+### 671B / 37B 比例(Le ratio 671B / 37B)
 
-Le ratio de rareté de 18x (paramètres actifs sont de 5,5% du total). DeepSeek-V3 est le modèle MoE frontalier le plus rare qui a livré des poids ouverts. Mixtral 8x7B au ratio 13/47 (28%) est beaucoup plus dense. Llama 4 Maverick au ratio 17B/400B (4.25%) est comparable. Le pari DeepSeek: à l'échelle frontalière, plus d'experts avec un taux d'activation plus faible produit une meilleure qualité par FLOP actif.
+Le ratio de raridité est de 18 fois plus élevé que le total de 5,5% du total. Le ratio de 8x7B mixte est de 13/47x28% plus élevé que celui de la Llama 4 Maverick, 17B/400B, 4,25% plus élevé que celui de l'unité de recherche.
 
-### Où se trouve DeepSeek-V3
+### DeepSeek-V3 est situé à l'endroit où se trouve DeepSeek-V3.
 
-| Model | Total | Active | Ratio | Attention | Novel ideas |
+| 模型 | 总参数 | 激活参数 | 比例 | 注意力 | 创新设计 |
 |-------|------|-------|-------|-----------|-------------|
-| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | — |
-| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | — |
-| Mixtral 8x22B | 141B | 39B | 27% | GQA | — |
-| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + aux-free + DualPipe |
-| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN extension |
+| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | 无 |
+| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | 无 |
+| Mixtral 8x22B | 141B | 39B | 27% | GQA | 无 |
+| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + 无辅助损失 + DualPipe |
+| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN 扩展 |
 
-### Le suivi: R1, V4
+### 后续:R1、V4(La suite:R1,V4)
 
-DeepSeek-R1 (2025) est une course de formation de raisonnement sur la colonne vertébrale V3. R1 utilise la même architecture. Ce qui a changé, c'est la recette post-entraînement (RL à grande échelle sur les tâches vérifiables), et non l'architecture pré-entraînement.
+DeepSeek-R1(2025) est un produit de formation de capacité de raisonnement sur le V3 骨干. R1 utilise la même architecture, la modification est la méthode de formation ultérieure.
 
-DeepSeek-V4 (si elle est livrée) devrait conserver MLA + MoE + MTP et ajouter DSA (DeepSeek Sparse Attention), le successeur de la NSA à partir de la phase 10 · 17.
+DeepSeek-V4(si émis) prévoir conserver MLA + MoE + MTP,并增加 DeepSeek 稀疏注意力(DeepSeek Sparse Attention,DSA),即阶段 10 · 17 原生稀疏注意力(Native Sparse Attention,NSA)
 
 ```figure
 moe-routing
@@ -145,51 +145,51 @@ moe-routing
 
 ## Utilisez-le
 
-`code/main.py`est la calculatrice de paramètres spécialisée dans la forme de DeepSeek-V3. Exécutez-la, comparez sa sortie aux numéros du papier et utilisez-la sur des variantes hypothétiques (256 experts contre 512, top-8 contre top-16, MLA rang 512 contre 1024).
+`code/main.py`Il est destiné à un calculateur de paramètres en forme de DeepSeek-V3 ⋅ après la mise en œuvre, il sera publié avec des valeurs numériques comparées à des essais de réétudes:
 
-À quoi regarder:
+Je suis en train de faire une remarque.
 
-- Le nombre total de paramètres par rapport au 671B publié.
-- Le nombre de paramètres actifs par rapport au 37B publié.
-- Le cache KV dans le contexte 128k  la comparaison MLA vs GQA.
-- Par couche pour voir où le budget des paramètres va réellement.
+-  Le total des paramètres par rapport au public 671B
+- Par rapport à la quantité d'activation et à la quantité d'activation de 37B
+- 128k 上下文 下 MLA et GQA de KV 缓存比较──
+- 層次明細, comprendre les paramètres budgétaires réellement dépensés
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-deepseek-v3-reader.md`. Compte tenu d'un modèle de la famille DeepSeek (V3, R1 ou toute autre variante future), il produit une lecture d'architecture composante par composant qui donne le nom de chaque champ de la configuration, déduit le nombre de paramètres par composant et identifie quelles des quatre innovations spécifiques à DeepSeek le modèle utilise.
+本课产 出 `outputs/skill-deepseek-v3-reader.md` Donner un modèle familial DeepSeek (V3、R1 ou futur varia­os), il s'agit de définir les composants par composants, en indiquant les composants, en fonction du nombre de composants, et en identifiant les modèles qui utilisent quatre modèles de recherche profonde spécialement innovants.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Comparer l'estimation du paramètre total de la calculatrice avec la publication 671B et identifier l'origine du delta.
+1. 运行  référencement`code/main.py` Comparer le total des paramètres estimés par le calculateur avec le public 671B, trouver des sources de différences  Le chapitre 2 du traité donne une section complète 
 
-2. Modifiez la configuration pour utiliser le rang MLA 256 au lieu de 512. Computez la taille de cache KV obtenue dans un contexte de 128k. Quelle réduction en pourcentage achète-t-elle, et à quel coût à l'expressivité par tête?
+2. Le MLA de la répartition sera passé de 512 à 256, calculé à 128k, et le KV de la répartition sera réduit à quel prix?
 
-3. Comparer le routage de DeepSeek-V3 (256 experts, top-8) à une variante hypothétique (512 experts, top-8). Les paramètres totaux augmentent; les paramètres actifs restent les mêmes.
+3. Comparer DeepSeek-V3 avec les faux-pensées de 256 spécialistes, 512 spécialistes, 8 précédents.
 
-4. Lisez la section 2.1 du rapport technique DeepSeek-V3 (arXiv:2412.19437) sur MLA. Expliquez en trois phrases pourquoi les matrices de décompression K et V peuvent être "absorbées" dans le matmul ultérieur pour une efficacité de temps d'inférence.
+4. 阅读DeepSeek-V3 技术报告(arXiv:2412.19437) 第 2.1 节的 MLA 内容──用三句话解释为何 K、V 解压矩阵可吸收到后续矩阵乘法中,提高推理效率──
 
-5. DeepSeek-V3 utilise la formation FP8 pour la plupart des opérations. Compute les économies de mémoire de FP8 par rapport à BF16 pour stocker les poids 671B. Comment cela se croisent-ils avec le budget de formation de jetons 14.8T?
+5. La plupart des opérations de DeepSeek-V3 utilisent 8 points de floatement,FP8 entraînement.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MLA | "Multi-Head Latent Attention" | Compress K and V into a shared low-rank latent (kv_lora_rank, typically 512), decompress per head on-the-fly; KV cache stores only the latent |
-| kv_lora_rank | "MLA compression dim" | The size of the shared latent for K and V; DeepSeek-V3 uses 512 |
-| First k dense layers | "Early layers stay dense" | The first few MoE-model layers skip the MoE router and run a dense MLP for stability |
-| num_experts_per_tok | "Top-k routing" | How many routed experts fire per token; DeepSeek-V3 uses 8 |
-| Shared experts | "Always-on experts" | Experts that process every token regardless of routing; DeepSeek-V3 uses 1 |
-| Auxiliary-loss-free routing | "Bias-adjusted load balance" | Per-expert bias terms adjusted during training to keep expert load balanced without adding a loss term |
-| MTP module | "Extra prediction head" | Transformer block predicting t+2 from h^(1) and E(t+1); denser training, free speculative-decoding draft |
-| DualPipe | "Bidirectional pipeline" | Training schedule that overlaps forward/backward compute with cross-node all-to-all |
-| Active parameter ratio | "Sparsity" | active_params / total_params; DeepSeek-V3 hits 5.5% |
-| FP8 training | "8-bit training" | Training storage and many compute ops in FP8; roughly halves memory vs BF16 at a small quality cost |
+| 多头潜在注意力（Multi-Head Latent Attention，MLA） | “多头潜在注意力” | 将 K、V 压缩为共享低秩潜在表示（kv_lora_rank，通常 512），按头即时解压；KV 缓存只存潜在表示 |
+| kv_lora_rank | “MLA 压缩维度” | K、V 共享潜在表示的大小，DeepSeek-V3 使用 512 |
+| 前 k 个稠密层（First k Dense Layers） | “早期层保持稠密” | MoE 模型前几层跳过路由器，使用稠密 MLP 以保持稳定 |
+| num_experts_per_tok | “前 k 路由” | 每词元激活的路由专家数，DeepSeek-V3 使用 8 |
+| 共享专家（Shared Experts） | “始终启用的专家” | 不论路由结果都处理每个词元的专家，DeepSeek-V3 使用 1 个 |
+| 无辅助损失路由（Auxiliary-Loss-Free Routing） | “偏置调整负载均衡” | 训练时调整各专家偏置，平衡负载，无需增加损失项 |
+| MTP 模块（MTP Module） | “额外预测头” | 根据 $h^{(1)}$ 和 $E(t+1)$ 预测 $t+2$ 的 Transformer 块，提供更密集训练信号及免费草稿网络 |
+| DualPipe | “双向流水线” | 将前向/反向计算与跨节点全互连重叠的训练调度 |
+| 激活参数比例（Active Parameter Ratio） | “稀疏度” | active_params / total_params；DeepSeek-V3 为 5.5% |
+| FP8 训练（FP8 Training） | “8 位训练” | 存储及许多计算使用 FP8，相比 BF16 内存约减半，付出少量质量代价 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437) le document complet sur l'architecture, la formation et les résultats
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3) fichiers de configuration et notes de déploiement
-- [DeepSeek-V2 paper (arXiv:2405.04434)](https://arxiv.org/abs/2405.04434) le prédécesseur qui a introduit MLA
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948) le successeur de la formation de raisonnement sur l'architecture de V3
-- [Native Sparse Attention (arXiv:2502.11089)](https://arxiv.org/abs/2502.11089) la direction future de l'attention de la famille DeepSeek
-- [DualPipe repository](https://github.com/deepseek-ai/DualPipe) la référence au calendrier de formation
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437)Le projet de loi de la Commission européenne sur les droits de l'homme (CEPC) est un projet de loi de la Commission européenne sur les droits de l'homme.
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3): configurer et déployer les informations.
+- [DeepSeek-V2 论文（arXiv:2405.04434）](https://arxiv.org/abs/2405.04434)Introduction: Modèle de la première génération de MLA
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948)Le programme de formation en V3
+- [原生稀疏注意力（arXiv:2502.11089）](https://arxiv.org/abs/2502.11089)Rechercher profondément l'orientation future de l'attention familiale.
+- [DualPipe 仓库](https://github.com/deepseek-ai/DualPipe)Le programme de formation est basé sur la mise en œuvre.

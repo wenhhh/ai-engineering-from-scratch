@@ -1,76 +1,76 @@
-# Quantification: adaptation des modèles
+# 量化: faire faire des modèles
 
-> Un modèle 70B en FP16 a besoin de 140 Go. Deux A100 pour les poids. Quantifier à FP8: un GPU de 80 Go. INT4: un MacBook.
+> Un modèle 70B  modèle adopter FP16  nécessite 140GB, seulement le poids en charge occupant deux张 A100──quantité(Quantification) pour FP8: un GPU de 80GB; quantification pour INT4: un MacBook──
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-10 (LLMs from Scratch)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-10 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implementer une quantification symétrique et asymétrique du FP16 au INT8 et au INT4, y compris l'échelle par tenseur et par canal
-- Calculer les économies de mémoire de la quantification et déterminer quelle précision correspond à la VRAM d'un GPU donné
-- Expliquer la différence entre la quantification post-formation (PTQ) et la formation consciente de la quantification (QAT)
-- Appliquer GPTQ ou AWQ pour quantifier un modèle réel et mesurer le compromis précision-mémoire sur un indice de référence
+- ¢ réaliser de la FP16 à la quantification des quantités de INT8 et INT4 ¢ quantification symétrique) ¢ quantification non-compatible ¢ quantification asymétrique), y compris la quantification des quantités de Z et la réduction des débits
+- 计算量化节省的内存,并判断给定 GPU 显存能容纳的精度
+- 解释训练后量化(Quantization post-training,PTQ) et quantization sensation training(Quantization-aware Training,QAT)
+- Utilisez GPTQ ou AWQ pour quantifier le modèle réel et mesurer le poids entre la précision et la mémoire dans le test de base
 
-## Le problème
+## 问题(Le problème)
 
-Llama 3 70B a 70 milliards de paramètres. Chaque paramètre est un numéro de point flottant de 16 bits. C'est 140 milliards de bytes. 140 GB. Un seul A100 a 80 GB de VRAM. Vous ne pouvez même pas charger les poids, et encore moins faire des inférences, sur un seul GPU. Vous avez besoin de deux A100 à 2 $ / heure chacun juste pour servir un modèle.
+Llama 3 70B a 700 milliards de paramètres, chacun de ces paramètres est de 16 bits flows, en tout 1400 milliards de bits, soit 140 Go. A100 a 80 Go.
 
-Mais 16 bits par paramètre est gaspilleur. La plupart des poids dans un cluster de réseau neural près de zéro. La gamme dynamique complète de FP16 (de 0,000000059 à 65,504) est presque entièrement inutilisée. Si vous mesurez la réelle distribution des poids dans Llama 3 70B, 95% d'entre eux tombent entre -0,1 et +0,1.
+Mais l'utilisation de 16 bits par chaque paramètre est un gaspillage. La majorité des poids du réseau neural se regroupe à peu près à zéro. La gamme de la FP16 est presque totalement inutilisée.
 
-La quantification remplace les numéros de haute précision par des numéros de moindre précision. FP16 à FP8 réduit la mémoire de moitié. FP16 à INT4 la réduit à un quart. Ce modèle de 140 Go devient 35 Go. Il s'adapte à un seul GPU de consommation.
+Quantifier avec une valeur de faible précision pour remplacer une valeur de haute précision. FP8 réduira la mémoire à moitié, FP16 INT4 la réduira à un quart.
 
-Le coût est la précision. Chaque bit que vous supprimez détruit l'information. La question est de savoir combien de précision vous perdez et où. Un modèle INT4 bien quantifié conserve 95 à 99% de la qualité de l'original sur la plupart des critères de référence. Une quantification naïve à INT4 peut détruire le modèle entièrement. La différence est la technique.
+Le problème réside dans la perte de précision, ainsi que dans les aspects de la perte. Une bonne quantité de modèles INT4 peut conserver la qualité du modèle d'origine de 95 à 99% sur la plupart des bases de référence.
 
-Les quantifications communautaires de Llama 3 à INT4 avec GPTQ montrent environ 1-2 points de perplexité perdus sur WikiText. Mistral a publié des points de contrôle FP8 de Mixtral 8x22B avec zéro perte de qualité mesurable sur MMLU. Le format GGUF alimente llama.cpp, exécutant des modèles 70B sur les MacBooks avec des puces de la série M. La quantification n'est pas un hack. C'est le chemin de déploiement standard pour chaque modèle supérieur à 7B.
+社区 using GPTQ will Llama 3 quantifier into INT4 后, on WikiText 上约损失 1-2 困惑度点──Mistral 发布Mixtral 8x22B FP8 检查点, on MMLU 上没有可测量质量损失──GGUF 格式支着 llama.cpp,使70B 模型能在采用M 系列芯片的MacBook 上运行──量化不是权宜计,而是每个部署的标准署途径为7B 模型──
 
-## Le concept
+## 概念(Le concept)
 
-### Formats numériques: ce que chaque bit fait
+### Numéro de valeur: chaque personne fait quoi
 
-Chaque nombre à point flottant a trois parties: signe, exponent et mantissa (également appelé significand). Le signe est un bit. L'exponent détermine la plage (combien grand ou petit le nombre peut être).
+Chaque élément de l'indice a trois parties: le nombre de points est un nombre de points, le nombre de points est un nombre de points, le nombre de points est un nombre de points, le nombre de points est un nombre de points, le nombre de points est un nombre de points.
 
 ```
-FP32:  [1 sign] [8 exponent] [23 mantissa]  = 32 bits
-FP16:  [1 sign] [5 exponent] [10 mantissa]  = 16 bits
-BF16:  [1 sign] [8 exponent] [7  mantissa]  = 16 bits
-FP8:   [1 sign] [4 exponent] [3  mantissa]  = 8  bits (E4M3)
-FP8:   [1 sign] [5 exponent] [2  mantissa]  = 8  bits (E5M2)
-INT8:  [1 sign] [7 value]                   = 8  bits (uniform steps)
-INT4:  [1 sign] [3 value]                   = 4  bits (16 levels total)
+FP32:  [1 符号] [8 指数] [23 尾数]  = 32 位
+FP16:  [1 符号] [5 指数] [10 尾数]  = 16 位
+BF16:  [1 符号] [8 指数] [7  尾数]  = 16 位
+FP8:   [1 符号] [4 指数] [3  尾数]  = 8  位 (E4M3)
+FP8:   [1 符号] [5 指数] [2  尾数]  = 8  位 (E5M2)
+INT8:  [1 符号] [7 数值]            = 8  位（等间距）
+INT4:  [1 符号] [3 数值]            = 4  位（共 16 个等级）
 ```
 
-**FP32**La précision est totale. 23 bits de mantissa donnent environ 7 chiffres décimaux de précision.
+**FP32**Il est complet. 23 places sont disponibles pour 7 places.$1.2 \times 10^{-38}$À la$3.4 \times 10^{38}$△ passé entraînement △ adoption FP32 △累加 △矩阵乘法中的持续求和)
 
-**FP16**Le nombre de bits de mantissa est de 3,3 chiffres décimaux. L'exponent se réduit à 5 bits, réduisant considérablement la plage (valeur maximale ~65,504).
+**FP16**Le nombre de positions réduit de moitié à 10, le nombre de positions est de 3,3 points, le nombre est réduit à 5, la portée est considérablement réduite, la valeur maximale est d'environ 65,504 points.
 
-**BF16**(Brain Float 16) maintient l'exponent de 8 bits de FP32 mais réduit la mantissa à 7 bits. La même portée que FP32, moins précise que FP16. Google l'a conçu spécifiquement pour l'apprentissage profond. L'intuition: la portée est plus importante que la précision pour les réseaux neuronaux. Un gradient de 10^-20 qui se déplace en dessous de zéro dans le FP16 survit dans le BF16. Un poids de 0,07342 qui se déplace à 0,0734 dans BF16 est assez proche. Chaque course moderne utilise un mélange BF16 ou BF16/FP32.
+**BF16**(Brain Float 16) conserve l'indice de 8 points de FP32, mais réduit le nombre de points à 7 points. Son champ d'action est similaire à celui de FP32, la précision est inférieure à celle de FP16. Google l'a conçu spécifiquement pour l'apprentissage en profondeur.$10^{-20}$Le poids de 0,07342 dans le BF16 est de 0,0734, déjà assez proche.
 
-**FP8**Il est utilisé pour les poids et les activations pendant l'inférence. E5M2 (5 exponent, 2 mantissa) est utilisé pour les gradients pendant l'entraînement où la portée compte plus que la précision.
+**FP8**Il existe deux formes: E4M3 (indice de 4 positions, indice de 3 positions) utilisé pour la prise de poids et la valeur activée de la formation. E5M2 (indice de 5 positions, indice de 2 positions) utilisé pour la formation.
 
-**INT8**Il est un nombre entier. Il n'y a pas d'exponent, pas de mantissa. Il suffit de 256 valeurs uniformément espacées de -128 à 127. Vous avez besoin d'un facteur d'échelle pour cartographier les poids des points flottants dans cette plage.
+**INT8**Il n'y a pas de nombre complet, pas d'indice et de nombre final, seulement de -128 à 127 de 256 个等间距数值. Il faut réduire les facteurs de l'échelle.
 
-**INT4**La qualité dépend entièrement de la façon dont vous choisissez la balance et les poids que vous quantifiez. Les méthodes INT4 les plus modernes (GPTQ, AWQ) conservent plus de 95% de la qualité du modèle original.
+**INT4**En outre, seulement 16 valeurs numériques possibles, le facteur de réduction ont joué un rôle clé. La qualité dépend entièrement de la façon dont le facteur de réduction est choisi, ainsi que du poids quantifié.
 
 ```mermaid
 graph LR
-    subgraph Formats["Number Format Landscape"]
+    subgraph Formats["数值格式全景（Number Format Landscape）"]
         direction TB
-        FP32["FP32\n32 bits\n4 bytes/param\nTraining gold standard"]
-        BF16["BF16\n16 bits\n2 bytes/param\nTraining default"]
-        FP16["FP16\n16 bits\n2 bytes/param\nInference baseline"]
-        FP8["FP8\n8 bits\n1 byte/param\n30-50% faster"]
-        INT8["INT8\n8 bits\n1 byte/param\n2x throughput"]
-        INT4["INT4\n4 bits\n0.5 bytes/param\n4x compression"]
+        FP32["FP32\n32 位\n4 字节/参数\n训练金标准"]
+        BF16["BF16\n16 位\n2 字节/参数\n训练默认格式"]
+        FP16["FP16\n16 位\n2 字节/参数\n推理基线"]
+        FP8["FP8\n8 位\n1 字节/参数\n提速 30-50%"]
+        INT8["INT8\n8 位\n1 字节/参数\n2 倍吞吐量"]
+        INT4["INT4\n4 位\n0.5 字节/参数\n4 倍压缩"]
     end
 
-    FP32 -->|"training"| BF16
-    BF16 -->|"inference"| FP16
-    FP16 -->|"H100 native"| FP8
-    FP16 -->|"server deploy"| INT8
-    FP16 -->|"edge/laptop"| INT4
+    FP32 -->|"训练"| BF16
+    BF16 -->|"推理"| FP16
+    FP16 -->|"H100 原生支持"| FP8
+    FP16 -->|"服务器部署"| INT8
+    FP16 -->|"边缘设备/笔记本"| INT4
 
     style FP32 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style BF16 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -80,58 +80,58 @@ graph LR
     style INT4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### Comment fonctionne la quantification
+### 量化如何工作(Comment fonctionne la quantification)
 
-L'opération du noyau est simple. Prenez un tensor de valeurs de point flottant, trouvez un facteur d'échelle, multipliez, rondez au nombre entier le plus proche, et stockez les nombres entiers plus le facteur d'échelle.
+L'opération centrale est très simple: obtenir un flotage de volume de charge, trouver un facteur d'agrandissement, réduire le facteur d'agrandissement, puis le stocker avec le facteur d'agrandissement.
 
-**Quantize:**
+**量化（Quantize）：**
 ```
 scale = max(abs(tensor)) / max_int_value
 quantized = round(tensor / scale)
 ```
 
-**Dequantize:**
+**反量化（Dequantize）：**
 ```
 reconstructed = quantized * scale
 ```
 
-Pour les INT8 avec une plage symétrique (de 127 à 127):
+Pour la couche de référence ((-127 à 127) de l'INT8:
 ```
 scale = max(abs(tensor)) / 127
 quantized = clamp(round(tensor / scale), -128, 127)
 ```
 
-L'erreur est l'erreur d'arrondissement. Chaque valeur peut être dépassée de plus `scale / 2`L'erreur totale d'une couche dépend du nombre de poids que vous avez et de la sensibilité du modèle aux perturbations de ces poids.
+误差来自舍入──每值最偏离 `scale / 2` L'erreur totale de l'ensemble du modèle dépend du nombre de poids et de la sensibilité du modèle à ces perturbations de poids.
 
-**Per-tensor vs per-channel quantization.**Le per-tensor utilise un facteur d'échelle pour toute la matrice de poids. Simple mais à perte de valeur: si une colonne a de grandes valeurs et une autre de petites valeurs, les petites valeurs perdent la plupart de leur précision. Par canal, un facteur d'échelle est utilisé par canal de sortie (par ligne ou colonne de la matrice de poids). Plus de frais généraux (vous stockez des facteurs à l'échelle N au lieu de 1) mais une qualité nettement meilleure. Chaque méthode de quantification de la production utilise une granularité par canal ou plus fine.
+**逐张量与逐通道量化（Per-tensor vs Per-channel Quantization）。**张量化对整个权重矩阵使用一个缩小因子,简单但有损: si une colonne de valeur numérique est grande et une autre de valeur numérique est petite, la petite valeur perdra la majeure partie de sa précision.                                                                                                                                                                                                                                   
 
-**Asymmetric quantization**ajoute un décalage de point zéro: `quantized = round(tensor / scale) + zero_point`. Cette méthode traite des distributions qui ne sont pas centrées à zéro. Les activations ReLU, par exemple, sont toujours non négatives. La quantification symétrique gaspille la moitié de la plage entière sur des valeurs négatives qui ne apparaissent jamais. La quantification asymétrique cartographique la plage réelle [min, max] à la plage entière.
+**非对称量化（Asymmetric Quantization）**增加零点 (zéro point)`quantized = round(tensor / scale) + zero_point`◊ elle peut traiter une distribution non centrée sur zéro. Par exemple, la valeur activée de la LUR est toujours non négative. La quantification de la LUR va gaspiller la moitié de la gamme entière de la LUR sur une gamme négative qui n'apparaîtra jamais.
 
-### Hiérarchie de la sensibilité
+### 敏感性层次(Hiérarchie de la sensibilité)
 
-Tout n'est pas équivalent à la quantification.
+Les différents aspects du modèle ne sont pas les mêmes quantités de tolérance, mais ont des niveaux clairs.
 
-**Weights (most robust).**Les poids du modèle changent lentement pendant l'entraînement et suivent une distribution Gaussienne approximative centrée près de zéro. Ils quantifient bien. Les poids INT8 avec des échelles par canal produisent des résultats presque inattendus.
+**权重（Weights，最稳健）。**Le poids du modèle change lentement dans l'entraînement, en approximation à la distribution gaussienne de hauteur centrée à proximité de zéro, très adaptée à la quantification.
 
-**Activations (moderate sensitivity).**Les activations sont les valeurs intermédiaires qui circulent dans le réseau pendant l'inférence. Ils ont une gamme dynamique plus large que les poids et contiennent des valeurs anormales. Une seule tête d'attention pourrait produire des valeurs d'activation 100 fois supérieures à la moyenne. Ces valeurs exceptionnelles sont essentielles pour la qualité du modèle. Les quantifier naïvement détruit l'information. Solution: maintenir les canaux en dehors de la ligne avec une précision plus élevée (LLM.int8() et utiliser des échelles d'activation par jeton ou par canal.
+**激活值（Activations，中等敏感）。**La valeur active est la valeur moyenne de la circulation en réseau, plus large que la portée du pouvoir et contenant une valeur active de 100 fois plus grande que la valeur moyenne. Ces valeurs actives peuvent être importantes pour la qualité du modèle, la simplicité quantifiée peut nuire à la information.
 
-**KV cache (high sensitivity).**Le cache de valeur clé stocke les états d'attention pour tous les jetons précédents. À longues longueurs de contexte, le cache KV domine la mémoire. Pour un modèle 70B au contexte 32K, le cache KV seul est de 40 Go en FP16.
+**键值缓存（Key-value Cache，KV Cache，高敏感）。**La valeur de cache de clé est de 40 Go, la valeur de cache de clé est de 40 Go, la quantité de cache est de 8 Go ou de 8 Go, mais les erreurs peuvent être observées dans le calcul de l'attention à venir.
 
-**Attention logits (most sensitive).**La quantité de l'attention maximale est très sensible aux petits changements de ses entrées. Une erreur de quantification de 0,01 dans une logite pré-softmax peut changer significativement la distribution de l'attention. La plupart des schémas de quantification maintiennent le calcul de l'attention dans une précision plus élevée (FP16 ou BF16) même lorsque tout le reste est quantifié.
+**注意力逻辑值（Attention Logits，最敏感）。**La douceur maximale de l'attention est très sensible aux petites variations de l'entrée. L'erreur quantifiée de 0,01 de la valeur logique préalable de la douceur maximale peut modifier considérablement la distribution de l'attention.
 
 ```mermaid
 graph TD
-    subgraph Sensitivity["Quantization Sensitivity (Low to High)"]
+    subgraph Sensitivity["量化敏感性（Quantization Sensitivity，从低到高）"]
         direction LR
-        W["Weights\nGaussian, near zero\nINT4 works well"]
-        A["Activations\nWider range, outliers\nINT8 with care"]
-        KV["KV Cache\nErrors compound\nFP8 or INT8"]
-        ATT["Attention Logits\nSoftmax amplifies error\nKeep in FP16"]
+        W["权重（Weights）\n高斯分布、接近零\nINT4 效果良好"]
+        A["激活值（Activations）\n范围更宽、有离群值\n谨慎采用 INT8"]
+        KV["键值缓存（KV Cache）\n误差累积\nFP8 或 INT8"]
+        ATT["注意力逻辑值（Attention Logits）\nSoftmax 放大误差\n保持 FP16"]
     end
 
-    W -->|"safe"| A
-    A -->|"careful"| KV
-    KV -->|"dangerous"| ATT
+    W -->|"安全"| A
+    A -->|"谨慎"| KV
+    KV -->|"危险"| ATT
 
     style W fill:#1a1a2e,stroke:#51cf66,color:#fff
     style A fill:#1a1a2e,stroke:#ffa500,color:#fff
@@ -139,41 +139,41 @@ graph TD
     style ATT fill:#1a1a2e,stroke:#ff0000,color:#fff
 ```
 
-### PTQ contre QAT
+### entraînement post quantification et quantification de la perception entraînement ((PTQ vs QAT)
 
-**Post-Training Quantization (PTQ)**Il est possible de calculer les résultats de la méthode de calcul de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de la quantité de valeur de la quantité de valeur de la quantité de valeur de la quantité de la quantité de valeur de la quantité de la quantité de valeur de la quantité de la quantité de valeur de la quantité de la quantité de valeur de la quantité de la quantité de la quantité de valeur de la quantité de la quantité de valeur de la quantité de la quantité de la quantité de valeur de la quantité de la quantité de la quantité de valeur de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de valeur de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité de la quantité
+**训练后量化（Post-Training Quantization，PTQ）**量化已训练好的模型,无需重新训练――获得FP16 权重,计算缩放因子、舍进,然后部署――速度快(数分钟到数小时) 成本低,适用INT8 和FP8――但对INT4而言,朴素PTQ 往往因舍入差累积而严重失效――高级PTQ 方法(GPTQ、AWQ) 使用校准数据(校准数据) 量化差最小化――
 
-**Quantization-Aware Training (QAT)**Il insère de fausses opérations de quantification dans le passe avant pendant la formation. Le modèle apprend à placer ses poids là où les erreurs d'arrondissement sont petites. Les gradients circulent à travers la fausse quantification à l'aide de l'estimatrice directe (STE): prétendre que l'opération d'arrondissement a un gradient 1. Le QAT produit de meilleurs modèles INT4 et INT2 que le PTQ, mais nécessite une formation complète. Google a utilisé QAT pour le service efficace de Gémeaux. Meta a utilisé QAT pour certains cibles de déploiement Llama.
+**量化感知训练（Quantization-Aware Training，QAT）**En cours de formation, il est possible de mettre en place des méthodes de quantification de faux quantités, en mettant le poids dans des positions plus petites.
 
-| Aspect | PTQ | QAT |
+| 方面 | PTQ | QAT |
 |--------|-----|-----|
-| Cost | Minutes to hours | Full training run |
-| Quality at INT8 | Excellent (< 0.1% loss) | Excellent |
-| Quality at INT4 | Good with GPTQ/AWQ (1-3% loss) | Better (< 1% loss) |
-| Quality at INT2 | Poor | Usable for some tasks |
-| Calibration data | 128-1024 examples | Full training dataset |
-| When to use | Deployment, iteration | Maximum quality at low bit-width |
+| 成本 | 数分钟到数小时 | 一次完整训练 |
+| INT8 质量 | 优秀（损失 < 0.1%） | 优秀 |
+| INT4 质量 | GPTQ/AWQ 效果良好（损失 1-3%） | 更好（损失 < 1%） |
+| INT2 质量 | 差 | 对部分任务可用 |
+| 校准数据 | 128-1024 个样本 | 完整训练数据集 |
+| 使用时机 | 部署、迭代 | 在低位宽下追求最高质量 |
 
 ### GPTQ, AWQ, GGUF
 
-**GPTQ (GPT Quantization)**est une méthode PTQ à un seul coup. Il quantifie les poids une couche à la fois, en utilisant un petit ensemble de données d'étalonnage (128 exemples est typique) pour mesurer l'hessian (informations de deuxième ordre sur la sensibilité de la sortie à chaque poids). Les poids que le Hessian dit importants sont quantifiés plus soigneusement. Le GPTQ a été la première méthode pour rendre la quantification INT4 pratique pour les LLM. Le TheBloke on Hugging Face a popularisé GPTQ en publiant des versions quantifiées de centaines de modèles.
+**GPT 量化（GPT Quantization，GPTQ）**Il est utilisé pour quantifier le poids à un niveau par étape, en utilisant un petit ensemble de données de calibration (en hébreu: ︎), généralement de 128 échantillons (estimation de la hauteur de la hauteur de la hauteur de la hauteur de la hauteur de la hauteur de la hauteur de la hauteur de la hauteur).
 
-**AWQ (Activation-Aware Weight Quantization)**observe qu'une petite fraction des poids (environ 1%) est disproportionnée car elle se multiplie par de grandes valeurs d'activation. AWQ identifie ces poids importants en utilisant des données d'étalonnage et les élève avant qu'ils ne soient quantifiés (et ensuite diminue les activations correspondantes). Cela maintient les poids importants dans une plage où la quantification INT4 est précise. AWQ correspond généralement ou dépasse légèrement la qualité de GPTQ tout en étant 1,5-2 fois plus rapide à appliquer.
+**激活感知权重量化（Activation-Aware Weight Quantization，AWQ）**∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆: ∆:
 
-**GGUF (GPT-Generated Unified Format)**est le format de fichier utilisé par llama.cpp et son écosystème. Il prend en charge la quantification mixte: différentes couches ont des largeurs de bits différentes. Les premières et dernières couches (tête d'emballage et de sortie) sont généralement maintenues à une plus grande précision. Les couches moyennes obtiennent INT4 ou INT3. Les fichiers GGUF sont autonomes: poids, jeton, métadonnées, toutes dans un seul fichier. Le format est conçu pour l'inférence de la CPU et Apple Silicon, où charger l'ensemble du modèle dans la mémoire et exécuter des multiplications de matrice sur la CPU ou la GPU métallique est le chemin standard. Q4_K_M est la variante de quantification GGUF la plus populaire, équilibrant qualité et taille.
+**GPT 生成统一格式（GPT-Generated Unified Format，GGUF）**Il prend en charge la mise en cache, la mise en cache et la mise en cache de données. Il est utilisé pour la mise en cache de fichiers. Il est utilisé dans les fichiers de type "Lama.cpp" et son utilisation environnemental. Il prend en charge la mise en cache de fichiers de type "Mixed Quantity", qui est utilisé à différents niveaux.
 
 ```mermaid
 graph TD
-    subgraph Methods["Quantization Methods"]
+    subgraph Methods["量化方法（Quantization Methods）"]
         direction TB
-        GPTQ_["GPTQ\nHessian-guided\nPer-layer optimization\nPopular on HuggingFace"]
-        AWQ_["AWQ\nActivation-aware\nSalient weight scaling\n1.5-2x faster than GPTQ"]
-        GGUF_["GGUF\nMixed precision\nCPU + Metal optimized\nllama.cpp ecosystem"]
+        GPTQ_["GPTQ\n海森矩阵引导\n逐层优化\n流行于 HuggingFace"]
+        AWQ_["AWQ\n激活感知\n显著权重缩放\n比 GPTQ 快 1.5-2 倍"]
+        GGUF_["GGUF\n混合精度\n为 CPU + Metal 优化\nllama.cpp 生态"]
     end
 
-    subgraph Use["Best For"]
-        GPU["GPU inference\n(CUDA, ROCm)"]
-        EDGE["Edge / Laptop\n(CPU, Metal)"]
+    subgraph Use["最适用场景（Best For）"]
+        GPU["GPU 推理\n(CUDA, ROCm)"]
+        EDGE["边缘设备 / 笔记本\n(CPU, Metal)"]
     end
 
     GPTQ_ --> GPU
@@ -185,19 +185,19 @@ graph TD
     style GGUF_ fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### Mesure de la qualité
+### 质量测量 (mesure de la qualité)
 
-Comment savoir si votre modèle quantifié est toujours bon ?
+Comment savoir si le modèle post-quantitatif est toujours performant ?
 
-**Perplexity.**La métrique la plus courante. Moins est mieux. Compute la perplexité sur un ensemble de données conservé (WikiText-2 est standard) pour le modèle original et quantifié. Le delta vous indique combien d'informations la quantification a détruites. Règles générales: delta < 0,5 est excellent, 0,5-1.0 est bon, 1,0-2.0 est acceptable pour la plupart des tâches, > 2,0 signifie que quelque chose est allé mal.
+**困惑度（Perplexity）。**Le plus souvent, les indicateurs de référence sont: +/- 0,5% pour le bon, +/- 0,5% pour le bon, +/- 0,0% pour la plupart des tâches acceptables, +/- 2,0% pour la plupart des tâches.
 
-**Task-specific benchmarks.**Exécutez le modèle quantifié sur MMLU, HumanEval, GSM8K ou votre suite d'évaluation personnalisée. Comparer avec l'original. La quantification affecte inégalement les différentes capacités. Les tâches de mathématiques et de code sont plus sensibles à la perte de précision que les connaissances générales.
+**任务专用基准测试（Task-specific Benchmarks）。**Dans le MMLU, HumanEval, GSM8K ou votre propre ensemble d'évaluation, le modèle quantifié fonctionne avec le modèle original.
 
-**Output comparison.**Générer des réponses à partir des deux modèles sur les mêmes demandes et comparer. LLM-as-judge (leçon 10) fonctionne bien ici. Compute un taux de victoire: quelle fraction des demandes correspond au modèle quantifié ou bat l'original?
+**输出比较（Output Comparison）。**让两个模型对相同提示词生成回答并比较. 第十课 大语言模型裁判 (LLM-as-judge) 很适用. 计算胜率:量化模型在多少比例的提示词上持平或优于原模型?
 
-**Latency and throughput.**La quantification existe pour rendre les modèles plus rapides et moins chers. Mesurer les jetons par seconde, le temps à la première jeton, et l'utilisation de la mémoire. Un modèle quantifié qui est plus lent que l'original est pire que inutile.
+**延迟与吞吐量（Latency and Throughput）。**Le but de la quantification est de rendre le modèle plus rapide, plus facile, plus facile.
 
-| Model | Format | Size | Perplexity (WikiText-2) | MMLU | Tokens/sec (A100) |
+| 模型 | 格式 | 大小 | 困惑度（WikiText-2） | MMLU | 词元/秒（A100） |
 |-------|--------|------|------------------------|------|-------------------|
 | Llama 3 70B | FP16 | 140GB | 3.12 | 79.5% | 38 |
 | Llama 3 70B | FP8 | 70GB | 3.14 | 79.3% | 55 |
@@ -205,29 +205,29 @@ Comment savoir si votre modèle quantifié est toujours bon ?
 | Llama 3 70B | AWQ INT4 | 35GB | 4.18 | 78.1% | 75 |
 | Llama 3 70B | GGUF Q4_K_M | 40GB | 4.25 | 77.9% | 28 (CPU) |
 
-Le modèle: FP8 est presque gratuit. INT4 coûte 1 à 2 MMLU points mais double le débit et le quart de mémoire.
+La règle est:FP8  presque aucun coût de qualité ∞INT4  perd 1-2 MMLU, mais fait doubler la capacité de débit ∞Nombre de mémoire réduite à un quart ∞ Pour presque toutes les déploiements, ce poids est valable ∞
 
-### Numéros réels
+###  réel (nombre réel)
 
-FP16 à FP8 sur H100: 30-50% d'accélération de l'inférence, < 0,1% de perte de qualité. C'est la quantification sans cerveau. Chaque déploiement H100 devrait l'utiliser.
+H100 上 FP16 转 FP8: Résultats de la mise en œuvre de la Résolution 30-50%, Perte de qualité < 0,1%── c'est une sélection quantitative sans aucun doute nécessaire, chaque H100 部署都应采用──
 
-FP16 à INT8 (LLM.int8()): 2 fois la réduction de la mémoire, < 0,5% de perte de qualité.
+FP16 转 INT8(LLM.int8()):内存降至1/2,质量损失 < 0.5%──这种混合精度(Mixed Precision) méthode faire dégager les caractéristiques de maintenir FP16,其余全部量化为INT8──
 
-FP16 à INT4 (GPTQ/AWQ): 4 fois moins de mémoire, 1 à 3% moins de qualité selon le modèle et la méthode.
+FP16 转 INT4(GPTQ/AWQ): la capacité de stockage est réduite à 1/4, la perte de qualité est différente de la méthode et du modèle, à 1-3%[6].
 
-FP16 à INT4 (GGUF Q4_K_M): réduction de mémoire 3,5 fois, perte de qualité de 1-2%. Optimisé pour l'inférence du processeur. Un modèle 70B à Q4_K_M est d'environ 40 Go et fonctionne à 10-15 jetons / seconde sur un M3 Max avec 64 Go.
+FP16 转 INT4(GGUF Q4_K_M): la mémoire s'est réduite de 3,5 fois, la perte de qualité est de 1-2%, pour la CPU 推理优化。70B 模型采用 Q4_K_M 约占40GB, max max de 64GB M3 上达到每秒 10-15 词元。
 
-FP16 à INT2: 8 fois moins de mémoire, 5-15% de perte de qualité. Uniquement viable pour des tâches spécifiques étroites où vous pouvez tolérer la dégradation.
+FP16 转 INT2: la capacité de stockage est réduite à 1/8, la perte de qualité est de 5 à 15% ⋅ seulement applicable à des tâches spécifiques de détérioration tolérable ⋅ elle appartient à la recherche avant-gardiste, n'a pas encore atteint les exigences générales de la production déployée ⋅
 
 ```figure
 quantization
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Les représentations au format numérique
+### 第 1 步:数值格式表示(Étape 1: Réprésentations de format numérique)
 
-Construisez la représentation au niveau des bits de chaque format pour voir exactement quel signe, exponent et mantissa font.
+ Construire des représentations de rangs de différents types, précisément observer le rôle des symboles, des indices et des nombres clés
 
 ```python
 import numpy as np
@@ -311,9 +311,9 @@ def display_format_comparison(value):
     print(f"  {'FP8e4m3':<8} {fp8['value']:>14.6f} {abs(fp8['value'] - value):>12.8f} {fp8['sign']:>5} {fp8['exponent_bits']:>10} {fp8['mantissa_bits']:>25}")
 ```
 
-### Étape 2: Quantification symétrique (par tenseur et par canal)
+### 第 2 步:对称量化,逐张量与逐通道(Étapes 2: Quantification symétrique (par tenseur et par canal))
 
-Les opérations de quantification fondamentales. Le per-tensor utilise une échelle pour toute la matrice.
+实现 la quantification fondamentale.                                                                                                                                                                                                                                                           
 
 ```python
 def quantize_symmetric(tensor, num_bits=8):
@@ -371,9 +371,9 @@ def dequantize_asymmetric(quantized, scale, zero_point):
     return (quantized.astype(np.float64) - zero_point) * scale
 ```
 
-### Étape 3: Mesure de la qualité
+### 第 3 步:质量测量(Étapes 3: Mesure de la qualité)
 
-Mesurer la quantité d'information détruite par la quantification.
+衡量量化丢失多少信息:计算原张量与重建张量之间的均方差(Médian Square Error,MSE)、信噪比(Signal-to-Noise Ratio,SNR)和余弦相似度(Cosine Similarity)。
 
 ```python
 def quantization_error(original, reconstructed):
@@ -420,9 +420,9 @@ def compare_quantization_methods(tensor, num_bits=8):
     return {"per_tensor": err_pt, "per_channel": err_pc, "asymmetric": err_asym}
 ```
 
-### Étape 4: balayage à grande échelle
+### 第 4 步:扫描位宽(Étapes 4: balayage à grande largeur)
 
-Quantifier le même tensor à différentes largeurs de bits (2, 3, 4, 8, 16) et mesurer la qualité à chaque niveau.
+À partir de 2° 3° 4° 8° 16°, mesurer la même quantité, mesurer la qualité de chaque niveau, afin de déterminer la position de la chute de la qualité.
 
 ```python
 def bit_width_sweep(tensor):
@@ -444,9 +444,9 @@ def bit_width_sweep(tensor):
     return results
 ```
 
-### Étape 5: Experiment de sensibilité
+### 第5 étape: sensibilité expérience
 
-Simuler la quantification des différentes parties d'un transformateur et mesurer les composants les plus sensibles. Cela démontre la hiérarchie de sensibilité: poids < activations < cache KV < attention.
+模拟量化变压器的不同部分,衡量哪些组件最敏感──由此显示敏感性层次:权重 < 激活值 < 键值缓存 < 注意力──
 
 ```python
 def simulate_transformer_layer(input_data, weights, kv_scale=1.0):
@@ -524,9 +524,9 @@ def sensitivity_experiment(batch_size=2, seq_len=16, d_model=64, num_bits=8):
     return experiments
 ```
 
-### Étape 6: Simulation du GPTQ
+### 第 6 步:模拟 GPTQ(Étapes 6: Simulation de la GPTQ)
 
-GPTQ quantifie une colonne à la fois, en utilisant le Hessian pour décider comment répartir l'erreur d'arrondissement. C'est une version simplifiée qui capture l'idée principale: utiliser les données d'étalonnage pour mesurer l'importance du poids, puis quantifier les poids les moins importants plus agressivement.
+GPTQ Chaque fois qu'une série est quantifiée, elle décide de la façon dont elle est distribuée dans les erreurs.
 
 ```python
 def simulated_gptq(weight_matrix, calibration_inputs, num_bits=4):
@@ -584,9 +584,9 @@ def dequantize_gptq(quantized, scales):
     return result
 ```
 
-### Étape 7: Simulation de l'AWQ
+### 第7 步:模拟 AWQ(Étape 7: Simulation de l'AWQ)
 
-AWQ identifie les poids importants (ceux qui se multiplient avec de grandes activations) et les protège en les étalant avant qu'ils ne soient quantifiés.
+AWQ reconnaît un poids important, c'est-à-dire un poids multiplié par une valeur activée plus grande, et les protège par la quantification pré-réconciliation.
 
 ```python
 def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fraction=0.01):
@@ -626,9 +626,9 @@ def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fractio
                     "n_salient": n_salient}
 ```
 
-### Étape 8: L'ensemble du pipeline
+### 第8 步:完整流水线(Étapes 8: L'oléoduc complet)
 
-Comparez la quantification naïve, par canal, GPTQ et AWQ sur la même matrice de poids.
+ connecter tous les composants, en même poids matrice comparé simple quantification  par voie quantification  GPTQ et AWQ
 
 ```python
 def full_quantization_comparison(d_in=256, d_out=512, num_bits=4, n_calibration=32):
@@ -771,101 +771,115 @@ if __name__ == "__main__":
     print("=" * 70)
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Quantification avec AutoGPTQ
+### Utilisation de GPTQModel 量化
 
 ```python
-# pip install auto-gptq transformers
-# from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig
-# from transformers import AutoTokenizer
+# pip install gptqmodel
+# from gptqmodel import GPTQConfig, GPTQModel
 #
 # model_id = "meta-llama/Llama-3.1-8B"
-# quantize_config = BaseQuantizeConfig(
-#     bits=4,
-#     group_size=128,
-#     desc_act=False,
+# quant_config = GPTQConfig(bits=4, group_size=128)
+#
+# model = GPTQModel.load(model_id, quant_config)
+# model.quantize(calibration_texts[:128], batch_size=1)
+# model.save("llama-8b-gptq-int4")
+```
+
+### Utilisation de compresseur LLM 量化为 AWQ 格式
+
+```python
+# pip install llmcompressor
+# from transformers import AutoModelForCausalLM, AutoTokenizer
+# from llmcompressor import oneshot
+# from llmcompressor.modifiers.quantization import QuantizationModifier
+# from llmcompressor.modifiers.transform.awq import AWQModifier
+#
+# model_id = "meta-llama/Llama-3.1-8B"
+# model = AutoModelForCausalLM.from_pretrained(model_id)
+# tokenizer = AutoTokenizer.from_pretrained(model_id)
+#
+# recipe = [
+#     AWQModifier(duo_scaling="both"),
+#     QuantizationModifier(ignore=["lm_head"], scheme="W4A16_ASYM", targets=["Linear"]),
+# ]
+# oneshot(
+#     model=model,
+#     dataset="perfectblend",
+#     splits="train[:512]",
+#     recipe=recipe,
+#     max_seq_length=512,
+#     num_calibration_samples=256,
 # )
-#
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-# model = AutoGPTQForCausalLM.from_pretrained(model_id, quantize_config)
-#
-# calibration = [tokenizer(t, return_tensors="pt") for t in calibration_texts[:128]]
-# model.quantize(calibration)
-# model.save_quantized("llama-8b-gptq-int4")
+# model.save_pretrained("llama-8b-awq-int4", save_compressed=True)
+# tokenizer.save_pretrained("llama-8b-awq-int4")
 ```
 
-### Quantification avec AutoAWQ
+Les deux méthodes utilisées initialement sont les outils AutoGPTQ et AutoAWQ  déjà archivés; le GPTQModel et le compresseur LLM sont toujours en service.
 
-```python
-# pip install autoawq
-# from awq import AutoAWQForCausalLM
-# from transformers import AutoTokenizer
-#
-# model_id = "meta-llama/Llama-3.1-8B"
-# model = AutoAWQForCausalLM.from_pretrained(model_id)
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-#
-# model.quantize(tokenizer, quant_config={"zero_point": True, "q_group_size": 128, "w_bit": 4})
-# model.save_quantized("llama-8b-awq-int4")
-```
-
-### Conversion en GGUF
+### 转换为 GGUF(Convertir en GGUF)
 
 ```bash
-# pip install llama-cpp-python
-# python convert_hf_to_gguf.py meta-llama/Llama-3.1-8B --outtype q4_k_m --outfile llama-8b-q4km.gguf
-# llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
+# git clone https://github.com/ggml-org/llama.cpp
+# cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build --config Release
+# pip install -r llama.cpp/requirements.txt
+# hf download meta-llama/Llama-3.1-8B --local-dir Llama-3.1-8B
+# python llama.cpp/convert_hf_to_gguf.py Llama-3.1-8B --outtype f16 --outfile llama-8b-f16.gguf
+# llama.cpp/build/bin/llama-quantize llama-8b-f16.gguf llama-8b-q4km.gguf Q4_K_M
+# llama.cpp/build/bin/llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
 ```
 
-### Servir des modèles quantifiés
+转换器不提供 K-quantité 输出(`--outtype` accepté `f32`- Je suis là.`f16`- Je suis là.`bf16`- Je suis là.`q8_0`- Je suis là.`tq1_0`- Je suis là.`tq2_0`Ou `auto`), il est donc nécessaire de l'utiliser `llama-quantize`Il est en train de se faire remarquer.
+
+### 部署量化模型服务 (servir des modèles quantifiés)
 
 ```python
 # pip install vllm
-# vllm serve model-awq --quantization awq --dtype half --max-model-len 8192
+# vllm serve llama-8b-awq-int4 --max-model-len 8192
 ```
 
-vLLM prend en charge nativement les modèles AWQ et GPTQ. Il gère la déquantification lors de la multiplication de matrice et utilise l'attention pageée pour le cache KV. Pour FP8 sur H100, ajoutez `--dtype float8_e4m3fn`- Je suis désolé .
+VLLM Orig生支持 AWQ 和 GPTQ 模型,并从检查点配置中读取量化方法,因此无需传输 `--quantization`参数── il effectue l'antimétude dans le processus de multiplication de la matrice, et pour KV 缓存使用分页注意力──在 H100 上使用 FP8 时,添加 `--quantization fp8_per_tensor`, qui peut être mesurée au chargement par rapport au poids du point de contrôle à 16 points.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-quantization.md`Il vous indique quel format, quelle méthode et quelles étapes de validation utiliser. Il comprend les calculs du budget de mémoire, les recommandations de précision par composant et les recettes de déploiement pour vLLM, llama.cpp et TensorRT-LLM.
+本课产 出 `outputs/skill-quantization.md`Il est un cadre de décision pour la stratégie de sélection de la quantification appropriée. Il indique la taille du modèle, les exigences de matériel et de qualité des objectifs, il vous indique quel type de format, méthode et étapes d'évaluation vous devez utiliser.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Implémenter la quantification de groupe. Au lieu d'une échelle par canal, utilisez une échelle par groupe de 128 poids dans un canal. C'est ce que GPTQ et AWQ utilisent réellement. Comparer les tailles de groupe de 32, 64, 128 et 256 sur la même matrice de poids. Les groupes plus petits donnent une meilleure qualité mais plus de charge de stockage pour les facteurs d'échelle.
+1. 实现分组量化(Group Quantization) ∼ ne pas chaque canal utilise un facteur d'agrandissement, mais un groupe de 128 facteurs d'agrandissement, chacun avec un facteur d'agrandissement.
 
-2. Construisez un quantificateur de précision mixte. Quantifiez les premières et dernières couches d'un réseau multicouche à l'INT8 tout en quantifiant les couches moyennes à l'INT4. Comparer la qualité de sortie de bout en bout par rapport à l'INT4 uniforme et à l'INT8 uniforme. Mesurez les économies de mémoire par rapport à l'INT8 total.
+2. Construire un quantificateur de précision mixte. La première et la dernière couche du réseau multicouche seront quantifiées en INT8, la couche moyenne en INT4 et la même INT8 par rapport à la qualité de sortie de bout en bout, et la mesure par rapport à l'ensemble des économies de mémoire de l'INT8.
 
-3. Implémenter l'estimatrice directe (STE) pour la formation consciente de la quantification. Insérer de fausses opérations de quantification/déquantification dans le passage vers l'avant d'un réseau simple à deux couches formé sur une tâche de régression. Comparer la perte finale entre un modèle formé normalement (alors PTQ à INT4) et un modèle formé avec QAT dès le début.
+3. Pour la formation de la perception quantique réaliser une estimation directe de l'activité de l'ETE, il faut insérer la pseudo quantification et l'anti quantification dans une simple propagation de deux couches de réseau de tâches de retour.
 
-4. Construisez un quantificateur de la phase extérieure inspiré de LLM.int8 . Détectez les canaux où la magnitude d'activation dépasse 6 fois la moyenne. Gardez ces canaux dans FP16 et quantifiez tout le reste à INT8. Mesurez la qualité de bout en bout sur la couche transformateur à partir de l'étape 5 avec des seuils extérieurs variables (3x, 6x, 10x).
+4. 参考 LLM.int8() 构建离群值感知量化器──检测激活幅度超过平均值 6 倍通道,使这些通道保持FP16,其余量化为INT8──在第五步的变压器层上,使用不同离群值(3 倍、6 倍、10 倍) 测量端到端质量──
 
-5. Implémenter un tableau de bord de qualité de quantification. Compte tenu d'une matrice de poids, calculer et afficher: l'histogramme de distribution de poids, la distribution d'erreur de quantification, les facteurs d'échelle par canal, les canaux les plus mauvais quantifiés (erreur de reconstruction la plus élevée) et la similitude cosine entre les sorties originales et quantifiées sur 100 entrées aléatoires. Identifier quels canaux doivent être maintenus à une plus grande précision.
+5. 实现 la mise en œuvre de la mise en œuvre quantique des instruments de qualité.  Donner une matrice de poids déterminée, calculer et montrer la distribution de poids en direct, diagramme de la mise en œuvre quantique de la mise en œuvre de la mise en œuvre quantique, détail de la mise en œuvre des méthodes de calcul, détail de la mise en œuvre des méthodes de calcul.  Définir les méthodes de calcul qui doivent être utilisées pour la mise en œuvre des méthodes de calcul.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| FP16 | "Half precision" | 16-bit float with 5 exponent bits and 10 mantissa bits, max value 65,504, standard inference format |
-| BF16 | "Brain float" | 16-bit float with 8 exponent bits (same range as FP32) and 7 mantissa bits, designed by Google for training |
-| FP8 | "Eight-bit float" | Two variants: E4M3 (inference, more precision) and E5M2 (training, more range), native on H100 |
-| INT8 | "Eight-bit integer" | 256 uniformly spaced values from -128 to 127, needs a scale factor to map from floats |
-| INT4 | "Four-bit integer" | 16 levels total, requires sophisticated methods (GPTQ, AWQ) to maintain quality |
-| Per-channel quantization | "One scale per row" | Uses a separate scale factor for each output channel instead of one for the whole tensor, dramatically reduces error |
-| GPTQ | "The Hessian method" | Post-training quantization using second-order information to minimize output error, one layer at a time |
-| AWQ | "Activation-aware" | Scales salient weights (those multiplied by large activations) before quantization to protect them |
-| GGUF | "The llama.cpp format" | Self-contained model file with mixed-precision layers, optimized for CPU and Apple Silicon inference |
-| PTQ | "Quantize after training" | Convert a trained model's weights to lower precision without retraining, fast but limited at extreme compression |
-| QAT | "Quantize during training" | Insert fake quantization into the forward pass so the model learns to tolerate rounding, better at INT4/INT2 |
-| Calibration data | "The 128 examples" | A small dataset run through the model to compute activation statistics for setting scale factors |
-| Scale factor | "The multiplier" | Converts between floating-point range and integer range: `float_val = int_val * scale` |
-| Perplexity delta | "How much worse" | Difference in perplexity between original and quantized model, < 0.5 is excellent, > 2.0 is a problem |
+| FP16 | “半精度（Half Precision）” | 16 位浮点数，5 位指数、10 位尾数，最大值 65,504，标准推理格式 |
+| BF16 | “Brain 浮点数” | 16 位浮点数，8 位指数（范围与 FP32 相同）、7 位尾数，由 Google 为训练设计 |
+| FP8 | “8 位浮点数” | 两个变体：E4M3（推理，精度更高）与 E5M2（训练，范围更大），H100 原生支持 |
+| INT8 | “8 位整数” | 从 -128 到 127 的 256 个等间距值，需要缩放因子从浮点数映射 |
+| INT4 | “4 位整数” | 共 16 个等级，需要复杂方法（GPTQ、AWQ）维持质量 |
+| 逐通道量化（Per-channel Quantization） | “每行一个缩放因子” | 每个输出通道单独使用缩放因子，而非整个张量共用一个，大幅降低误差 |
+| GPTQ | “海森矩阵方法” | 利用二阶信息最小化输出误差的训练后量化，一次处理一层 |
+| AWQ | “激活感知” | 量化前缩放显著权重（与较大激活值相乘的权重），以保护它们 |
+| GGUF | “llama.cpp 格式” | 含混合精度层的自包含模型文件，为 CPU 和 Apple Silicon 推理优化 |
+| 训练后量化（PTQ） | “训练完再量化” | 无需重训，将已训练模型的权重转为低精度；速度快，但极限压缩时受限 |
+| 量化感知训练（QAT） | “边训练边量化” | 在前向传播中插入伪量化，使模型学会容忍舍入，在 INT4/INT2 下更好 |
+| 校准数据（Calibration Data） | “那 128 个样本” | 用于运行模型并计算激活统计的小型数据集，以设定缩放因子 |
+| 缩放因子（Scale Factor） | “乘数” | 在浮点范围与整数范围间转换：`float_val = int_val * scale` |
+| 困惑度差值（Perplexity Delta） | “差了多少” | 原模型与量化模型的困惑度差，< 0.5 为优秀，> 2.0 表示有问题 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Frantar et al., 2022 -- "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"](https://arxiv.org/abs/2210.17323)-- le document qui a rendu la quantification de l'INT4 pratique pour les LLM en utilisant l'arrondissement du poids guidé par Hessian
-- [Lin et al., 2023 -- "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"](https://arxiv.org/abs/2306.00978)-- protéger les poids importants en écaillant avant qu'il ne soit quantifié, en correspondant ou en battant le GPTQ
-- [Dettmers et al., 2022 -- "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"](https://arxiv.org/abs/2208.07339)-- INT8 de précision mixte qui conserve des caractéristiques exceptionnelles au FP16, permettant l'inférence INT8 sans perte de qualité
-- [Xiao et al., 2023 -- "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"](https://arxiv.org/abs/2211.10438)-- difficulté de quantification de migration des activations aux poids pour le déploiement de W8A8
-- [Micikevicius et al., 2022 -- "FP8 Formats for Deep Learning"](https://arxiv.org/abs/2209.05433)-- le document NVIDIA/ARM/Intel définissant les formats E4M3 et E5M2 maintenant natifs sur H100
+- [Frantar 等，2022：《GPTQ：生成式预训练 Transformer 的精确训练后量化》](https://arxiv.org/abs/2210.17323): en aidant la région de la mer à orienter le pouvoir de peser, en rendant la mise en œuvre quantique du modèle de langue majeure
+- [Lin 等，2023：《AWQ：用于大语言模型压缩与加速的激活感知权重量化》](https://arxiv.org/abs/2306.00978): la quantité de l'énergie utilisée pour la production de l'énergie
+- [Dettmers 等，2022：《LLM.int8()：大规模 Transformer 的 8 位矩阵乘法》](https://arxiv.org/abs/2208.07339): permettre de maintenir la précision mixte de FP16 INT8, réaliser un INT8 sans perte de qualité 
+- [Xiao 等，2023：《SmoothQuant：大语言模型精确且高效的训练后量化》](https://arxiv.org/abs/2211.10438): Transférer la difficulté de quantification de la valeur active au poids, afin de réaliser le déploiement de W8A8
+- [Micikevicius 等，2022：《深度学习的 FP8 格式》](https://arxiv.org/abs/2209.05433):NVIDIA、ARM et Intel  définir E4M3 et E5M2 format de thèmes, ces formats sont maintenant pris en charge H100
