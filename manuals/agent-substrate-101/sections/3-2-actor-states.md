@@ -1,22 +1,22 @@
-# Actor and its seven states
+# Actor 及其七种状态
 
-> An actor is always in one of seven states, and that state decides what a request, a resume, and a suspend do.
+> Actor 始终处于七种状态之一，而该状态决定了请求、恢复和挂起操作各自会有什么结果。
 
-A request to your actor returns 503. `kubectl get pods` shows every pod as Running, and the worker pod log does not name your actor. Kubernetes cannot tell you more, because an actor is not a pod. Its state is a row in Postgres, and `kubectl ate get actors` reads that row.
+发往你 Actor 的请求返回了 503。`kubectl get pods` 显示所有 Pod 都是 Running，Worker Pod 的日志里也没有提到你的 Actor。Kubernetes 无法告诉你更多信息，因为 Actor 不是 Pod。它的状态是 Postgres 中的一行记录，只有 `kubectl ate get actors` 才能读取它。
 
-When you finish this section, you can read the state of an actor and name the call that moves it. You can also predict what a request does in each state.
+学完本节后，你可以读懂 Actor 的状态并说出推动状态转换的调用，也能预测请求在每种状态下的表现。
 
-## The Actor object
+## Actor 对象 {#s-actor-states-the-actor-object}
 
-**Actor:** one instance of an ActorTemplate, with a name that is unique in its atespace. An actor is the unit that Substrate suspends and resumes. It can run on a different worker after each resume.
+**Actor：** ActorTemplate 的一个实例，名称在所属 atespace 内唯一。Actor 是 Substrate 执行挂起与恢复的基本单元，每次恢复后它可以运行在不同的 Worker 上。
 
-This is the counter actor of the quickstart while it runs.
+以下是快速入门中计数器 Actor 在运行时的状态对象：
 
 ```listing
-title: the actor my-counter-1 in ACTOR_STATE_RUNNING
+title: 处于 ACTOR_STATE_RUNNING 状态的 Actor my-counter-1
 source: capture/lab/B-lifecycle/26-actor-after-revert.yaml
 lang: yaml
-note: The snapshot list and the runtime attributes are cut.
+note: 省略了快照列表与运行时属性。
 ---
 actorTemplate:
   atespace: ate-demo-counter
@@ -43,54 +43,54 @@ status:
     workerPool: counter
 ```
 
-| Field | What it tells you |
+| 字段 | 含义 |
 |---|---|
-| `metadata.version` | A counter that rises on every change of the actor. This actor reached 16 in 17 minutes. |
-| `status.state` | One of the seven states. |
-| `status.workerAssignment` | The worker pod that hosts the sandbox. It is set only while a worker holds the actor. |
-| `status.assignedNode` | The node of the worker while the actor runs, and the node that keeps the newest snapshot on its disk after a suspend. |
-| `status.snapshots` | The snapshots that the actor can resume from, at most 16 {{code}}. |
-| `status.crash` | A time and a message. It is set when the actor enters `ACTOR_STATE_CRASHED`, and a revert clears it {{code}}. |
+| `metadata.version` | 每次 Actor 发生变更都会递增的计数器。这个 Actor 在 17 分钟内递增到了 16。 |
+| `status.state` | 七种状态之一。 |
+| `status.workerAssignment` | 承载该沙箱的 Worker Pod。仅当有 Worker 持有该 Actor 时才会有值。 |
+| `status.assignedNode` | Actor 运行时所在 Worker 的节点；挂起后则指磁盘上仍保留其最新快照的节点。 |
+| `status.snapshots` | 该 Actor 可从中恢复的快照列表，最多保留 16 个 {{code}}。 |
+| `status.crash` | 时间与错误信息。当 Actor 进入 `ACTOR_STATE_CRASHED` 时设置，执行回退后会清除 {{code}}。 |
 
-`workerAssignment` and `assignedNode` answer different questions. The first says where the actor runs now. The second also says where its last snapshot is after a suspend, and [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) shows how long that lasts.
+`workerAssignment` 与 `assignedNode` 回答的是两个不同的问题：前者告诉你 Actor 此刻在哪里运行，后者还告诉你挂起后最新快照留在哪个节点上——至于这份本地副本能保留多久，见[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)。
 
-## The seven states
+## 七种状态 {#s-actor-states-the-seven-states}
 
-The enum `ActorState` has seven values at v1.0.0 {{code}}. The state diagram on the architecture page of the project draws four of them, so trust the enum.
+在 v1.0.0 中，枚举 `ActorState` 共有七个取值 {{code}}。项目架构页上的状态图只画了其中四种，因此请以枚举定义为准。
 
-| State | What the actor has | What a request does |
+| 状态 | Actor 拥有什么 | 请求会触发什么 |
 |---|---|---|
-| `ACTOR_STATE_SUSPENDED` | No sandbox, and zero or more snapshots | The router resumes the actor, then the actor answers |
-| `ACTOR_STATE_RESUMING` | A worker, and a restore that is not complete | It waits for the same resume {{code}} |
-| `ACTOR_STATE_RUNNING` | A sandbox on a worker | The actor answers |
-| `ACTOR_STATE_SUSPENDING` | A worker, and a checkpoint that is not complete | A request that is open when the suspend starts gets a 503. We did not test a request that arrives in this state |
-| `ACTOR_STATE_CRASHED` | No sandbox, and a `crash` record | 503 at once, with the state in the text |
-| `ACTOR_STATE_REVERTING` | A revert that is not complete | 503 at once, with the state in the text |
-| `ACTOR_STATE_DELETING` | A delete that is not complete | 503 at once, with the state in the text |
+| `ACTOR_STATE_SUSPENDED` | 没有沙箱，有零个或多个快照 | 路由器先恢复该 Actor，再由 Actor 响应 |
+| `ACTOR_STATE_RESUMING` | 一个 Worker，以及尚未完成的恢复过程 | 等待这次恢复完成 {{code}} |
+| `ACTOR_STATE_RUNNING` | 某个 Worker 上的沙箱 | 由 Actor 直接响应 |
+| `ACTOR_STATE_SUSPENDING` | 一个 Worker，以及尚未完成的检查点制作过程 | 挂起开始时仍未结束的在途请求会收到 503；我们未测试在此状态下新到达的请求 |
+| `ACTOR_STATE_CRASHED` | 没有沙箱，带有一条 `crash` 记录 | 立即返回 503，并在报错文本中带有该状态名 |
+| `ACTOR_STATE_REVERTING` | 尚未完成的回退过程 | 立即返回 503，并在报错文本中带有该状态名 |
+| `ACTOR_STATE_DELETING` | 尚未完成的删除过程 | 立即返回 503，并在报错文本中带有该状态名 |
 
-Three of these states are stable. `ACTOR_STATE_SUSPENDED` lasts until a request or a resume call arrives. `ACTOR_STATE_CRASHED` lasts until a revert or a delete, and a request does not end it. `ACTOR_STATE_RUNNING` lasts until a caller suspends the actor or Substrate marks it crashed. [Section 3.3](#s-suspendactor-and-resumeactor) proves that Substrate does not suspend it. The other four states are steps of one operation.
+其中三种属于稳定状态：`ACTOR_STATE_SUSPENDED` 会一直保持，直到收到请求或恢复调用；`ACTOR_STATE_CRASHED` 会一直保持，直到执行回退或删除，普通请求不会解除该状态；`ACTOR_STATE_RUNNING` 会一直保持，直到调用方将 Actor 挂起，或者 Substrate 将其标记为已崩溃。[第 3.3 节](#s-suspendactor-and-resumeactor)证明了 Substrate 不会自动将其挂起。其余四种状态都是某项操作的中间步骤状态。
 
-`ACTOR_STATE_RUNNING` does not prove that the process is alive. Two actors whose process had exited read `ACTOR_STATE_RUNNING` for the 20 minutes of our watch. [Section 3.5](#s-crashed-and-revertactor) shows that run.
+`ACTOR_STATE_RUNNING` 并不能证明进程还活着。在我们长达 20 分钟的观察中，两个进程早已退出的 Actor 依然显示为 `ACTOR_STATE_RUNNING`。[第 3.5 节](#s-crashed-and-revertactor)展示了那次实验。
 
-Old tutorials name a state `ACTOR_STATE_PAUSED` and a command `kubectl ate pause actor`. Both are gone at v1.0.0 {{code}}.
+旧版教程中曾提到状态 `ACTOR_STATE_PAUSED` 和命令 `kubectl ate pause actor`，这两者在 v1.0.0 中均已移除 {{code}}。
 
 ```figure
 id: fig-3-2
 kind: state
-title: the seven actor states
-claim: An actor leaves ACTOR_STATE_CRASHED only through RevertActor or DeleteActor, and no request can resume it.
-caption: Read the top row left to right for a resume, and follow the right edge down for a suspend. The thick arrow is the only one that leaves the rose state. Amber and rose arrows are transitions from our traces, and the dotted grey arrow comes from the code only. The two times are medians from the kagent guest. From capture/lab/B-lifecycle/20-trace-ops.tsv, capture/lab/D-durability/30-local-loss.tsv, capture/lab/J-container-death/10-trace.tsv, capture/lab/K-kagent/logs/actor-state-changes.tsv, and capture/lab/summary/kagent-turns-x86.json.
+title: Actor 的七种状态
+claim: Actor 只能通过 RevertActor 或 DeleteActor 离开 ACTOR_STATE_CRASHED，没有任何普通请求能够恢复它。
+caption: 恢复流程从上行由左向右读，挂起流程沿右侧边向下读。粗箭头是唯一能离开玫瑰红状态的转换。琥珀色和玫瑰红箭头来自我们的实测追踪记录，灰色虚线箭头仅源自源码。两个耗时为 kagent 客户机上的中位数。数据来自 capture/lab/B-lifecycle/20-trace-ops.tsv、capture/lab/D-durability/30-local-loss.tsv、capture/lab/J-container-death/10-trace.tsv、capture/lab/K-kagent/logs/actor-state-changes.tsv 与 capture/lab/summary/kagent-turns-x86.json。
 ```
 
-## The transitions we saw
+## 我们观测到的状态转换 {#s-actor-states-the-transitions-we-saw}
 
-We drove `my-counter-1` through a suspend, a resume, a crash, and a revert in 13 seconds. A script read the state after each step.
+我们在 13 秒内驱动 `my-counter-1` 依次经历了挂起、恢复、崩溃与回退，并用脚本在每一步之后读取其状态：
 
 ```listing
-title: one actor from suspended to crashed and back
+title: 单个 Actor 从挂起到崩溃再到恢复的追踪记录
 source: capture/lab/B-lifecycle/20-trace-ops.tsv
 lang: text
-note: Five lines of the trace. The columns are the time, the event, the state, the assigned node, the version, and the snapshots.
+note: 节选自追踪记录中的五行。各列依次为时间、事件、状态、分配节点、版本号以及快照信息。
 ---
 2026-11-12T10:30:09.378Z	state	ACTOR_STATE_SUSPENDED	kind-control-plane	9	SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_COMPLETED:gen3
 2026-11-12T10:30:10.310Z	state	ACTOR_STATE_RUNNING	kind-control-plane	11	SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_COMPLETED:gen3
@@ -102,38 +102,38 @@ note: Five lines of the trace. The columns are the time, the event, the state, t
 2026-11-12T10:30:18.333Z	state	ACTOR_STATE_RUNNING	kind-control-plane	16	SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_COMPLETED:gen3
 ```
 
-Look at the version column. A resume moved it from 9 to 11, and the revert moved it from 12 to 14. Each operation writes the actor two times: one write for the step state, and one for the stable state. Our script read the state after each command returned, so it never saw the state between.
+观察版本号那一列：一次恢复让版本号从 9 跳到了 11，一次回退又让它从 12 跳到了 14。每次操作都会写入两次 Actor 记录——一次写入中间步骤状态，一次写入稳定状态。我们的脚本只在命令返回后读取状态，因此错过了中间那个状态。
 
-The log of `ate-api-server` does show those states. The listing in [section 3.1](#s-actortemplate-and-the-golden-snapshot) has `resuming` before `running`, `suspending` before `suspended`, and `deleting` before `deleted`.
+不过 `ate-api-server` 的日志确实记录了这些中间状态。[第 3.1 节](#s-actortemplate-and-the-golden-snapshot)的日志列表里就能看到 `running` 之前的 `resuming`、`suspended` 之前的 `suspending`，以及 `deleted` 之前的 `deleting`。
 
-**We measured** the step states in the kagent run, on a second x86 server guest (16 vCPU, 31 GB). There a harness resumes and suspends an actor for every turn. Over 98 turns, the actor spent a median of 0.38 seconds in `ACTOR_STATE_RESUMING`. Over 99 suspends, it spent a median of 0.14 seconds in `ACTOR_STATE_SUSPENDING`. Those actors keep files only, so the times are low.
+**我们实测**过 kagent 实验中的中间步骤耗时，环境为第二台 x86 服务器客户机（16 vCPU、31 GB）。在该场景下，调度框架会在每一轮交互前后恢复并挂起 Actor。在 98 轮对话中，Actor 处于 `ACTOR_STATE_RESUMING` 的中位数时间为 0.38 秒；在 99 次挂起中，处于 `ACTOR_STATE_SUSPENDING` 的中位数时间为 0.14 秒。这些 Actor 仅保存文件，因此耗时很低。
 
-A step state can also last. In our dependency test, one actor was still in `ACTOR_STATE_RESUMING` five minutes after Postgres came back. [Section 8.2](#s-when-a-dependency-is-down) has that case.
+中间状态有时也会卡住不动。在我们的依赖故障测试中，有一个 Actor 在 Postgres 恢复五分钟后仍停留在 `ACTOR_STATE_RESUMING`。[第 8.2 节](#s-when-a-dependency-is-down)记录了这个案例。
 
-## Who moves an actor
+## 谁负责推动 Actor 转换状态 {#s-actor-states-who-moves-an-actor}
 
-| Call | Accepted from | Result | Who calls it |
+| 调用 | 允许的起始状态 | 目标状态 | 由谁调用 |
 |---|---|---|---|
-| `CreateActor` | no actor | `SUSPENDED` | You, or your harness |
-| `ResumeActor` | `SUSPENDED`, `RESUMING` (the call continues the resume), and `RUNNING` (no change) | `RESUMING`, then `RUNNING` | The router for every request, or `kubectl ate resume actor` |
-| `SuspendActor` | `RUNNING` | `SUSPENDING`, then `SUSPENDED` | You, or your harness |
-| `RevertActor` | `CRASHED`, `RUNNING`, `SUSPENDED` with a snapshot on the node, and `REVERTING` (the call continues the revert) | `REVERTING`, then `SUSPENDED` | You, or your harness |
-| `DeleteActor` | every state | `DELETING`, then no actor | You, or your harness |
+| `CreateActor` | 无 Actor | `SUSPENDED` | 你，或你的编排框架 |
+| `ResumeActor` | `SUSPENDED`、`RESUMING`（继续本次恢复）以及 `RUNNING`（无变更） | 先 `RESUMING`，后 `RUNNING` | 处理每次请求的路由器，或 `kubectl ate resume actor` |
+| `SuspendActor` | `RUNNING` | 先 `SUSPENDING`，后 `SUSPENDED` | 你，或你的编排框架 |
+| `RevertActor` | `CRASHED`、`RUNNING`、在节点上存有快照的 `SUSPENDED`，以及 `REVERTING`（继续本次回退） | 先 `REVERTING`，后 `SUSPENDED` | 你，或你的编排框架 |
+| `DeleteActor` | 任意状态 | 先 `DELETING`，后 Actor 消失 | 你，或你的编排框架 |
 
-Substrate itself makes one move: it marks an actor `ACTOR_STATE_CRASHED` when the sandbox, the worker, or a restore is lost. [Section 3.5](#s-crashed-and-revertactor) lists every way that we reached that state.
+Substrate 本身只会触发一次状态迁移：当沙箱、Worker 或恢复过程失败丢失时，将 Actor 标记为 `ACTOR_STATE_CRASHED`。[第 3.5 节](#s-crashed-and-revertactor)列出了我们触发该状态的每一种情形。
 
-A call in the wrong state does not wait. `ResumeActor` on a crashed actor returns `FailedPrecondition` at once, and a request gets the same text as a 503. `SuspendActor` on a suspended actor returns the actor with no change {{docs}}.
+在错误的状态下发起调用不会阻塞等待：对已崩溃的 Actor 调用 `ResumeActor` 会立即返回 `FailedPrecondition`，请求端也会收到包含同一文本的 503；对已挂起的 Actor 调用 `SuspendActor` 则会原样返回该 Actor，不做任何修改 {{docs}}。
 
-The router calls `ResumeActor` for every request, also when the actor runs. On a running actor the call succeeds, changes nothing, and returns `resumed=false` {{code}}. That is why a plain HTTP request is enough to start a suspended actor. [Section 1.2](#s-one-request-from-client-to-actor) follows one such request.
+路由器会对每一个请求调用 `ResumeActor`，即便 Actor 正在运行也不例外。当目标 Actor 处于运行状态时，该调用会直接成功、不做任何修改，并返回 `resumed=false` {{code}}。正因如此，一个普通的 HTTP 请求就足以拉起处于挂起状态的 Actor。[第 1.2 节](#s-one-request-from-client-to-actor)追踪了这样一次请求的完整链路。
 
-Our position: read the state before you debug the network. `kubectl ate get actors -a <atespace>` costs one call. It separates a crashed actor from a full pool and from a dead process, and each of those needs a different fix.
+我们的立场：排查网络问题前先看 Actor 状态。执行一次 `kubectl ate get actors -a <atespace>` 只需一次调用，就能立刻区分开崩溃的 Actor、满载的资源池和已经退出的进程——而这三种情况各自需要完全不同的修复方式。
 
 ```takeaways
-- Read the state with kubectl ate get actors before you read pod logs.
-- Use the enum in the proto as the list of states, not the diagram in the docs.
-- Watch metadata.version to see if an actor changed between two reads.
-- Send a request to start a suspended actor, because the router calls ResumeActor.
-- Expect only your own calls to end CRASHED, and only a call or a crash to end RUNNING.
+- 读取 Pod 日志前，先用 kubectl ate get actors 查看状态。
+- 以 proto 中的枚举作为状态权威清单，不要依赖文档里的示意图。
+- 通过 metadata.version 判断两次读取之间 Actor 是否发生过变化。
+- 直接发送请求即可拉起挂起的 Actor，因为路由器会自动调用 ResumeActor。
+- 记住只有你自己的调用才能结束 CRASHED，也只有主动调用或崩溃才会结束 RUNNING。
 ```
 
-Sources: capture/lab/V-validation/11-process-exit-long-watch/10-watch.tsv, capture/lab/V-validation/12-suspend-during-request/10-inflight.tsv, capture/lab/L-gaps/multinode/90-stop-while-running.tsv, capture/lab/L-gaps/multinode/93-after-node-return.tsv, capture/lab/summary/kagent-turns-x86.json, capture/lab/B-lifecycle/26-actor-after-revert.yaml, capture/lab/B-lifecycle/20-trace-ops.tsv, capture/lab/B-lifecycle/00-actor-before.json, capture/lab/B-lifecycle/25-actor-crashed.yaml, capture/lab/D-durability/30-local-loss.tsv, capture/lab/J-container-death/10-trace.tsv, capture/lab/K-kagent/logs/actor-state-changes.tsv, capture/lab/E-dependency-loss/21-nonsteady-actors-after.txt, capture/lab/summary/failures-x86.json. Agent Substrate v1.0.0: api/ateapi/v1/ateapi.proto (ActorState, ActorStatus, Actor), cmd/ateapi/internal/controlapi/workflow_resume.go, workflow_suspend.go, workflow_revert.go, docs/reference/api-guide.md (ResumeActor, SuspendActor, RevertActor, DeleteActor), docs/concepts/architecture.md (the state diagram).
+Sources: 见 capture/lab/V-validation/11-process-exit-long-watch/10-watch.tsv、capture/lab/V-validation/12-suspend-during-request/10-inflight.tsv、capture/lab/L-gaps/multinode/90-stop-while-running.tsv、capture/lab/L-gaps/multinode/93-after-node-return.tsv、capture/lab/summary/kagent-turns-x86.json、capture/lab/B-lifecycle/26-actor-after-revert.yaml、capture/lab/B-lifecycle/20-trace-ops.tsv、capture/lab/B-lifecycle/00-actor-before.json、capture/lab/B-lifecycle/25-actor-crashed.yaml、capture/lab/D-durability/30-local-loss.tsv、capture/lab/J-container-death/10-trace.tsv、capture/lab/K-kagent/logs/actor-state-changes.tsv、capture/lab/E-dependency-loss/21-nonsteady-actors-after.txt、capture/lab/summary/failures-x86.json；以及 Agent Substrate v1.0.0：api/ateapi/v1/ateapi.proto（ActorState、ActorStatus、Actor）、cmd/ateapi/internal/controlapi/workflow_resume.go、workflow_suspend.go、workflow_revert.go、docs/reference/api-guide.md（ResumeActor、SuspendActor、RevertActor、DeleteActor）、docs/concepts/architecture.md（状态图）。

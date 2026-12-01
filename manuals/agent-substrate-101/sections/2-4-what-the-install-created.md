@@ -1,20 +1,20 @@
-# What the install created
+# 安装究竟创建了什么
 
-> The system install created 15 running pods in three namespaces and three custom resources, and it put every atespace, template, actor, and worker in Postgres, where `kubectl` cannot see them.
+> 系统安装过程在三个命名空间中创建了 15 个运行中的 Pod 以及三个自定义资源，并将所有 atespace、模板、Actor 和 Worker 写入 Postgres——而在 Postgres 里 `kubectl` 看不到它们。
 
-The install ended with no error, and `kubectl get pods -A` now prints a page of names you did not choose. One of them will be in an error message next week. You want to know what each pod does, which ones have a second replica, and where your actors are stored.
+安装顺利结束没有报错，`kubectl get pods -A` 此时打印出了一整页并非由你命名的资源。下周某条报错信息里就会出现其中之一。你想搞清楚每个 Pod 负责什么、哪些组件有第二个副本，以及你的 Actor 究竟存放在哪里。
 
-When you finish this section, you can name the job of each pod that the install created. You can also say which objects live in etcd and which live in Postgres, and which pods run as a single replica.
+学完本节后，你可以说出安装所创建的每个 Pod 的职责，也能分辨哪些对象存储在 etcd 中、哪些存储在 Postgres 中，以及哪些 Pod 以单副本运行。
 
-## The pods
+## 这些 Pod {#s-what-the-install-created-the-pods}
 
-This is the namespace `ate-system` after our install from source. The install from the release images created the same pods.
+以下是我们从源码安装后 `ate-system` 命名空间的状态。从发布镜像安装也会创建完全相同的 Pod。
 
 ```listing
-title: the pods of ate-system
+title: ate-system 中的 Pod 列表
 source: capture/lab/A-quickstart/60-state.log
 lang: text
-note: Twelve lines of kubectl get pods -A -o wide. The IP and node columns of each line are cut.
+note: 节选自 kubectl get pods -A -o wide 的 12 行输出。省略了每行的 IP 和节点列。
 ---
 NAMESPACE                          NAME                                         READY   STATUS      RESTARTS   AGE …
 ate-system                         ate-api-server-696d95dd66-9q7f8              2/2     Running     0          117s …
@@ -31,55 +31,55 @@ ate-system                         rustfs-54c86945fb-w9pnn                      
 ate-system                         rustfs-bucket-init-bvq6z                     0/1     Completed   0          109s …
 ```
 
-[Figure 2.4](#fig-2-4) groups all the pods by namespace and gives each one the colour of its role.
+[图 2.4](#fig-2-4) 按命名空间对所有 Pod 进行分组，并按职责为每个组件着色。
 
 ```figure
 id: fig-2-4
 kind: layers
-title: what the install created on kind-control-plane
-claim: The install put the control plane, the dataplane, the node agent, Postgres, and the object store in one namespace on one node.
-caption: Each box is one workload from our install. Blue is the control plane, indigo the dataplane, violet workers and sandboxes, teal durable state, and grey is outside Substrate. From capture/lab/A-quickstart/60-state.log.
+title: kind-control-plane 上安装创建的组件全景
+claim: 安装程序将控制面、数据面、节点代理、Postgres 和对象存储部署在同一节点上的同一个命名空间中。
+caption: 每个方框代表我们安装结果中的一个工作负载。蓝色为控制面，靛青色为数据面，紫罗兰色为 Worker 与沙箱，青绿色为持久化状态，灰色为 Substrate 之外的组件。数据来自 capture/lab/A-quickstart/60-state.log。
 ```
 
-Each workload has one job:
+每个工作负载各有明确职责：
 
-| Workload | Pods | Job |
+| 工作负载 | Pod 数量 | 职责 |
 |---|---|---|
-| `ate-api-server` | 2 | The API and the scheduler. It serves `kubectl ate` and the router, and it keeps all its state in Postgres {{code}} |
-| `ate-controller` | 1 | Turns each WorkerPool into a Deployment of worker pods, and registers each worker pod with `ate-api-server` {{code}} |
-| `ate-idp-server` | 2 | Publishes the keys that verify the JWT of an actor. [Section 5.3](#s-actor-jwts) uses it |
-| `atelet` | 1 on each node | The node agent. It pulls images, restores and checkpoints sandboxes, keeps snapshots on the node, and uploads them {{code}} |
-| `atenet-router` | 1 | Ingress. It checks the client certificate, asks `ate-api-server` where the actor is, and forwards the request |
-| `atenet-egress` | 1 | Egress. Every outbound connection of every actor goes through it |
-| `k8s-credential-provider` | 1 | Reads Kubernetes Secrets for credential injection |
-| `postgres-0` | 1 | The database of Substrate |
-| `rustfs` | 1 | The object store for snapshots on kind. A cloud install uses a bucket |
-| `rustfs-bucket-init` | a finished Job | Created the bucket `ate-snapshots` once |
+| `ate-api-server` | 2 | API 服务与调度器。为 `kubectl ate` 和路由器提供服务，并将全部状态保存在 Postgres 中 {{code}} |
+| `ate-controller` | 1 | 将每个 WorkerPool 转化为一个由 Worker Pod 组成的 Deployment，并将每个 Worker Pod 注册到 `ate-api-server` {{code}} |
+| `ate-idp-server` | 2 | 发布用于校验 Actor JWT 的公钥。[第 5.3 节](#s-actor-jwts)会使用它 |
+| `atelet` | 每节点 1 个 | 节点代理。负责拉取镜像、恢复并制作沙箱检查点、在节点本地保留快照并执行上传 {{code}} |
+| `atenet-router` | 1 | 入口网关（Ingress）。负责校验客户端证书、向 `ate-api-server` 查询 Actor 位置并转发请求 |
+| `atenet-egress` | 1 | 出口网关（Egress）。每个 Actor 发起的每一条出站连接都会经过它 |
+| `k8s-credential-provider` | 1 | 读取 Kubernetes Secret 以实现凭据注入 |
+| `postgres-0` | 1 | Substrate 的数据库 |
+| `rustfs` | 1 | kind 环境下的快照对象存储。云上安装会使用外部存储桶 |
+| `rustfs-bucket-init` | 1 个已完成的 Job | 在初始化时创建一次 `ate-snapshots` 存储桶 |
 
-One more pod runs in its own namespace. `podcertificate-controller` signs the certificates that the pods use to prove who they are. It needs the three Kubernetes preview features that the cluster script turned on {{code}}.
+还有一个 Pod 运行在它自己的命名空间中。`podcertificate-controller` 负责签发各 Pod 用于自证身份的证书。它依赖于集群脚本开启的那三项 Kubernetes 预览特性 {{code}}。
 
-## What has one replica
+## 哪些组件是单副本 {#s-what-the-install-created-what-has-one-replica}
 
-Count the pods in the listing. `ate-api-server` and `ate-idp-server` have two. Everything else has one.
+数一下列表中的 Pod 数量。只有 `ate-api-server` 和 `ate-idp-server` 有两个副本，其他所有组件都只有一个。
 
 ```figure
 id: fig-2-4b
 kind: layers
-title: the pods of ate-system, one object for each pod
-claim: In ate-system only ate-api-server and ate-idp-server run two pods, and every other workload, the router and Postgres among them, runs one.
-caption: Each object is one pod of our install, on the tile of its namespace and the slab of its node. A tower is a server, and a low unit with ports is a gateway. The cylinder is Postgres, the bucket is the object store, and the dashed outline is the finished Job. A mark names the project that a program comes from. From capture/lab/A-quickstart/60-state.log.
+title: ate-system 中的 Pod 视图，每个对象对应一个 Pod
+claim: 在 ate-system 中只有 ate-api-server 和 ate-idp-server 运行两个 Pod，其余所有工作负载（包括路由器和 Postgres）均只运行一个。
+caption: 置于命名空间底板和节点底座上的每个图形对象代表我们安装结果中的一个 Pod。塔楼代表服务端，带端口的扁平设备代表网关，圆柱体代表 Postgres，桶代表对象存储，虚线轮廓代表已完成的 Job。徽标标明了程序所属的项目。数据来自 capture/lab/A-quickstart/60-state.log。
 ```
 
-That matters for three of them. Every request to every actor passes `atenet-router`, and `ate-api-server` reads Postgres for each one. [Section 1.2](#s-one-request-from-client-to-actor) shows the path. So one router pod and one Postgres pod are in front of all your actors. The bundled Postgres has no second replica and no failover {{code}}.
+这对其中三个组件尤为关键。发往任意 Actor 的每个请求都要经过 `atenet-router`，且 `ate-api-server` 每次都会查询 Postgres。[第 1.2 节](#s-one-request-from-client-to-actor)展示了这条路径。也就是说，1 个路由器 Pod 和 1 个 Postgres Pod 挡在你所有 Actor 的前面。内置的 Postgres 没有第二个副本，也没有故障转移能力 {{code}}。
 
-For a kind cluster on your machine, that is fine. For anything that people depend on, read [section 8.1](#s-postgres-and-the-object-store) before you go further. It covers an external database and what a Postgres outage does to requests.
+对于跑在你自己机器上的 kind 集群而言，这没问题。但如果你的业务要承载真正依赖它的用户，请先阅读[第 8.1 节](#s-postgres-and-the-object-store)，再继续往后部署。那一节介绍了外部数据库，以及 Postgres 宕机会对请求造成什么影响。
 
-## Three custom resources
+## 三个自定义资源 {#s-what-the-install-created-three-custom-resources}
 
-The install added three custom resources to Kubernetes:
+安装程序向 Kubernetes 添加了三个自定义资源：
 
 ```listing
-title: the custom resources of Agent Substrate
+title: Agent Substrate 的自定义资源
 source: capture/lab/A-quickstart/60-state.log
 lang: text
 ---
@@ -89,17 +89,17 @@ sandboxconfigs.ate.dev     Cluster      v1(storage)   2026-11-12T10:05:33Z
 workerpools.ate.dev        Namespaced   v1(storage)   2026-11-12T10:05:33Z
 ```
 
-**WorkerPool:** a namespaced object that asks for a number of worker pods of one sandbox class. It is the only Substrate object that you manage with plain `kubectl` day to day. [Section 4.1](#s-workerpool) covers it.
+**WorkerPool：** 一个命名空间作用域的对象，用于声明某种沙箱类的若干个 Worker Pod。它是你日常唯一需要用普通 `kubectl` 管理的 Substrate 对象。[第 4.1 节](#s-workerpool)会详细介绍它。
 
-`SandboxConfig` describes a sandbox class for the whole cluster. The install created two of them: `gvisor-default` and `microvm` {{docs}}. `CSIDriverConfig` belongs to a preview feature for volumes. A run with it is planned for the next edition.
+`SandboxConfig` 在集群作用域内描述一种沙箱类。安装程序默认创建了两个：`gvisor-default` 和 `microvm` {{docs}}。`CSIDriverConfig` 属于用于卷挂载的预览特性，相关实验计划在下一版补充。
 
-Everything else is a row in Postgres: atespaces, templates, actors, tags, workers, egress policies, and access policies. So `kubectl get` does not list them, a backup of etcd does not hold them, and no Kubernetes RBAC rule names them. To back up your actors, back up Postgres and the object store. A snapshot from a default suspend reaches the object store about 5 minutes later, so an earlier backup does not hold it. [Section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) has the timers. [Section 3.6](#s-atespaces) and [section 5.2](#s-access-policies) cover names and access.
+其余所有对象都是 Postgres 中的记录行：atespace、模板、Actor、标签（tag）、Worker、egress 策略和访问策略。因此 `kubectl get` 列不出它们，etcd 备份里没有它们，Kubernetes RBAC 规则也管不到它们。要备份你的 Actor，必须备份 Postgres 和对象存储。默认异步挂起产生的快照大约在 5 分钟后才会到达对象存储，因此在这之前的备份不会包含它。[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)给出了具体的计时数据，[第 3.6 节](#s-atespaces)和[第 5.2 节](#s-access-policies)则分别介绍命名规则与访问控制。
 
-## The demo namespace
+## 示例命名空间 {#s-what-the-install-created-the-demo-namespace}
 
-`deploy demo counter` created the namespace `ate-demo-counter` with one WorkerPool named `counter`. `ate-controller` turned it into three worker pods. Each pod runs the image `ateworker-gvisor`, which holds the gVisor sandbox.
+`deploy demo counter` 创建了 `ate-demo-counter` 命名空间，并在其中创建了名为 `counter` 的 WorkerPool。`ate-controller` 将其展开为三个 Worker Pod。每个 Pod 都运行包含 gVisor 沙箱的 `ateworker-gvisor` 镜像。
 
-The demo also created two things that `kubectl` cannot show: the atespace `ate-demo-counter` and the template `counter`. Read them with the plugin:
+示例还创建了两个 `kubectl` 看不到的对象：atespace `ate-demo-counter` 和模板 `counter`。用插件来查看它们：
 
 ```bash
 kubectl get workerpools -A
@@ -107,31 +107,31 @@ kubectl ate get atespaces
 kubectl ate get actor-templates -a ate-demo-counter
 ```
 
-The atespace and the Kubernetes namespace have the same name here. They are two objects. An atespace is a Substrate name, and nothing ties it to a namespace.
+虽然这里的 atespace 与 Kubernetes 命名空间同名，但它们是两个完全不同的对象。atespace 是 Substrate 中的命名概念，没有任何机制将它绑定到某个命名空间。
 
-A worker pod is not an ordinary pod. It runs as root with the `SYS_ADMIN` and `NET_ADMIN` capabilities, because it starts sandboxes {{docs}}. Put WorkerPools on nodes that you trust for that. [Section 4.2](#s-sandbox-classes) covers the sandbox classes.
+Worker Pod 也不是普通 Pod。它以 root 身份运行并拥有 `SYS_ADMIN` 和 `NET_ADMIN` 能力，因为它需要在内部启动沙箱 {{docs}}。请只把 WorkerPool 调度到你信任执行这类权限的节点上。[第 4.2 节](#s-sandbox-classes)详细介绍了两种沙箱类。
 
-## The telemetry namespace
+## 遥测命名空间 {#s-what-the-install-created-the-telemetry-namespace}
 
-The kind profile also installs `otel-system` with three pods: an OpenTelemetry collector, Prometheus, and Jaeger {{docs}}. They are not part of Substrate. They receive its metrics and traces.
+kind 配置档还会安装 `otel-system`，包含三个 Pod：一个 OpenTelemetry collector、Prometheus 和 Jaeger {{docs}}。它们不属于 Substrate 本身，而是用来接收它的指标和链路追踪数据。
 
-They are useful on day one. Add `--trace` to any `kubectl ate` command, forward the Jaeger port, and open the trace:
+第一天排障时它们就很有用。在任意 `kubectl ate` 命令后加上 `--trace`，转发 Jaeger 端口，即可打开对应的追踪链路：
 
 ```bash
 kubectl port-forward -n otel-system svc/jaeger 16686:16686 &
 kubectl ate get actor my-counter-1 -a ate-demo-counter --trace
 ```
 
-## What it costs on one machine
+## 单机资源开销 {#s-what-the-install-created-what-it-costs-on-one-machine}
 
-**We measured** the size of the release-image install once on an x86 server guest with 16 vCPU and 23 GB. Docker held 2.1 GB of images and 4.8 GB of volumes. The guest used 13 GB of disk in all, with the operating system and the Go caches.
+**我们实测**过一次在 16 vCPU、23 GB 内存 x86 服务器客户机上从发布镜像安装后的资源占用。Docker 占用了 2.1 GB 镜像空间和 4.8 GB 卷空间；整台客户机连同操作系统和 Go 缓存一共使用了 13 GB 磁盘。
 
-**We measured** the memory once on an Apple silicon laptop under Docker Desktop. The kind node held 2.7 GiB right after the install, with no actor.
+**我们实测**过一次 Apple silicon 笔记本电脑在 Docker Desktop 下的内存占用。刚完成安装且没有任何 Actor 时，kind 节点占用了 2.7 GiB 内存。
 
-The install also left two things outside the cluster. The first is a second container, the local registry:
+安装过程还在集群外留下了两样东西。第一样是第二个容器——本地镜像仓库：
 
 ```listing
-title: the containers on the host
+title: 宿主机上的容器列表
 source: capture/lab/A-quickstart/60-state.log
 lang: text
 ---
@@ -139,14 +139,14 @@ kind-control-plane kindest/node:v1.37.0
 kind-registry registry:3
 ```
 
-The second is a file. `ate-setup` records the settings of each install in the cache directory of your user, one file for each kubeconfig context. That is `~/.cache/ate-setup/installs/` on Linux and `~/Library/Caches/ate-setup/installs/` on macOS, and the flag `--record-dir` names another place {{code}}. Keep that file. It tells you later which flags the running cluster was installed with.
+第二样是一个配置文件。`ate-setup` 会把每次安装的参数记录在你用户缓存目录下，每个 kubeconfig 上下文对应一个文件。Linux 上的路径为 `~/.cache/ate-setup/installs/`，macOS 上为 `~/Library/Caches/ate-setup/installs/`，也可用 `--record-dir` 指定其他目录 {{code}}。请保留好这个文件，它能让你日后查清运行中的集群当初是用哪些标志安装的。
 
 ```takeaways
-- Use kubectl for WorkerPools and kubectl ate for everything else.
-- Back up Postgres and the object store, because a Kubernetes backup does not hold your actors.
-- Treat atenet-router and postgres-0 as single points of failure in the default install.
-- Run worker pods only on nodes that you trust with root and SYS_ADMIN.
-- Keep the settings file that ate-setup wrote for your cluster.
+- 管理 WorkerPool 使用 kubectl，管理其他所有 Substrate 对象使用 kubectl ate。
+- 备份 Postgres 和对象存储，因为 Kubernetes 备份不包含你的 Actor。
+- 在默认安装中，将 atenet-router 和 postgres-0 视为单点故障。
+- 仅在信任拥有 root 和 SYS_ADMIN 权限的节点上运行 Worker Pod。
+- 保留 ate-setup 为你的集群写入的安装配置文件。
 ```
 
-Sources: capture/lab/summary/install-steps.json, capture/lab/A-quickstart/60-state.log, capture/lab/A-quickstart/22-deploy-ate-system-retry.log, capture/lab/A-quickstart/30-deploy-counter.log, capture/lab/G-dataplane/00-install/60-state.log, capture/lab/G-dataplane/00-install/20-deploy-ate-system-prebuilt.log, capture/lab/G-dataplane/envoy/15-all-images.tsv, capture/lab/M-mac-arm64/60-state.log, capture/lab/B-lifecycle/13-workers.txt; manifests/ate-install, cmd/atecontroller, cmd/atelet, cmd/ateapi, docs/concepts/architecture.md, docs/reference/api-guide.md, docs/reference/kubectl-ate.md, and hack/create-kind-cluster.sh at v1.0.0.
+Sources: 见 capture/lab/summary/install-steps.json、capture/lab/A-quickstart/60-state.log、capture/lab/A-quickstart/22-deploy-ate-system-retry.log、capture/lab/A-quickstart/30-deploy-counter.log、capture/lab/G-dataplane/00-install/60-state.log、capture/lab/G-dataplane/00-install/20-deploy-ate-system-prebuilt.log、capture/lab/G-dataplane/envoy/15-all-images.tsv、capture/lab/M-mac-arm64/60-state.log、capture/lab/B-lifecycle/13-workers.txt；以及 v1.0.0 下的 manifests/ate-install、cmd/atecontroller、cmd/atelet、cmd/ateapi、docs/concepts/architecture.md、docs/reference/api-guide.md、docs/reference/kubectl-ate.md 与 hack/create-kind-cluster.sh。
