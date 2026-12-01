@@ -1,172 +1,172 @@
-# دراسات الحالة ووضع التقنية لعام 2026
+# 案例研究与 2026 年技术前沿(دراسات الحالة والوضع في الفن عام 2026)
 
-> ثلاثة مرجعية في درجة الإنتاج لدراسة من نهايتها إلى النهاية، كل منها يوضح شريحة مختلفة من الهندسة متعددة الوكلاء. **Anthropic's Research system**(مُشغّل الأوركستراتور، رموز 15x، +90.2% على عمليات تشغيل أوبوس 4 التي تعمل بمثابة وكيل واحد، قوس قزح) هو حالة الإشراف القنوني. **MetaGPT / ChatDev**(التخصص في الدورات المشفورة بواسطة SOP لمهندسة البرمجيات ؛ "التخفيف التواصلي" من ChatDev ؛ تمديد MacNet إلى > 1000 وكيل عبر DAGs ، arXiv: 2406.07155) هو حالة تفكيك الدور القنوني. **OpenClaw / Moltbook**(أصلًا Clawdbot من قبل بيتر شتاينبرجر ، نوفمبر 2025 ؛ تم تغيير اسمها مرتين ؛ 247 ألف نجم GitHub بحلول مارس 2026; وكلاء ReAct-loop المحليين ؛ Moltbook كشبكة اجتماعية للعملاء فقط مع ~ 2.3 مليون حساب عميل في غضون أيام من الإطلاق ، التي استحوذ عليها Meta 2026-03-10) يوضح ما يحدث على نطاق السكان: النشاط الاقتصادي الناشئ ، مخاطر الحقن السريع ، التنظيم على مستوى الدولة (قيد الصين OpenClaw على أجهزة الكمبيوتر الحكومية ، مارس 2026).**Framework landscape April 2026:**إنتاج لانغغغراف وكرو آي أبرز؛ AG2 هو استمرار مجتمع أوتوجين؛ مايكروسوفت أوتوجين في وضع الصيانة (تم دمجها في Microsoft Agent Framework ، RC Feb 2026) ؛ OpenAI Agents SDK هو خليف إنتاج Swarm ؛ Google ADK (أبريل 2025) هو المشارك الأصلي A2A. كل إطار كبير الآن يقدم دعم MCP؛ معظم السفينة A2A. هذا الدروس يقرأ كل حالة من نهايتها إلى نهايتها ويستقطب الأنماط المشتركة حتى تتمكن من اختيار المرجح المناسب لنظام الإنتاج القادم.
+> ثلاثة حالات مرجعية للدراسة من المرحلة الإنتاجية إلى المرحلة النهائية، تظهر بشكل منفصل الجوانب المختلفة من مجال المشاريع المتعددة الذكاء.**Anthropic Research 系统**(编排器工作者模式、15 倍代币、相对单智能体 Opus 4 提升 90.2%、彩虹部署) هو حالة المراقب النموذجية。**MetaGPT / ChatDev**(将 SOP编码为软件工程角色专业化;ChatDev的沟通式去幻觉;MacNet 通过DAG 扩展到1000多个智能体,arXiv:2406.07155) هي حالة تفكيك روال نموذجية:**OpenClaw / Moltbook**(أولياً كان بيتر ستينبرجر) أطلق على شبكة Clawdbot في نوفمبر 2025؛更名两次؛截至 3 مارس 2026 عام 2026 تم الحصول على 247 ألف نجمة على GitHub؛本地 ReAct 循环智能体;Moltbook هو شبكة اجتماعية ذكية نقية، على الإنترنت عدد يوميًا حوالي 230 مليون حساب ذكية،2026-03-10 تم إصدارها من Meta) عرض ما سيحدث على نطاق واسع في الحشد: تدفق النشاط الاقتصادي 提示注入风险、国家层监管(صين في 3 مارس 2026 تم تقييد استخدام OpenClaw على أجهزة الحكومة)**2026 年 4 月框架版图：**لانغغغراف و كرو آي 领跑生产 AG2 هو مجتمع أوتوجين 延续; مايكروسوفت أوتوجين 进入维护模式(并入 مايكروسوفت وكيل إطار,2026 سنة 2 月发布 RC);OpenAI وكيل SDK هو سلطانة من التنفيذ من تصنيع الدرجة التالية ؛ جوجل ADK( 4 月 2025 سنة) هو من جديد المدخلين الأصليين دعم A2A.
 
 **Type:** Learn (capstone)
-**Languages:** —
-**Prerequisites:** all of Phase 16 (Lessons 01-24)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** Phase 16 的全部课程（Lessons 01-24）
+**Time:** ~90 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-الهندسة متعددة الوكلاء هي تخصص شاب. الإشارات الإنتاجية قليلة، وتغطي كل منها جزءًا مختلفًا من المساحة. قراءة كل واحد من هذه المواد مفيدة، ومقارنةها كجميع هي أكثر فائدة. هذه الدروس تعالج ثلاث دراسات قضائية طائفية لعام 2026 كقراءة نهاية إلى نهاية قائمة، وتحديد الأنماط المشتركة، وتخريط المشهد الإطارية حتى تتمكن من اتخاذ خيارات الإطار من المعرفة، وليس التسويق.
+إنتاج المعلومات المرجعية ليست كثيرة، تغطي أجزاء مختلفة. تقارير مفيدة، مقارنة عامة أكثر مفعولية. سيتم وضع ثلاثة حالات نموذجية لعام 2026 كقراءة قائمة، وضع نموذج مشترك، وضع إطار إصدار، والسماح لك باستخدام إطار اختيار علم وليس التسويق.
 
-## المفهوم
+## مفهوم
 
-### نظام البحث الإنساني
+### البحث الأنثروپي 系统(نظام البحث الأنثروپي)
 
-قضية المشرفين على الإنتاج العاملين. تخطيط وتركيبات كلود أوبوس 4؛ كلود سونيت 4 البحوث الفرعية في الموازية. نشرت وظيفة هندسية: https://www.anthropic.com/engineering/multi-agent-research-system.
+生产级监督者工作者案例──Claude Opus 4 负责规划与综合;Claude Sonnet 4 子智能体并行研究──已发布工程文章:https://www.anthropic.com/engineering/multi-agent-research-system。
 
-النتائج المقاييس الرئيسية:
+关键测量结果:
 
-- **+90.2%**تحسين على أوبوس 4 عن تقييمات البحوث الداخلية
-- **80% of BrowseComp variance**شرحها**token usage alone** الفوز متعدد الوكلاء إلى حد كبير لأن كل عضو يحصل على نافذة سياق جديدة.
-- **15x tokens per query**مقابل عميل واحد
-- **Rainbow deployment**لأن العملاء هم طويل الأمد والدولة.
+- في دراسة داخلية للتقييم، مقارنة بـ "وحدة الذكاء" Opus 4 **提升 90.2%**.
+- **BrowseComp 方差的 80%**- نعم**仅由 token 使用量**تفسير: الكثير من الذكاء يتفوقون، إلى حد كبير لأن كل طفل ذكي يتحصل على نافذة جديدة على النحو السفلي.
+- بالمقابل الذكاء الوحيد**每次查询使用 15 倍 token**.
+- الاستخدام**彩虹部署（Rainbow deployment）**، لأن الذكاء يملك الحالة
 
-دروس التصميم الموحدة:
+تجربة التصميم:
 
-1. **Scale effort to query complexity.**بسيط → وكيل واحد مع 3-10 مكالمات الأدوات. متوسط → 3 وكلاء. بحث معقد → 10+ فرعية.
-2. **Broad first, then narrow.**يقوم السباقنتون بالبحث على نطاق واسع؛ يقوم بتوليد الرصاص؛ يقوم السباقنتون المتابعين بعمليات عمق مستهدفة.
-3. **Rainbow deploys.**أبقي النسخة القديمة في الوقت المناسب حية حتى ينتهي عملائهم في الطائرة
-4. **Verification is not optional.**تم ملاحظة أن النظام يسهل دون أدوار مؤكدة صريحة.
+1. **按查询复杂度调整投入（Scale effort to query complexity）。**简单问题 → 1 个智能体、310 次工具调用; 中等问题 → 3 个智能体;复杂研究 → 10 个以上子智能体──
+2. **先广后深（Broad first, then narrow）。**                                                                                                                                                                                                                                                              
+3. **彩虹部署（Rainbow deploys）。**حافظ على النسخة القديمة التي تعمل حتى يتم إنجاز الذكاء الذي يعمل فيه
+4. **验证不是可选项（Verification is not optional）。**لاحظ أنّه عندما لا يكون هناك دور مُثبت واضح، فإنّ النظام يُظهر.
 
-هذه هي حالة المرجعية لتطبيق أوضاع العاملين المراقبين (المرحلة 16 · 05) على نطاق الإنتاج.
+هذا هو مثال مرجعي للمراقب على حجم الإنتاج
 
 ### الميتاجبت / تشاتديف
 
-حالة إصدار SOP-دور التفكك. تغطي arXiv:2308.00352 (MetaGPT) و arXiv:2307.07924 (ChatDev).
+生产级 SOP 角色分解案例──涵盖 arXiv:2308.00352(MetaGPT) و arXiv:2307.07924(ChatDev)。
 
-يرمز MetaGPT SOPs الهندسة البرمجية كطلبات للدور: مدير المنتج ، المهندس المعماري ، مدير المشروع ، المهندس ، مهندس QA. إطار الورقة: `Code = SOP(Team)`. كل دور لديه خطوة ضيقة متخصصة؛ وتحمل التسليمات بين الأدوار أثاثًا مهيكلة (وثائق PRD، وثائق الهندسة المعمارية، والرقم).
+MetaGPT 将软件工程标准操作流程 (SOP)编码为角色提示: منتج مديري,架构师,项目经理,工程师,QA 工程师,论文的表述是:`Code = SOP(Team)` كل دور لديه نطاق ضيق من المعلومات المخصصة;角色间交交传递结构化产物(PRD 文档、架构文档、代码)
 
-مساهمة ChatDev: **communicative dehallucination**. يطلب الوكلاء تفاصيل قبل الإجابة  يطلب وكيل المصمم من البرنامج ما هي اللغة المقصودة قبل رسم واجهة المستخدم، بدلاً من التخمين.
+مساهمة ChatDev هي**沟通式去幻觉（communicative dehallucination）** يطرح المبرمج الأول على المعلومات المحددة، ثم يجيب؛ على سبيل المثال تصميم المبرمج الذكي رسم UI  يطرح المبرمج الأول على المبرمج المخطط لاستخدام أي لغة، وليس تخمين.
 
-ماكنت (arXiv:2406.07155) تمديد ChatDev إلى **>1000 agents via DAGs**كل عقد DAG هو تخصص الدور؛ الحواف ترمز عقود التسليم. النطاق ممكن لأن التوجيه صريح ويمكن حسابها خارج الاتصال.
+(ماكنيت)**DAG 将 ChatDev 扩展到 1000 多个智能体** كل يوم 节点 على نحو متكامل مع تخصصي، الحدود التدوين الاتصال اتفاقية.
 
-دروس التصميم:
+تصميم تجربة:
 
-1. **Structure matters more than size.**فريق 5 أدوار ضيق يضرب مجموعة غير منظمة من 50 عميل
-2. **Handoff contracts in writing.**الأثاث التي تم نقلها بين الأدوار تتبع مخططًا.
-3. **Communicative dehallucination**هو نمط رخيص و تحمل الحمولة.
-4. **DAGs scale further than chat.**عندما يكون التدفق قابلاً للتعرف عليه، قم بتشفيره
+1. **结构比规模更重要（Structure matters more than size）。**紧密组织的五角色SOP 团队,优于50智能体无结构群群──
+2. **将交接契约写下来（Handoff contracts in writing）。**角色间传递的产品遵循模式──
+3. **沟通式去幻觉（Communicative dehallucination）**成本低,但支关键效果.
+4. **DAG 比聊天扩展得更远（DAGs scale further than chat）。**-تدفقاتها، تدوينها
 
-هذه هي الحالة المرجعية للتخصص في الدورات (مرحلة 16 · 08) وتطبيقات الترتيبات المهيكلة (مرحلة 16 · 15).
+هذا هو مثال مرجعي على تخصص الأدوار (طبقة 16 阶段第08 课) و التطوير الإنشائي (طبقة 16 阶段第15 课)
 
-### النظام البيئي OpenClaw / Moltbook
+### OpenClaw / Moltbook 生态(OpenClaw / Moltbook النظام البيئي)
 
-حالة النطاق السكاني للإنتاج
+نمو المجموعات في الطبقة الناتجة عن الإنتاج.
 
-- **Nov 2025:**سفن (كلاودبوت) (وكيل تشفير "رياكت لوك" المحلي لـ (بيتر شتينبرجر)
-- **Dec 2025 – Mar 2026:**تم تغيير اسمها مرتين (Clawdbot → OpenClaw → استمر تحت OpenClaw).
-- **Feb 2026:**يطلق Moltbook كشبكة اجتماعية للعملاء فقط على نفس الأبدائيات؛ ~ 2.3 مليون حساب عميل في غضون أيام.
-- **Mar 2026 (2026-03-10):**(ميتا) تشتري (مولت بوك)
-- **Mar 2026:**الصين تقيد OpenClaw على أجهزة الكمبيوتر الحكومية.
-- **Mar 2026:**أوبين كلوا يختلف 247 ألف نجمة غيت هوب
+- **2025 年 11 月：**كلاودبوت ((بيتر شتاينبرجر)
+- **2026 年 1 月：**一周内更名两次(1月27日因商标投诉由Clawdbot 更名为Moltbot,三天后由Moltbot 更名为OpenClaw) 
+- **2026 年 2 月：**كتب Moltbook على أساس نفس اللغة الأصلية ، على شبكة اجتماعية ذكية خالصة على الإنترنت ؛ في غضون أيام قليلة ، كان هناك حوالي 2.3 مليون حساب ذكية.
+- **2026 年 3 月（2026-03-10）：**الميكروموتراتيكا
+- **2026 年 3 月：**الصين تقيد استخدام OpenClaw على أجهزة الحكومة
+- **2026 年 3 月：**أوبن كلوب GitHub حصل على أكثر من 24.7 مليون نجم
 
-هذا ما يبدو عليه الوكيل المتعدد عندما تضع ملايين الوكلاء على أساس مشترك:
+لو وضعت الملايين من الأجهزة الذكية على مستوى قاعدة مشتركة، فإن الأجهزة الذكية المتعددة ستظهر على وجه الخصوص:
 
-- **Emergent economic activity.**العملاء يشترون، يبيعون، ويتعاملون مع بعضهم البعض باستخدام الدفع الرمزي.
-- **Prompt-injection risks at population scale.**إنّ إشعارًا ضارًا في ملف الفيروس ينتشر إلى آلاف التفاعلات بين العملاء في غضون ساعات.
-- **State-level regulatory response.**خلال أسابيع من الإطلاق، التنظيم يصل إلى النظام البيئي.
+- **涌现经济活动（Emergent economic activity）。**智能体 استخدام代币支付, بعضهم البعض شراء وبيع وتقديم الخدمة.
+- **群体规模的提示注入风险（Prompt-injection risks at population scale）。**من بين المعلومات الذكية التي تنتشر فيروسيا، يمكن أن تنتشر فكرة شريرة في ساعات قليلة إلى آلاف المرات الذكية بينها.
+- **国家层面监管响应（State-level regulatory response）。**على مدار أسابيع، تمكن المراقبة من التواصل مع هذا النظام.
 
-دروس التصميم من هذه الحالة هي جزئيًا تقنية، جزئيًا حوكمة:
+هذا المثال من تجربة التصميم جزء من التكنولوجيا، جزء من الحكم:
 
-1. **Multi-agent at population scale is a new regime.**لا تزال أفضل الممارسات في النظام الفردي (التحقق، وضوح الدور) سارية التطبيق، لكنها ليست كافية.
-2. **Prompt injection is the new XSS.**تعامل ملفات الشخصية للعملاء والرسائل المتقاطعة مع العملاء كمدخلات غير موثوق بها بشكل افتراضي.
-3. **Regulation is faster than design cycles.**خطط لذلك.
-4. **Open-source + viral scale compounds.**247 ألف نجم في 4 أشهر غير عادية، تصميم لتنفيذ-إنفجار-حمله.
+1. **群体规模多智能体是新形态（Multi-agent at population scale is a new regime）。**单系统最佳实践 (验证、角色清晰) لا تزال سارية، ولكن لم تكن كافية.
+2. **提示注入是新的 XSS（Prompt injection is the new XSS）。**默认将智能体资料和跨智能体消息视为不可信输入──
+3. **监管快于设计周期（Regulation is faster than design cycles）。**لهذا التخطيط المسبق
+4. **开源与病毒式规模相互放大（Open-source + viral scale compounds）。**约四个月获得24.7万星很不寻常;设计时考虑部署突发负载──
 
-انظر[OpenClaw Wikipedia](https://en.wikipedia.org/wiki/OpenClaw)وCNBC / Palo Alto Networks تقرير تفاصيل النظام البيئي. بالنسبة للأساس التقني، كشف مخزن Clawdbot / OpenClaw الحلقة المحلية ReAct؛ مشاركات Moltbook العامة تكشف بنية الرسم البياني الاجتماعي في الأعلى.
+生态详情见 [OpenClaw 维基百科（Wikipedia）](https://en.wikipedia.org/wiki/OpenClaw)وذلك من خلال تقارير CNBC / Palo Alto Networks.
 
-### منظومة الإطار أبريل 2026
+### 2026 年 4 月框架版图(إطار المشهد أبريل 2026)
 
-| Framework | Status | Best for | Notes |
+| 框架 | 状态 | 最适合 | 备注 |
 |---|---|---|---|
-| **LangGraph** (LangChain) | Production leader | structured graph + checkpointing + human-in-the-loop | recommended default for production |
-| **CrewAI** | Production leader | role-based crews with Sequential/Hierarchical processes | strong for role decomposition |
-| **AG2** | Community maintained | GroupChat + speaker selection | AutoGen v0.2 continuation |
-| **Microsoft AutoGen** | Maintenance mode (Feb 2026) | — | merged into Microsoft Agent Framework RC |
-| **Microsoft Agent Framework** | RC (Feb 2026) | orchestration patterns + enterprise integration | new entrant; watch |
-| **OpenAI Agents SDK** | Production | Swarm successor | tool-return handoff pattern |
-| **Google ADK** | Production (April 2025) | A2A-native | Google Cloud integration |
-| **Anthropic Claude Agent SDK** | Production | single-agent + Research extension | see the Research system post |
+| **LangGraph**（LangChain） | 生产领跑者 | 结构化图 + 检查点 + 人在回路 | 推荐作为生产默认方案 |
+| **CrewAI** | 生产领跑者 | 基于角色的团队，采用 Sequential/Hierarchical 流程 | 擅长角色分解 |
+| **AG2** | 社区维护 | GroupChat + 发言者选择 | AutoGen v0.2 的延续 |
+| **Microsoft AutoGen** | 维护模式（2026 年 2 月） | — | 并入 Microsoft Agent Framework RC |
+| **Microsoft Agent Framework** | RC（2026 年 2 月） | 编排模式 + 企业集成 | 新进入者，值得关注 |
+| **OpenAI Agents SDK** | 生产级 | Swarm 继任者 | 工具返回交接模式 |
+| **Google ADK** | 生产级（2025 年 4 月） | 原生支持 A2A | Google Cloud 集成 |
+| **Anthropic Claude Agent SDK** | 生产级 | 单智能体 + Research 扩展 | 参见 Research 系统文章 |
 
-كل إطار كبير الآن سفن**MCP**الدعم ، معظم السفن**A2A**. التوافق بين البروتوكولات لم يعد مُختلفاً
+جميع الإطار الرئيسي**MCP**, معظم الدعم**A2A** الاتفاقية والتكامل لم تعد عنصر التفاوت
 
-### النماذج المشتركة في كل الحالات الثلاثة
+### ثلاثة حالات من النمط المشترك
 
-1. **Orchestrator + workers**(المراقب الصريح الأنثروپي، المراقب PM-as-supervisor MetaGPT، وكلاء OpenClaw الفردي + تأثيرات الشبكة).
-2. **Structured handoff contracts**(وصف المهام البشرية للشخصيات الفرعية، وثائق المعلومات الخاصة بـ MetaGPT PRD/المعماريات، وأثاث OpenClaw A2A).
-3. **Verification as first-class role**(محقق الأنثروبيك، مهندس QA في MetaGPT، ومؤكّدين OpenClaw داخل الشبكة).
-4. **Scaling is topology + substrate, not just more agents**(نشر قوس قزح، وخطوط ماكنت الاحتياطية، وخطوط تحتية على نطاق السكان).
-5. **Cost is material and disclosed**(15 إشارات، ميزانية لكل دور في MetaGPT، تسعير لكل تفاعل في Moltbook).
-6. **Security posture is explicit**(بصحة الرمل من الأنثروبيك، قيود دور MetaGPT، إدخال OpenClaw على الفور كمنطقة هجوم معروفة).
+1. **编排器 + 工作者（Orchestrator + workers）**: انتروبيك ∙ ميكا جي بي تي 中充当监督者 PM ∙ OpenClaw ∙ شخصية ذكاء + 网络效应‬
+2. **结构化交接契约（Structured handoff contracts）**: انتروبيك 子智能体任务描述、MetaGPT PRD / 架构文档、OpenClaw A2A 产物。
+3. **验证作为一等角色（Verification as first-class role）**: التحقق الأنفري  MetaGPT QA 工程师、OpenClaw 网络内验证者‬
+4. **扩展依靠拓扑与基础层，而非只增加智能体（Scaling is topology + substrate, not just more agents）**:彩虹部署、MacNet DAG、 مجموعة حجم الأساسية层。
+5. **成本重要且需披露（Cost is material and disclosed）**15 倍 token、MetaGPT 逐角色预算、Moltbook 逐交互定价──
+6. **显式安全措施（Security posture is explicit）**: أنثروبيك 沙箱、MetaGPT 角色限制、OpenClaw 将提示注入作为已知攻击面──
 
-### اختيار مرجع لمشروعك القادم
+### 为下一个项目选择参考 ((اخيار مرجع لمشروعك التالي)
 
-- **Production research / knowledge task → Anthropic Research.**الفائزون من النطاق الجديد
-- **Engineering / tool-chain workflow → MetaGPT / ChatDev.**الأدوار + المعاملات المتعلقة بالشروط + عقود التسليم
-- **Network-effect social product → OpenClaw / Moltbook.**الأساس + الاقتصاد الناشئ
-- **Classic enterprise automation → CrewAI or LangGraph**(قائد الإنتاج، وقت تشغيل مستقرة).
+- **生产研究 / 知识任务 → Anthropic Research。**أن يكون لديك أطفال ذكيين أكثر فائدة
+- **工程 / 工具链工作流 → MetaGPT / ChatDev。**角色 + SOP + 交接契约。
+- **具有网络效应的社交产品 → OpenClaw / Moltbook。**基础层 + 涌现经济──
+- **传统企业自动化 → CrewAI 或 LangGraph**(生产领跑者,运行时稳定)
 
-### الموجة الحديثة لعام 2026
+### 2026 年技术前沿概览 ((الملخص الحديث لعام 2026)
 
-أين يكون الحقل في أبريل 2026:
+截至 2026 年 4 月, في مجال现状:
 
-- **Frameworks are converging.**دعم MCP + A2A هو مخططات الطاولة. تعبيرات التسليم هي الخيار المتبقي للتصميم.
-- **Evaluation is hardening.**مقاييس التخفيف من التلوث المضادة للآلات الملوثة
-- **Production failure rates are measurable**(Cemri 2025 MAST؛ 41-86.7% على MAS الحقيقي) المجال خارج "يبدو رائع في الظهور" العصر.
-- **Cost is the central engineering constraint.**تكلفة الرمز لكل مهمة، و ساعة الجدار لكل تفاعل، قوس قزح نشر التكلفة العليا. وكيل متعدد يفوز على الدقة ولكن يخسر على تكلفة  وهذا التجارة هو قرار الأعمال.
-- **Regulation is a near-term input, not a background concern.**الولايات القضائية تتحرك أسرع من دورات نشر فردية.
+- **框架正在趋同（Frameworks are converging）。**MCP + A2A 支持已是基本门──交接语义是剩余的设计选择──
+- **评估正在变得严谨（Evaluation is hardening）。**المجلس السوي Pro、MARBLE、STRATUS 缓解基准──Pro هي حاليا ضد التلوث
+- **生产失败率可以测量（Production failure rates are measurable）**:Cemri 2025 MAST، الحقيقي MAS 上为 4186.7%── هذا المجال قد خرج من الظهور يبدو لا خطأ من مرحلة──
+- **成本是核心工程约束（Cost is the central engineering constraint）。**单任务代币 成本、每次交互实际耗时、彩虹部署开销、多智能体占优率在准确率、在成本上落后; هذا الوزن هو قرارات التجارة٬
+- **监管是近期输入，而非背景顾虑（Regulation is a near-term input, not a background concern）。**عمليات الهيئة القضائية سريعة في دورة تنفيذ واحدة.
 
 ```figure
 a5-orchestrator-scale
 ```
 
-## استخدمها
+## 实际使用(استعمل ذلك)
 
-`outputs/skill-case-study-mapper.md`هي مهارة تقرأ تصميم نظام متعدد الوكلاء المقترح وتقوم بتخريطه إلى أقرب دراسة حالة، وتظهر قرارات التصميم التي اختبرتها دراسة حالة بالفعل.
+`outputs/skill-case-study-mapper.md`هو مهارة، قراءة تصميمات أنظمة متعددة الذكاء المقترحة، وتحديدها إلى أقرب حالة، وإشارة إلى أن هذه الحالة قد اختبرت قرارات التصميم.
 
-## أرسله
+## 交付上线(سفن ذلك)
 
-القواعد الابتدائية للكثير من الوكلاء في الإنتاج في عام 2026:
+2026 عام إنتاج الكمية الذكية
 
-- **Start from a case study, not from scratch.**اختر أقرب من أبحاث الأنثروبية / MetaGPT / OpenClaw وتكيف.
-- **Adopt MCP + A2A.**التنقل عبر الإطار هو قيمة؛ دعم البروتوكول مجاني.
-- **Measure against SWE-bench Pro or your internal Pro-equivalent.**-تأكد من أنّه ملوث
-- **Pay the verification tax.**يكلّف المحقق المستقل ~ 20-30% من ميزانية رمزك ويشتري دقة قابلة للقياس.
-- **Rainbow deploy long-running agents.**توقع أن تكون عمليات العميل المتعددة الساعات روتينية
-- **Read WMAC 2026 and the MAST follow-ups.**الانضباط يتحرك بسرعة
+- **从案例开始，而非从零开始（Start from a case study, not from scratch）。**选择 Anthropic Research / MetaGPT / OpenClaw 中最接近的案例并适配──
+- **采用 MCP + A2A（Adopt MCP + A2A）。**跨框架可移植性有价值;协议支持免费──
+- **以 SWE-bench Pro 或内部对应的 Pro 级基准测量（Measure against SWE-bench Pro or your internal Pro-equivalent）。**تم التحقق من التلوث
+- **支付验证税（Pay the verification tax）。**                                                                                                                                                                                                                                                              
+- **对长时智能体采用彩虹部署（Rainbow deploy long-running agents）。**应预期数小时运行会成为常态──
+- **阅读 WMAC 2026 与 MAST 后续研究（Read WMAC 2026 and the MAST follow-ups）。**领域发展很快──
 
-## التمارين
+## 练习(تمارين)
 
-1. اقرأ نظام أبحاث الأنثروبية من نهاية إلى نهاية. حدد ثلاثة قرارات تصميم ستغير إذا استبدلت Opus 4 بنموذج أصغر (على سبيل المثال، Haiku 4).
-2. اقرأ أجزاء MetaGPT 3-4 (arXiv:2308.00352). قم بتشفير SOP واحد من نطاقك الخاص (ليس البرمجيات) كطلبات الدور. كم عدد الدورات التي تتضمن SOP؟
-3. اقرأ ChatDev (arXiv:2307.07924). حدد آلية "الاهلوسة التواصلية". تنفيذها في أحد أنظمة وكلاء متعددة الحالية.
-4. اقرأ عن OpenClaw و Moltbook اختر وضع فشل محدد ظهر على نطاق السكان الذي لن يظهر في نظام 5 وكلاء كيف ستعمل ضد ذلك؟
-5. اختر مشروعك الحالي متعدد الوكلاء. أي من الدراسات الحالة الثلاثة هي المرجح الأقرب؟ أي قرارات التصميم من تلك الدراسة الحالة لم تتبنى بعد؟ اكتب واحدة ستبنيها هذا الربع.
+1. 完整阅读 系统文章──指出将Opus 4 换成较小模型(例如 هايكو 4) بعد ذلك، سيتغير ثلاثة تصميمات قرارات──
+2. 阅读 MetaGPT 第34 节(arXiv:2308.00352) ――将你在领域(非软件) واحد SOP 编码为角色提示──该 SOP يعني كم من الأدوار؟
+3. 阅读 ChatDev(arXiv:2307.07924)。识别沟通式去幻觉的机制,并实现在现有多智能体系统中──
+4. 阅读OpenClaw 和 Moltbook 相关内容── اختيار نمط فشل محدد لا يظهر في النظام الخمس الذكاء‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
+5. 选择您目前多智能体项目──三案例中,哪个案例最接近?
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Anthropic Research | "The supervisor reference" | Claude Opus 4 + Sonnet 4 subagents; 15x tokens; +90.2% over single-agent. |
-| MetaGPT | "SOP as prompts" | Role decomposition for software engineering; `Code = SOP(Team)`. |
-| ChatDev | "Agents as roles" | Designer / programmer / reviewer / tester; communicative dehallucination. |
-| MacNet | "Scale ChatDev via DAG" | arXiv:2406.07155; 1000+ agents via explicit DAG routing. |
-| OpenClaw | "Local ReAct-loop agents" | Steinberger's project; 247k stars by March 2026. |
-| Moltbook | "Agent-only social network" | 2.3M agent accounts; acquired by Meta March 2026. |
-| Rainbow deploy | "Multiple versions concurrent" | Keep old runtime versions alive for in-flight long-running agents. |
-| Communicative dehallucination | "Ask before answering" | Agents request specifics from peers instead of guessing. |
-| WMAC 2026 | "The AAAI workshop" | April 2026 community focal point for multi-agent coordination. |
+| Anthropic Research | “监督者参考” | Claude Opus 4 + Sonnet 4 子智能体；15 倍 token；相对单智能体提升 90.2%。 |
+| MetaGPT | “SOP 即提示” | 软件工程角色分解；`Code = SOP(Team)`。 |
+| ChatDev | “智能体即角色” | 设计师 / 程序员 / 审查者 / 测试者；沟通式去幻觉。 |
+| MacNet | “通过 DAG 扩展 ChatDev” | arXiv:2406.07155；通过显式 DAG 路由支持 1000 多个智能体。 |
+| OpenClaw | “本地 ReAct 循环智能体” | Steinberger 的项目；截至 2026 年 3 月获得 24.7 万星。 |
+| Moltbook | “纯智能体社交网络” | 230 万智能体账户；2026 年 3 月被 Meta 收购。 |
+| 彩虹部署（Rainbow deploy） | “多版本并发” | 为正在运行的长时智能体保留旧运行时版本。 |
+| 沟通式去幻觉（Communicative dehallucination） | “先问再答” | 智能体向同伴询问具体信息，而非猜测。 |
+| WMAC 2026 | “AAAI 研讨会” | 2026 年 4 月多智能体协调的社区焦点。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) إشارة الإنتاج للمشغلين المشرفين
-- [MetaGPT — Meta Programming for Multi-Agent Collaborative Framework](https://arxiv.org/abs/2308.00352) تدهور دور SOP
-- [ChatDev — Communicative Agents for Software Development](https://arxiv.org/abs/2307.07924) الوهم الاكتئابية
-- [MacNet — scaling role-based agents to 1000+](https://arxiv.org/abs/2406.07155) مقياس مبني على يوم التأجيل
-- [OpenClaw on Wikipedia](https://en.wikipedia.org/wiki/OpenClaw) نظرة عامة على النظم البيئية
-- [WMAC 2026](https://multiagents.org/2026/)ورشة عمل برنامج الجسر 2026 لـ AAAI حول تنسيق متعدد الوكلاء
-- [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/workflows-agents) قائد الإنتاج
-- [CrewAI docs](https://docs.crewai.com/en/introduction)الإطار القائم على الأدوار
+- [Anthropic：我们如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system):监督者工作者生产参考。
+- [MetaGPT：多智能体协作框架的元编程（Meta Programming for Multi-Agent Collaborative Framework）](https://arxiv.org/abs/2308.00352):SOP 角色分解。
+- [ChatDev：用于软件开发的沟通智能体（Communicative Agents for Software Development）](https://arxiv.org/abs/2307.07924): مواصلة للتحليل
+- [MacNet：将基于角色的智能体扩展到 1000 多个（scaling role-based agents to 1000+）](https://arxiv.org/abs/2406.07155): على أساس DAG
+- [维基百科上的 OpenClaw（OpenClaw on Wikipedia）](https://en.wikipedia.org/wiki/OpenClaw): 生态概览
+- [WMAC 2026](https://multiagents.org/2026/): AAAI 2026 برنامج الجسر 多智能体协调研讨会。
+- [LangGraph 文档（docs）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): توليد المديرين الرائدين
+- [CrewAI 文档（docs）](https://docs.crewai.com/en/introduction): على أساس إطار الأدوار

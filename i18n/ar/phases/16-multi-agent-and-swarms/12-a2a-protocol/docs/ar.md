@@ -1,169 +1,203 @@
-# A2A  بروتوكول العميل إلى العميل
+# A2A: (موافقة الوكيل إلى الوكيل)
 
-> أعلنت جوجل عن A2A في أبريل 2025؛ بحلول أبريل 2026 فإن المواصفات ستكون في https://a2a-protocol.org/latest/specification/و 150 منظمة تدعمها A2A هو المكمل الأفقي لمكبرات التنفيذ (المدرس 13): حيث أن MCP عمودي (مكبرات ) ، A2A هو من ذوي الصلة (مكبر ) يحدد بطاقات العميل (الاكتشاف) ، والمهام مع الأثاث (النص، البيانات المهيكلة، الفيديو) ، دورات حياة المهام غير الشفافة، والمواد. أنظمة الإنتاج تزداد إماية MCP مع A2A. أطلقت Google Cloud دعم A2A في Vertex AI Agent Builder خلال 2025-2026.
+> أعلنت جوجل A2A في أبريل 2025؛ حتى أبريل 2026، فإن النظام التنفيذي يقع فيhttps://a2a-protocol.org/latest/specification/，已有150 多个组织支持──A2A 是 MCP(第 13 课) 横向补充:MCP 是纵向(智能体  工具),A2A 是对等(智能体  智能体) ⋅它定义智能体卡片(发现) 、带交付物件任务(文本、结构化数据、视频) 、不透明任务生命周期和认证──生产系统越来越多地结合MCP 与 A2A──Google Cloud 在 20252026年为 Vertex AI Agent Builder 加入 A2A 支持──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `http.server`, `json`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `http.server`, `json`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-وكيلك يحتاج إلى الاتصال بعامل آخر في نظام آخر. كيف؟ يمكنك كشف نقطة نهاية HTTP، وتعريف مخطط JSON مخصص، وتأمل الجانب الآخر يتحدث ذلك. كل زوج من العاملين يصبح دمج مخصص.
+تحتاج جسمك الذكي إلى استخدام جسم ذكي في نظام آخر، كيف تفعل ذلك؟ يمكن أن تكشف HTTP 端点、 تحديد وضع JSON المخصص، وتوقع أن يفهم الآخر.
 
-A2A هو بروتوكول الأسلاك العالمي لهذا المكالمة. اكتشاف قياسي، نموذج مهمة قياسي، النقل القياسي، الأثاث القياسي. مثل HTTP+REST ولكن للعملاء كمواطنين من الدرجة الأولى.
+A2A هو المستخدم في هذا الاتفاقية العامة للاتصالات. المعيار اكتشاف المهام نموذج التوصيل والإرسال والمدفوعات. يشبه HTTP+REST، ولكن يعتبر الذكاء كالمواطن الأول.
 
-## المفهوم
+## مفهوم
 
-### العناصر الأربعة
+### أربعة عناصر
 
-**Agent Card.**وثيقة JSON في `/.well-known/agent.json`وصف الوكيل: الاسم والمهارات والنقاط النهائية والطرق المدعومة ومتطلبات المؤلف.
+**智能体卡片（Agent Card）。**位于 `/.well-known/agent-card.json`من JSON 文档,描述名称、技能、`supportedInterfaces`(端点 URL、协议绑定、协议版本)、默认输入和输出媒体类型,以及认证要求(`securitySchemes`مع`securityRequirements`(──通过读取卡片完成发现──
 
+```http
+GET /.well-known/agent-card.json HTTP/1.1
+Host: agent.example.com
 ```
-GET https://agent.example.com/.well-known/agent.json
-→ {
-    "name": "code-review-agent",
-    "skills": ["review-python", "review-typescript"],
-    "endpoints": {
-      "tasks": "https://agent.example.com/tasks"
+
+```json
+{
+  "name": "code-review-agent",
+  "description": "Reviews Python and TypeScript code.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agent.example.com",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {"streaming": false, "pushNotifications": false},
+  "securitySchemes": {
+    "bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}
+  },
+  "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "review-python",
+      "name": "Review Python",
+      "description": "Reviews Python code.",
+      "tags": ["code-review", "python"]
     },
-    "auth": {"type": "bearer"},
-    "modalities": ["text", "structured"]
-  }
+    {
+      "id": "review-typescript",
+      "name": "Review TypeScript",
+      "description": "Reviews TypeScript code.",
+      "tags": ["code-review", "typescript"]
+    }
+  ]
+}
 ```
 
-**Task.**وحدة العمل، كائن غير متوافق، مع دورة حياة:`submitted → working → completed / failed / canceled`العميل يرسل مهمة أو استطلاعات أو يشترك في تحديثات
+**任务（Task）。**وحدة عمل، هي عبارة عن جسم متغير في دورة الحياة:`TASK_STATE_SUBMITTED``TASK_STATE_WORKING``TASK_STATE_COMPLETED`- لا ، لا`TASK_STATE_FAILED`- لا ، لا`TASK_STATE_CANCELED` العميل يرسل رسالة، الخادم يخلق المهمة، العميل يبحث عن جديد أو يشترك في تحديثها.
 
-**Artifact.**النوع الناتج الذي تنتجته المهمة. النص، JSON المهيكلة، الصورة، الفيديو، الصوت. يتم كتابة الأدوات بحيث تكون الطرق المختلفة من الدرجة الأولى.
+**交付物（Artifact）。**任务产出的结果类型:文本、结构化 JSON、图像、视频、音频──交付物品带类型:每个部分携带 `text`.`raw`.`url`أو`data`واحد،并可标明其`mediaType`, جعل الاختلافات متساوية
 
-**Opaque lifecycle.**A2A لا يصف * كيف * يقوم وكيل عن بعد بحل المهمة. يرى العميل عمليات الانتقال والتحفيرات الحالة. التنفيذ حر في استخدام أي إطار.
+**不透明生命周期（Opaque lifecycle）。**A2A 不规定远程智能体*如何*解决任务──客户端看状态转换与交付物品,实现可自由使用任何框架──
 
-### الانقسام بين MCP/A2A
+### MCP/A2A 分工 ((انقسامات MCP/A2A)
 
-- **MCP**(الدرس 13): الوكيل  أداة. الوكيل يقرأ/يكتب عبر JSON-RPC إلى خادم الأداة. بدون حالة افتراضية.
-- **A2A**: العميل  العميل. بروتوكول الأقران. كلا الجانبين هم عملاء مع التفكير الخاص بهم.
+- **MCP**(第 13 课): الذكاء  工具── الذكاء 通过 JSON-RPC对工具服务器读写,默认无状态──
+- **A2A**: الذكاء  智能体── مقابل الاتفاقيات الأخرى، كلاهما لديه نفس التفكير الذكي‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-تستخدم أنظمة الإنتاج متعددة الوكلاء كلاهما. يطلق أقر A2A أدوات MCP على جانبه. يحتفظ الانقسام بالاهتمامات المختلفة.
+النظام الذكي المتعدد المنتج يستخدم اثنين في نفس الوقت.
 
-### تدفق الاكتشافات
+### 发现流程(تدفق الاكتشاف)
 
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as 智能体服务器
+    C->>S: GET /.well-known/agent-card.json
+    S-->>C: 智能体卡片 JSON
+    C->>S: POST /message:send (returnImmediately)
+    S-->>C: task, TASK_STATE_SUBMITTED
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_WORKING
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_COMPLETED, artifacts
 ```
-Client                     Agent server
-  ├──GET /.well-known/agent.json──>
-  <──Agent Card JSON─────────────
-  ├──POST /tasks {skill, input}──>
-  <──201 task_id, state=submitted
-  ├──GET /tasks/{id}──────────────>
-  <──state=working, 42% done──────
-  ├──GET /tasks/{id}──────────────>
-  <──state=completed, artifacts──
-```
 
-أو مع البث: الاشتراك في SSE`/tasks/{id}/events`لتحديثات التشغيل
+هذه هي HTTP + JSON  طريق مقيد ، كل طلب يتم حملها `A2A-Version: 1.0`في حالة اعتماده`SendMessage`سوف يُعيق حتى تدخل المهمة في حالة نهاية أو توقف، لذلك يتم إعداد دورة استفسار العملاء`configuration.returnImmediately`"إلى اللحظة التي ستعود فيها المهمة"
 
-### المُصدر
+يمكن أيضاً أن يتم معالجته:`POST /message:stream`返回服务器发送事件(الخادم-رسلت الأحداث،先返回 `task`, أعود مرة أخرى`statusUpdate`مع`artifactUpdate`事件) ، و `/tasks/{id}:subscribe`تستخدم لإعادة ربط المهام في النظام الأساسي. عندما تدخل المهام إلى النهاية`final`العلامة
 
-A2A تدعم ثلاثة أنماط مشتركة:
+### 认证(صاحب)
 
-- **Bearer token** OAuth2 أو غير شفاف
-- **mTLS** التلفزيون المتبادل؛ المؤسسات تثبت الهوية لبعضها البعض.
-- **Signed requests**-إتش.إم.إيه.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.إم.
+A2A 支持三种常见模式:
 
-المُصدر يُعلن في بطاقة العميل، العملاء يكتشفون ويتوافقون.
+- **持有者令牌（Bearer token）**:OAuth2 أو غير شفاف令牌`httpAuthSecurityScheme`أو`oauth2SecurityScheme`(‬)
+- **双向 TLS（mTLS）**: تنظيم بعضهم البعض`mtlsSecurityScheme`(‬)
+- **API 密钥（API key）**: located requesthead、 استفسار العنصر أو المفاتيح داخل الكوكي`apiKeySecurityScheme`(‬)
 
-### 150 منظمة+ بحلول أبريل 2026
+认证要求在智能体卡片中声明:`securitySchemes`تسمية كل منهج`securityRequirements`إدّين المُشترك يجب أن يُوفّق أيّة خطّات.
 
-وقد دفع تبني المؤسسات مقياس A2A. أصبح عنوان: A2A هو الطريقة التي تتخطى بها أنظمة وكلاء المؤسسات حدود الثقة. أرسلت Google Cloud دعم Vertex AI Agent Builder A2A؛ تدعمها Microsoft Agent Framework؛ وأغلب الإطارات الرئيسية (LangGraph، CrewAI، AutoGen) أرسلت مبرمجي A2A.
+### بحلول 2026 كانون الثاني / أبريل كانون الثاني كان هناك 150 منظمة
 
-### حيث A2A تفوز
+企业采用推动A2A 扩展──关键在于:A2A 成为企业智能体跨信任边界的方式──Google Cloud 为 Vertex AI Agent Builder 推出A2A 支持,Microsoft Agent Framework 也支持,多数主要框架(LangGraph、CrewAI、AutoGen) 提供A2A 适配器──
 
-- **Cross-organization calls.**عميل في الشركة A يطلب عميل في الشركة B. بدون A2A، كل زوج هو عقد مخصص.
-- **Heterogeneous frameworks.**عميل (لانغغراف) يطلب عميل (كرو آي آي) يطلب عميل (بايثون) المخصص
-- **Typed artifacts.**نتيجة الفيديو، JSON المهيكلة، الصوت  كل من الدرجة الأولى.
-- **Long-running tasks.**دورة الحياة غير الشفافة + استطلاع للرأي يجعل المهام التي تستغرق ساعات من الوقت سهلة.
+### A2A 的优势(حيث A2A يفوز)
 
-### حيث A2A تكافح
+- **跨组织调用。**A 公司智能体调用 B 公司智能体──没有 A2A,每对都需要定制契约──
+- **异构框架。**LangGraph 智能体调用 CrewAI,再调用自定义 Python 智能体,A2A 统一接口──
+- **类型化交付物。**视频结果、结构化 JSON、音频都是一等公民──
+- **长任务。**دورة حياة غير واضحة + المراجعة تجعل المهام التي تستغرق ساعات قليلة سهلة التعامل
 
-- **Latency-sensitive micro-calls.**دورة حياة A2A غير متزامن. الوكيل إلى الوكيل في السبت لا يناسب؛ استخدم RPC مباشرة.
-- **Tight-coupled in-process agents.**إذا كان كلا العاملين يعملون في نفس عملية Python، رحلة HTTP ذهاب وإياب A2A هو أكثر من اللازم.
-- **Small teams.**تكاليف الطيران المحددة حقيقية، وكلاء الداخلية فقط قد لا تحتاج إلى الإجراءات الرسمية.
+### A2A 的困难场景 ((حيث A2A يكافح)
 
-### A2A مقابل ACP، ANP، NLIP
+- **延迟敏感的微调用。**A2A  دورة الحياة هي متغيرة، لا تناسب  ملي ثانية الذكاء 
+- **进程内紧耦合智能体。**في عملية Python، A2A HTTP 往返 过繁重.
+- **小团队。**规范有实际开销,纯内部智能体不必需要如此正式.
 
-ظهرت العديد من المواصفات ذات الصلة في 2024-2026:
+### A2A ومع ACP ANP NLIP
 
-- **ACP**(IBM/Linux Foundation)  السابقة لـ A2A، نطاق أصغر.
-- **ANP**(بروتوكول شبكة العملاء)  اكتشاف الأقران-ثقيل، لامركزية-أول.
-- **NLIP**(بروتوكول تفاعل اللغة الطبيعية ECMA، الموحد ديسمبر 2025)  نوع محتوى اللغة الطبيعية.
+في عام 20242026، ظهرت العديد من القواعد ذات الصلة:
 
-A2A هو بروتوكول الأقران الأكثر اعتمادًا اعتبارًا من أبريل 2026. انظر arXiv:2505.02279 (Liu et al., "مراجعة بروتوكولات التفاعلية مع العاملين") للمقارنة.
+- **ACP**(بمؤسسة IBM/Linux):A2A 前身,范围更狭
+- **ANP**(بروتوكول شبكة العملاء): التركيز على الاكتشافات، والتركيز على الاولوية
+- **NLIP**(إيكما الطبيعي اللغة交互协议,Natural Language Interaction Protocol,2025 年 12 月标准化): الطبيعي اللغة محتوى نوعها.
+
+截至 2026 年 4 月,A2A هي الأكثر استخداما للاتفاقيات المتبادلة.
 
 ```figure
 sw-agent-card-discovery
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`ينفذ خادم و عميل A2A- على الأقل باستخدام `http.server`و JSON. الخادم:
+`code/main.py`استخدام `http.server`و JSON، على أساس 1.0 HTTP + JSON  مقيدة لتحقيق أقصى A2A  الخادم ومحطة العملاء:
 
-- يُعرض`/.well-known/agent.json`،
-- يوافق`POST /tasks`،
-- يدير حالة المهمة،
-- يعيد الأثاث على `GET /tasks/{id}`. . .
+-  التعرض `/.well-known/agent-card.json`،
+- 接收 `POST /message:send`،
+- 管理任务状态،
+-  من خلال `GET /tasks/{id}`返回交付物品──
 
-العميل:
+客户端:
 
-- يحضر بطاقة العميل
-- يقدم مهمة،
-- استطلاعات الرأي حتى الانتهاء
-- يقرأ الأثاث
+- 获取智能体卡片،
+- 发送带 `returnImmediately`من الأخبار،
+- "إلى أن ينتهي"
+- 读取交付物──
 
-أركض
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-النص يبدأ الخادم في خيط خلفي، ثم يدير العميل ضد ذلك. ترى التدفق الكامل: اكتشاف، تقديم، استطلاع، الفن.
+脚本在后台线程启动服务器,再运行客户端访问它──你会看到完整流程:发现、提交、轮询、交付物──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-`outputs/skill-a2a-integrator.md`تصميمات إندماج A2A: محتويات بطاقة الوكيل، مخططات المهام، اختيار المؤلف، البث مقابل استطلاعات الرأي.
+`outputs/skill-a2a-integrator.md`设计 A2A 集成: ذكاء جسم كارتون محتوى 任务模式 认证选择 流式或轮询
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-قائمة التحقق:
+检查清单:
 
-- **Pin the spec version.**A2A لا يزال يتطور، بطاقة الوكيل يجب أن تعلن النسخة البروتوكولية.
-- **Idempotent task creation.**يجب أن تؤدي عمليات الإرسال المكررة (تجربات شبكة) إلى مهمة واحدة.
-- **Artifact schemas.**إعلان ما هي الأشكال التي يعيدها الوكيل؛ يجب على المستهلكين التحقق منها.
-- **Rate limits + auth.**A2A هو عامة، تطبق أمن الويب القياسي.
-- **Dead-letter for failed tasks.**تحقق من الأنماط مع مرور الوقت من أنواع الفشل المتكرر.
+- **固定规范版本。**A2A  مازال في التطور، كل `supportedInterfaces`条目都声明其 `protocolVersion`, العملاء إذا إرسال `A2A-Version: 1.0`.
+- **幂等任务创建。**重复提交(网络重试) يجب أن تكون مهمة واحدة فقط.`messageId`-إلى الوزن
+- **交付物模式。**声明智能体回形状,消费者应验证──
+- **限流 + 认证。**A2A 面向公网,应用标准网络安全措施──
+- **失败任务进入死信。**随时间检查模式,识别反复出现故障类型──
 
-## التمارين
+## 练习(تمارين)
 
-1. أركض`code/main.py`تأكد من أن العميل اكتشف الخادم ويحصل على الفن الصحيح
-2. إضافة مهارة ثانية إلى الخادم (على سبيل المثال، "التخفيف"). قم بتحديث بطاقة الوكيل. اكتب عميلا يختار المهارة بناء على نوع المهمة.
-3. تنفيذ نقطة نهاية لتدفق SSE: `/tasks/{id}/events`ما الذي يحتاج العميل إلى فعله بشكل مختلف؟
-4. اقرأوا مواصفات A2A (https://a2a-protocol.org/latest/specification/) حدد ثلاثة أشياء لا تنفذها هذه المواصفات المحددة.
-5. مقارنة A2A (اكتشاف بطاقة العميل) مع MCP (إدراج قدرات جانب الخادم عبر `listTools`ما هي التنازل بين العملاء الذين يصفون أنفسهم واختبار القدرات؟
+1. 运行 `code/main.py`، تأكد من أن الخادم الذي وجد العميل لم يتلق المبلغ الصحيح.
+2. للمستخدمين زيادة المهارات الثانية (مثلاً: 概括) ، وتحديث بطاقة الذكاء، والكتابة حسب المهام، وتحديد المهارات المختارة.
+3.  تحقيق `POST /message:stream`:以服务器发送事件(خدمة-رسلت الأحداث) 应答(先发送 `task`, إعادة إرسال`statusUpdate`事件) و دخول النهاية 关闭流.
+4. 阅读 A2A 规范(https://a2a-protocol.org/latest/specification/），指出规范要求但演示未实现的三项内容。
+5. مقارنة أ2 أ كارتون العثور على مع MCP  `listTools`列举服务器能力──自我描述智能体与能力探测之间有什么权衡?
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| A2A | "Agent-to-agent" | Peer protocol for agents to call other agents across systems. Google 2025. |
-| Agent Card | "The agent's business card" | JSON at `/.well-known/agent.json` describing skills, endpoints, auth. |
-| Task | "The unit of work" | Async stateful object with a lifecycle; artifacts produced on completion. |
-| Artifact | "The result" | Typed output: text, structured JSON, image, video, audio. First-class media. |
-| Opaque lifecycle | "How it's solved is the agent's business" | Client sees state transitions; server is free to choose framework/tools. |
-| Discovery | "Finding the agent" | `GET /.well-known/agent.json` returns the card. |
-| MCP vs A2A | "Tools vs peers" | MCP: vertical agent ↔ tool. A2A: horizontal agent ↔ agent. |
-| ACP / ANP / NLIP | "Sibling protocols" | Adjacent specs; A2A is the most-adopted 2026. |
+| A2A | “智能体到智能体” | 跨系统调用其他智能体的对等协议，Google 2025。 |
+| 智能体卡片（Agent Card） | “智能体名片” | `/.well-known/agent-card.json` 中描述技能、`supportedInterfaces`、认证的 JSON。 |
+| 任务（Task） | “工作单位” | 有生命周期的异步有状态对象，完成后产出交付物。 |
+| 交付物（Artifact） | “结果” | 类型化输出：文本、结构化 JSON、图像、视频、音频，媒体是一等公民。 |
+| 不透明生命周期（Opaque lifecycle） | “如何解决归智能体管” | 客户端看到状态转换，服务器自由选择框架/工具。 |
+| 发现（Discovery） | “找到智能体” | `GET /.well-known/agent-card.json` 返回卡片。 |
+| MCP 与 A2A（MCP vs A2A） | “工具与对等方” | MCP 纵向智能体 ↔ 工具，A2A 横向智能体 ↔ 智能体。 |
+| ACP / ANP / NLIP | “兄弟协议” | 相邻规范，2026 年 A2A 采用最多。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [A2A specification](https://a2a-protocol.org/latest/specification/) المواصفات القنونية
-- [Google Developers Blog — A2A announcement](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/) شهر أبريل 2025
-- [A2A GitHub repo](https://github.com/a2aproject/A2A) تنفيذات مرجعية و SDKs
-- [Liu et al. — A Survey of Agent Interoperability Protocols](https://arxiv.org/html/2505.02279v1) مقارنة MCP, ACP, A2A, ANP
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/): المعايير
+- [A2A v1.0.1 发布（release）](https://github.com/a2aproject/A2A/tree/v1.0.1): 本课遵循的带标签 `docs/specification.md`مع`specification/a2a.proto`
+- [Google Developers Blog：A2A 公告（A2A announcement）](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/):2025 年 4 月发布文章
+- [A2A GitHub 仓库（repo）](https://github.com/a2aproject/A2A): في إطار تحقيق SDK
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols）](https://arxiv.org/html/2505.02279v1):MCP、ACP、A2A、ANP مقابل
