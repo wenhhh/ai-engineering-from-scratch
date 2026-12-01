@@ -1,83 +1,83 @@
-# Transformadores de visión (ViT)
+# 视觉 Transformer (Visión Transformers, ViT)
 
-> Una imagen es una cuadrícula de parches. Una oración es una cuadrícula de tokens. El mismo transformador se come a ambos.
+> La imagen es la red de un bloque, la frase es la red de un elemento, el mismo transformador puede procesarla.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 4 · 03 (CNNs), Phase 4 · 14 (Vision Transformers intro)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 4 · 03（卷积神经网络），阶段 4 · 14（视觉 Transformer 入门）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Antes de 2020, la visión por ordenador significaba convulsiones. Cada SOTA en ImageNet, COCO y puntos de referencia de detección utilizaban una columna vertebral de CNN.
+Antes de 2020, la visión de computadoras significaba la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, la red de imágenes, y la red de imágenes, la red, etc.
 
-Dosovitskiy et al. (2020)  "Una imagen vale 16x16 palabras"  mostró que se pueden soltar las convulsiones por completo. Cortar una imagen en parches de tamaño fijo, proyectar linealmente cada parche en un embebedido, alimentar la secuencia a un codificador transformador de vainilla. A escala suficiente (ImageNet-21k pre-entrenamiento o mayor), ViT coincide o supera a los modelos basados en ResNet.
+Dosovitskiy 等(2020) 一张图像值 16x16 个词(Una imagen vale 16x16 palabras) indican que se puede eliminar completamente el volumen: colocar la imagen cortada en un pequeño y fijo bloque, emplazar cada bloque de proyección lineal, volver a colocar la secuencia de entrada estándar Transformer 编码器── tamaño suficiente cuando, por ejemplo, en ImageNet-21k o en un mayor conjunto de datos preentrenamiento, ViT 能匹敌或超越基于ResNet的模型──
 
-ViT fue el comienzo de un patrón más amplio en 2026: una arquitectura, muchas modalidades. Whisper tokeniza el audio. ViT tokeniza las imágenes. Tokens de acción para robótica. Tokens de píxeles para video.
+ViT se inició en 2026 en un modelo más amplio: una estructura, varios modelos, susurros, palabras de audio, ViT, imágenes, palabras de vídeo, y el transformador no está dispuesto a darse a la serie, se está aprendiendo.
 
-Para 2026, ViT y sus descendientes (DeiT, Swin, DINOv2, ViT-22B, SAM 3) poseen la mayor parte de la visión.
+Hasta 2026 años, ViT  y sus sucesores (DeiT, Swin, DINOv2, ViT-22B, SAM 3) ocupan la mayoría de los campos de la visión.
 
-## El concepto
+## 概念(El concepto)
 
-![Image → patches → tokens → transformer](../assets/vit.svg)
+![图像 → 图块 → 词元 → Transformer](../assets/vit.svg)
 
-### Paso 1  Aplicar
+### Paso 1  Patch)
 
-Dividiendo una`H × W × C`imagen en una`N × (P·P·C)`Secuencia de parches planos.`224 × 224`imagen, `16 × 16`parches → 196 parches de 768 valores cada uno.
+¿ Qué ?`H × W × C`图像拆成 `N × (P·P·C)`La configuración típica:`224 × 224`¿Qué es esto?`16 × 16`Se obtienen 196 cuadros, cada uno con 768 valores.
 
 ```
-image (224, 224, 3) → 14 × 14 grid of 16x16x3 patches → 196 vectors of length 768
+图像 (224, 224, 3) → 14 × 14 网格，每图块 16x16x3 → 196 个长度 768 的向量
 ```
 
-El tamaño del parche es la palanca. Parches más pequeños = más tokens, mejor resolución, costo de atención cuadrática. Parches más grandes = más gruesos, más baratos.
+图块大小是调节杆──图块小的意味着更多词元、更高分辨率,以及二次注意力成本; 图块大小是更粗、更便宜──
 
-### Paso 2  incorporación lineal
+### Paso 2  Embed linear)
 
-Una matriz única aprendida proyecta cada parche plano a `d_model`. Equivalente a una convolución del tamaño del núcleo `P`y paso .`P`En PyTorch esto es literalmente`nn.Conv2d(C, d_model, kernel_size=P, stride=P)` una aplicación de dos líneas.
+Una matriz de aprendizaje proyectará cada uno de los cuadros planos.`d_model`◊ Es igual al volumen de energía nuclear`P`、步幅为 `P`Y es que el "PyTorch" es el "PyTorch"`nn.Conv2d(C, d_model, kernel_size=P, stride=P)`, dos líneas es posible lograr:.
 
-### Paso 3  Prepend `[CLS]`token, añadir inserciones posicionales
+### Sección 3: Previo`[CLS]`词元并添加位置嵌入(Pase 3  prepender el token CLS, agregar embebedidos posicionales)
 
-- Prepara un aprendizaje .`[CLS]`Su estado oculto final es la representación de imagen utilizada para la clasificación.
-- Añadir embebidos posicionales aprendibles (original ViT) o sinusoidales 2D (variantes posteriores).
-- En 2024+ RoPE se amplió a 2D para la posición, a veces sin incorporaciones explícitas.
+- Preposición de un aprendizaje `[CLS]`词元, su estado oculto final es utilizado para la representación de imágenes de la clase.
+- 添加可学习位置嵌入 (en inglés)
+- Después de 2024, RoPE se expandió a la posición de dos dimensiones, y en algunos casos dejó de utilizar los emplazamientos visibles.
 
-### Paso 4  codificador estándar de transformador
+### 第 4 步: estándar Transformer 编码器(Pase 4  codificador estándar de transformador)
 
-La pila de bloques de`LayerNorm → Self-Attention → + → LayerNorm → MLP → +`No hay capas específicas de visión. Este es el punto de inflexión pedagógico del documento.
+堆叠 L 个 `LayerNorm → Self-Attention → + → LayerNorm → MLP → +`模块, es totalmente igual a BERT, no tiene una capa especial de visión.
 
-### Paso 5  cabeza
+### 第 5 步:输出头(Pase 5  cabeza)
 
-Para su clasificación: tomar `[CLS]`estado oculto → lineal → softmax. para DINOv2 o SAM, descartar `[CLS]`, usar los embebidos de parches directamente.
+Por el tiempo .`[CLS]`隐藏状态 → 线性层 → softmax──DINOv2 或 SAM 则丢弃 `[CLS]`, directamente utilizar los bloques de inserción.
 
-### Las variantes que importaron
+### 重要变体(Variantes que importaron)
 
-| Model | Year | Change |
+| 模型 | 年份 | 变化 |
 |-------|------|--------|
-| ViT | 2020 | The original. Fixed patch size, full global attention. |
-| DeiT | 2021 | Distillation; trainable on ImageNet-1k only. |
-| Swin | 2021 | Hierarchical with shifted windows. Fixed sub-quadratic cost. |
-| DINOv2 | 2023 | Self-supervised (no labels). Best general vision features. |
-| ViT-22B | 2023 | 22B params; scaling laws apply. |
-| SigLIP | 2023 | ViT + language pair, sigmoid contrastive loss. |
-| SAM 3 | 2025 | Segment anything; ViT-Large + promptable mask decoder. |
+| ViT | 2020 | 原始方案，固定图块大小，完整全局注意力。 |
+| DeiT | 2021 | 蒸馏，可仅在 ImageNet-1k 上训练。 |
+| Swin | 2021 | 带移位窗口的分层结构，固定的次二次成本。 |
+| DINOv2 | 2023 | 自监督，无需标签，最佳通用视觉特征。 |
+| ViT-22B | 2023 | 22B 参数，扩展定律适用。 |
+| SigLIP | 2023 | ViT 与语言配对，使用 sigmoid 对比损失。 |
+| SAM 3 | 2025 | 分割一切；ViT-Large 与可提示掩码解码器。 |
 
-### ¿Por qué tardó un tiempo?
+### ¿Por qué pasó algo de tiempo?
 
-ViT necesita *muchos* datos para coincidir con las CNN porque no tiene ninguno de los sesgos inductivos de CNN (invarianza de traducción, localidad). Sin imágenes etiquetadas >100M o una fuerte pre-entrenamiento auto supervisado, las CNN todavía ganan en la computación coincidente. DeiT lo solucionó en 2021 con trucos de destilación; DINOv2 lo solucionó permanentemente en 2023 con auto-supervisión.
+ViT necesita* un gran número* de datos para poder competir con CNN, ya que no tiene la inclusión de CNN en la distribución de imágenes de la red de televisión (平移不变性、局部性) ⋅ Si no hay >100M de imágenes de la red de televisión o un fuerte entrenamiento de autocontrol, la misma cantidad de datos de la red de televisión sigue siendo suficiente para que CNN pueda superar esta situación.
 
 ```figure
 n5-patch-stream
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-¿ Qué ?`code/main.py`.Pure-stdlib patchify + linear embedding + controles de cordura. No entrenamiento  ViT a cualquier escala realista necesita PyTorch y horas de tiempo de GPU.
+参见 `code/main.py` Solo con la base de estándares para lograr la bloqueo ∞ lineal de integración y la inspección de la rationalización ∞ no entrenamiento, cualquier tamaño real de ViT ∞ necesita PyTorch y un número de horas de tiempo de GPU ∞
 
-### Paso 1: Imagen falsa
+### Paso 1: Imagen falsa)
 
-Una imagen RGB 24 × 24 como una lista de filas de `(R, G, B)`Usamos 6×6 parches → 16 parches, 108-d incorporando vector cada uno.
+¿ Qué ?`(R, G, B)`Se muestra 24 × 24 RGB 图像── utilizar 6 × 6 图块, obtener 16 图块, cada 108 维嵌入向量──
 
-### Paso 2: Aparecer
+### Paso 2: Parchear)
 
 ```python
 def patchify(image, P):
@@ -94,17 +94,17 @@ def patchify(image, P):
     return patches
 ```
 
-Cada VT utiliza este orden.
+按光顺序遍历网格,即行优先── todas las VT usan este orden──
 
-### Paso 3: incrustado lineal
+### Paso 3: incrustado lineal)
 
-Multiplica cada parche plano por un aleatorio `(patch_flat_size, d_model)`Matrix. Verifique que la forma de salida es `(N_patches + 1, d_model)`después de la preposición `[CLS]`¿ Qué ?
+El tamaño de cada pieza es igual a la de cada pieza.`(patch_flat_size, d_model)`矩阵──验证前置                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `[CLS]`后输出形状为 `(N_patches + 1, d_model)`¿Qué es eso?
 
-### Paso 4: Parámetros de conteo para un ViT realista
+### 第 4 步: calcular la cantidad de parametros de ViT reales (Etapón 4: contar los parámetros para un ViT realista)
 
-Imprima el parámetro para ViT-Base: 12 capas, 12 capas, d=768, parche=16. Compara con ResNet-50 (~25M). ViT-Base aterriza en ~86M. ViT-Large ~307M. ViT-Huge ~632M.
+打印 ViT-Base 参数:12 层、12 头、d=768、patch=16──与ResNet-50(约25M) comparar。ViT-Base 约86M,ViT-Large 约307M,ViT-Huge 约632M──
 
-## Usalo
+## 实际应用(Use It)
 
 ```python
 from transformers import ViTImageProcessor, ViTModel
@@ -120,37 +120,37 @@ out = model(**inputs).last_hidden_state   # (1, 197, 768): [CLS] + 196 patches
 cls_emb = out[:, 0]                       # image representation
 ```
 
-**DINOv2 embeddings are the 2026 default for image features.**Congelar la columna vertebral, entrenar una cabeza pequeña funciona para la clasificación, recuperación, detección, subtítulos los puntos de control DINOv2 de Meta superan a CLIP en todas las tareas de visión no textual
+**DINOv2 嵌入是 2026 年图像特征的默认方案。**结骨干, entrenar micro tipo de salida, adecuado para la clasificación, la búsqueda, la inspección, la descripción de imágenes.
 
-**Patch-size picking.**Los modelos pequeños usan 16×16 (ViT-B/16). la predicción densa (segmentación) utiliza 8×8 o 14×14 (SAM, DINOv2).
+**选择图块大小。**小模型用16×16(ViT-B/16),密预测(分割)用8×8或14×14(SAM、DINOv2),超大模型用14×14──
 
-## Envío
+## 交付成果(Envío)
 
-¿ Qué ?`outputs/skill-vit-configurator.md`. La habilidad elige una variante de ViT y un tamaño de parche para una nueva tarea de visión dada el tamaño del conjunto de datos, la resolución y el presupuesto de cálculo.
+参见 `outputs/skill-vit-configurator.md` Esta habilidad se basa en el tamaño del conjunto de datos, la resolución y el presupuesto de cálculo, para seleccionar las tareas de nueva visión de VT 变体和图块大小──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Verifique el número de parches igual .`(H/P) * (W/P)`y la dimensión del parche plano es igual `P*P*C`¿ Qué ?
-2. **Medium.**Implementar inserciones posicionales sinusoidales 2D  dos códigos sinusoidales independientes para `row`y `col`Los alimentamos en un pequeño PyTorch ViT y comparamos la precisión con las incorporaciones posicionales que se pueden aprender en CIFAR-10.
-3. **Hard.**Construir un ViT de 3 capas (PyTorch), entrenar en 1.000 imágenes MNIST con parches 4×4. Medir la precisión de la prueba. Ahora añadir DINOv2 pre-entrenamiento en las mismas 1.000 imágenes (simplificado: simplemente entrenar el codificador para predecir los embebidos de parches de parches enmascarados). ¿ Mejora la precisión?
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` El número de bloques de verificación es igual a `(H/P) * (W/P)`,展平图块维度 es igual a `P*P*C`¿Qué es eso?
+2. **中等。**实现 la posición de los dos dimensiones de la cuerda, será cada uno de los cuadros `row`Y `col`La información de la información de la empresa se encuentra en el sitio web de la empresa.
+3. **困难。**构建三层 ViT(PyTorch), utilizar 4×4 图块在 1,000 张 MNIST 图像上训练,测量测试准确率──再在同样 1,000 张图像上加入 DINOv2 预训练(简化为训练编码器从被遮蔽图块预测图块嵌入)──准确率是否提高?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Patch | "The vision-transformer token" | Flat vector of pixel values for a `P × P × C` region of the image. |
-| Patchify | "Chop + flatten" | Slice image into non-overlapping patches, flatten each to a vector. |
-| `[CLS]` token | "The image summary" | Prepended learnable token; its final embedding is the image representation. |
-| Inductive bias | "What the model assumes" | ViT has fewer priors than CNNs; needs more data to make up the gap. |
-| DINOv2 | "Self-supervised ViT" | Trained without labels using image augmentation + momentum teacher. Best general image features in 2026. |
-| SigLIP | "CLIP's successor" | ViT + text encoder trained with sigmoid contrastive loss; better than CLIP on matched compute. |
-| Swin | "Windowed ViT" | Hierarchical ViT with local attention + shifted windows; sub-quadratic. |
-| Register tokens | "2023 trick" | A few extra learnable tokens that soak up attention sinks; improves DINOv2 features. |
+| 图块（Patch） | “视觉 Transformer 的词元” | 图像中 `P × P × C` 区域像素值的展平向量。 |
+| 图块化（Patchify） | “切开再展平” | 将图像切成不重叠图块，各自展平为向量。 |
+| `[CLS]` 词元 | “图像摘要” | 前置的可学习词元，其最终嵌入就是图像表示。 |
+| 归纳偏置（Inductive bias） | “模型的假设” | ViT 比 CNN 的先验更少，需要更多数据弥补差距。 |
+| DINOv2 | “自监督 ViT” | 通过图像增强与动量教师无标签训练，提供 2026 年最佳通用图像特征。 |
+| SigLIP | “CLIP 后继” | 用 sigmoid 对比损失训练 ViT 与文本编码器；相同计算量下优于 CLIP。 |
+| Swin | “窗口化 ViT” | 带局部注意力与移位窗口的分层 ViT，复杂度低于二次。 |
+| 寄存器词元（Register tokens） | “2023 年的技巧” | 少量额外可学习词元吸收注意力汇聚点，改善 DINOv2 特征。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Dosovitskiy et al. (2020). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929) el papel de ViT.
-- [Touvron et al. (2021). Training data-efficient image transformers & distillation through attention](https://arxiv.org/abs/2012.12877) DeiT.
-- [Liu et al. (2021). Swin Transformer: Hierarchical Vision Transformer using Shifted Windows](https://arxiv.org/abs/2103.14030)- ¡Swin!
-- [Oquab et al. (2023). DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193)¿Qué es esto?
-- [Darcet et al. (2023). Vision Transformers Need Registers](https://arxiv.org/abs/2309.16588) la fijación de la ficha de registro para DINOv2.
+- [Dosovitskiy 等（2020）：一张图像值 16x16 个词：大规模图像识别的 Transformer（An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale）](https://arxiv.org/abs/2010.11929)El trabajo de la Comisión de Asuntos Exteriores
+- [Touvron 等（2021）：训练数据高效的图像 Transformer 与基于注意力的蒸馏（Training data-efficient image transformers & distillation through attention）](https://arxiv.org/abs/2012.12877)¿Qué es esto?
+- [Liu 等（2021）：Swin Transformer：使用移位窗口的分层视觉 Transformer（Swin Transformer: Hierarchical Vision Transformer using Shifted Windows）](https://arxiv.org/abs/2103.14030)¡Por favor!
+- [Oquab 等（2023）：DINOv2：无监督学习稳健视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193)¿Qué es esto?
+- [Darcet 等（2023）：视觉 Transformer 需要寄存器（Vision Transformers Need Registers）](https://arxiv.org/abs/2309.16588)El programa de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de los Estados Unidos.

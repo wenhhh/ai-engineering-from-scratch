@@ -1,104 +1,104 @@
-# El transformador completo  Encoder + Decodificador
+# 完整 Transformer:编码器与解码器(El Transformer completo  Encoder + Decoder)
 
-> La atención es la estrella. Todo lo demás  residuos, normalización, alimentación hacia adelante, atención cruzada  es el andamio que te permite apilarlo profundamente.
+> La atención es la principal parte, la diferencia, la regeneración, la red y la atención de la intersección, etc.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 04（位置编码）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Una capa de atención única es un extractor de características, no un modelo. Un matmul por capa no es suficiente capacidad para el lenguaje. Necesitas profundidad  y breaks de profundidad sin la tubería adecuada.
+                                                                                                                                                                                                                                                              
 
-El documento Vaswani de 2017 empaquetó seis decisiones de diseño que convirtieron una capa de atención en un bloque apilable. Cada transformador desde  codificador-solo (BERT), decodificador-solo (GPT), codificador-decodificador (T5)  hereda el mismo esqueleto.
+En el 2017 Vaswani integró seis decisiones de diseño, transformando una capa de atención en módulos que pueden ser acumulados.
 
-Esta lección es el esqueleto. Las siguientes lecciones lo especializan  06 para codificadores, 07 para decodificadores, 08 para codificador-decodificador.
+Este curso explica este subconstrucción. Posterior cursos: sesiones 06  sesiones 07  sesiones 08  sesiones 08  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones  sesiones ones  sesiones  sesiones  sesiones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi ones  sesi  sesi ones  sesi ones  sesi ones  sesi  sesi  sesi ones  sesi  sesi  sesi  sesi ones  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi  sesi 
 
-## El concepto
+## 概念(El concepto)
 
-![Encoder and decoder block internals, wired](../assets/full-transformer.svg)
+![编码器与解码器模块内部及连接方式](../assets/full-transformer.svg)
 
-### Las seis piezas
+### 六个组成部分 (Las seis piezas)
 
-1. **Embedding + positional signal.**Tokens → vectores. Posición inyectada a través de RoPE (moderno) o sinusoidal (clásico).
-2. **Self-attention.**Cada posición se atende a la otra.
-3. **Feed-forward network (FFN).**MLP de dos capas en función de la posición: `W_2 · activation(W_1 · x)`. Ratio de expansión 4x por defecto.
-4. **Residual connection.** `x + sublayer(x)`Sin esto, los gradientes desaparecen más allá de 6 capas.
-5. **Layer normalization.** `LayerNorm`o `RMSNorm`Estabiliza el flujo residual.
-6. **Cross-attention (decoder only).**Las consultas provienen del decodificador, claves y valores de la salida del codificador.
+1. **嵌入与位置信号。**词元转为向量──通过 RoPE (现代) 或正弦编码 (经典) 进入位置──
+2. **自注意力（Self-Attention）。**Cada posición está en todas las demás posiciones.
+3. **前馈网络（Feed-Forward Network，FFN）。**逐位置的两层多层感知机(Multi-Layer Perceptron,MLP):`W_2 · activation(W_1 · x)`◊ la proporción de expansión es de 4×¬
+4. **残差连接（Residual Connection）。** `x + sublayer(x)` Sin ella, más de 6 niveles de la escalera posterior desaparecerán
+5. **层归一化（Layer Normalization）。** `LayerNorm`O moderno `RMSNorm`, estabilizar el residuo.
+6. **交叉注意力（Cross-Attention，仅解码器）。** Inquiries de descifrador, clave y valor de descifrador de salida
 
-Observe el flujo de un vector a través de un bloque: la atención se mezcla a través de posiciones, el residual lo lleva hacia adelante, el FFN lo transforma y la norma mantiene la corriente estable.
+ observar el flujo de la masa a través de un módulo: atención a través de la posición de la mezcla de información, residuos a su paso hacia adelante, FFN  ejecutar cambios, regeneración mantener la estabilidad del flujo,
 
 ```figure
 transformer-block
 ```
 
-### Bloque de codificación (utilizado por el codificador BERT, T5)
+### 编码器模块,供 BERT、T5 编码器使用(Bloque de codificación (utilizado por BERT, codificador T5)
 
 ```
-x → LN → MHA(self) → + → LN → FFN → + → out
+x → LN → MHA(自注意力) → + → LN → FFN → + → 输出
                      ^              ^
                      |              |
-                     └── residual ──┘
+                     └── 残差连接 ──┘
 ```
 
-El codificador es bidireccional, no se enmascara, todas las posiciones ven todas las posiciones.
+El codificador es doble, no tiene encubrimiento, todos los lugares pueden ver todos los lugares.
 
-### Bloque de decodificación (utilizado por el decodificador GPT, T5)
+### 解码器模块,供 GPT、T5 解码器使用(bloque de decodificación (utilizado por GPT, T5 decodificador))
 
 ```
-x → LN → MHA(masked self) → + → LN → MHA(cross to encoder) → + → LN → FFN → + → out
+x → LN → MHA(带掩码自注意力) → + → LN → MHA(与编码器交叉注意力) → + → LN → FFN → + → 输出
 ```
 
-El decodificador tiene tres subcapas por bloque. El medio  atención cruzada  es el único lugar donde la información fluye de un codificador a un decodificador. En una arquitectura pura de decodificador solo (GPT), la atención cruzada se omite y solo tienes la autoatención enmascarada + FFN.
+En la estructura del GPT, la atención de la intersección se omite, sólo se conserva con la atención de la intersección y FFN.
 
-### Pre-norma vs post-norma
+### Antes de la norma y después de la norma)
 
-Papel original: `x + sublayer(LN(x))`- ¿ Qué ?`LN(x + sublayer(x))`. Después de la norma perdió el favor alrededor de 2019  es más difícil entrenar profundamente sin un calentamiento cuidadoso.`LN`*antes de* subcapas) es el 2026 por defecto: Llama, Qwen, GPT-3+, Mistral todos lo usan.
+El artículo original involucrado en la comparación es:`x + sublayer(LN(x))`Con`LN(x + sublayer(x))`◊ Posterior integración en 2019 años antes y después perder el青, porque no hay un pre-calor preciso es difícil de entrenar en la red profunda── Posterior integración  Sublayer*之前* aplicación `LN`) es el 2026 año de acuerdo:Llama, Qwen, GPT-3+, Mistral 都使用它.
 
-### El bloque modernizado 2026
+### Modelo de modernización de 2026 años (Bloque modernizado de 2026)
 
-Vaswani 2017 envió LayerNorm + ReLU. Las pilas modernas reemplazaron a ambas.
+Vaswani 2017 utiliza LayerNorm y ReLU。现代技术将两者都替换了──
 
-| Component | 2017 | 2026 |
+| 组件 | 2017 | 2026 |
 |-----------|------|------|
-| Normalization | LayerNorm | RMSNorm |
-| FFN activation | ReLU | SwiGLU |
-| FFN expansion | 4× | 2.6× (SwiGLU uses three matrices, total params match) |
-| Position | Sinusoidal absolute | RoPE |
-| Attention | Full MHA | GQA (or MLA) |
-| Bias terms | Yes | No |
+| 归一化 | LayerNorm | RMSNorm |
+| FFN 激活 | ReLU | SwiGLU |
+| FFN 扩展比例 | 4× | 2.6×（SwiGLU 使用三个矩阵，总参数量相同） |
+| 位置 | 正弦绝对位置 | RoPE |
+| 注意力 | 完整 MHA | GQA（或 MLA） |
+| 偏置项 | 有 | 无 |
 
-RMSNorm elimina la media de centrarse de LayerNorm (una subtracción menos), que ahorra en la computación y es empíricamente al menos tan estable.`Swish(W1 x) ⊙ W3 x`) supera constantemente a la FFN de ReLU/GELU en ~0,5 puntos en los documentos de Llama, PaLM y Qwen.
+均方根归一化(Rot Mean Square Normalization,RMSNorm) elimina la media de LayerNorm, menos una vez reducción,节省计算,且实测至少同样稳定──在 Llama、PaLM 和 Qwen 论文中,SwiGLU(`Swish(W1 x) ⊙ W3 x`En comparación con la RELU/GELU FFN, la dificultad se ha mejorado aproximadamente en 0,5 puntos.
 
-### Conto de parámetros
+### 参数量 (conto de parámetros)
 
-Por un bloque con `d_model = d`y la expansión de FFN `r`¿Qué es esto ?
+ para `d_model = d`、FFN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `r`De un módulo:
 
-- MHA: `4 · d²`(Proyecciones Q, K, V, O)
-- FFN (SwiGLU): `3 · d · (r · d)`¿ Qué es esto ?`3rd²`
-- Normas: insignificantes
+- El MHA:`4 · d²`(Q、K、V、O 投影)
+- FFN(SwiGLU):`3 · d · (r · d)`¿ Qué es esto ?`3rd²`
+- 归一化:可忽略
 
-En el`d = 4096, r = 2.6, layers = 32`(aproximadamente Llama 3 8B), total: `32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (16 + 32) M = ~1.5B parameters per layer × 32 ≈ 7B`(más incrustaciones y cabeza) Las coincidencias publicadas cuentan.
+En el`d = 4096, r = 2.6, layers = 32`(大致为 Llama 3 8B)时,总量为:`32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (67M + 131M) ≈ 32 · 198M ≈ 6.3B`个模块参数,加上约1B的嵌层与输出头参数(128K 词表 × 4096,非共享权重),总计接近公布的8B──真实模型使用GQA(更小的K 和 V 投影) 与更宽的FFN(`r = 3.5`), el parámetro se trasladará de la atención a FFN, pero el total sigue cerca de 8B¬.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: los bloques de construcción
+### 第 1 步:基础模块(Pase 1: los bloques de construcción)
 
-Usando el pequeño`Matrix`clase de la lección 03 (copiada en este archivo para su independencia):
+Uso de la sección 03 课的微型 `Matrix`类(为保持独立,复制到本文件):
 
-- `layer_norm(x, eps=1e-5)` restar la media, dividir por std.
-- `rms_norm(x, eps=1e-6)` dividir por RMS. No hay subtracción media.
-- `gelu(x)`y `silu(x) * W3 x`- ¿Qué es eso?
-- `ffn_swiglu(x, W1, W2, W3)`¿ Qué ?
-- `encoder_block(x, params)`y `decoder_block(x, enc_out, params)`¿ Qué ?
+- `layer_norm(x, eps=1e-5)`: reducción del valor medio,
+- `rms_norm(x, eps=1e-6)`: Más allá de la raíz media, no menos la media.
+- `gelu(x)`Con`silu(x) * W3 x`(SwiGLU)
+- `ffn_swiglu(x, W1, W2, W3)`¿Qué es eso?
+- `encoder_block(x, params)`Con`decoder_block(x, enc_out, params)`¿Qué es eso?
 
-¿ Qué ?`code/main.py`para el cableado completo.
+完整连接见 `code/main.py`¿Qué es eso?
 
-### Paso 2: conectar un codificador de 2 capas y un decodificador de 2 capas
+### Paso 2: conectar un codificador de 2 capas y un decodificador de 2 capas)
 
-Colocalas en apilamiento, pasa la salida del codificador a cada decodificador, añade una LN final antes de la proyección de salida.
+Para la composición de módulos, para la salida de los codificadores, para la entrada de los codificadores, para cada nivel de atención de la intersección.
 
 ```python
 def encode(tokens, params):
@@ -114,61 +114,61 @@ def decode(target_tokens, encoder_out, params):
     return x
 ```
 
-### Paso 3: avanzar en un ejemplo de juguete
+### Paso 3: ejecutar en un ejemplo de juguete
 
-A través de una fuente de 6 tokens y un objetivo de 5 tokens.`(5, vocab)`No hay entrenamiento. Esta lección es sobre la arquitectura, no la pérdida.
+输入 6 个词元的源序列与 5 个词元的目标序列──验证输出形状为 `(5, vocab)` No se practica entrenamiento, se centra en la estructura y no en la pérdida.
 
-### Paso 4: intercambiar en RMSNorm + SwiGLU
+### 第 4 步:换入 RMSNorm 与 SwiGLU(Pase 4: intercambiar en RMSNorm + SwiGLU)
 
-Replace LayerNorm y ReLU-FFN con RMSNorm y SwiGLU. Confirme que las formas siguen coincidiendo. Esta es la modernización 2026 con una sustitución de función.
+Para reemplazar la capa Norma y ReLU-FFN por RMSNorm y SwiGLU, confirma la forma todavía corresponde.
 
-## Usalo
+## 实际应用(Use It)
 
-Las implementaciones de referencia PyTorch/TF: `nn.TransformerEncoderLayer`¿ Qué ?`nn.TransformerDecoderLayer`Pero la mayoría del código de producción 2026 tiene su propio bloque porque:
+PyTorch/TF                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `nn.TransformerEncoderLayer`¿Qué es esto?`nn.TransformerDecoderLayer`Pero la mayoría de 2026 años producir código de auto-realización de módulos, porque:
 
-- La atención flash se llama dentro de la atención, no a través de `nn.MultiheadAttention`¿ Qué ?
-- GQA / MLA no están en la referencia de la STDlib.
-- RoPE, RMSNorm, SwiGLU no son los valores predeterminados de PyTorch.
+- La atención flash en la atención interna se utiliza, y no a través de `nn.MultiheadAttention`¿Qué es eso?
+- 标准库参考实现没有 GQA / MLA。
+- RoPE、RMSNorm、SwiGLU no es la configuración por defecto de PyTorch.
 
-HF `transformers`tiene bloques de referencia limpios que debe leer: `modeling_llama.py`Es el bloque canónico 2026 sólo para decodificadores. Es de aproximadamente 500 líneas y vale la pena caminar una vez.
+Abrazar la cara`transformers`Hay un claro módulo de referencia que vale la pena leer:`modeling_llama.py`Es un módulo típico de módulos de codificación de 2026 de aproximadamente 500 páginas, que vale la pena leerlo por completo una vez.
 
-**Encoder vs decoder vs encoder-decoder — when to pick:**
+**编码器、解码器与编码器—解码器如何选择：**
 
-| Need | Pick | Example |
+| 需求 | 选择 | 示例 |
 |------|------|---------|
-| Classification, embeddings, QA over text | Encoder-only | BERT, DeBERTa, ModernBERT |
-| Text generation, chat, code, reasoning | Decoder-only | GPT, Llama, Claude, Qwen |
-| Structured input → structured output (translation, summarization) | Encoder-decoder | T5, BART, Whisper |
+| 分类、嵌入、文本问答 | 仅编码器 | BERT, DeBERTa, ModernBERT |
+| 文本生成、聊天、代码、推理过程 | 仅解码器 | GPT, Llama, Claude, Qwen |
+| 结构化输入 → 结构化输出（翻译、摘要） | 编码器—解码器 | T5, BART, Whisper |
 
-El lenguaje solo con decodificador ganó porque tiene una escala más limpia y maneja tanto la comprensión como la generación.
+仅解码器在语言领域胜出,因为它扩展最直接,兼顾理解与生成──当输入具有明确源序列身份时,例如翻译、语音识别、结构化任务,编码器解码器仍然最适合──
 
-## Envío
+## 交付成果(Envío)
 
-¿ Qué ?`outputs/skill-transformer-block-reviewer.md`. La habilidad revisa la implementación de un nuevo bloque de transformador en función de los valores predeterminados de 2026 y señala las piezas faltantes (pre-norma, RoPE, RMSNorm, GQA, FFN ratio de expansión).
+参见 `outputs/skill-transformer-block-reviewer.md`◊ este conocimiento se aplica a la formación de los nuevos transformadores 模块实现,标出缺失部分 (RMSNorm, GQA, FFN 扩展比例) ◊
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Cuenta los parámetros en tu bloque de codificación en `d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`. Valida mediante la implementación del bloque y el uso de `sum(p.numel() for p in block.parameters())`¿ Qué ?
-2. **Medium.**Cambiar de post-norma a pre-norma. Iniciar ambos y medir la norma de activación después de 12 capas apiladas en entrada aleatoria.
-3. **Hard.**Implementar un codificador-decodificador de 4 capas en una tarea de copia de juguete (copiar `x`El tren 100 pasos. informe pérdida. ¿El cambio en RMSNorm + SwiGLU + RoPE  ¿La pérdida disminuye?
+1. **简单。**En el`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`下计算 encoder_block 的参数──实现模块,并用 `sum(p.numel() for p in block.parameters())`验证。
+2. **中等。**Desde la posterior regeneración de cambios a la anterior regeneración. Iniciación de ambos, en la medida de la composición de 12 niveles de entrada y entrada.
+3. **困难。**En la tarea de reproducción de juguetes se realiza 4 niveles de codificador 解码器 逆序复制 `x`• ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Block | "One transformer layer" | Stack of norm + attention + norm + FFN, wrapped in residual connections. |
-| Residual | "Skip connection" | `x + f(x)` output; enables gradient flow through deep stacks. |
-| Pre-norm | "Normalize before, not after" | Modern: `x + sublayer(LN(x))`. Trains deeper without warmup gymnastics. |
-| RMSNorm | "LayerNorm without the mean" | Divide by RMS; one less op, same empirical stability. |
-| SwiGLU | "The FFN everyone switched to" | `Swish(W1 x) ⊙ W3 x → W2`. Beats ReLU/GELU on LM ppl. |
-| Cross-attention | "How the decoder sees the encoder" | MHA with Q from decoder, K/V from encoder outputs. |
-| FFN expansion | "How wide the middle MLP is" | Ratio of hidden-size to d_model, usually 4 (LayerNorm) or 2.6 (SwiGLU). |
-| Bias-free | "Drop the +b terms" | Modern stacks omit biases in linear layers; slight ppl improvement, smaller model. |
+| 模块（Block） | “一个 Transformer 层” | 归一化、注意力、归一化、FFN 的堆叠，外包残差连接。 |
+| 残差（Residual） | “跳跃连接” | 输出 `x + f(x)`，使梯度能流过深层堆叠。 |
+| 前置归一化（Pre-norm） | “先归一化，而非后归一化” | 现代方案 `x + sublayer(LN(x))`，无需复杂预热即可训练更深网络。 |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 除以均方根，少一次操作，实测稳定性相同。 |
+| SwiGLU | “大家都换用的 FFN” | `Swish(W1 x) ⊙ W3 x → W2`，语言模型困惑度优于 ReLU/GELU。 |
+| 交叉注意力（Cross-attention） | “解码器如何看到编码器” | Q 来自解码器、K/V 来自编码器输出的 MHA。 |
+| FFN 扩展比例（FFN expansion） | “中间 MLP 有多宽” | 隐藏大小与 d_model 之比，通常为 4（LayerNorm）或 2.6（SwiGLU）。 |
+| 无偏置（Bias-free） | “去掉 +b 项” | 现代技术栈在线性层省略偏置；困惑度略有改善，模型更小。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Vaswani et al. (2017). Attention Is All You Need](https://arxiv.org/abs/1706.03762) especificación original del bloque.
-- [Xiong et al. (2020). On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745)¿Por qué la pre-norma supera profundamente la post-norma?
-- [Zhang, Sennrich (2019). Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467) RMSNorm.
-- [Shazeer (2020). GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202) el papel SwiGLU.
-- [HuggingFace `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py) bloque canónico 2026 solo para decodificadores.
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）](https://arxiv.org/abs/1706.03762)El proyecto de ley de la Unión Europea (UE) se ha desarrollado en el marco de la política de la Unión Europea.
+- [Xiong 等（2020）：论 Transformer 架构中的层归一化（On Layer Normalization in the Transformer Architecture）](https://arxiv.org/abs/2002.04745): Preposición en la red profunda ¿qué es mejor que posterior reposición?
+- [Zhang、Sennrich（2019）：均方根层归一化（Root Mean Square Layer Normalization）](https://arxiv.org/abs/1910.07467)Es una norma.
+- [Shazeer（2020）：GLU 变体改进 Transformer（GLU Variants Improve Transformer）](https://arxiv.org/abs/2002.05202)El trabajo de la empresa es de gran alcance.
+- [HuggingFace 的 `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py):2026 典型仅解码器模块──

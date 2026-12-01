@@ -1,33 +1,33 @@
-# Variancias de atención  Ventana deslizante, Sparse, Diferencial
+# Nota: Variaciones de atención (Variaciones de atención)
 
-> La atención completa es un círculo. Cada token ve cada token, y la memoria paga el precio. Cuatro variantes doblan la forma del círculo y recuperan la mitad del costo.
+> 完整注意力像一圆, cada palabra ve todas las palabras,内存为此付费;;
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)
-**Time:** ~60 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 12（KV 缓存 / Flash Attention）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(El problema)
 
-Costos de atención plena `O(N²)`memoria y `O(N²)`Para un Llama 3 70B de 128K de contexto que es 16 mil millones de entradas de atención por capa, veces 80 capas.`O(N²)`memoria de activación pero no cambia el costo aritmético  cada token todavía atende a cada otro token.
+ plena atención en relación con el coste de memoria de la longitud de la secuencia $O(N^2)$, calcular el coste por$O(N^2)$◊128K 上下文的Llama 3 70B Cada capa tiene 160 mil millones de notas de atención, vuelve a multiplicarse por 80 ❖Flash Attention(第 12 课)$O(N^2)$激活内存, pero no cambia el costo de cálculo, cada palabra sigue preocupada por todas las demás palabras.
 
-Tres clases de variantes cambian la topología de la matriz de atención misma:
+Tres tipos de variables que alteran la matriz de atención en sí misma:
 
-1. **Sliding window attention (SWA).**Cada token se encuentra en una ventana fija de vecinos, no en el prefijo completo.`O(N · W)`donde`W`Gemma 2/3, las primeras capas del Mistral 7B, Phi-3-Long.
-2. **Sparse / block attention.**Sólo pares seleccionados `(i, j)`Los demás se ven obligados a cero peso. Longformer, BigBird, OpenAI transformador escaso.
-3. **Differential attention.**Computa dos mapas de atención con proyecciones Q/K separadas, restar uno del otro. Mata el "sink de atención" que desangraza el peso en los primeros tokens.
+1. **滑动窗口注意力（Sliding Window Attention，SWA）。**Cada palabra se centra únicamente en el dominio de vecinos fijos, y no en el conjunto de los primeros.$O(N \cdot W)$, entre ellos $W$Es una ventana. Se usa para Gemma 2/3 Mistral 7B
+2. **稀疏/分块注意力（Sparse / block attention）。**Sólo para elegir.`(i, j)`Para el juego, el resto de fuerza es un peso de 0:
+3. **差分注意力（Differential attention）。**Usar Q/K 投影计算两张注意力图,再相减―― eliminar el peso de la fusión de los primeros pocos términos de la palabra 注意力汇聚点──Microsoft's DIFF Transformer2024)──
 
-Los modelos fronterizos de 2026 a menudo los mezclan: la mayoría de las capas son SWA-1024, cada quinto es atención completa global, y un puñado de cabezas diferenciales que limpian la recuperación.
+Estos métodos pueden coexistir. En el modelo de 2026 años de vanguardia, el uso común es: mayoría de niveles SWA-1024, cada cinco niveles es el enfoque completo de la totalidad, minoría de diferencias en el proceso de limpieza.
 
-## El concepto
+## 概念(El concepto)
 
-### Atención a las ventanas deslizantes (SWA)
+### 滑动窗口注意力(Attención a las ventanas deslizantes (SWA))
 
-Cada consulta en posición `i`sólo asiste a posiciones en `[i - W, i]`(SWA causal) o `[i - W/2, i + W/2]`Los tokens fuera de la ventana se ponen.`-inf`en la matriz de puntaje.
+ posición $i$Las consultas sólo se centran en$[i - W, i]$(因果 SWA) o $[i - W/2, i + W/2]$(双向) ∼ ventana fuera de la palabra$-\infty$¿Qué es eso?
 
 ```
-full causal:           sliding window (W=4):
-positions 0-7          positions 0-7, W=4
+完整因果：             滑动窗口（W=4）：
+位置 0-7               位置 0-7，W=4
     0 1 2 3 4 5 6 7        0 1 2 3 4 5 6 7
 0 | x                0 |  x
 1 | x x              1 |  x x
@@ -39,67 +39,69 @@ positions 0-7          positions 0-7, W=4
 7 | x x x x x x x x  7 |          x x x x
 ```
 
-Para`N = 8192`y `W = 1024`, la matriz de puntaje tiene 1024 × 8192 filas no cero en la expectativa  una reducción de 8 ×.
+Cuando$N = 8192$¿Qué es esto?$W = 1024$时,分数矩阵期望有1024 × 8192 个非零行,缩减8倍──
 
-**KV cache shrinks with SWA.**Sólo el último .`W`Los tokens de K y V deben mantenerse por capa. Para una configuración Gemma-3-ish (1024 ventanas, contexto 128K), la caché KV cae 128x.
+**SWA 缩小 KV 缓存。**Cada nivel sólo tiene que mantenerse en el último.$W$个词元的 K、V──对于类 Gemma-3 配置(1024 窗口、128K 上下文),KV 缓存缩小 128 倍──
 
-**Quality cost.**Los transformadores solo SWA luchan con la recuperación a largo alcance. La solución: intercalar capas SWA con capas de atención completa. Gemma 3 utiliza 5:1 SWA:global. Mistral 7B utilizó una pila de SWA causal donde la información "fluye hacia adelante" a través de ventanas superpuestas  cada capa extiende el campo receptivo efectivo por `W`, y después `L`las capas que el modelo puede asistir `L × W`los tokens de vuelta.
+**质量代价。**纯SWA Transformer 难以处理长距离检索――解决办法是交错 SWA与完整注意力层――Gemma 3 用 5:1 的 SWA:全局比例――Mistral 7B 使用因果 SWA 堆叠,信息经重叠窗向前流动: cada capa será eficazmente sensible野扩展$W$, pasando por`L`层后可关注之前 `L × W`¿Qué es eso?
 
-### Atención de escasez / bloqueo
+### 稀疏/分块注意力(Sparse / Bloqueo de atención)
 
-Escoge una .`N × N`El patrón de esparcia anticipado.
+预先选择   en el que se encuentra el`N × N`稀疏模式──三种典型形态:
 
-- **Local + strided (OpenAI sparse transformer).**Atender a la última .`W`fichas más cada `stride`-Todo el tiempo, capturando tanto a largo alcance como local.`O(N · sqrt(N))`¿Qué es eso?
-- **Longformer / BigBird.**Ventana local + un pequeño conjunto de tokens globales (por ejemplo `[CLS]`En el contexto empírico, el contexto 2x es de calidad igualitaria.
-- **Native Sparse Attention (DeepSeek, 2025).**Aprenda qué bloques de `(Q, K)`El bloqueo de cero en el núcleo es compatible con FlashAttention.
+- **局部与跨步（OpenAI 稀疏 Transformer）。**关注最后 $W$个词元, re关注更早部分每隔 `stride`个的词元,以 $O(N \cdot \sqrt{N})$计算同时捕捉局部与长距离关系──
+- **Longformer / BigBird。**局部窗口、小组全局词元(如 `[CLS]`, se puede ver en la siguiente página con 2 veces más con la misma calidad.
+- **原生稀疏注意力（Native Sparse Attention，DeepSeek，2025）。**El aprendizaje`(Q, K)`¿Qué bloques importantes, en el nivel nuclear saltaron por encima de los bloques, que se pueden hacer con FlashAttention?
 
-La matemática es simple (mascarar la matriz de puntaje); la victoria proviene de no cargar nunca las entradas cero en SRAM. FlashAttention-3 y la API 2026 FlexAttention hacen patrones de puntaje personalizados en PyTorch.
+稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意 稀疏注意力 稀疏注意 稀疏注意 稀疏注意 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀
 
-### El objetivo de la evaluación es garantizar la eficacia de la evaluación de los resultados de la evaluación.
+### 差分注意力(Attención diferencial (Transformador DIFF, 2024))
 
-La atención regular tiene un problema de "senqueo de atención": softmax obliga a cada fila a sumar a 1, por lo que los tokens que no quieren atender a nada en particular se desprenden del peso en el primer token (o los primeros pocos).
+Normal atención tiene  atención汇聚点(Attention Sink) problema:softmax 强制每行和为1, no quiere especialmente centrarse en cualquier palabra de contenido va a poner el peso sobre la primera o las primeras palabras, tomar este debe distribuirse a la capacidad del contenido real。
 
-La atención diferencial corrige esto mediante la computación **two**mapas de atención y restantes:
+差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分注意力 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差分 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 差 **两张**Nota: ¿Cómo se puede resolver esto?
 
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d}) \\
+\text{DiffAttn} &= (A_1 - \lambda \cdot A_2) V
+\end{aligned}
 ```
-A1 = softmax(Q1 K1^T / √d)
-A2 = softmax(Q2 K2^T / √d)
-DiffAttn = (A1 - λ · A2) V
-```
 
-donde`λ`Es un escalar aprendido (típicamente 0.50.8). A1 captura los pesos reales del contenido; A2 capta el fregadero.
+Entre ellos $\lambda$Es posible aprender la cantidad de datos, normalmente 0.50.8──A1  capturar el peso del contenido real,A2  capturar el punto de concentración,A2  eliminar el punto de concentración, dará el peso a los elementos relacionados.
 
-Resultados reportados (Microsoft 2024): 510% menos perplejidad, contexto efectivo 1,52× más largo en la misma longitud entrenada, recuperación de aguja en haystack más nítida.
+Microsoft 2024 Report: la confusión disminuye 510%, la misma duración de entrenamiento bajo válida sobre la siguiente duración 1.52 veces, el análisis de la aguja de pesca más preciso.
 
-### Comparación de variantes
+### 变体比较(Variante Comparación)
 
-| Variant | Compute | KV cache | Quality vs full | Production use |
+| 变体 | 计算量 | KV 缓存 | 相较完整注意力的质量 | 生产用途 |
 |---------|---------|----------|-----------------|----------------|
-| Full attention | O(N²) | O(N) per layer | baseline | every model's default layer |
-| SWA (window 1024) | O(N·W) | O(W) per layer | -0.1 ppl, good with global layers | Gemma 2/3, Phi-3-Long |
-| Local + strided sparse | O(N·√N) | mixed | similar to SWA | OpenAI sparse transformer, Longformer |
-| BigBird (local + global + random) | O(N) approx | mixed | matches full at 2× context | early long-context BERT |
-| Native Sparse (DeepSeek-V3.2) | O(N · active fraction) | O(N) | within 0.05 ppl | DeepSeek-V3.2, 2025 |
-| Differential | O(2·N²) | O(2N) | -5 to -10% ppl | DIFF Transformer, early 2026 models |
+| 完整注意力 | $O(N^2)$ | 每层 $O(N)$ | 基线 | 各模型默认层 |
+| SWA（窗口 1024） | $O(N \cdot W)$ | 每层 $O(W)$ | 困惑度 -0.1，配合全局层效果好 | Gemma 2/3, Phi-3-Long |
+| 局部与跨步稀疏 | $O(N \cdot \sqrt{N})$ | 混合 | 类似 SWA | OpenAI 稀疏 Transformer、Longformer |
+| BigBird（局部、全局、随机） | 近似 $O(N)$ | 混合 | 2× 上下文时匹敌完整注意力 | 早期长上下文 BERT |
+| 原生稀疏（DeepSeek-V3.2） | $O(N \cdot \text{active fraction})$ | $O(N)$ | 困惑度差距在 0.05 以内 | DeepSeek-V3.2，2025 |
+| 差分 | $O(2 \cdot N^2)$ | $O(2N)$ | 困惑度 -5% 至 -10% | DIFF Transformer、2026 年早期模型 |
 
 ```figure
 gqa-kv-sharing
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-¿ Qué ?`code/main.py`Implementamos un comparador de máscaras causales que muestra la atención completa, SWA, local+strided y diferencial lado a lado en una secuencia de juguetes.
+参见 `code/main.py`O su versión Rust 移植 `code/main.rs`△运行 Rust 版本:`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson` Realizar un comparador de ocultación de factores, mostrando la integralidad, la SWA, la localización y el paso a paso, la diferenciación de la atención en la secuencia de los juguetes.
 
-### Paso 1: máscara causal completa (línea de base)
+### 第 1 步:完整因果掩码基线(Pase 1: máscara causal completa (línea de base))
 
 ```python
 def causal_mask(n):
     return [[0.0 if j <= i else float("-inf") for j in range(n)] for i in range(n)]
 ```
 
-Línea de base de la lección 07. Triangular inferior; peso cero por encima de la diagonal.
+Sección 07 课基线,下三角,对角线上权重为零──
 
-### Paso 2: máscara causal de ventana deslizante
+### Paso 2: máscara causal de la ventana deslizante)
 
 ```python
 def swa_mask(n, window):
@@ -111,9 +113,9 @@ def swa_mask(n, window):
     return M
 ```
 
-Un parámetro  `window`- Para .`window >= n`, se recupera la atención causal completa.`window = 1`, cada token se atende sólo a sí mismo.
+Sólo un parámetro.`window`¿Qué es eso?`window >= n`时恢复完整因果注意力;`window = 1`时每词元只关注自己──
 
-### Paso 3: local + máscara escasa de paso
+### Paso 3: local + paso de máscara escasa)
 
 ```python
 def strided_mask(n, window, stride):
@@ -127,9 +129,9 @@ def strided_mask(n, window, stride):
     return M
 ```
 
-La ventana local es densa más cada uno .`stride`El campo receptor crece en etapas de registro con capas adicionales.
+Franca seccional, más hacia adelante hasta que la secuencia se inicia cada separada `stride`La cantidad de niveles aumenta, y la sensación aumenta en función de los pasos.
 
-### Paso 4: Atención diferenciada
+### Se trata de un proceso de control de la información.
 
 ```python
 def diff_attention(Q1, K1, Q2, K2, V, lam):
@@ -138,15 +140,15 @@ def diff_attention(Q1, K1, Q2, K2, V, lam):
     return (A1 - lam * A2) @ V
 ```
 
-En el código comparamos el mapa de calor de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la concentración de la cubo en el descienda de la cubo.
+双注意力计算, según el coeficiente mixto que se puede aprender en fase de reducción.
 
-### Paso 5: Tamaños de caché de KV
+### 第 5 步:KV 缓存大小(Pase 5: Tamaños de caché de KV)
 
-Imprima el tamaño de la caché por capa en `N = 131072`Las variantes SWA y raras caen en 10 100 ×. Dobles diferenciales.
+En el$N = 131072$时印各变体每层缓存――SWA y稀疏变体减少10100倍,差分则翻倍――要清楚自己支付的内存成本――
 
-## Usalo
+## 实际应用(Use It)
 
-Modelos de producción para 2026:
+Modelo de producción de 2026:
 
 ```python
 from transformers import AutoModelForCausalLM
@@ -155,7 +157,7 @@ model = AutoModelForCausalLM.from_pretrained("google/gemma-3-27b-it")
 # print(model.config.sliding_window, model.config.layer_types)
 ```
 
-FlexAttention en PyTorch 2.5+ acepta una función de máscara:
+PyTorch 2.5+ de FlexAttention 接收掩码 función:
 
 ```python
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
@@ -167,46 +169,46 @@ mask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)
 out = flex_attention(q, k, v, block_mask=mask)
 ```
 
-Esto se compiló a un núcleo Triton personalizado. dentro del 10% de la velocidad de FlashAttention-3 para patrones comunes, y la función de máscara es una llamada Python.
+Se compone para auto-definición Triton 内核──常见模式速度距离 FlashAttention-3 不超过 10%,掩码函数则是Python可调用对象──
 
-**When to pick each:**
+**各方案的选择时机：**
 
-- **Pure full attention** cada capa hasta ~ 16K contexto, o cuando la calidad de recuperación es primordial.
-- **SWA + global mix** contexto largo (> 32K), formación y inferencia limitada a la memoria.
-- **Sparse block attention** kernel personalizado, patrón personalizado. Reservado para cargas de trabajo especializadas (recuperación, audio).
-- **Differential attention** cualquier carga de trabajo en la que la contaminación por sumido de atención sea perjudicial (RAG de largo contexto, aguja en el manto de heno).
+- **纯完整注意力：**En el caso de los niveles de la calidad de la investigación, el nivel de calidad es muy importante.
+- **SWA 与全局混合：**长上下文(>32K), entrenamiento y recomendación de la limitación de memoria.
+- **稀疏分块注意力：**Autodeterminado, de modo autodeterminado, para la búsqueda, de audio, etc.
+- **差分注意力：**Atención: la contaminación provocada por la carga de daños, por ejemplo,
 
-## Envío
+## 交付成果(Envío)
 
-¿ Qué ?`outputs/skill-attention-variant-picker.md`. La habilidad selecciona una topología de atención para un nuevo modelo dada la longitud del contexto objetivo, las demandas de recuperación y el perfil de computación de formación/inferencia.
+参见 `outputs/skill-attention-variant-picker.md` Esta habilidad se basa en la longitud del objetivo, la demanda y la formación, para seleccionar un nuevo modelo.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Verifique el SWA en`window=4`cero todo fuera de los últimos 4 tokens por fila.`window=n`reproducen la atención causal completa de forma bit-identica.
-2. **Medium.**Implementar la SWA causal con `window=1024`¿Cuánto disminuye la pérdida de val vs. plena atención? ¿Cuánto disminuye la memoria máxima?
-3. **Hard.**Implemente una mezcla de capas de 5:1 de estilo Gemma-3 (5 SWA, 1 global) en el modelo de piedra angular. Compara la calidad de pérdida, memoria y generación con las líneas de base de SWA pura y global pura en parámetros iguales.
-4. **Hard.**Implementar la atención diferencial con un aprendiz `λ`En el caso de los equipos de detección de datos, el equipo de detección de datos de detección de datos de datos de detección de datos de datos de detección de datos de datos de detección de datos de datos de detección de datos de datos de detección de datos de detección de datos de detección de datos de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de detección de datos de datos de detección de datos de datos de datos de detección de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de cuyo de cuyo de cuyo de cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cu
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Prueba`window=4`El SWA pondrá todos los 4 últimos términos en el valor de la letra.`window=n`La atención a cada factor es igual a la de la causa completa.
+2. **中等。**En la 7a clase se realiza en base a la práctica integral`window=1024`¿Cuánto tiempo de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de tiempo de trabajo, de trabajo, de tiempo de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, de trabajo, etc.
+3. **困难。**En el modelo de práctica integral se realiza Gemma-3 式 5:1 层混合, es decir, 5 niveles SWA、1 层全局── bajo el mismo parámetro, con la base de SWA pura y pura y completa en comparación con pérdida、memoria y calidad de generación──
+4. **困难。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\lambda$En el proceso de búsqueda de datos, se puede medir la precisión de búsqueda en la base de datos de datos.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Sliding window attention (SWA) | "Local attention" | Each query attends to its last `W` tokens; KV cache shrinks to `O(W)`. |
-| Effective receptive field | "How far back the model sees" | In an `L`-layer SWA stack with window `W`, up to `L × W` tokens. |
-| Longformer / BigBird | "Local + global + random" | Sparse patterns with a few always-attending global tokens; early long-context approach. |
-| Native Sparse Attention | "DeepSeek's kernel trick" | Learn block-level sparsity; skip zero blocks at the kernel level while keeping quality. |
-| Differential attention | "Two maps, one subtracts" | DIFF Transformer: subtract a learned `λ` times a second attention map from the first to cancel attention sinks. |
-| Attention sink | "Weight bleeds to token 0" | Softmax normalization forces rows to sum to 1; uninformative queries dump weight on position 0. |
-| FlexAttention | "Mask-as-Python" | PyTorch 2.5+ API that compiles arbitrary mask functions into FlashAttention-shape kernels. |
-| Layer type mix | "5:1 SWA-to-global" | Interleave sparse and full attention layers in a stack to keep quality at lower memory. |
+| 滑动窗口注意力（SWA） | “局部注意力” | 每查询关注最近 $W$ 个词元，KV 缓存缩为 $O(W)$。 |
+| 有效感受野（Effective receptive field） | “模型能回看多远” | 窗口 $W$、$L$ 层的 SWA 堆叠最多覆盖 $L \times W$ 个词元。 |
+| Longformer / BigBird | “局部、全局、随机” | 带少量始终参与注意力的全局词元的稀疏模式，是早期长上下文方案。 |
+| 原生稀疏注意力（Native Sparse Attention） | “DeepSeek 的内核技巧” | 学习块级稀疏性，在内核层跳过零块并保持质量。 |
+| 差分注意力（Differential attention） | “两张图，一张用来相减” | DIFF Transformer 从第一张图减去可学习 $\lambda$ 乘第二张图，消除注意力汇聚点。 |
+| 注意力汇聚点（Attention sink） | “权重流到词元 0” | Softmax 归一化强制行和为 1，无信息查询将权重倒向位置 0。 |
+| FlexAttention | “用 Python 写掩码” | PyTorch 2.5+ API，将任意掩码函数编译为 FlashAttention 式内核。 |
+| 层类型混合（Layer type mix） | “SWA 与全局 5:1” | 堆叠中交错稀疏与完整注意力，以更低内存保持质量。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Beltagy, Peters, Cohan (2020). Longformer: The Long-Document Transformer](https://arxiv.org/abs/2004.05150) el papel de fichaje global + ventana de deslizamiento canónica.
-- [Zaheer et al. (2020). Big Bird: Transformers for Longer Sequences](https://arxiv.org/abs/2007.14062) local + global + aleatorio.
-- [Child et al. (2019). Generating Long Sequences with Sparse Transformers](https://arxiv.org/abs/1904.10509) El patrón local+pasado de OpenAI.
-- [Gemma Team (2024). Gemma 2: Improving Open Language Models at a Practical Size](https://arxiv.org/abs/2408.00118) la mezcla global de la SWA 1:1.
-- [Gemma Team (2025). Gemma 3 technical report](https://arxiv.org/abs/2503.19786) la combinación 5:1 con ventana=1024 que ahora es el libro de texto predeterminado.
-- [Ye et al. (2024). Differential Transformer](https://arxiv.org/abs/2410.05258) papel transformador DIFF.
-- [Yuan et al. (2025). Native Sparse Attention](https://arxiv.org/abs/2502.11089) La atención de la disparidad aprendida de DeepSeek-V3.2.
-- [PyTorch — FlexAttention blog and docs](https://pytorch.org/blog/flexattention/) Referencia de API para el patrón de máscara como llamada en Use It.
+- [Beltagy、Peters、Cohan（2020）：Longformer：长文档 Transformer（Longformer: The Long-Document Transformer）](https://arxiv.org/abs/2004.05150)El tema es el siguiente:
+- [Zaheer 等（2020）：Big Bird：面向更长序列的 Transformer（Big Bird: Transformers for Longer Sequences）](https://arxiv.org/abs/2007.14062)La situación es muy diferente.
+- [Child 等（2019）：用稀疏 Transformer 生成长序列（Generating Long Sequences with Sparse Transformers）](https://arxiv.org/abs/1904.10509)La situación de OpenAI se relaciona con el patrón de transición.
+- [Gemma Team（2024）：Gemma 2：在实用规模改进开放语言模型（Gemma 2: Improving Open Language Models at a Practical Size）](https://arxiv.org/abs/2408.00118)¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
+- [Gemma Team（2025）：Gemma 3 技术报告（Gemma 3 technical report）](https://arxiv.org/abs/2503.19786)El programa de educación de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la escuela de la
+- [Ye 等（2024）：差分 Transformer（Differential Transformer）](https://arxiv.org/abs/2410.05258)El transformer de la DIFF
+- [Yuan 等（2025）：原生稀疏注意力（Native Sparse Attention）](https://arxiv.org/abs/2502.11089)La investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados Unidos de los Estados Unidos de la ciencia de los Estados Unidos de la ciencia de los Estados Unidos de la ciencia de los Estados Unidos de la ciencia de los Estados Unidos de la ciencia de los Estados Unidos de los Estados Unidos de América es la ciencia de los Estados Unidos de América es la ciencia de América.
+- [PyTorch：FlexAttention 博客与文档](https://pytorch.org/blog/flexattention/)En la práctica, se puede utilizar la API de un modelo de ocultamiento.

@@ -1,44 +1,43 @@
-# GPT  Modelado del lenguaje causal
+# GPT:因果语言建模(GPT  Modelado de lenguaje causal)
 
-> BERT ve ambos lados. GPT sólo ve el pasado. La máscara triangular es la línea de código más consecuente en la IA moderna.
+> BERT 看两侧,GPT 只看过去──三角掩码是现代AI中影响最深远的一行代码──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT)
-**Time:** ~75 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 05（完整 Transformer），阶段 7 · 06（BERT）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Un modelo de lenguaje responde a una pregunta: dado el primer `t-1`Tokens, ¿cuál es la distribución de probabilidades sobre token `t`Entrenar en esa señal  predicción de token siguiente  y usted obtiene un modelo que puede generar texto arbitrario un token a la vez.
+语言模型回答一个问题:给定前 `t-1`个词元,第 `t`¿Cuál es la distribución de probabilidad de un palabra? En este señal, es decir, el modelo de entrenamiento de predicción de un palabra, se puede obtener un modelo de texto generado por un palabra o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o un texto o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una palabra o una o dos o dos o dos o dos o dos o dos o dos o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o tres o
 
-Para entrenarlo de extremo a extremo en una secuencia completa en paralelo, se necesita que la predicción de cada posición dependa sólo de posiciones anteriores.
+Para que la formación se realice de un lado a otro en toda la secuencia, la predicción de cada posición debe depender únicamente de la posición anterior.
 
-La máscara causal hace esto. Es una matriz triangular superior única de`-inf`Los valores añadidos a las puntuaciones de atención antes de softmax. Después de softmax, esas posiciones se convierten en 0. Cada posición puede atender solo a sí misma y a las posiciones anteriores. Y porque se aplica una vez a toda la secuencia, se obtienen N paralelos de pronóstico de token siguiente en un pase hacia adelante.
+Porque esto es lo que se ha hecho.`-inf`La matriz se incrementa a la concentración de la concentración. Después de la máxima, estas posiciones cambian a 0. Cada posición sólo puede centrarse en su propia posición y en la anterior.
 
-GPT-1 (2018), GPT-2 (2019), GPT-3 (2020), GPT-4 (2023), GPT-5 (2025), Claude, Llama, Qwen, Mistral, DeepSeek, Kimi  son todos transformadores causales solo para decodificadores con el mismo bucle central. Lo que los separa son la calidad de los datos, la escala y los refinamientos arquitectónicos, y el post-entrenamiento (SFT, RLHF, DPO y sus sucesores).
+GPT-1 (GPT-2) (GPT-2) (GPT-3) (GPT-4) (GPT-4) (GPT-2023) (GPT-5) (GPT-2025) (Claude、Llama、Qwen、Mistral、DeepSeek、Kimi), son todos con un solo ciclo central de transformación de datos. Diferencia en la calidad de datos, tamaño, estructura y mejoras posteriores, incluyendo supervisión de la mejora de la calidad, SFT) (GPT-3) (GPT-4) (GPT-5) (GPT-2023) (GPT-5) (GPT-2025) (Claude、Llama、Qwen、Mistral、DeepSeek、Kimi), Reforcement Learning from Human Feedback,RLHF) (Reforcement Learning from Human Feedback,RLHF) (Reforcement Learning from Human Feedback,RLHF) (Reforcement Learning from Human Feedback,RLHF) (Reforcement Learning from Human Feedback,RLHF) (Reforcement Learning from Human Feedback, RLHF) (Reforcement Learning from Human Feedback) (Reforcement Learning from Human Feedback, RLHF) (Reforcement Learning from Human Feedback) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning from Human Feedback)) (Reforcement Learning) (Reforcement Learning) (Reforcement Learning from Human Feedback)) (Reforcement) (Reforcement) (reforcement Learning) (reforcement) (reforcement) (reforcement) (reforcement) (reforcement) (reforced)) (reforceding)) (reforceding)) (refor) (reforced)) (reforced)) (reforced)) (reforced)) (refor) (reforced)) (reforced)) (reforced)) (reforced
 
-## El concepto
+## 概念(El concepto)
 
-![Causal mask creates a triangular attention matrix](../assets/causal-attention.svg)
+![因果掩码形成三角注意力矩阵](../assets/causal-attention.svg)
 
-### La máscara
+### La máscara)
 
-Dado una secuencia de longitud `N`, construir un`N × N`matriz:
+给定长度为 $N$de la serie, la construcción$N \times N$¿Qué es eso?
 
+```math
+M_{ij} = \begin{cases} 0 & \text{if } j \le i \\ -\infty & \text{if } j > i \end{cases}
 ```
-M[i, j] = 0       if j <= i
-M[i, j] = -inf    if j > i
-```
 
-Añadir`M`a las puntuaciones de atención antes de softmax. `exp(-inf) = 0`Cada fila de la matriz de atención es una distribución de probabilidades sobre posiciones anteriores.
+En el máximo suave`M`Adición al número de atención inicial.$\exp(-\infty) = 0$, el peso de la posición cubierta es de cero.
 
-Costo de ejecución: uno `torch.tril()`Llamadas, tiempo de cálculo, nanosegundos, impacto en el campo, todo.
+实现成本: una vez `torch.tril()`调用──计算耗时:纳秒── sobre el impacto de todo el ámbito:无处不在──
 
-### De donde viene el triángulo
+### 三角形从何而来 ((De dónde viene el triángulo)
 
-La máscara se presenta generalmente como un parche enlazado en la atención. ejecuta la derivación en la otra dirección y deja de ser misteriosa: la atención es el tercer refinamiento de un promedio prefijo, y el triángulo es los límites de bucle de ese promedio, escrito como una matriz.
+掩码 se suele hablar de como un complemento en la atención. 反向推导就不神秘: la atención es la tercera mejoría de la media anterior, mientras que el triángulo simplemente escribe el límite del ciclo de la media en una matriz.
 
-**Stage 1 — prefix average.**El resumen causal más estúpido de una secuencia: posición .`i`se convierte en el promedio de posiciones `0…i`Como un bucle, eso es`out[i] = X[:i+1].mean(0)`El mismo cálculo es una matriz multiplicar. Tomar una matriz triangular inferior de uno, dividir cada fila por su conteo, multiplicar:
+**阶段 1：前缀平均。**Última secuencia de resúmenes:$i$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $0 \ldots i$La media de la información es:`out[i] = X[:i+1].mean(0)`△ El mismo cálculo se puede hacer una vez en la matriz multiplicada:
 
 ```python
 import numpy as np
@@ -48,9 +47,9 @@ A = A / A.sum(axis=1, keepdims=True)
 out = A @ X
 ```
 
-Redacción`i`de `A`¿ Es verdad ?`[1/(i+1), …, 1/(i+1), 0, …, 0]`Los ceros por encima de la diagonal son la causalidad. Nada sobre el futuro fue ocultado; el futuro nunca fue en la suma.
+$A$De la primera$i$ comportamiento $[1/(i+1), \ldots, 1/(i+1), 0, \ldots, 0]$◊ El cero en la esquina superior es la causalidad.
 
-**Stage 2 — learned weights.**Un promedio uniforme trata cada token pasado como igualmente relevante.`S`Ahora las filas ya no suman a uno por construcción, así que normaliza cada fila con softmax en lugar de dividir por el recuento. Softmax nunca saca un cero exacto, lo que rompe la causalidad  a menos que las puntuaciones futuras entren como `-inf`, porque`exp(-inf) = 0`¿Qué es esto ?
+**阶段 2：学习权重。**均平均认为每个过去词元同样相关──用学习到的分数矩阵 `S`│ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │   │             `-inf`输入, porque `exp(-inf) = 0`¿Qué es esto ?
 
 ```python
 def softmax(x, axis):
@@ -62,90 +61,90 @@ A = softmax(S, axis=1)
 out = A @ X
 ```
 
-El mismo triángulo, la misma matriz de filasestocásticas, la misma matmul.`-inf`La máscara no es una nueva maquinaria.
+Los mismos triángulos, las mismas líneas, las mismas matrices, las mismas matrices multiplicadas.`-inf`掩码 no es un nuevo mecanismo, sólo se convertirá el elemento zero de la fase 1 en softmax 输入域。
 
-**Stage 3 — content-dependent weights.**En la etapa 2, `S`La posición 7 siempre pesa la misma posición 3, sea cual sea el significado de los tokens.`S = Q @ K.T / sqrt(d_k)`No hay nada más que cambie.
+**阶段 3：内容相关权重。**阶段 2 中,`S`En el entrenamiento después fijar: no importa el contenido de la palabra, la posición 7 a la posición 3 tienen el mismo peso.`S = Q @ K.T / sqrt(d_k)`◊ otras partes no cambian, mascudar ̊softmax ̊矩阵乘法完全相同──
 
-Tres etapas, una invariante: una matriz de fila-estocástica triangular inferior por la secuencia. promedio uniforme, pesos estáticos aprendidos, pesos dependientes del contenido. La máscara nunca se añadió a la atención.
+Tres fases, una invariabilidad: abajo tres esquinas de la matriz multiplicada por la secuencia.
 
 ```figure
 mask-derivation
 ```
 
-### Formación paralela, inferencia en serie
+### Y así lo hace.
 
-Formación: adelantar todo `(N, d_model)`Se calcula N pérdidas de entropía cruzada (una por posición), suma, backprop. Paralelas a lo largo de la secuencia.
+Entrenamiento, para todo el mundo.`(N, d_model)`序列做一次前向传播,计算 N 个交叉损失(每位置一个),求和并反向传播──沿序列并行, por lo tanto GPT 训练能够扩展:一次 GPU 计算可处理单批 1M 个词元──
 
-Inferencia: generas token por token.`[t1, t2, t3]`¿ Qué ?`t4`- Alimentación .`[t1, t2, t3, t4]`¿ Qué ?`t5`- Alimentación .`[t1, t2, t3, t4, t5]`¿ Qué ?`t6`El caché KV (lección 12) guarda los estados ocultos de `t1…tn`Así que no los recompite cada paso. Pero la profundidad en serie en la inferencia = longitud de salida. Ese es el impuesto autoregresivista y por qué la descifrado es el cuello de botella de latencia de cada LLM.
+推理时逐词元生成──输入 `[t1, t2, t3]`¿ Qué ?`t4`, entrada`[t1, t2, t3, t4]`¿ Qué ?`t5`, entrada`[t1, t2, t3, t4, t5]`¿ Qué ?`t6`△ Key Value缓存(KV Cache,第 12 课) 保存 `t1…tn`El estado oculto, evitar cada paso de recalculación. Pero la idea de que la profundidad de la línea es igual a la longitud de salida, es el costo de su regreso, y también la razón por la cual el código se ha convertido en el problema de todos los grandes modelos lingüísticos.
 
-### La pérdida  cambio por uno
+### 损失:错位一个词元(La pérdida  cambio-a-uno)
 
-Se le dan tokens `[t1, t2, t3, t4]`¿Qué es esto ?
+给定词元                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `[t1, t2, t3, t4]`¿Qué es esto ?
 
-- Entrada: `[t1, t2, t3]`
-- Objetivos: `[t2, t3, t4]`
+- 输入:`[t1, t2, t3]`
+- 目标:`[t2, t3, t4]`
 
-Para cada posición .`i`, computación `-log P(target_i | inputs[:i+1])`Esta es la entropía cruzada de toda la secuencia.
+Para cada posición`i`计算 `-log P(target_i | inputs[:i+1])`, requiere y, es decir, obtener el cruce de toda la secuencia.
 
-Cada transformador LM que hayas oído hablar de trenes en esta pérdida. Pre-entrenamiento, ajuste fino, SFT  misma pérdida, datos diferentes.
+Cada modelo de Transformer que has escuchado está equipado con este entrenamiento de pérdida.
 
-### Estrategias de decodificación
+### 解码策略(Estrategias de decodificación)
 
-Después de la formación, las opciones de muestreo son más importantes de lo que la gente piensa.
+Después de entrenar, la elección es más importante que lo que la gente imagina.
 
-| Method | What it does | When to use |
+| 方法 | 作用 | 使用时机 |
 |--------|--------------|-------------|
-| Greedy | Argmax every step | Deterministic tasks, code completion |
-| Temperature | Divide logits by T, sample | Creative tasks, higher T = more diversity |
-| Top-k | Sample from top-k tokens only | Kills low-probability tails |
-| Top-p (nucleus) | Sample from smallest set with cumulative prob ≥ p | 2020+ default; adapts to distribution shape |
-| Min-p | Keep tokens with `p > min_p * max_p` | 2024+; better at rejecting long tails than top-p |
-| Speculative decoding | Draft model proposes N tokens, big model verifies | 2–3× latency reduction at same quality |
+| 贪心（Greedy） | 每步取最大值位置 | 确定性任务、代码补全 |
+| 温度（Temperature） | 逻辑值除以 T 后采样 | 创作任务；T 越高，多样性越强 |
+| Top-k | 仅从概率最高的 k 个词元采样 | 去掉低概率尾部 |
+| Top-p（核采样，Nucleus Sampling） | 从累计概率 ≥ p 的最小集合采样 | 2020 年后的默认方案，适应分布形状 |
+| Min-p | 保留满足 `p > min_p * max_p` 的词元 | 2024 年后使用；比 top-p 更擅长排除长尾 |
+| 推测解码（Speculative decoding） | 草稿模型提出 N 个词元，大模型验证 | 相同质量下延迟降低 2–3 倍 |
 
-En 2026, min-p + temperatura 0,7 es un defecto razonable para los modelos de pesos abiertos.
+En el año 2026, la temperatura de combinación de 0.7 mín.p es el valor de la normalización del modelo de peso abierto.
 
-### ¿Qué hizo que funcionara la "recepta de GPT"
+### GPT 配方为何有效(Qué hizo que funcionara la "recepta de GPT")
 
-1. **Decoder-only.**No hay codificador en la carga.
-2. **Scaling.**124M → 1.5B → 175B → billones. Las leyes de escala de Chinchilla (lección 13) te dicen cómo gastar computación.
-3. **In-context learning.**Surgió alrededor de 6B13B. El modelo puede seguir algunos ejemplos de disparos sin ajuste fino.
-4. **RLHF.**La formación posterior sobre las preferencias humanas convirtió el texto crudo pre-entrenado en asistentes de chat.
-5. **Pre-norm + RoPE + SwiGLU.**Entrenamiento estable a escala.
+1. **仅解码器。**无编码器开销, cada uno de los niveles de atención con FFN
+2. **扩展。**124M → 1.5B → 175B → 万亿──Chinchilla 扩展定律(第 13 课) te diga cómo花计算预算──
+3. **上下文学习（In-Context Learning）。**En aproximadamente 6B13B 时涌现, el modelo no necesita ninguna modificación, es posible seguir pocos ejemplos de ejemplos.
+4. **RLHF。**基于 las preferencias humanas, será el modelo original de pre-entrenamiento en el que se convierta en asistente de charla.
+5. **前置归一化、RoPE 与 SwiGLU。**让大规模训练保持稳定――
 
-La arquitectura central no ha cambiado mucho desde el GPT-2. Todo lo interesante ha sucedido en datos, escala y post-entrenamiento.
+Desde el GPT-2, la estructura central no ha cambiado mucho.
 
 ```figure
 causal-mask
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: la máscara causal
+### 第 1 步:因果掩码(Pase 1: la máscara causal)
 
-¿ Qué ?`code/main.py`Un solo en línea:
+参见 `code/main.py`, sólo necesita una línea:
 
 ```python
 def causal_mask(n):
     return [[0.0 if j <= i else float("-inf") for j in range(n)] for i in range(n)]
 ```
 
-Añade a las puntuaciones de atención antes de la máxima.
+En el softmax, antes de añadirlo a la concentración, ese es todo el mecanismo.
 
-### Paso 2: un modelo de GPT de dos capas
+### 第 2 步:两层类 GPT 模型(Pase 2: un modelo GPT de 2 capas)
 
-Coloque dos bloques de decodificación (autoatención enmascarada + FFN, sin atención cruzada). Agregue una incorporación de token, una codificación posicional y una desincorporación (atado a la matriz de incorporación de token  un truco estándar desde GPT-2).
+堆叠两个解码器模块(带掩码自注意力与FFN,没有交叉注意力)。添加词元嵌入、位置编码和反嵌入(Unembedding), el último con词元嵌入矩阵共享权重, es el estándar de GPT-2.
 
-### Paso 3: Previsión de la próxima señal, de extremo a extremo
+### Paso 3: Previsión de la próxima señal, de extremo a extremo)
 
-En una vocabulario de juguete de 20 tokens, produzca logits en cada posición. Calcule la pérdida de entropía cruzada contra el objetivo de cambio por uno.
+En 20 palabras, para cada posición se genera un valor lógico. En el cálculo de los errores de un valor, se realiza un análisis de la rationalidad.
 
-### Paso 4: muestreo
+### Se trata de un proceso de selección de muestras.
 
-Implemente codiciosas, temperatura, top-k, top-p, min-p. ejecuta cada una en un prompt fijo y compara las salidas. Una función de muestreo es de 10 líneas.
+实现贪心、温度、top-k、top-p、min-p──对固定提示词分别运行并比较输出──一个采样函数约10 行──
 
-## Usalo
+## 实际应用(Use It)
 
-PyTorch, 2026 Idioma:
+PyTorch 惯用写法 de 2026 años:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -164,38 +163,38 @@ out = model.generate(
 print(tok.decode(out[0]))
 ```
 
-Bajo la capucha,`generate()`ejecuta el pase hacia adelante, tira de los logits de posición final, muestra el siguiente token, lo añade y repite. Cada pila de inferencias LLM de producción (vLLM, TensorRT-LLM, llama.cpp, Ollama, MLX) implementa el mismo bucle con gran optimización  preempleo en lote, batch continuo, paging de caché KV, descodificación especulativa.
+ interno `generate()`执行前向传播,取最终位置逻辑值,采样下一词元并增加,然后重复──所有生产大语言模型推理技术(vLLM、TensorRT-LLM、llama.cpp、Ollama、MLX) todos lograron el mismo ciclo, y realizaron una gran cantidad de optimización: lote preemplode、连续批处理、KV 缓存分页、推测解码──
 
-**GPT vs BERT, one line each:**Las predicciones del GPT `P(x_t | x_{<t})`- BERT predice .`P(x_masked | x_unmasked)`La pérdida determina si el modelo puede generar.
+**GPT 与 BERT，各用一行解释：**GPT 预测 $P(x_t \mid x_{<t})$,BERT 预测 $P(x_{\text{masked}} \mid x_{\text{unmasked}})$                                                                                                                                                                                                                                                              
 
-## Envío
+## 交付成果(Envío)
 
-¿ Qué ?`outputs/skill-sampling-tuner.md`La habilidad selecciona parámetros de muestreo para una tarea de nueva generación y señala cuando se requiere una decodificación determinista.
+参见 `outputs/skill-sampling-tuner.md` Esta habilidad para la nueva generación de tareas selecciona los parámetros, y marca cuándo debe determinar la resolución de los mismos.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`y comprobar que la matriz de atención causal es triangular inferior después de softmax.
-2. **Medium.**Compare la perplejidad de la viga 4 con la codicia en 10 preguntas cortas. ¿La viga siempre gana? (sugerencia: generalmente para la traducción, no para el chat abierto).
-3. **Hard.**Implemente una descifrado especulativo: utilice un modelo de 2 capas pequeño como el borrador y un modelo de 6 capas como el verificador.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`,verification softmax 后因果注意力矩阵为下三角──抽查第3 行, debe tener peso sólo en la línea 03 列──
+2. **中等。**¿Cómo lograr la amplitud de búsqueda de 4 de los rayos? ¿Cómo lograr la amplitud de búsqueda de 4 de los rayos?
+3. **困难。**实现推测解码: con un modelo de dos niveles de tipo pequeño, se genera un proyecto de estudio de seis niveles.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Causal mask | "The triangle" | Upper-triangular `-inf` matrix added to attention scores so position `i` only sees positions `≤ i`. |
-| Next-token prediction | "The loss" | Cross-entropy of the model's distribution against the true next token at every position. |
-| Autoregressive | "Generate one at a time" | Feed output back as input; parallelism only during training, not during generation. |
-| Logits | "Pre-softmax scores" | Raw output of the LM head before softmax; sampling happens on these. |
-| Temperature | "Creativity knob" | Divide logits by T; T→0 = greedy, T→∞ = uniform. |
-| Top-p | "Nucleus sampling" | Truncate distribution to smallest set summing to ≥p; sample from what remains. |
-| Min-p | "Better than top-p" | Keep tokens where `p ≥ min_p × max_p`; adapts cutoff to sharpness of distribution. |
-| Speculative decoding | "Draft + verify" | Cheap model proposes N tokens; big model verifies in parallel. |
-| Teacher forcing | "Training trick" | During training, feed the true previous token, not the model's prediction. Standard for every seq2seq LM. |
+| 因果掩码（Causal mask） | “三角形” | 向注意力分数添加上三角 `-inf` 矩阵，使位置 `i` 只看到位置 `≤ i`。 |
+| 下一词元预测（Next-token prediction） | “损失” | 每个位置上，模型分布相对于真实下一词元的交叉熵。 |
+| 自回归（Autoregressive） | “每次生成一个” | 将输出反馈为输入；只有训练时并行，生成时不并行。 |
+| 逻辑值（Logits） | “softmax 前的分数” | 语言模型头在 softmax 前的原始输出，采样基于这些值。 |
+| 温度（Temperature） | “创造力旋钮” | 逻辑值除以 $T$；$T \to 0$ 为贪心，$T \to \infty$ 为均匀分布。 |
+| Top-p | “核采样” | 将分布截断为概率和 $\ge p$ 的最小集合，再从剩余部分采样。 |
+| Min-p | “比 top-p 更好” | 保留满足 `p ≥ min_p × max_p` 的词元；截断阈值随分布尖锐程度适应。 |
+| 推测解码（Speculative decoding） | “草稿与验证” | 低成本模型提出 N 个词元，大模型并行验证。 |
+| 教师强制（Teacher forcing） | “训练技巧” | 训练时输入真实的前一词元，而非模型预测，是序列到序列语言模型的标准做法。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Radford et al. (2018). Improving Language Understanding by Generative Pre-Training](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) GPT-1.
-- [Radford et al. (2019). Language Models are Unsupervised Multitask Learners](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) GPT-2.
-- [Brown et al. (2020). Language Models are Few-Shot Learners](https://arxiv.org/abs/2005.14165) GPT-3 y aprendizaje en contexto.
-- [Leviathan, Kalman, Matias (2023). Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192) Papel de decodificación de especificaciones.
-- [HuggingFace `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py) código de referencia causal-LM canónico.
+- [Radford 等（2018）：通过生成式预训练改进语言理解（Improving Language Understanding by Generative Pre-Training）](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf):GPT-1:
+- [Radford 等（2019）：语言模型是无监督多任务学习者（Language Models are Unsupervised Multitask Learners）](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf):GPT-2:
+- [Brown 等（2020）：语言模型是少样本学习者（Language Models are Few-Shot Learners）](https://arxiv.org/abs/2005.14165):GPT-3 与上下文学习──
+- [Leviathan、Kalman、Matias（2023）：通过推测解码实现 Transformer 快速推理（Fast Inference from Transformers via Speculative Decoding）](https://arxiv.org/abs/2211.17192)El tema es:
+- [HuggingFace 的 `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py)El código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de

@@ -1,105 +1,105 @@
-# T5, BART  Modelos de codificación y decodificación
+# T5、BART:编码器解码器模型(T5, BART  Modelos de codificación y decodificación)
 
-> Los codificadores entienden. Los decodificadores generan. Ponlos de nuevo juntos y obtienes un modelo construido para las tareas de entrada → salida: traducir, resumir, reescribir, transcribir.
+> 编码器负责理解,解码器负责生成;;把它们重新组合,就得到专为输入 → 输出任务设计的模型:翻译、摘要、改写、转录。
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 06（BERT），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Cada una de las dos funciones de GPT y BERT, sólo para decodificadores, se desprende de la arquitectura de 2017 para un objetivo diferente.
+仅解码器 GPT y仅编码器 BERT para diferentes objetivos se han refinado la estructura de 2017―― pero muchas tareas naturales tienen una estructura de entrada y salida:
 
-- Traducción: Inglés → Francés.
-- Resumen: artículo de 5,000 tokens → resumen de 200 tokens.
-- Reconocimiento de voz: tokens de audio → tokens de texto.
-- Extracción estructurada: prosa → JSON.
+- 翻译:英语 → 法语。
+- 摘要: 5.000 词元文章 → 200 词元摘要──
+- 语音识别:音频词元 → 文本词元。
+- 结构化抽取:散文 → JSON。
 
-Para estos, el codificador-decodificador hace el ajuste más limpio. El codificador produce una representación densa de la fuente. El decodificador genera la salida, atendiendo cruzada a esa representación en cada paso. El entrenamiento es de cambio por uno en el lado de salida. La misma pérdida que GPT, solo condicionada a la salida del codificador.
+Para estas tareas, el codificador es el más adecuado. El codificador genera contenido de origen, el codificador genera salida, cada paso pasa por el paso de la intersección.
 
-Dos papeles definieron el libro de juegos moderno:
+两篇论文 definió la práctica moderna:
 
-1. **T5**(Raffel et al. 2019). "Transformador de transferencia de texto a texto". Cada tarea de NLP se reformula como texto-en, texto-fuera. Arquitectura única, vocabulario único, pérdida única. Pretrainado en predicción de tiempo enmascarado (espacios corruptos en la entrada, decodificarlos en la salida).
-2. **BART**(Lewis et al. 2019). "Transformador bidireccional y auto-regresista". Deniando autoencoder: entrada corrupta de múltiples maneras (interferir, máscarar, eliminar, girar), pida al decodificador que reconstruya el original.
+1. **T5**(Raffel 等,2019) ・・・文本到文本迁移 Transformer(Text-to-Text Transfer Transformer) ・・・ va a volver a expresar todas las tareas de la PNL para el texto de entrada, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de salida, de la cualquiera, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual, de la cual es el cual es el cual es el cual es el cual es el cual es el cual es el cual es el cual es el cual es
+2. **BART**(Lewis 等,2019)──双向与自归变压器(Bidireccional y Auto-Regressive Transformer)──去噪自编码器:以多种方式破坏输入(打乱、遮蔽、删除、旋转),让解码器重建原文──
 
-En 2026 el formato de codificador-decodificador se mantiene en donde la estructura de entrada importa:
+En 2026 años, los codificadores se utilizarán en casos de importancia estructural:
 
-- Susurro (habla → texto).
-- La pila de traducciones de Google.
-- Algunos modelos de complementación / reparación de código que tienen estructuras de contexto y edición distintas.
-- Flan-T5 y variantes para tareas de razonamiento estructurado.
+- Susurro (语音)
+- Google's traducción de la tecnología
+- 某些具有明确上下文和编辑结构的代码补充/修复模型──
+- Utilizado para la estructuración de las tareas de la Flan-T5 y sus variantes.
 
-Sólo el decodificador ganó el foco, pero el decodificador nunca se fue.
+Sólo el descifrador obtuvo la luz de polluoro, pero el descifrador nunca desapareció.
 
-## El concepto
+## 概念(El concepto)
 
-![Encoder-decoder with cross-attention](../assets/encoder-decoder.svg)
+![带交叉注意力的编码器—解码器](../assets/encoder-decoder.svg)
 
-### El bucle hacia adelante
+### 前向循环 (El bucle hacia adelante)
 
 ```
-source tokens ─▶ encoder ─▶ (N_src, d_model)  ──┐
+源词元 ─▶ 编码器 ─▶ (N_src, d_model)  ──┐
                                                  │
-target tokens ─▶ decoder block                   │
-                 ├─▶ masked self-attention       │
-                 ├─▶ cross-attention ◀───────────┘
+目标词元 ─▶ 解码器模块                            │
+                 ├─▶ 带掩码自注意力              │
+                 ├─▶ 交叉注意力 ◀───────────────┘
                  └─▶ FFN
                 ↓
-              next-token logits
+              下一词元逻辑值
 ```
 
-El decodificador se ejecuta autoregresivamente pero atende cruzando a la salida del * mismo* codificador en cada paso.
+La clave es que el codificador sólo se ejecuta una vez por cada entrada. El codificador se vuelve a funcionar, pero cada paso de la transición es el mismo.
 
-### T5 Preentrenamiento  Corrupción de la duración
+### T5 预训练:片段破坏(T5 preentrenamiento  corrupción de duración)
 
-Seleccione intervalos aleatorios de la entrada (lengitud promedio de 3 tokens, 15% total).`<extra_id_0>`¿ Qué ?`<extra_id_1>`, etc. El decodificador sólo saca los espacios corruptos con su prefijo sentinela:
+随机选择输入片段, duración media 3 个词元、总量 15%──每段替换为唯一哨兵:`<extra_id_0>`¿Qué es esto?`<extra_id_1>`... sólo emitir fragmentos de la destrucción y sus enviados:
 
 ```
-source: The quick <extra_id_0> fox jumps <extra_id_1> dog
-target: <extra_id_0> brown <extra_id_1> over the lazy
+源：The quick <extra_id_0> fox jumps <extra_id_1> dog
+目标：<extra_id_0> brown <extra_id_1> over the lazy
 ```
 
-Una señal más barata que predecir toda la secuencia, competitiva con el MLM (BERT) y el prefijo-LM (UniLM) en la ablación del papel T5.
+Este tipo de entrenamiento es más fácil que predecir toda la serie. En la descomposición de los trabajos de T5, es competitivo con el modelo de lenguaje MLM (BERT) y el modelo de lenguaje anterior (Prefijo-LM, UniLM).
 
-### BART preentrenamiento  Denuncia de múltiples ruidos
+### BART 预训练:多噪声去噪音(BART preentrenamiento  denociación de múltiples ruidos)
 
-BART prueba cinco funciones de ruido:
+BART 尝试五种加噪函数:
 
-1. Enmascaramiento de tokens.
-2. Eliminación de tokens.
-3. Infiltramiento de texto (mascarar un espacio, el decodificador inserta la longitud correcta).
-4. Permutación de oraciones.
-5. - La rotación de documentos.
+1. 词元遮蔽──
+2. 词元删除──
+3. 文本填充(遮蔽片段,让解码器插入正确长度的内容) ⋅
+4. 句子置换── y luego se vuelve más fuerte.
+5. 文档旋转── y también
 
-La combinación de texto de relleno + permutación de oraciones produjo los mejores números en el torrente descendente. El decodificador siempre reconstruye el original. La salida de BART es la secuencia completa, no solo los intervalos corrompidos , por lo que el cálculo pre-entrenamiento es mayor que T5.
+文本填充与句子置换组合得到最好的下游结果──解码器始终重建原文──BART 输出完整序列,而不是仅仅被破坏片段,因此预训计算量高于T5──
 
-### Inferencia
+### 推理(Inferencia)
 
-La misma generación autoregressiva que GPT. Se aplica el muestreo codicioso / viga / top-p. La búsqueda de viga (ancho 45) es estándar para la traducción y resumen porque la distribución de salida es más estrecha que el chat.
+La generación de auto-regreso, similar a la GPT, se utiliza en búsqueda de grupos de la misma manera que en búsqueda de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos
 
-### Cuándo elegir cada variante en 2026
+### 2026 年如何选择变体(Cuándo elegir cada variante en 2026)
 
-| Task | Encoder-decoder? | Why |
+| 任务 | 是否选编码器—解码器 | 原因 |
 |------|------------------|-----|
-| Translation | Yes, usually | Clear source sequence; fixed output distribution; beam search works |
-| Speech-to-text | Yes (Whisper) | Input modality differs from output; encoder shapes audio features |
-| Chat / reasoning | No, decoder-only | No persistent "input" — the conversation is the sequence |
-| Code completion | Usually no | Decoder-only with long context wins; code models like Qwen 2.5 Coder are decoder-only |
-| Summarization | Either works | BART, PEGASUS beat earlier decoder-only baselines; modern decoder-only LLMs match them |
-| Structured extraction | Either | T5 is clean because "text → text" absorbs any output format |
+| 翻译 | 通常是 | 源序列明确，输出分布固定，束搜索有效 |
+| 语音转文本 | 是（Whisper） | 输入与输出模态不同，编码器塑造音频特征 |
+| 聊天/推理过程 | 否，选仅解码器 | 没有持续固定的“输入”，对话本身就是序列 |
+| 代码补全 | 通常否 | 长上下文仅解码器胜出；Qwen 2.5 Coder 等代码模型均为仅解码器 |
+| 摘要 | 两者皆可 | BART、PEGASUS 优于早期仅解码器基线，现代仅解码器大语言模型可与之匹敌 |
+| 结构化抽取 | 两者皆可 | T5 的“文本 → 文本”能容纳任意输出格式，形式直接 |
 
-La tendencia desde ~2022: sólo el decodificador se hace cargo de las tareas que el decodificador-encodificador solía poseer porque (a) los LLM solo con decodificador sintonizados con instrucciones se generalizan a cualquier cosa a través de la solicitud, (b) una arquitectura se escala más fácilmente que dos, (c) RLHF asume un decodificador.
+Desde aproximadamente el año 2022, el mercodeador se ha hecho cargo de las tareas de los codificadores originales, ya que: a) la instrucción de la pequeña modificación del mercodeador puede generalizarse a través de la palabra de la palabra; b) una estructura de dos tipos es más fácil de extender; c) RLHF 假设使用解码器──输入模态不同语音、图像) o束搜索质量重要时,编码器解码器仍占据位置──
 
 ```figure
 encoder-decoder
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-¿ Qué ?`code/main.py`Implementamos la corrupción de la extensión de estilo T5 para un corpus de juguetes la pieza más útil de esta lección porque aparece en cada receta de preentrenamiento de codificador-decodificador desde entonces.
+参见 `code/main.py` Hemos logrado T5 片段破坏为玩具语料──这是本课最实用单一组件,因为后来的编码器解码器预训配方中都能见到它──
 
-### Paso 1: Corrupción de la extensión
+### 第 1 步:片段破坏(Pase 1: corrupción en el rango)
 
 ```python
 def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
@@ -110,19 +110,19 @@ def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
     ...
 ```
 
-El formato objetivo es la convención T5: `<sent0> span0 <sent1> span1 ...`La entrada corrompida intercaja tokens sin cambios con los tokens sentinel en ubicaciones de span.
+目标格式遵循 T5 约定:`<sent0> span0 <sent1> span1 ...` Introdución de los elementos destruidos entre los elementos inalterados, en el punto de inserción de los elementos en el punto de inserción.
 
-### Paso 2: verifique el viaje de ida y vuelta
+### Paso 2: verificar viaje de ida y vuelta)
 
-Dado el dato corrupto y el objetivo, reconstruye la oración original. Si su corrupción es reversible, el pase hacia adelante está bien definido. Esta es una verificación de la cordura  el entrenamiento real nunca hace esto, pero la prueba es barata y detecta errores individuales en su contabilidad de tiempo.
+Según los datos de entrada y objetivo de reconstrucción original. Si se destruye de forma inversa, el proceso de desarrollo se define claramente.
 
-### Paso 3: ruido BART
+### Paso 3: BART + ruido
 
-Cinco funciones: `token_mask`¿ Qué ?`token_delete`¿ Qué ?`text_infill`¿ Qué ?`sentence_permute`¿ Qué ?`document_rotate`Componen dos de ellos y muestren el resultado.
+五个函数:`token_mask`¿Qué es esto?`token_delete`¿Qué es esto?`text_infill`¿Qué es esto?`sentence_permute`¿Qué es esto?`document_rotate`◊ 组合 de los dos y mostrar resultados
 
-## Usalo
+## 实际应用(Use It)
 
-Enlace de abrazo:
+HuggingFace 参考实现:
 
 ```python
 from transformers import T5ForConditionalGeneration, T5Tokenizer
@@ -134,35 +134,35 @@ out = model.generate(**inputs, max_new_tokens=32)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-El truco T5: el nombre de la tarea entra en el texto de entrada. El mismo modelo maneja docenas de tareas porque cada tarea es de texto en, texto fuera. En 2026 este patrón ha sido generalizado por modelos de decodificación solo con instrucciones, pero T5 lo codificó primero.
+La técnica de T5 es escribir el nombre de la tarea en el texto de entrada. El mismo modelo puede procesar docenas de tareas, ya que cada tarea es de entrada de texto, de salida de texto.
 
-## Envío
+## 交付成果(Envío)
 
-¿ Qué ?`outputs/skill-seq2seq-picker.md`. La habilidad escoge entre codificador-decodificador y decodificador-solo para una nueva tarea dada la estructura de entrada-salida, la latencia y los objetivos de calidad.
+参见 `outputs/skill-seq2seq-picker.md` Esta habilidad se basa en la estructura de entrada  salida  retraso y objetivo de calidad, para la nueva tarea seleccionar el codificador  descifrador o simplemente el descifrador 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`, aplicar la corrupción de la franja de tiempo a una oración de 30 tokens, verificar que la concatenado de los tokens fuente no sentinel con los espacios de destino decodificados reproduce el original.
-2. **Medium.**Implementar el BART `text_infill`ruido: sustituir los espacios aleatorios por un solo `<mask>`El decodificador debe inferir la longitud correcta de la franja más el contenido. Muestre un ejemplo.
-3. **Hard.**- No . - ¿ Qué ?`flan-t5-small`En un pequeño corpus inglés → cerdo-latino (200 pares).`Llama-3.2-1B`en los mismos datos con el mismo cálculo.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, para 30 词元句子应用片段破坏,验证将非哨兵源词元与解码后的目标片段拼接能重现原文──
+2. **中等。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `text_infill`噪声: se sustituirá por un solo `<mask>`词元,解码器 debe deducir el contenido y la longitud de un episodio correcto.
+3. **困难。**En la lengua inglesa 猪拉丁语语料(200 对)`flan-t5-small` 50 para la evaluación de la lengua en el mundo`Llama-3.2-1B`Comparado
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder-decoder | "Seq2seq transformer" | Two stacks: bidirectional encoder for input, causal decoder with cross-attention for output. |
-| Cross-attention | "Where source talks to target" | Decoder's Q × encoder's K/V. The only place encoder information enters the decoder. |
-| Span corruption | "T5's pretraining trick" | Replace random spans with sentinel tokens; decoder outputs the spans. |
-| Denoising objective | "BART's game" | Apply a noise function to the input, train the decoder to reconstruct the clean sequence. |
-| Sentinel token | "The `<extra_id_N>` placeholder" | Special tokens that tag corrupted spans in the source and re-tag them in the target. |
-| Flan | "Instruction-tuned T5" | T5 fine-tuned on >1,800 tasks; made encoder-decoder competitive at instruction-following. |
-| Beam search | "Decoding strategy" | Keep top-k partial sequences at each step; standard for translation/summarization. |
-| Teacher forcing | "Training-time input" | During training, feed the true previous output token to the decoder, not the sampled one. |
+| 编码器—解码器（Encoder-decoder） | “序列到序列 Transformer” | 两套堆叠：输入用双向编码器，输出用带交叉注意力的因果解码器。 |
+| 交叉注意力（Cross-attention） | “源与目标交流的位置” | 解码器 Q × 编码器 K/V，是编码器信息进入解码器的唯一位置。 |
+| 片段破坏（Span corruption） | “T5 的预训练技巧” | 用哨兵词元替换随机片段，由解码器输出这些片段。 |
+| 去噪目标（Denoising objective） | “BART 的游戏” | 对输入应用噪声函数，训练解码器重建干净序列。 |
+| 哨兵词元（Sentinel token） | “`<extra_id_N>` 占位符” | 在源中标记被破坏片段，并在目标中再次标记它们的特殊词元。 |
+| Flan | “指令微调的 T5” | 在 >1,800 个任务上微调 T5，使编码器—解码器在指令遵循方面具有竞争力。 |
+| 束搜索（Beam search） | “解码策略” | 每步保留最优 k 个部分序列，是翻译/摘要的标准方法。 |
+| 教师强制（Teacher forcing） | “训练时输入” | 训练时向解码器输入真实的前一输出词元，而非采样词元。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Raffel et al. (2019). Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer](https://arxiv.org/abs/1910.10683) T5.
-- [Lewis et al. (2019). BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension](https://arxiv.org/abs/1910.13461)- ¿Qué es eso?
-- [Chung et al. (2022). Scaling Instruction-Finetuned Language Models](https://arxiv.org/abs/2210.11416) Flan-T5.
-- [Radford et al. (2022). Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) Whisper, el codificador-decodificador canónico de 2026.
-- [HuggingFace `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py) aplicación de referencia.
+- [Raffel 等（2019）：用统一文本到文本 Transformer 探索迁移学习极限（Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer）](https://arxiv.org/abs/1910.10683)¿Qué es esto?
+- [Lewis 等（2019）：BART：面向自然语言生成、翻译与理解的去噪序列到序列预训练（BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension）](https://arxiv.org/abs/1910.13461)¿Qué es eso?
+- [Chung 等（2022）：扩展指令微调语言模型（Scaling Instruction-Finetuned Language Models）](https://arxiv.org/abs/2210.11416):Flan-T5──
+- [Radford 等（2022）：通过大规模弱监督实现稳健语音识别（Robust Speech Recognition via Large-Scale Weak Supervision）](https://arxiv.org/abs/2212.04356):Susurro,2026 años típico codificador解码器──
+- [HuggingFace 的 `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py)Para su realización:
