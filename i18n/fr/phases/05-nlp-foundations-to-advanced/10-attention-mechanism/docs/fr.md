@@ -1,68 +1,68 @@
-# Mécanisme d'attention  Révélation
+# Attention mécanisme (l'évolution)
 
-> Le décodeur arrête de cligner des yeux sur un résumé comprimé et commence à regarder l'ensemble de la source.
+> Le décodeur ne s'est plus concentré sur le résumé de la conjecture, mais a plutôt regardé l'ensemble du processus de source.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 09 (Sequence-to-Sequence Models)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 09（序列到序列模型，Sequence-to-Sequence Models）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La leçon 09 se termine par une défaillance mesurée. Un encodeur-décodeur GRU entraîné sur une tâche de copie de jouet passe de 89% de précision à longueur 5 à près de chance à longueur 80. La raison est structurelle, pas un bug d'entraînement: chaque bit d'information recueilli par l'encodeur doit s'intégrer dans un état caché de taille fixe, et le décodeur ne voit jamais autre chose.
+Le GRU codeur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-Bahdanau, Cho et Bengio ont publié une correction en trois lignes en 2014. Au lieu de donner au décodeur seulement l'état final de l'encodeur, gardez chaque état de l'encodeur. À chaque étape du décodeur, calculez une moyenne pondérée des états de l'encodeur où les poids disent "combien le décodeur a besoin de regarder la position de l'encodeur `i`Cette moyenne pondérée est le contexte, et elle change chaque étape du décodeur.
+Bahdanau、Cho 和 Bengio a proposé en 2014 une modification du système de calcul du code: ne pas seulement donner à l'éditeur l'état du codeur final, mais conserver l'état de chaque codeur.`i` Cette augmentation de la moyenne est sur la base, chaque étape de la résolution sera modifiée 
 
-C'est l'idée. Les transformateurs l'ont étendue. L'attention personnelle l'a appliquée à une seule séquence. L'attention multi-têtes l'a couru en parallèle. Mais la version 2014 a déjà brisé le gouffre, et une fois que vous l'avez, le pivot des transformateurs est l'ingénierie, pas conceptuelle.
+La transformation de l'image est une transformation de la conception de l'image de l'image de l'image.
 
-## Le concept
+## 概念(Le concept)
 
-![Bahdanau attention: decoder queries all encoder states](../assets/attention.svg)
+![Bahdanau 注意力：解码器查询全部编码器状态](../assets/attention.svg)
 
-À chaque étape du décodeur `t`- Le numéro de la liste:
+Dans chaque étape`t`- Le numéro de la liste:
 
-1. Utilisez l' état caché du décodeur précédent `s_{t-1}`comme une **query**- Je suis désolé .
-2. Réservez-le à chaque état caché du codeur .`h_1, ..., h_T`Un scalaire par position d'encodeur.
-3. Softenmax les scores pour obtenir des poids d' attention `α_{t,1}, ..., α_{t,T}`Cette somme est de 1.
-4. Vecteur de contexte `c_t = Σ α_{t,i} * h_i`- moyenne pondérée des états de l'encodeur.
-5. Le décodeur prend `c_t`plus le jeton de sortie précédent, produit le jeton suivant.
+1. 将前一解码器 État caché `s_{t-1}`Avec le temps**查询（Query）**Il y a une autre.
+2. Le mettre dans un état caché avec chaque codeur.`h_1, ..., h_T`评分, chaque position de l'éditeur obtient un échantillon.
+3. Pour le nombre de fractions, faire le softmax, obtenir le total et pour 1 de l'attention.`α_{t,1}, ..., α_{t,T}`Il y a une autre.
+4.  上下文向量 `c_t = Σ α_{t,i} * h_i`, c'est-à-dire la moyenne de puissance accrue de l'état du codeur.
+5. 解码器接收 `c_t`和前一输出词元,生成下一个词元──
 
-La moyenne pondérée est le point. Lorsque le décodeur doit traduire "Je" en "I", il pèse l'état de l'encodeur sur "Je" élevé et les autres bas. Quand il a besoin de "non", il pèse "pas" élevé. Le vecteur de contexte remodèle chaque étape.
+Le temps de réaction est plus élevé que le temps de réaction.
 
-## Les formes (ce qui mord tout le monde)
+## 张量形状: tout le monde va sur le pot
 
-C'est là que chaque mise en œuvre de l'attention va mal la première fois.
+La première fois que je me suis trompée, je vous en prie, faites attention.
 
-| Thing | Shape | Notes |
+| 对象 | 形状 | 说明 |
 |-------|-------|-------|
-| Encoder hidden states `H` | `(T_enc, d_h)` | If BiLSTM, `d_h = 2 * d_hidden` |
-| Decoder hidden state `s_{t-1}` | `(d_s,)` | One vector |
-| Attention score `e_{t,i}` | scalar | One per encoder position |
-| Attention weight `α_{t,i}` | scalar | After softmax over all `i` |
-| Context vector `c_t` | `(d_h,)` | Same shape as an encoder state |
+| 编码器隐藏状态 `H` | `(T_enc, d_h)` | 若为 BiLSTM，`d_h = 2 * d_hidden` |
+| 解码器隐藏状态 `s_{t-1}` | `(d_s,)` | 一个向量 |
+| 注意力分数 `e_{t,i}` | 标量 | 每个编码器位置一个 |
+| 注意力权重 `α_{t,i}` | 标量 | 对全部 `i` 做 softmax 后得到 |
+| 上下文向量 `c_t` | `(d_h,)` | 与编码器状态形状相同 |
 
-**Bahdanau (additive) score.** `e_{t,i} = v_α^T * tanh(W_a * s_{t-1} + U_a * h_i)`- Je suis désolé .
+**Bahdanau 加性评分（Additive score）。** `e_{t,i} = v_α^T * tanh(W_a * s_{t-1} + U_a * h_i)`Il y a une autre.
 
-- `s_{t-1}`a une forme`(d_s,)`- Je suis là .`h_i`a une forme`(d_h,)`- Je suis désolé .
-- `W_a`a une forme`(d_attn, d_s)`- Je suis là .`U_a`a une forme`(d_attn, d_h)`- Je suis désolé .
-- Leur somme à l'intérieur du tanh a une forme .`(d_attn,)`- Je suis désolé .
-- `v_α`a une forme`(d_attn,)`- Le produit intérieur avec`v_α`Il s'effondre à un escalier.**This is what `v_α` does.**Ce n'est pas de la magie, c'est la projection qui transforme un vecteur attentif en un score scalaire.
+- `s_{t-1}`La forme est `(d_s,)`- Je suis désolé .`h_i`La forme est `(d_h,)`Il y a une autre.
+- `W_a`La forme est `(d_attn, d_s)`- Je suis désolé .`U_a`La forme est `(d_attn, d_h)`Il y a une autre.
+- Leur forme est de`(d_attn,)`Il y a une autre.
+- `v_α`La forme est `(d_attn,)`, avec `v_α`Faire une réduction de la taille.**这就是 `v_α` 的作用。**Il n'est pas mystérieux, il suffit de projeter l'attention, la dimension et la quantité de l'objet.
 
-**Luong (multiplicative) score.**Trois variantes:
+**Luong 乘性评分（Multiplicative score）。**Il y a trois variantes:
 
-- `dot`Le numéro de la liste:`e_{t,i} = s_t^T * h_i`- Il faut .`d_s == d_h`- Passer si votre encodeur est bidirectionnel.
-- `general`Le numéro de la liste:`e_{t,i} = s_t^T * W * h_i`avec `W`forme `(d_s, d_h)`- Il supprime la contrainte de l'égalité de la teinte.
-- `concat`Le format Bahdanau est essentiellement le même.
+- `dot`- Le numéro de la liste:`e_{t,i} = s_t^T * h_i`, exigences `d_s == d_h`C'est un codeur qui saute dessus à deux pas.
+- `general`- Le numéro de la liste:`e_{t,i} = s_t^T * W * h_i`, parmi lesquels `W`形状为 `(d_s, d_h)`, en éliminant les dimensions et autres
+- `concat`La forme de Bahdanau est en fait plus abordable, elle est donc très peu utilisée.
 
-**One Bahdanau / Luong gotcha worth naming.**Bahdanau utilise `s_{t-1}`(l'état du décodeur * avant * de générer le mot courant).`s_t`Le mélange produit des gradients subtilement erronés qui sont extrêmement difficiles à débogager.
+**一个值得说明的 Bahdanau / Luong 陷阱。**Bahdanau 使用 `s_{t-1}`,即生成当前词*之前*的解码器状态;Luong 使用 `s_t`, é* après* état. Le mélange s'est produit difficilement perceptible.
 
 ```figure
 attention-heatmap
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: attention additive (Bahdanau)
+### 步骤 1:加性 Bahdanau Attention
 
 ```python
 import numpy as np
@@ -84,9 +84,9 @@ def softmax(x):
     return e / e.sum()
 ```
 
-Vérifiez vos formes contre la table ci-dessus. `encoder_states`a une forme`(T_enc, d_h)`- Je suis là .`projected_enc`a une forme`(T_enc, d_attn)`- Je suis là .`projected_dec`a une forme`(d_attn,)`et les émissions. `combined`a une forme`(T_enc, d_attn)`- Je suis là .`scores`a une forme`(T_enc,)`- Je suis là .`weights`a une forme`(T_enc,)`- Je suis là .`context`a une forme`(d_h,)`- Envoyez-le.
+Pour le contrôle de la forme:`encoder_states`Pour`(T_enc, d_h)`- Je suis désolé .`projected_enc`Pour`(T_enc, d_attn)`- Je suis désolé .`projected_dec`Pour`(d_attn,)`, participer à la diffusion.`combined`Pour`(T_enc, d_attn)`- Je suis désolé .`scores`Pour`(T_enc,)`- Je suis désolé .`weights`Pour`(T_enc,)`- Je suis désolé .`context`Pour`(d_h,)`◊ L'émission de télécommunications
 
-### Étape 2: Luong point et général
+### 步骤 2: Long point积与通用形式 (dont et général)
 
 ```python
 def dot_attention(decoder_state, encoder_states):
@@ -102,11 +102,11 @@ def general_attention(decoder_state, encoder_states, W):
     return weights @ encoder_states, weights
 ```
 
-C'est pour ça que le papier de Luong est arrivé, avec la même précision sur la plupart des tâches, beaucoup moins de code.
+C'est la raison pour laquelle il est très populaire: la plupart des tâches ont le même taux de précision, mais le code est beaucoup moins élevé.
 
-### Étape 3: exemple numérique travaillé
+### 步骤 3: numérique exemple (exemple numérique utilisé)
 
-Compte tenu de trois états de décodeur (en gros "cat", "sat", "mat") et d'un état de décodeur qui s'aligne le plus avec le premier, la distribution de l'attention se concentre sur la position 0. Si l'état de décodeur se déplace pour s'aligner avec le dernier, l'attention passe à la position 2.
+ En fonction de l'état de l'éditeur, en général, et de l'état de l'éditeur le plus en phase avec le premier, la concentration de l'attention se concentrera sur la position 0― si l'état du codeur se déplace vers l'état final, l'attention se déplace vers la position 2, le volume des images ci-dessus change avec elle―
 
 ```python
 H = np.array([
@@ -124,23 +124,23 @@ print("weights:", w.round(3))
 weights: [0.464 0.305 0.231]
 ```
 
-La première ligne gagne, puis déplacer l'état du décodeur plus près de l'état du troisième encodeur et regarder le changement de poids.
+La première ligne est de se déplacer vers la troisième ligne, observer la variation du poids.
 
-### Étape 4: pourquoi c'est le pont vers les transformateurs
+### 步骤 4: Pourquoi il est connecté à Transformer(le pont aux transformateurs)
 
-Translatez la langue ci-dessus en Q/K/V:
+Pour le Q/K/V:
 
-- **Query**= état du décodeur `s_{t-1}`
-- **Key**= états d'encodeur (ce que nous marquons contre)
-- **Value**= états d'encodeur (ce que nous pesons et somme)
+- **查询（Query）**= 解码器 état `s_{t-1}`
+- **键（Key）**= État du codeur, c'est-à-dire l'objet de l'évaluation
+- **值（Value）**= état du codeur, même l'objet de la requête
 
-Dans l'attention classique, les clés et les valeurs sont la même chose. L'attention personnelle les sépare: vous pouvez interroger une séquence contre elle-même, avec différentes projections apprises pour K et V. L'attention multi-tête le gère en parallèle avec différentes projections apprises. Les transformateurs empilent l'ensemble de la scène plusieurs fois et laissent tomber les RNN.
+Dans l'attention traditionnelle, la clé et la valeur sont les mêmes. L'attention personnelle se démarque: le processus peut se démarquer par lui-même, K et V utilise différents projets d'apprentissage.
 
-Les mathématiques sont les mêmes, les formes sont les mêmes, le saut pédagogique de l'attention Bahdanau à l'attention produit à l'échelle est principalement la notation.
+L'attention est égale à celle du point de production, l'attention est égale à celle du point de production.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-PyTorch et TensorFlow envoient directement l'attention.
+PyTorch et TensorFlow fournissent directement une attention.
 
 ```python
 import torch
@@ -159,64 +159,64 @@ print(output.shape, weights.shape)
 torch.Size([2, 5, 128]) torch.Size([2, 5, 10])
 ```
 
-C'est une couche d'attention transformateur.`output`est la nouvelle requête augmentée par le contexte. `weights`est la matrice d'alignement 5x10 que vous pouvez visualiser.
+C'est le niveau de concentration du transformateur.`output`Il y a une nouvelle enquête,`weights`Il est visible 5x10 à la matrice d'alignement)
 
-### Quand l'attention classique est encore importante
+### 传统注意力仍然重要场景(Lorsque l'attention classique est encore importante)
 
-- La version à tête unique, à couche unique, basée sur le RNN rend chaque concept visible.
-- Les tâches de séquence sur l'appareil où les transformateurs ne s'adaptent pas.
-- Tout article de 2014-2017, vous le lirez mal sans connaître la convention de Bahdanau.
-- Analyse de l'alignement finement graineuse en MT. Les poids d'attention bruts sont un outil d'interprétation même sur les modèles transformateurs, et leur lecture exige de savoir ce qu'ils sont.
+- Les versions de RNN peuvent rendre chaque concept directement visible.
+- Transformer 放不下设备端序列任务。
+- 阅读 2014-2017 论文──不知道Bahdanau 约定就会读错──
+- Même dans Transformer, le poids de l'attention initiale est également un outil explicatif, lire les éléments doit comprendre son sens.
 
-### Le piège de l'attention-poids-comme-explication
+### Le piège de l'attention-poids-comme-explication)
 
-Les poids de l'attention semblent interprétables. Ce sont des poids qui s'additionnent à un sur plusieurs positions; vous pouvez les tracer; haut signifie " regardé sur cela. " Les critiques les adorent.
+Attention à la gravité: elles sont situées à différentes positions et peuvent être dessinées, haute puissance signifie voir ici── les élèves apprécient cette image──
 
-Ils ne sont pas aussi interprétables qu'ils semblent. Jain et Wallace (2019) ont montré que les distributions d'attention peuvent être permutées et remplacées par des alternatives arbitraires sans changer les prédictions de modèle pour certaines tâches.
+Mais son explication n'est pas si forte. Jain et Wallace démontrent que, sur certaines tâches, on peut remplacer la distribution de l'attention, voire la remplacer par une autre distribution, sans modifier le modèle de prédiction.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/prompt-attention-shapes.md`- Le numéro de la liste:
+保存为 `outputs/prompt-attention-shapes.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: attention-shapes
-description: Debug shape bugs in attention implementations.
+description: 调试注意力（Attention）实现中的张量形状错误。
 phase: 5
 lesson: 10
 ---
 
-Given a broken attention implementation, you identify the shape mismatch. Output:
+给定有问题的注意力实现，找出形状不匹配，输出：
 
-1. Which matrix has the wrong shape. Name the tensor.
-2. What its shape should be, derived from (d_s, d_h, d_attn, T_enc, T_dec, batch_size).
-3. One-line fix. Transpose, reshape, or project.
-4. A test to catch regressions. Typically: assert `output.shape == (batch, T_dec, d_h)` and `weights.shape == (batch, T_dec, T_enc)` and `weights.sum(dim=-1) close to 1`.
+1. 哪个矩阵形状错误，给出张量名称。
+2. 根据 (d_s, d_h, d_attn, T_enc, T_dec, batch_size) 推导它应有的形状。
+3. 一行修复：转置、重塑或投影。
+4. 捕捉回归的测试，通常断言 `output.shape == (batch, T_dec, d_h)`、`weights.shape == (batch, T_dec, T_enc)` 和 `weights.sum(dim=-1) close to 1`。
 
-Refuse to recommend fixes that silently broadcast. Broadcast-hiding bugs surface later as silent accuracy degradation, the worst kind of attention bug.
+拒绝推荐依赖静默广播的修复。被广播掩盖的错误之后会以静默准确率下降出现，这是最糟糕的注意力缺陷。
 
-For Bahdanau confusion, insist the decoder input is `s_{t-1}` (pre-step state). For Luong, `s_t` (post-step state). For dot-product, flag dimension mismatch between query and key as the most common first-time error.
+若混淆 Bahdanau，要求解码器输入必须是 `s_{t-1}`（步骤前状态）；Luong 则是 `s_t`（步骤后状态）。点积注意力首次实现最常见的错误是查询与键维度不匹配，应指出它。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Mise en œuvre `softmax`masquer afin que les jetons de rembourrage dans l'encodeur obtiennent un poids d'attention zéro.
-2. **Medium.**Ajoutez une attention à la Luong `general`- La forme.`d_h`dans `n_heads`Vérifiez que le cas unique correspond à votre mise en œuvre antérieure.
-3. **Hard.**Prenez une formation GRU encodeur-décodeur avec Bahdanau attention sur la tâche de copie de jouet de la leçon 09. précision de la trace par rapport à la longueur de la séquence. Comparer avec la ligne de base de non-attention. Vous devriez voir l'écart s'élargir à mesure que la longueur augmente, confirmant attention soulève le goulet d'étranglement.
+1. **简单。** réaliser `softmax`掩码(Masking), permettant au codeur de remplir le pouvoir d'attention des mots en charge à zéro, en changeant la séquence de séries de tests.
+2. **中等。**Pour Luong`general`形式加入多头注意力,将 `d_h`                                                                                   `n_heads`组,每头执行注意力后拼接──验证单头情况与之前实现一致──
+3. **困难。**En cours de formation avec Bahdanau attention GRU codeur 解码器, dessiner la précision du taux de variation de la longueur de la séquence, par rapport à la base de ligne sans attention.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Attention | Looking at things | Weighted average of a value sequence, weights computed from a query-key similarity. |
-| Query, Key, Value | QKV | Three projections: Q asks, K is what to match, V is what to return. |
-| Additive attention | Bahdanau | Feed-forward score: `v^T tanh(W q + U k)`. |
-| Multiplicative attention | Luong dot / general | Score is `q^T k` or `q^T W k`. Cheaper, same accuracy on most tasks. |
-| Alignment matrix | The pretty picture | Attention weights as a `(T_dec, T_enc)` grid. Read it to see what the model attended to. |
+| 注意力（Attention） | 看向某处 | 值序列的加权平均，权重由查询与键的相似度计算。 |
+| 查询、键、值（Query, Key, Value） | QKV | 三种投影：Q 提问，K 用于匹配，V 用于返回。 |
+| 加性注意力（Additive attention） | Bahdanau | 前馈评分：`v^T tanh(W q + U k)`。 |
+| 乘性注意力（Multiplicative attention） | Luong dot / general | 分数为 `q^T k` 或 `q^T W k`，更便宜，多数任务上准确率相同。 |
+| 对齐矩阵（Alignment matrix） | 好看的图 | 以 `(T_dec, T_enc)` 网格表示注意力权重，可读出模型关注了哪里。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473)- Le journal.
-- [Luong, Pham, Manning (2015). Effective Approaches to Attention-based Neural Machine Translation](https://arxiv.org/abs/1508.04025) les trois variantes de score et leur comparaison.
-- [Jain and Wallace (2019). Attention is not Explanation](https://arxiv.org/abs/1902.10186) la précaution en matière d'interprétation.
-- [Dive into Deep Learning — Bahdanau Attention](https://d2l.ai/chapter_attention-mechanisms-and-transformers/bahdanau-attention.html) La marche à pied avec PyTorch.
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473): original论文──
+- [Luong、Pham、Manning（2015）：基于注意力的神经机器翻译有效方法（Effective Approaches to Attention-based Neural Machine Translation）](https://arxiv.org/abs/1508.04025):三种评分变体 et sa comparaison
+- [Jain 与 Wallace（2019）：注意力并非解释（Attention is not Explanation）](https://arxiv.org/abs/1902.10186)Il y a des restrictions sexuelles explicatives.
+- [《动手学深度学习》（Dive into Deep Learning）：Bahdanau 注意力](https://d2l.ai/chapter_attention-mechanisms-and-transformers/bahdanau-attention.html)Le projet de loi de la Commission sur les droits de l'homme

@@ -1,39 +1,39 @@
-# GloVe, FastText et les insertions de sous-parts
+# GloVe、FastText 与子词嵌入(GloVe, FastText et les emplacements de sous-parts)
 
-> Word2Vec a formé un intégration par mot. GloVe a factorisé la matrice de co-occurrence. FastText a intégré les pièces. BPE a relié aux transformateurs.
+> Word2Vec pour chaque mot entraîne une intégration;GloVe pour déchiffrer la réaction actuelle;FastText pour la composition de l'intégration;BPE pour connecter à Transformer。
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec from Scratch)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（从零实现 Word2Vec，Word2Vec from Scratch）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Word2Vec a laissé deux questions ouvertes.
+Word2Vec a laissé deux problèmes non résolus.
 
-Premièrement, il y avait une ligne parallèle de recherche qui facturait directement la matrice de co-occurrence (LSA, HAL) plutôt que de faire des mises à jour en ligne de skip-grammes.**GloVe**Il a répondu que: la factualisation de matrice avec une perte bien choisie correspond ou bat Word2Vec, et coûte moins cher à former.
+D'abord, une étude a été menée pour décomposer directement la matrice de co-occurrence, par exemple LSA, plutôt que pour exécuter le modèle de saut en ligne.**GloVe** Donne la réponse: pour la répartition de la matrice, choisir des pertes adaptées, on peut même rivaliser et même gagner Word2Vec, le coût d'entraînement est encore plus faible.
 
-Deuxièmement, aucune méthode n'avait une histoire pour les mots qu'elle n'avait jamais vus. `Zoomer-approved`- Je suis là .`dogecoin`, tout nom propre inventé la semaine dernière, chaque forme inflexion d'une racine rare.**FastText**Il a fixé cela en intégrant des caractères n-grammes: un mot est la somme de ses parties, y compris les morphèmes, donc même les mots hors vocabulaire obtiennent un vecteur sensible.
+Deuxièmement, ces deux méthodes sont incapables de traiter les mots inédits:`Zoomer-approved`- Je suis là.`dogecoin`、 上周刚创的专名词, ainsi que les diverses formes de variations déformées des racines de rares mots**FastText**通过嵌入字符 n 元组(Character n-gram) resolver this problem:词是其组成部分之和,其中包括语素(Morpheme),因此词表外(Out-of-vocabulary,OOV)词也能获得合理的向量──
 
-Troisièmement, une fois les transformateurs arrivés, la question a changé à nouveau. Les vocabulaires au niveau des mots se limitent à environ un million d'entrées; le langage réel est plus ouvert que cela. **Byte-pair encoding (BPE)**Et ses parents ont résolu cela en apprenant un vocabulaire de fréquents unités de sous-parts qui couvre tout.
+Troisième, le transformateur est apparu, le problème a changé à nouveau. La taille du tableau de classe de mots est d'environ un million d'articles, tandis que le langage réel est beaucoup plus ouvert.**字节对编码（Byte-pair encoding，BPE）**Le langage moderne est un langage qui est utilisé par les utilisateurs de langages modernes.
 
-Cette leçon traverse les trois, puis explique lequel pour quand.
+Le cours est suivi de trois personnes, réexplication de savoir quand choisir lequel.
 
-## Le concept
+## 概念(Le concept)
 
-**GloVe (Global Vectors).**Construire la matrice de co-occurrence mot-mot `X`où `X[i][j]`est la fréquence de la parole `j`apparaît dans le contexte du mot `i`- Les vecteurs de train tels que`v_i · v_j + b_i + b_j ≈ log(X[i][j])`- Le poids est perdu si souvent que les couples ne dominent pas.
+**GloVe（Global Vectors，全局向量）。**构建词与词的共现矩阵 `X`, parmi lesquels `X[i][j]`Prononciation `j`Dans le mot`i`Les échanges de données sont les suivants:`v_i · v_j + b_i + b_j ≈ log(X[i][j])`                                                                                                                                                                                                                                                              
 
-**FastText.**Un mot est la somme de ses caractères n-grammes plus le mot lui-même. `where`devient `<wh, whe, her, ere, re>, <where>`Le vecteur de mot est la somme de ces vecteurs composants.`whereupon`) sont composés de n-grammes connus.
+**FastText。**Un mot est son caractère n 元组与整个词自身之和──`where`变为 `<wh, whe, her, ere, re>, <where>`◊ Les mots sont ceux qui composent les mots et les mots, selon la méthode de formation Word2Vec.`whereupon`) peut également être produit par un groupe de composés déjà connues.
 
-**BPE (Byte-Pair Encoding).**Commencez par un vocabulaire de caractères (ou octets) individuels. Comptez chaque paire adjacente dans le corpus. Fusez la paire la plus fréquente dans un nouveau jeton. Répétez pour `k`Les résultats: un vocabulaire de `k + 256`les jetons où des séquences fréquentes (`ing`- Je suis là .`tion`- Je suis là .`the`Les mots rares sont divisés en morceaux familiers.
+**字节对编码（Byte-Pair Encoding，BPE）。**À partir de la liste des mots constitués de caractères ou de caractères, chaque unité adjacente de la base de données statistiques sera la plus fréquente à un seul ensemble de mots, à la répéter.`k`轮── résultat est de contenir des symboles de base`k`Suivre la suite de la suite`k + 256`个词元) 的词表:高频序列`ing`- Je suis là.`tion`- Je suis là.`the`) devenir un seul mot, rares mots se décomposer en un fragment déjà connu.
 
 ```figure
 n5-subword-merge
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### GloVe: facteuriser la matrice de co-occurrence
+### GloVe:分解共现矩阵 (factualiser la matrice de co-occurrence)
 
 ```python
 import numpy as np
@@ -81,9 +81,9 @@ def glove_train(vocab, pair_counts, dim=16, epochs=100, lr=0.05, x_max=100, alph
     return W + W_tilde
 ```
 
-Deux pièces en mouvement qui méritent d'être nommées.`f(x) = (x/x_max)^alpha`des poids inférieurs très fréquents par paires (comme `(the, and)`L'intégration finale est la somme de `W`(centre) et `W_tilde`(contextes) les tables. La somme des deux est une astuce publiée qui tend à surpasser en utilisant une seule.
+Il y a deux parties clés à expliquer.`f(x) = (x/x_max)^alpha`降低极高频词对(如 `(the, and)`Il est possible de les utiliser pour les autres.`W`(centre de mots)`W_tilde`(上下文) 两张表之和──将两者相加是已发表的技巧,往往优于只使用其中一个表──
 
-### FastText: intégrations sensibles aux sous-commentaires
+### FastText:感知子词的嵌入 (enregistrements de sous-parts)
 
 ```python
 def char_ngrams(word, n_min=3, n_max=6):
@@ -100,7 +100,7 @@ def char_ngrams(word, n_min=3, n_max=6):
 {'<where>', '<wh', 'whe', 'her', 'ere', 're>', '<whe', 'wher', 'here', 'ere>', '<wher', 'where', 'here>'}
 ```
 
-Chaque mot est représenté par son ensemble de n-grammes (généralement 3 à 6 caractères).
+Chaque mot est représenté par son n' 元组集合, généralement de 3 à 6 caractères.
 
 ```python
 def fasttext_vector(word, ngram_table):
@@ -111,9 +111,9 @@ def fasttext_vector(word, ngram_table):
     return np.sum(vecs, axis=0)
 ```
 
-Pour un mot invisible, vous obtenez toujours un vecteur tant que certains de ses n-grammes sont connus. `whereupon`actions `<wh`- Je suis là .`her`- Je suis là .`ere`, et `<where`avec `where`, donc les deux atterrissent près l'un de l'autre.
+Pour les mots non connus, tant qu'une partie d'entre eux n'est connue, on peut encore générer des états.`whereupon`Avec `where`Partage`<wh`- Je suis là.`her`- Je suis là.`ere`et `<where`Alors, les deux sont proches de l'espace.
 
-### BPE: vocabulaire de sous-parts appris
+### BPE: apprendre子词表 (voir le vocabulaire du sous-mot)
 
 ```python
 def learn_bpe(corpus, k_merges):
@@ -172,13 +172,13 @@ def apply_bpe(word, merges):
 ['low', 'est</w>']
 ```
 
-La première itération fusionne la paire adjacente la plus courante.`low`- Je suis là .`est`- Je suis là .`tion`) deviennent des jetons uniques et des mots rares se brisent nettement.
+La première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois que la première fois la première fois que la première fois la première fois que la première fois la première fois la première fois que la première fois la première fois la première fois la première fois que la première fois la première fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la plus fréquence la plus fréquente la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la plus fréquente la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la fois la plus fréquence la plus fréquente la plus fréquente la plus fréquente la plus fréquente la plus fréquente la plus fréquente`low`- Je suis là.`est`- Je suis là.`tion`) deviendra un seul mot, les rares mots seront clairement décomposés.
 
-Les véritables jetonneurs GPT / BERT / T5 apprennent des fusions de 30k à 100k. Résultat: tout texte se jetonne dans une séquence de longueurs limitées d'ID connus, aucun OOV jamais.
+实际 GPT / BERT / T5 分词器学习 30k-100k 次合并──结果是任意文本都能被转换为长度有界的已知 ID 序列,不再出现词表外词──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-En pratique, vous entraînez rarement vous-même.
+En pratique, vous faites peu de vous-même ces modèles, mais vous chargez un pré-entraînement.
 
 ```python
 import fasttext.util
@@ -188,7 +188,7 @@ print(ft.get_word_vector("whereupon").shape)
 print(ft.get_word_vector("zoomerapproved").shape)
 ```
 
-Pour la tokénisation de sous-mot de style BPE à l'ère des transformateurs:
+Dans le Transformer 时代, BPE 式子词分词可这样使用:
 
 ```python
 from transformers import AutoTokenizer
@@ -201,61 +201,61 @@ print(tok.tokenize("unbelievably tokenized"))
 ['un', 'bel', 'iev', 'ably', 'Ġtoken', 'ized']
 ```
 
-Le `Ġ`Le préfixe marque les limites des mots (une convention GPT-2).
+`Ġ`Il est également connu pour être un instrument de référence dans la musique, comme le mot "B" ou "B" (B).
 
-### Quand choisir lequel
+### 何時選擇哪一种 (Quand choisir lequel)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Pretrained general-purpose word vectors, no OOV tolerance needed | GloVe 300d |
-| Pretrained general-purpose word vectors, must handle misspellings / neologisms / morphologically rich languages | FastText |
-| Anything going into a transformer (training or inference) | Whatever tokenizer the model shipped with. Never swap. |
-| Training your own language model from scratch | Train a BPE or SentencePiece tokenizer on your corpus first |
-| Production text classification with a linear model | Still TF-IDF. Lesson 02. |
+| 需要预训练通用词向量，不要求容忍词表外词 | GloVe 300d |
+| 需要预训练通用词向量，必须处理拼写错误、新造词或形态丰富的语言 | FastText |
+| 任何要输入 Transformer 的内容，无论训练还是推理 | 使用模型配套分词器，绝不替换。 |
+| 从零训练自己的语言模型 | 先在语料库上训练 BPE 或 SentencePiece 分词器 |
+| 使用线性模型的生产文本分类 | 仍然选择 TF-IDF，见第 02 课。 |
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-embeddings-picker.md`- Le numéro de la liste:
+保存为 `outputs/skill-embeddings-picker.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick a tokenization approach for a new language model or text pipeline.
+description: 为新的语言模型或文本流水线选择分词（Tokenization）方法。
 version: 1.0.0
 phase: 5
 lesson: 04
 tags: [nlp, tokenization, embeddings]
 ---
 
-Given a task and dataset description, you output:
+根据任务和数据集描述，输出：
 
-1. Tokenization strategy (word-level, BPE, WordPiece, SentencePiece, byte-level). One-sentence reason.
-2. Vocabulary size target (e.g., 32k for an English-only LM, 64k-100k for multilingual).
-3. Library call with the exact training command. Name the library. Quote the arguments.
-4. One reproducibility pitfall. Tokenizer-model mismatch is the single most common silent production bug; call out which pair must be used together.
+1. 分词策略（词级、BPE、WordPiece、SentencePiece、字节级），用一句话说明原因。
+2. 目标词表大小，例如纯英语语言模型为 32k，多语言为 64k-100k。
+3. 库调用及精确的训练命令，给出库名并列出参数。
+4. 一个可复现性陷阱。分词器与模型不匹配是最常见的静默生产缺陷，应指出哪一对必须配套使用。
 
-Refuse to recommend training a custom tokenizer when the user is fine-tuning a pretrained LLM. Refuse to recommend word-level tokenization for any model targeting production inference. Flag non-English / multi-script corpora as needing SentencePiece with byte fallback.
+用户微调（Fine-tuning）预训练 LLM 时，拒绝推荐训练自定义分词器。拒绝为任何面向生产推理的模型推荐词级分词。指出非英语或多书写系统语料库需要带字节回退（Byte fallback）的 SentencePiece。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`char_ngrams("playing")`et `char_ngrams("played")`- calculer le chevauchement de Jaccard des deux ensembles de n-grammes.`pla`- Je suis là .`lay`- Je suis là .`play`), ce qui explique pourquoi FastText transforme largement les variantes morphologiques.
-2. **Medium.**Extension `learn_bpe`Vous devriez voir une compression rapide au début, en assimilant près de ~2-3 caractères par jeton.
-3. **Hard.**Prenez une formation de 1k sur les œuvres complètes de Shakespeare. Comparer la symbolisation des mots communs contre les noms propres rares. Mesurer les jetons moyens par mot avant et après. Écrire ce qui vous a surpris.
+1. **简单。**运行  référencement`char_ngrams("playing")`et `char_ngrams("played")`, calculé deux n 元组集合的Jaccard 重叠度──你应看到大量共享片段(`pla`- Je suis là.`lay`- Je suis là.`play`), c'est la raison pour laquelle le FastText peut être efficacement déplacé entre les différents modèles de texte.
+2. **中等。**扩展 `learn_bpe`Pour suivre le nombre de mots, il faut tracer le nombre de mots correspondant à chaque mot.
+3. **困难。**Dans Shakespeare, on apprend à lire un ensemble de 1 000 mots de BPE.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Co-occurrence matrix | Word-word frequency table | `X[i][j]` = how often word `j` appears in a window around word `i`. |
-| Subword | Piece of a word | A character n-gram (FastText) or learned token (BPE/WordPiece/SentencePiece). |
-| BPE | Byte-pair encoding | Iterative merging of most-frequent adjacent pairs until vocabulary hits target size. |
-| OOV | Out of vocabulary | Word the model has never seen. Word2Vec/GloVe fail. FastText and BPE handle it. |
-| Byte-level BPE | BPE on raw bytes | GPT-2's scheme. Vocabulary starts with 256 bytes, so nothing is ever OOV. |
+| 共现矩阵（Co-occurrence matrix） | 词与词的频率表 | `X[i][j]` = 词 `j` 在词 `i` 周围窗口内出现的频率。 |
+| 子词（Subword） | 词的一部分 | 字符 n 元组（FastText），或学习得到的词元（BPE/WordPiece/SentencePiece）。 |
+| 字节对编码（BPE） | 字节对编码 | 迭代合并最高频的相邻单元对，直到词表达到目标大小。 |
+| 词表外（OOV） | 不在词表中 | 模型从未见过的词。Word2Vec/GloVe 无法处理，FastText 和 BPE 可以。 |
+| 字节级 BPE（Byte-level BPE） | 在原始字节上执行 BPE | GPT-2 的方案。词表从 256 个字节开始，因此不会有词表外输入。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Pennington, Socher, Manning (2014). GloVe: Global Vectors for Word Representation](https://nlp.stanford.edu/pubs/glove.pdf)Le papier GloVe, sept pages, est toujours la meilleure dérivation de la perte.
-- [Bojanowski et al. (2017). Enriching Word Vectors with Subword Information](https://arxiv.org/abs/1607.04606) FastText.
-- [Sennrich, Haddow, Birch (2016). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) l'article qui introduit la BPE dans la PNL moderne.
-- [Hugging Face tokenizer summary](https://huggingface.co/docs/transformers/tokenizer_summary) comment BPE, WordPiece et SentencePiece diffèrent réellement dans la pratique.
+- [Pennington、Socher、Manning（2014）：GloVe，用于词表示的全局向量（Global Vectors for Word Representation）](https://nlp.stanford.edu/pubs/glove.pdf):GloVe 论文,共七页, jusqu'à présent toujours la meilleure recommandation de la fonction de perte.
+- [Bojanowski 等（2017）：用子词信息丰富词向量（Enriching Word Vectors with Subword Information）](https://arxiv.org/abs/1607.04606)Le texte rapide
+- [Sennrich、Haddow、Birch（2016）：使用子词单元进行稀有词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909):将 BPE 引入现代 NLP 的论文──
+- [Hugging Face 分词器概览（Tokenizer summary）](https://huggingface.co/docs/transformers/tokenizer_summary):BPE、WordPiece 和 SentencePiece dans les applications réelles

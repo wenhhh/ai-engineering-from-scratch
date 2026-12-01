@@ -1,23 +1,23 @@
-# Reconnaissance de l'entité nommée
+# 命名实体识别(Nommé Identification de l'entité)
 
-> Ça semble facile jusqu'à ce que vous ayez affaire à des limites ambiguës, à des entités nichées et au jargon de domaine.
+> Pour les autres, il est facile de trouver un nom.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word Embeddings)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 03（词嵌入，Word Embeddings）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-"Apple a poursuivi Google pour son accord de recherche sur iPhone aux États-Unis". Cinq entités: Apple (ORG), Google (ORG), iPhone (PRODUCT), accord de recherche (peut-être), US (GPE). Un bon système NER les extrait tous avec des types corrects. Un mauvais manque iPhone, confond Apple le fruit avec Apple la société, et étiquette "US" comme PERSON.
+Apple a poursuivi Google pour son accord de recherche sur l'iPhone aux États-Unis.(Apple a déjà signé un accord sur l'iPhone aux États-Unis 搜索交易起诉 Google。) There are five entities:Apple(ORG)  Google(ORG) 、iPhone(PRODUCT)  un accord de recherche(maybe算一个) 、US(GPE)  bon nom de l'objet de la recherche  Identification de l'entité nommée, NER) Systèmes (系统) 提取全部实体并正确标签类型;差的系统会漏掉 iPhone,混作为水果的Apple和公司果,甚至将US标签为个体──
 
-NER est le cheval de travail sous chaque pipeline d'extraction structurée. L'analyse de résumé, la numérisation du journal de conformité, l'anonymisation des dossiers médicaux, la compréhension des requêtes de recherche, la mise à terre des réponses des chatbots, l'extraction de contrats juridiques. Vous ne le voyez jamais complètement; vous en dépendez toujours.
+NER est la principale force de base de chaque article structurée (extraction structurée) de flux d'eau:简历解析、合规日志扫描、病历匿名化、搜索查询理解、聊天机器人回答的依据关联 (grounding) 、法律合同提取──
 
-Cette leçon passe le chemin classique (basé sur les règles, HMM, CRF) vers le chemin moderne (BiLSTM-CRF, puis transformateurs). Chaque étape résout une limitation spécifique de celle qui l'a précédée.
+Le but de cette formation est de mettre en place des programmes de formation et de formation dans le domaine de la formation.
 
-## Le concept
+## 概念(Le concept)
 
-**BIO tagging**(ou BILOU) transforme l'extraction d'entités en un problème d'étiquetage de séquences.`B-TYPE`(début de l'entité), `I-TYPE`(entité interne), ou `O`(à l'extérieur de toute entité).
+**BIO 标注（BIO tagging）**Ou BILOU 将实体提取转化为序列标注(Sequence labeling)`B-TYPE`(实体开始)`I-TYPE`(en interne) ou `O`(实体外部)
 
 ```
 Apple    B-ORG
@@ -34,23 +34,23 @@ US       B-GPE
 .        O
 ```
 
-Chaîne d'entités multi-tokens: `New B-GPE`- Je suis là .`York I-GPE`- Je suis là .`City I-GPE`Un modèle qui comprend la bio peut extraire des spans arbitraires.
+Les mots suivants sont:`New B-GPE`- Je suis là.`York I-GPE`- Je suis là.`City I-GPE`◊ Comprendre le modèle de BIO peut être utilisé à travers toute la longueur de la langue.
 
-La progression de l'architecture:
+架构演进如下:
 
-- **Rule-based.**Regex + recherche de gazeteur. haute précision sur les entités connues, zéro couverture sur les nouvelles.
-- **HMM.**Le modèle de Markov caché, la probabilité d'émission d'un jeton donné, la probabilité de transition de la jeton à la jeton, le décode Viterbi, l'entraînement sur les données étiquetées.
-- **CRF.**C'est un champ aléatoire conditionnel. Comme HMM mais discriminatif, vous pouvez donc mélanger des caractéristiques arbitraires (forme de mot, capitalisation, mots voisins).
-- **BiLSTM-CRF.**Les caractéristiques neuronales au lieu de manuelles. LSTM lit la phrase dans les deux sens, la couche CRF en haut impose des séquences de balises cohérentes.
-- **Transformer-based.**Un BERT à réglage fin avec une tête de classification de jetons, une précision optimale, un calcul optimal.
+- **基于规则（Rule-based）。**Il est également connu pour être un groupe de personnes qui ont des problèmes de santé et qui ont des problèmes de santé.
+- **隐马尔可夫模型（Hidden Markov Model，HMM）。**建模给定标签时词元的发射概率(Emission probabilité), ainsi que la probabilité de transfert entre les étiquettes(Transition probabilité), en utilisant Viterbi 解码, dans le train sur les données des étiquettes。
+- **条件随机场（Conditional Random Field，CRF）。**类似HMM, mais appartient au modèle de discrimination, de sorte qu'il peut mélanger des caractéristiques, telles que la forme du mot, la taille de la lettre, la proximité du mot.
+- **双向 LSTM–条件随机场（BiLSTM-CRF）。**Utilisez les caractéristiques de la neurologie au lieu des caractéristiques manuelles.
+- **基于 Transformer（Transformer-based）。**加词元分类头(Token-classification head)
 
 ```figure
 ner-bio-tagging
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: les aides à l'étiquetage biologique
+### 步骤 1:BIO 标注辅助函数(BIO étiquetage des aides)
 
 ```python
 def spans_to_bio(tokens, spans):
@@ -88,9 +88,9 @@ def bio_to_spans(tokens, labels):
 [(0, 1, 'ORG'), (2, 3, 'ORG'), (4, 5, 'PRODUCT')]
 ```
 
-### Étape 2: Caractéristiques faites à la main
+### 步骤 2: caractéristiques artisanales
 
-Pour les NER classiques (non neuronaux), les caractéristiques sont le jeu.
+Pour les NER non-nébraux traditionnels, les caractéristiques sont essentielles.
 
 ```python
 def token_features(token, prev_token, next_token):
@@ -120,9 +120,9 @@ def word_shape(word):
     return "".join(out)
 ```
 
-`word_shape("iPhone")`Retour `xXxxxx`- Je suis là .`word_shape("USA-2024")`Retour `XXX-dddd`Les modèles de capitalisation sont très significatifs pour les noms propres.
+`word_shape("iPhone")`Retour`xXxxxx`- Je suis désolé .`word_shape("USA-2024")`Retour`XXX-dddd`◊ mode de grande écriture pour les mots ayant un fort effet de suggestion.
 
-### Étape 3: une base de référence simple basée sur des règles + dictionnaire
+### 步骤 3: Simple rules et vocabulary (une ligne de base simple basée sur des règles et un dictionnaire)
 
 ```python
 ORG_GAZETTEER = {"Apple", "Google", "Microsoft", "OpenAI", "Meta", "Amazon", "Netflix"}
@@ -144,11 +144,11 @@ def rule_based_ner(tokens):
     return labels
 ```
 
-Les journaux de production ont des millions d'entrées extraites de Wikipédia et DBpedia.`Apple`La société contre les fruits) est terrible.
+Produits spécialisés contenus dans Wikipédia et DBpedia 抓取的数百万条词条条,覆盖不错,但消歧很差,例如区分公司 `Apple`C'est la raison pour laquelle le modèle statistique a gagné.
 
-### Étape 4: étape CRF (boîtier, pas implantation complète)
+### 步骤 4: CRF,示意而非完整实现 (La phase du CRF)
 
-Le CRF complet à partir de zéro en 50 lignes n'est pas éclairant sans les bases de la théorie des probabilités.`sklearn-crfsuite`au lieu de:
+没有概率论基础,使用50行代码从零完整实现CRF不能帮助理解──改用 `sklearn-crfsuite`- Le numéro de la liste:
 
 ```python
 import sklearn_crfsuite
@@ -178,11 +178,11 @@ X_train = [to_features(s) for s in sentences_tokenized]
 crf.fit(X_train, bio_labels_train)
 ```
 
-`c1`et `c2`Les taux de régularisation de L1 et L2 sont: `all_possible_transitions=True`permet au modèle d'apprendre des séquences illégales (p. ex., `I-ORG`après `O`) sont peu probables, c'est pourquoi un CRF impose la cohérence des BIO sans que vous écriviez la contrainte.
+`c1`Avec `c2`Les différences sont L1 et L2`all_possible_transitions=True`让模型学会非法序列(如 `O`后接 `I-ORG`Il est possible que des conditions de conservation des espèces soient réunies.
 
-### Étape 5: ce qu'ajoute un FCR BiLSTM
+### 步骤 5:BiLSTM-CRF 增加了什么(Ce qu'une BiLSTM-CRF ajoute)
 
-Les fonctionnalités deviennent apprises. Les entrées: embeddings de jetons (GloVe ou fastText). LSTM lit de gauche à droite et de droite à gauche. Les états cachés concaténés traversent une couche de sortie CRF. Le CRF impose toujours la cohérence de la séquence de balises; le LSTM remplace les fonctionnalités fabriquées à la main par des fonctionnalités apprises.
+Les caractéristiques de l'écriture sont modifiées pour obtenir des informations. Les caractéristiques de l'écriture sont modifiées par le biais de l'écriture.
 
 ```python
 import torch
@@ -203,11 +203,11 @@ class BiLSTM_CRF_Head(nn.Module):
         return emissions
 ```
 
-Pour la couche CRF, utiliser `torchcrf.CRF`Le gain sur le CRF fait à la main est mesurable mais plus petit que prévu à moins que vous ayez des dizaines de milliers de phrases étiquetées.
+L'utilisation de la CRF`torchcrf.CRF`(Pip install pytorch-crf) ⋅ Comparé à la main caractéristiques de la CRF L'élévation de la CRF peut être mesurée, mais à moins que vous ayez des milliers de points de repère, sinon les bénéfices seront plus petits que prévu ⋅
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-spaCy expédie des NER de qualité de production hors boîte.
+L'espace est ouvert à la production de NER.
 
 ```python
 import spacy
@@ -225,9 +225,9 @@ iPhone               ORG
 US                   GPE
 ```
 
-Remarque `iPhone`étiqueté `ORG`plutôt que `PRODUCT` Le modèle de petite taille de spaCy a une faible couverture des entités de produits.`en_core_web_lg`Le modèle transformateur (`en_core_web_trf`) est encore mieux.
+Attention !`iPhone`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `ORG`Au lieu de`PRODUCT`,spaceCy 小模型对产品实体的覆盖较弱──大模型(`en_core_web_lg`Je suis en train de faire une petite histoire.`en_core_web_trf`Il faut encore mieux.
 
-Faces d'embrassement pour NER à base de BERT:
+Utiliser Face embrasée pour réaliser NER basé sur BERT:
 
 ```python
 from transformers import pipeline
@@ -243,79 +243,79 @@ print(ner("Apple sued Google over its iPhone in the US."))
  {'entity_group': 'LOC', 'word': 'US', ...}]
 ```
 
-`aggregation_strategy="simple"`Si vous ne le faites pas, vous obtenez des étiquettes au niveau des jetons et vous devez vous fusionner.
+`aggregation_strategy="simple"`Pour obtenir un label de classe de mots, il faut le faire à lui-même.
 
-### NER fondé sur la MLL (option 2026)
+### 基于LLM的NER:2026年的选择(基于LLM的NER)
 
-Le LLM NER à tir zéro et à tir peu est désormais compétitif avec des modèles finement ajustés sur de nombreux domaines, et est nettement meilleur lorsque les données étiquetées sont rares.
+Aujourd'hui, le modèle n°0 est en compétition avec le modèle NER dans de nombreux domaines, le modèle NER est en compétition avec le modèle NER.
 
-- **Zero-shot prompting.**Donnez au LLM une liste de types d'entités et un schéma d'exemple. Demandez une sortie JSON. Fonctionne hors boîte; la précision est modérée sur les nouveaux domaines.
-- **ZeroTuneBio-style prompting.**Décomposer la tâche en extraction de candidat → signification explication → jugement → re-check. Un prompt à plusieurs étapes (pas un seul coup) augmente considérablement la précision sur le NER biomédical. Le même schéma fonctionne pour les domaines juridique, financier et scientifique.
-- **Dynamic prompting with RAG.**Retirer les exemples étiquetés les plus similaires à partir d'un petit ensemble de graines annotées pour chaque appel d'inférence; construire la demande de quelques coups en mouvement.
-- **Per-entity-type decomposition.**Pour les documents longs, un appel unique qui extrait tous les types d'entités à la fois perd le rappel à mesure que la longueur augmente. Exécuter un passe d'extraction par type d'entité. Coût d'inférence plus élevé, précision nettement plus élevée. C'est le modèle standard pour les notes cliniques et les contrats juridiques.
+- **零样本提示（Zero-shot prompting）。**Pour le LLM  fournir des exemples de types et de modèles de corps, exiger la sortie de JSON ⋅ open box available, dans le nouveau domaine ⋅ accura­tion rate etc.
+- **ZeroTuneBio 式提示（ZeroTuneBio-style prompting）。**Le déploiement de tâches pour les candidats à la présidence → 含义解释 → 判断 → 复查──多阶段而非单一提示可以显著提高生物医学 NER准确率, le même modèle s'applique également aux domaines juridique, financier et scientifique──
+- **结合检索增强生成（RAG）的动态提示（Dynamic prompting）。**Chaque fois que la réflexion est régulièrement utilisée, le plus grand nombre de tests de test de la petite semence sont effectués en temps réel.
+- **按实体类型分解（Per-entity-type decomposition）。**Pour les documents longs, une fois de réception tout type, le taux de réception augmentera et diminuera avec la durée. Pour chaque type d'entité, le coût de réception est plus élevé, mais le taux de précision est également nettement plus élevé.
 
-Recommandation de production à partir de 2026: commencez par un programme de base de la formation de licence avant de collecter les données de formation.
+截至2026年的生产建议:收集训练数据之前,先做 LLM 零样本基线――其F1 往往已经够用,以至于不必再微调――
 
-### Où la NER classique gagne toujours
+### 传统 NER 仍然胜出的场景(Là où le NER classique gagne toujours)
 
-Même avec des LLM disponibles, la NER classique gagne lorsque:
+Même avec un LLM, les situations suivantes sont toujours adaptées à la tradition NER:
 
-- Le budget de latence est inférieur à 50 ms.
-- Vous avez des milliers d'exemples étiquetés et vous avez besoin de 98% + F1.
-- Le domaine a une ontologie stable où un CRF ou un BiLSTM prétrainé transfère bien.
-- Les contraintes réglementaires exigent un modèle non génératif sur place.
+- 延迟预算小于50ms──
+- Il y a des milliers d'échantillons de marque, et il faut 98% + F1
+- 领域本体(Ontologie)稳定,预训练 CRF ou BiLSTM 能有效迁移──
+- 监管约束要求本地部署、非生成式模型──
 
-### Là où il s'effondre
+### 失效场景 (où il tombe en panne)
 
-- **Domain shift.**Le NER formé à la LNC sur les contrats juridiques fonctionne pire qu'un journaliste.
-- **Nested entities.**La "Bank of America Tower" est à la fois un ORG et une FACEILITÉ. La norme BIO ne peut pas représenter des spans se chevauchant.
-- **Long entities.**"Corporation fédérale d'assurance dépôt des États-Unis". Les modèles au niveau des jetons divisent parfois ceci.`aggregation_strategy`ou après le traitement.
-- **Sparse types.**Les étiquettes médicales NER comme DRUG_BRAND, ADVERSE_EVENT, DOSE. Les modèles à usage général n'ont aucune idée.
+- **领域偏移（Domain shift）。**En ce qui concerne les compétences en matière de formation, le NER est utilisé pour les contrats juridiques, la performance est différente de la spécialisation en matière de formation.
+- **嵌套实体（Nested entities）。**Bank of America Tower simultanément ORG 和 FASILITY──standard BIO 无法表示重叠跨度, nécessite un emplacement NER, soit sur plusieurs routes ou basé sur un modèle de跨度──
+- **长实体（Long entities）。**Corporation fédérale d'assurance dépôts des États-Unis. 词元级模型有时会把它拆开.使用 `aggregation_strategy`Ou après traitement.
+- **稀疏类型（Sparse types）。**医学 NER 标签如 DRUG_BRAND、ADVERSE_EVENT、DOSE,
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-ner-picker.md`- Le numéro de la liste:
+保存为 `outputs/skill-ner-picker.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: ner-picker
-description: Pick the right NER approach for a given extraction task.
+description: 为给定提取任务选择合适的命名实体识别（NER）方法。
 version: 1.0.0
 phase: 5
 lesson: 06
 tags: [nlp, ner, extraction]
 ---
 
-Given a task description (domain, label set, language, latency, data volume), output:
+根据任务描述（领域、标签集、语言、延迟、数据量），输出：
 
-1. Approach. Rule-based + gazetteer, CRF, BiLSTM-CRF, or transformer fine-tune.
-2. Starting model. Name it (spaCy model ID, Hugging Face checkpoint ID, or "custom, trained from scratch").
-3. Labeling strategy. BIO, BILOU, or span-based. Justify in one sentence.
-4. Evaluation. Use `seqeval`. Always report entity-level F1 (not token-level).
+1. 方法：规则加专名词典、CRF、BiLSTM-CRF 或 Transformer 微调。
+2. 起始模型：给出名称，如 spaCy 模型 ID、Hugging Face 检查点 ID，或“自定义，从零训练”。
+3. 标注策略：BIO、BILOU 或基于跨度，用一句话说明理由。
+4. 评估：使用 `seqeval`。始终报告实体级 F1，而不是词元级 F1。
 
-Refuse to recommend fine-tuning a transformer for under 500 labeled examples unless the user already has a pretrained domain model. Flag nested entities as needing span-based or multi-pass models. Require a gazetteer audit if the user mentions "production scale" and labels are unchanged from CoNLL-2003.
+标注样本少于 500 个时，拒绝推荐微调 Transformer，除非用户已有预训练领域模型。指出嵌套实体需要基于跨度或多轮模型。用户提及“生产规模”且标签仍与 CoNLL-2003 相同时，要求审计专名词典。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Mise en œuvre `bio_to_spans`(l' inverse de `spans_to_bio`) et vérifier la cohérence entre les deux phrases.
-2. **Medium.**Trainer le CRF sklearn-crfsuite ci-dessus sur le ensemble de données NER anglais CoNLL-2003.`seqeval`Résultat typique: ~84 F1.
-3. **Hard.**- Je suis bien .`distilbert-base-cased`Les données de l'équipe de recherche sont également disponibles sur un ensemble de données NER spécifique à un domaine (médicale, juridique ou financière).
+1. **简单。** réaliser `bio_to_spans`, qui est`spans_to_bio`En revanche, dans 10 phrases, l'essai est effectué en fonction de la conversion de la cohérence.
+2. **中等。**Dans le cadre de la formation en formation en 2003 en anglais, le CRF est utilisé dans le cadre de la formation en formation en 2003 en anglais.`seqeval` rapport de chaque type de F1, le résultat typique est d'environ 84 F1¬
+3. **困难。**En médecine, en droit ou en finance, des données NER spécialisées sont mises à jour.`distilbert-base-cased`, avec espaCy 小模型比较──记录数据泄漏(Data leakage)
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NER | Extract names | Label token spans with types (PERSON, ORG, GPE, DATE, ...). |
-| BIO | Tagging scheme | `B-X` begins, `I-X` continues, `O` outside. |
-| BILOU | Better BIO | Adds `L-X` (last), `U-X` (unit) for cleaner boundaries. |
-| CRF | Structured classifier | Models transitions between labels, not just emissions. Enforces valid sequences. |
-| Nested NER | Overlapping entities | One span is a different entity than a sub-span of it. BIO cannot express this. |
-| Entity-level F1 | Proper NER metric | Predicted span must match true span exactly. Token-level F1 overstates accuracy. |
+| 命名实体识别（NER） | 提取名称 | 为词元跨度标注类型，如 PERSON、ORG、GPE、DATE 等。 |
+| BIO 标注（BIO） | 标注方案 | `B-X` 表示开始，`I-X` 表示延续，`O` 表示外部。 |
+| BILOU 标注（BILOU） | 更好的 BIO | 增加 `L-X`（末尾）、`U-X`（单词元实体），使边界更清晰。 |
+| 条件随机场（CRF） | 结构化分类器 | 不只建模发射，还建模标签之间的转移，约束有效序列。 |
+| 嵌套 NER（Nested NER） | 重叠实体 | 一个跨度与其子跨度属于不同实体，BIO 无法表达。 |
+| 实体级 F1（Entity-level F1） | 正确的 NER 指标 | 预测跨度必须精确匹配真实跨度；词元级 F1 会夸大准确性。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Lample et al. (2016). Neural Architectures for Named Entity Recognition](https://arxiv.org/abs/1603.01360) le papier BiLSTM-CRF. Canonical.
-- [Devlin et al. (2018). BERT: Pre-training of Deep Bidirectional Transformers](https://arxiv.org/abs/1810.04805) introduit le modèle de classification des jetons qui est devenu standard.
-- [spaCy linguistic features — named entities](https://spacy.io/usage/linguistic-features#named-entities) référence pratique pour chaque attribut de `Doc.ents`et `Span`- Je suis désolé .
-- [seqeval](https://github.com/chakki-works/seqeval) la bibliothèque métrique correcte.
+- [Lample 等（2016）：命名实体识别的神经架构（Neural Architectures for Named Entity Recognition）](https://arxiv.org/abs/1603.01360): classique BiLSTM-CRF 论文。
+- [Devlin 等（2018）：BERT，深度双向 Transformer 预训练（Pre-training of Deep Bidirectional Transformers）](https://arxiv.org/abs/1810.04805): Introduction: Il est devenu plus tard le modèle standard de la langue.
+- [spaCy 语言特征：命名实体（Named entities）](https://spacy.io/usage/linguistic-features#named-entities)- Le numéro de la liste:`Doc.ents`et `Span`Les différents types de référence
+- [seqeval](https://github.com/chakki-works/seqeval)Il est toujours utilisé.

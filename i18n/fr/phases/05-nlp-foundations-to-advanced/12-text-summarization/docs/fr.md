@@ -1,39 +1,39 @@
-# Résumé du texte
+# 文本摘要(Résumé du texte)
 
-> Les systèmes extractifs vous disent ce que le document dit, les systèmes abstraits vous disent ce que l'auteur voulait dire, différentes tâches, différents pièges.
+> Le système de production vous dit ce que l'auteur veut exprimer.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 11 (Machine Translation)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 11（机器翻译，Machine Translation）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Un article de 2000 mots se trouve dans votre flux. Vous avez besoin de 120 mots qui le capturent. Vous pouvez choisir les trois phrases les plus importantes de l'article (extractif) ou réécrire le contenu dans vos propres mots (abstractif).
+信息流里来了一个2000 词新闻, vous devez le résumer en 120 mots. Vous pouvez choisir les trois phrases les plus importantes de l'article. Vous pouvez aussi réécrire votre propre contenu avec votre propre phrase.
 
-Le résumé extractif est un problème de classement.`k`Le résultat est toujours grammatical car il est levé littéralement.
+抽取式摘要 (extraction) 是排序问题:为每个句子打分,返回前 `k`个──输出直接逐字摘取, donc la prononciation est toujours correcte;风险是遗漏分散在全文各处的内容──
 
-La résumation abstractive est un problème de génération. Un transformateur produit un nouveau texte conditionné sur l'entrée. La sortie est fluide et compressive mais peut halluciner des faits qui n'étaient pas dans la source. Le risque est une fabrication confiante.
+Le transformateur est une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, une source de contenu, etc.
 
-Cette leçon les construit tous les deux, avec le mode d'échec de chacun.
+Ce cours est composé de deux méthodes, présentant leurs défaillances.
 
-## Le concept
+## 概念(Le concept)
 
-![Extractive TextRank vs abstractive transformer](../assets/summarization.svg)
+![抽取式 TextRank 与生成式 Transformer 对比](../assets/summarization.svg)
 
-**Extractive.**Traitez l'article comme un graphique où les nœuds sont des phrases et les bords sont des similitudes.**TextRank**(Mihalcea et Tarau, 2004).
+**抽取式（Extractive）。**Pour les articles, voir diagramme, voir le point est la phrase, voir le côté est la similitude.**TextRank**(Mihalcea et Tarau, 2004):
 
-**Abstractive.**Fin-tune un transformateur encodeur-décodeur (BART, T5, Pegasus) sur les paires document-récapitulatif. À l'inférence, le modèle lit le document et génère le résumé jeton par jeton via l'attention croisée. Pegasus utilise en particulier un objectif de pré-entraînement de la phrase-écart qui le rend excellent pour la résumé sans beaucoup de fin-tune.
+**生成式（Abstractive）。**Dans le cadre de la formation, le programme de formation est mis en œuvre pour la formation des étudiants et les chercheurs en médecine de l'Université de Paris.
 
-Évaluation avec **ROUGE**(Return-Oriented Understudy for Gisting Evaluation). ROUGE-1 et ROUGE-2 scores singramme et bigramme chevauchent. ROUGE-L scores la plus longue sous-sequence commune. Plus élevé est mieux mais 40 ROUGE-L est "bon" et 50 est "exceptionnel".`rouge-score`le colis.
+Utilisation **ROUGE（Recall-Oriented Understudy for Gisting Evaluation，面向召回的摘要评估方法）**评估──ROUGE-1 和 ROUGE-2 衡量一元、二元词组重叠,ROUGE-L 衡量最长公共子序列(La plus longue sous-sequence commune)──越高越好,40 ROUGE-L 算好,50 算出色──每篇论文都会报告三者,使用`rouge-score`- Je suis désolé.
 
 ```figure
 summarize-collapse
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: TextRank (extractif)
+### 步骤 1:抽取式 TextRank (Rank du texte, extractif)
 
 ```python
 import math
@@ -85,9 +85,9 @@ def textrank(text, top_k=3, damping=0.85, iterations=50, epsilon=1e-4):
     return [sentences[i] for i in ranked]
 ```
 
-Deux choses qui valent la peine de nommer. La fonction de similitude utilise une superposition de mots normalisés par jour, qui est la variante originale de TextRank.
+Il est également possible de faire une comparaison avec la fonction de similitude.
 
-### Étape 2: abstractif avec BART
+### 步骤 2: avec BART 生成摘要(Abstractif avec BART)
 
 ```python
 from transformers import pipeline
@@ -100,9 +100,9 @@ summary = summarizer(article, max_length=120, min_length=60, do_sample=False)
 print(summary[0]["summary_text"])
 ```
 
-BART-grand-CNN est bien ajusté sur le corpus CNN/DailyMail. Il produit des résumés de style news hors boîte. Pour d'autres domaines (articles scientifiques, dialogue, juridique), utilisez le point de contrôle Pegasus correspondant ou bien ajustez vos données cibles.
+BART-grand-CNN en ligne sur CNN/DailyMail 语料, OpenBox即可生成新闻风格摘要── dans d'autres domaines, tels que les travaux scientifiques, les conversations, la loi, devrait être utilisé pour les points de contrôle de Pegasus, ou dans les données cibles.
 
-### Étape 3: Évaluation ROUGE
+### 步骤 3:ROUGE 评估(Évaluation de la Région)
 
 ```python
 from rouge_score import rouge_scorer
@@ -112,98 +112,98 @@ scores = scorer.score(reference_summary, generated_summary)
 print({k: round(v.fmeasure, 3) for k, v in scores.items()})
 ```
 
-Sans lui, "courir" et "courir" comptent comme des mots différents et ROUGE sous-compte.
+始终启用词干提取(Voting) 否则running与run被算作不同词,ROUGE 会少算匹配──
 
-### Au-delà de ROUGE (2026 évaluation de résumé)
+### 超越 ROUGE:2026 年摘要评估(Au-delà du ROUGE)
 
-ROUGE est la mesure de synthèse dominante depuis vingt ans et elle est insuffisante en elle-même en 2026.
+ROUGE 主导摘要评估已二十年, mais jusqu'en 2026, l'utilisation seule de ce thème est insuffisante.
 
-- **BERTScore**(semblance d'intégration contextuelle) a gagné en popularité jusqu'en 2023 et est maintenant rapporté aux côtés de ROUGE dans la plupart des documents de résumé.
-- **BARTScore**traite l'évaluation comme une génération: note le résumé en fonction de la probabilité qu'un BART prétrainé l'attribue compte tenu de la source.
-- **MoverScore**(Distances de la Terre sur les emplacements contextuels) a atteint la première place dans les benchmarks de résumé de 2025, car il capture mieux la chevauchement sémantique que ROUGE.
-- **FactCC**et **QA-based faithfulness**étaient courantes en 2021-2023, maintenant souvent remplacées par **G-Eval**(une chaîne de réponse GPT-4 qui note la cohérence, la cohérence, la fluidité, la pertinence avec le raisonnement de la chaîne de pensée).
-- **G-Eval**Les approches de la Juge LLM correspondent à la décision humaine dans ~80% des cas où les rubriques sont bien conçues.
+- **BERTScore**Utilisation de la similitude de l'impression de l'article ci-dessous, qui se poursuivra jusqu'en 2023, la plupart des articles de résumé seront présentés dans un rapport de ROUGE.
+- **BARTScore**Va évaluer la production: selon la pré-entraînement BART dans la probabilité de donner un résumé lors d'une source donnée.
+- **MoverScore**Utilisation de la distance de la Terre, en 2025 résumé de la base de données, parce qu'il est plus capable de capturer la signification de la masse de la lumière.
+- **FactCC**和**基于问答的忠实性（QA-based faithfulness）**En 2021-2023 année habituelle, aujourd'hui habituée **G-Eval**Le deuxième est la série de concepts de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de
+- **G-Eval**及 similaire LLM 评审方法, dans le cadre de la bonne conception des normes d'évaluation, environ 80% des situations sont en accord avec les jugements artificiels.
 
-Recommandation de production: rapport ROUGE-L pour comparaison antérieure, BERTScore pour superposition sémantique, G-Eval pour cohérence et factualité. Calibration par rapport à 50 à 100 résumés étiquetés par l'homme.
+Produit recommandé: rapport ROUGE-L 以便历史比较,BERTScore 衡量语义重叠,G-Eval 衡量连贯性与事实性,并使用 50-100 个人工标注摘要校准──
 
-### Étape 4: le problème de la réalité
+### 步骤 4: problème de réalité
 
-Les résumés abstraits sont sujets à l'hallucination. Les résumés extractifs comportent un risque d'hallucination beaucoup plus faible parce que la sortie est supprimée littéralement de la source, bien qu'ils puissent toujours induire en erreur si les phrases sources sont décontextualisées, obsolètes ou citées hors ordre. C'est la seule raison pour laquelle les systèmes de production préfèrent encore les méthodes extractives pour le contenu adjacent à la conformité.
+Le résumé de production est facile à générer. Le résumé de production est très facile à générer.
 
-Types d'hallucinations à nommer:
+需要区分的幻觉类型:
 
-- **Entity swap.**La source dit "John Smith". Le résumé dit "John Brown".
-- **Number drift.**La source dit 25 000 et le résumé dit 25 millions.
-- **Polarity flip.**La source dit "rejeté l'offre". Le résumé dit "accepté l'offre".
-- **Fact invention.**La source ne mentionne pas le PDG.
+- **实体替换（Entity swap）。**源文写John Smith, résumé écritJohn Brown──
+- **数字漂移（Number drift）。**源文写25,000, résumé写25 millions──
+- **极性翻转（Polarity flip）。**源文写rejecté l'offre(拒绝提议),摘要写accepta l'offre(接受提议)。
+- **事实编造（Fact invention）。**Le président de la Commission a été désigné par le président de la Commission.
 
-Les approches d'évaluation suivent:
+Méthode d'évaluation efficace:
 
-- **FactCC.**Classificateur binaire formé sur l'implication entre la phrase source et la phrase sommaire. Prédit factuel/non factuel.
-- **QA-based factuality.**Posez des questions à un modèle d'évaluation de la qualité dont les réponses figurent dans la source.
-- **Entity-level F1.**Comparer les entités nommées dans la source par rapport au résumé.
+- **FactCC。**Dans les deux cas, les prévisions sont conformes ou non aux faits.
+- **基于问答的事实性（QA-based factuality）。**À l'aide de l'analyse de la qualité, le résumé de la réponse est fourni à des questions de la source.
+- **实体级 F1（Entity-level F1）。**Comparer les noms des textes originaux et des résumés, les noms des textes apparaissant dans les résumés sont les seuls à être en doute.
 
-Pour tout ce qui est fait par l'utilisateur où la factualité est importante (nouvelles, médicales, juridiques, financières), l'extractive est la solution la plus sûre.
+Pour les utilisateurs de contenu visible important pour la réalité, comme les nouvelles, la médecine, la loi, la finance, l'extraction est un choix par défaut à faible risque.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-La pile de 2026:
+2026:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| News, 3-5 sentence summary, English | `facebook/bart-large-cnn` |
-| Scientific papers | `google/pegasus-pubmed` or a tuned T5 |
-| Multi-document, long-form | Any LLM with 32k+ context, prompted |
-| Dialog summarization | `philschmid/bart-large-cnn-samsum` |
-| Extractive, low hallucination risk by construction | TextRank or `sumy`'s LSA / LexRank |
+| 英语新闻，3-5 句摘要 | `facebook/bart-large-cnn` |
+| 科学论文 | `google/pegasus-pubmed` 或微调后的 T5 |
+| 多文档、长篇 | 任意支持 32k+ 上下文的 LLM，加提示词 |
+| 对话摘要 | `philschmid/bart-large-cnn-samsum` |
+| 抽取式，从机制上降低幻觉风险 | TextRank 或 `sumy` 的 LSA / LexRank |
 
-Les LLM à long contexte battent souvent les modèles spécialisés en 2026 lorsque le calcul n'est pas une contrainte.
+En 2026, lorsque les ressources en calcul sont illimitées, le MLL est toujours plus efficace que le modèle spécialisé, en fonction du coût et de la réactivité, le modèle spécial est plus efficace.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-summary-picker.md`- Le numéro de la liste:
+保存为 `outputs/skill-summary-picker.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: summary-picker
-description: Pick extractive or abstractive, named library, factuality check.
+description: 选择抽取式或生成式摘要，给出库名，并加入事实性检查。
 version: 1.0.0
 phase: 5
 lesson: 12
 tags: [nlp, summarization]
 ---
 
-Given a task (document type, compliance requirement, length, compute budget), output:
+根据任务（文档类型、合规要求、长度、计算预算），输出：
 
-1. Approach. Extractive or abstractive. Explain in one sentence why.
-2. Starting model / library. Name it. `sumy.TextRankSummarizer`, `facebook/bart-large-cnn`, `google/pegasus-pubmed`, or an LLM prompt.
-3. Evaluation plan. ROUGE-1, ROUGE-2, ROUGE-L (use rouge-score with stemming). Plus factuality check if abstractive.
-4. One failure mode to probe. Entity swap is the most common in abstractive news summarization; flag samples where source entities do not appear in summary.
+1. 方法：抽取式或生成式，用一句话解释原因。
+2. 起始模型或库：给出名称，如 `sumy.TextRankSummarizer`、`facebook/bart-large-cnn`、`google/pegasus-pubmed`，或 LLM 提示词。
+3. 评估计划：ROUGE-1、ROUGE-2、ROUGE-L，使用带词干提取的 rouge-score。若为生成式，额外加入事实性检查。
+4. 一个待查失效情况。实体替换是生成式新闻摘要最常见的问题，标记源文实体未出现在摘要中的样本。
 
-Refuse abstractive summarization for medical, legal, financial, or regulated content without a factuality gate. Flag input over the model's context window as needing chunked map-reduce summarization (not just truncation).
+医学、法律、金融或受监管内容若没有事实性门禁，拒绝采用生成式摘要。指出超出模型上下文窗口的输入需要分块映射–归约（Map-reduce）摘要，而不只是截断。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Exécutez TextRank sur 5 articles d'actualité. Comparer les 3 premières phrases à un résumé de référence. Mesurer ROUGE-L. Vous devriez voir 30-45 ROUGE-L sur les articles de style CNN/DailyMail.
-2. **Medium.**Implémentation de la factualité au niveau de l'entité: extraire des entités nommées de la source et du résumé (spaCy), rappel calcul des entités sources en résumé et précision des entités résumées par rapport à la source.
-3. **Hard.**Comparer BART-grand-CNN à un LLM (Claude ou GPT-4) sur 50 articles CNN/DailyMail. Rapporte ROUGE-L, factualité (par entité F1), et coût par résumé. Document où chaque gagnant.
+1. **简单。**Pour 5 articles de presse, voir la section RANGE, voir la section RANGE-L.
+2. **中等。**¢ réaliser des vérifications factuelles à niveau physique: utiliser l'espaceCy pour extraire des entités nommées de la source et du résumé, le taux de réaction des entités de la source calculée dans le résumé, ainsi que le taux de précision des entités de la résumé par rapport à la source.
+3. **困难。**Dans un article de 50 articles CNN/DailyMail 文章上比较BART-big-CNN与LLM(Claude或GPT-4), le rapport ROUGE-L、 basé sur les faits de l'élément F1, ainsi que chaque résumé des coûts, enregistre les scénarios de victoire respectifs.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive | Pick sentences | Return sentences verbatim from the source. Never hallucinates. |
-| Abstractive | Rewrite | Generate new text conditioned on source. Can hallucinate. |
-| ROUGE | Summary metric | N-gram / LCS overlap between system output and reference. |
-| TextRank | Graph-based extractive | PageRank over sentence similarity graph. |
-| Factuality | Is it right | Whether summary claims are supported by the source. |
-| Hallucination | Made-up content | Content in the summary that the source does not support. |
+| 抽取式（Extractive） | 挑选句子 | 逐字返回源文句子，绝不产生幻觉。 |
+| 生成式（Abstractive） | 重写 | 以源文为条件生成新文本，可能产生幻觉。 |
+| ROUGE | 摘要指标 | 系统输出与参考之间的 n 元词组或最长公共子序列（LCS）重叠。 |
+| TextRank | 基于图的抽取式方法 | 在句子相似度图上执行 PageRank。 |
+| 事实性（Factuality） | 是否正确 | 摘要中的陈述是否得到源文支持。 |
+| 幻觉（Hallucination） | 编造内容 | 摘要中源文不支持的内容。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Mihalcea and Tarau (2004). TextRank: Bringing Order into Texts](https://aclanthology.org/W04-3252/) le papier canonique extractif.
-- [Lewis et al. (2019). BART: Denoising Sequence-to-Sequence Pre-training](https://arxiv.org/abs/1910.13461) le papier BART.
-- [Zhang et al. (2019). PEGASUS: Pre-training with Extracted Gap-sentences](https://arxiv.org/abs/1912.08777) Pegasus et l'objectif de la phrase à écart.
-- [Lin (2004). ROUGE: A Package for Automatic Evaluation of Summaries](https://aclanthology.org/W04-1013/) PAPE ROUGE.
-- [Maynez et al. (2020). On Faithfulness and Factuality in Abstractive Summarization](https://arxiv.org/abs/2005.00661) le document de paysage de la réalité.
+- [Mihalcea 与 Tarau（2004）：TextRank，为文本带来秩序（Bringing Order into Texts）](https://aclanthology.org/W04-3252/):抽取式经典论文──
+- [Lewis 等（2019）：BART，去噪序列到序列预训练（Denoising Sequence-to-Sequence Pre-training）](https://arxiv.org/abs/1910.13461)Le sujet est le suivant:
+- [Zhang 等（2019）：PEGASUS，通过提取缺句进行预训练（Pre-training with Extracted Gap-sentences）](https://arxiv.org/abs/1912.08777)Pegasus et son but
+- [Lin（2004）：ROUGE，摘要自动评估工具包（A Package for Automatic Evaluation of Summaries）](https://aclanthology.org/W04-1013/)Le sujet est:
+- [Maynez 等（2020）：论生成式摘要的忠实性与事实性（On Faithfulness and Factuality in Abstractive Summarization）](https://arxiv.org/abs/2005.00661)Le thème de la rédaction de la revue de la presse

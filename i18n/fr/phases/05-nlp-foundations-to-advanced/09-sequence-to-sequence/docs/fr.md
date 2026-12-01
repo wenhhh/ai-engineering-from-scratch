@@ -1,41 +1,41 @@
-# Modèles de séquence en séquence
+# 序列到序列模型(Modèles de séquence en séquence)
 
-> Deux RNN prétendant être traducteurs, le goulot d'étranglement qu'ils ont rencontré est la raison de l'attention.
+> Les deux RNN essayent de se charger de traducteurs.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 08（用于文本的 CNN 与 RNN，CNNs + RNNs for Text），阶段 3 · 11（PyTorch 入门，PyTorch Intro）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La classification trace une séquence de longueur variable à une seule étiquette. La traduction trace une séquence de longueur variable à une autre séquence de longueur variable. L'entrée et la sortie vivent dans différents vocabulaires, éventuellement dans des langues différentes, sans garantie de parité de longueur.
+Les séries de changements sont classées en un seul étiquette, les séries de changements sont classées en un autre séries de changements.
 
-L'architecture seq2seq (Sutskever, Vinyals, Le, 2014) a décrété cela avec une recette délibérément simple. Deux RNN. L'un lit la phrase source et produit un vecteur de contexte de taille fixe. L'autre lit ce vecteur et génère le jeton de la phrase cible par jeton. Le même code que vous avez écrit pour la leçon 08, collé différemment.
+序列到序列(Sequence-to-sequence,seq2seq) architecture(Sutskever、Vinyals、Le,2014) utilise un schéma de résolution simple: deux RNN, une lecture source phrase并生成定长上下文向量, l'autre读取该向量,逐词元生成目标句──就是第 08 课写的代码,只是组合方式不同──
 
-Il est important de comprendre ce que cela signifie: le problème de l'échec de la PNL est le plus important dans le domaine de l'éducation.
+Il y a deux raisons à étudier. Premièrement, le premier est l'échec de la PNL, qui peut expliquer l'attention et le transformateur pourquoi il est bon à ces choses. Deuxièmement, la contrainte des enseignants dans le programme d'entraînement (enforcement des enseignants) 、 la planification des échantillons (en prévision de l'échantillonnage), ainsi que la recherche de la masse de données (en recherche de faisceaux), sont toujours applicables à l'inclusion de systèmes de génération modernes dans le programme de formation.
 
-## Le concept
+## 概念(Le concept)
 
-**Encoder.**Un RNN qui lit la phrase source.**context vector** un résumé de la totalité de l'entrée en taille fixe.
+**编码器（Encoder）。**L'état caché final de la RNN est**上下文向量（Context vector）**En théorie, à l'exception de la forme originale du texte source, l'information doit être sans perte.
 
-**Decoder.**Un autre RNN initialement défini à partir du vecteur de contexte. À chaque étape, il prend le jeton généré précédemment comme entrée et produit une distribution sur le vocabulaire cible.`<EOS>`Le jeton est produit ou la longueur maximale est atteinte.
+**解码器（Decoder）。**Utilisez une autre RNN de démarrage du courant de texte précédent pour la distribution des mots générés précédemment, la distribution de la liste des mots-clés, le choix du texte suivant, la réaction de la réaction de la réaction de l'expression.`<EOS>`Ou atteindre la plus grande longueur.
 
-**Training:**Perte d'entropie croisée à chaque étape du décodeur, résumée sur la séquence.
+**训练（Training）：**Chaque étape de calcul de la rupture (perte de l'entropie croisée) se fait en suivant la séquence de recherche et de diffusion (repropagation dans le temps) de deux réseaux.
 
-**Teacher forcing.**Pendant la formation, l'entrée du décodeur à pas en pas `t`est le symbole de vérité de base à la position `t-1`En effet, les résultats obtenus par le décodeur ne sont pas les mêmes que ceux obtenus par le décodeur.**exposure bias**- Je suis désolé .
+**教师强制（Teacher forcing）。**訓練時,解码器在步骤 `t`La position de l'entrée est la position`t-1`Les prédictions de la formation sont les mêmes que celles de la formation, mais elles sont plus simples.**暴露偏差（Exposure bias）**Il y a une autre.
 
-**The bottleneck.**Tout ce que le codeur a appris sur la source doit être comprimé dans ce vecteur de contexte. Les phrases longues perdent de détails. Les mots rares deviennent flou.
+**瓶颈（The bottleneck）。**Tout ce que l'on apprend dans le texte doit être pressé dans un texte.
 
-Attention (leçon 10) répare cela en laissant le décodeur regarder * chaque * encodeur caché état, pas seulement le dernier.
+Attention(第 10 课) Laissez le codeur voir l'état caché de chaque codeur, et non seulement le dernier, de sorte que le problème soit résolu.
 
 ```figure
 lstm-gates
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: un codeur
+### 步骤 1:编码器(Un codeur)
 
 ```python
 import torch
@@ -54,9 +54,9 @@ class Encoder(nn.Module):
         return outputs, hidden
 ```
 
-`outputs`a une forme`[batch, seq_len, hidden_dim]` un état caché par position d'entrée. `hidden`a une forme`[1, batch, hidden_dim]`La leçon 08 dit "répondre les sorties pour la classification". Ici, nous gardons l'état caché dernier comme vecteur de contexte, et ignorons les sorties par étape.
+`outputs`形状为 `[batch, seq_len, hidden_dim]`, chaque entrée dans un état caché.`hidden`形状为 `[1, batch, hidden_dim]`, à la dernière étape.
 
-### Étape 2: décodeur
+### 步骤 2: Un décodeur
 
 ```python
 class Decoder(nn.Module):
@@ -73,9 +73,9 @@ class Decoder(nn.Module):
         return logits, hidden
 ```
 
-Le décodeur est appelé étape par étape. L'entrée: un lot de jetons individuels et l'état caché actuel. sortie: logits vocabulaire pour le jeton suivant et l'état caché mis à jour.
+解码器每次调用推进一步──输入是一批单词元及当前隐藏状态,输出是下一个词元的词表 logits 和更新后的隐藏状态──
 
-### Étape 3: cycle de formation avec l'enseignant forçant
+### 步骤 3:带教师强制的训练循环(loup de formation avec le forcement du professeur)
 
 ```python
 def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_ratio=0.9):
@@ -101,9 +101,9 @@ def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_r
     return loss.item() / tgt_len
 ```
 
-Deux boutons qui méritent d'être nommés.`ignore_index=0`Il saute des pertes sur les jetons de rembourrage. `teacher_forcing_ratio`est la probabilité d'utiliser le vrai jeton par rapport à la prédiction du modèle à chaque étape. Commencez à 1.0 (forcement complet de l'enseignant) et annulez jusqu'à ~0.5 sur l'entraînement pour combler l'écart de biais d'exposition.
+∆ Deux paramètres doivent être expliqués:`ignore_index=0`跳过填充词元的损失;`teacher_forcing_ratio`La probabilité de chaque étape de prédiction de la réalité au lieu de la prédiction du modèle est de 1.0, c'est-à-dire que le strict enseignant complet commence à s'entraîner progressivement jusqu'à environ 0.5, afin de réduire le décalage d'exposition.
 
-### Étape 4: boucle d'inférence (avidité)
+### 步骤 4: l'envie de faire des erreurs
 
 ```python
 @torch.no_grad()
@@ -122,24 +122,24 @@ def greedy_decode(encoder, decoder, src, bos_id, eos_id, max_len=50):
     return torch.cat(output_ids, dim=1)
 ```
 
-Le décodeur avide choisit le token le plus probable à chaque étape. Il peut s'égarer: une fois que vous vous engagez à un token, vous ne pouvez pas le désactiver. **Beam search**Il garde le dessus...`k`Les séquences partielles sont en vie et choisit la plus haute score complète à la fin.
+贪心解码(Greedy decoding) chaque étape choisit la probabilité la plus élevée de mots, mais peut se détourner: une fois sélectionné, il est impossible de le récupérer.**束搜索（Beam search）**Il est en train de mourir.`k`个部分序列, jusqu'à la dernière re sélection de la plus haute séquence complète.
 
-### Étape 5: le cou de bouteille, démontré
+### 步骤 5:演示瓶(Le cou de bouteille, démontré)
 
-Formez le modèle à la copie de jouets: source `[a, b, c, d, e]`, cible `[a, b, c, d, e]`Augmentez la longueur de la séquence, observez la précision.
+Dans les tâches de reproduction de jouets`[a, b, c, d, e]`, c' est aussi le but .`[a, b, c, d, e]` progressivement augmenter la longueur des séquences, observer la précision.
 
 ```
-seq_len=5   copy accuracy: 98%
-seq_len=10  copy accuracy: 91%
-seq_len=20  copy accuracy: 62%
-seq_len=40  copy accuracy: 23%
+seq_len=5   复制准确率: 98%
+seq_len=10  复制准确率: 91%
+seq_len=20  复制准确率: 62%
+seq_len=40  复制准确率: 23%
 ```
 
-Un seul état caché GRU ne peut pas mémoriser sans perte une entrée de 40 jetons. L'information est là à chaque étape de l'encodeur, mais le décodeur ne voit que l'état dernier.
+Un seul GRU est dans un état caché, il est impossible de se souvenir de 40 mots.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-PyTorch a été .`nn.Transformer`et `nn.LSTM`- basé sur des modèles de seq2seq.`transformers`Les modèles de codeur-décodeur complets (BART, T5, mBART, NLLB) sont formés sur des milliards de jetons.
+PyTorch  fournis sur base `nn.Transformer`et `nn.LSTM`模板──Hugging Face of `transformers`库 fournir des modèles de codeurs complets, tels que BART、T5、mBART、NLLB,, sur des milliards de mots.
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -152,66 +152,66 @@ out = model.generate(**src, max_new_tokens=50, num_beams=4)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-Les décodeurs modernes ont laissé tomber les RNN pour les transformateurs. La forme de haut niveau (encodeur, décodeur, générer des jetons par des jetons) est identique au papier seq2seq 2014. Le mécanisme à l'intérieur de chaque bloc est différent.
+Le modèle de transformateur est le même que celui de la série 2014; il est différent de chaque module interne.
 
-### Quand encore trouver le seq2seq basé sur le RNN
+### 何时仍使用基于RNN的 seq2seq(Quand encore atteindre pour une seq2seq basée sur RNN)
 
-Pour les nouveaux projets, il y a des exceptions:
+Le nouveau projet ne sera pratiquement pas sélectionné, à l'exception notamment:
 
-- Translation en streaming où vous consommez une entrée à la fois avec une mémoire limitée.
-- Génération de texte sur appareil où le coût de la mémoire du transformateur est prohibitif.
-- Comprendre le goulet d'étranglement entre le codeur et le décodeur est le chemin le plus rapide pour comprendre pourquoi les transformateurs ont gagné.
+- Dans une langue étrangère, le mot "consommation" est traduit par "consommation".
+- Transformer, coûts de stockage insupportables
+- Je sais que tu sais comment faire.
 
-### Les préjugés d'exposition et leurs atténuations
+### 暴露偏差及其缓解方法 (voir paragraphe 1.2)
 
-- **Scheduled sampling.**Le rapport de force des enseignants pendant la formation afin que le modèle apprenne à se remettre de ses propres erreurs.
-- **Minimum risk training.**Traînez sur le score BLEU au niveau de la phrase au lieu de l'entropie croisée au niveau des jetons.
-- **Reinforcement learning fine-tuning.**Récompenser le générateur de séquences avec une métrique utilisée dans le RLHF moderne.
+- **计划采样（Scheduled sampling）。** dans l'entraînement, réduire progressivement le taux d'obligation de l'enseignant, faire en sorte que le modèle de l'école se remette de ses erreurs
+- **最小风险训练（Minimum risk training）。**基于句级 BLEU 分数而非词元级交叉训练, plus proche de l'objectif réel。
+- **强化学习微调（Reinforcement learning fine-tuning）。**Il est également utilisé dans les programmes de recherche et de recherche en sciences de l'université de l'Université de Londres.
 
-Les trois sont toujours applicables à la génération basée sur des transformateurs.
+Trois méthodes sont également utilisées pour la production basée sur Transformer.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/prompt-seq2seq-design.md`- Le numéro de la liste:
+保存为 `outputs/prompt-seq2seq-design.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: seq2seq-design
-description: Design a sequence-to-sequence pipeline for a given task.
+description: 为给定任务设计序列到序列（Sequence-to-sequence）流水线。
 phase: 5
 lesson: 09
 ---
 
-Given a task (translation, summarization, paraphrase, question rewrite), output:
+根据任务（翻译、摘要、释义改写、问题改写），输出：
 
-1. Architecture. Pretrained transformer encoder-decoder (BART, T5, mBART, NLLB) is the default. RNN-based seq2seq only for specific constraints.
-2. Starting checkpoint. Name it (`facebook/bart-base`, `google/flan-t5-base`, `facebook/nllb-200-distilled-600M`). Match the checkpoint to task and language coverage.
-3. Decoding strategy. Greedy for deterministic output, beam search (width 4-5) for quality, sampling with temperature for diversity. One sentence justification.
-4. One failure mode to verify before shipping. Exposure bias manifests as generation drift on longer outputs; sample 20 outputs at the 90th-percentile length and eyeball.
+1. 架构：默认使用预训练 Transformer 编码器–解码器（BART、T5、mBART、NLLB），仅在特定约束下选 RNN seq2seq。
+2. 起始检查点：给出名称（`facebook/bart-base`、`google/flan-t5-base`、`facebook/nllb-200-distilled-600M`），与任务和语言覆盖匹配。
+3. 解码策略：确定性输出用贪心，质量优先用束搜索（束宽 4-5），多样性优先用带温度的采样，用一句话解释。
+4. 交付前应验证的一种失效情况：暴露偏差表现为较长输出的生成漂移，抽取 20 个长度位于第 90 百分位的输出，人工检查。
 
-Refuse to recommend training a seq2seq from scratch for under a million parallel examples. Flag any pipeline that uses greedy decoding for user-facing content as fragile (greedy repeats and loops).
+平行样本不足一百万时，拒绝推荐从零训练 seq2seq。对使用贪心解码生成用户可见内容的流水线，指出其脆弱性，因为贪心会重复、陷入循环。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Mettre en œuvre la tâche de copie du jouet. Exercer un GRU seq2seq sur des paires d'entrée-sortie où la cible est égale à la source. Mesurer la précision aux longueurs 5, 10, 20.
-2. **Medium.**Ajouter le décoding de recherche de faisceau avec largeur de faisceau 3. Mesurer le bleu sur un petit corpus parallèle contre la cupidité. Document où la recherche de faisceau gagne (généralement les derniers jetons) et où cela ne fait aucune différence.
-3. **Hard.**- Je suis bien .`facebook/bart-base`Comparer la sortie de faisceau 4 du modèle finement ajusté avec celle du modèle de base sur les entrées conservées.
+1. **简单。**实现 jouet réplication tâche, en objectif égal à source d'entrée de sortie sur le GRU de formation supérieure seq2seq, mesure de la longueur 5、10、20 时的准确率,复现瓶──
+2. **中等。**添加束宽为 3 的束搜索解码──在小型平行语料上测量BLEU,与贪心比较──记录束搜索在哪些位置胜出,通常是最后几个词,以及哪里没有差异──
+3. **困难。**En 10K pour les modifications de données`facebook/bart-base`◊ Pour la sortie de l'entrée, comparer les modèles de modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles modèles mod
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder | Input RNN | Reads source. Produces per-step hidden states and a final context vector. |
-| Decoder | Output RNN | Initialized from context vector. Generates target tokens one at a time. |
-| Context vector | The summary | Final encoder hidden state. Fixed size. The bottleneck attention solves. |
-| Teacher forcing | Use true tokens | Feed the ground-truth previous token at training time. Stabilizes learning. |
-| Exposure bias | Train/test gap | Model trained on true tokens never practiced recovering from its own mistakes. |
-| Beam search | Better decoding | Keep top-k partial sequences alive at each step instead of committing greedily. |
+| 编码器（Encoder） | 输入 RNN | 读取源，生成逐步隐藏状态及最终上下文向量。 |
+| 解码器（Decoder） | 输出 RNN | 从上下文向量初始化，逐个生成目标词元。 |
+| 上下文向量（Context vector） | 摘要 | 编码器最终隐藏状态，大小固定，正是注意力解决的瓶颈。 |
+| 教师强制（Teacher forcing） | 使用真实词元 | 训练时输入真实的前一词元，使学习稳定。 |
+| 暴露偏差（Exposure bias） | 训练与测试差距 | 用真实词元训练的模型从未练习如何从自身错误中恢复。 |
+| 束搜索（Beam search） | 更好的解码 | 每步保留前 k 个部分序列，而非贪心地直接选定。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Sutskever, Vinyals, Le (2014). Sequence to Sequence Learning with Neural Networks](https://arxiv.org/abs/1409.3215)- le papier original de la suite.
-- [Cho et al. (2014). Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation](https://arxiv.org/abs/1406.1078) introduit le GRU et le cadre encodeur-décodeur.
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473)Lisez immédiatement après cette leçon.
-- [PyTorch NLP from Scratch tutorial](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html) code de suivi constructible + code d'attention.
+- [Sutskever、Vinyals、Le（2014）：使用神经网络进行序列到序列学习（Sequence to Sequence Learning with Neural Networks）](https://arxiv.org/abs/1409.3215)Le texte original est le suivant:
+- [Cho 等（2014）：使用 RNN 编码器–解码器学习短语表示以进行统计机器翻译（Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation）](https://arxiv.org/abs/1406.1078): introduction GRU avec le cadre du codeur
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473)Attention à ce que vous lisez.
+- [PyTorch 从零实现 NLP 教程（NLP from Scratch）](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html):: se construire en deux séquences

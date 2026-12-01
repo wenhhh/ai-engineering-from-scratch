@@ -1,46 +1,46 @@
-# Les sorties structurées et le décoding restreint
+# 结构化输出与约束解码(Expôts structurés et décoding restreint)
 
-> Demandez à un LLM pour JSON. Obtenez JSON la plupart du temps. Dans la production, "la plupart" est le problème. Le décoding restreint se transforme en "la plupart" en "tous les temps" en éditant les logits avant le prélèvement.
+> Pour les LLM, la plupart des fois, JSON peut être obtenu. Mais dans l'environnement de production, la plupart des problèmes sont résolus.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 19 (Subword Tokenization)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 19（子词分词 Subword Tokenization）
+**Time:** 约 60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Un classifiant demande à un LLM: "Retournez un de {positif, négatif, neutre}." Le modèle retourne "Le sentiment est positif  cette critique est extrêmement favorable parce que le client déclare explicitement qu'ils ...". Votre parseur s'écrase.
+Le modèle de la société est un modèle de la société de l'entreprise.
 
-La production libre n'est pas un contrat, c'est une suggestion, un système de production a besoin d'un contrat.
+La liberté de production n'est pas un accord, mais une simple suggestion.
 
-Trois couches existent en 2026.
+En 2026, il existe trois niveaux:
 
-1. **Prompting.**Demandez gentiment. "Retournez seulement l'objet JSON". Fonctionne à environ 80% sur les modèles frontaliers, moins sur les plus petits.
-2. **Native structured output APIs.**OpenAI `response_format`, utilisation de l'outil anthropic, mode JSON Gémeaux, fiable sur les schémas pris en charge, verrouillé par le fournisseur.
-3. **Constrained decoding.**Modifiez les logits à chaque étape de génération afin que le modèle * ne peut pas * émettre de jetons invalides. 100% valide par construction. Fonctionne sur n'importe quel modèle local.
+1. **提示（Prompting）。**Bon bon demande:  seulement retourner JSON aux objets sur le modèle avant est valide à environ 80% des cas,  petit modèle est plus faible
+2. **原生结构化输出 API（Native Structured Output APIs）。**OpenAI `response_format`、Anthropic 工具使用、Gemini JSON 模式──对支持的模式可靠,但绑定供应商──
+3. **约束解码（Constrained Decoding）。**À chaque étape de la production, modifier les logits rend le modèle* incapable* de produire des mots inefficaces. Le mécanisme lui-même garantit 100% d'efficacité, applicable à tout modèle local.
 
-Cette leçon nous donne l'intuition de les trouver et de savoir à quel moment.
+Ce cours édifie une compréhension directe des trois, et explique comment choisir lequel.
 
-## Le concept
+## 概念(Le concept)
 
-![Constrained decoding masking invalid tokens at each step](../assets/constrained-decoding.svg)
+![约束解码在每一步屏蔽无效词元](../assets/constrained-decoding.svg)
 
-**How constrained decoding works.**À chaque étape de génération, le LLM produit un vecteur logite sur le vocabulaire complet (~ 100k tokens). Un processeur logit se trouve entre le modèle et le prélèvement. Il calcule les jetons qui sont valides compte tenu de la position actuelle dans la grammaire cible  JSON Schema, regex, grammaire sans contexte  et fixe les logits de tous les jetons invalides à l'infini négatif. La masse de probabilité est seulement appliquée aux continuations valides par la masse de douceur sur les logits restants.
+**约束解码如何工作。**Chaque étape de la production, LLM pour l'ensemble du langage (environ 100 000 mots) produit une logique à la quantité. *Logit Processor) * se trouve entre le modèle et le processeur d'échantillonnage, selon la position actuelle du langage objectif calculant les mots valides, le langage objectif peut être JSON Schema、 ordinaire expression ou sur le sous-jacent sans lien avec la loi.
 
-Mise en œuvre en 2026:
+Réalisation de l'année 2026:
 
-- **Outlines.**Compile JSON Schema ou regex dans une machine d'état fini. chaque jeton obtient une recherche O(1) valide-next-token. basé sur FSM, les schémas récursifs doivent donc être aplatisés.
-- **XGrammar / llguidance.**Les moteurs de grammaire sans contexte. gérer le schéma JSON récursif. décoding presque zéro. OpenAI a crédité l'orientation dans leur mise en œuvre structurée de sortie 2025.
-- **vLLM guided decoding.**Intégré`guided_json`- Je suis là .`guided_regex`- Je suis là .`guided_choice`- Je suis là .`guided_grammar`par contours, XGrammar ou lm-format-enforcer arrière-plan.
-- **Instructor.**Enveloppe basée sur Pydantic sur tout LLM. Retries sur l'échec de validation. Cross-provider, mais ne modifie pas les logits  il repose sur retries + structurés-output-conscious prompts.
+- **Outlines。**Pour chaque mot, une requête est faite à partir de la langue officielle de la langue officielle de la langue officielle de la langue officielle de la langue officielle de la langue officielle de la langue officielle de la République française.$O(1)$◊ En raison du FSM, le mode de retour doit être étalé.
+- **XGrammar / llguidance。**上下文无关文法(Context-Free Grammar,CFG) Engine, supporting recursion JSON Schema,解码额外开销接近零──OpenAI dans sa réalisation structurée de l'année 2025
+- **vLLM 引导解码（Guided Decoding）。**通过概要、XGrammar ou lm-format-enforcer 后端内置 `guided_json`- Je suis là.`guided_regex`- Je suis là.`guided_choice`- Je suis là.`guided_grammar`Il y a une autre.
+- **Instructor。**基于Pydantic、面向任意 LLM的包装器──验证失败时重试,支持跨供应商,但不修改逻辑,而是依赖重试与适应结构化输出提示词──
 
-### Le résultat contre-intuitif
+### Réponse: Le résultat contre-intuitif
 
-Le décoding restreint est souvent plus rapide que la génération non restreinte. Deux raisons. Premièrement, il réduit l'espace de recherche du prochain jeton. Deuxièmement, les implémentations intelligentes sautent entièrement la génération de jetons pour les jetons forcés (échafaudage comme ).`{"name": "` chaque octet est déterminé).
+Le code de décompression est généralement plus rapide que le code de décompression. Il y a deux raisons:`{"name": "`C'est comme ça que chaque élément est déterminé.
 
-### Le piège qui vous coûte
+### La trappe qui vous coûte)
 
-L'ordre du terrain est important.`answer`avant `reasoning`JSON est valide, la réponse est erronée, aucune validation ne la capture.
+字段顺序 est très important.`answer`- Je ne sais pas .`reasoning`之前, le modèle se trouve dans la réflexion 之前确定答案──JSON est efficace, mais la réponse est erronée, aucune preuve n'est capture ⋅
 
 ```json
 // BAD
@@ -50,17 +50,17 @@ L'ordre du terrain est important.`answer`avant `reasoning`JSON est valide, la r�
 {"reasoning": "... therefore ...", "answer": "yes"}
 ```
 
-L'ordre des champs de schéma est logique, pas de formatage.
+Le modèle de la séquence appartient à la logique, et non au format.
 
 ```figure
 constrained-decoder
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: génération régex-constraint à partir de zéro
+### 步骤 1: de zéro à réaliser la génération de réges-constraints)
 
-Regardez !`code/main.py`L'idée principale est de 30 lignes:
+ FSM indépendante 实现见 `code/main.py`❖ Le cœur de l'idée avec 30 行代码表示:
 
 ```python
 def mask_logits(logits, valid_token_ids):
@@ -83,9 +83,9 @@ def generate_constrained(model, tokenizer, prompt, fsm):
     return tokenizer.decode(ids)
 ```
 
-Le FSM suit les parties de la grammaire que nous avons satisfaites jusqu'à présent. `valid_tokens(state, tokenizer)`Il est également possible de calculer quels tokens de vocabulaire peuvent faire progresser le FSM sans quitter un chemin d'acceptation.
+FSM suivi actuellement satisfait à quelles sont les lois de la langue.`valid_tokens(state, tokenizer)`計算哪些词表词元可以推进FSM,同时不离开通向接受状态的路径──
 
-### Étape 2: Des lignes directrices pour le schéma JSON
+### 步骤 2: utiliser Des lignes directrices 约束 Schéma JSON
 
 ```python
 from pydantic import BaseModel
@@ -107,9 +107,9 @@ print(result)
 # Review(sentiment='positive', confidence=0.93, evidence_span='attentive ... hot')
 ```
 
-Le FSM rend inaccessible la sortie invalide.
+验证错误始终为零──FSM 让无效输出不可达──
 
-### Étape 3: Instructeur pour Pydantic agnostique
+### 步骤 3: avec instructeur 实现跨供应商 Pydantic
 
 ```python
 import instructor
@@ -132,9 +132,9 @@ invoice = client.messages.create(
 )
 ```
 
-Le système de validation est un système de validation de type type type type type type, qui est utilisé pour la configuration de l'échantillon.
+Le modèle est formatisé en suggestion, résoudre les sorties, et tester le défaut, en refaire un test de 3 fois. Il est applicable à tout fournisseur.
 
-### Étape 4: API de fournisseur natif
+### 步骤 4: API de fournisseur natif
 
 ```python
 from openai import OpenAI
@@ -151,76 +151,76 @@ response = client.responses.create(
 print(response.output_parsed)
 ```
 
-Décodage limité du côté du serveur. Parité de fiabilité avec Outlines pour les schémas pris en charge. Pas de gestion de modèle locale. Vous verrouille au fournisseur.
+服务端约束解码──对支持的模式,可靠性与概要 相当──不必管理本地模型,但会绑定供应商──
 
 ## Les pièges
 
-- **Recursive schemas.**Les résultats structurés en arbres (commentaires en nid, AST) nécessitent une XGrammar ou une guide (à base de CFG).
-- **Huge enums.**Enum de 10 000 options se compilent lentement ou à temps partiel.
-- **Grammar too strict.**La force`date: "YYYY-MM-DD"`regex et le modèle ne peuvent pas être exécutés `"unknown"`Le modèle compense en inventant une date.`null`ou un sentinel.
-- **Premature commitment.**Voir le piège de l'ordre du terrain ci-dessus.
-- **Vendor JSON mode without schema.**Le mode JSON pur ne garantit que le JSON valide, pas valide *pour votre cas d'utilisation*. Fournir toujours un schéma complet.
+- **递归模式（Recursive Schemas）。**Les contours vont revenir au niveau de la profondeur fixe.
+- **巨大枚举（Huge Enums）。**包含 10,000 个选项的枚举编译缓慢,甚至超时――改用检索器:先预测前 k个选项,再约束为这些候选人――
+- **语法过严（Grammar Too Strict）。**强制使用 `date: "YYYY-MM-DD"`Il n'y a pas de délai de sortie.`"unknown"`, le modèle sera adopté par la création de journées de compensation.`null`Ou bien, c'est une bonne idée.
+- **过早定案（Premature Commitment）。**参见上文的字段顺序陷──始终将推理放在前面──
+- **没有模式的供应商 JSON 模式。**純 JSON 模式只保证 JSON 语法有效,不保证*符合您的使用例*──始终提供完整模式──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-La pile de 2026:
+2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| OpenAI/Anthropic/Google model, simple schema | Native vendor structured output |
-| Any provider, Pydantic workflow, can tolerate retries | Instructor |
-| Local model, need 100% validity, flat schema | Outlines (FSM) |
-| Local model, recursive schema | XGrammar or llguidance |
-| Self-hosted inference server | vLLM guided decoding |
-| Batch processing with retries acceptable | Instructor + cheapest model |
+| OpenAI/Anthropic/Google 模型，简单模式 | 供应商原生结构化输出 |
+| 任意供应商，Pydantic 工作流，可容忍重试 | Instructor |
+| 本地模型，需要 100% 有效性，扁平模式 | Outlines（FSM） |
+| 本地模型，递归模式 | XGrammar 或 llguidance |
+| 自托管推理服务器 | vLLM 引导解码 |
+| 可接受重试的批处理 | Instructor + 最便宜的模型 |
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-structured-output-picker.md`- Le numéro de la liste:
+保存为 `outputs/skill-structured-output-picker.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: structured-output-picker
-description: Choose a structured output approach, schema design, and validation plan.
+description: 选择结构化输出方案、模式设计与验证计划。
 version: 1.0.0
 phase: 5
 lesson: 20
 tags: [nlp, llm, structured-output]
 ---
 
-Given a use case (provider, latency budget, schema complexity, failure tolerance), output:
+给定用例（供应商、延迟预算、模式复杂度、失败容忍度），输出：
 
-1. Mechanism. Native vendor structured output, Instructor retries, Outlines FSM, or XGrammar CFG. One-sentence reason.
-2. Schema design. Field order (reasoning first, answer last), nullable fields for "unknown", enum vs regex, required fields.
-3. Failure strategy. Max retries, fallback model, graceful `null` handling, out-of-distribution refusal.
-4. Validation plan. Schema compliance rate (target 100%), semantic validity (LLM-judge), field-coverage rate, latency p50/p99.
+1. 机制（Mechanism）。供应商原生结构化输出、Instructor 重试、Outlines FSM 或 XGrammar CFG。用一句话说明理由。
+2. 模式设计（Schema Design）。字段顺序（推理在前、答案在后）、表示“未知”的可空字段、枚举与正则的选择、必填字段。
+3. 失败策略（Failure Strategy）。最大重试次数、回退模型、妥善处理 `null`、对分布外输入拒答。
+4. 验证计划（Validation Plan）。模式符合率（目标 100%）、语义有效性（LLM 裁判）、字段覆盖率、延迟 p50/p99。
 
-Refuse any design that puts `answer` or `decision` before reasoning fields. Refuse to use bare JSON mode without a schema. Flag recursive schemas behind an FSM-only library.
+拒绝将 `answer` 或 `decision` 放在推理字段之前的任何设计。拒绝使用没有模式的裸 JSON 模式。对使用仅支持 FSM 的库处理递归模式的方案提出警示。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Prendre un petit modèle à poids ouvert (p. ex., Llama-3.2-3B) sans décoder forcément pour `Review(sentiment, confidence, evidence_span)`Mesurer la fraction qui analyse comme JSON valide sur 100 avis.
-2. **Medium.**Le même corpus avec le mode JSON. Comparer le taux de conformité, la latence et la précision sémantique.
-3. **Hard.**Implementer un décodeur régex-constraint à partir de zéro pour les numéros de téléphone (`\d{3}-\d{3}-\d{4}`Vérifiez 0 résultats non valides sur 1000 échantillons.
+1. **简单。**Il est également possible de modifier le code de l'application en utilisant un modèle de puissance de l'application.`Review(sentiment, confidence, evidence_span)`◊ Dans 100 commentaires, la mesure peut être résolue en proportion de JSON valide.
+2. **中等。**Dans le même langage, utilisez le modèle JSON, comparer le taux de conformité, la latence et le taux de précision du langage.
+3. **困难。**De la réalité à la réalité`\d{3}-\d{3}-\d{4}`Le nombre de sorties inefficaces est de 0.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Constrained decoding | Force valid output | Mask invalid-token logits at every generation step. |
-| Logit processor | The thing that constrains | Function: `(logits, state) -> masked_logits`. |
-| FSM | Finite-state machine | Compiled grammar representation; O(1) valid-next-token lookup. |
-| CFG | Context-free grammar | Grammar that handles recursion; slower but more expressive than FSM. |
-| Schema field order | Does it matter? | Yes — first field commits; always put reasoning before answer. |
-| Guided decoding | vLLM's name for it | Same concept, integrated into the inference server. |
-| JSON mode | OpenAI's early version | Guarantees JSON syntax; does NOT guarantee schema match. |
+| 约束解码（Constrained Decoding） | 强制有效输出 | 在每步生成时屏蔽无效词元的 logits。 |
+| logit 处理器（Logit Processor） | 执行约束的组件 | 函数：`(logits, state) -> masked_logits`。 |
+| FSM | 有限状态机（Finite-State Machine） | 编译后的语法表示，合法下一词元查询为 $O(1)$。 |
+| CFG | 上下文无关文法（Context-Free Grammar） | 能处理递归的文法，比 FSM 慢，但表达能力更强。 |
+| 模式字段顺序（Schema Field Order） | 重要吗？ | 是的，首个字段会先定案；始终将推理放在答案前。 |
+| 引导解码（Guided Decoding） | vLLM 的叫法 | 同一概念，集成在推理服务器中。 |
+| JSON 模式（JSON Mode） | OpenAI 的早期版本 | 保证 JSON 语法，不保证匹配模式。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Willard, Louf (2023). Efficient Guided Generation for LLMs](https://arxiv.org/abs/2307.09702) Le journal Outlines.
-- [XGrammar paper (2024)](https://arxiv.org/abs/2411.15100) décoding limité rapide basé sur le CFG.
-- [vLLM — Structured Outputs](https://docs.vllm.ai/en/latest/features/structured_outputs.html) intégration du serveur d'inférence.
-- [OpenAI — Structured Outputs guide](https://platform.openai.com/docs/guides/structured-outputs) référence API + gotchas.
-- [Instructor library](https://python.useinstructor.com/) Pydantic + réessaie à travers les fournisseurs.
-- [JSONSchemaBench (2025)](https://arxiv.org/abs/2501.10868) comparation 6 cadres de décoding restreints.
+- [Willard、Louf（2023）：LLM 的高效引导生成（Efficient Guided Generation for LLMs）](https://arxiv.org/abs/2307.09702): Des lignes directrices 论文。
+- [XGrammar 论文（2024）](https://arxiv.org/abs/2411.15100)Le système de gestion des données est basé sur la CFG.
+- [vLLM：结构化输出（Structured Outputs）](https://docs.vllm.ai/en/latest/features/structured_outputs.html): Proposer le service de collecte
+- [OpenAI：结构化输出指南](https://platform.openai.com/docs/guides/structured-outputs):API 参考与注意项──
+- [Instructor 库](https://python.useinstructor.com/)Le projet de loi sur les droits de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'homme de l'
+- [JSONSchemaBench（2025）](https://arxiv.org/abs/2501.10868)Il est nécessaire de procéder à une évaluation de base de six cadres de code de base.

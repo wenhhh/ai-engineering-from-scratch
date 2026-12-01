@@ -1,48 +1,48 @@
-# Embedding Word  Word2Vec depuis le début
+# 词嵌入: de零实现 Word2Vec(Inpégements de mots  Word2Vec depuis le début)
 
-> Un mot est la compagnie qu'il garde.
+> 認識一詞,看它與誰相伴──用這個想法訓練浅層網,几何結構就會出現──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 3 · 03（从零实现反向传播，Backpropagation from Scratch）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Le TF-IDF sait `dog`et `puppy`Il ne sait pas qu'ils signifient presque la même chose.`dog`ne peut pas généraliser à une revue sur `puppy`Vous pouvez le faire en lisant des synonymes, mais cela échoue dans les termes rares, le jargon de domaine et toutes les langues que vous ne vous êtes pas attendues.
+TF-IDF  知道 `dog`et `puppy`C'est un mot différent, mais je ne sais pas ce qu'il signifie.`dog`Le classement des hauts formateurs ne peut pas être généralisé en termes de`puppy`Les termes de la liste peuvent être temporairement réparés, mais face à des termes rares, des langages de la région et des langues inattendues, cette méthode ne fonctionnera pas.
 
-Vous voulez une représentation où`dog`et `puppy`- Ils sont proches de l'espace.`king - man + woman`Terres proches`queen`- Un modèle qui a été formé à la`dog`Transfère un signal à `puppy`- Je le fais gratuitement.
+Tu as besoin d'un signe, faire`dog`Avec `puppy`Dans l'espace, nous nous rapprochons, pour que`king - man + woman`Je suis tombé`queen`- Je suis là.`dog`Le modèle de formation supérieure ne peut pas être dépensé en plus.`puppy`迁移部分信号──
 
-Word2Vec nous a donné cet espace. Un réseau neural à deux couches, des milliards de tokens de formation, publié en 2013. L'architecture est presque embarrassantement simple. Les résultats ont remodelé la PNL pendant une décennie.
+Word2Vec nous a donné un espace comme celui-ci: un entraînement à la taille de deux niveaux de réseaux neuraux, publié en 2013[6]. L'architecture est simplement incroyable, mais ses résultats ont remodelé la PNL de la décennie suivante[6].
 
-## Le concept
+## 概念(Le concept)
 
-**Distributional hypothesis**(Première, 1957): " Vous reconnaîtrez un mot par la compagnie qu'il garde. " Si deux mots apparaissent dans des contextes similaires, ils signifient probablement des choses similaires.
+**分布假说（Distributional hypothesis）**(First, 1957):                                                                                                                                                                                                                                                           
 
-Word2Vec est disponible en deux versions, les deux exploitant cette idée.
+Word2Vec a deux formes, tout le monde utilise cette idée.
 
-- **Skip-gram.**Donnez un mot central, prédisez les mots environnants. `cat -> (the, sat, on)`avec la taille de la fenêtre 2.
-- **CBOW (continuous bag of words).**Compte tenu des mots environnants, prédire le centre.`(the, sat, on) -> cat`- Je suis désolé .
+- **跳字模型（Skip-gram）。**给定中心词,预测周围的词──窗大小为2 时,`cat -> (the, sat, on)`Il y a une autre.
+- **连续词袋（Continuous bag of words，CBOW）。**给定周围的词,预测中心词──`(the, sat, on) -> cat`Il y a une autre.
 
-Le ski-gramme est plus lent à apprendre, mais il gère mieux les mots rares.
+Le modèle de saut est plus lent, mais il est plus facile de traiter les rares mots.
 
-Le réseau a une couche cachée sans non-linéarité. L'entrée est un vecteur un-chaud sur le vocabulaire. La sortie est un softmax sur le vocabulaire. Après l'entraînement, vous jetez la couche de sortie. Les poids de couche cachée sont les emblèmes.
+网络只有一个隐藏层(Hidden layer),没有非线性──输入是词表上的独热向量(One-hot vector),输出是词表上的软max──训练后丢弃输出层,隐藏层权重就是嵌入(Embedding)──
 
 ```
-one-hot(center) ── W ──▶ hidden (d-dim) ── W' ──▶ softmax(vocab)
+one-hot(center) ── W ──▶ 隐藏层 hidden (d-dim) ── W' ──▶ softmax(vocab)
                           ^
-                          this is the embedding
+                          这里就是嵌入（embedding）
 ```
 
-Le truc: le softmax de plus de 100 000 mots est trop cher.**negative sampling**Prévoir si ce mot contextuel apparaît près de ce mot central, oui ou non. Prenez une poignée de mots négatifs (non co-occurrents) par paire de formation au lieu de calculer le softmax sur l'ensemble du vocabulaire.
+                                                                                                                                                                                                                                                              **负采样（Negative sampling）**Pour le traduire en tâches de classe 2, prévoir si le mot suivant est présent dans le centre de l'objet.
 
 ```figure
 word-vector-arithmetic
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: formation des paires à partir d'un corpus
+### 步骤 1: From语料库生成训练词对(Les paires de formation d'un corpus)
 
 ```python
 def skipgram_pairs(docs, window=2):
@@ -64,11 +64,11 @@ def skipgram_pairs(docs, window=2):
  ...]
 ```
 
-Chaque paire (centre, contexte) dans une fenêtre est un exemple de formation positif.
+Le mot "centre" est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un mot qui est un autre.
 
-### Étape 2: intégration des tables
+### 步骤 2: les tables de mise en place
 
-Deux matrices.`W`est la table d'intégration du mot central (la que vous conservez). `W'`est la table des mots de contexte (souvent rejetée, parfois moyennée avec `W`)
+Utilisez deux réactions:`W`est le centre des mots emplacés, est le tableau de conservation finale;`W'`est sur la liste des mots, généralement abandonné, parfois avec`W`取平均──
 
 ```python
 import numpy as np
@@ -81,11 +81,11 @@ def init_embeddings(vocab_size, dim, seed=0):
     return W, W_prime
 ```
 
-La taille du vocabulaire 10k et dim 100 est réaliste; pour l'enseignement, 50 vocabulaires x 16 dim suffisent pour voir la géométrie.
+Utilisation de la petite taille à la première étape: 10 000 mots, 100 dimensions sont des dimensions réelles disponibles; en cours, 50 mots × 16 dimensions suffisent à observer la structure géographique.
 
-### Étape 3: objectif négatif de l'échantillonnage
+### 步骤 3: objectif de l'échantillonnage négatif)
 
-Pour chaque paire positive `(center, context)`, échantillon `k`Les mots aléatoires du vocabulaire comme négatifs.`W[center] · W'[context]`est élevé pour les positifs et faible pour les négatifs.
+Pour chaque mot de passe`(center, context)`, du mot à la lettre`k`个词作为负例──训练模型,使点积 `W[center] · W'[context]`Dans le cas positif, plus élevé, dans le cas négatif, moins élevé.
 
 ```python
 def sigmoid(x):
@@ -111,9 +111,9 @@ def train_pair(W, W_prime, center_idx, context_idx, negative_indices, lr):
     W[center_idx] -= lr * grad_center
 ```
 
-La formule magique: perte logistique sur la paire positive (je veux sigmoïde près de 1) plus perte logistique sur les paires négatives (je veux sigmoïde près de 0). Les gradients coulent vers les deux tables.
+关键公式是:正例词对的逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 逻辑损失; 负例; 负例; 负例; 负数; 负数; 负数; 负数; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负; 负;
 
-### Étape 4: entraînement sur un corps de jouet
+### 步骤 4: entraînement dans le jeu
 
 ```python
 def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
@@ -134,9 +134,9 @@ def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
     return vocab, W
 ```
 
-Après suffisamment d'époques sur un grand corpus, les mots qui partagent des contextes ont des embrasements centraux similaires. Sur un corpus de jouets, vous voyez l'effet faiblement. Sur des milliards de jetons, vous le voyez de manière spectaculaire.
+Après avoir été formés sur de grandes bases de langage, les mots de partage des textes suivants auront des emplacements de mots centraux similaires.
 
-### Étape 5: le truc d' analogie
+### 步骤 5: la ruse de l'analogie)
 
 ```python
 def nearest(vocab, W, target_vec, topk=5, exclude=None):
@@ -162,18 +162,18 @@ def analogy(vocab, W, a, b, c, topk=5):
     return nearest(vocab, W, v, topk=topk, exclude={vocab[a], vocab[b], vocab[c]})
 ```
 
-Sur les vecteurs pré-entraînés de 300d Google News:
+Dans le pré-entraînement de 300d Google News
 
 ```python
 >>> analogy(vocab, W, "man", "king", "woman")
 [('queen', 0.71), ('monarch', 0.62), ('princess', 0.59), ...]
 ```
 
-`king - man + woman = queen`Pas parce que le modèle sait ce qu'est la royauté.`(king - man)`capture quelque chose comme "royal", et l'ajouter à `woman`des terres près de la région royale féminine.
+`king - man + woman = queen`Ce n'est pas parce que le modèle sait ce qu'est la salle, mais parce que le volume.`(king - man)`Il a pris des qualités similaires à celles de la maison royale.`woman`À proximité de la région où les femmes de la chambre royale se trouvent.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-L'écriture de Word2Vec à partir de zéro est un enseignement.`gensim`- Je suis désolé .
+De l'écriture à la conception Word2Vec est pour l'enseignement; produire la PNL utilisation `gensim`Il y a une autre.
 
 ```python
 from gensim.models import Word2Vec
@@ -198,70 +198,70 @@ print(model.wv["cat"])
 print(model.wv.most_similar("cat", topn=3))
 ```
 
-Pour le vrai travail, vous ne faites presque jamais de Word2Vec vous-même.
+Œuvre pratique, vous ne pratiquement pas vous entraîner Word2Vec, mais télécharger le pré-entraînement à la main.
 
-- **GloVe** L'approche de facteurisation de la matrice de co-occurrence de Stanford. 50d, 100d, 200d, 300d points de contrôle. Bonne couverture générale.
-- **fastText** L'extension Word2Vec de Facebook qui intègre des caractères n-grammes.
-- **Pretrained Word2Vec on Google News** 300d, vocabulaire de 3M mots, publié en 2013. Toujours téléchargé quotidiennement.
+- **GloVe**Le système de calcul de la co-occurrence-matrice est un système de calcul de la co-occurrence-matrice.
+- **fastText**Le code de la page d'accueil est le code de la page d'accueil de Word2Vec.
+- **Google News 上的预训练 Word2Vec**Le nombre de téléchargements est de 300 000 personnes.
 
-### Quand Word2Vec gagnera encore en 2026
+### 2026 année Word2Vec  encore gagner 场景(Quand Word2Vec encore gagner en 2026)
 
-- Trainer sur des abstracts médicaux en une heure sur un ordinateur portable, obtenir des vecteurs spécialisés sans captures de modèle général.
-- L'ingénierie des caractéristiques de style analogue. `gender_vector = mean(man - woman pairs)`- Soustraire de l'autre mot pour obtenir un axe neutre sur le genre.
-- Interprétabilité. 100d est assez petit pour tracer via PCA ou t-SNE et voir en fait des amas de forme.
-- N'importe où, les inférences doivent être exécutées sur un appareil sans GPU.
+- En une heure de formation en résumé médical sur ordinateur portable, on peut obtenir des volumes spéciaux généraux que le modèle général ne peut pas capturer.
+- 类比式特征工程 (ingénierie des caractéristiques à la manière d'une analogie)`gender_vector = mean(man - woman pairs)`                                                                                                                                                                                                                                                              
+- 可解释性(Interpretability)──100d 足足小, peut être utilisé pour l'analyse des principaux composants (PCA) ou t-SNE 绘图, voir réellement的形成──
+- Tout ce qui doit être utilisé sur un appareil sans GPU est une expérience.
 
-### Lorsque Word2Vec échoue
+### Word2Vec's failure scene (où Word2Vec échoue)
 
-Le mur polysémique.`bank`a un vecteur. `river bank`et `financial bank`Partagez-le.`table`Un classifiateur en aval ne peut pas distinguer les sens du vecteur.
+Un mot pour dire que la polysémie est un obstacle.`bank`Il n'y a qu'une seule quantité,`river bank`et `financial bank`Je l'utilise.`table`Les tableaux électroniques et les meubles ont également un seul mot de passe.
 
-Les intégrations contextuelles (ELMo, BERT, chaque transformateur depuis) ont résolu cette question en produisant un vecteur différent pour chaque occurrence du mot en fonction du contexte environnant. C'est le saut de Word2Vec à BERT: de statique à contextuel.
+La mise en place de la version de texte de la version de texte de la version de texte de la version de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte de texte
 
-Le problème de l'échec du vocabulaire est l'autre.`Zoomer-approved`Si vous avez des informations sur les résultats de formation, vous pouvez les trouver dans les données de formation.
+另一个失效点是词表外(Out-of-vocabulary,OOV) problème──如果训练数据没有 `Zoomer-approved`Le mot2Vec, comme je ne l'ai jamais vu, n'a pas de moyen de revenir en arrière.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-embedding-probe.md`- Le numéro de la liste:
+保存为 `outputs/skill-embedding-probe.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: embedding-probe
-description: Inspect a word2vec model. Run analogies, find neighbors, diagnose quality.
+description: 检查 word2vec 模型，执行类比（Analogy）、查找邻居并诊断质量。
 version: 1.0.0
 phase: 5
 lesson: 03
 tags: [nlp, embeddings, debugging]
 ---
 
-You probe trained word embeddings to verify they are working. Given a `gensim.models.KeyedVectors` object and a vocabulary, you run:
+你探查训练好的词嵌入，验证它们能否正常工作。给定 `gensim.models.KeyedVectors` 对象和词表，执行：
 
-1. Three canonical analogy tests. `king : man :: queen : woman`. `paris : france :: tokyo : japan`. `walking : walked :: swimming : ?`. Report the top-1 result and its cosine.
-2. Five nearest-neighbor tests on domain-specific words the user supplies. Print top-5 neighbors with cosines.
-3. One symmetry check. `similarity(a, b) == similarity(b, a)` to within float precision.
-4. One degenerate check. If any embedding has a norm below 0.01 or above 100, the model has a training bug. Flag it.
+1. 三项经典类比测试：`king : man :: queen : woman`、`paris : france :: tokyo : japan`、`walking : walked :: swimming : ?`。报告排名第 1 的结果及其余弦值。
+2. 对用户提供的领域专用词执行五项最近邻（Nearest-neighbor）测试，打印前 5 个邻居及其余弦值。
+3. 一项对称性检查：在浮点精度范围内满足 `similarity(a, b) == similarity(b, a)`。
+4. 一项退化检查：若任意嵌入的范数（Norm）低于 0.01 或高于 100，说明模型有训练缺陷，应标记出来。
 
-Refuse to declare a model good on analogy accuracy alone. Analogy benchmarks are gameable and do not transfer to downstream tasks. Recommend intrinsic + downstream evaluation together.
+拒绝仅凭类比准确率就判定模型良好。类比基准可以被针对性优化，且不能迁移到下游任务。建议结合内在评估（Intrinsic evaluation）与下游评估（Downstream evaluation）。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Exécutez la boucle d'entraînement sur un petit corpus (20 phrases sur les chats et les chiens).`nearest(vocab, W, W[vocab["cat"]])`Retour `dog`Dans le cas contraire, augmentez les époques ou le vocabulaire.
-2. **Medium.**Ajouter un sous-échantillonnage de mots fréquents.`10^-5`Les résultats de l'étude ont été analysés dans des groupes de formation avec une probabilité proportionnelle à leur fréquence.
-3. **Hard.**Exercer un modèle sur le corpus des 20 groupes de nouvelles.`he - she`et `doctor - nurse`- les mots de l'occupation de projet sur les deux axes. - Rapporte les occupations ayant le plus grand écart de biais.
+1. **简单。**Dans le micro-type de la bibliothèque de la langue, 20 phrases sur les chats et les chiens)`nearest(vocab, W, W[vocab["cat"]])`返回的前 3 名中包含 `dog`; sinon augmenter le nombre de tours de formation ou la taille de la phrase.
+2. **中等。**添加高频词下采样(Subéchantillonnage): fréquence élevée`10^-5`Les résultats de la formation sont les résultats de la formation et de la formation.
+3. **困难。**Dans 20 groupes de nouvelles 语料库上训练模型, calculer deux axes de parité:`he - she`et `doctor - nurse` Pour les deux axes, les résultats des recherches sont les plus courants.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Word embedding | Word as a vector | A dense, low-dim (typically 100-300) representation learned from context. |
-| Skip-gram | Word2Vec trick | Predict context words from center word. Slower than CBOW, better for rare words. |
-| Negative sampling | Training shortcut | Replace softmax over full vocab with binary classification against `k` random words. |
-| Static embedding | One vector per word | Same vector regardless of context. Fails on polysemy. |
-| Contextual embedding | Context-sensitive vector | Different vector for each occurrence based on surrounding words. What transformers produce. |
-| OOV | Out of vocabulary | Word not seen in training. Word2Vec cannot produce a vector for these. |
+| 词嵌入（Word embedding） | 用向量表示词 | 从上下文学习的稠密低维表示，通常为 100-300 维。 |
+| 跳字模型（Skip-gram） | Word2Vec 技巧 | 根据中心词预测上下文词，比 CBOW 慢，但更适合稀有词。 |
+| 负采样（Negative sampling） | 训练捷径 | 用针对 `k` 个随机词的二分类替代整个词表上的 softmax。 |
+| 静态嵌入（Static embedding） | 每个词一个向量 | 无论上下文如何都使用同一个向量，无法处理一词多义。 |
+| 上下文嵌入（Contextual embedding） | 对上下文敏感的向量 | 根据周围的词，为每次出现生成不同向量；Transformer 生成的就是这种表示。 |
+| 词表外（OOV） | 不在词表中 | 训练中未见过的词，Word2Vec 无法为其生成向量。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Mikolov et al. (2013). Distributed Representations of Words and Phrases and their Compositionality](https://arxiv.org/abs/1310.4546) le papier d'échantillonnage négatif.
-- [Rong, X. (2014). word2vec Parameter Learning Explained](https://arxiv.org/abs/1411.2738) la dérivation la plus claire des gradients, si les mathématiques du papier original semblent denses.
-- [gensim Word2Vec tutorial](https://radimrehurek.com/gensim/models/word2vec.html) des réglages de formation de production qui fonctionnent réellement.
+- [Mikolov 等（2013）：词与短语的分布式表示及其组合性（Distributed Representations of Words and Phrases and their Compositionality）](https://arxiv.org/abs/1310.4546)Le texte est très simple à lire.
+- [Rong, X.（2014）：word2vec 参数学习详解（word2vec Parameter Learning Explained）](https://arxiv.org/abs/1411.2738)Si le contenu mathématique de l'article original est difficile à lire, il fournit ici les indications les plus claires.
+- [gensim Word2Vec 教程](https://radimrehurek.com/gensim/models/word2vec.html)La production de produits de haute qualité est un processus de production efficace.
