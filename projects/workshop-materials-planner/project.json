@@ -1,28 +1,28 @@
 {
   "id": "workshop-materials-planner",
-  "title": "Workshop Materials Planner",
+  "title": "活动材料规划器（Workshop Materials Planner）",
   "level": 2,
   "languages": [
     "Python"
   ],
   "source": "core",
-  "tagline": "Scale a workshop plan and show exactly which supplies are missing.",
-  "summary": "Help a workshop host reconcile per-participant materials, reusable equipment and an inventory snapshot. Use explicit unit conversions and declared sharing rules to compute shortages, keep unconvertible quantities visible, and export a packing list with a participant-count comparison.",
+  "tagline": "按参与人数缩放工作坊物资计划，并精确指出缺失哪些材料。",
+  "summary": "帮助工作坊主办方核对按参与者计算的消耗材料、可复用器材以及库存快照。利用显式单位换算与声明的共享规则计算物资缺口，使无法换算的数量保持可见，并导出包含不同参与人数对比的装箱清单。",
   "prerequisiteProjects": [
     "csv-repair-workbench"
   ],
   "status": "ready",
   "hours": 8,
   "prerequisites": [
-    "Python 3.10+; lists, dictionaries and functions"
+    "Python 3.10+；列表、字典和函数基础"
   ],
   "skills": [
-    "Model participants, materials and inventory units",
-    "Scale consumables and shared equipment separately",
-    "Compute shortages and review uncertain conversions",
-    "Export packing lists and participant-count scenarios"
+    "为参与者、材料与库存单位建模",
+    "分别按规模计算消耗品与共享器材",
+    "计算物资缺口并审阅不确定换算",
+    "导出装箱清单与不同参与人数方案"
   ],
-  "youWillBuild": "packing-list.csv, shortages.json and an HTML what-if planner",
+  "youWillBuild": "packing-list.csv、shortages.json 以及交互式 HTML 假设分析规划器",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
@@ -42,53 +42,53 @@
   "stages": [
     {
       "id": "01-model",
-      "title": "Model participants, materials and inventory units",
-      "summary": "Validate quantities, units and explicit sharing rules.",
+      "title": "为参与者、材料与库存单位建模",
+      "summary": "校验数量、单位与显式共享规则。",
       "hours": 2,
       "language": "python",
       "difficulty": "starter",
       "concepts": [
-        "decimal arithmetic",
-        "unit conversion"
+        "十进制算术",
+        "单位换算"
       ],
       "figure": "pj-workshop-materials-planner-1"
     },
     {
       "id": "02-scale",
-      "title": "Scale consumables and shared equipment separately",
-      "summary": "Scale consumables and reusable tools with different equations.",
+      "title": "分别按规模计算消耗品与共享器材",
+      "summary": "使用不同公式分别计算消耗品与可复用工具的需求量。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "ceiling division",
-        "resource reuse"
+        "向上取整除法",
+        "资源复用"
       ],
       "figure": "pj-workshop-materials-planner-2"
     },
     {
       "id": "03-shortages",
-      "title": "Compute shortages and review uncertain conversions",
-      "summary": "Reconcile inventory without guessing unknown conversions.",
+      "title": "计算物资缺口并审阅不确定换算",
+      "summary": "在不猜测未知换算关系的前提下核对库存。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "inventory accounting",
-        "uncertainty"
+        "库存核算",
+        "不确定性"
       ],
       "figure": "pj-workshop-materials-planner-3"
     },
     {
       "id": "04-scenarios",
-      "title": "Export packing lists and participant-count scenarios",
-      "summary": "Compare participant counts and export a packing receipt.",
+      "title": "导出装箱清单与不同参与人数方案",
+      "summary": "对比不同参与人数并导出装箱回执。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "what-if planning",
-        "CSV integration"
+        "假设推演规划",
+        "CSV 集成"
       ],
       "figure": "pj-workshop-materials-planner-4"
     }
@@ -97,14 +97,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后参考解答全部阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "保留上游与生成的本地界面交互的原始录屏。运行文档中的命令即可检查自己的输出。"
     }
   ]
 }

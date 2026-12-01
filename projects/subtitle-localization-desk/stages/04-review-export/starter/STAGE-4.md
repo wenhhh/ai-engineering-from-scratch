@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export localized captions and their review decisions. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：导出本地化字幕及其审阅决策。参见对应阶段文档与 API.md。

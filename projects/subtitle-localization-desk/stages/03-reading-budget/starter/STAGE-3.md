@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Review cue length, terminology and meaning. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：检查字幕长度、术语与语义。参见对应阶段文档与 API.md。

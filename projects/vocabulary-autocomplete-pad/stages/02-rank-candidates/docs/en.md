@@ -1,61 +1,61 @@
-# Rank prefix and next-word candidates
+# 对前缀与下一词候选进行排序（Rank prefix and next-word candidates）
 
 **Type:** Build
 **Language:** TypeScript
-**Stage:** 2 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Stage:** 2 / 4
+**Time:** 约 2 小时
+**Prerequisites:** 基础 TypeScript、JSON 对象与数组知识，并已安装 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标（What you build）
 
-Rank candidates by the longest observed history and show the underlying count.
+按匹配到的最长历史长度对候选词排序，并展示其背后的计数依据。
 
-## Public contract
+## 公开契约（Public contract）
 
 ```typescript
 suggest(model: Model, prefix: string, history?: string[], limit?: number): Suggestion[]
 ```
 
-Normalize the prefix; filter words by startsWith. For each word use the longest matching suffix history (2 then 1), otherwise its unigram count. Sort by order descending, count descending, then lexical word. Return `{word,score,order,count,sources}`; score is order * 1000000 + count for display, sorting uses separate order/count. limit defaults to 5 and must be an integer 0..50.
+规范化前缀；按 startsWith 过滤词表中的词语。对每个词优先使用匹配的最长后缀历史（先 2 词再 1 词），否则回退到其一元词频（unigram count）。按阶数降序、计数降序、再按词典序排列。返回 `{word,score,order,count,sources}`；其中 score 为用于展示的 order * 1000000 + count，排序使用独立的 order 与 count。limit 默认为 5，且必须是 0..50 之间的整数。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 与原创输入夹具。请修改 `main.ts`；CLI 已预先提供。各阶段内容累加，不会替换你之前阶段的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例（Worked example）
 
-For prefix `s` after history `["garden","club"]`, shares with order 2/count 1 precedes seed with order 0/count 20. A low raw count can still be stronger conditional evidence.
+在历史 `["garden","club"]` 之后输入前缀 `s`，阶数为 2、计数为 1 的 shares 会排在阶数为 0、计数为 20 的 seed 之前。较低的原始计数在条件证据更强时依然可以优先。
 
 ```figure
 pj-vocabulary-autocomplete-pad-2
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+修改图示控件，先预测中间结果，再将计算结果与你的实现进行对照。该图示用于解释机制；评分器将运行真实的函数代码。
 
-## Implement and verify
+## 实现与验证（Implement and verify）
 
 ```bash
 python3 scripts/project_test.py vocabulary-autocomplete-pad --init my-vocabulary-autocomplete-pad
 python3 scripts/project_test.py vocabulary-autocomplete-pad --stage 2 --path my-vocabulary-autocomplete-pad --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+只需初始化一次。全新的第一阶段会按预期以带名称的未实现错误失败。请保留函数签名，并对格式错误的输入抛出有意义的错误信息。保持输入文件不变。每个阶段都包含独立的留存测试输入；仅通过演示示例并不算完成。
 
-## Failure cases and hints
+## 失败案例与提示（Failure cases and hints）
 
-Unseen history backs off. A prefix with no candidates returns []; no remote completion is fabricated.
+未见过的历史会自动回退。没有候选词的前缀返回 []；不会伪造远程补全结果。
 
-## Use your result
+## 使用你的成果（Use your result）
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第四阶段后，通过同一入口传入你自己的 JSON 文件：
 
 ```bash
 cd my-vocabulary-autocomplete-pad
 node cli.ts sample.json output
 ```
 
-A local autocomplete writing page and vocabulary-model.json. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到一个本地自动补全写作页面以及 vocabulary-model.json。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习（Extend it）
 
-Add smoothing while preserving raw evidence counts.
+在保留原始计数证据的同时加入平滑处理。
 
-Scope: This is a transparent count-based local language model, not a hosted LLM. It suggests a single next token with up to two tokens of context. The browser editor operates at the end of input. No provider adapter is implied.
+范围说明：这是一个透明的基于计数的本地语言模型，并非托管大语言模型（LLM）。它利用最多两个词元的上下文来建议单个下一词元。浏览器编辑器仅在输入末尾处运作。不涉及任何服务商适配器。

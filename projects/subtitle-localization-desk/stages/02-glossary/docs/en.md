@@ -1,33 +1,33 @@
-# Apply a glossary to translation proposals
+# 将术语表应用于翻译候选（Apply a glossary to translation proposals）
 
-Stage 2 of 4. Apply a reviewed glossary to supplied translation proposals.
+第 2 阶段，共 4 阶段。将经过审阅的术语表应用于传入的翻译候选。
 
-## Build the mechanism
+## 构建机制（Build the mechanism）
 
-An independently authored Spanish proposal says "Abre el map". The glossary map→mapa changes that residual term to "Abre el mapa".
+一份独立编写的西班牙语翻译候选写着 "Abre el map"。术语表条目 map→mapa 会把该残留术语替换为 "Abre el mapa"。
 
 ```figure
 pj-subtitle-localization-desk-2
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整交互控件，先预测中间结果，再将其与计算证据进行对比。图示用于解释本阶段机制；评分器将执行你的 Python 函数。
 
-## Exact contract
+## 精确契约（Exact contract）
 
-Implement propose(cues,translations,glossary). No provider is required; translations are supplied target-language text, not invented machine output.
+实现 propose(cues,translations,glossary)。无需调用服务商；translations 是传入的目标语言文本，而非凭空生成的机器输出。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+阅读 [API.md](../../../API.md)，了解返回字段和失败行为。首个起始工作区已提供文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。由于后续阶段会组合前序函数，请确保前面的函数持续通过测试。
 
-## Verify it
+## 验证与检查（Verify it）
 
 ```bash
 python3 scripts/project_test.py subtitle-localization-desk --stage 2 --path learning-artifacts/subtitle-localization-desk --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+阶段测试包含独立于演示之外的留存测试集、边界情况、格式错误数据以及对抗用例。修改规则前请先检查失败断言。
 
-## Failure boundary and extension
+## 失效边界与扩展（Failure boundary and extension）
 
-A glossary cannot translate grammar or meaning. Missing proposals keep source text and a translation_missing flag.
+术语表无法翻译语法或完整语义。缺失翻译候选的条目将保留源文本，并带有 translation_missing 标记。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区内运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游工具使用。

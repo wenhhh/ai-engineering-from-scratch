@@ -1,32 +1,32 @@
-# Export migration fixtures and a compatibility gate
+# 导出迁移测试夹具与兼容性门禁（Export migration fixtures and a compatibility gate）
 
-Stage 4 of 4. Read [Stage 3](../../03-generate-and-replay-counterexamples/docs/en.md) before starting; this stage integrates contract checking into a reusable CI gate.
+第 4 阶段，共 4 阶段。开始前先阅读[第 3 阶段](../../03-generate-and-replay-counterexamples/docs/en.md)；本阶段将契约检查集成到可复用的 CI 门禁中。
 
-## What changes
+## 本阶段的变化（What changes）
 
-In modern AI agent deployments, schema changes must be validated automatically in continuous integration. This stage builds a comprehensive report generator, exports reproducible regression fixtures, and exposes a CLI gate that fails CI builds whenever breaking schema changes or replayed call failures are detected.
+在现代 AI 智能体部署中，Schema 变更必须在持续集成中自动校验。本阶段构建一份完整的报告生成器、导出可复现的回归测试夹具，并提供一个在检测到破坏性 Schema 变更或回放调用失败时令 CI 构建失败的 CLI 门禁。
 
-The boundary for this stage is `build_report`, `export_fixtures`, and the `cli.py` entrypoint.
+本阶段的边界是 `build_report`、`export_fixtures` 以及 `cli.py` 入口。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A CI pull request proposes tightening tool arguments:
+某个 CI 拉取请求提议收紧工具参数：
 
 ```figure
 pj-tool-contract-migration-checker-4
 ```
 
-Running `cli.py --old schema_v1.json --new schema_v2.json --strict` exits with status `1`, blocking the merge until the developer relaxes the contract to restore backwards compatibility.
+运行 `cli.py --old schema_v1.json --new schema_v2.json --strict` 会以状态码 `1` 退出，阻止合入，直到开发者放宽契约以恢复向后兼容性。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `build_report` and `export_fixtures` in your workspace `main.py`.
+在工作区的 `main.py` 中实现 `build_report` 和 `export_fixtures`。
 
-- `build_report(old_contract, new_contract, changes, counterexamples, replay_result)` produces a structured summary including schema version, tool name, compatibility status, and counts.
-- `export_fixtures(output_path, counterexamples, broken_calls)` writes a clean JSON fixture file containing counterexamples and broken calls for regression testing.
-- The supplied `cli.py` driver connects your cumulative functions to command-line flags.
+- `build_report(old_contract, new_contract, changes, counterexamples, replay_result)` 生成包含 Schema 版本、工具名称、兼容性状态和各项计数的结构化摘要。
+- `export_fixtures(output_path, counterexamples, broken_calls)` 写入一个结构清晰的 JSON 夹具文件，包含反例与受损调用以便回归测试。
+- 随附的 `cli.py` 驱动程序将你累计完成的函数接入命令行参数。
 
-## Verify and inspect
+## 验证并检查（Verify and inspect）
 
 ```bash
 python3 scripts/project_test.py tool-contract-migration-checker --all --path learning-artifacts/tool-contract-migration-checker --strict
@@ -34,6 +34,6 @@ cd learning-artifacts/tool-contract-migration-checker
 python3 cli.py --old samples/catalog_v1.json --new samples/catalog_v2.json --calls samples/saved_calls.json --output report.json
 ```
 
-## References
+## 参考资料（References）
 
-[Continuous Integration and Schema Evolution](https://martinfowler.com/articles/evodb.html)
+[持续集成与 Schema 演进](https://martinfowler.com/articles/evodb.html)

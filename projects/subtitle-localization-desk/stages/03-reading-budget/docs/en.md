@@ -1,33 +1,33 @@
-# Review cue length, terminology and meaning
+# 检查字幕长度、术语与语义（Review cue length, terminology and meaning）
 
-Stage 3 of 4. Calculate reading pressure without shifting timestamps.
+第 3 阶段，共 4 阶段。在不移动时间戳的前提下计算阅读压力。
 
-## Build the mechanism
+## 构建机制（Build the mechanism）
 
-A 3-second cue at 12 characters per second has a 36-character non-whitespace budget. A longer caption is flagged for revision.
+一条 3 秒长的字幕在每秒 12 个字符的速率下拥有 36 个非空白字符的预算。超出该长度的字幕会被标记为需要修改。
 
 ```figure
 pj-subtitle-localization-desk-3
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整交互控件，先预测中间结果，再将其与计算证据进行对比。图示用于解释本阶段机制；评分器将执行你的 Python 函数。
 
-## Exact contract
+## 精确契约（Exact contract）
 
-Implement inspect(proposals,cps=17), stripping cue tags before counting visible non-whitespace code points.
+实现 inspect(proposals,cps=17)，在统计可见非空白码位前先剥离字幕标签。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+阅读 [API.md](../../../API.md)，了解返回字段和失败行为。首个起始工作区已提供文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。由于后续阶段会组合前序函数，请确保前面的函数持续通过测试。
 
-## Verify it
+## 验证与检查（Verify it）
 
 ```bash
 python3 scripts/project_test.py subtitle-localization-desk --stage 3 --path learning-artifacts/subtitle-localization-desk --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+阶段测试包含独立于演示之外的留存测试集、边界情况、格式错误数据以及对抗用例。修改规则前请先检查失败断言。
 
-## Failure boundary and extension
+## 失效边界与扩展（Failure boundary and extension）
 
-Code-point count is a transparent approximation, not language-specific reading speed. Glossary checks do not certify meaning.
+码位计数是一种透明的近似指标，并不等同于特定语言的实际阅读速度。术语表检查也不能证明语义正确。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区内运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游工具使用。

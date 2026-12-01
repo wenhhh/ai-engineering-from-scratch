@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Compute shortages and review uncertain conversions. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：计算物资缺口并审阅不确定换算。参见对应阶段文档与 API.md。

@@ -1,8 +1,8 @@
 {
   "id": "ui-string-localization-workbench",
-  "title": "UI String Localization Workbench",
-  "tagline": "Review translated interface text without breaking its placeholders.",
-  "summary": "Help a small product team localize JSON message catalogs while retaining stable keys, variable placeholders and contextual notes. Compare recorded or real provider proposals in a UI preview, require review of ambiguous strings, and export an approved locale catalog and unresolved-string queue.",
+  "title": "界面字符串本地化工作台（UI String Localization Workbench）",
+  "tagline": "在不破坏占位符的前提下审阅翻译后的界面文本。",
+  "summary": "帮助小型产品团队在保留稳定键名、变量占位符和上下文注释的前提下，本地化 JSON 消息目录。在界面预览中对比已记录或真实服务商生成的翻译候选，要求对存在歧义的字符串进行人工审阅，并导出经过批准的语言环境目录与未解决字符串队列。",
   "level": 2,
   "languages": [
     "TypeScript"
@@ -13,13 +13,13 @@
   ],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "Reviewed locale JSON, an interactive message preview and unresolved-strings.json",
+  "youWillBuild": "经过审阅的语言环境 JSON、交互式消息预览页面以及 unresolved-strings.json",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地数据转换与可移植浏览器界面均可通过 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-ui-string-localization-workbench-1",
@@ -35,7 +35,7 @@
   "stages": [
     {
       "id": "01-catalog-contract",
-      "title": "Read message keys, placeholders and context",
+      "title": "读取消息键名、占位符与上下文",
       "summary": "placeholders(text:string):string[]; readCatalog(value:unknown):Message[]",
       "hours": 2,
       "difficulty": "starter",
@@ -43,12 +43,12 @@
       "timeout": 60,
       "figure": "pj-ui-string-localization-workbench-1",
       "concepts": [
-        "Read message keys, placeholders and context"
+        "读取消息键名、占位符与上下文"
       ]
     },
     {
       "id": "02-recorded-proposals",
-      "title": "Generate bounded translation proposals",
+      "title": "生成有边界的翻译候选",
       "summary": "proposeTranslations(messages:Message[],recorded:unknown,locale:string):Proposal[]",
       "hours": 2,
       "difficulty": "core",
@@ -56,12 +56,12 @@
       "timeout": 60,
       "figure": "pj-ui-string-localization-workbench-2",
       "concepts": [
-        "Generate bounded translation proposals"
+        "生成有边界的翻译候选"
       ]
     },
     {
       "id": "03-message-preview",
-      "title": "Preview strings with supplied interpolation values",
+      "title": "使用传入的插值变量预览字符串",
       "summary": "previewMessage(template:string,values:Record<string,string|number>):string",
       "hours": 2,
       "difficulty": "core",
@@ -69,12 +69,12 @@
       "timeout": 60,
       "figure": "pj-ui-string-localization-workbench-3",
       "concepts": [
-        "Preview strings with supplied interpolation values"
+        "使用传入的插值变量预览字符串"
       ]
     },
     {
       "id": "04-approved-catalog",
-      "title": "Export approved locale and unresolved questions",
+      "title": "导出已批准的语言目录与未决问题",
       "summary": "reviewTranslations(messages,proposals,value?):{catalog,unresolved,review}; renderWorkbench(messages,proposals,state,locale,values?):string",
       "hours": 2,
       "difficulty": "stretch",
@@ -82,7 +82,7 @@
       "timeout": 60,
       "figure": "pj-ui-string-localization-workbench-4",
       "concepts": [
-        "Export approved locale and unresolved questions"
+        "导出已批准的语言目录与未决问题"
       ]
     }
   ],
@@ -90,14 +90,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后参考解答全部阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "保留上游与生成的本地界面交互的原始录屏。运行文档中的命令即可检查自己的输出。"
     }
   ]
 }

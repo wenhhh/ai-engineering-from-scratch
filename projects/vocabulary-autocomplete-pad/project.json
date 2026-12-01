@@ -1,8 +1,8 @@
 {
   "id": "vocabulary-autocomplete-pad",
-  "title": "Vocabulary Autocomplete Pad",
-  "tagline": "Build suggestions that explain which words they learned from.",
-  "summary": "Help a writer reuse their own terminology with a small local autocomplete model built from token counts, prefixes and short word histories. Show the evidence behind each suggestion and export an interactive writing pad plus a portable vocabulary model for another editor.",
+  "title": "词汇自动补全编辑器（Vocabulary Autocomplete Pad）",
+  "tagline": "构建能够解释自身从哪些词汇学来的自动补全建议。",
+  "summary": "借助由词元计数、前缀匹配和短词历史构成的小型本地自动补全模型，帮助作者复用自己的专业术语。展示每条建议背后的计数证据，并导出一个交互式写作编辑器以及可供其他编辑器使用的可移植词汇模型。",
   "level": 1,
   "languages": [
     "TypeScript"
@@ -11,13 +11,13 @@
   "prerequisiteProjects": [],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "A local autocomplete writing page and vocabulary-model.json",
+  "youWillBuild": "一个本地自动补全写作页面以及 vocabulary-model.json",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地数据转换与可移植浏览器界面均可通过 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-vocabulary-autocomplete-pad-1",
@@ -33,7 +33,7 @@
   "stages": [
     {
       "id": "01-count-histories",
-      "title": "Tokenize a corpus and count word histories",
+      "title": "分词语料库并统计词历史",
       "summary": "tokenize(text: string): string[]; train(corpus: unknown): Model",
       "hours": 2,
       "difficulty": "starter",
@@ -41,12 +41,12 @@
       "timeout": 60,
       "figure": "pj-vocabulary-autocomplete-pad-1",
       "concepts": [
-        "Tokenize a corpus and count word histories"
+        "分词语料库并统计词历史"
       ]
     },
     {
       "id": "02-rank-candidates",
-      "title": "Rank prefix and next-word candidates",
+      "title": "对前缀与下一词候选进行排序",
       "summary": "suggest(model: Model, prefix: string, history?: string[], limit?: number): Suggestion[]",
       "hours": 2,
       "difficulty": "core",
@@ -54,12 +54,12 @@
       "timeout": 60,
       "figure": "pj-vocabulary-autocomplete-pad-2",
       "concepts": [
-        "Rank prefix and next-word candidates"
+        "对前缀与下一词候选进行排序"
       ]
     },
     {
       "id": "03-accept-suggestions",
-      "title": "Accept suggestions in a writing pad",
+      "title": "在写作编辑器中采纳建议",
       "summary": "completeText(model: Model, text: string, limit?: number): {prefix:string;history:string[];suggestions:Suggestion[]}; acceptSuggestion(text:string,prefix:string,word:string):string",
       "hours": 2,
       "difficulty": "core",
@@ -67,12 +67,12 @@
       "timeout": 60,
       "figure": "pj-vocabulary-autocomplete-pad-3",
       "concepts": [
-        "Accept suggestions in a writing pad"
+        "在写作编辑器中采纳建议"
       ]
     },
     {
       "id": "04-portable-model",
-      "title": "Export the learned model and editor function",
+      "title": "导出学到的模型与编辑器函数",
       "summary": "importModel(value: unknown): Model; renderPad(model: Model, initial?: string): string",
       "hours": 2,
       "difficulty": "stretch",
@@ -80,7 +80,7 @@
       "timeout": 60,
       "figure": "pj-vocabulary-autocomplete-pad-4",
       "concepts": [
-        "Export the learned model and editor function"
+        "导出学到的模型与编辑器函数"
       ]
     }
   ],
@@ -88,14 +88,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后参考解答全部阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "保留上游与生成的本地界面交互的原始录屏。运行文档中的命令即可检查自己的输出。"
     }
   ]
 }

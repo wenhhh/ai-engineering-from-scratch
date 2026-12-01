@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Scale consumables and shared equipment separately. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：分别按规模计算消耗品与共享器材。参见对应阶段文档与 API.md。

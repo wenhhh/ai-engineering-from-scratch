@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Apply a glossary to translation proposals. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：将术语表应用于翻译候选。参见对应阶段文档与 API.md。

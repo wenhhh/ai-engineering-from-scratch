@@ -1,61 +1,61 @@
-# Read message keys, placeholders and context
+# 读取消息键名、占位符与上下文（Read message keys, placeholders and context）
 
 **Type:** Build
 **Language:** TypeScript
-**Stage:** 1 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Stage:** 1 / 4
+**Time:** 约 2 小时
+**Prerequisites:** 基础 TypeScript、JSON 对象与数组知识，并已安装 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标（What you build）
 
-Record stable keys and exact interpolation contracts before translation.
+在翻译前先记录稳定的键名以及精确的插值契约。
 
-## Public contract
+## 公开契约（Public contract）
 
 ```typescript
 placeholders(text:string):string[]; readCatalog(value:unknown):Message[]
 ```
 
-Catalog maps keys to `{text,context,ambiguous?}`. Keys start with a letter and contain letters/numbers/dot/underscore/hyphen; reserved prototype names fail. Require nonempty text/context. Support only simple `{name}` placeholders, returning a sorted multiset including duplicates. Reject unmatched/nested braces and ICU plural syntax.
+消息目录将键名映射到 `{text,context,ambiguous?}`。键名以字母开头，可包含字母、数字、点号、下划线和连字符；保留的原型链属性名应当失败。要求 text 和 context 均非空。仅支持简单的 `{name}` 占位符，返回包含重复项的已排序多重集。拒绝未配对或嵌套的花括号以及 ICU 复数语法。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 与原创输入夹具。请修改 `main.ts`；CLI 已预先提供。各阶段内容累加，不会替换你之前阶段的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例（Worked example）
 
-Message count has text `You selected {count} tools` and context describing its summary position. The stored placeholder multiset is ["{count}"]. A translation that drops the count cannot be approved.
+消息 count 的文本为 `You selected {count} tools`，其上下文说明了该文本在摘要中的位置。存储的占位符多重集为 ["{count}"]。遗漏 count 占位符的译文无法获准通过。
 
 ```figure
 pj-ui-string-localization-workbench-1
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+修改图示控件，先预测中间结果，再将计算结果与你的实现进行对照。该图示用于解释机制；评分器将运行真实的函数代码。
 
-## Implement and verify
+## 实现与验证（Implement and verify）
 
 ```bash
 python3 scripts/project_test.py ui-string-localization-workbench --init my-ui-string-localization-workbench
 python3 scripts/project_test.py ui-string-localization-workbench --stage 1 --path my-ui-string-localization-workbench --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+只需初始化一次。全新的第一阶段会按预期以带名称的未实现错误失败。请保留函数签名，并对格式错误的输入抛出有意义的错误信息。保持输入文件不变。每个阶段都包含独立的留存测试输入；仅通过演示示例并不算完成。
 
-## Failure cases and hints
+## 失败案例与提示（Failure cases and hints）
 
-Two occurrences of {count} require two translated occurrences. Context is required for short ambiguous UI text.
+两次出现 {count} 就要求译文中也包含两次该占位符。对于简短且易产生歧义的界面文本，上下文说明是必需的。
 
-## Use your result
+## 使用你的成果（Use your result）
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第四阶段后，通过同一入口传入你自己的 JSON 文件：
 
 ```bash
 cd my-ui-string-localization-workbench
 node cli.ts sample.json output
 ```
 
-Reviewed locale JSON, an interactive message preview and unresolved-strings.json. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到经过审阅的语言环境 JSON、交互式消息预览以及 unresolved-strings.json。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习（Extend it）
 
-Add an ICU parser as a distinct extension with its own contracts.
+将 ICU 解析器作为拥有独立契约的单独扩展加以实现。
 
-Scope: Translations are recorded original proposals supplied in the input, not a live provider integration or a quality guarantee. This teaching subset supports simple named placeholders, not ICU messages. Locale tags affect preview language metadata; reviewers judge translation meaning.
+范围说明：翻译内容是输入中提供的已记录原创候选，并非在线服务商集成，也不代表翻译质量保证。本教学子集支持简单命名占位符，不支持 ICU 消息格式。语言环境标签会影响预览中的语言元数据；实际译文语义由审阅者判断。

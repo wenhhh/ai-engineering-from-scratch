@@ -1,18 +1,18 @@
 {
   "id": "tool-contract-migration-checker",
-  "title": "Tool Contract Migration Checker",
+  "title": "工具契约迁移检查器（Tool Contract Migration Checker）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "Find the saved tool calls that a proposed schema change would break.",
-  "summary": "Help tool authors evolve a callable interface while existing agents still hold old argument shapes. Compare a documented subset of before-and-after schemas, generate counterexamples for required fields and narrowed values, and replay saved calls through both validators. Export a compatibility report and reviewable migration fixtures for CI.",
-  "youWillBuild": "A schema compatibility CLI, breaking-call fixtures and a CI compatibility report.",
+  "tagline": "找出提议的 Schema 变更会破坏哪些已保存的工具调用。",
+  "summary": "帮助工具作者在现有智能体仍持有旧参数结构时演进可调用接口。在有明确边界的变更前后 Schema 子集上开展对比，为新增必填字段和收窄的取值范围生成反例，并通过两个校验器回放已保存的调用。导出兼容性报告以及可供 CI 审阅的迁移测试夹具。",
+  "youWillBuild": "一套 Schema 兼容性检查 CLI、破坏性调用测试夹具以及一份 CI 兼容性报告。",
   "usefulFor": [
-    "Run in CI when modifying agent tool schemas to ensure existing deployed agents or saved interaction traces are not broken by contract changes."
+    "在修改智能体工具 Schema 时接入 CI 运行，确保契约变更不会破坏已部署的智能体或已保存的交互轨迹。"
   ],
   "hours": 8,
   "languages": ["Python"],
   "languageWhy": {
-    "Python": "Standard-library dictionaries, JSON validation, and set operations make contract diffing and fixture generation completely transparent without framework magic."
+    "Python": "使用标准库字典、JSON 校验和集合运算，让契约差异比对与测试夹具生成过程完全透明，不依赖任何框架黑盒。"
   },
   "status": "ready",
   "source": "community",
@@ -21,14 +21,14 @@
     "github": "iitking"
   },
   "skills": [
-    "Load versioned tool contracts and saved calls",
-    "Classify supported schema changes",
-    "Generate and replay breaking-call counterexamples",
-    "Export migration fixtures and a compatibility gate"
+    "加载带版本的工具契约与历史调用",
+    "对受支持的 Schema 变更进行分类",
+    "生成并回放破坏性调用反例",
+    "导出迁移测试夹具与兼容性门禁"
   ],
   "prerequisites": [
     "Python 3.10+",
-    "JSON Schema basics (properties, required, types, enums)",
+    "JSON Schema 基础（properties、required、types、enums）",
     "json-schema-output-guard"
   ],
   "figures": true,
@@ -50,13 +50,13 @@
   },
   "demos": [
     {
-      "title": "Build and verify",
+      "title": "构建与验证（上游原始录屏）",
       "gif": "media/run.gif",
       "poster": "media/run.png",
       "record": "media/run.json"
     },
     {
-      "title": "Actual artifact output",
+      "title": "实际交付物输出（上游原始录屏）",
       "gif": "media/output.gif",
       "poster": "media/output.png",
       "record": "media/output.json"
@@ -65,46 +65,46 @@
   "stages": [
     {
       "id": "01-load-contracts-and-calls",
-      "title": "Load versioned tool contracts and saved calls",
-      "summary": "Validate basic schema structure, parse recorded argument payloads, and verify that saved calls conform to the original contract.",
+      "title": "加载带版本的工具契约与历史调用",
+      "summary": "校验基础 Schema 结构，解析已记录的参数载荷，并验证保存的调用符合原始契约。",
       "hours": 2,
       "difficulty": "starter",
       "language": "python",
-      "languageWhy": "Use explicit dictionary traversal and standard-library exceptions.",
-      "concepts": ["schema parsing", "payload validation"],
+      "languageWhy": "使用显式字典遍历和标准库异常。",
+      "concepts": ["Schema 解析", "载荷校验"],
       "figure": "pj-tool-contract-migration-checker-1"
     },
     {
       "id": "02-classify-schema-changes",
-      "title": "Classify supported schema changes",
-      "summary": "Compare before and after schemas to categorize changes into compatible, breaking, and unresolved keywords.",
+      "title": "对受支持的 Schema 变更进行分类",
+      "summary": "对比变更前后的 Schema，将变更分类为兼容、破坏性或未解析关键字。",
       "hours": 2,
       "difficulty": "builder",
       "language": "python",
-      "languageWhy": "Pure set differences and property-level inspections make breaking changes deterministic.",
-      "concepts": ["schema diffing", "compatibility rules"],
+      "languageWhy": "纯集合差集和属性级检查让破坏性变更判定完全确定。",
+      "concepts": ["Schema 差异比对", "兼容性规则"],
       "figure": "pj-tool-contract-migration-checker-2"
     },
     {
       "id": "03-generate-and-replay-counterexamples",
-      "title": "Generate and replay breaking-call counterexamples",
-      "summary": "Synthesize minimal argument payloads that satisfy the old contract but fail the new contract, and replay saved calls through both validators.",
+      "title": "生成并回放破坏性调用反例",
+      "summary": "合成满足旧契约但无法通过新契约的最小参数载荷，并通过两个校验器回放历史调用。",
       "hours": 2,
       "difficulty": "engineer",
       "language": "python",
-      "languageWhy": "Generative testing and historical trace replay demonstrate concrete failure cases.",
-      "concepts": ["counterexample synthesis", "trace replay"],
+      "languageWhy": "生成式测试与历史轨迹回放能够展示具体的失败案例。",
+      "concepts": ["反例合成", "轨迹回放"],
       "figure": "pj-tool-contract-migration-checker-3"
     },
     {
       "id": "04-export-fixtures-and-ci-gate",
-      "title": "Export migration fixtures and a compatibility gate",
-      "summary": "Produce a machine-readable compatibility report, export standalone test fixtures for migration tests, and implement a CI gate CLI.",
+      "title": "导出迁移测试夹具与兼容性门禁",
+      "summary": "生成机器可读的兼容性报告，导出独立的迁移回归测试夹具，并实现 CI 门禁 CLI。",
       "hours": 2,
       "difficulty": "engineer",
       "language": "python",
-      "languageWhy": "A CLI entry point with configurable exit codes binds the checker into continuous integration workflows.",
-      "concepts": ["CI gates", "migration fixtures", "audit reports"],
+      "languageWhy": "带有可配置退出码的 CLI 入口可将检查器集成进持续集成工作流。",
+      "concepts": ["CI 门禁", "迁移测试夹具", "审计报告"],
       "figure": "pj-tool-contract-migration-checker-4"
     }
   ]

@@ -1,33 +1,33 @@
-# Compute shortages and review uncertain conversions
+# 计算物资缺口并审阅不确定换算（Compute shortages and review uncertain conversions）
 
-Stage 3 of 4. Reconcile inventory without guessing unknown conversions.
+第 3 阶段，共 4 阶段。在不猜测未知换算关系的前提下核对库存。
 
-## Build the mechanism
+## 构建机制（Build the mechanism）
 
-Twelve participants need 24 sheets; 20 on hand leaves 4 missing. For glue, 0.1 liter becomes 100 milliliters through an explicit factor of 1000.
+12 名参与者需要 24 张纸；手头现有 20 张，还缺少 4 张。对于胶水，通过显式换算因子 1000 可将 0.1 升换算为 100 毫升。
 
 ```figure
 pj-workshop-materials-planner-3
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整交互控件，先预测中间结果，再将其与计算证据进行对比。图示用于解释本阶段机制；评分器将执行你的 Python 函数。
 
-## Exact contract
+## 精确契约（Exact contract）
 
-Implement shortages(model,participants=None). An unconvertible inventory entry leaves available and shortage null.
+实现 shortages(model,participants=None)。存在无法换算的库存条目时，available 和 shortage 均保持为 null。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+阅读 [API.md](../../../API.md)，了解返回字段和失败行为。首个起始工作区已提供文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。由于后续阶段会组合前序函数，请确保前面的函数持续通过测试。
 
-## Verify it
+## 验证与检查（Verify it）
 
 ```bash
 python3 scripts/project_test.py workshop-materials-planner --stage 3 --path learning-artifacts/workshop-materials-planner --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+阶段测试包含独立于演示之外的留存测试集、边界情况、格式错误数据以及对抗用例。修改规则前请先检查失败断言。
 
-## Failure boundary and extension
+## 失效边界与扩展（Failure boundary and extension）
 
-A bottle is not a standard unit of volume. Add its declared size to conversions or leave the uncertain row for review.
+“瓶”不是标准体积单位。请在其 conversions 中添加声明的容量大小，或者将该不确定条目留待人工审阅。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区内运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游工具使用。
