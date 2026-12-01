@@ -1,123 +1,123 @@
-# ऑडियो मूल्यांकन  WER, MOS, UTMOS, MMAU, FAD, और ओपन रैंकरबोर्ड
+# 音频评估:WER、MOS、UTMOS、MMAU、FAD 与开放排行榜(ऑडियो मूल्यांकन  WER, MOS, UTMOS, MMAU, FAD, और ओपन लीडरबोर्ड)
 
-> आप जो नहीं माप सकते हैं उसे भेज नहीं सकते। इस पाठ में प्रत्येक ऑडियो कार्य के लिए 2026 मीट्रिक का नाम दिया गया हैः एएसआर (WER, सीईआर, आरटीएफएक्स), टीटीएस (एमओएस, यूटीएमओएस, एसईसीएस, WER-ऑन-एएसआर-राउंड-ट्रिप), ऑडियो-भाषा (एमएमएयू, लॉन्ग ऑडियोबेंच), संगीत (एफएडी, सीएलएपी), और स्पीकर (ईईआर) । साथ ही आप तुलना करने वाले रैंकिंगबोर्ड।
+> 无法衡量,就无法交付──本课列出 2026年各音频任务的指标:自动语音识别(WER、CER、RTFx)、文本转语音(MOS、UTMOS、SECS、ASR 往返词错误率)、音频语言(MMAU、LongAudioBench)、音乐(FAD、CLAP)、说话人(EER),以及可用于比较排行列──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04, 06, 07, 09, 10; Phase 2 · 09 (Model Evaluation)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04、06、07、09、10；阶段 2 · 09（模型评估）
+**Time:** ~60 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-प्रत्येक ऑडियो कार्य में कई मीट्रिक होते हैं, प्रत्येक एक अलग अक्ष को मापता है। गलत मीट्रिक का उपयोग करके आप एक मॉडल कैसे भेजते हैं जो आपके डैशबोर्ड पर बहुत अच्छा दिखता है और उत्पादन में भयानक है। 2026 की कैनोनिकल सूचीः
+प्रत्येक ध्वनि कार्य में कई मापदंड होते हैं, विभिन्न आयामों को मापते हैं।
 
-| Task | Primary | Secondary |
+| 任务 | 主指标 | 次指标 |
 |------|---------|-----------|
-| ASR | WER | CER · RTFx · first-token latency |
-| TTS | MOS / UTMOS | SECS · WER-on-ASR-round-trip · CER · TTFA |
-| Voice cloning | SECS (ECAPA cosine) | MOS · CER |
-| Speaker verification | EER | minDCF · FAR / FRR at operating point |
-| Diarization | DER | JER · speaker confusion |
-| Audio classification | top-1 · mAP | macro F1 · per-class recall |
-| Music generation | FAD | CLAP · listening panel MOS |
-| Audio language model | MMAU-Pro | LongAudioBench · AudioCaps FENSE |
-| Streaming S2S | latency P50/P95 | WER · MOS |
+| 自动语音识别（ASR） | 词错误率 WER | 字符错误率 CER、实时因子倒数 RTFx、首词元延迟 |
+| 文本转语音（TTS） | 平均意见分 MOS / UTMOS | 说话人嵌入余弦相似度 SECS、ASR 往返 WER、CER、首音频时间 TTFA |
+| 声音克隆 | SECS（ECAPA 余弦） | MOS、CER |
+| 说话人验证 | 等错误率 EER | 最小检测成本 minDCF、工作点的错误接受率 FAR / 错误拒绝率 FRR |
+| 说话人分离 | 分离错误率 DER | Jaccard 错误率 JER、说话人混淆 |
+| 音频分类 | top-1、平均精度均值 mAP | 宏平均 F1、逐类召回率 |
+| 音乐生成 | 弗雷歇音频距离 FAD | CLAP、听评小组 MOS |
+| 音频语言模型 | MMAU-Pro | LongAudioBench、AudioCaps FENSE |
+| 流式语音到语音（S2S） | 延迟 P50/P95 | WER、MOS |
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Audio evaluation matrix — metrics vs tasks vs 2026 leaderboards](../assets/eval-landscape.svg)
+![音频评估矩阵：指标、任务与 2026 年排行榜](../assets/eval-landscape.svg)
 
-### एएसआर मेट्रिक्स
+### स्व动语音识别指标(ASR मेट्रिक्स)
 
-**WER (Word Error Rate).** `(S + D + I) / N`. कम अक्षर, अंकन, अंकन से पहले संख्याओं को सामान्य करें.`jiwer`या OpenAI की `whisper_normalizer`. &lt;5% = मानव-समानता भाषण पढ़ना.
+**词错误率（Word Error Rate，WER）。** `(S + D + I) / N`◊评分前转小写、去标点、归结数字──使用 `jiwer`या OpenAI की `whisper_normalizer` 5% ने व्यक्त किया कि उनका स्वर मानव स्तर पर पहुंच गया है
 
-**CER (Character Error Rate).**एक ही सूत्र, वर्ण-स्तर। स्वर भाषाओं (मान्डारीन, कैंटोन) के लिए उपयोग किया जाता है जहां शब्द विभाजन अस्पष्ट है।
+**字符错误率（Character Error Rate，CER）。**समान सूत्र, अनुसार字符计算──用于普通话、语等分词边界不明的声调语言──
 
-**RTFx (inverse real-time factor).**ऑडियो सेकंड प्रति वॉल-क्लॉक सेकंड पर संसाधित. उच्च बेहतर है. पैराकीट-टीडीटी 3380x है. चुप्पी-बड़ी-v3 ~30x है.
+**实时因子倒数（Inverse Real-Time Factor，RTFx）。**प्रति सेकंड वास्तविक समय प्रसंस्करण के लिए ध्वनि सेकंड संख्या, अधिक उच्च अधिक अच्छा है।
 
-**First-token latency.**ऑडियो इनपुट से पहले ट्रांसक्रिप्ट टोकन तक दीवार घड़ी स्ट्रीमिंग के लिए महत्वपूर्ण है।
+**首词元延迟（First-Token Latency）。**इनपुट ऑडियो频 से लेकर प्रथम ट्रांसक्रिप्शन शब्द के वास्तविक उपयोग तक, प्रवाह के लिए महत्वपूर्ण है।
 
-### टीटीएस माप
+### 文本转语音指标(टीटीएस मेट्रिक्स)
 
-**MOS (Mean Opinion Score).**1-5 मानव रेटिंग. स्वर्ण मानक लेकिन धीमा. प्रति नमूना 20+ श्रोताओं, प्रति मॉडल 100+ नमूने एकत्र.
+**平均意见分（Mean Opinion Score，MOS）。**人工 15 分评分,黄金标准但慢── प्रति नमूना कम से कम 20 名听者, प्रति मॉडल कम से कम 100 样本──
 
-**UTMOS (2022-2026).**सीखा MOS पूर्वानुमान. मानक बेंचमार्क पर मानव MOS के साथ ~0.9 के अनुरूप. F5-TTS: UTMOS 3.95; ग्राउंड सत्यः 4.08.
+**UTMOS（2022–2026）。**MOS 预测器, ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-**SECS (Speaker Encoder Cosine Similarity).**आवाज क्लोनिंग के लिए. संदर्भ और क्लोन आउटपुट के बीच ECAPA कोसिन एम्बेडिंग. &gt; 0.75 = पहचान योग्य क्लोन.
+**说话人编码器余弦相似度（Speaker Encoder Cosine Similarity，SECS）。**प्रयोग में ध्वनि क्लोन, गणना संदर्भ के साथ क्लोन आउटपुट ECAPA 嵌入余弦──&gt; 0.75 表示可辨识的 क्लोन──
 
-**WER-on-ASR-round-trip.**TTS आउटपुट पर Whisper चलाएं, इनपुट पाठ के साथ WER गणना करें. समझदारी की गिरावट पकड़ता है. 2026 SOTA: &lt; 2% CER.
+**ASR 往返词错误率（WER-on-ASR-Round-Trip）。**प्रयोग विस्पर 识别 TTS 输出,对照输入文本计算 WER,捕获可理解度退化──2026 साल के सबसे उन्नत स्तर पर अंग्रेजी परीक्षण के लिए WER &lt;2%(普通话测试集改为报告 CER) ⋅
 
-**TTFA (time-to-first-audio).**वॉल क्लॉक लेटेन्स. कोकोरो-82एम: ~100 ms; F5-TTS: ~1 s.
+**首音频时间（Time-to-First-Audio，TTFA）。**实际墙钟延迟,कोकोरो-82M 约100 ms,F5-TTS 约1秒──
 
-### आवाज क्लोनिंग-विशिष्ट
+### 声音克隆专用指标(आवाज क्लोनिंग-विशिष्ट)
 
-**SECS + MOS + CER**एक उच्च एसईसीएस लेकिन कम एमओएस स्कोर का मतलब है कि टिमबर-राइट-लेकिन-अनैसर्गिक; विपरीत का मतलब है प्राकृतिक आवाज लेकिन गलत स्पीकर।
+उपयोग **SECS、MOS、CER**三件套──SECS उच्च और MOS 低 का अर्थ है स्वर के प्रति लेकिन नहीं प्राकृतिक; विपरीत के लिए ध्वनि प्राकृतिक लेकिन बोलने वाला नहीं
 
-### स्पीकर सत्यापन
+### 说话人验证(स्पीकर सत्यापन)
 
-**EER (Equal Error Rate).**वोक्ससेलेब1-ओ पर ECAPA: 0.87%.
+**等错误率（Equal Error Rate，EER）。** गलत स्वीकृति दर मूल्य के साथ प्रतिषेध दर मूल्य के साथ असलीकरण दर समान समान असलीकरण दर समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान समान सससससमान सससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससससस
 
-**minDCF (min Detection Cost).**चयनित परिचालन बिंदु पर वजन की गई लागत (अक्सर FAR=0.01) जो EER की तुलना में उत्पादन से अधिक प्रासंगिक है।
+**最小检测成本（Minimum Detection Cost，minDCF）。**(FAR=0.01) के अतिरिक्त अधिभार लागत, ईईआर से अधिक निकट उत्पादन में।
 
-### डायरीकरण
+### 说话人分离(दयावहन)
 
-**DER (Diarization Error Rate).** `(FA + Miss + Confusion) / total_speaker_time`. मिस स्पीच + फेक अलार्म स्पीच + स्पीकर-कन्फ्यूजन, प्रत्येक अंश के रूप में। एएमआई मीटिंग्सः डीईआर ~ 10-20% यथार्थवादी है। पियानोट 3.1 + प्रेसिजन-2 विज्ञापनः &lt;10% डीईआर अच्छी तरह से रिकॉर्ड किए गए ऑडियो पर।
+**说话人分离错误率（Diarization Error Rate，DER）。** `(FA + Miss + Confusion) / total_speaker_time`◊漏检语音、误报语音、说话人混分别按占比计算──AMI 会议现实范围约1020%──pianonote 3.1 加商业精度-2,在录音良好的音频上 DER &lt;10%──
 
-**JER (Jaccard Error Rate).**डीईआर के विकल्प, मजबूत से लघु खंड पूर्वाग्रह।
+**Jaccard 错误率（Jaccard Error Rate，JER）。**DER का प्रतिस्थापन सूचक,
 
-### ऑडियो वर्गीकरण
+### 音频分类(ऑडियो वर्गीकरण)
 
-बहु-लेबलः **mAP (mean Average Precision)**सभी वर्गों पर। ऑडियोसेट: बीएटीएस-आईटीईआर3 के लिए 0.548 एमएपी।
+多标签使用所有类别的**平均精度均值（Mean Average Precision，mAP）**✿BEATs-iter3 在 ऑडियोसेट 上为 0.548──
 
-बहु-वर्ग विशेष: **top-1, top-5 accuracy**. भाषण कमांड v2: 99.0% शीर्ष-1 (ऑडियो-MAE).
+互斥多类使用 **top-1、top-5 准确率**✿ ऑडियो-MAE 在 स्पीच कमांड v2 上 上 top-1 为 99.0%──
 
-असंतुलित: **macro F1**+ **per-class recall**. प्रति वर्ग रिपोर्ट  समग्र सटीकता छिपाता है कि कौन से वर्ग विफल होते हैं।
+असंतुलित कार्य**宏平均 F1**和**逐类召回率**️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-### संगीत पीढ़ी
+### 音乐生成 (संगीत पीढ़ी)
 
-**FAD (Fréchet Audio Distance).**वास्तविक बनाम उत्पन्न ऑडियो के वीजीजीआईएसईएम एम्बेडेड वितरण के बीच दूरी। MusicGen-small on MusicCaps: 4.5. MusicLM: 4.0. कम बेहतर।
+**弗雷歇音频距离（Fréchet Audio Distance，FAD）。**वास्तविकता और उत्पादन ध्वनि के VGGish 嵌入分布距离,越低越好──MusicGen-small 在 MusicCaps上为4.5,MusicLM为4.0──
 
-**CLAP Score.**CLAP एम्बेडेड का उपयोग करके पाठ-ऑडियो संरेखण स्कोर। &gt; 0.3 = उचित संरेखण।
+**CLAP 分数（CLAP Score）。**प्रयोग प्रयोग तुलना भाषा音频预训练(CLAP)嵌入衡量文本音频对齐,&gt; 0.3 表示合理对齐──
 
-**Listening panel MOS.**उपभोक्ता-ग्रेड संगीत के लिए अभी भी अंतिम शब्द। TTS एरेना पर Suno v5 ELO 1293 (मानव पसंद से जोड़ी) ।
+**听评小组 MOS（Listening Panel MOS）。**仍是消费级音乐的最终判断. Suno v5 ने अपने स्वयं के परिणामों के लिए ELO 1293 प्राप्त किया।
 
-### ऑडियो भाषा बेंचमार्क
+### 音频语言基准(ऑडियो-भाषा बेंचमार्क)
 
-**MMAU (Massive Multi-Audio Understanding).**10k ऑडियो-QA जोड़े.
+**大规模多音频理解（Massive Multi-Audio Understanding，MMAU）。**10,000 से अधिक प्रश्नों का उत्तर
 
-**MMAU-Pro.**1800 हार्ड आइटम, चार श्रेणियांः भाषण / ध्वनि / संगीत / मल्टी-ऑडियो। 4-वे पर 25% यादृच्छिक मौका। मिथुन 2.5 प्रो कुल ~ 60%; सभी मॉडल पर मल्टी-ऑडियो ~ 22%।
+**MMAU-Pro。**1800 个难例,分语音、声音、音乐、多音频四类──四选一随机概率 25%──Gemini 2.5 Pro 总体约60%,所有模型多音频约22%──
 
-**LongAudioBench.**अर्थिक प्रश्नों के साथ मल्टी मिनट क्लिप। ऑडियो फ्लेमिंगो नेक्स्ट Gemini 2.5 प्रो से बेहतर है।
+**LongAudioBench。**शायद钟音频搭配语义查询──Audio Flamingo Next 超过双子 2.5 प्रो──
 
-**AudioCaps / Clotho.**संदर्भ मानकों का उपशीर्षक। SPICE, CIDER, FENSE मेट्रिक्स।
+**AudioCaps / Clotho。**音频描述基准, प्रयोग SPICE、CIDER、FENSE 指标──
 
-### भाषण-भाषण स्ट्रीमिंग
+### 流式语音到语音(श्राव भाषण-शब्द)
 
-**Latency P50 / P95 / P99.**उपयोगकर्ता के अंत-उपयोगकर्ता भाषण से पहली श्रव्य प्रतिक्रिया तक दीवार घड़ी।
+**延迟 P50 / P95 / P99。**उपयोगकर्ता बोलने से पहले श्रव्य प्रतिक्रिया के वास्तविक समय तक।
 
-**WER / MOS**आउटपुट पर।
+आउटपुट पर **WER / MOS**
 
-**Barge-in responsiveness.**उपयोगकर्ता के अंतराल से सहायक मूक तक समय। लक्ष्य &lt; 150 ms.
+**插话响应性（Barge-In Responsiveness）。**उपयोगकर्ता से उपयोगकर्ता के लिए समय का अंत करने के लिए, लक्ष्य 150 ms है।
 
-### 2026 के शीर्ष स्थान
+### 2026 साल排行榜 (2026 के शीर्ष स्थान)
 
-| Leaderboard | Tracks | URL |
+| 排行榜 | 赛道 | URL |
 |------------|--------|-----|
-| Open ASR Leaderboard (HF) | English + multilingual + long-form | `huggingface.co/spaces/hf-audio/open_asr_leaderboard` |
-| TTS Arena (HF) | English TTS | `huggingface.co/spaces/TTS-AGI/TTS-Arena` |
-| Artificial Analysis Speech | TTS + STT, ELO from paired votes | `artificialanalysis.ai/speech` |
-| MMAU-Pro | LALM reasoning | `mmaubenchmark.github.io` |
-| SpeakerBench / VoxSRC | Speaker recognition | `voxsrc.github.io` |
-| MMAU music subset | Music LALM | (within MMAU) |
-| HEAR benchmark | Self-supervised audio | `hearbenchmark.com` |
+| Open ASR 排行榜（HF） | 英语、多语言、长音频 | `huggingface.co/spaces/hf-audio/open_asr_leaderboard` |
+| TTS Arena（HF） | 英语 TTS | `huggingface.co/spaces/TTS-AGI/TTS-Arena` |
+| Artificial Analysis Speech | TTS 与 STT，成对投票计算 ELO | `artificialanalysis.ai/speech` |
+| MMAU-Pro | 大型音频语言模型推理 | `sonalkum.github.io/mmau-pro` |
+| SpeakerBench / VoxSRC | 说话人识别 | `voxsrc.github.io` |
+| MMAU 音乐子集 | 音乐音频语言模型 | MMAU 内部 |
+| HEAR 基准 | 自监督音频 | `hearbenchmark.com` |
 
 ```figure
 sp-wer-align
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: सामान्यीकरण के साथ WER
+### 第 1 步:带归一化的 WER
 
 ```python
 from jiwer import wer, Compose, ToLowerCase, RemovePunctuation, Strip
@@ -132,7 +132,7 @@ score = wer(
 # ~0.17
 ```
 
-### चरण 2: टीटीएस वापसी-यात्रा WER
+### 第 2 步:TTS 往返 WER(चरण 2:TTS वापसी-यात्रा WER)
 
 ```python
 def ttr_wer(tts_model, asr_model, texts):
@@ -144,7 +144,7 @@ def ttr_wer(tts_model, asr_model, texts):
     return sum(errors) / len(errors)
 ```
 
-### चरण 3: आवाज क्लोनिंग के लिए SECS
+### 第 3 步:声音克隆 SECS(चरण 3: आवाज क्लोनिंग के लिए SECS)
 
 ```python
 from speechbrain.inference.speaker import EncoderClassifier
@@ -155,7 +155,7 @@ emb_clone = sv.encode_batch(load_wav("cloned.wav"))
 secs = torch.nn.functional.cosine_similarity(emb_ref, emb_clone, dim=-1).item()
 ```
 
-### चरण 4: संगीत पीढ़ी के लिए FAD
+### 第 4 步:音乐生成 FAD(चरण 4: संगीत पीढ़ी के लिए FAD)
 
 ```python
 from frechet_audio_distance import FrechetAudioDistance
@@ -163,7 +163,7 @@ fad = FrechetAudioDistance()
 score = fad.get_fad_score("generated_folder/", "reference_folder/")
 ```
 
-### चरण 5: स्पीकर सत्यापन के लिए ईईआर (लक्ष्य 6) के समान कोड
+### 第5 步:说话人验证 EER,与第6 课相同代码(चरण 5: स्पीकर सत्यापन के लिए EER (सीमा 6 के समान कोड))
 
 ```python
 def eer(same_scores, diff_scores):
@@ -177,52 +177,52 @@ def eer(same_scores, diff_scores):
     return best[1]
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-प्रत्येक तैनाती को एक निश्चित मूल्यांकन हर्नस के साथ जोड़ा जो प्रत्येक मॉडल अपडेट पर चलता है। तीन मुख्य नियमः
+प्रत्येक तैनाती में निश्चित मूल्यांकन उपकरण, प्रत्येक मॉडल अद्यतन परिचालन, तीन मूलभूत नियमः
 
-1. **Normalize before scoring.**लघु अक्षर, अंकन पट्टी, संख्या विस्तार। सामान्यीकरण नियम रिपोर्ट।
-2. **Report distributions, not averages.**विलंबता के लिए P50/P95/P99। वर्गीकरण के लिए प्रति वर्ग याद। MMAU के लिए प्रति श्रेणी।
-3. **Run one canonical public benchmark.**यहां तक कि अगर आपके उत्पादन डेटा अलग-अलग हैं, तो ओपन एएसआर / टीटीएस एरेना / एमएमएयू पर रिपोर्टिंग करने से समीक्षकों को सेब-से-सेब की तुलना करने की अनुमति मिलती है।
+1. **评分前归一化。**转小写、去标点、展开数字, रिपोर्ट归结规则──
+2. **报告分布而非均值。**延迟报告 P50/P95/P99,分类报告逐类召回率,MMAU 按类报告──
+3. **运行一个标准公共基准。**यहां तक कि उत्पादन डेटा अलग, रिपोर्ट ओपन एएसआर / टीटीएस एरेना / एमएमएयू  परिणाम, भी कर सकते हैं करने के लिए समीक्षक के अनुसार समान शर्तों तुलना
 
-## फंदे
+## 常见陷(झपड़ा)
 
-- **UTMOS extrapolation.**वीसीटीके शैली में स्वच्छ भाषण पर प्रशिक्षित; शोर / क्लोन / भावनात्मक ऑडियो खराब स्कोर करता है।
-- **MOS panel bias.**20 अमेज़ॅन मैकेनिकल टर्क कर्मचारी ≠ 20 लक्षित उपयोगकर्ता। यदि दांव उच्च हैं तो डोमेन पैनल के लिए भुगतान करें।
-- **FAD depends on reference set.**मॉडल के बीच समान संदर्भ वितरण के साथ तुलना करें।
-- **Aggregate WER.**5% कुल मिलाकर, उच्चारण वाले भाषण पर 30% WER छिपा सकते हैं। जनसांख्यिकीय स्लाइस द्वारा रिपोर्ट करें।
-- **Public benchmark saturation.**अधिकांश सीमा मॉडल मानक बेंचमार्क पर छत के पास हैं। एक घर में रखा सेट बनाएं जो आपके ट्रैफ़िक को प्रतिबिंबित करता है।
+- **UTMOS 外推。**VCTK 风格干净语音上训练,对噪音、克隆、情绪音频评分不佳──
+- **MOS 听评偏差。**20 名 अमेज़न मैकेनिकल तुर्क 工人不等于 20 名目标用户──
+- **FAD 依赖参考集。**अलग-अलग मॉडल के साथ एक ही संदर्भ वितरण
+- **汇总 WER。** कुल 5% संभव कवरिंग के साथ 30% की WER, जनसंख्या के लक्षणों के अनुसार
+- **公共基准饱和。**बहुसंख्यक अग्रिम मॉडल मानक आधार पर ऊपरी सीमा के करीब आते हैं, वास्तविक प्रवाह के आंतरिक छोड़े हुए भाग को प्रतिबिंबित करने की आवश्यकता होती है।
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-audio-evaluator.md`किसी भी ऑडियो मॉडल रिलीज के लिए मेट्रिक्स, बेंचमार्क और रिपोर्टिंग प्रारूप चुनें।
+保存为 `outputs/skill-audio-evaluator.md`️ किसी भी ध्वनि प्रवृत्ति के लिए चयन सूचकांक, आधार और रिपोर्ट प्रारूप जारी करना
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**दौड़ें`code/main.py`खेल के इनपुट पर WER / CER / EER / SECS / FAD-ish / MMAU-ish की गणना करें।
-2. **Medium.**एक TTS रिंगट्रिप WER हर्नर बनाएं. अपने Kokoro या F5-TTS आउटपुट को Whisper के माध्यम से चलाएं. 50 से अधिक संकेतों के साथ WER की गणना करें. 10% WER के साथ ध्वज संकेत।
-3. **Hard.**एमएमएयू-प्रो भाषण + बहु-ऑडियो उपसमूहों (प्रत्येक 50 वस्तुओं) पर अपने पाठ 10 LALM विकल्प को स्कोर करें। प्रति श्रेणी सटीकता की रिपोर्ट करें और प्रकाशित संख्या के साथ तुलना करें।
+1. **简单。**运行 `code/main.py`, शिक्षण में प्रवेश पर गणना WER、CER、EER、SECS、近似 FAD 和近似 MMAU。
+2. **中等。**构建 TTS 往返 WER 评估工具,将 Kokoro 或 F5-TTS 输出送进 Whisper,对 50 条提示词计算 WER,标记 &gt; 10% 的提示词──
+3. **困难。**MMAU-Pro 语音与多音频子集 (MMAU-Pro 语音与多音频子集) 各 50 项) पर मूल्यांकन करने के लिए 10 课选LALM, रिपोर्ट क्रमशः सटीकता दर, सार्वजनिक डेटा तुलना
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| WER | ASR score | `(S+D+I)/N` at word level after normalization. |
-| CER | Character WER | For tone languages or char-level systems. |
-| MOS | Human opinion | 1-5 rating; 20+ listeners × 100 samples. |
-| UTMOS | ML MOS predictor | Learned model; correlates ~0.9 with human MOS. |
-| SECS | Voice-clone similarity | ECAPA cosine between reference and clone. |
-| EER | Speaker verif score | Threshold where FAR = FRR. |
-| DER | Diarization score | (FA + Miss + Confusion) / total. |
-| FAD | Music-gen quality | Fréchet distance on VGGish embeddings. |
-| RTFx | Throughput | Audio seconds per wall-clock second. |
+| 词错误率（WER） | ASR 分数 | 归一化后词级 `(S+D+I)/N`。 |
+| 字符错误率（CER） | 字符版 WER | 用于声调语言或字符级系统。 |
+| 平均意见分（MOS） | 人的意见 | 1–5 分，至少 20 名听者 × 100 个样本。 |
+| UTMOS | 机器学习 MOS 预测器 | 学得的模型，与人工 MOS 相关性约 0.9。 |
+| 说话人编码器余弦相似度（SECS） | 声音克隆相似度 | 参考与克隆的 ECAPA 余弦。 |
+| 等错误率（EER） | 说话人验证分数 | FAR = FRR 的阈值处错误率。 |
+| 说话人分离错误率（DER） | 说话人分离分数 | (FA + Miss + Confusion) / total。 |
+| 弗雷歇音频距离（FAD） | 音乐生成质量 | VGGish 嵌入上的弗雷歇距离。 |
+| 实时因子倒数（RTFx） | 吞吐量 | 每秒实际时间处理的音频秒数。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [jiwer](https://github.com/jitsi/jiwer) सामान्यीकरण उपयोगिताओं के साथ WER/CER पुस्तकालय।
-- [UTMOS (Saeki et al. 2022)](https://arxiv.org/abs/2204.02152) सीखा MOS पूर्वानुमान।
-- [Fréchet Audio Distance (Kilgour et al. 2019)](https://arxiv.org/abs/1812.08466) संगीत-जन मानक।
-- [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) 2026 लाइव रैंकिंग।
-- [TTS Arena](https://huggingface.co/spaces/TTS-AGI/TTS-Arena) मानव-मतों के साथ टीटीएस की रैंकिंग।
-- [MMAU-Pro benchmark](https://mmaubenchmark.github.io/) LALM तर्क तालिका।
-- [HEAR benchmark](https://hearbenchmark.com/) ऑडियो एसएसएल बेंचमार्क।
+- [jiwer 项目](https://github.com/jitsi/jiwer):带归一化工具的WER/CER 库
+- [UTMOS 论文，Saeki 等（2022）](https://arxiv.org/abs/2204.02152):学得的MOS 预测器──
+- [弗雷歇音频距离论文，Kilgour 等（2019）](https://arxiv.org/abs/1812.08466)संगीत उत्पादन मानक
+- [Open ASR 排行榜](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard):2026 साल 动态排名──
+- [TTS Arena 排行榜](https://huggingface.co/spaces/TTS-AGI/TTS-Arena): आर्टिफिशियल वोटिंग टीटीएस 排名──
+- [MMAU-Pro 基准](https://sonalkum.github.io/mmau-pro/): बड़े पैमाने पर音频语言模型推理排行榜──
+- [HEAR 基准](https://hearbenchmark.com/):音频自监督学习基准──

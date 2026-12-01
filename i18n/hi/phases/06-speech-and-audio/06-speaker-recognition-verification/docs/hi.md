@@ -1,61 +1,61 @@
-# स्पीकर पहचान और सत्यापन
+# 说话人识别与验证(स्पीकर मान्यता और सत्यापन)
 
-> एएसआर पूछता है "उन्होंने क्या कहा? स्पीकर मान्यता पूछता है "कौन ने कहा? गणित एक ही दिखता है  एम्बेडेड प्लस कॉसिन  लेकिन प्रत्येक उत्पादन निर्णय एक एकल ईईआर संख्या पर निर्भर करता है।
+> स्वचालित语音识别问说了什么,说话人识别问谁说的──数学形式看起来相同,都是嵌入式加弦,但生产中的每一个决策都围绕着一个等错误率数字展开──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 22 (Embedding Models)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 22（嵌入模型）
+**Time:** ~45 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-एक उपयोगकर्ता एक पासवर्ड कहता है। आप जानना चाहते हैंः क्या यह वह व्यक्ति है जो वे दावा करते हैं कि वे हैं (* सत्यापन*, 1:1), या क्या यह आपके नामांकन बैंक में पहला व्यक्ति है (* पहचान*, 1: एन)? या न ही  यह एक अज्ञात वक्ता है (* खुला-सेट*)?
+उपयोगकर्ता कहते हैं निकासी आदेश, आप जानना चाहते हैंः क्या यह व्यक्ति अपनी कथित पहचान है?
 
-2018 से पहलेः GMM-UBM + i-वेक्टर। उचित EER लेकिन चैनल शिफ्ट (फोन बनाम लैपटॉप) और भावना के लिए नाजुक। 20182022: एक्स-वेक्टर (TDNN रीढ़ की हड्डी कोणीय मार्जिन के साथ प्रशिक्षित) । 2022+: ECAPA-TDNN और WavLM-बड़े एम्बेडमेंट। 2026 तक क्षेत्र में तीन मॉडल और एक मीट्रिक का वर्चस्व है।
+2018 से पहले उच्च मिश्रित मॉडल का उपयोग करें सामान्य पृष्ठभूमि मॉडल(GMM-UBM) प्लस i-वेक्टर, आदि त्रुटि दर अभी भी उपलब्ध है, लेकिन आसानी से मार्ग परिवर्तन (फोन और नोटबुक) और भावनात्मक प्रभावों के लिए है।
 
-मेट्रिक है **EER** समान त्रुटि दर. अपने निर्णय की सीमा निर्धारित करें ताकि गलत स्वीकार दर = गलत अस्वीकार दर. क्रॉसओवर ईईआर है. हर पेपर, हर लीडरबोर्ड, हर खरीद कॉल में उपयोग किया जाता है।
+यह संकेत है**等错误率（Equal Error Rate，EER）**:调整决策值,使错误接受率,FAR) = गलत अस्वीकार दर,FALSE Reject Rate,FRR),交点即 EER──论文、排行榜和采购讨论都会使用它──
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Enrollment + verification pipeline with embedding + cosine + EER](../assets/speaker-verification.svg)
+![通过嵌入、余弦与等错误率实现注册及验证的流水线](../assets/speaker-verification.svg)
 
-**The pipeline.**नामांकनः लक्ष्य स्पीकर का रिकॉर्ड 530 सेकंड; निश्चित आयामी एम्बेडिंग (192-डी ECAPA-TDNN के लिए, 256-डी WavLM-बड़े के लिए) की गणना करें। सत्यापनः परीक्षण अभिव्यक्ति एम्बेडिंग प्राप्त करें; कॉसिन समानता की गणना करें; एक सीमा के साथ तुलना करें।
+**流水线（Pipeline）。**पंजीकृत समय रिकॉर्डिंग लक्ष्य भाषण 530 सेकंड音频, गणना निश्चित维嵌入(ECAPA-TDNN 为 192 维,WavLM-बड़ा 为 256 维) ◊ सत्यापन समय提取测试语句嵌入, गणना余弦相似度,与值比较──
 
-**ECAPA-TDNN (2020, still dominant 2026).**1D conv ब्लॉक के साथ स्क््रेस-उत्साहन, मल्टी-हेड ध्यान बंडलिंग, इसके बाद 192-डी तक एक रैखिक परत। VoxCeleb 1+2 (2,700 स्पीकर, 1.1M बयान) के साथ प्रशिक्षित है जोड़ा कोण मार्जिन हानि (एएएम-सॉफ्टमैक्स) ।
+**ECAPA-TDNN（2020，2026 年仍占主导）。**强化通道注意力、传播与聚聚合的时延神经网络(उत्तेजित चैनल ध्यान, प्रसार और संश्लेषण - समय-विलंब तंत्रिका नेटवर्क)  एक आयाम के साथ संपीड़न उत्तेजना के साथ एक आयाम के खंड积块、多头注意力池化, पुनः कनेक्टिविटी के साथ 192 维 के 线性层――
 
-**WavLM-SV (2022+).**एएएम हानि के साथ एक पूर्व प्रशिक्षित WavLM-बड़ी एसएसएल रीढ़ की हड्डी को ठीक से समायोजित करें। उच्च गुणवत्ता लेकिन धीमी  300+ एमबी बनाम 15 एमबी।
+**WavLM-SV（2022 年以后）。**AAM 损失微调已预训练的 WavLM-大自监督学习(Self-Supervised Learning,SSL)骨干──质量更高但更慢,大小超过300MB,相比之下另一方案为15MB──
 
-**x-vector (baseline).**TDNN + सांख्यिकीय बंडलिंग. क्लासिक; अभी भी सीपीयू / किनारे पर उपयोगी है.
+**x-vector（基线）。**时延神经网络 (TDNN) 加统计池化── क्लासिक方案, CPU 和边缘端 पर अभी भी मूल्यवान है──
 
-**AAM-softmax.**अतिरिक्त मार्जिन के साथ मानक सॉफ्टमैक्स `m`कोणीय स्थान मेंः `cos(θ + m)`सही वर्ग के लिए। वर्गों के बीच कोणीय अलगाव बल.`m=0.2`, पैमाने `s=30`. .
+**AAM-softmax。**में मानक softmax के कोण अंतरिक्ष में शामिल होने के लिए`m`,正确类别使用 `cos(θ + m)`, अनिवार्य विभिन्न वर्गों को कोणों पर विभाजित करना।`m=0.2`、 संकुचित系数 `s=30`
 
-### स्कोरिंग
+### 打分(स्कोरिंग)
 
-- **Cosine**प्रवेश और परीक्षा के बीच की सीमाओं पर आधारित निर्णय।
-- **PLDA (Probabilistic LDA).**परियोजना एम्बेडिंग एक लटेंट स्थान में जहां एक ही स्पीकर बनाम अलग-अलग स्पीकर में एक बंद-रूप संभावना अनुपात है। +1020% ईईआर कमी के लिए कोसिन के शीर्ष पर जोड़ा गया। मानक पूर्व-2020; अब केवल बंद सेट सेट सेटअप में उपयोग किया जाता है।
-- **Score normalization.** `S-norm`या `AS-norm`: प्रत्येक स्कोर को धोखा देने वाले साधनों और अन्य लोगों के एक समूह के खिलाफ सामान्य बनाना।
+- पंजीकरण और परीक्षण के बीच**余弦相似度（Cosine）**, मूल्य निर्धारण के आधार पर
+- **概率线性判别分析（Probabilistic Linear Discriminant Analysis，PLDA）。**इस परियोजना को संभावित अंतरिक्ष में एम्बेड किया जाएगा, जिसमें एक ही वार्ताकार के साथ एक ही वार्ताकार के साथ एक ही वार्ताकार के साथ एक ही संख्या में गणना की जा सकती है।
+- **分数归一化（Score Normalization）。** `S-norm`या `AS-norm`एक समूह के अनुसार, प्रत्येक अंक के लिए औसत मूल्य और मानक अंतर का निर्धारण किया गया है, विभिन्न क्षेत्रों में मूल्यांकन अपरिहार्य है।
 
-### आपको जो संख्याएं पता होनी चाहिए (2026)
+### 应了解的 2026年数据(आपको पता होना चाहिए (2026)
 
-| Model | VoxCeleb1-O EER | Params | Throughput (A100) |
+| 模型 | VoxCeleb1-O 等错误率 | 参数量 | 吞吐量（A100） |
 |-------|-----------------|--------|-------------------|
-| x-vector (classic) | 3.10% | 5 M | 400× RT |
-| ECAPA-TDNN | 0.87% | 15 M | 200× RT |
-| WavLM-SV large | 0.42% | 316 M | 20× RT |
-| Pyannote 3.1 segmentation + embedding | 0.65% | 6 M | 100× RT |
-| ReDimNet (2024) | 0.39% | 24 M | 100× RT |
+| x-vector（经典） | 3.10% | 500 万 | 400× 实时 |
+| ECAPA-TDNN | 0.87% | 1500 万 | 200× 实时 |
+| WavLM-SV large | 0.42% | 3.16 亿 | 20× 实时 |
+| Pyannote 3.1 分段与嵌入 | 0.65% | 600 万 | 100× 实时 |
+| ReDimNet（2024） | 0.39% | 2400 万 | 100× 实时 |
 
-### डायरीकरण
+### 说话人分离(दयावहन)
 
-"कौन कब बोला" एक बहु-स्पीकर क्लिप में। पाइपलाइनः VAD → खंड → प्रत्येक खंड → क्लस्टर (एग्लोमेरेटिव या स्पेक्ट्रल) → चिकनी सीमाएं एम्बेड करें। आधुनिक स्टैकः `pyannote.audio`3.1, जो एक कॉल के पीछे स्पीकर सेगमेंटेशन + एम्बेडिंग + क्लस्टरिंग को बंडल करता है। 2026 एएमआई पर SOTA DER ~ 15% है (2022 में 23% से नीचे) ।
+确定多人音频中谁在何时说话──流水线为:语音活动检测(आवाज गतिविधि पता लगाने,VAD)→ 分段 → 每段提取嵌入 → 聚类(凝聚式或谱聚类)→ 平滑边界──现代技术 `pyannote.audio`3.1 एक बार के लिए बोलने वाले व्यक्ति के विभाजन, सम्मिलन और संवर्धन को एक बार के लिए संवर्धन करना।
 
 ```figure
 sp-eer-crossover
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: एमएफसीसी के आंकड़ों से खिलौना एम्बेडिंग
+### 第 1 步: MFCC से 统计量构造教学嵌入(चरण 1: MFCC के आंकड़ों से खिलौना एम्बेडिंग)
 
 ```python
 def embed_mfcc_stats(signal, sr):
@@ -68,9 +68,9 @@ def embed_mfcc_stats(signal, sr):
     return mean + std  # 26-d
 ```
 
-सिर्फ अध्यापन के लिए नहीं।`code/main.py`इसको सिंथेटिक स्पीकर डेटा पर अवधारणा के प्रमाण के रूप में उपयोग करता है।
+यह शिक्षा के लिए ही है।`code/main.py`संश्लेषित बोलने वाले डेटा पर इसका प्रयोग अवधारणा सत्यापन हेतु किया जाता है।
 
-### चरण 2: कॉसिन समानता + सीमा
+### 第 2 步:余弦相似度与值(चरण 2: कॉसिनस समानता + सीमा)
 
 ```python
 def cosine(a, b):
@@ -83,7 +83,7 @@ def verify(enroll, test, threshold=0.75):
     return cosine(enroll, test) >= threshold
 ```
 
-### चरण 3: समानता जोड़े से ईईआर
+### 第 3 步: से成对相似度计算 EER (EER)
 
 ```python
 def eer(same_scores, diff_scores):
@@ -97,9 +97,9 @@ def eer(same_scores, diff_scores):
     return (best[0] + best[1]) / 2, best[2]
 ```
 
-रिटर्न (eer, threshold_at_eer) दोनों रिपोर्ट करें।
+返回等错误率及对应值 (RETURN等错误率及对应值)                                                                                                                                                                                                                                                  
 
-### चरण 4: स्पीचब्रेन के साथ उत्पादन
+### 第 4 步:用SpeechBrain 实现生产方案(चरण 4: स्पीचब्रेन के साथ उत्पादन)
 
 ```python
 from speechbrain.pretrained import EncoderClassifier
@@ -113,7 +113,7 @@ score = clf.similarity(enroll, clf.encode_batch(load("test.wav"))).item()
 verdict = score > 0.25   # ECAPA typical threshold; tune on your data
 ```
 
-### चरण 5: पियानोट के साथ डायरीज़ करें
+### 第5 步: Using pyannote 做说话人分离(चरण 5: pyannote के साथ डायरीज करें)
 
 ```python
 from pyannote.audio import Pipeline
@@ -124,53 +124,53 @@ for turn, _, speaker in diarization.itertracks(yield_label=True):
     print(f"{turn.start:.1f}–{turn.end:.1f}  {speaker}")
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-2026 स्टैकः
+2026 साल की तकनीक:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Closed-set 1:1 verification, edge | ECAPA-TDNN + cosine threshold |
-| Open-set verification, cloud | WavLM-SV + AS-norm |
-| Diarization (meetings, podcasts) | `pyannote/speaker-diarization-3.1` |
-| Anti-spoofing (replay / deepfake detection) | AASIST or RawNet2 |
-| Tiny embedded (KWS + enrollment) | Titanet-Small (NeMo) |
+| 封闭集 1:1 验证、边缘端 | ECAPA-TDNN 加余弦阈值 |
+| 开放集验证、云端 | WavLM-SV 加 AS-norm |
+| 说话人分离（会议、播客） | `pyannote/speaker-diarization-3.1` |
+| 防伪（重放 / 深度伪造检测） | AASIST 或 RawNet2 |
+| 微型嵌入式设备（关键词检测加注册） | Titanet-Small（NeMo） |
 
-## फंदे
+## 常见陷(झपड़ा)
 
-- **Channel mismatch.**VoxCeleb (वेब वीडियो) पर प्रशिक्षित मॉडल ≠ फोन कॉल ऑडियो। हमेशा लक्ष्य चैनल पर मूल्यांकन करें।
-- **Short utterances.**ईईआर परीक्षण ऑडियो के 3 सेकंड से नीचे तेजी से गिराता है।
-- **Enrollment with noise.**एक शोर भरा नामांकन एंकर को जहर देता है। ≥3 स्वच्छ नमूने और औसत का उपयोग करें।
-- **Fixed threshold across conditions.**लक्ष्य डोमेन से एक लंबे समय तक बनाए गए डेवलपर सेट पर हमेशा सीमा समायोजित करें।
-- **Cosine on non-normalized embeddings.**L2 पहले सामान्य हो जाए, अन्यथा परिमाण हावी हो जाए।
+- **通道不匹配。**VoxCeleb (网络视频) प्रशिक्षण मॉडल टेलीफोन ध्वनि मॉडल के बराबर नहीं है, हमेशा लक्ष्य मार्ग पर मूल्यांकन में है।
+- **语句过短。**测试音频短于3秒时,EER急剧恶化──
+- **带噪注册。**एक 条杂注册音频就会污染参考点── कम से कम 3 条干净样本并取平均──
+- **跨条件固定阈值。** हमेशा लक्ष्य क्षेत्र से आने वाले विकास के लिए मूल्य में सुधार करना
+- **对未归一化嵌入使用余弦。**पहले L2 归一化,否则幅值会主导结果──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-speaker-verifier.md`. चयन मॉडल, नामांकन प्रोटोकॉल, सीमा समायोजन योजना, और धोखाधड़ी सुरक्षा।
+保存为 `outputs/skill-speaker-verifier.md` चयन मॉडल, पंजीकरण समझौता, मूल्य निर्धारण योजना तथा धोखाधड़ी से बचाव उपायों
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**दौड़ें`code/main.py`. सिंथेटिक "स्पीकर" (विभिन्न टोन प्रोफाइल), 100 जोड़े परीक्षण सूची में शामिल करता है, ईईआर की गणना करता है।
-2. **Medium.**30 VoxCeleb1 बयानों पर SpeechBrain ECAPA का उपयोग करें (5 स्पीकर × 6 प्रत्येक) ।
-3. **Hard.**पूरा नामांकन → दैनिक → सत्यापन पाइपलाइन के साथ निर्माण `pyannote.audio`. एएमआई डेवलपमेंट सेट पर डीईआर का मूल्यांकन करें.
+1. **简单。**运行 `code/main.py` यह रचना रचना  बोल बोल बोल                                                                                                                                                                                                                                                          
+2. **中等。**में 30 条 VoxCeleb1 语句上使用SpeechBrain ECAPA(5 名说话人,每人 6 条),分别用余弦与PLDA 计算 EER。
+3. **困难。**उपयोग `pyannote.audio`构建完整的注册 → 说话人分离 → 验证流水线,在 AMI 开发集上评估说话人分离错误率──
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| EER | The headline metric | Threshold where False Accept = False Reject. |
-| Verification | 1:1 | "Is this Alice?" |
-| Identification | 1:N | "Who is speaking?" |
-| Open-set | Unknown possible | Test set can contain unenrolled speakers. |
-| Enrollment | Registering | Computing a speaker's reference embedding. |
-| AAM-softmax | The loss | Softmax with additive angular margin; forces cluster separation. |
-| PLDA | Classic scoring | Probabilistic LDA; likelihood-ratio scoring on top of embeddings. |
-| DER | Diarization metric | Diarization Error Rate — miss + false alarm + confusion. |
+| 等错误率（EER） | 核心指标 | 错误接受率等于错误拒绝率的阈值处的错误率。 |
+| 验证（Verification） | 1:1 | “这是 Alice 吗？” |
+| 辨识（Identification） | 1:N | “是谁在说话？” |
+| 开放集（Open-Set） | 可能未知 | 测试集可以包含未注册说话人。 |
+| 注册（Enrollment） | 登记 | 计算说话人的参考嵌入。 |
+| AAM-softmax | 那个损失函数 | 带加性角度间隔的 softmax，强制簇间分离。 |
+| 概率线性判别分析（PLDA） | 经典打分 | 在嵌入上进行似然比打分的概率线性判别分析。 |
+| 说话人分离错误率（Diarization Error Rate，DER） | 说话人分离指标 | 漏检加误报加说话人混淆。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Snyder et al. (2018). X-Vectors: Robust DNN Embeddings for Speaker Recognition](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf) क्लासिक गहरे सम्मिलित कागज।
-- [Desplanques et al. (2020). ECAPA-TDNN](https://arxiv.org/abs/2005.07143) प्रमुख वास्तुकला 20202026
-- [Chen et al. (2022). WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing](https://arxiv.org/abs/2110.13900) एसवी और डायरीकरण के लिए एसएसएल रीढ़ की हड्डी।
-- [Bredin et al. (2023). pyannote.audio 3.1](https://github.com/pyannote/pyannote-audio) उत्पादन डायरीकरण + एम्बेडिंग स्टैक।
-- [VoxCeleb leaderboard (updated 2026)](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/) विभिन्न मॉडलों के लिए वर्तमान ईईआर वर्गीकरण।
+- [Snyder 等（2018）：X-Vectors，用于说话人识别的稳健深度神经网络嵌入](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf): क्लासिक गहराई में सम्मिलित निबंध
+- [Desplanques 等（2020）：ECAPA-TDNN 论文](https://arxiv.org/abs/2005.07143):20202026 वर्ष的主导架构──
+- [Chen 等（2022）：WavLM，面向全栈语音处理的大规模自监督预训练](https://arxiv.org/abs/2110.13900): प्रयोग में लिए लोग सत्यापित और पृथक के आत्म पर्यवेक्षण के लिए
+- [Bredin 等（2023）：pyannote.audio 3.1 项目](https://github.com/pyannote/pyannote-audio)उत्पादन श्रेणीः भाषा के क्षेत्र में सम्मिलित प्रौद्योगिकी से अलग
+- [VoxCeleb 排行榜（2026 年更新）](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/):各模型的当前 EER 排名──

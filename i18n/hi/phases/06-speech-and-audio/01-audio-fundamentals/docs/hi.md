@@ -1,67 +1,67 @@
-# ऑडियो मूल बातें  तरंगों का आकार, नमूनाकरण, फ़ूरियर परिवर्तन
+# 音频基础:波形、采样与里叶变换(ऑडियो मूल बातें  तरंगों के रूप, नमूना, फ़ूरियर परिवर्तन)
 
-> तरंगों का आकार कच्चे संकेत है। स्पेक्ट्रोग्राम प्रतिनिधित्व हैं। मेल सुविधाएं एमएल-अनुकूल रूप हैं। प्रत्येक आधुनिक एएसआर और टीटीएस पाइपलाइन इस सीढ़ी पर चलता है, और पहला चरण नमूनाकरण और फ़ूरियर को समझना है।
+> 波形是原始信号,频谱图是表示形式,梅尔特征是适合机器学习的形式―― आधुनिक स्वचालित语音识别和文本转语流水线都经过这些层次,第一步是理解采样与里叶变化――
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 1 · 06 (Vectors & Matrices), Phase 1 · 14 (Probability Distributions)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1 · 06（向量与矩阵），阶段 1 · 14（概率分布）
+**Time:** ~45 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-माइक्रोफोन दबाव बनाम समय संकेत देता है। आपके तंत्रिका नेटवर्क में टेंसर का सेवन होता है। उनके बीच एक ढेर में कन्वेंशन होते हैं जो उल्लंघन होने पर मूक बग उत्पन्न करते हैंः मॉडल ठीक से चलता है लेकिन WER दोगुना हो जाता है, या TTS एक चिपचिपापन भेजता है, या वॉयस क्लोनिंग सिस्टम स्पीकर के बजाय माइक्रोफोन को याद करता है।
+麦克风产生声压随时间变化的信号,神经网络接收却是张量――两者之间有一整套约定,违约定会造成不易察觉的错误:模型训练正常,词错率,WER) 翻倍;文本转语音,文字转语音,TTS) 输出声;声音克隆系统记住麦克风而不是说话人――
 
-भाषण प्रणाली में प्रत्येक बग तीन प्रश्नों में से एक पर वापस जाता हैः
+语音系统 में प्रत्येक त्रुटि तीन समस्याओं में से एक में से एक पर वापस आ सकती हैः
 
-1. नमूना दर पर डेटा दर्ज किया गया था, और मॉडल क्या उम्मीद करता है?
-2. क्या यह संकेत एक उपनाम है?
-3. क्या आप कच्चे नमूने या आवृत्ति प्रतिनिधित्व पर काम कर रहे हैं?
+1. डेटा रिकॉर्डिंग के दौरान नमूना दर कितनी है, मॉडल किस नमूना दर की आवश्यकता है?
+2. क्या कोई संकेतक है?
+3. आप मूल नमूना बिंदु या अक्सर क्षेत्र का प्रतिनिधित्व कर रहे हैं?
 
-उन्हें गलत करें और यहां तक कि विस्पर-लार्ज-वी 4 कचरा पैदा करता है।
+ ये समस्याएं हल करने के लिए, चरण 6 के शेष सामग्री को आसानी से संभाल लिया गया है                                                                                                                                                                                                                                                    
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Waveform, sampling, DFT, and frequency bins visualized](../assets/audio-fundamentals.svg)
+![波形、采样、离散傅里叶变换和频率桶的可视化](../assets/audio-fundamentals.svg)
 
-**Waveform.**एक आयामी फ्लोट्स की एक सरणी में `[-1.0, 1.0]`. नमूना संख्या से अनुक्रमित. सेकंड में परिवर्तित करने के लिए, नमूना दर से विभाजित करेंः `t = n / sr`16 kHz पर 10 सेकंड क्लिप 160,000 फ्लोट का एक सरणी है।
+**波形（Waveform）。**取值在 `[-1.0, 1.0]`एक-आयामी अंक संख्या, के लिए नमूना अंक अंक सूचकांक---बदला सेकंड के लिए समय के लिए नमूना दर मेंः`t = n / sr`❖ 16 kHz नीचे के 10 सेकंड के音频 में 160,000 个浮点数 शामिल है
 
-**Sampling rate (sr).**2026 में आम दरेंः
+**采样率（Sampling Rate，sr）。**प्रति सेकंड के लिए नमूना अंक संख्या―2026 साल का सामान्य नमूना दरः
 
-| Rate | Use |
+| 采样率 | 用途 |
 |------|-----|
-| 8 kHz | Telephony, legacy VOIP. Nyquist at 4 kHz kills consonants. Avoid for ASR. |
-| 16 kHz | ASR standard. Whisper, Parakeet, SeamlessM4T v2 all consume 16 kHz. |
-| 22.05 kHz | TTS vocoder training for older models. |
-| 24 kHz | Modern TTS (Kokoro, F5-TTS, xTTS v2). |
-| 44.1 kHz | CD audio, music. |
-| 48 kHz | Film, pro audio, high-fidelity TTS (VALL-E 2, NaturalSpeech 3). |
+| 8 kHz | 电话、旧式网络语音。4 kHz 的奈奎斯特频率会损失辅音信息，不宜用于自动语音识别（Automatic Speech Recognition，ASR）。 |
+| 16 kHz | ASR 标准。Whisper、Parakeet、SeamlessM4T v2 都接收 16 kHz 音频。 |
+| 22.05 kHz | 较早的 TTS 模型的声码器训练。 |
+| 24 kHz | 现代 TTS（Kokoro、F5-TTS、xTTS v2）。 |
+| 44.1 kHz | CD 音频、音乐。 |
+| 48 kHz | 电影、专业音频、高保真 TTS（VALL-E 2、NaturalSpeech 3）。 |
 
-**Nyquist-Shannon.**`sr` तक आवृत्तियों को स्पष्ट रूप से दर्शा सकते हैं`sr/2`. . .`sr/2`सीमा *निविस आवृत्ति* है। निविस से ऊपर की ऊर्जा *अन्यस * नीचे नीचे नीचे नीचे आवृत्तियों में तह जाती है और संकेत को खराब करती है। हमेशा नीचे के नमूने से पहले कम पास फ़िल्टर।
+**奈奎斯特–香农采样定理（Nyquist-Shannon）。**采样率为 `sr`时,可以无歧义地表示最高 `sr/2`की आवृत्ति`sr/2`边界称为*奈奎斯特频率(Nyquist Frequency) *──高于它的能量会发生*混叠(Aliasing)*,折叠到较低频率并污染信号──降采样前务必低通波──
 
-**Bit depth.**16-बिट पीसीएम (अक्षरित int16, रेंज ±32,767) सार्वभौमिक विनिमय प्रारूप है। संगीत के लिए 24-बिट, आंतरिक डीएसपी के लिए 32-बिट फ्लोट। लाइब्रेरी जैसे `soundfile`int16 पढ़ें लेकिन float32 सरणी को उजागर करें `[-1, 1]`. .
+**位深（Bit Depth）。**16 位脉冲编码调制(पल्से-कोड मॉड्यूलेशन,पीसीएम;有符号 int16, दायरा ±32,767) है आम रूपांतरण प्रारूप。音乐使用 24 位,内部数字信号处理(डिजिटल सिग्नल प्रोसेसिंग,DSP) उपयोग 32 位浮点数。`soundfile`प्रतीक्षा करें, लेकिन उपयोगकर्ता को प्रदान करें`[-1, 1]`范围的浮动32 数组──
 
-**Fourier Transform.**किसी भी परिमित संकेत विभिन्न आवृत्तियों पर सिनोसाइड्स का योग है।`N`नमूने, `N`जटिल गुणांक  प्रत्येक आवृत्ति बिन पर एक। `bin k`आवृत्ति के लिए मानचित्र `k · sr / N`हर्ट्ज. परिमाण उस आवृत्ति पर परिमाण है, कोण चरण है।
+**傅里叶变换（Fourier Transform）。** किसी भी सीमित संकेत हैं भिन्न आवृत्ति正弦波的叠加──离散里叶变换 (डिस्क्रेट फ़ौरीयर ट्रांसफॉर्म,DFT) `N`个采样点计算 `N`个复数系数, प्रत्येक आवृत्ति桶对应一个──`bin k`प्रति应 आवृत्ति`k · sr / N`Hz──模长表示该频率的幅度, कोण表示相位──
 
-**FFT.**फास्ट फ़ूरियर ट्रांसफ़ॉर्मः एक `O(N log N)`डीएफटी के लिए एल्गोरिथ्म जब `N`प्रत्येक ऑडियो लाइब्रेरी हुड के नीचे एफएफटी का उपयोग करती है। 16 kHz पर 1024-सैम्पल एफएफटी 15.6 Hz रिज़ॉल्यूशन पर 08 kHz के 512 उपयोग करने योग्य आवृत्ति डिब्बे देता है।
+**快速傅里叶变换（Fast Fourier Transform，FFT）。**`N` समय के लिए उपयोग किया जाता है`O(N log N)`算法── सभी ध्वनिका भंडार के निचले स्तर FFT── का उपयोग करते हैं। 16 kHz में, 1024 采样点 पर FFT किया जाता है, 08 kHz के 512 可用频率桶,分辨率 15.6 Hz का आवरण प्राप्त किया जा सकता है।
 
-**Framing + window.**हम एक पूरी क्लिप को FFT नहीं करते हैं। हम इसे ओवरलैपिंग *फ्रेम* (आमतौर पर 25 ms के साथ 10 ms हॉप) में काटते हैं, किनारे के विराम को खत्म करने के लिए प्रत्येक फ्रेम को एक विंडो फ़ंक्शन (हैन, हैमिंग) से गुणा करते हैं, फिर प्रत्येक फ्रेम को FFT करते हैं। यह शॉर्ट-टाइम फ़ौरियर ट्रांसफॉर्म (STFT) है। पाठ 02 यहां से शुरू होता है।
+**分帧与加窗（Framing + Window）。**न कि पूरे खंड में एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, बल्कि एक बार FFT करना, सामान्य रूप से FFT करना, आमतौर पर FFT करना, आमतौर पर FFT करना, आमतौर पर FFT करना, आमतौर पर FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT करना, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT, FFT
 
 ```figure
 mel-scale
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: क्लिप पढ़ें और तरंग के रूप का चित्रण
+### 第 1 步:读取音频并绘制波形(चरण 1: एक क्लिप पढ़ें और तरंग के रूप का चित्रण)
 
-`code/main.py`केवल stdlib का उपयोग करता है `wave`मॉड्यूल डेमो निर्भरता मुक्त रखने के लिए. उत्पादन के लिए आप उपयोग करेंगे `soundfile`या `torchaudio.load`(दोनों वापसी `(waveform, sr)`टूपल्स):
+`code/main.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `wave`模块,让演示不依赖外部库――生产环境会使用 `soundfile`या `torchaudio.load`(दो者都返回 `(waveform, sr)`元组):
 
 ```python
 import soundfile as sf
 waveform, sr = sf.read("clip.wav", dtype="float32")  # shape (T,), sr=int
 ```
 
-### चरण 2: पहले सिद्धांतों से सिनेस तरंग को संश्लेषित करें
+### 第 2 步: from basic原理合成正弦波 (आधारभूत सिद्धांत से संश्लेषण की एक संश्लेषण की गति)
 
 ```python
 import math
@@ -71,9 +71,9 @@ def sine(freq_hz, sr, seconds, amp=0.5):
     return [amp * math.sin(2 * math.pi * freq_hz * i / sr) for i in range(n)]
 ```
 
-एक सेकंड के लिए 16 kHz पर 440 Hz सिनेस (कंसर्ट ए) 16,000 फ्लोट है।`wave.open(..., "wb")`16 बिट पीसीएम एन्कोडिंग का उपयोग कर।
+16 kHz 采样率下持续 1 秒的 440 Hz 正弦波(标准音 A) में 16,000 个浮点数──使用 `wave.open(..., "wb")`, में 16 स्थानों पर पीसीएम 编码写入──
 
-### चरण 3: डीएफटी को हाथ से गणना करें
+### 第 3 步:手工计算 DFT(चरण 3: हाथ से DFT गणना करें)
 
 ```python
 def dft(x):
@@ -86,57 +86,57 @@ def dft(x):
     return out
 ```
 
-`O(N²)` ठीक है `N=256`सही पुष्टि करने के लिए, असली ऑडियो के लिए बेकार. असली कोड कॉल`numpy.fft.rfft`या `torch.fft.rfft`. .
+ जटिलता के लिए `O(N²)`, उपयोग `N=256`验证正确性尚可,但不适合真实音频──实际代码调用 `numpy.fft.rfft`या `torch.fft.rfft`
 
-### चरण 4: प्रमुख आवृत्ति खोजें
+### 第 4 步:找出主频(चरण 4: प्रमुख आवृत्ति का पता लगाएं)
 
-परिमाण शिखर सूचकांक `k_star`आवृत्ति के लिए मानचित्र `k_star * sr / N`440 हर्ट्ज सिनेस पर चलाने से बीन पर एक शिखर वापस आ जाएगा`440 * N / sr`. .
+幅度 शिखर मूल्य सूचकांक `k_star`प्रति应 आवृत्ति`k_star * sr / N` 440 हर्ट्ज के लिए, शिखर मूल्य आवृत्ति के बैरल में दिखाई देना चाहिए `440 * N / sr`
 
-### चरण 5: उपनाम का प्रदर्शन करें
+### 第 5 步:演示混叠(चरण 5: उपनाम का प्रदर्शन करें)
 
-7 kHz सिनेस 10 kHz (Nyquist = 5 kHz) पर नमूना। 7 kHz स्वर Nyquist से ऊपर है और `10 − 7 = 3 kHz`. एफएफटी पीक 3 kHz पर दिखाई देता है. यह क्लासिक उपनाम डेमो है और हर डीएसी / एडीसी जहाजों के साथ एक ईंट दीवार कम पास फिल्टर के कारण है.
+10 kHz 采采率采集 7 kHz 正弦波(奈奎斯特频率 = 5 kHz) ・7 kHz 音调高于奈奎斯特频率,会折叠至`10 − 7 = 3 kHz`,FFT पीक वैल्यू 3 kHz पर दिखाई देती है। यह क्लासिक मिक्स्ड-ओवर प्रदर्शन है, यह भी समझाता है कि प्रत्येक संख्या में रूपांतरण मशीन (डिजिटल-टू-एनालॉग कनवर्टर, डीएसी) और संख्या में रूपांतरण मशीन (एडीसी) सभी के साथ हैं।
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-वह ढेर जिसे आप वास्तव में 2026 में भेजेंगेः
+2026 साल की वास्तविक वितरण के लिए उपयोग की जाने वाली तकनीकः
 
-| Task | Library | Why |
+| 任务 | 库 | 原因 |
 |------|---------|-----|
-| Read/write WAV/FLAC/OGG | `soundfile` (libsndfile wrapper) | Fastest, stable, returns float32. |
-| Resample | `torchaudio.transforms.Resample` or `librosa.resample` | Correct anti-aliasing built in. |
-| STFT / Mel | `torchaudio` or `librosa` | GPU-friendly; PyTorch ecosystem. |
-| Real-time streaming | `sounddevice` or `pyaudio` | Cross-platform PortAudio bindings. |
-| Inspect a file | `ffprobe` or `soxi` | CLI, fast, reports sr/channels/codec. |
+| 读写 WAV/FLAC/OGG | `soundfile`（libsndfile 封装） | 速度最快、稳定，返回 float32。 |
+| 重采样 | `torchaudio.transforms.Resample` 或 `librosa.resample` | 内置正确的抗混叠处理。 |
+| STFT / 梅尔特征 | `torchaudio` 或 `librosa` | 适合 GPU，属于 PyTorch 生态。 |
+| 实时流处理 | `sounddevice` 或 `pyaudio` | 跨平台 PortAudio 绑定。 |
+| 检查文件 | `ffprobe` 或 `soxi` | 命令行工具，速度快，可报告采样率、声道数和编解码器。 |
 
-निर्णय नियम: **match sample rate before you match anything else**. विस्पर 16 kHz मोनो फ्लोट32 की उम्मीद है. इसे 44.1 kHz स्टीरियो पास करें और आप कचरा मिलता है जो एक मॉडल बग की तरह दिखता है.
+决策 सिद्धांत:**先匹配采样率，再匹配其他条件** चुप्पी 要求 16 kHz、单声道、float32──传入 44.1 kHz 立体声音频, उत्पन्न होने वाली कोई भी आवश्यकता नहीं है
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-audio-loader.md`. कौशल आपको यह जांचने में मदद करता है कि ऑडियो इनपुट डाउनस्ट्रीम मॉडल की अपेक्षाओं से मेल खाता है और जब यह नहीं करता है तो सही रीमॉडल करता है।
+保存为 `outputs/skill-audio-loader.md` इस कौशल से यह जांचने में मदद मिलती है कि क्या इनपुट निम्न मॉडल की आवश्यकताओं के अनुरूप है और यदि वे सही ढंग से नहीं हैं तो वे पुनः प्राप्ति में मदद करते हैं
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**16 kHz पर 220 Hz + 440 Hz + 880 Hz का 1 सेकंड मिश्रण संश्लेषित करें। DFT चलाएं। अपेक्षित डिब्बे पर तीन शिखरों की पुष्टि करें।
-2. **Medium.**48 kHz पर अपनी आवाज का 3 सेकंड WAV रिकॉर्ड करें। 16 kHz का उपयोग करके डाउनसैम्पल`torchaudio.transforms.Resample`(विरोधी अलियाइजिंग के साथ), फिर 16 kHz के लिए साफ़ दशमलव (हर तीसरे नमूने) का उपयोग करते हुए। एफएफटी दोनों। अलियाइजिंग कहां दिखाई देता है?
-3. **Hard.**केवल  का उपयोग करके STFT को खरोंच से बनाएं`math`और चरण 3 से डीएफटी। फ्रेम आकार 400, हॉप 160, हैन विंडो।`matplotlib.pyplot.imshow`यह पाठ 02 का स्पेक्ट्रोग्राम है।
+1. **简单。**इस 16 kHz 合成 1 सेकंड के 220 Hz + 440 Hz + 880 Hz 混合音频──运行 DFT, पुष्टि पूर्वानुमानित आवृत्ति桶 पर तीन शिखर मूल्य प्रकट होते हैं──
+2. **中等。**以 48 किलोग्राम 录制一段 3 秒的人声 WAV──使用 `torchaudio.transforms.Resample`(带抗混叠)降采样至16kHz,再用朴素抽取(每三个采样点取一个)降低至16kHz──分别进行FFT──混叠现出哪里?
+3. **困难。**仅使用 `math`和第3 步的DFT,从零构建 STFT──长 400,移 160,使用汉窗──用 `matplotlib.pyplot.imshow`चित्रण आयाम, यह है  कक्षा के  कक्षा के 
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Sample rate | How many samples per second | Frequency in Hz at which the ADC measures the signal. |
-| Nyquist | The max frequency you can represent | `sr/2`; energy above it aliases back down. |
-| Bit depth | Resolution of each sample | `int16` = 65,536 levels; `float32` = 24-bit precision in `[-1, 1]`. |
-| DFT | The Fourier transform for sequences | `N` samples → `N` complex frequency coefficients. |
-| FFT | The fast DFT | `O(N log N)` algorithm requiring `N` = power of 2. |
-| Bin | Frequency column | `k · sr / N` Hz; resolution = `sr / N`. |
-| STFT | Spectrogram under the hood | Framed + windowed FFT over time. |
-| Aliasing | Weird frequency ghosts | Energy above Nyquist mirroring down to lower bins. |
+| 采样率（Sample Rate） | 每秒有多少采样点 | ADC 测量信号的频率，以 Hz 为单位。 |
+| 奈奎斯特频率（Nyquist） | 能表示的最高频率 | `sr/2`；高于它的能量会混叠回低频。 |
+| 位深（Bit Depth） | 每个采样点的分辨率 | `int16` = 65,536 个量化级；`float32` = `[-1, 1]` 内的 24 位精度。 |
+| 离散傅里叶变换（DFT） | 序列的傅里叶变换 | `N` 个采样点 → `N` 个复数频率系数。 |
+| 快速傅里叶变换（FFT） | 快速的 DFT | 要求 `N` 为 2 的幂的 `O(N log N)` 算法。 |
+| 频率桶（Bin） | 频率列 | `k · sr / N` Hz；分辨率 = `sr / N`。 |
+| 短时傅里叶变换（STFT） | 频谱图的底层计算 | 随时间推进，分帧、加窗后做 FFT。 |
+| 混叠（Aliasing） | 奇怪的频率伪影 | 奈奎斯特频率以上的能量镜像折叠到较低频率桶。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Shannon (1949). Communication in the Presence of Noise](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf) नमूना प्रमेय के पीछे का पेपर।
-- [Smith — The Scientist and Engineer's Guide to Digital Signal Processing](https://www.dspguide.com/ch8.htm) निःशुल्क, कैनोनिक डीएसपी पाठ्यपुस्तक।
-- [librosa docs — audio primer](https://librosa.org/doc/latest/tutorial.html) कोड के साथ व्यावहारिक कदम।
-- [Heinrich Kuttruff — Room Acoustics (6th ed.)](https://www.routledge.com/Room-Acoustics/Kuttruff/p/book/9781482260434) संदर्भ क्यों वास्तविक दुनिया ऑडियो एक स्वच्छ sinusoid नहीं है.
-- [Steve Eddins — FFT Interpretation notebook](https://blogs.mathworks.com/steve/2020/03/30/fft-spectrum-and-spectral-densities/) आवृत्ति बीन अंतर्ज्ञान 10 मिनट में साफ हो गया।
+- [Shannon（1949）：噪声存在时的通信](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf):采样定理的理论来源论文──
+- [Smith：《科学家与工程师数字信号处理指南》](https://www.dspguide.com/ch8.htm): मुफ्त ✓ क्लासिक डीएसपी शिक्षण सामग्री
+- [librosa 文档：音频入门](https://librosa.org/doc/latest/auto_tutorials/index.html): समाहित कोड का अभ्यास अभ्यास
+- [Heinrich Kuttruff：《室内声学》第 6 版](https://www.taylorfrancis.com/books/mono/10.1201/9781315372150/room-acoustics-heinrich-kuttruff)व्याख्याः क्यों शुद्ध शुद्ध正弦波 का संदर्भ पुस्तक नहीं है
+- [Steve Eddins：FFT 解读笔记](https://blogs.mathworks.com/steve/2020/03/30/fft-spectrum-and-spectral-densities/): 10 मिनट से अधिक के लिए आवृत्ति के बैरल की सीधा सा

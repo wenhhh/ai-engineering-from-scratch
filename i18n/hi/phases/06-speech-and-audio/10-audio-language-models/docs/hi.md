@@ -1,92 +1,92 @@
-# ऑडियो-भाषा मॉडल  Qwen2.5-Omni, ऑडियो फ्लेमिंगो, GPT-4o ऑडियो
+# 音频语言模型:Qwen2.5-Omni、Audio Flamingo 与 GPT-4o Audio(ऑडियो-भाषा मॉडल  Qwen2.5-Omni, ऑडियो फ्लेमिंगो, GPT-4o ऑडियो)
 
-> 2026 ऑडियो-भाषा मॉडल भाषण + पर्यावरण ध्वनि + संगीत पर तर्क देते हैं। Qwen2.5-Omni-7B MMAU-Pro पर GPT-4o ऑडियो से मेल खाता है। ऑडियो फ्लेमिंगो नेक्स्ट LongAudioBench पर Gemini 2.5 Pro से बेहतर है। खुले और बंद के बीच अंतर अनिवार्य रूप से बंद है  मल्टी-ऑडियो कार्यों के अलावा, जहां सभी लगभग यादृच्छिक हैं।
+> 2026 के साल का ऑडियो भाषा मॉडल ध्वनि, पर्यावरण ध्वनि और संगीत पर विचार कर सकता है। Qwen2.5-Omni-7B MMAU-Pro में GPT-4o ऑडियो, ऑडियो फ्लेमिंगो अगले में LongAudioBench में Gemini 2.5 Pro से ऊपर है।
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 12 · 03 (Vision-Language Models), Phase 7 · 10 (Audio Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 12 · 03（视觉语言模型），阶段 7 · 10（音频 Transformer）
+**Time:** ~45 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-आपके पास 5 सेकंड का ऑडियो हैः कुत्ते का लात, कोई चिल्लाता है "रोक!", फिर चुपचाप। उपयोगी प्रश्न कई अक्षों पर फैले हुए हैंः
+एक सेकंड में, पहले कोई कुत्ता पुकारता है, कोई चिल्लाता है, फिर चुपचाप।
 
-- **Transcription.**"क्या कहा गया था?
-- **Semantic reasoning.**"क्या व्यक्ति खतरे में है? "  को चीख + चिल्ला + चुपचाप की संयुक्त समझ की आवश्यकता होती है।
-- **Music reasoning.**"क्या वाद्ययंत्रों ने गाने बजाए हैं?
-- **Long-audio retrieval.**"इस 90 मिनट के व्याख्यान में प्रशिक्षक ने ग्रेडिएंट डाउनसेंट को कहां समझाया?
+- **转录。**说了什么?属于自动语音识别(स्वचालित भाषण पहचान,ASR) 
+- **语义推理。** क्या यह व्यक्ति खतरे में है?                                                                                                                                                                                                                                                          
+- **音乐推理。** कौन से वाद्ययंत्र मेधावी बजाते हैं?
+- **长音频检索。** इस कक्षा में 90 मिनट, शिक्षक ने किस स्तर पर गिरावट की व्याख्या की?
 
-एक मॉडल जो इन सभी का एक ही संकेत के साथ जवाब देता है एक है **audio-language model**शुद्ध एएसआर से अलगः एलएएलएम केवल प्रतिलेखन नहीं बल्कि मुक्त रूप से प्राकृतिक भाषा में उत्तर प्रदान करते हैं।
+एक मॉडल एक सुझाव के माध्यम से इन प्रश्नों का उत्तर देने के लिए है,**音频语言模型（Audio-Language Model，ALM；大型版本也称 LALM）**️ शुद्ध एएसआर से भिन्न,LALM 生成自由形式的自然语言回答, न केवल अनुवाद ️
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Audio-language model: audio encoder + projector + LLM decoder](../assets/alm-architecture.svg)
+![音频语言模型：音频编码器、投影器与大语言模型解码器](../assets/alm-architecture.svg)
 
-### तीन घटक टेम्पलेट
+### 三组件模板(तीन घटक वाला टेम्पलेट)
 
-2026 के प्रत्येक LALM में एक ही कंकाल होता हैः
+2026 के हर एक लॅलम में एक ही संरचना होगी।
 
-1. **Audio encoder.**विस्पर एन्कोडर · बीएटीएस · CLAP · वेवएलएम · या प्रति मॉडल कस्टम एन्कोडर।
-2. **Projector.**एलएलएम के टोकन एम्बेडिंग स्पेस में रैखिक या एमएलपी ब्रिजिंग ऑडियो-एन्कोडर सुविधाएं।
-3. **LLM.**Llama / Qwen / Gemma आधारित डिकोडर। इंटरलेव्ड टेक्स्ट + ऑडियो टोकन लेता है; टेक्स्ट उत्पन्न करता है।
+1. **音频编码器（Audio Encoder）。**विस्पर 编码器、BEATs、CLAP、WavLM, या मॉडल स्वनिर्धारित编码器──
+2. **投影器（Projector）。**बहुपरत परसेप्ट्रॉन, एमएलपी), जो एक बड़े भाषा मॉडल के शब्दों में सम्मिलित है।
+3. **大语言模型（Large Language Model，LLM）。**基于 Llama、Qwen या Gemma के解码器,接收交错的文本与音频词元,生成文本──
 
 प्रशिक्षणः
 
-- **Stage 1.**फ्रीज एन्कोडर + LLM; केवल ASR / कैप्शन डेटा पर ट्रेन प्रोजेक्टर।
-- **Stage 2.**निर्देशों के बाद ऑडियो कार्यों (QA, तर्क, संगीत समझ) पर पूर्ण / लोरा बारीक-बारी से ट्यून करना।
-- **Stage 3 (optional).**आवाज-इन / आवाज-आउट एक भाषण डिकोडर जोड़ता है। Qwen2.5 Omni और AF3-चैट ऐसा करते हैं।
+- **阶段 1。**结编码器和LLM, केवल एएसआर / 音频描述数据上训练投影器 में ही
+- **阶段 2。**                                                                                                                                                                                                                                                              
+- **阶段 3（可选）。**语音输入和输出需要增加语音解码器,Qwen2.5-Omni 和 AF3-Chat 采用这种方式──
 
-### 2026 मॉडल नक्शा
+### 2026 साल मॉडल संस्करण图(2026 मॉडल नक्शा)
 
-| Model | Backbone | Audio encoder | Output modality | Access |
+| 模型 | 骨干 | 音频编码器 | 输出模态 | 获取方式 |
 |-------|----------|---------------|-----------------|--------|
-| Qwen2.5-Omni-7B | Qwen2.5-7B | Custom + Whisper | text + speech | Apache-2.0 |
-| Qwen3-Omni | Qwen3 | Custom | text + speech | Apache-2.0 |
-| Audio Flamingo 3 | Qwen2 | AF-CLAP | text | NVIDIA non-commercial |
-| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | text | NVIDIA non-commercial |
-| SALMONN | Vicuna | Whisper + BEATs | text | Apache-2.0 |
-| LTU / LTU-AS | Llama | CAV-MAE | text | Apache-2.0 |
-| GAMA | Llama | AST + Q-Former | text | Apache-2.0 |
-| Gemini 2.5 Flash/Pro (closed) | Gemini | proprietary | text + speech | API |
-| GPT-4o Audio (closed) | GPT-4o | proprietary | text + speech | API |
+| Qwen2.5-Omni-7B | Qwen2.5-7B | 自定义 + Whisper | 文本 + 语音 | Apache-2.0 |
+| Qwen3-Omni | Qwen3 | 自定义 | 文本 + 语音 | Apache-2.0 |
+| Audio Flamingo 3 | Qwen2 | AF-CLAP | 文本 | NVIDIA 非商业 |
+| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | 文本 | NVIDIA 非商业 |
+| SALMONN | Vicuna | Whisper + BEATs | 文本 | Apache-2.0 |
+| LTU / LTU-AS | Llama | CAV-MAE | 文本 | Apache-2.0 |
+| GAMA | Llama | AST + Q-Former | 文本 | Apache-2.0 |
+| Gemini 2.5 Flash/Pro（闭源） | Gemini | 专有 | 文本 + 语音 | API |
+| GPT-4o Audio（闭源） | GPT-4o | 专有 | 文本 + 语音 | API |
 
-### वास्तविकता जांच (2026)
+### 基准现实检验,2026 年(बेंचमार्क रियलिटी चेक (2026))
 
-**MMAU-Pro.**1800 QA जोड़े भाषण / ध्वनि / संगीत / मिश्रित को कवर करते हैं। बहु-ऑडियो उपसमूह शामिल है।
+**MMAU-Pro。**1800 प्रश्न उत्तर, व्याप्ती语音、声音、音乐及混合任务, भी समाहित多音频子集──
 
-| Model | Overall | Speech | Sound | Music | Multi-audio |
+| 模型 | 总体 | 语音 | 声音 | 音乐 | 多音频 |
 |-------|---------|--------|-------|-------|-------------|
 | Gemini 2.5 Pro | ~60% | 73.4% | 51.9% | 64.9% | ~22% |
 | Gemini 2.5 Flash | ~57% | 73.4% | 50.5% | 64.9% | 21.2% |
 | GPT-4o Audio | 52.5% | — | — | — | 26.5% |
 | Qwen2.5-Omni-7B | 52.2% | 57.4% | 47.6% | 61.5% | ~20% |
 | Audio Flamingo 3 | ~54% | — | — | — | — |
-| Audio Flamingo Next | SOTA on LongAudioBench | — | — | — | — |
+| Audio Flamingo Next | LongAudioBench 最先进水平 | — | — | — | — |
 
-**multi-audio column is damning for everyone.**4-विकल्प बहुविकल्पीय विकल्प पर यादृच्छिक संभावना = 25%; अधिकांश मॉडल वहां के आसपास स्कोर करते हैं। LALM अभी भी दो क्लिप की तुलना करने के लिए संघर्ष करते हैं।
+**多音频一列暴露了所有模型的短板。**चार विकल्पों का अनुमान लगाने की सटीकता दर 25% है, अधिकांश मॉडल इस स्तर के पास हैं।
 
-### 2026 में जहां LALM उपयोगी हैं
+### 2026 साल LALM 有用的场景(जहां LALM 2026 में उपयोगी हैं)
 
-- **Compliance audit of call-center recordings.**"क्या एजेंट ने आवश्यक प्रकटीकरण का उल्लेख किया?
-- **Accessibility.**बधिर उपयोगकर्ताओं को ध्वनि घटनाओं का वर्णन करें (केवल प्रतिलेखन नहीं) ।
-- **Content moderation.**हिंसक भाषा + धमकी देने वाली आवाज़ + पृष्ठभूमि संदर्भ का पता लगाएं।
-- **Podcast / meeting chaptering.**अर्थपूर्ण सारांश, न केवल वक्ता के मोड़।
-- **Music catalog analysis.**"बी-सेक्शन कुंजी परिवर्तन के साथ सभी ट्रैक खोजें। "
+- **呼叫中心录音合规审计。**客服 क्या नियमनित विवरण सामग्री का उल्लेख किया है?
+- **无障碍。**सुनाई देने वाले उपयोगकर्ताओं को ध्वनि घटनाओं का वर्णन करना, केवल अनुवाद करना नहीं
+- **内容审核。**检测暴力语言、威胁语气及背景上下文──
+- **播客 / 会议分章。**生成语义摘要, न केवल भाषण के लिए एक श्रृंखला
+- **音乐曲库分析。** खोजें सभी B 段发生转调的曲目──
 
-### जहां वे (अभी तक) उपयोगी नहीं हैं
+### 尚不适用的场景(जहां वे (अभी तक) उपयोगी नहीं हैं)
 
-- बारीक-खोल संगीत सिद्धांत (अकॉर्ड स्तर से नीचे) ।
-- लंबी बातचीत (अंतिम 10 मिनट) के दौरान वक्ता द्वारा जिम्मेदार तर्क।
-- बहु-ऑडियो तुलना (22-26 प्रतिशत) केवल यादृच्छिक से ऊपर है।
-- वास्तविक समय स्ट्रीमिंग तर्क (ज्यादातर ऑफलाइन बैच inference हैं) ।
+- 细粒度乐理,细于和弦层面的分析──
+- 长对话中带话人归属的推理, 10 मिनट से अधिक समय में वापस लौट आएगी
+- 2226%  लगभग किसी भी समय अनुमान लगाने योग्य 
+- 实时流式推理, अधिकांश मॉडल अप-लाइन थोक推理 को अपनाते हैं।
 
 ```figure
 v4-alm-tokens
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: Qwen2.5-Omni क्वेरी
+### 第 1 步:查询 Qwen2.5-Omni(चरण 1: Qwen2.5-Omni प्रश्न)
 
 ```python
 from transformers import AutoModelForCausalLM, AutoProcessor
@@ -107,7 +107,7 @@ output = model.generate(**inputs, max_new_tokens=200)
 print(processor.decode(output[0], skip_special_tokens=True))
 ```
 
-### चरण 2: प्रोजेक्टर पैटर्न
+### 第 2 步:投影器模式(चरण 2: प्रोजेक्टर पैटर्न)
 
 ```python
 import torch.nn as nn
@@ -123,68 +123,69 @@ class AudioProjector(nn.Module):
         return self.up(self.act(self.down(audio_features)))
 ```
 
-यह है. प्रोजेक्टर आमतौर पर 1-3 रैखिक परतों है. इसे एएसआर जोड़े (ऑडियो → ट्रांसक्रिप्ट) पर प्रशिक्षित करना चरण-1 बहाना कार्य है।
+इस प्रकार सरल है। प्रोजेक्टर आमतौर पर 13 个线性层 से बना होता है।
 
-### चरण 3: एमएमएयू / लॉन्गऑडियोबेंच की बेंचमार्किंग
+### 第 3 步:测试 MMAU / LongAudioBench(चरण 3: बेंचमार्किंग MMAU / LongAudioBench)
 
 ```python
 from datasets import load_dataset
-mmau = load_dataset("MMAU/MMAU-Pro")
+mmau = load_dataset("gamma-lab-umd/MMAU-Pro", split="test")
+mcq = mmau.filter(lambda item: len(item["choices"] or []) > 1)
 
 correct = 0
-for item in mmau["test"]:
-    answer = call_model(item["audio"], item["question"], item["choices"])
-    if answer == item["correct_choice"]:
+for item in mcq:
+    answer = call_model(item["audio_path"], item["question"], item["choices"])
+    if answer == item["answer"]:
         correct += 1
-print(f"Accuracy: {correct / len(mmau['test']):.3f}")
+print(f"Accuracy: {correct / len(mcq):.3f}")
 ```
 
-प्रति श्रेणी (भाषण / ध्वनि / संगीत / बहु-ऑडियो) को अलग से रिपोर्ट करें। संश्लेषित संख्याएं उस स्थान पर छिप जाती हैं जहां मॉडल विफल रहता है।
+`audio_path`指向数据集仓库中的 `data.zip`(लगभग 47 जीबी), इसलिए मूल्यांकन पूर्व आवश्यकता पहले डाउनलोड并解压. यह पूर्ण मिलान चक्र केवल बुनियादी तर्कसंगतता जांच के लिए है, इसके परिणामों को जारी MMAU-Pro 基准 परिणामों के साथ सीधे तुलना नहीं कर सकते।`model_output`列, फिर运行 [MMAU-Pro 仓库](https://github.com/sonalkum/MMAUPro)मध्य `evaluate_mmau_pro_comprehensive.py`应分别报告各个 `category`(भाषण, ध्वनि, संगीत, बहु आदि) के परिणाम में,汇总分数会掩盖模型的弱点之处──
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Free-form audio QA (open) | Qwen2.5-Omni-7B |
-| Best open on long audio | Audio Flamingo Next |
-| Best closed | Gemini 2.5 Pro |
-| Voice-in / voice-out agent | Qwen2.5-Omni or GPT-4o Audio |
-| Music reasoning | Audio Flamingo 3 or 2 (music-specialized AF-CLAP) |
-| Call-center audit | Gemini 2.5 Pro via API, with RAG over your policy docs |
+| 自由形式音频问答，开放 | Qwen2.5-Omni-7B |
+| 长音频最佳开放模型 | Audio Flamingo Next |
+| 最佳封闭模型 | Gemini 2.5 Pro |
+| 语音输入与输出智能体 | Qwen2.5-Omni 或 GPT-4o Audio |
+| 音乐推理 | Audio Flamingo 3 或 2，使用专门面向音乐的 AF-CLAP |
+| 呼叫中心审计 | 通过 API 使用 Gemini 2.5 Pro，结合政策文档的检索增强生成（RAG） |
 
-## फंदे
+## 常见陷(झपड़ा)
 
-- **Over-trust on multi-audio.**यदि आपके कार्य को "कौन सी क्लिप में X है" की आवश्यकता है, तो यादृच्छिक-संयोग स्तर पर प्रदर्शन वास्तविक है।
-- **Long-audio degradation.**10 मिनट के बाद, अधिकांश मॉडल के स्पीकर एट्रिब्यूशन टूट जाते हैं। पहले डायरीज करें (पाठ 6) , फिर सारांशित करें।
-- **Hallucinations on silence.**वही विस्पर शैली समस्या LALMs द्वारा विरासत में मिली है कि विस्पर एन्कोडर का उपयोग. VAD-गेट.
-- **Benchmark cherry-picking.**विक्रेता ब्लॉग पोस्ट सर्वश्रेष्ठ मामले श्रेणियों को उजागर करते हैं. अपने आप को MMAU-प्रो बहु ऑडियो उपसमूह चलाएं।
+- **过度相信多音频能力。**यदि कोई प्रश्न है कि X में कौन से भाग हैं, तो क्षैतिज प्रदर्शन वास्तविकता है।
+- **长音频退化。** 10 मिनट से अधिक समय तक, अधिकांश मॉडल के बोलने वाले व्यक्ति को त्रुटि से बाहर निकाला जाता है।
+- **静音幻觉。**प्रयोग Whisper 编码器的 LALM 继承了同类问题──加入语音活动检测(VAD)门控──
+- **挑选有利基准。**厂商博客突出表现最好的类别──应亲自运行 MMAU-Pro 多音频子集──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-alm-picker.md`किसी दिए गए ऑडियो-समझने के कार्य के लिए LALM + बेंचमार्क उपसमूह + आउटपुट-मोडालिटी (पाठ बनाम भाषण) चुनें।
+保存为 `outputs/skill-alm-picker.md`◊ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒   ⇒ ⇒ ⇒  ⇒ ⇒ ⇒      ⇒ ⇒    ⇒ ⇒                                                                        
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**दौड़ें`code/main.py`एक खिलौना प्रोजेक्टर पैटर्न + नकली LALM रूटिंग (ऑडियो-एम्बेडेड, पाठ-टोकन) → आउटपुट टोकन देखने के लिए।
-2. **Medium.**100 MMAU-प्रो भाषण वस्तुओं पर Qwen2.5-ओम्नी-7B स्कोर करें। कागज की रिपोर्ट संख्या की तुलना करें।
-3. **Hard.**न्यूनतम ऑडियो कैप्शनिंग बेसलाइन बनाएंः बीएटीएस एन्कोडर + 2-परत प्रोजेक्टर + जमे हुए लैमा-3.2-1बी। केवल ऑडियोकैप्स पर प्रोजेक्टर को ठीक से ट्यून करें। क्लोटो-एक्यूए पर सल्मन की तुलना करें।
+1. **简单。**运行 `code/main.py`, पढ़ाना प्रोजेक्टर मोड, तथा ध्वनि से ध्वनि में सम्मिलित शब्दों के लिए आउटपुट शब्दों के लिए अनुकरण LALM 路由
+2. **中等。**100 एमएमएयू-प्रो 语音样本上评估 Qwen2.5-Omni-7B,论文报告与比较──
+3. **困难。**构建最小音频描述基线:BEATs 编码器、两层投影机、结的Llama-3.2-1B── केवल ऑडियोकैप्स 上微调投影机, Clotho-AQA 上与 SALMONN 比较──
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LALM | Audio ChatGPT | Audio encoder + projector + LLM decoder. |
-| Projector | Adapter | Small MLP mapping audio features into LLM embedding space. |
-| MMAU | The benchmark | 10k audio-QA pairs across speech, sound, music. |
-| MMAU-Pro | Harder MMAU | 1800 multi-audio / reasoning-heavy questions. |
-| LongAudioBench | Long-form eval | Multi-minute clips with semantic queries. |
-| Voice-in / voice-out | Speech-native | Model ingests speech and emits speech without text detour. |
+| 大型音频语言模型（Large Audio-Language Model，LALM） | 音频 ChatGPT | 音频编码器加投影器加 LLM 解码器。 |
+| 投影器（Projector） | 适配器 | 将音频特征映射到 LLM 嵌入空间的小型 MLP。 |
+| MMAU | 那个基准 | 跨语音、声音和音乐的 1 万对音频问答。 |
+| MMAU-Pro | 更难的 MMAU | 1800 道多音频或偏重推理的问题。 |
+| LongAudioBench | 长音频评估 | 多分钟片段搭配语义查询。 |
+| 语音输入与输出（Voice-In / Voice-Out） | 语音原生 | 模型直接接收并输出语音，不绕道文本。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Chu et al. (2024). Qwen2-Audio](https://arxiv.org/abs/2407.10759) संदर्भ वास्तुकला।
-- [Alibaba (2025). Qwen2.5-Omni](https://huggingface.co/Qwen/Qwen2.5-Omni-7B) भाषण-इन-स्पीच-आउट।
-- [NVIDIA (2025). Audio Flamingo 3](https://arxiv.org/abs/2507.08128) खुले लंबे ऑडियो नेता।
-- [NVIDIA (2026). Audio Flamingo Next](https://arxiv.org/abs/2604.10905) LongAudioBench SOTA।
-- [Tang et al. (2023). SALMONN](https://arxiv.org/abs/2310.13289) दोहरे एन्कोडर के अग्रणी।
-- [MMAU-Pro leaderboard](https://mmaubenchmark.github.io/) लाइव 2026 रैंकिंग।
+- [Chu 等（2024）：Qwen2-Audio 论文](https://arxiv.org/abs/2407.10759): संदर्भ संरचना
+- [Alibaba（2025）：Qwen2.5-Omni 模型](https://huggingface.co/Qwen/Qwen2.5-Omni-7B):语音输入与输出──
+- [NVIDIA（2025）：Audio Flamingo 3 论文](https://arxiv.org/abs/2507.08128): खुला长音频领先模型──
+- [NVIDIA（2026）：Audio Flamingo Next 论文](https://arxiv.org/abs/2604.10905):LongAudioBench 最先进水平──
+- [Tang 等（2023）：SALMONN 论文](https://arxiv.org/abs/2310.13289): द्वि编码器先驱──
+- [MMAU-Pro 排行榜](https://sonalkum.github.io/mmau-pro/) 2026 साल में
