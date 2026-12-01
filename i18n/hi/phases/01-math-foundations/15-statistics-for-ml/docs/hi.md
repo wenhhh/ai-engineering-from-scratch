@@ -1,520 +1,524 @@
-# मशीन लर्निंग के लिए सांख्यिकी
+# 机器学习统计学 (मशीन लर्निंग के लिए सांख्यिकी)
 
-> सांख्यिकी यह है कि आप कैसे जानते हैं कि आपका मॉडल वास्तव में काम करता है या सिर्फ भाग्यशाली था।
+> 统计学让你知道,模型是真的有效的,还是只是偶然运行的.
 
 **Type:** Build
-**Language:**पायथन
-**Prerequisites:** Phase 1, Lessons 06 (Probability and Distributions), 07 (Bayes' Theorem)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率与分布，Probability and Distributions）、第 07 课（贝叶斯定理，Bayes' Theorem）
+**Time:** ~120 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- गणना विवरणात्मक सांख्यिकी, पीयरसन/स्पीयरमैन सहसंबंध और सह-भेरिएंस मैट्रिक्स को खरोंच से
-- परिकल्पना परीक्षण (टी-टेस्ट, चि-क्वायर) करें और p-मूल्यों और विश्वास अंतराल को सही ढंग से व्याख्या करें
-- वितरण परिकल्पनाओं के बिना किसी भी मीट्रिक के लिए विश्वास अंतराल बनाने के लिए बूटस्ट्रैप पुनः नमूनाकरण का उपयोग करें
-- प्रभाव आकार माप का उपयोग करके सांख्यिकीय महत्व को व्यावहारिक महत्व से अलग करना
+- शून्य गणना से वर्णनात्मक सांख्यिकीय  पिलसन/स्पील्मैन संबंधित संकेतक और समतुल्य रक्छा
+- 执行假设检验(t 检验、卡方检验),并正确解释 p 值和置信区间
+- उपयोग स्व सहायता重采样(बूटस्ट्रैप रिसेम्पिंग), बिना वितरण परिकल्पना के किसी भी संकेतक के लिए निर्माण
+- उपयोग प्रभाव मात्रा प्रभाव आकार) अंतर सांख्यिकीय उल्लेखनीयता और वास्तविक उल्लेखनीयता
 
-## समस्या
+## 问题(प्रश्न)
 
-आपने दो मॉडल को प्रशिक्षित किया है. मॉडल ए ने अपने परीक्षण सेट पर 0.87 स्कोर किया है. मॉडल बी ने 0.89 स्कोर किया है. आप मॉडल बी को तैनात करते हैं. तीन सप्ताह बाद, उत्पादन माप पहले से भी बदतर हैं। क्या हुआ?
+आपने दो मॉडल को प्रशिक्षित किया है। मॉडल ए ने 0.87 अंक प्राप्त किए हैं, मॉडल बी ने 0.89 अंक प्राप्त किए हैं।
 
-मॉडल बी वास्तव में मॉडल ए से बेहतर प्रदर्शन नहीं किया। 0.02 अंतर शोर था। आपका परीक्षण सेट बहुत छोटा था, या भिन्नता बहुत अधिक थी, या दोनों। आपने सुधार के रूप में पहना हुआ यादृच्छिकता भेजी।
+模型 B 实际上并未胜过模型 A──0.02 का अंतर है शोर──测试集太小,或方差太大,或两者兼有──你把伪装成改进的随机波动发布出去──
 
-यह लगातार होता है. कैगलबर्ड में बदलाव. कागजात जो पुनः पेश नहीं होते. ए / बी परीक्षण जो कुछ सौ नमूनों के आधार पर विजेताओं की घोषणा करते हैं. मूल कारण हमेशा एक ही हैः कोई आंकड़े छोड़ देता है।
+ऐसी चीजें लगातार होती रहती हैंःकगले 排行榜大洗牌、论文无法复现、A/B 测试仅凭几百个样本就宣布获胜者──根因总是是一样的:有人跳过统计分析──
 
-सांख्यिकी आपको संकेत और शोर को अलग करने के लिए उपकरण देती है। यह आपको बताती है कि अंतर कब वास्तविक है, आपको कितना आश्वस्त होना चाहिए, और परिणाम पर भरोसा करने से पहले आपको कितने डेटा की आवश्यकता है। हर एमएल पाइपलाइन, हर मॉडल तुलना, हर प्रयोग को सांख्यिकी की आवश्यकता होती है। इसके बिना, आप अनुमान लगा रहे हैं।
+统计学 प्रदान करते हैं संकेत और शोर के बीच अंतर करने के लिए उपकरण। यह आपको बताता है कि अंतर कब वास्तविक है, यह कितना समझना चाहिए, और परिणामों पर विश्वास करने के लिए कितना डेटा की आवश्यकता है।
 
-## अवधारणा
+## 核心概念 (कन्सेप्ट)
 
-### विवरणात्मक आँकड़ेः अपने आंकड़ों का सारांश
+### 描述性统计:概括数据( वर्णनात्मक सांख्यिकी: आपके डेटा का सारांश)
 
-इससे पहले कि आप कुछ भी मॉडल करें, आपको यह जानना होगा कि आपके डेटा कैसा दिखते हैं। वर्णनात्मक सांख्यिकी डेटा सेट को कुछ संख्याओं में संपीड़ित करती है जो इसके आकार को कैप्चर करती है।
+建模之前, पहले डेटा के नमूने को समझने की आवश्यकता है।
 
-**Measures of central tendency**जवाब "कहाँ है बीच में?
+**集中趋势度量（Measures of Central Tendency）** केंद्र कहाँ है?
 
-```
-Mean:   sum of all values / count
+```text
+均值：  所有值的总和 / 数量
         mu = (1/n) * sum(x_i)
 
-Median: middle value when sorted
-        Robust to outliers. If you have [1, 2, 3, 4, 1000], the mean is 202
-        but the median is 3.
+中位数：排序后位于中间的值
+        对异常值鲁棒。对于 [1, 2, 3, 4, 1000]，均值为 202，
+        但中位数为 3。
 
-Mode:   most frequent value
-        Useful for categorical data. For continuous data, rarely informative.
+众数：  出现次数最多的值
+        对分类数据有用；对连续数据，通常提供不了多少信息。
 ```
 
-औसत संतुलन बिंदु है। मध्यवर्ती मध्यवर्ती अंक है। जब वे विचलित होते हैं, तो आपका वितरण विकृत होता है। आय वितरण का औसत >> मध्यवर्ती (अरबपति से दाएं विकृत) होता है। प्रशिक्षण के दौरान हानि वितरण में अक्सर औसत << मध्यवर्ती (आसान नमूनों से बाएं विकृत) होता है।
+平均值=平衡点,中位数= मध्यस्थ स्थान── दो के विभक्त होने पर वितरण पर विभक्तता होती है── आय का वितरण संतुष्ट होता है$\text{mean} \gg \text{median}$(अधिकांश धनवानों ने दाएं ओर का कारण बना); प्रशिक्षण में हानि वितरण$\text{mean} \ll \text{median}$(सरल तरीके से बाईं ओर का कारण बनता है)
 
-**Measures of spread**जवाब "कई बार डेटा कैसे फैला हुआ है?
+**离散程度度量（Measures of Spread）** डेटा शायद फैल गया है?
 
-```
-Variance:   average squared deviation from the mean
+```text
+方差：      与均值的偏差平方的平均值
             sigma^2 = (1/n) * sum((x_i - mu)^2)
 
-Standard deviation:  square root of variance
+标准差：             方差的平方根
                      sigma = sqrt(sigma^2)
-                     Same units as the data, so more interpretable.
+                     与数据单位相同，因此更容易解释。
 
-Range:      max - min
-            Sensitive to outliers. Almost never useful alone.
+极差：      max - min
+            对异常值敏感，单独使用几乎没有价值。
 
-IQR:        Q3 - Q1 (interquartile range)
-            The range of the middle 50% of the data.
-            Robust to outliers. Used for box plots and outlier detection.
+IQR：       Q3 - Q1（四分位距，Interquartile Range）
+            中间 50% 数据的范围。
+            对异常值鲁棒，用于箱线图和异常值检测。
 ```
 
-**Percentiles**क्रमबद्ध डेटा को 100 समान भागों में विभाजित करें। 25वें पर्सेंटाइल (Q1) का मतलब है कि 25% मान इस बिंदु से नीचे गिरते हैं। 50वें पर्सेंटाइल का अर्थ है मध्यवर्ती। 75वें पर्सेंटाइल का अर्थ है Q3.
+**百分位数（Percentiles）**क्रमबद्ध के बाद के डेटा को 100 等份子 में विभाजित किया जाएगा। 25 百分位数 ((Q1) का अर्थ है कि 25% का मूल्य इस बिंदु से कम है। 50 百分位数 मध्य位数 है, 75 百分位数 Q3  है।
 
-```
-For latency monitoring:
-  P50 = median latency        (typical user experience)
-  P95 = 95th percentile       (bad but not worst case)
-  P99 = 99th percentile       (tail latency, often 10x the median)
-```
-
-एमएल में, आप अनुमानित विलंबता, भविष्यवाणी विश्वास वितरण और त्रुटि वितरण को समझने के लिए प्रतिशत के बारे में परवाह करते हैं। कम औसत त्रुटि के साथ एक मॉडल लेकिन भयानक पी 99 त्रुटि सुरक्षा-महत्वपूर्ण अनुप्रयोगों के लिए बेकार हो सकती है।
-
-**Sample vs population statistics.**जब किसी नमूना से भिन्नता का गणना करते हैं, तो n के बजाय (n-1) से विभाजित करें। यह बेसल की सुधार है। यह इस तथ्य की भरपाई करता है कि आपका नमूना औसत वास्तविक जनसंख्या औसत नहीं है। नामक में n के साथ, आप व्यवस्थित रूप से वास्तविक भिन्नता का मूल्यांकन करते हैं। (n-1) के साथ, अनुमान निष्पक्ष है।
-
-```
-Population variance: sigma^2 = (1/N) * sum((x_i - mu)^2)
-Sample variance:     s^2     = (1/(n-1)) * sum((x_i - x_bar)^2)
+```text
+用于延迟监测：
+  P50 = 延迟中位数            （典型用户体验）
+  P95 = 第 95 百分位数        （较差，但不是最坏情况）
+  P99 = 第 99 百分位数        （尾延迟，常为中位数的 10 倍）
 ```
 
-व्यवहार में: यदि n बड़ा है (हजारों नमूने), तो अंतर नगण्य है। यदि n छोटा है (दसों नमूने), तो यह मायने रखता है।
+मशीन लर्निंग में, देरी का तर्क, पूर्वानुमान और विश्वास वितरण तथा त्रुटि वितरण विश्लेषण को प्रतिशत बिज़नेस पर ध्यान देने की आवश्यकता होती है। औसत त्रुटि कम है, लेकिन P99 त्रुटि बहुत खराब मॉडल, सुरक्षा महत्वपूर्ण अनुप्रयोगों में शायद बेकार हो।
 
-### सहसंबंधः कैसे चर एक साथ चलते हैं
+**样本统计量与总体统计量（Sample vs Population Statistics）。**√ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √$(n-1)$नहीं $n$यह बेसल की सुधार (Bessel's Correction) के रूप में जाना जाता है, जिसका उपयोग वास्तविक सकल औसत मूल्य के प्रभाव के बराबर नहीं है।$n$会系统性低估真实方差; उपयोग $(n-1)$                                                                                                                                                                                                                                                              
 
-सहसंबंध दो चर के बीच रैखिक संबंध की ताकत और दिशा को मापता है।
-
-**Pearson correlation coefficient**रैखिक संघनित उपाय:
-
+```math
+\begin{aligned}
+\text{Population variance:} \quad \sigma^2 &= \frac{1}{N} \sum (x_i - \mu)^2 \\
+\text{Sample variance:} \quad s^2 &= \frac{1}{n-1} \sum (x_i - \bar{x})^2
+\end{aligned}
 ```
+
+实践中,$n$ बहुत बड़े  हजारों नमूने) , अंतर को अनदेखा किया जा सकता है;$n$较小(几十个样本) 时,差异就很重要──
+
+### 相关性:变量如何共同变化(संबंधः कैसे चर एक साथ चलते हैं)
+
+相关性 (संबंध) दो चर के बीच संबंध की तीव्रता और दिशा को मापने के लिए
+
+**皮尔逊相关系数（Pearson Correlation Coefficient）**衡量线性关联:
+
+```text
 r = sum((x_i - x_bar)(y_i - y_bar)) / (n * s_x * s_y)
 
-r = +1:  perfect positive linear relationship
-r = -1:  perfect negative linear relationship
-r =  0:  no linear relationship (but there might be a nonlinear one!)
+r = +1:  完全正线性关系
+r = -1:  完全负线性关系
+r =  0:  没有线性关系（但可能存在非线性关系！）
 
-Range: [-1, 1]
+范围：[-1, 1]
 ```
 
-पियरसन का मानना है कि संबंध रैखिक है और दोनों चर लगभग सामान्य रूप से वितरित हैं। यह असाधारण के प्रति संवेदनशील है। एक एकल चरम बिंदु r को 0.1 से 0.9 तक खींच सकता है।
+पिलसन से संबंधित परिकल्पना संबंध रैखिक है, और दोनों चर लगभग सही वितरण के अधीन हैं। यह असामान्य मूल्य के प्रति संवेदनशील है, एक चरम बिंदु पर हो सकता है।$r$0.1 से 0.9 तक।
 
-**Spearman rank correlation**एकतरफा संबंध उपायः
+**斯皮尔曼秩相关（Spearman Rank Correlation）**衡量单调关联:
 
-```
-1. Replace each value with its rank (1, 2, 3, ...)
-2. Compute Pearson correlation on the ranks
+```text
+1. 将每个值替换为其秩（1, 2, 3, ...）
+2. 对秩计算皮尔逊相关系数
 
-Spearman catches any monotonic relationship, not just linear.
-If y = x^3, Pearson gives r < 1 but Spearman gives rho = 1.
-```
-
-**When to use each:**
-
-```
-Pearson:    Both variables are continuous and roughly normal.
-            You care about the linear relationship specifically.
-            No extreme outliers.
-
-Spearman:   Ordinal data (rankings, ratings).
-            Data is not normally distributed.
-            You suspect a monotonic but not linear relationship.
-            Outliers are present.
+斯皮尔曼相关能捕捉任何单调关系，而不只是线性关系。
+如果 y = x^3，皮尔逊给出 r < 1，斯皮尔曼则给出 rho = 1。
 ```
 
-**The golden rule:**संयोग का अर्थ है कारणों का संबंध नहीं है। आइसक्रीम की बिक्री और डूबने से होने वाली मौतों का संबंध है क्योंकि दोनों गर्मियों में बढ़ते हैं। आपके मॉडल की सटीकता और पैरामीटर की संख्या संबद्ध हैं, लेकिन पैरामीटर जोड़ने से सटीकता में स्वचालित रूप से सुधार नहीं होता है (देखेंः ओवरफिट) ।
+**各自的适用场景：**
 
-### सह-विवर्तन मैट्रिक्स
+```text
+皮尔逊：    两个变量均连续且近似正态。
+            你专门关心线性关系。
+            没有极端异常值。
 
-दो चर के बीच सह-परिवर्तन यह मापता है कि वे कैसे भिन्न होते हैंः
-
+斯皮尔曼：  有序数据（排名、评分）。
+            数据不服从正态分布。
+            你怀疑存在单调但非线性的关系。
+            存在异常值。
 ```
+
+**黄金规则：**相关不代表因果──冰淋销量与溺水死亡人数相关,因为两者都在夏季增加──模型准确率与参数数数相关,但增加参数不会自动提高准确率,参见过拟合(过) ⋅
+
+### 协方差矩阵(कोवरियंस मैट्रिक्स)
+
+ दो चर के बीच सह-अंतर (Covariance) मापें कि वे कैसे संयुक्त रूप से बदलते हैंः
+
+```text
 Cov(X, Y) = (1/n) * sum((x_i - x_bar)(y_i - y_bar))
 
-Cov(X, Y) > 0:  X and Y tend to increase together
-Cov(X, Y) < 0:  when X increases, Y tends to decrease
-Cov(X, Y) = 0:  no linear co-movement
+Cov(X, Y) > 0:  X 和 Y 倾向于共同增加
+Cov(X, Y) < 0:  X 增加时，Y 倾向于减小
+Cov(X, Y) = 0:  没有线性共同变化
 ```
 
-d सुविधाओं के लिए, सह-विवर्तन मैट्रिक्स C एक d x d मैट्रिक्स है जहां C[i][j] = Cov(feature_i, feature_j। विकर्ण प्रविष्टियाँ C[i][i] प्रत्येक सुविधा के भिन्नताएं हैं।
+ के लिए $d$个特征,协方差矩阵 $C$एक है$d \times d$矩阵, उनमें से $C[i][j] = \mathop{\mathrm{Cov}}(\text{feature}_i, \text{feature}_j)$对角线元素 $C[i][i]$यह विभिन्न लक्षणों में भिन्नता है।
 
-```
+```text
 C = | Var(x1)      Cov(x1,x2)  Cov(x1,x3) |
     | Cov(x2,x1)  Var(x2)      Cov(x2,x3) |
     | Cov(x3,x1)  Cov(x3,x2)  Var(x3)     |
 
-Properties:
-  - Symmetric: C[i][j] = C[j][i]
-  - Positive semi-definite: all eigenvalues >= 0
-  - Diagonal = variances
-  - Off-diagonal = covariances
+性质：
+  - 对称：C[i][j] = C[j][i]
+  - 半正定：所有特征值 >= 0
+  - 对角线 = 方差
+  - 非对角线 = 协方差
 ```
 
-**Connection to PCA.**PCA स्वयं कोविरेन्स मैट्रिक्स को संकलित करता है। स्ववेक्टर मुख्य घटक (अधिकतम भिन्नता के दिशाएं) हैं। स्वमूल्य आपको बताते हैं कि प्रत्येक घटक कितना भिन्नता कैप्चर करता है। यह ठीक यही है कि पाठ 10 का कवर किया गया है, लेकिन अब आप देखते हैं कि क्यों कोविरेन्स मैट्रिक्स को विघटित करने के लिए सही चीज हैः यह आपके डेटा में सभी जोड़ेदार रैखिक संबंधों को एन्कोड करता है।
+**与主成分分析（Principal Component Analysis，PCA）的联系。**PCA को एक सह-अवसर रक्छा के लिए विशेषता विघटन करना है। विशेषता वेट्यूम मुख्य घटक है।
 
-**Connection to correlation.**सहसंबंध मैट्रिक्स मानकीकृत चर (प्रत्येक अपने मानक विचलन से विभाजित) की सहसंबंध मैट्रिक्स है। सहसंबंध सहसंबंध को सामान्य बनाता है इसलिए सभी मान [-1, 1 में गिरते हैं।
+**与相关性的联系。**相关矩阵是标准化变量 (标准差) के परस्पर भिन्नता के साथ-साथ भिन्नता矩阵.$[-1, 1]$अंदर
 
-### परिकल्पना परीक्षण
+### 假设检验(अनुमानित परीक्षण)
 
-परिकल्पना परीक्षण अनिश्चितता के तहत निर्णय लेने के लिए एक ढांचा है। आप एक दावे से शुरू करते हैं, डेटा एकत्र करते हैं, और यह निर्धारित करते हैं कि क्या डेटा दावे के साथ संगत है।
+假设检查在不确定性下做出决策的框架中―― पहले एक प्रस्ताव पेश करें, फिर डेटा एकत्र करें, यह तय करें कि क्या डेटा उस प्रस्ताव के अनुरूप है――
 
-**The setup:**
+**基本设定：**
 
+```text
+原假设（Null Hypothesis，H0）：默认假定，通常为“无效应”
+备择假设（Alternative Hypothesis，H1）：你试图说明的情况
+
+示例：
+  H0：模型 A 与模型 B 的准确率相同
+  H1：模型 B 的准确率高于模型 A
 ```
-Null hypothesis (H0):        the default assumption, usually "no effect"
-Alternative hypothesis (H1): what you are trying to show
 
-Example:
-  H0: Model A and Model B have the same accuracy
-  H1: Model B has higher accuracy than Model A
-```
+**p 值（p-value）**यह अनुमान लगाया गया है कि H0 वास्तविक है, कम से कम वर्तमान अवलोकन के समान डेटा के चरम के लिए संभावनाओं का निरीक्षण करना है।**不是**H0 के लिए वास्तविक संभावनाएँ--- यह सांख्यिकी में सबसे आम गलतफहमी है---
 
-**The p-value**यह अनुमान है कि H0 सच है, यह अनुमान है कि H0 सच है, यह आंकड़ों में सबसे आम गलतफहमी है।
-
-```
+```text
 p-value = P(data this extreme | H0 is true)
 
-If p-value < alpha (typically 0.05):
-    Reject H0. The result is "statistically significant."
-If p-value >= alpha:
-    Fail to reject H0. You do not have enough evidence.
-    This does NOT mean H0 is true.
+如果 p-value < alpha（通常为 0.05）：
+    拒绝 H0。结果具有“统计显著性”。
+如果 p-value >= alpha：
+    无法拒绝 H0。证据不足。
+    这并不意味着 H0 为真。
 ```
 
-**Confidence intervals**किसी पैरामीटर के लिए मान्य मानों की सीमा देंः
+**置信区间（Confidence Interval，CI）**दिलों के तर्कसंगत मूल्य सीमाः
 
-```
-95% confidence interval for the mean:
+```text
+均值的 95% 置信区间：
     x_bar +/- z * (s / sqrt(n))
 
-where z = 1.96 for 95% confidence
+其中，95% 置信水平对应 z = 1.96
 
-Interpretation: if you repeated this experiment many times, 95% of the
-computed intervals would contain the true mean. It does NOT mean there
-is a 95% probability the true mean is in this specific interval.
+解释：如果多次重复这个实验，计算出的区间中有 95%
+会包含真实均值。这并不意味着真实均值
+落在这个特定区间中的概率是 95%。
 ```
 
-विश्वास अंतराल की चौड़ाई आपको सटीकता के बारे में बताती है। व्यापक अंतराल का अर्थ है उच्च अनिश्चितता। संकीर्ण अंतराल का अर्थ है कि आपका अनुमान सटीक है (लेकिन जरूरी नहीं कि सटीक हो, यदि आपके डेटा पक्षपातपूर्ण हैं) ।
+置信区间的宽度反映精度──区间宽意味着高不确定性,区间窄意味着估计精密, लेकिन यदि डेटा पक्षपातपूर्ण है, तो यह निश्चित रूप से सटीक नहीं है──
 
-### टी-टेस्ट
+### t 检验(ट-टेस्ट)
 
-टी-टेस्ट तुलना के माध्यम से है. कई स्वाद हैं.
+t 检验比较平均值, there are several forms──
 
-**One-sample t-test:**क्या जनसंख्या का औसत परिकल्पना मूल्य से भिन्न है?
+**单样本 t 检验（One-Sample t-Test）：** क्या एक मानदंड से कुल औसत मूल्य भिन्न है?
 
+```math
+\begin{aligned}
+t &= \frac{\bar{x} - \mu_0}{s / \sqrt{n}} \\[4pt]
+\text{degrees of freedom} &= n - 1
+\end{aligned}
 ```
-t = (x_bar - mu_0) / (s / sqrt(n))
 
-degrees of freedom = n - 1
-```
+**双样本 t 检验（独立，Two-Sample t-Test）：**两组平均值是否不同?
 
-**Two-sample t-test (independent):**क्या दो समूहों का अर्थ अलग है?
-
-```
+```text
 t = (x_bar_1 - x_bar_2) / sqrt(s1^2/n1 + s2^2/n2)
 
-This is Welch's t-test, which does not assume equal variances.
-Always use Welch's unless you have a specific reason for equal variances.
+这是韦尔奇 t 检验（Welch's t-Test），不假定方差相等。
+除非有明确理由假定等方差，否则应始终使用韦尔奇检验。
 ```
 
-**Paired t-test:**जब माप जोड़े में होते हैं (एक ही मॉडल के साथ आंकड़ों के समान विभाजन पर मूल्यांकन किया जाता है):
+**配对 t 检验（Paired t-Test）：**测量成对出现时 (同一模型在同一数据划分上评估):
 
+```text
+对每一对计算 d_i = x_i - y_i
+然后对 d_i 值执行以 mu_0 = 0 为基准的单样本 t 检验
 ```
-Compute d_i = x_i - y_i for each pair
-Then run a one-sample t-test on the d_i values against mu_0 = 0
-```
 
-एमएल में, जोड़ी t-परीक्षण आम हैः आप दोनों मॉडल को एक ही 10 क्रॉस-वैलिडेशन फोल्ड पर चलाते हैं और उनके स्कोर की तुलना जोड़ी के रूप में करते हैं।
+配对 t 检验在机器学习中很常见: दो मॉडल को एक ही 10 交叉验证折叠 पर चलाने दें, एक-एक करके तुलनात्मक स्कोरों को।
 
-### चि-क्वाड टेस्ट
+### 卡方检验(ची-वर्ग परीक्षण)
 
-चि-क्वायर परीक्षण जांचता है कि क्या देखे गए आवृत्तियों अपेक्षित आवृत्तियों से मेल खाते हैं।
+卡方检查检查观测频数是否与期望频数相符,分类数据 हेतु उपयुक्त
 
-```
+```text
 chi^2 = sum((observed - expected)^2 / expected)
 
-Example: does a language model's output distribution match the
-training distribution across categories?
+示例：语言模型输出在各类别上的分布，
+是否与训练分布一致？
 
-Category    Observed   Expected
-Positive       120        100
-Negative        80        100
+类别          观测       期望
+正类           120        100
+负类            80        100
 chi^2 = (120-100)^2/100 + (80-100)^2/100 = 4 + 4 = 8
 
-With 1 degree of freedom, chi^2 = 8 gives p < 0.005.
-The difference is significant.
+自由度为 1 时，chi^2 = 8 对应 p < 0.005。
+差异显著。
 ```
 
-### एमएल मॉडल के लिए ए/बी परीक्षण
+### 机器学习模型的 A/B 测试(ML मॉडल के लिए A/B परीक्षण)
 
-एमएल में ए/बी परीक्षण वेब ए/बी परीक्षण के समान नहीं है। मॉडल तुलना में विशिष्ट चुनौतियां हैंः
+机器学习中的A/B 测试与网页A/B 测试不同──模型比较有特定挑战:
 
-```
-1. Same test set:    Both models must be evaluated on identical data.
-                     Different test sets make comparison meaningless.
+```text
+1. 相同测试集：     两个模型必须在完全相同的数据上评估。
+                   测试集不同会使比较失去意义。
 
-2. Multiple metrics: Accuracy alone is not enough. You need precision,
-                     recall, F1, latency, and fairness metrics.
+2. 多个指标：       仅准确率不够，还需要精确率、
+                   召回率、F1、延迟和公平性指标。
 
-3. Variance:         Use cross-validation or bootstrap to estimate
-                     the variance of each metric, not just point estimates.
+3. 方差：           使用交叉验证或自助法估计
+                   每个指标的方差，而不只是点估计。
 
-4. Data leakage:     If the test set was used during model selection,
-                     your comparison is biased. Hold out a final test set.
-```
-
-**The procedure:**
-
-```
-1. Define your metric and significance level (alpha = 0.05)
-2. Run both models on the same k-fold cross-validation splits
-3. Collect paired scores: [(a1, b1), (a2, b2), ..., (ak, bk)]
-4. Compute differences: d_i = b_i - a_i
-5. Run a paired t-test on the differences
-6. Check: is the mean difference significantly different from 0?
-7. Compute a confidence interval for the mean difference
-8. Compute effect size (Cohen's d) to judge practical significance
+4. 数据泄漏：       如果模型选择期间用过测试集，
+                   比较就会有偏。应留出最终测试集。
 ```
 
-### सांख्यिकीय महत्व बनाम व्यावहारिक महत्व
+**流程：**
 
-परिणाम सांख्यिकीय रूप से महत्वपूर्ण हो सकता है लेकिन व्यावहारिक रूप से कोई अर्थ नहीं है। पर्याप्त डेटा के साथ, यहां तक कि एक मामूली अंतर सांख्यिकीय रूप से महत्वपूर्ण हो जाता है।
-
+```text
+1. 定义指标与显著性水平（alpha = 0.05）
+2. 在相同的 k 折交叉验证划分上运行两个模型
+3. 收集配对得分：[(a1, b1), (a2, b2), ..., (ak, bk)]
+4. 计算差值：d_i = b_i - a_i
+5. 对差值执行配对 t 检验
+6. 检查：平均差值是否显著不同于 0？
+7. 计算平均差值的置信区间
+8. 计算效应量（Cohen's d），判断实际显著性
 ```
-Example:
-  Model A accuracy: 0.9234
-  Model B accuracy: 0.9237
-  n = 1,000,000 test samples
+
+### 统计显著性与实际显著性 (सांख्यिकीय महत्व बनाम व्यावहारिक महत्व)
+
+परिणाम सांख्यिकीय रूप से महत्वपूर्ण हो सकते हैं, लेकिन वास्तव में कोई अर्थ नहीं है।
+
+```text
+示例：
+  模型 A 准确率：0.9234
+  模型 B 准确率：0.9237
+  n = 1,000,000 个测试样本
   p-value = 0.001
 
-Statistically significant? Yes.
-Practically significant? A 0.03% improvement is not worth the
-engineering cost of deploying a new model.
+统计显著吗？是。
+实际显著吗？0.03% 的提升不足以抵偿
+部署新模型的工程成本。
 ```
 
-**Effect size**नमूना आकार के बावजूद अंतर कितना बड़ा है, यह quantifies:
+**效应量（Effect Size）** मात्रात्मक भिन्नता है, नमूना मात्रा पर निर्भर नहीं हैः
 
+```math
+\begin{aligned}
+\text{Cohen's } d &= \frac{\text{mean}_1 - \text{mean}_2}{\text{pooled\_std}} \\[4pt]
+d &= 0.2: \quad \text{small effect} \\
+d &= 0.5: \quad \text{medium effect} \\
+d &= 0.8: \quad \text{large effect}
+\end{aligned}
 ```
-Cohen's d = (mean_1 - mean_2) / pooled_std
 
-d = 0.2:  small effect
-d = 0.5:  medium effect
-d = 0.8:  large effect
-```
+始终同时报告 p 值和效应量──p 值 आपको बताता है कि क्या अंतर वास्तविक है, प्रभाव मात्रा आपको बताती है कि क्या अंतर महत्वपूर्ण है──
 
-हमेशा p-मूल्य और प्रभाव आकार दोनों की रिपोर्ट करें. p-मूल्य आपको बताता है कि क्या अंतर वास्तविक है. प्रभाव आकार आपको बताता है कि क्या यह मायने रखता है.
+### 多重比较问题(बहुत तुलना समस्या)
 
-### कई तुलना समस्या
+检查多个假设时,有些结果会偶然显著──如果在$\alpha = 0.05$20 बार परीक्षण किया जाए, भले ही कोई वास्तविक प्रभाव न हो, लेकिन एक झूठी सकारात्मकता भी दिखाई दे।
 
-यदि आप 20 चीजों का परीक्षण अल्फा = 0.05 पर करते हैं, तो आप 1 झूठी सकारात्मक की उम्मीद करते हैं, भले ही कुछ भी वास्तविक नहीं हो।
-
-```
+```text
 P(at least one false positive) = 1 - (1 - alpha)^m
 
-m = 20 tests, alpha = 0.05:
+m = 20 次检验，alpha = 0.05：
 P(false positive) = 1 - 0.95^20 = 0.64
 
-You have a 64% chance of at least one false positive.
+出现至少一个假阳性的概率为 64%。
 ```
 
-**Bonferroni correction:**परीक्षणों की संख्या के अनुसार अल्फा विभाजित करें।
+**邦费罗尼校正（Bonferroni Correction）：**$\alpha$परीक्षा के समय के अलावा
 
-```
-Adjusted alpha = alpha / m = 0.05 / 20 = 0.0025
+```text
+校正后 alpha = alpha / m = 0.05 / 20 = 0.0025
 
-Only reject H0 if p-value < 0.0025.
-Conservative but simple. Works when tests are independent.
-```
-
-एमएल में, यह तब मायने रखता है जब आप कई मापों के बीच एक मॉडल की तुलना करते हैं, कई हाइपरपरमैटर कॉन्फ़िगरेशन का परीक्षण करते हैं, या कई डेटासेट पर मूल्यांकन करते हैं।
-
-### बूटस्ट्रैप विधि
-
-बूटस्ट्रैपिंग आपके डेटा को प्रतिस्थापन के साथ पुनः नमूना करके एक आंकड़े के नमूने वितरण का अनुमान लगाता है। अंतर्निहित वितरण के बारे में कोई धारणा आवश्यक नहीं है।
-
-**The algorithm:**
-
-```
-1. You have n data points
-2. Draw n samples WITH replacement (some points appear multiple times,
-   some not at all)
-3. Compute your statistic on this bootstrap sample
-4. Repeat B times (typically B = 1000 to 10000)
-5. The distribution of bootstrap statistics approximates the
-   sampling distribution
+只有 p-value < 0.0025 时才拒绝 H0。
+保守但简单。检验独立时适用。
 ```
 
-**Bootstrap confidence interval (percentile method):**
+मशीन लर्निंग में, कई सूचक तुलना मॉडल के अनुसार, परीक्षण कई सुपर पैरामीटर विन्यास, या कई डेटासेट पर मूल्यांकन करते समय, सभी को इस समस्या पर ध्यान देना चाहिए।
 
-```
-Sort the B bootstrap statistics
-95% CI = [2.5th percentile, 97.5th percentile]
-```
+### स्व सहायता法(बूटस्ट्रैप विधियाँ)
 
-**Why bootstrap matters for ML:**
+स्व सहायता विधि (Bootstrap) डेटा के लिए एक मुक्त भारी नमूना, अनुमानित सांख्यिकीय मात्रा का एक नमूना वितरण, बिना किसी आधार स्तरीय वितरण पर परिकल्पना करने की आवश्यकता नहीं है।
 
-```
-- Test set accuracy is a point estimate. Bootstrap gives you
-  confidence intervals.
-- You cannot assume metric distributions are normal (especially
-  for AUC, F1, precision at k).
-- Bootstrap works for ANY statistic: median, ratio of two means,
-  difference in AUC between two models.
-- No closed-form formula needed.
-```
+**算法：**
 
-**Bootstrap for model comparison:**
-
-```
-1. You have predictions from Model A and Model B on the same test set
-2. For each bootstrap iteration:
-   a. Resample test indices with replacement
-   b. Compute metric_A and metric_B on the resampled set
-   c. Store diff = metric_B - metric_A
-3. 95% CI for the difference:
-   [2.5th percentile of diffs, 97.5th percentile of diffs]
-4. If the CI does not contain 0, the difference is significant
+```text
+1. 你有 n 个数据点
+2. 有放回地抽取 n 个样本（有些点出现多次，
+   有些完全没有出现）
+3. 在该自助样本上计算统计量
+4. 重复 B 次（通常 B = 1000 到 10000）
+5. 自助统计量的分布近似于
+   抽样分布
 ```
 
-यह जोड़ी t-परीक्षण से अधिक मजबूत है क्योंकि यह कोई वितरण परिकल्पना नहीं करता है।
+**自助法置信区间（百分位数法）：**
 
-### पैरामेट्रिक बनाम गैर-परमेट्रिक परीक्षण
-
-**Parametric tests**एक विशिष्ट वितरण (आमतौर पर सामान्य) का अनुमान लगाएंः
-
-```
-t-test:         assumes normally distributed data (or large n by CLT)
-ANOVA:          assumes normality and equal variances
-Pearson r:      assumes bivariate normality
+```text
+将 B 个自助统计量排序
+95% CI = [第 2.5 百分位数，第 97.5 百分位数]
 ```
 
-**Non-parametric tests**वितरण परिकल्पना नहीं करेंः
+**自助法为何对机器学习重要：**
 
-```
-Mann-Whitney U:     compares two groups (replaces independent t-test)
-Wilcoxon signed-rank: compares paired data (replaces paired t-test)
-Spearman rho:       correlation on ranks (replaces Pearson)
-Kruskal-Wallis:     compares multiple groups (replaces ANOVA)
-```
-
-**When to use non-parametric:**
-
-```
-- Small sample size (n < 30) and data is clearly non-normal
-- Ordinal data (ratings, rankings)
-- Heavy outliers you cannot remove
-- Skewed distributions
+```text
+- 测试集准确率是点估计，自助法能给出
+  置信区间。
+- 不能假定指标分布是正态的（特别是
+  AUC、F1、前 k 项精确率）。
+- 自助法适用于任意统计量：中位数、两个均值的比值、
+  两个模型之间的 AUC 差异。
+- 不需要闭式公式。
 ```
 
-**When to use parametric:**
+**用于模型比较的自助法：**
 
+```text
+1. 获取模型 A 和模型 B 在相同测试集上的预测
+2. 每次自助迭代：
+   a. 对测试索引有放回重采样
+   b. 在重采样集合上计算 metric_A 和 metric_B
+   c. 存储 diff = metric_B - metric_A
+3. 差异的 95% CI：
+   [差值的第 2.5 百分位数，差值的第 97.5 百分位数]
+4. 如果 CI 不包含 0，差异就显著
 ```
-- Large sample size (CLT makes the test statistic approximately normal)
-- Data is roughly symmetric without extreme outliers
-- More statistical power (better at detecting real differences)
+
+यह परीक्षण से अधिक है, क्योंकि यह वितरण परिकल्पना नहीं करता है।
+
+### 参数检验与非参数检验(पारामेट्रिक बनाम गैर-पारामेट्रिक परीक्षण)
+
+**参数检验（Parametric Tests）**假定特定分布 (आमतौर पर सही स्थिति में):
+
+```text
+t 检验：        假定数据正态分布（或 n 较大时借助中心极限定理）
+方差分析 ANOVA：假定正态性与等方差
+皮尔逊 r：      假定二元正态性
 ```
 
-एमएल प्रयोगों में, आप आमतौर पर छोटे n (5 या 10 क्रॉस-वैलिडेशन फोल्ड) है, इसलिए Wilcoxon हस्ताक्षरित-रैंक जैसे गैर-परिमेट्रिक परीक्षण अक्सर टी-टेस्ट की तुलना में अधिक उपयुक्त हैं।
+**非参数检验（Non-parametric Tests）**                                                                                                                                                                                                                                                              
 
-### केंद्रीय सीमा प्रमेय: व्यावहारिक प्रभाव
-
-सीएलटी का कहना है कि नमूना का वितरण सामान्य वितरण के करीब आता है जैसे-जैसे n बढ़ता है, चाहे जनसंख्या का आधार आधार क्या हो।
-
+```text
+曼-惠特尼 U：       比较两组（替代独立 t 检验）
+威尔科克森符号秩：  比较配对数据（替代配对 t 检验）
+斯皮尔曼 rho：      秩相关（替代皮尔逊相关）
+克鲁斯卡尔-沃利斯： 比较多组（替代方差分析）
 ```
-If X_1, X_2, ..., X_n are iid with mean mu and variance sigma^2:
+
+**何时使用非参数检验：**
+
+```text
+- 样本量小（n < 30），且数据明显非正态
+- 有序数据（评分、排名）
+- 存在无法移除的严重异常值
+- 偏斜分布
+```
+
+**何时使用参数检验：**
+
+```text
+- 样本量大（中心极限定理使检验统计量近似正态）
+- 数据大致对称，且没有极端异常值
+- 需要更高统计功效（更擅长检测真实差异）
+```
+
+机器学习实验中 $n$आमतौर पर बहुत छोटा होता है (५ या १० 个交叉验证折), इसलिए वेल्कोक्सन साइन-रैंक टेस्ट) आदि गैर-परमानुष परीक्षण往往比 t 检验更合适──
+
+### 中心极限定理:实际意义(केन्द्रीय सीमा प्रमेय: व्यावहारिक प्रभाव)
+
+中心极限定理 (केन्द्रीय सीमा प्रमेय,CLT)$n$ वृद्धि, चाहे तल्लो स्तर का समग्र वितरण कैसा भी हो, नमूना औसत मूल्य का वितरण सभी सामान्य वितरण की ओर बढ़ता है
+
+```text
+如果 X_1, X_2, ..., X_n 独立同分布，均值为 mu、方差为 sigma^2：
 
     X_bar ~ Normal(mu, sigma^2 / n)    as n -> infinity
 
-Works for n >= 30 in most cases.
-For highly skewed distributions, you might need n >= 100.
+大多数情况下 n >= 30 即可适用。
+对于高度偏斜的分布，可能需要 n >= 100。
 ```
 
-**Why this matters for ML:**
+**这为何对机器学习重要：**
 
-```
-1. Justifies confidence intervals and t-tests on aggregated metrics
-2. Explains why averaging over cross-validation folds gives stable
-   estimates even when individual folds vary wildly
-3. Mini-batch gradient descent works because the average gradient
-   over a batch approximates the true gradient (CLT in action)
-4. Ensemble methods: averaging predictions from many models gives
-   more stable output than any single model
-```
-
-**What CLT does NOT do:**
-
-```
-- Does NOT make your data normal. It makes the MEAN of samples normal.
-- Does NOT work for heavy-tailed distributions with infinite variance
-  (Cauchy distribution).
-- Does NOT apply to dependent data (time series without correction).
+```text
+1. 为聚合指标上的置信区间和 t 检验提供依据
+2. 解释为何即使各个交叉验证折差异很大，跨折求平均
+   仍能得到稳定估计
+3. 小批量梯度下降有效，是因为一个批次中的平均梯度
+   近似真实梯度（中心极限定理发挥作用）
+4. 集成方法：对多个模型的预测求平均，得到的输出
+   比任何单个模型都更稳定
 ```
 
-### एमएल पेपर में आम सांख्यिकीय त्रुटियां
+**中心极限定理不能做什么：**
 
-1. **Testing on the training set.**हमेशा मॉडल प्रशिक्षण के दौरान कभी नहीं देखता डेटा बाहर रखें।
+```text
+- 不会使数据变成正态，而是使样本均值趋于正态。
+- 不适用于方差无限的重尾分布
+  （柯西分布）。
+- 不适用于相依数据（未经校正的时间序列）。
+```
 
-2. **No confidence intervals.**अनिश्चितता के बिना एक ही सटीकता संख्या की रिपोर्ट करना परिणामों को प्रतिकृति और सत्यापन योग्य नहीं बनाता है।
+### 机器学习论文中常见统计错误 (ML पेपर में आम सांख्यिकीय त्रुटियां)
 
-3. **Ignoring multiple comparisons.**50 कॉन्फ़िगरेशन का परीक्षण करना और बिना सुधार के सर्वश्रेष्ठ की रिपोर्ट करना गलत सकारात्मक दरों को बढ़ाता है।
+1. **在训练集上测试。**अनिवार्य रूप से अधिक अनुकूलन में योगदान दिया गया।
 
-4. **Confusing statistical and practical significance.**0.01% सटीकता में सुधार पर 0.001 का p-मूल्य सार्थक नहीं है।
+2. **没有置信区间。**केवल एक ही सटीकता दर संख्याओं की रिपोर्ट करें और अनिश्चितता के बिना परिणामों को दोहराया और सत्यापित नहीं किया जा सकता है।
 
-5. **Using accuracy on imbalanced data.**99% नकारात्मक वर्ग के साथ डेटा सेट पर 99% सटीकता का मतलब है कि मॉडल कुछ भी नहीं सीखा। सटीकता का उपयोग करें, याद, F1, या AUC।
+3. **忽略多重比较。**测试 50 配置, केवल सबसे अच्छा रिपोर्ट एक अनकॉर्ड, उच्च परिकल्पना सकारात्मकता दर होगा
 
-6. **Cherry-picking metrics.**केवल उस मेट्रिक की रिपोर्ट करना जहां आपका मॉडल जीतता है। ईमानदार मूल्यांकन सभी प्रासंगिक मेट्रिक्स की रिपोर्ट करता है।
+4. **混淆统计显著性与实际显著性。**准确率提升 0.01%, यहां तक कि p 值 0.001 भी, कोई वास्तविक अर्थ नहीं है।
 
-7. **Leaking information across train/test splits.**विभाजन से पहले सामान्यीकरण, या अतीत की भविष्यवाणी करने के लिए भविष्य के डेटा का उपयोग करना।
+5. **对不平衡数据使用准确率。**99% नकारात्मक डेटासेट पर 99% सटीकता दर तक पहुंचना, इसका मतलब है कि मॉडल कुछ भी नहीं सीखा है।
 
-8. **Small test sets with no variance estimates.**100 नमूनों पर मूल्यांकन करना और 2% सुधार का दावा करना शोर है, सिग्नल नहीं।
+6. **挑选有利指标。**केवल रिपोर्ट मॉडल जीतने के संकेतों को।
 
-9. **Assuming independence when data is not independent.**एक ही रोगी की चिकित्सा छवियां, एक ही दस्तावेज से कई वाक्य। एक समूह के भीतर अवलोकन सहसंबंधित हैं।
+7. **训练/测试划分之间泄漏信息。**में विभाजन पूर्वानुमान, या उपयोग भविष्य डेटा पूर्वानुमान अतीत
 
-10. **P-hacking.**विभिन्न परीक्षणों, उपसमूहों, या बहिष्करण मानदंडों का परीक्षण जब तक आप पी < 0.05 प्राप्त नहीं करते। परिणाम खोज का एक कलाकृत्य है।
+8. **小测试集且不估计方差。**100 नमूनों पर मूल्यांकन करने पर दावा किया गया कि यह 2% बढ़ गया है, यह शोर है, सिग्नल नहीं है।
 
-## इसे बनाना
+9. **数据不独立却假定独立。**उदाहरण के लिए एक ही रोगी की चिकित्सा छवि, या एक ही दस्तावेज़ में कई वाक्यों से।
 
-आप लागू करेंगेः
+10. **p 值操纵（P-hacking）。**尝试不同检查,子集或排除标准, जब तक $p < 0.05$ परिणाम केवल खोज प्रक्रिया का निर्माण का अनुमान है
 
-1. **Descriptive statistics from scratch**(औसत, मध्य, मोड, मानक विचलन, प्रतिशत, IQR)
-2. **Correlation functions**(पीयरसन और स्पीयरमैन, सह-विवर्तन मैट्रिक्स के साथ)
-3. **Hypothesis tests**(एक नमूना टी-टेस्ट, दो नमूना टी-टेस्ट, चि-क्वाड टेस्ट)
-4. **Bootstrap confidence intervals**(किसी भी सांख्यिकीय के लिए कोई अनुमान की आवश्यकता नहीं है)
-5. **A/B test simulator**(डेटा उत्पन्न करना, परीक्षण करना, प्रकार I और प्रकार II की त्रुटियों की जांच करना)
-6. **Statistical vs practical significance demo**(यह दिखाता है कि बड़े n सब कुछ "महत्वपूर्ण" बनाता है)
+## 动手实现(इसे बनाना)
 
-सब कुछ खरोंच से, केवल उपयोग करते हुए `math`और `random`कोई नंगा, कोई नंगा।
+आप को पूरा होगाः
+
+1. **从零计算描述性统计量**(औसत मूल्य, मध्यबिंदु, संख्या, मानक अंतर, प्रतिशतबिंदु, चौबीसबिंदु दूरी)
+2. **相关函数**(पिलसन, स्पिल्मैन एवं समकक्ष भिन्नता मैट्रिक्स)
+3. **假设检验**(单样本 t 检验、双样本 t 检验、卡方检验)
+4. **自助法置信区间**(आकस्मिक गणना के लिए उपयुक्त, बिना किसी परिकल्पना की आवश्यकता नहीं)
+5. **A/B 测试模拟器**(जनरेट डेटा, जांच, जांच प्रथम श्रेणी और द्वितीय श्रेणी की त्रुटियां)
+6. **统计显著性与实际显著性演示**(प्रदर्शन大 $n$如何使一切都显著)
+
+सभी शून्य से पूर्ण, केवल उपयोग `math`和 `random`न नंगे, न ही स्किपी
 
 ```figure
 f3-bootstrap-resample
 ```
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | Definition |
+| 术语 | 定义 |
 |---|---|
-| Mean | Sum of values divided by count. Sensitive to outliers. |
-| Median | Middle value of sorted data. Robust to outliers. |
-| Standard deviation | Square root of variance. Measures spread in original units. |
-| Percentile | Value below which a given percentage of data falls. |
-| IQR | Interquartile range. Q3 minus Q1. The spread of the middle 50%. |
-| Pearson correlation | Measures linear association between two variables. Range [-1, 1]. |
-| Spearman correlation | Measures monotonic association using ranks. |
-| Covariance matrix | Matrix of pairwise covariances between all features. |
-| Null hypothesis | Default assumption of no effect or no difference. |
-| p-value | Probability of data this extreme given the null hypothesis is true. |
-| Confidence interval | Range of plausible values for a parameter at a given confidence level. |
-| t-test | Tests whether means differ significantly. Uses the t-distribution. |
-| Chi-squared test | Tests whether observed frequencies differ from expected frequencies. |
-| Effect size | Magnitude of a difference, independent of sample size. Cohen's d is common. |
-| Bonferroni correction | Divides significance threshold by number of tests to control false positives. |
-| Bootstrap | Resampling with replacement to estimate sampling distributions. |
-| Type I error | False positive. Rejecting H0 when it is true. |
-| Type II error | False negative. Failing to reject H0 when it is false. |
-| Statistical power | Probability of correctly rejecting a false H0. Power = 1 minus Type II error rate. |
-| Central limit theorem | Sample means converge to a normal distribution as sample size grows. |
-| Parametric test | Assumes a specific distribution for the data (usually normal). |
-| Non-parametric test | Makes no distributional assumptions. Works on ranks or signs. |
+| 均值（Mean） | 数值之和除以数量，对异常值敏感。 |
+| 中位数（Median） | 排序后数据的中间值，对异常值鲁棒。 |
+| 标准差（Standard Deviation） | 方差的平方根，以原始单位衡量离散程度。 |
+| 百分位数（Percentile） | 给定比例的数据低于该值。 |
+| 四分位距（Interquartile Range，IQR） | Q3 减去 Q1，即中间 50% 数据的跨度。 |
+| 皮尔逊相关（Pearson Correlation） | 衡量两个变量的线性关联，范围为 $[-1, 1]$。 |
+| 斯皮尔曼相关（Spearman Correlation） | 使用秩衡量单调关联。 |
+| 协方差矩阵（Covariance Matrix） | 所有特征之间两两协方差组成的矩阵。 |
+| 原假设（Null Hypothesis） | 默认假定无效应或无差异。 |
+| p 值（p-value） | 原假设为真时，出现如此极端数据的概率。 |
+| 置信区间（Confidence Interval） | 给定置信水平下参数的合理取值范围。 |
+| t 检验（t-test） | 使用 t 分布检验均值是否显著不同。 |
+| 卡方检验（Chi-squared Test） | 检验观测频数是否不同于期望频数。 |
+| 效应量（Effect Size） | 不依赖样本量的差异大小，常用 Cohen's d。 |
+| 邦费罗尼校正（Bonferroni Correction） | 将显著性阈值除以检验次数，以控制假阳性。 |
+| 自助法（Bootstrap） | 通过有放回重采样估计抽样分布。 |
+| 第一类错误（Type I Error） | 假阳性：H0 为真时拒绝 H0。 |
+| 第二类错误（Type II Error） | 假阴性：H0 为假时未能拒绝 H0。 |
+| 统计功效（Statistical Power） | 正确拒绝错误 H0 的概率。功效 = 1 减去第二类错误率。 |
+| 中心极限定理（Central Limit Theorem） | 随样本量增大，样本均值趋向正态分布。 |
+| 参数检验（Parametric Test） | 假定数据服从特定分布，通常为正态。 |
+| 非参数检验（Non-parametric Test） | 不作分布假设，基于秩或符号进行检验。 |

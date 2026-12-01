@@ -1,62 +1,62 @@
-# मैट्रिक्स परिवर्तन
+# 矩阵变换(मैट्रिक्स परिवर्तन)
 
-> मैट्रिक्स एक ऐसी मशीन है जो अंतरिक्ष को फिर से आकार देती है. जानें कि यह प्रत्येक बिंदु पर क्या करता है, और आप पूरे परिवर्तन को समझते हैं।
+> 矩阵就像一个重塑空间的机器―― यह कैसे प्रत्येक बिंदु पर कार्य करता है, यह समझने के लिए, यह भी समझ में आता है पूरे परिवर्तन――
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01-02 (Linear Algebra Intuition, Vectors & Matrices Operations)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–02 课（线性代数直觉、向量与矩阵运算）
+**Time:** ~75 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- घूर्णन, स्केलिंग, स्केरिंग और प्रतिबिंब मैट्रिक्स का निर्माण करें और उन्हें 2D और 3D बिंदुओं पर लागू करें
-- मैट्रिक्स गुणा द्वारा कई परिवर्तनों को लिखें और सत्यापित करें कि क्रम मायने रखता है
-- विशेषता समीकरण से 2x2 मैट्रिक्स के स्वमूल्य और स्ववेक्टरों की गणना करें
-- स्पष्ट करें कि स्वमानों ने पीसीए दिशाओं, आरएनएन स्थिरता और स्पेक्ट्रल क्लस्टरिंग व्यवहार को क्यों निर्धारित किया है
+- 构造旋转(सिक्रय) 缩放(स्केलिंग) 剪切(切割) और反射(反射)矩阵,并将其应用于二维、三维点
+- 通过矩阵乘法复合多变,并验证顺序会影响结果
+- √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √ √
+- 解释特征值为何能决定主要成分分析 (PCA) के दिशा,循环神经网络 (RNN) के स्थिरता और谱聚类 (Spectral clustering) के व्यवहार
 
-## समस्या
+## 问题(प्रश्न)
 
-आप पीसीए के बारे में पढ़ते हैं और देखते हैं "कोवरिएंसी मैट्रिक्स के स्व-वेक्टर खोजें।" आप मॉडल स्थिरता के बारे में पढ़ते हैं और देखते हैं "जाँच करें कि क्या सभी स्व-मूल्यों का परिमाण 1 से कम है।" आप डेटा वृद्धि के बारे में पढ़ते हैं और देखते हैं "एक यादृच्छिक घूर्णन लागू करें।" इनमें से कोई भी समझ में नहीं आता है जब तक आप समझ नहीं लेते कि मैट्रिक्स ज्यामितीय रूप से अंतरिक्ष के लिए क्या करते हैं।
+ जब आप पीसीए पढ़ते हैं, तो आप  खोजते हैं समतुल्य矩阵 के लक्षण वेट्यूम; जब आप मॉडल स्थिरता पढ़ते हैं, तो आप  जांचते हैं कि सभी विशेषता मान 1 से कम हैं या नहीं; जब आप डेटा को मजबूत करते हैं, तो आप  अनुप्रयोग को देखते हैं जो घूमता है;; यदि आप समझ नहीं पाते हैं कि矩阵 भौतिकी में अंतरिक्ष पर कैसे काम करता है, तो ये शब्द समझना मुश्किल है
 
-मैट्रिक्स केवल संख्याओं के ग्रिड नहीं हैं। वे स्थानिक मशीनें हैं। एक घूर्णन मैट्रिक्स बिंदुओं को घुमाता है। एक स्केलिंग मैट्रिक्स उन्हें खींचता है। एक स्केलिंग मैट्रिक्स उन्हें झुकाता है। डेटा पर लागू होने वाला प्रत्येक परिवर्तन इन कार्यों में से एक है या उनकी संरचना है। यह सबक उन कार्यों को ठोस बनाता है।
+矩阵不仅仅是一个数字表,而是操作空间的工具――旋矩阵让点转转,缩缩矩阵拉伸点的位置,剪切矩阵则使其倾斜――神经网络对数据的每次变化作用,都可以看作其中的某种操作或它们的复合――本课将这些操作讲具体――
 
-## अवधारणा
+## 核心概念 (कन्सेप्ट)
 
-### मैट्रिक्स के रूप में परिवर्तन
+### उपयोग矩阵表示变换(मात्राओं के रूप में परिवर्तन)
 
-2D में प्रत्येक रैखिक परिवर्तन को 2x2 मैट्रिक्स के रूप में लिखा जा सकता है. मैट्रिक्स आपको बताता है कि आधार वेक्टर [1, 0] और [0, 1] कहां समाप्त होते हैं। बाकी सब कुछ बाद में होता है।
+द्वि आयाम अंतरिक्ष में प्रत्येक रैखिक परिवर्तन को 2x2 矩阵 में लिखा जा सकता है।矩阵 स्पष्ट रूप से आपको बताता है, कि मूल आयाम [1, 0] और [0, 1] अंतिम रूप से कहाँ स्थानांतरित हो जाता है, अन्य बिंदुओं के परिवर्तन से निर्धारित होता है।
 
 ```mermaid
 graph LR
-    subgraph Before["Standard Basis"]
-        e1["e1 = [1, 0] (along x)"]
-        e2["e2 = [0, 1] (along y)"]
+    subgraph Before["标准基（Standard Basis）"]
+        e1["e1 = [1, 0]（沿 x 轴）"]
+        e2["e2 = [0, 1]（沿 y 轴）"]
     end
-    subgraph Transform["Matrix M"]
-        M["M = columns are new basis vectors"]
+    subgraph Transform["矩阵 M"]
+        M["M 的各列是变换后的基向量"]
     end
-    subgraph After["After Transformation M"]
-        e1p["e1' = new x-basis"]
-        e2p["e2' = new y-basis"]
+    subgraph After["经过变换 M"]
+        e1p["e1' = 新的 x 方向基向量"]
+        e2p["e2' = 新的 y 方向基向量"]
     end
     e1 --> M --> e1p
     e2 --> M --> e2p
 ```
 
-### घूर्णन
+### 旋转(सिक्रय)
 
-कोण द्वारा 2D घूर्णन से दूरी और कोण बरकरार रहते हैं। यह एक वृत्त आर्क के साथ प्रत्येक बिंदु को स्थानांतरित करता है।
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\theta$ कोण, कोण से दूरी बनाए रखेगा, जिससे प्रत्येक बिंदु वृत्त के साथ घूमता है
 
 ```mermaid
 graph LR
-    subgraph Before["Before Rotation"]
+    subgraph Before["旋转前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Rot["Rotate 45 degrees"]
+    subgraph Rot["旋转 45 度（Rotation）"]
         R["R(θ) = [[cos θ, -sin θ], [sin θ, cos θ]]"]
     end
-    subgraph After["After Rotation"]
+    subgraph After["旋转后"]
         Ap["A'(0.71, 2.12)"]
         Bp["B'(-1.41, 1.41)"]
     end
@@ -64,36 +64,30 @@ graph LR
     B --> R --> Bp
 ```
 
-3D में, आप एक अक्ष के चारों ओर घूमते हैं. प्रत्येक अक्ष का अपना घूर्णन मैट्रिक्स हैः
+तीन आयामों में एक अक्ष के चारों ओर घूर्णन किया जाता है, प्रत्येक अक्ष में एक संबंधित घूर्णन रचकों के साथ होता हैः
 
-```
-Rz(theta) = | cos  -sin  0 |     Rotate around z-axis
-            | sin   cos  0 |     (x-y plane spins, z stays)
-            |  0     0   1 |
-
-Rx(theta) = | 1   0     0    |   Rotate around x-axis
-            | 0  cos  -sin   |   (y-z plane spins, x stays)
-            | 0  sin   cos   |
-
-Ry(theta) = |  cos  0  sin |     Rotate around y-axis
-            |   0   1   0  |     (x-z plane spins, y stays)
-            | -sin  0  cos |
+```math
+\begin{aligned}
+R_z(\theta) &= \begin{bmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{bmatrix} \quad \text{Rotate around z-axis (x-y plane spins, z stays)} \\[6pt]
+R_x(\theta) &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{bmatrix} \quad \text{Rotate around x-axis (y-z plane spins, x stays)} \\[6pt]
+R_y(\theta) &= \begin{bmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{bmatrix} \quad \text{Rotate around y-axis (x-z plane spins, y stays)}
+\end{aligned}
 ```
 
-### स्केलिंग
+### 缩放(स्केलिंग)
 
-स्केलिंग प्रत्येक अक्ष के साथ स्वतंत्र रूप से खिंचाव या संपीड़न करती है।
+缩放沿每条坐标轴分别拉伸或压缩──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Scaling"]
+    subgraph Before["缩放前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Scale["Scale sx=2, sy=0.5"]
+    subgraph Scale["缩放（Scaling），sx=2, sy=0.5"]
         S["S = [[2, 0], [0, 0.5]]"]
     end
-    subgraph After["After Scaling"]
+    subgraph After["缩放后"]
         Ap["A'(4, 0.5)"]
         Bp["B'(0, 1)"]
     end
@@ -101,144 +95,144 @@ graph LR
     B --> S --> Bp
 ```
 
-### कतरनी
+### 剪切(छेड़ना)
 
-काटने से एक अक्ष को झुकाया जाता है जबकि दूसरा स्थिर रहता है। यह आयताकारों को समानांतर में बदल देता है।
+剪切使一条坐标轴倾斜,另一条保持不变,将矩形变为平行四边形──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Shear"]
+    subgraph Before["剪切前"]
         A["A(1, 0)"]
         B["B(0, 1)"]
     end
-    subgraph Shear["Shear in x, k=1"]
+    subgraph Shear["沿 x 剪切（Shear），k=1"]
         Sh["Shx = [[1, k], [0, 1]]"]
     end
-    subgraph After["After Shear"]
-        Ap["A(1, 0) unchanged"]
-        Bp["B'(1, 1) shifted"]
+    subgraph After["剪切后"]
+        Ap["A(1, 0) 不变"]
+        Bp["B'(1, 1) 发生偏移"]
     end
     A --> Sh --> Ap
     B --> Sh --> Bp
 ```
 
-स्कार्फ मैट्रिक्सः
-- `Shx = [[1, k], [0, 1]]`k * y द्वारा x को शिफ्ट करता है
-- `Shy = [[1, 0], [k, 1]]`k * x द्वारा y को शिफ्ट करता है
+剪切矩阵:
+- `Shx = [[1, k], [0, 1]]`उपयोग$x$偏移 $k \cdot y$
+- `Shy = [[1, 0], [k, 1]]`उपयोग$y$偏移 $k \cdot x$
 
-### चिंतन
+### 反射(विश्लेषण)
 
-प्रतिबिंब एक अक्ष या रेखा के पार बिंदुओं को दर्शाता है।
+प्रतिबिंबित होगा किसी एक अनुसूची के बारे में
 
 ```mermaid
 graph LR
-    subgraph Before["Before Reflection"]
+    subgraph Before["反射前"]
         A["A(2, 1)"]
     end
-    subgraph Reflect["Reflect across y-axis"]
+    subgraph Reflect["关于 y 轴反射（Reflection）"]
         R["[[-1, 0], [0, 1]]"]
     end
-    subgraph After["After Reflection"]
+    subgraph After["反射后"]
         Ap["A'(-2, 1)"]
     end
     A --> R --> Ap
 ```
 
-प्रतिबिंबण मैट्रिक्सः
-- y अक्ष पर प्रतिबिंबित करें: `[[-1, 0], [0, 1]]`
-- एक्स-अक्ष पर प्रतिबिंबित करेंः `[[1, 0], [0, -1]]`
+प्रतिबिम्बः
+- 关于 y 轴反射:`[[-1, 0], [0, 1]]`
+- 关于 x 轴反射:`[[1, 0], [0, -1]]`
 
-### संरचनाः चेन परिवर्तन
+### 复合:串联多个变换(संरचना: चेन परिवर्तन)
 
-परिवर्तन A और B को लागू करना उनकी मैट्रिक्स को गुणा करने के समान हैः `result = B @ A @ point`फिर घुमाओ तब पैमाने से अलग परिणाम देता है।
-
-```mermaid
-graph LR
-    subgraph Path1["Rotate 90 then Scale (2, 0.5)"]
-        P1["(1, 0)"] -->|"Rotate 90"| P2["(0, 1)"] -->|"Scale"| P3["(0, 0.5)"]
-    end
-```
-
-इसमें शामिल हैंः `S @ R = [[0, -2], [0.5, 0]]`
+पहले ए को बदलना, फिर बी को बदलना, इनका रक्शंस गुणा करने के बराबर हैः`result = B @ A @ point` क्रम महत्वपूर्ण है, पहले घूर्णन और फिर संकुचन, पहले संकुचन और फिर से घूर्णन के परिणाम से भिन्न है
 
 ```mermaid
 graph LR
-    subgraph Path2["Scale (2, 0.5) then Rotate 90"]
-        Q1["(1, 0)"] -->|"Scale"| Q2["(2, 0)"] -->|"Rotate 90"| Q3["(0, 2)"]
+    subgraph Path1["先旋转 90 度，再按 (2, 0.5) 缩放"]
+        P1["(1, 0)"] -->|"旋转 90 度"| P2["(0, 1)"] -->|"缩放"| P3["(0, 0.5)"]
     end
 ```
 
-इसमें शामिल हैंः `R @ S = [[0, -0.5], [2, 0]]`
+复合矩阵:`S @ R = [[0, -2], [0.5, 0]]`
 
-भिन्न परिणाम. मैट्रिक्स गुणा कम्यूटेटिव नहीं है.
-
-### स्वमूल्य और स्ववेक्टर
-
-अधिकांश वेक्टर उस समय दिशा बदलते हैं जब एक मैट्रिक्स उन्हें हिट करता है। स्व-वेक्टर विशेष होते हैंः मैट्रिक्स केवल उन्हें स्केल करता है, उन्हें कभी नहीं घुमाता है। स्केलिंग कारक स्व-मूल्य है।
-
+```mermaid
+graph LR
+    subgraph Path2["先按 (2, 0.5) 缩放，再旋转 90 度"]
+        Q1["(1, 0)"] -->|"缩放"| Q2["(2, 0)"] -->|"旋转 90 度"| Q3["(0, 2)"]
+    end
 ```
+
+复合矩阵:`R @ S = [[0, -0.5], [2, 0]]`
+
+结果不同,因为矩阵乘法不满足交换律 (परिवर्तनशीलता)
+
+### विशेषता मूल्य और विशेषता द्रव्यमान (अधिकार मूल्य और स्वयं वेक्टर)
+
+अधिकांश वेक्टरों में परिवर्तन के बाद दिशा बदल जाती है। वेक्टरों की विशेषताएं भिन्न होती हैंः वेक्टर केवल इसके संकुचन के लिए होती हैं, इसके घूर्णन के लिए नहीं होती हैं। संकुचन कारक ही विशेषता मूल्य है।
+
+```text
 A @ v = lambda * v
 
-v is the eigenvector (direction that survives)
-lambda is the eigenvalue (how much it stretches)
+v 是特征向量（变换后保留的方向）
+lambda 是特征值（缩放倍数）
 
-Example: A = | 2  1 |
+示例：A = | 2  1 |
              | 1  2 |
 
-Eigenvector [1, 1] with eigenvalue 3:
-  A @ [1,1] = [3, 3] = 3 * [1, 1]     (same direction, scaled by 3)
+特征向量 [1, 1]，对应特征值 3：
+  A @ [1,1] = [3, 3] = 3 * [1, 1]     （方向相同，放大 3 倍）
 
-Eigenvector [1, -1] with eigenvalue 1:
-  A @ [1,-1] = [1, -1] = 1 * [1, -1]  (same direction, unchanged)
+特征向量 [1, -1]，对应特征值 1：
+  A @ [1,-1] = [1, -1] = 1 * [1, -1]  （方向相同，保持不变）
 ```
 
-मैट्रिक्स [1, 1] के साथ 3x से अंतरिक्ष को बढ़ाता है और [1, -1] को अपरिवर्तित रखता है। प्रत्येक अन्य दिशा इन दोनों का मिश्रण है।
+矩阵沿 [1, 1] 方向将空间拉伸为 3 倍,沿 [1, -1] 方向则保持不变──其他方向是这两方向的组合──
 
-### स्वयं संरचना
+### विशेषण分解(स्वयंसंरचना)
 
-यदि किसी मैट्रिक्स में n रैखिक रूप से स्वतंत्र स्ववेक्टर हैं, तो इसे विघटित किया जा सकता हैः
+यदि रक्शंस $n$个线性无关特征向量, निम्नानुसार किया जा सकता हैः
 
-```
+```text
 A = V @ D @ V^(-1)
 
-V = matrix whose columns are eigenvectors
-D = diagonal matrix of eigenvalues
-V^(-1) = inverse of V
+V = 各列为特征向量的矩阵
+D = 由特征值组成的对角矩阵
+V^(-1) = V 的逆矩阵
 
-This says: rotate into eigenvector coordinates, scale along each axis, rotate back.
+含义：旋转到特征向量坐标系，沿各轴缩放，再旋转回来。
 ```
 
-### स्व-मूल्य क्यों मायने रखते हैं
+### क्यों विशेषता मूल्य महत्वपूर्ण है (क्यों स्वयं के मूल्यों महत्वपूर्ण हैं)
 
-**PCA.**सह-परिवर्तन मैट्रिक्स के स्वयं वेक्टर मुख्य घटक हैं। स्वयं मूल्य आपको बताते हैं कि प्रत्येक घटक कितना भिन्नता कैप्चर करता है। स्वयं मूल्य द्वारा क्रमबद्ध करें, शीर्ष k को बनाए रखें, और आपके पास आयामता में कमी है।
+**主成分分析（PCA）。**协方差矩阵 (Covariance Matrix) के लक्षणात्मक द्रव्यमान मुख्य घटक है (प्रमुख घटक), लक्षणात्मक मूल्य का अर्थ है कि प्रत्येक मुख्य घटक में कितना अंतर होता है।$k$个,就完成降维(आयामीकरण में कमी)
 
-**Stability.**पुनरावर्ती नेटवर्क और गतिशील प्रणालियों में, परिमाण > 1 के साथ स्वमान आउटपुट को विस्फोट करने का कारण बनते हैं। परिमाण < 1 उन्हें गायब होने का कारण बनता है। यह एक वाक्य में वर्णित गायब होने / विस्फोट ग्रेडिएंट समस्या है।
+**稳定性（Stability）。**परिपत्र नेटवर्क और गतिशील प्रणाली में, 1 से अधिक के लक्षणों का मान आउटपुट को विस्फोट करता है, 1 से छोटा आउटपुट को गायब होने की प्रवृत्ति देता है।
 
-**Spectral methods.**ग्राफ न्यूरल नेटवर्क आसन्नता मैट्रिक्स के स्वमान का उपयोग करते हैं। स्पेक्ट्रल क्लस्टरिंग लैप्लाशियन के स्वमान का उपयोग करता है। स्वमेणव ग्राफ की संरचना का खुलासा करते हैं।
+**谱方法（Spectral methods）。**图神经网络 (graph neural network) का उपयोग करके पड़ोसी矩阵 (adjacency matrix) के लक्षण मूल्य,谱聚类 का उपयोग करके लैप्लाशियन矩阵 (laplacian) के लक्षण मूल्य (true value) 
 
-### वॉल्यूम स्केलिंग कारक के रूप में निर्धारक
+### 行列式作为体积缩放因子 (आकार पैमाने कारक के रूप में निर्धारक)
 
-परिवर्तन मैट्रिक्स का निर्धारक आपको बताता है कि यह क्षेत्र (2D) या मात्रा (3D) को कितना स्केल करता है।
+变换矩阵的行列式 (Determinant) यह दो आयामी आयाम या तीन आयामी आयाम के संकुचन की डिग्री को दर्शाता है।
 
-```
-det = 1:   area preserved (rotation)
-det = 2:   area doubled
-det = 0:   space crushed to lower dimension (singular)
-det = -1:  area preserved but orientation flipped (reflection)
+```text
+det = 1:   面积保持不变（旋转）
+det = 2:   面积变为两倍
+det = 0:   空间压缩到更低维度（奇异）
+det = -1:  面积不变，但定向翻转（反射）
 
-| det(Rotation) | = 1        (always)
+| det(Rotation) | = 1        （始终如此）
 | det(Scale sx, sy) | = sx * sy
-| det(Shear) | = 1           (area preserved)
-| det(Reflection) | = -1     (orientation flipped)
+| det(Shear) | = 1           （面积不变）
+| det(Reflection) | = -1     （定向翻转）
 ```
 
 ```figure
 matrix-transform
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: खरोंच से परिवर्तन मैट्रिक्स (पाइटन)
+### 步骤 1: 零 से实现变换矩阵(क्रॉसफॉर्मिंग मैट्रिक्स, पायथन)
 
 ```python
 import math
@@ -289,7 +283,7 @@ reflected = mat_vec_mul(reflection_y(), [2.0, 1.0])
 print(f"Reflect (2,1) across y: ({reflected[0]:.1f}, {reflected[1]:.1f})")
 ```
 
-### चरण 2: परिवर्तनों की संरचना
+### 步骤 2:变换的复合(परिवर्तन की रचना)
 
 ```python
 R = rotation_2d(math.pi / 2)
@@ -307,9 +301,9 @@ print(f"Scale then rotate 90: ({result2[0]:.2f}, {result2[1]:.2f})")
 print(f"Same? {result1 == result2}")
 ```
 
-### चरण 3: स्क्रैच से स्व-मूल्य (2x2)
+### 步骤 3: शून्य गणना से विशेषता मूल्य
 
-एक 2x2 मैट्रिक्स के लिए `[[a, b], [c, d]]`, स्वमूल्य विशेषता समीकरण को हल करते हैंः `lambda^2 - (a+d)*lambda + (ad - bc) = 0`. .
+对于2x2 矩阵 `[[a, b], [c, d]]`, विशेषता मूल्य विशेषता समीकरण है $\lambda^2 - (a+d)\lambda + (ad - bc) = 0$इसका समाधान
 
 ```python
 def eigenvalues_2x2(matrix):
@@ -354,7 +348,7 @@ for val in vals:
     print(f"    l*v = {[round(x,4) for x in scaled]}")
 ```
 
-### चरण 4: वॉल्यूम स्केलिंग कारक के रूप में निर्धारक
+### 步骤 4:行列式作为体积缩放因子 (वॉल्यूम स्केलिंग कारक के रूप में निर्धारित)
 
 ```python
 def det_2x2(matrix):
@@ -370,9 +364,9 @@ print(f"det(singular)     = {det_2x2(singular):.1f}")
 print("Singular: columns are proportional, space collapses to a line.")
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-NumPy अनुकूलित दिनचर्या के साथ यह सब संभालता है।
+उपरोक्त सभी कार्यों को परिष्कृत करने के लिए
 
 ```python
 import numpy as np
@@ -411,7 +405,7 @@ print(f"Original:\n{B}")
 print(f"Reconstructed:\n{reconstructed}")
 ```
 
-### NumPy के साथ 3D घूर्णन
+### प्रयोग NumPy 进行三维旋转(3D घूर्णन NumPy के साथ)
 
 ```python
 def rotation_3d_z(theta):
@@ -431,35 +425,43 @@ print(f"Rotate 90 around z: {np.round(rotated_z, 4)}")
 print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 ```
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-इस पाठ में पीसीए (चरण 2) और तंत्रिका नेटवर्क वजन विश्लेषण के लिए ज्यामितीय आधार बनाया गया है। यहां निर्मित स्व-मूल्य / ईजेनवेक्टर कोड वही एल्गोरिथ्म है जो उत्पादन एमएल सिस्टम में आयामता कमी, स्पेक्ट्रल क्लस्टरिंग और स्थिरता विश्लेषण को संचालित करता है।
+इस कक्षा में पीसीए एवं न्यूरल नेटवर्क के वजन विश्लेषण का चरण 2 है। इस विषय में विशेषताओं के मूल्य एवं विशेषताओं के वेट एल्गोरिदम का निर्माण किया गया है।
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. एक इकाई वर्ग (कोने [0,0], [1,0], [1,1], [0,1]) पर घूर्णन, स्केलिंग और शेयरिंग लागू करें। प्रत्येक के लिए परिवर्तित कोनों को प्रिंट करें। जांचें कि घूर्णन को कोनों के बीच दूरी बनाए रखता है।
+1. इकाई के लिए चौकोर आकार के अनुप्रयोग घूर्णन, संकुचन और काटना, चार शीर्ष बिंदु अलग अलग के लिए [0,0]、[1,0]、[1,1]、[0,1]── प्रत्येक परिवर्तन के बाद के शीर्ष बिंदुओं को प्रिंट करें,并验证旋转保持顶点间距离不变──
 
-2. विशेषता समीकरण का उपयोग करके मैट्रिक्स [[4, 2], [1, 3]] के स्व-मूल्यों को हाथ से खोजें। फिर अपने खरोंच फ़ंक्शन और NumPy के साथ सत्यापित करें।
+2. उपयोग विशेषताएं गुणीगणना矩阵 [4, 2], [1, 3]] के विशेषता मूल्य, पुनः उपयोग शून्य से实现 के फ़ंक्शन और NumPy 验证。
 
-3. तीन परिवर्तनों की एक रचना बनाएं (30 डिग्री घूर्णन, [1.5, 0.8 द्वारा स्केल करें], kx=0.3 के साथ काटें) और इसे एक वृत्त में व्यवस्थित 8 बिंदुओं पर लागू करें। निर्देशांक से पहले और बाद में प्रिंट करें। गठित मैट्रिक्स के निर्धारक की गणना करें और सत्यापित करें कि यह व्यक्तिगत निर्धारकों के उत्पाद के बराबर है।
+3. 复合三变换: घुमाव 30 度、按 [1.5, 0.8] 缩放、以 kx=0.3 剪切──将复合变换应用于圆周排列的8个点,印变前后的坐标──计算复合矩阵的行列式,验证其等于各矩阵行列式的乘积──
 
-## प्रमुख शर्तें
+### 提示(सूझाव)
 
-| Term | What people say | What it actually means |
+**练习 1。**उपयोग `mat_vec_mul``rotation_2d``scaling_2d`和 `shearing_2d`प्रत्येक शीर्ष बिंदु पर अलग-अलग प्रयोग किया जाता है। घूर्णन के लिए, अलग-अलग गणना की जाती है कि पहले के 4 条 के किनारे का लम्बापन और बाद के 2 条 के कोण रेखा की लंबाई में परिवर्तन नहीं होना चाहिए।
+
+**练习 2。**写出特征方程 $\lambda^2 - (\text{trace})\lambda + \det = 0$और यह जांचें कि क्या दो जड़ें और उनके बराबर हैं या नहीं`eigenvalues_2x2`和 `np.linalg.eigvals`परिणामों के मुकाबले
+
+**练习 3。**构造这三个矩阵剪切使用 `shearing_2d(0.3, 0)`),अनुप्रयोग क्रमशः उपयोग `mat_mul`相乘,并将结果应用于 8 个点 $(\cos\theta, \sin\theta)$ घुमाव और काटने के क्रम में 1 है, इसलिए जटिल रक्शंस का `det_2x2`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $1.5 \times 0.8 = 1.2$
+
+## 关键术语(की शर्तें)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Rotation matrix | "Spins things" | An orthogonal matrix that moves points along circular arcs while preserving distances and angles. Determinant is always 1. |
-| Scaling matrix | "Makes things bigger" | A diagonal matrix that stretches or compresses independently along each axis. Determinant is the product of scale factors. |
-| Shearing matrix | "Slants things" | A matrix that shifts one coordinate proportionally to another, turning rectangles into parallelograms. Determinant is 1. |
-| Reflection | "Mirrors things" | A matrix that flips space across an axis or plane. Determinant is -1. |
-| Composition | "Do two things" | Multiplying transformation matrices to chain operations. Order matters: B @ A means apply A first, then B. |
-| Eigenvector | "Special direction" | A direction that the matrix only scales, never rotates. The transformation's fingerprint. |
-| Eigenvalue | "How much it stretches" | The scalar factor by which the matrix scales its eigenvector. Can be negative (flip) or complex (rotation). |
-| Eigendecomposition | "Break the matrix apart" | Writing a matrix as V @ D @ V^(-1), separating it into its fundamental scaling directions and magnitudes. |
-| Determinant | "A single number from a matrix" | The factor by which the transformation scales area (2D) or volume (3D). Zero means the transformation is irreversible. |
-| Characteristic equation | "Where eigenvalues come from" | det(A - lambda * I) = 0. The polynomial whose roots are the eigenvalues. |
+| 旋转矩阵（Rotation matrix） | “把东西转动” | 使点沿圆弧移动、保持距离与角度不变的正交矩阵，行列式始终为 1。 |
+| 缩放矩阵（Scaling matrix） | “把东西放大” | 沿各轴独立拉伸或压缩的对角矩阵，行列式等于缩放因子的乘积。 |
+| 剪切矩阵（Shearing matrix） | “让东西倾斜” | 让一个坐标按另一个坐标成比例偏移，使矩形变为平行四边形的矩阵，行列式为 1。 |
+| 反射（Reflection） | “镜像翻转” | 将空间关于某条轴或某个平面翻转的矩阵，行列式为 -1。 |
+| 复合（Composition） | “做两件事” | 通过变换矩阵相乘串联操作，顺序重要：B @ A 表示先应用 A，再应用 B。 |
+| 特征向量（Eigenvector） | “特殊方向” | 矩阵只会缩放、不使其旋转的方向，体现变换的特征。 |
+| 特征值（Eigenvalue） | “拉伸多少” | 矩阵缩放其特征向量的标量因子，可以为负数（翻转）或复数（旋转）。 |
+| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 $V D V^{-1}$，分离其基本缩放方向与缩放量。 |
+| 行列式（Determinant） | “矩阵算出的一个数” | 变换对二维面积或三维体积的缩放因子，为零表示变换不可逆。 |
+| 特征方程（Characteristic equation） | “特征值从哪里来” | $\det(A - \lambda I) = 0$，其多项式的根就是特征值。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [3Blue1Brown: Linear Transformations](https://www.3blue1brown.com/lessons/linear-transformations)-- दृश्य अंतर्ज्ञान के लिए कैसे मैट्रिक्स अंतरिक्ष को फिर से आकार देने के लिए
-- [3Blue1Brown: Eigenvectors and Eigenvalues](https://www.3blue1brown.com/lessons/eigenvalues)-- स्व-वेक्टरों का ज्यामितीय रूप से क्या अर्थ है की सबसे अच्छी दृश्य व्याख्या
-- [MIT 18.06 Lecture 21: Eigenvalues and Eigenvectors](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)- गिल्बर्ट स्ट्रैंग का क्लासिक उपचार
+- [3Blue1Brown：线性变换（Linear Transformations）](https://www.3blue1brown.com/lessons/linear-transformations): प्रत्यक्ष दृश्य प्रदर्शन矩阵如何重塑空间
+- [3Blue1Brown：特征向量与特征值（Eigenvectors and Eigenvalues）](https://www.3blue1brown.com/lessons/eigenvalues): चित्र के माध्यम से व्याख्या करें कि द्रव्यमान की विशेषताएं क्या हैं
+- [MIT 18.06 第 21 讲：特征值与特征向量（Eigenvalues and Eigenvectors）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)गिल्बर्ट स्ट्रैंग की क्लासिक व्याख्या

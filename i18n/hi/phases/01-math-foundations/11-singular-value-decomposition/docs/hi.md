@@ -1,374 +1,371 @@
-# एकल मूल्य विघटन
+# 奇异值分解(सिंगलर वैल्यू डिस्कोम्पोशन)
 
-> SVD रैखिक बीजगणित की स्विस सेना की चाकू है. हर मैट्रिक्स में एक है. हर डेटा वैज्ञानिक को एक की जरूरत है.
+> 奇异值分解 (奇异值分解) एक स्विस सैन्य उपकरण है जो रैखिक तत्वों का उपयोग करता है। प्रत्येक रैंक एसवीडी कर सकता है, प्रत्येक डेटा वैज्ञानिक को इसे प्राप्त करने की आवश्यकता है।
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices Operations), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量与矩阵运算）、第 03 课（矩阵变换）
+**Time:** ~120 分钟
 
-## सीखने के लक्ष्य
+## 学习目标 (शिक्षा उद्देश्य)
 
-- पावर पुनरावृत्ति के माध्यम से एसवीडी को लागू करें और यू, सिग्मा और वी ^ टी के ज्यामितीय अर्थ की व्याख्या करें
-- छवि संपीड़न के लिए ट्रंक एसवीडी लागू करें और संपीड़न अनुपात बनाम पुनर्निर्माण त्रुटि मापें
-- अधिक निर्धारित न्यूनतम वर्गों प्रणाली को हल करने के लिए एसवीडी के माध्यम से मूर-पेनरोज के छद्म उलट गणना
-- एसवीडी को पीसीए, सिफारिश प्रणाली (लैटिनेंट फैक्टर) और एनएलपी में लैटिनेंट सेमैन्टिक विश्लेषण से जोड़ें
+- 通过代(शक्ति पुनरावृत्ति) 实现奇异值分解(Singular Value Decomposition,SVD),解释 $U$$\Sigma$和 $V^T$के अर्थ
+-  अनुप्रयोग कटौती SVD संपीड़न छवि, और संपीड़न अनुपात और पुनर्निर्माण त्रुटि के बीच संबंध माप
+- 通过 SVD 计算 मूर-पेनरोज 伪逆(पसदोइंवर्स),求解超定最小二乘系统
+- एसवीडी को मुख्य घटक विश्लेषण (प्रमुख घटक विश्लेषण, पीसीए) 、推系统 (संभावित कारक) और प्राकृतिक भाषा प्रसंस्करण (NLP) में संभावित भाषा अर्थ विश्लेषण से जोड़ें
 
-## समस्या
+## 问题(प्रश्न)
 
-आपके पास 1000x2000 मैट्रिक्स है. शायद यह उपयोगकर्ता-फिल्म रेटिंग है. शायद यह एक दस्तावेज़-अवधि आवृत्ति तालिका है. शायद यह एक छवि के पिक्सेल मान हैं. आपको इसे संपीड़ित करने, इसे निरुपित करने, इसमें छिपी संरचना खोजने, या इसके साथ न्यूनतम वर्ग प्रणाली को हल करने की आवश्यकता है। Eigendecomposition केवल वर्ग मैट्रिक्स पर काम करता है। फिर भी, यह मैट्रिक्स के लिए आवश्यक है रैखिक रूप से स्वतंत्र स्ववेक्टरों का एक पूरा सेट है।
+आपके पास 1000x2000 矩阵 है। यह उपयोगकर्ता  फिल्म रेटिंग 文档 词项频率表, या छवि के विज़न मूल्य हो सकता है। आपको संपीड़न, शोर निकालना, छिपे हुए संरचना को खोजने की आवश्यकता है, या इसका उपयोग न्यूनतम द्वितीयक प्रणाली को हल करने के लिए करें।
 
-SVD किसी भी मैट्रिक्स पर काम करता है। किसी भी आकार पर। कोई भी रैंक। कोई शर्तें नहीं। यह मैट्रिक्स को तीन कारकों में तोड़ता है जो अंतरिक्ष के लिए मैट्रिक्स के क्या करने की ज्यामिति को प्रकट करते हैं। यह सभी रैखिक बीजगणित में सबसे सामान्य और सबसे उपयोगी कारककरण है।
+SVD  किसी भी रैंक, किसी भी आकार, किसी भी क्रम में, कोई अतिरिक्त शर्तें नहीं हैं। यह रैंक को तीन तत्वों में विभाजित करेगा, यह बताता है कि रैंक अंतरिक्ष पर कैसे काम करता है। यह सबसे सामान्य है।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-### एसवीडी ज्यामितीय रूप से क्या करता है
+### SVD का几何作用(जो SVD ज्यामितीय रूप से करता है)
 
-प्रत्येक मैट्रिक्स, आकार के बावजूद, क्रमशः तीन ऑपरेशन करता हैः घूमना, पैमाने, घूमना। एसवीडी इस विघटन को स्पष्ट बनाता है।
+किसी भी रूप में, प्रत्येक रक्शांक तीन प्रकार के संचालन करते हैंः घूर्णन, संकुचन, घूर्णन।
 
-```
-A = U * Sigma * V^T
-
-      m x n     m x m    m x n    n x n
-     (any)    (rotate)  (scale)  (rotate)
+```math
+\underset{\substack{m \times n \\ \text{(any)}}}{A} = \underset{\substack{m \times m \\ \text{(rotate)}}}{U} \cdot \underset{\substack{m \times n \\ \text{(scale)}}}{\Sigma} \cdot \underset{\substack{n \times n \\ \text{(rotate)}}}{V^T}
 ```
 
-किसी भी मैट्रिक्स ए को देखते हुए, एसवीडी इसे निम्न में शामिल करता हैः
-- V^T इनपुट अंतरिक्ष में वेक्टरों को घूमता है (एन-आयामी)
-- प्रत्येक अक्ष के साथ सिग्मा स्केल (ट्रेच या कंप्रेसेस)
-- U आउटपुट स्पेस में परिणाम घुमाता है (एम-आयामी)
+给定任意矩阵 $A$,SVD इसे विभाजित करेगाः
+- $V^T$में输入空间($n$维) घुमाव
+- $\Sigma$沿各轴缩放 (拉伸或压缩)
+- $U$परिणाम बाहर के स्थान पर घूम जाएगा$m$维)
 
 ```mermaid
 graph LR
-    A["Input space (n-dim)\nData cloud\n(arbitrary orientation)"] -->|"V^T\n(rotate)"| B["Scaled space\nAligned with axes\nthen scaled by Sigma"]
-    B -->|"U\n(rotate)"| C["Output space (m-dim)\nRotated to output\norientation"]
+    A["输入空间（n 维）\n数据点云\n（任意朝向）"] -->|"V^T\n（旋转）"| B["缩放后的空间\n对齐坐标轴\n再由 Sigma 缩放"]
+    B -->|"U\n（旋转）"| C["输出空间（m 维）\n旋转至输出\n朝向"]
 ```
 
-इस तरह सोचिए. आप SVD को एक मैट्रिक्स देते हैं. यह आपको बताता हैः "यह मैट्रिक्स इनपुट के एक क्षेत्र को लेता है, पहले इसे V^T द्वारा घुमाता है, फिर इसे सिग्मा द्वारा एक दीर्घवृत्त में फैलाता है, फिर दीर्घवृत्त को U द्वारा घुमाता है। " एकतरफा मान दीर्घवृत्त की धुरी की लंबाई हैं।
+यह समझ में आता हैः SVD को एक रक्छा सौंप दें, यह आपको बताता हैः$V^T$旋转, पुनः उपयोग $\Sigma$拉伸成球,最后用 $U$旋球──奇异值就是球各轴的长度──
 
-### पूर्ण विघटन
+### 完整分解(पूरा विघटन)
 
-आकार m x n के साथ मैट्रिक्स A के लिएः
+对于形状为 $m \times n$ के रैंक $A$:
 
+```math
+\begin{aligned}
+& A = U \cdot \Sigma \cdot V^T \\[6pt]
+& \text{where:} \\
+& \quad U \text{ is } m \times m, \text{ orthogonal } (U^T U = I) \\
+& \quad \Sigma \text{ is } m \times n, \text{ diagonal (singular values on the diagonal)} \\
+& \quad V \text{ is } n \times n, \text{ orthogonal } (V^T V = I) \\[6pt]
+& \text{The singular values } \sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0 \\
+& \text{where } r = \mathop{\mathrm{rank}}(A)
+\end{aligned}
 ```
-A = U * Sigma * V^T
 
-where:
-  U     is m x m, orthogonal (U^T U = I)
-  Sigma is m x n, diagonal (singular values on the diagonal)
-  V     is n x n, orthogonal (V^T V = I)
+$U$列称为左奇异向量 (左奇异向量)$V$的列称为右奇异向量(Right Singular Vector),$\Sigma$के लिए अलग-अलग तत्वों को अजीब मान कहा जाता है।
 
-The singular values sigma_1 >= sigma_2 >= ... >= sigma_r > 0
-where r = rank(A)
-```
+### 左奇异向量、奇异值与右奇异向量(बाएं एकल वेक्टर, एकल मान, दाएं एकल वेक्टर)
 
-U के स्तंभों को बाएं एकल वेक्टर कहा जाता है। V के स्तंभों को दाएं एकल वेक्टर कहा जाता है। सिग्मा के विकर्ण प्रविष्टियों को एकल मान कहा जाता है। वे हमेशा गैर-नकारात्मक और पारंपरिक रूप से घटते क्रम में क्रमबद्ध होते हैं।
+एसवीडी के प्रत्येक घटक का स्पष्ट अर्थ होता है।
 
-### बाएं एकल वेक्टर, एकल मान, दाएं एकल वेक्टर
+**右奇异向量（$V$ 的列）：**构成输入空间$\mathbb{R}^n$) के मानक सही हैं। इन इनपुट दिशाओं को मैट्रिक्स के माध्यम से चित्रित करने के बाद, इनपुट अंतरिक्ष में सही हैं। इनपुट दिशाओं को परिभाषित क्षेत्र के प्राकृतिक समन्वय के रूप में देखा जा सकता है।
 
-एसवीडी के प्रत्येक घटक का एक विशिष्ट ज्यामितीय अर्थ होता है।
+**奇异值（$\Sigma$ 的对角线）：**它们是缩小因子──第一个奇异值告诉你,矩阵沿着第一个右奇异向量方向将向量拉伸多少──奇异值为零, इसका मतलब है कि矩阵将该方向完全压──
 
-**Right singular vectors (columns of V):**ये इनपुट स्पेस (R^n) के लिए एक ऑर्थोनोर्मल आधार बनाते हैं। ये इनपुट स्पेस में दिशाएं हैं जो मैट्रिक्स आउटपुट स्पेस में ऑर्थोगोनल दिशाओं का नक्शा बनाता है। उन्हें डोमेन के लिए प्राकृतिक निर्देशांक प्रणाली के रूप में सोचें।
-
-**Singular values (diagonal of Sigma):**ये स्केलिंग कारक हैं. i-th एकल मान आपको बताता है कि मैट्रिक्स i-th दाएं एकल वेक्टर के साथ वेक्टरों को कितना बढ़ाता है. शून्य का एकल मान का मतलब है कि मैट्रिक्स उस दिशा को पूरी तरह से कुचल देता है।
-
-**Left singular vectors (columns of U):**ये आउटपुट स्पेस (R^m) के लिए एक ऑर्थोनॉर्मल आधार बनाते हैं। i-th बाएं एकल वेक्टर आउटपुट स्पेस में वह दिशा है जहां i-th दाएं एकल वेक्टर लैंड (स्केलिंग के बाद) ।
+**左奇异向量（$U$ 的列）：**构成输出空间$\mathbb{R}^m$) के मानक सही हैं. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
 उनके बीच संबंधः
 
 ```
 A * v_i = sigma_i * u_i
 
-The matrix A takes the i-th right singular vector v_i,
-scales it by sigma_i, and maps it to the i-th left singular vector u_i.
+矩阵 A 将第 i 个右奇异向量 v_i
+按 sigma_i 缩放，并映射到第 i 个左奇异向量 u_i 的方向。
 ```
 
-यह आपको किसी भी मैट्रिक्स के कार्यों की एक निर्देशांक-द्वारा-निर्देशांक तस्वीर देता है।
+यह आपको किसी भी रक्शा के प्रभाव को समझने की अनुमति देता है।
 
-### बाहरी उत्पाद रूप
+### 外积形式(बाहरी उत्पाद रूप)
 
-एसवीडी को रैंक-1 मैट्रिक्स के योग के रूप में लिखा जा सकता हैः
+SVD को 1 के रैंक के रूप में लिखा जा सकता हैः
 
 ```
 A = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T + ... + sigma_r * u_r * v_r^T
 
-Each term sigma_i * u_i * v_i^T is a rank-1 matrix (an outer product).
-The full matrix is the sum of r such matrices, where r is the rank.
+每一项 sigma_i * u_i * v_i^T 都是秩为 1 的矩阵（外积）。
+完整矩阵是 r 个这样的矩阵之和，其中 r 为秩。
 ```
 
-यह फॉर्म निम्न-रैंक अनुमान का आधार है. प्रत्येक शब्द संरचना की एक परत जोड़ता है. पहला शब्द सबसे महत्वपूर्ण पैटर्न को कैप्चर करता है। दूसरा सबसे महत्वपूर्ण पैटर्न को कैप्चर करता है। और इसी तरह। इस योग को छोटा करने से आपको किसी भी दिए गए रैंक पर सबसे अच्छा संभव अनुमान मिलता है।
+इस प्रकार निम्न रैंक निकटता का आधार है। प्रत्येक एक-स्तर की संरचना में वृद्धि होती हैः पहला सबसे महत्वपूर्ण ढाँचा को पकड़ना, दूसरा सबसे महत्वपूर्ण ढाँचा को पकड़ना, इस प्रकार का सुझाव। इस और इस प्रकार का अंतरण, किसी भी निर्धारित रैंक के तहत सर्वोत्तम निकटता प्राप्त कर सकता है।
 
+```math
+\begin{aligned}
+\text{Rank-1 approx:} \quad & A_1 = \sigma_1 u_1 v_1^T \\
+& \text{(captures the dominant pattern)} \\[6pt]
+\text{Rank-2 approx:} \quad & A_2 = \sigma_1 u_1 v_1^T + \sigma_2 u_2 v_2^T \\
+& \text{(captures the two most important patterns)} \\[6pt]
+\text{Rank-}k\text{ approx:} \quad & A_k = \text{sum of top } k \text{ terms} \\
+& \text{(optimal by the Eckart-Young theorem)}
+\end{aligned}
 ```
-Rank-1 approx:    A_1 = sigma_1 * u_1 * v_1^T
-                  (captures the dominant pattern)
 
-Rank-2 approx:    A_2 = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T
-                  (captures the two most important patterns)
+###                                                                                                                                                                                                                                                               
 
-Rank-k approx:    A_k = sum of top k terms
-                  (optimal by the Eckart-Young theorem)
-```
-
-### अपने-अपने संरचना के संबंध
-
-SVD और eigendecomposition गहरे संबंध में हैं। A के सिंगलर मान और वेक्टर सीधे A^T A और A^T के स्वमान और स्वमान से आते हैं।
+एसवीडी के लक्षणों के साथ गहन संबंध हैं।$A$का अनूठा मूल्य और अनूठा आयाम, सीधे से$A^T A$和 $A A^T$के लक्षण मूल्य तथा लक्षण द्रव्यमान
 
 ```
 A^T A = V * Sigma^T * U^T * U * Sigma * V^T
       = V * Sigma^T * Sigma * V^T
       = V * D * V^T
 
-where D = Sigma^T * Sigma is a diagonal matrix with sigma_i^2 on the diagonal.
+其中 D = Sigma^T * Sigma 是对角矩阵，对角元素为 sigma_i^2。
 
-So:
-- The right singular vectors (V) are eigenvectors of A^T A
-- The singular values squared (sigma_i^2) are eigenvalues of A^T A
+因此：
+- 右奇异向量（V）是 A^T A 的特征向量
+- 奇异值的平方（sigma_i^2）是 A^T A 的特征值
 
-Similarly:
+类似地：
 A A^T = U * Sigma * V^T * V * Sigma^T * U^T
       = U * Sigma * Sigma^T * U^T
 
-So:
-- The left singular vectors (U) are eigenvectors of A A^T
-- The eigenvalues of A A^T are also sigma_i^2
+因此：
+- 左奇异向量（U）是 A A^T 的特征向量
+- A A^T 的特征值也是 sigma_i^2
 ```
 
-यह संबंध आपको तीन बातें बताता हैः
-1. सिंगलर मान हमेशा वास्तविक और गैर-नकारात्मक होते हैं (वे सकारात्मक अर्ध-परिभाषित मैट्रिक्स के स्व-मूल्यों के वर्गमूल होते हैं) ।
-2. आप एटी ए के अपने स्वयं के संयोजन के माध्यम से एसवीडी की गणना कर सकते हैं, लेकिन यह स्थिति संख्या को वर्ग करता है और संख्यात्मक सटीकता खो देता है। समर्पित एसवीडी एल्गोरिदम इससे बचते हैं।
-3. जब A वर्ग और सममित सकारात्मक अर्ध-परिभाषित है, तो SVD और eigendecomposition एक ही बात है।
+यह एक संपर्क विवरण तीन बिंदुओंः
+1. 奇异值始终为非负实数 () 它们是正矩阵特征值的平方根) 
+2. कर सकते हैं के माध्यम से $A^T A$SVD की विशेषताएं घटाने से SVD की गणना होती है, लेकिन इससे स्थिति संख्या वर्ग, हानि संख्यात्मक सटीकता  विशेष SVD  एल्गोरिदम इससे बचेंगे
+3. $A$अर्ध-सटीक फ्लेक्सिंग के लिए, एसवीडी और लक्षण विघटन एक ही बात है।
 
-### घटित एसवीडीः निम्न श्रेणी के अनुमान
+### 截断 SVD:低秩近似(ट्रांकित SVD: निम्न-रैंक अनुमान)
 
-इकार्ट-युंग-मिर्स्की प्रमेय बताता है कि ए के लिए सबसे अच्छा रैंक-के अनुमान (फ्रॉबेनियस और स्पेक्ट्रल दोनों मानकों में) केवल शीर्ष के एकल मानों और उनके संबंधित वेक्टरों को बनाए रखकर प्राप्त किया जाता हैः
+इकार्ट-युंग-मिरस्की 定理表明, केवल आरक्षित $k$अन्यतर मूल्य तथा प्रतिरोधात्मक मात्रा, प्राप्त करने योग्य $A$$\text{rank-}k$निकटतम (अन्यतर)
 
+```math
+\begin{aligned}
+& A_k = U_k \cdot \Sigma_k \cdot V_k^T \\[6pt]
+& \text{where:} \\
+& \quad U_k \text{ is } m \times k \quad \text{(first } k \text{ columns of } U\text{)} \\
+& \quad \Sigma_k \text{ is } k \times k \quad \text{(top-left } k \times k \text{ block of } \Sigma\text{)} \\
+& \quad V_k \text{ is } n \times k \quad \text{(first } k \text{ columns of } V\text{)} \\[6pt]
+& \text{Approximation error} = \sigma_{k+1} \quad \text{(in spectral norm)} \\
+& \text{Approximation error} = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2} \quad \text{(in Frobenius norm)}
+\end{aligned}
 ```
-A_k = U_k * Sigma_k * V_k^T
 
-where:
-  U_k     is m x k  (first k columns of U)
-  Sigma_k is k x k  (top-left k x k block of Sigma)
-  V_k     is n x k  (first k columns of V)
+यह सिर्फ गलत नज़दीकी नहीं है, बल्कि यह साबित हो सकता है कि यह सबसे अच्छा है।$k$लगभग जैसे--- कोई अन्य नहीं $\text{rank-}k$矩阵 इससे अधिक निकट $A$
 
-Approximation error = sigma_{k+1}  (in spectral norm)
-                    = sqrt(sigma_{k+1}^2 + ... + sigma_r^2)  (in Frobenius norm)
-```
-
-यह सिर्फ "अच्छा" अनुमान नहीं है. यह रैंक k का सबसे अच्छा अनुमान है। कोई अन्य रैंक-k मैट्रिक्स A के करीब नहीं है।
-
-| Component | Relative magnitude | Kept in rank-3 approx? |
+| 分量 | 相对大小 | 秩 3 近似中保留？ |
 |-----------|-------------------|------------------------|
-| sigma_1 | Largest | Yes |
-| sigma_2 | Large | Yes |
-| sigma_3 | Medium-large | Yes |
-| sigma_4 | Medium | No (error) |
-| sigma_5 | Medium-small | No (error) |
-| sigma_6 | Small | No (error) |
-| sigma_7 | Very small | No (error) |
-| sigma_8 | Tiny | No (error) |
+| $\sigma_1$ | 最大 | 是 |
+| $\sigma_2$ | 大 | 是 |
+| $\sigma_3$ | 中等偏大 | 是 |
+| $\sigma_4$ | 中等 | 否（误差） |
+| $\sigma_5$ | 中等偏小 | 否（误差） |
+| $\sigma_6$ | 小 | 否（误差） |
+| $\sigma_7$ | 很小 | 否（误差） |
+| $\sigma_8$ | 极小 | 否（误差） |
 
-शीर्ष 3 रखेंः A_3 तीन सबसे बड़े एकल मानों को कैप्चर करता है। त्रुटि = शेष मान (सिग्मा_4 से सिग्मा_8) ।
+रखियेगा पहले 3 个:$A_3$捕捉三个最大的奇异值──误差 = 剩余值($\sigma_4$तक $\sigma_8$)。
 
-यदि एकल मान तेजी से गिरावट करते हैं, तो एक छोटा k मैट्रिक्स का अधिकांश हिस्सा पकड़ लेता है। यदि वे धीरे-धीरे गिरावट करते हैं, तो मैट्रिक्स में कोई निम्न-श्रेणी संरचना नहीं है।
+यदि विस्मयकारी घटती है, तो कम होती है।$k$यदि घटता है तो घटता है तो घटता है।
 
-### एसवीडी के साथ छवि संपीड़न
+### SVD का उपयोग करें 压缩图像(SVD के साथ छवि संपीड़न)
 
-ग्रे स्केल की छवि पिक्सेल तीव्रता की एक मैट्रिक्स है। 800x600 की छवि में 480,000 मान हैं। SVD आपको इसे बहुत कम के साथ अनुमानित करने की अनुमति देता है।
+灰度图像是像素强度矩阵──一张 800x600 图像包含480,000 数值──SVD 让你使用更少的数值接近它──
 
 ```
-Original image: 800 x 600 = 480,000 values
+原始图像：800 x 600 = 480,000 个数值
 
-SVD with rank k:
-  U_k:      800 x k values
-  Sigma_k:  k values
-  V_k:      600 x k values
-  Total:    k * (800 + 600 + 1) = k * 1401 values
+秩为 k 的 SVD：
+  U_k:      800 x k 个数值
+  Sigma_k:  k 个数值
+  V_k:      600 x k 个数值
+  总计：    k * (800 + 600 + 1) = k * 1401 个数值
 
-  k=10:   14,010 values   (2.9% of original)
-  k=50:   70,050 values  (14.6% of original)
-  k=100: 140,100 values  (29.2% of original)
+  k=10:   14,010 个数值（原始的 2.9%）
+  k=50:   70,050 个数值（原始的 14.6%）
+  k=100: 140,100 个数值（原始的 29.2%）
 
-  The compression ratio improves as k gets smaller,
-  but visual quality degrades.
+  k 越小，压缩效果越好，
+  但视觉质量会下降。
 ```
 
-मुख्य अंतर्दृष्टिः प्राकृतिक छवियों में तेजी से घटते एकल मान होते हैं। पहले कुछ एकल मान व्यापक संरचना (आकार, ग्रेडिएंट) को कैप्चर करते हैं। बाद में बारीक विवरण और शोर को कैप्चर करते हैं। रैंक 50 पर ट्रंकिंग अक्सर एक छवि का उत्पादन करती है जो 85% कम भंडारण का उपयोग करते हुए मूल के समान दिखती है।
+关键在于: प्राकृतिक छवियों के विचित्र मूल्य आमतौर पर तेजी से घटते हैं। पहले कुछ विचित्र मूल्य पूरे संरचना को पकड़ते हैं, आकार 渐变), बाद के विवरण और शोर को पकड़ते हैं।
 
 ### सिफारिश प्रणाली के लिए एसवीडी
 
-नेटफ्लिक्स पुरस्कार ने इसे प्रसिद्ध किया. आपके पास एक उपयोगकर्ता-फिल्म रेटिंग मैट्रिक्स है जहां अधिकांश प्रविष्टियां गायब हैं।
+नेटफ्लिक्स पुरस्कार 让这种方法广为人知──你有一个用户电影评分矩阵,其中大部分条目缺失──
 
 ```
-             Movie1  Movie2  Movie3  Movie4  Movie5
-  User1      [  5      ?       3       ?       1  ]
-  User2      [  ?      4       ?       2       ?  ]
-  User3      [  3      ?       5       ?       ?  ]
-  User4      [  ?      ?       ?       4       3  ]
+             电影1   电影2   电影3   电影4   电影5
+  用户1      [  5      ?       3       ?       1  ]
+  用户2      [  ?      4       ?       2       ?  ]
+  用户3      [  3      ?       5       ?       ?  ]
+  用户4      [  ?      ?       ?       4       3  ]
 
-  ? = unknown rating
+  ? = 未知评分
 ```
 
-विचारः इस रेटिंग मैट्रिक्स में निम्न रैंक है। उपयोगकर्ताओं के पास पूरी तरह से स्वतंत्र स्वाद नहीं है। कुछ लटके कारक (क्रिया बनाम नाटक, पुराना बनाम नया, मस्तिष्क बनाम विसेंरल) हैं जो अधिकांश वरीयताओं की व्याख्या करते हैं।
+विचारः मूल्यांकन रैंक निम्न रैंक वाली संरचना है। उपयोगकर्ता का स्वाद पूरी तरह से स्वतंत्र नहीं है।
 
-(भरी) रेटिंग मैट्रिक्स पर एसवीडी इसे निम्न में विघटित करता हैः
-- यूः लटेंट फैक्टर स्पेस में उपयोगकर्ता प्रोफाइल
-- सिग्माः प्रत्येक लटेंट कारक का महत्व
-- V^T: लटेंट फैक्टर स्पेस में फिल्म प्रोफाइल
+भरने के बाद मूल्यांकन मैट्रिक्स के लिए एसवीडी, इसे निम्न में विभाजित किया जाएगाः
+- $U$: संभावित कारक अंतरिक्ष में उपयोगकर्ता छवि
+- $\Sigma$: प्रत्येक संभावित कारक की महत्व
+- $V^T$: संभावित कारक अंतरिक्ष में चलचित्र छवि
 
-एक उपयोगकर्ता की एक फिल्म के लिए अनुमानित रेटिंग उनकी उपयोगकर्ता प्रोफ़ाइल के डॉट उत्पाद है फिल्म के प्रोफ़ाइल के साथ (सिंगुलर मानों द्वारा वजन किया गया) । निम्न-रैंक अनुमानित प्रविष्टियों को भरता है।
+उपयोगकर्ता द्वारा फिल्मों के लिए पूर्वानुमान रेटिंग, है उपयोगकर्ता छवि और फिल्म छवि के अंक
 
-अभ्यास में, आप साइमन फैंक के क्रमिक एसवीडी या एएलएस जैसे वेरिएंट का उपयोग करते हैं जो सीधे गायब डेटा को संभालते हैं। लेकिन मूल विचार एक ही हैः एसवीडी के माध्यम से लोटेंट कारक विघटन।
+实践中会使用Simon Funk का वृद्धि SVD或交替最小二乘 (अल्पतम वर्गों,ALS)等能直接处理缺失数据的变体──但核心思想相同:通过SVD 分解潜在因子──
 
-### एनएलपी में एसवीडीः लातेंट सेमेटिक विश्लेषण
+### एनएलपी 中的 एसवीडी:潜在语义分析(एनएलपी में एसवीडी: लातेंट सेमेन्टिक विश्लेषण)
 
-लटेंट सेमेन्टिक एनालिसिस (एलएसए), जिसे लटेंट सेमेन्टिक इंडेक्सिंग (एलएसआई) भी कहा जाता है, एक शब्द-दस्तावेज मैट्रिक्स पर एसवीडी लागू करता है।
+潜在语义分析(Latent Semantic Analysis,LSA), भी तथाकथित潜在语义索引(Latent Semantic Indexing,LSI),将 SVD 应用于词项文档矩阵。
 
 ```
-             Doc1   Doc2   Doc3   Doc4
+             文档1  文档2  文档3  文档4
   "cat"      [  3      0      1      0  ]
   "dog"      [  2      0      0      1  ]
   "fish"     [  0      4      1      0  ]
   "pet"      [  1      1      1      1  ]
   "ocean"    [  0      3      0      0  ]
 
-After SVD with rank k=2:
+进行秩 k=2 的 SVD 后：
 
-  Each document becomes a point in 2D "concept space."
-  Each term becomes a point in the same 2D space.
-  Documents about similar topics cluster together.
-  Terms with similar meanings cluster together.
+  每篇文档成为二维“概念空间”中的一个点。
+  每个词项成为同一二维空间中的一个点。
+  主题相似的文档聚在一起。
+  含义相似的词项聚在一起。
 
-  "cat" and "dog" end up near each other (land pets).
-  "fish" and "ocean" end up near each other (water concepts).
-  Doc1 and Doc3 cluster if they share similar topics.
+  "cat" 与 "dog" 最终相邻（陆生宠物）。
+  "fish" 与 "ocean" 最终相邻（水相关概念）。
+  文档1 和文档3 若主题相似，就会聚在一起。
 ```
 
-एलएसए कच्चे पाठ से अर्थिक समानता को कैप्चर करने के लिए पहली सफल विधियों में से एक था। यह काम करता है क्योंकि समानार्थी शब्द समान दस्तावेजों में दिखाई देते हैं, इसलिए एसवीडी उन्हें एक ही लटेंट आयामों में समूहबद्ध करता है। आधुनिक शब्द एम्बेडिंग (वर्ड 2 वीईसी, ग्लोवी) को इस विचार के वंशज के रूप में देखा जा सकता है।
+LSA मूल पाठ से भाषाई समानता को पकड़ने के सबसे सफल तरीकों में से एक है। यह इसलिए प्रभावी है, क्योंकि निकट शब्द अक्सर समान दस्तावेजों में दिखाई देते हैं, इसलिए एसवीडी उन्हें एक ही संभावित आयाम में वर्गीकृत करता है।
 
-### शोर घटाने के लिए एसवीडी
+### शोर को कम करने के लिए एसवीडी
 
-शोर डेटा में सिग्नल शीर्ष एकल मानों में केंद्रित है और शोर सभी एकल मानों में फैलता है। ट्रंकटिंग शोर तल को हटा देता है।
+ शोर डेटा के सिग्नल का ध्यान सबसे बड़ी कुछ विरक्ति मूल्यों में है, शोर सभी विरक्ति मूल्यों में है।
 
-**Clean signal singular values:**
+**纯净信号的奇异值：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Near zero | Negligible |
-| sigma_5 | Near zero | Negligible |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 接近零 | 可忽略 |
+| $\sigma_5$ | 接近零 | 可忽略 |
 
-**Noisy signal singular values (noise adds to all):**
+**含噪信号的奇异值（噪声影响所有分量）：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Small | Noise |
-| sigma_5 | Small | Noise |
-| sigma_6 | Small | Noise |
-| sigma_7 | Small | Noise |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 小 | 噪声 |
+| $\sigma_5$ | 小 | 噪声 |
+| $\sigma_6$ | 小 | 噪声 |
+| $\sigma_7$ | 小 | 噪声 |
 
 ```mermaid
 graph TD
-    A["All singular values"] --> B{"Clear gap?"}
-    B -->|"Above gap"| C["Signal: keep these (top k)"]
-    B -->|"Below gap"| D["Noise: discard these"]
-    C --> E["Reconstruct with A_k to get denoised version"]
+    A["所有奇异值"] --> B{"是否存在明显间隙？"}
+    B -->|"间隙上方"| C["信号：保留这些（前 k 个）"]
+    B -->|"间隙下方"| D["噪声：丢弃这些"]
+    C --> E["用 A_k 重建，得到去噪版本"]
 ```
 
-इसका उपयोग सिग्नल प्रसंस्करण, वैज्ञानिक माप और डेटा सफाई में किया जाता है। जब भी आप एक मैट्रिक्स को जोड़ती शोर से क्षतिग्रस्त करते हैं, तो ट्रंकड एसवीडी शोर से सिग्नल को अलग करने का एक सिद्धांत तरीका है।
+यह विधि संकेत प्रसंस्करण, वैज्ञानिक माप और डेटा सफाई के लिए उपयोग की जाती है। जब तक कि रैंक को अतिरिक्त शोर में बाधा होती है, तब तक SVD का काटना एक सैद्धांतिक आधार पर संकेत और शोर से अलग करने की विधि है।
 
-### एसवीडी के माध्यम से झूठी उलटा
+### 通过 SVD 计算伪逆(SVD के माध्यम से छद्म उलट)
 
-मूर-पेनरोज के छद्म-विपरित ए+ ने गैर-चौरस और एकल मैट्रिक्स के लिए मैट्रिक्स विपरित को सामान्य बनाया। एसवीडी इसे कम्प्यूटिंग को तुच्छ बनाता है।
+मूर-पेनरोज 伪逆 $A^+$√矩阵求逆推广到非方阵和奇异矩阵――SVD 让计算变得简单――
 
 ```
-If A = U * Sigma * V^T, then:
+如果 A = U * Sigma * V^T，则：
 
 A+ = V * Sigma+ * U^T
 
-where Sigma+ is formed by:
-  1. Transpose Sigma (swap rows and columns)
-  2. Replace each non-zero diagonal entry sigma_i with 1/sigma_i
-  3. Leave zeros as zeros
+其中 Sigma+ 通过以下步骤构造：
+  1. 转置 Sigma（交换行列）
+  2. 将每个非零对角元素 sigma_i 替换为 1/sigma_i
+  3. 零保持为零
 
-For A (m x n):      A+ is (n x m)
-For Sigma (m x n):  Sigma+ is (n x m)
+对于 A (m x n)：     A+ 为 (n x m)
+对于 Sigma (m x n)： Sigma+ 为 (n x m)
 ```
 
-यदि Ax = b का कोई सटीक समाधान नहीं है (अधिक निर्धारित प्रणाली), तो x = A + b सबसे कम वर्ग समाधान है (बराबरी से कम से कम है) ।
+伪逆可求解最小二乘 (कम से कम वर्ग) प्रश्न── यदि $Ax = b$没有精确解(超定系统), तो फिर $x = A^+ b$यही न्यूनतम है$\lVert Ax - b \rVert$)。
 
 ```
-Overdetermined system (more equations than unknowns):
+超定系统（方程数多于未知数）：
 
   [1  1]         [3]
-  [2  1] x   =   [5]       No exact solution exists.
+  [2  1] x   =   [5]       不存在精确解。
   [3  1]         [6]
 
   x_ls = A+ b = V * Sigma+ * U^T * b
 
-  This gives the x that minimizes the sum of squared residuals.
-  Same result as the normal equations (A^T A)^(-1) A^T b,
-  but numerically more stable.
+  得到使残差平方和最小的 x。
+  结果与正规方程 (A^T A)^(-1) A^T b 相同，
+  但数值上更稳定。
 ```
 
-### संख्यात्मक स्थिरता के लाभ
+### संख्यात्मक स्थिरता लाभ)
 
-ए^टी ए के स्वयं के संश्लेषण की गणना करना एकल मानों को वर्ग करता है (ए^टी ए के स्वयं के मान सिग्मा_आई^2 हैं) । यह स्थिति संख्या को वर्ग करता है, जिससे संख्यात्मक त्रुटियां बढ़ जाती हैं।
-
-```
-Example:
-  A has singular values [1000, 1, 0.001]
-  Condition number of A: 1000 / 0.001 = 10^6
-
-  A^T A has eigenvalues [10^6, 1, 10^{-6}]
-  Condition number of A^T A: 10^6 / 10^{-6} = 10^{12}
-
-  Computing SVD directly: works with condition number 10^6
-  Computing via A^T A:     works with condition number 10^{12}
-                           (6 extra digits of precision lost)
-```
-
-आधुनिक एसवीडी एल्गोरिदम (गोलब-काहन द्वि-जागरण) सीधे ए पर काम करते हैं, कभी भी ए^टी ए का गठन नहीं करते हैं। यही कारण है कि आपको हमेशा पसंद करना चाहिए `np.linalg.svd(A)`खत्म हो गया`np.linalg.eig(A.T @ A)`. .
-
-### पीसीए से कनेक्शन
-
-यह एक समानता नहीं है, यह सचमुच एक ही गणना है।
+计算 $A^T A$के लक्षण को विभाजित करेंगे$A^T A$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\sigma_i^2$)― यह स्थिति संख्या (Condition Number) वर्ग, बढ़ाए जाने वाले संख्या मूल्य त्रुटि को पैदा करेगा―
 
 ```
-Given data matrix X (n_samples x n_features), centered (mean subtracted):
+示例：
+  A 的奇异值为 [1000, 1, 0.001]
+  A 的条件数：1000 / 0.001 = 10^6
 
-Covariance matrix: C = (1/(n-1)) * X^T X
+  A^T A 的特征值为 [10^6, 1, 10^{-6}]
+  A^T A 的条件数：10^6 / 10^{-6} = 10^{12}
 
-PCA finds eigenvectors of C. But:
+  直接计算 SVD：面对的条件数为 10^6
+  通过 A^T A 计算：面对的条件数为 10^{12}
+                    （额外损失 6 位精度）
+```
 
-  X = U * Sigma * V^T    (SVD of X)
+现代 SVD 算法(गोलब-काहन 双对角化) सीधे处理 $A$, से बना नहीं है$A^T A$ इसलिए  हमेशा  प्राथमिकता `np.linalg.svd(A)`, बजाय `np.linalg.eig(A.T @ A)`
+
+### PCA के संपर्क में आना
+
+पीसीए यानी केंद्रीकृत डेटा के लिए एसवीडी करना है। यह एक प्रकार की नहीं है, बल्कि पूरी तरह से एक ही गणना है।
+
+```
+给定已中心化（减去均值）的数据矩阵 X (n_samples x n_features)：
+
+协方差矩阵：C = (1/(n-1)) * X^T X
+
+PCA 寻找 C 的特征向量。但：
+
+  X = U * Sigma * V^T    （X 的 SVD）
 
   X^T X = V * Sigma^2 * V^T
 
   C = (1/(n-1)) * V * Sigma^2 * V^T
 
-So the principal components are exactly the right singular vectors V.
-The explained variance for each component is sigma_i^2 / (n-1).
+因此主成分恰好就是右奇异向量 V。
+每个主成分的解释方差为 sigma_i^2 / (n-1)。
 
-In sklearn, PCA is implemented using SVD, not eigendecomposition.
-It is faster and more numerically stable.
+sklearn 使用 SVD 实现 PCA，而不是特征分解。
+这样更快，数值上也更稳定。
 ```
 
-इसका मतलब है कि सब कुछ आप सीखा आयामता कमी के बारे में पाठ 10 में है SVD के नीचे हुड. पीसीए मशीन सीखने में SVD का सबसे आम आवेदन है.
+इसका अर्थ है कि 10वीं कक्षा में सीखे जाने वाले निम्न स्तर के ज्ञान का आधार एसवीडी हैं। पीसीए मशीन लर्निंग में एसवीडी का सबसे आम अनुप्रयोग है।
 
 ```figure
 svd-rank-reconstruction
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: बिजली पुनरावृत्ति का उपयोग करके खरोंच से SVD
+### 第 1 步:用代从零实现 SVD(चरण 1: बिजली पुनरावृत्ति का उपयोग कर खरोंच से SVD)
 
-विचारः सबसे बड़ा एकल मान और उसके वेक्टर खोजने के लिए, ए^टी ए (या ए ए^टी) पर पावर पुनरावृत्ति का उपयोग करें। फिर मैट्रिक्स को डिफ्लट करें और अगले एकल मान के लिए दोहराएं।
+सोच रहा हूँ:$A^T A$(या $A A^T$) ऊपर 代求最大奇异值及其向量── उसके बाद矩阵中消灭该分量,再重复求下一个奇异值──
 
 ```python
 import numpy as np
@@ -419,7 +416,7 @@ def svd_from_scratch(A, k=None):
     return U, S, V
 ```
 
-### चरण 2: NumPy के साथ परीक्षण और तुलना करें
+### 第 2 步:测试并与 NumPy比较(चरण 2: NumPy के साथ परीक्षण और तुलना)
 
 ```python
 np.random.seed(42)
@@ -435,7 +432,7 @@ A_reconstructed = U_ours @ np.diag(S_ours) @ V_ours.T
 print(f"Reconstruction error: {np.linalg.norm(A - A_reconstructed):.8f}")
 ```
 
-### चरण 3: छवि संपीड़न डेमो
+### 第 3 步:图像压缩演示(चरण 3: छवि संपीड़न डेमो)
 
 ```python
 def compress_image_svd(image_matrix, k):
@@ -456,7 +453,7 @@ for k in [1, 5, 10, 20, 50]:
     print(f"k={k:>3d}  error={error:.4f}  storage={ratio:.1%}")
 ```
 
-### चरण 4: शोर में कमी
+### 第 4 步:去噪音(चरण 4: शोर में कमी)
 
 ```python
 np.random.seed(42)
@@ -473,7 +470,7 @@ print(f"Denoised error: {np.linalg.norm(denoised - clean):.4f}")
 print(f"Improvement:    {(1 - np.linalg.norm(denoised - clean) / np.linalg.norm(noisy - clean)):.1%}")
 ```
 
-### चरण 5: झूठी उलटा
+### 第 5 步:伪逆(चरण 5: झूठी उल्टा)
 
 ```python
 A = np.array([[1, 1], [2, 1], [3, 1]], dtype=float)
@@ -492,59 +489,71 @@ print(f"np.linalg.lstsq solution:   {x_lstsq}")
 print(f"np.linalg.pinv solution:    {x_pinv}")
 ```
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-पूर्ण कामकाजी डेमो में हैं `code/svd.py`. इसे चलाकर SVD को छवि संपीड़न, सिफारिश प्रणाली, लटेंट सेमेटिक विश्लेषण और शोर में कमी के लिए लागू करने के लिए देखें।
+完整可运行 प्रदर्शन स्थित है `code/svd.py`◊ इसे चलाएं, देखें कि SVD  कैसे छवि संपीड़न  सुझाव प्रणाली  संभावित अर्थ विश्लेषण और शोर का उपयोग करता है
 
 ```bash
 python svd.py
 ```
 
- में जुलिया संस्करण`code/svd.jl`जूलिया के मूल का उपयोग करके एक ही अवधारणाओं का प्रदर्शन करता है `svd()`कार्य और `LinearAlgebra`पैकेज।
+`code/svd.jl`中的 जुलिया 版本使用 जुलिया 原生 `svd()`函数和 `LinearAlgebra`包演示相同概念──
 
 ```bash
 julia svd.jl
 ```
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-इस पाठ से उत्पन्न होता हैः
-- `outputs/skill-svd.md`- वास्तविक परियोजनाओं में एसवीडी को कब और कैसे लागू किया जाए, यह जानने की क्षमता
+本课交付:
+- `outputs/skill-svd.md`-  मदद करने के लिए निर्णय करने के लिए वास्तविक परियोजनाओं में कब और कैसे लागू करने के लिए एसवीडी के कौशल
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. पावर इटरेशन का उपयोग किए बिना स्क्रैच से पूर्ण एसवीडी को लागू करें। इसके बजाय, वी और एकल मान प्राप्त करने के लिए एटी ए की स्वयं संरचना की गणना करें, फिर U = A V सिग्मा^{-1} की गणना करें। अपने पावर इटरेशन संस्करण और नंबरपी के साथ संख्यात्मक सटीकता की तुलना करें।
+1. 代, 零 से पूर्ण SVD को पूरा करने हेतु $A^T A$करने के लिए विशेषताएं को तोड़ने, प्राप्त $V$विस्मयकारी मूल्य के साथ, पुनः गणना$U = A V \Sigma^{-1}$与代版本及 NumPy तुलना संख्यात्मक मूल्य सटीकता
 
-2. एक वास्तविक ग्रेस्केल छवि लोड करें (या इसे ग्रेस्केल में परिवर्तित करें) इसे रैंक 1, 5, 10, 25, 50, 100 पर संपीड़ित करें। प्रत्येक रैंक के लिए संपीड़न अनुपात और सापेक्ष त्रुटि की गणना करें। उस रैंक को खोजें जहां छवि दृश्य रूप से स्वीकार्य हो जाती है।
+2. वास्तविक ग्रेड छवि को लोड करें (या इसे ग्रेड में परिवर्तित करें) 👇 अलग से क्रमशः 1、5、10、25、50、100  संपीड़न करें। प्रत्येक क्रम में गणना की गई संपीड़न अनुपात के लिए सापेक्ष त्रुटि के लिए, दृश्य पर छवि को स्वीकार्य गुणवत्ता तक पहुंचने के लिए क्रम में खोजें।
 
-3. एक छोटी सी सिफारिश प्रणाली बनाएं। कुछ ज्ञात प्रविष्टियों के साथ 10 × 8 उपयोगकर्ता-फिल्म रेटिंग मैट्रिक्स बनाएं। पंक्ति के माध्यम से यादृच्छिक प्रविष्टियों को भरें। एसवीडी की गणना करें और रैंक-3 अनुमान को पुनर्निर्माण करें। यादृच्छिक रेटिंग का पूर्वानुमान करने के लिए पुनर्निर्माण मैट्रिक्स का उपयोग करें। जांचें कि भविष्यवाणियां उचित हैं।
+3. 建构一个微型推系统――创建一个部分条目已知10x8用户电影评分矩阵,使用行平均值填补缺失条目――计算 SVD,重建排 3 近似――使用重建矩阵预测缺失评分,并验证预测是否合理――
 
-4. 3 सिंथेटिक विषयों के साथ 100x50 दस्तावेज़-अवधि मैट्रिक्स बनाएं। प्रत्येक विषय में 5 संबद्ध शब्द हैं। शोर जोड़ें। एसवीडी लागू करें और सत्यापित करें कि शीर्ष 3 एकल मान बाकी से बहुत बड़े हैं। 3 डी लटेंट स्थान में दस्तावेज़ों का प्रोजेक्ट करें और जांचें कि एक ही विषय क्लस्टर से दस्तावेज एक साथ हैं।
+4. 创建有3个合成主题的100x50 文档词项矩阵,每个主题有5个相关词项――加入噪音后应用 SVD,验证前3个奇异值远大于其余值――将文档投影到三维潜在空间,检查同一主题的文档是否聚在一起――
 
-5. एक स्वच्छ निम्न-रैंक मैट्रिक्स (रैंक 3, आकार 50x40) उत्पन्न करें और विभिन्न स्तरों (सिग्मा = 0.1, 0.5, 1.0, 2.0) पर गौशियन शोर जोड़ें। प्रत्येक शोर स्तर के लिए, 1 से 40 तक के माध्यम से परिमार्जन करके और स्वच्छ मैट्रिक्स के खिलाफ पुनर्निर्माण त्रुटि को मापकर इष्टतम ट्रंकशन रैंक खोजें।
+5. 生成一个纯净低排矩阵 (), 排 3,大小 50x40 (), 加入不同强度的高斯噪音 (),$\sigma$= 0.1, 0.5, 1.0, 2.0) ⋅ प्रति शोर स्तर,$k$1 से 40 तक, शुद्ध रैंक के सापेक्ष पुनःनिर्माण त्रुटि को मापें, सर्वोत्तम कटौती क्रम को ढूंढें।$k$ शोर के स्तर में परिवर्तन के साथ-साथ 
 
-## प्रमुख शर्तें
+### 提示(सूझाव)
 
-| Term | What people say | What it actually means |
+**练习 1。**计算 $A^T A$, उपयोग `np.linalg.eigh`                                                                                                                                                                                                                                                              $U \Sigma V^T$यदि पुनर्निर्माण कर सकूँ$A$,并与 `svd_from_scratch`和 `np.linalg.svd`तुलनात्मक त्रुटि
+
+**练习 2。**प्रत्येक क्रम में नियोजित`truncated_svd`, उपयोग `reconstruct`重建图像,并用 `compression_ratio(m, n, k)`計算存儲大小── क्रमशः बढ़ते ही सापेक्ष त्रुटि घटनी पड़ती है, प्रथम स्पष्ट रूप से नहीं होता है।
+
+**练习 3。**标记缺失单元格,行平均值 भरा, फिर उपयोग `truncated_svd`和 `reconstruct`重建秩 3 近似── अगला मूल्यांकन परिणाम:统计超出评分范围的预测数,并印出已知单元格中最大变量──秩 3 近似不保证这两种性质,因此如果需要有效评分,应将预测值剪切到合法范围内──
+
+**练习 4。**प्रत्येक विषय के लिए एक समूह 5 शब्द का विभाजन करें, और उस विषय के दस्तावेजों में उच्च गणना प्रदान करें, फिर छोटे शोरों को जोड़ेंः पहले 3 को चौथे से अधिक होना चाहिए।
+
+**练习 5。**शुद्ध रक्छ को 50x3 रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ रक्छ र$\sigma$加入噪声──对每个 $k$,将秩 $k$शुद्ध रेंज के साथ तुलनात्मक रूप से कम शोर के साथ बेहतर$k$应接近3,高噪音时则应更小──
+
+## 关键术语(की शर्तें)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| SVD | "Factor any matrix" | Decompose A into U Sigma V^T where U and V are orthogonal and Sigma is diagonal with non-negative entries. Works for any matrix of any shape. |
-| Singular value | "How important this component is" | The i-th diagonal entry of Sigma. Measures how much the matrix stretches along the i-th principal direction. Always non-negative, sorted in decreasing order. |
-| Left singular vector | "Output direction" | A column of U. The direction in output space that the i-th right singular vector maps to (after scaling by sigma_i). |
-| Right singular vector | "Input direction" | A column of V. The direction in input space that the matrix maps to the i-th left singular vector (after scaling by sigma_i). |
-| Truncated SVD | "Low-rank approximation" | Keep only the top k singular values and their vectors. Produces the provably best rank-k approximation to the original matrix (Eckart-Young theorem). |
-| Rank | "True dimensionality" | The number of non-zero singular values. Tells you how many independent directions the matrix actually uses. |
-| Pseudoinverse | "Generalized inverse" | V Sigma+ U^T. Inverts non-zero singular values, leaves zeros as zeros. Solves least-squares problems for non-square or singular matrices. |
-| Condition number | "How sensitive to errors" | sigma_max / sigma_min. A large condition number means small input changes cause large output changes. SVD reveals this directly. |
-| Latent factor | "Hidden variable" | A dimension in the low-rank space discovered by SVD. In recommendations, a latent factor might correspond to genre preference. In NLP, it might correspond to a topic. |
-| Frobenius norm | "Total matrix size" | Square root of the sum of squared entries. Equals the square root of the sum of squared singular values. Used to measure approximation error. |
-| Eckart-Young theorem | "SVD gives the best compression" | For any target rank k, the truncated SVD minimizes the approximation error over all possible rank-k matrices. |
-| Power iteration | "Find the biggest eigenvector" | Repeatedly multiply a random vector by the matrix and normalize. Converges to the eigenvector with the largest eigenvalue. The building block of many SVD algorithms. |
+| 奇异值分解（SVD） | “分解任意矩阵” | 将 $A$ 分解为 $U \Sigma V^T$，其中 $U$、$V$ 正交，$\Sigma$ 为非负对角矩阵。适用于任意形状的矩阵。 |
+| 奇异值（Singular Value） | “这个分量有多重要” | $\Sigma$ 的第 $i$ 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
+| 左奇异向量（Left Singular Vector） | “输出方向” | $U$ 的一列，即第 $i$ 个右奇异向量按 $\sigma_i$ 缩放后映射到的输出方向。 |
+| 右奇异向量（Right Singular Vector） | “输入方向” | $V$ 的一列，即矩阵按 $\sigma_i$ 缩放后映射到第 $i$ 个左奇异向量的输入方向。 |
+| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 $k$ 个奇异值及向量，产生可以证明的原矩阵最佳 $\text{rank-}k$ 近似（Eckart-Young 定理）。 |
+| 秩（Rank） | “真实维度” | 非零奇异值的数量，表示矩阵实际使用多少个独立方向。 |
+| 伪逆（Pseudoinverse） | “广义逆” | $V \Sigma^+ U^T$。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
+| 条件数（Condition Number） | “对误差有多敏感” | $\sigma_{\max} / \sigma_{\min}$。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
+| 潜在因子（Latent Factor） | “隐藏变量” | SVD 发现的低秩空间中的一个维度。在推荐中可能对应类型偏好，在 NLP 中可能对应主题。 |
+| 弗罗贝尼乌斯范数（Frobenius Norm） | “矩阵整体大小” | 所有元素平方和的平方根，也等于奇异值平方和的平方根，用于衡量近似误差。 |
+| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 $k$，截断 SVD 在所有可能的 $\text{rank-}k$ 矩阵中使近似误差最小。 |
+| 幂迭代（Power Iteration） | “寻找最大特征向量” | 反复将随机向量乘以矩阵并归一化，收敛到最大特征值对应的特征向量，是许多 SVD 算法的基础。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Gilbert Strang: Linear Algebra and Its Applications, Chapter 7](https://math.mit.edu/~gs/linearalgebra/)- एसवीडी के लिए आवेदनों के साथ गहन उपचार
-- [3Blue1Brown: But what is the SVD?](https://www.youtube.com/watch?v=vSczTbgc8Rc)- एसवीडी के लिए ज्यामितीय अंतर्ज्ञान
-- [We Recommend a Singular Value Decomposition](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- अमेरिकन मैथमेटिकल सोसाइटी से उपलब्ध अवलोकन
-- [Netflix Prize and Matrix Factorization](https://sifter.org/~simon/journal/20061211.html)- सिफारिशों के लिए एसवीडी पर साइमन फंक की मूल ब्लॉग पोस्ट
-- [Latent Semantic Analysis](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- एसवीडी के मूल एनएलपी अनुप्रयोग
-- [Numerical Linear Algebra by Trefethen and Bau](https://people.maths.ox.ac.uk/trefethen/text.html)- एसवीडी एल्गोरिदम और उनके संख्यात्मक गुणों को समझने के लिए स्वर्ण मानक
+- [Gilbert Strang：《线性代数及其应用》第 7 章](https://math.mit.edu/~gs/linearalgebra/)- 系统讲解 एसवीडी  और इसके अनुप्रयोग
+- [3Blue1Brown：SVD 究竟是什么？](https://www.youtube.com/watch?v=vSczTbgc8Rc)- एसवीडी के बारे में
+- [我们推荐奇异值分解](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- 美国数学学会 द्वारा प्रदान की गई एक सुगम विवरण
+- [Netflix Prize 与矩阵分解](https://sifter.org/~simon/journal/20061211.html)- साइमन फंक  एसवीडी 推算法 के बारे में मूल लेख
+- [潜在语义分析](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- एनएलपी में एसवीडी का प्रारंभिक अनुप्रयोग
+- [Trefethen 与 Bau 的《数值线性代数》](https://people.maths.ox.ac.uk/trefethen/text.html)- एसवीडी एल्गोरिथ्म और उसके संख्यात्मक गुणों के अधिकार संदर्भ को समझना
