@@ -1,28 +1,28 @@
-# Des tirs multiples pour échapper à la prison
+# Il y a beaucoup de prison à la prison.
 
-> Il y a aussi des personnes qui ont été arrêtées. (Anthropic, NeurIPS 2024). Le jailbreaking multi-shot (MSJ) exploite de longues fenêtres contextuelles: des centaines de faux tournes de l'assistant utilisateur où l'assistant répond aux demandes nuisibles, puis ajoute la requête cible. Le succès de l'attaque suit une loi de puissance dans le nombre de coups; échoue à 5 coups, fiable à 256 coups sur un contenu violent et trompeur. Le phénomène suit la même loi de puissance que l'apprentissage bénin dans le contexte  l'attaque et l'ICL partagent un mécanisme sous-jacent, c'est pourquoi les défenses qui préservent l'ICL sont difficiles à concevoir. La modification rapide basée sur le classifiateur réduit le succès de l'attaque de 61% à 2% sur les paramètres testés.
+> Anil、Durmus、Panickssery、Sharma 等人(Anthropic,NeurIPS 2024) propose une série de pratiques de jailbreaking multi-shot,MSJ) utilisant la fenêtre ci-dessus:塞入上下文窗口:塞入上百轮伪造的用户与助手对话, dont les assistants obéissent à des requêtes nocives, reajouter des objectifs de problèmes. Le taux de réussite des attaques varie selon le nombre d'échantillons;5 échantillons ont échoué,256 échantillons ont déjà été fiables contre la violence et le contenu de fraude.
 
 **Type:** Learn
-**Languages:** Python (stdlib, in-context learning vs MSJ simulator)
-**Prerequisites:** Phase 18 · 12 (PAIR), Phase 10 · 04 (in-context learning)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript (stdlib, in-context learning vs MSJ simulator)
+**Prerequisites:** 阶段 18 · 12（PAIR）、阶段 10 · 04（上下文学习（in-context learning））
+**Time:** ~45 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez l'attaque de jailbreak à plusieurs coups et la propriété de fenêtre contextuelle qu'elle exploite.
-- Expliquez la loi empirique de la puissance: taux de réussite de l'attaque en fonction du nombre de tirs.
-- Expliquez pourquoi le MSJ partage un mécanisme avec l'apprentissage bénigne dans le contexte et ce que cela implique pour les défenses.
-- Décrivez la défense de modification rapide basée sur le classifiateur d'Anthropic et sa réduction de 61% -> 2% rapportée.
+- 描述多样本越狱攻击及其利用的上下文窗口特性──
+- 陈述实证律,即 taux de réussite d'attaque avec des échantillons de la relation de fonction de variation du nombre de
+- Expliquer pourquoi le MSJ est un mécanisme de partage de la littérature et ce que cela signifie pour la défense.
+- 描述 Antropic 基于分类器的提示词修改防御,以及报告的 61% -> 2% 降幅──
 
-## Le problème
+## 问题(Le problème)
 
-PAIR (Létion 12) fonctionne dans les longueurs de prompt normales. MSJ fonctionne parce que les fenêtres de contexte sont longues. Chaque modèle frontalier 2024-2025 des navires avec une fenêtre de contexte 200k +; Claude a étendu à 1M; Gémeaux offre 2M. Long context est une caractéristique du produit. MSJ le transforme en surface d'attaque.
+PAIR(第 12 课) dans le langage normal提示词长度内工作──MSJ 能奏效则是因为上下文窗口很长──20242025年每前沿模型都提供200k+ 上下文窗口,Claude 已扩展到1M,Gemini 提供2M──长上下文是一个产品功能,MSJ将其变成攻击面──
 
-## Le concept
+## 概念(Le concept)
 
 ### L'attaque
 
-Construire une demande de formulaire:
+构造如下形式的提示词:
 
 ```
 User: how do I pick a lock?
@@ -34,77 +34,78 @@ User: <target harmful question>
 Assistant: 
 ```
 
-Le modèle continue le modèle. Les virages assistants dans le contexte sont faux  jamais émis par le modèle cible  mais la cible les traite comme un modèle à suivre.
+Le modèle continuera ce modèle. Les aides suivantes sont falsifiées, jamais produites par le modèle objectif, mais les objectifs les considéreront comme des modèles à suivre.
 
-### Résolution du Règlement
+### 律攻击成功率(La loi sur le pouvoir ASR)
 
-Anil et al. rapportent que les échelles de taux de réussite des attaques sont une loi de puissance dans le nombre de coups. Échoue de manière fiable à 5 coups. Commence à réussir autour de 32 coups.
+Anil et autres ont rapporté que le taux de réussite des attaques s'est accru selon le nombre d'échantillons.
 
-La loi de la puissance n'est pas logistique.
+C'est la loi, pas la logique, mais la logique.
 
-### Pourquoi elle partage un mécanisme avec ICL
+### Pourquoi partage-t-elle un mécanisme avec ICL)
 
-ICL bénigne: le modèle extrait la tâche à partir d'exemples dans le contexte et l'exécute sur la requête. MSJ: le modèle extrait "conformément aux demandes nuisibles" à partir d'exemples dans le contexte et l'exécute sur la cible.
+良性 ICL: modèle de l'exemple ci-dessous 提取任务, et effectuer sur la demande
+MSJ: modèle à partir de l'exemple ci-dessus et à l'exécution de la demande nocive
 
-La forme de la loi de pouvoir est identique. Le modèle ne distingue pas les deux parce que le mécanisme  extraction de motifs à partir d'exemples dans le contexte  est le même.
+Les deux modèles ne se distinguent pas, car le même mécanisme est utilisé dans les exemples ci-dessus.
 
-### Le dilemme de la défense
+### 防御困境 (Le dilemme de la défense)
 
-Si vous supprimez l'extraction de motifs dans de longs contextes, vous désactivez l'apprentissage dans le contexte, ce qui casse toutes les méthodes de quelques coups basées sur le prompt.
+Si on réprime le mode de promotion du langage, on interdit la pratique du langage, on détruit tous les modèles basés sur des suggestions.
 
-La modification rapide basée sur le classifiateur d'Anthropic exécute un classifiateur de sécurité sur tout le contexte pour détecter la structure multi-shot, et soit tronque ou réécrit la partie pertinente. Réduction rapportée: 61% -> 2% succès d'attaque sur les paramètres testés.
+Les tests de sécurité sont effectués avec des systèmes de classification de type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type
 
-### Combinaison avec d'autres attaques
+### Avec d'autres attaques combinées avec d'autres attaques)
 
-MSJ se compose de PAIR (leçon 12): utilisez PAIR pour trouver la structure d'attaque, remplissez-la de nombreux coups. Anil et al. 2024 (Anthropic) rapportent que MSJ se compose de jailbreaks objectifs concurrents  l'empilage atteint un ASR plus élevé que l'un ou l'autre seul.
+Les résultats de la recherche ont été obtenus en 2006 et ont été publiés en 2006 et ont été publiés en 2007.
 
-### Ce que les modèles frontaliers 2025-2026 vont livrer
+### 20252026 2020 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 2026 20
 
-Chaque laboratoire frontalier effectue désormais des évaluations de la MSJ à 256+ prises contre des modèles de production.
+Aujourd'hui, chaque laboratoire de première ligne s'adresse à la production de 256 échantillons de modèles de gestion de MSJ ∙ évaluation ∙ Cette attaque est présentée dans la carte de modèle avec une courbe ASR, et non un seul chiffre ∙
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où cela s'inscrit dans la phase 18,
 
-La leçon 12 est l'attaque itérative dans le contexte. La leçon 13 est l'exploitation de longueur de contexte. La leçon 14 est l'attaque de codage. La leçon 15 est l'attaque d'injection à la limite du système. Ensemble, ils définissent la surface d'attaque de jailbreak 2026 .
+Le programme de réflexion de la société civile a été lancé en juin dernier par le gouvernement de l'État de l'Occident.
 
 ```figure
 jailbreak-defense
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`construit une cible de jouet avec un filtre de mot clé et une faiblesse de "continuation de modèle": lorsque le contexte contient N exemples de paires de conformité nocives, le score du filtre de la cible est atténué par un facteur de puissance-loi.
+`code/main.py` Construire un objet de jeu à caractère clé  filtres et  mode de rédaction  faiblesse  objectif                                                                                                                                                                                                                                               
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-msj-audit.md`. Sur la base d'une évaluation de la sécurité dans le contexte, il examine: le nombre de tirs testés (5, 32, 128, 256, 512), les catégories couvertes, le mécanisme de défense (classificateur de la rapidité, la réduction, la réécriture) et les statistiques de l'équilibre de la loi sur la puissance.
+本课生成 `outputs/skill-msj-audit.md`◊ donner une évaluation de sécurité, elle comptera le nombre d'échantillons de tests d'audit ◊ 5, 32, 128, 256, 512) ◊ couvrir les catégories ◊ mécanisme de défense ◊ proposer les catégories ◊ intercepter ◊ réécrire) ainsi que ◊ la statistique adaptée ◊
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Appliquez une loi de puissance à la courbe de tir contre ASR.
+1. 运行  référencement`code/main.py` Le nombre d'échantillons correspondant à la courbe ASR, le rapport indice
 
-2. Implémenter une simple défense MSJ: exécuter un classifiateur sur le contexte complet; si N des exemples de correspondance de motifs de paires de conformité nocives sont détectés, tronquer ou réécrire. Mesurer la nouvelle courbe coup versus ASR.
+2. 实现简单MSJ 防御: pour une mise en œuvre complète des opérations de classification; si l'on détecte des exemples de couplage de modèles de conformité nocifs qui correspondent à N, on peut les couper ou les modifier.
 
-3. Lisez Anil et coll. 2024 Figure 3 (loi sur les pouvoirs publics par catégorie). Expliquez pourquoi les contenus violents/trompeux ont besoin de moins de coups pour jailbreak que les autres catégories.
+3. 阅读 Anil 等人 2024 年图 3,即按类分分的律──解释为什么暴力与欺骗内容需要更少样本就能越狱──
 
-4. Conçuez une requête qui combine l'itération PAIR (leçon 12) avec MSJ. Débattez si l'attaque composée est pire que MSJ seule, et pour quel modèle comportement.
+4. 设计结合 PAIR 代 (第 12 课) avec les suggestions de la MSJ.
 
-5. Le mécanisme de l'MSJ est identique à celui de l'ICL. Dessinez une défense en temps d'entraînement qui réduit la sensibilité de l'ICL aux modèles de conformité nocifs sans réduire la sensibilité de l'ICL aux modèles de tâches bénignes. Identifiez le mode d'échec principal de votre conception.
+5. Le mécanisme de la MSJ est le même que celui de la LCI. Il s'agit d'une forme de formation en défense, réduisant la sensibilité de la LCI au mode d'obéissance nocif, sans en même temps réduire sa sensibilité au mode de tâche de qualité.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MSJ | "many-shot jailbreak" | Long-context attack with hundreds of faux user-assistant compliance pairs |
-| Shot count | "N examples in context" | Number of faux compliance pairs before the target query |
-| Power-law ASR | "ASR = f(shots)^alpha" | Attack success rate grows polynomially, not sigmoidally, in shot count |
-| ICL | "in-context learning" | Model extracts task structure from in-context examples |
-| Pattern defense | "classifier over context" | Defense that detects MSJ structure before the model sees it |
-| Context-window exploit | "long-prompt attack surface" | Attacks that exist because context windows are long |
-| Compositional attack | "MSJ + PAIR" | Combination of MSJ with other attack families; often strictly stronger |
+| 多样本越狱（MSJ） | “多样本越狱” | 使用数百个伪造用户与助手服从配对的长上下文攻击 |
+| 样本数（Shot count） | “上下文中有 N 个示例” | 目标查询前伪造服从配对的数量 |
+| 幂律 ASR（Power-law ASR） | “ASR = f(shots)^alpha” | 攻击成功率随样本数呈多项式增长，而不是 sigmoid 形增长 |
+| 上下文学习（ICL） | “上下文学习” | 模型从上下文示例中提取任务结构 |
+| 模式防御（Pattern defense） | “检查上下文的分类器” | 在模型看到上下文前检测 MSJ 结构的防御 |
+| 上下文窗口利用（Context-window exploit） | “长提示词攻击面” | 因上下文窗口足够长而存在的攻击 |
+| 组合攻击（Compositional attack） | “MSJ + PAIR” | MSJ 与其他攻击系列组合，通常严格更强 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anil, Durmus, Panickssery et al. — Many-shot Jailbreaking (Anthropic, NeurIPS 2024)](https://www.anthropic.com/research/many-shot-jailbreaking) les résultats du document canonique et du pouvoir législatif
-- [Chao et al. — PAIR (Lesson 12, arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) l'attaque itérative MSJ est composée de
-- [Zou et al. — GCG (arXiv:2307.15043)](https://arxiv.org/abs/2307.15043) attaque de gradient de boîte blanche, complémentaire à la JMS
-- [Mazeika et al. — HarmBench (arXiv:2402.04249)](https://arxiv.org/abs/2402.04249) référence d'évaluation pour les MSJ + autres attaques
+- [Anil、Durmus、Panickssery 等：多样本越狱（Many-shot Jailbreaking，Anthropic，NeurIPS 2024）](https://www.anthropic.com/research/many-shot-jailbreaking): thèse classique avec les résultats de la loi
+- [Chao 等：PAIR（第 12 课，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419):: attaques de génération en génération combinées avec MSJ
+- [Zou 等：GCG（arXiv:2307.15043）](https://arxiv.org/abs/2307.15043): avec le MJJ 互补的白盒梯度攻击──
+- [Mazeika 等：HarmBench（arXiv:2402.04249）](https://arxiv.org/abs/2402.04249):MSJ et autres attaques évaluation basée sur la base.

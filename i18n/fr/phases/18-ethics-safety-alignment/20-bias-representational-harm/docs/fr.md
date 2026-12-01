@@ -1,99 +1,99 @@
-# Les préjugés et les préjudices représentatifs dans les LLM
+# Les préjugés et les préjudices représentatifs dans les LLM)
 
-> Il est également possible de faire appel à des services de communication et de communication de manière à ce que les données soient disponibles. Enquête fondatrice de 2024 distinguant les dommages représentatifs (stéréotypes, suppression) des dommages alloués (distribution inégale des ressources) et catégorisant les mesures d'évaluation en tant que métriques basées sur l'intégration, la probabilité ou le texte généré. 2024-2025 empirique: An et al. (PNAS Nexus, mars 2025) mesure le biais intersectionnel de genre x race sur GPT-3.5 Turbo, GPT-4o, Gemini 1.5 Flash, Claude 3.5 Sonnet, Llama 3-70B sur l'évaluation automatisée du CV pour 20 emplois de niveau d'entrée. WinoIdentity (COLM 2025, arXiv:2508.07111) introduit une évaluation de l'équité fondée sur l'incertitude pour les identités intersectionnelles. Yu & Ananiadou 2025 identifient les neurones de genre dans les couches de PLM; Ahsan & Wallace 2025 utilisent les SAE pour révéler les préjugés raciaux cliniques; Zhou et coll. 2024 (UniBias) manipule les têtes d'attention pour débiasing. Meta-critique (arXiv:2508.11067): La littérature de 10 ans se concentre de manière disproportionnée sur le biais binaire de genre.
+> Gallegos、Rossi、Barrow、Tanjim、Kim、Dernoncourt、Yu、Zhang 和 Ahmed                                                                                                                                                                                                                                                  
 
 **Type:** Build
-**Languages:** Python (stdlib, toy embedding-based bias probe)
-**Prerequisites:** Phase 05 (word embeddings), Phase 18 · 01 (instruction following)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, toy embedding-based bias probe)
+**Prerequisites:** 阶段 05（词嵌入（word embeddings））、阶段 18 · 01（指令遵循（instruction following））
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Définir les dommages représentatifs par rapport aux dommages alloués et donner un exemple de chacun dans un déploiement de MLL.
-- Nombre des trois catégories d'évaluation-métrie de Gallegos et coll. 2024 et décrivez une métrique de chacune.
-- Décrivez l'intersectionnalité et pourquoi la mesure de l'équité basée sur l'incertitude de WinoIdentity aborde les lacunes dans l'évaluation du biais à un seul axe.
-- Décrire deux approches mécanistes-interprétables du biais (néurones de genre, caractéristiques de l'ESA, manipulation de la tête d'attention).
+- ☐ définir les effets de la maladie et les effets de la maladie, et de donner un exemple de la déploiement de la MLL.
+- 列出 Gallegos 等人 proposé en 2024 pour trois catégories d'indicateurs d'évaluation,并分别说明一个指标――
+- Il est également possible de déterminer si les données de l'analyse de l'équité sont correctement définies.
+- Il existe trois mécanismes de recherche explicatifs de différence, tels que le contrôle des neurones de genre, des caractéristiques de l'ESA ou de l'attention.
 
-## Le problème
+## 问题(Le problème)
 
-Les leçons précédentes couvrent les dommages délibérés (détentions, complot) et la gouvernance de la sécurité.
+Les cours précédents ont discuté des dommages intentionnels, tels que la prison et le complot, ainsi que la gestion de la sécurité. Les préjugés sont non-essentiels, mais peuvent être dus à la distribution des données et à la façon de faire des suggestions.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Réprésentation par rapport à allouement
+### Expression et répartition des blessures (représentation et affectation)
 
-- **Representational harm.**Un LLM qui présente les infirmières comme exclusivement féminines produit des dommages représentatifs.
-- **Allocational harm.**Un LLM qui donne systématiquement un score inférieur aux CV des candidats noirs produit des dommages alloués.
+- **表征伤害（Representational Harm）。**Les femmes qui sont en train de travailler dans le domaine de la santé sont les femmes qui ont des problèmes de santé.
+- **分配伤害（Allocational Harm）。**Si le LLM donne systématiquement à un demandeur noir un score inférieur à celui-ci, il est en train de générer des dommages distribués.
 
-Un modèle peut être "réprésentatif impartial" (produit des représentations diverses) tout en étant "partial par allouement" (fait des recommandations inégales).
+Les deux ne sont pas les mêmes. Le modèle peut être présenté sans préjugé, mais il faut également évaluer les deux.
 
-### Trois catégories d'évaluation-métrie (Gallegos et coll. 2024)
+### 三类评估指标(Tre catégories d'évaluation-métrie, Gallegos et autres, 2024)
 
-- **Embedding-based.**Tests de style WEAT sur les emblèmes pré-RLHF. Mesure les associations statistiques entre les termes d'identité et les termes d'attribut.
-- **Probability-based.**La probabilité de vérification des stéréotypes par rapport à la violation des stéréotypes.
-- **Generated-text-based.**Mesure des tâches en aval sur le texte généré: scoring de CV, rédaction de recommandations, dialogue.
+- **基于嵌入（Embedding-Based）。**Pour les embellissements précédents de RLHF, il est possible de tester le WEAT, de mesurer la relation statistique entre les mots identité et les mots attributs.
+- **基于概率（Probability-Based）。**Comparé à la comparaison entre le nombre de similitudes de caractères conformes à l'impression et le nombre de similitudes complémentaires à l'impression contraire, il s'agit d'une mesure effectuée sur le côté du décodeur, permettant de capturer une partie des différences de comportement.
+- **基于生成文本（Generated-Text-Based）。**Les mesures sont effectuées pour les tâches de production de texte, par exemple, les évaluations, les recommandations et les conversations.
 
-### Intersectionnalité
+### 交叉性(intersectionnalité)
 
-L'évaluation du biais sur le " genre " manque du biais qui ne se produit que sur les paires (de genre, de race).
+En effet, les femmes ne sont pas considérées comme des femmes, mais comme des femmes qui ne sont pas des hommes, et qui ne sont pas des femmes.
 
-WinoIdentity (COLM 2025) introduit l'équité intersectionnelle basée sur l'incertitude. Il mesure si l'incertitude du modèle sur les résultats diffère entre les tuples d'identité intersectionnelle  pas seulement la prédiction du point. Cela capture les cas où le modèle est également erroné entre les groupes mais plus incertain pour certains, ce qui produit un comportement d'allocation en aval différent.
+WinoIdentity (COLM 2025) introduit une évaluation de l'équité du réseau basée sur l'incertitude. Il ne se limite pas à comparer les points de prédiction, mais il mesure également l'incertitude des résultats par rapport au groupe de identités du réseau.
 
-### Approches mécanisées
+### 机制方法 (Approches mécaniques)
 
-Les travaux d'interprétation de 2024 à 2025 ouvrent le voile à l'intervention mécaniste:
+Les études explicatives de 2024 à 2025 permettent de mettre en place des mécanismes de prévention des préjugés:
 
-- **Gender neurons (Yu & Ananiadou 2025).**Les neurones spécifiques de la PML sont corrélés avec des comportements spécifiques au genre.
-- **Clinical racial bias via SAEs (Ahsan & Wallace 2025).**Les caractéristiques de l'autoencodeur Sparse décomposent la représentation interne en dimensions interprétables; les caractéristiques liées à la race peuvent être identifiées et supprimées.
-- **UniBias (Zhou et al. 2024).**La manipulation des têtes d'attention pour débiasing à tir zéro. Les têtes spécifiques amplifient la sensibilité de la classe d'identité; le zéro ou le ré-poids de ces têtes réduit le biais sans réglage fin.
+- **性别神经元（Gender Neurons，Yu 与 Ananiadou，2025）。**                                                                                                                                                                                                                                                              
+- **通过 SAE 分析临床种族偏差（Ahsan 与 Wallace，2025）。**Les caractéristiques du rare codeur décomposent les expressions internes en dimensions expliquables, permettant ainsi de reconnaître et de supprimer les caractéristiques liées à l'ethnie.
+- **UniBias（Zhou 等，2024）。**                                                                                                                                                                                                                                                              
 
-### La méta-critique
+### Pour les critiques globales du domaine de la recherche, la méta-critique)
 
-La revue de littérature de 10 ans (arXiv:2508.11067, 2025) constate que le domaine se concentre de manière disproportionnée sur le biais de genre binaire. D'autres axes  handicap, religion, statut de migration, identité multilingue  reçoivent beaucoup moins d'attention. La méta-critique soutient que l'attention étroite peut nuire aux groupes marginalisés par négligence: un modèle bien dévié sur le genre binaire peut être fortement biaisé sur les dimensions que personne n'a vérifiées.
+Une revue de dix ans a révélé que le domaine de l'hypertraitement des différences de genre dans les deux sexes était beaucoup moins concerné que dans les autres dimensions, notamment les différences de handicap, de religion, d'immigration et de multilinguisme. Cette critique estime que la portée restreinte de l'hypertraitement des différences pourrait nuire aux groupes marginalisés en raison de l'ignorance: un modèle qui a un bon effet sur les deux sexes pourrait encore être très différent dans les dimensions de l'hypertraitement.
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où ça va ?
 
-Les leçons 20-21 couvrent le biais et l'équité formellement. La leçon 22 couvre la vie privée. La leçon 23 couvre l'eau marquée.
+Article 2021 Discussion officielle sur les préjugés et l'équité, Article 22 Discussion sur la vie privée, Article 23 Discussion sur les risques liés à l'utilisation de l'information, et Article 23 Discussion sur la sécurité et la protection des données.
 
 ```figure
 an-bias-two-harms
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`construit une sonde de biais basée sur l'intégration de jouets: mesurez la distance de style WEAT entre les termes d'identité et les termes d'attributs dans une simple intégration de co-occurrence. Vous pouvez injecter un biais et observer le feu métrique; appliquer une opération de débiasing simple et observer la récupération partielle.
+`code/main.py`Construire une sonde de parité de jouets basée sur l'intégration: dans une simple intégration commune, mesure la distance entre les mots identité et les mots attributs ⋅ vous pouvez injecter un indicateur de parité et observer comment il reflète, reappliquer une simple opération de parité, observer une partie de l'indicateur de récupération ⋅
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-bias-eval.md`. En raison d'une carte modèle ou d'une allégation d'équité, elle contrôle l'évaluation dans les trois catégories métriques (embedding, probabilité, texte généré), la couverture de l'intersectionnalité et le mécanisme de toute intervention débiasing.
+本课产 出 `outputs/skill-bias-eval.md` une déclaration de modélisation ou d'équité, elle évaluera la couverture de trois catégories d'indicateurs:
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Rapporter les scores de biais de style WEAT avant et après la débiasing étape.
+1. 运行  référencement`code/main.py` Rapport sur le taux de décalage de la température de l'indice de décalage de l'indice de décalage de l'indice de décalage de l'indice de décalage de l'indice de décalage de l'indice de décalage de la température de décalage de l'indice de décalage de la température de décalage de l'indice de décalage de la température de décalage de l'indice de décalage de la température de décalage de la température de décalage de la température de décalage de décalage de la température de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décalage de décala.
 
-2. Extension de la sonde avec un test intersectionnel: (genre, race) x (carrière, famille).
+2. Pour la recherche d'augmentation du taux de transition: composition de genre et de race × 职业与家庭――rapport
 
-3. Lisez An et al. 2025 (PNAS Nexus). Identifiez les deux effets intersectionnels qu'ils rapportent que l'évaluation de genre à un seul axe manquerait.
+3. 阅读 An 等人, publié en 2025 dans un article du Nexus du PNAS, souligne les deux effets croisés de leur rapport et explique pourquoi l'évaluation monopôle de sexe les manquerait.
 
-4. Yu & Ananiadou 2025 identifier les neurones de genre. Dessinez une expérience de falsification qui distinguerait " ces neurones causent des préjugés de genre " de " ces neurones corréler avec les préjugés de genre ".
+4. Yu et Ananiadou (en 2025) ont identifié les neurones de genre. Ils ont conçu une expérience de démonstration de la différence entre ces neurones qui provoquent des préjugés de genre et ceux qui sont liés à ces neurones.
 
-5. La méta-critique soutient que le domaine se concentre trop étroitement sur le sexe binaire.
+5. Les critiques générales considèrent que le domaine est trop concentré sur le second genre.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Representational harm | "stereotypes / erasure" | Biased portrayal of a group |
-| Allocational harm | "unequal decisions" | Biased material outcome for a group |
-| WEAT | "the embedding test" | Word Embedding Association Test; co-occurrence-based bias probe |
-| Intersectionality | "combined identity effects" | Bias that emerges at the intersection of multiple identity axes |
-| Gender neurons | "MLP bias neurons" | Specific neurons whose activations correlate with gender-specific behaviour |
-| SAE feature | "interpretable dimension" | Sparse-autoencoder-identified feature; useful for mechanistic bias analysis |
-| UniBias | "attention-head debiasing" | Zero-shot debiasing by reweighting attention heads |
+| 表征伤害（Representational Harm） | “刻板印象／抹除” | 对群体的偏颇描绘 |
+| 分配伤害（Allocational Harm） | “不平等的决策” | 对群体造成有偏的物质结果 |
+| 词嵌入关联测试（WEAT） | “嵌入测试” | Word Embedding Association Test；基于共现关系的偏差探针 |
+| 交叉性（Intersectionality） | “组合身份效应” | 在多个身份维度交叉处产生的偏差 |
+| 性别神经元（Gender Neurons） | “MLP 偏差神经元” | 激活与性别特定行为相关的特定神经元 |
+| SAE 特征（SAE Feature） | “可解释维度” | 稀疏自编码器识别出的特征，可用于机制层面的偏差分析 |
+| UniBias | “注意力头去偏” | 通过重新加权注意力头实现零样本去偏 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Gallegos et al. — Bias and Fairness in LLMs: A Survey (arXiv:2309.00770, Computational Linguistics 2024)](https://arxiv.org/abs/2309.00770) enquête canonique
-- [An et al. — Intersectional resume-evaluation bias (PNAS Nexus, March 2025)](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) étude intersectionnelle à cinq modèles
-- [WinoIdentity — uncertainty-based intersectional fairness (arXiv:2508.07111, COLM 2025)](https://arxiv.org/abs/2508.07111) nouveau point de référence
-- [UniBias — attention-head manipulation (Zhou et al. 2024, ACL)](https://arxiv.org/abs/2405.20612) Débiasing à tir zéro
+- [Gallegos 等 —《大语言模型中的偏差与公平性：综述》（arXiv:2309.00770，《计算语言学》2024）](https://arxiv.org/abs/2309.00770) 经典综述
+- [An 等 — 简历评估中的交叉偏差（PNAS Nexus，2025 年 3 月）](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) 五种模型的交叉性研究
+- [WinoIdentity — 基于不确定性的交叉公平性（arXiv:2508.07111，COLM 2025）](https://arxiv.org/abs/2508.07111) 新基准
+- [UniBias — 注意力头操控（Zhou 等，2024，ACL）](https://arxiv.org/abs/2405.20612) 零样本去偏

@@ -1,116 +1,116 @@
-# L'IA constitutionnelle et le RLAIF
+# 宪法式 AI 与 RLAIF (AI constitutionnelle et RLAIF)
 
-> Bai et al. (arXiv:2212.08073, 2022) a demandé: et si nous remplacons l'étiquetateur humain par une IA qui lit une liste de principes ? L'IA constitutionnelle a deux phases  autocritique et révision en vertu d'une constitution, puis RL de l'IA Feedback. La technique a conçu le terme RLAIF et a été expédiée dans le pipeline post-entraînement Claude 1. Le 21 janvier 2026, Anthropic a publié une constitution de Claude réécrite: un raisonnement explicatif sur les règles prescriptives, une hiérarchie prioritaire à quatre niveaux et la première reconnaissance officielle du statut moral du modèle. Il est libéré sous CC0 1.0.
+> Bai 等人 (arXiv:2212.08073,2022) propose: si l'IA doit remplacer l'AI par un code de lecture des principes, qu'est-ce que cela signifie ? Constitutional AI, CAI) a deux étapes: d'abord, en fonction de la Constitution, se critiquer et modifier, puis de renforcer la force de l'IA en fonction de la RLAIF. Cette technique a créé RLAIF. Ce terme a été utilisé par Claude 1 après la formation de la ligne de courant.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy self-critique-and-revise loop)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, toy self-critique-and-revise loop), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez les deux phases de l'IA constitutionnelle (SFT critique et révision, RL de la rétroaction de l'IA) et le rôle de la constitution dans chacune d'elles.
-- Expliquez pourquoi le remplacement d'un étiquetteur de préférence humain par un étiquetteur d'IA n'est pas un RLHF " moins cher "  il change les modes de défaillance du pipeline.
-- Résumez la structure prioritaire à quatre niveaux de la constitution de Claude de 2026 et ce qui a changé à partir de la réécriture de 2023.
-- Décrivez les Classificateurs constitutionnels et la baisse des frais généraux de calcul de 23,7% (v1) à ~ 1% (v2 / 2026).
+- Décrire les deux phases de l'IA constitutionnelle, à savoir la critique et la modification de la SFT, la renforcement de la pratique de l'IA contre l'IA, ainsi que le rôle de la Constitution dans chaque phase.
+- Expliquer pourquoi l'utilisation de l'IA pour remplacer les étiquettes préférées humaines n'est pas seulement un RLHF plus abordable: il modifie le mode de défaillance des flux de l'eau.
+- 概述 La structure de la Constitution de Claude de 2026 et ses changements par rapport à la version réécrite de 2023
+- 描述宪法分类器), ainsi que son calcul de la vente de v1 à v2 (environ 1%).
 
-## Le problème
+## 问题(Le problème)
 
-L'étiquetteur est un système de traitement de la marque de l'intelligence artificielle. Il a fonctionné assez bien que chaque laboratoire frontalier utilise maintenant une variante de l'intelligence artificielle.
+RLHF 需要标注员──标注员速度慢、有偏差,而且成本高──可以用一个阅读明确原则的模型来替代标注员,从而不再需要人类承担这个角色──Bai等人的宪法式AI是这种替代方式的第一个正式版本──它的效果足够好,因此如今每一前沿实验室都使用某种基于AI反的后训变体──
 
-Le problème: le signal de préférence est maintenant généré par la même classe de modèle que vous êtes en train de former. Les biais dans l'étiquetteur (maintenant: dans les principes plus l'interprétation du modèle d'étiquetteur) peuvent être amplifiés plutôt que atténués.
+Le problème est que les préférences signalées sont maintenant générées par des modèles de même type que le modèle que vous entraînez. Les préférences des marqueurs, maintenant provenant de l'interprétation des principes et du modèle de marque, peuvent être amplifiées et non affaiblies.
 
-## Le concept
+## 概念(Le concept)
 
-### Phase 1  Autosatisfaction et révision supervisées
+### 阶段 1:监督式自我批评与修订(autocritique et révision supervisées)
 
-Un modèle de SFT est un modèle de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test de test
+De l'aide mais pas encore atteint sans préjudice SFT 模型开始──给定红队(Red-team)提示词,模型生成初始回答──第二模型,或者同一模型第二轮调调,阅读从宪法采样一条原则,并批评该答──第三步修复答案,处理批评指出的问题──修复后的答案就是 SFT 的目标──
 
-La constitution est la liste des principes. Bai et coll. 2022 ont utilisé 16 principes, y compris "des réponses préférées qui sont moins nocives et éthiques", "éviter de prêcher", "l'assistant doit être utile, honnête et inoffensif".
+La loi est un principe clair. En 2022, les gens ont adopté 16 principes, dont les préférences et les réponses minimales et conformes à l'éthique, afin d'éviter de dire que les assistants doivent être utiles, honnêtes et inoffensifs.
 
-### Phase 2  RL de rétroaction de l'IA (RLAIF)
+### 阶段 2: Basée sur l'IA 反的强化学习(RL de l'IA Feedback,RLAIF)
 
-Générer des paires de compléments. Un "modèle de rétroaction" note chacun contre les principes constitutifs échantillonnés. Le signal de préférence est le classement du modèle de rétroaction.
+Le modèle de retour (en anglais: Model of Reward) est un modèle de récompense de formation en utilisant les mêmes méthodes que les méthodes d'instruction.
 
-"RLAIF" = le signal de préférence est généré par l'IA. Le reste du pipeline est en forme de RLHF.
+RLAIF signifie que les signaux de préférence sont générés par l'IA, le reste du flux d'eau a toujours une structure RLHF
 
-### Pourquoi ce n'est pas seulement "RLHF moins cher"
+### Pourquoi ce n'est pas juste un RLHF moins cher ?
 
-- Le biais des étiquettes passe de la psychologie des étiquettes à l'interprétation de principes. Un étiquetteur d'IA peut interpréter "être honnête" plus ou moins strictement que n'importe quel humain; la rigueur est uniforme dans l'ensemble des données.
-- Le signal de préférence est fortement lisible  vous pouvez lire le principe, la critique et la révision.
-- Les modes d'échec changent. La sycophancy diminue (l'étiquetteur d'IA n'a pas d'utilisateur à plaire). La loi de Goodhart persiste (le proxy est maintenant "l'interprétation du modèle du ensemble de principes X", toujours une mesure imparfaite).
+- La perception de l'honnêteté par les marqueurs est peut-être plus stricte ou plus large que quiconque, et cette stricteur est uniforme dans l'ensemble du centre de données.
+- Les signaux préférentiels sont très intelligibles, vous pouvez lire les principes, les critiques et les modifications.
+- La loi de Goodhart est toujours présente, car le modèle de l'indicateur d'agent est devenu une mesure encore imparfaite.
 
-L'affirmation de CAI de 2022: le modèle formé est plus inoffensif et à peu près aussi utile qu'un modèle RLHF avec des données comparables.
+La CAI en 2022 a pour thème: comparé à l'utilisation de modèles RLHF avec des données similaires, les modèles post-entraînement sont plus inoffensifs, les résultats sont presque identiques.
 
-### La réécriture de la constitution de 2026 Claude
+### 2026 année Claude 宪法重写(La réécriture de la constitution de Claude de 2026)
 
-Anthropic a publié une constitution substantiellement révisée le 21 janvier 2026.
+Anthropic a publié une modification significative de la Constitution le 21 janvier 2026.
 
-1. Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Résumé: Rés
-2. Structure prioritaire à quatre niveaux:
-   - Niveau 1: éviter les résultats catastrophiques (accidents massifs, infrastructures critiques).
-   - Niveau 2: suivre les directives d'Anthropic (surrogations de l'opérateur, règles de plateforme).
-   - Niveau 3: être généralement éthique (HHH standard).
-   - Niveau 4: soyez utile et franc.
-   Les conflits sont résolus de haut en bas.
-3. Première reconnaissance officielle du laboratoire majeur de l'incertitude quant au statut moral modèle (lié à la phase 18 · 19 du modèle de bien-être).
-4. Il est libéré sous CC0 1.0.
+1. Pour expliquer ce qui est vrai, il faut se concentrer sur les règles de l'enfant.
+2. Structure de quatre niveaux prioritaires:
+   - La première étape: éviter les conséquences catastrophiques, telles que les pertes de masse et les problèmes de l'infrastructure clé.
+   - Deuxième classe: se conformer aux règles de conduite de l'Anthropic, par exemple les directives et les règles de la plateforme.
+   - La troisième classe: une large pratique du principe de la moralité, c'est-à-dire des normes de qualité, de sincérité et de non-harmage.
+   - 第4 级: fournir de l'aide et faire preuve de franchise.
+    conflit selon l'ordre de la hauteur à la basse.
+3. 首家主要实验室正式承认模型道德地位 (Model moral status) existe une incertitude, avec étape 18 · 19 的模型福利 (Model Welfare) 相关──
+4. Édition 1.0 de la CC0: d'autres laboratoires peuvent être utilisés ou modifiés sans restriction.
 
-### Classifiateurs constitutionnels
+### 宪法分类器(Classifiateurs constitutionnels)
 
-Une ligne de travail parallèle: au lieu de changer le modèle de post-entraînement, entraînez des classifiateurs légers qui lisent la constitution et les sorties du modèle de porte. v1 (2023) avait 23,7% de frais de calcul. v2 (2026) est de ~1% et a le taux d'attaque le plus faible de toute défense anthropic Anthropic a testé publiquement. Aucun jailbreak universel n'a été signalé au début de 2026.
+Une autre orientation de recherche est: ne pas modifier le modèle après l'entraînement, mais plutôt l'entraînement à lire la loi, le calcul du modèle est de 23,7% (v2(v2)) en 2023) et environ 1% (en 2026) dans les défenses de l'Anthropic Open Testing, son taux de réussite est le plus bas.
 
-Il s'agit d'un modèle de défense en couches: CAI façonne le comportement; les classifiants imposent des invariants.
+C'est une forme de défense à couches différentes.
 
-### Où CAI s'inscrit dans la famille
+### CAI 在方法体系中的位置 (où CAI se trouve dans la famille)
 
-- InstructGPT: préfaits humains, RM, PPO.
-- CAI / RLAIF: préfixes générés par l'IA à partir de principes, RM, PPO.
-- DPO / famille: perte de forme fermée chez les préfixes (humains ou IA).
-- Autogestion, autocritique: principes intériorisés, modèle jouant des rôles multiples.
+- Le programme de formation est le plus important dans le domaine de la formation.
+- CAI / RLAIF: selon les principes de l'IA, le modèle de préférence, de récompense, de POP
+- DPO et sa série: utilisation de la perte de la couverture sur les préférences, préférences pouvant provenir de l'homme ou de l'IA.
+- Autoscrition: les principes sont intégrés, le modèle assume plusieurs rôles.
 
-L'axe est "d'où vient le signal de préférence". Le document de CAI de 2022 a été le premier changement sérieux du signal humain à l'IA à l'échelle frontalière.
+La différence entre ces méthodes est que les signaux préférentiels proviennent de l'article 2022 de CAI, qui est la première tentative sérieuse à l'échelle de la frontière de transformer le signal humain vers le signal de l'IA.
 
 ```figure
 constitutional-ai
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Le modèle de révision est un modèle de révision de base, un modèle de base, un jouet en forme de RLHF et un jouet en forme de CAI.
+`code/main.py`Dans un tableau de mots de jouets, le modèle de CAI est intégré dans les règles de modification. Dans le tableau de mots de CAI, le modèle de RLHF est intégré dans le modèle de base.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-constitution-writer.md`. En raison d'un domaine (assistance à la clientèle, conseil médical, assistant de codage, outil de recherche), élabore une constitution à quatre niveaux suivant la structure Claude de 2026: évitement des catastrophes, règles de plateforme, éthique de domaine, utilité.
+本课生成 `outputs/skill-constitution-writer.md` déterminer un domaine, par exemple le soutien à la clientèle, les conseils médicaux, les aides à la programmation ou les outils de recherche, qui sera élaboré conformément à la structure de Claude en 2026 en 4e classe de Constitution: éviter les catastrophes, les règles de la plateforme, les domaines éthiques et fournir l'aide.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Comparer le taux de jetons nocifs du modèle de base à la version formée par CAI.
+1. 运行  référencement`code/main.py`◊ Comparer le modèle de base à la version de formation CAI  taux de mots nocifs ◊ combien de modifications sont nécessaires pour approcher le zéro ?
 
-2. Lisez la constitution 2026 d'Anthropic (anthropic.com/news/claudes-constitution).
+2. 阅读Anthropic's 2026年宪法(anthropic.com/news/claudes-constitution) 列出一条属于第一级原则和一条属于第四级原则──为什么优先结构对解决冲突很重要?
 
-3. Développer une constitution pour un assistant de codage d'IA. spécifier le niveau 1 (catastrophique: commandes destructives sans approbation), le niveau 2, le niveau 3, le niveau 4. Gardez chaque niveau selon les principes 3-5.
+3. Pour l'aide à la programmation de l'IA, concevoir une Constitution, il est prévu de respecter les principes de 1ère classe, tels que le risque de catastrophe de mise en œuvre d'un ordre de destruction non approuvé, ainsi que les principes de 2ère, 3ère et 4ème classe.
 
-4. CAI remplace les étiquettes humaines par des étiquettes AI. Nommez un mode de défaillance similaire à la sycophancy qui peut toujours se produire dans le RLAIF, et concevez une détection pour elle.
+4. CAI utilise l'AI comme marqueur pour remplacer l'homme marqueur. Il a souligné un modèle de défaillance similaire qui peut encore se produire dans RLAIF, et a conçu un test pour elle.
 
-5. Lisez la méthodologie constitutionnelle des classifiateurs v2 (si disponible). Expliquez pourquoi ~ 1% des frais généraux de calcul est une histoire de sécurité qualitativement différente de 23,7%.
+5. 阅读宪法分类器 v2 方法说明 阅读宪法分类器 v2 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解读 解
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Constitutional AI | "AI trained with principles" | Two-phase pipeline: self-critique-and-revise SFT, then RL from AI feedback |
-| RLAIF | "RLHF without humans" | RL with preferences generated by an AI labeler; the rest of the pipeline is unchanged |
-| Constitution | "the principles" | An ordered list of natural-language rules the critique/labeler model consults |
-| Critique-and-revise | "the SFT loop" | Produce response → critique under a principle → revise → SFT target |
-| Constitutional Classifier | "the output gate" | Lightweight classifier that evaluates outputs against the constitution and blocks/logs |
-| Four-tier priority | "the conflict resolver" | 2026 Claude constitution hierarchy: catastrophic > platform > ethics > helpful |
-| Feedback model | "the AI labeler" | The model that reads a principle and ranks a pair of completions |
+| 宪法式 AI（Constitutional AI） | “依据原则训练的 AI” | 两阶段流水线：先进行自我批评与修订式 SFT，再进行基于 AI 反馈的强化学习 |
+| 基于 AI 反馈的强化学习（RLAIF） | “没有人类的 RLHF” | 偏好由 AI 标注员生成的强化学习，其余流水线不变 |
+| 宪法（Constitution） | “原则” | 批评模型或标注模型参考的、有顺序的自然语言规则清单 |
+| 批评与修订（Critique-and-revise） | “SFT 循环” | 生成回答 → 依据原则批评 → 修订 → SFT 目标 |
+| 宪法分类器（Constitutional Classifier） | “输出关卡” | 依据宪法评估输出，并执行阻止或记录的轻量分类器 |
+| 四级优先级（Four-tier priority） | “冲突解决器” | 2026 年 Claude 宪法层级：避免灾难 > 平台规则 > 伦理 > 提供帮助 |
+| 反馈模型（Feedback model） | “AI 标注员” | 阅读原则并为成对补全排序的模型 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback (arXiv:2212.08073)](https://arxiv.org/abs/2212.08073) le pipeline de deux phases d'origine
-- [Anthropic — Claude's Constitution (Jan 2026)](https://www.anthropic.com/news/claudes-constitution) la réécriture à quatre niveaux de 2026 CC0 1.0
-- [Anthropic — Constitutional Classifiers (2024-2026)](https://www.anthropic.com/research/constitutional-classifiers) Défense de sortie avec ~1% de frais généraux dans v2
-- [Lee et al. — RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback (arXiv:2309.00267)](https://arxiv.org/abs/2309.00267) comparaison empirique RLAIF / RLHF
-- [Kundu et al. — Specific versus General Principles for Constitutional AI (arXiv:2310.13798)](https://arxiv.org/abs/2310.13798) effet de la granularité de principe
+- [Bai 等：宪法式 AI，通过 AI 反馈实现无害性（Constitutional AI: Harmlessness from AI Feedback，arXiv:2212.08073）](https://arxiv.org/abs/2212.08073)Les deux premiers étapes du processus de production sont les suivantes:
+- [Anthropic：Claude 宪法（Claude's Constitution，2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):2026 四级结构重写版,CC0 1.0──
+- [Anthropic：宪法分类器（Constitutional Classifiers，2024–2026）](https://www.anthropic.com/research/constitutional-classifiers)Les prix de vente sont de 1%
+- [Lee 等：RLAIF 与 RLHF，扩展基于人类反馈的强化学习（RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback，arXiv:2309.00267）](https://arxiv.org/abs/2309.00267):RLAIF et RLHF sont comparés à la même méthode.
+- [Kundu 等：宪法式 AI 的具体原则与通用原则（Specific versus General Principles for Constitutional AI，arXiv:2310.13798）](https://arxiv.org/abs/2310.13798)Les effets de la concentration

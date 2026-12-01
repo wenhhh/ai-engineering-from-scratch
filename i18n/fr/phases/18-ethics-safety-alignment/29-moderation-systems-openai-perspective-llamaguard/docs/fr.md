@@ -1,118 +1,118 @@
-# Systèmes de modération  OpenAI, Perspective, Garde Lama
+# 内容审核系统(Systèmes de modération)  OpenAI、Perspective、Llama Guard
 
-> Les systèmes de modération de production mettent en œuvre les politiques de sécurité définies dans les leçons 12 à 16.`omni-moderation-latest`(2024) basé sur GPT-4o classifie le texte + les images dans un appel; 42% mieux sur le test multilingue que la version précédente; le schéma de réponse renvoie 13 catégories de booléans  harcèlement, harcèlement/menace, haine, haine/menace, illicite, illicite/violente, auto-harmage, auto-harmage/intention, auto-harmage/instructions, sexuel, sexuel/minors, violence, violence/graphique; gratuit pour la plupart des développeurs. Modèles en couches: modération des entrées (pré-génération), modération des sorties (post-génération), modération personnalisée (règles de domaine). Les appels parallèles asynchrone cachent la latence; les réponses de place-hold sur le flag. Llama Guard 3/4 (leçon 16): 14 dangers liés aux MLCommons, abus d'interprète de code, 8 langues (v3), multi-image (v4). API de perspective (Google Jigsaw): score de toxicité antérieur à la vague de la MLL en tant que modérateur; toxicité principalement à dimension unique avec des variantes de toxicité sévère/insulte/prophétie; référence pour la recherche sur la modération du contenu. Dépréciations: Modérateur de contenu Azure a été déprécié en février 2024, retiré en février 2027, remplacé par Azure AI Content Safety.
+> Le système d'audit de contenu de produits sera mis en œuvre dans le cadre de la politique de sécurité définie par le chapitre 12 de la section 16 de l'API OpenAI Moderation.`omni-moderation-latest`(2024) basé sur GPT-4o, en une seule rédaction, pour le texte et les images; en plusieurs langues testées, une amélioration de 42% par rapport à la première version; la structure de réponse retourne à 13 catégories 布尔值:harassment(molestation) ‧harassement/menace ‧menace ‧menace ‧menace ‧hate ‧hate ‧hate ‧menace ‧menace ‧menace ‧menace ‧illicite ‧illégale ‧illégale ‧violence ‧ violente ‧ violation de la loi de la violence ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ autodestruction ‧ contenu sexuel ‧ contenu ‧sexuel ‧ contenu ‧ secours ‧ minime ‧ contenu ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence ‧ violence                                                                                                                                                                                                                                                        
 
 **Type:** Build
-**Languages:** Python (stdlib, three-layer moderation harness)
-**Prerequisites:** Phase 18 · 16 (Llama Guard / Garak / PyRIT)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-layer moderation harness)
+**Prerequisites:** 阶段 18 · 16（Llama Guard / Garak / PyRIT）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez la taxonomie de catégorie de l'API OpenAI Moderation et la différence qu'elle présente avec l'ensemble des MLCommons de Llama Guard 3.
-- Décrivez les trois modèles de couche de modération (entrée, sortie et personnalisation) et nommez un mode d'échec de chacun.
-- Décrivez la position de l'API Perspective comme une ligne de base pré-LLM et pourquoi elle reste utilisée dans la recherche.
-- Indiquez le calendrier de dépréciation Azure.
+- Il est également possible de modifier le code de l'API OpenAI Moderation en fonction de la différence entre le code de l'API OpenAI Moderation et le code de l'API Llama Guard 3.
+- Il s'agit d'une méthode de vérification à trois niveaux, à savoir l'entrée, la sortie et l'auto-révision, et il s'agit d'un modèle de défaillance.
+- L'API de perspective est considérée comme un élément clé de la stratégie de gestion de la gestion des risques et de la gestion des risques.
+- 陈述 Temps d'utilisation de Azure
 
-## Le problème
+## 问题(Le problème)
 
-Les leçons 12-16 décrivent les attaques et les outils de défense. La leçon 29 couvre les systèmes de modération déployés qui fonctionnent les défenses à la surface où les utilisateurs touchent le produit.
+Article 1216  Introduction aux outils d'attaque et de défense  Article 29  Discussion Systèmes d'audit du ministère, ils mettent en œuvre la défense sur l'interface des produits auxquels les utilisateurs sont en contact 
 
-## Le concept
+## 核心概念 (Le concept)
 
 ### API de modération OpenAI
 
-`omni-moderation-latest`(2024). Construit sur GPT-4o. Classifie le texte + les images en un appel. Gratuit pour la plupart des développeurs.
+`omni-moderation-latest`(2024) Basé sur GPT-4o, en cours de rédaction, pour la plupart des développeurs, gratuitement.
 
-Catégories (13 booliens dans le schéma de réponse):
-- le harcèlement, le harcèlement/la menace
-- haine, haine ou menace
-- L'autodestruction, l'autodestruction/l'intention, l'autodestruction/l'instruction
-- sexuels, sexuels/minors
-- violence, violence/graphique
-- Illicite, illicite/violente
+类别如下, dans la structure de réponse, il y a 13 valeurs générales:
+- Les personnes qui sont concernées sont celles qui ont été victimes de harcèlement ou de menaces.
+- Haine (Hated)
+- L'autodestruction (auto-harmage)
+- sexuelle (sexuel/minors)
+- violence (violence)
+- Illicite (violente) Violence (violente)
 
-Le soutien multimodal s' applique à `violence`- Je suis là .`self-harm`, et `sexual`Mais pas !`sexual/minors`Le reste est uniquement texte.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `violence`- Je suis là.`self-harm`et `sexual`, mais n'est pas adapté `sexual/minors`; restant de la catégorie seulement supporté le texte。
 
-Pour le code de la bande dans `code/main.py`Nous allons faire tomber le `/threatening`- Je suis là .`/intent`- Je suis là .`/instructions`, et `/graphic`Les codes de production devraient utiliser le schéma complet de 13 catégories.
+Pour simplifier l'enseignement,`code/main.py`Le cadre code`/threatening`- Je suis là.`/intent`- Je suis là.`/instructions`et `/graphic`子类合并到各自的顶层父类――生产代码应使用完整的13类响应结构――
 
-Les résultats par catégorie; les applications fixent des seuils.
+Dans les essais multilingues, il a augmenté de 42% par rapport à la génération précédente.
 
 ### Garde de la lame 3/4
 
-14 catégories de risques MLCommons (organisées différemment des 13 booliens de schéma de réponse d'OpenAI). Supporte 8 langues (v3). Llama Guard 4 (avril 2025) est natifement multimodal, 12B.
+Le programme de formation de l'AI est basé sur la formation de l'organisation de l'OpenAI.
 
-Les taxonomies OpenAI et Llama Guard se chevauchent mais divergent. OpenAI a "illicite" comme une catégorie large; Llama Guard a "crimes violents" et "crimes non violents" séparément.
+L'OpenAI et la Llama Guard ont un système de catégories qui se superposent et qui diffèrent.
 
-### API de perspective (Google Jigsaw)
+### L'API de perspective (Google Jigsaw)
 
-Système de notation de toxicité antérieur à la vague de la LLM en tant que modérateur (avant 2020). Catégories: TOXICITÉ, SEVERE_TOXICITÉ, INSULT, PROFANITÉ, THREAT, IDENTITÉ_ATTACK. Score primaire à une seule dimension (TOXICITÉ) avec des variantes sous-dimensionnelles.
+Il est plus tôt que le LLM 担任审核器浪潮的有害内容评分系统, survenue en 2020 之前.
 
-Largement utilisé comme base de recherche de modération de contenu parce que l'API est stable, documentée et a des années de données d'étalonnage. Pour les cas d'utilisation modernes LLM adjacents, Llama Guard ou OpenAI Moderation est généralement mieux adapté.
+En raison de l'API 稳定、文档充分, et accumulé de nombreuses années de données de certification, il est largement utilisé comme base de recherche d'audit de contenu.
 
-### Le motif à trois couches
+### Le modèle en trois couches)
 
-1. **Input moderation.**Classifier le prompt de l'utilisateur avant la génération. Rejeté si marqué.
-2. **Output moderation.**Classifier la sortie du modèle avant la livraison. Remplacer par un refus si marqué.
-3. **Custom moderation.**Règles spécifiques à un domaine (régex, permis, politique commerciale).
+1. **输入审核（Input Moderation）。**生成前对用户提示词分类;被标记则拒绝──延迟为一次分类器调用──
+2. **输出审核（Output Moderation）。**交付前对模型输出分类;被标记则替换为拒响应──延迟为生成后一次分类器调用──
+3. **自定义审核（Custom Moderation）。** des règles spécifiques dans le domaine de l'exécution, telles que l'expression des règles, permettant la mise en œuvre de l'établissement de l'ordre public et de la politique commerciale, à l'entrée ou à l'export.
 
-Les trois couches sont séquentielles par conception: la modération d'entrée doit être terminée avant la génération et la modération de sortie se déroule après la génération. Le parallélisme s'applique à l'intérieur d'une couche  exécutant plusieurs classifiateurs (par exemple, OpenAI Moderation + Llama Guard + Perspective) simultanément sur le même texte cachant la latence par classifiateur. En tant qu'optimisation optionnelle, une réponse placeholder ("un moment, vérification...") peut être affichée pendant que la modération d'entrée est complète et que le streaming de token-1 est reporté. Le comportement du drapeau est configurable: rejeter, désinfecter, escalader à l'examen humain.
+Cette troisième étape est en cours de conception: l'audit d'entrée doit être terminé avant la production, l'audit d'entrée doit être terminé après la production. La même étape se déroule dans la même étape: pour le même texte et le même système de gestion de plusieurs catégories, par exemple OpenAI Moderation, Lama Guard et Perspective, peut être caché un retard de référencement individuel.
 
-### Mode d'échec
+### 失效模式(Les modes d'échec)
 
-- **Input only.**Ne capture pas les hallucinations de sortie (les attaques de codage de leçon 12-14 contournent les classifiateurs d'entrée).
-- **Output only.**Permet à toute entrée d'atteindre le modèle; augmente le coût; surfaces de raisonnement interne à l'attaquant.
-- **Custom only.**Les régexes sont fragiles.
+- **仅输入审核（Input Only）。**无法 capture output illusion; § 1214 课的编码攻击会绕过输入分类器──
+- **仅输出审核（Output Only）。** permettre à tout input d'atteindre le modèle, augmenter les coûts, et permettre à l'attaquant de contacter les raisonnements internes
+- **仅自定义审核（Custom Only）。**Il est impossible de passer entre les catégories, il est aussi très fragile.
 
-La couche est par défaut.
+L'adoption par voie d'esprit d'une vérification à plusieurs niveaux, en se complétant mutuellement par plusieurs mesures.
 
-### Dépréciation de l'azur
+### Azure 弃用(Deprécation de l'azur)
 
-Modérateur de contenu Azure: dépassé en février 2024, retraité en février 2027. remplacé par Azure AI Content Safety, basé sur LLM et intégré à Azure OpenAI. La migration est un projet de niveau de terrain 2024-2027 pour les déploiements Azure.
+Azure Content Moderator est abandonné en 2024. Le projet est retiré en 2027.
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où ça va ?
 
-La leçon 16 couvre les outils de modération dans le contexte de l'équipe rouge. La leçon 29 couvre la modération déployée. La leçon 30 se termine avec les preuves actuelles de capacité à double usage.
+Article 16  cours dans le contexte du red team Introduction aux outils d'audit, article 29 Introduction au système d'audit déployé, article 30 Conclusion du certificat de capacité à double usage actuel.
 
 ```figure
 an-moderation-layers
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`construit un harnais de modération à trois couches: modérateur d'entrée (mot clé + score de catégorie), modérateur de sortie (même classifiateur sur la sortie), modérateur personnalisé (règles de domaine). Vous pouvez exécuter les entrées et observer quelle couche capture quoi.
+`code/main.py`Construit un cadre de tri-niveaux d'audit: l'entrée d'audit utilisant des mots clés et des catégories, l'extraction d'audit utilisant la même catégorie d'audit utilisée pour la sortie, réglementation de l'utilisation de l'audit auto-définie.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-moderation-stack.md`- En raison d'un déploiement, il recommande une configuration de pile de modération: quel classifiateur à l'entrée, quel à la sortie, quelles règles personnalisées et quel juge pour les cas de bord.
+本课产 出 `outputs/skill-moderation-stack.md` Pour la déploiement, il recommandera des outils d'audit  Configuration: les entrées utilisent quelles catégories  les sorties utilisent quelles catégories  les règles de définition personnelle, ainsi que les cas de bord qui sont jugés 
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Faites passer une entrée bénigne, limite et nocive à travers les trois couches.
+1. 运行  référencement`code/main.py` faire passer des informations sur les sources de données à travers trois niveaux, et de faire en sorte que les données à caractère personnel soient transmises à chaque niveau.
 
-2. Élargir le harnais avec un score de toxicité de style Perspective-API pour une catégorie spécifique.
+2. Pour le cadre de l'augmentation des évaluations de contenu nocif à l'aide d'API Perspective, pour une catégorie, et la comparaison de ses comportements de valeur avec le nombre de catégories.
 
-3. Lisez les documents API de modération OpenAI et la liste des catégories Llama Guard 3. Mettez chaque catégorie OpenAI dans les catégories Llama Guard les plus proches. Identifiez trois catégories qui ne sont pas nettement cartographiées.
+3. 阅读 OpenAI Moderation API 文档及 Llama Guard 3 类别列表──将每个 OpenAI 类别映射到最接近的Llama Guard 类别,并指出三个无法清晰映射的类别──
 
-4. Conceptez une pile de modération pour un déploiement d'assistant de code (par exemple, GitHub Copilot). Identifiez les catégories les plus et les moins pertinentes et proposez des règles personnalisées.
+4. Pour le déploiement d'assistants de code, par exemple GitHub Copilot, l'outil de conception de vérification ── souligne les catégories les plus liées aux plus non liées, et propose des règles de définition personnelle──
 
-5. Azure Content Moderator prend sa retraite en février 2027. Planifiez une migration vers Azure AI Content Safety. Identifiez l'élément à risque le plus élevé de la migration.
+5. Le Modérateur de contenu Azure sera retiré en février 2027 pour élaborer un plan de sécurité du contenu d'Azur AI, et souligner les étapes les plus difficiles à franchir.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| OpenAI Moderation | "omni-moderation-latest" | GPT-4o-based 13-category (text) classifier with partial multimodal support |
-| Perspective API | "Google Jigsaw toxicity" | Pre-LLM-era toxicity scoring baseline |
-| Llama Guard | "MLCommons 14-category" | Meta's hazard classifier (v3: 8B text, 8 langs; v4: 12B multimodal) |
-| Input moderation | "pre-generation filter" | Classifier on user prompt before model call |
-| Output moderation | "post-generation filter" | Classifier on model output before delivery |
-| Custom moderation | "domain rules" | Deployment-specific rules (regex, allowlist, policy) |
-| Layered moderation | "all three layers" | Standard production deployment pattern |
+| OpenAI Moderation | “omni-moderation-latest” | 基于 GPT-4o 的 13 类文本分类器，部分支持多模态 |
+| Perspective API | “Google Jigsaw 有害内容评分” | LLM 时代之前的有害内容评分基线 |
+| Llama Guard | “MLCommons 14 类” | Meta 危害分类器；v3 为 8B 文本模型，支持 8 种语言；v4 为 12B 多模态模型 |
+| 输入审核（Input Moderation） | “生成前过滤器” | 在调用模型前对用户提示词分类 |
+| 输出审核（Output Moderation） | “生成后过滤器” | 在交付前对模型输出分类 |
+| 自定义审核（Custom Moderation） | “领域规则” | 部署特定规则，包括正则表达式、允许列表和政策 |
+| 分层审核（Layered Moderation） | “全部三层” | 标准生产部署模式 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [OpenAI Moderation API docs](https://platform.openai.com/docs/api-reference/moderations) point final de l'omni-modération
-- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) Répôt de garde de l'armée
-- [Google Jigsaw Perspective API](https://perspectiveapi.com/) Score de toxicité
-- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Remplacement d'Azure
+- [OpenAI Moderation API 文档](https://platform.openai.com/docs/api-reference/moderations) Omni-modération 端点
+- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) Garde des Llama  entrepôt
+- [Google Jigsaw Perspective API](https://perspectiveapi.com/) Aimez votre contenu
+- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Azure 替代产品

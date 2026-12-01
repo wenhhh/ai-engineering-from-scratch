@@ -1,114 +1,114 @@
-# Surveillance évolutive et généralisation faible à forte
+# 可扩展监督与弱到强泛化 (surveillance à grande échelle et généralisation faible à forte)
 
-> Burns et al. (OpenAI Superalignment, " Généralisation faible à forte ", 2023) a proposé un proxy pour le problème de la superalignement: affiner un modèle fort en utilisant des étiquettes produites par un modèle plus faible. Si le modèle fort généralise correctement à partir d'une supervision faible imparfaite, les méthodes d'alignement à l'échelle humaine actuelles peuvent s'étendre aux systèmes surhumains. La surveillance évolutive et le W2SG sont complémentaires. La surveillance évolutive (débat, modélisation récursive de la récompense, décomposition des tâches) augmente la capacité efficace du surveillant afin qu'il puisse suivre le modèle sous surveillance. Le W2SG assure que le modèle solide généralise correctement toute supervision imparfaite que le surveillant fournit. Le groupe W2SG (arXiv:2501.13124, janvier 2025) les combine.
+> Burns 等人(OpenAI Superalignment,弱到强泛化,Weak-to-Strong Generalization,2023) propose une mise en place de l'étude par intérim sur le problème du super-super-super-齐(superalignment: utiliser des étiquettes de micro-régulation générées par des modèles moins faibles. Si le modèle fort peut être correctement généralisé à partir du modèle faible imparfait, l'approche de l'égalisation de la mesure de la capacité humaine actuelle peut être étendue au système super humain.
 
 **Type:** Learn
-**Languages:** Python (stdlib, W2SG gap simulator)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 18 · 10 (AI Control), Phase 09 (RL foundations)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, W2SG gap simulator), TypeScript
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 18 · 10（AI 控制（AI Control））、阶段 09（强化学习基础（RL foundations））
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Définir la surveillance évolutive et la généralisation faible à forte et expliquer comment elles sont complémentaires.
-- Décrire la configuration expérimentale de Burns et coll. 2023: réglage fin de GPT-4 à l'aide d'étiquettes de GPT-2.
-- Expliquer la mesure de l'écart de performance récupéré (PGR) et ce qu'elle mesure.
-- Indiquez les trois principaux mécanismes de surveillance évolutifs (débat, modélisation récursive de la récompense, décomposition des tâches) et une force de chacun.
+- 定义可扩展监督和弱到强泛化,并解释它们如何互补──
+- 描述 Burns 等人's Experiment Setup, à savoir l'utilisation de l'étiquette GPT-2
+- 解释 performance gap recovery rate (Récupération de la différence de performance, RPG) indicateur et son contenu de mesure
+- Il y a trois principaux mécanismes de surveillance extensible, à savoir le débat, la récompense de retour et la décomposition des tâches, et il y a un avantage.
 
-## Le problème
+## 问题(Le problème)
 
-Chaque technique d'alignement jusqu'à présent dans la phase 18 suppose que le superviseur peut évaluer le comportement du modèle. Lorsque le modèle est surhumain, le superviseur est le maillon faible. La question de l'alignement supérieur: un superviseur plus faible peut-il produire de manière fiable un modèle plus fort et aligné?
+Jusqu'à présent, chaque type de surveillance technique de la phase 18 est supposé être capable d'évaluer le comportement du modèle. Lorsque le modèle dépasse les capacités humaines, le surveillance devient un faible coupling.
 
-Burns et al. réduisent cela à une configuration empirique opérationnelle: superviser fort avec faible, mesurer combien de la capacité du modèle fort survit à la supervision faible.
+Burns  et d'autres ont traduit cela en un ensemble de preuves exploitables: avec des modèles faibles, les modèles forts ont conservé beaucoup de capacités sous la surveillance faible. Ce n'est pas une solution super-parfaite, mais nous permet de mesurer les indicateurs de progression.
 
-## Le concept
+## 概念(Le concept)
 
-### W2SG: la configuration de Burns et al.
+### W2SG:Settings des brûleurs et autres personnes (The Burns et al. Setup)
 
-- Modèle faible: classe GPT-2.
-- Modèle fort: classe GPT-4.
-- Objectif: un plafond GPT-4 solide pour la tâche.
+- 弱模型:GPT-2 级别──
+- 强模型:GPT-4 级别──
+- 目標:强模型 GPT-4 在任务上的能力上限──
 
-Procédure:
-1. Obtenez les prédictions zéro-shot du modèle faible sur une tâche.
-2. Réglez le modèle fort sur des données faibles.
-3. Mesurer la précision du modèle fort et bien ajusté.
+步骤:
+1. 获取弱模型在任务上的零样本(Zero-shot) pré测──
+2. Dans les données de l'étiquette modèle faible,
+3. 测量微调后强模型的准确率──
 
-Les lignes de base: précision faible du modèle lui-même, plafond supervisé du modèle fort sur les étiquettes en or.
+基线包括弱模型自身的准确率, ainsi que le modèle fort en référence aux étiquettes de référence.
 
-Metrique de la faille: Faille de performance récupérée (PGR) = (finement réglée - faible) / (plafond - faible).
+差距指标为性能差距恢复率 (PGR) = (finement réglé - faible) / (plafond - faible) ・PGR 为 1.0弱监督完全弥补了差距;PGR 为 0 表示弱监督没有帮助。
 
-### Résultats empiriques de Burns et coll.
+### Burns et autres personnes实证发现(Burns et al. résultats empiriques)
 
-Dans les tâches de PNL, de puzzle d'échecs et de modélisation de récompenses, le PGR était toujours positif: le modèle fort se généralisait au-delà des erreurs du superviseur faible.
+Dans le traitement de la langue naturelle (NLP), le RPG est toujours correct: un modèle fort peut être généralisé, dépassant les erreurs du superviseur faible.
 
-Limitations Burns et al. note:
-- Le modèle faible est aligné; un modèle vraiment surhumain pourrait être aligné par un humain, mais avec un écart de capacité beaucoup plus grand.
-- La généralisation du modèle fort peut être plus liée aux antécédents de tâches que à la récupération de l'intention de vérité de base.
-- L'obtention de la connaissance latente du modèle fort est le vrai problème; la RGP mesure une opérationnalisation spécifique.
+Les brûleurs  et autres indiquent les limites suivantes:
+- Les faibles et les puissants sont des différences de capacité, et non des différences de taille. Les faibles modèles sont déjà parfaits. Les vrais super-humains peuvent être comparés par les humains, mais les différences de capacités des deux parties sont beaucoup plus grandes.
+- La généralisation du modèle fort peut être plus due à l'expérience de la tâche que à la restauration de la réalité.
+- Le potentiel de connaissance du modèle de l'incitation est le seul problème réel, la mesure du RPG est une expérience concrète réalisée.
 
-### Surveillance évolutive: trois mécanismes
+### 可扩展监督的三种机制(Surveillance évolutive: trois mécanismes)
 
-- **Debate (Irving et al. 2018).**Deux exemples de U débattent des côtés opposés; le juge faible décide. L'hypothèse: trouver une vraie réponse convaincante est plus facile que de trouver une fausse réponse convaincante.
-- **Recursive Reward Modeling (Leike et al. 2018).**U aide l'humain à former le modèle de récompense pour U+1.
-- **Task Decomposition (Christiano, Shlegeris, Amodei 2018).**Décomposer une tâche difficile en sous-tâches que l'homme peut vérifier, récursivement.
+- **辩论（Debate，Irving 等，2018）。**两个 U 例为相反立场辩论,弱评判者作出决定――假设是: trouver une vraie réponse convaincante, est plus facile que de trouver une erreur convaincante――20242025年近期研究 ((Khan等、Michael等) montre que le débat a parfois aidé, parfois non, si il est efficace dépend de la structure de l'opération――
+- **递归奖励建模（Recursive Reward Modeling，Leike 等，2018）。**U  aider l'homme à former U + 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+- **任务分解（Task Decomposition，Christiano、Shlegeris、Amodei，2018）。**递归地将困难任务分解成可由人类检查的子任务―― This假设任务可分解――
 
-Chaque mécanisme suppose quelque chose sur la structure de la tâche ou l'alignement des composants intermédiaires.
+Chaque mécanisme a pris des hypothèses sur la cohérence des structures ou composants intermédiaires des tâches.
 
-### Pourquoi la surveillance évolutive et le W2SG sont complémentaires
+### Pourquoi la surveillance évolutive et la surveillance W2SG sont complémentaires)
 
-Une surveillance à grande échelle améliore la qualité du signal efficace du surveillant.
-Le W2SG comble le fossé de tout signal imparfait que le surveillant peut fournir.
+可扩展监督提高监督者实际提供的信号质量──
+Le W2SG complète les écarts de signaux imparfaits que le surveillant peut fournir.
 
-Lang et coll.  Débat aide la généralisation faible à forte (arXiv:2501.13124) les combine: un protocole de débat fournit de meilleures étiquettes faibles, et le modèle fort est formé sur ces étiquettes.
+Le débat aide à la généralisation faible à forte,arXiv:2501.13124) va combiner les deux: le protocole de débat fournira de meilleurs étiquettes faibles, reutilise ces étiquettes entraîner un modèle fort.
 
-### Le drame organisationnel
+### 组织变动(Le drame organisationnel)
 
-L'équipe Superalignment d'OpenAI a été dissoute en mai 2024 après le départ de Jan Leike à Anthropic. L'agenda (surveillance scalable, W2SG, recherche d'alignement automatisée) a continué à Anthropic et dans les laboratoires académiques  MATS (leçon 28), Redwood (leçon 10), Apollo (leçon 8), METR (leçon 28). La structure organisationnelle a changé; les questions de recherche ne l'ont pas fait.
+Jan Leike  quitter OpenAI  rejoindre Anthropic 后,OpenAI 超级联队于 2024年 5 月解散──可扩展监督、W2SG 和自动化对齐研究等方向, continuer à avancer dans les laboratoires de recherche et d'études en Anthropic 及学术, y compris MATS(第28 课)、Redwood(第10 课)、Apollo(第8 课) 及 METR(第28 课) ─ la structure de l'organisation a changé, les problèmes de recherche n'ont pas changé。
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où cela s'inscrit dans la phase 18,
 
-Les leçons 6-10 décrivent la menace et le paradigme défensif sous l'hypothèse que U est peu fiable. La leçon 11 est le paradigme offensif: rendre le surveillant assez fort pour vérifier l'alignement de U. Les leçons 12-16 se tournent ensuite vers l'outillage pratique de l'évaluation adversitaire.
+Le programme de recherche et de développement de l'UE est un outil de recherche et de développement qui permet de mieux comprendre les besoins et les besoins des pays en développement.
 
 ```figure
 scalable-oversight
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Simulation de l'étiquetage W2SG sur une tâche synthétique. un étiquetage faible a une précision de 70% avec des erreurs structurées; un modèle fort a un plafond de 95% sur des étiquettes en or. Vous étiquettez le modèle fort sur des étiquettes faibles, mesurez le PGR et comparez avec le modèle fort sur l'or et le modèle faible seul.
+`code/main.py`Dans les tâches de synthèse, il est possible de simuler W2SG 微调── un faible marqueur avec un taux d'exactitude de 70%, avec une erreur structurelle; un modèle fort est limité à 95% sur la capacité des marqueurs de référence.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-w2sg-pgr.md`. En raison d'une description de la configuration de la surveillance, elle identifie le responsable de surveillance faible, le modèle fort, la qualité de la surveillance et compute (ou demande) la RGP. Elle marque si l'affirmation est "faible peut superviser fort" ou "faible + mécanisme de surveillance peut superviser fort".
+本课生成 `outputs/skill-w2sg-pgr.md` En définissant le système de surveillance, il identifie les faibles, les modèles forts et la qualité de surveillance, et calcule ou exige la fourniture de PGR.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`. Rapporte le PGR pour la faiblesse de précision = 0,60, 0,70, 0,80. Expliquez la forme de la courbe du PGR.
+1. 运行  référencement`code/main.py` Rapport faible_exactitude = PGR de 0,60、0,70、0,80 时, expliquer la forme de la courbe de PGR ⋅
 
-2. Modifier l'étiquetateur faible pour qu'il ait une erreur structurée (par exemple, toujours incorrecte sur une classe d'entrée spécifique).
+2. Modifier le marqueur faible, en le rendant structurellement erroné, par exemple, en une catégorie d'entrée spécifique, le RPG augmentera, diminuera ou restera inchangé?
 
-3. Lisez Burns et coll. 2023 Section 4.3 (Tâches de PNL). Reproduire l'intuition de "perte de confiance auxiliaire": lorsque le modèle fort est plus confiant que les étiquettes faibles, qui gagne?
+3. 阅读 Burns 等人 2023 论文 第 4.3 节的NLP 任务──复现置信度辅助损失的直觉: quand un modèle fort est plus clair que l'étiquette faible, qui prend le vent ?
 
-4. Conceptez un protocole de surveillance évolutif qui combine le débat et la décomposition des tâches pour une tâche de génie logiciel. Nommez un mode d'échec de chaque composant et expliquez comment la combinaison s'adresse ou ne s'y parvient pas.
+4. Pour la conception de tâches de logiciel, le débat est combiné à un protocole de surveillance extensible de la décomposition des tâches.
 
-5. Expliquez ce qui pourrait falsifier l'affirmation selon laquelle "la généralisation faible à forte est une voie viable vers la suralignement".
+5. Il est important de comprendre que les données de référence sont des données de référence, et que les données de référence sont des données de référence.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Scalable oversight | "making the overseer stronger" | Mechanisms that increase an overseer's ability to evaluate a more-capable model |
-| W2SG | "weak supervises strong" | Fine-tuning a strong model on weak labels and measuring the capability recovered |
-| PGR | "performance gap recovered" | (fine-tuned - weak) / (ceiling - weak); 1.0 = fully closed, 0 = no help |
-| Debate | "two U instances argue" | Scalable oversight mechanism where a weak judge picks between two U defenders |
-| RRM | "recursive reward modeling" | U helps train the reward model for U+1; overseer capability tracks U |
-| Task decomposition | "sub-tasks the human checks" | Break a hard task into sub-tasks the human can verify, recursively |
-| Superalignment | "aligning superhuman AI" | The research agenda concerned with aligning models the human cannot directly evaluate |
+| 可扩展监督（Scalable oversight） | “让监督者更强” | 提高监督者评估更强模型能力的机制 |
+| 弱到强泛化（W2SG） | “弱者监督强者” | 在弱标签上微调强模型，并测量恢复的能力 |
+| 性能差距恢复率（PGR） | “恢复的性能差距” | (fine-tuned - weak) / (ceiling - weak)；1.0 表示完全弥补，0 表示无帮助 |
+| 辩论（Debate） | “两个 U 实例争辩” | 弱评判者在两个 U 辩护者之间作出选择的可扩展监督机制 |
+| 递归奖励建模（RRM） | “递归奖励建模” | U 帮助训练 U+1 的奖励模型，监督者能力跟随 U |
+| 任务分解（Task decomposition） | “由人类检查的子任务” | 递归地将困难任务拆成可由人类验证的子任务 |
+| 超级对齐（Superalignment） | “对齐超人 AI” | 研究如何对齐人类无法直接评估的模型 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Burns et al. — Weak-to-Strong Generalization (OpenAI 2023)](https://openai.com/index/weak-to-strong-generalization/) le papier W2SG
-- [Irving, Christiano, Amodei — AI safety via debate (arXiv:1805.00899)](https://arxiv.org/abs/1805.00899) le mécanisme de débat
-- [Leike et al. — Scalable agent alignment via reward modeling (arXiv:1811.07871)](https://arxiv.org/abs/1811.07871) Modélisation récursive de la récompense
-- [Khan et al. — Debating with More Persuasive LLMs Leads to More Truthful Answers (arXiv:2402.06782)](https://arxiv.org/abs/2402.06782) 2024 étude empirique du débat avec des débatteurs plus forts
-- [Lang et al. — Debate Helps Weak-to-Strong Generalization (arXiv:2501.13124)](https://arxiv.org/abs/2501.13124) 2025 combinaison de débats + W2SG
+- [Burns 等：弱到强泛化（Weak-to-Strong Generalization，OpenAI 2023）](https://openai.com/index/weak-to-strong-generalization/)Le projet de loi de la Commission sur les droits de l'homme
+- [Irving、Christiano、Amodei：通过辩论实现 AI 安全（AI safety via debate，arXiv:1805.00899）](https://arxiv.org/abs/1805.00899)Le mécanisme de débat:
+- [Leike 等：通过奖励建模实现可扩展智能体对齐（Scalable agent alignment via reward modeling，arXiv:1811.07871）](https://arxiv.org/abs/1811.07871)Le prix de retour
+- [Khan 等：与更有说服力的大语言模型辩论会带来更真实的答案（Debating with More Persuasive LLMs Leads to More Truthful Answers，arXiv:2402.06782）](https://arxiv.org/abs/2402.06782):2024 关于更强辩论者的实证研究──
+- [Lang 等：辩论有助于弱到强泛化（Debate Helps Weak-to-Strong Generalization，arXiv:2501.13124）](https://arxiv.org/abs/2501.13124):2025 将辩论与W2SG 结合的研究──

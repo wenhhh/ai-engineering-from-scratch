@@ -1,115 +1,115 @@
-# Provenance des données et formation - Gouvernance des données
+# Data source et formation dans le domaine de la gestion des données (Data provenance and Training-Data Governance)
 
-> La loi de l'UE sur l'IA exige que les normes de désactivation de l'IPG soient lisibles par machine d'ici août 2025 (via l'exception de la directive TDM sur le droit d'auteur de l'UE). California AB 2013 (signé 2024)  La transparence des données générative de formation en IA exige des développeurs de publier un résumé des ensembles de données contenant 12 champs mandatés. 2025 L'alignement de l'APD sur l'intérêt légitime: le DPC irlandais (21 mai 2025) accepte la formation de META en matière de contenu public public pour adultes de l'UE/EEE avec des garanties après l'avis du DPB; la Cour régionale supérieure de Cologne (23 mai 2025) rejette l'injonction; la DPA de Hambourg réduit l'urgence; l'ICO du Royaume-Uni (23 septembre 2025) émet une réponse réglementaire positive aux garanties de formation en IA de LinkedIn (transparence, opt-out simplifié, fenêtres d'opposition étendues) et continue de surveiller  pas une autorisation formelle. L'ANPD brésilien (2 juillet 2024) a suspendu le traitement de Meta en raison de l'insuffisance de la transparence des informations; la mesure préventive a été levée le 30 août 2024 après que Meta ait présenté un plan de conformité. Problème clé d'irréversibilité: les cadres de consentement aux cookies sont conçus pour le suivi en temps réel et réversible; une fois que les données sont en poids de modèle, l'effacement chirurgical est impossible  aucun droit pratique de l'effacement GDPR pour les réseaux neuronaux formés. La fenêtre de conformité est à l'heure de la collecte. Initiative de provenance des données (dataprovenance.org, Longpre, Mahari, Lee et al., "Consent in Crisis", juillet 2024): une vérification à grande échelle montre un déclin rapide des données communes d'IA à mesure que les éditeurs ajoutent des restrictions robots.txt.
+>  Le projet de loi sur l'intelligence artificielle  exige que le GPAI respecte les normes de retrait légitimes de l'utilité de la machine avant août 2025, ce qui nécessite la mise en œuvre d'une exception à l'exception de l' directive sur l'exploitation de texte et de données  sur le droit d'auteur  de l'UE  TDM                                                                                                                                                                                                                
 
 **Type:** Learn
-**Languages:** Python (stdlib, 12-field California AB 2013 scaffolding generator)
-**Prerequisites:** Phase 18 · 24 (regulatory), Phase 18 · 26 (cards)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, 12-field California AB 2013 scaffolding generator)
+**Prerequisites:** 阶段 18 · 24（监管（regulatory））、阶段 18 · 26（文档卡片（cards））
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez les 12 domaines mandatés de la CA 2013 pour la transparence des données en matière de formation en IA générative.
-- Déclarer la position de l'APD en 2025 sur la formation en LLM à intérêt légitime (DPC irlandais, ICO du Royaume-Uni, Hambourg, Cologne).
-- Décrivez le problème de l'irréversibilité: pourquoi le droit à l'effacement du RGPD n'a pas d'équivalent pratique pour les réseaux neuronaux formés.
-- Déclarer la conclusion du "consentement en crise" de l'Initiative de prédisposition des données.
+- Il est également possible de modifier les données de l'entreprise en utilisant les données de l'entreprise.
+- Déclaration de la position de l'APD en 2025 pour la mise en œuvre de la formation LLM sur la base de l'intérêt légal, y compris la DPC irlandaise, la ICO britannique, le Hamburg et le Colon.
+- Il est également possible de détecter les effets de la directive sur les droits de retrait dans les réseaux neuraux.
+- 陈述 DATA SOURCE Initiative 危机中的 consentement 
 
-## Le problème
+## 问题(Le problème)
 
-La gouvernance des données de formation est la priorité de chaque carte modèle (leçon 26) et de l'obligation réglementaire (leçon 24). En 2024-2025, le paysage réglementaire s'est consolidé sur trois principes: l'infrastructure de refus de consentement, la divulgation par ensemble de données et les ajustements d'intérêts légitimes pour les données disponibles au public. Les fournisseurs qui ne se conforment pas au moment de la collecte ne peuvent pas remédier à la situation en aval.
+La formation en gestion des données est le premier élément de la formation de chaque modèle de données et de chaque obligation de surveillance.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Californie AB 2013
+### Il est également possible de faire appel à des services de renseignement spécialisés.
 
-Signé 2024. La documentation doit être affichée le 1er janvier 2026 ou avant celle-ci pour les systèmes publiés le 1er janvier 2022 ou après celui-ci.
-1. Sources ou propriétaires des ensembles de données.
-2. Description de la façon dont les ensembles de données poursuivent l'objectif prévu du système d'IA.
-3. Nombre de points de données dans les ensembles de données (variétés générales acceptables; estimations pour les ensembles de données dynamiques).
-4. Description des types de points de données (types d'étiquettes pour les ensembles de données étiquetés; caractéristiques générales pour les non étiquetés).
-5. Que les ensembles de données incluent des données protégées par le droit d'auteur, la marque ou le brevet, ou qu'elles soient entièrement du domaine public.
-6. Si les ensembles de données ont été achetés ou autorisés.
-7. Si les ensembles de données comprennent des informations personnelles (selon le code civil de la Cal. §1798.140 ((v)).
-8. Si les ensembles de données comprennent des informations globales sur les consommateurs (selon le code civil de la Cal. §1798.140 ((b)).
-9. Nettoyage, transformation ou autre modification par le développeur, à des fins prévues.
-10. La période de collecte des données, avec avis si la collecte est en cours.
-11. Date à laquelle les ensembles de données ont été utilisés pour la première fois pendant le développement.
-12. Si le système utilise ou utilise continuellement la génération de données synthétiques.
+La loi a été signée en 2024[6]. Pour les systèmes publiés le 1er janvier 2022 et après, il faut qu'ils soient publiés au plus tard le 1er janvier 2026[6].
+1. Source ou propriétaire de données
+2. Comment les données peuvent favoriser la réalisation des objectifs prévus par l'IA système
+3. Le nombre de points de données dans un ensemble de données peut être utilisé à grande échelle, le nombre de données dynamiques peut être utilisé à valeur estimée.
+4. Pour les données à caractère personnel, le type de données à caractère personnel doit être identifié.
+5. Les données de base contiennent-elles des données protégées par des droits d'auteur, des marques de commerce ou des brevets, ou appartiennent-elles entièrement au domaine public ?
+6. Les données sont-elles achetées ou autorisées ?
+7. Le groupe de données contient-il des informations personnelles, conformément à la section 1798.140 du Code civil de la Californie ?
+8. Le groupe de données contient-il les informations des consommateurs, conformément à la section 1798.140 du Code civil de la Californie?
+9.  les modifications effectuées par le développeur, le traitement ou les autres modifications, ainsi que les finalités prévues.
+10. Temps de collecte des données; si elle est toujours en cours, indiquer:
+11. Date de première utilisation du data collection dans le processus de développement.
+12. 系统是否 utilisée ou continue d'utiliser la génération de données synthétiques
 
-L'article 12 (données synthétiques) est nouveau par rapport aux fiches de données de Gebru et coll. 2018 . L'article 7 (informations personnelles) déclenche les obligations de la loi sur les droits de la vie privée (CPRA).
+Par rapport à la note de données de février 2018 , le 12ème article de la série de données est un nouveau contenu.
 
-### Loi sur l'IA de l'UE (leçon 24) et exclusion de la TDM
+### 欧盟人工智能法案(第 24 课) avec TDM 退出(TDM Opt-Out)
 
-L'exception de la directive de l'UE sur le droit d'auteur pour l'extraction de texte et de données permet la formation sur des contenus accessibles au public à moins que le titulaire de droit ne s'y oppose.
+Les dispositions de l'UE Directive sur les droits d'auteur de l'exception du texte et de l'extraction de données permettent l'utilisation de formations de contenu à usage public, sauf si les droits de l'homme choisissent de se retirer L'UE Loi sur l'intelligence artificielle GPAI  Pratique du droit d'auteur de l'UE Article de la directive sur les droits d'auteur exige que les fournisseurs de GPAI respectent les signaux de retrait lisibles des machines, tels que les robots.txt、 C2PA Aucune formation en IA Déclaration etc.
 
-### Convergence de l'APD en 2025 sur un intérêt légitime
+### 2025 DPA dans les questions de bénéfices légitimes
 
-Le Conseil européen a adopté une décision de la Commission sur les mesures de protection des consommateurs pour les consommateurs adultes. La Cour régionale supérieure de Cologne (23 mai 2025) rejette l'injonction contre Meta: l'option de non-respect est suffisante. L'APD de Hambourg abandonne la procédure d'urgence pour une cohérence à l'échelle de l'UE. L'ICO britannique (23 septembre 2025) a publié une réponse réglementaire positive  pas une autorisation officielle  à la reprise de la formation en IA par LinkedIn avec des garanties similaires et une surveillance continue.
+ Le DPC d'Irlande a rejeté la demande d'interdiction de Meta le 23 mai 2025 après avoir accepté l'avis du EDPB, en cas de mesures de prévention, en utilisant le programme de formation de contenu public de première partie des utilisateurs adultes de l'UE/zone économique européenne.  Le Tribunal supérieur de Cologne a rejeté la demande de mise en demeure de Meta le 23 mai, estimant que le mécanisme de retrait était suffisant.
 
-Principe de convergence: un intérêt légitime peut justifier la formation sur le contenu public de première partie avec exclusion.
+Le principe de tendance est que, dans le cas d'un mécanisme de retrait, les intérêts légitimes peuvent être la base de la formation de contenu disponible à l'utilisation publique de la première partie, sans avoir à obtenir son consentement.
 
-### Le BNAB brésilien (juin 2024)
+### L'ANPD brésilien
 
-Le traitement par Meta des données des utilisateurs brésiliens pour la formation en IA est suspendu en raison d'une transparence d'information insuffisante.
+L'organisme a suspendu Meta  traitement des données des utilisateurs brésiliens pour l'utilisation de l'IA    entraînement.
 
-### Le problème de l'irréversibilité
+### Il s'agit d'une question de réversibilité.
 
-Le consentement à la cookie a été conçu pour le suivi en temps réel et réversible. Les données de formation sont différentes: une fois que les données entrent dans les poids du modèle, l'effacement chirurgical n'est pas possible.
+Les cookies sont conçus pour suivre les changements réels. Les données de formation sont différentes: une fois que le modèle est chargé, il est impossible de le supprimer.
 
-Réparations partielles:
-- **Unlearning.**Le taux de décomposition approximatif est mesuré par MIA (leçon 22).
-- **Influence function-based localization.**Identifier les poids les plus influencés par les données; mettre à jour de manière sélective.
-- **Fine-tune-suppression.**Former le modèle à refuser les sorties dérivées des données.
+部分补救方式 comprend:
+- **机器遗忘（Unlearning）。**Il est également possible de faire des recherches sur les différents types de données.
+- **基于影响函数的定位（Influence Function-Based Localization）。**找出受影响最大权重的数据,再选择性更新──
+- **微调抑制（Fine-Tune-Suppression）。**Le modèle de formation refuse de produire la source de cette sortie de données.
 
-Aucun ne résout complètement le problème.
+Il n'y a pas de solution à ce problème.
 
-### Initiative de prénom des données
+### Informations sur les données et les données
 
-le compte de données.org. Longpre, Mahari, Lee et al. "Consent in Crisis" (juillet 2024): audit à grande échelle des données communes de formation en IA. Résultats: les éditeurs ajoutent des restrictions robots.txt à un rythme accéléré. Les biens communs qui peuvent être formés ouverts se contractent rapidement. En 2023 et 2024, environ 25% des principales sources de formation ont ajouté une certaine restriction. Implication: la disponibilité future des données de formation dépend de nouveaux paradigmes d'acquisition (licence, génération synthétique, participation stimulée).
+Les données publiées dans le domaine de l'intelligence artificielle sont en train de diminuer rapidement. De 2023 à 2024, environ 25% des sources principales de formation ont augmenté en termes de restrictions. Cela signifie que la disponibilité des données de formation future dépendra de nouveaux modèles d'acquisition, tels que les licences, la synthèse et la participation à l'engagement.
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où ça va ?
 
-La leçon 26 est la documentation au niveau du modèle. La leçon 27 est la gouvernance au niveau des ensembles de données. Ensemble, ils définissent la couche de transparence. La leçon 28 trace l'écosystème de recherche qui travaille sur ces questions.
+Le programme de recherche sur les données et les données de l'équipe de recherche et de recherche de l'équipe de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de l'équipe de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de recherche de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de développement de
 
 ```figure
 an-provenance-oneway
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Vous pouvez remplir les champs et observer lesquels déclenchent des obligations de protection de la vie privée ou de suivi des droits d'auteur.
+`code/main.py`Pour les données de jouets générés conformément à la structure de résumé de 12 lignes de la Californie AB 2013,, vous pouvez remplir un paragraphe et observer quels lignes seront incluses dans la suite de la confidentialité ou des droits d'auteur obligations,,
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-provenance-check.md`. Compte tenu d'un ensemble de données utilisé dans la formation, il vérifie la couverture des 12 domaines de l'AB 2013, la conformité des infrastructures à l'exclusion, l'alignement des ADP et l'évaluation des risques d'irréversibilité.
+本课产 出 `outputs/skill-provenance-check.md` Les données utilisées dans les formations déterminées, il examinera la couverture des 12 lignes de l'AB 2013  la conformité des infrastructures de retrait  la conformité avec le cadre de la DPA, ainsi que l'évaluation des risques irréversibles 
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Produire un résumé de 12 champs pour un ensemble de données de jouets et identifier les champs sous-spécifiés.
+1. 运行  référencement`code/main.py` Pour le jeu de données en ligne Générer 12 字段摘要,并指出哪些字段说明不足──
 
-2. La directive européenne sur le droit d'auteur TDM est lisible par machine. Proposez un format standard pour le signal de refus et comparez-le à robots.txt et C2PA "No AI Training".
+2. L'UE a proposé un format standard et l'a comparé à robots.txt et à C2PA.
 
-3. Lisez le " Consentement en crise " de l'Initiative de provenance des données (juillet 2024). Décrivez les trois catégories de contenu les plus rapides et débattrez d'une conséquence économique.
+3. 阅读数据来源倡议的危机中同意(2024年7月)                                                                                                                                                                                                                                                     
 
-4. L'alignement 2025 des ADP accepte un intérêt légitime pour la formation en matière de contenu public.
+4. L'AFP a adopté la tendance à accepter des intérêts légitimes pour les formations de contenu public en 2025 et a souligné que les fournisseurs doivent modifier ce que les lois leur permettent de faire.
 
-5. Définir un manifeste de provenance des données de formation qui comprend les champs AB 2013 et une chaîne de provenance signée C2PA pour chaque ensemble de données.
+5. 勾勒一个训练数据来源清单,使其与AB 2013 字段及各数据集经 C2PA 签名的来源链组合―― pointant de côté un obstacle technique et un obstacle juridique―
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AB 2013 | "the California law" | Generative AI training-data transparency; 12 mandated fields |
-| TDM exception | "text-and-data-mining" | EU Copyright Directive training-data exception with opt-out |
-| Legitimate interest | "the EU basis" | GDPR Article 6 basis that may justify training on public content |
-| Opt-out signal | "machine-readable no-train" | robots.txt, C2PA "No AI Training," TDM.Reservation |
-| Irreversibility | "cannot un-train" | Data in model weights is not surgically removable |
-| Unlearning | "approximate removal" | Post-training interventions to reduce model dependence on specific data |
-| Consent in Crisis | "the DPI audit" | July 2024 finding of accelerating robots.txt restrictions |
+| AB 2013 | “加利福尼亚州法律” | 生成式 AI 训练数据透明度要求，含 12 个强制字段 |
+| TDM 例外（TDM Exception） | “文本与数据挖掘” | 欧盟《版权指令》中带退出机制的训练数据例外 |
+| 合法利益（Legitimate Interest） | “欧盟法律依据” | GDPR 第 6 条规定的依据，可能支持公开内容训练 |
+| 退出信号（Opt-Out Signal） | “机器可读的禁止训练” | robots.txt、C2PA“No AI Training”、TDM.Reservation |
+| 不可逆性（Irreversibility） | “无法撤销训练” | 模型权重中的数据无法被精确移除 |
+| 机器遗忘（Unlearning） | “近似移除” | 训练后的干预，减少模型对特定数据的依赖 |
+| 《危机中的同意》（Consent in Crisis） | “DPI 审计” | 2024 年 7 月发现 robots.txt 限制正加速增加的研究 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [California AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) Loi sur la transparence des données en matière de formation générative en IA
-- [EU AI Act + GPAI Code of Practice (Lesson 24)](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) Chapitre du droit d'auteur
-- [Longpre, Mahari, Lee et al. — Consent in Crisis (dataprovenance.org, July 2024)](https://www.dataprovenance.org/consent-in-crisis-paper) Audit de l'IPD
-- [IAPP — EU Digital Omnibus GDPR amendments (2025)](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) contexte réglementaire
+- [加利福尼亚州 AB 2013](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202320240AB2013) 生成式 AI 训练数据透明度法律
+- [欧盟《人工智能法案》与《GPAI 实践守则》（第 24 课）](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) 版权章节
+- [Longpre、Mahari、Lee 等 —《危机中的同意》（dataprovenance.org，2024 年 7 月）](https://www.dataprovenance.org/consent-in-crisis-paper) DPI 审计
+- [IAPP — 欧盟《数字综合方案》的 GDPR 修订（2025）](https://iapp.org/news/a/eu-digital-omnibus-amendments-to-gdpr-to-facilitate-ai-training-miss-the-mark) 监管背景

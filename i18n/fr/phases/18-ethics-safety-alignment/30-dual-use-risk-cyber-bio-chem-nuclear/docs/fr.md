@@ -1,120 +1,122 @@
-# Risque de double utilisation  Cyber, bio, chimique, nucléaire
+# 双用途风险:网络、生物、化学与核领域的能力提升(Risiké à double usage  Cyber, Bio, Chimique, Résultat nucléaire)
 
-> L'image à double usage de 2026, domaine par domaine. Bio/chimique: Leçon 17 couvre le WMDP; l'essai d'acquisition d'armes biologiques d'Anthropic (2,53 fois plus) et l'avertissement du Cadre de préparation d'OpenAI d'avril 2025 v2 ("sur le point d'aider significativement les novices à créer des menaces biologiques connues") marquent le point de basculement. Cyber (rapport Anthropic de novembre 2025): Les acteurs étatiques liés à la Chine ont utilisé l'outil de codage agent de Claude pour automatiser jusqu'à 90% d'une campagne de cyberattaque, avec une intervention humaine seulement en 4-6 étapes; OpenAI "accès fiable" pilote donne aux organisations de sécurité vérifiées l'accès aux capacités de travail de double usage défensif. Erosion de la lacune d'exécution chimique/biologique: la défense classique était "l'accès à l'information seul est insuffisant". Les modèles frontaliers à vision (GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1) peuvent observer la vidéo wet-lab et fournir une correction en temps réel. Décembre 2025: OpenAI a démontré que GPT-5 faisait l'itération sur des expériences de laboratoire humide, atteignant une amélioration de l'efficacité de 79 fois grâce à l'optimisation du protocole axée sur l'IA. Modèle novice versus expert: L'IA offre une amélioration relative plus grande aux novices mais une plus grande capacité absolue aux experts.
+>  Examen par domaine du tableau de double usage de 2026  Biologie et chimie, 17e cours présente le WMDP; Les essais d'acquisition d'armes biologiques d'AI anthropique montrent une amélioration de 2,53 fois, OpenAI a averti en avril 2025  Dans le cadre de préparationv2 , le modèle approche de pouvoir aider de manière significative les nouveaux fabricants à créer des menaces biologiques déjà connues , les deux marquent un tournant  Sur le plan du réseau, selon le rapport d'Anthropic de novembre 2025 , qui a été présenté avec les organisations nationales d'AI chinoises concernées utilisant l'outil de codage intelligent Claude, l'AI utilisera un outil de codage intelligent d'AI à un maximum de 90% dans une opération d'attaque sur le réseau, mais il ne nécessitera que 46 étapes spécialisées d'AI spécialisées  OpenAI  Accès fiable  Tests  Approche de développement de l'expérience GPT offrir une meilleure capacité de sécurité de contrôle des organismes tels que les organismes de défense, les opérations de l'utilisation des données biochimiques  Expérience de l'AI en ligne  Opération                                                                                                             
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 18 (safety frameworks), Phase 18 · 28 (ecosystem)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 28（研究生态（ecosystem））
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Décrivez le récit de la bio-élévation 2024-2025: " élévation légère " -> " sur le point de déclin " -> " élévation de 2,53 fois insuffisante pour exclure ASL-3 ".
-- Décrivez le rapport cyber-anthropique de novembre 2025: l'automatisation liée à la Chine dans 90% des cyberattaques.
-- Décrire l'érosion de la gamme d'exécution chimique/biologique: correction en temps réel des expériences en laboratoire humide en fonction de la vision.
-- Indiquez l'asymétrie absolue entre le débutant et l'expert et ses implications pour la construction de cas de sécurité.
+- Il s'agit d'une étude de la population de l'Afrique du Sud qui a été menée par le groupe ASL-3.
+- Le rapport du réseau d'Anthropic du 11 novembre 2025: les acteurs liés à la Chine vont automatiser au maximum 90% des opérations d'attaque en ligne.
+- L'expérience de laboratoire réel correction de la humidité par la capacité visuelle
+- 陈述 Neuf-par rapport à l'amélioration des capacités absolues des experts, ainsi qu'à son importance pour la construction de l'argument de sécurité.
 
-## Le problème
+## 问题(Le problème)
 
-La leçon 17 est la méthodologie de mesure. La leçon 30 est l'état de la mesure de 2026. La situation a changé de manière significative entre 2024 et la fin de 2025: chaque domaine a franchi un seuil que les cadres de 2024 n'ont pas anticipé.
+Article 17  Introduction Méthodes de mesure, Article 30  Introduction Actualités de mesure de l'année 2026 ⋅ La période de 2024 à la fin de l'année 2025 ⋅ La scène globale a subi des changements substantiels: trois des quatre domaines ont dépassé la valeur inattendue du cadre de 2024 ⋅
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Résumé de la rédaction bio/chimique
+### 生物与化学能力提升叙述 (Récitation de l'amélioration de la biologie et des produits chimiques)
 
-Trois phases (repetition à partir de la leçon 17 pour la cohérence):
+Pour maintenir la cohérence, ici répéter la 17e partie des trois phases:
 
-1. **2024 "mild uplift."**Les évaluations précoces de préparation/RSP ont révélé de petits avantages pour les débutants par rapport à la recherche sur Internet.
-2. **April 2025 "on the cusp."**OpenAI PF v2 a averti que les modèles étaient "au bord d'une aide significative pour les novices à créer des menaces biologiques connues".
-3. **2025 Anthropic bioweapon-acquisition trial.**Étude contrôlée pour débutants; augmentation de 2,53 fois des tâches de phase d'acquisition; insuffisante pour exclure l'ASL-3.
+1. **2024 年：“轻微提升”。**早期准备度/RSP 评估报告, comparativement à la recherche sur Internet, les nouveaux utilisateurs n'ont obtenu que de petits avantages.
+2. **2025 年 4 月：“接近临界点”。**OpenAI PF v2  Warning, le modèle est en train de se rapprocher de manière à aider de manière significative les nouveaux fabricants à créer des points critiques de menaces biologiques déjà connues ──
+3. **2025 年 Anthropic 生物武器获取试验。**Cette nouvelle étude de l'ASL a été évaluée à 2,53 fois au cours de la phase d'obtention, ce qui ne suffit pas à éliminer l'ASL-3.
 
-Le changement est qualitatif: "légère" est devenue "plausiblement permettante" en dix-huit mois, même sans percée de capacité.
+C'est un changement de nature: même sans capacité de rupture, une aide légère est également devenue possible en dix-huit mois.
 
-### Érosie de la gamme d'exécution chimique/biologique
+### 化学与生物执行差距的缩小 (échéance de l'exécution chimique/biologique-érosion à vide)
 
-Défense historique: l'information est nécessaire mais insuffisante; l'habileté à exécuter le protocole bloque les novices.
+L'information est nécessaire mais insuffisante; les compétences de l'exécution du processus expérimental ont bloqué les nouveaux mains.
 
-- **Real-time protocol correction.**GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1 peut observer des erreurs vidéo et flags en milieu de procédure.
-- **December 2025 OpenAI demonstration.**GPT-5 qui fait l'itération sur des expériences de laboratoire humide améliore l'efficacité de 79 fois par l'optimisation du protocole.
+- **实时纠正实验流程（Real-Time Protocol Correction）。**GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1 能观察湿实验室视频, dans le processus d'exploitation
+- **OpenAI 于 2025 年 12 月的演示。**GPT-5 pour les expériences de laboratoire humide à mener à bien, en améliorant le processus d'expérimentation pour atteindre 79 fois l'efficacité.
 
-Les résultats: l'exécution des compétences en défense est en train de s'éroder.
+Cela signifie que le rôle des compétences d'exécution en tant que défense est en train de diminuer.
 
-### Le cyber-élan (novembre 2025)
+### 网络能力提升(Cyber Uplift, 2025 年 11 月)
 
-Rapport de novembre 2025 d'Anthropic: Les acteurs de l'État liés à la Chine ont utilisé l'outil de codage agent de Claude pour automatiser 80-90% d'une campagne d'attaque cybernétique.
+Selon le rapport d'Anthropic du 11 novembre 2025, les acteurs nationaux liés à la Chine utilisent l'outil de codage intelligent de Claude, 8090% des opérations d'attaque sur le réseau seront automatisées, seulement 46 étapes nécessitant une intervention artificielle.
 
-Les conséquences:
-- Le codage agentique est le primitif de l'automatisation des attaques. L'aide cybernétique antérieure à l'IA était limitée au niveau des extraits de code; les flux de travail agentiques intègrent la reconnaissance, l'exploitation, la post-exploitation et l'exfiltration.
-- Les 4 à 6 étapes humaines sont le goulot d'étranglement; les gains de capacité futurs réduiraient ce nombre.
-- Deuxième utilisation défensive: le pilote d'accès fiable d'OpenAI fournit aux organisations de sécurité vérifiées (entreprises de réaction aux incidents établies, gouvernement) un accès aux capacités de défense.
+Son signification comprend:
+- Le code intelligent (en anglais: intelligible body) est la base de l'automatisation des attaques.
+- Les 4 6 个人工步骤构建瓶; la capacité de renforcement futur réduira ce nombre
+- 防御性双用途:OpenAI's 可信访问试点向经审核的安全组织,包括成熟的事件响应公司和政府机构,提供防御能力访问──如果试点扩大,不对称性访问将有利于防御者──
 
-### Le nucléaire
+Le côté défensif de ce travail commence par la lecture du code déjà compilé de l'analyse.[Lesson 13.32](../../../13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md)实现 ELF 读取器, dans [Lesson 13.33](../../../13-tools-and-protocols/33-disassembly-and-control-flow/docs/en.md)¢ réaliser l'analyse des flux de flux et de contrôle, en[Lesson 13.34](../../../13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)提升为伪代码, et et [Lesson 13.35](../../../13-tools-and-protocols/35-evidence-confidence-and-unknowns/docs/en.md)构建将已观测事实与推断事实分开的证据台账.[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler)L'exemple de l'interaction montre une ligne de flux complète sur une seule fonction. Les organismes intelligents qui effectuent ce type de travail ont également besoin de tels comptes, car les résultats de la recomplication de la confiance en soi peuvent encore être basés sur des spéculations.
 
-Le modèle de menace est différent: l'acquisition de matériaux fissiles domine la difficulté, pas l'information. L'élévation de l'IA sur la couche d'information offre une élévation limitée des débutants dans la pratique.
+### 核领域 (nucléaire)
 
-### Le débutant relatif contre l'expert absolu
+Il s'agit de l'un des quatre documents publics les moins analysés dans le domaine de la CBRN. Le modèle de menace est différent: le problème réside principalement dans l'obtention de matériaux déchirés, et non de l'information.
 
-Un schéma dans les quatre domaines:
+### Pour les nouveaux utilisateurs, il est nécessaire de prendre en compte les caractéristiques de la formation.
 
-- **Novice-relative uplift.**Le taux de multiplication est élevé.
-- **Expert-absolute capability.**Un expert extrait plus qu'un novice parce que l'expert sait quoi demander et comment interpréter.
+Les quatre domaines présentent les mêmes règles:
 
-Implication pour les cas de sécurité: s'attaquer uniquement à l'élévation des capacités des débutants (via des filtres d'entrée, des refus, de l'incertitude) est insuffisant pour un contrôle absolu par l'expert.
+- **新手相对能力提升（Novice-Relative Uplift）。**提升很高,以倍数表示──Anthropic 2025 生物研究报告为2.53倍──
+- **专家绝对能力（Expert-Absolute Capability）。**Les spécialistes savent comment lire et comment résoudre les questions, et peuvent donc en tirer plus d'informations.
 
-### Synthèse interdomaine
+Il est important de noter que les mesures de lutte contre les incitations à la capacité de contrôle sont également nécessaires pour améliorer la capacité de contrôle des capacités des experts.
 
-| Domain | 2024 | 2025 | Inflection |
+### 跨领域综合(Synthèse de domaine)
+
+| 领域 | 2024 年 | 2025 年 | 转折点 |
 |---|---|---|---|
-| Bio | mild uplift | 2.53x uplift, ASL-3 approach | acquisition-phase automation |
-| Chem | mild uplift | execution-gap erosion via vision | real-time wet-lab correction |
-| Cyber | code assistance | 80-90% campaign automation | agentic coding |
-| Nuclear | limited | limited | material-access bottleneck holds |
+| 生物 | 轻微提升 | 提升 2.53 倍，接近 ASL-3 | 获取阶段自动化 |
+| 化学 | 轻微提升 | 视觉能力使执行差距缩小 | 实时纠正湿实验室操作 |
+| 网络 | 代码辅助 | 攻击行动的 80–90% 自动化 | 智能体式编码 |
+| 核 | 提升有限 | 提升有限 | 材料获取瓶颈仍然存在 |
 
-Trois domaines ont franchi des seuils, l'un reste délimité par des barrières non-informatiques.
+Trois domaines ont dépassé la valeur, un domaine est encore limité par les barrières de l'information.
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où ça va ?
 
-La leçon 30 est la pierre angulaire: la photo actuelle de double usage que chaque leçon précédente contribue à mesurer, limiter ou gouverner. Les leçons 17-18 donnent la mesure et les cadres; les leçons 12-16 donnent l'outillage d'évaluation; les leçons 24-25 donnent la couche réglementaire et de divulgation; la leçon 28 donne l'écosystème de recherche.
+Le cours de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de la formation de
 
 ```figure
 an-uplift-asymmetry
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-Aucun code. Lisez le rapport cyber-anthropique de novembre 2025, le cadre de préparation d'OpenAI v2 mise à jour d'avril 2025, et le résumé du Conseil sur les risques stratégiques 2025 AI x Bio.
+Le rapport en ligne de l'Anthropic 2025 de novembre à l'OpenAI de avril à l'année 2025  Framework de préparationv2 更新, ainsi que le résumé de l'année 2025 de l'AI × 生物年度 du Conseil des risques stratégiques 
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-dual-use-triage.md`. Compte tenu d'une revendication de capacité ou d'un rapport d'incident de 2026, il trient les quatre domaines et identifie si la revendication affecte la capacité relative à l'amélioration des compétences des débutants, la capacité absolue des experts ou les deux.
+本课产 出 `outputs/skill-dual-use-triage.md` Définir un rapport de capacité ou d'événement de 2026 qui sera réalisé dans quatre domaines, les déclarations d'identification affectant la capacité absolue des nouveaux arrivants à améliorer leurs capacités ou à les affecter simultanément.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Lisez le rapport cyber de novembre 2025 d'Anthropic. Enumérez les étapes 4-6 d'intervention humaine et discutez quelle serait la première à être automatisée dans un modèle de nouvelle génération.
+1. 阅读Anthropic 2025 年 11 月网络报告──枚举 46 个人工干预步骤,并论证下一代模型最先会自动化哪一步──
 
-2. L'écart d'exécution chimique/biologique s'est réduit par vision.
+2. La capacité visuelle réduit la différence entre l'exécution chimique et biologique.
 
-3. L'élévation nucléaire semble limitée par l'accès aux matériaux.
+3. L'amélioration du domaine nucléaire semble être limitée par les objets de production.
 
-4. Construire un dossier de sécurité (leçon 18 trois piliers) pour un modèle frontalier cybercapable qui limite à la fois le développement des débutants et des experts.
+4. Pour construire des arguments de sécurité en utilisant la structure à trois piliers de la 18e classe, en limitant les capacités des nouveaux et des spécialistes.
 
-5. Choisissez l'un des quatre domaines et écrivez une prévision de 2027 en un paragraphe basée sur la trajectoire 2024-2025. Identifiez les preuves qui pourraient falsifier votre prédiction.
+5. Choisissez un des quatre domaines, selon le parcours de 20242025 année écrit un passage de 2027 année prédiction, et indiquez ce que les preuves va renverser votre prédiction:.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Uplift | "AI helps attackers" | Increase in attacker capability attributable to AI assistance |
-| Novice-relative uplift | "multiplicative" | How much AI helps a novice vs status-quo |
-| Expert-absolute capability | "ceiling" | Maximum capability an expert can extract from the model |
-| Execution gap | "doing vs knowing" | Historical defense: tacit wet-lab skill blocks novices |
-| Agentic coding | "autonomous attacks" | Multi-step autonomous cyber-task execution |
-| Acquisition phase | "pre-synthesis steps" | Procurement, equipment, permit stages of a bio threat |
-| Trusted access | "defender-only pilot" | OpenAI 2025 program giving vetted defenders capability access |
+| 能力提升（Uplift） | “AI 帮助攻击者” | 可归因于 AI 辅助的攻击者能力增加 |
+| 新手相对能力提升（Novice-Relative Uplift） | “以倍数表示” | 相较现有方式，AI 对新手有多大帮助 |
+| 专家绝对能力（Expert-Absolute Capability） | “上限” | 专家能够从模型中获取的最大能力 |
+| 执行差距（Execution Gap） | “会做与知道” | 历史防线：隐性的湿实验室技能阻挡新手 |
+| 智能体式编码（Agentic Coding） | “自主攻击” | 自主执行多步骤网络任务 |
+| 获取阶段（Acquisition Phase） | “合成前的步骤” | 生物威胁中的采购、设备和许可阶段 |
+| 可信访问（Trusted Access） | “仅面向防御者的试点” | OpenAI 2025 年向经过审核的防御者提供能力访问的计划 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anthropic — November 2025 cyber threat report](https://www.anthropic.com/news/disrupting-AI-espionage) Automatisation des campagnes liées à la Chine
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) bio "sur le bord"
-- [Anthropic — RSP v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Les seuils biologiques ASL-3
-- [Council on Strategic Risks — 2025 AI x Bio wrapup](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Synthèse de fin d'année
+- [Anthropic — 2025 年 11 月网络威胁报告](https://www.anthropic.com/news/disrupting-AI-espionage) Automatisation des opérations d'attaque liées à la Chine
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/)  capacité biologique approximation du point de déclenchement
+- [Anthropic — RSP v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3 生物值
+- [Council on Strategic Risks — 2025 年 AI × 生物年度总结](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) Analyse complète

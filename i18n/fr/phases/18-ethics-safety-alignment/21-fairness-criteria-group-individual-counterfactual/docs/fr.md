@@ -1,104 +1,104 @@
-# Critères d'équité  Groupe, individuel, contrefactuel
+# 公平性标准:群体、个体与反事实(Critères d'équité  Groupe, individuel, contrefactuel)
 
-> Trois familles ont créé la littérature de l'équité. L'équité des groupes: parité démographique, cotisations égalées, équité d'utilisation conditionnelle d'une certaine précision  taux égaux entre les groupes protégés en moyenne. L'équité individuelle (Dwork et al. 2012): des individus similaires reçoivent des décisions similaires; condition de Lipschitz sur la carte de décision. L'équité contrefactuelle (Kusner et coll. 2017): une décision est juste pour un individu si elle est inchangée lorsque des attributs sensibles sont modifiés de manière contrefactuelle. Résultat théorique 2024 (NeurIPS 2024): il existe un compromis inhérent entre CF et précision; une méthode modèle-agnostique convertit un prédicteur optimal mais injuste en un prédicteur CF avec perte de précision limitée. Contrastes de rétractation (arXiv:2401.13935, janvier 2024): un nouveau paradigme qui évite d'exiger des interventions sur les attributs légalement protégés. Réconciliation philosophique (ICLR Blogposts 2024): avec des graphiques de causes, satisfaire certaines mesures d'équité de groupe implique une équité contrefactuelle.
+> L'équité de groupe (en anglais: group equity) comprend la proportion moyenne de population, de chances et de conditions d'utilisation de la population, de la proportion moyenne de la population protégée. L'équité individuelle (en anglais: Individual Fairness, Work, etc.) exige que des individus similaires prennent des décisions similaires, et qu'ils répondent à des conditions de Lipschitz. L'équité contrefactuelle, Kusner, etc.) implique que, après des changements de propriétés sensibles aux facteurs, les résultats de décision de quelqu'un ne changent pas, et que les résultats théoriques de NeurIPS 2024 démontrent que l'équité contrefactuelle (CF) existe entre le taux de précision et le taux de pré-évaluation; mais il existe une méthode non liée qui permettra de satisfaire les exigences de la norme de pré-évaluation de la classe de l'échelle de l'échelle de la population, mais qui permettra de mieux répondre aux exigences de la loi de la mise en œuvre de l'échelle de la mise en œuvre de la mise en œuvre de données, de l'échelle de la mise en œuvre de la loi de la mise en œuvre de la loi de la mise en œuvre de la loi de la mise en œuvre de la loi de la mise en œuvre de la loi de la loi de la loi de 2040 et de la loi de 2024.
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-criteria comparison)
-**Prerequisites:** Phase 18 · 20 (bias), Phase 02 (classical ML)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-criteria comparison)
+**Prerequisites:** 阶段 18 · 20（偏差（bias））、阶段 02（经典机器学习（classical ML））
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Indiquez les trois critères d'équité de groupe (parité démographique, cote égalisée, égale précision d'utilisation conditionnelle) et un résultat impossible.
-- Décrire l'équité individuelle à l'aide de la formule de Dwork et coll. 2012 de Lipschitz.
-- Décrivez l'équité contrefactuelle et sa dépendance au graphe causale.
-- Expliquez les contrefaçons de rétractation et pourquoi elles évitent le problème de l'intervention sur les attributs protégés.
+- 陈述三组公平性标准, c'est-à-dire la proportion de la population, la proportion de la situation et les conditions d'utilisation, et illustre un résultat improbable.
+- Utilisation de Dwork 等人 Lipschitz de 2012 décrit l'équité individuelle.
+- Expliquer l'équité des faits et sa dépendance aux causes.
+- Expliquer les faits et les raisons pour lesquelles il peut éviter d'intervenir dans les propriétés protégées.
 
-## Le problème
+## 问题(Le problème)
 
-La leçon 20 traitait de la mesure des biais. La leçon 21 traitait de la définition de la norme d'équité à laquelle la mesure devrait servir. Les trois familles donnent des normes structurellement différentes  un modèle peut être équitable en groupe et injuste en individu, équitable en contrefaçon et injuste en groupe. Choisir une norme est une décision politique; aucune norme n'est universellement optimale.
+Le modèle peut être équitable pour le groupe mais pas pour l'individu; il peut également être satisfait de l'équité contre les faits mais pas pour le groupe. Le standard de choix est une décision politique, il n'y a pas de norme universelle la plus avantageuse.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### L'équité de groupe
+### 群体公平性 (Equité de groupe)
 
-- **Demographic parity.**P\Y=1\A=a=P\Y=1\A=a') pour tous les groupes.
-- **Equalized odds.**P (Y=1), Y=y, A=a = P (Y=1), Y=y, A=a) = TPR et FPR égaux dans les groupes.
-- **Conditional use accuracy equality.**P * Y = y , Y = y, A = a) = P * Y * y , Y = y, A = a') est la même valeur prédictive entre les groupes.
+- **人口统计均等（Demographic Parity）。**Pour tous les groupes, P  Y = 1  A = 1  A = a                                                                                                                                                                                                                                                     
+- **均等化机会（Equalized Odds）。**P(Y=1\Y*=y, A=a) = P(Y=1\Y*=y, A=a')  Le taux réel de chaque groupe
+- **条件使用准确率相等（Conditional Use Accuracy Equality）。**P\Y*=y\Y=y, A=a) = P\Y*=y\Y=y, A=a')
 
-L'impossibilité (Chouldechova, Kleinberg-Mullainathan-Raghavan 2017): ces trois critères ne peuvent pas être satisfaits simultanément sous des taux de base inégaux.
+Il est possible que les résultats obtenus soient différents. Chouldechova, Kleinberg-Mullainathan-Raghavan, 2017 a noté que lorsque le taux de survenance de la base n'est pas différent, ces trois critères ne peuvent pas être satisfaits simultanément.
 
-### L'équité individuelle
+### 个体公平性 (Juice individuelle)
 
-Une carte de décision f est individuellement équitable par rapport à une métrique de similitude spécifique à la tâche d si f(x) - f(x') <= L * d(x, x') pour une constante de Lipschitz L. Des individus similaires prennent des décisions similaires.
+Dwork et d'autres ont proposé en 2012: pour une mesure de similitude spécifique à une tâche, d, s'il existe un certain nombre L de Lipschitz, que la décision soit prise par une carte de la tâche, alors c'est une décision équitable.
 
-Il faut définir d. Question politique, pas statistique.
+Ceci exige d'abord la définition d'un problème de politique, et non de statistique.
 
-### L'équité contrefactuelle
+### Controverses et débats
 
-Une décision est contrefactuellement juste pour l'individu i si, selon un modèle de causalité de la population, la décision est inchangée lorsque les attributs sensibles i sont contrefactuellement modifiés.
+Kusner et d'autres ont proposé en 2017: "Selon le modèle de conséquences de l'ensemble, si l'antifactueuse modifie les attributs sensibles de l'individu, la décision reste inchangée, alors la décision est juste contre l'antifactueuse".
 
-Il faut une DAG causale, la DAG est un choix de modélisation, l'équité contrefactuelle est justifiée seulement par la DAG.
+Ceci nécessite des facteurs ayant pour effet de déterminer si la DAG est raisonnable ou non.
 
-### Le compromis CF-versus précision
+### CF et le taux de réaction (CFF vs. Accuracy Trade-Off)
 
-NeurIPS 2024 théorique: il existe un compromis inhérent entre l'équité contrefactuelle et la précision prédictive. Une méthode modèle-agnostique peut convertir un prédicteur optimal mais injuste en un prédicteur CF, à un coût de précision limité. Le coût de précision dépend de l'ampleur du coefficient d'attribut sensible dans le prédicteur injuste optimal.
+Les résultats théoriques de NeurIPS 2024 montrent qu'il existe une interconnexion entre l'équité contre les faits et le taux de prédiction de précision. Une méthode sans rapport avec le modèle permet de convertir le prédicteur le plus optimal mais le plus inéquitable en un prédicteur de CF, et de contrôler le coût du taux de précision dans une certaine mesure.
 
-### Contrôts de rétractation
+### Retrouver les contrefaçons
 
-arXiv:2401.13935 (janvier 2024). Les contrefaçons traditionnelles nécessitent des interventions sur l'attribut sensible  "la décision changerait si cette personne avait été d'un sexe différent".
+Les lois relatives aux catégories de personnes protégées ne permettent pas d'intervenir sur les attributs protégés.
 
-Les contrefactuels de rétractation font tourner le dos: au lieu d'intervenir sur l'attribut, demandez quelle combinaison des caractéristiques réelles de l'individu aurait produit le résultat contrefactuel.
+Le retour contre les faits sera défini par le retour: ne pas intervenir en prévision des attributs, mais plutôt demander quelles composantes des caractéristiques réelles de l'individu produiraient des résultats contre les faits.
 
-### Réconciliation philosophique
+### 哲学层面的协调 (Réconciliation philosophique)
 
-ICLR Blogposts 2024. Avec un graphique de causalité à portée de main, satisfaire certaines mesures d'équité de groupe implique une équité contrefactuelle.
+Les articles de blog ICLR 2024 ont proposé, dans le cas d'une carte de facteurs déjà existants, de satisfaire certains indicateurs d'équité de groupe signifie satisfaire l'équité de facteurs opposés.
 
-Cela ne résout pas les théorèmes de l'impossibilité (les taux de base inégaux empêchent toujours l'équité simultanée des groupes).
+Ceci n'élimine pas la théorie de l'impossibilité: le taux de base de l'événement est différent, empêchant toujours tous les critères d'équité de groupe de se satisfaire simultanément. Mais il montre que les groupes semblent opposés entre les individus et les contrefacts, en partie parce qu'il n'y a pas de modèle explicite de conséquences.
 
-### Là où cela s'inscrit dans la phase 18
+### Dans la phase 18, où ça va ?
 
-La leçon 20 est la mesure du biais. La leçon 21 est la définition de l'équité. La leçon 22 est la vie privée (privé différentiel). La leçon 23 est la marquage d'eau.
+Le chapitre 20 de la discussion sur la mesure des différences, le chapitre 21 de la discussion sur l'équité, le chapitre 22 de la discussion sur la vie privée, le chapitre 23 de la discussion sur l'eau imprimée, les cours relatifs à la distribution, complétant le chapitre 7 de la section 11 du livre, ont été complétés par des articles relatifs à la fraude.
 
 ```figure
 an-fairness-trilemma
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`construit un ensemble de données de classification binaire de jouets avec un attribut sensible et des taux de base inégaux. Compute la parité démographique, les cotes égalées et l'équité de précision d'utilisation conditionnelle sur un classificateur simple. Observez les trois mesures qui ne sont pas d'accord. Appliquez une ré pondération pour la parité démographique et observez son coût sur les deux autres.
+`code/main.py` Construire un ensemble de données de jouets de catégorie 2 contenant des attributs sensibles et des taux de survenance différents sur la base de chaque groupe.  Observer comment les trois peuvent tirer des conclusions différentes sur les indicateurs simples de classification des taux de population et des conditions d'utilisation des taux de précision.  Réévaluer les coûts de ces deux indicateurs.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-fairness-criterion.md`. En raison d'une allégation ou d'une politique d'équité, il indique quel critère est réclamé, si le modèle peut satisfaire aux critères restants en vertu des taux de base inégalés réclamés et quel DAG de causalité dépend de la allégation.
+本课产 出 `outputs/skill-fairness-criterion.md` une déclaration ou une politique d'équité, elle reconnaît les critères qu'elle prétend, juge le modèle peut-il répondre aux autres critères, et indique que la déclaration dépend de quel facteur DAG, dans des conditions qui sont différentes du taux d'incidence de base de la déclaration.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Rapporter les trois indicateurs de groupe sur les données par défaut.
+1. 运行  référencement`code/main.py` Rapport sur les trois indicateurs de groupes de données par défaut, appliqués à la population moyenne, à nouveau rapportés résultats
 
-2. Implémenter la métrique d'équité individuelle de Dwork et coll. 2012 en utilisant L2 sur les caractéristiques non sensibles.
+2. Utilisation de l'indice d'équité individuelle sur les caractéristiques non sensibles L2  distance, réalisation de Dwork  et autres en 2012                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-3. Lisez Kusner et coll. 2017. Construisez un simple DAG causale à deux facteurs pour le score de CV et identifiez la condition d'équité contrefactuelle qu'il implique.
+3. 阅读 Kusner 等人 2017 论文──为简历评分构建一个包含两个特征的简单因果DAG,并指出它含有的反事实公平性条件──
 
-4. Le document relatif aux contrefacteurs de rétractation 2024 évite l'intervention sur les attributs protégés.
+4. Le rapport de l'année 2024 sur le retour aux faits et l'évasion des interventions protégées décrivant un scénario important de cette différence par rapport à la législation en vigueur
 
-5. La réconciliation ICLR 2024 soutient que l'équité de groupe et contrefactuelle sont des facettes de la même structure.`code/main.py`et indiquer l'hypothèse causale qui les rendrait équivalents.
+5. L'opinion coordonnée de l'ICLR 2024 affirme que l'équité collective et l'équité contre les faits sont des aspects différents de la même structure.`code/main.py`Les trois critères choisis sont les deux, qui expliquent quelles sont les hypothèses qui les rendront égales.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Demographic parity | "equal rates" | P(Y=1 | A=a) equal across groups |
-| Equalized odds | "equal TPR/FPR" | Equal true-positive and false-positive rates across groups |
-| Conditional use accuracy | "equal PPV/NPV" | Equal predictive values across groups |
-| Individual fairness | "Lipschitz condition" | Similar individuals get similar decisions |
-| Counterfactual fairness | "causal alteration invariance" | Decision unchanged under counterfactual attribute alteration |
-| Backtracking counterfactual | "explain via actuals" | Counterfactual reasoned backward from outcome, not forward from attribute |
-| Impossibility theorem | "the three conflict" | Chouldechova / KMR 2017: group criteria mutually exclusive under unequal base rates |
+| 人口统计均等（Demographic Parity） | “比率相等” | 各群体的 P(Y=1 | A=a) 相等 |
+| 均等化机会（Equalized Odds） | “TPR/FPR 相等” | 各群体的真正率和假正率相等 |
+| 条件使用准确率（Conditional Use Accuracy） | “PPV/NPV 相等” | 各群体的预测值相等 |
+| 个体公平性（Individual Fairness） | “Lipschitz 条件” | 相似个体得到相似决策 |
+| 反事实公平性（Counterfactual Fairness） | “因果改变不变性” | 反事实地改变属性后，决策不变 |
+| 回溯反事实（Backtracking Counterfactual） | “通过实际特征解释” | 从结果向后推理反事实，而不是从属性向前推理 |
+| 不可能性定理（Impossibility Theorem） | “三者冲突” | Chouldechova／KMR 2017：基础发生率不相等时，群体标准无法兼得 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Dwork et al. — Fairness through Awareness (arXiv:1104.3913)](https://arxiv.org/abs/1104.3913) équité individuelle
-- [Kusner, Loftus, Russell, Silva — Counterfactual Fairness (arXiv:1703.06856)](https://arxiv.org/abs/1703.06856) équité contrefactuelle
-- [Chouldechova — Fair prediction with disparate impact (arXiv:1703.00056)](https://arxiv.org/abs/1703.00056) impossibilité
-- [Backtracking Counterfactuals (arXiv:2401.13935)](https://arxiv.org/abs/2401.13935) un nouveau paradigme pour les interventions à attribut protégé
+- [Dwork 等 —《通过知情实现公平》（arXiv:1104.3913）](https://arxiv.org/abs/1104.3913) 个体公平性
+- [Kusner、Loftus、Russell、Silva —《反事实公平性》（arXiv:1703.06856）](https://arxiv.org/abs/1703.06856) Contrarité de fait
+- [Chouldechova —《存在差别影响时的公平预测》（arXiv:1703.00056）](https://arxiv.org/abs/1703.00056) Impossible
+- [回溯反事实（arXiv:2401.13935）](https://arxiv.org/abs/2401.13935) 处理受保护属性干预的新范式
