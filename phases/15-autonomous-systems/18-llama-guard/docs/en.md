@@ -3,7 +3,7 @@
 > Llama Guard 3（Meta，以 Llama-3.1-8B 为基础，为内容安全微调）按 MLCommons 13 类危害体系对 LLM 输入输出分类，覆盖 8 种语言。1B-INT4 量化变体在移动 CPU 超过每秒 30 词元。Llama Guard 4 支持图像 + 文本多模态，扩展为 S1–S14（新增 S14 代码解释器滥用），可直接替换 Llama Guard 3 8B/11B。NVIDIA NeMo Guardrails v0.20.0（2026 年 1 月）在输入输出防护外增加 Colang 对话流程防护。必须承认：“绕过 LLM 防护中的提示词注入与越狱检测”（Huang 等，arXiv:2504.11168）显示，表情符号夹带（Emoji Smuggling）在六种主流防护系统上攻击成功率达 100%；NeMo Guard Detect 越狱 ASR 为 72.54%。分类器是一层防护，不是完整方案。
 
 **Type:** Learn
-**Languages:** Python（标准库，带类别标签的分类器模拟器）
+**Languages:** Python（标准库，带类别标签的分类器模拟器）, TypeScript
 **Prerequisites:** 阶段 15 · 10（权限模式，Permission Modes），阶段 15 · 17（宪法，Constitutions）
 **Time:** ~45 分钟
 

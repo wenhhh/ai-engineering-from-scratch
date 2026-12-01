@@ -3,7 +3,7 @@
 > 三款生产工具构成了 2026 年的红队工具栈。Llama Guard（Meta）是一款基于 14 个 MLCommons 危害类别微调的 Llama-3.1-8B 分类器；2025 年推出的 Llama Guard 4 则是从 Llama 4 Scout 剪枝而来的 12B 原生多模态分类器。Garak（NVIDIA）是开源的大语言模型（LLM）漏洞扫描器，提供静态、动态和自适应探针，用于检测幻觉、数据泄露、提示词注入、有害内容和越狱。PyRIT（Microsoft）通过 Crescendo、TAP 和自定义转换器链开展多轮红队测试，深入探索漏洞利用。Meta 的《Llama 3 模型家族》（arXiv:2407.21783）介绍了 Llama Guard 3；arXiv:2411.17713 介绍了 Llama Guard 3-1B-INT4；github.com/NVIDIA/garak 介绍了 Garak 的探针架构。这些工具是 2026 年连接红队研究（第 12–15 课）与部署（第 17 课及后续课程）的生产接口。
 
 **Type:** Build
-**Languages:** Python (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
+**Languages:** Python, TypeScript (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
 **Prerequisites:** 阶段 18 · 12-15（越狱与间接提示词注入（jailbreaks and IPI））
 **Time:** ~75 分钟
 

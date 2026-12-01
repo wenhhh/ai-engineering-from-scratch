@@ -3,7 +3,7 @@
 > WebArena 通过四个自托管应用测试网页智能体能力。OSWorld 跨 Ubuntu、Windows 和 macOS 测试桌面智能体能力。发布时（2023–2024 年），两者都显示出最佳智能体与人类之间的明显差距。差距正在缩小，失效模式却没有改变。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 19（SWE-bench、GAIA）
 **Time:** 约 60 分钟
 
@@ -78,6 +78,7 @@ ae-agent-human-gap
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：每个任务的成功率和轨迹效率，对应 OSWorld-Human 的方法。

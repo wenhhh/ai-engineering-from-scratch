@@ -3,7 +3,7 @@
 > 投机解码（Speculative Decoding）让低成本草稿模型提出词元，再由目标模型一次验证，如今是生产就绪的优化，而非研究技巧。vLLM 0.7 中的 EAGLE-3 在真实流量上提供 2.5–3 倍吞吐量。P-EAGLE（AWS 2026）进一步推进并行投机（Parallel Speculation）。SGLang 的 SpecForge 大规模训练草稿头（Draft Head），Red Hat 的 Speculators 中心发布了与常见开放模型对齐的草稿，TensorRT-LLM 将投机解码作为 NVIDIA 平台的一等能力。2026 年的生产服务栈采用 vLLM 或 SGLang，配 EAGLE 家族草稿、FP8 或 INT4 量化（Quantization），并按队列等待时间进行水平 Pod 自动扩缩容（Horizontal Pod Autoscaler，HPA）。本综合实践要求为两个开放模型提供服务，达到基线 2.5 倍以上吞吐量，附完整尾部延迟（Tail Latency）报告。
 
 **Type:** Capstone
-**Languages:** Python（服务）, C++ / CUDA（内核检查）, YAML（配置）
+**Languages:** Python（服务）, C++ / CUDA（内核检查）, YAML（配置）, TypeScript
 **Prerequisites:** 阶段 3（深度学习）、阶段 7（Transformer）、阶段 10（从零构建大语言模型）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）:** P3 · P7 · P10 · P17
 **Time:** 30 小时

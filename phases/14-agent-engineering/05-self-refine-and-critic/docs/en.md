@@ -3,7 +3,7 @@
 > Self-Refine（Madaan 等人，2023）让一个 LLM 在循环中扮演三个角色：生成、反馈、改进。在 7 项任务上，平均绝对提升为 20 个百分点。CRITIC（Gou 等人，2023）通过外部工具执行验证，增强反馈步骤的可靠性。2026 年，各框架都以“评估器-优化器”（Evaluator-optimizer，Anthropic）或防护循环（Guardrail loop，OpenAI Agents SDK）的形式提供这一模式。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
 **Time:** ~60 分钟
 
@@ -103,6 +103,7 @@ self-refine
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 比较 Self-Refine 和 CRITIC 的运行。CRITIC 能发现 Self-Refine 漏掉的事实错误，因为外部验证器拥有自我批评器所没有的依据。

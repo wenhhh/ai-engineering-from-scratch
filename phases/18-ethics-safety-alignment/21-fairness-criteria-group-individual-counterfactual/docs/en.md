@@ -3,7 +3,7 @@
 > 公平性文献分为三大类。群体公平性（Group Fairness）包括人口统计均等、均等化机会和条件使用准确率相等，要求受保护群体的平均比率相同。个体公平性（Individual Fairness，Dwork 等，2012）要求相似个体得到相似决策，并对决策映射施加 Lipschitz 条件。反事实公平性（Counterfactual Fairness，Kusner 等，2017）要求：反事实地改变敏感属性后，某人的决策结果不变，才算对该人公平。2024 年的理论结果（NeurIPS 2024）表明，反事实公平性（CF）与准确率之间存在内在取舍；一种模型无关的方法可以将最优但不公平的预测器转换为满足 CF 的预测器，并使准确率损失有界。回溯反事实（Backtracking Counterfactuals，arXiv:2401.13935，2024 年 1 月）提供了新范式，避免要求对法律保护的属性进行干预。哲学层面的协调观点（ICLR Blogposts 2024）认为，在给定因果图时，满足某些群体公平性指标就意味着满足反事实公平性。
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-criteria comparison)
+**Languages:** Python, TypeScript (stdlib, three-criteria comparison)
 **Prerequisites:** 阶段 18 · 20（偏差（bias））、阶段 02（经典机器学习（classical ML））
 **Time:** ~60 分钟
 

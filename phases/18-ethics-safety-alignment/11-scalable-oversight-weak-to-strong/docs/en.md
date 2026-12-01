@@ -3,7 +3,7 @@
 > Burns 等人（OpenAI Superalignment，《弱到强泛化》，Weak-to-Strong Generalization，2023）提出了超级对齐（Superalignment）问题的一个代理研究设置：使用较弱模型生成的标签微调强模型。如果强模型能从不完美的弱监督中正确泛化，当前人类能力尺度的对齐方法就可能扩展到超人系统。可扩展监督（Scalable oversight）与弱到强泛化（W2SG）相互补充。可扩展监督通过辩论、递归奖励建模和任务分解，提高监督者的实际能力，使其跟上被监督模型。W2SG 则确保强模型能从监督者提供的任何不完美监督中正确泛化。《辩论有助于弱到强泛化》（Debate Helps W2SG，arXiv:2501.13124，2025 年 1 月）将两者结合。
 
 **Type:** Learn
-**Languages:** Python (stdlib, W2SG gap simulator)
+**Languages:** Python (stdlib, W2SG gap simulator), TypeScript
 **Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 18 · 10（AI 控制（AI Control））、阶段 09（强化学习基础（RL foundations））
 **Time:** ~60 分钟
 

@@ -3,7 +3,7 @@
 > 循环是否可信，取决于测量是否可信。构建运行器，接收规范，在沙箱化子进程中执行，输出评估器可信任的 JSON 指标数据。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 19 路线 A 第 20–29 课
 **Time:** ~90 分钟
 

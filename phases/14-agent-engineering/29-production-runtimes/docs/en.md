@@ -3,7 +3,7 @@
 > 生产智能体运行于六种形态：请求响应、流式、持久执行、队列式后台、事件驱动、定时运行。先选形态，再选框架。每种形态都离不开可观测性。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 22（语音）
 **Time:** 约 60 分钟
 
@@ -98,6 +98,7 @@ wb-runtime-shapes
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：五条追踪展示不同形态处理同一任务的行为。同样的智能体逻辑，不同的外壳。第六种形态持久执行，特意放在第 13 课用 LangGraph 检查点讲解。

@@ -3,7 +3,7 @@
 > 2026 年框架中反复出现四种编排模式：监督者与工作者、群体 / 点对点、层级式、辩论。Anthropic 的建议是：“关键在于构建适合你需求的系统。”从简单方案开始，只有单个智能体加五种工作流模式不足时，才增加拓扑。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 25（多智能体辩论）
 **Time:** 约 60 分钟
 
@@ -98,6 +98,7 @@ orchestration-pattern
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：逐模式追踪与操作数。监督者最清晰，群体最短，层级式最深，辩论最昂贵。

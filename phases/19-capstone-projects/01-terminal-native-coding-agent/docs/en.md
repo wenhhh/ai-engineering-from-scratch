@@ -3,7 +3,7 @@
 > 到 2026 年，编码智能体的形态已基本确定：终端用户界面（Terminal User Interface，TUI）运行框架、有状态计划、沙箱工具接口，以及规划、行动、观察、恢复的循环。远看 Claude Code、Cursor 3 和 OpenCode，它们都类似。本综合实践要求你端到端构建一个：输入命令行任务，输出拉取请求（Pull Request，PR），并在 SWE-bench Pro 上与 mini-swe-agent 和 Live-SWE-agent 比较。你将理解，难点不是调用模型，而是工具循环、沙箱，以及 50 轮运行的成本上限。
 
 **Type:** Capstone
-**Languages:** TypeScript / Bun (harness), Python (eval scripts)
+**Languages:** TypeScript / Bun (harness, loop scaffold), Python (eval scripts)
 **Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具与协议）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）：** P0 · P5 · P7 · P10 · P11 · P13 · P14 · P15 · P17 · P18
 **Time:** 35 小时

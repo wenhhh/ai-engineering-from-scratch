@@ -3,7 +3,7 @@
 > 最小有用工作台由三个文件组成：根指令路由器、状态文件、任务板。其他所有东西都叠加在其上。如果仓库连这三者都无法承载，没有模型能拯救它。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 31（有能力的模型为什么仍然失败）
 **Time:** 约 45 分钟
 
@@ -77,6 +77,7 @@ wb-three-files
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 脚本在自身旁边创建 `workdir/`，写入三个文件，运行一轮并打印差异。再次运行，观察第二轮如何从第一轮停止处继续。

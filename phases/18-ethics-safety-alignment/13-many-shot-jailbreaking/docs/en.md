@@ -3,7 +3,7 @@
 > Anil、Durmus、Panickssery、Sharma 等人（Anthropic，NeurIPS 2024）提出的多样本越狱（Many-shot jailbreaking，MSJ）利用长上下文窗口：塞入数百轮伪造的用户与助手对话，其中助手服从有害请求，再追加目标问题。攻击成功率随样本数呈幂律变化；5 个样本时失败，256 个样本时对暴力和欺骗内容已能可靠奏效。这一现象与良性上下文学习（In-context learning，ICL）遵循相同幂律，说明攻击与 ICL 具有共同底层机制，因此难以设计同时保留 ICL 的防御。在测试设置中，基于分类器的提示词修改将攻击成功率从 61% 降至 2%。
 
 **Type:** Learn
-**Languages:** Python (stdlib, in-context learning vs MSJ simulator)
+**Languages:** Python, TypeScript (stdlib, in-context learning vs MSJ simulator)
 **Prerequisites:** 阶段 18 · 12（PAIR）、阶段 10 · 04（上下文学习（in-context learning））
 **Time:** ~45 分钟
 

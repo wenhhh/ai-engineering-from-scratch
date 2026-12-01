@@ -3,7 +3,7 @@
 > 将智能体视为参与者（Actor）：异步消息交换、事件驱动处理器、故障隔离和自然并发。AutoGen v0.4（Microsoft Research，2025 年 1 月）围绕这一模型重新设计智能体编排；该框架现处于维护模式，Microsoft Agent Framework（2025 年 10 月公开预览）是其生产继任者。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
 **Time:** ~75 分钟
 
@@ -79,6 +79,7 @@ actor-mailbox
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示消息投递、一个参与者发生模拟故障而另一个不崩溃，以及双方收敛到共同结论。

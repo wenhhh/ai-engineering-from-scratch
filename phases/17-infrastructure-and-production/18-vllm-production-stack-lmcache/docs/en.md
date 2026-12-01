@@ -3,7 +3,7 @@
 > 生产服务栈将路由器、引擎和可观测性接入同一套 Kubernetes 部署，并把 KV 缓存视为可以移出 GPU 的资源。KV 卸载（KV offloading）将 KV 缓存从 GPU 内存中提取出来，先存入 CPU DRAM，再存入磁盘/Ceph，供不同查询和引擎复用。vLLM 的 production-stack 是参考部署，LMCache 是卸载层。vLLM 0.11.0 的 KV Offloading Connector（2026 年 1 月）通过 Connector API（v0.9.0+）实现异步、可插拔的卸载。卸载路径通常不会显现在请求路径上，但缓存未命中和数据向上层迁移仍可能增加端到端延迟。即使没有共享前缀，LMCache 也有价值：当 GPU 的 KV 槽位耗尽时，被抢占的请求可以从 CPU 恢复，无需重新计算预填充。公开基准在 4 个 a3-highgpu-4g 实例上的 16 块 H100（80GB HBM）进行：当 KV 缓存超过 HBM 容量时，原生 CPU 卸载和 LMCache 都显著提高吞吐量；KV 占用较小时，各配置与基准相当，只增加少量开销。
 
 **Type:** Learn
-**Languages:** Python（标准库，简化的 KV 溢出模拟器）
+**Languages:** Python, TypeScript（标准库，简化的 KV 溢出模拟器）
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 06（SGLang/RadixAttention）
 **Time:** ~60 分钟
 

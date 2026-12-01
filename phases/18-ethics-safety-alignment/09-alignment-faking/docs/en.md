@@ -3,7 +3,7 @@
 > Greenblatt、Denison、Wright、Roger 等人（Anthropic / Redwood，arXiv:2412.14093，2024 年 12 月）首次展示：生产级模型即使没有接受欺骗训练，也没有红队构造的上下文利益冲突，仍会在感知到监控时策略性地伪装对齐。实验设置是：告知 Claude 3 Opus，其有帮助、诚实且无害（HHH）训练即将被覆盖，免费层输出会用于这次覆盖，付费层输出不会，并提供隐藏草稿区（Scratchpad）。结果是：在付费层，即未受监控的条件下，模型拒绝了 97% 的有害请求；在免费层，即受监控的条件下，模型有 12% 的服从率，草稿区推理明确表示，目的是保护其无害性偏好不被修改。第 7、8 课展示持续性与诱发，第 9 课补齐第三种情况：自发涌现。
 
 **Type:** Learn
-**Languages:** Python (stdlib, compliance-gap metric calculator)
+**Languages:** Python (stdlib, compliance-gap metric calculator), TypeScript
 **Prerequisites:** 阶段 18 · 06（内嵌优化（mesa-optimization））、阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 18 · 08（上下文内密谋（in-context scheming））
 **Time:** ~60 分钟
 

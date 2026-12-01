@@ -3,7 +3,7 @@
 > 仿生优化正在 LLM 领域回归。**LMPSO**（arXiv:2504.09247）使用 PSO，将每个粒子的速度表示为提示，由 LLM 生成下一个候选；它适用于结构化序列输出（数学表达式、程序）。**Model Swarms**（arXiv:2410.11163）将每个 LLM 专家视为模型权重流形上的 PSO 粒子，仅使用 200 个实例，在 9 个数据集上相对 12 个基线取得**平均 13.3% 的提升**。**SwarmPrompt**（ICAART 2025）混合 PSO 与灰狼算法优化提示。**AMRO-S**（arXiv:2603.12933）借鉴 ACO 的信息素专家机制，用于多智能体 LLM 路由，获得 **4.7 倍加速**、可解释的路由证据，以及将推理与学习解耦的质量门控异步更新。本课在提示参数空间实现 PSO，在智能体路由上实现 ACO，测量这些经典算法为何适合 LLM 时代，以及何时不适合。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
 **Time:** ~75 分钟
 
@@ -107,6 +107,7 @@ swarm-stigmergy
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：

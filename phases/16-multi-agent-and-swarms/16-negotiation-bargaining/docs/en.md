@@ -3,7 +3,7 @@
 > 智能体协商资源、价格、任务分配与条款。2026 年基准结果明确：NegotiationArena（arXiv:2402.05863）显示，人设操纵（“迫切需求”）可提高 LLM 收益约 20%；《衡量议价能力》（arXiv:2402.15813）显示买方比卖方更难，规模无助，其 **OG-Narrator**（确定性报价生成器 + LLM 叙述者）把成交率从 26.67% 提至 88.88%；大规模自主协商竞赛（arXiv:2503.06416）运行约 180k 次协商，发现**隐藏思维链（Chain-of-thought-concealing）**者靠不向对方披露推理胜出；Bhattacharya 等 2025 年按 Harvard Negotiation Project 指标评为 Llama-3 最有效、Claude-3 激进、GPT-4 最公平。本课实现契约网协议（FIPA 前身，第 02 课），连接 LLM 风格买卖方，运行 OG-Narrator 式分解，测量各结构选择如何改变成交率。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 02 FIPA-ACL 的传承（FIPA-ACL Heritage）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
 **Time:** ~75 分钟
 
@@ -120,6 +120,7 @@ a5-og-narrator
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期：朴素 LLM 成交率约 65-75%，OG-Narrator 约 85-95%；15-25 个百分点差距体现分离报价生成和叙述的结构优势。另有三竞标者、一任务的契约网分配示例。

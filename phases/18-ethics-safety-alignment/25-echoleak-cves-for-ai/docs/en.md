@@ -3,7 +3,7 @@
 > CVE-2025-32711“EchoLeak”（CVSS 9.3）是首个公开记录的生产 LLM 系统零点击提示词注入漏洞，影响 Microsoft 365 Copilot。它由 Aim Labs（Aim Security）发现并向 MSRC 披露，2025 年 6 月通过服务端更新修复。攻击过程是：攻击者向任意员工发送特制邮件；受害者的 Copilot 在常规查询中将该邮件作为 RAG 上下文检索出来；隐藏指令被执行；Copilot 通过 CSP 允许的 Microsoft 域名外传组织敏感数据。攻击绕过了 XPIA 提示词注入过滤器和 Copilot 的链接脱敏机制。Aim Labs 将其称为“LLM 作用域越界（LLM Scope Violation）”：外部不可信输入操纵模型，使其访问并泄露机密数据。相关漏洞包括 CamoLeak（CVSS 9.6，GitHub Copilot Chat），它利用 Camo 图像代理，最终通过完全禁用图像渲染修复；以及 GitHub Copilot 远程代码执行漏洞 CVE-2025-53773。NIST 将间接提示词注入称为“生成式 AI 最大的安全缺陷”；OWASP 2025 将其列为 LLM 应用的首要威胁。
 
 **Type:** Learn
-**Languages:** Python (stdlib, scope-violation trace reconstruction)
+**Languages:** Python, TypeScript (stdlib, scope-violation trace reconstruction)
 **Prerequisites:** 阶段 18 · 15（间接提示词注入（indirect prompt injection））
 **Time:** ~45 分钟
 

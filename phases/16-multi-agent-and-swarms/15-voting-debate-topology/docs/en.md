@@ -3,7 +3,7 @@
 > 最便宜的聚合是采样 N 个独立智能体并多数投票。Wang 等人 2022 年的自一致性（Self-consistency）对一个模型采样 N 次。多智能体通过**异构（Heterogeneous）**成员扩展它，使用不同模型、提示词、温度、上下文摆脱单一模型生态。除多数投票外，辩论拓扑也重要：MultiAgentBench（arXiv:2503.01935，ACL 2025）评估星形/链/树/图协调，发现**图最适合研究**，约 4 个智能体以上出现“协调税（Coordination tax）”。AgentVerse（ICLR 2024）记录志愿行为和从众行为两种涌现模式，从众既是达成共识的功能，也是群体思维（Groupthink，第 24 课）风险。本课映射拓扑空间、构建各变体并测量协调税。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
 **Time:** ~75 分钟
 
@@ -116,6 +116,7 @@ sw-debate-topology
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：拓扑 × N →（准确率、词元、延迟）表。研究型任务 N=3-5 时图胜出，快速事实任务星形胜出；N=7 的图体现协调税，延迟比准确率增长更快。

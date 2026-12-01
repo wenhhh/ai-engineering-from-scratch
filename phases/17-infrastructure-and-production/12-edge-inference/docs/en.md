@@ -3,7 +3,7 @@
 > 边缘的核心约束是内存带宽，而非计算。移动 DRAM 为 50-90 GB/s，数据中心 HBM3 超过 2-3 TB/s，相差 30-50 倍。解码受内存带宽限制，因此差距具有决定性。2026 年格局分为四类：Apple M4/A18 Neural Engine 峰值 38 TOPS，统一内存免去 CPU↔NPU 拷贝；Qualcomm Snapdragon X Elite / 8 Gen 4 Hexagon 达到 45 TOPS；WebGPU + WebLLM 在 M3 Max 上运行 Llama 3.1 8B Q4 约 41 tok/s，为原生的 70-80%，有 17.6k GitHub 星标、OpenAI 兼容 API、约 70-75% 移动覆盖；NVIDIA Jetson Orin Nano Super 8GB 可容纳 Llama 3.2 3B / Phi-3，AGX Orin 通过 vLLM 运行 gpt-oss-20b 约 40 tok/s，Jetson T4000（JetPack 7.1）性能为 AGX Orin 的两倍。TensorRT Edge-LLM 支持 EAGLE-3、NVFP4、分块预填充，Bosch、ThunderSoft、MediaTek 在 CES 2026 展示了这些能力。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化带宽受限解码模拟器)
+**Languages:** Python, TypeScript (标准库，简化带宽受限解码模拟器)
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 17 · 09（生产量化，Production Quantization）
 **Time:** ~60 分钟
 

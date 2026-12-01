@@ -3,7 +3,7 @@
 > 可以像库一样导入的执行框架（Harness），提供内置工具、用于上下文隔离的子智能体、钩子、W3C 追踪传播和会话持久化。Claude Agent SDK 是参考示例，即 Claude Code 执行框架的库形式；Claude Managed Agents 则是适合长时间异步工作的托管替代方案。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 10（技能库）
 **Time:** 约 75 分钟
 
@@ -95,6 +95,7 @@ ae-subagent-isolation
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 追踪展示子智能体的上下文隔离（编排器上下文大小保持有界）、钩子执行和会话持久化。

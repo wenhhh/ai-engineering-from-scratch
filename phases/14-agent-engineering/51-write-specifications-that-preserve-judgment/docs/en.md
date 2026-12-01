@@ -3,7 +3,7 @@
 > 有用的规格固定不变量与证据，同时开放可逆的实现选择。它是决策边界，不是剧本。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 50 课
 **Time:** 约 75 分钟
 
@@ -74,6 +74,7 @@ flowchart LR
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

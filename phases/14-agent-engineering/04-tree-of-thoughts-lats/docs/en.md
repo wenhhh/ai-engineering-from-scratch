@@ -3,7 +3,7 @@
 > 单条思维链（Chain-of-thought，CoT）轨迹没有回溯空间。思维树（Tree of Thoughts，ToT，Yao 等人，2023）把推理变成树，并对每个节点进行自我评估。LATS（Zhou 等人，2024）通过蒙特卡洛树搜索（Monte Carlo Tree Search，MCTS）统一 ToT、ReAct 与 Reflexion。24 点游戏的准确率从 CoT 的 4% 提升到 ToT 的 74%；LATS 在 HumanEval 上达到 92.7% 的 pass@1。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
 **Time:** ~75 分钟
 
@@ -93,6 +93,7 @@ tree-of-thoughts
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示 ToT 如何用 BFS 为每个节点扩展三个候选，并与 LATS 通过 MCTS 收敛到最佳模拟轨迹的过程对比。两者都会打印词元数。

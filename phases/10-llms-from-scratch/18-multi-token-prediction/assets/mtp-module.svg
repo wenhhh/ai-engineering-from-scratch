@@ -36,8 +36,8 @@
   <text x="410" y="100" text-anchor="middle" class="small" style="font-size:7px">组合（Combine）: M_1 * [RMSNorm(h^0); RMSNorm(E(t_{i+1}))]</text>
   <text x="410" y="118" text-anchor="middle" class="small" style="font-size:9px">Transformer 块 T_1（注意力 attn + MLP）</text>
   <text x="410" y="138" text-anchor="middle" class="step">h_i^(1)</text>
-  <text x="410" y="160" text-anchor="middle" class="small" style="font-size:8px">共享 LM 头（Shared LM Head）-&gt; 预测 t_{i+1}</text>
-  <text x="410" y="180" text-anchor="middle" class="step"><tspan dy="10">L_1 = CE(logits, t_{i+1})</tspan></text>
+  <text x="410" y="160" text-anchor="middle" class="small" style="font-size:8px">共享 LM 头（Shared LM Head）-&gt; 预测 t_{i+2}</text>
+  <text x="410" y="180" text-anchor="middle" class="step"><tspan dy="10">L_1 = CE(logits, t_{i+2})</tspan></text>
 
   <!-- Depth 2 module -->
   <rect x="580" y="60" width="260" height="140" class="cool"/>
@@ -45,8 +45,8 @@
   <text x="710" y="100" text-anchor="middle" class="small" style="font-size:7px">组合（Combine）: M_2 * [RMSNorm(h^1); RMSNorm(E(t_{i+2}))]</text>
   <text x="710" y="118" text-anchor="middle" class="small" style="font-size:9px">Transformer 块 T_2（注意力 attn + MLP）</text>
   <text x="710" y="138" text-anchor="middle" class="step">h_i^(2)</text>
-  <text x="710" y="160" text-anchor="middle" class="small" style="font-size:8px">共享 LM 头（Shared LM Head）-&gt; 预测 t_{i+2}</text>
-  <text x="710" y="180" text-anchor="middle" class="step"><tspan dy="10">L_2 = CE(logits, t_{i+2})</tspan></text>
+  <text x="710" y="160" text-anchor="middle" class="small" style="font-size:8px">共享 LM 头（Shared LM Head）-&gt; 预测 t_{i+3}</text>
+  <text x="710" y="180" text-anchor="middle" class="step"><tspan dy="10">L_2 = CE(logits, t_{i+3})</tspan></text>
 
   <!-- Arrows between modules -->
   <line x1="230" y1="90" x2="280" y2="90" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
@@ -73,9 +73,9 @@
   <rect x="30" y="400" width="900" height="120" class="hot"/>
   <text x="480" y="423" text-anchor="middle" class="label" style="font-size:12px">推理时：MTP 模块成为推测解码草稿（Speculative-Decoding Draft）</text>
   <text x="50" y="450" class="step" style="font-size:10px">模块（Module）k=1</text>
-  <text x="220" y="450" class="small" style="font-size:9px">依据主模型 h^(0) 生成草稿 t_{i+1} · DeepSeek-V3 接受率（Acceptance）80%+</text>
+  <text x="220" y="450" class="small" style="font-size:9px">依据 h^(0) + E(t_{i+1}) 生成草稿 t_{i+2} · DeepSeek-V3 接受率（Acceptance）80%+</text>
   <text x="50" y="470" class="step" style="font-size:10px">模块（Module）k=2</text>
-  <text x="220" y="470" class="small" style="font-size:9px">依据 h^(1) + E(t_{i+1}) 生成草稿 t_{i+2} · 跨深度链式依赖（Depth Chain）</text>
+  <text x="220" y="470" class="small" style="font-size:9px">依据 h^(1) + E(t_{i+2}) 生成草稿 t_{i+3} · 跨深度链式依赖（Depth Chain）</text>
   <text x="50" y="490" class="step" style="font-size:10px">验证器（Verifier）</text>
   <text x="220" y="490" class="small" style="font-size:9px">主模型按 Leviathan 规则接受/拒绝（Accept/Reject）（阶段 10 · 15）</text>
   <text x="50" y="510" class="step" style="font-size:10px">加速（Speedup）</text>

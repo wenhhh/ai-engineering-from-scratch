@@ -1,49 +1,49 @@
-# Model Demo Interfaces — From a Function to a Shareable App
+# 模型演示界面 —— 从函数到可分享应用
 
-> A model demo has one contract: an input, a model call, and an output. Put a limit on each part before you share the link.
+> 模型演示只有一个契约：一次输入、一次模型调用和一次输出。在分享链接之前，先为每一部分设好上限。
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 11 · 13 (Building a Production LLM Application), Phase 17 · 08 (Inference Metrics), Phase 17 · 19 (AI Gateways)
+**Prerequisites:** Phase 11 · 13（构建生产级 LLM 应用）、Phase 17 · 08（推理指标）、Phase 17 · 19（AI 网关）
 **Time:** ~90 minutes
 
-## Learning Objectives
+## 学习目标
 
-- Write the input, model call, and output contract of a demo, with a limit on each part.
-- Build a standard library HTTP app with one HTML page, a JSON endpoint, and a Server-Sent Events endpoint.
-- Validate input in order of cost, and return JSON errors that tell the user the next action.
-- Protect a public demo with a per-client token bucket, a daily usage cap, and an optional access token.
-- Write request logs that keep no input text and no client address.
-- Compare the standard library demo with two framework versions, and name the signals that a demo must become a product.
+- 写出模型演示的输入、模型调用与输出契约，并为每一部分设置上限。
+- 使用标准库构建包含单个 HTML 页面、一个 JSON 端点与一个服务端推送事件（SSE）端点的 HTTP 应用。
+- 按开销从低到高的顺序校验输入，并返回能够告诉用户下一步动作的 JSON 错误。
+- 用按客户端令牌桶、每日用量上限和可选访问令牌保护公开演示。
+- 编写既不保留输入文本也不记录客户端地址的请求日志。
+- 对比标准库演示与两个框架版本，并指出演示何时必须升级为正式产品。
 
-## The Problem
+## 问题背景
 
-Your model works in a notebook. Now a reviewer wants to try ten inputs, and a customer wants to see one result on a phone. Neither of them will open your notebook.
+你的模型在 Notebook 里已经能跑通了。现在评审人想试十条输入，客户也想在手机上看一条结果，但他们谁都不会打开你的 Notebook。
 
-A notebook cell has no input limits and no progress display. Its errors are stack traces that only you can read. It also runs with your credentials and your budget. If you put the cell behind a public URL without changes, you can expect failures like these:
+Notebook 单元格既没有输入限制，也没有进度展示。它的报错是一堆只有你看得懂的堆栈跟踪，而且运行时直接用的是你的凭证和预算。如果不加改造就把单元格挂到公网 URL 后面，很快就会遇到下面这些故障：
 
-- A user pastes a 40,000-character document. The model call runs for a minute and then fails with a stack trace.
-- One script sends 500 requests in one minute. Each request is a paid model call.
-- The page shows nothing for eight seconds, so the user clicks the button four more times.
-- The server log keeps every input, including the input with a customer account number.
+- 用户粘贴了一篇 40,000 字符的文档，模型调用跑了一分钟后以堆栈异常收场。
+- 某个脚本一分钟内发来 500 个请求，每一次都在烧你的付费模型调用。
+- 页面卡住八秒没有任何提示，于是用户又连续点了四次提交按钮。
+- 服务端日志把每条输入都存了下来，其中恰好包含一位客户的账号。
 
-A demo interface prevents these failures with a small amount of code. This lesson builds one with the Python standard library, so you can see every part. Then it builds the same demo with two popular frameworks and compares what each one does by default.
+演示界面用很少的代码就能挡住这些故障。本课先用 Python 标准库从零实现一个版本，让你看清每一个环节；然后再用两个常用框架实现同一个演示，对比它们在默认行为上的差异。
 
-## The Concept
+## 核心概念
 
-### A demo is a contract
+### 演示就是一份契约
 
-Every demo has three parts. The input is what the user can send. The model call turns the input into an output. The output is what the user sees, and that includes errors.
+每个模型演示都由三部分组成：输入是用户允许发送的内容，模型调用把输入转换为输出，输出是用户看到的结果——其中也包括错误信息。
 
-Write the contract down before you write the page:
+在写页面之前，先把这份契约写清楚：
 
-| Part | Question to answer | Answer in this lesson |
+| 部分 | 需要回答的问题 | 本课的答案 |
 |------|--------------------|-----------------------|
-| Input | What type, what size, which characters? | A string of 1 to 500 characters, with no control characters |
-| Model call | How long does one call take, and what does it cost? | A toy keyword model that runs in under a millisecond at no cost |
-| Output | What does the user see on success and on failure? | A label, a score, and a reply, or a JSON error with a hint |
+| 输入 | 什么类型、多大尺寸、允许哪些字符？ | 1 到 500 个字符的字符串，且不含控制字符 |
+| 模型调用 | 单次调用耗时多久、成本多少？ | 毫秒内完成、零成本的玩具关键词模型 |
+| 输出 | 成功和失败时用户分别看到什么？ | 标签、分数与回复内容，或带操作提示的 JSON 错误 |
 
-A notebook has no limit on any of the three parts. A demo sets a limit on each part, and the server applies the limits to every client.
+Notebook 对这三部分没有任何限制；演示服务则为每一部分设定上限，并对所有客户端统一执行。
 
 ```mermaid
 flowchart LR
@@ -61,51 +61,51 @@ flowchart LR
   Cap -.->|503| Err
 ```
 
-The checks run in order of cost. A bad request stops at the first check that it fails, so it costs the server almost nothing. The model call comes last, because it is the only step that costs money.
+所有检查按开销从低到高依次执行。非法请求会在第一道未通过的检查处被拦下，几乎不消耗服务端资源；模型调用放在最后，因为它是唯一花钱的步骤。
 
-### Validate before the model runs
+### 在模型运行前完成校验
 
-The browser can check input before it sends anything. The `maxlength` and `required` attributes on a text area give the user feedback with no network call. These checks help honest users only. Any client can send a request without the page, so the server repeats every check.
+浏览器可以在发请求前先做检查。文本域上的 `maxlength` 和 `required` 属性无需网络往返就能给用户反馈，但这些检查只对老实用户有效。任何客户端都可以绕开页面直接发请求，因此服务端必须重复每一项校验。
 
-Put the server checks in order of cost:
+按开销顺序编排服务端检查：
 
-1. Read the `Content-Length` header. Refuse a body over the limit before you read it.
-2. Parse the JSON body. Refuse a body that is not a JSON object.
-3. Check the fields. Refuse empty text, text over the limit, and control characters.
-4. Spend a model call only on a request that passed every check.
+1. 读取 `Content-Length` 请求头，在读入请求体之前直接拒绝超限内容。
+2. 解析 JSON 请求体，拒绝不是 JSON 对象的请求体。
+3. 校验字段，拒绝空文本、超长文本以及包含控制字符的输入。
+4. 只为通过全部检查的请求消耗一次模型调用。
 
-| Failed check | HTTP status | Error code |
+| 未通过的检查 | HTTP 状态码 | 错误码 |
 |--------------|-------------|------------|
-| No `Content-Length` header | 411 Length Required | `length_required` |
-| `Content-Length` is not a number | 400 Bad Request | `bad_length` |
-| Body over 4,096 bytes | 413 Content Too Large | `body_too_large` |
-| Body stops before `Content-Length` bytes arrive | 408 Request Timeout | `request_timeout` |
-| Content type is not JSON | 415 Unsupported Media Type | `unsupported_media_type` |
-| Body is not a JSON object | 400 Bad Request | `bad_json` |
-| Text is missing, empty, too long, or has control characters | 422 Unprocessable Content | `missing_text`, `empty_text`, `text_too_long`, `control_characters` |
+| 缺少 `Content-Length` 请求头 | 411 Length Required | `length_required` |
+| `Content-Length` 不是数字 | 400 Bad Request | `bad_length` |
+| 请求体超过 4,096 字节 | 413 Content Too Large | `body_too_large` |
+| 请求体未读满 `Content-Length` 字节即中断 | 408 Request Timeout | `request_timeout` |
+| 内容类型不是 JSON | 415 Unsupported Media Type | `unsupported_media_type` |
+| 请求体不是 JSON 对象 | 400 Bad Request | `bad_json` |
+| 文本缺失、为空、超长或含控制字符 | 422 Unprocessable Content | `missing_text`、`empty_text`、`text_too_long`、`control_characters` |
 
-RFC 9110 defines these status codes and their names.
+RFC 9110 定义了这些状态码及其标准名称。
 
-Examples are part of the input design. An example shows the user what a good input looks like. It also gives a reviewer a test with one click. Pick one example for each output class. This demo has a positive, a negative, and a neutral example.
+示例输入同样属于输入设计的一部分。示例能告诉用户合理的输入长什么样，也能让评审人一键测试。最好为每种输出类别各选一条示例——本演示准备了一条正面、一条负面和一条中性示例。
 
-### Show that the model is working
+### 让用户看见模型正在工作
 
-A model call can take several seconds. With no feedback, the user cannot tell a slow model from a broken page. A user who sees no change can click again, and then the server gets a second paid request.
+模型调用可能需要好几秒。如果页面毫无反馈，用户根本分不清是模型慢还是页面挂了。看不到变化的用户往往会再次点击，于是服务端就平白多了一次付费请求。
 
-The page in this lesson gives four kinds of feedback:
+本课的页面提供四种反馈：
 
-- It disables the submit button while a request runs.
-- It shows the elapsed time and updates it every 100 milliseconds.
-- It shows the time to first token when the first token arrives.
-- It shows the total time when the request ends.
+- 请求执行期间禁用提交按钮。
+- 显示已用耗时，并每 100 毫秒更新一次。
+- 收到首个 token 时显示首字时间（TTFT）。
+- 请求结束时显示总耗时。
 
-When you studied [inference metrics](../../08-inference-metrics-goodput/), time to first token (TTFT) was a server metric. The demo page shows the same number to the user, measured in the browser.
+在学习 [推理指标](../../08-inference-metrics-goodput/) 时，首字时间（TTFT）是一个服务端指标；而演示页面则在浏览器中测量并把同样的数字展示给用户。
 
-### Send the output as a stream
+### 用流式方式发送输出
 
-A language model produces its reply one token at a time. If the server waits for the last token, the user waits for the full generation. If the server sends each token when it is ready, the user starts to read after the first token.
+语言模型一次只生成一个 token。如果服务端等到最后一个 token 生成完才返回，用户就得等满整段生成时间；如果服务端每就绪一个 token 就立刻发出，用户在首字到达后就能开始阅读。
 
-Server-Sent Events (SSE) is the standard format for this. The response has the content type `text/event-stream`. Each event is a group of `event:` and `data:` lines, and a blank line ends the event. The WHATWG HTML standard defines the format.
+实现这一点的标准格式是服务端推送事件（SSE）。响应的内容类型为 `text/event-stream`，每个事件由若干 `event:` 和 `data:` 行组成，以空行结束。WHATWG HTML 标准定义了这套格式。
 
 ```text
 event: token
@@ -118,17 +118,17 @@ event: done
 data: {"label":"positive","score":1.0,"tokens":11}
 ```
 
-The browser has an `EventSource` interface for SSE, but it only sends GET requests. A GET request puts the input in the URL, and web servers and proxies write URLs into their access logs. This demo sends a POST request with a JSON body instead. The page reads the response with `fetch()` and `response.body.getReader()`, and it parses the event format itself.
+浏览器内置了用于 SSE 的 `EventSource` 接口，但它只支持发送 GET 请求。GET 请求会把输入塞进 URL，而 Web 服务器和代理都会把 URL 写入访问日志。因此本演示改用带 JSON 请求体的 POST 请求，页面通过 `fetch()` 和 `response.body.getReader()` 读取响应并自行解析事件格式。
 
-A stream has one problem that a single JSON reply does not have. The server sends status 200 before the first token. If the model fails after that, the server cannot change the status. So the server sends an `error` event in the stream, and the page shows that event as an error.
+流式响应有一个单次 JSON 响应不会遇到的问题：服务端在发出第一个 token 之前就已经发送了 200 状态码，之后即便模型失败也无法更改状态行。因此服务端会在流中发送一个 `error` 事件，再由页面将其呈现为错误提示。
 
-When you built the [production LLM application](../../../11-llm-engineering/13-production-app/), a framework sent the tokens over SSE for you. This lesson writes the same protocol by hand, so you can see each line that the server sends.
+在构建 [生产级 LLM 应用](../../../11-llm-engineering/13-production-app/) 时，是由框架替你通过 SSE 发送 token；本课则亲手实现这套协议，让你看清服务端发出的每一行数据。
 
-### Write errors that a user can act on
+### 写出用户可以采取行动的错误
 
-An error message has two jobs. It tells the user what happened, and it tells the user what to do next. A stack trace does neither job for a stranger.
+错误消息有两个职责：告诉用户发生了什么，以及告诉用户下一步该怎么做。堆栈跟踪对外部用户而言这两点都做不到。
 
-Every error in this demo has the same JSON shape:
+本演示的每一条错误都采用相同的 JSON 结构：
 
 ```json
 {
@@ -141,87 +141,87 @@ Every error in this demo has the same JSON shape:
 }
 ```
 
-- `code` is a stable name. Client code and tests compare against it.
-- `message` states the fact, with the numbers that the user needs.
-- `hint` gives the user one action.
-- `request_id` connects a user report to one log record.
+- `code` 是稳定不变的标识名，客户端代码与测试都据此比对错误类型。
+- `message` 陈述事实，并给出用户需要看到的具体数字。
+- `hint` 为用户指明一个可执行的下一步操作。
+- `request_id` 把用户的报错反馈关联到一条具体的日志记录。
 
-RFC 9457 defines a standard error format for HTTP APIs, called problem details. This demo uses a smaller shape for the same purpose. Use RFC 9457 when other teams call your API.
+RFC 9457 为 HTTP API 定义了名为 Problem Details 的标准错误格式。本演示出于教学目的使用了更精简的结构；当其他团队要调用你的 API 时，请采用 RFC 9457。
 
-### Share a public demo safely
+### 安全地分享公开链接
 
-A public link changes who can send requests. Plan one control for each risk:
+公开链接会彻底改变谁能向服务发请求，需要为每种风险准备一道防线：
 
-| Risk | Control in this demo | Control for a larger audience |
+| 风险 | 本演示的控制措施 | 面向更大受众的控制措施 |
 |------|----------------------|-------------------------------|
-| One client sends too many requests | A token bucket per client, with 429 and `Retry-After` | Per-user limits after sign-in |
-| Strangers find the link | An optional access token in the `Authorization` header | Single sign-on with an identity provider |
-| Total cost grows with no limit | A daily usage cap, with 503 and `Retry-After` | Spend limits and alerts at the model provider |
-| Very large or unusual input | Body size limit, text length limit, control character check | Content moderation on input and output |
-| Logs keep private input | Records with the input length and a keyed hash of the client | A retention period and access control on the logs |
+| 单个客户端发送过多请求 | 按客户端令牌桶，超限返回 429 与 `Retry-After` | 登录后按用户配额限流 |
+| 陌生人拿到链接直接访问 | 在 `Authorization` 请求头中校验可选访问令牌 | 接入身份提供商的单点登录（SSO） |
+| 总成本无限制增长 | 每日用量上限，达限返回 503 与 `Retry-After` | 在模型提供商侧设置消费上限与告警 |
+| 超大或异常字符输入 | 请求体大小限制、文本长度限制、控制字符检查 | 对输入与输出接入内容审核 |
+| 日志中留存私密输入 | 仅记录输入长度与客户端地址的带密钥哈希 | 为日志配置保留期限与访问权限控制 |
 
-A token bucket uses two numbers. The capacity is the largest burst that one client can send. The refill rate is the long-run request rate. Each request takes one token, and the bucket refills continuously up to its capacity:
+令牌桶由两个数值决定：容量（capacity）代表单个客户端允许的最大突发请求数，补充速率（refill rate）代表长期平均请求速率。每次请求消耗 1 个令牌，桶内令牌按时间连续补充直至达到容量上限：
 
 ```text
 tokens = min(capacity, tokens + refill_rate * seconds_since_last_request)
 accept the request if tokens >= 1, then subtract 1
 ```
 
-When the bucket is empty, the server answers `429 Too Many Requests`. RFC 6585 defines status 429, and it lets the server add a `Retry-After` header. This demo always adds the header, with the number of seconds until the next token. The page reads the header and disables the button for that time.
+令牌桶为空时，服务端返回 `429 Too Many Requests`。RFC 6585 定义了 429 状态码，并允许服务端附带 `Retry-After` 响应头。本演示每次限流都会加上该响应头，给出距离下一个令牌就绪的秒数；页面读取该值后会在对应时长内禁用提交按钮。
 
-The demo uses the client IP address as the bucket key. Behind a reverse proxy, every request comes from the proxy address, so all users share one bucket. In that case, read the client address from a header that your own proxy sets. Do not trust that header from any other source, because a client can put any value in it.
+本演示以客户端 IP 地址作为令牌桶的键。如果服务部署在反向代理之后，所有请求看起来都来自代理地址，导致所有用户共享同一个桶。此时应从代理自身设置的请求头中读取真实客户端地址，但绝不要信任来自非代理来源的同类请求头，因为客户端可以任意伪造其中的值。
 
-When you studied [AI gateways](../../19-ai-gateways/), the gateway applied rate limits per tenant. A demo needs the same control at a smaller scale. A rate limit controls each client, but it does not control the total. A hundred clients that each stay under the limit can still use the full budget. A usage cap counts all model calls in one day and refuses calls after a fixed number.
+在学习 [AI 网关](../../19-ai-gateways/) 时，网关会按租户施加限流；演示服务同样需要小规模的同类控制。单客户端限流能管住每个来源，却管不住全局总量——哪怕一百个客户端各自都守规矩，合起来依然可能耗尽全部预算。每日用量上限会统计全天的模型调用总次数，达到固定阈值后直接拒绝新调用。
 
-Logs need the same care as input. The default `http.server` handler writes the client IP address and the request line to standard error. If the input is in the URL, the input goes into the log. This demo replaces that log line. Each request writes one record with the route, the status, the error code, the latency, and the input length. The client address becomes a keyed hash, so you can count requests per client without storing the address.
+日志也需要像输入一样谨慎对待。`http.server` 的默认处理器会把客户端 IP 和完整请求行输出到标准错误流；如果输入位于 URL 中，它就会直接落入日志。本演示替换了默认日志输出：每条请求只写一条包含路由、状态码、错误码、延迟与输入长度的记录。客户端地址则会做带密钥哈希（keyed hash），从而在不保存真实 IP 的前提下按客户端统计请求。
 
-Tell users what you keep. The demo page says that the server keeps the length of the text and never the text itself.
+把保留的信息坦诚告知用户。演示页面明确说明服务端只记录文本长度，从不保存文本本身。
 
-### When a demo becomes a product
+### 演示何时演变为正式产品
 
-A demo serves known people in short sessions from one process. These signals tell you that the demo is now a product:
+演示面向熟人、在短会话中运行于单进程内。当以下信号出现时，就说明演示已经长成了产品：
 
-- People outside your team use it every week.
-- Someone asks for an uptime target, or reports an outage.
-- Users ask to sign in, save results, or see their history.
-- The weekly model cost is a line in a budget.
-- The input includes data that a contract or a law covers.
+- 团队外部的人员每周都在使用它。
+- 有人开始询问可用性指标（SLA），或反馈服务宕机。
+- 用户要求登录账号、保存结果或查看历史记录。
+- 每周的模型调用费用变成了预算中的独立条目。
+- 输入开始包含受合同或法律约束的数据。
 
-| Property | Demo | Product |
+| 属性 | 演示（Demo） | 产品（Product） |
 |----------|------|---------|
-| Users | Known people, short sessions | Unknown people, daily use |
-| State | None | Accounts, history, saved results |
-| Availability | Best effort, one process | A written target, replicas, an on-call owner |
-| Cost control | One daily usage cap | Per-user quotas and billing |
-| Observability | One log record per request | Traces, metrics, and alerts |
+| 用户群 | 熟人、短时试用 | 陌生用户、日常使用 |
+| 状态存储 | 无 | 账号体系、历史记录、结果持久化 |
+| 可用性 | 尽力而为、单进程 | 书面 SLA 目标、多副本、值班负责人 |
+| 成本控制 | 单个每日用量上限 | 按用户配额与计费体系 |
+| 可观测性 | 每请求一条日志 | 链路追踪、指标监控与告警 |
 
-When you see these signals, move the demo onto the production stack from the production LLM application lesson. That stack adds real authentication, fallback models, tracing, and cost tracking per user.
+看到这些信号时，就应该把演示迁移到生产级 LLM 应用那节课构建的生产技术栈上——那里具备真正的身份认证、备用模型降级、链路追踪以及分用户成本核算。
 
 ```figure
 demo-token-bucket
 ```
 
-## Build It
+## 动手实现
 
-The code is one file, `code/main.py`, with no dependencies outside the standard library. Run the self-test first:
+核心代码集中在单个文件 `code/main.py` 中，不依赖任何标准库之外的第三方包。先运行自检测试：
 
 ```bash
 python3 code/main.py
 npx tsx code/main.ts
 ```
 
-The self-test checks the validator, the token bucket, the stream format, and one real HTTP round trip. It starts the server on a free port, sends three requests, stops the server, and exits. Start the server for a browser only when you need it:
+自检会依次验证输入校验器、令牌桶、流式事件格式以及一次完整的本地 HTTP 往返：它在空闲端口拉起服务、发送三条请求、停止服务并退出。只有当你需要通过浏览器交互时，再手动启动常驻服务：
 
 ```bash
 python3 code/main.py --serve
 npx tsx code/main.ts --serve
 ```
 
-Open `http://127.0.0.1:8000` in a browser. Press Ctrl+C to stop the server.
+在浏览器打开 `http://127.0.0.1:8000`。按 Ctrl+C 即可停止服务。
 
-### Step 1: The model call
+### 第 1 步：模型调用
 
-The model is a toy keyword counter. It labels text as positive, negative, or neutral. It also produces a short reply, one token at a time.
+这里的模型是一个玩具关键词计数器：它将文本标注为正面、负面或中性，并逐个 token 生成一段简短回复。
 
 ```python
 def classify(text):
@@ -251,11 +251,11 @@ def generate(text):
         yield " " + part
 ```
 
-A real model replaces `generate` and nothing else. Put an API call or a local model inside it. Keep the signature: a string goes in, and tokens come out. The validator, the limits, and the page stay the same.
+接入真实模型时只需替换 `generate`，其余部分一概不动。在函数内部调用远程 API 或本地模型，保持接口签名不变：输入字符串，产出 token 流。校验器、各类限流上限与前端页面全部继续沿用。
 
-### Step 2: Validation and error responses
+### 第 2 步：校验与错误响应
 
-One exception class carries every error. It holds the HTTP status, a stable code, a message, a hint, and optional response headers.
+使用单一异常类承载所有错误，内部保存 HTTP 状态码、稳定错误码、消息正文、操作提示及可选响应头。
 
 ```python
 class DemoError(Exception):
@@ -286,9 +286,9 @@ def validate_text(payload, max_chars=MAX_CHARS):
     return text
 ```
 
-The validator removes leading and trailing white space first. A text of only spaces then fails as empty, and the hint tells the user what to type. `check_body_size` and `parse_json_body` use the same pattern for the 411, 413, 415, and 400 cases. `error_body` turns any `DemoError` into the JSON shape from the concept section.
+校验器首先去除首尾空白字符，因此只包含空格的输入会被判为空文本，并提示用户填写内容。`check_body_size` 与 `parse_json_body` 采用同样模式处理 411、413、415 和 400 错误；`error_body` 则把任意 `DemoError` 转换为核心概念一节约定的 JSON 格式。
 
-### Step 3: The token bucket
+### 第 3 步：令牌桶
 
 ```python
 class TokenBucket:
@@ -312,13 +312,13 @@ class TokenBucket:
         return (cost - self.tokens) / self.refill_per_second
 ```
 
-`take` returns 0.0 when it accepts the request. Otherwise it returns the seconds until the bucket has enough tokens. The server rounds that value up and sends it in `Retry-After`.
+`take` 放行请求时返回 0.0，否则返回距离桶内凑够令牌所需的秒数；服务端将该值向上取整后写入 `Retry-After` 响应头。
 
-`RateLimiter` keeps one bucket per client in an `OrderedDict`. A lock protects the dictionary, because `ThreadingHTTPServer` handles each request in its own thread. When the dictionary has more than `max_clients` entries, the limiter removes the client with the oldest request. A removed client gets a full bucket on its next request. Set `max_clients` above the number of active clients that you expect.
+`RateLimiter` 使用 `OrderedDict` 为每个客户端维护一个令牌桶，并用锁保护字典，因为 `ThreadingHTTPServer` 会在独立线程中处理每个请求。当记录数超过 `max_clients` 时，限流器淘汰最久未发请求的客户端条目——被淘汰的客户端下次来访时会重新获得满桶令牌。请将 `max_clients` 设为高于预期活跃客户端数量的值。
 
-The limiter takes a `clock` argument. The tests pass a `FakeClock`, so a test can move time forward by ten seconds with no wait. `UsageCap` uses the same clock pattern for the daily total. It counts calls in fixed windows of 86,400 seconds, and it returns the seconds until the next window when the count is full.
+限流器接收一个 `clock` 参数，测试代码会传入 `FakeClock`，从而无需真实等待就能把时间快进十秒。`UsageCap` 也采用相同的时钟模式统计每日总量：它按 86,400 秒的固定时间窗口计数，并在计数达到上限时返回距离下一窗口开启的剩余秒数。
 
-### Step 4: The stream
+### 第 4 步：流式输出
 
 ```python
 def sse_event(event, data):
@@ -341,13 +341,13 @@ def stream_events(text, generate_fn=generate, delay=0.0, sleep=time.sleep):
     yield sse_event("done", {"label": result["label"], "score": result["score"], "tokens": count})
 ```
 
-`json.dumps` writes a newline inside a string as the two characters `\n`. Each event therefore has one data line with no raw newline in it. A raw newline in the data would break the event format.
+`json.dumps` 会把字符串内部的换行符转义为 `\n` 两个字符，因此每个事件只有一行 `data:`，不会掺杂原始换行符破坏事件格式。
 
-The generator catches a model failure and sends an `error` event, because the server already sent the status line. The `delay` and `sleep` arguments slow the stream down for a browser, and they keep the tests fast.
+生成器内部捕获模型异常并发送 `error` 事件，因为服务端在此之前已经发出了 HTTP 状态行。`delay` 与 `sleep` 参数用于在浏览器演示时放慢流式输出节奏，同时让单元测试保持极快运行。
 
-### Step 5: The request handler
+### 第 5 步：请求处理器
 
-`DemoHandler` extends `BaseHTTPRequestHandler`. The POST handler runs the checks in the order from the concept section:
+`DemoHandler` 继承自 `BaseHTTPRequestHandler`，其中的 POST 处理逻辑严格按照前文所述的开销顺序执行检查：
 
 ```python
 def do_POST(self):
@@ -396,20 +396,20 @@ def do_POST(self):
         app.log.record(request_id, route, client_id, status, chars, latency_ms, code)
 ```
 
-`admit` checks the access token and the token bucket. `charge` checks the daily cap. It runs last, so only valid requests count against the cap. Every request writes one log record in the `finally` block, and that includes rejected requests. The record keeps `route`, never the raw path, because a path can carry a query string with user text.
+`admit` 负责校验访问令牌与令牌桶；`charge` 负责检查每日上限，且放在最后执行，确保只有合法请求才会消耗配额。无论请求放行还是被拒，都会在 `finally` 块中写入一条日志记录。日志只记录 `route` 而非原始路径，因为路径中可能包含带有用户文本的查询字符串。
 
-Four details prevent failures that are easy to miss:
+还有四个容易遗漏的关键细节：
 
-- `timeout = 10` on the handler class closes a connection when the client stops sending. Without it, a client that declares 100 bytes and sends 10 holds a server thread forever. The handler sends a 408 JSON error with the request id and closes the connection. A timeout after the stream starts only closes the connection, because the status line is already sent.
-- `log_message` returns without output. This removes the default log line with the client address and the request line.
-- `drain` reads and discards up to 64 KiB of a refused body. RFC 1122 says that TCP sends a reset when a host closes a connection with unread data. The client can then lose the 413 reply.
-- `send_stream` catches `BrokenPipeError` and closes the generator. When the user closes the tab, the model stops, and the request costs nothing more.
+- 在处理器类上设置 `timeout = 10`：当客户端中途停止发送数据时及时关闭连接，否则声明 100 字节却只发 10 字节的客户端会永久占住一个服务线程。处理器会返回带 request id 的 408 JSON 错误并关闭连接；流开始后若发生超时，由于状态行已发出，只需直接关闭连接即可。
+- 覆写 `log_message` 且不输出任何内容：去掉标准库自带的包含客户端 IP 和请求行的默认日志行。
+- `drain` 会读取并丢弃最多 64 KiB 被拒请求体的数据：RFC 1122 指出，当主机在套接字尚有未读数据时直接关闭连接，TCP 会发送 RST，这可能导致客户端收不到 413 错误响应。
+- `send_stream` 捕获 `BrokenPipeError` 并关闭生成器：当用户关掉浏览器标签页时，模型立刻停止继续生成，不再产生多余开销。
 
-`BaseHTTPRequestHandler` uses HTTP/1.0 by default. The end of a streamed body is then the moment when the server closes the connection. A server that uses HTTP/1.1 sends the body with chunked transfer coding for the same purpose.
+`BaseHTTPRequestHandler` 默认使用 HTTP/1.0，因此服务端关闭连接即标志着流式响应体结束；支持 HTTP/1.1 的服务器则会改用分块传输编码（chunked transfer coding）达到同样效果。
 
-### Step 6: The page
+### 第 6 步：前端页面
 
-`render_page` returns one HTML document with an inline style and an inline script. The page loads no external script, font, or image. The script reads the stream like this:
+`render_page` 返回单个包含内联样式和内联脚本的 HTML 文档，不加载任何外部脚本、字体或图片。页面脚本按如下方式读取事件流：
 
 ```javascript
 const reader = response.body.getReader();
@@ -429,11 +429,11 @@ while (true) {
 }
 ```
 
-A network chunk can end in the middle of an event. The reader keeps the incomplete part in `buffer` until the blank line arrives.
+网络分片很可能在单个事件的半截断开，因此读取器会把尚未收齐的部分留在 `buffer` 中，直到分隔空行到达再解析。
 
-The page writes model output with `textContent` and never with `innerHTML`. Model output is untrusted text. Suppose the page inserts a reply as HTML, and the reply contains an element with an `onerror` attribute. That attribute can then run code in the user's browser.
+页面使用 `textContent` 而非 `innerHTML` 写入模型输出。模型输出属于不可信文本：假设页面把它当作 HTML 插入，而回复中恰好夹带了带 `onerror` 属性的元素，该属性就能在用户浏览器里执行恶意代码。
 
-The server also sends a `Content-Security-Policy` header with `default-src 'none'`. The policy allows one inline script and one inline style, identified by their SHA-256 hashes. The browser refuses every other script, including a script that an attacker injects into the page.
+服务端还会发送 `Content-Security-Policy` 响应头，设为 `default-src 'none'`，仅按 SHA-256 哈希放行这一段内联脚本和这一段内联样式。浏览器会拒绝执行其他任何脚本，包括攻击者注入到页面里的脚本。
 
 ```python
 def csp_hash(source):
@@ -441,9 +441,9 @@ def csp_hash(source):
     return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
 ```
 
-### Step 7: Run it and try to break it
+### 第 7 步：运行并尝试击穿它
 
-Start the server, then use `curl` from a second terminal. Send seven requests in a row to a fresh server. The bucket holds five tokens and gets one new token every two seconds:
+先启动服务，再在第二个终端里用 `curl` 对刚启动的服务连续发送七次请求。令牌桶容量为 5，每两秒补充 1 个新令牌：
 
 ```bash
 for i in 1 2 3 4 5 6 7; do
@@ -456,7 +456,7 @@ done
 200 200 200 200 200 429 429
 ```
 
-Wait ten seconds, then send an empty text:
+等待十秒让令牌回满后，发送一条空文本：
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/api/predict \
@@ -467,14 +467,14 @@ curl -s -X POST http://127.0.0.1:8000/api/predict \
 {"error": {"code": "empty_text", "message": "The text is empty.", "hint": "Type a sentence or pick an example.", "request_id": "e3e3599feaea"}}
 ```
 
-Watch the event stream with `curl -N`, which turns off output buffering:
+使用关闭输出缓冲的 `curl -N` 实时观察事件流：
 
 ```bash
 curl -N -X POST http://127.0.0.1:8000/api/stream \
   -H 'Content-Type: application/json' -d '{"text": "The screen is bright."}'
 ```
 
-To require an access token, set `DEMO_ACCESS_TOKEN` before you start the server. The page then shows a field for the token.
+如需启用访问令牌校验，在启动服务前设置 `DEMO_ACCESS_TOKEN`，页面会自动渲染出对应的令牌输入框：
 
 ```bash
 export DEMO_ACCESS_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
@@ -483,21 +483,21 @@ python3 code/main.py --serve
 npx tsx code/main.ts --serve
 ```
 
-Run the tests:
+运行单元测试：
 
 ```bash
 python3 -m unittest discover -s code/tests -v
 ```
 
-The HTTP tests start the server on port 0, so the operating system picks a free port. `tearDown` stops the server and checks that its thread has ended.
+HTTP 测试会在端口 0 上启动服务，由操作系统自动分配空闲端口；`tearDown` 会停止服务并确认其工作线程已退出。
 
-## Use It
+## 实际应用
 
-Two Python frameworks build the same kind of demo with less code: Gradio and Streamlit. Both examples below import the contract from `main.py`, so the validator and the model stay the same. You do not need either framework to run `main.py` or the tests.
+有两个 Python 框架可以用更少的代码搭建同样的演示：Gradio 和 Streamlit。下面两段示例均直接从 `main.py` 导入契约，因此输入校验器和模型函数完全一致；运行 `main.py` 或单元测试并不需要安装这两个框架。
 
-### Components around one function
+### 围绕单个函数拼装组件
 
-Gradio puts a web interface around one Python function. Input and output components describe the contract, and a generator function sends partial output.
+Gradio 围绕一个 Python 函数构建 Web 界面：通过输入与输出组件描述契约，再用生成器函数逐步输出部分结果。
 
 ```python
 import os
@@ -531,15 +531,15 @@ if __name__ == "__main__":
     demo.queue(max_size=20).launch(auth=("demo", os.environ["DEMO_PASSWORD"]))
 ```
 
-Each `yield` replaces the whole output value. The function therefore yields the full reply so far at each step.
+每次 `yield` 都会整体替换当前的输出值，因此函数每一步都要产出截至当前累积的完整回复。
 
-Set `flagging_mode` on purpose before you share a link. The default mode shows a flag button. When a user presses it, Gradio writes the input and the output to a CSV file on the server. The value `"never"` removes the button.
+公开分享链接前请务必显式设置 `flagging_mode`。默认模式会展示一个标记（flag）按钮，用户点击后 Gradio 会把输入和输出写入服务端磁盘上的 CSV 文件；设为 `"never"` 即可移除该按钮。
 
-`queue(max_size=20)` limits the number of waiting requests. The default concurrency limit is one running call per event. A slow model then serves one user at a time until you raise the limit. Gradio also creates API endpoints when the app launches, so scripts can call the demo without the page. Your rate limit must apply to those endpoints too.
+`queue(max_size=20)` 用于限制排队等待的请求数。默认并发上限是每个事件同时运行一次调用，这意味着慢模型在调高并发前每次只能服务一名用户。此外，Gradio 启动时还会自动暴露 API 端点，脚本可以绕过网页直接调用，因此你的限流机制也必须覆盖这些端点。
 
-### A script that reruns on every input
+### 每次输入都会整页重跑的脚本
 
-Streamlit runs your whole script from top to bottom each time the user changes a widget. A form collects its widget values and sends them in one batch when the user presses the submit button.
+每当用户改动任意控件，Streamlit 都会从头到尾重新执行一遍整份脚本；使用表单（form）可以把多个控件的值攒在一起，等用户点击提交按钮后再成批发出。
 
 ```python
 import streamlit as st
@@ -564,67 +564,67 @@ if submitted:
         st.write(f"Label: {classify(clean)['label']}")
 ```
 
-`st.write_stream` takes the generator directly and writes each chunk when it arrives. Load a real model with `@st.cache_resource`, because the script runs again on every submit. The decorator keeps one copy of the model for all sessions.
+`st.write_stream` 可以直接接收生成器并在每个分片到达时实时写出。加载真实模型时请加上 `@st.cache_resource`——因为每次提交都会重跑脚本，该装饰器能保证所有会话共用同一份模型实例。
 
-### What each option does by default
+### 各方案的默认行为对比
 
-| Need | Standard library (this lesson) | Gradio | Streamlit |
+| 需求 | 标准库（本课实现） | Gradio | Streamlit |
 |------|--------------------------------|--------|-----------|
-| Form, examples, result area | You write the HTML | `Interface` builds them from components and `examples` | Widgets such as `st.text_area` and `st.selectbox` |
-| Input length limit | `maxlength` on the page and a server check | `max_length` on `Textbox` | `max_chars` on `st.text_area` |
-| Partial output | You write SSE and the stream reader | A generator function, where each `yield` replaces the output | `st.write_stream` with a generator of chunks |
-| Progress display | You write the timer | A progress display on the output area, set by `show_progress` | `st.write_stream` shows each chunk when it arrives |
-| Errors for the user | JSON with `code`, `message`, `hint`, `request_id` | `raise gr.Error(...)` shows the message | `st.error(...)` shows the message |
-| Concurrency | One thread per request, no limit | A queue, with one running call per event by default | Each interaction runs the script again for that session |
-| Public link | You run the server and the domain | `launch(share=True)` gives a link that expires after one week | You deploy the app to a server |
-| Sign-in | A bearer token check | `launch(auth=...)` with user names and passwords | `st.login()` with an OpenID Connect provider |
-| Rate limit and cost cap | Token bucket and daily cap | Your code, with the client address from the request | Your code |
-| Input that the tool writes to disk | Only the input length, in the log | Flagged samples in a CSV file, unless `flagging_mode="never"` | Your code decides |
+| 表单、示例与结果区 | 自行编写 HTML | `Interface` 根据组件与 `examples` 自动生成 | 通过 `st.text_area`、`st.selectbox` 等控件组合 |
+| 输入长度上限 | 页面 `maxlength` 与服务端校验 | `Textbox` 的 `max_length` | `st.text_area` 的 `max_chars` |
+| 分段流式输出 | 手写 SSE 与流式读取器 | 生成器函数，每次 `yield` 替换输出 | 将块生成器传给 `st.write_stream` |
+| 进度展示 | 手写计时器 | 由 `show_progress` 控制输出区进度条 | `st.write_stream` 随块到达即时显示 |
+| 面向用户的错误 | 包含 `code`、`message`、`hint`、`request_id` 的 JSON | `raise gr.Error(...)` 展示错误提示 | `st.error(...)` 展示错误提示 |
+| 并发模型 | 每请求一个线程，无上限 | 请求队列，默认每事件并发 1 | 每个会话每次交互重跑一次脚本 |
+| 公开分享链接 | 自行部署服务端与域名 | `launch(share=True)` 生成一周过期的链接 | 自行部署应用到服务器 |
+| 登录鉴权 | Bearer 访问令牌校验 | `launch(auth=...)` 用户名密码认证 | `st.login()` 接入 OpenID Connect 提供商 |
+| 限流与费用上限 | 令牌桶与每日用量上限 | 自行编写，从请求中提取客户端地址 | 自行编写 |
+| 框架落盘的输入 | 日志只记输入长度 | 标记样本写入 CSV（除非设置 `flagging_mode="never"`） | 由你的代码决定 |
 
-The frameworks save the most work on the page: the form, the examples, the progress display, and the partial output. They save less work on the risks of a public link. In all three versions, the rate limit, the cost cap, and log privacy are your job. The standard library version shows each of these parts, so you know what to check in a framework.
+框架省力最多的是页面层：表单、示例、进度展示与流式呈现；而在应对公开链接的风险上，框架帮你兜底的部分就少得多。无论采用哪种方案，限流、成本上限与日志隐私都得靠你自己把关——标准库版本把这些部件逐一摊开，正是为了让你知道接入框架后该重点检查哪些地方。
 
-## Ship It
+## 交付物
 
-This lesson produces `outputs/skill-demo-interface-checklist.md`. Give it a description of a model demo or its code. It returns a pass or fail review of the contract, the feedback, the errors, and the controls for a public link. Each failure comes with one fix.
+本课交付 `outputs/skill-demo-interface-checklist.md`。把模型演示的说明或代码交给它，它会针对契约、反馈、错误与公开链接控制逐项给出通过或失败的评审结果，并为每项失败附上具体修复方案。
 
-## Exercises
+## 练习
 
-1. Set `BUCKET_CAPACITY` to 2 and `REFILL_PER_SECOND` to 1. Predict the output of the seven-request loop. Then run it and compare.
-2. Add a `language` field to the request body. Accept only `"en"`. Return a 422 error with a hint for any other value, and add two tests.
-3. Find a sentence that the toy model labels wrong, such as "The screen is not good." Add it as a fourth example, with a note on the page that explains the limit.
-4. Put the demo behind a reverse proxy on your machine. Add a `trust_proxy` option that reads `X-Forwarded-For` only from the proxy address. Write a test that proves a client cannot choose its own bucket key.
-5. Replace `generate` with a call to a model API that returns tokens as a stream. Keep the validator, the limits, and the event format. Compare the time to first token in the page with the latency in the server log.
+1. 把 `BUCKET_CAPACITY` 设为 2、把 `REFILL_PER_SECOND` 设为 1，先预测七连发请求循环的输出状态码，再实际运行并核对。
+2. 为请求体新增一个 `language` 字段，仅接受 `"en"`；传入其他任何值时返回带操作提示的 422 错误，并补充两个单元测试。
+3. 找一句玩具模型会误判的句子（例如 "The screen is not good."），将其添加为第四条示例，并在页面上加一段说明解释该模型的局限。
+4. 在本机反向代理后面运行该演示，新增 `trust_proxy` 选项，使其仅从代理地址信任并读取 `X-Forwarded-For`；编写测试证明客户端无法自行伪造限流键。
+5. 将 `generate` 替换为流式模型 API 调用，保留原有校验器、限流上限与事件格式，对比页面侧测得的首字时间（TTFT）与服务端日志中的延迟。
 
-## Key Terms
+## 关键术语
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Demo contract | "The UI" | The input limits, the model call, and the output shape, including errors |
-| Token bucket | "A rate limiter" | A per-client counter that refills at a fixed rate up to a capacity. Each request uses one token |
-| Retry-After | "Try later" | A response header with the number of seconds, or a date, after which the client can try again |
-| Server-Sent Events | "Streaming" | A `text/event-stream` response of `event:` and `data:` lines, with a blank line after each event |
-| Time to first token | "Latency" | The time from the request to the first token on the user's screen |
-| Usage cap | "The budget" | A limit on the total number of model calls in a time window, for all clients together |
-| Keyed hash | "An anonymous ID" | An HMAC of the client address with a secret salt. It is a pseudonym: anyone with the salt can test a known address |
-| Content Security Policy | "CSP" | A response header that tells the browser which scripts, styles, and connections the page can use |
+| 演示契约（Demo contract） | “前端界面” | 输入限制、模型调用以及包含错误在内的完整输出格式约定 |
+| 令牌桶（Token bucket） | “限流器” | 按固定速率补充、上限为容量的按客户端计数器，每次请求消耗 1 个令牌 |
+| Retry-After | “稍后再试” | 响应头，告知客户端多少秒后（或具体日期之后）可以重新发起请求 |
+| 服务端推送事件（SSE） | “流式输出” | `text/event-stream` 格式响应，由 `event:` 与 data: 行及事件后的空行组成 |
+| 首字时间（TTFT） | “响应延迟” | 从发起请求到用户屏幕上出现第一个 token 所经过的时间 |
+| 用量上限（Usage cap） | “预算限制” | 针对全部客户端在单个时间窗口内模型调用总次数的硬性上限 |
+| 带密钥哈希（Keyed hash） | “匿名 ID” | 使用秘密盐值对客户端地址计算的 HMAC；它只是假名，拿到盐值的人仍可验证已知地址 |
+| 内容安全策略（CSP） | “CSP 头” | 告诉浏览器页面允许加载或执行哪些脚本、样式与连接的响应头 |
 
-## Further Reading
+## 延伸阅读
 
-- [Python `http.server` documentation](https://docs.python.org/3/library/http.server.html): the server classes, the HTTP/1.0 default, the default log line, and the warning that the module is not for production.
-- [WHATWG HTML Standard, server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html): the event stream format and the `EventSource` interface.
-- [MDN, Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events): examples of the event format and the browser API.
-- [MDN, Using readable streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams): how to read a `fetch()` response body chunk by chunk.
-- [MDN, Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch): requests with a JSON body, and response handling.
-- [MDN, 429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429) and [MDN, Retry-After](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After): the rate limit status and its header.
-- [MDN, Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP): hashes for inline scripts and the `default-src` directive.
-- [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html): additional HTTP status codes, including 429.
-- [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html): HTTP semantics, including 413, 415, and 422.
-- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html): problem details, a standard JSON error format for HTTP APIs.
-- [RFC 1122](https://www.rfc-editor.org/rfc/rfc1122.html): host requirements, including the TCP reset on close with unread data (section 4.2.2.13).
-- [Gradio, Sharing your app](https://gradio.app/guides/sharing-your-app): share links, authentication, the API page, and rate limits.
-- [Gradio, Streaming outputs](https://gradio.app/guides/streaming-outputs): generator functions as partial output.
-- [Gradio, Interface](https://gradio.app/docs/gradio/interface): `examples`, `flagging_mode`, and `concurrency_limit`.
-- [Gradio, Using flagging](https://gradio.app/guides/using-flagging): where flagged samples go on disk.
-- [Streamlit, Basic concepts](https://docs.streamlit.io/get-started/fundamentals/main-concepts): the rerun data flow.
-- [Streamlit, st.write_stream](https://docs.streamlit.io/develop/api-reference/write-magic/st.write_stream) and [Streamlit, Caching](https://docs.streamlit.io/develop/concepts/architecture/caching): partial output and a model that loads once.
-- [Streamlit, st.login](https://docs.streamlit.io/develop/api-reference/user/st.login): sign-in with an OpenID Connect provider.
+- [Python `http.server` documentation](https://docs.python.org/3/library/http.server.html)：标准库服务器类、HTTP/1.0 默认行为、默认日志行以及“不适用于生产环境”的官方警告。
+- [WHATWG HTML Standard, server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html)：事件流规范格式与 `EventSource` 接口定义。
+- [MDN, Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)：事件流格式示例与浏览器端 API 用法。
+- [MDN, Using readable streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)：如何逐块读取 `fetch()` 的响应体。
+- [MDN, Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)：发送 JSON 请求体与处理 HTTP 响应。
+- [MDN, 429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429) 与 [MDN, Retry-After](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After)：限流状态码及其配套响应头。
+- [MDN, Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)：内联脚本哈希与 `default-src` 指令详解。
+- [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html)：扩展 HTTP 状态码规范（包含 429）。
+- [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)：HTTP 语义标准（包含 413、415 与 422）。
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)：Problem Details，HTTP API 的标准 JSON 错误格式。
+- [RFC 1122](https://www.rfc-editor.org/rfc/rfc1122.html)：主机通信需求，包括存在未读数据时关闭连接触发 TCP RST 的规定（第 4.2.2.13 节）。
+- [Gradio, Sharing your app](https://gradio.app/guides/sharing-your-app)：分享链接、身份认证、API 页面与限流控制。
+- [Gradio, Streaming outputs](https://gradio.app/guides/streaming-outputs)：使用生成器函数实现流式部分输出。
+- [Gradio, Interface](https://gradio.app/docs/gradio/interface)：`examples`、`flagging_mode` 与 `concurrency_limit` 参数说明。
+- [Gradio, Using flagging](https://gradio.app/guides/using-flagging)：标记样本在磁盘上的存储位置。
+- [Streamlit, Basic concepts](https://docs.streamlit.io/get-started/fundamentals/main-concepts)：脚本重跑（rerun）数据流模型。
+- [Streamlit, st.write_stream](https://docs.streamlit.io/develop/api-reference/write-magic/st.write_stream) 与 [Streamlit, Caching](https://docs.streamlit.io/develop/concepts/architecture/caching)：流式输出与让模型只加载一次的缓存机制。
+- [Streamlit, st.login](https://docs.streamlit.io/develop/api-reference/user/st.login)：接入 OpenID Connect 提供商的登录认证。

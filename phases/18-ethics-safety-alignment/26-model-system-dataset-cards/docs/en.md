@@ -3,7 +3,7 @@
 > 三种文档格式构成了 AI 透明度体系。模型卡（Model Cards，Mitchell 等，2019）相当于模型的营养标签，包含训练数据、分组定量分析、伦理考量和注意事项；Hugging Face 模型卡中只有 0.3% 记录了伦理考量（Oreamuno 等，2023）。数据集说明书（Datasheets for Datasets，Gebru 等，2018，CACM）借鉴电子元件规格表，包含动机、组成、收集流程、标注、分发和维护信息。数据卡（Data Cards，Pushkarna 等，Google，2022）采用模块化的分层细节，即远观、中观和微观层，作为面向不同读者的边界对象（Boundary Objects）。2024–2025 年的发展包括：通过 LLM 自动生成文档（CardGen，Liu 等，2024）；模型卡详尽程度与 HF 下载量最高增加 29% 相关（Liang 等，2024）；可验证证明（Laminator，Duddu 等，2024）；增加碳和水相关的可持续性报告（Jouneaux 等，2025 年 7 月）；以及正在出现的欧盟／ISO 监管卡片。系统卡（System Cards，Sidhpurwala，2024；Meta 系统级透明度；《信任蓝图》，arXiv:2509.20394）是端到端 AI 系统文档，覆盖安保能力、提示词注入防护、数据外传检测以及与人类价值观的对齐。
 
 **Type:** Build
-**Languages:** Python (stdlib, model-card + datasheet + system-card generator)
+**Languages:** Python, TypeScript (stdlib, model-card + datasheet + system-card generator)
 **Prerequisites:** 阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 24（监管（regulatory））
 **Time:** ~60 分钟
 

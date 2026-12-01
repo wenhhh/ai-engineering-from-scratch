@@ -3,7 +3,7 @@
 > Khanmigo（Khan Academy）、Duolingo Max、Google LearnLM / Gemini for Education、Quizlet Q-Chat 和 Synthesis Tutor 在 2026 年都已大规模提供自适应多模态辅导。共同形态包括苏格拉底式策略（Socratic Policy，不直接倾倒答案）、每次交互后更新的学习者模型（Learner Model，贝叶斯知识追踪风格）、语音与文本及数学题拍照输入、课程图谱（Curriculum Graph）检索、间隔重复（Spaced Repetition）调度，以及针对适龄内容的严格安全过滤。本综合实践要求交付特定学科导师，如 K-12 代数或 Python 入门，让 10 名学习者参加两周效果研究（Efficacy Study），并通过内容安全审计。
 
 **Type:** Capstone
-**Languages:** Python（后端、学习者模型）, TypeScript（网页应用）, SQL（通过 Postgres + Neo4j 实现课程图谱）
+**Languages:** Python (backend, learner model), TypeScript (web app, learner model scaffold), SQL (curriculum graph via Postgres + Neo4j)
 **Prerequisites:** 阶段 5（自然语言处理，NLP）、阶段 6（语音）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 14（智能体）、阶段 17（基础设施）、阶段 18（安全）
 **涉及阶段（Phases exercised）:** P5 · P6 · P11 · P12 · P14 · P17 · P18
 **Time:** 30 小时

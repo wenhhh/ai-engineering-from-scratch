@@ -3,7 +3,7 @@
 > 智能体无法校验的工具，就不应调用。先构建注册表和模式校验器，再构建工具。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 13 阶段第 01–07 课、第 14 阶段第 01 课
 **Time:** 约 90 分钟
 

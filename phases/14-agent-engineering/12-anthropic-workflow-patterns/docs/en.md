@@ -3,7 +3,7 @@
 > Schluntz 和 Zhang（Anthropic，2024 年 12 月）区分了工作流（Workflow，预定义路径）与智能体（Agent，动态工具使用）。五种工作流模式覆盖大多数情况。从直接 API 调用开始，只有无法预知步骤时才添加智能体。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）
 **Time:** ~60 分钟
 
@@ -77,6 +77,7 @@ workflow-chain
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 每种模式都打印自己的轨迹。每种模式约 10-15 行代码，而框架的成本以数千行计。

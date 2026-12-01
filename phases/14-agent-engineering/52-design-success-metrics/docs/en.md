@@ -3,7 +3,7 @@
 > 测量应回答决策问题，而非装饰仪表盘。从目标出发，推导问题，再选择能回答问题的最小指标集合。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 47、51 课
 **Time:** 约 70 分钟
 
@@ -85,6 +85,7 @@ flowchart LR
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

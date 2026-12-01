@@ -3,7 +3,7 @@
 > MASFT（Berkeley，2025）将 14 种多智能体失效模式归为 3 类。Microsoft 的分类体系记录了现有 AI 失败如何在智能体场景中放大。行业实地数据指向五种反复出现的模式：幻觉动作、范围蔓延、级联错误、上下文丢失、工具误用。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC），第 14 阶段 · 24（可观测性）
 **Time:** 约 60 分钟
 
@@ -89,6 +89,7 @@ failure-cascade
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：逐追踪标签与汇总分布，以低成本复现 Phoenix 追踪聚类揭示的内容。

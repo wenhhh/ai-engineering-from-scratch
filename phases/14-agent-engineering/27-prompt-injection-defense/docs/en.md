@@ -3,7 +3,7 @@
 > Greshake 等（AISec 2023）确立了间接提示词注入作为智能体核心安全问题的地位。攻击者在智能体检索的数据中植入指令；摄入后，这些指令覆盖开发者提示词。应将所有检索内容视为可能在工具使用接口上执行任意代码。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 06（工具使用），第 14 阶段 · 21（计算机使用）
 **Time:** 约 75 分钟
 
@@ -81,6 +81,7 @@ injection-hijack
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：逐调用追踪，展示验证器裁决与执行器行为。

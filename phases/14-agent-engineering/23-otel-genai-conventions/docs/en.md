@@ -3,7 +3,7 @@
 > OpenTelemetry 的 GenAI 特别兴趣小组（SIG，成立于 2024 年 4 月）为智能体遥测制定标准数据模式（Schema）。跨度名称、属性和内容采集规则在厂商之间趋于统一，使智能体追踪在 Datadog、Grafana、Jaeger 和 Honeycomb 中具有相同含义。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 24（可观测性平台）
 **Time:** 约 60 分钟
 
@@ -88,6 +88,7 @@ ae-genai-span-tree
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：包含全部必需 GenAI 属性的跨度树，以及展示显式启用内容引用的“外部存储”。

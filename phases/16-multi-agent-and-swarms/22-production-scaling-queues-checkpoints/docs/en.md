@@ -3,7 +3,7 @@
 > 将多智能体系统扩展到数千个并发运行，需要**持久化执行（durable execution）**：工作队列加检查点，使任何工作进程都能在任何崩溃后恢复任何运行，前提是具备租约处理、幂等副作用和确定性重放。LangGraph 运行时是参考案例：每个超步之后，按 `thread_id` 写入检查点（默认使用 Postgres）；工作进程崩溃会释放租约，由另一个工作进程恢复。智能体可以无限期休眠，等待人工输入。**MegaAgent**（arXiv:2408.09955）为每个智能体运行生产者消费者队列，具有三种状态（Idle / Processing / Response）和两层协调（组内聊天 + 组间管理员聊天）。对于 LLM 流式输出，**纤程 / 异步（Fiber/async）**优于每任务一线程：线程 99% 的时间空闲等待 token，纤程在 I/O 时协作式让出执行权。相反观点：Ashpreet Bedi 的“Scaling Agentic Software”主张，在负载证明需要更多组件前，只用 **FastAPI + Postgres，不加其他东西**；简单架构能走得比预想更远。本课构建持久化检查点日志、具有状态转换的逐智能体工作队列、异步与线程对比演示，并落实“从简单开始”的实用原则。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `asyncio`, `sqlite3`)
+**Languages:** Python (stdlib, `asyncio`, `sqlite3`), TypeScript
 **Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 13 共享记忆（Shared Memory）
 **Time:** ~75 分钟
 
@@ -133,6 +133,7 @@ sw-checkpoint-replay
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：模拟崩溃后从检查点恢复成功；异步版本在 < 1 秒内处理 500 个并发调用；线程版本需要数秒，且每个并发单元使用的内存高出若干数量级。

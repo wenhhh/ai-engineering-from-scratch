@@ -3,7 +3,7 @@
 > 引擎选型取决于硬件、规模和生态，而不是看排行榜。2026 年，llama.cpp、Ollama、vLLM、SGLang 四种引擎主导自托管推理，TGI 则进入维护模式而落后。**llama.cpp** 在 CPU 上最快，模型支持最广，可完全控制量化和线程。**Ollama** 适合开发笔记本，一条命令即可安装；由于 Go + CGo + HTTP 序列化，比 llama.cpp 慢约 15–30%，在类似生产的负载下吞吐量相差 3 倍。**TGI 于 2025 年 12 月 11 日进入维护模式**，此后只修复缺陷；原始吞吐量比 vLLM 慢约 10%，但历史上可观测性和 HF 生态集成领先。维护状态使其成为风险较高的长期选择，新项目默认选 SGLang 或 vLLM 更稳妥。**vLLM** 是通用生产默认选择，v0.15.1（2026 年 2 月）增加 PyTorch 2.10、RTX Blackwell SM120 和 H200 优化。**SGLang** 专长是多轮智能体与大量前缀复用，生产使用超过 400,000 块 GPU，用户包括 xAI、LinkedIn、Cursor、Oracle、GCP、Azure、AWS。硬件约束：CPU 优先 → llama.cpp；AMD 或非 NVIDIA → vLLM 是支持最完善的路径，TRT-LLM 仅限 NVIDIA。2026 年流水线模式为开发用 Ollama，预发布用 llama.cpp，生产用 vLLM 或 SGLang。引擎接受不同权重格式：llama.cpp 家族用 GGUF，GPU 引擎用 HF safetensors，因此阶段之间可能需要格式转换。
 
 **Type:** Learn
-**Languages:** Python（标准库，引擎决策树遍历器）
+**Languages:** Python, TypeScript（标准库，引擎决策树遍历器）
 **Prerequisites:** 阶段 17 中所有涉及引擎的课程（04、06、07、09、18）
 **Time:** ~45 分钟
 

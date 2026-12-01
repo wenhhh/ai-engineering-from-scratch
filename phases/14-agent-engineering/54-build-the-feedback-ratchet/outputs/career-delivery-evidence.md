@@ -1,68 +1,68 @@
-# Career Delivery Evidence
+# 职业交付证据（Career Delivery Evidence）
 
-Copy this template into your portfolio project. Replace prompts with your work and evidence links. Label each source as observed, reported, inferred, or simulated. Leave missing observations and pending decisions explicit; never invent impact or approval.
+请将此模板复制到你的作品集项目中。用你的实际工作内容和证据链接替换提示项。为每条来源标注为“已观察（observed）”、“已报告（reported）”、“已推断（inferred）”或“已模拟（simulated）”。缺失的观察记录和待决决策请明确留空或标明；切勿捏造影响结果或审批结论。
 
-## Workflow and Setback
+## 工作流与受挫复盘（Workflow and Setback）
 
-- Career route, project, and your contribution:
-- User, task, current workflow, and intended outcome:
-- Evidence record, date, source type, and privacy treatment:
-- Assumption or expectation that failed:
-- What changed your understanding, and what remains unknown:
+- 职业路线、项目与你的贡献：
+- 用户、任务、当前工作流与预期结果：
+- 证据记录、日期、来源类型与隐私处理：
+- 失效的假设或预期：
+- 哪些认知发生了改变，哪些问题仍然未知：
 
-## Decision Brief
+## 决策简报（Decision Brief）
 
-- Decision needed and why it matters now:
-- Accountable decision owner and affected stakeholders:
-- Work you may perform now, bounded choices, and actions requiring authorization:
-- Recommendation and main uncertainty:
-- Stakeholder objection, source, and response; label role-play:
-- Decision deadline, actual response, or pending status:
+- 需要作出的决策及其当下重要性的原因：
+- 问责决策负责人与受影响的利益相关方：
+- 你当前可开展的工作、受限选择及需要授权的操作：
+- 推荐方案与主要不确定性：
+- 利益相关方异议、来源与回应（如为角色扮演请标注）：
+- 决策截止时间、实际回复或待定状态：
 
-| Option | User and interaction effects | Quality and risk | Effort and ongoing cost | Evidence still needed |
+| 方案 | 用户与交互影响 | 质量与风险 | 工作量与持续成本 | 仍需补充的证据 |
 |---|---|---|---|---|
-| Option A | | | | |
-| Option B, including manual/no-build if credible | | | | |
+| 方案 A | | | | |
+| 方案 B（如合理，包含纯人工/免开发方案） | | | | |
 
-## Experiment and User Walkthrough
+## 实验与用户走查（Experiment and User Walkthrough）
 
-- Learning question and chosen stage: prototype, pilot, or production:
-- Audience, data, duration, authority, and rollback:
-- Decision rules set before measurement: continue / change / stop / inconclusive:
-- Task steps from starting point to completion:
-- Incorrect-output or missing-data case and recovery:
-- Where the user hesitated, needed help, reviewed, or corrected:
-- Evidence links; state whether real user, peer simulation, or offline replay:
+- 学习问题与所选阶段（prototype、pilot 或 production）：
+- 受众、数据、持续时间、权限与回滚方案：
+- 度量前设定的决策规则（继续 / 调整 / 停止 / 结论不明）：
+- 从起点到完成的任务步骤：
+- 输出错误或缺失数据的情形及恢复方式：
+- 用户在何处犹豫、需要帮助、进行复核或纠正：
+- 证据链接（注明是真实用户、同伴模拟还是离线回放）：
 
-## Outcome Comparison
+## 结果对比（Outcome Comparison）
 
-Use the same definition and comparable populations and windows before and after. State sample counts and exclusions. Preserve missed targets and missing values.
+改动前后请使用相同的指标定义、可比人群与观察窗口。说明样本量与排除项。如实保留未达标目标与缺失数值。
 
-| Measure | Definition, target, and source | Baseline value/window/sample | Follow-up value/window/sample | Limitation |
+| 指标 | 定义、目标与来源 | 基线值/窗口/样本 | 跟进值/窗口/样本 | 局限性 |
 |---|---|---|---|---|
-| User outcome | | | | |
-| Quality or safety guardrail | | | | |
-| Human review and correction effort | | | | |
-| Cost per successfully completed task | | | | |
+| 用户结果 | | | | |
+| 质量或安全护栏 | | | | |
+| 人工审核与纠偏工作量 | | | | |
+| 单次成功完成任务的成本 | | | | |
 
-- Cost calculation: model usage + retries + supporting services + review labor; divide by successfully completed tasks:
-- Measured inputs versus estimates, labor-rate assumption, and unsuccessful task costs:
-- Manual alternative or value assumption, and the product decision it supports:
-- What the sample supports, what it cannot establish, and any changed comparison conditions:
+- 成本计算（模型用量 + 重试 + 支撑服务 + 审核人工，再除以成功完成任务数）：
+- 实测输入与估算值对比、人工费率假设及失败任务成本：
+- 人工替代方案或价值假设及其支撑的产品决策：
+- 该样本能支撑的结论、不能证明的范围及发生变化的对比条件：
 
-## Owned Follow-Up
+## 责任跟进（Owned Follow-Up）
 
-- Continue / change / stop / collect more evidence, with rationale:
-- Decision owner's actual response or pending status:
-- Next bounded action, owner, due date, and verification:
-- One improvement to how you frame, build, review, or hand off the work:
-- Improvement owner, review date, and keep/revise/retire criteria:
-- Review result and evidence; leave pending until observed:
+- 继续 / 调整 / 停止 / 收集更多证据及理由：
+- 决策负责人的实际回复或待定状态：
+- 下一项有界行动、负责人、截止日期与验证方式：
+- 对你如何框定、构建、评审或交接工作的一项改进：
+- 改进负责人、复审日期及保留/修订/停用标准：
+- 复审结果与证据（未实际观察到前保持待定）：
 
-## Manual Acceptance
+## 人工验收（Manual Acceptance）
 
-Have a peer apply the lesson's rubric. For each check, record **met**, **needs work**, or **not observed**, plus evidence or a missing observation: workflow grounded; authority respected; tradeoffs communicated; interaction tested; outcome compared; setback owned; process improved.
+请同伴对照本课评分标准进行核查。对每一项记录 **已达标（met）**、**仍需完善（needs work）** 或 **未观察到（not observed）**，并附上证据或缺失说明：贴合工作流（workflow grounded）、遵守权限边界（authority respected）、清晰沟通权衡（tradeoffs communicated）、完成交互测试（interaction tested）、对比前后结果（outcome compared）、坦诚复盘受挫（setback owned）、持续改进流程（process improved）。
 
-- Reviewer and date:
-- Rubric findings and required revisions:
-- Accurate portfolio claim, including simulation and real-user evidence limits:
+- 评审人与日期：
+- 评分发现与必需修订项：
+- 准确的作品集声明（含模拟证据与真实用户证据的边界）：

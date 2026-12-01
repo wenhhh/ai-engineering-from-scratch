@@ -3,7 +3,7 @@
 > Twelve Labs 将 Marengo + Pegasus 产品化，VideoDB 交付了面向视频的增删改查（Create, Read, Update, Delete，CRUD）API。AI2 的 Molmo 2 发布了开放视觉语言模型（Vision-Language Model，VLM）检查点，Gemini 长上下文原生处理数小时视频，TimeLens-100K 定义了大规模时序定位（Temporal Grounding）。2026 年的流水线已经确定：场景分割（Scene Segmentation）、逐场景描述与嵌入（Embedding）、转录对齐、多向量索引（Multi-Vector Index），查询回答附 (start, end) 时间戳及帧预览。本综合实践要求摄取 100 小时视频，评测公共基准，并测量计数和动作问题上的幻觉（Hallucination）。
 
 **Type:** Capstone
-**Languages:** Python（流水线）, TypeScript（界面）
+**Languages:** Python (pipeline), TypeScript (UI, pipeline scaffold)
 **Prerequisites:** 阶段 4（计算机视觉，CV）、阶段 6（语音）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）:** P4 · P6 · P7 · P11 · P12 · P17
 **Time:** 30 小时

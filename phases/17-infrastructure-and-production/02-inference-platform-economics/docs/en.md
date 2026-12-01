@@ -3,7 +3,7 @@
 > 2026 年的推理市场不再只是出租 GPU 时间，而是分化为定制芯片（Custom silicon：Groq、Cerebras、SambaNova）、GPU 平台（Baseten、Together、Fireworks、Modal）和 API 优先的模型市场（Replicate、DeepInfra）。Fireworks 于 2026 年 5 月 1 日将每块 GPU 的价格提高 $1/小时；$4B 的估值和每日 10T+ 词元处理量说明，以规模驱动的模式行得通。Baseten 于 2026 年 1 月完成 $300M 的 E 轮融资，估值 $5B。竞争定位很明确：Fireworks 优化延迟，Together 优化模型目录广度，Baseten 打磨企业级体验，Modal 优化 Python 原生开发者体验（Developer Experience，DX），Replicate 扩展多模态覆盖，Anyscale 优化分布式 Python。本课提供一份可以交给创始人的选型矩阵。
 
 **Type:** Learn
-**Languages:** Python (标准库，单次调用经济性的简化比较器)
+**Languages:** Python, TypeScript (标准库，单次调用经济性的简化比较器)
 **Prerequisites:** 阶段 17 · 01（托管 LLM 平台，Managed LLM Platforms）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
 **Time:** ~60 分钟
 

@@ -3,7 +3,7 @@
 > Greenblatt、Shlegeris、Sachan 和 Roger（Redwood Research，arXiv:2312.06942，ICML 2024）用控制重新表述安全问题：给定一个不可信的强模型 U，它可能正在对抗性地优化以损害你的利益，哪些协议能让你获取有用工作，同时限制不可接受后果的概率？可用资源包括可信的较弱模型 T、有限预算的可信人力 H，以及编辑 U 输出的能力。在这一框架下，可信编辑（Trusted Editing）在代码后门任务上帕累托优于（Pareto-dominates）不可信监控（Untrusted Monitoring）。该框架继承安全工程的最坏情况假设：安全性是对抗性选定的 U 无法造成具体不可接受后果的概率，通过代表 U 的红队测试压力来测量。
 
 **Type:** Learn
-**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task)
+**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task), TypeScript
 **Prerequisites:** 阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 18 · 08（密谋（scheming））、阶段 18 · 09（伪装对齐（alignment faking））
 **Time:** ~75 分钟
 

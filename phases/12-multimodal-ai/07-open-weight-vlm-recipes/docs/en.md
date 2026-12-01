@@ -3,7 +3,7 @@
 > 2024–2026 年开放权重 VLM 文献充满消融表。Apple 的 MM1 测试了图像编码器、连接器和数据混合的 13 种组合；Allen AI 的 Molmo 证明详细人工描述优于 GPT-4V 蒸馏；Cambrian-1 进行了 20+ 种编码器比较；Idefics2 明确了五维设计空间；Prismatic VLMs 在受控基准上比较了 27 种训练方案。在众多结果中，少数结论跨论文成立：图像编码器比连接器架构更重要，数据混合比两者更重要，详细人工描述优于蒸馏合成数据。本课解读这些表格，省去你逐一阅读的工作。
 
 **Type:** Learn + lab
-**Languages:** Python（标准库，消融表解析器 + 方案选择器）
+**Languages:** Python, TypeScript（标准库，消融表解析器 + 方案选择器）
 **Prerequisites:** 阶段 12 · 05（LLaVA 基线）
 **Time:** ~180 分钟
 

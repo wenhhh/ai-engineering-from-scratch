@@ -3,7 +3,7 @@
 > 2026 年对人在回路（HITL）的共识很具体：不是“智能体询问，用户点击批准”，而是先提案后提交（Propose-then-commit）。拟议动作带幂等键持久化，向审查者展示意图、数据血缘、涉及权限、影响范围和回滚计划；仅在明确确认后提交；执行后验证副作用确实发生。LangGraph 的 `interrupt()` 配 PostgreSQL 检查点、Microsoft Agent Framework 的 `RequestInfoEvent`、Cloudflare 的 `waitForApproval()` 都实现同一形态。典型失败是不经审查就点“批准”的橡皮图章式批准（Rubber-stamp approval）。已记录的缓解措施是带明确清单的挑战应答（Challenge-and-response）。
 
 **Type:** Learn
-**Languages:** Python（标准库，带幂等性的先提案后提交状态机）
+**Languages:** Python（标准库，带幂等性的先提案后提交状态机）, TypeScript
 **Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 14（告警触发机制，Tripwires）
 **Time:** ~60 分钟
 

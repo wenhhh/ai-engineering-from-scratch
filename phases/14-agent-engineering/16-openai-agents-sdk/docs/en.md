@@ -3,7 +3,7 @@
 > OpenAI Agents SDK 是基于 Responses API 的轻量级多智能体框架。它包含五种基本构件：智能体（Agent）、交接（Handoff）、护栏（Guardrail）、会话（Session）和追踪（Tracing）。交接以名为 `transfer_to_<agent>` 的工具呈现。护栏可在输入或输出环节触发拦截。追踪默认开启。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 06（工具使用）
 **Time:** 约 75 分钟
 
@@ -84,6 +84,7 @@ ae-agent-handoff
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 追踪结果展示两次成功交接、一次输入护栏拦截，以及与真实 SDK 输出对应的跨度树。
