@@ -1,6 +1,6 @@
 ---
 id: two-models-disagree
-title: When the triage agent should say it is unsure
+title: 分诊智能体何时应当主动表示不确定
 card: production-mlops
 kind: concept
 level: 2
@@ -16,46 +16,46 @@ related: [production-mlops/narrow-auto-remediation, production-mlops/prediction-
 updated: 2026-11-03
 ---
 
-An incident triage agent proposes a root cause for every alert. The on-call team stopped trusting it after several confident wrong answers. Which pattern from the SRE lesson raises the trust in its output, and what does the team do when the pattern says the agent is unsure?
+一个事故分诊智能体会为每条告警给出根因判断。由于它几次自信满满地给出了错误结论，值班团队不再信任它了。AI SRE 课程中的哪种模式能提升其输出的信任度？当该模式表明智能体不确定时，团队又该如何处置？
 
 ## Short answer
 
-Run two models independently on the same incident. When they agree on the root cause, confidence is high. When they disagree, the system escalates to a person with both hypotheses and their evidence visible, instead of picking one. The pattern filters invented root causes at a low cost, and the disagreement itself tells the responder that the incident is uncertain.
+让两个独立模型针对同一事故各自开展分析。两者在根因上达成一致时置信度较高；一旦意见分歧，系统不应强行二选一，而是将两份假设连同各自引用的证据一并升级呈现给值班人员。这种模式以较低代价过滤掉了凭空臆测的根因，而分歧本身就在提醒响应人员当前事故存在不确定性。
 
 ## Full answer
 
-### Adversarial evaluation
+### 对抗式评估
 
-The lesson names the pattern after a product that ships it: two models analyze the same incident on their own. Agreement is confidence. Disagreement is an escalation with both hypotheses shown. It is simple, and it is an effective filter against a confident wrong answer, because two independent analyses rarely invent the same cause.
+本课以一款已落地该思路的产品为例介绍了这一模式：两个模型分别独立分析同一事故。达成一致代表高信心，出现分歧则附带双方假设升级给人工。实现并不复杂，却能有效拦截“自信的错误”，因为两套独立推理很少会恰好编造出完全相同的假根因。
 
-### Where it sits in the architecture
+### 在系统架构中的位置
 
-A supervisor splits the incident into sub-queries. Specialized agents with tool access search the logs, run the metric queries and retrieve the runbooks. The supervisor assembles a hypothesis with evidence and shows it to a person, who approves or redirects. Only then does an action run, and only from a narrow approved set. The two-model check sits at the hypothesis step, before the person sees it.
+监督智能体将事故拆解为多个子查询，再由配备工具的专用智能体分别检索日志、查询指标并调取运行手册。监督智能体汇总出附带证据的假设后呈递给人工批准或调整方向，随后才会在狭窄的白名单内执行修复动作。双模型交叉核验就位于假设呈递给人工之前这一步。
 
-### What the person does on a disagreement
+### 出现分歧时人工做什么
 
-Reads both hypotheses and the evidence that each one cites. Picks one, redirects the agents, or starts the manual investigation with two leads instead of none. The lesson's division of labor holds: the agent proposes hypotheses and queries, and the person makes the judgment call.
+值班人员阅读两份假设以及各自引用的证据，从中择一采纳、引导智能体重新调查，或者带着两条清晰线索（而非两手空空）直接介入手动排查。本课的分工原则始终不变：智能体提出假设与查询，人工做出裁决判断。
 
-### What the agents remember
+### 智能体的持久记忆
 
-Runbooks and postmortems live in a vector store, and both models retrieve from it on every incident. Operational memory survives team turnover, and a new engineer's first incident has the full history behind it.
+运行手册与历史复盘文档存放在向量库中，两个模型在每次事故发生时都会从中检索。这样运维经验不会随着团队人员流动而流失，新工程师第一次值班也能调动全部历史记忆。
 
-### The limit of agreement
+### 共识的局限性
 
-Two models that share training data can agree and be wrong together. Agreement raises confidence, it is not proof. Require every hypothesis to cite the log lines and the metric queries behind it, so that the responder can check the evidence and not the eloquence.
+共享相近训练数据的两个模型完全可能达成一致却同时出错。一致只代表置信度更高，并不等于绝对证明。因此必须要求每条假设都附上支撑它的具体日志行和指标查询语句，让响应人员核对客观证据，而不是被流畅的措辞说服。
 
 ## Follow-ups
 
-- **Level 2:** Why is a split verdict useful to the responder? Expected: it marks the incident as uncertain and gives the responder two candidate causes with their evidence.
-- **Level 3:** Both models agree and both are wrong. How do you catch it? Expected: require each hypothesis to cite evidence that the responder can check, and keep the human approval before any action.
-- **Level 3:** What does the pattern cost? Expected: two model runs per incident plus the latency of the slower one, which is small next to the first twenty minutes of a manual investigation that the lesson says are automatable.
+- **Level 2:** 为什么分歧结论对响应人员同样有价值？ Expected: 它明确标识出当前事故存在不确定性，并为响应人员提供了两个附带证据的候选方向。
+- **Level 3:** 如果两个模型达成一致但结论都错了，该如何防范？ Expected: 强制要求每条假设都必须附上可供人工核验的原始证据，并在任何修复动作执行前保留人工审批。
+- **Level 3:** 这种模式的成本如何？ Expected: 每次事故需多跑一轮模型分析并承担较慢一方的延迟，但与本课指出的可自动化省去的前二十分钟人工排查时间相比，这笔开销微不足道。
 
 ## Wrong answers
 
-- "Ask one model twice at temperature zero." A repeat of the same model shares its blind spots. The pattern needs independent analyses.
-- "Let an agreed hypothesis trigger the fix on its own." Agreement raises confidence. The person still approves the action, and only narrow actions are automated at all.
-- "Disagreement proves the agent is useless." It means the incident is uncertain, which is exactly when a person should look.
+- "把同一个模型在零温度下连续问两次。" 同一个模型重复运行会继承完全相同的盲区。该模式需要真正独立的分析视角。
+- "只要两个模型达成一致，就可以自动执行修复。" 共识只能提高信心，具体动作仍需人工批准，而且本来也只有狭窄白名单内的操作允许自动执行。
+- "出现分歧说明这个智能体毫无用处。" 分歧恰恰说明事故情况复杂且不确定，这正是需要人工介入研判的时刻。
 
 ## Taught in
 
-The [SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/) describes the adversarial evaluation pattern and the supervisor architecture with human approval.
+[AI SRE 课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/)介绍了对抗式评估模式以及带人工审批的监督者架构。

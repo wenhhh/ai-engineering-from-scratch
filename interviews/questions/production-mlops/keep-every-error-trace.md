@@ -1,6 +1,6 @@
 ---
 id: keep-every-error-trace
-title: Trace retention when traces cost more than the model
+title: 当追踪存储比模型还贵时的保留策略
 card: production-mlops
 kind: design
 level: 2
@@ -16,54 +16,54 @@ related: [production-mlops/renamed-token-attribute, production-mlops/drift-score
 updated: 2026-11-03
 ---
 
-Your service makes more than a million model calls a day. Keeping every trace now costs more than the model calls themselves. Design a retention policy that keeps the traces you will need during an incident and drops the rest.
+你的服务每天发起超过一百万次模型调用。如今全量保存追踪的成本已经超过了模型调用本身。请设计一套追踪保留策略，留住事故排查所需的关键追踪，并丢弃其余部分。
 
 ## Short answer
 
-Sample by rule, not by a flat rate. Keep every errored trace and every high-cost trace, keep a small share of the successes, and keep the aggregates always. Make the decision at the collector with a tail sampler after the trace completes, so that the rule can see the status and the cost. The capstone keeps all errored traces and 10 percent of the successes.
+按规则采样，而不是按固定比例一刀切。保留全部出错追踪和全部高成本追踪，保留小比例成功追踪，并始终保留全部聚合指标。在收集器端使用尾部采样器（tail sampler），在追踪完成后做决策，从而能读取状态和成本。该综合项目保留全部错误追踪以及 10% 的成功追踪。
 
 ## Full answer
 
-### Why a flat rate fails
+### 为什么固定比例会失效
 
-A flat 5 percent keeps 5 percent of the errors too. The trace you need in an incident is the one you dropped, and the aggregate error count tells you only that it existed.
+全量采用 5% 的固定比例意味着错误追踪也只留下来 5%。发生事故时，你最需要查看的那条追踪恰恰被丢掉了，而聚合错误计数只能告诉你故障曾经发生过。
 
-### The rules
+### 保留规则
 
-| Class | Keep |
+| 类别 | 保留比例 |
 |---|---|
-| errored traces | all of them |
-| high-cost traces, long outputs or expensive models | all of them |
-| successes | 5 to 10 percent |
-| aggregates | always, from every request |
+| 出错追踪 | 全部保留 |
+| 高成本追踪（长输出或高价模型） | 全部保留 |
+| 成功追踪 | 5% 到 10% |
+| 聚合指标 | 始终保留，覆盖每一次请求 |
 
-The observability lesson states the rule as 100 percent of errors, 100 percent of high cost and 5 percent of successes. Aggregates do not need traces: counters and histograms count every request even when the trace is dropped.
+可观测性课程将规则表述为：错误保留 100%、高成本保留 100%、成功保留 5%。聚合指标并不依赖追踪：即使某条请求的追踪被丢弃，计数器和直方图依然会统计到这次请求。
 
-### Decide at the tail
+### 在尾部做出决策
 
-Head sampling decides when the trace starts, before anything knows whether it will fail. Tail sampling at the collector decides after the trace completes, so it can read the status, the cost and the eval score. The price is buffer memory at the collector, because whole traces wait until the decision.
+头部采样在追踪开始时就做决定，此时根本不知道请求最终会不会失败。收集器上的尾部采样则在追踪完成后再决策，因此可以读到最终状态、成本以及评估分数。其代价是收集器需要缓冲内存，因为整条追踪必须等到决策时刻才能释放。
 
-### Stratify, and know the bias
+### 分层采样，并认识偏差
 
-The capstone's exercise keeps every trace with a toxicity score above 0.5 plus a 10 percent stratified sample of the rest, and asks you to measure the bias that the sampling adds. Any analysis over sampled traces overweights the classes you kept in full. Weight by the inverse of the sampling rate, or run the per-trace evals on the stratified share only.
+该综合项目的练习保留了所有毒性分数高于 0.5 的追踪，加上其余追踪的 10% 分层抽样，并要求度量采样带来的统计偏差。任何基于已采样追踪的分析都会高估被全量保留的类别权重。分析时要么按采样率的倒数加权，要么只针对分层抽样那部分数据运行逐条评估。
 
-### Tier the storage
+### 分级存储
 
-Spans go to a columnar store for queries, and raw events go to object storage for the long tail. The archive is cheap, and long-term analysis runs there.
+跨度写入列式存储以支持快速查询，原始事件写入对象存储以留存长尾数据。归档存储成本低廉，长期历史分析就在那里运行。
 
 ## Follow-ups
 
-- **Level 2:** Why does head sampling lose the errors? Expected: it decides before the span ends, so it cannot see the status.
-- **Level 2:** What survives from a dropped trace? Expected: the metrics. Counters and histograms count every request, whether or not its trace is kept.
-- **Level 3:** Your eval jobs run over the sampled traces. What bias do they inherit? Expected: a sample that keeps all errors overweights failures, so weight by the inverse sampling rate or evaluate the stratified share only.
-- **Level 3:** The collector runs out of memory during a burst. Why, and what do you change? Expected: tail sampling buffers whole traces until they complete. Cap the buffer, shorten the decision wait, and shed with a head rule under pressure.
+- **Level 2:** 为什么头部采样会漏掉错误追踪？ Expected: 因为它在跨度结束前就做出了丢弃决定，当时还看不到最终状态。
+- **Level 2:** 一条追踪被丢弃后，还能留下什么数据？ Expected: 指标数据。不管追踪是否保留，计数器和直方图都会统计每一次请求。
+- **Level 3:** 如果评估任务直接在采样后的追踪上运行，会继承什么偏差？ Expected: 全量保留错误会让失败样本占比过高，因此必须按采样率倒数加权，或者仅在均匀抽样部分运行评估。
+- **Level 3:** 突发流量期间收集器发生内存溢出，原因是什么？该怎么调整？ Expected: 尾部采样会把整条追踪缓存在内存中直到完成。应当限制缓冲区上限、缩短决策等待时间，并在高负载时配合头部规则降载。
 
 ## Wrong answers
 
-- "Sample 5 percent of everything." Most of the errors you need in an incident are gone, and the aggregate tells you only that they happened.
-- "Keep everything for a week, then delete it." A week of full traces at this volume is the cost you are trying to remove.
-- "Traces are enough, drop the metrics." A percentile over an hour needs every request, which only a histogram gives.
+- "所有请求统一按 5% 采样。" 事故排查最需要的绝大多数错误追踪都会丢失，而聚合计数只能说明错误发生过。
+- "全部保留一周再删除。" 在这个流量规模下，保留一周全量追踪正是你要消除的高昂成本。
+- "有追踪就够了，指标可以删掉。" 计算一小时内的分位数需要覆盖每一次请求，只有直方图能做到这一点。
 
 ## Taught in
 
-The [observability stack lesson](../../../phases/17-infrastructure-and-production/13-llm-observability/) gives the sampling rules, and the [dashboard capstone](../../../phases/19-capstone-projects/11-llm-observability-dashboard/) configures the tail sampler and measures its bias.
+[可观测性技术栈选型课程](../../../phases/17-infrastructure-and-production/13-llm-observability/)给出了采样规则，而[可观测性仪表盘综合项目](../../../phases/19-capstone-projects/11-llm-observability-dashboard/)配置了尾部采样器并度量了采样偏差。

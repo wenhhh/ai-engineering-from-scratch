@@ -1,6 +1,6 @@
 ---
 id: prediction-without-action
-title: What the system does with a predicted outage
+title: 预测到即将故障时系统应当做什么
 card: production-mlops
 kind: design
 level: 4
@@ -16,42 +16,42 @@ related: [production-mlops/narrow-auto-remediation, production-mlops/two-models-
 updated: 2026-11-03
 ---
 
-A model trained on your logs, GPU temperatures and error patterns predicts most outages ten to fifteen minutes before they happen. The team wants to ship it as a dashboard panel. Design what the system does with a prediction, and defend the design.
+一个基于你的日志、GPU 温度和错误模式训练的模型，能在大多数故障发生前十到十五分钟做出预测。团队想把它做成一个仪表盘面板上线。请设计系统在预测触发后应当采取什么行动，并论证该设计。
 
 ## Short answer
 
-A prediction with no action is a dashboard, and nobody watches a dashboard at three in the morning. Write a policy per prediction class: page the on-call, drain the suspect node or pool before it fails, or scale within approved bounds, and record every prediction with its outcome. Start with the page, measure the precision on live incidents, and promote a class to an automatic drain only when its false alarm rate is acceptable and a person has approved that drain as a pre-approved action in the runbook.
+没有执行动作的预测只是一块仪表盘，而凌晨三点没人会盯着仪表盘看。应按预测类别制定响应策略：寻呼值班人员、在可疑节点或实例池崩塌前将其摘除（drain），或在核定边界内扩容，并记录每一次预测及其真实结果。起步时先只做寻呼告警，在线上事故中实测精准率后，仅当某类预测的误报率可接受且人工已将摘除批准为运行手册中的预核准动作时，才将其晋升为自动摘除。
 
 ## Full answer
 
-### The result and its limit
+### 研究成果及其边界
 
-The lesson cites a research result: a model trained on past log lines, GPU temperature readings and API error patterns predicted 89 percent of outages 10 to 15 minutes early on its test set. The lesson's reality check follows at once. Predictions without actuation are dashboards. The operational question is what you do when the prediction fires.
+本课引用了一项研究结论：基于历史日志行、GPU 温度读数和 API 错误模式训练的模型，在测试集上提前 10 到 15 分钟预测出了 89% 的故障。但本课紧接着给出了现实检视：没有触发执行动作的预测只是仪表盘。真正的运维问题在于，当预测信号响起时系统该如何行动。
 
-### The design
+### 系统设计
 
-1. **Classify the prediction.** Which failure is coming: a memory exhaustion, a thermal slowdown, a provider error burst. Attach the confidence.
-2. **Map each class to an action.** The lesson's safe set is narrow: restart a pod, revert a deploy, scale within pre-approved bounds. A drain is not on that list, so it needs approval before it runs on its own. Drain the pod from the load balancer and restart it before it falls over. Scale the pool within approved bounds. Page a person with the prediction and the evidence.
-3. **Fit the action into the lead time.** A drain plus a replacement must complete inside the ten to fifteen minutes, so the replacement has to be warm already. A cold start of a large model takes minutes and can eat the whole window.
-4. **Record outcomes.** Every prediction, its class, the action taken and whether the outage happened. Precision and recall per class come from this log, not from the paper.
-5. **Guard the blast radius.** Never run two automatic drains in the same pool at once, and never drain under a load spike without a warm spare.
+1. **对预测分类。** 即将发生哪类故障：内存耗尽、热降频，还是提供商错误爆发，并附上置信度。
+2. **将每类映射到动作。** 本课的安全白名单很窄：重启 Pod、回滚部署、在预批准边界内扩容。节点摘除不在此清单中，因此自动运行前需要额外批准。在彻底宕机前将 Pod 从负载均衡摘除并重启；在边界内扩容实例池；或附带预测与证据寻呼值班人员。
+3. **让动作耗时适配提前窗口。** 摘除加上拉起替代实例必须在十到十五分钟内完成，因此替代副本必须预先处于热备状态。大模型的冷启动需要好几分钟，可能会吃掉整个提前窗口。
+4. **记录真实结局。** 记录每次预测、所属类别、采取的动作以及故障是否真的发生。各类别的精准率和召回率必须来自这套线上日志，而非论文数字。
+5. **守住爆炸半径。** 绝不同时对同一实例池执行两次自动摘除，也绝不在没有热备副本的负载尖峰期执行摘除。
 
-### Why page first
+### 为什么先从寻呼开始
 
-A page costs sleep. A false drain costs capacity for the drain time. A false scale-up costs money. Until the precision per class is measured in production, the cheapest wrong action is the page. Promote a class to automatic action when its record justifies it, the same ladder the lesson uses for remediation.
+误寻呼的代价是打扰睡眠；误摘除的代价是在摘除期间损失服务容量；误扩容的代价是额外花钱。在生产环境中实测出各类别的精准率之前，代价最低的错误动作就是寻呼。当某类预测的线上记录足以证明其可靠性时，再将其晋升为自动处置，这与本课的自动修复晋升阶梯一致。
 
 ## Follow-ups
 
-- **Level 3:** What does a false alarm cost under each policy? Expected: a page costs sleep, a drain costs capacity for the drain time, and a scale-up costs money. Pick the policy per class from that cost against the cost of the outage.
-- **Level 4:** The lead time is ten minutes and a replacement replica takes longer to warm. What changes? Expected: keep a warm spare or act earlier on a weaker signal. A drain with no warm replacement moves the outage instead of preventing it.
-- **Level 4:** How do you know the predictor still works after the service changes? Expected: track precision and recall per class on live incidents, and retrain when the input distribution shifts.
+- **Level 3:** 每种策略下的误报各自要付出什么代价？ Expected: 寻呼损耗人员睡眠，摘除损耗摘除期间的容量，扩容损耗资金。应根据各动作的误报代价与真实故障代价来为每类预测选型策略。
+- **Level 4:** 预测提前量只有十分钟，而拉起并预热一个替代副本需要更长时间，设计要怎么改？ Expected: 必须常驻热备副本，或者根据更早的弱信号提前行动。没有热备兜底的摘除只是把故障提前，而不是预防故障。
+- **Level 4:** 服务发生变更后，如何确认预测器依然有效？ Expected: 在真实线上事故中持续追踪每个类别的精准率与召回率，并在输入分布发生偏移时重新训练。
 
 ## Wrong answers
 
-- "Ship the panel and let on-call decide." At night nobody watches a panel. The lesson's point is that a prediction without an action is a dashboard.
-- "Automate the drain for every prediction from day one." A false alarm then costs capacity, and nothing has measured the false alarm rate on your traffic.
-- "The research number means we will prevent most outages." The number was on a test set. Your precision in production is unknown until you measure it.
+- "把面板上线，让值班人员自行判断。" 夜间根本不会有人盯着面板看。本课的核心观点正是：没有行动的预测只是仪表盘。
+- "从第一天起就对所有预测自动执行摘除。" 每次误报都会直接损失线上容量，而在那之前你甚至还没测量过真实流量上的误报率。
+- "论文里的数字说明我们能防住绝大多数故障。" 那只是测试集上的结果。在你自己线上实测之前，真实精准率仍然是未知数。
 
 ## Taught in
 
-The [SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/) reports the early-detection result and asks what the system does when it predicts.
+[AI SRE 课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/)介绍了故障提前检测的研究结论，并探讨了系统在做出预测后应当如何采取行动。

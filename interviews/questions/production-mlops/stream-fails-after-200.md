@@ -1,6 +1,6 @@
 ---
 id: stream-fails-after-200
-title: Half an answer and then silence
+title: 流式输出半截回答后陷入静默
 card: production-mlops
 kind: debug
 level: 2
@@ -16,55 +16,55 @@ related: [production-mlops/checks-in-order-of-cost]
 updated: 2026-11-03
 ---
 
-Your demo streams tokens to the page over server-sent events. Users report that the page sometimes shows half an answer and then stops, with no message. The server log shows a model exception on exactly those requests. Why does the user see nothing, and how do you fix the protocol?
+你的演示应用通过服务器发送事件（SSE）向页面流式输出词元。用户反馈页面有时输出半截回答就停住了，没有任何错误提示。服务端日志显示恰好在这些请求上抛出了模型异常。为什么用户看不到提示？该如何修复协议处理？
 
 ## Short answer
 
-The server sends the status line with status 200 before the first token. When the model fails after that, the status cannot change, so the client sees a stream that ends early and nothing else. Send an `error` event inside the stream, and make the page show that event as an error. Also stop the generator when the client disconnects, so that a closed tab stops the model.
+服务端在发出第一个词元之前就已经发送了状态码为 200 的响应头行。之后模型一旦失败，HTTP 状态码已经无法更改，所以客户端只看到数据流提前断开而没有其他信息。应当在流内部发送一条 `error` 事件，并让页面把该事件渲染为错误提示。同时在客户端断开连接时立即终止生成器，确保用户关闭标签页后模型不再继续运行。
 
 ## Full answer
 
-### The protocol problem
+### 协议层面的根因
 
-A streamed response has one status line, and it goes out first. Every token after it is a body chunk. An exception in the generator after the first token cannot turn a 200 into a 500. The connection closes, and the page has no way to tell a short answer from a failure.
+流式响应只有一个状态行，且必须在最开始发出，随后的每个词元都是响应体的数据块。生成器在输出首个词元之后抛出的异常，不可能把已经发出去的 200 改写成 500。连接随之关闭，页面端根本无法区分“正常但很短的回答”与“中途失败”。
 
-### The fix in the lesson
+### 本课中的修复方案
 
-The stream generator catches the exception and yields one more event:
+流式生成器捕获异常后，额外产出一个错误事件帧：
 
 ```text
 event: error
 data: {"code":"model_error","message":"...","hint":"...","request_id":"..."}
 ```
 
-Then it returns. The page reads each frame and handles three event names: `token` appends text, `done` ends the request and shows the totals, and `error` shows the message and the hint. The error carries a request id, so a user report maps to one log record without storing any input.
+随后立即返回结束。前端逐帧解析并处理三类事件名：`token` 追加文本、`done` 结束请求并显示统计总数、`error` 展示错误说明与操作提示。错误帧中携带请求 ID，从而无需存储用户输入即可把用户反馈精确对应到单条服务端日志。
 
-### Two details that make it hold
+### 保证协议健壮的两个细节
 
-- The page buffers the incoming bytes and cuts frames at the blank line, because a network chunk can end in the middle of an event. A parser that treats each chunk as one event breaks on long answers.
-- `json.dumps` escapes a newline inside a string, so each event has one data line. A raw newline inside the data would end the event early.
+- 页面端会先缓存接收到的字节，并在空行处切分事件帧，因为单个网络数据块很可能刚好截断在某条事件中间。若把每个网络块直接当成一条事件解析，长回答下必定出错。
+- `json.dumps` 会转义字符串内部的换行符，确保每条事件只有一行 `data`。如果数据里出现未转义的原始换行符，事件帧会被提前截断。
 
-### Stop the model when the user leaves
+### 用户离开时立即停掉模型
 
-When the user closes the tab, the next write fails with a broken pipe. The handler catches it and closes the generator, so the model stops and the request costs nothing more. The lesson also sets a socket timeout on the handler class, so a client that stops sending does not hold a server thread.
+当用户关闭标签页时，服务端的下一次写入会因管道破裂（broken pipe）而失败。处理器捕获该异常并关闭生成器，使模型立即停止推理、不再继续扣费。本课还在处理器类上设置了套接字超时，防止停止发送数据的客户端长期占住服务端线程。
 
-### Log the failure
+### 记录失败请求
 
-The request handler records one log line for every request in its `finally` block, with the route, the status, the error code, the latency and the input length. A stream that failed with an error event appears there with its code, so the failures are countable.
+请求处理器在 `finally` 块中为每一次请求写一条日志，记录路由、状态码、错误码、延迟与输入长度。通过 `error` 事件终止的流也会带着它的错误码落入日志，让这类流式失败可以被准确计数统计。
 
 ## Follow-ups
 
-- **Level 2:** Why can the server not send a 500 when the model fails halfway? Expected: the status line went out before the first token, and a response has one status.
-- **Level 2:** A user closes the tab halfway through. What should the server do? Expected: the write fails with a broken pipe, the handler closes the generator, and the model stops.
-- **Level 3:** Why does the page buffer the bytes instead of parsing each chunk as an event? Expected: a chunk can end in the middle of an event, so the reader keeps the partial text until the blank line arrives.
-- **Level 3:** What goes into the error event besides the message? Expected: a stable code that tests can compare, a hint with one action, and the request id that joins the report to a log record.
+- **Level 2:** 为什么模型在中途失败时，服务端不能返回一个 500 状态码？ Expected: 因为状态行早在第一个词元输出前就已经发出了，而一个 HTTP 响应只能有一个状态行。
+- **Level 2:** 用户在输出到一半时关掉了标签页，服务端应当做什么？ Expected: 写入操作会因管道破裂报错，处理器据此关闭生成器，模型随之中止计算。
+- **Level 3:** 为什么页面端需要先缓冲字节再解析，而不是收到一个数据块就当成一条事件？ Expected: 网络传输块可能在事件中间被截断，因此读取器必须缓存不完整的文本，直到收到空行分隔符为止。
+- **Level 3:** 除了消息文本之外，`error` 事件里还应当包含什么字段？ Expected: 供测试校验的稳定错误码、给出单一操作建议的提示语，以及将用户反馈关联到日志记录的请求 ID。
 
 ## Wrong answers
 
-- "Buffer the whole answer and return JSON instead." That removes streaming, and the user waits for the last token on every request.
-- "Send the error text as another token." The page cannot tell an error from model output, and the done event never arrives.
-- "Retry the request on the server when the model fails." The user already has half an answer. A retry duplicates output and doubles the cost.
+- "干脆把整段回答缓冲完，再一次性返回 JSON。" 这会取消流式体验，用户每次请求都要干等到最后一个词元生成完毕。
+- "把报错文本当作普通词元发给页面。" 页面无法分辨错误提示与正常模型输出，而且 `done` 事件也永远不会到达。
+- "模型失败时由服务端直接重试请求。" 用户屏幕上已经显示了半截回答，原地重跑会造成输出重复并使费用翻倍。
 
 ## Taught in
 
-The [model demo interfaces lesson](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/) writes the event stream by hand and sends the error event after the status line.
+[模型演示接口课程](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/)手写了事件流解析与发送逻辑，并在状态行之后通过流内错误事件传递异常。

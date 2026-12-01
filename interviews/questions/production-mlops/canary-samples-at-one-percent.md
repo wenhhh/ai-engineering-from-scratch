@@ -1,6 +1,6 @@
 ---
 id: canary-samples-at-one-percent
-title: How many samples a one percent canary gives a gate
+title: 百分之一金丝雀流量能为门禁提供多少样本
 card: production-mlops
 kind: estimate
 level: 2
@@ -16,50 +16,50 @@ related: [production-mlops/canary-gates-above-noise]
 updated: 2026-11-03
 ---
 
-Your service handles 1,000 requests per minute. The canary opens at one percent, and the gate runs every five minutes. About how many data points does one gate check see, and which gates can you trust at this step?
+你的服务每分钟处理 1,000 次请求。金丝雀以百分之一的比例开启，门禁每五分钟运行一次。单次门禁检查大约能看到多少个数据点，在这一步你可以信任哪些门禁？
 
 ## Short answer
 
-One percent of the 1,000 per minute is 10 requests per minute to the canary, so a five-minute window holds about 50 points and a fifteen-minute window about 150. That is enough to read latency and error rates, and far too few to read user feedback. Gate the first step on latency, cost, errors and output length, and apply the feedback gate at a later step.
+每分钟 1,000 次的百分之一即金丝雀每分钟收到 10 次请求，因此一个五分钟窗口包含约 50 个数据点，十五分钟窗口约 150 个。这足以判读延迟与错误率，但对于用户反馈而言样本量远远不够。第一步应以延迟、成本、错误和输出长度作为门禁，把反馈门禁留到后续阶段再启用。
 
 ## Full answer
 
-### The arithmetic
+### 数值估算
 
-The lesson's cadence is a gate check every 5 to 15 minutes, depending on volume. At 1 percent of a 1,000 per minute load, the canary receives 10 requests per minute, which gives 50 to 150 data points per window.
+本课设定的检查节奏是依据流量每 5 到 15 分钟检查一次门禁。在每分钟 1,000 次请求的负载下按 1% 切分，金丝雀每分钟收到 10 次请求，每个窗口可获得 50 到 150 个数据点。
 
-### What each gate needs from those points
+### 各项门禁对这批数据点的要求
 
-| Gate | At about 50 points |
+| 门禁 | 在约 50 个数据点下的表现 |
 |---|---|
-| Latency P50 and P95 | readable, with a wide band |
-| Latency P99 | one or two samples decide it, so hold more than one window |
-| Cost per request | every request reports its tokens, so a large shift shows |
-| Error and refusal rate | a baseline of a few percent gives a handful of events, so it is noisy |
-| Output length distribution | rough, but a large shift shows |
-| User feedback | only some users rate an answer, so a window holds a few ratings at most |
+| 延迟 P50 与 P95 | 可读，但置信区间较宽 |
+| 延迟 P99 | 一两个样本就会左右结果，因此需持续观察多个窗口 |
+| 单次请求成本 | 每次请求都会上报词元数，因此大幅偏移会立即显现 |
+| 错误率与拒答率 | 若基线只有几个百分点，窗口内仅少数事件，噪声较大 |
+| 输出长度分布 | 较粗糙，但明显偏移仍能看出来 |
+| 用户反馈 | 只有部分用户会评价回答，单窗口最多只有几条评分 |
 
-### The next step changes the picture
+### 下一阶段会改变局面
 
-At 10 percent the canary sees about ten times more points per window. The feedback gate becomes usable there. This is why the progression pauses at each step: the pause is not a formality, it is the time the gate needs to collect its samples.
+推进到 10% 时，金丝雀每个窗口收到的样本量约为原来的十倍。用户反馈门禁在此时才具备可用性。这就是每一步都要暂停推进的原因：停留不是走过场，而是门禁收集足够样本所必需的时间。
 
-### Write the dwell rule down
+### 将驻留规则写明确
 
-For each step, state the number of windows that must pass with every gate green before the share rises. A gate that needs two windows to confirm a breach doubles the exposure of a real regression, so write that trade-off next to the rule.
+对每个阶段明确规定：必须连续通过多少个全绿窗口，才能提高流量比例。若规则要求连续两个窗口超标才触发，就会使真实退化的暴露时间翻倍，因此务必把这一权衡写在规则旁边。
 
 ## Follow-ups
 
-- **Level 2:** At which step does the user feedback gate become usable? Expected: at 10 percent, where the canary sees about ten times more points per window.
-- **Level 2:** Why does a longer window not fix the first step? Expected: a longer window adds points slowly, and a regression runs for the whole window before the gate can fire.
-- **Level 3:** Traffic falls to a tenth at night. How does the plan change? Expected: the same share gives about one request per minute, so lengthen the dwell, start at a higher share, or run the ramp during the day.
-- **Level 3:** A breach must hold for two windows before the gate fires. What does that cost? Expected: a real regression keeps running through both windows until the halt, so the rule trades fewer false alarms for a longer exposure.
+- **Level 2:** 用户反馈门禁从哪一步开始可用？ Expected: 从 10% 开始，此时金丝雀每个窗口的数据点数量约为第一步的十倍。
+- **Level 2:** 为什么拉长检查窗口不能解决第一步的问题？ Expected: 拉长窗口积累数据点依然很慢，而且在门禁触发前，退化会在整个长窗口期间持续影响用户。
+- **Level 3:** 夜间流量降到白天的十分之一，计划该如何调整？ Expected: 相同比例下每分钟只有约一次请求，因此需要延长驻留时间、从更高比例起步，或只在白天推进放量。
+- **Level 3:** 要求异常持续两个窗口才触发门禁，会带来什么代价？ Expected: 在门禁中止前，真实退化会持续运行整整两个窗口，这是用更长的暴露时间换取更少的误报。
 
 ## Wrong answers
 
-- "One percent is safe, so the gates work at one percent." The share is safe for users, and most gates are blind at that sample size.
-- "Check every minute for faster detection." A one-minute window at this step holds about ten points, which cannot give a percentile.
-- "Start at 25 percent for better statistics." A quarter of the users see the new model before any gate has fired once.
+- "百分之一很安全，所以门禁在百分之一时就能生效。" 这个比例对用户而言确实安全，但大多数门禁在这个样本量下几乎处于盲区。
+- "每分钟检查一次以加快检测。" 这一步的一分钟窗口只有约十个数据点，根本算不出有效分位数。
+- "直接从 25% 起步以获得更好的统计显著性。" 任何门禁都还没触发过一次，四分之一的用户就已经看到了新模型。
 
 ## Taught in
 
-The [progressive delivery lesson](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/) gives the metrics cadence and the sample counts per window.
+[渐进式交付课程](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/)给出了指标检查节奏与各窗口的样本数量。

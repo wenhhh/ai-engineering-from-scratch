@@ -1,6 +1,6 @@
 ---
 id: five-minute-detection
-title: Catch a leaking prompt within five minutes
+title: 在五分钟内捕获提示词信息泄漏
 card: production-mlops
 kind: design
 level: 3
@@ -16,51 +16,51 @@ related: [production-mlops/drift-score-on-prompts, production-mlops/keep-every-e
 updated: 2026-11-03
 ---
 
-A regression ships. One of your prompts starts to leak fake customer identifiers in about one answer in a hundred. Design the observability pipeline so that an alert reaches a person within five minutes of the first bad answer, and say what each stage adds to that clock.
+一次发布引入了退化。你的某个提示词开始在约百分之一的回答中泄漏模拟客户标识符。请设计一套可观测性流水线，使告警在首个错误回答出现后的五分钟内送达值班人员，并说明每个阶段在这段时长中占用了多少时间。
 
 ## Short answer
 
-Instrument every model call with GenAI-convention spans and ship them over OTLP to a collector. Run a cheap pattern check on every output at the collector, run a judge over the sampled traces on a short schedule, write the scores back as eval spans, export the aggregates as metrics, and alert when the leak score crosses a threshold. The five minutes are the sum of the scrape interval, the judge batch window and the alert routing, so each stage has to be short, and the sampler must keep enough traffic to see a one-in-a-hundred event. The five-minute target covers only the leaks that the pattern flags or the sampler keeps.
+使用遵循 GenAI 语义约定的跨度对每次模型调用埋点，并通过 OTLP 发送到收集器（Collector）。在收集器端对每条输出执行低成本的模式匹配检查，按短周期在抽样追踪上运行裁判模型，将评分作为评估跨度回写、汇总导出为指标，并在泄漏评分越过阈值时触发告警。五分钟是指标抓取间隔、裁判批处理窗口与告警路由耗时的总和，因此每个环节都必须足够短，且采样器必须保留足够的流量才能看见百分之一概率的事件。这五分钟的目标仅覆盖被模式匹配标出或被采样器保留的泄漏事件。
 
 ## Full answer
 
-### The stages and their share of the clock
+### 各阶段及其耗时占比
 
-| Stage | What it adds | Time it costs |
+| 阶段 | 新增内容 | 耗时开销 |
 |---|---|---|
-| instrumentation and OTLP export | the span with the output | seconds |
-| collector with tail sampling | the decision to keep the trace | seconds, plus the buffer wait |
-| pattern check on the output | an instant flag for identifier shapes | none worth counting |
-| judge over sampled traces | a score for leaks the pattern misses | the batch window |
-| eval spans and metrics export | the aggregate the alert reads | the scrape interval |
-| alert rule and routing | the page | the evaluation interval plus routing |
+| 埋点与 OTLP 导出 | 附带输出内容的跨度 | 数秒 |
+| 带尾部采样的收集器 | 决定是否保留该追踪 | 数秒，外加缓冲等待 |
+| 输出上的模式检查 | 对标识符形态的即时标记 | 几乎可忽略 |
+| 抽样追踪上的裁判模型 | 为模式漏检的转述泄漏打分 | 批处理窗口耗时 |
+| 评估跨度与指标导出 | 供告警读取的聚合指标 | 抓取间隔耗时 |
+| 告警规则与路由 | 触发寻呼通知 | 评估间隔加路由耗时 |
 
-The capstone's eval job reads the last fifteen minutes of sampled traces. For a five-minute target, the judge has to run every minute on the newest traces, or the batch window alone eats the budget.
+该综合项目的评估任务默认读取最近十五分钟的抽样追踪。为了实现五分钟目标，裁判必须每分钟针对最新追踪运行一次，否则仅批处理窗口本身就会耗尽全部时间预算。
 
-### Make the rare event visible
+### 让低概率事件变得可见
 
-At one leak in a hundred, a sampler that keeps a tenth of the successes sees one leak in a thousand answers. At high volume that is fine, and at low volume it is blind. Run a pattern check for identifier shapes on every output at the collector, as the production application capstone does in its output guardrail, and keep every trace that the check flags. The judge then scores the paraphrased leaks on the sampled share only. A paraphrased leak in an unsampled trace gets no score and fires no alert.
+面对百分之一的泄漏率，如果采样器只保留十分之一的成功请求，最终在回答中看到的泄漏比例只有千分之一。在高流量下这尚可发现，在低流量下就会形同盲区。应在收集器端像生产应用综合项目中的输出护栏那样，对每条输出执行标识符形态的模式检查，并全量保留被该检查标出的追踪。裁判模型随后只在抽样份额上为改写转述型的泄漏打分。落在未抽样追踪中的转述泄漏不会获得评分，也不会触发告警。
 
-### The alert chain
+### 告警链路
 
-Eval scores land as eval spans linked to the parent trace. A metrics exporter aggregates them, an alert rule fires when the leak score in a window crosses the threshold, and the alert manager routes warnings to chat and critical breaches to the pager.
+评估分数作为关联到父追踪的评估跨度落地。指标导出器对其进行聚合，当时间窗口内的泄漏分数超过阈值时告警规则触发，随后告警管理器将警告路由到聊天频道、将严重越限路由到寻呼系统。
 
-### Prove it
+### 如何验证达成目标
 
-The capstone's regression probe injects a bug that leaks fake identifiers in one percent of answers and measures the time from deployment to the alert. Detection is the part of the recovery that the dashboard owns. The fix is the rollback, and that belongs to the release path.
+该综合项目的回归探测工具会主动注入一个在百分之一回答中泄漏模拟标识符的缺陷，并测量从部署上线到告警触发的时间。检测是仪表盘承担的恢复环节；真正的止损修复是回滚，那属于发布路径的职责。
 
 ## Follow-ups
 
-- **Level 3:** Which stage usually dominates the five minutes? Expected: the judge batch window. A job that runs every fifteen minutes cannot meet a five-minute target.
-- **Level 3:** The sampler drops nine of every ten successes. What happens to detection when the leak rate is one percent? Expected: it sees one leak in a thousand answers, so at low traffic the detection takes longer. Keep every trace that a cheap pattern check flags.
-- **Level 4:** How do you prove the pipeline meets the target? Expected: inject the regression on purpose, as the capstone does, and measure the time from the deployment to the alert.
+- **Level 3:** 通常哪个阶段主导了这五分钟的耗时？ Expected: 裁判批处理窗口。每十五分钟才跑一次的任务绝无可能满足五分钟目标。
+- **Level 3:** 采样器丢弃十分之九的成功追踪。当泄漏率为百分之一时，检测会受到什么影响？ Expected: 采样后每千条回答才能看见一次泄漏，因此在低流量下检测耗时会被拉长。应当保留所有被低成本模式检查标出的追踪。
+- **Level 4:** 如何证明流水线确实满足五分钟目标？ Expected: 像综合项目那样主动注入回归缺陷，并实测从部署完成到告警送达的总耗时。
 
 ## Wrong answers
 
-- "Run the judge on every trace." At volume that costs more than the model calls. Sample, and filter with a cheap check first.
-- "A daily eval report is enough." A day of leaked identifiers is the incident. The target is minutes.
-- "The pattern check catches everything." Patterns miss paraphrases. The judge catches what the pattern misses, and the pattern keeps the judge affordable.
+- "对每一条追踪都运行裁判模型。" 在大流量下这样做的成本会高于模型调用本身。应当先用低成本检查过滤，再做抽样评估。
+- "每天出一份评估报告就够了。" 持续一整天的标识符泄漏本身就是严重事故。目标粒度必须是分钟级。
+- "模式检查能捕获所有泄漏。" 正则或模式会漏掉换种说法的转述内容。裁判负责捕获模式漏掉的部分，而模式检查让裁判保持在可负担的成本内。
 
 ## Taught in
 
-The [observability dashboard capstone](../../../phases/19-capstone-projects/11-llm-observability-dashboard/) builds the ingest, eval and alert chain and measures detection time with an injected regression, and the [production app lesson](../../../phases/11-llm-engineering/13-production-app/) gives the pattern-based output guardrail.
+[可观测性仪表盘综合项目](../../../phases/19-capstone-projects/11-llm-observability-dashboard/)构建了采集、评估与告警链路并用注入回归测试检测耗时，[生产级应用课程](../../../phases/11-llm-engineering/13-production-app/)提供了基于模式的输出护栏。

@@ -1,6 +1,6 @@
 ---
 id: rollout-plan-take-home
-title: Simulate a shadow, canary and rollback plan
+title: 模拟一次影子、金丝雀与回滚发布计划
 card: production-mlops
 kind: take-home
 level: 4
@@ -16,48 +16,48 @@ related: [production-mlops/canary-gates-above-noise, production-mlops/canary-sam
 updated: 2026-11-03
 ---
 
-Take-home. You receive a candidate model, a baseline model, and one week of production request logs with the latency, the token counts and the user feedback of each request. Deliver a rollout plan and a simulator that executes it: a shadow phase, a canary ramp with gates, and a rollback. Inject at least two regressions and show where the plan halts for each one. The logs hold user feedback only for the responses that users saw, so state how the simulator produces feedback for the candidate.
+课后作业题。你拿到一个候选模型、一个基线模型，以及一周的生产请求日志，日志包含每次请求的延迟、词元数和用户反馈。请交付一份发布计划以及一个执行该计划的模拟器：涵盖影子阶段、带门禁的金丝雀爬坡和回滚流程。至少注入两次回归缺陷，并展示计划分别在何处中止。日志中仅对用户实际看过的响应记录了用户反馈，请说明模拟器如何为候选模型生成反馈信号。
 
 ## Short answer
 
-Build a simulator that replays the logs through both models, computes the five gate metrics per step, and advances the ramp only when every gate holds for the required number of windows. Set each threshold above the baseline's own run-to-run variance, which you measure by replaying the baseline against itself. Inject a cost regression and a quality regression, and show the step at which each one halts and the rollback that follows.
+构建一个将历史日志同时回放到两个模型的模拟器，在每一步计算五项门禁指标，只有当全部门禁连续满足所需窗口数时才推进放量比例。把每项阈值设在基线自身的运行间波动之上（可通过基线自对比回放测得）。注入一次成本退化和一次质量退化，展示它们各自触发中止的阶段以及随后的回滚过程。
 
 ## Full answer
 
-### What a complete submission contains
+### 完整提交物应包含的内容
 
-1. **The noise floor.** Replay the baseline against itself and report the spread of each metric. This is the floor under every gate.
-2. **The gates.** Latency percentiles, cost per request, error and refusal rate, output length distribution, and user feedback rate. Write each as a multiplier above the floor. The lesson's defaults are a P99 above 1.5x, a cost more than 20 percent above the baseline, errors at 2x, a shift in the length distribution, and feedback at 1.5x.
-3. **The shadow phase.** The candidate sees every request and returns nothing to a user. Report the cost delta, the length distribution, the refusals and the hard errors against the baseline.
-4. **The ramp.** Steps at 1, 10, 25, 50, 75 and 100 percent. Compute the dwell at each step from the samples per window, so that a gate never decides on a handful of points.
-5. **The rollback.** Model it as the lesson describes: a flag back to zero and a pin on the previous digest. The simulator shows the step and the time it takes.
-6. **Two regressions.** The lesson's exercise injects a 25 percent cost regression, and a strong submission shows it halting at the first step. The second regression lives only in the feedback metric, and the submission shows that it stays invisible at the first step and halts only where the sample is large enough.
-7. **A written decision.** The lesson's second exercise: a candidate with a 3 percent accuracy gain and a cost 18 percent above the baseline. Write both policy paths, ship and do not ship, and name who decides.
+1. **噪声底线。** 将基线模型与自身对照回放，报告每项指标的离散波动幅度，这就是所有门禁的底线。
+2. **五项门禁。** 延迟分位数、单次请求成本、错误率与拒答率、输出长度分布以及用户反馈率。每项都写成高于底线的倍率。本课默认值为：P99 高于基线 1.5 倍、成本高出基线 20% 以上、错误率达到 2 倍、输出长度分布偏移、反馈率达到 1.5 倍。
+3. **影子阶段。** 候选模型处理全部请求但不向用户返回结果。对照基线报告成本差值、输出长度分布、拒答情况和硬错误。
+4. **放量爬坡。** 比例依次为 1%、10%、25%、50%、75% 和 100%。根据每个窗口内的样本数计算阶段驻留时长，确保门禁绝不会依据寥寥几个样本做决定。
+5. **回滚机制。** 按本课描述建模：将开关重置为零并切回上一个固定摘要。模拟器需展示发生回滚的步骤及耗时。
+6. **两次回归注入。** 本课第一道练习注入了 25% 的成本退化，优秀的提交应展示它在第一步即触发中止；第二道练习的退化只出现在用户反馈指标中，提交应展示它在第一步处于盲区，直到样本量足够大的阶段才触发中止。
+7. **书面决策文档。** 本课第二道练习：候选模型准确率提升 3%，但成本高出基线 18%。写出上线与不上线的两条决策路径，并指明由谁拍板。
 
-### What the reviewer looks for
+### 评审重点关注什么
 
-- The floor is measured, not assumed.
-- The gates are multipliers, and the thresholds sit above the floor.
-- The dwell is computed from samples, not from the clock.
-- The regression that the first step cannot see is shown, not hidden.
-- The rollback is rehearsed inside the simulation.
+- 噪声底线是实测出来的，而不是拍脑袋假设的。
+- 门禁写成倍率形式，且阈值位于噪声底线之上。
+- 阶段驻留时间由样本量决定，而不是按死板时钟推进。
+- 第一步看不见的退化被如实展示，而非掩盖。
+- 回滚路径在模拟过程中得到了真实演练。
 
-### What to keep for production
+### 哪些部分沉淀到生产环境
 
-The gate evaluation code and the noise-floor measurement become the checks of the real canary controller. The replay harness becomes the pre-release test for every future candidate.
+模拟器中的门禁评估逻辑和噪声底线测量代码可以直接成为真实金丝雀控制器的检查器；日志回放框架则可沉淀为今后每个候选模型的发布前测试基准。
 
 ## Follow-ups
 
-- **Level 3:** The feedback regression was caught late. Is the plan wrong? Expected: no. It shows the limit of the feedback gate, and the fix is a longer dwell at the step where feedback first has samples, or a proxy metric with more volume.
-- **Level 4:** The candidate has the same cost and tone as the baseline. What changes in the plan? Expected: skip the A/B step after the canary, which the lesson makes optional for an improved version of the same behavior.
-- **Level 4:** What from the simulator survives into production? Expected: the gate evaluation code and the noise-floor measurement, which become the canary controller's checks.
+- **Level 3:** 反馈退化在较晚阶段才被捕获，说明这个计划有问题吗？ Expected: 没问题。这恰好体现了反馈门禁的数据量限制，修正办法是在反馈样本首次达标的阶段延长驻留，或引入样本量更大的代理指标。
+- **Level 4:** 候选模型与基线相比成本和语气完全一致，计划可以怎么调整？ Expected: 可以在金丝雀结束后跳过 A/B 测试阶段，本课允许对同一行为的纯粹改进版本省略该步。
+- **Level 4:** 模拟器中有哪些代码会保留到生产环境？ Expected: 门禁评估逻辑和噪声底线测量模块，它们会直接变成线上金丝雀控制器的校验核心。
 
 ## Wrong answers
 
-- "Use the lesson's thresholds as they are." The lesson's numbers are defaults. The floor comes from your own baseline.
-- "Advance the ramp on a fixed schedule." A ramp that moves on the clock ignores whether a gate had enough samples.
-- "Model the rollback as a redeploy." The simulator should model the mechanism you will use, and a redeploy is the mechanism the lesson tells you to remove.
+- "直接照搬课程里的默认阈值。" 课程里的数字只是默认值，真正的噪声底线必须从你自己的基线实测得来。
+- "按固定时间表推进放量。" 只看时钟推进的发布过程完全忽视了门禁是否攒够样本。
+- "在模拟器里把回滚建模成重新部署。" 模拟器应当还原线上真实使用的回滚机制，而重新部署正是本课要求淘汰的做法。
 
 ## Taught in
 
-The [progressive delivery lesson](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/) gives the gates, the ramp and the exercises that this take-home extends.
+[渐进式交付课程](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/)提供了本作业所扩展的门禁指标、爬坡节奏以及配套练习。

@@ -1,6 +1,6 @@
 ---
 id: retries-that-amplify
-title: The provider slowed down and your service fell over
+title: 提供商变慢后你的服务反而内存溢出崩溃
 card: production-mlops
 kind: debug
 level: 3
@@ -16,57 +16,57 @@ related: [production-mlops/budget-burn-pauses-chaos, production-mlops/checks-in-
 updated: 2026-11-03
 ---
 
-During a provider slowdown, the provider began to return rate-limit errors. Within minutes your own service ran out of memory and crashed, although your incoming traffic had not changed. Reconstruct what happened, and fix the retry policy.
+在一次模型提供商服务降速期间，提供商开始返回限流错误。短短几分钟内，尽管你的入站流量没有任何变化，你自己的服务却耗尽内存崩溃了。请还原事件经过，并修复重试策略。
 
 ## Short answer
 
-The gateway retried every rate-limited call, and each waiting retry kept its connection, its buffers and its request state in memory. The retries multiplied the in-flight concurrency several times over the real traffic, and the memory went with it. Fix the policy with exponential backoff and jitter, a small fixed number of attempts, a cap on in-flight requests, and a fallback chain that fails over instead of waiting.
+网关对每次被限流的调用都发起了重试，而每个等待重试的请求都在内存中保留了连接、缓冲区和请求状态。重试使在途并发量放大为真实流量的数倍，内存占用也随之成倍飙升。修复方式是采用带抖动的指数退避、限定较小的固定重试次数、限制在途并发总量，并设置故障转移链直接降级，而不是原地干等。
 
 ## Full answer
 
-### The chain of events
+### 事件演变链条
 
-1. The provider returns 429 for a share of the calls.
-2. The gateway retries each one. Each retry holds a connection, a buffer and the request state while it waits.
-3. In-flight requests become the traffic multiplied by the attempts. The chaos lesson names this retry-amplified concurrency.
-4. Memory follows the in-flight count, and the service that was healthy a minute ago runs out.
+1. 提供商对一定比例的调用返回 429。
+2. 网关对每次失败发起重试，每个等待中的重试都继续占着连接、缓冲区和请求上下文状态。
+3. 在途请求数膨胀为真实流量乘以尝试次数，混沌工程课程将此称为重试放大并发（retry-amplified concurrency）。
+4. 内存消耗紧随在途请求数攀升，一分钟前还很健康的服务随即内存耗尽宕机。
 
-### The retry policy in the production application capstone
+### 生产级应用综合项目中的重试策略
 
-Exponential backoff with jitter: wait about 1 second, then 2, then 4, with a random spread added to each wait, and give up after 3 retries with a fallback response. The lesson's table separates the cases:
+采用带抖动（jitter）的指数退避：依次等待约 1 秒、2 秒、4 秒，每次等待叠加随机偏移量，并在 3 次重试失败后放弃、返回降级响应。本课用下表区分不同失败场景：
 
-| Failure | Retry | Fallback |
+| 失败类型 | 重试 | 降级策略 |
 |---|---|---|
-| 429, rate limit | yes, with backoff | queue the request and tell the user it is in progress |
-| 500, server error | yes, 3 attempts | switch to the fallback model |
-| timeout over 30 seconds | yes, 1 attempt | a shorter prompt or a smaller model |
+| 429，速率限制 | 是，带退避 | 请求入队，并告知用户正在处理中 |
+| 500，服务端错误 | 是，最多 3 次尝试 | 切换到备用模型 |
+| 超时超过 30 秒 | 是，最多 1 次尝试 | 缩短提示词或改用更小模型 |
 
-The jitter matters as much as the backoff. Without it, every client retries at the same instant and the provider sees a wave on each cycle.
+抖动与退避同样重要。没有抖动时，所有客户端会在同一时刻齐刷刷重试，导致提供商在每个周期都承受一波脉冲洪峰。
 
-### Bound the concurrency, not only the attempts
+### 限制并发总量，而不只是限制尝试次数
 
-Attempts bound the retries of one request. Nothing bounds how many requests wait at once. Add a cap on in-flight requests at the gateway and a retry budget as a share of traffic. When the cap is reached, fail fast into the queue or the fallback instead of holding memory.
+尝试次数只限制了单个请求的重试次数，却限制不了同一时刻有多少个请求正挂在内存里等待。应在网关层设置最大在途请求数上限，并将重试预算限定为总流量的一定比例。一旦触及上限，立即快速失败并转入队列或降级路径，绝不继续死占内存。
 
-### The fallback chain
+### 故障转移链
 
-Primary model, then a secondary model, then a cached response, then a short unavailable message. Each step trades quality for availability, and the user always gets something.
+主模型、次级备用模型、缓存响应，最后是简短的不可用提示。每降一级都是用质量换取可用性，确保用户总能拿到明确响应。
 
-### Test it before the next slowdown
+### 在下一次降速前先验证它
 
-The chaos lesson's first model-specific experiment injects a provider rate-limit for a few minutes and watches the fallback. Most teams learn there that the fallback was never fully exercised.
+混沌工程课程中的首个模型专项实验，就是人为注入几分钟的提供商限流，观察故障转移是否按预期接管。大多数团队正是在那次实验中发现自己的降级链路从未真正跑通过。
 
 ## Follow-ups
 
-- **Level 3:** Why does backoff alone not stop the memory growth? Expected: backoff spreads the retries in time, and each waiting retry still holds its state. The fix needs a bound on in-flight requests.
-- **Level 3:** What does a queue do that a retry does not? Expected: it stores the request without a connection or a worker, and it gives the user a progress message instead of a timeout.
-- **Level 4:** The fallback model is cheaper and weaker. Who decides that it is acceptable, and how do you watch it? Expected: the product owner names the paths that may degrade. Log the fallback rate per path, and alert when it stays high.
+- **Level 3:** 为什么单靠退避止不住内存持续增长？ Expected: 退避只是把重试在时间上拉开了，但每个等待中的重试依然占着自己的状态。必须对在途请求总量设上限才能止住内存。
+- **Level 3:** 队列能做到而重试做不到的是什么？ Expected: 队列可以只持久化请求内容而不占着网络长连接和工作线程，还能给用户返回处理进度提示而不是超时。
+- **Level 4:** 备用模型更便宜但也更弱，由谁决定何时允许降级，又该如何监控？ Expected: 由产品负责人圈定允许降级的路径；按路径记录降级率，并在降级率持续偏高时触发告警。
 
 ## Wrong answers
 
-- "Retry faster so the queue drains before memory runs out." Faster retries raise the request rate against a provider that is already limiting you.
-- "Raise the maximum retries so users never see an error." Each attempt holds memory. More attempts multiply the in-flight state.
-- "The provider caused the outage, there is nothing to fix here." The provider caused the errors. The retry policy turned them into an outage.
+- "加快重试频率，在内存耗尽前把队列消化掉。" 更频繁的重试只会把更高的请求速率砸向已经在限流的提供商。
+- "调高最大重试次数，让用户永远看不到报错。" 每次尝试都在占用内存，增加次数只会进一步放大在途状态。
+- "是提供商引起的故障，我们这边没什么可改的。" 提供商引发了错误，但把错误放大成自身服务宕机的是重试策略。
 
 ## Taught in
 
-The [production app lesson](../../../phases/11-llm-engineering/13-production-app/) gives the backoff, the retry limits and the fallback chain, and the [chaos engineering lesson](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/) names the retry storm as the failure to test.
+[生产级应用课程](../../../phases/11-llm-engineering/13-production-app/)给出了退避算法、重试限制与故障转移链，而[混沌工程课程](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/)将重试风暴列为必须验证的故障场景。
