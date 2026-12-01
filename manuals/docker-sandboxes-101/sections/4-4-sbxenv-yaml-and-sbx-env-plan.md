@@ -1,17 +1,17 @@
-# sbxenv.yaml and `sbx env plan`
+# sbxenv.yaml 与 `sbx env plan`
 
-> An environment file declares the agent, kits, workspace, secrets, ports, MCP servers, and host commands, and `sbx env plan` prints every change before `create` or `run` applies it.
+> 环境文件一次性声明智能体、套件、工作区、密钥、端口、MCP 服务器与宿主机命令，而 `sbx env plan` 会在 `create` 或 `run` 真正变更任何资源前先打印全部差异。
 
-A new contributor clones your repository and needs the sandbox you use. That means the shell workload, the `hello-mixin`, one published port, a greeting variable, and a host command that prepares the workspace. You could send a list of flags. An environment file sends the same thing as one checked-in file, and the contributor sees a plan before anything runs.
+一位新成员克隆了你的仓库，需要复现你正在用的同一套沙箱：shell 工作负载、`hello-mixin`、一个已发布端口、一个问候变量以及一条准备工程目录的宿主机命令。与其给他发一长串命令行参数，不如把这一切写进随仓库提交的环境文件，让他在运行任何命令前先预览执行计划。
 
-When you finish this section, you can write an `sbxenv.yaml`, read its plan symbol by symbol, and say which edits wait for the next create.
+读完本节后，你可以编写 `sbxenv.yaml`、逐个符号读懂计划输出，并判断哪些改动必须等到下次重新创建才生效。
 
-## The file
+## 环境文件结构 {#s-sbxenv-yaml-and-sbx-env-plan-the-file}
 
-**Environment file:** a `sbxenv.yaml` that declares one sandbox and the host resources around it, read by the five `sbx env` commands {{help-sbx sbx env}}. The capture kit wrote this one:
+**环境文件（Environment file）：** 即 `sbxenv.yaml`，用于声明单个沙箱及其周边宿主机资源，供五条 `sbx env` 命令读取 {{help-sbx sbx env}}。采集套件编写了如下示例：
 
 ```listing
-title: the environment file the capture kit wrote
+title: 采集套件编写的环境文件
 source: capture/fixtures/env/sbxenv.yaml
 lang: yaml
 ---
@@ -35,30 +35,30 @@ ports:
     host: 18083
 ```
 
-| Key | What it declares |
+| 键名 | 声明内容 |
 |---|---|
-| `schemaVersion`, `name`, `agent` | the file version `"1"`, the sandbox name, the built-in agent or kit |
-| `args` | inputs with `default` or `required: true`, read as `${{ env.args.NAME }}` |
-| `kits` | mixins, as a reference or as `source` plus `args` |
-| `workspace`, `additionalWorkspaces` | the host directories to mount, with an object form for clone mode |
-| `env` | variables for the sandbox |
-| `secrets`, `bindings`, `registries` | credentials with `value`, `ref`, or `command`, and the domains they reach |
-| `mcp.servers` | MCP servers registered with the gateway |
-| `ports` | published ports, `sandbox`, `host`, `protocol`, `hostIP` |
-| `lifecycle` | host commands under `initialize`, `postCreate`, `preRemove` |
-| `sandboxOptions` | `template`, `memory`, `cpus`, `skills`, `writableEnvFiles`, and more |
+| `schemaVersion`、`name`、`agent` | 文件版本 `"1"`、沙箱名称、内置智能体或套件 |
+| `args` | 带有 `default` 或 `required: true` 的输入参数，通过 `${{ env.args.NAME }}` 引用 |
+| `kits` | 混入列表，可写为引用字符串或 `source` 加 `args` 的对象 |
+| `workspace`、`additionalWorkspaces` | 需挂载的宿主机目录；使用对象形式可启用克隆模式 |
+| `env` | 传入沙箱的环境变量 |
+| `secrets`、`bindings`、`registries` | 通过 `value`、`ref` 或 `command` 提供的凭据及其目标域名 |
+| `mcp.servers` | 向网关注册的 MCP 服务器 |
+| `ports` | 已发布端口，含 `sandbox`、`host`、`protocol`、`hostIP` |
+| `lifecycle` | 分别对应 `initialize`、`postCreate`、`preRemove` 的宿主机命令 |
+| `sandboxOptions` | `template`、`memory`、`cpus`、`skills`、`writableEnvFiles` 等选项 |
 
-The keys come from the file reference {{docs-sbx Top-level fields}} and from the command's own help. Three placeholders expand, `${{ env.args.NAME }}`, `${{ env.projectDir }}`, and `${{ env.fileDir }}`, and a `$` anywhere else is literal text {{help-sbx sbx env create}}. A relative kit path or workspace resolves against the directory of the file that declares it, so `workspace: .` mounts the file's own directory {{help-sbx sbx env}}. A file with no `workspace` mounts nothing {{rel-sbx v0.42.0}}.
+这些键来自环境文件参考文档 {{docs-sbx Top-level fields}} 与命令帮助。文件仅展开三种占位符：`${{ env.args.NAME }}`、`${{ env.projectDir }}` 与 `${{ env.fileDir }}`，其他位置出现 `$` 均按字面字符处理 {{help-sbx sbx env create}}。相对路径形式的套件或工作区均相对于声明它的文件所在目录解析，因此 `workspace: .` 挂载的正是环境文件所在目录 {{help-sbx sbx env}}；未声明 `workspace` 的文件则不挂载任何目录 {{rel-sbx v0.42.0}}。
 
-## The plan
+## 执行计划 {#s-sbxenv-yaml-and-sbx-env-plan-the-plan}
 
-`sbx env plan` reads the file and prints what applying it would set up. It applies, approves, and records nothing {{help-sbx sbx env plan}}.
+`sbx env plan` 读取文件并打印应用该文件后将会做出的全部变更，本身不执行任何变更、不触发审批也不写入状态 {{help-sbx sbx env plan}}。
 
 ```listing
-title: the first plan for m101-env
+title: m101-env 的首次计划输出
 source: capture/out/14-env-plan.txt
 lang: text
-note: The LOAD ENVIRONMENT block is cut.
+note: LOAD ENVIRONMENT 段落已删节。
 ---
 ── ENVIRONMENT PLAN
    m101-env
@@ -94,31 +94,31 @@ note: The LOAD ENVIRONMENT block is cut.
    ✓ not approved yet; applying asks once
 ```
 
-The plan has the shape of your file, and the margin carries the verdict. Five symbols exist {{help-sbx sbx env}}. `+` adds, `~` changes, and `-` destroys. `>` marks a command that runs again, and `!` marks a resource the environment applied and no longer declares.
+计划输出的结构与环境文件一一对应，行首符号标示变动性质。共有五个符号 {{help-sbx sbx env}}：`+` 表示新增，`~` 表示修改，`-` 表示销毁，`>` 标记每次都会再次运行的命令，`!` 则标记上次应用过但现已从文件中移除的资源。
 
-A row that is unchanged and already approved is left out. A literal secret value appears as its SHA-256 digest {{docs-sbx Review an environment plan}}. The `tcp4` protocol was not in the file: published ports default to it since v0.42.0 {{rel-sbx v0.42.0}}. [Figure](#fig-4-4) follows the file through the plan to the state record.
+未发生变化且已审批过的行会被省略，明文书写的密钥值会以 SHA-256 摘要形式显示 {{docs-sbx Review an environment plan}}。输出中出现而原文件未写的 `tcp4` 协议，是因为自 v0.42.0 起已发布端口默认采用 tcp4 {{rel-sbx v0.42.0}}。[图 4.4](#fig-4-4) 跟踪了环境文件经过计划生成、审批到写入状态记录的完整流程。
 
 ```figure
 id: fig-4-4
 kind: flow
-title: an environment file becomes a plan, an approval, and a state record
-claim: sbx env plan turns the file into margin-marked rows, approval on create records them, and a later plan prints only the rows that moved.
-caption: Read top down. The plan rows are the env plan capture, and the right branch is the second plan capture, with the greeting argument changed. The left branch after approval follows the help text of sbx env, because the kit never applied the plan.
+title: 环境文件如何变为计划、审批与状态记录
+claim: sbx env plan 将文件转换为带行首标记的变更行，create 审批后将其记录下来，后续再执行 plan 则只打印发生变化的行。
+caption: 请自上而下阅读。各计划行取自 env plan 实录，右侧分支取自修改 greeting 参数后的第二次 plan 实录；审批之后的左侧分支由于采集套件未实际执行 create，依据 sbx env 的帮助文本绘制。
 ```
 
-## Host commands and approval
+## 宿主机命令与审批机制 {#s-sbxenv-yaml-and-sbx-env-plan-host-commands-and-approval}
 
-The `lifecycle` block runs on the host, outside the sandbox, with your own privileges. `initialize` runs on every `create` and every `run`, `postCreate` once the sandbox exists, and `preRemove` after you confirm `sbx env rm` {{help-sbx sbx env}}. Commands run through your shell from the project directory, with `workdir` and `timeout` per command. An environment with any of them asks on every invocation, even one that does not run them {{help-sbx sbx env}}. The reason is that approving a command also trusts the script it calls. `--skip-host-commands` runs none of them, `--auto-approve` answers yes once, and `sbx settings set env.rememberHostCommands true` asks again only when a command changes.
+`lifecycle` 块中的命令直接运行在沙箱外部的宿主机上，继承你本人的全部权限。`initialize` 在每次 `create` 和 `run` 时运行，`postCreate` 在沙箱创建完毕后运行一次，`preRemove` 则在确认 `sbx env rm` 后运行 {{help-sbx sbx env}}。命令通过你的 shell 在项目目录中执行，并可按条目设置 `workdir` 与 `timeout`。只要环境文件包含任何宿主机命令，每次调用都会弹出确认提示——即便该命令在本次调用中并不运行也是如此 {{help-sbx sbx env}}，因为批准一条命令等同于信任它所调用的脚本。`--skip-host-commands` 可跳过全部宿主机命令，`--auto-approve` 本次自动确认，而 `sbx settings set env.rememberHostCommands true` 则仅在命令内容变动时才再次询问。
 
-## The state record and the second plan
+## 状态记录与二次计划 {#s-sbxenv-yaml-and-sbx-env-plan-the-state-record-and-the-second-plan}
 
-`sbx` records what you approved for each environment in its state directory, not next to the file {{help-sbx sbx env}}. A later invocation asks only about what changed {{help-sbx sbx env}}. The exact path was not captured, because the kit ran `plan` and never `create`. The second capture changed one input instead:
+`sbx` 把每个环境已批准的内容保存在自身的状态目录里，而不是环境文件旁边 {{help-sbx sbx env}}，因此后续调用只针对发生变化的项请求确认 {{help-sbx sbx env}}。由于采集套件只跑了 `plan` 未跑 `create`，状态记录的具体路径未作实录；第二次采集改为修改了一个输入参数：
 
 ```listing
-title: the same file with one argument changed
+title: 修改单个参数后的同一环境文件计划
 source: capture/out/14-env-plan-arg.txt
 lang: text
-note: Only the changed row and the totals are shown.
+note: 仅展示变化行与汇总统计。
 ---
 $ sbx env plan --env-arg greeting=servus ./fixtures/env
 …
@@ -127,21 +127,21 @@ $ sbx env plan --env-arg greeting=servus ./fixtures/env
    Plan: + 5 to add, ~ 0 to change, - 0 to destroy.
 ```
 
-Every row is still `+`, because nothing was applied. After a `create`, the same edit prints `~ GREETING: hello -> servus` and nothing else, in the form the help text shows for a changed kit argument {{help-sbx sbx env}}. Changes to workspaces, kits, ports, secrets, bindings, and `sandboxOptions` wait for the next create. New `env` values reach the next session {{docs-sbx Update an environment}}.
+此时每行依然带有 `+`，因为此前从未实际应用过。若在 `create` 之后再做同样修改，输出将只剩一行 `~ GREETING: hello -> servus`，这与帮助文档对套件参数变更的示例一致 {{help-sbx sbx env}}。对工作区、套件、端口、密钥、绑定以及 `sandboxOptions` 的修改必须等到下次重新创建才生效；新增的 `env` 变量则会在下次会话接入时生效 {{docs-sbx Update an environment}}。
 
-Several `PATH` arguments deep-merge in order, and a later file wins over an earlier one {{help-sbx sbx env create}}, and lists such as `ports` concatenate rather than override. With no `PATH`, a `.sbxenv.yaml` in your home directory merges underneath as a base layer {{help-sbx sbx env create}}. A hidden `.sbxenv.yaml` in the project is no longer read.
+命令行传入多个 `PATH` 参数时会按顺序深度合并，后传入的文件覆盖前者 {{help-sbx sbx env create}}，而 `ports` 等列表字段会拼接而非覆盖。未传 `PATH` 时，主目录下的 `.sbxenv.yaml` 会作为底层基准合并进来 {{help-sbx sbx env create}}；项目目录内的隐藏 `.sbxenv.yaml` 文件已不再读取。
 
-## rm, the read-only file, and --cloud
+## rm、只读环境文件与 --cloud {#s-sbxenv-yaml-and-sbx-env-plan-rm-the-read-only-file-and-cloud}
 
-`sbx env rm` removes the sandbox and the secrets provisioned at its scope. Bindings stay, because they belong to the user. To remove the bindings that this environment declares too, pass `--prune-bindings` {{help-sbx sbx env rm}}. The file itself is bound read-only inside the sandbox, because an agent that can edit it decides what the next plan asks about. `sandboxOptions.writableEnvFiles: true` lifts that {{help-sbx sbx env}}.
+`sbx env rm` 会删除沙箱及绑定到该环境作用域的密钥，但用户级凭据绑定会保留下来；若要一并清理本环境声明的绑定，需加 `--prune-bindings` {{help-sbx sbx env rm}}。环境文件自身在沙箱内部默认以只读方式挂载，以防能编辑该文件的智能体反过来控制下一次计划要询问的内容；设置 `sandboxOptions.writableEnvFiles: true` 可解除该限制 {{help-sbx sbx env}}。
 
-With `--cloud`, `workspace`, `additionalWorkspaces`, and `clone` are refused, because they name host directories that a cloud sandbox cannot mount {{help-sbx sbx env}}. Also, host port bindings, MCP definitions, and dynamic secret sources are rejected before any host command runs. [The cloud section](#s-sbx-cloud-run-move-and-ttl) shows what remains.
+在 `--cloud` 模式下，`workspace`、`additionalWorkspaces` 与 `clone` 会被直接拒绝，因为它们指向云端沙箱无法挂载的宿主机目录 {{help-sbx sbx env}}；宿主机端口绑定、MCP 定义以及动态密钥来源同样会在任何宿主机命令运行前被拦截。关于云端环境下仍支持哪些功能，见[云端沙箱一节](#s-sbx-cloud-run-move-and-ttl)。
 
 ```takeaways
-- Expect `sbxenv.yaml` to be read-only inside the sandbox, and set `writableEnvFiles` only when an agent must edit it.
-- Run `sbx env plan` before `create` or `run`, and read every `+`, `~`, `-`, `>`, and `!`.
-- Expect a prompt on every invocation while the file declares host commands.
-- Recreate the environment after a change to kits, ports, secrets, or `sandboxOptions`.
+- 默认 `sbxenv.yaml` 在沙箱内为只读，仅在确实需要智能体修改它时才开启 `writableEnvFiles`。
+- 执行 `create` 或 `run` 前先跑 `sbx env plan`，逐一确认每个 `+`、`~`、`-`、`>` 与 `!`。
+- 只要文件中声明了宿主机命令，就应预期每次调用都会要求审批确认。
+- 修改套件、端口、密钥或 `sandboxOptions` 后，需重新创建环境使其生效。
 ```
 
-Sources: help-sbx sbx env, sbx env create, sbx env plan, sbx env rm (research/sources/help-sbx.md); docs-sbx Sandbox environment files (research/sources/docs-sandboxes.md); rel-sbx v0.42.0 (research/sources/sbx-releases.md); capture/fixtures/env/sbxenv.yaml; capture/out/14-env-plan.txt, 14-env-plan-arg.txt
+Sources: 参考来源：help-sbx sbx env, sbx env create, sbx env plan, sbx env rm (research/sources/help-sbx.md); docs-sbx Sandbox environment files (research/sources/docs-sandboxes.md); rel-sbx v0.42.0 (research/sources/sbx-releases.md); capture/fixtures/env/sbxenv.yaml; capture/out/14-env-plan.txt, 14-env-plan-arg.txt

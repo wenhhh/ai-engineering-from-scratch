@@ -1,30 +1,30 @@
-# --clone and /run/sandbox/source
+# --clone 与 /run/sandbox/source
 
-> Bind mode gives the agent your files, `:ro` and mountless modes give it less, and `--clone` gives it a private clone whose commits come back through a git remote.
+> 直接绑定模式让智能体直接操作你的文件，`:ro` 与无挂载模式缩减可见范围，而 `--clone` 则为它提供一份私有克隆，提交成果通过 git remote 取回。
 
-You let an agent work on a repository overnight. In the morning `git diff` is clean, and a new file sits in `.git/hooks/pre-commit`, where no diff ever shows it. The three workspace modes decide how much of your tree the agent can write. With `--clone` it can write none of it.
+你让一个智能体通宵处理代码仓库。第二天早上 `git diff` 干干净净，但在 `.git/hooks/pre-commit` 里多出了一个新文件——任何 diff 都不会显示它。三种工作区模式决定了智能体能修改你目录树中的多少内容；使用 `--clone` 时，它连一个字节都改不到。
 
-When you finish this section, you can pick a workspace mode for a repository and fetch an agent's commits out of a clone-mode sandbox.
+读完本节后，你可以为代码仓库选择合适的工作区模式，并从克隆模式的沙箱中拉取智能体的提交。
 
-## Three workspace modes
+## 三种工作区模式 {#s-clone-and-run-sandbox-source-three-workspace-modes}
 
-**Direct mount:** the workspace path mounted inside the VM at the same absolute path, read-write {{help-sbx sbx create claude}}. In `m101-demo` the agent's `pwd` is `$CAPTURE/fixtures/repo`, the same string as on the host. `git log` lists the host commits `c7dfd56 second` and `086df68 first` ([the capture](manuals/docker-sandboxes-101/capture/out/04-workspace.txt)).
+**直接挂载（Direct mount）：** 将工作区路径按完全相同的绝对路径以读写方式挂载到微虚拟机中 {{help-sbx sbx create claude}}。在 `m101-demo` 内，智能体的 `pwd` 为 `$CAPTURE/fixtures/repo`，与宿主机路径字符串一致，`git log` 也能列出宿主机的两次提交 `c7dfd56 second` 与 `086df68 first`（[见实录](manuals/docker-sandboxes-101/capture/out/04-workspace.txt)）。
 
-The mount is virtiofs, as [the microVM boundary](#s-sbx-diagnose-and-the-microvm-boundary) showed, and the file synchronization of the legacy plugin is gone ([conflict C5](#s-ref-sources-and-the-conflicts-register)). Extra paths follow the first one, and `:ro` makes one read-only. A read-only argument can name a single file. That keeps one path out of reach in a workspace that the sandbox can otherwise write {{help-sbx sbx create claude}}.
+挂载底层使用 virtiofs（如[微虚拟机边界一节](#s-sbx-diagnose-and-the-microvm-boundary)所示），旧版插件的文件同步机制已被移除（[冲突 C5](#s-ref-sources-and-the-conflicts-register)）。首个路径之后可以附加更多路径，加上 `:ro` 即为只读挂载。只读参数也可以指向单个文件，让你在沙箱可写的工作区中单独锁住某一个敏感文件不被改写 {{help-sbx sbx create claude}}。
 
-**Mountless:** no path on `sbx create`, so the VM has no host bind mount. The agent works in the template's working directory, `/home/agent/workspace` for Docker's templates {{docs-sbx Workspace isolation}}. `m101-policy` was created that way, and `sbx create` printed `workspace none · no workspace bind mount` ([the capture](manuals/docker-sandboxes-101/capture/out/09-create.txt)). `sbx run` without a path mounts the current directory instead, which [sbx run, create, stop, and rm](#s-sbx-run-create-stop-and-rm) warns about.
+**无挂载（Mountless）：** `sbx create` 不传路径时，微虚拟机不绑定任何宿主机目录。智能体在模板自带的工作目录中活动，Docker 官方模板对应 `/home/agent/workspace` {{docs-sbx Workspace isolation}}。`m101-policy` 就是这样创建的，`sbx create` 输出了 `workspace none · no workspace bind mount`（[见实录](manuals/docker-sandboxes-101/capture/out/09-create.txt)）。注意，不带路径执行 `sbx run` 会改为挂载当前目录，[sbx run、create、stop 与 rm 一节](#s-sbx-run-create-stop-and-rm)对此已作提醒。
 
-Direct mode needs a review step. The docs list what the agent can edit, such as Git hooks, CI configuration, `package.json` scripts, and `.claude/settings.json`. They warn that hooks do not show up in `git diff` {{docs-sbx Workspace isolation}}. A Docker Captain described this covert channel on 2026-05-26, and it is the reason clone mode exists {{blog 2026-05-26 B16}}.
+直接挂载模式需要人工复核。官方文档列出了智能体可能篡改的高风险文件：Git 钩子、CI 配置、`package.json` 脚本以及 `.claude/settings.json`，并特别提醒钩子文件不会出现在 `git diff` 中 {{docs-sbx Workspace isolation}}。2026-05-26 一位 Docker Captain 披露了这条隐蔽通道，这也正是克隆模式诞生的原因 {{blog 2026-05-26 B16}}。
 
-## Clone mode
+## 克隆模式 {#s-clone-and-run-sandbox-source-clone-mode}
 
-**--clone:** a flag at creation that runs the agent on a private clone of the host Git repository inside the container. The host repository is mounted read-only {{help-sbx sbx create}}. It replaced `--branch` in v0.31.0, and `--branch` now fails with `--branch is no longer supported; use --clone instead` {{rel-sbx v0.31.0}} ([conflict C6](#s-ref-sources-and-the-conflicts-register)). The flag is a no-op when you re-attach to an existing clone-mode sandbox {{help-sbx sbx run}}. The capture created `m101-clone` with it:
+**--clone：** 创建沙箱时传入的标志，让智能体在容器内部的宿主机 Git 仓库私有克隆副本上工作，而宿主机原仓库以只读方式挂载 {{help-sbx sbx create}}。该标志于 v0.31.0 取代了 `--branch`，如今再传 `--branch` 会直接报错 `--branch is no longer supported; use --clone instead` {{rel-sbx v0.31.0}}（[冲突 C6](#s-ref-sources-and-the-conflicts-register)）。重新接入已有的克隆模式沙箱时，该标志为空操作 {{help-sbx sbx run}}。采集脚本使用该标志创建了 `m101-clone`：
 
 ```listing
-title: creating a clone-mode sandbox
+title: 创建一个克隆模式的沙箱
 source: capture/out/08-clone-create.txt
 lang: text
-note: The image pull and the second sbx ls row are cut.
+note: 镜像拉取过程与第二行 sbx ls 记录已删节。
 ---
 $ sbx create --clone shell $CAPTURE/fixtures/repo-clone --name m101-clone
 ✓ Git repository detected: $CAPTURE/fixtures/repo-clone
@@ -38,17 +38,17 @@ SANDBOX      AGENT   STATUS    PORTS                        WORKSPACE
 m101-clone   shell   running   127.0.0.1:<port>->9418/tcp4   $CAPTURE/fixtures/repo-clone
 ```
 
-Inside, three facts stand out ([the capture](manuals/docker-sandboxes-101/capture/out/08-clone-inside.txt)). The clone sits at the same path, `$CAPTURE/fixtures/repo-clone`, on `/dev/vde`, an ext4 volume, and its `origin` is `/run/sandbox/source`. The source mount is `host on /run/sandbox/source type virtiofs (ro,nosuid,nodev,relatime)`, and `touch /run/sandbox/source/x` fails with `Read-only file system`. A commit made inside, `81e11df from sandbox`, cannot be pushed to `origin` either: `git push` ends with `remote unpack failed: unable to create temporary object directory` ([the capture](manuals/docker-sandboxes-101/capture/out/08-clone-commit.txt)). The docs name the limit: clone mode keeps the agent from changing your host repository {{docs-sbx Clone mode}}. Reading it is still possible, so an untracked `.env` under the repository is readable inside.
+进入沙箱内部，有三项事实格外醒目（[见实录](manuals/docker-sandboxes-101/capture/out/08-clone-inside.txt)）：私有克隆同样位于路径 `$CAPTURE/fixtures/repo-clone`，底层是 `/dev/vde` ext4 卷，其 `origin` 指向 `/run/sandbox/source`。而源挂载为 `host on /run/sandbox/source type virtiofs (ro,nosuid,nodev,relatime)`，执行 `touch /run/sandbox/source/x` 会因 `Read-only file system` 失败。在内部做出的提交 `81e11df from sandbox` 也无法推送回 `origin`：`git push` 会报 `remote unpack failed: unable to create temporary object directory`（[见实录](manuals/docker-sandboxes-101/capture/out/08-clone-commit.txt)）。文档标明了边界：克隆模式阻止智能体修改宿主机仓库 {{docs-sbx Clone mode}}，但它依然可以读取，因此仓库下未被跟踪的 `.env` 文件在沙箱内仍可读。
 
-## Getting commits back
+## 取回提交 {#s-clone-and-run-sandbox-source-getting-commits-back}
 
-The git-daemon in the VM listens on 9418, and sbx publishes it on a loopback port. The CLI then writes a remote into the host repository's `.git/config`:
+微虚拟机内的 git-daemon 监听 9418 端口，由 sbx 将其发布到一个宿主机回环端口。随后 CLI 会在宿主机仓库的 `.git/config` 中写入一个远程仓库条目：
 
 ```listing
-title: the sandbox remote on the host, before and after a fetch
+title: 宿主机上的沙箱远程仓库：fetch 前后对照
 source: capture/out/08-clone-host.txt
 lang: text
-note: The core.* config lines, the ls-remote output, and the fetch warning are cut.
+note: core.* 配置行、ls-remote 输出与 fetch 警告已删节。
 ---
 $ git -C $CAPTURE/fixtures/repo-clone remote -v
 sandbox-m101-clone	git://127.0.0.1:<port>/repo-clone (fetch)
@@ -67,23 +67,23 @@ c7dfd56 second
 086df68 first
 ```
 
-Two fetch refspecs mean one fetch updates two places: `refs/remotes/sandbox-m101-clone/main` and `refs/sandboxes/m101-clone/main`. `sbx rm` removes the remote and the daemon and prints the recovery command `git branch <local-name> refs/sandboxes/m101-clone/<branch>`. In the capture, `refs/sandboxes/m101-clone/main` survived the removal ([the capture](manuals/docker-sandboxes-101/capture/out/08-clone-rm.txt)). `sbx stop` stops the daemon, and a restart assigns a new port and rewrites the remote URL {{docs-sbx Use Git with sandboxes}}. The `/root/.config/git/attributes` warning in the fetch output comes from the daemon's user inside the VM and changes nothing. `sbx kit add` keeps the clone on a named workspace volume {{help-sbx sbx kit add}}, which is the ext4 device above, and `sbx rm` cleans up the Git worktrees {{help-sbx sbx rm}}.
+两条 fetch refspec 意味着一次 fetch 会同时更新两个引用：`refs/remotes/sandbox-m101-clone/main` 与 `refs/sandboxes/m101-clone/main`。执行 `sbx rm` 会移除远程仓库条目和守护进程，并打印恢复命令 `git branch <local-name> refs/sandboxes/m101-clone/<branch>`；在实录中，`refs/sandboxes/m101-clone/main` 在沙箱被删除后依然留存（[见实录](manuals/docker-sandboxes-101/capture/out/08-clone-rm.txt)）。`sbx stop` 会停止该守护进程，重启后会分配新端口并重写 remote URL {{docs-sbx Use Git with sandboxes}}。fetch 输出中关于 `/root/.config/git/attributes` 的警告来自微虚拟机内守护进程的运行用户，不会产生实际影响。`sbx kit add` 会把克隆存放在具名工作区卷上 {{help-sbx sbx kit add}}（即前文的 ext4 设备），`sbx rm` 则负责清理这些 Git 工作树 {{help-sbx sbx rm}}。
 
-[Figure](#fig-3-2) follows one commit from the clone to the host refs.
+[图 3.2](#fig-3-2) 跟踪了一次提交从克隆回到宿主机引用的完整流向。
 
 ```figure
 id: fig-3-2
 kind: flow
-title: one commit from the clone to the host
-claim: The host repository enters the VM read-only at /run/sandbox/source, the agent commits to a private clone, and git-daemon serves that clone back as a host remote.
-caption: Read from the host repository across to the clone and back down to the host refs. Solid teal arrows are the fetch that writes two refs. The dashed rose arrow is the push that the read-only mount refuses. From capture/out/08-clone-inside.txt, 08-clone-commit.txt, and 08-clone-host.txt.
+title: 一次提交从私有克隆回到宿主机的过程
+claim: 宿主机仓库以只读方式挂载进微虚拟机的 /run/sandbox/source，智能体向私有克隆提交修改，再由 git-daemon 将该克隆作为宿主机远程仓库提供拉取。
+caption: 请从左侧宿主机仓库向右阅读至克隆副本，再向下阅读至宿主机引用。青色实线箭头表示同时写入两条引用的 fetch 操作，玫瑰色虚线箭头表示被只读挂载拒绝的 push 操作。来自 capture/out/08-clone-inside.txt、08-clone-commit.txt 与 08-clone-host.txt。
 ```
 
 ```takeaways
-- Use `--clone` for any agent you would not trust with `.git/hooks` and build scripts.
-- Decide the mode at `sbx create`, because `--clone` cannot be added to an existing sandbox.
-- Fetch `sandbox-<name>` before `sbx rm`, or recover branches from `refs/sandboxes/<name>/*`.
-- Keep `.env` out of a cloned repository, because the read-only mount still exposes it.
+- 对任何你不放心开放 `.git/hooks` 或构建脚本权限的智能体，使用 `--clone`。
+- 模式必须在 `sbx create` 时选定，因为无法给已存在的沙箱事后追加 `--clone`。
+- 执行 `sbx rm` 前先拉取 `sandbox-<name>`，或事后从 `refs/sandboxes/<name>/*` 恢复分支。
+- 不要把 `.env` 留在被克隆的仓库目录下，因为只读源挂载依然会让它暴露给沙箱。
 ```
 
-Sources: help-sbx sbx create, sbx create claude, sbx run, sbx rm, sbx kit add (research/sources/help-sbx.md); docs-sbx Isolation layers, Architecture, Use Git with sandboxes, Usage (research/sources/docs-sandboxes.md); rel-sbx v0.31.0 (research/sources/sbx-releases.md); research/conflicts-register.md rows C5, C6; blog B16 (2026-05-26) from research/plan.md; capture/out/04-workspace.txt, 08-clone-create.txt, 08-clone-inside.txt, 08-clone-commit.txt, 08-clone-host.txt, 08-clone-rm.txt, 09-create.txt
+Sources: 参考来源：help-sbx sbx create, sbx create claude, sbx run, sbx rm, sbx kit add (research/sources/help-sbx.md); docs-sbx Isolation layers, Architecture, Use Git with sandboxes, Usage (research/sources/docs-sandboxes.md); rel-sbx v0.31.0 (research/sources/sbx-releases.md); research/conflicts-register.md rows C5, C6; blog B16 (2026-05-26) from research/plan.md; capture/out/04-workspace.txt, 08-clone-create.txt, 08-clone-inside.txt, 08-clone-commit.txt, 08-clone-host.txt, 08-clone-rm.txt, 09-create.txt
