@@ -2,7 +2,7 @@
   "name": "NVIDIA NIM",
   "url": "https://build.nvidia.com",
   "category": "model-clouds",
-  "description": "Packaged inference microservices for models on NVIDIA hardware.",
+  "description": "针对 NVIDIA 硬件打包的模型推理微服务。",
   "open_source": false,
   "logo": "nvidia-nim.png"
 }

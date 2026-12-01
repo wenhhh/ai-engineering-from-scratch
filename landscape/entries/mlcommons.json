@@ -2,7 +2,7 @@
   "name": "MLCommons",
   "url": "https://mlcommons.org",
   "category": "evaluation",
-  "description": "Industry benchmarks for AI performance and safety.",
+  "description": "衡量 AI 性能与安全性的行业基准组织与测试集。",
   "open_source": false,
   "logo": "mlcommons.png"
 }

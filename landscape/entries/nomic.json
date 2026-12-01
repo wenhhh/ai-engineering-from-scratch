@@ -2,7 +2,7 @@
   "name": "Nomic",
   "url": "https://nomic.ai",
   "category": "embeddings",
-  "description": "Embedding models and tools for exploring datasets.",
+  "description": "嵌入模型与数据集探索工具平台。",
   "open_source": false,
   "logo": "nomic.png"
 }

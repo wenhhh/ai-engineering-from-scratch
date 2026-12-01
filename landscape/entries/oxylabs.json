@@ -2,7 +2,7 @@
   "name": "Oxylabs",
   "url": "https://oxylabs.io",
   "category": "search",
-  "description": "Proxies and web scraping APIs.",
+  "description": "代理网络与网页抓取 API 服务。",
   "open_source": false,
   "logo": "oxylabs.png"
 }

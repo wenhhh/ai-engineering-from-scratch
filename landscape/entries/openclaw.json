@@ -2,7 +2,7 @@
   "name": "OpenClaw",
   "url": "https://openclaw.ai/",
   "category": "open-assistants",
-  "description": "An open-source assistant for taking action on tasks.",
+  "description": "可执行任务操作的开源个人助手。",
   "open_source": true,
   "repo": "https://github.com/openclaw/openclaw",
   "x": "openclaw",

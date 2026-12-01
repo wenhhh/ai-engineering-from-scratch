@@ -2,7 +2,7 @@
   "name": "Netlify",
   "url": "https://netlify.com",
   "category": "hosting",
-  "description": "Platform for web projects and agent workflows.",
+  "description": "面向 Web 项目与智能体工作流的托管平台。",
   "open_source": false,
   "logo": "netlify.png"
 }

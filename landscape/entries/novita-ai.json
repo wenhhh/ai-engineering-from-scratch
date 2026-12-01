@@ -2,7 +2,7 @@
   "name": "Novita AI",
   "url": "https://novita.ai",
   "category": "inference-providers",
-  "description": "Model APIs and GPU instances for open models.",
+  "description": "面向开放模型的模型 API 与 GPU 实例平台。",
   "open_source": false,
   "logo": "novita-ai.png"
 }

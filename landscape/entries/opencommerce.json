@@ -2,7 +2,7 @@
   "name": "opencommerce",
   "url": "https://opencommerce.sh/",
   "category": "commerce",
-  "description": "A unified API for purchases across stores.",
+  "description": "支持跨商店购买的统一电商 API。",
   "open_source": false,
   "x": "agentcardhq",
   "logo": "opencommerce.png"

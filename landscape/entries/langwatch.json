@@ -2,7 +2,7 @@
   "name": "LangWatch",
   "url": "https://langwatch.ai",
   "category": "evaluation",
-  "description": "Testing and monitoring for agents.",
+  "description": "智能体的测试与监控平台。",
   "open_source": true,
   "repo": "https://github.com/langwatch/langwatch",
   "logo": "langwatch.png"

@@ -2,7 +2,7 @@
   "name": "Midjourney",
   "url": "https://midjourney.com",
   "category": "media",
-  "description": "Image and video generation.",
+  "description": "图像与视频生成平台。",
   "open_source": false,
   "logo": "midjourney.png"
 }

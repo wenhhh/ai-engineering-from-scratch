@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Terminal coding agent that works with many model providers.",
+  "description": "适配多种模型提供商的终端编程智能体。",
   "open_source": true,
   "repo": "https://github.com/sst/opencode",
   "logo": "opencode.png"

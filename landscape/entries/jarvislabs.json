@@ -2,7 +2,7 @@
   "name": "Jarvislabs",
   "url": "https://jarvislabs.ai",
   "category": "gpu-clouds",
-  "description": "GPU instances for training and experiments.",
+  "description": "用于模型训练与实验的 GPU 实例服务。",
   "open_source": false,
   "logo": "jarvislabs.png"
 }

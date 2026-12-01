@@ -2,7 +2,7 @@
   "name": "Kotaemon",
   "url": "https://github.com/Cinnamon/kotaemon",
   "category": "rag",
-  "description": "Interface for chat with documents.",
+  "description": "支持与文档对话的交互界面。",
   "open_source": true,
   "repo": "https://github.com/Cinnamon/kotaemon",
   "logo": "kotaemon.png"

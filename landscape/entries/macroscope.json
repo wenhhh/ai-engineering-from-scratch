@@ -2,7 +2,7 @@
   "name": "Macroscope",
   "url": "https://macroscope.com",
   "category": "review",
-  "description": "Code review and codebase understanding.",
+  "description": "代码审查与代码库理解工具。",
   "open_source": false,
   "logo": "macroscope.png"
 }

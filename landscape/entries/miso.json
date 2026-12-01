@@ -2,7 +2,7 @@
   "name": "Miso",
   "url": "https://miso.com/",
   "category": "travel-agents",
-  "description": "Personal AI travel agent over iMessage, for flights and hotels.",
+  "description": "通过 iMessage 交互的个人 AI 旅行智能体，负责机票与酒店预订。",
   "open_source": false,
   "x": "bookwithmiso",
   "logo": "miso.png"

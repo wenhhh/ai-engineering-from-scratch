@@ -2,7 +2,7 @@
   "name": "Operant AI",
   "url": "https://operant.ai",
   "category": "security",
-  "description": "Runtime defense for AI applications and agents.",
+  "description": "面向 AI 应用与智能体的运行时防御平台。",
   "open_source": false,
   "logo": "operant-ai.png"
 }

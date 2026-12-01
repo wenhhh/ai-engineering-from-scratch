@@ -2,7 +2,7 @@
   "name": "pgvector",
   "url": "https://github.com/pgvector/pgvector",
   "category": "databases",
-  "description": "Vector similarity search inside Postgres.",
+  "description": "Postgres 内置的向量相似度检索扩展。",
   "open_source": true,
   "repo": "https://github.com/pgvector/pgvector",
   "logo": "pgvector.png"

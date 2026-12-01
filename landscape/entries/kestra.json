@@ -2,7 +2,7 @@
   "name": "Kestra",
   "url": "https://kestra.io",
   "category": "orchestration",
-  "description": "Declarative orchestration platform.",
+  "description": "声明式编排平台。",
   "open_source": true,
   "repo": "https://github.com/kestra-io/kestra",
   "logo": "kestra.png"

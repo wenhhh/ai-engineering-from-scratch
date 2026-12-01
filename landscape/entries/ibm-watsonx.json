@@ -2,7 +2,7 @@
   "name": "IBM watsonx",
   "url": "https://ibm.com/watsonx",
   "category": "model-clouds",
-  "description": "Enterprise platform for models, data and governance.",
+  "description": "集模型、数据与治理于一体的企业级平台。",
   "open_source": false,
   "logo": "ibm-watsonx.png"
 }

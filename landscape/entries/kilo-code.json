@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Coding agent extension for editors.",
+  "description": "面向代码编辑器的编程智能体扩展插件。",
   "open_source": true,
   "repo": "https://github.com/Kilo-Org/kilocode",
   "logo": "kilo-code.png"

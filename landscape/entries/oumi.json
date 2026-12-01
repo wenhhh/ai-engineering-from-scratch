@@ -2,7 +2,7 @@
   "name": "Oumi",
   "url": "https://oumi.ai",
   "category": "finetuning",
-  "description": "Platform to train, evaluate and deploy foundation models.",
+  "description": "用于训练、评估与部署基础模型的平台。",
   "open_source": true,
   "repo": "https://github.com/oumi-ai/oumi",
   "logo": "oumi.png"

@@ -2,7 +2,7 @@
   "name": "Perplexity",
   "url": "https://perplexity.ai",
   "category": "chat-assistants",
-  "description": "Answer engine that cites web sources.",
+  "description": "附带网页来源引用的问答搜索引擎。",
   "open_source": false,
   "logo": "perplexity.png"
 }

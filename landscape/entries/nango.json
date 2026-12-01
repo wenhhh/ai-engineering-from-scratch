@@ -2,7 +2,7 @@
   "name": "Nango",
   "url": "https://www.nango.dev/",
   "category": "connectors",
-  "description": "API integrations for AI agents.",
+  "description": "面向 AI 智能体的 API 集成平台。",
   "open_source": true,
   "repo": "https://github.com/NangoHQ/nango",
   "x": "nangohq",

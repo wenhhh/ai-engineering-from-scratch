@@ -2,7 +2,7 @@
   "name": "MongoDB Atlas",
   "url": "https://mongodb.com",
   "category": "databases",
-  "description": "Document database with vector search.",
+  "description": "支持向量检索的文档数据库。",
   "open_source": false,
   "logo": "mongodb-atlas.png"
 }

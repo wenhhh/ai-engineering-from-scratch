@@ -2,7 +2,7 @@
   "name": "Lasso Security",
   "url": "https://lasso.security",
   "category": "security",
-  "description": "Security for model applications and agents.",
+  "description": "面向模型应用与智能体的安全防护平台。",
   "open_source": false,
   "logo": "lasso-security.png"
 }

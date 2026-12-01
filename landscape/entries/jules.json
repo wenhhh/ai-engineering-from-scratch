@@ -2,7 +2,7 @@
   "name": "Jules",
   "url": "https://jules.google",
   "category": "coding",
-  "description": "Asynchronous coding agent from Google.",
+  "description": "Google 推出的异步编程智能体。",
   "open_source": false,
   "logo": "jules.png"
 }

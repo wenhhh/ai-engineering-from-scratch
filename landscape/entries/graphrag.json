@@ -2,7 +2,7 @@
   "name": "GraphRAG",
   "url": "https://microsoft.github.io/graphrag",
   "category": "rag",
-  "description": "Graph-based retrieval over private text.",
+  "description": "面向私有文本的图结构检索方案。",
   "open_source": true,
   "repo": "https://github.com/microsoft/graphrag",
   "logo": "graphrag.png"

@@ -2,7 +2,7 @@
   "name": "Magnitude",
   "url": "https://magnitude.run",
   "category": "browser-infra",
-  "description": "Vision-first browser agent.",
+  "description": "以视觉理解为核心的浏览器智能体。",
   "open_source": true,
   "repo": "https://github.com/magnitudedev/browser-agent",
   "logo": "magnitude.png"

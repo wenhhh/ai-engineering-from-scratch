@@ -2,7 +2,7 @@
   "name": "OpenAI Agents SDK",
   "url": "https://openai.github.io/openai-agents-python",
   "category": "agents",
-  "description": "SDK for agents with handoffs, guardrails and tracing.",
+  "description": "支持任务交接、安全护栏与链路追踪的智能体 SDK。",
   "open_source": true,
   "repo": "https://github.com/openai/openai-agents-python",
   "logo": "openai-agents-sdk.png"

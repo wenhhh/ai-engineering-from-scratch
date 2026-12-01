@@ -2,7 +2,7 @@
   "name": "Membrane",
   "url": "https://getmembrane.com",
   "category": "connectors",
-  "description": "Integration layer for products and agents.",
+  "description": "面向软件产品与智能体的集成层。",
   "open_source": false,
   "logo": "membrane.png"
 }

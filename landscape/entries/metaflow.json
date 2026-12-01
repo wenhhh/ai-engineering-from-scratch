@@ -2,7 +2,7 @@
   "name": "Metaflow",
   "url": "https://metaflow.org",
   "category": "tracking",
-  "description": "Framework for building and managing ML projects.",
+  "description": "用于构建与管理机器学习项目的框架。",
   "open_source": true,
   "repo": "https://github.com/Netflix/metaflow",
   "logo": "metaflow.png"

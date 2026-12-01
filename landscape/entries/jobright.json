@@ -2,7 +2,7 @@
   "name": "Jobright",
   "url": "https://jobright.ai/",
   "category": "work-assistants",
-  "description": "AI job-search agent that matches roles, tailors resumes and autofills applications.",
+  "description": "可匹配职位、定制简历并自动填写申请表的 AI 求职智能体。",
   "open_source": false,
   "x": "jobrightai",
   "logo": "jobright.png"

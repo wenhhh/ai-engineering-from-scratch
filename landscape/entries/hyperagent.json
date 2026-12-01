@@ -2,7 +2,7 @@
   "name": "Hyperagent",
   "url": "https://www.hyperagent.com/",
   "category": "work-assistants",
-  "description": "Agents for executing work tasks.",
+  "description": "用于执行工作任务的智能体平台。",
   "open_source": false,
   "x": "hyperagentapp",
   "logo": "hyperagent.png"

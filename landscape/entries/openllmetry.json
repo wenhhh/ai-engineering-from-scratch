@@ -2,7 +2,7 @@
   "name": "OpenLLMetry",
   "url": "https://traceloop.com",
   "category": "evaluation",
-  "description": "OpenTelemetry instrumentation for model applications.",
+  "description": "面向模型应用的 OpenTelemetry 可观测性插桩库。",
   "open_source": true,
   "repo": "https://github.com/traceloop/openllmetry",
   "logo": "openllmetry.png"

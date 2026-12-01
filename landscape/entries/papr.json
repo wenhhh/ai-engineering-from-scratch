@@ -2,7 +2,7 @@
   "name": "Papr",
   "url": "https://papr.ai",
   "category": "memory",
-  "description": "Predictive memory layer for agents.",
+  "description": "面向智能体的预测式记忆层。",
   "open_source": false,
   "logo": "papr.png"
 }

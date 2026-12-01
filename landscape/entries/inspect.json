@@ -2,7 +2,7 @@
   "name": "Inspect",
   "url": "https://inspect.aisi.org.uk",
   "category": "evaluation",
-  "description": "Framework for large language model evaluations.",
+  "description": "大语言模型评估框架。",
   "open_source": true,
   "repo": "https://github.com/UKGovernmentBEIS/inspect_ai",
   "logo": "inspect.png"

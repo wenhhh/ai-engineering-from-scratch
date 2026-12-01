@@ -2,7 +2,7 @@
   "name": "Jupyter",
   "url": "https://jupyter.org",
   "category": "notebooks",
-  "description": "Interactive notebooks for code and data.",
+  "description": "面向代码与数据的交互式笔记本环境。",
   "open_source": true,
   "repo": "https://github.com/jupyter/notebook",
   "logo": "jupyter.png"

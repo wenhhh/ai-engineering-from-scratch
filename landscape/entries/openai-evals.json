@@ -2,7 +2,7 @@
   "name": "OpenAI Evals",
   "url": "https://github.com/openai/evals",
   "category": "evaluation",
-  "description": "Framework and registry of model evaluations.",
+  "description": "模型评估框架与基准注册表。",
   "open_source": true,
   "repo": "https://github.com/openai/evals",
   "logo": "openai-evals.png"

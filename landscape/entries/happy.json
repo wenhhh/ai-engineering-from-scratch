@@ -2,7 +2,7 @@
   "name": "Happy",
   "url": "https://happy.engineering",
   "category": "orchestrators",
-  "description": "Mobile and web client for controlling coding agents.",
+  "description": "用于控制编程智能体的移动端与 Web 客户端。",
   "open_source": true,
   "repo": "https://github.com/slopus/happy",
   "logo": "happy.png"

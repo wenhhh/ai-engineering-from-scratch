@@ -2,7 +2,7 @@
   "name": "Mintlify",
   "url": "https://mintlify.com",
   "category": "connectors",
-  "description": "Documentation platform built for AI readers.",
+  "description": "面向 AI 读取场景构建的文档平台。",
   "open_source": false,
   "logo": "mintlify.png"
 }

@@ -2,7 +2,7 @@
   "name": "Morph",
   "url": "https://morph.so",
   "category": "sandboxes",
-  "description": "Instant cloud computers with snapshots.",
+  "description": "支持快照功能的即时云端计算机。",
   "open_source": false,
   "logo": "morph.png"
 }

@@ -2,7 +2,7 @@
   "name": "Orgo",
   "url": "https://www.orgo.ai/",
   "category": "computers",
-  "description": "Cloud computers for AI agents.",
+  "description": "专为 AI 智能体提供的云端计算机。",
   "open_source": false,
   "x": "orgo",
   "logo": "orgo.png"

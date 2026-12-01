@@ -2,7 +2,7 @@
   "name": "LibreChat",
   "url": "https://librechat.ai",
   "category": "builders",
-  "description": "Self-hosted chat app for many model providers.",
+  "description": "支持多种模型提供商的自托管对话应用。",
   "open_source": true,
   "repo": "https://github.com/danny-avila/LibreChat",
   "logo": "librechat.png"

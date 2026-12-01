@@ -2,7 +2,7 @@
   "name": "Meta Llama",
   "url": "https://llama.com",
   "category": "models",
-  "description": "Open-weight Llama model family from Meta.",
+  "description": "Meta 推出的开放权重 Llama 模型家族。",
   "open_source": true,
   "repo": "https://github.com/meta-llama/llama-models",
   "logo": "meta-llama.png"

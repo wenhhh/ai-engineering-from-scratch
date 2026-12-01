@@ -2,7 +2,7 @@
   "name": "OpenAPI",
   "url": "https://openapis.org",
   "category": "protocols",
-  "description": "Standard description format for HTTP APIs.",
+  "description": "HTTP API 的标准描述格式。",
   "open_source": true,
   "repo": "https://github.com/OAI/OpenAPI-Specification",
   "logo": "openapi.png"

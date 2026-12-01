@@ -2,7 +2,7 @@
   "name": "Gumloop",
   "url": "https://gumloop.com",
   "category": "agent-platforms",
-  "description": "Visual builder for AI workflows.",
+  "description": "AI 工作流可视化构建平台。",
   "open_source": false,
   "logo": "gumloop.png"
 }

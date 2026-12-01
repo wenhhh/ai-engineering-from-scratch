@@ -2,7 +2,7 @@
   "name": "Hamming",
   "url": "https://hamming.ai",
   "category": "voice-platforms",
-  "description": "Testing and monitoring for voice agents.",
+  "description": "语音智能体的测试与监控平台。",
   "open_source": false,
   "logo": "hamming.png"
 }

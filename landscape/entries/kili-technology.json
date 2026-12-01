@@ -2,7 +2,7 @@
   "name": "Kili Technology",
   "url": "https://kili-technology.com",
   "category": "data",
-  "description": "Data labeling platform for model training.",
+  "description": "用于模型训练的数据标注平台。",
   "open_source": false,
   "logo": "kili-technology.png"
 }

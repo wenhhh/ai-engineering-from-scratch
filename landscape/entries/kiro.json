@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Spec-driven agentic IDE from AWS.",
+  "description": "AWS 推出的规范驱动型智能体 IDE。",
   "open_source": false,
   "logo": "kiro.png"
 }

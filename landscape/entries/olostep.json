@@ -2,7 +2,7 @@
   "name": "Olostep",
   "url": "https://olostep.com",
   "category": "search",
-  "description": "Web search, scrape and crawl API.",
+  "description": "集网页搜索、抓取与爬取于一体的 API 服务。",
   "open_source": false,
   "logo": "olostep.png"
 }

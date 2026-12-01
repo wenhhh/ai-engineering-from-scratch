@@ -2,7 +2,7 @@
   "name": "Instructor",
   "url": "https://python.useinstructor.com",
   "category": "agents",
-  "description": "Structured outputs from language models.",
+  "description": "从语言模型获取结构化输出的工具库。",
   "open_source": true,
   "repo": "https://github.com/567-labs/instructor",
   "logo": "instructor.png"

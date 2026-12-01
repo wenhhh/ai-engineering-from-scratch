@@ -2,7 +2,7 @@
   "name": "heyclicky",
   "url": "https://www.heyclicky.com/",
   "category": "work-assistants",
-  "description": "An AI buddy for Mac and Windows that sees your screen and runs agents.",
+  "description": "支持 Mac 和 Windows、可识别屏幕并运行智能体的 AI 助手。",
   "open_source": false,
   "x": "heyclicky",
   "logo": "heyclicky.png"

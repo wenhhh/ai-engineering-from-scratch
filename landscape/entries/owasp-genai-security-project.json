@@ -2,7 +2,7 @@
   "name": "OWASP GenAI Security Project",
   "url": "https://genai.owasp.org",
   "category": "security",
-  "description": "Security guidance and top ten risks for AI applications.",
+  "description": "面向 AI 应用的安全指南与十大风险清单项目。",
   "open_source": false,
   "logo": "owasp-genai-security-project.png"
 }

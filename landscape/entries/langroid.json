@@ -2,7 +2,7 @@
   "name": "Langroid",
   "url": "https://langroid.github.io/langroid",
   "category": "agents",
-  "description": "Multi-agent framework for Python.",
+  "description": "基于 Python 的多智能体开发框架。",
   "open_source": true,
   "repo": "https://github.com/langroid/langroid",
   "logo": "langroid.png"

@@ -2,7 +2,7 @@
   "name": "Hindsight",
   "url": "https://hindsight.vectorize.io/",
   "category": "memory",
-  "description": "Long-term memory for AI agents that learns across sessions.",
+  "description": "可跨会话持续学习的 AI 智能体长期记忆系统。",
   "open_source": false,
   "x": "vectorizeio",
   "logo": "hindsight.png"

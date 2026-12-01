@@ -2,7 +2,7 @@
   "name": "Gretel",
   "url": "https://gretel.ai",
   "category": "data",
-  "description": "Synthetic data generation with privacy controls.",
+  "description": "支持隐私控制的合成数据生成平台。",
   "open_source": false,
   "logo": "gretel.png"
 }

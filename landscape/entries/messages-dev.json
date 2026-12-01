@@ -2,7 +2,7 @@
   "name": "messages.dev",
   "url": "https://messages.dev/",
   "category": "messaging",
-  "description": "iMessage API for AI agents.",
+  "description": "面向 AI 智能体的 iMessage API。",
   "open_source": false,
   "logo": "messages-dev.png"
 }

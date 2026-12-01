@@ -2,7 +2,7 @@
   "name": "Graphiti",
   "url": "https://github.com/getzep/graphiti",
   "category": "memory",
-  "description": "Temporal knowledge graphs for agent memory.",
+  "description": "用于智能体记忆的时序知识图谱。",
   "open_source": true,
   "repo": "https://github.com/getzep/graphiti",
   "logo": "graphiti.png"

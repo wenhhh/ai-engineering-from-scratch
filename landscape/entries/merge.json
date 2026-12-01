@@ -2,7 +2,7 @@
   "name": "Merge",
   "url": "https://merge.dev",
   "category": "connectors",
-  "description": "Unified APIs and agent tool access for business software.",
+  "description": "为商业软件提供统一 API 与智能体工具接入的平台。",
   "open_source": false,
   "logo": "merge.png"
 }

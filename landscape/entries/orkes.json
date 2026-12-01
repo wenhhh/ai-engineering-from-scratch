@@ -2,7 +2,7 @@
   "name": "Orkes",
   "url": "https://orkes.io",
   "category": "orchestration",
-  "description": "Managed Conductor for workflow and agent orchestration.",
+  "description": "用于工作流与智能体编排的托管 Conductor 平台。",
   "open_source": false,
   "logo": "orkes.png"
 }

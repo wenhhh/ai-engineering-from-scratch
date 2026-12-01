@@ -2,7 +2,7 @@
   "name": "Mailgun",
   "url": "https://mailgun.com",
   "category": "messaging",
-  "description": "Email sending and validation APIs.",
+  "description": "邮件发送与地址验证 API 平台。",
   "open_source": false,
   "logo": "mailgun.png"
 }

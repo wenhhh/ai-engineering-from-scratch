@@ -2,7 +2,7 @@
   "name": "Helicone",
   "url": "https://helicone.ai",
   "category": "evaluation",
-  "description": "Logging and monitoring for model requests.",
+  "description": "模型请求的日志记录与监控平台。",
   "open_source": true,
   "repo": "https://github.com/Helicone/helicone",
   "logo": "helicone.png"

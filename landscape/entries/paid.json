@@ -2,7 +2,7 @@
   "name": "Paid",
   "url": "https://paid.ai",
   "category": "payments",
-  "description": "Billing and margin tracking for AI agents.",
+  "description": "面向 AI 智能体的计费与利润率追踪平台。",
   "open_source": false,
   "logo": "paid.png"
 }

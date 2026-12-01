@@ -2,7 +2,7 @@
   "name": "Hugging Face Hub",
   "url": "https://huggingface.co/docs/hub",
   "category": "tracking",
-  "description": "Repository for models, datasets and demo apps.",
+  "description": "模型、数据集与演示应用的托管仓库。",
   "open_source": false,
   "logo": "hugging-face-hub.png"
 }

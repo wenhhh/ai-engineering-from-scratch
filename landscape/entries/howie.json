@@ -2,7 +2,7 @@
   "name": "Howie",
   "url": "https://howie.com/",
   "category": "email-calendar-agents",
-  "description": "A calendar assistant that schedules meetings through email and text.",
+  "description": "通过邮件和短信协调安排会议的日程助手。",
   "open_source": false,
   "x": "howie_ai",
   "logo": "howie.png"

@@ -2,7 +2,7 @@
   "name": "Luma AI",
   "url": "https://lumalabs.ai",
   "category": "media",
-  "description": "Video and 3D generation models.",
+  "description": "视频与 3D 内容生成模型。",
   "open_source": false,
   "logo": "luma-ai.png"
 }

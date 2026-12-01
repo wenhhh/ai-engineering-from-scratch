@@ -2,7 +2,7 @@
   "name": "Kiln",
   "url": "https://kiln.tech",
   "category": "finetuning",
-  "description": "Desktop tool for datasets, evals and fine-tuning.",
+  "description": "集数据集管理、评估与微调于一体的桌面工具。",
   "open_source": true,
   "repo": "https://github.com/Kiln-AI/Kiln",
   "logo": "kiln.png"

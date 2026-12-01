@@ -2,7 +2,7 @@
   "name": "microsandbox",
   "url": "https://microsandbox.dev",
   "category": "sandboxes",
-  "description": "Self-hosted microVM sandboxes.",
+  "description": "自托管的微虚拟机（microVM）沙箱。",
   "open_source": true,
   "repo": "https://github.com/microsandbox/microsandbox",
   "logo": "microsandbox.png"

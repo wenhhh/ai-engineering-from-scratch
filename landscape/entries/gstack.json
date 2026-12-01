@@ -2,7 +2,7 @@
   "name": "gstack",
   "url": "https://github.com/garrytan/gstack",
   "category": "agent-workflows",
-  "description": "Skill pack that gives coding agents planning, review and QA workflows.",
+  "description": "为编程智能体提供规划、审查与 QA 工作流的技能包。",
   "open_source": true,
   "repo": "https://github.com/garrytan/gstack",
   "logo": "gstack.png"

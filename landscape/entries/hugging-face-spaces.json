@@ -2,7 +2,7 @@
   "name": "Hugging Face Spaces",
   "url": "https://huggingface.co/spaces",
   "category": "hosting",
-  "description": "Hosting for machine learning demo apps.",
+  "description": "机器学习演示应用的托管平台。",
   "open_source": false,
   "logo": "hugging-face-spaces.png"
 }

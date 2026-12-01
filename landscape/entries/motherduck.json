@@ -2,7 +2,7 @@
   "name": "MotherDuck",
   "url": "https://motherduck.com",
   "category": "databases",
-  "description": "Cloud data warehouse built on DuckDB.",
+  "description": "基于 DuckDB 构建的云端数据仓库。",
   "open_source": false,
   "logo": "motherduck.png"
 }

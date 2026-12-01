@@ -2,7 +2,7 @@
   "name": "Mastercard Agent Pay",
   "url": "https://mastercard.com/us/en/business/artificial-intelligence/mastercard-agent-pay.html",
   "category": "payments",
-  "description": "Tokenized card payments for agent purchases.",
+  "description": "面向智能体消费的令牌化银行卡支付方案。",
   "open_source": false,
   "logo": "mastercard-agent-pay.png"
 }

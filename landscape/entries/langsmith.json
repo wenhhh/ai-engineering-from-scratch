@@ -2,7 +2,7 @@
   "name": "LangSmith",
   "url": "https://smith.langchain.com",
   "category": "evaluation",
-  "description": "Tracing, evaluation and deployment for agents.",
+  "description": "智能体的链路追踪、评估与部署平台。",
   "open_source": false,
   "logo": "langsmith.png"
 }
