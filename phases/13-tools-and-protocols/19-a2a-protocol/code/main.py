@@ -1,16 +1,16 @@
-"""Phase 13 Lesson 19 - A2A agent-to-agent protocol.
+"""阶段 13，第 19 课：A2A 智能体间通信协议。
 
-Research agent calls writer agent via A2A 1.0:
-  1. Research agent fetches writer's Agent Card
-  2. Sends SendMessage with text + file parts
-  3. Writer task moves TASK_STATE_WORKING -> TASK_STATE_INPUT_REQUIRED
+研究智能体通过 A2A 1.0 调用写作智能体：
+  1. 研究智能体获取写作智能体的 Agent Card（智能体名片）
+  2. 发送包含文本（text）与文件（raw）部分的 SendMessage 请求
+  3. 写作智能体任务状态依次转移：TASK_STATE_WORKING -> TASK_STATE_INPUT_REQUIRED
      -> TASK_STATE_WORKING -> TASK_STATE_COMPLETED
-  4. Research agent receives an Artifact
+  4. 研究智能体收到 Artifact（产物）
 
-Stdlib only; in-process transport stands in for JSON-RPC over HTTP.
-Wire names follow A2A 1.0.1: docs/specification.md and specification/a2a.proto.
+仅依赖标准库；用进程内传递代替经 HTTP 发送的 JSON-RPC 请求。
+线上协议字段名遵循 A2A 1.0.1（docs/specification.md 与 specification/a2a.proto），保持原样。
 
-Run: python code/main.py
+运行：python code/main.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ A2A_VERSION = "1.0"
 
 WRITER_AGENT_CARD = {
     "name": "writer-agent",
-    "description": "Drafts technical summaries and reports from source material.",
+    "description": "根据源材料撰写技术摘要和报告。",
     "version": "1.0.0",
     "supportedInterfaces": [
         {
@@ -39,8 +39,8 @@ WRITER_AGENT_CARD = {
     "skills": [
         {
             "id": "draft_report",
-            "name": "Draft report",
-            "description": "Given source material and a target length, produce a report.",
+            "name": "撰写报告",
+            "description": "根据提供的源材料和目标长度生成报告。",
             "tags": ["writing", "summarization"],
             "inputModes": ["text/plain", "application/pdf", "application/json"],
             "outputModes": ["text/markdown"],
@@ -69,7 +69,7 @@ TASK_STORE: dict[str, dict] = {}
 
 
 def transition(task: dict, state: str, message: dict | None = None) -> None:
-    print(f"    WRITER  : {task['status']['state']} -> {state}")
+    print(f"    写作智能体：{task['status']['state']} -> {state}")
     task["status"] = {"state": state}
     if message:
         task["status"]["message"] = message
@@ -90,13 +90,13 @@ def writer_send_message(params: dict) -> dict:
             "history": [],
         }
         TASK_STORE[task["id"]] = task
-        print(f"    WRITER  : created task {task['id']}")
+        print(f"    写作智能体：已创建任务 {task['id']}")
     task["history"].append(message)
     transition(task, "TASK_STATE_WORKING")
     data_payloads = [p["data"] for p in message["parts"] if part_content(p) == "data"]
     if not data_payloads or "targetLength" not in data_payloads[0]:
         transition(task, "TASK_STATE_INPUT_REQUIRED", new_message("ROLE_AGENT", [
-            {"text": "Please specify targetLength as a data part."}
+            {"text": "请在数据部分中提供 targetLength（目标长度）。"}
         ], task["id"]))
     else:
         finish(task, data_payloads[0]["targetLength"])
@@ -104,8 +104,8 @@ def writer_send_message(params: dict) -> dict:
 
 
 def finish(task: dict, length: str) -> None:
-    text = f"[writer agent] {length} summary of provided source: "\
-           f"topic identified, key points extracted, conclusion drafted."
+    text = f"[写作智能体] {length}的源材料摘要："\
+           f"已识别主题、提取要点并撰写结论。"
     task["artifacts"].append({
         "artifactId": str(uuid.uuid4()),
         "name": "summary",
@@ -131,50 +131,50 @@ def writer_endpoint(headers: dict, request: dict) -> dict:
 def send_message(request_id: int, message: dict) -> dict:
     request = {"jsonrpc": "2.0", "id": request_id, "method": "SendMessage",
                "params": {"message": message}}
-    print(f"  research : {request['method']} (A2A-Version: {A2A_VERSION})")
+    print(f"  研究智能体：{request['method']} (A2A-Version: {A2A_VERSION})")
     response = writer_endpoint({"A2A-Version": A2A_VERSION}, request)
     return response["result"]["task"]
 
 
 def research_agent_flow() -> None:
     print("=" * 72)
-    print("PHASE 13 LESSON 18 - A2A CALL FROM RESEARCH TO WRITER")
+    print("阶段 13，第 19 课——研究智能体通过 A2A 调用写作智能体")
     print("=" * 72)
 
-    print("\n--- research agent fetches writer Agent Card ---")
+    print("\n--- 研究智能体获取写作智能体名片 ---")
     print(json.dumps({k: WRITER_AGENT_CARD[k] for k in ("name", "supportedInterfaces", "skills")},
-                     indent=2))
+                     indent=2, ensure_ascii=False))
 
     skill = WRITER_AGENT_CARD["skills"][0]
     skill_id = skill["id"]
-    print(f"\n  research agent will invoke skill: {skill_id}")
+    print(f"\n  研究智能体将调用技能：{skill_id}")
 
     msg = new_message("ROLE_USER", [
-        {"text": "Summarize the attached paper."},
+        {"text": "请总结所附论文。"},
         {"raw": base64.b64encode(b"fake-pdf").decode(), "filename": "paper.pdf",
          "mediaType": "application/pdf"},
     ])
     task = send_message(1, msg)
-    print(f"  research : task state = {task['status']['state']}")
+    print(f"  研究智能体：任务状态 = {task['status']['state']}")
 
     if task["status"]["state"] == "TASK_STATE_INPUT_REQUIRED":
-        print("\n--- research agent supplies the missing data ---")
+        print("\n--- 研究智能体补齐缺失数据 ---")
         followup = new_message("ROLE_USER", [
-            {"data": {"targetLength": "3 paragraphs"}, "mediaType": "application/json"},
+            {"data": {"targetLength": "3 段"}, "mediaType": "application/json"},
         ], task["id"])
         task = send_message(2, followup)
-        print(f"  research : task state = {task['status']['state']}")
+        print(f"  研究智能体：任务状态 = {task['status']['state']}")
 
-    print("\n--- research agent reads artifact ---")
+    print("\n--- 研究智能体读取产物 ---")
     if task["artifacts"]:
         artifact = task["artifacts"][0]
-        print(f"  name      : {artifact['name']}")
-        print(f"  mediaType : {artifact['parts'][0]['mediaType']}")
-        print(f"  content   : {artifact['parts'][0]['text']}")
+        print(f"  名称      ：{artifact['name']}")
+        print(f"  媒体类型  ：{artifact['parts'][0]['mediaType']}")
+        print(f"  内容      ：{artifact['parts'][0]['text']}")
 
-    print("\n--- lifecycle observation ---")
-    print(f"  final state : {task['status']['state']}")
-    print(f"  history     : {len(task['history'])}")
+    print("\n--- 观察任务生命周期 ---")
+    print(f"  最终状态  ：{task['status']['state']}")
+    print(f"  历史消息数：{len(task['history'])}")
 
 
 if __name__ == "__main__":

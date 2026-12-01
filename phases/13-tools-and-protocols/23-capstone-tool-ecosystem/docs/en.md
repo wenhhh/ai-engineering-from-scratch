@@ -3,7 +3,7 @@
 > 生产智能体系统是一组边界，不是功能堆砌。本综合项目将可读的进程内模拟，与真实部署仍需的协议客户端、授权服务器、沙箱和遥测导出器分开。
 
 **Type:** Build
-**Languages:** Python (stdlib, in-process simulation)
+**Languages:** Python (stdlib, in-process simulation), TypeScript
 **Prerequisites:** Phase 13 · 01 至 22，使用 MCP 修订 `2026-07-28`
 **Time:** ~120 分钟
 
@@ -203,9 +203,10 @@ t3-capstone-chain
 ```bash
 cd phases/13-tools-and-protocols/23-capstone-tool-ecosystem
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-检查五件事：
+检查六件事：
 
 1. `server/discover` 声明修订 `2026-07-28` 和 Tasks 扩展。
 2. Alice 可读取并生成报告，Bob 的写作用域调用被拒绝。

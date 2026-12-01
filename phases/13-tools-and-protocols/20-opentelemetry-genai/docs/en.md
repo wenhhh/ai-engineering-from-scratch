@@ -3,7 +3,7 @@
 > 一个智能体调用五个工具、三个 MCP 服务器和两个子智能体。你需要贯穿所有调用的一条追踪。OpenTelemetry GenAI 语义约定在 v1.37 及以上提供稳定属性，是 2026 年的标准，Datadog、Langfuse、Arize Phoenix、OpenLLMetry 和 AgentOps 原生支持。本课列出必需属性，介绍跨度层级（智能体 → LLM → 工具），并交付可接入任意 OTel 导出器的标准库跨度发射器。
 
 **Type:** Build
-**Languages:** Python (stdlib, OTel span emitter)
+**Languages:** Python (stdlib, OTel span emitter), TypeScript
 **Prerequisites:** Phase 13 · 07（MCP 服务器），Phase 13 · 08（MCP 客户端）
 **Time:** ~75 分钟
 
@@ -150,7 +150,7 @@ t3-span-waterfall
 | 跨度（Span） | “计时操作” | 带开始、结束和属性的工作单元 |
 | 追踪（Trace） | “跨跨度血缘” | 共享追踪 id 的跨度树 |
 | SpanKind | “CLIENT / SERVER / INTERNAL” | 关于跨度方向的提示 |
-| OTLP | “OpenTelemetry Line Protocol” | 导出器使用的线上格式 |
+| OTLP | “OpenTelemetry Protocol” | 导出器使用的线上格式 |
 | 主动启用内容（Opt-in content） | “提示词与补全捕获” | 默认关闭，通过环境变量启用 |
 | traceparent | “W3C 请求头” | 跨服务传播追踪上下文 |
 | 导出器（Exporter） | “面向特定后端的发送器” | 将跨度发送到 Jaeger、Datadog 等的组件 |

@@ -3,7 +3,7 @@
 > MCP 2026-07-28 对新设计弃用采样（Sampling），并移除服务器到客户端的请求通道。现有工作流若仍需要客户端模型，服务器返回 `input_required` 结果，由客户端携带模型输出重试原请求。推理循环在协议层变得显式、有界且无状态。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 · 07（MCP 服务器），阶段 13 · 10（资源与提示词）
 **Time:** ~75 分钟
 
@@ -210,6 +210,7 @@ t3-sampling-flip
 ```bash
 cd phases/13-tools-and-protocols/11-mcp-sampling/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

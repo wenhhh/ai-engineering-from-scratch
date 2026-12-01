@@ -3,7 +3,7 @@
 > 提供方锁定代价高昂。不同工具调用工作负载适合不同模型。路由网关提供统一 API、重试、故障转移、成本追踪和防护措施。2026 年由三类方案主导：LiteLLM（开源自托管）、OpenRouter（托管 SaaS）、Portkey（生产级，2026 年 3 月开源）。本课列出决策标准，并演示标准库路由网关。
 
 **Type:** Learn
-**Languages:** Python (stdlib, routing + failover + cost tracker)
+**Languages:** Python (stdlib, routing + failover + cost tracker), TypeScript
 **Prerequisites:** Phase 13 · 02（函数调用），Phase 13 · 17（网关）
 **Time:** ~45 分钟
 

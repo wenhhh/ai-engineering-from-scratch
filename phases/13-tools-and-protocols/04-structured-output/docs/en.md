@@ -3,7 +3,7 @@
 > “好好请求模型返回 JSON”即使在前沿模型上也有 5% 到 15% 的失败率。结构化输出（Structured output）通过受约束解码（Constrained decoding）弥合这一差距：直接阻止模型输出违反模式的词元。OpenAI 的严格模式、Anthropic 的模式类型化工具使用、Gemini 的 `responseSchema`、Pydantic AI 的 `output_type` 和 Zod 的 `.parse`，是同一思想的五种表面形式。本课构建模式校验器和严格模式契约，供学习者用于所有生产提取流水线。
 
 **Type:** Build
-**Languages:** Python (stdlib, JSON Schema 2020-12 subset)
+**Languages:** Python, TypeScript (stdlib, JSON Schema 2020-12 subset)
 **Prerequisites:** 阶段 13 · 02（深入函数调用）
 **Time:** ~75 分钟
 

@@ -3,7 +3,7 @@
 > 技能不是换了个更好文件名的长提示词。它是可发现的指令、资源和可执行辅助程序包，通过运行时契约进入智能体上下文。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 13 · 01（工具接口），Phase 13 · 05（工具模式设计）
 **Time:** ~90 分钟
 
@@ -333,6 +333,7 @@ skill-tool-orthogonality
 cd "$(git rev-parse --show-toplevel)"
 cd phases/13-tools-and-protocols/22-skills-and-agent-sdks
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 

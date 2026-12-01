@@ -3,7 +3,7 @@
 > 三家前沿提供商在 2024 年收敛到相同的工具调用循环，随后却在其他方面分道扬镳。OpenAI 使用 `tools` 和 `tool_calls`，Anthropic 使用 `tool_use` 和 `tool_result` 块，Gemini 使用 `functionDeclarations` 和唯一 id 关联。本课并列比较三者，让在一家提供商上交付的代码不会在移植时失效。
 
 **Type:** Build
-**Languages:** Python (stdlib, schema translators)
+**Languages:** Python, TypeScript (stdlib, schema translators)
 **Prerequisites:** 阶段 13 · 01（工具接口）
 **Time:** ~75 分钟
 
@@ -52,12 +52,12 @@
 | 结果块 | `tool` 角色，`tool_call_id` | 包含 `tool_result`、`tool_use_id` 的 `user` | 具有匹配 `id` 的 `functionResponse` |
 | 强制工具 | `tool_choice: {type: "function", function: {name}}` | `tool_choice: {type: "tool", name}` | `tool_config: {function_calling_config: {mode: "ANY"}}` |
 | 禁止工具 | `tool_choice: "none"` | `tool_choice: {type: "none"}` | `mode: "NONE"` |
-| 严格模式约束 | `strict: true` | 模式即约束（始终强制） | 请求级 `responseSchema` |
+| 严格模式约束 | `strict: true` | 每个工具可选 `strict: true`（opt-in） | 请求级 `responseSchema` |
 
 ### 你确实会遇到的限制（Limits you will actually hit）
 
 - **OpenAI。** 每次请求 128 个工具，模式深度 5，参数字符串 <= 8192 字节。严格模式要求没有 `$ref`，没有存在重叠的 `oneOf`/`anyOf`/`allOf`，且每个属性都列入 `required`。
-- **Anthropic。** 每次请求 64 个工具。模式深度实际上无上限，但实用上限是 10。没有严格模式标志；模式是一份契约，模型通常会遵循。
+- **Anthropic。** 每次请求 64 个工具。模式深度实际上无上限，但实用上限是 10。严格工具使用需要在工具定义上设置 `strict: true` 主动开启；不设置时，模式是模型倾向遵循的契约，而非硬性保证。
 - **Gemini。** 每次请求 64 个函数。模式类型是 OpenAPI 3.0 子集，与 JSON Schema 2020-12 略有不同。从 Gemini 3 起，并行调用具有唯一 id。
 
 ### 工具选择行为（`tool_choice` behavior）
@@ -94,7 +94,7 @@ OpenAI 的 `parallel_tool_calls: true`（默认）在一条 assistant 消息中�
 
 - **OpenAI（非严格模式）。** 模型返回 `arguments: "{bad json}"`，JSON 解析失败，你注入错误消息并再次调用。
 - **OpenAI（严格模式）。** 校验发生在解码过程中，不可能出现无效 JSON，但可能出现 `refusal`。
-- **Anthropic。** `input` 可能包含意外字段；模式是指导性的。应在服务端校验。
+- **Anthropic（非严格模式）。** `input` 可能包含意外字段；模式是指导性的，应在服务端校验。启用 `strict: true` 时，采样会受模式约束。
 - **Gemini。** OpenAPI 3.0 的特殊之处：对象字段上的 `enum` 会被静默忽略，应自行校验。
 
 ### 转换器模式（The translator pattern）

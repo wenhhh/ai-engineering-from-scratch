@@ -3,7 +3,7 @@
 > 现代 MCP 客户端在每次请求中重复契约。最难的兼容性决策，是分清服务器确实很旧，还是现代服务器正在报告可纠正的错误。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13，第 07 课
 **Time:** ~85 分钟
 
@@ -178,6 +178,7 @@ tp-client-merge
 ```bash
 cd code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

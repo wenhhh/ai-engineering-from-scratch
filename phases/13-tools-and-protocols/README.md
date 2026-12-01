@@ -93,6 +93,29 @@ python3 phases/13-tools-and-protocols/06-mcp-fundamentals/code/main.py
 - 第 26 课之前，确认你能解释工具投毒和不可信指令。[第 15 课（Lesson 15）](15-mcp-security-tool-poisoning/)是该预检的可选复习，不是这条路线的第六门必修课。
 - [第 23 课（Lesson 23）](23-capstone-tool-ecosystem/)是可选系统综合实践，不是第 22 课之后的下一门 Agent Skills 课。开始之前完成第 06 至 20 课。
 
+## 逆向工程路线（Reverse engineering path）
+
+本路线包含 14 节课，教你如何阅读一个自己构建并编译的程序。第 32 至 36 课搭建核心流水线：解析文件、解码指令、提升为伪代码、将已知信息记录为证据，并证明重建的函数与原函数等价。第 37 至 45 课讲授该流水线周边领域：历史沿革与主流工具、调用约定、编译器惯用手法、链接与剥离符号表（stripped）的二进制文件、类型恢复、调试、字节码格式、二进制差异比对与符号执行，以及 AI 辅助分析。每节课都会在相同夹具（fixture）上运行真实工具。配套手册[逆向工程 101（Reverse Engineering 101）](../../manuals/reverse-engineering-101/)会在相同夹具上演示 rea 6.7.0 与 Ghidra 12.1.4。
+
+| 课程 | 你将构建 | 时长 |
+|---|---|---|
+| [32](32-program-anatomy-elf-from-scratch/) | ELF 读取器：文件头、节区（sections）、符号与重定位 | 2 小时 |
+| [33](33-disassembly-and-control-flow/) | x86-64 解码器、线性扫描、递归下降与控制流图 | 2 小时 30 分钟 |
+| [34](34-lifting-to-pseudocode/) | 从机器指令到结构化伪代码的提升器（lifter） | 2 小时 30 分钟 |
+| [35](35-evidence-confidence-and-unknowns/) | 包含置信度、局限性与未知项的证据台账 | 1 小时 45 分钟 |
+| [36](36-rebuild-and-prove-equal/) | 差分测试框架与屏蔽重定位字段的字节比对 | 1 小时 50 分钟 |
+| [37](37-the-reverse-engineering-landscape/) | 涵盖五种工具的对比框架，附历史时间线与四种中间表示（IR） | 2 小时 30 分钟 |
+| [38](38-calling-conventions-and-stack-frames/) | 面向 System V、Windows x64 与 AArch64 的调用约定分析器 | 2 小时 20 分钟 |
+| [39](39-compiler-idioms-and-optimization/) | 识别除法优化、switch 跳转表、循环与条件选择的编译器惯用手法识别器 | 2 小时 30 分钟 |
+| [40](40-linking-loading-and-stripped-binaries/) | PE、Mach-O 修正与 ELF 链接读取器，以及剥离构建的函数查找器 | 2 小时 40 分钟 |
+| [41](41-recovering-data-and-types/) | 结构体与 C++ 类型恢复遍（pass），对照 DWARF 读取器验证 | 2 小时 20 分钟 |
+| [42](42-dynamic-analysis-of-your-own-program/) | 确认或反驳静态分析结论的 lldb 实验框架 | 2 小时 10 分钟 |
+| [43](43-bytecode-and-managed-formats/) | .pyc、JVM class、.NET CIL 与 WebAssembly 读取器 | 2 小时 30 分钟 |
+| [44](44-binary-diffing-and-symbolic-execution/) | 函数差异比对器与小型符号执行器 | 2 小时 30 分钟 |
+| [45](45-ai-assisted-reverse-engineering/) | AI 重建与分析报告的真值评分卡 | 2 小时 20 分钟 |
+
+本路线中的所有目标都是你亲自编写并编译的程序。第 32 课从法律边界与授权规则讲起。如需在导师引导下学习并记录进度，请运行 `learn-reverse-engineering` 技能。学习顺序与检查点定义在[逆向工程清单（Reverse Engineering manifest）](../../learning-paths/reverse-engineering.json)。
+
 ## 完整阶段（Full phase）
 
 完整课程计划见[路线图（ROADMAP.md）](../../ROADMAP.md)。

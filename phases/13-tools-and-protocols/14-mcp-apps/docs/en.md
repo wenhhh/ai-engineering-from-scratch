@@ -3,7 +3,7 @@
 > 交互式结果仍然是 MCP 工具与资源的交换。2026-07-28 核心协议让交换自包含，而 Apps 扩展增加了沙箱化浏览器界面。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 13 · 07（MCP 服务器），Phase 13 · 10（资源）
 **Time:** ~75 分钟
 
@@ -265,10 +265,11 @@ t3-ui-sandbox
 ```bash
 cd phases/13-tools-and-protocols/14-mcp-apps
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-检查输出中的四件事：
+检查输出中的五件事：
 
 1. 每次调用相互独立。
 2. 每个请求都具有 `_meta` 能力。

@@ -3,7 +3,7 @@
 > 调用先作权限决定，再作相关性决定。好的描述帮助模型选择，好的策略决定该选择是否获准。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 13 · 24（技能发现与渐进披露）
 **Time:** ~105 分钟
 
@@ -258,6 +258,7 @@ skill-host-adapter
 ```bash
 cd phases/13-tools-and-protocols/25-skill-invocation-and-routing
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
