@@ -1,19 +1,19 @@
-# `sbx skills add` and `skills: true`
+# `sbx skills add` 与 `skills: true`
 
-> One shared skills store serves every sandbox of a supported agent read-only by default, and `docker-agent` reads its own skill directories, not the store, with `skills: true`.
+> 一个共享技能存储默认以只读方式接入所有受支持智能体的沙箱，而 `docker-agent` 在启用 `skills: true` 时不读取该存储，改为扫描自身约定的技能目录。
 
-You keep a `pdf` skill under `~/.claude/skills` on your laptop. Inside a sandbox the agent has its own home directory and never sees it. The shared skills store is the one place you fill, and every sandbox for a supported agent reads it.
+你在笔记本的 `~/.claude/skills` 下保存了一个 `pdf` 技能，但沙箱内部的智能体拥有独立的主目录，根本看不到它。共享技能存储正是为你集中存放技能、并让每个受支持智能体沙箱自动读取而设的唯一目录。
 
-When you finish this section, you can fill the store, choose how each sandbox mounts it, and turn the same skills on for `docker-agent`.
+读完本节后，你可以向共享存储填充技能、选择每个沙箱挂载该存储的方式，并为 `docker-agent` 开启同样的技能加载。
 
-## The store
+## 共享技能存储 {#s-sbx-skills-add-and-skills-true-the-store}
 
-**Skill:** a directory with a `SKILL.md` whose metadata an agent reads into its system prompt, and whose body it loads when a task matches {{docs-agent How Skills Work}}.
+**技能（Skill）：** 包含 `SKILL.md` 的目录。智能体会先将其元数据读入系统提示词，并在任务匹配时按需加载正文 {{docs-agent How Skills Work}}。
 
-**Shared skills store:** the host directory that `sbx` links into every sandbox for a supported agent. On the recording host it was empty:
+**共享技能存储（Shared skills store）：** `sbx` 链接进每个受支持智能体沙箱的宿主机目录。在实录宿主机上该目录初始为空：
 
 ```listing
-title: the store before any skill is added
+title: 添加任何技能之前的存储状态
 source: capture/out/15-skills-ls.json
 lang: json
 ---
@@ -23,58 +23,58 @@ lang: json
 }
 ```
 
-On Linux the store is `~/.local/state/sandboxes/sandboxes/agent-skills`, and on Windows `%LOCALAPPDATA%\DockerSandboxes\sandboxes\state\agent-skills` {{docs-sbx Import skills from the host}}. `sbx reset` clears the shared store {{docs-sbx Shared store behavior}}.
+Linux 上该存储位于 `~/.local/state/sandboxes/sandboxes/agent-skills`，Windows 上位于 `%LOCALAPPDATA%\DockerSandboxes\sandboxes\state\agent-skills` {{docs-sbx Import skills from the host}}。执行 `sbx reset` 会清空共享技能存储 {{docs-sbx Shared store behavior}}。
 
-## add, import, ls, rm, and update
+## add、import、ls、rm 与 update {#s-sbx-skills-add-and-skills-true-add-import-ls-rm-and-update}
 
-`sbx skills add <repository>` installs from a Git URL or a GitHub `owner/repository`, and the repository must hold at least one valid `SKILL.md` file {{help-sbx sbx skills add}}. `--skill NAME` picks skills by name, repeatable or comma-separated, so `sbx skills add anthropics/skills --skill pdf` installs one. The capture kit did not record an `add`, because the step needs GitHub. `sbx skills update` refreshes only skills that `add` installed, and `sbx skills rm` asks before it removes one {{help-sbx sbx skills update}}.
+`sbx skills add <repository>` 从 Git URL 或 GitHub 的 `owner/repository` 安装技能，要求仓库至少包含一个合法的 `SKILL.md` 文件 {{help-sbx sbx skills add}}。`--skill NAME` 可按名称挑选技能（支持重复传参或逗号分隔），例如 `sbx skills add anthropics/skills --skill pdf`。由于该步骤需要联网访问 GitHub，采集套件未录制 `add`。`sbx skills update` 只会更新由 `add` 安装的技能，`sbx skills rm` 则会在删除前请求确认 {{help-sbx sbx skills update}}。
 
-`sbx skills import` copies skills already installed on the host, checking six directories in order, and the first copy of a duplicate name wins {{help-sbx sbx skills import}}:
+`sbx skills import` 从宿主机已有位置复制技能，按以下顺序扫描六个目录，若出现重名则最先扫描到的副本胜出 {{help-sbx sbx skills import}}：
 
-| Host source | Agent | Mount target in the sandbox |
+| 宿主机来源目录 | 对应智能体 | 沙箱内挂载目标 |
 |---|---|---|
-| `~/.agents/skills` | Codex and Devin | `/home/agent/.agents/skills` |
+| `~/.agents/skills` | Codex 与 Devin | `/home/agent/.agents/skills` |
 | `~/.claude/skills` | Claude Code | `/home/agent/.claude/skills` |
-| `~/.config/opencode/skills` | OpenCode | not listed in the docs table |
+| `~/.config/opencode/skills` | OpenCode | 文档表格未列出 |
 | `~/.copilot/skills` | Copilot | `/home/agent/.copilot/skills` |
 | `~/.cursor/skills` | Cursor | `/home/agent/.cursor/skills` |
 | `~/.factory/skills` | Droid | `/home/agent/.factory/skills` |
 
-The order comes from the help text and the mount targets from the docs {{docs-sbx Import skills from the host}}. Claude, Codex, Copilot, Cursor, Droid, and OpenCode can use the imported skills {{help-sbx sbx skills import}}. `sbx skills import` arrived in v0.37.0, and `add`, `update`, and `rm` in v0.42.0 {{rel-sbx v0.42.0}}.
+扫描顺序来自帮助文本，挂载目标来自官方文档 {{docs-sbx Import skills from the host}}。Claude、Codex、Copilot、Cursor、Droid 与 OpenCode 均可使用导入的技能 {{help-sbx sbx skills import}}。`sbx skills import` 于 v0.37.0 引入，`add`、`update` 与 `rm` 则于 v0.42.0 引入 {{rel-sbx v0.42.0}}。
 
-## How a sandbox sees the store
+## 沙箱如何看到存储内容 {#s-sbx-skills-add-and-skills-true-how-a-sandbox-sees-the-store}
 
-By default, the entries of the store are linked read-only into the skills directory of the agent. The directory itself stays writable, so kits can install skills beside them {{help-sbx sbx skills}}. The links are made when the container starts {{help-sbx sbx skills}}. So an edit to an existing skill is live, while a new store entry reaches a running sandbox only on its next start {{help-sbx sbx skills}}. Removing a skill breaks its link at once.
+默认情况下，存储中的各条目会以只读方式链接到智能体的技能目录中，而该目录本身依然保持可写，以便套件在旁边安装其他技能 {{help-sbx sbx skills}}。这些链接是在容器启动时建立的 {{help-sbx sbx skills}}，因此修改已有技能会立即生效，但向存储新增条目需要沙箱下次启动才能看到 {{help-sbx sbx skills}}；删除某项技能则会立刻使其链接失效。
 
-`--skills off|readonly|readwrite` on `sbx run` or `sbx create` chooses the mode per sandbox, and `readwrite` mounts the store over the directory so the sandbox's writes are shared. The default is `readonly`, or the `skills.defaultMode` setting, which the recording host had at its default ([the capture](manuals/docker-sandboxes-101/capture/out/02-settings.txt)). The three-way flag replaced `--no-share-skills` in v0.43.0 {{rel-sbx v0.43.0}}. The capture kit did not list that directory from inside a sandbox, so the link form is not shown.
+在 `sbx run` 或 `sbx create` 上使用 `--skills off|readonly|readwrite` 可按沙箱选择模式；`readwrite` 会直接将整个存储覆盖挂载到目标目录，使沙箱内的写入共享回宿主机。默认模式为 `readonly`（即 `skills.defaultMode` 设置的值，实录宿主机保持默认值，[见实录](manuals/docker-sandboxes-101/capture/out/02-settings.txt)）。这一三选一标志于 v0.43.0 取代了旧的 `--no-share-skills` {{rel-sbx v0.43.0}}。采集套件未在沙箱内部列出该目录，因此不展示链接的具体形态。
 
-In a v3 kit the agent declares the path itself, with `agent-skills@1`, because a runtime cannot know where any agent reads its skills {{kitcap agent-skills@1}}. When `mode` is left out, a runtime must use `readonly` {{kitcap agent-skills@1}}. The effective access is the narrower of the host setting and the kit's `mode`. Raising a path to `readwrite` is a widening that stops for approval, as [the capabilities section](#s-com-docker-sandbox-capabilities) explains.
+在 v3 套件中，由于运行时无法事先知晓任意智能体的技能读取位置，需要由智能体通过 `agent-skills@1` 自行声明路径 {{kitcap agent-skills@1}}。省略 `mode` 时，运行时必须使用 `readonly` {{kitcap agent-skills@1}}。最终生效的访问权限取宿主机设置与套件 `mode` 中较严格的一方，而将路径提升为 `readwrite` 属于权限放宽，会触发审批停顿，详见[能力声明一节](#s-com-docker-sandbox-capabilities)。
 
-## docker-agent and skills: true
+## docker-agent 与 skills: true {#s-sbx-skills-add-and-skills-true-docker-agent-and-skills-true}
 
-`docker-agent` does not read the store. It scans its own directories, and two of them, `~/.claude/skills/` and `~/.agents/skills/`, are also import sources. Docker Agent scans standard directories for `SKILL.md` files {{docs-agent How Skills Work}}. It adds the name and the description of each skill to the system prompt {{docs-agent How Skills Work}}:
+`docker-agent` 不读取 sbx 的共享技能存储，而是自行扫描约定的目录（其中 `~/.claude/skills/` 与 `~/.agents/skills/` 恰好也是上文的导入来源）。Docker Agent 会在标准目录中查找 `SKILL.md` 文件 {{docs-agent How Skills Work}}，并将每项技能的名称与描述注入系统提示词 {{docs-agent How Skills Work}}：
 
-| Path | Search |
+| 路径 | 扫描方式 |
 |---|---|
-| `~/.codex/skills/` | recursive |
-| `~/.claude/skills/` | immediate children only |
-| `~/.agents/skills/` | recursive |
-| `.claude/skills/` | the current directory only |
-| `.github/skills/` | each directory from the git root to the current one |
-| `.agents/skills/` | each directory from the git root to the current one |
+| `~/.codex/skills/` | 递归扫描 |
+| `~/.claude/skills/` | 仅扫描直接子目录 |
+| `~/.agents/skills/` | 递归扫描 |
+| `.claude/skills/` | 仅扫描当前目录 |
+| `.github/skills/` | 从 git 根目录到当前目录逐级扫描 |
+| `.agents/skills/` | 从 git 根目录到当前目录逐级扫描 |
 
-In the agent file, `skills: true` loads every discovered skill, a list restricts it, and `false` turns it off {{docs-agent Filtering Skills}}. A list item that is `local` or an `http://` or `https://` URL is a source, and any other string is a skill name. A name that matches no discovered skill produces a warning at startup and is otherwise ignored {{docs-agent Filtering Skills}}. The agent needs the `filesystem` toolset to read skill files, as [the toolsets section](#s-toolsets-and-mcps) lists. `context: fork` in the front matter of a skill tells the agent to run the skill in an isolated sub-agent {{docs-agent Running a Skill as a Sub-Agent}}.
+在智能体文件中，设置 `skills: true` 会加载全部发现的技能，传入列表则限定范围，设为 `false` 则关闭 {{docs-agent Filtering Skills}}。列表中的元素若为 `local` 或 `http://`/`https://` URL 则视为技能来源，其他字符串则作为技能名称。如果某个名称未匹配到任何已发现的技能，启动时会打印警告并忽略该条目 {{docs-agent Filtering Skills}}。智能体需要启用 `filesystem` 工具集才能读取技能文件，详见[工具集一节](#s-toolsets-and-mcps)。技能前置元数据中的 `context: fork` 会指示智能体在隔离的子智能体中运行该技能 {{docs-agent Running a Skill as a Sub-Agent}}。
 
-## In a docker-agent sandbox
+## 在 docker-agent 沙箱中 {#s-sbx-skills-add-and-skills-true-in-a-docker-agent-sandbox}
 
-With `docker-agent run --sandbox`, the host paths above are invisible from the VM. Docker Agent builds a kit before the sandbox starts and mounts it read-only into the VM at the same path {{docs-agent Auto-Kit}}. It copies every `SKILL.md` that it finds on the host under `<kit>/skills/<skill-name>/` {{docs-agent What gets staged}}. Every text file passes a secret redaction step, and `--no-kit` turns the staging off. [The end-to-end section](#s-docker-agent-run-sandbox-end-to-end) shows the printed summary of what was staged.
+当运行 `docker-agent run --sandbox` 时，微虚拟机内部无法直接看到上述宿主机路径。为此，Docker Agent 会在沙箱启动前构建一个临时套件，并以只读方式按相同路径挂载进微虚拟机 {{docs-agent Auto-Kit}}，同时把在宿主机找到的所有 `SKILL.md` 复制到 `<kit>/skills/<skill-name>/` 下 {{docs-agent What gets staged}}。每个文本文件都会经过密钥脱敏处理，传入 `--no-kit` 可关闭该暂存流程。[端到端一节](#s-docker-agent-run-sandbox-end-to-end)展示了实际暂存内容的摘要输出。
 
 ```takeaways
-- Fill the store once with `sbx skills add` or `sbx skills import`, and recreate sandboxes that must see new entries.
-- Leave `readonly` as the default, and choose `readwrite` only for a sandbox that should edit shared skills.
-- Set `skills: true` and the `filesystem` toolset together in an agent file.
-- Put skills for host `docker-agent` runs in its own directories, because it does not read the store.
-- Use `--sandbox` without `--no-kit` so the agent file's skills reach the VM.
+- 使用 `sbx skills add` 或 `sbx skills import` 一次性填充共享存储，需要看到新增条目时重启或重建沙箱。
+- 保持默认的 `readonly` 模式，仅在确实需要沙箱反向修改共享技能时才启用 `readwrite`。
+- 在智能体文件中同时配置 `skills: true` 与 `filesystem` 工具集。
+- 宿主机运行 `docker-agent` 时把技能放进它自扫的六个目录，因为它不读取共享技能存储。
+- 运行 `--sandbox` 时不要加 `--no-kit`，以便把智能体文件所需的技能一并带入微虚拟机。
 ```
 
-Sources: help-sbx sbx skills, sbx skills add, sbx skills import, sbx skills update (research/sources/help-sbx.md); docs-sbx Share agent skills, skills.defaultMode (research/sources/docs-sandboxes.md); docs-agent Skills, Sandbox Mode Auto-Kit (research/sources/docs-docker-agent.md); kitcap agent-skills@1 (research/sources/kit-capabilities.md); rel-sbx v0.37.0, v0.42.0, v0.43.0 (research/sources/sbx-releases.md); capture/out/02-settings.txt, 15-skills-ls.json, 15-skills-ls.txt
+Sources: 参考来源：help-sbx sbx skills, sbx skills add, sbx skills import, sbx skills update (research/sources/help-sbx.md); docs-sbx Share agent skills, skills.defaultMode (research/sources/docs-sandboxes.md); docs-agent Skills, Sandbox Mode Auto-Kit (research/sources/docs-docker-agent.md); kitcap agent-skills@1 (research/sources/kit-capabilities.md); rel-sbx v0.37.0, v0.42.0, v0.43.0 (research/sources/sbx-releases.md); capture/out/02-settings.txt, 15-skills-ls.json, 15-skills-ls.txt

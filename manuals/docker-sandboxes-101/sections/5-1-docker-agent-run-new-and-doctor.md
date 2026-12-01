@@ -1,26 +1,26 @@
-# docker-agent run, new, and doctor
+# docker-agent run、new 与 doctor
 
-> `docker-agent run` loads an agent file and drives the loop with or without a terminal, `doctor` says which model `auto` would pick, and `new` needs a terminal.
+> `docker-agent run` 加载智能体文件并在带或不带终端的情况下驱动执行循环，`doctor` 告知 `auto` 将会选用哪个模型，而 `new` 则依赖终端。
 
-A colleague sends you an agent file and one command to run it. You have no API key, only Docker Desktop with Model Runner, and you want proof that the file runs before you open a chat window.
+同事发给你一份智能体文件与一条运行命令。你手头没有 API 密钥，只有装好 Model Runner 的 Docker Desktop，你想在打开聊天窗口之前先验证该文件能否跑通。
 
-When you finish this section, you can run an agent file with no terminal, read its event stream, and ask `doctor` which model `auto` picks.
+读完本节后，你可以无终端运行智能体文件、读懂它的事件流，并查询 `doctor` 会为 `auto` 选择哪款模型。
 
-## What run takes
+## run 接收的参数 {#s-docker-agent-run-new-and-doctor-what-run-takes}
 
-**Agent reference:** the first argument of `docker-agent run`. It is a `.yaml`, `.yml`, or `.hcl` file, a registry reference, an alias, or nothing {{help-agent docker-agent run}}. With nothing, `run` uses `docker-agent.yaml`, `docker-agent.yml`, or `docker-agent.hcl` from the current directory, or else a built-in default agent {{docs-agent CLI Reference}}. `coder` is a second built-in agent, and `alias add` saves a name for a file or a reference together with run options such as `--safety` {{help-agent docker-agent alias add}}.
+**智能体引用（Agent reference）：** `docker-agent run` 的第一个参数，可以是 `.yaml`、`.yml` 或 `.hcl` 文件、镜像仓库引用、别名，或留空不传 {{help-agent docker-agent run}}。留空时，`run` 会依次读取当前目录的 `docker-agent.yaml`、`docker-agent.yml` 或 `docker-agent.hcl`，若均不存在则使用内置默认智能体 {{docs-agent CLI Reference}}。`coder` 是第二个内置智能体，而 `alias add` 可以把文件或引用连同 `--safety` 等运行选项一起存为别名 {{help-agent docker-agent alias add}}。
 
-A registry reference behaves like a file. `24-run-ref.txt` runs `localhost:15000/m101/agent:v1` and prints the same answer as the local file, as [share push and share pull](#s-share-push-and-share-pull) shows. Each further argument is one user message, and the messages run as turns in order. A `-` reads the message from stdin {{help-agent docker-agent run}}.
+镜像仓库引用的行为与本地文件一致。`24-run-ref.txt` 运行 `localhost:15000/m101/agent:v1` 并打印出与本地文件完全相同的回答，详见[share push 与 share pull 一节](#s-share-push-and-share-pull)。后续每个位置参数都是一条用户消息，按顺序作为多轮对话输入；传入 `-` 则从标准输入读取消息 {{help-agent docker-agent run}}。
 
-## --exec, --json, and --last
+## --exec、--json 与 --last {#s-docker-agent-run-new-and-doctor-exec-json-and-last}
 
-**Headless run:** `run --exec`, which writes to stdout and opens no TUI. `--json` writes one JSON event per line, and `--last` prints only the final answer {{help-agent docker-agent run}}. The capture runs [the files agent](manuals/docker-sandboxes-101/capture/fixtures/agents/files.yaml) with the same two messages in each form.
+**无头运行（Headless run）：** 即 `run --exec`，将结果写入标准输出且不启动 TUI 界面。`--json` 按每行一个 JSON 事件输出，`--last` 则只打印最终回答 {{help-agent docker-agent run}}。采集脚本使用上述几种组合分别运行了[文件智能体](manuals/docker-sandboxes-101/capture/fixtures/agents/files.yaml)并传入相同的两条消息。
 
 ```listing
-title: run --exec --last with two messages
+title: 携带两条消息的 run --exec --last 输出
 source: capture/out/18-run-last.txt
 lang: text
-note: Nothing is cut. The --fake flag replays the recorded model answers, as the session section explains.
+note: 全文完整未删节。--fake 标志会回放已录制的模型回答，具体机制见会话一节。
 ---
 $ docker-agent run --exec --working-dir fixtures/repo --last --fake work/cassettes/18-files fixtures/agents/files.yaml 'List the files in the working directory.' 'How many lines does README.md have? Count them with a shell command.'
 README.md has 1 line.
@@ -28,31 +28,31 @@ README.md has 1 line.
 ```
 
 ```listing
-title: three of the 67 events of the same run with --json
+title: 同一次运行启用 --json 后 67 条事件中的三条
 source: capture/out/18-run-json.ndjson
 lang: jsonl
-note: Lines 5, 13, and 24 of the file. The tool_call event is cut after the call, before its tool_definition.
+note: 节选自文件第 5、13 与 24 行，tool_call 事件在调用体之后、tool_definition 之前截断。
 ---
 {"message": "List the files in the working directory.", "session_id": "<uuid>", "session_position": 0, "timestamp": "<ts>", "type": "user_message"}
 {"agent_name": "root", "timestamp": "<ts>", "tool_call": {"function": {"arguments": "{\"path\": \".\"}", "name": "list_directory"}, "id": "<call-id>", "type": "function"}, "tool_definition": …
 {"agent_name": "root", "content": "The working directory contains 1 file: README.md (1 line).", "message_id": "<uuid>", "session_id": "<uuid>", "timestamp": "<ts>", "type": "agent_choice"}
 ```
 
-The other event types of the file include `team_info`, `toolset_info`, `tool_call_response`, `token_usage`, and `stream_stopped`. The second turn shows the limit of a headless run. The model asked for `shell` with `wc -l README.md`, and the runtime raised `tool_call_confirmation`. With no terminal to answer it, the tool result was "The user rejected the tool call." The model then used `read_file` ([the transcript](manuals/docker-sandboxes-101/capture/out/18-transcript.txt)). [Permissions, --safety, and hooks](#s-permissions-safety-and-hooks) explains why that call asked.
+该文件还包含 `team_info`、`toolset_info`、`tool_call_response`、`token_usage` 与 `stream_stopped` 等事件类型。第二轮对话暴露了无头运行的边界：模型请求调用 `shell` 执行 `wc -l README.md`，运行时触发了 `tool_call_confirmation`；由于没有交互终端予以确认，工具返回了 "The user rejected the tool call."，模型随后改用 `read_file` 完成任务（[见对话记录](manuals/docker-sandboxes-101/capture/out/18-transcript.txt)）。[权限、--safety 与钩子一节](#s-permissions-safety-and-hooks)将解释该调用为何触发确认。
 
-## The model in every recording
+## 贯穿全部实录的模型 {#s-docker-agent-run-new-and-doctor-the-model-in-every-recording}
 
-The docs call `ai/qwen3` the model that Docker Agent uses by default {{docs-agent Set Up a Model}}. With no Model Runner, `doctor` resolves `auto` to the 8B tag `ai/qwen3:latest` (`16-doctor.txt`). On the recording Mac, two pulls of that tag ended with a digest mismatch after the last 5.03 GB blob (`25-model-pull-latest.txt`). Every agent file of the kit therefore names `ai/qwen3:4b`, the 4B tag of the same repository. It is a thinking model, so it streams a few thousand reasoning tokens before each answer. `--exec` prints them, and the kit cuts them to one line such as `[... 299 lines of model reasoning cut by run.py ...]` (`18-run-exec.txt`).
+文档称 Docker Agent 默认使用 `ai/qwen3` {{docs-agent Set Up a Model}}。未检测到 Model Runner 时，`doctor` 会把 `auto` 解析为 8B 标签 `ai/qwen3:latest`（`16-doctor.txt`）。但在实录 Mac 上两次拉取该标签都在最后一个 5.03 GB 数据块后因摘要不匹配而失败（`25-model-pull-latest.txt`）。因此采集套件的所有智能体文件均改用同一仓库的 4B 标签 `ai/qwen3:4b`。它是一个推理模型，会在每次作答前流式输出数千个思考 token；`--exec` 会将它们打印出来，采集脚本已将其折叠为单行提示，例如 `[... 299 lines of model reasoning cut by run.py ...]`（`18-run-exec.txt`）。
 
-## doctor and models
+## doctor 与 models {#s-docker-agent-run-new-and-doctor-doctor-and-models}
 
-`doctor` reports provider credentials, whether Docker Model Runner answers, the `auto` pick, and, with a file, the variables that file needs. It exits non-zero on an issue {{help-agent docker-agent doctor}}. The kit ran it once with no Docker daemon and once with Model Runner up.
+`doctor` 负责检查提供商凭据、Docker Model Runner 是否可达、`auto` 选择结果，以及当传入智能体文件时该文件所需的环境变量；发现问题时以非零退出码结束 {{help-agent docker-agent doctor}}。采集套件分别在无 Docker 守护进程和 Model Runner 就绪两种情况下运行了该命令。
 
 ```listing
-title: doctor with no Docker daemon
+title: 无 Docker 守护进程时的 doctor 输出
 source: capture/out/16-doctor.txt
 lang: text
-note: The 20 provider rows, all "not set", and the full error of the runner check are cut.
+note: 全部显示为 not set 的 20 行提供商记录与完整的 runner 错误信息已删节。
 ---
 $ docker-agent doctor
 …
@@ -69,10 +69,10 @@ Error: 1 issue(s) found
 ```
 
 ```listing
-title: doctor with Model Runner up and one model pulled
+title: Model Runner 就绪且已拉取一个模型时的 doctor 输出
 source: capture/out/25-doctor.txt
 lang: text
-note: The user configuration line and the 20 provider rows are cut.
+note: 用户配置行与 20 行提供商记录已删节。
 ---
 $ docker-agent doctor
 …
@@ -87,17 +87,17 @@ No issues found.
 [exit 0]
 ```
 
-With no runner, `auto` still names `dmr/ai/qwen3:latest`, and the issue line says why nothing can run. With the runner up, `auto` takes the one pulled model, as the provider page says: auto-selection prefers a model that is installed locally {{docs-agent Docker Model Runner}}. `models list` printed one row, `dmr ai/qwen3:latest`, even with no daemon (`16-models.txt`). `setup` is the interactive fix. Its four paths are a provider key in `~/.config/cagent/.env`, a Model Runner pull, a custom OpenAI-compatible endpoint, and the Claude Code harness {{help-agent docker-agent setup}}.
+没有运行器时，`auto` 仍显示 `dmr/ai/qwen3:latest` 并列出不可用原因；当运行器就绪时，`auto` 选中已拉取的模型，这符合提供商文档的规则：自动选择优先使用本地已安装的模型 {{docs-agent Docker Model Runner}}。即使没有守护进程，`models list` 也会打印一行 `dmr ai/qwen3:latest`（`16-models.txt`）。`setup` 是交互式配置向导，提供四条路径：写入 `~/.config/cagent/.env` 的提供商密钥、拉取 Model Runner 模型、自定义 OpenAI 兼容端点，以及 Claude Code 运行时 {{help-agent docker-agent setup}}。
 
-## new
+## new {#s-docker-agent-run-new-and-doctor-new}
 
-`new` asks questions and writes an agent file, and a description argument skips "the initial prompt" {{help-agent docker-agent new}}. Its `--model` takes anthropic, openai, google, dmr, or a custom provider, and `--max-iterations` defaults to 20 for DMR ([conflict C66](#s-ref-sources-and-the-conflicts-register)). In the capture, `new` with a description and no controlling terminal stopped at `/dev/tty` and wrote no file (`17-new-agent.yaml`).
+`new` 通过问答生成智能体文件，传入描述参数可跳过初始提示词问答 {{help-agent docker-agent new}}。其 `--model` 接受 anthropic、openai、google、dmr 或自定义提供商，DMR 的 `--max-iterations` 默认为 20（[冲突 C66](#s-ref-sources-and-the-conflicts-register)）。实录中在无控制终端下带描述运行 `new` 时，命令因无法打开 `/dev/tty` 而中止，未生成任何文件（`17-new-agent.yaml`）。
 
 ```listing
-title: new with a description and no terminal
+title: 无终端条件下带描述运行 new
 source: capture/out/17-new.txt
 lang: text
-note: The welcome banner and the telemetry notice are cut.
+note: 欢迎横幅与遥测提示已删节。
 ---
 $ docker-agent new --model dmr/ai/qwen3:4b 'an agent that greets the user and names one fact about Docker sandboxes'  (in work/, without a controlling terminal)
 …
@@ -105,21 +105,21 @@ Error: bubbletea: error opening TTY: bubbletea: could not open TTY: open /dev/tt
 [exit 1]
 ```
 
-[Figure](#fig-5-1) puts the pieces of one run on one page.
+[图 5.1](#fig-5-1) 将单次运行的全部环节汇总在一页之中。
 
 ```figure
 id: fig-5-1
 kind: flow
-title: one docker-agent run from the file to its outputs
-claim: `run` loads the agent file, alternates model calls and tool calls in one loop, and writes the answer, the events, a session, and with `--record` a cassette.
-caption: Read from the top left. Solid plum is a model call and dashed olive a tool effect. Dotted indigo is the event stream, and solid teal is a stored record. With `--fake`, the cassette answers in place of Model Runner. From capture/fixtures/agents/files.yaml, capture/out/18-run-json.ndjson, and capture/out/18-cassette-head.txt.
+title: 一次 docker-agent run 从配置文件到各项产物的完整流程
+claim: `run` 加载智能体文件后在同一循环中交替执行模型调用与工具调用，并产出回答文本、事件流、会话记录以及（启用 `--record` 时的）录像带。
+caption: 请自左上角开始阅读。梅红色实线表示模型调用，橄榄色虚线表示工具副作用，靛蓝色点线表示事件流，青色实线表示持久化存储记录；启用 `--fake` 时由录像带代替 Model Runner 应答。来自 capture/fixtures/agents/files.yaml、capture/out/18-run-json.ndjson 与 capture/out/18-cassette-head.txt。
 ```
 
 ```takeaways
-- Run `docker-agent doctor` first, and read its `auto` line and its exit code.
-- Use `--exec --json` in scripts, and expect each tool call that asks for approval to fail.
-- Write agent files by hand for CI, because `docker-agent new` opens `/dev/tty`.
-- Name a model tag in the agent file instead of trusting `auto` on a shared machine.
+- 运行前先跑 `docker-agent doctor`，核对 `auto` 行与退出码。
+- 脚本自动化中使用 `--exec --json`，并预期需要审批的工具调用会默认失败。
+- 在 CI 环境中请手工编写智能体文件，因为 `docker-agent new` 会尝试打开 `/dev/tty`。
+- 在智能体文件中显式写明模型标签，不要在共享机器上依赖 `auto`。
 ```
 
-Sources: help-agent docker-agent run, setup, doctor, new, alias add (research/sources/help-docker-agent.md); docs-agent CLI Reference, Set Up a Model, Docker Model Runner (research/sources/docs-docker-agent.md, pages features/cli, getting-started/set-up-a-model, providers/dmr); conflict C66 (research/conflicts-register.md); capture/README.md; capture/fixtures/agents/files.yaml; capture/out/16-doctor.txt, 16-models.txt, 17-new.txt, 17-new-agent.yaml, 18-run-exec.txt, 18-run-last.txt, 18-run-json.ndjson, 18-transcript.txt, 18-cassette-head.txt, 24-run-ref.txt, 25-doctor.txt, 25-model-pull-latest.txt
+Sources: 参考来源：help-agent docker-agent run, setup, doctor, new, alias add (research/sources/help-docker-agent.md); docs-agent CLI Reference, Set Up a Model, Docker Model Runner (research/sources/docs-docker-agent.md, pages features/cli, getting-started/set-up-a-model, providers/dmr); conflict C66 (research/conflicts-register.md); capture/README.md; capture/fixtures/agents/files.yaml; capture/out/16-doctor.txt, 16-models.txt, 17-new.txt, 17-new-agent.yaml, 18-run-exec.txt, 18-run-last.txt, 18-run-json.ndjson, 18-transcript.txt, 18-cassette-head.txt, 24-run-ref.txt, 25-doctor.txt, 25-model-pull-latest.txt

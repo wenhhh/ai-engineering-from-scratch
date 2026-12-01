@@ -1,9 +1,9 @@
 {
   "id": "docker-sandboxes-101",
-  "title": "Docker Sandboxes and Docker Agent 101",
-  "subtitle": "Isolated microVMs for coding agents, and the agent runtime that runs inside them, command by command",
-  "summary": "How to run an agent you do not trust on files you do. Every listing in this manual comes from a recorded run of sbx and docker-agent on one Mac.",
-  "audience": "You are an engineer who runs coding agents such as Claude Code or Codex on real repositories. You know Docker, git, and YAML. You have not used Docker Sandboxes or Docker Agent.",
+  "title": "Docker Sandboxes 与 Docker Agent 101",
+  "subtitle": "面向编码智能体的隔离微虚拟机及其内部运行的智能体运行时，逐条命令详解",
+  "summary": "如何让你不信任的智能体操作你信任的文件。本手册中的每一条输出清单，均来自同一台 Mac 上 sbx 与 docker-agent 的实测运行记录。",
+  "audience": "你是会在真实代码仓库中运行 Claude Code 或 Codex 等编码智能体的工程师。你熟悉 Docker、git 与 YAML，尚未用过 Docker Sandboxes 或 Docker Agent。",
   "edition": "2026.10",
   "status": "ready",
   "pin": {
@@ -15,89 +15,89 @@
     "verified": "2026-10-08"
   },
   "outcomes": [
-    "Run a coding agent inside a sandbox, give it only the files it needs, and get its commits back without giving it your credentials.",
-    "Read one line of sbx policy log and say which rule allowed or blocked the connection, and what to change.",
-    "Write an agent file that runs a team of agents over local tools and a local model, record it, and replay it from a cassette.",
-    "Serve the same agent file over the HTTP API, MCP, ACP, and A2A, and share it as a signed OCI artifact.",
-    "Map any command from the 2025 Docker Sandboxes plugin or the cagent material to its current form."
+    "在沙箱中运行编码智能体，仅向其暴露所需文件，并在不交出凭据的前提下取回它的提交。",
+    "读懂 sbx policy log 的任意一行日志，指出是哪条规则放行或拦截了连接，以及该如何调整。",
+    "编写一个驱动多智能体团队使用本地工具与本地模型的智能体文件，完成录制并用录像带（cassette）回放。",
+    "将同一个智能体文件通过 HTTP API、MCP、ACP 与 A2A 对外提供服务，并打包为带签名的 OCI 制品进行分享。",
+    "将 2025 年 Docker Sandboxes 插件或 cagent 资料中的任意命令映射为当前最新形态。"
   ],
   "palette": [
     {
       "hue": "blue",
-      "meaning": "sbx, sandboxd, and the sandbox microVM"
+      "meaning": "sbx、sandboxd 与沙箱微虚拟机"
     },
     {
       "hue": "violet",
-      "meaning": "docker-agent, agent files, and the agent loop"
+      "meaning": "docker-agent、智能体文件与智能体循环"
     },
     {
       "hue": "green",
-      "meaning": "the workspace: files, mounts, clones, kits, and templates"
+      "meaning": "工作区：文件、挂载、克隆、套件与模板"
     },
     {
       "hue": "amber",
-      "meaning": "lifecycle: sandbox states, sessions, and tool call phases"
+      "meaning": "生命周期：沙箱状态、会话与工具调用阶段"
     },
     {
       "hue": "teal",
-      "meaning": "stored records: session.db, policy rules, the secret store, the audit log"
+      "meaning": "持久化记录：session.db、策略规则、密钥存储与审计日志"
     },
     {
       "hue": "indigo",
-      "meaning": "network traffic: the proxy, served endpoints, and streams"
+      "meaning": "网络流量：代理、对外暴露端点与流式输出"
     },
     {
       "hue": "plum",
-      "meaning": "models and model calls: Docker Model Runner and hosted providers"
+      "meaning": "模型与模型调用：Docker Model Runner 与托管提供商"
     },
     {
       "hue": "olive",
-      "meaning": "tools and effects outside the agent: MCP servers, shell commands, HTTP APIs"
+      "meaning": "智能体外部的工具与副作用：MCP 服务器、shell 命令、HTTP API"
     },
     {
       "hue": "rose",
-      "meaning": "failure: blocked connections, denied tool calls, errors"
+      "meaning": "失败：被拦截的连接、被拒绝的工具调用与错误"
     },
     {
       "hue": "grey",
-      "meaning": "the host, the operator, Docker Hub, and anything outside both products"
+      "meaning": "宿主机、操作者、Docker Hub 以及两款产品之外的一切"
     }
   ],
   "sources": [
     {
-      "name": "Shipped help text",
+      "name": "随附帮助文本",
       "path": "research/sources/help-sbx.md and help-docker-agent.md (sbx 0.47.0, docker-agent 1.149.0)",
-      "usedFor": "every command, flag, default, and path; cited as help-sbx or help-agent with the command"
+      "usedFor": "每条命令、标志、默认值与路径；引用标记为 help-sbx 或 help-agent 加命令名"
     },
     {
-      "name": "Agent file schema",
+      "name": "智能体文件 Schema",
       "path": "research/sources/agent-schema.json at v1.149.0 (bf4169c)",
-      "usedFor": "every key, type, and default of the agent file; cited as schema"
+      "usedFor": "智能体文件的每个键、类型与默认值；引用标记为 schema"
     },
     {
-      "name": "Sandbox Kit Spec v3",
+      "name": "Sandbox Kit 规范 v3",
       "path": "research/sources/SPEC-v3-at-v3.0.0-m.8.md (tag v3.0.0-m.8, 2026-10-02)",
-      "usedFor": "the kit descriptor and each capability, quoted exactly; cited as kitspec"
+      "usedFor": "套件描述符及各项能力（原样引述）；引用标记为 kitspec"
     },
     {
-      "name": "Docker documentation (vendored)",
+      "name": "Docker 官方文档（本地归档）",
       "path": "research/sources/docs-sandboxes.md, docs-docker-agent.md, docs-model-runner.md, docs-mcp.md, fetched 2026-10-08",
-      "usedFor": "rules and limits the help text does not state, quoted exactly; cited as docs-sbx, docs-agent, docs-dmr, docs-mcp"
+      "usedFor": "帮助文本未说明的规则与限制（原样引述）；引用标记为 docs-sbx、docs-agent、docs-dmr、docs-mcp"
     },
     {
-      "name": "Release notes",
+      "name": "版本发布说明",
       "path": "research/sources/sbx-releases.md and docker-agent-CHANGELOG.md",
-      "usedFor": "when a behaviour appeared, changed, or was removed; cited as rel-sbx and rel-agent with the version"
+      "usedFor": "各项行为何时引入、变更或移除；引用标记为 rel-sbx 与 rel-agent 加版本号"
     },
     {
-      "name": "Docker blog posts and talks",
+      "name": "Docker 博客文章与演讲",
       "path": "research/conflicts-register.md and research/plan.md, with dates",
-      "usedFor": "history and positioning only, never for a rule; cited as blog or talk with the date"
+      "usedFor": "仅用于背景历史与产品定位，绝不作为规则依据；引用标记为 blog 或 talk 加日期"
     },
     {
-      "name": "Capture kit",
+      "name": "实录采集套件",
       "path": "manuals/docker-sandboxes-101/capture/",
-      "usedFor": "every command output, file, and record shown; cited by file"
+      "usedFor": "展示的每一条命令输出、文件与记录；按文件名引用"
     }
   ],
   "quoteSources": {
@@ -133,14 +133,14 @@
   "front": "front.md",
   "plate": {
     "figure": "plate-sandbox-run",
-    "title": "One agent, one microVM, one proxy",
-    "caption": "The agent runs in a microVM that sbx creates, its model call leaves through the host proxy, and the provider keys inside are placeholders. Read top to bottom. From capture/out/27-sandbox-run.txt, 27-inside.txt, and 27-inside-run.txt."
+    "title": "一个智能体，一台微虚拟机，一个代理",
+    "caption": "智能体运行在 sbx 创建的微虚拟机中，其模型调用经由宿主机代理发出，而沙箱内部看到的提供商密钥均为占位符。请自上而下阅读。来自 capture/out/27-sandbox-run.txt、27-inside.txt 与 27-inside-run.txt。"
   },
   "parts": [
     {
       "number": 1,
-      "title": "The Two Products on One Page",
-      "thesis": "sbx runs any agent inside a microVM it owns, docker-agent runs an agent file, and docker-agent run --sandbox joins them through a kit and the proxy.",
+      "title": "一页看懂两款产品",
+      "thesis": "sbx 在其自管的微虚拟机中运行任意智能体，docker-agent 负责运行智能体文件，而 docker-agent run --sandbox 通过套件与代理将两者衔接起来。",
       "accent": "blue",
       "sections": [
         {
@@ -156,7 +156,7 @@
     {
       "number": 2,
       "title": "sbx run",
-      "thesis": "A sandbox has a name, a workspace, a template, and a lifecycle that seven verbs and one daemon control.",
+      "thesis": "一个沙箱包含名称、工作区、模板以及由七个动词和一个守护进程共同控制的生命周期。",
       "accent": "violet",
       "sections": [
         {
@@ -183,8 +183,8 @@
     },
     {
       "number": 3,
-      "title": "sbx policy, sbx secret, sbx mcp",
-      "thesis": "Five layers isolate the agent, and each layer has its own commands: the hypervisor, the workspace, the policy and its proxy, the secret store, and the MCP gateway.",
+      "title": "sbx policy、sbx secret 与 sbx mcp",
+      "thesis": "五道隔离层保护智能体运行环境，每一层都有专属命令：虚拟机监控器、工作区、策略与代理、密钥存储以及 MCP 网关。",
       "accent": "green",
       "sections": [
         {
@@ -215,8 +215,8 @@
     },
     {
       "number": 4,
-      "title": "Kits and sbxenv.yaml",
-      "thesis": "A kit declares what a sandbox contains and can reach, and an environment file declares the sandbox and its secrets for approval before anything runs.",
+      "title": "套件（Kits）与 sbxenv.yaml",
+      "thesis": "套件声明沙箱内部包含什么以及可访问哪些外部资源，而环境文件在任何组件运行之前先声明沙箱及其密钥以供审批。",
       "accent": "olive",
       "sections": [
         {
@@ -243,8 +243,8 @@
     },
     {
       "number": 5,
-      "title": "docker-agent run and the Agent File",
-      "thesis": "An agent file is agents, models, toolsets, and the rules between them, and docker-agent run drives the loop, records it, and replays it.",
+      "title": "docker-agent run 与智能体文件",
+      "thesis": "智能体文件定义了智能体、模型、工具集及它们之间的规则，而 docker-agent run 负责驱动循环、录制过程并回放。",
       "accent": "plum",
       "sections": [
         {
@@ -275,8 +275,8 @@
     },
     {
       "number": 6,
-      "title": "docker-agent serve and share",
-      "thesis": "One agent file answers over REST and SSE, an OpenAI-compatible endpoint, MCP, ACP, and A2A, travels as a signed OCI artifact, and runs on a local model.",
+      "title": "docker-agent serve 与 share",
+      "thesis": "同一个智能体文件可通过 REST 与 SSE、OpenAI 兼容端点、MCP、ACP 和 A2A 提供响应，作为带签名的 OCI 制品流转，并在本地模型上运行。",
       "accent": "indigo",
       "sections": [
         {
@@ -303,8 +303,8 @@
     },
     {
       "number": 7,
-      "title": "Operating It",
-      "thesis": "The same sandbox runs in the cloud, an organization narrows it with policies and reads its audit log, old commands map to new ones, and the claims are checked.",
+      "title": "运维与演进",
+      "thesis": "同一沙箱也可运行在云端，组织可通过策略与配置文件收窄权限并审计日志，旧命令可映射为新形态，且所有论断均经过实测核验。",
       "accent": "teal",
       "sections": [
         {
@@ -327,10 +327,10 @@
     }
   ],
   "reference": {
-    "title": "Reference",
+    "title": "参考手册",
     "accent": "grey",
-    "thesis": "Lookup tables for every name in the manual.",
-    "summary": "Every sbx and docker-agent command, settings keys and paths, agent file keys, toolsets, providers, sources and conflicts, a glossary, and the figure index.",
+    "thesis": "涵盖手册中每一个名称的速查表。",
+    "summary": "全部 sbx 与 docker-agent 命令、设置键与路径、智能体文件键、工具集、提供商、来源与冲突登记表、术语表以及插图索引。",
     "sections": [
       {
         "id": "R.1",

@@ -1,105 +1,105 @@
-# How to read this manual
+# 阅读指南
 
-> Every command output in this manual comes from one recorded run of sbx and docker-agent on one Mac, and every rule traces to a ranked source.
+> 本手册中的每一条命令输出均来自同一台 Mac 上 sbx 与 docker-agent 的实测运行记录，且每一条规则均可追溯至分级来源。
 
-This manual explains Docker Sandboxes, the `sbx` CLI at v0.47.0, and Docker Agent, the `docker-agent` CLI at v1.149.0. It follows one task from start to end: run an agent you do not trust on files you do.
+本手册详细讲解 `sbx` CLI（v0.47.0）的 Docker Sandboxes 与 `docker-agent` CLI（v1.149.0）的 Docker Agent。全书围绕一条主线从头贯通到尾：让你不信任的智能体安全操作你信任的文件。
 
-## Who this manual is for
+## 适用读者 {#s-front-who-this-manual-is-for}
 
-You run coding agents such as Claude Code or Codex on real repositories, and you know Docker, git, and YAML. You have not used Docker Sandboxes or Docker Agent.
+你是会在真实代码仓库中运行 Claude Code 或 Codex 等编码智能体的工程师，熟悉 Docker、git 与 YAML，尚未用过 Docker Sandboxes 或 Docker Agent。
 
-After the last part, you can:
+读完最后一部分后，你将能够：
 
-- Run a coding agent inside a sandbox, give it only the files it needs, and get its commits back without giving it your credentials.
-- Read one line of `sbx policy log` and say which rule allowed or blocked the connection, and what to change.
-- Write an agent file that runs a team of agents over local tools and a local model, record it, and replay it from a cassette.
-- Serve the same agent file over the HTTP API, MCP, ACP, and A2A, and share it as a signed OCI artifact.
-- Map any command from the 2025 Docker Sandboxes plugin or the cagent material to its current form.
+- 在沙箱中运行编码智能体，仅向其暴露所需文件，并在不交出凭据的前提下取回它的提交。
+- 读懂 `sbx policy log` 的任意一行日志，指出是哪条规则放行或拦截了连接，以及该如何调整。
+- 编写一个驱动多智能体团队使用本地工具与本地模型的智能体文件，完成录制并用录像带（cassette）回放。
+- 将同一个智能体文件通过 HTTP API、MCP、ACP 与 A2A 对外提供服务，并打包为带签名的 OCI 制品进行分享。
+- 将 2025 年 Docker Sandboxes 插件或 cagent 资料中的任意命令映射为当前最新形态。
 
-[The sandbox lesson](phases/13-tools-and-protocols/26-skill-permissions-sandboxes-and-trust) explains when a task needs a process, a container, or a microVM boundary. This manual starts where that lesson stops, with two products that build the microVM boundary.
+[沙箱课程](phases/13-tools-and-protocols/26-skill-permissions-sandboxes-and-trust) 讲解了何时需要进程、容器或微虚拟机（microVM）边界。本手册从该课收尾之处接续展开，聚焦于构建微虚拟机边界的两款产品。
 
-## How it was made
+## 编写依据 {#s-front-how-it-was-made}
 
-The manual pins `sbx` v0.47.0 at commit `0411f50e`, released 2026-10-05, and `docker-agent` v1.149.0 at tag commit `bf4169c`, released 2026-10-07. The facts were verified on 2026-10-08. `sbx` is a proprietary binary with no public source, so its help text ranks first.
+本手册版本钉住于 `sbx` v0.47.0（提交 `0411f50e`，2026-10-05 发布）与 `docker-agent` v1.149.0（标签提交 `bf4169c`，2026-10-07 发布），所有事实均于 2026-10-08 完成核验。`sbx` 为闭源二进制程序，未公开源码，因此以其随附帮助文本为最高权威依据。
 
-Facts come from seven sources, ranked by authority. When two of them disagree, the higher one wins and the text says so.
+全部事实取自按权威程度排序的七类来源。当两类来源表述不一致时，以级别较高者为准，且正文会明确说明。
 
-| Rank | Source | What the manual takes from it | Source key |
+| 排序 | 来源 | 本手册从中采信的内容 | 来源键 |
 |---|---|---|---|
-| 1 | the help text of `sbx` 0.47.0 and `docker-agent` 1.149.0, as the binaries print it | every command, flag, default, and path | `help-sbx` or `help-agent` and a command |
-| 2 | `agent-schema.json` at v1.149.0 | every key, type, and default of the agent file | `schema` and a definition |
-| 3 | the Sandbox Kit Spec v3 at tag v3.0.0-m.8 | the kit descriptor and each capability | `kitspec` or `kitcap` and a section or a capability |
-| 4 | the Docker documentation, fetched 2026-10-08 | rules and limits that the help text does not state | `docs-sbx`, `docs-agent`, `docs-dmr`, `docs-mcp`, or `docs-desktop` and a page |
-| 5 | the release notes of `sbx` and the `docker-agent` changelog | when a behaviour appeared, changed, or went away | `rel-sbx` or `rel-agent` and a version |
-| 6 | Docker blog posts and talks | history and positioning, never a rule | `blog` or `talk` and a date |
-| 7 | the capture kit in `capture/` | every command output, file, and record shown | the capture file name |
+| 1 | `sbx` 0.47.0 与 `docker-agent` 1.149.0 二进制程序直接输出的帮助文本 | 每条命令、标志、默认值与路径 | `help-sbx` 或 `help-agent` 加命令名 |
+| 2 | v1.149.0 的 `agent-schema.json` | 智能体文件的每个键、类型与默认值 | `schema` 加定义名称 |
+| 3 | Sandbox Kit 规范 v3（标签 v3.0.0-m.8） | 套件描述符及各项能力 | `kitspec` 或 `kitcap` 加章节或能力名 |
+| 4 | Docker 官方文档（2026-10-08 拉取） | 帮助文本未写明的规则与限制 | `docs-sbx`、`docs-agent`、`docs-dmr`、`docs-mcp` 或 `docs-desktop` 加页面名 |
+| 5 | `sbx` 发布说明与 `docker-agent` 变更日志 | 各项行为何时引入、变更或移除 | `rel-sbx` 或 `rel-agent` 加版本号 |
+| 6 | Docker 博客文章与演讲 | 仅作背景历史与定位参考，绝不作为规则依据 | `blog` 或 `talk` 加日期 |
+| 7 | `capture/` 中的实录采集套件 | 展示的每一条命令输出、文件与记录 | 采集文件名 |
 
-Sources 1 to 5 are [vendored in the repository](manuals/docker-sandboxes-101/research/sources), so each rule can be checked against its source. The manual states every rule in its own words. Blog posts and talks are not vendored.
+来源 1 至 5 均已[归档于本仓库中](manuals/docker-sandboxes-101/research/sources)，因此每条规则都可对照原文核验。本手册使用自己的语言重新陈述每条规则。博客文章与演讲未在仓库中归档。
 
-The sources disagree in many places. The largest are the kit generations ([conflict C13](#s-ref-sources-and-the-conflicts-register)) and the agent names and template image of each launch path ([C9 and C61](#s-ref-sources-and-the-conflicts-register)). Others are host secrets that `sbx` never injects ([C7](#s-ref-sources-and-the-conflicts-register)) and the two agent binaries on one Mac ([C48](#s-ref-sources-and-the-conflicts-register)). [The sources reference](#s-ref-sources-and-the-conflicts-register) lists every conflict with the ruling this manual prints.
+各类来源在多处存在分歧，其中影响最大的是套件代际差异（[冲突 C13](#s-ref-sources-and-the-conflicts-register)）以及不同启动路径对应的智能体名称与模板镜像（[C9 与 C61](#s-ref-sources-and-the-conflicts-register)）。此外还包括 `sbx` 绝不会注入的宿主机密钥（[C7](#s-ref-sources-and-the-conflicts-register)）和同一台 Mac 上的两个智能体二进制程序（[C48](#s-ref-sources-and-the-conflicts-register)）。[来源参考章节](#s-ref-sources-and-the-conflicts-register)列出了每条冲突及本手册采纳的裁定结论。
 
-## The capture kit
+## 实录采集套件 {#s-front-the-capture-kit}
 
-The capture kit drives the real `sbx`, `docker-agent`, and `docker` binaries and writes what they print to [its output folder](manuals/docker-sandboxes-101/capture/out). It masks the values that change on every run, uses the Python standard library only, and has three recorded tiers:
+实录采集套件直接驱动真实的 `sbx`、`docker-agent` 与 `docker` 二进制程序，并将它们打印的输出写入[其输出目录](manuals/docker-sandboxes-101/capture/out)。它在屏蔽每次运行都会变化的字段后保存输出，仅依赖 Python 标准库，共录制了三个层级：
 
-| Tier | What it needs | What it records |
+| 层级 | 前置依赖 | 录制内容 |
 |---|---|---|
-| A | `sbx`, `docker-agent`, and the `docker` client installed, with no daemon, network, model, or key | versions, root help, `docker-agent doctor`, `toolsets`, `models list`, a dry run, and the legacy Desktop commands (files 00, 01, 16, 29) |
-| B | `sbx` signed in, the sandboxd daemon, image pulls from Docker Hub, and HTTPS to `example.com` and `mcp.deepwiki.com` | the sandbox lifecycle, ports, `cp`, templates, `--clone`, policy, secrets, MCP, kits, `env plan`, and skills (files 02 to 15) |
-| M | Docker Desktop 4.94.0 with Docker Model Runner on TCP port 12434 and `ai/qwen3:4b` pulled, plus containers, Compose, buildx, and a local registry | agent runs, teams, permissions, sessions, eval, five servers, `share`, Model Runner, Compose, `run --sandbox`, and the v3 kit build (files 17 to 28, 98) |
+| A | 已安装 `sbx`、`docker-agent` 与 `docker` 客户端，无需守护进程、网络、模型或密钥 | 版本信息、根帮助、`docker-agent doctor`、`toolsets`、`models list`、空跑测试及旧版 Desktop 命令（文件 00、01、16、29） |
+| B | `sbx` 已登录、sandboxd 守护进程已就绪、可从 Docker Hub 拉取镜像并能通过 HTTPS 访问 `example.com` 与 `mcp.deepwiki.com` | 沙箱生命周期、端口、`cp`、模板、`--clone`、策略、密钥、MCP、套件、`env plan` 与技能（文件 02 至 15） |
+| M | Docker Desktop 4.94.0、开启 TCP 12434 端口的 Docker Model Runner 且已拉取 `ai/qwen3:4b`，外加容器、Compose、buildx 与本地仓库 | 智能体运行、团队协作、权限、会话、评估、五种服务器模式、`share`、Model Runner、Compose、`run --sandbox` 与 v3 套件构建（文件 17 至 28、98） |
 
-The kit was recorded on one Mac with macOS 26.2 on Apple silicon. It ran `sbx` v0.47.0, `docker-agent` v1.149.0, Docker Desktop 4.94.0, and Docker Model Runner with `ai/qwen3:4b`. The documented default model, `ai/qwen3:latest`, failed twice to pull on that Mac with a digest mismatch ([the capture](manuals/docker-sandboxes-101/capture/out/25-model-pull-latest.txt)). Every agent file therefore names the 4B tag of the same repository.
+采集套件在一台搭载 Apple silicon、运行 macOS 26.2 的 Mac 上完成录制，使用 `sbx` v0.47.0、`docker-agent` v1.149.0、Docker Desktop 4.94.0 与加载 `ai/qwen3:4b` 的 Docker Model Runner。文档记载的默认模型 `ai/qwen3:latest` 在该 Mac 上两次拉取均因摘要不匹配而失败（[见实录](manuals/docker-sandboxes-101/capture/out/25-model-pull-latest.txt)），因此所有智能体文件均改用同一仓库的 4B 标签。
 
-This kit cannot run offline in CI. `sbx` starts real microVMs from images on Docker Hub after a Docker sign-in, and the agent runs need a model. Where the tools are absent, `python3 capture/run.py --check` prints `skipped` with the reason and exits 0. Tier C needs Cloud Sandboxes, a GitHub token, or a change to `~/.ssh/config`. It is not recorded, and the sections that need it cite the docs.
+该套件无法在 CI 中离线运行。`sbx` 在完成 Docker 登录后需要从 Docker Hub 拉取镜像并启动真实的微虚拟机，智能体运行也需要模型支持。若缺少所需工具，`python3 capture/run.py --check` 会打印 `skipped` 及原因并以退出码 0 退出。层级 C 需要云端沙箱、GitHub 令牌或修改 `~/.ssh/config`，因此未作录制，涉及部分均直接引用官方文档。
 
-Most runs of tier M replay a recorded cassette with `--fake`, so a check compares like with like. The eval, three of the servers, one run with an explicit `base_url`, and `run --sandbox` call the model live with `temperature: 0`. [The kit README](manuals/docker-sandboxes-101/capture/README.md) lists what the recorded run showed that the docs did not say.
+层级 M 的多数运行通过 `--fake` 回放已录制的录像带，以便校验时实现同条件对比。评估测试、其中三个服务器模式、指定显式 `base_url` 的运行以及 `run --sandbox` 则会以 `temperature: 0` 实时调用模型。[采集套件 README](manuals/docker-sandboxes-101/capture/README.md) 列出了实录中发现但文档未写明的全部行为。
 
-## Conventions
+## 写作约定 {#s-front-conventions}
 
-`docker-agent` names the Homebrew binary, v1.149.0, in every command. `docker agent` names the Docker Desktop plugin, v1.144.0 on the capture Mac, and appears only where a program prints it.
+除程序原样打印的场景外，文中所有命令一律使用 `docker-agent` 指代 Homebrew 安装的 v1.149.0 二进制程序；`docker agent` 仅用于指代 Docker Desktop 插件（实录 Mac 上为 v1.144.0），且只在命令实际输出中出现。
 
-`$CAPTURE` stands for the capture directory and `$HOME` for the home directory. Values that change on every run appear as tokens such as `<uuid>`, `<hash>`, `<ts>`, and `<port>`. The command lines of tier M leave out `--config-dir`, `--data-dir`, and `--cache-dir`, which point at `capture/work/`.
+`$CAPTURE` 代表采集目录，`$HOME` 代表用户主目录。每次运行都会变化的动态值以 `<uuid>`、`<hash>`、`<ts>` 和 `<port>` 等占位符表示。层级 M 的命令行示例省略了指向 `capture/work/` 的 `--config-dir`、`--data-dir` 与 `--cache-dir` 参数。
 
-Each section records its sources in the manual source, where the audit checks every quote and number. The sections do not show them. The sources reference lists them. A listing copies lines from a capture file unchanged, and a `…` marks a cut that the note explains.
+每节正文源码中都记录了来源标记，供自动化审计核对每处引述与数值，但读者视图不直接展示这些标记，完整列表汇总在来源参考章节中。每段清单（listing）均逐行复制自采集文件，其中的 `…` 表示有删节，删节内容会在注释中说明。
 
-Figures animate on the web, where a Replay button runs the steps again, and print and reduced motion show the final frame.
+网页版中的插图支持滚动触发动画演示，并提供“Replay”按钮重新播放；打印版及开启减少动态效果模式时则直接展示最终定格画面。
 
-## A first run
+## 首次试运行 {#s-front-a-first-run}
 
-You need `sbx` v0.47.0, a Docker sign-in with `sbx login`, and a global network policy, which you set once. The capture set it to the balanced preset:
+你需要安装 `sbx` v0.47.0、通过 `sbx login` 登录 Docker，并配置全局网络策略（只需设置一次）。实录采集将其初始化为 balanced 预设：
 
 ```listing
-title: the global policy, set once
+title: 只需设置一次的全局策略
 source: capture/out/03-policy-init.txt
 lang: text
-note: Nothing is cut.
+note: 全文完整未删节。
 ---
 $ sbx policy init balanced
 Global network policy initialized to "balanced".
 [exit 0]
 ```
 
-Then make a scratch directory and open a shell sandbox on it:
+接着创建一个临时目录并在其中启动 shell 沙箱：
 
 ```bash
 mkdir -p ~/sbx-scratch
 sbx run shell ~/sbx-scratch
 ```
 
-`sbx run shell` gives you a Bash login shell in a new sandbox, named `shell-sbx-scratch` after the default `<agent>-<workdir>` {{help-sbx sbx run}}. Inside, `pwd` prints the same path as on your host. Leave the shell, then list the sandbox and remove it:
+`sbx run shell` 会在新沙箱中为你打开一个 Bash 登录 shell，沙箱按默认的 `<agent>-<workdir>` 规则命名为 `shell-sbx-scratch` {{help-sbx sbx run}}。在沙箱内执行 `pwd` 会打印出与宿主机完全相同的路径。退出该 shell 后，列出沙箱并将其移除：
 
 ```bash
 sbx ls
 sbx rm --force shell-sbx-scratch
 ```
 
-The capture made its own shell sandbox with `sbx create`, which prints this summary:
+采集套件使用 `sbx create` 创建了属于自己的 shell 沙箱，该命令会输出如下摘要：
 
 ```listing
-title: the summary of a new shell sandbox
+title: 新建 shell 沙箱的摘要信息
 source: capture/out/04-create.txt
 lang: text
-note: The image layers are masked as <layers>, and the closing hint is cut.
+note: 镜像层输出掩码为 <layers>，末尾提示行已删节。
 ---
 $ sbx create shell $CAPTURE/fixtures/repo --name m101-demo
 
@@ -117,13 +117,13 @@ Pulling image
 …
 ```
 
-For the agent side, turn on Docker Model Runner with host TCP on port 12434 and pull the model with `docker model pull ai/qwen3:4b`. Save this agent file as `dmr.yaml`:
+在智能体一侧，先在 Docker Model Runner 中开启宿主机 TCP 12434 端口，并通过 `docker model pull ai/qwen3:4b` 拉取模型。将以下智能体文件保存为 `dmr.yaml`：
 
 ```listing
-title: an agent on a local model
+title: 基于本地模型的智能体配置
 source: capture/fixtures/agents/dmr.yaml
 lang: yaml
-note: Nothing is cut.
+note: 全文完整未删节。
 ---
 version: "16"
 
@@ -145,13 +145,13 @@ agents:
     instruction: Reply with exactly one word.
 ```
 
-Run `docker-agent doctor` first. It finds the runner and the model:
+先运行 `docker-agent doctor`，它会探测到本地运行器与模型：
 
 ```listing
-title: the doctor with Model Runner reachable
+title: 连接到 Model Runner 时的 doctor 输出
 source: capture/out/25-doctor.txt
 lang: text
-note: Cut to the Model Runner and model selection blocks.
+note: 仅保留 Model Runner 与模型自动选择段落。
 ---
 …
 Docker Model Runner
@@ -163,45 +163,45 @@ Model auto-selection
 …
 ```
 
-Then run the agent without the terminal interface:
+随后在无终端交互界面的模式下运行该智能体：
 
 ```listing
-title: one answer from the local model
+title: 本地模型返回的单次回答
 source: capture/out/25-run-dmr.txt
 lang: text
-note: Nothing is cut. The capture passes the file by its path under fixtures/agents.
+note: 全文完整未删节。采集套件通过 fixtures/agents 下的相对路径传入文件。
 ---
 $ docker-agent run --exec --last fixtures/agents/dmr.yaml 'Say hello.'
 Hello
 [exit 0]
 ```
 
-Open capture/out/27-sandbox-run.txt next. It is the same kind of agent run inside a sandbox, and [the end-to-end section](#s-docker-agent-run-sandbox-end-to-end) reads it line by line.
+接下来可以打开 capture/out/27-sandbox-run.txt。它记录了在沙箱内部执行同类智能体运行的过程，[端到端运行一节](#s-docker-agent-run-sandbox-end-to-end)将逐行解读该文件。
 
-## How the parts are ordered
+## 章节编排方式 {#s-front-how-the-parts-are-ordered}
 
-Part 1 puts both products on one page. Parts 2 to 4 take `sbx` apart: the sandbox and its daemon, the isolation layers, and kits with environment files. Parts 5 and 6 take `docker-agent` apart: the agent file and its run, then the served and shared agent. Part 7 covers operation, and the Reference holds the lookup tables:
+第 1 部分在一页之内概览两款产品。第 2 至 4 部分拆解 `sbx`：沙箱及其守护进程、各隔离层，以及套件与环境文件。第 5 与 6 部分拆解 `docker-agent`：智能体文件与执行循环，以及服务化与分享。第 7 部分讨论运维与迁移，参考手册部分则汇集各类速查表：
 
 ```parts
 ```
 
-## Colour in figures
+## 插图配色规范 {#s-front-colour-in-figures}
 
-Each hue keeps one meaning in every figure:
+每一种色调在所有插图中均代表固定含义：
 
 ```palette
 ```
 
-[Figure](#fig-0-1) teaches the eight arrow styles with exchanges from the capture.
+[图 0.1](#fig-0-1) 结合采集实录中的交互示例，讲解本手册使用的八种箭头样式。
 
 ```figure
 id: fig-0-1
 kind: sequence
-title: reading a sequence figure in this manual
-claim: Each of the eight arrow styles marks one kind of exchange, and every label is a real command, rule, status, or event name from the capture.
-caption: Read each numbered row from the tail of the arrow to its head, and the note under each label names the style. Rows 1 to 7 come from the blocked, allow, and allowed captures. Rows 8 and 9 come from the inside run and the cassette, and row 10 from the auto-stop capture.
+title: 如何阅读本手册中的时序图
+claim: 八种箭头样式各自对应一种交互类型，且图中的每一项标签均取自实录采集中的真实命令、规则、状态或事件名。
+caption: 请沿箭尾至箭头方向逐行阅读各编号步骤，标签下方的注释标明了箭头样式。第 1 至 7 行取自拦截、放行与已放行实录；第 8、9 行取自沙箱内运行与录像带；第 10 行取自自动停止实录。
 ```
 
-The model call in row 8 passes through the proxy, which [figure](#fig-1-3) draws as a separate hop.
+第 8 行中的模型调用实际上会经过代理转发，[图 1.3](#fig-1-3) 将其拆分为独立一跳进行绘制。
 
-Sources: help-sbx sbx run (research/sources/help-sbx.md); manual.json; research/sources/README.md; research/plan.md; research/conflicts-register.md rows C7, C9, C13, C48, C61; capture/README.md, capture/run.py; capture/fixtures/agents/dmr.yaml; capture/cassettes/18-files.yaml.gz; capture/out/README.md, 00-versions.txt, 03-policy-init.txt, 04-auto-stop.txt, 04-create.txt, 04-workspace.txt, 09-allow.txt, 09-allowed.txt, 09-blocked.txt, 25-doctor.txt, 25-model-ls.txt, 25-model-pull-latest.txt, 25-run-dmr.txt, 27-inside-run.txt, 27-sandbox-run.txt, 29-docker-agent-plugin.txt
+Sources: 参考来源：help-sbx sbx run (research/sources/help-sbx.md); manual.json; research/sources/README.md; research/plan.md; research/conflicts-register.md rows C7, C9, C13, C48, C61; capture/README.md, capture/run.py; capture/fixtures/agents/dmr.yaml; capture/cassettes/18-files.yaml.gz; capture/out/README.md, 00-versions.txt, 03-policy-init.txt, 04-auto-stop.txt, 04-create.txt, 04-workspace.txt, 09-allow.txt, 09-allowed.txt, 09-blocked.txt, 25-doctor.txt, 25-model-ls.txt, 25-model-pull-latest.txt, 25-run-dmr.txt, 27-inside-run.txt, 27-sandbox-run.txt, 29-docker-agent-plugin.txt

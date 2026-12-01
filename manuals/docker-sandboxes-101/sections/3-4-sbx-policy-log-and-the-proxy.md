@@ -1,20 +1,20 @@
-# sbx policy log and the proxy
+# sbx policy log 与网络代理
 
-> Every connection leaves through a host proxy, which answers a blocked HTTPS request with its own certificate and writes one policy log row per host with the matching rule.
+> 沙箱的所有连接都必须经过宿主机代理；代理会用自己的证书应答被拦截的 HTTPS 请求，并为每台主机写入一条附带命中规则的策略日志。
 
-The agent says that `https://example.com` timed out. It did not time out: the proxy answered it in 90 bytes. Every connection from a sandbox passes a proxy on the host. `sbx policy log` keeps one row per host with the decision, the proxy path, and the rule.
+智能体报称访问 `https://example.com` 超时了。实际上它根本没有超时：是代理在瞬间返回了 90 字节的响应。从沙箱发出的每一条连接都会经过宿主机上的代理，而 `sbx policy log` 会按主机保留一行记录，标明裁决结果、代理路径以及命中的规则。
 
-When you finish this section, you can read a `policy log` row, name its proxy path, and tell a blocked host from a slow one.
+读完本节后，你可以读懂 `policy log` 的每一行、辨别不同的代理路径，并分清主机是被策略拦截还是网络缓慢。
 
-## Two proxies and one CA
+## 双代理路径与单根证书 {#s-sbx-policy-log-and-the-proxy-two-proxies-and-one-ca}
 
-Inside `m101-demo`, the environment carries the proxy address and its certificate:
+在 `m101-demo` 内部，环境变量携带了代理地址及其根证书：
 
 ```listing
-title: the proxy lines in the environment of m101-demo
+title: m101-demo 环境变量中的代理与 CA 配置
 source: capture/out/04-env.txt
 lang: text
-note: Every line that is not about the proxy or its CA is cut. The CA value is masked as <base64>.
+note: 与代理或 CA 无关的所有行均已删节，CA 值掩码为 <base64>。
 ---
 HTTPS_PROXY=http://gateway.docker.internal:3128
 HTTP_PROXY=http://gateway.docker.internal:3128
@@ -30,14 +30,14 @@ REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 ```
 
-The address is `gateway.docker.internal:3128`, not the `host.docker.internal:3128` of the legacy plugin ([conflict C26](#s-ref-sources-and-the-conflicts-register)). The docs describe two paths. Agents send HTTP and HTTPS through a forward proxy, and other TCP traffic is forwarded transparently. Both paths enforce the network access policies {{docs-sbx Networking}}.
+代理地址是 `gateway.docker.internal:3128`，而非旧版插件的 `host.docker.internal:3128`（[冲突 C26](#s-ref-sources-and-the-conflicts-register)）。文档描述了两条流量路径：智能体通过正向代理发送 HTTP 与 HTTPS 请求，其余 TCP 流量则会被透明转发，两条路径都会执行网络访问策略 {{docs-sbx Networking}}。
 
-The first prototype was only an environment variable, and an agent bypassed it with `no_proxy`, as Kevin Wittek said on 2026-01-14 {{talk 2026-01-14 T01}}. The capture sent a request to `gateway.docker.internal:18080`, a name in `NO_PROXY`, so curl skipped the forward proxy and opened a plain TCP connection. The transparent path caught that connection, and the log recorded it as `transparent` and blocked ([the capture](manuals/docker-sandboxes-101/capture/out/10-policy-log.json)).
+初代原型仅靠环境变量约束，结果智能体只要设置 `no_proxy` 就能绕过，正如 Kevin Wittek 在 2026-01-14 所讲述的那样 {{talk 2026-01-14 T01}}。采集脚本向 `gateway.docker.internal:18080` 发起请求——由于该主机名位于 `NO_PROXY` 中，curl 绕过了正向代理直接建立普通 TCP 连接；透明代理路径随即截获了该连接，并在日志中将其记录为 `transparent` 且已拦截（[见实录](manuals/docker-sandboxes-101/capture/out/10-policy-log.json)）。
 
-**TLS interception:** the proxy's own certificate authority, carried as `PROXY_CA_CERT_B64` and merged into `/etc/ssl/certs/ca-certificates.crt` {{rel-sbx v0.35.0}}. The capture shows where it is used:
+**TLS 拦截（TLS interception）：** 代理自持的证书颁发机构，通过 `PROXY_CA_CERT_B64` 传入并合并进 `/etc/ssl/certs/ca-certificates.crt` {{rel-sbx v0.35.0}}。以下实录展示了它的实际作用场景：
 
 ```listing
-title: a blocked HTTPS request, with and without headers
+title: 一条被拦截的 HTTPS 请求（分别查看响应头与正文）
 source: capture/out/09-blocked.txt
 lang: text
 ---
@@ -61,19 +61,19 @@ exit=0
 [exit 0]
 ```
 
-`HTTP/1.1 200 OK` is the proxy accepting the `CONNECT`. The `403 Forbidden` that follows arrived inside the TLS session, under a certificate the sandbox trusts, and its 90-byte body is the approval message. After `sbx policy allow network --sandbox m101-policy example.com`, the same request got `HTTP/1.0 200 Connection established` and then `HTTP/2 200` with `server: cloudflare` ([the capture](manuals/docker-sandboxes-101/capture/out/09-allowed.txt)).
+开头的 `HTTP/1.1 200 OK` 是代理接受了 `CONNECT` 隧道请求；紧随其后的 `403 Forbidden` 则是在沙箱信任的代理证书下于 TLS 会话内部返回的，那 90 字节的正文正是审批提示消息。当执行 `sbx policy allow network --sandbox m101-policy example.com` 放行后，同一请求先收到 `HTTP/1.0 200 Connection established`，接着便收到来自 `server: cloudflare` 的 `HTTP/2 200`（[见实录](manuals/docker-sandboxes-101/capture/out/09-allowed.txt)）。
 
-The log classed that one as `forward-bypass`, a tunnel without inspection and without credential injection {{docs-sbx Monitoring policies}}. So the ruling for C26 reads: the proxy terminates TLS only when it has to speak. That is a blocked host or a host with a bound credential, and it tunnels the rest. The v0.47.0 notes name both paths: a CONNECT tunnel without interception, and a late handshake check in the transparent proxy {{rel-sbx v0.47.0}}.
+日志将该放行请求归类为 `forward-bypass`，即不进行内容检查也不注入凭据的纯透传隧道 {{docs-sbx Monitoring policies}}。因此针对 C26 的裁定是：代理只在需要亲自发声时才终止 TLS——也就是目标主机被拦截或绑定了需要注入的凭据时，其余流量一律直接建立隧道透传。v0.47.0 的发布说明同时提到了这两条路径：无拦截的 CONNECT 隧道，以及透明代理中的延迟握手检查 {{rel-sbx v0.47.0}}。
 
-## Reading policy log
+## 解读 policy log {#s-sbx-policy-log-and-the-proxy-reading-policy-log}
 
-**policy log:** shows which hosts the proxy allowed or blocked, with the matching rule, the proxy type, and the request count {{help-sbx sbx policy log}}. It takes `[SANDBOX]`, `--json`, `--limit`, and `--type`, and the help admits that filesystem logs are not supported yet ([conflict C28](#s-ref-sources-and-the-conflicts-register)). The JSON has two arrays:
+**policy log：** 展示代理放行或拦截了哪些主机，附带命中规则、代理类型与请求次数 {{help-sbx sbx policy log}}。命令接受 `[SANDBOX]`、`--json`、`--limit` 与 `--type`，且帮助文档承认目前尚不支持文件系统访问日志（[冲突 C28](#s-ref-sources-and-the-conflicts-register)）。JSON 输出包含两个数组：
 
 ```listing
-title: the log of m101-policy after the deny rule
+title: 添加拒绝规则后 m101-policy 的策略日志
 source: capture/out/09-policy-log-deny.json
 lang: json
-note: The second blocked row, the download.docker.com row, and the ports.ubuntu.com row are cut.
+note: 第二条被拦截记录、download.docker.com 记录与 ports.ubuntu.com 记录已删节。
 ---
 {
   "blocked_hosts": [
@@ -101,41 +101,41 @@ note: The second blocked row, the download.docker.com row, and the ports.ubuntu.
     },
 ```
 
-Each row has `host`, `vm_name`, `proxy_type`, `rule`, `reason`, `last_seen`, `since`, and `count_since`. A blocked row names the operation, `op(action=net:connect:tcp, resource=net:domain:example.com:443)`, and either `no applicable policies` or the rule that matched. An allowed row in this capture carries an empty `rule`, so the log says that a host passed, and [check network](#s-sbx-policy-init-allow-deny-and-check-network) says why. `PROXY` takes five values, `forward`, `forward-bypass`, `transparent`, `network`, and `browser-open` {{docs-sbx Monitoring policies}}. [Figure](#fig-3-4) animates both requests.
+每行都带有 `host`、`vm_name`、`proxy_type`、`rule`、`reason`、`last_seen`、`since` 与 `count_since`。被拦截的行会写明操作描述 `op(action=net:connect:tcp, resource=net:domain:example.com:443)`，并注明 `no applicable policies` 或具体的命中规则。本实录中被放行行的 `rule` 字段为空，因此日志只说明主机已放行，要查明放行原因还需用 [check network](#s-sbx-policy-init-allow-deny-and-check-network)。`PROXY` 取值共五种：`forward`、`forward-bypass`、`transparent`、`network` 与 `browser-open` {{docs-sbx Monitoring policies}}。[图 3.4](#fig-3-4) 动画演示了拦截与放行两次请求的全过程。
 
-The 403 body names `sbx policy approval ls`. The docs describe `approval ls`, `inspect`, and `respond`. Under balanced and deny-all, a request that matches no rule waits for your approval instead of being denied at once {{docs-sbx Local policy}}. The v0.47.0 help tree has no `sbx policy approval` command, while `sbx policy ls --created-via approval` exists ([conflict C16](#s-ref-sources-and-the-conflicts-register)).
+403 正文中提到了 `sbx policy approval ls`，官方文档也描述过 `approval ls`、`inspect` 与 `respond`，说明在 balanced 与 deny-all 模式下，未命中任何规则的请求会等待你的审批而不是立即永久拒绝 {{docs-sbx Local policy}}。不过 v0.47.0 的帮助树中并没有 `sbx policy approval` 命令，仅有 `sbx policy ls --created-via approval` 可用（[冲突 C16](#s-ref-sources-and-the-conflicts-register)）。
 
-## What a host rule cannot see
+## 主机级规则看不到的边界 {#s-sbx-policy-log-and-the-proxy-what-a-host-rule-cannot-see}
 
-A deny covers more than TCP ([conflict C27](#s-ref-sources-and-the-conflicts-register)). A 2026-05-26 post said UDP and ICMP are blocked and cannot be allowed {{blog 2026-05-26 B16}}. Since v0.33.0 a sandboxed process cannot resolve a domain that policy denies, loopback names excepted, and outgoing ICMP stays blocked {{rel-sbx v0.33.0}}. Since v0.45.0 UDP follows policy behind the experimental setting `feature.udp-egress`, and DNS resolution stops when no rule permits it {{rel-sbx v0.45.0}}. The ruling: a deny covers TCP, UDP, and the name lookup itself, and ICMP cannot be allowed. The guest's `/etc/resolv.conf` is a read-only bind from the host.
+拒绝规则的约束范围不仅限于 TCP（[冲突 C27](#s-ref-sources-and-the-conflicts-register)）。2026-05-26 的一篇博客曾称 UDP 与 ICMP 一律被拦截且无法放行 {{blog 2026-05-26 B16}}。自 v0.33.0 起，沙箱内进程无法解析被策略拒绝的域名（回环域名除外），出站 ICMP 也保持禁用 {{rel-sbx v0.33.0}}。自 v0.45.0 起，在实验性设置 `feature.udp-egress` 开启后 UDP 会遵循策略控制，且无规则允许时 DNS 解析同样会被阻断 {{rel-sbx v0.45.0}}。最终裁定为：拒绝规则同时覆盖 TCP、UDP 与域名解析本身，而 ICMP 始终无法放行；客户机的 `/etc/resolv.conf` 是从宿主机只读绑定挂载进来的。
 
-A host allow permits every request to that host, with any method, path, and body. The balanced preset allows `github.com:443` and `**.github.com:443` ([the capture](manuals/docker-sandboxes-101/capture/out/03-policy-balanced.json)). Docker staff said on 2026-04-07 and on 2026-08-10 that an issue body or a gist on an allowed host is not blocked {{talk 2026-04-07 T05}}.
+放行某个主机意味着允许发往该主机的所有请求，无论使用什么 HTTP 方法、路径与请求体。balanced 预设放行了 `github.com:443` 与 `**.github.com:443`（[见实录](manuals/docker-sandboxes-101/capture/out/03-policy-balanced.json)），Docker 团队成员在 2026-04-07 与 2026-08-10 均确认，这不会拦截通过允许域名发送 Issue 正文或 Gist 数据 {{talk 2026-04-07 T05}}。
 
-The product's answer is the HTTP rule. A kit's `network-policy@2` entry can deny `hosts: [api.github.com]` with `methods: [DELETE]` {{kitcap network-policy@2}}. A network allow is a ceiling that HTTP rules carve into {{docs-sbx HTTP method and path}}, and neither `check network` nor `policy log` evaluates a method or a path {{docs-sbx Local policy}}. [Figure](#fig-3-5) puts the two rules side by side.
+产品为此给出的解法是 HTTP 规则。套件中的 `network-policy@2` 条目可以针对 `hosts: [api.github.com]` 精确拒绝 `methods: [DELETE]` {{kitcap network-policy@2}}。网络放行是总上限，HTTP 规则在其中做进一步裁剪 {{docs-sbx HTTP method and path}}，而且 `check network` 与 `policy log` 都不会求值 HTTP 方法或路径 {{docs-sbx Local policy}}。[图 3.5](#fig-3-5) 将这两类规则并排对比。
 
-Upstream proxies are a separate setting: `proxy`, `proxy.sandbox`, `proxy.daemon`, and the `no_proxy` family, with SOCKS5 since v0.35.0 {{rel-sbx v0.35.0}}. [The settings table](#s-ref-settings-keys-environment-variables-and-paths) lists the keys.
+上游代理则由一组独立设置控制：`proxy`、`proxy.sandbox`、`proxy.daemon` 以及 `no_proxy` 系列，自 v0.35.0 起支持 SOCKS5 {{rel-sbx v0.35.0}}。[设置参考表](#s-ref-settings-keys-environment-variables-and-paths)列出了全部键名。
 
 ```figure
 id: fig-3-4
 kind: sequence
-title: one blocked and one allowed request to example.com
-claim: The first CONNECT is denied inside TLS by the proxy itself, one allow rule later the same CONNECT becomes a forward-bypass tunnel, and both leave a log row.
-caption: Read top down. Lifelines are curl inside m101-policy, the forward proxy, sandboxd with its authorizer, the policy store, and example.com. Dashed rose arrows are denials, and solid teal arrows are writes to rules and the log. From capture/out/09-blocked.txt, 09-policy-log.json, 09-allow.txt, 09-allowed.txt, and 09-policy-log-after.json.
+title: 发往 example.com 的一次被拦截请求与一次被放行请求
+claim: 首次 CONNECT 在 TLS 会话内被代理自身拒绝，添加一条放行规则后，同一 CONNECT 变为 forward-bypass 隧道，两者均在日志中留下一行记录。
+caption: 请自上而下阅读。生命线依次为 m101-policy 内的 curl、正向代理、sandboxd 及其鉴权器、策略存储与 example.com。玫瑰色虚线箭头表示拒绝，青色实线箭头表示写入规则与日志。来自 capture/out/09-blocked.txt、09-policy-log.json、09-allow.txt、09-allowed.txt 与 09-policy-log-after.json。
 ```
 
 ```figure
 id: fig-3-5
 kind: comparison
-title: a host allow and a kit HTTP rule on api.github.com
-claim: A host allow passes any request to github.com, body included, while a network-policy@2 entry denies one method on one host and leaves the rest open.
-caption: Left, the default-code-and-containers group of the balanced preset and a POST that it admits. Right, the deny entry from the kit specification and the DELETE that it stops. From capture/out/03-policy-balanced.json and research/sources/kit-capabilities.md.
+title: api.github.com 上的主机放行规则与套件 HTTP 规则
+claim: 主机放行规则会放通发往 github.com 的任何请求及请求体，而 network-policy@2 条目则可在同一主机上单独禁止某一种方法并放行其余请求。
+caption: 左侧为 balanced 预设中的 default-code-and-containers 分组及其放行的 POST 请求；右侧为套件规范中的拒绝条目及其拦下的 DELETE 请求。来自 capture/out/03-policy-balanced.json 与 research/sources/kit-capabilities.md。
 ```
 
 ```takeaways
-- Read `PROXY` first: `forward-bypass` means no inspection, and `transparent` means no credential injection.
-- Treat a 403 with an approval body as a policy decision, never as a network fault.
-- Expect a deny to cover TCP, UDP, and the DNS lookup, and expect ICMP to stay blocked.
-- Narrow an allowed API with a kit HTTP rule, because a host allow passes any body.
+- 先看 `PROXY` 列：`forward-bypass` 表示不拦截检查，`transparent` 表示不会执行凭据注入。
+- 收到带审批正文的 403 时，应将其视为策略裁决而非网络故障。
+- 需预期拒绝规则会同时拦下 TCP、UDP 与 DNS 解析，且 ICMP 始终不可放行。
+- 如需收窄已放行 API 的权限，请使用套件的 HTTP 规则，因为主机放行对请求体不做过滤。
 ```
 
-Sources: help-sbx sbx policy log, sbx policy allow network (research/sources/help-sbx.md); docs-sbx Architecture, Isolation layers, Default security posture, Monitoring policies, Local policy, Network access policies, Policy concepts, Upstream proxy (research/sources/docs-sandboxes.md); kitcap network-policy@2 (research/sources/kit-capabilities.md); rel-sbx v0.33.0, v0.35.0, v0.45.0, v0.47.0 (research/sources/sbx-releases.md); research/conflicts-register.md rows C16, C26, C27, C28; talk T01 (2026-01-14), T05 (2026-04-07), blog B16 (2026-05-26), HN01 (2026-08-10) from research/plan.md; capture/out/04-env.txt, 09-blocked.txt, 09-allowed.txt, 09-allow.txt, 09-policy-log.json, 09-policy-log-after.json, 09-policy-log-deny.json, 09-policy-log.txt, 10-policy-log.json, 03-policy-balanced.json
+Sources: 参考来源：help-sbx sbx policy log, sbx policy allow network (research/sources/help-sbx.md); docs-sbx Architecture, Isolation layers, Default security posture, Monitoring policies, Local policy, Network access policies, Policy concepts, Upstream proxy (research/sources/docs-sandboxes.md); kitcap network-policy@2 (research/sources/kit-capabilities.md); rel-sbx v0.33.0, v0.35.0, v0.45.0, v0.47.0 (research/sources/sbx-releases.md); research/conflicts-register.md rows C16, C26, C27, C28; talk T01 (2026-01-14), T05 (2026-04-07), blog B16 (2026-05-26), HN01 (2026-08-10) from research/plan.md; capture/out/04-env.txt, 09-blocked.txt, 09-allowed.txt, 09-allow.txt, 09-policy-log.json, 09-policy-log-after.json, 09-policy-log-deny.json, 09-policy-log.txt, 10-policy-log.json, 03-policy-balanced.json

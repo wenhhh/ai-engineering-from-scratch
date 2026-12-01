@@ -1,73 +1,73 @@
-# Docker Sandboxes and Docker Agent 101
+# Docker Sandboxes 与 Docker Agent 101
 
-Docker Sandboxes at `sbx` v0.47.0 and Docker Agent at `docker-agent` v1.149.0, from the first sandbox to an agent that you serve and share. The web edition is at [aiengineeringfromscratch.com/manual-docker-sandboxes-101.html](https://aiengineeringfromscratch.com/manual-docker-sandboxes-101.html), and each release of the course attaches the PDF as `aiefs-manual-docker-sandboxes-101.pdf`.
+本手册涵盖 `sbx` v0.47.0 的 Docker Sandboxes 与 `docker-agent` v1.149.0 的 Docker Agent，从创建第一个沙箱一路讲到将智能体作为服务提供与分享。在线网页版位于 [aiengineeringfromscratch.com/manual-docker-sandboxes-101.html](https://aiengineeringfromscratch.com/manual-docker-sandboxes-101.html)，课程每次发布时均附带 PDF 版本 `aiefs-manual-docker-sandboxes-101.pdf`。
 
-## What is in it
+## 内容概览
 
-- 33 sections in 7 parts, then eight reference sections. Parts 1 to 4 cover both products on one page, the sandbox and its daemon, the isolation layers, and kits with environment files. Parts 5 to 7 cover the agent file and its run, the served and shared agent, and operation.
-- 34 figures and a cover plate, drawn with the figure kit from the capture files. They animate on the web and show the final frame in print.
-- A capture kit in `capture/`, in Python with the standard library only. It runs the real `sbx`, `docker-agent`, and `docker` binaries and writes what they print to `capture/out/`.
-- 111 listings. 94 come from `capture/out/`, 11 from `capture/fixtures/`, one from `capture/run.py`, and five from the vendored sources.
-- A register of 122 conflicts between the help text, the docs, the repositories, the release notes, the blog posts, the talks, and community threads. Each conflict has the ruling that the manual prints. The register also lists 30 pieces of stale advice, and the migration section prints each one with its current form.
-- A ledger of 22 claims from Docker pages and the community, each with a verdict and the capture file behind it.
-- 21 behaviors that the recorded run showed and the docs did not say, listed in `capture/README.md`.
+- 共 7 个部分 33 节正文，外加 8 个参考章节。第 1 至 4 部分涵盖两款产品的全景对照、沙箱及其守护进程、各隔离层，以及套件与环境文件。第 5 至 7 部分涵盖智能体文件及其运行、服务化与分享，以及运维实践。
+- 34 幅插图与 1 张封面图版，均由插图工具套件根据实录输出文件绘制而成。网页版支持逐步动画演示，打印版展示最终定格画面。
+- 位于 `capture/` 目录的实录采集套件，仅使用 Python 标准库编写。它会驱动真实的 `sbx`、`docker-agent` 与 `docker` 二进制程序，并将输出写入 `capture/out/`。
+- 111 段输出清单。其中 94 段取自 `capture/out/`，11 段取自 `capture/fixtures/`，1 段取自 `capture/run.py`，另有 5 段取自本地归档的一手资料。
+- 一份包含 122 条冲突记录的登记表，涵盖帮助文本、官方文档、代码仓库、发布说明、博客文章、演讲与社区讨论之间的分歧，每条均给出本手册采用的裁定结论。登记表还收录了 30 条过时建议，迁移章节会逐条给出其当前对应写法。
+- 一份包含 22 项论断的核查台账，来源包括 Docker 官方页面与社区讨论，每项均附判定结论及背后的实录采集文件。
+- 21 项实录运行显现但官方文档未曾写明的行为，完整列于 `capture/README.md`。
 
-## Files
+## 目录结构
 
-| Path | Holds |
+| 路径 | 用途 |
 |---|---|
-| `manual.json` | the manifest: the pin, the parts, the palette, the sources |
-| `front.md`, `sections/` | the text, one file per section |
-| `figures/src/` | the figure sources, built to `figures/*.svg` |
-| `capture/` | the kit, its fixtures and model cassettes, and its recorded output in `capture/out/` |
-| `research/sources/` | the vendored help text, agent file schema, kit spec, docs pages, and release notes, with their licenses |
-| `research/*.md` | the plan, the capture plan, and the conflicts register that the sections cite |
+| `manual.json` | 手册清单：版本钉住信息、分部、配色表与来源清单 |
+| `front.md`、`sections/` | 正文文本，每个章节对应一个文件 |
+| `figures/src/` | 插图源码，编译生成 `figures/*.svg` |
+| `capture/` | 实录采集套件、夹具与模型录像带，以及 `capture/out/` 中的实录输出 |
+| `research/sources/` | 本地归档的帮助文本、智能体文件 Schema、套件规范、文档页面与发布说明及其许可证 |
+| `research/*.md` | 编写计划、采集计划与各节引用的冲突登记表 |
 
-## The recording host
+## 实录宿主机环境
 
-The kit was recorded on one Mac with macOS 26.2 on Apple silicon, with these versions:
+采集套件在一台搭载 Apple silicon、运行 macOS 26.2 的 Mac 上完成录制，所用软件版本如下：
 
-| Item | Version |
+| 项目 | 版本 |
 |---|---|
-| `sbx` | v0.47.0, revision `0411f50e`, from the Homebrew cask |
-| `docker-agent` | v1.149.0, from Homebrew, tag commit `bf4169c` |
-| Docker Desktop | 4.94.0, with Engine 29.8.2, buildx v0.37.2, and Compose v5.5.1 |
-| Docker Model Runner | `docker model` v1.2.6 on TCP port 12434, with the model `ai/qwen3:4b` |
-| sandbox template | `docker/sandbox-templates:shell-docker`, Ubuntu 26.04.1 |
+| `sbx` | v0.47.0，修订版 `0411f50e`，通过 Homebrew cask 安装 |
+| `docker-agent` | v1.149.0，通过 Homebrew 安装，标签提交 `bf4169c` |
+| Docker Desktop | 4.94.0，内置 Engine 29.8.2、buildx v0.37.2 与 Compose v5.5.1 |
+| Docker Model Runner | `docker model` v1.2.6，监听 TCP 12434 端口，使用模型 `ai/qwen3:4b` |
+| 沙箱模板 | `docker/sandbox-templates:shell-docker`，Ubuntu 26.04.1 |
 | Python | 3.14 |
 
-The documented default model, `ai/qwen3:latest`, failed twice to pull on that Mac with a digest mismatch. Every agent file therefore names `ai/qwen3:4b`. The kit uses no hosted provider and no API key.
+文档中记载的默认模型 `ai/qwen3:latest` 在该 Mac 上两次拉取均因摘要不匹配而失败，因此所有智能体文件均显式指定 `ai/qwen3:4b`。整套采集不依赖任何托管模型提供商，也无需 API 密钥。
 
-## The capture tiers
+## 采集分层
 
-`sbx` starts real microVMs from images on Docker Hub, and the agent runs need a model. Thus the kit cannot run offline in CI. It records three tiers:
+`sbx` 需要从 Docker Hub 拉取镜像并启动真实的微虚拟机，智能体运行也离不开模型，因此采集套件无法在 CI 中离线运行。它按前置依赖分为三个层级：
 
-| Tier | What it needs | What it records |
+| 层级 | 前置依赖 | 录制内容 |
 |---|---|---|
-| A | `sbx`, `docker-agent`, and the `docker` client, with no daemon, network, model, or key | versions, root help, `docker-agent doctor`, `toolsets`, `models list`, a dry run, and the legacy Desktop commands (files 00, 01, 16, 29) |
-| B | `sbx` signed in, the sandboxd daemon, image pulls from Docker Hub, and HTTPS to `example.com` and `mcp.deepwiki.com` | the sandbox lifecycle, ports, `cp`, templates, `--clone`, policy, secrets, MCP, kits, `env plan`, and skills (files 02 to 15) |
-| M | Docker Desktop 4.94.0 with Docker Model Runner on TCP port 12434 and `ai/qwen3:4b` pulled, plus containers, Compose, buildx, and a local registry | agent runs, teams, permissions, sessions, eval, five servers, `share`, Model Runner, Compose, `run --sandbox`, and the v3 kit build (files 17 to 28, 98) |
+| A | 已安装 `sbx`、`docker-agent` 与 `docker` 客户端，无需守护进程、网络、模型或密钥 | 版本信息、根帮助、`docker-agent doctor`、`toolsets`、`models list`、空跑测试及旧版 Desktop 命令（文件 00、01、16、29） |
+| B | `sbx` 已登录、sandboxd 守护进程已就绪、可从 Docker Hub 拉取镜像并能通过 HTTPS 访问 `example.com` 与 `mcp.deepwiki.com` | 沙箱生命周期、端口、`cp`、模板、`--clone`、策略、密钥、MCP、套件、`env plan` 与技能（文件 02 至 15） |
+| M | Docker Desktop 4.94.0、开启 TCP 12434 端口的 Docker Model Runner 且已拉取 `ai/qwen3:4b`，外加容器、Compose、buildx 与本地仓库 | 智能体运行、团队协作、权限、会话、评估、五种服务器模式、`share`、Model Runner、Compose、`run --sandbox` 与 v3 套件构建（文件 17 至 28、98） |
 
-Tier C needs Cloud Sandboxes, a GitHub token, or a change to `~/.ssh/config`. The kit does not record it, and the sections that need it cite the docs.
+层级 C 依赖云端沙箱（Cloud Sandboxes）、GitHub 令牌或修改 `~/.ssh/config`。本套件未录制层级 C，涉及该部分内容的章节均直接引用官方文档。
 
-Most runs of tier M replay a recorded cassette from `capture/cassettes/` with `--fake`. The eval, three of the servers, one run with an explicit `base_url`, and `run --sandbox` call the model live with `temperature: 0`.
+层级 M 的多数运行通过 `--fake` 参数回放 `capture/cassettes/` 中录制的录像带。评估测试、其中三个服务器模式、指定显式 `base_url` 的运行以及 `run --sandbox` 则会以 `temperature: 0` 实时调用本地模型。
 
-## Run the kit
+## 运行采集套件
 
 ```bash
 cd manuals/docker-sandboxes-101
 python3 capture/run.py --check
 ```
 
-The check captures again into a temporary directory. Then it compares each file with `capture/out/` after it masks the values that change on every run. If `sbx`, `docker-agent`, or `docker` is not installed, the check prints `skipped` with the reason and exits 0. If Docker Model Runner or `ai/qwen3:4b` is absent, the check runs tiers A and B and prints `tier m skipped`.
+检查脚本会重新执行采集并将输出写入临时目录，随后在屏蔽每次运行都会变化的字段后，逐一与 `capture/out/` 中的文件比对。如果未安装 `sbx`、`docker-agent` 或 `docker`，检查会输出 `skipped` 及原因并以退出码 0 结束。若缺少 Docker Model Runner 或 `ai/qwen3:4b`，则会运行层级 A 与 B，并打印 `tier m skipped`。
 
-Run `python3 capture/run.py` to record the files again. Before a full run, sign in with `sbx login`, start Docker Desktop, and pull the model with `docker model pull ai/qwen3:4b`. The kit never signs in and never pulls the model. A full run of the three tiers takes about 17 minutes on an M-series laptop when the images are present.
+如需重新录制全部输出文件，可运行 `python3 capture/run.py`。在执行完整录制前，请先通过 `sbx login` 登录、启动 Docker Desktop，并使用 `docker model pull ai/qwen3:4b` 拉取模型。套件自身绝不会自动执行登录或拉取模型。当所需镜像均已在本地就绪时，完整跑完三个层级在 M 系列笔记本上大约需要 17 分钟。
 
-The kit removes the sandboxes, templates, containers, and secrets that it creates. The global network policy and the pulled images stay. `capture/README.md` lists the prerequisites, the ports, the masks, and each fixture.
+套件在运行结束后会清理其创建的沙箱、模板、容器与密钥，但全局网络策略与已拉取的镜像会保留在本地。`capture/README.md` 列出了所有前置条件、端口、掩码规则及每个夹具文件。
 
-## Build and check
+## 构建与检查
 
-From the repository root:
+在仓库根目录执行以下命令：
 
 ```bash
 node manuals/_shared/figkit.js build manuals/docker-sandboxes-101
@@ -75,4 +75,4 @@ node site/build-manuals.js
 node scripts/audit_manuals.js --manual docker-sandboxes-101
 ```
 
-On a host with the binaries, the audit runs the full capture check, which needs the sign-in and the model. Set `AIEFS_CAPTURE_SKIP=1` to skip that check. The audit must report `TOTAL 0`. See [manuals/AUTHORING.md](../AUTHORING.md) for the contract.
+在已安装上述二进制程序的宿主机上，审计脚本会自动执行完整的采集校验，因此需要提前登录并准备好模型。设置 `AIEFS_CAPTURE_SKIP=1` 可跳过采集校验。审计结果必须报告 `TOTAL 0`。完整规范见 [manuals/AUTHORING.md](../AUTHORING.md)。

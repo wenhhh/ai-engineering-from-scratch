@@ -1,18 +1,18 @@
-# sub_agents, transfer_task, and background_agents
+# sub_agents、transfer_task 与 background_agents
 
-> `transfer_task` runs a sub-agent in a clean sub-session and returns its answer, `handoff` moves the whole session to another agent, and background agents need approval to start.
+> `transfer_task` 在独立的子会话中运行子智能体并返回结果，`handoff` 将整个会话控制权移交给另一智能体，而后台智能体必须获得批准才能启动。
 
-You want a coordinator that asks a writer for one sentence and then lets a reviewer answer the user. One agent file can say both things: a delegation that comes back, and a move that does not.
+你想设计一个协调者智能体：先向写手智能体要一句话，再把后续对话转交给审校智能体直接回答用户。同一份智能体文件就能同时表达这两种协作：一种会返回结果的委派，以及一种一去不回的会话移交。
 
-When you finish this section, you can choose between `sub_agents`, `handoffs`, and `background_agents`, and read each one in an event stream.
+读完本节后，你可以在 sub_agents、handoffs 与 `background_agents` 之间做出选择，并能在事件流中辨认各自的行为轨迹。
 
-## The team file
+## 团队配置文件 {#s-sub-agents-transfer-task-and-background-agents-the-team-file}
 
 ```listing
-title: a coordinator, a writer, and a reviewer
+title: 协调者、写手与审校三智能体配置
 source: capture/fixtures/agents/team.yaml
 lang: yaml
-note: The writer and reviewer instructions and the models block are cut.
+note: writer 与 reviewer 的 instruction 及 models 块已删节。
 ---
 version: "16"
 
@@ -42,17 +42,17 @@ agents:
 …
 ```
 
-All three agents use the model `local`, which is `dmr/ai/qwen3:4b`. Neither `transfer_task` nor `handoff` appears under `toolsets`, because the two lists inject them ([conflict C56](#s-ref-sources-and-the-conflicts-register)).
+三个智能体共用模型 `local`（即 `dmr/ai/qwen3:4b`）。`toolsets` 下并没有写 `transfer_task` 或 `handoff`，因为它们分别由 `sub_agents` 与 `handoffs` 列表自动注入（[冲突 C56](#s-ref-sources-and-the-conflicts-register)）。
 
-## transfer_task: a child in a sub-session
+## transfer_task：子会话中的下级执行 {#s-sub-agents-transfer-task-and-background-agents-transfer-task-a-child-in-a-sub-session}
 
-**Delegation:** a call of `transfer_task` with `agent`, `task`, and `expected_output`, which `sub_agents` adds to the parent. The call waits until the sub-agent returns its result, and that result becomes the response of the tool {{docs-agent Transfer Task Tool}}.
+**委派（Delegation）：** 由 `sub_agents` 为父智能体注入的 `transfer_task` 调用，接收 `agent`、`task` 与 `expected_output`。调用会阻塞等待子智能体返回结果，并将该结果作为工具响应交还父智能体 {{docs-agent Transfer Task Tool}}。
 
 ```listing
-title: one delegation and one session move, as events
+title: 事件流中的一次委派与一次会话移交
 source: capture/out/19-transcript.txt
 lang: text
-note: The sub_session_completed line is cut after the task, and the long tool response of the session move is cut after its first sentence.
+note: sub_session_completed 行在 task 之后截断，会话移交的长工具响应在第一句话后截断。
 ---
 user: Ask the writer for one sentence about microVMs.
 root -> tool_call transfer_task {"agent": "writer", "task": "Generate one sentence about microVMs", "expected_output": "A single sentence describing microVMs"}
@@ -71,25 +71,25 @@ reviewer: APPROVED: MicroVMs are lightweight virtual machines that provide stron
 stream_stopped (stop, normal)
 ```
 
-The writer never saw the user's message. Its sub-session starts with a system message that holds `<task>` and `<expected_output>`. An implicit user message follows, "Please proceed." The sub-session ran under the writer's own `max_iterations: 3`, with `"tools_approved": false`. Then `agent_switching` returned control to `root`, and the sentence came back as the tool response.
+writer 自始至终看不到用户的原始消息。它的子会话以一条包含 `<task>` 与 `<expected_output>` 的系统消息开场，紧接着是一条隐式用户消息 "Please proceed."。子会话受限于 writer 自己的 `max_iterations: 3`，且 `"tools_approved": false`。完成后 `agent_switching` 将控制权交回 `root`，生成的那句话则作为工具响应返回。
 
-`transfer_task` is the one tool that is always approved without a prompt {{docs-agent Multi-Agent Systems}}, and the capture agrees: the call raised no confirmation under `--exec`. A delegation to an agent already in the chain fails, and the depth is capped at 10 nested delegations {{docs-agent Transfer Task Tool}}. A `sub_agents` entry can also be a registry reference. Its tag is resolved again on every run unless you pin it to a digest {{schema AgentConfig}}.
+`transfer_task` 是唯一无需确认即可自动放行的工具 {{docs-agent Multi-Agent Systems}}，实录也证实了这一点：在 `--exec` 模式下该调用未弹出任何确认请求。委派给调用链中已存在的智能体会失败，且嵌套委派深度上限为 10 层 {{docs-agent Transfer Task Tool}}。`sub_agents` 条目也可以是镜像仓库引用，除非钉住到摘要（digest），否则每次运行都会重新解析标签 {{schema AgentConfig}}。
 
-## The session move
+## 会话移交 {#s-sub-agents-transfer-task-and-background-agents-the-session-move}
 
-**Session move:** a call of `handoff` with one argument, `agent`, which `handoffs` adds. The named agent becomes the active agent and sees the whole conversation history {{docs-agent Multi-Agent Systems}}. In the capture, `root` called it in its next model turn, after the sentence came back. The tool response told `reviewer` which tools and agents it can use, and `reviewer` answered the user.
+**会话移交（Session move）：** 由 `handoffs` 注入的 handoff 调用，只接收单个参数 `agent`。被点名的智能体会成为新的活跃智能体，并接管完整的历史对话 {{docs-agent Multi-Agent Systems}}。实录中 `root` 在拿到写手返回的句子后于下一轮发起 `handoff`，工具响应告知 `reviewer` 它可用的工具与智能体，随后由 `reviewer` 直接回复用户。
 
-The second message shows the move. It went straight to `reviewer`, and the transcript has no `root` line after the move. `force_handoff` makes the same move on every final response without a tool call {{schema AgentConfig}}.
+第二条用户消息印证了这次移交：消息直接送达 `reviewer`，此后对话记录里再未出现 `root` 的身影。若配置 `force_handoff`，则无需模型调用工具，每次产出最终响应时都会自动执行移交 {{schema AgentConfig}}。
 
-## background_agents
+## background_agents 后台智能体 {#s-sub-agents-transfer-task-and-background-agents-background-agents}
 
-**Background agent:** a sub-agent task that `run_background_agent` starts, which returns a task id at once. `list_background_agents`, `view_background_agent`, and `stop_background_agent` follow it, and the target must be in the caller's `sub_agents` {{docs-agent Background Agents Tool}}.
+**后台智能体（Background agent）：** 由 `run_background_agent` 启动的子智能体任务，调用后会立即返回一个任务 ID。配套工具包括 `list_background_agents`、`view_background_agent` 与 `stop_background_agent`，且目标必须位于调用者的 `sub_agents` 列表中 {{docs-agent Background Agents Tool}}。
 
 ```listing
-title: a background agent that never started
+title: 未能启动的后台智能体
 source: capture/out/19-background.txt
 lang: text
-note: Lines 4 to 13, five more confirmations and rejections with the same arguments, are cut.
+note: 第 4 至 13 行（携带相同参数的另外五次确认与拒绝循环）已删节。
 ---
 user: Run the writer as a background agent on the topic microVMs, wait for it, and repeat its sentence.
 tool_call_confirmation: {"agent_name": "root", "tool_call": {"id": "<call-id>", "type": "function", "function": {"name": "run_background_agent", "arguments": "{\"agent\": \"writer\", \"task\": \"Write one sentence on the topic microVMs\", \"expected_output\": \"A single sentence about microVMs\"}"}}, "metadata": {"safety_label": "unknown"}}
@@ -98,23 +98,23 @@ root <- tool_call_response Run Background Agent: The user rejected the tool call
 stderr: Error: Agent terminated: detected 5 consecutive identical calls to run_background_agent. This indicates a degenerate loop where the model is not making progress.
 ```
 
-Under `--exec` with no `--safety`, the call itself asked for approval, and with no terminal it was rejected. The model sent the same call again until the runtime stopped the run with exit 1. The limit is `max_consecutive_tool_calls`, and 0 means the default of 5 {{schema AgentConfig}}. Inside a running task, a tool call that would normally ask the user for approval is denied automatically {{docs-agent Background Agents Tool}}. A headless coordinator therefore needs an `allow` rule for `run_background_agent` and for the tools its sub-agents call. The capture did not test that.
+在未指定 `--safety` 的 `--exec` 模式下，该调用会请求人工审批，而无终端环境下审批直接被拒；模型反复重试相同调用，最终被运行时以退出码 1 终止。该上限由 `max_consecutive_tool_calls` 控制，设为 0 表示默认值 5 {{schema AgentConfig}}。此外，在后台任务运行期间，任何通常需要用户审批的工具调用都会被自动拒绝 {{docs-agent Background Agents Tool}}，因此无头模式下的协调者需要为 `run_background_agent` 以及子智能体要调用的工具配置 `allow` 规则。采集套件未测试该配置。
 
-The kit asks for one tool call per message. A turn with two parallel calls cannot be replayed from a cassette, as [session.db, sessions diff, and eval](#s-session-db-sessions-diff-and-eval) explains.
+采集套件还要求每轮消息最多发起一次工具调用，因为单轮包含两个并行调用的情况无法通过录像带回放，详见 [session.db、sessions diff 与 eval 一节](#s-session-db-sessions-diff-and-eval)。
 
 ```figure
 id: fig-5-4
 kind: sequence
-title: a delegation that returns, then a move that stays
-claim: `transfer_task` sends `writer` only the task and returns its sentence to `root`, while the session move makes `reviewer` answer every later message.
-caption: Read top down, one step per beat. Solid ink is a call, dashed ink a reply, and dashed amber the `handoff` call that changes which agent owns the session. The amber box is the writer's sub-session. From capture/out/19-transcript.txt and 19-transfer-task.json.
+title: 先委派返回，再移交接管
+claim: `transfer_task` 仅向 `writer` 传递任务并将生成的句子返回给 `root`，而会话移交则让 `reviewer` 接管此后所有消息的应答。
+caption: 请自上而下按节拍逐行阅读。墨色实线表示调用，墨色虚线表示返回，琥珀色虚线表示转移会话所有权的 `handoff` 调用，琥珀色框为 `writer` 的子会话。来自 capture/out/19-transcript.txt 与 19-transfer-task.json。
 ```
 
 ```takeaways
-- Use `sub_agents` when the parent needs a result back, and write the task so the child needs no history.
-- Use `handoffs` when the next agent should own the rest of the conversation.
-- Give a headless coordinator an `allow` rule for `run_background_agent` before you rely on it.
-- Pin external sub-agent references to a digest so each run does not resolve a tag.
+- 当父智能体需要回收结果时使用 `sub_agents`，并把任务描述写到无需父历史即可独立完成。
+- 当需要由下一个智能体彻底接管后续对话时使用 `handoffs`。
+- 在无头模式下运行后台智能体前，先为协调者配置放行 `run_background_agent` 的 `allow` 规则。
+- 将外部子智能体引用钉住到摘要（digest），避免每次运行重新解析浮动标签。
 ```
 
-Sources: docs-agent Multi-Agent Systems, Transfer Task Tool, Background Agents Tool (research/sources/docs-docker-agent.md, pages concepts/multi-agent, tools/transfer-task, tools/background-agents); schema AgentConfig (research/sources/agent-schema.json); conflict C56 (research/conflicts-register.md); capture/README.md; capture/fixtures/agents/team.yaml; capture/out/19-team.txt, 19-transcript.txt, 19-transfer-task.json, 19-handoff.json, 19-background.txt, 19-background.ndjson
+Sources: 参考来源：docs-agent Multi-Agent Systems, Transfer Task Tool, Background Agents Tool (research/sources/docs-docker-agent.md, pages concepts/multi-agent, tools/transfer-task, tools/background-agents); schema AgentConfig (research/sources/agent-schema.json); conflict C56 (research/conflicts-register.md); capture/README.md; capture/fixtures/agents/team.yaml; capture/out/19-team.txt, 19-transcript.txt, 19-transfer-task.json, 19-handoff.json, 19-background.txt, 19-background.ndjson
