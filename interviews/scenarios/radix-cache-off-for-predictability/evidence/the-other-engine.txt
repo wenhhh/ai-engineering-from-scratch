@@ -1,8 +1,8 @@
-title: the same test on the other engine, cache on and off by shared length
+title: 另一款引擎上按共享长度开关缓存的对比测试
 source: manuals/vllm-101/sections/3-2-make-repeated-prompts-hit-the-prefix-cache.md
 lines: 13-23
 lang: text
-note: Read the 1,024-token row first; the text under the table says why the last two rows need care.
+note: 先看 1,024 词元那一行；表格下的说明解释了为何最后两行需谨慎解读。
 ---
 | Shared prompt tokens, L4 full-clock session | Median TTFT, cache on | Median TTFT, cache off | Output tok/s, on / off |
 |---|---|---|---|

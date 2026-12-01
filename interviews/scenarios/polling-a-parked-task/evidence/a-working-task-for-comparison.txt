@@ -1,8 +1,8 @@
-title: a GetTask on a task that is still running, from another capture
+title: 来自另一次采集中仍在运行任务的 GetTask 记录
 source: manuals/a2a-101/capture/out/04-polling.http
 lines: 77-110
 lang: text
-note: Compare this state and status message with the ones in the review reply.
+note: 请将该记录中的状态与状态消息同审查回复中的对应字段作比较。
 ---
 {
   "jsonrpc": "2.0",

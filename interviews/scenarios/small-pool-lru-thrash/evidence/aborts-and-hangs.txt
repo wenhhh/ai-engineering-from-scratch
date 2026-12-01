@@ -1,8 +1,8 @@
-title: the server command, the trace, and the tally of aborts and hangs by variant
+title: 服务端命令、压测追踪以及各变体下异常中止与挂死的次数统计
 source: manuals/sglang-101/capture/gpu/out-l4/small-pool-crash.txt
 lines: 5-14
 lang: text
-note: Read the clean column against the runs column for each variant.
+note: 逐个变体对比干净运行次数列与总运行次数列。
 ---
 Server: sglang serve --model-path Qwen/Qwen3-0.6B --mem-fraction-static 0.55 --context-length 4096 --enable-cache-report --max-total-tokens 8192 --radix-eviction-policy lru
 Trace: 24 sessions x 6 turns, round robin at concurrency 8, greedy, 64-token answers. The context grows each turn, so the 8,192-token pool evicts heavily from turn 4 on.

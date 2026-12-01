@@ -1,6 +1,6 @@
 ---
 id: sigterm-to-the-process-group
-title: A rolling update that dropped every running answer
+title: 丢弃所有运行中回答的滚动更新
 card: scenarios
 kind: incident
 level: 2
@@ -27,52 +27,52 @@ source:
 
 ## Situation
 
-A platform team deploys SGLang pods with a rolling update. The container starts the server through a small wrapper script. When the orchestrator asks the pod to stop, the wrapper forwards the signal it receives to its whole process group. Every deploy produces a burst of failed requests. The users who were in the middle of an answer get a broken stream, and the pod log of each stopped server reports a crash, although nothing was wrong with the model.
+一个平台团队用滚动更新方式部署 SGLang Pod。容器通过一个简短的包装脚本启动服务。当编排器通知 Pod 停止时，包装脚本会把它收到的信号转发给整个进程组。于是每次上线发布都会引发一波请求失败暴涨。正在接收回答的用户会遭遇连接流突然中断，而每个被停掉的 Pod 日志里都报告发生崩溃，尽管模型本身毫无问题。
 
-The on-call engineer reads the end of one log and finds the crash in it. The team has two proposals: raise the grace period for termination from 30 s to five minutes, and add a retry in the gateway for the broken streams. You review the evidence before either change ships.
+值班工程师查看了一段日志结尾，在里面看到了崩溃信息。团队于是提出两个方案：把优雅终止宽限期从 30 s 拉长到五分钟，并在网关层为中断的流式请求加上自动重试。你在任一方案上线前审查了现场证据。
 
 ## Evidence
 
-- [the end of a stopped server's log, as the team read it](evidence/group-signal.txt)
-- [what the server does on a SIGTERM to its main process](evidence/how-the-drain-works.txt)
-- [a SIGTERM to the main process only, with one request running](evidence/main-process-signal.txt)
-- [the request completes and the server exits](evidence/drain-finishes.txt)
-- [what the client saw across the drain](evidence/what-the-client-saw.txt)
-- [the two exits that skip the drain, and the grace period rule](evidence/two-exits-skip-the-drain.txt)
+- [被停止服务端日志的末尾，即团队看到的报错片段](evidence/group-signal.txt)
+- [主进程收到 SIGTERM 时服务端内部的排空流程](evidence/how-the-drain-works.txt)
+- [在有请求运行的情况下仅向主进程发送 SIGTERM](evidence/main-process-signal.txt)
+- [运行中请求完成并返回后服务端正常退出](evidence/drain-finishes.txt)
+- [排空全过程中客户端侧观测到的现象](evidence/what-the-client-saw.txt)
+- [跳过排空直接退出的两种情形以及宽限期计算规则](evidence/two-exits-skip-the-drain.txt)
 
 ## Questions
 
-1. The log says that a subprocess crashed with exit code -15. What is that exit code, and who sent it?
-2. Read the drain description. Which process must receive the signal, and what happens to the health endpoint while the drain runs?
-3. The second capture sends the signal to one process while a request runs. Trace the request from the signal to the exit code.
-4. A longer grace period was proposed. What decides the right value, and why does the output cap come first?
-5. Name the two ways a server skips the drain, and the environment variable trap at this version.
+1. 日志报告某个子进程以退出码 -15 崩溃。这个退出码代表什么，是谁发出的信号？
+2. 阅读排空流程描述。哪个进程必须收到该信号，排空期间健康检查端点会如何响应？
+3. 第二组采集在有请求运行时仅向单个进程发送信号。请从收到信号到进程退出，完整追踪这个请求的经历。
+4. 团队提议拉长终止宽限期。是什么决定了合理的宽限期数值，为什么必须先设定输出长度上限？
+5. 说出服务端跳过排空的两种情况，以及当前版本中环境变量名称上的陷阱。
 
 ## Walkthrough
 
-1. **Read the exit code.** A negative exit code is a signal number, and 15 is SIGTERM. In the first listing the parent logs that it received SIGTERM and starts to drain, and in the same second its scheduler child dies of the same signal. Two processes do not receive one signal at the same instant unless the sender addressed the group. The wrapper did that. The scheduler died first, the parent found a dead child, took the crash path, slept 5 seconds for diagnostics and killed the tree. Every running request died with the scheduler. The crash in the log is the symptom of the wrapper, not a fault in the server.
-2. **Read who owns the drain.** The manual describes the path. On SIGTERM the HTTP server sets `gracefully_exit`, and `/health` begins to answer 503. A watchdog in the tokenizer manager checks the flag every 5 s and logs the remaining requests every 5 s until none remain. Then it sends `ShutdownReq` to the schedulers and gives them 15 s to exit before it kills them. The drain lives in the main process. A scheduler that gets the signal itself never gets the shutdown request, so the drain cannot begin.
-3. **Read the clean stop.** In the second capture, the probe sent SIGTERM to the server process alone while one request for 3000 tokens ran. The decode batches continue after the signal line, and one second later the log says that a health check arrived during shutdown and returned 503. That 503 is what the orchestrator needs: stop sending traffic here, the pod is on its way out. Ten seconds later the request returns 200, the watchdog logs zero remaining requests, and the server process finishes.
-4. **Read what the client saw.** Health 200 before the signal, 503 during the drain, the request complete with all 3000 tokens and the finish reason `length` after 14.2 s, and an exit code of 0. Nothing was lost, and the server was gone about thirteen seconds after the signal.
-5. **Read the two exits that skip the drain.** A server that is already `UnHealthy` exits at once, and so does a server with `SGL_FORCE_SHUTDOWN` set. The environment module declares the new name `SGLANG_FORCE_SHUTDOWN`, and its compatibility code copies old names to new names only, so the watchdog at this version still reads the old name. Setting only the new name does nothing. The manual read this in the code, did not run it, and calls it a likely bug. The same listing gives the rule for the grace period: longer than one request at the output cap, and a 32K-token answer at 30 tokens per second needs more than 18 minutes.
+1. **读懂退出码。** 负数退出码代表触发退出的信号编号，而 15 正是 SIGTERM。在第一份证据中，父进程刚记录自己收到 SIGTERM 并准备开始排空，同一秒内它的调度器子进程也死于同一个信号。两个进程不可能在同一瞬间收到同一信号，除非发送方针对的是整个进程组。罪魁祸首正是那个包装脚本。调度器先死一步，父进程发现子进程意外死亡，只能走崩溃路径：休眠 5 秒收集诊断信息后强杀整棵进程树。所有正在处理的请求都随着调度器一起死掉了。日志里的“崩溃”只是包装脚本制造的后果，并非服务端本身的故障。
+2. **确认谁负责执行排空。** 手册描述了正确路径。收到 SIGTERM 时，HTTP 服务端设置 `gracefully_exit`，`/health` 随即开始返回 503。分词器管理器中的看门狗每 5 s 检查一次该标志，并每 5 s 打印一次剩余请求数，直到归零。随后它才向调度器发送 `ShutdownReq`，并留给它们 15 s 自行退出，超时再强杀。排空逻辑住在主进程里。一旦调度器自己先吃了 SIGTERM，它根本等不到关闭请求，排空也就无从谈起。
+3. **跟踪干净的停机过程。** 在第二组采集中，探针在一个生成 3000 词元的请求正在运行期间，仅向服务主进程发送 SIGTERM。信号行出现后，解码批次依然继续推进；一秒后日志记下在停机期间收到健康检查并返回了 503。这个 503 正是编排器需要的信号：别再把新流量导进来了，这个 Pod 正在下线。十秒后请求顺利返回 200，看门狗记下剩余请求数为零，随后主进程正常退出。
+4. **核对客户端侧的观测结果。** 信号发出前健康检查为 200，排空期间为 503，请求在 14.2 s 后完整收齐了全部 3000 个词元（完成原因为 `length`），且进程退出码为 0。没有任何数据丢失，整个服务在收到信号约十三秒后体面离场。
+5. **排查跳过排空的两种退路。** 已经处于 `UnHealthy` 状态的服务会立即退出，设置了 `SGL_FORCE_SHUTDOWN` 的服务同样会立即退出。环境变量模块里声明了新名字 `SGLANG_FORCE_SHUTDOWN`，但兼容代码只把旧名字单向复制到新名字，导致这个版本里的看门狗仍然只认旧名字。只设置新名字毫无效果。手册通过阅读源码发现了这一点（并未实际运行验证），并将其标为疑似缺陷。同一份证据也给出了宽限期公式：必须大于单个请求达到输出上限的耗时，例如按每秒 30 词元生成 32K 词元回答就需要超过十八分钟。
 
 ## Resolution
 
-The wrapper was the incident. It turned one SIGTERM into a signal for every process, the scheduler died before the parent could drain, and the parent reported a crash it did not cause. The fix is to make `sglang serve` the main process of the container, with `exec` in the script or as the entrypoint, so that the orchestrator's signal reaches the server alone. The capture is the proof: with the signal sent to one process, the request for 3000 tokens finished, `/health` returned 503 during the drain, and the exit code was 0.
+引发故障的正是那个包装脚本。它把编排器发来的一个 SIGTERM 转发给了组内每个进程，导致调度器在父进程启动排空前先行死亡，迫使父进程报告了一起并非自己引起的崩溃。修复方式是让 `sglang serve` 直接成为容器的 1 号主进程（在脚本里用 `exec` 拉起，或直接设为容器入口点），确保编排器的信号只发给主服务进程。采集记录已经给出了证明：当信号只送达主进程时，那条 3000 词元的请求完整跑完，排空期间 `/health` 返回 503，最终退出码为 0。
 
-Then size the stop. Cap `max_tokens` first, and set the grace period longer than one request at that cap. A five-minute grace period with no output cap still cuts every answer that runs longer than five minutes. For a forced stop in a test environment, set `SGL_FORCE_SHUTDOWN=1`, never only the new name. The gateway retry stays out: a drain finishes the answer on the pod that holds its cache, and a retry starts the answer again from its first token on another pod.
+接着按规矩设定停机时长。先限制 `max_tokens`，再把终止宽限期设得比单个满上限请求的耗时更长。如果不设输出上限，光把宽限期加到五分钟依然会切断所有耗时超过五分钟的回答。若需要在测试环境强制停机，请设置 `SGL_FORCE_SHUTDOWN=1`，不要只设新名字。至于网关重试方案应当放弃：正常排空是在已经持有 KV 缓存的 Pod 上把回答写完，而网关重试只会把请求送到另一个 Pod 上从第一个词元重头算起。
 
 ## Wrong turns
 
-- "Raise the grace period to five minutes." The signal reached the scheduler child directly, so the drain never began. No grace period helps a drain that does not start, and a grace period shorter than one answer at the output cap still cuts answers.
-- "Retry the broken streams at the gateway." A retry pays for the prompt and the generated tokens a second time on another pod. The drain finishes the answer where it runs.
-- "Set SGLANG_FORCE_SHUTDOWN=1 for a fast stop in staging." At this version the watchdog reads SGL_FORCE_SHUTDOWN, so the new name does nothing, and a forced stop skips the drain, which is the incident.
-- "The scheduler crashed, so file a bug against the engine." Exit code -15 is a signal, not a fault. The log says who died first and who sent the signal.
+- "把终止宽限期拉长到五分钟。" 信号直接打中了调度器子进程，排空压根没启动。排空都没开始，给再长宽限期也没用；况且在不限制输出长度的前提下，宽限期只要短于单条最长回答还是会截断。
+- "在网关层重试断开的流式请求。" 重试意味着在另一台 Pod 上把提示词和已生成词元全部重新算一遍，而优雅排空原本就能在原 Pod 上原地跑完。
+- "在预发环境设置 SGLANG_FORCE_SHUTDOWN=1 来快速停机。" 在当前版本中看门狗读取的是 SGL_FORCE_SHUTDOWN，新名字不会生效；而且强制停机直接跳过排空，恰好复现了本次事故。
+- "调度器崩溃了，去给推理引擎提缺陷单。" 退出码 -15 是被信号杀死的标志，不是内部异常。日志清楚记录了谁先死以及谁发的信号。
 
 ## Generalize
 
-A graceful stop is a protocol between one sender and one receiver. Know which process holds the drain, make sure only that process gets the signal, and size the time you give it from the longest work you allow. Then test the stop with a request in flight and read the exit code, because a stop that works on an idle server proves nothing.
+优雅停机是单发送方与单接收方之间的一份协议。先弄清哪个进程负责执行排空，确保信号只送达那个进程，再按系统允许的最长单个任务耗时来配置宽限期。最后一定要在有请求正在执行时实测一次停机并核对退出码，因为在空闲服务器上能正常退出的服务什么都证明不了。
 
 ## Taught in
 
-The SGLang manual records both stops and the variable name trap in [the shutdown part of the operating page](../../../manuals/sglang-101/sections/7-1-operating-sglang.md#graceful-shutdown-signal-the-main-process-only), and [the SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code) gives the runbook shape that turns this reading into a repeatable check.
+SGLang 手册在[运维章节的停机部分](../../../manuals/sglang-101/sections/7-1-operating-sglang.md#graceful-shutdown-signal-the-main-process-only)记录了两种退出路径与环境变量命名陷阱，而[AI 的 SRE 课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code)则给出了把这类日志解读固化为可重复检查的运维手册模板。

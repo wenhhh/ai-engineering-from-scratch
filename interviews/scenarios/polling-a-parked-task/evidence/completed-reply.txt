@@ -1,8 +1,8 @@
-title: the reply to the answer
+title: 收到回答后的回复
 source: manuals/a2a-101/capture/out/06-input-required.http
 lines: 104-125
 lang: text
-note: Same task id, new state, new status message.
+note: 相同的任务 ID，新的状态，新的状态消息。
 ---
 {
   "jsonrpc": "2.0",

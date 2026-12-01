@@ -1,8 +1,8 @@
-title: the shared-prefix run on the GB10 with the radix cache on
+title: GB10 上开启基数缓存的共享前缀运行结果
 source: manuals/sglang-101/capture/gpu/out-gb10/bench-shared-prefix.txt
 lines: 11-39
 lang: text
-note: Read the duration, the input token count, the output throughput and the median TTFT.
+note: 查看总耗时、输入词元总数、输出吞吐以及首词元时间中位数。
 ---
 ============ Serving Benchmark Result ============
 Backend:                                 sglang    

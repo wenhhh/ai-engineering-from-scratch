@@ -1,8 +1,8 @@
-title: the scheduler log while the three forms went through
+title: 三种提示词形态经过时的调度器日志
 source: manuals/sglang-101/capture/gpu/out-l4/server-default.log
 lines: 62-79
 lang: text
-note: Follow the cached-token field through the stable prompt, the id at the start, and the id at the end.
+note: 顺着稳定提示词、ID 在开头、ID 在末尾三个阶段跟踪 cached-token 字段的变化。
 ---
 [2026-10-17 14:43:50] Prefill batch, #new-seq: 1, #new-token: 1, #cached-token: 2998, token usage: 0.13, #running-req: 0, #queue-req: 0, #pending-token: 0, cuda graph: False, input throughput (token/s): 0.99
 [2026-10-17 14:43:50] INFO:     127.0.0.1:59136 - "POST /v1/chat/completions HTTP/1.1" 200 OK

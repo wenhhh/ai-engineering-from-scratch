@@ -1,8 +1,8 @@
-title: the hit rate over the whole trace and per turn, by pool size and policy
+title: 按池大小与淘汰策略统计的整体及分轮次命中率
 source: manuals/sglang-101/capture/gpu/out-l4/eviction-multiturn.txt
 lines: 9-16
 lang: text
-note: Follow the per-turn column of the first row from turn 4 to turn 6, then compare the rows below it.
+note: 先顺着第一行的分轮次列看从第 4 轮到第 6 轮的跌落，再对照下方各行。
 ---
 pool, policy                 whole trace   hit rate per turn 1 to 6                        median SM clock
 8,192 tokens, lru            0.19, 0.19    0.11, 0.31, 0.58, 0.39, 0.016, 0.013            615 MHz

@@ -1,8 +1,8 @@
-title: the first run: its save line, and its silence about the empty folder
+title: 第一轮运行：保存行与面对空目录时的静默
 source: manuals/miles-101/capture/gpu/out-gb10/resume-check.txt
 lines: 2-4
 lang: text
-note: Read the count of lines that mention a missing tracker or folder.
+note: 统计日志中提及缺失追踪器或空目录的行数。
 ---
 ## ckpt-a
 [FSDP] Saved checkpoint to /ckpt/run-a/iter_0000002

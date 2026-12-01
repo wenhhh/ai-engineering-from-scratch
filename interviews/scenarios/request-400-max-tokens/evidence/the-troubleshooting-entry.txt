@@ -1,8 +1,8 @@
-title: the troubleshooting entry for this status code
+title: 针对该状态码的故障排查条目
 source: manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md
 lines: 99-103
 lang: text
-note: Two shapes of the same error, and the fix for each side.
+note: 同一类错误的两种形态，以及每一侧各自对应的修复方法。
 ---
 ### A request returns HTTP 400 about the maximum context length
 

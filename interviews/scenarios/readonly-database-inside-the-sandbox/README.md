@@ -1,6 +1,6 @@
 ---
 id: readonly-database-inside-the-sandbox
-title: A read-only database on a read-write mount
+title: 可写挂载目录上的只读数据库
 card: scenarios
 kind: incident
 level: 3
@@ -33,60 +33,60 @@ source:
 
 ## Situation
 
-A team runs its coding agent with `--sandbox`, so that its `shell` and `filesystem` tools act inside a microVM while the model stays on the host. The first sandboxed run on a developer's Mac prints a launch summary, pulls the template image, creates the sandbox, and exits with code 1 before the agent answers. The error names the session store: its migration could not create a table, because the database was read-only. The sandbox is still listed as running.
+一个团队使用 `--sandbox` 参数运行编程智能体，使 `shell` 和 `filesystem` 工具在微虚拟机（microVM）内执行，而模型仍运行在宿主机上。在一位开发者的 Mac 上首次启动沙箱运行时，控制台打印了启动摘要、拉取了模板镜像、创建了沙箱，随后在智能体给出任何回答之前就以退出码 1 退出。错误信息指向会话存储：其数据库迁移无法创建表，因为数据库处于只读状态。此时沙箱仍显示处于运行状态。
 
-The team splits three ways in the channel. One engineer says the template image is broken and wants to pin an older tag. One says the workspace must have been mounted read-only by mistake. One says SQLite is missing from the guest. Before the second attempt, the developer gives you the launch output, a second run with the state directories at their defaults, and a shell inside the running VM.
+团队在频道里分成了三派。一位工程师认为是模板镜像坏了，想锁定旧版本标签；另一位认为工作区被误挂载成了只读；还有一位怀疑访客镜像里缺了 SQLite。在重跑第二次之前，开发者把启动输出、将状态目录设为默认值的第二次运行记录，以及进入运行中虚拟机内部的 shell 探测结果交给了你。
 
 ## Evidence
 
-- [the sandboxed run, its state flags and the launch summary](evidence/the-command-and-its-mounts.txt)
-- [the last five lines of the sandboxed run](evidence/the-error-that-ended-the-run.txt)
-- [the same run with the state directories at their defaults](evidence/a-data-directory-outside-the-workspace.txt)
-- [a plain SQLite write inside the VM, then the mounts of the workspace](evidence/a-sqlite-write-and-the-mounts.txt)
-- [the auto-kit that docker-agent staged under the workspace](evidence/what-the-staged-kit-holds.txt)
-- [the version of the agent binary inside the VM](evidence/the-agent-binary-inside.txt)
-- [the same agent file started by hand inside the VM](evidence/the-run-that-worked-inside.txt)
+- [沙箱化运行命令、状态目录参数及启动摘要](evidence/the-command-and-its-mounts.txt)
+- [沙箱化运行结束前的最后五行输出](evidence/the-error-that-ended-the-run.txt)
+- [使用默认状态目录位置重跑的同一命令](evidence/a-data-directory-outside-the-workspace.txt)
+- [在虚拟机内部直接执行 SQLite 写入探测与工作区挂载信息](evidence/a-sqlite-write-and-the-mounts.txt)
+- [docker-agent 在工作区下暂存的自动套件内容](evidence/what-the-staged-kit-holds.txt)
+- [虚拟机内部智能体二进制文件的版本](evidence/the-agent-binary-inside.txt)
+- [直接在虚拟机内部手动启动同一智能体文件的结果](evidence/the-run-that-worked-inside.txt)
 
 ## Questions
 
-1. Where did the data directory sit, and which mount held it?
-2. Three mounts are read-only in the summary. Does any of them explain the error?
-3. What does the SQLite probe add that the error message does not?
-4. Why did the second run fail before it created anything?
-5. The last listing is a run that completed. What does it prove, and what does it not prove?
-6. How would you run this agent in a sandbox on this host today, and what would you file?
+1. 数据目录位于什么位置，它落在哪一条挂载点上？
+2. 启动摘要里有三个只读挂载点。它们之中有哪一个能解释这个报错吗？
+3. SQLite 写入探测补充了错误消息里没有给出的什么关键信息？
+4. 为什么第二次运行甚至还没来得及创建沙箱就失败了？
+5. 最后一份证据展示了一次顺利跑完的运行。它证明了什么，又没有证明什么？
+6. 今天在这台宿主机上你该如何把智能体放进沙箱运行，同时应当提报哪些问题？
 
 ## Walkthrough
 
-1. **Read the state flags first.** The note after the command says that the config, data and cache directories sit under `.m101/` in the workspace. The error comes from the session store, which lives in the data directory, so the database file is on the workspace mount.
-2. **Read the four workspace lines.** The workspace is `(rw)`. The agent file directory, the staged kit under `.m101/cache/sandbox-kits/<hash>` and `.m101/cfg` are `(ro)`. The data directory is none of those three paths, so the mount modes do not explain the failure.
-3. **Rule out the mount flags with the probe.** Inside the VM, a plain Python `sqlite3` write under `.m101/probe/` fails with the same `attempt to write a readonly database` message. The mount table on the lines below lists the workspace as a `virtiofs` mount with `rw`. The kernel reports the mount as writable, and SQLite still cannot write a database through it. The fault sits between SQLite and this mount, not in the sandbox settings and not in a missing package: the probe imported `sqlite3` and connected without error.
-4. **Read why the defaults are no escape.** The run with the default state directories was refused before it made a sandbox: `--data-dir` must be inside the writable workspace. So the launcher forces the database onto the one mount where, on this host, SQLite cannot write it.
-5. **Separate the kit from the store.** The staged auto-kit holds a `manifest.json` with `agent_ref` and `built_at`, plus `prompt_files` and `skills`. Nothing in it configures a database. The template runs `docker-agent version main`, not the release the host runs, so the image tag is a second finding to record. The probe fails for any program, though, so a different agent build would not change the result.
-6. **Prove the model path with the run by hand.** Started inside the VM with its three state directories under `/tmp/m101`, the guest's own filesystem and not a mount, the same agent file answered with exit 0: the README has 1 line. The provider at `host.docker.internal:12434` was reached through the proxy. So the model path, the allowlist and the agent file are sound. Only the location of the session store fails.
+1. **先看状态目录参数。** 命令下方的注释说明配置、数据和缓存目录都放在工作区下的 `.m101/` 中。报错来自会话存储，而会话存储就位于数据目录，因此数据库文件正好落在工作区挂载点上。
+2. **检查四行工作区挂载。** 工作区自身标记为 `(rw)`。而智能体文件目录、`.m101/cache/sandbox-kits/<hash>` 下的暂存套件以及 `.m101/cfg` 才是 `(ro)`。数据目录并不在这三个只读路径下，所以挂载权限标记解释不了这次失败。
+3. **用探测脚本排除挂载标记嫌疑。** 在虚拟机内部，一段普通的 Python `sqlite3` 写入脚本在 `.m101/probe/` 下同样抛出 `attempt to write a readonly database`。下方挂载表把工作区列为带有 `rw` 的 `virtiofs` 挂载。内核明明报告该挂载可写，SQLite 却依然无法通过它写数据库。问题出在 SQLite 与这层挂载交互之间，既不是沙箱参数设错了，也不是缺少依赖包：探测脚本成功导入了 `sqlite3` 并建立了连接。
+4. **理解为什么默认值也行不通。** 使用默认状态目录的那次运行在创建沙箱前就被直接拒绝了：`--data-dir` 必须位于可写的工作区内部。于是启动器硬性把数据库塞进了在这台宿主机上 SQLite 唯一写不进去的那条挂载点。
+5. **把暂存套件与存储拆开来看。** 暂存的自动套件里只有一个包含 `agent_ref` 与 `built_at` 的 `manifest.json`，以及 `prompt_files` 和 `skills`。里面没有任何配置数据库的逻辑。模板里运行的是 `docker-agent version main`，而非宿主机上的正式发行版，因此镜像标签是另一个需要登记的发现；不过那段纯 Python 探测脚本对任何程序都会失败，换用别的智能体构建版本也改变不了结果。
+6. **用手动运行验证模型链路。** 当直接在虚拟机内部启动同一份智能体文件，并把三个状态目录都放到访客机自身的文件系统 `/tmp/m101`（而非挂载卷）下时，智能体以退出码 0 顺利作答：README 只有 1 行。位于 `host.docker.internal:12434` 的模型提供方也经由代理成功连通。这证明模型链路、放行白名单与智能体文件本身都完好无损，唯独会话存储的存放位置行不通。
 
 ## Resolution
 
-The session store could not write because SQLite cannot write a database through the `virtiofs` workspace mount on this host, although `mount` lists it as `rw`. The launcher requires the data directory inside that workspace, so a `--sandbox` launch has no supported place for the store on this machine. The sandbox itself worked: a run started by hand inside the VM, with its state under `/tmp/m101`, completed with the correct answer, and the same agent file reached the model through the proxy.
+会话存储无法写入，是因为在这台宿主机上，尽管 `mount` 将工作区列为 `rw`，SQLite 依然无法穿过 `virtiofs` 工作区挂载执行数据库写入。而启动器又强制要求数据目录必须落在工作区内部，导致在这台机器上使用 `--sandbox` 启动时会话存储无处可放。沙箱环境本身其实是正常的：在虚拟机内部手动启动、并将状态放到 `/tmp/m101` 时，智能体给出了正确答案，同一份智能体文件也顺利经代理连上了模型。
 
-What to do:
+后续行动清单：
 
-1. On every new host, before the launcher is used with `--sandbox`, test a SQLite write inside the workspace from a shell in the VM, as the manual's checklist says.
-2. Until the data directory rule changes, start the agent inside the VM by hand with `sbx exec`, with `--data-dir` on the guest filesystem, and keep the host launcher for machines where the probe passes.
-3. Remove the sandbox with `sbx rm` when you are done, because the launcher leaves it running after the error.
-4. File two open items: the template runs the `main` build and not the pinned release, and the run printed no safety mode, so the mode a sandboxed run uses stays unknown, which is conflict C62 in the manual.
+1. 在任何新宿主机启用 `--sandbox` 启动器前，先按手册检查清单在虚拟机 shell 里对工作区跑一次 SQLite 写入探测。
+2. 在数据目录位置限制放宽之前，使用 `sbx exec` 手动在虚拟机内启动智能体并将 `--data-dir` 放在访客机本地文件系统上；仅在探测通过的机器上使用宿主机启动器。
+3. 排查完记得用 `sbx rm` 清理沙箱，因为启动器在报错退出后仍会让沙箱保持运行状态。
+4. 提交两项待跟进问题：模板镜像内运行的是 `main` 构建版本而非锁定发行版；且本次运行未打印安全模式（safety mode），导致沙箱化运行实际采取的防护模式未知，这也对应手册中仍未关闭的冲突条目 C62。
 
 ## Wrong turns
 
-- "The workspace was mounted read-only." The summary lists it as rw, and the mount table inside the VM agrees. The three read-only mounts are the agent file directory, the staged kit and the config directory, and the database is under none of them.
-- "Pin an older template tag." The probe fails for a plain Python script with no agent involved, so the agent build is not the cause. The main build is worth a ticket, not a fix.
-- "Move the data directory to the host default." The launcher refuses a data directory outside the writable workspace, before it creates anything.
-- "SQLite is missing from the guest." The probe imported the module and opened the database. It failed on the first write.
+- "工作区被挂载成了只读。" 启动摘要将其列为 rw，虚拟机内部的挂载表也显示如此。三个只读挂载分别是智能体文件目录、暂存套件和配置目录，数据库均不在其中。
+- "锁定更早的模板镜像标签。" 不涉及任何智能体的纯 Python 探测脚本同样失败，所以问题不在智能体构建版本。使用 main 构建值得建单记录，但改标签修不好这个问题。
+- "把数据目录改回宿主机默认位置。" 启动器在创建任何东西之前就会拒绝位于可写工作区之外的数据目录。
+- "访客镜像里没有安装 SQLite。" 探测脚本成功导入了模块并打开了数据库，是在首次执行写入时才报错的。
 
 ## Generalize
 
-When a program reports a permission error on a path that the system lists as writable, repeat the operation with the smallest program that performs it, on the same path, outside the product. A failure there moves the fault from the product's settings to the layer under it, and a pass narrows it to the product. Then check whether the product gives you a way around that layer, and if it does not, write down the exact rule that blocks you.
+当程序在系统声明为可写的路径上报告权限错误时，跳出产品本身，用执行同类操作的最小独立程序在同一路径上复现一次。如果独立程序同样失败，说明故障在产品配置之下那一层；如果通过，才把排查范围缩回产品本身。接着核对产品是否提供了绕开该底层限制的入口，若没有，就把卡死你的那条精确规则记录下来。
 
 ## Taught in
 
-The manual's [end to end run](../../../manuals/docker-sandboxes-101/sections/1-2-docker-agent-run-sandbox-end-to-end.md) records this failure and the probe, [the run page](../../../manuals/docker-sandboxes-101/sections/5-1-docker-agent-run-new-and-doctor.md) explains the state flags, and [the conflicts register](../../../manuals/docker-sandboxes-101/sections/r-7-sources-and-the-conflicts-register.md) keeps conflict C62 open.
+手册在[端到端沙箱运行章节](../../../manuals/docker-sandboxes-101/sections/1-2-docker-agent-run-sandbox-end-to-end.md)记录了这次失败与写入探测，[运行命令章节](../../../manuals/docker-sandboxes-101/sections/5-1-docker-agent-run-new-and-doctor.md)解释了状态目录参数规则，而[冲突登记表](../../../manuals/docker-sandboxes-101/sections/r-7-sources-and-the-conflicts-register.md)则将该问题记录为开放冲突 C62。

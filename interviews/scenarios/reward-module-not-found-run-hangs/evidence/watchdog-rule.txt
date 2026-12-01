@@ -1,8 +1,8 @@
-title: the counting rule of the watchdog
+title: 看门狗脚本的计数判定规则
 source: manuals/miles-101/capture/gpu/watchdog.sh
 lines: 21-27
 lang: bash
-note: The script counts the 503 lines of the last 60 s and adds a strike when the count is above the limit, which defaults to 100.
+note: 脚本统计最近 60 s 内的 503 行数，超过默认上限 100 时计一次违例。
 ---
   if logs=$(docker logs --since 60s "$name" 2>&1); then
     errors=$(printf '%s\n' "$logs" | grep -c "503 Service Unavailable")

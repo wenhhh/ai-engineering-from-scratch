@@ -1,8 +1,8 @@
-title: the lines a resumed run must show, and the test before a long run
+title: 恢复运行必须显示的日志行与长跑前测试
 source: manuals/miles-101/sections/6-3-survive-failures.md
 lines: 34-36
 lang: text
-note: The second paragraph gives the two-step test.
+note: 第二段给出了两步重启验证测试的具体做法。
 ---
 The log of a resumed run should show `[FSDP] Loaded model from` and `[FSDP] Loaded optimizer from`, each with the folder of the step. If these lines are missing, the run started fresh. Our first run with an empty folder printed no message about the missing checkpoint. In our resume check, the first trainer line after the load was `step 2`.
 

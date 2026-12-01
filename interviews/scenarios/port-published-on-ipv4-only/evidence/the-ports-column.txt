@@ -1,7 +1,7 @@
-title: the binding in the PORTS column of sbx ls
+title: sbx ls 中 PORTS 列的绑定信息
 source: manuals/docker-sandboxes-101/capture/out/05-ports-ls.txt
 lang: console
-note: The column names the host address and the protocol.
+note: 这一列明确写出了宿主机地址和协议。
 ---
 $ sbx ls
 SANDBOX     AGENT   STATUS    PORTS                        WORKSPACE

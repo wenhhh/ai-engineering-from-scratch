@@ -1,8 +1,8 @@
-title: every minute of the log that held a 503 line
+title: 日志中每一分钟出现的 503 行统计
 source: manuals/miles-101/capture/gpu/out-gb10/custom-rm-noenv-hang.txt
 lines: 14-16
 lang: text
-note: Two minutes hold errors. No other minute of the two hours holds one.
+note: 错误只集中在其中两分钟，这两小时的其余任何一分钟都没有错误。
 ---
 503 lines by minute (all from the RolloutExecutor):
      40 2026-10-23 00:24

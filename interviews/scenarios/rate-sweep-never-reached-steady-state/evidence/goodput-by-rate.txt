@@ -1,8 +1,8 @@
-title: which rates kept up, which met the target, and which row the manual refuses to compare
+title: 哪些速率跟上了、哪些达标、以及手册拒绝对比哪一行
 source: manuals/sglang-101/sections/5-3-reading-other-peoples-benchmarks.md
 lines: 240-248
 lang: text
-note: Find the rate from which no request met the target, then the reason the row at 16 is not compared.
+note: 找出从哪个速率开始再无请求达标，以及 16 次/秒这一行不被对比的原因。
 ---
 **We measured** a tie up to 2 requests per second. Both engines kept up with the arrivals, so throughput was within 1 percent. SGLang gave the first token sooner at 0.5 and 1 per second, outside the seed spread. The medians were 284 against 317 ms and 166 against 180 ms. vLLM had the shorter time per token. It was 68 against 74 ms at 1 per second, outside the spread, and 89 against 100 ms at 2.
 

@@ -1,8 +1,8 @@
-title: the second run: what a real resume prints
+title: 第二轮运行：真正恢复训练时的输出
 source: manuals/miles-101/capture/gpu/out-gb10/resume-check.txt
 lines: 5-11
 lang: text
-note: Three Loaded lines, then the first step line of the run.
+note: 先打印三条 Loaded 日志，接着就是本次运行的第一条步数行。
 ---
 ## ckpt-a-resume
 [FSDP] Loaded model from /ckpt/run-a/iter_0000002/model

@@ -1,8 +1,8 @@
-title: time to first token at a cap of 32
+title: 并发上限为 32 时的首词元时间
 source: manuals/sglang-101/capture/gpu/out-gb10/bench-random-c32.txt
 lines: 34-39
 lang: text
-note: The first-token block of the report for 128 requests at a cap of 32. Compare the median with the cap of 8.
+note: 并发上限 32 下 128 个请求的报告首词元区块，将其中位数与上限 8 对比。
 ---
 ---------------Time to First Token----------------
 Mean TTFT (ms):                          1166.51   

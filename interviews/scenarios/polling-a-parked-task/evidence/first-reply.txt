@@ -1,8 +1,8 @@
-title: the reply to the review request
+title: 对审查请求的首次回复
 source: manuals/a2a-101/capture/out/06-input-required.http
 lines: 32-53
 lang: text
-note: Read the state, the role of the status message, and what it asks.
+note: 查看任务状态、状态消息的角色以及它提出的问题。
 ---
 {
   "jsonrpc": "2.0",
