@@ -1,207 +1,207 @@
-# 贝叶斯定理
+# 贝叶斯定理 (贝叶斯定理)
 
-> 概率是你预期的,贝叶斯定理是你学习的.
+> 概率描述你的预期;贝叶斯定理描述你如何从新信息中学习.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lesson 06 (Probability Fundamentals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率基础）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 应用贝叶斯定理来计算后期概率从前,概率和证据
-- 创建一个简单的贝叶斯文本分类器从零开始,使用拉普莱斯平滑和日志空间计算
-- 比较MLE和MAP估计,并解释MAP如何与L2规范化相符
-- 执行使用Beta-Binomial结合前列进行A/B测试的连续贝叶斯式更新
+- 应用贝叶斯定理,从先验,似然和证据计算后验概率
+- 从零构建朴素贝叶斯 (Naive Bayes)文本分类器,使用拉普拉斯平滑 (Laplace Smoothing) 和对数空间计算
+- 比较最大似然估计 (最大概率估计,MLE) 与最大后验估计 (最大后验估计,MAP),解释MAP 如何应对 L2 正则化
+- 使用贝塔二项(Beta-Binomial) 共先验实现序贯贝叶斯更新,用于A/B测试
 
-## 问题
+## 问题问题问题
 
-医疗检查是99%准确的.你检测得阳性.你确实有什么机会患上这种疾病?
+某项医学检查的准确率为99%. 你的结果是阳性. 你真正患病的概率是多少?
 
-大多数人说99%.真实的答案取决于这种疾病是多么罕见.如果每1万人中有1人患有这种疾病,积极的结果只会给你患病的机会大约1%.其余的99%的积极结果是健康人发出的虚假警报.
+许多人会说99%――实际答案取决于这种疾病的罕见性――如果每1万人中有1人患病,阳性结果的应对病率仅为1%――其余99%的阳性结果都是来自健康人错误报道――
 
-这不是一个诡计的问题.这是贝叶斯定理.每一个垃圾邮件过器,每一个医疗诊断,每一个测量不确定性的机器学习模型都使用了这个正确的推理.你从一个信念开始.你看到证据.你更新.
+这不是脑筋急转,而是贝叶斯定理. 每个垃圾邮件过器,医学诊断系统以及量化不确定性的机器学习模型都使用这种推理:从一个信念中发出,观察证据,然后更新信念.
 
-如果你没有理解这一点,就会误解模型输出,设定不好的门,
+不理解这一点就构建机器学习系统,会导致误解模型输出,设置不恰当的值,并交付过度自信的预测.
 
-## 概念
+## 概念:概念
 
-### 从联合概率到贝斯
+### 从联合概率到贝叶斯定理 ((从联合概率到贝叶斯定理)
 
-根据第六课,你已经知道条件概率是:
+第06课已介绍,条件概率为:
 
-```
-P(A|B) = P(A and B) / P(B)
-```
-
-并且对称:
-
-```
-P(B|A) = P(A and B) / P(A)
+```math
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
 ```
 
-两个表达式都有相同的数值:P(A和B). 设置它们为等,然后重新排列:
+对称地:
 
-```
-P(A and B) = P(A|B) * P(B) = P(B|A) * P(A)
-
-Therefore:
-
-P(A|B) = P(B|A) * P(A) / P(B)
+```math
+P(B \mid A) = \frac{P(A \text{ and } B)}{P(A)}
 ```
 
-这就是贝叶斯定理,四个量,一个方程.
+两个表达式具有相同的分子:$P(A \text{ and } B)$令它们相等,再整理:
 
-### 它们的四部分
+```math
+\begin{aligned}
+P(A \text{ and } B) &= P(A \mid B) \cdot P(B) = P(B \mid A) \cdot P(A) \\[4pt]
+&\text{Therefore:} \\[4pt]
+P(A \mid B) &= \frac{P(B \mid A) \cdot P(A)}{P(B)}
+\end{aligned}
+```
 
-| Part | Name | What it means |
+这就是贝叶斯定理:四个量,一个等式.
+
+### 四个组成部分 (四个部分)
+
+| 部分 | 名称 | 含义 |
 |------|------|---------------|
-| P(A\|B) | Posterior | Your updated belief about A after seeing evidence B |
-| P(B\|A) | Likelihood | How probable the evidence B is if A is true |
-| P(A) | Prior | Your belief about A before seeing any evidence |
-| P(B) | Evidence | Total probability of seeing B under all possibilities |
+| $P(A \mid B)$ | 后验（Posterior） | 观察证据 $B$ 后，对 $A$ 更新后的信念 |
+| $P(B \mid A)$ | 似然（Likelihood） | 如果 $A$ 为真，证据 $B$ 出现的可能性 |
+| $P(A)$ | 先验（Prior） | 观察任何证据之前，对 $A$ 的信念 |
+| $P(B)$ | 证据（Evidence） | 在所有可能情况下观察到 $B$ 的总概率 |
 
-证据术语P(B) 作为一个正常化.你可以用总概率定律扩展它:
+证据项$P(B)$起归一化作用――可以用全概率公式将它展开:
 
-```
-P(B) = P(B|A) * P(A) + P(B|not A) * P(not A)
-```
-
-### 医疗检测的例子
-
-检测结果是99%准确的 (检测结果是99%的病人,结果是1%的错误阳性).
-
-```
-P(sick)          = 0.0001     (prior: disease is rare)
-P(positive|sick) = 0.99       (likelihood: test catches it)
-P(positive|healthy) = 0.01    (false positive rate)
-
-P(positive) = P(positive|sick) * P(sick) + P(positive|healthy) * P(healthy)
-            = 0.99 * 0.0001 + 0.01 * 0.9999
-            = 0.000099 + 0.009999
-            = 0.010098
-
-P(sick|positive) = P(positive|sick) * P(sick) / P(positive)
-                 = 0.99 * 0.0001 / 0.010098
-                 = 0.0098
-                 = 0.98%
+```math
+P(B) = P(B \mid A) \cdot P(A) + P(B \mid \text{not } A) \cdot P(\text{not } A)
 ```
 
-医生们说,如果病情很少,即使是精确的测试也会产生虚假阳性.
+### 医学检测示例 (医学检测示例)
 
-### 垃圾邮件过器的例子
+某种疾病影响每1万人中1人.检测准确率为99%.
 
-你收到一封包含"彩票"的电子邮件.
-
-```
-P(spam)                = 0.3      (30% of email is spam)
-P("lottery"|spam)      = 0.05     (5% of spam emails contain "lottery")
-P("lottery"|not spam)  = 0.001    (0.1% of legitimate emails contain "lottery")
-
-P("lottery") = 0.05 * 0.3 + 0.001 * 0.7
-             = 0.015 + 0.0007
-             = 0.0157
-
-P(spam|"lottery") = 0.05 * 0.3 / 0.0157
-                  = 0.955
-                  = 95.5%
-```
-
-一个字将概率从30%转移到95.5%. 一个真正的垃圾邮件过器同时应用百度百度单词.
-
-### 简单的贝耶斯:独立假设
-
-简单的贝耶斯将这一点扩展到多个特征,假设所有特征都在给类别的条件下独立:
-
-```
-P(class | feature_1, feature_2, ..., feature_n)
-  = P(class) * P(feature_1|class) * P(feature_2|class) * ... * P(feature_n|class)
-    / P(feature_1, feature_2, ..., feature_n)
+```math
+\begin{aligned}
+P(\text{sick}) &= 0.0001 \quad \text{(prior: disease is rare)} \\
+P(\text{positive} \mid \text{sick}) &= 0.99 \quad \text{(likelihood: test catches it)} \\
+P(\text{positive} \mid \text{healthy}) &= 0.01 \quad \text{(false positive rate)} \\[6pt]
+P(\text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) + P(\text{positive} \mid \text{healthy}) \cdot P(\text{healthy}) \\
+&= 0.99 \cdot 0.0001 + 0.01 \cdot 0.9999 \\
+&= 0.000099 + 0.009999 \\
+&= 0.010098 \\[6pt]
+P(\text{sick} \mid \text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) / P(\text{positive}) \\
+&= 0.99 \cdot 0.0001 / 0.010098 \\
+&= 0.0098 \\
+&= 0.98\%
+\end{aligned}
 ```
 
-单词出现并不独立 ("新"和"纽约"相关).但这种假设在实践中非常有效,因为分类器只需要排名类,而不是产生校准概率.
+检查不到1%──前验占据主导. 当疾病罕见时,即使检查确实,阳性结果也多为假阳性──这就是医生要求检查复验的原因──
 
-由于所有类的分母是相同的,所以你可以跳过它,
+### 垃圾邮件过示例(垃圾邮件过器示例)
 
-```
-score(class) = P(class) * product of P(feature_i | class)
-```
+你收到一封包含"彩票"单词的邮件.
 
-选择最高分的班级.
-
-### 极限概率估计 (MLE)
-
-如何从训练数据中获得P (特征性) 类?
-
-```
-P("free"|spam) = (number of spam emails containing "free") / (total spam emails)
-```
-
-现在,我们要选择最可能的参数值, 并且要最大化概率函数,
-
-问题:如果一个词在训练中从来没有出现在垃圾邮件中,MLE给它一个可能性是零.一个未见的词会杀死整个产品.
-
-```
-P(word|class) = (count(word, class) + 1) / (total_words_in_class + vocabulary_size)
+```math
+\begin{aligned}
+P(\text{spam}) &= 0.3 \quad \text{(30\% of email is spam)} \\
+P(\text{"lottery"} \mid \text{spam}) &= 0.05 \quad \text{(5\% of spam emails contain "lottery")} \\
+P(\text{"lottery"} \mid \text{not spam}) &= 0.001 \quad \text{(0.1\% of legitimate emails contain "lottery")} \\[6pt]
+P(\text{"lottery"}) &= 0.05 \cdot 0.3 + 0.001 \cdot 0.7 \\
+&= 0.015 + 0.0007 \\
+&= 0.0157 \\[6pt]
+P(\text{spam} \mid \text{"lottery"}) &= 0.05 \cdot 0.3 / 0.0157 \\
+&= 0.955 \\
+&= 95.5\%
+\end{aligned}
 ```
 
-增加1个数量,确保没有可能性是零的.
+一个词就将从30%推向95.5%的概率.
 
-### 后期最大 (MAP)
+### 朴素贝叶斯:独立性假设
 
-们需要了解到哪些参数可以最大化数据参数的 P ?
+简单的贝叶斯假设给定类别后,所有特征条件独立,从而将方法扩展到多个特征:
 
-图表问:什么参数可以最大化P 参数在数据中)?
-
-根据贝叶斯定理:
-
-```
-P(parameters|data) proportional to P(data|parameters) * P(parameters)
+```math
+P(\text{class} \mid \text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n) = \frac{P(\text{class}) \cdot P(\text{feature}_1 \mid \text{class}) \cdot P(\text{feature}_2 \mid \text{class}) \cdots P(\text{feature}_n \mid \text{class})}{P(\text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n)}
 ```
 
-图为""的定位,即""的定位,即""的定位,即""的定位.
+简单的假设是独立性假设.文本中词语的出现并不独立. "新"与"纽约"相关.
 
-| Estimation | Optimizes | ML equivalent |
+由于所有类分母都是相同的,可以忽略分母,只能比较分子:
+
+```math
+\text{score}(\text{class}) = P(\text{class}) \cdot \prod_i P(\text{feature}_i \mid \text{class})
+```
+
+选择最高分类的选.
+
+### 最大似然估计 (最大概率估计,MLE)
+
+如何从训练数据中获取$P(\text{feature} \mid \text{class})$计数是可行的
+
+```math
+P(\text{"free"} \mid \text{spam}) = \frac{\text{number of spam emails containing "free"}}{\text{total spam emails}}
+```
+
+这就是MLE:选择使观测数据最可能出现的参数值.
+
+问题是:如果一个词从未出现在训练垃圾邮件中,MLE就会赋予它零概率.
+
+```math
+P(\text{word} \mid \text{class}) = \frac{\text{count}(\text{word}, \text{class}) + 1}{\text{total\_words\_in\_class} + \text{vocabulary\_size}}
+```
+
+给每一个数量加1,确保没有概率为零.
+
+在所有训练消息中都没有出现的词,都没有出现的词表中.`predict`没有任何证据证明这两类.
+
+### 最后验估计 (最大后期,MAP)
+
+问:哪些参数能最大化$P(\text{data} \mid \text{parameters})$现在,我们要去.
+
+问:哪些参数能最大化$P(\text{parameters} \mid \text{data})$现在,我们要去.
+
+根据贝叶斯的定理:
+
+```math
+P(\text{parameters} \mid \text{data}) \propto P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})
+```
+
+对于参数本身的加入先验.如果你认为参数应该较小,就用惩罚来表达更大的数值的先验.
+
+| 估计方法 | 优化目标 | 机器学习中的对应方法 |
 |------------|-----------|---------------|
-| MLE | P(data\|params) | Unregularized training |
-| MAP | P(data\|params) * P(params) | L2 / L1 regularization |
+| MLE | $P(\text{data} \mid \text{params})$ | 不带正则化的训练 |
+| MAP | $P(\text{data} \mid \text{params}) \cdot P(\text{params})$ | L2 / L1 正则化 |
 
-### 贝叶斯人与频率主义者:实际的区别
+### 贝叶斯学派与频率学派:实践差异
 
-频率学家认为参数是固定的未知的.他们问道:"如果我重复这个实验多次,会发生什么?"
+频率学派 (Frequentist) 将参数视为固定的未知量.
 
-贝叶斯人把参数视为分布,他们问:"鉴于我观察到的,我对参数有什么看法?"
+贝叶斯学派 (Bayesian) 用分布表示参数. 他们问:根据已观察到的情况,我对参数有什么信念?
 
-对于构建ML系统,实际的区别:
+构建机器学习系统时,两者实际的区别如下:
 
-| Aspect | Frequentist | Bayesian |
+| 方面 | 频率学派 | 贝叶斯学派 |
 |--------|-------------|----------|
-| Output | Point estimate | Distribution over values |
-| Uncertainty | Confidence intervals (about procedure) | Credible intervals (about parameter) |
-| Small data | Can overfit | Prior acts as regularization |
-| Computation | Usually faster | Often requires sampling (MCMC) |
+| 输出 | 点估计 | 数值上的分布 |
+| 不确定性 | 置信区间（Confidence Interval，针对过程） | 可信区间（Credible Interval，针对参数） |
+| 小样本数据 | 可能过拟合 | 先验起正则化作用 |
+| 计算 | 通常更快 | 常需要采样（马尔可夫链蒙特卡洛，Markov Chain Monte Carlo，MCMC） |
 
-贝耶斯方法在需要校准不确定性 (医疗决策,安全关键系统) 或数据稀缺时 (短暂学习,冷启动) 闪耀.
+大多数生产环境中的机器学习采用频率学派方法 (SGD、点估计) ⋅当你需要校准的不确定性 (医学决策、安全关键系统),或数据稀缺 (少样本学习、冷启动) 时,贝叶斯方法更能发挥优势.
 
-### 为什么贝耶斯思想对 ML 重要
+### 贝叶斯思维为什么机器学习很重要
 
-它们的联系比比喻更深.
+这种联系不仅仅是类型:
 
-**Priors are regularization.**对于重量来说,一个高斯式先例是L2规律化.一个拉普莱斯式先例是L1.每次你添加一个规律化术语,你就会做一个贝耶斯式声明,你预计的参数值是什么.
+**先验就是正则化。**权重的高斯先验对应L2正规化,拉普拉斯先验对应L1――每当你加入正规化项目,你就在用贝叶斯的方式表达自己预期的参数值――
 
-**Posteriors are uncertainty.**贝耶斯方法给出了分布:"我认为P(spam) 在0.8到0.95之间.
+**后验表示不确定性。**单个预测概率不能告诉你模型对该估计有多大把握.$P(\text{spam})$在0.8到0.95之间.
 
-**Bayes updates are online learning.**当你的模型看到新的数据时,它会逐步更新自己的信念,而不是从头开始重新训练.
+**贝叶斯更新就是在线学习。**今天的后果成为明天的前果. 模型看到新数据时,会增加新的信念,而不需要从零重新训练.
 
-**Model comparison is Bayesian.**贝叶斯信息标准 (BIC),边际概率和贝叶斯因素都使用贝叶斯推理来选择没有过度适应的模型.
+**模型比较也是贝叶斯式的。**贝叶斯信息准则 (BIC) 边缘似然 (Marginal Probability) 和贝叶斯因子 (Bayees Factor) 都用贝叶斯推理在模型之间做选择,同时避免过拟合――
 
 ```figure
 bayes-update
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:贝叶斯定理函数
+### 第1步:贝叶斯定理函数 (步骤1:贝叶斯定理函数)
 
 ```python
 def bayes(prior, likelihood, false_positive_rate):
@@ -213,7 +213,7 @@ result = bayes(prior=0.0001, likelihood=0.99, false_positive_rate=0.01)
 print(f"P(sick|positive) = {result:.4f}")
 ```
 
-### 步骤2: 简单的贝叶斯分类器
+### 第2步:朴素贝叶斯分类器(步骤2:天真贝叶斯分类器)
 
 ```python
 import math
@@ -237,7 +237,7 @@ class NaiveBayes:
                 self.vocab.add(word)
 
     def predict(self, document):
-        words = document.lower().split()
+        words = [word for word in document.lower().split() if word in self.vocab]
         total_docs = sum(self.class_counts.values())
         vocab_size = len(self.vocab)
         best_class = None
@@ -254,9 +254,9 @@ class NaiveBayes:
         return best_class
 ```
 
-记载概率防止下流.乘以许多小概率产生数量太小,无法浮动点.编算记载概率是数学的稳定和数学上的等价.
+对数概率防止下溢. 许多小概率相乘,结果会小到浮点数无法表示. 对数概率求和稳定在数值上,在数学上等价.
 
-### 步骤3:训练垃圾邮件数据
+### 第3步:用垃圾邮件数据训练(第三步:训练垃圾邮件数据)
 
 ```python
 train_docs = [
@@ -293,7 +293,7 @@ for msg in test_messages:
     print(f"  '{msg}' -> {classifier.predict(msg)}")
 ```
 
-### 步骤4:检查所学到的可能性
+### 第4步:检查学得的概率(步骤4:检查学到的概率)
 
 ```python
 def show_top_words(classifier, cls, n=5):
@@ -313,9 +313,9 @@ print("\nTop ham words:")
 show_top_words(classifier, "ham")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-无辜的贝伊斯实施,准备生产的飞船:
+简单的学习 提供可生产的简单的实现:
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -333,142 +333,154 @@ for msg, pred in zip(test_messages, predictions):
     print(f"  '{msg}' -> {pred}")
 ```
 
-算法相同. CountVectorizer处理代码化和词汇构建. MultinomialNB处理内地平滑和日志概率.你的从头开始版本在40行中做同样的事情.
+算法相同――计量向量表 负责分词和构建词表――多数NB 内部处理平滑和对数概率――从零编写的版本用40 行实现了相同的功能――
 
-## 运送它
+## 交付成果(发送它)
 
-代码在 果中是 果的代码, 代码在 果的代码中是 果的代码.`code/bayes.py`无需超越Python的标准库的依赖性.
+在这里构建的 NaiveBayes 类型展示了完整的流程:分词、带拉普拉斯平滑的概率估计,以及对数空间预测.`code/bayes.py`中的代码仅依赖Python 标准库,可端到端运行――TypeScript 移植版位于`code/bayes.ts`仅使用 Node 标准库.
 
-### 结合的先驱
+### 共先验(结婚前)
 
-当前和后的分布属于同一类分布时,前的分布被称为"结合". 这使得贝耶斯的更新对代数清洁 - - 你得到一个没有数字集成的闭式后的形式.
+当先验和后验属于同一分布族时,该先验被称为共先验――这使得贝叶斯更新在代数上非常简单:无需数值积分,就能得到闭式后验――
 
-| Likelihood | Conjugate Prior | Posterior | Example |
+| 似然 | 共轭先验 | 后验 | 示例 |
 |-----------|----------------|-----------|---------|
-| Bernoulli | Beta(a, b) | Beta(a + successes, b + failures) | Coin flip bias estimation |
-| Normal (known variance) | Normal(mu_0, sigma_0) | Normal(weighted mean, smaller variance) | Sensor calibration |
-| Poisson | Gamma(a, b) | Gamma(a + sum of counts, b + n) | Modeling arrival rates |
-| Multinomial | Dirichlet(alpha) | Dirichlet(alpha + counts) | Topic modeling, language models |
+| 伯努利分布（Bernoulli） | $\text{Beta}(a, b)$ | $\text{Beta}(a + \text{successes}, b + \text{failures})$ | 估计硬币正面概率的偏差 |
+| 正态分布（Normal，方差已知） | $\text{Normal}(\mu_0, \sigma_0)$ | Normal(weighted mean, smaller variance) | 传感器校准 |
+| 泊松分布（Poisson） | $\text{Gamma}(a, b)$ | $\text{Gamma}(a + \text{sum of counts}, b + n)$ | 到达率建模 |
+| 多项分布（Multinomial） | $\text{Dirichlet}(\alpha)$ | $\text{Dirichlet}(\alpha + \text{counts})$ | 主题建模、语言模型 |
 
-没有结合前数,你需要蒙特卡罗样本或变化推理来接近后方.
+这为什么重要:没有共先验,你需要蒙特卡洛采样 (Monte Carlo Sampling) 或变分推断 (Variational Inference) 来近似后验.
 
-贝塔分布是实践中最常见的结合式先.贝塔 (a,b) 表示你对概率参数的信念.平均值是/(a+b).a+b越大,分布就越集中 (自信).
+贝塔分布 (Beta Distribution) 是实践中最常见的共先验.$\text{Beta}(a, b)$表示你对概率参数的信念,平均值为$a/(a+b)$,我知道.$a+b$越大,分布越集中(信心越强) 』
 
-贝塔前的特殊情况:
-- 您对参数没有意见.
-- 测量量量是0.5的.
-- 测量参数是小的.
+贝塔先验的特殊情况:
+- $\text{Beta}(1, 1)$您对该参数没有偏见.
+- $\text{Beta}(10, 10)$峰值位于0.5──你坚信参数接近0.5──
+- $\text{Beta}(1, 10)$偏向0──你认为参数较小──
 
 更新规则非常简单:
 
+```math
+\begin{aligned}
+\text{Prior:} \quad & \text{Beta}(a, b) \\
+\text{Data:} \quad & s \text{ successes}, f \text{ failures} \\
+\text{Posterior:} \quad & \text{Beta}(a + s, b + f)
+\end{aligned}
 ```
-Prior:     Beta(a, b)
-Data:      s successes, f failures
-Posterior: Beta(a + s, b + f)
-```
 
-没有整体,没有样本,只是加算.
+不需要积分,不需要采样,只需要加法.
 
-### 序列的贝叶斯语更新
+### 序贯贝叶斯更新(序列贝叶斯更新)
 
-贝叶斯推理是自然的序列.今天的后者成为明天的前者. 这就是真正的系统在没有重新处理所有历史数据的情况下逐步学习的方式.
+贝叶斯推断自然支持序贯处理――今天的后验成为明天的先验――真实系统就是这样进行增量学习,而不必重新处理所有历史数据――
 
-具体例子:估计硬币是否公平.
+具体例子:估计一枚硬币是否公平.
 
-**Day 1: No data yet.**
-首先,Beta 1, 1,是统一的前任.
-- 前平均:0.5
-- 预先是平面的 [0, 1]
+**第 1 天：尚无数据。**
+从平均先验$\text{Beta}(1, 1)$开始――你没有偏好――
+- 预测平均值:0.5
+- 先验在 [0, 1] 上平坦
 
-**Day 2: Observe 7 heads, 3 tails.**
-后面 = 贝塔 (Beta) 1 + 7, 1 + 3) = 贝塔 (Beta) 8, 4)
-- 后期平均值: 8/12 = 0.667
-- 证据表明,硬币偏向头部
+**第 2 天：观察到 7 次正面、3 次反面。**
+$\text{Posterior} = \text{Beta}(1 + 7, 1 + 3) = \text{Beta}(8, 4)$
+- 后验平均值:$8/12 = 0.667$
+- 证据表明硬币偏向正面
 
-**Day 3: Observe 5 more heads, 5 more tails.**
-现在用昨天的后面作为今天的前面.
-后面 = 贝塔 ((8 + 5, 4 + 5) = 贝塔 ((13, 9)
-- 后期平均值: 13/22 = 0.591
-- 根据新的平衡数据,估计将重回0.5
+**第 3 天：又观察到 5 次正面、5 次反面。**
+将昨天的后果作为今天的前景.
+$\text{Posterior} = \text{Beta}(8 + 5, 4 + 5) = \text{Beta}(13, 9)$
+- 后验平均值:$13/22 = 0.591$
+- 正反平衡的新数据将被估计回归更接近0.5的位置.
 
 ```mermaid
 graph LR
-    A["Prior<br/>Beta(1,1)<br/>mean = 0.50"] -->|"7H, 3T"| B["Posterior 1<br/>Beta(8,4)<br/>mean = 0.67"]
-    B -->|"becomes prior"| C["Prior 2<br/>Beta(8,4)"]
-    C -->|"5H, 5T"| D["Posterior 2<br/>Beta(13,9)<br/>mean = 0.59"]
+    A["先验<br/>Beta(1,1)<br/>均值 = 0.50"] -->|"7 次正面，3 次反面"| B["后验 1<br/>Beta(8,4)<br/>均值 = 0.67"]
+    B -->|"成为先验"| C["先验 2<br/>Beta(8,4)"]
+    C -->|"5 次正面，5 次反面"| D["后验 2<br/>Beta(13,9)<br/>均值 = 0.59"]
 ```
 
-测量顺序并不重要.Beta(1,1) 一次更新了所有12个头和8个尾,结果是Beta(13,9) - - 同样的结果.序列更新和批量更新是数学上相当的.但序列更新让你在每一步都能做出决定,而不需要存储原始数据.
+观测顺序并不重要.$\text{Beta}(1,1)$发出,一次性使用全部12次正面和8次反面更新,也会得到相同的$\text{Beta}(13, 9)$◎ 序列更新与批量更新在数学上等价,但序列更新不需要存储原始数据,就能在每一步做出决策.
 
-这就是生产ML系统的在线学习的基础. 普森对盗进行样本取,增量推系统和流动异性检测器都使用这种模式.
+普森采样 (Thompson Sampling) 增量推系统和流式异常检测器都使用这种模式.
 
-### 连接到A/B测试
+### 与A/B测试的联系(连接到A/B测试)
 
-化测试是贝叶斯推理.
+测是贝叶斯推断的另一种表现形式.
 
-设置:您正在测试两个按颜色:A变体 (蓝色) 和B变体 (绿色).您想知道哪个获得更多点击.
+场景:你在测试两种按颜色,版本A(蓝色) 和版本B(绿色),想知道哪种可以获得更多点击──
 
-贝耶斯 A/B 测试:
+贝叶斯 A/B 测试:
 
-1. **Prior.**开始与Beta(1,1) 对两个变体.
-2. **Data.**选择A: 1000个浏览中50个点击,选择B: 1000个浏览中65个点击.
-3. **Posteriors.**
-   - 答:Beta(1 + 50,1 + 950) =Beta(51,951).平均值 =0.051
-   - 平均值为0.066
-4. **Decision.**计算P ((B>A) -- B的真实转换率比A的可能性更高.
+1. **先验。**两种版本都从$\text{Beta}(1, 1)$开始,没有先验偏好.
+2. **数据。**版本A:1000次展示中50次点击.版本B:1000次展示中65次点击.
+3. **后验。**
+   - 答: $\text{Beta}(1 + 50, 1 + 950) = \text{Beta}(51, 951)$△平均值 = 0.051
+   - $\text{Beta}(1 + 65, 1 + 935) = \text{Beta}(66, 936)$△平均值 = 0.066
+4. **决策。**计算$P(B > A)$实际转化率比A的概率高.
 
-分析计算P (B) >A) 很难,但蒙特卡罗使得它很微不足道:
+解析计算$P(B > A)$很难,但蒙特卡洛方法让它变得简单:
 
 ```
-1. Draw 100,000 samples from Beta(51, 951)  -> samples_A
-2. Draw 100,000 samples from Beta(66, 936)  -> samples_B
-3. P(B > A) = fraction of samples where B > A
+1. 从 Beta(51, 951) 抽取 100,000 个样本 -> samples_A
+2. 从 Beta(66, 936) 抽取 100,000 个样本 -> samples_B
+3. P(B > A) = 样本中 B > A 的比例
 ```
 
-如果P(B > A) >0.95,你将运送B变体.如果它在0.05到0.95之间,你会继续收集数据.如果P(B > A) <0.05,你将运送A变体.
+如果$P(B > A) > 0.95$如果在0.05和0.95之间,就继续收集数据.$P(B > A) < 0.05$现在,我们已经开始了.
 
-频率A/B测试的优势:
-- 你得到了直接的概率声明:"有97%的机会B更好"
-- 没有p值的混,没有"未能拒绝零假设"的对冲.
-- 您可以随时检查结果,而不需要加大假阳性率 (没有"查问题")
-- 您可以包含先前的知识 (例如,之前的测试表明转换率通常为3-8%)
+相对于频率学派A/B测试的优势:
+- 得到直接概率陈述:B更好的概率为97%
+- 没有价值的差异,也不必绕着无法拒绝原来的假设来表达
+- 没有任何问题,没有任何问题.
+- 首先可以纳入先验知识 (例如,先验测试显示转换率通常在38%).
 
-| Aspect | Frequentist A/B | Bayesian A/B |
+| 方面 | 频率学派 A/B | 贝叶斯 A/B |
 |--------|----------------|--------------|
-| Output | p-value | P(B > A) |
-| Interpretation | "How surprising is this data if A=B?" | "How likely is B better than A?" |
-| Early stopping | Inflates false positives | Safe at any point (given a well-chosen prior and correctly specified model) |
-| Prior knowledge | Not used | Encoded as Beta prior |
-| Decision rule | p < 0.05 | P(B > A) > threshold |
+| 输出 | p 值 | $P(B > A)$ |
+| 解释 | “如果 A=B，这些数据有多出乎意料？” | “B 优于 A 的可能性有多大？” |
+| 提前停止 | 增加假阳性 | 可随时安全停止（前提是先验选择恰当且模型设定正确） |
+| 先验知识 | 不使用 | 编码为贝塔先验 |
+| 决策规则 | $p < 0.05$ | $P(B > A) > \text{threshold}$ |
 
-## 运动
+## 练习(练习)
 
-1. **Multiple tests.**一个患者在独立测试中检测得两次阳性 (两者都99%准确,病例在1万中1).两次测试后,P(病是什么?使用第一次测试后者作为第二次测试的前者.
+1. **多次检测。**某个患者在两次独立检查中均呈阳性 (两次确诊率为99%,病率为万分之一) ⋅两次检查后的$P(\text{sick})$是多少?将第一次检测的后验作为第二次检测的前验.
 
-2. **Smoothing impact.**运行垃圾邮件分类器,以0.01,0.1,1.0,和10.0的平滑值运行.顶级词概率如何改变?平滑=0和只出现在子中的词发生了什么?
+2. **平滑的影响。**分别使用0.01、0.1、1.0 和 10.0 的平滑值运行垃圾邮件分类器.最高词概率如何变化?当平滑=0,并且某个词只出现在正常邮件中时,会发生什么?
 
-3. **Add features.**扩展NaiveBayes类,以同时使用短/长的消息长度作为单词数量的功能. 从训练数据中估计P(short的时代垃圾) 和P(short的时代,然后将其折叠成预测分数.
+3. **添加特征。**扩展 NaiveBayes 类,除词频外,也将消息长度(短/长)作为特征――从训练数据估计 $P(\text{short} \mid \text{spam})$和 $P(\text{short} \mid \text{ham})$它们将被纳入预测分数中.
 
-4. **MAP by hand.**根据观察到的数据 (7个头10个币),使用Beta(2,2) 预先计算偏差的MAP估计,并将其与MLE估计 (7/10) 进行比较.
+4. **手算 MAP。**给定观测数据 ((10次抛硬币中的7次正面),使用 $\text{Beta}(2,2)$预测计算正面概率的地图估计,并与MLE估计$7/10$较量
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用`bayes`检测后的概率,再以后的概率作为先验的重调.`sequential_bayes(prior, likelihood, false_positive_rate, 2)`必须提供相同的值,接近0.5
+
+**练习 2。**为每一个值分别创建一个`NaiveBayes(smoothing=s)`根据相同的数据进行训练,并打印各自的`top_words`△当平滑值为0时,从未在垃圾邮件中出现的词概率为0,因此对数量未定义.
+
+**练习 3。**统计垃圾邮件和正常邮件中,各有多少条短消息,分为各类信息总数,并分为`predict`检查每个类别下两个概率和是否为1
+
+**练习 4。**对于$\text{Beta}(\alpha, \beta)$预测,地图 估计为$\frac{h + \alpha - 1}{n + \alpha + \beta - 2}$代进$h = 7$,我知道.$n = 10$结果必须在 MLE 之间 (0.7) 和先验数 (0.5) 之间.
+
+## 关键术语(关键条款)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prior | "My initial guess" | P(hypothesis) before observing evidence. In ML: the regularization term. |
-| Likelihood | "How well the data fits" | P(evidence\|hypothesis). How probable the observed data is under a specific hypothesis. |
-| Posterior | "My updated belief" | P(hypothesis\|evidence). The prior multiplied by the likelihood, then normalized. |
-| Evidence | "The normalizing constant" | P(data) across all hypotheses. Ensures the posterior sums to 1. |
-| Naive Bayes | "That simple text classifier" | A classifier that assumes features are independent given the class. Works well despite the false assumption. |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from unseen data. |
-| MLE | "Just use the frequencies" | Choose parameters that maximize P(data\|parameters). No prior. Can overfit with small data. |
-| MAP | "MLE with a prior" | Choose parameters that maximize P(data\|parameters) * P(parameters). Equivalent to regularized MLE. |
-| Log-probability | "Work in log space" | Using log(P) instead of P to avoid floating-point underflow when multiplying many small numbers. |
-| False positive | "A wrong alarm" | The test says positive, but the true state is negative. Drives the base rate fallacy. |
+| 先验（Prior） | “我的初始猜测” | 观察证据之前的 $P(\text{hypothesis})$。在机器学习中对应正则化项。 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{evidence} \mid \text{hypothesis})$。在特定假设下，观测数据出现的可能性。 |
+| 后验（Posterior） | “我更新后的信念” | $P(\text{hypothesis} \mid \text{evidence})$。先验乘以似然，再归一化。 |
+| 证据（Evidence） | “归一化常数” | 所有假设下的 $P(\text{data})$。保证后验之和为 1。 |
+| 朴素贝叶斯（Naive Bayes） | “那个简单的文本分类器” | 假设给定类别后特征独立的分类器。即使假设不成立，也能取得良好效果。 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加一个小计数，防止未见数据导致零概率。 |
+| 最大似然估计（MLE） | “直接用频率” | 选择最大化 $P(\text{data} \mid \text{parameters})$ 的参数。没有先验，数据少时可能过拟合。 |
+| 最大后验估计（MAP） | “带先验的 MLE” | 选择最大化 $P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})$ 的参数，等价于正则化 MLE。 |
+| 对数概率（Log-probability） | “在对数空间中计算” | 用 $\log(P)$ 代替 $P$，避免许多小数相乘时浮点下溢。 |
+| 假阳性（False Positive） | “误报” | 检测为阳性，但真实状态为阴性。它是基础概率谬误的成因。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: Bayes' theorem](https://www.youtube.com/watch?v=HZGCoVF3YvM)- 视觉解释与医疗检测示例
-- [Stanford CS229: Generative Learning Algorithms](https://cs229.stanford.edu/notes2022fall/cs229-notes2.pdf)- 简单的贝尔斯及其与歧视性模式的联系
-- [Think Bayes](https://greenteapress.com/wp/think-bayes/)- 免费书,贝耶斯统计数据,使用Python代码
-- [scikit-learn Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)-生产实施情况以及每种变体使用时间
+- [3Blue1Brown：贝叶斯定理](https://www.youtube.com/watch?v=HZGCoVF3YvM)- 用医学检查示例做可视化解释
+- [Stanford CS229：生成式学习算法](https://cs229.stanford.edu/main_notes.pdf)- 朴素贝叶斯及其与判别模型的联系
+- [Think Bayes（贝叶斯思维）](https://greenteapress.com/wp/think-bayes/)- 附Python代码的免费贝叶斯统计书籍
+- [scikit-learn 朴素贝叶斯](https://scikit-learn.org/stable/modules/naive_bayes.html)- 生产实现及各个变体的适用场景

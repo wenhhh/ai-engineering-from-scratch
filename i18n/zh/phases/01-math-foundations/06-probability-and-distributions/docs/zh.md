@@ -1,266 +1,284 @@
-# 概率和分布
+# 概率与分布 (概率与分布)
 
-> 概率是人工智能用来表达不确定性的语言.
+> 概率是人工智能表达不确定性所使用的语言.
 
 **Type:** Learn
 **Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–04 课
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现Bernoulli,类型,Poisson,统一和正常分布的PMF和PDF从零开始
-- 计算预期值,变量,并使用中央限量定理来解释为什么高西人占主导地位
-- 通过数值稳定技巧构建软max和 log-softmax函数 (减去最大logit)
-- 计算从logits中交叉缩损失,并将其连接到负 log-概率
+- 从零实现的概率质量函数,类别分布,泊松分布,均分布和正态分布,
+- 计算期望值与方差,并使用中心极限理 (Central Limit Theorem,CLT) 解释高斯分布为什么如此常见
+- 使用数值稳定性技巧(减去最大的逻辑) 构建软max 和日志软max 函数
+- 从逻辑值 (logits) 计算交叉损失 (cross-entropy loss),并将其与负对数似然 (log-likelihood) 联系起来
 
-## 问题
+## 问题问题问题
 
-一个分类器输出`[0.03, 0.91, 0.06]`语言模型从5万个候选人中选出下一个词. 扩散模型通过从学习分布中抽取样本来生成图像. 所有这些都是行动中的概率.
+分类器输出`[0.03, 0.91, 0.06]`△语言模型从5万个候选词中选择下一个词.
 
-每个模型的预测都是概率分布. 每个损失函数测量预测的分布与真实的分布有多远. 每个训练步骤都调整参数,使一个分布更像另一个.没有概率,你不能读一篇ML论文,调试一个模型,或者理解为什么你的训练损失是NaN.
+模型的每一个预测都是概率分布. 每一个损失函数都在衡量预测分布与真实分布之间的距离. 每一步的训练都在调整参数,让一个分布更接近另一个分布. 不懂概率,你就无法读懂机器学习.
 
-## 概念
+## 概念:概念
 
-### 事件,样本空间和可能性
+### 事件、样本空间与概率 (事件,样本空间和概率)
 
-样本空间 S 是所有可能的结果的集合.事件是样本空间的子集.概率将事件映射到0到1之间的数字.
+样本空间(样本空间)$S$是所有可能结果的集合──事件(事件) 是样本空间的子集──概率把事件映射为0到1之间的数值──
 
 ```
-Coin flip:
+抛硬币：
   S = {H, T}
   P(H) = 0.5,  P(T) = 0.5
 
-Single die roll:
+掷一次骰子：
   S = {1, 2, 3, 4, 5, 6}
   P(even) = P({2, 4, 6}) = 3/6 = 0.5
 ```
 
-概率的定义有三个定理:
-1. 对于任何事件 A, P(A) >= 0
-2. 总是发生了一些事情.
-3. P(A或B) = P(A) + P(B) A和B既不能发生
+三条公理定义了整个概率体系:
+1. 任何事件$A$没有任何$P(A) \ge 0$
+2. $P(S) = 1$(总是有结果发生)
+3. 当 当$A$和 $B$不能同时发生时,$P(A \text{ or } B) = P(A) + P(B)$
 
-其他一切 (贝斯定理,期望,分布) 都来自于这些三个规则.
+其他所有内容都由这三条规则推导而来.
 
-### 条件可能和独立性
+### 条件概率与独立性 (条件概率和独立性)
 
-根据B的概率,B的概率是 A 的概率.
+$P(A \mid B)$是在$B$已经发生的情况$A$发生的概率.
 
 ```
 P(A|B) = P(A and B) / P(B)
 
-Example: deck of cards
+示例：一副扑克牌
   P(King | Face card) = P(King and Face card) / P(Face card)
                       = (4/52) / (12/52)
                       = 4/12 = 1/3
 ```
 
-两个事件是独立的,当知道一个对另一个什么都不告诉你:
+如果知道一个事件是否发生,不能提供有关另一个事件的信息,
 
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
-Independent:   P(A|B) = P(A)
-Equivalent to: P(A and B) = P(A) * P(B)
-```
 
-钱是独立的,没有替换的卡是没有的.
+多次抛币彼此独立――不放回地抽牌则不是――
 
-### 概率质量函数与概率密度函数
+### 概率质量函数与概率密度函数(概率质量函数与概率密度函数)
 
-微小随机变量具有概率质量函数 (PMF).每个结果都有特定的概率,你可以直接读取.
+离散随机变量使用概率质量函数 (PMF) ⋅每个结果都有一个可以直接读取的具体概率.
 
 ```
 PMF: P(X = k)
 
-Fair die:
+公平骰子：
   P(X = 1) = 1/6
   P(X = 2) = 1/6
   ...
   P(X = 6) = 1/6
 
-  Sum of all probabilities = 1
+  所有概率之和 = 1
 ```
 
-连续随机变量具有概率密度函数 (PDF).一个点的密度不是概率.概率来自于在一个间隔中集成密度.
+连续随机变量使用概率密度函数 (PDF) ⋅单点处的密度不是概率――对某个区间内的密度积分,才能得到概率――
 
 ```
 PDF: f(x)
 
 P(a <= X <= b) = integral of f(x) from a to b
 
-f(x) can be greater than 1 (density, not probability)
+f(x) 可以大于 1（它是密度，不是概率）
 integral from -inf to +inf of f(x) dx = 1
 ```
 
-在ML中,这种区别很重要.分类输出是PMF (微妙选择).VAE隐藏空间使用PDF (连续).
+这一区别在机器学习中很重要. 分类输出是PMF (分类输出是PMF) 变分自编码器 (分类编码器) 变化自编码器 (分类编码器) 变化自编码器 (分类编码器) 变化自编码器 (分类编码器) 变化自编码器 (分类编码器) 变化自编码器 (分类编码器) 变化自编码器 (分类编码器,分类输出是PMF) 变量 (分类输出是PMF) 变量 (分类编码器) 变量是变量.
 
-### 常见的分布
+### 常见分布(共同分布)
 
-**Bernoulli:**一个试验,两个结果.
+**伯努利分布（Bernoulli）：**一次试验,两种结果.
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-Mean = p,  Variance = p(1-p)
-```
-
-**Categorical:**模型多类分类 (软最大输出).
-
-```
-P(X = i) = p_i,  where sum of p_i = 1
-Example: P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**Uniform:**随机初始化.
+**类别分布（Categorical）：**一次试验,$k$种结果.用于多类建模.
 
-```
-Discrete: P(X = k) = 1/n for k in {1, ..., n}
-Continuous: f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
-**Normal (Gaussian):**通过平均 (mu) 和变量 (sigma^2) 参数化.
+**均匀分布（Uniform）：**所有结果等可能.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
+```
+
+**正态分布（Normal，又称 Gaussian，高斯分布）：**钟形曲线,由平均值$\mu$) 和方差$\sigma^2$参数化
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
-Standard normal: mu = 0, sigma = 1
-  68% of data within 1 sigma
-  95% within 2 sigma
-  99.7% within 3 sigma
+标准正态分布：mu = 0, sigma = 1
+  68% 的数据位于均值两侧 1 sigma 内
+  95% 位于 2 sigma 内
+  99.7% 位于 3 sigma 内
 ```
 
-**Poisson:**模型事件率.
+**泊松分布（Poisson）：**固定区间内罕见事件发生次数――用于事件发生率建模――
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-Mean = lambda,  Variance = lambda
-```
-
-### 预期价值和变化
-
-预期值是中值结果.
-
-```
-Discrete:   E[X] = sum of x_i * P(X = x_i)
-Continuous: E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
-变量量分布在平均值周围.
+### 期望值与方差 (期望值和变化)
 
+期望值 (期望值) 是各结果的加权平均.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-Standard deviation = sqrt(Var(X))
+
+方差 (差) 变量 (差) 测量数据围绕平均值的分离程度.
+
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
-在ML中,预期值显示为损失函数 (数据分布平均损失).变化告诉你模型稳定性.梯度的高变化意味着噪音训练.
+在机器学习中,预期值表现为损失函数 (在数据分布中平均损失) △差反映模型的稳定性.
 
-### 联合和边际分销
+### 联合分布与边缘分布 (联合分布与边缘分布)
 
-联合分布 P ((X,Y) 描述两个随机变量.
+联合分布 (联合分布)$P(X, Y)$同时描述两个随机变量.
 
-联合PMF的例子 (X = 天气,Y =雨):
+联合 PMF示例$X$气候,$Y$: 
 
-| | Y=0 (no umbrella) | Y=1 (umbrella) | Marginal P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0 (sun) | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1 (rain) | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **Marginal P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
-边际分布总结了其他变量:
+边缘分布 (边缘分布) 通过对另一个变量求和将其消消:
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
-```
-
-上面表中的行列和列总数是边缘值.
-
-### 为什么常规分布在各处出现
-
-中央限量定理:许多独立随机变量的总和 (或平均值) 融合到正常分布,不管原始分布如何.
-
-```
-Roll 1 die:  uniform distribution (flat)
-Average of 2 dice:  triangular (peaked)
-Average of 30 dice: nearly perfect bell curve
-
-This works for ANY starting distribution.
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
-这就是为什么:
-- 测量错误大约是正常的 (许多小的独立来源)
-- 在神经网络中重量初始化使用正常分布
-- 度噪音在SGD中大约正常 (许多样本度的总和)
-- 正常分布是给定的平均和变异的最大缩分布
+上表每行和每列的总和是边缘分布.
 
-### 记录概率
+### 正态分布为何无处不在 (为什么正常分布显示到处)
 
-几率是数值问题,多次乘以几率的数值,
+中心极限理:许多来自同一分布的独立随机变量的平均值,在中心化并按$\sqrt{n}$缩放后,只要原分布的方差有限,无论其形状如何,都会接近正态分布.
 
 ```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0 (underflow after ~30 terms)
+掷 1 个骰子：均匀分布（平坦）
+2 个骰子的平均值：三角形分布（有峰）
+30 个骰子的平均值：近乎完美的钟形曲线
+
+只要方差有限，这对任意初始分布都成立。
 ```
 
-乘法变成了加算.
+这解释了为什么:
+- 测量差差差差近似从正态分布中得到了许多微小且独立的来源)
+- 神经网络权重初始化使用正态分布
+- 随机梯度下降(Stochastic Gradient Descent,SGD) 的梯度噪音近似服从正态分布(许多样本梯度之和)
+- 在给定平均值和方差时,正态分布是最大的分布
 
+### 对数概率 (记概率)
+
+许多小概率相乘以快速溢出为零.
+
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> finite number (no underflow)
+
+乘法变成加法
+
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
 规则:
-- 标签: 标签: 标签: 标签:
-- 记录概率总是 <= 0 (因为 0 < P <= 1)
-- 更多负面 = 可能性较小
-- 交叉缩损失是正确类的负记录概率
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- 总是对数概率$\le 0$由于$0 < P \le 1$)
+- 数值越负,发生的可能性越小
+- 交叉损失是正确类别概率的负对数
 
-### 软max作为概率分布
+### 作为概率分布的软max(软max作为概率分布)
 
-神经网络输出原始分数 (logits).软max将它们转化为有效的概率分布.
+神经网络输出原始分分数 (logits) ⋅软max将它们转换为有效概率分布――
 
 ```
 softmax(z_i) = exp(z_i) / sum(exp(z_j) for all j)
 
-Properties:
-  - All outputs are in (0, 1)
-  - All outputs sum to 1
-  - Preserves relative ordering of inputs
-  - exp() amplifies differences between logits
+性质：
+  - 所有输出都位于 (0, 1)
+  - 所有输出之和为 1
+  - 保留输入的相对大小顺序
+  - exp() 放大 logits 之间的差异
 ```
 
-软max技巧:在指数化之前减去最大的逻辑值,以防止过度流动.
+技巧:求指数之前减去最大的逻辑,以防止溢出.
 
 ```
 z = [100, 101, 102]
-exp(102) = overflow
+exp(102) = 溢出
 
 z_shifted = z - max(z) = [-2, -1, 0]
-exp(0) = 1  (safe)
+exp(0) = 1（安全）
 
-Same result, no overflow.
+结果相同，但不会溢出。
 ```
 
-鱼使用这个内部用于交叉缩损失.
+据说,在"软"中,它是"软"的.
 
-### 采样
+### 采样(采样)
 
-采样是从分布中抽取随机值.
-- 随机放弃哪些神经元的样本
-- 数据增强样本随机转换
-- 语言模型从预测分布中采样下一个代币
-- 扩散模型采样噪音和逐步毁
+采样指从分布中抽取随机值. 在机器学习中:
+- 随机失活 (随机选择) 随机选择要置零神经元
+- 数据增强 数据增强 采样随机变化
+- 语言模型从预测分布中采样下一个词元(Token)
+- 扩散模型采样噪音,再逐步去噪音
 
-从任意分布中采样需要像反转型采样,拒绝采样或重设方法 (用于VAE) 等技术.
+从任意分布采样需要逆变换采样 (反转变采样) 、拒绝采样 (拒绝采样) ◎重参数化技巧 (重参数化技巧) ◎重参数化技巧 (用于VAE) 等技术──
 
 ```figure
 gaussian-pdf
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:概率基础
+### 第1步:概率基础 (第1步:概率基础)
 
 ```python
 import math
@@ -282,7 +300,7 @@ p_king_given_face = conditional_probability(4/52, 12/52)
 print(f"P(King | Face card) = {p_king_given_face:.4f}")
 ```
 
-### 步骤2:从零开始 PMF和 PDF
+### 第2步:从零实现PMF和PDF(步骤2:从零开始实现PMF和PDF)
 
 ```python
 def bernoulli_pmf(k, p):
@@ -305,7 +323,7 @@ def normal_pdf(x, mu, sigma):
     return coeff * math.exp(exponent)
 ```
 
-### 步骤3:预期值和差异
+### 第3步:期望值与方差
 
 ```python
 def expected_value(values, probabilities):
@@ -322,7 +340,7 @@ var = variance(die_values, die_probs)
 print(f"Die: E[X] = {mu:.4f}, Var(X) = {var:.4f}, SD = {var**0.5:.4f}")
 ```
 
-### 步骤4:从分布中采样
+### 第4步:从分布中采样 (步骤4:从分布中采样)
 
 ```python
 def sample_bernoulli(p, n=1):
@@ -353,7 +371,7 @@ def sample_normal_box_muller(mu, sigma, n=1):
     return samples
 ```
 
-### 步骤5:软max和记录概率
+### 第5步:软max与对数概率 (第5步:软max和日志概率)
 
 ```python
 def softmax(logits):
@@ -374,7 +392,7 @@ def cross_entropy_loss(logits, target_index):
     return -log_probs[target_index]
 ```
 
-### 步骤 6:中央限量定理示范
+### 第6步:演示中心极限定理(第6步:中央极限定理演示)
 
 ```python
 def demonstrate_clt(dist_fn, n_samples, n_averages):
@@ -385,7 +403,7 @@ def demonstrate_clt(dist_fn, n_samples, n_averages):
     return averages
 ```
 
-### 步骤7: 视觉化
+### 第7步:可视化(第7步:视觉化)
 
 ```python
 import matplotlib.pyplot as plt
@@ -395,11 +413,11 @@ ys = [normal_pdf(x, mu, sigma) for x, mu, sigma in ...]
 plt.plot(xs, ys)
 ```
 
-完整的实现,所有可视化都在`code/probability.py`现在,我们要去.
+完整实现及所有可见化见`code/probability.py`,我知道.
 
-## 用它
+## 实际应用 (使用它)
 
-对于NumPy和SciPy,上面的一切都是单行:
+使用NumPy和SciPy,上面的功能可以使用一行调用完成:
 
 ```python
 import numpy as np
@@ -418,41 +436,51 @@ print(f"Softmax: {probs}")
 print(f"Log-softmax: {log_probs}")
 ```
 
-你从头开始了,现在你知道图书馆的电话是什么.
+你已经从零开始实现了这些功能.
 
-## 运动
+## 练习(练习)
 
-1. 执行反转型样本测试,以对指数分布进行测试.通过采样10,000个值并将历史图与真实的PDF进行比较,
+1. 实现指数分布的逆变变采样――采样10,000 个值,将直方图与真实PDF比较以验证结果――
 
-2. 构建一个两个负载的子的联合分布表,计算边缘分布,检查子是否独立.
+2. 为两个有偏的构建联合分布表――计算边缘分布,并检查这两个子是否独立――
 
-3. 计算出输出 logits的5类分类器的跨缩损失`[2.0, 0.5, -1.0, 3.0, 0.1]`当正确的类是指数3时,然后用 PyTorch 的答案验证`nn.CrossEntropyLoss`现在,我们要去.
+3. 某个五分类输出记录`[2.0, 0.5, -1.0, 3.0, 0.1]`计算交叉损失,再使用 PyTorch 的`nn.CrossEntropyLoss`验证答案――
 
-4. 写一个函数,以记录概率列表,返回最有可能的序列,总记录概率和相当的原始概率. 用50字的句子测试,每个字的概率为0.01.
+4. 编写函数,接收对数概率列表,返回最可能的序列,总对数概率以及等价的原始概率.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**从平均分布中抽取`u`然后回来.$-\ln(1 - u) / \lambda$△检查样本平均值是否接近$1/\lambda$及各方图是否符合$\lambda e^{-\lambda x}$,我知道.
+
+**练习 2。**填写一个6x6的表格,使每个单元都是概率和所有单元和为1,然后调用`joint_to_marginals`△使用`check_independence`只有当每个单元都等于其两个边缘概率的积分时,两个子才是相互独立的.
+
+**练习 3。**对物流的应用`softmax`然后取出三分概率的索引.$-\ln$结果必须接近0.421,这正是`nn.CrossEntropyLoss`对相同的逻辑和目标给出的值.
+
+**练习 4。**对于50个概率为0.01的词,总和必须为$50 \ln(0.01) \approx -230.26$总体概率为$10^{-100}$,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sample space | "All the possibilities" | The set S of every possible outcome of an experiment |
-| PMF | "The probability function" | A function that gives the exact probability of each discrete outcome, summing to 1 |
-| PDF | "The probability curve" | A density function for continuous variables. Integrate it over an interval to get probability |
-| Conditional probability | "Probability given something" | P(A\|B) = P(A and B) / P(B). The foundation of Bayesian thinking and Bayes' theorem |
-| Independence | "They don't affect each other" | P(A and B) = P(A) * P(B). Knowing one event tells you nothing about the other |
-| Expected value | "The average" | The probability-weighted sum of all outcomes. The loss function is an expected value |
-| Variance | "How spread out" | The expected squared deviation from the mean. High variance = noisy, unstable estimates |
-| Normal distribution | "The bell curve" | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2)). Appears everywhere due to the CLT |
-| Central Limit Theorem | "Averages become normal" | The mean of many independent samples converges to a normal distribution regardless of the source |
-| Joint distribution | "Two variables together" | P(X, Y) describes the probability of every combination of X and Y outcomes |
-| Marginal distribution | "Sum out the other variable" | P(X) = sum_y P(X, Y). Recovers one variable's distribution from the joint |
-| Log probability | "Log of the probability" | log P(x). Turns products into sums, preventing numerical underflow in long sequences |
-| Softmax | "Turn scores into probabilities" | softmax(z_i) = exp(z_i) / sum(exp(z_j)). Maps real-valued logits to a valid probability distribution |
-| Cross-entropy | "The loss function" | -sum(p_true * log(p_predicted)). Measures how different two distributions are. Lower is better |
-| Logits | "Raw model outputs" | Unnormalized scores before softmax. Named after the logistic function |
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. How models generate output |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
+| 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
+| 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
+| 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
+| 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
+| 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- 视觉证明平均水平为什么变得正常
-- [Stanford CS229 Probability Review](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简单的参考,涵盖了这里的一切,
-- [The Log-Sum-Exp Trick](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- 数字稳定性为什么重要,如何实现
+- [3Blue1Brown：中心极限定理究竟是什么？](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- 平均值为什么趋向正确的可视化证明
+- [Stanford CS229 概率复习](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简明参考资料,覆盖本课及更多内容
+- [对数求和指数技巧（Log-Sum-Exp Trick）](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- 数值稳定性为什么重要,以及如何实现

@@ -1,78 +1,78 @@
-# 缩小尺寸
+# 降维(维度减少)
 
-> 通过从正面角度看,我们可以找到它.
+> 高维数据含有结构,从合适的角度来看就能发现它.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations), 03 (Eigenvalues & Eigenvectors), 06 (Probability & Distributions)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量、矩阵与运算）、第 03 课（特征值与特征向量）、第 06 课（概率与分布）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施PCA:中心数据,计算共变矩阵,自主组合和项目
-- 使用解释的变量比和肘部方法来选择主要组件数量
-- 进行PCA,t-SNE和UMAP的比较,以2D可视化MNIST数字,并解释它们的交易
-- 应用RBF内核的内核PCA来分离标准PCA无法处理的非线性数据结构
+- 从零实现主成分分析 (PCA):中心化数据,计算与差矩阵,特征分解和投影
+- 使用解释方差比(解释变量比例) 与肘部法(肘部方法) 选择主要成分数量
+- 比较PCA、t-SNE和UMAP对MNIST 数字进行二维可视化效果,并说明它们的权重
+- 应用带径向基函数核 (RBF) 的核PCA,分离标准PCA 无法处理的非线性数据结构
 
-## 问题
+## 问题问题问题
 
-你有一个数据集,每样品有784个特征.也许是手写数字的像素值.也许是基因表达水平.也许是用户行为信号.你不能想象784个维度.你不能绘制它们.你甚至不能考虑它们.
+你的数据集中,每个样本都有784个特征.它们可能是手写数字的像素值,基因表达水平,或用户行为信号.
 
-但这些784的大部分功能是过剩的.实际信息生活在一个更小的表面上.手写的"7"不需要784个独立的数字来描述它.它需要几个:拍摄的角度,横杆的长度,它倾斜多少.其余的噪音.
+但这784个特征是多多的冗余的.真正的信息位于一个小的曲面上.
 
-缩小尺寸会发现更小的表面,它将784维的数据压缩到2,10或50维度,同时保持重要结构.
+降维就是寻找这个更小的曲面――它把784维数据压缩到2、10或50维,同时保留重要结构――
 
-## 概念
+## 概念:概念
 
-### 维度的诅咒
+### 维度灾难 (维度灾难)
 
-空间的高度是不直观的.
+高维空间违背直觉.随着维度的增加,三方面出现问题.
 
-**Distance becomes meaningless.**在高维度中,两个随机点之间的距离相近于相同的值.如果每个点与其他点的距离大约相同,
+**距离失去意义。**在高维空间中,任意两个随机点之间的距离趋于相同.
 
 ```
-Dimension    Avg distance ratio (max/min between random points)
+维度         平均距离比（随机点之间的最大值/最小值）
 2            ~5.0
 10           ~1.8
 100          ~1.2
 1000         ~1.02
 ```
 
-**Volume concentrates in corners.**对于一个在d维度的单元超立方体,则有2d角.在100维度,几乎所有的体积都在角落里,远离中心.数据点蔓延到边缘,你的模型在内部饥饿数据.
+**体积集中在角落。** $d$维单位超立方体有$2^d$个角. 在100维中,几乎所有的体积都位于远离中心的角落. 数据点散布到边缘,模型在内部区域没有足够的数据.
 
-**You need exponentially more data.**为了保持相同的样本密度,从2D到20D需要10^18倍的数据.你永远没有足够的.减少尺寸使数据密度恢复到可操作的东西.
+**数据需求呈指数增长。**保持相同的样本密度,从2维扩展到20维意味着需要$10^{18}$倍的数据――数据永远不够――降低维度可以使数据密度恢复可用水平――
 
-### 查找重要的方向
+### 查找重要方向 (PCA:找到重要方向)
 
-基本组件分析 (PCA) 找出了您数据最多变化的轴. 它旋转了坐标系统,所以第一个轴捕获了最多的变化,第二个捕获了最多的变化,等等.
+主成分分析 (PCA) 寻找数据变化最大的轴. 它旋转坐标系,使第一轴捕获最多方差,第二轴捕获次多方差,以此类推.
 
-算法:
+算法如下:
 
 ```
-1. Center the data        (subtract the mean from each feature)
-2. Compute covariance     (how features move together)
-3. Eigendecomposition     (find the principal directions)
-4. Sort by eigenvalue     (biggest variance first)
-5. Project               (keep top k eigenvectors, drop the rest)
+1. 中心化数据             （每个特征减去其均值）
+2. 计算协方差             （特征如何共同变化）
+3. 特征分解               （寻找主要方向）
+4. 按特征值排序           （方差最大的在前）
+5. 投影                   （保留前 k 个特征向量，丢弃其余）
 ```
 
-为什么是自定义? 变量矩阵是对称和正的半确定的.它的自向量是特征空间中的直角方向.自向值告诉你每个方向捕获多少变量.最大变量方向沿着最大变量方向的自向量.
+为什么使用特征分解?协方差矩阵 (共差矩阵) 对称且半正定.
 
 ```mermaid
 graph LR
-    A["Original data (2D)\nData spread in both\nx and y directions"] -->|"PCA rotation"| B["After PCA\nPC1 captures the elongated spread\nPC2 captures the narrow spread\nDrop PC2 and you lose little info"]
+    A["原始数据（二维）\n数据同时沿\nx 和 y 方向分散"] -->|"PCA 旋转"| B["PCA 之后\nPC1 捕捉伸展方向的分布\nPC2 捕捉狭窄方向的分布\n丢弃 PC2 只损失少量信息"]
 ```
 
-- **Before PCA:**数据云在x和y轴上横向分布
-- **After PCA:**坐标系统旋转,使PC1与最大差距方向 (延长差距) 及PC2与最小差距方向 (狭窄差距) 保持一致.
-- **Dimensionality reduction:**放弃PC2将数据投射到PC1,失去很少的信息
+- **PCA 之前：**数据点云沿对角方向分布,跨越x、y 两轴
+- **PCA 之后：**坐标系旋转,使PC1对齐最大方差方向 (伸展方向),PC2对齐最小方差方向 (狭窄方向)
+- **降维：**丢弃PC2 相当于将数据投影到PC1 仅损失少量的信息
 
-### 解释变异率
+### 解释方差比 (解释变量比)
 
-每个主要组件都占总变量的一小部分.
+每个主要成分 (主要成分) 捕捉总方差的部分,解释方差比告诉你这个部分有多大.
 
 ```
-Component    Eigenvalue    Explained ratio    Cumulative
+主成分       特征值        解释方差比         累积值
 PC1          4.73          0.473              0.473
 PC2          2.51          0.251              0.724
 PC3          1.12          0.112              0.836
@@ -80,123 +80,132 @@ PC4          0.89          0.089              0.925
 ...
 ```
 
-当总体解释变异达到0.95时,你知道许多组件捕获了95%的信息.
+当积分解释差达到0.95时,说明这些主要成分捕获了95%的信息.
 
-### 选择组件数量
+### 选择主成分数量 (选择组件数量)
 
-需要采取三种策略:
+三种策略:
 
-1. **Threshold.**保持足够的组件,以解释90-95%的差异.
-2. **Elbow method.**图解各组件的变化. 寻找一个急剧的降落.
-3. **Downstream performance.**测量模型的精度,最好的精度是任何高原.
+1. **阈值。**保持足够多的主成分,解释90%的方差.
+2. **肘部法。**绘制各主要成分的解释方差,寻找急剧下降的位置.
+3. **下游性能。**用PCA做预处理,扫描$k$并衡量模型准确率.$k$,我知道.
 
-### 保护社区
+### 保护邻域 (t-SNE:保护邻区)
 
-t-分布式静态邻居嵌入式 (t-SNE) 设计用于可视化.它将高维度数据映射到2D (或3D) 同时保留哪些点相邻.
+分布式的邻居嵌入 (t-SNE) 专为可视化设计. 它将高维数据映射到二维.
 
-感觉:在原始空间中,根据距离计算对点的概率分布.近点的概率高.远点的概率低.然后找到一个2D排列,相同的概率分布.784维度的点是邻居,仍然是邻居的2D.
+直觉是:在原始空间中,根据距离计算点对比的概率分布――近点概率高,远点概率低――然后寻找保持相同的概率分布的二维布局――原本在784维中相邻的点,在二维中仍然相邻――
 
-子的主要特性:
-- 它可以展开复杂的多元化,而PCA不能.
-- 不同的运行产生不同的布局.
-- 困难参数控制了需要考虑多少邻居 (典型范围:5-50).
-- 输出中的集群之间的距离并不重要.
-- 默认情况下,在大型数据集上速度很慢.
+子的关键性质:
+- 没有线性. 它可以展开PCA 无法处理的复杂流形.
+- 随机性――不同运行会产生不同的布局――
+- 困惑度 (困惑度) 参数控制考虑多少邻居 (典型范围:550)
+- 输出中和之间的距离是无意义的,只有本身有意义的.
+- 较慢,默认复杂的大数据集$O(n^2)$,我知道.
 
-### 快速,更好的全球结构
+### 更多快且更好地保留全局结构
 
-统一多重接近和投影 (UMAP) 与t-SNE类似,但具有两个优势:
-- 它使用近邻图表,而不是计算所有对距离.
-- 产量中的集群相对位置往往比t-SNE更有意义.
+统一流形近似与投影 (统一流形近似与投影) 的工作方式与t-SNE类似,但有两个优势:
+- 更快――它使用近似近邻图,而不计算对距离的所有点――
+- 总体结构更好.输出中各的相对位置通常比t-SNE更有意义.
 
-UMAP在高维空间中构建一个重量图 ("模糊的拓表现") 然后找到一个低维布局,以尽可能保存这个图.
+模糊拓表示,Fuzzy Topological Representation),再寻找尽可能保留该图的低维布局.
 
 关键参数:
-- `n_neighbors`较高的价值保持更全球性的结构.
-- `min_dist`输出中点的密集性.较低的值会产生更密集的集群.
+- `n_neighbors`由于邻居的数量,它可以定义局部结构.
+- `min_dist`输出中点聚集有多密集.
 
-### 什么时候使用
+### 如何选择方法(何时使用哪种)
 
-| Method | Use case | Preserves | Speed |
+| 方法 | 使用场景 | 保留内容 | 速度 |
 |--------|----------|-----------|-------|
-| PCA | Preprocessing before training | Global variance | Fast (exact), works on millions of samples |
-| PCA | Quick exploratory visualization | Linear structure | Fast |
-| t-SNE | Publication-quality 2D plots | Local neighborhoods | Slow (< 10k samples ideal) |
-| UMAP | 2D visualization at scale | Local + some global structure | Medium (handles millions) |
-| PCA | Feature reduction for models | Variance-ranked features | Fast |
-| t-SNE / UMAP | Understanding cluster structure | Cluster separation | Medium to slow |
+| PCA | 训练前预处理 | 全局方差 | 快（精确），可处理数百万样本 |
+| PCA | 快速探索性可视化 | 线性结构 | 快 |
+| t-SNE | 可用于发表的二维图 | 局部邻域 | 慢（理想情况为 < 10k 样本） |
+| UMAP | 大规模二维可视化 | 局部及部分全局结构 | 中等（可处理数百万样本） |
+| PCA | 模型特征降维 | 按方差排序的特征 | 快 |
+| t-SNE / UMAP | 理解簇结构 | 簇的分离情况 | 中等到慢 |
 
-基本规则:使用PCA进行预处理和数据压缩.使用t-SNE或UMAP,当需要在2D中可视化结构时.
+经验法则:预处理与数据压缩使用PCA,需要二维结构可视化时使用t-SNE或UMAP──
 
-### 核PCA
+### 核主成分分析 (PCA核核)
 
-标准PCA会找到线性子空间.它会旋转你的坐标系统,然后放下轴.但是如果数据位于非线性多元件上怎么办? 2D中的圆不能被任何线分开.标准PCA不会帮助.
+标准PCA 寻找线性子空间,旋转坐标系并丢弃坐标轴――但如果数据位于非线性流形上,二维中的圆不能直接分离,标准PCA 无法提供帮助――
 
-核心PCA将PCA应用到一个高维功能空间中,由一个核心函数引发,而没有明确计算该空间中的坐标.这是核心技巧 - - 基于SVM的想法.
+核PCA在核函数诱导的高维特征空间中应用PCA,不显然计算该空间的坐标――这就是核技巧 (Kernel Trick),与支持向量机 (Support Vector Machine,SVM) 背后的思想相同――
 
-算法:
-1. 计算内核矩阵K,K_ij = k(x_i,x_j)
-2. 核心矩阵中心在功能空间中
-3. 组建中心核矩阵
-4. 顶部的自向量 (以1/sqrt(自值值) 进行测量
+算法如下:
+1. 计算核矩阵$K$在其中$K_{ij} = k(x_i, x_j)$
+2. 在特征空间中中心化核矩阵
+3. 对于中心化后的核矩阵进行特征分解
+4. 前几个特征向量$1/\sqrt{\text{eigenvalue}}$缩放)就是投影
 
-常见的内核函数:
+常见核函数:
 
-| Kernel | Formula | Good for |
+| 核 | 公式 | 适用情况 |
 |--------|---------|----------|
-| RBF (Gaussian) | exp(-gamma * \|\|x - y\|\|^2) | Most nonlinear data, smooth manifolds |
-| Polynomial | (x . y + c)^d | Polynomial relationships |
-| Sigmoid | tanh(alpha * x . y + c) | Neural network-like mappings |
+| 径向基函数（RBF，高斯） | $\exp(-\gamma \lVert x - y \rVert^2)$ | 多数非线性数据、光滑流形 |
+| 多项式（Polynomial） | $(x \cdot y + c)^d$ | 多项式关系 |
+| Sigmoid | $\tanh(\alpha x \cdot y + c)$ | 类似神经网络的映射 |
 
-什么时候使用内核PCA与标准PCA:
+核PCA与标准PCA的选择:
 
-| Criterion | Standard PCA | Kernel PCA |
+| 标准 | 标准 PCA | 核 PCA |
 |-----------|-------------|------------|
-| Data structure | Linear subspace | Nonlinear manifold |
-| Speed | O(min(n^2 d, d^2 n)) | O(n^2 d + n^3) |
-| Interpretability | Components are linear combinations of features | Components lack direct feature interpretation |
-| Scalability | Works on millions of samples | Kernel matrix is n x n, memory-limited |
-| Reconstruction | Direct inverse transform | Requires pre-image approximation |
+| 数据结构 | 线性子空间 | 非线性流形 |
+| 速度 | $O(\min(n^2 d, d^2 n))$ | $O(n^2 d + n^3)$ |
+| 可解释性 | 主成分是特征的线性组合 | 主成分无法直接从特征角度解释 |
+| 可扩展性 | 可处理数百万样本 | 核矩阵为 $n \times n$，受内存限制 |
+| 重建 | 直接逆变换 | 需要原像近似（Pre-image Approximation） |
 
-经典例子:二维的集中圆.两个点圈,一个在另一个内.标准的PCA都投射在同一线上 - - 无用于分类.一个RBF内核的核心PCA将内圆和外圆映射到不同的区域,使它们线性分离.
+经典例子是二维同心圆:两圈点,一圈位于另一圈内.标准PCA将它们投影到同一条线上,对分类无用.使用RBF核PCA将内圈和外圈映射到不同区域,使它们线性可分.
 
-### 复制错误
+### 重建误差 (重建错误)
 
-你压缩了784个维度到50个.
+降低维效怎么样?把784压缩到50维,丢了什么?
 
-测量重建错误:
-1. 项目数据到 k 尺寸: X_reduced = X @ W_k
-2. 复制:X_hat =X_reduced @ W_k^T
-3. 计算MSE:平均 - X_hat) ^2)
+衡量重建差:
+1. 将数据投影到$k$维:$X_{\text{reduced}} = X W_k$
+2. 重建:$\hat{X} = X_{\text{reduced}} W_k^T$
+3. 计算均方误差 (MSE):$\text{mean}((X - \hat{X})^2)$
 
-对于PCA,重建错误与解释变异有清晰关系:
+对于PCA,重建误差与解释差之间存在简洁关系:
 
-```
-Reconstruction error = sum of eigenvalues NOT included
-Total variance = sum of ALL eigenvalues
-Fraction lost = (sum of dropped eigenvalues) / (sum of all eigenvalues)
-```
-
-解释的各组件的变异比为:
-
-```
-explained_ratio_k = eigenvalue_k / sum(all eigenvalues)
+```math
+\begin{aligned}
+\text{Reconstruction error} &= \text{sum of eigenvalues NOT included} \\
+\text{Total variance} &= \text{sum of ALL eigenvalues} \\
+\text{Fraction lost} &= \frac{\text{sum of dropped eigenvalues}}{\text{sum of all eigenvalues}}
+\end{aligned}
 ```
 
-图表对组件数量的累积解释变异,给出了"肘部"曲线.
-- 曲线平坦化 (回报率下降)
-- 累计变异超过你的门 (通常是0.90或0.95)
-- 下游任务执行平原
+每个主要成分的解释方差比为:
 
-复制错误除了选择k之外,还有用.你可以使用它来检测异常:具有高重建错误的样本是不适合学习子空间的异常值.这是生产系统中基于PCA的异常检测的基础.
+```math
+\text{explained\_ratio}_k = \frac{\text{eigenvalue}_k}{\sum \text{all eigenvalues}}
+```
+
+根据主要成分数为横轴、累积解释方差为纵轴图,得到肘部曲线──合适的主成分数位于:
+- 曲线趋平处(收益递减)
+- 累积方差越过值处(通常为0.90或0.95)
+- 下游任务性能进入平台期处
+
+重建差不多只能被选用$k$异检测也可用于:重建差异高的样本不符合学得子空间的离群值.
 
 ```figure
 pca-axes
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始进行PCA
+字体字体移植版位于`code/dim_reduction.ts`简单的演示需要学习,所以只运行在Python中.
+
+```bash
+python3 code/dim_reduction.py
+npx tsx code/dim_reduction.ts
+```
+
+### 第1步:从零实现PCA(第一步:PCA从零开始)
 
 ```python
 import numpy as np
@@ -237,7 +246,7 @@ class PCA:
         return self.transform(X)
 ```
 
-### 步骤2:对合成数据进行测试
+### 第2步:在合成数据上测试 (第2步:合成数据测试)
 
 ```python
 np.random.seed(42)
@@ -259,7 +268,7 @@ print(f"Explained variance ratios: {pca.explained_variance_ratio_}")
 print(f"Total variance captured: {sum(pca.explained_variance_ratio_):.4f}")
 ```
 
-### 步骤3:MNIST数字在2D中
+### 第3步:二维MNIST 数字(步3:MNIST数字在2D中)
 
 ```python
 from sklearn.datasets import fetch_openml
@@ -277,7 +286,7 @@ X_pca2d = pca_2d.fit_transform(X_mnist)
 print(f"2 components capture {sum(pca_2d.explained_variance_ratio_):.2%} of variance")
 ```
 
-### 步骤 4:与 sklearn 进行比较
+### 第4步:与 sklearn比较(第4步:与 sklearn比较)
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -297,7 +306,7 @@ X_tsne = tsne.fit_transform(X_mnist)
 print(f"\nt-SNE output shape: {X_tsne.shape}")
 ```
 
-### 步骤5:UMAP比较
+### 第5步:UMAP比较(第5步:UMAP比较)
 
 ```python
 try:
@@ -310,9 +319,9 @@ except ImportError:
     print("Install umap-learn: pip install umap-learn")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-作为分类器前预加工的PCA:
+用PCA作为分类器前的预处理:
 
 ```python
 from sklearn.decomposition import PCA as SklearnPCA
@@ -338,37 +347,45 @@ for k in [10, 30, 50, 100, 200]:
     print(f"k={k:>3d}  accuracy={acc:.4f}  variance={var_captured:.4f}")
 ```
 
-距离784维度远远前的高原.
+远未达到784维时,性能就进入平台期――该平台期就是适合使用的配置点――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-dimensionality-reduction.md`- 对于特定任务选择合适的尺寸降低技术的能力
+本课交付:
+- `outputs/skill-dimensionality-reduction.md`- 为了确定任务选择适合降维技术的技能
 
-## 运动
+## 练习(练习)
 
-1. 修改PCA类以支持`inverse_transform`复制MNIST数字从 10, 50,和 200 个组件. 打印复制错误 (平均与原始的平方差别)
+1. 修改PCA类,使其支持`inverse_transform`△分别使用10、50 和200个主要成分重建MNIST 数字,打印各自的重建差距 (与原始数据差值的平均方程)
 
-2. 在同一MNIST子组上运行t-SNE,具有5,30和100的困难值.描述输出变化.为什么困难会影响集群紧密性?
+2. 在同一MNIST子集中,分别使用困惑度5、30和100运行 t-SNE──描述输出如何变化──为什么困惑度会影响的紧密度?
 
-3. 采用50个特征的数据集,只有5个是信息性的 (生成一个具有`sklearn.datasets.make_classification`) 应用PCA并检查解释的变异曲线是否正确地识别数据实际上是五维的.
+3. 取一个包含50个特征,其中只有5个提供信息的数据集.`sklearn.datasets.make_classification`生成) ・应用PCA,检查解释方差曲线是否正确识别出数据实质上是5维的.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**阅读 `PCA`类中`inverse_transform`计算10、50和200个主要成分时的`reconstruction_error`随着主要成分数量增加,误差必须降低.
+
+**练习 2。**在同一小组里,只会发生变化.`perplexity`对于`sklearn.manifold.TSNE`拟合三次,并使用相同的`random_state`较低的困惑只关注少数邻居,因此预期形成紧的小;较高的困惑关注更多的邻居,因此预期形成更大,更平滑的群.
+
+**练习 3。**调用`make_classification(n_features=50, n_informative=5, n_redundant=45)`拟合`PCA`并且印制累积解释方差. 冗余特征是信息特征的线性组合,因此在5个主要成分中曲线几乎达到1.0.`n_redundant=0`其他45个特征变为独立的噪音,曲线不会再趋向平缓.
+
+## 关键术语(关键条款)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Curse of dimensionality | "Too many features" | Distances, volumes, and data density all behave counterintuitively as dimensions grow. Models need exponentially more data to compensate. |
-| PCA | "Reduce dimensions" | Rotate your coordinate system so the axes align with the directions of maximum variance, then drop the low-variance axes. |
-| Principal component | "An important direction" | An eigenvector of the covariance matrix. The direction in feature space along which the data varies most. |
-| Explained variance ratio | "How much info this component has" | The fraction of total variance captured by one principal component. Sum the top k ratios to see how much k components preserve. |
-| Covariance matrix | "How features correlate" | A symmetric matrix where entry (i,j) measures how feature i and feature j move together. Diagonal entries are individual variances. |
-| t-SNE | "That cluster plot" | A nonlinear method that maps high-dimensional data to 2D by preserving pairwise neighborhood probabilities. Good for visualization, not for preprocessing. |
-| UMAP | "Faster t-SNE" | A nonlinear method based on topological data analysis. Preserves both local and some global structure. Scales better than t-SNE. |
-| Perplexity | "A t-SNE knob" | Controls the effective number of neighbors each point considers. Low perplexity focuses on very local structure. High perplexity captures broader patterns. |
-| Manifold | "The surface the data lives on" | A lower-dimensional surface embedded in a higher-dimensional space. A sheet of paper crumpled in 3D is a 2D manifold. |
+| 维度灾难（Curse of Dimensionality） | “特征太多” | 随维度增加，距离、体积和数据密度都表现得违背直觉，模型需要指数增长的数据来弥补。 |
+| 主成分分析（PCA） | “减少维度” | 旋转坐标系，使轴对齐最大方差方向，然后丢弃低方差轴。 |
+| 主成分（Principal Component） | “重要方向” | 协方差矩阵的特征向量，即特征空间中数据变化最多的方向。 |
+| 解释方差比（Explained Variance Ratio） | “这个成分有多少信息” | 一个主成分捕捉的总方差比例。将前 $k$ 个比例求和，可知 $k$ 个成分保留了多少信息。 |
+| 协方差矩阵（Covariance Matrix） | “特征如何相关” | 对称矩阵，其中 $(i,j)$ 项衡量特征 $i$ 和 $j$ 如何共同变化，对角项为各特征的方差。 |
+| t 分布随机邻域嵌入（t-SNE） | “那个聚类图” | 通过保留点对邻域概率将高维数据映射到二维的非线性方法，适合可视化，不适合预处理。 |
+| 统一流形近似与投影（UMAP） | “更快的 t-SNE” | 基于拓扑数据分析的非线性方法，保留局部和部分全局结构，比 t-SNE 更易扩展。 |
+| 困惑度（Perplexity） | “t-SNE 的调节旋钮” | 控制每个点考虑的有效邻居数量。低困惑度关注很局部的结构，高困惑度捕捉更广泛的模式。 |
+| 流形（Manifold） | “数据所在的曲面” | 嵌入高维空间的低维曲面。一张在三维空间中揉皱的纸就是二维流形。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [A Tutorial on Principal Component Analysis](https://arxiv.org/abs/1404.1100)(斯林斯) - PCA的清晰来源从头开始
-- [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/)(Wattenberg等人) - 互动指南 t-SNE陷和参数选择
-- [UMAP documentation](https://umap-learn.readthedocs.io/)- UMAP作者的理论和实践指导
+- [主成分分析教程](https://arxiv.org/abs/1404.1100)开始清晰推导PCA
+- [如何有效使用 t-SNE](https://distill.pub/2016/misread-tsne/)关于t-SNE 陷与参数选择的交互指南
+- [UMAP 文档](https://umap-learn.readthedocs.io/)- UMAP 作者提供的理论与实践指导

@@ -1,449 +1,450 @@
-# 采样方法
+# 采样方法 (采样方法)
 
-> 采样是人工智能如何探索可能性的空间.
+> 采样是AI探索空间的方法.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 06-07 (Probability, Bayes' Theorem)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06-07 课（概率、贝叶斯定理，Probability, Bayes' Theorem）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过单一随机数量从零开始实施反向CDF,拒绝和重点样本
-- 构建温度,顶-k和顶-p (核心) 样本,用于语言模型代币生成
-- 解释重构化技巧以及为什么它通过AVE样本采集使反扩散成为可能
-- 运行Metropoolis-Hastings MCMC从一个不正常化的目标分布中采样
+- 只有使用均随机数,从零实现逆累积分布函数,拒绝采样和重要采样
+- 为语言模型词元(Token) 生成构建温度、顶-k 和顶-p(核)采样
+- 解释重参数化技巧 (重参数化技巧) 和它为什么使编码器中的反向传播能够通过采样操作
+- 运行 都市-哈斯廷斯 马尔可夫链蒙特卡洛(马尔科夫链蒙特卡洛,MCMC),从未归归化的目标分布中采样
 
-## 问题
+## 问题问题问题
 
-语言模型完成了处理提示,产生了5万个标记的向量.一个用于其词汇中的每个代币.现在它必须选择一个.
+语言模型处理完提示词(Prompt),产生一个包含50,000个逻辑值 (Logits) 的向量,词表中的每个词元对应一个――现在它必须选择一个,怎么选择?
 
-如果它总是选择最高概率的代币,每个反应都是相同的. 确定性. 无聊. 如果它随机选择均,输出是的. 答案在这些极端之间某个地方生活,在某个地方由样本控制.
+如果总选概率最高的词元,每次回答都一样,确定但单调. 如果均随机选择,输出就变成乱码.
 
-采样不仅限于文本生成. 强化学习通过采样轨迹估计政策梯度. 通过从学习分布中抽样并通过随机性传播,VAE学习隐藏的表示. 扩散模型通过采样噪音和反复测试生成图像. 蒙特卡罗方法估计没有封闭形式的整体.  MCMC算法探索不可能编译的高维后部分布.
+采样不仅用于文本生成――强化学习 (Refurcement Learning,RL) 通过采样轨迹估计策略梯度――变分自编码器――变分自编码器――变化自编码器――VAE) 从学习的分布中采样,并让反向传播穿过随机性,从而学习潜在表示――扩散模型――扩散模型―― 扩散模型 (Diffusion Model) 通过采样噪声并代去噪声生成图像――蒙特卡洛方法 (Monte Carlo Method) 估计没有闭式解积分――MCMC 算法探索无法举高维度后验分布――
 
-每个生成人工智能系统都是采样系统.采样策略决定了输出的质量,多样性和可控制性.这个课程从零开始构建了每种主要采样方法,从统一的随机数开始,并以支持现代LLM和生成模型的技术结束.
+每种生成式AI系统都是采样系统.采样策略决定出口质量,多样性和可控性.本课程从零构建到各种主要采样方法,从平均随机数量发出,最终掌握驱动现代大语言模型 (大语言模型) 和生成模型的技术.
 
-## 概念
+## 核心概念 (概念)
 
-### 为什么样本采样是重要的
+### 采样为何重要 (为什么采样重要)
 
-采样表现出在人工智能和机器学习中四个基本角色:
+在人工智能与机器学习中,采样承担四种基本角色:
 
-**Generation.**语言模型,扩散模型和GAN都通过采样产生输出.采样算法直接控制创造力,一致性和多样性.温度,顶级k和核采样是工程师每天转换的按.
+**生成（Generation）。**语言模型、扩散模型和生成对抗网络 (GAN) 都通过采样产生输出――采样算法直接控制创造性、连贯性与多样性――温度、顶-k 和核采样是工程师每天调整的参数――
 
-**Training.**缩梯度下降样本小批. 脱节样本神经元去关闭. 数据增强样本随机转变. 重要样本重量样本以减少增强学习的梯度差异 (PPO,TRPO).
+**训练（Training）。**随机梯度下降 (SGD) 采样小批次――随机失活 (Dropout) 采样需要停用神经元――数据增强 (Data Augmentation) 采样随机变化――重要性采样 (Importance Sampling) 对样本重新赋权,以降低强化学习 (PPO、TRPO) 中的梯度方差――
 
-**Estimation.**许多数量在ML中没有封闭形式的解决方案.数据分布的预期损失,基于能量的模型的分区函数,贝叶斯推理中的证据.蒙特卡罗估计通过对样本进行平均估算来近似所有这些.
+**估计（Estimation）。**机器学习中的许多量没有关闭式解,例如数据分布上的预期损失,能量模型 (基于能源模型) 的配分函数,贝叶斯推断,贝叶斯推断,贝叶斯推理) 的证据.
 
-**Exploration.**马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克思马克斯马克斯马克斯马克斯马克斯马克斯马克斯马克斯马克斯
+**探索（Exploration）。**普森采样 (普森采样) 在多臂老虎机问题中平衡探索与利用.
 
-基本挑战是:只能直接从简单分布中取样 (均,正常).
+核心挑战是:你只能直接从简单分布中采样.
 
-### 统一的随机抽样
+### 均随机采样(均随机采样)
 
-每种采样方法都从这里开始. 一个统一的随机数生成器在 [0, 1) 中产生值,每个相同长度的子间隔都有相同的概率.
+每种采样方法都从这里开始.$[0, 1)$内的值,其中每个等长子区间都有相同的概率.
 
-```
+```text
 U ~ Uniform(0, 1)
 
 P(a <= U <= b) = b - a    for 0 <= a <= b <= 1
 
-Properties:
+性质：
   E[U] = 0.5
   Var(U) = 1/12
 ```
 
-为了从一个单独的集合 n 项中均地采样,生成 U,返回地板(n * U.
+需要$n$个元素的分离集合中均采样,生成$U$并回来了$\lfloor n U \rfloor$要从连续区间$[a, b]$中采样,计算$a + (b - a) U$,我知道.
 
-基本的见解是:一个统一的随机数量包含了正确的随机数量,
+关键洞见:单个均随机数所包含的随机性,恰好足以产生任意分布的一个样本.
 
-### 逆转CDF方法 (逆转转换样本采样)
+### 逆累积分布函数法与逆变换采样(反向CDF方法 (反向转换样本))
 
-累积分布函数 (CDF) 将值映射到概率:
+累积分布函数 (累积分布函数,CDF) 将数值映射为概率:
 
-```
+```text
 F(x) = P(X <= x)
 
-Properties:
-  F is non-decreasing
+性质：
+  F 单调不减
   F(-inf) = 0
   F(+inf) = 1
-  F maps the real line to [0, 1]
+  F 将实数轴映射到 [0, 1]
 ```
 
-如果 U ~ 均(0, 1),那么X = F_inverse(U) 遵循目标分布.
+逆 CDF 将概率映射回数值――如果$U \sim \text{Uniform}(0, 1)$现在,$X = F^{-1}(U)$根据目标分布.
 
-```
-Algorithm:
-  1. Generate u ~ Uniform(0, 1)
-  2. Return F_inverse(u)
+```text
+算法：
+  1. 生成 u ~ Uniform(0, 1)
+  2. 返回 F_inverse(u)
 
-Why it works:
+原理：
   P(X <= x) = P(F_inverse(U) <= x) = P(U <= F(x)) = F(x)
 ```
 
-**Exponential distribution example:**
+**指数分布示例：**
 
-```
+```text
 PDF: f(x) = lambda * exp(-lambda * x),   x >= 0
 CDF: F(x) = 1 - exp(-lambda * x)
 
-Solve F(x) = u for x:
+由 F(x) = u 解出 x：
   u = 1 - exp(-lambda * x)
   exp(-lambda * x) = 1 - u
   x = -ln(1 - u) / lambda
 
-Since (1 - U) and U have the same distribution:
+由于 (1 - U) 与 U 具有相同分布：
   x = -ln(u) / lambda
 ```
 
-对于正常分布来说,没有封闭形式的反向CDF,所以我们使用其他方法 (Box-Muller或数值近似).
+能写出$F^{-1}$在闭式表达时,这种方法非常适用.正态分布没有闭式反CDF,因此需要其他方法,如Box-Muller或数值近似.
 
-**Discrete version:**对于分离分布,将CDF构建为累计数量,生成U,并找到第一个指数,当累计数量超过U.`sample_categorical`在第06课中工作.
+**离散版本：**通过累加构成CDF,产生$U$查找累计和第一次超过$U$这就是第六课中.`sample_categorical`的工作方式.
 
-### 拒绝样本
+### 拒绝采样(拒绝采样)
 
-当你不能逆转CDF,但可以评估目标PDF到一个常态,拒绝样本工作.
+无法求逆CDF,但能计算目标概率密度函数 (PDF),即使只知道相差于一个常数因子的形式,也可以使用拒绝采样.
 
+```text
+目标分布：p(x)（可以求值，可能未归一化）
+提议分布：q(x)（可以从中采样）
+界：M，使所有 x 都满足 p(x) <= M * q(x)
+
+算法：
+  1. 采样 x ~ q(x)
+  2. 采样 u ~ Uniform(0, 1)
+  3. 如果 u < p(x) / (M * q(x))，接受 x
+  4. 否则拒绝，返回第 1 步
+
+接受率 = Z/M，其中 Z 是 p(x) 的积分
+                （当 p 已归一化时 Z = 1，因此接受率为 1/M）
 ```
-Target distribution: p(x)  (can evaluate, possibly unnormalized)
-Proposal distribution: q(x)  (can sample from)
-Bound: M such that p(x) <= M * q(x) for all x
 
-Algorithm:
-  1. Sample x ~ q(x)
-  2. Sample u ~ Uniform(0, 1)
-  3. If u < p(x) / (M * q(x)), accept x
-  4. Otherwise, reject and go to step 1
+界 $M$越紧,接受率越高――在低维度 (在低维度) 中,拒绝采样效果很好――在高维度,大部分提议空间的体积被拒绝,接受率指数下降――这就是拒绝采用样度灾难 (在高维度) .
 
-Acceptance rate = 1/M
-```
+**示例：从截断正态分布中采样。**在截断区间使用均提议分布$M$为区间内正态 PDF 的最大值.
 
-通过测试,测试结果的结果会变得更为明显,因为测试结果的大部分量都会被拒绝.
+**示例：从半圆中采样。**在外接矩形中均的提议,如果点落在半圆内就接受.$\pi$的:接受率等于面积比$\pi/4$,我知道.
 
-**Example: sampling from a truncated normal.**采用一个统一的建议在缩短范围. 包裹M是该范围内的正常PDF的最大.
+### 重要性采样 (重要性采样)
 
-**Example: sampling from a semicircle.**通过一个直角的直角,在直角的边缘上均地提出.如果点落在半圆中,则接受.
+有时你不需要目标分布$p(x)$实际上,需要估计.$p(x)$下期望,而且手头有另一个分布.$q(x)$现在,我们要做什么?
 
-### 重要性样本
+```text
+目标：估计 E_p[f(x)] = integral of f(x) * p(x) dx
 
-有时你不需要从目标分布 p(x) 样本,你需要在 p(x) 下估计预期,并且你有来自不同的分布 q(x) 的样本.
-
-```
-Goal: estimate E_p[f(x)] = integral of f(x) * p(x) dx
-
-Rewrite:
+改写：
   E_p[f(x)] = integral of f(x) * (p(x)/q(x)) * q(x) dx
             = E_q[f(x) * w(x)]
 
-where w(x) = p(x) / q(x)  are the importance weights.
+其中 w(x) = p(x) / q(x) 为重要性权重。
 
-Estimator:
+估计量：
   E_p[f(x)] ~ (1/N) * sum(f(x_i) * w(x_i))    where x_i ~ q(x)
 ```
 
-在强化学习中,这是关键的.在PPO (近距离政策优化) 中,你收集了旧政策 pi_old的轨迹,但想优化新政策 pi_new.重要重量是 pi_new                                                                                                                                                                                                                                     
+在强化学习中至关重要. 在近端策略优化中,你使用旧策略.$\pi_{\text{old}}$收集轨迹,但希望优化新策略$\pi_{\text{new}}$重权重为$\pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$PPO 削减这些权力,防止新策略偏离旧策略太远.
 
-重要性采样估计器的差异取决于q与p有多相似.如果q与p非常不同,几种样本会获得巨大的重量,占据估计的地位.自我正常化的重要性采样将由重量的总和划分以减少这个问题:
+重要性 根据估计量差异$q$与$p$有很多相似的.$q$与$p$差异很大,少数样本得到了巨大的权重并主导估计.
 
+```math
+\mathbb{E}_p[f(x)] \approx \frac{\sum_i w_i \, f(x_i)}{\sum_i w_i}
 ```
-E_p[f(x)] ~ sum(w_i * f(x_i)) / sum(w_i)
-```
 
-### 蒙特卡罗估计
+### 蒙特卡洛估计 (蒙特卡洛估计)
 
-蒙特卡罗估计通过平均随机样本来接近整体. 大数法保证了融合.
+蒙特卡洛估计通过随机样本求平均来近似积分,大数定律 (大数定律) 确保其收藏.
 
-```
-Goal: estimate I = integral of g(x) dx over domain D
+```text
+目标：估计定义域 D 上的 I = integral of g(x) dx
 
-Method:
-  1. Sample x_1, ..., x_N uniformly from D
+方法：
+  1. 从 D 中均匀采样 x_1, ..., x_N
   2. I ~ (Volume of D / N) * sum(g(x_i))
 
-Error: O(1 / sqrt(N))   regardless of dimension
+误差：O(1 / sqrt(N))，与维数无关
 ```
 
-错误率是不依赖维度的,这就是为什么蒙特卡罗方法在高维度中占主导地位,而在网格基础上的整合是不可能的.
+误差阶段与维数无关.因此,在无法使用网格积分的高维空间中,蒙特卡洛方法占主导地位.
 
-**Estimating pi:**
+**估计 pi：**
 
-```
-Sample (x, y) uniformly from [-1, 1] x [-1, 1]
-Count how many fall inside the unit circle: x^2 + y^2 <= 1
+```text
+从 [-1, 1] x [-1, 1] 中均匀采样 (x, y)
+统计落在单位圆内的点数：x^2 + y^2 <= 1
 pi ~ 4 * (count inside) / (total count)
 ```
 
-**Estimating expectations:**
+**估计期望：**
 
-```
+```text
 E[f(X)] ~ (1/N) * sum(f(x_i))    where x_i ~ p(x)
 
-The sample mean converges to the true expectation.
-Variance of the estimator = Var(f(X)) / N
+样本均值收敛到真实期望。
+估计量方差 = Var(f(X)) / N
 ```
 
-### 马科夫链蒙特卡罗 (MCMC):大都会-哈斯廷斯
+### 马尔可夫链蒙特卡洛:大都会-哈斯廷斯(马尔科夫链蒙特卡洛 (MCMC):大都会-哈斯廷斯)
 
- MCMC构建一个马科夫链,其静止分布是目标分布 p(x).经过足够的步骤,链中的样本是 (约) p(x 的样本.
+ MCMC 构建一条平稳分布 (Stationary Distribution) 为目标分布$p(x)$经过足够多的步骤后,链上的样本就像来自$p(x)$,我知道.
 
-```
-Target: p(x)  (known up to a normalizing constant)
-Proposal: q(x'|x)  (how to propose the next state given the current state)
+```text
+目标：p(x)（已知到一个归一化常数）
+提议：q(x'|x)（给定当前状态时，如何提议下一个状态）
 
-Metropolis-Hastings algorithm:
-  1. Start at some x_0
-  2. For t = 1, 2, ..., T:
-     a. Propose x' ~ q(x'|x_t)
-     b. Compute acceptance ratio:
+Metropolis-Hastings 算法：
+  1. 从某个 x_0 开始
+  2. 对 t = 1, 2, ..., T：
+     a. 提议 x' ~ q(x'|x_t)
+     b. 计算接受比：
         alpha = [p(x') * q(x_t|x')] / [p(x_t) * q(x'|x_t)]
-     c. Accept with probability min(1, alpha):
-        - If u < alpha (u ~ Uniform(0,1)): x_{t+1} = x'
-        - Otherwise: x_{t+1} = x_t
-  3. Discard first B samples (burn-in)
-  4. Return remaining samples
+     c. 以概率 min(1, alpha) 接受：
+        - 如果 u < alpha（u ~ Uniform(0,1)）：x_{t+1} = x'
+        - 否则：x_{t+1} = x_t
+  3. 丢弃前 B 个样本（预热）
+  4. 返回其余样本
 ```
 
-对于对称式提案 (q(x'的说法x) = q(x的说法x') 则比率简化为p(x')/p(x. 这就是原来的Metrolis算法.
+对称提议$(q(x' \mid x) = q(x \mid x'))$简化为$p(x')/p(x)$这就是最初的都市算法.
 
-**Why it works.**接受规则确保了详细的平衡:在 x 处的概率和移动到 x 处的概率等于在 x 处的概率和移动到 x. 详细的平衡意味着 p x) 是链的静止分布.
+**原理。**接受规则保证细致平衡(详细平衡):处于$x$没有移到$x'$概率等于在$x'$没有移到$x$概率――细致平衡意味着$p(x)$是该链的平稳分布.
 
-**Practical considerations:**
-- 燃烧:在链达到平衡之前,丢弃早期样本
-- 稀释:保持每一个k-th样本以减少自动相关性
-- 提案规模:太小,链路缓慢 (接受度高,探索度慢);太大,大多数提案被拒绝 (接受度低,不适用)
-- 高尺寸高的高斯提案的最佳接受率是约0.234
+**实践注意事项：**
+- 预热(燃烧): 丢弃链达到平衡前的早期样本
+- 抽稀(稀薄):每 $k$个样本保留一个,以减少自相关
+- 提议尺度:过小则链移动缓慢(接受率高、探索慢);过大则大部分提议被拒绝(接受率低、停在原地)
+- 高高斯提议最佳接受率约为0.234
 
-### 吉布斯样本
+### 吉布斯采样 (吉布斯采样)
 
-吉布斯样本采集是 MCMC的多变量分布的一个特殊例.它不是一次地提出所有维度的移动,而是一次更新一个变量从其条件分布.
+吉布斯采样是用于多变量分布的MCMC特例. 它不一次提议所有维度的移动,而是每次从条件分布中更新一个变量.
 
-```
-Target: p(x_1, x_2, ..., x_d)
+```text
+目标：p(x_1, x_2, ..., x_d)
 
-Algorithm:
-  For each iteration t:
-    Sample x_1^{t+1} ~ p(x_1 | x_2^t, x_3^t, ..., x_d^t)
-    Sample x_2^{t+1} ~ p(x_2 | x_1^{t+1}, x_3^t, ..., x_d^t)
+算法：
+  每次迭代 t：
+    采样 x_1^{t+1} ~ p(x_1 | x_2^t, x_3^t, ..., x_d^t)
+    采样 x_2^{t+1} ~ p(x_2 | x_1^{t+1}, x_3^t, ..., x_d^t)
     ...
-    Sample x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})
+    采样 x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})
 ```
 
-基布斯样本需要你可以从每个条件分布中样本 p  x 
-- 贝叶斯网络:从图形结构中得到条件
-- 盖斯混合物:条件是盖斯混合物
-- 异性模型:每个旋转的条件只取决于其邻居
+布斯采样要求能够从每个条件中分布$p(x_i \mid x_{-i})$对于许多模型来说,这是非常直接的:
+- 贝叶斯网络:条件分布由图结构得到
+- 高斯混合(高斯混合):条件分布为高斯分布
+- 伊辛模型:每个自旋的条件分布仅取决于其邻居
 
-接受率总是1 (每一个提案都被接受),因为从具体条件中抽样自动满足详细的平衡.
+接受率始终为1 (每一个提议都接受),因为从精确的条件分布样样会自动满足细致平衡.
 
-**Limitation.**当变量高度相关时,吉布斯采样会缓慢混合,因为一次更新一个变量不能通过分布进行大角形移动.
+**局限。**变量高度相关时,吉布斯样混合缓慢,因为一次只更新一个变量,无法沿着分布的角方向大步移动.
 
-### 温度样本 (用于LLM)
+### 温度采样:用于大语言模型 (用于 LLM)
 
-语言模型输出语文库中的每个代币的 logits z_1, ..., z_V. Softmax 将这些转换为概率.
+语言模型为词表中的每个词元输出逻辑值$z_1, \ldots, z_V$〔软max 将其转换为概率──温度(温度) 在软max 前重新缩小逻辑值:
 
-```
+```text
 p_i = exp(z_i / T) / sum(exp(z_j / T))
 
-T = 1.0: standard softmax (original distribution)
-T -> 0:  argmax (deterministic, always picks highest logit)
-T -> inf: uniform (all tokens equally likely)
-T < 1.0: sharpens the distribution (more confident, less diverse)
-T > 1.0: flattens the distribution (less confident, more diverse)
+T = 1.0: 标准 softmax（原始分布）
+T -> 0:  argmax（确定性，总选逻辑值最高的词元）
+T -> inf: 均匀（所有词元等概率）
+T < 1.0: 使分布更尖锐（更有把握、多样性更低）
+T > 1.0: 使分布更平坦（把握更低、多样性更高）
 ```
 
-**Why it works.**通过将分数为T < 1 放大分数之间的差异.如果z_1 = 2 和z_2 = 1,除以T = 0.5 给出z_1/T = 4 和z_2/T = 2,使得差距更大.软max后,最高分数的代币获得更大的份额.
+**原理。**将逻辑值除除$T < 1$它们之间的差异会增加.$z_1 = 2$且$z_2 = 1$除了$T = 0.5$后得到$z_1/T = 4$和 $z_2/T = 2$通过软max,最高的逻辑值的词元会获得更大的概率份额.
 
-**In practice:**
-- 率为0.0:贪的解码,最适合事实质疑问答
-- 微小创意,适合代码生成
-- 率为0.7-1.0:平衡,适合一般对话
-- 创意写作,脑风暴
--  > 1.5:越来越随机,很少有用
+**实践中：**
+- $T = 0.0$贪心解码 (贪心解码) 最适合事实性问答
+- $T = 0.3\text{-}0.7$简单的创意,适合代码生成
+- $T = 0.7\text{-}1.0$较平衡,适合一般对话
+- $T = 1.0\text{-}1.5$创意写作、头脑风暴
+- $T > 1.5$随时来,很少有用
 
-温度不会改变哪些代币可能,而是改变每个代币分配的概率量.
+温度不改变哪些词元可能被选中,而是改变分配给每个词元的概率质量.
 
-### 顶部样本
+### 采样
 
-顶k样本限制了候选集合到具有最高概率的 k代币,然后重新正常化和从该限制集合中样本.
+选集将被限制为最高概率$k$个词元,再归纳,并从这个受限集合中采样.
 
-```
-Algorithm:
-  1. Compute softmax probabilities for all V tokens
-  2. Sort tokens by probability (descending)
-  3. Keep only the top k tokens
-  4. Renormalize: p_i' = p_i / sum(p_j for j in top-k)
-  5. Sample from the renormalized distribution
+```text
+算法：
+  1. 计算全部 V 个词元的 softmax 概率
+  2. 按概率对词元降序排序
+  3. 只保留前 k 个词元
+  4. 重新归一化：p_i' = p_i / sum(p_j for j in top-k)
+  5. 从重新归一化的分布中采样
 
-k = 1:  greedy decoding
-k = V:  no filtering (standard sampling)
-k = 40: typical setting, removes long tail of unlikely tokens
-```
-
-顶k 阻止模型在词汇分布的长尾中选择极其不可能的代币 (typos, nonsense).问题:k 无论文本如何都固定.当模型自信 (一个代币有95%的概率),k = 40仍然允许39种替代方案.当模型不确定 (概率分布在1000个代币),k = 40 切断了可行的选择.
-
-### 顶部 (核) 样本
-
-顶p样本调整了候选集体大小.它不保留固定数量的代币,而是保留了超过p的最小的代币集.
-
-```
-Algorithm:
-  1. Compute softmax probabilities for all V tokens
-  2. Sort tokens by probability (descending)
-  3. Find smallest k such that sum of top-k probabilities >= p
-  4. Keep only those k tokens
-  5. Renormalize and sample
-
-p = 0.9:  keeps tokens covering 90% of probability mass
-p = 1.0:  no filtering
-p = 0.1:  very restrictive, nearly greedy
+k = 1:  贪心解码
+k = V:  不过滤（标准采样）
+k = 40: 典型设置，移除不太可能出现的词元长尾
 ```
 
-当模型自信时,核样本采集保持少量的代币 (可能是2-3).当模型不确定时,它保留许多代币 (可能是200).这种适应性行为是为什么核样本采集通常产生比顶级k更好的文本.
+问题在于: 问题在于:$k$固定,不随下文变化――模型很有把握时,一个词元概率为95%),$k = 40$仍允许 39个备选项――模型不确定时(概率分散在 1000个词元上),$k = 40$另外也会排除合理的选择.
 
-**Common combinations:**
-- 温度0.7 +上层p0.9:一般用途的设置良好
-- 温度0.0 (贪):最适合确定性任务
-- 温度1.0+顶-k50:Fan et al. (2018) 原始纸设置
+### 核采样 (核采样)
 
-首先应用top-k,然后在剩余的集合上应用top-p.
+没有保留固定数量的词元,而是保留累计概率超过$p$的最小词元集合──
 
-### 修复尺寸化技巧 (在 VAEs 中使用)
+```text
+算法：
+  1. 计算全部 V 个词元的 softmax 概率
+  2. 按概率对词元降序排序
+  3. 找到使前 k 个概率之和 >= p 的最小 k
+  4. 只保留这 k 个词元
+  5. 重新归一化并采样
 
-变化自动编码器 (VAE) 通过编码输入到隐藏空间中的分布中,从该分布中取样,并重新解码样本学习.问题是:通过采样操作无法反传播.
-
+p = 0.9:  保留覆盖 90% 概率质量的词元
+p = 1.0:  不过滤
+p = 0.1:  限制很强，接近贪心
 ```
-Standard sampling (not differentiable):
+
+模型有把握时,核采样 (Nucleus Sampling) 仅保留少数词元 (可能有2-3个);模型不确定时,则保留很多 (可能有200个).
+
+**常见组合：**
+- 温度 0.7 + 上面p 0.9:良好的通用设置
+- 温度 0.0(贪心):最适合确定性任务
+- 温度 1.0 + 顶级 50:粉丝 等人(2018) 原论文设置
+
+顶-k 与顶-p 可以组合,先应用 top-k,再对剩余集合应用 top-p──
+
+### 重参数化技巧:用于变分自编码器 (用于 VAEs)
+
+变分自编码器 (VAE) 将输入编码为潜在空间中的分布,从该分布中采样,再将样本解码回来,以此学习.问题是:反向传播无法穿过采样操作.
+
+```text
+标准采样（不可微）：
   z ~ N(mu, sigma^2)
 
-  The randomness blocks gradient flow.
+  随机性阻断梯度流。
   d/d_mu [sample from N(mu, sigma^2)] = ???
 ```
 
-复制化技巧将随机性与参数分开:
+重参数化技巧将随机与参数分开:
 
-```
-Reparameterized sampling:
-  epsilon ~ N(0, 1)          (fixed random noise, no parameters)
-  z = mu + sigma * epsilon   (deterministic function of parameters)
+```text
+重参数化采样：
+  epsilon ~ N(0, 1)          （固定的随机噪声，无参数）
+  z = mu + sigma * epsilon   （参数的确定性函数）
 
-  Now z is a deterministic, differentiable function of mu and sigma.
+  现在 z 是 mu 和 sigma 的确定性可微函数。
   d(z)/d(mu) = 1
   d(z)/d(sigma) = epsilon
 
-  Gradients flow through mu and sigma.
+  梯度通过 mu 和 sigma 流动。
 ```
 
-这就像在 N                                                                                                                                                                                                                                                             
+这种方法有效,因为$\mathcal{N}(\mu, \sigma^2)$与$\mu + \sigma \cdot \mathcal{N}(0, 1)$具有相同分布──关键洞见是:把随机性移至无参数的来源$\epsilon$),再将样本表达为参数的可微变变化.
 
-**In the VAE training loop:**
-1. 编码器输出mu和 log(sigma^2) 每次输入
-2. 样本 (N(0,1)
-3. 计算 z = mu + sigma * epsilon
-4. 解码z来重建输入
-5. 通过步骤4,3,2,1 (可能因为步骤3是可分化的)
+**在 VAE 训练循环中：**
+1. 编码器为每一个输入输出$\mu$和 $\log(\sigma^2)$
+2. 采样$\epsilon \sim \mathcal{N}(0, 1)$
+3. 计算$z = \mu + \sigma \epsilon$
+4. 解码 $z$以重建输入
+5. 通过步骤 4、3、2、1 反向传播第 3 步可微,因此能够实现)
 
-没有重构化技巧,无线电传输器无法通过标准的背扩散训练.
+没有重参数化技巧,就无法使用标准反向传播训练的VAE.
 
-### 贝尔-软max (可分类的类型样本)
+### 贝尔-软:可微类别采样(贝尔-软 (可分类的类型样本))
 
-复制分量方法对连续分布 (高斯式) 有效.对于分离的分类分布,我们需要不同的方法.Gumbel-Softmax为分类采样提供了可差距的近似方法.
+重参数化技巧适用于连续分布,需要另一种方法.
 
-**The Gumbel-Max trick (non-differentiable):**
+**Gumbel-Max 技巧（不可微）：**
 
-```
-To sample from a categorical distribution with log-probabilities log(p_1), ..., log(p_k):
-  1. Sample g_i ~ Gumbel(0, 1) for each category
+```text
+要从对数概率为 log(p_1), ..., log(p_k) 的类别分布中采样：
+  1. 为每个类别采样 g_i ~ Gumbel(0, 1)
      (g = -log(-log(u)), where u ~ Uniform(0, 1))
-  2. Return argmax(log(p_i) + g_i)
+  2. 返回 argmax(log(p_i) + g_i)
 
-This produces exact categorical samples.
+这会产生精确的类别样本。
 ```
 
-**Gumbel-Softmax (differentiable approximation):**
+**Gumbel-Softmax（可微近似）：**
 
-```
-Replace the hard argmax with a soft softmax:
+```text
+用软性的 softmax 替代硬性的 argmax：
   y_i = exp((log(p_i) + g_i) / tau) / sum(exp((log(p_j) + g_j) / tau))
 
-tau (temperature) controls the approximation:
-  tau -> 0:  approaches a one-hot vector (hard categorical)
-  tau -> inf: approaches uniform (1/k, 1/k, ..., 1/k)
-  tau = 1.0: soft approximation
+tau（温度）控制近似程度：
+  tau -> 0:  接近独热向量（硬类别）
+  tau -> inf: 接近均匀分布 (1/k, 1/k, ..., 1/k)
+  tau = 1.0: 软近似
 ```
 
-贝尔-软max产生一个离散样本的连续放松.输出是概率向量 (软一个热) 而不是硬一个热.渐变体通过软max流.在训练中前进通过时,你可以使用"直径"估计器:使用硬 argmax 进行前进通过,但软的贝尔-软max 渐变体用于后退通过.
+输出是概率向量 (?? 软独热),而不是硬独热. 梯度通过软max 流动. 训练时可以使用直通估计器 (?? 直接通过估计器):前向传播使用硬 argmax,反向传播则使用软 Gumbel-Softmax 梯度.
 
-**Applications:**
-- 隐形变量在 VAEs中
-- 神经架构搜索 (选择分离操作)
-- 硬注意力机制
-- 通过单独行动加强学习
+**应用：**
+- 气中离散潜变量
+- 神经架构搜索 (选择离散操作)
+- 硬注意力 (硬注意力) 机制
+- 具有散动的强化学习
 
-### 层次采样
+### 分层采样 (集)
 
-标准蒙特卡罗样本采集可以随机在样本空间中留下空隙. 层次采集通过将空间分为层次并从每个层中采样来进行覆盖.
+标准卡洛采样可能偶然留在样本空间中空隙. 分层采样将空间分为几层,并从每个层采样中进行,以确保均覆盖.
 
-```
-Standard Monte Carlo:
-  Sample N points uniformly from [0, 1]
-  Some regions may have clusters, others gaps
+```text
+标准蒙特卡洛：
+  从 [0, 1] 中均匀采样 N 个点
+  某些区域可能聚集了样本，另一些存在空隙
 
-Stratified sampling:
-  Divide [0, 1] into N equal strata: [0, 1/N), [1/N, 2/N), ..., [(N-1)/N, 1)
-  Sample one point uniformly within each stratum
+分层采样：
+  将 [0, 1] 划分为 N 个等大的层：[0, 1/N), [1/N, 2/N), ..., [(N-1)/N, 1)
+  在每层内均匀采样一个点
   x_i = (i + u_i) / N   where u_i ~ Uniform(0, 1),  i = 0, ..., N-1
 ```
 
-与标准蒙特卡罗相比,层样本总是具有较低或相同的差异:
+层面的差距总是小于或等于标准卡洛:
 
-```
+```text
 Var(stratified) <= Var(standard Monte Carlo)
 
-The improvement is largest when f(x) varies smoothly.
-For piecewise-constant functions, stratified sampling is exact.
+f(x) 平滑变化时，改进最大。
+对于分段常数函数，分层采样是精确的。
 ```
 
-**Applications:**
-- 数字整合 (近蒙特卡洛)
-- 培训数据分类 (确保每个阶段的类平衡)
-- 具有重要性的采样与分层 (结合两种技术)
-- 通过NeRF (神经辐射场) 采用相机射线沿线的层次采样
+**应用：**
+- ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+- 训练数据划分 (确保每折类别平衡)
+- 带分层的重要性采样 (组合两种技术)
+- 神经辐射场 (神经辐射场) 沿相机射线使用分层采样
 
-### 连接到扩散模型
+### 与扩散模型的联系 (与扩散模型的连接)
 
-扩散模型通过采样过程生成图像.前进过程将高斯噪音添加到图像中,直到它变成纯噪音.反向过程学习了指代,逐步恢复原始图像.
+扩散模型通过采样过程生成图像.$T$步向图像加入高噪音,直到变成纯噪音.
 
-```
-Forward process (known):
+```text
+前向过程（已知）：
   x_t = sqrt(alpha_t) * x_{t-1} + sqrt(1 - alpha_t) * epsilon
   where epsilon ~ N(0, I)
 
-  After T steps: x_T ~ N(0, I)  (pure noise)
+  T 步后：x_T ~ N(0, I)（纯噪声）
 
-Reverse process (learned):
+反向过程（学习得到）：
   x_{t-1} = (1/sqrt(alpha_t)) * (x_t - (1 - alpha_t)/sqrt(1 - alpha_bar_t) * epsilon_theta(x_t, t)) + sigma_t * z
   where z ~ N(0, I)
 
-  Each denoising step is a sampling step.
+  每个去噪步骤都是采样步骤。
 ```
 
-在本课程中使用的方法的联系:
-- 每个测试步骤都使用了重设设法 (样本噪音,应用定性转换)
-- 噪音时间表控制一种温度调节
-- 训练使用蒙特卡罗估计接近ELBO (证据下限)
-- 在扩散模型中,祖先采样是马科夫链 (每个步骤只取决于当前状态)
+与本课程的联系:
+- 每个去噪音步骤都使用重参数化技巧 (采样噪音,再应用确定性变化)
+- 噪音调度$\lbrace \alpha_t \rbrace$控制一种温度退火的过程
+- 训练使用蒙特卡洛估计近似证据下界(证据下限,ELBO)
+- 扩散模型中的祖先采样 (代样本) 是一个马尔可夫链,每一步只依赖于当前状态
 
-整个图像生成过程都是反复采样:从噪音开始,并在每一步都采样一个稍微不那么噪音的版本,根据学习的化模型.
+整个图像生成过程都是代采样:从噪音开始,每一步都以学习的去噪音模型为条件,采样一个噪音略少的版本.
 
 ```figure
 monte-carlo-pi
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:均和反向的CDF采样
+### 第1步:均与逆CDF采样(步骤1:均和反向CDF采样)
 
 ```python
 import math
@@ -457,9 +458,9 @@ def sample_exponential_inverse_cdf(lam):
     return -math.log(u) / lam
 ```
 
-生成1万个指数样本,验证平均值为1/lambda.
+生成10,000个指数分布样本,验证平均值为$1/\lambda$,我知道.
 
-### 步骤2:拒绝采样
+### 第2步:拒绝采样 (第2步:拒绝采样)
 
 ```python
 def rejection_sample(target_pdf, proposal_sample, proposal_pdf, M):
@@ -470,9 +471,9 @@ def rejection_sample(target_pdf, proposal_sample, proposal_pdf, M):
             return x
 ```
 
-使用拒绝样本从一个缩小的正常分布中抽取.通过对样本进行 histogramming来验证形状.
+使用拒绝采样从截断正态分布抽样――绘制样本直方图,验证分布形状――
 
-### 步骤3:重要性样本
+### 第3步:重要性采样 (步骤3:重要性采样)
 
 ```python
 def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n):
@@ -484,9 +485,9 @@ def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n
     return total / n
 ```
 
-根据统一的建议,在正常分布下估计E[X^2]. 与已知答案 (mu^2 + sigma^2) 进行比较.
+使用均提议分布 估计正态分布 下$\mathbb{E}[X^2]$已知答案$\mu^2 + \sigma^2$对于
 
-### 步骤4:蒙特卡罗估计 pi
+### 第4步:蒙特卡洛估计 pi(步骤4:蒙特卡洛估计 pi)
 
 ```python
 def monte_carlo_pi(n):
@@ -499,7 +500,7 @@ def monte_carlo_pi(n):
     return 4 * inside / n
 ```
 
-### 步骤5: 城市-哈斯廷斯 MCMC
+### 第5步:大都会-哈斯廷斯MCMC(第5步:大都会-哈斯廷斯MCMC)
 
 ```python
 def metropolis_hastings(target_log_pdf, proposal_sample, proposal_log_pdf, x0, n_samples, burn_in):
@@ -516,9 +517,9 @@ def metropolis_hastings(target_log_pdf, proposal_sample, proposal_log_pdf, x0, n
     return samples
 ```
 
-采用双模分布 (两个高斯人的混合物) 的样本.
+从双峰分布 (双高分布的混合) 中采样,并可视化链的轨迹.
 
-### 第六步:吉布斯样本
+### 第6步:吉布斯采样 (第6步:吉布斯采样)
 
 ```python
 def gibbs_sampling_2d(conditional_x_given_y, conditional_y_given_x, x0, y0, n_samples, burn_in):
@@ -532,7 +533,7 @@ def gibbs_sampling_2d(conditional_x_given_y, conditional_y_given_x, x0, y0, n_sa
     return samples
 ```
 
-### 步骤7:温度采样
+### 第7步:温度采样 (步7步:温度采样)
 
 ```python
 def softmax(logits):
@@ -547,9 +548,9 @@ def temperature_sample(logits, temperature):
     return sample_from_probs(probs)
 ```
 
-显示温度如何改变一个符号 logit 的输出分布.
+展示温度如何改变一组词元逻辑值对应的输出分布.
 
-### 步骤8:顶部k和顶部p样本
+### 第8步:顶部和顶部采样 (第8步:顶部和顶部采样)
 
 ```python
 def top_k_sample(logits, k):
@@ -577,7 +578,7 @@ def top_p_sample(logits, p):
     return selected[idx][0]
 ```
 
-### 步骤9: 修复尺寸化技巧
+### 第9步:重参数化技巧 (重参数化技巧)
 
 ```python
 def reparam_sample(mu, sigma):
@@ -590,9 +591,9 @@ def reparam_gradient(mu, sigma, epsilon):
     return dz_dmu, dz_dsigma
 ```
 
-证明梯度通过重构样本流动,但不是通过直接样本采集.
+演示梯度可以通过重参数化样本流动,但不能通过直接采样.
 
-### 第十步:Gumbel-Softmax
+### 第10步:贝-软
 
 ```python
 def gumbel_sample():
@@ -604,13 +605,15 @@ def gumbel_softmax(logits, temperature):
     return softmax([g / temperature for g in gumbels])
 ```
 
-显示温度下降使输出接近单热向量.
+展示降温如何使输出接近独热向量.
 
-完整的实现,所有可视化都在`code/sampling.py`现在,我们要去.
+完整实现与所有可见化见`code/sampling.py`,我知道.
 
-## 用它
+字体字体移植版本位于`code/sampling.ts`△它使用独立的随机种子生成器,因此生成的随机数与Python不同.
 
-通过NumPy和SciPy,生产版本:
+## 实际应用 (使用它)
+
+使用NumPy 和 SciPy 的生产版本如下:
 
 ```python
 import numpy as np
@@ -633,52 +636,64 @@ token = rng.choice(len(logits), p=probs)
 print(f"Sampled token index: {token}")
 ```
 
-对于 MCMC 规模,使用专用图书馆:
-- PyMC:全方位贝耶斯模型与NUTS (适应性HMC)
-- 机组:集体MCMC样品仪
-- 编码: 编码: 编码: 编码:
+大规模MCMC 使用专用库:
+- :使用不掉头采样器,NUTS,即自适应哈密顿蒙特卡洛,Hamiltonian Monte Carlo,HMC))
+- 集成 MCMC 采样器
+- 图形处理器 (图形处理器,GPU) 加快的MCMC
 
-你从头开始了,现在你知道图书馆的电话是什么.
+你已经从零开始实现了这些方法,现在知道它是什么.
 
-## 运动
+## 练习(练习)
 
-1. 执行反向CDF样本测试.CDF为F(x) =0.5 + arctan(x) /pi.生成10,000个样本,与真实的PDF绘制历史图.注意重尾 (极端值远离中心).
+1. 为柯西分布 (Cauchy Distribution) 实现反向CDF采样――CDF 为$F(x) = 0.5 + \arctan(x)/\pi$△生成10,000个样本,将直方图与真实PDF对照绘制.
 
-2. 使用拒绝样本生成Beta(2,5) 分布的样本,使用Uniform(0,1) 提案.将接受的样本与真实Beta PDF进行图谱.理论接受率是多少?
+2. 使用统一的(0, 1) 提议分布,通过拒绝采样生成Beta(2, 5) 分布的样本――将接受的样本与真实Beta PDF对照绘制――理论接受率是多少?
 
-3. 通过1000,10,000和100,000个样本使用蒙特卡罗估算 sin(x) 的整体从0到pi. 根据每个级别的错误进行比较. 检查错误的规模为O(1/sqrt(N)).
+3. 通过蒙特卡洛估计,使用了1000,10,000和100,000个样本.$\sin(x)$从0到$\pi$测试差异按 测试差异$O(1/\sqrt{N})$缩放:
 
-4. 实施Metropoles-Hastings以以x,y) 比例于x,x2 * y2 + x2 + y2 - 8*x - 8*y) /2) 的二维分布进行样本.
+4. 实现大都会-哈斯廷斯,从二维分布$p(x, y)$平均密度正比$\exp(-(x^2 y^2 + x^2 + y^2 - 8x - 8y) / 2)$△绘制样本与链轨迹,尝试不同的提议标准差异.
 
-5. 构建一个完整的文本生成演示:给出一个10个词汇和logits,使用 (a) 贪, (b) 温度=0.7, (c) 顶-k=3, (d) 顶-p=0.9生成20个代币的序列.
+5. 构建完整文本生成演示:给定一个含有10个词及其逻辑值的词表,分别用 (a) 贪心、((b) 温度=0.7、(c) 顶-k=3、((d) 顶-p=0.9 生成20个词元的序列──比较5次运行的输出多样性──
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**对于$x$解方程$u = F(x)$得到了$x = \tan(\pi(u - 0.5))$◊检查样本中位数是否接近0,以及约6%的样本是否满足$\lvert x \rvert > 10$(即 $1 - (2/\pi)\arctan(10)$
+
+**练习 2。**密度为$30x(1-x)^4$求出其众多$x = 1/5$处的最大值,并将该值作为`rejection_sample`中中 $M$△理论接受率为$1/M$对于您的建议,
+
+**练习 3。**精确值为2――对每一个$n$调用`monte_carlo_integral(math.sin, 0, math.pi, n)`运行时,并使用几个不同的种子重复每次运行.$n$增加10倍时,平均差距应减少约$\sqrt{10} \approx 3.2$倍子
+
+**练习 4。**写出目标分布的数密度$-(x^2 y^2 + x^2 + y^2 - 8x - 8y)/2$并且将传递给我们`metropolis_hastings_2d`记录每项提议的标准差异对应的接受率:过小的价值几乎每次都被接受,但移动缓慢,过大的价值几乎每次都被拒绝.
+
+**练习 5。**贪心解码在每一步中选择最大逻辑值的索引.`temperature_sample`,我知道.`top_k_sample`和 `top_p_sample`五次运行中必须产生完全相同的序列,因此统计每种方法的不同序列数量即可衡量多样性.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. The mechanism behind all generative AI |
-| Uniform distribution | "All equally likely" | Every value in [a, b] has equal probability density 1/(b-a). The starting point for all sampling methods |
-| Inverse CDF | "Probability transform" | F_inverse(U) converts a uniform sample into a sample from any distribution with known CDF. Exact and efficient |
-| Rejection sampling | "Propose and accept/reject" | Generate from a simple proposal, accept with probability proportional to target/proposal ratio. Exact but wastes samples |
-| Importance sampling | "Reweight samples" | Estimate expectations under p(x) using samples from q(x) by weighting each sample by p(x)/q(x). Core to PPO in RL |
-| Monte Carlo | "Average random samples" | Approximate integrals as sample averages. Error O(1/sqrt(N)) regardless of dimension |
-| MCMC | "Random walk that converges" | Construct a Markov chain whose stationary distribution is the target. Metropolis-Hastings is the foundational algorithm |
-| Metropolis-Hastings | "Accept uphill, sometimes downhill" | Propose moves, accept based on density ratio. Detailed balance ensures convergence to target distribution |
-| Gibbs sampling | "One variable at a time" | Update each variable from its conditional distribution holding others fixed. 100% acceptance rate |
-| Temperature | "Confidence knob" | Divides logits by T before softmax. T<1 sharpens (more confident), T>1 flattens (more diverse) |
-| Top-k sampling | "Keep the k best" | Zero out all but the k highest-probability tokens, renormalize, sample. Fixed candidate set size |
-| Nucleus sampling (top-p) | "Keep the probable ones" | Keep the smallest set of tokens whose cumulative probability exceeds p. Adaptive candidate set size |
-| Reparameterization trick | "Move randomness outside" | Write z = mu + sigma * epsilon where epsilon ~ N(0,1). Makes sampling differentiable. Essential for VAE training |
-| Gumbel-Softmax | "Soft categorical sampling" | Differentiable approximation to categorical sampling using Gumbel noise + softmax with temperature |
-| Stratified sampling | "Forced coverage" | Divide sample space into strata, sample from each. Always lower variance than naive Monte Carlo |
-| Burn-in | "Warm-up period" | Initial MCMC samples discarded before the chain reaches its stationary distribution |
-| Detailed balance | "Reversibility condition" | p(x) * T(x->y) = p(y) * T(y->x). Sufficient condition for p to be the stationary distribution of a Markov chain |
-| Diffusion sampling | "Iterative denoising" | Generate data by starting from noise and applying learned denoising steps. Each step is a conditional sampling operation |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是所有生成式 AI 背后的机制 |
+| 均匀分布（Uniform Distribution） | “全部等可能” | $[a, b]$ 中每个值的概率密度都为 $1/(b-a)$，是所有采样方法的起点 |
+| 逆累积分布函数（Inverse CDF） | “概率变换” | $F^{-1}(U)$ 将均匀样本转换为任意已知 CDF 的分布样本，精确且高效 |
+| 拒绝采样（Rejection Sampling） | “提议并接受/拒绝” | 从简单提议分布生成样本，以正比于目标/提议密度比的概率接受，精确但浪费样本 |
+| 重要性采样（Importance Sampling） | “重新赋权” | 使用 $q(x)$ 的样本估计 $p(x)$ 下的期望，每个样本权重为 $p(x)/q(x)$，是强化学习 PPO 的核心 |
+| 蒙特卡洛（Monte Carlo） | “对随机样本求平均” | 以样本平均近似积分，误差为 $O(1/\sqrt{N})$，与维数无关 |
+| 马尔可夫链蒙特卡洛（Markov Chain Monte Carlo，MCMC） | “会收敛的随机游走” | 构建平稳分布为目标分布的马尔可夫链，Metropolis-Hastings 是基础算法 |
+| Metropolis-Hastings | “上坡接受，下坡有时接受” | 提议移动，根据密度比决定是否接受，细致平衡保证收敛到目标分布 |
+| 吉布斯采样（Gibbs Sampling） | “一次一个变量” | 固定其余变量，从条件分布中更新每个变量，接受率为 100% |
+| 温度（Temperature） | “把握程度旋钮” | softmax 前将逻辑值除以 $T$。$T<1$ 使分布尖锐（更有把握），$T>1$ 使其平坦（更多样） |
+| Top-k 采样（Top-k Sampling） | “保留最好的 k 个” | 除概率最高的 $k$ 个词元外全部置零，重新归一化并采样，候选集合大小固定 |
+| 核采样（Nucleus Sampling，top-p） | “保留可能的那些” | 保留累计概率超过 $p$ 的最小词元集合，候选集合大小自适应 |
+| 重参数化技巧（Reparameterization Trick） | “将随机性移到外面” | 写成 $z = \mu + \sigma \epsilon$，其中 $\epsilon \sim \mathcal{N}(0,1)$，使采样可微，是 VAE 训练的关键 |
+| Gumbel-Softmax | “软类别采样” | 使用 Gumbel 噪声与带温度的 softmax，得到类别采样的可微近似 |
+| 分层采样（Stratified Sampling） | “强制覆盖” | 将样本空间分层，从每层采样，方差始终低于朴素蒙特卡洛 |
+| 预热（Burn-in） | “热身期” | 在链达到平稳分布之前丢弃的初始 MCMC 样本 |
+| 细致平衡（Detailed Balance） | “可逆性条件” | $p(x) T(x \to y) = p(y) T(y \to x)$，是 $p$ 成为马尔可夫链平稳分布的充分条件 |
+| 扩散采样（Diffusion Sampling） | “迭代去噪” | 从噪声出发，应用学习到的去噪步骤生成数据，每一步都是条件采样操作 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Holbrook (2023): The Metropolis-Hastings Algorithm](https://arxiv.org/abs/2304.07010)- 详细教程关于MCMC基础
-- [Jang, Gu, Poole (2017): Categorical Reparameterization with Gumbel-Softmax](https://arxiv.org/abs/1611.01144)- 原始的Gumbel-Softmax纸
-- [Holtzman et al. (2020): The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751)- 核 (上) 样本纸
-- [Kingma & Welling (2014): Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114)- 引入重构方法的VAE论文
-- [Ho, Jain, Abbeel (2020): Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239)- DDPM将采样与图像生成连接
+- [Holbrook（2023）：Metropolis-Hastings 算法](https://arxiv.org/abs/2304.07010)详细教程:MCMC基础
+- [Jang、Gu、Poole（2017）：使用 Gumbel-Softmax 的类别重参数化](https://arxiv.org/abs/1611.01144)贝尔-软max 原论文
+- [Holtzman 等（2020）：神经文本退化的奇特现象](https://arxiv.org/abs/1904.09751)核采样 (核采样)
+- [Kingma 与 Welling（2014）：自编码变分贝叶斯](https://arxiv.org/abs/1312.6114)引入重参数化技巧的VAE论文
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models，DDPM）](https://arxiv.org/abs/2006.11239):DDPM将采样与图像生成联系

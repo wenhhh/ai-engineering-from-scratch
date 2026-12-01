@@ -1,374 +1,371 @@
-# 单一值分解
+# 奇异值分解(单一值分解)
 
-> 瑞士军队的线性代数刀,每个矩阵都有一个.每个数据科学家都需要一个.
+> 奇异值分解是线性代数的瑞士军刀. 每一个矩阵都能做SVD,每一个数据科学家都需要掌握它.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices Operations), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量与矩阵运算）、第 03 课（矩阵变换）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过功率代实现SVD并解释U,Sigma和V^T的几何意义
-- 应用缩短的SVD用于图像压缩,并测量压缩比与重建错误
-- 通过SVD计算摩尔-罗斯伪逆转,以解决过度确定最小平方的系统
-- 连接SVD与PCA,推系统 (隐藏因素) 和 NLP中的隐藏语义分析
+- 通过代(功率反复) 实现奇异值分解(单元值分解,SVD),解释 $U$,我知道.$\Sigma$和 $V^T$的几何含义
+- 应用截断SVD 压缩图像,并衡量压缩比与重建差异之间的关系
+- 通过SVD 计算摩尔-罗斯 伪逆,求解超定最小二乘系统
+- 将SVD与主成分分析 (主成分分析,PCA) 、推系统 (潜在因子) 和自然语言处理 (自然语言处理,NLP) 中的潜在语义分析联系起来
 
-## 问题
+## 问题问题问题
 
-你有一个1000x2000矩阵.也许是用户电影评级.也许是文档术语频率表.也许是图像的像素值.你需要压缩它,消化它,找到隐藏的结构,或用它解决最小平方的系统. 固体复合只能在矩阵上工作.即使如此,它也需要矩阵拥有完整的线性独立的固体直径.
+你有一个1000x2000矩阵――它可能是用户电影评分,文档词项频率表,也可能是图像的像素值――你需要压缩,去噪音,发现隐藏结构,或用它来解答最小二乘系统――特征分解 (Eigendecomposition) 仅适用于方阵,即使是方阵,也必须拥有一组完整的线性无关特征向量――
 
-任何矩阵,任何形状,任何级别,没有条件,它分解矩阵成三个因素,这些因素揭示了矩阵对空间的几何学.这是线性代数中最普遍和最有用的因素化.
+适用于任意矩阵,任意形状、任意秩,没有额外条件――它将矩阵分解为三个因子,揭示矩阵如何在几何上作用于空间――它是线性代数中最普遍的、最有用的分解――
 
-## 概念
+## 概念:概念
 
-### 几何学上SVD所做的
+### 如何对SVD进行测量?
 
-每个矩阵,不管形状,都在连续执行三个操作:旋转,规模,旋转.
+无论形状如何,每个矩阵都依次执行三种操作:旋转,缩放,旋转.
 
-```
-A = U * Sigma * V^T
-
-      m x n     m x m    m x n    n x n
-     (any)    (rotate)  (scale)  (rotate)
+```math
+\underset{\substack{m \times n \\ \text{(any)}}}{A} = \underset{\substack{m \times m \\ \text{(rotate)}}}{U} \cdot \underset{\substack{m \times n \\ \text{(scale)}}}{\Sigma} \cdot \underset{\substack{n \times n \\ \text{(rotate)}}}{V^T}
 ```
 
-根据任何矩阵A,SVD将其计算为:
-- 输入空间中的向量 (n维)
-- 沿每个轴的西格马尺度 (延伸或压缩)
-- 转换成输出空间 (m维)
+给定任意矩阵$A$现在,SVD将把它分解成:
+- $V^T$在输入空间中$n$维) 转向量
+- $\Sigma$沿各轴缩放 (拉伸或压缩)
+- $U$将结果转到输出空间$m$维)
 
 ```mermaid
 graph LR
-    A["Input space (n-dim)\nData cloud\n(arbitrary orientation)"] -->|"V^T\n(rotate)"| B["Scaled space\nAligned with axes\nthen scaled by Sigma"]
-    B -->|"U\n(rotate)"| C["Output space (m-dim)\nRotated to output\norientation"]
+    A["输入空间（n 维）\n数据点云\n（任意朝向）"] -->|"V^T\n（旋转）"| B["缩放后的空间\n对齐坐标轴\n再由 Sigma 缩放"]
+    B -->|"U\n（旋转）"| C["输出空间（m 维）\n旋转至输出\n朝向"]
 ```
 
-现在,我们可以用这个方法来看看.我们给SVD一个矩阵.它告诉你:"这个矩阵取一个输入球,首先用V^T旋转它,然后用Sigma拉伸它到一个圆,然后用U旋转圆.
+现在,我们可以理解:把矩阵交给SVD,它告诉你:$V^T$旋转,再使用$\Sigma$拉伸成球,最后用$U$旋球──异值就是球各轴的长度──
 
-### 完全的分解
+### 完整分解 (完整分解)
 
-对于形状m x n的矩阵A:
+对于形状为$m \times n$的矩阵$A$其他:
 
+```math
+\begin{aligned}
+& A = U \cdot \Sigma \cdot V^T \\[6pt]
+& \text{where:} \\
+& \quad U \text{ is } m \times m, \text{ orthogonal } (U^T U = I) \\
+& \quad \Sigma \text{ is } m \times n, \text{ diagonal (singular values on the diagonal)} \\
+& \quad V \text{ is } n \times n, \text{ orthogonal } (V^T V = I) \\[6pt]
+& \text{The singular values } \sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0 \\
+& \text{where } r = \mathop{\mathrm{rank}}(A)
+\end{aligned}
 ```
-A = U * Sigma * V^T
 
-where:
-  U     is m x m, orthogonal (U^T U = I)
-  Sigma is m x n, diagonal (singular values on the diagonal)
-  V     is n x n, orthogonal (V^T V = I)
+$U$的列称为左奇异向量 ((左单向量),$V$的列称为右奇异向量 (右单向量),$\Sigma$的对角元素被称为奇异值 (奇异值) .
 
-The singular values sigma_1 >= sigma_2 >= ... >= sigma_r > 0
-where r = rank(A)
-```
+### 左奇异向量、奇异值与右奇异向量 ((左单向量,单向值,右单向量)
 
-号的列称为左单向量.V的列称为右单向量.Sigma的角角输入称为单向值.它们总是非负的,通常以降低顺序排序.
+每个SVD组成部分都有明确的几何含义.
 
-### 左单向量,单向值,右单向量
+**右奇异向量（$V$ 的列）：**构成输入空间$\mathbb{R}^n$标准正交基. 这些输入方向经过矩阵映射后,应对输出空间正交方向.
 
-任何SVD的组件都有不同的几何意义.
+**奇异值（$\Sigma$ 的对角线）：**它们是缩小因子. 第一个奇异值告诉你,矩阵沿着第一个右奇异向量方向将向量拉伸多少.
 
-**Right singular vectors (columns of V):**这些构成输入空间 (R^n) 的正规基础.它们是矩阵在输入空间中的方向,它们将输出空间中的正方形方向映射到正方形方向.
-
-**Singular values (diagonal of Sigma):**它们是扩展因子.第1单数值告诉你矩阵在第1右单数向量上延伸多少向量.
-
-**Left singular vectors (columns of U):**这些构成输出空间 (R^m) 的正规基础.第1左单向量是输出空间中的方向,其中第1右单向量落地 (扩展后).
+**左奇异向量（$U$ 的列）：**构成输出空间$\mathbb{R}^m$标准正交基.第1个左异向量是第2个右异向量缩放后落入的输出方向.
 
 它们之间的关系:
 
 ```
 A * v_i = sigma_i * u_i
 
-The matrix A takes the i-th right singular vector v_i,
-scales it by sigma_i, and maps it to the i-th left singular vector u_i.
+矩阵 A 将第 i 个右奇异向量 v_i
+按 sigma_i 缩放，并映射到第 i 个左奇异向量 u_i 的方向。
 ```
 
-这给了你一个坐标对坐标的图像,任何矩阵的作用.
+这让你能够理解任意矩阵的作用.
 
-### 外型产品形式
+### 外积形式 (外型产品形式)
 
-标准的SVD可以写成一级矩阵的总和:
+现在,SVD可以写成为 1 的矩阵之和:
 
 ```
 A = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T + ... + sigma_r * u_r * v_r^T
 
-Each term sigma_i * u_i * v_i^T is a rank-1 matrix (an outer product).
-The full matrix is the sum of r such matrices, where r is the rank.
+每一项 sigma_i * u_i * v_i^T 都是秩为 1 的矩阵（外积）。
+完整矩阵是 r 个这样的矩阵之和，其中 r 为秩。
 ```
 
-这种形式是低级近似的基础.每个术语增加一个结构层.第一术语捕捉到单个最重要的模式.第二个捕捉到下一个最重要的模式.
+这种形式是低排近似的基础. 每个增加一层结构:第一,捕捉最重要的模式,第二,捕捉第二,以此类推.截断这个和式,就能得到任意给定排下最佳近似.
 
+```math
+\begin{aligned}
+\text{Rank-1 approx:} \quad & A_1 = \sigma_1 u_1 v_1^T \\
+& \text{(captures the dominant pattern)} \\[6pt]
+\text{Rank-2 approx:} \quad & A_2 = \sigma_1 u_1 v_1^T + \sigma_2 u_2 v_2^T \\
+& \text{(captures the two most important patterns)} \\[6pt]
+\text{Rank-}k\text{ approx:} \quad & A_k = \text{sum of top } k \text{ terms} \\
+& \text{(optimal by the Eckart-Young theorem)}
+\end{aligned}
 ```
-Rank-1 approx:    A_1 = sigma_1 * u_1 * v_1^T
-                  (captures the dominant pattern)
 
-Rank-2 approx:    A_2 = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T
-                  (captures the two most important patterns)
+### 与特征分解的关系 (与自身的组成关系)
 
-Rank-k approx:    A_k = sum of top k terms
-                  (optimal by the Eckart-Young theorem)
-```
-
-### 关于自己的组成的关系
-
- A 的单一值和向量直接来自 A^T A 和 A^T 的 eigen值和 eigenvectors.
+染病与疾病的特征有着深厚的联系.$A$奇异的价值和奇异的量,直接来自$A^T A$和 $A A^T$特性值与特征向量
 
 ```
 A^T A = V * Sigma^T * U^T * U * Sigma * V^T
       = V * Sigma^T * Sigma * V^T
       = V * D * V^T
 
-where D = Sigma^T * Sigma is a diagonal matrix with sigma_i^2 on the diagonal.
+其中 D = Sigma^T * Sigma 是对角矩阵，对角元素为 sigma_i^2。
 
-So:
-- The right singular vectors (V) are eigenvectors of A^T A
-- The singular values squared (sigma_i^2) are eigenvalues of A^T A
+因此：
+- 右奇异向量（V）是 A^T A 的特征向量
+- 奇异值的平方（sigma_i^2）是 A^T A 的特征值
 
-Similarly:
+类似地：
 A A^T = U * Sigma * V^T * V * Sigma^T * U^T
       = U * Sigma * Sigma^T * U^T
 
-So:
-- The left singular vectors (U) are eigenvectors of A A^T
-- The eigenvalues of A A^T are also sigma_i^2
+因此：
+- 左奇异向量（U）是 A A^T 的特征向量
+- A A^T 的特征值也是 sigma_i^2
 ```
 
-这种联系告诉你三个东西:
-1. 单独值总是真实且非负 (它们是正半定义矩阵的自值的平方根).
-2. 您可以通过A^T A的自定义组合计算SVD,但这将条件数乘以平方,从而失去数值精度.
-3. 当A是正方形和对称正半确时,SVD和自体组合是相同的.
+这一联系说明三点:
+1. 奇异值始终为非负实数 (它们是正矩阵特征值的平方根)
+2. 可以通过$A^T A$特殊的SVD算法会避免这一点.
+3. 当 当$A$对于正确的半方阵时,SVD与特征分解是相同的.
 
-### 缩短的SVD:低级近似
+### 截断SVD:低秩近似(缩SVD:低级近似)
 
-埃卡特-年轻-米尔斯基定理指出,最好的A级 k近似 (在弗罗贝尼斯和光谱规范中) 通过保持只有顶级k单数值及其相应的向量来获得:
+埃卡特-年轻的米尔斯基 定理表明,只保留前$k$异价及应对向量,即可得到$A$最好的$\text{rank-}k$近似:对罗贝尼乌斯范数和谱范数均成立:
 
+```math
+\begin{aligned}
+& A_k = U_k \cdot \Sigma_k \cdot V_k^T \\[6pt]
+& \text{where:} \\
+& \quad U_k \text{ is } m \times k \quad \text{(first } k \text{ columns of } U\text{)} \\
+& \quad \Sigma_k \text{ is } k \times k \quad \text{(top-left } k \times k \text{ block of } \Sigma\text{)} \\
+& \quad V_k \text{ is } n \times k \quad \text{(first } k \text{ columns of } V\text{)} \\[6pt]
+& \text{Approximation error} = \sigma_{k+1} \quad \text{(in spectral norm)} \\
+& \text{Approximation error} = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2} \quad \text{(in Frobenius norm)}
+\end{aligned}
 ```
-A_k = U_k * Sigma_k * V_k^T
 
-where:
-  U_k     is m x k  (first k columns of U)
-  Sigma_k is k x k  (top-left k x k block of Sigma)
-  V_k     is n x k  (first k columns of V)
+这不仅仅是不错的近似,而是可以证明的最佳排名.$k$几乎没有其他东西.$\text{rank-}k$矩阵比它更接近$A$,我知道.
 
-Approximation error = sigma_{k+1}  (in spectral norm)
-                    = sqrt(sigma_{k+1}^2 + ... + sigma_r^2)  (in Frobenius norm)
-```
-
-这不仅仅是"一个好的"近似. 它可能是最好的可能的接近级 k. 没有其他级 k矩阵接近A.
-
-| Component | Relative magnitude | Kept in rank-3 approx? |
+| 分量 | 相对大小 | 秩 3 近似中保留？ |
 |-----------|-------------------|------------------------|
-| sigma_1 | Largest | Yes |
-| sigma_2 | Large | Yes |
-| sigma_3 | Medium-large | Yes |
-| sigma_4 | Medium | No (error) |
-| sigma_5 | Medium-small | No (error) |
-| sigma_6 | Small | No (error) |
-| sigma_7 | Very small | No (error) |
-| sigma_8 | Tiny | No (error) |
+| $\sigma_1$ | 最大 | 是 |
+| $\sigma_2$ | 大 | 是 |
+| $\sigma_3$ | 中等偏大 | 是 |
+| $\sigma_4$ | 中等 | 否（误差） |
+| $\sigma_5$ | 中等偏小 | 否（误差） |
+| $\sigma_6$ | 小 | 否（误差） |
+| $\sigma_7$ | 很小 | 否（误差） |
+| $\sigma_8$ | 极小 | 否（误差） |
 
-保持上方3:A_3捕获了最大的三个单一值.错误 =剩余值 (sigma_4到 sigma_8).
+留留前3个:$A_3$捕捉三个最大的奇异值――误差 = 剩余值($\sigma_4$到了$\sigma_8$
 
-如果单数值快速衰退,一个小的 k 捕捉到矩阵的大部分.如果它们慢慢衰退,矩阵没有低级结构.
+如果奇异值减速,更小.$k$如果衰退,矩阵就没有低排列结构.
 
-### 使用SVD压缩图像
+### 使用SVD 压缩图像(图像压缩使用SVD)
 
-灰色图像是一个像素强度矩阵.一个800x600图像有480,000个值.SVD允许你用更少的方法接近它.
-
-```
-Original image: 800 x 600 = 480,000 values
-
-SVD with rank k:
-  U_k:      800 x k values
-  Sigma_k:  k values
-  V_k:      600 x k values
-  Total:    k * (800 + 600 + 1) = k * 1401 values
-
-  k=10:   14,010 values   (2.9% of original)
-  k=50:   70,050 values  (14.6% of original)
-  k=100: 140,100 values  (29.2% of original)
-
-  The compression ratio improves as k gets smaller,
-  but visual quality degrades.
-```
-
-基本的见解:自然图像具有快速衰退的单一值.第一几个单一值捕捉到广泛的结构 (形状,梯度).后来的捕捉细节和噪音.在50级的缩小通常产生一个图像看起来几乎相同的原始,同时使用85%少的存储.
-
-### 推系统的SVD
-
-利斯奖让这成为了名人. 你有一个用户电影评级矩阵,
+灰度图像是像素强度矩阵――一张800x600 图像包含480,000个数值――SVD 让你使用更少的数值接近它――
 
 ```
-             Movie1  Movie2  Movie3  Movie4  Movie5
-  User1      [  5      ?       3       ?       1  ]
-  User2      [  ?      4       ?       2       ?  ]
-  User3      [  3      ?       5       ?       ?  ]
-  User4      [  ?      ?       ?       4       3  ]
+原始图像：800 x 600 = 480,000 个数值
 
-  ? = unknown rating
+秩为 k 的 SVD：
+  U_k:      800 x k 个数值
+  Sigma_k:  k 个数值
+  V_k:      600 x k 个数值
+  总计：    k * (800 + 600 + 1) = k * 1401 个数值
+
+  k=10:   14,010 个数值（原始的 2.9%）
+  k=50:   70,050 个数值（原始的 14.6%）
+  k=100: 140,100 个数值（原始的 29.2%）
+
+  k 越小，压缩效果越好，
+  但视觉质量会下降。
 ```
 
-观念:这个评级矩阵的排名低.用户没有完全独立的品味.有几种隐藏因素 (行动与戏剧,旧与新,脑与内心) 解释了大多数偏好.
+关键在于:自然图像的奇异值通常会迅速衰退.前几种奇异值捕捉到整体结构,后面的捕捉细节和噪音.截至50时,图像往往看起来与原图几乎相同,但使用不到85%的存储空间.
 
-对于 (填充) 评级矩阵的SVD,将其分解为:
-- U:隐藏因素空间中的用户配置文件
-- 值:每个隐形因素的重要性
-- :潜伏因素空间中的电影配置文件
+### 推系统 (SVD)
 
-用户预测电影的评级是用户个人资料的点数量和电影的个人资料 (按单数值权重).低级近似填写缺失的条目.
-
-实际上,你使用了Simon Funk的增量SVD或ALS (替代最小方体) 等变体,直接处理缺失的数据.
-
-### 无线性研究中的SVD:隐形语义分析
-
-隐形语义分析 (LSA),也称为隐形语义指数 (LSI),将SVD应用于术语文档矩阵.
+让这种方法广为人知──你有一个用户电影评分阵容,其中大部分条目都缺失──
 
 ```
-             Doc1   Doc2   Doc3   Doc4
+             电影1   电影2   电影3   电影4   电影5
+  用户1      [  5      ?       3       ?       1  ]
+  用户2      [  ?      4       ?       2       ?  ]
+  用户3      [  3      ?       5       ?       ?  ]
+  用户4      [  ?      ?       ?       4       3  ]
+
+  ? = 未知评分
+```
+
+想路是:评分矩阵具有低排列结构――用户的品味并非完全独立――少数潜在因素 (如动作片和剧情片,新片和老片,重思和重感官) 可以解释大多数偏好――
+
+填补后评分矩阵做 SVD,将其分解为:
+- $U$潜在因子空间中的用户图像
+- $\Sigma$潜在因素的重要性
+- $V^T$潜因子空间中的电影图片
+
+用户对电影预测评分,是用户图片和电影图片的点积(以奇异值加权) 低排名近似填补缺失条目.
+
+实践中会使用Simon Funk的增量SVD或交换最小二乘法 (ALS) 等能直接处理缺失数据的变体――但核心思想相同:通过SVD 分解潜在因子――
+
+### 简单的语义分析 (中文)
+
+潜在语义分析,也称潜在语义索引,将将SVD应用于词项文档矩阵。
+
+```
+             文档1  文档2  文档3  文档4
   "cat"      [  3      0      1      0  ]
   "dog"      [  2      0      0      1  ]
   "fish"     [  0      4      1      0  ]
   "pet"      [  1      1      1      1  ]
   "ocean"    [  0      3      0      0  ]
 
-After SVD with rank k=2:
+进行秩 k=2 的 SVD 后：
 
-  Each document becomes a point in 2D "concept space."
-  Each term becomes a point in the same 2D space.
-  Documents about similar topics cluster together.
-  Terms with similar meanings cluster together.
+  每篇文档成为二维“概念空间”中的一个点。
+  每个词项成为同一二维空间中的一个点。
+  主题相似的文档聚在一起。
+  含义相似的词项聚在一起。
 
-  "cat" and "dog" end up near each other (land pets).
-  "fish" and "ocean" end up near each other (water concepts).
-  Doc1 and Doc3 cluster if they share similar topics.
+  "cat" 与 "dog" 最终相邻（陆生宠物）。
+  "fish" 与 "ocean" 最终相邻（水相关概念）。
+  文档1 和文档3 若主题相似，就会聚在一起。
 ```
 
-基于原始文本的语义相似性,LSA是首个成功的方法之一.它是因为同义词往往出现在类似文档中,因此SVD将它们分为相同的隐藏维度.现代词嵌入 (Word2Vec, GloVe) 可以被视为这一想法的后代.
+LSA是从原始文本中捕捉语义相似性的最早成功的方法之一.它之所以有效,是因为近义词往往出现在相似文档中,SVD因此将它们归纳于相同的潜在维度.
 
-### 降低噪音的SVD
+### 为了减噪而使用SVD
 
-噪音数据的信号集中在最高单数值,噪音分布在所有单数值.
+含噪音数据的信号集中在最大的几个异值中,噪音分布在所有异值中.
 
-**Clean signal singular values:**
+**纯净信号的奇异值：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Near zero | Negligible |
-| sigma_5 | Near zero | Negligible |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 接近零 | 可忽略 |
+| $\sigma_5$ | 接近零 | 可忽略 |
 
-**Noisy signal singular values (noise adds to all):**
+**含噪信号的奇异值（噪声影响所有分量）：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Small | Noise |
-| sigma_5 | Small | Noise |
-| sigma_6 | Small | Noise |
-| sigma_7 | Small | Noise |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 小 | 噪声 |
+| $\sigma_5$ | 小 | 噪声 |
+| $\sigma_6$ | 小 | 噪声 |
+| $\sigma_7$ | 小 | 噪声 |
 
 ```mermaid
 graph TD
-    A["All singular values"] --> B{"Clear gap?"}
-    B -->|"Above gap"| C["Signal: keep these (top k)"]
-    B -->|"Below gap"| D["Noise: discard these"]
-    C --> E["Reconstruct with A_k to get denoised version"]
+    A["所有奇异值"] --> B{"是否存在明显间隙？"}
+    B -->|"间隙上方"| C["信号：保留这些（前 k 个）"]
+    B -->|"间隙下方"| D["噪声：丢弃这些"]
+    C --> E["用 A_k 重建，得到去噪版本"]
 ```
 
-任何一个因添加噪音而损坏的矩阵,短缩的SVD是分离信号和噪音的原则性方法.
+这种方法用于信号处理,科学测量和数据清理. 只要矩阵受到加噪干扰,SVD的切断是一种理论上依据的信号与噪音分离方法.
 
-### 通过SVD进行伪逆转
+### 通过SVD 计算伪逆 (通过SVD)
 
-摩尔-罗斯伪逆向A+将矩阵逆向将用于非正方形和单一矩阵.SVD使得计算很简单.
+摩尔-罗斯 伪逆$A^+$将矩阵求逆推广到非方阵和奇异矩阵――SVD 让计算变得简单――
 
 ```
-If A = U * Sigma * V^T, then:
+如果 A = U * Sigma * V^T，则：
 
 A+ = V * Sigma+ * U^T
 
-where Sigma+ is formed by:
-  1. Transpose Sigma (swap rows and columns)
-  2. Replace each non-zero diagonal entry sigma_i with 1/sigma_i
-  3. Leave zeros as zeros
+其中 Sigma+ 通过以下步骤构造：
+  1. 转置 Sigma（交换行列）
+  2. 将每个非零对角元素 sigma_i 替换为 1/sigma_i
+  3. 零保持为零
 
-For A (m x n):      A+ is (n x m)
-For Sigma (m x n):  Sigma+ is (n x m)
+对于 A (m x n)：     A+ 为 (n x m)
+对于 Sigma (m x n)： Sigma+ 为 (n x m)
 ```
 
-如果 Ax = b 没有准确的解决方案 (过于确定系统),那么x = A+ b 是最小的正方形解决方案 (最小化了不x - b 时时).
+伪逆可求解最小二乘 (最小二乘) 问题──如果$Ax = b$没有精确解答,那么$x = A^+ b$就是最小二乘解$\lVert Ax - b \rVert$
 
 ```
-Overdetermined system (more equations than unknowns):
+超定系统（方程数多于未知数）：
 
   [1  1]         [3]
-  [2  1] x   =   [5]       No exact solution exists.
+  [2  1] x   =   [5]       不存在精确解。
   [3  1]         [6]
 
   x_ls = A+ b = V * Sigma+ * U^T * b
 
-  This gives the x that minimizes the sum of squared residuals.
-  Same result as the normal equations (A^T A)^(-1) A^T b,
-  but numerically more stable.
+  得到使残差平方和最小的 x。
+  结果与正规方程 (A^T A)^(-1) A^T b 相同，
+  但数值上更稳定。
 ```
 
-### 数字稳定性优势
+### 数值稳定性优势 (数值稳定性优势)
 
-计算A^T A的自成组合,方乘以单数值 (A^T A的自成值是sigma_i^2).
-
-```
-Example:
-  A has singular values [1000, 1, 0.001]
-  Condition number of A: 1000 / 0.001 = 10^6
-
-  A^T A has eigenvalues [10^6, 1, 10^{-6}]
-  Condition number of A^T A: 10^6 / 10^{-6} = 10^{12}
-
-  Computing SVD directly: works with condition number 10^6
-  Computing via A^T A:     works with condition number 10^{12}
-                           (6 extra digits of precision lost)
-```
-
-现代SVD算法 (Golub-Kahan双诊断) 直接在A上工作,从来没有形成A^TA.`np.linalg.svd(A)`现在`np.linalg.eig(A.T @ A)`现在,我们要去.
-
-### 连接到PCA
-
-基于数据的PCA是SVD. 这不是一个比喻. 这实际上是相同的计算.
+计算$A^T A$的特征分解会使奇异值平方($A^T A$的特征值为$\sigma_i^2$,这会使条件数 (条件数) 平方,增加数值误差.
 
 ```
-Given data matrix X (n_samples x n_features), centered (mean subtracted):
+示例：
+  A 的奇异值为 [1000, 1, 0.001]
+  A 的条件数：1000 / 0.001 = 10^6
 
-Covariance matrix: C = (1/(n-1)) * X^T X
+  A^T A 的特征值为 [10^6, 1, 10^{-6}]
+  A^T A 的条件数：10^6 / 10^{-6} = 10^{12}
 
-PCA finds eigenvectors of C. But:
+  直接计算 SVD：面对的条件数为 10^6
+  通过 A^T A 计算：面对的条件数为 10^{12}
+                    （额外损失 6 位精度）
+```
 
-  X = U * Sigma * V^T    (SVD of X)
+现代SVD 算法(Golub-Kahan 双对角化) 直处理 $A$从不构成$A^T A$应始终优先选择`np.linalg.svd(A)`没有什么.`np.linalg.eig(A.T @ A)`,我知道.
+
+### 与PCA的联系(连接到PCA)
+
+对于中心化数据做SVD. 这不是类比,而是完全相同的计算.
+
+```
+给定已中心化（减去均值）的数据矩阵 X (n_samples x n_features)：
+
+协方差矩阵：C = (1/(n-1)) * X^T X
+
+PCA 寻找 C 的特征向量。但：
+
+  X = U * Sigma * V^T    （X 的 SVD）
 
   X^T X = V * Sigma^2 * V^T
 
   C = (1/(n-1)) * V * Sigma^2 * V^T
 
-So the principal components are exactly the right singular vectors V.
-The explained variance for each component is sigma_i^2 / (n-1).
+因此主成分恰好就是右奇异向量 V。
+每个主成分的解释方差为 sigma_i^2 / (n-1)。
 
-In sklearn, PCA is implemented using SVD, not eigendecomposition.
-It is faster and more numerically stable.
+sklearn 使用 SVD 实现 PCA，而不是特征分解。
+这样更快，数值上也更稳定。
 ```
 
-这意味着10课时你学到的关于减小维度的一切都是SVD在帽子下.
+这意味着第十课程的降维知识,底层都是SVD──PCA是SVD在机器学习中最常见的应用──
 
 ```figure
 svd-rank-reconstruction
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:使用功率代使用从零开始的SVD
+### 第1步:用代从零实现SVD(第一步:使用功率代从零开始SVD)
 
-想法:要找到最大的单数值及其向量,使用A^T A (或A A^T) 的功率反复.然后,将矩阵减值,并重复下一个单数值.
+想到的是:在$A^T A$(或 $A A^T$) 求最大奇异值及其向量.然后从矩阵中消灭这个分量,再重复求下一个奇异值.
 
 ```python
 import numpy as np
@@ -419,7 +416,7 @@ def svd_from_scratch(A, k=None):
     return U, S, V
 ```
 
-### 步骤2:与NumPy进行测试和比较
+### 第2步:测试并与NumPy比较(步骤2:测试和与NumPy比较)
 
 ```python
 np.random.seed(42)
@@ -435,7 +432,7 @@ A_reconstructed = U_ours @ np.diag(S_ours) @ V_ours.T
 print(f"Reconstruction error: {np.linalg.norm(A - A_reconstructed):.8f}")
 ```
 
-### 步骤3:图像压缩演示
+### 第3步:图像压缩演示(步骤3:图像压缩演示)
 
 ```python
 def compress_image_svd(image_matrix, k):
@@ -456,7 +453,7 @@ for k in [1, 5, 10, 20, 50]:
     print(f"k={k:>3d}  error={error:.4f}  storage={ratio:.1%}")
 ```
 
-### 步骤4:减少噪音
+### 第4步:去噪音 (步骤4:减少噪音)
 
 ```python
 np.random.seed(42)
@@ -473,7 +470,7 @@ print(f"Denoised error: {np.linalg.norm(denoised - clean):.4f}")
 print(f"Improvement:    {(1 - np.linalg.norm(denoised - clean) / np.linalg.norm(noisy - clean)):.1%}")
 ```
 
-### 步骤5:伪逆
+### 第5步:伪逆 (第5步:伪逆)
 
 ```python
 A = np.array([[1, 1], [2, 1], [3, 1]], dtype=float)
@@ -492,59 +489,71 @@ print(f"np.linalg.lstsq solution:   {x_lstsq}")
 print(f"np.linalg.pinv solution:    {x_pinv}")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-现在有完整的演示.`code/svd.py`运行它,以看到SVD用于图像压缩,推系统,隐藏语义分析和噪音降低.
+完整可运行演示位于`code/svd.py`◎运行它,查看SVD如何应用于图像压缩、推系统、潜在语义分析和去噪音──
 
 ```bash
 python svd.py
 ```
 
-朱莉亚版本在`code/svd.jl`通过朱莉亚的母语来证明相同的概念`svd()`功能和`LinearAlgebra`包装.
+`code/svd.jl`中的朱莉亚 版本使用朱莉亚 原生 `svd()`函数和 `LinearAlgebra`包演示相同的概念.
 
 ```bash
 julia svd.jl
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-svd.md`- 知道如何在实际项目中应用SVD的技能
+本课交付:
+- `outputs/skill-svd.md`- 帮助判断真实项目中何时以及如何应用SVD的技能
 
-## 运动
+## 练习(练习)
 
-1. 执行从零开始的全SVD,而不使用功率代. 相反,计算A^T A的自成组合,以获得V和单一值,然后计算U =A V Sigma^{-1}.与你的功率代版本和NumPy进行数值准确度比较.
+1. 不使用代,从零实现完整的SVD──改为对$A^T A$为了解体,得到了$V$与奇异值,再计算$U = A V \Sigma^{-1}$△与代版本及数Py 比较数值精度──
 
-2. 输入一个真实的灰度图像 (或将其转换为灰度图像).将其压缩在排列1,5,10,25和50等.
+2. 加载真灰度图像 ((或将一张图转为灰度) △分别以排列1、5、10、25、50、100 压缩.
 
-3. 建立一个小的推系统.创建一个10×8用户电影评级矩阵,包含一些已知条目.用行方法填写缺失的条目.计算SVD并重建3级近似.使用重建矩阵预测缺失的评级.验证预测是合理的.
+3. 构建一个微型推系统――创建一个部分条目已知10x8 用户电影评分矩阵,使用行平均值填补缺失条目――计算SVD,重建排列 3 近似――使用重建矩阵预测缺失评分,并验证预测是否合理――
 
-4. 创建一个100x50的文档术语矩阵,包含3个合成主题.每个主题都有5个相关的术语.添加噪音.应用SVD并验证前3个单一值比其余值大得多.将文档项目进入3D隐形空间,并检查来自同一主题集群的文档.
+4. 创建有3个合成主题的100x50 文档词项矩阵,每个主题有5个相关词项――加入噪音后应用 SVD,验证前3个奇异值远大于其余值――将文档投影到三维潜在空间,检查同一主题的文档是否聚在一起――
 
-5. 生成一个清洁的低级矩阵 (排名3,大小50x40) 并在不同水平上添加高斯噪音 (sigma = 0.1, 0.5, 1.0, 2.0).对于每个噪音水平,通过扫描k从1到40来找到最佳的切割级别,并测量清洁矩阵的重建错误.绘制最佳k如何随噪音水平变化.
+5. 生成一个纯净低排矩阵 (排 3,大小 50x40),加入不同强度的高音)$\sigma$对于每个噪音级别,将$k$从1扫描到40间,衡量纯矩阵重建差异,找到最佳截分排列.$k$随着噪音级别变化的曲线.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**计算$A^T A$使用`np.linalg.eigh`求其特征值和特征向量,并按降序排序.$U \Sigma V^T$是否能重建$A$并与`svd_from_scratch`和 `np.linalg.svd`差距比较较.
+
+**练习 2。**为每一个调用`truncated_svd`使用`reconstruct`重建图像,并使用 `compression_ratio(m, n, k)`计算存储量大小.随着排列增长,相对差异必须下降,第一个不再有明显的块状失真排列即为答案.
+
+**练习 3。**标记缺失单元格,使用行平均值填充,然后使用`truncated_svd`和 `reconstruct`重建排列3 近似──接着评估结果:统计超出评分范围的预测数量,并打印已知单元格中最大变量──排列3 近似不保证这两种性质,因此如果需要有效评分,应将预测值切割到合法范围内──
+
+**练习 4。**为每一个主题分配一组5个词项,并赋予高计数在属于该主题的文档中,然后加入小噪音――打印奇异值:前3个必须远大于第四个――然后根据主题的三维标记色,检查每个主题是否各自聚在一起.
+
+**练习 5。**将纯矩阵构成为50x3随机矩阵和3x40随机矩阵的乘积,然后针对每个矩阵.$\sigma$加入噪音. 对每个.$k$将秩 $k$重建结果与纯净矩阵比较;低噪音时最佳$k$应接近3,高噪声时则应更小.
+
+## 关键术语(关键条款)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| SVD | "Factor any matrix" | Decompose A into U Sigma V^T where U and V are orthogonal and Sigma is diagonal with non-negative entries. Works for any matrix of any shape. |
-| Singular value | "How important this component is" | The i-th diagonal entry of Sigma. Measures how much the matrix stretches along the i-th principal direction. Always non-negative, sorted in decreasing order. |
-| Left singular vector | "Output direction" | A column of U. The direction in output space that the i-th right singular vector maps to (after scaling by sigma_i). |
-| Right singular vector | "Input direction" | A column of V. The direction in input space that the matrix maps to the i-th left singular vector (after scaling by sigma_i). |
-| Truncated SVD | "Low-rank approximation" | Keep only the top k singular values and their vectors. Produces the provably best rank-k approximation to the original matrix (Eckart-Young theorem). |
-| Rank | "True dimensionality" | The number of non-zero singular values. Tells you how many independent directions the matrix actually uses. |
-| Pseudoinverse | "Generalized inverse" | V Sigma+ U^T. Inverts non-zero singular values, leaves zeros as zeros. Solves least-squares problems for non-square or singular matrices. |
-| Condition number | "How sensitive to errors" | sigma_max / sigma_min. A large condition number means small input changes cause large output changes. SVD reveals this directly. |
-| Latent factor | "Hidden variable" | A dimension in the low-rank space discovered by SVD. In recommendations, a latent factor might correspond to genre preference. In NLP, it might correspond to a topic. |
-| Frobenius norm | "Total matrix size" | Square root of the sum of squared entries. Equals the square root of the sum of squared singular values. Used to measure approximation error. |
-| Eckart-Young theorem | "SVD gives the best compression" | For any target rank k, the truncated SVD minimizes the approximation error over all possible rank-k matrices. |
-| Power iteration | "Find the biggest eigenvector" | Repeatedly multiply a random vector by the matrix and normalize. Converges to the eigenvector with the largest eigenvalue. The building block of many SVD algorithms. |
+| 奇异值分解（SVD） | “分解任意矩阵” | 将 $A$ 分解为 $U \Sigma V^T$，其中 $U$、$V$ 正交，$\Sigma$ 为非负对角矩阵。适用于任意形状的矩阵。 |
+| 奇异值（Singular Value） | “这个分量有多重要” | $\Sigma$ 的第 $i$ 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
+| 左奇异向量（Left Singular Vector） | “输出方向” | $U$ 的一列，即第 $i$ 个右奇异向量按 $\sigma_i$ 缩放后映射到的输出方向。 |
+| 右奇异向量（Right Singular Vector） | “输入方向” | $V$ 的一列，即矩阵按 $\sigma_i$ 缩放后映射到第 $i$ 个左奇异向量的输入方向。 |
+| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 $k$ 个奇异值及向量，产生可以证明的原矩阵最佳 $\text{rank-}k$ 近似（Eckart-Young 定理）。 |
+| 秩（Rank） | “真实维度” | 非零奇异值的数量，表示矩阵实际使用多少个独立方向。 |
+| 伪逆（Pseudoinverse） | “广义逆” | $V \Sigma^+ U^T$。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
+| 条件数（Condition Number） | “对误差有多敏感” | $\sigma_{\max} / \sigma_{\min}$。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
+| 潜在因子（Latent Factor） | “隐藏变量” | SVD 发现的低秩空间中的一个维度。在推荐中可能对应类型偏好，在 NLP 中可能对应主题。 |
+| 弗罗贝尼乌斯范数（Frobenius Norm） | “矩阵整体大小” | 所有元素平方和的平方根，也等于奇异值平方和的平方根，用于衡量近似误差。 |
+| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 $k$，截断 SVD 在所有可能的 $\text{rank-}k$ 矩阵中使近似误差最小。 |
+| 幂迭代（Power Iteration） | “寻找最大特征向量” | 反复将随机向量乘以矩阵并归一化，收敛到最大特征值对应的特征向量，是许多 SVD 算法的基础。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Gilbert Strang: Linear Algebra and Its Applications, Chapter 7](https://math.mit.edu/~gs/linearalgebra/)- 通过应用进行了SVD的彻底治疗
-- [3Blue1Brown: But what is the SVD?](https://www.youtube.com/watch?v=vSczTbgc8Rc)- 对于SVD的几何直觉
-- [We Recommend a Singular Value Decomposition](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- 美国数学学会的可访问概述
-- [Netflix Prize and Matrix Factorization](https://sifter.org/~simon/journal/20061211.html)- 关于SVD的Simon Funk的原始博客文章
-- [Latent Semantic Analysis](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- 苏维埃的原始NLP应用
-- [Numerical Linear Algebra by Trefethen and Bau](https://people.maths.ox.ac.uk/trefethen/text.html)- 了解SVD算法及其数值特性的黄金标准
+- [Gilbert Strang：《线性代数及其应用》第 7 章](https://math.mit.edu/~gs/linearalgebra/)- 系统讲解SVD及其应用
+- [3Blue1Brown：SVD 究竟是什么？](https://www.youtube.com/watch?v=vSczTbgc8Rc)- 苏联的几何直觉
+- [我们推荐奇异值分解](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- 美国数学学会提供的简单概述
+- [Netflix Prize 与矩阵分解](https://sifter.org/~simon/journal/20061211.html)关于SVD推算法的原始文章
+- [潜在语义分析](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- 在NLP中最初的SVD应用
+- [Trefethen 与 Bau 的《数值线性代数》](https://people.maths.ox.ac.uk/trefethen/text.html)- 了解SVD算法及其数值性质权力参考

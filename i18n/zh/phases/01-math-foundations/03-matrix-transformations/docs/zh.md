@@ -1,62 +1,62 @@
-# 矩阵变化
+# 矩阵变换(矩阵变换)
 
-> 矩阵是一个重新塑造空间的机器. 了解它对每个点做什么,你就会理解整个转变.
+> 矩阵就像一个重塑空间的机器. 了解它如何对每个点作用,也就了解整个变化.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01-02 (Linear Algebra Intuition, Vectors & Matrices Operations)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–02 课（线性代数直觉、向量与矩阵运算）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 构建旋转,扩展,切割和反射矩阵,并将它们应用于2D和3D点
-- 通过矩阵乘法编写多个转换,并验证顺序是否重要
-- 从特征方程计算2x2矩阵的自值和自向量
-- 解释为什么自值决定PCA方向,RNN稳定性和光谱集群行为
+- 构造旋转 (转换) 缩放 (缩放) 切切 (切) 和反射 (反射) 矩阵,并将其应用于二维、三维点
+- 通过矩阵乘法复合多个变化,并验证顺序会影响结果
+- 从特征方程 (特征方程) 求出2x2 矩阵的特征值 (Eigenvalue) 和特征向量 (Eigenvector)
+- 解释特征值为何能决定主成分分析的方向,循环神经网络的稳定性和谱聚类的行为
 
-## 问题
+## 问题问题问题
 
-你读到PCA,看"求出对差矩阵的自向量".你读到模型稳定性,看"检查所有自值是否小于1."你读到数据增强,看"应用随机旋转".
+读到PCA时,你会看到求方差矩阵的特征向量;读到模型稳定性时,你会看到检查所有特征值的模型是否小于1;读到数据增强时,你会看到应用随着旋转──如果不理解矩阵在几何上如何作用于空间,这些说法就很难理解──
 
-矩阵不仅仅是数字的网格.它们是空间机器.一个旋转矩阵旋转点.一个扩展矩阵伸缩它们.一个切割矩阵倾斜它们.一个神经网络对数据的每一个转变都是这些操作之一或它们的组成.这个课程使这些操作具体.
+矩阵不仅仅是一个数字表,而是操作空间的工具. 矩阵的旋转让点转动,缩小矩阵拉伸点的位置,切割矩阵则使其倾斜. 神经网络对数据的每次变化作用,都可以看作其中的某种操作或它们的复合. 本课将这些操作具体讲述.
 
-## 概念
+## 核心概念 (概念)
 
-### 转变为矩阵
+### 用矩阵表示变换 (转换为矩阵)
 
-任何2D的线性转换都可以写成2x2矩阵.矩阵告诉你底向量 [1, 0] 和 [0, 1] 最终到底是哪里.其他的一切都会随之而来.
+二维空间中的每一个线性变化都可以写成2x2矩阵――矩阵明确告诉你,基向量 [1, 0] 和 [0, 1] 最终移到哪里,其他点的变化由此确定――
 
 ```mermaid
 graph LR
-    subgraph Before["Standard Basis"]
-        e1["e1 = [1, 0] (along x)"]
-        e2["e2 = [0, 1] (along y)"]
+    subgraph Before["标准基（Standard Basis）"]
+        e1["e1 = [1, 0]（沿 x 轴）"]
+        e2["e2 = [0, 1]（沿 y 轴）"]
     end
-    subgraph Transform["Matrix M"]
-        M["M = columns are new basis vectors"]
+    subgraph Transform["矩阵 M"]
+        M["M 的各列是变换后的基向量"]
     end
-    subgraph After["After Transformation M"]
-        e1p["e1' = new x-basis"]
-        e2p["e2' = new y-basis"]
+    subgraph After["经过变换 M"]
+        e1p["e1' = 新的 x 方向基向量"]
+        e2p["e2' = 新的 y 方向基向量"]
     end
     e1 --> M --> e1p
     e2 --> M --> e2p
 ```
 
-### 转动
+### 旋转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转转
 
-通过角度旋转,保持距离和角落完整. 它沿着圆弧移动每个点.
+在二维空间中旋转$\theta$角,将保持与角的距离不变,使每个点沿着圆弧移动.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Rotation"]
+    subgraph Before["旋转前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Rot["Rotate 45 degrees"]
+    subgraph Rot["旋转 45 度（Rotation）"]
         R["R(θ) = [[cos θ, -sin θ], [sin θ, cos θ]]"]
     end
-    subgraph After["After Rotation"]
+    subgraph After["旋转后"]
         Ap["A'(0.71, 2.12)"]
         Bp["B'(-1.41, 1.41)"]
     end
@@ -64,36 +64,30 @@ graph LR
     B --> R --> Bp
 ```
 
-在3D中,你旋转一个轴,每个轴都有自己的旋转矩阵:
+三维旋转在某个轴上进行,每个轴都有应对的旋转矩阵:
 
-```
-Rz(theta) = | cos  -sin  0 |     Rotate around z-axis
-            | sin   cos  0 |     (x-y plane spins, z stays)
-            |  0     0   1 |
-
-Rx(theta) = | 1   0     0    |   Rotate around x-axis
-            | 0  cos  -sin   |   (y-z plane spins, x stays)
-            | 0  sin   cos   |
-
-Ry(theta) = |  cos  0  sin |     Rotate around y-axis
-            |   0   1   0  |     (x-z plane spins, y stays)
-            | -sin  0  cos |
+```math
+\begin{aligned}
+R_z(\theta) &= \begin{bmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{bmatrix} \quad \text{Rotate around z-axis (x-y plane spins, z stays)} \\[6pt]
+R_x(\theta) &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{bmatrix} \quad \text{Rotate around x-axis (y-z plane spins, x stays)} \\[6pt]
+R_y(\theta) &= \begin{bmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{bmatrix} \quad \text{Rotate around y-axis (x-z plane spins, y stays)}
+\end{aligned}
 ```
 
-### 规模化
+### 缩放(扩展)
 
-尺度延伸或压缩在每个轴线上独立.
+缩放沿每条坐标轴分别拉伸或压缩.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Scaling"]
+    subgraph Before["缩放前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Scale["Scale sx=2, sy=0.5"]
+    subgraph Scale["缩放（Scaling），sx=2, sy=0.5"]
         S["S = [[2, 0], [0, 0.5]]"]
     end
-    subgraph After["After Scaling"]
+    subgraph After["缩放后"]
         Ap["A'(4, 0.5)"]
         Bp["B'(0, 1)"]
     end
@@ -101,144 +95,144 @@ graph LR
     B --> S --> Bp
 ```
 
-### 切割
+### 剪切(剪切)
 
-切削曲一个轴,同时保持另一个固定. 它将矩形变成平行图.
+剪切使一个坐标轴倾斜,另一个保持不变,将矩形变为平行四边形.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Shear"]
+    subgraph Before["剪切前"]
         A["A(1, 0)"]
         B["B(0, 1)"]
     end
-    subgraph Shear["Shear in x, k=1"]
+    subgraph Shear["沿 x 剪切（Shear），k=1"]
         Sh["Shx = [[1, k], [0, 1]]"]
     end
-    subgraph After["After Shear"]
-        Ap["A(1, 0) unchanged"]
-        Bp["B'(1, 1) shifted"]
+    subgraph After["剪切后"]
+        Ap["A(1, 0) 不变"]
+        Bp["B'(1, 1) 发生偏移"]
     end
     A --> Sh --> Ap
     B --> Sh --> Bp
 ```
 
-切割矩阵:
-- `Shx = [[1, k], [0, 1]]`转变 x 乘以 k * y
-- `Shy = [[1, 0], [k, 1]]`转变为 y 乘以 k * x
+剪切矩阵:
+- `Shx = [[1, k], [0, 1]]`使 $x$偏移$k \cdot y$
+- `Shy = [[1, 0], [k, 1]]`使 $y$偏移$k \cdot x$
 
-### 思考
+### 反射(反射)
 
-反映反映在轴或线的点.
+反射将点关于某条坐标轴或直线作镜像.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Reflection"]
+    subgraph Before["反射前"]
         A["A(2, 1)"]
     end
-    subgraph Reflect["Reflect across y-axis"]
+    subgraph Reflect["关于 y 轴反射（Reflection）"]
         R["[[-1, 0], [0, 1]]"]
     end
-    subgraph After["After Reflection"]
+    subgraph After["反射后"]
         Ap["A'(-2, 1)"]
     end
     A --> R --> Ap
 ```
 
-反映矩阵:
-- 反射在 y 轴上:`[[-1, 0], [0, 1]]`
-- 通过x轴反射:`[[1, 0], [0, -1]]`
+射矩阵:
+- 关于反射:`[[-1, 0], [0, 1]]`
+- 关于x轴反射:`[[1, 0], [0, -1]]`
 
-### 组成:链接转换
+### 复合:串联多个变换(组合:链接转变)
 
-应用转换A然后B是相同的乘以它们的矩阵:`result = B @ A @ point`顺序是重要的. 旋转然后尺度给出不同的结果,
-
-```mermaid
-graph LR
-    subgraph Path1["Rotate 90 then Scale (2, 0.5)"]
-        P1["(1, 0)"] -->|"Rotate 90"| P2["(0, 1)"] -->|"Scale"| P3["(0, 0.5)"]
-    end
-```
-
-组成:`S @ R = [[0, -2], [0.5, 0]]`
+首先应用变换A,再应用B等于将它们的矩阵乘以:`result = B @ A @ point`◎序列很重要,先旋转再缩放,与先缩放再旋转的结果不同.
 
 ```mermaid
 graph LR
-    subgraph Path2["Scale (2, 0.5) then Rotate 90"]
-        Q1["(1, 0)"] -->|"Scale"| Q2["(2, 0)"] -->|"Rotate 90"| Q3["(0, 2)"]
+    subgraph Path1["先旋转 90 度，再按 (2, 0.5) 缩放"]
+        P1["(1, 0)"] -->|"旋转 90 度"| P2["(0, 1)"] -->|"缩放"| P3["(0, 0.5)"]
     end
 ```
 
-组成:`R @ S = [[0, -0.5], [2, 0]]`
+复合矩阵:`S @ R = [[0, -2], [0.5, 0]]`
 
-矩阵乘法不是交换式的.
-
-### 自身值和自身向量
-
-矩阵碰到它们时,大多数向量都改变方向.自向量是特殊的:矩阵只会缩小它们,从来没有旋转它们.缩小因素是自值.
-
+```mermaid
+graph LR
+    subgraph Path2["先按 (2, 0.5) 缩放，再旋转 90 度"]
+        Q1["(1, 0)"] -->|"缩放"| Q2["(2, 0)"] -->|"旋转 90 度"| Q3["(0, 2)"]
+    end
 ```
+
+复合矩阵:`R @ S = [[0, -0.5], [2, 0]]`
+
+结果不同,因为矩阵乘法不满足交换律 (换法)
+
+### 特征值与特征向量 (特征向量)
+
+大多数向量经过矩阵变化后会改变方向.
+
+```text
 A @ v = lambda * v
 
-v is the eigenvector (direction that survives)
-lambda is the eigenvalue (how much it stretches)
+v 是特征向量（变换后保留的方向）
+lambda 是特征值（缩放倍数）
 
-Example: A = | 2  1 |
+示例：A = | 2  1 |
              | 1  2 |
 
-Eigenvector [1, 1] with eigenvalue 3:
-  A @ [1,1] = [3, 3] = 3 * [1, 1]     (same direction, scaled by 3)
+特征向量 [1, 1]，对应特征值 3：
+  A @ [1,1] = [3, 3] = 3 * [1, 1]     （方向相同，放大 3 倍）
 
-Eigenvector [1, -1] with eigenvalue 1:
-  A @ [1,-1] = [1, -1] = 1 * [1, -1]  (same direction, unchanged)
+特征向量 [1, -1]，对应特征值 1：
+  A @ [1,-1] = [1, -1] = 1 * [1, -1]  （方向相同，保持不变）
 ```
 
-矩阵延伸空间3x沿 [1, 1]并保持[1, -1]不变.其他方向都是这两个混合.
+矩阵沿 [1, 1] 方向将空间拉伸为3倍,沿 [1, -1] 方向则保持不变.
 
-### 自身组成
+### 特征分解(自体组合)
 
-如果矩阵具有 n 线性独立的自向量,则可以分解:
+如果矩阵具有$n$个线性无关特征向量,可以进行如下分解:
 
-```
+```text
 A = V @ D @ V^(-1)
 
-V = matrix whose columns are eigenvectors
-D = diagonal matrix of eigenvalues
-V^(-1) = inverse of V
+V = 各列为特征向量的矩阵
+D = 由特征值组成的对角矩阵
+V^(-1) = V 的逆矩阵
 
-This says: rotate into eigenvector coordinates, scale along each axis, rotate back.
+含义：旋转到特征向量坐标系，沿各轴缩放，再旋转回来。
 ```
 
-### 为什么自有价值很重要
+### 为什么特征值很重要 (为什么自值值很重要)
 
-**PCA.**变量矩阵的自向量是主要组件.自值值告诉你每个组件捕获多少变量.按自值排序,保持顶部k,你有维度减少.
+**主成分分析（PCA）。**协方差矩阵 (共差矩阵) 的特征向量就是主成分 (主要成分),特征值则表示各主成分包含多少方差.$k$个,就完成了降维 (减小尺寸)
 
-**Stability.**在复发网络和动态系统中,大小 > 1 的自值导致输出爆炸.大小 < 1 导致它们消失.这是一个句子中所述的消失/爆炸梯度问题.
+**稳定性（Stability）。**在循环网络和动力系统中,模大于 1 的特征值会导致输出爆炸,模小于 1 则会导致输出倾向于消失.
 
-**Spectral methods.**图形神经网络使用邻近矩阵的自值.谱系集群使用拉普拉西亚的自值.自向量揭示图形的结构.
+**谱方法（Spectral methods）。**图神经网络 (图神经网络) 使用邻属矩阵 (图神经网络) 采用邻属矩阵 (图神经矩阵) 采用邻属矩阵 (图神经网络) 采用邻属矩阵 (图神经矩阵) 采用拉普拉斯矩阵 (图神经网络) 采用拉普拉斯矩阵 (图神经网络) 采用拉普拉斯矩阵 (图神经网络) 采用拉普拉斯矩阵) 采用拉普拉斯矩阵 (图神经网络) 采用拉普拉斯矩阵 (图神经网络) 采用邻属矩阵 (图向量) 采用拉普拉斯矩阵 (图结构) 采用拉普拉斯矩阵 (图结构) 采用拉普拉斯矩阵 (图质量) 采用拉普拉斯矩阵 (图结构) 采用拉普拉斯矩阵 (图结构) 采用拉普拉斯矩阵) 采用拉斯矩阵 (图图结构) 采用拉普拉斯矩阵) 采用拉斯图图图的结构 (图图图图图图量) 采用拉斯图图图图图图图结构).
 
-### 定量量缩小因素的定量
+### 行列式作为体积缩放因子 (作为体积缩放因子)
 
-转换矩阵的定量符告诉你它在面积 (2D) 或体积 (3D) 范围内是多少.
+变换矩阵的行列式 (变换矩阵的行列式) 表示它对二维面积或三维体积的缩小程度.
 
-```
-det = 1:   area preserved (rotation)
-det = 2:   area doubled
-det = 0:   space crushed to lower dimension (singular)
-det = -1:  area preserved but orientation flipped (reflection)
+```text
+det = 1:   面积保持不变（旋转）
+det = 2:   面积变为两倍
+det = 0:   空间压缩到更低维度（奇异）
+det = -1:  面积不变，但定向翻转（反射）
 
-| det(Rotation) | = 1        (always)
+| det(Rotation) | = 1        （始终如此）
 | det(Scale sx, sy) | = sx * sy
-| det(Shear) | = 1           (area preserved)
-| det(Reflection) | = -1     (orientation flipped)
+| det(Shear) | = 1           （面积不变）
+| det(Reflection) | = -1     （定向翻转）
 ```
 
 ```figure
 matrix-transform
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始的转换矩阵 (Python)
+### 步骤1:从零实现变换矩阵 (从零实现变换矩阵)
 
 ```python
 import math
@@ -289,7 +283,7 @@ reflected = mat_vec_mul(reflection_y(), [2.0, 1.0])
 print(f"Reflect (2,1) across y: ({reflected[0]:.1f}, {reflected[1]:.1f})")
 ```
 
-### 转换的组成
+### 步骤 2:变换的复合 (变换的复合)
 
 ```python
 R = rotation_2d(math.pi / 2)
@@ -307,9 +301,9 @@ print(f"Scale then rotate 90: ({result2[0]:.2f}, {result2[1]:.2f})")
 print(f"Same? {result1 == result2}")
 ```
 
-### 步骤3:自动值从零开始 (2x2)
+### 步骤3:从零计算特征值(自从零开始的自有值,2x2)
 
-对于2x2矩阵`[[a, b], [c, d]]`个性化方程的自值解法:`lambda^2 - (a+d)*lambda + (ad - bc) = 0`现在,我们要去.
+对于2x2矩阵`[[a, b], [c, d]]`特征值是特征方程$\lambda^2 - (a+d)\lambda + (ad - bc) = 0$解答:
 
 ```python
 def eigenvalues_2x2(matrix):
@@ -354,7 +348,7 @@ for val in vals:
     print(f"    l*v = {[round(x,4) for x in scaled]}")
 ```
 
-### 步骤4:作为体积缩放因素的决定因素
+### 步骤 4:行列式作为体积缩放因子 (作为体积缩放因子的确定量)
 
 ```python
 def det_2x2(matrix):
@@ -370,9 +364,9 @@ print(f"det(singular)     = {det_2x2(singular):.1f}")
 print("Singular: columns are proportional, space collapses to a line.")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-通过优化程序来处理所有这些.
+通过优化过例程完成上述全部操作.
 
 ```python
 import numpy as np
@@ -411,7 +405,7 @@ print(f"Original:\n{B}")
 print(f"Reconstructed:\n{reconstructed}")
 ```
 
-### 通过 NumPy 进行3D旋转
+### 使用NumPy 进行三维旋转(3D旋转使用NumPy)
 
 ```python
 def rotation_3d_z(theta):
@@ -431,35 +425,43 @@ print(f"Rotate 90 around z: {np.round(rotated_z, 4)}")
 print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课构建了PCA (第二阶段) 和神经网络权重分析的几何基础.在这里构建的自值/自向量代码是相同的算法,它支持生产ML系统中的维度减少,光谱集群和稳定分析.
+本课程为第二阶段的PCA和神经网络权重分析建立几何基础.
 
-## 运动
+## 练习(练习)
 
-1. 按一个单位方形 (角在 [0,0], [1,0], [1,1], [0,1]) 进行旋转,扩展和切割. 打印每个角的转换角. 检查旋转是否保持角之间的距离.
+1. 对单位正方形应用旋转,缩放和剪切,四个顶点分为 [0,0]、[1,0]、[1,1]、[0,1]──印出每种变化后的顶点,并验证旋转保持顶点间距离不变──
 
-2. 通过使用特征方程手动找到矩阵的自值值.然后用从头开始的函数和NumPy来验证.
+2. 使用特征方程手数矩阵的特征值,再使用从零实现的函数和NumPy验证.
 
-3. 创建一个三变的组合 (旋转30度,以 [1.5,0.8] 缩小,切割 kx=0.3) 并将其应用于圆形排列的8个点. 打印前后坐标.计算复合矩阵的确定量,并验证它等于单个确定量的产量.
+3. 复合三变换:旋转30度、按 [1.5,0.8] 缩放、以 kx=0.3 剪切──将复合变换应用于周排列沿周排列的8个点,打印变换前后的坐标──计算复合矩阵的行列式,验证其等于各矩阵行列的乘积──
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**使用 `mat_vec_mul`将`rotation_2d`,我知道.`scaling_2d`和 `shearing_2d`分别应用于每个顶点.对于旋转变,分别计算前变后的4条边长和2条对角线长度,每个项都必须保持不变.
+
+**练习 2。**写出特征方程$\lambda^2 - (\text{trace})\lambda + \det = 0$并求解――检查两个根之和是否等于行列式 (7).`eigenvalues_2x2`和 `np.linalg.eigvals`结果对比.
+
+**练习 3。**构建这三个矩阵`shearing_2d(0.3, 0)`按应用顺序使用`mat_mul`相乘,并将结果应用于 8 个点$(\cos\theta, \sin\theta)$△旋转和切割的行列均为1,因此复合矩阵的`det_2x2`必须等于$1.5 \times 0.8 = 1.2$,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Rotation matrix | "Spins things" | An orthogonal matrix that moves points along circular arcs while preserving distances and angles. Determinant is always 1. |
-| Scaling matrix | "Makes things bigger" | A diagonal matrix that stretches or compresses independently along each axis. Determinant is the product of scale factors. |
-| Shearing matrix | "Slants things" | A matrix that shifts one coordinate proportionally to another, turning rectangles into parallelograms. Determinant is 1. |
-| Reflection | "Mirrors things" | A matrix that flips space across an axis or plane. Determinant is -1. |
-| Composition | "Do two things" | Multiplying transformation matrices to chain operations. Order matters: B @ A means apply A first, then B. |
-| Eigenvector | "Special direction" | A direction that the matrix only scales, never rotates. The transformation's fingerprint. |
-| Eigenvalue | "How much it stretches" | The scalar factor by which the matrix scales its eigenvector. Can be negative (flip) or complex (rotation). |
-| Eigendecomposition | "Break the matrix apart" | Writing a matrix as V @ D @ V^(-1), separating it into its fundamental scaling directions and magnitudes. |
-| Determinant | "A single number from a matrix" | The factor by which the transformation scales area (2D) or volume (3D). Zero means the transformation is irreversible. |
-| Characteristic equation | "Where eigenvalues come from" | det(A - lambda * I) = 0. The polynomial whose roots are the eigenvalues. |
+| 旋转矩阵（Rotation matrix） | “把东西转动” | 使点沿圆弧移动、保持距离与角度不变的正交矩阵，行列式始终为 1。 |
+| 缩放矩阵（Scaling matrix） | “把东西放大” | 沿各轴独立拉伸或压缩的对角矩阵，行列式等于缩放因子的乘积。 |
+| 剪切矩阵（Shearing matrix） | “让东西倾斜” | 让一个坐标按另一个坐标成比例偏移，使矩形变为平行四边形的矩阵，行列式为 1。 |
+| 反射（Reflection） | “镜像翻转” | 将空间关于某条轴或某个平面翻转的矩阵，行列式为 -1。 |
+| 复合（Composition） | “做两件事” | 通过变换矩阵相乘串联操作，顺序重要：B @ A 表示先应用 A，再应用 B。 |
+| 特征向量（Eigenvector） | “特殊方向” | 矩阵只会缩放、不使其旋转的方向，体现变换的特征。 |
+| 特征值（Eigenvalue） | “拉伸多少” | 矩阵缩放其特征向量的标量因子，可以为负数（翻转）或复数（旋转）。 |
+| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 $V D V^{-1}$，分离其基本缩放方向与缩放量。 |
+| 行列式（Determinant） | “矩阵算出的一个数” | 变换对二维面积或三维体积的缩放因子，为零表示变换不可逆。 |
+| 特征方程（Characteristic equation） | “特征值从哪里来” | $\det(A - \lambda I) = 0$，其多项式的根就是特征值。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: Linear Transformations](https://www.3blue1brown.com/lessons/linear-transformations)视觉直觉来了解矩阵如何重塑空间
-- [3Blue1Brown: Eigenvectors and Eigenvalues](https://www.3blue1brown.com/lessons/eigenvalues)它们是对自向量对几何的最佳视觉解释.
-- [MIT 18.06 Lecture 21: Eigenvalues and Eigenvectors](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)吉尔伯特·斯特朗的经典治疗方法
+- [3Blue1Brown：线性变换（Linear Transformations）](https://www.3blue1brown.com/lessons/linear-transformations)直接展示矩阵如何重塑空间
+- [3Blue1Brown：特征向量与特征值（Eigenvectors and Eigenvalues）](https://www.3blue1brown.com/lessons/eigenvalues)通过图像解释特征向量的几何含义
+- [MIT 18.06 第 21 讲：特征值与特征向量（Eigenvalues and Eigenvectors）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)吉尔伯特奇怪的经典讲解

@@ -1,341 +1,348 @@
-# 机器学习的计算
+# 面向机器学习的微积分(机器学习计算)
 
-> 导体告诉你哪个方向下坡. 这就是神经网络需要学习的.
+> 导数指出下坡方向,神经网络便能根据此学习.
 
 **Type:** Learn
 **Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01-03
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 1，第 01–03 课
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 计算常见ML函数的数值和分析衍生物 (x^2,sigmoid,跨)
-- 实现从零开始降梯度,以减少1D和2D中的损失函数
-- 导出线性回归模型的梯度,并通过手动重量更新训练它
-- 解释赫西矩阵,泰勒系列近似和它们与优化方法的联系
+- 计算常见机器学习函数的数值导数 (数值导数) 和解析导数 (解析导数) 分析导数),包括$x^2$,和交叉
+- 从零实现梯度下降 (从零实现梯度下降) 降低一维、二维损失函数
+- 推导线性回归模型的梯度,通过手动更新权重训练模型
+- 解释海森矩阵(赫西亚矩阵) 泰勒级数近似(泰勒系列近似)及其与优化方法的联系
 
-## 问题
+## 问题问题问题
 
-你有一个数百万个重量的神经网络. 每个重量都是一个. 你需要弄清楚哪个方向转移每个,使模型变得略有不错. 计算给你这个方向.
+一个神经网络可能有数百万个权重,每个权重都像调节旋转.你需要判断每个旋转应该转向哪个方向,才能让模型少错一点.微积分给出了这个方向.
 
-没有计算,训练神经网络意味着尝试随机变化,希望得到最好的. 借助衍生品,你知道每个权重对错误的影响. 你每次都会把每个扣子转向正确的方向.
+没有微积分,训练神经网络就只能随时尝试修改并期望好结果.
 
-## 概念
+## 核心概念 (概念)
 
-### 导数是什么?
+### 什么是导数?什么是衍生值?
 
-衍生值测量变化速度.对于函数 y = f(x,衍生值 f'(x) 告诉你:如果你推出 x 微小的数量, y 变化多少?
+导数(衍生) 衡量变化率──对于函数$y = f(x)$导数$f'(x)$告诉你:将$x$改变一点点,$y$会变化多少?
 
-几何学上,衍生品是线在某个点上的斜率.
+从几何上看,导数是曲线在某个点切线的斜率.
 
-**f(x) = x^2:**
+**$f(x) = x^2$：**
 
-| x | f(x) | f'(x) (slope) |
+| $x$ | $f(x)$ | $f'(x)$，斜率 |
 |---|------|---------------|
-| 0 | 0    | 0 (flat, at the bottom) |
-| 1 | 1    | 2 |
-| 2 | 4    | 4 (tangent line slope at this point) |
-| 3 | 9    | 6 |
+| 0 | 0 | 0，切线水平，位于底部 |
+| 1 | 1 | 2 |
+| 2 | 4 | 4，该点的切线斜率 |
+| 3 | 9 | 6 |
 
-在 x=2 时,斜率是 4. 如果把 x 移动到右边, y 增加了4倍左右.在 x=0,斜率是 0.
+$x=2$时,斜率为4...如果$x$转向右移动一点,$y$增加了4倍左右的移动量.$x=0$时斜率为0,此时位于碗状曲线的底部.
 
-官方定义:
+形式化定义:
 
-```
-f'(x) = lim   f(x + h) - f(x)
-        h->0  -----------------
-                     h
+```math
+f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
 ```
 
-在代码中,你跳过了极限,只使用一个非常小的h.
+在代码中,不直接计算极限,而是使用很小的.$h$这就是数值导数.
 
-### 部分衍生品:一次性变量
+### 偏导数:每次只改变一个变量
 
-实际函数有很多输入.神经网络损失取决于数千个权重. 一个部分衍生物保持除一个变量以外的所有变量是恒定的,然后取出与那个变量相对于的衍生物.
+实际函数往往有多个输入,神经网络的损失依赖于数千个权重.偏导数.
 
-```
-f(x, y) = x^2 + 3xy + y^2
-
-df/dx = 2x + 3y     (treat y as a constant)
-df/dy = 3x + 2y     (treat x as a constant)
-```
-
-如果我推出这只重量,损失会如何改变?
-
-### 梯度:所有部分衍生物的向量
-
-梯度将每个部分衍生物集成成一个向量.对于函数 f ((x, y, z),梯度是:
-
-```
-grad f = [ df/dx, df/dy, df/dz ]
+```math
+\begin{aligned}
+f(x, y) &= x^2 + 3xy + y^2 \\[4pt]
+\frac{\partial f}{\partial x} &= 2x + 3y \quad \text{(treat } y \text{ as a constant)} \\
+\frac{\partial f}{\partial y} &= 3x + 2y \quad \text{(treat } x \text{ as a constant)}
+\end{aligned}
 ```
 
-梯指向最的升方向.
+每个偏向都回答说:只要改变权重,损失会如何变化?
 
-**Contour plot of f(x,y) = x^2 + y^2:**
+### 梯度:所有偏导数组成的向量
 
-函数形成一个碗形状,以圆为轮线.最小值为 (0, 0).
+梯度 (梯度) 将所有偏向数组合成一个向量.$f(x, y, z)$度为:
 
-| Point | grad f | -grad f (descent direction) |
+```math
+\nabla f = \left[ \frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}, \frac{\partial f}{\partial z} \right]
+```
+
+梯度指向函数上升的最快方向――要最小化函数,就朝相反方向走――
+
+**$f(x,y) = x^2 + y^2$ 的等高线图（Contour plot）：**
+
+这个函数形成碗形曲面,等高线是一个组同心圆,最小值位于 (0, 0) ⋅
+
+| 点 | $\nabla f$ | $-\nabla f$，下降方向 |
 |-------|--------|----------------------------|
-| (1, 1) | [2, 2] (points uphill, away from minimum) | [-2, -2] (points downhill, toward minimum) |
-| (0, 0) | [0, 0] (flat, at the minimum) | [0, 0] |
+| (1, 1) | [2, 2]，指向上坡，远离最小值 | [-2, -2]，指向下坡，靠近最小值 |
+| (0, 0) | [0, 0]，梯度为零，位于最小值 | [0, 0] |
 
-这就是图像中的梯度下降.
+这就是梯度下降的直观图景:计算梯度,取反,再迈一步.
 
-### 优化的联系
+### 与优化的联系 (与优化的联系)
 
-训练一个神经网络是优化.你有一个损失函数 L ((w1, w2, ..., wn) 测量模型是多么错误.你想尽量减少它.
+训练神经网络就是一个优化 (优化) 问题――损失函数 (损失函数)$L(w_1, w_2, \ldots, w_n)$测量模型的错误是严重的,目标是将其最小化.
 
-```
-Gradient descent update rule:
+```text
+梯度下降更新规则：
 
   w_new = w_old - learning_rate * dL/dw
 
-For every weight:
-  1. Compute the partial derivative of loss with respect to that weight
-  2. Subtract a small multiple of it from the weight
-  3. Repeat
+对每个权重：
+  1. 计算损失对该权重的偏导数
+  2. 从权重中减去偏导数乘以一个较小系数的值
+  3. 重复
 ```
 
-学习速度控制了步骤的尺寸,太大,你超越了,太小,你爬行了.
+学习率 (学习率) 控制步长――太大容易超越目标,太小则进展缓慢――
 
-**Loss landscape (1D slice):**
+**损失地形（Loss landscape）的一维切片：**
 
-损失函数 L ((w) 随着w重量的变化,形成一个曲,具有峰值和谷口.
+随着权重$w$变化,损失函数$L(w)$形成有峰有谷的曲线.
 
-| Feature | Description |
+| 特征 | 说明 |
 |---------|-------------|
-| Global minimum | The lowest point on the entire curve -- the best solution |
-| Local minimum | A valley that is lower than its neighbors but not the lowest overall |
-| Slope | Gradient descent follows the slope downhill from any starting point |
+| 全局最小值（Global minimum） | 整条曲线的最低点，即最佳解 |
+| 局部最小值（Local minimum） | 比周围低，但不是全局最低的谷底 |
+| 斜率（Slope） | 梯度下降从初始点沿斜率指示的下坡方向前进 |
 
-渐进下降跟随坡坡下坡. 它可能会被局部最小限制限制,但在高维空间 (数百万重量) 中,这很少是实际的问题.
+梯度下降沿斜率下坡,可能停在局部最小值.
 
-### 数字与分析衍生品
+### 数值导数与解析导数 (数值与分析衍生品)
 
-计算衍生值有两种方法.
+计算导数有两种方法.
 
-分析:手动应用计算规则.为 f  x = x^2,衍生式是 f  x = 2x. 正确.快.
+解析求导:手动应用微积分规则――例如$f(x) = x^2$的导数是$f'(x) = 2x$结果精确,计算快.
 
-计算 f ((x+h) 和 f ((x-h) 为一个小 h,然后使用差异.
+数值求导:利用定义近似导数──取很小的$h$计算$f(x+h)$和 $f(x-h)$求差值
 
-```
-Numerical (central difference):
+```text
+数值方法（中心差分）：
 
 f'(x) ~= f(x + h) - f(x - h)
           -----------------------
                   2h
 
-h = 0.0001 works well in practice
+实践中 h = 0.0001 通常效果不错
 ```
 
-数学衍生品较慢,但适用于任何函数.分析衍生品是快速的,但需要你衍生公式.神经网络框架采用第三种方法:自动差异化,它将精确衍生品进行机械计算.
+数值导数较慢,但适用于任意函数;解析导数计算快,但需要推导公式――神经网络框架采用第三种方式:自动微分――自动分分分,根据机械规则计算精确导数――阶段3将介绍它――
 
-### 简单函数的手动衍生品
+### 手算简单函数的导数(简单函数的衍生函数手动使用)
 
-这些衍生品,你会在ML中看到一次又一次.
+在机器学习中出现的导数如下:
 
-```
-Function        Derivative       Used in
+```text
+函数            导数             应用位置
 --------        ----------       -------
-f(x) = x^2     f'(x) = 2x      Loss functions (MSE)
-f(x) = wx + b  f'(w) = x        Linear layer (gradient w.r.t. weight)
-                f'(b) = 1        Linear layer (gradient w.r.t. bias)
-                f'(x) = w        Linear layer (gradient w.r.t. input)
-f(x) = e^x     f'(x) = e^x     Softmax, attention
-f(x) = ln(x)   f'(x) = 1/x     Cross-entropy loss
-f(x) = 1/(1+e^-x)  f'(x) = f(x)(1-f(x))   Sigmoid activation
+f(x) = x^2     f'(x) = 2x      损失函数（MSE）
+f(x) = wx + b  f'(w) = x        线性层，对权重的梯度
+                f'(b) = 1        线性层，对偏置的梯度
+                f'(x) = w        线性层，对输入的梯度
+f(x) = e^x     f'(x) = e^x     Softmax、注意力
+f(x) = ln(x)   f'(x) = 1/x     交叉熵损失（Cross-entropy loss）
+f(x) = 1/(1+e^-x)  f'(x) = f(x)(1-f(x))   Sigmoid 激活函数
 ```
 
-对于 f ((x) = x^2:
+对于$f(x) = x^2$其他:
 
-```
+```text
 f(x) = x^2    f'(x) = 2x
 
-  x    f(x)   f'(x)   meaning
-  -2    4      -4      slope tilts left (decreasing)
-  -1    1      -2      slope tilts left (decreasing)
-   0    0       0      flat (minimum!)
-   1    1       2      slope tilts right (increasing)
-   2    4       4      slope tilts right (increasing)
+  x    f(x)   f'(x)   含义
+  -2    4      -4      斜率为负，函数递减
+  -1    1      -2      斜率为负，函数递减
+   0    0       0      斜率为零，处于最小值
+   1    1       2      斜率为正，函数递增
+   2    4       4      斜率为正，函数递增
 ```
 
-对于 f(w) = wx + b 与 x=3, b=1:
+对于$f(w) = wx + b$令$x=3$,我知道.$b=1$其他:
 
-```
+```text
 f(w) = 3w + 1    f'(w) = 3
 
-The derivative with respect to w is just x.
-If x is big, a small change in w causes a big change in output.
+对 w 的导数就是 x。
+x 较大时，w 的小幅变化会引起输出的较大变化。
 ```
 
-### 链条规则
+### 链式法则 (链条规则)
 
-当函数组合时,链条规则告诉你如何区分.
+函数复合时,链式法则 (链条规则) 告诉我们如何求导.
 
-```
-If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x)
+```text
+若 y = f(g(x))，则 dy/dx = f'(g(x)) * g'(x)
 
-Example: y = (3x + 1)^2
-  outer: f(u) = u^2       f'(u) = 2u
-  inner: g(x) = 3x + 1    g'(x) = 3
+示例： y = (3x + 1)^2
+  外层： f(u) = u^2       f'(u) = 2u
+  内层： g(x) = 3x + 1    g'(x) = 3
   dy/dx = 2(3x + 1) * 3 = 6(3x + 1)
 ```
 
-神经网络是函数的链接:输入 -> 直线 -> 激活 -> 直线 -> 激活 -> 损失.反扩散是从输出到输入中反复应用的链条规则.这是整个算法.
+神经网络是一个串的函数:输入 -> 线性层 -> 激活函数 -> 线性层 -> 激活函数 -> 损失――反向传播(反向传播) 就是从输出到输入反复应用链式法则,这便是整个算法的核心――
 
-### 赫西亚矩阵
+### 海森矩阵 (Hessian Matrix)
 
-梯度告诉你斜率,赫西亚式告诉你曲率.
+梯度告诉你斜率,海森矩阵则告诉你曲率 (曲率) ⋅
 
-赫西亚式是二级部分衍生物的矩阵.对于函数 f ((x1, x2, ..., xn),赫西亚式的输入 (i, j) 是:
+海森矩阵由二阶偏导数组成.$f(x_1, x_2, \ldots, x_n)$其他$(i, j)$个元素为:
 
-```
-H[i][j] = d^2f / (dx_i * dx_j)
-```
-
-对于2变量函数 f ((x,y):
-
-```
-H = | d^2f/dx^2    d^2f/dxdy |
-    | d^2f/dydx    d^2f/dy^2 |
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
 
-**What the Hessian tells you at a critical point (where gradient = 0):**
+对于二元函数$f(x, y)$其他:
 
-| Hessian property | Meaning | Example surface |
+```math
+H = \begin{bmatrix} \dfrac{\partial^2 f}{\partial x^2} & \dfrac{\partial^2 f}{\partial x \, \partial y} \\[8pt] \dfrac{\partial^2 f}{\partial y \, \partial x} & \dfrac{\partial^2 f}{\partial y^2} \end{bmatrix}
+```
+
+**在驻点（Critical point），即梯度为 0 的位置，海森矩阵可以告诉你：**
+
+| 海森矩阵性质 | 含义 | 曲面示例 |
 |-----------------|---------|-----------------|
-| Positive definite (all eigenvalues > 0) | Local minimum | Bowl pointing up |
-| Negative definite (all eigenvalues < 0) | Local maximum | Bowl pointing down |
-| Indefinite (mixed eigenvalues) | Saddle point | Horse saddle shape |
+| 正定（Positive definite），所有特征值 > 0 | 局部最小值 | 开口向上的碗 |
+| 负定（Negative definite），所有特征值 < 0 | 局部最大值 | 开口向下的碗 |
+| 不定（Indefinite），特征值有正有负 | 鞍点（Saddle point） | 马鞍形曲面 |
 
-**Example:**f(x,y) = x^2 - y^2 (一个车函数)
+**示例：** $f(x, y) = x^2 - y^2$函数是一个形状函数.
 
-```
+```text
 df/dx = 2x       df/dy = -2y
 d^2f/dx^2 = 2    d^2f/dy^2 = -2    d^2f/dxdy = 0
 
 H = | 2   0 |
     | 0  -2 |
 
-Eigenvalues: 2 and -2 (one positive, one negative)
---> Saddle point at (0, 0)
+特征值：2 和 -2，一正一负
+--> (0, 0) 是鞍点
 ```
 
-比较 f ((x, y) = x^2 + y^2 (一个碗):
+对于碗状函数$f(x, y) = x^2 + y^2$其他:
 
-```
+```text
 H = | 2  0 |
     | 0  2 |
 
-Eigenvalues: 2 and 2 (both positive)
---> Local minimum at (0, 0)
+特征值：2 和 2，均为正
+--> (0, 0) 是局部最小值点
 ```
 
-**Why the Hessian matters in ML:**
+**海森矩阵为何对机器学习重要：**
 
-牛顿的方法使用赫西式来采取比梯度下降更好的优化步骤.
+牛顿法 (Newton's method) 利用海森矩阵选择比梯度下降更合适的优化步长.
 
+```math
+\begin{aligned}
+\text{Newton's update:} \quad & w_{\text{new}} = w_{\text{old}} - H^{-1} \cdot \text{gradient} \\
+\text{Gradient descent:} \quad & w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}
+\end{aligned}
 ```
-Newton's update:    w_new = w_old - H^(-1) * gradient
-Gradient descent:   w_new = w_old - lr * gradient
-```
 
-牛顿的方法更快地接近,因为赫西式"再加速度"的梯度 - - 方向得到更小的步骤,平方向得到更大的步骤.
+牛顿法收更快,因为海森矩阵会对梯度重新缩放:方向的步子较小,平缓方向的步子较大.
 
-对于一个具有N参数的神经网络,赫西亚式是N xN.一个拥有100万参数的模型需要一个1万亿参数的矩阵.
+代价在于:对含量$N$个参数的神经网络,海森矩阵大小为$N \times N$△100万参数模型需要包含100亿元素的矩阵,因此必须使用近似方法.
 
-| Method | What it uses | Cost | Convergence |
+| 方法 | 使用的信息 | 成本 | 收敛速度 |
 |--------|-------------|------|-------------|
-| Gradient descent | First derivatives only | O(N) per step | Slow (linear) |
-| Newton's method | Full Hessian | O(N^3) per step | Fast (quadratic) |
-| L-BFGS | Approximate Hessian from gradient history | O(N) per step | Medium (superlinear) |
-| Adam | Per-parameter adaptive rates (diagonal Hessian approx) | O(N) per step | Medium |
-| Natural gradient | Fisher information matrix (statistical Hessian) | O(N^2) per step | Fast |
+| 梯度下降（Gradient descent） | 仅一阶导数 | 每步 $O(N)$ | 慢，线性收敛 |
+| 牛顿法（Newton's method） | 完整海森矩阵 | 每步 $O(N^3)$ | 快，二次收敛 |
+| L-BFGS | 利用梯度历史近似海森矩阵 | 每步 $O(N)$ | 中等，超线性收敛 |
+| Adam | 逐参数自适应学习率，近似对角海森矩阵 | 每步 $O(N)$ | 中等 |
+| 自然梯度（Natural gradient） | 费舍尔信息矩阵（Fisher information matrix），统计意义上的海森矩阵 | 每步 $O(N^2)$ | 快 |
 
-在实践中,亚当是深度学习的默认优化器.它通过追踪每参数的运行平均和梯度变化,便宜地接近二级信息.
+在实践中,Adam是深度学习的默认优化器. 它跟踪各参数梯度的移动平均值与方差,以低成本接近二阶信息.
 
-### 泰勒系列近似
+### 泰勒级数近似 (Taylor系列近似)
 
-任何平滑函数可以通过多项式在本地进行近似:
+任意光滑函数可以在局部使用多项式近似:
 
+```math
+f(x + h) = f(x) + f'(x)\,h + \frac{1}{2} f''(x)\,h^2 + \frac{1}{6} f'''(x)\,h^3 + \cdots
 ```
-f(x + h) = f(x) + f'(x)*h + (1/2)*f''(x)*h^2 + (1/6)*f'''(x)*h^3 + ...
-```
 
-接近的方法越好,但只有在 x 点附近.
+保持的项越多,近似通常越好,但这只适用于点.$x$附近的
 
-**Why Taylor series matter for ML:**
+**泰勒级数为何对机器学习重要：**
 
-- **First-order Taylor = gradient descent.**当你使用 f(x + h) ~ f(x) + f'(x) *h,你正在做一个线性近似.渐进下降将这个线性模型最小化,选择h = -lr * f'(x.
+- **一阶泰勒近似对应梯度下降。**使用 $f(x + h) \approx f(x) + f'(x) h$时,在做线性近似中,梯度下降通过最小化这个线性模型,选择$h = -\text{lr} \cdot f'(x)$,我知道.
 
-- **Second-order Taylor = Newton's method.**使用 f(x + h) ~ f(x) + f'(x) *h + (1/2) *f'(x) *h^2,你得到一个方形模型.最小化它会得到 h = -f'(x) /f'(x) - 牛顿的步骤.
+- **二阶泰勒近似对应牛顿法。**使用 $f(x + h) \approx f(x) + f'(x) h + \frac{1}{2} f''(x) h^2$能得到第二个模型.$h = -f'(x)/f''(x)$牛顿步,即牛顿步.
 
-- **Loss function design.**它们的Taylor扩展是很好的. 这不是意外. 流的损失使得优化可以预测.
+- **损失函数设计。**均方差距 (MSE) 和交叉 (交叉) 跨性 (Cross-entropy) 是光滑的,因此表现的性质良好.
 
-```
-Approximation order    What it captures    Optimization method
+```text
+近似阶数               描述的信息          优化方法
 -------------------    -----------------   -------------------
-0th order (constant)   Just the value      Random search
-1st order (linear)     Slope               Gradient descent
-2nd order (quadratic)  Curvature           Newton's method
-Higher orders          Finer structure     Rarely used in ML
+零阶（常数）           只有函数值          随机搜索
+一阶（线性）           斜率                梯度下降
+二阶（二次）           曲率                牛顿法
+更高阶                 更细致的结构        机器学习中很少使用
 ```
 
-关键见解:所有基于梯度的优化实际上是将损失函数在本地接近,
+关键认识是:所有基于梯度的优化,实际上都在局部近似损失函数上,再向该近似的最小值进步.
 
-### 在ML中的整体
+### 机器学习中的积分(ML中的整体)
 
-导数告诉你变化率.整体计算积累 - - 曲线下的区域.
+导数给出变化率,积分(整体) 则计算积分量,也就是曲线下面积──
 
-在ML中,你很少手动计算整体,
+机器学习中很少有手数积分,但相关概念随处可见:
 
-**Probability.**对于密度p(x的连续随机变量:
-```
-P(a < X < b) = integral from a to b of p(x) dx
-```
-在a和b之间的概率密度曲线下的区域是该范围的降落概率.
+**概率（Probability）。**对于概率密度为$p(x)$的连续随机变量:
 
-**Expected value.**根据概率权重的平均结果:
+```math
+P(a < X < b) = \int_a^b p(x) \, dx
 ```
-E[f(X)] = integral of f(x) * p(x) dx
-```
-预期的数据分布损失是不可或缺的.
 
-**KL divergence.**测量两种分布的不同程度:
-```
-KL(p || q) = integral of p(x) * log(p(x) / q(x)) dx
-```
-在 VAEs,知识蒸和贝叶斯推理中使用.
+概率密度曲线在$a$与$b$之间的面积,就是变量落入该区间的概率.
 
-**Normalization constants.**在贝叶斯推理中:
-```
-p(w | data) = p(data | w) * p(w) / integral of p(data | w) * p(w) dw
-```
-变量值是所有可能参数值的整体. 它通常是难以解决的,这就是为什么我们使用MCMC和变量推理等近似.
+**期望值（Expected value）。**根据概率加权的平均结果:
 
-| Integral concept | Where it appears in ML |
+```math
+\mathbb{E}[f(X)] = \int f(x) \, p(x) \, dx
+```
+
+数据分布上的预期损失是一个积分――训练最小化是它的经验近似――
+
+**KL 散度（KL divergence）。**衡量两个分布的差异:
+
+```math
+\mathrm{KL}(p \,\|\, q) = \int p(x) \log \frac{p(x)}{q(x)} \, dx
+```
+
+根据"论"的定义, 论的含义是:
+
+**归一化常数（Normalization constants）。**贝叶斯推断中:
+
+```math
+p(w \mid \text{data}) = \frac{p(\text{data} \mid w) \, p(w)}{\int p(\text{data} \mid w) \, p(w) \, dw}
+```
+分母是对所有可能参数值的积分. 它往往难以直接求解,因此会使用马尔可夫链蒙特卡洛 (MCMC) 和变分推断 (变分推断) 等近似方法.
+
+| 积分概念 | 机器学习中的应用 |
 |-----------------|----------------------|
-| Area under curve | Probability from density functions |
-| Expected value | Loss functions, risk minimization |
-| KL divergence | VAEs, policy optimization, distillation |
-| Normalization | Bayesian posteriors, softmax denominator |
-| Marginal likelihood | Model comparison, evidence lower bound (ELBO) |
+| 曲线下面积 | 根据密度函数计算概率 |
+| 期望值 | 损失函数、风险最小化（Risk minimization） |
+| KL 散度 | VAE、策略优化（Policy optimization）、蒸馏 |
+| 归一化 | 贝叶斯后验（Posterior）、Softmax 分母 |
+| 边际似然（Marginal likelihood） | 模型比较、证据下界（ELBO） |
 
-### 在计算图中多变量链条规则
+### 计算图中的多元链式法则 (在计算图中多变量链规则)
 
-链条规则不仅适用于线路中的规模函数.在神经网络中,变量扩展和合并.以下是衍生品通过简单的前进传递流动的方式:
+链式法则不仅适用于串联的标量函数――神经网络中的变量会分叉,也会汇合――下面展示了一个简单的前向传播中导数对应的计算路径:
 
 ```mermaid
 graph LR
-    x["x (input)"] -->|"*w"| z1["z1 = w*x"]
+    x["x（输入）"] -->|"*w"| z1["z1 = w*x"]
     z1 -->|"+b"| z2["z2 = w*x + b"]
     z2 -->|"sigmoid"| a["a = sigmoid(z2)"]
-    a -->|"loss fn"| L["L = -(y*log(a) + (1-y)*log(1-a))"]
+    a -->|"损失函数"| L["L = -(y*log(a) + (1-y)*log(1-a))"]
 ```
 
-后行计算右到左的梯度:
+反向传播从右向左计算梯度:
 
 ```mermaid
 graph RL
@@ -345,56 +352,56 @@ graph RL
     dz2 -->|"dz2/db = 1"| db["dL/db = dL/dz2 * 1"]
 ```
 
-每个箭头乘以本地衍生值.任何参数的梯度是从损失到参数的路径沿线的所有本地衍生值的产量.当路径分支和合并时,你将贡献的数量 (多变链规则).
+每条箭头应乘以局部导数 (局部衍生) 任意参数的梯度,是从损失到参数的路径上所有局部导数的乘积.
 
-这就是反向传播:通过计算图系统地应用的链条规则,从输出到输入.
+反向传播的全部核心就是:沿计算图 (计算图) 从输出到输入,系统地应用链式法则.
 
-### 雅可比矩阵
+### 雅可比矩阵 (雅可比矩阵)
 
-当函数将向量映射到向量 (如神经网络层),其衍生物是矩阵. 雅可比安包含每个输出和每个输入的每个部分衍生物.
+函数将向量映射到向量时,例如神经网络的一层,其导数是一个矩阵.
 
-对于f:R^n ->R^m,雅可比亚J是一个m x n矩阵:
+对于$f: \mathbb{R}^n \to \mathbb{R}^m$,可比矩阵$J$的形状为$m \times n$其他:
 
-| | x1 | x2 | ... | xn |
+| 分量 | $x_1$ | $x_2$ | ... | $x_n$ |
 |---|---|---|---|---|
-| f1 | df1/dx1 | df1/dx2 | ... | df1/dxn |
-| f2 | df2/dx1 | df2/dx2 | ... | df2/dxn |
+| $f_1$ | $\partial f_1/\partial x_1$ | $\partial f_1/\partial x_2$ | ... | $\partial f_1/\partial x_n$ |
+| $f_2$ | $\partial f_2/\partial x_1$ | $\partial f_2/\partial x_2$ | ... | $\partial f_2/\partial x_n$ |
 | ... | ... | ... | ... | ... |
-| fm | dfm/dx1 | dfm/dx2 | ... | dfm/dxn |
+| $f_m$ | $\partial f_m/\partial x_1$ | $\partial f_m/\partial x_2$ | ... | $\partial f_m/\partial x_n$ |
 
-对于神经网络,你不会手动计算Jacobians. PyTorch处理它. 但知道它存在,有助于你理解后延伸的形状:如果一个层映射R^n到R^m,它的Jacobian是m x n.梯度通过这个矩阵的转移流向后.
+你不必算神经网络的可比矩阵,PyTorch会处理.$\mathbb{R}^n$映射到$\mathbb{R}^m$像一个子一样.$m \times n$通过该矩阵的转移向后传播.
 
-### 为什么这对神经网络很重要
+### 为什么对神经网络很重要?
 
-任何神经网络中的重量都得到一个梯度.梯度告诉你如何调整重量以减少损失.
+网络中每个重量都得到一个梯度,指出如何调整重量以减少损失.
 
 ```mermaid
 graph LR
-    subgraph Forward["Forward Pass"]
-        I["input"] --> W1["W1"] --> R["relu"] --> W2["W2"] --> S["softmax"] --> L["loss"]
+    subgraph Forward["前向传播（Forward Pass）"]
+        I["输入"] --> W1["W1"] --> R["relu"] --> W2["W2"] --> S["softmax"] --> L["损失"]
     end
 ```
 
 ```mermaid
 graph RL
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         dL["dL/dloss"] --> dW2["dL/dW2"] --> d2["..."] --> dW1["dL/dW1"]
     end
 ```
 
-每次重量更新:
+每个权重更新:
 - `W1 = W1 - lr * dL/dW1`
 - `W2 = W2 - lr * dL/dW2`
 
-进步计算了预测和损失. 倒退的通过计算了损失的梯度与每一个重量. 然后每一个重量都会下坡一步. 重复数百万步. 这就是深度学习.
+转向传播计算预测和损失,反向传播计算损失对每个权重的梯度,然后让所有权重向下坡方向走一小步.
 
 ```figure
 derivative-tangent
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始的数值衍生
+### 步骤1:从零实现数值导数(从零开始的数值衍生)
 
 ```python
 def numerical_derivative(f, x, h=1e-7):
@@ -409,9 +416,9 @@ for x in [-2, -1, 0, 1, 2]:
     print(f"x={x:2d}  f'(x) numerical={numerical:.6f}  analytical={analytical:.1f}")
 ```
 
-数字衍生式与分析的一个相匹配,
+数值导数与解析导数在小数点后多位相吻合.
 
-### 步骤2:部分衍生品和梯度
+### 步骤 2:偏导数与梯度 (部分衍生和梯度)
 
 ```python
 def numerical_gradient(f, point, h=1e-7):
@@ -434,7 +441,7 @@ print(f"Numerical gradient at (1,2): {[f'{g:.4f}' for g in grad]}")
 print(f"Analytical gradient at (1,2): [2*1+3*2, 3*1+2*2] = [{2*1+3*2}, {3*1+2*2}]")
 ```
 
-### 步骤3: 渐进下降,以找到最小的 f ((x) = x^2
+### 步骤3:用梯度下降寻找f(x) = x^2的最小值(渐进下降)
 
 ```python
 x = 5.0
@@ -445,9 +452,9 @@ for step in range(20):
     print(f"step {step:2d}  x={x:8.4f}  f(x)={x**2:10.6f}")
 ```
 
-从x=5开始,每个步骤都接近x=0 (最小).
+从$x=5$开始,每一步都会接近最小值点.$x=0$,我知道.
 
-### 步骤4: 2D函数上的渐进下降
+### 步骤 4:二维函数的梯度下降 (在2D函数上渐进下降)
 
 ```python
 def f_2d(point):
@@ -464,7 +471,7 @@ for step in range(30):
         print(f"step {step:2d}  point=({point[0]:7.4f}, {point[1]:7.4f})  f={loss:.6f}")
 ```
 
-### 步骤5:数值和分析衍生品的比较
+### 步骤5:对比数值导数与解析导数 (比较数值导数和分析导数)
 
 ```python
 import math
@@ -487,7 +494,7 @@ for name, f, df in test_functions:
     print(f"{name:<12} {num:12.6f} {ana:12.6f} {err:12.2e}")
 ```
 
-### 步骤 6: 数字计算赫西语
+### 步骤 6:用数值方法计算海森矩阵 (计算赫西语数值)
 
 ```python
 def hessian_2d(f, x, y, h=1e-5):
@@ -508,9 +515,9 @@ print(f"Saddle Hessian: {H_saddle}")  # [[2, 0], [0, -2]] -- mixed signs
 print(f"Bowl Hessian:   {H_bowl}")    # [[2, 0], [0, 2]]  -- both positive
 ```
 
-座函数的Hessian有2和 -2的本值 (混合符号,确认座点). 碗有2和2的本值 (两者都是正值,确认最小值).
+形函数的海森矩阵具有特征值2 和 -2,符号不同,确认该点为点──碗状函数的特征值为2 和 2,均为正,确认该点为最小值点──
 
-### 步骤7:泰勒近似在行动中
+### 步骤 7:实际应用泰勒近似 (Taylor近似在行动)
 
 ```python
 import math
@@ -531,9 +538,9 @@ for h in [0.1, 0.5, 1.0, 2.0]:
     print(f"h={h:.1f}  sin(h)={true_val:.4f}  order1={t1:.4f}  order2={t2:.4f}")
 ```
 
-接近x0=0, sin(x) ~ x (第一级泰勒).对小h来说,近似非常好,但对大h来说,分解.这就是为什么梯度下降在小学习率下最好工作的原因 - - 每一步都假设线性近似是准确的.
+$x_0=0$附近,$\sin(x) \approx x$这是一个阶段的近似.$h$较小时近似很好,$h$较大的时间差距明显. 这说明了为什么降级适合较小的学习率:每一步都假设线性近似足够准确.
 
-### 步骤8:为什么这对神经网络很重要
+### 步骤8:将这些知识用于神经网络 (为什么这对神经网络重要)
 
 ```python
 import random
@@ -569,11 +576,11 @@ print(f"\nLearned: y = {w:.2f}x + {b:.2f}")
 print(f"Actual:  y = 2x + 1")
 ```
 
-每个基于梯度的训练循环都遵循这个模式:预测,计算损失,计算梯度,更新权重.
+每个基于梯度的训练循环都遵循这个流程:预测,计算损失,计算梯度,更新权重.
 
-## 用它
+## 实际应用 (使用它)
 
-通过NumPy,相同的操作更快,更简洁:
+用NumPy 实现相同操作,代码更简单,速度也更快:
 
 ```python
 import numpy as np
@@ -596,32 +603,40 @@ for epoch in range(200):
 print(f"Learned: y = {w:.2f}x + {b:.2f}")
 ```
 
-光器自动化了光计算,但更新循环是相同的.
+你已经实现了梯度下降. 皮托尔奇会自动计算梯度,
 
-## 运动
+## 练习(练习)
 
-1. 实施`numerical_second_derivative(f, x)`使用`numerical_derivative`检查到x^3的第二个衍生值在x=2是12.
-2. 使用梯度下降,找到最小的f ((x,y) = (x - 3) ^2 + (y + 1) ^2.从 (0, 0) 开始.答案应该接近 (3, - 1).
-3. 增加动力在梯度下降循环:保持一个速度向量,积累过去梯度.比较与和没有动力的趋同速度在f ((x) = x^4 - 3x^2.
+1. 通过两次调用`numerical_derivative`实现`numerical_second_derivative(f, x)`验证$x^3$在$x=2$处的二阶导数为12──
+2. 用梯度下降寻找$f(x, y) = (x - 3)^2 + (y + 1)^2$的最小值,从$(0, 0)$开始,结果应收到$(3, -1)$,我知道.
+3. 为梯度下降循环添动量(时刻):维护一个累积历史梯度的速度向量──对$f(x) = x^4 - 3x^2$速度相比无动量时的收速度.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**定义一个返回`numerical_derivative(f, x)`接下来将该辅助函数传递给`numerical_derivative`如果结果有噪音,两次调用都使用更大的步长`h=1e-4`);在$x=2$处的值必须接近12
+
+**练习 2。**写出梯度$(2(x - 3), 2(y + 1))$或使用`numerical_gradient`并从$(0, 0)$开始调用`gradient_descent_nd`△每10步印一次点的位置;它必须向$(3, -1)$移动,损失必须降到接近0点.
+
+**练习 3。**维护一个变化速度`v`按`v = momentum * v - lr * grad`更新,然后将`v`加入到`x`上――统计每种方法使梯度接近0所需的步数;最小值位于$x = \pm\sqrt{1.5} \approx \pm 1.225$,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Derivative | "The slope" | The rate of change of a function at a point. Tells you how much the output changes per unit change in input. |
-| Partial derivative | "Derivative of one variable" | The derivative with respect to one variable while all others are held constant. |
-| Gradient | "Direction of steepest ascent" | A vector of all partial derivatives. Points in the direction that increases the function fastest. |
-| Gradient descent | "Go downhill" | Subtract the gradient (times a learning rate) from the parameters to reduce the loss. The core of neural network training. |
-| Learning rate | "Step size" | A scalar that controls how big each gradient descent step is. Too large: diverge. Too small: converge slowly. |
-| Chain rule | "Multiply the derivatives" | The rule for differentiating composed functions: df/dx = df/dg * dg/dx. The mathematical basis of backpropagation. |
-| Jacobian | "Matrix of derivatives" | When a function maps vectors to vectors, the Jacobian is the matrix of all partial derivatives of outputs with respect to inputs. |
-| Numerical derivative | "Finite differences" | Approximating a derivative by evaluating the function at two nearby points and computing the slope between them. |
-| Backpropagation | "Reverse-mode autodiff" | Computing gradients layer by layer from output to input using the chain rule. How neural networks learn. |
-| Hessian | "Matrix of second derivatives" | The matrix of all second-order partial derivatives. Describes the curvature of a function. Positive definite Hessian at a critical point means local minimum. |
-| Taylor series | "Polynomial approximation" | Approximating a function near a point using its derivatives: f(x+h) ~ f(x) + f'(x)h + (1/2)f''(x)h^2 + ... The basis for understanding why gradient descent and Newton's method work. |
-| Integral | "Area under the curve" | The accumulation of a quantity over a range. In ML, integrals define probabilities, expected values, and KL divergence. |
+| 导数（Derivative） | “斜率” | 函数在某点的变化率，表示输入每变化一个单位，输出会变化多少。 |
+| 偏导数（Partial derivative） | “对一个变量求导” | 固定其他变量，对其中一个变量求得的导数。 |
+| 梯度（Gradient） | “上升最快的方向” | 所有偏导数组成的向量，指向函数增长最快的方向。 |
+| 梯度下降（Gradient descent） | “下坡” | 从参数中减去梯度乘以学习率，以降低损失，是神经网络训练的核心。 |
+| 学习率（Learning rate） | “步长” | 控制每次梯度下降步幅的标量，太大易发散，太小则收敛慢。 |
+| 链式法则（Chain rule） | “导数相乘” | 复合函数的求导规则：$\frac{df}{dx} = \frac{df}{dg} \cdot \frac{dg}{dx}$，是反向传播的数学基础。 |
+| 雅可比矩阵（Jacobian） | “导数矩阵” | 向量到向量函数中，所有输出对所有输入的偏导数组成的矩阵。 |
+| 数值导数（Numerical derivative） | “有限差分（Finite differences）” | 计算两个相邻点的函数值，再通过两点间斜率近似导数。 |
+| 反向传播（Backpropagation） | “反向模式自动微分（Reverse-mode autodiff）” | 利用链式法则，从输出到输入逐层计算梯度，是神经网络学习的机制。 |
+| 海森矩阵（Hessian） | “二阶导数矩阵” | 所有二阶偏导数组成的矩阵，描述函数曲率；驻点处海森矩阵正定，表示局部最小值。 |
+| 泰勒级数（Taylor series） | “多项式近似” | 利用导数近似某点附近的函数：$f(x+h) \approx f(x) + f'(x)h + \frac{1}{2}f''(x)h^2 + \cdots$ 有助于理解梯度下降和牛顿法。 |
+| 积分（Integral） | “曲线下面积” | 某个量在区间上的累积；机器学习中用积分定义概率、期望值和 KL 散度。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: Essence of Calculus](https://www.3blue1brown.com/topics/calculus)- 导体,整体和链条规则的视觉直觉
-- [Stanford CS231n: Backpropagation](https://cs231n.github.io/optimization-2/)- 如何通过神经网络层流动的梯度
+- [3Blue1Brown：微积分的本质（Essence of Calculus）](https://www.3blue1brown.com/topics/calculus)建立导数,积分和链式规则的视觉直觉
+- [斯坦福 CS231n：反向传播（Backpropagation）](https://cs231n.github.io/optimization-2/)如何通过神经网络各层

@@ -1,266 +1,272 @@
-# 复杂的AI数字
+# 复数中的AI (复数)
 
-> 平方根不是虚构的,它是旋转,频率和信号处理的重点.
+> 平方根不是虚构的. 它是旋转,频率以及半信号处理领域的关键.
 
 **Type:** Learn
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01-04 (linear algebra, calculus)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–04 课（线性代数、微积分）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 进行复杂算术 (加,乘,分,结合) 在矩形和极形两种形式
-- 应用尤勒公式来转换复杂指数和三角函数
-- 通过复杂的团结根实现分离福利尔变形
-- 解释转换器中的复杂旋转是如何构成ROPE和鼻状位置编码的基础
+- 在直角坐标形式和极坐标形式进行复数运算:加乘除和求共
+- 应用欧拉公式,在复指数与三角函数之间转换
+- 使用复单位根实现离散 里叶变换
+- 解释复数旋转如何支变压器 中的ROPE与正弦位置编码
 
-## 问题
+## 问题背景问题
 
-你打开一篇关于福利尔转换的论文,`i`它们是的,它们是的.`sin`其他`cos`它们在不同的频率上,它们是复杂指数的真实和虚构部分.
+打开一篇文章 里面变化论文,你会发现到处都是`i`查看变压器位置编码,会看到不同频率的`sin`和 `cos`它们正是复向指数的实部分和虚部分.
 
-复杂数字似乎是抽象的.一个基于 -1 的平方根构建的数量系统感觉像是一个数学技巧.但它不是一个技巧.它是旋转和振荡的自然语言.每当某种东西旋转,振动或振荡时,复杂数字都是正确的工具.
+复数看起来很抽象――建立在 -1 平方根上的数系,似乎只是一个数学技巧――但它不是技巧,而是旋转与振荡的自然语言――只要某事物在旋转,振动或振荡,复数是合适的工具――
 
-没有理解复杂数字,你无法理解分离福利尔转换.你无法理解FFT.你无法理解现代语言模型中ROPE (旋转位置嵌入) 如何工作.你无法理解原始转换器纸中的鼻状位置编码为什么使用它们的频率.
+不理解复数,就无法理解离散里叶变换,也无法理解快速里叶变换,也无法理解快速里叶变换,也无法理解快速里叶变换,也无法理解Fast Fourier Transform,FFT (你将无法理解现代语言模型中的旋转位置嵌入,也无法理解原始的变压器论文的正弦位置编码为何使用那些频率――
 
-这一课从零开始构建复杂的算法,将其连接到几何,
+本课程从零构建复数运算,将其与几何联系起来,并确实展示复数在机器学习中的应用位置.
 
-## 概念
+## 核心概念 (概念)
 
-### 复杂数是什么?
+### 什么是复数?什么是复数?
 
-复杂数有两个部分:一个真实部分和一个虚构部分.
+复数(复杂数) 有两部分:实部(真实部分) 和虚部(想象中的部分) 。
 
 ```
 z = a + bi
 
-where:
-  a is the real part
-  b is the imaginary part
-  i is the imaginary unit, defined by i^2 = -1
+其中：
+  a 为实部
+  b 为虚部
+  i 为虚数单位，定义为 i^2 = -1
 ```
 
-实际数字坐在一个轴上,虚构数字坐在另一轴上.每个复杂数字都是这个平面中的一个点.
+仅此而已──你把数轴扩展到一个平面:实数位于一条轴上,虚数位于另一条轴上,每个复数都是平面中的一个点──
 
-### 复杂的算法
+### 复数运算 (复杂算法)
 
-**Addition.**加入真实部分,加入虚构部分.
+**加法。**实部相加,虚部相加.
 
-```
-(a + bi) + (c + di) = (a + c) + (b + d)i
-
-Example: (3 + 2i) + (1 + 4i) = 4 + 6i
-```
-
-**Multiplication.**运用分布法,记住i^2 = -1.
-
-```
-(a + bi)(c + di) = ac + adi + bci + bdi^2
-                 = ac + adi + bci - bd
-                 = (ac - bd) + (ad + bc)i
-
-Example: (3 + 2i)(1 + 4i) = 3 + 12i + 2i + 8i^2
-                            = 3 + 14i - 8
-                            = -5 + 14i
+```math
+\begin{aligned}
+(a + bi) + (c + di) &= (a + c) + (b + d)i \\[4pt]
+\text{Example: } (3 + 2i) + (1 + 4i) &= 4 + 6i
+\end{aligned}
 ```
 
-**Conjugate.**转换了想象部分的标志.
+**乘法。**使用分配律,并记住$i^2 = -1$,我知道.
 
-```
-conjugate of (a + bi) = a - bi
+```math
+\begin{aligned}
+(a + bi)(c + di) &= ac + adi + bci + bdi^2 \\
+&= ac + adi + bci - bd \\
+&= (ac - bd) + (ad + bc)i \\[8pt]
+\text{Example: } (3 + 2i)(1 + 4i) &= 3 + 12i + 2i + 8i^2 \\
+&= 3 + 14i - 8 \\
+&= -5 + 14i
+\end{aligned}
 ```
 
-复杂数和其结合数的结果总是真实的:
+**共轭（Conjugate）。**将虚部符号反转:
 
+```math
+\text{conjugate of } (a + bi) = a - bi
 ```
+
+复数与其共的乘积始终为实数:
+
+```math
 (a + bi)(a - bi) = a^2 + b^2
 ```
 
-**Division.**乘以指标的结合值的数量和命名符.
+**除法。**分子和分母同时乘以分母的共──
 
-```
-(a + bi) / (c + di) = (a + bi)(c - di) / (c^2 + d^2)
-```
-
-这将消除了虚构的部分,给出一个清洁的复杂数字.
-
-### 复杂的平面
-
-复杂平面将每个复杂数字映射到2维点.水平轴是真实的轴,垂直轴是想象的轴.
-
-```
-z = 3 + 2i  corresponds to the point (3, 2)
-z = -1 + 0i corresponds to the point (-1, 0) on the real axis
-z = 0 + 4i  corresponds to the point (0, 4) on the imaginary axis
+```math
+\frac{a + bi}{c + di} = \frac{(a + bi)(c - di)}{c^2 + d^2}
 ```
 
-复杂数同时是源头的点和向量. 这种双重解释使复杂数为几何有用.
+这样就会消灭分母的虚部,得到整洁的复数形式.
 
-### 极形
+### 复平面 (复杂的平面)
 
-任何平面的点都可以通过距离原点和距离正实际轴的角度来描述.
-
-```
-z = r * (cos(theta) + i*sin(theta))
-
-where:
-  r = |z| = sqrt(a^2 + b^2)     (magnitude, or modulus)
-  theta = atan2(b, a)             (phase, or argument)
-```
-
-矩形 (a + bi) 适合加算. 极形 (r, theta) 适合乘法.
-
-**Multiplication in polar form.**乘以大小,加上角.
+复平面 (复杂平面) 将每个复数映射为二维点――横轴是实轴,纵轴是虚轴――
 
 ```
-z1 = r1 * e^(i*theta1)
-z2 = r2 * e^(i*theta2)
-
-z1 * z2 = (r1 * r2) * e^(i*(theta1 + theta2))
+z = 3 + 2i  对应点 (3, 2)
+z = -1 + 0i 对应点 (-1, 0) 位于实轴上
+z = 0 + 4i  对应点 (0, 4) 位于虚轴上
 ```
 
-复杂数为旋转而完美,因此乘以一个复杂数的大小是纯旋转.
+复数既是一个点,也是从原点发出的向量.
 
-### 勒的公式
+### 极坐标形式 (极坐标形式)
 
-复杂指数和三角形数学的桥梁:
+平面中任意点可以用来描述到原点的距离以及对实轴正方向的角度.
 
-```
-e^(i*theta) = cos(theta) + i*sin(theta)
-```
-
-现在我们要做什么?
-
-```
-e^(i*pi) = cos(pi) + i*sin(pi) = -1 + 0i = -1
-
-Therefore: e^(i*pi) + 1 = 0
+```math
+\begin{aligned}
+z &= r (\cos\theta + i \sin\theta) \\[4pt]
+\text{where: } r &= |z| = \sqrt{a^2 + b^2} \quad \text{(magnitude, or modulus)} \\
+\theta &= \mathop{\mathrm{atan2}}(b, a) \quad \text{(phase, or argument)}
+\end{aligned}
 ```
 
-五个基本常数 (e,i,pi,1,0) 连接在一个方程中.
+直角坐标形式$(a + bi)$适合加法,极坐标形式 $(r, \theta)$适合乘法.
 
-### 为什么艾勒公式对ML重要
+**极坐标形式下的乘法。**幅值相乘,角度相加.
 
-勒的公式说`e^(i*theta)`在theta=0时,你在 (1, 0).在theta=pi/2,你在 (0, 1).在theta=pi,你在 (-1, 0).在theta=3*pi/2,你在 (0, - 1).一个完整的旋转是theta=2*pi.
-
-这意味着复杂的指数是旋转.
-
-### 连接到2D旋转
-
-乘以e^(i*theta) 乘以复杂数 (x + yi) 旋转点 (x,y) 通过角度围绕原点.
-
-```
-Rotation via complex multiplication:
-  (x + yi) * (cos(theta) + i*sin(theta))
-  = (x*cos(theta) - y*sin(theta)) + (x*sin(theta) + y*cos(theta))i
-
-Rotation via matrix multiplication:
-  [cos(theta)  -sin(theta)] [x]   [x*cos(theta) - y*sin(theta)]
-  [sin(theta)   cos(theta)] [y] = [x*sin(theta) + y*cos(theta)]
+```math
+\begin{aligned}
+z_1 &= r_1 e^{i\theta_1} \\
+z_2 &= r_2 e^{i\theta_2} \\[4pt]
+z_1 z_2 &= (r_1 r_2) \, e^{i(\theta_1 + \theta_2)}
+\end{aligned}
 ```
 
-复杂乘法是二维旋转.旋转矩阵只是复杂乘法,写在矩阵符号中.
+这就是复数非常适合描述旋转的原因.
+
+### 欧拉公式 (勒的公式)
+
+欧拉公式 (Euler的公式) 连接复指数与三角函数:
+
+```math
+e^{i\theta} = \cos\theta + i \sin\theta
+```
+
+这是本课最重要的公式.$\theta = \pi$时:
+
+```math
+\begin{aligned}
+e^{i\pi} &= \cos\pi + i \sin\pi = -1 + 0i = -1 \\[4pt]
+\text{Therefore: } e^{i\pi} + 1 &= 0
+\end{aligned}
+```
+
+五个基本常数$e$,我知道.$i$,我知道.$\pi$、1、0) 被一个等式联系起来.
+
+### 欧拉公式为何对机器学习重要 ((为什么尤勒公式对ML重要)
+
+欧拉公式表示,随着$\theta$变化$e^{i\theta}$沿着单位圆运动.$\theta = 0$时位于$(1, 0)$其他$\theta = \pi/2$时位于$(0, 1)$其他$\theta = \pi$时位于$(-1, 0)$其他$\theta = 3\pi/2$时位于$(0, -1)$◎完整旋转一周对应$\theta = 2\pi$,我知道.
+
+这意味着复指数是旋转,而旋转在信号处理和机器学习中无处不在.
+
+### 与二维旋转的联系(连接到2D旋转)
+
+将复数$(x + yi)$乘以$e^{i\theta}$相当于将点$(x, y)$绕原点旋转$\theta$角──
+
+```math
+\begin{aligned}
+&\text{Rotation via complex multiplication:} \\
+&\quad (x + yi)(\cos\theta + i \sin\theta) = (x \cos\theta - y \sin\theta) + (x \sin\theta + y \cos\theta)i \\[8pt]
+&\text{Rotation via matrix multiplication:} \\
+&\quad \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = \begin{bmatrix} x \cos\theta - y \sin\theta \\ x \sin\theta + y \cos\theta \end{bmatrix}
+\end{aligned}
+```
+
+两者结果完全相同. 复数乘法就是二维旋转,旋矩阵只是用矩阵记法表达复数乘法.
 
 ```mermaid
 graph TD
-    subgraph "Complex Multiplication = 2D Rotation"
-        A["z = x + yi<br/>Point (x, y)"] -->|"multiply by e^(i*theta)"| B["z' = z * e^(i*theta)<br/>Point rotated by theta"]
+    subgraph "复数乘法 = 二维旋转"
+        A["z = x + yi<br/>点 (x, y)"] -->|"乘以 e^(i*theta)"| B["z' = z * e^(i*theta)<br/>点旋转 theta 后"]
     end
-    subgraph "Equivalent Matrix Form"
-        C["vector [x, y]"] -->|"multiply by rotation matrix"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
+    subgraph "等价矩阵形式"
+        C["向量 [x, y]"] -->|"乘以旋转矩阵"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
     end
-    B -.->|"same result"| D
+    B -.->|"结果相同"| D
 ```
 
-### 光器和旋转信号
+### 相量与旋转信号 (光和旋转信号)
 
-复杂指数式e^(i*omega*t) 是一个在角频mega中旋转单位圆的点.随着t的增加,点追踪圆.
+复指数$e^{i\omega t}$表示以角频率$\omega$绕单位圆旋点.$t$增大,该点沿着圆运动.
 
-实际的部分是 cos(omega*t) 想象中的部分是 sin(omega*t) 阴影是一个旋转复杂数.
+这一转点的实在是$\cos(\omega t)$虚部为$\sin(\omega t)$△正弦信号就是旋转复数的投影.
 
-```
-e^(i*omega*t) = cos(omega*t) + i*sin(omega*t)
-
-Real part:      cos(omega*t)    -- a cosine wave
-Imaginary part: sin(omega*t)    -- a sine wave
-```
-
-这就是相光的表示.而不是跟踪一个动动的鼻波,你跟踪一个顺利旋转的箭头.相转变成为角度抵消.幅度变化成为大小变化.信号的增加成为向量增加.
-
-### 团结的根源
-
-单元圈上均等间隔的N点是单元圈的N-th根:
-
-```
-w_k = e^(2*pi*i*k/N)    for k = 0, 1, 2, ..., N-1
+```math
+\begin{aligned}
+e^{i\omega t} &= \cos(\omega t) + i \sin(\omega t) \\[4pt]
+\text{Real part: } & \cos(\omega t) \quad \text{-- a cosine wave} \\
+\text{Imaginary part: } & \sin(\omega t) \quad \text{-- a sine wave}
+\end{aligned}
 ```
 
-对于N=4,根是: 1,i, -1, -i (四个圆点).
-对于N=8,你得到了四个圆点加上四个直角.
+这就是相量 (Phasor) 表示──你不需要跟踪起伏的正弦波,而是跟踪平滑旋转的箭头──相移变为角度偏移,振幅变为模的变化,信号变为向量变加──
 
-团结的根源是分离福利尔变形的基础.DFT在这些N相同的频率下分解信号成组件.
+### 单位根(团结的根源)
 
-### 连接到DFT
+$N$单位根 (根) 是单位圆上等距离分布的$N$个点:
 
-信号x[0],x[1], ...,x[N-1]的分离福利尔变换是:
-
-```
-X[k] = sum_{n=0}^{N-1} x[n] * e^(-2*pi*i*k*n/N)
+```math
+w_k = e^{2\pi i k/N} \quad \text{for } k = 0, 1, 2, \ldots, N-1
 ```
 
-每个X[k]测量信号与团结的 k-th根相关程度 - - 一个复杂的 k频率上的突. DFT 将信号分解为 N 旋转的相元,并告诉每个相元的幅度和相元.
+$N = 4$时,单位根为$1, i, -1, -i$应对四个正确方向.
+$N = 8$时,除了四个正方向,还增加了四个对角方向.
 
-### 我为什么不想象
+单位根是离散的基础.$N$个等间隔频率上的分量.
 
-想象的词是历史上的意外.德卡特用它以轻视的方式.但我不比人们第一次拒绝它们时的负数更想象的.负数回答"从3中减去5是什么?"想象的单位回答"你方方数是什么,得到 -1?"
+### 与 DFT 的联系(与 DFT 的连接)
 
-更多有用的是:i是一个90度旋转运算符.乘以i一个实数,你将90度旋转到想象轴.再乘以i (i^2),你将再旋转90度 - - 现在你指向负实方向.这就是为什么i^2=−1.这不是神秘的.这是一个半旋转,由两个四旋转构成.
+信号$x[0], x[1], \ldots, x[N-1]$离散的变化为:
 
-因此,复杂数字在工程中到处存在.任何旋转的东西--电磁波,量子状态,信号振荡,定位编码--自然被复杂数字描述.
-
-### 复杂指数与三角形函数
-
-在艾勒公式之前,工程师写出信号为A*cos(omega*t + phi) - 幅A,频率omega,相 phi.这有效,但使算术痛苦.添加两个不同相的共数需要三角形识别.
-
-复杂指数,同一个信号是A*e^(i*(omega*t + phi)). 添加两个信号只是添加两个复杂数字. 乘法 (调制)只是乘法大小和添加角. 阶段转变成为角度加增. 频率转变成为相数乘法.
-
-整个信号处理领域都转向复杂的指数符号,因为数学更清洁. "真信号"总是复杂表示的真实部分.想象中的部分作为会计,使所有的代数自然运行.
-
-### 连接到变压器
-
-**Sinusoidal positional encodings**(原始的变压器纸):
-
-```
-PE(pos, 2i) = sin(pos / 10000^(2i/d))
-PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
+```math
+X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2\pi i k n/N}
 ```
 
-两对是不同频率复杂指数的现实和想象中的部分.每个频率为编码位置提供不同的"分辨率".低频率缓慢变化 (粗位置).高频率快速变化 (细位置).它们一起给每个位置一个独特的频率指纹.
+每个$X[k]$衡量信号与第$k$个单位根,即频率$k$处复正弦波的相关程度――DFT将信号拆除$N$旋转相量,并给出每个相量的幅值和相位.
 
-**RoPE (Rotary Position Embedding)**通过复杂的轮换矩阵,它明确乘以查询和关键向量.两个代币之间的相对位置变成了旋转角.注意力是使用这些旋转向量计算的,使模型通过复杂的乘法对相对位置敏感.
+### 为什么我并不是虚构的(为什么我不是想象的)
 
-| Operation | Algebraic Form | Geometric Meaning |
+虚数一词是历史偶然――德斯卡特最初用它来表达轻视――但$i$不比人们最初拒绝接受的负数更虚构.负数回答3 减去5 得到什么?虚数单位回答什么数的平方为 -1 ──
+
+更有用的理解是:$i$是一个90度旋转算子.$i$转到虚轴 90 度,再一次$i$(即 $i^2$转向实际轴负方向.$i^2 = -1$原因――它不是神秘的,只是四分之一的旋转构成半旋转――
+
+这解释了复数为什么遍布工程领域.任何旋转物体,如电磁波,量子态,信号振荡和位置编码,都能使用复数自然描述.
+
+### 复指数与三角函数 (复杂指数与三角函数)
+
+在欧拉正式出现之前,工程师把信号写作.$A \cos(\omega t + \phi)$在其中$A$为了振幅,$\omega$频率$\phi$为相位――这种表示有效,但运算麻烦――两个不同相位的余弦相加,需要使用三角恒等式――
+
+用复指数表示,同一个信号写作 $A e^{i(\omega t + \phi)}$△两个信号相加就是两个复数相加;相乘(调制)就是模相乘、角度相加;相移变为角相加;频移变为乘以相量――
+
+整个信号处理领域转向复指数记法,是因为数学表达更简洁.
+
+### 与变压器的联系(连接到变压器)
+
+**正弦位置编码（Sinusoidal Positional Encodings）**转变器论文:
+
+```math
+\begin{aligned}
+PE(pos, 2i) &= \sin\left(pos / 10000^{2i/d}\right) \\
+PE(pos, 2i+1) &= \cos\left(pos / 10000^{2i/d}\right)
+\end{aligned}
+```
+
+对于不同频率复数指数的实部和虚部,每个频率为位置编码提供不同的分辨率.
+
+**旋转位置嵌入（RoPE）**更进一步:它显然地将查询向量 (Query) 和键向量 (Key) 乘以复数旋矩阵――两个词元 (Token) 的相对位置变成旋角――使用旋转后的向量计算注意力 (Atention),使模型通过复数乘法感知相对位置――
+
+| 运算 | 代数形式 | 几何意义 |
 |-----------|---------------|-------------------|
-| Addition | (a+c) + (b+d)i | Vector addition in the plane |
-| Multiplication | (ac-bd) + (ad+bc)i | Rotate and scale |
-| Conjugate | a - bi | Reflect over real axis |
-| Magnitude | sqrt(a^2 + b^2) | Distance from origin |
-| Phase | atan2(b, a) | Angle from positive real axis |
-| Division | multiply by conjugate | Reverse rotation and rescale |
-| Power | r^n * e^(i*n*theta) | Rotate n times, scale by r^n |
+| 加法 | $(a+c) + (b+d)i$ | 平面内的向量相加 |
+| 乘法 | $(ac-bd) + (ad+bc)i$ | 旋转与缩放 |
+| 共轭 | $a - bi$ | 关于实轴反射 |
+| 模 | $\sqrt{a^2 + b^2}$ | 到原点的距离 |
+| 相位 | $\mathop{\mathrm{atan2}}(b, a)$ | 相对实轴正方向的角度 |
+| 除法 | 乘以共轭 | 反向旋转并重新缩放 |
+| 幂 | $r^n e^{in\theta}$ | 旋转 $n$ 次，缩放 $r^n$ 倍 |
 
 ```mermaid
 graph LR
-    subgraph "Unit Circle"
+    subgraph "单位圆"
         direction TB
         U1["e^(i*0) = 1"] -.-> U2["e^(i*pi/2) = i"]
         U2 -.-> U3["e^(i*pi) = -1"]
         U3 -.-> U4["e^(i*3pi/2) = -i"]
         U4 -.-> U1
     end
-    subgraph "Applications"
-        A1["Euler's formula:<br/>e^(i*theta) = cos + i*sin"]
-        A2["DFT uses roots of unity:<br/>e^(2*pi*i*k/N)"]
-        A3["RoPE uses rotation:<br/>q * e^(i*m*theta)"]
+    subgraph "应用"
+        A1["欧拉公式：<br/>e^(i*theta) = cos + i*sin"]
+        A2["DFT 使用单位根：<br/>e^(2*pi*i*k/N)"]
+        A3["RoPE 使用旋转：<br/>q * e^(i*m*theta)"]
     end
     U1 --> A1
     U1 --> A2
@@ -271,11 +277,11 @@ graph LR
 roots-of-unity
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:复杂课程
+### 第1步:复杂类 (步骤1:复杂类)
 
-构建一个复杂数值类,支持矩形和极形形式之间的算数,大小,相和转换.
+构建复杂的数类,支持算术运算、模、相位以及直角坐标形式与极坐标形式之间的转换.
 
 ```python
 import math
@@ -309,7 +315,7 @@ class Complex:
         return Complex(self.real, -self.imag)
 ```
 
-### 两步:极转换和尤勒公式
+### 第2步:极坐标转换与欧拉公式(第2步:极坐标转换和尤勒公式)
 
 ```python
 def to_polar(z):
@@ -322,20 +328,20 @@ def euler(theta):
     return Complex(math.cos(theta), math.sin(theta))
 ```
 
-检查:`euler(theta).magnitude()`总是应该是1.0.`euler(0)`应该给 (1, 0). `euler(pi)`应该给出 (-1, 0).
+验证:`euler(theta).magnitude()`应始终为1.0;`euler(0)`应得到 (1, 0);`euler(pi)`应得到 (-1, 0) 
 
-### 步骤3:旋转
+### 第3步:旋转(步骤3:旋转)
 
-旋转一个点 (x,y) 通过角线是一个复杂的乘法:
+将点$(x, y)$旋转$\theta$角,只需要一次复数乘法:
 
 ```python
 point = Complex(3, 4)
 rotated = point * euler(math.pi / 4)
 ```
 
-只有角度变化.
+模保持不变,只有角度改变.
 
-### 复杂算术中的DFT
+### 第4步:用复数运算实现DFT(步骤4:DFT从复杂算术)
 
 ```python
 def dft(signal):
@@ -350,11 +356,11 @@ def dft(signal):
     return result
 ```
 
-这就是O(N^2) DFT. 每个输出X[k]是信号样本的总和乘以统一根.
+这是$O(N^2)$对于每一个输出$X[k]$都是信号样本乘以单位根后总和.
 
-### 步骤5:反向DFT
+### 第5步:逆DFT(步骤5:逆DFT)
 
-逆 DFT 从其频谱中重建原始信号.从前面 DFT 发生的唯一变化是:将标志翻转在指数中并乘以N.
+逆 DFT 根据频谱重建原始信号──与正向 DFT 相比,只需改变指数的符号,并除以$N$,我知道.
 
 ```python
 def idft(spectrum):
@@ -369,24 +375,24 @@ def idft(spectrum):
     return result
 ```
 
-通过DFT,然后IDFT,你将原始信号返回机器精度.没有信息丢失.
+这实现了完美重建. 首先应用DFT,再应用逆离散里叶变换,就能在机器精度范围内恢复原始信号,不丢失任何信息.
 
-### 第六步:团结的根源
+### 第6步:单位根(第6步:团结的根)
 
 ```python
 def roots_of_unity(N):
     return [euler(2 * math.pi * k / N) for k in range(N)]
 ```
 
-检查两个特性:
-- 每个根都具有一个大小.
-- 所有N根的总和是零 (它们通过对称取消).
+验证两个性质:
+- 每根的模恰好为一个.
+- 所有$N$根和零,因为它们因对称性相互抵消.
 
-它们是DFT可逆的特性. 统一的根构成频率域的直角基础.
+正是这些性质使得DFT可逆.
 
-## 用它
+## 实际应用 (使用它)
 
-字面上,Python有内置的复杂数值支持.`j`代表了想象中的单位.
+字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面量 字面`j`表示虚数单位――
 
 ```python
 z = 3 + 2j
@@ -401,7 +407,7 @@ print(cmath.phase(z))
 print(cmath.exp(1j * cmath.pi))
 ```
 
-对于数组,numpy以本地处理复杂数量:
+对于数组,不太原生支持复数:
 
 ```python
 import numpy as np
@@ -418,44 +424,56 @@ spectrum = np.fft.fft(signal)
 freqs = np.fft.fftfreq(128, d=1/128)
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-跑步`code/complex_numbers.py`产生`outputs/skill-complex-arithmetic.md`现在,我们要去.
+运行`code/complex_numbers.py`或`npx tsx code/complex_numbers.ts`产生`outputs/skill-complex-arithmetic.md`,我知道.
 
-## 运动
+## 练习(练习)
 
-1. **Complex arithmetic by hand.**计算 (2 + 3i) * (4 - i) 并使用代码验证.然后计算 (5 + 2i) / (1 - 3i).在复杂平面上绘制两个结果,检查乘法旋转和扩展第一个数字.
+1. **手算复数。**计算$(2 + 3i)(4 - i)$并用代码验证.$(5 + 2i) / (1 - 3i)$在复平面上绘制两个结果,检查是否对第一个数字进行了旋转和缩放.
 
-2. **Rotation sequence.**开始从点 (1, 0).乘以e^(i*pi/6) 12 次. 检查你回到 (1, 0) 12次乘以后. 打印每个步骤的坐标,确认它们追踪一个正规的12gon.
+2. **旋转序列。**从点$(1, 0)$开始,连续乘以$e^{i\pi/6}$十二次. 验证经过 12次乘法后返回.$(1, 0)$印出每一步的标志,确认它们构成正十二边形.
 
-3. **DFT of a known signal.**创建一个信号,是32点采样2*pi*3*t) 和0.5*sin(2*pi*7*t) 的总和.运行你的DFT.检查大小频谱在频率3和7的峰值,7的峰值是3的峰值的高度的一半.
+3. **已知信号的 DFT。**创建$\sin(2\pi \cdot 3t)$与$0.5 \sin(2\pi \cdot 7t)$之和的信号,在32个点采样中.运行你的DFT,验证幅度谱在频率3和7处有峰值,且频率7处的峰值为频率3处的半个.
 
-4. **Roots of unity visualization.**计算一个性的第8根. 验证它们的总和为零. 验证任何根乘以原始根 e^(2*pi*i/8) 给出下一个根.
+4. **单位根可视化。**计算 8 次单位根,验证它们的和为零.验证任意根乘以本原单位根.$e^{2\pi i/8}$接下来就得到了一个根.
 
-5. **Rotation matrix equivalence.**对于10个随机角度和10个随机点,验证复杂乘法与2x2旋转矩阵的矩阵向量乘法相同的结果.打印最大数值差异.
+5. **与旋转矩阵等价。**对10个随机角度和10个随机点,验证复数乘法与2x2旋矩阵的矩阵向量乘法结果相同.
 
-## 关键词
+### 提示(提示)
 
-| Term | What it means |
+**练习 1。**使用 $i^2 = -1$展开乘积,然后通过分子分母和乘共$1 + 3i$计算除法──用`Complex(2, 3) * Complex(4, -1)`检查乘积:其`magnitude()`必须等于两个模的乘积,且`phase()`必须等于两个相位之和.
+
+**练习 2。**使用 `euler(math.pi / 6)`构建步进旋转并连乘12次. 每一步都检查模模保持为1个角增加30度.
+
+**练习 3。**用$t = n/32$构建时间点并调用`dft`只有观察第0到第15频率箱,因为上半部分是镜像对称.$A$的正弦波在第$k$号频率箱的幅值为 $AN/2$由于这种情况,第3号频率箱约为16个,第7号约为8个.
+
+**练习 4。**调用`roots_of_unity(8)`并且对所有根求和:和的模必须接近0......将每个根除之前一个根,检查每次结果都等于`euler(2 * math.pi / 8)`,我知道.
+
+**练习 5。**旋转矩阵为 [[cos t, -sin t], [sin t, cos t]]──对每个角度和点计算 `euler(t) * Complex(x, y)`并且矩阵乘积,然后记录最大的绝对差值.$10^{-15}$,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 含义 |
 |------|---------------|
-| Complex number | A number a + bi where a is the real part, b is the imaginary part, and i^2 = -1 |
-| Imaginary unit | The number i, defined by i^2 = -1. Not imaginary in the philosophical sense -- it is a rotation operator |
-| Complex plane | The 2D plane where the x-axis is real and the y-axis is imaginary. Also called the Argand plane |
-| Magnitude (modulus) | The distance from the origin: sqrt(a^2 + b^2). Written as \|z\| |
-| Phase (argument) | The angle from the positive real axis: atan2(b, a). Written as arg(z) |
-| Conjugate | The mirror image across the real axis: conjugate of a + bi is a - bi |
-| Polar form | Expressing z as r * e^(i*theta) instead of a + bi. Makes multiplication easy |
-| Euler's formula | e^(i*theta) = cos(theta) + i*sin(theta). Connects exponentials to trigonometry |
-| Phasor | A rotating complex number e^(i*omega*t) representing a sinusoidal signal |
-| Roots of unity | The N complex numbers e^(2*pi*i*k/N) for k = 0 to N-1. N equally spaced points on the unit circle |
-| DFT | Discrete Fourier Transform. Decomposes a signal into complex sinusoidal components using roots of unity |
-| RoPE | Rotary Position Embedding. Uses complex multiplication to encode relative position in transformer attention |
+| 复数（Complex Number） | 形如 $a + bi$ 的数，$a$ 为实部，$b$ 为虚部，$i^2 = -1$ |
+| 虚数单位（Imaginary Unit） | 由 $i^2 = -1$ 定义的数 $i$。并非哲学意义上的虚构，它是旋转算子 |
+| 复平面（Complex Plane） | x 轴为实轴、y 轴为虚轴的二维平面，也称 Argand 平面 |
+| 幅值/模（Magnitude/Modulus） | 到原点的距离：$\sqrt{a^2 + b^2}$，记为 $\lvert z \rvert$ |
+| 相位/辐角（Phase/Argument） | 相对实轴正方向的角度：$\mathop{\mathrm{atan2}}(b, a)$，记为 $\arg(z)$ |
+| 共轭（Conjugate） | 关于实轴的镜像：$a + bi$ 的共轭为 $a - bi$ |
+| 极坐标形式（Polar Form） | 将 $z$ 表示为 $r e^{i\theta}$，而非 $a + bi$，使乘法更容易 |
+| 欧拉公式（Euler's Formula） | $e^{i\theta} = \cos\theta + i \sin\theta$，连接指数函数与三角函数 |
+| 相量（Phasor） | 表示正弦信号的旋转复数 $e^{i\omega t}$ |
+| 单位根（Roots of Unity） | 从 $k = 0$ 到 $N-1$ 时的 $N$ 个复数 $e^{2\pi i k/N}$，即单位圆上等距分布的 $N$ 个点 |
+| 离散傅里叶变换（DFT） | 使用单位根，将信号分解为复正弦分量 |
+| 旋转位置嵌入（RoPE） | 使用复数乘法在 Transformer 注意力中编码相对位置 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Visual Introduction to Euler's Formula](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/)- 建立了没有重的符号的几何直觉
-- [Su et al.: RoFormer (2021)](https://arxiv.org/abs/2104.09864)- 引入复杂旋转的旋转位置嵌入
-- [Vaswani et al.: Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)- 原始变压器纸,具有鼻状位置编码
-- [3Blue1Brown: Euler's formula with introductory group theory](https://www.youtube.com/watch?v=mvmuCPvRoWQ)- 视觉解释为什么e^(i*pi) = -1
-- [Needham: Visual Complex Analysis](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)- 复杂数字的最佳视觉处理,充满了几何洞察力
-- [Strang: Introduction to Linear Algebra, Ch. 10](https://math.mit.edu/~gs/linearalgebra/)- 在线性代数和本值的背景下复杂数
+- [欧拉公式的直观介绍（Visual Introduction to Euler's Formula）](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/)没有重符号即可建立几何直觉
+- [Su 等：RoFormer（2021）](https://arxiv.org/abs/2104.09864)提出使用复数旋转的位置嵌入论文
+- [Vaswani 等：注意力就是你所需要的一切（Attention Is All You Need，2017）](https://arxiv.org/abs/1706.03762)包含正弦位置编码的原始变压器论文
+- [3Blue1Brown：用入门群论理解欧拉公式（Euler's formula with introductory group theory）](https://www.youtube.com/watch?v=mvmuCPvRoWQ)直接观看解释$e^{i\pi} = -1$的原因
+- [Needham：复分析的可视化方法（Visual Complex Analysis）](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)复数最出色的可视化讲解,包含丰富的几何洞见
+- [Strang：线性代数导论第 10 章（Introduction to Linear Algebra, Ch. 10）](https://math.mit.edu/~gs/linearalgebra/)线性代数和特征值背景介绍复数

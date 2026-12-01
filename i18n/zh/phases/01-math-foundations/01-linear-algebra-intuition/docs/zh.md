@@ -1,60 +1,60 @@
-# 线性代数直观
+# 线性代数直觉(线性代数直觉)
 
-> 每个人工智能模型都是用高档帽子的矩阵数学.
+> 模型看起来复杂,其底层离不开矩阵运算.
 
 **Type:** Learn
 **Languages:** Python, Julia
-**Prerequisites:** Phase 0
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 在Python中从零开始实现向量和矩阵操作 (加值,点数,矩阵乘法)
-- 几何地解释点产品,投影和格兰姆-施密特过程所做的事情
-- 使用排序缩小来确定对向量的线性独立性,排列和基础
-- 连接线性代数概念到AI应用:嵌入,注意力分数和LoRA
+- 使用Python从零实现向量和矩阵运算,包括加法、点积和矩阵乘法
+- 从几何角度解释点积 (Dot product) 投影 (投影) 投影 (投影) 和格拉姆施密特过程 (Gram-Schmidt process) 的作用
+- 通过行化简 () 判断一组向量的线性无关性 (无关性) 连线独立性 (连线独立性) 秩 (排名) 和基 (基) 基础)
+- 将线性代数概念与嵌入式的AI应用联系起来
 
-## 问题
+## 问题问题问题
 
-打开任何ML文件. 在第一页内,你会看到向量,矩阵,点产品和转化.没有线性代数直觉,这些只是符号.用它,你可以看到神经网络实际上在做什么 - - 移动空间中的点.
+随着打开一个机器学习文章,第一页通常会出现向量,矩阵,点积和变化.
 
-你不需要成为数学家,你需要看到这些运算的几何含义,然后自己编码它们.
+你不必成为数学家,但需要理解这些运算的几何含义,再亲手编写实现.
 
-## 概念
+## 核心概念 (概念)
 
-### 矢量是点 (和方向)
+### 向量表示点,也表示方向(向量是点 (和方向))
 
-矢量只是一个数量列表. 但这些数字意味着什么 - - 他们是空间中的坐标.
+向量 (向量) 质上是列数字.
 
-**2D vector [3, 2]:**
+**二维向量 [3, 2]：**
 
-| x | y | Point |
+| x | y | 点 |
 |---|---|-------|
-| 3 | 2 | The vector points from origin (0,0) to (3, 2) on the plane |
+| 3 | 2 | 向量从原点 (0,0) 指向平面上的 (3, 2) |
 
-矢量有3^2 +2^2) =3^3 () 向上向右.
+长度为$\sqrt{3^2 + 2^2} = \sqrt{13}$方向朝右上方.
 
-在人工智能中,向量代表了一切:
-- 一个词 → 768 个数字的向量 (其"含义"在嵌入空间中)
-- 一个图像 → 数百万像素值的向量
-- 一个用户 → 偏好向量
+几乎所有 AI 中都能使用向量表示:
+- 一个词 → 由 768 个数构成的向量,表示它在嵌入空间 (嵌入空间) 中的含义
+- 一张图像 → 由数百万个图像构成的向量
+- 一名用户 → 表示其偏好的向量
 
-### 矩阵是变化
+### 矩阵表示变换 (矩阵是变化)
 
-一个矩阵将一个向量转化为另一个. 它可以旋转,扩展,延伸或投影.
+矩阵 (矩阵) 将一个向量变成另一个向量,可以进行旋转,缩放,拉伸或投影.
 
 ```mermaid
 graph LR
-    subgraph Before
-        A["Point A"]
-        B["Point B"]
+    subgraph Before["变换前（Before）"]
+        A["点 A"]
+        B["点 B"]
     end
-    subgraph Matrix["Matrix Multiplication"]
-        M["M (transformation)"]
+    subgraph Matrix["矩阵乘法（Matrix Multiplication）"]
+        M["M（变换）"]
     end
-    subgraph After
-        A2["Point A'"]
-        B2["Point B'"]
+    subgraph After["变换后（After）"]
+        A2["点 A'"]
+        B2["点 B'"]
     end
     A --> M
     B --> M
@@ -62,105 +62,106 @@ graph LR
     M --> B2
 ```
 
-在人工智能中,矩阵是模型:
-- 转换输入成输出的神经网络重量 →矩阵
-- 关注分数 → 决定要专注于什么的矩阵
-- 嵌入式 → 矩阵将单词映射到向量
+在AI中,矩阵就是模型的核心表示:
+- 神经网络权重 → 将输入变换为输出矩阵
+- 注意力分数 →决定关注哪些内容的矩阵
+- 嵌入 → 将词映射到向量矩阵
 
-### 点产品测量相似性
+### 点积衡量相似程度 (点产品量度相似性)
 
-两个向量的点乘法告诉你它们是多么相似.
+两个向量的点积可以反映它们的相似程度.
 
+```math
+\begin{aligned}
+a \cdot b &= a_1 \times b_1 + a_2 \times b_2 + \cdots + a_n \times b_n \\[4pt]
+\text{Same direction:} \quad a \cdot b &> 0 \quad \text{(similar)} \\
+\text{Perpendicular:} \quad a \cdot b &= 0 \quad \text{(unrelated)} \\
+\text{Opposite direction:} \quad a \cdot b &< 0 \quad \text{(dissimilar)}
+\end{aligned}
 ```
-a · b = a₁×b₁ + a₂×b₂ + ... + aₙ×bₙ
 
-Same direction:      a · b > 0  (similar)
-Perpendicular:       a · b = 0  (unrelated)
-Opposite direction:  a · b < 0  (dissimilar)
-```
+搜索引擎、推系统和检索增强生成(RAG) 正通过这种操作工作:找到点积较大的向量──
 
-这就是搜索引擎,推系统和RAG的工作方式 - - 找到高点产品的向量.
+### 线性无关(线性独立)
 
-### 线性独立性
+如果在一组向量中没有任何向量可以表示为其他向量的线性组合,则该组向量就无线性.$v_1, v_2, v_3$线性无关,它们张成三维空间;如果其中一个由其他向量组合得到,它们只能张成一个平面.
 
-如果集合中没有向量可以被写成其他向量的组合,则向量是线性独立的.如果v1,v2,v3是独立的,则它们跨越3D空间.如果一个是其他向量的组合,则它们只跨越平面.
+这对AI的意义在于:特征矩阵的列应是线性无关的.如果两个特征完全相关,即线性相关,模型就无法区分它们的各自影响.
 
-为什么对人工智能很重要:你的特征矩阵应该有线性独立的列.如果两个特征完全相连 (线性依赖),模型无法区分它们的效果.这导致回归的多线性 - - 重量矩阵变得不稳定,小输入变化产生了野蛮的输出波动.
+**具体示例：**
 
-**Concrete example:**
-
-```
+```text
 v1 = [1, 0, 0]
 v2 = [0, 1, 0]
 v3 = [2, 1, 0]   # v3 = 2*v1 + v2
 ```
 
-v1和 v2是独立的,既不是一个尺度乘数,也不是一个结合的.但是 v3 = 2*v1 + v2,所以 {v1, v2, v3} 是一个依赖的集合.这些三个向量都位于xy平面.不管你如何结合它们,你不能达到 [0, 0, 1].你有三个向量,但只有两个自由维度.
+$v_1$和 $v_2$线性无关,任何一个都不是另一个标量倍数或线性组合.$v_3 = 2 v_1 + v_2$为了$\lbrace v_1, v_2, v_3 \rbrace$是线性相关的向量组. 这些三个向量都位于xy平面内,无论如何组合,都无法得到[0, 0, 1].虽然有三个向量,但只有两个维度的自由度.
 
-在数据集中:如果 feature_3 = 2*feature_1 + feature_2,添加 feature_3给模型提供了零新信息.更糟糕的是,它使正常方程单一 - 对于权重没有唯一的解决方案.
+在数据集中中,如果 feature_3 = 2*feature_1 + feature_2,加入 feature_3 不会给模型增加任何新信息.更糟糕的是,它会使正规方程 (通常方程) 对应的矩阵不同,从而无法获得唯一权重解.
 
-### 基础和地位
+### 基与秩(基础和等级)
 
-基础是整个空间的最小线性独立向量集合.
+基 (基) 是整个空间所需的最小线性无关向量组.
 
-3D空间的标准基础是 {[1,0,0], [0,1,0], [0,0,1]}.但在3D中任何三个独立向量都构成一个有效的基础.
+三维空间的标准基为 {[1,0,0], [0,1,0], [0,0,1]}──不过,三维空间中任意三个线性无关向量都能构成一组有效基──选择基,就是选择坐标系──
 
-矩阵的排名 = 线性独立列数 = 线性独立列数.如果排名 < min(列, cols),矩阵是排名不足的.这意味着:
-- 系统有无限多的解决方案 (或没有)
-- 信息在转变中丢失
-- 矩阵不能倒车
+矩阵的排列 = 线性无关列的数量 = 线性无关列的数量──若$\text{rank} < \min(\text{rows}, \text{cols})$矩阵就是排名亏损的.
+- 方程组有无穷多个解,或无解
+- 变换会丢失信息
+- 矩阵不可逆
 
-| Situation | Rank | What it means for ML |
+| 情况 | 秩 | 对机器学习的意义 |
 |-----------|------|---------------------|
-| Full rank (rank = min(m, n)) | Maximum possible | Unique least-squares solution exists. Model is well-conditioned. |
-| Rank deficient (rank < min(m, n)) | Below maximum | Features are redundant. Infinitely many weight solutions. Regularization needed. |
-| Rank 1 | 1 | Every column is a scaled copy of one vector. All data lies on a line. |
-| Near rank-deficient (small singular values) | Numerically low | Matrix is ill-conditioned. Tiny input noise causes large output changes. Use SVD truncation or ridge regression. |
+| 满秩 $(\text{rank} = \min(m, n))$ | 达到最大可能值 | 当行数不少于列数（列满秩）时，最小二乘解唯一；当行数少于列数时，存在无穷多个精确拟合的解。 |
+| 秩亏 $(\text{rank} < \min(m, n))$ | 小于最大值 | 特征冗余，权重解有无穷多个，需要正则化（Regularization）。 |
+| 秩为 1 | 1 | 每一列都是同一个向量的缩放副本，所有数据都位于一条直线上。 |
+| 接近秩亏，奇异值很小 | 数值意义上的秩较低 | 矩阵病态（Ill-conditioned），微小输入噪声会引起很大的输出变化，应使用奇异值分解（SVD）截断或岭回归（Ridge regression）。 |
 
-### 投影
+### 投影(投影)
 
-投影向量**a**在向量上**b**给出了**a**方向**b**其他:
+将向量**a**投影到向量**b**上,得到**a**在**b**方向上的分量:
 
+```math
+\mathop{\mathrm{proj}}_b(a) = \frac{a \cdot b}{b \cdot b} \, b
 ```
-proj_b(a) = (a dot b / b dot b) * b
-```
 
-剩余 (a - proj_b(a)) 垂直于b.这种直角分解是最小平方的配件的基础.
+残差 (残留)$(a - \mathop{\mathrm{proj}}_b(a))$与$b$垂直――这种正交分解 (正方形分解) 是最小二乘拟合 (最小平方合适) 的基础――
 
-在ML中,投影在任何地方:
-- 线性回归将从观测到列空间的距离降至最低 - - 解决方案是投影
-- PCA对最大差距方向进行数据投影
-- 转变器中的注意力计算了查询对键的投影
+投影在机器学习中随处可见:
+- 线性回归最小化观测值到列空间 (列空间) 的距离,求出的解本身就是一次投影
+- 主成分分析 (PCA) 将数据投影到最大差距方向
+- 变压器 中的注意力计算查询
 
 ```mermaid
 graph LR
-    subgraph Projection["Projection of a onto b"]
+    subgraph Projection["a 在 b 上的投影（Projection）"]
         direction TB
-        O["Origin"] --> |"b (direction)"| B["b"]
-        O --> |"a (original)"| A["a"]
-        O --> |"proj_b(a)"| P["projection"]
-        A -.-> |"residual (perpendicular)"| P
+        O["原点（Origin）"] --> |"b（方向）"| B["b"]
+        O --> |"a（原向量）"| A["a"]
+        O --> |"proj_b(a)"| P["投影"]
+        A -.-> |"残差（垂直）"| P
     end
 ```
 
-**Example:**其他类型的子
+**示例：** $a = [3, 4]$没有任何$b = [1, 0]$
 
-其他类型的产品:
+计算可得:$\mathop{\mathrm{proj}}_b(a) = (3 \cdot 1 + 4 \cdot 0) / (1 \cdot 1 + 0 \cdot 0) \cdot [1, 0] = 3 \cdot [1, 0] = [3, 0]$
 
-投影下降了y元件.这是其最简单的形式的维度减少 - - 抛弃你不关心的方向.
+投影舍弃了 y 方向的分量――这是最简单的降维:
 
-### 格拉姆-施密德过程
+### 格拉姆施密特过程 (格拉姆-施密特过程)
 
-转换任何单独向量集合为一个正规的基础.正规意味着每个向量都有长度1并且每个对都是垂直的.
+这个过程将任意一组线性无关向量转换为标准正交基 (正交基) 标准正交意味着每个向量的长度都是 1,任意两个向量相互垂直.
 
-算法:
-1. 取第一向量,正常化它
-2. 取第二个向量,减去它的投影到第一个,正常化
-3. 减去其投影到之前的所有向量,正常化
-4. 复制剩余的向量
+算法步骤:
+1. 取第一个向量,进行归一化(正常化)
+2. 取第二向量,减去它在第一向量投影,再归纳
+3. 取第三个向量,减去它在此前所有的向量投影,再归纳
+4. 对于剩余向量重复上述步骤
 
-```
-Input:  v1, v2, v3, ... (linearly independent)
+```text
+输入：  v1, v2, v3, ... （线性无关）
 
 u1 = v1 / |v1|
 
@@ -170,21 +171,21 @@ u2 = w2 / |w2|
 w3 = v3 - (v3 dot u1) * u1 - (v3 dot u2) * u2
 u3 = w3 / |w3|
 
-Output: u1, u2, u3, ... (orthonormal basis)
+输出： u1, u2, u3, ... （标准正交基）
 ```
 
-是正规的基础,R捕获投影系数.QR分解用于:
-- 解决线性系统 (比高斯消除更稳定)
-- 计算自值 (QR算法)
-- 最小方体回归 (标准数值方法)
+这也是QR 分解(QR分解) 的内部原理.
+- 求解线性方程组,比高斯消元(高斯消元的消除) 更稳定
+- 计算特征值 (Eigenvalue),即QR算法
+- 最小二乘回归,这是其标准数值方法
 
 ```figure
 eigen-directions
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始的向量 (Python)
+### 步骤1:从零实现向量 (从零实现向量)
 
 ```python
 class Vector:
@@ -224,7 +225,7 @@ print(f"|a| = {a.magnitude():.4f}")
 print(f"cosine similarity = {a.cosine_similarity(b):.4f}")
 ```
 
-### 步骤2:从零开始的矩阵 (Python)
+### 步骤2:从零实现矩阵 (从零实现矩阵)
 
 ```python
 class Matrix:
@@ -267,7 +268,7 @@ print(f"Original: {point}")
 print(f"Rotated 90°: {rotated}")
 ```
 
-### 步骤3:为什么这对人工智能很重要
+### 步骤3:这些运算为何与AI 有关 (为什么这对AI重要)
 
 ```python
 import random
@@ -282,7 +283,7 @@ print(f"Output (2D): {output}")
 print("This is what a neural network layer does -- matrix multiplication.")
 ```
 
-### 步骤4:朱莉亚版本
+### 步骤 4:朱莉亚 版本
 
 ```julia
 a = [1.0, 2.0, 3.0]
@@ -300,7 +301,7 @@ println("Wx = ", W * x)
 println("This is a neural network layer.")
 ```
 
-### 步骤5:线性独立和从零开始投影 (Python)
+### 步骤5:从零实现线性无关判断与投影(线性独立和从零开始投影,Python)
 
 ```python
 def is_linearly_independent(vectors):
@@ -359,9 +360,9 @@ print(f"u1 · u3 = {basis[0].dot(basis[2]):.6f}")
 print(f"u2 · u3 = {basis[1].dot(basis[2]):.6f}")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-现在,NumPy的情况也一样,实际上你会使用的东西:
+下面使用NumPy 完成相同操作,这才是实践中通常采用的方式:
 
 ```python
 import numpy as np
@@ -379,7 +380,7 @@ x = np.array([1.0, 0.5, -0.3])
 print(f"Wx = {W @ x}")
 ```
 
-### 排名,投影和QR使用NumPy
+### 使用NumPy 计算秩、投影和QR 分解(排名,投影和QR与NumPy)
 
 ```python
 import numpy as np
@@ -397,7 +398,7 @@ print(f"Q is orthogonal: {np.allclose(Q @ Q.T, np.eye(3))}")
 print(f"R is upper triangular: {np.allclose(R, np.triu(R))}")
 ```
 
-### 光 - 电压器是自动变化的向量
+### 电是自动微分的向量)
 
 ```python
 import torch
@@ -414,50 +415,78 @@ print(f"dot product = {similarity.item():.4f}")
 print(f"d(dot)/dx = {x.grad}")
 ```
 
-对于 x 的点子产量的梯度只是 y. PyTorch 计算了这个自动. 神经网络中的每一个操作都是由这样的操作构建的 - - 矩阵乘法,点子产品,投影 - -
+点积对 x 的梯度就是 y,PyTorch 自动计算了这个结果. 神经网络中的所有操作都是基于此类运算,包括矩阵乘法、点积和投影;自动微分(Autodiff) 将沿着这些运算跟踪梯度.
 
-你刚刚从头开始把NumPy在一行里做了什么,现在你知道在帽子下发生了什么.
+你刚刚从零开始实现了NumPy 一行代码就能完成工作,现在也明白了这行代码背后的机制.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-linear-algebra-tutor.md`-- 让人工智能助理通过几何直觉教线性代数
+本课产出:
+- `outputs/prompt-linear-algebra-tutor.md`通过几何直觉讲授线性代数
 
-## 联系
+## 概念关联(连接)
 
-这一课中的一切都与现代人工智能的特定部分有关:
+本课程的每个概念都能应对现代人工智能的具体环节:
 
-| Concept | Where it shows up |
+| 概念 | 应用位置 |
 |---------|------------------|
-| Dot product | Attention scores in transformers, cosine similarity in RAG |
-| Matrix multiply | Every neural network layer, every linear transformation |
-| Linear independence | Feature selection, avoiding multicollinearity |
-| Rank | Determining if a system is solvable, LoRA (low-rank adaptation) |
-| Projection | Linear regression (projecting onto column space), PCA |
-| Gram-Schmidt / QR | Numerical solvers, eigenvalue computation |
-| Orthonormal basis | Stable numerical computation, whitening transforms |
+| 点积（Dot product） | Transformer 中的注意力分数、RAG 中的余弦相似度（Cosine similarity） |
+| 矩阵乘法（Matrix multiply） | 每一层神经网络、每一次线性变换 |
+| 线性无关（Linear independence） | 特征选择、避免多重共线性 |
+| 秩（Rank） | 判断系统是否可解、低秩适配（Low-Rank Adaptation，LoRA） |
+| 投影（Projection） | 线性回归中向列空间投影、PCA |
+| 格拉姆–施密特 / QR（Gram-Schmidt / QR） | 数值求解器、特征值计算 |
+| 标准正交基（Orthonormal basis） | 稳定的数值计算、白化变换（Whitening transform） |
 
-洛拉值得特别提及. 它通过将重量更新分解成低级矩阵来细节化大型语言模型. 洛拉 (LoRA) 没有更新4096x4096重量矩阵 (16M参数),而是更新了两个4096x16和16x4096 (131K参数) 尺寸的矩阵. 排名16的限制意味着LoRA假设重量更新在全4096维空间的16维子空间中生活. 这就是线性代数做了真正的工作.
+洛拉 尤其值得一提.它将权重更新分解为低排矩阵,从而微调大语言模型.洛拉 不直接更新一个4096x4096的权重矩阵,即16M个参数,而是更新大小分别为4096x16和16x4096的两个矩阵,共 131K个参数.
 
-## 运动
+## 练习(练习)
 
-1. 实施`Vector.angle_between(other)`返回两个向量之间的度角
-2. 创建一个2D扩展矩阵,将x坐标翻倍和y坐标三倍,然后将其应用到向量 [1, 1]
-3. 给出5个随机字样向量 (维度50),使用共数相似性找到两个最相似的
-4. 检查Gram-Schmidt输出是否真的正规:检查每个对都有点产量0和每个向量都有大小1
-5. 创建一个3x3矩阵,排名 2. 通过 验证`rank()`然后解释列的几何对象.
-6. 投向向量 [1,2,3] 到 [1,1,1].结果的几何表现是什么?
+1. 实现`Vector.angle_between(other)`返回两个向量之间的角,单位为度
+2. 创建二维缩矩阵,使 x 坐标变为两倍、y 坐标变为三倍,再将其作用向量 [1, 1]
+3. 给定5个类似词向量的随机向量,维度为 50,使用余弦相似度找到最相似的两个
+4. 验证格拉姆施密特过程的输出确实标准正交:任意两个向量的积分为 0,每个向量的模长为 1
+5. 创建一个为2的3x3矩阵,并使用`rank()`方法验证,然后解释其列向量张成何几何对象
+6. 将向量 [1,2,3] 投影到 [1,1,1] 上,结果在几何上代表什么?
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**从`cosine_similarity`开始,将数值限制在 -1 到 1 之间,然后取反余弦并将弧度转换为角.`Vector([1, 0])`与`Vector([0, 1])`结果应为90,向量与其自身的结果应为0──
+
+**练习 2。**将两个缩小因子放在矩阵的对角线上,另外两个位置填满0――对 [1, 1] 的计算结果必须为 [2, 3]――
+
+**练习 3。**计算5个向量之间的余弦相似度并保留最大值.
+
+**练习 4。**对于三线性无关向量调调`gram_schmidt`然后分别计算每对向量`dot`和每一个向量`magnitude`使用诸如`1e-9`容量差异进行比较,因为浮点数运算不会提供精确的零.
+
+**练习 5。**让第三行或第三行等于前两行或前两行之和,使其中一个方向重复.`rank()`必须返回2,此时各列张成一个过原点平面.
+
+**练习 6。**计算缩放因子$\frac{a \cdot b}{b \cdot b}$并且将其乘以$b$直接调用`project_onto`△检查余项 $a$减去投影后与 [1, 1, 1] 的点积是否为 0──
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | A list of numbers representing a point or direction in n-dimensional space |
-| Matrix | "A table of numbers" | A transformation that maps vectors from one space to another |
-| Dot product | "Multiply and sum" | A measure of how aligned two vectors are -- the core of similarity search |
-| Embedding | "Some AI magic" | A vector that represents the meaning of something (word, image, user) |
-| Linear independence | "They don't overlap" | No vector in the set can be written as a combination of the others |
-| Rank | "How many dimensions" | The number of linearly independent columns (or rows) in a matrix |
-| Projection | "The shadow" | The component of one vector in the direction of another |
-| Basis | "The coordinate axes" | A minimal set of independent vectors that span the space |
-| Orthonormal | "Perpendicular unit vectors" | Vectors that are mutually perpendicular and each have length 1 |
+| 向量（Vector） | “一支箭头” | 表示 n 维空间中的点或方向的一列数字 |
+| 矩阵（Matrix） | “一张数字表” | 将向量从一个空间映射到另一个空间的变换 |
+| 点积（Dot product） | “相乘再相加” | 衡量两个向量方向一致程度的量，是相似性搜索的核心 |
+| 嵌入（Embedding） | “某种 AI 魔法” | 表示词、图像或用户等对象含义的向量 |
+| 线性无关（Linear independence） | “它们不重叠” | 向量组中没有任何一个向量可由其他向量线性组合得到 |
+| 秩（Rank） | “有多少个维度” | 矩阵中线性无关列或行的数量 |
+| 投影（Projection） | “影子” | 一个向量在另一个向量方向上的分量 |
+| 基（Basis） | “坐标轴” | 张成空间所需的最小线性无关向量组 |
+| 标准正交（Orthonormal） | “相互垂直的单位向量” | 向量两两垂直，且每个向量的长度均为 1 |
+
+## 总结(总结)
+
+| 公式 | 含义 |
+|------|------|
+| $a \cdot b = \sum_i a_i b_i$ | 点积。衡量向量对齐程度，是注意力分数和余弦相似度的核心 |
+| $\cos\theta = \frac{a \cdot b}{\lvert a\rvert \lvert b\rvert}$ | 向量间夹角。1 表示同向，0 表示正交 |
+| $\lvert a\rvert = \sqrt{a \cdot a}$ | 向量的模长（长度） |
+| $y = Ax, y_i = \sum_j A_{ij} x_j$ | 矩阵与向量乘积。神经网络每一层都会对每个输入执行此运算 |
+| $\text{proj}_b a = \frac{a \cdot b}{b \cdot b} b$ | $a$ 在 $b$ 上的投影，即 $a$ 沿 $b$ 方向的分量 |
+| $b^\perp = a - \text{proj}_b a$ | $a$ 垂直于 $b$ 的分量，用于格拉姆–施密特过程 |
+| $\text{rank}(A) \leq \min(m,n)$ | 秩，线性无关列的数量，决定 $Ax = b$ 是否有解 |
+| $\Delta W = BA$, $B$ 是 4096×16，$A$ 是 16×4096 | 低秩更新。LoRA 用两个秩为 16 的因子（131K 参数）替代 4096×4096 的更新（16M 参数） |
+| 标准正交基：$\lvert v_i\rvert = 1, v_i \cdot v_j = 0$ | 稳定、可逆的变换，例如白化和 QR 分解 |

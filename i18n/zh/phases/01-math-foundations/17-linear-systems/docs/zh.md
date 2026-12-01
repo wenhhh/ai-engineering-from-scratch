@@ -1,102 +1,102 @@
-# 线性系统
+# 线性方程组 (线性方程组)
 
-> 解决 Ax = b 是数学中最古老的问题,
+> 求解$Ax = b$现在还在运行神经网络.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量与矩阵，Vectors & Matrices）、第 03 课（矩阵变换，Matrix Transformations）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过部分旋转和后置取代的高斯式消除来解决 Ax = b
-- 含 LU,QR和Cholesky分解的因子矩阵,并解释每一个是什么时候合适的
-- 求最小方体的正常方程并将它们连接到线性和脊柱回归
-- 通过条件号码诊断出不良系统,并进行规律化来稳定它们
+- 使用带部分选主元的高斯消元法(高斯消元法) 与回代法(反替法)求解$Ax = b$
+- 使用 LU、QR 和 Cholesky 分解矩阵进行因式分解,并解释各自的适用场景
+- 推导最小二乘法 (最小二乘法) 的正规方程 (正规方程) 常规方程 (正规方程),并将其与线性回归和回归联系起来
+- 使用条件数(条件数) 诊断病态方程组,并应用正则化(规范化) 提高稳定性
 
-## 问题
+## 问题背景问题
 
-每次训练线性回归,你解决一个线性系统. 每次计算最小平方的合适,你解决一个线性系统. 每次一个神经网络层计算.`y = Wx + b`通过加规化,我们修改了系统.使用高斯过程,我们将一个矩阵计算.当我们逆转一个共变矩阵为马哈拉诺比距离时,我们解决了一个线性系统.
+每次训练线性回归模型,都在求解线性方程组. 每次计算最小二乘法,也在求解线性方程组. 神经网络层每次计算.`y = Wx + b`随着高斯过程的使用,需要分解矩阵. 为了马氏距离 (Mahalanobis 距离) 求协方差矩阵的逆时,也需要解线程组.
 
-方程Ax=b在任何地方都出现.A是已知系数的矩阵.b是已知输出的向量.x是你想要找到的未知的向量.在线性回归中,A是你的数据矩阵,b是你的目标向量,x是重量向量.整个模型缩小为:找到x以使Ax尽可能接近b.
+方程 $Ax = b$无处不在.$A$是已知数组构成矩阵,$b$是已知输出构成的向量,$x$在线性回归中,$A$是数据矩阵,$b$是目标向量,$x$是权重向量――整个模型可以归结为:寻找$x$让$Ax$尽可能接近$b$,我知道.
 
-这一课将从零开始构建解决这个方程的每种主要方法.你会理解为什么有些方法是快速的,有些方法是稳定的,为什么有些方法只适用于方形系统,而有些则适用于过度的,为什么你的矩阵的条件数决定了你的答案是否意味着任何东西.
+本课程将从零实现求解方程的各类主要方法. 你将了解为什么某些方法快速,其他方法稳定,为什么有些方法只能处理方程组,其他方法却能处理超定程组,以及为什么矩阵的条件决定求解结果是否有意义.
 
-## 概念
+## 核心概念 (概念)
 
-### 几何表示 Ax = b
+### x = b 的几何意义(x = b 几何意味着什么)
 
-一个线性方程系统具有几何解释.每个方程定义了一个超平面.解决方案是所有超平面交叉的点 (或点集).
+线性方程组有对应的几何解释. 每方程定义一个超平面 (超平面),解就是所有超平面相交的点或点集.
 
 ```
-2x + y = 5          Two lines in 2D.
-x - y  = 1          They intersect at x=2, y=1.
+2x + y = 5          二维空间中的两条直线。
+x - y  = 1          它们相交于 x=2, y=1。
 ```
 
 ```mermaid
 graph LR
-    A["2x + y = 5"] --- S["Solution: (2, 1)"]
+    A["2x + y = 5"] --- S["解：(2, 1)"]
     B["x - y = 1"] --- S
 ```
 
-发生三个事情:
+可能出现三个情况:
 
 ```mermaid
 graph TD
-    subgraph "One Solution"
-        A1["Lines intersect at a single point"]
+    subgraph "唯一解"
+        A1["直线相交于一点"]
     end
-    subgraph "No Solution"
-        A2["Lines are parallel — no intersection"]
+    subgraph "无解"
+        A2["直线平行，没有交点"]
     end
-    subgraph "Infinite Solutions"
-        A3["Lines are identical — every point is a solution"]
+    subgraph "无穷多解"
+        A3["直线重合，线上每个点都是解"]
     end
 ```
 
-在矩阵形式中",一个解决方案"意味着A是可逆的. "没有解决方案"意味着系统是不一致的. "无限解决方案"意味着A有一个零空间.大多数ML问题属于"没有准确解决方案"类别,因为你有更多的方程 (数据点) 比未知 (参数) 更多.这就是最少的方块进入的地方.
+只有一个解答,意味着$A$可逆;无解意味着方程组不相容;无穷多解意味着$A$存在零空间 (零空间) ◊大多数机器学习 (机器学习,ML) 问题属于没有精确解答的情况,因为方程数 (数据点数) 超过未知数量 (参数数数) ⋅此时就需要最小二乘法――
 
-### 列图与行图
+### 列视角与行视角(列图与行图)
 
-读取 Ax = b 的方法有两种.
+两种角度可以理解$Ax = b$,我知道.
 
-**Row picture.**每一行A定义一个方程. 每一个方程是一个超平面. 解决方案是它们交叉的地方.
+**行视角（Row Picture）。** $A$每一行定义一个方程,每个方程对应一个超平面,解是它们相处的位置.
 
-**Column picture.**问题是,A列的线性组合产生了b?
+**列视角（Column Picture）。** $A$问题变为:$A$通过各种线性组合才能得到$b$现在,我们要去.
 
 ```
 A = | 2  1 |    b = | 5 |
     | 1 -1 |        | 1 |
 
-Row picture: solve 2x + y = 5 and x - y = 1 simultaneously.
+行视角：联立求解 2x + y = 5 和 x - y = 1。
 
-Column picture: find x1, x2 such that:
+列视角：寻找 x1, x2，使得：
   x1 * [2, 1] + x2 * [1, -1] = [5, 1]
-  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   check.
+  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   验证成立。
 ```
 
-如果 b 位于 A 的列空间中,则系统有解决方案.如果 b 没有,则您会发现列空间中最接近的点.
+列视角更为根本.$b$位于$A$在列空间中,方程组就有解;否则,在列空间中要寻找距离.$b$最新点. 最新点应应最小二乘解.
 
-### 盖斯的消除
+### 高斯消元法 (高斯消元法)
 
-通过加斯的消除,将 Ax = b 转化为上方三角形系统 Ux = c,通过后方替代来解决.这是最直接的方法.
+消消法把$Ax = b$转换为上三角方程组$Ux = c$通过回复求解.这是最直接的方法.
 
-算法:
-
-```
-1. For each column k (the pivot column):
-   a. Find the largest entry in column k at or below row k (partial pivoting).
-   b. Swap that row with row k.
-   c. For each row i below k:
-      - Compute multiplier m = A[i][k] / A[k][k]
-      - Subtract m times row k from row i.
-2. Back substitute: solve from the last equation upward.
-```
-
-举个例子:
+算法如下:
 
 ```
-Original:
+1. 对每一列 k（主元列）：
+   a. 在第 k 列中，从第 k 行起向下寻找最大的元素（部分选主元）。
+   b. 将该行与第 k 行交换。
+   c. 对第 k 行下方的每一行 i：
+      - 计算乘数 m = A[i][k] / A[k][k]
+      - 从第 i 行减去第 k 行的 m 倍。
+2. 回代：从最后一个方程开始向上求解。
+```
+
+示例:
+
+```
+原始方程组：
 | 2  1  1 | 8 |       R2 = R2 - (2)R1     | 2  1   1 |  8 |
 | 4  3  3 |20 |  -->  R3 = R3 - (1)R1 --> | 0  1   1 |  4 |
 | 2  3  1 |12 |                            | 0  2   0 |  4 |
@@ -105,21 +105,21 @@ Original:
                                        --> | 0  1   1 |  4 |
                                            | 0  0  -2 | -4 |
 
-Back substitute:
+回代：
   -2 * x3 = -4    -->  x3 = 2
   x2 + 2  = 4     -->  x2 = 2
   2*x1 + 2 + 2 = 8 --> x1 = 2
 ```
 
-对于一个1000x1000系统,这就像一十亿的浮点操作.快速,但如果你需要用相同的A来解决多个系统,你可以做得更好.
+需要高消消$O(n^3)$对于$1000 \times 1000$速度很快,但如果要对抗同一个$A$求解多个方程组,还有更好的方法.
 
-### 部分转向:为什么这很重要
+### 部分选主元的重要性:为什么重要)
 
-如果没有旋转,高斯的消除可以失败或产生垃圾.如果旋转元素是零,你将以零分割.如果它很小,你会放大圆错误.
+没有选择主元时,高消元可能失败或产生无意义的结果.
 
 ```
-Bad pivot:                       With partial pivoting:
-| 0.001  1 | 1.001 |            Swap rows first:
+不合适的主元：                   使用部分选主元：
+| 0.001  1 | 1.001 |            先交换行：
 | 1      1 | 2     |            | 1      1 | 2     |
                                  | 0.001  1 | 1.001 |
 m = 1/0.001 = 1000              m = 0.001/1 = 0.001
@@ -127,16 +127,16 @@ R2 = R2 - 1000*R1               R2 = R2 - 0.001*R1
 | 0.001  1     | 1.001   |      | 1      1     | 2     |
 | 0     -999   | -999.0  |      | 0      0.999 | 0.999 |
 
-x2 = 1.000 (correct)            x2 = 1.000 (correct)
-x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000 (correct)
-   = 0.001/0.001 = 1.000        Stable because the multiplier is small.
+x2 = 1.000（正确）              x2 = 1.000（正确）
+x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000（正确）
+   = 0.001/0.001 = 1.000        乘数较小，因此稳定。
 ```
 
-在有限精度的浮点算术中,未旋转版本可能会失去显著的数字.部分旋转总是选择最大可用旋转以最大限度地减少错误放大.
+在有限精度的浮点运算中,不选主元的版本可能会丢失有效数字.部分选主元总是选择可用的最大主元,使误差尽可能大小.
 
-### 化
+### 分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解分解
 
- LU分解因子 A 变成一个较低的三角形矩阵 L 和一个较高的三角形矩阵 U:A = LU. L矩阵存储了来自高斯的消除的乘法. U矩阵是消除的结果.
+分解将$A$分解为下三角矩阵$L$和上三角矩阵$U$其他:$A = LU$,我知道.$L$存储高斯消元过程中的乘数,$U$则是消元后的结果.
 
 ```
 A = L @ U
@@ -146,47 +146,49 @@ A = L @ U
 | 2  3  1 |   | 1  2  1 |   | 0  0  -2 |
 ```
 
-为什么除了除了?因为一旦你有L和U,解决 Ax=b的任何新的b只需要O (n^2):
+为什么要分解,而不是消耗?$L$和 $U$后,针对任何新$b$求解$Ax = b$只有需要$O(n^2)$其他:
 
+```math
+\begin{aligned}
+Ax &= b \\
+LUx &= b \\
+&\text{Let } y = Ux\text{:} \\
+Ly &= b \quad \text{(forward substitution, } O(n^2)\text{)} \\
+Ux &= y \quad \text{(back substitution, } O(n^2)\text{)}
+\end{aligned}
 ```
-Ax = b
-LUx = b
-Let y = Ux:
-  Ly = b    (forward substitution, O(n^2))
-  Ux = y    (back substitution, O(n^2))
-```
 
-如果您需要用相同的A,但不同的b向量解决1000个系统,LU节省总工作的1000/3的因子.
+$O(n^3)$销售只需在分化时支付一次,后续每次的求解都是$O(n^2)$如果需要同一个$A$、不同$b$求解 1000 个方程组,LU 可将总工作量降低 1000/3 倍
 
-通过部分旋转,你得到PA=LU,其中P是记录行交换的变量矩阵.
+采用部分选主元时,得到$PA = LU$在其中$P$是记录行交换的置换矩阵 (换矩阵)
 
-### 清理器分解
+### 分解分解分解分解分解分解分解分解分解分解分分分解分分分分解分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分分
 
- QR分解因子 A 成直角矩阵 Q 和上方三角矩阵 R: A = QR.
+如何解决问题$A$分解为正交矩阵 (正方形矩阵)$Q$和上三角矩阵$R$其他:$A = QR$,我知道.
 
-直角矩阵具有Q^T Q = I的属性.其列是直线向量.乘以Q保存长度和角.
+正交矩阵满足$Q^T Q = I$它们的各个列是正交向量量.$Q$会保持长度和角度不变.
 
 ```
 A = Q @ R
 
-Q has orthonormal columns: Q^T Q = I
-R is upper triangular
+Q 的各列标准正交：Q^T Q = I
+R 为上三角矩阵
 
-To solve Ax = b:
+求解 Ax = b：
   QRx = b
-  Rx = Q^T b    (just multiply by Q^T, no inversion needed)
-  Back substitute to get x.
+  Rx = Q^T b    （只需乘以 Q^T，无需求逆）
+  回代求得 x。
 ```
 
-对于解决最小平方数问题,QR数量比LU更稳定.Gram-Schmidt过程构建了Q列后列:
+求解最小二乘法问题时,QR 在数值上比LU更稳定.$Q$其他:
 
 ```
-Given columns a1, a2, ... of A:
+给定 A 的各列 a1, a2, ...：
 
 q1 = a1 / ||a1||
 
-q2 = a2 - (a2 . q1) * q1        (subtract projection onto q1)
-q2 = q2 / ||q2||                (normalize)
+q2 = a2 - (a2 . q1) * q1        （减去在 q1 上的投影）
+q2 = q2 / ||q2||                （归一化）
 
 q3 = a3 - (a3 . q1) * q1 - (a3 . q2) * q2
 q3 = q3 / ||q3||
@@ -194,11 +196,11 @@ q3 = q3 / ||q3||
 R[i][j] = qi . aj    for i <= j
 ```
 
-每一步都将沿着所有以前的q向量移除组件,只留下新的直角方向.
+每一步都在前面的一切.$q$只有留下新的正交方向.
 
-### 乔莱斯基的分解
+### 乔莱斯基 分解
 
-当A是对称 (A = A^T) 和正确的定义 (所有自值都是正),你可以将其作为A = L L^T,L是较低的三角形.这是乔莱斯基分解.
+当 当$A$对称$A = A^T$) 且正确 () 所有特征值均为正) 时,可以分解为$A = L L^T$在其中$L$这就是乔莱斯基的解答.
 
 ```
 A = L @ L^T
@@ -210,81 +212,86 @@ L[i][i] = sqrt(A[i][i] - sum(L[i][k]^2 for k < i))
 L[i][j] = (A[i][j] - sum(L[i][k]*L[j][k] for k < j)) / L[j][j]    for i > j
 ```
 
-乔莱斯基的速度是LU的两倍,需要半个存储空间.它只适用于对称正确的确定矩阵,但这些矩阵显示不停:
+乔莱斯基的速度是LU的两倍,只需要半个存储空间.
 
-- 合变矩阵是对称正面半确式 (正确式与规范化).
-- 在高斯过程中的内核矩阵是对称正确的.
-- 曲函数的Hessian最小值是对称正确的.
-- 总是对称正半确的.
+- 方差矩阵是对称的正正矩阵,正则化后为正正矩阵.
+- 高斯过程中的核矩阵是对称正定矩阵的.
+- 凸函数在最小值处的海森矩阵 (Hessian) 是对称正定矩阵的.
+- $A^T A$始终对称半正定──
 
-在高斯过程中,你将内核矩阵K与Cholesky进行因数化,然后解决K alpha = y以获得预测平均值.Cholesky因子还给你提供了边际概率的日志决定因素: log det(K) = 2 * sum(log(diag(L))).
+在高斯过程中,首先用Cholesky 分解核矩阵.$K$求解$K \alpha = y$查尔斯基因子也可以提供边际似然所需的对数列式:$\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$,我知道.
 
-### 最小的正方形:当Ax = b没有确切的解决方案时
+### 最小二乘:Ax = b 没有精确解时(最小方体:当Ax = b 没有确切的解决方案)
 
-如果A是m x n,m > n (比未知更多的方程),则系统是过分确定的.没有确切的解决方案.相反,你将最小化二次错误:
+如果$A$为$m \times n$且$m > n$(方程数多于未知数量),这个方程组就是超定数,没有精确解.
 
 ```
-minimize ||Ax - b||^2
+最小化 ||Ax - b||^2
 
-This is the sum of squared residuals:
+这是残差的平方和：
   sum((A[i,:] @ x - b[i])^2 for i in range(m))
 ```
 
-最小化器满足了正常方程:
+最小值点满足正规方程:
 
-```
+```math
 A^T A x = A^T b
 ```
 
-导数:扩展Ax - b 否则是2 = (Ax - b) ^T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b. 取对 x 的梯度,设为零: 2 A^T A x - 2 A^T b = 0.
+推导:展开$\lVert Ax - b \rVert^2 = (Ax - b)^T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b$对对$x$求梯度并令其为零:$2 A^T A x - 2 A^T b = 0$,我知道.
 
 ```
-Original system (overdetermined, 4 equations, 2 unknowns):
+原始方程组（超定，4 个方程、2 个未知量）：
 | 1  1 |         | 3 |
-| 1  2 | x     = | 5 |       No exact x satisfies all 4 equations.
+| 1  2 | x     = | 5 |       不存在同时满足全部 4 个方程的精确 x。
 | 1  3 |         | 6 |
 | 1  4 |         | 8 |
 
-Normal equations:
+正规方程：
 A^T A = | 4  10 |    A^T b = | 22 |
         | 10 30 |            | 63 |
 
-Solve: x = [1.5, 1.7]
+求解：x = [1.5, 1.7]
 
-This is linear regression. x[0] is the intercept, x[1] is the slope.
+这就是线性回归。x[0] 是截距，x[1] 是斜率。
 ```
 
-### 常态方程 =线性回归
+### 正规方程就是线性归归 (正则方程 =线性回归)
 
-连接是准确的.在线性回归中,你的数据矩阵X每样本有一个行,每个特征有一个列.你的目标向量y每样本有一个输入.重量向量w满足:
+两者之间的应对关系是精确的.$X$对于每一行应对一个样本,每一列应对一个特征.$y$对于每个元素应对一个样本.$w$满足:
 
-```
-X^T X w = X^T y
-w = (X^T X)^(-1) X^T y
-```
-
-现在我们可以将其运用到一个新的方法.`sklearn.linear_model.LinearRegression.fit()`计算这个 (或通过QR或SVD进行等价).
-
-添加一个规范化术语 lambda * I 在矩阵,你得到的脊柱回归:
-
-```
-(X^T X + lambda * I) w = X^T y
-w = (X^T X + lambda * I)^(-1) X^T y
+```math
+\begin{aligned}
+X^T X w &= X^T y \\
+w &= (X^T X)^{-1} X^T y
+\end{aligned}
 ```
 
-规律化使矩阵更好地定制 (更容易精确地逆转) 并通过缩小重量到零来防止过度匹配.矩阵X^T X + lambda * I 总是对称正确的确定,当 lambda > 0,所以你可以使用Cholesky来解决它.
+这就是线性回归的闭式解 闭式解 解`sklearn.linear_model.LinearRegression.fit()`通过QR,或通过奇异值分解 (SVD) 计算等价结果.
 
-### 伪逆 (摩尔-罗斯)
+给矩阵加上正则项$\lambda I$现在,我们已经回归了.
 
-伪逆向 A+ 将矩阵逆向将用于非正方形和单一矩阵.
-
+```math
+\begin{aligned}
+(X^T X + \lambda I) w &= X^T y \\
+w &= (X^T X + \lambda I)^{-1} X^T y
+\end{aligned}
 ```
-x = A+ b
 
-where A+ = V Sigma+ U^T    (computed via SVD)
+正规化改善矩阵的条件性,使求逆更容易达到更高精度,同时将重量缩小到零以防止过于合适.$\lambda > 0$时,矩阵$X^T X + \lambda I$始终对称正定,因此可以用Cholesky求解.
+
+### 伪逆,摩尔-罗斯)
+
+伪逆$A^+$将矩阵求逆推广到非方阵和奇异矩阵.$A$其他:
+
+```math
+\begin{aligned}
+x &= A^+ b \\[4pt]
+\text{where } A^+ &= V \Sigma^+ U^T \quad \text{(computed via SVD)}
+\end{aligned}
 ```
 
-号+是通过取取每一个非零单数值的对应并转换结果形成的.如果A = U号 V^T,则A+ = V号+ U^T.
+给每一个不零的异值取倒数,再对结果转移,就得到了$\Sigma^+$若$A = U \Sigma V^T$则$A^+ = V \Sigma^+ U^T$,我知道.
 
 ```
 A = U Sigma V^T        (SVD)
@@ -296,103 +303,103 @@ Sigma = | 5  0 |       Sigma+ = | 1/5  0  0 |
 A+ = V Sigma+ U^T
 ```
 
-假相反式给出最小标准最小平方的解决方案. 如果系统有:
-- 答案是:A+b给出了.
-- 没有解决方案:A+b给出最小方体的解决方案.
-- 无限解决方案:A+b给出最小的部分的部分.
+伪逆给出最小范数的最小二乘解.
+- 唯一解:$A^+ b$给出这个解答.
+- 无解:$A^+ b$给出最小的二乘解.
+- 无穷多解:$A^+ b$给出$\lVert x \rVert$最小的解答.
 
-皮的`np.linalg.lstsq`其他`np.linalg.pinv`两者都在内部使用SVD.
+许多人`np.linalg.lstsq`和 `np.linalg.pinv`在内部都使用SVD──
 
-### 条件号码
+### 条件数(条件号码)
 
-条件数量测量解决方案对输入中微小变化的敏感性.对于矩阵A,条件数是:
+条件数量衡量对输入微小变化的敏感度.$A$的条件为:
+
+```math
+\kappa(A) = \lVert A \rVert \cdot \lVert A^{-1} \rVert = \frac{\sigma_{\max}}{\sigma_{\min}}
+```
+
+其中$\sigma_{\max}$和 $\sigma_{\min}$分别是最大和最小的奇异值.
 
 ```
-kappa(A) = ||A|| * ||A^(-1)|| = sigma_max / sigma_min
-```
-
-在此,sigma_max和sigma_min是最大和最小的单一值.
-
-```
-Well-conditioned (kappa ~ 1):        Ill-conditioned (kappa ~ 10^15):
-Small change in b -->                Small change in b -->
-small change in x                    huge change in x
+良态（kappa ~ 1）：                  病态（kappa ~ 10^15）：
+b 的微小变化 -->                     b 的微小变化 -->
+x 的微小变化                         x 的巨大变化
 
 | 2  0 |   kappa = 2/1 = 2          | 1   1          |   kappa ~ 10^15
-| 0  1 |   safe to solve            | 1   1+10^(-15) |   solution is garbage
+| 0  1 |   可以可靠求解             | 1   1+10^(-15) |   解毫无意义
 ```
 
-基本规则:
-- 卡帕 < 100:安全,溶液是准确的.
-- 由于您的浮点算法,您失去约 k 个数字的精度.
-- 对于 float64来说,这个解决方案是无意义的.
+经验法则:
+- $\kappa < 100$结果确切.
+- $\kappa \approx 10^k$浮点运算大约损失$k$位精度──
+- $\kappa \approx 10^{16}$对于 float64:解无意义,矩阵实际上已经近似奇异.
 
-在ML中,条件不良发生在特征几乎是对线性的时.规律化 (添加 lambda * I) 从 sigma_max / sigma_min 提高条件数 (sigma_max + lambda) / (sigma_min + lambda).
+在机器学习中,特征几乎共线时会产生病态性.$\lambda I$) 将条件数从$\sigma_{\max} / \sigma_{\min}$改善为$(\sigma_{\max} + \lambda) / (\sigma_{\min} + \lambda)$,我知道.
 
-### 复制方法:结合梯度
+### 代方法:共梯度法 (Iterative methods: 结合梯度)
 
-对于非常大的稀疏系统 (数百万未知的),像LU或Cholesky这样的直接方法太昂贵.反复方法通过改善许多反复的猜测来接近解决方案.
+对于超大型稀疏方程组 (数百万未知量),LU或Cholesky等直接法律成本过高.
 
-结合梯度 (CG) 在A是对称正确的定义时解决 Ax = b.它在最多的 n 代数中找到准确的解决方案 (在准确的算法中),但如果A的本值集成,通常会更快地收缩.
+共梯度法 (Conjugate Gradient,CG) 用于求解$A$对于正确的时间$Ax = b$在精确算术下,它已经经历过了.$n$下一代便能找到精确解;若 $A$标志的值聚集,通常收获得更快.
 
 ```
-Algorithm sketch:
-  x0 = initial guess (often zero)
-  r0 = b - A x0           (residual)
-  p0 = r0                 (search direction)
+算法概要：
+  x0 = 初始猜测（通常为零）
+  r0 = b - A x0           （残差）
+  p0 = r0                 （搜索方向）
 
-  For k = 0, 1, 2, ...:
+  对 k = 0, 1, 2, ...：
     alpha = (rk . rk) / (pk . A pk)
     x_{k+1} = xk + alpha * pk
     r_{k+1} = rk - alpha * A pk
     beta = (r_{k+1} . r_{k+1}) / (rk . rk)
     p_{k+1} = r_{k+1} + beta * pk
-    if ||r_{k+1}|| < tolerance: stop
+    若 ||r_{k+1}|| < tolerance：停止
 ```
 
-CG用于:
-- 大规模优化 (牛顿CG方法)
-- 解决PDE分辨率
-- 核矩阵太大,不能被因素分解的核方法
-- 其他反复解决器的预条件
+ CG 的应用包括:
+- 大规模优化 (Newton-CG方法)
+- 求解偏微分方程 (PDE) 分散得到的方程组
+- 核矩阵太大,无法分解的核方法
+- 其他代求解器的预条件处理(预条件处理)
 
-趋同率取决于条件数. 较好的条件系统趋同更快,这是规律化有助于的另一个原因.
+收获速度取决于条件数量.
 
-### 完整的图片:哪种方法
+### 总览:何时选择哪种方法(完整的图片:什么方法什么时候)
 
-| Method | Requirements | Cost | Use case |
+| 方法 | 要求 | 成本 | 使用场景 |
 |--------|-------------|------|----------|
-| Gaussian elimination | Square, nonsingular A | O(n^3) | One-off solve of a square system |
-| LU decomposition | Square, nonsingular A | O(n^3) factor + O(n^2) solve | Multiple solves with the same A |
-| QR decomposition | Any A (m >= n) | O(mn^2) | Least squares, numerically stable |
-| Cholesky | Symmetric positive definite A | O(n^3/3) | Covariance matrices, Gaussian processes, ridge regression |
-| Normal equations | Overdetermined (m > n) | O(mn^2 + n^3) | Linear regression (small n) |
-| SVD / pseudoinverse | Any A | O(mn^2) | Rank-deficient systems, minimum-norm solutions |
-| Conjugate gradient | Symmetric positive definite, sparse A | O(n * k * nnz) | Large sparse systems, k = iterations |
+| 高斯消元法 | 非奇异方阵 $A$ | $O(n^3)$ | 一次性求解方阵方程组 |
+| LU 分解 | 非奇异方阵 $A$ | $O(n^3)$ 分解 + $O(n^2)$ 求解 | 对同一个 $A$ 多次求解 |
+| QR 分解 | 任意 $A$（$m \ge n$） | $O(mn^2)$ | 最小二乘，数值稳定 |
+| Cholesky | 对称正定 $A$ | $O(n^3/3)$ | 协方差矩阵、高斯过程、岭回归 |
+| 正规方程 | 超定（$m > n$） | $O(mn^2 + n^3)$ | 线性回归（$n$ 较小） |
+| SVD / 伪逆 | 任意 $A$ | $O(mn^2)$ | 秩亏方程组、最小范数解 |
+| 共轭梯度法 | 对称正定且稀疏 $A$ | $O(n \cdot k \cdot \text{nnz})$ | 大型稀疏方程组，$k$ = 迭代次数 |
 
-### 与 ML 连接
+### 与机器学习的联系(与ML连接)
 
-在生产ML中,本课程中的每一种方法都出现在:
+在生产环境的机器学习中,
 
-**Linear regression.**封闭式解决方案解决了正常方程 X^T X w = X^T y. 这通过Cholesky (如果n小) 或 QR (如果数值稳定性重要) 或SVD (如果矩阵可能是排列不足) 来完成.
+**线性回归（Linear Regression）。**通过求解正规方程$X^T X w = X^T y$得到. 可以使用Cholesky.$n$较小时) 、QR(关注数值稳定性时) 或SVD(矩阵可能在亏损时) ⋅
 
-**Ridge regression.**增加了 lambda * I 给 X^T X. 规律化系统 (X^T X + lambda * I) w = X^T y 总是可通过Cholesky来解决,因为 X^T X + lambda * I 是对 lambda > 0 的对称正确定义.
+**岭回归。**向$X^T X$加上$\lambda I$△正则化后的方程组$(X^T X + \lambda I) w = X^T y$总是可以通过Cholesky 求解,因为当$\lambda > 0$时,$X^T X + \lambda I$对于称正确的.
 
-**Gaussian processes.**预测平均值需要解决K alpha = y,K是内核矩阵.K的乔莱斯基因数化是标准方法.
+**高斯过程。**计算预测平均值需要求解$K \alpha = y$在其中$K$为核矩阵.$K$进行Cholesky 分解.$\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$,我知道.
 
-**Neural network initialization.**纵向初始化使用QR分解来创建一个重量矩阵,其列是正规的.这可以防止深度网络中信号崩.
+**神经网络初始化。**正交初始化使用QR 分解创建各标准正交权重矩阵,防止深层网络中的信号缩.
 
-**Preconditioning.**大规模优化器使用不完整的乔莱斯基或不完整的LU作为结合梯度溶剂的预先条件.
+**预条件处理。**大规模优化器使用不完全的Cholesky或不完全的 LU 作为共梯度求解器的预条件器──
 
-**Feature engineering.**如果卡帕是大,则放下功能或添加规则化.
+**特征工程（Feature Engineering）。** $X^T X$条件数可以反映是否共线的特征.$\kappa$很大,就删除特征或添加正则化.
 
 ```figure
 linear-system-conditioning
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:通过部分旋转的高斯式消除
+### 第1步:带部分选主元的高斯消元法(第一步:加斯的消除部分旋转)
 
 ```python
 import numpy as np
@@ -419,7 +426,7 @@ def gaussian_elimination(A, b):
     return x
 ```
 
-### 步骤2: LU分解
+### 第2步:LU 分解(步骤2:LU分解)
 
 ```python
 def lu_decompose(A):
@@ -457,7 +464,7 @@ def lu_solve(P, L, U, b):
     return x
 ```
 
-### 步骤3: 乔莱斯基的分解
+### 第3步:乔莱斯基 分解(步骤3:乔莱斯基分解)
 
 ```python
 def cholesky(A):
@@ -477,7 +484,7 @@ def cholesky(A):
     return L
 ```
 
-### 步骤4:通过正常方程的最小方体
+### 第4步:通过正规方程求最小二乘解 (步骤4:通过正常方程的最小方程)
 
 ```python
 def least_squares_normal(A, b):
@@ -499,7 +506,7 @@ def ridge_regression(A, b, lam):
     return x
 ```
 
-### 步骤5:条件号码
+### 第5步:条件数(第5步:条件号码)
 
 ```python
 def condition_number(A):
@@ -507,9 +514,9 @@ def condition_number(A):
     return S[0] / S[-1]
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-组合这些部分以实现线性回归和脊柱回归,
+组合这些组件,在真实数据上进行线性回归和回归:
 
 ```python
 np.random.seed(42)
@@ -535,47 +542,60 @@ ridge_sk.fit(X, y)
 print(f"Ridge weights (sklearn): {ridge_sk.coef_}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `code/linear_systems.py`包含从零开始的高斯消除,LU分解,Cholesky分解,最小方形和脊回归的实现
-- 工作证明正常方程和Skularn的线性回归产生相同的重量
+本课产出:
+- `code/linear_systems.py`包含从零实现的高斯消元法、LU 分解、Cholesky 分解、最小二乘法和归
+- `code/linear_systems.ts`由于TypeScript没有NumPy,它与小型零实现的参考求解器进行了比较.
+- 可运行的演示,验证正规方程与 sklearn 的线性回归 产生相同权力
 
-## 运动
+## 练习(练习)
 
-1. 解决系统`[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]`通过使用你的高斯解体,你的LU溶剂,`np.linalg.solve`检查三者均在浮点宽容范围内给予相同的答案.
+1. 您实现的高斯消元法,LU 求解器以及`np.linalg.solve`求解方程组`[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]`△验证三者在浮点容量差范围内给出相同的答案.
 
-2. 通过正常方程,解决w (通过QR)`np.linalg.qr`),SVD (通过`np.linalg.svd`),以及`np.linalg.lstsq`测量X^TX的条件数,并解释它如何影响你信任的方法.
+2. 生成一个50x5的随机矩阵 X 和目标 y = X @ w_true + noise──分别使用正规方程、QR(通过 `np.linalg.qr`通过SVD`np.linalg.svd`)及`np.linalg.lstsq`求解 w──比较四种解,测量 $X^T X$如何影响你对不同方法的信任程度
 
-3. 通过使两个列几乎相同的矩阵 (例如,列2=列1+1e-10*噪音) 创建一个几乎单一的矩阵.计算其条件号码.解决 Ax = b 随着和没有规律化 (添加0.01 * I).比较解决方案和残余物.解释为什么规律化有帮助.
+3. 让两列几乎相同,构建近似奇异矩阵,例如第二列 = 第1列 + 1e-10 *噪音――计算条件数,分别在不使用正则化和使用正则化(加上$0.01 I$) 时求解$Ax = b$△ 解与残差相比,解释正则化为何有效
 
-4. 运用对100×100随机对称正确定义矩阵的结合梯度算法.计算到容量1e-8的结合需要多少次代.
+4. 针对一个100×100的随机对称正定矩阵实现共梯度算法.$n$现在,我们要做什么?
 
-5. 时间你的Cholesky解决器与你的LU解决器`np.linalg.solve`通过对称正确的定数矩阵进行测试,大小为 10, 50, 200, 500. 绘制结果.
+5. 在10、50、200、500的正定矩阵上,测量你实现的乔尔斯基求解器、LU求解器与`np.linalg.solve`图纸的时间, 验证了乔莱斯基的速度是LU的2倍.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用`gaussian_elimination(A, b)`然后调用`lu_decompose(A)`和 `lu_solve(P, L, U, b)`调用`np.linalg.solve(A, b)`△使用`np.allclose(A @ x, b)`检查每个结果,并使用`np.allclose`现在,我们需要一个答案.
+
+**练习 2。**使用 `least_squares_normal`求解正规方程,并使用三个数Py 函数完成其余方法──四个结果都应接近`w_true`比较`condition_number(X.T @ X)`与`condition_number(X)`后者是后者的平方,因此正规方程损失的精度最高.
+
+**练习 3。**预期条件数将超过$10^{9}$△分别使用`np.linalg.solve`和 `ridge_regression(A, b, 0.01)`求解,然后比较各自的解答`np.linalg.norm(x)`与残差范数相比,两者之间的残差可能很小,但未正规化的解通常会出现极大的分量.
+
+**练习 4。**使用 `B @ B.T + n * np.eye(n)`构建对称正定矩阵,使每个特征的价值都为正.`conjugate_gradient`副本循环中加入计数器,然后检查最终残差范数是否低于1e-8 且计数至100──
+
+**练习 5。**对于三种求解器使用相同`B @ B.T + n * np.eye(n)`矩阵,并用`time.perf_counter`计时每次求解,取多次运行的最佳结果――Cholesky所需的算术运算量约为LU的一半,因此规模越大比例越明显――
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear system | "Solve for x" | A set of linear equations Ax = b. Finding x means finding the input that produces output b under transformation A. |
-| Gaussian elimination | "Row reduce" | Systematically zero out entries below the diagonal using row operations, producing an upper triangular system solvable by back substitution. O(n^3). |
-| Partial pivoting | "Swap rows for stability" | Before eliminating in column k, swap the row with the largest absolute value in that column to the pivot position. Prevents division by small numbers. |
-| LU decomposition | "Factor into triangles" | Write A = LU where L is lower triangular (stores multipliers) and U is upper triangular (the eliminated matrix). Amortizes the O(n^3) cost over multiple solves. |
-| QR decomposition | "Orthogonal factorization" | Write A = QR where Q has orthonormal columns and R is upper triangular. More stable than LU for least squares. |
-| Cholesky decomposition | "Square root of a matrix" | For symmetric positive definite A, write A = LL^T. Half the cost of LU. Used for covariance matrices, kernel matrices, and ridge regression. |
-| Least squares | "Best fit when exact is impossible" | Minimize the sum of squared residuals ||Ax - b||^2 when the system is overdetermined (more equations than unknowns). |
-| Normal equations | "The calculus shortcut" | A^T A x = A^T b. Setting the gradient of ||Ax - b||^2 to zero. This IS the closed-form solution to linear regression. |
-| Pseudoinverse | "Inversion for non-square matrices" | A+ = V Sigma+ U^T via SVD. Gives the minimum-norm least-squares solution for any matrix, square or rectangular, singular or not. |
-| Condition number | "How trustworthy is this answer" | kappa = sigma_max / sigma_min. Measures sensitivity to input perturbations. Lose about log10(kappa) digits of precision. |
-| Ridge regression | "Regularized least squares" | Solve (X^T X + lambda I) w = X^T y. Adding lambda I improves conditioning and shrinks weights toward zero. Prevents overfitting. |
-| Conjugate gradient | "Iterative Ax=b for big matrices" | An iterative solver for symmetric positive definite systems. Converges in at most n steps. Practical for large sparse systems where factorization is too expensive. |
-| Overdetermined system | "More data than parameters" | m > n in an m-by-n system. No exact solution exists. Least squares finds the best approximation. This is every regression problem. |
-| Back substitution | "Solve from the bottom up" | Given an upper triangular system, solve the last equation first, then substitute backward. O(n^2). |
-| Forward substitution | "Solve from the top down" | Given a lower triangular system, solve the first equation first, then substitute forward. O(n^2). Used in the L step of LU solves. |
+| 线性方程组（Linear System） | “求 x” | 一组线性方程 $Ax = b$。求 $x$ 就是寻找经过变换 $A$ 后产生输出 $b$ 的输入。 |
+| 高斯消元法（Gaussian Elimination） | “行化简” | 使用行运算系统地消去对角线下方的元素，得到可通过回代求解的上三角方程组。$O(n^3)$。 |
+| 部分选主元（Partial Pivoting） | “交换行以保持稳定” | 对第 $k$ 列消元前，将该列绝对值最大的元素所在行交换到主元位置，避免除以很小的数。 |
+| LU 分解（LU Decomposition） | “分解为三角矩阵” | 写成 $A = LU$，其中 $L$ 为下三角矩阵（存储乘数），$U$ 为上三角矩阵（消元后的矩阵）。将 $O(n^3)$ 的成本分摊到多次求解。 |
+| QR 分解（QR Decomposition） | “正交分解” | 写成 $A = QR$，其中 $Q$ 的列标准正交，$R$ 为上三角矩阵。求解最小二乘时比 LU 更稳定。 |
+| Cholesky 分解（Cholesky Decomposition） | “矩阵的平方根” | 对于对称正定的 $A$，写成 $A = LL^T$。成本为 LU 的一半，用于协方差矩阵、核矩阵和岭回归。 |
+| 最小二乘法（Least Squares） | “无法精确求解时的最佳拟合” | 方程组超定（方程数多于未知量数）时，最小化残差平方和 $\lVert Ax - b \rVert^2$。 |
+| 正规方程（Normal Equations） | “微积分捷径” | $A^T A x = A^T b$。令 $\lVert Ax - b \rVert^2$ 的梯度为零，这正是线性回归的闭式解。 |
+| 伪逆（Pseudoinverse） | “非方阵的求逆” | 通过 SVD 得到 $A^+ = V \Sigma^+ U^T$。为任意矩阵提供最小范数的最小二乘解，无论方阵或矩形矩阵、奇异与否。 |
+| 条件数（Condition Number） | “答案有多可信” | $\kappa = \sigma_{\max} / \sigma_{\min}$。衡量对输入扰动的敏感度，大约损失 $\log_{10}(\kappa)$ 位精度。 |
+| 岭回归（Ridge Regression） | “正则化最小二乘” | 求解 $(X^T X + \lambda I) w = X^T y$。加上 $\lambda I$ 改善条件性并使权重向零收缩，防止过拟合。 |
+| 共轭梯度法（Conjugate Gradient） | “大矩阵的迭代 Ax=b” | 对称正定方程组的迭代求解器，至多 $n$ 步收敛。适用于因式分解成本过高的大型稀疏方程组。 |
+| 超定方程组（Overdetermined System） | “数据比参数多” | $m\text{-by-}n$ 方程组中 $m > n$，不存在精确解。最小二乘法寻找最佳近似，每个回归问题都是这种情况。 |
+| 回代法（Back Substitution） | “从下往上求解” | 对上三角方程组，先求解最后一个方程，再向前代入。$O(n^2)$。 |
+| 前代法（Forward Substitution） | “从上往下求解” | 对下三角方程组，先求解第一个方程，再向后代入。$O(n^2)$。用于 LU 求解的 L 步骤。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [MIT 18.06: Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)关于线性系统和矩阵因数化的最终课程
-- [Numerical Linear Algebra](https://people.maths.ox.ac.uk/trefethen/text.html)对于理解数值稳定性,条件化以及算法为什么失败的标准参考
-- [Matrix Computations](https://www.cs.cornell.edu/cv/GolubVanLoan4/golubandvanloan.htm)对于每个矩阵算法的百科全书参考
-- [3Blue1Brown: Inverse Matrices](https://www.3blue1brown.com/lessons/inverse-matrices)解决 Ax = b 什么意思的视觉直觉
+- [MIT 18.06：线性代数（Linear Algebra）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)解线性方程组与矩阵分解的权力课程
+- [数值线性代数（Numerical Linear Algebra）](https://people.maths.ox.ac.uk/trefethen/text.html)了解数值稳定性、条件性与算法失效原因的标准参考书
+- [矩阵计算（Matrix Computations）](https://www.press.jhu.edu/books/title/10678/matrix-computations)专业的专业知识:
+- [3Blue1Brown：逆矩阵（Inverse Matrices）](https://www.3blue1brown.com/lessons/inverse-matrices)直接观看展示求解$Ax = b$的几何意义

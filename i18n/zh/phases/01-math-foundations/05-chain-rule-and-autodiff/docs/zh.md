@@ -1,150 +1,152 @@
-# 链条规则和自动区分
+# 链式法则与自动微分(链条 & 自动区分)
 
-> 链条规则是学习的每个神经网络背后的引擎.
+> 每个能够学习的神经网络,背后都离不开链式规则 (链规则)
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 1, Lesson 04 (Derivatives & Gradients)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1，第 04 课（导数与梯度（Derivatives & Gradients））
+**Time:** 约 90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立一个最小的自行调节引擎 (值类),通过反向模式自动调节记录操作和计算梯度
-- 实现前后的通行通过使用拓类的计算图
-- 通过使用从零开始的自动化发动机,在XOR上构建和训练多层的感知器
-- 通过对数值有限差异进行梯度检查来验证自动调整的正确性
+- 构建最小自动求导(自动级) 引擎,使用值类记录运算,并通过反向模式自动微分(反向模式自动调用) 计算梯度
+- 使用拓排序 (Topological Sort),实现计算图 (Computational Graph) 的前向计算和反向传播
+- 仅使用从零实现的自动求导引擎,构建多层感知机 (Multi-Layer Perceptron,MLP)并训练它学习异或(XOR)
+- 用数值有限差分 (有限差分) 进行梯度检查 (梯度检查) 进行渐进检查 (Gradient Checking),验证自动微分的正确性
 
-## 问题
+## 要解决问题 (问题)
 
-网络是一个函数,它是数百个函数组成的:矩阵乘法,添加偏见,应用激活,矩阵再乘法,软max,交叉缩损失.输出是函数的函数.
+你已经需要简单函数的导数.但是神经网络不是简单函数,而是数百个函数的复合:矩阵乘法加偏置,应用激活函数,再次进行矩阵乘法,软max交叉损失.
 
-为了训练网络,你需要对每一个重量进行减轻的梯度.手动完成这一过程对于数百万参数来说是不可能的.数量 (有限差异) 进行太慢.
+训练网络需要寻求损失对每一个权重梯度.
 
-链条规则给你数学.自动分化给你算法. 它们一起让你通过任意的函数组成计算准确的梯度,在时间中与单个前进传递相比例.
+链式法则提供数学依据,自动微分提供计算算法──两者结合,可以对任意函数复合计算精确梯度,耗时与一次前向计算成正比──
 
-像 PyTorch, TensorFlow 和 JAX 一样,你将从零开始构建一个小型版本.
+基于此,PyTorch、TensorFlow 和 JAX 都将从零实现微型版本.
 
-## 概念
+## 核心概念 (概念)
 
-### 链条规则
+### 链式法则 (链条规则)
 
-如果`y = f(g(x))`产品的衍生品`y`关于`x`是:
+青春$y = f(g(x))$则$y$对于$x$的导数为:
 
-```
-dy/dx = dy/dg * dg/dx = f'(g(x)) * g'(x)
-```
-
-通过链接的衍生品,每个链接都会贡献其本地衍生品.
-
-举个例子:`y = sin(x^2)`
-
-```
-g(x) = x^2       g'(x) = 2x
-f(g) = sin(g)     f'(g) = cos(g)
-
-dy/dx = cos(x^2) * 2x
+```math
+\frac{dy}{dx} = \frac{dy}{dg} \cdot \frac{dg}{dx} = f'(g(x)) \cdot g'(x)
 ```
 
-对于更深层次的作曲,链接延伸到:
+沿复合链将导数相乘,每个环贡献自己的局部导数.
 
+例如:$y = \sin(x^2)$
+
+```math
+\begin{aligned}
+g(x) &= x^2 \qquad & g'(x) &= 2x \\
+f(g) &= \sin(g) \qquad & f'(g) &= \cos(g) \\[4pt]
+\frac{dy}{dx} &= \cos(x^2) \cdot 2x
+\end{aligned}
 ```
-y = f(g(h(x)))
 
-dy/dx = f'(g(h(x))) * g'(h(x)) * h'(x)
+复合层数增加时,链条也随之延长:
+
+```math
+\begin{aligned}
+y &= f(g(h(x))) \\[4pt]
+\frac{dy}{dx} &= f'(g(h(x))) \cdot g'(h(x)) \cdot h'(x)
+\end{aligned}
 ```
 
-网络中的每个层都是这个链中的一个环节.
+网络的每一个层都是链接的环节.
 
-### 计算图表
+### 计算图(计算图)
 
-计算图表使链条规则视觉化. 每个操作都变成节点. 数据通过图表向前流动.梯度向后流动.
+计算图把链式法则可视化:每个运算对应一个节点.
 
-**Forward pass (compute values):**
+**前向计算（Forward Pass）：计算数值**
 
 ```mermaid
 graph TD
-    x1["x1 = 2"] --> mul["* (multiply)"]
+    x1["x1 = 2"] --> mul["* 乘法（Multiply）"]
     x2["x2 = 3"] --> mul
-    mul -->|"a = 6"| add["+ (add)"]
+    mul -->|"a = 6"| add["+ 加法（Add）"]
     b["b = 1"] --> add
     add -->|"c = 7"| relu["relu"]
-    relu -->|"y = 7"| y["output y"]
+    relu -->|"y = 7"| y["输出 y"]
 ```
 
-**Backward pass (compute gradients):**
+**反向传播（Backward Pass）：计算梯度**
 
 ```mermaid
 graph TD
-    dy["dy/dy = 1"] -->|"relu'(c)=1 since c>0"| dc["dy/dc = 1"]
+    dy["dy/dy = 1"] -->|"c>0，因此 relu'(c)=1"| dc["dy/dc = 1"]
     dc -->|"dc/da = 1"| da["dy/da = 1"]
     dc -->|"dc/db = 1"| db["dy/db = 1"]
     da -->|"da/dx1 = x2 = 3"| dx1["dy/dx1 = 3"]
     da -->|"da/dx2 = x1 = 2"| dx2["dy/dx2 = 2"]
 ```
 
-后行通过在每个节点上应用链条,从输出到输入的梯度传播.
+反向传播在每个节点应用链式法则中,把梯度从输出传回输入.
 
-### 前向模式与逆向模式
+### 前向模式与反向模式 (前向模式与反向模式)
 
-通过图表应用链条有两种方法.
+在计算图中应用链式法则中,有两种方法.
 
-**Forward mode**通过计算,它可以将其运用到`dx/dx = 1`只有一个输入,而且输出量很少.
+**前向模式（Forward Mode）**从输入发发,将导数向前传播――先设置 $dx/dx = 1$通过各运算,它适合输入少,输出多的情况.
 
-```
-Forward mode: seed dx/dx = 1, propagate forward
+```text
+前向模式（Forward Mode）：以 dx/dx = 1 为种子，向前传播
 
   x = 2       (dx/dx = 1)
   a = x^2     (da/dx = 2x = 4)
   y = sin(a)  (dy/dx = cos(a) * da/dx = cos(4) * 4 = -2.615)
 ```
 
-**Reverse mode**开始于输出,然后拉向后梯度.`dy/dy = 1`并且通过每个操作反向传播.
+**反向模式（Reverse Mode）**从输出发出,将梯度向后传播――先设置$dy/dy = 1$通过各运算,它适合输入多输出少的情况.
 
-```
-Reverse mode: seed dy/dy = 1, propagate backward
+```text
+反向模式（Reverse Mode）：以 dy/dy = 1 为种子，向后传播
 
   y = sin(a)  (dy/dy = 1)
   a = x^2     (dy/da = cos(a) = cos(4) = -0.654)
   x = 2       (dy/dx = dy/da * da/dx = -0.654 * 4 = -2.615)
 ```
 
-神经网络有数百万的输入 (权重) 和一个输出 (损失).反向模式在一个倒退通道中计算所有梯度.这就是为什么反向传播使用反向模式.
+神经网络有数百万个输入,但只有一个输出,但反向模式只需要一次反向传播才能计算所有梯度.
 
-| Mode | Seed | Direction | Best when |
+| 模式 | 种子 | 方向 | 适用情况 |
 |------|------|-----------|-----------|
-| Forward | `dx_i/dx_i = 1` | Input to output | Few inputs, many outputs |
-| Reverse | `dy/dy = 1` | Output to input | Many inputs, few outputs (neural nets) |
+| 前向模式（Forward Mode） | $dx_i/dx_i = 1$ | 从输入到输出 | 输入少、输出多 |
+| 反向模式（Reverse Mode） | $dy/dy = 1$ | 从输出到输入 | 输入多、输出少，例如神经网络 |
 
-### 双数字前进模式
+### 用对偶数实现前向模式 (前向模式的双数字)
 
-双数模式可以以优雅的方式实现.`a + b*epsilon`在哪里`epsilon^2 = 0`现在,我们要去.
+借助对偶数 (双数),前向模式可以实现非常简单.$a + b\epsilon$在其中$\epsilon^2 = 0$,我知道.
 
-```
-Dual number: (value, derivative)
+```text
+对偶数（Dual Number）：（数值，导数）
 
-(2, 1) means: value is 2, derivative w.r.t. x is 1
+(2, 1) 表示：数值为 2，对 x 的导数为 1
 
-Arithmetic rules:
+算术运算规则：
   (a, a') + (b, b') = (a+b, a'+b')
   (a, a') * (b, b') = (a*b, a'*b + a*b')
   sin(a, a')         = (sin(a), cos(a)*a')
 ```
 
-通过每一个操作,衍生品自动扩散.
+输入变量的导数设为1,导数信息就会自动通过每个运算传播.
 
-### 建造一个自动化发动机
+### 构建自动求导引擎 (Autograd Engine)
 
-一台自动化发动机需要三个东西:
+自动求导引擎需要三部分:
 
-1. **Value wrapping.**包装一个物体中的每个数字,
-2. **Graph recording.**每个操作都记录其输入和本地梯度函数.
-3. **Backward pass.**按地形排序图,然后逆行,在每个节点上应用链条.
+1. **数值封装（Value Wrapping）。**将每个数量封装成对象,保存数值及其梯度.
+2. **计算图记录（Graph Recording）。**每次运算记录输入以及计算局部梯度的函数.
+3. **反向传播（Backward Pass）。**对于计算图进行拓排序,再按逆序遍历,在每个节点应用链式法则.
 
-这就是PyTorch的特点.`autograd`没有.`torch.Tensor`类包裹值,记录操作时`requires_grad=True`在电话中计算梯度`.backward()`现在,我们要去.
+皮托尔奇的`autograd`现在我做了这些.`torch.Tensor`类封装数值;设置`requires_grad=True`时记录运算;调用 `.backward()`时计算梯度――
 
-### 皮托尔奇自动化器在帽子下如何工作
+### 火车自动求导(Autograd) 的内部机制
 
-当你写PyTorch代码时:
+当你写下这样的PyTorch代码时:
 
 ```python
 x = torch.tensor(2.0, requires_grad=True)
@@ -153,23 +155,23 @@ y.backward()
 print(x.grad)  # 7.0 = 2*x + 3 = 2*2 + 3
 ```
 
-内部 PyTorch:
+皮托尔奇内部会:
 
-1. 创造了一个`Tensor`节点`x`随着`requires_grad=True`
-2. 每次操作 (`**`现在`*`现在`+`) 创建一个新的节点并记录了后期函数
-3. `y.backward()`引发反向模式自动通过记录的图表
-4. 每个节点的`grad_fn`计算本地梯度并将它们传递到母节点
-5. 度积聚在`.grad`通过添加 (而不是替代) 的属性
+1. 为`x`创建一个设置了`requires_grad=True`的`Tensor`节点
+2. 每次运算`**`,我知道.`*`,我知道.`+`) 都创建新节点,并记录反向计算函数
+3. 调用`y.backward()`根据已记录的计算图触发反向模式自动微分
+4. 每个节点`grad_fn`计算局部梯度,并把梯度传给父节点
+5. 通过加法将梯度累积到`.grad`属性中,而不是覆盖旧值
 
-图表是动态 (定义-by-run).每次前进传输都建立了一个新的图表.这就是为什么PyTorch支持模型内部的控制流 (如果/否则,循环).
+这是一个动态图 (Dynamic Graph),即运行时定义 (Definite-by-Run):每次前向计算都会重建图.
 
 ```figure
 chain-rule
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1: 价值类
+### 第1步:值类
 
 ```python
 class Value:
@@ -184,9 +186,9 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-每一个`Value`存储其数值数据,其梯度 (最初是零),一个倒退函数,并指向产生它的儿童节点.
+每个`Value`保存数值、梯度(初始为零) 、反向计算函数,以及指向生成该值的子节点引用.
 
-### 步骤2: 梯度跟踪的算术操作
+### 第2步:支持梯度跟踪的算术运算
 
 ```python
     def __add__(self, other):
@@ -215,9 +217,9 @@ class Value:
         return out
 ```
 
-每个操作都会创造一个结尾,它知道如何计算本地梯度,并乘以上游梯度 (`out.grad`它们是`+=`处理一个值在多次操作中使用的情况.
+每个运算创建一个闭包,负责计算局部梯度,并乘以上游梯度.`out.grad``+=`为了处理相同值参与多个运算的情况.
 
-### 步骤3: 倒车
+### 第3步:反向传播 (反向传播)
 
 ```python
     def backward(self):
@@ -236,11 +238,11 @@ class Value:
             v._backward()
 ```
 
-拓类别确保每个节点的梯度在扩散到其子女之前得到充分计算.
+拓排序确保每个节点的梯度计算完整后,才继续传递给它的子节点――种子梯度为1.0($dy/dy = 1$
 
-### 步骤4:为完整的发动机提供更多操作
+### 第四步:补充引擎所需的其他运算
 
-基本的值类处理加算,乘法和连接.一个真正的自动化引擎需要更多.
+基础 值类支持加法、乘法和 rel rel.实际的自动求导引擎还需要更多运算.
 
 ```python
     def __neg__(self):
@@ -295,22 +297,22 @@ class Value:
         return out
 ```
 
-**Why each operation matters:**
+**各项运算的作用：**
 
-| Operation | Backward rule | Used in |
+| 运算 | 反向计算规则 | 用途 |
 |-----------|--------------|---------|
-| `__sub__` | Reuses add + neg | Loss computation (pred - target) |
-| `__pow__` | n * x^(n-1) | Polynomial activations, MSE (error^2) |
-| `__truediv__` | Reuses mul + pow(-1) | Normalization, learning rate scaling |
-| `exp` | exp(x) * upstream | Softmax, log-likelihood |
-| `log` | (1/x) * upstream | Cross-entropy loss, log probabilities |
-| `tanh` | (1 - tanh^2) * upstream | Classic activation function |
+| `__sub__` | 复用加法与取负运算 | 损失计算（pred - target） |
+| `__pow__` | $n \cdot x^{n-1}$ | 多项式激活函数、均方误差（MSE，$\text{error}^2$） |
+| `__truediv__` | 复用乘法与 pow(-1) | 归一化（Normalization）、学习率缩放 |
+| `exp` | $\exp(x) \cdot \text{upstream}$ | Softmax、对数似然（Log-Likelihood） |
+| `log` | $(1/x) \cdot \text{upstream}$ | 交叉熵损失、对数概率 |
+| `tanh` | $(1 - \tanh^2) \cdot \text{upstream}$ | 经典激活函数（Activation Function） |
 
-聪明的部分:`__sub__`其他`__truediv__`它们可以免费获得正确的梯度,因为链条规则通过底层的加/多/操作构成.
+这里关键是重复使用:`__sub__`和 `__truediv__`由于已有运算的定义,链式法则会沿着底层的加法,乘法,运算组合导数,因此不需要另写规则,也能得到正确的梯度.
 
-### 步骤5:从零开始的小型MLP
+### 第五步:从零构建微型多层感知机 (MLP)
 
-通过完整的值类,你可以建立一个神经网络. 没有 PyTorch. 没有 NumPy. 只有值和链条规则.
+没有需要PyTorch,也没有需要NumPy,只需要Value和链式法则.
 
 ```python
 import random
@@ -350,9 +352,9 @@ class MLP:
         return [p for layer in self.layers for p in layer.parameters()]
 ```
 
-`Neuron`计算器`tanh(w1*x1 + w2*x2 + ... + b)` `Layer`它们是神经元的列表.`MLP`子子,每一个重量都是一个`Value`现在我在电话中`loss.backward()`它们将变 gradients 传播到每个参数.
+`Neuron`计算`tanh(w1*x1 + w2*x2 + ... + b)`,我知道.`Layer`是一组神经元,`MLP`起多层,每个重量都是一个.`Value`于是调用`loss.backward()`它们将传递到每个参数.
 
-**Training on XOR:**
+**在异或（XOR）数据上训练：**
 
 ```python
 random.seed(42)
@@ -381,11 +383,11 @@ for x, y in zip(xs, ys):
     print(f"  input={x}  target={y:2d}  pred={model(x).data:6.3f}")
 ```
 
-这是一个微级.纯Python中完整的神经网络训练循环,自动区分.
+这就是微分级:使用纯Python和自动微分实现完整的神经网络训练循环.
 
-### 步骤 6: 渐进检查
+### 第6步:梯度检查 (度检查)
 
-如何知道你的自动变量是正确的? 比较它与数值衍生品.这是梯度检查.
+如何确认自动微分实现正确?
 
 ```python
 def gradient_check(build_expr, x_val, h=1e-7):
@@ -402,7 +404,7 @@ def gradient_check(build_expr, x_val, h=1e-7):
     return autodiff_grad, numerical_grad, diff
 ```
 
-试试一个复杂的表达式:
+用一个复杂表达式进行测试:
 
 ```python
 def expr(x):
@@ -415,18 +417,18 @@ print(f"Difference: {diff:.2e}")
 # Difference should be < 1e-5
 ```
 
-对于实现新操作,渐进检查是必不可少的.如果你的后期通行有错误,数值检查会发现它.每一个认真的深度学习实现都在开发过程中进行渐进检查.
+在新增运算时,梯度检查不可缺少.反向传播有错误时,数值检查可以发现.
 
-**When to use gradient checking:**
+**什么时候使用梯度检查：**
 
-| Situation | Do gradient check? |
+| 场景 | 是否进行梯度检查 |
 |-----------|-------------------|
-| Adding a new operation to your autograd | Yes, always |
-| Debugging a training loop that won't converge | Yes, check gradients first |
-| Production training | No, too slow (2x forward passes per parameter) |
-| Unit tests for autograd code | Yes, automate it |
+| 为自动求导引擎增加新运算 | 是，每次都要检查 |
+| 调试无法收敛的训练循环 | 是，先检查梯度 |
+| 生产训练 | 否，太慢，每个参数需要两次前向计算 |
+| 自动求导代码的单元测试（Unit Test） | 是，应自动执行 |
 
-### 步骤7:与手动计算进行验证
+### 第7步:与手算结果核对
 
 ```python
 x1 = Value(2.0)
@@ -442,12 +444,12 @@ print(f"dy/dx1 = {x1.grad}")   # 3.0 (= x2)
 print(f"dy/dx2 = {x2.grad}")   # 2.0 (= x1)
 ```
 
-手动检查:`y = relu(x1*x2 + 1)`自从那以后`x1*x2 + 1 = 7 > 0`是个性.
-`dy/dx1 = x2 = 3`现在,我们要去.`dy/dx2 = x1 = 2`发动机匹配.
+核对:`y = relu(x1*x2 + 1)`由于`x1*x2 + 1 = 7 > 0`,relu 在此等于恒等函数.
+`dy/dx1 = x2 = 3`没有任何`dy/dx2 = x1 = 2`△引擎的结果与手数相一致.
 
-## 用它
+## 实际使用(使用它)
 
-### 检查PyTorch
+### 与Pytorch 核对
 
 ```python
 import torch
@@ -463,9 +465,9 @@ print(f"PyTorch dy/dx1 = {x1.grad.item()}")  # 3.0
 print(f"PyTorch dy/dx2 = {x2.grad.item()}")  # 2.0
 ```
 
-发动机计算出与 PyTorch 的结果相同,因为数学是相同的:通过链条规则进行反向模式自动调节.
+梯度一致――你的引擎和 PyTorch 得到相同的结果,是因为采用相同的数学方法:通过链式法则实现反向模式自动微分――
 
-### 更加复杂的表达
+### 更复杂的表达
 
 ```python
 a = Value(2.0)
@@ -479,43 +481,53 @@ print(f"df/db = {b.grad}")  #  2.0 (= a)
 print(f"df/dc = {c.grad}")  #  1.0
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-autodiff.md`-- 建立和调试自动级系统的技能
-- `code/autodiff.py`-- 您可以扩展的最小自动化引擎
+本课产出:
+- `outputs/skill-autodiff.md`技术:用于构建和调试自动求导系统的技能
+- `code/autodiff.py`随着时间的推移,
 
-在此构建的值类是第三阶段神经网络训练循环的基础.
+在此构建的价值类,是阶段3神经网络训练循环的基础.
 
-## 运动
+## 练习(练习)
 
-1. 加入`__pow__`运行到值类,以便您计算`x ** n`检查一下`d/dx(x^3)`在`x=2`相当于`12.0`现在,我们要去.
+1. 为值类加值`__pow__`支持它`x ** n`验证$\frac{d}{dx}(x^3)$在$x=2$时等于`12.0`,我知道.
 
-2. 加入`tanh`检查一下`tanh'(0) = 1`其他`tanh'(2) = 0.0707`现在,我们要做什么?
+2. 添加激活函数`tanh`验证$\tanh'(0) = 1$及$\tanh'(2) = 0.0707$没有什么可做.
 
-3. 构建一个单个神经元的计算图:`y = relu(w1*x1 + w2*x2 + b)`计算五个梯度,并对 PyTorch 进行验证.
+3. 为单个神经构建计算图:`y = relu(w1*x1 + w2*x2 + b)`△计算全部五个梯度,并与 PyTorch 核对.
 
-4. 实现前进模式自动调用使用双号码.`Dual`检查它与反向模式发动机相同的衍生品.
+4. 使用对偶数实现前向模式自动微分.`Dual`类,验证它与反向模式引擎提供相同的导数.
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。** `Value`中已定义`__pow__`阅读它`_backward`确认它适用于传输层次.$n x^{n-1}$◎运行`x = Value(2.0)`,我知道.`y = x ** 3`,我知道.`y.backward()`没有任何`x.grad`必须为12.0
+
+**练习 2。**在`_backward`中使用 $\tanh'(x) = 1 - \tanh(x)^2$,你自己有自己的有限差分.$\frac{\tanh(x + h) - \tanh(x - h)}{2h}$核对,在$x = 0$和 $x = 2$处必须一致.
+
+**练习 3。**用`Value`构建物体`w1*x1 + w2*x2 + b`应用`relu`调用`backward`△与Pytorch对比前手算检查:如果`relu`输入为正确,`w1`梯度等于`x1`如果为负,则全部五个梯度均为0──
+
+**练习 4。**在每个地方`Dual`中存储一个数值和一个导数,乘法使用乘积法则$(a, a')(b, b') = (ab, a'b + ab')$△将输入导数设为1,对相同函数进行比较结果与反向模式引擎得到的`x.grad`,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Chain rule | "Multiply the derivatives" | The derivative of composed functions equals the product of each function's local derivative, evaluated at the right point |
-| Computational graph | "The network diagram" | A directed acyclic graph where nodes are operations and edges carry values (forward) or gradients (backward) |
-| Forward mode | "Push derivatives forward" | Autodiff that propagates derivatives from inputs to outputs. One pass per input variable. |
-| Reverse mode | "Backpropagation" | Autodiff that propagates gradients from outputs to inputs. One pass per output variable. |
-| Autograd | "Automatic gradients" | A system that records operations on values, builds a graph, and computes exact gradients via the chain rule |
-| Dual numbers | "Value plus derivative" | Numbers of the form a + b*epsilon (epsilon^2 = 0) that carry derivative information through arithmetic |
-| Topological sort | "Dependency order" | Ordering graph nodes so every node comes after all its dependencies. Required for correct gradient propagation. |
-| Gradient accumulation | "Add, don't replace" | When a value feeds into multiple operations, its gradient is the sum of all incoming gradient contributions |
-| Dynamic graph | "Define by run" | A computation graph rebuilt on every forward pass, allowing Python control flow inside models (PyTorch style) |
-| Gradient checking | "Numerical verification" | Comparing autodiff gradients against numerical finite-difference gradients to verify correctness. Essential for debugging. |
-| MLP | "Multi-layer perceptron" | A neural network with one or more hidden layers of neurons. Each neuron computes a weighted sum plus bias, then applies an activation function. |
-| Neuron | "Weighted sum + activation" | The basic unit: output = activation(w1*x1 + w2*x2 + ... + b). The weights and bias are learnable parameters. |
+| 链式法则（Chain Rule） | “把导数乘起来” | 复合函数的导数等于各函数在相应位置的局部导数之积 |
+| 计算图（Computational Graph） | “网络结构图” | 一张有向无环图，节点表示运算，边传递前向数值或反向梯度 |
+| 前向模式（Forward Mode） | “把导数往前推” | 从输入向输出传播导数的自动微分方式，每个输入变量需要遍历一次 |
+| 反向模式（Reverse Mode） | “反向传播” | 从输出向输入传播梯度的自动微分方式，每个输出变量需要遍历一次 |
+| 自动求导（Autograd） | “自动算梯度” | 记录数值上的运算、构建计算图，并通过链式法则计算精确梯度的系统 |
+| 对偶数（Dual Numbers） | “数值加上导数” | 形如 $a + b\epsilon$（$\epsilon^2 = 0$）的数，使算术运算能够携带导数信息 |
+| 拓扑排序（Topological Sort） | “按依赖顺序排列” | 将图节点排序，使每个节点都位于它依赖的所有节点之后，这是正确传播梯度的前提 |
+| 梯度累积（Gradient Accumulation） | “相加，不覆盖” | 一个值被多个运算使用时，它的梯度等于各条路径传来的梯度贡献之和 |
+| 动态图（Dynamic Graph） | “运行时定义” | 每次前向计算重新构建的计算图，允许在模型内部使用 Python 控制流，PyTorch 就采用这种方式 |
+| 梯度检查（Gradient Checking） | “用数值方法核验” | 将自动微分梯度与有限差分得到的数值梯度比较，验证正确性，是重要的调试手段 |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “有多个层的感知机” | 含一个或多个神经元隐藏层的网络；每个神经元先求加权和并加偏置，再应用激活函数 |
+| 神经元（Neuron） | “加权求和，再激活” | 基本计算单元：$\text{output} = \text{activation}(w_1 x_1 + w_2 x_2 + \cdots + b)$，权重和偏置都是可学习参数 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: Backpropagation calculus](https://www.youtube.com/watch?v=tIeHLnjs5U8)-- 视觉解释神经网络中的链条规则
-- [PyTorch Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html)实际系统是如何运作的
-- [Baydin et al., Automatic Differentiation in Machine Learning: a Survey](https://arxiv.org/abs/1502.05767)-- 综合参考
+- [3Blue1Brown：反向传播的微积分（Backpropagation Calculus）](https://www.youtube.com/watch?v=tIeHLnjs5U8)通过可视化解释神经网络中的链式法则
+- [PyTorch 自动求导机制（Autograd Mechanics）](https://pytorch.org/docs/stable/notes/autograd.html)实际系统的工作原理
+- [机器学习中的自动微分：综述（Automatic Differentiation in Machine Learning: A Survey）](https://arxiv.org/abs/1502.05767)综述:全面的学术综述

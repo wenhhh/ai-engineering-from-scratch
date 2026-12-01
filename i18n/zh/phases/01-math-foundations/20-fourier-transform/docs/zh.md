@@ -1,289 +1,295 @@
-# 富里尔变形
+# 里叶变换(福利尔变形)
 
-> 每个信号都是阴影波的总和. 福利尔转换告诉你哪些.
+> 每个信号都是正弦波的和. 里叶变变告诉你,它由哪些正弦波组成.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01-04, 19 (complex numbers)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–04 课、第 19 课（复数，Complex Numbers）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实施DFT从零开始,并对O(N日志N) Cooley-Tukey FFT进行验证
-- 解释频率系数:从信号中提取振幅,相和功率频谱
-- 应用卷积定理来通过FFT乘法执行卷积
-- 连接Fourier频率分解到变体位置编码和CNN卷积层
+- 从零实现DFT,并与$O(N \log N)$利-图基FT对照验证
+- 解读频率系数,从信号中提取幅值,相位和功率谱
+- 通过FFT相乘计算卷积
+- 将里叶频率分解与变压器 位置编码、CNN卷积层联系起来
 
-## 问题
+## 问题背景问题
 
-音频录音是时间间的压力测量序列.股价是数天的价值序列.图像是空间上的像素强度格.所有这些都是时间域 (或空间域) 的数据.你看到价值在某些索引中变化.
+录音是随时间采集的压力测量值,股票价格是按天记录的数值,图像是空间中的像素强度的网格.它们都是时域 (Time Domain) 或空域 (Space Domain) 数据,你看到的数值随着某个索引发生变化.
 
-但在时间域中,许多模式是看不见的.这个音频信号是纯音调还是合声?这个股价是否有每周周期?这个图像是否有重复的纹理?这些问题是关于频率内容,时间域隐藏它.
+但在时域中,许多模式是不可见的.频频是纯音还是弦?股价是否有每周周期?图像是否有重复纹理?这些问题关注频率成分,而时域隐藏它们.
 
-福利尔变化将时间域的数据转换为频率域.它采用信号并分解成不同频率的阴影波.每个阴影波都有一个放大度 (它是多强) 和一个阶段 (它开始的地方).福利尔变化告诉你两者.
+里叶变换 (Fourier Transform) 将数据从时域转换到频域,把信号分解为不同频率的正弦波.
 
-这对 ML 很重要,因为频率领域思维在任何地方都出现. 曲神经网络执行曲,这是频率域中的乘法. 转former位置编码器使用频率分解来表示位置. 音频模型 (语音识别,音乐生成) 运行于光谱仪 - - 频率表示声音. 时间序列模型寻找周期性模式. 了解Fourier变化,就能使你能够使用这些词汇.
+这对机器学习很重要,因为频域思维无处不在――卷积神经网络――卷积神经网络――CNN) 执行卷积,而卷积在频域中就是乘法――变压器 位置编码使用频率分解来表示位置――音频模型,如语音识别和音乐生成,处理的是谱图 (谱图),也就是声音的频率――时间序列模型寻找周期性模式――理解里叶变化,就掌握了处理这些问题的概念语言――
 
-## 概念
+## 核心概念 (概念)
 
-### 关于DFT的定义
+### 定义DFT的定义
 
-鉴于N样本x[0],x[1], ...,x[N-1],分离福利尔变形产生N频率系数X[0],X[1], ...,X[N-1]:
+给定$N$个样本$x[0], x[1], \ldots, x[N-1]$发出了"形转变"的信息.$N$个频率系数$X[0], X[1], \ldots, X[N-1]$其他:
 
-```
-X[k] = sum_{n=0}^{N-1} x[n] * e^(-2*pi*i*k*n/N)
-
-for k = 0, 1, ..., N-1
+```math
+X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2\pi i k n/N} \qquad \text{for } k = 0, 1, \ldots, N-1
 ```
 
-每个X[k]是一个复杂的数字.它的大小.X[k] 则告诉你频率的宽度 k.它的相角 ((X[k])告诉你频率的相对应.
+每个$X[k]$城市是复数.$\lvert X[k] \rvert$与频率$k$幅为正比.未做归化时,振幅为$A$恰好落在第一个$k$号频点上的真正弦波会给出$\lvert X[k] \rvert = AN/2$由于$N/2$即可读出振幅.$\angle X[k]$告诉你这个频率的相位偏移.
 
-关键的见解:`e^(-2*pi*i*k*n/N)`电源的频率是 k 的旋转相子. DFT 计算信号和 N 的每个相同间距频率之间的相关性.如果信号含有 k 的频率,相关性很大.如果没有,则接近零.
+关键洞见:$e^{-2\pi i k n/N}$是频率$k$处的旋转相量――DFT 计算信号与$N$个等间隔频率各自的相关程度.$k$处含能量,相关值就大;否则接近零.
 
-### 每个系数意味着什么
+### 各个系数的含义 (每个系数意味着什么)
 
-**X[0]: the DC component.**这就是所有样本的总和,与平均比例.它代表信号的恒定 (零频率) 偏移.
+**$X[0]$：直流分量（Direct Current Component，DC）。**它是所有样本的和,与平均值正比,表示信号的恒定偏移,即零频偏移.
 
-```
-X[0] = sum_{n=0}^{N-1} x[n] * e^0 = sum of all samples
-```
-
-**X[k] for 1 <= k <= N/2: positive frequencies.**对于每N样本的频率k周期,高 k意味着更高的频率 (更快的振荡).
-
-**X[N/2]: the Nyquist frequency.**在N样本上,你得到的号是--高频率伪装为低频率.
-
-**X[k] for N/2 < k < N: negative frequencies.**对于实值信号,X[N-k] = conj(X[k]).负频率是正值信号的镜像图像.这就是为什么有用的信息在第一个N/2 + 1系数中.
-
-### 逆转DFT
-
-逆DFT从其频率系数中重建原始信号:
-
-```
-x[n] = (1/N) * sum_{k=0}^{N-1} X[k] * e^(2*pi*i*k*n/N)
-
-for n = 0, 1, ..., N-1
+```math
+X[0] = \sum_{n=0}^{N-1} x[n] \, e^0 = \text{sum of all samples}
 ```
 
-只有与前进DFT的不同:指数中的标志是正的 (不是负的),并且有一个1/N正常化因子.
+**$1 \le k \le N/2$ 时的 $X[k]$：正频率。** $X[k]$表示每 $N$个样本中出现$k$个周期的频率――$k$越大,频率越高,振荡越快――
 
-反向DFT是完美的重建.没有信息丢失.你可以从时间域到频率域,然后再回来,没有任何错误.DFT是基因的改变 - 它在不同的坐标系统中重新表达相同的信息.
+**$X[N/2]$：奈奎斯特频率（Nyquist Frequency）。**这是$N$个样本所能表示的最高频率──超过它就会出现混叠,即高频伪装成低频──
 
-### 快速的转移
+**$N/2 < k < N$ 时的 $X[k]$：负频率。**对于实值信号,$X[N-k] = \overline{X[k]}$△负频率是正频率的镜像,因此有用的信息位于前面$N/2 + 1$个系数中.
 
-对于N = 1百万,这就是10^12操作.
+### 逆 DFT(反向 DFT)
 
-快速富里尔转换 (FFT) 在 O N log N 中计算出相同的结果.对于 N = 1 万,这相当于大约 20,000 万次操作而不是 1 万亿次.这使得频率分析成为实用性的.
+逆DFT 根据频率系数重建原始信号:
 
-库利-图基算法 (最常见的FFT) 通过分割和征服工作:
-
-1. 信号分为偶索引和偶索引样本.
-2. 按每一半的DFT进行递归计算.
-3. 通过使用"双重因子"e^(-2*pi*i*k/N来结合两个半尺寸的DFT.
-
-```
-X[k] = E[k] + e^(-2*pi*i*k/N) * O[k]          for k = 0, ..., N/2 - 1
-X[k + N/2] = E[k] - e^(-2*pi*i*k/N) * O[k]    for k = 0, ..., N/2 - 1
-
-where E = DFT of even-indexed samples
-      O = DFT of odd-indexed samples
+```math
+x[n] = \frac{1}{N} \sum_{k=0}^{N-1} X[k] \, e^{2\pi i k n/N} \qquad \text{for } n = 0, 1, \ldots, N-1
 ```
 
-交对称意味着每个复 recursion 级别都能 O(N) 工作,并且有 log2(N) 级别.
+与正向DFT相比,唯一的区别是指数符号为正与非负,并且有多个.$1/N$归一化因子――
+
+逆DFT 能完美重建信号,不丢失信息――你可以从时域转到频域,再无误地转回来――DFT 是换基,也就是在另一个坐标系中重新表达相同信息――
+
+### 快速计算 (快速计算)
+
+上述定义的DFT 复杂度为$O(N^2)$对$N$输出系数中的每一个,都要对$N$个输入样本求和.$N$需要一个百万.$10^{12}$接下来运算.
+
+快速里叶变换(快速利转换,FFT) 以$O(N \log N)$计算相同的结果.$N$实际上,它使频率分析变得实用.
+
+库利-图基算法是最常见的FT,通过分治 (分和征服) 工作:
+
+1. 将信号分成偶数索引样本和奇数索引样本.
+2. 归计算每一半的DFT.
+3. 使用旋转因子 (双重因素)$e^{-2\pi i k/N}$两半长的DFT.
+
+```math
+\begin{aligned}
+X[k] &= E[k] + e^{-2\pi i k/N} \, O[k] && \text{for } k = 0, \ldots, N/2 - 1 \\
+X[k + N/2] &= E[k] - e^{-2\pi i k/N} \, O[k] && \text{for } k = 0, \ldots, N/2 - 1 \\[6pt]
+\text{where } E &= \text{DFT of even-indexed samples} \\
+O &= \text{DFT of odd-indexed samples}
+\end{aligned}
+```
+
+对于每层的递归,只需要$O(N)$工作量,递归共有$\log_2(N)$层,总计$O(N \log N)$,我知道.
 
 ```mermaid
 graph TD
-    subgraph "8-point FFT (Cooley-Tukey)"
-        X["x[0..7]<br/>8 samples"] -->|"split even/odd"| E["Even: x[0,2,4,6]"]
-        X -->|"split even/odd"| O["Odd: x[1,3,5,7]"]
-        E -->|"4-pt FFT"| EK["E[0..3]"]
-        O -->|"4-pt FFT"| OK["O[0..3]"]
-        EK -->|"combine with twiddle factors"| XK["X[0..7]"]
-        OK -->|"combine with twiddle factors"| XK
+    subgraph "8 点 FFT（Cooley-Tukey）"
+        X["x[0..7]<br/>8 个样本"] -->|"按偶数/奇数索引拆分"| E["偶数： x[0,2,4,6]"]
+        X -->|"按偶数/奇数索引拆分"| O["奇数： x[1,3,5,7]"]
+        E -->|"4 点 FFT"| EK["E[0..3]"]
+        O -->|"4 点 FFT"| OK["O[0..3]"]
+        EK -->|"使用旋转因子合并"| XK["X[0..7]"]
+        OK -->|"使用旋转因子合并"| XK
     end
-    subgraph "Complexity"
-        C1["DFT: O(N^2) = 64 multiplications"]
-        C2["FFT: O(N log N) = 24 multiplications"]
+    subgraph "复杂度"
+        C1["DFT: O(N^2) = 64 次乘法"]
+        C2["FFT: O(N log N) = 24 次乘法"]
     end
 ```
 
-根据FFT的要求,信号长度为2.实践中,信号将为下一个2.
+实现的基-2 (radix-2)FFT 在信号长度为2的时最快. 只要一个小问题长度为奇数,它就会回到正常状态.`dft`由于这种情况,通常将信号补零 (零) 补到下一个2的以提升速度.`numpy.fft`这种库级FFT使用混合基算法处理任意长度,但仅含小质因数的长度最快.
 
-### 频谱分析
+### 频谱分析 (频谱分析)
 
-其他**power spectrum**它们是每次频率系数的平方大小,它显示每个频率的能量是多少.
+**功率谱（Power Spectrum）**为$\lvert X[k] \rvert^2$显示各频率处的能量.
 
-其他**phase spectrum**对于大多数分析任务,你关心电源谱,而忽略相.
+**相位谱（Phase Spectrum）**为$\angle X[k]$分析任务中的大多数都关注功率谱,而忽略相位.
 
-```
-Power at frequency k:  P[k] = |X[k]|^2 = X[k].real^2 + X[k].imag^2
-Phase at frequency k:  phi[k] = atan2(X[k].imag, X[k].real)
-```
-
-### 频率分辨率
-
-频率分辨率的DFT取决于样本数 N和采样率 fs.
-
-```
-Frequency of bin k:      f_k = k * fs / N
-Frequency resolution:    delta_f = fs / N
-Maximum frequency:       f_max = fs / 2  (Nyquist)
+```math
+\begin{aligned}
+\text{Power at frequency } k: \quad P[k] &= |X[k]|^2 = \mathop{\mathrm{Re}}(X[k])^2 + \mathop{\mathrm{Im}}(X[k])^2 \\
+\text{Phase at frequency } k: \quad \phi[k] &= \mathop{\mathrm{atan2}}(\mathop{\mathrm{Im}}(X[k]), \mathop{\mathrm{Re}}(X[k]))
+\end{aligned}
 ```
 
-为了解决两个相近的频率,你需要更多的样本.
+### 频率分辨率 (频率分辨率)
 
-### 卷积定理
+频率分辨率取决于样本数量$N$和采样率$f_s$,我知道.
 
-这也是信号处理最重要的结果之一,
-
-**Convolution in the time domain equals pointwise multiplication in the frequency domain.**
-
-```
-x * h = IFFT(FFT(x) . FFT(h))
-
-where * is convolution and . is element-wise multiplication
+```math
+\begin{aligned}
+\text{Frequency of bin } k: \quad & f_k = k \cdot f_s / N \\
+\text{Frequency resolution:} \quad & \Delta f = f_s / N \\
+\text{Maximum frequency:} \quad & f_{\max} = f_s / 2 \quad \text{(Nyquist)}
+\end{aligned}
 ```
 
-为什么这很重要:
+要区分两个非常接近的频率,需要更多的样本;要捕获高频率,需要更高的采样率.
 
-- 长度N和M的两个信号直接卷积需要O(N*M) 操作.
-- 基于FFT的卷积取O(N log N):转换两者,乘以,转换回.
-- 对于大型核子来说,FFT卷积速度更快.
-- 这正是发生在具有大接收场的卷积层中.
+### 卷积定理 (卷积定理)
 
-注:DFT计算圆形卷积 (信号卷积).对于线性卷积 (没有卷积),在计算之前,两个信号的长度为N + M - 1 零板.
+这也是信号处理中最重要的结论之一,
+
+**时域中的卷积等价于频域中的逐点乘法。**
+
+```math
+\begin{aligned}
+& x * h = \text{IFFT}(\text{FFT}(x) \cdot \text{FFT}(h)) \\[4pt]
+& \text{where } * \text{ is convolution and } \cdot \text{ is element-wise multiplication}
+\end{aligned}
+```
+
+它的重要性在于:
+
+- 长度为$N$和 $M$两个信号直接卷积,需要$O(NM)$接下来运算.
+- 基于FFT的卷积需要$O(N \log N)$变化,变化,变化,变化.
+- 对于大卷积核,FFT 卷积快得多.
+- 这就是在大体验中执行的操作.
+
+注意:DFT 计算是循环卷积 (循环卷积),信号会首尾环绕――若需要无环绕的线性卷积 (线性卷积) 计算前先将两个信号都补零到$N + M - 1$长度――
 
 ```mermaid
 graph LR
-    subgraph "Time Domain"
-        TA["Signal x[n]"] -->|"convolve (slow: O(NM))"| TC["Output y[n]"]
-        TB["Filter h[n]"] -->|"convolve"| TC
+    subgraph "时域"
+        TA["信号 x[n]"] -->|"卷积（慢：O(NM)）"| TC["输出 y[n]"]
+        TB["滤波器 h[n]"] -->|"卷积"| TC
     end
-    subgraph "Frequency Domain"
-        FA["FFT(x)"] -->|"multiply (fast: O(N))"| FC["FFT(x) * FFT(h)"]
-        FB["FFT(h)"] -->|"multiply"| FC
+    subgraph "频域"
+        FA["FFT(x)"] -->|"相乘（快：O(N)）"| FC["FFT(x) * FFT(h)"]
+        FB["FFT(h)"] -->|"相乘"| FC
         FC -->|"IFFT"| FD["y[n]"]
     end
     TA -.->|"FFT"| FA
     TB -.->|"FFT"| FB
-    FD -.->|"same result"| TC
+    FD -.->|"相同结果"| TC
 ```
 
 ### 窗户
 
-假设信号是周期性的,它将N样本视为无限重复信号的一个周期.如果信号不起始和结束在相同的值,这会在边界产生间断,这会显示为虚假的高频内容.这被称为光谱泄漏.
+假设信号具有周期性,把$N$个样本视为无限重复信号的一个周期. 如果信号首尾值不同,边界会出现不连续,表现为虚假的高频成分.
 
-窗户在计算DFT之前将信号缩小到两个端的零,减少泄漏.
+加窗(窗户) 在计算DFT前,使信号两端逐渐衰退到零,从而减少泄漏.
 
-常见窗户:
+常见窗函数:
 
-| Window | Shape | Main lobe width | Side lobe level | Use case |
+| 窗函数 | 形状 | 主瓣宽度 | 旁瓣电平 | 使用场景 |
 |--------|-------|----------------|-----------------|----------|
-| Rectangular | Flat (no window) | Narrowest | Highest (-13 dB) | When signal is exactly periodic in N samples |
-| Hann | Raised cosine | Moderate | Low (-31 dB) | General purpose spectral analysis |
-| Hamming | Modified cosine | Moderate | Lower (-42 dB) | Audio processing, speech analysis |
-| Blackman | Triple cosine | Wide | Very low (-58 dB) | When side lobe suppression is critical |
+| 矩形窗（Rectangular） | 平坦，不加窗 | 最窄 | 最高（-13 dB） | 信号在 N 个样本内恰好为整周期 |
+| Hann 窗 | 升余弦 | 中等 | 低（-31 dB） | 通用频谱分析 |
+| Hamming 窗 | 修正余弦 | 中等 | 更低（-42 dB） | 音频处理、语音分析 |
+| Blackman 窗 | 三项余弦 | 宽 | 很低（-58 dB） | 旁瓣抑制至关重要时 |
 
+```math
+\begin{aligned}
+\text{Hann window:} \quad & w[n] = 0.5 \left(1 - \cos\frac{2\pi n}{N-1}\right) \\
+\text{Hamming window:} \quad & w[n] = 0.54 - 0.46 \cos\frac{2\pi n}{N-1}
+\end{aligned}
 ```
-Hann window:    w[n] = 0.5 * (1 - cos(2*pi*n / (N-1)))
-Hamming window: w[n] = 0.54 - 0.46 * cos(2*pi*n / (N-1))
-```
 
-通过将窗口乘以元素方式与DFT前的信号来应用: `X = DFT(x * w)`现在,我们要去.
+在DFT前,将窗函数与信号对元素相乘即可加窗:`X = DFT(x * w)`,我知道.
 
-### 光电源
+### 的性质 (DFT特性)
 
-| Property | Time Domain | Frequency Domain |
+| 性质 | 时域 | 频域 |
 |----------|-------------|-----------------|
-| Linearity | a*x + b*y | a*X + b*Y |
-| Time shift | x[n - k] | X[f] * e^(-2*pi*i*f*k/N) |
-| Frequency shift | x[n] * e^(2*pi*i*f0*n/N) | X[f - f0] |
-| Convolution | x * h | X * H (pointwise) |
-| Multiplication | x * h (pointwise) | X * H (circular convolution, scaled by 1/N) |
-| Parseval's theorem | sum \|x[n]\|^2 | (1/N) * sum \|X[k]\|^2 |
-| Conjugate symmetry (real input) | x[n] real | X[k] = conj(X[N-k]) |
+| 线性性 | $ax + by$ | $aX + bY$ |
+| 时移 | $x[n - k]$ | $X[f] e^{-2\pi i f k/N}$ |
+| 频移 | $x[n] e^{2\pi i f_0 n/N}$ | $X[f - f_0]$ |
+| 卷积 | $x * h$ | $X \cdot H$（逐点） |
+| 乘法 | $x \cdot h$（逐点） | $X * H$（循环卷积，缩放 $1/N$） |
+| 帕塞瓦尔定理（Parseval's Theorem） | $\sum \lvert x[n] \rvert^2$ | $\frac{1}{N} \sum \lvert X[k] \rvert^2$ |
+| 共轭对称性（实输入） | $x[n]$ 为实数 | $X[k] = \overline{X[N-k]}$ |
 
-帕尔塞瓦尔定理说,在两个领域的总能量都是相同的.
+帕塞瓦尔定理指出,两个领域的总能量是相同的.
 
-### 连接到位置编码
+### 与位置编码的联系(连接到位置编码)
 
-转变器使用了突状位置编码:
+原始变压器 使用正弦位置编码:
 
-```
-PE(pos, 2i)   = sin(pos / 10000^(2i/d_model))
-PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
-```
-
-每个维度对 (2i, 2i+1) 在不同的频率上振荡.频率在几何上间隔 (维度0.1) 到低 (最后的维度).这给每个位置一个独特的模式在所有频率带 - 类似于福利利系数如何独特识别信号.
-
-这项技术提供了以下主要特性:
-
-- **Uniqueness:**没有两个位置具有相同的编码.
-- **Bounded values:**总是在 [-1, 1] 中.
-- **Relative position:**位置p+k的编码可以被表达为位置p的编码的线性函数.模型可以学习关注相对位置.
-
-### 与CNN的连接
-
-卷积层将学习过器 (内核) 应用到输入中,通过通过信号或图像滑动.数学上,这是卷积操作.
-
-根据卷积定理,这相当于:
-1. 输入的 FFT
-2. 核的FFT
-3. 在频率域中乘以
-4. 结果是
-
-标准CNN实现使用直接卷积 (较快用于小型3x3核).但对于大型核或全球卷积,基于FFT的方法是显著更快的.一些架构 (如FNET) 完全取代FFT的注意力,以O(N log N) 而不是O(N^2的复杂性实现竞争精度.
-
-### 频谱和短时间福利尔转换
-
-一个FFT给你提供整个信号的频率内容,但没有告诉你这些频率发生什么时候.一个声 (一个频率随着时间的推移增加的信号) 和一个弦 (所有频率同时存在) 都可以具有相同的 magnitudo 频谱.
-
-短时间福利尔转换 (STFT) 通过计算信号重叠窗户上的FFT来解决这一问题.结果是谱图:一个轴上时间和另一边频率的2D表示.每个点的强度显示了当时频率的能量.
-
-```
-STFT procedure:
-1. Choose a window size (e.g., 1024 samples)
-2. Choose a hop size (e.g., 256 samples -- 75% overlap)
-3. For each window position:
-   a. Extract the windowed segment
-   b. Apply a Hann/Hamming window
-   c. Compute FFT
-   d. Store the magnitude spectrum as one column of the spectrogram
+```math
+\begin{aligned}
+PE(pos, 2i) &= \sin\left(pos / 10000^{2i/d_{\text{model}}}\right) \\
+PE(pos, 2i+1) &= \cos\left(pos / 10000^{2i/d_{\text{model}}}\right)
+\end{aligned}
 ```
 
-频谱是音频 ML 模型的标准输入表示.语音识别模型 (Whisper,DeepSpeech) 运行在mel 频谱上 - 频谱与MEL 尺度映射,更好地匹配人类音响感知.
+每个对维度$(2i, 2i+1)$频率从高频率 (第0、1维) 排到低频率 (最后几维度) 之间振. 这使每个位置具有独特的模式,类似于里叶系数唯一标识一个信号.
 
-### 标签名
+获得的关键性质:
 
-如果信号含有频率超过fs/2 (尼奎斯特频率),则采样频率fs将产生代号副本.在100Hz时采样90Hz信号看起来与10Hz信号相同.单独无法区分它们.
+- **唯一性：**没有两个位置拥有相同的编码.
+- **数值有界：**总是存在的.$[-1, 1]$,我知道.
+- **相对位置：**位置$p+k$的编码可以表示位置$p$编码的线性函数――模型可以学会关注相对位置――
+
+### 与CNN的联系(与CNN的联系)
+
+卷积层通过在信号或图像上滑动,将学习到的波器 (卷积核,核) 应用于输入.
+
+根据卷积定理,它等于:
+1. 输入做FFT
+2. 对卷积核做FFT
+3. 在频域相乘
+4. 对结果做逆快速里叶变换 (IFFT)
+
+标准CNN实现了直接卷积的采用,因为对3x3小核它更快.$O(N \log N)$而不是$O(N^2)$复杂性达到竞争力的准确率.
+
+### 谱图与短时里叶变换(光谱图和短时间福利尔转换)
+
+一次FFT 给出整个信号的频率成分,但不告诉你这些频率何时出现.
+
+短时里叶变换 (短时福利尔变换,STFT) 通过在重叠信号窗口计算FFT 解决这个问题.结果是谱图:一轴为时间,另一轴为频率的二维表示,每个点的强度显示该时刻,该频率处的能量.
 
 ```
-Example:
-  True signal: 90 Hz sine wave
-  Sampling rate: 100 Hz
-  Apparent frequency: 100 - 90 = 10 Hz
-
-  The samples from the 90 Hz signal at 100 Hz sampling rate
-  are identical to the samples from a 10 Hz signal.
-  No amount of math can recover the original 90 Hz.
+STFT 步骤：
+1. 选择窗口大小，例如 1024 个样本
+2. 选择帧移，例如 256 个样本，即 75% 重叠
+3. 对每个窗口位置：
+   a. 提取该窗口的信号片段
+   b. 应用 Hann/Hamming 窗
+   c. 计算 FFT
+   d. 将幅度谱存为谱图的一列
 ```
 
-这就是为什么模拟到数字转换器包括反化过器,在采样之前将Nyquist以上频率删除.在ML中,化出现在没有适当的低通路过的情况下下样特征地图时.一些架构通过反化聚合层来解决这一问题.
+谱图是音频机器学习模型的标准输入表示――语,深语等语音识别模型处理梅尔谱图(Mel-spectrogram):将频率映射到更符合人类音高感知的梅尔尺度的梅尔图――
 
-### 零不增加分辨率
+### 混叠(接)
 
-常见的误解:在FFT之前零接信号提高频率分辨率.它不.零接在现有频率桶之间插入,给你一个更光滑的光谱.但它不能揭示频率细节,原始样本中没有.
+如果信号含有超过$f_s/2$含量:$f_s$采样会产生混杂的副本. 采样100 Hz 采样90 Hz 信号看起来与10 Hz 信号相同,仅仅是样本无法区分两者.
 
-实际频率分辨率仅取决于观察时间T = N / fs. 要解决由 delta_f 分离的两个频率,你需要至少T = 1 / delta_f秒的数据. 零的量不会改变这个基本极限.
+```
+示例：
+  真实信号：90 Hz 正弦波
+  采样率：100 Hz
+  表观频率： 100 - 90 = 10 Hz
+
+  以 100 Hz 采样率对 90 Hz 信号采样得到的样本
+  与 10 Hz 信号的样本相同。
+  无论用什么数学方法，都无法恢复原始的 90 Hz。
+```
+
+因此模数转换器 (ADC) 将包含抗混波器,在采样前移除超过奈奎斯特频率的成分.在机器学习中,未经适当的低通波就下采样图的特征会产生混,某些架构通过抗混池化层来解决这个问题.
+
+### 补零不会提高分辨率 (零不增加分辨率)
+
+一个常见误解是:FFT 前补零能提高频率分辨率――事实并非如此――补零只插入现有频率点之间的值,使频谱看起来更平滑,但无法揭示原始样本中不存在的频率细节――
+
+实际频率分辨率仅取决于观测时间.$T = N / f_s$要分别$\Delta f$两次频率,至少需要$T = 1 / \Delta f$秒的数据――不管补充多少零,都不能改变这个基本限制――
 
 ```figure
 fourier-synthesis
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始的DFT
+### 第1步:从零实现DFT(第一步:从零实现DFT)
 
-根据定义,O ((N^2) DFT直接遵循.
+$O(N^2)$直接按定义实现.
 
 ```python
 import math
@@ -305,9 +311,9 @@ def dft(x):
     return result
 ```
 
-### 步骤 2:反向DFT
+### 第2步:逆DFT(步骤2:逆DFT)
 
-结构相同,正指数,乘以N.
+结构相同,指数取正,并除以$N$,我知道.
 
 ```python
 def idft(X):
@@ -323,9 +329,9 @@ def idft(X):
     return result
 ```
 
-### 步骤3:FFT (Cooley-Tukey)
+### 第3步:FFT(步骤3:FFT (库利-图基))
 
-复制式FFT需要功率为2长度. 分成偶和奇,复制式,结合与扭曲因子.
+递归 FFT 要求长度为 2 的──按偶数与奇数索引分分、递归,再使用旋转因子合并──
 
 ```python
 def fft(x):
@@ -348,7 +354,7 @@ def fft(x):
     return result
 ```
 
-### 步骤4:光谱分析辅助员
+### 第4步:频谱分析辅助函数(步骤4:光谱分析辅助员)
 
 ```python
 def power_spectrum(X):
@@ -372,9 +378,9 @@ def convolve_fft(x, h):
     return [y[n].real for n in range(N)]
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-对于真正的工作,使用numpy的FFT,它由高度优化的C库支持.
+实际工作中,使用由高度优化的C库支的型FFT──
 
 ```python
 import numpy as np
@@ -389,7 +395,7 @@ positive_freqs = freqs[:len(freqs)//2]
 positive_power = power[:len(power)//2]
 ```
 
-用于窗户和更先进的光谱分析:
+加窗及更高级频谱分析:
 
 ```python
 from scipy.signal import windows, stft
@@ -399,7 +405,7 @@ windowed = signal * window
 spectrum = np.fft.fft(windowed)
 ```
 
-对于卷积:
+卷积:
 
 ```python
 from scipy.signal import fftconvolve
@@ -407,7 +413,7 @@ from scipy.signal import fftconvolve
 result = fftconvolve(signal, kernel, mode='full')
 ```
 
-对于光谱:
+谱图:
 
 ```python
 from scipy.signal import stft
@@ -416,50 +422,62 @@ frequencies, times, Zxx = stft(signal, fs=sample_rate, nperseg=256)
 spectrogram = np.abs(Zxx) ** 2
 ```
 
-频谱矩阵有形状 (n_frequencies,n_time_frames).每个列是一个时间窗口的功率谱.这是音频ML模型作为输入所消耗的.
+谱图矩阵的形状为 (n_频率,n_time_frames) ⋅每列是一个时间窗口的功率谱,这正是音频机器学习模型消费的输入──
 
-## 运送它
+## 交付成果(发送它)
 
-跑步`code/fourier.py`产生`outputs/prompt-spectral-analyzer.md`现在,我们要去.
+运行`code/fourier.py`产生`outputs/prompt-spectral-analyzer.md`△TypeScript 版本 `code/fourier.ts`我会写出同一个文件.
 
-## 运动
+## 练习(练习)
 
-1. **Pure tone identification.**创建一个单个弦波的信号,在未知频率 (1至50Hz之间),在128Hz中进行样本测试1秒.使用DFT来确定频率.验证答案匹配.现在加加斯人的噪音,标准偏差为0.5,然后重复.噪音如何影响频谱?
+1. **识别纯音。**创建一个未知频率的单正弦波信号,以128 Hz 采样1秒.
 
-2. **FFT vs DFT verification.**生成长度64的随机信号.计算DFT (O(N^2) 和FFT. 检查所有系数是否符合1e-10内.时间在长度256,512,1024和2048的信号上都运行.
+2. **FFT 与 DFT 对照验证。**生长度为 64 的随机信号,分别计算 DFT($O(N^2){}$) 与FFT──验证所有系数的差异都在1e-10内──测量两个函数在长度256、512、1024、2048的信号上运行时间,绘制DFT耗时与FFT耗时比较──
 
-3. **Convolution theorem proof by example.**创建信号 x = [1, 2, 3, 4, 0, 0, 0, 0] 和过 h = [1, 1, 1, 0, 0, 0, 0, 0].直接计算它们的圆形卷积 (嵌套循环).然后通过FFT (转换,乘,逆转换) 来计算它.验证结果匹配.现在通过零合适当地进行线性卷积.
+3. **通过示例验证卷积定理。**创建信号 x = [1, 2, 3, 4, 0, 0, 0, 0] 和波器 h = [1, 1, 1, 0, 0, 0, 0, 0]――用嵌套循环直接计算循环卷积,再通过FFT 计算,即变换、相乘、逆变换――验证结果相同,再适当补零以计算线性卷积――
 
-4. **Windowing effects.**创建一个信号,是两个海脉波的总和10 Hz和12 Hz (非常接近).在128 Hz上进行样本1秒.计算没有窗户的功率频谱,汉窗和汉明窗.哪个窗户使得区分两个峰值最容易?为什么?
+4. **加窗效果。**创建频率相对近的10 Hz和12 Hz 两个正弦波和,以128 Hz 采样1秒. 分别在不加窗,加窗,加窗,加窗时计算功率谱.
 
-5. **Positional encoding analysis.**生成d_model = 128 和max_pos = 512 的阴影形位置编码.对于每个位置对 (p1,p2),计算它们的编码的点数. 显示点数仅取决于p1 - p2 而不是绝对位置.随着距离增加,点数的结果是什么?
+5. **位置编码分析。**生成 d_model = 128、max_pos = 512 的正弦位置编码──对每对位置$(p_1, p_2)$计算编码的点积――展示点积只依赖于$\lvert p_1 - p_2 \rvert$随着距离的增加,点积会如何变化?
 
-## 关键词
+### 提示(提示)
 
-| Term | What it means |
+**练习 1。**在1秒内收集 128 个样本时,第 个$k$号频点即代表$k$因此,对于整数频率,第1到63号频点最大值的索引是频率.请选择整数赫兹的频率.`generate_signal`和 `magnitude_spectrum`加入噪音后,检查峰值是否仍在同一频率点,而其余频率点幅值有所上升.
+
+**练习 2。**使用 2 的作为长度,因为`fft`检查所有系数的信号.`max(abs(a - b))`应大致按时间.$N / \log_2 N$增长.
+
+**练习 3。**对于循环卷积,手算$n$时间的 0 、1 和 2 时的$y[n] = \sum_k h[k] x[(n-k) \bmod 8]$,并将前三值与 `convolve_direct`和 `convolve_fft`对比――线性卷积长度为4 + 3 - 1 = 6,因此先检查长度8是否已经足够的.
+
+**练习 4。**使用 `hann_window`,我知道.`hamming_window`,我知道.`apply_window`和 `power_spectrum`并且统计了9到13Hz之间可分辨的独立峰值数量,10Hz和12Hz在1秒内恰好完成了整个周期,因此不加窗可能看起来最好――改用10.5Hz和12.5Hz再试一次,就能看到加窗所抑制的频谱泄漏――
+
+**练习 5。**使用 `positional_encoding(pos, 128)`计算每个编码――比较位置 (0, 10) 与位置 (100, 110) 的点积:两个值必须在约1e-10范围内一致――然后固定一个$p_1$绘制点积随$\lvert p_1 - p_2 \rvert$变化的曲线.
+
+## 关键术语(关键条款)
+
+| 术语 | 含义 |
 |------|---------------|
-| DFT (Discrete Fourier Transform) | Converts N time-domain samples into N frequency-domain coefficients. Each coefficient is the correlation with a complex sinusoid at that frequency |
-| FFT (Fast Fourier Transform) | An O(N log N) algorithm to compute the DFT. The Cooley-Tukey algorithm splits even/odd indices recursively |
-| Inverse DFT | Reconstructs the time-domain signal from frequency coefficients. Same formula as DFT with flipped exponent sign and 1/N scaling |
-| Frequency bin | Each index k in the DFT output represents frequency k*fs/N Hz. The "bin" is the discrete frequency slot |
-| DC component | X[0], the zero-frequency coefficient. Proportional to the signal mean |
-| Nyquist frequency | fs/2, the maximum frequency representable at sampling rate fs. Frequencies above this alias |
-| Power spectrum | \|X[k]\|^2, the squared magnitude of each frequency coefficient. Shows energy distribution across frequencies |
-| Phase spectrum | angle(X[k]), the phase offset of each frequency component. Often ignored in analysis |
-| Spectral leakage | Spurious frequency content caused by treating a non-periodic signal as periodic. Reduced by windowing |
-| Window function | A tapering function (Hann, Hamming, Blackman) applied before DFT to reduce spectral leakage |
-| Twiddle factor | The complex exponential e^(-2*pi*i*k/N) used to combine sub-DFTs in the FFT butterfly computation |
-| Convolution theorem | Convolution in time domain equals pointwise multiplication in frequency domain. Fundamental to signal processing and CNNs |
-| Circular convolution | Convolution where the signal wraps around. This is what the DFT naturally computes |
-| Linear convolution | Standard convolution without wraparound. Achieved by zero-padding before DFT |
-| Parseval's theorem | Total energy is preserved through the Fourier transform. sum \|x[n]\|^2 = (1/N) sum \|X[k]\|^2 |
-| Aliasing | When frequencies above Nyquist appear as lower frequencies due to insufficient sampling rate |
+| 离散傅里叶变换（Discrete Fourier Transform，DFT） | 将 $N$ 个时域样本转换为 $N$ 个频域系数，每个系数表示与该频率复正弦波的相关程度 |
+| 快速傅里叶变换（Fast Fourier Transform，FFT） | 以 $O(N \log N)$ 计算 DFT 的算法。Cooley-Tukey 算法递归拆分偶数/奇数索引 |
+| 逆 DFT（Inverse DFT） | 根据频率系数重建时域信号，公式与 DFT 相同，但指数符号反转，并缩放 $1/N$ |
+| 频点（Frequency Bin） | DFT 输出中的每个索引 $k$ 表示 $k f_s/N$ Hz，频点就是离散频率槽位 |
+| 直流分量（DC Component） | $X[0]$，零频系数，与信号均值成正比 |
+| 奈奎斯特频率（Nyquist Frequency） | $f_s/2$，即采样率 $f_s$ 下可表示的最高频率，超过它会混叠 |
+| 功率谱（Power Spectrum） | $\lvert X[k] \rvert^2$，每个频率系数模的平方，显示频率间的能量分布 |
+| 相位谱（Phase Spectrum） | $\angle X[k]$，每个频率分量的相位偏移，分析中经常忽略 |
+| 频谱泄漏（Spectral Leakage） | 把非周期信号视为周期信号所产生的虚假频率成分，可通过加窗减轻 |
+| 窗函数（Window Function） | DFT 前应用的渐变衰减函数，如 Hann、Hamming、Blackman，用于减少频谱泄漏 |
+| 旋转因子（Twiddle Factor） | 复指数 $e^{-2\pi i k/N}$，用于 FFT 蝶形运算中合并子 DFT |
+| 卷积定理（Convolution Theorem） | 时域卷积等于频域逐点乘法，是信号处理与 CNN 的基础 |
+| 循环卷积（Circular Convolution） | 信号首尾环绕的卷积，是 DFT 自然计算的卷积 |
+| 线性卷积（Linear Convolution） | 不环绕的标准卷积，通过 DFT 前补零实现 |
+| 帕塞瓦尔定理（Parseval's Theorem） | 傅里叶变换保持总能量：$\sum \lvert x[n] \rvert^2 = \frac{1}{N} \sum \lvert X[k] \rvert^2$ |
+| 混叠（Aliasing） | 因采样率不足，超过奈奎斯特频率的成分表现为较低频率 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Cooley & Tukey: An Algorithm for the Machine Calculation of Complex Fourier Series (1965)](https://www.ams.org/journals/mcom/1965-19-090/S0025-5718-1965-0178586-1/)- 改变计算机的原始FFT论文
-- [3Blue1Brown: But what is the Fourier Transform?](https://www.youtube.com/watch?v=spUNpyF58BY)- 最好的视觉介绍Fourier变化
-- [Lee-Thorp et al.: FNet: Mixing Tokens with Fourier Transforms (2021)](https://arxiv.org/abs/2105.03824)- 在变压器中,自觉取代了FFT
-- [Smith: The Scientist and Engineer's Guide to Digital Signal Processing](http://www.dspguide.com/)- 免费的在线教科书,详细介绍了FT,窗口和光谱分析
-- [Vaswani et al.: Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)-从福利尔频率分解中获得的阴影形定位编码
-- [Radford et al.: Whisper (2022)](https://arxiv.org/abs/2212.04356)- 用mel谱图作为输入表示的语音识别
+- [Cooley 与 Tukey：复傅里叶级数的机器计算算法（An Algorithm for the Machine Calculation of Complex Fourier Series，1965）](https://www.ams.org/journals/mcom/1965-19-090/S0025-5718-1965-0178586-1/)改变计算领域的原始FFT论文
+- [3Blue1Brown：傅里叶变换究竟是什么（But what is the Fourier Transform?）](https://www.youtube.com/watch?v=spUNpyF58BY)色的里叶变变可见入口
+- [Lee-Thorp 等：FNet，用傅里叶变换混合词元（Mixing Tokens with Fourier Transforms，2021）](https://arxiv.org/abs/2105.03824)在变压器中使用FFT 替代自注意力
+- [Smith：科学家和工程师的数字信号处理指南（The Scientist and Engineer's Guide to Digital Signal Processing）](http://www.dspguide.com/)详细介绍 频谱分析的免费在线教材
+- [Vaswani 等：注意力就是你所需要的一切（Attention Is All You Need，2017）](https://arxiv.org/abs/1706.03762)通过里叶频率分解推导的正弦位置编码
+- [Radford 等：Whisper（2022）](https://arxiv.org/abs/2212.04356)语音识别的输入表示

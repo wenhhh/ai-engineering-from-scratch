@@ -1,125 +1,122 @@
-# 矢量,矩阵和运算
+# 向量、矩阵与运算 ((矢量,矩阵和运算)
 
-> 每个神经网络都是一个矩阵乘法,
+> 神经网络的核心是矩阵乘法,再加上一些其他步骤.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lesson 01 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 构建一个矩阵类,以元素理性操作,矩阵乘法,转换,定数和反
-- 区分元素式乘法与矩阵乘法,并解释每一个乘法是什么时候适用的
-- 实现单一密集神经网络层 (`relu(W @ x + b)`) 仅使用从零开始的矩阵类
-- 解释广播规则以及神经网络框架中偏见加算的运作方式
+- 构建矩阵类,支持逐元素运算 (Element-wise operation) 矩阵乘法,转置,行列式和逆矩阵
+- 区分元素乘法与矩阵乘法,并解释各自的适用场景
+- 仅使用从零实现的矩阵类,构建一个全连接神经网络层 (Dens layer),即`relu(W @ x + b)`
+- 解释广播(广播) 规则以及神经网络框架如何完成偏置加法
 
-## 问题
+## 问题问题问题
 
-你想建立一个神经网络,你读出代码,看看这个:
+你想建立一个神经网络,读代码时看到这个行:
 
-```
+```text
 output = activation(weights @ input + bias)
 ```
 
-这`@`它们是矩阵乘法.`weights`它们是矩阵.`input`如果您不知道这些操作是什么,这个线是魔术.如果您知道,这是一个层的整个前进通过在三个操作.
+其中`@`表示矩阵乘法,`weights`是矩阵,`input`如果不理解这些运算,这个代码就像魔法;理解后就会发现,它使用三步运算完成整个网络的前向传播 (前行传递) .
 
-你的模型处理的每一个图像都是像素值的矩阵.每个嵌入的字符都是矢量.每个神经网络的每个层都是矩阵转换.你不能在矩阵操作中流利地构建人工智能系统,就像你不能在理解变量的情况下编写代码一样.
+模型处理的每张图像都是像素值矩阵,每个词嵌入 (word embedding) 是向量,每个层神经网络都涉及矩阵变化――不熟悉矩阵运算就无法构建AI系统,就像不理解变量就无法编程一样――
 
-这一课从零开始就能让你变得流利.
+本课程将通过从零实现,帮助你熟练掌握这些运算.
 
-## 概念
+## 核心概念 (概念)
 
-### 矢量:排列列的数目列表
+### 向量:有序数字列表 (向量:排列列的数目)
 
-矢量是指向和大小的数量列表.在人工智能中,矢量代表数据点,特征或参数.
+向量 (向量) 是一个有序数列,具有方向和模长的向量.
 
-```
-v = [3, 4]        -- a 2D vector
-w = [1, 0, -2]    -- a 3D vector
-```
-
-两个维向量`[3, 4]`它们的长度 (大小) 是5 (三角形3-4-5).
-
-### 矩阵:数字网
-
-矩阵是一个二维格格. 列和列.一个m x n矩阵有m列和n列.
-
-```
-A = | 1  2  3 |     -- 2x3 matrix (2 rows, 3 columns)
-    | 4  5  6 |
+```text
+v = [3, 4]        -- 二维向量
+w = [1, 0, -2]    -- 三维向量
 ```
 
-在神经网络中,重量矩阵将输入向量转化为输出向量.一个有784个输入和128个输出的层使用 128x784的重量矩阵.
+量`[3, 4]`指向平面上的坐标 (3, 4) ・它的长度,也就是模长,为 5,对应 3-4-5 直角三角形.
 
-### 形状为什么重要
+### 矩阵:二维数字网格
 
-矩阵乘法有一个严格的规则:`(m x n) @ (n x p) = (m x p)`内部的尺寸必须相匹配.
+矩阵 (矩阵) 是由行和列组成的二维网格.$m \times n$矩阵有$m$走了$n$列列
 
+```math
+A = \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix} \quad \text{2x3 matrix (2 rows, 3 columns)}
 ```
+
+在神经网络中,权重矩阵将输入向量变换为输出向量――一个有784个输入,128个输出网络层,使用 128x784的权重矩阵――
+
+### 为什么形状很重要 (为什么形状很重要)
+
+矩阵乘法有严格的规则:`(m x n) @ (n x p) = (m x p)`必须相匹配.
+
+```text
 (128 x 784) @ (784 x 1) = (128 x 1)
-  weights       input       output
+  权重          输入        输出
 
-Inner dimensions: 784 = 784  -- valid
+内侧维度： 784 = 784  -- 合法
 ```
 
-如果在 PyTorch 中出现了形状不匹配错误,
+皮托尔奇报道形状不匹配错误时,通常与此规则有关.
 
-### 运营地图
+### 运算速览(运营地图)
 
-| Operation | What it does | Neural network use |
+| 运算 | 作用 | 神经网络中的用途 |
 |-----------|-------------|-------------------|
-| Addition | Element-wise combine | Adding bias to output |
-| Scalar multiply | Scale every element | Learning rate * gradients |
-| Matrix multiply | Transform vectors | Layer forward pass |
-| Transpose | Flip rows and columns | Backpropagation |
-| Determinant | Single number summary | Checking invertibility |
-| Inverse | Undo a transformation | Solving linear systems |
-| Identity | Do-nothing matrix | Initialization, residual connections |
+| 加法（Addition） | 逐元素相加 | 为输出添加偏置（Bias） |
+| 标量乘法（Scalar multiply） | 缩放每个元素 | 学习率乘以梯度 |
+| 矩阵乘法（Matrix multiply） | 变换向量 | 网络层前向传播 |
+| 转置（Transpose） | 交换行与列 | 反向传播（Backpropagation） |
+| 行列式（Determinant） | 用一个数概括矩阵的性质 | 检查可逆性（Invertibility） |
+| 逆矩阵（Inverse） | 撤销变换 | 求解线性方程组 |
+| 单位矩阵（Identity） | 不改变输入的矩阵 | 初始化、残差连接（Residual connection） |
 
-### 元素智能与矩阵乘法
+### 逐元素乘法与矩阵乘法 (元素智与矩阵乘法)
 
-这种区别会让初学者不断地陷入困境.
+初学者经常混这两种运算.
 
-按元素的角度,乘以相匹配的位置.
+逐元素乘法:将对应位置的元素乘法,两个矩阵必须有相同的形状.
 
-```
-| 1  2 |   | 5  6 |   | 5  12 |
-| 3  4 | * | 7  8 | = | 21 32 |
-```
-
-矩阵乘法:列和列的点产量.内面尺寸必须匹配.
-
-```
-| 1  2 |   | 5  6 |   | 1*5+2*7  1*6+2*8 |   | 19  22 |
-| 3  4 | @ | 7  8 | = | 3*5+4*7  3*6+4*8 | = | 43  50 |
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} * \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 5 & 12 \\ 21 & 32 \end{bmatrix}
 ```
 
-不同的操作,不同的结果,不同的规则.
+矩阵乘法:计算行与列的点积,内侧维度必须匹配.
 
-### 广播
-
-输出矩阵中添加偏差向量时,形状不匹配.
-
+```math
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} @ \begin{bmatrix} 5 & 6 \\ 7 & 8 \end{bmatrix} = \begin{bmatrix} 1 \cdot 5 + 2 \cdot 7 & 1 \cdot 6 + 2 \cdot 8 \\ 3 \cdot 5 + 4 \cdot 7 & 3 \cdot 6 + 4 \cdot 8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
 ```
+
+两者是不同的运算,结果不同,规则也不同.
+
+### 广播(广播)
+
+放偏向向量加到输出矩阵上时,两者形状不相同.
+
+```text
 | 1  2  3 |   +   [10, 20, 30]
 | 4  5  6 |
 
-Broadcasting stretches the vector across rows:
+广播将该向量扩展到各行：
 
 | 1  2  3 |   | 10  20  30 |   | 11  22  33 |
 | 4  5  6 | + | 10  20  30 | = | 14  25  36 |
 ```
 
-任何现代框架都会自动做到这一点.
+现代框架都会自动完成这一操作. 了解广播后,面对形状看起来不匹配,代码却能运行的情况,就不会困惑.
 
 ```figure
 vector-projection
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:向量类
+### 步骤 1:向量类(向量类)
 
 ```python
 class Vector:
@@ -146,7 +143,7 @@ class Vector:
         return sum(x ** 2 for x in self.data) ** 0.5
 ```
 
-### 步骤2: 核心操作的矩阵类
+### 步骤 2:支持核心运算的矩阵类 (矩阵类)
 
 ```python
 class Matrix:
@@ -230,7 +227,7 @@ class Matrix:
         ])
 ```
 
-### 步骤3: 让它发挥作用
+### 步骤3:运行验证(看看它工作)
 
 ```python
 A = Matrix([[1, 2], [3, 4]])
@@ -246,7 +243,7 @@ I = Matrix.identity(2)
 print("A @ A^-1 =", A.matmul(A.inverse_2x2()).data)
 ```
 
-### 步骤4:连接到神经网络
+### 步骤4:连接到神经网络 (连接到神经网络)
 
 ```python
 import random
@@ -270,11 +267,11 @@ print(f"Output shape: {output.shape}")
 print(f"Output: {output.data}")
 ```
 
-这是一个单密层:`output = relu(W @ x + b)`每个神经网络的密集层都会做这么做.
+这就是一个全连接层:`output = relu(W @ x + b)`△神经网络中的每个连接层都执行了这种计算.
 
-## 用它
+## 实际应用 (使用它)
 
-平在更少的线上和更快的规模上完成了以上的一切.
+通过使用更少的代码完成所有操作,速度也可以提升多个数量级.
 
 ```python
 import numpy as np
@@ -299,9 +296,9 @@ print(f"\nNeural network layer: {weights.shape} @ {inputs.shape} = {output.shape
 print(f"Output:\n{output}")
 ```
 
-其他`@`在Python调用中操作员`__matmul__`通过C和Fortan编写的优化BLAS程序实现了它.
+字符串的`@`运算符调用`__matmul__`△通过C 和 Fortran 编写,经过优化的基础线性代数子程序 (BLAS) 实现它.
 
-在NumPy中播放:
+广播: 广播:
 
 ```python
 matrix = np.array([[1, 2, 3], [4, 5, 6]])
@@ -309,38 +306,46 @@ bias = np.array([10, 20, 30])
 print(matrix + bias)
 ```
 
-通过 NumPy 实现了自动播放1D偏差在两个行中.
+网络网络框架实现偏移加法的方式.
 
-## 运送它
+## 交付成果(发送它)
 
-通过几何直觉来教导矩阵操作.`outputs/prompt-matrix-operations.md`现在,我们要去.
+本课产出一个提示词,通过几何直觉讲授矩阵运算,见`outputs/prompt-matrix-operations.md`,我知道.
 
-在这个阶段建立的矩阵类是我们在3阶段的10课时建立的微神经网络框架的基础.
+在这个构建的矩阵类,将成为第3阶段第10课中的迷你神经网络框架的基础.
 
-## 运动
+## 练习(练习)
 
-1. **Verify the inverse.**乘以`A @ A.inverse_2x2()`现在我们可以通过两个不同的2x2矩阵来测试,然后确认我们得到了身份矩阵.
+1. **验证逆矩阵。**计算`A @ A.inverse_2x2()`通过三个不同的2x2矩阵尝试,行列为零时会发生什么?
 
-2. **Implement 3x3 inverse.**通过结方法,将矩阵类扩展到计算3x3矩阵的逆数.`np.linalg.inv`现在,我们要去.
+2. **实现 3x3 逆矩阵。**扩展矩阵类,使用伴随矩阵法(结方法) 计算3x3 矩阵的逆,并与NumPy 的`np.linalg.inv`对于测试而言.
 
-3. **Build a two-layer network.**通过使用您的矩阵类 (没有NumPy),创建一个两个层神经网络:输入 (3) ->隐藏 (4) ->输出 (2). 启动随机权重,运行前进传递,并验证所有形状是正确的.
+3. **构建两层网络。**只用自己的矩阵类,不使用NumPy,创建两层神经网络:输入 (3) -> 隐藏层 (4) -> 输出 (2)。随机初始化权重,执行一次前向传播,并验证所有形状──
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**对于三个矩阵分别计算`A @ A.inverse_2x2()`并且`1e-9`对于行列式为0的矩阵,例如 [[1, 2], [2, 4]]`inverse_2x2`会抛出`ValueError`这正是预期的结果.
+
+**练习 2。**先计算3x3余子式矩阵,转置得到随着矩阵,再将每个元素除为`determinant()`查查`A @ A_inv`没有得到单位矩阵,并且每个元素在`1e-9`内部与`np.linalg.inv(A)`一致的.
+
+**练习 3。**相乘前先写出每个矩阵的形状:`W1`是4x3,`W2`是2x4,与`demo_neural_network_layer`一致──3x1的输入必须得到4x1的隐藏向量和2x1的输出──
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | An ordered list of numbers. In AI: a point in high-dimensional space. |
-| Matrix | "A table of numbers" | A linear transformation. It maps vectors from one space to another. |
-| Matrix multiply | "Just multiply the numbers" | Dot products between every row of the first matrix and every column of the second. Order matters. |
-| Transpose | "Flip it" | Swap rows and columns. Turns an m x n matrix into n x m. Critical in backpropagation. |
-| Determinant | "Some number from the matrix" | Measures how much the matrix scales area (2D) or volume (3D). Zero means the transformation crushes a dimension. |
-| Inverse | "Undo the matrix" | The matrix that reverses the transformation. Only exists when the determinant is not zero. |
-| Identity matrix | "The boring matrix" | The matrix equivalent of multiplying by 1. Used in residual connections (ResNets). |
-| Broadcasting | "Magic shape fixing" | Stretching a smaller array to match a larger one by repeating along missing dimensions. |
-| Element-wise | "Regular multiplication" | Multiply matching positions. Both arrays must have the same shape (or be broadcastable). |
+| 向量（Vector） | “一支箭头” | 一列有序数字；在 AI 中表示高维空间中的一个点。 |
+| 矩阵（Matrix） | “一张数字表” | 一种线性变换，将向量从一个空间映射到另一个空间。 |
+| 矩阵乘法（Matrix multiply） | “把数字乘起来” | 第一个矩阵的每一行与第二个矩阵的每一列分别求点积，顺序不能随意交换。 |
+| 转置（Transpose） | “翻过来” | 交换行和列，将 $m \times n$ 矩阵变为 $n \times m$，在反向传播中不可或缺。 |
+| 行列式（Determinant） | “从矩阵算出的某个数” | 衡量矩阵对二维面积或三维体积的缩放程度。为零意味着变换压缩掉了一个维度。 |
+| 逆矩阵（Inverse） | “撤销矩阵操作” | 逆转原变换的矩阵，只在行列式非零时存在。 |
+| 单位矩阵（Identity matrix） | “没什么作用的矩阵” | 相当于数字运算中的乘以 1，用于残差网络（ResNet）的残差连接。 |
+| 广播（Broadcasting） | “自动修复形状的魔法” | 沿缺失维度重复较小数组，使其形状能够匹配较大数组。 |
+| 逐元素（Element-wise） | “普通乘法” | 对应位置相乘，两个数组必须形状相同或可以广播。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [3Blue1Brown: Essence of Linear Algebra](https://www.3blue1brown.com/topics/linear-algebra)- 视觉直觉对于每一个操作
-- [NumPy documentation on broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html)- 准确的规则
-- [Stanford CS229 Linear Algebra Review](http://cs229.stanford.edu/section/cs229-linalg.pdf)- 简要参考 ML 特定线性代数
+- [3Blue1Brown：线性代数的本质（Essence of Linear Algebra）](https://www.3blue1brown.com/topics/linear-algebra)课程: 视觉直觉
+- [NumPy 广播文档（Broadcasting）](https://numpy.org/doc/stable/user/basics.broadcasting.html)具体规则:
+- [斯坦福 CS229 线性代数复习资料（Linear Algebra Review）](http://cs229.stanford.edu/section/cs229-linalg.pdf)简单参考:面向机器学习线性代数

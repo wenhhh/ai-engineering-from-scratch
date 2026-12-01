@@ -1,70 +1,70 @@
-# 数字稳定性
+# 数值稳定性 (数值稳定性)
 
-> 浮点是一个漏洞的抽象,它会在训练中咬你,你不会看到它.
+> 浮点数是一种将暴露底层细节的抽象.
 
 **Type:** Build
-**Language:**字符串
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01-04 课
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过最大减法技巧实现数值稳定的软max和日志总和-exp
-- 在浮点计算中确定过度流量,低流量和灾难性取消
-- 通过中心化有限差异对数值梯度进行分析梯度验证
-- 解释为什么bfloat16是训练中偏好的,以及损失缩小如何防止梯度下流
+- 使用减小最大值技巧,实现数值稳定软max 和对数和指数 (Log-Sum-Exp)
+- 识别浮点运算中的上溢(过流) 、下溢(下流) 和灾难性消减(灾难性取消)
+- 使用中心有限差分(中心的有限差异) 计算数值梯度,以验证解析梯度
+- 解释训练为什么更倾向于bfloat16而不是float16,以及损失缩放 (Loss Scaling) 如何防止梯度下溢
 
-## 问题
+## 问题问题问题
 
-您的模型列车3小时,然后损失成为NaN.您添加了打印声明. 记录在9000步骤上是好的.在9001步骤上,它们是好的.`inf`通过9 002 步骤,每个梯度是`nan`训练已经结束了.
+模型训练了三个小时,损失突然变成了NN. 你加了一个印印语句:第9,000步的逻辑值.`inf`到了第九百二步,所有的梯度都完成了.`nan`训练完全失败了.
 
-您的模型已经完成,但精度比纸质要求差了2%.您检查了一切. 建筑匹配. 超参数匹配. 数据匹配. 问题是纸质使用 float32 而您使用 float16 没有正确的扩展. 32 位积累的圆形错误食了您的精度.
+另一种情况:模型完成了训练,但准确率比论文声称的低2%──你检查了所有东西:架构,超参数,数据都一致──问题在于论文使用 float32,而你使用 float16,但没有正确缩小──32位中累积的舍入误差侵蚀准确率──
 
-它们可以在小的日志上运行. 当日志超过100时,它会返回.`inf`软max过了,因为`exp(100)`任何ML框架都用两行技巧来处理这个.你不知道这个技巧存在.
+再比如:你从零实现交叉损失(跨损失) ⋅逻辑值比小时运行正常,超过100就回归`inf`因为`exp(100)`超过float32的表示范围,软max 上溢了――每个机器学习 (机器学习,ML) 框架都用两行代码的技巧来处理这个问题,而你之前不知道它的存在――
 
-编号稳定不是一个理论问题.这是成功和沉默失败的训练运行之间的区别.你将对每一个严重的 ML 错误进行调试,最终会变成浮动点.
+数值稳定性不是理论上的问题,它决定一次训练是成功,还是无声失败.
 
-## 概念
+## 核心概念 (概念)
 
-### 电脑如何存储真数
+### 计算机如何存储实数 (IEEE 754:计算机如何存储实数)
 
-计算机以IEEE 754标准的浮点值存储实数.浮点有三个部分:一个标志位,一个指数和一个 mantissa (含义和).
+计算机遵循IEEE 754 标准,将实数存储为浮点值――浮点数由三部分组成:符号位(Sign Bit)、指数(元件) 和尾数(Mantissa,也称 Significand)。
 
-```
-Float32 layout (32 bits total):
-[1 sign] [8 exponent] [23 mantissa]
+```text
+Float32 布局（共 32 位）：
+[1 位符号] [8 位指数] [23 位尾数]
 
 Value = (-1)^sign * 2^(exponent - 127) * 1.mantissa
 ```
 
-分数决定了精度 (有多少个重要数字). 指数决定了范围 (一个数字可以多大或小).
+尾数决定精度 (有效数字的数量),指数决定范围 (数字可以有多大或多小) ⋅
 
-```
-Format     Bits   Exponent  Mantissa  Decimal digits  Range (approx)
+```text
+格式       位数   指数位    尾数位    十进制有效位数   范围（近似）
 float64    64     11        52        ~15-16          +/- 1.8e308
 float32    32     8         23        ~7-8            +/- 3.4e38
 float16    16     5         10        ~3-4            +/- 65,504
 bfloat16   16     8         7         ~2-3            +/- 3.4e38
 ```
 
-现在,我们可以看到一个数字的音,但它不能分辨出1.0000001和1.0000002,但它不能分辨出1.00000001和1.00000002.
+波动32 具有7位进制精度──这意味着它可以区分1.0000001和1.0000002,但无法区分1.00000001和1.00000002──7位后都是噪声──
 
-光16给你大约3个数字. 它可以表示的最大数字是65,504. 这对于 ML来说是令人不安的小数,在那里,光,梯度和激活通常超过这个数量.
+对于机器学习中,逻辑值,梯度和激活值经常超过这个值,这个上限很低.
 
-bfloat16是谷歌对 float16 的范围问题的答案.它与 float32 (相同的范围,高达3.4e38) 的8位指数相同,但只有7位 mantissa (比 float16更精确).对于训练神经网络,范围比精度更重要,因此 bfloat16 通常胜利.
+bfloat16 是谷歌针对 float16 范围问题的提出方案──它与 float32 同样具有 8 位指数(范围相同,最高达 3.4e38),但尾数只有 7 位(精度低于 float16) ──对于神经网络训练来说,范围比精度更重要,因此 bfloat16 通常更适合──
 
-### 为什么0.1加0.2!=0.3
+### 为什么0.1 +0.2 !=0.3 ?为什么0.1 +0.2 !=0.3)
 
-在二进制浮点中,0.1号是不能完全表示的.在基数2中,它是重复的分数:
+数值0.1 无法使用二进制浮点数精确表示.
 
+```text
+0.1 的二进制形式 = 0.0001100110011001100110011...（无限循环）
 ```
-0.1 in binary = 0.0001100110011001100110011... (repeating forever)
-```
 
-浮32将其缩小到23位.存储值大约为0.100000001490116. 同样,0.2被存储为大约0.200000002980232.它们的总和是0.300000004470348,而不是0.3.
+浮32将其截止为23位尾数,存储值约为0.100000001490116――类似地,0.2的存储值约为0.200000002980232――两者之和为0.300000004470348,而不是0.3――
 
-```
-In Python:
+```text
+在 Python 中：
 >>> 0.1 + 0.2
 0.30000000000000004
 
@@ -72,124 +72,126 @@ In Python:
 False
 ```
 
-这对ML来说很重要,因为:
+这对机器学习很重要,因为:
 
-1. 损失比较`if loss < threshold`能给出错误的答案
-2. 积累许多小值 (在数千步的渐进更新) 从真实数量中偏移
-3. 如果比较浮动机与 `==`
+1. 类似的`if loss < threshold`损失比较可能给出错误的结果
+2. 累加大量小数值 (数千步梯度更新) 将偏离真实总和
+3. 如果用`==`较高点数,校验和可复现性测试会失败
 
-解决方案:永远不要比较浮动机`==`使用`abs(a - b) < epsilon`或`math.isclose()`现在,我们要去.
+修复方法:不要使用`==`比较浮点数量――使用`abs(a - b) < epsilon`或`math.isclose()`,我知道.
 
-### 灾难性的取消
+### 灾难性消减 (灾难性取消)
 
-当你减去两个几乎相同的浮点数, 显著数字取消,
+两个几乎相等的浮点数量相减,有效数字相互抵消,剩下的舍入噪声反而变成结果的高位数字.
 
-```
-a = 1.0000001    (stored as 1.00000011920929 in float32)
-b = 1.0000000    (stored as 1.00000000000000 in float32)
+```text
+a = 1.0000001    （在 float32 中存储为 1.00000011920929）
+b = 1.0000000    （在 float32 中存储为 1.00000000000000）
 
-True difference:  0.0000001
-Computed:         0.00000011920929
+真实差值：        0.0000001
+计算结果：        0.00000011920929
 
-Relative error: 19.2%
-```
-
-在ML中,这发生在你:
-
-- 计算大平均数据的差异: `E[x^2] - E[x]^2`当E[x]大时
-- 减去几乎相同的日志概率
-- 用太小的石计算有限差异梯度
-
-解决方案:重新安排公式以避免减小大,几乎相同的数量.为了变化,首先使用韦尔福德算法或中心数据.
-
-### 过流和下流
-
-过度流动发生在一个结果太大了不能表示时.过度流动发生在它太小了时 (接近零比最小可表示的正数).
-
-```
-Float32 boundaries:
-  Maximum:  3.4028235e+38
-  Minimum positive (normal): 1.175e-38
-  Minimum positive (denorm): 1.401e-45
-  Overflow:  anything > 3.4e38 becomes inf
-  Underflow: anything < 1.4e-45 becomes 0.0
+相对误差：19.2%
 ```
 
-其他`exp()`在 ML 中,函数是溢出的主要来源:
+在机器学习中,下列操作都会遇到这个问题:
 
-```
-exp(88.7)  = 3.40e+38   (barely fits in float32)
-exp(89.0)  = inf         (overflow)
-exp(-87.3) = 1.18e-38   (barely above underflow)
-exp(-104)  = 0.0         (underflow to zero)
+- 用$\mathbb{E}[x^2] - \mathbb{E}[x]^2$计算平均值很大的数据差距,此时$\mathbb{E}[x]$很大
+- 两种几乎相等的对数概率相对减少
+- 使用过小的电子书 计算有限差分梯度
+
+修复方法:改写公式,避免两个很大且几乎相等的数量相减.
+
+### 上溢与下溢 (上流和下流)
+
+结果大到无法表示时发生上溢;结果过小,即比最小可表示正数还接近零时发生下溢.
+
+```text
+Float32 边界：
+  最大值：  3.4028235e+38
+  最小正数（正规数）：1.175e-38
+  最小正数（非正规数）：1.401e-45
+  上溢：任何 > 3.4e38 的数变成 inf
+  下溢：任何 < 1.4e-45 的数变成 0.0
 ```
 
-其他`log()`函数向另一个方向:
+`exp()`函数是机器学习中溢出的主要来源:
 
+```text
+exp(88.7)  = 3.40e+38   （勉强在 float32 范围内）
+exp(89.0)  = inf         （上溢）
+exp(-87.3) = 1.18e-38   （仅略高于下溢边界）
+exp(-104)  = 0.0         （下溢为零）
 ```
+
+`log()`函数则在另一个方向触及边界:
+
+```text
 log(0.0)   = -inf
 log(-1.0)  = nan
-log(1e-45) = -103.3      (fine)
-log(1e-46) = -inf        (input underflowed to 0, then log(0) = -inf)
+log(1e-45) = -103.3      （正常）
+log(1e-46) = -inf        （输入下溢为 0，然后 log(0) = -inf）
 ```
 
-在ML中,`exp()`在软max,sigmoid和概率计算中出现. `log()`它们的结合是通过跨,日志概率和KL分离.`log(exp(x))`没有正确的技巧.
+在机器学习中,`exp()`现在软max,sigmoid和概率计算中;`log()`现在交叉、对数似然 (Log-Likelihood) 和 KL 散度 (Kullback-Leibler Divergence,KL) 中.`log(exp(x))`处处可能出错.
 
-### 记录和计量技巧
+### 对于数和指数技巧 (Log-Sum-Exp技巧)
 
-计算`log(sum(exp(x_i)))`直接的数值是危险的.`x_i`子的子`exp(x_i)`如果所有`x_i`它们都是非常负面的.`exp(x_i)`低流到零,`log(0)`是`-inf`现在,我们要去.
+直接计算`log(sum(exp(x_i)))`存在数值风险――任意`x_i`很大时,`exp(x_i)`如果所有人都有`x_i`城市是很小的负数,每个.`exp(x_i)`城市下溢为零,而`log(0)`是 `-inf`,我知道.
 
-技巧是,在指数化之前,减去最大值.
+技巧是:取指数前先减去最大值.
 
-```
-log(sum(exp(x_i))) = max(x) + log(sum(exp(x_i - max(x))))
-```
-
-为什么这有效:减去后`max(x)`它们的最大指数是`exp(0) = 1`总数至少是1个,所以总数至少是1个,`log(1) = 0`没有下流到`-inf`现在,我们可以.
-
-证据:
-
-```
-log(sum(exp(x_i)))
-= log(sum(exp(x_i - c + c)))                    (add and subtract c)
-= log(sum(exp(x_i - c) * exp(c)))               (exp(a+b) = exp(a)*exp(b))
-= log(exp(c) * sum(exp(x_i - c)))               (factor out exp(c))
-= c + log(sum(exp(x_i - c)))                    (log(a*b) = log(a) + log(b))
+```math
+\log\left(\sum_i \exp(x_i)\right) = \max(x) + \log\left(\sum_i \exp(x_i - \max(x))\right)
 ```
 
-设置`c = max(x)`并且消除了过剩.
+原理:减去`max(x)`后,最大指数函数值为`exp(0) = 1`求和中至少有一个项为1,因此总和至少为1,而`log(1) = 0`没有什么可靠的.`-inf`,我知道.
 
-这招在ML中出现了:
-- 软max正常化
-- 跨缩损失计算
-- 在序列模型中记录概率总结
-- 甘混合物
-- 变化推断
+证明:
 
-### 为什么软max需要最大减法技巧
-
-软max将 logits转换为概率:
-
-```
-softmax(x_i) = exp(x_i) / sum(exp(x_j))
+```math
+\begin{aligned}
+& \log\left(\sum_i \exp(x_i)\right) \\
+&= \log\left(\sum_i \exp(x_i - c + c)\right) && \text{(add and subtract } c\text{)} \\
+&= \log\left(\sum_i \exp(x_i - c) \cdot \exp(c)\right) && (\exp(a+b) = \exp(a) \cdot \exp(b)) \\
+&= \log\left(\exp(c) \cdot \sum_i \exp(x_i - c)\right) && \text{(factor out } \exp(c)\text{)} \\
+&= c + \log\left(\sum_i \exp(x_i - c)\right) && (\log(a \cdot b) = \log(a) + \log(b))
+\end{aligned}
 ```
 
-如果没有这个技巧, [100, 101, 102] 的号会导致过:
+设 `c = max(x)`除了除,
 
+机器学习中,这种技巧可以看到:
+- 软max 归一化
+- 交叉损失计算
+- 序列模型中的对数概率求和
+- 高斯混合(加斯人混合)
+- 变分推断(变量推理)
+
+### 为什么软max 需要减去最大值(为什么软max 需要最大减小技巧)
+
+软max 将逻辑值转换为概率:
+
+```math
+\mathop{\mathrm{softmax}}(x_i) = \frac{\exp(x_i)}{\sum_j \exp(x_j)}
 ```
+
+不使用该技巧时,逻辑值 [100, 101, 102] 会导致上溢:
+
+```text
 exp(100) = 2.69e43
 exp(101) = 7.31e43
 exp(102) = 1.99e44
 sum      = 2.99e44
 
-These overflow float32 (max ~3.4e38)? No, 2.69e43 < 3.4e38? Actually:
-exp(88.7) is already at the float32 limit.
-exp(100) = inf in float32.
+2.69e43 > 3.4e38，即 float32 的最大值，因此每一项都会上溢。
+exp(88.7) 已经达到 float32 的极限。
+在 float32 中，exp(100) = inf。
 ```
 
-通过这个技巧,减去最大 ((x) = 102:
+使用这个技巧,减去最大的x = 102:
 
-```
+```text
 exp(100 - 102) = exp(-2) = 0.135
 exp(101 - 102) = exp(-1) = 0.368
 exp(102 - 102) = exp(0)  = 1.000
@@ -198,203 +200,203 @@ sum = 1.503
 softmax = [0.090, 0.245, 0.665]
 ```
 
-计算是安全的,这不是优化,这是准确的要求.
+概率完全相同,计算变得安全.
 
-### 染病和疾病预防
+### 检测和预防 (NaN 与 Inf:检测和预防)
 
-`nan`没有数字`inf`通过计算传播病毒.`nan`在梯度更新中,重量增加了`nan`后续的输出`nan`训练在一个步骤内就死了.
+`nan`没有数,没有数`inf`无穷大,无限) 会在计算中不断传播――梯度更新中一个 `nan`让权重变为`nan`之后,每一个输出都变了.`nan`训练只需要一步才能失败.
 
-如何?`inf`显示:
-- `exp()`具有大正数
-- 零分:`1.0 / 0.0`
-- `float32`积累的溢出
+`inf`的产生方式:
+- 对于很大的正数调调`exp()`
+- 除以零:`1.0 / 0.0`
+- 累加中的`float32`上
 
-如何?`nan`显示:
+`nan`的产生方式:
 - `0.0 / 0.0`
 - `inf - inf`
 - `inf * 0`
-- `sqrt()`负数的数量
-- `log()`负数的数量
-- 任何涉及现有数值的算法`nan`
+- 对负数调用`sqrt()`
+- 对负数调用`log()`
+- 任何涉及的`nan`的算术运算
 
 检测:
 
 ```python
 import math
 
-math.isnan(x)       # True if x is nan
-math.isinf(x)       # True if x is +inf or -inf
-math.isfinite(x)    # True if x is neither nan nor inf
+math.isnan(x)       # x 为 nan 时返回 True
+math.isinf(x)       # x 为 +inf 或 -inf 时返回 True
+math.isfinite(x)    # x 既不是 nan 也不是 inf 时返回 True
 ```
 
 预防策略:
 
-1. 入口到`exp()`其他`exp(clamp(x, -80, 80))`
-2. 添加epsilon到分号码中: `x / (y + 1e-8)`
-3. 加入内方的子`log()`其他`log(x + 1e-8)`
-4. 使用稳定的实现 (log-sum-exp,稳定的软max)
-5. 减速切割以防止重量爆炸
-6. 查看`nan`现在,我们要去.`inf`在调试过程中每次前进通行之后
+1. 限制`exp()`的输入范围:`exp(clamp(x, -80, 80))`
+2. 在分母中加入epsilon:`x / (y + 1e-8)`
+3. 在`log()`加入电子书:`log(x + 1e-8)`
+4. 使用稳定实现 (对数和指数),稳定软max
+5. 使用梯度剪切(梯度剪切) 防止权重爆炸
+6. 调试时在每次前向传播后检查`nan`现在,我们要去.`inf`
 
-### 数字渐进检查
+### 数值梯度检查 (数值梯度检查)
 
-分析梯度 (从后延伸) 可能存在错误. 数字梯度检查通过计算有限差异的梯度来验证它们.
+通过有限差分计算梯度,以此验证解析梯度.
 
-集中差异公式:
+中心差分公式:
 
-```
-df/dx ~= (f(x + h) - f(x - h)) / (2h)
-```
-
-这就是O ^2精确,远比前进差异好`(f(x+h) - f(x)) / h`只有O(h)
-
-选择h:太大,近似是错误的. 取消太小,灾难性的取消破坏了答案. `h = 1e-5`为了`1e-7`,这是典型的.
-
-检查:计算分析和数值梯度之间的相对差异.
-
-```
-relative_error = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\frac{df}{dx} \approx \frac{f(x + h) - f(x - h)}{2h}
 ```
 
-基本规则:
-- 相对_错误 < 1e-7:完美,梯度正确
-- relative_error < 1e-5:可接受,可能是正确的
-- 相对_错误 > 1e-3:有什么不对
-- relative_error > 1:梯度完全错误
+它的差异阶段为$O(h^2)$远优于只有$O(h)$之前的差分$(f(x+h) - f(x)) / h$,我知道.
 
-总是检查梯度,当实现新的层或损失函数. PyTorch提供`torch.autograd.gradcheck()`为了这个.
+选择$h$时,过大会造成近似不准备,过小则会让灾难性消灭破坏结果.`h = 1e-5`到了`1e-7`,我知道.
 
-### 混合精准训练
+检查方法:计算解析梯度与数值梯度之间的相对差异.
 
-现代GPU具有专业硬件 (度芯) 计算float16矩阵乘法比float32快2-8倍.混合精度训练利用此:
-
-```
-1. Maintain float32 master copy of weights
-2. Forward pass in float16 (fast)
-3. Compute loss in float32 (prevents overflow)
-4. Backward pass in float16 (fast)
-5. Scale gradients to float32
-6. Update float32 master weights
+```math
+\text{relative\_error} = \frac{\lvert \text{grad}_{\text{analytical}} - \text{grad}_{\text{numerical}} \rvert}{\max(\lvert \text{grad}_{\text{analytical}} \rvert, \lvert \text{grad}_{\text{numerical}} \rvert, 10^{-8})}
 ```
 
-纯浮动16训练的问题:梯度通常非常小 (1e-8或更小).浮动16下流任何低于 ~ 6e-8到零.你的模型停止学习,因为所有梯度更新都是零.
+经验规则:
+- 错误:理想,梯度正确
+-  relative_error < 1e-5:可接受,大概正确
+-  relative_error > 1e-3:存在问题
+-  relative_error > 1:梯度完全错误
 
-解决方案是损失规模化:
+实现新的层或损失函数时,始终检查梯度.`torch.autograd.gradcheck()`,我知道.
 
+### 混合精度训练 (混合精度训练)
+
+现代图形处理器 (GPU) 配有专用硬件电压芯,计算浮动16 矩阵乘法比浮动32 快 2-8 倍──混合精度训练利用这一点:
+
+```text
+1. 维护 float32 权重主副本
+2. 使用 float16 前向传播（速度快）
+3. 使用 float32 计算损失（防止上溢）
+4. 使用 float16 反向传播（速度快）
+5. 将梯度缩放至 float32
+6. 更新 float32 主权重
 ```
-1. Multiply loss by a large scale factor (e.g., 1024)
-2. Backward pass computes gradients of (loss * 1024)
-3. All gradients are 1024x larger (pushed above float16 underflow)
-4. Divide gradients by 1024 before updating weights
-5. Net effect: same update, but no underflow
+
+纯浮16 训练的问题在于,梯度通常很小 ((1e-8或更小) ⋅浮16 会将低于约 ~6e-8 的值下溢为零――所有梯度更新都为零,模型便停止学习――
+
+修复方法是损失缩放:
+
+```text
+1. 将损失乘以较大的缩放因子（如 1024）
+2. 反向传播计算 (loss * 1024) 的梯度
+3. 所有梯度增大为 1024 倍（推到 float16 下溢边界之上）
+4. 更新权重前，将梯度除以 1024
+5. 最终效果：更新相同，但不再下溢
 ```
 
-动态损失扩展自动调整规模因子.从一个大值开始 (65536).如果梯度过量到`inf`如果N步骤没有过,那么加倍.
+动态损失缩放 (动态损失缩放) 动态损失缩放量 (动态损失缩放量) 自动调整缩放因子――初始使用较大的值 (65536);如果梯度上溢为`inf`只有一个半个,如果连续$N$步都没有上溢,就翻倍.
 
-### 球16对球16:为什么球16赢得训练
+### 如何让Bfloat16与Bfloat16更适合?
 
+```text
+float16:   [1 位符号] [5 位指数]  [10 位尾数]
+bfloat16:  [1 位符号] [8 位指数]  [7 位尾数]
 ```
-float16:   [1 sign] [5 exponent]  [10 mantissa]
-bfloat16:  [1 sign] [8 exponent]  [7 mantissa]
-```
 
-浮16具有更高精度 (10 mantissa bits vs 7) 但范围有限 (最高~65,504). bfloat16具有更少精度,但范围与 float32相同 (最高~3.4e38).
+精度更高 (尾数10位,而不是7位),但范围有限 (最大值~65,504);;bfloat16 精度更低,范围却与float32 相同 (最大值~3.4e38);;
 
-训练神经网络:
+对于神经网络训练:
 
-- 运动和位在训练时经常超过65,504.
-- 损失规模化是需要的 float16 但通常是不必要的 bfloat16 因为其范围覆盖梯度大小谱.
-- bfloat16是 float32的简单缩短:将 mantissa 的底部16位放下.
+- 训练出现峰值时,激活值和逻辑值经常超过65,504──浮16 会上溢,bfloat16 则能处理──
+- 由于其范围覆盖了梯度幅值的跨度,因此 float16 需要损失缩放,bfloat16 通常不需要.
+- bfloat16 是 float32 的简单截分:丢弃尾数的低16位;;转换很简单,且指数部分无损;;
 
-在线测试系统 (Float16) 对于测试系统 (Float16) 进行推断,而在线测试系统 (Float16) 则是最适合推断的,而在线测试系统 (Float16) 则是最适合测试系统 (Float16) 进行推断,而在线测试系统 (Float16) 则是最适合测试系统 (Float16) 进行推测,而在线测试系统 (Float16) 则是最适合测试系统 (Float16) 进行推测,而在线测试系统 (Float16) 则是最适合测试,而在线测试系统 (Float16) 则是最适合测试系统 (Float16) 进行推测.
+推理(Inference) 中数值有界,精度更重要,因此更倾向于使用浮16;训练更重视范围,因此更倾向于使用浮16;.这就是张量处理器(光处理单元,TPU) 和现代NVIDIA GPU(A100、H100) 原生支持浮16的原因──
 
-### 渐进式剪切
+### 梯度裁剪(渐进的剪辑)
 
-爆炸梯度发生在梯度通过多层 (在RNN,深度网络和变压器中很常见) 呈指数增长时. 一个单一的大梯度可以在一个步骤中破坏所有重量.
+梯度经过多层时指数增长,就会出现梯度爆炸,这在循环神经网络中很常见.
 
-剪切的两种类型:
+两种剪裁方式:
 
-**Clip by value:**独立住每个梯度元素.
+**按值裁剪（Clip by Value）：**独立限制每个级别元素的范围.
 
-```
+```text
 grad = clamp(grad, -max_val, max_val)
 ```
 
-简单,但可以改变梯度向量的方向.
+这种方法简单,但可能改变梯度向量的方向.
 
-**Clip by norm:**缩小整个梯度向量,使其标准不超过门.
+**按范数裁剪（Clip by Norm）：**缩放整个梯度向量,使其范数不超过值.
 
-```
+```text
 if ||grad|| > max_norm:
     grad = grad * (max_norm / ||grad||)
 ```
 
-保持梯度的方向.`torch.nn.utils.clip_grad_norm_()`现在,我们需要一个标准的选择.
+这将保持梯度方向.`torch.nn.utils.clip_grad_norm_()`正是这样做,也是标准选择.
 
-典型值:`max_norm=1.0`对于变压器`max_norm=0.5`对于RL,`max_norm=5.0`对于更简单的网络.
+典型值:变压器 使用 `max_norm=1.0`强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习 强化学习`max_norm=0.5`简单的网络使用`max_norm=5.0`,我知道.
 
-梯剪除不是一个,而是一个安全机制.
+梯度剪除不是临时补丁,而是安全机制.
 
-### 规范化层作为数值稳定剂
+### 作为数值稳定器的归一化层 (作为数值稳定器的归一化层)
 
-批量正常化,层正常化和RMS正常化通常被表现为帮助训练融合的调节剂.
+批量归纳化 (Batch Normalization) 层归纳化 (Layer Normalization) 和均方根归纳化 (Root Mean Square Normalization,RMS Normalization) 通常被介绍为帮助训练收的正则化手段──它们也是数值稳定器──
 
-没有正常化,激活可以通过层次增长或缩小:
+没有归化时,激活值经过多层后可能指数增长或缩小:
 
-```
-Layer 1: values in [0, 1]
-Layer 5: values in [0, 100]
-Layer 10: values in [0, 10,000]
-Layer 50: values in [0, inf]
-```
-
-在每个层次的正常化更新和重新扩展激活:
-
-```
-LayerNorm(x) = (x - mean(x)) / (std(x) + epsilon) * gamma + beta
+```text
+第 1 层：数值范围 [0, 1]
+第 5 层：数值范围 [0, 100]
+第 10 层：数值范围 [0, 10,000]
+第 50 层：数值范围 [0, inf]
 ```
 
-其他`epsilon`通过所有激活相同时,它可以防止零分.`gamma`其他`beta`让网络恢复任何需要的规模.
+归结在每层重复对激活值进行中心化和缩放:
 
-这使得整个网络的值保持在数值安全的范围内,防止前进通道的过剩和后退通道的梯度爆炸.
+```math
+\mathop{\mathrm{LayerNorm}}(x) = \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x) + \epsilon} \cdot \gamma + \beta
+```
 
-### 常见的ML数值错误
+`epsilon`(通常为1e-5) 防止所有激活值相同时出现除零.可学习参数.`gamma`和 `beta`让网络恢复它需要的任意尺度.
 
-**Bug: Loss is NaN after a few epochs.**
-原因:位变得太大,软max过剩,学习率过高,体重分离.
-修复:使用稳定的软max (最大减法),降低学习速度,增加梯度剪切.
+这使整个网络中的数值保持在安全范围内,同时防止前向传播上溢和反向传播梯度爆炸.
 
-**Bug: Loss is stuck at log(num_classes).**
-原因:模型输出几乎是均的概率. 通常意味着梯度消失或模型根本没有学习.
-修复:检查数据标签是否正确,检查损失函数,检查已故的RELU.
+### 常见机器学习数值缺陷(常见ML数值错误)
 
-**Bug: Validation accuracy is lower than expected by 1-3%.**
-原因:不需要适当的损失扩展, 渐进的下流将默默地消除小更新.
-修复:启用动态损失扩展,或切换到bfloat16.
+**缺陷：几个训练轮次后，损失变成 NaN。**
+原因:逻辑值变得过大,软max上溢;或者学习率过高,权重发散――
+修复:使用稳定软max (稳定软max) 减去最大值),降低学习率,加入梯度剪剪.
 
-**Bug: Gradient norms are 0.0 for some layers.**
-原因:死于RLU神经元 (所有输入都是负),或浮16下流.
-修复:使用LeakyReLU或GELU,使用梯度扩展,检查重量初始化.
+**缺陷：损失停留在 log(num_classes)。**
+原因:模型输出接近均概率. 这通常意味着梯度消失,或者模型根本没有学习.
+修复:检查数据标签是否正确,验证损失函数,检查失活的 ReLU──
 
-**Bug: Model works on one GPU but gives different results on another.**
-原因:非确定性浮点积累顺序.GPU平行减小在不同硬件上的不同顺序中总和,而浮点加算是不相关的.
-解决问题:接受小差异 (1e-6),或设定`torch.use_deterministic_algorithms(True)`接受速度罚款.
+**缺陷：验证准确率比预期低 1-3%。**
+原因:混合精度未配合正确的损失缩放.
+修复:启动动态损失缩放,或切换到bfloat16。
 
-**Bug: `exp()` returns `inf` in loss computation.**
-原因:原材料被转移到`exp()`没有最大减法技巧.
-修复:使用`torch.nn.functional.log_softmax()`内部实现了总数计算.
+**缺陷：某些层的梯度范数为 0.0。**
+原因: 连线 神经元失活 ((所有输入都为负),或浮16 下溢。
+修复:使用LeakyReLU或GELU,使用梯度缩放,检查权重初始化──
 
-**Bug: Training diverges after switching from float32 to float16.**
-原因: float16不能代表6e-8以下的梯度大小或超过65,504的激活.
-修复:使用混合精度与损失扩展 (AMP) 或使用bfloat16代替.
+**缺陷：模型在一个 GPU 上正常，在另一个上得到不同结果。**
+原因:浮点加加序不确定.不同硬件的GPU并行归约以不同的顺序求和,而浮点加法不满足结合规则.
+修复:接受小差异 ((1e-6),或设置`torch.use_deterministic_algorithms(True)`没有接受速度损失.
+
+**缺陷：损失计算中的 `exp()` 返回 `inf`。**
+原因:未经减去最大值处理,就将原始逻辑值传给`exp()`,我知道.
+修复:使用内部实现对数和指数技巧`torch.nn.functional.log_softmax()`,我知道.
+
+**缺陷：从 float32 切换到 float16 后训练发散。**
+原因:float16 无法表示低于 6e-8 的梯度幅值,或高于 65,504 的激活值.
+修复:使用带损失缩放的自动混合精度,或改用 bfloat16。
 
 ```figure
 logsumexp-stability
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:展示浮点精度限制
+### 第1步:演示浮点精度限制 (步骤1:展示浮点精度限制)
 
 ```python
 print("=== Floating Point Precision ===")
@@ -403,7 +405,7 @@ print(f"0.1 + 0.2 == 0.3? {0.1 + 0.2 == 0.3}")
 print(f"Difference: {(0.1 + 0.2) - 0.3:.2e}")
 ```
 
-### 步骤2: 实现简单与稳定的软max
+### 第2步:实现朴素与稳定软max(步骤2:实现天真与稳定软max)
 
 ```python
 import math
@@ -425,10 +427,10 @@ print(f"Stable: {softmax_stable(safe_logits)}")
 
 dangerous_logits = [100.0, 101.0, 102.0]
 print(f"Stable: {softmax_stable(dangerous_logits)}")
-# softmax_naive(dangerous_logits) would return [nan, nan, nan]
+# softmax_naive(dangerous_logits) 会返回 [nan, nan, nan]
 ```
 
-### 步骤3:实现稳定的日志和总体exp
+### 第3步:实现稳定的对数和指数(步骤3:实现稳定的日志和总数exp)
 
 ```python
 def logsumexp_naive(values):
@@ -444,10 +446,10 @@ print(f"Stable: {logsumexp_stable(safe):.6f}")
 
 large = [500.0, 501.0, 502.0]
 print(f"Stable: {logsumexp_stable(large):.6f}")
-# logsumexp_naive(large) returns inf
+# logsumexp_naive(large) 返回 inf
 ```
 
-### 步骤4:实现稳定的交叉
+### 第4步:实现稳定的交叉(第4步:实现稳定的交叉)
 
 ```python
 def cross_entropy_naive(true_class, logits):
@@ -467,7 +469,7 @@ print(f"Naive:  {cross_entropy_naive(true_class, logits):.6f}")
 print(f"Stable: {cross_entropy_stable(true_class, logits):.6f}")
 ```
 
-### 步骤5: 渐进检查
+### 第5步:梯度检查 (第5步:渐进检查)
 
 ```python
 def numerical_gradient(f, x, h=1e-5):
@@ -502,9 +504,9 @@ numerical = numerical_gradient(f, point)
 check_gradient(analytical, numerical)
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-### 混合精密模拟
+### 混合精度模拟 (混合精度模拟)
 
 ```python
 import struct
@@ -523,7 +525,7 @@ def simulate_bfloat16(x):
     return struct.unpack('f', repacked)[0]
 ```
 
-### 渐进式剪切
+### 梯度裁剪(渐进剪切)
 
 ```python
 def clip_by_norm(gradients, max_norm):
@@ -540,7 +542,7 @@ print(f"Clipped norm:  {math.sqrt(sum(g**2 for g in clipped)):.2f}")
 print(f"Direction preserved: {[c/clipped[0] for c in clipped]} == {[g/grads[0] for g in grads]}")
 ```
 
-### 检测NAN/inf
+### 检测 (检测)
 
 ```python
 def check_tensor(name, values):
@@ -556,52 +558,64 @@ check_tensor("bad",  [1.0, float('nan'), 3.0])
 check_tensor("ugly", [1.0, float('inf'), 3.0])
 ```
 
-看到`code/numerical.py`对于所有证明的边缘情况的完整实施.
+完整实现及所有边境情况的演示见`code/numerical.py`文件`code/numerical.ts`是包含相同函数和演示的TypeScript移植版本.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `code/numerical.py`具有稳定的软max,日志总和exp,交叉透,梯度检查和混合精度模拟
-- `outputs/prompt-numerical-debugger.md`对于培训中诊断NAN/Inf和数值问题
+本课产出:
+- `code/numerical.py`包含稳定软max,对数和指数,交叉,梯度检查与混合精度模拟
+- `outputs/prompt-numerical-debugger.md`用于诊断训练中的NAN/Inf和数值问题
 
-在3期建立培训循环时,以及在4期实施注意力机制时,这些稳定实施再次出现.
+实现这些稳定实现将在3阶段 构建训练循环,4阶段 实现注意力机制时再次使用.
 
-## 运动
+## 练习(练习)
 
-1. **Catastrophic cancellation.**通过简单公式计算[1000000.0, 1000001.0, 1000002.0]的差异`E[x^2] - E[x]^2`然后使用韦尔福德的在线算法计算它.
+1. **灾难性消减。**使用 float32 和朴素公式$\mathbb{E}[x^2] - \mathbb{E}[x]^2$计算 [1000000.0, 1000001.0, 1000002.0] 的方差,再用威尔福德 在线算法计算――将误差与真实方差 ((0.6667) 对比――
 
-2. **Precision hunt.**找到最小的正值 float32 `x`这样.`1.0 + x == 1.0`这就是机器的epsilon. 检查它匹配.`numpy.finfo(numpy.float32).eps`现在,我们要去.
+2. **寻找精度边界。**在Python中找到最小正值 float32 值`x`让`1.0 + x == 1.0`成立――这就是机器精度――机器的精度.`numpy.finfo(numpy.float32).eps`一致的.
 
-3. **Log-sum-exp edge cases.**测试你的`logsumexp_stable`函数: (a) 所有值均等, (b) 一个值比其余值大得多, (c) 所有值非常负 (-1000). 验证它在天真版本失败时能提供正确的结果.
+3. **对数和指数的边界情况。**使用以下输入测试 `logsumexp_stable`函数: (a) 所有值相等; (b) 一个值远大于其余值; (c) 所有值都是很小的负数; (-1000) 尝试它可以在简单版本失败的情况下提供正确的结果.
 
-4. **Gradient checking a neural network layer.**实现单一线性层`y = Wx + b`分析后退.`numerical_gradient`为了验证3x2重量矩阵的准确性.
+4. **检查神经网络层的梯度。**实现一个线性层`y = Wx + b`及其解析反向传播――对一个3×2权重矩阵,使用`numerical_gradient`验证正确性――
 
-5. **Loss scaling experiment.**模拟训练使用 float16:在范围 [1e-9, 1e-3] 中创建随机梯度,转换为 float16,并测量什么分数变为零.然后应用损失规模 (乘以1024),转换为 float16,重新扩展,再次测量零分数.
+5. **损失缩放实验。**模拟浮动16 训练:创建范围为 [1e-9, 1e-3] 的随机梯度,转换为浮动16,测量变为零的比例──然后应用损失缩放(乘以1024),转换为浮动16,缩放回来,再次测量零值比例──
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**在平方之前先使用`np.float32`转换这三个数值,然后调用`variance_naive`和 `welford_variance`浮32 中接近$10^{12}$值间距远大于1,因此预期的简单结果将远远于0.6667,而威尔福德的结果将非常接近.
+
+**练习 2。**从`x = np.float32(1.0)`开始,在满足`np.float32(1.0) + x != np.float32(1.0)`时不断减半. 始终保持所有数值为 float32,然后将最后一个仍然可以改变总和的值与.`numpy.finfo(numpy.float32).eps`(即 $2^{-23}$对于
+
+**练习 3。**预测每个结果.$n$个相等的值$c$结果为$c + \ln n$△对于一个大值的情况,结果接近该值.对于接近 -1000的值,结果接近.$-1000 + \ln n$现在,`logsumexp_naive`会回来`-inf`因为每个指数都为0
+
+**练习 4。**对于损失$L$的$y = Wx + b$权重$W$梯度是上游梯度与$x$关于展平后的损失封装$W$的函数调用`numerical_gradient`两种结果都传给了我们.`check_gradient`,我知道.
+
+**练习 5。**使用 `10 ** np.random.uniform(-9, -3, n)`在对数量尺度采用幅值,并使用`np.float16`转换: 浮动16 无法保持低于约$6 \times 10^{-8}$因此,预期的值在缩放前大约四分之一的值将变为零,而在1024后几乎没有变为零.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| IEEE 754 | "The float standard" | International standard defining binary floating point formats, rounding rules, and special values (inf, nan). Every modern CPU and GPU implements it. |
-| Machine epsilon | "The precision limit" | The smallest value e such that 1.0 + e != 1.0 in a given float format. For float32, it is about 1.19e-7. |
-| Catastrophic cancellation | "Precision loss from subtraction" | When subtracting nearly equal floating point numbers, significant digits cancel and rounding noise dominates the result. |
-| Overflow | "Number too big" | A result exceeds the maximum representable value and becomes inf. exp(89) overflows float32. |
-| Underflow | "Number too small" | A result is closer to zero than the smallest representable positive number and becomes 0.0. exp(-104) underflows float32. |
-| Log-sum-exp trick | "Subtract the max first" | Computing log(sum(exp(x))) by factoring out exp(max(x)) to prevent overflow and underflow. Used in softmax, cross-entropy, and log-probability math. |
-| Stable softmax | "Softmax that does not explode" | Subtracting max(logits) before exponentiating. Numerically identical result, no overflow possible. |
-| Gradient checking | "Verify your backprop" | Comparing analytical gradients from backpropagation against numerical gradients from finite differences to catch implementation bugs. |
-| Mixed precision | "Float16 forward, float32 backward" | Using lower-precision floats for speed-critical operations and higher-precision floats for numerically sensitive operations. Typical speedup is 2-3x. |
-| Loss scaling | "Prevent gradient underflow" | Multiplying the loss by a large constant before backprop so gradients stay in float16's representable range, then dividing by the same constant before weight updates. |
-| bfloat16 | "Brain floating point" | Google's 16-bit format with 8 exponent bits (same range as float32) and 7 mantissa bits (less precision than float16). Preferred for training. |
-| Gradient clipping | "Cap the gradient norm" | Scaling the gradient vector so its norm does not exceed a threshold. Prevents exploding gradients from ruining weights. |
-| NaN | "Not a Number" | Special float value from undefined operations (0/0, inf-inf, sqrt(-1)). Propagates through all subsequent arithmetic. |
-| Inf | "Infinity" | Special float value from overflow or division by zero. Can combine to produce NaN (inf - inf, inf * 0). |
-| Numerical gradient | "Brute force derivative" | Approximating a derivative by evaluating f(x+h) and f(x-h) and dividing by 2h. Slow but reliable for verification. |
+| IEEE 754 | “浮点标准” | 定义二进制浮点格式、舍入规则和特殊值（inf、nan）的国际标准。所有现代中央处理器（Central Processing Unit，CPU）与 GPU 都实现了它。 |
+| 机器精度（Machine Epsilon） | “精度极限” | 给定浮点格式中，使 $1.0 + e \ne 1.0$ 成立的最小值 $e$。对 float32 约为 1.19e-7。 |
+| 灾难性消减（Catastrophic Cancellation） | “减法导致精度损失” | 两个几乎相等的浮点数相减时，有效数字抵消，舍入噪声主导结果。 |
+| 上溢（Overflow） | “数字太大” | 结果超出最大可表示值，变成 inf。exp(89) 会使 float32 上溢。 |
+| 下溢（Underflow） | “数字太小” | 结果比最小可表示正数更接近零，变成 0.0。exp(-104) 会使 float32 下溢。 |
+| 对数和指数技巧（Log-Sum-Exp Trick） | “先减去最大值” | 计算 $\log(\sum \exp(x))$ 时提出 $\exp(\max(x))$，防止上溢和下溢。用于 softmax、交叉熵与对数概率运算。 |
+| 稳定 softmax（Stable Softmax） | “不会爆炸的 softmax” | 取指数前减去 $\max(\text{logits})$。结果在数值上相同，且不可能上溢。 |
+| 梯度检查（Gradient Checking） | “验证反向传播” | 对比反向传播得到的解析梯度与有限差分得到的数值梯度，发现实现缺陷。 |
+| 混合精度（Mixed Precision） | “Float16 前向，float32 反向” | 对速度关键运算使用低精度浮点数，对数值敏感运算使用高精度浮点数。典型加速比为 2-3 倍。 |
+| 损失缩放（Loss Scaling） | “防止梯度下溢” | 反向传播前将损失乘以大常数，使梯度落在 float16 可表示范围内；更新权重前再除以同一常数。 |
+| bfloat16 | “Brain 浮点格式（Brain Floating Point）” | Google 的 16 位格式，包含 8 位指数（与 float32 范围相同）和 7 位尾数（精度低于 float16）。训练时优先使用。 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 缩放梯度向量，使其范数不超过阈值，防止梯度爆炸破坏权重。 |
+| 非数（Not a Number，NaN） | “不是一个数” | 未定义运算（0/0、inf-inf、sqrt(-1)）产生的特殊浮点值，会传播到所有后续算术运算中。 |
+| 无穷大（Infinity，Inf） | “无穷大” | 上溢或除零产生的特殊浮点值，组合运算可能产生 NaN（inf - inf、inf * 0）。 |
+| 数值梯度（Numerical Gradient） | “暴力求导” | 计算 $f(x+h)$ 与 $f(x-h)$，将差值除以 $2h$ 来近似导数。速度慢，但用于验证可靠。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [What Every Computer Scientist Should Know About Floating-Point Arithmetic (Goldberg 1991)](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)--最终的参考,密集但完整
-- [Mixed Precision Training (Micikevicius et al., 2018)](https://arxiv.org/abs/1710.03740)对于"浮动16"训练的损失扩展,
-- [AMP: Automatic Mixed Precision (PyTorch docs)](https://pytorch.org/docs/stable/amp.html)-- PyTorch中混合精度的实用指南
-- [bfloat16 format (Google Cloud TPU docs)](https://cloud.google.com/tpu/docs/bfloat16)为什么谷歌选择了这个格式的TPU
-- [Kahan Summation (Wikipedia)](https://en.wikipedia.org/wiki/Kahan_summation_algorithm)-- 减少浮点总数的圆形错误的算法
+- [每个计算机科学家都应了解的浮点运算知识（Goldberg，1991）](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)内容密集但完整
+- [混合精度训练（Micikevicius 等，2018）](https://arxiv.org/abs/1710.03740)                                                                                                                                                                                                                                                              
+- [AMP：自动混合精度（PyTorch 文档）](https://pytorch.org/docs/stable/amp.html)混合精度实用指南
+- [bfloat16 格式（Google Cloud TPU 文档）](https://cloud.google.com/tpu/docs/bfloat16)谷歌为什么要选择这种格式
+- [Kahan 求和（维基百科）](https://en.wikipedia.org/wiki/Kahan_summation_algorithm)减少浮点求和舍入差的算法

@@ -1,212 +1,214 @@
-# 优化
+# 优化(优化)
 
-> 训练神经网络,不过是发现谷底.
+> 训练神经网络,无非是在寻找山谷的最低点.
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Phase 1, Lessons 04-05 (Derivatives, Gradients)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 04–05 课（导数、梯度）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现尼拉梯度下降,SGD与动力,亚当从零开始
-- 根据罗森布洛克函数进行优化器融合比较,并解释为什么亚当适应按体重学习率
-- 区分形和非形的损失景观,并解释座点在高尺寸中的作用
-- 配置学习速度时间表 (步骤衰退,阴茎化,升温) 确保训练稳定
+- 从零实现普通梯度下降 (GD) 带动量随机梯度下降 (Stochastic Gradient Descent,SGD) 和亚当
+- 根据Rosenbrock函数的收录情况,解释亚当为什么每个权重自适应调整学习率
+- 凸与非凸损曲面的区别,解释点在高维空间中的作用
+- 配置学习率调度(阶梯衰减、余弦退火、预热),提高训练稳定性
 
-## 问题
+## 问题问题问题
 
-你有一个损失函数. 它告诉你你的模型是多么错误. 你有梯度. 它告诉你哪个方向使损失变得更糟.
+你有损失函数,它告诉你模型有多大错误. 你有梯度,它告诉你哪个方向会增加损失.
 
-简单的方法是: 移动向梯度相反. 通过一些数字来衡量步骤,称为学习率. 复制. 这就是梯度下降,它有效. 但"工作"有警告. 太高的学习速度,你会完全超越谷口, 你会走上千里不必要的步骤, 虽然你没有找到最低点,但你就停止了.
+最直接的方法很简单:沿梯度反向移动,用一个叫学习率的缩小步长,然后重复――这就是梯度下降,而且有效――但有效有前提――学习率过大,会直接穿越谷底,在两侧来反弹;过小,则需要走多几千步才能缓慢接近答案――遇到点时,即使没有找到最小值,也可能停止移动――
 
-每个深度学习优化者都能回答同一个问题:如何更快,更可靠地进入谷底?
+深度学习中的每个优化器都在回答同一个问题:如何更快,更可靠地到达谷底?
 
-## 概念
+## 概念:概念
 
-### 优化意味着什么
+### 优化的含义 (优化意味着什么)
 
-优化是找到最小化 (或最大化) 函数的输入值.在机器学习中,函数是损失.输入是模型的权重.培训是优化.
-
-```
-minimize L(w) where:
-  L = loss function
-  w = model weights (could be millions of parameters)
-```
-
-### 渐进性下降 (瓦尼拉)
-
-简单的优化器.计算损失的梯度与每个重量相比. 移动每个重量在其梯度的相反方向. 根据学习速度测量步骤.
+优化是寻找使函数最小化 (或最大化) 的输入值. 在机器学习中,函数是损失,输入是模型权重.
 
 ```
-w = w - lr * gradient
+最小化 L(w)，其中：
+  L = 损失函数
+  w = 模型权重（可能包含数百万个参数）
 ```
 
-这就是整个算法,一个行.
+### 普通梯度下降 (瓦尼拉))
+
+计算损失与每个权重梯度相比,沿着各自梯度的反向移动权重,并使用学习率缩小步长.
+
+```math
+w = w - \text{lr} \cdot \text{gradient}
+```
+
+这就是整个算法,只有一个行.
 
 ```mermaid
 graph TD
-    A["* Starting point (high loss)"] --> B["Moving downhill along gradient"]
-    B --> C["Approaching minimum"]
-    C --> D["o Minimum (low loss)"]
+    A["* 起点（高损失）"] --> B["沿着与梯度相反的方向下坡移动"]
+    B --> C["接近最小值"]
+    C --> D["o 最小值（低损失）"]
 ```
 
-### 学习速度:最重要的超值
+### 学习率:最重要的超参数 (学习率:最重要的超参数)
 
-学习速度控制了步骤的尺寸. 它决定了所有关于融合的东西.
+学习率 (学习率) 控制步长,决定收过程的方方面面.
 
 ```mermaid
 graph LR
-    subgraph TooLarge["Too Large (lr = 1.0)"]
-        A1["Step 1"] -->|overshoot| A2["Step 2"]
-        A2 -->|overshoot| A3["Step 3"]
-        A3 -->|diverging| A4["..."]
+    subgraph TooLarge["过大（lr = 1.0）"]
+        A1["第 1 步"] -->|越过目标| A2["第 2 步"]
+        A2 -->|越过目标| A3["第 3 步"]
+        A3 -->|发散| A4["..."]
     end
-    subgraph TooSmall["Too Small (lr = 0.0001)"]
-        B1["Step 1"] -->|tiny step| B2["Step 2"]
-        B2 -->|tiny step| B3["Step 3"]
-        B3 -->|10,000 steps later| B4["Minimum"]
+    subgraph TooSmall["过小（lr = 0.0001）"]
+        B1["第 1 步"] -->|微小步长| B2["第 2 步"]
+        B2 -->|微小步长| B3["第 3 步"]
+        B3 -->|10,000 步之后| B4["最小值"]
     end
-    subgraph JustRight["Just Right (lr = 0.01)"]
-        C1["Start"] --> C2["..."] --> C3["Converged in ~100 steps"]
+    subgraph JustRight["恰当（lr = 0.01）"]
+        C1["起点"] --> C2["..."] --> C3["约 100 步后收敛"]
     end
 ```
 
-没有一个公式来确定正确的学习率. 实验可以找到它. 共同的起点:亚当的0.001 ,SGD的0.01
+没有公式可以直接给出合适的学习率,需要通过实验寻找.
 
-### 清算量与批量对比小批量
+### 批量与小批量 (SGD vs 批量 vs 迷你批量)
 
-基梯度下降在采取一个步骤之前计算整个数据集的梯度.这被称为批次梯度下降.它是稳定的,但缓慢的.
+通常梯度下降在每次更新前计算整个数据集上的梯度,称为批量梯度下降 (Batch Gradient Descent).
 
-梯降低 (SGD) 计算一个随机样本的梯度,并立即步骤.
+随机梯度下降 (SGD) 在单个随机样本上计算梯度,然后立即更新.
 
-微批次梯度下降将差异分开.计算梯度在一个小批次 (32, 64, 128, 256 个样本),然后步骤.这是每个人都实际使用的.
+小批量梯度下降(迷你批量梯度下降)折中处理:在一小批量样本 ((32、64、128、256个) 上计算梯度,再更新──这是实践中普遍使用的方法──
 
-| Variant | Batch size | Gradient quality | Speed per step | Noise |
+| 变体 | 批大小 | 梯度质量 | 单步速度 | 噪声 |
 |---------|-----------|-----------------|---------------|-------|
-| Batch GD | Entire dataset | Exact | Slow | None |
-| SGD | 1 sample | Very noisy | Fast | High |
-| Mini-batch | 32-256 | Good estimate | Balanced | Moderate |
+| 批量 GD | 整个数据集 | 精确 | 慢 | 无 |
+| SGD | 1 个样本 | 噪声很大 | 快 | 高 |
+| 小批量 | 32-256 | 较好的估计 | 均衡 | 中等 |
 
-噪音并不是一个错误,它可以避免低层的局部最小和车点.
+由于其存在的噪音,它可以帮助逃离浅部的极小值和点.
 
-### 动力:球滚下坡
+### 动量:滚下山坡的球(时刻:球滚下山坡)
 
-尼拉梯度下降只看着当前梯度.如果梯度扎 (在狭窄的山谷中很常见),进展是缓慢的.动力通过积累过去梯度到速度术语来解决这一问题.
+往往的梯度下降只看当前的梯度. 如果梯度方向回来摆动,
 
+```math
+\begin{aligned}
+v &= \beta \cdot v + \text{gradient} \\
+w &= w - \text{lr} \cdot v
+\end{aligned}
 ```
-v = beta * v + gradient
-w = w - lr * v
-```
 
-类似:一个滚滚下坡.它不会在每一次碰撞中停止或重新启动.它在一致的方向上增强速度,减缓振荡.
+它不会遇到每一个起,停下来重新开始,而是沿着一致的方向积累速度,同时减弱振荡.
 
 ```mermaid
 graph TD
-    subgraph Without["Without Momentum (zigzag, slow)"]
-        W1["Start"] -->|left| W2[" "]
-        W2 -->|right| W3[" "]
-        W3 -->|left| W4[" "]
-        W4 -->|right| W5[" "]
-        W5 -->|left| W6[" "]
-        W6 --> W7["Minimum"]
+    subgraph Without["无动量（曲折、缓慢）"]
+        W1["起点"] -->|左| W2[" "]
+        W2 -->|右| W3[" "]
+        W3 -->|左| W4[" "]
+        W4 -->|右| W5[" "]
+        W5 -->|左| W6[" "]
+        W6 --> W7["最小值"]
     end
-    subgraph With["With Momentum (smooth, fast)"]
-        M1["Start"] --> M2[" "] --> M3[" "] --> M4["Minimum"]
+    subgraph With["有动量（平滑、快速）"]
+        M1["起点"] --> M2[" "] --> M3[" "] --> M4["最小值"]
     end
 ```
 
-`beta`对于一个更高的beta 版本,意味着更多的动力,更平滑的路径,但对方向变化的反应更慢.
+`beta`控制保留多少历史──beta 越大,动量越强,路径越平滑,但对方向变化的反应越慢──
 
-### 亚当:适应性学习率
+### 亚当:自适应学习率
 
-对于不同体重,学习速度不同.一个很少获得高梯度的体重,最终应该采取更大的步骤.一个不断获得巨大的梯度的体重,应该采取更小的步骤.
+不同的权重需要不同的学习率.很少获得大梯度的权重,最终遇到大梯度时应迈出更大的步骤.
 
-根据体重的数据,
+根据"自适应矩估计,适应时刻估计"的标准,
 
-1. 第一个时刻 (m):渐变的运行平均值 (如动力)
-2. 第二时刻 (v):正方梯度的运行平均 (梯度大小)
+1. 一阶矩 第一时刻,$m$):梯度的滑动平均
+2. 第二时刻,$v$):梯度平方的滑动平均
 
+```math
+\begin{aligned}
+m &= \beta_1 \cdot m + (1 - \beta_1) \cdot \text{gradient} \\
+v &= \beta_2 \cdot v + (1 - \beta_2) \cdot \text{gradient}^2 \\[4pt]
+\hat{m} &= m / (1 - \beta_1^t) \quad \text{bias correction} \\
+\hat{v} &= v / (1 - \beta_2^t) \quad \text{bias correction} \\[4pt]
+w &= w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)
+\end{aligned}
 ```
-m = beta1 * m + (1 - beta1) * gradient
-v = beta2 * v + (1 - beta2) * gradient^2
 
-m_hat = m / (1 - beta1^t)    bias correction
-v_hat = v / (1 - beta2^t)    bias correction
+关键在于除以`sqrt(v_hat)`◎大梯度对应除以大数量 (有效步长小),小梯度对应除以小数量 (小梯度对应除以小数量) ◎每个权重因此获得自己的自适应学习率.
 
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+默认超参数:`lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`这些默认值对大多数问题都很有效.
 
-通过`sqrt(v_hat)`对于小小的度,每一个度都会得到一个适应性学习率.
+### 学习率调度 (学习率安排)
 
-默认的超参数: `lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`这些默认设置对大多数问题都很有效.
+固定学习率是一种折中――初步希望用大步长快速前进;后期希望用小步长在最小值附近细调――
 
-### 学习率时间表
+常见调度策略:
 
-固定学习率是妥协的. 训练初期,你需要大步骤才能快速进步. 训练后期,你需要小步骤才能达到最低水平.
-
-常见时间表:
-
-| Schedule | Formula | Use case |
+| 调度 | 公式 | 使用场景 |
 |----------|---------|----------|
-| Step decay | lr = lr * factor every N epochs | Simple, manual control |
-| Exponential decay | lr = lr_0 * decay^t | Smooth reduction |
-| Cosine annealing | lr = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T)) | Transformers, modern training |
-| Warmup + decay | Linear ramp up, then decay | Large models, prevents early instability |
+| 阶梯衰减（Step Decay） | 每 $N$ 个训练轮次执行 $\text{lr} = \text{lr} \cdot \text{factor}$ | 简单，便于手动控制 |
+| 指数衰减（Exponential Decay） | $\text{lr} = \text{lr}_0 \cdot \text{decay}^t$ | 平滑下降 |
+| 余弦退火（Cosine Annealing） | $\text{lr} = \text{lr} _{\min} + 0.5 \cdot (\text{lr} _{\max} - \text{lr} _{\min}) \cdot (1 + \cos(\pi t / T))$ | Transformer、现代训练流程 |
+| 预热（Warmup）+ 衰减 | 先线性增加，再衰减 | 大模型，防止早期不稳定 |
 
-### 形与非形
+### 凸与非凸 (凸与非凸)
 
-曲函数有一个最小值.渐进式下降总是找到它.`f(x) = x^2`形的.
+凸函数(曲函数) 没有局部极小值陷:每个局部极小值都是全局最小值──对于存在最小值的光滑凸函数,只要学习率足够小,梯度下降就会收到该最小值──像.$f(x) = x^2$这样的二次函数就是凸函数,其最小值是唯一的.
 
-网络损失功能是非形的.它们有许多本地最小值,车点和平面区域.
+神经网络的损失函数不凸显,包含许多局部极小值,
 
 ```mermaid
 graph LR
-    subgraph Convex["Convex: One valley, one answer"]
+    subgraph Convex["凸：一个山谷，一个答案"]
         direction TB
-        CV1["High loss"] --> CV2["Global minimum"]
+        CV1["高损失"] --> CV2["全局最小值"]
     end
-    subgraph NonConvex["Non-convex: Multiple valleys, saddle points"]
+    subgraph NonConvex["非凸：多个山谷和鞍点"]
         direction TB
-        NC1["Start"] --> NC2["Local minimum"]
-        NC1 --> NC3["Saddle point"]
-        NC1 --> NC4["Global minimum"]
+        NC1["起点"] --> NC2["局部极小值"]
+        NC1 --> NC3["鞍点"]
+        NC1 --> NC4["全局最小值"]
     end
 ```
 
-在实践中,高维度神经网络中的本地最小极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极度极
+实际上,高维神经网络的局部极小值很少构成问题. 大多数局部极小值的损失接近整个局部最小值.
 
-### 失景视觉化
+### 损失曲面可视化 (失景观视觉)
 
-损失是所有权重的函数.对于一个100万权重的模型来说,损失景观生活在1000,001维空间中.我们通过在权重空间中选择两个随机方向并沿着这些方向绘制损失,产生2维表面来可视化它.
+损失是权重的函数. 对包含100万个权重模型,损失曲面 (Loss Landscape) 位于1,000,001维空间中.
 
 ```mermaid
 graph TD
-    HL["High loss region"] --> SP["Saddle point"]
-    HL --> LM["Local minimum"]
+    HL["高损失区域"] --> SP["鞍点"]
+    HL --> LM["局部极小值"]
     SP --> LM
-    SP --> GM["Global minimum"]
-    LM -.->|"shallow barrier"| GM
+    SP --> GM["全局最小值"]
+    LM -.->|"浅势垒"| GM
     style HL fill:#ff6666,color:#000
     style SP fill:#ffcc66,color:#000
     style LM fill:#66ccff,color:#000
     style GM fill:#66ff66,color:#000
 ```
 
-的最小值一般化不好. 的最小值一般化不好. 这也是一个原因,因为SGD的动力通常在最终测试准确性上超过亚当:它的噪音防止其定位在的最小值.
+极小值的泛化能力较差,平坦极小值的泛化能力较好. 这也是带动量 SGD 在最终测试准确率上常优于亚当的一个原因:其噪音防止优化器停留在极小值中.
 
 ```figure
 gradient-descent
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:定义测试函数
+### 第1步:定义测试函数(第一步:定义测试函数)
 
-罗森布洛克函数是经典的优化基准.其最小值在 (1, 1) 处于一个狭窄的曲线谷中,很容易找到,但很难跟踪.
+罗森布洛克函数是经典的优化基准.其最小值位于 (1, 1),处于一个狭的山谷内.山谷很容易找到,但很难沿着谷进.
 
-```
-f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
+```math
+f(x, y) = (1 - x)^2 + 100 \cdot (y - x^2)^2
 ```
 
 ```python
@@ -221,7 +223,7 @@ def rosenbrock_gradient(params):
     return [df_dx, df_dy]
 ```
 
-### 步骤2:瓦尼拉梯度下降
+### 第2步:普通梯度下降 (第2步:瓦尼拉梯度下降)
 
 ```python
 class GradientDescent:
@@ -232,7 +234,7 @@ class GradientDescent:
         return [p - self.lr * g for p, g in zip(params, grads)]
 ```
 
-### 步骤3:SGD与动力
+### 第3步:带动量 SGD(步骤3:
 
 ```python
 class SGDMomentum:
@@ -251,7 +253,7 @@ class SGDMomentum:
         return [p - self.lr * v for p, v in zip(params, self.velocity)]
 ```
 
-### 第四步:亚当
+### 第4步:亚当
 
 ```python
 class Adam:
@@ -289,7 +291,7 @@ class Adam:
         ]
 ```
 
-### 步骤5:运行并比较
+### 第5步:运行并比较(第5步:运行和比较)
 
 ```python
 def optimize(optimizer, func, grad_func, start, steps=5000):
@@ -313,11 +315,11 @@ for name, history in [("GD", gd_history), ("SGD+M", sgd_history), ("Adam", adam_
     print(f"{name:6s} -> x={final[0]:.6f}, y={final[1]:.6f}, loss={loss:.8f}")
 ```
 
-预期输出:亚当走向最快.SGD带动量遵循更平滑的路径.尼拉GD沿狭窄的谷道慢慢进步.
+预期输出:亚当 收最快――带动量 SGD 路径更平滑――普通 GD 沿狭山谷缓慢前进――
 
-## 用它
+## 实际应用 (使用它)
 
-在实践中,使用PyTorch或JAX优化器.它们处理参数组,权重衰减,梯度剪辑和GPU加速.
+实践中使用 PyTorch 或 JAX 优化器──它们负责参数组、权重减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥,减肥等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
 ```python
 import torch
@@ -331,50 +333,60 @@ adamw = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 ```
 
-基本规则:
+经验法则:
 
-- 首先是亚当 (lr=0.001). 它可以解决大多数问题,
-- 转换到SGD时的动力 (lr=0.01,动力=0.9) 当你需要最好的最终精度,并且可以承担更多的调整.
-- 使用AdamW (Adam与脱重量衰减) 为变压器.
-- 训练时间长于几个时期,总是使用学习率时间表.
-- 如果训练不稳定,请减少学习速度.
+- 从亚当开始,大多数问题无需调调就能工作.
+- 需要最佳最终准确率,并且可以投入更多调整成本,转换为带动量 SGD (LR=0.01,动力=0.9) .
+- 变压器使用亚当W(带解权重衰减的亚当)
+- 训练超过几个轮次,始终使用学习率调度.
+- 训练不稳时降低学习率,训练过慢时提高学习率――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课提供了选择合适优化器的提示.`outputs/prompt-optimizer-guide.md`现在,我们要去.
+本课交付一个帮助选择合适优化器的提示词,见 `outputs/prompt-optimizer-guide.md`,我知道.
 
-在第三阶段,我们将一个神经网络从零开始训练.
+在3阶段,从零训练神经网络中再次使用.
 
-## 运动
+## 练习(练习)
 
-1. **Learning rate sweep.**运行基梯度下降在Rosenbrock函数上,以学习率 [0.0001, 0.0005, 0.001, 0.005, 0.01].每一步的5000步后绘制或打印最终损失.找到最大的学习率,仍然相近.
+1. **学习率扫描。**分别使用学习率 [0.0001, 0.0005, 0.001, 0.005, 0.01] 在罗森布洛克函数上运行普通梯度下降──绘制或打印各自在5000步后的最终损失,找出仍能收到的最大学习率──
 
-2. **Momentum comparison.**运行SGD在Rosenbrock函数上运行动力值 [0.0,0.5,0.9,0.99]. 随着每一步追踪损失.哪个动力值最快收缩?哪个超行?
+2. **动量比较。**分别使用动量值 [0.0,0.5,0.9,0.99] 在罗森布洛克函数上运行SGD――追踪每一步的损失――哪个动量值收最快?哪个会超过目标?
 
-3. **Saddle point escape.**定义函数`f(x, y) = x^2 - y^2`开始于0.01,0.01. 比较尼拉GD,SGD与动力以及亚当的行为.哪个逃离点?
+3. **逃离鞍点。**定义函数$f(x, y) = x^2 - y^2$开始,比较普通的GD、带动量的SGD 和亚当的行为──哪个能逃离点?
 
-4. **Implement learning rate decay.**添加一个指数式衰变时间表到 GradientDescent 类:`lr = lr_0 * 0.999^step`根据罗森布洛克函数的与不衰变相似性.
+4. **实现学习率衰减。**为 渐进的增长指数衰减调度:`lr = lr_0 * 0.999^step`比较使用和不使用的收情况在Rosenbrock函数上
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**通过各个学习率创建`GradientDescent(lr=...)`并且将传递给我们`optimize`(配合 `rosenbrock`和 `rosenbrock_gradient`散运行会表现为损失增长或变化`nan`最小值位于$(1, 1)$损失为0:
+
+**练习 2。**为每一个动量创建`SGDMomentum(momentum=m)`记录每一步的损失.`find_convergence_step`较收取速度,并观察损失是否出现上下波动以判断冲击情况.
+
+**练习 3。**写出梯度$(2x, -2y)$开始运行三种优化器──每100步一次打印$y$能逃离点的优化器会让$\lvert y \rvert$变得很大.
+
+**练习 4。**在`GradientDescent`中保存 `lr_0`和步数计器,并`step`计算`lr = lr_0 * 0.999 ** step`印第0步和第1000步的学习率;它必须从`lr_0`下降到约$0.37 \times \text{lr}_0$,我知道.
+
+## 关键术语(关键条款)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient descent | "Go downhill" | Update weights by subtracting the gradient scaled by the learning rate. The most basic optimizer. |
-| Learning rate | "Step size" | A scalar that controls how far each update moves the weights. Too large causes divergence. Too small wastes compute. |
-| Momentum | "Keep rolling" | Accumulate past gradients into a velocity vector. Dampens oscillations and accelerates movement through consistent directions. |
-| SGD | "Random sampling" | Stochastic gradient descent. Compute gradient on a random subset instead of the full dataset. Almost always means mini-batch SGD in practice. |
-| Mini-batch | "A chunk of data" | A small subset of training data (32-256 samples) used to estimate the gradient. Balances speed and gradient accuracy. |
-| Adam | "The default optimizer" | Adaptive Moment Estimation. Tracks per-weight running averages of gradients and squared gradients to give each weight its own learning rate. |
-| Bias correction | "Fix the cold start" | Adam's first and second moments are initialized to zero. Bias correction divides by (1 - beta^t) to compensate during early steps. |
-| Learning rate schedule | "Change lr over time" | A function that adjusts the learning rate during training. Large steps early, small steps late. |
-| Convex function | "One valley" | A function where any local minimum is the global minimum. Gradient descent always finds it. Neural network losses are not convex. |
-| Saddle point | "Flat but not a minimum" | A point where the gradient is zero but it is a minimum in some directions and a maximum in others. Common in high dimensions. |
-| Loss landscape | "The terrain" | The loss function plotted over weight space. Visualized by slicing along two random directions. |
-| Convergence | "Getting there" | The optimizer has reached a point where further steps do not meaningfully reduce the loss. |
+| 梯度下降（Gradient Descent） | “往下坡走” | 减去学习率缩放后的梯度来更新权重，是最基本的优化器。 |
+| 学习率（Learning Rate） | “步长” | 控制每次更新中权重移动距离的标量。过大导致发散，过小浪费计算。 |
+| 动量（Momentum） | “继续滚动” | 将历史梯度累积为速度向量，减弱振荡，并加速沿一致方向的移动。 |
+| 随机梯度下降（SGD） | “随机采样” | 在随机子集而非全数据集上计算梯度，实践中几乎总指小批量 SGD。 |
+| 小批量（Mini-batch） | “一块数据” | 用于估计梯度的训练数据小子集（32-256 个样本），兼顾速度与梯度精度。 |
+| Adam | “默认优化器” | 自适应矩估计。追踪各权重的梯度及梯度平方的滑动平均，为各权重分配自己的学习率。 |
+| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 $(1 - \beta^t)$，补偿初始步骤中的偏差。 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 在训练过程中调整学习率的函数，前期大步走，后期小步走。 |
+| 凸函数（Convex Function） | “一个山谷” | 任意局部极小值均为全局最小值的函数。梯度下降总能找到它。神经网络损失不是凸函数。 |
+| 鞍点（Saddle Point） | “平坦但不是最小值” | 梯度为零，但在某些方向为极小值、另一些方向为极大值的点，在高维空间中常见。 |
+| 损失曲面（Loss Landscape） | “地形” | 在权重空间上绘制的损失函数，可沿两个随机方向切片来可视化。 |
+| 收敛（Convergence） | “到达目标” | 优化器到达进一步更新也不能明显降低损失的位置。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Sebastian Ruder: An overview of gradient descent optimization algorithms](https://ruder.io/optimizing-gradient-descent/)- 对所有主要优化者进行全面调查
-- [Why Momentum Really Works (Distill)](https://distill.pub/2017/momentum/)- 动力动态的互动可视化
-- [Adam: A Method for Stochastic Optimization (Kingma & Ba, 2014)](https://arxiv.org/abs/1412.6980)- 原始的亚当文件,可读且短
-- [Visualizing the Loss Landscape of Neural Nets (Li et al., 2018)](https://arxiv.org/abs/1712.09913)- 报纸显示了和平的最低水平
+- [Sebastian Ruder：梯度下降优化算法综述](https://ruder.io/optimizing-gradient-descent/)- 全面介绍主要优化器
+- [动量为何真正有效（Distill）](https://distill.pub/2017/momentum/)- 动量动力学互动可视化
+- [Adam：一种随机优化方法（Kingma 与 Ba，2014）](https://arxiv.org/abs/1412.6980)- 亚当 原始论文,简短易读
+- [神经网络损失曲面可视化（Li 等，2018）](https://arxiv.org/abs/1712.09913)- 展示尖与平坦极小值的论文
