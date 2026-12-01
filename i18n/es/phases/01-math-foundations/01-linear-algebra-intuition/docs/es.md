@@ -1,60 +1,60 @@
-# Intuición de álgebra lineal
+# 线性代数直觉(Intucción de álgebra lineal)
 
-> Cada modelo de IA es sólo matemáticas de matriz con un sombrero elegante.
+> El modelo de IA parece complejo, su nivel inferior está separado de la matriz de funcionamiento.
 
 **Type:** Learn
 **Languages:** Python, Julia
-**Prerequisites:** Phase 0
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar operaciones de vectores y matrices (addición, producto de puntos, multiplicación de matrices) desde cero en Python
-- Explicar geométricamente lo que hacen el producto de puntos, la proyección y el proceso de Gram-Schmidt
-- Determine la independencia lineal, la clasificación y la base de un conjunto de vectores utilizando la reducción de filas
-- Conectar conceptos de álgebra lineal a sus aplicaciones de IA: embebedidos, puntuaciones de atención y LoRA
+- Usar Python desde el 0 para realizar el cálculo de la masa y la matriz, incluyendo la multiplicación de la masa y la masa
+- Desde un punto de vista de la explicación de puntos de cálculo (producto), proyección (proyección) y proceso de gra­m­s­milt (proceso de Gram­schmidt)
+- 通过行化简 (Reducción baja) juzgar un grupo de la cantidad de 线性无关性 (Independencia lineal) 秩 (Rango) y基 (Base)
+- 将线性代数概念与嵌入 (嵌入) 、注意力分数 (注意力分数) 及低排适配 (LoRA) 等 AI 应用联系起来
 
-## El problema
+## 问题(El problema)
 
-Abre cualquier documento de ML. En la primera página, verás vectores, matrices, productos de puntos y transformaciones. Sin la intuición de álgebra lineal, estos son solo símbolos. Con él, puedes ver lo que una red neuronal está haciendo realmente - moviendo puntos en el espacio.
+Cuando se abre un artículo de aprendizaje de máquina, la primera página suele aparecer en el sentido de la velocidad, la matriz, el punto de acumulación y el cambio. Cuando hay una falta de la línea de números de intuición, son sólo símbolos; con esta intuición, se puede ver lo que la red neuronal realmente está haciendo: hacer que los puntos se muevan en el espacio.
 
-No necesitas ser matemático, tienes que ver lo que estas operaciones significan geométricamente, y luego codificarlas tú mismo.
+No tienes que ser matemático, pero necesitas entender el significado geográfico de estos cálculos, volver a escribir a mano la realización.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Los vectores son puntos (y direcciones)
+### 向量表示点,也表示方向(Véctores son puntos (y direcciones))
 
-Un vector es sólo una lista de números. Pero esos números significan algo - son coordenadas en el espacio.
+Para la dimensión de los vectores, es una serie de números.
 
-**2D vector [3, 2]:**
+**二维向量 [3, 2]：**
 
-| x | y | Point |
+| x | y | 点 |
 |---|---|-------|
-| 3 | 2 | The vector points from origin (0,0) to (3, 2) on the plane |
+| 3 | 2 | 向量从原点 (0,0) 指向平面上的 (3, 2) |
 
-El vector tiene magnitud cuadrados ((3^2 + 2^2) = cuadrados ((13) y apunta hacia arriba y a la derecha.
+El volumen de la muestra$\sqrt{3^2 + 2^2} = \sqrt{13}$, dirección hacia la derecha arriba.
 
-En IA, los vectores representan todo:
-- Una palabra → un vector de 768 números (su "significado" en el espacio de incorporación)
-- Una imagen → un vector de millones de valores de píxeles
-- Un usuario → un vector de preferencias
+Casi todo en AI se puede usar para expresar:
+- Un palabra → por 768 个数构成的向量, significa que está en un espacio embedded (en el espacio de embedimiento)
+- Una imagen → Volumen de imágenes que forman un millón de imágenes
+- Un usuario → muestra su preferencia
 
-### Las matrices son transformaciones
+### 矩阵表示变换(Matrices son transformaciones)
 
-Una matriz transforma un vector en otro. Puede girar, escalar, estirar o proyectar.
+La matriz) transformará un eje en otro eje, puede realizar una rotación, acrecentamiento, expansión o proyección.
 
 ```mermaid
 graph LR
-    subgraph Before
-        A["Point A"]
-        B["Point B"]
+    subgraph Before["变换前（Before）"]
+        A["点 A"]
+        B["点 B"]
     end
-    subgraph Matrix["Matrix Multiplication"]
-        M["M (transformation)"]
+    subgraph Matrix["矩阵乘法（Matrix Multiplication）"]
+        M["M（变换）"]
     end
-    subgraph After
-        A2["Point A'"]
-        B2["Point B'"]
+    subgraph After["变换后（After）"]
+        A2["点 A'"]
+        B2["点 B'"]
     end
     A --> M
     B --> M
@@ -62,105 +62,106 @@ graph LR
     M --> B2
 ```
 
-En IA, las matrices son el modelo:
-- Pesos de la red neuronal → matrices que transforman la entrada en salida
-- Las puntuaciones de atención → matrices que deciden en qué enfocarse
-- Embedings → matrices que trazan palabras a vectores
+En la IA, la matriz es el núcleo del modelo:
+- Cuadro de carga de la red de datos →
+- Nota de la cantidad de contenido → decidir cuál es la matriz de contenido
+- 嵌入 → 将词映射到向量的矩阵
 
-### Similaridad de las medidas del producto
+### 点积衡量相似程度 (la medida del producto de punto similaridad)
 
-El producto de puntos de dos vectores le dice lo similares que son.
+ Los puntos de dos vectores pueden reflejar su similitud
 
+```math
+\begin{aligned}
+a \cdot b &= a_1 \times b_1 + a_2 \times b_2 + \cdots + a_n \times b_n \\[4pt]
+\text{Same direction:} \quad a \cdot b &> 0 \quad \text{(similar)} \\
+\text{Perpendicular:} \quad a \cdot b &= 0 \quad \text{(unrelated)} \\
+\text{Opposite direction:} \quad a \cdot b &< 0 \quad \text{(dissimilar)}
+\end{aligned}
 ```
-a · b = a₁×b₁ + a₂×b₂ + ... + aₙ×bₙ
 
-Same direction:      a · b > 0  (similar)
-Perpendicular:       a · b = 0  (unrelated)
-Opposite direction:  a · b < 0  (dissimilar)
-```
+搜索引擎、推系统和检索增强生成(RAG) está pasando por este tipo de operaciones: encontrar puntos acumulados de mayor volumen.
 
-Así es literalmente como funcionan los motores de búsqueda, los sistemas de recomendación y RAG: encontrar vectores con productos de puntos altos.
+### 线性无关(Independencia lineal)
 
-### Independencia lineal
+Si en un grupo de vectores no hay un solo vector que pueda ser representado como un conjunto de vectores lineales de otros, este grupo de vectores está ligado a la línea.$v_1, v_2, v_3$线性无关, se conforman en tres dimensiones espaciales; si uno de ellos puede ser combinado por otros vectores, sólo puede ser convertido en una plana.
 
-Los vectores son linealmente independientes si ningún vector en el conjunto puede ser escrito como una combinación de los otros. Si v1, v2, v3 son independientes, abarcan un espacio 3D. Si uno es una combinación de los otros, sólo abarcan un plano.
+Esto significa que la AI tiene que ver con: la línea de la matriz de rasgos debe ser inlineal. Si dos rasgos están completamente relacionados, es decir, linealmente dependientes, el modelo no puede distinguir sus respectivos efectos. Esto generará una combinación de múltiples rasgos en el regreso.
 
-Por qué es importante para la IA: su matriz de características debe tener columnas linealmente independientes. Si dos características están perfectamente correlacionadas (dependientes linealmente), el modelo no puede distinguir sus efectos. Esto causa multicolinariedad en regresión - la matriz de peso se vuelve inestable, y pequeños cambios de entrada producen cambios salvajes de salida.
+**具体示例：**
 
-**Concrete example:**
-
-```
+```text
 v1 = [1, 0, 0]
 v2 = [0, 1, 0]
 v3 = [2, 1, 0]   # v3 = 2*v1 + v2
 ```
 
-v1 y v2 son independientes, ni es un múltiplo escalar ni una combinación de los otros. Pero v3 = 2*v1 + v2, así que {v1, v2, v3} es un conjunto dependiente. Estos tres vectores están todos en el plano xy. No importa cómo los combines, no puedes alcanzar [0, 0, 1]. Tienes tres vectores pero sólo dos dimensiones de libertad.
+$v_1$Y $v_2$线性无关, ninguno de ellos es el multiplicador de la cantidad o la combinación de la línea de otro.$v_3 = 2 v_1 + v_2$, por lo tanto $\lbrace v_1, v_2, v_3 \rbrace$Es un grupo de vectores relacionados con la línea. Estos tres vectores se encuentran en la plana xy, sin importar cómo se componen, no se pueden obtener [0, 0, 1].
 
-En un conjunto de datos: si feature_3 = 2*feature_1 + feature_2, añadir feature_3 da al modelo cero información nueva. Peor aún, hace que las ecuaciones normales sean singulares - no hay una solución única para los pesos.
+En el centro de datos, si feature_3 = 2*feature_1 + feature_2, añadir feature_3 no le dará a la modelo ningún nuevo información.
 
-### Base y rango
+### 基与秩(Basis y rango)
 
-Una base es un conjunto mínimo de vectores linealmente independientes que abarcan todo el espacio.
+基(Basis) es el número mínimo de la cantidad de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de átomos de át
 
-La base estándar para el espacio 3D es {[1,0,0], [0,1,0], [0,0,1]}. Pero cualquier tres vectores independientes en 3D forman una base válida.
+Los tres dimensiones del espacio pueden constituir un conjunto de bases válidas.
 
-Rango de una matriz = número de columnas linealmente independientes = número de filas linealmente independientes. Si el rango < min(ramas, collas), la matriz es deficiente en rango. Esto significa:
-- El sistema tiene infinitas soluciones (o ninguna)
-- La información se pierde en la transformación
-- La matriz no puede ser invertida
+矩阵的秩 = 线性无关列的数量 = 线性无关列的数量──若 $\text{rank} < \min(\text{rows}, \text{cols})$,矩阵就是排亏 (Rank-deficient) ⋅
+- Cuadro de trabajo tiene infinidad de soluciones, o no
+- 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息 变换会丢失信息
+- 矩阵不可逆
 
-| Situation | Rank | What it means for ML |
+| 情况 | 秩 | 对机器学习的意义 |
 |-----------|------|---------------------|
-| Full rank (rank = min(m, n)) | Maximum possible | Unique least-squares solution exists. Model is well-conditioned. |
-| Rank deficient (rank < min(m, n)) | Below maximum | Features are redundant. Infinitely many weight solutions. Regularization needed. |
-| Rank 1 | 1 | Every column is a scaled copy of one vector. All data lies on a line. |
-| Near rank-deficient (small singular values) | Numerically low | Matrix is ill-conditioned. Tiny input noise causes large output changes. Use SVD truncation or ridge regression. |
+| 满秩 $(\text{rank} = \min(m, n))$ | 达到最大可能值 | 当行数不少于列数（列满秩）时，最小二乘解唯一；当行数少于列数时，存在无穷多个精确拟合的解。 |
+| 秩亏 $(\text{rank} < \min(m, n))$ | 小于最大值 | 特征冗余，权重解有无穷多个，需要正则化（Regularization）。 |
+| 秩为 1 | 1 | 每一列都是同一个向量的缩放副本，所有数据都位于一条直线上。 |
+| 接近秩亏，奇异值很小 | 数值意义上的秩较低 | 矩阵病态（Ill-conditioned），微小输入噪声会引起很大的输出变化，应使用奇异值分解（SVD）截断或岭回归（Ridge regression）。 |
 
-### Proyección
+### 投影(Projección)
 
-Vektor de proyección **a**en el vector **b**da el componente de **a**en la dirección de **b**¿Qué es esto ?
+Sector de la información**a**投影到向量   proyección hacia el volumen**b**arriba, conseguir**a**En el**b**方向上的分量:
 
+```math
+\mathop{\mathrm{proj}}_b(a) = \frac{a \cdot b}{b \cdot b} \, b
 ```
-proj_b(a) = (a dot b / b dot b) * b
-```
 
-El residual (a - proj_b(a)) es perpendicular a b. Esta descomposición ortogonal es la base de la instalación de cuadrados mínimos.
+残差 (residual)$(a - \mathop{\mathrm{proj}}_b(a))$Con$b$垂直──这种正交分解 (decomosición ortogonal) es la base de la segunda menor cantidad de cuadros.
 
-La proyección está en todas partes en ML:
-- Regresión lineal minimiza la distancia de las observaciones al espacio columnar - la solución es una proyección
-- PCA proyecta datos en las direcciones de la varianza máxima
-- La atención en transformadores calcula las proyecciones de las consultas en las teclas
+投影在机器学习中随处可见:
+- 线性回归最小化观测值到列空间 (en inglés) de la distancia del espacio de columna, la solución de la búsqueda en sí misma es una proyección
+- El análisis de componentes principales de la PCA (PCA) proyectará los datos en la dirección más amplia posible.
+- Transformer 中的注意力计算查询(Query) en la clave(Chive)
 
 ```mermaid
 graph LR
-    subgraph Projection["Projection of a onto b"]
+    subgraph Projection["a 在 b 上的投影（Projection）"]
         direction TB
-        O["Origin"] --> |"b (direction)"| B["b"]
-        O --> |"a (original)"| A["a"]
-        O --> |"proj_b(a)"| P["projection"]
-        A -.-> |"residual (perpendicular)"| P
+        O["原点（Origin）"] --> |"b（方向）"| B["b"]
+        O --> |"a（原向量）"| A["a"]
+        O --> |"proj_b(a)"| P["投影"]
+        A -.-> |"残差（垂直）"| P
     end
 ```
 
-**Example:**a = [3, 4], b = [1, 0]
+**示例：** $a = [3, 4]$¿ Qué ?$b = [1, 0]$
 
-Proj_b(a) = (3*1 + 4*0) / (1*1 + 0*0) * [1, 0] = 3 * [1, 0] = [3, 0]
+计算可得:$\mathop{\mathrm{proj}}_b(a) = (3 \cdot 1 + 4 \cdot 0) / (1 \cdot 1 + 0 \cdot 0) \cdot [1, 0] = 3 \cdot [1, 0] = [3, 0]$
 
-La proyección deja caer el componente y. Esto es la reducción de dimensiones en su forma más simple - tirar las direcciones que no te importan.
+投影舍弃了 y 方向的分量──这是最简单的降维(Reducción de dimensionalidad): 投影舍弃不关心的方向──
 
-### Proceso de Gram-Schmidt
+### Proceso de Gram-Schmidt)
 
-Convertir cualquier conjunto de vectores independientes en una base ortónorma.
+El proceso se transformará en un grupo de valores lineales sin relación entre ellos.
 
-El algoritmo:
-1. Tomar el primer vector, normalizarlo
-2. Tomar el segundo vector, restar su proyección en el primero, normalizar
-3. Tomar el tercer vector, restar sus proyecciones en todos los vectores anteriores, normalizar
-4. Repite para los vectores restantes
+算法步骤:
+1. 取第一个向量, realizar la regeneración
+2. Toma una segunda velocidad, disminuye su proyección en la primera velocidad, reintegración
+3. Toma un tercer eje, deduce su proyección en todos los eje anteriores, reintegración
+4. Para el residuo de la energía
 
-```
-Input:  v1, v2, v3, ... (linearly independent)
+```text
+输入：  v1, v2, v3, ... （线性无关）
 
 u1 = v1 / |v1|
 
@@ -170,21 +171,21 @@ u2 = w2 / |w2|
 w3 = v3 - (v3 dot u1) * u1 - (v3 dot u2) * u2
 u3 = w3 / |w3|
 
-Output: u1, u2, u3, ... (orthonormal basis)
+输出： u1, u2, u3, ... （标准正交基）
 ```
 
-Así es como funciona la descomposición QR internamente. Q es la base ortónormal, R capta los coeficientes de proyección.
-- Solución de sistemas lineales (más estables que la eliminación gaussiana)
-- Calculación de valores propios (algoritmo de RQ)
-- Regresión de cuadrados mínimos (método numérico estándar)
+Este es el principio interno de la QR 分解(QR decomposition)
+- 求解线性方程组,比高斯消元(eliminación gaussiana) más estable
+- 计算特征值(Eigenvalue), es decir, QR 算法
+- La última segunda vuelta es el método de valores estándar.
 
 ```figure
 eigen-directions
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: VECTORES desde cero (Python)
+### 步骤 1: desde zero realizar向量 ((vectores desde cero,Python)
 
 ```python
 class Vector:
@@ -224,7 +225,7 @@ print(f"|a| = {a.magnitude():.4f}")
 print(f"cosine similarity = {a.cosine_similarity(b):.4f}")
 ```
 
-### Paso 2: Matrices desde cero (Python)
+### Paso 2: desde el punto de vista de la matriz de cero, Python)
 
 ```python
 class Matrix:
@@ -267,7 +268,7 @@ print(f"Original: {point}")
 print(f"Rotated 90°: {rotated}")
 ```
 
-### Paso 3: Por qué esto importa para la IA
+### Paso 3: Estos datos están relacionados con la IA.
 
 ```python
 import random
@@ -282,7 +283,7 @@ print(f"Output (2D): {output}")
 print("This is what a neural network layer does -- matrix multiplication.")
 ```
 
-### Paso 4: versión de Julia
+### 步骤 4:Julia 版本(Julia versión)
 
 ```julia
 a = [1.0, 2.0, 3.0]
@@ -300,7 +301,7 @@ println("Wx = ", W * x)
 println("This is a neural network layer.")
 ```
 
-### Paso 5: Independencia lineal y proyección desde cero (Python)
+### Paso 5: desde el zero realizar lineal no tiene relación con la proyección y la evaluación de la independencia lineal desde cero, Python)
 
 ```python
 def is_linearly_independent(vectors):
@@ -359,9 +360,9 @@ print(f"u1 · u3 = {basis[0].dot(basis[2]):.6f}")
 print(f"u2 · u3 = {basis[1].dot(basis[2]):.6f}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Ahora lo mismo con NumPy -- lo que realmente usará en la práctica:
+En la práctica, esto es lo que se usa normalmente:
 
 ```python
 import numpy as np
@@ -379,7 +380,7 @@ x = np.array([1.0, 0.5, -0.3])
 print(f"Wx = {W @ x}")
 ```
 
-### Rango, proyección y QR con NumPy
+### Utiliza NumPy 计算秩、投影和 QR 分解(Rank, proyección y QR con NumPy)
 
 ```python
 import numpy as np
@@ -397,7 +398,7 @@ print(f"Q is orthogonal: {np.allclose(Q @ Q.T, np.eye(3))}")
 print(f"R is upper triangular: {np.allclose(R, np.triu(R))}")
 ```
 
-### PyTorch - Tensores son vectores con Autodiff
+### PyTorch:张量支持自动微分(Los tensores son vectores con autodiff)
 
 ```python
 import torch
@@ -414,50 +415,78 @@ print(f"dot product = {similarity.item():.4f}")
 print(f"d(dot)/dx = {x.grad}")
 ```
 
-El gradiente del producto de puntos con respecto a x es sólo y PyTorch calcula esto automáticamente. Cada operación en una red neuronal se construye de operaciones como esta - multiplicadores de matriz, productos de puntos, proyecciones - y auto-difiguración de las vías de gradientes a través de todos ellos.
+El gradiente de punto de x es y, PyTorch calcula automáticamente este resultado. Todas las operaciones en la red neuronal se basan en este tipo de operaciones, incluyendo la matriz multiplicada, el punto de acumulación y la proyección.
 
-Acabas de construir desde cero lo que NumPy hace en una línea.
+Usted acaba de realizar el trabajo de NumPy desde cero, ahora también entiende el mecanismo detrás de este código.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/prompt-linear-algebra-tutor.md`-- un aviso para que los asistentes de IA enseñen álgebra lineal a través de la intuición geométrica
+本课产 出:
+- `outputs/prompt-linear-algebra-tutor.md`: para AI assistente uso de la palabra de la sugerencia, a través de la geometría
 
-## Las conexiones
+## 概念关联(conexiones)
 
-Todo en esta lección se conecta con partes específicas de la IA moderna:
+Cada concepto de este curso puede adaptarse a los aspectos concretos de la IA moderna:
 
-| Concept | Where it shows up |
+| 概念 | 应用位置 |
 |---------|------------------|
-| Dot product | Attention scores in transformers, cosine similarity in RAG |
-| Matrix multiply | Every neural network layer, every linear transformation |
-| Linear independence | Feature selection, avoiding multicollinearity |
-| Rank | Determining if a system is solvable, LoRA (low-rank adaptation) |
-| Projection | Linear regression (projecting onto column space), PCA |
-| Gram-Schmidt / QR | Numerical solvers, eigenvalue computation |
-| Orthonormal basis | Stable numerical computation, whitening transforms |
+| 点积（Dot product） | Transformer 中的注意力分数、RAG 中的余弦相似度（Cosine similarity） |
+| 矩阵乘法（Matrix multiply） | 每一层神经网络、每一次线性变换 |
+| 线性无关（Linear independence） | 特征选择、避免多重共线性 |
+| 秩（Rank） | 判断系统是否可解、低秩适配（Low-Rank Adaptation，LoRA） |
+| 投影（Projection） | 线性回归中向列空间投影、PCA |
+| 格拉姆–施密特 / QR（Gram-Schmidt / QR） | 数值求解器、特征值计算 |
+| 标准正交基（Orthonormal basis） | 稳定的数值计算、白化变换（Whitening transform） |
 
-LoRA merece una mención especial. Al ajustar los modelos de lenguaje grandes descomponendo las actualizaciones de peso en matrices de bajo rango. En lugar de actualizar una matriz de peso 4096x4096 (16M parámetros), LoRA actualiza dos matrices de tamaño 4096x16 y 16x4096 (131K parámetros). La restricción de rango 16 significa que LoRA asume que la actualización de peso se encuentra en un subespacio 16 dimensiones del espacio completo de 4096 dimensiones. Eso es álgebra lineal haciendo trabajo real.
+LoRA  especialmente vale la pena recordar. Se dividirá el peso de la nueva versión en una matriz de bajo rango, para así modificar el modelo de lenguaje. LoRA no actualiza directamente una matriz de peso de 4096x4096, es decir, 16M, sino que actualiza una gran cantidad de divisores de 4096x16 y 16x4096, con 131K de parámetros.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Implementación `Vector.angle_between(other)`que devuelve el ángulo en grados entre dos vectores
-2. Crear una matriz de escala 2D que dobla la coordenada x y triplica la coordenada y, luego aplicar a la vector [1, 1]
-3. Dados 5 vectores aleatorios similares a palabras (dimensión 50), encuentre los dos más similares usando la similitud cosina
-4. Verifique si la salida de Gram-Schmidt es realmente ortónormal: compruebe que cada par tiene producto de punto 0 y cada vector tiene magnitud 1
-5. Crear una matriz 3x3 con rango 2. Verificar usando el `rank()`Luego explica qué objeto geométrico las columnas abarcan.
-6. Proyectad el vector [1, 2, 3] hacia [1, 1, 1]. ¿Qué representa el resultado geométricamente?
+1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `Vector.angle_between(other)`, regresa a la esquina entre dos volúmenes, unidad
+2. 创建二维缩矩阵, hacer x 坐标变为两倍、y 坐标变为三倍,再将其作用于向量 [1, 1]
+3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+4. 验证格拉姆施密特过程的输出确实标准正交: cualquier punto de dos vectores es 0, cada vector es de 1
+5. 创建一个秩为 2 的 3x3 矩阵,并用 `rank()`方法验证, y luego explicar su rango de velocidad 张成什么几何对象
+6. ¿Qué representa el resultado en geometría?
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**Desde`cosine_similarity`入手,将数值限制在 -1 到 1 之间,然后取反余弦并将弧度转换为角──检查 `Vector([1, 0])`Con`Vector([0, 1])`El resultado debe ser de 90, el volumen y el resultado propio deben ser de 0.
+
+**练习 2。**Si se colocan dos factores de aceleración en la línea de la matriz de 2x2, los otros dos lugares se llenan en 0: 1, el resultado del cálculo de [1, 1] debe ser [2, 3]:
+
+**练习 3。**計算 5 个向量两两之间 (共 10 对) de la similaridad de los cuerpos restantes并保留最大值── el primer向量 y su propio ciclo de prueba, el resultado debe ser 1──
+
+**练习 4。**En el caso de las tres líneas no se aplica la`gram_schmidt`, y luego calcular por cada contra-sector .`dot`Y cada uno de los valores `magnitude`△ Uso como `1e-9`La diferencia de capacidad se compara, ya que el cálculo de los números de puntos no da un cero preciso.
+
+**练习 5。**让第三行或第三列等于前两行或前两列之和, hacer que una de las direcciones repete。`rank()`必须返回 2,此时各列张成一个过原点的平面――
+
+**练习 6。**计算缩放因子 $\frac{a \cdot b}{b \cdot b}$Y lo multiplicará.$b$, o directamente调用 `project_onto` Existen otros requisitos$a$减去投影后与 [1, 1, 1] 的点积是否为 0──
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Vector | "An arrow" | A list of numbers representing a point or direction in n-dimensional space |
-| Matrix | "A table of numbers" | A transformation that maps vectors from one space to another |
-| Dot product | "Multiply and sum" | A measure of how aligned two vectors are -- the core of similarity search |
-| Embedding | "Some AI magic" | A vector that represents the meaning of something (word, image, user) |
-| Linear independence | "They don't overlap" | No vector in the set can be written as a combination of the others |
-| Rank | "How many dimensions" | The number of linearly independent columns (or rows) in a matrix |
-| Projection | "The shadow" | The component of one vector in the direction of another |
-| Basis | "The coordinate axes" | A minimal set of independent vectors that span the space |
-| Orthonormal | "Perpendicular unit vectors" | Vectors that are mutually perpendicular and each have length 1 |
+| 向量（Vector） | “一支箭头” | 表示 n 维空间中的点或方向的一列数字 |
+| 矩阵（Matrix） | “一张数字表” | 将向量从一个空间映射到另一个空间的变换 |
+| 点积（Dot product） | “相乘再相加” | 衡量两个向量方向一致程度的量，是相似性搜索的核心 |
+| 嵌入（Embedding） | “某种 AI 魔法” | 表示词、图像或用户等对象含义的向量 |
+| 线性无关（Linear independence） | “它们不重叠” | 向量组中没有任何一个向量可由其他向量线性组合得到 |
+| 秩（Rank） | “有多少个维度” | 矩阵中线性无关列或行的数量 |
+| 投影（Projection） | “影子” | 一个向量在另一个向量方向上的分量 |
+| 基（Basis） | “坐标轴” | 张成空间所需的最小线性无关向量组 |
+| 标准正交（Orthonormal） | “相互垂直的单位向量” | 向量两两垂直，且每个向量的长度均为 1 |
+
+## 总结(Resumen)
+
+| 公式 | 含义 |
+|------|------|
+| $a \cdot b = \sum_i a_i b_i$ | 点积。衡量向量对齐程度，是注意力分数和余弦相似度的核心 |
+| $\cos\theta = \frac{a \cdot b}{\lvert a\rvert \lvert b\rvert}$ | 向量间夹角。1 表示同向，0 表示正交 |
+| $\lvert a\rvert = \sqrt{a \cdot a}$ | 向量的模长（长度） |
+| $y = Ax, y_i = \sum_j A_{ij} x_j$ | 矩阵与向量乘积。神经网络每一层都会对每个输入执行此运算 |
+| $\text{proj}_b a = \frac{a \cdot b}{b \cdot b} b$ | $a$ 在 $b$ 上的投影，即 $a$ 沿 $b$ 方向的分量 |
+| $b^\perp = a - \text{proj}_b a$ | $a$ 垂直于 $b$ 的分量，用于格拉姆–施密特过程 |
+| $\text{rank}(A) \leq \min(m,n)$ | 秩，线性无关列的数量，决定 $Ax = b$ 是否有解 |
+| $\Delta W = BA$, $B$ 是 4096×16，$A$ 是 16×4096 | 低秩更新。LoRA 用两个秩为 16 的因子（131K 参数）替代 4096×4096 的更新（16M 参数） |
+| 标准正交基：$\lvert v_i\rvert = 1, v_i \cdot v_j = 0$ | 稳定、可逆的变换，例如白化和 QR 分解 |

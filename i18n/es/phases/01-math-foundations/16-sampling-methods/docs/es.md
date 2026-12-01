@@ -1,449 +1,450 @@
-# Métodos de muestreo
+# 采样方法(Métodos de muestreo)
 
-> La muestreo es la forma en que la IA explora el espacio de posibilidades.
+> 采样是AI 探索可能性空间的方式──
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 06-07 (Probability, Bayes' Theorem)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06-07 课（概率、贝叶斯定理，Probability, Bayes' Theorem）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar muestreo inverso de CDF, rechazo e importancia desde cero utilizando solo números aleatorios uniformes
-- Construir muestreo de temperatura, top-k y top-p (núcleo) para la generación de tokens de modelos de lenguaje
-- Explica el truco de reparameterización y por qué permite la retropropagación mediante muestreo en VAEs
-- ejecuta el MCMC de Metropolis-Hastings para tomar muestras de una distribución objetivo no normalizada
+- Sólo utilizar el número de la proporción, desde el cero para lograr la función de distribución de acumulación inversa, rechazar la muestra y la importancia de la muestra
+- Por ejemplo, el término "tón" se refiere a la estructura de la temperatura.
+- 解释重参数化技巧(Reparameterization Trick), y por qué hace que los cambios en el código de máquina de transmisión inversa puedan atravesar la operación de la toma
+- 运行 Metropolis-Hastings 马尔可夫链蒙特卡洛(Markov Chain Monte Carlo,MCMC), desde el objetivo de la desintegración
 
-## El problema
+## 问题(El problema)
 
-Un modelo de lenguaje termina de procesar su solicitud y produce un vector de 50.000 logitos, uno para cada token en su vocabulario. Ahora tiene que elegir uno. ¿Cómo?
+语言模型处理完提示词(Prompt), producir una que contenga 50.000 个逻辑值(Logits) de向量, cada palabra en el vocabulario se debe a uno.
 
-Si siempre elige el token de mayor probabilidad, cada respuesta es idéntica. Determinista. Aburrida. Si elige uniformemente al azar, la salida es vagañosa. La respuesta vive en algún lugar entre estos extremos, y que en algún lugar está controlada por muestreo.
+Si la probabilidad general de elección es la mayor de los términos, cada respuesta es igual, pero la única es la misma. Si la media es la opción, la salida se convierte en un código de desorden. La respuesta se encuentra entre dos extremos, y el concreto está en el control de la toma.
 
-La toma de muestras no se limita a la generación de textos. El aprendizaje de refuerzo estima los gradientes de las políticas mediante trayectorias de muestreo. Los VAEs aprenden representaciones latentes tomando muestras de las distribuciones aprendidas y propagándose hacia atrás a través de la aleatoriedad. Los modelos de difusión generan imágenes mediante muestreo de ruido y denociación iterativa. Los métodos de Monte Carlo estiman integrales que no tienen solución de forma cerrada. Los algoritmos MCMC exploran distribuciones posteriores de alta dimensión que son imposibles de enumerar.
+采样不仅用于文本生成──强化学习(Reinforcement Learning,RL) 通过采样轨迹估计策略梯度──变分自编码器──变分自编码器(Variational Autoencoder,VAE) 通过采样从学习到的分布中采样,并让反向传播穿越随机性,从而学习潜在表示──扩散模型──Diffusion Model) 通过采样噪声并代去噪音生成图像──蒙特卡洛方法──Monte Carlo Methods) 估计没有闭式解的积分──MCMC 算法探索无法举举高维后验分布──
 
-Cada sistema de IA generativo es un sistema de muestreo. La estrategia de muestreo determina la calidad, diversidad y controlabilidad de la salida. Esta lección construye todos los métodos principales de muestreo desde cero, comenzando con números aleatorios uniformes y terminando con las técnicas que impulsan los LLM y modelos generativos modernos.
+Cada sistema de IA generado es un sistema de captación. La estrategia de captación determina la calidad, la diversidad y la capacidad de control de la producción.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Por qué es importante tomar muestras
+### 采样为何重要 (por qué importa la toma de muestras)
 
-La muestreo aparece en cuatro roles fundamentales en IA y aprendizaje automático:
+En el aprendizaje artificial y de máquinas, el aprendizaje automático (ML) asume cuatro roles básicos:
 
-**Generation.**Los modelos de lenguaje, modelos de difusión y GAN producen resultados mediante muestreo. El algoritmo de muestreo controla directamente la creatividad, la coherencia y la diversidad. La temperatura, la top-k y el muestreo de núcleo son los botones que los ingenieros hacen diariamente.
+**生成（Generation）。**语言模型、扩散模型和生成对抗网络 (GAN) 采样通过采样产生输出──采样算法直接控制创造性、连贯性与多样性──温度、top-k 和核采样是工程师每天调整的参数──采样算法直接控制创造性、连贯性与多样性──温度、top-k 和核采样是工程师每天调整的参数──采样算法直接控制创造性、连贯性与多样性──温度、top-k 和核采样是工程师每天调整的参数──采样算法是采样的每天调整的参数──采样算法是采样算法的直接控制创造性、连贯性与多样性──温度、top-k 和核采样是工程师每天调整的参数──采样的每天调整的参数──采样算法是采样的采样算法的直接控制的采样算法的直接控制的采样方式.
 
-**Training.**Muestras de descenso de gradiente estocástico mini-partidos. Muestras de descenso de neuronas para desactivar. Muestras de aumento de datos muestran transformaciones aleatorias. Muestras de importancia reponderan muestras para reducir la variación de gradiente en el aprendizaje de refuerzo (PPO, TRPO).
+**训练（Training）。**随机梯度下降(Stochastic Gradient Descent,SGD)采样小批次──随机失活──Dropout)采样需要停用神经元──数据增强──Data Augmentation)采样随机变换──重要性采样 (Importance Sampling) 采样重赋权,以降低强化学习──PPO、TRPO) 采样方方差──
 
-**Estimation.**Muchas cantidades en ML no tienen solución de forma cerrada. La pérdida esperada sobre una distribución de datos, la función de partición de un modelo basado en energía, la evidencia en la inferencia bayesiana. La estimación de Monte Carlo aproxima todas estas cosas mediante una media sobre muestras.
+**估计（Estimation）。**Muchas de las cantidades en el aprendizaje automático no tienen una solución cerrada, por ejemplo, la expectativa de pérdida en la distribución de datos, el modelo de energía, la función de distribución del modelo basado en energía, la inferencia bayesiana, la estimación de Monte Carlo, a través de la muestra, se aproxima a la media a estas cantidades.
 
-**Exploration.**Los algoritmos MCMC exploran las distribuciones posteriores en la inferencia bayesiana.
+**探索（Exploration）。**El MCMC 算法探索贝叶斯推断中的后验分布──进化策略──Evolutionary Strategies) 采样参数扰动──普森采样──Thompson Sampling) 在多臂老虎机问题中平衡探索与利用──
 
-El reto principal: sólo se puede tomar muestras directamente de distribuciones simples (uniforme, normal).
+El reto central es: sólo puedes tomar directamente de la distribución simple a la distribución normal.
 
-### Muestreo aleatorio uniforme
+### 均随机采样(Muestreo aleatorio uniforme)
 
-Cada método de muestreo comienza aquí. Un generador de números aleatorios uniforme produce valores en [0, 1) donde cada subintervalo de igual longitud tiene la misma probabilidad.
+Cada tipo de método de selección se inicia desde aquí.$[0, 1)$內值, de los cuales cada uno de los等长子区间 tiene la misma probabilidad.
 
-```
+```text
 U ~ Uniform(0, 1)
 
 P(a <= U <= b) = b - a    for 0 <= a <= b <= 1
 
-Properties:
+性质：
   E[U] = 0.5
   Var(U) = 1/12
 ```
 
-Para tomar muestras uniformes de un conjunto discreto de n elementos, generar U y devolver piso(n * U. Para tomar muestras de un rango continuo [a, b], calcular a + (b - a) * U.
+Para que$n$个元素的离散集合中均采样, generada $U$Y regresó.$\lfloor n U \rfloor$ Deben ser de la continuidad$[a, b]$En la actualidad, el número de personas que han recibido la ayuda es de aproximadamente un millón de personas.$a + (b - a) U$¿Qué es eso?
 
-La clave: un solo número aleatorio uniforme contiene exactamente la cantidad adecuada de aleatoriedad para producir una muestra de cualquier distribución.
+关键洞见: 单个均随机数所包含的随机性,恰好足以产生任意分布的一个样本──在于找到正确的变化──
 
-### Método inverso de CDF (muestreo de transformación inversa)
+### 逆累积分布函数法与逆变换采样(Método CDF inverso (muestreo de transformación inversa))
 
-La función de distribución acumulada (CDF) asigna los valores a probabilidades:
+累积分布函数 (CDF) se ejecutará en la probabilidad:
 
-```
+```text
 F(x) = P(X <= x)
 
-Properties:
-  F is non-decreasing
+性质：
+  F 单调不减
   F(-inf) = 0
   F(+inf) = 1
-  F maps the real line to [0, 1]
+  F 将实数轴映射到 [0, 1]
 ```
 
-El CDF inverso mapea las probabilidades de vuelta a valores. Si U ~ Uniform(0, 1), entonces X = F_inverse(U) sigue la distribución objetivo.
+逆 CDF 将概率映射回数值──如果$U \sim \text{Uniform}(0, 1)$Entonces ...$X = F^{-1}(U)$En su cumplimiento de la distribución de objetivos.
 
-```
-Algorithm:
-  1. Generate u ~ Uniform(0, 1)
-  2. Return F_inverse(u)
+```text
+算法：
+  1. 生成 u ~ Uniform(0, 1)
+  2. 返回 F_inverse(u)
 
-Why it works:
+原理：
   P(X <= x) = P(F_inverse(U) <= x) = P(U <= F(x)) = F(x)
 ```
 
-**Exponential distribution example:**
+**指数分布示例：**
 
-```
+```text
 PDF: f(x) = lambda * exp(-lambda * x),   x >= 0
 CDF: F(x) = 1 - exp(-lambda * x)
 
-Solve F(x) = u for x:
+由 F(x) = u 解出 x：
   u = 1 - exp(-lambda * x)
   exp(-lambda * x) = 1 - u
   x = -ln(1 - u) / lambda
 
-Since (1 - U) and U have the same distribution:
+由于 (1 - U) 与 U 具有相同分布：
   x = -ln(u) / lambda
 ```
 
-Esto funciona perfectamente cuando se puede escribir F_inverse en forma cerrada. Para la distribución normal, no hay CDF inverso de forma cerrada, por lo que usamos otros métodos (Box-Muller, o aproximación numérica).
+¿ Qué es eso ?$F^{-1}$En la expresión de cierre, este método es muy aplicable. La distribución normal no se cierra en contra de CDF, por lo que se necesitan otros métodos, como Box-Muller o la aproximación de valores.
 
-**Discrete version:**Para las distribuciones discretas, construye el CDF como una suma acumulada, genera U y encuentra el primer índice donde la suma acumulada exceda a U. Así es como `sample_categorical`trabaja en la Lección 06.
+**离散版本：**Para la distribución dispersada, mediante la acumulación de CDF, se genera$U$, re-descubrir acumulado y la primera vez que superó$U$Es la segunda clase.`sample_categorical`El trabajo de la empresa.
 
-### Muestras de rechazo
+### 拒绝采样(Muestreo de rechazo)
 
-Cuando no se puede invertir el CDF pero puede evaluar el PDF objetivo hasta una constante, el muestreo de rechazo funciona.
+无法求逆 CDF, pero puede calcular objetivos de la función de densidad de la probabilidad, aunque sólo se sabe la diferencia de la forma de un factor de la constante, también se puede utilizar rechazar la muestra.
 
+```text
+目标分布：p(x)（可以求值，可能未归一化）
+提议分布：q(x)（可以从中采样）
+界：M，使所有 x 都满足 p(x) <= M * q(x)
+
+算法：
+  1. 采样 x ~ q(x)
+  2. 采样 u ~ Uniform(0, 1)
+  3. 如果 u < p(x) / (M * q(x))，接受 x
+  4. 否则拒绝，返回第 1 步
+
+接受率 = Z/M，其中 Z 是 p(x) 的积分
+                （当 p 已归一化时 Z = 1，因此接受率为 1/M）
 ```
-Target distribution: p(x)  (can evaluate, possibly unnormalized)
-Proposal distribution: q(x)  (can sample from)
-Bound: M such that p(x) <= M * q(x) for all x
 
-Algorithm:
-  1. Sample x ~ q(x)
-  2. Sample u ~ Uniform(0, 1)
-  3. If u < p(x) / (M * q(x)), accept x
-  4. Otherwise, reject and go to step 1
+界   $M$越紧, 接受率越高──在低维(1-3 维) 中,拒绝采样效果很好──在高维中, la mayor parte del espacio de propuestas fue rechazado, la tasa de aceptación bajó──这是拒绝采样维度灾难(Curse of Dimensionality)──
 
-Acceptance rate = 1/M
-```
+**示例：从截断正态分布中采样。**En el sector de la distribución de la oferta$M$Por el valor máximo de PDF en estado normal.
 
-En las dimensiones bajas (1-3), el muestreo de rechazo funciona bien. En las dimensiones altas, la tasa de aceptación disminuye exponencialmente porque la mayor parte del volumen de la propuesta es rechazada. Esta es la maldición de dimensionalidad para el muestreo de rechazo.
+**示例：从半圆中采样。**En el rectángulo exterior, la proporción de la propuesta es aceptada si el punto se encuentra en medio círculo.$\pi$: tasa de aceptación igual a la superficie $\pi/4$¿Qué es eso?
 
-**Example: sampling from a truncated normal.**Utilice una propuesta uniforme en el rango truncado. El sobre M es el máximo del PDF normal en ese rango.
+### 重要性采样 (Importancia de la muestreo)
 
-**Example: sampling from a semicircle.**Propón uniformemente en el rectángulo de borde. Acepta si el punto cae dentro del semicírculo. Así calcula Monte Carlo pi: la tasa de aceptación es igual a la proporción de área pi/4.
+A veces no necesitas un objetivo distribuido .$p(x)$Es un ejemplo, sino que necesita una estimación.$p(x)$Espere, y la mano tiene otra distribución.$q(x)$El modelo.
 
-### Muestreo de importancia
+```text
+目标：估计 E_p[f(x)] = integral of f(x) * p(x) dx
 
-A veces no se necesitan muestras de la distribución objetivo p(x). Se necesita estimar una expectativa bajo p(x), y se tienen muestras de una distribución diferente q(x.
-
-```
-Goal: estimate E_p[f(x)] = integral of f(x) * p(x) dx
-
-Rewrite:
+改写：
   E_p[f(x)] = integral of f(x) * (p(x)/q(x)) * q(x) dx
             = E_q[f(x) * w(x)]
 
-where w(x) = p(x) / q(x)  are the importance weights.
+其中 w(x) = p(x) / q(x) 为重要性权重。
 
-Estimator:
+估计量：
   E_p[f(x)] ~ (1/N) * sum(f(x_i) * w(x_i))    where x_i ~ q(x)
 ```
 
-Esto es fundamental en el aprendizaje de refuerzo. En PPO (Proximal Policy Optimization), recopilas trayectorias bajo una vieja política pi_old pero quieres optimizar una nueva política pi_new. El peso de importancia es pi_new ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a ̇a    ̇a ̇a  ̇a ̇a  ̇a    ̇a    ̇a     ̇a      ̇      ̇                                                         
+Esto es esencial en el aprendizaje de la fuerza. En la optimización de estrategias de fin de semana, en la optimización de políticas próximas, en la OPP, se utiliza la estrategia antigua.$\pi_{\text{old}}$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\pi_{\text{new}}$◊ importancia$\pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$ PPO   Cortar estos derechos, evitar que las nuevas estrategias se desvíen de las viejas estrategias demasiado lejos 
 
-La variación del estimador de muestreo de importancia depende de cuan similar q es a p. Si q es muy diferente de p, algunas muestras obtienen enormes pesos y dominan la estimación.
+La importancia de la evaluación depende de la diferencia entre los diferentes tipos de datos.$q$Con$p$Hay mucho parecido.$q$Con$p$差异很大,少数样本得到巨重并主导估计──自归化重要性采样 (self-normalized importance sampling) 通过除以重量总和来减轻这个问题:
 
+```math
+\mathbb{E}_p[f(x)] \approx \frac{\sum_i w_i \, f(x_i)}{\sum_i w_i}
 ```
-E_p[f(x)] ~ sum(w_i * f(x_i)) / sum(w_i)
-```
 
-### Estimación de Monte Carlo
+### 蒙特卡洛估计 (estimación de Monte Carlo)
 
-La estimación de Monte Carlo aproxima las integrales mediante la media de muestras aleatorias.
+蒙特卡洛 estimación a través de la obtención de un tamaño aproximado de la muestra de la medida, la Ley de los Grandes Números (Ley de los Grandes Números) garantiza su recepción.
 
-```
-Goal: estimate I = integral of g(x) dx over domain D
+```text
+目标：估计定义域 D 上的 I = integral of g(x) dx
 
-Method:
-  1. Sample x_1, ..., x_N uniformly from D
+方法：
+  1. 从 D 中均匀采样 x_1, ..., x_N
   2. I ~ (Volume of D / N) * sum(g(x_i))
 
-Error: O(1 / sqrt(N))   regardless of dimension
+误差：O(1 / sqrt(N))，与维数无关
 ```
 
-La tasa de error es independiente de las dimensiones, por lo que los métodos de Monte Carlo dominan en dimensiones altas donde la integración basada en la red es imposible.
+El error de la etapa con el número no tiene relación. Por lo tanto, en el espacio de alto tamaño de la red de la cantidad de datos, el método de Monte Carlo ocupa el lugar dominante.
 
-**Estimating pi:**
+**估计 pi：**
 
-```
-Sample (x, y) uniformly from [-1, 1] x [-1, 1]
-Count how many fall inside the unit circle: x^2 + y^2 <= 1
+```text
+从 [-1, 1] x [-1, 1] 中均匀采样 (x, y)
+统计落在单位圆内的点数：x^2 + y^2 <= 1
 pi ~ 4 * (count inside) / (total count)
 ```
 
-**Estimating expectations:**
+**估计期望：**
 
-```
+```text
 E[f(X)] ~ (1/N) * sum(f(x_i))    where x_i ~ p(x)
 
-The sample mean converges to the true expectation.
-Variance of the estimator = Var(f(X)) / N
+样本均值收敛到真实期望。
+估计量方差 = Var(f(X)) / N
 ```
 
-### La cadena Markov Monte Carlo (MCMC): Metrópolis-Hastings
+### 马尔可夫链蒙特卡洛:Metropoles-Hastings(Markov Chain Monte Carlo (MCMC): Metrópolis-Hastings)
 
-MCMC construye una cadena de Markov cuya distribución estacionaria es la distribución objetivo p(x). Después de suficientes pasos, las muestras de la cadena son (aproximadamente) muestras de p(x.
+MCMC 构建一条平稳分布 (distribución estacionaria) 为目标分布 $p(x)$Después de haber pasado por muchos pasos, el modelo de la cadena es casi de origen.$p(x)$¿Qué es eso?
 
-```
-Target: p(x)  (known up to a normalizing constant)
-Proposal: q(x'|x)  (how to propose the next state given the current state)
+```text
+目标：p(x)（已知到一个归一化常数）
+提议：q(x'|x)（给定当前状态时，如何提议下一个状态）
 
-Metropolis-Hastings algorithm:
-  1. Start at some x_0
-  2. For t = 1, 2, ..., T:
-     a. Propose x' ~ q(x'|x_t)
-     b. Compute acceptance ratio:
+Metropolis-Hastings 算法：
+  1. 从某个 x_0 开始
+  2. 对 t = 1, 2, ..., T：
+     a. 提议 x' ~ q(x'|x_t)
+     b. 计算接受比：
         alpha = [p(x') * q(x_t|x')] / [p(x_t) * q(x'|x_t)]
-     c. Accept with probability min(1, alpha):
-        - If u < alpha (u ~ Uniform(0,1)): x_{t+1} = x'
-        - Otherwise: x_{t+1} = x_t
-  3. Discard first B samples (burn-in)
-  4. Return remaining samples
+     c. 以概率 min(1, alpha) 接受：
+        - 如果 u < alpha（u ~ Uniform(0,1)）：x_{t+1} = x'
+        - 否则：x_{t+1} = x_t
+  3. 丢弃前 B 个样本（预热）
+  4. 返回其余样本
 ```
 
-Para las propuestas simétricas (q(x' (x) = q(x (x) = x)), la relación se simplifica a p(x') / p(x. Este es el algoritmo Metropolis original.
+Sobre la propuesta$(q(x' \mid x) = q(x \mid x'))$, por valor simplificado$p(x')/p(x)$Ese es el algoritmo original de Metropolis.
 
-**Why it works.**La regla de aceptación asegura el equilibrio detallado: la probabilidad de estar en x y moverse a x' es igual a la probabilidad de estar en x' y moverse a x. El equilibrio detallado implica que p(x) es la distribución estacionaria de la cadena.
+**原理。**接受规则保证细致平衡(Detailed Balance): está en el equilibrio$x$No se movió hasta$x'$La probabilidad de que el$x'$No se movió hasta$x$La probabilidad de equilibrio es la probabilidad de equilibrio.$p(x)$Es la distribución estable de la cadena.
 
-**Practical considerations:**
-- Incendio: descartar las muestras tempranas antes de que la cadena alcance el equilibrio
-- El adelgazamiento: mantener cada k-a muestra para reducir la autocorrelación
-- Escala de las propuestas: demasiado pequeña y la cadena se mueve lentamente (alta aceptación, lenta exploración); demasiado grande y la mayoría de las propuestas son rechazadas (baja aceptación, en su lugar)
-- La tasa óptima de aceptación de una propuesta gaussiana en grandes dimensiones es de aproximadamente 0,234
+**实践注意事项：**
+- 预热(Incensura): dejar la cadena para alcanzar el equilibrio
+- 抽稀(Denaza): cada $k$个样本保留一个, para reducir su relación
+- 提议尺度:过小则链移动缓慢(tasa de aceptación高、探索慢);过大则大部分提议被拒绝(tasa de aceptación baja、停在原地)
+- La mejor tasa de aceptación del Consejo Superior de la UE es de aproximadamente 0,234
 
-### Muestras de Gibbs
+### 吉布斯采样(Gibbs Muestras)
 
-El muestreo de Gibbs es un caso especial de MCMC para distribuciones multivariadas. En lugar de proponer un movimiento en todas las dimensiones a la vez, actualiza una variable a la vez de su distribución condicional.
+El modelo de Gibbs es un ejemplo especial de MCMC de distribución de múltiples variables. No propone una sola vez el movimiento de todas las dimensiones, sino que cada vez actualiza una variación de la distribución de condiciones.
 
-```
-Target: p(x_1, x_2, ..., x_d)
+```text
+目标：p(x_1, x_2, ..., x_d)
 
-Algorithm:
-  For each iteration t:
-    Sample x_1^{t+1} ~ p(x_1 | x_2^t, x_3^t, ..., x_d^t)
-    Sample x_2^{t+1} ~ p(x_2 | x_1^{t+1}, x_3^t, ..., x_d^t)
+算法：
+  每次迭代 t：
+    采样 x_1^{t+1} ~ p(x_1 | x_2^t, x_3^t, ..., x_d^t)
+    采样 x_2^{t+1} ~ p(x_2 | x_1^{t+1}, x_3^t, ..., x_d^t)
     ...
-    Sample x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})
+    采样 x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})
 ```
 
-El muestreo de Gibbs requiere que puedas muestrar de cada distribución condicional p ((x_i ∈ x_{-i}). Esto es sencillo para muchos modelos:
-- Redes bayesianas: los condicionals siguen de la estructura del gráfico
-- Mezclas gaussianas: los condicionantes son gaussianas
-- Modelos de aislamiento: la condicional de cada giro depende sólo de sus vecinos
+El modelo de trabajo requiere que se distribuya de cada condición.$p(x_i \mid x_{-i})$En muchos modelos, esto es muy directo:
+- 贝叶斯网络(Bayesian Network): condiciones distribuidas por la estructura obtenida
+- Misión de la mezcla gaussiana: condiciones de distribución
+- 伊辛模型(Ising Model): cada una de las condiciones de la rotación se distribuye sólo dependiendo de sus vecinos
 
-La tasa de aceptación es siempre de 1 (se acepta cada propuesta) porque la muestreo de la condición exacta satisface automáticamente el equilibrio detallado.
+̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇                                                                                                                                                                                                                                                                          
 
-**Limitation.**Cuando las variables están altamente correlacionadas, la muestreo de Gibbs se mezcla lentamente porque actualizar una variable a la vez no puede hacer grandes movimientos diagonales a través de la distribución.
+**局限。**Cuando las variaciones están muy relacionadas, la mezcla se hace más lenta, ya que una sola vez se actualiza una variable, no se puede mover en gran medida en la dirección de la distribución.
 
-### Muestreo de temperatura (utilizado en LLM)
+### 温度采样:用于大语言模型(Muestreo de temperatura (Uso en LLM))
 
-Los modelos de lenguaje producen logits z_1, ..., z_V para cada token en el vocabulario. Softmax convierte estos en probabilidades.
+语言模型为词表中的每个词元输出逻辑值 $z_1, \ldots, z_V$✿Softmax 将其转换为概率──温度(temperatura) en softmax 前重新缩缩逻辑值:
 
-```
+```text
 p_i = exp(z_i / T) / sum(exp(z_j / T))
 
-T = 1.0: standard softmax (original distribution)
-T -> 0:  argmax (deterministic, always picks highest logit)
-T -> inf: uniform (all tokens equally likely)
-T < 1.0: sharpens the distribution (more confident, less diverse)
-T > 1.0: flattens the distribution (less confident, more diverse)
+T = 1.0: 标准 softmax（原始分布）
+T -> 0:  argmax（确定性，总选逻辑值最高的词元）
+T -> inf: 均匀（所有词元等概率）
+T < 1.0: 使分布更尖锐（更有把握、多样性更低）
+T > 1.0: 使分布更平坦（把握更低、多样性更高）
 ```
 
-**Why it works.**Dividir los logitos por T < 1 amplifica las diferencias entre los logitos. Si z_1 = 2 y z_2 = 1, dividir por T = 0.5 da z_1/T = 4 y z_2/T = 2, haciendo que la brecha sea mayor. Después de softmax, el token de logito más alto obtiene una participación mucho mayor.
+**原理。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $T < 1$¿Cuál es la diferencia entre ellos?$z_1 = 2$且 $z_2 = 1$, excepto$T = 0.5$后得到 $z_1/T = 4$Y $z_2/T = 2$, la diferencia es mayor. A través de la suavidad, los valores lógicos más altos obtendrán una mayor proporción de probabilidad.
 
-**In practice:**
-- T = 0,0: codificación codificada, mejor para preguntas y respuestas de hecho
-- T = 0,3-0,7: ligeramente creativo, bueno para la generación de código
-- T = 0,7-1,0: equilibrado, bueno para la conversación general
-- T = 1.0-1.5: escritura creativa, lluvia de ideas
-- T > 1,5: cada vez más aleatorios, raramente útiles
+**实践中：**
+- $T = 0.0$:贪心解码(Greedy Decoding), más adaptado a la realidad
+- $T = 0.3\text{-}0.7$:略具创造性, adaptado a la generación de código
+- $T = 0.7\text{-}1.0$: más equilibrado, adaptado al diálogo general
+- $T = 1.0\text{-}1.5$: creaciones, escrituras, cabeza de cabeza
+- $T > 1.5$Cada vez más, muy poco útil.
 
-La temperatura no cambia qué tokens son posibles, sino la masa de probabilidad asignada a cada token.
+温度 no cambia qué palabras pueden ser seleccionadas, sino que cambia la distribución a la probabilidad de calidad de cada palabra.
 
-### Muestreo de la parte superior
+### Top-k 采样(Top-k Muestras)
 
-El muestreo de top-k restringe el conjunto candidato a los tokens k con las mayores probabilidades, luego renormaliza y muestra de ese conjunto restringido.
+El top-k 采样将候选集限为概率最高的 $k$个词元,再归归一化,并从这个受限集合中采样.
 
-```
-Algorithm:
-  1. Compute softmax probabilities for all V tokens
-  2. Sort tokens by probability (descending)
-  3. Keep only the top k tokens
-  4. Renormalize: p_i' = p_i / sum(p_j for j in top-k)
-  5. Sample from the renormalized distribution
+```text
+算法：
+  1. 计算全部 V 个词元的 softmax 概率
+  2. 按概率对词元降序排序
+  3. 只保留前 k 个词元
+  4. 重新归一化：p_i' = p_i / sum(p_j for j in top-k)
+  5. 从重新归一化的分布中采样
 
-k = 1:  greedy decoding
-k = V:  no filtering (standard sampling)
-k = 40: typical setting, removes long tail of unlikely tokens
-```
-
-El top-k impide que el modelo seleccione fijos extremadamente improbables (tipos, tonterías) que existen en la larga cola de la distribución del vocabulario. El problema: k se fija independientemente del contexto. Cuando el modelo es seguro (un token tiene probabilidad del 95%), k = 40 todavía permite 39 alternativas. Cuando el modelo es incierto (la probabilidad se distribuye a través de 1000 tokens), k = 40 corta las opciones plausibles.
-
-### Muestreo de la parte superior (núcleo)
-
-El muestreo top-p ajusta dinámicamente el tamaño del conjunto candidato. En lugar de mantener un número fijo de tokens, se guarda el conjunto más pequeño de tokens cuya probabilidad acumulada excede de p.
-
-```
-Algorithm:
-  1. Compute softmax probabilities for all V tokens
-  2. Sort tokens by probability (descending)
-  3. Find smallest k such that sum of top-k probabilities >= p
-  4. Keep only those k tokens
-  5. Renormalize and sample
-
-p = 0.9:  keeps tokens covering 90% of probability mass
-p = 1.0:  no filtering
-p = 0.1:  very restrictive, nearly greedy
+k = 1:  贪心解码
+k = V:  不过滤（标准采样）
+k = 40: 典型设置，移除不太可能出现的词元长尾
 ```
 
-Cuando el modelo es seguro, la muestreo de núcleo mantiene pocos tokens (tal vez 2-3). Cuando el modelo es incierto, mantiene muchos (tal vez 200). Este comportamiento adaptativo es por lo que la muestreo de núcleo generalmente produce un texto mejor que el top-k.
+Top-k 防止模型选中词表分布长尾中极不可能的词元(错字、无意义内容) ⋅ el problema está en ⋅$k$固定,不随上下文变化──模型很有把握时(一个词元概率是95%),$k = 40$仍允许 39 个备选项──模型不确定时(概率分散在 1000 个词元上),$k = 40$También excluiremos las opciones razonables.
 
-**Common combinations:**
-- Temperatura 0,7 + p superior 0,9: buena configuración de uso general
-- Temperatura 0.0 (compulsiva): mejor para tareas deterministas
-- Temperatura 1.0 + top-k 50: Fan et al. (2018) configuración original de papel
+### Top-p 核采样(Top-p (núcleo) Muestreo)
 
-Se pueden combinar top-k y top-p. Aplique top-k primero, luego top-p en el conjunto restante.
+Top-p 采样动态调整候选集合大小──. no retiene un número fijo de palabras, sino que mantiene la probabilidad acumulada superior $p$La colección de palabras mínimas.
 
-### Tricuación de reparameterización (utilizada en VAEs)
+```text
+算法：
+  1. 计算全部 V 个词元的 softmax 概率
+  2. 按概率对词元降序排序
+  3. 找到使前 k 个概率之和 >= p 的最小 k
+  4. 只保留这 k 个词元
+  5. 重新归一化并采样
 
-Los autoencodadores variacionales (VAE) aprenden codificando entradas en una distribución en espacio latente, tomando muestras de esa distribución y descifrando la muestra de nuevo.
-
+p = 0.9:  保留覆盖 90% 概率质量的词元
+p = 1.0:  不过滤
+p = 0.1:  限制很强，接近贪心
 ```
-Standard sampling (not differentiable):
+
+模型有把握时,核采样 (Nucleus Sampling) sólo conserva un pequeño número de palabras (可能 2-3 个);模型不确定时,则保留很多 (可能 200 个) ;; este comportamiento de adaptación hace que la toma de núcleos suele ser mejor que el top-k 生成文本──
+
+**常见组合：**
+- 温度 0.7 + top-p 0.9: buena configuración general
+- 温度 0.0(贪心): más adecuado para la tarea de determinación
+- 温度 1.0 + top-k 50:Fan 等人(2018) original论文设置
+
+Top-k con top-p se puede combinar, primero aplicar top-k, luego aplicar el resto del conjunto de aplicaciones top-p。
+
+### Técnicas de peso: se utilizan para cambiar de código
+
+变分自编码器 (VAE) se introducirá el código para la distribución en el espacio potencial, de la misma distribución, se desprenderá de la muestra y volverá a desprenderla, en este aprendizaje.
+
+```text
+标准采样（不可微）：
   z ~ N(mu, sigma^2)
 
-  The randomness blocks gradient flow.
+  随机性阻断梯度流。
   d/d_mu [sample from N(mu, sigma^2)] = ???
 ```
 
-El truco de reparameterización separa la aleatoriedad de los parámetros:
+Las técnicas de parámetriz se separarán de forma aleatoria de los parámetros:
 
-```
-Reparameterized sampling:
-  epsilon ~ N(0, 1)          (fixed random noise, no parameters)
-  z = mu + sigma * epsilon   (deterministic function of parameters)
+```text
+重参数化采样：
+  epsilon ~ N(0, 1)          （固定的随机噪声，无参数）
+  z = mu + sigma * epsilon   （参数的确定性函数）
 
-  Now z is a deterministic, differentiable function of mu and sigma.
+  现在 z 是 mu 和 sigma 的确定性可微函数。
   d(z)/d(mu) = 1
   d(z)/d(sigma) = epsilon
 
-  Gradients flow through mu and sigma.
+  梯度通过 mu 和 sigma 流动。
 ```
 
-Esto funciona porque N(mu, sigma^2) tiene la misma distribución que mu + sigma * N(0, 1). La clave: mover la aleatoriedad a una fuente libre de parámetros (epsilon), luego expresar la muestra como una transformación diferenciable de los parámetros.
+Este método es eficaz, es porque$\mathcal{N}(\mu, \sigma^2)$Con$\mu + \sigma \cdot \mathcal{N}(0, 1)$具有相同分布──关键洞见是:把随机性移至无参数的来源$\epsilon$), reproduzir el modelo para transformar los parámetros en cambios.
 
-**In the VAE training loop:**
-1. Encuentra las salidas mu y log(sigma^2) para cada entrada
-2. Muestra de epsilon ~ N(0, 1)
-3. Computa z = mu + sigma * epsilon
-4. Decodificar z para reconstruir la entrada
-5. Propagación hacia atrás a través de los pasos 4, 3, 2, 1 (posible porque el paso 3 es diferenciable)
+**在 VAE 训练循环中：**
+1. 编码器 para cada entrada y salida $\mu$Y $\log(\sigma^2)$
+2. 采样                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $\epsilon \sim \mathcal{N}(0, 1)$
+3. 计算 $z = \mu + \sigma \epsilon$
+4. ¿ Qué pasa ?$z$E re-construir
+5. 通过步骤 4、3、2、1 反向传播 (¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
 
-Sin el truco de reparameterización, las VAEs no pueden ser entrenadas con la retropropagación estándar.
+ sin técnicas de pesimismo, no se puede utilizar el entrenamiento estándar de VAE                                                                                                                                                                                                                                                      
 
-### Gumbel-Softmax (Muestreo categórico diferenciable)
+### Gumbel-Softmax:可微类别采样(Gumbel-Softmax (Muestreo categórico diferenciable))
 
-El truco de reparameterización funciona para distribuciones continuas (Gaussian). Para distribuciones categoricas discretas, necesitamos un enfoque diferente. Gumbel-Softmax proporciona una aproximación diferenciable a la muestreo categórico.
+Las técnicas de peso-parametrización se aplican a la distribución continua, pero se necesita otro método.
 
-**The Gumbel-Max trick (non-differentiable):**
+**Gumbel-Max 技巧（不可微）：**
 
-```
-To sample from a categorical distribution with log-probabilities log(p_1), ..., log(p_k):
-  1. Sample g_i ~ Gumbel(0, 1) for each category
+```text
+要从对数概率为 log(p_1), ..., log(p_k) 的类别分布中采样：
+  1. 为每个类别采样 g_i ~ Gumbel(0, 1)
      (g = -log(-log(u)), where u ~ Uniform(0, 1))
-  2. Return argmax(log(p_i) + g_i)
+  2. 返回 argmax(log(p_i) + g_i)
 
-This produces exact categorical samples.
+这会产生精确的类别样本。
 ```
 
-**Gumbel-Softmax (differentiable approximation):**
+**Gumbel-Softmax（可微近似）：**
 
-```
-Replace the hard argmax with a soft softmax:
+```text
+用软性的 softmax 替代硬性的 argmax：
   y_i = exp((log(p_i) + g_i) / tau) / sum(exp((log(p_j) + g_j) / tau))
 
-tau (temperature) controls the approximation:
-  tau -> 0:  approaches a one-hot vector (hard categorical)
-  tau -> inf: approaches uniform (1/k, 1/k, ..., 1/k)
-  tau = 1.0: soft approximation
+tau（温度）控制近似程度：
+  tau -> 0:  接近独热向量（硬类别）
+  tau -> inf: 接近均匀分布 (1/k, 1/k, ..., 1/k)
+  tau = 1.0: 软近似
 ```
 
-Gumbel-Softmax produce una relajación continua de una muestra discreta. La salida es un vector de probabilidad (blando un-hot) en lugar de un duro un-hot. Los gradientes fluyen a través del softmax. Durante el pase hacia adelante en el entrenamiento, se puede usar el estimador "directo a través": utilizar el argmax duro para el pase hacia adelante pero los gradientes blandos de Gumbel-Softmax para el pase hacia atrás.
+Gumbel-Softmax 产生离散样本的连续松(Continuous Relaxation) ――输出是概率向量(软独热),而不是硬独热──梯度通过软max 流动──训练时可以使用直通估计器(Straight-Through Estimator):前向传播使用硬 argmax,反向传播则使用软 Gumbel-Softmax 梯度──
 
-**Applications:**
-- Variables latentes discretas en las VAEs
-- Buscar arquitectura neuronal (escoler operaciones discretas)
-- Mecanismos de atención dura
-- Aprendizaje reforzado con acciones discretas
+**应用：**
+- Variación de las dispersiones en el VAE
+- 神经架构搜索(Neural Architecture Search, seleccionar y separar operaciones)
+- 硬注意力(Hard Attention) mecanismo de atención
+- 具有分散动作强化学习 具有分散动作强化学习 具有分散动作强化学习 具有分散动作强化学习 具有分散动作强化学习 具有分散动作强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学习强化学强化学强化学强化学强
 
-### Muestreo estratificado
+### 分层采样(Muestreo estratigico)
 
-El muestreo estándar de Monte Carlo puede dejar vacíos en el espacio de muestreo por casualidad.
+标准蒙特卡洛采样可能偶然留下空隙在样本空间中.
 
-```
-Standard Monte Carlo:
-  Sample N points uniformly from [0, 1]
-  Some regions may have clusters, others gaps
+```text
+标准蒙特卡洛：
+  从 [0, 1] 中均匀采样 N 个点
+  某些区域可能聚集了样本，另一些存在空隙
 
-Stratified sampling:
-  Divide [0, 1] into N equal strata: [0, 1/N), [1/N, 2/N), ..., [(N-1)/N, 1)
-  Sample one point uniformly within each stratum
+分层采样：
+  将 [0, 1] 划分为 N 个等大的层：[0, 1/N), [1/N, 2/N), ..., [(N-1)/N, 1)
+  在每层内均匀采样一个点
   x_i = (i + u_i) / N   where u_i ~ Uniform(0, 1),  i = 0, ..., N-1
 ```
 
-El muestreo estratificado siempre tiene una variación inferior o igual en comparación con el Monte Carlo estándar:
+La diferencia de la forma de la cuadrícula siempre es menor o igual a la norma de la carruaje:
 
-```
+```text
 Var(stratified) <= Var(standard Monte Carlo)
 
-The improvement is largest when f(x) varies smoothly.
-For piecewise-constant functions, stratified sampling is exact.
+f(x) 平滑变化时，改进最大。
+对于分段常数函数，分层采样是精确的。
 ```
 
-**Applications:**
-- Integración numérica (quasi-Monte Carlo)
-- División de datos de formación (segurando el equilibrio de clases en cada pliegue)
-- Muestreo de importancia con estratificación (combinación de ambas técnicas)
-- NeRF (Neural Radiance Fields) utiliza muestreo estratificado a lo largo de los rayos de la cámara
+**应用：**
+- Número de puntos de venta (¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿
+- 训练数据划分( asegurar cada uno de los tipos de equilibrio)
+- 带分层的重要性采样 (组合两种技术)
+- Neural Radiance Fields (NeRF) en el campo de la radiación de la Neural Radiance Fields (NeRF)
 
-### Conexión a modelos de difusión
+###                                                                                                                                                                                                                                                               
 
-Los modelos de difusión generan imágenes a través de un proceso de muestreo. El proceso avanzado agrega ruido gaussiano a una imagen en T pasos hasta que se convierte en ruido puro. El proceso inverso aprende a denotar, recuperando la imagen original paso a paso.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $T$步向图像加入高斯噪音, hasta convertirse en puro ruido.
 
-```
-Forward process (known):
+```text
+前向过程（已知）：
   x_t = sqrt(alpha_t) * x_{t-1} + sqrt(1 - alpha_t) * epsilon
   where epsilon ~ N(0, I)
 
-  After T steps: x_T ~ N(0, I)  (pure noise)
+  T 步后：x_T ~ N(0, I)（纯噪声）
 
-Reverse process (learned):
+反向过程（学习得到）：
   x_{t-1} = (1/sqrt(alpha_t)) * (x_t - (1 - alpha_t)/sqrt(1 - alpha_bar_t) * epsilon_theta(x_t, t)) + sigma_t * z
   where z ~ N(0, I)
 
-  Each denoising step is a sampling step.
+  每个去噪步骤都是采样步骤。
 ```
 
-La conexión con los métodos en esta lección:
-- Cada paso de desinfección utiliza el truco de reparameterización (ruido de muestra, aplicar la transformación determinista)
-- El horario de ruido {alpha_t} controla una forma de anulación de temperatura
-- El entrenamiento utiliza la estimación de Monte Carlo para aproximar el ELBO (evidencia límite inferior)
-- El muestreo ancestral en modelos de difusión es una cadena de Markov (cada paso depende solo del estado actual)
+Enlace con el método de enseñanza:
+- Cada paso de eliminación de ruido utiliza técnicas de reparámetros (también se utiliza el uso de ruido, reaplicación de la determinación de cambios)
+-                                                                                                                                                                                                                                                               $\lbrace \alpha_t \rbrace$控制一种温度退火 (control de una temperatura) proceso de anulación de la temperatura
+- 训练使用蒙特卡洛估计近似证据下界(Evidencia Bajo límite,ELBO)
+- 扩散模型中的祖先采样 (Ancestral Sampling) es una cadena de marcos, cada paso depende únicamente del estado actual.
 
-Todo el proceso de generación de imágenes es muestreo iterativo: comience desde el ruido y, en cada paso, muestre una versión ligeramente menos ruidosa condicionada al modelo de denotación aprendido.
+Todo el proceso de creación de imágenes es de una generación a otra: desde el ruido, cada paso se condiciona para aprender el modelo de ruido, a partir de una versión de ruido un poco menor.
 
 ```figure
 monte-carlo-pi
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Muestreo uniforme y inverso de CDF
+### 第 1 步:均与逆 CDF采样(Etap 1: Muestreo uniforme y inverso de CDF)
 
 ```python
 import math
@@ -457,9 +458,9 @@ def sample_exponential_inverse_cdf(lam):
     return -math.log(u) / lam
 ```
 
-Generar 10.000 muestras exponenciales y verificar que la media es 1/lambda.
+Produce 10.000 índices de muestra de distribución, valor medio de la verificación$1/\lambda$¿Qué es eso?
 
-### Paso 2: Muestreo de rechazo
+### Se trata de un proceso de represión de la información.
 
 ```python
 def rejection_sample(target_pdf, proposal_sample, proposal_pdf, M):
@@ -470,9 +471,9 @@ def rejection_sample(target_pdf, proposal_sample, proposal_pdf, M):
             return x
 ```
 
-Utilice muestras de rechazo para extraer de una distribución normal truncada.
+Uso de la muestra de la muestra de la distribución de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la muestra de la
 
-### Paso 3: Muestreo de importancia
+### 第 3 步: importancia 采样( Etapa 3: Muestreo de importancia)
 
 ```python
 def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n):
@@ -484,9 +485,9 @@ def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n
     return total / n
 ```
 
-Estimar E[X^2] bajo una distribución normal utilizando una propuesta uniforme.
+Uso medio de la distribución de la propuesta $\mathbb{E}[X^2]$, con el conocido$\mu^2 + \sigma^2$) en comparación.
 
-### Paso 4: Estimación de Monte Carlo de pi
+### Paso 4: Estimación de Monte Carlo de pi)
 
 ```python
 def monte_carlo_pi(n):
@@ -499,7 +500,7 @@ def monte_carlo_pi(n):
     return 4 * inside / n
 ```
 
-### Paso 5: MCMC de Metropolis-Hastings
+### 第 5 步:Metropoles-Hastings MCMC(Pase 5:Metropoles-Hastings MCMC)
 
 ```python
 def metropolis_hastings(target_log_pdf, proposal_sample, proposal_log_pdf, x0, n_samples, burn_in):
@@ -516,9 +517,9 @@ def metropolis_hastings(target_log_pdf, proposal_sample, proposal_log_pdf, x0, n
     return samples
 ```
 
-Muestra de una distribución bimodal (mezcla de dos Gaussianos). Visualiza la trayectoria de la cadena.
+Desde la distribución de dos picos (de dos altos distribuidos) entre la muestra, la trayectoria de la cadena se puede ver.
 
-### Paso 6: Muestreo de Gibbs
+### Paso 6: Muestreo de Gibbs)
 
 ```python
 def gibbs_sampling_2d(conditional_x_given_y, conditional_y_given_x, x0, y0, n_samples, burn_in):
@@ -532,7 +533,7 @@ def gibbs_sampling_2d(conditional_x_given_y, conditional_y_given_x, x0, y0, n_sa
     return samples
 ```
 
-### Paso 7: Muestreo de temperatura
+### Sección 7: Muestreo de temperatura
 
 ```python
 def softmax(logits):
@@ -547,9 +548,9 @@ def temperature_sample(logits, temperature):
     return sample_from_probs(probs)
 ```
 
-Muestre cómo la temperatura cambia la distribución de salida para un conjunto de logits de token.
+ demostrando cómo el temperatura cambia un grupo de palabras de valor lógico a la distribución de salida de la respuesta.
 
-### Paso 8: Muestreo de la parte superior y de la parte superior
+### Paso 8: Muestreo de la parte superior y de la parte superior)
 
 ```python
 def top_k_sample(logits, k):
@@ -577,7 +578,7 @@ def top_p_sample(logits, p):
     return selected[idx][0]
 ```
 
-### Paso 9: Truco de reparameterización
+### Paso 9: Técnico de reparameterización)
 
 ```python
 def reparam_sample(mu, sigma):
@@ -590,9 +591,9 @@ def reparam_gradient(mu, sigma, epsilon):
     return dz_dmu, dz_dsigma
 ```
 
-Demostrar que los gradientes fluyen a través de la muestra reparametrizada pero no a través de la muestreo directa.
+La demostración puede fluir a través de muestras de peso, pero no puede pasar directamente a través de muestras.
 
-### Paso 10: Gumbel-Softmax
+### Se trata de un proyecto de investigación que se ha desarrollado en el ámbito de la seguridad social.
 
 ```python
 def gumbel_sample():
@@ -604,13 +605,15 @@ def gumbel_softmax(logits, temperature):
     return softmax([g / temperature for g in gumbels])
 ```
 
-Muestre cómo la disminución de la temperatura hace que la salida se acerque a un vector de un solo calor.
+ demostrando cómo reducir la temperatura hace que la salida se acerque a un solo calor.
 
-Las implementaciones completas con todas las visualizaciones están en `code/sampling.py`¿ Qué ?
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `code/sampling.py`¿Qué es eso?
 
-## Usalo
+TypeScript 移植 versión está en el`code/sampling.ts`◊ utiliza generadores de semillas independientes, por lo que el número de secuencias producidas es diferente al de Python ⋅
 
-Con NumPy y SciPy, las versiones de producción:
+## 实际应用(Use It)
+
+Utiliza NumPy y SciPy de la versión de producción de la siguiente manera:
 
 ```python
 import numpy as np
@@ -633,52 +636,64 @@ token = rng.choice(len(logits), p=probs)
 print(f"Sampled token index: {token}")
 ```
 
-Para el MCMC a escala, utilice bibliotecas dedicadas:
-- PyMC: modelado bayesiano completo con NUTS (HMC adaptativo)
-- Emcee: ensamblador de muestras MCMC
-- NumPyro/JAX: MCMC acelerado por GPU
+MCMC de gran tamaño
+- PyMC: utiliza no fallando cabeza de muestreo, NUTS, es decir, se adapta a Hamilton Monte Carlo, HMC))
+- Emcee:集成 MCMC 采样器
+- NumPyro/JAX: gráfico procesador (GPU) acelerado MCMC
 
-Construiste esto desde cero, ahora sabes lo que hacen las llamadas de la biblioteca.
+Ya has implementado estos métodos desde cero, ahora sabes lo que se está haciendo.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Implemente muestreo inverso de CDF para la distribución de Cauchy. El CDF es F(x) = 0.5 + arctan(x) / pi. Generar 10.000 muestras y trazar el histograma contra el PDF real. Observe las colas pesadas (valores extremos lejos del centro).
+1. Por lo tanto, el objetivo de la distribución de los productos de la industria es el de la producción de productos de la industria.$F(x) = 0.5 + \arctan(x)/\pi$ generar 10.000 muestras, se utilizará la imagen de la cuadrícula con el PDF real para la pintura.
 
-2. Utilice el muestreo de rechazo para generar muestras de una distribución Beta(2, 5) utilizando una propuesta Uniform(0, 1).
+2. Utilize Uniform(0, 1) 提议分布,通过拒绝采样生成 Beta(2, 5) 分布的样本──将接受样本与真实Beta PDF对照绘制──¿Cuál es la tasa de aceptación teórica?
 
-3. Estima la integral de sin ((x) de 0 a pi usando Monte Carlo con 1,000, 10,000 y 100,000 muestras. Compara el error en cada nivel. Verifique que la escala de error sea O(1/sqrt(N)).
+3. Se utilizan 1.000, 10.000 y 100.000 muestras, por medio de la estimación de Monte Carlo.$\sin(x)$De 0 a $\pi$La cantidad de datos obtenidos en el proceso de evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuento de la evaluación de la cuento de la evaluación de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento$O(1/\sqrt{N})$¿Qué es eso?
 
-4. Implementar Metropolis-Hastings para muestrar de una distribución 2D p ((x, y) proporcional a exp ((-(x^2 * y^2 + x^2 + y^2 - 8*x - 8*y) / 2).
+4. 实现 Metropolis-Hastings, desde la distribución en dos dimensiones $p(x, y)$Por ejemplo, su densidad es igual a la de$\exp(-(x^2 y^2 + x^2 + y^2 - 8x - 8y) / 2)$◊ dibujar muestras y trayectorias, intentar diferentes propuestas de normas.
 
-5. Construir una demostración completa de generación de texto: dado un vocabulario de 10 palabras con logits, generar secuencias de 20 tokens utilizando (a) codicioso, (b) temperatura = 0,7, (c) top-k = 3, (d) top-p = 0,9. Comparar la diversidad de las salidas en 5 carreras.
+5. 构建完整文本生成演示:给定一个含有10个词及其逻辑值的词表,分别用 (a) 贪心、((b) temperature=0.7、(c) top-k=3、((d) top-p=0.9 生成20个词元的序列──比较5次运行的输出多样性──
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**¿ Qué ?$x$¿ Qué es eso ?$u = F(x)$, lo conseguí$x = \tan(\pi(u - 0.5))$ Repasar si el porcentaje de muestras se acerca a 0, así como si se cumple con el porcentaje de muestras de aproximadamente el 6%.$\lvert x \rvert > 10$(即 $1 - (2/\pi)\arctan(10)$)。
+
+**练习 2。**Beta(2, 5) 密度为 $30x(1-x)^4$◊ Buscar a su nombre en el número$x = 1/5$处的最大值,并将该值作为 `rejection_sample`En el centro$M$ tasa de aceptación teórica$1/M$, en relación con la proporción de propuestas que usted acepta.
+
+**练习 3。**精确值为 2──对每一个 $n$调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `monte_carlo_integral(math.sin, 0, math.pi, n)`, y con varias semillas diferentes repite cada vez que se ejecuta.$n$增大 10 倍时, el error medio debe disminuir aproximadamente $\sqrt{10} \approx 3.2$¿Qué es esto?
+
+**练习 4。**Escribe la densidad de la distribución de objetivos $-(x^2 y^2 + x^2 + y^2 - 8x - 8y)/2$, y se transmitirá a`metropolis_hastings_2d` registrar la tasa de aceptación de cada propuesta: el valor de la pequeña variación es aceptado casi siempre, pero el movimiento es lento y el valor de la grande variación es rechazado casi siempre.
+
+**练习 5。**贪心解码在每一步选取最大逻辑值的索引――对其余三种方法使用 `temperature_sample`¿Qué es esto?`top_k_sample`Y `top_p_sample` La cantidad de secuencias de cada método estadístico es la medida de la diversidad en los cinco procesos.
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. The mechanism behind all generative AI |
-| Uniform distribution | "All equally likely" | Every value in [a, b] has equal probability density 1/(b-a). The starting point for all sampling methods |
-| Inverse CDF | "Probability transform" | F_inverse(U) converts a uniform sample into a sample from any distribution with known CDF. Exact and efficient |
-| Rejection sampling | "Propose and accept/reject" | Generate from a simple proposal, accept with probability proportional to target/proposal ratio. Exact but wastes samples |
-| Importance sampling | "Reweight samples" | Estimate expectations under p(x) using samples from q(x) by weighting each sample by p(x)/q(x). Core to PPO in RL |
-| Monte Carlo | "Average random samples" | Approximate integrals as sample averages. Error O(1/sqrt(N)) regardless of dimension |
-| MCMC | "Random walk that converges" | Construct a Markov chain whose stationary distribution is the target. Metropolis-Hastings is the foundational algorithm |
-| Metropolis-Hastings | "Accept uphill, sometimes downhill" | Propose moves, accept based on density ratio. Detailed balance ensures convergence to target distribution |
-| Gibbs sampling | "One variable at a time" | Update each variable from its conditional distribution holding others fixed. 100% acceptance rate |
-| Temperature | "Confidence knob" | Divides logits by T before softmax. T<1 sharpens (more confident), T>1 flattens (more diverse) |
-| Top-k sampling | "Keep the k best" | Zero out all but the k highest-probability tokens, renormalize, sample. Fixed candidate set size |
-| Nucleus sampling (top-p) | "Keep the probable ones" | Keep the smallest set of tokens whose cumulative probability exceeds p. Adaptive candidate set size |
-| Reparameterization trick | "Move randomness outside" | Write z = mu + sigma * epsilon where epsilon ~ N(0,1). Makes sampling differentiable. Essential for VAE training |
-| Gumbel-Softmax | "Soft categorical sampling" | Differentiable approximation to categorical sampling using Gumbel noise + softmax with temperature |
-| Stratified sampling | "Forced coverage" | Divide sample space into strata, sample from each. Always lower variance than naive Monte Carlo |
-| Burn-in | "Warm-up period" | Initial MCMC samples discarded before the chain reaches its stationary distribution |
-| Detailed balance | "Reversibility condition" | p(x) * T(x->y) = p(y) * T(y->x). Sufficient condition for p to be the stationary distribution of a Markov chain |
-| Diffusion sampling | "Iterative denoising" | Generate data by starting from noise and applying learned denoising steps. Each step is a conditional sampling operation |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是所有生成式 AI 背后的机制 |
+| 均匀分布（Uniform Distribution） | “全部等可能” | $[a, b]$ 中每个值的概率密度都为 $1/(b-a)$，是所有采样方法的起点 |
+| 逆累积分布函数（Inverse CDF） | “概率变换” | $F^{-1}(U)$ 将均匀样本转换为任意已知 CDF 的分布样本，精确且高效 |
+| 拒绝采样（Rejection Sampling） | “提议并接受/拒绝” | 从简单提议分布生成样本，以正比于目标/提议密度比的概率接受，精确但浪费样本 |
+| 重要性采样（Importance Sampling） | “重新赋权” | 使用 $q(x)$ 的样本估计 $p(x)$ 下的期望，每个样本权重为 $p(x)/q(x)$，是强化学习 PPO 的核心 |
+| 蒙特卡洛（Monte Carlo） | “对随机样本求平均” | 以样本平均近似积分，误差为 $O(1/\sqrt{N})$，与维数无关 |
+| 马尔可夫链蒙特卡洛（Markov Chain Monte Carlo，MCMC） | “会收敛的随机游走” | 构建平稳分布为目标分布的马尔可夫链，Metropolis-Hastings 是基础算法 |
+| Metropolis-Hastings | “上坡接受，下坡有时接受” | 提议移动，根据密度比决定是否接受，细致平衡保证收敛到目标分布 |
+| 吉布斯采样（Gibbs Sampling） | “一次一个变量” | 固定其余变量，从条件分布中更新每个变量，接受率为 100% |
+| 温度（Temperature） | “把握程度旋钮” | softmax 前将逻辑值除以 $T$。$T<1$ 使分布尖锐（更有把握），$T>1$ 使其平坦（更多样） |
+| Top-k 采样（Top-k Sampling） | “保留最好的 k 个” | 除概率最高的 $k$ 个词元外全部置零，重新归一化并采样，候选集合大小固定 |
+| 核采样（Nucleus Sampling，top-p） | “保留可能的那些” | 保留累计概率超过 $p$ 的最小词元集合，候选集合大小自适应 |
+| 重参数化技巧（Reparameterization Trick） | “将随机性移到外面” | 写成 $z = \mu + \sigma \epsilon$，其中 $\epsilon \sim \mathcal{N}(0,1)$，使采样可微，是 VAE 训练的关键 |
+| Gumbel-Softmax | “软类别采样” | 使用 Gumbel 噪声与带温度的 softmax，得到类别采样的可微近似 |
+| 分层采样（Stratified Sampling） | “强制覆盖” | 将样本空间分层，从每层采样，方差始终低于朴素蒙特卡洛 |
+| 预热（Burn-in） | “热身期” | 在链达到平稳分布之前丢弃的初始 MCMC 样本 |
+| 细致平衡（Detailed Balance） | “可逆性条件” | $p(x) T(x \to y) = p(y) T(y \to x)$，是 $p$ 成为马尔可夫链平稳分布的充分条件 |
+| 扩散采样（Diffusion Sampling） | “迭代去噪” | 从噪声出发，应用学习到的去噪步骤生成数据，每一步都是条件采样操作 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Holbrook (2023): The Metropolis-Hastings Algorithm](https://arxiv.org/abs/2304.07010)- un tutorial detallado sobre los fundamentos del MCMC
-- [Jang, Gu, Poole (2017): Categorical Reparameterization with Gumbel-Softmax](https://arxiv.org/abs/1611.01144)- papel original Gumbel-Softmax
-- [Holtzman et al. (2020): The Curious Case of Neural Text Degeneration](https://arxiv.org/abs/1904.09751)- papel de muestreo de núcleo (top-p)
-- [Kingma & Welling (2014): Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114)- Papel de la AEV que introduce el truco de reparameterización
-- [Ho, Jain, Abbeel (2020): Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239)- DDPM conecta el muestreo a la generación de imágenes
+- [Holbrook（2023）：Metropolis-Hastings 算法](https://arxiv.org/abs/2304.07010)MCMC 基础的详细教程
+- [Jang、Gu、Poole（2017）：使用 Gumbel-Softmax 的类别重参数化](https://arxiv.org/abs/1611.01144):Gumbel-Softmax
+- [Holtzman 等（2020）：神经文本退化的奇特现象](https://arxiv.org/abs/1904.09751)El proyecto de ley de la Unión Europea (UE) no se ha desarrollado en el ámbito de la seguridad social.
+- [Kingma 与 Welling（2014）：自编码变分贝叶斯](https://arxiv.org/abs/1312.6114): introducción de las técnicas de re-parametrización
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models，DDPM）](https://arxiv.org/abs/2006.11239):DDPM se conectará a la extracción de muestras y la generación de imágenes

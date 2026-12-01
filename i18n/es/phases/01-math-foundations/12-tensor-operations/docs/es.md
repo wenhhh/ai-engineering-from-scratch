@@ -1,117 +1,122 @@
-# Operaciones de tensión
+# 张量运算 (Operaciones de tensión)
 
-> Los tensores son el lenguaje común entre los datos y el aprendizaje profundo. Cada imagen, cada frase, cada gradiente fluye a través de ellos.
+> 张量(Tensor) es el lenguaje común entre datos y aprendizaje profundo.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar una clase de tensores con operaciones de forma, pasos, remodelación, transposición y elementos desde cero
-- Aplicar las reglas de radiodifusión para operar en tensores de diferentes formas sin copiar datos
-- Escriba expresiones de unenum para productos de puntos, multiplicidades de matriz, productos externos y operaciones en lote
-- Trazar las formas exactas del tensor a través de cada paso de la atención multi-cabeza
+- Desde el logro de cero de la forma, la amplitud, la reposición, la transformación y el cálculo de los elementos
+- 应用广播(Broadcasting) Reglas, para realizar un cálculo de la cantidad de datos de diferentes formas en caso de no duplicación
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 追踪多头注意力(Multi-Head Attention) Cada paso de la forma exacta de la cantidad de
 
-## El problema
+## 问题(El problema)
 
-Construye un transformador, el pase delantero se ve limpio, lo ejecuta y obtiene:`RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x768 and 512x768)`Miras las formas, intentas una transposición, ahora dice:`Expected 4D input (got 3D input)`Si se agrega un unclamp, se rompe otra cosa.
+Usted construyó un Transformer, y luego lo hizo.`RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x768 and 512x768)`You着这些形状,试转置,结果又提示 `Expected 4D input (got 3D input)`✿ Tú añadas una vez uncres, otros lugares otra vez salió mal✿
 
-Los errores de forma son el error más común en el código de aprendizaje profundo. No son difíciles conceptualmente, cada operación tiene un contrato de forma, pero se multiplican rápidamente. Un transformador tiene docenas de remodelaciones, transpuestas y transmisiones encadenadas. Un eje equivocado y las cascadas de error. Peor aún, algunos errores de forma no arrojan errores en absoluto. Producen basura silenciosamente transmitiendo a lo largo de la dimensión equivocada o sumando sobre el eje equivocado.
+形状錯誤 es la defectos más comunes en el código de aprendizaje profundo. Desde el concepto no es difícil: cada tipo de cálculo tiene un formato limitado. Contrato de forma, pero los problemas se superponen rápidamente.
 
-Las matrices manejan relaciones en pareja entre dos conjuntos de cosas. Los datos reales no encajan en dos dimensiones. Un lote de 32 imágenes RGB en 224x224 es un tensor 4D: `(32, 3, 224, 224)`La autoatención con 12 cabezas es también 4D:`(batch, heads, seq_len, head_dim)`Necesitas una estructura de datos que se generalice a un número de dimensiones, con operaciones que compongan limpio a través de todos ellos. Esa estructura es el tensor.
+La matriz de procesamiento de dos grupos de objetos tiene dos relaciones entre ellos, pero los datos reales no pueden ser colocados en una estructura de dos dimensiones.`(32, 3, 224, 224)`◊ tiene 12 cabezas de auto-atención (auto-atención)`(batch, heads, seq_len, head_dim)`◊ necesitas una estructura de datos que pueda extenderse a cualquier dimensión y su cálculo puede ser claramente combinado en todas las dimensiones.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Qué es un tensor
+### ¿Qué es un tensor?
 
-Un tensor es una matriz multidimensional de números con un tipo de datos uniforme.**rank**(o **order**Cada dimensión es una**axis**- El .**shape**es un tuple que enumera el tamaño a lo largo de cada eje.
+张量是数据类型统一的多维数值数组── se llama cantidad de dimensiones**阶（Rank 或 Order）**, cada dimensión se llama**轴（Axis）**¿Qué es eso?**形状（Shape）**Es un grupo, lista de cada eje en tamaño.
 
 ```mermaid
 graph LR
-    S["Scalar<br/>rank 0<br/>shape: ()"] --> V["Vector<br/>rank 1<br/>shape: (3,)"]
-    V --> M["Matrix<br/>rank 2<br/>shape: (2,3)"]
-    M --> T3["3D Tensor<br/>rank 3<br/>shape: (2,2,2)"]
-    T3 --> T4["4D Tensor<br/>rank 4<br/>shape: (B,C,H,W)"]
+    S["标量（Scalar）<br/>0 阶<br/>形状: ()"] --> V["向量（Vector）<br/>1 阶<br/>形状: (3,)"]
+    V --> M["矩阵（Matrix）<br/>2 阶<br/>形状: (2,3)"]
+    M --> T3["三维张量<br/>3 阶<br/>形状: (2,2,2)"]
+    T3 --> T4["四维张量<br/>4 阶<br/>形状: (B,C,H,W)"]
 ```
 
-El total de elementos = producto de todos los tamaños.`(2, 3, 4)`Tiene`2 * 3 * 4 = 24`elementos.
+El número total de elementos = cada dimensión de la forma.`(2, 3, 4)`包含 $2 \cdot 3 \cdot 4 = 24$个元素── es el mismo.
 
-### Las formas de tensor en el aprendizaje profundo
+### Forma de la tensión en el aprendizaje profundo)
 
-Diferentes tipos de datos se mapean a formas tensoras específicas por convención.
+Según la costumbre, diferentes tipos de datos se adaptan a una forma de volumen específica.
 
 ```mermaid
 graph TD
-    subgraph Vision
+    subgraph Vision["视觉（Vision）"]
         V1["(B, C, H, W)<br/>32, 3, 224, 224"]
     end
-    subgraph NLP
+    subgraph NLP["自然语言处理（Natural Language Processing，NLP）"]
         N1["(B, T, D)<br/>16, 128, 768"]
     end
-    subgraph Attention
+    subgraph Attention["注意力（Attention）"]
         A1["(B, H, T, D)<br/>16, 12, 128, 64"]
     end
-    subgraph Weights
-        W1["Linear: (out, in)<br/>Conv2D: (out_c, in_c, kH, kW)<br/>Embedding: (vocab, dim)"]
+    subgraph Weights["权重（Weights）"]
+        W1["线性层（Linear）: (out, in)<br/>二维卷积（Conv2D）: (out_c, in_c, kH, kW)<br/>嵌入（Embedding）: (vocab, dim)"]
     end
 ```
 
-PyTorch utiliza NCHW (canal-first). TensorFlow se configura por defecto en NHWC (canal-last).
+PyTorch utiliza NCHW (NCHW) (Primeridad de la vía, Canales-Primeros) (TensorFlow) 默认使用 NHWC (Primer vía, Canales-Last) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot no coincide) (Bujot) (Bujot) (Bujot) (Bujot) (Bajot) (Bajot) (Bajot) (Bajot) (Bajot)
 
-### Cómo funciona el diseño de memoria
+### 内存布局如何工作(Cómo funciona el diseño de memoria)
 
-Una matriz 2D en la memoria es una secuencia 1D de bytes. **Strides**te dicen cuántos elementos saltar para mover un paso a lo largo de cada eje.
+Dos dimensiones en la memoria son una serie de dimensiones.**步幅（Strides）**Te diré, en cada paso que se mueve, se necesitan saltar muchos elementos.
 
 ```mermaid
 graph LR
-    subgraph "Row-major (C order)"
-        R["a b c d e f<br/>strides: (3, 1)"]
+    subgraph "行优先（Row-major，C 顺序）"
+        R["a b c d e f<br/>步幅: (3, 1)"]
     end
-    subgraph "Column-major (F order)"
-        C["a d b e c f<br/>strides: (1, 2)"]
+    subgraph "列优先（Column-major，F 顺序）"
+        C["a d b e c f<br/>步幅: (1, 2)"]
     end
 ```
 
-Transpose no mueve datos. Es intercambiar los pasos, haciendo el tensor **non-contiguous**-- los elementos de una fila ya no son adyacentes en la memoria.
+转置(Transpose) no se mueve datos, sino que se intercambia el tamaño, haciendo que la cantidad de datos sea cambiada**非连续（Non-contiguous）**El mismo elemento en la memoria ya no se encuentra en el mismo.
 
-### Reglas de radiodifusión
+### 广播规则(Reglas de la radiodifusión)
 
-La transmisión permite operar en tensores de diferentes formas sin copiar datos. Alinear formas desde la derecha. Dos dimensiones son compatibles cuando son iguales o una es 1.
+广播让你无需复制数据就能运算对不同形状的张量进行运算.
 
+```text
+张量 A:       (8, 1, 6, 1)
+张量 B:          (7, 1, 5)
+补齐后的 B:   (1, 7, 1, 5)
+结果:         (8, 7, 6, 5)
 ```
-Tensor A:     (8, 1, 6, 1)
-Tensor B:        (7, 1, 5)
-Padded B:     (1, 7, 1, 5)
-Result:       (8, 7, 6, 5)
-```
 
-### Einsum: la operación universal del tensor
+### Einsum:通用张量运算 (Einsum: la operación universal del tensor)
 
-La suma de Einstein etiqueta cada eje con una letra. Los ejes en la entrada pero no la salida se suman. Los ejes en ambos se mantienen.
+爱因斯坦求和用字母标记每个轴──出现在输入中,但未出现在输出中轴会被求和;同时出现在输入和输出中轴则保留──
 
 ```mermaid
 graph LR
-    subgraph "matmul: ik,kj -> ij"
-        A["A(I,K)"] --> |"sum over k"| C["C(I,J)"]
-        B["B(K,J)"] --> |"sum over k"| C
+    subgraph "矩阵乘法（matmul）: ik,kj -> ij"
+        A["A(I,K)"] --> |"沿 k 求和"| C["C(I,J)"]
+        B["B(K,J)"] --> |"沿 k 求和"| C
     end
 ```
 
-Modelos clave: `i,i->`(producto punto), `i,j->ij`(producto externo), `ii->`(traza), `ij->ji`(transponer), `bij,bjk->bik`(batch matmul), `bhtd,bhsd->bhts`(puntuaciones de atención).
+关键模式:`i,i->`(点积,Dot Producto)`i,j->ij`(Exterior, producto externo)`ii->`(Mire, Traza)`ij->ji`(transitivo)`bij,bjk->bik`(Botámia de matas, Batch Matmul)`bhtd,bhsd->bhts`(atención)
 
 ```figure
 tensor-broadcast
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El código vive en`code/tensors.py`Cada paso hace referencia a la aplicación de la misma.
+代码位于                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `code/tensors.py` Cada paso está dirigido a la realización de uno de ellos`code/tensors.ts`La versión de TypeScript 移植 se imprimirá el mismo output.
 
-### Paso 1: almacenamiento de tensión y pasos
+```bash
+python3 code/tensors.py
+npx tsx code/tensors.ts
+```
 
-Un tensor almacena una lista plana de números más metadatos de forma.
+### 第 1 步:张量存储与步幅(Pase 1: almacenamiento y pasos de tensión)
+
+张量存储一个平数值列表以及形状元数据──步幅告诉索引逻辑如何将多维索引映射为平位置──
 
 ```python
 class Tensor:
@@ -145,11 +150,11 @@ class Tensor:
         return tuple(strides)
 ```
 
-Para la forma`(3, 4)`, los pasos son`(4, 1)`-- saltar 4 elementos para avanzar una fila, saltar 1 elemento para avanzar una columna.
+对于形状  por el que se trata de la forma`(3, 4)`, el paso es `(4, 1)`: anterior entrada se ha saltado 4 elementos, anterior entrada se ha saltado 1 elemento.
 
-### Paso 2: Reaprovechar, apretar, desprender
+### Paso 2: Reforma, apretar, desprender)
 
-Reshape cambia la forma sin cambiar el orden de los elementos. El número total de elementos debe permanecer igual.`-1`para una dimensión para inferir su tamaño.
+重塑(Reshape) cambiar la forma sin cambiar el orden de los elementos.`-1`, puede deducir automáticamente la dimensión de la dimensión.
 
 ```python
 t = Tensor(list(range(12)), shape=(2, 6))
@@ -157,7 +162,7 @@ r = t.reshape((3, 4))
 r = t.reshape((-1, 3))
 ```
 
-El compresión elimina ejes de tamaño 1. el despresión inserta uno. el despresión es fundamental para la transmisión - un vector de sesgo`(D,)`añadido a un lote `(B, T, D)`Necesitas de no apretar a `(1, 1, D)`¿ Qué ?
+压缩(Squeeze)移除大小为 1 的轴,扩维(Unsqueeze)则插入一个这样的轴──扩维对广播至关重要:将偏置向量 `(D,)`Adición a datos de la cantidad`(B, T, D)`Lo que hace falta es que se expanda.`(1, 1, D)`¿Qué es eso?
 
 ```python
 t = Tensor(list(range(6)), shape=(1, 3, 1, 2))
@@ -166,9 +171,9 @@ v = Tensor([1, 2, 3])
 u = v.unsqueeze(0)
 ```
 
-### Paso 3: Transponer y permutear
+### Se trata de un proceso de transmutación de la información.
 
-Transponer swaps dos ejes. Permute reordena todos los ejes. Así es como se convierte entre NCHW y NHWC.
+转置交换两个轴──轴置换(Permute) volver a排列所有轴──NCHW y NHWC 之间的转换就是这样完成的──
 
 ```python
 mat = Tensor(list(range(6)), shape=(2, 3))
@@ -178,11 +183,11 @@ t4d = Tensor(list(range(24)), shape=(1, 2, 3, 4))
 perm = t4d.permute((0, 2, 3, 1))
 ```
 
-Después de transponer o permutear, el tensor no es contiguo en la memoria.`view`fallas en los tensores no contiguos -- uso `reshape`o llamar`.contiguous()`- ¿Qué?
+转置或轴置后,张量在内存中不再连续.`view`会失败, debería cambiarse `reshape`O primero se utiliza`.contiguous()`¿Qué es eso?
 
-### Paso 4: Operaciones y reducciones según elementos
+### 第 4 步:逐元素运算与归约(4o paso: operaciones y reducciones según los elementos)
 
-Las operaciones de elemento-sabio (agrega, multiplica, restar) se aplican de forma independiente a cada elemento y conservan la forma.
+逐元素运算                                                                                                                                                                                                                                                             
 
 ```python
 a = Tensor([[1, 2], [3, 4]])
@@ -192,11 +197,11 @@ d = a * 2
 s = a.sum(axis=0)
 ```
 
-El promedio mundial de la agrupación en una CNN: `(B, C, H, W).mean(axis=[2, 3])`produce `(B, C)`. Secuencia media de la agrupación en PNL: `(B, T, D).mean(axis=1)`produce `(B, D)`¿ Qué ?
+卷积神经网络 (CNN) en el que se encuentra el total de la red neuronal de la conversión (global average pooling):`(B, C, H, W).mean(axis=[2, 3])` producirse `(B, C)` La media de los procesos de tratamiento de lenguaje natural:`(B, T, D).mean(axis=1)` producirse `(B, D)`¿Qué es eso?
 
-### Paso 5: Radiodifusión con NumPy
+### 第 5 步: usar NumPy 广播(Pase 5: Radiodifusión con NumPy)
 
-El `demo_broadcasting_numpy()`función en `tensors.py`muestra los patrones del núcleo.
+`demo_broadcasting_numpy()`函数 se encuentra en `tensors.py`, mostró el modelo central.
 
 ```python
 activations = np.random.randn(4, 3)
@@ -212,11 +217,11 @@ b = np.array([10, 20, 30, 40]).reshape(1, -1)
 outer = a * b
 ```
 
-Distancia en pareja a través de la radiodifusión: remodelación `(M, 2)`¿ Qué ?`(M, 1, 2)`y `(N, 2)`¿ Qué ?`(1, N, 2)`, restar, cuadrado, sumar a lo largo del último eje, tomar raíz cuadrada. Resultado: `(M, N)`¿ Qué ?
+通过广播计算两两距离:将 `(M, 2)`La carga de la carga`(M, 1, 2)`,将 `(N, 2)`La carga de la carga`(1, N, 2)`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`(M, N)`¿Qué es eso?
 
-### Paso 6: Operaciones de Einsum
+### 第 6 步:Einsum 运算(Etapia 6: Operaciones de Einsum)
 
-El `demo_einsum()`y `demo_einsum_gallery()`Las funciones pasan por todos los patrones comunes.
+`demo_einsum()`Y `demo_einsum_gallery()`函数逐一演示所有常见模式──
 
 ```python
 a = np.array([1.0, 2.0, 3.0])
@@ -232,11 +237,11 @@ batch_B = np.random.randn(4, 5, 2)
 batch_mm = np.einsum("bij,bjk->bik", batch_A, batch_B)
 ```
 
-El coste computacional de una contracción es el producto de todos los tamaños de índices (contidos y sumados).`bij,bjk->bik`con B=32, I=128, J=64, K=128: `32 * 128 * 64 * 128 = 33,554,432`el número de veces adicionales.
+缩并(Contracción) de los costes de cálculo es la multiplicidad de todos los índices de tamaño, incluyendo la retención y la demanda de índices.$B=32$¿Qué es esto?$I=128$¿Qué es esto?$J=64$¿Qué es esto?$K=128$de la `bij,bjk->bik`, necesita $32 \cdot 128 \cdot 64 \cdot 128 = 33{,}554{,}432$Cuenta con el número de pasajes.
 
-### Paso 7: Mecanismo de atención a través del einsum
+### Paso 7: Mecanismo de atención a través del ensum
 
-El `demo_attention_einsum()`La función implementa atención de múltiples cabezas de extremo a extremo.
+`demo_attention_einsum()`函数端到端 logró múltiples atenciones。
 
 ```python
 B, H, T, D = 2, 4, 8, 16
@@ -256,22 +261,22 @@ concat = attn_output.transpose(0, 2, 1, 3).reshape(B, T, E)
 output = np.einsum("bte,ek->btk", concat, W_o)
 ```
 
-Cada paso es una operación tensora: proyección (matmul a través de einsum), división de cabeza (reforma + transposición), puntajes de atención (batch matmul a través de einsum), suma ponderada (batch matmul a través de einsum), fusión de cabeza (transposición + reforma), proyección de salida (matmul a través de einsum).
+Cada paso es un proyecto (por un mismo tiempo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
 
-## Usalo
+## 实际应用(Use It)
 
-### Scratch vs NumPy
+### Desde零 realizado con NumPy en comparación con Scratch vs NumPy)
 
-| Operation | Scratch (Tensor class) | NumPy |
+| 运算 | 从零实现（Tensor 类） | NumPy |
 |---|---|---|
-| Create | `Tensor([[1,2],[3,4]])` | `np.array([[1,2],[3,4]])` |
-| Reshape | `t.reshape((3,4))` | `a.reshape(3,4)` |
-| Transpose | `t.transpose(0,1)` | `a.T` or `a.transpose(0,1)` |
-| Squeeze | `t.squeeze(0)` | `np.squeeze(a, 0)` |
-| Sum | `t.sum(axis=0)` | `a.sum(axis=0)` |
-| Einsum | N/A | `np.einsum("ij,jk->ik", a, b)` |
+| 创建 | `Tensor([[1,2],[3,4]])` | `np.array([[1,2],[3,4]])` |
+| 重塑 | `t.reshape((3,4))` | `a.reshape(3,4)` |
+| 转置 | `t.transpose(0,1)` | `a.T` 或 `a.transpose(0,1)` |
+| 压缩 | `t.squeeze(0)` | `np.squeeze(a, 0)` |
+| 求和 | `t.sum(axis=0)` | `a.sum(axis=0)` |
+| 爱因斯坦求和 | 不适用 | `np.einsum("ij,jk->ik", a, b)` |
 
-### Scratch vs PyTorch
+### Desde零 realizando con PyTorch en comparación con
 
 ```python
 import torch
@@ -289,56 +294,66 @@ t.transpose(0, 1).contiguous()
 torch.einsum("ik,kj->ij", A, B)
 ```
 
-PyTorch añade autograd, soporte de GPU y kernels BLAS optimizados. La semántica de forma es idéntica. Si entiendes la versión de rasguño, los errores de forma PyTorch se vuelven legibles.
+PyTorch  aumentó la solicitud automática de dirección  Autograd  Procesador de gráficos  Unidad de procesamiento gráfico  GPU  Apoyo, así como por el proceso de optimización de la base    Básicos subprogramas de álgebra lineal  BLAS  Núcleo                                                                                                                                                                                                                       
 
-### Cada capa de red neuronal como una operación tensora
+### 将每个神经网络层视为张量运算 (cada capa de red neuronal como una operación tensora)
 
-| Operation | Tensor Form | Einsum |
+| 运算 | 张量形式 | Einsum |
 |---|---|---|
-| Linear layer | `Y = X @ W.T + b` | `"bd,od->bo"` + bias |
-| Attention QKV | `Q = X @ W_q` | `"btd,dh->bth"` |
-| Attention scores | `Q @ K.T / sqrt(d)` | `"bhtd,bhsd->bhts"` |
-| Attention output | `softmax(scores) @ V` | `"bhts,bhsd->bhtd"` |
-| Batch norm | `(X - mu) / sigma * gamma` | element-wise + broadcast |
-| Softmax | `exp(x) / sum(exp(x))` | element-wise + reduction |
+| 线性层 | `Y = X @ W.T + b` | `"bd,od->bo"` + 偏置 |
+| 注意力 QKV | `Q = X @ W_q` | `"btd,dh->bth"` |
+| 注意力分数 | `Q @ K.T / sqrt(d)` | `"bhtd,bhsd->bhts"` |
+| 注意力输出 | `softmax(scores) @ V` | `"bhts,bhsd->bhtd"` |
+| 批量归一化（Batch Normalization） | `(X - mu) / sigma * gamma` | 逐元素运算 + 广播 |
+| Softmax | `exp(x) / sum(exp(x))` | 逐元素运算 + 归约 |
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce dos instrucciones reutilizables:
+本课产出两个可复用提示词(Prompt):
 
-1. **`outputs/prompt-tensor-shapes.md`**-- Una instrucción sistemática para deshacerse de las incompatibilidades de forma del tensor. Incluye tablas de decisión para cada operación común (matmul, transmisión, cat, lineal, Conv2d, BatchNorm, softmax) y una tabla de búsqueda de corrección.
+1. **`outputs/prompt-tensor-shapes.md`**Para el sistema de control de la cantidad de formas no coinciden, se utiliza un tablero de decisiones de los diferentes tipos de cálculo de la cantidad de datos, así como un tablero de control de la cantidad de datos.
 
-2. **`outputs/prompt-tensor-debugger.md`**-- Una instrucción de depuración paso a paso que pegas en cualquier asistente de IA cuando un error de forma te bloquea.
+2. **`outputs/prompt-tensor-debugger.md`**Cuando el error de forma se impide en el progreso, se puede pegar a cualquier persona de la IA.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy -- Reshape round-trip.**Tome un tensor de forma`(2, 3, 4)`- Reconfigúralo para que sea ...`(6, 4)`, luego a`(24,)`, luego regreso a `(2, 3, 4)`. El orden de los elementos de verificación se conserva en cada paso mediante la impresión de los datos planos.
+1. **简单：重塑往返。**取形为 `(2, 3, 4)`La cantidad de la que se replantea.`(6, 4)`, re-变为 `(24,)`, última transformación`(2, 3, 4)`◊ Imprimir 平数据, verificar cada paso todos los elementos se mantienen en orden.
 
-2. **Medium -- Implement broadcasting.**Extender el `Tensor`clase con un `broadcast_to(shape)`método que expande las dimensiones de tamaño 1 para que coincidan con una forma objetivo.`_elementwise_op`para transmitir automáticamente antes de operar.`(3, 1)`y `(1, 4)`producido `(3, 4)`¿ Qué ?
+2. **中等：实现广播。**Por lo tanto ,`Tensor`类添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `broadcast_to(shape)`方法,将大小为 1 的维度扩展到目标形状――然后修改 `_elementwise_op`, hacer que en el operador pre automática`(3, 1)`Y `(1, 4)`测试, resultados deben ser`(3, 4)`¿Qué es eso?
 
-3. **Hard -- Build einsum from scratch.**Implementar una base `einsum(subscripts, *tensors)`Función que maneje al menos: producto punto (`i,i->`), multiplicar la matriz (`ij,jk->ik`), producto exterior (`i,j->ij`), y trasponer (`ij->ji`Repasar la cadena de subcritos, identificar índices contratados y recorrer todas las combinaciones de índices.`np.einsum`¿ Qué ?
+3. **困难：从零构建 einsum。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `einsum(subscripts, *tensors)`函数, al menos apoyo`i,i->`)、矩阵乘法`ij,jk->ik`)、外积(`i,j->ij`) y la transformación`ij->ji`)── resolver los siguientes símbolos, identificar los índices, recorrer todos los índices ‖`np.einsum`En comparación.
 
-4. **Hard -- Attention shape tracker.**Escriba una función que toma `batch_size`¿ Qué ?`seq_len`¿ Qué ?`embed_dim`, y `num_heads`como entradas e imprime la forma exacta en cada paso de la atención multi-cabeza: entrada, proyección Q/K/V, división de cabeza, puntuaciones de atención, pesos de softmax, suma ponderada, cabeza fusionada, proyección de salida.`demo_attention_einsum()`de salida.
+4. **困难：注意力形状追踪器。**编写一个函数,以 `batch_size`¿Qué es esto?`seq_len`¿Qué es esto?`embed_dim`Y `num_heads`Para la entrada, imprimir múltiples cabezas de atención forma exacta de cada paso: entrada, Q/K/V  proyección, desmontación, concentración, peso, aumento de peso, demanda y combinación de cabezas, salida de proyección,`demo_attention_einsum()`De la exportación de pruebas.
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**Uso `list(range(24))` Construir 张量, para que cada elemento pueda mostrar su propia posición`reshape`后,打印 `flatten().to_list()`Y comprobar si todavía está en orden de 0 a 23..
+
+**练习 2。**Sólo cuando dos dimensiones de tamaño igual o uno de ellos es de 1 hora, esa dimensión puede ser ampliada, por lo que primero revisar esta regla, cuando falla lanzar un error.`(3, 1)`Y `(1, 4)`, resultados de la inspección`[i][j]`¿Se igual a 项`a[i][0] + b[0][j]`, y el resultado completo en comparación con el número de personas.
+
+**练习 3。**按  `->`拆分下标── aparece en la entrada pero no aparece en la salida es la búsqueda y la indicación, por lo tanto, en todas las letras el valor de cada letra se agrega y el resultado se agrega a la salida.`np.allclose(mine, np.einsum(...))`En pequeños grupos de probabilidad, se pueden probar estas cuatro situaciones:
+
+**练习 4。**Desde la atención del cerebro`embed_dim // num_heads`开始,并断言 `embed_dim % num_heads == 0`                                                                                                                                                                                                                                                              `(batch_size, num_heads, seq_len, seq_len)`, por favor, tenga en cuenta esta forma y`demo_attention_einsum()`Impresión de la forma para revisar su salida.
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Tensor | "A matrix but more dimensions" | A multi-dimensional array with uniform type and defined shape, strides, and operations |
-| Rank | "The number of dimensions" | The number of axes. A matrix has rank 2, not rank equal to its matrix rank |
-| Shape | "The size of the tensor" | A tuple listing the size along each axis. `(2, 3)` means 2 rows, 3 columns |
-| Stride | "How memory is laid out" | The number of elements to skip to advance one position along each axis |
-| Broadcasting | "It just works when shapes differ" | A strict set of rules: align from right, dimensions must be equal or one must be 1 |
-| Contiguous | "The tensor is normal" | Elements stored sequentially in memory with no gaps or reordering from the logical layout |
-| Einsum | "A fancy way to write matmul" | A general notation that expresses any tensor contraction, outer product, trace, or transpose in one line |
-| View | "Same as reshape" | A tensor sharing the same memory buffer but with different shape/stride metadata. Fails on non-contiguous data |
-| Contraction | "Summing over an index" | The general operation where a shared index between tensors is multiplied and summed, producing a lower-rank result |
-| NCHW / NHWC | "PyTorch vs TensorFlow format" | Memory layout conventions for image tensors. NCHW puts channels before spatial dims, NHWC puts them after |
+| 张量（Tensor） | “维度更多的矩阵” | 类型统一，并定义了形状、步幅及运算的多维数组 |
+| 阶（Rank） | “维度的数量” | 轴的数量。矩阵作为张量是 2 阶，这并不等于它在线性代数意义下的矩阵秩 |
+| 形状（Shape） | “张量的大小” | 列出各轴大小的元组。`(2, 3)` 表示 2 行、3 列 |
+| 步幅（Stride） | “内存如何布局” | 沿各轴前进一个位置需要跳过的元素数量 |
+| 广播（Broadcasting） | “形状不同也能直接算” | 一组严格规则：从右对齐，维度大小必须相等或其中一个为 1 |
+| 连续（Contiguous） | “张量处于正常状态” | 元素依照逻辑布局顺序存储在内存中，没有间隙或重排 |
+| 爱因斯坦求和（Einsum） | “矩阵乘法的花式写法” | 通用记法，一行即可表达张量缩并、外积、迹或转置 |
+| 视图（View） | “和重塑一样” | 共享同一内存缓冲区、但形状或步幅元数据不同的张量；对非连续数据会失败 |
+| 缩并（Contraction） | “沿一个索引求和” | 对张量之间的共享索引相乘并求和、产生低阶结果的一般运算 |
+| NCHW / NHWC | “PyTorch 与 TensorFlow 的格式” | 图像张量的内存布局惯例。NCHW 将通道放在空间维度之前，NHWC 则放在之后 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [NumPy Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html)-- Las reglas canónicas con ejemplos visuales
-- [PyTorch Tensor Views](https://pytorch.org/docs/stable/tensor_view.html)-- Cuando las vistas funcionan y cuando copian
-- [einops](https://github.com/arogozhnikov/einops)-- Una biblioteca que hace que el remodelado del tensor sea legible y seguro
-- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)-- Visualiza las formas de tensor fluyendo a través de la atención
-- [Einstein Summation in NumPy](https://numpy.org/doc/stable/reference/generated/numpy.einsum.html)-- Documentación completa de un sumo con ejemplos
+- [NumPy 广播](https://numpy.org/doc/stable/user/basics.broadcasting.html):contenido ejemplos visibles de normas
+- [PyTorch 张量视图](https://pytorch.org/docs/stable/tensor_view.html)Cuando se puede usar la vista, cuando se puede copiar datos
+- [einops](https://github.com/arogozhnikov/einops): hacer que la cantidad de material se vuelva más fácil de leer y más seguro
+- [图解 Transformer](https://jalammar.github.io/illustrated-transformer/): forma de la cantidad de volumen que se moviliza en el proceso de la observación
+- [NumPy 中的爱因斯坦求和](https://numpy.org/doc/stable/reference/generated/numpy.einsum.html): completo conjunto 文档及示例

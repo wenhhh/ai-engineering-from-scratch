@@ -1,102 +1,102 @@
-# Sistemas lineales
+# 线性方程组(Sistemas lineales)
 
-> Resolver Ax = b es el problema más antiguo en matemáticas que aún maneja tu red neuronal.
+> 求解   ¿ Qué es esto ?$Ax = b$Es uno de los problemas más antiguos de la matemática, que todavía se encuentra en el funcionamiento de la red neuronal.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量与矩阵，Vectors & Matrices）、第 03 课（矩阵变换，Matrix Transformations）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Resolver Ax = b utilizando la eliminación de Gaussian con la sustitución parcial y la sustitución de atrás
-- Matrices de factores con descomposiciones LU, QR y Cholesky y explicar cuándo cada una es apropiada
-- Derivar las ecuaciones normales para los cuadrados mínimos y conectarlos a regresión lineal y de cresta
-- Diagnóstico de sistemas mal condicionados utilizando el número de condición y aplicar regularización para estabilizarlos
+- Uso con la parte de la elección de la base de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de datos de la base de datos de datos de datos de datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de c c c cencia de cencia de cencia de cencia de cencia de cencia de cencia de datos de cencia de cencia de datos de cencia de cencia de cencia de cencia de cencia de cencia de datos de cencia de cencia de cencia de cencia de cencia$Ax = b$
+- Utiliza LU、QR y Cholesky para desglosar la matriz y explicar sus respectivas situaciones de uso
+- 推导最小二乘法 (Minimum Cuadrados) de las Cuadradas Normal (Ecuciones normales),并将其与线性归归和归联系起来
+- Uso de condiciones Numero de condición) diagnóstico de enfermedad, aplicación de la normalización
 
-## El problema
+## 问题背景 (El problema)
 
-Cada vez que entrenas una regresión lineal, resuelves un sistema lineal. Cada vez que computes un ajuste de mínimos cuadrados, resuelves un sistema lineal. Cada vez que una capa de red neuronal computa.`y = Wx + b`Cuando se añade regularización, se modifica el sistema. Cuando se utiliza procesos de Gaussian, se hace una matriz. Cuando se invierte una matriz de covarianza para la distancia de Mahalanobis, se resuelve un sistema lineal.
+Cada entrenamiento de la línea de regreso del modelo, todos en la búsqueda de la línea de la cuenca.`y = Wx + b`, todo en el cálculo de la línea de la cuadrícula. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 
-La ecuación Ax = b aparece en todas partes. A es una matriz de coeficientes conocidos. b es un vector de resultados conocidos. x es el vector de los desconocidos que desea encontrar. En regresión lineal, A es su matriz de datos, b es su vector objetivo y x es el vector de peso. Todo el modelo se reduce a: encontrar x de tal manera que Ax esté lo más cerca posible de b.
+方程   Cómo es$Ax = b$No está en ninguna parte.$A$Es una matriz de componentes de un número conocido,$b$Es conocido el volumen de la producción de componentes,$x$Es la espera de la cantidad de volúmenes desconocidos.$A$Es la matriz de datos,$b$Es el objetivo.$x$Es el peso de la masa. Todo el modelo puede ser reducido a: buscar.$x$,使 $Ax$尽可能接近 $b$¿Qué es eso?
 
-Esta lección construye todos los métodos principales para resolver esa ecuación desde cero. Comprenderá por qué algunos métodos son rápidos y otros estables, por qué algunos funcionan solo para sistemas cuadrados y otros manejan los excesivamente determinados, y por qué el número de condición de su matriz determina si su respuesta significa algo en absoluto.
+En este curso se entenderán los principales métodos para resolver esta ecuación desde cero. Comprenderá por qué algunos métodos son rápidos, otros son estables, otros sólo pueden tratar los grupos de ecuaciones de ecuaciones, y otros pueden tratar los grupos de ecuaciones de ecuaciones, y por qué la cantidad de ecuaciones determina si el resultado de la búsqueda es significativo.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Lo que Ax = b significa geométricamente
+### Ax = b 的几何意义(Qué significa Ax = b geométricamente)
 
-Un sistema de ecuaciones lineales tiene una interpretación geométrica. Cada ecuación define un hiperplano. La solución es el punto (o conjunto de puntos) donde todos los hiperplanos se cruzan.
+线性方程组有对应的几何解释──每方程定义一个超平面 (超平面)  (Hyperplane),解就是所有超平面相交的点或点集──)
 
 ```
-2x + y = 5          Two lines in 2D.
-x - y  = 1          They intersect at x=2, y=1.
+2x + y = 5          二维空间中的两条直线。
+x - y  = 1          它们相交于 x=2, y=1。
 ```
 
 ```mermaid
 graph LR
-    A["2x + y = 5"] --- S["Solution: (2, 1)"]
+    A["2x + y = 5"] --- S["解：(2, 1)"]
     B["x - y = 1"] --- S
 ```
 
-Tres cosas pueden suceder:
+Se pueden presentar tres situaciones:
 
 ```mermaid
 graph TD
-    subgraph "One Solution"
-        A1["Lines intersect at a single point"]
+    subgraph "唯一解"
+        A1["直线相交于一点"]
     end
-    subgraph "No Solution"
-        A2["Lines are parallel — no intersection"]
+    subgraph "无解"
+        A2["直线平行，没有交点"]
     end
-    subgraph "Infinite Solutions"
-        A3["Lines are identical — every point is a solution"]
+    subgraph "无穷多解"
+        A3["直线重合，线上每个点都是解"]
     end
 ```
 
-En forma de matriz, "una solución" significa que A es invertible. "Ninguna solución" significa que el sistema es inconsistente. "Soluciones infinitas" significa que A tiene un espacio nulo. La mayoría de los problemas de ML caen en la categoría "no solución exacta" porque tienes más ecuaciones (puntos de datos) que desconocidos (parámetros). Es ahí donde entra el menor número de cuadrados.
+Usando la expresión de la matriz, la única solución significa$A$Por el contrario, 无解 significa "un grupo de personas que no se componen"; 无穷多解 significa "un grupo de personas que no componen".$A$存在零空间 (Zero Espacio) ∼ La mayoría de las máquinas de aprendizaje (Machine Learning, ML) problemáticas pertenecen a  no hay una solución precisa  de la situación, ya que el número de cuadrados (cuadrados) DATA PUNTOS (cuadrados) ∼ es más que el número de parámetros (cuadrados) ∼ en este momento es necesario el mínimo de 2 veces ∼
 
-### Imagen de columna vs imagen de fila
+### 列视角与行视角(imagen de columna vs imagen de fila)
 
-Hay dos maneras de leer Ax = b.
+Se puede entender desde dos ángulos.$Ax = b$¿Qué es eso?
 
-**Row picture.**Cada fila de A define una ecuación. Cada ecuación es un hiperplano. La solución es donde se cruzan todas.
+**行视角（Row Picture）。** $A$Cada línea define una ecuación, cada ecuación se enfrenta a una superplano, y la solución es la posición en que se encuentran juntos.
 
-**Column picture.**Cada columna de A es un vector. La pregunta es: ¿qué combinación lineal de las columnas de A produce b?
+**列视角（Column Picture）。** $A$Cada uno de los números es un volumen.$A$¿Cómo se puede obtener un conjunto de líneas de la línea?$b$¿ Qué ?
 
 ```
 A = | 2  1 |    b = | 5 |
     | 1 -1 |        | 1 |
 
-Row picture: solve 2x + y = 5 and x - y = 1 simultaneously.
+行视角：联立求解 2x + y = 5 和 x - y = 1。
 
-Column picture: find x1, x2 such that:
+列视角：寻找 x1, x2，使得：
   x1 * [2, 1] + x2 * [1, -1] = [5, 1]
-  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   check.
+  2 * [2, 1] + 1 * [1, -1] = [4+1, 2-1] = [5, 1]   验证成立。
 ```
 
-Si b se encuentra en el espacio de columna de A, el sistema tiene una solución. Si b no lo hace, se encuentra el punto más cercano en el espacio de columna. Ese punto más cercano es la solución de cuadrados mínimos.
+列视角更为根本──如果 $b$ en el$A$En el espacio de columnas, el cuadro de la columna tiene una solución; de lo contrario, debe buscar la distancia en el espacio de la columna.$b$El punto más reciente es el punto más reciente.
 
-### Eliminación gaussiana
+### 高斯消元法 (eliminación gaussiana)
 
-La eliminación de Gaussian transforma Ax = b en un sistema triangular superior Ux = c que se resuelve mediante la sustitución posterior. Es el método más directo.
+¡Cada vez más!$Ax = b$转换为上三角方程组 $Ux = c$, re-pasa por la recesión de la solución.
 
-El algoritmo:
-
-```
-1. For each column k (the pivot column):
-   a. Find the largest entry in column k at or below row k (partial pivoting).
-   b. Swap that row with row k.
-   c. For each row i below k:
-      - Compute multiplier m = A[i][k] / A[k][k]
-      - Subtract m times row k from row i.
-2. Back substitute: solve from the last equation upward.
-```
-
-Ejemplo:
+算法如下:
 
 ```
-Original:
+1. 对每一列 k（主元列）：
+   a. 在第 k 列中，从第 k 行起向下寻找最大的元素（部分选主元）。
+   b. 将该行与第 k 行交换。
+   c. 对第 k 行下方的每一行 i：
+      - 计算乘数 m = A[i][k] / A[k][k]
+      - 从第 i 行减去第 k 行的 m 倍。
+2. 回代：从最后一个方程开始向上求解。
+```
+
+Muestras:
+
+```
+原始方程组：
 | 2  1  1 | 8 |       R2 = R2 - (2)R1     | 2  1   1 |  8 |
 | 4  3  3 |20 |  -->  R3 = R3 - (1)R1 --> | 0  1   1 |  4 |
 | 2  3  1 |12 |                            | 0  2   0 |  4 |
@@ -105,21 +105,21 @@ Original:
                                        --> | 0  1   1 |  4 |
                                            | 0  0  -2 | -4 |
 
-Back substitute:
+回代：
   -2 * x3 = -4    -->  x3 = 2
   x2 + 2  = 4     -->  x2 = 2
   2*x1 + 2 + 2 = 8 --> x1 = 2
 ```
 
-La eliminación de Gaussian cuesta operaciones O ((n^3). para un sistema 1000x1000, eso es aproximadamente mil millones de operaciones de puntos flotantes.
+¿Cómo es que se puede hacer esto ?$O(n^3)$Para el siguiente cálculo.$1000 \times 1000$El cuadro de la cuadrícula, aproximadamente necesita mil millones de veces de movimiento de puntos.$A$Buscar la solución de varios métodos, hay una mejor manera.
 
-### La rotación parcial: por qué importa
+### 部分选主元的重要性(Pivorción parcial: por qué importa)
 
-Sin pivotar, la eliminación gaussiana puede fallar o producir basura. Si un elemento pivot es cero, se divide por cero. Si es pequeño, se amplifican los errores de redondeo.
+Cuando el principal es inelegible, el costo de la inversión puede fracasar o producir resultados sin sentido.
 
 ```
-Bad pivot:                       With partial pivoting:
-| 0.001  1 | 1.001 |            Swap rows first:
+不合适的主元：                   使用部分选主元：
+| 0.001  1 | 1.001 |            先交换行：
 | 1      1 | 2     |            | 1      1 | 2     |
                                  | 0.001  1 | 1.001 |
 m = 1/0.001 = 1000              m = 0.001/1 = 0.001
@@ -127,16 +127,16 @@ R2 = R2 - 1000*R1               R2 = R2 - 0.001*R1
 | 0.001  1     | 1.001   |      | 1      1     | 2     |
 | 0     -999   | -999.0  |      | 0      0.999 | 0.999 |
 
-x2 = 1.000 (correct)            x2 = 1.000 (correct)
-x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000 (correct)
-   = 0.001/0.001 = 1.000        Stable because the multiplier is small.
+x2 = 1.000（正确）              x2 = 1.000（正确）
+x1 = (1.001 - 1)/0.001          x1 = (2 - 1)/1 = 1.000（正确）
+   = 0.001/0.001 = 1.000        乘数较小，因此稳定。
 ```
 
-En la aritmética de puntos flotantes con precisión limitada, la versión sin pivot puede perder cifras significativas.
+En el cálculo de puntos de ventaja de precisión limitada, la versión de un elemento principal no seleccionado puede perder un número válido.
 
-### Descomposición de las LU
+### LU 分解(LU descomposición)
 
-La matriz de descomposición de LU A en una matriz triangular inferior L y una matriz triangular superior U: A = LU. La matriz L almacena los multiplicadores de la eliminación de Gaussian.
+¿ Qué es eso ?$A$¿Qué es eso?$L$Y arriba y abajo$U$¿Qué es esto ?$A = LU$¿Qué es eso?$L$存储高斯消元 proceso de multiplicidad,$U$则是消元后的结果──
 
 ```
 A = L @ U
@@ -146,47 +146,49 @@ A = L @ U
 | 2  3  1 |   | 1  2  1 |   | 0  0  -2 |
 ```
 
-¿Por qué factor en lugar de simplemente eliminar? Porque una vez que tienes L y U, resolver Ax = b para cualquier nueva b cuesta sólo O ((n^2):
+¿Por qué se descompone, y no sólo se consume?$L$Y $U$后, para cualquier nuevo $b$求解   ¿ Qué es esto ?$Ax = b$Sólo necesito$O(n^2)$¿Qué es esto ?
 
+```math
+\begin{aligned}
+Ax &= b \\
+LUx &= b \\
+&\text{Let } y = Ux\text{:} \\
+Ly &= b \quad \text{(forward substitution, } O(n^2)\text{)} \\
+Ux &= y \quad \text{(back substitution, } O(n^2)\text{)}
+\end{aligned}
 ```
-Ax = b
-LUx = b
-Let y = Ux:
-  Ly = b    (forward substitution, O(n^2))
-  Ux = y    (back substitution, O(n^2))
-```
 
-El costo de O ((n^3) se paga una vez durante la factorization. cada solución posterior es O ((n^2). Si necesitas resolver 1000 sistemas con los mismos A pero diferentes b vectores, LU ahorra un factor de 1000/3 en el trabajo total.
+$O(n^3)$El gasto sólo se paga una vez en la descomposición, después de cada solicitud se resuelven.$O(n^2)$Si es necesario para el mismo.$A$、 diferentes $b$求解 1000 个方程组,LU 可将总工作量降低1000/3 倍──
 
-Con la pivoting parcial, obtienes PA = LU donde P es una matriz de permutación que registra los swaps de fila.
+采用部分选主元时, obtener $PA = LU$, entre ellos $P$Es el registro de la matriz de cambio.
 
-### Descomposición de las QR
+### QR 分解(QR descomposición)
 
-Los factores de descomposición QR A en una matriz ortogonal Q y una matriz triangular superior R: A = QR.
+QR 分解将 $A$分解为正交矩阵 (Matriz ortogonal)$Q$Y arriba y abajo$R$¿Qué es esto ?$A = QR$¿Qué es eso?
 
-Una matriz ortogonal tiene la propiedad Q^T Q = I. Sus columnas son vectores ortónormales.
+Está bien.$Q^T Q = I$, su variedad es el estándar de la tasa de velocidad.$Q$Habrá que mantener la longitud y el ángulo invariable.
 
 ```
 A = Q @ R
 
-Q has orthonormal columns: Q^T Q = I
-R is upper triangular
+Q 的各列标准正交：Q^T Q = I
+R 为上三角矩阵
 
-To solve Ax = b:
+求解 Ax = b：
   QRx = b
-  Rx = Q^T b    (just multiply by Q^T, no inversion needed)
-  Back substitute to get x.
+  Rx = Q^T b    （只需乘以 Q^T，无需求逆）
+  回代求得 x。
 ```
 
-QR es numéricamente más estable que LU para resolver problemas de mínimos cuadrados.
+ Buscar la solución al problema mínimo de la segunda multiplicidad , QR  en valor numérico  más estabilizado .$Q$¿Qué es esto ?
 
 ```
-Given columns a1, a2, ... of A:
+给定 A 的各列 a1, a2, ...：
 
 q1 = a1 / ||a1||
 
-q2 = a2 - (a2 . q1) * q1        (subtract projection onto q1)
-q2 = q2 / ||q2||                (normalize)
+q2 = a2 - (a2 . q1) * q1        （减去在 q1 上的投影）
+q2 = q2 / ||q2||                （归一化）
 
 q3 = a3 - (a3 . q1) * q1 - (a3 . q2) * q2
 q3 = q3 / ||q3||
@@ -194,11 +196,11 @@ q3 = q3 / ||q3||
 R[i][j] = qi . aj    for i <= j
 ```
 
-Cada paso elimina el componente a lo largo de todos los vectores q anteriores, dejando sólo la nueva dirección ortogonala.
+Cada paso se va a cabo en el camino antes de todo.$q$Para la dirección de la medida, sólo deja una nueva dirección correcta.
 
-### Descomposición de Cholesky
+### Cholesky 分解(Cholesky descomposición)
 
-Cuando A es simétrico (A = A^T) y positivo definido (todos los valores propios positivos), se puede factorizar como A = L L^T donde L es triangular inferior. Esta es la descomposición de Cholesky.
+Cuando$A$Se llama$A = A^T$) y se determina que todos los valores de las características son normales) se pueden desglosar en$A = L L^T$, entre ellos $L$Es la primera línea de la línea.
 
 ```
 A = L @ L^T
@@ -210,81 +212,86 @@ L[i][i] = sqrt(A[i][i] - sum(L[i][k]^2 for k < i))
 L[i][j] = (A[i][j] - sum(L[i][k]*L[j][k] for k < j)) / L[j][j]    for i > j
 ```
 
-Cholesky es dos veces más rápido que LU y requiere la mitad del almacenamiento.
+La velocidad de Cholesky es dos veces la de LU, sólo necesita la mitad del espacio de almacenamiento.
 
-- Las matrices de covarianza son semidefinidas positivas simétricas (definidas positivas con regularización).
-- La matriz del núcleo en los procesos de Gaussian es simétrica positiva definida.
-- El Hessiano de una función convexa en un mínimo es simétrico positivo definido.
-- A^T A es siempre semidefinido positivo simétrico.
+- 协方差矩阵是对称半正定矩阵,正则化后为正定矩阵.
+- La matriz nuclear en el proceso de elevación es la matriz correcta.
+- 凸函数在最小值处的海森矩阵 (Hessian) es un término de la regla correcta.
+- $A^T A$Siempre se ha dicho que es justo.
 
-En los procesos de Gaussian, se hace la matriz del núcleo K con Cholesky, luego se resuelve K alfa = y para obtener la media predictiva. El factor Cholesky también le da el determinante de registro para la probabilidad marginal: log det(K) = 2 * suma(log(diag(L))).
+En el proceso de elevación, primero usó Cholesky para descifrar la matriz nuclear.$K$, Requerir la solución$K \alpha = y$, obtener el valor promedio previsto. Cholesky también puede dar el tipo de parámetro de las líneas de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea$\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$¿Qué es eso?
 
-### Cuadrados mínimos: cuando Ax = b no tiene solución exacta
+### 最小二乘:Ax = b 没有精确解时(Más cuadrados: cuando Ax = b no tiene solución exacta)
 
-Si A es m x n con m > n (más ecuaciones que desconocidas), el sistema está sobredeterminado. No hay solución exacta.
+Si es que$A$Por lo tanto ,$m \times n$且 $m > n$(cuántas cuáles son más que desconocidas), este cuántos es superdefinido, no hay una solución exacta.
 
 ```
-minimize ||Ax - b||^2
+最小化 ||Ax - b||^2
 
-This is the sum of squared residuals:
+这是残差的平方和：
   sum((A[i,:] @ x - b[i])^2 for i in range(m))
 ```
 
-El minimizador satisface las ecuaciones normales:
+El mínimo de los puntos para cumplir con la norma:
 
-```
+```math
 A^T A x = A^T b
 ```
 
-Derivación: expandirex - b b b b b b b b 2 = (Ax - b) ^ T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b. Tomar el gradiente con respecto a x, establecerlo a cero: 2 A^T A x - 2 A^T b = 0.
+推导:展开 $\lVert Ax - b \rVert^2 = (Ax - b)^T (Ax - b) = x^T A^T A x - 2 x^T A^T b + b^T b$¿Qué es esto?$x$求梯度并令其为零:$2 A^T A x - 2 A^T b = 0$¿Qué es eso?
 
 ```
-Original system (overdetermined, 4 equations, 2 unknowns):
+原始方程组（超定，4 个方程、2 个未知量）：
 | 1  1 |         | 3 |
-| 1  2 | x     = | 5 |       No exact x satisfies all 4 equations.
+| 1  2 | x     = | 5 |       不存在同时满足全部 4 个方程的精确 x。
 | 1  3 |         | 6 |
 | 1  4 |         | 8 |
 
-Normal equations:
+正规方程：
 A^T A = | 4  10 |    A^T b = | 22 |
         | 10 30 |            | 63 |
 
-Solve: x = [1.5, 1.7]
+求解：x = [1.5, 1.7]
 
-This is linear regression. x[0] is the intercept, x[1] is the slope.
+这就是线性回归。x[0] 是截距，x[1] 是斜率。
 ```
 
-### Equaciones normales = regresión lineal
+### 正规方程就是线性回归 (Ecuaciones normales = regresión lineal)
 
-La conexión es exacta. En regresión lineal, su matriz de datos X tiene una fila por muestra y una columna por característica. Su vector objetivo y tiene una entrada por muestra. El vector de peso w satisface:
+ La relación entre ambos es precisa                                                                                                                                                                                                                                                            $X$Cada línea se corresponde a un modelo, cada línea se corresponde a un rasgo.$y$Cada elemento se corresponde a un modelo.$w$满足:
 
-```
-X^T X w = X^T y
-w = (X^T X)^(-1) X^T y
-```
-
-Esta es la solución de forma cerrada a la regresión lineal.`sklearn.linear_model.LinearRegression.fit()`calcula esto (o un equivalente a través de QR o SVD).
-
-Agregue un término de regularización lambda * I a la matriz y obtendrá regresión de cresta:
-
-```
-(X^T X + lambda * I) w = X^T y
-w = (X^T X + lambda * I)^(-1) X^T y
+```math
+\begin{aligned}
+X^T X w &= X^T y \\
+w &= (X^T X)^{-1} X^T y
+\end{aligned}
 ```
 
-La regularización hace que la matriz esté mejor condicionada (más fácil de invertir con precisión) y evita el sobreajuste reduciendo los pesos hacia cero. La matriz X^T X + lambda * I es siempre positiva simétrica definida cuando lambda > 0, por lo que se puede usar Cholesky para resolverla.
+Éste es el método de regreso de la línea.`sklearn.linear_model.LinearRegression.fit()`se calcula en el mismo, o mediante QR, 奇异值分解, SVD)
 
-### Pseudoinverso (Moore-Penrose)
+给矩阵加上正则项 $\lambda I$, ¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
 
-El pseudoinverso A+ generaliza la inversión de la matriz a matrices no cuadradas y singulares.
-
+```math
+\begin{aligned}
+(X^T X + \lambda I) w &= X^T y \\
+w &= (X^T X + \lambda I)^{-1} X^T y
+\end{aligned}
 ```
-x = A+ b
 
-where A+ = V Sigma+ U^T    (computed via SVD)
+La regularización mejora la condición de la matriz, haciendo que la reversación sea más fácil de alcanzar con mayor precisión, mientras que el peso se contrae a cero para evitar el exceso de adaptación.$\lambda > 0$时,矩阵 $X^T X + \lambda I$Siempre se dice que es cierto, por lo que se puede usar Cholesky para resolver.
+
+### 伪逆(Pseudoinverse, Moore-Penrose)
+
+伪逆 $A^+$Para cualquier matriz, la matriz se extiende a la que no se extiende.$A$¿Qué es esto ?
+
+```math
+\begin{aligned}
+x &= A^+ b \\[4pt]
+\text{where } A^+ &= V \Sigma^+ U^T \quad \text{(computed via SVD)}
+\end{aligned}
 ```
 
-Sigma+ se forma tomando la recíproca de cada valor singular no cero y transponendo el resultado.
+Para cada valor diferente, reubicar el resultado, obtenemos$\Sigma^+$若 $A = U \Sigma V^T$, entonces$A^+ = V \Sigma^+ U^T$¿Qué es eso?
 
 ```
 A = U Sigma V^T        (SVD)
@@ -296,103 +303,103 @@ Sigma = | 5  0 |       Sigma+ = | 1/5  0  0 |
 A+ = V Sigma+ U^T
 ```
 
-El pseudoinverso da la solución de mínimos mínimos cuadrados normales.
-- Una solución: A + b lo da.
-- Ninguna solución: A + b da la solución de cuadrados mínimos.
-- Soluciones infinitas: A+ b da a la que tiene el menor número de puntos.
+伪逆给出最小范数的最小二乘解── para diferentes cuadrados:
+- 唯一解:$A^+ b$¿Qué quieres decir?
+- 无解:$A^+ b$给出最小二乘解──
+- 无穷多解:$A^+ b$- ¿ Qué ?$\lVert x \rVert$La última de las soluciones.
 
-NumPy's `np.linalg.lstsq`y `np.linalg.pinv`ambos utilizan el SVD internamente.
+NumPy de `np.linalg.lstsq`Y `np.linalg.pinv`En el interior todos usan SVD。
 
-### Número de condición
+### 条件数(número de condición)
 
-El número de condición mide la sensibilidad de la solución a pequeños cambios en la entrada.
+条件数 量解 输入微小变化的敏感度──矩阵 $A$Las condiciones son:
+
+```math
+\kappa(A) = \lVert A \rVert \cdot \lVert A^{-1} \rVert = \frac{\sigma_{\max}}{\sigma_{\min}}
+```
+
+Entre ellos $\sigma_{\max}$Y $\sigma_{\min}$Se diferencia entre el mayor y el menor valor extraño.
 
 ```
-kappa(A) = ||A|| * ||A^(-1)|| = sigma_max / sigma_min
-```
-
-donde sigma_max y sigma_min son los valores singulares más grandes y más pequeños.
-
-```
-Well-conditioned (kappa ~ 1):        Ill-conditioned (kappa ~ 10^15):
-Small change in b -->                Small change in b -->
-small change in x                    huge change in x
+良态（kappa ~ 1）：                  病态（kappa ~ 10^15）：
+b 的微小变化 -->                     b 的微小变化 -->
+x 的微小变化                         x 的巨大变化
 
 | 2  0 |   kappa = 2/1 = 2          | 1   1          |   kappa ~ 10^15
-| 0  1 |   safe to solve            | 1   1+10^(-15) |   solution is garbage
+| 0  1 |   可以可靠求解             | 1   1+10^(-15) |   解毫无意义
 ```
 
-Reglas de los pulgares:
-- Kappa < 100: seguro, la solución es precisa.
-- Kappa ~ 10 k: se pierde aproximadamente k dígitos de precisión de su aritmética de puntos flotantes.
-- Kappa ~ 10^16 (para float64): la solución no tiene sentido.
+经验法则:
+- $\kappa < 100$Se puede obtener una solución confiable, el resultado es exacto.
+- $\kappa \approx 10^k$: floating operations $k$位精度──
+- $\kappa \approx 10^{16}$(Para float64): ¡Llease no significa, la matriz en realidad ha sido casi diferente!
 
-En ML, la mala condición ocurre cuando las características son casi colinearias. La regularización (agregando lambda * I) mejora el número de condición de sigma_max / sigma_min a (sigma_max + lambda) / (sigma_min + lambda).
+En el aprendizaje automático, los rasgos casi comúnmente se producen en la forma de la enfermedad.$\lambda I$) las condiciones de la$\sigma_{\max} / \sigma_{\min}$ mejoramiento $(\sigma_{\max} + \lambda) / (\sigma_{\min} + \lambda)$¿Qué es eso?
 
-### Métodos iterativos: gradiente conjugado
+### 代方法:共梯度法 (métodos iterativos: gradiente conjugado)
 
-Para sistemas muy grandes y escasos (millones de desconocidos), los métodos directos como LU o Cholesky son demasiado caros. Los métodos iterativos se acercan a la solución mejorando una suposición en muchas iteraciones.
+代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代法 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代 代                                                                
 
-El gradiente conjugado (CG) resuelve Ax = b cuando A es simétrico positivo definido. Encuentra la solución exacta en al menos n iteraciones (en aritmética exacta), pero normalmente converge mucho más rápido si los valores propios de A se agrupan.
+共梯度法(Conjugate Gradient,CG) para la búsqueda de una solución $A$Para decirlo en el tiempo$Ax = b$En el cálculo preciso, lo ha pasado hasta ahora $n$Se puede encontrar una solución exacta.$A$La concentración de características, generalmente se recibe más rápido.
 
 ```
-Algorithm sketch:
-  x0 = initial guess (often zero)
-  r0 = b - A x0           (residual)
-  p0 = r0                 (search direction)
+算法概要：
+  x0 = 初始猜测（通常为零）
+  r0 = b - A x0           （残差）
+  p0 = r0                 （搜索方向）
 
-  For k = 0, 1, 2, ...:
+  对 k = 0, 1, 2, ...：
     alpha = (rk . rk) / (pk . A pk)
     x_{k+1} = xk + alpha * pk
     r_{k+1} = rk - alpha * A pk
     beta = (r_{k+1} . r_{k+1}) / (rk . rk)
     p_{k+1} = r_{k+1} + beta * pk
-    if ||r_{k+1}|| < tolerance: stop
+    若 ||r_{k+1}|| < tolerance：停止
 ```
 
-CG se utiliza en:
-- Optimización a gran escala (método Newton-CG)
-- Resolución de las discretizas de la EIP
-- Métodos del núcleo donde la matriz del núcleo es demasiado grande para factorizar
-- Precondicionamiento para otros solventes iterativos
+Las aplicaciones de CG incluyen:
+- La mayor cantidad de la gente que se encuentra en el área de la ciudad
+-                                                                                                                                                                                                                                                               
+- La matriz nuclear es demasiado grande, no se puede deshacer
+- 其他代求解器的预条件处理(Precondicionamiento)
 
-La tasa de convergencia depende del número de condiciones. Los sistemas mejor condicionados convergen más rápido, lo que es otra razón por la que la regularización ayuda.
+ La velocidad de recepción depende de la cantidad de condiciones                                                                                                                                                                                                                                                        
 
-### El cuadro completo: qué método cuando
+### 总览:何时选择哪种方法 (¿qué método es el método?)
 
-| Method | Requirements | Cost | Use case |
+| 方法 | 要求 | 成本 | 使用场景 |
 |--------|-------------|------|----------|
-| Gaussian elimination | Square, nonsingular A | O(n^3) | One-off solve of a square system |
-| LU decomposition | Square, nonsingular A | O(n^3) factor + O(n^2) solve | Multiple solves with the same A |
-| QR decomposition | Any A (m >= n) | O(mn^2) | Least squares, numerically stable |
-| Cholesky | Symmetric positive definite A | O(n^3/3) | Covariance matrices, Gaussian processes, ridge regression |
-| Normal equations | Overdetermined (m > n) | O(mn^2 + n^3) | Linear regression (small n) |
-| SVD / pseudoinverse | Any A | O(mn^2) | Rank-deficient systems, minimum-norm solutions |
-| Conjugate gradient | Symmetric positive definite, sparse A | O(n * k * nnz) | Large sparse systems, k = iterations |
+| 高斯消元法 | 非奇异方阵 $A$ | $O(n^3)$ | 一次性求解方阵方程组 |
+| LU 分解 | 非奇异方阵 $A$ | $O(n^3)$ 分解 + $O(n^2)$ 求解 | 对同一个 $A$ 多次求解 |
+| QR 分解 | 任意 $A$（$m \ge n$） | $O(mn^2)$ | 最小二乘，数值稳定 |
+| Cholesky | 对称正定 $A$ | $O(n^3/3)$ | 协方差矩阵、高斯过程、岭回归 |
+| 正规方程 | 超定（$m > n$） | $O(mn^2 + n^3)$ | 线性回归（$n$ 较小） |
+| SVD / 伪逆 | 任意 $A$ | $O(mn^2)$ | 秩亏方程组、最小范数解 |
+| 共轭梯度法 | 对称正定且稀疏 $A$ | $O(n \cdot k \cdot \text{nnz})$ | 大型稀疏方程组，$k$ = 迭代次数 |
 
-### Conexión a ML
+### │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
 
-Cada método de esta lección aparece en ML de producción:
+Cada método de esta clase se encuentra en el aprendizaje automático del entorno de producción:
 
-**Linear regression.**La solución de forma cerrada resuelve las ecuaciones normales X^T X w = X^T y. Esto se hace a través de Cholesky (si n es pequeño) o QR (si la estabilidad numérica importa) o SVD (si la matriz podría ser deficiente en rango).
+**线性回归（Linear Regression）。**闭式解通过求解正规方程 $X^T X w = X^T y$Puedo usar Cholesky.$n$较小时)、QR(关注数值稳定性时) o SVD(矩阵可能排亏时)
 
-**Ridge regression.**Añade lambda * I a X^T X. El sistema regularizado (X^T X + lambda * I) w = X^T y es siempre soluble a través de Cholesky porque X^T X + lambda * I es simétrico positivo definido para lambda > 0.
+**岭回归。**¿ Qué ?$X^T X$Además$\lambda I$◊ Cuadro de la normalización posterior$(X^T X + \lambda I) w = X^T y$Siempre puedo pasar por Cholesky, porque ahora.$\lambda > 0$时,$X^T X + \lambda I$Se trata de un hecho.
 
-**Gaussian processes.**La media predictiva requiere resolver K alfa = y donde K es la matriz del núcleo. La factorization de Cholesky de K es el enfoque estándar. La probabilidad marginal de registro utiliza log det(K) = 2 suma(log(diag(L))).
+**高斯过程。**计算预测 promedio necesita buscar solución $K \alpha = y$, entre ellos $K$Por lo que se refiere a la estructura nuclear, la práctica estándar es la de$K$ llevar a cabo Cholesky 分解──对数边际似然使用到 $\log \det(K) = 2 \sum \log(\mathop{\mathrm{diag}}(L))$¿Qué es eso?
 
-**Neural network initialization.**La inicialización ortogonal utiliza la descomposición QR para crear matrices de peso cuyas columnas son ortónormales. Esto evita el colapso de la señal en redes profundas.
+**神经网络初始化。**Se inicializa el uso de QR para crear una matriz de peso de cada uno de los estándares de comunicación, evitando la contracción de señales en la red profunda.
 
-**Preconditioning.**Los optimizadores a gran escala utilizan Cholesky incompleto o LU incompleto como precondiciones para los solventes de gradientes conjugados.
+**预条件处理。**Utilizaciones de optimizadores de gran escala no completas Cholesky o no completas LU como precondicionador de los sistemas de búsqueda de escalas comunes.
 
-**Feature engineering.**El número de condición de X^T X le dice si sus características son colinearias. Si kappa es grande, deje de caracteres o añada regularización.
+**特征工程（Feature Engineering）。** $X^T X$El número de condiciones puede reflejar si el rasgo es común.$\kappa$ Muy grande,  elimina la característica o añade la normalización
 
 ```figure
 linear-system-conditioning
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Eliminación gaussiana con giro parcial
+### 第 1 步:带部分选主元的高斯消元法(Pase 1: Eliminación gaussiana con pivoting parcial)
 
 ```python
 import numpy as np
@@ -419,7 +426,7 @@ def gaussian_elimination(A, b):
     return x
 ```
 
-### Paso 2: Descomposición de la LU
+### Paso 2: descomposición de la LU)
 
 ```python
 def lu_decompose(A):
@@ -457,7 +464,7 @@ def lu_solve(P, L, U, b):
     return x
 ```
 
-### Paso 3: Descomposición de Cholesky
+### Paso 3: Cholesky se descompone
 
 ```python
 def cholesky(A):
@@ -477,7 +484,7 @@ def cholesky(A):
     return L
 ```
 
-### Paso 4: Cuadrados mínimos a través de ecuaciones normales
+### Paso 4: A través de la normalidad de la forma de obtener el mínimo de la segunda cuadratura (Pase 4: Cuadrados mínimos a través de ecuaciones normales)
 
 ```python
 def least_squares_normal(A, b):
@@ -499,7 +506,7 @@ def ridge_regression(A, b, lam):
     return x
 ```
 
-### Paso 5: Número de condición
+### 第 5 步: condiciones number(Pase 5: Número de condición)
 
 ```python
 def condition_number(A):
@@ -507,9 +514,9 @@ def condition_number(A):
     return S[0] / S[-1]
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Colocando las piezas juntas para la regresión lineal y la regresión de la cresta en datos reales:
+Para combinar estos componentes, realizar una regresión y una regresión en datos reales:
 
 ```python
 np.random.seed(42)
@@ -535,47 +542,60 @@ ridge_sk.fit(X, y)
 print(f"Ridge weights (sklearn): {ridge_sk.coef_}")
 ```
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `code/linear_systems.py`que contiene implementaciones desde cero de la eliminación de Gaussian, la descomposición de LU, la descomposición de Cholesky, los mínimos cuadrados y la regresión de la cresta
-- Una demostración de trabajo de que las ecuaciones normales y la Regressión Lineal de sklearn producen los mismos pesos
+本课产 出:
+- `code/linear_systems.py`, contiene desde el zero la aplicación de la ley de los altos y los bajos valores de la ley de los bajos valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores
+- `code/linear_systems.ts`, la misma versión de TypeScript  portada del mismo archivo.
+- Expresión, prueba y cálculo de la regresión lineal de los datos
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Resolver el sistema `[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]`usando su eliminación Gaussian, su solvente de LU, y `np.linalg.solve`Verifique que los tres dan la misma respuesta dentro de la tolerancia de puntos flotantes.
+1. Utiliza el método de cálculo que realiza, los sistemas de búsqueda de soluciones y los sistemas de cálculo.`np.linalg.solve`, para resolver el problema`[[1,2,3],[4,5,6],[7,8,10]] x = [6, 15, 27]` Prueba de que los tres participantes en el ámbito de la diferencia de puntos han dado la misma respuesta.
 
-2. Generar una matriz aleatoria 50x5 X y objetivo y = X @ w_true + ruido. Resolver para w utilizando ecuaciones normales, QR (via `np.linalg.qr`), SVD (a través de `np.linalg.svd`), y `np.linalg.lstsq`Comparar las cuatro soluciones. Medir el número de condición de X^T X y explicar cómo afecta a qué método confía.
+2. 生成一个50x5 de la matriz de la manera X 和目标 y = X @ w_true + noise──分别使用正规方程、QR(通过 `np.linalg.qr`)、SVD( a través de `np.linalg.svd`) y `np.linalg.lstsq`求解 w──比较四种解,测量 $X^T X$El número de condiciones, y explicar cómo afecta a su grado de confianza en los diferentes métodos.
 
-3. Crea una matriz casi singular haciendo que dos columnas sean casi idénticas (por ejemplo, columna 2 = columna 1 + 1e-10 * ruido).
+3. 让两列几乎相同, construir una aproximación de la misma, por ejemplo, 2 列 = 1 列 + 1e-10 * noise──计算条件数,分别在不使用正则化和使用正则化(加上$0.01 I$) 时求解 $Ax = b$ Comparar la solución con el residuo, explicar por qué la normalización es efectiva
 
-4. Implemente el algoritmo de gradiente conjugado para una matriz definida positiva simétrica aleatoria 100x100. Cuente cuántas iteraciones se necesitan para converger a la tolerancia 1e-8.
+4. 针对 100x100 de un algoritmo de la tasa de gradiencia de un tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo de tiempo$n$Siguiente:
 
-5. Tiempo de su solvente Cholesky vs su solvente LU vs `np.linalg.solve`En las matrices definidas positivas simétricas de tamaño 10, 50, 200, 500.
+5. En una escala de 10 ̊50 ̊200 ̊500 en la matriz de la norma, medir el Cholesky  solventor ̊LU  solventor y `np.linalg.solve`El tiempo de dibujo, el resultado de la prueba Cholesky velocidad de aproximadamente 2 veces LU.
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `gaussian_elimination(A, b)`, y luego调用 `lu_decompose(A)`Y `lu_solve(P, L, U, b)`, re调用 `np.linalg.solve(A, b)` Uso`np.allclose(A @ x, b)`检查每个结果,并用 `np.allclose`Comparar tres respuestas:
+
+**练习 2。**Uso `least_squares_normal`求解正规方程,并使用三个 NumPy 函数完成其余方法──四个结果都应接近 `w_true` Compare `condition_number(X.T @ X)`Con`condition_number(X)`El primero es el cuadrado del segundo, por lo tanto la precisión de la pérdida de la ecuación normal es mayor.
+
+**练习 3。**预期 condiciones número de superados $10^{9}$△分別使用 `np.linalg.solve`Y `ridge_regression(A, b, 0.01)`Buscar una solución, y luego comparar sus propias soluciones.`np.linalg.norm(x)`Las diferencias entre ambos pueden ser muy pequeñas, pero las soluciones de las irregularidades suelen aparecer en grandes proporciones.
+
+**练习 4。**Uso `B @ B.T + n * np.eye(n)`Construir un conjunto de características que valoran todo lo que tienes.`conjugate_gradient`副本循环中加入计计器, y luego comprobar si el número final de diferencia es inferior a 1e-8 且计数至多为100──
+
+**练习 5。**Para tres tipos de solventos de uso similar`B @ B.T + n * np.eye(n)`矩阵,并用 `time.perf_counter`计时每次求解,取多次运行的最佳结果――Cholesky requiere de aproximadamente la mitad del volumen de cálculo de LU, por lo que la escala es cada vez mayor y más evidente―
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear system | "Solve for x" | A set of linear equations Ax = b. Finding x means finding the input that produces output b under transformation A. |
-| Gaussian elimination | "Row reduce" | Systematically zero out entries below the diagonal using row operations, producing an upper triangular system solvable by back substitution. O(n^3). |
-| Partial pivoting | "Swap rows for stability" | Before eliminating in column k, swap the row with the largest absolute value in that column to the pivot position. Prevents division by small numbers. |
-| LU decomposition | "Factor into triangles" | Write A = LU where L is lower triangular (stores multipliers) and U is upper triangular (the eliminated matrix). Amortizes the O(n^3) cost over multiple solves. |
-| QR decomposition | "Orthogonal factorization" | Write A = QR where Q has orthonormal columns and R is upper triangular. More stable than LU for least squares. |
-| Cholesky decomposition | "Square root of a matrix" | For symmetric positive definite A, write A = LL^T. Half the cost of LU. Used for covariance matrices, kernel matrices, and ridge regression. |
-| Least squares | "Best fit when exact is impossible" | Minimize the sum of squared residuals ||Ax - b||^2 when the system is overdetermined (more equations than unknowns). |
-| Normal equations | "The calculus shortcut" | A^T A x = A^T b. Setting the gradient of ||Ax - b||^2 to zero. This IS the closed-form solution to linear regression. |
-| Pseudoinverse | "Inversion for non-square matrices" | A+ = V Sigma+ U^T via SVD. Gives the minimum-norm least-squares solution for any matrix, square or rectangular, singular or not. |
-| Condition number | "How trustworthy is this answer" | kappa = sigma_max / sigma_min. Measures sensitivity to input perturbations. Lose about log10(kappa) digits of precision. |
-| Ridge regression | "Regularized least squares" | Solve (X^T X + lambda I) w = X^T y. Adding lambda I improves conditioning and shrinks weights toward zero. Prevents overfitting. |
-| Conjugate gradient | "Iterative Ax=b for big matrices" | An iterative solver for symmetric positive definite systems. Converges in at most n steps. Practical for large sparse systems where factorization is too expensive. |
-| Overdetermined system | "More data than parameters" | m > n in an m-by-n system. No exact solution exists. Least squares finds the best approximation. This is every regression problem. |
-| Back substitution | "Solve from the bottom up" | Given an upper triangular system, solve the last equation first, then substitute backward. O(n^2). |
-| Forward substitution | "Solve from the top down" | Given a lower triangular system, solve the first equation first, then substitute forward. O(n^2). Used in the L step of LU solves. |
+| 线性方程组（Linear System） | “求 x” | 一组线性方程 $Ax = b$。求 $x$ 就是寻找经过变换 $A$ 后产生输出 $b$ 的输入。 |
+| 高斯消元法（Gaussian Elimination） | “行化简” | 使用行运算系统地消去对角线下方的元素，得到可通过回代求解的上三角方程组。$O(n^3)$。 |
+| 部分选主元（Partial Pivoting） | “交换行以保持稳定” | 对第 $k$ 列消元前，将该列绝对值最大的元素所在行交换到主元位置，避免除以很小的数。 |
+| LU 分解（LU Decomposition） | “分解为三角矩阵” | 写成 $A = LU$，其中 $L$ 为下三角矩阵（存储乘数），$U$ 为上三角矩阵（消元后的矩阵）。将 $O(n^3)$ 的成本分摊到多次求解。 |
+| QR 分解（QR Decomposition） | “正交分解” | 写成 $A = QR$，其中 $Q$ 的列标准正交，$R$ 为上三角矩阵。求解最小二乘时比 LU 更稳定。 |
+| Cholesky 分解（Cholesky Decomposition） | “矩阵的平方根” | 对于对称正定的 $A$，写成 $A = LL^T$。成本为 LU 的一半，用于协方差矩阵、核矩阵和岭回归。 |
+| 最小二乘法（Least Squares） | “无法精确求解时的最佳拟合” | 方程组超定（方程数多于未知量数）时，最小化残差平方和 $\lVert Ax - b \rVert^2$。 |
+| 正规方程（Normal Equations） | “微积分捷径” | $A^T A x = A^T b$。令 $\lVert Ax - b \rVert^2$ 的梯度为零，这正是线性回归的闭式解。 |
+| 伪逆（Pseudoinverse） | “非方阵的求逆” | 通过 SVD 得到 $A^+ = V \Sigma^+ U^T$。为任意矩阵提供最小范数的最小二乘解，无论方阵或矩形矩阵、奇异与否。 |
+| 条件数（Condition Number） | “答案有多可信” | $\kappa = \sigma_{\max} / \sigma_{\min}$。衡量对输入扰动的敏感度，大约损失 $\log_{10}(\kappa)$ 位精度。 |
+| 岭回归（Ridge Regression） | “正则化最小二乘” | 求解 $(X^T X + \lambda I) w = X^T y$。加上 $\lambda I$ 改善条件性并使权重向零收缩，防止过拟合。 |
+| 共轭梯度法（Conjugate Gradient） | “大矩阵的迭代 Ax=b” | 对称正定方程组的迭代求解器，至多 $n$ 步收敛。适用于因式分解成本过高的大型稀疏方程组。 |
+| 超定方程组（Overdetermined System） | “数据比参数多” | $m\text{-by-}n$ 方程组中 $m > n$，不存在精确解。最小二乘法寻找最佳近似，每个回归问题都是这种情况。 |
+| 回代法（Back Substitution） | “从下往上求解” | 对上三角方程组，先求解最后一个方程，再向前代入。$O(n^2)$。 |
+| 前代法（Forward Substitution） | “从上往下求解” | 对下三角方程组，先求解第一个方程，再向后代入。$O(n^2)$。用于 LU 求解的 L 步骤。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [MIT 18.06: Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)(Gilbert Strang) -- el curso definitivo sobre sistemas lineales y factorizations de matriz
-- [Numerical Linear Algebra](https://people.maths.ox.ac.uk/trefethen/text.html)(Trefethen & Bau) -- la referencia estándar para entender la estabilidad numérica, el condicionamiento, y por qué los algoritmos fallan
-- [Matrix Computations](https://www.cs.cornell.edu/cv/GolubVanLoan4/golubandvanloan.htm)(Golub & Van Loan) -- la referencia enciclopédica para cada algoritmo de matriz
-- [3Blue1Brown: Inverse Matrices](https://www.3blue1brown.com/lessons/inverse-matrices)-- intuición visual para lo que resolver Ax = b significa geométricamente
+- [MIT 18.06：线性代数（Linear Algebra）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)(Gilbert Strang): Lección de la autoridad de la explicación de la línea de cuadro y la matriz de la descomposición
+- [数值线性代数（Numerical Linear Algebra）](https://people.maths.ox.ac.uk/trefethen/text.html)(Trefethen & Bau): comprensión de los valores de la estabilidad, de las condiciones y de los factores de la falta de eficacia del algoritmo
+- [矩阵计算（Matrix Computations）](https://www.press.jhu.edu/books/title/10678/matrix-computations)(Golub & Van Loan): abarca todo tipo de matrices de algoritmos
+- [3Blue1Brown：逆矩阵（Inverse Matrices）](https://www.3blue1brown.com/lessons/inverse-matrices): directos de la exposición$Ax = b$De la geometría

@@ -1,374 +1,371 @@
-# Descomposición de valores singulares
+# 奇异值分解(Decomosición de valores singulares)
 
-> El SVD es el cuchillo del ejército suizo de álgebra lineal.
+> La descomposición de valores extraños es una herramienta de ingeniería de los números lineales. Cada rectángulo puede hacer SVD, y todos los científicos de datos necesitan dominarlo.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors & Matrices Operations), 03 (Matrix Transformations)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉）、第 02 课（向量与矩阵运算）、第 03 课（矩阵变换）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implemente SVD a través de la iteración de potencia y explique el significado geométrico de U, Sigma y V^T
-- Aplicar SVD truncado para comprimir la imagen y medir la relación de compresión vs error de reconstrucción
-- Computa el pseudoinverso Moore-Penrose a través de SVD para resolver sistemas de cuadrados mínimos sobredeterminados
-- Conectar SVD a PCA, sistemas de recomendación (factores latente) y análisis semántico latente en PNL
+- 通過代(Iteration de potencia)实现奇异值分解(Singular Value Decomposition,SVD),解释 $U$¿Qué es esto?$\Sigma$Y $V^T$De la geometría
+-  aplicación de corte SVD  imágenes de compresión, y medir la relación entre compresión y error de reconstrucción
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Se puede utilizar para el análisis de la lengua natural y el análisis de la lengua natural.
 
-## El problema
+## 问题(El problema)
 
-Es posible que sea una tabla de frecuencia a término de documento, es posible que sea el valor de píxeles de una imagen, es necesario comprimirla, denosarla, encontrar una estructura oculta en ella o resolver un sistema de mínimos cuadrados con ella.
+Usted tiene una 1000x2000 矩阵── puede ser el usuario电影评分、文档词项频率表, también puede ser el valor de la imagen de la imagen── usted necesita comprimir, deshacerse del ruido, encontrar la estructura oculta, o utilizarla para resolver el mínimo de dos veces sistema── rasgos de descomposición (Eigendecomposition) sólo es aplicable a la fila, y incluso a la fila, también debe tener un conjunto completo de características lineales sin relación con la masa de la estructura──
 
-El SVD funciona en cualquier matriz, cualquier forma, cualquier rango, sin condiciones, descompone la matriz en tres factores que revelan la geometría de lo que la matriz hace al espacio. Es la factorization más general y más útil en todo el álgebra lineal.
+SVD  se aplica a la matriz arbitraria, forma arbitraria, cualquier orden, sin condiciones adicionales. Se dividirá la matriz en tres factores, revelando cómo la matriz actúa en la geometría en el espacio.
 
-## El concepto
+## 概念(El concepto)
 
-### Lo que hace el SVD geométricamente
+### ¿Qué hace el SVD geométricamente?)
 
-Cada matriz, independientemente de su forma, realiza tres operaciones en secuencia: girar, escalar, girar.
+De cualquier forma, cada rectangular se ejecuta de forma siguiente tres operaciones: giro, aceleración, giro, SVD se descompone expresamente.
 
-```
-A = U * Sigma * V^T
-
-      m x n     m x m    m x n    n x n
-     (any)    (rotate)  (scale)  (rotate)
+```math
+\underset{\substack{m \times n \\ \text{(any)}}}{A} = \underset{\substack{m \times m \\ \text{(rotate)}}}{U} \cdot \underset{\substack{m \times n \\ \text{(scale)}}}{\Sigma} \cdot \underset{\substack{n \times n \\ \text{(rotate)}}}{V^T}
 ```
 
-Dado cualquier matriz A, el SVD la calcula en:
-- V^T gira vectores en el espacio de entrada (n-dimensional)
-- Escales sigma a lo largo de cada eje (estiramientos o compresiones)
-- U gira el resultado en el espacio de salida (m-dimensional)
+给定任意矩阵 $A$,SVD lo dividirá en:
+- $V^T$En el espacio de entrada$n$维) Volumen de giro
+- $\Sigma$沿各轴缩放 (Rastajamiento o compresión)
+- $U$El resultado se convertirá en espacio de salida.$m$维)
 
 ```mermaid
 graph LR
-    A["Input space (n-dim)\nData cloud\n(arbitrary orientation)"] -->|"V^T\n(rotate)"| B["Scaled space\nAligned with axes\nthen scaled by Sigma"]
-    B -->|"U\n(rotate)"| C["Output space (m-dim)\nRotated to output\norientation"]
+    A["输入空间（n 维）\n数据点云\n（任意朝向）"] -->|"V^T\n（旋转）"| B["缩放后的空间\n对齐坐标轴\n再由 Sigma 缩放"]
+    B -->|"U\n（旋转）"| C["输出空间（m 维）\n旋转至输出\n朝向"]
 ```
 
-Piensa en esto de esta manera. Le das a SVD una matriz. Te dice: "Esta matriz toma una esfera de entradas, primero la gira por V^T, luego la estira en un elipsoide por Sigma, luego gira el elipsoide por U". Los valores singulares son las longitudes de los ejes del elipsoide.
+Así se entiende: si se entrega la matriz a la SVD, se le dice:$V^T$旋转, reutilización $\Sigma$拉伸成球, última vez $U$球奇异值就是球各轴的长度
 
-### La completa descomposición
+### 完整分解(La descomposición completa)
 
-Para una matriz A de forma m x n:
+对于形状为 $m \times n$de la matriz $A$¿Qué es esto ?
 
+```math
+\begin{aligned}
+& A = U \cdot \Sigma \cdot V^T \\[6pt]
+& \text{where:} \\
+& \quad U \text{ is } m \times m, \text{ orthogonal } (U^T U = I) \\
+& \quad \Sigma \text{ is } m \times n, \text{ diagonal (singular values on the diagonal)} \\
+& \quad V \text{ is } n \times n, \text{ orthogonal } (V^T V = I) \\[6pt]
+& \text{The singular values } \sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0 \\
+& \text{where } r = \mathop{\mathrm{rank}}(A)
+\end{aligned}
 ```
-A = U * Sigma * V^T
 
-where:
-  U     is m x m, orthogonal (U^T U = I)
-  Sigma is m x n, diagonal (singular values on the diagonal)
-  V     is n x n, orthogonal (V^T V = I)
+$U$Se llama el VECTOR SINGULAR izquierdo,$V$La línea se llama el VECTOR SINGULARRAL RIGHT,$\Sigma$Los elementos de la esquina se llaman valores singulares (Singular Value) ∼ valores singulares siempre negativos, normalmente en la siguiente secuencia ∼
 
-The singular values sigma_1 >= sigma_2 >= ... >= sigma_r > 0
-where r = rank(A)
-```
+### 左奇异向量、奇异值与右奇异向量 ((Véctores singulares izquierda, valores singulares, vectores singulares derecho)
 
-Las columnas de U se llaman vectores singulares izquierdas. Las columnas de V se llaman vectores singulares rectos. Las entradas diagonales de Sigma se llaman valores singulares. Siempre son no negativos y se ordenan convencionalmente en orden decreciente.
+Cada componente del SVD tiene un significado específico.
 
-### Véctores singulares izquierdas, valores singulares, vectores singulares derecho
+**右奇异向量（$V$ 的列）：**构成输入空间$\mathbb{R}^n$Los valores de las direcciones de entrada y salida de los datos de la matriz se pueden considerar como los valores de la matriz de la matriz de entrada y salida de la matriz de la matriz de salida.
 
-Cada componente del SVD tiene un significado geométrico distinto.
+**奇异值（$\Sigma$ 的对角线）：**它们 son factores de acrecentamiento. △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                                                             
 
-**Right singular vectors (columns of V):**Estas forman una base ortónormal para el espacio de entrada (R^n). Son las direcciones en el espacio de entrada que la matriz mapea a direcciones ortogonales en el espacio de salida.
+**左奇异向量（$U$ 的列）：**构成输出空间$\mathbb{R}^m$La norma de equilibrio es la siguiente:
 
-**Singular values (diagonal of Sigma):**Estos son los factores de escala. el i-o valor singular le dice cuánto la matriz se extiende a lo largo del i-o derecho vector singular. un valor singular de cero significa que la matriz aplasta esa dirección por completo.
-
-**Left singular vectors (columns of U):**Estos forman una base ortónormal para el espacio de salida (R^m). El i-o vector singular izquierdo es la dirección en el espacio de salida donde el i-o vector singular derecho aterriza (después de escalar).
-
-La relación entre ellos:
+ Relaciones entre ellas:
 
 ```
 A * v_i = sigma_i * u_i
 
-The matrix A takes the i-th right singular vector v_i,
-scales it by sigma_i, and maps it to the i-th left singular vector u_i.
+矩阵 A 将第 i 个右奇异向量 v_i
+按 sigma_i 缩放，并映射到第 i 个左奇异向量 u_i 的方向。
 ```
 
-Esto le da una imagen de coordenadas por coordenadas de lo que cualquier matriz hace.
+Esto te permite entender el efecto de cualquier matriz en cada uno de los tramos.
 
-### Forma de producto exterior
+### 外积形式 (forma de producto externo)
 
-El SVD se puede escribir como una suma de matrices de rango 1:
+SVD puede ser escrito en orden de 1 y de la matriz:
 
 ```
 A = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T + ... + sigma_r * u_r * v_r^T
 
-Each term sigma_i * u_i * v_i^T is a rank-1 matrix (an outer product).
-The full matrix is the sum of r such matrices, where r is the rank.
+每一项 sigma_i * u_i * v_i^T 都是秩为 1 的矩阵（外积）。
+完整矩阵是 r 个这样的矩阵之和，其中 r 为秩。
 ```
 
-Esta forma es la base de la aproximación de rango bajo. Cada término añade una capa de estructura. El primer término capta el patrón más importante. El segundo capta el siguiente más importante. Y así sucesivamente. Truncando esta suma le da la mejor aproximación posible en cualquier rango dado.
+Esta forma es la base de la aproximación de bajo rango. Cada uno de ellos aumenta una estructura: primero captura el modelo más importante, segundo captura el modelo más importante, en este tipo de sugerencias.
 
+```math
+\begin{aligned}
+\text{Rank-1 approx:} \quad & A_1 = \sigma_1 u_1 v_1^T \\
+& \text{(captures the dominant pattern)} \\[6pt]
+\text{Rank-2 approx:} \quad & A_2 = \sigma_1 u_1 v_1^T + \sigma_2 u_2 v_2^T \\
+& \text{(captures the two most important patterns)} \\[6pt]
+\text{Rank-}k\text{ approx:} \quad & A_k = \text{sum of top } k \text{ terms} \\
+& \text{(optimal by the Eckart-Young theorem)}
+\end{aligned}
 ```
-Rank-1 approx:    A_1 = sigma_1 * u_1 * v_1^T
-                  (captures the dominant pattern)
 
-Rank-2 approx:    A_2 = sigma_1 * u_1 * v_1^T + sigma_2 * u_2 * v_2^T
-                  (captures the two most important patterns)
+### Relación con la propia composición)
 
-Rank-k approx:    A_k = sum of top k terms
-                  (optimal by the Eckart-Young theorem)
-```
-
-### Relación con la propia composición
-
-Los valores singulares y los vectores de A provienen directamente de los valores propios y los vectores propios de A^T A y A^T.
+El SVD tiene un profundo vínculo con la característica de la descomposición.$A$De un valor y un valor extraños, directamente provenientes.$A^T A$Y $A A^T$El valor y la intensidad de las características.
 
 ```
 A^T A = V * Sigma^T * U^T * U * Sigma * V^T
       = V * Sigma^T * Sigma * V^T
       = V * D * V^T
 
-where D = Sigma^T * Sigma is a diagonal matrix with sigma_i^2 on the diagonal.
+其中 D = Sigma^T * Sigma 是对角矩阵，对角元素为 sigma_i^2。
 
-So:
-- The right singular vectors (V) are eigenvectors of A^T A
-- The singular values squared (sigma_i^2) are eigenvalues of A^T A
+因此：
+- 右奇异向量（V）是 A^T A 的特征向量
+- 奇异值的平方（sigma_i^2）是 A^T A 的特征值
 
-Similarly:
+类似地：
 A A^T = U * Sigma * V^T * V * Sigma^T * U^T
       = U * Sigma * Sigma^T * U^T
 
-So:
-- The left singular vectors (U) are eigenvectors of A A^T
-- The eigenvalues of A A^T are also sigma_i^2
+因此：
+- 左奇异向量（U）是 A A^T 的特征向量
+- A A^T 的特征值也是 sigma_i^2
 ```
 
-Esta conexión le dice tres cosas:
-1. Los valores singulares son siempre reales y no negativos (son raíces cuadradas de valores propios de una matriz semidefinida positiva).
-2. Se puede calcular SVD a través de la propia composición de A^T A, pero esto cuadra el número de condición y pierde la precisión numérica.
-3. Cuando A es cuadrado y semi-definido positivo simétrico, SVD y la composición propia son lo mismo.
+Esta es una explicación de contacto.
+1. Los valores extraños siempre son números no negativos. Son la raíz cuadrada del valor de la matriz de la característica de la matriz media.
+2. Puede pasar.$A^T A$Las características de la descomposición de SVD, pero esto hace que las condiciones de número cuadrado, pérdida de valor numérico precisión.
+3. Cuando$A$Para la definición de la posición media, la SVD y la característica son lo mismo.
 
-### VVD truncado: aproximación de bajo rango
+### 截断 SVD:低秩近似(SVD truncado: aproximación de bajo rango)
 
-El teorema de Eckart-Young-Mirsky establece que la mejor aproximación de rango k a A (tanto en la norma de Frobenius como en la espectral) se obtiene manteniendo solo los valores singulares superiores k y sus vectores correspondientes:
+Eckart-Young-Mirsky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     $k$个异值及应向量, es posible obtener $A$De lo mejor$\text{rank-}k$Aproximadamente se han establecido:
 
+```math
+\begin{aligned}
+& A_k = U_k \cdot \Sigma_k \cdot V_k^T \\[6pt]
+& \text{where:} \\
+& \quad U_k \text{ is } m \times k \quad \text{(first } k \text{ columns of } U\text{)} \\
+& \quad \Sigma_k \text{ is } k \times k \quad \text{(top-left } k \times k \text{ block of } \Sigma\text{)} \\
+& \quad V_k \text{ is } n \times k \quad \text{(first } k \text{ columns of } V\text{)} \\[6pt]
+& \text{Approximation error} = \sigma_{k+1} \quad \text{(in spectral norm)} \\
+& \text{Approximation error} = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2} \quad \text{(in Frobenius norm)}
+\end{aligned}
 ```
-A_k = U_k * Sigma_k * V_k^T
 
-where:
-  U_k     is m x k  (first k columns of U)
-  Sigma_k is k x k  (top-left k x k block of Sigma)
-  V_k     is n x k  (first k columns of V)
+Esto no es sólo un poco equivocado, sino que puede ser el mejor resultado.$k$No hay otro.$\text{rank-}k$Es más cerca que el rectángulo.$A$¿Qué es eso?
 
-Approximation error = sigma_{k+1}  (in spectral norm)
-                    = sqrt(sigma_{k+1}^2 + ... + sigma_r^2)  (in Frobenius norm)
-```
-
-Esta no es sólo una aproximación "buena". Es probadamente la mejor aproximación posible de rango k. Ninguna otra matriz de rango k está más cerca de A.
-
-| Component | Relative magnitude | Kept in rank-3 approx? |
+| 分量 | 相对大小 | 秩 3 近似中保留？ |
 |-----------|-------------------|------------------------|
-| sigma_1 | Largest | Yes |
-| sigma_2 | Large | Yes |
-| sigma_3 | Medium-large | Yes |
-| sigma_4 | Medium | No (error) |
-| sigma_5 | Medium-small | No (error) |
-| sigma_6 | Small | No (error) |
-| sigma_7 | Very small | No (error) |
-| sigma_8 | Tiny | No (error) |
+| $\sigma_1$ | 最大 | 是 |
+| $\sigma_2$ | 大 | 是 |
+| $\sigma_3$ | 中等偏大 | 是 |
+| $\sigma_4$ | 中等 | 否（误差） |
+| $\sigma_5$ | 中等偏小 | 否（误差） |
+| $\sigma_6$ | 小 | 否（误差） |
+| $\sigma_7$ | 很小 | 否（误差） |
+| $\sigma_8$ | 极小 | 否（误差） |
 
-Mantenga arriba 3: A_3 captura los tres valores singulares más grandes. Error = valores restantes (sigma_4 a sigma_8).
+De acuerdo.$A_3$捕捉三个最大的奇异值──误差 = 剩余值($\sigma_4$¿ Qué ?$\sigma_8$)。
 
-Si los valores singulares se descomponen rápidamente, una pequeña k captura la mayor parte de la matriz.
+Si los valores de las cosas se debilitan, son más pequeños.$k$Se puede captar la mayor parte del contenido de la matriz. Si la decadencia se produce, la matriz no tiene una estructura baja.
 
-### Compresión de imagen con SVD
+### Utiliza SVD 压缩图像(Compresión de imagen con SVD)
 
-Una imagen a escala de gris es una matriz de intensidades de píxeles. Una imagen de 800x600 tiene 480.000 valores.
-
-```
-Original image: 800 x 600 = 480,000 values
-
-SVD with rank k:
-  U_k:      800 x k values
-  Sigma_k:  k values
-  V_k:      600 x k values
-  Total:    k * (800 + 600 + 1) = k * 1401 values
-
-  k=10:   14,010 values   (2.9% of original)
-  k=50:   70,050 values  (14.6% of original)
-  k=100: 140,100 values  (29.2% of original)
-
-  The compression ratio improves as k gets smaller,
-  but visual quality degrades.
-```
-
-La clave: las imágenes naturales tienen valores singulares que se descompone rápidamente. Los primeros valores singulares capturan la estructura amplia (formas, gradientes). Los últimos capturan detalles finos y ruido.
-
-### SVD para los sistemas de recomendación
-
-El Premio Netflix hizo esto famoso. Tienes una matriz de calificaciones de películas de usuarios donde la mayoría de las entradas faltan.
+灰度图像是像素强度矩阵──一张 800x600 图像包含480,000 数值──SVD 让你使用更少的数值接近它──
 
 ```
-             Movie1  Movie2  Movie3  Movie4  Movie5
-  User1      [  5      ?       3       ?       1  ]
-  User2      [  ?      4       ?       2       ?  ]
-  User3      [  3      ?       5       ?       ?  ]
-  User4      [  ?      ?       ?       4       3  ]
+原始图像：800 x 600 = 480,000 个数值
 
-  ? = unknown rating
+秩为 k 的 SVD：
+  U_k:      800 x k 个数值
+  Sigma_k:  k 个数值
+  V_k:      600 x k 个数值
+  总计：    k * (800 + 600 + 1) = k * 1401 个数值
+
+  k=10:   14,010 个数值（原始的 2.9%）
+  k=50:   70,050 个数值（原始的 14.6%）
+  k=100: 140,100 个数值（原始的 29.2%）
+
+  k 越小，压缩效果越好，
+  但视觉质量会下降。
 ```
 
-La idea: esta matriz de calificaciones tiene un bajo rango. Los usuarios no tienen gustos completamente independientes. Hay un puñado de factores latentes (acción vs drama, viejo vs nuevo, cerebral vs visceral) que explican la mayoría de las preferencias.
+关键在于: los extraños de las imágenes naturales suelen disminuir rápidamente. Las primeras extrañas capturan la estructura completa, la forma y el paso del tiempo, y las últimas capturan detalles y ruido.
 
-El SVD de la matriz de calificaciones (completa) la descomponen en:
-- U: perfiles de usuarios en el espacio de factores latente
-- Sigma: importancia de cada factor latente
-- V^T: perfiles de películas en el espacio de factores latente
+### SVD utiliza en el sistema de recomendación)
 
-La calificación prevista de un usuario para una película es el producto de puntos de su perfil de usuario con el perfil de la película (pondurado por valores singulares).
-
-En la práctica, se utilizan variantes como el SVD incremental de Simon Funk o ALS (alternando los cuadrados mínimos) que manejan directamente los datos faltantes. Pero la idea principal es la misma: la descomposición de factores latentes a través del SVD.
-
-### SVD en PNL: Análisis semántico latente
-
-El análisis semántico latente (LSA), también llamado indexación semántica latente (LSI), aplica SVD a una matriz de documento término.
+Premio Netflix 让这种方法广为人知──你有一个用户电影评分矩阵, la mayoría de los artículos están ausentes──
 
 ```
-             Doc1   Doc2   Doc3   Doc4
+             电影1   电影2   电影3   电影4   电影5
+  用户1      [  5      ?       3       ?       1  ]
+  用户2      [  ?      4       ?       2       ?  ]
+  用户3      [  3      ?       5       ?       ?  ]
+  用户4      [  ?      ?       ?       4       3  ]
+
+  ? = 未知评分
+```
+
+Pensar es: el nivel de la clasificación tiene una estructura baja. El gusto del usuario no es completamente independiente.
+
+Para la matriz de evaluación de la composición posterior, se hará SVD, se desglosará en:
+- $U$: potencial factor espacio
+- $\Sigma$: la importancia de cada factor potencial
+- $V^T$: potencial factor espacio
+
+El usuario ha obtenido un índice de previo evaluación de películas, es decir, el índice de usuario de imágenes y imágenes de películas.
+
+实践中会使用Simon Funk的增量SVD或交替最小二乘 (Alternating Minimum Squares,ALS)等能直接处理缺失数据的变体──但核心思想相同:通过SVD 分解潜在因子──
+
+### En el caso de la PNL, el análisis semántico latente es el análisis semántico latente.
+
+潜在语义分析(Latent Semantic Analysis,LSA), también llamada potencial语义索引(Latent Semantic Indexing,LSI),将 SVD 应用于词项文档矩阵。
+
+```
+             文档1  文档2  文档3  文档4
   "cat"      [  3      0      1      0  ]
   "dog"      [  2      0      0      1  ]
   "fish"     [  0      4      1      0  ]
   "pet"      [  1      1      1      1  ]
   "ocean"    [  0      3      0      0  ]
 
-After SVD with rank k=2:
+进行秩 k=2 的 SVD 后：
 
-  Each document becomes a point in 2D "concept space."
-  Each term becomes a point in the same 2D space.
-  Documents about similar topics cluster together.
-  Terms with similar meanings cluster together.
+  每篇文档成为二维“概念空间”中的一个点。
+  每个词项成为同一二维空间中的一个点。
+  主题相似的文档聚在一起。
+  含义相似的词项聚在一起。
 
-  "cat" and "dog" end up near each other (land pets).
-  "fish" and "ocean" end up near each other (water concepts).
-  Doc1 and Doc3 cluster if they share similar topics.
+  "cat" 与 "dog" 最终相邻（陆生宠物）。
+  "fish" 与 "ocean" 最终相邻（水相关概念）。
+  文档1 和文档3 若主题相似，就会聚在一起。
 ```
 
-El LSA fue uno de los primeros métodos exitosos para capturar la similitud semántica de texto crudo. Funciona porque los términos sinónimos tienden a aparecer en documentos similares, por lo que SVD los agrupa en las mismas dimensiones latentes.
+LSA es uno de los primeros métodos de éxito desde el texto original para capturar la similitud de palabras. Por lo tanto, es eficaz, ya que las palabras de la similitud suelen aparecer en documentos similares, por lo que se pueden considerar como la secuencia de este pensamiento.
 
-### SVD para la reducción del ruido
+### SVD para la reducción del ruido)
 
-Los datos ruidosos tienen la señal concentrada en los valores singulares superiores y el ruido distribuido a través de todos los valores singulares.
+Con datos de señal de ruido concentrados en los valores más grandes, el ruido se distribuye en todos los valores extraños ∙
 
-**Clean signal singular values:**
+**纯净信号的奇异值：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Near zero | Negligible |
-| sigma_5 | Near zero | Negligible |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 接近零 | 可忽略 |
+| $\sigma_5$ | 接近零 | 可忽略 |
 
-**Noisy signal singular values (noise adds to all):**
+**含噪信号的奇异值（噪声影响所有分量）：**
 
-| Component | Magnitude | Type |
+| 分量 | 大小 | 类型 |
 |-----------|-----------|------|
-| sigma_1 | Very large | Signal |
-| sigma_2 | Large | Signal |
-| sigma_3 | Medium | Signal |
-| sigma_4 | Small | Noise |
-| sigma_5 | Small | Noise |
-| sigma_6 | Small | Noise |
-| sigma_7 | Small | Noise |
+| $\sigma_1$ | 很大 | 信号 |
+| $\sigma_2$ | 大 | 信号 |
+| $\sigma_3$ | 中等 | 信号 |
+| $\sigma_4$ | 小 | 噪声 |
+| $\sigma_5$ | 小 | 噪声 |
+| $\sigma_6$ | 小 | 噪声 |
+| $\sigma_7$ | 小 | 噪声 |
 
 ```mermaid
 graph TD
-    A["All singular values"] --> B{"Clear gap?"}
-    B -->|"Above gap"| C["Signal: keep these (top k)"]
-    B -->|"Below gap"| D["Noise: discard these"]
-    C --> E["Reconstruct with A_k to get denoised version"]
+    A["所有奇异值"] --> B{"是否存在明显间隙？"}
+    B -->|"间隙上方"| C["信号：保留这些（前 k 个）"]
+    B -->|"间隙下方"| D["噪声：丢弃这些"]
+    C --> E["用 A_k 重建，得到去噪版本"]
 ```
 
-Esta técnica se utiliza en el procesamiento de señales, medición científica y limpieza de datos.
+Este método se utiliza para el procesamiento de señales, medición científica y limpieza de datos. Si la matriz es perturbada por el ruido adicional, el corte de SVD es un método teórico de separación de señales y ruidos.
 
-### Pseudoinversión a través de SVD
+###                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-El pseudoinverso de Moore-Penrose A+ generaliza la inversión de matrices a matrices no cuadradas y singulares.
+Moore-Penrose 伪逆 $A^+$La matriz de la búsqueda de inverso se expande a la matriz de la no-matriz y la matriz de la extraña.
 
 ```
-If A = U * Sigma * V^T, then:
+如果 A = U * Sigma * V^T，则：
 
 A+ = V * Sigma+ * U^T
 
-where Sigma+ is formed by:
-  1. Transpose Sigma (swap rows and columns)
-  2. Replace each non-zero diagonal entry sigma_i with 1/sigma_i
-  3. Leave zeros as zeros
+其中 Sigma+ 通过以下步骤构造：
+  1. 转置 Sigma（交换行列）
+  2. 将每个非零对角元素 sigma_i 替换为 1/sigma_i
+  3. 零保持为零
 
-For A (m x n):      A+ is (n x m)
-For Sigma (m x n):  Sigma+ is (n x m)
+对于 A (m x n)：     A+ 为 (n x m)
+对于 Sigma (m x n)： Sigma+ 为 (n x m)
 ```
 
-Si Ax = b no tiene solución exacta (sistema sobredeterminado), entonces x = A + b es la solución de menor cuadrados (minimiza la AX - b).
+伪逆可求解最小二乘 (Más cuadrados) 问题──如果$Ax = b$没有精确解(超定系统), entonces $x = A^+ b$¡Já el mínimo de dos veces!$\lVert Ax - b \rVert$)。
 
 ```
-Overdetermined system (more equations than unknowns):
+超定系统（方程数多于未知数）：
 
   [1  1]         [3]
-  [2  1] x   =   [5]       No exact solution exists.
+  [2  1] x   =   [5]       不存在精确解。
   [3  1]         [6]
 
   x_ls = A+ b = V * Sigma+ * U^T * b
 
-  This gives the x that minimizes the sum of squared residuals.
-  Same result as the normal equations (A^T A)^(-1) A^T b,
-  but numerically more stable.
+  得到使残差平方和最小的 x。
+  结果与正规方程 (A^T A)^(-1) A^T b 相同，
+  但数值上更稳定。
 ```
 
-### Ventajas de estabilidad numérica
+### Número de ventajas de estabilidad numérica
 
-Computación de la propia composición de A^T A cuadrados de los valores singulares (valores propios de A^T A son sigma_i^2). Esto cuadrados del número de condición, amplificando errores numéricos.
-
-```
-Example:
-  A has singular values [1000, 1, 0.001]
-  Condition number of A: 1000 / 0.001 = 10^6
-
-  A^T A has eigenvalues [10^6, 1, 10^{-6}]
-  Condition number of A^T A: 10^6 / 10^{-6} = 10^{12}
-
-  Computing SVD directly: works with condition number 10^6
-  Computing via A^T A:     works with condition number 10^{12}
-                           (6 extra digits of precision lost)
-```
-
-Los algoritmos modernos de SVD (biodiagnonalización Golub-Kahan) trabajan directamente en A, nunca formando A^T A. Por eso siempre debe preferirse `np.linalg.svd(A)`- ¿ Qué ?`np.linalg.eig(A.T @ A)`¿ Qué ?
-
-### Conexión a PCA
-
-PCA es SVD en datos centrados. Esto no es una analogía. Es literalmente el mismo cálculo.
+计算 $A^T A$Las características se desglosan en un cuadrado$A^T A$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\sigma_i^2$Esto hace que el número de condiciones (nombre de condiciones) cuadrado, aumentando el número de valores de error.
 
 ```
-Given data matrix X (n_samples x n_features), centered (mean subtracted):
+示例：
+  A 的奇异值为 [1000, 1, 0.001]
+  A 的条件数：1000 / 0.001 = 10^6
 
-Covariance matrix: C = (1/(n-1)) * X^T X
+  A^T A 的特征值为 [10^6, 1, 10^{-6}]
+  A^T A 的条件数：10^6 / 10^{-6} = 10^{12}
 
-PCA finds eigenvectors of C. But:
+  直接计算 SVD：面对的条件数为 10^6
+  通过 A^T A 计算：面对的条件数为 10^{12}
+                    （额外损失 6 位精度）
+```
 
-  X = U * Sigma * V^T    (SVD of X)
+现代 SVD 算法(Golub-Kahan 双对角化) directamente$A$, desde no construido$A^T A$◊ Por lo tanto, debe ser siempre una elección prioritaria`np.linalg.svd(A)`, en lugar de`np.linalg.eig(A.T @ A)`¿Qué es eso?
+
+###                                                                                                                                                                                                                                                               
+
+PCA es el SVD para el centrado de datos. Esto no es una comparación, sino que es el mismo cálculo.
+
+```
+给定已中心化（减去均值）的数据矩阵 X (n_samples x n_features)：
+
+协方差矩阵：C = (1/(n-1)) * X^T X
+
+PCA 寻找 C 的特征向量。但：
+
+  X = U * Sigma * V^T    （X 的 SVD）
 
   X^T X = V * Sigma^2 * V^T
 
   C = (1/(n-1)) * V * Sigma^2 * V^T
 
-So the principal components are exactly the right singular vectors V.
-The explained variance for each component is sigma_i^2 / (n-1).
+因此主成分恰好就是右奇异向量 V。
+每个主成分的解释方差为 sigma_i^2 / (n-1)。
 
-In sklearn, PCA is implemented using SVD, not eigendecomposition.
-It is faster and more numerically stable.
+sklearn 使用 SVD 实现 PCA，而不是特征分解。
+这样更快，数值上也更稳定。
 ```
 
-Esto significa que todo lo que aprendiste sobre la reducción de dimensiones en la Lección 10 es SVD bajo el capó.
+Esto significa que la 10a clase de reducción de conocimiento, la base son SVD.
 
 ```figure
 svd-rank-reconstruction
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: SVD desde cero utilizando la iteración de potencia
+### 第 1 步:用代从零实现 SVD(Pase 1: SVD desde cero utilizando la iteración de potencia)
 
-La idea: para encontrar el mayor valor singular y sus vectores, utilizar la iteración de potencia en A^T A (o A A^T). Luego desinflar la matriz y repetir para el siguiente valor singular.
+Pensar es: en$A^T A$(o $A A^T$) para obtener el mayor valor extraño y su velocidad. Luego, de la matriz, elimina esa cantidad, y vuelve a buscar el siguiente valor extraño.
 
 ```python
 import numpy as np
@@ -419,7 +416,7 @@ def svd_from_scratch(A, k=None):
     return U, S, V
 ```
 
-### Paso 2: Prueba y comparación con NumPy
+### 第 2 步:测试并与 NumPy比较(Pase 2: Prueba y comparación con NumPy)
 
 ```python
 np.random.seed(42)
@@ -435,7 +432,7 @@ A_reconstructed = U_ours @ np.diag(S_ours) @ V_ours.T
 print(f"Reconstruction error: {np.linalg.norm(A - A_reconstructed):.8f}")
 ```
 
-### Paso 3: Demo de compresión de imagen
+### Paso 3: Demo de compresión de imagen)
 
 ```python
 def compress_image_svd(image_matrix, k):
@@ -456,7 +453,7 @@ for k in [1, 5, 10, 20, 50]:
     print(f"k={k:>3d}  error={error:.4f}  storage={ratio:.1%}")
 ```
 
-### Paso 4: Reducción del ruido
+### 第 4 步:去噪音(Etap 4: Reducción del ruido)
 
 ```python
 np.random.seed(42)
@@ -473,7 +470,7 @@ print(f"Denoised error: {np.linalg.norm(denoised - clean):.4f}")
 print(f"Improvement:    {(1 - np.linalg.norm(denoised - clean) / np.linalg.norm(noisy - clean)):.1%}")
 ```
 
-### Paso 5: Pseudoinversión
+### 第 5 步:伪逆(Paseo 5: Pseudoinverso)
 
 ```python
 A = np.array([[1, 1], [2, 1], [3, 1]], dtype=float)
@@ -492,59 +489,71 @@ print(f"np.linalg.lstsq solution:   {x_lstsq}")
 print(f"np.linalg.pinv solution:    {x_pinv}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Las demostraciones de trabajo completas están en `code/svd.py`. Ejecutarlo para ver SVD aplicado a la compresión de imágenes, sistemas de recomendación, análisis semántico latente y reducción del ruido.
+完整可运行演示 se encuentra en `code/svd.py` Cumplirlo, ver cómo se aplica la SVD en la compresión de imágenes  Sistema de recomendación  análisis de potenciales significados y de deshúes 
 
 ```bash
 python svd.py
 ```
 
-La versión de Julia en `code/svd.jl`demuestra los mismos conceptos usando la lengua nativa de Julia `svd()`función y `LinearAlgebra`el paquete.
+`code/svd.jl`中的 Julia 版本使用 Julia 原生 `svd()`函数和 `LinearAlgebra`包演示相同概念──
 
 ```bash
 julia svd.jl
 ```
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/skill-svd.md`- una habilidad para saber cuándo y cómo aplicar la SVD en proyectos reales
+本课交付:
+- `outputs/skill-svd.md`-  ayudar a juzgar las habilidades de SVD en proyectos reales y cómo aplicarlas
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Implemente el SVD completo desde cero sin usar la iteración de potencia. En su lugar, computa la propia composición de A^T A para obtener V y los valores singulares, luego computa U = A V Sigma^{-1}. Compara la precisión numérica con tu versión de iteración de potencia y con NumPy.
+1. No se utiliza, desde el zero realizar el SVD completo.$A^T A$Hacerse rasgos, obtener.$V$Con un valor diferente, volver a calcular$U = A V \Sigma^{-1}$△与代版本及 NumPy比较数值精度──
 
-2. Cargue una imagen real en escala gris (o convierta en escala gris). Comprimela en las filas 1, 5, 10, 25, 50, 100. Para cada fila, calcula la relación de compresión y el error relativo. Encuentra la fila en la que la imagen se vuelve visualmente aceptable.
+2. Cargar imagen de verdadera grisitud (grasa) ⋅ por separado en la clasificación 1⁄5,10⁄2,25⁄5,50⁄100 ⋅ compresión ⋅ por cada clasificación calculada en comparación con el error relativo, encontrar la imagen en la visión para alcanzar una calidad aceptable en la clasificación ⋅
 
-3. Construir un pequeño sistema de recomendaciones. Crear una matriz de calificaciones de películas de usuarios 10x8 con algunas entradas conocidas. Rellenar entradas faltantes con medios de fila. Compute SVD y reconstruir una aproximación de rango-3. Utilice la matriz reconstruida para predecir las calificaciones faltantes. Verifique que las predicciones son razonables.
+3. 构建一个微型推系统――创建一个部分条目已知的 10x8 用户电影评分矩阵,使用行平均值填补缺失条目――计算 SVD,重建排 3 近似――使用重建矩阵预测缺失评分,并验证预测是否合理――
 
-4. Crea una matriz de 100x50 documentos con 3 temas sintéticos. Cada tema tiene 5 términos asociados. Agregue ruido. Aplique SVD y verifique que los tres valores singulares superiores son mucho más grandes que los demás. Proyecte documentos en el espacio latente 3D y compruebe que los documentos del mismo grupo de temas juntos.
+4. 创建有3合成主题的100x50 文档词项矩阵, cada tema tiene 5 相关词项──加入噪声后应用 SVD,验证前3 奇异值远大于其余值──将文档投影到三维潜在空间,检查同一主题的文档是否聚在一起──
 
-5. Generar una matriz de bajo rango limpia (rango 3, tamaño 50x40) y agregar el ruido gaussiano en diferentes niveles (sigma = 0.1, 0.5, 1.0, 2.0). Para cada nivel de ruido, encontrar el rango de truncamiento óptimo barriendo k de 1 a 40 y midiendo el error de reconstrucción en relación con la matriz limpia.
+5. 生成一个纯净低排矩阵 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音 (排 3,大小 50x40),加入不同强度的高斯噪音)$\sigma$= 0,1, 0,5, 1,0, 2.0) ⋅ para cada nivel de ruido,$k$De 1 a 40, medir los errores de reconstrucción en relación a la matriz pura, encontrar el mejor corte en la matriz.$k$随着噪音级变化的曲线──
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**计算 $A^T A$, usar `np.linalg.eigh` Buscar su valor de características y su valor de características,并按降序排序──奇异值就是特征值的平方根;检查 $U \Sigma V^T$Sí, si puede reconstruirse.$A$,并与 `svd_from_scratch`Y `np.linalg.svd`Por el contrario, el problema es que el sistema de control de las emisiones de gases no es el mismo.
+
+**练习 2。**Para cada uno de ellos .`truncated_svd`, usar `reconstruct`Cuenta con imágenes,并用 `compression_ratio(m, n, k)`計算存儲大小── Con el aumento de los números, los errores relativos deben disminuir, el primero ya no tiene un bloqueo evidente de los números.
+
+**练习 3。**标记缺失单元格, utilizar el valor promedio de la línea, y luego utilizar `truncated_svd`Y `reconstruct`重建秩 3 近似── Seguir el resultado de la evaluación: estadística supera el rango de evaluación de la cantidad de predicciones,并印出已知单元格中最大变量──秩 3 近似不保证这两性质,因此, si se necesita una evaluación efectiva, se debe cortar el valor de la predicción hasta el rango legal──
+
+**练习 4。**Para cada tema se distribuyen un grupo de 5 palabras, y se le asigna un alto número en el archivo de ese tema, luego se suma el pequeño ruido.
+
+**练习 5。**Construir una matriz pura en 50x3 y 3x40 y multiplicar cada una.$\sigma$加入噪声──对每个 $k$,将秩 $k$Resultados de construcción en comparación con la matriz pura; bajo ruido en el mejor momento$k$应接近3,高噪时则应更小──
+
+## 关键术语(Términos clave)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| SVD | "Factor any matrix" | Decompose A into U Sigma V^T where U and V are orthogonal and Sigma is diagonal with non-negative entries. Works for any matrix of any shape. |
-| Singular value | "How important this component is" | The i-th diagonal entry of Sigma. Measures how much the matrix stretches along the i-th principal direction. Always non-negative, sorted in decreasing order. |
-| Left singular vector | "Output direction" | A column of U. The direction in output space that the i-th right singular vector maps to (after scaling by sigma_i). |
-| Right singular vector | "Input direction" | A column of V. The direction in input space that the matrix maps to the i-th left singular vector (after scaling by sigma_i). |
-| Truncated SVD | "Low-rank approximation" | Keep only the top k singular values and their vectors. Produces the provably best rank-k approximation to the original matrix (Eckart-Young theorem). |
-| Rank | "True dimensionality" | The number of non-zero singular values. Tells you how many independent directions the matrix actually uses. |
-| Pseudoinverse | "Generalized inverse" | V Sigma+ U^T. Inverts non-zero singular values, leaves zeros as zeros. Solves least-squares problems for non-square or singular matrices. |
-| Condition number | "How sensitive to errors" | sigma_max / sigma_min. A large condition number means small input changes cause large output changes. SVD reveals this directly. |
-| Latent factor | "Hidden variable" | A dimension in the low-rank space discovered by SVD. In recommendations, a latent factor might correspond to genre preference. In NLP, it might correspond to a topic. |
-| Frobenius norm | "Total matrix size" | Square root of the sum of squared entries. Equals the square root of the sum of squared singular values. Used to measure approximation error. |
-| Eckart-Young theorem | "SVD gives the best compression" | For any target rank k, the truncated SVD minimizes the approximation error over all possible rank-k matrices. |
-| Power iteration | "Find the biggest eigenvector" | Repeatedly multiply a random vector by the matrix and normalize. Converges to the eigenvector with the largest eigenvalue. The building block of many SVD algorithms. |
+| 奇异值分解（SVD） | “分解任意矩阵” | 将 $A$ 分解为 $U \Sigma V^T$，其中 $U$、$V$ 正交，$\Sigma$ 为非负对角矩阵。适用于任意形状的矩阵。 |
+| 奇异值（Singular Value） | “这个分量有多重要” | $\Sigma$ 的第 $i$ 个对角元素，衡量矩阵沿第 i 个主方向拉伸多少。始终非负，按降序排列。 |
+| 左奇异向量（Left Singular Vector） | “输出方向” | $U$ 的一列，即第 $i$ 个右奇异向量按 $\sigma_i$ 缩放后映射到的输出方向。 |
+| 右奇异向量（Right Singular Vector） | “输入方向” | $V$ 的一列，即矩阵按 $\sigma_i$ 缩放后映射到第 $i$ 个左奇异向量的输入方向。 |
+| 截断 SVD（Truncated SVD） | “低秩近似” | 只保留前 $k$ 个奇异值及向量，产生可以证明的原矩阵最佳 $\text{rank-}k$ 近似（Eckart-Young 定理）。 |
+| 秩（Rank） | “真实维度” | 非零奇异值的数量，表示矩阵实际使用多少个独立方向。 |
+| 伪逆（Pseudoinverse） | “广义逆” | $V \Sigma^+ U^T$。将非零奇异值取倒数，零保持不变。求解非方阵或奇异矩阵的最小二乘问题。 |
+| 条件数（Condition Number） | “对误差有多敏感” | $\sigma_{\max} / \sigma_{\min}$。条件数大意味着微小输入变化会导致大幅输出变化，SVD 直接揭示这一点。 |
+| 潜在因子（Latent Factor） | “隐藏变量” | SVD 发现的低秩空间中的一个维度。在推荐中可能对应类型偏好，在 NLP 中可能对应主题。 |
+| 弗罗贝尼乌斯范数（Frobenius Norm） | “矩阵整体大小” | 所有元素平方和的平方根，也等于奇异值平方和的平方根，用于衡量近似误差。 |
+| Eckart-Young 定理（Eckart-Young Theorem） | “SVD 给出最佳压缩” | 对任意目标秩 $k$，截断 SVD 在所有可能的 $\text{rank-}k$ 矩阵中使近似误差最小。 |
+| 幂迭代（Power Iteration） | “寻找最大特征向量” | 反复将随机向量乘以矩阵并归一化，收敛到最大特征值对应的特征向量，是许多 SVD 算法的基础。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Gilbert Strang: Linear Algebra and Its Applications, Chapter 7](https://math.mit.edu/~gs/linearalgebra/)- tratamiento exhaustivo de la VVD con aplicaciones
-- [3Blue1Brown: But what is the SVD?](https://www.youtube.com/watch?v=vSczTbgc8Rc)- Intuición geométrica para el SVD
-- [We Recommend a Singular Value Decomposition](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- una visión general accesible de la Sociedad Americana de Matemáticas
-- [Netflix Prize and Matrix Factorization](https://sifter.org/~simon/journal/20061211.html)- La publicación original de Simon Funk en el blog de SVD para recomendaciones
-- [Latent Semantic Analysis](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- la aplicación original de la PNL de la SVD
-- [Numerical Linear Algebra by Trefethen and Bau](https://people.maths.ox.ac.uk/trefethen/text.html)- el estándar de oro para comprender los algoritmos de SVD y sus propiedades numéricas
+- [Gilbert Strang：《线性代数及其应用》第 7 章](https://math.mit.edu/~gs/linearalgebra/)- 系统讲解 SVD  y su aplicación
+- [3Blue1Brown：SVD 究竟是什么？](https://www.youtube.com/watch?v=vSczTbgc8Rc)- ¿Cómo es la situación de la SVD?
+- [我们推荐奇异值分解](https://www.ams.org/publicoutreach/feature-column/fcarc-svd)- American Mathematical Association proporcionado un fácil de entender
+- [Netflix Prize 与矩阵分解](https://sifter.org/~simon/journal/20061211.html)- Simon Funk  Sobre el SVD  Recomendamos algoritmos original
+- [潜在语义分析](https://en.wikipedia.org/wiki/Latent_semantic_analysis)- SVD inicialmente aplicado en la PNL
+- [Trefethen 与 Bau 的《数值线性代数》](https://people.maths.ox.ac.uk/trefethen/text.html)- Comprender el algoritmo de SVD y su carácter numérico

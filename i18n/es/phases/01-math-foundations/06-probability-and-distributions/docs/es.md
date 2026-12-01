@@ -1,266 +1,284 @@
-# Probabilidad y distribución
+# 概率与分布 (probabilidad y distribución)
 
-> La probabilidad es el lenguaje que utiliza la IA para expresar la incertidumbre.
+> 概率 es el lenguaje utilizado por la IA para expresar incertidumbre.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–04 课
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar los PMF y los PDF desde cero para las distribuciones Bernoulli, categórica, Poisson, uniforme y normal
-- Computa el valor esperado, la varianza y usa el Teorema del límite central para explicar por qué los gaussianos dominan
-- Construir las funciones softmax y log-softmax con el truco de estabilidad numérica (sustraer logit máximo)
-- Calcular la pérdida de entropía cruzada de logits y conectarla a la probabilidad de log negativo
+- Desde la realización de la distribución de la probabilidad de la distribución de la distribución de la distribución de la distribución de la probabilidad y la distribución de la distribución normal (FPM) y la función de densidad de la probabilidad (FD)
+- 计算期望值与方差,并用中心极限理(Central Limit Theorem,CLT) Explicar por qué la distribución de altas altas es tan habitual
+- Uso de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la
+- Desde el valor lógico (logits) calcular el intercambio (s) pérdida (cross-entropy loss),并将其与负对数似然 (negativo log-probabilidad)
 
-## El problema
+## 问题(El problema)
 
-Una salida de clasificador `[0.03, 0.91, 0.06]`Un modelo de lenguaje elige la siguiente palabra de 50.000 candidatos. Un modelo de difusión genera imágenes tomando muestras de distribuciones aprendidas.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `[0.03, 0.91, 0.06]`◊ modelos de lenguaje seleccionan entre 50.000 palabras candidatas ◊ modelos de difusión a través de la toma de una muestra de la distribución de los conocidos ◊ estas son las probabilidades en el papel de la difusión ◊
 
-Cada predicción que hace un modelo es una distribución de probabilidades. Cada función de pérdida mide cuán lejos está la distribución prevista de la verdadera. Cada paso de entrenamiento ajusta los parámetros para que una distribución se vea más parecida a otra. Sin probabilidad, no puedes leer un solo documento de ML, deshacerte de un solo modelo o entender por qué tu pérdida de entrenamiento es NaN.
+ Cada predicción realizada por el modelo es una distribución de probabilidad.  Cada función de pérdida está en la distancia entre la distribución de probabilidad y la distribución real.  Cada paso de entrenamiento está en la regulación de los parámetros, hacer que una distribución se acerque más a otra distribución.  No entiendo la probabilidad, usted no puede leer el aprendizaje automático.  El aprendizaje automático, ML)
 
-## El concepto
+## 概念(El concepto)
 
-### Eventos, espacios de muestra y probabilidad
+### 事件、样本空间与概率 (eventos, espacios de muestra y probabilidad)
 
-El espacio de muestra S es el conjunto de todos los resultados posibles. Un evento es un subconjunto del espacio de muestra.
+样本空间(Espacio de muestra)$S$Es un conjunto de todos los posibles resultados. Eventos. Evento es un subconjunto de espacio.
 
 ```
-Coin flip:
+抛硬币：
   S = {H, T}
   P(H) = 0.5,  P(T) = 0.5
 
-Single die roll:
+掷一次骰子：
   S = {1, 2, 3, 4, 5, 6}
   P(even) = P({2, 4, 6}) = 3/6 = 0.5
 ```
 
-Tres axiomas definen toda la probabilidad:
-1. P(A) >= 0 para cualquier evento A
-2. P(S) = 1 (algo siempre sucede)
-3. P(A o B) = P(A) + P(B) cuando A y B no pueden ocurrir ambas
+El sistema de la probabilidad se define en el siguiente sentido:
+1. Para cualquier evento$A$¿ Qué ?$P(A) \ge 0$
+2. $P(S) = 1$(Siempre hay algún resultado ocurrir)
+3. Cuando$A$Y $B$No puede suceder al mismo tiempo,$P(A \text{ or } B) = P(A) + P(B)$
 
-Todo lo demás (teorema de Bayes, expectativas, distribuciones) se sigue de estas tres reglas.
+Todo el resto de los contenidos de la teoría de Bayes, las expectativas y la distribución, se derivan de estas tres reglas.
 
-### Probabilidad condicional y independencia
+### 条件概率与独立性 (probabilidad y independencia condicionadas)
 
-P ((A) B) es la probabilidad de A dada que B sucedió.
+$P(A \mid B)$Es en el$B$ en condiciones de que ya ha ocurrido $A$ probabilidad de que ocurra 
 
 ```
 P(A|B) = P(A and B) / P(B)
 
-Example: deck of cards
+示例：一副扑克牌
   P(King | Face card) = P(King and Face card) / P(Face card)
                       = (4/52) / (12/52)
                       = 4/12 = 1/3
 ```
 
-Dos eventos son independientes cuando saber uno no te dice nada del otro:
+Si sabe si un evento ocurrió, no puede proporcionar información sobre otro evento, entonces estos dos eventos son independientes:
 
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
-Independent:   P(A|B) = P(A)
-Equivalent to: P(A and B) = P(A) * P(B)
-```
 
-Los tiros de monedas son independientes, pero los tiros sin reemplazo no lo son.
+Muchas veces lanzan monedas entre sí independientes.
 
-### Funciones de masa de probabilidad vs. funciones de densidad de probabilidad
+### 概率质量函数与概率密度函数(Funciones de masa de probabilidad frente a funciones de densidad de probabilidad)
 
-Las variables aleatorias discretas tienen una función de masa de probabilidad (PMF). Cada resultado tiene una probabilidad específica que se puede leer directamente.
+离散随机变量使用概率质量函数 (PMF) ⋅ cada resultado tiene una probabilidad específica que se puede leer directamente ⋅
 
 ```
 PMF: P(X = k)
 
-Fair die:
+公平骰子：
   P(X = 1) = 1/6
   P(X = 2) = 1/6
   ...
   P(X = 6) = 1/6
 
-  Sum of all probabilities = 1
+  所有概率之和 = 1
 ```
 
-Las variables aleatorias continuas tienen una función de densidad de probabilidad (PDF). La densidad en un solo punto no es una probabilidad.
+连续随机变量使用概率密度函数 (PDF) ⋅ densidad de un solo punto no es probabilidad ⋅ de una determinada zona, para obtener probabilidad ⋅
 
 ```
 PDF: f(x)
 
 P(a <= X <= b) = integral of f(x) from a to b
 
-f(x) can be greater than 1 (density, not probability)
+f(x) 可以大于 1（它是密度，不是概率）
 integral from -inf to +inf of f(x) dx = 1
 ```
 
-Esta distinción es importante en ML. Las salidas de clasificación son PMF (elecciones discretas).
+Esta diferencia es importante en el aprendizaje de máquinas.
 
-### Distribuciones comunes
+### 常见分布(Distribuciones comunes)
 
-**Bernoulli:**Un ensayo, dos resultados.
+**伯努利分布（Bernoulli）：**Una prueba, dos resultados.
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-Mean = p,  Variance = p(1-p)
-```
-
-**Categorical:**Los modelos de clasificación de clases múltiples (salida de la máxima suavidad).
-
-```
-P(X = i) = p_i,  where sum of p_i = 1
-Example: P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**Uniform:**Todos los resultados son igualmente probables.
+**类别分布（Categorical）：**Una prueba,$k$种结果──用于多类建模(softmax 输出)
 
-```
-Discrete: P(X = k) = 1/n for k in {1, ..., n}
-Continuous: f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
-**Normal (Gaussian):**La curva de la campana. Parameterizada por medio (mu) y varianza (sigma^2).
+**均匀分布（Uniform）：**Todos los resultados son posibles.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
+```
+
+**正态分布（Normal，又称 Gaussian，高斯分布）：**钟形曲线,由均值($\mu$) y la diferencia$\sigma^2$) Parámetros
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
-Standard normal: mu = 0, sigma = 1
-  68% of data within 1 sigma
-  95% within 2 sigma
-  99.7% within 3 sigma
+标准正态分布：mu = 0, sigma = 1
+  68% 的数据位于均值两侧 1 sigma 内
+  95% 位于 2 sigma 内
+  99.7% 位于 3 sigma 内
 ```
 
-**Poisson:**El número de eventos raros en un intervalo fijo.
+**泊松分布（Poisson）：**固定区间内罕见事件发生次数── para la construcción de la tasa de ocurrencia de los eventos─
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-Mean = lambda,  Variance = lambda
-```
-
-### Valor esperado y variación
-
-El valor esperado es el resultado medio ponderado.
-
-```
-Discrete:   E[X] = sum of x_i * P(X = x_i)
-Continuous: E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
-Las medidas de variación se extienden alrededor de la media.
+### 期望值与方差 (Valor esperado y variación)
 
+期望值 (Value Expected) es el aumento de la media de los resultados.
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-Standard deviation = sqrt(Var(X))
+
+方差 (Variación) mide los datos alrededor de la dispersión del valor promedio.
+
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
-En ML, el valor esperado aparece como la función de pérdida (pérdida promedio sobre la distribución de datos).
+En el aprendizaje automático, el valor esperado se muestra como una función de pérdida (en la distribución de datos) ⋅ diferencia refleja la estabilidad del modelo ⋅ diferencia de grado significa gran ruido de entrenamiento ⋅ diferencia de grado ⋅ diferencia de tamaño.
 
-### Distribuciones conjuntas y marginales
+### 联合分布与边缘分布 (distribuciones conjuntas y marginales)
 
-Una distribución conjunta P ((X, Y) describe dos variables aleatorias juntas.
+联合分布(Distribución conjunta)$P(X, Y)$Describir dos cambios de tiempo.
 
-Ejemplo de PMF conjunta (X = clima, Y = paraguas):
+联合 PMF示例($X$= el clima,$Y$= 是否带):
 
-| | Y=0 (no umbrella) | Y=1 (umbrella) | Marginal P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0 (sun) | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1 (rain) | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **Marginal P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
-La distribución marginal suma la otra variable:
+边缘分布 (distribución marginal) a través de otro cambio en la demanda y la eliminación:
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
-```
-
-Los totales de filas y columnas de la tabla anterior son los márgenes.
-
-### Por qué la distribución normal aparece en todas partes
-
-El Teorema del límite central: la suma (o promedio) de muchas variables aleatorias independientes converge a una distribución normal, independientemente de la distribución original.
-
-```
-Roll 1 die:  uniform distribution (flat)
-Average of 2 dice:  triangular (peaked)
-Average of 30 dice: nearly perfect bell curve
-
-This works for ANY starting distribution.
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
-Por eso es que:
-- Los errores de medición son aproximadamente normales (muchas pequeñas fuentes independientes)
-- Las inicializaciones de peso en las redes neuronales utilizan distribuciones normales
-- El ruido gradiente en SGD es aproximadamente normal (suma de muchos gradientes de muestra)
-- La distribución normal es la distribución máxima de entropía para una media y varianza dada
+El total de cada línea y cada línea es la distribución marginal.
 
-### Probabilidades de registro
+### 正态分布为何无处不在 (por qué la distribución normal aparece en todas partes)
 
-Las probabilidades crudas causan problemas numéricos. Multiplicar muchas probabilidades pequeñas juntas rápidamente se subtrae a cero.
+La diferencia entre el valor medio y el valor medio de las variables independientes de la misma distribución, en la centralización y en la$\sqrt{n}$ Después de la reducción, siempre que la diferencia de las dimensiones de la distribución original sea limitada, independientemente de su forma, tendrán a acercarse a la distribución normal  En cuanto al total de la centralización y la reducción, esta conclusión es igualmente válida
 
 ```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0 (underflow after ~30 terms)
+掷 1 个骰子：均匀分布（平坦）
+2 个骰子的平均值：三角形分布（有峰）
+30 个骰子的平均值：近乎完美的钟形曲线
+
+只要方差有限，这对任意初始分布都成立。
 ```
 
-Las probabilidades de registro arreglan esto. Las multiplicaciones se convierten en adiciones.
+Esto explica por qué:
+- ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆
+- Inicio de la red nerviosa con la distribución normal
+- 随机梯度下降(Stochastic Gradient Descent,SGD) del ruido de la escala se aproxima a la distribución de la escala normal ((
+- En un determinado promedio y diferencia de cuadrangular, la distribución normal es la distribución más grande.
 
+### Sobre la cantidad de probabilidades
+
+La probabilidad inicial traerá un problema numérico.
+
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> finite number (no underflow)
+
+Para la probabilidad numérica se resuelve este problema: multiplicar a aumentar.
+
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
-Reglas:
-- log(a * b) = log(a) + log(b)
-- Las probabilidades de registro son siempre <= 0 (ya que 0 < P <= 1)
-- Más negativo = menos probable
-- La pérdida de entropía cruzada es la probabilidad de registro negativo de la clase correcta
+规则:
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- A la probabilidad de que el número$\le 0$(Porque $0 < P \le 1$(en inglés)
+- Número de valores negativos, probabilidad de que ocurra
+- 交叉损失就是正确类别概率的负对数
 
-### Softmax como distribución de probabilidad
+### 作为概率分布的 Softmax(Softmax como distribución de probabilidad)
 
-Las redes neuronales producen puntajes en bruto (logits). Softmax los convierte en una distribución de probabilidades válida.
+La red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de datos de la red de datos de la red de datos de la red de datos de datos de la red de datos de datos de la red de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de datos de la red de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de datos de la red de datos de la red de datos de datos de la red de red de red de datos de datos de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red de red
 
 ```
 softmax(z_i) = exp(z_i) / sum(exp(z_j) for all j)
 
-Properties:
-  - All outputs are in (0, 1)
-  - All outputs sum to 1
-  - Preserves relative ordering of inputs
-  - exp() amplifies differences between logits
+性质：
+  - 所有输出都位于 (0, 1)
+  - 所有输出之和为 1
+  - 保留输入的相对大小顺序
+  - exp() 放大 logits 之间的差异
 ```
 
-El truco de softmax: restar la máxima logit antes de exponenciar para evitar el desbordamiento.
+Softmax 技巧: Reducir el máximo logit antes de la demanda de índice, para evitar el desbordamiento.
 
 ```
 z = [100, 101, 102]
-exp(102) = overflow
+exp(102) = 溢出
 
 z_shifted = z - max(z) = [-2, -1, 0]
-exp(0) = 1  (safe)
+exp(0) = 1（安全）
 
-Same result, no overflow.
+结果相同，但不会溢出。
 ```
 
-Log-softmax combina softmax y log para la estabilidad numérica. PyTorch utiliza esto internamente para la pérdida de entropía cruzada.
+Log-softmax se combinará con log 合并, para obtener la estabilidad numérica. PyTorch 内部 utiliza el cálculo de la pérdida.
 
-### Muestreo
+### 采样(Muestreo)
 
-Muestreo significa extraer valores aleatorios de una distribución.
-- Dejar de tomar muestras aleatorias de qué neuronas se desprenden
-- Muestras de aumento de datos transformaciones aleatorias
-- Los modelos de lenguaje muestran el siguiente token de la distribución prevista
-- Modelos de difusión muestran ruido y denotan progresivamente
+采样指从分布中抽取随机值──在机器学习中:
+- 随机失活(Dropout) 随机选择 随机选择 随机失活 随机选择 随机选择 随机失活 随机失活 随机失活 随机选择 随机选择 随机选择 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失活 随机失败
+- Datos aumentados (en inglés)
+- 语言模型从预测分布中采样下一个词元(Token)
+-  expansión modelo de ruido, retroceder a ruido
 
-La muestreo de distribuciones arbitrarias requiere técnicas como muestreo de transformación inversa, muestreo de rechazo o el truco de reparameterización (utilizado en VAEs).
+Desde la distribución arbitraria de la muestra se necesita invertir la transformación inversa de la muestra) 、 rechazar la muestra) ‧ Rejección de la muestra) o técnicas de reajuste de la parámetriz ‧ Truco de reparametrización, utilizado en VAE) ‧ etc.
 
 ```figure
 gaussian-pdf
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Bases de probabilidad
+### 第 1 步:概率基础 (Etapón 1: Bases de probabilidad)
 
 ```python
 import math
@@ -282,7 +300,7 @@ p_king_given_face = conditional_probability(4/52, 12/52)
 print(f"P(King | Face card) = {p_king_given_face:.4f}")
 ```
 
-### Paso 2: PMF y PDF desde cero
+### Paso 2: desde el principio implementar PMF y PDF
 
 ```python
 def bernoulli_pmf(k, p):
@@ -305,7 +323,7 @@ def normal_pdf(x, mu, sigma):
     return coeff * math.exp(exponent)
 ```
 
-### Paso 3: Valor esperado y variación
+### Paso 3: Valor esperado y variación)
 
 ```python
 def expected_value(values, probabilities):
@@ -322,7 +340,7 @@ var = variance(die_values, die_probs)
 print(f"Die: E[X] = {mu:.4f}, Var(X) = {var:.4f}, SD = {var**0.5:.4f}")
 ```
 
-### Paso 4: Muestreo de las distribuciones
+### 第 4 步:从分布中采样( Etapa 4: Muestreo de las distribuciones)
 
 ```python
 def sample_bernoulli(p, n=1):
@@ -353,7 +371,7 @@ def sample_normal_box_muller(mu, sigma, n=1):
     return samples
 ```
 
-### Paso 5: Softmax y probabilidades de registro
+### Paso 5: Softmax y probabilidades de registro)
 
 ```python
 def softmax(logits):
@@ -374,7 +392,7 @@ def cross_entropy_loss(logits, target_index):
     return -log_probs[target_index]
 ```
 
-### Paso 6: Teorema de límite central demostración
+### 第 6 步:演示中心极限定理(Pase 6: demostración del teorema de límite central)
 
 ```python
 def demonstrate_clt(dist_fn, n_samples, n_averages):
@@ -385,7 +403,7 @@ def demonstrate_clt(dist_fn, n_samples, n_averages):
     return averages
 ```
 
-### Paso 7: Visualización
+### Sección 7 步:可视化(Pase 7: Visualización)
 
 ```python
 import matplotlib.pyplot as plt
@@ -395,11 +413,11 @@ ys = [normal_pdf(x, mu, sigma) for x, mu, sigma in ...]
 plt.plot(xs, ys)
 ```
 
-Las implementaciones completas con todas las visualizaciones están en `code/probability.py`¿ Qué ?
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `code/probability.py`¿Qué es eso?
 
-## Usalo
+## 实际应用(Use It)
 
-Con NumPy y SciPy, todo lo anterior es de una sola línea:
+Utilizando NumPy y SciPy, las funciones anteriores se pueden completar con una línea de调用:
 
 ```python
 import numpy as np
@@ -418,41 +436,51 @@ print(f"Softmax: {probs}")
 print(f"Log-softmax: {log_probs}")
 ```
 
-Construiste esto desde cero, ahora sabes lo que hacen las llamadas de la biblioteca.
+Ya has logrado estas funciones desde cero. Ahora sabes lo que estas bibliotecas están haciendo.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Implemente muestreo inverso de transformación para la distribución exponencial. Verifique tomando muestras de 10.000 valores y comparando el histograma con el PDF real.
+1. 实现 índice de distribución inverso de variación 采样;; 采样 10,000 个值,将直方图与真实 PDF比较以验证结果;;
 
-2. Construye una tabla de distribución conjunta para dos dados cargados, computa las distribuciones marginales y comprueba si los dados son independientes.
+2. Para dos partes de la distribución conjunta de la distribución, se calcula la distribución de la distribución de la frontera, y se verifica si estas dos partes son independientes.
 
-3. Calcule la pérdida de entropía cruzada para un clasificador de 5 clases que emita logits `[2.0, 0.5, -1.0, 3.0, 0.1]`Cuando la clase correcta es el índice 3. Entonces verifique su respuesta con PyTorch's `nn.CrossEntropyLoss`¿ Qué ?
+3. 某五分类器输出 logits `[2.0, 0.5, -1.0, 3.0, 0.1]`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`nn.CrossEntropyLoss`验证答案──
 
-4. Escriba una función que tome una lista de probabilidades de registro y devuelve la secuencia más probable, la probabilidad total de registro y la probabilidad bruta equivalente. Pruébalo con una oración de 50 palabras donde cada palabra tiene probabilidad 0.01.
+4.  redacción de funciones, recepción de la lista de probabilidades de números, regreso de la secuencia más probable  probabilidad total de números y probabilidad original de igual precio  uso con 50 palabras y probabilidad de cada palabra media de 0.01 de la frase 
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `u`, y luego regresar .$-\ln(1 - u) / \lambda$◊ Revisa si el promedio de muestras se acerca$1/\lambda$, así como si las diferentes cuentas se ajustan a la$\lambda e^{-\lambda x}$¿Qué es eso?
+
+**练习 2。**Completen un formulario de 6x6, para que cada unidad sea probable y todos los unidades sean 1, y luego convoquen `joint_to_marginals` Uso`check_independence`Solo cuando cada unidad es igual a su cantidad de probabilidad de dos bordes, dos son independientes.
+
+**练习 3。**Para logitos  aplicación `softmax`, y luego tomar la indicación de 3 probabilidades $-\ln$◊ El resultado debe ser cerca de 0.421, esto es`nn.CrossEntropyLoss`Para los mismos logitos y el valor dado por el objetivo.
+
+**练习 4。**Para 50 probabilidades de 0.01 palabras, el total debe ser$50 \ln(0.01) \approx -230.26$,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $10^{-100}$¿Qué es eso?
+
+## 关键术语(Términos clave)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sample space | "All the possibilities" | The set S of every possible outcome of an experiment |
-| PMF | "The probability function" | A function that gives the exact probability of each discrete outcome, summing to 1 |
-| PDF | "The probability curve" | A density function for continuous variables. Integrate it over an interval to get probability |
-| Conditional probability | "Probability given something" | P(A\|B) = P(A and B) / P(B). The foundation of Bayesian thinking and Bayes' theorem |
-| Independence | "They don't affect each other" | P(A and B) = P(A) * P(B). Knowing one event tells you nothing about the other |
-| Expected value | "The average" | The probability-weighted sum of all outcomes. The loss function is an expected value |
-| Variance | "How spread out" | The expected squared deviation from the mean. High variance = noisy, unstable estimates |
-| Normal distribution | "The bell curve" | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2)). Appears everywhere due to the CLT |
-| Central Limit Theorem | "Averages become normal" | The mean of many independent samples converges to a normal distribution regardless of the source |
-| Joint distribution | "Two variables together" | P(X, Y) describes the probability of every combination of X and Y outcomes |
-| Marginal distribution | "Sum out the other variable" | P(X) = sum_y P(X, Y). Recovers one variable's distribution from the joint |
-| Log probability | "Log of the probability" | log P(x). Turns products into sums, preventing numerical underflow in long sequences |
-| Softmax | "Turn scores into probabilities" | softmax(z_i) = exp(z_i) / sum(exp(z_j)). Maps real-valued logits to a valid probability distribution |
-| Cross-entropy | "The loss function" | -sum(p_true * log(p_predicted)). Measures how different two distributions are. Lower is better |
-| Logits | "Raw model outputs" | Unnormalized scores before softmax. Named after the logistic function |
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. How models generate output |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
+| 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
+| 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
+| 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
+| 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
+| 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [3Blue1Brown: But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- prueba visual de por qué las medias se vuelven normales
-- [Stanford CS229 Probability Review](https://cs229.stanford.edu/section/cs229-prob.pdf)- una referencia concisa que cubre todo aquí y más
-- [The Log-Sum-Exp Trick](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- por qué es importante la estabilidad numérica y cómo lograrla
+- [3Blue1Brown：中心极限定理究竟是什么？](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- la prueba de la visibilidad de la media de la tendencia a la normalidad
+- [Stanford CS229 概率复习](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简明参考资料,覆盖本课及更多内容
+- [对数求和指数技巧（Log-Sum-Exp Trick）](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- ¿Por qué es importante la estabilidad de valores y cómo se logra

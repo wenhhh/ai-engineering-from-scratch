@@ -1,62 +1,62 @@
-# Transformaciones de matriz
+# 矩阵变换(Transformaciones de matriz)
 
-> Una matriz es una máquina que remodela el espacio. Aprenda lo que hace a cada punto, y usted entiende toda la transformación.
+> La matriz es como una máquina de replantear el espacio. Comprender cómo funciona en cada punto, también comprender todo el cambio.
 
 **Type:** Build
 **Languages:** Python, Julia
-**Prerequisites:** Phase 1, Lessons 01-02 (Linear Algebra Intuition, Vectors & Matrices Operations)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–02 课（线性代数直觉、向量与矩阵运算）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Construir matrices de rotación, escala, corte y reflexión y aplicarlas a puntos 2D y 3D
-- Compone múltiples transformaciones por multiplicación de matriz y verifique que el orden importa
-- Computa valores propios y vectores propios de matrices 2x2 a partir de la ecuación característica
-- Explicar por qué los valores propios determinan las direcciones de PCA, la estabilidad de RNN y el comportamiento de agrupamiento espectral
+- 构造旋转(Rotación) 缩放(Scaling) 剪切(Shearing) y反射(Reflexión)矩阵,并将其应用于二维、三维点
+- 通过矩阵乘法复合多变,并验证顺序会影响结果
+- Desde el caracteres de la ecuación de caracteres) obtención de 2x2 矩阵的特征值 (Eigenvalue) y el caracteres de la ecuación de caracteres (Eigenvector)
+- 解释特征值为何能决定主成分分析 (PCA) de la dirección, ciclo de la red nerviosa (RNN) de la estabilidad y la colección de la raíz (spectral clustering) del comportamiento
 
-## El problema
+## 问题(El problema)
 
-Se lee sobre PCA y se ve "encuentra los propios vectores de la matriz de covarianza". Se lee sobre la estabilidad del modelo y se lee "verifique si todos los valores propios tienen magnitud menor a 1." Se lee sobre el aumento de datos y se ve "aplicar una rotación aleatoria". Nada de esto tiene sentido hasta que se entienda lo que las matrices hacen al espacio geométricamente.
+Cuando se lee PCA, se ve la demanda de la masa de las características de la matriz de diferencia de cuadrícula; cuando se lee la estabilidad del modelo, se ve que se comprueba si el modelo de todos los valores de las características es menor que 1; cuando se lee la mejora de datos, se ve que la aplicación se mueve a medida que se gira. Si no se entiende cómo la matriz en la geometría actúa en el espacio, estas palabras son difíciles de entender.
 
-Las matrices no son sólo redes de números. Son máquinas espaciales. Una matriz de rotación gira puntos. Una matriz de escalación las estira. Una matriz de corte las inclina. Cada transformación que una red neuronal aplica a los datos es una de estas operaciones o una composición de ellas. Esta lección hace que esas operaciones sean concretas.
+La matriz no es sólo una tabla digital, sino un instrumento del espacio de operación. La rotatoria hace que los puntos se muevan, se acelera la posición de la matriz, se corta la matriz para que se inclina. La red neuronal actúa sobre cada cambio de datos, todo puede ser considerado como una especie de operación o una composición de ellas.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Transformaciones como matrices
+### Usar矩阵表示变换(Transformaciones como matrices)
 
-Cada transformación lineal en 2D puede ser escrita como una matriz 2x2. La matriz le dice exactamente dónde terminan los vectores base [1, 0] y [0, 1]. Todo lo demás sigue.
+Cada cambio de línea en el espacio de dos dimensiones puede ser escrito en 2x2 矩阵──矩阵明确告诉你,基向量 [1, 0] 和 [0, 1] 最终移到哪里,其他点的变化由此确定──
 
 ```mermaid
 graph LR
-    subgraph Before["Standard Basis"]
-        e1["e1 = [1, 0] (along x)"]
-        e2["e2 = [0, 1] (along y)"]
+    subgraph Before["标准基（Standard Basis）"]
+        e1["e1 = [1, 0]（沿 x 轴）"]
+        e2["e2 = [0, 1]（沿 y 轴）"]
     end
-    subgraph Transform["Matrix M"]
-        M["M = columns are new basis vectors"]
+    subgraph Transform["矩阵 M"]
+        M["M 的各列是变换后的基向量"]
     end
-    subgraph After["After Transformation M"]
-        e1p["e1' = new x-basis"]
-        e2p["e2' = new y-basis"]
+    subgraph After["经过变换 M"]
+        e1p["e1' = 新的 x 方向基向量"]
+        e2p["e2' = 新的 y 方向基向量"]
     end
     e1 --> M --> e1p
     e2 --> M --> e2p
 ```
 
-### Rotación
+### 旋转(Rotación)
 
-Una rotación 2D por ángulo theta mantiene intactos las distancias y los ángulos.
+En el espacio de dos dimensiones rotear$\theta$角, mantendrá la distancia con el ángulo invariable, haciendo que cada punto se mueva a lo largo del arco circular.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Rotation"]
+    subgraph Before["旋转前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Rot["Rotate 45 degrees"]
+    subgraph Rot["旋转 45 度（Rotation）"]
         R["R(θ) = [[cos θ, -sin θ], [sin θ, cos θ]]"]
     end
-    subgraph After["After Rotation"]
+    subgraph After["旋转后"]
         Ap["A'(0.71, 2.12)"]
         Bp["B'(-1.41, 1.41)"]
     end
@@ -64,36 +64,30 @@ graph LR
     B --> R --> Bp
 ```
 
-En 3D, giras alrededor de un eje. Cada eje tiene su propia matriz de rotación:
+Tres dimensiones de rotación alrededor de un eje se realizan, cada eje tiene una matriz de rotación correspondiente:
 
-```
-Rz(theta) = | cos  -sin  0 |     Rotate around z-axis
-            | sin   cos  0 |     (x-y plane spins, z stays)
-            |  0     0   1 |
-
-Rx(theta) = | 1   0     0    |   Rotate around x-axis
-            | 0  cos  -sin   |   (y-z plane spins, x stays)
-            | 0  sin   cos   |
-
-Ry(theta) = |  cos  0  sin |     Rotate around y-axis
-            |   0   1   0  |     (x-z plane spins, y stays)
-            | -sin  0  cos |
+```math
+\begin{aligned}
+R_z(\theta) &= \begin{bmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{bmatrix} \quad \text{Rotate around z-axis (x-y plane spins, z stays)} \\[6pt]
+R_x(\theta) &= \begin{bmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{bmatrix} \quad \text{Rotate around x-axis (y-z plane spins, x stays)} \\[6pt]
+R_y(\theta) &= \begin{bmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{bmatrix} \quad \text{Rotate around y-axis (x-z plane spins, y stays)}
+\end{aligned}
 ```
 
-### Escalado
+### 缩放(Escalado)
 
-El estiramiento de escala se extiende o se comprime a lo largo de cada eje de forma independiente.
+缩放沿每条坐标轴分别拉伸或压缩──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Scaling"]
+    subgraph Before["缩放前"]
         A["A(2, 1)"]
         B["B(0, 2)"]
     end
-    subgraph Scale["Scale sx=2, sy=0.5"]
+    subgraph Scale["缩放（Scaling），sx=2, sy=0.5"]
         S["S = [[2, 0], [0, 0.5]]"]
     end
-    subgraph After["After Scaling"]
+    subgraph After["缩放后"]
         Ap["A'(4, 0.5)"]
         Bp["B'(0, 1)"]
     end
@@ -101,144 +95,144 @@ graph LR
     B --> S --> Bp
 ```
 
-### El corte de piezas
+### 剪切(Caición)
 
-El corte inclina un eje mientras mantiene fijo el otro.
+剪切使一条坐标轴倾斜,另一条保持不变,将矩形变为平行四边形──
 
 ```mermaid
 graph LR
-    subgraph Before["Before Shear"]
+    subgraph Before["剪切前"]
         A["A(1, 0)"]
         B["B(0, 1)"]
     end
-    subgraph Shear["Shear in x, k=1"]
+    subgraph Shear["沿 x 剪切（Shear），k=1"]
         Sh["Shx = [[1, k], [0, 1]]"]
     end
-    subgraph After["After Shear"]
-        Ap["A(1, 0) unchanged"]
-        Bp["B'(1, 1) shifted"]
+    subgraph After["剪切后"]
+        Ap["A(1, 0) 不变"]
+        Bp["B'(1, 1) 发生偏移"]
     end
     A --> Sh --> Ap
     B --> Sh --> Bp
 ```
 
-Matrices de corte:
-- `Shx = [[1, k], [0, 1]]`cambios x por k * y
-- `Shy = [[1, 0], [k, 1]]`cambios y por k * x
+剪切矩阵:
+- `Shx = [[1, k], [0, 1]]`¿ Qué ?$x$偏移   por el que se$k \cdot y$
+- `Shy = [[1, 0], [k, 1]]`¿ Qué ?$y$偏移   por el que se$k \cdot x$
 
 ### Reflexión
 
-El reflejo refleja puntos a través de un eje o una línea.
+Reflexión sobre un eje de la línea o del mirador.
 
 ```mermaid
 graph LR
-    subgraph Before["Before Reflection"]
+    subgraph Before["反射前"]
         A["A(2, 1)"]
     end
-    subgraph Reflect["Reflect across y-axis"]
+    subgraph Reflect["关于 y 轴反射（Reflection）"]
         R["[[-1, 0], [0, 1]]"]
     end
-    subgraph After["After Reflection"]
+    subgraph After["反射后"]
         Ap["A'(-2, 1)"]
     end
     A --> R --> Ap
 ```
 
-Matrices de reflexión:
-- Reflexión a través del eje y: `[[-1, 0], [0, 1]]`
-- Reflejo a través del eje x: `[[1, 0], [0, -1]]`
+Reflexión:
+- 关于 y 轴反射:`[[-1, 0], [0, 1]]`
+-  Sobre el reflejo de la x 轴:`[[1, 0], [0, -1]]`
 
-### Compuesto: transformaciones de cadenas
+### 复合:串联多个变换(Compuesto: transformaciones de cadena)
 
-Aplicar la transformación A y luego B es lo mismo que multiplicar sus matrices: `result = B @ A @ point`La orden es importante. girar luego la escala da resultados diferentes a la escala luego girar.
-
-```mermaid
-graph LR
-    subgraph Path1["Rotate 90 then Scale (2, 0.5)"]
-        P1["(1, 0)"] -->|"Rotate 90"| P2["(0, 1)"] -->|"Scale"| P3["(0, 0.5)"]
-    end
-```
-
-Compuesto por: `S @ R = [[0, -2], [0.5, 0]]`
+Primero aplicado a A, después aplicado a B, igual al valor de multiplicarse por la matriz de los mismos:`result = B @ A @ point`◊ El orden es importante, el primer giro se vuelve a reducir, diferente del resultado del primer giro se vuelve a reducir.
 
 ```mermaid
 graph LR
-    subgraph Path2["Scale (2, 0.5) then Rotate 90"]
-        Q1["(1, 0)"] -->|"Scale"| Q2["(2, 0)"] -->|"Rotate 90"| Q3["(0, 2)"]
+    subgraph Path1["先旋转 90 度，再按 (2, 0.5) 缩放"]
+        P1["(1, 0)"] -->|"旋转 90 度"| P2["(0, 1)"] -->|"缩放"| P3["(0, 0.5)"]
     end
 ```
 
-Compuesto por: `R @ S = [[0, -0.5], [2, 0]]`
+复合矩阵:`S @ R = [[0, -2], [0.5, 0]]`
 
-Diferentes resultados. La multiplicación de matrices no es commutativa.
-
-### Valores propios y vectores propios
-
-La mayoría de los vectores cambian de dirección cuando una matriz los alcanza. Los vectores propios son especiales: la matriz solo los escala, nunca los gira. El factor de escala es el valor propio.
-
+```mermaid
+graph LR
+    subgraph Path2["先按 (2, 0.5) 缩放，再旋转 90 度"]
+        Q1["(1, 0)"] -->|"缩放"| Q2["(2, 0)"] -->|"旋转 90 度"| Q3["(0, 2)"]
+    end
 ```
+
+复合矩阵:`R @ S = [[0, -0.5], [2, 0]]`
+
+结果不同,因为矩阵乘法不满足交换律 (la commutatividad)
+
+### Términos de valor y valores propios
+
+La mayoría de los vectores pasan por la matriz cambiando de dirección. La matriz se aclina, no hace girar.
+
+```text
 A @ v = lambda * v
 
-v is the eigenvector (direction that survives)
-lambda is the eigenvalue (how much it stretches)
+v 是特征向量（变换后保留的方向）
+lambda 是特征值（缩放倍数）
 
-Example: A = | 2  1 |
+示例：A = | 2  1 |
              | 1  2 |
 
-Eigenvector [1, 1] with eigenvalue 3:
-  A @ [1,1] = [3, 3] = 3 * [1, 1]     (same direction, scaled by 3)
+特征向量 [1, 1]，对应特征值 3：
+  A @ [1,1] = [3, 3] = 3 * [1, 1]     （方向相同，放大 3 倍）
 
-Eigenvector [1, -1] with eigenvalue 1:
-  A @ [1,-1] = [1, -1] = 1 * [1, -1]  (same direction, unchanged)
+特征向量 [1, -1]，对应特征值 1：
+  A @ [1,-1] = [1, -1] = 1 * [1, -1]  （方向相同，保持不变）
 ```
 
-La matriz se extiende el espacio por 3x a lo largo de [1, 1] y mantiene [1, -1] sin cambios.
+矩阵沿 [1, 1] 方向将空间拉伸为 3 倍,沿 [1, -1] 方向则保持不变──其他方向都是这两个方向的组合──
 
-### Composición propia
+### 特征分解(Compuesta propia)
 
-Si una matriz tiene n vectores propios linealmente independientes, se puede descomponer:
+Si la rectitud tiene$n$个线性无关特征向量, se puede hacer la siguiente descomposición:
 
-```
+```text
 A = V @ D @ V^(-1)
 
-V = matrix whose columns are eigenvectors
-D = diagonal matrix of eigenvalues
-V^(-1) = inverse of V
+V = 各列为特征向量的矩阵
+D = 由特征值组成的对角矩阵
+V^(-1) = V 的逆矩阵
 
-This says: rotate into eigenvector coordinates, scale along each axis, rotate back.
+含义：旋转到特征向量坐标系，沿各轴缩放，再旋转回来。
 ```
 
-### Por qué importan los valores propios
+### ¿Por qué el valor de las características es importante?
 
-**PCA.**Los vectores propios de la matriz de covarianza son los componentes principales. Los valores propios le dicen cuánto variación capta cada componente.
+**主成分分析（PCA）。**协方差矩阵 ([[matriz de covarianza]]) 的特征向量就是主成分 ([[componente principal]]), 特征值则表示各主成分包含多少方差──按特征值排序,保留前 $k$个,就完成降维(Reducción de dimensiones)
 
-**Stability.**En redes y sistemas dinámicos recurrentes, los valores propios con magnitud > 1 causan que las salidas exploten.
+**稳定性（Stability）。**En la red circular y el sistema de energía dinámica, el modelo mayor de 1 tiene un valor de características que hace que el resultado explode, el modelo menor de 1 tiene un resultado que hace que el resultado desaparezca.
 
-**Spectral methods.**Las redes neuronales de gráficos utilizan valores propios de la matriz adyacente.
+**谱方法（Spectral methods）。**图神经网络 (graph neural network) usando la matriz de adyacencia adyacente (adyacence matrix) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph adyacence matrix) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matriz de adyacencia (graph neural network) de la matrix de adyacencia (graph neural network) de la matrix de adyacencia (graph neural network) de adyacencia) de la matrix de la matrix de la matriz (graph neural network) de adyacencia (graph neural network) de la matrix de adyacencia (graph) de la matrix de la matrix de adyacencia (graph) de la matrix de adyacencia (graph) de la matrix de adyacencia de adyacencia de la matrix de la matrix de adyacencia (graph) de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de adyacencia de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la matrix de la mat
 
-### Determinante como factor de escala de volumen
+### 行列式作为体积缩放因子 (Determinante como factor de escala de volumen)
 
-El determinante de una matriz de transformación le dice cuánto escala el área (2D) o volumen (3D).
+变换矩阵的行列式 (Determinante) indica el grado de reducción de la dimensión en dos dimensiones o en tres dimensiones.
 
-```
-det = 1:   area preserved (rotation)
-det = 2:   area doubled
-det = 0:   space crushed to lower dimension (singular)
-det = -1:  area preserved but orientation flipped (reflection)
+```text
+det = 1:   面积保持不变（旋转）
+det = 2:   面积变为两倍
+det = 0:   空间压缩到更低维度（奇异）
+det = -1:  面积不变，但定向翻转（反射）
 
-| det(Rotation) | = 1        (always)
+| det(Rotation) | = 1        （始终如此）
 | det(Scale sx, sy) | = sx * sy
-| det(Shear) | = 1           (area preserved)
-| det(Reflection) | = -1     (orientation flipped)
+| det(Shear) | = 1           （面积不变）
+| det(Reflection) | = -1     （定向翻转）
 ```
 
 ```figure
 matrix-transform
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Matrices de transformación desde cero (Python)
+### 步骤 1: desde el zero realizar cambios en la matriz de transformación desde cero,Python)
 
 ```python
 import math
@@ -289,7 +283,7 @@ reflected = mat_vec_mul(reflection_y(), [2.0, 1.0])
 print(f"Reflect (2,1) across y: ({reflected[0]:.1f}, {reflected[1]:.1f})")
 ```
 
-### Paso 2: Composición de las transformaciones
+### 步骤 2:变换的复合(Compuesta de las transformaciones)
 
 ```python
 R = rotation_2d(math.pi / 2)
@@ -307,9 +301,9 @@ print(f"Scale then rotate 90: ({result2[0]:.2f}, {result2[1]:.2f})")
 print(f"Same? {result1 == result2}")
 ```
 
-### Paso 3: Valores propios desde cero (2x2)
+### 步骤 3: desde零计算特征值(Eigenvalues desde cero,2x2)
 
-Para una matriz 2x2 `[[a, b], [c, d]]`, los valores propios resuelven la ecuación característica: `lambda^2 - (a+d)*lambda + (ad - bc) = 0`¿ Qué ?
+对于 2x2 矩阵 `[[a, b], [c, d]]`, el valor de las características es el de las características$\lambda^2 - (a+d)\lambda + (ad - bc) = 0$De la solución.
 
 ```python
 def eigenvalues_2x2(matrix):
@@ -354,7 +348,7 @@ for val in vals:
     print(f"    l*v = {[round(x,4) for x in scaled]}")
 ```
 
-### Paso 4: Determinante como factor de escala de volumen
+### 步骤 4:行列式作为体积缩放因子 (Determinante como factor de escala de volumen)
 
 ```python
 def det_2x2(matrix):
@@ -370,9 +364,9 @@ print(f"det(singular)     = {det_2x2(singular):.1f}")
 print("Singular: columns are proportional, space collapses to a line.")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-NumPy maneja todo esto con rutinas optimizadas.
+NumPy 通过优化过的例程完成上述全部操作──
 
 ```python
 import numpy as np
@@ -411,7 +405,7 @@ print(f"Original:\n{B}")
 print(f"Reconstructed:\n{reconstructed}")
 ```
 
-### Rotación 3D con NumPy
+### Utiliza NumPy  realizar tres维旋转(rotations 3D con NumPy)
 
 ```python
 def rotation_3d_z(theta):
@@ -431,35 +425,43 @@ print(f"Rotate 90 around z: {np.round(rotated_z, 4)}")
 print(f"Rotate 90 around x: {np.round(rotated_x, 4)}")
 ```
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección construye las bases geométricas para el análisis de peso de PCA (fase 2) y la red neuronal. El código de valor propio/eigenvector construido aquí es el mismo algoritmo que impulsa la reducción de dimensionalidad, el agrupamiento espectral y el análisis de estabilidad en los sistemas ML de producción.
+Este curso se desarrolla en la fase 2 del análisis de peso de PCA y redes neuronales para establecer una base geográfica.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Aplique la rotación, la escala y el corte a un cuadrado unitario (corneras en [0,0], [1,0], [1,1], [0,1]). Imprima las esquinas transformadas para cada una. Verifique que la rotación preserva las distancias entre las esquinas.
+1. Para la aplicación de unidad de forma cuadrada de rotación, acrecentamiento y corte, cuatro puntos de arriba se dividen en [0,0]、[1,0]、[1,1]、[0,1]── imprimir cada punto de arriba de la rotación posterior, y verificar la rotación para mantener la distancia entre los puntos de arriba.
 
-2. Encuentra los valores propios de la matriz [[4, 2], [1, 3]] a mano utilizando la ecuación característica. Luego verifica con tu función desde cero y con NumPy.
+2. Utiliza características de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de la matriz de cálculo de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la matriz de la mat
 
-3. Crea una composición de tres transformaciones (rota 30 grados, escala por [1,5, 0,8], corte con kx=0,3) y apliquela a 8 puntos dispuestos en un círculo. Imprima antes y después de las coordenadas. Computa el determinante de la matriz compuesta y verifica que es igual al producto de los determinantes individuales.
+3. 复合三个变换: rotación 30 度、按 [1.5, 0.8] 缩放、以 kx=0.3 剪切──将复合变换应用于沿周排列的8个点,印变前后的坐标──计算复合矩阵的行列式,验证其等于各矩阵行列式的乘积──
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**Uso `mat_vec_mul`¿ Qué ?`rotation_2d`¿Qué es esto?`scaling_2d`Y `shearing_2d`Se aplican por separado a cada punto de la punta. Para el cambio de giro, se deben mantener inalteradas las 4 líneas de longitud del borde del anterior y el de la segunda línea de longitud del rincón.
+
+**练习 2。**写出特征方程                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $\lambda^2 - (\text{trace})\lambda + \det = 0$Y buscar la solución. Revisa si las dos raíces y si es igual a la muestra.`eigenvalues_2x2`Y `np.linalg.eigvals`El resultado en comparación.
+
+**练习 3。**Construir estas tres matrices                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `shearing_2d(0.3, 0)`), según la aplicación`mat_mul`相乘,并将结果应用于 8 个点 $(\cos\theta, \sin\theta)$ La rotación y el corte de las filas son de 1, por lo que se compone de la matriz `det_2x2` deben ser iguales $1.5 \times 0.8 = 1.2$¿Qué es eso?
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Rotation matrix | "Spins things" | An orthogonal matrix that moves points along circular arcs while preserving distances and angles. Determinant is always 1. |
-| Scaling matrix | "Makes things bigger" | A diagonal matrix that stretches or compresses independently along each axis. Determinant is the product of scale factors. |
-| Shearing matrix | "Slants things" | A matrix that shifts one coordinate proportionally to another, turning rectangles into parallelograms. Determinant is 1. |
-| Reflection | "Mirrors things" | A matrix that flips space across an axis or plane. Determinant is -1. |
-| Composition | "Do two things" | Multiplying transformation matrices to chain operations. Order matters: B @ A means apply A first, then B. |
-| Eigenvector | "Special direction" | A direction that the matrix only scales, never rotates. The transformation's fingerprint. |
-| Eigenvalue | "How much it stretches" | The scalar factor by which the matrix scales its eigenvector. Can be negative (flip) or complex (rotation). |
-| Eigendecomposition | "Break the matrix apart" | Writing a matrix as V @ D @ V^(-1), separating it into its fundamental scaling directions and magnitudes. |
-| Determinant | "A single number from a matrix" | The factor by which the transformation scales area (2D) or volume (3D). Zero means the transformation is irreversible. |
-| Characteristic equation | "Where eigenvalues come from" | det(A - lambda * I) = 0. The polynomial whose roots are the eigenvalues. |
+| 旋转矩阵（Rotation matrix） | “把东西转动” | 使点沿圆弧移动、保持距离与角度不变的正交矩阵，行列式始终为 1。 |
+| 缩放矩阵（Scaling matrix） | “把东西放大” | 沿各轴独立拉伸或压缩的对角矩阵，行列式等于缩放因子的乘积。 |
+| 剪切矩阵（Shearing matrix） | “让东西倾斜” | 让一个坐标按另一个坐标成比例偏移，使矩形变为平行四边形的矩阵，行列式为 1。 |
+| 反射（Reflection） | “镜像翻转” | 将空间关于某条轴或某个平面翻转的矩阵，行列式为 -1。 |
+| 复合（Composition） | “做两件事” | 通过变换矩阵相乘串联操作，顺序重要：B @ A 表示先应用 A，再应用 B。 |
+| 特征向量（Eigenvector） | “特殊方向” | 矩阵只会缩放、不使其旋转的方向，体现变换的特征。 |
+| 特征值（Eigenvalue） | “拉伸多少” | 矩阵缩放其特征向量的标量因子，可以为负数（翻转）或复数（旋转）。 |
+| 特征分解（Eigendecomposition） | “拆开矩阵” | 将矩阵写成 $V D V^{-1}$，分离其基本缩放方向与缩放量。 |
+| 行列式（Determinant） | “矩阵算出的一个数” | 变换对二维面积或三维体积的缩放因子，为零表示变换不可逆。 |
+| 特征方程（Characteristic equation） | “特征值从哪里来” | $\det(A - \lambda I) = 0$，其多项式的根就是特征值。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [3Blue1Brown: Linear Transformations](https://www.3blue1brown.com/lessons/linear-transformations)-- intuición visual para cómo las matrices remodelar el espacio
-- [3Blue1Brown: Eigenvectors and Eigenvalues](https://www.3blue1brown.com/lessons/eigenvalues)-- la mejor explicación visual de lo que los propios vectores significan geométricamente
-- [MIT 18.06 Lecture 21: Eigenvalues and Eigenvectors](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)- El tratamiento clásico de Gilbert Strang
+- [3Blue1Brown：线性变换（Linear Transformations）](https://www.3blue1brown.com/lessons/linear-transformations)Directorio de la muestra de cómo se vuelve a crear espacio
+- [3Blue1Brown：特征向量与特征值（Eigenvectors and Eigenvalues）](https://www.3blue1brown.com/lessons/eigenvalues)Por medio de imágenes explican las características de la geometría de la masa
+- [MIT 18.06 第 21 讲：特征值与特征向量（Eigenvalues and Eigenvectors）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/)El libro de Gilbert Strang
