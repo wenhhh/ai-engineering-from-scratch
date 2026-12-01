@@ -1,43 +1,43 @@
-# CNNs y RNNs para texto
+# Utilizando en texto de CNN y RNN (CNN y RNN para texto)
 
-> Las convoluciones aprenden n-gramos. las repeticiones recuerdan. ambas son reemplazadas por la atención. ambas siguen siendo importantes en hardware limitado.
+> 卷积学习 n 元词组, ciclo de conservación de la memoria── ambas son sustituidas por la atención, pero todavía tienen valor en los hardware restringidos──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 11 (PyTorch Intro), Phase 5 · 03 (Word Embeddings), Phase 4 · 02 (Convolutions from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 11（PyTorch 入门，PyTorch Intro），阶段 5 · 03（词嵌入，Word Embeddings），阶段 4 · 02（从零实现卷积，Convolutions from Scratch）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-TF-IDF y Word2Vec producen vectores planos que ignoran el orden de palabras.`dog bites man`de la`man bites dog`El orden de palabras a veces lleva la señal.
+TF-IDF y Word2Vec generados ignorando el volumen de los términos.`dog bites man`Con`man bites dog`Pero el término tiene un tiempo justo en el que se encuentra el señal.
 
-Dos familias de arquitecturas llenaron ese vacío antes de que llegaran los transformadores.
+El transformador apareció antes, dos tipos de arquitectura llenaron este vacío.
 
-**Convolutional nets for text (TextCNN).**Aplicar convulsiones 1D sobre secuencias de incorporaciones de palabras. Un filtro de ancho 3 es un detector de trigramas aprendizable: abarca tres palabras y saca una puntuación. Apila diferentes anchos (2, 3, 4, 5) para detectar patrones de múltiples escalas.
+**文本卷积网络（TextCNN）。**Para la secuencia de palabras de inserción ejecutar un volumen de volumen. La amplitud de 3 de un 波器 es un tres-valores de la palabra de conjunto de pruebas que pueden aprender, cubre tres palabras y produce un número de partes.
 
-**Recurrent nets (RNN, LSTM, GRU).**Procesar tokens uno a la vez, manteniendo un estado oculto que transporta la información hacia adelante. Secuenciales, con capacidad de memoria, comprimentos de entrada flexibles.
+**循环网络（Recurrent nets，RNN、LSTM、GRU）。**Cada vez que se trata de un término, se mantiene el estado oculto del mensaje que se transmite.
 
-Esta lección construye ambos, y luego nombra el fracaso que motivó la atención.
+En este curso se explican las dos cosas, y se explica qué fallos han contribuido al mecanismo de atención.
 
-## El concepto
+## 概念(El concepto)
 
-**TextCNN**Los tokens se incorporan.`k`La convolución 1D desliza un filtro en forma consecutiva `k`-gramos de embebidos, que producen un mapa de características. Global max-pooling sobre ese mapa elige la activación más fuerte. Concatenate max-pooled salidas de varios filtros anchos. alimentación a una cabeza de clasificador.
+**TextCNN**(Kim, 2014): "Predizir palabras en el interior de la ciudad"`k`El volumen de la máquina está en constante`k`Se puede utilizar para la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de los tipos de datos de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de la clasificación de la clasificación de los tipos de datos de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de los tipos de datos de clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la clasificación de la lista de la lista de la lista de
 
-Por qué funciona. Un filtro es un n-gram aprendible. El max-pooling es invariable en posición, por lo que "no bueno" dispara la misma característica al comienzo o a mediados de una revisión. Tres anchos de filtro con 100 filtros cada uno te da 300 detectores de n-gram aprendices. El entrenamiento es paralelo; no hay dependencia secuencial.
+Su eficacia consiste en: 波器就是可学习的 n 元词组──最大池化具有位置不变性,所以不好出现在评论开头或中间,都会激活相同特征──三种宽度、每种100个波器,便得到300个学习到的 n 元词组检测器──训练可并行,没有顺序依赖──
 
-**RNN.**En cada paso .`t`, el estado oculto .`h_t = f(W * x_t + U * h_{t-1} + b)`- Compartir .`W`¿ Qué ?`U`¿ Qué ?`b`El estado oculto en el tiempo.`T`Es un resumen de todo el prefijo.`h_1 ... h_T`(máximo, medio o último).
+**循环神经网络（RNN）。**Cada paso del tiempo.`t`, estado oculto por`h_t = f(W * x_t + U * h_{t-1} + b)` Por el tiempo compartido`W`¿Qué es esto?`U`¿Qué es esto?`b`ᅳ时刻 `T`El estado oculto es el resumen de todo el anterior.`h_1 ... h_T`Se puede obtener el valor máximo, el valor medio o el estado final.
 
-Las RNN simples sufren de desvanecimiento de los gradientes.**LSTM**añade puertas que deciden qué olvidar, qué almacenar y qué sacar, estabilizando los gradientes a través de largas secuencias.**GRU**simplifica el LSTM a dos puertas; funciona de manera similar con menos parámetros.
+Normal RNN tiene gradiente desaparecido (Gradente desapareciente)**长短期记忆网络（LSTM）**加入门控, decidir olvidar lo que 储存什么,输出什么, hacer que la longitud del tramo sea más estable.**门控循环单元（GRU）**Simplificar LSTM en dos puertas, los parámetros son menores y se muestran más cerca.
 
-**Bidirectional RNNs**ejecutar un RNN hacia adelante y otro hacia atrás, concatenando estados ocultos. la representación de cada token ve tanto el contexto izquierdo como el derecho. Es esencial para etiquetar tareas.
+**双向 RNN（Bidirectional RNN）**Está en marcha un RNN, en marcha otra, re-implicación estado oculto. Cada palabra indica que todos pueden ver los dos lados de la siguiente, esto es esencial para la tarea de etiquetado.
 
 ```figure
 rnn-unroll
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: TextCNN en PyTorch
+### 步骤 1: utilizar PyTorch 实现 TextCNN(TextCNN en PyTorch)
 
 ```python
 import torch
@@ -67,9 +67,9 @@ class TextCNN(nn.Module):
         return self.fc(self.dropout(h))
 ```
 
-El `transpose(1, 2)`reformulaciones `[batch, seq_len, embed_dim]`¿ Qué ?`[batch, embed_dim, seq_len]`Porque ...`nn.Conv1d`El eje medio se trata de canales.
+`transpose(1, 2)`¿ Qué ?`[batch, seq_len, embed_dim]`变为   cambió`[batch, embed_dim, seq_len]`, porque `nn.Conv1d`Se puede ver el eje medio como un camino.
 
-### Paso 2: Clasificador LSTM
+### 步骤 2:LSTM 分类器(LSTM clasificador)
 
 ```python
 class LSTMClassifier(nn.Module):
@@ -88,11 +88,11 @@ class LSTMClassifier(nn.Module):
         return self.fc(self.dropout(pooled))
 ```
 
-Para la clasificación, el max-pooling suele superar el tomar el último estado oculto porque la información al final de una larga secuencia tiende a dominar el último estado.
+En las tareas de clasificación, la mayor acumulación suele ganar sólo en el estado oculto final, ya que la información del final de la serie larga suele dominar el estado final.
 
-### Paso 3: la demostración de gradiente de desaparición (intucción)
+### 步骤 3: gradiente desaparecer demostración con直觉
 
-Un RNN simple sin gate no puede aprender dependencias a largo alcance.`A`apareció en cualquier parte de una secuencia.`A`Si el gradiente de la pérdida tiene que fluir de nuevo a través de 99 multiplicidades del peso recurrente. si el peso es menor a 1, el gradiente desaparece. si más de 1, explota.
+无门控的普通RNN 无法学习长距离依赖――考虑一个玩具任务:预测词元 `A`Si en el orden apareció cualquier lugar.`A`En la posición 1, el conjunto tiene 100 palabras, la gradiencia de pérdida tiene que atravesar hacia atrás 99 veces el ciclo de peso multiplicado.
 
 ```python
 def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
@@ -105,23 +105,23 @@ def vanishing_gradient_sim(seq_len, recurrent_weight=0.9):
 # The gradient from step 100 to step 1 is effectively zero.
 ```
 
-Los LSTMs arreglan esto con un**cell state**Las GRU hacen algo similar con menos parámetros. Ambos te dan un entrenamiento estable a través de 100+ secuencias de pasos.
+LSTM  por**细胞状态（Cell state）** resolverlo: estado celular a través de la red, la interacción se hace principalmente para aumentar.  olvidar la capacidad de multiplicidad de la red, pero la escala todavía se puede seguir a lo largo de esta línea  rápida vía  propagación.  GrU con menos parámetros hacer cosas similares.
 
-### Paso 4: por qué esto todavía no era suficiente
+### Paso 4: ¿Por qué todavía no es suficiente?
 
-Tres problemas persistieron incluso con los LSTM.
+En el caso de los sistemas de gestión de los costes, el sistema de gestión de los costes de los mismos se ha convertido en un sistema de gestión de los costes de los mismos.
 
-1. **Sequential bottleneck.**El entrenamiento de un RNN en una secuencia de longitud 1000 requiere 1000 pasos en serie hacia adelante/hacia atrás.
-2. **Fixed-size context vector in encoder-decoder setups.**El decodificador sólo ve el estado oculto final del codificador, comprimido sobre toda la entrada. Las entradas largas pierden detalles. La lección 09 cubre esto directamente.
-3. **Distant-dependency accuracy ceiling.**Los LSTM superan a los RNNs comunes pero aún luchan por propagar información específica a través de más de 200 pasos.
+1. **顺序瓶颈（Sequential bottleneck）。**En la longitud 1000 de la secuencia de entrenamiento RNN, se necesita 1000 串行前向、反向步骤, no puede atravesar el tiempo并行──
+2. **编码器–解码器中的定长上下文向量（Fixed-size context vector）。**El descifrador sólo puede ver el codificador comprimir todo el estado oculto final de la entrada después de la entrada, el largo entrada se pierde detalles.
+3. **远距离依赖的准确率上限（Distant-dependency accuracy ceiling）。**LSTM 胜过普通RNN, pero atravesar 200+ pasos de transmisión de información específica sigue siendo difícil.
 
-La atención resolvió las tres. los transformadores han dejado de recurrir.
+Atención resuelve estos tres problemas, transformador elimina completamente el ciclo.
 
-## Usalo
+## 实际应用(Use It)
 
-El de PyTorch.`nn.LSTM`¿ Qué ?`nn.GRU`, y `nn.Conv1d`El código de entrenamiento es estándar.
+PyTorch de `nn.LSTM`¿Qué es esto?`nn.GRU`Y `nn.Conv1d`已可用于生产,训练代码是常规写法──
 
-Embracing Face naves preentrenadas embeddings que se conecta como la capa de entrada:
+Abrazar la cara 提供可作为输入层接入的预训嵌入:
 
 ```python
 from transformers import AutoModel
@@ -146,56 +146,56 @@ class BertCNN(nn.Module):
         return self.fc(torch.cat(pooled, dim=1))
 ```
 
-Lista de control de uso cuando se ajuste a las restricciones.
+适合相应约束时使用的检查清单:
 
-- **Edge / on-device inference.**TextCNN con GloVe embedded es 10-100 veces más pequeño que un transformador. Si tu objetivo de despliegue es un teléfono, esta es la pila.
-- **Streaming / online classification.**RNN procesa un token a la vez; los transformadores necesitan la secuencia completa. Para el texto entrante en tiempo real, los LSTMs aún ganan.
-- **Tiny models for baselines.**Una nueva tarea es rápida, entrenar un TextCNN en 5 minutos en una CPU.
-- **Sequence labeling with limited data.**BiLSTM-CRF (lección 06) es todavía una arquitectura NER de grado de producción para oraciones etiquetadas 1k-10k.
+- **边缘或设备端推理（Edge / on-device inference）。**配合 GloVe 嵌入的 TextCNN比Transformer 小 10-100 倍──如果部署目标是手机,就用这个套技术──
+- **流式或在线分类（Streaming / online classification）。**RNN 一次处理一个词元,Transformer 则需要完整序列──对于实时到来的文本,LSTM 仍然胜出──
+- **小型基线模型（Tiny models for baselines）。**En las nuevas tareas, rápido, con CPU 五分钟训练一个 TextCNN──
+- **少数据序列标注（Sequence labeling with limited data）。**Para 1k-10k 条标注句子,BiLSTM-CRF (第 06 课) todavía está en producción de NER 架构──
 
-Todo lo demás va a un transformador.
+其他 situación todo entregado a Transformer.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/prompt-text-encoder-picker.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/prompt-text-encoder-picker.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: text-encoder-picker
-description: Pick a text encoder architecture for a given constraint set.
+description: 根据给定约束选择文本编码器（Text encoder）架构。
 phase: 5
 lesson: 08
 ---
 
-Given constraints (task, data volume, latency budget, deploy target, compute budget), output:
+根据约束（任务、数据量、延迟预算、部署目标、计算预算），输出：
 
-1. Encoder architecture: TextCNN, BiLSTM, BiLSTM-CRF, transformer fine-tune, or "use a pretrained transformer as a frozen encoder + small head".
-2. Embedding input: random init, GloVe / fastText frozen, or contextualized transformer embeddings.
-3. Training recipe in 5 lines: optimizer, learning rate, batch size, epochs, regularization.
-4. One monitoring signal. For RNN/CNN models: attention mechanism absence means they miss long-range deps; check per-length accuracy. For transformers: fine-tuning collapse if LR too high; check train loss.
+1. 编码器架构：TextCNN、BiLSTM、BiLSTM-CRF、Transformer 微调，或“预训练 Transformer 作为冻结编码器，加小型输出头”。
+2. 嵌入输入：随机初始化、冻结的 GloVe / fastText，或上下文化 Transformer 嵌入。
+3. 用 5 行给出训练方案：优化器、学习率、批次大小、训练轮数、正则化。
+4. 一个监控信号。对 RNN/CNN 模型，缺少注意力机制意味着会遗漏长距离依赖，应检查各序列长度的准确率。对 Transformer，学习率过高会导致微调崩溃，应检查训练损失。
 
-Refuse to recommend fine-tuning a transformer when data is under ~500 labeled examples without showing that a TextCNN / BiLSTM baseline has plateaued. Flag edge deployment as needing architecture-before-everything.
+标注样本少于约 500 个时，在未证明 TextCNN / BiLSTM 基线已进入平台期前，拒绝推荐微调 Transformer。指出边缘部署必须优先决定架构。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Entrenar a un TextCNN en un conjunto de datos de juguete de 3 clases (inventas los datos). Verifique que los anchos de filtro (2, 3, 4) superen un solo ancho (3) en promedio a F1.
-2. **Medium.**Implemente el pool máximo, el pool medio y el pool de último estado para el clasificador LSTM. Compara en un conjunto de datos pequeño; documento que gana el pool y hipotese por qué.
-3. **Hard.**Construye un etiquetado BiLSTM-CRF NER (combina la lección 06 y esta). Entrenar en CoNLL-2003. Compara con la línea de base de CRF sola de la lección 06 y con un ajuste fino de BERT. Informar el tiempo de entrenamiento, la memoria y la F1.
+1. **简单。**En la formación de tres tipos de juguetes de construcción propia en el conjunto de datos de entrenamiento de textoCNN──验证波器宽度组合(2、3、4) de la media F1 优于单一宽度(3)──
+2. **中等。**Para LSTM, el grupo de datos de los últimos estados (en inglés: Last State Pooling) se puede comparar con el grupo de datos de los últimos estados (en inglés: Last State Pooling).
+3. **困难。**结合第06课与本课,构建 BiLSTM-CRF NER标记器,在CoNLL-2003上训练――与第06课的纯CRF基线及BERT微调比较,报告训练时间、内存和F1――
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| TextCNN | CNN for text | Stack of 1D convolutions over word embeddings with global max-pool. Kim (2014). |
-| RNN | Recurrent net | Hidden state updated at each time step: `h_t = f(W x_t + U h_{t-1})`. |
-| LSTM | Gated RNN | Adds input / forget / output gates + a cell state. Trains stably through long sequences. |
-| GRU | Simpler LSTM | Two gates instead of three. Similar accuracy, fewer parameters. |
-| Bidirectional | Both directions | Forward + backward RNN concatenated. Every token sees both sides of its context. |
-| Vanishing gradient | Training signal dies | Repeated multiplication by <1 weights in plain RNNs makes early-step gradients effectively zero. |
+| 文本卷积网络（TextCNN） | 文本用 CNN | 在词嵌入上组合一维卷积并做全局最大池化，Kim（2014）。 |
+| 循环神经网络（RNN） | 循环网络 | 每个时间步更新隐藏状态：`h_t = f(W x_t + U h_{t-1})`。 |
+| 长短期记忆网络（LSTM） | 门控 RNN | 加入输入门、遗忘门、输出门及细胞状态，能在长序列上稳定训练。 |
+| 门控循环单元（GRU） | 简化 LSTM | 使用两个门而不是三个，准确率相近，参数更少。 |
+| 双向（Bidirectional） | 两个方向 | 拼接正向与反向 RNN，每个词元都能看到两侧上下文。 |
+| 梯度消失（Vanishing gradient） | 训练信号消失 | 普通 RNN 中反复乘以小于 1 的权重，使早期步骤的梯度接近零。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Kim, Y. (2014). Convolutional Neural Networks for Sentence Classification](https://arxiv.org/abs/1408.5882)El periódico TextCNN, ocho páginas, legible.
-- [Hochreiter, S. and Schmidhuber, J. (1997). Long Short-Term Memory](https://www.bioinf.jku.at/publications/older/2604.pdf) el papel de LSTM.
-- [Olah, C. (2015). Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/) los diagramas que hicieron que los LSTM fueran accesibles a todos.
+- [Kim, Y.（2014）：用于句子分类的卷积神经网络（Convolutional Neural Networks for Sentence Classification）](https://arxiv.org/abs/1408.5882):TextCNN 论文,八页,易读──
+- [Hochreiter, S. 与 Schmidhuber, J.（1997）：长短期记忆（Long Short-Term Memory）](https://www.bioinf.jku.at/publications/older/2604.pdf)El trabajo de la empresa de la industria de la información es un trabajo de la industria de la información.
+- [Olah, C.（2015）：理解 LSTM 网络（Understanding LSTM Networks）](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)Estos dibujos hacen que LSTM sea comprensible para todos.

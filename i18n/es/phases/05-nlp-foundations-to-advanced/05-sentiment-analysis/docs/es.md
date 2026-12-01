@@ -1,38 +1,38 @@
-# Análisis de los sentimientos
+# 情感分析 (Análisis de sentimientos)
 
-> La tarea canónica de la PNL. La mayor parte de lo que necesitas saber sobre la clasificación de textos clásicos se muestra aquí.
+> 经典的NLP 任务──传统文文分类需要掌握的大部分知识,都能在这里看到──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 2 · 14 (Naive Bayes)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-"La comida no fue buena". ¿Positiva o negativa?
+La comida no fue buena. ¿Es justo o negativo?
 
-El sentimiento suena simple. Un revisor dijo que les gustaba o no a algo. Etiquetar la oración. La razón por la que se convirtió en la tarea canónica de la PNL es que cada caso fácil de ver esconde uno difícil. La negación cambia de significado. El sarcasmo lo invierte. "No está mal en absoluto" es positivo a pesar de dos palabras codificadas negativamente.`tight`en la revisión de música versus `tight`en la revisión de la moda).
+情感判断听起来简单: el comentador dice que le gusta o no gusta algo, para que las palabras se etiqueten es decir. Por eso se convirtió en una clásica tarea de PNL, porque detrás de cada situación que parece simple hay un problema.`tight`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `tight`Es diferente.
 
-Si entiendes por qué cada línea de base ingenua tiene un modo de fracaso específico, entiendes por qué se inventó cada modelo más rico. Esta lección construye una línea de base Bayes ingenua desde cero, agrega regresión logística y nombra las trampas que hacen que el sentimiento de producción sea un problema de grado de cumplimiento.
+El análisis de emociones es un campo de experimentación de la práctica tradicional de la PNL. Comprender cada línea simple (baseline) por qué falla de una manera específica, es posible entender por qué se debe desarrollar modelos más fuertes.
 
-## El concepto
+## 概念(El concepto)
 
-El sentimiento clásico es una receta de dos pasos.
+傳統情感分析分兩步──
 
-1. **Represent.**Convierta el texto en un vector de características.
-2. **Classify.**Aplique un modelo lineal (Naive Bayes, regresión logística, SVM) en ejemplos etiquetados.
+1. **表示（Represent）。**把文本转换为特征向量,使用词袋(BoW)、TF-IDF 或 n 元词组(n-gram)。
+2. **分类（Classify）。**En el modelo de etiquetado se adapta al modelo lineal, por ejemplo, el simple B.
 
-Bayes es el modelo más estúpido que funciona.`P(word | positive)`y `P(word | negative)`En la inferencia, multiplica las probabilidades. La suposición de independencia "naiva" es ridículamente errónea y sin embargo los resultados son sorprendentemente fuertes. La razón: con características de texto escasos y datos moderados, al clasificador le importa hacia qué lado se inclina cada palabra más que hacia cuánto.
+朴贝叶斯 es el modelo más simple y práctico. Supone que cada característica es independiente de la otra, después de un etiquetado determinado.`P(word | positive)`Con`P(word | negative)`La hipótesis de independencia de esta simple teoría no está claramente en consonancia con la realidad, pero resulta sorprendentemente buena. La razón es que, frente a las características de la literatura rara y a los datos de tamaño medio, los clasificadores se preocupan más por cada palabra que se inclina hacia la clase, en lugar de su inclinación hacia la gran cantidad de datos.
 
-La regresión logística fija la suposición de independencia. Aprende un peso por característica, incluyendo pesas negativas. `not good`Bayes ingenuo no puede hacer eso para los bigramas que nunca ha etiquetado.
+逻辑归归修改了独立性假设──它为每个特征学习权重,包括负权重──`not good`Como un componente de la palabra binaria, el valor de la palabra binaria se considera un peso negativo.
 
 ```figure
 sentiment-logits
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: un mini conjunto de datos real
+### 步骤 1: un verdadero mini conjunto de datos)
 
 ```python
 POSITIVE = [
@@ -52,9 +52,9 @@ NEGATIVE = [
 ]
 ```
 
-El trabajo real utiliza decenas de miles de ejemplos (IMDb, SST-2, polaridad Yelp).
+Aquí está diseñado con pequeños datos. En el trabajo real se utilizan miles de muestras, como IMDb, SST-2 y la polaridad de la ayuda, el principio matemático es completamente el mismo.
 
-### Paso 2: Naive Bayes multinomial desde cero
+### Paso 2: desde el punto de vista de la realización de múltiples proyectos (Multinomial Naive Bayes desde cero)
 
 ```python
 import math
@@ -90,9 +90,9 @@ def predict_nb(doc, class_priors, class_word_probs):
     return max(scores, key=scores.get)
 ```
 
-La suavizamiento aditivo (alfa=1.0) es la suavizamiento de Laplace. Sin ella, una palabra no vista en una clase tiene probabilidad cero y el registro explota. `alpha=0.01`Es común en la práctica. `alpha=1.0`es el defecto de enseñanza.
+Además, el uso de la palabra "plataforma" en el alfabeto se reduce a la palabra "plataforma" en el alfabeto.`alpha=0.01`,教学默认使用 `alpha=1.0`¿Qué es eso?
 
-### Paso 3: Regresión logística desde cero
+### 步骤 3: desde zero realizar lóggica regreso (regreso logístico desde cero)
 
 ```python
 import numpy as np
@@ -121,13 +121,13 @@ def predict_lr(X, w, b):
     return (sigmoid(X @ w + b) >= 0.5).astype(int)
 ```
 
-La regularización de L2 es importante aquí. Las características del texto son escasas; sin L2 el modelo memoriza ejemplos de entrenamiento.`0.01`y sintonizar.
+L2 (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2))) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2) (L2))) (L2) (L2) (L2) (L2) (L2) (L2) (L2))))) (L2) (L2) (L2) (L2) (L2) (L)))) (L)))) (L)) (L)) (L)) (L)))) (L)) (L)))) (L)) (L)))) (L)) (L)))) (L)) (L)))) (L)) (L)) ()))) ()))) (L)))) ()))) ()))) ()))) ()))) ()))))) ()))) ()) ()) ()))))))))))) ()))))))))))))))))) ()) ()))))) ()) ()) ()))))) ()))))))))) ()) ()))))))))) ()))))))))))) ()))))) ()))))))))))))))))))))))))))))) ()) ()))))))))) ()) ()))))))))))))))))))))) ())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))`0.01`開始调参──
 
-### Paso 4: negación de manejo (modo de falla)
+### 步骤 4:处理否定这一失效情况(Hando a la negación)
 
-Considere "no bueno" y "no malo". Un clasificador de BoW ve.`{not, good}`y `{not, bad}`Y aprende de quien apareció más en el entrenamiento.`not_good`y `not_bad`Y los aprende como características distintas.
+考虑not good和not bad──词袋分类器 ver lo que es `{not, good}`Con`{not, bad}`, se basará en el entrenamiento en el que aparezca más para aprender.`not_good`Y `not_bad`, los considera como características de aprendizaje, normalmente así es suficiente.
 
-Una solución más crudera que funciona cuando no tienes bigramas: **negation scoping**. Prefijo de tokens después de una palabra de negación con `NOT_`hasta la siguiente puntuación.
+Si no hay un vocabulario de dos divisas, hay una manera más gruesa pero eficaz:**否定作用域标记（Negation scoping）**在否定词后的词元前加 `NOT_`, hasta el siguiente punto de referencia para.
 
 ```python
 NEGATION_WORDS = {"not", "no", "never", "nor", "none", "nothing", "neither"}
@@ -155,21 +155,21 @@ def apply_negation(tokens):
 ['not', 'NOT_good', 'NOT_at', 'NOT_all', '.', 'but', 'funny']
 ```
 
-Ahora .`good`y `NOT_good`El clasificador puede pesarlas opuestas. tres líneas de precisión de procesamiento medible saltan sobre los puntos de referencia del sentimiento.
+Ahora .`good`Con`NOT_good`Es diferente, los clasificadores pueden darles el peso en dirección opuesta.
 
-### Paso 5: métricas de evaluación que importan
+### 步骤 5: importantes indicadores de evaluación (valoración que sea importante)
 
-La exactitud por sí sola es engañosa si las clases están desequilibradas. Los corpora de sentimiento reales suelen ser de 70-80% positivo o 70-80% negativo; un clasificador de mayoría constante obtiene una exactitud del 80% y no tiene valor.
+类别不平衡时, sólo se observa la tasa de precisión generará errores.  El contenido de la verdadera emoción generalmente tiene un 70-80% de muestras positivas o un 70-80% de muestras negativas.
 
-- **Per-class precision and recall.**Un par por clase, y los promediamos para obtener un solo número que respete el equilibrio de clase.
-- **Macro-F1 (primary metric for imbalanced data).**Mediano de puntuaciones por clase, igual de ponderada.
-- **Weighted-F1 (alternative).**Igual que macro pero ponderado por la frecuencia de la clase.
-- **Confusion matrix.**Siempre inspeccione antes de confiar en cualquier métrica escalar; revela qué par de clases el modelo confunde.
-- **Per-class error samples.**Toma 5 predicciones erróneas por clase. Léaslas. Nada reemplaza la lectura de los errores reales.
+- **每类精确率与召回率（Per-class precision and recall）。**Cada grupo de clases, de la media macro, puede obtenerse un valor único de la media de clases.
+- **宏平均 F1（Macro-F1，不平衡数据的主要指标）。**En el caso de las categorías F1 de la media de igual valor, se utiliza para reemplazar la tasa de precisión.
+- **加权 F1（Weighted-F1，备选指标）。**Cuando no se equilibra en sí mismo tiene sentido comercial, se informa de un informe con la media de F1.
+- **混淆矩阵（Confusion matrix）。**報告原始計数──在信任任何标量指标前都应检查它,它能揭示模型混混了哪两个类型──
+- **每类错误样本（Per-class error samples）。**Cada clase extrae 5 errores de pronóstico y lectura.
 
-Para datos gravemente desequilibrados (> 95-5 ratio), informe **AUROC**y **AUPRC**AUPRC es más sensible a la clase minoritaria, que es lo que normalmente se preocupa (spam, fraude, sentimiento raro).
+), el informe **ROC 曲线下面积（AUROC）**Y**精确率–召回率曲线下面积（AUPRC）**La UPRC es más sensible a las minorías, mientras que las minorías suelen ser lo que te preocupa, como por ejemplo, la basura, el fraude, las raras emociones.
 
-**Common bug to avoid.**Informar micro-F1 en lugar de macro-F1 en datos desequilibrados da un número que parece alto porque está dominado por la clase mayoritaria.
+**应避免的常见错误。**En los datos desequilibrados, el informe de la media pequeña F1 (Micro-F1) en lugar de la media grande F1 se ve dominada por la mayoría de las clases y se obtiene un gran número de porcentajes.
 
 ```python
 def evaluate(y_true, y_pred):
@@ -183,9 +183,9 @@ def evaluate(y_true, y_pred):
     return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "precision": precision, "recall": recall, "f1": f1}
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Scikit-learn lo hace en seis líneas, correctamente.
+Aprende poco con el código de 6 líneas.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -200,61 +200,61 @@ pipe.fit(X_train, y_train)
 print(pipe.score(X_test, y_test))
 ```
 
-Tres cosas que hay que notar.`stop_words=None`mantiene las negaciones. `ngram_range=(1, 2)`añade grandes gramos así `not_good`Se convierte en una característica. `sublinear_tf=True`Estas tres señales son la diferencia entre un 75% de precisión y un 85% de precisión en el SST-2.
+Atención a tres puntos:`stop_words=None`Mantener el rechazo`ngram_range=(1, 2)`加入二元词组, hacer `not good`成为特征(sikit-learn 用空格连接两个词);`sublinear_tf=True`抑制重复词── estas tres key 关, es la diferencia entre la línea de base del 75% y la línea de base del 85% de la tasa de precisión de SST-2.
 
-### Cuando se debe buscar un transformador
+### 何时使用 Transformer(Cuándo alcanzar un transformador)
 
-- Detección de sarcasmo, los modelos clásicos fallan aquí.
-- Largas revisiones donde el sentimiento cambia a mediados del documento.
-- "La cámara era genial pero la batería era terrible". Necesitas atribuir el sentimiento a aspectos.
-- Los idiomas no ingleses y de bajo recurso. BERT multilingüe te da una línea de base de cero disparos de forma gratuita.
+- Contraste con la detección de sarcasmo.
+- 文档中途情感发生变变的长评论──
+- 基于方面情感分析 (基于方面情感分析) 相机很好,但电池很差──) 你需要将情感归归属到具体方面,只能使用变压器或结构化输出模型──
+- La lengua de bajo recurso (Low-resource language) ⋅多语言 BERT 可直接提供零样本 (Zero-shot) 基线──
 
-Si necesita cualquiera de los anteriores, salte a la fase 7 (mergullamiento profundo de transformadores). de lo contrario, la regresión logística de Naive Bayes o TF-IDF más bigramas más manipulación de negación es su línea de base de producción para 2026.
+Si necesitas la capacidad de resumir, salta directamente a la etapa 7 (Transformer Deep In Resolution)
 
-### La trampa de reproducción (de nuevo)
+### La trampa de la reproductibilidad)
 
-Reentrenar modelos de sentimiento es rutina. Reevaluarlos no es. Los números de precisión reportados en los documentos utilizan divisiones específicas, preprocesamiento específico, tokenizers específicos. Si compara su nuevo modelo con una línea de base sin usar la misma tubería, obtendrá deltas engañosas. Siempre regenerar la línea de base en su tubería, no el número del papel.
+El nuevo modelo de emoción es una operación habitual, pero no es reevaluado. La tasa de precisión del trabajo se utiliza en la división de datos específicos, en el procesamiento previo específico y en la palabración específica. Si la comparación del nuevo modelo con el trabajo de base no utiliza la misma línea de flujo, el valor de diferencia se equivocará.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/prompt-sentiment-baseline.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/prompt-sentiment-baseline.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: sentiment-baseline
-description: Design a sentiment analysis baseline for a new dataset.
+description: 为新数据集设计情感分析（Sentiment analysis）基线。
 phase: 5
 lesson: 05
 ---
 
-Given a dataset description (domain, language, size, label granularity, latency budget), you output:
+根据数据集描述（领域、语言、规模、标签粒度、延迟预算），输出：
 
-1. Feature extraction recipe. Specify tokenizer, n-gram range, stopword policy (usually keep), negation handling (scoped prefix or bigrams).
-2. Classifier. Naive Bayes for baseline, logistic regression for production, transformer only if the domain needs sarcasm / aspects / cross-lingual.
-3. Evaluation plan. Report precision, recall, F1, confusion matrix, and per-class error samples (not just scalars).
-4. One failure mode to monitor post-deployment. Domain drift and sarcasm are the top two.
+1. 特征提取方案：指定分词器、n 元词组范围、停用词策略（通常保留）、否定处理（作用域前缀或二元词组）。
+2. 分类器：基线用朴素贝叶斯，生产用逻辑回归；只有领域需要反讽、方面分析或跨语言能力时才用 Transformer。
+3. 评估计划：报告精确率、召回率、F1、混淆矩阵和每类错误样本，而不只是标量。
+4. 部署后应监控的一种失效情况。领域漂移（Domain drift）和反讽是最主要的两种。
 
-Refuse to recommend dropping stopwords for sentiment tasks. Refuse to report accuracy as the sole metric when classes are imbalanced (e.g., 90% positive). Flag subword-rich languages as needing FastText or transformer embeddings over word-level TF-IDF.
+拒绝为情感任务推荐移除停用词。类别不平衡（如 90% 正面）时，拒绝只报告准确率。指出子词丰富的语言需要 FastText 或 Transformer 嵌入，而不是词级 TF-IDF。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Añadir`apply_negation`como un paso de preprocesamiento en la línea de aprendizaje de scikit y medir el delta de F1 en un pequeño conjunto de datos de sentimiento.
-2. **Medium.**Implementar la regresión logística ponderada por clase (pasar `class_weight="balanced"`En el caso de los sistemas de cálculo, el resultado de la evaluación de los resultados de los resultados de los estudios de cálculo es el resultado de la evaluación de los resultados de los resultados de los resultados de los estudios de cálculo.
-3. **Hard.**Construye un detector de sarcasmo entrenando un segundo clasificador sobre los residuos del modelo de sentimiento. Documente su configuración experimental. Advierta al lector cuando su precisión esté por debajo de la casualidad (el nivel de probabilidad en el sarcasmo de 2 clases es de ~50%, y la mayoría de los primeros intentos aterrizan allí).
+1. **简单。**En poco aprender 流水线中将 `apply_negation`Además de los pasos de procesamiento previo, en el pequeño conjunto de datos de emoción se mide la variación F1.
+2. **中等。**实现类别加权逻辑回归(regressión logística ponderada por clase):给小学学习 传入 `class_weight="balanced"`, o de forma automática, la escala de la medida se ha visto afectada por los datos de 90-10 categorías de desequilibrio de la composición.
+3. **困难。**En el modelo emocional de residuos entrenar en el segundo clasificador, construir un controlador de pruebas, establecer un registro de experimentación, cuando la tasa de precisión es inferior al nivel de azar, advierte al lector: el nivel de azar de las tareas de la segunda clase de lucha es de aproximadamente el 50%, la mayoría de los primeros intentos se encuentran en este nivel.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Polarity | Positive or negative | Binary label; sometimes extended to neutral or fine-grained (5-star). |
-| Aspect-based sentiment | Per-aspect polarity | Attribute sentiment to specific entities or attributes mentioned in text. |
-| Negation scoping | Reversing nearby tokens | Prefix tokens after "not" with `NOT_` until punctuation. |
-| Laplace smoothing | Adding 1 to counts | Prevents zero-probability features in Naive Bayes. |
-| L2 regularization | Shrinking weights | Adds `lambda * sum(w^2)` to loss. Essential for sparse text features. |
+| 极性（Polarity） | 正面或负面 | 二元标签，有时扩展为中性或更细粒度标签，如五星评分。 |
+| 基于方面的情感分析（Aspect-based sentiment） | 每个方面的极性 | 将情感归属到文本提及的具体实体或属性。 |
+| 否定作用域标记（Negation scoping） | 翻转附近词元 | 给“not”之后的词元加 `NOT_` 前缀，直到标点。 |
+| 拉普拉斯平滑（Laplace smoothing） | 计数加 1 | 防止朴素贝叶斯出现零概率特征。 |
+| L2 正则化（L2 regularization） | 缩小权重 | 在损失中加入 `lambda * sum(w^2)`，对稀疏文本特征至关重要。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Pang and Lee (2008). Opinion Mining and Sentiment Analysis](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)La investigación fundamental es larga, pero las primeras cuatro secciones cubren todo lo clásico.
-- [Wang and Manning (2012). Baselines and Bigrams: Simple, Good Sentiment and Topic Classification](https://aclanthology.org/P12-2018/) el periódico que mostró Bigrams + Naive Bayes es difícil de superar en texto corto.
-- [scikit-learn text feature extraction docs](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) referencia para `CountVectorizer`¿ Qué ?`TfidfVectorizer`, y cada botón que sintonizarás.
+- [Pang 与 Lee（2008）：观点挖掘与情感分析（Opinion Mining and Sentiment Analysis）](https://www.cs.cornell.edu/home/llee/opinion-mining-sentiment-analysis-survey.html)La historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la historia de la del del del del del del del del del del del del del del del del del del del del
+- [Wang 与 Manning（2012）：基线与二元词组，简单而有效的情感和主题分类（Baselines and Bigrams: Simple, Good Sentiment and Topic Classification）](https://aclanthology.org/P12-2018/)El texto de la obra es un poco más simple que el de la obra.
+- [scikit-learn 文本特征提取文档](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)¿Qué es esto ?`CountVectorizer`¿Qué es esto?`TfidfVectorizer`及各调节参数的参考──

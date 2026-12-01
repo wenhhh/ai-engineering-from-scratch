@@ -1,51 +1,51 @@
-# Modelado de temas  LDA y BERTopic
+#                                                                                                                                                                                                                                                               
 
-> LDA: documentos son mezclas de temas, temas son distribuciones sobre palabras. BERTopic: documentos en grupo en el espacio de incorporación, grupos son temas.
+> LDA:文档是主题的混合,主题是词上的分布──BERTópico:文档在嵌入空间聚类,就是主题──目标相同,分解方式不同──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 03 (Word2Vec)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋 BoW + TF-IDF）、阶段 5 · 03（Word2Vec）
+**Time:** 约 45 分钟
 
-## El problema
+## 问题(El problema)
 
-Tienes 10.000 boletos de atención al cliente, 50.000 artículos de noticias o 200.000 tweets. Necesitas saber de qué se trata la colección sin leerla. No tienes etiquetadas categorías. Ni siquiera sabes cuántas categorías existen.
+Tienes 10.000 artículos de clientes en el trabajo, 50.000 artículos de noticias, o 200.000 artículos de noticias. Necesitas saber qué se está hablando en el caso de que no lo leas. No tienes categorías bien marcadas, ni siquiera sabes cuántas categorías hay.
 
-El modelo de temas responde sin supervisión. Dale un corpus, retorna un pequeño conjunto de temas coherentes y, para cada documento, una distribución sobre esos temas.
+El tema de la investigación es el tema de la investigación y la investigación de la investigación.
 
-El LDA (2003) trata cada documento como una mezcla de temas latentes y cada tema como una distribución sobre palabras. La inferencia es bayesiana. Todavía se envía en producción donde se necesitan asignaciones de temas de miembros mixtos y distribuciones de probabilidad explicables a nivel de palabras.
+两类算法占据主流──LDA(2003) Considerar cada documento como una mezcla de temas potenciales, distribuir cada tema como una distribución en palabras, a través del método de Bayes.
 
-BERTopic (2020) codifica documentos con BERT, reduce la dimensionalidad con UMAP, agrupa con HDBSCAN y extrae palabras de temas a través de TF-IDF basado en clase. Se gana en texto corto, redes sociales y cualquier cosa donde la similitud semántica importa más que la superposición de palabras. Un documento obtiene un tema, que es una limitación para el contenido de forma larga.
+BERTopic(2020) con el documento de codificación BERT, con UMAP 降维, con HDBSCAN 聚类, reaprobando basado en categorías TF-IDF 提取主题词── para el texto corto, los medios sociales, así como la similaridad entre los términos en un escenario más importante, tiene más ventajas── un documento sólo distribuye un tema, esto es un límite para el contenido de la historia.
 
-Esta lección construye la intuición para ambos y los nombres que uno debe elegir para un cuerpo dado.
+Esta clase se basa en la comprensión directa de ambos, y explica en qué material de lenguaje debe elegirse.
 
-## El concepto
+## 概念(El concepto)
 
-![LDA mixture model vs BERTopic clustering](../assets/topic-modeling.svg)
+![LDA 混合模型与 BERTopic 聚类对比](../assets/topic-modeling.svg)
 
-**LDA generative story.**Cada tema es una distribución sobre palabras. Cada documento es una mezcla de temas. Para generar una palabra en un documento, muestre un tema de la mezcla del documento, luego muestre una palabra de la distribución de ese tema. La inferencia invierte esto: dada las palabras observadas, inferir la distribución de temas por documento y la distribución de palabras por tema.
+**LDA 的生成过程（Generative Story）。**Cada tema es una distribución en la palabra, cada documento es una mezcla de temas. Cuando se genera una palabra en el archivo, primero se toma un tema de la distribución de los archivos, luego se toma un palabra de la distribución de ese tema.
 
-Fuente de salida de LDA clave:
+El LDA de la clave de salida:
 
-- `doc_topic`: matriz `(n_docs, n_topics)`, cada fila suma a 1 (mezcla de temas del documento).
-- `topic_word`: matriz `(n_topics, vocab_size)`, cada fila suma a 1 (distribución de palabras del tema).
+- `doc_topic`: forma `(n_docs, n_topics)`de la matriz, cada línea y para 1, indican el tema de la documentación
+- `topic_word`: forma `(n_topics, vocab_size)`de la matriz, cada línea y para 1, representa la distribución de los términos del tema.
 
-**BERTopic pipeline.**
+**BERTopic 流水线（Pipeline）。**
 
-1. Encodizar cada documento con un transformador de oraciones (por ejemplo, `all-MiniLM-L6-v2`Los vectores de 384 dimensiones.
-2. Reducir la dimensionalidad con UMAP a ~5 dimensiones.
-3. Cluster con HDBSCAN. basado en la densidad, produce grupos de tamaño variable y una etiqueta "outlier".
-4. Para cada grupo, computa TF-IDF basado en la clase sobre los documentos del grupo para extraer las palabras principales.
+1. Usó la frase de Transformer, por ejemplo.`all-MiniLM-L6-v2`) codificar cada artículo, obtener 384 dimensiones.
+2. Utiliza UMAP 降至约5维度.BERT 嵌入维度过高,不适合直接聚类.
+3. Usar HDBSCAN 聚类── es un método basado en la densidad, generará un gran número de puntos y un grupo de puntos.
+4. Para cada archivo calculado en base a la categoría TF-IDF, 提取排名靠前的词──
 
-La salida es un tema por documento (más una etiqueta de -1 fuera).
+输出为每篇文档的一个主题,另有 -1 离群点标签──也可以通过 HDBSCAN的概率向量获得软附属关系(Soft Membership)──
 
 ```figure
 topic-drift
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: LDA a través de scikit-learn
+### Paso 1: a través de la pequeña-aprender usando LDA
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -79,9 +79,9 @@ def print_top_words(lda, feature_names, n_top=10):
         print(f"topic {idx}: {' '.join(words)}")
 ```
 
-Nota: se han eliminado las palabras de parada, min_df y max_df filtran términos raros y ubicuos, CountVectorizer (no TfidfVectorizer) porque LDA espera contagens crudas.
+Nota: Aquí se ha eliminado el stop-use word, min_df 和 max_df 过稀有词和无处不在的词; utilizar CountVectorizer y no TfidfVectorizer, ya que LDA 需要原始计量──
 
-### Paso 2: BERTopic (producción)
+### 步骤 2:Tópico de la producción
 
 ```python
 from bertopic import BERTopic
@@ -100,85 +100,85 @@ for topic_id in valid_topics[:5]:
     print(f"topic {topic_id}: {topic_model.get_topic(topic_id)[:10]}")
 ```
 
-El filtro está encendido .`Topic != -1`Se elimina el cubo de pérdida de BERTopic (documentos que HDBSCAN no pudo agrupar). `min_topic_size`El tamaño mínimo de los clusters de HDBSCAN se controla; el estándar de biblioteca de BERTopic es 10.
+选条件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `Topic != -1`Se eliminará el cubo de puntos de separación de BERTopic, es decir, HDBSCAN 无法聚类的文档.`min_topic_size` control HDBSCAN                                                                                                                                                                                                                                                            
 
-### Paso 3: evaluación
+### 步骤 3: evaluación
 
-Ambos métodos producen palabras de tema. La pregunta es si esas palabras coinciden.
+两种方法都输出主题词――问题是这些词是否连贯―― ¿Qué es lo que se dice en el texto?
 
-- **Topic coherence (c_v).**Combina NPMI (información mutua normalizada de punto) de pares de palabras principales en contextos de ventana deslizante, agrega las puntuaciones en vectores de tema y compara esos vectores a través de similitud cosínica.`gensim.models.CoherenceModel`con`coherence="c_v"`¿ Qué ?
-- **Topic diversity.**Fracción de palabras únicas en todas las palabras principales de los temas.
-- **Qualitative inspection.**¿Es verdad que el juicio humano es la última línea de defensa?
+- **主题一致性（Topic Coherence，c_v）。**En el siguiente, en el siguiente, se incluye el número de puntos de referencia de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información.`gensim.models.CoherenceModel`Y la configuración `coherence="c_v"`¿Qué es eso?
+- **主题多样性（Topic Diversity）。**Proporción ocupada de los temas en el dominio interno.
+- **定性检查（Qualitative Inspection）。**¿Pueden señalarse hacia la realidad? ¿El juicio artificial es todavía la última línea de defensa?
 
-## ¿Cuándo elegir cuál
+## ¿Cómo seleccionar cuándo elegir cuál)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Short text (tweets, reviews, headlines) | BERTopic |
-| Long documents with topic mixtures | LDA |
-| No GPU / limited compute | LDA or NMF |
-| Need document-level multi-topic distributions | LDA |
-| LLM integration for topic labeling | BERTopic (direct support) |
-| Resource-constrained edge deployment | LDA |
-| Max semantic coherence | BERTopic |
+| 短文本（推文、评论、标题） | BERTopic |
+| 包含混合主题的长文档 | LDA |
+| 没有 GPU / 算力有限 | LDA 或 NMF |
+| 需要文档级多主题分布 | LDA |
+| 通过 LLM 集成实现主题命名 | BERTopic（直接支持） |
+| 资源受限的边缘部署 | LDA |
+| 追求最高语义一致性 | BERTopic |
 
-La mayor consideración práctica es la longitud del documento. las incorporaciones BERT truncan; LDA cuenta el trabajo en cualquier longitud. Para documentos más largos que el contexto del modelo de incorporación, ya sea pieza + agregado o use LDA.
+ El factor de consideración más importante es la longitud del archivo.  El cálculo de la LDA se aplica a cualquier longitud.  El archivo supera la longitud de la siguiente longitud en el modelo de inserción, ya sea en la acumulación posterior de bloques, o en el uso de LDA.
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-- **BERTopic.**Default para texto corto y cualquier cosa donde la semántica importa.
-- **`gensim.models.LdaModel`.**LDA clásico para producción, maduro, probado en batalla.
-- **`sklearn.decomposition.LatentDirichletAllocation`.**LDA fácil para experimentos.
-- **NMF.**Factorizamiento de matriz no negativo, alternativa rápida a la LDA, calidad comparable en texto corto.
-- **Top2Vec.**Diseño similar al de BERTopic, comunidad más pequeña pero buena en algunos puntos de referencia.
-- **FASTopic.**Más nuevo, más rápido que BERTopic en corpora muy grandes.
-- **LLM-based labeling.**Ejecutar cualquier agrupación, luego pedir un modelo para nombrar cada agrupación.
+- **BERTopic。**短文本及重视语义的场景的默认选择──
+- **`gensim.models.LdaModel`。**Utilizado en el clásico LDA de medio ambiente de producción, maduro y experimentado.
+- **`sklearn.decomposition.LatentDirichletAllocation`。**便于实验的 LDA 实现──
+- **NMF。**La matriz no negativa de la factorización (non-negative matrix factorization) ⋅ velocidad rápida, es el reemplazo de LDA, en el texto corto en el texto.
+- **Top2Vec。**设计与BERTopic 类似──社区较小,但在部分基准上表现不错──
+- **FASTopic。**较新方法,在超大规模语料库上比BERTopic更快──
+- **基于 LLM 的命名（LLM-Based Labeling）。**Antes de ejecutar cualquier algoritmo de clasificación, después de hacer un modelo para cada uno.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-topic-picker.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-topic-picker.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: topic-picker
-description: Pick LDA or BERTopic for a corpus. Specify library, knobs, evaluation.
+description: 为语料库选择 LDA 或 BERTopic，指定库、调节参数与评估方式。
 version: 1.0.0
 phase: 5
 lesson: 15
 tags: [nlp, topic-modeling]
 ---
 
-Given a corpus description (document count, avg length, domain, language, compute budget), output:
+给定语料库描述（文档数量、平均长度、领域、语言、算力预算），输出：
 
-1. Algorithm. LDA / NMF / BERTopic / Top2Vec / FASTopic. One-sentence reason.
-2. Configuration. Number of topics: `recommended = max(5, round(sqrt(n_docs)))`, clamped to 200 for corpora under 40,000 docs; permit >200 only when the corpus is genuinely large (>40k) and note the increased compute cost. `min_df` / `max_df` filters and embedding model for neural approaches also belong here.
-3. Evaluation. Topic coherence (c_v) via `gensim.models.CoherenceModel`, topic diversity, and a 20-sample human read.
-4. Failure mode to probe. For LDA, "junk topics" absorbing stopwords and frequent terms. For BERTopic, the -1 outlier cluster swallowing ambiguous documents.
+1. 算法（Algorithm）。LDA / NMF / BERTopic / Top2Vec / FASTopic。用一句话说明理由。
+2. 配置（Configuration）。主题数：`recommended = max(5, round(sqrt(n_docs)))`；语料库不足 40,000 篇文档时，将上限限定为 200；仅在语料库确实很大（超过 40k）时允许超过 200，并注明增加的计算成本。还应包含 `min_df` / `max_df` 过滤条件，以及神经方法采用的嵌入模型。
+3. 评估（Evaluation）。通过 `gensim.models.CoherenceModel` 计算主题一致性（c_v），评估主题多样性，并人工阅读 20 个样本。
+4. 要探查的失败模式（Failure Mode）。对于 LDA，是吸收停用词和高频词的“垃圾主题”；对于 BERTopic，是吞入含糊文档的 -1 离群点簇。
 
-Refuse BERTopic on documents longer than the embedding model's context window without a chunking strategy. Refuse LDA on very short text (tweets, reviews under 10 tokens) as coherence collapses. Flag any n_topics choice below 5 as likely wrong; flag >200 on corpora under 40k docs as likely over-splitting.
+文档超过嵌入模型上下文窗口且没有分块策略时，拒绝使用 BERTopic。对于极短文本（推文、少于 10 个词元的评论），拒绝使用 LDA，因为一致性会崩溃。主题数 n_topics 小于 5 时，应提示该选择很可能不正确；在不足 40k 篇文档的语料库上超过 200 时，应提示可能存在过度拆分。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Aplica LDA con 5 temas en el conjunto de datos de 20 Newsgroups. Imprima las 10 palabras principales por tema. Etiqueta cada tema a mano. ¿El algoritmo encontró las categorías reales?
-2. **Medium.**En la actualidad, el grupo de noticias de la región de LDA es el más importante de los grupos de noticias de la región de LDA.
-3. **Hard.**Compute la coherencia c_v tanto para LDA como para BERTopic en su corpus. ejecuta cada uno con 5, 10, 20, 50 temas. Conserva la coherencia frente al conteo de temas. Reporte qué método es más estable en los conteos de temas.
+1. **简单。**En 20 grupos de noticias, los datos de los grupos se adaptaron con 5 temas LDA. ¿Imprimir las primeras 10 palabras de cada tema, manual para el tema denominado? ¿Algorithm encontrar verdadera clase?
+2. **中等。**En el mismo 20 Newsgroups 子集上拟合BERTopic── comparar con LDA encontrar temas de número, alta clasificación y consonancia de determinación── ¿Qué método puede presentar más claramente la clase real?
+3. **困难。**En su base de palabras, calcular la LDA y BERTopic de la c_v una coherencia. Se utiliza 5、10、20、50 de ejecuciones de temas, dibujar la coherencia con la curva de los cambios de número de temas.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Topic | A thing the corpus is about | A probability distribution over words (LDA) or a cluster of similar documents (BERTopic). |
-| Mixed membership | Doc is multiple topics | LDA assigns each document a distribution over all topics. |
-| UMAP | Dimensionality reduction | Manifold learning that preserves local structure; used in BERTopic. |
-| HDBSCAN | Density clustering | Finds variable-size clusters; produces "noise" label (-1) for outliers. |
-| c_v coherence | Topic quality metric | Average pointwise mutual information of top topic words within sliding windows. |
+| 主题（Topic） | 语料库所讨论的事物 | 词上的概率分布（LDA），或相似文档的簇（BERTopic）。 |
+| 混合隶属（Mixed Membership） | 文档有多个主题 | LDA 为每篇文档分配一个覆盖所有主题的分布。 |
+| UMAP | 降维 | 保留局部结构的流形学习（Manifold Learning），用于 BERTopic。 |
+| HDBSCAN | 密度聚类 | 寻找大小不一的簇；为离群点生成“噪声”标签（-1）。 |
+| c_v 一致性（c_v Coherence） | 主题质量指标 | 滑动窗口内主题高排名词的归一化点互信息（NPMI），转为上下文向量并用余弦相似度比较。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Blei, Ng, Jordan (2003). Latent Dirichlet Allocation](https://www.jmlr.org/papers/volume3/blei03a/blei03a.pdf) el documento de la LDA.
-- [Grootendorst (2022). BERTopic: Neural topic modeling with a class-based TF-IDF procedure](https://arxiv.org/abs/2203.05794) el periódico BERTopic.
-- [Röder, Both, Hinneburg (2015). Exploring the Space of Topic Coherence Measures](https://svn.aksw.org/papers/2015/WSDM_Topic_Evaluation/public.pdf) el periódico que introdujo a C_V y amigos.
-- [BERTopic documentation](https://maartengr.github.io/BERTopic/) la referencia de producción.
+- [Blei、Ng、Jordan（2003）：潜在狄利克雷分配（Latent Dirichlet Allocation）](https://www.jmlr.org/papers/volume3/blei03a/blei03a.pdf)El artículo de la LDA
+- [Grootendorst（2022）：BERTopic：基于类别 TF-IDF 的神经主题建模（BERTopic: Neural topic modeling with a class-based TF-IDF procedure）](https://arxiv.org/abs/2203.05794)El tema es el tema de la investigación.
+- [Röder、Both、Hinneburg（2015）：探索主题一致性度量的空间（Exploring the Space of Topic Coherence Measures）](https://svn.aksw.org/papers/2015/WSDM_Topic_Evaluation/public.pdf)El artículo de la Comisión de Asuntos Exteriores y de Derechos Humanos (CEDEAO)
+- [BERTopic 文档](https://maartengr.github.io/BERTopic/): producción medioambiental referente, contenidos ejemplos de la calidad de vida.

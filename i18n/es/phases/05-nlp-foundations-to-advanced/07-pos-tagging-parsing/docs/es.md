@@ -1,43 +1,43 @@
-# Etiquetado de POS y análisis sintáctico
+# 词性标注与句法解析(POS Tagging y Parsing sintáctico)
 
-> La gramática estaba fuera de moda por un tiempo, luego cada LLM necesitaba validar la extracción estructurada, y volvió.
+> La lengua fue una vez ignorada, después cada LLM flujo de agua todos necesitaban un certificado estructurado extraído, y volvió a aparecer.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-La lección 01 prometió que la lemmatización necesita una etiqueta de parte del discurso.`running`Es un verbo, un lemmatizer no puede reducirlo a `run`Sin saberlo .`better`Es un adjetivo, no puede reducirse a `good`¿ Qué ?
+Se trata de un grupo de personas que se encuentran en una situación de crisis.`running`Sí, es un término, es un término que no puede ser usado.`run`No sé .`better`Es un término que no puede ser recuperado.`good`¿Qué es eso?
 
-La etiquetación de parte del discurso asigna categorías gramaticales. El análisis sintáctico recupera la estructura de árbol de la oración: qué palabra modifica cuál, qué verbo gobierna cuáles argumentos. La PNL clásica pasó veinte años refinando ambos. Luego el aprendizaje profundo los convirtió en una tarea de clasificación de tokens en la parte superior de un transformador preentrenado, y la comunidad de investigación siguió adelante.
+Esta frase detrás de la frase se encuentra en un conjunto de áreas. La palabra se etiqueta en la parte del discurso. Luego, el aprendizaje profundo se clasifica en el entrenamiento previo.
 
-No la comunidad aplicada. Cada tubería de extracción estructurada todavía utiliza árboles POS y de dependencia bajo el capó. JSON generado por LLM se valida contra restricciones gramaticales.
+应用界却没有──每条结构化提取流水线底层仍使用词性与依赖树 (dependence tree)──LLM 生成的 JSON 要按语法约束验证;问答系统通过依赖解析分解查询;机器翻译质量评估器检查解析树的对齐──
 
-Esta lección presenta los tagets, las líneas de base y el punto en el que dejas de implementar desde cero y llamas spaCy.
+Estos valores deben ser comprendidos.
 
-## El concepto
+## 概念(El concepto)
 
-**POS tagging**El código de identidad de los símbolos de identidad de los símbolos de identidad de los símbolos de identidad de los símbolos de identidad de identidad de los símbolos de identidad de identidad de los símbolos de identidad de identidad de los símbolos de identidad de identidad de identidad de los símbolos de identidad de identidad de identidad de identidad de identidad de los símbolos de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad de identidad.**Penn Treebank (PTB)**Tagset es el inglés predeterminado. 36 etiquetas con distinciones el lector casual encuentra inquieto: `NN`nombre singular, `NNS`nombre plural, `NNP`nombre propio singular, `VBD`Verbo pasado tiempo, `VBZ`El verbo 3rd person singular presente, y así sucesivamente.**Universal Dependencies (UD)**Tagset es más grueso (17 etiquetas) y lenguaje-agnóstico; se convirtió en el estándar para el trabajo translingual.
+**词性标注（POS tagging）**Por cada palabra se marca el idioma.**Penn Treebank（PTB）**标签集是英语默认选择,共 36标签,区分之细可能让普通读者觉得繁:`NN`Por un solo nombre,`NNS`Por el nombre de la palabra,`NNP`Por un solo nombre,`VBD`Por el pasado,`VBZ`Por otra parte, el nombre de la persona que se encuentra en el mundo es "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" y "Solo" en el "Solo" y "Solo" y "Solo" en el "Solo" en el "Solo" en el "Solo"**通用依存（Universal Dependencies，UD）**标签集粒度更粗,共 17 标签,且与语言无关, ya se ha convertido en la opción de trabajo en diferentes idiomas.
 
 ```
 The/DET cats/NOUN were/AUX running/VERB at/ADP 3pm/NOUN ./PUNCT
 ```
 
-**Syntactic parsing**produce un árbol. Dos estilos principales:
+**句法解析（Syntactic parsing）**El árbol de la planta tiene dos formas principales:
 
-- **Constituency parsing.**Las frases de sustantivo, las frases de verbo, las frases prepositivas anidan entre sí.
-- **Dependency parsing.**Cada palabra tiene una sola palabra de cabeza de la que depende, etiquetada con una relación gramatical.
+- **成分句法解析（Constituency parsing）。**Nombre de la palabra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p" en el texto de la letra "p"
+- **依存句法解析（Dependency parsing）。**Cada palabra tiene un centro de su dependencia (en inglés: center word, dependence word, dependence word, relation)
 
-La dependencia de análisis ganó en la década de 2010 porque generaliza limpiamente a través de los idiomas, especialmente los de orden de palabras libre.
+依存解析 en 2010 年代胜出, ya que puede naturalmente se generaliza a diferentes idiomas, especialmente libertad词序语言。
 
 ```
-running is ROOT
-cats is nsubj of running
-were is aux of running
-at is prep of running
-3pm is pobj of at
+running 是 ROOT
+cats 是 running 的 nsubj
+were 是 running 的 aux
+at 是 running 的 prep
+3pm 是 at 的 pobj
 ```
 
 ```figure
@@ -48,11 +48,11 @@ pos-tagger
 dependency-arcs
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: línea de base de etiquetas más frecuentes
+### 步骤 1: máxima frecuencia 标签基线(baseline de etiquetas más frecuentes)
 
-El etiquetador más estúpido que funciona, para cada palabra, predice la etiqueta que tenía más a menudo en el entrenamiento.
+El marcador de palabras más simple disponible: para cada palabra, se prevé que es el marcador más común en el entrenamiento.
 
 ```python
 from collections import Counter, defaultdict
@@ -74,17 +74,17 @@ def predict_mft(tokens, word_best, default_tag):
     return [word_best.get(t.lower(), default_tag) for t in tokens]
 ```
 
-En el corpus de Brown, esta línea de base alcanza una precisión del 85%.
+En la biblioteca de lenguaje de Brown, esta base de datos tiene una precisión de aproximadamente el 85%.
 
-### Paso 2: etiqueta de HMM de gran tamaño
+### 步骤 2:二元 HMM 标注器(Bigram HMM tagger)
 
-Modela la probabilidad conjunta de la secuencia:
+建模序列的联合概率:
 
+```math
+P(\text{tags}, \text{words}) = \prod_i P(\text{tag}_i \mid \text{tag}_{i-1}) \cdot P(\text{word}_i \mid \text{tag}_i)
 ```
-P(tags, words) = prod P(tag_i | tag_{i-1}) * P(word_i | tag_i)
-```
 
-Dos tablas: probabilidades de transición (tag dada la etiqueta anterior), probabilidades de emisión (tag dada la palabra). Estima ambas desde los recuentos con el suavización de Laplace.
+Utilizando dos tablas: la probabilidad de transferencia, es decir, la probabilidad de un etiqueto en el momento de su publicación; la probabilidad de emisión, es decir, la probabilidad de un etiqueto en el momento de su publicación.
 
 ```python
 import math
@@ -150,22 +150,22 @@ def viterbi(tokens, transitions, emissions, tags, vocab, alpha=0.01):
     return [tags_list[j] for j in reversed(path)]
 ```
 
-Bigram HMM en Brown alcanza ~93% de precisión. El salto del 85% al 93% es principalmente probabilidades de transición  el modelo aprende `DET NOUN`es común y `NOUN DET`Es raro.
+El HMM en el brown alcanza aproximadamente el 93% de precisión.`DET NOUN`常见, y `NOUN DET`¿Qué hay de nuevo?
 
-### Paso 3: por qué los taggers modernos superan esto
+### 步骤 3: moderno marcador ¿qué mejor?
 
-Las probabilidades de transición + emisiones son locales.`saw`es un sustantivo en "compré una sierra" pero un verbo en "vi la película". Un CRF con características arbitrarias (sufijo, forma de palabra, palabra antes y después, palabra misma) alcanza ~97%. Un BiLSTM-CRF o transformador alcanza ~98%+.
+La probabilidad de transferencia y emisión son locales, no captadas.`saw`En la película, el CRF puede alcanzar aproximadamente el 97%, BiLSTM-CRF o Transformer puede alcanzar aproximadamente el 98%+.
 
-El límite de esta tarea se establece por el desacuerdo de los anotadores.
+El límite superior de esta tarea es decidido por los marcadores. La tasa de coincidencia de los marcadores artificiales en Penn Treebank es de aproximadamente 97%; más del 98% de los modelos pueden estar en un ensayo de prueba sobreadaptado.
 
-### Paso 4: boceto de análisis de dependencias
+### 步骤 4: dependencias de análisis (dependence parsing sketch)
 
-La dependencia completa del análisis desde cero está fuera de alcance; el tratamiento de los libros de texto canónicos está en Jurafsky y Martin.
+Desde la completa implementación dependiente de la resolución más allá de este ámbito de clases, el profesorado tiene que conocer dos tipos de métodos tradicionales:
 
-- **Transition-based**Los parser (arc-eager, arc-standard) actúan como un parser de reducción de cambios: leen tokens, los desplazan a una pila y aplican acciones de reducción que crean arcos. La codificación codificada es rápida. La implementación clásica es MaltParser.
-- **Graph-based**Los parseres (algorithmo de Eisner, Dozat-Manning biafina) anotan todos los bordes posibles dependientes de la cabeza y eligen el árbol de mayor extensión.
+- **基于转移（Transition-based）**El método de resolución de los archos es el método de resolución de los archos. El método de resolución de los archos es el método de resolución de los archos.
+- **基于图（Graph-based）**El modelo de análisis de los algoritmos de Eisner, Dozat-Manning, Biffine, para todos los posibles términos de base, puede ser más rápido, pero el índice de precisión es más alto.
 
-Para la mayoría de los trabajos aplicados, llame a espaCy:
+La mayoría de las aplicaciones de trabajo se realizan directamente en espacios:
 
 ```python
 import spacy
@@ -186,69 +186,69 @@ at         tag=IN    pos=ADP    dep=prep       head=running
 .          tag=.     pos=PUNCT  dep=punct      head=running
 ```
 
-Lea el `dep`columna de abajo a arriba y la estructura gramatical de la oración cae.
+Desde abajo hasta arriba`dep`La estructura del lenguaje de la frase está clara.
 
-## Usalo
+## 实际应用(Use It)
 
-Cada biblioteca de producción de PNL envía los puntos de venta y los parseres de dependencia como parte de una tubería estándar.
+Cada producción de PNL 库都将词性与依赖解析器作为标准流水线的一部分提供──
 
-- **spaCy**(El artículo`en_core_web_sm`- ¿ Qué ?`md`- ¿ Qué ?`lg`- ¿ Qué ?`trf` Rapido, preciso, integrado con tokenization + NER + lemmatization. `token.tag_`¿ Qué es esto ?`token.pos_`(UD), `token.dep_`(relación de dependencia).
-- **Stanford NLP (stanza)**. el sucesor de Stanford a CoreNLP. Estado de la técnica en más de 60 idiomas.
-- **trankit**- Basado en transformador, buena precisión UD.
-- **NLTK**- ¿ Qué ?`pos_tag`- Útil, lento, más viejo, bueno para enseñar.
+- **spaCy**(El artículo`en_core_web_sm`- ¿ Qué ?`md`- ¿ Qué ?`lg`- ¿ Qué ?`trf`): rápidamente, con la palabra "n"`token.tag_`Es el nombre de la ciudad.`token.pos_`Es un símbolo de la Unión Europea.`token.dep_`Es una dependencia.
+- **Stanford NLP（stanza）**El proyecto de base de Stanford, en más de 60 idiomas, alcanzó el nivel más avanzado.
+- **trankit**Basado en el Transformer, la tasa de detección de la enfermedad es alta.
+- **NLTK**¿Qué es esto ?`pos_tag`△ utilizable pero más lento △ más viejo, adecuado para la enseñanza △
 
-### Cuando esto todavía importa en 2026
+### 2026 年仍然重要的用途 ((Donde esto todavía importa en 2026)
 
-- **Lemmatization.**La lección 01 necesita que el POS se lematice correctamente.
-- **Structured extraction from LLM outputs.**Validar que una oración generada respete restricciones gramaticales (por ejemplo, acuerdo entre objeto y verbo, modificadores requeridos).
-- **Aspect-based sentiment.**Los pares de dependencia te dicen qué adjetivo modifica qué sustantivo.
-- **Query understanding.**"Las películas dirigidas por Wes Anderson con Bill Murray" se descomponen en restricciones estructuradas a través del análisis.
-- **Cross-lingual transfer.**Las etiquetas UD y las relaciones de dependencia son agnósticas del lenguaje, lo que permite un análisis estructurado de cero disparos de nuevos idiomas.
-- **Low-compute pipelines.**Si no puedes enviar un transformador, POS + dependencia parse + gazetteer te lleva sorprendentemente lejos.
+- **词形还原（Lemmatization）。**Se trata de un proyecto de ley que se ha desarrollado en el ámbito de la educación y la educación.
+- **从 LLM 输出中结构化提取（Structured extraction）。**验证生成句子 observar la ley de palabras, como el principal llamado coincidente, es necesario modificar la lengua.
+- **基于方面的情感分析（Aspect-based sentiment）。**Depende de que te diga qué palabra tiene que decir.
+- **查询理解（Query understanding）。**filmes dirigidos por Wes Anderson protagonizados por Bill Murray(Wes Anderson 执导、Bill Murray 主演的电影)可通过解析分解为结构化约束──
+- **跨语言迁移（Cross-lingual transfer）。**UD 标签和依赖与语言无关, por lo tanto se puede realizar un análisis estructurado de zōmuen sobre nuevos idiomas.
+- **低计算量流水线（Low-compute pipelines）。**无法交付 Transformer 时,词性加依解析再加专名词典, todavía puede completar más que lo esperado.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-grammar-pipeline.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-grammar-pipeline.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: grammar-pipeline
-description: Design a classical POS + dependency pipeline for a downstream NLP task.
+description: 为下游 NLP 任务设计传统词性（POS）与依存（Dependency）流水线。
 version: 1.0.0
 phase: 5
 lesson: 07
 tags: [nlp, pos, parsing]
 ---
 
-Given a downstream task (information extraction, rewrite validation, query decomposition, lemmatization), you output:
+根据下游任务（信息提取、改写验证、查询分解、词形还原），输出：
 
-1. Tagset to use. Penn Treebank for English-only legacy pipelines, Universal Dependencies for multilingual or cross-lingual.
-2. Library. spaCy for most production, stanza for academic-grade multilingual, trankit for highest UD accuracy. Name the specific model ID.
-3. Integration pattern. Show the 3-5 lines that call the library and consume the needed attributes (`.pos_`, `.dep_`, `.head`).
-4. Failure mode to test. Noun-verb ambiguity (`saw`, `book`, `can`) and PP-attachment ambiguity are the classical traps. Sample 20 outputs and eyeball.
+1. 标签集：纯英语旧流水线用 Penn Treebank，多语言或跨语言用 Universal Dependencies。
+2. 库：多数生产场景用 spaCy，学术级多语言用 stanza，追求最高 UD 准确率用 trankit。给出具体模型 ID。
+3. 集成模式：展示 3-5 行调用库并使用所需属性（`.pos_`、`.dep_`、`.head`）的代码。
+4. 待测失效情况：名词与动词歧义（`saw`、`book`、`can`）及介词短语附着歧义（PP-attachment ambiguity）是经典陷阱。抽取 20 个输出人工检查。
 
-Refuse to recommend rolling your own parser. Building parsers from scratch is a research project, not an application task. Flag any pipeline that consumes POS tags without handling lowercase/uppercase variants as fragile.
+拒绝推荐自行编写解析器。从零构建解析器是研究项目，不是应用任务。对使用词性标签却不处理大小写变体的流水线，指出其脆弱性。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Usando la línea de base de etiquetas más frecuentes en un corpus pequeño etiquetado (por ejemplo, el subconjunto Brown de NLTK), mide la precisión en las oraciones retrasadas. Verifique el resultado de ~ 85%.
-2. **Medium.**Entrenar el HMM de gran tamaño arriba y informar la precisión / recuperación por etiqueta. ¿Qué etiquetas confunden más el HMM?
-3. **Hard.**Utilice el análisis de dependencias de spaCy para extraer triples de sujeto-verbo-objeto de una muestra de 1000 frases. Evalúe en 50 triples etiquetados manualmente. Documento donde la extracción falla (a menudo pasivos, coordenadas y sujetos eliminados).
+1. **简单。**En pequeños ejemplos de etiquetas (como el NLTK) se utiliza la mayor frecuencia de etiquetas en el texto, la tasa de precisión de las oraciones retenidas, se verifica alrededor del 85% de los resultados.
+2. **中等。**                                                                                                                                                                                                                                                              
+3. **困难。**Usó el espacio Cy dependiente análisis de 1000 ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemplos de ejemp
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| POS tag | Word's type | Grammatical category. PTB has 36; UD has 17. |
-| Penn Treebank | Standard tagset | English-specific. Fine-grained verb tenses and noun number. |
-| Universal Dependencies | Multilingual tagset | Coarser than PTB; language-neutral; defaults for cross-lingual work. |
-| Dependency parse | Sentence tree | Each word has one head, each edge has a grammatical relation. |
-| Viterbi | Dynamic programming | Finds the highest-probability tag sequence given emissions and transitions. |
+| 词性标签（POS tag） | 词的类型 | 语法类别，PTB 有 36 个，UD 有 17 个。 |
+| Penn Treebank | 标准标签集 | 英语专用，细分动词时态与名词的数。 |
+| 通用依存（Universal Dependencies） | 多语言标签集 | 比 PTB 更粗，与语言无关，是跨语言工作的默认选择。 |
+| 依存解析（Dependency parse） | 句子树 | 每个词有一个中心词，每条边有一种语法关系。 |
+| Viterbi | 动态规划（Dynamic programming） | 给定发射与转移概率，寻找概率最高的标签序列。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Jurafsky and Martin — Speech and Language Processing, chapters 8 and 18](https://web.stanford.edu/~jurafsky/slp3/) el tratamiento canónico de los libros de texto de POS y de análisis.
-- [Universal Dependencies project](https://universaldependencies.org/) el conjunto de etiquetas y la colección de árboles interlinguísticos utilizados por cada parser multilingüe.
-- [spaCy linguistic features guide](https://spacy.io/usage/linguistic-features) referencia práctica para cada atributo expuesto en `Token`¿ Qué ?
-- [Chen and Manning (2014). A Fast and Accurate Dependency Parser using Neural Networks](https://nlp.stanford.edu/pubs/emnlp2014-depparser.pdf) el periódico que trajo los parseros neuronales a la corriente principal.
+- [Jurafsky 与 Martin：《语音与语言处理》（Speech and Language Processing）第 8、18 章](https://web.stanford.edu/~jurafsky/slp3/)El tema es el tema de la investigación.
+- [通用依存（Universal Dependencies）项目](https://universaldependencies.org/): varios multilinguistas de análisis de diferentes idiomas.
+- [spaCy 语言特征指南](https://spacy.io/usage/linguistic-features)¿Qué es esto ?`Token`Referencias prácticas de las diferentes características de la exposición
+- [Chen 与 Manning（2014）：使用神经网络的快速准确依存解析器（A Fast and Accurate Dependency Parser using Neural Networks）](https://nlp.stanford.edu/pubs/emnlp2014-depparser.pdf)El estudio de la teoría de la evolución de los nervios se ha desarrollado en el campo de la investigación.

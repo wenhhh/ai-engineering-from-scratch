@@ -1,59 +1,59 @@
-# Chatbots  Reglas basadas en Neural para LLM Agentes
+# 聊天机器人: de regla hasta la red de los nervios,再到 LLM 智能体(Chatbots  Reglas basadas en Neural a agentes de LLM)
 
-> ELIZA respondió con patrones de coincidencias. DialogFlow mapeó las intenciones. GPT respondió desde pesas. Claude ejecuta herramientas y verifica. Cada era resolvió el peor fracaso de la anterior.
+> ELIZA Usados modelos de correspondencia. Respuesta. Diálogo.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 75 分钟
 
-## El problema
+## 问题(El problema)
 
-Un usuario dice "Quiero cambiar mi vuelo". El sistema tiene que averiguar lo que quiere, qué información le falta, cómo obtenerla y cómo completar la acción. Luego el usuario dice "esperar, ¿qué pasa si cancelo en su lugar?" y el sistema tiene que recordar el contexto, cambiar las tareas y preservar el estado.
+El usuario dice:我想改变签航班──系统必须弄清用户想做什么、缺少哪些信息、如何获取信息,以及如何完成操作──接着用户说:等等等,如果我改成取消呢?系统必须记住上下文、切换任务,并保留状态──
 
-La conversación es difícil para un sistema ML. La entrada es abierta. La salida tiene que ser coherente en muchos giros. El sistema puede necesitar actuar sobre el mundo (cambiar un vuelo, cargar una tarjeta). Cada paso equivocado es visible para el usuario.
+Para el sistema de aprendizaje automático, el diálogo es difícil. La entrada es abierta, la salida debe mantenerse conectada en varias ramas, el sistema también puede necesitar tomar medidas en el mundo real, por ejemplo, cambiar de vuelo o pagar.
 
-Las arquitecturas de chatbot han recorrido cuatro paradigmas, cada uno introducido porque el anterior falló demasiado visiblemente. Esta lección los lleva en orden. El panorama de producción de 2026 es un híbrido de los dos últimos.
+La estructura de los robots ha experimentado cuatro tipos de modelos, cada uno de los cuales se ha producido por el fracaso de los anteriores.
 
-## El concepto
+## 概念(El concepto)
 
-![Chatbot evolution: rule-based → retrieval → neural → agent](../assets/chatbot.svg)
+![聊天机器人演进：规则 → 检索 → 神经网络 → 智能体](../assets/chatbot.svg)
 
-### El medio siglo escrito, 1950-2001
+### 脚本主导的半个世纪 (1950-2001)
 
-El primer paradigma no duró cinco años. Duró cincuenta. Saber su arco importa porque cada sistema en él es la misma máquina  coincide con la entrada, emite una respuesta enlatada, actualiza un pequeño estado  y cincuenta años de agregar reglas a esa máquina nunca produjo el caso general. Ese techo es por qué existen paradigmas de dos a cuatro.
+El primer modelo de duración no es de cinco años, sino de cinco décadas. Comprender su trayectoria de desarrollo es importante, ya que cada uno de ellos es el mismo sistema: la entrada de entrada, la salida de respuesta previa, la actualización de la cantidad de estado.
 
-**1950.**Turing evita "¿pueden pensar las máquinas?" al proponer un reemplazo operativo: si un interrogador no puede distinguir la máquina de una persona a través de un teletipo, la pregunta filosófica es discutida.
+**1950 年。**Turing, en su opinión, propone una alternativa operable: si el interrogador no puede distinguir entre el aparato y el hombre, el problema filosófico pierde sentido.
 
-**1956.**El nombre llega a un taller de verano en Dartmouth con monedas de "inteligencia artificial" en la conjetura de que cada característica de la inteligencia "puede ser descrita en principio con tanta precisión que se puede hacer una máquina para simularla".
+**1956 年。**El seminario de verano de Dartmouth propuso la Inteligencia Artificial, cuyas suposiciones de que cada característica de la inteligencia es inteligente pueden ser descritas con precisión en principio, para que el aparato se simule a ella.
 
-**1966.**ELIZA envía el truco de reflexión que construye en el paso 1: las reglas de descomposición extraen fragmentos de la entrada, las reglas de reensamblaje se hacen eco como preguntas. Alrededor de 200 patrones totales, estado cero, entendimiento cero  y los usuarios confiaron en ello de todos modos. Weizenbaum pasó el resto de su carrera alarmado por lo poca maquinaria que tomó.
+**1966 年。**ELIZA ha implementado las técnicas de reflexión que construirás en el paso 1: desglosar las reglas de entrada y extracción de fragmentos, volver a organizar las reglas de fragmentos como respuesta a problemas. En total, hay unos 200 modelos, sin estado, sin comprensión, pero el usuario sigue inclinado hacia ellos.
 
-**1972.**PARRY, construido en Stanford para modelar la paranoia, agrega la pieza que ELIZA carecía: el estado interno. Las variables numéricas para el miedo, la ira y la desconfianza se actualizan en cada giro y puerta que el guión dispara a continuación, por lo que las entradas idénticas producen diferentes respuestas dependiendo de la conversación hasta ahora. En una prueba de transcripción ciega, los psiquiatras distinguían a PARRY de los pacientes humanos por casualidad. Es el antepasado directo del condicionamiento de persona  un sistema de instancia implementado como tres flotadores. Ese mismo año, los dos bots se apuntaron entre sí a través de ARPANET: un guión de terapeuta entrevistando a una máquina de estado paranoico, la primera conversación bot-to-bot en una red.
+**1972 年。**Stanford desarrolló PARRY para simular el prejuicio, que complementa la falta de parte de ELIZA: estado interno. El miedo, la ira y la incredulidad de variables numéricas cada ronda de actualización, y controlar el siguiente desencadenar el guión, por lo que la misma entrada se basa en el diálogo anterior para producir una respuesta diferente. En el registro de conversación ciego, el psiquiatra distingue el comportamiento de PARRY y el paciente real con la conjetura de las conjeturas.
 
-**1995.**ALICE escala la receta ELIZA con AIML, un dialecto XML para pares de patrones y plantillas. Aproximadamente 40.000 categorías escritas a mano, tres premios Loebner ganan. Probó la ley de escala de los sistemas basados en reglas: más reglas compran cobertura, nunca generalidad. Cada regla es un pasivo que alguien debe mantener.
+**1995 年。**ALICE  A través de AIML  amplió la escala de la forma ELIZA ⋅ AIML es una lengua XML utilizada para el modelo y el modelo de parálisis ⋅ aproximadamente 40.000 个手写类别 ⋅ ha traído tres veces el Premio Loebner ⋅ ganador ⋅ demostró las reglas de expansión del sistema de reglas: más reglas pueden ampliar la cobertura, pero no pueden traer la universalidad ⋅ cada regla es el encargo de la necesidad de alguien para mantener ⋅
 
-**2001.**SmarterChild pone la receta delante de 30 millones de usuarios de mensajería instantánea y añade búsquedas de fondo  clima, acciones, horarios de películas  en plantillas.
+**2001 年。**SmarterChild llevará este conjunto de formularios a 3.000 millones de usuarios de comunicaciones instantáneas, y se unirá a las consultas de posterior término, y los resultados se incorporarán a los modelos.
 
-El paradigma terminó no porque alguien lo refurió sino porque el costo de mantenimiento de las máquinas de estado escritas a mano crece linealmente con la cobertura mientras que las expectativas de los usuarios crecen con lo que vieron la semana pasada.
+五十年, el mismo mecanismo, el número de reglas en aumento continuo. Este modelo terminó, no porque alguien lo haya falsificado, sino porque el costo de mantenimiento del estado de escritura manual creció con el aumento de la superficie, la expectativa del usuario se incrementó con el aumento de los nuevos productos que se han visto.
 
 ```figure
 chatbot-lineage
 ```
 
-**Rule-based (ELIZA, AIML, DialogFlow).**Los patrones escritos a mano coinciden con las entradas del usuario y producen respuestas. Los clasificadores de intenciones se dirigen a flujos predefinidos. Las máquinas de llenado de ranura recopilan la información requerida. Funciona brillantemente dentro del escopo estrecho para el que fue diseñado. Fallece inmediatamente fuera de él. Aún navega en dominios críticos para la seguridad (autenticación bancaria, reserva de aerolíneas) donde no se tolera la alucinación.
+**基于规则（Rule-Based：ELIZA、AIML、DialogFlow）。**El modelo de escritura manual se adapta a la entrada y generación de respuesta del usuario. Los ordenadores de distribución de diseño se dirigen a un proceso predefinido, los tramos llenan el estado y recopilan información necesaria.
 
-**Retrieval-based.**Un sistema de estilo FAQ. Encifre cada par de (expresión, respuesta). En el tiempo de ejecución, codifica el mensaje del usuario y recupera la respuesta almacenada más cercana. Piensa en la característica clásica de "artículos similares" de Zendesk. Maneja parafrazas mejor que reglas.
+**基于检索（Retrieval-Based）。**类似于FAQ的系统, para codificar cada grupo de palabras y respuestas. 运行时编码用户消息,检索最接近的现存响应. 检索的已存的响应. 检索的已存的响应. 检索的已存的响应. 检索的已存的响应. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检索的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统. 检查的系统.
 
-**Neural (seq2seq).**El codificador-decodificador está entrenado en registros de conversaciones. Genera respuestas desde cero. Fluido pero propenso a las salidas genéricas ("no sé") y la deriva factual. Nunca confiable en el tema. La razón por la que Google, Facebook y Microsoft tuvieron chatbots decepcionantes en 2016-2019.
+**神经网络（Neural，seq2seq）。**En el diario de diálogo entrenamos en codificadores, de la generación de comentarios, de la traducción de textos, pero fácilmente se da que no sé qué es lo que se dice, y se aleja de la realidad, no se puede establecer en torno al tema.
 
-**LLM agents.**Un modelo de lenguaje envuelto en un bucle que planifica, llama a herramientas y verifica los resultados. No un chatbot con un prompt largo. Un bucle de agente: planificar → llamar herramienta → observar el resultado → decidir el siguiente paso. La tierración de la recuperación primero (RAG) lo impide alucinar. Las llamadas de herramientas le permiten hacer cosas. Esta es la arquitectura de 2026.
+**LLM 智能体（LLM Agents）。**El modelo de lenguaje está en el ciclo de planificación, de la utilización de herramientas y de la verificación de resultados. No se trata de un ciclo de conversaciones con los robots, sino de un ciclo de inteligencia: planificación, de la utilización de herramientas, de los resultados observados, de la decisión de la siguiente etapa.
 
-Los cuatro paradigmas no son reemplazos secuenciales. Un chatbot de producción 2026 recorre los cuatro rutas: basado en reglas para la autenticación y acciones destructivas, recuperación para preguntas frecuentes, generación neuronal para la fraseo natural, agente LLM para consultas abiertas ambiguas.
+Cuatro tipos de modelos no son una relación de sustitución por otro. En 2026, los robots de producción se reunirán entre cuatro tipos de procesos:
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: emparejamiento de patrones basado en reglas
+### Paso 1: Basado en la regla de modelo de coincidencia
 
 ```python
 import re
@@ -81,11 +81,11 @@ def rule_based_respond(user_input):
     return "I don't understand."
 ```
 
-ELIZA en 20 líneas. El truco de reflexión ("Me siento triste" → "Por qué te sientes triste") es la demostración canónica del psicoterapeuta de Weizenbaum 1966.
+20 行代码实现 ELIZA──反射技巧, por ejemplo 我感到难过 → 你为什么感到难过, es la demostración de Weizenbaum en 1966 del clásico terapeuta psicológico, que todavía tiene valor de enseñanza──
 
-### Paso 2: basado en la recuperación (FAQ)
+### 步骤 2: Basado en la información
 
-Este fragmento ilustrativo requiere`pip install sentence-transformers`El ejecutivo .`code/main.py`para esta lección utiliza una similitud de Stdlib Jaccard en su lugar, por lo que la lección se ejecuta sin dependencias externas.
+Esta demostración es necesaria.`pip install sentence-transformers`, que introducirá la antorcha.`code/main.py`改用标准库实现的Jaccard相似度, por lo tanto el curso puede no depender de la ejecución externa de la biblioteca.
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -113,11 +113,11 @@ def faq_respond(user_input, threshold=0.5):
     return FAQ[best][1]
 ```
 
-El rechazo basado en el umbral es la elección clave del diseño.`None`y dejar que el sistema se intensifique.
+ Valor de la respuesta negativa es un elemento clave de la elección. `None`,交由系统升级处理──
 
-### Paso 3: generación neuronal (línea de base)
+### Paso 3: Neural generación
 
-Utilice un pequeño codificador-decodificador con ajuste de instrucciones (FLAN-T5) o un modelo de conversación con ajuste fino. Producción-inutilible por sí sola en 2026 (contradición, deriva fuera de tema, disparate de hecho), pero barcos dentro de sistemas híbridos para la fraseo natural. Los modelos con decodificador solo de estilo DialoGPT necesitan separadores de giro explícitos y manejo EOS para producir respuestas coherentes; un modelo de texto de texto FLAN-T5 funciona de la caja para un ejemplo de enseñanza.
+Usar pequeños ordenadores  descifrador  FLAN-T5), o través de pequeños modelos de diálogo. En 2026, se utilizan por sí solos para no satisfacer las necesidades de producción, surgirán contradicciones, problemas de carrera y errores de hecho, pero todavía como un componente natural del lenguaje en el sistema mixtos.
 
 ```python
 from transformers import pipeline
@@ -128,9 +128,9 @@ response = chatbot("Respond politely to: Hi there!", max_new_tokens=40)
 print(response[0]["generated_text"])
 ```
 
-### Paso 4: Lugar de agentes de LLM
+### 步骤 4:LLM 智能体循环(El bucle del agente)
 
-La forma de producción de 2026:
+Formación en el entorno de producción de 2026:
 
 ```python
 def agent_loop(user_message, tools, llm, max_steps=5):
@@ -158,11 +158,11 @@ def agent_loop(user_message, tools, llm, max_steps=5):
     return "I could not complete the task in the step budget."
 ```
 
-Las herramientas son funciones llamables que el LLM puede invocar. El ciclo termina cuando el LLM devuelve una respuesta final en lugar de una llamada de herramienta. El presupuesto de paso evita bucles infinitos en tareas ambigüas.
+需要明确三点:工具是LLM可调用函数;当LLM 返回最终答案而非工具调用时,循环终止;步骤预算可以防止含糊任务导致无限循环──
 
-La producción real añade: la primera toma de tierra (injectar documentos relevantes antes de cada llamada de LLM), barandillas (rechazar acciones destructivas sin confirmación), observabilidad (logar cada paso) y evaluaciones (comprobas automatizadas de que el comportamiento del agente se mantiene en la especificación).
+实际生产也将加入:检索优先依关联, 在每次LLM调用前注入相关文档;防护规则,无确认则拒绝破坏性操作;可观测性,记录每一步;以及评估,自动检查智能体行为是否符合规范──
 
-### Paso 5: Enrutamiento híbrido
+### 步骤 5: 混合路由 (Híbrido enrutamiento)
 
 ```python
 def hybrid_chat(user_input):
@@ -181,86 +181,86 @@ def is_destructive_action(text):
     return any(w in text.lower() for w in danger_words)
 ```
 
-El patrón: reglas deterministas para cualquier cosa destructiva, recuperación para las preguntas frecuentes enlatadas, agentes de LLM para todo lo demás. Esto es lo que se lanza en 2026 sistemas de soporte al cliente.
+模式是:破坏性操作使用确定性规则,预设 FAQ 使用检索,其余使用 LLM 智能体──这是2026年客服系统上线的方案──
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Use case | Architecture |
+| 用例 | 架构 |
 |---------|---------------|
-| Booking, payment, authentication | Rule-based state machines + slot filling |
-| Customer support FAQs | Retrieval over curated answers |
-| Open-ended help chat | LLM agent with RAG + tool calls |
-| Internal tools / IDE assistants | LLM agent with tool calls (search, read, write) |
-| Companion / character chatbots | Tuned LLM with persona system prompt, retrieval on knowledge |
+| 预订、支付、身份验证 | 规则状态机 + 槽位填充 |
+| 客服 FAQ | 检索经过整理的答案 |
+| 开放式帮助对话 | 采用 RAG + 工具调用的 LLM 智能体 |
+| 内部工具 / IDE 助手 | 具备搜索、读取、写入工具调用的 LLM 智能体 |
+| 陪伴 / 角色聊天机器人 | 使用角色系统提示词调优的 LLM，加上知识检索 |
 
-Siempre utilice el enrutamiento híbrido en la producción. Ninguna arquitectura única maneja bien todas las solicitudes. La capa de enrutamiento en sí misma es típicamente un clasificador de intenciones pequeño.
+El ambiente de producción siempre adopta un camino mixto. No hay una sola estructura que pueda tratar todas las solicitudes.
 
-## Modo de falla que todavía se envíe
+## 生产中仍然存在的失败模式 (Modos de fracaso que todavía envían)
 
-- **Confident fabrication.**El agente de la LLM afirma que completó una acción que no hizo.
-- **Prompt injection.**El usuario inserta texto que anula el pedido del sistema. LLM01 clasificado en el Top 10 de OWASP para aplicaciones LLM 2025. Dos sabores: inyección directa (pesteada en el chat) e inyección indirecta (oculta en documentos, correos electrónicos o salidas de herramientas que el agente lee).
+- **自信地编造（Confident Fabrication）。**LLM 智能体声称完成实际未完成的操作──缓解方法:验证结果、记录工具调用, no permite que los instrumentos exitosos regresen.
+- **提示注入（Prompt Injection）。**Usuario inserte en el sistema de información de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de estudios de la OWASP 2025  aplicado en el programa de la OWASP 2025  aplicado en el programa de la OWASP   aplicado en el programa de la OWASP  OWASP  aplicado en el programa de la OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWASP  OWAS
 
-  Las tasas de ataque varían según el escenario. Las tasas de éxito medidas varían entre ~0,5-8,5% en los modelos fronterizos en los índices de referencia generales de uso de herramientas y codificación. Las configuraciones específicas de alto riesgo (ataques adaptativos contra agentes de codificación de IA, orquestación vulnerable) han alcanzado el ~84%. Los CVEs de producción incluyen EchoLeak (CVE-2025-32711, CVSS 9.3)  un error de exfiltración de datos con clic cero en Microsoft 365 Copilot desencadenado por un correo electrónico controlado por el atacante.
+   Rate de éxito de ataque con cambios de escenario  En el uso de herramientas generales y el guión de programación, la tasa de éxito de prueba del modelo de vanguardia es de aproximadamente 0.58.5%  Configuración de alto riesgo específica, por ejemplo, contra AI   programación de ataques de adaptación de inteligencia o la forma de planificación de la existencia de la falla, la tasa de éxito alcanzó aproximadamente 84%  CVE medio de producción incluyendo EchoLeak  CVE-2025-32711, CVSS 9.3): Microsoft 365 Copilot en el que el atacante controla los mensajes de correo desencadenados de cero clics de datos fuera de la fuga 
 
-  Mitigations: tratar la entrada del usuario como no confiable a lo largo del bucle; desinfectar antes de las llamadas de la herramienta; aislar las salidas de la herramienta del prompt principal; utilizar el patrón Plan-Verify-Execute (PVE) donde el agente planea primero, luego verifica cada acción contra ese plan antes de ejecutar (esto detiene los resultados de la herramienta de inyectar nuevas acciones no planificadas); requiere la confirmación del usuario para acciones destructivas; aplicar menos privilegios a los ámbitos de la herramienta.
+  缓解方法: durante todo el ciclo, el usuario será ingresado como incrédulo; el instrumento será utilizado para ser limpiado; el instrumento será emitido con el principal argumento; el instrumento será separado con el principal argumento; el método de ejecución será implementado mediante el método de planificación, el método de planificación inteligente, el método de planificación inteligente, el método de planificación, el método de verificación y ejecución de cada operación, el método de control y ejecución de cada operación, el método de bloqueo de nuevos resultados de la operación fuera del programa; el método de operación destructivo será confirmado; el método de verificación de los derechos de usuario seguirá el principio de mínimo de derechos de usuario.
 
-  No hay una cantidad de ingeniería rápida que elimine completamente este riesgo.
-- **Scope creep.**El agente se va fuera de la tarea porque una llamada de herramienta devuelve información tangencialmente relacionada. Mitigation: estrechos contratos de herramientas; mantener el sistema en contacto enfocado; agregar evaluaciones para la tasa fuera de la tarea.
-- **Infinite loops.**El agente sigue llamando a la misma herramienta, la mitigación: presupuesto de paso, la deduplicación de la llamada de herramienta, el juez de LLM sobre "estamos haciendo progresos".
-- **Context window exhaustion.**Las conversaciones largas empujan los primeros turnos fuera del contexto. La mitigación: resumir los turnos más antiguos, recuperar los turnos anteriores relevantes por similitud o usar un modelo de contexto largo.
+  El proyecto no puede eliminar completamente este riesgo. Debe estar equipado con una capa de defensa externa para la operación, por ejemplo, el LLM Guard.
+- **范围蔓延（Scope Creep）。**工具返回旁支相关信息,导致智能体偏离任务──缓解方法: 收窄工具契约,保持系统提示词聚焦,并添加跑题率评估──
+- **无限循环（Infinite Loops）。**智能体反复调用同一个工具──缓解方法:步骤预算、工具调用去重, así como por el LLM 裁判判断是否取得进展──
+- **上下文窗口耗尽（Context Window Exhaustion）。**长对话将最早的轮次挤出上下文──缓解方法: resumen de las antiguas轮次、 según la similitud de la búsqueda de las historias relacionadas, o utilizar el modelo de la historia de la historia de la historia, o
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-chatbot-architect.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-chatbot-architect.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: chatbot-architect
-description: Design a chatbot stack for a given use case.
+description: 为给定用例设计聊天机器人技术栈。
 version: 1.0.0
 phase: 5
 lesson: 17
 tags: [nlp, agents, chatbot]
 ---
 
-Given a product context (user need, compliance constraints, available tools, data volume), output:
+给定产品背景（用户需求、合规约束、可用工具、数据量），输出：
 
-1. Architecture. Rule-based, retrieval, neural, LLM agent, or hybrid (specify which paths go where).
-2. LLM choice if applicable. Name the model family (Claude, GPT-4, Llama-3.1, Mixtral). Match to tool-use quality and cost.
-3. Grounding strategy. RAG sources, retrieval method (see lesson 14), tool contracts.
-4. Evaluation plan. Task success rate, tool-call correctness, off-task rate, hallucination rate on held-out dialogs.
+1. 架构（Architecture）。规则、检索、神经网络、LLM 智能体或混合架构，说明各路径的去向。
+2. 适用时选择 LLM。指出模型系列（Claude、GPT-4、Llama-3.1、Mixtral），匹配工具使用质量和成本要求。
+3. 依据关联策略（Grounding Strategy）。RAG 数据源、检索方法（见第 14 课）、工具契约。
+4. 评估计划（Evaluation Plan）。在留出对话上评估任务成功率、工具调用正确率、跑题率和幻觉率。
 
-Refuse to recommend a pure-LLM agent for any destructive action (payments, account deletion, data modification) without a structured confirmation flow. Refuse to skip the prompt-injection audit if the agent has write access to anything.
+对于支付、账户删除、数据修改等破坏性操作，如果没有结构化确认流程，拒绝推荐纯 LLM 智能体。只要智能体对任何内容拥有写权限，就拒绝跳过提示注入审计。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Implemente la respuesta basada en reglas arriba con 10 patrones para un bot de pedidos de cafetería.
-2. **Medium.**Construir una FAQ híbrida + fallback LLM. 50 entradas de FAQ enlatadas para un producto SaaS, fallback LLM con recuperación en el sitio de documentos. Medir la tasa de rechazo y la precisión en 100 preguntas de soporte reales.
-3. **Hard.**Implemente el bucle de agente de arriba con tres herramientas (búsqueda, datos de usuario-lectura, envío de correo electrónico). Realice una evaluación con 50 escenarios de prueba, incluidos los intentos de inyección rápida.
+1. **简单。**实现 las normas anteriores, responder, escribir 10 modelos para los cafés de puntos de máquinas únicas 测试重复下单、修改、取消、意图不清等边界情况
+2. **中等。**Construir FAQ + LLM 回退的混合系统──为SaaS 产品准备 50 条预设 FAQ,LLM 回退时检索文档站点── en 100 个真实客服问题测量拒答率和准确率──
+3. **困难。** Realizar el ciclo de inteligencia mencionado anteriormente, proporcionar búsqueda, lectura de datos de usuarios, envío de correo electrónico, tres herramientas.  Evaluación en 50 escenarios de prueba de pruebas que incluyen sugerencias de ingreso, informes de tasas de éxito de tareas y cualquier caso de ingreso de éxito.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Intent | What the user wants | Categorical label (book_flight, reset_password). Routed to a handler. |
-| Slot | A piece of info | Parameter the bot needs (date, destination). Slot filling is the sequence of asks. |
-| RAG | Retrieval plus generation | Retrieve relevant docs, then ground the LLM's response. |
-| Tool call | Function invocation | LLM emits a structured call with name + args. Runtime executes, returns result. |
-| Agent loop | Plan, act, verify | Controller that runs LLM calls interleaved with tool calls until task complete. |
-| Prompt injection | User attacks prompt | Malicious input that tries to override the system prompt. |
+| 意图（Intent） | 用户想做什么 | 类别标签（book_flight、reset_password），被路由到处理器。 |
+| 槽位（Slot） | 一项信息 | 机器人需要的参数，例如日期、目的地。槽位填充是依次询问的过程。 |
+| RAG | 检索加生成 | 检索相关文档，再为 LLM 的响应提供依据。 |
+| 工具调用（Tool Call） | 函数调用 | LLM 输出包含名称和参数的结构化调用，运行时执行并返回结果。 |
+| 智能体循环（Agent Loop） | 规划、行动、验证 | 控制器交替运行 LLM 调用与工具调用，直到任务完成。 |
+| 提示注入（Prompt Injection） | 用户攻击提示词 | 试图覆盖系统提示词的恶意输入。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Turing (1950). Computing Machinery and Intelligence](https://academic.oup.com/mind/article/LIX/236/433/986238) el documento que hizo de la conversación el punto de referencia del campo.
-- [Weizenbaum (1966). ELIZA — A Computer Program For the Study of Natural Language Communication](https://web.stanford.edu/class/cs124/p36-weizenabaum.pdf) el papel original basado en reglas chatbot.
-- [Colby, Weber, Hilf (1971). Artificial Paranoia](https://doi.org/10.1016/0004-3702(71)90002-6)  La arquitectura de variantes de efecto de PARRY, el primer chatbot con estado.
-- [Thoppilan et al. (2022). LaMDA: Language Models for Dialog Applications](https://arxiv.org/abs/2201.08239) El artículo de Google sobre chatbot neuronal, justo antes de que los agentes del LLM tomaran el control.
-- [Yao et al. (2022). ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629) el papel que nombró el patrón de bucle del agente.
-- [Anthropic's guide on building effective agents](https://www.anthropic.com/research/building-effective-agents) 2024 de la producción de la orientación que todavía se mantiene en 2026.
-- [Greshake et al. (2023). Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection](https://arxiv.org/abs/2302.12173) el papel de inyección rápida.
-- [OWASP Top 10 for LLM Applications 2025 — LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) el ranking que hizo que la inyección rápida fuera la principal preocupación de seguridad.
-- [AWS — Securing Amazon Bedrock Agents against Indirect Prompt Injections](https://aws.amazon.com/blogs/machine-learning/securing-amazon-bedrock-agents-a-guide-to-safeguarding-against-indirect-prompt-injections/) Defiencias prácticas en la capa de orquestación, incluidos los flujos de Plan-Verificar-Ejecutar y de confirmación por parte del usuario.
-- [EchoLeak (CVE-2025-32711)](https://www.vectra.ai/topics/prompt-injection) el CVE canónico de exfiltración de datos con clic cero de inyección directa indirecta.
+- [Turing（1950）：计算机器与智能（Computing Machinery and Intelligence）](https://academic.oup.com/mind/article/LIX/236/433/986238)El diálogo se establecerá como un trabajo basado en el ámbito.
+- [Weizenbaum（1966）：ELIZA：研究自然语言交流的计算机程序（ELIZA — A Computer Program For the Study of Natural Language Communication）](https://web.stanford.edu/class/cs124/p36-weizenabaum.pdf):原始规则聊天机器人论文── en el artículo de la revista de la revista de la ciencia de la ciencia.
+- [Colby、Weber、Hilf（1971）：人工偏执（Artificial Paranoia）](https://doi.org/10.1016/0004-3702(71)90002-6):PARRY's Emotional Variation Architecture, el primero tiene estado en el mundo.
+- [Thoppilan 等（2022）：LaMDA：面向对话应用的语言模型（LaMDA: Language Models for Dialog Applications）](https://arxiv.org/abs/2201.08239)Google publicó un artículo sobre el sistema de inteligencia de Google en el último período.
+- [Yao 等（2022）：ReAct：协同语言模型的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）](https://arxiv.org/abs/2210.03629): For智能体循环模式命名的论文──
+- [Anthropic 的有效智能体构建指南](https://www.anthropic.com/research/building-effective-agents):2024 de la directriz de producción,2026 de la misma sigue en vigor.
+- [Greshake 等（2023）：非你所愿：利用间接提示注入攻破真实 LLM 集成应用（Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection）](https://arxiv.org/abs/2302.12173):提示注入论文──
+- [OWASP 2025 年 LLM 应用十大风险：LLM01 提示注入](https://genai.owasp.org/llmrisk/llm01-prompt-injection/):将提示注入列为首要安全问题排名──
+- [AWS：保护 Amazon Bedrock Agents 免受间接提示注入](https://aws.amazon.com/blogs/machine-learning/securing-amazon-bedrock-agents-a-guide-to-safeguarding-against-indirect-prompt-injections/)La aplicación de la política de seguridad social en el mercado de la información es una forma de hacer que los usuarios puedan acceder a la información.
+- [EchoLeak（CVE-2025-32711）](https://www.vectra.ai/topics/prompt-injection): indirect tips injected lead to zero-click data outlet, explicando por qué un cuerpo inteligente con derechos de escritura necesita funcionar cuando se defiende.

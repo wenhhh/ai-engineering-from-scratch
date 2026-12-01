@@ -1,49 +1,49 @@
-# Tokenización de palabras subsiguientes  BPE, WordPiece, Unigram, SentencePiece
+# 子词分词(Subpacho Tokenization):BPE、WordPiece、Unigram、SentencePiece
 
-> Los tokenizadores de palabras se ahogan con palabras invisibles, los tokenizadores de caracteres aumentan la longitud de la secuencia, los tokenizadores de palabras subdividen la diferencia, cada LLM moderno se envía a uno.
+> 词级分词器遇到未见词就失效,字符级分词器使序列长度暴增──子词分词器在两者之间折中,每个现代 LLM都依赖于──
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 5 · 04 (GloVe / FastText / Subword)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 5 · 04（GloVe / FastText / 子词 Subword）
+**Time:** 约 60 分钟
 
-## El problema
+## 问题(El problema)
 
-Tu vocabulario tiene 50.000 palabras. Un usuario escribe "no se puede tokenizar". Tu tokenizer vuelve.`[UNK]`El modelo ahora no tiene señal sobre la palabra. Lo peor: el documento del 90o percentil en su corpus tiene 40 palabras raras, lo que significa 40 bits de información perdida por documento.
+词表包含 50,000 个词, usuario输入untokenizable,分词器返回 `[UNK]`El modelo es que no se puede encontrar ningún señal sobre este término. Lo peor es que el 90% del archivo de la biblioteca de lenguaje tiene 40 palabras raras, lo que significa que cada documento pierde 40 bits de información.
 
-La tokenización de palabras subconsumidas resuelve esto. Las palabras comunes permanecen como tokens únicos. Las palabras raras se descomponen en piezas significativas:`untokenizable`¿ Qué es esto ?`un`¿ Qué ?`token`¿ Qué ?`izable`Los datos de entrenamiento cubren todo porque cualquier cadena es en última instancia una secuencia de bytes.
+子词分词解决了这个问题――常见词保持为单单词元,罕见词分解为有意义的片段:`untokenizable`¿ Qué es esto ?`un`¿Qué es esto?`token`¿Qué es esto?`izable`❖ Entrenamiento de datos puede cubrir todo, ya que cualquier enlace final son enlace de enlaces.
 
-Cada LLM fronterizo en 2026 se envía en uno de los tres algoritmos (BPE, Unigram, WordPiece), envuelto en una de las tres bibliotecas (tiktoken, SentencePiece, HF Tokenizers).
+Cada LLM de 2026 años de vanguardia adoptar BPE, Unigram, WordPiece, y envasar en ticktoken, SentencePiece, HF Tokenizers, entre tres librerías.
 
-## El concepto
+## 概念(El concepto)
 
-![BPE vs Unigram vs WordPiece, character-by-character](../assets/subword-tokenization.svg)
+![逐字符比较 BPE、Unigram 与 WordPiece](../assets/subword-tokenization.svg)
 
-**BPE (Byte-Pair Encoding).**Comience con un vocabulario de nivel de caracteres. Cuente cada par adyacente. Combine el par más frecuente en un nuevo token. Repita hasta que alcances el tamaño del vocabulario objetivo. Algoritmo dominante: GPT-2/3/4, Llama, Gemma, Qwen2, Mistral.
+**BPE（字节对编码，Byte-Pair Encoding）。**Desde el alfabeto de la palabra de la clase comenzó, el cálculo de cada caracteres vecinos, se hará más común un par de la combinación para nuevos términos, repetir hasta alcanzar el objetivo de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la que se utiliza en el que el nombre de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la que el que el que el que el nombre de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la que el que el que el que el
 
-**Byte-level BPE.**El mismo algoritmo pero con más bytes crudos (256 tokens base) en lugar de caracteres Unicode.`[UNK]`Los tokens  codifican cualquier secuencia de byte. GPT-2 utiliza 50.257 tokens (256 bytes + 50.000 fusiones + 1 especial).
+**字节级 BPE（Byte-Level BPE）。**El algoritmo es el mismo, pero se basa en el original, es decir, 256 palabras básicas, en lugar de Unicode.`[UNK]`字元,因为任何字节序列都可编码──GPT-2 使用 50,257 个词元:256 个字节 + 50,000 次合并 + 1 个特殊词元──
 
-**Unigram.**Comience con un vocabulario enorme. Asigná a cada token una probabilidad de unigrama. Iterativamente poda los tokens cuya eliminación aumenta menos la probabilidad de registro del corpus. Probablemente en la inferencia: puede muestrar tokenizaciones (utiles para el aumento de datos a través de la regularización de subpalabra).
+**Unigram（一元模型）。**Desde la lista de palabras gigantes, para cada palabra se otorga una probabilidad, y después se cortan las palabras que se extraen para que la base de palabras pueda aumentar el número de palabras.
 
-**WordPiece.**Combinando parejas que maximizan la probabilidad del cuerpo de entrenamiento en lugar de la frecuencia bruta.
+**WordPiece。**合并能够最大化训练语料似然的词元对, en lugar de sólo mirar la frecuencia original.
 
-**SentencePiece vs tiktoken.**SentencePiece es la biblioteca que *entraña* vocabularios (BPE o Unigram) directamente en texto Unicode crudo, codificando el espacio blanco como `▁`. tiktoken es el codificador rápido de OpenAI contra vocabularios preconstruidos; no se entrena.
+**SentencePiece 与 tiktoken。**SentencePiece es directamente en el original Unicode 文本上*训练*词表的库,支持 BPE或 Unigram,将空格编码为`▁` tiktoken es OpenAI 针对预建词表的快速*编码器*, no es responsable de entrenamiento‬
 
-Regla de oro:
+经验规则:
 
-- **Training a new vocabulary:**SentencePiece (multilingüe, sin pre-tokenization) o HF Tokenizers.
-- **Fast inference against GPT vocab:**Tiktoken (cl100k_base, o200k_base).
-- **Both:**HF Tokenizers  una biblioteca, formación + servicio.
+- **训练新词表：**SentenciaPiece(多语言、无需预分词) o HF Tokenizers──
+- **针对 GPT 词表快速推理：**Tiktoken: [cl100k_base ≈o200k_base]
+- **两者都要：**HF Tokenizers, una库 simultáneamente apoyo entrenamiento y servicio.
 
 ```figure
 bpe-merge
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: BPE desde cero
+### Paso 1: Implementar desde cero el BPE
 
-¿ Qué ?`code/main.py`El bucle:
+参见 `code/main.py`❖ En el siguiente ciclo:
 
 ```python
 def train_bpe(corpus, num_merges):
@@ -62,9 +62,9 @@ def train_bpe(corpus, num_merges):
     return merges
 ```
 
-Tres hechos que el algoritmo codifica.`</w>`Los puntos de referencia de la lista de combinación se ordenan  la inferencia se aplica a las combinaciones en orden de entrenamiento.
+El algoritmo muestra tres hechos:`</w>`标记词尾,使作为后的 low 与作为前的 lower 保持区别──频率加权让高频字符对更早胜出──合并列表有序,推理按训练顺序应用合并──
 
-### Paso 2: codificar con las fusiones aprendidas
+### Paso 2: Usar el código de las reglas de la combinación
 
 ```python
 def encode_bpe(word, merges):
@@ -79,9 +79,9 @@ def encode_bpe(word, merges):
     return symbols
 ```
 
-Las implementaciones de producción de tokens, HF Tokenizers, utilizan la búsqueda de rangos de fusión con colas de prioridad y se ejecutan en tiempo casi lineal.
+La complejidad de la simple realización es$O(n \cdot \lvert \text{merges} \rvert)$ Producción de tokens (HF Tokenizers) con la ayuda de la información de la empresa y la línea de prioridades, tiempo de ejecución de la empresa.
 
-### Paso 3: SentenciaPiece en la práctica
+### 步骤 3:SentenciaPiece  práctica
 
 ```python
 import sentencepiece as spm
@@ -100,9 +100,9 @@ print(sp.encode("untokenizable", out_type=str))
 # ['▁un', 'token', 'izable']
 ```
 
-Nota: no se requiere pre-tokenization, espacio codificado como `▁`¿ Qué ?`character_coverage`control de cómo se conservan los caracteres agresivamente raros vs.`<unk>`¿ Qué ?
+Nota: No hay necesidad de pre-分词,空格编码为 `▁`El artículo 1`character_coverage`控制保留罕见字符与映射到                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   `<unk>`间取舍力度── entre el mismo y el otro.
 
-### Paso 4: tiktoken para los vocabularios compatibles con OpenAI
+### Paso 4: Usar un token 处理 OpenAI 兼容词表
 
 ```python
 import tiktoken
@@ -111,76 +111,76 @@ print(enc.encode("untokenizable"))        # [127340, 101028]
 print(len(enc.encode("Hello, world!")))   # 4
 ```
 
-Sólo codificación. Rápido (backend de Rust). Exactamente coincide con la tokenización GPT-4/5 para el conteo de byte, estimación de costos, presupuesto de ventana de contexto.
+仅负责编码,Rust 后端带来高速度――其分词与GPT-4/5 精确匹配,可用于字节计数、成本估计和上下文窗口预算――
 
-## Las trampas que todavía se envían en 2026
+## 2026 años de producción todavía existen trampas
 
-- **Tokenizer drift.**Entrenamiento en la vocab A, desplegamiento contra la vocab B. Los tokens de identificación difieren; el modelo de salida basura.`tokenizer.json`el hash en CI.
-- **Whitespace ambiguity.**BPE "hola" vs "hola" producen diferentes tokens. Siempre especifique `add_special_tokens`y `add_prefix_space`- Es decir, explícitamente.
-- **Multilingual undertraining.**Los corpora de inglés pesados producen vocabularios que dividen las escrituras no latinas en 5-10 veces más tokens.
-- **Emoji splits.**Un emoji puede tomar 5 tokens. Control de emoji de punto de manejo cuando presupuesta contexto.
+- **分词器漂移（Tokenizer Drift）。**En la lista de palabras A, la formación, pero el uso de palabras B 部署。词元 ID 不同,模型就输出垃圾──在CI 中检查 `tokenizer.json`¿Qué pasa?
+- **空白歧义（Whitespace Ambiguity）。**BPE para hello 和 hello 产生不同词元──始终显式指定 `add_special_tokens`Y `add_prefix_space`¿Qué es eso?
+- **多语言训练不足（Multilingual Undertraining）。**En el idioma inglés, los términos de los idiomas de la lengua se cortan en 510 veces en palabras.
+- **表情符号拆分（Emoji Splits）。** Un símbolo de expresión puede ocupar 5 palabras                                                                                                                                                                                                                                                         
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Training a monolingual model from scratch | HF Tokenizers (BPE) |
-| Training a multilingual model | SentencePiece (Unigram, `character_coverage=0.9995`) |
-| Serving an OpenAI-compatible API | tiktoken (`o200k_base` for GPT-4+) |
-| Domain-specific vocab (code, math, protein) | Train custom BPE on domain corpus, merge with base vocab |
-| Edge inference, small model | Unigram (smaller vocabularies work better) |
+| 从零训练单语言模型 | HF Tokenizers（BPE） |
+| 训练多语言模型 | SentencePiece（Unigram，`character_coverage=0.9995`） |
+| 提供 OpenAI 兼容 API | tiktoken（GPT-4+ 使用 `o200k_base`） |
+| 领域专用词表（代码、数学、蛋白质） | 在领域语料上训练自定义 BPE，再与基础词表合并 |
+| 边缘推理、小模型 | Unigram（小词表表现更好） |
 
-El tamaño del vocabulario es una decisión de escala, no una constante. Heurística aproximada: 32k para <1B parámetros, 50-100k para 1-10B, 200k+ para multilingüe / frontera.
+词表大小是规模决策,不是常数. 粗略经验:参数少于1B 用32k,110B 用50100k,多语言或前沿模型用200k以上.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-bpe-vs-wordpiece.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-bpe-vs-wordpiece.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick tokenizer algorithm, vocab size, library for a given corpus and deployment target.
+description: 根据给定语料库和部署目标，选择分词算法、词表大小与库。
 version: 1.0.0
 phase: 5
 lesson: 19
 tags: [nlp, tokenization]
 ---
 
-Given a corpus (size, languages, domain) and deployment target (training from scratch / fine-tuning / API-compatible inference), output:
+给定语料库（规模、语言、领域）和部署目标（从零训练 / 微调 / API 兼容推理），输出：
 
-1. Algorithm. BPE, Unigram, or WordPiece. One-sentence reason.
-2. Library. SentencePiece, HF Tokenizers, or tiktoken. Reason.
-3. Vocab size. Rounded to nearest 1k. Reason tied to model size and language coverage.
-4. Coverage settings. `character_coverage`, `byte_fallback`, special-token list.
-5. Validation plan. Average tokens-per-word on held-out set, OOV rate, compression ratio, round-trip decode equality.
+1. 算法（Algorithm）。BPE、Unigram 或 WordPiece，用一句话说明理由。
+2. 库（Library）。SentencePiece、HF Tokenizers 或 tiktoken，说明理由。
+3. 词表大小（Vocabulary Size）。四舍五入到最接近的 1k，结合模型大小和语言覆盖说明理由。
+4. 覆盖设置（Coverage Settings）。`character_coverage`、`byte_fallback`、特殊词元列表。
+5. 验证计划（Validation Plan）。留出集上平均每词词元数、OOV 比例、压缩率，以及编码解码往返的一致性。
 
-Refuse to train a character-coverage <0.995 tokenizer on corpora with rare-script content. Refuse to ship a vocab without a frozen `tokenizer.json` hash check in CI. Flag any monolingual tokenizer under 16k vocab as likely under-spec.
+对于含罕见书写系统内容的语料库，拒绝训练字符覆盖率低于 0.995 的分词器。没有在 CI 中检查冻结的 `tokenizer.json` 哈希，就拒绝上线词表。单语言分词器词表少于 16k 时，提示规格可能不足。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Entrenar un BPE de 500 fusiones en `code/main.py`¿Cuántas palabras se produjeron exactamente 1 token vs > 1 token?
-2. **Medium.**Comparar el recuento de tokens en 100 frases de Wikipedia en inglés entre `cl100k_base`¿ Qué ?`o200k_base`, y un BPE SentencePiece que entrenas con vocab = 32k.
-3. **Hard.**Entrenar el mismo corpus con BPE, Unigram y WordPiece. Medir la precisión en el río abajo cuando se utiliza cada uno en un clasificador de sentimiento pequeño. ¿La elección mueve la aguja por más de 1 punto F1?
+1. **简单。**En el`code/main.py`¿Cuántos son los más grandes de los que se han producido?
+2. **中等。**En 100 个英语维基百科 句子上, comparar `cl100k_base`¿Qué es esto?`o200k_base`Con 32k palabras de entrenamiento automático SentencePiece BPE número de palabras, informe su propio índice de compresión。
+3. **困难。**En el mismo lenguaje entrenar BPE、Unigram y WordPiece―¿los utilizará por separado para pequeños tipos de emoción, la tasa de precisión de la medida? ¿Es posible elegir diferentes algoritmos para hacer que F1  cambie más de 1 punto?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BPE | Byte-Pair Encoding | Greedy merge of most-frequent character pairs until target vocab size hit. |
-| Byte-level BPE | No unknown tokens ever | BPE over raw 256 bytes; GPT-2 / Llama use this. |
-| Unigram | Probabilistic tokenizer | Prunes from a large candidate set using log-likelihood; used by T5, Gemma. |
-| SentencePiece | The whitespace one | Library that trains BPE/Unigram on raw text; space encoded as `▁`. |
-| tiktoken | The fast one | OpenAI's Rust-backed BPE encoder for pre-built vocabs. No training. |
-| Merge list | The magic numbers | Ordered list of `(a, b) → ab` merges; inference applies in order. |
-| Character coverage | How rare is too rare? | Fraction of characters in training corpus the tokenizer must cover; ~0.9995 typical. |
+| BPE | 字节对编码（Byte-Pair Encoding） | 贪心合并最常见字符对，直到达到目标词表大小。 |
+| 字节级 BPE（Byte-Level BPE） | 永远没有未知词元 | 在 256 个原始字节上执行 BPE；GPT-2 / Llama 使用它。 |
+| Unigram | 概率分词器（Probabilistic Tokenizer） | 使用对数似然从大型候选集合剪枝；T5、Gemma 使用它。 |
+| SentencePiece | 处理空白的那个 | 在原始文本上训练 BPE/Unigram 的库，空格编码为 `▁`。 |
+| tiktoken | 快的那个 | OpenAI 基于 Rust 的预建词表 BPE 编码器，不训练词表。 |
+| 合并列表（Merge List） | 神奇的数字 | 有序的 `(a, b) → ab` 合并列表，推理按顺序应用。 |
+| 字符覆盖率（Character Coverage） | 多罕见才算太罕见？ | 分词器必须覆盖的训练语料字符比例，典型值约为 0.9995。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Sennrich, Haddow, Birch (2015). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) el papel BPE.
-- [Kudo (2018). Subword Regularization with Unigram Language Model](https://arxiv.org/abs/1804.10959) el papel de Unigram.
-- [Kudo, Richardson (2018). SentencePiece: A simple and language independent subword tokenizer](https://arxiv.org/abs/1808.06226)La biblioteca.
-- [Hugging Face — Summary of the tokenizers](https://huggingface.co/docs/transformers/tokenizer_summary) Referencia concisa.
-- [OpenAI tiktoken repo](https://github.com/openai/tiktoken) libro de cocina + lista de codificación.
+- [Sennrich、Haddow、Birch（2015）：使用子词单元进行罕见词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909):BPE 论文。
+- [Kudo（2018）：基于一元语言模型的子词正则化（Subword Regularization with Unigram Language Model）](https://arxiv.org/abs/1804.10959)Unigramas:
+- [Kudo、Richardson（2018）：SentencePiece：简单且与语言无关的子词分词器（SentencePiece: A simple and language independent subword tokenizer）](https://arxiv.org/abs/1808.06226)El artículo de la biblioteca:
+- [Hugging Face：分词器概览（Summary of the Tokenizers）](https://huggingface.co/docs/transformers/tokenizer_summary):简明参考。
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken): Uso de ejemplos y la lista de código

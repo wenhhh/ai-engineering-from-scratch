@@ -1,89 +1,89 @@
-# Resolución de la Comisión
+# 共指消解(Resolución de referencia)
 
-> "Le llamó, no contestó, el médico estaba al almuerzo". Tres referencias a dos personas y nadie es nombrado.
+>  ella le hizo un llamado. Él no lo respondió. Doctor está comiendo al mediodía. 3处指称涉及两个人,但没有人被点名.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 06 (NER), Phase 5 · 07 (POS & Parsing)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 07（词性与句法分析 POS & Parsing）
+**Time:** 约 60 分钟
 
-## El problema
+## 问题(El problema)
 
-Extraer cada mención de Apple Inc. de un artículo de 300 palabras. fácil cuando el artículo dice "Apple". difícil cuando dice "la compañía", "ellos", "el gigante tecnológico de Cupertino", o "la firma de Jobs". Sin resolver estas menciones a la misma entidad, su tubería de NER pierde 60-80% de las menciones.
+Se trata de un artículo de 300 palabras en el que se extrae todo el contenido de Apple Inc. 文章写Apple时很容易,写该公司他们Cupertino的科技巨头或Jobs的公司时就难了.
 
-La resolución de coreferencia une todas las expresiones que se refieren a la misma entidad del mundo real en un cluster. Es el pegamento entre la PNL de nivel superficial (NER, análisis) y la semántica descendente (IE, QA, resumen, KG).
+共指消解将指向同一现实实体的所有表达链接为一个──它连接表层 NLP (NER,句法分析) 与下游语义任务 (信息抽取 IE,问答, QA,摘要,知识图谱 KG) ‖
 
-Por qué importa en 2026:
+La importancia de este proyecto en 2026:
 
-- Resumen: "El CEO anunció... " vs "Tim Cook anunció... "  El resumen debe nombrar al CEO.
-- La respuesta a la pregunta: "¿A quién llamó?" requiere resolver "ella".
-- Extracción de información: un gráfico de conocimiento con "PER1 fundó Apple" y "Jobs fundó Apple" como entradas separadas es incorrecto.
-- Multi-document IE: la fusión de menciones entre artículos sobre el mismo evento es coreferencia de documentos cruzados.
+- 摘要:CEO 宣布......与Tim Cook 宣布......相比,摘要应点明 CEO 姓名──
+- ¿A quién le ha llamado?
+- 信息抽取:知识图谱将PER1 创立 Apple和Jobs 创立 Apple列为独立条目是不正确的──
+- Más información extraída: 合并不同文章中关于同一事件的提及,就是跨文档共指──
 
-## El concepto
+## 概念(El concepto)
 
-![Coreference clustering: mentions → entities](../assets/coref.svg)
+![共指聚类：提及 → 实体](../assets/coref.svg)
 
-**The task.**Input: un documento. Output: un agrupamiento de menciones (amplitud) donde cada agrupamiento se refiere a una entidad.
+**任务（Task）。**输入一篇文档,输出提及片段的聚类, cada uno de ellos se encuentra en una misma entidad.
 
-**Mention types.**
+**提及类型（Mention Types）。**
 
-- **Named entity.**"Tim Cook"
-- **Nominal.**"el CEO", "la compañía"
-- **Pronominal.**"él", "ella", "ellos", "el"
-- **Appositive.**"Tim Cook, el CEO de Apple,
+- **命名实体（Named Entity）。**Tim Cook es el único que me ha dado cuenta.
+- **名词性提及（Nominal）。**El CEO de la compañía.
+- **代词性提及（Pronominal）。**Él la ha hecho.
+- **同位语（Appositive）。**Tim Cook, CEO de Apple, fue el primer en llegar a la ciudad.
 
-**Architectures.**
+**架构（Architectures）。**
 
-1. **Rule-based (Hobbs, 1978).**Resolución de pronombres basados en árboles sintácticos usando reglas gramaticales. buena línea de base. sorprendentemente difícil de superar en pronombres.
-2. **Mention-pair classifier.**Para cada par de menciones (m_i, m_j), pronostica si son más básicas. Cluster por cierre transitivo. Norma pre-2016.
-3. **Mention-ranking.**Para cada mención, clasifique antecedentes de candidatos (incluyendo "sin antecedentes").
-4. **Span-based end-to-end (Lee et al., 2017).**Encuentra todos los candidatos hasta un límite de longitud, predice las puntuaciones, predice la probabilidad de antecedentes para cada período, agrupar codiciosamente, el estándar moderno.
-5. **Generative (2024+).**Promover un LLM: "Enumera cada pronombre en este texto y su antecedente".
+1. **规则方法（Rule-Based，Hobbs，1978）。**Utilizando la norma de la lengua, la base de la frase es la base de la palabra, es muy buena, es sorprendentemente difícil de superar.
+2. **提及对分类器（Mention-Pair Classifier）。**Para cada uno de los$(m_i, m_j)$预测是否共指,再通过传递闭包聚类, es el estándar de 2016
+3. **提及排序（Mention-Ranking）。**Para cada uno de los dos, la clasificación de los primeros términos, incluidos los primeros términos, la selección de los primeros términos.
+4. **基于片段的端到端方法（Span-Based End-to-End，Lee 等，2017）。**Usando un transformer, el código de tiempo, el número de palabras y la probabilidad de los primeros números de cada uno de los segmentos, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de tiempo de tiempo, el código de la cual se puede utilizar.
+5. **生成式方法（Generative，2024 年起）。**提示 LLM:列出文本中每个代词及其前行词──简单情况表现良好,长文档和罕见指称对象仍困难──
 
-**The evaluation metrics.**Cinco métricas estándar (MUC, B3, CEAF, BLANC, LEA) porque ninguna métrica única captura la calidad de agrupamiento.
+**评估指标（Evaluation Metrics）。**Hay cinco tipos de indicadores:MUC、B3、CEAF、BLANC、LEA, ya que no hay un solo indicador que refleje totalmente la concentración de la calidad.
 
-**Known hard cases.**
+**已知难例（Known Hard Cases）。**
 
-- Descripciones definidas referidas a las entidades introducidas en páginas anteriores.
-- Anafora de puente ("las ruedas" → un coche mencionado anteriormente).
-- Cero anafora en idiomas como el chino y el japonés.
-- Cataphora (pronom antes del referente): "Cuando **she**entró, Mary sonrió".
+- 定指描述指向数页前引入的实体──
+- 桥接照应(Bridging Anaphora), por ejemplo 车轮指向前所述的汽车──
+- En el chino y japonés, el amor es un amor.
+- 后指(Cataphora),代词出现在指称对象之前:当**她**Entré, Mary, me dijo que no.
 
 ```figure
 coref-links
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: coreferencia neuronal preentrenada (AllenNLP / spaCy-experimental)
+### 步骤 1:预训练神经共指模型 (en inglés)
 
 ```python
 import spacy
 nlp = spacy.load("en_coreference_web_trf")   # experimental model
-doc = nlp("Apple announced new products. The company said they would ship soon.")
+doc = nlp("Apple announced new products. The company said it would ship them soon.")
 for cluster in doc._.coref_clusters:
     print(cluster, "->", [m.text for m in cluster])
 ```
 
-En un documento más largo, se obtiene algo así:
-- Cluster 1: [Apple, la compañía, ellos]
-- Grupo 2: [productos nuevos]
+En el archivo de la mayor duración, puede obtener:
+-  1: [Apple, La compañía, it], es decir Apple 、该公司、它──
+-  2: [productos nuevos, ellos],即新产品、它们──
 
-### Paso 2: resolver de pronombres basados en reglas (ensensenación)
+### Paso 2: Basado en la regla de los nombres
 
-¿ Qué ?`code/main.py`para una implementación de un solo nivel de restricción:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `code/main.py`¿Qué es esto ?
 
-1. Menciones de extractos: entidades nombradas (capitalizadas), pronombres (busca directa), descripciones definidas ("la X").
-2. Para cada pronombre, mira las menciones anteriores de K y marcalas por:
-   - acuerdo de género/número (heurística)
-   - reciente (ganas más cercanas)
-   - papel sintáctico (objetos preferidos)
-3. Enlace el antecedente con más puntuaciones.
+1. 提取提及:命名实体 (首字母大写片段) 代词 (代词) 字典查询 (字典查询) 定指描述 (the X) ⋅
+2. Para cada palabra, ver antes K 个提及, según los siguientes factores:
+   - Sexualidad y número
+   - Nueva cercanía (más cerca)
+   - 句法角色(偏好主语)
+3. 链接得分最高的先行词──
 
-No es competitivo con los modelos neuronales, pero muestra el espacio de búsqueda y las decisiones que un modelo de extremo a extremo debe tomar.
+No puede competir con los modelos neuronales, pero muestra el espacio de búsqueda, así como las decisiones que el modelo debe tomar de extremo a extremo.
 
-### Paso 3: utilizar los LLM para la referencia
+### Paso 3: utilizar el LLM  realizar el proceso de
 
 ```python
 prompt = f"""Text: {text}
@@ -94,79 +94,79 @@ Cluster them by what they refer to. Output JSON:
 """
 ```
 
-Dos modos de fracaso para ver. Primero, LLM se fusionan demasiado ("él" y "ella" se refieren a dos personas distintas). segundo, LLM caen silenciosamente menciones en documentos largos.
+Atención a dos tipos de fallas. Primero, LLM 过度合并, por ejemplo, se dirigirá a dos personas diferentes him和her合并.
 
-### Paso 4: evaluación
+### 步骤 4: evaluación
 
-El script estándar conll-2012 calcula MUC, B3, CEAF-φ4 y informa el promedio. Para una evaluación interna, comience con la precisión de nivel de período y recuerde su conjunto de pruebas anotado, luego añada el enlace de mención F1.
+标准 conll-2012 脚本计算 MUC、B3、CEAF-φ4 并报告平均值──内部评估可先在标签测试集上测量片段级精确率和召回率,再添提及链接 F1──
 
-## Las trampas
+## 陷(Trampas)
 
-- **Singleton explosion.**Algunos sistemas informan cada mención como su propio grupo. B3 es indulgente. MUC castiga esto. Siempre compruebe las tres métricas.
-- **Pronouns in long context.**El rendimiento cae en 15 F1 en documentos de más de 2.000 tokens.
-- **Gender assumptions.**Las reglas de género codificadas en forma dura infringen referentes no binarios, organizaciones, animales.
-- **LLM drift on long docs.**Una sola llamada de API no puede mencionar de manera confiable los clusters en más de 50 párrafos. Utilice la ventana deslizante + fusionar.
+- **单例膨胀（Singleton Explosion）。**Algunos sistemas han puesto en práctica que cada uno de los indicadores es independiente.
+- **长上下文中的代词。**文档超过2000 词元时,效果下降约15 F1,需谨慎分块──
+- **性别假设（Gender Assumptions）。**硬编码性别规则在非二元性别指称对象,组织,动物上失效──使用学习模型或中性评分──
+- **LLM 在长文档上漂移。**单次 API 调用不可靠聚类跨50多段落的提及──使用滑动窗加合并──
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| English, single document | `en_coreference_web_trf` (spaCy-experimental) or AllenNLP neural coref |
-| Multilingual | SpanBERT / XLM-R trained on OntoNotes or Multilingual CoNLL |
-| Cross-document event coref | Specialized end-to-end models (2025–26 SOTA) |
-| Quick LLM baseline | GPT-4o / Claude with structured-output coref prompt |
-| Production dialog systems | Rule-based fallback + neural primary + manual review for critical slots |
+| 英语，单文档 | `en_coreference_web_trf`（spaCy-experimental）或 AllenNLP 神经共指 |
+| 多语言 | 在 OntoNotes 或 Multilingual CoNLL 上训练的 SpanBERT / XLM-R |
+| 跨文档事件共指 | 专用端到端模型（2025–2026 最佳水平） |
+| 快速 LLM 基线 | GPT-4o / Claude + 结构化输出共指提示词 |
+| 生产对话系统 | 规则回退 + 神经主模型 + 关键槽位人工复核 |
 
-El patrón de integración que se lanzará en 2026: ejecutar primero NER, ejecutar coref, fusionar coref clusters en entidades NER.
+El modelo de integración de 2026 años: primero se ejecuta NER, re-se ejecuta el conjunto de datos, se ejecutará el conjunto de datos  合并到 NER 实体――下游任务看到每一个实体,而不是提及一个实体――
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-coref-picker.md`¿Qué es esto ?
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-coref-picker.md`¿Qué es esto ?
 
 ```markdown
 ---
 name: coref-picker
-description: Pick a coreference approach, evaluation plan, and integration strategy.
+description: 选择共指消解方法、评估计划与集成策略。
 version: 1.0.0
 phase: 5
 lesson: 24
 tags: [nlp, coref, information-extraction]
 ---
 
-Given a use case (single-doc / multi-doc, domain, language), output:
+给定用例（单文档 / 多文档、领域、语言），输出：
 
-1. Approach. Rule-based / neural span-based / LLM-prompted / hybrid. One-sentence reason.
-2. Model. Named checkpoint if neural.
-3. Integration. Order of operations: tokenize → NER → coref → downstream task.
-4. Evaluation. CoNLL F1 (MUC + B³ + CEAF-φ4 average) on held-out set + manual cluster review on 20 documents.
+1. 方法（Approach）。规则、神经片段模型、LLM 提示或混合，用一句话说明理由。
+2. 模型（Model）。如果采用神经方法，指出具体检查点。
+3. 集成（Integration）。操作顺序：分词 → NER → 共指消解 → 下游任务。
+4. 评估（Evaluation）。留出集 CoNLL F1（MUC、B³、CEAF-φ4 平均值），以及 20 篇文档的人工簇复核。
 
-Refuse LLM-only coref for documents over 2,000 tokens without sliding-window merge. Refuse any pipeline that runs coref without a mention-level precision-recall report. Flag gender-heuristic systems deployed in demographically diverse text.
+文档超过 2,000 词元且没有滑动窗口合并时，拒绝仅用 LLM 共指消解。拒绝没有提及级精确率与召回率报告的共指流水线。对将性别启发式系统部署在人口特征多样文本中的方案提出警示。
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Ejecutar el resolver basado en reglas en `code/main.py`En 5 párrafos hechos a mano, se mide la precisión de la referencia-enlace en comparación con la verdad de fondo.
-2. **Medium.**Usar un modelo del núcleo neuronal preentrenado en un artículo de noticias. Comparar grupos con su propia anotación manual. ¿Dónde falló?
-3. **Hard.**Construir un pipeline de NER mejorado en el núcleo: primero NER, luego fusionarse a través de clusters centrales.
+1. **简单。**En 5 个人工构建段落上运行 `code/main.py`En el caso de los datos de la información, el valor real de la información se puede calcular en el caso de los datos de la información.
+2. **中等。**En el artículo de noticias, el modelo de preentrenamiento del neural común se compara con el propio marcado humano. ¿En qué fracaso?
+3. **困难。**Construir un índice de aumento de la NER 流水线:先 NER,再通过共指合并── en 100 文章上测量对纯 NER的实体覆盖率提升──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Mention | A reference | A span of text that refers to an entity (name, pronoun, noun phrase). |
-| Antecedent | What "it" refers to | The earlier mention a later one corefers with. |
-| Cluster | The entity's mentions | Set of mentions that all refer to the same real-world entity. |
-| Anaphora | Backward reference | Later mention refers to earlier ("he" → "John"). |
-| Cataphora | Forward reference | Earlier mention refers to later ("When he arrived, John..."). |
-| Bridging | Implicit reference | "I bought a car. The wheels were bad." (wheels of THAT car.) |
-| CoNLL F1 | The number on leaderboards | Average of MUC, B³, CEAF-φ4 F1 scores. |
+| 提及（Mention） | 一次指称 | 指向实体的文本片段，如名称、代词、名词短语。 |
+| 先行词（Antecedent） | “它”指什么 | 与后面提及共指的更早提及。 |
+| 簇（Cluster） | 实体的各次提及 | 全部指向同一个现实实体的提及集合。 |
+| 回指（Anaphora） | 向后回溯指称 | 后面的提及指向前面的提及，例如“他” → “John”。 |
+| 后指（Cataphora） | 向前指称 | 前面的提及指向后面的提及，例如“当他到达时，John……”。 |
+| 桥接（Bridging） | 隐含指称 | “我买了一辆车。车轮很差。”指的是那辆车的车轮。 |
+| CoNLL F1 | 排行榜上的数字 | MUC、B³、CEAF-φ4 的 F1 分数平均值。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Jurafsky & Martin, SLP3 Ch. 26 — Coreference Resolution and Entity Linking](https://web.stanford.edu/~jurafsky/slp3/26.pdf) capítulo del libro de texto canónico.
-- [Lee et al. (2017). End-to-end Neural Coreference Resolution](https://arxiv.org/abs/1707.07045) de extremo a extremo basado en el tiempo.
-- [Joshi et al. (2020). SpanBERT](https://arxiv.org/abs/1907.10529) Preentrenamiento que mejora el corazón.
-- [Pradhan et al. (2012). CoNLL-2012 Shared Task](https://aclanthology.org/W12-4501/) el índice de referencia.
-- [Hobbs (1978). Resolving Pronoun References](https://www.sciencedirect.com/science/article/pii/0024384178900064) el clásico basado en reglas.
+- [Jurafsky 与 Martin，SLP3 第 26 章：共指消解与实体链接（Coreference Resolution and Entity Linking）](https://web.stanford.edu/~jurafsky/slp3/26.pdf): clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico: clásico:
+- [Lee 等（2017）：端到端神经共指消解（End-to-end Neural Coreference Resolution）](https://arxiv.org/abs/1707.07045): Basado en el método de final a final de un fragmento.
+- [Joshi 等（2020）：SpanBERT](https://arxiv.org/abs/1907.10529)El desarrollo de la formación profesional en el campo de la formación profesional
+- [Pradhan 等（2012）：CoNLL-2012 共享任务（Shared Task）](https://aclanthology.org/W12-4501/)La base de la información.
+- [Hobbs（1978）：代词指称消解（Resolving Pronoun References）](https://www.sciencedirect.com/science/article/pii/0024384178900064)El artículo de la Comisión de Asuntos Exteriores de la Unión Europea
