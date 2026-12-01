@@ -1,138 +1,138 @@
-# Modèles génératifs  Taxonomie et histoire
+# 生成模型:分类与历史(Modèles génératifs  Taxonomie et histoire)
 
-> Chaque modèle d'image, modèle de texte, modèle vidéo et modèle 3D s'adapte à l'un des cinq seins. Choisissez le mauvais seau et vous allez vous battre les mathématiques pendant des semaines. Choisissez le bon et les douze dernières années de progrès du domaine s'accumulent en votre tête.
+> Les images, les textes, les vidéos et les modèles 3D peuvent tous être classés dans l'une des cinq grandes catégories.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 2 (ML Fundamentals), Phase 3 (Deep Learning Core), Phase 7 · 14 (Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2（机器学习基础），阶段 3（深度学习核心），阶段 7 · 14（Transformer）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Un modèle génératif ne fait qu'un seul travail: des échantillons de formation donnés tirés d'une distribution inconnue `p_data(x)`Les visages, les phrases, les fichiers MIDI, les structures de protéines, tout le même problème si vous clignez des yeux.
+生成模型 (Modèle génératif) ne fait qu'une chose: donner une distribution inconnue$p_{\text{data}}(x)$Les échantillons d'entraînement extraits, les résultats semblent provenir de nouveaux échantillons de la même distribution.
 
-Le problème c' est que ...`p_data`Les échantillons sont situés sur un mince polyvalent à l'intérieur de cet espace, et vous n'avez peut-être que 10 millions d'exemples.
+C' est difficile$p_{\text{data}}$Dans l'espace, il y a des millions de dimensions (environ 786k dimensions), et vous ne pouvez voir que 10M de exemples.
 
-Cinq familles ont survécu au cours des douze dernières années.
+Au cours des 12 dernières années, il y a eu cinq types de méthodes qui ont été laissées à la traîne.
 
-## Le concept
+## 概念(Le concept)
 
-![Five families of generative models — taxonomy by what they model](../assets/taxonomy.svg)
+![生成模型的五大类：按建模对象分类](../assets/taxonomy.svg)
 
-**1. Explicit density, tractable.**Écrivez`log p(x)`Les modèles autorégressifs (PixelCNN, WaveNet, GPT) factorisent`p(x) = ∏ p(x_i | x_<i)`- normalisation des flux (RNVP, Glow)`p(x)`Les résultats de l'analyse de la base sont les suivants: la probabilité exacte, la perte de formation nette, la déduction autorégressive, la séquence (lente pour les longues séquences), les flux nécessitent des architectures invertibles (architecturellement restrictives).
+**1. 显式密度，可精确计算（Explicit Density, Tractable）。**Il va$\log p(x)$写成实际可计算的求和──自归模型(Modèle autorégressif, tel que PixelCNN、WaveNet、GPT) décomposer $p(x) = \prod_i p(x_i \mid x_{<i})$ Réglementer le flux, comme RealNVP、Glow) avec une simple distribution de base$p(x)$△优点:精确似然、清晰的训练损失──缺点:自归推理是串行的(长序列慢),流需要可逆架构(限制架构选择)
 
-**2. Explicit density, approximate.**Lié`log p(x)`Les modèles de diffusion (DDPM, Ho 2020) entraînent un dénonciateur qui optimise implicitement un ELBO pondéré. La diffusion est la colonne vertébrale dominante de l'image, de la vidéo et de la 3D en 2026.
+**2. 显式密度，近似计算（Explicit Density, Approximate）。**Pour$\log p(x)$构建证据下界(Evidence Lower Bound,ELBO)并优化它──变分自编码器(Variation Autoencoder,VAE;Kingma,2013) adoption avec avec变分后验的编码器与解码器──扩散模型(Diffusion Model,如DDPM;Ho,2020) entraînement dé noise,隐式优化加权 ELBO──扩散是 2026年图像、视频和3D 的主流骨干──
 
-**3. Implicit density.**Sautez complètement la densité; apprenez un générateur `G(z)`qui produit des échantillons et un discriminateur `D(x)`Les GAN (Goodfellow 2014). Rapides à l'inférence (une passe avant) mais notoirement instables pendant l'entraînement. StyleGAN 1/2/3 reste l'état de l'art pour le photoréalisme de domaine fixe (visages, chambres à coucher) même en 2026.
+**3. 隐式密度（Implicit Density）。** complètement sauter sur la densité; apprendre à générer des générateurs de échantillons $G(z)$Et le vrai faux jugeur$D(x)$ c'est la génération de réseaux opposés, GAN; Goodfellow, 2014  la formation de réseaux opposés, mais la formation de réseaux opposés est un phénomène instable.
 
-**4. Score-based / continuous-time.**Apprenez le gradient de la densité de la tige `∇_x log p(x)`(le score) directement. Song & Ermon (2019) a montré que le parallèle de score généralise la diffusion à un SDE. Le parallèle de flux (Lipman 2023) est la chaleur 2024-2026: formation sans simulation, chemins plus droits, échantillonnage 4-10 fois plus rapide que le DDPM. Stable Diffusion 3, Flux, AudioCraft 2 utilisent tous le parallèle de flux.
+**4. 基于分数／连续时间（Score-based / Continuous-time）。**apprendre directement à la densité de la température $\nabla_x \log p(x)$,即分数(Score) ・Song与Ermon(2019)证明分数匹配(Score Matching) va se répandre pour être distribué à des fins de calculs aléatoires (SDE) ・流匹配(Flow Matching;Lipman,2023) est une méthode populaire de 2024 à 2026: entraînement sans avoir besoin de simulation、路径更直,采样比DDPM 快 4 至 10 倍。Stable Diffusion 3、Flux、AudioCraft 2 都使用流匹配──
 
-**5. Token-based autoregressive over discrete codes.**Comprimez les données à haute résolution avec un VQ-VAE ou un quantificateur résiduel dans une courte séquence de jetons discrets, puis utilisez un transformateur pour modéliser la séquence de jetons. Parti, MuseNet, AudioLM, VALL-E, le jetonnisateur de correctifs de Sora utilisent tous cela.
+**5. 离散编码上的词元自回归（Token-based Autoregressive）。**Utilisation de la météo à la quantité de variations de codeurs (VECTOR QUANTISED VAE, VQ-VAE) ou de la météo à la quantité de données à la hauteur de la séquence de compression de la séquence de codeurs, à nouveau avec Transformer 建模序列──Parti、MuseNet、AudioLM、VALL-E 和 Sora 图块分词器都采用此法──这是第1类加上学习得到的分词器(Tokenizer)──
 
-## Une brève histoire
+## 简史(une brève histoire)
 
-| Year | Model | Why it mattered |
+| 年份 | 模型 | 重要意义 |
 |------|-------|-----------------|
-| 2013 | VAE (Kingma) | First deep generative model with a usable training loss. |
-| 2014 | GAN (Goodfellow) | Implicit density, no likelihood — shockingly sharp samples. |
-| 2015 | DRAW, PixelCNN | Sequential image generation. |
-| 2017 | Glow, RealNVP | Invertible flows; exact likelihood with depth. |
-| 2017 | Progressive GAN | First megapixel faces. |
-| 2019 | StyleGAN / StyleGAN2 | Photorealistic faces still hard to beat for that one domain. |
-| 2020 | DDPM (Ho) | Diffusion becomes practical. |
-| 2021 | CLIP, DALL-E 1, VQGAN | Text-to-image goes mainstream. |
-| 2022 | Imagen, Stable Diffusion 1, DALL-E 2 | Latent diffusion + text conditioning = commodity. |
-| 2022 | ControlNet, LoRA | Fine control over pretrained diffusion. |
-| 2023 | SDXL, Midjourney v5, Flow matching | Scale + better training dynamics. |
-| 2024 | Sora, Stable Diffusion 3, Flux.1 | Video diffusion; flow matching wins. |
-| 2025 | Veo 2, Kling 1.5, Runway Gen-3, Nano Banana | Production-grade video. |
-| 2026 | Consistency + Rectified Flow | One-step sampling from diffusion backbones. |
+| 2013 | VAE（Kingma） | 首个具有可用训练损失的深度生成模型。 |
+| 2014 | GAN（Goodfellow） | 隐式密度，无需似然，却生成了惊人清晰的样本。 |
+| 2015 | DRAW、PixelCNN | 序列式图像生成。 |
+| 2017 | Glow、RealNVP | 可逆流；用深层模型计算精确似然。 |
+| 2017 | Progressive GAN | 首次生成百万像素人脸。 |
+| 2019 | StyleGAN / StyleGAN2 | 在人脸这一领域，照片级真实感仍难以超越。 |
+| 2020 | DDPM（Ho） | 扩散走向实用。 |
+| 2021 | CLIP、DALL-E 1、VQGAN | 文生图进入主流。 |
+| 2022 | Imagen、Stable Diffusion 1、DALL-E 2 | 潜空间扩散加文本条件成为普及能力。 |
+| 2022 | ControlNet、LoRA | 精细控制预训练扩散模型。 |
+| 2023 | SDXL、Midjourney v5、流匹配（Flow Matching） | 扩大规模并改善训练动力学。 |
+| 2024 | Sora、Stable Diffusion 3、Flux.1 | 视频扩散；流匹配胜出。 |
+| 2025 | Veo 2、Kling 1.5、Runway Gen-3、Nano Banana | 生产级视频。 |
+| 2026 | 一致性（Consistency）与整流流（Rectified Flow） | 从扩散骨干实现单步采样。 |
 
-## Le triage de cinq questions
+## 五问初(Le tri des cinq questions)
 
-Lorsque vous trouverez un nouveau modèle génératif, répondez à ces cinq questions avant de lire la section méthode.
+看到新生成模型论文时,先回答以下五问,再读方法部分──
 
-1. **What is being modeled?**Pixels, latences, jetons discrets, Gaussians 3D, mailles, formes d'onde ?
-2. **Is the density explicit or implicit?**Ils l' écrivent ?`log p(x)`- Je suis désolé .
-3. **Sampling: one-shot or iterative?**Iteratif signifie inférence plus lente; un coup signifie généralement adversarial ou distillé.
-4. **Conditioning: unconditional, class, text, image, pose?**Cela détermine la perte et l'échafaudage architectural.
-5. **Evaluation: FID, CLIP score, IS, human preference, task accuracy?**Chacun a connu des modes d'échec (voir leçon 14).
+1. **建模对象是什么？**- Je suis un peu déprimé.
+2. **密度是显式还是隐式？**L'auteur a écrit:$\log p(x)$- Je suis désolé .
+3. **采样一次完成还是迭代完成？**代 signifie penser plus lentement; 代 signifie généralement faire face à l'entraînement ou à la température.
+4. **条件是无条件、类别、文本、图像，还是姿态？**Il décide de la perte et de la structure.
+5. **评估采用弗雷歇起始距离（Fréchet Inception Distance，FID）、CLIP 分数、起始分数（Inception Score，IS）、人类偏好，还是任务准确率？**Chaque type de défaillance est connu.
 
-Vous répondrez à ces cinq questions à chaque leçon de cette phase.
+Au cours de cette phase, chaque cours vous répondra à ces cinq questions.
 
 ```figure
 autoencoder-bottleneck
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le code de cette leçon est une visualisation légère: adapter un mélange de Gaussins en 1D à partir d'échantillons à l'aide de trois approches de jouets (densité du noyau, histogramme discrète et générateur "GAN-ish" de l'échantillon le plus proche) afin que vous puissiez voir la différence entre la densité explicite et implicite sur un problème que vous pouvez imprimer sur un écran.
+Ce code de cours est une légère visualisation: à l'aide de trois méthodes de jouets (la densité nucléaire, la dispersion directe, le générateur de GAN) de l'échantillon adapté à une distribution mixte de haute taille, vous permettra de voir clairement la différence entre la densité manifeste et la densité cachée dans la question d'impression d'un écran.
 
-On court .`code/main.py`Il tire 2000 échantillons d'un mélange gaussien à deux modes, puis imprime:
+运行  référencement`code/main.py`Il est tiré de 2000 échantillons, puis imprimé:
 
-```
+```text
 explicit density (histogram): p(x in [-0.5, 0.5]) ≈ 0.38
 approximate density (KDE):     p(x in [-0.5, 0.5]) ≈ 0.41
 implicit (nearest-sample gen): 20 new samples printed, no p(x)
 ```
 
-Remarquez: les deux premières vous permettent de demander "combien est probable ce point?" La troisième ne peut pas. C'est la distinction * explicite vs implicite* qui sera importante pour chaque future leçon.
+Remarque: les deux méthodes précédentes permettent de se demander si cette possibilité est grande.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Quelle famille, pour quelle tâche, en 2026 ?
+En 2026, quelles sont les tâches à faire ?
 
-| Task | Best family | Why |
+| 任务 | 最佳类别 | 原因 |
 |------|-------------|-----|
-| Photoreal faces, narrow domain | StyleGAN 2/3 | Still sharpest, fastest inference. |
-| General text-to-image | Latent diffusion + flow matching | SD3, Flux.1, DALL-E 3. |
-| Fast text-to-image | Rectified flow + distillation | SDXL-Turbo, SD3-Turbo, LCM. |
-| Text-to-video | Diffusion Transformer + flow matching | Sora, Veo 2, Kling. |
-| Speech + music | Token-based AR (AudioLM, VALL-E, MusicGen) or flow matching (AudioCraft 2) | Discrete tokens scale cheaply. |
-| 3D scenes | Gaussian Splatting fit, diffusion prior | 3D-GS for reconstruction, diffusion for novel-view. |
-| Density estimation (no sampling) | Flows | Only family with exact `log p(x)`. |
-| Simulation / physics | Flow matching, score SDE | Straight-line paths, smooth vector fields. |
+| 窄领域照片级人脸 | StyleGAN 2/3 | 仍然最清晰，推理最快。 |
+| 通用文生图 | 潜空间扩散（Latent Diffusion）与流匹配 | SD3、Flux.1、DALL-E 3。 |
+| 快速文生图 | 整流流与蒸馏（Distillation） | SDXL-Turbo、SD3-Turbo、LCM。 |
+| 文生视频 | 扩散 Transformer 与流匹配 | Sora、Veo 2、Kling。 |
+| 语音与音乐 | 基于词元的自回归（AR；AudioLM、VALL-E、MusicGen）或流匹配（AudioCraft 2） | 离散词元可低成本扩展。 |
+| 3D 场景 | 高斯泼溅（Gaussian Splatting）拟合与扩散先验 | 3D-GS 用于重建，扩散用于新视角。 |
+| 密度估计（不采样） | 流（Flow） | 唯一具有精确 $\log p(x)$ 的类别。 |
+| 仿真／物理 | 流匹配、分数 SDE | 直线路径、平滑向量场。 |
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Je ne sais pas .`outputs/skill-model-chooser.md`- Je suis désolé .
+保存为 `outputs/skill-model-chooser.md`Il y a une autre.
 
-La compétence prend une description de tâche et des résultats: (1) quelle famille utiliser, (2) une liste classée de trois options ouvertes et trois hébergées, (3) le mode de défaillance probable que vous devriez surveiller, et (4) un budget de calcul/temps.
+Les compétences de réception des tâches sont décrites, les résultats sont fournis: 1) les types de modèles à utiliser, 2) les trois programmes ouverts et la liste des trois programmes de gestion, 3) les modes de gestion potentiels à prendre en compte, 4) les calculs et les budgets de temps.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Pour chacun de ces cinq produits, identifiez la famille et la colonne vertébrale: image ChatGPT, Midjourney v7, Sora, Runway Gen-3, ElevenLabs.
-2. **Medium.**Le journal que vous allez lire demain précise que le prélèvement d'échantillons est 100 fois plus rapide que la diffusion.
-3. **Hard.**Prenez un domaine qui vous intéresse (par exemple structure des protéines, CAD, molécules, trajectoires). Répondre au triage de cinq questions pour le modèle SOTA actuel dans ce domaine et dessiner ce qu'un meilleur modèle changerait.
+1. **简单。**判断以下五款产品的模型类别与骨干:ChatGPT image、Midjourney v7、Sora、Runway Gen-3、ElevenLabs。证据应来自公开技术报告──
+2. **中等。**Le document affirme avoir été adopté à 100 fois plus rapidement que le texte diffusé.
+3. **困难。**选择一个关注的领域 (如蛋白质结构、CAD、分子、轨迹) ⋅ Répondre à cinq questions,并勾绘更好的模型会改变什么──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generative model | "It makes new stuff" | Learns a sampler for `p_data(x)`, optionally exposes `log p(x)`. |
-| Explicit density | "You can evaluate it" | Model provides a closed-form or tractable `log p(x)`. |
-| Implicit density | "GAN-style" | Only a sampler — no way to evaluate `p(x)` of a given point. |
-| ELBO | "Evidence lower bound" | A tractable lower bound on `log p(x)`; VAEs and diffusion optimize it. |
-| Score | "Gradient of log-density" | `∇_x log p(x)`; diffusion and SDE models learn this field. |
-| Manifold hypothesis | "Data lives on a surface" | High-dim data concentrates on a low-dim manifold; why dimensionality reduction works. |
-| Autoregressive | "Predict the next piece" | Factorize joint as product of conditionals. |
-| Latent | "Compressed code" | Low-dim representation from which a decoder can reconstruct the input. |
+| 生成模型（Generative Model） | “生成新东西” | 学习 $p_{\text{data}}(x)$ 的采样器，也可能提供 $\log p(x)$。 |
+| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 $\log p(x)$。 |
+| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 $p(x)$。 |
+| 证据下界（ELBO） | “证据下界” | $\log p(x)$ 的可计算下界；VAE 与扩散优化它。 |
+| 分数（Score） | “对数密度的梯度” | $\nabla_x \log p(x)$；扩散和 SDE 模型学习这个场。 |
+| 流形假设（Manifold Hypothesis） | “数据分布在曲面上” | 高维数据集中于低维流形，解释了降维为何有效。 |
+| 自回归（Autoregressive） | “预测下一个部分” | 将联合分布分解为条件分布的乘积。 |
+| 潜变量（Latent） | “压缩编码” | 解码器可据以重建输入的低维表示。 |
 
-## Note de production: cinq familles, cinq formes d'inférence
+## 生产说明:五类模型,五种推理形态(Note de production: cinq familles, cinq formes d'inférence)
 
-Chaque famille affiche une courbe de coûts différente entre les inférences et les serveurs.
+Chaque type de modèle est adapté à différents types de services de déchiffrement.
 
-- **Autoregressive (bucket 1 and 5).**Le décode séquentiel domine la latence; le cache KV, le batchage continu et le décode spéculatif s'appliquent tous directement.
-- **VAE / diffusion / flow-matching (buckets 2 and 4).**Il n'y a pas de décode au sens de la LLM.`num_steps × step_cost`, et le `step_cost`Les boutons de production sont le nombre d'étapes (DDIM / DPM-Solver / distillation), la taille du lot et la précision (bf16 / fp8 / int4).
-- **GAN (bucket 3).**Un pass avant, pas de calendrier, pas de cache KV, TTFT ≈ latence totale, c'est pourquoi StyleGAN gagne toujours sur l'UX de domaine étroit.
+- **自回归（第 1、5 类）。**串行解码主导延迟;键值缓存(KV-cache)、连续批处理(Continuous Batching)
+- **VAE／扩散／流匹配（第 2、4 类）。**Il n'existe pas de LLM 意义上的解码──成本 = `num_steps × step_cost`, parmi lesquels `step_cost`Il s'agit d'un projet de production de transformateurs ou de réseaux uniques, qui est en phase avec la transformation de l'espace.
+- **GAN（第 3 类）。**Une fois avant de se propager, sans régulation, sans cache KV, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la première mise en cache, le temps de la mise en cache, le temps de la mise en cache, le temps de la mise en cache, le temps de la mise en cache, le temps de la mise en œuvre, le temps de la mise en œuvre, la mise en œuvre et la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre de style, la mise en œuvre, la mise en œuvre de style, la mise en œuvre, la mise en œuvre de mise en œuvre, de mise en œuvre, de mise en œuvre, de mise en œuvre, de mise à la mise en œuvre, de mise en œuvre, de mise en œuvre, de mise à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre de mise en œuvre, à la mise en œuvre, à la mise en œuvre, à la mise en œuvre de mise en œuvre, à.
 
-Lorsque vous voyez "plus rapide que la diffusion" dans un résumé papier, traduisez-le par "moins de pas × le même coût de la phase" ou "les mêmes étapes × le coût de la phase moins cher".
+文摘要中比扩散更快,应解读为更少步数 × 相同步成本或相同步数 × 更低步数成本──其余都是营销说法──
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661) le papier GAN.
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) le papier de l'AEV.
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) le document du DDPM.
-- [Song et al. (2021). Score-Based Generative Modeling through SDEs](https://arxiv.org/abs/2011.13456) diffusion en tant que SDE.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) le papier de correspondance de débit.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) Diffusion stable 3.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661)Le sujet est:
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文。
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239)Le projet de loi de la Commission sur les droits de l'homme
+- [Song 等（2021）：通过 SDE 进行基于分数的生成建模（Score-Based Generative Modeling through SDEs）](https://arxiv.org/abs/2011.13456):将扩散视为 SDE。
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)Le rapport de l'entreprise
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206): Diffusion stable 3。

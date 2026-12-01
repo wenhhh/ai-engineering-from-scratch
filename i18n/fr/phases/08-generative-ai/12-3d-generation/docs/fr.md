@@ -1,73 +1,73 @@
-# Génération 3D
+# 3D 生成(3D génération)
 
-> La 3D est la modalité où le levier 2D à 3D est le plus fort. La percée de 2023 a été 3D Gaussian Splating. La couche de poussée générative 2024-2026 diffusion multi-vue + reconstruction 3D en haut pour produire des objets et des scènes à partir d'un seul prompt ou photo.
+> La 3D est le modèle de données en deux dimensions le plus puissant. La percée de 2023 est la 3D High── Les progrès de la production de 2024 à 2026 sont surmontés de multiples perspectives de diffusion et de reconstruction en 3D, à partir d'un seul mot ou d'une photo générant des objets et des scènes.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 4 (Vision), Phase 8 · 07 (Latent Diffusion)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 4（视觉），阶段 8 · 07（潜空间扩散）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Le contenu 3D est douloureux:
+3D content créer difficulté:
 
-- **Representation.**Les réseaux voxel, les champs signés à distance, les champs neuraux de rayonnement, les Gaussiens 3D.
-- **Data scarcity.**ImageNet possède 14 millions d'images. Le plus grand ensemble de données 3D propre (Objaverse-XL, 2023) a environ 10 millions d'objets, la qualité la plus faible.
-- **Memory.**Une grille de 5123 voxels est de 128 M voxels; une scène utile NeRF a besoin de 1 M d'échantillons / rayons.
-- **Supervision.**Pour une image 2D, vous avez les pixels. Pour 3D, vous avez généralement une poignée de vues 2D et vous devez passer à 3D.
+- **表示（Representation）。**Le réseau de voxel est un réseau de radiation de la lumière.
+- **数据稀缺。**ImageNet a 14M d'images. Le plus grand nombre de données 3D est d'Objaverse-XL 2023.
+- **内存。**5123 corps de réseau avec 128M corps de réseau; scène disponible NeRF chaque rayonnement nécessite 1M de prélèvement.
+- **监督（Supervision）。**Les images en 2 dimensions ont des images en 3D, généralement seulement une petite quantité de 2 dimensions, il faut les améliorer à 3 dimensions.
 
-La pile 2026 sépare les deux problèmes. Premièrement, générez * 2D images multi-vue * avec un modèle de diffusion. Deuxièmement, ajoutez une représentation * 3D * (généralement splating gaussienne) à ces images.
+2026 année de la technique 把两个问题分开:先用扩散模型生成*二维多视角图像*,再向这些图像拟合 *3D表示*, habituellement en utilisant高斯(Gaussian Splatting) 
 
-## Le concept
+## 概念(Le concept)
 
-![3D generation: multi-view diffusion + 3D reconstruction](../assets/3d-generation.svg)
+![3D 生成：多视角扩散与 3D 重建](../assets/3d-generation.svg)
 
-### Réprésentation: Splating gaussien en 3D (Kerbl et coll., 2023)
+### Préparation: 3D Gaussian Splatting (Kerbl et coll., 2023))
 
-Représente une scène comme un nuage de Gaussiens 3D de ~ 1M. Chacun a 59 paramètres: position (3), covariance (6, ou quaternion 4 + échelle 3), opacité (1), couleur sphérique-harmonique (48 au degré 3, 3 au degré 0).
+Pour les scènes de jeu, les scènes sont représentées en 3D avec des points de composition de 1M. Chacun a 59 paramètres: position (x3) ✓ différence de coupe (x6) ou quatre chiffres (x4) + élargissement (x3) ✓ opacité (x1) ✓ couleur (x) ✓ 3 ✓ 48,0 ✓ 3) ✓
 
-Rendering = projection + alpha-composing. Rapide (~ 100 images par seconde à 1080p sur un 4090). Différenciable. Adapté par déclin de gradient par rapport aux photos de la vérité au sol. Une scène s'adapte en 5 à 30 minutes sur un GPU de consommation.
+染 = 投影 + alpha 合成──速度快(4090 上 1080p 约 100 fps),可微──用梯度下降(Gradient Descent) Adapté à la photo réelle, GPU de consommation de 5 à 30 minutes
 
-Deux innovations en amont pour les années 2023-2024:
-- **Generative Gaussian splats.**Des modèles comme LGM, LRM, InstantMesh prédisent un nuage gaussien directement à partir d'une ou plusieurs images.
-- **4D Gaussian Splatting.**Gaussiens avec des compensations par cadre pour des scènes dynamiques.
+Deux nouveaux projets pour 2023-2024:
+- **生成式高斯泼溅（Generative Gaussian Splats）。**LGM、LRM、InstantMesh et autres modèles directement à partir d'une ou plusieurs images prédiction de hauteur.
+- **4D 高斯泼溅（4D Gaussian Splatting）。**Pour rejoindre les mouvements progressifs, indiquer le scénario de l'évolution.
 
-### Diffusion multi-vue
+### 多视角扩散 (diffusion multi-vue)
 
-Télécharger un modèle de diffusion d'image prétrainé pour générer plusieurs vues cohérentes du même objet à partir d'une image simple ou d'un seul texte. Zero123 (Liu et al., 2023), MVDream (Shi et al., 2023), SV3D (Stabilité, 2024), CAT3D (Google, 2024). Généralement, produire 4-16 vues autour de l'objet, levées à 3D via le splating gaussien ou NeRF.
+微调预训图像扩散模型, de textbook提示词或单图生成同一物体多个一致视角──代表有零123(Liu等,2023)、MVDream(Shi等,2023)、SV3D(Stabilité,2024)、CAT3D(Google,2024)── généralement sortie de 4 à 16 个视角 autour de l'objet, à nouveau par le biais de高斯 ou NeRF 升级到三维──
 
-### Les pipelines de texte à 3D
+### 文本到 3D 流水线(Pipes de texte à 3D)
 
-| Model | Input | Output | Time |
+| 模型 | 输入 | 输出 | 时间 |
 |-------|-------|--------|------|
-| DreamFusion (2022) | text | NeRF via SDS | ~1 hour per asset |
-| Magic3D | text | mesh + texture | ~40 min |
-| Shap-E (OpenAI, 2023) | text | implicit 3D | ~1 min |
-| SJC / ProlificDreamer | text | NeRF / mesh | ~30 min |
-| LRM (Meta, 2023) | image | triplane | ~5 s |
-| InstantMesh (2024) | image | mesh | ~10 s |
-| SV3D (Stability, 2024) | image | novel views | ~2 min |
-| CAT3D (Google, 2024) | 1-64 images | 3D NeRF | ~1 min |
-| TripoSR (2024) | image | mesh | ~1 s |
-| Meshy 4 (2025) | text + image | PBR mesh | ~30 s |
-| Rodin Gen-1.5 (2025) | text + image | PBR mesh | ~60 s |
-| Tencent Hunyuan3D 2.0 (2025) | image | mesh | ~30 s |
+| DreamFusion（2022） | 文本 | 通过分数蒸馏采样（Score Distillation Sampling，SDS）得到 NeRF | 每资产约 1 小时 |
+| Magic3D | 文本 | 网格与纹理 | ~40 分钟 |
+| Shap-E（OpenAI，2023） | 文本 | 隐式 3D | ~1 分钟 |
+| SJC / ProlificDreamer | 文本 | NeRF／网格 | ~30 分钟 |
+| LRM（Meta，2023） | 图像 | 三平面（Triplane） | ~5 s |
+| InstantMesh（2024） | 图像 | 网格 | ~10 s |
+| SV3D（Stability，2024） | 图像 | 新视角 | ~2 分钟 |
+| CAT3D（Google，2024） | 1 至 64 张图像 | 3D NeRF | ~1 分钟 |
+| TripoSR（2024） | 图像 | 网格 | ~1 s |
+| Meshy 4（2025） | 文本与图像 | 基于物理渲染（Physically-Based Rendering，PBR）网格 | ~30 s |
+| Rodin Gen-1.5（2025） | 文本与图像 | PBR 网格 | ~60 s |
+| Tencent Hunyuan3D 2.0（2025） | 图像 | 网格 | ~30 s |
 
-Direction 2025-2026: modèles directs texte-mesh avec des matériaux PBR adaptés aux moteurs de jeu.
+2025 à 2026 Direction: Direct text-to-net格 modèle, avec les matériaux PBR adaptés aux moteurs de jeu.
 
-### NeRF (pour le contexte)
+### NeRF 背景(NeRF (pour le contexte))
 
-Le champ de radiance neurale (Mildenhall et coll., 2020).`(x, y, z, view direction)`et les résultats `(color, density)`- Render en intégrant les rayons. Il dépasse la synthèse de vision novatrice à base de maille en qualité mais est 100 à 1000 fois plus lent à rendre.
+Il est également connu pour sa grande puissance de radioactivité.`(x, y, z, view direction)`, en sortant`(color, density)` La qualité de la synthèse de nouveaux aspects est supérieure à celle de la méthode de mise en réseau, mais la synthèse est lente de 100 à 1000 fois.
 
 ```figure
 v4-3d-multiview
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il utilise un jeu 2D "splating gaussian" adapté: représente une image cible synthétique (un gradient lisse) comme la somme des splats gaussiens 2D. Optimisez les positions, les couleurs et les covariances par déclin de gradient pour correspondre à la cible. Vous voyez les deux opérations principales: rendu avant (splat + alpha-composite) et adapté par déclin de gradient.
+`code/main.py`实现玩具二维高斯拟合:将合成目标图像(平滑渐变) est défini comme étant la position optimale du jouet en deux dimensions, la couleur et la différence de couleur sont utilisées pour l'optimisation de l'objectif.
 
-### Étape 1: Splat gaussien en 2D
+### 第 1 步:二维高斯(Étapes 1: 2D splat gaussienne)
 
 ```python
 def gaussian_at(x, y, gaussian):
@@ -77,7 +77,7 @@ def gaussian_at(x, y, gaussian):
     return math.exp(-d2 / (2 * sigma * sigma))
 ```
 
-### Étape 2: rendu par somme de points
+### 第 2 步:对求和染(Étapes 2: rendu par la somme des splats)
 
 ```python
 def render(image_size, gaussians):
@@ -89,9 +89,9 @@ def render(image_size, gaussians):
     return img
 ```
 
-Le vrai gaussien 3D sort les gaussiens par profondeur et alpha-composites dans l'ordre.
+Réel 3D Highs  selon la profondeur de la séquence Highs, re selon l'ordre de la séquence de la synthèse alpha ⋅ 2 dimensions jouets seulement et ⋅
 
-### Étape 3: ajustement par descente de gradient
+### 第 3 步:梯度下降拟合(Étape 3: ajustement par descente de gradient)
 
 ```python
 for step in range(steps):
@@ -101,67 +101,67 @@ for step in range(steps):
     update(gaussians, gradients, lr)
 ```
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **View inconsistency.**Si vous générez 4 vues indépendamment et qu'ils ne sont pas d'accord sur la structure de l'objet, l'ajustement 3D est flou.
-- **Back-side hallucination.**La 3D doit inventer le côté invisible.
-- **Gaussian splat explosion.**La formation sans contrainte atteint 10 millions de places et de surplombs.
-- **Topology issues.**Les mailles provenant de champs implicites (SDF) ont souvent des trous ou des intersections autonomes.
-- **License of training data.**Objaverse a des licences mixtes; l'utilisation commerciale varie selon le modèle.
+- **视角不一致。**独立生成四视角,若物体结构相互冲突,3D 拟合就模糊──修复:多视角扩散共享注意的多视角扩散──
+- **背面幻觉（Back-side Hallucination）。**Un seul dessin en 3D doit être réalisé sans être vu, la qualité est grande.
+- **高斯泼溅数量爆炸。**无束训练增长到10M 并过拟合── 原始 3D-GS 论文中的增密与剪枝启动式必不可──
+- **拓扑问题（Topology Issues）。**Les données de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de la équipe de l'équipe de l'équipe de l'équipe de la équipe de l'équipe de l'équipe de la équipe de l'équipe de l'équipe de la équipe de l'équipe de la équipe de l'équipe de la équipe de la équipe de l'équipe de la équipe de l'équipe de la équipe de l'équipe de l'équipe de la équipe de la équipe de l'équipe de la équipe de l'équipe de la première de la première.
+- **训练数据许可证。**Objaverse's licence mix mix, restrictions d'utilisation commerciale selon le modèle
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Scene reconstruction from photos | Gaussian splatting (3DGS, Gsplat, Scaniverse) |
-| Text-to-3D object for games | Meshy 4 or Rodin Gen-1.5 (PBR output) |
-| Image-to-3D | Hunyuan3D 2.0, TripoSR, InstantMesh |
-| Novel-view synthesis from few images | CAT3D, SV3D |
-| Dynamic scene reconstruction | 4D Gaussian Splatting |
-| Avatar / clothed human | Gaussian Avatar, HUGS |
-| Research / SOTA | Whatever dropped last week |
+| 从照片重建场景 | 高斯泼溅（3DGS、Gsplat、Scaniverse） |
+| 游戏用文本到 3D 物体 | Meshy 4 或 Rodin Gen-1.5（PBR 输出） |
+| 图像到 3D | Hunyuan3D 2.0、TripoSR、InstantMesh |
+| 少图新视角合成 | CAT3D、SV3D |
+| 动态场景重建 | 4D Gaussian Splatting |
+| 虚拟形象／着装人体 | Gaussian Avatar、HUGS |
+| 研究／最先进方案 | 上周刚发布的方法 |
 
-Pour la production 3D de livraison dans un jeu ou un pipeline de commerce électronique: Meshy 4 ou Rodin Gen-1.5 sortie de maillage PBR qui vont directement dans Unity / Unreal.
+Dans le jeu ou dans le commerce électronique, la production 3D: Meshy 4 ou Rodin Gen-1.5 peut être directement intégrée à Unity / Unreal's PBR 网格──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Ça va .`outputs/skill-3d-pipeline.md`. Les compétences prennent un résumé 3D (entrée: texte / une image / quelques images; sortie: maille / splat / NeRF; utilisation: rendu / jeu / VR) et les sorties: pipeline (diffusion multi-vue + ajustement, ou modèle de maille directe), modèle de base, budget d'itération, topologie post-traitement, canaux de matériel nécessaires.
+保存 `outputs/skill-3d-pipeline.md` compétences de réception 3D 简报(输入:文本/单图/少图;输出:网格//NeRF;用途:染/游戏/虚拟现实(VR)),输出:流水线(多视角扩散加拟合,或直接网格模型)
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`Rapporte le MSE final contre la cible.
-2. **Medium.**Prenez les Gaussiens de couleur (RGB) et confirmez que la reconstruction correspond au motif de couleur cible.
-3. **Hard.**En utilisant gsplat ou Nerfstudio, reconstruire un objet réel à partir d'une capture de 50 photos.
+1. **简单。**Je suis en train de faire une course de 4/16/64.`code/main.py`, rapport d'erreur moyenne finale par rapport à l'objectif (MSE)
+2. **中等。**扩展为彩色高斯(RGB), confirmer la reconstruction correspondant au modèle de couleur de l'objectif.
+3. **困难。**Utilisation de l'appareil photo ou de l'appareil photo à partir de 50 张照片采集重建真实物体,报告拟合时间及留出视角上的最终结构相似性(Structural Similarity,SSIM) ⋅
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 3D Gaussian Splatting | "3DGS" | Scene as a cloud of 3D Gaussians; differentiable alpha-composite render. |
-| NeRF | "Neural radiance field" | MLP that outputs color + density at a 3D point; render by ray integration. |
-| Triplane | "Three 2-D planes" | Factor 3D into three 2-D axis-aligned feature grids; cheaper than volumetric. |
-| SDS | "Score distillation sampling" | Train 3D model by using 2D-diffusion score as pseudo-gradient. |
-| Multi-view diffusion | "Many views at once" | Diffusion model that outputs a batch of consistent camera views. |
-| PBR | "Physically-based rendering" | Material with albedo, roughness, metallic, normal channels. |
-| Densification | "Grow splats" | 3DGS training heuristic: split / clone splats in high-gradient regions. |
+| 3D 高斯泼溅（3D Gaussian Splatting） | “3DGS” | 场景表示为 3D 高斯云，采用可微 alpha 合成渲染。 |
+| NeRF | “神经辐射场” | 在三维点输出颜色与密度的 MLP，以射线积分渲染。 |
+| 三平面（Triplane） | “三个二维平面” | 将三维分解为三个轴对齐二维特征网格，比体积表示便宜。 |
+| SDS | “分数蒸馏采样” | 用二维扩散分数作为伪梯度训练 3D 模型。 |
+| 多视角扩散（Multi-view Diffusion） | “一次多个视角” | 输出一批一致相机视角的扩散模型。 |
+| PBR | “基于物理的渲染” | 含反照率、粗糙度、金属度、法线通道的材质。 |
+| 增密（Densification） | “增加泼溅” | 3DGS 训练启发式：在高梯度区域拆分／克隆泼溅。 |
 
-## Note de production: 3D n'a pas encore de substrat partagé
+## 生产说明:3D 尚无共同基础(Note de production: 3D n'a pas encore de substrat partagé)
 
-Contrairement à l'image (diffusion latente + DiT) et à la vidéo (diT spatiotemporal), 3D n'a pas de durée de fonctionnement dominante unique en 2026.
+Il s'agit d'une série de films réalisés en direct par des artistes de cinéma, de cinéma et de cinéma.
 
-- **NeRF / triplane.**L'inference est le ray-marchage + un MLP vers l'avant par échantillon. Un rendu 5122 nécessite des millions de MLP vers l'avant.
-- **Multi-view diffusion + LRM reconstruction.**Le niveau 1 (division multi-vue) est un serveur de diffusion tout comme le cours 07. Le stade 2 (transformateur LRM) est un passage à un seul coup vers l'avant sur les vues. Le profil de latence global est "diffusion + un coup"  choisir par étape servant les primitifs en conséquence.
-- **SDS / DreamFusion.**Optimisation par actif, pas inférence, création d'emplois, pas demande de gestionnaires.
+- **NeRF／三平面。**推理是射线步进 (Ray Marching)加每采样点一次 MLP 前向传播──5122 染需要数百万次 MLP 前向传播──大批量处理射线采样;SDPA/xformers 可应用──
+- **多视角扩散加 LRM 重建。**两阶段流水线──阶段 1(多视角 DiT) est un serveur de diffusion identique à la section 07 课程;阶段 2(LRM Transformer) est un serveur de diffusion similaire à celui de la section 07 课程;
+- **SDS／DreamFusion。**                                                                                                                                                                                                                                                              
 
-Pour la plupart des produits 2026 la bonne réponse est "exécuter un modèle de diffusion multi-vue sur demande, reconstruire à 3DGS de manière asynchrone, servir le 3DGS pour la visualisation en temps réel". Cela divise la charge de travail entre un serveur d'inference GPU (rapide) et un optimisateur hors ligne (légère).
+Pour la plupart des produits de 2026, le vrai schéma est de fonctionner à la demande à plusieurs angles, de se reconstruire en 3DGS, de fournir 3DGS 实时查看── ainsi le chargement sera clairement divisé en GPU 推理服务器(快) et离线优化器(慢)──
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Mildenhall et al. (2020). NeRF: Representing Scenes as Neural Radiance Fields](https://arxiv.org/abs/2003.08934) NeRF.
-- [Kerbl et al. (2023). 3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://arxiv.org/abs/2308.04079)3DGS.
-- [Poole et al. (2022). DreamFusion: Text-to-3D using 2D Diffusion](https://arxiv.org/abs/2209.14988) SDS.
-- [Liu et al. (2023). Zero-1-to-3: Zero-shot One Image to 3D Object](https://arxiv.org/abs/2303.11328)- Zéro 123
-- [Shi et al. (2023). MVDream](https://arxiv.org/abs/2308.16512) Diffusion multi-vue.
-- [Hong et al. (2023). LRM: Large Reconstruction Model for Single Image to 3D](https://arxiv.org/abs/2311.04400) LRM.
-- [Gao et al. (2024). CAT3D: Create Anything in 3D with Multi-View Diffusion Models](https://arxiv.org/abs/2405.10314)- C'est une catastrophe.
-- [Stability AI (2024). Stable Video 3D (SV3D)](https://stability.ai/research/sv3d)- Le SV3D.
+- [Mildenhall 等（2020）：NeRF：将场景表示为神经辐射场（NeRF: Representing Scenes as Neural Radiance Fields）](https://arxiv.org/abs/2003.08934)Il y a une autre.
+- [Kerbl 等（2023）：用于实时辐射场渲染的 3D 高斯泼溅（3D Gaussian Splatting for Real-Time Radiance Field Rendering）](https://arxiv.org/abs/2308.04079)3DGS
+- [Poole 等（2022）：DreamFusion：使用二维扩散实现文本到 3D（DreamFusion: Text-to-3D using 2D Diffusion）](https://arxiv.org/abs/2209.14988)Le SDS.
+- [Liu 等（2023）：Zero-1-to-3：零样本单图到 3D 物体（Zero-1-to-3: Zero-shot One Image to 3D Object）](https://arxiv.org/abs/2303.11328)Zéro 123...
+- [Shi 等（2023）：MVDream](https://arxiv.org/abs/2308.16512):多视角扩散──
+- [Hong 等（2023）：LRM：用于单图到 3D 的大型重建模型（LRM: Large Reconstruction Model for Single Image to 3D）](https://arxiv.org/abs/2311.04400)Le projet de loi
+- [Gao 等（2024）：CAT3D：用多视角扩散模型在 3D 中创造一切（CAT3D: Create Anything in 3D with Multi-View Diffusion Models）](https://arxiv.org/abs/2405.10314)Je suis désolé.
+- [Stability AI（2024）：Stable Video 3D（SV3D）](https://stability.ai/research/sv3d-novel-multi-view-synthesis-and-3d-generation-from-a-single-image-using-latent-video-diffusion)Je suis en train de vous dire:

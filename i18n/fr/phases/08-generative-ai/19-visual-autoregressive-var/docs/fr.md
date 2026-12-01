@@ -1,142 +1,142 @@
-# Modélisation autorégressive visuelle (VAR): prédiction à l'échelle suivante
+# 视觉自归建模:下一尺度预测(Modélisation autorégressive visuelle (VAR): Prédiction à l'échelle suivante)
 
-> Les modèles de diffusion échantillonnent de manière itérative dans le temps (désignant les étapes). Les échantillons VAR échantillonnent de manière itérative dans l'échelle  il prédit un jeton 1x1, puis 2x2, puis 4x4, jusqu'à la résolution finale, chaque échelle conditionnant sur la précédente.
+> 扩散模型沿时间代采样 (~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Type:** Build
 **Languages:** Python (with PyTorch)
-**Prerequisites:** Phase 7 Lesson 03 (Multi-Head Attention), Phase 8 Lesson 06 (DDPM)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 7 第 03 课（多头注意力），阶段 8 第 06 课（DDPM）
+**Time:** ~90 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La génération autorégressive domine la modélisation du langage parce qu'elle évolue de manière prévisible: plus de calcul, plus de paramètres, moins de perplexité, de meilleures sorties. La génération d'images a eu deux tentatives principales de RA avant 2024: PixelRNN/PixelCNN (pixel-par-pixel) et DALL-E 1 / Parti / MuseGAN (token-par-token sur les codes VQ-VAE).
+Autoregressif, AR) génère un langage dominant construit, parce que son expansion peut être prévue:
 
-Les pixels et les jetons sont disposés dans une grille 2D, mais le modèle AR doit les visiter dans un ordre raster 1D. Un pixel de coin précoce n'a aucune idée de ce que l'image devient finalement.
+两者都受生成顺序困扰──像素和词元排列成二维网格,AR 模型却必须按一维光顺序访问──早期角落像素不知道图像最终会成什么样──生成质量随规模升级的表现不如文本上的GPT,相同计算量下从未达到扩散质量──
 
-VAR résout le problème de l'ordre de génération en modifiant ce qui est généré. Au lieu de prédire les jetons d'image un par un dans l'espace, VAR prédit une image entière à des résolutions croissantes. Étape 1: prédire un jeton 1x1 (l'image globale " résumé "). Étape 2: prédire une grille de jetons 2x2 (caractéries plus grossières). Étape 3: prédire une grille 4x4. Étape K: prédire la grille finale (H/8) x ((W/8)).
+视觉自归归(Visual Autoregressive,VAR) par modification de la génération de l'objet pour résoudre le problème.
 
-Chaque échelle suit toutes les échelles précédentes (causalement dans l'ordre de l'échelle) et parallèle dans sa propre échelle.
+Chaque mesure se concentre sur toutes les mesures précédentes, la mesure elle-même s'écoule à l'intérieur.
 
-## Le concept
+## 概念(Le concept)
 
-### Le marqueur à échelle multiple VQ-VAE
+### VQ-VAE 多尺度分词器(VQ-VAE Tokenizer à grande échelle)
 
-Le VAR a besoin d' une**multi-scale discrete tokenizer**Pour une image x, elle produit une séquence de grilles de jetons de résolution progressivement plus élevée:
+VAR 需要**多尺度离散分词器（Multi-scale Discrete Tokenizer）**Pour les images$x$, il produit une résolution progressivement améliorée de la séquence de mots:
 
-```
-x -> encoder -> latent f
-f -> tokenize at 1x1: token grid z_1 of shape (1, 1)
-f -> tokenize at 2x2: token grid z_2 of shape (2, 2)
+```text
+x -> 编码器（encoder） -> 潜变量 f
+f -> 在此分辨率分词： 1x1: 词元网格 z_1 形状为 (1, 1)
+f -> 在此分辨率分词： 2x2: 词元网格 z_2 形状为 (2, 2)
 ...
-f -> tokenize at (H/p)x(W/p): token grid z_K of shape (H/p, W/p)
+f -> 在此分辨率分词： (H/p)x(W/p): 词元网格 z_K 形状为 (H/p, W/p)
 ```
 
-Chaque z_k utilise le même codebook (taille typique 4096-16384). La tokenization à chaque échelle n'est pas indépendante  elle est formée de sorte que la somme des résidus à chaque échelle reconstruit f:
+Chaque$z_k$Utilisation du même code-conception:$f$- Le numéro de la liste:
 
+```math
+f \approx \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_1), \text{target\_size}) + \cdots + \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_K), \text{target\_size})
 ```
-f ≈ upsample(embed(z_1), target_size) + ... + upsample(embed(z_K), target_size)
-```
 
-C' est une**residual VQ**L'échelle k capture ce que les échelles 1..k-1 ont manqué.
+C' est ça .**残差向量量化（Residual Vector Quantization，Residual VQ）**La taille$k$La taille de la taille$1 \ldots k-1$遗漏的内容──解码器接收所有尺寸嵌入之并产生图像──
 
-Le tokenizer VQ à grande échelle est entraîné une fois (comme VQGAN) puis congelé.
+Les différents types de VQ sont utilisés pour la formation de la formation de la formation.
 
-### Prédition à l'échelle suivante
+### Prévision à la prochaine échelle)
 
-Le modèle génératif est un transformateur qui voit les jetons de toutes les échelles précédentes et prédit les jetons à l'échelle suivante.
+生成模型是变形器, il voit tous les mots de la taille précédente, prédiction de la taille suivante.
 
-Structure de séquence d'entrée:
-```
+输入序列结构:
+```text
 [START, z_1 tokens, z_2 tokens, z_3 tokens, ..., z_K tokens]
 ```
 
-Les emplacements de position codent à la fois l'indice d'échelle et la position spatiale dans l'échelle. L'attention est causelle dans l'ordre d'échelle: le jeton à l'échelle k, position (i, j) peut attirer tous les jetons à l'échelle 1..k et les jetons à l'échelle k eux-mêmes qui viennent plus tôt dans l'ordre intra-échelle utilisé (VAR utilise l'attention positionnelle fixe sans causalité intra-échelle  toutes les positions dans une échelle sont prédites en parallèle).
+位置嵌入同时编码尺度索引与尺度内空间位置──注意量按量顺序因果,在尺度内部则分块交互:尺度$k$Localisation$(i, j)$Les mots peuvent être concentrés sur la mesure.$1 \ldots k$Tous les mots, y compris la mesure$k$Il n'y a pas de séquence dans la mesure, ni de conséquence dans la mesure, et donc toutes les positions de la mesure sont des prédictions.
 
-Perte de formation: à chaque échelle k, prédire les jetons z_k donnés à tous les jetons de l'échelle précédente. Perte d'entropie croisée sur les codes VQ discrets. La même structure que GPT sauf la "sequence" est maintenant structurée à l'échelle.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $k$, à déterminer à l'avance tous les paramètres, prédiction $z_k$◊ pour le VQ 编码使用交叉损失――结构与GPT相似, 只是序列现在具有尺寸结构
 
-### Génération
+### 生成 (Génération)
 
-Pour la conclusion:
-```
-generate z_1 = sample from p(z_1)                    # 1 token
-generate z_2 = sample from p(z_2 | z_1)              # 4 tokens in parallel
-generate z_3 = sample from p(z_3 | z_1, z_2)         # 16 tokens in parallel
+推理时:
+```text
+生成 z_1 = 从以下分布采样： p(z_1)                    # 1 个词元
+生成 z_2 = 从以下分布采样： p(z_2 | z_1)              # 并行生成 4 个词元
+生成 z_3 = 从以下分布采样： p(z_3 | z_1, z_2)         # 并行生成 16 个词元
 ...
-decode: f = sum of embed-and-upsample scales 1..K
+解码：f = 对尺度 1..K 嵌入并上采样后求和
 image = VAE_decoder(f)
 ```
 
-Pour une échelle K = 10, la génération est de 10 passes transformateurs avant. Chaque pass produit son échelle entière en parallèle  pas d'autorégression par jeton dans une échelle. Pour une image 256x256, cela représente environ 10 passes par rapport à 28-50 de DiT.
+$K = 10$个尺时,生成需要10次 Transformer 前向传播──每次并行产生整个尺度,没有尺度内逐词元自归──256x256 图像需要10次传播,而DiT需要28至50次──
 
-### Pourquoi la prochaine édition gagne la prochaine édition
+### Pourquoi la prochaine échelle gagne sur la prochaine échelle)
 
-Trois victoires structurelles:
-1. **Coarse-to-fine aligns with natural image statistics.**La perception visuelle humaine et les ensembles de données d'images présentent à la fois des régularités dépendantes de l'échelle: la structure à basse fréquence est stable et prévisible; les détails à haute fréquence sont conditionnés par le contenu à basse fréquence.
-2. **Parallel generation within scale.**Contrairement au GPT-style token AR, VAR produit tous les tokens à l'échelle en une seule étape.
-3. **No generation order bias.**Les jetons à l'échelle k voient tous l'échelle k-1; il n'y a pas de biais "de gauche" ou "de dessus" qui oblige les jetons précoces à s'engager avant que le contexte tardif ne soit disponible.
+Trois avantages structurels:
+1. **由粗到细符合自然图像统计。**Les données de l'image et de la perception visuelle ont des règles de mesure: la structure à faible fréquence est stable et prévisible, les détails à haute fréquence dépendent du contenu à faible fréquence.
+2. **尺度内并行生成。**À la différence du GPT, le terme "récord" est utilisé pour désigner un terme qui est un terme qui signifie "récord".
+3. **没有生成顺序偏差。**La mesure k 词元能看到全部尺度 k-1;没有左侧或上方偏差迫使早期词元在后续上下文出现前做出决定──
 
-### Loi de l'échelle
+### 缩放定律 (loi de l'échelle)
 
-Tian et al. Il a démontré que le VAR suit une courbe d'échelle de la loi de pouvoir pour la FID sur ImageNet  tout comme le GPT le fait pour la perplexité. Le doublage des paramètres ou du calcul réduit de manière fiable l'erreur de moitié. C'était le premier modèle générateur d'images à exprimer ce type de comportement d'échelle aussi nettement que les modèles de langage. Le résultat est que les prédictions à l'échelle VAR deviennent prévisibles à partir de calcul, et non des conjectures empiriques par architecture.
+Tian等证明 VAR sur ImageNet FID suit une courbe d'agrégation de la loi, similaire à la confolie de GPT. Les paramètres ou la quantité de calcul sont doublés, les erreurs sont réduites de moitié. C'est le premier modèle de production d'images de cette agrégation, comme le modèle de langage.
 
-### La relation avec la diffusion
+### Relation avec la diffusion)
 
-La VAR et la diffusion partagent la même histoire de compression de données: les deux décomposent le problème de génération en une séquence de sous-problèmes plus faciles.
+VAR et diffusion ont la même approche de compression des données: tout est généré en séquences de problèmes plus faciles à décomposer.
 
-- Diffusion: ajoutez progressivement du bruit, apprenez à annuler une étape.
-- VAR: ajoutez progressivement la résolution, apprenez à prédire la prochaine échelle.
+- 扩散: progressivement augmenter le bruit, apprendre à retirer progressivement.
+- VAR: progressivement augmenter la résolution, apprendre à prévoir la mesure de la résolution.
 
-Les deux génèrent des distributions conditionnelles traitables. En empirie, le VAR est plus rapide à l'inférence (moins de passes, toutes parallèles dans une échelle) et correspond ou bat le DiT sur l'ImageNet classé.
+Les résultats de la recherche sont les suivants:
 
 ```figure
 gx-var-next-scale
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Dans `code/main.py`vous allez:
-1. Faites une petite .**multi-scale VQ tokenizer**sur des données "image" synthétiques (2 anneaux gaussiens en D).
-2. - Le train a**VAR-style transformer**pour prédire les jetons à l'échelle suivante.
-3. Prenez l'échantillon en appelant le transformateur 4 fois (4 échelles) et décodant.
-4. Vérifiez que la formation organisée à l'échelle rend la génération parallèle à l'échelle.
+Dans le`code/main.py`Je vais vous dire:
+1. Construire un micro-type sur la synthèse des images**多尺度 VQ 分词器**Il y a une autre.
+2.  entraînement **VAR 式 Transformer**, execution de la mesure de prédiction.
+3. 调用 Transformer 四次(四个尺度)并解码完成采样──
+4. L'apprentissage de la mesure de la mesure permet de générer des mouvements à l'intérieur de la mesure.
 
-Il s'agit d'une mise en œuvre de jouets. Le but est de voir le masque d'attention structuré à l'échelle et la génération parallèle à l'échelle fonctionner réellement.
+C'est le jouet de réalisation. L'important est de voir la structure de la mesure et de la mesure.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/skill-var-tokenizer-designer.md` une compétence pour concevoir un tokenizer à plusieurs échelles: nombre d'échelles, ratios d'échelle, taille de codebook, partage résiduel, architecture de décodeur.
+本课产生 `outputs/skill-var-tokenizer-designer.md`, pour la conception de plusieurs dimensions: nombre de mesures, proportion de mesures, taille de code, taille de code, partage de décalage, structure de code.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Scale count ablation.**Traînez VAR avec des échelles 4, 6, 8, 10. Mesurez la qualité de la reconstruction par rapport au nombre de passes autorégressives. Plus de échelles = plus de résidus fins = meilleure qualité mais plus de passes.
+1. **尺度数消融（Scale Count Ablation）。**Utilisez 4 ̊6 ̊8 ̊10 mesures de formation VAR, mesurer la relation entre la qualité de reconstruction et le nombre de fois de propagation auto-retournée.
 
-2. **Codebook size.**Les codes de train avec des codes de taille 512, 4096, 16384 offrent une meilleure reconstruction mais une prédiction plus difficile.
+2. **码本大小（Codebook Size）。**訓練码本大小为 512、4096、16384 的分词器──更大码本重建更好,但更难预测──找出收益转折点──
 
-3. **Parallel-within-scale check.**Pour un VAR formé, mesurez explicitement le modèle d'attention. Dans l'échelle k, le modèle prend-il en charge des positions à l'échelle transversale mais pas à l'échelle interne?
+3. **尺度内并行检查（Parallel-within-scale Check）。**Pour un bon modèle de concentration de mesure de la VAR, la mesure K en est-elle axée sur la position transversale plutôt que sur la position interne de la mesure ?
 
-4. **VAR vs DiT scaling.**Pour la même tâche de classe ImageNet, entraînez VAR et DiT à des budgets paramétriques correspondants (par exemple, 33M, 130M, 458M).
+4. **VAR 与 DiT 缩放（VAR vs DiT Scaling）。**Dans les mêmes tâches de catégorie, le VAR doit être le premier à chaque échelle, dans les résultats de thèse de réapprovisionnement à petite échelle.
 
-5. **Text conditioning.**Extension de VAR pour prendre une intégration de texte (CLIP pooled) comme entrée de conditionnement supplémentaire via adaLN. C'est la recette HART.
+5. **文本条件（Text Conditioning）。**扩展 VAR,通过自适应层归归一化(Adaptive Layer Normalization,adaLN)接收文本嵌入(CLIP 池化) comme condition supplémentaire―这是HART方案―文本对齐采样 FID 提高多少?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| VAR | "Visual AutoRegressive" | Image generation by next-scale prediction over a pyramid of VQ token grids |
-| Next-scale prediction | "Predict coarser, then finer" | The model predicts tokens at increasing resolution scales, conditioning on all previous scales |
-| Multi-scale VQ tokenizer | "Residual VQ" | VQ-VAE that produces K token grids of increasing resolution, with decoder summing all scales |
-| Scale k | "Pyramid level k" | One of K resolution levels, from 1x1 at k=1 up to (H/p)x(W/p) at k=K |
-| Parallel-within-scale | "One forward per scale" | All tokens at scale k are predicted in one transformer pass, not autoregressively |
-| Causal-across-scales | "Scale-ordered attention" | Token at scale k can attend to all of scales 1..k but not scales k+1..K |
-| Residual VQ | "Additive tokenization" | Each scale's tokens encode the residual left by lower scales; decoder sums all scale embeddings |
-| VAR scaling law | "Image GPT scaling" | FID follows a predictable power law in compute, like language models' perplexity |
-| HART | "Hybrid VAR + text" | Text-conditional VAR variant combining MaskGIT-style iterative decoding with VAR's scale structure |
-| Scale position embedding | "(scale, row, col) triple" | Positional encoding carries both the scale index and spatial coordinates within the scale |
+| VAR | “视觉自回归” | 在 VQ 词元网格金字塔上通过下一尺度预测生成图像 |
+| 下一尺度预测（Next-scale Prediction） | “先粗后细” | 模型以此前所有尺度为条件，在递增分辨率尺度上预测词元 |
+| 多尺度 VQ 分词器（Multi-scale VQ Tokenizer） | “残差 VQ” | 产生 K 个递增分辨率词元网格的 VQ-VAE，解码器对所有尺度求和 |
+| 尺度 k（Scale k） | “金字塔第 k 层” | K 个分辨率层之一，从 k=1 的 1x1 到 k=K 的 (H/p)x(W/p) |
+| 尺度内并行（Parallel-within-scale） | “每尺度一次前向传播” | 尺度 k 全部词元在一次 Transformer 传播中预测，而非自回归 |
+| 跨尺度因果（Causal-across-scales） | “尺度顺序注意力” | 尺度 $k$ 词元可关注尺度 $1 \ldots k$ 的全部内容，不能关注 $k+1 \ldots K$ |
+| 残差 VQ（Residual VQ） | “相加式分词” | 每尺度词元编码低尺度遗留残差，解码器对所有尺度嵌入求和 |
+| VAR 缩放定律（VAR Scaling Law） | “图像 GPT 缩放” | FID 随计算量遵循可预测幂律，类似语言模型困惑度 |
+| HART | “混合 VAR 与文本” | 文本条件 VAR 变体，将 MaskGIT 式迭代解码与 VAR 尺度结构结合 |
+| 尺度位置嵌入（Scale Position Embedding） | “(scale, row, col) 三元组” | 位置编码同时携带尺度索引与尺度内空间坐标 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Tian et al., 2024 — "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction"](https://arxiv.org/abs/2404.02905) le document VAR, référence canonique
-- [Peebles and Xie, 2022 — "Scalable Diffusion Models with Transformers"](https://arxiv.org/abs/2212.09748) DiT, la ligne de base de comparaison de diffusion
-- [Esser et al., 2021 — "Taming Transformers for High-Resolution Image Synthesis"](https://arxiv.org/abs/2012.09841) VQGAN, le tokenizer de la famille VAR
-- [van den Oord et al., 2017 — "Neural Discrete Representation Learning"](https://arxiv.org/abs/1711.00937) VQ-VAE, fondement de la symbolisation discrète d'images
-- [Tang et al., 2024 — "HART: Efficient Visual Generation with Hybrid Autoregressive Transformer"](https://arxiv.org/abs/2410.10812) VAR en termes de texte
+- [Tian 等，2024：视觉自回归建模：通过下一尺度预测实现可扩展图像生成（Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction）](https://arxiv.org/abs/2404.02905):VAR 论文, autorité référence
+- [Peebles 与 Xie，2022：使用 Transformer 的可扩展扩散模型（Scalable Diffusion Models with Transformers）](https://arxiv.org/abs/2212.09748):DIT, élargissement par rapport à la ligne de base
+- [Esser 等，2021：驯服 Transformer 以合成高分辨率图像（Taming Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2012.09841):VQGAN,VAR Multidimension
+- [van den Oord 等，2017：神经离散表示学习（Neural Discrete Representation Learning）](https://arxiv.org/abs/1711.00937):VQ-VAE, séparée
+- [Tang 等，2024：HART：使用混合自回归 Transformer 高效生成视觉内容（HART: Efficient Visual Generation with Hybrid Autoregressive Transformer）](https://arxiv.org/abs/2410.10812):文本条件 VAR

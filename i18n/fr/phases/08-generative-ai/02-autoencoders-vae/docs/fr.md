@@ -1,52 +1,54 @@
-# Autodécodateurs et Autodécodateurs variatifs (VAE)
+# Autodécoder et Variation Autodécoder, VAE)
 
-> Un simple autoencodeur comprime puis reconstruit. Il mémore. Il ne génère pas. Ajoutez une astuce  forcez le code à regarder Gaussian  et vous obtenez un échantillonneur. Cette astuce unique, la réparamétrisation de `z = μ + σ·ε`C'est pourquoi chaque modèle d'image de diffusion latente et de correspondance de flux que vous utilisez en 2026 a un VAE à l'entrée.
+> Normalement, le codeur auto-coder se précipite et se reconstruit. Il se souvient, mais ne génère pas.$z = \mu + \sigma \cdot \epsilon$Cette technique de paramétrisation de lourd, vous permettra de disposer de tous les modèles d'image qui correspondent à l'expansion de l'espace potentiel utilisé en 2026 avec des VAE à l'entrée.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 3 · 07 (CNNs), Phase 8 · 01 (Taxonomy)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 3 · 07（卷积神经网络），阶段 8 · 01（分类）
+**Time:** ~75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Comprimez un chiffre MNIST de 784 pixels à un code à 16 chiffres, puis reconstruisez. Un autoencodeur simple fera une reconstruction MSE mais l'espace code est un gâchis. Choisissez un point aléatoire dans l'espace code, décodez-le, et vous obtenez du bruit. Il n'a pas de échantillonneur. C'est un modèle de compression habillé.
+Pour compléter le code de 784 像素, le MNIST est comprimé en 16 numéros, puis reconstruit.
 
-Ce que vous voulez vraiment, c'est: (a) l'espace de code est une distribution propre et lisse que vous pouvez échantillonner à partir d'un Gaussian isotrope`N(0, I)`Le codeur et le décodeur comprennent toujours bien. Trois objectifs, une architecture, une perte.
+Vous voulez vraiment: a) le code spatial est une distribution acceptable, par exemple, vers une distribution de hauteur.$\mathcal{N}(0, I)$• b) Décodez tout type de code qui peut générer des chiffres raisonnables; c) Le codeur et le codeur ont encore une bonne capacité de compression: trois objectifs, un ensemble d'archives, une perte.
 
-Le VAE 2013 de Kingma résout cette question en formant le codeur à produire une *distribution* `q(z|x) = N(μ(x), σ(x)²)`, tirant cette distribution vers le prior`N(0, I)`par une pénalité KL, puis le prélèvement `z`de `q(z|x)`Avant de décoder, au moment de l'inférence, laissez tomber le codeur, échantillon `z ~ N(0, I)`La pénalité KL est ce qui oblige l'espace de code à être structuré.
+Kingma a proposé en 2013 VAE à travers la façon suivante pour le résoudre:$q(z \mid x) = \mathcal{N}(\mu(x), \sigma(x)^2)$, avec KL 散度(KullbackLeibler Divergence,KL) punition sera distribuée à l'avance $\mathcal{N}(0, I)$, à nouveau$q(z \mid x)$采样 $z$后解码──推理时丢弃编码器,采样 $z \sim \mathcal{N}(0, I)$Il n'y a pas de code à écrire.
 
-En 2026, les VAE sont rarement livrés indépendamment  ils ont été dépassés par la diffusion pour la qualité d'image brute  mais ils sont le codeur de choix pour chaque modèle de diffusion latente (SD 1/2/XL/3, Flux, AudioCraft).
+En 2026 l'AE  très peu de livraison indépendante, car la qualité des images pure est déjà étendue au-delà, mais elle est toujours le premier éditeur de choix de tous les modèles de diffusion spatiale possibles (SD 1/2/XL/3、Flux、AudioCraft) ⋅ Apprendre à comprendre l'AE, dès que vous avez appris à comprendre chaque image que vous utilisez.
 
-## Le concept
+## 概念(Le concept)
 
-![Autoencoder vs VAE: the reparameterization trick](../assets/vae.svg)
+![自编码器与 VAE：重参数化技巧](../assets/vae.svg)
 
-**Autoencoder.** `z = encoder(x)`- Je suis là .`x̂ = decoder(z)`, perte = `||x - x̂||²`- L'espace de code est non structuré.
+**自编码器（Autoencoder）。** $z = \text{encoder}(x)$- Je suis désolé .$\hat{x} = \text{decoder}(z)$, perte = $\lVert x - \hat{x} \rVert^2$◊编码空间没有结构──
 
-**VAE encoder.**Les sorties sont de deux vecteurs: `μ(x)`et `log σ²(x)`- Ils définissent ...`q(z|x) = N(μ, diag(σ²))`- Je suis désolé .
+**VAE 编码器。**输出 deux émetteurs:$\mu(x)$Avec $\log \sigma^2(x)$ Ils définissent $q(z \mid x) = \mathcal{N}(\mu, \mathop{\mathrm{diag}}(\sigma^2))$Il y a une autre.
 
-**Reparameterization trick.**Prise d' échantillons à partir de `q(z|x)`L'échantillon est réécrit comme `z = μ + σ·ε`où `ε ~ N(0, I)`- Maintenant .`z`est une fonction déterministe de `(μ, σ)`+ un bruit non paramétrique  des gradients circulent `μ`et `σ`- Je suis désolé .
+**重参数化技巧（Reparameterization Trick）。**De $q(z \mid x)$样样不可微──将样本改写为 $z = \mu + \sigma \cdot \epsilon$, parmi lesquels $\epsilon \sim \mathcal{N}(0, I)$Je suis là.$z$Oui $(\mu, \sigma)$La fonction de détermination, plus le bruit non paramétrique, peut être traversée.`μ`et $\sigma$Il y a une autre.
 
-**Loss.**Les preuves de la base de la base (ELBO), deux termes:
+**损失。**证据下界(Evidence Lower Bound, ELBO) contient deux éléments:
 
+```math
+\begin{aligned}
+\text{loss} &= \text{reconstruction} + \beta \cdot \mathrm{KL}[q(z \mid x) \,\Vert\, \mathcal{N}(0, I)] \\
+&= \lVert x - \hat{x} \rVert^2 + \beta \cdot \sum_i \frac{\sigma_i^2 + \mu_i^2 - \log \sigma_i^2 - 1}{2}
+\end{aligned}
 ```
-loss = reconstruction + β · KL[q(z|x) || N(0, I)]
-     = ||x - x̂||²  + β · Σ_i ( σ_i² + μ_i² - log σ_i² - 1 ) / 2
-```
 
-La reconstruction est en train de pousser `x̂`vers le`x`- KL pousse .`q(z|x)`Les données de base de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l
+Réglage des projets$\hat{x}$           $x$Je vous en prie.$q(z \mid x)$推向先验──两者相互制约──$\beta$- Je suis là.$<1$) le modèle est plus clair, mais le code n'est pas si élevé;$\beta$Il est très bien.$>1$Il est également possible de modifier le code de l'espace en fonction de la taille de l'image.
 
-**Sampling.**À l' inférence: tirage au sort `z ~ N(0, I)`Un passage en avant, pas d'échantillonnage itératif comme la diffusion.
+**采样（Sampling）。**推理时抽取 $z \sim \mathcal{N}(0, I)$Il suffit d'une seule fois de diffuser, sans avoir besoin de la même façon de se répandre.
 
 ```figure
 vae-latent-grid
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-`code/main.py`Il est utilisé pour la mise en œuvre d'un petit VAE sans numpy ou torche. L'entrée est des données synthétiques 8 dimensions tirées d'un mélange gaussien à 2 composants en 8D. L'encodeur et le décodeur sont des MLP à couche cachée unique.
+`code/main.py`Il n'est pas nécessaire de faire un numpy ou une torche pour réaliser un VAE de type micro. L'entrée est tirée de 8 dimensions de la distribution mixte.
 
-### Étape 1: encodeur vers l'avant
+### 第 1 步:编码器前向传播(Étapes 1: encodeur vers l'avant)
 
 ```python
 def encode(x, enc):
@@ -56,9 +58,9 @@ def encode(x, enc):
     return mu, log_sigma2
 ```
 
-`log σ²`Au lieu de `σ`Ainsi, la sortie du réseau est libre (softplus de σ est un piège  gradients meurent à σ ≈ 0).
+Utilisation $\log \sigma^2$Il n'y a pas de$\sigma$, pour que la sortie du réseau soit sans restriction:$\sigma \approx 0$Il y a une autre raison.
 
-### Étape 2: réparamétrifier et décoder
+### 第 2 步:重参数化与解码(Étapes 2: réparamétrifier et décoder)
 
 ```python
 def reparameterize(mu, log_sigma2, rng):
@@ -71,7 +73,7 @@ def decode(z, dec):
     return add(matmul(dec["W_out"], h), dec["b_out"])
 ```
 
-### Étape 3: l'ELBO
+### 第 3 步:证据下界(Étapes 3: le ELBO)
 
 ```python
 def elbo(x, x_hat, mu, log_sigma2, beta=1.0):
@@ -80,9 +82,9 @@ def elbo(x, x_hat, mu, log_sigma2, beta=1.0):
     return recon + beta * kl, recon, kl
 ```
 
-Il est vrai que les deux distributions sont gaussiennes, mais ne sont pas intégrées numériquement.
+Les deux distributions sont des distributions élevées, de sorte que KL a une résolution fermée précise.
 
-### Étape 4: générer
+### 第 4 步: générer
 
 ```python
 def sample(dec, z_dim, rng):
@@ -90,67 +92,67 @@ def sample(dec, z_dim, rng):
     return decode(z, dec)
 ```
 
-C'est le modèle génératif.
+C'est le modèle de génération.
 
-## Les pièges
+## - Je suis en train de vous dire.
 
-- **Posterior collapse.**Les lecteurs à terme KL `q(z|x) → N(0, I)`si agressivement que `z`ne contient aucune information sur `x`. Réparation: β-annulation (début β=0, rampe à 1), bits libres, ou sauter le KL sur les dimensions inactives.
-- **Blurry samples.**La probabilité du décodeur gaussien implique la reconstruction de l'ESM, qui est Bayes-optimale pour L2 (la moyenne)  la moyenne d'un ensemble de chiffres plausibles est un chiffre flou. Fix: décodeur discrète (VQ-VAE, NVAE), ou utiliser le VAE uniquement comme un encodeur et diffusion en pile sur les latents (c'est ce que fait Stable Diffusion).
-- **β too large, too early.**Voir l'effondrement postérieur.
-- **Latent dim too small.**Le 16D fonctionne pour le MNIST, le 256-D pour l'ImageNet 2562, le 2048-D pour l'ImageNet 10242.
+- **后验崩溃（Posterior Collapse）。**L' activité de la KL est trop forte .$q(z \mid x) \to \mathcal{N}(0, I)$, à cause de$z$Je ne le porte plus.$x$Il est en train de se faire remarquer.$\beta=0$渐渐升至 1) 、自由比特(Free Bits), ou à la dimension non active sauter au dessus KL。
+- **样本模糊。**Le haut décodeur ressemble à MSE reconstruit, il est le meilleur résultat de base de L2 en dessous de la valeur moyenne, tandis qu'un ensemble de chiffres raisonnables est le plus faible résultat de la valeur moyenne.
+- **β 过早过大。**见后验崩──从 $\beta \approx 0.01$開始逐步增加──
+- **潜变量维度太小。**MNIST 可用 16 维,ImageNet 2562 可用 256 维,ImageNet 10242 可用 2048 维──VAE de diffusion stable va être réduite à 512×512×3 en 64×64×4 (((
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Le groupe VAE 2026:
+Les technologies de l'AEV pour l'année 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Image-latent encoder for diffusion | Stable Diffusion VAE (`sd-vae-ft-ema`) or Flux VAE |
-| Audio-latent encoder | Encodec (Meta), SoundStream, or DAC (Descript) |
-| Video latents | Sora's spatiotemporal patches, Latte VAE, WAN VAE |
-| Disentangled representation learning | β-VAE, FactorVAE, TCVAE |
-| Discrete latents (for transformer modelling) | VQ-VAE, RVQ (ResidualVQ) |
-| Continuous latents for generation | Plain VAE, then condition a flow/diffusion model in that latent space |
+| 扩散的图像潜变量编码器 | Stable Diffusion VAE（`sd-vae-ft-ema`）或 Flux VAE |
+| 音频潜变量编码器 | Encodec（Meta）、SoundStream 或 DAC（Descript） |
+| 视频潜变量 | Sora 的时空图块、Latte VAE、WAN VAE |
+| 解耦表示学习（Disentangled Representation Learning） | β-VAE、FactorVAE、TCVAE |
+| 离散潜变量（供 Transformer 建模） | VQ-VAE、残差向量量化（Residual Vector Quantization，RVQ；ResidualVQ） |
+| 用于生成的连续潜变量 | 普通 VAE，然后在该潜空间中用条件流／扩散模型 |
 
-Un modèle de diffusion latente est un modèle de diffusion VAE avec un modèle de diffusion vivant entre un encodeur et un décodeur. Le modèle de diffusion fait la compression grossière, le modèle de diffusion fait le travail lourd.
+Le modèle de diffusion de l'espace est placé entre le codeur et le décodeur dans le modèle de diffusion de l'espace.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Ça va .`outputs/skill-vae-trainer.md`- Je suis désolé .
+保存 `outputs/skill-vae-trainer.md`Il y a une autre.
 
-Les compétences requises: profil de l'ensemble de données + cible latente-dim + utilisation en aval (reconstruction, échantillonnage ou entrée de diffusion latente) et les résultats: choix d'architecture (plain/β/VQ/RVQ), horaire β, latente dim, probabilité de décoder (Gaussian vs catégorique), et plan d'évaluation (recon MSE, KL par dim, distance Fréchet entre `q(z|x)`et `N(0, I)`)
+技能输入: données集概况、目标潜变量维度、下游用途(重建、采样或潜空间扩散输入) 输出:架构选择(普通/β/VQ/RVQ)  调度、潜变量维度、解码器似然(高斯或分类), ainsi que le plan d'évaluation(重建 MSE、逐维 KL, ainsi que la distance de frechage$q(z \mid x)$Avec $\mathcal{N}(0, I))$)。
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Le changement`β`dans `code/main.py`à `0.01`- Je suis là .`0.1`- Je suis là .`1.0`- Je suis là .`5.0`Enregistrer la reconstruction finale de MSE et KL. Quel β est le meilleur pareto pour vos données synthétiques ?
-2. **Medium.**Remplacez la probabilité du décodeur gaussien par une probabilité de Bernoulli (perte de croisée entropie).
-3. **Hard.**Extension `code/main.py`en mini VQ-VAE: remplacez le continu `z`Comparer la reconstruction MSE et indiquer le nombre d'entrées utilisées (l'effondrement du codebook est réel).
+1. **简单。**Il va`code/main.py`Le centre$\beta$改为 `0.01`- Je suis là.`0.1`- Je suis là.`1.0`- Je suis là.`5.0` enregistrer la reconstruction finale de MSE et KL.$\beta$C'est le meilleur ?
+2. **中等。**Le codeur est utilisé pour calculer les données de la base de données de la base de données.
+3. **困难。**Il va`code/main.py`扩展成微型 VQ-VAE:用 K=32 条目的码本近邻寻找替换连续 $z$◊ Comparé à la reconstruction de l'ESM, le rapport a utilisé plusieurs codes de contrôle.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Autoencoder | Encode-decode network | `x → z → x̂`, learn MSE. Not generative. |
-| VAE | AE with a sampler | Encoder outputs a distribution, KL penalty shapes code space. |
-| ELBO | Evidence lower bound | `log p(x) ≥ recon - KL[q(z\|x) \|\| p(z)]`; tight when `q = p(z\|x)`. |
-| Reparameterization | `z = μ + σ·ε` | Rewrites stochastic node as deterministic + pure noise. Enables backprop through sampling. |
-| Prior | `p(z)` | Target distribution for the latent, typically `N(0, I)`. |
-| Posterior collapse | "KL term wins" | Encoder ignores `x`, outputs the prior; decoder must hallucinate. |
-| β-VAE | Tunable KL weight | `loss = recon + β·KL`. Higher β = more disentangled but blurrier. |
-| VQ-VAE | Discrete latent | Replace continuous `z` with nearest codebook vector; enables transformer modelling. |
+| 自编码器（Autoencoder） | 编码与解码网络 | $x \to z \to \hat{x}$，学习 MSE。不是生成式模型。 |
+| 变分自编码器（VAE） | 带采样器的自编码器 | 编码器输出分布，KL 惩罚塑造编码空间。 |
+| 证据下界（ELBO） | 证据下界 | $\log p(x) \ge \text{recon} - \mathrm{KL}[q(z \mid x) \Vert p(z)]$；当 $q = p(z \mid x)$ 时下界紧致。 |
+| 重参数化（Reparameterization） | $z = \mu + \sigma \cdot \epsilon$ | 将随机节点改写为确定性函数加纯噪声，使反向传播可穿过采样。 |
+| 先验（Prior） | $p(z)$ | 潜变量的目标分布，通常为 $\mathcal{N}(0, I)$。 |
+| 后验崩溃（Posterior Collapse） | “KL 项占了上风” | 编码器忽略 $x$，输出先验；解码器只能凭空构造。 |
+| β-VAE | 可调 KL 权重 | $\text{loss} = \text{recon} + \beta \cdot \mathrm{KL}$。$\beta$ 越大，越解耦，但越模糊。 |
+| VQ-VAE | 离散潜变量 | 用最近的码本向量替换连续 $z$，从而支持 Transformer 建模。 |
 
-## Note de production: le VAE est le chemin le plus chaud dans un serveur de diffusion
+## 生产说明:VAE 是扩散服务器最繁忙的路径(Note de production: le VAE est le chemin le plus chaud dans un serveur de diffusion)
 
-Dans un pipeline Stable Diffusion / Flux / SD3, le VAE est appelé deux fois par demande  une fois pour encoder (si vous faites img2img / inpainting) et une fois pour décoder.`128×128×16`Les latents sont de retour à `1024×1024×3`- Deux conséquences pratiques:
+Dans la lignée de flux de l'eau stable, chaque requête est régulièrement utilisée à deux reprises:`128×128×16`潜变量上采样回 `1024×1024×3` Il y a deux effets réels:
 
-- **Slice or tile the decode.** `diffusers`exposés `pipe.vae.enable_slicing()`et `pipe.vae.enable_tiling()`- Le Tiling négocie un petit artefact de couture pour`O(tile²)`mémoire au lieu de `O(H·W)`- Essentiel pour 10242+ sur les GPU de consommation.
-- **bf16 decoder, fp32 numerics for the final resize.**Le SD 1.x VAE a été libéré en fp32 et *produit silencieusement des NaNs* lorsqu'il est jeté à fp16 à 10242+.`madebyollin/sdxl-vae-fp16-fix` préférer toujours la variante fp16-fix ou utiliser bf16.
+- **切片或分块解码。** `diffusers` fournisseur `pipe.vae.enable_slicing()`Avec `pipe.vae.enable_tiling()`分块以少量接伪影换取 $O(\text{tile}^2)$Il n'y a pas de$O(H \cdot W)$Le traitement de 10242 GPU et de résolution supérieure est indispensable.
+- **解码器用 bf16，最后缩放的数值计算用 fp32。**SD 1.x VAE 以 fp32 发布,在 10242 及以上转变成 fp16 会*stillness产生 NaN*。SDXL 提供`madebyollin/sdxl-vae-fp16-fix`,务必优先选fp16-fix 版本或使用bf16──
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) le papier de l'AEV.
-- [Higgins et al. (2017). β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework](https://openreview.net/forum?id=Sy2fzU9gl) β-VAE démêlé.
-- [van den Oord et al. (2017). Neural Discrete Representation Learning](https://arxiv.org/abs/1711.00937) VQ-VAE.
-- [Vahdat & Kautz (2021). NVAE: A Deep Hierarchical Variational Autoencoder](https://arxiv.org/abs/2007.03898) l'image de pointe de l'AEV.
-- [Rombach et al. (2022). High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752) Diffusion stable; VAE en tant qu'encodeur.
-- [Défossez et al. (2022). High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438) Encodec, la norme audio VAE.
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文。
+- [Higgins 等（2017）：β-VAE：在受约束变分框架中学习基础视觉概念（β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework）](https://openreview.net/forum?id=Sy2fzU9gl):解 β-VAE。
+- [van den Oord 等（2017）：神经离散表示学习（Neural Discrete Representation Learning）](https://arxiv.org/abs/1711.00937):VQ-VAE。
+- [Vahdat 与 Kautz（2021）：NVAE：深层分层变分自编码器（NVAE: A Deep Hierarchical Variational Autoencoder）](https://arxiv.org/abs/2007.03898): les images les plus avancées de VAE。
+- [Rombach 等（2022）：使用潜空间扩散模型合成高分辨率图像（High-Resolution Image Synthesis with Latent Diffusion Models）](https://arxiv.org/abs/2112.10752): Diffusion stable; en VAE pour le codeur
+- [Défossez 等（2022）：高保真神经音频压缩（High Fidelity Neural Audio Compression）](https://arxiv.org/abs/2210.13438):Encodec,音频 VAE 标准。
