@@ -1,135 +1,135 @@
-# 选择自主托管服务 机器与硬件和规模相匹配
+# 自托管服务选型:让引擎匹配硬件与规模(自主托管服务选择 机器与硬件和规模匹配)
 
-> 引擎选择是硬件,规模和生态系统的函数,而不是排名表的读数. 2026年,四个引擎主导自主主设置推理: llama.cpp, Ollama, vLLM, SGLang,TGI在维护模式下落后.**llama.cpp**支持最广泛的模型,对量化和线程进行全面控制.**Ollama**是 dev 笔记本电脑单命令安装,比 llama.cpp (Go + CGo + HTTP 序列化) ~15-30%慢,在像 prod 负载下输出差距3x. **TGI entered maintenance mode December 11, 2025**只修复错误,原始吞吐量比vLLM慢10%但历史上具有最高可观测性和HF生态系统集成性.这种维护状态使其成为一个风险的长期投注.**vLLM**是一般用途的生产默认 v0.15.1 (二月2026年) 添加 PyTorch 2.10, RTX Blackwell SM120, H200优化. **SGLang**是生产的多转/前重型专家的400,000+GPU (xAI,LinkedIn,Cursor,Oracle,GCP,Azure,AWS). 硬件限制:CPU-first → llama.cpp. AMD/非NVIDIA → vLLM是最强有支持的路径 (TRT-LLM是NVIDIA锁定). 2026 管道模式: dev = Ollama,阶段 = llama.cpp, prod = vLLM或 SGLang. 发动机采用不同的重量格式, GGUF用于 llama.cpp家族,HF安全传感器用于GPU发动机,因此格式转换可以在阶段之间进行.
+> 引擎选择类型取决于硬件,规模和生态,而不是看排行榜.**llama.cpp**在CPU上最快,模型支持最广泛,可完全控制量化和线程.**Ollama**适合开发笔记本,一条命令即可安装;由于Go + CGo + HTTP 序列化,比 llama.cpp 慢约1530%,在类似生产的负载下吞吐量相差3倍.**TGI 于 2025 年 12 月 11 日进入维护模式**后面只修复缺陷;原始吞吐量比VLLM慢约10%,但历史上可观测性和HF生态集成率领先.**vLLM**是通用生产默认选择,v0.15.1(2026年 2月) 增加 PyTorch 2.10、RTX Blackwell SM120 和 H200 优化──**SGLang**专长是多轮智能体与大量前复用,生产使用超过400,000块GPU,用户包括xAI,LinkedIn、Cursor、Oracle、GCP、Azure、AWS。硬件约束:CPU 优先 → llama.cpp;AMD或非NVIDIA → vLLM 是支持最完善的路径,TRT-LLM 仅限于NVIDIA。2026年流水线模式为开发 Ollama,预发布 llama.cpp,生产用 vLLM或 SGLang。引擎接受不同权重格式:llama.cpp 家族使用 GGUF,GPU 引擎需要使用 HF安全器,因此阶段之间可能需要格式转换。
 
 **Type:** Learn
-**Languages:** Python (stdlib, engine-decision tree walker)
-**Prerequisites:** All Phase 17 lessons covering engines (04, 06, 07, 09, 18)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，引擎决策树遍历器）
+**Prerequisites:** 阶段 17 中所有涉及引擎的课程（04、06、07、09、18）
+**Time:** ~45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 选择一个引擎 (CPU/AMD/NVIDIA Hopper/Blackwell),规模 (1用户/100/10,000),和工作负载 (通用聊天/代理/长文).
-- 举个2026年TGI维护模式状态 (2025年12月11日) 的名称,以及为什么它偏向新项目向vLLM或SGLang.
-- 描述开发/阶段化/生产管道,包括在阶段之间设置GGUF到安全感应器格式转换的地方.
-- 解释为什么"CPU-first"指 llama.cpp,而"AMD"排除TRT-LLM.
+- 根据硬件(CPU、AMD、NVIDIA Hopper、Blackwell) 规模(1、100、10,000用户) 和工作负载(通用聊天、智能体、长上下文) 选择引擎──
+- 指出2026年TGI的维护模式状态,始于2025年12月11日,并解释为什么新项目应倾向于VLLM或SGLang──
+- 描述开发,预发布,生产流水线,包括阶段间的GGUF到安全感应器格式转换位置.
+- 解释为什么CPU优先指向 llama.cpp,而AMD排除TRT-LLM──
 
-## 问题
+## 问题问题问题
 
-你的团队开始了新的自主主办的LLM项目. 一个工程师说Ollama,另一个说vLLM,第三个说"TGI不只是出局吗?"这三个适合不同环境.
+团队启动了新的自托管LLM项目. 一名工程师推了奥拉马,另一名推了VLLM,第三位问:TGI不开箱即用吗?
 
-2026年,选择树是重要的:硬件第一,规模第二,工作负载第三. 2025年一个特定事件  TGI进入维护模式 12月11日 改变了新项目默认.
+2026年应按决策树选择:先硬件,再规模,最后工作负载――2025年的一个具体事件,即TGI于12月11日进入维护模式,改变了新项目的默认选项――
 
-## 概念
+## 概念:概念
 
-### 五个发动机
+### 五种引擎 (五种引擎)
 
-| Engine | Best for | Notes |
+| 引擎 | 最适合 | 说明 |
 |--------|----------|-------|
-| **llama.cpp** | CPU / edge / minimal deps / widest model support | Fastest on CPU, full control |
-| **Ollama** | Dev laptops, single user, one-command install | 15-30% slower than llama.cpp; 3x prod throughput gap |
-| **TGI** | HF ecosystem, regulated industries | **Maintenance mode Dec 11, 2025** |
-| **vLLM** | General-purpose production, 100+ users | Broad production default; v0.15.1 Feb 2026 |
-| **SGLang** | Agentic multi-turn, prefix-heavy workloads | 400,000+ GPUs in production |
+| **llama.cpp** | CPU、边缘、最少依赖、最广模型支持 | CPU 上最快，完全控制 |
+| **Ollama** | 开发笔记本、单用户、一条命令安装 | 比 llama.cpp 慢 15–30%，生产吞吐量相差 3 倍 |
+| **TGI** | HF 生态、受监管行业 | **2025 年 12 月 11 日进入维护模式** |
+| **vLLM** | 通用生产、100 以上用户 | 广泛适用的生产默认项；v0.15.1 于 2026 年 2 月发布 |
+| **SGLang** | 多轮智能体、大量前缀复用 | 生产使用超过 400,000 块 GPU |
 
-### 硬件首次决定
+### 先按硬件决策 (硬件第一决策)
 
-**CPU-first**拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉
+**CPU 优先**其他引擎在CPU上都没有竞争力.
 
-**AMD GPU**是最强的支持路径 (AMD ROCm支持).SGLang也可以.TRT-LLM是NVIDIA锁定,所以它是关闭的.
+**AMD GPU**支持AMD ROCm──SGLang也可用──TRT-LLM 限定NVIDIA,因此排除──
 
-**NVIDIA Hopper (H100 / H200)**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+**NVIDIA Hopper（H100 / H200）**现在,我们在第一梯队里.
 
-**NVIDIA Blackwell (B200 / GB200)** TRT-LLM是吞吐量领先者 (阶段17 · 07). vLLM和SGLang紧接着.
+**NVIDIA Blackwell（B200 / GB200）**                                                                                                                                                                                                                                                              
 
-**Apple Silicon (M-series)**拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉拉
+**Apple Silicon（M 系列）**马对其进行封装.
 
-### 规模二次决定
+### 规模决策 (第二次规模决策)
 
-**1 user / local dev**一个命令,在几秒钟内发出.
+**1 名用户或本地开发**拉玛,一条命令,几秒内生成首词元.
 
-**10-100 users / small team**接器的使用率
+**10–100 名用户或小团队**单 GPU 
 
-**100-10k users / production**→ vLLM生产阶段 (阶段17 · 18) 或SGLang.
+**100–10k 名用户或生产环境**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 
-**10k+ users / enterprise**→ vLLM生产堆+分类 (阶段17 · 17) + LMCache (阶段17 · 18).
+**10k 以上用户或企业环境**                                                                                                                                                                                                                                                              
 
-### 工作负担第三决定
+### 最后按工作负载决策 (工作负载第三决策)
 
-**General chat / Q&A**在宽泛的默认情况下,
+**通用聊天或问答**作为广泛应用的默认项胜出.
 
-**Agentic multi-turn (tools, planning, memory)**→ SGLang 的RadixAttention (阶段17 · 06) 主导.
+**多轮智能体，包括工具、规划、记忆**  的 激光注意 阶段 17 · 06) 占优──
 
-**RAG with heavy prefix reuse**子子
+**大量前缀复用的 RAG**子子
 
-**Code generation**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+**代码生成**现在,我们在存储方面很好.
 
-**Long context (128K+)**→ vLLM + 碎片预填; SGLang + 层级KV.
+**长上下文（128K+）**→ vLLM 加分块预填充,或 SGLang 加分层 KV──
 
-### 维护TGI陷
+### 维护模式陷 (TGI维护模式陷)
 
-抱脸TGI进入维护模式2025年12月11日 仅在未来修复了错误.历史上:顶级可观测性,最好的HF生态系统整合 (模型卡,安全工具),在原始吞吐量上略落后于vLLM.
+拥抱面孔TGI于2025年12月11日进入维护模式,之后只修复缺陷.历史上,它拥有了流量可观测性,领先的HF生态集成,原始吞吐量略落后于VLLM.
 
-2026年新项目:默认退出TGI.现有的TGI部署可以继续,但最终应该迁移.SGLang和vLLM是安全的默认.
+2026年新项目不应默认选择TGI──现有TGI部署可以继续运行,但最终应迁移──SGLang 和 vLLM是更稳定的默认选择──
 
-### 管道模式
+### 流水线模式 (管道模式)
 
-发动机采用不同的重量格式.  GGUF为 llama.cpp 家庭,HF安全传感器为 GPU ,因此格式转换可以在阶段之间坐落. 工程师在笔记本电脑上快速演变; 阶段镜子生产量化; 是服务目标.
+开发(Ollama)→ 预发布(llama.cpp)→ 生产(vLLM) ・・・各引擎接受不同权重格式:llama.cpp 家族使用GGUF,GPU 引擎使用HF安全感应器,因此阶段之间可能需要格式转换――工程师在笔记本上快速代,预发布环境对齐生产量配置,生产环境是最终服务目标――
 
-### 奥拉马警示
+### 拉的注意事项
 
-欧拉马是 dev 很好的.它不适合共享生产:Go HTTP 序列化增加了上费用,同时管理比vLLM更简单,OpenTelemetry 支持延迟.使用Ollama 闪耀的一个用户,一个命令,然后切换到vLLM.
+欧拉马 很适合开发,但不适合共享生产:Go HTTP 序列化增加开销,并发管理比vLLM 简单,OpenTelemetry 支持也落后――应在它擅长的单个用户、一条命令场景使用它,共享服务则转换为vLLM――
 
-### 自主主主机与管理机是个独立的决定
+### 自托管与托管是另一项决策 (自托管与管理是单独的决定)
 
-阶段17 · 01 (管理过度计算器), · 02 (推理平台) 覆盖管理.本课程假设您已经决定自主托管.自主托管的原因:数据居住,定制细节调整,规模总成本所有权,主机模型不提供在托管.
+阶段 17 · 01(托管超大规模云) 和 · 02(推理平台)介绍托管。本课假设你已经决定自托管──理由包括数据留留、自定义微调、规模化后的总拥有成本,以及托管服务没有需要的领域模型──
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 维护模式:2025年12月11日
-- 支持PyTorch 2.10;支持Blackwell SM120
-- 产量足迹:400,000+GPU.
-- 拉马输出差距与拉马.cpp:15-30%慢;
+- 维护模式:2025 年 12 月 11 日.
+- 支持黑 SM120──
+- 产量:超过400,000块GPU.
+- 拉和拉的吞吐量差距:慢1530%,生产负载下相差3倍──
 
 ```figure
 data-parallel
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`根据硬件+规模+工作负载,选择引擎并解释原因.
+`code/main.py`是决策树遍历器:给定硬件、规模和工作负载,选择引擎并解释原因.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-engine-picker.md`由于限制,他选择了引擎,并写出了迁徙计划.
+本课产出发 `outputs/skill-engine-picker.md`〔它根据约束选择引擎,并编写迁移计划〕
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`输出与你的直觉相符吗?
-2. 你的红外线是12个H100和8个MI300XAMD. 什么发动机?为什么TRT-LLM没有上桌?
-3. 据了解, 移民案例是"我们所知道的"
-4. 拉马开发到vLLM推广:量子化,配置和可观测性有哪些变化?
-5. 采用P99预写长度8K和租户中重复使用的RAG产品.
+1. 运行你的硬件,规模,工作负载`code/main.py`输出符合直觉吗?
+2. 基础设施有12块H100和8块AMDMI300X,应选择什么引擎?为什么不能选择TRT-LLM?
+3. 团队因为我们熟悉它,而想在2026年使用TGI.
+4. 从奥拉马发展迁移到VLLM生产时,量化配置和可观测性有什么变化?
+5. 拉格产品的P99前长度为8K,跨租户复用率高――选择引擎,并与阶段17 · 11 和 18组合――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| llama.cpp | "the CPU one" | Widest model support, fastest on CPU |
-| Ollama | "the laptop one" | One-command install, dev-grade throughput |
-| TGI | "HF's serving" | Maintenance mode since Dec 2025 |
-| vLLM | "the default" | Broad production baseline 2026 |
-| SGLang | "the agentic one" | Prefix-heavy, RadixAttention |
-| TRT-LLM | "NVIDIA-locked" | Blackwell throughput leader, NVIDIA only |
-| GGUF | "llama.cpp format" | Bundled K-quant variants |
-| Production-stack | "vLLM K8s" | Phase 17 · 18 reference deployment |
-| Pipeline pattern | "dev→stage→prod" | Ollama → llama.cpp → vLLM; weight formats differ per engine |
+| llama.cpp | “CPU 上的那个” | 模型支持最广，CPU 上最快 |
+| Ollama | “笔记本上的那个” | 一条命令安装，开发级吞吐量 |
+| TGI | “HF 的服务引擎” | 自 2025 年 12 月起进入维护模式 |
+| vLLM | “默认项” | 2026 年广泛适用的生产基准 |
+| SGLang | “智能体专用的那个” | 大量前缀复用、RadixAttention |
+| TRT-LLM | “限定 NVIDIA” | Blackwell 吞吐量领先，仅支持 NVIDIA |
+| GGUF | “llama.cpp 格式” | 打包的 K-quant 变体 |
+| Production-stack | “vLLM K8s” | 阶段 17 · 18 的参考部署 |
+| 流水线模式（Pipeline pattern） | “开发→预发布→生产” | Ollama → llama.cpp → vLLM，各引擎权重格式不同 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [AI Made Tools — vLLM vs Ollama vs llama.cpp vs TGI 2026](https://www.aimadetools.com/blog/vllm-vs-ollama-vs-llamacpp-vs-tgi/)
-- [Morph — llama.cpp vs Ollama 2026](https://www.morphllm.com/comparisons/llama-cpp-vs-ollama)
-- [n1n.ai — Comprehensive LLM Inference Engine Comparison](https://explore.n1n.ai/blog/llm-inference-engine-comparison-vllm-tgi-tensorrt-sglang-2026-03-13)
-- [PremAI — 10 Best vLLM Alternatives 2026](https://blog.premai.io/10-best-vllm-alternatives-for-llm-inference-in-production-2026/)
-- [TGI maintenance announcement](https://github.com/huggingface/text-generation-inference)发布的说明.
-- [vLLM v0.15.1 release notes](https://github.com/vllm-project/vllm/releases)
+- [AI Made Tools：2026 年 vLLM、Ollama、llama.cpp、TGI 对比](https://www.aimadetools.com/blog/vllm-vs-ollama-vs-llamacpp-vs-tgi/)
+- [Morph：2026 年 llama.cpp 与 Ollama 对比](https://www.morphllm.com/comparisons/llama-cpp-vs-ollama)
+- [n1n.ai：LLM 推理引擎全面对比](https://explore.n1n.ai/blog/llm-inference-engine-comparison-vllm-tgi-tensorrt-sglang-2026-03-13)
+- [PremAI：2026 年十大 vLLM 替代方案](https://blog.premai.io/10-best-vllm-alternatives-for-llm-inference-in-production-2026/)
+- [TGI 维护公告](https://github.com/huggingface/text-generation-inference)发布说明
+- [vLLM v0.15.1 发布说明](https://github.com/vllm-project/vllm/releases)

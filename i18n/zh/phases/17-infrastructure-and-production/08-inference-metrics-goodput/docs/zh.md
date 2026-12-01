@@ -1,144 +1,146 @@
-# 推理指标  TTFT,TPOT,ITL,Goodput,P99
+# 推理指标(推理指标):TTFT、TPOT、ITL、有效吞吐量与P99
 
-> 根据4个指标,确定推断部署是否有效. 预填加排列加网络. 对于每个代币,TPOT (相当于ITL) 是内存绑定解码成本. 终端到终端延迟是TTFT加上TPOT乘以输出长度. 通过率是每秒的代币, 但对于产品来说,重要的是,  满足每个SLO同时的请求的比例. 低功率的高吞吐量意味着你处理的代币永远不会及时到达用户. 2026年Llama-3.1-8B-Instruct on TRT-LLM的参考号码:平均TTFT162ms,平均TPOT7.33ms,平均E2E1.093ms. 总是报道P50,P90,P99 永远不只是恶意. 并且注意测量陷:GenAI-Perf排除了TTFT从ITL计算中,LLMPerf包括它;两个工具对TPOT不同意.
+> 五个指标决定推理部署是否有效.TTFT是预填,排队与网络耗时之和.TPOT(经常被报告为ITL,尽管不同工具对ITL是否计入首词元存在分歧) 是内存带宽限量词元解码成本.端到端延迟为TTFT加上TPOT 乘输出长度.吞吐量是整个集群每秒吞吐量的词数量.但是产品真正关心的是有效吞吐量.同时满足所有服务等级目标.SLO) 的请求比例.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy percentile calculator and goodput reporter)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化百分位计算器与有效吞吐量报告器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 精确定义TTFT,TPOT,ITL,E2E,吞吐量和put,并命名每个测量的组件.
-- 解释为什么平均是 LLM 服务的错误统计数据,以及如何读取P50/P90/P99.
-- 构建一个SLO多限制 (例如TTFT<500 ms和TPOT<15 ms和E2E<2 s) 并根据它计算出良好的输出.
-- 举个两个同期不同意TPOT的基准工具,并解释为什么.
+- 精确义 TTFT、TPOT、ITL、E2E、吞吐量和有效吞吐量,指明各自测量的组成部分──
+- 解释为何平均值不适合 LLM 服务以及如何解读P50/P90/P99──
+- 构建多约束SLO,例如TTFT<500 ms 且TPOT<15 ms 且E2E<2 s,并计算有效吞吐量──
+- 解释原因:
 
-## 问题
+## 问题背景问题
 
-如果40%的请求超过2秒,用户会放弃该会议. 通过量本身并不能告诉你产品是否有效.
+我们的吞吐量是每秒 15,000 词元. 如果 40% 的请求端到端延迟超过 2 秒,用户已经放弃了会话.
 
-推理具有多个延迟轴,每个轴都不同. 预填是计算的,并且可以按时间进行量度. 解码是记忆的,并且与批量大小的尺度. 排队延迟是一个运营问题. 网络是物理距离问题. 需要每个数据的分别,需要百分比,需要一个单一的复合值,上面写着"用户得到了他们预期的东西吗?"
+推理有多个延迟维度,各自故障模式不同.预填充受计算限制,随提示词长度变化;解码受内存带宽限制,随批次大小变化;排列延迟是运维问题;网络是物理距离问题.你需要分别测量这些指标,计算百分点,还需要一个回答用户是否得到预期结果的综合指标,即有效吞吐量.
 
-## 概念
+## 核心概念 (概念)
 
-### 时间到第一个代币
+### 首词元延迟(TTFT 时间到第一个代币)
 
 `TTFT = queue_time + network_request + prefill_time`
 
-在Llama-3.3-70B FP8上,H100上的32k提示需要 ~800 ms的纯预填.排队时间是载载下的规划器行为.网络请求是电线时间,包括TLS.TTFT是用户在任何东西回流之前看到的延迟.
+长提示词时预填占主导──H100 上 Llama-3.3-70B FP8 的 32k提示词,仅预填需要800 ms──排队时间反映负载下调行为,网络请求时间是包含TLS的传输时间──TTFT是用户看到任何流式内容前的等待时间──
 
-### 互通代币间延迟
+### 逐输出词元耗时与词元间延迟 (TPOT / ITL 互代币延迟)
 
-许多名称用于一个数量.`TPOT`(输出代币的时间),`ITL`标间延迟`decode latency per token`所有相同. 这是连续流通的代币之后的时间.
+一量有多个名称:`TPOT`(每个输出词元耗时)`ITL`现在,我已经知道了.`decode latency per token`都指相同量,即首词元后相邻流式词元的时间间隔.
 
 `TPOT = (decode_forward_time + scheduler_overhead) / tokens_produced`
 
-在同一块Llama-3.3-70B H100堆上,TPOT平均值为7ms.没有块式预填,在邻近序列上长时间预填时,TPOT可以达到50ms.
+同一Llama-3.3-70B H100 启用分块预填充后,平均TPOT约7 ms──不分块时,如果相邻序列长预填充,TPOT可能冲到50 ms──应观察P99,而不是平均值──
 
-### 电源延迟
+### 端到端延迟 (E2E延迟)
 
 `E2E = TTFT + TPOT * output_tokens + network_response`
 
-对于长输出 (>500代币),E2E是TPOT主导的.对于长输出,E2E是TTFT主导的.报告输出长度条件E2E.
+长输出(>500 词元) 的E2E由TPOT 主导;长提示词配短输出则由TTFT 主导──应按输出长度分组报告E2E──
 
-### 吞吐量
+### 吞吐量 (通过输出)
 
 `throughput = total_output_tokens / elapsed_time`
 
-总计,告诉你舰队的效率,而不是个人要求的健康.
+汇总指标说明集团效率,不说明单单要求健康状况.
 
-### 你真正关心的指标
+### 有效吞吐量:真正关心的指标(好运你真正关心的指标)
 
 `goodput = fraction of requests meeting (TTFT <= a) AND (TPOT <= b) AND (E2E <= c)`
 
-要求只有当每个限制都被满足时才是"好".好输出是份额.高输出率为60%的好输出是失败.低输出率为99%的好输出是目标.
+只有全部满足,请求才算合格;有效吞吐量是合格比例;也有论文和仪表盘将其报告为速度:每秒满足全部SLO的请求数;使用合格比例乘以请求速度即可换计算.
 
-2026年, goodput 是在MLPerf 推理 v6.0提交和AI平台提供商内部SLA跟踪中使用的指标.
+根据"MF"的规定,该协议的实施率将会达到1.6%.
 
-### 为什么恶意是错误的统计数据
+### 为什么平均值不合适 (为什么平均值是错误的统计数据)
 
-率分布是右向的.一个长预填邻居的解码批量可以发送500个代币,TPOT ~7 ms和20个代币,TPOT ~60 ms.平均TPOT为9 ms.P99 TPOT为65 ms.用户经常打到P99,这就是为什么他们离开.
+延迟分布右偏──一个解码批次中若有长预填充的相邻序列,可能500个词元 TPOT 约7 ms,20个词约60 ms──平均 TPOT是9 ms,P99 TPOT是65 ms──用户经常遇到P99,这就是他们离开的原因──
 
-总是报告三倍 (P50,P90,P99). 用户体验,P99是你优化的.
+始终报告 P50、P90、P99 三元组──优化用户体验时,应关注 P99──
 
-###  拉马-3.1-8B-TRT-LLM指导, 2026
+### 参考数值:2026年 TRT-LLM 上的Llama-3.1-8B-说明(参考数字  Llama-3.1-8B-说明 TRT-LLM, 2026)
 
-- 平均TTFT: 162 ms
-- 平均TPOT:7.33 ms
-- 平均E2E: 1,093 ms
-- P99 TPOT:根据零碎预填配置,可在10-25ms之间变化.
+- 平均TTFT:162 ms──
+- 平均TPOT:7.33 ms──
+- 平均E2E:1,093 ms──
+- 随分块预填充配置变化,为10-25ms──
 
-这些是NVIDIA发布的参考点.它们随着模型尺寸 (70B显示 3-5x),硬件 (H100 vs B200 ~ 3x) 和负载而变化.
+这些是NVIDIA公开的参考点,会随模型规模而变.
 
-### 测量陷
+### 测量陷 (测量陷)
 
-2026年最常用的两个基准工具对TPOT的不同意见:
+2026年最常用的两种基准工具,与同一次运行的TPOT 计算不同:
 
-- **NVIDIA GenAI-Perf**计算的ITL从代币 2开始.
-- **LLMPerf** ITL 从代币 1 开始.
+- **NVIDIA GenAI-Perf** ITL 计算排除 TTFT,从第2个词元开始.
+- **LLMPerf**包含TTFT,从第1个词元开始.
 
-对于一个使用TTFT 500 ms和100 个输出代币的请求,`ITL = 700/99 = 7.07 ms`据"LLMPerf"报告`ITL = 1200/100 = 12.00 ms`工具选择改变了数字.
+假设一个请求的TTFT为500 ms,100 个输出词元的解码总耗时为700 ms,GenAI-Perf 报告 `ITL = 700/99 = 7.07 ms`报告`ITL = 1200/100 = 12.00 ms`△工具选择会改变数值──
 
-总是说明哪个工具,总是发布定义.
+必须说明工具,必须公开定义.
 
-### 构建SLO
+### 构建SLO(构建SLO)
 
-2026年为70B聊天模式提供合理的面向消费者的SLO:
+面向消费者2026年70B 聊天模型,可以采用以下合理的SLO:
 
-- 光电阻 (TTFT P99) <= 800 ms
-- 光电 (TPOT P99) <= 25 ms.
-- 对于<300代币输出,E2E P99 <= 3 s.
-- 产量目标 >=99%.
+- 光电 (TTFT P99 <= 800 ms;;
+- 光电 (TPOT P99) <= 25 ms。
+- 对于 <300 词元的输出,E2E P99 <= 3 s──
+- 有效吞吐量目标 >= 99%
 
-企业SLO紧缩TTFT (200-400ms) 和放宽E2E. 目的是记录它们,测量所有三个,并作为一个复合物追踪产量.
+企业SLO通常紧紧TTFT到200-400ms,放宽E2E──重点是写清要求,测量三项指标,再利用有效吞吐量作为综合值跟踪──
 
-### 测量方法
+### 如何测量 (如何测量)
 
-- 运行真实流量或实实用合成 (LLMPerf与 `--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`)
-- 目标为基准运行的2倍峰值同步率.
-- 运行30-50次,取组合样本的百分比.
-- 发布工具名称,工具版本,模型,硬件,同时,快速发行.
+- 使用真实流量或真实合成流量,例如LLMPerf配置`--mean-input-tokens 800 --stddev-input-tokens 300 --mean-output-tokens 150`,我知道.
+- 基准运行达到峰值并发的目标两倍.
+- 运行30-50轮,对合并样本计算百分位.
+- 发布时附工具名,版本,模型,硬件,并发和提示词分布.
 
 ```figure
 throughput-latency
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`产品的产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少? 产量是多少?
+`code/main.py`是简化有效吞吐量计算器:生成合成延迟分布,应用SLO,计算有效吞吐量;还显示相同轨迹上 GenAI-Perf与LLMPerf的TPOT差异.
 
-## 运送它
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?users=1)交互示例显示NVIDIA L4 上逐输出词元耗时的来源.一次解码步骤读取16.41GB权重,在300GB/s带宽下至少需要54.7ms,而实测单步骤耗时为60.16ms.
 
-这一课产生了`outputs/skill-slo-goodput-gate.md`鉴于工作负载和SLO,它产生了一个CI/CD准备的基准配方,该配方将门部署在产量相反的产量上.
+## 交付成果(发送它)
 
-## 运动
+本课产出发 `outputs/skill-slo-goodput-gate.md`△根据工作负载和SLO,制定可用于CI/CD的基准方案,以有效吞吐量而不是吞吐量作为部署禁令.
 
-1. 跑步`code/main.py`如何改变值,当你将P99TPOT从30ms到15ms紧缩时?
-2. 一家卖家引用了"Llama 3.3 70B H100"的15,000个/秒.
-3. 为什么碎片预填保护P99TPOT,而不是TPOT?
-4. 构建一个消费者SLO为语音助理 (第一代标语是听到的,而不是读到的).
-5. 阅读LLMPerf README和GenAI-Perf文件. 确定其他三项指标,其中工具不同意.
+## 练习(练习)
 
-## 关键词
+1. 运行`code/main.py`产量带 1% 尾延迟尖峰的分布.将P99 TPOT从30 ms 紧缩到15 ms,有效吞吐量如何变化?
+2. 服务商声称Llama 3.3 70B H100 上 15,000 个话/秒──相信之前应问哪三个问题?
+3. 为什么分块预填充保护P99TPOT而不是平均TPOT?
+4. 为语音助手构建消费者SLO;首词元是被听到的,而不是看到的.
+5. 阅读LLMPerf README 和 GenAI-Perf 文档,找出两种工具另外三项定义不同的标志.
 
-| Term | What people say | What it actually means |
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| TTFT | "time to first token" | Queue + network + prefill; dominated by prefill at long prompts |
-| TPOT | "time per output token" | Memory-bound decode cost per token after first |
-| ITL | "inter-token latency" | Same as TPOT in most tools (not all — see GenAI-Perf) |
-| E2E | "end to end" | TTFT + TPOT * output_len; response-side network on top |
-| Throughput | "tok/s" | Fleet efficiency; useless without latency percentiles |
-| Goodput | "SLO-met rate" | Fraction of requests meeting every SLO constraint simultaneously |
-| P99 | "tail" | 1-in-100 worst-case latency; the user experience metric |
-| SLO multi-constraint | "the joint" | AND of all three latency bounds; a request fails if any one is violated |
-| GenAI-Perf vs LLMPerf | "the tool trap" | Tools disagree on whether ITL includes TTFT |
+| 首词元延迟（TTFT） | “第一个词元多久到” | 排队 + 网络 + 预填充，长提示词下由预填充主导 |
+| 逐输出词元耗时（TPOT） | “每个输出词元耗时” | 首词元后，受内存带宽限制的逐词元解码成本 |
+| 词元间延迟（ITL） | “词元间隔” | 多数工具中等同 TPOT，但并非全部，见 GenAI-Perf |
+| 端到端延迟（E2E） | “从开始到结束” | TTFT + TPOT * output_len，再加响应侧网络耗时 |
+| 吞吐量（Throughput） | “tok/s” | 集群效率，没有延迟百分位就没有意义 |
+| 有效吞吐量（Goodput） | “SLO 达标率” | 同时满足每项 SLO 约束的请求比例 |
+| 第 99 百分位（P99） | “尾部” | 每 100 次中 1 次的最差延迟水平，反映用户体验 |
+| 多约束 SLO（SLO multi-constraint） | “联合约束” | 三个延迟界限取 AND，任一违反即失败 |
+| GenAI-Perf 与 LLMPerf | “工具陷阱” | 两工具对 ITL 是否包含 TTFT 意见不同 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [NVIDIA NIM — LLM Benchmarking Metrics](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html)TTFT,ITL,TPOT的法典定义.
-- [Anyscale — LLM Serving Benchmarking Metrics](https://docs.anyscale.com/llm/serving/benchmarking/metrics)替代定义和测量配方.
-- [BentoML — LLM Inference Metrics](https://bentoml.com/llm/inference-optimization/llm-inference-metrics)实用测量实用部署.
-- [LLMPerf](https://github.com/ray-project/llmperf)基于光线的开源基准.
-- [GenAI-Perf](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md)NVIDIA的基准工具.
-- [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/)行业接受的基于产品质量的基准指标.
+- [NVIDIA NIM：LLM 基准指标](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html)标准定义:TTFT、ITL、TPOT
+- [Anyscale：LLM 服务基准指标](https://docs.anyscale.com/llm/serving/benchmarking/metrics)替代定义与测量方案
+- [BentoML：LLM 推理指标](https://bentoml.com/llm/inference-optimization/llm-inference-metrics)实际部署中的测量应用.
+- [LLMPerf 基准工具](https://github.com/ray-project/llmperf)基于雷的开源基准.
+- [GenAI-Perf 基准工具](https://github.com/triton-inference-server/perf_analyzer/blob/main/genai-perf/README.md)据了解,
+- [MLPerf 推理基准](https://mlcommons.org/benchmarks/inference-datacenter/)基于有效吞吐量的基础:

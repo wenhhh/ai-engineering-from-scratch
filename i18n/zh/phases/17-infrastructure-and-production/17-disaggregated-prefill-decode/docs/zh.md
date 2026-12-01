@@ -1,148 +1,148 @@
-#  NVIDIA 动机和 llm-d
+# 预填充与解码分离(分类的预填/解码):NVIDIA 动态与 llm-d
 
-> 预填是计算的,解码是记忆的. 运行两个在同一GPU浪费一个资源. 分类将它们分为单独的池,并通过NIXL (RDMA/InfiniBand或TCP fallback) 传输它们之间的KV缓存. 据NVIDIA Dynamo (GTC 2025宣布, 1.0 GA) 位于vLLM/SGLang/TRT-LLM 以上,其规划器预示器+SLA规划器自动率匹配预填:解码比率以满足SLO. 据NVIDIA发布,在这个球场的吞吐量增长  developer.nvidia.com (2025-06) 显示了 GB200 NVL72 + Dynamo 中度延迟模式上的DeepSeek-R1 MoE的 ~6倍改善,而 Dynamo 产品页面 (developer.nvidia.com,未有日期) 则在 GB300 NVL72 + Dynamo vs Hopper 上宣传到50倍的吞吐量. 对于"30x"的数字,这是全集黑+迪纳摩+深度搜索R1报告的社区总数;我们没有找到一个准确的30x的原始来源, 作为独立服务,每个角色的HPA. 增加了层次性KV脱载,缓存意识的LoRA路由,UCCL网络,规模到零. 经济:多个客户披露的内部推广表明3040%的节省$2M-class inference spend (i.e., $转换从定位分类到与Dynamo分类的定位分类分类的服务时,$2M→$600-800K 图是一个内部复合图,没有单个发表的案例研究使用它作为一个大小顺序的,不是一个参考引用.短提示 (<512代币,短输出) 不证明转移成本.
+> 预填充(预填) 受到计算能力限制,解码(解码) 已正式可用;它位于vLLM/SGLang/TRT-LLM 上,其规划师Dynamiler+SLA原计划师将浪费其中一个资源――分离架构将它们放入独立资源池,并通过NIXL,RDMA/InfiniBand,或回到TCP) 传输KV缓存――NVIDIA 动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态动态$2M 量级的推理支出节省 30–40%，即每年 $具体的情况$2M→$600800K 数字是内部综合结果,不是单个已发表的案例,仅仅应用为数量级参考,而不是引用依据――短提示词 (<512 词元,输出也短) 带来的收益不足以抵消传输成本――
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy disaggregated-vs-colocated simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 08 (Inference Metrics)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript（标准库，简化的分离与混部对比模拟器）
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 08（推理指标）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么预填和解码具有不同的最佳GPU配置,并量化在配合下的废物.
-- 图表分类结构:预填池,解码池,通过NIXL转移KV,路由器.
-- 描述分类没有效果的条件 (短提示,短输出).
-- 区分NVIDIA Dynamo (上方堆) 和 llm-d (Kubernetes-原生) 并将每个设备与运营环境相匹配.
+- 解释为什么预填充和解码需要不同的优质GPU分发,并量化混组造成的浪费.
+- 绘制分离架构:预填充池、解码池、通过NIXL 传输KV的链路,以及路由器──
+- 指出分离架构不划算的条件,即短提示词和短输出.
+- 区分NVIDIA 动机 (位于服务之上) 与Illm-d (原生) 库伯内特 (原生) 并将两者匹配到适当的运维环境.
 
-## 问题
+## 问题问题问题
 
-在 8 H100 上运行Llama 3.3 70B. 在混合工作负载 (长提示+短输出) 下,GPU 在解码过程中停滞不前,因为大部分计算都花在预填充上.在不同的工作负载下 (短提示+长输出),相反发生.
+你在8块H100上运行 Llama 3.3 70B──对于长提示词加短输出混合工作负载,大部分计算发生在预填充阶段,GPU 在解码期间出现置──对于另一种工作负载,即短提示词加长输出,情况则相反──将预填充和解码混,意味着两种资源都必须过剩配置──
 
-预算影响:GPU时间的20-40%浪费在错误的资源上.你购买H100计算器运行内存绑定解码,或者购买H100HBM带宽运行计算绑定预填.这两者都是昂贵的浪费.
+预算影响是:GPU时间浪费的:2040%在不匹配的资源上.你购买H100的计算能力,但运行内存限制的解码;或者购买H100的HBM宽带,但运行计算限制的预充.
 
-分类分开预填和解码,分开为每个瓶尺寸的单独池.KV缓存通过高带宽互联网从预填池转移到解码池.
+分离架构将预填充和码放在独立资源池中,根据各自的瓶确定规模.
 
-## 概念
+## 概念:概念
 
-### 瓶的原因
+### 为什么瓶不同(为什么瓶不同)
 
-**Prefill**运行变压器在一个前进中完成输入提示.矩阵乘法占主导地位;计算.H100 FP8提供了2000 TFLOPS的有用吞吐量.批量效率很好.
+**预填充（prefill）**在一次前向传播中,对整个输入提示词运行变压器――矩阵乘法占主导地位,因此受计算能力限制――H100 FP8可提供约2000 TFLOPS的有效吞吐量――批量处理效率较好,因为一次前向传播会处理许多词元――
 
-**Decode**一次生成一个代币,每次重量都会读取. 记忆带宽限制. HBM3 给出3 TB/s. 批量效率只有在高同步时才好.
+**解码（decode）**由于读取权重的成本可以分开到整个批次,只有在高并发下批量处理效率才好.
 
-设置它们:您购买了针对两者都优化的GPU.H100对两者都很好,但成本都是一样的.在规模上,您希望在H100/计算重量上预填池;在H200/内存重量上解码池,或具有积极的量化.
+两者混成,意味着同时购买两个GPU. H100 两方面都不错,但无论用于哪个方面,价格都相同. 规模扩大后,你会希望预充池使用 H100 等计算能力强配置,解码池使用 H200 等内存资源强配置,或采用更激进的量化.
 
-### 建筑
+### 架构 (建筑)
 
 ```
             ┌──────────────┐
-  Request → │    Router    │ ───────────────────────┐
+  请求 →    │    路由器    │ ───────────────────────┐
             └──────┬───────┘                        │
                    │                                │
-                   ▼ (prompt only)                  │
-            ┌──────────────┐    KV cache    ┌───────▼──────┐
-            │ Prefill pool │ ─── NIXL ────► │ Decode pool  │
-            │  (compute)   │                │  (memory)    │
+                   ▼（仅提示词）                    │
+            ┌──────────────┐    KV 缓存     ┌───────▼──────┐
+            │   预填充池   │ ─── NIXL ────► │    解码池    │
+            │ （计算密集） │                │ （内存密集） │
             └──────────────┘                └──────┬───────┘
-                                                   │ tokens
+                                                   │ 词元
                                                    ▼
-                                                 Client
+                                                 客户端
 ```
 
-尼克斯是NVIDIA的节点间运输. 使用RDMA/InfiniBand,如果可用,TCP倒退.传输延迟是真实的通常20-80ms为KV缓存的4K-代币提示70B FP8.这就是为什么短提示不合理分类:转移税超过节约.
+对于70B FP8 模型,4K 词元提示词的 KV 缓存,通常需要2080ms──这是短提示词不适合分离架构的原因:传输开销超过节省──
 
-### 迪纳摩vsIIM-D
+### 动力与 llm-d(动力与 llm-d)
 
-**NVIDIA Dynamo**总体的数据:
-- 作为乐团主持人,他坐在vLLM,SGLang,TRT-LLM上.
-- 规划器 预定器测量工作负载,SLA规划器自动配置预填:解码比例.
-- 芯,Python可扩展性.
-- 通过性增长:NVIDIA报告 GB200 NVL72 + Dynamo 中等延迟模式中的DeepSeek-R1 MoE的6x (developer.nvidia.com, 2025-06);社区报告的"高达30x"在全黑+dynamo+DeepSeek-R1堆缺乏单一的首要来源,应该被视为方向性.
-- GB300 NVL72 + Dynamo:每一个 Dynamo 产品页面 (developer.nvidia.com,未有日期) 均可达到50倍 MoE 吞吐量与 Hopper.
+**NVIDIA Dynamo**官方可用:
+- 作为编排器运行在vLLM、SGLang 和TRT-LLM之上
+- 规划者 计量工作负载,SLA规划者 自动配置预填和解码的比例――
+- 核心使用 ,并支持 Python 扩展──
+- 吞吐量增益:NVIDIA 报告 DeepSeek-R1 MoE 在 GB200 NVL72 + Dynamo 上、中等延迟区间内提升 6 倍(developer.nvidia.com,2025-06);社区关于完整的黑+迪纳摩+DeepSeek-R1 服务最高 30 倍 报告缺少单一一手来源,应视为趋势描述
+- 根据Dynamo 产品页面(开发者.nvidia.com,未注明期),MoE 吞吐量相比Hopper最高提升50倍──
 
-**llm-d**其他类型:
-- 预填/解码/路由器作为独立的Kubernetes服务.
-- 按角色 HPA 配备队列深度 (预填) /KV利用 (解码) 信号.
-- `topologyConstraint packDomain: rack`包装预填+解码单击在同一架上用于高带宽KV传输.
-- 实现0.5 (2026):级别KV脱载,缓存意识的LoRA路由,UCCL网络,规模到零.
+**llm-d**现在,我们需要一个新的技术.
+- 预填充、解码和路由器分别作为独立的库伯内特服务.
+- 按角色配置HPA,预填充使用队列深度信号,解码使用KV利用率信号――
+- `topologyConstraint packDomain: rack`将预充和解码实例组集中放在同一架机上,实现高带宽KV传输.
+-                                                                                                                                                                                                                                                               
 
-如果想要一个管理的堆上方管弦仪,使用IIM-d,如果你想要古伯尼特斯原始人,
+如果您希望使用位于服务之上的托管编排器,就选择Dynamo.
 
-### 经济学
+### 经济性
 
-内部复合物 (没有发表的单个案例研究大度顺序):
+内部综合结果,不是单个已发表的案例,仅仅是数量级参考:
 
-- 根据每年200万美元的推断,
-- 转换为与迪纳摩分类.
-- 要求量相同,延迟SLA相同.
-- 报告的节省: $600K–$平均年产量:800K (减少3040%).
-- 没有新的硬件.
+- 混部服务每年推支出为2亿美元.
+- 切换为使用 迪纳莫的分离式服务──
+- 要求量不变,P99 延迟SLA 不变.
+- 报告节省为每年$600K–$降幅3040%
+- 没有新增硬件.
 
-我们从多个客户披露而不是单个可引用的案例研究中合成这一数字;最近发布的数据点是Baseten的2倍更快的TTFT / 通过Dynamo KV路由的61%更高的吞吐量 (baseten.co, 2025-10), 节省的原因是每个池的尺寸都适合;预填重工作负载 (RAG含8K+预写) 比平衡的更有利.
+这一数字来自多家客户披露的信息综合,并不是单个可引用的案例. 最接近的公开数据点是:Baseten使用Dynamo KV 路由后,TTFT 加快2倍,吞吐量提高了61%.
 
-### 什么时候 NOT 分类
+### 何时不应分离 (当不分类时)
 
-- 提示 < 512 代币和输出 < 200 代币:转让税占据利.
-- 小集群 (<4GPU):池多样性不足.
-- 团队不能使用两个GPU池,每个角色的扩展:
-- 没有 RDMA 结构:TCP转让税更高.
+- 提示词少于512词元,且输出少于200词元:传输开销超过收益.
+- 小型集群 ((<4块GPU):无法形成足够多的资源池配置──
+- 团队无法运维两个角色独立扩展的GPU 池:动态有帮助,但并非容易举动.
+- 没有 RDMA 网络:TCP 的传输开销更高.
 
-### 路由器与第17期 · 11期集成
+### 路由器与阶段 17 · 11 的集成(路由器与阶段 17 · 11 集成
 
-分类路由器是KV缓存意识 (阶段17 · 11). 请求落在一个装配前的解码池上,如果没有匹配,它流动预填 →解码.击率和分类组合,缓存意识的路由器决定是否需要新的预填.
+分离式路由器具备KV 缓存感知能力 (阶段17 · 11);;请求会落到持有其前的解码池;如果不匹配,则沿预填 → 解码的路径运行;;缓存命中率和分离架构的收益可以叠加:缓存感知路由器决定是否需要重新预填――
 
-### 黑尔的MoE是真正的数字所在的地方
+### 黑上的MoE 才能体现显著收益(黑上的MoE是真正数字的地方)
 
-GB300 NVL72 + Dynamo显示Hopper基线上MoE吞吐量50倍.MoE专家路由在预填充时计算重,但在解码时内存重 (专家缓存),因此分类是双赢.2026年边界模型是MoE主导 (DeepSeek-V3,未来的GPT-5变体).
+GB300 NVL72 + Dynamo 相比Hopper基准,显示了MoE吞吐量50倍.MoE专家路由在预填充阶段偏重计算,在解码阶段偏重内存,因此分离架构可以同时优化两方面.
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-根据"NVIDIA"和"推断堆"的数据,每季度都会更新结果.
+基准数字会变化,NVIDIA 和推理服务每季度都会发布更新结果.
 
-- 在GB200 NVL72 + Dynamo上 DeepSeek-R1: ~6x吞吐量与中等延迟模式的基线 (developer.nvidia.com, 2025-06);在全集的Blackwell + Dynamo堆上,社区"高达30x"的索赔是没有单个主要来源的方向聚合物.
-- GB300 NVL72 + Dynamo:最大的MoE吞吐量为50倍对Hopper (开发者.nvidia.com,未有日期).
-- 储蓄 (内部复合,不包括单个案例研究): $600-800K/year off a $总计每年支出2万美元,
-- 分类门:提示>512个令牌 +输出>200个令牌.
-- 通过NIXL进行KV传输:为70B FP8的4K提示KV,20-80ms.
+- GB200 NVL72 + 迪纳莫 上的深度搜索-R1:中等延迟区间内,相比基准吞吐量约提升6倍(developer.nvidia.com,2025-06);社区对完整的黑威尔 + 迪纳莫 服务最高30倍的说法是趋势性汇总,缺少单一手来源.
+- 据悉,这次的发展将在全球范围内增加到55%的增长率.
+- 省值,内部综合结果而不是单个案例:在SLA不变的情况下,从每年 $2M 支出中节省 $六千八百千
+- 分离值:提示词 >512 词元,且输出 >200 词元。
+- 通过NIXL 传输KV:70B FP8 模型上,4K提示词的KV 传输需要2080ms──
 
 ```figure
 prefill-decode-split
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`报告产量,每次请求成本和快速长度交叉.
+`code/main.py`模拟混部与分离式服务,报告吞吐量,每次请求成本以及提示词长度达到什么值分离更有利.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-disaggregation-decider.md`鉴于工作量和集群,决定是否分类.
+本课产出发 `outputs/skill-disaggregation-decider.md`△根据工作负载和集群,决定是否采用分离架构.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`分离比定位更长?
-2. 设计预填池和解码池,为RAG服务设计P99预写长度8K,输出300
-3. 迪纳莫vsIIM-D:选择一个纯库伯内特斯店,没有Python运行时间的偏好.
-4. 在RDMA100GB/s时,转移 = 5ms.在TCP10GB/s时 = 50ms.对于你的SLA有什么关系?
-5. 如何分类对每个代币激活不同的专家进行行为?
+1. 运行`code/main.py`提示词达到多长时,分离架构优于混部?
+2. 为 P99 前长度为8K,输出为300词元的RAG服务设计预填充池和码池.
+3. 对于完全使用Kubernetes,对于 Python 运行时没有偏好的团队, 在Dynamo和 llm-d中选择一个.
+4. 计算KV 传输成本:70B FP8 上的4K预充 = 约500MBKV──RDMA 100GB/s 下,传输 = 5ms;TCP 10GB/s 下 = 50ms──哪个会影响你的SLA?
+5. 如果MOE为每个词元激活不同专家,分离架构会表现如何?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Disaggregated serving | "split prefill/decode" | Separate GPU pools for each phase |
-| NIXL | "NVIDIA transport" | Dynamo's inter-node KV transfer (RDMA/TCP) |
-| NVIDIA Dynamo | "the orchestrator" | Stack-above coordinator for vLLM/SGLang/TRT-LLM |
-| llm-d | "Kubernetes native" | Red Hat + AWS K8s disaggregated stack |
-| Planner Profiler | "Dynamo auto-config" | Measures workload, configures pool ratios |
-| SLA Planner | "Dynamo policy" | Auto-rate-matches prefill:decode to meet SLOs |
-| `packDomain: rack` | "llm-d topology" | Pack prefill+decode on same rack for fast KV |
-| UCCL | "unified collective" | llm-d 0.5 networking layer for scale-to-zero |
-| MoE expert routing | "expert per token" | DeepSeek-V3 pattern; disaggregation helps |
+| 分离式服务（Disaggregated serving） | “拆开预填充与解码” | 为两个阶段使用独立 GPU 池 |
+| NIXL | “NVIDIA 传输” | Dynamo 的节点间 KV 传输机制（RDMA/TCP） |
+| NVIDIA Dynamo | “编排器” | 位于 vLLM/SGLang/TRT-LLM 之上的协调器 |
+| llm-d | “Kubernetes 原生” | Red Hat + AWS 的 K8s 分离式服务栈 |
+| Planner Profiler | “Dynamo 自动配置” | 测量工作负载，配置资源池比例 |
+| SLA Planner | “Dynamo 策略” | 自动匹配预填充与解码速率，以满足 SLO |
+| `packDomain: rack` | “llm-d 拓扑” | 将预填充与解码放在同一机架，以加快 KV 传输 |
+| UCCL | “统一集合通信” | llm-d 0.5 中支持缩容到零的网络层 |
+| MoE 专家路由（MoE expert routing） | “逐词元选择专家” | DeepSeek-V3 的模式，分离架构有助于优化 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [NVIDIA — Introducing Dynamo](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
-- [NVIDIA — Disaggregated LLM Inference on Kubernetes](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
-- [TensorRT-LLM Disaggregated Serving blog](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
-- [llm-d GitHub](https://github.com/llm-d/llm-d)
-- [llm-d 0.5 release notes](https://github.com/llm-d/llm-d/releases)
+- [NVIDIA：Dynamo 简介](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)
+- [NVIDIA：在 Kubernetes 上部署分离式 LLM 推理](https://developer.nvidia.com/blog/deploying-disaggregated-llm-inference-workloads-on-kubernetes/)
+- [TensorRT-LLM 分离式服务博客](https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog5_Disaggregated_Serving_in_TensorRT-LLM.html)
+- [llm-d 的 GitHub 仓库](https://github.com/llm-d/llm-d)
+- [llm-d 0.5 发布说明](https://github.com/llm-d/llm-d/releases)

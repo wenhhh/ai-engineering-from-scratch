@@ -1,81 +1,81 @@
-# 法定学的终点 单位经济和多租户分配
+# 士学位的终点:单位经济性与多租户归因
 
-> 传统的FinOps在LLM支出上断绝.成本是代币交易,而不是资源上班时间.标签不映射API调用是一个交易,而不是资产.工程决策 (即时设计,文本窗口,输出长度) 是财务决策.2026年游戏册在第一天对仪器的三个属性维度:每个用户 (`user_id`) 对于座位定价和扩展,每任务 (`task_id`其他`route`) 对于产品表面成本和优先级,`tenant_id`) 单位经济和更新. 两个代币层,一个藏的钱. 多租户产品的执行梯度:每租户的利率限制 (2-3倍预期峰值,清除429+再试);每日支出限额 (1.5-3倍合约的上限;触发加紧速度+警报);消耗点 z-score > 4 (自动暂停+开启页面). 归类模式:标签和汇总,远程测量连接器 (追踪ID →发票;最高精度),采样和抽象,基于模型的分配,事件来源,实时流媒体. 单位指标:每个解决查询的成本,每一个生成的文物的成本  不是$/M代币. 复制标签总是错失; 要求创建工具.
+> 传统FinOps 无法直接处理LLM 支出.成本来自于词元交易,而不是资源运行时间.标签也无法直接映射,因为API调用是交易,不是资产.提示词设计.上下文窗口.输出长度等工程决策同时也是财务决策.2026年实践要求从第一天就埋埋在三个归因维度:按用户.`user_id`) 用于定位和增购;按任务`task_id`其他`route`)用于产品功能成本和优先级;按租户`tenant_id`单元经济性和续航.词元分为提示词,工具,记忆,响应四层,合并成一个费用桶将掩盖支出.多户产品的分类限制为:按租户流量限制,值为预期峰值的23倍,明确返回429和复试后;每天支出限于合同限的1.53倍,触发流量限制收收紧和告警;支出z分数 >4触发紧急停关,自动停机调用人员.归因模式包括标记后聚聚,遥关联ID 单元,确定最高率) 抽样,不基于模型的分摊事件,追溯源和实时流量处理单位. 每个标签成本的解决,查询和签字已经完成了数百万美元的产品需求,每一个标签的总额,每一个标签的遗址,每一个标签的总额.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cost-attribution simulator with kill switch)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 14 (Caching)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，带紧急停止开关的简化成本归因模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 14（缓存）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释传统的FinOps (标签+层次) 为什么不适用于LLM支出,并列出三个新的归属尺寸.
-- 列出四个代币层 (即时,工具,内存,响应) 以及为什么单桶支付隐藏成本.
-- 设计一个多租户产品的执行梯度 (利率 →支出 cap →杀死开关).
-- 选择单位指标 (每个解决的查询/文物的成本) 而不是$/M代币.
+- 解释传统金融业的标签和档位为什么不能直接处理 LLM 支出,并指出三个新归因维度.
+- 列出提示词、工具、记忆、响应四个词元层,解释单一费用桶为什么会掩盖成本――
+- 为多租户产品设计分级约束:限流 → 支出上限 → 紧急停止开关――
+- 选择每次已解决的查询或每项产品成本作为单位指标,而不是每百万元美元数量.
 
-## 问题
+## 问题问题问题
 
-你的账单上写着4万美元.
-- 租户花了它.
-- 哪个产品特征驱动它.
-- 任何个人使用者是否虐待.
-- 无论是快速膨胀,工具调用,还是提升记忆力,
+账单显示4万美元,但你不知道:
+- 哪个租户花了这些钱?
+- 哪些产品功能驱动支出
+- 是否有单个用户滥用
+- 原因是提示词膨胀,工具调用,还是记忆放大.
 
-标签和集成在提供商侧工作云资源 (EC2,S3) 标签扩散到线条项目.LLM API呼叫不自动标签.
+供应商侧标签聚合适用于EC2、S3等云资源,因为标签将传到账单明细――LLM API调用不会自动带标签,你必须在调用点标记用户,任务,租户并穿过链路――事后归因总会漏掉边缘情况――
 
-## 概念
+## 概念:概念
 
-### 属性三维度
+### 三个归因维度 (三个属性维度)
 
-**Per-user**(`user_id`):谁是什么成本. 驱动座位的定价,扩张对话,识别电源用户.
+**按用户（per-user）**使用`user_id`谁花了多少钱. 谁用了多少钱.
 
-**Per-task**(`task_id`其他`route`车辆具有优先级,杀死成本的决定.
+**按任务（per-task）**使用`task_id`其他`route`功能性产品的使用量:
 
-**Per-tenant**(`tenant_id`):哪个客户是利的. 驱动单位经济,续航定价,层次门.
+**按租户（per-tenant）**使用`tenant_id`客户的利益──用于单位经济性,续约定价和档位值──
 
-仪器三位都在电话站第一天.
+从第一天就在调用点埋点三者.
 
-### 象征的四层
+### 四个词元层 (四个符号层)
 
-| Layer | Example | Typical % of total |
+| 层 | 示例 | 典型总量占比 |
 |-------|---------|---------------------|
-| Prompt | system + user input | 40-60% |
-| Tool | tool-call results fed back | 20-40% (agent workloads) |
-| Memory | prior conversation / retrieved docs | 10-30% |
-| Response | model output | 10-30% |
+| 提示词（Prompt） | 系统与用户输入 | 40–60% |
+| 工具（Tool） | 回传给模型的工具调用结果 | 20–40%，智能体工作负载 |
+| 记忆（Memory） | 先前对话或检索文档 | 10–30% |
+| 响应（Response） | 模型输出 | 10–30% |
 
-它们在属性方案中被分解.
+放四层放在同一桶里,会使优化缺乏依据.
 
-### 执行阶梯
+### 分级约束(执行梯子)
 
-1. **Rate limit**预期峰值的2~3倍. 返回429个`Retry-After`租户看到摩擦,没有意外账单.
+1. **按租户限流（rate limit）**预期峰值的23倍──返回带`Retry-After`租户会遇到限制,但不会收到意外账单.
 
-2. **Daily spend cap**预测,每租户的收费率为1.5-3倍,
+2. **按租户每日支出上限（daily spend cap）**经过收购后收紧限流,并通知客户成功团队.
 
-3. **Kill switch**租户自动暂停租户; 电话页面;升级到运营+CS.
+3. **紧急停止开关（kill switch）**根据"客户基准"的数据, 支出Z-score >4――自动暂停租户, 调用值班人员,并升级给运维与客户成功团队――
 
-### 归因模式
+### 归因模式 (归因模式)
 
-- **Tag-and-aggregate**简单,粗略. 简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单,简单
-- **Telemetry joiner**通过追踪身份证将痕迹连接到账单.
-- **Sampling + extrapolation**平均成本: 样本5-10%,乘以. 成本效益较高,不用排尾.
-- **Model-based allocation**对于没有标签的遗留数据.
-- **Event-sourced**实时的事件 (Kafka/Kinesis).
-- **Real-time streaming**仪表板更新次下.
+- **打标签后聚合（tag-and-aggregate）**写入元数据请求头,后聚合――简单,但粗略――
+- **遥测关联器（telemetry joiner）**通过追踪ID 关联链路与账单――准确率最高,成熟团队采用这种方式――
+- **抽样与外推（sampling + extrapolation）**抽样510% 后乘倍数――粗估支出成本低,但会漏掉长尾――
+- **基于模型的分摊（model-based allocation）**通过回归推断成本驱动因素,用于没有标签的历史数据.
+- **事件溯源（event-sourced）**作为流中的事件,如卡夫卡/金尼斯,实时处理.
+- **实时流处理（real-time streaming）**仪表盘在第二级更新.
 
-### 每个X的成本是单位指数
+### 单位指标是每项成果成本 (成本为每X单位指标)
 
-货币的价格是卖家的价格.
+每百万元美元的词汇是供应商语言.
 
-- 解决的支持票的成本.
-- 产品成本
-- 通过成功的代理任务的成本.
-- 按用户会议分钟的成本.
+- 每张已解决客户工单的成本.
+- 每篇文章的成本.
+- 每个成功智能体任务的成本.
+- 每个用户会话分钟的成本.
 
-关键成本与产品结果,否则优化是无关的.
+关联成本与产品结果,否则优化没有点.
 
-### 成本归因的痕迹形状
+### 成本归因链路结构(成本归因痕迹形状)
 
 ```
 trace_id: abc123
@@ -93,64 +93,64 @@ trace_id: abc123
   batch: false
 ```
 
-通过每次通话发射. 存储在数据湖中. 按维度汇总. 17 期 13 期可观测性堆是这个生活的地方.
+每次调用都发出了这个记录,存入数据湖,按各维度聚合.
 
-### 合金储蓄堆
+### 叠加节省的技术组合 (复合储蓄堆)
 
-堆积:缓存+批量+路线+网关.
-- 缓存 L2 (阶段17 · 14):输入价格低于10倍.
-- 批量 (阶段17·15):50%折扣.
-- 路线到廉价型号 (阶段17·16):成本降低60%.
-- 网关效率 (阶段17·19):冗余性+重试.
+组合为缓存 + 批处理 + 路由 + 网关──四者都使用时:
+- 缓存 (阶段17 · 14):输入成本降至1/10
+- 批处理 阶段 17 · 15:五折。
+- 路由到低成本模型 (阶段17 · 16):成本降低60%──
+- 网关效率 (阶段17 · 19):冗余与重试――
 
-最好的情况: 起的基线是5-10%. 大多数团队都使用了2-3个杆;少数团队都使用了四个杆.
+最佳的叠加结果可以达到简单基准成本的约510%.
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 分配尺寸:每用户,每任务,每租户.
-- 快速,工具,内存,响应.
-- 关闭开关:使用z分数> 4.
-- 单位指标:每个解决查询的成本,而不是$/M代币.
-- 堆积优化:可能的基线5%~10%
+- 归因维度:用户,任务,租户
+- 四个词元层:提示词、工具、记忆、响应──
+- 紧急停止开关:支出 z-score >4
+- 单位指标:每次已解决查询成本,不是每百万元美元数量.
+- 叠加优化:可能降至基准约510%
 
 ```figure
 i4-spend-ladder
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`模拟一个多租户的LLM服务,使用三层级的执行梯度. 注射一个虐待租户,并证明杀死开关的射击.
+`code/main.py`模拟带三级约束多租户LLM 服务,注入一个滥用租户,展示紧急停止开关触发
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-finops-plan.md`根据产品和规模,设计了归属方案和执行阶梯.
+本课产出发 `outputs/skill-finops-plan.md`△根据产品和规模,设计归因模式与分类约束.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`杀人开关在哪个点射?
-2. 设计一个每租户,每任务成本仪表板.
-3. 你最大的租户是单位经济负, 根据客户影响,提出三个干预措施.
-4. 计算支持产品的解决门票的成本: 3M代币/门票,每天约800门票,GPT-5缓存率.
-5. 提议是否可以回归标签.
+1. 运行`code/main.py`紧急停止开关在什么z-score 下触发?如何选择值?
+2. 按租户设计,按任务成本仪表盘.
+3. 根据客户影响排列,最大租户单位经济性为负面.
+4. 计算客服产品每张已解决工单的成本:每工单3M词元,每天约800张工单,所有输入均按GPT-5 缓存费率 $0.125/M(发布时标价;请查看实时费率表) 计算。
+5. 论证事后补贴标签是否可能有效,何时可以接受?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Per-user attribution | "user-level cost" | `user_id` stamped on every call |
-| Per-task attribution | "feature cost" | `task_id` + `route` identify product surface |
-| Per-tenant attribution | "customer cost" | `tenant_id`; drives unit economics |
-| Four token layers | "cost layers" | prompt + tool + memory + response |
-| Rate limit | "429 guard" | Per-tenant ceiling enforced at gateway |
-| Daily spend cap | "daily ceiling" | Tenant-scoped budget with alert |
-| Kill switch | "auto-pause" | Spend z-score > 4 triggers auto-suspension |
-| Cost per resolved | "product unit metric" | Cost tied to product outcome, not tokens |
-| Telemetry joiner | "trace-to-billing" | Highest-accuracy attribution pattern |
-| Stacked optimization | "cache+batch+route+gateway" | Compounding savings to ~5-10% baseline |
+| 按用户归因（Per-user attribution） | “用户级成本” | 每次调用都标记 `user_id` |
+| 按任务归因（Per-task attribution） | “功能成本” | `task_id` + `route` 标识产品功能 |
+| 按租户归因（Per-tenant attribution） | “客户成本” | `tenant_id`，用于单位经济性 |
+| 四个词元层（Four token layers） | “成本层” | 提示词 + 工具 + 记忆 + 响应 |
+| 限流（Rate limit） | “429 防护” | 网关执行的租户级上限 |
+| 每日支出上限（Daily spend cap） | “每日额度” | 带告警的租户预算 |
+| 紧急停止开关（Kill switch） | “自动暂停” | 支出 z-score >4 触发自动停用 |
+| 每次解决成本（Cost per resolved） | “产品单位指标” | 成本关联产品结果，而非词元 |
+| 遥测关联器（Telemetry joiner） | “链路到账单” | 准确率最高的归因模式 |
+| 叠加优化（Stacked optimization） | “缓存、批处理、路由、网关” | 叠加节省至基准的约 5–10% |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [FinOps Foundation — FinOps for AI Overview](https://www.finops.org/wg/finops-for-ai-overview/)
-- [FinOps School — Cost per Unit 2026 Guide](https://finopsschool.com/blog/cost-per-unit/)
-- [Digital Applied — LLM Agent Cost Attribution 2026](https://www.digitalapplied.com/blog/llm-agent-cost-attribution-guide-production-2026)
-- [PointFive — Managed LLMs in Azure OpenAI](https://www.pointfive.co/blog/finops-for-ai-economics-of-managed-llms-in-azure-open-ai)
+- [FinOps Foundation：AI 的 FinOps 概览](https://www.finops.org/wg/finops-for-ai-overview/)
+- [FinOps School：2026 年单位成本指南](https://finopsschool.com/blog/cost-per-unit/)
+- [Digital Applied：2026 年 LLM 智能体成本归因](https://www.digitalapplied.com/blog/llm-agent-cost-attribution-guide-production-2026)
+- [PointFive：Azure OpenAI 中的托管 LLM](https://www.pointfive.co/blog/finops-for-ai-economics-of-managed-llms-in-azure-open-ai)

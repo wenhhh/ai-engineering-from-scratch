@@ -1,134 +1,134 @@
-# 针对AI的SRE 多代理事件响应,跑本,预测检测
+# 智能化工站点可靠性工程:多智能体事件响应、运行手册与预测检测(SRE for AI 多代理事件响应,跑本,预测检测)
 
-> 通过RAG,通过基础设施数据 (日志,运行簿,服务拓) 实现自动化调查,文档和协调阶段的LLM. 2026 建筑模式是多代理管弦乐专业代理 (日志,指标,运行书籍) 由监督者协调; AI提出假设和查询,人类批准判断调用. 数据狗比特人工智能和Azure SRE代理将这些作为管理产品. 跑本正在发展:NeuBird Hawkeye使用对抗评估 (两个模型分析相同事件;协议 =信心,不同意见 =不确定性); 操作记忆在团队变化中持续存在. 自动补救仍然谨慎:人工智能建议,人类批准. 完全自主操作是狭窄的 (重新启动,反弹特定部署) 紧密的防护 任何销售"设置并忘记"的人都在超销. 突出界限:事件前预测 麻省理工学院的研究报告显示,在历史记录+GPU时间+API错误模式上训练的LLM预测, 预测:到2026年底,企业中95%的LLM将自动转账.
+> 通过RAG,AI SRE 让LLM以基础设施数据 (日志,运行手册,服务拓) 作为基础,自动处理调查,文档记录和协调阶段.2026年的结构模式是多智能机器编排:日志,标志,运行手册等专用智能机器由监督智能机器协调;AI提出假设和查询,人工批准需要判断的决策.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy multi-agent incident triage simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 24 (Chaos Engineering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的多智能体事件初步诊断模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 24（混沌工程）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 绘制多代理AI SRE架构:监督者+专业代理 (日志,指标,运行簿) +人体批准门.
-- 解释为什么自动补救是狭窄的 (重新启动,重新部署) 而不是广泛的 (重建服务).
-- 举个对抗性评估模式 (NeuBird Hawkeye):两个模型一致=信心;不同=升级.
-- 提及MIT 89%早期检测结果和操作限制:没有动作的预测只是仪表板.
+- 绘制多智能体 AI SRE 架构:监督智能体、日志/指标/运行手册专用智能体,以及人工审批门禁──
+- 解释为什么自动修复应局限于重启Pod、恢复部署而不是广泛重建服务架构──
+- 指出NeuBird Hawkeye的对抗式评估模式:两个模型一致则提高信心,不一致则升级处理.
+- 引用MIT提前检测 89%故障结果,并说明运维约束:没有后续行动的预测只是仪表盘.
 
-## 问题
+## 问题问题问题
 
-电话上的工程师在凌晨3点被调用"检查时错误率很高".他们检查了Datadog,Loki,三个运行簿,部署日志.30分钟后,他们意识到根本原因是从KV缓存尖端的VLLM OOM.他们重新启动了,错误清除了.
+值班工程师凌晨3点收到警报:结账服务错误率高――他查看数据库、洛基、三份运行手册和部署日志──30分钟后才发现根因是KV 缓存增长导致VLLM内存不足(OOM)──重启Pod 后,错误消失──
 
-2026年,该调查的前20分钟可自动化. 根据服务,与最近部署相关的,与运行簿相匹配的集团日志都是RAG+工具使用.监督的代理人在打开Datadog之前可以进行第一次通过分类并提出假设.
+在2026年,调查的前20分钟可自动化.根据服务整理日志,关联近期部署,匹配运行手册,可使用RAG加工具调用完成.
 
-完全自主修复是一个不同的问题. 重启:安全. 扩展GPU池:安全,如果政策允许. 重新构建服务:绝对不是. 纪律是画窄的线.
+完全自动修复是另一个问题. 重启 Pod:安全. 扩大 GPU 池:策略允许时安全.
 
-## 概念
+## 概念:概念
 
-### 多代理架构
+### 多智能体架构 (多代理架构)
 
 ```
-          Incident
-             │
-             ▼
-        Supervisor
-        /    |    \
-       ▼     ▼     ▼
-  Log agent  Metric agent  Runbook agent
-       │     │     │
-       └─────┴─────┘
-             │
-             ▼
-        Hypothesis + evidence
-             │
-             ▼
-        Human approval
-             │
-             ▼
-        Action (narrow set)
+             事件
+              │
+              ▼
+          监督智能体
+         /    |    \
+        ▼     ▼     ▼
+   日志智能体 指标智能体 运行手册智能体
+        │     │     │
+        └─────┴─────┘
+              │
+              ▼
+          假设与证据
+              │
+              ▼
+           人工审批
+              │
+              ▼
+        行动（有限集合）
 ```
 
-监督者将事件分为子查询.专业代理人有工具访问 (日志搜索,PromoQL,文件检索).监督者合成,向人类提供假设 +证据.人类批准或转向.
+监督智能体将事件拆为子查询――专用智能体可访问日志搜索、PromQL、文档检索等工具――监督智能体综合结果,将假设和证据呈现给人工――人工批准或调整调查方向――
 
-### 自动补救范围
+### 自动修复范围(自动补救范围)
 
-**Safe (narrow)**:重新启动组,反转特定部署,在预先批准的边界内进行规模积分,启用预先批准的功能旗.
+**安全的有限操作**启动预批准的功能开关.
 
-**Not safe (broad)**改变服务拓,修改资源限制,部署新代码,改变IAM,改变数据库.
+**不安全的广泛操作**改进服务扩展,改进资源限制,部署新代码,改进IAM,改进数据库.
 
-随着AI SRE的成熟,安全套就会增长,但边界是真实的.
+宣称设置后就不用管的说法夸大了能力――随着AI SRE 成熟,安全操作集合会扩大,但边界确实存在――
 
-### 逆境评估 (新鸟眼)
+### 对于抗式评估 (对抗性评估,新鸟)
 
-两种模型独立分析相同的事件.如果他们同意根源,信心很高.如果他们不同意,升级到人类,两个假设可见.简单的模式,有效的过对幻觉根源.
+两个模型独立分析相同事件. 如果根因判断一致,信任较高;如果不一致,则向人工升级,同时展示两种假设.
 
-### 运行内存
+### 运维记忆 (运维记忆)
 
-团队转换是传统的SRE 部落知识叶片的沉默杀戮.AI SRE在向量DB中存储跑本+死后检测;代理人在每次新事件中获取.当新工程师加入时,AI拥有完整的历史.
+团队流动会在不易察觉的情况下削弱传统的SRE,因为经验知识随着人员离开.AI SRE将运行手册和事件复盘存入向量数据库,每次新事件发生时由智能体检索.
 
-### 事件前预测
+### 事前事件预测 (预测事件前)
 
-通过历史记录,GPU温度,API错误模式训练的LLM预测在测试组发生前10-15分钟发生的停机量占89%.
+美国麻省理工学院2025年研究:以历史日志,GPU温度,API错误模式训练的LLM,在测试集上提前1015分钟预测了89%的故障.
 
-现实检查:没有动机的预测是仪表板. 操作问题是"当我们预测时,我们会做什么?" 预防性排泄? 页面? 自动扩展?
+现实检查:没有行动的预测只是仪表盘――运维问题是预测到故障后,我们做什么?
 
-### 2026年产品
+### 2026年产品 (产品在2026年)
 
-- **Datadog Bits AI**在Datadog内部管理了SRE副飞行员.
-- **Azure SRE Agent** 蓝色原生.
-- **NeuBird Hawkeye**对抗性评估+运行记忆.
-- **PagerDuty AIOps**分类+减倍.
-- **Incident.io Autopilot**事件指挥官+协调.
+- **Datadog Bits AI**管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员: 管理人员
+- **Azure SRE Agent**蓝色原生.
+- **NeuBird Hawkeye**对于对抗式评估与运维记忆
+- **PagerDuty AIOps**首次诊断与重复
+- **Incident.io Autopilot**事件指挥与协调――
 
-### 运行书籍作为代码
+### 运行手册即代码(运行书籍作为代码)
 
-运行簿从"流通"页面发展到有结构化的部分 (症状,假设,验证,行为) 的版本分类.结构化运行簿提供更好的RAG检索.通过将未结构化运行簿转化为结构化,启动任何AI-SRE推广.
+运行手册正从 流动 页面 演化为版本化 标记下,使用症状、假设、验证、行动等结构化章节―― 结构化运行手册能改善RAG检索――任何AI SRE 推进都应先将非结构化运行手册改为结构化形式――
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 早期检测:89%的停机,10-15分钟的领先时间.
-- 多代理分类:监督者+ (日志,指标,运行簿) +人.
-- 安全自动补救设置:重新启动,重新部署,在限度范围内扩展.
-- 矛盾的评估:两个独立的模型; 协议 = 信心.
+- 提前检测:89% 的故障,提前 1015 分钟.
+- 多智能体初步诊断:监督智能体 + 日志/指标/运行手册智能体 + 人工。
+- 安全自动修复集合:重启Pod、恢复部署、在边界扩缩──
+- 对抗式评估:两个模型独立分析,一致则提高信心.
 
 ```figure
 i4-incident-agents
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`模拟多代理分类:日志代理发现错误,测量代理发现CPU尖,运行簿代理匹配已知问题.监督员排列假设.
+`code/main.py`模拟多智能体初步诊断:日志智能体发现错误,指标智能体发现 CPU 激增,运行手册智能体匹配已知问题――监督智能体对假设排序――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-ai-sre-plan.md`鉴于当前的调用,事件数量,团队成熟度,设计了AI SRE部署.
+本课产出发 `outputs/skill-ai-sre-plan.md`△根据当前的班级安排,事件数量和团队成熟度,设计AI SRE 推进方案.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`如果记录和计量代理人不同意, 监督员怎么解决呢?
-2. 确定为您服务的三项"安全"自动补救行动.
-3. 编写一个结构化运行簿模板:部分,所需的字段,验证命令.
-4. 预测检测火灾12分钟前,你有什么政策?
-5. 讨论3人团队是否应该在2026年采用AI SRE,或者等待.
+1. 运行`code/main.py`,如果日志与指标智能体不同意见,监督智能体如何解决?
+2. 为您的服务定义三种安全性自动修复动作,并逐一说明理由.
+3. 编写结构化运行手册模板,包含章节、必填字段和验证命令──
+4. 预测检测提前 12 分钟触发. 你的策略是什么:调用值班人员,提前排空,还是两者都做?
+5. 论证三人团队应在2026年采用AI SRE,还是等待――考虑成熟度、事件数量和风险――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| AI SRE | "agent for on-call" | LLM-backed incident investigation + coordination |
-| Supervisor agent | "the orchestrator" | Top-level agent breaking incidents into sub-queries |
-| Specialized agent | "domain agent" | Sub-agent with tool access (logs, metrics, runbooks) |
-| Auto-remediation | "AI fixes it" | Narrow pre-approved action; NOT broad re-architecture |
-| Operational memory | "vector runbooks" | Post-mortems + runbooks in vector DB for RAG |
-| Adversarial eval | "two-model check" | Independent analyses; agreement = confidence |
-| NeuBird Hawkeye | "the adversarial one" | Product with adversarial-eval + memory pattern |
-| Bits AI | "Datadog's SRE agent" | Datadog-managed AI SRE |
-| Pre-incident prediction | "early detection" | 10-15 min lead time on outage prediction |
+| AI SRE | “值班智能体” | 由 LLM 支持的事件调查与协调 |
+| 监督智能体（Supervisor agent） | “编排器” | 将事件拆为子查询的顶层智能体 |
+| 专用智能体（Specialized agent） | “领域智能体” | 可访问日志、指标、运行手册工具的子智能体 |
+| 自动修复（Auto-remediation） | “AI 来修” | 有限的预批准动作，不是广泛重构架构 |
+| 运维记忆（Operational memory） | “向量化运行手册” | 向量数据库中的复盘与运行手册，供 RAG 使用 |
+| 对抗式评估（Adversarial eval） | “双模型检查” | 独立分析，一致则提高置信度 |
+| NeuBird Hawkeye | “对抗式的那个” | 采用对抗式评估与记忆模式的产品 |
+| Bits AI | “Datadog 的 SRE 智能体” | Datadog 托管的 AI SRE |
+| 事前事件预测（Pre-incident prediction） | “提前检测” | 提前 10–15 分钟预测故障 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [incident.io — AI SRE Complete Guide 2026](https://incident.io/blog/what-is-ai-sre-complete-guide-2026)
-- [InfoQ — Human-Centred AI for SRE](https://www.infoq.com/news/2026/01/opsworker-ai-sre/)
-- [DZone — AI in SRE 2026](https://dzone.com/articles/ai-in-sre-whats-actually-coming-in-2026)
-- [Datadog Bits AI](https://www.datadoghq.com/product/bits-ai/)
-- [NeuBird Hawkeye](https://www.neubird.ai/)
-- [awesome-ai-sre](https://github.com/agamm/awesome-ai-sre)
+- [incident.io：2026 年 AI SRE 完整指南](https://incident.io/blog/what-is-ai-sre-complete-guide-2026)
+- [InfoQ：以人为中心的 SRE AI](https://www.infoq.com/news/2026/01/opsworker-ai-sre/)
+- [DZone：2026 年 SRE 中的 AI](https://dzone.com/articles/ai-in-sre-whats-actually-coming-in-2026)
+- [Datadog Bits AI 产品页](https://www.datadoghq.com/product/bits-ai/)
+- [NeuBird Hawkeye 产品页](https://www.neubird.ai/)
+- [awesome-ai-sre 资源列表](https://github.com/agamm/awesome-ai-sre)

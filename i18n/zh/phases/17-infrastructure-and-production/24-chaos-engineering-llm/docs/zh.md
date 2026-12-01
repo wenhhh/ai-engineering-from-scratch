@@ -1,135 +1,135 @@
-# 乱工程 对于LLM生产
+# 士生产环境的混沌工程 (士生产的混沌工程)
 
-> 士专业的混乱工程将在2026年成为自己的学科. 在生产中进行实验之前的先决条件:定义的SLI/SLO,跟踪+计量+日志可观测性,自动回滚,运行簿,调用. 建筑有四个层面:控制 (实验安排器),目标 (服务,基础设施,数据存储),安全 (监护+中断+交通过器),可观察性 (计量+痕迹+日志),反 (SLO调整). 防护轨道是强制性的:如果预计每天错误预算燃烧> 2x,燃烧率警报暂停实验;压制窗户 + 追踪识别相关性减持警报噪音. 时间:每周的小鱼+SLO审查;每月的游戏日+死后测试;每季度的跨团队弹性审计+依赖性映射. 专业化实验:内存过载,网络故障,供应商中断,错误的提示,KV缓存驱逐风暴. 工具:利用混沌工程 (LLM衍生的建议,爆炸射线缩放,MCP工具集成);LitmusChaos (CNCF);混沌网 (CNCF Kubernetes本土).
+> 到2026年,LLM 混沌工程已成为独立的实践. 在生产中运行实验之前,必须具备明确的SLI/SLO、链路、指标/日志可观测性、自动回滚、运行手册和值班机制. 架构有四个平面:控制平面 (控制平面) 实验调度器) 目标平面 (服务、基础设施、数据存储) 安全平面 (防护) 防护 停运过) 可观测平面 (指标、链路、志日),以及反环路 (反环路) 用于整体SLO) 护不可缺少:每天的预算错误消耗超过预期的2倍,消耗率超过预期的, 检查团队暂停实验; 抑制和追踪 相关的测试 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 控制 
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy chaos experiment runner)
-**Prerequisites:** Phase 17 · 23 (SRE for AI), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的混沌实验运行器）
+**Prerequisites:** 阶段 17 · 23（AI 的 SRE），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 举个五个混乱工程前列条件 (SLI/SLO,可观测性,反弹,跑本,通话) 并解释为什么跳过任何情况会破坏实践.
-- 绘制四个平面 (控制,目标,安全,可观测性) 和反循环成SLO.
-- 列出五项专业管理师专业实验 (内存过载,网络故障,供应商停机,错误的提示,KV驱逐风暴).
-- 选择一个工具                 
+- 列出五项混沌工程前提:SLI/SLO、可观测性、回滚、运行手册、值班,并解释为什么缺少任何一项都会破坏实践――
+- 绘制控制,目标,安全,可观测性四个平面,以及回到SLO的反环路.
+- 列出五种 LLM 特有实验:内存过载、网络故障、提供商中断、形提示词、KV 驱逐风暴──
+- 根据技术,在 Harness、LitmusChaos、Chaos Mesh 中选择工具──
 
-## 问题
+## 问题问题问题
 
-在传统堆中建立了混乱测试.LLM堆增加了新的故障模式.一个有毒字符的4K代码提示会停滞12秒.一个上游提供商429;你的网关重新尝试;你的服务OOM在重新加大同时尝试.在爆发负载下KV缓存驱逐风暴导致重新填充布,使计算机和.
+传统服务的混沌测试已经成熟,LLM 服务却增加了新的失效模式――含异常字符的4K词元提示词词可能让分词器停滞12秒――上游提供商返回429网关重试,重试放大并发使服务OOM――突发负载下 KV 缓存驱逐风暴可能引发重复预填级联,耗尽计算能力――
 
-混沌工程是你在用户之前发现它们的方式.
+这些问题不会出现在单元测试中.
 
-## 概念
+## 概念:概念
 
-### 条件
+### 前提条件(前提)
 
-没有:
+缺少下列条件时,不要在生产运行混沌实验:
 
-1. **SLI/SLO**确定服务水平指标和目标.
-2. **Observability**跟踪,指标,日志,连接到仪表板.
-3. **Automated rollback** 17 阶段 · 20 政策旗反弹.
-4. **Runbooks**结构化,第17阶段 · 23.
-5. **On-call**有人要回应.
+1. **SLI/SLO**具体服务级别指标和目标:
+2. **可观测性（observability）**链路、标志、日志已连接仪表盘――
+3. **自动回滚（automated rollback）**阶段 17 · 20 的策略开关回滚
+4. **运行手册（runbooks）**结构化,参见阶段 17 · 23。
+5. **值班（on-call）**答案的责任有谁?
 
-没有任何手段,混乱变成了真实的事件.
+没有任何一个,混沌的实验都可能变成真实的事件.
 
-### 四个飞机+反
+### 四个平面与反 (四个平面+反)
 
-**Control plane**实验安排器 (Litmus工作流程,混沌网时间表,利用 UI).
+**控制平面（control plane）**实验调度器,如Litmus 工作流、混沌网 调度、利用 UI。
 
-**Target plane**服务,片,节点,负载平衡器,数据存储器.
+**目标平面（target plane）**服务,电源,节点,负载均衡器,数据存储器
 
-**Safety plane**杀死开关,压制窗户,爆炸射线限制,错误预算门.
+**安全平面（safety plane）**紧急停止开关,抑制窗口,影响范围限制,错误预算门禁.
 
-**Observability plane**正常的指标 + 痕迹-ID相关性,以区分导致混乱的故障与自然故障.
+**可观测性平面（observability plane）**常规标标加跟踪-ID 关联,用于区分混沌诱发故障与自然故障
 
-**Feedback loop**结果回应SLO调整,运行簿更新,代码修复.
+**反馈环路（feedback loop）**运行手册更新和代码修复.
 
-### 护卫是强制性的
+### 护不可缺少(保护是强制性的)
 
-- **Burn-rate alert**假设每天的错误预算损耗超过预期的2倍.
-- **Suppression windows**试验期间,在爆炸半径中制非试验警报.
-- **Trace-ID correlation**试验引起的错误都包含一个标签,以便在调用时可以推断.
+- **消耗速率告警（burn-rate alert）**由于每天的错误预算消耗超过预期的2倍,暂停实验.
+- **抑制窗口（suppression windows）**实验期间,静默影响范围内的非实验告警.
+- **trace-ID 关联（trace-ID correlation）**试验诱发错误带标签, 让值班人员重复.
 
-### 五项专业士专业实验
+### 五种法师特有实验 (五项法师特有的实验)
 
-1. **Memory overload**通过发送高同步度的长文本请求,强加KV缓存预先风暴. 注意:服务是否优雅地流失或崩?
+1. **内存过载（memory overload）**长上下文请求,强制引发 KV 缓存抢占暴风雨――观察服务是优雅卸载负载,还是崩――
 
-2. **Network failure**断断推断网关与提供商之间的连接. 观察:SLA内是否会出现反弹? (阶段17 · 19)
+2. **网络故障（network failure）**切断推理网关与供应商的连接.
 
-3. **Provider outage simulation** 100% 429 来自OpenAI. 观察:路由向人类转移吗? (阶段 17 · 16, 19)
+3. **提供商中断模拟（provider outage simulation）**让OpenAI100%返回429──观察路由是否故障转移到人类,参见阶段 17 · 16、19──
 
-4. **Malformed prompt**注入标记器安装有效载荷 (例如,深嵌入式单码,巨大的UTF-8代码点).观察:单个请求是否锁定了员工?
+4. **畸形提示词（malformed prompt）**插入使分词器停滞的载荷,例如深层嵌套 Unicode、超大 UTF-8 码点──观察单个请求是否卡住一个工作进程──
 
-5. **KV eviction storm**通过和VLLM区块预算强迫流离失所.
+5. **KV 驱逐风暴（KV eviction storm）**由于这些问题,我们必须要做出一些决定.
 
-### 率
+### 节奏(序)
 
-- **Weekly**小鱼实验,可能是5%的推进.
-- **Monthly** 规划的比赛日,具体场景;跨团队出席;死后.
-- **Quarterly**跨团队弹性审计;依赖性地图更新.
+- **每周**预发布环境中进行小范围金丝雀实验,也可能使用5% 生产流量.
+- **每月**为了具体场景安排演练日,跨团队参与,并进行复盘.
+- **每季度**跨团队性审计,更新依赖图.
 
-### 工具
+### 工具(工具)
 
-- **Harness Chaos Engineering**商业;人工智能衍生的实验建议;爆炸射线缩放;MCP工具集成.
-- **LitmusChaos** CNCF毕业;库伯内特工作流程.
-- **Chaos Mesh** CNCF沙盒;古伯内特斯原生CRD风格.
-- **Gremlin**商业;广泛支持.
-- **AWS FIS**现在,**Azure Chaos Studio**管理云服务.
+- **Harness Chaos Engineering**技术技术:商业产品,AI 生成实验建议,缩小影响范围,集成MCP工具.
+- **LitmusChaos**毕业项目,基于库伯内特斯工作流.
+- **Chaos Mesh**采用库伯内特斯原生CRD风格
+- **Gremlin**商业产品,支持范围广.
+- **AWS FIS**现在,**Azure Chaos Studio**果产品
 
-### 开始小
+### 从小处开始 (从小处开始)
 
-首先,在稳定的流量下,杀死一个解码复制器. 观察转向和恢复. 如果这有效,看起来很安全,则会导致网络混乱.
+第一个实验:在稳定流量下终止一个解码副本Pod,观察重新路由与恢复.
 
-首先,一个专业专业实验:给一个提供者注射429药物5分钟.观察倒退.大多数团队发现他们的倒退还没有完全测试.
+第一个 LLM 特有实验:让一个提供商持续5分钟回来429,观察回来.
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 控制,目标,安全,可观察.
-- 预期每日预算的燃烧量是两倍.
-- 率:每周的鱼,每月的游戏日,每季度的审计.
-- 五次LLM实验:记忆,网络,提供商,错误的提示,KV风暴.
+- 控制,目标,安全,可观测性.
+- 消耗速度暂停值:预期每天预算消耗的2倍.
+- 节奏:每周,每月的演练日,每季度审计.
+- 五种 LLM 实验:内存、网络、提供商、形提示词、KV 风暴──
 
 ```figure
 i4-chaos-guard
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`报告了哪些实验会使燃烧率失效.
+`code/main.py`模拟三带安全平面门禁的混乱实验,报告哪些实验会导致消耗速度停止.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-chaos-plan.md`鉴于积和成熟度, 选择了第3次实验和工具.
+本课产出发 `outputs/skill-chaos-plan.md`△根据服务和成熟度,选择前三次实验及工具──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`什么实验会打破燃烧率的门,为什么?
-2. 设计一个基于vLLM的RAG服务的前五次混乱实验.
-3. 你的燃烧率警报暂停了实验.
-4. 争辩,生产中应该发生混乱还是仅仅是舞台化.
-5. 举个简单的网络混乱无法复制的三种LLM特定故障模式.
+1. 运行`code/main.py`什么实验触发消耗速度禁用,为什么?
+2. 基于vLLM的RAG服务设计前五个混沌实验,包含成功标准.
+3. 消耗速度警方暂停了实验. 如何确定是由于混乱实验的原因还是自然故障?
+4. 论证混沌应在生产运行,还是仅在预发布运行.
+5. 列出三种通用网络混乱无法复制的LLM特有失效模式.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SLI / SLO | "service targets" | Indicator + objective; required prerequisite |
-| Blast radius | "scope" | Set of services / users affected by experiment |
-| Burn-rate alert | "budget gate" | Fires when error-budget burn rate > 2x expected |
-| Game day | "monthly drill" | Scheduled cross-team chaos exercise |
-| LitmusChaos | "CNCF workflow" | Graduated CNCF Kubernetes chaos tool |
-| Chaos Mesh | "CNCF CRD" | CNCF sandbox Kubernetes-native chaos |
-| Harness CE | "commercial AI-assisted" | Harness chaos with AI recommendations |
-| Malformed prompt | "tokenizer bomb" | Input that stalls tokenization |
-| KV eviction storm | "preemption cascade" | Mass eviction triggering re-prefills |
+| SLI / SLO | “服务目标” | 指标与目标，必备前提 |
+| 影响范围（Blast radius） | “范围” | 受实验影响的服务或用户集合 |
+| 消耗速率告警（Burn-rate alert） | “预算门禁” | 错误预算消耗速率超过预期 2 倍时触发 |
+| 演练日（Game day） | “月度演练” | 计划内跨团队混沌演习 |
+| LitmusChaos | “CNCF 工作流” | CNCF 毕业的 Kubernetes 混沌工具 |
+| Chaos Mesh | “CNCF CRD” | CNCF 沙箱中的 Kubernetes 原生混沌工具 |
+| Harness CE | “商业 AI 辅助” | 提供 AI 建议的 Harness 混沌产品 |
+| 畸形提示词（Malformed prompt） | “分词器炸弹” | 导致分词停滞的输入 |
+| KV 驱逐风暴（KV eviction storm） | “抢占级联” | 大规模驱逐引发重复预填充 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [DevSecOps School — Chaos Engineering 2026 Guide](https://devsecopsschool.com/blog/chaos-engineering/)
-- [Ankush Sharma — Observability for LLMs (book)](https://www.amazon.com/Observability-Large-Language-Models-Engineering-ebook/dp/B0DJSR65TR)
-- [LitmusChaos (CNCF)](https://litmuschaos.io/)
-- [Chaos Mesh (CNCF)](https://chaos-mesh.org/)
-- [Harness Chaos Engineering](https://www.harness.io/products/chaos-engineering)
-- [AWS FIS](https://aws.amazon.com/fis/)
+- [DevSecOps School：2026 年混沌工程指南](https://devsecopsschool.com/blog/chaos-engineering/)
+- [Ankush Sharma：大语言模型可观测性（Observability for Large Language Models，Apress，2026）](https://link.springer.com/book/10.1007/979-8-8688-2827-0)
+- [LitmusChaos（CNCF）项目](https://litmuschaos.io/)
+- [Chaos Mesh（CNCF）项目](https://chaos-mesh.org/)
+- [Harness Chaos Engineering 产品页](https://www.harness.io/products/chaos-engineering)
+- [AWS FIS 产品页](https://aws.amazon.com/fis/)

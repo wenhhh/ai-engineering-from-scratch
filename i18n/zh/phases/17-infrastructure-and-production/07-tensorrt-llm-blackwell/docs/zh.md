@@ -1,114 +1,114 @@
-# 硬件专业化输入组合 FP8和NVFP4在Blackwell上
+# 硬件专用推理编译(硬件专业化推理编译):黑上的FP8与NVFP4
 
-> 专业化硬件推理编译交易可移植性,而TensorRT-LLM  仅为NVIDIA调整,为黑 是交易的最清楚的例子.在GB200 NVL72上,SemiAnalysis InferenceX测量了$0.012 per million tokens on a 120B model in Q1-Q2 2026, against $率为0.09/M,H100+vLLM7倍的经济差距. 堆是三个浮点模式的组合:FP8对于KV缓存和注意内核保持至关重要,因为它具有所需的动态范围;NVFP4 (4位微量化) 处理权重和激活;多代币预测 (MTP) 和分类预填/解码增加了另外2-3x. 支持日-0模型直接加载FP4重量,而不会进行训练后转换. 2026年工程团队的目标:TRT-LLM是开源,但NVIDIA专用, CUDA和Blackwell专业,因此通过它交易了可移植性. 在做出承诺之前,你用模型和硬件进行计算.
+> 硬件专用推理编译以可移植性换吞吐量――仅支持NVIDIA、针对Blackwell 调整的TensorRT-LLM,是这个权重获得回报的鲜明例子――2026年Q1-Q2,半分析InferenceX 在 Dynamo 编排的 GB200 NVL72 上测得:120B 模型每百万词元成本为$0.012，而 H100 + vLLM 为 $技术将两种浮点格式与两种服务技术叠加组合:FP8 仍然是KV缓存和注意力内核的关键,因为它们需要其动态范围;NVFP4(4位微缩放,微量化) 处理重量和激活;多词元预测(多代币预测,MTP) 和预充/解码分离再带来2-3天收益.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy FP8/NVFP4 memory and cost calculator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 10 · 13 (Quantization)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化 FP8/NVFP4 显存与成本计算器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 10 · 13（量化，Quantization）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么FP8在NVFP4中重量时仍然对KV缓存和注意力至关重要.
-- 在BF16,FP8和NVFP4中计算边界模型的HBM足迹,并解释节省的来源.
-- 命名黑特征TRT-LLM利用 (日-0 FP4,MTP,分类分类,全至全原始).
-- 决定什么时候TRT-LLM的NVIDIA锁值7倍的成本差距与Hopper的vLLM.
+- 解释为什么在NVFP4时,FP8对KV的缓存和注意力仍然很重要.
+- 计算前沿模型在BF16、FP8、NVFP4下HBM占用,分析节省来自哪里.
+- 描述TRT-LLM使用的黑专属功能:首日FP4、MTP、分离式服务、全互连通信原语──
+- 判断什么时候值得接受TRT-LLM的NVIDIA锁定,以获得与Hopper上VLLM的7倍成本差距.
 
-## 问题
+## 问题背景问题
 
-2026年推断经济学的边界是"每美元多少代币".答案取决于四个堆叠选择:硬件生成 (Hopper H100/H200 vs Blackwell B200/GB200),精度 (BF16 → FP8 → NVFP4),服务引擎 (vLLM vs SGLang vs TRT-LLM),和配乐 (平面 vs 分类对阵 Dynamo).
+2026年推理经济前沿问题是每美元能产生多少词元──答案取决于四层选择:硬件代际(Hopper H100/H200或Blackwell B200/GB200) 精度(BF16 → FP8 → NVFP4) 服务引擎(vLLM、SGLang、TRT-LLM),以及编排方式(普通、分离式、Dynamo)──
 
-在Hopper上,一个120B的MoE在 ~$0.09 per million tokens. On Blackwell with TRT-LLM + Dynamo, the same model runs at ~$部分缺口是硬件 (Blackwell为每GPU LLM输出量11-15x对Hopper).部分是堆:FP4重量,MTP草案,分类的预填/解码,以及MoE专家通信的NVLink5.
+珀加 vLLM 上,120B 混合专家(专家混合,MoE)模型每百万词元约 $0.09；Blackwell 加 TRT-LLM + Dynamo 上，同一模型约 $部分来自硬件:黑单 GPU LLM 吞吐量为Hopper的11-15倍;部分来自技术:FP4权重、MTP草稿、预填充/解码分离,以及用于MoE专家通信的NVLink 5 全互联通信(所有) ⋅
 
-对于经济学来说,这是交易的可移植性.理解哪些选择给出哪些缺口的份额是这门课程的重点.
+在NVIDIA技术之外无法复制这些收益,这是可移植性转换经济性的权衡.本课程重点是了解各技术选择分别贡献了多少差距.
 
-## 概念
+## 核心概念 (概念)
 
-### 为什么FP8仍然是KV缓存的地板
+### 为什么FP8 仍然是KV 缓存的最低精度(为什么FP8仍然是KV缓存的地板)
 
-2026年常见的错误:假设NVFP4适用于各处.它不适用于.KV缓存需要FP8 (8位浮点) 因为它存储了跨越广泛动态范围的注意力键和值.将KV量化为FP4导致灾难性的精度损失.
+2026年常见错误是认为NVFP4适用于所有地方,实际并非如此. 缓存需要FP8,即8位浮点数,因为注意力键和值的动态范围很宽. 将KV量化为FP4会造成灾难性精度损失:分布尾部丢失,注意力分数崩.
 
-NVFP4 (2025-2026) 适用于重量和激活.微量化:每个重量块都有自己的尺度因子,因此小块可以跨越不同的动态范围,而不会损失每ensor尺度.对于激活,FP4 保持,因为激活在层内是小范围的.
+NVFP4 (2025-2026) 适用于重量和激活.微缩为每个重量块提供独立缩缩因子,让小块覆盖不同动态范围,避免按张量统一缩缩的损失.
 
-典型的黑尔配置:
+典型的黑布莱克韦尔配置:
 
-- 权重:NVFP4 (4位微量化).
-- 激活:NVFP4.
-- 预测量:FP8.
-- 注意积累器:FP32 (软max稳定).
+- 权重:NVFP4,4 位微缩放
+- 激活:NVFP4──
+- 缓存:FP8──
+- 注意力累加器:FP32,保障软度最大稳定性.
 
-### 黑特异性原始物使用TRT-LLM
+### 专属原语 (特种)
 
-- **Day-0 FP4 weights**车型供应商直接运送FP4重量;TRT-LLM负载没有训练后转换.
-- **Multi-token prediction (MTP)**果:与EAGLE (阶段17 · 05) 的想法相同,但与TRT-LLM构建相结合.
-- **Disaggregated serving**通过 NVLink或InfiniBand传输KV缓存.与Dynamo (阶段17 · 20) 的相同想法.
-- **All-to-all communication primitives** NVLink 5 降低了MoE专家通信延迟3x对Hopper.
-- **NVFP4 + MXFP8 microscaling**硬件加速处理黑电芯的尺度因素.
+- **首日 FP4 权重（Day-0 FP4 weights）**模型服务商直接发布FP4 权重,TRT-LLM 无需训练后转换即可加载;FP4 不需要 AWQ / GPTQ 步骤。
+- **多词元预测（MTP）**们的发展与们的发展都相似,但集成到TRT-LLM 构建.
+- **分离式服务（Disaggregated serving）**通过NVLink或InfiniBand传输KV缓存,与Dynamo (第17段) 进行相同的处理.
+- **全互连通信原语（All-to-all communication primitives）**由于这些问题,我们必须要做出一些决定.
+- **NVFP4 + MXFP8 微缩放（Microscaling）**黑电压芯 用硬件加速缩放因子处理.
 
-### 你应该记住的数字
+### 应记住的数值 (你应该记住的数字)
 
-- 通过TRT-LLM,GPT-OSS-120B的HGX B200代币价为0.02/M美元.
-- 通过Dynamo (配套TRT-LLM) 通过0.012/M美元的GB200 NVL72代币.
-- 对于可比较的工作负载,H100+vLLM ≈ $0.099/M代币.
-- 在TRT-LLM更新 (2026) 的三个月内,产量增长2.8倍.
-- 博公司的每次博总额是11-15倍,
-- 黑主导于每一个提交的任务.
+- 通过TRT-LLM运行GPT-OSS-120B:0.02/M 词元。
+- 通过 迪纳摩 编排 TRT-LLM:$0.012/M 词元。
+- 可比负载下H100+vLLM:约0.09美元/M 词元──
+- 2026年三月的TRT-LLM更新带来2.8倍吞吐量
+- 黑单 GPU LLM 吞吐量为霍珀的11-15倍.
+- 黑在每项提交任务中占优.
 
-### 实际QP4质量成本
+### 实际付出的质量代价
 
-NVFP4是积极的.在推理重的工作负载 (思想链,数学,长文本的代码代码),FP4重量显著降低.每块校准减轻,但不消除.团队运输推理模型通常使用FP8重量 +FP4激活作为妥协,或坚持H200与FP8在整个.
+在推理过程中密集的工作负载上,如思维链,数学,长上下文代码生成,FP4 权重会导致可见退化.
 
-规则:在承诺 NVFP4 权重之前,总是验证您的评估设置中的任务质量.
+规则是:承诺采用NVFP4权重前,必须在自己的评估集中验证任务质量.
 
-### 为什么这是NVIDIA锁定决定
+### 为什么这是NVIDIA 锁定决策(为什么这是NVIDIA锁定决策)
 
-如果您的基础战略是多供应商,TRT-LLM是 TRT-LLM 服务的层次的非启动器.您仍然可以从vLLM上服务于混合硬件.如果您仅使用NVIDIA,则7x差距支付锁.
+如果基础设施策略要求多家供应商,TRT-LLM 服务层就不可行;你仍然可以在混合硬件上使用vLLM 服务. 如果只使用NVIDIA,7倍差距足以补偿锁定代价.
 
-### 2026 实用食谱
+### 实践方案 (2026年实践方案)
 
-对于每年100万美元以上的推断账单,运行Hopper + vLLM将在表上留下7-10倍.将成本主导的工作负载迁移到Blackwell + TRT-LLM + Dynamo.为模型代速度,保持H100 + vLLM的实验级别.在生产前验证每个NVFP4转换模型的质量.
+随着年推理账单达到1亿美元以上,继续使用Hopper + vLLM 会错失7-10倍收益.将主要成本负载迁移到Blackwell + TRT-LLM + Dynamo,实验层保留H100 + vLLM,以保证模型代速度.
 
-### 分类奖励
+### 分离部署额外收益 (分类奖金)
 
-在Blockwell上,乘数堆积:FP4重量 × MTP加速 × 分类配置 ×缓存知路线. 7x数量假设这个完整堆积.
+阶段 17 · 20 深入介绍TRT-LLM的分离式服务,即独立预填池与解码池──Blackwell 上收益叠加:FP4 权重 × MTP 加速 × 分离式放置 × 缓存感知路由──7倍数值假设使用这个套装完整技术──
 
 ```figure
 pipeline-parallel
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`计算HBM足迹,解码吞吐量 (内存绑定模式) 和$/M代币为模型跨三个堆:H100 + BF16 + vLLM,H100 + FP8 + vLLM,B200 + NVFP4/FP8 + TRT-LLM.运行它以查看合并效果和每个变化所贡献的差距.
+`code/main.py`计算模型在三套技术上 HBM 占用、内存带宽限时的解码吞吐量和每百万元美元词费:H100 + BF16 + vLLM、H100 + FP8 + vLLM、B200 + NVFP4/FP8 + TRT-LLM──运行它,查看叠加效应及每项变化对差距的贡献──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-trtllm-blackwell-advisor.md`鉴于工作量,模型规模和年次代币量,它决定了黑+TRT-LLM堆是否值得NVIDIA锁.
+本课产出发 `outputs/skill-trtllm-blackwell-advisor.md`根据负载量,模型规模和年度词元量,判断黑尔+TRT-LLM是否值得接受NVIDIA 锁定
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`在一个有30%活跃参数的120B MoE上,计算H100 BF16,H100 FP8和B200 NVFP4/FP8的内存带宽限制解码吞吐量.
-2. 顾客每年花费2亿美元用于H100+vLLM. 考虑到经济差距7倍,他们需要购买多少黑GPU才能在12个月内抵偿 TRT-LLM迁移?
-3. 在 NVFP4 重量转换后,您会看到精度在 MATH 上下降3点. 举个恢复路径:一个质量第一 (保持FP8 重量),一个成本第一 (与域内数据校准).
-4. 读一读MLPerf v6.0推断结果. 哪个任务有最小的黑超 Hopper差距,为什么?
-5. 在NVFP4重量下计算405B模型所需的HBM + 128k背景下FP8KV缓存.它是否适合单个GB200NVL72节点?
+1. 运行`code/main.py`△对活跃参数占30%的120B MoE,计算H100 BF16、H100 FP8、B200 NVFP4/FP8的内存带宽限解码吞吐量──最大跃升来自哪里?
+2. 客户每年在H100+vLLM上花费2M美元. 假设经济性差距是7倍,为12个月内摊销TRT-LLM迁移成本,需要购买多少块布莱克威尔GPU才能达到亏平衡?
+3. 根据NVFP4权重转换后,MATH准确率下降3个百分点――给出两条恢复路径:质量优先保留FP8权重,成本优先领域数据校准――
+4. 阅读MLPerf v6.0 推理结果. 黑尔与霍珀的差距为什么最小?
+5. 计算 405B 模型在 NVFP4 权重、FP8 KV 缓存、128k 上下文下需要的HBM──单个 GB200 NVL72 节点能否容量?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| FP8 | "eight-bit float" | 8-bit floating point; used for KV cache and attention due to dynamic range |
-| NVFP4 | "four-bit micro" | NVIDIA's 4-bit microscaling FP format; weights and activations on Blackwell |
-| MXFP8 | "MX eight" | Microscaling FP8 variant; hardware-accelerated on Blackwell Tensor Cores |
-| Day-0 FP4 | "ship FP4 weights" | Model providers release weights already in FP4; no post-train conversion step |
-| MTP | "multi-token prediction" | TRT-LLM's integrated speculative-decoding draft (Phase 17 · 05) |
-| Disaggregated serving | "split prefill/decode" | Prefill and decode on separate GPU pools; KV transferred over NVLink/IB |
-| All-to-all | "MoE expert comm" | Communication pattern routing tokens to expert GPUs; NVLink 5 cuts 3x |
-| InferenceX | "SemiAnalysis inference bench" | The 2026 industry-accepted cost-per-token benchmark |
+| FP8 | “八位浮点” | 8 位浮点，因动态范围用于 KV 缓存和注意力 |
+| NVFP4 | “四位微缩放” | NVIDIA 的 4 位微缩放浮点格式，用于 Blackwell 权重和激活 |
+| MXFP8 | “MX 八位” | 微缩放 FP8 变体，由 Blackwell Tensor Core 硬件加速 |
+| 首日 FP4（Day-0 FP4） | “直接交付 FP4 权重” | 模型服务商发布的权重已是 FP4，无训练后转换 |
+| 多词元预测（MTP） | “一次预测多个词元” | TRT-LLM 集成的推测解码草稿（阶段 17 · 05） |
+| 分离式服务（Disaggregated serving） | “拆开预填充与解码” | 两者使用独立 GPU 池，通过 NVLink/IB 传输 KV |
+| 全互连通信（All-to-all） | “MoE 专家通信” | 将词元路由到专家 GPU 的通信模式，NVLink 5 延迟降至三分之一 |
+| InferenceX | “SemiAnalysis 推理基准” | 2026 年行业认可的单词元成本基准 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [NVIDIA — Blackwell Ultra MLPerf Inference v6.0](https://developer.nvidia.com/blog/nvidia-blackwell-ultra-sets-new-inference-records-in-mlperf-debut/) 2026年4月MLPerf结果.
-- [NVIDIA — MoE Inference on Blackwell](https://developer.nvidia.com/blog/delivering-massive-performance-leaps-for-mixture-of-experts-inference-on-nvidia-blackwell/) NVLink 5 全面和MoE核.
-- [TensorRT-LLM Overview](https://nvidia.github.io/TensorRT-LLM/overview.html)官方发动机文件.
-- [NVIDIA — Introducing Dynamo](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)在TRT-LLM以上的分类配乐.
-- [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/)发布黑数字的基准数据集.
+- [NVIDIA：Blackwell Ultra MLPerf Inference v6.0](https://developer.nvidia.com/blog/nvidia-blackwell-ultra-sets-new-inference-records-in-mlperf-debut/):2026 年 4 月 MLPerf 结果──
+- [NVIDIA：Blackwell 上的 MoE 推理](https://developer.nvidia.com/blog/delivering-massive-performance-leaps-for-mixture-of-experts-inference-on-nvidia-blackwell/)互联网与核电部
+- [TensorRT-LLM 概览](https://nvidia.github.io/TensorRT-LLM/overview.html)官方引擎文档:
+- [NVIDIA：Dynamo 简介](https://developer.nvidia.com/blog/introducing-nvidia-dynamo-a-low-latency-distributed-inference-framework-for-scaling-reasoning-ai-models/)的分离式编排
+- [MLPerf 推理基准](https://mlcommons.org/benchmarks/inference-datacenter/)发布黑尔数值的基准套件.

@@ -1,135 +1,135 @@
-# 推理平台经济 烟花,一起,基底,模特,复制,任何规模
+# 推理平台经济性(推理平台经济学):火灾工作、一起、基石、模拟、复制、尺度
 
-> 2026 年推断市场不再是GPU 租时间.它分为定制 (Groq,Cerebras,SambaNova),GPU 平台 (Baseten, Together, Fireworks, Modal) 和API 首选市场 (Replicate,DeepInfra).$1/hr per GPU on May 1, 2026, and $根据10T+代币/日的4B估值, 按数量驱动的模型工作.$300M Series E at $2026年1月5B. 竞争定位规则很简单:烟花优化延迟,一起优化目录宽度,Basen优化企业抛光,Modal优化Python-原生DX,复制优化多模达达,Anyscale优化分布式Python. 这一课给你一个可以交给创始人的矩阵.
+> 2026年推理市场不再只是租用GPU时间,而是分为定制芯片.$1/小时；$根据规模驱动模式,4B的估值和每天10T+ 词元处理量说明.$300M 的 E 轮融资，估值 $5B──竞争定位很明确:火灾工程 优化延迟,一起 优化模型目录广度,Baseten 打磨企业级体验,模特 优化Python 原生开发者体验(开发者体验,DX),复制 扩展多模态覆盖,一级 优化分布式Python──本课提供一个可以交给创始人的选矩阵──
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy per-call economics comparator)
-**Prerequisites:** Phase 17 · 01 (Managed LLM Platforms), Phase 17 · 04 (Serving Engine Internals)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，单次调用经济性的简化比较器)
+**Prerequisites:** 阶段 17 · 01（托管 LLM 平台，Managed LLM Platforms）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出三个市场细分 (定制,GPU平台,API首) 并将每个供应商映射到一个细分.
-- 解释为什么"每代币"API定价模型向服务引擎的成本曲线压缩而不是硬件的成本曲线.
-- 计算每次请求的有效成本,至少在三个供应商中计算,并解释每分钟 (Baseten, Modal) 什么时候超过每代币.
-- 确定哪个平台是给定的工作负载的默认正确的 (无服务器爆发,稳定高吞吐量,精细调节的变体,多模式).
+- 出三种细分市场,并将各服务商归纳于应对类别.
+- 解释为什么API 定价会向服务引擎的成本曲线收,而不是硬件成本曲线收.
+- 计算至少三家服务商的实际单次请求成本,并解释何时按分钟计费 (Basen 模型) 比按词元计费划算.
+- 为给定工作负载选择合适的默认平台:无服务器突发流量"",稳定高吞吐"",微调变体或多模态"",
 
-## 问题
+## 问题背景问题
 
-您评估了管理的超级级平台.您决定需要一个更窄,更快的供应商. 烟花为延迟, 合并为宽度, 贝塞顿为一个精细调节的定制模型. 现在您有六个真正的选择, 价格页面不排列. 烟花显示.$/M tokens; Baseten shows $演出节目$/second; Replicate shows $没有模拟工作负载,你不能把它们相比.
+你已经评估了超大规模云服务商的托管平台,决定需要定位更专业,更快的服务商:$/M 词元，Baseten 按 $现在,我们要做什么?$/秒，Replicate 按 $没有建立工作负载模型,就无法直接比较.
 
-更糟糕的是,每个价格表格背后的商业模式是不同的. 烟花在共享GPU上运行了自己的定制引擎 (FireAttention);每代币的速度反映了它们的利用曲线. 基给你提供了Trus+专用GPU;每分钟反映了独占性. 模特是真实的 Python 无服务器 每秒的发票,低于秒的冷开始. 产出相同 (LLM响应),三个不同的成本函数.
+更麻烦的是,每种定价背后的商业模式也不同. 火车在共享GPU上运行自研引擎 FireAttention,词元费率反映其利用率曲线.
 
-这一课模拟了六个,告诉你每一个人当胜利.
+本课程由六个平台构建,说明各自在哪些情况下取得胜利.
 
-## 概念
+## 核心概念 (概念)
 
-### 三个部分
+### 三种细分市场 (三个部分)
 
-**Custom silicon**Groq (LPU),Cerebras (WSE),SambaNova (RDU).通常比 GPU 基于同一模型的集群快 5-10倍解码.高的每代币价格 (Groq在 Llama-70B 上是2025年底的 ~ 0.99 美元/M),但对于延迟敏感的使用案例来说是不可击败的.Groq是语音代理和实时翻译的生产选择.
+**定制芯片（Custom silicon）**:Groq(LPU)、Cerebras(WSE)、SambaNova(RDU)。同一模型的解码速度通常比GPU集群快 5-10倍.
 
-**GPU platforms**Baseten,Together, Fireworks,Modal,Anyscale.运行在NVIDIA (H100,H200,B200在2026年) 或有时AMD. "原料GPU租" (RunPod,Lambda) 和"超级级管理服务" (Bedrock) 之间的经济层.
+**GPU 平台（GPU platforms）**根据NVIDIA的数据库,NVIDIA 运行在NVIDIA GPU 上,在2026年为H100、H200、B200),有时也使用AMD.它们位于裸GPU租 (RunPod、Lambda) 和超大云托管服务 (Bedrock) 之间.
 
-**API-first marketplaces**复制,深度信息,开路由器,FAL. 广的目录,预测或秒支付,强调时间到第一次通话.
+**API 优先模型市场（API-first marketplaces）**复制,深度信息,开启路由器,落下,目录广泛,按预测或按秒付费,强调尽快完成首次调用.
 
-### 烟花 延迟优化的GPU平台
+### 烟花:优化延迟的GPU 平台(烟花 延迟优化GPU平台)
 
-- 根据标准,在同等配置上,该系统的延迟速度低于vLLM的4倍.
-- 对于非互动工作负载,批量级为50%的无服务器率.
-- 精细调节的模型与基本模型相同的速度提供了真正的区别,而不是为您的LoRA收取溢价的提供商.
-- 2026年中期:按需加增1美元1小时的GPU租金,从2026年5月1日起.
-- 金融信号:400亿美元的估值,每天处理10万多个代币.
+- 使用自发研发的 FireAttention 引擎,宣传在等效配置下延迟降至vLLM的四分之一.
+- 面向非互联工作负载的批量处理档位,价格约为无服务器档位的50%──
+- 微调模型与基础模型采用相同的服务费用,相比较为LoRA加价的服务商,这是实质差异.
+- 2026年中期:按需GPU租价格自2026年5月1日起提高1美元/小时,大规模使用量可协商批量价格.
+- 财务信号:估值4亿美元,每天处理10T+词元.
 
-###  宽度优化
+### 合一:优化覆盖广度 (合一 宽度优化)
 
-- 超过200个模型,包括在上游发布后几天内发布的开源版本.
-- "AI原生云"定位量和目录.
-- 推理+细调+训练在一个API中.
+- 提供200多个模型,包括在上游发布几天内接入的开源模型.
+- 相同的LLM模型比复制 便宜50-70%,其AI原生云定位重量规模与目录广度.
+- 通过同一个API 提供推,微调和培训.
 
-###  企业-波兰-优化
+### 基本面:打磨企业级体验(基本面 企业-波兰-优化)
 
-- 托拉斯框架:包含依赖性,秘密的模型包装,服务配置在一个表格中.
-- 按分钟计费,可缓解冷启动.
-- 标准化, HIPAA准备好,一般的金融科技和医疗保健选择.
-- $5B valuation, January 2026 Series E ($公司的资本公司,IVP,NVIDIA.
+- 托管框架:使用相同的清单封装模型的依赖,密钥和服务配置.
+- 按分钟计费,并提供合理的冷启动缓解措施.
+- 提供2型SOCII,具有HIPAA就绪能力,是金融科技和医疗的常见选择.
+- 估值$5B，于 2026 年 1 月完成 E 轮融资（来自 CapitalG、IVP、NVIDIA 的 $水,水
 
-### 模拟  字符串原生优化
+### 模特:优化 Python 原生体验(模特  Python原生优化)
 
-- 纯Python中的基础设施作为代码.`@modal.function(gpu="A100")`并且只有一次命令.
-- 低温为2~4秒,小型车型则<1秒.
-- $87M Series B at $1.1B估值 (2025). 在独立调查中,开发者经验得分最强.
+- 用纯Python实现基础设施即代码 (Infrastructure as Code) ⋅为函数添加`@modal.function(gpu="A100")`装饰器,即可用一条命令部署.
+- 按秒计费――预热后冷启动为 2-4s,小模型低于 1s――
+- 截至2025年$1.1B 估值完成 $在独立调查中,开发者体验得分最高.
 
-### 复制 多模宽度
+### 复制:多模态覆盖广度
 
-- 预测费用,是图像,视频和音频模型的默认平台.
-- 集成生态系统 (Zapier,Vercel,CMS插件).
-- 在每代币的利率上,LLM较少竞争力,但在多元化品种上获胜.
+- 根据预测计费,是图像,视频和音频模型的默认平台.
+- 具有集成生态,包括Zapier、Vercel 和 CMS插件──
+- 士师每词费率竞争力较弱,但多模态类型占优势.
 
-### 任何规模的射线原生
+### 任何规模:Ray 原生(Anyscale 射线原生)
 
-- 基于Ray;RayTurbo是Anyscale专有推断引擎 (与vLLM竞争).
-- 最适合分布式Python工作负载,其中推断步骤是一个更大的图中的节点.
-- 管理了雷集群,与雷空气和雷服务密切集成.
+- 基于Ray构建,RayTurbo是任何规模的专业推理引擎,与vLLM竞争.
+- 最适合分布式Python工作负载,其中推理只是一个更大的计算图中的节点.
+- 提供托管 雷集群,与雷空气和雷服务 紧密集成──
 
-### 每个奖金时,每分钟的比分
+### 按词元与按分钟:各自何时胜出(每令牌对每分钟当每个赢得)
 
-每个代币是有意义的,当工作负载是延迟不敏感和爆你只支付你使用的东西. 每分钟是有意义的,当利用率是高的和可预测的,你打败每代币一旦你和GPU.
+工作负载对延迟不敏感且流量突发时,按数量计费合理,因为仅为实际使用费用.
 
-严格规则:在专用GPU持续使用的工作负载超过30%时,每分钟 (Baseten,Modal) 开始超过每代币 (Fireworks, Together).在此下,每代币获胜,因为你避免为空付款.
+粗略规则是:专用GPU持续利用率超过30% 时,按分钟计费 (按分钟计费) 开始比按词元计费 (按火灾工程) 计划.
 
-### 定制发动机是真正的沟
+### 自研引擎才是真正的护城河(定制引擎是真正的沟)
 
-根据VLLM和SGLang的定义,VLLM+SGLang的产品均占产品开源推理的80%左右,平台层的区别是DX,归因和SLA.
+位于vLLM和SGLang上的各平台都声称拥有自主研发引擎,例如 FireAttention、RayTurbo 和 Baseten 推理──这些说法带有营销彩色──更诚实的表述是:vLLM +SGLang 占开源推理的80%左右,而平台层次的差异主要在DX、成本归因和SLA──
 
-### 你应该记住的数字
+### 应记住的数值 (你应该记住的数字)
 
-- 烟花GPU租: $1/小时加息,从2026年5月1日起.
-- 烟花声称:在相当配置上,延迟比vLLM低4倍.
-- 合计:比在 LLM上复制品便宜50-70%.
-- 基质估值: $5B (Series E, Jan 2026, $周围的300米.
-- 资产估值:1.1亿美元 (B系列,2025年).
-- 每分钟的比率超过持续使用率的30%
+- 烟花GPU租价格从2026年5月1日起提高1美元/小时.
+- 宣称:等效配置下延迟降至vLLM的四分之一.
+- 合同的LLM价格比复制低50-70%──
+- 基值 估值$5B（2026 年 1 月 E 轮，融资 $水,水
+- 资本估值为1.1亿美元,2025年B轮)
+- 持续利用率超过30%左右,按分钟计费胜过按词元计费.
 
 ```figure
 cost-per-token
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`报告 报告 报告 报告 报告 报告 报告 报告 报告 报告 报告$/day and effective $运行它,以找到每代币和每分钟之间的平衡.
+`code/main.py`基于合成工作负载,跨定价模式比较六家服务商,报告每天美元成本和实际每百万元美元成本.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-inference-platform-picker.md`根据工作负载配置,SLA和预算,选择主要推断平台并命名下位.
+本课产出发 `outputs/skill-inference-platform-picker.md`△根据工作负载图片、SLA 和预算,选择主要推理平台,并指明次优选──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`根据"H100"的70B模型,巴塞顿 (每分钟) 比"烟花" (每代币) 更多.
-2. 您的产品提供图像生成,聊天,语音与文字,
-3. 假如您的 40% 的流量转移到批量级 (50%折扣).
-4. 监管的客户需要SOC 2类型II+HIPAA+专用GPU.哪三个平台是可行的,哪个在FinOps中赢得胜利?
-5. 根据Llama 3.1 70B的1000个预测, 价格比较于火箭无服务器, 随需, 专用Baseten和复制API.
+1. 运行`code/main.py`△在一块H100上运行70B模型时,持续利用率达到多少,Baseten(按分钟)比烟花(按词元) 划算?自行推导交点,与经验规则比较。
+2. 产品提供图像生成,聊天和语音转字.
+3. 烟花对主要模型价格$1/小时. 如果40%的流量转移到批量处理档位,建立混合成本影响模型.
+4. 监管客户要求SOC 2类 II、HIPAA 和专用GPU──哪三个平台可行?哪个在FinOps方面胜利?
+5. 根据" 果"的数据, 果的价格是多少?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Custom silicon | "non-GPU chips" | Groq LPU, Cerebras WSE, SambaNova RDU — optimized for decode |
-| FireAttention | "Fireworks engine" | Custom attention kernel; marketed at 4x lower latency than vLLM |
-| Truss | "Baseten's format" | Model packaging manifest; dependencies + secrets + serving config |
-| Per-token | "API pricing" | Charge by tokens consumed; pay for no idle |
-| Per-minute | "dedicated pricing" | Charge by wall-clock GPU time; wins at high utilization |
-| Per-prediction | "Replicate pricing" | Charge per model invocation; common for image/video |
-| RayTurbo | "Anyscale engine" | Proprietary inference on Ray; competes with vLLM on Ray clusters |
-| Batch tier | "50% off" | Non-interactive queue at reduced rate; common on Fireworks, OpenAI |
-| Fine-tuned at base rate | "Fireworks LoRA" | Charge LoRA-served requests at base model's rate (differentiator) |
+| 定制芯片（Custom silicon） | “非 GPU 芯片” | Groq LPU、Cerebras WSE、SambaNova RDU，针对解码优化 |
+| FireAttention | “Fireworks 引擎” | 自研注意力内核，宣传延迟降至 vLLM 的四分之一 |
+| Truss | “Baseten 的格式” | 模型封装清单，包含依赖、密钥和服务配置 |
+| 按词元（Per-token） | “API 定价” | 按消耗词元收费，不为空闲付费 |
+| 按分钟（Per-minute） | “专用资源定价” | 按 GPU 的实际占用时长收费，高利用率时占优 |
+| 按预测（Per-prediction） | “Replicate 定价” | 按模型调用收费，常见于图像和视频 |
+| RayTurbo | “Anyscale 引擎” | Ray 上的专有推理引擎，在 Ray 集群上与 vLLM 竞争 |
+| 批处理档位（Batch tier） | “五折” | 低费率的非交互队列，常见于 Fireworks 和 OpenAI |
+| 微调模型按基础费率计费（Fine-tuned at base rate） | “Fireworks LoRA” | LoRA 请求按基础模型费率收费，是差异化能力 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Fireworks Pricing](https://fireworks.ai/pricing)每代币的价格,批次级别,GPU租.
-- [Baseten Pricing](https://www.baseten.co/pricing/)每分钟的利率,承诺能力,企业层次.
-- [Modal Pricing](https://modal.com/pricing)每秒GPU速度和免费级别.
-- [Together AI Pricing](https://www.together.ai/pricing)模型目录和每代币价格.
-- [Anyscale Pricing](https://www.anyscale.com/pricing)雷土博和雷管理价格.
-- [Northflank — Fireworks AI Alternatives](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference)比较评估.
-- [Infrabase — AI Inference API Providers 2026](https://infrabase.ai/blog/ai-inference-api-providers-compared)供应商景观.
+- [Fireworks 定价](https://fireworks.ai/pricing)据了解,在中国,
+- [Baseten 定价](https://www.baseten.co/pricing/)时钟费率,承诺容量,企业档位.
+- [Modal 定价](https://modal.com/pricing)免费档位与免费档位
+- [Together AI 定价](https://www.together.ai/pricing)模型目录与词元费率──
+- [Anyscale 定价](https://www.anyscale.com/pricing)雷土博与托管雷的定价
+- [Northflank：Fireworks AI 替代方案](https://northflank.com/blog/7-best-fireworks-ai-alternatives-for-inference)评价:
+- [Infrabase：2026 年 AI 推理 API 服务商](https://infrabase.ai/blog/ai-inference-api-providers-compared)服务商格局

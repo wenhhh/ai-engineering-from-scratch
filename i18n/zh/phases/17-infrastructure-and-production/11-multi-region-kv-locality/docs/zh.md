@@ -1,130 +1,130 @@
-# 多区域LLM服务和KV缓存位置
+# 多区域LLM 服务与KV 缓存局部性(多区域LLM服务和KV缓存本地)
 
-> 轮负载平衡对缓存的LLM推断具有积极的危害. 没有登陆其前的节点的请求支付了全额预填成本 大约800 ms在P50上长时间提示与 ~ 80 ms在缓存中击. 2026年,生产模式是一个缓存知性路由器 (vLLM Router in Rust, llm-d路由器) 消耗KV缓存事件和路由在前-hash匹配. 最近的研究 (GORGO) 使跨地区网络延迟成为路由目标中明确的术语. 商业"跨区域推理" (Bedrock跨区域推理,GKE多集群网关) 提供,以不透明的方式处理推理,而不是处理TTFT. 摩根大通和梅奥诊所在2024年11月在22分钟内进行了东部-1的失败. 实际情况: 32%的LLM DR失败是因为团队备份了权重,
+> 轮询负载平衡 (轮盘负载平衡) 将直接损害有缓存的LLM推理. 要求未落到持有其前的节点,必须支付完整的预充成本:长提示词的P50约800 ms,缓存命中约80 ms. 2026年生产模式是缓存感知路由器. 实现的VLLM路由器,llm-d路由器),消费KV缓存事件,前哈希配路由. 最近的研究GORGO将跨区域网络延迟显而易见的纳路由. 商业目标跨区域推理. 跨区域推断. 跨区域推断. GKE多群网,将视为黑色,可用而非TTFT. 处理. 通过临床处理文件,在2024年11月至22日,由于重灾,已被遗忘了,已被分类的LDRM转移权力.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy prefix-cache-aware router simulator)
-**Prerequisites:** Phase 17 · 04 (vLLM Serving), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化前缀缓存感知路由模拟器)
+**Prerequisites:** 阶段 17 · 04（vLLM 服务，vLLM Serving）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么轮负载平衡破解缓存推断,并量化TTFT罚款.
-- 图表一个缓存知情的路由器:输入 (KV缓存事件),算法 (前置-hash匹配),断器 (GPU利用).
-- 指定LLM (缺失代码文件/量化配置) 的 32% DR失败驱动程序,并指定一个三文件的DR检查列表.
-- 区分跨地区商业服务 (Bedrock CRI,GKE多集群网关) 与KV意识的路由.
+- 解释轮询均衡为何破坏缓存推理,并量化TTFT代价──
+- 绘制缓存感知路由器:输入 KV 缓存事件,算法为前哈希匹配,平局时按GPU利用率选择──
+- 报告指出,导致32%的LLM 灾难性失败的原因,即缺少分词器文件或量化配置,并列出三项灾难性文件清单.
+- 区分商业跨区域服务(Bedrock CRI、GKE多集群门口) 与KV 感知路由──
 
-## 问题
+## 问题背景问题
 
-你的服务运行在美国东-1,美国西-2,欧西-1. 你把ALB前面和轮. 预先预先缓存击中率下降到8%. TTFT P50三倍. 你的vLLM日志显示每个请求都支付完整的预先填充成本.
+服务运行到美国东部-1,美国西部-2,欧盟西部-1,前面放弃轮询 ALB――生产前缓存命中降至8%,TTFT P50 增至三倍,vLLM 日志显示每次请求都承担完整的预填充成本――
 
-圆机是无国籍服务的最佳方法.LLM推理是设计的状态KV缓存编码了模型所看到的一切.路由盲是向错误的缓存.
+轮询适合无状态服务,但LLM 推理天生有状态,KV 缓存编码了模型见过的内容――盲目路由就是路由到错误缓存――
 
-您的团队有一个DR计划.您将模型重量备份到S3跨区域. 区域中断发生;您尝试过失;复制拒绝启动.您忘记了tokenizer.json,量化配置和RoPE扩展配置在您没有同步的单独桶中.
+另一个问题是灾难备案. 团队将模型权重跨区域备份到S3,区域故障后尝试切换,副本拒绝启动.
 
-多区域LLM服务是一个缓存问题,一个路由问题,一个DR卫生问题,而不是负载平衡问题.
+多区域LLM服务是缓存,路由和灾难准备完整性问题,而不是仅仅是负载平衡器问题.
 
-## 概念
+## 核心概念 (概念)
 
-### 缓存知性路由
+### 缓存感知路由(缓存知性路由)
 
-请求带着提示.路由器将前 Hash (例如,第512个代币);它问每个复制符号"你有没有这个前存储吗?"复制符号在一个 pub/sub频道上发布KV缓存事件,因为它们分配和驱逐区块.路由器选择了复制符号与匹配,如果没有人,则会通过基于 GPU 实用式的打器.
+带提示词的请求到达后,路由器对前,例如前512词元,计算哈希,并询问副本是否缓存该前──副本在分配、淘汰块时通过发布/订阅通道发布KV 缓存事件──路由器选匹配副本;无人匹配则根据GPU利用率决定──
 
-**vLLM Router**产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品: 产品:`kv.cache.block_added`随着事件的发生,保持一个前-hash →复制索引,路线与O(1) 查找. 没有匹配时,它会进入最小的队列深度.
+**vLLM Router**产量: 订阅 `kv.cache.block_added`事件,维护前哈希到副本的索引,以$O(1)$查找路由;未命中则选择最短队列──
 
-**llm-d router**通过ControlPlane API发布事件.
+**llm-d router**通过控制飞机API发布事件.
 
-**SGLang RadixAttention**交叉反路由是严格上游的.
+**SGLang RadixAttention**通过"中部"的应对机制,跨副本路由严格位于其上游.
 
-### 数字
+### 数值 (数量)
 
-通过2K标记提示,Llama 3.3 70B FP8,H100:
-- 缓存击中 (相同的复制,预写本): ~80 ms.
-- 缓存错误 (冷预填): ~ 800 ms.
+标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签
+- 缓存命中,同副本且前驻留:约80 ms──
+- 缓存未命中,冷预填充:约800 ms──
 
-如果你的路由器在复制中达到60至80%的预写缓存,你将近乎在N复制容量上实现单次复制性能.如果它达到10%,你将近乎简单的扩展.
+相差 10 倍──跨副本前缓存命中率为 60-80% 时,能以 N 副本容量接近单副本性能;只有 10% 时,则接近简单扩容──
 
-### 跨区域具有新的限制 网络延迟
+### 跨区域的新约束:网络延迟(跨区域有新的限制 网络延迟)
 
-区域间RTT:
-- 美国东部-1 美国西部-2: ~65 ms.
-- 美国东部-1 欧西部-1:75 ms
-- 东北-1 南东-1: ~220 ms.
+区域间往返时间:
+- 美国东部-1 美国西部-2:约65 ms──
+- 美国东部-1 欧西部-1:约75 ms──
+- 美国东部-1 南东-1:约220 ms──
 
-如果路由从 us-east-1 传输到 ap-southeast-1 的热先,则保存的预填 (800 → 80 ms) 将被 440 ms 回路减小.`prefill_time + network_latency`经常答案是继续区域路由, 除了在大量的多MB预写,
+如果将美国东部-1 请路由到南东部-1 的热门前,省的预填时间(800 → 80 ms,即 720 ms) 在扣除约 220 ms RTT 后便缩水到约 500 ms;而一旦远端地区发生排队或已经淘汰该前,这个积分就会消失.`prefill_time + network_latency`预填充通常应保持区域内路径,除非前达到数 MB、预填充占主导地位.
 
-### 商业"跨地区推断"在这里没有帮助
+### 商业跨区域推理无法解决这个问题(商业"跨地区推理"在这里没有帮助)
 
-亚华斯贝德罗克跨区域推理在容量压力时自动将请求传送到其他地区.它优化可用性,而不是TTFT,并将推理视为不透明.GKE多集群网关是相同的服务级故障,没有KV缓存的意识.
+在容量紧张时自动将请求路由到其他区域,优化是可用性而不是TTFT,将被推理为黑箱――GKE多集群门户也一样:服务级故障转移,不感知KV缓存――
 
-它们可以处理"东部-1正在火灾"的情况. 缓存的路由处理TTFT的情况.
+即使采用这些服务,仍然需要应用缓存感知路由器.
 
-### 医疗卫生 32%的文件缺失问题
+### 灾备完整性:32% 的文件缺失问题(DR卫生问题 32% 的文件缺失问题)
 
-据2026年公布的统计数据显示, 32% 的LLM DR失败是因为团队支持重量,
+据报道,在2026年,大约有32%的 LLM 灾难失败,
 
-- `tokenizer.json`或`tokenizer.model`
-- 定量化配置 (`quantize_config.json`值,AWQ尺度,GPTQ零点)
-- 模型特定配置 (RoPE扩展,注意力面具,聊天模板)
-- 发动机配置 (`vllm_config.yaml`采样默认,LoRA适配器表现)
+- `tokenizer.json`或`tokenizer.model`,我知道.
+- 量化配置:`quantize_config.json`△AWQ 缩放因子、GPTQ 零点──
+- 模型专用配置:RoPE 缩放、注意力掩码、聊天模板──
+- 引擎配置:`vllm_config.yaml`采样默认值,LoRA 适配器清单.
 
-修复是三个文件的最低DR宣言:
+修复是至少包含三项灾难备案清单:
 
-1. 所有文件都在HF模型 repo (权重+配置+代币化器) 下.
-2. 机器特定服务配置.
-3. 部署说明书 (K8s YAML,Dockerfile,依赖锁).
+1.  模型仓库全部文件:权重、配置、分词器──
+2. 引擎专用服务配置――
+3. 部署清单:K8s YAML、Docker文件、依赖锁文件──
 
-另外,每季度都进行一次 DR 演习. 摩根大通东部-1 演习在2024年11月恢复了22分钟,
+另外每季度进行灾难准备演习. 摩根大通2024年11月美国东部-1演习将在22分钟内恢复,正因为操作手册已经进行了演习.
 
-### 数据居住位置是直角的
+### 数据驻留是独立约束 (数据居住是直角)
 
-如果您的缓存知性路由器向 us-east-1发送来自巴黎的请求,您违反了GDPR,无论 TTFT获益如何. 在优化缓存之前按居住界限分区路由器.
+欧盟客户受保护健康信息 (PHI) 无法离开欧盟. 如果缓存感知路由器为匹配,将向美国东部发送巴黎请求,无论TTFT 改善多少,都违反GDPR.
 
-### 你应该记住的数字
+### 应记住的数值 (你应该记住的数字)
 
-- 缓存击中与错失的TTFT差距: ~ 10x (2K提示时80ms与800ms).
-- 区域间RTT美国-欧盟: ~75 ms.
--  DR 失败: 32% 失去了代币/量子配置.
-- 摩根大通东部-1失败时间:2024年11月22分钟 (30分钟SLA).
+- 提示词缓存命中与未命中的TTFT差距约为10倍:80 ms与800 ms──
+- 美国与欧盟地区的RTT:约75 ms──
+- 32% 灾难失败缺少分词器或量化配置.
+- 摩根大通 2024 年 11 月 美国东部-1 故障转移:22 分钟,SLA 为 30 分钟.
 
 ```figure
 cache-aware-router
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`在多区域工作负载上模拟三个路由策略 (Round-robin, cache-aware区域, cache-aware全球).报告缓存击中率,TTFT P50/P99,跨区域账单.
+`code/main.py`在多区域负载上模拟轮询,区域内缓存感知,全局缓存感知三种路径,报告命中率,TTFT P50/P99 和跨区域账单.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-multi-region-router.md`考虑到地区,居住限制和SLA,制定路由计划.
+本课产出发 `outputs/skill-multi-region-router.md`△根据区域的定居约束和SLA的设计路由方案.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`根据75ms的RTT,跨地区路由速度比仅在本地路由速度高于多少?
-2. 预测器的击中率从70%降至12%. 诊断出三个可能的原因和可观察的证据.
-3. 设计一个DR表格,为vLLM中提供的70B AWQ量化模型设计,具有5个LoRA适配器.列出每个文件和配置.
-4. 论证贝德罗克跨地区推断是否"足够"对于具有严格的TTFTSLO的金融科技公司.
-5. 关于巴黎的请求与美国东部的前相匹配.
+1. 运行`code/main.py`◎RTT为 75 ms 时,提示词多长,跨区域路由才优于仅本地路由?
+2. 缓存命中率从70%降至12%,诊断三个可能原因,并列出可以确认各原因的观测量.
+3. 为vLLM 上带 5 个 LoRA 适配器的 70B AWQ 模型设计灾难备案清单,列出每个文件和配置.
+4. 对于TTFT SLO 严格的金融科技服务,Bedrock 跨区域推理是否足够?引用具体行为论证.
+5. 巴黎要求匹配美国东部-1前,是否路由过去?写出策略.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cache-aware routing | "smart LB" | Route on prefix-hash match to KV-cache-holding replica |
-| KV-cache events | "cache pub-sub" | Replicas publish block add/evict; router indexes |
-| Prefix hash | "cache key" | Hash of first N tokens used as router lookup |
-| GORGO | "cross-region routing research" | arXiv 2602.11688; network latency as explicit term |
-| Cross-region inference | "Bedrock CRI" | AWS product; availability failover, not TTFT awareness |
-| DR manifest | "the backup list" | Every file needed to restore — not just weights |
-| Data residency | "GDPR boundary" | Legal constraint on which region sees user data |
-| RTT | "round-trip time" | Network latency; 75 ms US-EU, 220 ms US-APAC |
-| LLM-aware LB | "cache-hit LB" | Cache-aware router as a product category |
+| 缓存感知路由（Cache-aware routing） | “智能负载均衡” | 按前缀哈希匹配，路由到持有 KV 缓存的副本 |
+| KV 缓存事件（KV-cache events） | “缓存发布订阅” | 副本发布块增加/淘汰事件，路由器建立索引 |
+| 前缀哈希（Prefix hash） | “缓存键” | 前 N 词元的哈希，供路由器查找 |
+| GORGO | “跨区域路由研究” | arXiv 2602.11688，将网络延迟显式纳入目标 |
+| 跨区域推理（Cross-region inference） | “Bedrock CRI” | AWS 产品，处理可用性故障转移，不感知 TTFT |
+| 灾备清单（DR manifest） | “备份列表” | 恢复所需全部文件，而不只是权重 |
+| 数据驻留（Data residency） | “GDPR 边界” | 哪些区域可看到用户数据的法律约束 |
+| 往返时间（RTT） | “来回耗时” | 网络延迟，美国至欧盟 75 ms，至亚太 220 ms |
+| LLM 感知负载均衡（LLM-aware LB） | “缓存命中负载均衡” | 作为产品类别的缓存感知路由器 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [BentoML — Multi-cloud and cross-region inference](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
-- [arXiv — GORGO (2602.11688)](https://arxiv.org/html/2602.11688v1)跨地区 KV缓存重复使用,网络延迟期限.
-- [TianPan — Multi-Region LLM Serving Cache Locality](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
-- [AWS Bedrock Cross-Region Inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)可用性故障转移文件.
-- [vLLM Production Stack Router](https://github.com/vllm-project/production-stack)缓存知性路由器源.
+- [BentoML：多云与跨区域推理](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
+- [arXiv：GORGO 论文（2602.11688）](https://arxiv.org/html/2602.11688v1)包含网络延迟项的跨区域 KV 缓存复用――
+- [TianPan：多区域 LLM 服务的缓存局部性](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
+- [AWS Bedrock 跨区域推理](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)其他类型:可用性故障转移文档
+- [vLLM Production Stack 路由器](https://github.com/vllm-project/production-stack)缓存感知路由源码

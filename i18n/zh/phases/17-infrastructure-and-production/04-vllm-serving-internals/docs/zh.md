@@ -1,74 +1,74 @@
-# 服务引擎内部 页面注意,连续批量,零碎预填
+# 服务引擎内部机制(服务引擎内部):页面注意力、连续批处理与分块预填充
 
-> 现代服务引擎的吞吐量依赖于三个合并默认, 网页关注总是开放. 连续批量将新的请求注入解码代之间. 碎片的预填片长时间提示,所以解码代码永远不会饿死. 启动三种,一个H100 SXM5上的Llama 3.3 70B FP8在128次同时下推出2,200-2,400个/秒,大约比VLLM的默认高25%, 是所有三种技术的参考引擎在一个你可以图表的水平上,并结束在玩具连续批量`code/main.py`时间表像VLLM一样预填和解码.
+> 现代服务引擎的吞吐量依赖于三个相互增强的默认机制,而不是单一技巧――PagedAttention 始终开启――连续批量处理 (连续批量处理) 在解码代之间将新请求加入活跃批次――分块预填充 (分块预填充) 切断长提示词,防止解码词长期无法执行――三者同时开启后,一块H100 SXM5 上的Llama 3.3 70B FP8 在 128 发射后达到 2,200-2,400 tok/s, vLLM 默认配置高约25%,是简单的 PyTorch循环的 3-4 个环. 本课程阅读这三项技术的参考引擎 vM调器和核能,让你能够理解图表的程度,最后在内,`code/main.py`中实现简化连续批量处理器,以vLLM的方式调度预填充和码化.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
-**Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化连续批处理调度器)
+**Prerequisites:** 阶段 17 · 01（模型服务，Model Serving）、阶段 11（LLM 工程，LLM Engineering）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释PagedAttention作为KV缓存分配器:区块,区块表,以及为什么在生产负载时碎片化保持在4%以下.
-- 在反复级别上进行连续批量图:完成的序列如何离开批量,而新的序列如何在没有排水的情况下加入.
-- 描述一个句子中的零碎预填,并命名它保护的延迟指标 (提示:这是TTFT尾声,而不是平均吞吐量).
-- 给2026年VLLM v0.18.0的名称来说,它可以同时实现每个优化.
+- 将PageedAttention 解释为KV缓存分配器,说明块块表以及为什么生产负载下碎片率低于4%──
+- 按代绘制连续批处理过程:完成序列如何离开,新序列如何加入,而无需清空批次.
+- 用一句话描述分块预填充,并指出它保护的延迟标志
+- 在同时启用所有优化之前,对照使用版本的兼容性矩阵查看vLLM的功能组合.
 
-## 问题
+## 问题背景问题
 
-一个天真的 PyTorch 服务循环一次执行一个请求:代码化,预填,解码到 EOS,返回. 在一个用户上,这就有效了. 百人,是一队耐心的人. 显而易见的解决方案是: 静态批量 将每个请求都将放在窗口中最长的提示,每个解码都将被放在最长的预期输出中,并且将整个批量停滞在最慢的序列中. 你付钱买不用的填充, 快速的请求等待缓慢的请求.
+朴素 PyTorch 服务循环每次运行一个请求:分词、预填充、解码直到EOS,然后返回――一个用户时可行,一百个用户时就变成了耐心等待的队列――直观修复是静态批处理 (静态批处理),但它将每个请求填充到窗口内最长提示词,将每个请求填充到最长的预期输出,整个批量被最慢的序列拖延――你永远用不到的填充费,快请求等待缓慢的请求――
 
-机可以同时解决三个问题. 页面注意力阻止KV缓存碎片化消耗60至80%的GPU内存, 连续批量允许请求在每个解码反复之间加入和离开批量,所以批量总是充满了真正的工作. 碎片预填将32k代码提示分解为512代码切片,与解码交互,因此长时间的提示不会结 GPU上的每个解码代码.
+连续批量处理让请求在每次解码代之间加入和离开批次,使批次始终承担实际工作──分块预填将32k词元提示词切成约512词元的片段,与解码交错执行,避免长提示词结 GPU 上所有解码词.
 
-需要了解每个机器的操作,因为失败模式都在调度器上,而不是模型上.
+2026年生产默认做法是全开的.你需要理解各自的作用,因为故障模式都出现在调度器上,而不是模型.
 
-## 概念
+## 核心概念 (概念)
 
-### 页面关注作为虚拟内存系统
+### 将PageedAttention理解为虚拟内存系统 (将PageedAttention作为虚拟内存系统)
 
-一个KV缓存是`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`如果您预先预订每次请求的8192个插槽,但平均请求只使用1500个插座,您将浪费约82%的预订的HBM.经典批量支付了这个浪费.
+每个序列的KV存储量大小为`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`△对于8192词元的Llama 3.3 70B,BF16 下每序列约为1.25GB──如果每个请求预留8192个位置,但平均只使用1500词元,就浪费了约82%的预留高带宽显存储(HBM) ─经典批量处理承担了这个浪费──
 
-页面注意从OS虚拟内存借用这个想法.KV缓存不连续于每个序列.它分为固体尺寸的块 (默认16个代币).每个序列都有一个区块表,将其逻辑代币位置映射到物理区块ID.当一个序列越来越多,其分配的区块被添加了另一个区块.当它完成时,其区块返回池中.
+借鉴操作系统虚拟内存:每个序列的KV缓存不必连续,而是按固定的大小的块分配,默认每块16个词元――每个序列有块表 (块表),将逻辑词元位置映射到物理块ID――序列超过分配块时再加一块,完成时将块归回池――
 
-,它是唯一的分配器vLLM船只. 按是`--gpu-memory-utilization`(默认0.9),该文件告诉vLLM在加载重量和激活后,HBM应为KV块保留多少.
+碎片率从经典方案的60-80%,降至PagedAttention的4%以下.`--gpu-memory-utilization`默认0.9,告诉VLLM在加载权重和激活后,为KV块预留多少HBM.
 
-### 在反复级别的连续批量
+### 代级连续批处理 (连续批处理)
 
-旧的"动态批量"等待一个窗口 (例如10 ms) 填充批量,然后运行预填+解码+解码+解码+解码直到每个序列完成.快速序列早就离开了,停留在空中,而GPU完成了缓慢的序列.
+旧式动态批处理等待一个窗口 (例如10 ms) 齐批次,然后执行预填充和多轮解码,直到所有序列完成.
 
-连续批量在每个解码步骤之间运行.`RUNNING`在每次代时:
+连续批处理在每个解码步骤之间运行.将运行中的序列集合称为`RUNNING`列表:每轮
 
-1. 任何序列`RUNNING`现在,我们可以将 EOS 输入到 EOS 输入中,
-2. 编程器看待排队.如果有免费的KV块,它会允许新的序列 (预填或恢复).
-3. 进口通行是现在的任何东西.`RUNNING`发出每次一个新的代币.
+1. 从`RUNNING`移除刚达到EOS或max_tokens的序列.
+2. 调度器检查等队列;如果有空 KV 块,就接收新序列,包括预填充或恢复执行序列.
+3. 对于当前`RUNNING`中序列执行前向计算,每序列输出一个新词元.
 
-批量尺寸从来没有被到固定数量.在不同位置的序列在输出中共享一个前进的融合.`V1 scheduler`关键不变:调节器每次解码反复运行一次,而不是每次请求.
+批次大小从不填充到固定数量――输出进度不同的序列共享一次融合前向计算――2026年 vLLM将称之为`V1 scheduler`◎关键不变条件是:调度器每次解码代运行一次,而不是每次请求运行一次.
 
-### 碎片预填保护TTFT尾
+### 分块预填充保护ITL 尾延迟(碎片预填充保护ITL尾)
 
-在Llama 3.3 70B上使用32k代币提示需要在一个H100上使用800ms的纯预填.在预填运行期间,在批量等待中,对每个其他序列进行代码解码.在服务循环中,一个长时间的提示的第一代币延迟 (TTFT) 成为数十个其他用户的代币间延迟 (ITL) 漏洞.
+预填充受计算限制──一块H100 上,Llama 3.3 70B 处理 32k 词元提示词,仅预填充就耗时约800 ms──预填运行时,批次中其他序列的解码词元都在等待──在服务循环中,一个长提示词的首词元延迟(TTFT),将变成其他数十位用户的词元间延迟(间代币延迟,ITL) 峰峰──
 
-按零件预填分成固定尺寸的零件 (默认512个代币) 并将每个零件作为单位安排.在零件之间,计程师可以提升一个代码序列.您以较低的解码时间位换取一个小的绝对预填延迟 (每零件数 ms).在发布的基准中,混合负载下 P99 ITL 从 ~ 50 ms 到 ~ 15 ms 降低.
+分块预填充将预填充切成固定大小的块,默认512个词元,单块调度.块间调度器可以让解码序列前进一个词元.代价是预填充绝对延迟小幅增加,每块数量增加,收益是解码动大幅下降.
 
-### 三个默认互动
+### 三种默认机制的交互 (三种默认机制的交互)
 
-随着时间表的推进,可实现一个新的测量,即将进行测量. 随着时间表的推进,可实现一个新的测量.`RUNNING`                                                                                                                                                                                                                                                              
+按器提供细分量 KV 资源,用于权力分配. 连续批量处理需要这种资源分量,才能在接收新序列时避免整个重排.`RUNNING`列表的决策是另一种调整策略,而不是独立系统.
 
-你不需要知道每一个旗,你需要知道调度器优化什么:KV区块预算下,
+你不需要记住每个参数,但需要理解调度器优化目标:在KV块预算内,并接受分块预填分约束,优化有效吞吐量(Goodput)。
 
-### 2026年版本0.18.0得到了你
+### 核查兼容性矩阵
 
-在vLLM v0.18.0中,不能组合`--enable-chunked-prefill`采用预测式模拟解码 (`--speculative-model`) 文件的例外是V1调度器中的N-gram GPU推测解码. 没有阅读发布说明的团队在启动时会出现运行时间错误,而不是软回归. 如果你的投机收益值得实现零碎预填, 再次选择2026年正确的答案通常是EAGLE-3没有零碎预填,而不是一个不编译的草案模型加上零碎预填.
+在启用多项功能之前,逐一对照具体的vLLM版本的兼容性矩阵检查组合,因为不同版本支持组合会变化.v0.18.0的功能矩阵将推测解码与分块预填,前缓存标记为兼容.推测解码页面同时列出两个已知不兼容情况:截至v0.15.0的流水线并行,以及截至v0.10.0的草稿模型推测解码.`"method": "eagle3"`详见 阶段 17 · 05。
 
-### 你应该记住的数字
+### 应记住的数值 (你应该记住的数字)
 
-- 拉马3.3 70B FP8,H100 SXM5,128同时,所有三种都在: 2,200-2,400 /秒.
-- 模板相同,默认vLLM (没有碎片预填): ~ 1,800 tok/s.
-- 模特相同,纯粹的 PyTorch 前进循环: ~600通/秒.
-- 在生产负载下,KV碎片化废物在 PagedAttention下: <4%.
-- 混合载荷下 P99 ITL: ~15 ms,含有碎片预填,没有含有 ~50 ms.
+- 拉马 3.3 70B FP8、H100 SXM5、128 并发,三项全开:2,200-2,400 个/秒
+- 同一模型,默认vLLM(无分块预填充):约1,800个单元/秒.
+- 同一模型,朴素 PyTorch 前向循环:约600个/秒
+- 生产负载下 页面关注的 KV 碎片浪费:<4%──
+- 混合负载 P99 ITL:启用分块预填充约15ms,未启用约50ms──
 
-### 时间表表的样子
+### 调度器的样子(时间表表的样子)
 
 ```
 while True:
@@ -91,53 +91,53 @@ while True:
     run_forward(batch)                            # one fused GPU call
 ```
 
-`code/main.py`运行它显示了如何在长时间的预填中保持解码序列的活力.
+`code/main.py`正是使用Python 标准库实现的这个循环,使用模拟词元数和前向计算延迟.运行后可以看到分块预填如何让解码序列在长预填期间继续推进.
 
 ```figure
 tensor-parallel
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模拟一个可转换功能的vLLM类型的调度器.运行它,以查看:
+`code/main.py`模拟支持功能开关的vLLM 式调度器──运行它,观察:
 
-- `NAIVE`模式:一次一次要求,无批量.
-- `STATIC`模式: 片和等待,经典的批量.
-- `CONTINUOUS`模式:回复级的接入和释放.
-- `CONTINUOUS + CHUNKED`模式:用解码插入的预填片.
+- `NAIVE`模式:一次一个请求,无批处理.
+- `STATIC`模式:填充并等待,即经典批量处理.
+- `CONTINUOUS`模式:每次执行接收和释放
+- `CONTINUOUS + CHUNKED`模式:预填充片段与解码交错执行――
 
-输出显示了总吞吐量 (每虚拟秒的代币),TTFT平均值和P99ITL.`CONTINUOUS + CHUNKED`排列应在混合交通中占主导地位.
+输出展示总吞吐量 (每虚拟秒词元数) 、平均TTFT 和 P99 ITL――混合流量下,`CONTINUOUS + CHUNKED`这一行应该占优势.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-vllm-scheduler-reader.md`鉴于服务配置 (批量大小,KV内存使用,零碎预填尺寸,投机配置),它产生了一个调度器诊断,该诊断列出三个默认缺陷中的哪个是瓶和什么调节.
+本课产出发 `outputs/skill-vllm-scheduler-reader.md`△输入服务配置,包括批次大小,KV 显存率,预填充充满块量和推测解码配置,即可获得调度器诊断,指出三个默认机制中哪些构成瓶,以及应调整什么.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`比较`STATIC`为了`CONTINUOUS`预填效率,解码效率或尾延迟的产量差距来自哪里?
-2. 修改玩具调节器`--max-num-batched-tokens`运行Llama 3.3 70B FP8的H100的正确值是什么? (提示:它是KV块大小和数量的函数,而不是原始HBM).
-3. 列出哪些旗组合是相互排斥的?
-4. 计算KV缓存碎片化废物为1000个请求的追踪,平均输出代币为1,500个,STD600代币,根据 (a) 每次请求分配的连续性最高为8192, (b) PagedAttention,含16代币块.
-5. 解释一段落,为什么碎片预填有助于P99ITL,但不单独地提供产量.
+1. 运行`code/main.py`△在长短请求混合工作负载上比较`STATIC`与`CONTINUOUS`吞吐量差距来自预填充效率,解码效率,还是尾延?
+2. 修改简化调度器,增加`--max-num-batched-tokens`△H100 上运行 Llama 3.3 70B FP8 时,正确值是多少?提示:它取决于KV块大小和空块数量,而不是原始的HBM容量──
+3. 重读 vLLM v0.18.0 发行说明,列出互斥参数组合
+4. 对于1000个请求的轨迹计算 KV 缓存碎片浪费:平均输出1,500 词元,标准差600 词元――比较
+5. 用一段话解释为什么块预填充改善P99ITL,但单独使用并没有提高吞吐量――实际吞吐量收益从哪里来?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PagedAttention | "the KV trick" | Fixed-size block allocator for KV cache; fragmentation <4% |
-| Block table | "the page table" | Per-sequence map from logical token position to physical KV block |
-| Continuous batching | "dynamic batching, but right" | Admit/release decisions made every decode iteration |
-| Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
-| TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
-| ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
-| V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; N-gram spec decode is the chunked-prefill-compatible path |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| PagedAttention | “KV 技巧” | KV 缓存固定大小块分配器，碎片率 <4% |
+| 块表（Block table） | “页表” | 每序列从逻辑词元位置到物理 KV 块的映射 |
+| 连续批处理（Continuous batching） | “正确的动态批处理” | 每次解码迭代都做出接纳与释放决策 |
+| 分块预填充（Chunked prefill） | “拆分预填充” | 将长预填充分成 512 词元片段，与解码交错执行 |
+| 首词元延迟（TTFT） | “首个词元时间” | 预填充、排队与网络耗时之和，长提示词下由预填充主导 |
+| 词元间延迟（ITL） | “词元之间的延迟” | 相邻解码词元的时间间隔，主要受批次大小影响 |
+| 有效吞吐量（Goodput） | “满足 SLO 的吞吐量” | 仍能达到 TTFT 和 ITL 目标的请求/秒（阶段 17 · 08 将其报告为满足要求的请求占比） |
+| V1 调度器 | “新调度器” | vLLM 在 2026 年使用的调度器；通过分块预填充执行连续批处理 |
+| `--gpu-memory-utilization` | “显存旋钮” | 加载权重和激活后，为 KV 块预留的 HBM 比例 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [vLLM documentation — Speculative Decoding](https://docs.vllm.ai/en/latest/features/spec_decode/)关于零碎预填和投机解码兼容性的官方来源.
-- [vLLM Release Notes (NVIDIA)](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html) 2026 发布序列和版本特定行为.
-- [vLLM Blog — PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html)原始的写作,仍然定义了如何思考分配器.
-- [PagedAttention paper (arXiv:2309.06180)](https://arxiv.org/abs/2309.06180) 分裂分析和规划设计.
-- [Aleksa Gordic — Inside vLLM](https://www.aleksagordic.com/blog/vllm)详细的V1调度器通过火焰图.
+- [vLLM 文档：推测解码](https://docs.vllm.ai/en/latest/features/spec_decode/)部分块预填充与推测解码兼容性的官方资料.
+- [vLLM 发行说明（NVIDIA）](https://docs.nvidia.com/deeplearning/frameworks/vllm-release-notes/index.html):2026年发布节奏和版本特定行为.
+- [vLLM 博客：PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html)首先介绍文章,直到今天仍定义了理解该分配器的方法.
+- [PagedAttention 论文（arXiv:2309.06180）](https://arxiv.org/abs/2309.06180)碎片分析和调度器设计
+- [Aleksa Gordic：深入 vLLM](https://www.aleksagordic.com/blog/vllm)随着火焰图的V1调度器详解.

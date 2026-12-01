@@ -1,142 +1,142 @@
-# 符合SOC 2,HIPAA,GDPR,PCI-DSS,欧盟人工智能法,ISO 42001
+# 合规:SOC 2、HIPAA、GDPR、PCI-DSS、EU AI Act、ISO 42001(遵守SOC 2,HIPAA,GDPR,PCI-DSS,EU AI Act,ISO 42001)
 
-> 跨框架覆盖率是2026年企业交易的桌面投资. **EU AI Act**根据"高风险"规定,在2026年8月2日实施了最高罚款,最高罚款为1500万欧元或全球高风险系统义务的3%. (第99条)**Colorado AI Act**根据SB25B-004 (SB25B-004) 推迟到2026年2月30日起,**SOC 2 Type II**:实际上 B2B AI 要求 (类型II,而不是类型I,用于金融技术). **GDPR**据证据,最大的针对AI的罚款为3050万欧元 (荷兰DPA,2024年9月);意大利的Garante在2024年12月针对OpenAI发出了1500万欧元 (后来在2026年3月上诉时被撤销).**HIPAA**没有BAA,无法向外部AI服务发送PHI. **PCI-DSS**:人工智能互动层覆盖需要配置+合同协议,而不是自动. **ISO 42001**参考资料:OpenAI维持SOC 2类型 2,ISO/IEC 27001:2022,ISO/IEC 27701:2019,GDPR/CCPA/HIPAA (BAA) /FERPA,PCI-DSS用于ChatGPT支付组件.跨框架映射减少了审计疲劳:通过ISO 27001 A.5.15-5.18,GDPR第32条,HIPAA §164.312(a.
+> 多框架覆盖是2026年企业交易的基本门.**欧盟人工智能法案（EU AI Act）**自2024年8月1日生效以来,多数高风险要求从2026年8月2日执行.违反高风险系统义务的罚款最高为1500万欧元或全球年营业额的3% (第99(4) 条);违反禁止人工智能实践的罚款最高为3500万欧元或7% (第99(3) 条) 条.**科罗拉多州人工智能法案（Colorado AI Act）**于2026年6月30日生效,SB25B-004将原定2026年2月的延迟日期;要求高风险系统进行影响评估,并赋予AI决策提出申诉权.**SOC 2 Type II**金融科技需要II类而不是I类.**GDPR**据报道,该机构的最高罚款是2024年9月对ClearviewAI处于3050万欧元;意大利保证2024年12月对OpenAI处于15万欧元;后者在2026年3月上诉中被撤销.**HIPAA**适用于医疗:没有BAA,不能将PHI发送给外部AI服务.**PCI-DSS**对于人工智能交互层面的覆盖需要配置和合同,并非自动获得.**ISO 42001**是新兴的AI管理标准,与ISO 27001 一起日益成为采购要求.参考合规概况:OpenAI 维持SOC 2类型,2ISO/IEC 27001:2022、ISO/IEC 27701:2019、GDPR/CCPA/HIPAA(BAA)/FERPA,以及覆盖ChatGPT 支付组件的PCI-DSS──跨框架映射可减少审计疲劳,例如访问可映射到ISO 27001 A.5.15-5.18、GDPR第32条,HIPAA §164.312a)
 
 **Type:** Learn
-**Languages:** (Python optional — compliance is policy + process, not code)
-**Prerequisites:** Phase 17 · 25 (Security), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** （Python 可选；合规依靠策略与流程，而非代码）, TypeScript
+**Prerequisites:** 阶段 17 · 25（安全），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出有关LLM产品的7个2026年框架,并将每个框架与客户细分组相匹配.
-- 引用欧盟人工智能法执行时间表 (2024年8月生效;2026年8月高风险执行) 和两层罚款上限 (15M/3%高风险义务,35M/7%禁止实践).
-- 解释为什么处理后 PII 清理不够用于GDPR,并将实时推断层编辑作为可辩护的标准.
-- 描述跨框架控制映射 (例如,访问控制地图到ISO 27001 A.5.15-5.18 + GDPR 32 条 + HIPAA §164.312 ((a)).
+- 列出2026年与LLM产品相关的七个框架,并将各个框架应对客户群体.
+- 引用欧盟人工智能法 执行时间线:2024年8月生效,2026年8月执行高风险要求;说明两档罚款上限:高风险义务15M / 3%,禁止性实践35M / 7%──
+- 解释为什么后面 PII 清理不足以满足可辩护的GDPR排行,并指出推理层面的实时脱率标准.
+- 描述跨框架控制映射,例如访问控制应应ISO 27001 A.5.15-5.18+GDPR 32条+HIPAA §164.312 (a) 〔.
 
-## 问题
+## 问题问题问题
 
-企业客户采购要求SOC 2类 II,GDPR,HIPAA BAA,ISO 27001和"EU AI法合规声明".你的团队有SOC 2类 I.你已经从类 II大了六个月,并且还没有开始GDPR第30条记录.
+企业客户采购要求SOC 2类 II、GDPR、HIPAA BAA、ISO 27001 和EUAI法 合规声明──你的团队只有SOC 2类 I,距离Type II还有六个月,连GDPR第30条记录都没有开始准备──
 
-跨框架覆盖不是一个LLM问题,这是一个企业SaaS问题,具有LLM特定的覆盖.2026年采购团队希望有一个矩阵,每个框架都有一行,每个控制都有一列,而不是PDF.
+多框架覆盖并非LLM 独有的问题,而是企业SaaS 问题, 叠加了LLM 特殊的要求.
 
-## 概念
+## 概念:概念
 
-### 七个框架
+### 七个框架 (七个框架)
 
-| Framework | Scope | LLM-specific requirement |
+| 框架 | 范围 | LLM 特有要求 |
 |-----------|-------|--------------------------|
-| SOC 2 Type II | B2B SaaS baseline | Process controls audited over 6-12 months |
-| HIPAA | US healthcare | BAA required; PHI cannot leave infrastructure without signed agreement |
-| GDPR | EU users | Real-time PII redaction; data subject rights; Article 30 records |
-| PCI-DSS | Payment data | Configuration + contracts for AI touching payment |
-| EU AI Act | Serving EU users | Risk tier classification; high-risk systems: conformity assessment, documentation, logging |
-| Colorado AI Act | Serving CO residents | Impact assessments; right to appeal |
-| ISO 42001 | AI governance | Emerging; pairs with ISO 27001 |
+| SOC 2 Type II | B2B SaaS 基准 | 对持续运行 6–12 个月的流程控制进行审计 |
+| HIPAA | 美国医疗 | 必须有 BAA；未签署协议时，PHI 不能离开基础设施 |
+| GDPR | 欧盟用户 | 实时 PII 脱敏、数据主体权利、第 30 条记录 |
+| PCI-DSS | 支付数据 | 涉及支付的 AI 需要配置与合同 |
+| EU AI Act | 服务欧盟用户 | 风险分级；高风险系统需合格评定、文档、日志 |
+| Colorado AI Act | 服务科罗拉多州居民 | 影响评估、申诉权 |
+| ISO 42001 | AI 治理 | 新兴标准，与 ISO 27001 配套 |
 
-### 欧盟人工智能法时间表
+### 时间线 (时间线)
 
-- 2024年8月1日:生效.
-- 2025年2月2日:实施禁止AI实践.
-- 2026年8月2日:高风险系统实施 (符合性评估,文档化,伐木).
-- 2027年8月:根据协调立法,产品中的高风险系统.
+- 2024 年 8 月 1 日:生效.
+- 2025 年 2 月 2 日:执行禁止性AI 实践规则.
+- 2026 年 8 月 2 日:执行高风险系统要求,包括合格评定、文档、日志。
+- 2027 年 8 月:适用于协调立法所覆盖产品中的高风险系统.
 
-风险级别:不可接受 (禁止),高风险 (合规性+记录),有限风险 (透明度),最小风险 (没有限制).大多数B2B LLM SaaS是有限风险的;就业,信用,教育,执法,移民,基本服务的高风险推进.
+风险等级为不可接受 (禁止) 高风险 (合格评定与日志) 有限风险 (透明度) 最低风险 (无约束) 多数B2B LLM SaaS属于有限风险;就业,信贷,教育,执法,移民和基本服务会进入高风险范围.
 
-罚款 (第99条):高风险系统义务违规行为最高额达1500万欧元或全球年营业额3% (第99条 4);禁止人工智能行为最高额达3500万欧元或7% (第99条 3));具体取决于更高的情况.
+罚款 (第99条):违反高风险系统义务,最高1500万欧元或全球年营额的3% ((第9900万欧元) 条);违反禁止人工智能实践,最高3500万欧元或7% ((第9900万欧元) 条);适用较高者──
 
-###  GDPR 实时编辑是标准
+### GDPR:实时脱敏是标准(GDPR 实时编辑是标准)
 
-后处理清理 (在 LLM 看到后编写 PII) 不是可辩护的姿态模型已经看到数据.实时推断层编辑是2026标准:
+后清理,即LLM 已经看到数据后才脱敏PII,无法构成可辩护的安排,因为模型已经接触到数据.
 
-- 在 LLM 招聘之前的实体认可.
-- 保持语义的连贯标记 (Mesh方法).
-- 保存仅删除提示+同意的选择原始.
+- 士师 调用前进行实体识别.
+- 一致性令牌化(Mesh 方法) 保留语义──
+- 仅存脱敏提示词,以及用户同意主动选择保留的原文.
 
-最近的执行:对Clearview AI (荷兰DPA,2024年9月) 的3050万欧元是迄今为止最大的记录的人工智能特定GDPR罚款;对OpenAI (意大利的Garante,2024年12月) 的1500万欧元是最大的LLM特定罚款,尽管该罚款在2026年3月上诉时被撤销,但裁决仍在进一步审查下.
+近期执法:荷兰数据保护机构2024年9月对Clearview AI的3050万欧元罚款,是迄今为止记录的最大的AI专业GDPR罚款;意大利Garante2024年12月对OpenAI的1500万欧元罚款,是最大的LLM专业罚款,但已在2026年3月上诉中撤销,裁决仍在进一步审查中.
 
-###  HIPAA  BAA不是可选的
+### 没有选择的.
 
-没有签署的商业合作伙伴协议,您不能向外部AI服务发送PHI.三个超级级级LLM平台 (Bedrock,Azure OpenAI,Vertex) 都提供BAA.OpenAI直接API提供BAA.人类直接API提供BAA.在发送PHI之前确认.
+没有签署业务合作协议 (商业合作协议),就不能将PHI 发送给外部AI服务. 三家超大规模云的LLM 平台Bedrock、Azure OpenAI、Vertex 都提供BAA──OpenAI直连API 和人类直连API也提供BAA──发送PHI 前必须确认──
 
-### 类型II的SOC2
+### 要求的SOC 2类 II
 
-类型I:设计和记录的控制装置.
-类型II:控制在6-12个月内有效运行.
+类型I:控制已设计并形成文档.
+类型II:控制在 612个月内有效运行.
 
-2026年B2B采购不符合II类型.I类型是启动器;II类型是门户.
+2026年B2B采购默认要求II类型――I类型是起点,II类型才是门──
 
-常见的审计驱动因素:访问日志 (谁看到什么),变化管理 (如何部署),风险评估 (季度),事件响应 (测试).
+常见审计关注点包括访问日志(谁看到了什么) 变更管理(如何部署) 季度风险评估,以及事件应对是否经过测试.
 
-### 跨框架映射
+### 跨框架映射 (跨框架映射)
 
-一项访问控制政策满足多个框架控制:
+一个访问控制策略可以满足多个框架控制:
 
-| Control | Frameworks |
+| 控制 | 框架 |
 |---------|-----------|
-| Access logging | ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312(a) |
-| Change management | ISO 27001 A.8.32, PCI DSS Req. 6, HIPAA breach-notification scope |
-| Encryption in transit | ISO 27001 A.8.24, GDPR Art. 32, HIPAA §164.312(e) |
-| Secrets management | ISO 27001 A.8.19, PCI DSS Req. 8, SOC 2 CC6.1 |
+| 访问日志 | ISO 27001 A.5.15-5.18、GDPR Art. 32、HIPAA §164.312(a) |
+| 变更管理 | ISO 27001 A.8.32、PCI DSS Req. 6、HIPAA 泄露通知范围 |
+| 传输中加密 | ISO 27001 A.8.24、GDPR Art. 32、HIPAA §164.312(e) |
+| 密钥管理 | ISO 27001 A.8.19、PCI DSS Req. 8、SOC 2 CC6.1 |
 
-根据标准的要求, 根据标准的要求,
+导线,Vanta,Secureframe等合规工具可以自动完成映射.
 
-### 新兴的ISO 42001
+### ISO 42001:新兴标准(ISO 42001 出现)
 
-发布于2023年底.与ISO 27001相结合的采购需求不断增长.包括风险管理,数据质量,透明度,人力监督等AI治理框架.
+于2023年底发布,正与ISO 27001一起成为越来越常见的采购要求.
 
-### 开通AI的参考资料
+### 开放AI的参考合规概况(开放AI的参考资料)
 
-开通AI维持了SOC 2类型 2,ISO/IEC 27001:2022,ISO/IEC 27701:2019,GDPR/CCPA/HIPAA (BAA) /FERPA,PCI-DSS用于ChatGPT支付组件.
+开放AI 维持SOC 2类型 2,ISO/IEC 27001:2022、ISO/IEC 27701:2019、GDPR/CCPA/HIPAA(BAA) /FERPA,以及覆盖ChatGPT 支付组件的PCI-DSS──这大致是2026年企业市场的基本门──
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 欧盟人工智能法罚款:最高1500万欧元/3% (高风险义务,第99条 (4));最高3500万欧元/7% (禁止行为,第99条 (3)).
-- 欧盟人工智能法高风险执行:2026年8月2日.
-- 根据"全球智能技术"的数据,
-- 法律法规规规范:第1条第1条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第2条第
-- SOC 2型II窗口:6-12个月的操作控制.
-- 科罗拉多人工智能法案生效日期:2026年6月30日 (由SB25B-004推迟到2026年2月).
+- 罚款:高风险义务最高1500万欧元/3% ((第99条 (4));禁止性实践最高3500万欧元/7% ((第99条 (3)) 
+- 欧盟人工智能法 高风险要求执行:2026年8月2日
+- 罚款:Clearview AI,3050万欧元,荷兰数据保护机构,2024年9月──
+- 最大的法学法学法学专项 GDPR 罚款:OpenAI,€15M,意大利 Garante,2024年 12 月;2026年 3 月上诉撤销.
+- 时间窗口:控制运行 612个月──
+- 科罗拉多人工智能法案生效日期:2026年6月30日,由SB25B-004从2026年2月推迟.
 
 ```figure
 i4-control-matrix
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`是一个Python中的合规绘图表, 给出一个控制,列出了它满足的框架.
+`code/main.py`是使用Python实现的合规映射表:给定一项控制,列出满足的框架.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-compliance-matrix.md`根据客户细分和地理位置,规定所需的框架和控制.
+本课产出发 `outputs/skill-compliance-matrix.md`△根据客户群体和地区,指定所需的框架及控制.
 
-## 运动
+## 练习(练习)
 
-1. 您的第一个企业客户需要SOC2类型II,HIPAABAA,EUAI法声明.
-2. 根据欧盟人工智能法的风险级别,将三个假设的LLM产品分类.
-3. 你不小心地送PHI给一个没有BAA的提供商.
-4. 争辩是否ISO 42001是"2026年必需"的中产市场人工智能供应商.
-5. 绘制您的LLM审计日志领域 (阶段17 · 25) 至少在三个框架控制.
+1. 首个企业客户要求SOC 2类 II,HIPAA BAA和EU AI法声明.
+2. 根据欧盟人工智能法,对三种假设的LLM产品类别的风险等级有什么变化?
+3. 你意外将发送PHI给没有BAA的提供商.
+4. 论证ISO 42001对中型市场人工智能供应商来说,是否在2026年必不可少
+5. 将LLM 审计日志字段 (阶段17 · 25) 映射到至少三个框架控制.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SOC 2 Type II | "audited controls" | Controls operating over 6-12 months, independently attested |
-| HIPAA BAA | "healthcare contract" | Business Associate Agreement; required for PHI |
-| GDPR | "EU privacy" | Real-time PII redaction is the defensible 2026 standard |
-| EU AI Act | "EU AI rules" | High-risk enforcement August 2026; €15M / 3% (high-risk obligations) — €35M / 7% (prohibited practices) |
-| Colorado AI Act | "US AI state law" | June 30, 2026 effective (delayed by SB25B-004); impact assessments |
-| ISO 42001 | "AI governance" | Emerging framework for AI risk + transparency |
-| ISO 27001 | "security ISMS" | Information Security Management System baseline |
-| Conformity assessment | "EU AI doc package" | High-risk requirement: docs, testing, logging |
-| Cross-framework mapping | "one control, many frames" | Single policy satisfies multiple framework controls |
+| SOC 2 Type II | “经审计的控制” | 控制运行 6–12 个月，并经独立鉴证 |
+| HIPAA BAA | “医疗合同” | 业务伙伴协议，处理 PHI 所必需 |
+| GDPR | “欧盟隐私” | 实时 PII 脱敏是 2026 年可辩护的标准 |
+| EU AI Act | “欧盟 AI 规则” | 2026 年 8 月执行高风险要求；高风险义务 €15M / 3%，禁止性实践 €35M / 7% |
+| Colorado AI Act | “美国州级 AI 法” | 2026 年 6 月 30 日生效，由 SB25B-004 推迟，要求影响评估 |
+| ISO 42001 | “AI 治理” | AI 风险与透明度的新兴框架 |
+| ISO 27001 | “安全 ISMS” | 信息安全管理体系基准 |
+| 合格评定（Conformity assessment） | “欧盟 AI 文档包” | 高风险要求：文档、测试、日志 |
+| 跨框架映射（Cross-framework mapping） | “一项控制，多个框架” | 一项策略满足多个框架控制 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Security and Privacy](https://openai.com/security-and-privacy/)参考合规性资料.
-- [GuardionAI — LLM Compliance 2026: ISO 42001, EU AI Act, SOC 2, GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
-- [Dsalta — SOC 2 Type 2 Audit Guide 2026: 10 AI Controls](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
-- [EU AI Act official text](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)主要来源
-- [Colorado AI Act](https://leg.colorado.gov/bills/sb24-205)主要来源
-- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html)人工智能管理系统标准.
+- [OpenAI 安全与隐私](https://openai.com/security-and-privacy/)参考合规概况
+- [GuardionAI：2026 年 LLM 合规，ISO 42001、EU AI Act、SOC 2、GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
+- [Dsalta：2026 年 SOC 2 Type 2 审计指南，10 项 AI 控制](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
+- [EU AI Act 官方文本](https://eur-lex.europa.eu/eli/reg/2024/1689/oj),我很高兴.
+- [Colorado AI Act 法案文本](https://leg.colorado.gov/bills/sb24-205),我很高兴.
+- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html)管理体系标准:AI

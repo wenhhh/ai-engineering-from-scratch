@@ -1,148 +1,148 @@
-# 安全  秘密,API关键旋转,审计日志,护
+# 安全:密钥、API 密钥轮换、审计日志与防护(安全 秘密,API关键旋转,审计日志,护)
 
-> 通过集中式库存 (HashiCorp Vault, AWS 秘密管理器,Azure 密钥库) 消除秘密扩散. 永远不要存储凭据在配置文件, 使用IAM角色而不是静态键;用于CI/CD的OIDC. AI-gateway模式是2026年解决方案:应用程序 → gateway →模型提供商, 换机,没有 Slack"谁有新钥匙"的消息. 转换政策 ≤90天;每次提交时使用TruffleHog/GitGuardian/Gitleaks扫描. 零信任:MFA,SSO,RBAC/ABAC,短寿命的代币,设备姿势.  PII 清理使用实体识别来掩盖 PHI/PII 在转发之前;一致的代码化 (Mesh 方法) 将对稳定的位持有人的敏感值映射,因此 LLM 保持代码/关系语义. 网络退出:仅在专用VPC/VNet子网上提供LLM服务`api.openai.com`现在`api.anthropic.com`通过被破坏的CI/CD凭证攻击, 通过数千个客户部署, 泄露了环境.
+> 使用集中式保险库,如哈希公司库,AWS秘密管理员,Azure Key Vault,消除密钥散落.绝不要把凭证存入配置文件,版本控制中的环境文件或电子表格.优先使用IAM角色而非静态密钥,CI/CD使用OIDC.AI 网关模式是2026年解决方案:应用关系网关 → 模型提供商,网关在运行时从保险库获取凭证.在保险库中,所有应用程序在几分钟内即获得新的值,无需重新部署,也无需在问谁有新密钥.轮换周期 ≤90 天,每次提交使用TruffleHog / 保险GBA / 扫描.`api.openai.com`,我知道.`api.anthropic.com`据悉, 据报道, 据报道, 据报道, 据报道, 据报道, 据报道, 据报道, 据报道, 据报道,
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy PII-scrubber + audit-log writer)
-**Prerequisites:** Phase 17 · 19 (AI Gateways), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的 PII 清洗器与审计日志写入器）
+**Prerequisites:** 阶段 17 · 19（AI 网关），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出四种秘密管理反模式 (VCS中的配置文件,硬码的 env,电子表格,静态密钥) 并命名它们的替代.
-- 解释AI-gateway-pulls-from-vault模式作为2026年生产标准.
-- 实现一个具有一致的代码化 (相同值 →相同的位置持有者) 的 PII 清洗器,以便语义存活下来.
-- 举个2026年维尔塞尔供应链事件,以及它所教导的关于CI/CD认证卫生情况.
+- 列出四种关键管理反模式:版本控制中的配置文件,硬编码环境变量,电子表格,静态关键,并指出替代方案.
+- 解释AI 网关从保险库获取凭证的模式,为什么是2026年生产标准.
+- 实现一致性令牌化的 PII 清洗器,同一值映射为同一占位符,以保留语义──
+- 指出2026年Vercel 供应链事件,以及对 CI/CD 凭据安全管理的启示.
 
-## 问题
+## 问题问题问题
 
-实习生承诺`.env`关键已经在 git 历史中 GitGuardian 扫描捕获它,你的旋转过程是"缓慢团队,更新40个配置文件,重新部署所有服务". 8 小时后,你的服务的半数已经开启,而另一半正在等待部署窗户.
+实习生提交了包含API密钥的`.env`随后迅速删除了. 但密钥已经进入了 Git 历史, GitGuardian 扫描发现了它. 你的轮换流却在 Slack 通知团队,更新了40个配置文件,重新部署所有服务.
 
-单独,用户提示包括"我的SSN是123-45-6789."提示是向OpenAI.你有BAA,但你的内部政策是在转发之前掩盖个人信息.你没有.
+另一方面,用户提示词包含 我的社会安全号码(SSN) 是123-45-6789,并被发送到OpenAI──你签署了业务合作协议──BAA,但内部策略要求转发前遮蔽PII,你却没有做到──
 
-另外,你的EKS集群的LLM组件可以到达任何互联网主机.有人通过DNS搜索将数据输入攻击者控制的域名.
+另一方面,EKS集群中的LLM Pod可以访问任何互联网主机. 通过查询攻击者控制域名的DNS来传输数据,没有任何机制阻止.
 
-法律法师服务的安全必须解决三个向量:安全库支持的凭证,个人信息清除,网络输出过,审计日志.
+必须处理这三个方向,并提供证据:保险库支持证据,PII清洗,网络出站过以及作为证据链的审计日志.
 
-## 概念
+## 概念:概念
 
-### 集中式保险柜+IAM角色拉
+### 集中式保险库与IAM 角色获取(集中式保险库+IAM角色拉)
 
-**Vault**鱼公司的秘密管理器,Azure Key Vault,GCP秘密管理器.
+**保险库（vault）**作为唯一可信来源,
 
-**IAM role**:app/gateway通过其IAM身份进行认证,而不是静态密钥.Vault返回代币的终身秘密.
+**IAM 角色（IAM role）**通过自己的IAM身份认证而不是静态密钥.
 
-**The AI-gateway pattern**门口拉动`OPENAI_API_KEY`随着请求的时间,从库存中转换,下一个请求得到了新的钥匙.
+**AI 网关模式（AI-gateway pattern）**网关在请求时从保险库获取`OPENAI_API_KEY`在保险库转换后,下一次请求就获得新密钥,无需重新部署.
 
-### 转换政策 ≤90天
+### 轮换周期 ≤90 天(轮换政策 ≤90天)
 
-所有API密钥,库存根代币,CI/CD凭证,自动旋转,如果可能,手动旋转记录和追踪.
+适用于所有API密钥,保险库根令牌和CI/CD凭证.
 
-### 秘密扫描
+### 密钥扫描 (秘密扫描)
 
-- **TruffleHog**                     
-- **GitGuardian**商业,高精度.
-- **Gitleaks**OSS,运行在CI.
+- **TruffleHog**提交使用正则表达式与检测.
+- **GitGuardian**商业产品准确率高
+- **Gitleaks**开源,在CI中运行.
 
-击每一个承诺,如果发现新的秘密.
+每次提交都运行.检查到新密钥,阻止公关.
 
-### 零可靠的姿势
+### 零信任安全安排 (零信任安全安排)
 
-- 对于所有账户,必须进行外汇.
-- 通过SAML/OIDC进行SSO.
-- 基于角色的RBAC或基于属性的ABAC,用于细粒度的访问.
-- 短暂的代币 (小时,不是几天).
-- 设备姿势  只有具有磁盘加密的体内设备.
+- 所有账户要求多因素认证 (MFA) 
+- 通过SAML/OIDC实现单点登录 (SSO)
+- 使用基于角色的RBAC或基于属性的ABAC,实现细粒度访问控制.
+- 使用短期令牌,按小时而非天计.
+- 检查设备安全状态,只允许启用磁盘密码的公司设备.
 
-### 清洗PII/PHI
+### 清洗 (清洗)
 
-在提示离开你的内射之前:
+提示词离开基础设施前:
 
-1. 实体认可 (空间NER,Presidio,商业).
-2. 面具匹配的实体: `"My SSN is 123-45-6789"`其他`"My SSN is [SSN_TOKEN_A3F]"`现在,我们要去.
-3. 连贯的标记化 (Mesh方法):将相同的值映射到同一位持有者,因此LLM保持关系.
-4. 选择性反向映射,用于LLM响应.
+1. 执行实体识别,可用空间,NER、Presidio或商业产品
+2. 遮蔽匹配实体:`"My SSN is 123-45-6789"`其他`"My SSN is [SSN_TOKEN_A3F]"`现在将号码换为占位符.
+3. 一致性令牌化(Mesh 方法):相同值映射为相同占位符,让LLM保留关系──
+4. 可选地对 LLM 响应执行反向映射
 
-静态regex过器捕获基本模式,NER捕获更多.使用两者.
+静态正则过器识别基本模式,NER 能识别更多,应组合使用――
 
-### 输入+输出防护
+### 输入与输出防护(输入+输出防护)
 
-输入:阻止已知 jailbreaks,禁止主题;每用户的利率限制.
+输入:阻止已知越狱和禁止主题,按用户限流.
 
-输出:泄露的秘密 (API密钥模式,拒绝文本中的电子邮件模式),政策违规的分类器.
+输出:使用正则清除泄露密钥,例如API 密钥模式、拒绝下文中的电子邮件模式,再使用分类器检查策略违规──
 
-### 网络出口白名单
+### 网络出站允许列表(网络出口白名单)
 
-在专门的子网中提供LLM服务:
-- 清单:`api.openai.com`现在`api.anthropic.com`导向DB终点,保险终点.
-- 其他一切:放下.
-- 通过只允许列表的解决器 (避免 DNS 道输出).
+专用子网:
+- 允许列表:`api.openai.com`,我知道.`api.anthropic.com`△向量数据库端点、保险库端点──
+- 其他所有目标:丢弃.
+- 使用DNS只允许列表内域名的解析器,避免DNS 道外传.
 
-### 审计日志
+### 审计日志(审计日志)
 
-每次LLM电话的不可变记录:
-- 时间标签.
-- 用户/租户
-- 快速哈希 (不是原始的隐私提示).
-- 模型+版本.
-- 标志数量.
-- 价格.
+为了每次LLM调用保留不可变日志,包括:
+- 时间.
+- 用户与租户.
+- 提示词哈希,出于隐私考虑不记录原始提示词――
+- 模型与版本
+- 词元数量――
+- ,我很高兴.
 - 响应哈希.
-- 任何护旅行.
+- 任何防护触发情况.
 
-根据监管要求保留 (SOC2 1年,HIPAA 6年).
+按监管要求保留:SOC 2 为 1 年,HIPAA 为 6 年.
 
-### 2026年,弗塞尔事件
+### 2026年 事件 事件 事件
 
-供应链攻击:受损的CI/CD凭证在数千个客户部署中被泄露. 课程:CI/CD凭证是产品等等价. 存储在保险箱中. 范围狭窄. 激进旋转.
+供应链攻击利用被侵蚀的CI/CD凭证,窃取数千个客户部署的环境变化.
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 转换政策: ≤90天
-- 查看每一个提交:TruffleHog / GitGuardian / Gitleaks.
-- 据报道, 据报道, 据报道, 据报道,
-- 审计日志保存:SOC2 = 1年,HIPAA = 6年.
+- 轮换周期:≤90天。
+- 现在,我们在鱼中,
+- 据报道,该国已有5个国家.
+- 审计日志保留:SOC 2 = 1年,HIPAA = 6年──
 
 ```figure
 i4-vault-rotation
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`实现具有一致的标记化和仅附录的审计日志的玩具 PII清洗器.
+`code/main.py`实现一致性令牌化简化 PII 清洗器,以及仅增加审计日志.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-llm-security-plan.md`鉴于监管范围和当前状态, 计划库迁移,清洗,出口,审计日志.
+本课产出发 `outputs/skill-llm-security-plan.md`△根据监管范围和现状,规划保险库迁移,清洁机,出站策略和审计日志.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`发送两个引用相同的SSN的提示,确认两者都得到了相同的位置.
-2. 设计一个vLLM-on-EKS部署的网络退出政策,称为OpenAI + Anthropic + Weaviate.
-3. 您在 git 历史中发现一个关键 (2岁) 什么是正确的答案?
-4. 设计保留层次 (热30天,热12个月,冷6个月).
-5. 辩论反向标记 (将实际值替换为LLM响应) 是否值得复杂性与保持位持有人可见性.
+1. 运行`code/main.py`发送两个引用同一SSN的提示词,确认两者获得相同占位符.
+2. 为了 EKS 上的vLLM部署设计网络站策略,它需要调用OpenAI、人类和织物.
+3. 你在两年前的 Git 历史中发现了密钥.
+4. 审计日志每天增长10GB──设计保留分层:热层30天、温层12个月、冷层6年──
+5. 论证反向令牌化,即将真正值转换回 LLM 响应,相比保留可见占位符,是否值得增加复杂性.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Vault | "secrets store" | Centralized credential management service |
-| IAM role | "identity-based auth" | Role assumed by app; returns short-lived creds |
-| OIDC for CI/CD | "cloud-issued tokens" | No static keys in CI — identity via OIDC |
-| TruffleHog / GitGuardian / Gitleaks | "secret scanners" | Commit-time secret detection |
-| RBAC / ABAC | "access control" | Role-based vs attribute-based |
-| PII scrubbing | "data masking" | Remove or tokenize sensitive entities |
-| Consistent tokenization | "stable placeholders" | Same value → same token each time |
-| Mesh approach | "Mesh tokenization" | Semantic-preserving tokenization pattern |
-| Egress whitelist | "outbound allowlist" | Only permitted domains reachable |
-| Audit log | "immutable history" | Append-only record for compliance |
+| 保险库（Vault） | “密钥存储” | 集中式凭据管理服务 |
+| IAM 角色（IAM role） | “基于身份认证” | 应用承担的角色，返回短期凭据 |
+| CI/CD 的 OIDC（OIDC for CI/CD） | “云签发令牌” | CI 中不用静态密钥，通过 OIDC 建立身份 |
+| TruffleHog / GitGuardian / Gitleaks | “密钥扫描器” | 提交时检测密钥 |
+| RBAC / ABAC | “访问控制” | 基于角色与基于属性的控制 |
+| PII 清洗（PII scrubbing） | “数据遮蔽” | 移除敏感实体或将其令牌化 |
+| 一致性令牌化（Consistent tokenization） | “稳定占位符” | 同一值每次映射为同一令牌 |
+| Mesh 方法（Mesh approach） | “Mesh 令牌化” | 保留语义的令牌化模式 |
+| 出站允许列表（Egress whitelist） | “出站白名单” | 仅可访问获准域名 |
+| 审计日志（Audit log） | “不可变历史” | 用于合规的仅追加记录 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Doppler — Advanced LLM Security](https://www.doppler.com/blog/advanced-llm-security)
-- [Portkey — Manage LLM API keys with secret references](https://portkey.ai/blog/secret-references-ai-api-key-management/)
-- [Datadog — LLM Guardrails Best Practices](https://www.datadoghq.com/blog/llm-guardrails-best-practices/)
-- [JumpServer — Secrets Management Best Practices 2026](https://www.jumpserver.com/blog/secret-management-best-practices-2026)
-- [Microsoft Presidio](https://github.com/microsoft/presidio) 检测和匿名化个人信息.
-- [HashiCorp Vault docs](https://developer.hashicorp.com/vault/docs)
+- [Doppler：高级 LLM 安全](https://www.doppler.com/blog/advanced-llm-security)
+- [Portkey：通过密钥引用管理 LLM API 密钥](https://portkey.ai/blog/secret-references-ai-api-key-management/)
+- [Datadog：LLM 防护最佳实践](https://www.datadoghq.com/blog/llm-guardrails-best-practices/)
+- [JumpServer：2026 年密钥管理最佳实践](https://www.jumpserver.com/blog/secret-management-best-practices-2026)
+- [Microsoft Presidio](https://github.com/microsoft/presidio)信息检查和匿名化
+- [HashiCorp Vault 文档](https://developer.hashicorp.com/vault/docs)

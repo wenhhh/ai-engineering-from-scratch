@@ -1,128 +1,130 @@
-# 预写缓存服务  激素注意力和KV重复使用
+# 前缓存服务(前缓存服务):Radix注意与KV 复用
 
-> 处理KV缓存作为一个在基层树中存储的第一类,可重复使用的资源,并与它一起进行调度变化:而不是FCFS (首次来,首次服务) 作为vLLM时间表,一个缓存知性调度器优先考虑使用更长的共享前置器的请求. 轮是引擎,它围绕着这个想法构建. 在Llama 3.1 8B上,SGLang达到16,200个/秒,达到vLLM的12,500个,占比29%. 在前重的RAG工作负载上,优势达到6.4倍. 在语音克隆式工作负载上,缓存击中率已清除了86%. 在2026年将部署在xAI,LinkedIn,Cursor,Oracle,GCP,Azure,AWS等400,000+个GPU上. 序列是工程师的杆.
+> 作为基数树中的第一种可复用资源,调度方式也随着变化:缓存感觉调度器不采用vLLM的先进服务,而优先处理共享前更长的请求,实际上相当于深度优先遍历基数树,使热门分支驻留在HBM──SGLang 围绕这个概念构建服务引擎──使用ShareGPT式1K提示词时,LOra 3.1 8B在SGLang 达到约 16,200 tok/s,vLLM 约 12,500,领先约 29%──在密集的G工作负载上,达到6.4倍──克隆语类工作负载,在LINKCP工程中占据了超过 86%──C++ ,在RASC++ 已失败,使其在RASC++ 运行率超过6.4倍──RASC++ 已在上线下载,在RASC++ ,已被控制在RASC++ ,在RASC++ ,已失败了6.4倍.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy radix-tree cache + cache-aware scheduler)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 14 (Agentic RAG)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (标准库，简化基数树缓存与缓存感知调度器)
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 14（智能体式 RAG，Agentic RAG）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 图表Radix注意:如何在一个基因树中存储前置,以及如何在同一分支根基的序列中共享KV块.
-- 解释缓存预示的时间表以及为什么FCFS对预写量较高的流量是错误的.
-- 计算预期工作负载加快,以预先缓存击率和快速长度分布为基础.
-- 给出一个即时订单的纪律,使6.4x数量是真实的,而不是丢失的上.
+- 绘制Radix注意:前如何存入基数树,同一分支下列序列如何共享KV块──
+- 解释缓存感知调度 (缓存知晓的安排),以及为什么FCFS不适合前密集流量――
+- 根据前缓存命中率和提示词长度分布,计算工作负载的预期加速比――
+- 让6.4倍收益落地不落空的提示词排序规范
 
-## 问题
+## 问题背景问题
 
-经典服务处理每个请求的提示是不透明的.即使5000个RAG请求都以相同的2000个代币系统提示加上相同的检索序言开始,vLLM将2000个代币前填写5000次.GPU一遍又一遍.
+经典服务将每个请求的提示词作为不透明内容――即使有5000个RAG请求都以同样的2000个词系统提示词和检查前导内容开头,vLLM将仍然将这2,000个词前预填充5000次――GPU反复做同样的工作――
 
-观察:代理和RAG工作负载中的提示几乎总是共享长个预写.系统提示,工具方案,几次示例,检索标题,对话历史记录 所有请求都重复.如果你一次存储了该预写的KV缓存,然后再使用它,你不会再预写.
+关键观察是:智能体和RAG 工作负载的提示词几乎总是有长共享前──系统提示词、工具模式、少样本示例、检索头、对话历史都会跨请求重复──若将该前的KV缓存存存一次后重复使用,就无需再预填──
 
-根源注意力执行了这一点.代币在根源树中被索引;每个节点拥有从根开始的代币序列的KV块.一个新的请求通过树:任何与代币匹配的节点都会重复使用该节点的KV块.预填成本变得与"新"后音相比例,而不是完整提示.
+根源注意 正如如此──词元以基数树索引,每个节点拥有从根到节点路径中词元序列的 KV 块──新请求遍历树,词元匹配的节点就用其 KV 块──预填成本变为与新增后成正比,而不是与完整提示词成正比──
 
-挑战是安排.如果两个请求共享2000个代币前,而第三个只共享200个代币,你想将两个长共享的请求一起服务,以便长前保持在HBM中.FCFS做相反的它服务了谁来第一,可能在下一个长前请求碰到之前驱逐热分支.
+难点在调度. 如果两个请求共享2000个词元前,第三只共享200个词元,你希望一起处理前两个,让长前留在HBM――FCFS 只是看谁先来,可能在下一个长前请求到来之前就淘汰热门分支――
 
-## 概念
+## 核心概念 (概念)
 
-### 作为KV指数的基底树
+### 基数树作为KV索引 (基数树作为KV指数)
 
-基底树 (紧的三角形) 存储代币序列.每个节点拥有代币范围,KV区块为该范围计算.孩子们将序列扩展到一个或多个代币.
+基数树也称缩字典树(紧三),存储词元序列──每个节点拥有一段词元范围及为其计算的KV块,子节点将序列延长一个或多个词元──
 
 ```
-root
- |- "You are a helpful assistant..."  (2,000 tokens, 124 KV blocks)
-      |- "Context: <doc A>..."        (500 tokens, 31 blocks)
-           |- "Question: Alice..."    (80 tokens, 5 blocks)
-           |- "Question: Bob..."      (95 tokens, 6 blocks)
-      |- "Context: <doc B>..."        (520 tokens, 33 blocks)
+根节点
+ |- "你是一位乐于助人的助手……"      （2,000 词元，124 个 KV 块）
+      |- "上下文：<doc A>……"        （500 词元，31 块）
+           |- "问题：Alice……"       （80 词元，5 块）
+           |- "问题：Bob……"         （95 词元，6 块）
+      |- "上下文：<doc B>……"        （520 词元，33 块）
 ```
 
-系统提示+"文本: <doc A>"+"问题: Carol"的新请求. 编程程序运行:系统前匹配 (124个块重复使用),doc-A分支匹配 (31个块重复使用),然后仅为"问题: Carol" (4个块) 分配新块.预填成本: 4个块新代币.没有树: 160 块. ~40倍的预填节省.
+新请求包含系统提示词、上下文:<doc A>和问题:Carol──调度器遍历树:系统前匹配,复用 124块;doc-A 分支匹配,复用 31块;只为问题:Carol新分配 4块──预填充只需处理 4块新词元,而没有树时需要 160块,预填充开销约节省 40倍──
 
-### 缓存预定时间
+### 缓存感知调度 (缓存知晓的时间表)
 
-假如缓存出现故障,Radix树支持的重复使用是无意义的.
+如果缓存反复换入换出,基数树复用就没有意义.
 
-1. **Depth-first dispatch**在排列中选择下一个请求时, 优先选择与当前运行集相同的分支的请求. 这将保持热分支的固定.
-2. **LRU at branch level, not block level**消除整个分支 (从最短使用的叶子开始),而不是单个块,以便缓存形状与基底形状相匹配.
+1. **深度优先派发（Depth-first dispatch）**首先,选择一个请求,优先选择与当前运行集合的请求是相同的分支,使热门分支保持驻留.
+2. **分支级 LRU，而非块级 LRU（LRU at branch level, not block level）**淘汰整个分支,从使用时间最短的叶子开始,而不是单块,使缓存形状与基数树匹配.
 
-要求共享2000个代币,是50个代币的请求背后,然后2000个代币的分支被驱逐出境,
+根据FCFS的规定,2000个词元的请求被淘汰.
 
-### 您应该记住的基准号码
+### 应记住的基准数值(你应该记住的基准数值)
 
-- 拉马 3.1 8B,H100,ShareGPT 1K提示:SGLang ~16,200个时/秒对VLLM ~12,500 (~29%的边缘).
-- 预写重的RAG (相同的系统 +相同的文件,不同的问题):在SGLang上高达6.4x.
-- 语音克隆工作量:前置缓存击中率为86.4%.
-- 产量打击率在SGLang客户中:50-99%取决于迅速的纪律.
-- 在2026年将部署在400,000+的GPU上.
+- 果电脑系统的使用率为19.5%.
+- 前密集RAG:同样的系统提示词和文档、不同问题,SGLang 最多达到6.4倍──
+- 语音克隆工作负载:前缓存命中中率 86.4%──
+- 客户生产命中率为50-99%,取决于提示词规范──
+- 2026年部署到400,000块以上的GPU.
 
-### 订单给你了
+### 顺序陷(订单得到你)
 
-如果您的客户端构建提示如`[system, tools, context, history, question]`在某些请求中,`[system, context, tools, history, question]`树木不能找到一个共同的前. 树木的两个不同的序列,
+6.4 倍依赖一致的提示词模板顺序.`[system, tools, context, history, question]`其他请求使用`[system, context, tools, history, question]`树就找不到共享前──人眼看似共享前,对基数树是两条不同的序列──
 
-工程师的杆:您的提示模板是一个缓存键. 修复顺序. 首先把不可变的东西 (系统,工具,方案) 放在第一位. 接下来放回文本. 排名用户问题. 不要把动态内容插入预写中.
+工程师能控制的是:提示词模板就是缓存键――固定序列,把系统提示词、工具、模式等不变内容放最前,然后放检索上下文,用户问题最后――不要把动态内容穿插到前中――
 
-实际情况:从可缓存的前中移动动动态内容,在一个变化中,从7%到74%的缓存击中率.
+研究中的真实案例:一旦动态内容转移到可缓存前的变化,就让某部署的缓存预期率从7%升至74%――
 
-### 雷迪克斯注意力赢得和输掉的地方
+### 拉迪克斯注意力 的优势与局限性(拉迪克斯注意力在哪里赢得和输掉)
 
-获奖:
-- 总结:
-- 代理 (相同的工具方案,不同的查询).
-- 聊天长系统提示.
-- 语音/视觉工作负载,重复序言.
+有优势的场景:
+- 根据"同样检索前导内容,不同问题.
+- 智能体:相同工具模式,不同查询.
+- 带长系统提示词的聊天.
+- 前导内容重复的语音和视觉工作负载──
 
-输出 (返回vLLM级输出):
-- 单次生成,具有独特的提示 (编码完成,无系统提示的开放式聊天).
-- 动态提示,每个请求都将独特的内容插入预सर्ग中.
+无优势、吞吐量回到vLLM 水平的场景:
+- 提示词的独特单次生成,如代码补充全、无系统提示词的开放聊天――
+- 每个请求都在前中穿插着独特内容的动态提示词.
 
-### 为什么这是一个调度器问题,而不是一个核心问题
+### 为什么这是调度器问题,而不仅仅是内核问题(为什么这是一个调度器问题,而不是一个内核问题)
 
-您可以将KV重复使用作为一个内核技巧.SGLang的见解是,重复使用只会付出,如果调节器保持热分支居民.一个天真的"如果可用"政策将在混合负载下乱缓存. 基因树索引调度器是使内核技巧成为29%的生产边缘.
+简单的可用策略在混合负载下造成缓存动――基数树索引调度器,才将内核技术转化为29%的生产优势――
 
-### 与vLLM相互作用
+### 与vLLM 的关系(与vLLM 的互动)
 
-两种系统并非严格的竞争对手.`--enable-prefix-caching`                                                                                                                                                                                                                                                              
+两者并非严格对立.`--enable-prefix-caching`差距缩小,但未完全消失:SGLang 整个技术以基数树为先,vLLM 则是后加. 在前复用主导工作负载中,SGLang 仍然是默认选择;没有明显的前模式的通用服务中,vLLM 仍然相当或更好.
 
 ```figure
 roofline
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`运行相同的工作负载通过两个,报告预先缓存击率和吞吐量德尔塔.然后运行一个"缩订"工作负载显示6.4x崩.
+`code/main.py`实现简化基数树 KV 缓存与两种调节策略:FCFS 和缓存感知――它使用相同的工作负载运行两者,报告前缓存命中率及吞吐量差异,再运行顺序打乱的负载,展示6.4倍优势如何崩――
 
-## 运送它
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&shared=4096)交互示例显示了真实L4运行中的基数缓存――四个分组各自拥有4,096个词的系统提示词――每组的第一个请求会计算其提示词;当该提示词仍然留在缓存中,同组后续请求只需要计算128个词的问题――关闭基数缓存后,中位首个词的延迟会从479 ms 跃升到 14,706 ms――
 
-这一课产生了`outputs/skill-radix-scheduler-advisor.md`鉴于工作负载描述 (即时模板形状,检索模式,同时租户数量),它产生了即时订单的处方和SGLang采用的无需处方.
+## 交付成果(发送它)
 
-## 运动
+本课产出发 `outputs/skill-radix-scheduler-advisor.md`△根据工作负载描述,包括提示词模板形态、检索模式、并发租户数,给出提示词排序方案以及是否采用SGLang的结论.
 
-1. 跑步`code/main.py`根据FCFS和缓存意识的相同工作负载进行比较. 预填储蓄,解码储蓄或排队延迟的达尔塔来自哪里?
-2. 修改工作负载,让提示随机转移`[system, tools, context]`什么会发生在撞击率?
-3. 计算HBM的成本,以将2000个代币系统提示居民作为一个基底分支在Llama 3.1 8B上. 与没有预写重复使用的16个序列批次的成本进行比较.
-4. 阅读SGLang RadixAttention论文. 用三句话解释为什么树状LRU驱逐器在前重负载下比块状LRU更好.
-5. 给出三个可能的原因和你会为每一个用户进行的诊断.
+## 练习(练习)
 
-## 关键词
+1. 运行`code/main.py`△在相同负载上与FCFS相比缓存感知,差异来自预填充节省,解码节省还是排队延迟?
+2. 修改负载,随机打乱提示词中 `[system, tools, context]`命运率如何变化,为什么?
+3. 计算 Llama 3.1 8B 将2000 词元系统提示词作为基数树一个分支持持续存在的HBM 成本,与不复用前的16个序列批次比较.
+4. 阅读 SGLang RadixAttention 论文,用三句话解释前密集负载下,树状 LRU 淘汰为何优于块状 LRU。
+5. 客户报告缓存率仅为8%;列出了三个可能原因,以及针对每个原因的执行诊断.
 
-| Term | What people say | What it actually means |
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| RadixAttention | "the SGLang thing" | KV cache indexed as a radix tree so shared prefixes reuse blocks |
-| Radix tree | "compact trie" | Tree where each node owns a token range and its KV blocks |
-| Cache-aware scheduler | "hot-branch-first" | Scheduler that prefers requests sharing the resident branch |
-| Prefix-cache hit rate | "how much of your prompt was free" | Fraction of prompt tokens served from reused KV blocks |
-| FCFS | "first-come first-served" | Default scheduling that breaks prefix locality |
-| Branch-level LRU | "evict the leaf" | Eviction policy matched to radix shape |
-| Prompt template ordering | "the cache key" | The prompt's component order determines what the tree can share |
-| System prompt pinning | "resident prefix" | Keep the immutable system portion pinned to avoid eviction thrash |
+| RadixAttention | “SGLang 那个机制” | 用基数树索引 KV 缓存，共享前缀复用块 |
+| 基数树（Radix tree） | “压缩字典树” | 每节点拥有词元范围及其 KV 块的树 |
+| 缓存感知调度器（Cache-aware scheduler） | “热门分支优先” | 优先处理共享驻留分支的请求 |
+| 前缀缓存命中率（Prefix-cache hit rate） | “提示词有多少免费” | 由复用 KV 块提供的提示词词元比例 |
+| 先来先服务（FCFS） | “先到先服务” | 会破坏前缀局部性的默认调度 |
+| 分支级 LRU（Branch-level LRU） | “淘汰叶子” | 与基数树形状匹配的淘汰策略 |
+| 提示词模板顺序（Prompt template ordering） | “缓存键” | 提示词组成部分的顺序决定树能共享什么 |
+| 系统提示词固定驻留（System prompt pinning） | “驻留前缀” | 固定不变系统部分，避免反复淘汰抖动 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [SGLang GitHub](https://github.com/sgl-project/sglang)来源和文件.
-- [SGLang documentation](https://sgl-project.github.io/)                                                                                                                                                                                                                                                              
-- [SGLang paper — Efficiently Programming Large Language Models (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104)设计参考.
-- [LMSYS blog — SGLang with RadixAttention](https://www.lmsys.org/blog/2024-01-17-sglang/)基准数字和时间表理性.
-- [vLLM — Prefix Caching](https://docs.vllm.ai/en/latest/features/prefix_caching.html) vLLM自己的基像实施,比较.
+- [SGLang GitHub 仓库](https://github.com/sgl-project/sglang)源码与文档
+- [SGLang 文档](https://sgl-project.github.io/)们在们的眼前,
+- [SGLang 论文：高效编程大语言模型（arXiv:2312.07104）](https://arxiv.org/abs/2312.07104)设计参考:
+- [LMSYS 博客：带 RadixAttention 的 SGLang](https://www.lmsys.org/blog/2024-01-17-sglang/)基准数值与调度依据
+- [vLLM：前缀缓存](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)们的们都在们的们中.

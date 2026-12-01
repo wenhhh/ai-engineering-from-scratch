@@ -1,135 +1,135 @@
-#  增长书,Statsig和Vibes问题
+# 士师功能的A/B测试:成长书、Statsig与凭感觉决策问题(A/B测试LLM特征 成长书,Statsig和Vibes问题)
 
-> 传统的A/B测试并没有为非确定性 LLM而建立. 重要区别:评估答案是"模型能做好工作吗?"A/B测试答案是"用户是否关心?" 2026年要测试什么:快速工程 (表达式),模型选择 (GPT-4 vs GPT-3.5 vs OSS;准确性 vs 成本 vs 延迟),生成参数 (温度,顶级). 实例:聊天机器人奖励模型变体提供了+70%的对话长度和+30%的保留;接下来AI主题线实验提供了+1%的CTR后奖励功能的完善;Khan Academy Khanmigo在延迟与数学准确性轴上进行了代. 平台分开:**Statsig**测试序列,CUPED,全共一. **GrowthBook**开源,仓库本土,贝叶斯式+频率化+序列引擎,CUPED,SRM检查,Benjamin-Hochberg+Bonferroni修正.您根据仓库SQL偏好选择,以及"OpenAI收购"是否对您的组织重要.
+> 传统A/B测试并不是为不确定性设计的. 关键区别在于:评测,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试等. 传统A/B测试并不是为不确定性设计的. 关键区别在于:评测,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试等等等. 测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试,测试等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等**Statsig**于2025年9月被OpenAI以1.1亿美元收购,提供序贯检测,CUPED和一体化功能.**GrowthBook**开源、数据库原生,提供贝叶斯、频率学派和序序引擎,以及CUPED、SRM 检查、Benjamini-Hochberg 和 Bonferroni校正――选择类型取决于团队对数据库SQL的偏好以及已被OpenAI收购是否影响组织决策――
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy sequential test simulator)
-**Prerequisites:** Phase 17 · 13 (Observability), Phase 17 · 20 (Progressive Deployment)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的序贯检验模拟器）
+**Prerequisites:** 阶段 17 · 13（可观测性），阶段 17 · 20（渐进式部署）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分评估 ("模型能做好工作吗") 和A/B测试 ("用户关心").
-- 列出三个可测试轴 (提示,模型,参数) 并为每个轴选择指标.
-- 解释CUPED,序列测试和Benin-Hochberg多次比较纠正.
-- 根据库存SQL姿势和企业收购态度,选择Statsig或 GrowthBook.
+- 区分评测(模型能完成任务吗) 与A/B测试(用户在意吗)
+- 列出三个可测试维度:提示词、模型、参数,并为各维度选择指标.
+- 解释CUPED、序贯检验和本杰明尼-霍奇伯格 多重比较校正──
+- 根据SQL数据库的使用方式和企业收购态度,在Statsig和 GrowthBook中选择:
 
-## 问题
+## 问题问题问题
 
-你手动调整了系统提示.它感觉更好.你运送它.转换变化是通过噪音.你责怪的指标.或者你运送一个新模型,转换没有移动?
+你手工调整了系统提示词,感觉更好,于是发布了.转换率的变化只是噪音,你却责怪标志.或者,你发布新模型后的转换率没有变化:是模型退步了,还是变化太小,无法检测?你不知道,因为发布时没有做过A/B测试.
 
-标准答案是模型是否可以在标记的集合上完成任务.它们没有回答用户是否更喜欢输出.只有一个受控的在线实验才能回答这个问题,只有实验有足够的权力,控制非确定性,并对多个比较进行纠正.
+评测回答模型是否能在标注集中完成任务,却不能回答用户是否更喜欢输出.
 
-## 概念
+## 概念:概念
 
-### 平均值与A/B测试
+### 评测与A/B测试(Evals vs A/B测试)
 
-**Evals**离线,标签集,法官 (标签或法官或人). 回答:"这个固定分布的输出是否正确/有用/安全?"
+**评测（evals）**答: 在这个固定分布上,输出是否正确,有帮助,安全?
 
-**A/B test**在线,现场用户,随机. 回答:"新变体是否移动了重要的是用户水平的指标?"
+**A/B 测试（A/B test）**答:新变体是否改变了重要的用户层面指标?
 
-既需要,Evals在暴露前捕获回归;A/B后确认产品影响.
+两者缺一不可不可. 评测在暴露给用户前发现退化,A/B 在确认后产品影响.
 
-### 测试什么
+### 测试什么(什么要测试)
 
-1. **Prompt engineering**语法,系统提示结构,例子. 计量:任务成功,用户保留,成本/请求.
-2. **Model selection** GPT-4 vs GPT-3.5-Turbo vs Llama-OSS. 计量:准确性 (任务) +成本/请求 + 延迟 P99. 多目标.
-3. **Generation parameters**温度,顶部p,max_tokens. 计量:任务特定 (输出多样性与确定性).
+1. **提示词工程（prompt engineering）**标签: 措辞、系统提示词结构、示例──标标题为任务成功率、用户留存、每次请求成本──
+2. **模型选择（model selection）**标志为任务准确率,每请求成本和延迟P99,是多目标问题.
+3. **生成参数（generation parameters）**标标志取决于任务,例如输出多样性和确定性.
 
-###         
+### :降低方差
 
-试验前数据. 在比较后期之前,退出前期差异.典型差异减少: 30-70%.有效的样本大小免费增加.
+通过回归除实验前的方差,通常的方差降低为30~70%,无需新增样本就能提高有效样本量.
 
-实施: Statsig 和 GrowthBook 两者都实施.
+实现方面,国家和增长书都支持.
 
-### 序列测试
+### 序贯检验 (序贯检验)
 
-经典A/B假设样本大小是固定的. 序列测试 ("望和决定") 在重复的看法下控制虚假阳性率. 始终有效的序列程序 (mSPRT,霍华德的信心序列) 让你早点停止清晰的获胜者.
+经典A/B假设样本量固定――序列检查允许查看后决定,在反复查看结果的情况下控制假阳性率――总是有效的序列程序,例如mSPRT和Howard的置信序列,可以在优势明确时提前停止――
 
-### 复杂比较纠正
+### 多重比较校正(多次比较纠正)
 
-运行20次A/B测试, 95%的信心,随机产生一个假阳性. 波恩弗罗尼纠正每次测试加紧 α; 布尼亚米尼-霍奇伯格控制了假发现率. 增长书实现了两者.
+由于偶然性而产生假阳性.
 
-###  SRM 样本比率不匹配
+###  SRM:样本比例失配(SRM 样本比例不匹配)
 
-分配哈希将用户随机分为变体.如果50/50分分为47/53,则有东西被打破.
+如果计划50/50,实际上是47/53,就说明某处出现问题;SRM检查会标记它.
 
-### 经济与增长
+### 经济与增长书 (Statsig vs GrowthBook)
 
 **Statsig**其他:
-- 收购于OpenAI为1.1亿美元 (2025年9月). 主机,SaaS.
-- 测试,CUPED,持续的群体.
-- 一个全合:特征标志+实验+可观测性.
-- 团队已经想要一个捆绑的产品, 不关心OpenAI的所有权.
+- 2025年9月被OpenAI以1.1亿美元收购,是托管SaaS.
+- 提供序贯检查、CUPED 和保留用户群──
+- 融合提供功能开关,实验和可观测性.
+- 最适合希望使用集成产品,且不介意OpenAI所有权团队.
 
 **GrowthBook**其他:
-- 开源 (MIT);仓库本土 (直接从Snowflake/BigQuery/Redshift中读取).
-- 机器的数量:贝叶斯式,频率式,序列式.
-- ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.
-- 提供自主托管或管理云.
-- 数据团队控制了测量层,想要OSS.
+- 开源(MIT),数据库原生,可直接读取雪/BigQuery/Redshift──
+- 多种引擎:贝叶斯,频率学派,序贯.
+- 支持CUPED、SRM、Bonferroni 和 BH 校正──
+- 可自托管或使用托管云.
+- 最适合数据库SQL作为中心,由数据团队控制的指标层,希望使用开源软件的团队.
 
-### 不确定性使权力复杂
+### 不确定性让统计功效更复杂 (非确定性使权力复杂)
 
-根据标准,在测试中,测试结果的结果是不同的. 传统的功率计算假设是IID观测. 在LLM非确定性学中,有效样本大小低于名义. 乘以安全边缘的1.3-1.5x所需的样本大小.
+相同提示词会产生不同输出――传统功效计算假设观测独立与分布――IID) ・LLM 存在不确定性,有效样本量低于名义样本量――应将所需样本量乘以约1.31.5倍,作为安全余量――
 
-### 实际案件结果
+### 实际案例结果 (实际案例结果)
 
-- 聊天机器人奖励模式变异: +70%的对话长度,+30%的保留.
-- 接下来的主题线: 奖励函数完善后的+1%的CTR.
-- 学院:反复延迟与数学准确度交易.
+- 聊天机器人奖励模型变体:对话长度增加70%,留存增加30%──
+- 后门 邮件主题行:改进奖励函数后,CTR 提高1%──
+- 权衡延迟与数学准确率.
 
-### 反模式:在振动上运输
+### 反模式:凭感觉发布(反模式:在振动上运输)
 
-任何高级工程师都能命名出出货的功能,因为"感觉更好",没有A/B. 大多数产品的指标退后,团队几个月没有注意到.A/B是强迫函数.
+每一位资深工程师都能提出出,因为感觉更好而没有经过A/B就发布功能.
 
-### 你应该记住的数字
+### 应记住的数字 (你应该记住的数字)
 
-- 美国国家航空公司收购的Statsig:2025年9月11亿美元.
-- 增长书:开源MIT;贝叶斯语+频率主义+序列.
-- 减轻CUPED变异率:30-70%.
-- 专业学历非确定性 → +30-50%的样本尺寸缓冲.
+- 美国国家政府已收购1.1亿美元,2025年9月.
+- 发展书:MIT开源,贝叶斯,频率学派和序贯引擎
+- 幅差幅3070%──
+- 士师不确定性 → 样本量增加3050%余量──
 
 ```figure
 mx-sequential-test
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`模拟一个连续A/B测试,有固定和连续边界.
+`code/main.py`使用固定边界和序贯边界模拟A/B测试,展示序贯方法如何允许提前停止──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-ab-plan.md`鉴于功能变化,工作量,基线,平台选择,门口,样本大小.
+本课产出发 `outputs/skill-ab-plan.md`△根据功能变化,工作负载和基准,选择平台,门禁和样本量.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`预计5%升降,基线转换3%的样本大小为80%功率?
-2. 选择Statsig或 GrowthBook,以供医疗保健监管的本地客户.
-3. 设计一个A/B测试GPT-4与GPT-3.5的价格.
-4. 你的鱼通过了,但A/B显示了 -1.2%的转换.你发货吗?写下升级标准.
-5. 应对前期使用CUPED,以60%的差距.计算有效样本大小增长.
+1. 运行`code/main.py`△基准转化率为3%;预计升级为5%,达到80%的统计效率,需要多少样本?
+2. 为受医疗监管的本地部署客户选择Statsig或增长书.
+3. 设计A/B测试,根据每张已解决工单的成本比较GPT-4与GPT-3.5――主要指标,护指标和次要指标分别是什么?
+4. 果通过,但A/B显示转化率下降了1.2%.
+5. 应用CUPED,使用一个能解释60% 实验后方差的实验前协变量(平方相关系数为0.6) ~~计算有效样本量提升──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Eval | "offline test" | Labeled-set evaluation of model capability |
-| A/B test | "experiment" | Live randomized comparison on users |
-| CUPED | "variance reduction" | Pre-period regression to reduce variance |
-| Sequential test | "peek-ok test" | Always-valid procedure allowing early stop |
-| Multiple comparison | "the family error" | Running many tests inflates false positives |
-| Bonferroni | "tight correction" | Divide α by number of tests |
-| Benjamini-Hochberg | "BH FDR" | False-discovery-rate control, less conservative |
-| SRM | "bad split" | Sample ratio mismatch; assignment bug |
-| Statsig | "OpenAI owned" | Commercial all-in-one, acquired 2025 |
-| GrowthBook | "the OSS one" | MIT warehouse-native platform |
-| mSPRT | "sequential probability ratio test" | Classical sequential procedure |
+| 评测（Eval） | “离线测试” | 在标注集上评估模型能力 |
+| A/B 测试（A/B test） | “实验” | 面向真实用户的在线随机比较 |
+| CUPED | “降低方差” | 通过实验前数据回归降低方差 |
+| 序贯检验（Sequential test） | “可以中途查看的检验” | 允许提前停止且始终有效的程序 |
+| 多重比较（Multiple comparison） | “检验族错误” | 同时运行多个检验会增加假阳性 |
+| Bonferroni | “严格校正” | 将 α 除以检验数量 |
+| Benjamini-Hochberg | “BH FDR” | 控制错误发现率，较不保守 |
+| SRM | “分流不对” | 样本比例失配，可能是分组错误 |
+| Statsig | “OpenAI 旗下” | 商业一体化平台，2025 年被收购 |
+| GrowthBook | “开源的那个” | MIT 许可的数据仓库原生平台 |
+| mSPRT | “序贯概率比检验” | 经典序贯程序 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [GrowthBook — How to A/B Test AI](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
-- [Statsig — Beyond Prompts: Data-Driven LLM Optimization](https://www.statsig.com/blog/llm-optimization-online-experimentation)
-- [Statsig vs GrowthBook comparison](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
-- [Deng et al. — CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
-- [Howard — Confidence Sequences](https://arxiv.org/abs/1810.08240)
+- [GrowthBook：如何对 AI 进行 A/B 测试](https://blog.growthbook.io/how-to-a-b-test-ai-a-practical-guide/)
+- [Statsig：超越提示词，以数据驱动 LLM 优化](https://www.statsig.com/blog/llm-optimization-online-experimentation)
+- [Statsig 与 GrowthBook 对比](https://www.statsig.com/perspectives/ab-testing-feature-flags-comparison-tools)
+- [Deng 等：CUPED](https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf)
+- [Howard：置信序列](https://arxiv.org/abs/1810.08240)

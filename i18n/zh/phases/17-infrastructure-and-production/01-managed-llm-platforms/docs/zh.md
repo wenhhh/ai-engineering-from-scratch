@@ -1,122 +1,122 @@
-# 管理的LLM平台 Bedrock,Vertex AI,Azure OpenAI
+# 托管 LLM 平台(管理的 LLM平台):Bedrock、Vertex AI、Azure OpenAI
 
-> 只有三个超级级级别,三个不同的策略. AWS Bedrock是一个模型市场 克劳德,拉马,泰坦,稳定,协同在一个API后面.  Azure OpenAI是一个专属的OpenAI合作伙伴关系,加上为专用容量提供通量单位 (PTU). 果AI是双胞胎第一,拥有最好的长文本和多模式故事. 2026年,人工分析测量Azure OpenAI的中位数为50 ms,Bedrock的Llama 3.1 405B等级为75 ms. 决定的规则不是"哪个是最快的"而是"哪个模型目录和FinOps表面匹配我的产品".
+> 三家超大规模云服务商 ((Hyperscaler) 采用三种策略――AWS Bedrock 是模型市场,通过同一API提供Claude、Llama、Titan、Stability 和 Cohere――Azure OpenAI通过OpenAI的独家合作,以及提供专用容量预配吞吐量单位(Provisioned Throughput Units,PTU) 开展服务――Vertex AI 以Gemini为先,在长期下文和多模态方面具有最优势――2026年人工分析对相当于L 3.1 405B部署测量:Azure OpenAI 延迟位数约为50 ms,Bed 型约为75 ms;PTU解释了差距,因为专用容量优于按容量决定―― 享快速策略,而谁管理云端产品和财务产品,谁将在此中测量您的能力,而不是使用云端产品的能力.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy cost-and-latency comparator)
-**Prerequisites:** Phase 11 (LLM Engineering), Phase 13 (Tools & Protocols)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，成本与延迟的简化比较器)
+**Prerequisites:** 阶段 11（LLM 工程，LLM Engineering）、阶段 13（工具与协议，Tools & Protocols）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出三个平台策略 (市场对独家对双子座第一) 并将每个平台与产品使用情况匹配.
-- 解释Azure OpenAI中提供吞吐量单位 (PTU) 如何购买您,以及为什么按需Bedrock通常在405B尺度上读取速度低于25 ms.
-- 图表每个平台的FinOps属性表面 (Bedrock应用程序推理资料与 Vertex项目/团队与Azure范围 + PTU预订).
-- 写下"两供应商最低"政策,并解释为什么单供应商锁定是2026年的昂贵错误.
+- 描述三种平台策略 (模型市场,独家合作,双子座优先),并为每种策略匹配产品的例子.
+- 解释Azure OpenAI预配吞吐量单位 (PTU) 带来什么以及为什么在405B规模下,按需Bedrock的实测延迟通常慢约25 ms──
+- 绘制各平台的FinOps 归因能力图:Bedrock应用程序推理资料、Vertex 每团队一个项目、Azure 作用域加 PTU 预留──
+- 写出至少两家服务商的策略,解释为什么在2026年,
 
-## 问题
+## 问题背景问题
 
-您选择了Claude 3.7 Sonnet为您的产品.现在您需要服务.您可以直接调用Anthropic API,或者通过AWS Bedrock,或者通过网关.直接 API是最简单的;Bedrock添加BAA,VPC终端点,IAM和CloudWatch属性.网关添加了故障转账,统一的发票和跨供应商的利率限制.
+你选择了Claude 3.7 Sonnet,现在需要提供推理服务. 你可以直接调用Anthropic API,也可以通过AWS Bedrock或网关调用.
 
-更多的问题是目录.如果你需要克劳德,拉马和双胞胎在同一产品中,你不能从一个地方购买它们,除非那个地方是Bedrock加上Vertex加上AzureOpenAI同时.
+更深层次的问题是模型目录. 如果同一个产品需要克劳德·拉玛和双胞胎,就无法从同一处购买全部模型,除非这个入口同时整合了Bedrock、维特克斯和Azure OpenAI.
 
-这一课将三个投注,延迟差距,FinOps差距,
+本课程 关于这些三种投注,以及延迟差距,FinOps 差异和供应商锁定风险.
 
-## 概念
+## 核心概念 (概念)
 
-### 三种策略
+### 三种策略 (三种策略)
 
-**AWS Bedrock**市场.克劳德 (人类),Llama (Meta),Titan (AWS首方),稳定性 (图像),Cohere (嵌入),Mistral,加上图像和嵌入子目录.一个API,一个IAM表面,一个CloudWatch出口.贝德罗克的投注是客户希望选项更多的比他们想要单个模型.
+**AWS Bedrock**是模型市场,提供Claude(Anthropic)、Llama(Meta)、Titan(AWS 第一方)、稳定性(图像)、Cohere(嵌入)、Mistral,以及图像与嵌入子目录──它们共用一个API、一套IAM和一个CloudWatch 导出入口──Bedrock的判断是:客户需要选择空间,胜过依赖某个模型──
 
-**Azure OpenAI**独家合作.你得到了GPT-4/4o/5/o系列,DALL·E,Whisper和Azure数据中心的OpenAI模型的细节调整.Azure OpenAI服务目录中没有非OpenAI模型.这些模型进入Azure AI Foundry (单独的产品).Azure的投注是OpenAI仍然是边界,客户希望对该特定关系进行企业控制.
+**Azure OpenAI**采用独家合作策略. 在Azure 数据中心可以使用GPT-4/4o/5o系列,DALL·E、Whisper以及OpenAI模型微调 (细节调整) Azure OpenAI服务目录不包含非OpenAI模型;这些模型属于独立的产品Azure AI Foundry.Azure的判断是:OpenAI将保持前沿地位,而客户希望在这个特定合作关系上获得企业级管控.
 
-**Vertex AI**双子座第一,其他的一切第二.双子座1.5/2.0/2.5闪电和Pro,加上模型园 (第三方).Vertex的投注是多模式长语境  1M标志双子座背景是区别.
+**Vertex AI**将双子座放在第一位,其他模型其次――它提供双子座 1.5 / 2.0 / 2.5 Flash 和 Pro,以及第三方模型目录 模型园──Vertex 押注多模态长上下文;双子座的 1M 词元(Token) 上下文是其差异化优势──
 
-### 缩放时间的差距
+### 规模化部署的延迟差距 (规模上的延迟差距)
 
-人工分析运行持续的基准. 在相当于Llama 3.1 405B部署 (按要求共享) 上,Azure OpenAI的初代币延迟平均约为50ms;Bedrock约为75ms. 缺口不是AWS故障,而是能力模型差异.  Azure 销售PTU (提供通量单位),为租户保留GPU容量. 贝德罗克的相当量 (提供通量) 存在,但每单位的价格从每小时21美元左右开始,大多数客户都在按需共享.
+人工分析 持续开展基准测试――在等效的Llama 3.1 405B 部署中,Azure 使用PTU首词元延迟(Time to First Token,TTFT) 中位数约为50 ms,Bedrock 在共享按需模式下约75 ms──差距并不是AWS的失败,而是容量模式的差异──Azure 销售PTU,为您租用预留 GPU 容量──Bedrock 也提供应对的定制通过,但每单位起价约为21美元/小时,大多数客户仍然使用共享按需容量──
 
-如果您的产品 SLA 在 P99 时 TTFT < 100 ms,则您要么在 Azure 上购买 PTU,要么购买 Bedrock 提供通量,要么接受默认变量.
+如果产品服务等级协议 (服务级协议,SLA) 要求P99的TTFT < 100 ms,你要么购买Azure PTU或Bedrock提供通量,要么接受默认容量下的波动――
 
-### 提供吞吐量经济学
+### 预配吞吐量的经济性 (换的吞吐量经济性)
 
- Azure PTU:一个保留的推理计算区块.可预测的工作负载的节省率高达70%对需求. 固定的每小时成本,无论流量如何. 您即使在空中时也支付预订费用. 折扣平衡通常在持续利用率的40%-60%.
+ Azure PTU 是一个预留推算能力. 对于可预测的工作负载,与按需模式相比,最大可节省约70%──每小时费用固定,与流量无关,置时也应为预留费用──亏损平衡点通常在持续利用率上约为40%-60%.
 
-床提供过量: $21-$根据模型和地区,每小时50分. 类似的数学  破平率是大约半峰值利用率. 需要每月承诺.
+床提供通量的价格为每小时 $21-$根据模型和区域的计算方式, 亏损平衡点约占最高利用率的一半,需要按月承诺使用量.
 
-根据Gemini SKU,Vertex提供的容量销售;价格因车型和地区而异,并且不公开广告.
+根据双子座 SKU 销售预配容量,定价随模型和区域变化,公开披露较少.
 
-### 终端表面 真正的区分器
+### 能力:真正的差异所在
 
-**Bedrock Application Inference Profiles**标签一个个人资料`team`现在`product`现在`feature`通过它将所有模型调用路由;CloudWatch没有后处理,每个配置文件的成本都会破裂.
+**Bedrock Application Inference Profiles**提供了模型市场中最直接的归因方式.`team`,我知道.`product`,我知道.`feature`标签,让所有模型调用都通过该档案;CloudWatch就能按档案分开成本,无需后处理.
 
-**Vertex**您可以将每个团队作为一个GCP项目,将标签放在每个资源上,并使用BigQuery 计费出口+数据研究.更多的工作,但BigQuery 给你任意的SQL在成本数据.
+**Vertex**归因方式是每个团队一个项目,并为所有资源添加标签. 你将团队建模为 GCP 项目,为每个资源打标签,再使用BigQuery 发票出口 + DataStudio 汇总. 更多工作,但BigQuery 允许你对成本数据执行任意SQL.
 
-**Azure**基于订阅/资源组范围以及标签,PTU预订作为一流成本对象.标签是从资源组继承的,而不是请求,因此每请求属性需要应用洞察的定制度或盖茨标签.
+**Azure**根据订阅或资源组作用域加标,并将PTU 预留作为一等成本对象.标签来自资源组继承,而不是来自请求,因此请求因需要应用程序见解自定义标标标,或由网关写入请求头.
 
-模式:Bedrock是最干净的本地,Vertex是通过BigQuery最灵活的,Azure是最不透明的,除非你是仪器.
+总体模式是:Bedrock 原生能力最直接,Vertex 借助BigQuery 最灵活;Azure 如果没有埋点,成本最不透明――
 
-### 锁定是2026年风险
+### 供应商锁定是2026年风险(锁定是2026年风险)
 
-单个高层级的承诺是很好的,当一个模型占主导地位. 2026年,边界每月移动 克劳德 3.7 一季度,双胞胎 2.5 下一个季度,GPT-5 后一个季度.锁定一个平台锁定你两个三分之一的边界.
+当一个模型占主导地位时,承诺只使用一个云服务商并没有大障碍. 2026年,前沿模型每月都在变化:这个季度是Claude 3.7,下一个季度是Gemini 2.5,再一个季度是GPT-5――锁定一个平台,就会将自己在三分之二的前沿模型之外.
 
-模式工作团队采用:任何产品关键的LLM调用时至少有两家提供商.Bedrock加上Azure OpenAI是一个共同的对Claude,另一种GPT,它们之间的故障,相同的门户.成本上升是微不足道的,因为门户路线是最佳的;停机期间可用性上升 (如Azure OpenAI2025年1月事件,AWS us-east-1停机) 是决定性的.
+实践团队采用的模式是:产品关键 LLM 调用至少两个服务商.常见组合是Bedrock加Azure OpenAI:一家提供Claude,另一家提供GPT,通过同一网关进行故障转移.网关会选择最优路径,因此成本增长可以被忽视.
 
-### 数据居住,BAA和受监管的行业
+### 数据驻留、BAA与受监管行业 (数据居住,BAA和受监管的行业)
 
-床:大多数地区的BAA;VPC终端点;防护.常见的金融科技默认.
- Azure OpenAI: HIPAA,SOC 2,ISO 27001;欧盟数据居住权;企业规范的默认.
-根据"环保标准"的规定,
+许多地区都提供BAA、VPC端点和防护机制,
+提供HIPAA、SOC 2、ISO 27001 和欧盟数据存留,是受监管企业的默认选择.
+维特克斯:提供HIPAA、GDPR、按区域数据存储,以及谷歌云的合规体系.
 
-它们都符合基本的选项框. 差异在于数据保留政策,记录处理方式以及滥用监测是否读取您的流量 (大多数情况下默认选择进入;企业可选择退出).
+三者都满足基本合规清单. 区别在于数据保留策略,日志处理方式以及滥用监控.
 
-### 你应该记住的数字
+### 应记住的数值 (你应该记住的数字)
 
-- 在Llama 3.1 405B等级的Azure OpenAI中介TTF: ~50 ms (含PTU).
-- 床床中位数TTFT按要求: ~75 ms.
-- 床提供过量: $21-$每个单位50小时.
-- 光电源平衡率:持续使用率为40-60%.
-- 储蓄与使用量高的需求:最高70%.
+- 在Llama 3.1 405B的部署中,TTFT的中位数约为50 ms (使用PTU) ⋅
+- 按需模式的TTFT中位数约为75 ms.
+- 床提供输出量:每单位 $21-$五十个小时.
+-  Azure PTU 亏平衡点:持续利用率约为40-60%.
+- 利率高,比按需模式节省70%
 
 ```figure
 i4-platform-lanes
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`通过测试,测试了三种平台的合成工作负载,它模拟了需求对比PTU经济学,TTFT差异和成本归因忠诚度.运行它来看看PTU在哪里收益,以及市场的模型宽度在哪里超过TTFT差距.
+`code/main.py`在合成工作负载上,比较三种平台,建模按需求与PTU的经济性,TTFT波动和成本归因的精确程度.运行它,查看PTU在哪些情况下划算,以及模型市场覆盖广度何时比TTFT差距更重要.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-managed-platform-picker.md`鉴于工作负载配置 (需要的模型,TTFT SLA,每日量,合规要求),它建议一个主要平台,一个倒退和一个FinOps仪器计划.
+本课产出发 `outputs/skill-managed-platform-picker.md`◎输入工作负载图像,包括所需模型,TTFT SLA,每日使用量和规范要求,它将推主平台,备用平台以及FinOps埋点方案.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`根据要求,Azure PTU 能比70B类型的需求更好?
-2. 设计一个两个供应商的部署, 进入哪个超级级级, 哪个门口坐着前面, 什么是故障转移政策?
-3. 监管的医疗保健客户需要BAA,美国东部数据居住,以及100ms以下P99TTFT.
-4. 你发现你的Bedrock账单本月增长了四倍,没有交通变化.没有应用程序推理资料,你怎么会找到罪犯?
-5. 阅读Azure OpenAI和Bedrock的价格页面. 对于一个100M代币/月的Claud工作负载,哪个更便宜?
+1. 运行`code/main.py`△对于70B级模型,持续利用率达到多少时 Azure PTU比按需模式便宜?
+2. 产品需要Claude 3.7 Sonnet 和 GPT-4o――设计双服务商部署:各模型部署到哪个云服务商,前端使用什么网关,故障转移策略是什么?
+3. 一位受监管的医疗客户要求BAA、美国东部数据驻留,以及低于100ms的P99 TTFT――选择一个平台,并使用三个具体能力说明理由――
+4. 你发现本月Bedrock 账单增长了4倍,而流量没有变化――不使用应用推理资料时,如何找到原因?使用配置档案需要多久?
+5. 阅读人类API 和床 定价页面──对于每月100万词元的Claude 工作负载,直接人类API、床按需模式和床提供吞吐量 哪个更便宜?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Bedrock | "AWS LLM service" | Model marketplace across Claude, Llama, Titan, Mistral, Cohere |
-| Azure OpenAI | "Azure's ChatGPT" | Exclusive OpenAI models in Azure datacenters with enterprise controls |
-| Vertex AI | "Google's LLM" | Gemini-first platform with Model Garden for third-party models |
-| PTU | "dedicated capacity" | Provisioned Throughput Unit — reserved inference GPUs, priced per hour |
-| Application Inference Profile | "Bedrock tagging" | Per-product cost/usage profile with tags, CloudWatch-native |
-| Model Garden | "Vertex catalog" | Vertex AI's third-party model section, separate from Gemini |
-| Two-provider minimum | "LLM redundancy" | Policy of running every critical LLM path across ≥2 hyperscalers |
-| BAA | "HIPAA paperwork" | Business Associate Agreement; required for PHI; provided by all three |
-| Abuse monitoring | "the log watcher" | Provider-side safety scan on prompts/outputs; opt-out in enterprise |
+| Bedrock | “AWS 的 LLM 服务” | 覆盖 Claude、Llama、Titan、Mistral、Cohere 的模型市场 |
+| Azure OpenAI | “Azure 的 ChatGPT” | 在 Azure 数据中心提供专属 OpenAI 模型，附带企业级管控 |
+| Vertex AI | “Google 的 LLM” | 以 Gemini 为先，并通过 Model Garden 提供第三方模型的平台 |
+| 预配吞吐量单位（PTU） | “专用容量” | Provisioned Throughput Unit，预留推理 GPU，按小时计费 |
+| Application Inference Profile | “Bedrock 打标签” | 按产品记录成本和用量的带标签配置档案，由 CloudWatch 原生支持 |
+| Model Garden | “Vertex 模型目录” | Vertex AI 的第三方模型区域，与 Gemini 分开 |
+| 至少两家服务商（Two-provider minimum） | “LLM 冗余” | 每条关键 LLM 路径跨 ≥2 家超大规模云服务商运行的策略 |
+| 业务伙伴协议（BAA） | “HIPAA 文书” | Business Associate Agreement，处理受保护健康信息（PHI）所必需，三家均提供 |
+| 滥用监控（Abuse monitoring） | “日志监视器” | 服务商对提示词和输出执行安全扫描，企业客户可以退出 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [AWS Bedrock Pricing](https://aws.amazon.com/bedrock/pricing/)权威率卡和提供通量定价.
-- [Azure OpenAI Service Pricing](https://azure.microsoft.com/en-us/pricing/details/azure-openai/) PTU经济学和利率卡
-- [Vertex AI Generative AI Pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing)双子座和模型园的附加费用.
-- [Artificial Analysis LLM Leaderboard](https://artificialanalysis.ai/)提供商之间持续延迟和吞吐量基准.
-- [The AI Journal — AWS Bedrock vs Azure OpenAI CTO Guide 2026](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/)企业决策框架
-- [Finout — Bedrock vs Vertex vs Azure FinOps](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend) 配属机制
+- [AWS Bedrock 定价](https://aws.amazon.com/bedrock/pricing/)权威费率表及提供产量定价
+- [Azure OpenAI Service 定价](https://azure.microsoft.com/en-us/pricing/details/azure-openai/)经济性及费率表
+- [Vertex AI 生成式 AI 定价](https://cloud.google.com/vertex-ai/generative-ai/pricing)双子座档位及模型园 附加费用──
+- [Artificial Analysis LLM 排行榜](https://artificialanalysis.ai/)跨服务商持续开展延迟与吞吐量基准测试
+- [The AI Journal：AWS Bedrock 与 Azure OpenAI 的 2026 年 CTO 指南](https://theaijournal.co/2026/03/aws-bedrock-vs-azure-openai/)企业决策框架
+- [Finout：Bedrock、Vertex 与 Azure 的 FinOps 对比](https://www.finout.io/blog/bedrock-vs.-vertex-vs.-azure-cognitive-a-finops-comparison-for-ai-spend)并排比较成本归因机制
