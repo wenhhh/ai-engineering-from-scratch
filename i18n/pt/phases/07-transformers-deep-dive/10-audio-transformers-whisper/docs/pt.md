@@ -1,67 +1,67 @@
-# Transformadores de áudio  Arquitetura de sussurros
+# 音频 Transformer:Whisper 架构(Audio Transformers  Whisper Arquitetura)
 
-> O áudio é uma imagem de frequência ao longo do tempo.
+> 音频是频率随时间变化的图像──Whisper 就像读取梅尔频谱图并以文字回应的 ViT──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 08 (Encoder-Decoder), Phase 7 · 09 (ViT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 08（编码器—解码器），阶段 7 · 09（ViT）
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-Antes do Whisper (OpenAI, Radford et al. 2022), o reconhecimento automático de voz (ASR) de última geração significava wav2vec 2.0 e HuBERT  extractores de recursos auto-supervisionados além de uma cabeça afinada.
+Whisper, OpenAI, Radford etc. (2022), antes, o mais avançado de reconhecimento automático de voz (Automatic Speech Recognition, ASR) significa wav2vec 2.0 e HuBERT:
 
-O Whisper fez três apostas:
+Suspirar 作出三项选择:
 
-1. **Train on everything.**680.000 horas de áudio com etiqueta fraca, arrancadas da Internet em 97 idiomas, sem corpus acadêmico limpo, sem etiquetas fonéticas.
-2. **Multi-task single model.**Um decodificador treinado em conjunto em transcrição, tradução, detecção de atividade de voz, ID de idioma e timestamping através de tokens de tarefa.
-3. **Standard encoder-decoder transformer.**O codificador consome espectrogramas log-mail. O decodificador produz tokens de texto autoregressivamente.
+1. **用所有数据训练。**A partir da Internet, 680.000 pessoas de 97 idiomas foram recolhidas.
+2. **单模型多任务。**通过任务词元,联合训练一个解码器完成转录、翻译、语音活动检测、语言识别和时间标注──
+3. **标准编码器—解码器 Transformer。**编码器接收对数梅尔频谱图,解码器自归生成文本词元──没有声码器,没有连接主义时序分类(Connectionist Temporal Classification,CTC),也没有隐马尔可夫模型(Hidden Markov Model,HMM)。
 
-O resultado: Whisper big-v3 é robusto em acentos, ruído e linguagens que têm dados com rótulo limpo zero. É o front-end de fala padrão para todos os assistentes de voz de código aberto e a maioria dos comerciais em 2026.
+O resultado é que o Whisper big-v3 para várias vozes, ruídos e linguagens completamente sem um segmento de dados são muito estáveis.
 
-## O conceito
+## 概念(O conceito)
 
-![Whisper pipeline: audio → mel → encoder → decoder → text](../assets/whisper.svg)
+![Whisper 流程：音频 → 梅尔频谱 → 编码器 → 解码器 → 文本](../assets/whisper.svg)
 
-### Passo 1  Re-sampula + janela
+### 第 1 步:重采样与加窗(Passo 1  re-sample + janela)
 
-Áudio em 16 kHz. Clip/pad para 30 segundos. Computação log-mel espectrograma: 80 mel bin, 10 ms passo → ~ 3.000 quadros × 80 recursos. Esta é a "imagem de entrada" que Whisper vê.
+音频采样率 16 kHz, corte ou preenchimento até 30 segundos.
 
-### Passo 2  tronco convolucional
+### 第 2 步:卷积前端(Passo 2  tronco convolucional)
 
-Duas camadas Conv1D com kernel 3 e passo 2 reduzem os 3.000 quadros para 1.500.
+Os dois volumes de núcleo de 3 ̊ passo em 2 ̊ Conv1D   3.000  reduzirão para 1.500                                                                                                                                                                                                                                               
 
-### Passo 3  codificador
+### 第 3 步:编码器(Passo 3  codificador)
 
-Um codificador de transformador de 24 camadas (para grandes) em 1.500 etapas de tempo. codificação posicional sinusoidal, auto-atenção, GELU FFN. Produz estados ocultos de 1.500 × 1.280 .
+24 层(large 版本) Transformador 编码器处理 1,500 个时间步, usando o código de posição do núcleo, auto-atenção e GELU FFN, produzir 1.500 × 1.280 隐藏状态──
 
-### Passo 4  decodificador
+### 第 4 步:解码器(Passo 4  decodificador)
 
-Um decodificador de transformador de 24 camadas. Ele produz automaticamente tokens a partir de um vocabulário BPE que é um superconjunto de GPT-2s com alguns tokens especiais específicos de áudio.
+24 层 Transformer 解码器自归输出词元──其字节对编码(Byte Pair Encoding, BPE)词表是GPT-2 词表的超集,加入少量音频专用特殊词元──
 
-### Passo 5  Tokens de tarefa
+### 第 5 步:任务词元(Passo 5  tokens de tarefa)
 
-O prompt do decodificador começa com tokens de controle que dizem ao modelo o que fazer:
+Para controlar o seu comportamento, diga ao modelo o que fazer:
 
 ```
 <|startoftranscript|>  <|en|>  <|transcribe|>  <|0.00|>
 ```
 
-ou
+Ou:
 
 ```
 <|startoftranscript|>  <|fr|>  <|translate|>   <|0.00|>
 ```
 
-O modelo foi treinado nesta convenção. Você controla tarefa por prefixo. O equivalente a 2026 instrução-ajuste, mas aplicado à fala.
+模型根据这个约定训练,通过前控制任务──相当于2026年指令微调,但应用于语音──
 
-### Passo 6  saída
+### 第 6 步:输出(Passo 6  saída)
 
-Busca de feixe (largura 5) com um limiar de log-prob.`<|notimestamps|>`O token está ausente.
+Utilize Width 5 ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ `<|notimestamps|>`词元时,按音频每0.02秒的粒度预测时间──
 
-### Dimensões de sussurros
+### Fusco  规模(Fusco tamanhos)
 
-| Model | Params | Layers | d_model | Heads | VRAM (fp16) |
+| 模型 | 参数 | 层数 | d_model | 头数 | 显存（fp16） |
 |-------|--------|--------|---------|-------|-------------|
 | Tiny | 39M | 4 | 384 | 6 | ~1 GB |
 | Base | 74M | 6 | 512 | 8 | ~1 GB |
@@ -69,41 +69,41 @@ Busca de feixe (largura 5) com um limiar de log-prob.`<|notimestamps|>`O token e
 | Medium | 769M | 24 | 1024 | 16 | ~5 GB |
 | Large | 1550M | 32 | 1280 | 20 | ~10 GB |
 | Large-v3 | 1550M | 32 | 1280 | 20 | ~10 GB |
-| Large-v3-turbo | 809M | 32 | 1280 | 20 | ~6 GB (4-layer decoder) |
+| Large-v3-turbo | 809M | 32 | 1280 | 20 | ~6 GB（4 层解码器） |
 
-O Large-v3-turbo (2024) cortou o decodificador de 32 camadas para 4.8× mais rápido decodificando com regressão de <1 ponto WER. Essa velocidade de desbloqueio de decodificação é a razão pela qual o Whisper-turbo é o padrão para agentes de voz em tempo real em 2026.
+Large-v3-turbo(2024) vai resolver o sistema de código de 32 层 reduzi-lo para 4 层──解码快 8 倍,词错误率(Word Error Rate,WER) degradação insuficiente 1 点── essa velocidade aumentará o Whisper-turbo 成为 2026年实时语音智能体的默认方案──
 
-### O que o sussurro não faz
+### O que o sussurro não faz)
 
-- Não há diário, para isso, é um par com o pyannote.
-- Não há transmissão em tempo real em modo nativo  a janela de 30 segundos está fixa.`faster-whisper`- Não .`WhisperX`) para o streaming através de superposições VAD +.
-- Não há contexto de longa forma além de 30 segundos sem fragmentação externa. Funciona bem na prática porque a fala humana raramente precisa de contexto de longo alcance para transcrição.
+- Não faz falar com alguém separado (Diarização, é a quem fala), precisa de acompanhar nota de piano.
+- Não é o caso de um sistema de controle de dados.`faster-whisper`- Não.`WhisperX`) através de语音活动检测(Voice Activity Detection, VAD) com capacidade de sobreposição de janela
+- Não se pode obter mais de 30 segundos de duração em blocos de texto.
 
-### 2026 paisagem
+### 2026 (paisagem 2026)
 
-| Task | Model | Notes |
+| 任务 | 模型 | 说明 |
 |------|-------|-------|
-| English ASR | Whisper-turbo, Moonshine | Moonshine is 4× faster on edge |
-| Multilingual ASR | Whisper-large-v3 | 97 languages |
-| Streaming ASR | faster-whisper + VAD | 150 ms latency targets achievable |
-| TTS | Piper, XTTS-v2, Kokoro | Encoder-decoder pattern, but Whisper-shaped |
-| Audio + language | AudioLM, SeamlessM4T | Text tokens + audio tokens in one transformer |
+| 英语 ASR | Whisper-turbo, Moonshine | Moonshine 在边缘设备快 4 倍 |
+| 多语言 ASR | Whisper-large-v3 | 97 种语言 |
+| 流式 ASR | faster-whisper + VAD | 可实现 150 ms 延迟目标 |
+| 文本转语音（Text-to-Speech，TTS） | Piper, XTTS-v2, Kokoro | 编码器—解码器模式，形态类似 Whisper |
+| 音频与语言 | AudioLM, SeamlessM4T | 同一 Transformer 中组合文本词元与音频词元 |
 
 ```figure
 n5-mel-decode
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Veja .`code/main.py`Não treinamos o Whisper, construímos o log-mail espectrogram pipeline + task-token prompt formator.
+参见 `code/main.py` Não estamos treinando o sussurro, mas construímos um sistema de formação de palavras e missões.
 
-### Passo 1: sintetizar áudio
+### 第 1 步: sintetizado音频(Passo 1: sintetizar áudio)
 
-Gerar uma onda sinusal de 1 segundo a 440 Hz, amostragem a 16 kHz. 16.000 amostras.
+O tempo de produção é de 1 segundo ∼ 440 Hz, taxa de amostragem de 16 kHz, total de 16.000 ∼
 
-### Passo 2: Espectograma log-mel (simplificado)
+### 第 2 步: simplificação à numerometria frequência
 
-O espectro mel completo precisa de FFT. Fazemos uma estrutura simplificada + versão de energia por quadro que mostra o oleoduto sem exigir `librosa`- Não .
+完整梅尔频谱需要快速里叶变换(Fast Fourier Transform,FFT) ・・・这里使用简化的分与逐能量版本,不依赖 `librosa`Tráfico de demonstração:
 
 ```python
 def frame_signal(x, frame_size=400, hop=160):
@@ -113,13 +113,13 @@ def frame_signal(x, frame_size=400, hop=160):
     return frames
 ```
 
-O quadro = 25 ms, o hop = 10 ms. Correspondem à janela do Whisper.
+长 25 ms,移 10 ms,与Whisper加窗一致──教学上用逐能量代替梅尔频带──
 
-### Passo 3: pad para 30 s
+### 第 3 步: preencher até 30 秒(Passo 3: pad até 30 s)
 
-O Whisper sempre processa pedaços de 30 segundos. Pad (ou clip) o espectrograma para 3.000 quadros.
+Whisper 始终处理 30 秒分块,将频谱图填充或截断到3000 ──
 
-### Passo 4: criar os tokens de prompt
+### 第 4 步:构建提示词元(Passo 4: construir os tokens de prompt)
 
 ```python
 def whisper_prompt(lang="en", task="transcribe", timestamps=True):
@@ -129,9 +129,9 @@ def whisper_prompt(lang="en", task="transcribe", timestamps=True):
     return tokens
 ```
 
-É toda a superfície de controlo de tarefas.
+É o que significa que a missão é controlar a interface.
 
-## Usá-lo
+## 实际应用(Use It)
 
 ```python
 import whisper
@@ -141,7 +141,7 @@ print(result["text"])
 print(result["segments"][0]["start"], result["segments"][0]["end"])
 ```
 
-Mais rápido, compatível com o OpenAI:
+Mais rápido e compatível versão do OpenAI:
 
 ```python
 from faster_whisper import WhisperModel
@@ -151,48 +151,48 @@ for s in segments:
     print(f"{s.start:.2f} - {s.end:.2f}: {s.text}")
 ```
 
-**When to pick Whisper in 2026:**
+**2026 年何时选择 Whisper：**
 
-- ASR multilingue com um modelo.
-- Uma transcrição robusta de áudio barulhento e diversificado.
-- Pesquisa / protótipo ASR  ponto de partida mais rápido.
+- 单模型多语言 ASR──
+- Para o 杂、多样音频 realizar uma transmissão estável.
+- A RAS é o tipo de RAS mais rápido.
 
-**When to pick something else:**
+**何时选择其他方案：**
 
-- Ultra-baixo streaming de latência em borda  Moonshine bate Whisper em qualidade correspondente.
-- IA de conversação em tempo real que precisa de < 200 ms  ASR de streaming dedicado.
-- Diário de alto-falantes  Whisper não faz isso; paralelo em pyannote.
+- 边缘端超低延迟流式处理:同等质量下 Moonshine 优于 Whisper。
+- 需要 <200 ms 的实时对话 AI:使用专用流式 ASR──
+- Não me admite, preciso de um caderno de piano.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Veja .`outputs/skill-asr-configurator.md`A habilidade escolhe um modelo ASR, parâmetros de decodificação e pipeline de pré-processamento para uma nova aplicação de fala.
+参见 `outputs/skill-asr-configurator.md`◊ Esta habilidade é utilizada para novas linguagens de aplicação, escolher modelos ASR 、 resolver os parâmetros e os fluxos de tratamento prévios.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`Confirme a contagem de quadros para um sinal de 1 segundo em 16 kHz com 10 ms salt é ~ 100 quadros.
-2. **Medium.**Construir o espectro completo do log-mail usando `numpy.fft`Verifique 80 millatos de correspondência .`librosa.feature.melspectrogram(n_mels=80)`dentro do erro numérico.
-3. **Hard.**Implemente inferência de streaming: fragmento de áudio em janelas de 10 segundos com sobreposição de 2 segundos, execute Whisper em cada fragmento, misture transcrições. Messa a taxa de erro de palavra versus passagem única em uma amostra de podcast de 5 minutos.
+1. **简单。**运行 `code/main.py` Confirmar 16 kHz ∙ 1 segundo de sinal em 10 ms  move abaixo de cerca de 100 ; 30 segundos cerca de 3.000 ──
+2. **中等。**- Não .`numpy.fft`Construir um conjunto completo de números de frequência ⋅ testes 80 ⋅ frequência com erros numéricos`librosa.feature.melspectrogram(n_mels=80)`Uma vez.
+3. **困难。**实现流式推理:音频按10秒窗口、2秒重叠分块,逐块运行 微笑,再合并转录──在5分钟播客样本上测量对单次处理的词错率──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Mel spectrogram | "Audio image" | 2D representation: frequency bins on one axis, time frames on the other; log-scaled energy per cell. |
-| Log-mel | "What Whisper sees" | Mel spectrogram passed through log; approximates human perception of loudness. |
-| Frame | "One time slice" | A 25 ms window of samples; overlapping at 10 ms stride. |
-| Task token | "Prompt prefix for speech" | Special tokens like `<\|transcribe\|>` / `<\|translate\|>` in the decoder prompt. |
-| Voice activity detection (VAD) | "Find the speech" | Gate that removes silence before ASR; cuts cost massively. |
-| CTC | "Connectionist Temporal Classification" | Classic ASR loss for alignment-free training; Whisper does NOT use it. |
-| Whisper-turbo | "Small decoder, full encoder" | large-v3 encoder + 4-layer decoder; 8× faster decoding. |
-| Faster-whisper | "The production wrapper" | CTranslate2 reimplementation; int8 quantization; 4× faster than OpenAI's reference. |
+| 梅尔频谱图（Mel spectrogram） | “音频图像” | 二维表示：一轴为频带，另一轴为时间帧，每格是对数缩放的能量。 |
+| 对数梅尔（Log-mel） | “Whisper 看到的内容” | 对梅尔频谱取对数，近似人类对响度的感知。 |
+| 帧（Frame） | “一个时间切片” | 25 ms 样本窗口，以 10 ms 步幅重叠。 |
+| 任务词元（Task token） | “语音的提示前缀” | 解码器提示词中的 `<\|transcribe\|>` / `<\|translate\|>` 等特殊词元。 |
+| 语音活动检测（VAD） | “找到语音” | 在 ASR 前移除静音的门控，大幅降低成本。 |
+| 连接主义时序分类（CTC） | “无需对齐的时序分类” | 用于免对齐训练的经典 ASR 损失；Whisper 不使用它。 |
+| Whisper-turbo | “小解码器、完整编码器” | large-v3 编码器与 4 层解码器，解码快 8 倍。 |
+| Faster-whisper | “生产封装” | 基于 CTranslate2 重新实现，支持 int8 量化，比 OpenAI 参考实现快 4 倍。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Radford et al. (2022). Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356)Papel de sussurro.
-- [OpenAI Whisper repo](https://github.com/openai/whisper) código de referência + peso do modelo.`whisper/model.py`Para ver o código de base Conv1D + codificador + decodificador de cima para baixo em ~ 400 linhas.
-- [OpenAI Whisper — `whisper/decoding.py`](https://github.com/openai/whisper/blob/main/whisper/decoding.py) a lógica de busca de feixe + sinal de tarefa descrita nas etapas 56 está aqui; 500 linhas, totalmente legíveis.
-- [Baevski et al. (2020). wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations](https://arxiv.org/abs/2006.11477) precursor; ainda funcionalidades SOTA em algumas configurações.
-- [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper) embalagem de produção, 4x mais rápida do que a de referência.
-- [Jia et al. (2024). Moonshine: Speech Recognition for Live Transcription and Voice Commands](https://arxiv.org/abs/2410.15608) 2024 ASR amigável para bordas, em forma de sussurro, mas menor.
-- [HuggingFace blog — "Fine-Tune Whisper For Multilingual ASR with 🤗 Transformers"](https://huggingface.co/blog/fine-tune-whisper) receita de ajuste fino canônico, incluindo pré-processador do espectrograma mel e manuseio de timestamps de tokens.
-- [HuggingFace `modeling_whisper.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/whisper/modeling_whisper.py) implementação completa (encodeador, decodeador, atenção cruzada, geração) que reflita o diagrama de arquitetura da lição.
+- [Radford 等（2022）：通过大规模弱监督实现稳健语音识别（Robust Speech Recognition via Large-Scale Weak Supervision）](https://arxiv.org/abs/2212.04356)O que é que se passa?
+- [OpenAI Whisper 仓库](https://github.com/openai/whisper)Referência: código-fonte e modelo`whisper/model.py`, cerca de 400 行 é possível de cabeça para baixo entender Conv1D pré-extremidades, codificadores e codificadores.
+- [OpenAI Whisper：`whisper/decoding.py`](https://github.com/openai/whisper/blob/main/whisper/decoding.py)5  6 步的束搜索与任务词元逻辑在此,500 行,可完整阅读──
+- [Baevski 等（2020）：wav2vec 2.0：语音表示自监督学习框架（wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations）](https://arxiv.org/abs/2006.11477)A primeira é que, em certos casos, ainda são as características mais avançadas.
+- [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper)A produção de embalagens, em geral, é de 4 vezes maior.
+- [Jia 等（2024）：Moonshine：面向实时转录与语音命令的语音识别（Moonshine: Speech Recognition for Live Transcription and Voice Commands）](https://arxiv.org/abs/2410.15608):2024                                                                                                                                                                                                                                                              
+- [HuggingFace 博客：使用 Transformers 微调 Whisper 实现多语言 ASR（Fine-Tune Whisper For Multilingual ASR with Transformers）](https://huggingface.co/blog/fine-tune-whisper)O método de manipulação é o método de manipulação de dados.
+- [HuggingFace 的 `modeling_whisper.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/whisper/modeling_whisper.py)A formação de um grupo de professores de ensino superior e de professores de ensino superior, em especial, é um dos principais aspectos da formação profissional.

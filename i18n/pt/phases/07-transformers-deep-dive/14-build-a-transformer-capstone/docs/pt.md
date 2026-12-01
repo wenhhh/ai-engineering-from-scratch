@@ -1,95 +1,95 @@
-# Construir um Transformador a partir do zero  A Capstone
+# 从零构建 Transformer:综合实践(Construir um Transformer a partir do zero  A Capstone)
 
-> Trinta lições, um modelo, sem atalhos.
+> Não me deixe ir.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 01 through 13. Don't skip.
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 7 · 01 至 13，不要跳过。
+**Time:** ~120 分钟
 
-## O problema
+## 问题(O problema)
 
-Já leu todos os artigos, implementou atenção, divisões de várias cabeças, codificações posicionais, blocos de codificação e decodificação, perdas de BERT e GPT, MoE, cache KV. Agora faça com que trabalhem juntos em uma tarefa real.
+Você já leu todos os artigos, realizou a atenção, muitos divisões, codificação de localização, codificadores e módulos de codificação, BERT e GPT  perda, MOE, KV 缓存. Agora deixe-os trabalhar em conjunto em tarefas reais.
 
-A pedra angular: treinar um pequeno transformador de end-to-end apenas para um decodificador em uma tarefa de modelagem de linguagem de nível de personagens. Ele lê Shakespeare. Ele gera novo Shakespeare. É pequeno o suficiente para treinar em um laptop em menos de 10 minutos. É correto o suficiente que trocar um conjunto de dados maior e treinamento mais longo lhe dá um LM real.
+综合实践(Capstone): em um trabalho de construção de línguas de classe alfabética, treinar de ponta a ponta um pequeno só-descodificador Transformer── é ler Shakespeare, gerar novos textos de Shakespeare── modelo é pequeno, no seu bloco de notas é pequeno, não pode ser treinado em 10 minutos; realizar o suficiente de forma correta, transformar o maior conjunto de dados e prolongar o treinamento para obter um modelo de linguagem real──
 
-Este é o "nanoGPT" do curso. Não é original. O tutorial de 2023 de Karpathy é a implementação de referência que cada aluno escreve pelo menos uma vez. Levamos a forma e reformula-a em torno do que cobrimos.
+É o que o Curso de NanoGPT 🏼 Não é original: Karpathy 2023 NanoGPT Curso é um curso de referência que cada aluno escreve pelo menos uma vez realizando.
 
-## O conceito
+## 概念(O conceito)
 
-![Transformer-from-scratch block diagram](../assets/capstone.svg)
+![从零构建 Transformer 的模块图](../assets/capstone.svg)
 
-A arquitetura, com notas:
+带注释的架构如下:
 
 ```
-input tokens (B, N)
+输入词元 (B, N)
    │
    ▼
-token embedding + positional embedding  ◀── Lesson 04 (RoPE option)
+词元嵌入 + 位置嵌入                     ◀── 第 04 课（RoPE 可选）
    │
    ▼
-┌──── block × L ────────────────────┐
-│  RMSNorm                          │  ◀── Lesson 05
-│  MultiHeadAttention (causal)      │  ◀── Lesson 03 + 07 (causal mask)
-│  residual                         │
+┌──── 模块 × L ────────────────────┐
+│  RMSNorm                          │  ◀── 第 05 课
+│  MultiHeadAttention（因果）        │  ◀── 第 03 + 07 课（因果掩码）
+│  残差连接                         │
 │  RMSNorm                          │
-│  SwiGLU FFN                       │  ◀── Lesson 05
-│  residual                         │
+│  SwiGLU FFN                       │  ◀── 第 05 课
+│  残差连接                         │
 └────────────────────────────────── ┘
    │
    ▼
-final RMSNorm
+最终 RMSNorm
    │
    ▼
-lm_head (tied to token embedding)
+lm_head（与词元嵌入绑定）
    │
    ▼
-logits (B, N, V)
+逻辑值 (B, N, V)
    │
    ▼
-shift-by-one cross-entropy            ◀── Lesson 07
+错位一个词元的交叉熵                  ◀── 第 07 课
 ```
 
-### O que enviamos
+### 交付内容(O que enviamos)
 
-- `GPTConfig` um local para a configuração de todos os hiperparâmetros.
-- `MultiHeadAttention` Causal, batch, com caminho opcional de estilo Flash (PyTorch's `scaled_dot_product_attention`)).
-- `SwiGLUFFN` FFN moderno.
-- `Block` Atenção pré-norma, embalada residual + FFN.
-- `GPT` embutidos, blocos empilhados, cabeçalho LM, gerar().
-- Localização com AdamW, cosino LR, corte de gradiente.
-- Tokenizer de nível Char sobre textos de Shakespeare.
+- `GPTConfig`A concentração de todas as super-parâmetros.
+- `MultiHeadAttention`Por exemplo, a tecnologia de processamento de massa pode ser utilizada para a produção de um sistema de processamento de massa.`scaled_dot_product_attention`- Não.
+- `SwiGLUFFN`Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Moderno: Mod: Moderno: Moderno: Mod: Mod: Moderno: Mod: Mod: Mod: Mod: Mod
+- `Block`O que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o que é o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que o problema é que é que o problema é que o problema é que é que o problema é que é que o problema é que é que o problema é que é que o problema é que é que o problema é que é que é que o problema é que é que o problema é que é que é que o problema é que é que é que é que o problema é que é que é que é que o problema é que é que é que é que é que o problema é que é que é que é que é que é que é que é que o problema é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que é que está a questão está a questão é que está a questão é que está a seguir.
+- `GPT`:嵌入、堆叠模块、语言模型头、generear() ・・・
+- 带 AdamW、余弦学习率和梯度剪裁的训练循环──
+- Usado em letras do texto de Shakespeare.
 
-### O que não enviamos
+### Não entregamos o que enviamos.
 
-- RoPE  implementado conceitualmente na lição 04. Aqui usamos embutimentos posicionais aprendidos para simplicidade.
-- O cache KV durante a geração  cada passo de geração recalcula a atenção sobre o prefixo completo. Mais lento, mas mais simples. Os exercícios pedem que você adicione um cache KV.
-- Atenção Flash  PyTorch 2.0+ auto-dispatches se as entradas coincidem; usamos `F.scaled_dot_product_attention`- Não .
-- MoE  FFN único por bloco.
+- RoPE: 第 04 课已概念性实现──这里为简单起见使用可学习位置嵌入,练习要求转换到 RoPE──
+- Cachem de KV: cada passo gerado é dedicado à atenção completa, mais lento mas mais simples.
+- Atenção Flash:PyTorch 2.0+ em Input Match`F.scaled_dot_product_attention`- Não.
+- MoE: cada módulo de um FFN──第 11 课已介绍 MoE──
 
-### Metricas de metas
+### 目标指标(metricas de metas)
 
-Em um laptop Mac M2, um laptop de 4 camadas, 4 cabeças, d_model=128 GPT treinado para 2.000 passos em `tinyshakespeare.txt`- Não .
+Mac M2 笔记本上,4 层、4 头、d_model=128 de GPT em `tinyshakespeare.txt`上训练 2000 步:
 
-- A perda de treino converge de ~ 4,2 (aleatório) para ~ 1,5 em cerca de 6 minutos.
-- A produção amostrada parece em forma de Shakespeare: palavras arcaicas, interrupções de linha, nomes próprios como "ROMEO:" surgem.
-- A perda de valor (a última 10% do texto não recebida) acompanha de perto a perda de formação; não há sobreajuste neste tamanho/orçamento.
+-                                                                                                                                                                                                                                                               
+- 采样输出具有莎士比亚风格:出现古语、换行及 "ROMEO:" 这样专名──
+- 验证损失 (% 10), em conformidade com o treinamento, não foi adequado para o orçamento.
 
 ```figure
 n5-block-stack
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Esta aula usa PyTorch.`torch`(Construção do CPU está bem).`code/main.py`O roteiro diz:
+本课使用 PyTorch,安装 `torch`É o que eu quero dizer.`code/main.py`❖ 脚本负责:
 
-- Descarga`tinyshakespeare.txt`se faltarem (ou se estiverem a ler uma cópia local).
-- Tokenizer de carros de nível byte.
-- Trem/val dividido em 90/10.
-- Loop de treinamento com bf16 autocast no hardware suportado.
-- A amostragem após o treino termina.
+- 缺少 `tinyshakespeare.txt`时下载,或读取本地副本──
+- 字节级字符分词器──
+- 按 90/10 划分训练/验证集──
+- Em hardware de apoio, usar o ciclo de treinamento de transformação de tipo automático bf16
+- O treino terminou.
 
-### Passo 1: dados
+### 第 1 步: dados(Passo 1: dados)
 
 ```python
 text = open("tinyshakespeare.txt").read()
@@ -100,15 +100,15 @@ encode = lambda s: [stoi[c] for c in s]
 decode = lambda xs: "".join(itos[x] for x in xs)
 ```
 
-65 caracteres únicos, pequeno vocabulário, cabe a um tamanho de 4 bytes, sem BPE, sem drama de tokenizer.
+65 个不同字符,词表很小,vocacab_size 可用 4 字节表示──不用 BPE,也没有分词器复杂问题──
 
-### Passo 2: modelo
+### 第 2 步:模型(Passo 2: modelo)
 
-Veja .`code/main.py`O bloco é um livro de texto da lição 05  pré-norma, RMSNorm, SwiGLU, MHA causal.
+参见 `code/main.py`◊ Modulo de adotamento directo do n° 05                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
-### Passo 3: ciclo de treinamento
+### 第 3 步: training loop (fase 3: ciclo de treinamento)
 
-Obter um lote aleatório de janelas de tokens de comprimento 256, para frente, transmissão por entropia, para trás, passo AdamW, registro, repetição.
+随机取一批长度 256 的词元窗口,前向传播、错位一个词元的交叉、反向传播、AdamW 更新、记录日志,再重复──
 
 ```python
 for step in range(max_steps):
@@ -121,13 +121,13 @@ for step in range(max_steps):
     opt.zero_grad()
 ```
 
-### Passo 4: amostra
+### 第 4 步:采样(Passo 4: amostra)
 
-Dado um pedido, repetidamente encaminhado, amostra de logits top-p, anexe, e continuar.
+给定提示词,反复前向传播, de cima para baixo 逻辑值分布采样,追加并继续──500 个词元后停止──
 
-### Passo 5: ler a saída
+### 第 5 步:阅读输出(Passo 5: ler a saída)
 
-Depois de 2.000 passos:
+2000 步后:
 
 ```
 ROMEO:
@@ -136,43 +136,43 @@ The chief that well shame and hath been his friends,
 ...
 ```
 
-Não é Shakespeare, mas em forma de Shakespeare, uma vitória clara por 800 mil parâmetros e 6 minutos num laptop.
+Não é a própria Shakespeare, mas tem a forma de Shakespeare.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Esta pedra-chave é uma arquitetura de referência.
+Esta prática global é uma estrutura de referência.
 
-1. **Swap the tokenizer.**Utilize BPE (por exemplo `tiktoken.get_encoding("cl100k_base")`O tamanho da vocab aumentou de 65 para 50 mil.
-2. **Train on a bigger corpus.**Utilização`OpenWebText`ou `fineweb-edu`10B tokens em um único A100 leva cerca de 24 horas para um GPT de 125M-param.
-3. **Add RoPE + KV cache + Flash Attention.**Os exercícios abaixo vão guiá-lo através de cada um.
+1. **替换分词器。**Utilize BPE, por exemplo `tiktoken.get_encoding("cl100k_base")`◊ O volume de modelos deve também aumentar ◊
+2. **用更大语料训练。**Utilização `OpenWebText`Ou abraçando a cara`fineweb-edu`◊ 125M 参数 GPT 在单张 A100 上训练 10B 词元约需24小时──
+3. **添加 RoPE、KV 缓存与 Flash Attention。**Próximo exercício de cada um.
 
-Isto acaba como um GPT de 125M que gera inglês fluente. Não é um modelo de fronteira. Mas o mesmo caminho de código  apenas maior  é o que Karpathy, EleutherAI e o Instituto Allen usam para treinar pontos de controle de pesquisa em 2026.
+Finalmente, pode ser gerado o fluxo de 125M em inglês GPT. Não é um modelo de vanguarda, mas o mesmo código de rota, apenas de maior escala, é o mesmo que o Karpathy, EleutherAI e Allen Institute em 2026 treinamento e pesquisa de pontos de inspeção.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Veja .`outputs/skill-transformer-review.md`A habilidade revisa uma implementação transformadora a partir do zero para verificar a correcção em todas as 13 lições anteriores.
+参见 `outputs/skill-transformer-review.md` Esta habilidade baseada em 13 课检查从零实现变压器的正确性──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`Verifique se a perda de validação da fase final do modelo treinado é inferior a 2.0. Mudança `max_steps`De 2.000 a 5.000 , a perda de val continua a melhorar?
-2. **Medium.**Substitua as inserções posicionais aprendidas com RoPE. Aplique a rotação para Q e K dentro `MultiHeadAttention`A perda de val é pelo menos tão baixa.
-3. **Medium.**Implementar um cache KV no loop de amostragem. Gerar 500 tokens com e sem cache. O relógio de parede deve melhorar em 520x em um laptop.
-4. **Hard.**Adicione uma segunda cabeça ao modelo que prevê o próximo token mais um (MTP  Multi-Token Prediction de DeepSeek-V3). Treinar em conjunto.
-5. **Hard.**Substitua o único FFN por bloco por um MoE de 4 especialistas. Roteador + roteamento top-2. Veja como a perda de val muda em parâmetros ativos correspondentes.
+1. **简单。**运行 `code/main.py`, Modelo de verificação O último passo de verificação perda inferior a 2,0 .`max_steps`De 2.000 para 5.000, a perda de certificados continua a melhorar?
+2. **中等。**Usar RoPE  substituir-se-á em um local de aprendizagem em emplaçado.`MultiHeadAttention`Introdução ao Q、K  aplicação rotação, treinamento e verificação de perda de verificação pelo menos igual baixa.
+3. **中等。**Em um ciclo de produção de KV 缓存──分别有缓存和无缓存产生 500 词元,笔记本实际耗时应改善520 倍──
+4. **困难。**Para fazer isso, você pode usar o método de "Multi-Token Prediction" para fazer uma análise de dados.
+5. **困难。**Substituir cada módulo de FFN por 4  especialistas em MoE, usando routers e top-2 路由── observar alterações na perda de atividade no mesmo parâmetro 
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| nanoGPT | "Karpathy's tutorial repo" | Minimal decoder-only transformer training code, ~300 LOC; the canonical reference. |
-| tinyshakespeare | "The standard toy corpus" | ~1.1 MB of text; every character-LM tutorial since 2015 uses it. |
-| Tied embeddings | "Share input/output matrix" | LM head weight = transpose of token embedding matrix; saves parameters, improves quality. |
-| bf16 autocast | "Training precision trick" | Run forward/back in bf16, keep optimizer state in fp32; standard since 2021. |
-| Gradient clipping | "Stops spikes" | Cap global grad norm at 1.0; prevents training blowups. |
-| Cosine LR schedule | "The 2020+ default" | LR ramps up linearly (warmup) then decays cosine-shaped to 10% of peak. |
-| MFU | "Model FLOP Utilization" | Achieved FLOPs / theoretical peak; 40% dense, 30% MoE is strong in 2026. |
-| Val loss | "Held-out loss" | Cross-entropy on data the model never saw; overfit detector. |
+| nanoGPT | “Karpathy 的教程仓库” | 约 300 行的极简仅解码器 Transformer 训练代码，是典型参考实现。 |
+| tinyshakespeare | “标准玩具语料” | 约 1.1 MB 文本，2015 年以来字符语言模型教程都使用它。 |
+| 绑定嵌入（Tied embeddings） | “共享输入/输出矩阵” | 语言模型头权重等于词元嵌入矩阵的转置，节省参数、改善质量。 |
+| bf16 自动类型转换（bf16 autocast） | “训练精度技巧” | 前向/反向用 bf16，优化器状态保留 fp32；2021 年以来的标准。 |
+| 梯度裁剪（Gradient clipping） | “阻止尖峰” | 将全局梯度范数上限设为 1.0，防止训练爆炸。 |
+| 余弦学习率调度（Cosine LR schedule） | “2020 年后的默认方案” | 学习率先线性预热，再按余弦衰减到峰值的 10%。 |
+| 模型 FLOPs 利用率（Model FLOP Utilization，MFU） | “模型计算利用率” | 实际 FLOPs / 理论峰值；2026 年稠密 40%、MoE 30% 已很出色。 |
+| 验证损失（Val loss） | “留出集损失” | 模型未见数据上的交叉熵，用来检测过拟合。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [The Annotated Transformer (Harvard NLP)](https://nlp.seas.harvard.edu/annotated-transformer/) a aplicação clássica com anotações.
+- [带注释的 Transformer（The Annotated Transformer，Harvard NLP）](https://nlp.seas.harvard.edu/annotated-transformer/)O que é que é o "conhecimento"?

@@ -1,136 +1,140 @@
-# Cache KV, Atensão Flash e Optimização de Inferência
+# 键值缓存、Flash Attention 与推理优化(KV Cache, Flash Attention & Inference Optimization)
 
-> O treinamento é paralelo e ligado ao FLOP. A inferência é serial e ligada à memória.
+>                                                                                                                                                                                                                                                               
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~75 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Um descodificador autoregressivo ingênuo faz .`O(N²)`trabalho para gerar `N`Tokens: em cada passo recalcula a atenção sobre o prefixo completo. Para uma resposta de token 4K que é 16M operações de atenção, a maioria delas redundantes. Cada estado oculto de um token prefixo é determinista uma vez calculado.
+朴素自归解码器生成 $N$个词元需要 $O(N^2)$工作量, cada passo é necessário 16M de vezes de atenção operação, a maior parte redundante.
 
-Além disso, a atenção em si move muitos dados. A atenção padrão materializa uma matriz de pontuação N×N, saída N×d softmax, saída final N×d  muita leitura e escrita para HBM. Para N≥2K, a atenção se torna limitada à memória antes de se tornar FLOP-bound.
+Além disso, a atenção em si mesma transporta um grande número de dados. A atenção em si mesma é realizada em N×N, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d, N×d
 
-Duas otimizações, ambas de Dao et al., empurraram a inferência de fronteira de "lento" para "rápido":
+Os dois elementos são derivados da melhoria do Tao e do outro, que irá avançar de lento para rápido:
 
-1. **KV cache.**Armazenar os vetores K e V de cada token pré-fix. A atenção de cada novo token é uma consulta contra as chaves armazenadas em cache.`O(N²)`- Não .`O(N)`por fase de geração.
-2. **Flash Attention.**Tire a computação de atenção para que a matriz completa N×N nunca atinja HBM. Todo softmax + matmul acontece na SRAM. 24× velocidade do relógio de parede em A100; 510× em H100 com FP8.
+1. **键值缓存（Key-Value Cache，KV Cache）。**保存每个前词元的 K、V向量──新词元注意力只需要一个查询对缓存键计算,每生成步骤从 $O(N^2)$降为 $O(N)$- Não.
+2. **Flash Attention。**Para a atenção, fazer com que a N×N 矩阵 completa não entre em HBM──softmax com a矩阵乘法全部在静态随机存储存储器 (static Random-Access Memory,SRAM) 完成──A100 上实际耗时快24倍,H100 配合 FP8 快510倍──
 
-Em 2026, ambos são universais. Todas as pilhas de inferência de produção (vLLM, TensorRT-LLM, SGLang, llama.cpp) assumem-nos.
+Até 2026, ambos já foram utilizados em todos os países.
 
-## O conceito
+## 概念(O conceito)
 
-![KV cache growth and Flash Attention tiling](../assets/kv-cache-flash-attn.svg)
+![KV 缓存增长与 Flash Attention 分块](../assets/kv-cache-flash-attn.svg)
 
-### Matemática do cache KV
+### KV 缓存数学(KV cache matemática)
 
-Por camada de decodificador, por token, por cabeça:
+Cada um dos quadros, cada um dos quadros,
 
 ```
-bytes_per_token_per_layer = 2 * d_head * dtype_size
+bytes_per_token_per_layer = 2 * n_kv_heads * d_head * dtype_size
                           ^
-                          K and V
+                          K 和 V
 ```
 
-Para um modelo 7B com 32 camadas, 32 cabeças, d_head=128, fp16:
+Para 7B 模型, 32 层、32 头(全部用于 K 和 V)、d_head=128、fp16:
 
 ```
-per token per layer = 2 * 128 * 2 = 512 bytes
-per token (32 layers) = 16 KB
-per 32K context = 512 MB
+每词元每层 = 2 * 32 * 128 * 2 = 16384 字节 (16 KiB)
+每词元（32 层）= 512 KiB
+每 32K 上下文 = 16 GiB
 ```
 
-Para Llama 3 70B (80 camadas, d_head=128, GQA com 8 cabeças de KV):
+Para Llama 3 70B,80 層 d_head=128 √ GQA há 8 KV √:
 
 ```
-per token per layer = 2 * 8 * 128 * 2 = 4096 bytes (4 KB)
-per 32K context = 10.4 GB
+每词元每层 = 2 * 8 * 128 * 2 = 4096 字节 (4 KiB)
+每 32K 上下文 = 10 GiB
 ```
 
-Esse 10 GB é o motivo pelo qual o Llama 3 70B em contexto 128K precisa da maioria de um A100 de 40 GB apenas para cache KV no tamanho de lote 1.
+O volume de 32K 时 10 GiB 时 128K 时增至40 GiB, em lote de 1 时只 KV 缓存就占占成全张 40 GB A100 显存.
 
-**GQA is the KV-cache win.**A MHA com 64 cabeças seria de 32 GB.
+**GQA 带来 KV 缓存收益。**Utilizando 64 KV, o MHA atingirá 8 vezes maior, em 32K, cerca de 80 GiB; o MLA se comprimirá ainda mais.
 
-Arraste as dimensões e observe o movimento do tamanho do cache. Empurre o comprimento da sequência ou batch para cima e veja a velocidade com que ele sopra além de uma única GPU:
+拖动各维度, observar缓存大小变化──增大序列长度或批次,看看它多快超过单张GPU容量:
 
 ```figure
 kv-cache-sizer
 ```
 
-### Atenção flash  o truque de tecelagem
+### Atenção flash:分块技巧(Attenção flash  o truque de azulejos)
 
-Atenção padrão:
+标准注意力:
 
 ```
-S = Q @ K^T          (HBM read, N×N, HBM write)
-P = softmax(S)       (HBM read, HBM write)
-O = P @ V            (HBM read, HBM write)
+S = Q @ K^T          （HBM 读取，N×N，HBM 写入）
+P = softmax(S)       （HBM 读取，HBM 写入）
+O = P @ V            （HBM 读取，HBM 写入）
 ```
 
-Três viagens de ida e volta de HBM. Em H100, a largura de banda de HBM é de 3 TB/s; SRAM é de 30 TB/s. Cada viagem de HBM é um fator de 10 desaceleração versus manter tudo no chip.
+Três vezes HBM 往返──H100  HBM 带宽为 3 TB/s,SRAM为 30 TB/s──相对于全部留在片上,每次 HBM 往返都会慢 10 倍──
 
 Atenção flash:
 
 ```
-for each block of Q (tile size ~128 × 128):
-    load Q_tile into SRAM
-    for each block of K, V:
-        load K_tile, V_tile into SRAM
-        compute S_tile = Q_tile @ K_tile^T     (SRAM)
-        running softmax aggregation             (SRAM)
-        accumulate into O_tile                  (SRAM)
-    write O_tile to HBM
+对 Q 的每个块（块大小约 128 × 128）：
+    将 Q_tile 加载到 SRAM
+    对 K、V 的每个块：
+        将 K_tile、V_tile 加载到 SRAM
+        计算 S_tile = Q_tile @ K_tile^T       (SRAM)
+        执行流式 softmax 聚合                 (SRAM)
+        累加到 O_tile                         (SRAM)
+    将 O_tile 写入 HBM
 ```
 
-Uma viagem de HBM por telha.`O(N²)`- Não .`O(N)`Passada para trás recalcula alguns valores da passada para frente em vez de armazená-los  outra vitória de memória.
+Cada bloco de uma vez HBM 往返,总内存占占用从 $O(N^2)$- Desce para aqui .$O(N)$ contra-direcção de re-agregação de parte de valor anterior, em vez de armazená-los, mais economia de memória.
 
-**Numerical trick.**Funcionamento de softmax mantém `(max, sum)`A atenção flash calcula a saída bit-identical para atenção padrão (modulo fp16 não-asociatividade).
+**数值技巧。**流式 softmax 跨块维护 `(max, sum)`, Garantizar a concessão final de precisão. Não é aproximada; remover fp16 não-conjuntura, Flash Attention e de atenção padrão são iguais em cada bits.
 
-**Version evolution:**
+**版本演进：**
 
-| Version | Year | Key change | Speedup on reference hardware |
+| 版本 | 年份 | 关键变化 | 参考硬件加速比 |
 |---------|------|-----------|-------------------------------|
-| Flash 1 | 2022 | Tiled SRAM kernel | 2× on A100 |
-| Flash 2 | 2023 | Better parallelism, causal-first ordering | 3× on A100 |
-| Flash 3 | 2024 | Hopper asynchrony, FP8 | 1.5–2× on H100 (~740 TFLOPs FP16) |
-| Flash 4 | 2026 | Blackwell 5-stage pipeline, software exp2 | Inference-first (forward only initially) |
+| Flash 1 | 2022 | SRAM 分块内核 | A100 上 2× |
+| Flash 2 | 2023 | 更好的并行性、因果优先顺序 | A100 上 3× |
+| Flash 3 | 2024 | Hopper 异步、FP8 | H100 上 1.5–2×（约 740 TFLOPs FP16） |
+| Flash 4 | 2026 | Blackwell 五阶段流水线、软件 exp2 | 推理优先，初期仅前向 |
 
-Flash 4 é avançado apenas no lançamento. O treinamento ainda usa Flash 3.
+Flash 4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-### Descodagem especulativa  a outra vitória de latência
+### 推测解码:另一项延迟收益(Descodificação especulativa  a outra latência ganha)
 
-O modelo barato propõe N tokens. O modelo grande verifica todos os N em paralelo. Se a verificação aceita k tokens, você pagou 1 grande modelo pass para frente para k gerações.
+低成本模型提出 N 个词元,大模型并行验证全部 N 个.
 
-2026 padrões:
-- **EAGLE 2 / Medusa.**cabeças de rascunho integradas que compartilham os estados ocultos do verificador. 23x aceleração sem perda de qualidade.
-- **Speculative decoding with draft model.**2×4x de aceleração no hardware do consumidor.
-- **Lookahead decoding.**Iteração Jacobi, não é necessário um modelo de projeto.
+Programa de acção de 2026:
+- **EAGLE 2 / Medusa。**集成草稿头,共享验证模型隐藏状态──无质量损失地加速 23倍──
+- **使用草稿模型的推测解码（Speculative decoding with draft model）。**A aceleração dos custos de hardware é de 2 4 倍.
+- **前瞻解码（Lookahead decoding）。**Jacobi 代, 无需草稿模型──较小众,但无需额外模型成本──
 
-### Batchagem contínua
+### 连续批处理 (contínua realização de lotes)
 
-Inferência em lote clássica: esperar a sequência mais lenta para terminar, e depois iniciar um novo lote.
+经典批量推理等最慢序列完成才开始新批次,短响应提前结束时会浪费GPU──
 
-Batchamento contínuo (primeiro enviado em Orca, agora em vLLM, TensorRT-LLM, SGLang): troca de novas solicitações no lote assim que os antigos terminam. 510x ganho de throughput para cargas de trabalho típicas de chat.
+连续批处理最早由Orca 提供,如今用于vLLM、TensorRT-LLM、SGLang:旧请求一结束,立即换入新请求──典型聊天负载吞吐量提高510倍──
 
-### PagedAttention  cache KV como memória virtual
+### 分页注意力:将 KV 缓存视为虚拟内存(PagedAttention  KV cache como memória virtual)
 
-O cache KV é alocado em blocos de 16 tokens; uma tabela de página mapeia posições lógicas para blocos físicos. Permite compartilhar KV em amostras paralelas (pesquisa de feixe, amostragem paralela), prefixos de troca de calor para cache rápida e memória de defragmentação. Melhoria de 4x de throughput em relação à alocação contígua ingênua.
+É a função de advertência do vLLM. KV 缓存按16 词元块分配,页表将逻辑位置映射到物理块.
 
 ```figure
 flash-attention-memory
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Veja .`code/main.py`Implementamos:
+```figure
+iso-machine {"machine":"kv-cache"}
+```
 
-1. Um ingênuo .`O(N²)`Decodificador incremental.
-2. A.`O(N)`Descóderas em cache KV.
-3. Um softmax de azulejos que simula o algoritmo de execução máxima da Flash Attention.
+参见 `code/main.py`Ou Rust 移植版本 `code/main.rs`△运行 Rust 版本:`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson`❖ Nós realizamos:
 
-### Passo 1: cache KV
+1. 朴素 $O(N^2)$- Não, não.
+2. Utilize KV 缓存的 $O(N)$- Não.
+3. 模拟 Flash Attention 运行最大值算法分块软max──
+
+### 第 1 步:KV 缓存(Passo 1: cache KV)
 
 ```python
 class KVCache:
@@ -146,9 +150,9 @@ class KVCache:
         return self.K[layer][head], self.V[layer][head]
 ```
 
-Simples: continuar a crescer vetores por token K, V em listas por camada, por cabeça.
+很简单: em cada nível  cada lista continua a adicionar cada palavra a K V 向量
 
-### Passo 2: softmax de azulejos
+### 第 2 步:分块 softmax(Passo 2: softmax de azulejos)
 
 ```python
 def tiled_softmax_dot(q, K, V, tile=4):
@@ -170,13 +174,13 @@ def tiled_softmax_dot(q, K, V, tile=4):
     return [o / s for o in out]
 ```
 
-Saída de bits idêntica a `softmax(qK) V`em um tiro, mas a qualquer momento o conjunto de trabalho é um `tile × d_head`Bloco, não o completo.`N × d_head`- Não .
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `softmax(qK) V`É o mesmo, mas qualquer momento é apenas um trabalho.`tile × d_head`块, em vez de completo `N × d_head`- Não.
 
-### Passo 3: Compare naívo versus decodificação em cache na geração de 100 tokens
+### 第 3 步:比较朴素与缓存解码(Passo 3: comparar a descodificação ingênua com a em cache)
 
-Contar operações de atenção.`O(N²)`= 5050. em cache: `O(N)`O código imprime as duas.
+計算注意力操作数── dois decodificadores executando uma consulta 键比较次数相同:第 `t`步关注 `t`个词元, portanto, o total de contas é de 1 + 2 + ... + N = N(N+1)/2。 código usando N = 10, para cada um de seus módulos são impressos 55。 gerar 100 个词元, quando ambos executam 5050 个词元, os dois executam 5050 个词元, pois K é o que é o que é o 投影 V。 sem缓存, cada passo deve ser completamente previamente recalculado K 和 V, então gerar 100 个词元会计算 5050 个词元状态; após o uso do缓存, cada palavra de K 和 V é apenas calculada uma vez, assim como gerar tarefas que apenas necessitam de calcular 100 个词元状态。
 
-## Usá-lo
+## 实际应用(Use It)
 
 ```python
 # HuggingFace transformers auto-enables KV cache on decoder-only generate().
@@ -189,7 +193,7 @@ model = AutoModelForCausalLM.from_pretrained(
 # generate() uses KV cache automatically
 ```
 
-Produção de VLLM:
+VLLM 生产部署:
 
 ```bash
 pip install vllm
@@ -200,39 +204,39 @@ vllm serve meta-llama/Llama-3.1-70B-Instruct \
     --kv-cache-dtype fp8
 ```
 
-O pré-acessamento de pré-contexto em todas as solicitações é um grande ganho de 2026  o mesmo sistema de prompt, alguns exemplos de tiros ou documento de contexto longo reutiliza KV em todas as chamadas. Para cargas de trabalho de agente com repetidas solicitações de ferramentas, o pré-acessamento de pré-contexto é rotineiramente ganho de throughput de 5x.
+跨请求前缓存是2026年重要收益:相同系统提示词、少样本示例或长上下文文档可跨调用复用 KV──对反复使用工具提示词的智能体负载,前缓存通常带来5倍吞吐量──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Veja .`outputs/skill-inference-optimizer.md`A habilidade escolhe implementação de atenção, estratégia de cache KV, quantização e decodificação especulativa para uma nova implantação de inferências.
+参见 `outputs/skill-inference-optimizer.md` Esta habilidade é utilizada para a seleção de atenção para a implementação do KV  estratégias de armazenamento  quantificação e avaliação 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`- Confirmar que os decodificadores ingênuos e armazenados em cache produzem a mesma saída; observar a diferença de op-count.
-2. **Medium.**Implementar o caching de prefixos: dado um prompt P e várias conclusões, executar uma passagem para frente sobre P para preencher o cache KV, em seguida, ramificar por conclusão.
-3. **Hard.**Implementar um brinquedo PagedAttention: KV cache em blocos fixos de 16 tokens com uma lista livre. Quando uma sequência terminar, devolva seus blocos ao pool. Simula 1000 conclusões de bate-papo com comprimentos variados. Compare fragmentação de memória versus alocação contígua.
+1. **简单。**运行 `code/main.py` Confirmar a mesma saída de simples e de caixas, registando diferenças de número de operações
+2. **中等。**实现前缓存:给定提示词 P 和多个补充,对 P 做一次前向传播填充 KV 缓存,然后为各补充分支――测量相比比较每次重新编码 P 的加速比比――
+3. **困难。**实现玩具 PagedAttention: Use fixed 16 词元块和空列表管理 KV 缓存。序列结束时将块归归池──模拟 1,000 times different lengthness 聊天补全,对比连续分配的内存碎片──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| KV cache | "The trick that makes decoding fast" | Stored K and V from every prefix token; new queries attend to them instead of recomputing. |
-| HBM | "GPU main memory" | High Bandwidth Memory; 80 GB on H100, 192 GB on B200. ~3 TB/s bandwidth. |
-| SRAM | "On-chip memory" | Per-SM fast memory, ~256 KB per SM on H100. ~30 TB/s bandwidth. |
-| Flash Attention | "Tiled attention kernel" | Computes attention without materializing N×N in HBM. |
-| Continuous batching | "No-wait batching" | Swap finished sequences out, new ones in, without draining the batch. |
-| PagedAttention | "vLLM's headline" | KV cache allocated in fixed blocks with a page table; eliminates fragmentation. |
-| Prefix caching | "Reuse long prompts" | Cache KV for a shared prefix across requests; major cost cut for agents. |
-| Speculative decoding | "Draft + verify" | Cheap draft model proposes tokens; big model verifies k in one pass. |
+| 键值缓存（KV cache） | “让解码变快的技巧” | 保存每个前缀词元的 K、V，新查询直接关注它们，不再重算。 |
+| 高带宽内存（HBM） | “GPU 主内存” | H100 为 80 GB，B200 为 192 GB，带宽约 3 TB/s。 |
+| 静态随机存取存储器（SRAM） | “片上内存” | 每个流式多处理器（Streaming Multiprocessor，SM）的高速内存；H100 每 SM 约 256 KB，带宽约 30 TB/s。 |
+| Flash Attention | “分块注意力内核” | 不在 HBM 中实体化 N×N 矩阵即可计算注意力。 |
+| 连续批处理（Continuous batching） | “无需等待的批处理” | 无需清空整批，就能移出已完成序列、加入新序列。 |
+| 分页注意力（PagedAttention） | “vLLM 招牌” | 用页表和固定块分配 KV 缓存，消除碎片。 |
+| 前缀缓存（Prefix caching） | “复用长提示词” | 跨请求缓存共享前缀 KV，为智能体显著降本。 |
+| 推测解码（Speculative decoding） | “草稿与验证” | 低成本草稿模型提出词元，大模型一次验证 k 个。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Dao et al. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135)Flash 1.
-- [Dao (2023). FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691)Flash 2.
-- [Shah et al. (2024). FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision](https://arxiv.org/abs/2407.08608)Flash 3.
-- [FlashAttention-4 release notes (Dao-AILab, 2026)](https://github.com/Dao-AILab/flash-attention) O pipeline de 5 etapas Blackwell e o truque de software-exp2; leia o repo README para as advertências de lançamento apenas para o futuro mencionadas nesta lição.
-- [Kwon et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180)- Papel de trabalho.
-- [Leviathan et al. (2023). Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192)- Descodagem de especificações.
-- [Li et al. (2024). EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty](https://arxiv.org/abs/2401.15077) O documento EAGLE-1/2 para a abordagem de projecto integrado que cita a lição.
-- [Cai et al. (2024). Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads](https://arxiv.org/abs/2401.10774) a abordagem Medusa referenciada ao lado da AGLE.
-- [vLLM docs — PagedAttention](https://docs.vllm.ai/en/latest/design/kernel/paged_attention.html) o mergulho profundo canônico no bloco de 16 tokens e no design da tabela de páginas.
+- [Dao 等（2022）：FlashAttention：具备 IO 感知的快速省内存精确注意力（FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness）](https://arxiv.org/abs/2205.14135)- Flásh 1...
+- [Dao（2023）：FlashAttention-2：通过更好的并行与工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）](https://arxiv.org/abs/2307.08691)- Flash 2...
+- [Shah 等（2024）：FlashAttention-3：通过异步与低精度实现快速准确的注意力（FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision）](https://arxiv.org/abs/2407.08608)- Flash 3...
+- [FlashAttention-4 发布说明（Dao-AILab，2026）](https://github.com/Dao-AILab/flash-attention)O programa de ensino de Blackwell 五阶段流水线与软件 exp2 技巧; depósito README
+- [Kwon 等（2023）：用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）](https://arxiv.org/abs/2309.06180)O que é que é o problema?
+- [Leviathan 等（2023）：通过推测解码实现 Transformer 快速推理（Fast Inference from Transformers via Speculative Decoding）](https://arxiv.org/abs/2211.17192)- Não, não.
+- [Li 等（2024）：EAGLE：推测采样需要重新思考特征不确定性（EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty）](https://arxiv.org/abs/2401.15077)O programa de formação de professores de ensino superior é um dos principais programas de formação profissional da UE.
+- [Cai 等（2024）：Medusa：具有多个解码头的简易大语言模型推理加速框架（Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads）](https://arxiv.org/abs/2401.10774)O programa Medusa 方案
+- [vLLM 文档：分页注意力（PagedAttention）](https://docs.vllm.ai/en/latest/design/kernel/paged_attention.html)16 词元块与页表设计的权威 深入讲解──

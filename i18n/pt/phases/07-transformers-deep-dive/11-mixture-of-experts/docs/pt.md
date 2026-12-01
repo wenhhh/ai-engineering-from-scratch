@@ -1,97 +1,104 @@
-# Método de gestão
+# 混合专家(Mixura de Especialistas, Ministério da Economia)
 
-> Um transformador 70B denso ativa todos os parâmetros para cada token. Um 671B MoE ativa apenas 37B por token e o supera em todos os benchmarks.
+> 密 70B Transformer 为每词元激活所有参数;671B MoE 每词元只激活 37B,但在各种基准测试中胜出──稀疏性是这十年最重要的扩展思想──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-A FLOP de um transformador denso na inferência é igual ao seu número de parâmetros ( vezes 2 para passar para frente). Escala um modelo denso e cada token paga a conta completa. Em 2024 a fronteira estava atingindo uma parede de computação: para ser significativamente mais inteligente, você precisava exponencialmente mais FLOPs por token.
+密 推理浮点运算量等于参数乘以 2 ((前向传播) ⋅扩大密模型, cada palavra deve pagar todo o custo── até 2024, modelo da frente bate no muro de cálculo: para ser claramente inteligente, por palavra FLOPs, é necessário que o índice cresça──
 
-A mistura de especialistas rompe este vínculo.`E`Especialistas independentes + um roteador que escolha `k`- os parâmetros totais = `E × FFN_size`Parâmetros ativos por token = `k × FFN_size`. Configuração típica de 2026: `E=256`- Não .`k=8`- Escalas de armazenamento com `E`, calcular escalas com `k`- Não .
+混合专家打破 this关联──将每个FFN 替换为 $E$个独立专家,加一个为每词元选择 $k$个专家的路由器──总参数 = $E \times \text{FFN size}$, cada palavra activa = $k \times \text{FFN size}$◊2026 ano típico$E=256$- Não.$k=8$ armazenamento$E$扩展,计算随 $k$扩展──
 
-A fronteira de 2026 é quase inteiramente MoE: DeepSeek-V3 (671B total / 37B ativo), Mixtral 8×22B, Qwen2.5-MoE, Llama 4, Kimi K2, gpt-oss.
+2026 年前沿模型几乎全是MoE:DeepSeek-V3(总计 671B / 激活 37B) ✓ Mixtral 8×22B、Qwen2.5-MoE、Llama 4、Kimi K2、gpt-oss──Artificial Analysis 独立排行榜前 10 名开源模型全部是MoE──
 
-## O conceito
+## 概念(O conceito)
 
-![MoE layer: router selects k of E experts per token](../assets/moe.svg)
+![MoE 层：路由器为每词元从 E 个专家中选择 k 个](../assets/moe.svg)
 
-### O swap FFN
+### 替换 FFN(O swap FFN)
 
-Bloco de transformador denso:
+密 Transformador 模块:
 
 ```
 h = x + attn(norm(x))
 h = h + FFN(norm(h))
 ```
 
-Bloco de MoE:
+MoE 模块:
 
 ```
 h = x + attn(norm(x))
 scores = router(norm(h))              # (N_tokens, E)
-top_k = argmax_k(scores)              # pick k of E per token
+top_k = argmax_k(scores)              # 每词元从 E 个专家中选择 k 个
 h = h + sum_{e in top_k}(
         gate(scores[e]) * Expert_e(norm(h))
     )
 ```
 
-Cada especialista é um FFN independente (tipicamente SwiGLU). O roteador é uma única camada linear.`k`Expertos e obtém uma mistura fechada de suas saídas.
+Cada especialista é FFN independente, geralmente chamado de SwiGLU.`k`个专家, obter sua saída de entrada controlada mistura
 
-### O problema do equilíbrio de carga
+### 负载均衡问题 (Problema de equilíbrio de carga)
 
-Se o roteador colocar 90% dos tokens através do especialista 3, os outros especialistas morrem de fome.
+Se o roteador mandar 90% das palavras para especialistas 3, outros especialistas vão ficar com fome.
 
-1. **Auxiliary load-balancing loss**Adicione uma penalidade proporcional à variação no uso especialista. Funciona, mas adiciona um hiperparâmetro e um segundo sinal de gradiente.
-2. **Expert capacity + token dropping**Cada perito é o máximo processado.`C × N/E`Tokens, tokens de sobreflow saltam a camada.
-3. **Auxiliary-loss-free balancing**(DeepSeek-V3). Adicione um viés aprendido por perito especialista que muda a seleção top-k do roteador. Viés é atualizado fora da perda de treinamento.
+1. **辅助负载均衡损失（Auxiliary load-balancing loss）**(Switch Transformer、Mixtral)──Add with expert use rate方差比例的惩罚──有效, mas aumentar um superparamento e um segundo grau de sinal──
+2. **专家容量与词元丢弃（Expert capacity + token dropping）**(Switch) ⋅ Cada especialista mais tratamento $C \times N/E$O que é que se passa?
+3. **无辅助损失均衡（Auxiliary-loss-free balancing）**(DeepSeek-V3)── aumentar cada especialidade que pode ser aprendida, mudar o routers top-k 选择──偏置在训练损失之外更新,不惩罚主目标, é um grande avanço para 2024.
 
-A abordagem do DeepSeek-V3: após cada etapa de formação, para cada especialista, verifique se a sua utilização está acima ou abaixo do objetivo.`±γ`. Utilizações de selecção `scores + bias`As probabilidades de expertos usadas para gating são as principais .`scores`Desacoplamento do encaminhamento da expressão.
+A prática do DeepSeek-V3 é: após cada passo de treinamento, a taxa de utilização de cada especialista de pesquisa é alta ou baixa do objetivo, será desviada.`±γ`△ escolher usar `scores + bias`, para o controlo de portos, a probabilidade de especialistas ainda é constante.`scores`                                                                                                                                                                                                                                                              
 
-### Especialistas partilhados
+### 共享专家(Expertos compartilhados)
 
-O DeepSeek-V2/V3 também divide os especialistas em *shared* e *routed*. Cada token passa por todos os especialistas compartilhados. Os especialistas de roteamento são escolhidos através de top-k. Os especialistas compartilhados capturam conhecimento comum; os especialistas de roteamento se especializam. O V3 executa 1 especialista compartilhado mais o top-8 de 256 roteados.
+DeepSeek-V2/V3 também vai dividir especialistas em *compartilhar* e *rourouvel* duas categorias.
 
-### Especialistas em grãos finos
+### 细粒度专家(expertos em grãos finos)
 
-MoE clássico (GShard, Switch): cada especialista é tão largo quanto um FFN completo. `E`é pequeno (864), `k`é pequena (12).
+经典 MoE(GShard、Switch) 中, cada especialista é um FFN com um volume de FFN.`E`较小(864),`k`较小(12)。
 
-MoE moderno de grãos finos (DeepSeek-V3, Qwen-MoE): cada especialista é mais estreito (1/8 de tamanho FFN). `E`é grande (256+), `k`Os mesmos parâmetros totais, mas as combinações escalam muito mais rapidamente. `C(256, 8) = 400 trillion`A qualidade aumenta, a latência permanece estável.
+现代细粒度 MoE(DeepSeek-V3、Qwen-MoE) 中, cada especialista é mais estreito, para FFN$E$较大(256+),$k$Também é maior (8+) ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼ ∼  ∼ ∼ ∼   ∼ ∼                                                                                                                                                                  $\binom{256}{8} \approx 400$Milhares de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de milhões de
 
-### Profil de custos
+### 成本概况 (O perfil de custos)
 
-Por token, por camada:
+Cada palavra, cada nível:
 
-| Config | Active params / token | Total params |
+| 配置 | 每词元激活参数 | 总参数 |
 |--------|-----------------------|--------------|
 | Mixtral 8×22B | ~39B | 141B |
-| Llama 3 70B (dense) | 70B | 70B |
+| Llama 3 70B（稠密） | 70B | 70B |
 | DeepSeek-V3 | 37B | 671B |
-| Kimi K2 (MoE) | ~32B | 1T |
+| Kimi K2（MoE） | ~32B | 1T |
 
-DeepSeek-V3 supera o Llama 3 70B (denso) em quase todos os índices de referência enquanto faz **fewer active FLOPs per token**Mais parâmetros = mais conhecimento. FLOPs mais ativos = mais computação por token.
+DeepSeek-V3 superou quase todos os testes de base, enquanto o Llama 3 70B foi derrotado.**每词元实际激活 FLOPs 更少**◊ Parâmetros mais significa conhecimento mais, ativar FLOPs ◊ Más significa cada palavra que calcula mais.
 
-### A captura: memória
+### 代价:内存(A captura: memória)
 
-Todos os especialistas vivem em GPUs independentemente de qual deles disparar. Um modelo 671B precisa de ~1,3 TB de VRAM para pesos fp16.
+Não importa quais especialistas ativados, todos os especialistas estão em GPUs. fp16 do modelo  671B   权重需要约1.3 TB 显存──部署前沿 MoE 需要专家并行(Expert Parallelism):将专家分片到多个 GPU,经网络路由词元──延迟由全互连(All-to-All)通信而非矩阵乘法主导──
 
 ```figure
 expert-routing
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Veja .`code/main.py`Uma camada compacta de MoE em stdlib puro com:
+参见 `code/main.py` Com base em normas, a construção de níveis de MoE, inclui:
 
-- `n_experts=8`Especialistas em SWIGU (um linear cada, para ilustração)
-- Top-k=2 roteamento
-- Peso de abertura normalizado de softmax
-- Equilíbrio sem perdas auxiliares através de preconceito por perito
+- `n_experts=8`个类 SwiGLU 专家(para demonstração, cada apenas um nível linear)
+- Top-k=2 路由
+- softmax 归一化门控权重
+-  através de cada especialista em posicionamento
 
-### Passo 1: roteador
+`code/main.rs`Rust 移植 version do Rust 移植 é uma versão de Rust 移植, que contém a mesma função e a mesma demonstração, apenas usando o padrão de dados.
+
+```bash
+python3 code/main.py
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson
+```
+
+### 第 1 步:路由器(Passo 1: o roteador)
 
 ```python
 def route(hidden, W_router, top_k, bias):
@@ -107,66 +114,66 @@ def route(hidden, W_router, top_k, bias):
     return top_idx, gates
 ```
 
-O preconceito afeta a seleção, não o peso da porta. É o truque DeepSeek-V3  o preconceito corrige o desequilíbrio de carga sem dirigir as previsões do modelo.
+偏置影响选择,不影响门控制权重―― é a técnica do DeepSeek-V3:
 
-### Passo 2: executar 100 tokens através do roteador
+### 第 2 步: fazer 100 个词元 através do router
 
-A utilização de um sistema de informação de informação de informação de informação é distorcida.`-γ`para especialistas excessivamente utilizados, `+γ`Para o uso de dados de dados, a utilização converge numa distribuição uniforme em algumas iterações.
+Seguir os especialistas activar freqüência. Não há qualquer parcialidade, a taxa de utilização tende;`-γ`, utilizão insuficiente especialistas`+γ`), número de vezes                                                                                                                                                                                                                                                             
 
-### Passo 3: Comparação de contagem de parâmetros
+### 第 3 步:比较参数量(Passo 3: comparação de contagem de parâmetros)
 
-Imprima o "equivalente denso" de uma configuração de MoE. DeepSeek-V3-formado: 256 encaminhado + 1 compartilhado, 8 ativo, d_model = 7168.
+印印 MoE 配置的密等效参数──仿 DeepSeek-V3:256 个路由专家、1 个共享专家、8 个激活专家,d_model=7168──总参数惊人,激活数是密 Llama 3 70B 的七分之一──
 
-## Usá-lo
+## 实际应用(Use It)
 
-EmbracamentoFace Carregamento:
+Abraços Face 加载方式:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")
 ```
 
-2026 Inferência de produção: vLLM suporta roteamento MoE nativo. SGLang tem o caminho paralelo de peritos mais rápido. Ambos processam automaticamente a seleção top-k e o paralelismo de peritos.
+2026 anos de produção, vLLM 原生支持 MoE 路由, SGLang 提供最快专家并行路径──两者均自动处理 top-k 选择与专家并行──
 
-**When to pick MoE:**
-- Quer qualidade de fronteira a um custo de inferência mais baixo por token.
-- Tem a infraestrutura VRAM / especialista paralela.
-- A sua carga de trabalho é pesada em tokens (chat, código) e não em contexto (longos documentos).
+**何时选择 MoE：**
+- Esperamos obter uma qualidade de linha de frente em custos de cálculo por palavra mais baixos.
+- Há uma existência suficiente de especialistas e infraestrutura de gestão.
+- 工作负载侧重词元生成(聊天、代码),而非长上下文(长文档) 』
 
-**When NOT to pick MoE:**
-- Deploição de bordo  pagas o armazenamento completo por qualquer FLOP ativo.
-- O serviço de roteamento especialista de um único usuário crítico para a latência adiciona custos gerais.
-- Modelos pequenos (<7B)  A vantagem de qualidade do MoE só aparece acima de um limiar de cálculo (~ 6B parâmetros ativos).
+**何时不选 MoE：**
+- 边缘部署:不管激活多少FLOP, gotta pay the entire storage cost──
+- 延迟关键的单用户服务:专家路由增加开销──
+- 小模型(<7B):O MoE de qualidade vantagem só surge após o cálculo de valor de ativar o parâmetro de aproximadamente 6B 
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Veja .`outputs/skill-moe-configurator.md`A habilidade seleciona o layout de E, k e compartilhado de especialistas para um novo orçamento de parâmetros do MEE, tokens de treinamento e objetivo de implantação.
+参见 `outputs/skill-moe-configurator.md` Esta habilidade baseia-se no orçamento, na formação e na implementação de objetivos, para o novo MEE  escolher E、k 和
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Corra .`code/main.py`Veja como a atualização de preconceito sem perda auxiliar compensa o uso de especialistas em mais de 50 iterações.
-2. **Medium.**Substitua o roteador aprendido por um roteador baseado em hash (determinista, sem aprendizado). Compare qualidade e equilíbrio. Por que o roteador aprendido é melhor?
-3. **Hard.**Implementar "routing de parceria de implantação" de estilo GRPO (tructo DeepSeek-V3.2): registro que os especialistas disparam durante a inferência, forçar o mesmo roteamento durante o cálculo de gradientes. Medir o efeito sobre uma configuração de política de gradiente de brinquedo.
+1. **简单。**运行 `code/main.py`Observar o que é o uso de especialistas em 50 vezes a nível da geração.
+2. **中等。**Usar routers baseados em hash para substituir routers de aprendizagem (definitividade, não precisa de aprendizagem)
+3. **困难。**实现组相对策略优化 (Group Relative Policy Optimization, GRPO)式轨迹匹配路由(DeepSeek-V3.2 技巧): registar os especialistas em sugestões,
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Expert | "One FFN among many" | An independent feed-forward network; parameters dedicated to a sparse slice of the FFN computation. |
-| Router | "The gate" | A tiny linear layer that scores each token against each expert; top-k selection. |
-| Top-k routing | "k active experts per token" | Each token's FFN computation goes through exactly k experts, weighted by gate. |
-| Auxiliary loss | "Load-balance penalty" | Extra loss term that penalizes skewed expert usage. |
-| Auxiliary-loss-free | "DeepSeek-V3's trick" | Balance via per-expert bias on the router's selection only; no extra gradient. |
-| Shared expert | "Always on" | Extra expert through which every token passes; captures common knowledge. |
-| Expert parallelism | "Shard by expert" | Distribute different experts to different GPUs; route tokens across the network. |
-| Sparsity | "Active params < total params" | The ratio `k × expert_size / (E × expert_size)`; 37/671 ≈ 5.5% for DeepSeek-V3. |
+| 专家（Expert） | “许多 FFN 之一” | 独立前馈网络，其参数专用于 FFN 计算的稀疏部分。 |
+| 路由器（Router） | “门控” | 为每词元对各专家打分的小型线性层，再做 top-k 选择。 |
+| Top-k 路由（Top-k routing） | “每词元 k 个激活专家” | 每词元的 FFN 计算恰好经过 k 个专家，按门控加权。 |
+| 辅助损失（Auxiliary loss） | “负载均衡惩罚” | 惩罚专家使用率倾斜的额外损失项。 |
+| 无辅助损失（Auxiliary-loss-free） | “DeepSeek-V3 的技巧” | 只在路由器选择上使用每专家偏置实现均衡，不增加梯度。 |
+| 共享专家（Shared expert） | “始终启用” | 所有词元都经过的额外专家，用于捕捉共同知识。 |
+| 专家并行（Expert parallelism） | “按专家分片” | 将不同专家分布到不同 GPU，经网络路由词元。 |
+| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 $k \times \text{expert size} / (E \times \text{expert size})$；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Shazeer et al. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538)- A ideia.
-- [Fedus, Zoph, Shazeer (2022). Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961)- Switch, o MoE clássico.
-- [Jiang et al. (2024). Mixtral of Experts](https://arxiv.org/abs/2401.04088) Mixtral 8×7B.
-- [DeepSeek-AI (2024). DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) MLA + MoE sem perda auxiliar + MTP.
-- [Wang et al. (2024). Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts](https://arxiv.org/abs/2408.15664) o papel de balanço baseado em preconceitos.
-- [Dai et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) o especialista de graus finos + compartilhado dividem os usos do roteador desta aula.
-- [Kim et al. (2022). DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training](https://arxiv.org/abs/2201.05596) artigo original de especialistas compartilhados.
+- [Shazeer 等（2017）：超大规模神经网络：稀疏门控混合专家层（Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer）](https://arxiv.org/abs/1701.06538)O que é que se passa?
+- [Fedus、Zoph、Shazeer（2022）：Switch Transformer：用简单高效的稀疏性扩展至万亿参数模型（Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity）](https://arxiv.org/abs/2101.03961)O que é que é?
+- [Jiang 等（2024）：Mixtral 专家混合（Mixtral of Experts）](https://arxiv.org/abs/2401.04088): Mistura 8×7B
+- [DeepSeek-AI（2024）：DeepSeek-V3 技术报告（DeepSeek-V3 Technical Report）](https://arxiv.org/abs/2412.19437)MLA、无辅助损失 MoE 与多词元预测(Multi-Token Prediction, MTP) ⋅
+- [Wang 等（2024）：混合专家的无辅助损失负载均衡策略（Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts）](https://arxiv.org/abs/2408.15664)O estudo foi concluído em 15 de Julho de 2005.
+- [Dai 等（2024）：DeepSeekMoE：迈向混合专家语言模型的极致专家专门化（DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models）](https://arxiv.org/abs/2401.06066)O estudo foi realizado em uma área de investigação e pesquisa.
+- [Kim 等（2022）：DeepSpeed-MoE：推进混合专家推理与训练（DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training）](https://arxiv.org/abs/2201.05596)O que é o "Professor" de Educação?

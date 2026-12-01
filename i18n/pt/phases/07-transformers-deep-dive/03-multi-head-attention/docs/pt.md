@@ -1,52 +1,52 @@
-# Atenção de várias cabeças
+# 多头注意力 ((Attenção Multi-Capa)
 
-> Uma cabeça de atenção aprende uma relação por vez, oito cabeças aprendem oito cabeças são livres, pegue mais delas.
+> Uma atenção na primeira vez para aprender uma relação, oito para aprender oito.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 7 · 02（从零实现自注意力）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Uma única cabeça de auto-atenção calcula uma matriz de atenção. Essa matriz capta um tipo de relação  geralmente aquela que minimiza a perda em qualquer sinal de treinamento. Se os seus dados têm acordo sujeito-verbo, co-referência, discurso de longo alcance e fragmentos sintáticos todos emaranhados juntos, uma única cabeça os esmagia em uma única distribuição de max soft e perde metade do sinal.
+单个自注意头计算一个注意矩阵―― essa矩阵 captura uma relação, geralmente na forma de perda mais reduzida sob o sinal de treinamento atual. Se o principal denominador de dados coincide  共指 长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系  长距离章节关系 句法分块 句法 句法 分块  长距离关系 长距离关系 长距离关系 长距离关系 长距离关系 长距离关系 长距离关系 长距离关系 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距离 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长距 长 长 长 长 长 长 距 长 长 长 长 距 长 长 长 长 长 距 长 长 长 长 长 长 长 距 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长 长
 
-A correção do artigo Vaswani de 2017: executar várias funções de atenção em paralelo, cada uma com suas próprias projeções Q, K, V, e concatenar as saídas.`d_model / n_heads`Os parâmetros totais permanecem iguais.
+A solução para esse problema é:并行运行多重注意函数, cada função usa Q、K、V 投影,再拼接输出──每个头在维度为$d_{\text{model}} / n_{\text{heads}}$de trabalho em menor espaço.
 
-A atenção multi-cabeça é o padrão de cada transformador em 2026 navios com. O único argumento é sobre * quantas cabeças * e se as chaves e valores compartilham projeções (Attenção de Queria Grupada, Attenção de Queria Multi, Attenção Latente de Multi-cabeça).
+O debate se concentra apenas no uso de *quantas* cabeças, bem como no fato de que a chave e o valor sejam compartilhados em projetos, por exemplo,
 
-## O conceito
+## 概念(O conceito)
 
-![Multi-head attention splits, attends, concatenates](../assets/multi-head-attention.svg)
+![多头注意力的拆分、注意力计算与拼接](../assets/multi-head-attention.svg)
 
-**Split.**- Toma .`X`de forma`(N, d_model)`Projeto para Q, K, V de cada forma`(N, d_model)`- Refazer para`(N, n_heads, d_head)`onde`d_head = d_model / n_heads`Transpor para`(n_heads, N, d_head)`- Não .
+**拆分。**取形为 `(N, d_model)`de `X`, projeção em forma média `(N, d_model)`O que é que é o que é?`(N, n_heads, d_head)`, entre os $d_{\text{head}} = d_{\text{model}} / n_{\text{heads}}$, re-transferido para`(n_heads, N, d_head)`- Não.
 
-**Attend in parallel.**Execute uma escala de atenção de ponto-produto dentro de cada cabeça.`(N, d_head)`As cabeças operam em diferentes subespaços da incorporação e nunca falam durante o próprio cálculo da atenção.
+**并行计算注意力。**Em cada cabeça, o funcionamento reduz o ponto de concentração de atenção.`(N, d_head)` Estes cabeças tratam embutidos em diferentes espaços, não se comunicam durante o cálculo da atenção
 
-**Concatenate and project.**- A cabeça de pila volta para o`(N, d_model)`e multiplicar por uma matriz de saída aprendida `W_o`de forma`(d_model, d_model)`- Não .`W_o`É onde as cabeças se misturam.
+**拼接并投影。**E depois, a gente vai voltar a ver.`(N, d_model)`, multiplicando-se por forma`(d_model, d_model)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `W_o` Cada um passa por ele.`W_o`混合──
 
-**Why it works.**Cada cabeça pode se especializar sem competir com os outros para o orçamento representativo. Estudos de pesquisa de 20192024 mostram papéis distintos de cabeça: cabeças posicionais, cabeça que atende ao token anterior, cabeças de cópia, cabeças de entidade nomeada, cabeças de indução (que são a base da aprendizagem no contexto).
+**为什么有效。**Os estudos de pesquisa de 2019-2024 encontraram diferentes papéis: posição cabeça, atenção cabeça de um termo, duplicação cabeça, nome de corpo, e também a regeneração de cabeças de indução.
 
-**The 2026 lineage of variations:**
+**截至 2026 年的变体谱系：**
 
-| Variant | Q heads | K/V heads | Used by |
+| 变体 | Q 头数 | K/V 头数 | 使用模型 |
 |---------|---------|-----------|---------|
-| Multi-head (MHA) | N | N | GPT-2, BERT, T5 |
-| Multi-query (MQA) | N | 1 | PaLM, Falcon |
-| Grouped-query (GQA) | N | G (e.g. N/8) | Llama 2 70B, Llama 3+, Qwen 2+, Mistral |
-| Multi-head latent (MLA) | N | compressed to low-rank | DeepSeek-V2, V3 |
+| 多头注意力（MHA） | N | N | GPT-2, BERT, T5 |
+| 多查询注意力（MQA） | N | 1 | PaLM, Falcon |
+| 分组查询注意力（GQA） | N | G（如 N/8） | Llama 2 70B, Llama 3+, Qwen 2+, Mistral |
+| 多头潜在注意力（MLA） | N | 压缩为低秩 | DeepSeek-V2, V3 |
 
-GQA é o padrão moderno porque reduz a memória de cache KV por um fator de `N/G`MLA vai mais longe comprimindo K/V em um espaço latente, e depois projetando de volta no tempo de computação  custa FLOPs, economiza muito mais memória.
+GQA é um moderno conceito, pois ele vai reduzir o valor de cache (KV Cache)$N/G$倍,质量几乎不变──MLA Mais adiante, vai K/V 压缩到潜在空间,计算时再投影回来,以浮点运算量换取更多内存节省──
 
 ```figure
 multihead-split
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: separar cabeças da atenção de cabeça única que já temos
+### 第 1 步: da já existente atenção de cabeça única separar-se de vários cabeças
 
-Leva o .`SelfAttention`A partir da lição 02 e envolver com um par de divisão/conca.`code/main.py`para uma implementação numpica; a lógica é:
+取第 02 课的   取第 02 课的                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `SelfAttention`, em embalagem externa um par separar / fazer a operação.`code/main.py`; logika como:
 
 ```python
 def split_heads(X, n_heads):
@@ -59,11 +59,11 @@ def combine_heads(H):
     return H.transpose(1, 0, 2).reshape(n, h * d_head)
 ```
 
-Um reformula e outro transponha, sem ciclo, é exatamente o que o PyTorch faz sob`nn.MultiheadAttention`- Não .
+Uma vez, uma vez, não há ciclo.`nn.MultiheadAttention`O que é que está a fazer?
 
-### Passo 2: executar escala-pontos-produto atenção por cabeça
+### 第 2 步:逐头运行缩放点积注意力(Passo 2: executar escalado ponto-produto atenção por cabeça)
 
-Cada cabeça recebe sua própria fatia de Q, K, V. A atenção torna-se um matmul em lote:
+Cada cabeça obtém seu próprio Q、K、V 切片── atenção se tornar massa matrição multiplicada:
 
 ```python
 def mha_forward(X, W_q, W_k, W_v, W_o, n_heads):
@@ -80,11 +80,11 @@ def mha_forward(X, W_q, W_k, W_v, W_o, n_heads):
     return concat @ W_o, weights
 ```
 
-Em hardware real .`Qh @ Kh.transpose(...)`É um .`bmm`A GPU vê um único batch de forma .`(heads, N, d_head) × (heads, d_head, N) -> (heads, N, N)`Adicionar cabeças é livre.
+Em hardware real,`Qh @ Kh.transpose(...)`É uma vez.`bmm`O GPU vê que é forma`(heads, N, d_head) × (heads, d_head, N) -> (heads, N, N)`A taxa de aumento de volume de um único lote não é de custo adicional.
 
-### Passo 3: Variante de atenção de perguntas agrupadas
+### 第 3 步:分组查询注意力变体(Passo 3: Variante de atenção agrupada-queria)
 
-Só as projeções de chave e valor mudam.`n_heads`grupos; K e V obtêm`n_kv_heads < n_heads`grupos e são repetidas para corresponderem:
+Apenas alterar o valor e o valor do projeto.`n_heads`- Não, não.`n_kv_heads < n_heads`组,再重复以匹配:
 
 ```python
 def gqa_project(X, W, n_kv_heads, n_heads):
@@ -93,15 +93,15 @@ def gqa_project(X, W, n_kv_heads, n_heads):
     return np.repeat(kv, repeat, axis=0)      # (n_heads, n, d_head)
 ```
 
-Em inferência , isso economiza memória porque só`n_kv_heads`cópias vivem no cache KV, não `n_heads`Llama 3 70B usa 64 cabeças de consulta com 8 cabeças de KV  um encolher de cache 8x.
+推理时, isso pode economizar memória, porque KV 缓存 apenas se conserva `n_kv_heads`份,而非 `n_heads`份──Llama 3 70B 使用 64 查询头和 8 KV头,缓存缩小8倍──
 
-### Passo 4: Analise o que cada cabeça aprendeu
+### 第 4 步:探测各头学到的内容(Étapes 4: pesquisar o que cada cabeça aprendeu)
 
-Exerça a MHA numa frase curta com 4 cabeças.`(N, N)`Você verá diferentes cabeças escolher diferentes estruturas mesmo com inicialização aleatória que é parcialmente sinal, parcialmente simetria de rotação nos subespaços.
+Para um breve texto, 4 cabeças de MHA, imprimindo cada cabeça.`(N, N)`Atenção à estrutura. Assim que a inicialização acontece, diferentes cabeças também escolhem diferentes estruturas.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Na PyTorch, a versão de uma linha:
+PyTorch 中的一行版本:
 
 ```python
 import torch.nn as nn
@@ -109,7 +109,7 @@ import torch.nn as nn
 mha = nn.MultiheadAttention(embed_dim=512, num_heads=8, batch_first=True)
 ```
 
-GQA em relação ao PyTorch 2.5+:
+GQA de PyTorch 2.5+
 
 ```python
 from torch.nn.functional import scaled_dot_product_attention
@@ -120,44 +120,44 @@ from torch.nn.functional import scaled_dot_product_attention
 out = scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)
 ```
 
-**How many heads?**Regras práticas dos modelos de produção em 2026:
+**用多少个头？**Regras de experiência do modelo de produção de 2026:
 
-| Model size | d_model | n_heads | d_head |
+| 模型规模 | d_model | n_heads | d_head |
 |------------|---------|---------|--------|
-| Small (~125M) | 768 | 12 | 64 |
-| Base (~350M) | 1024 | 16 | 64 |
-| Large (~1B) | 2048 | 16 | 128 |
-| Frontier (~70B) | 8192 | 64 | 128 |
+| 小型（~125M） | 768 | 12 | 64 |
+| 基础型（~350M） | 1024 | 16 | 64 |
+| 大型（~1B） | 2048 | 16 | 128 |
+| 前沿型（~70B） | 8192 | 64 | 128 |
 
-`d_head`Quase sempre cai em 64 ou 128. É a unidade de quanto uma cabeça pode "ver".`sqrt(d_head)`• se ultrapassar o 256, perderá o benefício de "muitos especialistas pequenos".
+`d_head`Quase sempre 64 ou 128, que mede um cabeçalho que pode ver  quanto.$\sqrt{d_{\text{head}}}$O impacto é superior a 256, por isso, perdemos os benefícios de muitos especialistas.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Veja .`outputs/skill-mha-configurator.md`. A competência recomenda o número de cabeças, o número de cabeças kv e a estratégia de projecção para um novo transformador, dado o orçamento de parâmetros, o comprimento da sequência e o objetivo de implantação.
+参见 `outputs/skill-mha-configurator.md` Esta habilidade baseia-se no orçamento de parâmetros, na duração da sequência e nos objetivos de implantação, na estratégia de projeção e no número de cabeças de KV para o novo Transformer.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Tome o MHA de `code/main.py`e mudança .`n_heads`de 1 a 16 com `d_model=64`A perda de um modelo de uma camada pequena em uma tarefa de cópia sintética.
-2. **Medium.**Implementar MQA (um cabeçalho KV compartilhado em todas as cabeçalhas de consulta). Medir a quantidade de parâmetros que caem em conta versus MHA completa.
-3. **Hard.**Implementar uma versão pequena de Atenção Latente Multi-Cé: comprimir K, V para um rank-`r`O que é que é que é o que é que é o que é que é o que é que é o que é que é o que é que é o que é que é o que é que é o que é que é o que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?`r`A memória cache passa abaixo de 1/8 da MHA completa enquanto a qualidade permanece dentro de 1 bit da validação?
+1. **简单。**取 `code/main.py`MHA, fixa `d_model=64`,将 `n_heads`De 1 a 16 ⋅ desenhar um modelo de nível único de micro-tipo em perda na tarefa de duplicação de composição ⋅ mais cabeças melhorarão o efeito ⋅ entrarão na plataforma ou causarão danos?
+2. **中等。**实现 MQA(所有查询头共享一个 KV 头) ・测量参数相对完整的 MHA 减少多少,并计算 N=2048 时推理 KV 缓存缩小多少──
+3. **困难。**实现微型多头潜在注意力:将 K、V 压缩为为为`r`A diferença entre a quantidade de variação, a cache e a variação de variação, em atenção calculada, durante a análise, permanece em 1 bits.`r`Por que fazer a cache inferior a 1/8 do MHA completo?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Head | "A single attention circuit" | One Q/K/V projection of dimension `d_head = d_model / n_heads` with its own attention matrix. |
-| d_head | "Head dimension" | Per-head hidden width; almost always 64 or 128 in production. |
-| Split / combine | "Reshape tricks" | `(N, d_model) ↔ (n_heads, N, d_head)` reshape+transpose around attention. |
-| W_o | "Output projection" | `(d_model, d_model)` matrix applied after concatenating heads; where heads mix. |
-| MQA | "One KV head" | Multi-Query Attention: single shared K/V projection. Smallest KV cache, some quality loss. |
-| GQA | "The default since Llama 2" | Grouped-Query Attention with `n_kv_heads < n_heads`; repeats to match Q. |
-| MLA | "DeepSeek's trick" | Multi-head Latent Attention: K,V compressed to low-rank latent, decompressed at attend time. |
-| Induction head | "The circuit behind in-context learning" | A pair of heads that detect previous occurrences and copy what followed them. |
+| 头（Head） | “单个注意力回路” | 维度为 $d_{\text{head}} = d_{\text{model}} / n_{\text{heads}}$ 的一组 Q/K/V 投影，拥有独立注意力矩阵。 |
+| d_head | “头维度” | 每头隐藏宽度；生产环境中几乎总是 64 或 128。 |
+| 拆分/合并（Split / combine） | “重塑技巧” | 注意力前后的 `(N, d_model) ↔ (n_heads, N, d_head)` 重塑与转置。 |
+| W_o | “输出投影” | 拼接各头后应用的 `(d_model, d_model)` 矩阵，各头在此混合。 |
+| 多查询注意力（MQA） | “一个 KV 头” | 单个共享 K/V 投影，KV 缓存最小，但有一定质量损失。 |
+| 分组查询注意力（GQA） | “Llama 2 以来的默认方案” | 使用 `n_kv_heads < n_heads`，通过重复来匹配 Q。 |
+| 多头潜在注意力（MLA） | “DeepSeek 的技巧” | K、V 压缩为低秩潜变量，在计算注意力时解压。 |
+| 归纳头（Induction head） | “上下文学习背后的回路” | 检测先前出现的内容并复制其后续内容的一对头。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Vaswani et al. (2017). Attention Is All You Need §3.2.2](https://arxiv.org/abs/1706.03762) a especificação original de cabeça múltipla.
-- [Shazeer (2019). Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150) o documento da MQA.
-- [Ainslie et al. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245) como converter o MHA em GQA após o treino.
-- [DeepSeek-AI (2024). DeepSeek-V2 Technical Report](https://arxiv.org/abs/2405.04434) MLA e por que é melhor do que MHA/GQA na memória cache.
-- [Olsson et al. (2022). In-context Learning and Induction Heads](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html) olhar mecanicista para o que as cabeças realmente fazem.
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）§3.2.2](https://arxiv.org/abs/1706.03762)O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- [Shazeer（2019）：快速 Transformer 解码：一个写入头就够了（Fast Transformer Decoding: One Write-Head is All You Need）](https://arxiv.org/abs/1911.02150):MQA 论文。
+- [Ainslie 等（2023）：GQA：从多头检查点训练广义多查询 Transformer 模型（GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints）](https://arxiv.org/abs/2305.13245)O que fazer para transformar o MHA em GQA?
+- [DeepSeek-AI（2024）：DeepSeek-V2 技术报告（DeepSeek-V2 Technical Report）](https://arxiv.org/abs/2405.04434)MLA, bem como sua cache-in-memory são melhores do que MHA/GQA.
+- [Olsson 等（2022）：上下文学习与归纳头（In-context Learning and Induction Heads）](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html)O mecanismo é o ponto de vista de observação do que o homem realmente fez.
