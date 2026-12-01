@@ -1,61 +1,61 @@
-# मॉडल्स को एम्बेड करना  2026 गहरी गोताखोरी
+# 嵌入模型:2026 साल गहराई में解析(इम्बेडिंग मॉडल  2026 गहरी गोता)
 
-> Word2Vec ने आपको एक शब्द के लिए एक वेक्टर दिया। आधुनिक एम्बेडिंग मॉडल आपको एक मार्ग के लिए एक वेक्टर देते हैं, क्रॉस-लिंग्वेज, दुर्लभ, घने और बहु-वेक्टर दृश्यों के साथ, आपके सूचकांक के अनुरूप आकार। गलत चुनें और आपका RAG गलत चीज प्राप्त करता है।
+> Word2Vec प्रत्येक शब्द के लिए तरंग प्रदान करता है। आधुनिक एम्बेडेड मॉडल प्रत्येक खंड के लिए अंतरभाषी तरंग प्रदान करता है, जिसमें दुर्लभ, घनिष्ठ और बहुतरंग दृष्टिकोण होता है, और इसे अनुकूलन सूचकांक के लिए आकार में समायोजित किया जा सकता है।
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec), Phase 5 · 14 (Information Retrieval)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（Word2Vec）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 60 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-आपका RAG प्रणाली गलत मार्ग को 40% समय में प्राप्त करता है. दोषी शायद ही कभी वेक्टर डेटाबेस या प्रॉम्प्ट है. यह एम्बेडिंग मॉडल है.
+आपके RAG सिस्टम में 40% समय है गलत खंडों की खोज करने के लिए। समस्याएं बहुत कम वेक्टर डेटाबेस या सुझाव शब्द में आती हैं, जबकि एम्बेडेड मॉडल में।
 
-2026 में एक एम्बेडिंग का चयन करने का मतलब पांच अक्षों पर चुनना हैः
+2026 साल में चयन में शामिल मॉडल, पांच आयामों पर विचार करने की आवश्यकता हैः
 
-1. **Dense vs sparse vs multi-vector.**एक वेक्टर प्रति passage, या एक प्रति टोकन, या शब्दों का एक दुर्लभ वजन बैग.
-2. **Language coverage.**एक भाषाई अंग्रेजी मॉडल अभी भी केवल अंग्रेजी कार्यों पर जीतते हैं। बहुभाषी मॉडल तब जीतते हैं जब कॉर्पो मिश्रित होते हैं।
-3. **Context length.**512 टोकन बनाम 8,192 बनाम 32,768  और वास्तविक प्रभावी क्षमता अक्सर विज्ञापन अधिकतम का 60-70% होती है।
-4. **Dimension budget.**3,072 पूर्ण परिशुद्धता पर तैरता है = 12 KB प्रति वेक्टर। 100M वेक्टर पर, भंडारण $ 1,300 / महीने है। मैट्रियोशका ट्रंकशन इसे 4x काटता है।
-5. **Open vs hosted.**ओपन-वेट का मतलब है कि आप स्टैक और डेटा को नियंत्रित करते हैं. होस्ट किया गया का मतलब है कि आप हमेशा नवीनतम के लिए नियंत्रण का आदान-प्रदान करते हैं।
+1. **稠密、稀疏或多向量（Dense / Sparse / Multi-Vector）。**प्रत्येक खंड एक तरंग, प्रत्येक शब्द एक तरंग, या दुर्लभ疏加权词袋──
+2. **语言覆盖（Language Coverage）。**純英语任务上,单语言英语模型仍胜出;语料混合多种语言时,多语言模型胜出──
+3. **上下文长度（Context Length）。**512、8,192 या 32,768 个词元, लेकिन वास्तविक प्रभावी क्षमता आमतौर पर केवल अधिकतम मान के 6070% के रूप में नामित होती है।
+4. **维度预算（Dimension Budget）。**कुल सटीकता के 3,072 个浮点 संख्या प्रति वेक्टर 12 KB के बराबर है। भंडारण 100M 个向量时, मासिक शुल्क 1,300 美元 है।
+5. **开放或托管（Open / Hosted）。** खुला अधिकार का अर्थ है प्रौद्योगिकी और डेटा का नियंत्रण, प्रशासन द्वारा नियंत्रण के अधिकारों का उपयोग करके नवीनतम मॉडल का उपयोग करना
 
-इस पाठ में बाजी के नाम दिए गए हैं ताकि आप सबूतों पर ध्यान दे सकें, पिछले तिमाही में जो भी लोकप्रिय था, उस पर नहीं।
+यह पाठ इन मापों को बताता है, जिससे आप पिछले सीजन के फैशनेबल पैटर्न का पालन करने के बजाय साक्ष्य के आधार पर चयन करें।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Dense, sparse, and multi-vector embeddings](../assets/embedding-modes.svg)
+![稠密、稀疏与多向量嵌入](../assets/embedding-modes.svg)
 
-**Dense embeddings.**एक वेक्टर प्रति मार्ग (आमतौर पर 384-3,072 आयाम) । कॉसिन समानता सेमंटिक निकटता के आधार पर मार्गों को रैंक करती है।`text-embedding-3-large`, BGE-M3 घने मोड, यात्रा-3। डिफ़ॉल्ट विकल्प।
+**稠密嵌入（Dense Embeddings）。**प्रत्येक खंड एक आयाम, आमतौर पर 3843,072 维──余弦相似度按语义接近程度对段落排序──代表包括OpenAI `text-embedding-3-large`、BGE-M3 密模式和 Voyage-3,是默认选择──
 
-**Sparse embeddings.**SPLADE शैली. एक ट्रांसफार्मर प्रत्येक शब्दकोश टोकन के लिए एक वजन का अनुमान लगाता है, फिर उनमें से अधिकांश को शून्य करता है। परिणाम आकार का एक दुर्लभ वेक्टर है। शब्दकोश में मिलान (जैसे BM25) को कैप्चर करता है, लेकिन सीखने वाले शब्द वजन के साथ। कुंजीशब्द भारी प्रश्नों पर मजबूत।
+**稀疏嵌入（Sparse Embeddings）。**SPLADE 风格:Transformer 为词表中每个词元预测权重,再将大部分置零,得到大小为 口音的稀疏向量──它像BM25一样捕获词汇匹配,但词权重通过学习得到,擅长关键词密集查询──
 
-**Multi-vector (late interaction).**ColBERTv2, Jina-ColBERT. प्रति टोकन एक वेक्टर. MaxSim के साथ स्कोर करनाः प्रत्येक क्वेरी टोकन के लिए, सबसे समान दस्तावेज़ टोकन खोजें, स्कोर को योग करें. भंडारण और स्कोर करने के लिए अधिक महंगा है, लेकिन लंबे क्वेरी और डोमेन-विशिष्ट कॉर्पो पर जीतता है।
+**多向量（Multi-Vector，后期交互 Late Interaction）。**उदाहरण के लिए, ColBERTv2、Jina-ColBERT, प्रत्येक शब्द एक तरक्की है। MaxSim 评分: प्रत्येक प्रश्न शब्द के लिए सबसे समान दस्तावेज शब्द खोजने के लिए, पुनः तुलनात्मक रूप से, संग्रह और मूल्यांकन अधिक महंगा है, लेकिन लंबे प्रश्न और क्षेत्र में विशेष भाष्य सामग्री पर अधिक लाभ है।
 
-**BGE-M3: all three at once.**एकल मॉडल एक साथ घने, दुर्लभ और बहु-वेक्टर प्रतिनिधित्व करता है। प्रत्येक को स्वतंत्र रूप से क्वेरी किया जा सकता है; स्कोर वजन योग के माध्यम से फ्यूज। जब आप एक चेकपॉइंट से लचीलापन चाहते हैं तो 2026 डिफ़ॉल्ट।
+**BGE-M3：同时提供三者。**单个模型同时输出密、稀疏和多向量表示──各自可独立查询,再通过加权求和融合分数──2026年,希望一个检查点提供灵活性时,它是默认选择──
 
-**Matryoshka Representation Learning.**वेक्टर के पहले N आयामों को एक उपयोगी स्टैंडअलोन एम्बेडिंग के रूप में प्रशिक्षित किया गया है। 1,536-dim वेक्टर को 256 dim में काटें और 6x भंडारण बचत के लिए ~ 1% सटीकता का भुगतान करें। OpenAI पाठ-3, कोहरे 4, यात्रा-4, जिना v5, मिथुन एम्बेडिंग 2, नोमिक v1.5+ द्वारा समर्थित।
+**套娃表示学习（Matryoshka Representation Learning）。** प्रशिक्षण से पहले N 个维度 सक्षम होना चाहिए उपयोगी एम्बेडों का निर्माण करना होगा 1,536 维截至 256 维, केवल 1% की सटीकता दर का भुगतान करना होगा, 6 गुना भंडारण बचाने पर।
 
-### एमटीईबी की रैंकिंग बोर्ड आंशिक कहानी बताती है
+### MTEB 排行榜 केवल कुछ स्थितियों को दर्शाता है
 
-मैसिव टेक्स्ट एम्बेडिंग बेंचमार्क  लॉन्च पर 8 कार्य प्रकारों में 56 कार्य (2022), MTEB v2 में 100+ कार्य तक विस्तारित। 2026 की शुरुआत में, Gemini Embedding 2 शीर्ष रिकवरी (67.71 MTEB-R) को बढ़ाता है। सहबद्ध एम्बेडिंग v4 सामान्य (65.2 MTEB) को ले जाता है। BGE-M3 ओपन-वेट बहुभाषी (63.0) को ले जाता है। रैंकिंग बोर्ड आवश्यक है लेकिन पर्याप्त नहीं  हमेशा अपने डोमेन पर बेंचमार्क करें।
+बड़े पैमाने पर文本嵌入基准(मॉसिव टेक्स्ट एम्बेडिंग बेंचमार्क) 2022 में जारी होने पर 8 类任务 में से 56 个任务,MTEB v2 扩展到100 多个──2026 की शुरुआत में,Gemini Embedding 2 在检索上领先(67.71 MTEB-R),Cohere Embedd-v4 在通用任务领先(65.2 MTEB),BGE-M3 在开放权重多语言模型中领先(先63.0) 排行榜 आवश्यक लेकिन अपर्याप्त,始终在自己的领域做基准测试──
 
-### तीन स्तरीय पैटर्न
+### 三层模式 (तीन स्तरीय पैटर्न)
 
-| Use case | Pattern |
+| 用例 | 模式 |
 |----------|---------|
-| Fast first-pass | Dense bi-encoder (BGE-M3, text-3-small) |
-| Recall boost | Sparse (SPLADE, BGE-M3 sparse) + RRF fuse |
-| Precision on top-50 | Multi-vector (ColBERTv2) or cross-encoder reranker |
+| 快速首轮检索 | 稠密双编码器（BGE-M3、text-3-small） |
+| 提升召回 | 稀疏检索（SPLADE、BGE-M3 稀疏模式）+ RRF 融合 |
+| 提高前 50 项精度 | 多向量（ColBERTv2）或交叉编码器重排序器 |
 
-अधिकांश उत्पादन ढेरों में तीनों का उपयोग किया जाता है।
+多数生产技术同时使用三者──
 
 ```figure
 gx-matryoshka
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: बेसलाइन  सैंटेंस-BERT के साथ घने एम्बेडेड
+### 步骤 1:基线, उपयोग वाक्य-BERT 生成密嵌入
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -75,9 +75,9 @@ scores = emb @ q_emb
 print(sorted(enumerate(scores), key=lambda x: -x[1]))
 ```
 
-`normalize_embeddings=True`हमेशा सेट करें।
+`normalize_embeddings=True`让点积等于余弦相似度──始终设置它──
 
-### चरण 2: मैट्रियोशका काटना
+### 步骤 2:मैत्रियोश्का 截断(ट्रांकशन)
 
 ```python
 def truncate(vectors, dim):
@@ -88,9 +88,9 @@ emb_256 = truncate(emb, 256)
 emb_128 = truncate(emb, 128)
 ```
 
-क्रंक करने के बाद पुनः सामान्यीकरण करें। Nomic v1.5, OpenAI पाठ-3, और Voyage-4 को प्रशिक्षित किया गया है ताकि यह पहले कुछ स्तरों के लिए नुकसान रहित हो। गैर-मैट्रियोश्का मॉडल (मूल वाक्य-BERT) क्रंक होने पर तेजी से गिरावट आती है।
+截断后重新归归化──Nomic v1.5、OpenAI text-3 和 Voyage-4 का प्रशिक्षण पहले के कुछ स्तरों के काटने के बिना क्षतिग्रस्त हो गया── अप्रचलित मैट्रियोस्का मॉडल, जैसे मूल वाक्य-BERT, काटने के बाद प्रभाव में तेजी से गिरावट आएगी──
 
-### चरण 3: BGE-M3 बहुक्रियाशीलता
+### 步骤 3:BGE-M3 的多功能性(बहु-कार्यात्मकता)
 
 ```python
 from FlagEmbedding import BGEM3FlagModel
@@ -108,7 +108,7 @@ output = model.encode(
 # output["colbert_vecs"]:  list of (n_tokens, 1024) arrays
 ```
 
-तीन सूचकांक, एक निष्कर्ष कॉल.
+तीन सूचकांक, एक बार विचारण调用──分数融合如下:
 
 ```python
 dense_score = ... # cosine over dense_vecs
@@ -117,9 +117,9 @@ colbert_score = model.colbert_score(q_col, d_col)
 final = 0.4 * dense_score + 0.2 * sparse_score + 0.4 * colbert_score
 ```
 
-अपने डोमेन पर वजन समायोजित करें।
+अपने क्षेत्र में सुधार
 
-### चरण 4: कस्टम कार्य पर MTEB मूल्यांकन
+### 步骤 4: स्व-परिभाषित कार्य पर MTEB  मूल्यांकन करना
 
 ```python
 from mteb import MTEB
@@ -129,84 +129,84 @@ evaluation = MTEB(tasks=tasks)
 results = evaluation.run(encoder, output_folder="./mteb-results")
 ```
 
-अपने उम्मीदवार मॉडल को *प्रतिनिधात्मक* उपसमूह पर चलाएं। केवल रैंक बोर्ड पर भरोसा न करें  आपका डोमेन मायने रखता है।
+#अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #अभिभावक #
 
-### चरण 5: हाथ से रोल किया गया कॉसीन खरोंच से
+### 步骤 5: शून्य से हाथ से अतिरिक्त弦 समानता प्राप्त करना
 
-देखो`code/main.py`. औसत हैशिंग ट्रिक एम्बेडमेंट (stdlib-केवल) । ट्रांसफार्मर एम्बेडमेंट के साथ प्रतिस्पर्धी नहीं है, लेकिन आकार दिखाता हैः टोकन → वेक्टर → सामान्यीकरण → डॉट उत्पाद।
+参见 `code/main.py`◊ उपयोग केवल मानक库 के औसत हाशिंग ट्रिक पर निर्भर करता है ◊嵌入 करना ◊ यह ट्रांसफार्मर के साथ नहीं हो सकता 嵌入竞争, लेकिन यह एक प्रक्रम प्रदर्शित करता हैः分词 → 向量 → 归结 → 点积──
 
-## फंदे
+## 陷(फंदा)
 
-- **Same model for query and doc.**कुछ मॉडल (वॉएज, जिना-कोलबर्ट) असंबद्ध एन्कोडिंग का उपयोग करते हैं  क्वेरी और दस्तावेज़ विभिन्न पथों से गुजरते हैं। हमेशा मॉडल कार्ड की जांच करें।
-- **Missing prefix.** `bge-*`मॉडल की आवश्यकता है`"Represent this sentence for searching relevant passages: "`3-5 अंक याद करने के अंतर अगर आप भूल जाते हैं.
-- **Over-trimming Matryoshka.**1,536 → 256 आमतौर पर सुरक्षित है. 1,536 → 64 नहीं है. अपने मूल्यांकन सेट पर मान्य करें.
-- **Context truncation.**अधिकांश मॉडल अपनी अधिकतम लंबाई पर इनपुट को चुपचाप काटते हैं। लंबे डॉक्स को चकमा देने की आवश्यकता होती है (पाठ 23 देखें) ।
-- **Ignoring latency tail.**MTEB स्कोर p99 विलंबता छिपाने. एक 600M मॉडल 335M मॉडल से 2 अंक से अधिक हो सकता है लेकिन प्रति क्वेरी 3 गुना अधिक लागत.
+- **查询与文档使用同一模型。**某些模型, जैसे Voyage、Jina-ColBERT, अप्रयुक्त 非对称编码 (असममित एन्कोडिंग), पूछताछ और दस्तावेज विभिन्न तरीकों से गुजर रहे हैं।
+- **缺少前缀（Missing Prefix）。**`bge-*`模型要求在查询前加上 `"Represent this sentence for searching relevant passages: "` भूलना से पुनः प्राप्ति दर में अंतर 35 点 हो जाता है
+- **Matryoshka 截断过度。**1,536 → 256 सामान्य सुरक्षा, 1,536 → 64 अन्यथा---आपको अपने मूल्यांकन संग्रह पर सत्यापित करना चाहिए
+- **上下文截断（Context Truncation）。**बहुसंख्यक मॉडल अधिकतम लंबाई के इनपुट से अधिक का चुपचाप खंडन करेंगे।
+- **忽视延迟长尾（Latency Tail）。**MTEB की हिस्सेदारी p99 延迟──600M 模型可能比335M 模型高2点, लेकिन प्रति पूछताछ लागत 3 गुना अधिक है──
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-2026 स्टैकः
+2026 साल की तकनीक:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| English-only, fast, API | `text-embedding-3-large` or `voyage-3-large` |
-| Open-weight, English | `BAAI/bge-large-en-v1.5` |
-| Open-weight, multilingual | `BAAI/bge-m3` or `Qwen3-Embedding-8B` |
-| Long context (32k+) | Voyage-3-large, Cohere embed-v4, Qwen3-Embedding-8B |
-| CPU-only deployment | Nomic Embed v2 (137M params, MoE) |
-| Storage-constrained | Matryoshka-truncated + int8 quantization |
-| Keyword-heavy queries | Add SPLADE sparse, RRF-fuse with dense |
+| 纯英语、快速、API | `text-embedding-3-large` 或 `voyage-3-large` |
+| 开放权重、英语 | `BAAI/bge-large-en-v1.5` |
+| 开放权重、多语言 | `BAAI/bge-m3` 或 `Qwen3-Embedding-8B` |
+| 长上下文（32k 以上） | Voyage-3-large、Cohere embed-v4、Qwen3-Embedding-8B |
+| 仅 CPU 部署 | Nomic Embed v2（137M 参数，MoE） |
+| 存储受限 | Matryoshka 截断 + int8 量化 |
+| 关键词密集查询 | 添加 SPLADE 稀疏检索，通过 RRF 与稠密检索融合 |
 
-2026 पैटर्नः BGE-M3 या पाठ-3-बड़े से शुरू करें, MTEB के साथ अपने डोमेन पर मूल्यांकन करें, यदि डोमेन-विशिष्ट मॉडल 3 अंक से अधिक जीतता है तो स्वैप करें।
+2026 साल का मॉडल: BGE-M3 या text-3-large से शुरू, MTEB का उपयोग अपने क्षेत्र में मूल्यांकन करने के लिए करें; यदि क्षेत्र में विशेष मॉडल 3 अंक से अधिक जीतता है, तो पुनः प्रतिस्थापित करें।
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-embedding-picker.md`:
+保存为 `outputs/skill-embedding-picker.md`:
 
 ```markdown
 ---
 name: embedding-picker
-description: Pick embedding model, dimension, and retrieval mode for a given corpus and deployment.
+description: 根据给定语料库和部署环境选择嵌入模型、维度与检索模式。
 version: 1.0.0
 phase: 5
 lesson: 22
 tags: [nlp, embeddings, retrieval]
 ---
 
-Given a corpus (size, languages, domain, avg length), deployment target (cloud / edge / on-prem), latency budget, and storage budget, output:
+给定语料库（规模、语言、领域、平均长度）、部署目标（云 / 边缘 / 本地机房）、延迟预算和存储预算，输出：
 
-1. Model. Named checkpoint or API. One-sentence reason.
-2. Dimension. Full / Matryoshka-truncated / int8-quantized. Reason tied to storage budget.
-3. Mode. Dense / sparse / multi-vector / hybrid. Reason.
-4. Query prefix / template if required by the model card.
-5. Evaluation plan. MTEB tasks relevant to domain + held-out domain eval with nDCG@10.
+1. 模型（Model）。具体检查点或 API，用一句话说明理由。
+2. 维度（Dimension）。完整维度、Matryoshka 截断或 int8 量化，结合存储预算说明理由。
+3. 模式（Mode）。稠密、稀疏、多向量或混合，说明理由。
+4. 若模型卡要求，给出查询前缀或模板。
+5. 评估计划（Evaluation Plan）。与领域相关的 MTEB 任务，加上使用 nDCG@10 的领域留出评估。
 
-Refuse recommendations that truncate Matryoshka to <64 dims without domain validation. Refuse ColBERTv2 for corpora under 10k passages (overhead not justified). Flag long-document corpora (>8k tokens) routed to models with 512-token windows.
+未经领域验证，拒绝推荐将 Matryoshka 截断到少于 64 维。语料不足 10k 个段落时拒绝 ColBERTv2，因为额外开销不合理。对将超过 8k 词元的长文档语料送入 512 词元窗口模型的方案提出警示。
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.** के साथ 100 वाक्य एन्कोड`bge-small-en-v1.5`पूर्ण dim (384), फिर Matryoshka 128 पर। 10 प्रश्नों पर एमआरआर ड्रॉप मापें।
-2. **Medium.**अपने डोमेन से 500 मार्गों पर BGE-M3 घने, दुर्लभ और कोल्बर्ट की तुलना करें। याद@10 पर कौन जीता? क्या आरआरएफ संलयन सबसे अच्छा एकल मोड से बेहतर है?
-3. **Hard.**अपने शीर्ष 2 डोमेन कार्यों में तीन उम्मीदवार मॉडल पर MTEB चलाएं। MTEB स्कोर, 100 क्वेरी बैच पर p99 विलंबता, और $ 1M क्वेरी रिपोर्ट करें। Pareto-उत्तम एक चुनें।
+1. **简单。**उपयोग `bge-small-en-v1.5`100 句子 के लिए पूर्ण 384 维编码, पुनः उपयोग Matryoshka 128 维──
+2. **中等。**अपने क्षेत्र में 500 से अधिक खंडों पर तुलना करें BGE-M3 के 密、稀疏和 colbert 模式── किस प्रकार का recall@10 सर्वाधिक है?
+3. **困难。**अपने दो सबसे महत्वपूर्ण क्षेत्र के कार्यों में, तीन उम्मीदवार मॉडल पर MTEB चलाएं। MTEB की रिपोर्ट करें।
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Dense embedding | The vector | One fixed-size vector per text. Cosine similarity for ranking. |
-| Sparse embedding | Learned BM25 | One weight per vocab token; mostly zeros; trained end-to-end. |
-| Multi-vector | ColBERT-style | One vector per token; MaxSim scoring; bigger index, better recall. |
-| Matryoshka | Russian doll trick | First N dims are a valid smaller embedding on their own. |
-| MTEB | The benchmark | Massive Text Embedding Benchmark — 56 tasks at launch, 100+ in v2. |
-| BEIR | The retrieval benchmark | 18 zero-shot retrieval tasks; often cited for cross-domain robustness. |
-| Asymmetric encoding | Query ≠ doc path | Model uses different projections for queries and documents. |
+| 稠密嵌入（Dense Embedding） | 那个向量 | 每段文本一个固定大小向量，使用余弦相似度排序。 |
+| 稀疏嵌入（Sparse Embedding） | 学习型 BM25 | 每个词表词元一个权重，大多为零，端到端训练。 |
+| 多向量（Multi-Vector） | ColBERT 风格 | 每词元一个向量，MaxSim 评分，索引更大，召回更好。 |
+| Matryoshka | 俄罗斯套娃技巧 | 前 N 维本身就是有效的较小嵌入。 |
+| MTEB | 那个基准 | 大规模文本嵌入基准，发布时 56 个任务，v2 超过 100 个。 |
+| BEIR | 检索基准 | 18 个零样本检索任务，常用于说明跨领域鲁棒性。 |
+| 非对称编码（Asymmetric Encoding） | 查询路径 ≠ 文档路径 | 模型对查询和文档使用不同投影。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Reimers, Gurevych (2019). Sentence-BERT](https://arxiv.org/abs/1908.10084) द्वि-संकेतक कागज।
-- [Muennighoff et al. (2022). MTEB: Massive Text Embedding Benchmark](https://arxiv.org/abs/2210.07316) रैंकिंग बोर्ड पेपर।
-- [Chen et al. (2024). BGE-M3: Multi-lingual, Multi-functionality, Multi-granularity](https://arxiv.org/abs/2402.03216) एकीकृत तीन मोड मॉडल।
-- [Kusupati et al. (2022). Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147) आयाम-शिखर प्रशिक्षण उद्देश्य।
-- [Santhanam et al. (2022). ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction](https://arxiv.org/abs/2112.01488) उत्पादन में देर से बातचीत।
-- [MTEB leaderboard on Hugging Face](https://huggingface.co/spaces/mteb/leaderboard) लाइव रैंकिंग।
+- [Reimers、Gurevych（2019）：Sentence-BERT](https://arxiv.org/abs/1908.10084): द्वि编码器论文──
+- [Muennighoff 等（2022）：MTEB：大规模文本嵌入基准（Massive Text Embedding Benchmark）](https://arxiv.org/abs/2210.07316):排行榜论文──
+- [Chen 等（2024）：BGE-M3：多语言、多功能、多粒度（Multi-lingual, Multi-functionality, Multi-granularity）](https://arxiv.org/abs/2402.03216):统一三模式模型──
+- [Kusupati 等（2022）：套娃表示学习（Matryoshka Representation Learning）](https://arxiv.org/abs/2205.13147): 维度阶梯 प्रशिक्षण लक्ष्य
+- [Santhanam 等（2022）：ColBERTv2：通过轻量后期交互实现有效且高效的检索（Effective and Efficient Retrieval via Lightweight Late Interaction）](https://arxiv.org/abs/2112.01488): उत्पादन में बाद का समय
+- [Hugging Face 上的 MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard):实时排名──

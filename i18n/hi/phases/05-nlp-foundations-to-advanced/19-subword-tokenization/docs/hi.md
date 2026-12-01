@@ -1,49 +1,49 @@
-# उपशब्द टोकनाइज़ेशन  BPE, WordPiece, Unigram, SentencePiece
+# 子词分词(उपशब्द टोकनाइज़ेशन):BPE、WordPiece、Unigram、SentencePiece
 
-> शब्द टोकन बनाने वाले अदृश्य शब्दों पर थूक जाते हैं। वर्ण टोकन करने वाले अनुक्रम की लंबाई को बढ़ा देते हैं। उपशब्द टोकन करने वाले अंतर को विभाजित करते हैं। हर आधुनिक LLM एक पर जहाज करता है।
+> 词级分词器遇到未见词就失效,字符级分词器使序列长度暴增──子词分词器在两者之间折断中,每现代 LLM都依赖于──
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 5 · 04 (GloVe / FastText / Subword)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 5 · 04（GloVe / FastText / 子词 Subword）
+**Time:** 约 60 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-आपके शब्दावली में 50,000 शब्द हैं। एक उपयोगकर्ता टाइप करता है "अनटोकनेज"। आपका टोकनेज़र वापस आता है।`[UNK]`. मॉडल में अब शब्द के बारे में कोई संकेत नहीं है. और इससे भी बदतर: आपके कॉर्पस में 90वें प्रतिशत दस्तावेज़ में 40 दुर्लभ शब्द हैं, जिसका अर्थ है कि प्रति दस्तावेज़ 40 बिट्स की जानकारी गिर गई है.
+词表包含 50,000 个词,用户输入untokenizable,分词器返回 `[UNK]`इससे भी बदतर बात यह है कि भाषा भंडार में 90 प्रतिशत के दस्तावेजों में 40 दुर्लभ शब्द हैं, जिसका अर्थ है कि प्रत्येक दस्तावेज में 40 विशिष्ट जानकारी खो गई है।
 
-उपशब्द टोकनकरण इस समस्या का समाधान करता है. सामान्य शब्द एकल टोकन बने रहते हैं. दुर्लभ शब्द सार्थक टुकड़ों में विघटित होते हैंः`untokenizable`→ `un`,`token`,`izable`प्रशिक्षण डेटा सब कुछ शामिल है क्योंकि किसी भी स्ट्रिंग अंततः बाइट्स का एक अनुक्रम है।
+子词分词解决了这个问题──常见词保持为单单词元,罕见词分解为有意义的片段:`untokenizable`→ `un``token``izable` प्रशिक्षण डेटा सब कुछ कवर कर सकता है, क्योंकि किसी भी वर्ण अंततः वर्ण क्रम हैं
 
-2026 में हर फ्रंटियर एलएलएम तीन एल्गोरिदम (बीपीई, यूनिग्राम, वर्डपीस) में से एक पर जहाज करता है, तीन पुस्तकालयों (टिकटोकन, सेंटेन्सपीस, एचएफ टोकनइज़र) में से एक में लपेटा जाता है। आप एक चुनने के बिना भाषा मॉडल नहीं भेज सकते।
+2026 के प्रत्येक अग्रिम LLM में BPE, Unigram, WordPiece, तीन प्रकार के एल्गोरिदम का उपयोग किया जाएगा, और इसे टिकटोकन, सेन्टेन्सपीस, एचएफ टोकनवादियों के तीन संग्रहों में से एक में शामिल किया जाएगा।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![BPE vs Unigram vs WordPiece, character-by-character](../assets/subword-tokenization.svg)
+![逐字符比较 BPE、Unigram 与 WordPiece](../assets/subword-tokenization.svg)
 
-**BPE (Byte-Pair Encoding).**वर्ण स्तर की शब्दावली से शुरू करें. प्रत्येक आसन्न जोड़ी की गणना करें. सबसे अधिक बार होने वाली जोड़ी को नए टोकन में मिलाएं. जब तक आप लक्ष्य शब्दावली आकार को नहीं प्राप्त करते तब तक दोहराएं। प्रभुत्व वाला एल्गोरिथ्मः GPT-2/3/4, Llama, Gemma, Qwen2, Mistral।
+**BPE（字节对编码，Byte-Pair Encoding）。**से वर्ण श्रेणी शब्द表 प्रारंभ,统计 प्रत्येक आसन्न वर्ण对,将最常见的对合并为新词元,重复直到达到目标词表大小── यह मुख्य एल्गोरिथ्म है, जीपीटी-2/3/4、Llama、Gemma、Qwen2 和 Mistral 均采用它──
 
-**Byte-level BPE.**वही एल्गोरिथ्म लेकिन यूनिकोड वर्णों के बजाय कच्चे बाइट्स (256 बेस टोकन) पर।`[UNK]`टोकन  किसी भी बाइट अनुक्रम कोड। GPT-2 50,257 टोकन (256 बाइट + 50,000 विलय + 1 विशेष) का उपयोग करता है।
+**字节级 BPE（Byte-Level BPE）。**算法 समान है, लेकिन मूल वर्णों पर प्रभाव डालता है, यानी 256 个基础词元, यूनिकोड 字符 के बजाय 字符 नहीं।`[UNK]`字元,因为任何字节序列都编码──GPT-2 使用 50,257 个词元:256 个字节 + 50,000 次合并 + 1 个特殊词元──
 
-**Unigram.**एक विशाल शब्दावली के साथ शुरू करें। प्रत्येक टोकन को एक एकल-सूची की संभावना असाइन करें। प्रतिवारात्मक रूप से टोकन काटें जिनके हटाने से कॉर्पस लॉग-संभावना कम से कम बढ़ जाती है। निष्कर्ष पर संभावनाः नमूना टोकन (उपशब्द नियमितकरण के माध्यम से डेटा बढ़ाने के लिए उपयोगी) । T5, mBART, ALBERT, XLNet, Gemma द्वारा उपयोग किया जाता है।
+**Unigram（一元模型）。**बड़ी शब्दावली से शुरू होकर, प्रत्येक शब्द को एक युनिट संभावना दी जाती है,代剪除后让语料库对数似然增加最小的词典──推理时具有概率性,可采样不同分词结果,通过子词正则化(Subword Regularization)实现数据增强──T5、mBART、ALBERT、XLNet和Gemma इसका उपयोग करें──
 
-**WordPiece.**मिश्रण जोड़े जो कच्चे आवृत्ति की बजाय प्रशिक्षण corpus की संभावना को अधिकतम करते हैं।
+**WordPiece。**合并能够最大化训练语料似然的词对,而不是只看原始频率──BERT、DistilBERT 和 ELECTRA使用它──
 
-**SentencePiece vs tiktoken.**SentencePiece वह पुस्तकालय है जो *ट्रेन* शब्दावली (बीपीई या यूनोग्राम) को सीधे कच्चे यूनिकोड पाठ पर, श्वेत क्षेत्र को कोडिंग के रूप में `▁`. tiktoken पूर्व निर्मित शब्दावली के खिलाफ OpenAI का तेज *encoder* है; यह प्रशिक्षण नहीं देता है।
+**SentencePiece 与 tiktoken。**SentencePiece is directly in original Unicode 文本上* प्रशिक्षण* शब्द表的库, समर्थित BPE या Unigram,将空格编码为`▁` टिक टोकन ⇒ ओपन एआई ⇒ पूर्वनिर्माण शब्द表 के लिए त्वरित *编码器*, ⇒ प्रशिक्षण के लिए जिम्मेदार नहीं ⇒
 
-अंगूठे का नियमः
+经验规则:
 
-- **Training a new vocabulary:**SentencePiece (बहुभाषी, कोई पूर्व-टोकनाइज़ेशन नहीं) या HF Tokenizers।
-- **Fast inference against GPT vocab:**tiktoken (cl100k_base, o200k_base) ।
-- **Both:**एचएफ टोकनेजर्स  एक पुस्तकालय, प्रशिक्षण + सेवा।
+- **训练新词表：**वाक्यपीस ((多语言、无需预分词) या एचएफ टोकनाइज़र。
+- **针对 GPT 词表快速推理：**tiktoken(cl100k_base、o200k_base) 👇
+- **两者都要：**एचएफ टोकनेजर्स, एक库同时支持训练与服务──
 
 ```figure
 bpe-merge
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: खरोंच से बीपीई
+### 步骤 1: शून्य से BPE को प्राप्त करना
 
-देखो`code/main.py`. . लूपः
+参见 `code/main.py` चक्र निम्नानुसार हैः
 
 ```python
 def train_bpe(corpus, num_merges):
@@ -62,9 +62,9 @@ def train_bpe(corpus, num_merges):
     return merges
 ```
 
-एल्गोरिथ्म कोड तीन तथ्य।`</w>`शब्द अंत के निशान इसलिए "कम" (सफल) और "कम" (पूर्व) अलग रहते हैं। आवृत्ति भार उच्च आवृत्ति जोड़े जल्दी जीतता है। विलय सूची क्रमबद्ध है  निष्कर्ष प्रशिक्षण क्रम में विलय लागू होता है।
+算法体现了三个事实――`</w>`标记词尾,使作为后的 low 与作为前的 lower 保持区别──频率加权让高频字符对更早胜出──合并列表有序,推理按训练顺序应用合并──
 
-### चरण 2: सीखे गए विलय के साथ कोड करें
+### 步骤 2: उपयोग करने के लिए सीखा गया है
 
 ```python
 def encode_bpe(word, merges):
@@ -79,9 +79,9 @@ def encode_bpe(word, merges):
     return symbols
 ```
 
-उत्पादन कार्यान्वयन (टिंकटोकन, एचएफ टोकन) प्राथमिकता कतारों के साथ मर्ज-रैंक खोज का उपयोग करते हैं और लगभग रैखिक समय में चलते हैं।
+ सरलता से प्राप्त करने की जटिलता $O(n \cdot \lvert \text{merges} \rvert)$◊ उत्पादन को पूरा करना ((टिकटोकन、HF Tokenizers) सह并 प्राथमिकता क्वेरी और प्राथमिकता क्वेरी का उपयोग करके, परिचालन समय निकटता से ◊
 
-### चरण 3: वाक्यप्रक्रिया
+### 步骤 3:संज्ञापत्र 实践
 
 ```python
 import sentencepiece as spm
@@ -100,9 +100,9 @@ print(sp.encode("untokenizable", out_type=str))
 # ['▁un', 'token', 'izable']
 ```
 
-नोटः कोई पूर्व-टोकनाइज़ेशन की आवश्यकता नहीं, स्थान को कोडित किया गया है `▁`,`character_coverage`नियंत्रण करता है कि आक्रामक रूप से दुर्लभ वर्णों को संरक्षित किया जाता है बनाम मानचित्रित किया जाता है `<unk>`. .
+ध्यानः बिना पूर्वानुमान के,空格编码为 `▁`.`character_coverage`控制保留罕见字符与映射到 `<unk>`之间取舍力度──
 
-### चरण 4: OpenAI संगत शब्दावली के लिए टिक टोकन
+### 步骤 4: उपयोग करें टिक टोकन 处理 OpenAI 兼容词表
 
 ```python
 import tiktoken
@@ -111,76 +111,76 @@ print(enc.encode("untokenizable"))        # [127340, 101028]
 print(len(enc.encode("Hello, world!")))   # 4
 ```
 
-केवल एन्कोडिंग। तेजी से (रस्ट बैकेंड) बाइट-कंटेंट, लागत अनुमान, संदर्भ-विंडो बजटिंग के लिए जीपीटी-4/5 टोकनकरण के साथ सटीक मेल खाता है।
+                                                                                                                                                                                                                                                              
 
-## 2026 में भी फंसे हुए जाल
+## 2026 साल के उत्पादन में अभी भी फंदे हैं
 
-- **Tokenizer drift.**वक्कल ए पर प्रशिक्षण, वक्कल बी के खिलाफ तैनाती। टोकन आईडी अलग हैं; मॉडल आउटपुट कचरा है। चेक `tokenizer.json`आईसी में हैश।
-- **Whitespace ambiguity.**BPE "hello" बनाम "hello" अलग टोकन उत्पन्न करते हैं। हमेशा निर्दिष्ट करें `add_special_tokens`और `add_prefix_space`स्पष्ट रूप से।
-- **Multilingual undertraining.**अंग्रेजी-भारी कॉर्पोरेस शब्दावली का उत्पादन करते हैं जो गैर-लैटिन लिपि को 5-10 गुना अधिक टोकन में विभाजित करते हैं। उसी प्रॉम्प्ट की लागत 5-10 गुना अधिक है जापानी / अरबी पर GPT-3.5। o200k_base ने आंशिक रूप से इसे ठीक किया।
-- **Emoji splits.**एक एकल इमोजी 5 टोकन ले सकता है। संदर्भ बजट करते समय चेकपॉइंट इमोजी संभाल।
+- **分词器漂移（Tokenizer Drift）。**शब्द表 A 上 प्रशिक्षण,却使用词表 B 部署──词元 ID 不同,模型就输出垃圾──在CI 中检查 `tokenizer.json`哈希
+- **空白歧义（Whitespace Ambiguity）。**BPE के लिए hello 和 hello 产生不同词元──始终显式指定 `add_special_tokens`和 `add_prefix_space`
+- **多语言训练不足（Multilingual Undertraining）。**अंग्रेजी-आधारित भाषण में उत्पन्न शब्द-शैली, गैर-लैटिन अक्षरों को 510 गुना के शब्दों में काट देगा।
+- **表情符号拆分（Emoji Splits）。**एक व्यक्तित्व प्रतीक 5 शब्दों में हो सकता है️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-2026 स्टैकः
+2026 साल की तकनीक:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Training a monolingual model from scratch | HF Tokenizers (BPE) |
-| Training a multilingual model | SentencePiece (Unigram, `character_coverage=0.9995`) |
-| Serving an OpenAI-compatible API | tiktoken (`o200k_base` for GPT-4+) |
-| Domain-specific vocab (code, math, protein) | Train custom BPE on domain corpus, merge with base vocab |
-| Edge inference, small model | Unigram (smaller vocabularies work better) |
+| 从零训练单语言模型 | HF Tokenizers（BPE） |
+| 训练多语言模型 | SentencePiece（Unigram，`character_coverage=0.9995`） |
+| 提供 OpenAI 兼容 API | tiktoken（GPT-4+ 使用 `o200k_base`） |
+| 领域专用词表（代码、数学、蛋白质） | 在领域语料上训练自定义 BPE，再与基础词表合并 |
+| 边缘推理、小模型 | Unigram（小词表表现更好） |
 
-शब्दकोश आकार एक स्केलिंग निर्णय है, एक स्थिर नहीं। कड़ा हेरिस्टिकः <1B पैरामीटर के लिए 32k, 1-10B के लिए 50-100k, बहुभाषी / सीमा के लिए 200k+।
+词表大小是规模决策,不是常数──粗略经验:参数少于1B 用32k,110B 用50100k,多语言或前沿模型用200k以上──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-bpe-vs-wordpiece.md`:
+保存为 `outputs/skill-bpe-vs-wordpiece.md`:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick tokenizer algorithm, vocab size, library for a given corpus and deployment target.
+description: 根据给定语料库和部署目标，选择分词算法、词表大小与库。
 version: 1.0.0
 phase: 5
 lesson: 19
 tags: [nlp, tokenization]
 ---
 
-Given a corpus (size, languages, domain) and deployment target (training from scratch / fine-tuning / API-compatible inference), output:
+给定语料库（规模、语言、领域）和部署目标（从零训练 / 微调 / API 兼容推理），输出：
 
-1. Algorithm. BPE, Unigram, or WordPiece. One-sentence reason.
-2. Library. SentencePiece, HF Tokenizers, or tiktoken. Reason.
-3. Vocab size. Rounded to nearest 1k. Reason tied to model size and language coverage.
-4. Coverage settings. `character_coverage`, `byte_fallback`, special-token list.
-5. Validation plan. Average tokens-per-word on held-out set, OOV rate, compression ratio, round-trip decode equality.
+1. 算法（Algorithm）。BPE、Unigram 或 WordPiece，用一句话说明理由。
+2. 库（Library）。SentencePiece、HF Tokenizers 或 tiktoken，说明理由。
+3. 词表大小（Vocabulary Size）。四舍五入到最接近的 1k，结合模型大小和语言覆盖说明理由。
+4. 覆盖设置（Coverage Settings）。`character_coverage`、`byte_fallback`、特殊词元列表。
+5. 验证计划（Validation Plan）。留出集上平均每词词元数、OOV 比例、压缩率，以及编码解码往返的一致性。
 
-Refuse to train a character-coverage <0.995 tokenizer on corpora with rare-script content. Refuse to ship a vocab without a frozen `tokenizer.json` hash check in CI. Flag any monolingual tokenizer under 16k vocab as likely under-spec.
+对于含罕见书写系统内容的语料库，拒绝训练字符覆盖率低于 0.995 的分词器。没有在 CI 中检查冻结的 `tokenizer.json` 哈希，就拒绝上线词表。单语言分词器词表少于 16k 时，提示规格可能不足。
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**500-मिलन BPE को चालू करें`code/main.py`तीन लंबे समय तक चलने वाले शब्दों को एन्कोड करें. कितने ने 1 टोकन बनाम > 1 टोकन उत्पन्न किया?
-2. **Medium.**100 अंग्रेजी विकिपीडिया वाक्यों पर टोकन गिनती की तुलना करें `cl100k_base`,`o200k_base`, और एक SentencePiece BPE आप वोकैब के साथ प्रशिक्षित = 32k. प्रत्येक के संपीड़न अनुपात की रिपोर्ट.
-3. **Hard.**एक ही कॉर्पस को बीपीई, यूनिग्राम और वर्डपीस के साथ प्रशिक्षित करें। एक छोटे से संवेदना वर्गीकरणकर्ता पर प्रत्येक का उपयोग करते समय डाउनस्ट्रीम सटीकता मापें। क्या विकल्प ने सुई को 1 बिंदु से अधिक F1 से आगे बढ़ाया है?
+1. **简单。**`code/main.py`500 बार बीपीई को जोड़कर, तीन शब्द छोड़ने का अभ्यास किया गया है, क्या एक शब्द का उत्पादन करने में कितना समय लगता है, क्या एक से अधिक शब्द हैं?
+2. **中等。**100 अंग्रेजी विकिपीडिया वाक्यों में, तुलना करें`cl100k_base``o200k_base`अपने आप को प्रशिक्षित करने वाले 32k शब्द तालिका SentencePiece BPE के शब्दों की संख्या, अपनी-अपनी संपीड़न दरों की रिपोर्ट करें
+3. **困难。**एक ही भाषा पर प्रशिक्षण BPE、Unigram 和 WordPiece── इन्हें अलग-अलग छोटे से भावनात्मक वर्गों के लिए उपयोग किया जाएगा, मापने के लिए नीचे जाने की सटीकता दर── विभिन्न एल्गोरिदम का चयन करेगा F1  परिवर्तन 1 से अधिक अंक?
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BPE | Byte-Pair Encoding | Greedy merge of most-frequent character pairs until target vocab size hit. |
-| Byte-level BPE | No unknown tokens ever | BPE over raw 256 bytes; GPT-2 / Llama use this. |
-| Unigram | Probabilistic tokenizer | Prunes from a large candidate set using log-likelihood; used by T5, Gemma. |
-| SentencePiece | The whitespace one | Library that trains BPE/Unigram on raw text; space encoded as `▁`. |
-| tiktoken | The fast one | OpenAI's Rust-backed BPE encoder for pre-built vocabs. No training. |
-| Merge list | The magic numbers | Ordered list of `(a, b) → ab` merges; inference applies in order. |
-| Character coverage | How rare is too rare? | Fraction of characters in training corpus the tokenizer must cover; ~0.9995 typical. |
+| BPE | 字节对编码（Byte-Pair Encoding） | 贪心合并最常见字符对，直到达到目标词表大小。 |
+| 字节级 BPE（Byte-Level BPE） | 永远没有未知词元 | 在 256 个原始字节上执行 BPE；GPT-2 / Llama 使用它。 |
+| Unigram | 概率分词器（Probabilistic Tokenizer） | 使用对数似然从大型候选集合剪枝；T5、Gemma 使用它。 |
+| SentencePiece | 处理空白的那个 | 在原始文本上训练 BPE/Unigram 的库，空格编码为 `▁`。 |
+| tiktoken | 快的那个 | OpenAI 基于 Rust 的预建词表 BPE 编码器，不训练词表。 |
+| 合并列表（Merge List） | 神奇的数字 | 有序的 `(a, b) → ab` 合并列表，推理按顺序应用。 |
+| 字符覆盖率（Character Coverage） | 多罕见才算太罕见？ | 分词器必须覆盖的训练语料字符比例，典型值约为 0.9995。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Sennrich, Haddow, Birch (2015). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) बीपीई पेपर।
-- [Kudo (2018). Subword Regularization with Unigram Language Model](https://arxiv.org/abs/1804.10959) यूनिग्राम पेपर।
-- [Kudo, Richardson (2018). SentencePiece: A simple and language independent subword tokenizer](https://arxiv.org/abs/1808.06226) पुस्तकालय।
-- [Hugging Face — Summary of the tokenizers](https://huggingface.co/docs/transformers/tokenizer_summary) संक्षिप्त संदर्भ।
-- [OpenAI tiktoken repo](https://github.com/openai/tiktoken) रसोई पुस्तक + कोडिंग सूची।
+- [Sennrich、Haddow、Birch（2015）：使用子词单元进行罕见词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909):बीपीई 论文。
+- [Kudo（2018）：基于一元语言模型的子词正则化（Subword Regularization with Unigram Language Model）](https://arxiv.org/abs/1804.10959): यूनोग्राम 论文──
+- [Kudo、Richardson（2018）：SentencePiece：简单且与语言无关的子词分词器（SentencePiece: A simple and language independent subword tokenizer）](https://arxiv.org/abs/1808.06226):介绍该库的论文──
+- [Hugging Face：分词器概览（Summary of the Tokenizers）](https://huggingface.co/docs/transformers/tokenizer_summary):简明参考。
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken): विधि उदाहरण एवं कोड सूची

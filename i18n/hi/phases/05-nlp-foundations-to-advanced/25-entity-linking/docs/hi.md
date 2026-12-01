@@ -1,57 +1,57 @@
-# इकाई लिंकिंग और असंगति
+# 实体链接与消歧(संस्था जोड़ना और असंगति)
 
-> एनईआर ने "पेरिस" पाया। "संबद्ध इकाई निर्णय लेता हैः पेरिस, फ्रांस? पेरिस हिल्टन? पेरिस, टेक्सास? पेरिस (ट्रोजन राजकुमार)? बिना लिंक किए, आपका ज्ञान ग्राफ अस्पष्ट रहता है।
+> NER 找到了पेरिस──实体链接判断它是法国巴黎,巴黎希尔顿,德克萨斯州巴黎,还是特洛伊王子巴黎?
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 06 (NER), Phase 5 · 24 (Coreference Resolution)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 24（共指消解 Coreference Resolution）
+**Time:** 约 60 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-एक वाक्य पढ़ता हैः "जॉर्डन प्रेस को हराया।" आपके NER "जॉर्डन" को व्यक्ति के रूप में टैग करता है। अच्छा। लेकिन *कौन* जॉर्डन?
+句子写道: जोर्डन ने प्रेस को हराया। (जोर्डन ने 突破紧逼防守──)
 
-- माइकल जॉर्डन (बास्केटबॉल)?
-- माइकल बी. जॉर्डन (अभिनेता)?
-- माइकल आई. जॉर्डन (बर्केली एमएल प्रोफेसर  हाँ, यह भ्रम एमएल पेपर में असली है)?
-- जॉर्डन (देश)?
-- जॉर्डन (इब्रानी प्रथम नाम)?
+- माइकल जॉर्डन (बास्केटबॉल खिलाड़ी)?
+- माइकल बी. जॉर्डन?
+- माइकल आई. जॉर्डन (Berkeley के मशीन सीखने के प्रोफेसर; नहीं, यह मिश्रण मशीन सीखने के लेख में वास्तव में मौजूद है)?
+- जॉर्डन?
+- जॉर्डन?
 
-इकाई लिंकिंग (EL) ज्ञान आधार में एक अद्वितीय प्रविष्टि के लिए प्रत्येक उल्लेख को हल करता हैः विकिडाटा, विकिपीडिया, डीबीपीडिया, या आपका डोमेन KB। दो उप-कार्यः
+实体链接(Entity Linking,EL) प्रत्येक提及解析为知识库中的唯一条目,知识库可能是维基数据、维基百科、DBpedia或你的领域知识库──它有两个子任务:
 
-1. **Candidate generation.**"जॉर्डन" को देखते हुए, कौन सी KB प्रविष्टियाँ प्रामाणिक हैं?
-2. **Disambiguation.**संदर्भ को देखते हुए, कौन सा उम्मीदवार सही है?
+1. **候选生成（Candidate Generation）。**给定约旦, कौन से ज्ञान भंडार条条目合理?
+2. **消歧（Disambiguation）。**结合上下文, कौन सा उम्मीदवार सही है?
 
-दोनों चरण सीखने योग्य हैं। दोनों बेंचमार्क किए गए हैं। संयुक्त पाइपलाइन एक दशक से स्थिर है  जो परिवर्तन है वह है डिसाम्बिक्यूटर की गुणवत्ता।
+ दो चरणों में भी सीखना है, जिनमें आधारभूत मूल्यांकन है                                                                                                                                                                                                                                                       
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Entity linking pipeline: mention → candidates → disambiguated entity](../assets/entity-linking.svg)
+![实体链接流水线：提及 → 候选 → 消歧后的实体](../assets/entity-linking.svg)
 
-**Candidate generation.**उल्लेख सतह रूप ("जॉर्डन") को देखते हुए, एक उपनाम सूचकांक में उम्मीदवारों को खोजें। विकिपीडिया उपनाम शब्दकोशों में अधिकांश नामित संस्थाएं शामिल हैंः "जेएफके" → जॉन एफ. केनेडी, जैक्लिन केनेडी, जेएफके हवाई अड्डा, जेएफके (फिल्म) । सामान्य सूचकांक प्रति उल्लेख 10-30 उम्मीदवारों को लौटता है।
+**候选生成。**给定提及的表层形式Jordan,在别名索引中查找候选人──विकिपीडिया 别名字典覆盖大多数命名实体,例如JFK → जॉन एफ. केनेडी、 जैक्लीन केनेडी、जेFK 机场、电影 JFK──典型索引为每个提及返回 1030个候选人──
 
-**Disambiguation: three approaches.**
+**消歧的三种方法。**
 
-1. **Prior + context (Milne & Witten, 2008).** `P(entity | mention) × context-similarity(entity, text)`. अच्छी तरह से काम करता है, तेजी से, कोई प्रशिक्षण नहीं.
-2. **Embedding-based (ESS / REL / Blink).**एनकोड उल्लेख + संदर्भ. प्रत्येक उम्मीदवार के विवरण को एनकोड. अधिकतम कॉसिन चुनें. 2020-2024 डिफ़ॉल्ट।
-3. **Generative (GENRE, 2021; LLM-based, 2023+).**इकाई के कैनोनिक नाम टोकन-दर-टोकन को डिकोड करें। वैध इकाई नामों के एक त्रिज्या तक सीमित है ताकि आउटपुट एक वैध KB आईडी होने की गारंटी हो।
+1. **先验 + 上下文（Prior + Context，Milne 与 Witten，2008）。**`P(entity | mention) × context-similarity(entity, text)`️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
+2. **基于嵌入（Embedding-Based，ESS / REL / Blink）。**编码提及及上下文, पुनः编码 प्रत्येक उम्मीदवार का विवरण, चुनें अधिकतम शेष समानता, 20202024 वर्ष का पूर्वनिर्धारित कार्यक्रम है।
+3. **生成式（Generative，GENRE，2021；基于 LLM，2023 年起）。**逐词元解码实体的规范名称,约束到合法实体名称的前树(Trie),保证输出是有效知识库 ID──
 
-**End-to-end vs pipeline.**आधुनिक मॉडल (ELQ, BLINK, ExtEnD, GENRE) एक पास में NER + उम्मीदवार पीढ़ी + असंबद्धता चलाते हैं। पाइपलाइन सिस्टम अभी भी उत्पादन में हावी हैं क्योंकि आप घटकों को आदान-प्रदान कर सकते हैं।
+**端到端与流水线（End-to-End / Pipeline）。**现代模型 (ELQ、BLINK、ExtEnd、GENRE) एक बार运行 NER、候选生成和消歧── उत्पादन में अभी भी धारावाहिक पर आधारित है, क्योंकि इसे बदल सकते हैं组件──
 
-### दो माप
+### 两项测量(दोनों माप)
 
-- **Mention recall (candidate gen).**सोने का अंश जहां सही KB प्रविष्टि उम्मीदवार सूची में दिखाई देती है उल्लेख किया गया है। पूरे पाइपलाइन के लिए मंजिल।
-- **Disambiguation accuracy / F1.**सही उम्मीदवारों को देखते हुए, शीर्ष 1 कितनी बार सही होता है।
+- **提及召回率（Mention Recall，候选生成）。**标准提及中, सही ज्ञान库条目 उम्मीदवारों की सूची में दिखाई देने वाला अनुपात, संपूर्ण प्रवाह लाइन की आधारभूत सीमा है।
+- **消歧准确率 / F1（Disambiguation Accuracy）。**⇒ सही उम्मीदवार होने पर प्रथम श्रेणी के परिणामों का एक बड़ा अनुपात सही होता है।
 
-80% उम्मीदवारों को वापस लेने पर 99% अस्पष्टता वाली प्रणाली 80% पाइपलाइन है।
+始终报告两者──候选人召回率80%、消歧准确率99% प्रणाली, संपूर्ण भी केवल लगभग 80% की流水线──
 
 ```figure
 gx-entity-linking
 ```
 
-## इसे बनाओ
+## 动手实现(यह निर्माण)
 
-### चरण 1: विकिपीडिया रीडायरेक्ट्स से एक उपनाम सूचकांक बनाएं
+### 步骤 1: विकिपीडिया से पुनर्निर्माण अन्य नाम सूचकांक
 
 ```python
 alias_to_entities = {
@@ -61,9 +61,9 @@ alias_to_entities = {
 }
 ```
 
-विकिपीडिया उपनाम डेटाः ~18M (असमान, इकाई) जोड़े। विकिडाटा डंप से डाउनलोड करें। उल्टा सूचकांक के रूप में स्टोर करें।
+विकिपीडिया 别名数据约有18M 组别名实体对──从维基数据 转储下载,并存为倒排索引──
 
-### चरण 2: संदर्भ आधारित असमंजस्य
+### 步骤 2: आधारित上下文消歧(संदर्भ आधारित विसंगति)
 
 ```python
 def disambiguate(mention, context, alias_index, entity_desc):
@@ -81,9 +81,9 @@ def disambiguate(mention, context, alias_index, entity_desc):
     return best, best_score
 ```
 
-जैकार्ड ओवरलैप एक खिलौना है। एम्बेडमेंट पर कॉसिन समानता से प्रतिस्थापित करें (देखें `code/main.py`ट्रांस्फार्मर संस्करण के लिए चरण-2) ।
+जैकर्ड वज़न सिर्फ खिलौना योजनाओं के लिए बदल दिया गया है`code/main.py`का चरण 2
 
-### चरण 3: एम्बेडिंग आधारित (BLINK शैली)
+### 步骤 3: आधारित嵌入(BLINK 风格)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -98,11 +98,11 @@ def embed_entity(entity_id, description):
     return encoder.encode([f"{entity_id}: {description}"], normalize_embeddings=True)[0]
 ```
 
-सूचकांक समय पर, प्रत्येक KB इकाई को एक बार एम्बेड करें। क्वेरी समय में, उल्लेख + संदर्भ को एक बार एम्बेड करें, उम्मीदवार पूल के खिलाफ डॉट-प्रोडक्ट, अधिकतम चुनें।
+索引建立时, प्रत्येक ज्ञान库实体只嵌入一次――查询时,将提及与上下文嵌入一次,与候选池做点积,选择最大值――
 
-### चरण 4: जनरेटिव इकाई लिंकिंग (कन्सेप्ट)
+### 步骤 4: उत्पन्न式实体链接(概念)
 
-GENRE इकाई के विकिपीडिया शीर्षक वर्ण-दर-वर्ण को डिक्रिप्ट करता है। प्रतिबंधित डिक्रिप्टिंग (पाठ 20 देखें) सुनिश्चित करता है कि केवल वैध शीर्षक आउटपुट किए जा सकते हैं। KB-समर्थित ट्राई के साथ तंग एकीकरण। आधुनिक वंशज REL-GEN और LLM-prompted EL है।
+GENRE 逐字符解码实体的维基百科 标题──约束解码(见第 20 课) सुनिश्चित करें कि केवल वैध शीर्षक ही आउटपुट हों,并与知识库支持的前树紧密集成──现代衍生方案是REL-GEN,以及使用结构化输出的LLM 提示式实体链接──
 
 ```python
 prompt = f"""Text: {text}
@@ -111,82 +111,82 @@ List the best Wikipedia title for this mention.
 Respond with JSON: {{"title": "..."}}"""
 ```
 
-एक श्वेतसूची के साथ संयुक्त (आवरण `choice`), यह 2026 में जहाज करने के लिए सबसे सरल ईएल पाइपलाइन है।
+结合允许列表 `choice`), यह 2026 के सबसे सरल उपलब्ध भौतिक कनेक्शन है।
 
-### चरण 5: एआईडीए-कॉन्एलएल पर मूल्यांकन
+### चरण 5: एआईडीए-सीओएनएलएल पर मूल्यांकन
 
-AIDA-CoNLL मानक EL बेंचमार्क हैः 1,393 रॉयटर्स लेख, 34k उल्लेख, विकिपीडिया संस्थाएं।`P@1`) और केबी से बाहर की एनआईएल-डिटेक्शन दर।
+AIDA-CoNLL एक मानक भौतिक लिंक आधार है, जिसमें 1,393 篇 Reuters 文章、34k 个提及和 विकिपीडिया 实体──报告知识库内准确率(`P@1`) ज्ञान भंडार के बाहर एनआईएल 检出率──
 
-## फंदे
+## 陷(फंदा)
 
-- **NIL handling.**कुछ उल्लेख KB (उभरती हुई संस्थाएं, अस्पष्ट लोग) में नहीं हैं। सिस्टम को गलत इकाई की अनुमान लगाने के बजाय NIL की भविष्यवाणी करनी चाहिए। अलग से मापा गया।
-- **Mention boundary errors.**अपस्ट्रीम एनईआर आंशिक स्पैन ("बैंक ऑफ अमेरिका" के रूप में टैग किया गया है) को याद करता है।
-- **Popularity bias.**एमएल पेपर में "माइकल आई. जॉर्डन" का उल्लेख अक्सर बास्केटबॉल जॉर्डन से जुड़ा होता है।
-- **Cross-lingual EL.**अंग्रेजी विकिपीडिया संस्थाओं के लिए चीनी पाठ में मैपिंग का उल्लेख करना। एक बहुभाषी एन्कोडर या अनुवाद चरण की आवश्यकता होती है।
-- **KB staleness.**नई कंपनियां, घटनाएं, लोग पिछले साल के विकिपीडिया डंप में नहीं हैं। उत्पादन पाइपलाइनों को एक ताज़ा लूप की आवश्यकता है।
+- **NIL 处理。**कुछ टिचर्स ज्ञान के भंडार में नहीं हैं, जैसे कि नए उभरते वस्तुएँ  अज्ञात व्यक्तिएँ प्रणाली को NIL का अनुमान लगाना चाहिए, न कि वस्तुओं का अनुमान लगाना चाहिए, और इसे अलग से मापना चाहिए
+- **提及边界错误（Mention Boundary Errors）。**उपरोक्त NER 漏掉部分段, उदाहरण के लिए Bank of America केवल Bank के लिए चिह्नित है, भौतिक लिंक कॉलिंग दर को कम करेगा
+- **流行度偏差（Popularity Bias）。**训练后的系统过度预测高频实体──机器学习论文中Michael I. Jordan经常被链接到篮球运动员约旦──
+- **跨语言实体链接（Cross-Lingual EL）。**इसे अंग्रेजी विकिपीडिया में प्रदर्शित करने के लिए एक बहुभाषी एडिटर या अनुवाद चरण की आवश्यकता है।
+- **知识库陈旧（KB Staleness）。**नई कंपनी, घटना और व्यक्ति पिछले साल के विकिपीडिया 转储中.
 
-## इसका प्रयोग करें
+## 实际应用(इसे उपयोग करें)
 
-2026 स्टैकः
+2026 साल की तकनीक:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| General-purpose English + Wikipedia | BLINK or REL |
-| Cross-lingual, KB = Wikipedia | mGENRE |
-| LLM-friendly, few mentions/day | Prompt Claude/GPT-4 with candidate list + constrained JSON |
-| Domain-specific KB (medical, legal) | Custom BERT with KB-aware retrieval + fine-tune on domain AIDA-style set |
-| Extremely low-latency | Exact-match prior only (Milne-Witten baseline) |
-| Research SOTA | GENRE / ExtEnD / generative LLM-EL |
+| 通用英语 + Wikipedia | BLINK 或 REL |
+| 跨语言，知识库为 Wikipedia | mGENRE |
+| 适合 LLM，每天提及量少 | 给 Claude/GPT-4 提供候选列表 + 约束 JSON |
+| 医疗、法律等领域知识库 | 自定义 BERT，结合知识库感知检索，并在领域 AIDA 风格数据集上微调 |
+| 极低延迟 | 仅精确匹配先验（Milne-Witten 基线） |
+| 研究最佳水平 | GENRE / ExtEnD / 生成式 LLM-EL |
 
-2026 में उत्पादन पैटर्न जो जहाज करता हैः प्रत्येक उल्लेख पर NER → coref → EL → क्लस्टर को एक कैनोनिकल इकाई प्रति क्लस्टर में ढकना। आउटपुटः दस्तावेज़ में प्रति इकाई एक KB id, उल्लेख के लिए एक नहीं।
+2026 साल उत्पादन मोड:एनईआर → 共指消解 → प्रत्येक提及做实体链接 → प्रत्येक 归并为一个规范实体──输出是文档中每个实体一个知识库 ID,而不是每提及一个──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-`outputs/skill-entity-linker.md`:
+保存为 `outputs/skill-entity-linker.md`:
 
 ```markdown
 ---
 name: entity-linker
-description: Design an entity linking pipeline — KB, candidate generator, disambiguator, evaluation.
+description: 设计实体链接流水线，包括知识库、候选生成器、消歧器与评估。
 version: 1.0.0
 phase: 5
 lesson: 25
 tags: [nlp, entity-linking, knowledge-graph]
 ---
 
-Given a use case (domain KB, language, volume, latency budget), output:
+给定用例（领域知识库、语言、处理量、延迟预算），输出：
 
-1. Knowledge base. Wikidata / Wikipedia / custom KB. Version date. Refresh cadence.
-2. Candidate generator. Alias-index, embedding, or hybrid. Target mention recall @ K.
-3. Disambiguator. Prior + context, embedding-based, generative, or LLM-prompted.
-4. NIL strategy. Threshold on top score, classifier, or explicit NIL candidate.
-5. Evaluation. Mention recall @ 30, top-1 accuracy, NIL-detection F1 on held-out set.
+1. 知识库（Knowledge Base）。Wikidata、Wikipedia 或自定义知识库，注明版本日期和刷新周期。
+2. 候选生成器（Candidate Generator）。别名索引、嵌入或混合，给出目标提及 recall @ K。
+3. 消歧器（Disambiguator）。先验 + 上下文、基于嵌入、生成式或 LLM 提示式。
+4. NIL 策略。最高分阈值、分类器或显式 NIL 候选。
+5. 评估（Evaluation）。留出集提及 recall @ 30、top-1 准确率和 NIL 检测 F1。
 
-Refuse any EL pipeline without a mention-recall baseline (you cannot evaluate a disambiguator without knowing candidate gen surfaced the right entity). Refuse any pipeline using LLM-prompted EL without constrained output to valid KB ids. Flag systems where popularity bias affects minority entities (e.g. name-clashes) without domain fine-tuning.
+拒绝没有提及召回率基线的实体链接流水线；不知道候选生成是否找出正确实体，就无法评估消歧器。拒绝未将输出约束为有效知识库 ID 的 LLM 提示式实体链接流水线。对于流行度偏差影响少数实体（例如同名冲突），却没有进行领域微调的系统，提出警示。
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.** में पूर्व + संदर्भ भेदभाव को लागू करें`code/main.py`10 अस्पष्ट उल्लेखों पर (पेरिस, जॉर्डन, एप्पल) सही इकाई को हाथ से लेबल करें। सटीकता मापें।
-2. **Medium.**एक वाक्य ट्रांसफार्मर के साथ 50 अस्पष्ट उल्लेखों को एन्कोड करें। प्रत्येक उम्मीदवार के विवरण को एम्बेड करें। एम्बेड-आधारित असंबद्धता की तुलना जैकार्ड संदर्भ ओवरलैप से करें।
-3. **Hard.**1k इकाई डोमेन KB (जैसे आपकी कंपनी में कर्मचारी + उत्पाद) का निर्माण करें। एनईआर + ईएल को अंत-से-अंत लागू करें। 100 लंबे समय तक किए गए वाक्य पर सटीकता मापें और याद रखें।
+1. **简单。**‡ पेरिस ‡ जॉर्डन ‡ एप्पल ‡ आदि ‡ 10 ‡ मतभेद`code/main.py`                                                                                                                                                                                                                                                              
+2. **中等。**प्रयोग वाक्य ट्रांसफार्मर 编码 50 个歧义提及,并嵌入每个候选人描述──比较嵌入消歧与 जैकार्ड 上下文重叠──
+3. **困难。** 1k  भौतिक क्षेत्र के ज्ञान भंडार का निर्माण, जैसे कंपनी के कर्मचारी और उत्पाद―, अंत से अंत तक NER +  भौतिक लिंक को प्राप्त करना, 100                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Entity linking (EL) | Link to Wikipedia | Map a mention to a unique KB entry. |
-| Candidate generation | Who could it be? | Return a shortlist of plausible KB entries for a mention. |
-| Disambiguation | Pick the right one | Score candidates using context, pick the winner. |
-| Alias index | The lookup table | Map from surface form → candidate entities. |
-| NIL | Not in KB | Explicit prediction that no KB entry matches. |
-| KB | Knowledge base | Wikidata, Wikipedia, DBpedia, or your domain KB. |
-| AIDA-CoNLL | The benchmark | 1,393 Reuters articles with gold entity links. |
+| 实体链接（Entity Linking，EL） | 链接到 Wikipedia | 将提及映射到唯一知识库条目。 |
+| 候选生成（Candidate Generation） | 可能是谁？ | 为提及返回合理知识库条目的短名单。 |
+| 消歧（Disambiguation） | 选对的那个 | 使用上下文为候选评分，选取胜者。 |
+| 别名索引（Alias Index） | 查询表 | 从表层形式映射到候选实体。 |
+| NIL | 不在知识库 | 显式预测没有匹配的知识库条目。 |
+| KB | 知识库（Knowledge Base） | Wikidata、Wikipedia、DBpedia 或领域知识库。 |
+| AIDA-CoNLL | 那个基准 | 带标准实体链接的 1,393 篇 Reuters 文章。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Milne, Witten (2008). Learning to Link with Wikipedia](https://www.cs.waikato.ac.nz/~ihw/papers/08-DM-IHW-LearningToLinkWithWikipedia.pdf) मौलिक पूर्व + संदर्भ दृष्टिकोण।
-- [Wu et al. (2020). Zero-shot Entity Linking with Dense Entity Retrieval (BLINK)](https://arxiv.org/abs/1911.03814) एम्बेडिंग आधारित कार्यघोड़ा।
-- [De Cao et al. (2021). Autoregressive Entity Retrieval (GENRE)](https://arxiv.org/abs/2010.00904) संकुचित डिकोडिंग के साथ जनरेटिव ईएल।
-- [Hoffart et al. (2011). Robust Disambiguation of Named Entities in Text (AIDA)](https://www.aclweb.org/anthology/D11-1072.pdf) बेंचमार्क पेपर।
-- [REL: An Entity Linker Standing on the Shoulders of Giants (2020)](https://arxiv.org/abs/2006.01969) खुले उत्पादन स्टैक।
+- [Milne、Witten（2008）：学习与 Wikipedia 链接（Learning to Link with Wikipedia）](https://researchcommons.waikato.ac.nz/entities/publication/b9a0b520-abc5-47c5-a86a-da6c579893ab): बुनियादी पूर्व प्रयोग + 上下文方法──
+- [Wu 等（2020）：通过稠密实体检索进行零样本实体链接（Zero-shot Entity Linking with Dense Entity Retrieval，BLINK）](https://arxiv.org/abs/1911.03814): आधारित एम्बेड मुख्य शक्ति विधि
+- [De Cao 等（2021）：自回归实体检索（Autoregressive Entity Retrieval，GENRE）](https://arxiv.org/abs/2010.00904): प्रयोग के द्वारा संश्लेषण का निर्माण
+- [Hoffart 等（2011）：文本命名实体的稳健消歧（Robust Disambiguation of Named Entities in Text，AIDA）](https://www.aclweb.org/anthology/D11-1072.pdf):基准论文──
+- [REL：站在巨人肩膀上的实体链接器（An Entity Linker Standing on the Shoulders of Giants，2020）](https://arxiv.org/abs/2006.01969): खुला उत्पादन तकनीक──
