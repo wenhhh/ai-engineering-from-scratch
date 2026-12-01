@@ -1,105 +1,106 @@
-# Descubra el flujo de trabajo que realmente realizan las personas
+# 发现人们实际执行的工作流(Descubra el flujo de trabajo que las personas realmente realizan)
 
-> Los requisitos no están esperando en una reunión para ser recogidos, sino que están dispersos en acciones, soluciones, registros y desacuerdos.
+>  demandas no se recogen en las reuniones y se recogen en las divisiones de movimientos, cambios de métodos, registros y diferencias.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 47
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47 课
+**Time:** 约 70 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Modela el flujo de trabajo actual como acciones ordenadas con evidencia.
-- Separar la observación directa del comportamiento informado o inferido.
-- Busca fricción, entregues, autoridad y estado oculto.
-- Mantenga visibles las afirmaciones inciertas en lugar de convertirlas en requisitos.
+- Se realizará un proceso de trabajo en curso con pruebas.
+- 区分直接观察与转述或推断的行为──
+- 定位阻力、交接、权限与隐藏状态──
+- 保持不确定主张可见, no los haga directamente transformados en necesidades.
 
-## Comience con el sistema actual
+## 从当前系统开始(Empezar con el Sistema de corriente)
 
-No empieces preguntando qué características quieren las personas, comienza reconstruyendo lo que sucede ahora.
+No preguntes primero a la gente qué es lo que quieren hacer.
 
-Para cada paso, registra:
+Cada paso se registra:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Actor | On-call engineer |
-| Trigger | Production alert arrives |
-| Action | Opens alert, then searches dashboards |
-| Input | Alert payload and deployment record |
-| Output | Candidate service and owner |
-| Friction | Context switching across three tools |
-| Authority | Incident commander approves a write |
-| Evidence | Screen recording, incident log, runbook |
+| 行动者（Actor） | 值班工程师 |
+| 触发（Trigger） | 生产告警到达 |
+| 动作（Action） | 打开告警，然后搜索仪表盘 |
+| 输入（Input） | 告警载荷与部署记录 |
+| 输出（Output） | 候选服务与负责人 |
+| 阻力（Friction） | 在三个工具间切换上下文 |
+| 权限（Authority） | 事故指挥者批准写入 |
+| 证据（Evidence） | 屏幕录制、事故日志、操作手册 |
 
-El flujo de trabajo es más grande que la pantalla, incluye la espera, copiar y pegar, canales laterales, aprobación, recuperación de errores y los pasos que la gente ha dejado de notar.
+工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见. 工作流不止屏见.
 
-## La evidencia es fuerte
+## 证据有强弱 (la evidencia tiene fuerza)
 
-Utilice una escalera de pruebas simple:
+Utiliza una simple escalera de pruebas:
 
-1. **Direct behavior:**observación, rastreo, registro o evento del sistema.
-2. **Artifact:**billete, libreta de ejecución, registro, formulario o salida completada.
-3. **Reported behavior:**una persona describe lo que hacen.
-4. **Inference:**El equipo concluye lo que probablemente sucederá.
+1. **直接行为（Direct Behavior）：** observar, rastrear, registrar o sistemar eventos.
+2. **产物（Artifact）：**工单、操作手册、日志、表单或完成的输出──
+3. **转述行为（Reported Behavior）：**Alguien describe cómo se hace.
+4. **推断（Inference）：**El equipo sugiere lo que pasó.
 
-Los cuatro pueden ser útiles. Sólo los dos primeros prueban el comportamiento actual directamente. Etiquetar el resto para que la confianza no se infle silenciosamente.
+Cuatro tipos de comportamiento pueden ser útiles. Sólo los dos anteriores pueden ser evidentes de comportamiento actual.
 
 ```mermaid
 flowchart TD
-  T[Trigger] --> A1[Actor action]
-  A1 --> H[Handoff]
-  H --> A2[Next actor action]
-  A2 --> O[Outcome]
-  E1[Direct evidence] -.supports.-> A1
-  E2[Artifact] -.supports.-> H
-  E3[Reported behavior] -.supports.-> A2
+  T[触发] --> A1[行动者动作]
+  A1 --> H[交接]
+  H --> A2[下一位行动者动作]
+  A2 --> O[成效]
+  E1[直接证据] -.支持.-> A1
+  E2[产物] -.支持.-> H
+  E3[转述行为] -.支持.-> A2
 ```
 
-## Busca cuatro cosas
+## 寻找四类信息(Buscar cuatro cosas)
 
-- **Friction:**esfuerzo repetido, retraso, reingreso o recuperación.
-- **Hidden state:**hechos que se llevan en memoria, en conversación o en notas personales.
-- **Authority:**la persona o sistema que permitió efectuar un cambio consecuente.
-- **Exceptions:**el caso en que el flujo de trabajo normal deje de ser normal.
+- **阻力（Friction）：**Reacción de trabajo, retraso, reincorporación o recuperación.
+- **隐藏状态（Hidden State）：**Mantener recuerdos, charlas o hechos en la nota personal.
+- **权限（Authority）：**Se permite realizar cambios significativos en el sistema o en la persona.
+- **异常（Exceptions）：**El flujo de trabajo normal ya no es normal.
 
-Las características de la IA a menudo fallan en las ofertas y excepciones porque el camino feliz era el único camino que se formaba.
+La función de IA siempre ha fracasado en relación con las anomalías, ya que el diseño sólo considera los caminos normales.
 
-## No rechace las diferencias
+## No uses media抹去分歧 (No promedies desacuerdo)
 
-Los usuarios pueden realizar diferentes flujos de trabajo por buenas razones.
+两名用户可能因合理原因执行不同工作流.
 
-- diferentes funciones;
-- diferentes niveles de riesgo;
-- el proceso existente y actual;
-- las diferencias de conocimientos;
-- Un verdadero desacuerdo político.
+- Diferentes funciones;
+- Diferente de los tipos de riesgo;
+- 旧流程与现行流程;
+-  Diferencias de competencias profesionales;
+- Verdaderos cambios en la política
 
-Un flujo de trabajo promedio no puede describir a nadie.
+平均后的工作流可能不符合任何人.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio almacena evidencia en cada paso del flujo de trabajo, valida orden y confianza, calcula la relación entre evidencia directa y escribe `outputs/workflow-evidence.json`¿ Qué ?
+实验在每工作流步骤存储证据,验证顺序与信任度,计算直接证据比例,并写入 `outputs/workflow-evidence.json`¿Qué es eso?
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Añadir un camino excepcional en el que el registro de despliegue está ausente. Mantenga el orden principal intacto y registra dónde comienza la rama.
+添加部署记录缺失的异常路径──保持主序不变,记录分支从何处开始──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Reconstruir un flujo de trabajo de un registro sin entrevistar a nadie.
-2. Entrevistar a un usuario y marcar cada afirmación que aún carezca de pruebas directas.
-3. Añadir un límite de autoridad y un paso de recuperación de fallas.
-4. Modelo de dos variantes de flujo de trabajo sin fusionarlas.
-5. Identifique una característica propuesta que elimine un paso visible pero deje el trabajo oculto intacto.
+1. No entrevistar a nadie, sólo según el diario.
+2. 访谈用户,并标记仍缺乏直接证据的每项主张──
+3. Añadir un límite de poder con un paso de recuperación fallido.
+4. Para dos flujos de trabajo diferentes, no se combinan.
+5. Find out a proposed function: se ha eliminado los pasos visibles, pero no ha cambiado el trabajo oculto
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), especialmente su tratamiento de la elicitación como interpretación, modelado y validación en lugar de una simple captura.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398), por la dificultad de preservar la relación entre los requisitos y sus fuentes.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), especialmente se centrará en la necesidad de obtenerse en la interpretación, la construcción y la verificación, y no en la simple recopilación.
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398), discutir las dificultades para mantener la demanda y la relación de origen.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/workflow-evidence.json`Convierte la fricción y la incertidumbre observadas en un mapa de suposiciones en la siguiente lección.
+Mantener`outputs/workflow-evidence.json` La resistencia y la incertidumbre observadas se convertirán en mapas de hipótesis.

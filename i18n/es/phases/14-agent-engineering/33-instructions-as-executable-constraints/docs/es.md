@@ -1,157 +1,158 @@
-# Las instrucciones del agente como restricciones ejecutables
+# 将智能体指令变成可执行约束(Instrucciones de los agentes como restricciones ejecutables)
 
-> Las instrucciones escritas como prosa son deseos. Las instrucciones escritas como restricciones son pruebas. El banco de trabajo convierte cada regla en algo que un agente puede verificar en el tiempo de ejecución y un revisor puede verificar después del hecho.
+> Sólo con la expresión escrita de la expectativa, la instrucción es sólo la voluntad; escrito en un conjunto de verificables, la instrucción para convertirse en prueba.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 50 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Separar la prosa de enrutamiento de las reglas operativas.
-- Expresar las reglas de inicio, las acciones prohibidas, la definición de hecho, el manejo de incertidumbres y los límites de aprobación como restricciones controlables por máquina.
-- Implementar un controlador de reglas que marque una carrera contra el conjunto de reglas.
-- Haga que el conjunto de reglas sea diferente para que la revisión pueda ver qué ha cambiado.
+- 区分路由文字与操作规则──
+- Para que el sistema pueda ser controlado, se debe establecer un límite de control de la información y de la información.
+- 实现规则检查器, según las normas集为运行评分──
+- Para que el conjunto de reglas sea más fácil de comparar, permita que el examen pueda ver los cambios.
 
-## El problema
+## 问题(El problema)
 
-Un típico .`AGENTS.md`Se lee como una documentación de embarque. le dice al agente que "ten cuidado" y "prueba a fondo" y "pregunta si no estás seguro". Tres días después, el agente envía un cambio sin pruebas, escribe a un directorio prohibido, y nunca pregunta porque nunca supo dónde estaba la línea.
+ típico `AGENTS.md`Como ingresar a un trabajo, requerir un trabajo inteligente 小心 充分测试 不确定就问──三天后, modificar el trabajo inteligente no hizo ningún examen, escribir en un registro prohibido, ni siquiera hizo preguntas, porque no sabía dónde estaba la frontera──
 
-Las instrucciones son poderosas cuando son operacionales y débiles cuando son aspiracionales.
+Las instrucciones concretas son operables, pero sólo deseadas y sin poder.
 
-## El concepto
+## 概念(El concepto)
 
-Las reglas pertenecen a la`docs/agent-rules.md`Cada regla tiene un nombre, una categoría y un cheque.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `docs/agent-rules.md`, con el código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de de de de código de código de de de de código de código de de de de de código de de de de de de de de de de de código de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de.
 
 ```mermaid
 flowchart LR
   Router[AGENTS.md] --> Rules[docs/agent-rules.md]
   Rules --> Checker[rule_checker.py]
   Checker --> Report[rule_report.json]
-  Report --> Reviewer[Reviewer]
+  Report --> Reviewer[审查者]
 ```
 
-### Cinco categorías que cubren la mayoría de las normas
+### 覆盖多数规则的五类 (cinco categorías que cubren la mayoría de las reglas)
 
-| Category | Question the rule answers | Example |
+| 类别 | 规则回答的问题 | 示例 |
 |----------|---------------------------|---------|
-| Startup | What must be true before work begins? | "state file exists and is fresh" |
-| Forbidden | What must never happen? | "do not edit `scripts/release.sh`" |
-| Definition of done | What proves the task is complete? | "pytest exits 0 and acceptance line passes" |
-| Uncertainty | What does the agent do when unsure? | "open a question note instead of guessing" |
-| Approval | What requires human approval? | "any new dependency, any prod write" |
+| 启动（Startup） | 工作开始前必须满足什么？ | “状态文件存在且未过期” |
+| 禁止（Forbidden） | 什么绝不能发生？ | “不要修改 `scripts/release.sh`” |
+| 完成定义（Definition of done） | 什么证明任务完成？ | “pytest 以 0 退出且验收项通过” |
+| 不确定性（Uncertainty） | 智能体不确定时怎么办？ | “创建问题笔记，而非猜测” |
+| 审批（Approval） | 什么需要人工批准？ | “任何新依赖、任何生产写入” |
 
-Una regla que no encaja con una de estas cinco reglas suele ser dos reglas.
+∞ no puede ser incluido en una de estas cinco clases de reglas, normalmente debe ser dividido en dos artículos.
 
-### Las reglas son legibles por máquina
+### 规则机器可读(Las reglas son legibles por máquina)
 
-Cada regla tiene una bala, una categoría, una descripción de una línea y una`check`campo que nombra una función en `rule_checker.py`Añadir una regla significa añadir un cheque; el checker crece con el banco de trabajo.
+Cada regla tiene un pequeño signo.`check`字段,后者指向 `rule_checker.py`La función media. La regla de aumento significa aumentar la inspección, el inspector con el trabajo.
 
-### Las reglas son diferentes
+### 规则便于差异比较(Las reglas son diferentes)
 
-Las reglas viven una por título en un solo archivo de marcado. Los nombres nuevos son visibles en diferencias. Las nuevas reglas se sitúan en la parte superior de su categoría. Las reglas antiguas se eliminan, no se comentan, porque el escritorio de trabajo es la fuente de la verdad, no el registro de chat de cómo se sintió el equipo el trimestre pasado.
+规则存储在单个标记文件中,每条一个标题――重命名在差异中可见,新规则放在所属类别顶部――过时规则应删除,而不是注释掉,因为工作台是事实来源,不是记录团队上季度想法的聊天日志――
 
-### Reglas frente a barandillas de marco
+### 规则与框架护(Reglas frente a barandillas marco)
 
-Las barandillas de marco (OpenAI Agents SDK barandillas, LangGraph interrumpe) hacen cumplir las reglas a nivel de tiempo de ejecución. La regla establecida en esta lección es el contrato legible y revisable por el hombre que implementan esas barandillas. Necesitas ambos: el tiempo de ejecución detecta violaciones durante un turno, el conjunto de reglas demuestra que el tiempo de ejecución está haciendo lo correcto.
+框架护, como OpenAI Agents SDK 护、LangGraph 中断, en funcionamiento en el nivel de las reglas de ejecución.
 
-### Divulgación progresiva: un mapa, no una enciclopedia
+### 渐进披露:地图,不是百科全书(Divulgación progresiva: un mapa, no una enciclopedia)
 
-La razón .`AGENTS.md`El archivo es de dos mil líneas, y el agente lee la primera pantalla, se queda sin presupuesto de atención, y actúa en una fracción de lo que se le dijo. Un archivo de instrucciones gigantesca falla por la misma razón que un documento de cuarenta páginas de incorporación falla: el lector lo analiza una vez y nunca vuelve a la parte que importó.
+`AGENTS.md`No se ha crecido, ya que cada accidente aumenta las reglas, pero no hay reglas de eliminación accidental. Un año después, el archivo alcanza dos mil líneas, el cuerpo inteligente termina de leer la primera pantalla, se consume todo el presupuesto, sólo se realiza una pequeña parte de la operación.
 
-El router de raíz se mantiene lo suficientemente pequeño como para leer cada sesión y no contiene nada más que señales. La profundidad vive en los archivos de temas que el agente carga solo cuando la tarea los toca.
+ solucion no es sólo una reducción de los documentos, sino un proceso de lectura de cada sesión, sólo contiene un punto de referencia.
 
 ```
-AGENTS.md                  # router, < 50 lines: what this repo is, where to look, the 5 hard rules
+AGENTS.md                  # 路由入口，少于 50 行：仓库是什么、去哪里看、五条硬规则
 docs/
-  agent-rules.md           # the full rule set (this lesson)
-  architecture.md          # loaded when the task touches module boundaries
-  testing.md               # loaded when the task writes or runs tests
-  deploy.md                # loaded only for release work, gated behind an approval rule
-feature_list.json          # the backlog (Phase 14 · 36)
+  agent-rules.md           # 完整规则集（本课）
+  architecture.md          # 任务涉及模块边界时加载
+  testing.md               # 任务编写或运行测试时加载
+  deploy.md                # 仅发布工作加载，受审批规则限制
+feature_list.json          # 待办清单（阶段 14 · 36）
 ```
 
-| Tier | Lives in | Read when | Size budget |
+| 层级 | 所在位置 | 何时读取 | 大小预算 |
 |------|----------|-----------|-------------|
-| Router | `AGENTS.md` | Every session, always | Under ~50 lines |
-| Rules | `docs/agent-rules.md` | Every session, on startup | One screen per category |
-| Topic docs | `docs/<topic>.md` | Only when the task touches that topic | As deep as needed |
+| 路由器（Router） | `AGENTS.md` | 每个会话，始终 | 约 50 行以内 |
+| 规则（Rules） | `docs/agent-rules.md` | 每个会话启动时 | 每类一屏 |
+| 主题文档（Topic docs） | `docs/<topic>.md` | 仅任务涉及该主题时 | 按需深入 |
 
-Dos pruebas mantienen la capa honesta. La prueba de accesibilidad: un agente debe alcanzar cualquier regla en al menos dos saltos desde el router, por lo que el router debe vincular cada documento de tema por camino, no describirlo en prosa. La prueba de frescura: el router es lo suficientemente corto como para que un revisor lo lea de nuevo en cada PR, lo cual es lo único que impide que vuelva a crecer silenciosamente en la enciclopedia que reemplazó. Un puntero que ya no resuelve es un error peor que una regla que falta, por lo que un enlace roto en el router es en sí mismo una violación de la verificación de inicio.
+两种测试确保分层名副其实――可达性测试: el cuerpo inteligente debe saltar al máximo dos veces desde el router hasta alcanzar cualquier regla, por lo que el router debe vincularse por ruta a cada documento de tema, y no con una descripción en letra――novelty test: el router debe ser lo suficientemente corto, para que el revisor revise cada PR; es la única manera de evitar que se quede en silencio.
 
 ```figure
 wb-rule-checkoff
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Naves:
+`code/main.py`提供:
 
-- `agent-rules.md`un parser que carga reglas en una clase de datos.
-- `rule_checker.py`Funciones de control de estilo, una por `check`de referencia.
-- Un agente de demostración que viola dos reglas y un cheque que los atrapa.
+- La norma se carga para la clase de datos.`agent-rules.md`解析器。
+- `rule_checker.py`式检查函数, cada uno `check`引用对应一个.
+- Por consiguiente, violar las dos reglas de la demostración de la operación, así como una ronda de inspección para capturarlas.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: conjunto de reglas analizadas, seguimiento de ejecución, paso/fallo por regla, y un `rule_report.json`guardado junto al guión.
+输出:解析后的规则集、运行追踪、逐规则通过或失败,以及保存在脚本旁的 `rule_report.json`¿Qué es eso?
 
-## Modelos de producción en la naturaleza
+## 真实生产模式 (modelos de producción en la naturaleza)
 
-Tres patrones separan un conjunto de reglas que dura un cuarto de uno que se descompone en una semana.
+Tres modos de decidir las reglas de la colectividad pueden mantener una temporada, también una semana de corrupción.
 
-**Severity tagging at write time.**Cada regla tiene un significado .`severity`¿ Qué es esto ?`block`¿ Qué ?`warn`, o`info`El controlador informa de los tres; el tiempo de ejecución sólo se niega a`block`La mayoría de los equipos exageran la gravedad temprano y luego la debilitan silenciosamente bajo presión de fecha límite; etiquetando en el momento de escribir obliga a la calibración hacia adelante.`block`la regla en un `overrides.jsonl`registro de auditoría.
+**编写时标注严重性。**Cada regla lleva`severity`¿Qué es esto ?`block`¿Qué es esto?`warn`O `info` Inspector report3者,运行时仅在 `block`时拒绝──多数团队早期夸大严重性,截止日期压力下又静默削弱;编写时标注迫使事先校准──配合验证门禁(第14 阶段 · 38),对任何 `block`规则的覆盖都签名写入 `overrides.jsonl`审计日志。
 
-**Rule expiry as a forcing function.**Cada regla tiene un significado .`expires_at`La fecha de la fecha de la publicación (por defecto 90 días a partir de la fecha de publicación).`info`Los datos de la revisión de código de IA de Cloudflare (abril de 2026, 131.246 revisiones se ejecutan en 5.169 repos en 30 días) mostraron que los conjuntos de reglas con vencimiento explícito se mantuvieron bajo 30 reglas por repos; los conjuntos sin crecieron a 80 + con la mayoría nunca disparando.
+**以规则过期强制审查。**Cada regla lleva`expires_at`日期,默认编写后 90 天──未过期规则连续 60 天零违规时,检查器发出警告; 下季度审查要说明保留理由,要降为`info`, o eliminar;;Data de revisión del código de IA de Cloudflare Productos de la nube (en inglés) DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA DATA 
 
-**Markdown-as-source, JSON-as-cache.** `agent-rules.md`es el archivo autor; `agent-rules.lock.json`El bloqueo se regenera por un gancho precomitado. las diferencias de marcado son revisables; el análisis JSON se mantiene fuera de cada giro. La misma forma que`package.json`- ¿ Qué ?`package-lock.json`y `Cargo.toml`- ¿ Qué ?`Cargo.lock`¿ Qué ?
+**Markdown 为源，JSON 为缓存。** `agent-rules.md`es la redacción de documentos;`agent-rules.lock.json`Es un sistema de control de datos que se utiliza para realizar un proceso de control de datos.`package.json`- ¿ Qué ?`package-lock.json`¿Qué es esto?`Cargo.toml`- ¿ Qué ?`Cargo.lock`Lo mismo.
 
-## Usalo
+## 实际应用(Use It)
 
-En producción:
+Productos:
 
-- Claude Code, Codex, Cursor lee las reglas al comienzo de la sesión y las cita cuando se niegan las acciones.
-- Los barandillas de OpenAI Agents SDK registran las mismas comprobaciones que los barandillas de entrada y salida.
-- LangGraph interrumpe el fuego cuando un nodo en vuelo viola una regla.
+- Claude Code、Codex、Cursor en el inicio de una conversación, lectura de la regla, rechazo de la acción en el citado de la regla, reutilización del inspector en el CI, para capturar la silenciosa desplazamiento,
+- OpenAI Agents SDK 护将相同检查注册为输入和输出护──Markdown 提供文档层的支能力,SDK 提供运行时层的支能力(Parefaces de escritorio)。
+- LangGraph 中断在执行中的节点违反规则时触发──中断处理器读取规则、询问人类,再恢复──
 
-El conjunto de reglas es portátil en los tres porque es sólo marcación más nombres de funciones.
+规则集可移植在三者之间, porque es sólo un marcado加函数名──
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-rule-set-builder.md`Entrevistará a un propietario de un proyecto, clasificará sus instrucciones de prosa existentes en las cinco categorías y emitirá una versión `agent-rules.md`Además de un botón de verificación.
+`outputs/skill-rule-set-builder.md`Entrevista a los responsables del proyecto, clasificará las instrucciones existentes en el manual de publicación en cinco categorías.`agent-rules.md`Y el inspector
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir una sexta categoría si su producto realmente la necesita.
-2. Extensión del control para que una regla pueda tener una severidad (`block`¿ Qué ?`warn`¿ Qué ?`info`) y el informe agregado en consecuencia.
-3. Enviar el controlador en CI: fallar la construcción si una regla de severidad de bloque falla en la última ejecución de agente.
-4. Añadir un campo "cumplimiento" por regla. Después de 90 días sin un cheque fallido, la regla es para revisión.
-5. Encuentra una verdadera .`AGENTS.md`¿Cuántas de sus líneas eran operativas? ¿Cuántas eran aspiracionales?
+1. 产品确实需要增加第六类,论证为什么不能归纳五类之一──
+2. 扩展检查器, hacer que las reglas puedan llevarse gravedad`block`¿Qué es esto?`warn`¿Qué es esto?`info`), informe de acuerdo con el informe general.
+3. Cuando el inspector se conecta a CI: el último sistema inteligente funciona en violación de las reglas de gravedad de bloqueo, hace que la construcción fracase.
+4. Cada regla aumenta 过期 字段──90 天没有检查失败后, las reglas entran en revisión──
+5. 找一份真实   encontrar una verdadera`AGENTS.md`¿Cuánto se puede manejar, cuánto sólo se puede desear?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Operational rule | "A real instruction" | A rule the workbench can check at runtime |
-| Aspirational rule | "Be careful" | A rule with no check; either delete or upgrade |
-| Definition of done | "Acceptance" | An objective, file-backed proof the task is complete |
-| Block severity | "Hard rule" | Violation halts the run; cannot be silenced without an operator |
-| Rule expiry | "Stale rule sweep" | A rule with no fails in N days is up for retirement |
+| 操作规则（Operational rule） | “真实指令” | 工作台运行时可检查的规则 |
+| 愿望规则（Aspirational rule） | “小心” | 没有检查的规则，应删除或升级 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观的任务完成证明 |
+| 阻断级别（Block severity） | “硬规则” | 违规时停止运行，只有运维人员才能批准例外放行 |
+| 规则过期（Rule expiry） | “清扫过时规则” | N 天无失败的规则进入退役评审 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [LangGraph interrupts](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- [Rick Hightower, Agent RuleZ: A Deterministic Policy Engine](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf) bloqueo/alerta/información severidad en la producción
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131k revisiones, lecciones de composición de reglas
-- [microservices.io, GenAI development platform — part 1: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) defensa en profundidad entre las reglas y la CI
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) Lean 4 como límite superior en la regla de control
-- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails) Implementación de la puerta de fusión: alcance, pruebas de mutación, presupuestos de violación
-- Fase 14 · 32  el banco de trabajo mínimo de este conjunto de reglas cae en
-- Fase 14 · 38  la puerta de verificación que consume el informe de regla
-- Fase 14 · 39  el agente revisor que califica el cumplimiento de las reglas
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [LangGraph 中断（Interrupts）](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- [Rick Hightower，Agent RuleZ：确定性策略引擎（A Deterministic Policy Engine）](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf): producción en bloque/alerta/información  gravedad
+- [Cloudflare《大规模编排 AI 代码审查》（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/)- 133.000 revisiones, reglas y prácticas
+- [microservices.io《GenAI 开发平台，第 1 部分：护栏》（GenAI development platform — part 1: guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)• las normas y la defensa de la CI
+- [类型检查的合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483)El punto 4 es el límite superior del examen.
+- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails)• Conclusión: Implementar, incluido el alcance, los cambios de pruebas, la incumplimiento del presupuesto.
+- Sección 14 阶段 · 32: 本规则集嵌入的最小工作台
+- Sección 14 · 38: Reglas de consumo
+- Sección 14 阶段 · 39: Por las reglas seguidas de la evaluación de la revisión inteligentes

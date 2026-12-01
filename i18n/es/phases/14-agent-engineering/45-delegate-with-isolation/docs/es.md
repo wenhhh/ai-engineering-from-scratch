@@ -1,109 +1,110 @@
-# El agente delegado trabaja con contratos de aislamiento y fusiones
+# 通过隔离与合并契约委派智能体工作(Agencia delegada Trabajo con contratos de aislamiento y fusión)
 
-> Los agentes paralelos ahorran tiempo en la pared sólo cuando el trabajo es independiente, de lo contrario convierte una tarea clara en un problema de coordinación con una tasa de fallo más rápida.
+> Sólo trabajan independientemente de uno al otro, y hacen inteligentes para ahorrar tiempo real.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 39 and 44
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 39、44 课
+**Time:** 约 70 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Decidir si la delegación está justificada por una independencia real.
-- Dar a cada trabajador la propiedad exclusiva del archivo y la prueba explícita.
-- Las ondas de ejecución de la computación de dependencias.
-- Diseñar un contrato de fusión para combinar el trabajo de los agentes de forma segura.
+- ¿Es razonable el juicio del comité de la verdadera independencia?
+- Para cada trabajador se distribuye el derecho de propiedad de los documentos de exclusiva y la prueba de la determinación.
+- Según el cálculo ejecutado en la siguiente.
+- 设计合并契约,安全组合智能体工作──
 
-## La prueba de paralelismo
+## 并行性检验 (La prueba de paralelismo)
 
-No delegue porque hay más agentes disponibles. Delegue cuando al menos uno de estos es cierto:
+No se debe utilizar más inteligencia para cumplir con al menos una de las siguientes tareas:
 
-- dos investigaciones pueden responder de forma independiente a diferentes incógnitas;
-- dos implementaciones poseen expedientes y contratos distintos;
-- un revisor podrá inspeccionar un artefacto terminado sin modificarlo;
-- un control externo lento puede ejecutarse mientras se continúa el trabajo local.
+-  dos encuestas pueden responder independientemente a diferentes preguntas desconocidas;
+-  dos proyectos de desarrollo de documentos y convenios no relacionados;
+- 审查者可检查已完成产品而不修改它;
+- 缓慢的外部检查可与本地工作同时运行──
 
-Mantenga el trabajo en serie cuando los agentes necesitan los mismos archivos, la misma decisión no resuelta o el mismo entorno mutante.
+Si el cuerpo inteligente necesita los mismos documentos, la misma decisión o el mismo entorno cambiante, mantenga la línea.
 
-## Una unidad de trabajo es un contrato
+## 工作单元就是契约 (Una unidad de trabajo es un contrato)
 
-Cada unidad delegada necesita:
+Cada uno de los equipos necesita:
 
-| Field | Meaning |
+| 字段 | 含义 |
 |---|---|
-| Goal | One observable result |
-| Owner | One accountable worker |
-| Paths | Exclusive write ownership |
-| Dependencies | Completed units required before starting |
-| Proof | Exact evidence returned to the integrator |
-| Handoff | Files changed, decisions made, remaining risk |
+| 目标（Goal） | 一个可观察结果 |
+| 负责人（Owner） | 一个承担责任的工作者 |
+| 路径（Paths） | 独占写入所有权 |
+| 依赖（Dependencies） | 开始前必须完成的单元 |
+| 证明（Proof） | 返回给集成者的确切证据 |
+| 交接（Handoff） | 变更文件、所作决定、剩余风险 |
 
-Hermanejar el backend no es una unidad de trabajo. Implementar el control de duplicados `app/accounts.py`y probarlo con la prueba de cuenta enfocada es.
+ Tratamiento posterior  no es un trabajo  en `app/accounts.py`En el caso de la prueba de re-examen, no se utiliza un análisis de cuenta de enfoque para demostrar que es el único.
 
-## El aislamiento tiene tres capas
+## 隔离的三个层次(La aislamiento tiene tres capas)
 
-1. **Filesystem isolation:**Los árboles de trabajo o cajas de arena separados impiden las modificaciones compartidas accidentalmente.
-2. **Ownership isolation:**Los contratos impiden que dos trabajadores editen intencionalmente el mismo camino.
-3. **State isolation:**Los registros y las salidas separados impiden que un trabajador sobreescribes la evidencia de otro trabajador.
+1. **文件系统隔离（Filesystem Isolation）：**独立工作树或沙箱防止意外共享编辑──
+2. **所有权隔离（Ownership Isolation）：**契约 prevenir que dos trabajadores estén dispuestos a editar el mismo camino.
+3. **状态隔离（State Isolation）：**独立日志与输出防止 un trabajador cubrir otro de los testimonios.
 
-El aislamiento del sistema de archivos no resuelve la propiedad. Dos árboles de trabajo limpios pueden producir diseños contradictorios. El contrato de fusión debe resolver las interfaces compartidas antes de que comience el trabajo.
+文件系统隔离不能解决所有权──两个干净工作树仍可能产出冲突设计──合并契约必须在工作开始前解决共享接口问题──
 
 ```mermaid
 flowchart TD
-  P[Approved plan] --> A[API work unit]
-  P --> D[Docs work unit]
-  A --> H1[Proof and handoff]
-  D --> H2[Proof and handoff]
-  H1 --> R[Read-only integration review]
+  P[已批准计划] --> A[API 工作单元]
+  P --> D[文档工作单元]
+  A --> H1[证明与交接]
+  D --> H2[证明与交接]
+  H1 --> R[只读集成审查]
   H2 --> R
-  R --> G[Full verification gate]
+  R --> G[完整验证关卡]
 ```
 
-## El integrador no reconstruye la obra
+## 集成者不重做工作 (El integrador no reconstruye el trabajo)
 
-El integrador deberá:
+集成者应:
 
-1. confirmar que cada entrega coincide con su ámbito de aplicación asignado;
-2. leer la prueba de salida, no sólo el resumen del trabajador;
-3. combinar cambios en el orden de dependencia;
-4. ejecutar la puerta transversal completa de la unidad;
-5. rechazar la expansión oculta del alcance;
-6. registrar conflictos como nuevas decisiones, no como modificaciones silenciosas.
+1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+2. 阅读证明输出,而不仅仅是工作者摘要;
+3. 按依序组合变更;
+4. 运行完整的跨单元关卡;
+5.  rechazar la expansión del ámbito de la ocultación;
+6. Para tomar nuevas decisiones, pero no para editar en silencio.
 
-Si la integración requiere reescribir la mayor parte del resultado de un trabajador, la descomposición original fue incorrecta.
+Si la integración requiere la mayor parte de los resultados del trabajador, la separación original es la errore.
 
-## Los papeles de los humanos y los agentes
+## 人工与智能体角色 (Role de hombre y agente)
 
-La delegación no elimina el juicio humano. El humano todavía posee opciones que cambian el comportamiento público, el riesgo, la autoridad o el costo irreversible.
+La Comisión no eliminará el juicio artificial. La elección de cambiar el comportamiento público, el riesgo, el poder o el costo irreversible sigue siendo artificial.
 
-Se trata de una autonomía calibrada: el sistema otorga libertad cuando las pruebas y el retroceso son fuertes, y requiere un punto de control cuando las consecuencias son altas.
+Esto es la calificación de la autonomía: el certificado y el rotolo garantizan la plena libertad, los resultados son importantes cuando se establece el punto de control.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio verifica la superposición de trayectorias, valida las dependencias, calcula ondas de ejecución seguras y escribe `outputs/delegation-plan.json`¿ Qué ?
+实验检查路径重叠、验证依赖、计算安全执行波次,并写入 `outputs/delegation-plan.json`¿Qué es eso?
 
-- ¿Qué quieres decir ?
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Cambiar la unidad de doc para poseer `app/`El plan debe bloquearse porque esa ruta matriz se superpone a la unidad de API.
+将文档单元改为拥有 `app/`◊ el plan debe ser bloqueado, ya que el camino y la API se superponen.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Descompone un cambio real en dos unidades de trabajo independientes y un integrador.
-2. Encuentra una división paralela propuesta que sólo parezca independiente.
-3. Añadir un trabajador de investigación que sólo pueda leer y cuya salida sea una tabla de hechos.
-4. Añadir una puerta de fusión que compruebe el conjunto final de archivos cambiados contra todos los contratos unitarios.
-5. Define una regla de cancelación para un trabajador cuya dependencia se vuelve inválida.
+1. La realidad se dividirá en dos unidades de trabajo independientes y un integrador.
+2.  encontrar una simple y aparentemente independiente, que explique su decisión compartida
+3. Añadir un sólo lector de investigación, hacer un análisis de la realidad.
+4. Añadir un código de código, se modificará el conjunto de archivos con todas las unidades de código de código de código.
+5. Por lo que depende de la falta de trabajo, los trabajadores definen la regla de eliminación.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Reid Smith, The Contract Net Protocol](https://doi.org/10.1109/TC.1980.1675516), para un tratamiento formal temprano de la asignación de tareas distribuidas y la presentación de informes de resultados.
-- [Eric Horvitz, Principles of Mixed-Initiative User Interfaces](https://dl.acm.org/doi/10.1145/302979.303030), para decidir cuándo la automatización debe actuar y cuándo debe devolver el control a una persona.
+- [Reid Smith：契约网协议（The Contract Net Protocol）](https://doi.org/10.1109/TC.1980.1675516), sobre la distribución y el resultado de las tareas distribuidas y los informes de formalización temprana.
+- [Eric Horvitz：混合主动用户界面原则（Principles of Mixed-Initiative User Interfaces）](https://dl.acm.org/doi/10.1145/302979.303030), discutir la automatización ¿cuándo debería actuar, ¿cuándo debería entregarse el control a la gente?
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/delegation-plan.json`En él se registra por qué la división es segura, quién es el dueño de cada camino y qué pruebas debe recibir la integración.
+Mantener`outputs/delegation-plan.json` El registro de la seguridad de cada camino, de quién es responsable, y de qué pruebas debe recibir la integración.

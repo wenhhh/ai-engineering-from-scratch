@@ -1,131 +1,132 @@
-# Los bucles de retroalimentación en tiempo de ejecución
+# 运行时反循环(Runtime Feedback Loops)
 
-> Los agentes que no ven la salida de la orden real adivinan. Un ejecutor de retroalimentación capta stdout, stderr, código de salida y tiempo en un registro estructurado que la siguiente vuelta puede leer. Entonces el agente reacciona a los hechos en lugar de a su propia predicción de hechos.
+> El operador de inteligencia sólo puede adivinar. El operador de inteligencia puede adivinar los resultados de los datos de la información y los datos de la información.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 35 (Init Script)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 35（初始化脚本）
+**Time:** 约 50 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Distinguir entre la retroalimentación en el tiempo de ejecución y la telemetría de observabilidad.
-- Construir un ejecutor de retroalimentación que envuelve los comandos de shell y persiste registros estructurados.
-- Truncate grandes salidas deterministicamente para que el bucle permanezca dentro del presupuesto de token.
-- Rechazar avanzar en el bucle cuando falta retroalimentación.
+- 区分运行时反与可观测性遥测──
+- 构建封装 shell 命令并持久化结构化记录的反运行器──
+- 确定性地截断大型输出, para que el ciclo se mantenga en el presupuesto de la moneda.
+- 缺少反时拒绝推进循环──
 
-## El problema
+## 问题(El problema)
 
-El agente dice "hacer pruebas ahora". El siguiente mensaje dice "todos los tests pasan". La realidad es que no se realizó ninguna prueba. El agente imaginó la salida, o ejecutó el comando y nunca leyó el resultado, o leyó el resultado y silenciosamente corto la línea de falla.
+智能体说现在运行测试,下一条消息说全部测试通过──实际却没有运行任何测试──它可能想象出出,也可能运行命令却没有读取结果,或读取后截断失败行──
 
-Un ejecutor de retroalimentación elimina esa brecha. Cada comando pasa a través del ejecutor. Cada registro lleva el comando, el stdout capturado y stderr, el código de salida, la duración del reloj de la pared y una nota de agente de una línea. El agente lee el registro en el siguiente giro. La puerta de verificación lee los registros al final de la tarea.
+Contr运行器(Feedback Runner) eliminar esta carencia. Cada orden se pasa por el operador. Cada registro contiene órdenes, capturas, normas de salida y normas de error, retroceder en el código, tiempo de consumo real, así como una lista de notas de un inteligente.
 
-## El concepto
+## 概念(El concepto)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Runner[run_with_feedback.py]
+  Agent[智能体循环] --> Runner[run_with_feedback.py]
   Runner --> Shell[subprocess]
   Shell --> Capture[stdout / stderr / exit / duration]
   Capture --> Record[feedback_record.jsonl]
   Record --> Agent
-  Record --> Gate[Verification Gate]
+  Record --> Gate[验证关卡]
 ```
 
-### Lo que va en un registro de retroalimentación
+### 反记录包含什么(Lo que va en un registro de retroalimentación)
 
-| Field | Why it matters |
+| 字段 | 重要性 |
 |-------|----------------|
-| `command` | Exact argv, no shell expansion surprises |
-| `stdout_tail` | Last N lines, deterministic truncation |
-| `stderr_tail` | Last N lines, separate from stdout |
-| `exit_code` | The unambiguous success signal |
-| `duration_ms` | Surfaces slow probes and runaway processes |
-| `started_at` | Timestamp for replay |
-| `agent_note` | One line the agent writes about what it expected |
+| `command` | 确切的参数数组，避免 shell 展开带来的意外 |
+| `stdout_tail` | 最后 N 行，确定性截断 |
+| `stderr_tail` | 最后 N 行，与标准输出分开 |
+| `exit_code` | 明确的成功信号 |
+| `duration_ms` | 暴露缓慢探测与失控进程 |
+| `started_at` | 用于回放的时间戳 |
+| `agent_note` | 智能体记录预期结果的一行备注 |
 
-### La truncation es determinista
+### 截断是确定性的 (la truncation es determinista)
 
-Un registro de 50 MB destruye el bucle.`...truncated N lines...`El resultado de la prueba de la prueba de detección de un error de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de un factor de detección de detección de un factor de detección de detección de un factor de detección de detección de un factor de detección de detección de un factor de detección de detección de detección de un factor de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de detección de
+50 MB de días de duración hacen que el ciclo no pueda funcionar normalmente.`...truncated N lines...`标记省略部分, asegurar que el mismo resultado siempre genere el mismo registro.
 
-### El retroalimentación frente a la telemetría
+### 反与遥测(Feedback versus telemetría)
 
-La telemetría (fase 14 · 23, OTel GenAI convenciones) es para los operadores humanos que revisan las carreras a través del tiempo.
+遥测(Telemetría,阶段 14 · 23,OTel GenAI 约定)面向跨时间审查运行情况的人工操作员──反面向本次运行下一轮──两者共享字段,但保存在不同文件中,采用不同保留策略──
 
-### Rechazar avanzar sin comentarios
+### 缺少反时拒绝推进(Rechazar avanzar sin comentarios)
 
-Si el corredor se equivoca antes de capturar la salida, el registro lleva `exit_code: null`y `error: <reason>`El bucle de agentes debe negarse a reclamar el éxito en una`null`No hay salida, no hay progreso.
+Si el operador está en estado de captura y regreso, lleva un registro.`exit_code: null`Y `error: <reason>` Retiro de estado`null`时, el ciclo de inteligencia debe rechazar la declaración de éxito.
 
 ```figure
 wb-feedback-loop
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py` realización:
 
-- `run_with_feedback(command, agent_note)`que se envuelve .`subprocess.run`, captura el punto de partida/posición/salida/tiempo, truncado deterministicamente, se añade a `feedback_record.jsonl`¿ Qué ?
-- Un pequeño cargador que transmite el JSONL a una lista Python.
-- Una demostración que ejecuta tres comandos (éxito, fracaso, lento) e imprime el último registro por comando.
+- `run_with_feedback(command, agent_note)`,封装 `subprocess.run`, capture standard output/standard error/return output/consumo de tiempo, determinación de interrupción, re-add to `feedback_record.jsonl`¿Qué es eso?
+- Para cargar JSONL 流式为Python 列表的小型加载器.
+- 运行三条命令(success、失败、缓慢) y imprimir las últimas órdenes de la presentación.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: tres registros de retroalimentación adjuntos `feedback_record.jsonl`La cola del archivo a través de las re-runs para ver el bucle se acumula.
+输出: hacia`feedback_record.jsonl`追加三条反记录,并直接打印各命令的最后条记录──多次重跑时查看文件尾部,可观察循环记录的累积──
 
-## Modelos de producción en la naturaleza
+## 实际生产中的模式 (modelos de producción en el medio ambiente)
 
-Tres patrones endurecen el corredor lo suficiente como para lanzar.
+Tres modos de poder reforzar el operador, para que alcance el grado de entregable.
 
-**Redact at write, not at read.**Cualquier registro que toque stdout o stderr puede filtrar secretos. El corredor envía un pase de redacción antes de la JSONL apéndice: líneas de tira que coinciden `^Bearer `¿ Qué ?`password=`¿ Qué ?`api[_-]?key=`¿ Qué ?`AKIA[0-9A-Z]{16}`(AWS), `xox[baprs]-`La redacción en el momento de la lectura es un arma de fuego; el archivo en el disco es lo que un atacante alcanza. Auditar los patrones de redacción trimestralmente en comparación con los formatos secretos observados en el tiempo de ejecución de la producción.
+**写入时脱敏（Redaction），而非读取时。** cualquier registro relacionado con la salida estándar o errores estándar pueden ser revelados  `^Bearer `¿Qué es esto?`password=`¿Qué es esto?`api[_-]?key=`¿Qué es esto?`AKIA[0-9A-Z]{16}`¿Qué es eso?`xox[baprs]-`(Slack) 行──读取时才脱敏易埋隐患; el atacante se dirige a los archivos de disco.
 
-**Rotation policy, not a single file.**Cap .`feedback_record.jsonl`en 1 MB por archivo; en el desbordamiento girar a `.1`¿ Qué ?`.2`, dejar`.5`El bucle del agente sólo lee el archivo actual, por lo que el costo de tiempo de ejecución está limitado. el almacenamiento de artefactos CI obtiene el conjunto completo girado. sin rotación el archivo se convierte en el cuello de botella en cada llamada de cargador.
+**使用轮转策略（Rotation Policy），不要只用单一文件。**¿ Qué ?`feedback_record.jsonl`limitado por archivo 1 MB;`.1`¿Qué es esto?`.2`, abandonado`.5` El ciclo de los cuerpos inteligentes sólo se utiliza en los documentos actuales, por lo que el costo de ejecución es limitado.
 
-**Parent-command id for retry chains.**Cada disco se obtiene`command_id`; retrasos de transporte `parent_command_id`La lista de "intentos fallidos" del revisor (fase 14 · 40) y la auditoría de la puerta de verificación siguen la cadena.
+**用父命令 ID 连接重试链（Retry Chains）。**Cada uno de los registros obtenidos`command_id`Reintrocar el arco de una vez.`parent_command_id`                                                                                                                                                                                                                                                                              
 
-## Usalo
+## 实际应用(Use It)
 
-Modelos de producción:
+Modelo de producción:
 
-- **Claude Code Bash tool.**La herramienta ya captura stdout, stderr, salida y duración.
-- **LangGraph nodes.**Envuelva cualquier nodo de la cáscara en el corredor para que el registro persista fuera del estado del gráfico.
-- **CI logs.**Enchufe el JSONL en su almacén de artefactos CI; los revisores pueden reproducir cualquier comando sin volver a ejecutar la sesión.
+- **Claude Code Bash 工具。**El instrumento ha capturado los estándares de salida, errores, retiros y tiempo de consumo. Este operador es adecuado para cualquier producto inteligente, no depende de un marco para lograr los efectos equivalentes.
+- **LangGraph 节点（Nodes）。**Con el operador envuelve cualquier conexión, deja que el registro permanezca en el estado de imagen.
+- **CI 日志。**Para que el usuario pueda acceder a la información, el revisor no necesita volver a enviar una orden.
 
-El corredor es un envoltorio delgado que sobrevive a cada migración de marco porque posee la forma del registro.
+El operador es un simple envase, pero debido a que tiene un formato de registro, puede continuar usando después de la migración de cada marco.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-feedback-runner.md`genera un proyecto específico `run_with_feedback.py`con el presupuesto de truncado adecuado, un escritor JSONL cableado al escritorio, y un cargador que el agente lee en cada giro.
+`outputs/skill-feedback-runner.md`Productos de desarrollo`run_with_feedback.py`, la configuración adecuada de un presupuesto de corte, el JSONL de escritores de la base de trabajo conectada, así como el cargador de lectura por ronda del cuerpo inteligente.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un`cwd`campo por registro para que el mismo comando ejecutado de diferentes directorios sea distinguible.
-2. Añadir un`redaction`paso que tira líneas coinciden `^Bearer `o `password=`Prueba en un registro de fijación.
-3. Total de las capas`feedback_record.jsonl`tamaño de 1 MB girando a `.1`¿ Qué ?`.2`Defender la política de rotación.
-4. Añadir un`parent_command_id`Así que las cadenas de retraso son visibles: que comando produjo la entrada que el siguiente comando consumió.
-5. En el caso de las aplicaciones de la aplicación, el sistema de control de datos de la aplicación de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de datos de la aplicación de la aplicación de datos de la aplicación de datos de la aplicación de la aplicación de datos de la aplicación de la aplicación de datos de la aplicación de la aplicación de datos de la aplicación de la aplicación de la aplicación de datos de la aplicación de la aplicación de la aplicación de datos de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de datos de datos de la aplicación de la aplicación de la aplicación de la aplicación de datos de datos de la aplicación de datos de la aplicación de la aplicación de la aplicación de la aplicación de datos de datos de la aplicación de la aplicación de la aplicación de datos de la aplicación de la aplicación de datos de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de datos de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la aplicación de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de que se puede ser.
+1. Para cada artículo de registro añadido`cwd`字段,区分在不同目录运行的同一命令──
+2. 添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `redaction`步骤, mover el juego `^Bearer `O `password=`de la línea.
+3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `.1`¿Qué es esto?`.2`文件,将 `feedback_record.jsonl`总大小限制为1 MB.
+4. 添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `parent_command_id`, hacer volver a probar cadena visible: ¿Cuál orden generó la siguiente orden consumir entrada ?
+5. En el caso de los usuarios de terminales de JSONL, se han introducido en la interfaz de usuario de terminales de pequeño tamaño (TUI), destacando los resultados de retiro de datos de JSONL.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Feedback record | "Run log" | Structured JSONL entry with command, output, exit, duration |
-| Tail truncation | "Trim the log" | Deterministic head+tail capture so records fit in token budget |
-| Refuse-on-null | "Block on missing data" | The loop must not advance when `exit_code` is null |
-| Agent note | "Expectation tag" | The one-line prediction the agent writes before reading the result |
-| Telemetry split | "Two log files" | Feedback for the next turn, telemetry for the operator |
+| 反馈记录（Feedback Record） | “运行日志” | 包含命令、输出、退出码、耗时的结构化 JSONL 条目 |
+| 尾部截断（Tail Truncation） | “裁剪日志” | 确定性地捕获头尾，让记录适配词元预算 |
+| 空值即拒绝（Refuse-on-null） | “缺数据就阻止” | `exit_code` 为 null 时循环不得推进 |
+| 智能体备注（Agent Note） | “预期标签” | 智能体读取结果前写下的一行预测 |
+| 遥测分离（Telemetry Split） | “两个日志文件” | 反馈供下一轮使用，遥测供操作者使用 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [Guardrails AI x MLflow — deterministic safety, PII, quality validators](https://guardrailsai.com/blog/guardrails-mlflow) patrones de redacción como pruebas de regresión
-- [Aport.io, Best AI Agent Guardrails 2026: Pre-Action Authorization Compared](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) Captura previa/post-herramienta
-- [Andrii Furmanets, AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails) Superficies de observabilidad
-- Fase 14 · 23  Convenciones OTel GenAI para el sector de la telemetría
-- Fase 14 · 24  Plataformas de observación de agentes (Langfuse, Phoenix, Opik)
-- Fase 14 · 33  la regla que exige comentarios antes de declarar hecho
-- Fase 14 · 38  la puerta de verificación que lee el JSONL
+- [OpenTelemetry GenAI 语义约定（Semantic Conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [Guardrails AI x MLflow：确定性安全、个人身份信息与质量验证器（Deterministic Safety, PII, Quality Validators）](https://guardrailsai.com/blog/guardrails-mlflow) 将脱敏模式 como regreso test
+- [Aport.io：2026 年最佳 AI 智能体护栏，行动前授权比较（Best AI Agent Guardrails 2026: Pre-Action Authorization Compared）](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) 工具调用前后捕获
+- [Andrii Furmanets：2026 年 AI 智能体，工具、记忆、评估与护栏的实用架构（AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails）](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails) Capacidad de observación
+- 阶段 14 · 23  遥测侧的 OTel GenAI 约定
+- 阶段 14 · 24  智能体可观测性平台(Langfuse、Fénix、Opik)
+- 阶段 14 · 33                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+- 阶段 14 · 38  读取 JSONL 的验证关卡

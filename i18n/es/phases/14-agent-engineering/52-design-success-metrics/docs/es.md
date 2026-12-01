@@ -1,108 +1,109 @@
-# Diseñar métricas de éxito antes de que exista el resultado
+# En resultados aparecen antes de diseñar indicadores de éxito (Design Success Metrics Before the Result Exists)
 
-> La medición debe responder a una decisión, no decorar un tablero.
+> 测量应回答决策问题,而不是装饰仪表盘――从目标出发,推导问题,再选择能回答问题的最小指标集合――
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 47 and 51
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47、51 课
+**Time:** 约 70 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Derivar preguntas y métricas de un objetivo final.
-- Definir los umbrales, ventanas, fuentes y direcciones antes de observar los resultados.
-- Combine las métricas de resultado con barandillas y contra-metricas.
-- La prueba de evaluación coincide con la decisión que debe apoyar la construcción.
+- El objetivo de la realización de la política de desarrollo de la UE es el de alcanzar los objetivos de desarrollo de la UE.
+- 观察结果前定义值、窗口、来源与方向──
+- La aplicación de los indicadores de resultados y de los indicadores de dirección contraria se ajusta a la aplicación de los indicadores de resultados.
+- 让评估证据匹配建设必须支持的决定――
 
-## Objetivo, pregunta, métrica
+## 目標、問題、度量 (Objetivo, pregunta, métrica)
 
-Comience con un objetivo:
+Desde un objetivo:
 
-> Reducir el tiempo para identificar el servicio afectado sin aumentar las acciones inseguras.
+> reducir el tiempo de servicio de identificación afectada, al mismo tiempo que no aumentar la seguridad de la operación¬
 
-Las preguntas derivadas:
+推导问题:
 
-- ¿Cuán rápido se identifica el servicio correcto?
-- ¿Con qué frecuencia es correcto el servicio identificado?
-- ¿El diagnóstico sigue siendo sólo para lectura?
-- ¿Aumenta el flujo de trabajo la descarga de alertas o la carga de trabajo del operador?
+- ¿Dos servicios de reconocimiento rápido?
+- ¿Cuál es la mayor proporción de servicios identificados correctamente?
+- ¿La diagnóstico es sólo para leer?
+- ¿Se ha incrementado la carga de trabajo de los agentes de trabajo o de los operadores?
 
-Luego elija métricas que funcionen esas preguntas.
+Luego, elegimos convertir estos problemas en indicadores de medición operables.
 
 ```mermaid
 flowchart LR
-  G[Goal] --> Q1[Question about outcome]
-  G --> Q2[Question about risk]
-  Q1 --> M1[Outcome metric]
-  Q2 --> M2[Guardrail metric]
-  M1 --> D[Decision rule]
+  G[目标] --> Q1[成效问题]
+  G --> Q2[风险问题]
+  Q1 --> M1[成效指标]
+  Q2 --> M2[护栏指标]
+  M1 --> D[决策规则]
   M2 --> D
 ```
 
-## Un métrico necesita un contrato
+## Indicadores de necesidades de contrato
 
-Cada métrica necesita:
+Cada indicador necesita:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Name | `median_identification_seconds` |
-| Direction | at most |
-| Threshold | 120 |
-| Window | ten incident replays |
-| Source | replay event log |
-| Population | on-call engineers in the pilot |
-| Kind | outcome or guardrail |
+| 名称（Name） | `median_identification_seconds` |
+| 方向（Direction） | 至多 |
+| 阈值（Threshold） | 120 |
+| 窗口（Window） | 十次事故回放 |
+| 来源（Source） | 回放事件日志 |
+| 人群（Population） | 试点中的值班工程师 |
+| 类型（Kind） | 成效或护栏 |
 
-Sin fuente y ventana, un número no puede reproducirse.
+没有来源与窗口,数字无法复现;没有值,数字无法驱动决定──
 
-## Resultados, vigilancia y contramedicina
+## 成效、护与反向指标(Resultados, Guardrail y contramedráficos)
 
-- **Outcome metric:**¿ mejoró el estado deseado?
-- **Guardrail:**¿se mantiene una restricción fija?
-- **Counter-metric:**¿El cambio de mejoras local costó o dañó en otro lugar?
+- **成效指标（Outcome Metric）：**¿Se ha mejorado el estado de la expectativa?
+- **护栏（Guardrail）：**¿Se mantiene un régimen fijo?
+- **反向指标（Counter-metric）：**¿Se trasladará el coste o daño a otro lugar para mejorar la situación local?
 
-La precisión, las escrituras de producción, la carga de trabajo del operador y las alertas perdidas protegen contra un resultado rápido pero inseguro.
+ Para el flujo de trabajo de accidentes, sólo la velocidad es insuficiente―realidad―producción de escritura―operacionista trabaja con la cantidad de informes de pérdida, co-defenencia rápida pero no segura de resultados―
 
-## Evidencia fuera de línea y en línea
+## 离线与在线证据(Debidas fuera de línea y en línea)
 
-Una repetición fuera de línea es útil para la repetibilidad y la cobertura de bordes. Un piloto limitado es útil para el comportamiento real, la confianza y los efectos del flujo de trabajo. Ninguno de los dos sustituye al otro.
+La descarga de datos en línea ayuda a la repetibilidad y la cobertura de fronteras. Los ensayos de fronteras ayudan a observar el comportamiento real, la confianza y el impacto del flujo de trabajo.
 
-Utilice la evidencia más barata que pueda responder a la decisión actual.
+Utiliza capaces de responder a los problemas actuales de la decisión, obtener la prueba de menor costo, no sólo por la realización ya realizada, sino que el usuario real se encargue de la prueba de riesgo.
 
-## Decida antes de medir
+## 先决定,再测量 (Decide antes de medir)
 
-Escriba el paso, el fracaso y los caminos ambigüos antes de ver los resultados.
+En el caso de que el equipo pueda mantener el valor de la realización, el equipo puede modificar el valor de la realización.
 
-Ejemplo:
+Por ejemplo:
 
-- Pasar: velocidad de servicio correcta de al menos 0,9 y tiempo medio de 120 segundos como máximo;
-- fallas: cualquier tasa de corrección o de escritura de producción inferior a 0,75;
-- ambiguo: pequeña mejora con amplia variación, que requiere un conjunto de reproducción más grande.
+- 通过: servicio identificando correctamente tasa de al menos 0,9, tiempo medio hasta 120 segundos;
+-  fracaso: ocurre cualquier producción de inscripción, o tasa de corrección inferior a 0,75;
+- 模糊: mejoramiento pequeño y grande, necesita más grandes recolecciones.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio valida un plan de medición, evalúa los umbrales inclusivos, registra los valores faltantes y escribe `outputs/measurement-report.json`¿ Qué ?
+实验证测量计划, evaluación que contiene el valor límite del valor, registro de la falta de valor,并写入 `outputs/measurement-report.json`¿Qué es eso?
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Elimine la métrica de barandillas y observa por qué el plan se vuelve inválido incluso cuando las métricas de resultado permanecen.
+ Remover  Indicadores, observe por qué incluso si los indicadores de resultados siguen existiendo, el plan también fallará.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Derivar tres preguntas de un objetivo final.
-2. Añadir una contra-metrica que captura el costo trasladado a otro papel.
-3. Defina la fuente, población y ventana para cada métrica.
-4. Escriba decisiones pasadas, fallidas y ambigüas antes de generar valores.
-5. Identifique una métrica que sea fácil de recoger pero que no pueda cambiar la decisión.
+1. Desde un objetivo de logro se derivan tres cuestiones:
+2. Añadir un indicador de contrarrestabilidad que pueda detectar el costo de la transferencia a otro papel.
+3. Para cada indicador se define la fuente, el grupo y la ventana.
+4. ¿Cómo se puede hacer esto?
+5. Encontrar un indicador fácil de recoger pero no puede cambiar la decisión, eliminarlo.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Basili, Software Modeling and Measurement: The Goal/Question/Metric Paradigm](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236), para derivar las mediciones operativas de objetivos explícitos.
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), para la aplicación del método como sistema de retroalimentación y mejora.
+- [Basili：软件建模与测量，目标／问题／度量范式（Software Modeling and Measurement: The Goal/Question/Metric Paradigm）](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236), discutir desde el objetivo definido de la medición de la
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), discutirá que este método se utilizará como un sistema de contraste con el sistema de mejora.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/measurement-report.json`. Definirá la puerta de prueba para el prototipo, piloto o etapa de producción.
+Mantener`outputs/measurement-report.json` Definir el tipo original, el punto de prueba o la etapa de producción 

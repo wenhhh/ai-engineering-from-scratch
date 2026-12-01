@@ -1,105 +1,106 @@
-# Definir el resultado antes de elegir el resultado
+# 先定义成效,再选择产出 (Defina el resultado antes de elegir la salida)
 
-> La aplicación rápida aumenta la pena por elegir el problema equivocado.
+> 快速实现将大选错问题的代价――Primero definir el resultado, hacer que la velocidad se dirija hacia la dirección correcta―
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** None
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 无
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Escriba un marco de resultado sin nombrar una solución.
-- Identifique al usuario, la situación, el comportamiento actual y el cambio deseado.
-- Hacer explícitas las restricciones y los no objetivos.
-- Detectar una fuga de solución antes de que se endurezca en el alcance.
+- 编写不指定解决方案的成效框架 (编写不指定解决方案的成效框架) 编写
+- Identificación de los usuarios, situación, comportamiento y expectativas actuales.
+- Mien确约束与非目标.
+- En la solución en la consolidación para el alcance de la identificación pre-
 
-## El resultado no es el resultado
+## 产出不是成效(La salida no es resultado)
 
-Construir un asistente de incidentes nombra una salida. No dice quién la necesita, qué mejora o qué debe permanecer seguro.
+ Asistente de accidentes de construcción  ha especificado la salida, pero no ha explicado quién la necesita, qué mejorará y qué debe mantenerse segura 
 
-Un marco de resultados dice:
+成效框架 dice:
 
-> Cuando llega una alerta de producción, el ingeniero en llamada identifica el servicio fallido y una próxima acción segura en un plazo de dos minutos, mientras que el diagnóstico permanece solo de lectura y auditable.
+> Cuando llegue la señal de producción, el ingeniero de trabajo de turno deberá realizar el siguiente paso en dos minutos para identificar fallas de servicio y seguridad, manteniendo el diagnóstico solo legible y auditable.
 
-Esa frase puede ser satisfecha por un software, un libro de ejecución, una reparación de datos o un cambio más pequeño de interfaz.
+软件,操作手册,数据修复或更小界面变更,都可能满足这个句子――, que hace que el equipo se concentre en los resultados, y no en el producto que alguien primero piensa―,
 
-## El marco de seis partes
+## 六部分框架 (El marco de seis partes)
 
-| Part | Question |
+| 部分 | 问题 |
 |---|---|
-| User | Who experiences the problem directly? |
-| Situation | When and where does it occur? |
-| Current behavior | What happens today, including workarounds? |
-| Desired outcome | What observable state should improve? |
-| Constraints | Which safety, policy, cost, or compatibility limits are fixed? |
-| Non-goals | What tempting adjacent work is excluded? |
+| 用户（User） | 谁直接经历问题？ |
+| 情境（Situation） | 问题何时、何地发生？ |
+| 当前行为（Current Behavior） | 今天实际发生什么，包括变通办法？ |
+| 期望成效（Desired Outcome） | 哪种可观察状态应改善？ |
+| 约束（Constraints） | 哪些安全、政策、成本或兼容性限制是固定的？ |
+| 非目标（Non-goals） | 排除哪些有诱惑力的相邻工作？ |
 
 ```mermaid
 flowchart LR
-  U[User and situation] --> C[Current behavior]
-  C --> O[Desired outcome]
-  O --> K[Constraints]
-  K --> N[Non-goals]
-  N --> E[Evidence question]
+  U[用户与情境] --> C[当前行为]
+  C --> O[期望成效]
+  O --> K[约束]
+  K --> N[非目标]
+  N --> E[证据问题]
 ```
 
-## Encontrar una solución
+## 发现解决方案入(Encuentra una fuga de solución)
 
-Las declaraciones de resultados filtran soluciones cuando contienen una forma de producto, interfaz, elección de modelo, marco o arquitectura que no se ha obtenido por evidencia.
+Si la declaración de resultados contiene una forma de producto, interfaz, modelo de selección, marco o estructura que aún no está apoyada, se producirá una fuga de información sobre el proceso de resolución.
 
-- Los usuarios reciben un resumen semanal de IA filtra el resumen y la cadencia.
-- Los usuarios entienden los cambios de cuentas antes de que la aprobación indique el resultado.
-- Deploye una base de datos vectorial filtraciones de infraestructura.
-- La evidencia de políticas pertinentes está disponible durante la revisión afirma una capacidad.
+-  Usuario recibe semanalmente  resumen 提前 fija forma y frecuencia de resumen 
+-  usuario en la aprobación previo entender el cambio de cuenta 陈述的是结果──
+- 部署向量数据库提前 fijación de la infraestructura。
+-  examen en el que se puede obtener un certificado de política  declaración de capacidad 
 
-Las restricciones pueden nombrar la tecnología cuando la compatibilidad realmente la arregla.
+Si los requisitos de compatibilidad realmente limitan la selección de la tecnología, se puede escribir la tecnología en un conjunto, al tiempo que se registra por qué se debe usarla.
 
-## Las restricciones protegen el resultado
+## 约束保护成效 (Constrisiones protegen el resultado)
 
-Las restricciones no son detalles de implementación, son parte del objetivo del mundo real:
+约束 no es un detalle de realización, sino parte del objetivo real:
 
-- No hay producción que escriba durante el diagnóstico;
-- la respuesta dentro del presupuesto de tiempo de incidente;
-- los eventos de auditoría existentes siguen siendo autorizados;
-- no hay nueva dependencia del tiempo de ejecución;
-- El comportamiento de accesibilidad se mantiene intacto.
+- 诊断期间不写入生产;
+- Responder en el presupuesto del tiempo de accidente;
+-  los hechos de auditoría existentes siguen siendo registros de autoridad;
+- no se vuelve a utilizar;
+- 保持无障碍行为完整──
 
-Una construcción que alcanza el resultado violando una restricción no ha alcanzado el resultado.
+Ÿ la violación de la obligación sólo alcanzó el resultado de la realización, no alcanzó el resultado.
 
-## Los objetivos no crean límites
+## Nonobjective establecer frontera (no objetivos)
 
-Los objetivos no útiles impiden que una pieza útil se convierta en una plataforma.
+No objetivo evitar que los trozos útiles se conviertan en plataformas.
 
-- no se realizará ninguna reparación automática;
-- no hay nuevo sistema de enrutamiento de alerta;
-- no sustituir al comandante incidente;
-- No hay análisis históricos en esta rebanada.
+- no se puede modificar automáticamente;
+- Sistema de tránsito de la policía;
+- No sustituir a los agentes de accidentes;
+- Cuando se hace un análisis histórico.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio valida una`OutcomeFrame`y escribe.`outputs/outcome-frame.json`¿ Qué ?
+实验验证  experimentación`OutcomeFrame`,并写入 `outputs/outcome-frame.json`¿Qué es eso?
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Reemplazar el resultado deseado con utilizar el asistente de incidente. El validador debe señalar que la salida propuesta se filtró en el resultado.
+Se trata de un proyecto de investigación que se ha desarrollado en el ámbito de la seguridad y la seguridad de los vehículos.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Reescriba una solicitud de características de su backlog como un marco de resultado.
-2. Añadir una restricción que cambie las soluciones que siguen siendo posibles.
-3. Añadir dos no objetivos que mantengan la primera rebanada pequeña.
-4. Identifique la observación más temprana que contradija el resultado deseado.
-5. Escriba tres resultados diferentes que podrían satisfacer el mismo resultado.
+1. Se realizará una solicitud de modificación de las funciones de la lista de espera en un marco de ejecución.
+2. Añadir un conjunto de soluciones que cambiará la solución disponible.
+3. Añade dos no objetivos, deja que los primeros pedazos se mantengan pequeños.
+4. 找出最早能否定期望成效的观察──
+5. Escribir tres diferentes productos, para que todos puedan satisfacer el mismo resultado.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para tratar los objetivos del mundo real como el anclaje para el trabajo del software.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), para refinar los objetivos de alto nivel en restricciones y requisitos operativos.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutirá los objetivos reales como puntos de trabajo de software.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), se discutirá la especificación de los objetivos de alto nivel en relación con las necesidades operables.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/outcome-frame.json`La siguiente lección lo prueba con el flujo de trabajo que la gente realiza.
+Mantener`outputs/outcome-frame.json`下一课将用人们实际执行工作流检查它

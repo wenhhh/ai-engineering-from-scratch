@@ -1,98 +1,99 @@
-# Escriba especificaciones que preserven el juicio
+# 编写保留判断空间的规格(Escribe especificaciones que preserven el juicio)
 
-> Una especificación útil fija invariantes y pruebas dejando abiertas opciones de implementación reversibles. Es un límite de decisión, no un guión.
+> La norma es la que fija la constante y la evidencia, al mismo tiempo que abre la opción de realización inversa.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 50
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 课
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Resultados separados, invariantes, ejemplos, no objetivos y prueba.
-- Marque las decisiones como cerradas, limitadas o delegadas.
-- Preserva el juicio de los agentes donde las opciones son baratas y reversibles.
-- Requerir puestos de control humanos donde las consecuencias o el comportamiento público cambie.
+- 区分成效、不变量、示例、非目标与证明──
+- La decisión será marcada como un bloqueo, un límite o una comisión.
+- En la elección de bajo costo y opcional, mantener el espacio de juicio inteligente.
+- 后果或公开行为改变时要求人工检查点──
 
-## Dos extremos malos
+## 两个糟糕极端(Dos malos extremos)
 
-Una tarea subespecificada le pide a un agente que adivine el sistema.
+ Las tareas de falta de regulación obligan a los requisitos reales del sistema de suposición de inteligencia; las tareas de falta de regulación hacen que se realice según un diseño que ya puede haberse producido errores
 
-El medio útil es un contrato ejecutable:
+Hay un camino intermedio útil que puede ejecutarse:
 
-| Surface | Purpose |
+| 方面 | 用途 |
 |---|---|
-| Outcome | The observable result |
-| Invariants | Conditions that must always remain true |
-| Examples | Concrete cases that reveal intent |
-| Non-goals | Adjacent behavior intentionally excluded |
-| Decision policy | Which choices are locked, bounded, or delegated |
-| Proof | Evidence required before completion |
+| 成效（Outcome） | 可观察结果 |
+| 不变量（Invariants） | 必须始终成立的条件 |
+| 示例（Examples） | 揭示意图的具体案例 |
+| 非目标（Non-goals） | 有意排除的相邻行为 |
+| 决策政策（Decision Policy） | 哪些选择锁定、有界或委托 |
+| 证明（Proof） | 完成前需要的证据 |
 
-## Tres modos de decisión
+## 三种决策模式 (Tres modos de decisión)
 
-- **Locked:**El agente no debe elegir: uso para la compatibilidad pública, autoridad, seguridad, coste irreversible o compromiso de producto.
-- **Bounded:**El agente puede elegir dentro de límites explícitos. Uso para presupuestos de búsqueda, recuentos de retemplaje, dependencias permitidas, o una familia de interfaz conocida.
-- **Delegated:**El agente es dueño de la elección y debe explicarla.
+- **锁定（Locked）：**智能体不得选择――用于公开兼容性、权限、安全、不可逆成本或产品承诺――
+- **有界（Bounded）：**智能体可在明确限制内选择;; para buscar presupuesto ̇重试次数、 permitir depender o familiar familiar de la conexión ̇
+- **委托（Delegated）：**智能体拥有选择权,并必须解释――用于本地结构、名称、可逆重构和实现细节――
 
 ```mermaid
 flowchart LR
-  D[Decision] --> C{Consequence and reversibility}
-  C -->|High consequence| L[Locked]
-  C -->|Known safe range| B[Bounded]
-  C -->|Cheap and reversible| A[Delegated]
-  L --> H[Human checkpoint]
-  B --> P[Agent proposes within limits]
-  A --> I[Agent implements and proves]
+  D[决策] --> C{后果与可逆性}
+  C -->|后果重大| L[锁定]
+  C -->|已知安全范围| B[有界]
+  C -->|成本低且可逆| A[委托]
+  L --> H[人工检查点]
+  B --> P[智能体在限制内提出方案]
+  A --> I[智能体实现并证明]
 ```
 
-## Especifique el comportamiento mediante ejemplos
+## 通过示例规定行为 (especificar el comportamiento a través de ejemplos)
 
-Los ejemplos comprimen mejor la intención que los adjetivos. Helpful, robust, y production-ready no son ejecutables. Un pequeño conjunto de ejemplos normales, ventajas, fallas y prohibidos da algo concreto tanto al constructor como al verificador.
+Ejemplo: Un grupo de casos normales, fronteras, fracasos y prohibiciones, que permitan a los constructores y verificadores tener objetos específicos.
 
-Los ejemplos no reemplazan a las invariantes.
+Ejemplo no puede sustituir la constante. Un caso no puede demostrar la norma de seguridad universal.
 
-## La prueba debe coincidir con la afirmación
+## 证明必须匹配主张(La prueba debe coincidir con la reclamación)
 
-- Una prueba de unidad demuestra un contrato de función local.
-- Una prueba de cable prueba la serialización y el comportamiento de transporte.
-- Un viaje en el navegador demuestra una ruta de interfaz.
-- Un conjunto de repeticiones prueba el comportamiento sobre casos representativos.
-- Un registro de auditoría prueba que se cumplen los límites de autoridad.
+- 单元测试证明局部函数契约──
+- 网络测试证明序列化与传输行为──
+- 浏览器操作流程证明界面路径──
+- De hecho, el hecho de que el Estado miembro haya adoptado un procedimiento de ejecución de la ley no puede ser justificado.
+- 审计日志证明 Se respetan los límites de los derechos.
 
-No acepte una capa inferior como prueba de una afirmación de capa superior.
+No acepte la evidencia de nivel bajo para demostrar la tendencia de nivel alto.
 
-## Preserva deliberadamente lo desconocido
+## Tengo intención de conservar los desconocidos
 
-Una especificación puede decir que la aplicación puede elegir cualquier fuente de lectura única que recaiga dentro del presupuesto temporal. Eso no es vaguedad.
+规则可以说实现可选择任何可以在时间预算内回归的只有读取来源── esto no es un claro, sino que tiene límites con los requisitos de prueba de decisión deliberada encargada──
 
-Las especificaciones deben evolucionar cuando las pruebas cambian. Preserva la razón detrás de las opciones bloqueadas y limitadas para que equipos posteriores puedan revisarlas sin arqueología.
+ Cuando los datos cambian, las normas también deben evolucionar                                                                                                                                                                                                                                                        
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio valida cada superficie del contrato, verifica los modos de decisión y escribe.`outputs/executable-specification.json`¿ Qué ?
+实验证契约的每方面,检查决策模式,并写入 `outputs/executable-specification.json`¿Qué es eso?
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Mover la decisión de escribir la producción de bloqueado a delegado. Explicar por qué el esquema acepta el valor pero el riesgo del producto no.
+La producción se transfiere de la producción a la producción, pero no se adapta a los requisitos del producto.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Convierta un boleto de atrasos en las seis superficies de especificaciones.
-2. Reemplazar las tres instrucciones de implementación por una invariante y dos ejemplos.
-3. Marque cada decisión y justifique cada elección bloqueada o limitada.
-4. Añadir un recibo de prueba para cada invariante.
-5. Eliminar una restricción que no tenga evidencia o razonamiento para el riesgo.
+1. Se realizarán seis aspectos de la transformación de la obra en el orden del día.
+2. Con un constante con dos ejemplos sustituye tres instrucciones de realización.
+3.  Marcar cada decisión, y explicar las bases de cada bloqueo o elección.
+4. Por cada cantidad de pruebas añadidas.
+5.  Remover un elemento sin pruebas o riesgos basados en la obligación
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para la relación entre objetivos, especificaciones precisas, validación, acuerdo y evolución.
-- [Zave and Jackson, Four Dark Corners of Requirements Engineering](https://doi.org/10.1145/267895.267896), para la separación de supuestos, requisitos y especificaciones ambientales.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398), para preservar por qué existe un requisito y de dónde proviene.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir objetivos, especificar las normas, verificar, poner en común y desarrollar relaciones.
+- [Zave 与 Jackson：需求工程的四个暗角（Four Dark Corners of Requirements Engineering）](https://doi.org/10.1145/237432.237434), Discus区环境假设、需求与规则──
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398), discutir por qué existe la necesidad de retención y su origen.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/executable-specification.json`Se convierte en el contrato que comparten los agentes de codificación y los revisores humanos.
+Mantener`outputs/executable-specification.json` Se convirtió en un convenio común entre los organismos inteligentes programadores y los examinadores artificiales

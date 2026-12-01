@@ -1,120 +1,121 @@
-# Convierte cada corrección de agente en una mejora del sistema
+# Redes de corrección de cada agente en una mejora del sistema)
 
-> Una corrección que sólo se encuentra en el chat corrige una ejecución. Una corrección promovida a una prueba, límite, ejemplo o herramienta mejora cada ejecución posterior.
+> Sólo queda en el chat, sólo repara una vez la ejecución.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 37 to 41
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 37 至 41 课
+**Time:** 约 65 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Convierta las correcciones de agente en controles duraderos.
-- Coloque cada control en la capa más temprana que pueda prevenir la recurrencia.
-- Desdobla las lecciones repetidas con huellas dactilares estables.
-- Retirar controles que ya no protegen un riesgo real.
+- La corrección del cuerpo inteligente se convierte en un control permanente.
+- Colocar el control en los primeros niveles de la prevención de la repetición.
+- Usando un pegatín de la mano para repetir la experiencia de la mano.
+- Stoppl ha cessado de utilizar medidas de control de riesgos reales
 
-## Las correcciones son evidencia
+## 纠正就是证据 (Las correcciones son pruebas)
 
-Cuando le dices a un agente que no edite ese archivo, has aprendido que el límite de alcance no era ejecutable. Cuando dices que esta forma de salida está equivocada, has aprendido que faltó un ejemplo o prueba. Cuando la configuración falla de nuevo, has aprendido que el conocimiento del entorno pertenece a la automatización.
+告诉智能体不要编辑文件时,你发现范围边界不可执行时,你发现输出格式错误时,你发现缺少示例或测试时,环境准备再次失败时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识应进入自动化时,你发现环境知识不能编辑文件的范围不行.
 
-Trata la corrección como una observación sobre el sistema de trabajo, no como un error de escritura.
+En el caso de la redacción de textos, la corrección es una observación del sistema de trabajo, no un error de redacción.
 
-## Promoverse a la capa más temprana eficaz
+## 提升至最早有效层 (Promover a la capa efectiva más temprana)
 
-Utilice este orden:
+按以下顺序处理:
 
-| Recurring failure | Durable destination |
+| 反复失败 | 持久化归宿 |
 |---|---|
-| Wrong result or regression | Test or evaluation |
-| Off-scope or unsafe action | Scope or permission policy |
-| Repeated setup or command mistake | Automation or tool |
-| Repeated output-format mistake | Canonical example plus validator |
-| Ambiguous local convention | Instruction with a scenario check |
-| Product disagreement | Human decision record |
+| 错误结果或回归 | 测试或评估 |
+| 范围外或不安全操作 | 范围或权限政策 |
+| 反复发生的环境准备或命令错误 | 自动化或工具 |
+| 反复发生的输出格式错误 | 规范示例加验证器 |
+| 含糊的本地惯例 | 带场景检查的指令 |
+| 产品分歧 | 人工决策记录 |
 
-Un tipo que evita un estado inválido es más fuerte que un comentario de revisión que lo capta después. Una prueba enfocada es más fuerte que un párrafo que pide al agente que recuerde.
+Cuanto más temprano el costo de control más bajo, más difícil es detener el estado de inefficacia, más fuerte es su revisión después de descubrirlo, más fuerte es el análisis de enfoque, más fuerte es la descripción de un cuerpo inteligente que requiere de un cuerpo inteligente.
 
 ```mermaid
 flowchart LR
-  O[Observed correction] --> C[Find root cause]
-  C --> T{Earliest owner}
-  T --> E[Example or type]
-  T --> V[Test or evaluation]
-  T --> S[Scope or policy]
-  T --> A[Automation]
-  T --> H[Human decision]
-  E --> N[Next run starts stronger]
+  O[观察到的纠正] --> C[寻找根因]
+  C --> T{最早责任层}
+  T --> E[示例或类型]
+  T --> V[测试或评估]
+  T --> S[范围或政策]
+  T --> A[自动化]
+  T --> H[人工决定]
+  E --> N[下次运行从更强基础开始]
   V --> N
   S --> N
   A --> N
   H --> N
 ```
 
-## El registro de Ratchet
+## 棘轮记录 (El registro de Ratchet)
 
-Captura:
+记录:
 
-- síntoma;
-- la causa raíz;
-- consecuencia;
-- el número de recurrencias;
-- el control elegido;
-- la verificación para el control;
-- el propietario;
-- fecha para revisarlo o retirarlo.
+-  síntomas;
+- 根因;
+- 后果;
+- 复发次数;
+- El control de la elección;
+- 控制的验证方式;
+-  responsable;
+- 复查或退役日期──
 
-No promueva cada preferencia única, sino que se promueve una corrección cuando la recurrencia o la consecuencia justifiquen una complejidad permanente.
+No es necesario consolidar cada preferencia temporal. Sólo la frecuencia de repetición de problemas o los resultados que valgan la pena de que el sistema asuma complejidad adicional a largo plazo, corregirán esta fijación como medida de control.
 
-## Causa y síntoma separados
+## 区分原因与症状 (Causa y síntoma separados)
 
-El agente editado README es un síntoma.
+智能体编辑了 README是症状──可能原因包括:
 
-- la tarea permitió la raíz del repositorio;
-- los documentos se consideraron implícitamente seguros;
-- la ejecución y documentación del plan en conjunto;
-- dos trabajadores tenían propiedad superpuesta.
+- 任务允许修改仓库根目录;
+- 文档被隐含视为安全;
+- 计划把实现和文档捆绑;
+- 两个工作者所有权重叠──
 
-Cada causa pertenece a un control diferente, y una regla que simplemente repite el síntoma fallará en el siguiente caso ligeramente diferente.
+Cada causa tiene un control diferente. Sólo las reglas de la repetición de los síntomas, fallarán en el siguiente caso con un poco de diferencia.
 
-## Los controles también se desmoronan
+## Control también se descompone
 
-Los controles antiguos pueden entrar en conflicto, inflar el contexto y codificar un sistema que ya no existe.
+Las medidas de control antiguas pueden entrar en conflicto entre sí, o tomar demasiada cantidad de información, o continuar utilizando el sistema de manera precoz.
 
-- la arquitectura subyacente cambió;
-- se sustituye por un control ejecutable más fuerte;
-- el fallo no se ha repetido en una ventana significativa;
-- El control crea más fricción que el riesgo que evita.
+- Cambios de estructura de la base;
+- El control ejecutable más fuerte lo ha reemplazado;
+- En el sentido de la observación en la ventana no se vuelve a repetir;
+-  control de la resistencia causada por el control sobrepasa el riesgo de su prevención.
 
-El objetivo no es el archivo de instrucciones más largo, sino el sistema más pequeño que preserva el juicio ganado con dificultad.
+目標不是 el documento de instrucciones más largo, sino el sistema más pequeño de poder de juicio.
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio clasifica las correcciones, las promueve en controles, duplica las huellas dactilares y escribe.`outputs/feedback-ratchet.json`¿ Qué ?
+ experimentación en la clasificación de corrección, su elevación para controlar, uso de la identificación de los dedos,并写入 `outputs/feedback-ratchet.json`¿Qué es eso?
 
-- ¿Qué quieres decir ?
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Añadir dos correcciones con diferentes formulaciones con la misma causa. Mejorar la normalización hasta que se desmoronan en un control sin colapsar fallas no relacionadas.
+Añadir dos palabras diferentes pero por la misma razón corrección.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Toma cinco correcciones de una sesión reciente de codificación y clasifica sus verdaderos propietarios.
-2. Sustituye una regla en prosa por una prueba ejecutable.
-3. Añadir una ponderación de consecuencias para que una primera aparición grave pueda ser promovida inmediatamente.
-4. Añadir un propietario y fecha de jubilación a la salida del laboratorio.
-5. Revise una instrucción de agente existente y borra sólo después de demostrar que existe un control más fuerte.
+1. Desde la reciente programación de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones de sesiones
+2. Usado por ejecutar test sustituir una frase de la regla.
+3. Añadir el peso de los efectos, hacer que los problemas graves aparezcan por primera vez y se puedan aumentar inmediatamente para controlar.
+4. Para experimentar, hacer y hacer,
+5. 审查一条现有智能体指令, sólo prueba que existe un control más fuerte después de eliminarlo.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), para convertir los objetivos en preguntas y mediciones operativas.
-- [Shinn et al., Reflexion](https://arxiv.org/abs/2303.11366), para utilizar rastros de retroalimentación para mejorar las decisiones posteriores sin cambiar los pesos del modelo.
-- [Madaan et al., Self-Refine](https://arxiv.org/abs/2303.17651), para la retroalimentación iterativa y revisión dentro de un bucle de tareas.
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf), el objetivo se convertirá en el problema y la medición operable.
+- [Shinn 等：Reflexion](https://arxiv.org/abs/2303.11366), discutir no cambiar el modelo de peso, utilizar la contr trajectoria para mejorar la posterior decisión¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- [Madaan 等：自我改进（Self-Refine）](https://arxiv.org/abs/2303.17651), discutir el ciclo de tareas en la que se encuentran las contradicciones y las modificaciones.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/feedback-ratchet.json`Es el final duradero del camino de la ingeniería asistida por agentes y la entrada a futuras modificaciones en el banco de trabajo.
+Mantener`outputs/feedback-ratchet.json`它是智能体辅助工程 (Agencia Asistida Ingeniería) 路线最终留下的持久化产品, también posterior工作台变更的输入──

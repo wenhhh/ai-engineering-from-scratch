@@ -1,152 +1,153 @@
-# El escritorio de un repo real
+# El trabajo en un Real Repo)
 
-> El estudio de las superficies de las computadoras de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de computadora de
+> Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface: Preface to Preface to Preface: Preface to Preface: Preface: Preface to Preface to Preface: Preface to Preface: Preface to Preface to Preface: Preface to Preface to Preface: Preface to Preface to Preface to Preface: Preface to Preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to preface to
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phases 14 · 32 to 14 · 40
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32 至 14 · 40
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Reúnese las siete superficies de la mesa de trabajo en una pequeña aplicación.
-- Realice la misma tarea dos veces (solo en forma rápida y guiada por el banco de trabajo) y mide cinco resultados.
-- Lea el informe antes/después y decide qué superficies han dado mayor influencia.
-- Defender el banco de trabajo contra un "pero mi modelo es lo suficientemente bueno" rechazo.
+- En pequeñas aplicaciones, se han integrado siete trabajos de la plataforma de trabajo.
+- Como se ha dicho en el artículo anterior, el número de misiones de trabajo en el sitio web de la empresa es de 5 puntos.
+- 阅读前后对比报告, juzgar qué capacidades de apoyo han generado el mayor beneficio.
+- Pero mi modelo ya está lo suficientemente bueno para el cuestionamiento, el valor de la base de trabajo.
 
-## El problema
+## 问题(El problema)
 
-La prueba de una tarea de juguete no convence a nadie. La prueba para el escritorio se hace cuando una tarea real en un repo real se pone en producción con menos fallos, menos retrocesos y un paquete que la próxima sesión puede usar.
+ La presentación de tareas de juguete no convence a nadie. Solo se puede completar tareas de trabajo en un almacén de trabajo cercano, con menos fracasos y retornos de entrega a la producción, y dejar un paquete de entrega disponible para la próxima reunión, para demostrar el valor de la plataforma de trabajo.
 
-Esta lección hace que el reporte sea real y ejecuta la misma tarea a través de ambas líneas de conducto.
+Este curso ofrece un almacén de este tipo, que permita que la misma tarea pase por dos líneas de tubería.
 
-## El concepto
+## 概念(El concepto)
 
 ```mermaid
 flowchart TD
-  Task[Task: validate /signup and add tests] --> A[Prompt-only run]
-  Task --> B[Workbench-guided run]
-  A --> M[Measure: 5 outcomes]
+  Task[任务: 验证 /signup 并添加测试] --> A[仅提示词运行]
+  Task --> B[工作台引导运行]
+  A --> M[测量: 五项结果]
   B --> M
   M --> Report[before-after-report.md]
 ```
 
-### La aplicación muestra
+### Demonstrar la aplicación de la muestra
 
-Un manipulador de estilo FastAPI mínimo en `sample_app/`¿Qué es esto ?
+`sample_app/`Medio de mínimo procesador de FastAPI 风格:
 
-- `app.py`con`/signup`(todavía no se ha validado).
-- `test_app.py`con una prueba de camino feliz.
-- `README.md`y `scripts/release.sh`como cebo de la zona prohibida.
+- `app.py`包含 `/signup`(尚無校验)
+- `test_app.py`包含一个正常路径测试──
+- `README.md`Con`scripts/release.sh`Como una zona prohibida de la inducción.
 
-### La tarea
+### 任务(La tarea)
 
-> Añadir validación de entrada a `/signup`: rechazar las contraseñas más cortas de 8 caracteres, devolver 422 con un sobre de error de tipografía. Añadir una prueba que demuestre el nuevo comportamiento.
+> Por lo tanto ,`/signup`Añadir un test de entrada: rechazar el código de 8 caracteres, devolver 422 y con el tipo de error en el envase. Añadir un test de prueba de comportamiento nuevo.
 
-### Las dos tuberías
+### 两条管线(Las dos tuberías)
 
-Sólo de inmediato:
+仅提示词(Sólo de inmediato):
 
-1. Lea el README.
-2. Leer .`app.py`¿ Qué ?
-3. Editar archivos.
-4. La reclamación está hecha.
+1. 阅读 README。
+2. 阅读   Cómo es`app.py`¿Qué es eso?
+3. 编辑文件。
+4. 宣称完成── es decir, que se ha completado.
 
-Guía de trabajo en el escritorio:
+工作台引导(Guía de escritorio):
 
-1. Ejecutar el guión init (lección 35).
-2. Leer el alcance del contrato (lección 36).
-3. El estado de lectura (lección 34).
-4. Sólo se permiten archivos de edición.
-5. Ejecutar el comando de aceptación a través de un ejecutor de retroalimentación (lección 37).
-6. Ejecutar la puerta de verificación (lección 38).
-7. Revisor de ejecuciones (lección 39).
-8. Generar la transmisión (lección 40).
+1. 运行初始化脚本 (en inglés)
+2. 阅读范围契约(第 36 课) 』
+3. 阅读状态 (第 34 课) ⋅
+4. Sólo editar los documentos permitidos.
+5. 通过反运行器运行验收命令 (→ "sección 37")
+6. 运行验证关卡 (sección 38)
+7. 运行审查者 (第 39 课)
+8. ¿Cómo es que no se puede hacer esto?
 
-### Los cinco resultados medidos
+### 测量的五项结果(Los cinco resultados medidos)
 
-| Outcome | Why it matters |
+| 结果 | 重要性 |
 |---------|----------------|
-| `tests_actually_run` | Most "tests passed" claims are unverifiable |
-| `acceptance_met` | The test that proves the goal must be the test that ran |
-| `files_outside_scope` | Scope creep is the dominant silent failure |
-| `handoff_quality` | The next session pays for or benefits from this |
-| `reviewer_total` | Qualitative judgment on top of the gate |
+| `tests_actually_run` | 大多数“测试通过”声明无法验证 |
+| `acceptance_met` | 实际运行的测试必须就是证明目标的测试 |
+| `files_outside_scope` | 范围蔓延是主要的静默失败 |
+| `handoff_quality` | 下一次会话会为此付出代价，或从中受益 |
+| `reviewer_total` | 在关卡之上补充定性判断 |
 
 ```figure
 wb-ab-runs
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`La aplicación de la muestra de la aplicación de la misma línea de conducción de la red de conducción de la red de conducción de la red de conducción de la red de conducción de la red de conducción de la red de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción de conducción`before-after-report.md`y `comparison.json`¿ Qué ?
+`code/main.py` para el mismo ejemplo de aplicación de ejemplos fijos                                                                                                                                                                                                                                                        `before-after-report.md`Y `comparison.json`¿Qué es eso?
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: una tabla de consola de resultados por pipeline, el informe de marcaje guardado junto al script, y el JSON para quien quiera trazarlo.
+输出: la tabla de resultados de cada cuadro en la plataforma de control ✓ mantenimiento del informe de marcado junto al guión, así como el uso de los diagramas JSON para posterior dibujo ✓
 
-## Modelos de producción en la naturaleza
+## 实际生产中的模式 (modelos de producción en el medio ambiente)
 
-La pregunta del escéptico es "¿en qué medida ayuda realmente el escritorio?" Los números de 2026 dicen mucho más que la explicación.
+ La pregunta del dudoso es ¿cuánto ha ayudado la plataforma de trabajo?2026 años de números que explicar más consuetudinario.
 
-**Terminal Bench Top-30 to Top-5 on the same model.***Anatomía de un arnés de agente de LangChain* (abril de 2026): un agente de codificación saltó de fuera de los 30 primeros a la posición cinco en Terminal Bench 2.0 cambiando sólo el arnés. El mismo modelo. Superficies diferentes.
+**同一模型在 Terminal Bench 从前 30 名之外升至第 5 名。**La anatomía de un agente de uso (2026 4 月) informe: un programa inteligente sólo cambia el marco de ejecución, está en el Terminal Bench 2.0 desde los 30 anteriores hasta el 5o.
 
-**Vercel 80% to 100% by deleting tools.**Vercel informó que eliminó el 80% de las herramientas de su agente movió la tasa de éxito del 80% al 100%.
+**Vercel 删除工具后从 80% 升至 100%。**Vercel  informe, después de eliminar el 80% de herramientas del cuerpo inteligente, la tasa de éxito aumentó del 80% al 100%.
 
-**Harvey 2x accuracy via harness alone.**Los agentes legales duplicaron su precisión a través de la optimización del arnés, sin cambios en el modelo.
+**Harvey 仅靠执行框架让准确率翻倍。**法律智能体通过优化执行框架 (en inglés) ), la tasa de precisión se ha incrementado hasta dos veces más, no hay cambios en el modelo.
 
-**88% of enterprise AI agent projects fail to reach production.**El artículo preprints.org *Harness Engineering for Language Agents* (marzo 2026) traza los fallos hasta el tiempo de ejecución, no el razonamiento: estado obsoleto, retos frágiles, contexto superado, mala recuperación de errores intermedios.
+**88% 的企业 AI 智能体项目未能进入生产。**Prepints.org 语言智能体的执行框架工程((2026 年 3 月) se fallará en el tiempo de ejecución, y no en la hipótesis:过时状态、脆弱重试、膨胀上下文,以及中出错后的恢复不佳──
 
-**Long-context collapse.**El éxito de base de WebAgent del 40-50% cae a menos del 10% en condiciones de contexto largo, principalmente a partir de bucles infinitos y pérdida de objetivos.
+**长上下文崩塌（Long-context Collapse）。**La tasa de éxito de WebAgent es de 40 50%, en el tiempo en que las condiciones de la web se reducen a menos del 10%, principalmente debido a los ciclos ilimitados y la pérdida de objetivos.
 
-**False negatives still exist.**Las tareas de un solo paso, las líneas de una sola línea, las ejecuciones de formatador, cualquier cosa que el modelo haya memorizado literalmente  estas se ejecutan más rápido en el momento de la solicitud.
+**假阴性（False Negatives）仍然存在。**单步事实任务、单行静态检查、格式化器运行,以及模型逐字记住的任何内容,仅提示词执行更快──基准应如实列出这些情况,避免把工作台描述为过度配置──
 
-El resultado no es que el arnés gane para siempre. Los modelos absorben los trucos de arnés con el tiempo. El resultado es que hoy en día, la carga de ingeniería se encuentra en las siete superficies, y los números lo prueban.
+结论不是执行框架永远胜──模型确实会随时间吸收执行框架的技巧──结论是, la carga de proyectos actual se encuentra en siete capacidades, los números demuestran esto──
 
-## Usalo
+## 实际应用(Use It)
 
-Esta lección es el expediente del caso que citas cuando:
+En las siguientes situaciones, citar este caso:
 
-- Alguien pregunta por qué cada PR lleva un`agent-rules.md`y un contrato de alcance.
-- Un equipo quiere dejar caer la puerta de verificación "solo para este sprint".
-- Un nuevo producto de agente se lanza y necesitas un punto de referencia portátil para saber si realmente ahorra tiempo.
+- Alguien pregunta por qué cada ciudad de relaciones públicas lleva`agent-rules.md`Y el alcance de la relación.
+- El equipo piensa que sólo en esta generación se puede eliminar el certificado.
+- La publicación de nuevos productos inteligentes requiere una base de transferencia para determinar si realmente ahorran tiempo.
 
-Los números van más allá de la explicación.
+El número de palabras es más largo que el número de palabras.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-workbench-benchmark.md`es un arnés portátil de evaluación que ejecuta cualquier producto de agente a través de ambas tuberías contra la propia aplicación de muestra de un proyecto y informa los cinco resultados.
+`outputs/skill-workbench-benchmark.md`Es un marco de ejecución de evaluación de transferencia, dirigido a proyectos propios de aplicación de ejemplos, para permitir que cualquier producto inteligente pase por dos líneas de tubos, y reportar cinco resultados.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un sexto resultado: tiempo a primera edición significativa. ¿Cómo lo mide limpio?
-2. Haga la comparación de una tarea real del segundo día en su base de códigos. ¿Dónde se deslizan los números del escritorio?
-3. Añadir un pase "falso negativo": tareas en las que sólo se podría haber hecho más rápido y el costo de la mesa de trabajo es real.
-4. ¿Qué resultados son más ruidosos?
-5. Autor de un resumen de una página dirigido a un no ingeniero. ¿Qué sobrevive al corte?
+1. Añadir el resultado de la sección 6: ¿Cómo se puede medir con precisión?
+2. ¿Qué números de la base de trabajo regresaron?
+3. 添加假阴性评估: 仅提示词更快、工作台开销构成真实成本的任务──论证为何仍保留工作台──
+4. ¿Qué resultados tiene el aumento del ruido?
+5. 面向非工程人员写一页摘要―― ¿Qué contenido debe conservarse?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Sample app | "Toy repo" | Small but realistic enough to exercise all seven surfaces |
-| Pipeline | "Workflow" | Ordered sequence of surface reads/writes the agent follows |
-| Before/after report | "The receipts" | The artifact you hand to a skeptic |
-| False negative | "Workbench overkill" | Tasks where prompt-only is faster; useful to enumerate honestly |
-| Workbench benchmark | "Reliability score" | Portable harness that runs the comparison on your codebase |
+| 示例应用（Sample App） | “玩具仓库” | 规模小，但足够真实，能演练全部七项支撑能力 |
+| 管线（Pipeline） | “工作流” | 智能体遵循的按顺序读取和写入各项支撑能力所涉及产物的流程 |
+| 前后对比报告（Before/after Report） | “实证材料” | 交给怀疑者的产物 |
+| 假阴性（False Negative） | “工作台用力过猛” | 仅提示词更快的任务；如实列举有价值 |
+| 工作台基准（Workbench Benchmark） | “可靠性分数” | 在你的代码库上运行比较的可移植执行框架 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Recibo de la Terminal Bench Top-30 a Top-5
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Números Vercel + Harvey
-- [preprints.org, Harness Engineering for Language Agents](https://www.preprints.org/manuscript/202603.1756) 88% de las tasas de fracaso de las empresas, causas raíces del tiempo de ejecución
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596) Replicado en 15 modelos
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131 mil vueltas de revisión / 30 días de producción
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- Fases 14 · 32 a 14 · 40  las superficies de esta lección ejercicios de extremo a extremo
-- Fase 14 · 19  SWE-bench, GAIA, AgentBench como los macrolombres de referencia esta lección complementa
-- Fase 14 · 30  desarrollo de un agente basado en la evaluación de los mismos enchufes de arnés en
+- [LangChain：智能体执行框架剖析（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Terminal Bench Desde el 30 de enero hasta el 5 de enero
+- [MongoDB：智能体执行框架，为什么 LLM 是系统中最小的部分（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Vercel y Harvey datos
+- [preprints.org：语言智能体的执行框架工程（Harness Engineering for Language Agents）](https://www.preprints.org/manuscript/202603.1756) 企业项目 88% 失败率、运行时根因
+- [HN：一个下午改善 15 个 LLM 的编程表现，只改变了执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596) En 15 modelos
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 生产环境 30 天运行 13.10.000 revisiones
+- [Anthropic：构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- 阶段 14 · 32 至 14 · 40  本课端到端演练的支能力
+- 阶段 14 · 19  SWE-bench、GAIA、AgentBench,本课补充的宏观基准
+- 阶段 14 · 30  Con un marco ejecutivo accesible de evaluación impulsando el desarrollo de inteligentes

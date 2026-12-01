@@ -1,134 +1,135 @@
-# Bloques de memoria y cálculo del tiempo de sueño
+# 记忆块与休眠时计算(Bloques de memoria y cálculo del tiempo de sueño)
 
-> Un modelo puede editar directamente un bloqueo de memoria funcional discreto, y un agente del tiempo de sueño que consolida la memoria sincrónicamente mientras el agente principal está inactivo.
+> Los modelos de memoria pueden ser editados directamente por el modelo. Los bloques de memoria se dividen en diferentes formas de memoria.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Nombre de los tres niveles de memoria que utiliza Letta (núcleo, recuerdo, archivo) y el papel de cada uno.
-- Explica el patrón de bloqueo de memoria: bloque humano, bloque Persona y bloques definidos por el usuario como objetos de primera clase.
-- Describa lo que es la computación del tiempo de sueño, por qué se encuentra fuera del camino crítico y por qué puede ejecutar un modelo más fuerte que el agente principal.
-- Implemente un bucle de dos agentes scripted donde un agente principal sirve respuestas y un agente de tiempo de sueño consolida bloques entre turnos.
+- Cuenta con tres niveles de memoria de Letta: núcleo (Core) ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
+- 解释记忆块模式: usuario块(bloqueo humano) 角色设定块(personal block) y usuario autodefinir bloque es igual de带类型对象──
+- 描述什么是休眠时计算 (Huy sleep-time computing) 、为什么它位于关键路径之外,以及为什么它可以使用比主智能体更强的模型──
+- 实现 scripting doble ciclo de cuerpos inteligentes, cuerpos inteligentes principales en la aplicación, cuerpos inteligentes durante el sueño integrados entre ramas de memoria.
 
-## El problema
+## 问题(El problema)
 
-MemGPT (lección 07) resolvió el flujo de control de memoria virtual. Surgieron tres problemas de producción:
+MemGPT (第 07 课) resolvió el flujo de control de la memoria virtual, pero en la producción surgieron tres problemas:
 
-1. **Latency.**Cada operación de memoria se encuentra en el camino crítico. Si el agente tiene que recortar, resumir o reconciliar mientras el usuario espera, la latencia de cola explotará.
-2. **Memory rot.**Los escritos se acumulan, los hechos contradictorios permanecen, la recuperación se ahoga en el contenido obsoleto.
-3. **Structure loss.**Una tienda de archivos plana no puede expresar "el bloque humano siempre está en el prompt; el bloque Persona siempre está en el prompt; el bloque de tareas cambia por sesión".
+1. **延迟（Latency）。**Cada operación de memoria está en un camino clave. Si el usuario espera, el cuerpo inteligente también debe cortar, juntar o coordinar conflictos, el tiempo de retraso de la cola aumentará.
+2. **记忆腐化（Memory rot）。**写入不断积累, los hechos rechazados siguen siendo retenidos, los procesos han pasado y el contenido se ha inundado.
+3. **结构丢失（Structure loss）。**Plateau de archivo archivo no puede expresar el bloque de usuario siempre en el mensaje de texto; papel de fijación de un bloque siempre en el mensaje de texto; tarea de un bloque de trabajo en el mensaje de texto.
 
-Letta (letta.com) es el nombre de la plataforma el proyecto MemGPT original adoptado en 2024  el patrón del papel mantiene el nombre MemGPT  y la reescritura de 2026 Letta V1 es un paso posterior y separado.
+Letta(letta.com) es el proyecto original MemGPT  proyecto de 2024                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
 
-## El concepto
+## 概念(El concepto)
 
 ### Tres niveles
 
-| Tier | Scope | Where it lives | Written by |
+| 层级 | 范围 | 存放位置 | 写入者 |
 |------|-------|----------------|------------|
-| Core | Always visible | Inside the main prompt | Agent tool call + sleep-time rewrites |
-| Recall | Conversation history | Retrievable | Automatic turn logging |
-| Archival | Arbitrary facts | Vector + KV + graph | Agent tool call + sleep-time ingest |
+| 核心（Core） | 始终可见 | 主提示词内部 | 智能体工具调用 + 休眠时重写 |
+| 回忆（Recall） | 对话历史 | 可检索 | 自动记录轮次 |
+| 归档（Archival） | 任意事实 | 向量 + KV + 图 | 智能体工具调用 + 休眠时摄入 |
 
-El núcleo es el núcleo MemGPT. Recuerda es el amortiguador de conversación con su cola desalojada.
+La división de la memoria central de MemGPT eliminó el problema de que el diseño de MemGPT de dos niveles asuma múltiples responsabilidades.
 
-### Bloques de memoria
+### 记忆块(bloques de memoria)
 
-Un bloque es una sección tipada, persistente y editable del nivel principal.
+El bloque es un capítulo de tipo de la capa central, que puede ser editado.
 
-- **Human block** hechos sobre el usuario (nombre, función, preferencias, objetivos).
-- **Persona block** el concepto de sí mismo del agente (identidad, tono, restricciones).
+- **用户块（Human block）**: sobre los hechos de usuario, como el nombre, el papel, las preferencias, los objetivos.
+- **角色设定块（Persona block）**El concepto de sí mismo del cuerpo inteligente, como la identidad, el lenguaje, la naturaleza, la naturaleza, la naturaleza, la naturaleza y la naturaleza.
 
-Letta generaliza a bloques definidos por el usuario: a `Task`bloque para el objetivo actual, un `Project`bloque de datos de base de código, una `Safety`bloque para restricciones duras. Cada bloque tiene un`id`¿ Qué ?`label`¿ Qué ?`value`¿ Qué ?`limit`(capítulo de carácter), `description`(para que el modelo sepa cuándo editarlo).
+Letta se publicará para cualquier usuario de bloque de auto-definición: conservar`Task`块、保存代码库事实 `Project`块、保存硬约束的 `Safety`块── cada uno tiene `id`¿Qué es esto?`label`¿Qué es esto?`value`¿Qué es esto?`limit`(字符上限)`description`(让模型知道何时编辑它)
 
-Los bloques se pueden editar a través de la superficie de la herramienta:
+块可通过工具接口编辑:
 
 - `block_append(label, text)`
 - `block_replace(label, old, new)`
 - `block_read(label)`
-- `block_summarize(label)` condensa un bloque que está cerca de su límite.
+- `block_summarize(label)`: compresión cerca de la límite superior de bloques
 
-### Computación del tiempo de sueño
+### 休眠时计算 (computación del tiempo de sueño)
 
-La adición 2025 Letta: ejecutar un segundo agente en el fondo, fuera de la ruta crítica.`learned_context`en bloques compartidos, y consolidar o invalidar los registros de archivo.
+Letta aumentó esta capacidad en 2025: operar un segundo cuerpo inteligente fuera de la base de datos, en el futuro.`learned_context`写入共享块,并整合归档记录或使其失效──
 
-Propiedades que se desprenden:
+La naturaleza que se deriva de ello incluye:
 
-- **No latency cost.**Las respuestas primarias no esperan a las operaciones de memoria.
-- **Stronger model allowed.**El agente de tiempo de sueño puede ser un modelo más caro y más lento porque no tiene limitaciones de latencia.
-- **Natural consolidation window.**Dedup, resumir, invalidar hechos contradictorios cuando el usuario no está esperando.
+- **没有延迟代价（No latency cost）。**La respuesta es que no hay que esperar a que se recuerden las operaciones.
+- **允许使用更强模型（Stronger model allowed）。**El cuerpo inteligente puede usar un modelo más caro y más lento en el sueño, ya que no está limitado por retraso.
+- **自然的整合时机（Natural consolidation window）。**Cuando el usuario no espera, se realiza el re-evaluación, y el hecho de que se haya refutado no funciona.
 
-La forma coincide con cómo trabajan los humanos: haces la tarea, duermes en ella, la memoria a largo plazo se calma durante la noche.
+Esta forma de trabajo es similar a la de la persona: primero hacer tareas, dormir, prolongar la memoria en la noche.
 
-### Razonamiento nativo
+### Originario de la razón)
 
-Letta V1 (`letta_v1_agent`, 2026) se desactiva `send_message`/bate del corazón y en línea `Thought:`Las aplicaciones de respuesta y mensajes (OpenAI) emiten el razonamiento en un canal separado, pasando por turnos (cifrados entre los proveedores en producción). El bucle de control es todavía ReAct.
+Letta V1`letta_v1_agent`,2026) Abandonado `send_message`/ corazón saltar y dentro `Thought:`词元,转向原生推理――Responses API(OpenAI) y带扩展思考的 Messages API(Antropic) en el proceso de producción y producción,并跨轮次经传; en el contexto de producción, en el transcurso de los proveedores, la adopción de la información.
 
-### Cuando este patrón va mal
+### Este modelo va a salir de error (donde este patrón va mal)
 
-- **Block bloat.**Infinito .`block_append`Si el bloque llega al límite, debe enviar un resumen de bloque antes de escribir.
-- **Silent drift.**El agente del sueño reescribe un bloque y el agente principal nunca se da cuenta.
-- **Poisoned consolidation.**El agente del sueño procesa el contenido accesible al atacante en el núcleo.
+- **块膨胀（Block bloat）。**无限调用 `block_append` Pronto alcanzaremos el límite superior                                                                                                                                                                                                                                                          
+- **静默偏移（Silent drift）。**休眠時智能体重写块,主智能体却从未注意到──为块添加版本,并在轨迹中呈现差异──
+- **整合投毒（Poisoned consolidation）。**休眠時智能体将攻击者可触及的内容处理后写入核心层――第 27 课也适用于休眠时处理范围――
 
 ```figure
 memory-blocks
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py` realización:
 
-- `Block` identificación, etiqueta, valor, límite, descripción.
-- `BlockStore` CRUD + `near_limit(label)`¿Qué es eso?
-- Dos agentes con guión  `PrimaryAgent`sirve un turno, `SleepTimeAgent`se consolida entre los turnos.
-- Un rastro que muestra una conversación de tres vueltas con el bloque escribe, más un pase de tiempo de sueño que resume un bloque e invalida un hecho anticuado.
+- `Block`:id、etiqueta、valor、limitad、descripción。
+- `BlockStore`:增删改查(CRUD) con `near_limit(label)`辅助方法── también
+-  Dos escritos inteligentes:`PrimaryAgent`处理轮次,`SleepTimeAgent`En la ronda de entre los integrados.
+- 轨迹展示三轮对话及块写入,再展示一次休眠时处理,对块进行总结并使一个过时事实失效──
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La transcripción muestra la división: los giros primarios son rápidos y producen escritos crudos; el paso del sueño se compacta y limpia.
+记录 muestra la división de las responsabilidades: la primera ronda de respuesta rápida y la producción de la escritura original, el tratamiento durante el descanso responsable de compresión y limpieza.
 
-## Usalo
+## 实际应用(Use It)
 
-- **Letta**(letta.com) para la implementación de referencia.
-- **Claude Agent SDK skills**como conocimiento en forma de bloque  una habilidad es un bloque de instrucciones nombrado, versionado y recuperable que el agente carga a pedido.
-- **Custom builds**Para los equipos que quieren controlar el backend de almacenamiento, utilice el contrato de Letta API para poder migrar más tarde.
+- **Letta**(letta.com) proporcionar referencias para la realización, puede ser administrado o utilizado.
+- **Claude Agent SDK 技能（Skills）**Conocimiento: habilidades es nombre, tiene versión, bloque de instrucciones, inteligentes en carga por necesidad.
+- **自定义构建（Custom builds）**适合希望掌控后端存储的团队――采用Letta API 契约,方便后迁――
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-memory-blocks.md`genera un sistema de bloque en forma de Letta con ganchos de hora de dormir para cualquier tiempo de ejecución, incluidas las reglas de seguridad y el cableado de citación.
+`outputs/skill-memory-blocks.md`Para la operación arbitraria de los sistemas de bloqueo Letta de la generación de la interrupción de la generación de los sistemas de bloqueo, incluyendo las reglas de seguridad y la conexión de referencia.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un`block_summarize`herramienta que sustituye el valor de bloque por un resumen generado por el modelo cuando `near_limit`¿Cuál umbral de activación minimiza tanto las llamadas de resumen como el desbordamiento de bloque?
-2. Implementar deducción del tiempo de sueño sobre el archivo: dos registros cuyo texto tiene un superposición simbólica de > 90% se derrumban a uno.
-3. Bloques de versiones. En cada registro de escritura el valor antiguo y una diferencia. Exponer `block_history(label)`Así que los operadores pueden deshacerse de "por qué el agente olvidó X".
-4. Trate a los agentes de horas de sueño como escritores no confiables. Cuando toquen el bloque Persona o Seguridad, requieren una revisión de segundo agente antes de comprometerse.
-5. Portar el ejemplo para utilizar la API Letta (`letta_v1_agent`¿Qué cambios hay en el esquema de bloques, y cómo el razonamiento nativo altera la forma de las huellas?
+1. 添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `block_summarize`工具, en `near_limit` Cuando vuelva true , sustituye el resumen generado por el modelo por el valor de bloques
+2. Para el archivo de la realización del sueño, se debe recargar:
+3. Por bloques añadidos. Cada vez que escribe un registro de valores y diferencias.`block_history(label)`, Que el personal pueda probar el cuerpo inteligente por qué olvidar X──
+4. Cuando se encuentran en el sueño, los cuerpos inteligentes son considerados como escritores incrédulos.
+5. 将 ejemplos de migración para usar Letta API(`letta_v1_agent`¿Qué cambios han ocurrido? ¿Cómo se ha modificado la estructura de la trayectoria?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Memory block | "Editable prompt section" | Typed, persistent, LLM-editable segment of core memory |
-| Human block | "User memory" | Facts about the user, pinned in core |
-| Persona block | "Agent identity" | Self-concept, tone, constraints, pinned in core |
-| Sleep-time compute | "Async memory work" | Second agent doing consolidation off the critical path |
-| Core / Recall / Archival | "Tiers" | Three-layer memory split: always-visible / conversation / external |
-| Block limit | "Cap" | Character limit per block; forces summarization |
-| Native reasoning | "Thinking channel" | Provider-level reasoning output, not prompt-level `Thought:` |
-| Learned context | "Sleep output" | Facts the sleep-time agent writes into shared blocks |
+| 记忆块（Memory block） | “可编辑提示词章节” | 核心记忆中带类型、持久、可由 LLM 编辑的片段 |
+| 用户块（Human block） | “用户记忆” | 关于用户的事实，固定在核心层 |
+| 角色设定块（Persona block） | “智能体身份” | 自我概念、语气、约束，固定在核心层 |
+| 休眠时计算（Sleep-time compute） | “异步记忆工作” | 第二个智能体在关键路径之外进行整合 |
+| 核心 / 回忆 / 归档（Core / Recall / Archival） | “层级” | 三层记忆划分：始终可见 / 对话 / 外部 |
+| 块上限（Block limit） | “容量上限” | 每块的字符限制，会强制触发总结 |
+| 原生推理（Native reasoning） | “思考通道” | 提供商级推理输出，不是提示词级 `Thought:` |
+| 已学习上下文（Learned context） | “休眠输出” | 休眠时智能体写入共享块的事实 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) el patrón de bloque
-- [Letta, Sleep-time Compute blog](https://www.letta.com/blog/sleep-time-compute) Consolidación sin sincronizada
-- [Letta, Rearchitecting the Agent Loop](https://www.letta.com/blog/letta-v1-agent) Reescribir el razonamiento nativo
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) el origen
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)El bloque de moda.
+- [Letta，休眠时计算博客（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute)Se trata de un proyecto de investigación.
+- [Letta，重新设计智能体循环（Rearchitecting the Agent Loop）](https://www.letta.com/blog/letta-v1-agent):原生推理重写──: fue una buena noticia.
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)¿Qué es esto?

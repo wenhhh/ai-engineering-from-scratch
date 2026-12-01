@@ -1,147 +1,148 @@
-# Desarrollo de agentes impulsados por Eval
+# 评估驱动的智能体开发 (desarrollo de agentes equilibrados)
 
-> La guía de Anthropic: "comience con instrucciones simples, optimicelas con una evaluación integral, y añada sistemas agenciales de múltiples pasos solo cuando sea necesario". La evaluación no es el último paso. Es el bucle externo que impulsa todas las demás opciones en la Fase 14.
+> Antropic 建议: desde simple提示词开始,通过全面评估优化, sólo en el momento de la necesidad de aumentar varios pasos sistema inteligente. evaluación no es el último paso, sino que impulsa el ciclo exterior de la cuarta etapa de todas las demás opciones.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All of Phase 14.
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段全部内容。
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Nombre de las tres capas de evaluación  referentes estáticos, personalizado fuera de línea, producción en línea  y para qué sirve cada uno.
-- Explica el bucle cerrado de evaluador-optimizador.
-- Describa las mejores prácticas para 2026: evaluaciones en directo junto al código, ejecutadas en CI, relaciones públicas de puertas.
-- Conecta cada lección de la Fase 14 al caso de evaluación que genera.
+- 列出三个评估层:静态基准、自定义离线、在线生产,以及各自的用途──
+- 解释评估器优化器的紧密循环──
+- 描述 2026最佳实践:评估与代码放在一起,运行在CI中,为PR 把关──
+- El 14° etapas de cada clase está vinculado a los casos de evaluación que genera.
 
-## El problema
+## 问题(El problema)
 
-Los agentes pasan demos. Ellos fallan en la producción de maneras que las demos no pueden predecir. Los puntos de referencia responden "¿este modelo es amplio en capacidad?" no "este agente está enviando los parches adecuados para mi producto?" La respuesta: evaluación en tres capas, funcionando continuamente, con cada baranda de seguridad y regla aprendida mapeada a un caso de evaluación.
+智能体能通过演示,但会以演示无法预测的方式在生产中失败──基准回答是模型总体有能力吗,而不是智能体是否为我的产品交付正确补丁──答案是三层持续评估,并将每护和学到的规则映射到评估用例──
 
-## El concepto
+## 概念(El concepto)
 
-### Tres capas de evaluación
+### 三个评估层 (tres capas de evaluación)
 
-1. **Static benchmarks** SWE-bench Verificado para código (lección 19), WebArena/OSWorld para navegación / escritorio (lección 20), GAIA para generalista (lección 19), BFCL V4 para uso de herramientas (lección 06). Uso para comparación entre modelos y puertas de regresión. Contaminación es real: SWE-bench+ encontró una fuga de solución del 32,67%. Siempre informe de puntajes verificados / + auditados.
+1. **静态基准（Static benchmarks）**: código de uso de SWE-bench Verified(第 19 课), webpage/桌面 de uso de WebArena/OSWorld(第 20 课), capacidad general de uso de GAIA(第 19 课), herramienta de uso de BFCL V4(第 06 课)  para utilizarse en el modelo de comparación y regreso 门禁──污染确实存在:SWE-bench+ 发现 32.67% 解答泄漏──始终报告 SWE-bench Verified 或经泄漏审计的数据(集如SWE-bench+) 分数
 
-2. **Custom offline evals** la forma de su producto:
-   - LLM como juez (Langfuse, Phoenix, Opik  Lección 24).
-   - Basado en la ejecución (execute el parche, verifique las pruebas).
-   - Basado en la trayectoria (compara secuencias de acción con el oro; OSWorld-Human muestra agentes superiores 1.4-2.7x sobre el oro).
+2. **自定义离线评估（Custom offline evals）**: para el producto:
+   - LLM 作为法官 ((Langfuse、Phoenix、Opik,第 24 课) ⋅
+   - 基于执行:运行补丁,检查测试──
+   - 基于轨迹:将动作序列与黄金轨迹相比; OSWorld-Human 显示顶尖智能体步骤的数量为黄金轨迹的1.42.7倍
 
-3. **Online evals** Producción:
-   - Repeticiones de la sesión (Langfuse).
-   - Alertas activadas por la vigilancia (lección 16, 21).
-   - El seguimiento de costes / latencia por paso (lección 23 OTel abarca).
+3. **在线评估（Online evals）**: Facialidad de producción:
+   - Me gustaría que lo hicieras.
+   - 护触发告警 (第 16、21 课) ⋅
+   - 逐步成本与延迟跟踪 (sección 23 课 OTel 跨度)
 
-### Evaluación-optimización (antrópica)
+### 评估器优化器(Evaluador-optimizador,Antropico)
 
-El bucle apretado:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-1. El proponente genera la salida.
-2. Los jueces de evaluación.
-3. Refinar hasta que el evaluador pase.
+1. 提议者生成输出──
+2.  evaluación de los resultados.
+3. 改进, hasta que el evaluador determine por
 
-Este es el auto-refinado (lección 05) generalizado. Cualquier flujo de agentes que te importa puede envolver en evaluador-optimizador para la confiabilidad.
+Este es el impulso de la auto-refinancia, la 5a clase. Para cualquier proceso de inteligencia que necesite garantizar la fiabilidad, puede incorporarse a un ciclo de evaluación y optimización en el exterior.
 
-### 2026 mejores prácticas
+### 2026 年最佳实践(2026 mejores prácticas)
 
-- Los Evals viven junto al código.
-- Haga informativos en cada PR.
-- La combinación de puertas en las puntuaciones de evaluación (por ejemplo, "sin regresión > 5% vs principal").
-- Cada baranda de vigilancia hace un mapa de un caso de evaluación.
-- Cada regla aprendida (Reflexión, pro-flujo de trabajo-regla de aprendizaje) mapas a un caso de fracaso.
+- 评估与代码 se ponen juntos.
+- Cada PR se lleva a cabo en el centro de la información.
+- 按评估分数把关合并, por ejemplo 相对主要 不得回归 > 5%──
+- Cada cuidado se proyecta en un caso de evaluación.
+- Cada regla de aprendizaje, como Reflexión, regla de aprendizaje pro flujo de trabajo, se refleja en un caso de fracaso.
 
-### Enlazación de la fase 14
+### 串联第 14 阶段(Layando la fase 14 juntos)
 
-Cada lección en la Fase 14 genera casos de evaluación:
+En la mayoría de los cursos de la fase 14 se generan casos de evaluación, en la siguiente lista se encuentran los contenidos más típicos:
 
-| Lesson | Eval case it generates |
+| 课程 | 生成的评估用例 |
 |--------|------------------------|
-| 01 Agent Loop | Budget-exhausted, infinite-loop guard |
-| 02 ReWOO | Planner replans correctly when a tool fails |
-| 03 Reflexion | Learned reflections apply on retry |
-| 05 Self-Refine/CRITIC | Judge passes refined output |
-| 06 Tool Use | Argument coercion works; unknown tools rejected |
-| 07-10 Memory | Retrieval citations match sources; stale facts invalidate |
-| 12 Workflow Patterns | Each pattern produces correct output |
-| 13 LangGraph | Resume reproduces state exactly |
-| 14 AutoGen Actors | DLQ catches crashed handlers |
-| 16 OpenAI Agents SDK | Guardrail trips on the right inputs |
-| 17 Claude Agent SDK | Subagent results return to orchestrator |
-| 19-20 Benchmarks | SWE-bench Verified score, WebArena success rate, OSWorld efficiency |
-| 21 Computer Use | Per-step safety catches injected DOM |
-| 23 OTel | Spans emit required attributes |
-| 26 Failure Modes | Detectors tag known failures |
-| 27 Prompt Injection | PVE refuses poisoned retrievals |
-| 28 Orchestration | Supervisor routes to the right specialist |
-| 29 Runtime Shapes | DLQ handles N% failure |
+| 01 智能体循环（Agent Loop） | 预算耗尽、无限循环守卫 |
+| 02 ReWOO | 工具失败时规划器正确重规划 |
+| 03 Reflexion | 重试时应用学到的反思 |
+| 05 Self-Refine/CRITIC | 裁判判定改进后的输出通过 |
+| 06 工具使用（Tool Use） | 参数强制转换有效，未知工具被拒绝 |
+| 07-10 记忆（Memory） | 检索引用匹配来源，过期事实失效 |
+| 12 工作流模式（Workflow Patterns） | 每种模式产生正确输出 |
+| 13 LangGraph | 恢复准确重现状态 |
+| 14 AutoGen 参与者（Actors） | 死信队列捕获崩溃处理器 |
+| 16 OpenAI Agents SDK | 护栏针对正确输入触发拦截 |
+| 17 Claude Agent SDK | 子智能体结果返回编排器 |
+| 19-20 基准（Benchmarks） | SWE-bench Verified 分数、WebArena 成功率、OSWorld 效率 |
+| 21 计算机使用（Computer Use） | 逐步骤安全捕获注入 DOM |
+| 23 OTel | 跨度发出必需属性 |
+| 26 失效模式（Failure Modes） | 检测器标注已知失败 |
+| 27 提示词注入（Prompt Injection） | PVE 拒绝被投毒的检索内容 |
+| 28 编排（Orchestration） | 监督者路由到正确专家 |
+| 29 运行时形态（Runtime Shapes） | 死信队列处理 N% 的失败 |
 
-Si su suite de evaluación tiene casos para cada uno, ha cubierto la Fase 14.
+Si el conjunto de evaluación tiene casos de uso en cada línea, ya cubre la parte central de la etapa 14.
 
-### Cuando el desarrollo basado en la evaluación no funciona
+### 评估驱动开发的失效点 (en el caso de que el desarrollo basado en la evaluación no sea eficaz)
 
-- **No baseline.**Los Evals sin un último bien conocido son ilegibles.
-- **LLM-judge without grounding.**Los jueces también alucinan. patrón crítico (lección 05)  juicios basados en herramientas externas.
-- **Over-fitting to evals.**La optimización para la evaluación se desvía de la utilidad de producción.
-- **Flaky evals.**Los casos no deterministas causan falsas alarmas.
+- **没有基线（No baseline）。** no hay una evaluación del estado normal final conocida difícil de entender, 
+- **LLM 裁判缺乏事实依据（LLM-judge without grounding）。**裁判也会幻觉──采用CRITIC 模式 (第 05 课), utilizar instrumentos externos para juzgar en base──
+- **对评估过拟合（Over-fitting to evals）。** evaluar la optimización de la producción en función de la utilidad práctica, en caso de cambio de uso.
+- **不稳定评估（Flaky evals）。**En caso de uso no definido, se debe fijar el estado de conservación de la semilla.
 
 ```figure
 ae-eval-three-layers
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`es un arnés de evaluación stdlib:
+`code/main.py`Es el uso de un marco de evaluación ejecutiva (en inglés) para el desarrollo de un sistema de evaluación (en inglés) (en inglés)
 
-- Registro de casos con categorías (marca de referencia, personalizado, en línea).
-- Un agente con guión bajo prueba.
-- El ciclo de evaluador-optimizador: proponer, juzgar, refinar hasta el paso o rondas máximas.
-- Puerta de CI: tasa de aprobación agregada + regresión frente al nivel de referencia.
+- 带类别(marca de referencia、custom、online) de uso ejemplos
+- 待测脚本化智能体──
+- 评估器优化器循环:提议、判断、改进, hasta que se apruebe o se alcance el número máximo de rondas.
+- CI 门禁: tasa de pasaje total, así como el retorno de la línea de base.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: por caso, la aprobación/fallo, la bandera de regresión, el veredicto de la puerta de CI.
+输出: cada caso de paso o fracaso 归归标志 CI 门禁裁决。
 
-## Usalo
+## 实际应用(Use It)
 
-- Escriba casos de evaluación en el mismo repo que su código de agente.
-- Controlarlos en todas las relaciones públicas a través de CI.
-- No se construye en regresión.
-- Rate de paso de seguimiento a lo largo del tiempo.
-- Atájate cada fallo de producción a un nuevo caso.
+- Evaluación de los ejemplos escritos en el mismo almacén de código de inteligencia.
+- Cada PR se realiza a través de CI.
+- De vuelta a la historia, el proyecto ha sido un fracaso.
+- continuo de seguimiento de la tasa de paso:
+- Cada fallo de producción se conectará a un nuevo caso de uso.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-eval-suite.md`construye una suite de evaluación de tres capas para un producto agente con puertas de CI y seguimiento de regresión.
+`outputs/skill-eval-suite.md`Para la construcción de productos inteligentes, los tres niveles de evaluación incluyen el seguimiento de la entrada y el retorno de los clientes.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Toma uno de tus fallos de producción, escribe un caso de evaluación que lo reproduzca. ¿Tu agente lo pasa ahora?
-2. Construye una rúbrica de jueces de LLM para su dominio con tres dimensiones (factual, tono, alcance).
-3. Enviar la suite de eval en CI. Fallar en la construcción de >=5% regresión.
-4. Añadir una métrica de eficiencia de trayectoria: ¿cuántos pasos tomó el agente frente a una trayectoria de oro?
-5. Mapa cada lección de la Fase 14 a un caso de evaluación en su suite. ¿Hay algo que falta?
+1. ¿Puede pasar el ejemplo de una producción que no ha tenido éxito?
+2. Para su propia área de construcción que incluye hechos, lenguaje, alcance de tres dimensiones de LLM  jueces de la normativa, para 50 sesiones de evaluación.
+3. El conjunto de evaluación de los componentes de la CI, regreso >=5%  cuando el proyecto de construcción fracasa.
+4. Indicador de eficiencia de trayectoria: ¿Cuántos pasos ha tomado el cuerpo inteligente en relación con el trayectorio de oro?
+5. ¿Hay alguna falta? ¿Es necesario completar la falta?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Static benchmark | "Off-the-shelf eval" | SWE-bench, GAIA, AgentBench, WebArena, OSWorld |
-| Custom offline eval | "Domain eval" | LLM-as-judge / exec / trajectory on your product shape |
-| Online eval | "Production eval" | Session replay, guardrail alerts, cost/latency tracking |
-| Evaluator-optimizer | "Propose-judge-refine" | Iterate until judge passes |
-| CI gate | "Merge blocker" | Fail the build on eval regression |
-| Baseline | "Last-known-good" | Reference score to detect regression |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human expert minimum |
+| 静态基准（Static benchmark） | “现成评估” | SWE-bench、GAIA、AgentBench、WebArena、OSWorld |
+| 自定义离线评估（Custom offline eval） | “领域评估” | 针对产品形态使用 LLM 裁判、执行或轨迹评估 |
+| 在线评估（Online eval） | “生产评估” | 会话回放、护栏告警、成本和延迟跟踪 |
+| 评估器优化器（Evaluator-optimizer） | “提议—判断—改进” | 迭代直到裁判判定通过 |
+| CI 门禁（CI gate） | “合并阻断器” | 评估回归时使构建失败 |
+| 基线（Baseline） | “最后已知正常状态” | 用于检测回归的参考分数 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类专家最少步骤数 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) "comenzar simple, optimizar con evals"
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) el índice de referencia seleccionado
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) Indicador de referencia de uso de herramientas
-- [Langfuse docs](https://langfuse.com/) evaluaciones + repetición de sesiones en la práctica
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)Desde el principio, evaluar y optimizar
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): 选基准
+- [Berkeley 函数调用排行榜（Function Calling Leaderboard）](https://gorilla.cs.berkeley.edu/leaderboard.html): herramientas utilizando base
+- [Langfuse 文档](https://langfuse.com/)El Consejo Europeo de Seguridad y Seguridad

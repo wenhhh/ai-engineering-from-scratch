@@ -1,129 +1,130 @@
-# Enmarca la tarea antes de que el agente escriba código
+# En el cuerpo inteligente escribir código de trabajo (en inglés)
 
-> Un agente de codificación puede implementar una tarea clara rápidamente. También puede implementar una tarea poco clara rápidamente. La velocidad es la misma. El costo no es.
+> 编程智能体能快速实现清晰任务,也能快速实现含糊任务──速度相同,成本不同──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 31 and 36
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 31、36 课
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Convierta una solicitud en un marco de tareas limitado antes de editar.
-- Separar los hechos de los repositorios de las suposiciones y las preguntas abiertas.
-- Definir los caminos permitidos, los caminos prohibidos y la evidencia de aceptación.
-- Decida cuándo el reconocimiento es suficiente para comenzar el trabajo.
+- En la edición anterior se solicitará la transformación en un marco de tareas de bordes.
+- 区分仓库事实、假设与待遇问题──
+- definición de permisos de ruta  prohibir de ruta y de certificación de aceptación 
+- ¿Cuándo hay suficiente información de investigación, podemos empezar a trabajar?
 
-## El costoso fracaso
+## 代价高昂的失败 (El fracaso caro)
 
- Añadir protección de correo electrónico duplicado suena específico. No lo es. ¿Es la singularidad parte de la API, servicio de dominio o base de datos? ¿Es la comparación sensible a los casos? ¿Qué forma de error ya es pública? ¿Es permitida una migración? ¿Qué prueba prueba demuestra el comportamiento?
+¿Es que el sistema de protección de correos es el único que pertenece a la API? ¿es el único que pertenece a la base de datos? ¿Qué tipo de error ha sido revelado? ¿permite la transferencia de la base de datos? ¿Qué prueba demuestra que el comportamiento?
 
-Un agente capaz llenará esos vacíos con opciones plausibles. Ese es el caso peligroso porque la implementación puede ser limpia, probada y aún incompatible con el sistema.
+El sistema de inteligencia inteligente tiene capacidad para llenar el vacío con una opción razonable.
 
-La primera unidad de trabajo de agente de codificación no es, por lo tanto, una edición, sino un marco de tareas respaldado por pruebas de repositorio.
+Por lo tanto, la primera unidad de programación de trabajo intelectual no es la edición, sino que tiene un marco de tareas de la base de datos de almacenamiento.
 
-## El marco de tareas
+## 任务框架 (el marco de tareas)
 
-Un marco útil tiene seis campos:
+El marco útil contiene seis capítulos:
 
-| Field | Question |
+| 字段 | 问题 |
 |---|---|
-| Goal | What observable behavior must change? |
-| Repository facts | What did you verify in code, tests, config, or history? |
-| Allowed paths | Where may the change land? |
-| Forbidden paths | What must remain untouched? |
-| Acceptance evidence | Which commands or observations prove the goal? |
-| Unknowns | Which decisions still need evidence or human judgment? |
+| 目标（Goal） | 哪种可观察行为必须改变？ |
+| 仓库事实（Repository Facts） | 你在代码、测试、配置或历史中验证了什么？ |
+| 允许路径（Allowed Paths） | 变更可以落在哪里？ |
+| 禁止路径（Forbidden Paths） | 哪些内容必须保持不动？ |
+| 验收证据（Acceptance Evidence） | 哪些命令或观察能够证明目标？ |
+| 未知项（Unknowns） | 哪些决定仍需证据或人工判断？ |
 
-Los datos necesitan recibos. La API utiliza 409 para duplicados no es un hecho hasta que puedas señalar la prueba o el procesador existente. Un camino de archivo y una línea son suficientes. Un resultado de comando es mejor cuando el comportamiento importa.
+El hecho necesita un certificado. La API para el uso de la situación de repetición 409 sólo puede indicar a los testes o procesadores existentes.
 
 ```mermaid
 flowchart LR
-  R[Request] --> I[Inspect repository]
-  I --> F[Facts with evidence]
-  F --> B[Bounded task frame]
-  B --> D{Unknown blocks design?}
-  D -->|Yes| Q[Ask or investigate]
-  D -->|No| P[Plan the change]
+  R[请求] --> I[检查仓库]
+  I --> F[有证据的事实]
+  F --> B[有边界的任务框架]
+  B --> D{未知项阻碍设计?}
+  D -->|是| Q[询问或调查]
+  D -->|否| P[规划变更]
 ```
 
-## El reconocimiento es una búsqueda de limitaciones
+## 侦察就是寻找约束 (El reconocimiento es una búsqueda de restricciones)
 
-No lea todo el repositorio. Busque las superficies que restringen el cambio:
+No es necesario leer toda la bodega, pero debe encontrar la sección relacionada con este cambio:
 
-1. El comportamiento actual y su llamador.
-2. El más cercano de los ensayos existentes.
-3. El contrato público o la forma serializada.
-4. Las instrucciones del proyecto que rigen el camino.
-5. Los comandos de construcción y verificación.
-6. Cambios similares completados que revelan patrones locales.
+1. Cuando se ha hecho el acto y su uso.
+2. El más cercano de los exámenes existentes.
+3. Formación de acuerdo público o de ordenamiento.
+4. 管理该路径的项目目标命令──
+5. 构建与验证命令──
+6. 揭示本地模式的相似已完成变更──
 
-Dejar de tomar decisiones cuando cada decisión planeada está respaldada por pruebas, delegada explícitamente o lista como desconocida.
+Cuando cada proyecto de decisión se toma con una evidencia de que ya ha sido autorizado o que ya está por resolver, se puede detener la investigación.
 
-## Lo desconocido no es un fracaso
+## 未知项不是失败 (Los desconocidos no son fracasos)
 
-Un desconocido es una brecha controlada. Una suposición es una respuesta no controlada a esa brecha.
+Los proyectos desconocidos son la carencia de información que ya se ha identificado y incluido en la gestión; en caso de que no se confirmen, se puede sustituir directamente por esta carencia en la respuesta.
 
-Clasifique cada desconocido:
+Para cada uno de los grupos de los que no se sabe:
 
-- **Discoverable:**el repositorio o el sistema de ejecución pueden responderlo.
-- **Decidable:**el contrato de tarea otorga al agente la autoridad para elegir.
-- **Human:**la elección cambia el comportamiento del producto, el costo, el riesgo o la compatibilidad pública.
-- **Deferred:**La elección está fuera de esta franja y pertenece a los no objetivos.
+- **可发现（Discoverable）：**仓库或运行中的系统能够回答──
+- **可决定（Decidable）：**任务契约授权 inteligente cuerpo seleccionar
+- **需人工（Human）：**选择会改变产品行为、成本、风险或公开兼容性──
+- **延期（Deferred）：**选择在当前切片外,应纳入非目标──
 
-El agente debe continuar a través de los desconocidos descubrebles y delegados.
+智能体应继续解决可发现和授权的未知项目―― para los proyectos desconocidos que requieren artefacto,应在选择被埋入代码前暂停――
 
-## Acceptar antes de la aplicación
+## 实现前定义验收 (Aceptación antes de la implementación)
 
-Escriba la prueba antes del parche.
+Pre-escribir el programa de pruebas, reescribir los suplementos.
 
-- un comando de ensayo de unidad o integración enfocado;
-- un viaje en el navegador con un puerto de visión denominado y el estado esperado;
-- una solicitud electrónica y un contrato de respuesta exacta;
-- una medición de rendimiento con un umbral;
-- una verificación del alcance que confirme que no se ha modificado ningún archivo no relacionado.
+- 聚焦的单元或集成测试命令;
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 网络请求与确切响应契约;
+- La medida de la capacidad de la carga
+- 确认未改动无关文件的范围检查──
 
-Cumplir las pruebas no es un plan de prueba.
+测试通过不是证据计划──应指明权威测试及其支持的主张──
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio crea una`TaskFrame`, valida sus límites y pruebas, y escribe `outputs/task-frame.md`¿ Qué ?
+实验创建 `TaskFrame`,verifications its boundaries with evidence,并写入 `outputs/task-frame.md`¿Qué es eso?
 
-Corre desde este directorio de lecciones:
+En el curso de la escuela:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Descompone el ejemplo de cuatro maneras: elimine el objetivo, elimine un recibo de hechos, superpone un camino permitido y prohibido y elimine el comando de aceptación. El validador debe rechazar cada marco por una razón diferente.
+Usar cuatro formas para destruir ejemplos: eliminar objetivos, eliminar un documento de hecho, permitir y prohibir el camino de superposición, eliminar órdenes de recepción, los certificadores deben rechazar cada marco por diferentes razones.
 
-## Usalo en un verdadero depósito
+## En verdadero depósito de almacenes
 
-Antes de pedirle a un agente que edite:
+要求智能体编辑前:
 
-1. Escribe el objetivo como un comportamiento, no un cambio de archivo.
-2. Registra dos o tres hechos con pruebas exactas.
-3. Nombre el conjunto de rutas más pequeño permitido.
-4. Nombre el espacio negativo explícitamente.
-5. Escriba el comando o observación que cierra la tarea.
-6. Enumera las decisiones que aún no has tomado.
+1. Hacer que el objetivo sea un comportamiento, no un documento.
+2. 记录两三项带确实证据的事实──
+3. 指定最小允许路径集合──
+4. Mién definido escrito prohibitos.
+5. Escribir órdenes o observaciones de tareas.
+6. 列出尚未充分依据作出的决定──
 
-El marco debe encajar en una pantalla. Si no puede, la tarea puede contener múltiples cambios verificables de forma independiente.
+框架应能放进一屏. Si se deja, las tareas pueden contener varios cambios que pueden ser verificados independientemente.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Enmarca un error real de uno de tus repositorios sin proponer una solución.
-2. Encuentra una afirmación en el marco que sea en realidad una suposición y reemplazala con evidencia.
-3. Añadir un humano desconocido cuya respuesta cambiaría el contrato público.
-4. Divide un camino amplio permitido en el conjunto de seguridad más pequeño.
-5. Añadir un recibo de alcance a la prueba de aceptación.
+1. Para una verdadera errore de definición de tarea en su propio almacén, pero no propone una solución.
+2. 找出框架中实际上是假设的一个主张, se sustituye por pruebas.
+3. Añadir una respuesta artificial y la respuesta cambiará los inconformados del contrato público.
+4. Se puede separar un camino en un conjunto de seguridad mínimo.
+5. En el ámbito de la aceptación de los certificados de admisión, se incluye el título de admisión.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para anclar la aplicación a los objetivos del mundo real y las limitaciones en evolución.
-- [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793), para demostrar que la interfaz alrededor de un agente codificador cambia su eficacia.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir cómo lograr los objetivos concretos y el vínculo de evolución constante.
+- [Yang 等：SWE-agent，智能体与计算机接口实现自动化软件工程（SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering）](https://arxiv.org/abs/2405.15793), proveer pruebas de que el programación de inteligencia alrededor de la interfaz cambiará su eficacia.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/task-frame.md`Es la entrada a la siguiente lección, donde el marco se convierte en un plan de ejecución respaldado por la evidencia.
+Mantener`outputs/task-frame.md` Es la entrada de la siguiente clase, el marco se convertirá en un plan de ejecución con pruebas.

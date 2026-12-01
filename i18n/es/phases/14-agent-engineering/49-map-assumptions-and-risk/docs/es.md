@@ -1,105 +1,106 @@
-# Mapa de las suposiciones y resuelve primero las más peligrosas
+# 绘制假设地图,先解决风险最高的一项(Suposiciones de mapa y resolver primero el más arriesgado)
 
-> Un mapa de ruta oculta la incertidumbre dentro de las características.
+> 路线图把不确定性藏在功能里. 假设地图揭示: ¿qué condiciones deben existir, estas funciones sólo merecen existir.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 48
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 48 课
+**Time:** 约 65 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Convierta el trabajo propuesto en suposiciones explícitas.
-- El impacto, la incertidumbre e irreversibilidad de la puntuación por separado.
-- Elige el siguiente experimento por riesgo, no por entusiasmo.
-- Replace las suposiciones probadas por pruebas y decisiones.
+- El trabajo propuesto se convertirá en una hipótesis definida.
+- Se trata de una evaluación de la incertitud y la irreversibilidad.
+- 根据风险而非热情选择下一项实验──
+- Usados para probar con la decisión en sustitución de la hipótesis de la prueba.
 
-## Cada edificio contiene apuestas
+## Cada construcción contiene apuestas.
 
-Una herramienta de incidente puede depender de que todas estas cosas sean ciertas:
+事故工具可能依赖以下条件全部成立:
 
-- el contexto de la alerta contiene suficiente información para identificar un servicio;
-- los ingenieros confían en una recomendación que no se derivan ellos mismos;
-- el tiempo de respuesta deseado es importante para el funcionamiento;
-- los datos requeridos podrán ser accesibles sin autoridad insegura;
-- el flujo de trabajo ocurre con suficiente frecuencia como para justificar el mantenimiento.
+-  Servicio de identificación de información suficiente en el noticiario;
+- 工程师信任并非自推推的建议;
+- 期望响应时间在运维上有意义;
+- 无需不安全权限即可访问所需数据;
+- La frecuencia de los flujos de trabajo es suficiente para demostrar que el mantenimiento de la inversión es razonable¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-Estas no son tareas de implementación, sino condiciones para que la construcción sea valiosa, utilizable, viable y segura.
+Estos no son objetivos de realización, sino condiciones de construcción de valor, viable y segura.
 
-## Clasificaciones de suposiciones
+## 假设类别(Clases de suposición)
 
-| Class | Question |
+| 类别 | 问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with available data and constraints? |
-| Viability | Can the organization sustain cost, ownership, and operation? |
-| Safety | Can it fail without unacceptable consequence? |
+| 价值（Value） | 成效是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此行动？ |
+| 技术可行性（Feasibility） | 系统能否在现有数据与约束下产出它？ |
+| 运营可持续性（Viability） | 组织能否承担成本、责任与运营？ |
+| 安全性（Safety） | 失败时能否避免不可接受的后果？ |
 
-Escriba suposiciones como declaraciones falsificables. La característica es útil no puede ser probada. Ocho de cada diez ingenieros en llamada identifican el servicio correcto más rápido con el resultado de sólo lectura puede.
+En el caso de los ingenieros de trabajo, los resultados de los trabajos de ingeniería son más rápidos.
 
-## El riesgo no es un número
+## 风险不是单个数字(Risiko No es un número)
 
-El laboratorio utiliza tres dimensiones de uno a cinco:
+实验使用三个 1 至 5 分维度:
 
-- **Impact:**daños si la suposición es falsa.
-- **Uncertainty:**debilidad de las pruebas actuales.
-- **Irreversibility:**el coste del aprendizaje después del compromiso.
+- **影响（Impact）：**假设为假时的损害──
+- **不确定性（Uncertainty）：**La falta de evidencia actual:
+- **不可逆性（Irreversibility）：**pués de haber sido implementado, sólo se descubrió el coste de la nueva situación.
 
-El resultado de la prueba multiplica el impacto y la incertidumbre, luego añade irreversibilidad. La fórmula no es universal. Su propósito es obligar al equipo a declarar por qué un desconocido debe resolverse antes que otro.
+Muestras de porcentajes afectarán a la incertidumbre, multiplicando la irreversibilidad, y agregando la irreversibilidad.
 
 ```mermaid
 flowchart LR
-  A[Assumptions] --> S[Score risk]
-  S --> H[Highest open risk]
-  H --> X[Cheapest decisive experiment]
-  X --> E{Evidence}
-  E -->|Supports| B[Bounded build]
-  E -->|Rejects| R[Reframe or stop]
+  A[假设] --> S[风险评分]
+  S --> H[最高未解风险]
+  H --> X[最便宜的决定性实验]
+  X --> E{证据}
+  E -->|支持| B[有边界的构建]
+  E -->|否定| R[重新界定或停止]
 ```
 
-## Diseñe un experimento, no un ritual de confirmación
+## 设计实验,而非确认仪式 (Diseñar un experimento, no un ritual de confirmación)
 
-Una prueba útil tiene:
+Dispositivo de prueba útil:
 
-- una afirmación que pueda ser falsa;
-- una población o una muestra realista;
-- un resultado observable;
-- un umbral decidido antes del resultado;
-- una decisión siguiente por el paso, el fracaso y pruebas ambigüas.
+- Puede ser falso;
+- Grupo de personas o muestra real;
+- Resultados observables
+- 看到结果前决定的值;
+- El siguiente paso para decidir sobre el paso de la prueba de fracaso y la prueba de la falta de claridad.
 
-Evite las pruebas que sólo demuestren que el equipo puede construir la idea.
+ evitar sólo demostrar que el equipo puede hacer un test de ideas hechas.
 
-## La reversibilidad cambia el orden
+## 可逆性改变顺序 (la reversibilidad cambia orden)
 
-Las opciones de alta consecuencia e irreversibles necesitan pruebas anteriores. Una reproducción de sólo lectura puede preceder a una integración de producción. Un adaptador temporal puede preceder a una migración de datos. Una recomendación aprobada por el hombre puede preceder a una acción automática.
+Las consecuencias de la elección importante e irreversible son que se necesite obtener más pruebas antes.
 
-La forma de la construcción debe seguir la forma de la incertidumbre.
+Cómo organizar el trabajo de construcción, debe depender de la incertidumbre que aún está por resolver
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-El laboratorio clasifica las suposiciones, distingue las pruebas de las afirmaciones abiertas, selecciona el riesgo abierto más alto y escribe `outputs/assumption-map.json`¿ Qué ?
+ experimento a la hipótesis, distinción entre el testado y el no resuelto, seleccionar el riesgo máximo de no resuelto,并写入 `outputs/assumption-map.json`¿Qué es eso?
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Cambia la evidencia sobre la suposición de mayor riesgo y observa cómo cambia el próximo experimento.
+ modificar la evidencia de la hipótesis de riesgo más alto, observar cómo cambia la siguiente experiencia:
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Escribe cinco suposiciones para una característica que quieres construir.
-2. Añadir una suposición de seguridad que la lista de características omitió.
-3. Definir un umbral que le haga detener la construcción.
-4. Sustituye un experimento grande por un test decisivo más barato.
-5. Comparar el ranking de riesgos con la prioridad de la hoja de ruta y explicar la discrepancia.
+1. Para pensar en construir funciones escribir cinco hipótesis:.
+2. 添加功能清单遗漏 Una hipótesis de seguridad
+3. Definir un que conduzca a la parada de la construcción valor.
+4. Usar pruebas de decisión más baratas para reemplazar una experimentación grande.
+5. Comparar la clasificación de riesgo con la prioridad del mapa de ruta, explicaciones no coinciden en esto.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), para un ciclo de desarrollo basado en el riesgo que resuelva la incertidumbre antes de un compromiso más profundo.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), para refinar los objetivos y superar los obstáculos y las limitaciones.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), discutir antes de que se aplique más profundamente para resolver el ciclo de desarrollo de riesgo impulsado por la incertidumbre.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), discutir objetivos específicos, al mismo tiempo que revelar obstáculos y restricciones.
 
-## Lo que guardas
+## 保留产物 (Lo que guardas)
 
-Mantenga .`outputs/assumption-map.json`La siguiente lección la utiliza para elegir la parte más pequeña que pueda producir pruebas decisivas.
+Mantener`outputs/assumption-map.json`下一课Usarla seleccionando puede producir el menor pedazo de evidencia decisiva

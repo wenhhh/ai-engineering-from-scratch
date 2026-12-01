@@ -1,26 +1,26 @@
-# Transmisión de varias sesiones
+# Más de una sesión de entrega
 
-> El paquete de entrega es el artefacto que convierte "el agente trabajó durante una hora" en "la próxima sesión es productiva en el primer minuto".
+> La conversación se acaba, el trabajo no se acaba. La conversación se termina en el primer minuto.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 34（仓库记忆），阶段 14 · 38（验证），阶段 14 · 39（审查者）
+**Time:** 约 50 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Identifique los siete campos que cada paquete de entrega necesita.
-- Generar una transmisión de los artefactos del escritorio sin prosa escrita a mano.
-- Trim grandes registros de retroalimentación en un resumen de tamaño de entrega.
-- Haga que la primera acción de la próxima sesión sea determinista.
+- Identificar los 7 segmentos necesarios para cada enlace.
+- Desde el trabajo de los productos se genera el material de contacto, no se escribe en la mano.
+- Se cortará un gran refrán en el diario para adaptarse al resumen de la comunicación.
+- 让下一次会话的第一动作具有确定性──
 
-## El problema
+## 问题(El problema)
 
-El agente dice: "Gran, hemos progresado". La siguiente sesión se abre. El siguiente agente pregunta: "¿Dónde terminamos?" La respuesta del primer agente se ha ido. El siguiente agente redescubre, vuelve a ejecutar los mismos comandos, vuelve a hacer a los humanos las mismas preguntas, y quema treinta minutos recuperando los últimos treinta segundos de la sesión anterior.
+La conversación terminó. El inteligente dijo: "Bueno, hemos progresado". La próxima reunión se abrió, la próxima pregunta del inteligente: "¿Dónde lo has hecho?" La respuesta del inteligente desapareció.
 
-El costo de una mala entrega se paga en cada sesión durante la vida de la tarea. La corrección es un paquete generado automáticamente al final de la sesión: qué cambió, por qué, qué se intentó, qué falló, qué queda, qué hacer primero la próxima vez.
+ pésimo costo de la comunicación, se volverá a pagar en cada sesión durante la duración de la tarea. La solución es generar automáticamente la comunicación al final de la reunión: cambiar lo que, por qué cambiar, intentar lo que, lo que falló, lo que queda, lo que hace primero la próxima vez.
 
-## El concepto
+## 概念(El concepto)
 
 ```mermaid
 flowchart LR
@@ -29,129 +29,130 @@ flowchart LR
   Review[review_report.json] --> Generator
   Feedback[feedback_record.jsonl] --> Generator
   Generator --> Handoff[handoff.md + handoff.json]
-  Handoff --> Next[Next Session]
+  Handoff --> Next[下一次会话]
 ```
 
-### Siete campos que cada entrega lleva
+### Cada paso contiene siete pasos.
 
-| Field | Question it answers |
+| 字段 | 回答的问题 |
 |-------|---------------------|
-| `summary` | One paragraph of what was done |
-| `changed_files` | The diff at a glance |
-| `commands_run` | What was actually executed |
-| `failed_attempts` | What was tried and why it did not work |
-| `open_risks` | What could bite next session, with severity |
-| `next_action` | The first concrete step next session takes |
-| `verdict_pointer` | Path to the verification + review reports |
+| `summary` | 用一段话说明完成了什么 |
+| `changed_files` | 一眼看清差异 |
+| `commands_run` | 实际执行了什么 |
+| `failed_attempts` | 尝试过什么，为什么没成功 |
+| `open_risks` | 下次会话可能遇到什么问题，严重度如何 |
+| `next_action` | 下一次会话的第一个具体步骤 |
+| `verdict_pointer` | 验证与审查报告的路径 |
 
-El `next_action`El campo es el que lleva la carga.`next_action`Es un informe de estado, no una entrega.
+`next_action`Sólo hay un elemento clave.`next_action`El archivo, es el informe de estado, no es el de comunicación.
 
-### Las entregas se generan, no se escriben
+### 交接通过生成,而非手写(Las entregas se generan, no se escriben)
 
-Una entrega escrita a mano es una entrega que se saltan en un día duro. El generador lee los artefactos del escritorio y emite el paquete. El trabajo del agente es dejar el escritorio en un estado que el generador pueda resumir, no escribir el resumen.
+Manual de escritura en el trabajo. Cuando se está ocupado, se puede saltar fácilmente.
 
-### Dos formas: legibles por el hombre y legibles por la máquina
+### 两种形式:人类可读与机器可读 (dos formas: leíble por el hombre y leíble por la máquina)
 
-`handoff.md`es lo que el humano lee. `handoff.json`Si se desvían, el JSON gana.
+ 人工读取  Trabajo`handoff.md`, siguiente inteligente carga `handoff.json`◊ ambos provienen de la misma fuente de productos ◊ si no coinciden, en JSON 为准
 
-### Recortes de registro de retroalimentación
+### 反日志裁剪(Triming de registro de retroalimentación)
 
-El completo`feedback_record.jsonl`La entrega lleva sólo la última K más cada entrada con una salida no cero. La siguiente sesión carga el registro completo si es necesario, pero el paquete se mantiene pequeño.
+完整的 `feedback_record.jsonl`Puede haber cientos de artículos de registro. Sólo se guardan las últimas letras, así como todas las no-zero de salida.
 
-### Deja un estado limpio
+### 留下干净 estado (dejar un estado limpio)
 
-Una entrega describe el trabajo. Un estado limpio hace que el trabajo sea reiniciable. No son lo mismo.`handoff.md`El siguiente agente pasa sus primeros diez minutos limpiando después del último en lugar de construir, y el costo compone cada sesión para la vida de la tarea.
+交接描述工作,干净状态使工作恢复, los dos no son iguales. Si la próxima reunión se enfrenta a sólo la mitad de las diferencias aplicadas, los documentos temporales olvidados del cuerpo inteligente, los dos rasgos, así como los test que no se han realizado, serán vuelto a ser perfectos.`handoff.md`También no tiene valor. Los primeros diez minutos del siguiente cuerpo inteligente se emplean en reemplazo de los últimos para recoger los restos, en lugar de construirlos.
 
-Así que la sesión no termina cuando la función funciona. Se termina cuando el banco de trabajo está en un estado que el generador puede resumir y la próxima sesión puede confiar. La limpieza es su propia fase, se ejecuta antes de la entrega, y es un cheque, no un hábito, porque un hábito es lo que se saltan en un día difícil.
+Por lo tanto, la reunión no termina en el momento de la función disponible, sino en el momento en que el generador pueda generalizar la siguiente reunión puede confiar en el estado.
 
-| Check | Clean means | Dirty blocks because |
+| 检查 | 干净意味着 | 不干净会阻止交接的原因 |
 |-------|-------------|----------------------|
-| Working tree | Every change committed or explicitly stashed with a note | A half-applied diff looks like intentional work to the next agent |
-| Temp artifacts | No `*.tmp`, scratch dirs, debug prints, or commented-out blocks left behind | Stray files pollute the diff and the next agent's mental model |
-| Tests | Green, or red with the failure named in `open_risks` | A silent red test is a trap the next session steps in |
-| Feature board | `feature_list.json` status reflects reality (Phase 14 · 36) | A stale board sends the next session to work that is already done |
-| Branch | On the expected branch, no detached HEAD, no orphan branches | Wrong branch means the next session's first commit lands in the wrong place |
+| 工作树 | 每项变更都已提交，或明确储藏并附备注 | 半应用的差异在下一个智能体看来像有意保留的工作 |
+| 临时产物 | 没有遗留 `*.tmp`、草稿目录、调试打印或注释掉的代码块 | 多余文件污染差异和下一个智能体的理解 |
+| 测试 | 全绿，或已在 `open_risks` 中点明失败的红色测试 | 未说明的失败会成为下一次会话踩中的陷阱 |
+| 功能看板 | `feature_list.json` 状态反映现实（阶段 14 · 36） | 过时看板会引导下一次会话去做已完成工作 |
+| 分支 | 位于预期分支，没有分离 HEAD，没有孤立分支 | 错误分支会让下一次会话的首个提交落错位置 |
 
-La fase de limpieza emite una`clean_state.json`Una lista vacía es la condición previa que el generador de entrega afirma antes de escribir un paquete. Una entrega construida en un árbol sucio no es una entrega, es un desorden reenviado. Los dos artefactos pareja: limpieza prueba que el escritorio es seguro de salir, la entrega prueba que la próxima sesión sabe dónde comenzar.
+ Limpieza de las fases de salida `clean_state.json`La lista de trabajo es una lista de trabajo que se realiza en el proceso de trabajo. La lista de trabajo es una lista de trabajo que se realiza en el proceso de trabajo.
 
 ```figure
 wb-handoff-packet
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py` realización:
 
-- Un cargador que reúne estado, veredicto, revisión y retroalimentación en un solo `WorkbenchSnapshot`¿ Qué ?
-- ¿ Qué es esto ?`generate_handoff(snapshot) -> (markdown, payload)`La función.
-- Un filtro que selecciona las últimas entradas de retroalimentación K más todas las salidas no cero.
-- Una demostración que escribe`handoff.md`y `handoff.json`junto al guión.
+- Cargador, estar estado, determinar, revisar y refrenar en un`WorkbenchSnapshot`¿Qué es eso?
+- `generate_handoff(snapshot) -> (markdown, payload)`函数──
+- 选器,选取最后 K 条反以及所有非零退出条目──
+- 演示运行, 在脚本旁写入 `handoff.md`Y `handoff.json`¿Qué es eso?
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Fuente: un cuerpo impreso de entrega, más ambos archivos en disco.
+输出: 打印的交接正文, así como los dos documentos en el disco.
 
-## Modelos de producción en la naturaleza
+## 实际生产中的模式 (modelos de producción en el medio ambiente)
 
-Codex CLI, Claude Code y OpenCode envían cada uno una historia de compactación diferente; el paquete de entrega estructurado se encuentra encima de los tres.
+El código CLI, código Claude y código abierto adoptan diferentes métodos de compresión; el paquete estructurado se basa en tres partes.
 
-**Compaction strategies vary; the packet schema does not.**El POST /v1/respuestas/compact del Codex CLI es un blob AES opaco del lado del servidor (camino rápido para los modelos OpenAI); el fallback es un "resumen de la oferta" local añadido como un `_summary`Claude Code ejecuta una compactación progresiva de cinco etapas en 95% del contexto. OpenCode hace un mensaje de ocultamiento basado en sello de tiempo más un resumen de LLM de 5 títulos. Tres mecanismos diferentes, la misma necesidad: serializar lo que sobrevive a la compresión en un artefacto portátil. El paquete es ese artefacto.
+**压缩策略各异，交接包的结构定义（Schema）不变。**El código CLI de POST /v1/respuestas/compact 返回服务端不透明 AES 数据块(OpenAI 模型的快速路径); el programa de regreso es el que se va a realizar en el mismo lugar 交接摘要作为`_summary`Useruserrole消息追加──Claude Code en la siguiente versión alcanza el 95% 时执行五阶段渐进压缩──OpenCode 根据时间隐藏消息,并生成包含五个标题的LLM摘要──三种机制有相同需求:将压缩后应保留的内容序列化为可移植产品──交接包就是该产品──
 
-**Fresh-session handoff is not compaction.**La compactación prolonga una sesión; la entrega cierra una limpiamente y comienza la siguiente. El marco de la edición de Hermes #20372 (abril 2026) es correcto: cuando la compresión en el lugar comienza a degradarse, el agente debe escribir una entrega compacta, terminar la sesión y reanudar en un contexto nuevo. El paquete es lo que hace que esa transición sea barata. El error es seguir comprimiendo hasta que la calidad se desploma; la solución es presupuestar una entrega temprana y limpia.
+**新会话交接不是压缩（Compaction）。**压缩延长会话;交接妥善关闭当前会话并开启下一个──Hermes Issue #20372(2026 年 4 月) la expresión es correcta: cuando la compresión original comienza a disminuir la calidad, el cuerpo inteligente debe escribir un proceso de comunicación精简、 terminar la conversación, volver a empezar en el siguiente texto.
 
-**One active handoff per branch and topic.**La coordinación multiagente se rompe más en las entregas obsoletas que en la producción de mal modelo.`branch`¿ Qué ?`last_known_good_commit`, y un `status`de `active | superseded | archived`Las entregas estatales se archivan; sólo la activa impulsa la siguiente sesión. Esta es la diferencia entre las entregas como notas y las entregas como estado.
+**每个分支和主题只保留一份当前交接。**El sistema de coordinación multi-inteligente se desploma en el transcurso del tiempo, y el modelo de producción es más malo.`branch`¿Qué es esto?`last_known_good_commit`Y obtener el valor`active | superseded | archived`de la `status`过时交接归档; sólo el actual交接驱动下一次会话.
 
-**Wrap up before 50-75% context, not at the wall.**El manual de juego de patrones escrito a mano (CLAUDE.md + HANDOVER.md) informa los mejores resultados cuando la sesión termina en un presupuesto de contexto del 50-75% en lugar del 95%. El generador de paquetes se ejecuta limpio antes de que los artefactos de compresión contaminen el estado de origen. Es barato escribir mientras el contexto está intacto; caro cuando el modelo ya está perdiendo su lugar.
+**在上下文预算达到 50–75% 前收尾，而非耗尽时。**El informe, en el presupuesto de la serie de estudios de la serie de estudios de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la Universidad de Chicago, de la cual se encuentra en una escuela de la cual se ha iniciado en una investigación en una investigación en una investigación en una investigación en el estudio de la investigación y se ha comenzado en el estudio de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los resultados de los que se encontrados.
 
-## Usalo
+## 实际应用(Use It)
 
-Modelos de producción:
+Modelo de producción:
 
-- **Session-end hook.**El tiempo de ejecución enciende el generador cuando el usuario cierra el chat.`outputs/handoff/<session_id>/`¿ Qué ?
-- **PR template.**El generador también es un organismo de relaciones públicas.
-- **Cross-agent handoff.**Construir con un producto (Código Claude), continuar con otro (Código).
+- **会话结束钩子（Session-end Hook）。**Usuario cierra el chat, el funcionamiento ocurre en el dispositivo.`outputs/handoff/<session_id>/`¿Qué es eso?
+- **PR 模板。**El revisor no necesita volver a abrir cinco documentos.
+- **跨智能体交接（Cross-agent Handoff）。**Con un producto (Claude Code) Construir, volver a usar otro (Codex) Continuar.
 
-El paquete es pequeño, regular y barato de producir.
+交接包体积小、结构规整、生产成本低──节省成本随每次会议积累──
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-handoff-generator.md`produce un generador sintonizado con los caminos de artefactos de un proyecto, un gancho de final de sesión que lo ejecuta, y un `handoff.json`El siguiente agente lee el esquema en el inicio.
+`outputs/skill-handoff-generator.md`产出适应项目产品路径的生成器、运行它的会议结束子,以及下一个智能体在启动时读取的 `handoff.json`结构定义 (Schema)
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un`assumptions_to_validate`campo que aparece en cada suposición que el constructor registró pero el revisor no anotó más de 1.
-2. Trim el resumen de retroalimentación de manera diferente para las carreras fallidas versus las pasadas.
-3. Incluye una lista de "preguntas para el ser humano". ¿Cuál es el umbral para que una pregunta se incluya en el paquete versus en un mensaje de chat?
-4. Haga que el generador sea idempotente: ejecutarlo dos veces produce el mismo paquete. ¿Qué necesita ser estable para que se mantenga?
-5. Añadir una sección "Precedentes de la próxima sesión" que enumere exactamente los artefactos que la próxima sesión debe cargar antes de actuar.
+1. 添加                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `assumptions_to_validate`字段,列出构建者记录过但审查者评分不高于1的每项假设──
+2. Para el fracaso y el funcionamiento aprobado se adoptan diferentes métodos de corte de resumen.
+3. ¿Qué es la puerta de entrada de mensajes de chat y no de mensajes de contacto?
+4. 让生成器等:运行两次生成相同交接包── ¿Qué contenido debe estabilizarse para que se establezca?
+5. 添加 下一次会话前置条件部分, por una lista de acciones antes de tener que cargar los productos
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Handoff packet | "Session summary" | Generated artifact carrying the seven fields, both markdown and JSON |
-| Next action | "What to do first" | The one concrete step that starts the next session |
-| Feedback trim | "Log summary" | Last K records plus every non-zero exit |
-| Status report | "What we did" | A document missing `next_action`; useful, but not a handoff |
-| Verdict pointer | "Receipt" | Path to the verification + review reports for traceability |
+| 交接包（Handoff Packet） | “会话摘要” | 包含七个字段、同时具备 Markdown 与 JSON 形式的生成产物 |
+| 下一步动作（Next Action） | “先做什么” | 启动下一次会话的一个具体步骤 |
+| 反馈裁剪（Feedback Trim） | “日志摘要” | 最后 K 条记录，以及所有非零退出记录 |
+| 状态报告（Status Report） | “我们做了什么” | 缺少 `next_action` 的文档；有用，但不是交接 |
+| 判定指针（Verdict Pointer） | “凭据” | 指向验证与审查报告的路径，用于追溯 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Codex Blog, Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/respuestas/compacto y retroceso local
-- [Justin3go, Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) Comparación de compactación entre tres proveedores
-- [JD Hodges, Claude Handoff Prompt: How to Keep Context Across Sessions (2026)](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md, presupuesto de contexto del 50 al 75%
-- [Mervin Praison, Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/) Enmarcamiento de sistemas distribuidos
-- [Hermes Issue #20372 — automatic fresh-session handoff when compression becomes risky](https://github.com/NousResearch/hermes-agent/issues/20372)
-- [Hermes Issue #499 — Context Compaction Quality Overhaul](https://github.com/NousResearch/hermes-agent/issues/499) Propuestas orientadas a la entrega en el Codex CLI
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
-- [OpenCode, Context Management and Compaction](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
-- [LangChain, Context Engineering for Agents](https://www.langchain.com/blog/context-engineering-for-agents)
-- Fase 14 · 34  el archivo de estado que el generador lee
-- Fase 14 · 38  el veredicto de verificación los paquetes apuntan a
-- Fase 14 · 39  el informe del revisor en conjunto con el paquete
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Codex Blog：Codex CLI 上下文压缩：架构、配置与长会话管理（Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/respuestas/compact
+- [Justin3go：卸下沉重记忆，Codex、Claude Code、OpenCode 中的上下文压缩（Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode）](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) 三家产品压缩方式
+- [JD Hodges：Claude 交接提示词，如何跨会话保留上下文（Claude Handoff Prompt: How to Keep Context Across Sessions，2026）](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md,5075% 上下文预算
+- [Mervin Praison：管理多智能体编程会话交接，在新上下文中保持连续性（Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity）](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/) Vista de sistema distribuido
+- [Hermes Issue #20372：压缩变得危险时自动交接到新会话（Automatic Fresh-session Handoff）](https://github.com/NousResearch/hermes-agent/issues/20372)
+- [Hermes Issue #499：上下文压缩质量改进（Context Compaction Quality Overhaul）](https://github.com/NousResearch/hermes-agent/issues/499) CLI CLI 中面向交接的提示词
+- [Microsoft Agent Framework：压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
+- [OpenCode：上下文管理与压缩（Context Management and Compaction）](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
+- [LangChain：智能体上下文工程（Context Engineering for Agents）](https://www.langchain.com/blog/context-engineering-for-agents)
+- 阶段 14 · 34  生成器读取的状态文件
+- 阶段 14 · 38  交接包指向的验证判定
+- 阶段 14 · 39  纳入交接包的审查报告

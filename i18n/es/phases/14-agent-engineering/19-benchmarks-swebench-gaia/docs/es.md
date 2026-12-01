@@ -1,137 +1,138 @@
-# Indicaciones de referencia: SWE-bench, GAIA, agenteBench
+# 基准测试:SWE-bench、GAIA、AgentBench(Benzmarks: SWE-bench, GAIA, AgentBench)
 
-> Tres puntos de referencia de evaluación de agentes anclaje en 2026. SWE-bench prueba el parcheado de código. GAIA prueba el uso de herramientas generalistas. AgentBench prueba el razonamiento multi-ambiente. Conozca su composición, su historia de contaminación y lo que no miden.
+> Tres bases de construcción para la evaluación de los cuerpos inteligentes de 2026: el banco de pruebas de la SWE, la modificación de código de prueba, el uso de herramientas generales de GAIA, el banco de pruebas de la Agencia, la evaluación de múltiples teorías ambientales.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 06 (Tool Use)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 06（工具使用）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Nombre del arnés de prueba del banco SWE (FAIL_TO_PASS) y explica por qué se bloquea en las pruebas de unidad.
-- Explica por qué existe el SWE-bench Verified (OpenAI, 500 tareas) y qué elimina.
-- Describa el diseño de GAIA: simple para los humanos, difícil para la IA; tres niveles de dificultad.
-- Nombre los ocho entornos de AgentBench y su bloqueador principal para LLM de código abierto.
-- Resumen de la conclusión de contaminación del banco SWE+ y sus implicaciones.
+- Explicar por qué un ensayo único es un ensayo de la banca como un ensayo de la banca.
+- Explicar SWE-bench Verificado ((OpenAI,500 个任务) por qué existe, y además lo que es.
+- Describir el diseño de GAIA: para humanos simples, para IA dificultad; dividido en tres niveles de dificultad.
+- 列出 AgentBench's八个环境及开源 LLM 面临的主要障碍──
+- 概述 SWE-bench+  sobre la detección y los efectos de la contaminación de datos
 
-## El problema
+## 问题(El problema)
 
-Las tablas de clasificación le dicen qué modelo gana en un punto de referencia.
+La clasificación te dice cuál modelo gana en un determinado nivel, pero no te dice:
 
-- Si el indicador de referencia está contaminado (soluciones en los datos de formación, fuga de pruebas).
-- Si el índice de referencia mide lo que le importa (código vs navegación vs generalista).
-- Si el evaluador es robusto (combinación de AST, controles de estado, revisión por humanos).
+- 基准 ¿ha sido contaminado, por ejemplo, ¿descobrir entradas en entrenamiento 测试泄漏?
+- 基准 ¿se mide la capacidad de tu interés, por ejemplo, código 、 navegación o capacidad general―
+-  evaluación de si el instrumento está estable, por ejemplo, si se adopta un método de abstracción 
 
-Conozca los tres puntos de referencia de anclaje y sus modos de falla antes de citar un número.
+Antes de que se cite el número, primero debemos entender estos tres fundamentos centrales y su modelo de fallo.
 
-## El concepto
+## 概念(El concepto)
 
-### En el caso de los productos de la industria de la industria de la industria, el valor de la producción de productos de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la del del sur.
+### El informe de la Comisión de Asuntos Exteriores de la Unión Europea (CIS) se ha publicado en el informe de la Comisión de Asuntos Exteriores de la Unión Europea (CIS) en el marco del informe de la Comisión de Asuntos Exteriores de la Unión Europea (CIS).
 
-- 2.294 problemas reales de GitHub de 12 repositorios populares de Python.
-- El agente obtiene: la base de código en el prefijo de compromiso + descripción del problema en lenguaje natural.
-- El agente produce un parche.
-- Evaluación: aplicar parche, ejecutar la suite de pruebas del repo. El parche debe cambiar las pruebas FAIL_TO_PASS (anteriormente fallido, ahora pasando) sin romper las pruebas PASS_TO_PASS.
+- Desde 12 热门Python 仓库的 2,294 个真实GitHub 问题──
+- 智能体获得:修复前提交对应的代码库,以及自然语言问题描述──
+- 智能体产出:补丁。
+- 评估器:应用补丁,运行仓库测试套件──补丁必须让 FAIL_TO_PASS 测试从此前失败变为通过,且不能破坏 PASS_TO_PASS 测试──
 
-SWE-agent (Yang et al., 2024) alcanzó el 12,5% en la liberación haciendo hincapié en las interfaces agente-computador (comando de editor de archivos, sintaxis de búsqueda que el modelo entiende).
+SWE-agent ((Yang et al. 2024) alcanzó el 12,5% en la publicación, centrándose en optimizar la interfaz entre el cuerpo inteligente y el ordenador, incluyendo órdenes de edición de documentos y métodos de búsqueda de lenguaje comprensible.
 
-### En el caso de los bancos de SWE, el valor de la banca de SWE se verificó.
+### Con el objetivo de garantizar la seguridad de los usuarios, el fabricante debe tener en cuenta el valor de los datos de los usuarios.
 
-OpenAI, agosto 2024. Subconjunto de 500 tareas curado por humanos. Elimina problemas ambiguos, pruebas poco fiables y tareas donde la solución no estaba clara.
+OpenAI fue lanzado en agosto de 2024 en un conjunto de selecciones de personas, que contiene 500 tareas. Elimina el problema de la incertidumbre, los ensayos de fiabilidad y las tareas de reparación de forma incierta. Es la base principal para medir si un cuerpo inteligente puede entregar verdaderos complementos.
 
-### Contaminación
+### Número de personas que han sido víctimas de contaminación
 
-- Más del 94% de los problemas de la banca SWE preceden a la mayoría de los recortes de modelos.
-- **SWE-bench+**El 32,67% de los parches exitosos encontraron soluciones filtradas en el texto de la cuestión (el modelo vio la corrección en la descripción), y el 31,08% fueron sospechosos debido a la escasa cobertura de las pruebas.
-- Verificado es más limpio pero no libre de contaminación.
+-  Más del 94% de los problemas del SWE-bench  son más tempranos que los datos de la mayoría de los modelos de entrenamiento ∞
+- **SWE-bench+**El 32,67% de los resultados de los resultados de los estudios encontraron que el modelo en la descripción vio un método de reparación; el 31,08% de los resultados de los estudios encontraron que la cobertura de los resultados de los estudios era débil y que era dudoso.
+- Verificado mejor, pero no completamente contaminado.
 
-Implicación práctica: un modelo que obtiene un 50% en el banco SWE puede obtener un 35% en el banco SWE. Siempre informe ambos si reclama un rendimiento en el banco SWE.
+实际影响:在SWE-bench 上得分 50% 的模型,在SWE-bench+ 上可能只有 35%──如果宣称SWE-bench 性能,应始终同时报告二者──
 
-### La Comisión no puede adoptar medidas en el sentido de que el Estado miembro no pueda adoptar medidas en virtud del artículo 107, apartado 1, del Reglamento (UE) n.o 1095/2012.
+### GAIA(Mialon 等,2023 年 11 月)
 
-- 466 preguntas; 300 retenidas para el ranking privado en huggingface.co/gaia-benchmark.
-- Filosofía del diseño: "conceptualmente simple para los humanos (92%) pero difícil para la IA (GPT-4 con plugins: 15%)."
-- Pruebas de razonamiento, multi-modalidad, web, uso de herramientas.
-- Tres niveles de dificultad; el nivel 3 requiere largas cadenas de herramientas en todas las modalidades.
+- Hay 466 preguntas; de ellas 300 se reservan para abrazarface.co/gaia-benchmark
+- 设计理念:概念上对人类简单(92%), pero para la IA 困难(带插件的 GPT-4:15%) 
+- 测试推理、多模态、网页和工具使用──
+- Tres grados de dificultad; el tercer grado requiere una cadena de herramientas de largo formato.
 
-GAIA es lo que se ejecuta para medir la "capacidad generalista". No se confunda con los puntos de referencia específicos del código.
+GAIA se utiliza para medir la capacidad general, no se debe mezclar con los codes orientados a base de datos.
 
-### El artículo 6 del Reglamento (UE) n.o 1095/2013 se aplica a las medidas de seguridad y seguridad de los trabajadores.
+### Agente Bench ((Liu等, ICLR 2024)
 
-- 8 entornos en todo el código (Bash, DB, KG), juegos (Alfworld, LTP), web (WebShop, Mind2Web) y generación abierta.
-- Múltiples giros, ~ 4K-13K giros por división.
-- El razonamiento a largo plazo, la toma de decisiones y la instrucción a continuación son los obstáculos para que los LLM OSS alcancen a los comerciales.
+- 8 个环境,覆盖代码(Bash、DB、KG)、游戏(Alfworld、LTP)、网页(WebShop、Mind2Web) y apertura式生成。
+- Muchas rondas, cada uno de ellos tiene alrededor de 4.000 a 13.000 rondas.
+- El objetivo principal de la investigación es que el desarrollo de la investigación en el sector de la gestión de empresas sea un objetivo de desarrollo de la gestión de la gestión de empresas.
 
-### Lo que estos no miden
+### Estos基准不衡量什么(Qué estos no miden)
 
-- Costo operativo real (tokens, reloj de pared).
-- Comportamiento de seguridad en condiciones adversas.
-- El rendimiento en su dominio (utilice sus propias evaluaciones, lección 30).
-- Las fallas de cola (medio de puntos de referencia; los operadores de producción se preocupan por el peor 1%).
+- 现实运行成本, por ejemplo, la cantidad y el tiempo de
+- Por lo tanto, el Consejo de Seguridad de la Unión Europea ha de adoptar medidas de seguridad en condiciones de resistencia.
+- Se trata de un estudio de la calidad de la calidad de la información y de la calidad de la información.
+- 尾部失败:基准关注平均值,而生产运维人员关心最差的1%──
 
-### Cuando el benchmarking sale mal
+### 基准测试的误区(Donde el benchmarking sale mal)
 
-- **Single-number fixation.**El 50% del banco SWE le dice menos que el costo de P50/P75/P95 + distribución de pasos.
-- **Contaminated claims.**La información sobre el banco SWE sin mencionar el banco Verified o el banco SWE+ es engañosa.
-- **Benchmark-as-development-target.**La optimización para el índice de referencia difiere de la utilidad de producción.
+- **执着于单个数字（Single-number fixation）。**El 50% de la información proporcionada no es como P50/P75/P95 成本加步骤数分布──
+- **受污染的性能宣称（Contaminated claims）。**报告 SWE-bench 却不提 Verificados o SWE-bench+, se producirá un error.
+- **把基准当作开发目标（Benchmark-as-development-target）。** la optimización de la base de datos para la producción práctica.
 
 ```figure
 ae-swebench-gate
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`se aplica un arnés de juego SWE-bench:
+`code/main.py` Realizar un marco de ejecución similar a la evaluación experimental de SWE-bench:
 
-- Tarea de solución de errores sintéticos (3 tareas).
-- Un "agente" con guión que propone parches.
-- Un ejecutor de prueba que comprueba FAIL_TO_PASS (bug ahora fijado) y PASS_TO_PASS (nada roto).
-- Un clasificador de dificultad de estilo GAIA basado en la profundidad de la descomposición de la pregunta.
+- 合成的缺陷修复任务,共 3 个.
+- Proponer enmiendas para el proyecto de ley
+- 检查 FAIL_TO_PASS(缺陷已修复) con PASS_TO_PASS(没有破坏其他功能) de su ejecutivo de pruebas。
+- 根据问题分解深度分类的 GAIA 式难度分类器──
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La salida muestra la tasa de resolución por tarea + por dificultad y hace concretas las reglas del evaluador.
+ exhibición de la tasa de resolución de cada tarea y cada grado de dificultad, haciendo que las reglas de evaluación sean concretas.
 
-## Usalo
+## 实际应用(Use It)
 
-- **SWE-bench Verified**Siempre reportar las puntuaciones verificadas.
-- **GAIA**Para los agentes generalistas, usa la división de la tabla de clasificación privada.
-- **AgentBench**para la comparación entre múltiples entornos.
-- **Custom evals**(Lección 30) para la forma real de su producto.
+- **SWE-bench Verified**El número de personas que han recibido el certificado de la empresa es el número de personas que han recibido el certificado de la empresa.
+- **GAIA**: Fação general inteligente.
+- **AgentBench**Para el uso en diversos ambientes:
+- **自定义评估（Custom evals）**(第 30 课): forma real del producto en la que se encuentran los productos.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-benchmark-harness.md`construye un arnés de estilo SWE-bench para cualquier par de tareas de base de código con puertas FAIL_TO_PASS / PASS_TO_PASS.
+`outputs/skill-benchmark-harness.md`Para cualquier código de la biblioteca y la tarea de la combinación de construir un marco de evaluación de SWE-bench 式执行框架 (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en inglés)  (en)  (en)  (en)  (en)
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Portar el arnés de juguete para que se ejecute en un repo real (escolle uno de los suyos). Escriba 3 pruebas FAIL_TO_PASS para detectar errores conocidos.
-2. Añadir una métrica de recuento de pasos. ¿Cuántos pasos de agente por resolución?
-3. Lea el documento SWE-bench+. Implemente una verificación de fuga de solución (paraleje de patrón del texto de la cuestión con la diferencia).
-4. Descarga una pregunta de GAIA de la división pública, rastrea lo que un agente de clase GPT-4 haría. ¿Qué herramientas necesita?
-5. Lea la descripción de medio ambiente del agente Bench. ¿Qué medio ambiente refleja la superficie de su producto?
+1. 选择一个自己的真实仓库,将实验性评估执行框架(Harness)移植过去──为已知缺陷编写3个 FAIL_TO_PASS 测试──
+2. ¿Cuántos pasos inteligentes se necesitan para resolver cada problema en estas tres tareas?
+3. 阅读SWE-bench+ 论文──实现解答泄漏检查,将问题文本与差异内容做模式匹配──
+4. ¿Cómo se maneja el GPT-4 级智能体会? ¿Qué herramientas necesita?
+5. 阅读 AgentBench 根据环境划分的结果──¿Qué ambiente está cerca del escenario de uso de sus productos?¿Qué es el mejor nivel actual de este entorno?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SWE-bench | "Code agent benchmark" | 2,294 GitHub issues; patch must flip FAIL_TO_PASS tests |
-| SWE-bench Verified | "Clean SWE-bench" | 500 human-curated tasks, OpenAI |
-| FAIL_TO_PASS | "Fix gate" | Tests previously failing that must pass after the patch |
-| PASS_TO_PASS | "No-regression gate" | Tests that were passing and must still pass |
-| GAIA | "Generalist benchmark" | 466 human-easy / AI-hard multi-tool questions |
-| AgentBench | "Multi-env benchmark" | 8 environments; long-horizon multi-turn |
-| Contamination | "Training-set leak" | Benchmark tasks present in model training |
-| SWE-bench+ | "Contamination audit" | 32.67% solution leakage found in successful SWE-bench patches |
+| SWE-bench | “代码智能体基准” | 2,294 个 GitHub 问题；补丁必须使 FAIL_TO_PASS 测试转为通过 |
+| SWE-bench Verified | “干净的 SWE-bench” | OpenAI 人工筛选的 500 个任务 |
+| FAIL_TO_PASS | “修复门禁” | 此前失败、补丁后必须通过的测试 |
+| PASS_TO_PASS | “无回归门禁” | 此前通过、之后必须继续通过的测试 |
+| GAIA | “通用能力基准” | 466 个对人类简单、对 AI 困难的多工具问题 |
+| AgentBench | “多环境基准” | 8 个环境，长周期多轮交互 |
+| 数据污染（Contamination） | “训练集泄漏” | 基准任务出现在模型训练中 |
+| SWE-bench+ | “污染审计” | 在成功的 SWE-bench 补丁中发现 32.67% 存在解答泄漏 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Jimenez et al., SWE-bench (arXiv:2310.06770)](https://arxiv.org/abs/2310.06770) el índice de referencia original
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) el subconjunto seleccionado
-- [Mialon et al., GAIA (arXiv:2311.12983)](https://arxiv.org/abs/2311.12983) Referencia generalista
-- [Liu et al., AgentBench (arXiv:2308.03688)](https://arxiv.org/abs/2308.03688) Suite multiambiental
+- [Jimenez 等，SWE-bench（arXiv:2310.06770）](https://arxiv.org/abs/2310.06770): original基准
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): 选子集
+- [Mialon 等，GAIA（arXiv:2311.12983）](https://arxiv.org/abs/2311.12983): base de capacidad general
+- [Liu 等，AgentBench（arXiv:2308.03688）](https://arxiv.org/abs/2308.03688):多环境套件: muchos proyectos de desarrollo

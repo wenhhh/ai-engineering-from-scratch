@@ -1,133 +1,134 @@
-# Agentes de voz: Pipecat y LiveKit
+# 语音智能体:Pipecat y LiveKit(Agencias de voz: Pipecat y LiveKit)
 
-> Los agentes de voz son una categoría de producción de primera clase en 2026. Pipecat le ofrece un pipeline basado en Python (VAD → STT → LLM → TTS → transporte). LiveKit Agents conecta modelos de IA con los usuarios a través de WebRTC.
+> 语音智能体 en 2026 años se ha convertido en una importante clase de producción. Pipecat 提供 Python 式流水线(VAD → STT → LLM → TTS → 传输)  LiveKit Agents 通过 WebRTC将 AI 模型连接到用户──高端技术的生产端到端延迟目标为450600 毫秒──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 12（工作流模式）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Describa la tubería basada en el marco de Pipecat: DOWNSTREAM (fuente→sink) y UPSTREAM (control).
-- Nombre de las etapas de la tubería de voz canónica y que transportan los soportes de Pipecat.
-- Explica las dos clases de agentes de voz de LiveKit Agents (MultimodalAgent, VoicePipelineAgent) y cuándo cada una se ajusta.
-- Resumen las expectativas de latencia de producción 2026 y cómo impulsan las opciones de arquitectura.
+- 描述 Pipecat 的式流水线:DOWNSTREAM(源到汇) y UPSTREAM(控制)
+- 列出典型语音流水线阶段及 Pipecat 支持的传输方式──
+- 解释LiveKit Agents' dos clases de lenguaje inteligente, así como su propia aplicación.
+- 概述 Producción tardía de 2026 años y su impacto en la selección de la estructura
 
-## El problema
+## 问题(El problema)
 
-Los agentes de voz no son un bucle de texto con TTS encendido. Los presupuestos de latencia son brutales (~ 600 ms), el audio parcial es el predeterminado, la detección de giras es un modelo, y los transportes van desde la telefonía SIP a WebRTC.
+语音智能体 no es un ciclo de texto que se une a un TTS. 延迟预算苛刻 (aproximadamente 600 milímetros), 音频默认以不完整片段流动, 轮次检测本身也是模型,传输方式从电话SIP到WebRTC 不等.
 
-## El concepto
+## 概念(El concepto)
 
-### El producto se clasifica en el anexo II del Reglamento (UE) n.o 1069/2013.
+### Pipecat (pipecat-ai)
 
-- Marco de tuberías basado en marco Python.
-- `Frame`¿ Qué es esto ?`FrameProcessor`- ¿Qué es eso?
-- Dos direcciones de flujo:
-  - **DOWNSTREAM** fuente → fregadero (audio en, TTS fuera).
-  - **UPSTREAM** retroalimentación y control (cancelación, métricas, barge-in).
-- `PipelineTask`gestiona el ciclo de vida con eventos (`on_pipeline_started`¿ Qué ?`on_pipeline_finished`¿ Qué ?`on_idle_timeout`) y observadores de métricas/trazaje/RTVI.
+- Python 式流水线框架──
+- `Frame`¿ Qué es esto ?`FrameProcessor`链。
+- ∆ Dos direcciones de movimiento:
+  - **DOWNSTREAM（下游）**:源 → 汇,即音频输入、TTS 输出。
+  - **UPSTREAM（上游）**:反与控制, incluido取消、指标和插话打断 (Barge-in)
+- `PipelineTask`通过事件(`on_pipeline_started`¿Qué es esto?`on_pipeline_finished`¿Qué es esto?`on_idle_timeout`) y para la utilización de los ciclos de vida de los observadores de RTVI en la gestión de los indicadores, rastreadores y seguidores.
 
-Tipico de tubería:
+典型流水线:
 
 ```
-VAD (Silero) → STT → LLM (context alternates user/assistant) → TTS → transport
+VAD (Silero) → STT → LLM（上下文交替使用 user/assistant）→ TTS → 传输（transport）
 ```
 
-Transporte: diario, LiveKit, SmallWebRTCTransport, FastAPI WebSocket, WhatsApp.
+传输方式:Diariamente,LiveKit,SmallWebRTCTransport,FastAPI,WebSocket,WhatsApp,
 
-Pipecat Fluxes añade conversaciones estructuradas (máquinas de estado). Pipecat Cloud es el tiempo de ejecución administrado.
+Pipecat Flujos 增加结构化对话(状态机) ――Pipecat Cloud 是托管运行时――
 
-### Los agentes de LiveKit (livekit/agentes)
+### Agentes de LiveKit (vivo/agentes)
 
-- Se conectan modelos de IA a los usuarios a través de WebRTC.
-- Conceptos clave: `Agent`¿ Qué ?`AgentSession`¿ Qué ?`entrypoint`¿ Qué ?`AgentServer`¿ Qué ?
-- Dos clases de agentes de voz:
-  - **MultimodalAgent** audio directo a través de OpenAI en tiempo real o equivalente.
-  - **VoicePipelineAgent** STT → LLM → TTS cascada; da control a nivel de texto.
-- Detección semántica de la vuelta a través de un modelo transformador.
-- Integración de MCP nativo.
-- Telefono por SIP.
-- 50+ modelos sin claves de API a través de LiveKit Inference; 200+ más a través de plugins.
+- A través de WebRTC se conectará AI 模型 a los usuarios
+- 关键概念:`Agent`¿Qué es esto?`AgentSession`¿Qué es esto?`entrypoint`¿Qué es esto?`AgentServer`¿Qué es eso?
+- 两种语音 inteligentes:
+  - **MultimodalAgent**Por medio de OpenAI en tiempo real o similar servicio de tratamiento directo de la voz.
+  - **VoicePipelineAgent**El programa de estudios de la Universidad de Madrid, en el que se desarrollaban estudios de la Universidad de Madrid, se desarrolló en el año 2000.
+- 通过 Transformer 模型进行语义轮次检测(Detección de giro semántico)。
+- Origin生集成 MCP──
+- 通过SIP 接入电话──
+-                                                                                                                                                                                                                                                               
 
-### Plataformas comerciales
+### 商业平台(Plataformas comerciales)
 
-Vapi (~ 450600ms en una pila premium optimizada) y Retell (~ 600ms de extremo a extremo en 180 llamadas de prueba) se basan en esto.
+Vapi(optimización posterior de alta tecnología de 450600 毫秒) y Retell(180 veces de prueba de conversación de extremo a extremo tardío de aproximadamente 600 毫秒) construido sobre estos componentes.
 
-### Cuando este patrón va mal
+### 模式的失效点 ((donde este patrón va mal)
 
-- **No barge-in handling.**El usuario interrumpe; el agente sigue hablando. Requiere UPSTREAM cancelar los cuadros en Pipecat, equivalente en LiveKit.
-- **STT confidence ignored.**Transcripciones de baja confianza alimentadas al LLM como si fueran un evangelio.
-- **TTS mid-sentence cutoff.**Cuando la tubería cancela la emisión en medio, TTS necesita saber o cortar el audio.
-- **Latency budget ignored.**Cada componente añade 50200ms. Sumar su cadena antes de enviar.
+- **没有处理插话打断（No barge-in handling）。**Usuario se rompe, el cuerpo inteligente continúa diciendo.
+- **忽略 STT 置信度（STT confidence ignored）。**Se debe confirmar o confirmar en base a la confianza.
+- **TTS 句中截断（TTS mid-sentence cutoff）。**Cuando el flujo de agua en el medio del discurso se elimina, debe notificar TTS o cortar el audio.
+- **忽略延迟预算（Latency budget ignored）。**Cada componente aumenta 50200 毫秒── entrega pre应计算整条链的总延迟──
 
-### Las latencias típicas para 2026
+### 2026 年典型延迟 (tipo de latencias de 2026)
 
-- VAD: 2060ms
-- TPS parcial: 100250ms
-- LLM primer token: 150400ms
-- TTS primer audio: 100200ms
-- RTT de transporte: 3080ms
+- 语音活动检测(VAD):2060 毫秒
+- 语音转文本(STT) porción resultado: 100250 毫秒
+- LLM 首词元:150400 毫秒
+- 文本转语音(TTS) 首段音频:100200 毫秒
+- 传输往返时间(RTT) 3080 毫秒
 
-El tiempo de entrega de 450 a 600 ms es de primera calidad. 800 a 1200 ms es común. Cualquier cosa > 1500 ms se siente rota.
+端到端 450 600 毫秒 pertenece al nivel de alto nivel; 800 1200 毫秒 es muy común; más de 1500 毫秒 hace que la gente sienta que el sistema se ha puesto en problemas.
 
 ```figure
 voice-pipeline
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`es un tubo de juguete basado en un marco con:
+`code/main.py`Es una línea de experimentación, que incluye:
 
-- `Frame`tipos (audio, transcripción, texto, tts_audio, control).
-- `Processor`interfaz con `process(frame)`¿ Qué ?
-- Un oleoducto de cinco etapas (VAD → STT → LLM → TTS → transporte) como procesadores con guión.
-- Un marco de cancelación UPSTREAM para demostrar el barrido.
+- `Frame`类型(audio、transcripción、texto、tts_audio、control)
+- 带 `process(frame)`de la `Processor`¿Qué pasa?
+- Por el gui本化处理器构成的五阶段流水线:VAD → STT → LLM → TTS → 传输──
+- Usado para mostrar la interrupción de la corriente de corriente.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-El rastro muestra flujo normal y una cancelación de barga que detiene el TTS en medio de la pronunciación.
+ tracking show normal de datos flujo, así como en el proceso de eliminación de la información en el medio del discurso de la interrupción de TTS.
 
-## Usalo
+## 实际应用(Use It)
 
-- **Pipecat**para el control total  procesadores personalizados, proveedores de Python-first, enchufables.
-- **LiveKit Agents**para las primeras implementaciones y telefonía de WebRTC.
-- **Vapi / Retell**para agentes de voz alojados sin un equipo WebRTC.
-- **OpenAI Realtime / Gemini Live**para la entrada/salida directa de audio (MultimodalAgent).
+- **Pipecat**El sistema de procesamiento de datos de Python es un sistema de procesamiento de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de cuyo de datos de datos de datos de datos de cuyo de cuyo de cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cuyo cu
+- **LiveKit Agents**El programa de trabajo de la Comisión de Derechos Humanos (CIRD) se desarrolla en el marco de la aplicación de la Ley de Derechos Humanos (LRA).
+- **Vapi / Retell**: no hay equipo WebRTC 团队时使用托管语音智能体──
+- **OpenAI Realtime / Gemini Live**El número de personas que participan en el programa de trabajo de la empresa es de aproximadamente un millón de personas.
 
-## Envío
+## 交付成果(Envío)
 
-`outputs/skill-voice-pipeline.md`Esta plataforma tiene una tubería de voz en forma de Pipecat con VAD + STT + LLM + TTS + transporte más manejo de barcazas.
+`outputs/skill-voice-pipeline.md`搭建 Pipecat 式语音流水线骨架,包含 VAD + STT + LLM + TTS + 传输,以及插话打断处理──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un observador de métricas a su pipeline de juguetes: contar cuadros por etapa por segundo. ¿Dónde se acumula la latencia?
-2. Implementar STT con puertas de confianza: por debajo del umbral, pedir "puedes repetir eso?"
-3. Añadir detección semántica de giro: regla simple  si la transcripción termina con "?", final de giro.
-4. Lea los documentos de transporte de Pipecat. Cambiar el transporte stdlib por la configuración de SmallWebRTCTransport (stub).
-5. Mide una cascada OpenAI en tiempo real vs STT+LLM+TTS en la misma consulta. ¿Qué costo de latencia tiene el control a nivel de texto?
+1. Para experimentar el flujo de agua, ¿dónde se acumula el retraso en cada etapa?
+2. 实现按信度把关的STT: bajo 值时请求 ¿Puedo repetirlo otra vez?
+3. 添语义轮次检测: adoptar simples reglas, si se transcribe en 结尾,就结束轮次。
+4. 阅读 Pipecat's传输文档――将标准库传输替换为SmallWebRTCTransport 配置──
+5. ¿Cuánto retraso de costes trae el control de la misma medición de consultas en tiempo real de OpenAI con STT+LLM+TTS 级联──nivel de texto?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Frame | "Event" | Typed unit of data in the pipeline (audio, transcript, text, control) |
-| Processor | "Pipeline stage" | Handler with process(frame) |
-| DOWNSTREAM | "Forward flow" | Source to sink: audio in, speech out |
-| UPSTREAM | "Feedback flow" | Control: cancel, metrics, barge-in |
-| VAD | "Voice activity detection" | Detects when user is speaking |
-| Semantic turn detection | "Smart end-of-turn" | Model-based decision that the user is done |
-| MultimodalAgent | "Direct audio agent" | Audio in, audio out; no text in the middle |
-| VoicePipelineAgent | "Cascade agent" | STT + LLM + TTS; text-level control |
+| 帧（Frame） | “事件” | 流水线中带类型的数据单元，包括音频、转写、文本和控制 |
+| 处理器（Processor） | “流水线阶段” | 具有 process(frame) 的处理程序 |
+| DOWNSTREAM | “正向流” | 从源到汇：音频输入，语音输出 |
+| UPSTREAM | “反馈流” | 控制：取消、指标、插话打断 |
+| VAD | “语音活动检测（Voice activity detection）” | 检测用户何时在说话 |
+| 语义轮次检测（Semantic turn detection） | “智能判断轮次结束” | 由模型决定用户是否已说完 |
+| MultimodalAgent | “直接音频智能体” | 音频输入、音频输出，中间没有文本 |
+| VoicePipelineAgent | “级联智能体” | STT + LLM + TTS，提供文本层面的控制 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Pipecat docs](https://docs.pipecat.ai/getting-started/introduction) tuberías basadas en marcos, procesadores, transportes
-- [LiveKit Agents docs](https://docs.livekit.io/agents/) WebRTC + primitiva de voz
-- [Vapi](https://vapi.ai/) Plataforma de voz gestionada
-- [Retell AI](https://www.retellai.com/) voz gestionada, con marcador de latencia
+- [Pipecat 文档](https://docs.pipecat.ai/getting-started/introduction)式流水线、处理器、传输
+- [LiveKit Agents 文档](https://docs.livekit.io/agents/): WebRTC y el componente básico del lenguaje
+- [Vapi](https://vapi.ai/):托管语音平台
+- [Retell AI](https://www.retellai.com/): pasado por la tarde
