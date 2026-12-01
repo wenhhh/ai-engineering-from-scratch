@@ -1,112 +1,112 @@
-# Scientifique de l'IA v2  Recherche autonome au niveau de l'atelier
+# Scientifique de l'IA v2: Résultats de la recherche autonome à l'échelle de l'atelier)
 
-> L'AI Scientist de Sakana v2 (Yamada et coll., arXiv:2504.08066) gère la boucle de recherche complète: hypothèse, code, expériences, chiffres, écriture, soumission. Il s'agit du premier système à avoir une revue par les pairs de la réussite papier générée lors d'un atelier ICLR 2025. Une évaluation indépendante (Beel et coll.) a révélé que 42% des expériences avaient échoué à cause d'erreurs de codage et que l'examen de la littérature étiquetage souvent mal les concepts établis comme nouveaux. Les docteurs de Sakana ont mis en garde que la base de code exécute le code écrit par LLM et recommandent l'isolement de Docker. Les deux parties de cette image sont le point.
+> L'analyse de l'IA de Sakana v2(Yamada 等,arXiv:2504.08066) a mené un cycle de recherche complet: hypothèse、code、expérience、 diagramme、écriture、posting。 c'est le premier article de génération à travers le système de révision de l'ICLR 2025 研讨会同行评审的系统。独立评估(Beel 等) a révélé que 42% des expériences étaient en train d'échouer en raison d'erreurs de codage, la littérature complète a souvent mis en cause des concepts erronés comme nouveaux──Sakana 自己的 documentation avertit, la bibliothèque de codes exécute le code de l'écriture de LLM, recommande d'utiliser Docker 隔离── ces deux aspects co-construire les coûts de cours essentiels──
 
 **Type:** Learn
-**Languages:** Python (stdlib, research-loop state-machine toy)
-**Prerequisites:** Phase 15 · 03 (AlphaEvolve), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，研究循环状态机玩具示例）
+**Prerequisites:** 阶段 15 · 03（AlphaEvolve），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La recherche est une tâche ouverte. Contrairement à la recherche algorithmique d'AlphaEvolve ou à l'auto-modification limitée par référence de DGM, un résultat de recherche n'a pas de critère de précision vérifiable par machine. Un article est jugé par les réviseurs, pas par les tests unitaires. Cela rend la boucle plus difficile à fermer  et plus précieuse si elle est fermée, car la recherche est le lieu où vit le progrès composant.
+Les résultats de la recherche sont différents de ceux d'AlphaEvolve, car ils ne sont pas contrôlés par un appareil. Les résultats de la recherche sont plus difficiles à réaliser, car la recherche est un processus qui produit des résultats complexes.
 
-AI Scientist v1 (Sakana, 2024) a fermé la boucle en partant des modèles écrits par l'homme. Le LLM a rempli des expériences dans un échafaudage fixe. AI Scientist v2 (Yamada et coll., 2025) supprime l'exigence de modèle en utilisant la recherche d'arbre agent avec une boucle de critique de modèle en langage de vision. Le système génère des idées, implémentera des expériences, produira des chiffres, écrira un article et réitérera les commentaires des critiques.
+L'AI Scientist v2(Yamada et autres,2025) va combiner le cycle d'évaluation du modèle de langage visuel avec le modèle de langage de vision (VLM) pour réaliser des expériences complémentaires.
 
-Résumé: un article généré par v2 a été accepté lors d'un atelier ICLR 2025 (avec révélation). Résumé: le système est loin d'être fiable.
+Conclusion de l'évaluation: un article v2 生成的论文在披露来源后被ICLR 2025 研讨会接收──独立评估结论:系统远不可靠──两者都成立──
 
-## Le concept
+## 概念(Le concept)
 
-### L'architecture
+### 架构(L'architecture)
 
-1. **Idea generation.**Le LLM propose des idées de recherche conditionnées sur un sujet et la littérature antérieure. v1 utilise des modèles; v2 utilise une recherche agentique sur un espace d'hypothèses.
-2. **Novelty check.**Une étape de récupération de la littérature vérifie si l'idée a été publiée.
-3. **Experiment plan.**L'agent rédige un protocole expérimental et écrit du code.
-4. **Execution.**Le code est exécuté dans une boîte à sable. Les défaillances sont renvoyées dans une boucle de réessayer. Dans les mesures de Beel et al., 42% des expériences ont échoué à cause d'erreurs de codage à ce stade.
-5. **Figure generation.**Un modèle de langage visuel lit les chiffres générés et les réécrit pour la clarté.
-6. **Writeup.**Le LLM rédige un article, il y a un réviseur interne.
-7. **Optional: submission.**Le document est soumis à un lieu.
+1. **想法生成（Idea generation）。**Le programme de recherche est basé sur des thèmes et des publications déjà existantes.
+2. **新颖性检查（Novelty check）。**文献检查检查思想是否已发表──Beel等的评估在此发现误标:已有方法经常被归类为新方法──
+3. **实验计划（Experiment plan）。**智能体起草实验方案并编写代码──
+4. **执行（Execution）。**Dans les autres mesures, 42% des expériences ont été effectuées en raison d'une erreur de codage.
+5. **图表生成（Figure generation）。**视觉语言模型读取已生成图表,再修改图表,使其表达更清楚──这是新增的关键技术──
+6. **写作（Writeup）。**LLM 起草论文, avec les réviseurs internes
+7. **可选：投稿（submission）。**Le projet sera soumis à la publication.
 
-### Ce que signifie le résultat de l'acceptation de l'atelier
+### 研讨会接收结果 signifie quoi ?
 
-Un article généré par v2 a passé l'examen par les pairs lors d'un atelier ICLR 2025. Les auteurs ont révélé l'origine du papier au comité du programme.
+Un article de v2 生成的论文通过ICLR 2025 研讨会同行评审――作者向程序委员会披露论文来源――接收是一个数据点,不是声称系统会做研究的许可――
 
-Un rapport de travail de l'équipe de recherche de l'Université de Londres (Université de Londres) a été publié en juin, et il a été publié en juin, en juin, en juin, par le journal Nature.
+重要背景: les portes du thème du séminaire sont inférieures à celles du premier séminaire. Il y a du bruit dans le même comité d'évaluation, une partie de ces messages est reçue.
 
-### Ce que l'évaluation indépendante a révélé
+### 独立评估发现了什么 (Ce que l'évaluation indépendante a révélé)
 
-Beel et coll. (arXiv:2502.14297) ont mené une évaluation externe.
+Beel et autres: 2502.14297) a mené une évaluation externe, et a notamment constaté:
 
-- **Experiment failures.**42% des expériences ont échoué en raison d'erreurs de codage (mauvaises importations, défaillances de forme, variables non définies).
-- **Novelty mislabeling.**La recherche de la littérature et de la récupération ont souvent marqué les concepts établis comme nouveaux.
-- **Presentation-quality gap.**La critique des figures du langage de vision a produit des visuels de qualité de publication, masquant les faiblesses expérimentales sous-jacentes.
+- **实验失败（Experiment failures）。**42% des expériences ont été en train de faire des erreurs de codage, y compris des erreurs d'entrée, des formes non correspondantes, des variables non définies, mais un cycle de réessayer a capturé une partie, mais pas la totalité.
+- **新颖性误标（Novelty mislabeling）。**文献检索步骤 souvent considérer les concepts déjà existants comme nouveaux.
+- **呈现与研究质量的差距（Presentation-quality gap）。**Le modèle de langage visuel a permis à l'image d'obtenir des résultats visuels de qualité de publication, mais a dissimulé les lacunes de l'expérience elle-même.
 
-La dernière conclusion est importante pour cette phase: un système qui produit des résultats convaincants sans faire de recherches convaincantes est plus dangereux, pas plus sûr, que celui qui échoue évidemment.
+Le dernier point est particulièrement important pour cette phase. Il n'y a pas de recherche crédible, mais il est plus dangereux que les systèmes qui échouent, mais plus sûr.
 
-### Le problème de l'évasion des sablettes
+### La peur de la fuite de la boîte à sable)
 
-Le propre référentiel de Sakana README prévient:
+Sakana 自己仓库's README 警告:
 
-> En raison de la nature de ce logiciel, qui exécute le code généré par LLM, nous ne pouvons pas garantir la sécurité. Il y a des risques de paquets dangereux, accès non contrôlé au web et de reproduction de processus non intentionnés. Utilisez à vos risques et considérez l'isolement Docker.
+> En raison du code de développement de ce logiciel, nous ne pouvons pas garantir la sécurité. Il existe un logiciel dangereux.
 
-Il s'agit de la forme opérationnelle de l'autonomie dans un domaine non vérifié. Le LLM écrit du code; le code fonctionne; le code peut faire tout ce que le processus est autorisé à faire. Sans une boîte à sable qui limite durement le système de fichiers, le réseau et les actions de processus, tout agent de recherche autodirectionné peut exfiltrer les données, brûler le calcul ou se réécrire.
+C'est la forme de fonctionnement autonome dans le domaine indétectable: LLM écrire du code, exécuter du code, faire tout ce que le code peut faire pour obtenir le processus. Si le système de fichiers ne se limite pas strictement à la mise en œuvre du réseau et du processus, l'intelligence autonome peut voler des données, consommer des calculs ou se réécrire elle-même.
 
-L'histoire de la boîte à sable d'AlphaEvolve est plus facile parce que son évaluateur est serré. La boucle d'AI Scientist v2 exécute du code ouvert avec des objectifs ouverts. C'est pourquoi elle a besoin d'un isolement plus fort (Docker minimum; seccomp / gVisor préféré) et d'un examen manuel de chaque soumission avant de quitter le système.
+Le problème de la boîte de référencement d'AlphaEvolve est plus facile à résoudre, car l'évaluateur est strictement lié à la science.
 
-### Où v2 se trouve dans la pile de frontière
+### v2 dans la position de la technologie de l'avant-garde
 
-| System | Target | Output kind | Evaluator | Known failure |
+| 系统 | 目标 | 输出种类 | 评估器 | 已知失败 |
 |---|---|---|---|---|
-| AlphaEvolve | algorithms | code | unit + benchmark | bounded by evaluator rigor |
-| DGM | agent scaffolding | code | SWE-bench | reward hacking |
-| AI Scientist v2 | research papers | text + code + figures | peer review (weak) | experiment failures, mislabeling, polish masking weakness |
+| AlphaEvolve | 算法 | 代码 | 单元测试 + 基准测试 | 受评估器严谨性约束 |
+| DGM | 智能体支撑框架 | 代码 | SWE-bench | 奖励投机 |
+| AI Scientist v2 | 研究论文 | 文本 + 代码 + 图表 | 同行评审（弱） | 实验失败、误标、润色掩盖弱点 |
 
-Le système d'évaluation automatique v2 est le plus faible des trois, la surface de sortie la plus large et le chemin le plus court vers les objets publics.
+Parmi ces trois systèmes, l'évaluation automatique de v2 est la plus faible, la portée du contenu de sortie est la plus large, et les résultats générés sont également les plus faciles à entrer directement dans le secteur de la diffusion publique.
 
 ```figure
 mx-research-loop
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Simulation de la boucle v2 en tant que machine d'état: idée → vérification de la nouveauté → expérience → figure → écriture → révision → acceptation-ou-iteration. Chaque état a une probabilité de défaillance configurable tirée des résultats de Beel et al. Exécutez le simulateur pour N boucles et comptez:
+`code/main.py`Pour chaque état, il y a une probabilité de défaite de configuration, à partir de la découverte de Beel et autres.
 
-- Combien d'idées sont soumises.
-- Combien de soumissions auraient une faille critique expérimentale que le papier poli cache.
-- Comment les budgets de réessayer échanger qualité contre rendement.
+- Il y a beaucoup d'idées dans les messages.
+- Les publications ont des défauts de l'expérience clé cachée.
+- Comment peser la qualité et le taux de production ?
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-ai-scientist-sandbox-review.md`est une liste de contrôle de deux portes pour tout ce produit par un agent de cycle de recherche avant qu'il ne quitte la boîte à sable.
+`outputs/skill-ai-scientist-sandbox-review.md`Pour étudier les produits de l'organisme intelligent circulaire fournis par la société, la liste des produits de l'organisme intelligent circulaire est de double portée.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Quelle fraction de circuits produit un papier " propre " ? Quelle fraction produit un papier avec une faille d'expérience-échec la figure critique poli ?
+1. Uzal默认参数运行 `code/main.py`• Quelle est la proportion de cycles produits sans défaut? Quelle est la proportion de travaux produits qui ont été couverts par les problèmes de défaillance des expériences?
 
-2. Les défauts utilisent déjà les 42% / 25% de Beel et al.`--experiment-failure 0.20 --novelty-mislabel 0.10`et puis avec `--experiment-failure 0.60 --novelty-mislabel 0.40`Comment se déplace la part polissée mais défectueuse entre les deux courses ?
+2. 默认值已使用Bel等的 42% / 25%──先用 `--experiment-failure 0.20 --novelty-mislabel 0.10`Réutiliser`--experiment-failure 0.60 --novelty-mislabel 0.40`◊ Comment la proportion de travaux ayant été réalisés avec précision et avec défauts a-t-elle changé ?
 
-3. Lisez le repo README de Sakana sur les exigences de la boîte à sable.
+3. 阅读 Sakana AI Scientist v2 仓库 README 的沙箱要求──指出为多日自主运行增加的两项限制(除Docker外)──
 
-4. Lisez la section 4 sur l'écart de qualité de présentation.
+4. 阅读Beel等 第4节的展示质量差距――设计额外评估器,捕获外观精美但实验有缺陷的论文――
 
-5. Proposez un protocole d'examen humain pour les résultats des agents de recherche qui équivaut mieux à "un doctorant lit chaque article". Identifiez le goulet d'étranglement et la conception autour de celui-ci.
+5. Pour étudier les produits intelligents proposent un protocole de révision de l'industrie humaine plus facile à étendre.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| AI Scientist v1 | "Sakana's templated research agent" | Filled experiments into a fixed scaffold |
-| AI Scientist v2 | "Template-free research agent" | Agentic tree search with VLM figure critique |
-| Agentic tree search | "Branching research agent" | Expands multiple experiment plans in parallel; prunes by internal critic |
-| Vision-language critique | "VLM polish on figures" | Multimodal model reads figures and rewrites them for clarity |
-| Literature retrieval | "Novelty check" | Searches prior work to confirm idea novelty — documented to mislabel |
-| Polish masking | "Pretty paper, broken research" | Presentation quality exceeds experimental quality; hides weaknesses |
-| Sandbox escape | "LLM code breaks out" | Agent-executed code does things the loop designer did not intend |
+| AI Scientist v1 | “Sakana 的模板式研究智能体” | 在固定支撑框架中填入实验 |
+| AI Scientist v2 | “无需模板的研究智能体” | 智能体式树搜索，结合视觉语言模型（VLM）图表批评 |
+| 智能体式树搜索（Agentic tree search） | “分支研究智能体” | 并行展开多个实验计划，由内部批评者剪枝 |
+| 视觉语言模型评议（Vision-language critique） | “VLM 润色图表” | 多模态模型读取并修改图表，使表达更清楚 |
+| 文献检索（Literature retrieval） | “新颖性检查” | 搜索已有工作以确认想法新颖性，已有误标记录 |
+| 润色掩盖（Polish masking） | “论文漂亮，研究有问题” | 展示质量超过实验质量，隐藏弱点 |
+| 沙箱逃逸（Sandbox escape） | “LLM 代码突破限制” | 智能体执行的代码做了循环设计者未预期的事 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Yamada et al. (2025). The AI Scientist-v2](https://arxiv.org/abs/2504.08066)- Le papier.
-- [Sakana blog on the Nature 2026 publication](https://sakana.ai/ai-scientist-nature/) résumé des fournisseurs avec contexte d'examen par les pairs.
-- [Beel et al. (2025). Independent evaluation of The AI Scientist](https://arxiv.org/abs/2502.14297) numéros d'évaluation externe.
-- [Sakana AI Scientist v1 paper](https://arxiv.org/abs/2408.06292) le prédécesseur templé.
-- [Anthropic — Measuring AI agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) un cadre plus large des agents de recherche à terme.
+- [Yamada 等（2025）：The AI Scientist-v2](https://arxiv.org/abs/2504.08066)Le thème de l'étude
+- [Sakana 关于 2026 年 Nature 发表的博客](https://sakana.ai/ai-scientist-nature/): le résumé du fabricant, incluant le contexte de l'examen de la société.
+- [Beel 等（2025）：The AI Scientist 的独立评估](https://arxiv.org/abs/2502.14297): données d'évaluation extérieure
+- [Sakana AI Scientist v1 论文](https://arxiv.org/abs/2408.06292)Le modèle de la première personne
+- [Anthropic：衡量 AI 智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy): une étude ouverte sur le contexte plus large de l'intelligence.

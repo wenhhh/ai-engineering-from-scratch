@@ -1,117 +1,117 @@
-# Le paysage des agents de codage autonomes (2026)
+# Le paysage de l'agent de codage autonome (2026)
 
-> Le taux de vérification de la banque SWE est passé de 4% à 80,9% en moins de trois ans. Le même Claude Sonnet 4.5 a obtenu 43,2% sur SWE-agent v1 et 59,8% sur Cline autonome  l'échafaudage autour du modèle compte maintenant autant que le modèle lui-même. OpenHands (anciennement OpenDevin) est la plateforme la plus active sous licence MIT et sa boucle CodeAct exécute des actions Python directement dans une boîte à sable au lieu d'appels à l'outil JSON. Les numéros de titre cachent un problème méthodologique: 161 des 500 tâches vérifiées SWE-bench nécessitent seulement un changement de ligne 12, et SWE-bench Pro (10 tâches de ligne +) se situe à 2359% pour les mêmes modèles frontaliers.
+> SWE-bench Verified est la plateforme de licence MIT la plus active, dont le CodeAct cycle se déroule directement dans la boîte pour exécuter des mouvements Python, et non avec des outils JSON.
 
 **Type:** Learn
-**Languages:** Python (stdlib, CodeAct vs JSON tool-call comparison)
-**Prerequisites:** Phase 14 · 07 (Tool use), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，CodeAct 与 JSON 工具调用对比）
+**Prerequisites:** 阶段 14 · 07（工具使用，Tool use），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La question correcte est: sur une répartition des tâches qui correspond à mon travail, avec l'échafaudage que je vais exécuter en production, quelle fiabilité de bout en bout obtiens-je?
+ Quel programme intelligent est le meilleur                                                                                                                                                                                                                                                           
 
-Entre 2022 et 2026, le champ a appris que l'échafaudage  la couche de récupération, le planificateur, la boîte à sable, la boucle de vérification de la modification, le format de rétroaction  est porteur de charge. Claude Sonnet 4.5 sur SWE-agent v1 a obtenu 43,2% sur SWE-bench Verified; le même modèle à l'intérieur de l'échafaudage autonome de Cline a obtenu 59,8%. 16.6 points de différence absolus, les mêmes poids. Le modèle de base est un composant; la boucle est le produit.
+En 2022, à 2026 ans, l'industrie reconnaît que le support est essentiel, y compris le processus de révision, le planificateur, la boîte à outils, le cycle de révision et de révision.
 
-Le problème du complément est que la saturation des benchmarks cache les régressions. SWE-bench Verified est proche de saturation, et la queue facile à effectuer (161 des 500 tâches nécessitant ≤ 2 lignes) tire les meilleurs scores. La qualité du monde réel est mieux mesurée sur des distributions comme SWE-bench Pro (10 + changements de lignes), où les mêmes leaders sont toujours assis à 2359%.
+Un autre problème est que le résultat de base est proche de la limite et peut occuper la capacité réelle de la limite. Le banc SWE vérifié est proche de la limite et la difficulté de la distribution est très simple.
 
-## Le concept
+## 概念(Le concept)
 
-### SWE-bench, un paragraphe
+### Un paragraphe pour comprendre le SWE-bench
 
-SWE-bench (Jimenez et coll.) prend de vrais problèmes GitHub avec des correctifs de base et demande à un agent de produire un correctif qui permet de passer la suite de tests. SWE-bench Verified (OpenAI, 2024) est un sous-ensemble de 500 tâches géré par l'homme avec les tâches ambiguës et brisées supprimées. SWE-bench Pro est le successeur plus difficile  tâches nécessitant plus de 10 lignes de changement, où les agents frontaliers actuels sont à 2359%.
+SWE-bench, JIMENES et autres) adoption avec des modifications réelles de GitHub  problèmes, nécessitent un système intelligent générer des modifications de test suite passée.
 
-### Ce que la courbe 2022 → 2026 montre réellement
+### 2022 → 2026 曲线实际展示了什么(Ce que la courbe 2022 → 2026 montre réellement)
 
-- **2022**: modèles de recherche à ~4% sur le banc SWE brut.
-- **2024**: GPT-4 + échafaudage de style Devin à ~ 14%; agent SWE à ~ 12%.
-- **2025**: Claude 3.5/3.7 Sonnet à l'intérieur de Aider et agent SWE poussent dans la plage de 4055%.
-- **2026**Le tableau de classement de l'Epoch AI suit en direct ce qui suit: Claude Sonnet 4.5 et les concurrents frontaliers à 7080%+ sur le banc SWE-Verified.
+- **2022**:研究模型在原始 SWE-bench 上约 ~4%──
+- **2024**:GPT-4 + Devin 式框架 environ ~14%;SWE-agent environ ~12%。
+- **2025**Aider et agent SWE Le milieu de Claude 3.5/3.7 Sonnet
+- **2026**:Claude Sonnet 4.5 及前沿竞争者在SWE-bench Verified 达到 7080%+──Epoch AI 排行榜实时跟踪──
 
-La pente provient de trois sources de composition: de meilleurs modèles de base, d'un meilleur échafaudage (CodeAct, réflexion, boucles de vérification) et de meilleures valeurs de référence (élimination du bruit vérifiée).
+Le taux d'inclinaison provient de trois sources accumulées entre elles: meilleur modèle de base, meilleur cadre, meilleur cycle de code-acte, de réflexion, de vérification, meilleur niveau de base, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, meilleur résultat, plus de résultat.
 
-### Appels à l'outil CodeAct par rapport à JSON
+### CodeAct et JSON 工具调用(CodeAct par rapport aux appels à l'outil JSON)
 
-OpenHands (All-Hands-AI, arXiv:2407.16741, anciennement OpenDevin) a pris un pari architectural spécifique: au lieu du modèle émettant des appels d'outil JSON que l'hôte décode et exécute, le modèle émet du code Python et un noyau de style Jupyter le gère dans une boîte à sable.
+OpenHands(All-Hands-AI,arXiv:2407.16741,original OpenDevin) adopte une structure spécifique: modèle ne sort pas de JSON 工具调用, mais de Python 代码, produit par Jupiter 风格内核在沙箱运行──智能体能在一个动作中遍历文件、串联工具、捕获自身异常──
 
-Le compromis:
+权衡如下:
 
-- **JSON tool calls**: chaque action est une seule fois; facile à vérifier; compositionalité limitée; sûre par défaut car chaque appel passe par un validateur explicite.
-- **CodeAct**: une action peut être un programme entier; composition; nécessite une boîte à sable durcie (OpenHands utilise l'isolement Docker); les modes de défaillance incluent tout ce que le temps de fonctionnement de la boîte à sable permet.
+- **JSON 工具调用（JSON tool calls）**Chaque séance de formation est une phase de formation, facile à vérifier, limitée à la capacité de mise en place, sûre par défaut, car chaque séance de formation est effectuée par un éprouveur explicite.
+- **CodeAct**Un mouvement peut être un processus complet; peut être assemblé; doit être renforcé avec Docker; le mode de défaillance contient tout ce qui est permis lorsque le boîtier fonctionne.
 
-Les deux architectures sont en production. CodeAct est dominant dans les plateformes ouvertes (OpenHands, smolagents). Les appels à l'outil JSON restent dominants dans les services gérés (Agentes gérés par l'anthropie, Assistants OpenAI) où le fournisseur contrôle l'exécuteur.
+Les deux types d'architectures sont déjà en production.
 
-### Écaflements dans le paysage de 2026
+### Les étagères dans le paysage de 2026)
 
-| Scaffold | License | Execution model | Notable property |
+| 框架 | 许可证 | 执行模型 | 显著特点 |
 |---|---|---|---|
-| OpenHands (OpenDevin) | MIT | CodeAct in Docker | Most active open platform; event-stream replayable |
-| SWE-agent | MIT | Agent-Computer Interface (ACI) | First end-to-end SWE-bench scaffold |
-| Aider | Apache-2 | edit-via-diff in local repo | Minimal scaffold, strong regression stability |
-| Cline | Apache-2 | VS Code agent with tool policy | Highest-scoring open scaffold on Sonnet 4.5 |
-| Devin (Cognition) | Proprietary | Managed VM + planner | First "AI software engineer" product category |
-| Claude Code | Proprietary | Permission modes + routines | Lesson 10 covers the agent loop in detail |
+| OpenHands（OpenDevin） | MIT | Docker 中的 CodeAct | 最活跃开放平台；事件流可重放 |
+| SWE-agent | MIT | 智能体计算机接口（Agent-Computer Interface，ACI） | 首个端到端 SWE-bench 框架 |
+| Aider | Apache-2 | 通过差异补丁编辑本地仓库 | 框架精简，较少出现能力退步 |
+| Cline | Apache-2 | 带工具策略的 VS Code 智能体 | Sonnet 4.5 上得分最高的开放框架 |
+| Devin（Cognition） | 专有 | 托管虚拟机 + 规划器 | 首个“AI 软件工程师”产品类别 |
+| Claude Code | 专有 | 权限模式 + 例行任务 | 第 10 课详述其智能体循环 |
 
-### Pourquoi l'échafaudage domine
+### Pourquoi l'échafaudage domine)
 
-Une course de codage est une trajectoire à long horizon (leçon 1).
+编程运行是长时程轨迹 (第 1 课), fiabilité transétape accumulation.
 
-1. **Retrieval**L'ACI de l'agent SWE, l'index de fichiers OpenHands et la carte référencée d'Aider attaquent tout cela.
-2. **Verifier loop**: exécuter des tests, lire les traces de pile et réessayer est un delta de plus de 10 points sur le banc SWE.
-3. **Failure containment**Le même modèle avec et sans boucle de vérification ressemble à deux produits différents.
+1. **检索（Retrieval）**Le problème est résolu par le projet de rédaction de l'Aideur.
+2. **验证器循环（Verifier loop）**Le test de la mise en place de la base de données est un test de la mise en place de la base de données.
+3. **故障遏制（Failure containment）**Le même modèle a un cycle sans vérificateur, il ressemble à deux produits.
 
-### La saturation des indices de référence et la réelle distribution
+### 基准和与真实分布(Saturation des points de référence et réelle distribution)
 
-Les auteurs d'OpenHands et Epoch AI indiquent tous deux que SWE-bench Verified a une queue facile: 161 des 500 tâches nécessitent seulement 12 lignes de changement. Les scores élevés sont en partie motivés par cette queue. SWE-bench Pro se limite à plus de 10 changements de ligne et rend des scores dans la plage de 2359% même pour les systèmes frontaliers.
+Les auteurs OpenHands et Epoch AI ont noté que le SWE-bench Verified a une tâche simple: 500 sujets sur 161 sujets nécessitent seulement 12 行修改──高分部分由此驱动──SWE-bench Pro 限定 10 行以上修改, même si le système de bord de la route ne reçoit que 2359%── votre distribution de production est presque certainement plus proche du Pro, plutôt que Verified──
 
-Implication pour choisir un agent: exécuter un sous-ensemble Pro-like de votre propre backlog de bug. Le score qui compte est le score sur les tâches représentatives de ce que vous expédez.
+En choisissant un corps intelligent, il faut choisir une série de difficultés similaires à celles de Pro pour effectuer des tests.
 
 ```figure
 a5-scaffold-delta
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`compare deux échafaudages de jouets à l'aide d'un agent sur une distribution fixe de mini-tasks:
+`code/main.py`Dans la distribution de tâches de type micro fixe, les deux types de jouets sont comparés:
 
-1. Une .**JSON tool-call**un échafaudage qui prend une action par tour.
-2. Une .**CodeAct**un échafaudage qui peut émettre un petit extrait Python par action.
+1. Chaque tour d'exécution d'un mouvement **JSON 工具调用**Le cadre
+2. Chaque mouvement peut produire un petit morceau de Python.**CodeAct**Le cadre
 
-Les deux utilisent un " modèle " de stub (règles déterministes) afin que la comparaison isola l'échafaudage de la qualité du modèle.
+两者都使用模型(确定性规则),从而将框架差异与模型质量分离──输出展示,CodeAct Using Less Rour times Solve More Tasks,代价是单动作影响范围(Blast radius) 更多──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-scaffold-audit.md`aide à vérifier un échafaudage proposé d'agent de codage avant son adoption: qualité de récupération, présence du vérificateur, isolement des boîtes à sable et conformité des points de référence à la distribution.
+`outputs/skill-scaffold-audit.md` aider à adopter un cadre préaudit: la qualité des demandes, la disponibilité de vérificateurs, l'isolement des coffres, la base de données et la correspondance des distributions.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Combien de tours chaque échafaudage prend-il sur le même ensemble de tâches ?
+1. 运行  référencement`code/main.py`Dans le même ensemble de tâches, combien de roues de chaque cadre sont nécessaires?
 
-2. Lisez le document OpenHands (arXiv:2407.16741). Le document soutient que CodeAct dépasse les appels d'outil JSON sur les tâches complexes.
+2. 阅读OpenHands 论文(arXiv:2407.16741)。论文认为 CodeAct在复杂任务上优于JSON 工具调用。指出论文承认一种失效模式,用一句话说明它何时会主导生产故障──
 
-3. Choisissez une tâche de votre backlog de bug qui nécessiterait plus de 10 lignes de changement sur deux fichiers. Estimer la probabilité de succès de bout en bout pour un modèle frontalier sous (a) appels à l'outil JSON et (b) CodeAct. Justifier l'écart.
+3. De la défaillance de la sélection d'un besoin à travers deux fichiers de modification de 10 行以上的任务──估计前沿模型采用(a) JSON 工具调用、(b)
 
-4. SWE-bench Verified a 161 tâches de 12 lignes à un seul fichier.
+4. SWE-bench Verified Il y a 161 个单文件,12 行任务──构建排除它们分数,排行榜如何重排?
 
-5. Lisez "Introduction de la vérification du banc SWE" (OpenAI). Expliquez la méthodologie spécifique utilisée pour supprimer les tâches ambiguës et nommez une catégorie que la curation manquerait.
+5. 阅读 OpenAI介绍 SWE-bench Verified, expliquer les méthodes spécifiques de déménagement de tâches,并指出选会遗漏的一类任务──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| SWE-bench | "Coding benchmark" | Real GitHub issues with ground-truth patches and test suites |
-| SWE-bench Verified | "Cleaned subset" | 500 human-curated tasks, easier-tail present |
-| SWE-bench Pro | "Harder subset" | 10+ line changes; frontier sits at 23–59% |
-| CodeAct | "Code-as-action" | Agent emits Python; Jupyter-style kernel executes in sandbox |
-| JSON tool call | "Function calling" | Each action is a structured JSON payload validated before execution |
-| Scaffold | "Agent framework" | Retrieval + planner + executor + verifier loop around the base model |
-| ACI (Agent-Computer Interface) | "SWE-agent's format" | Command set designed for LLM ergonomics, not human shells |
-| Verifier loop | "Test-and-retry" | Run tests, read output, revise patch; biggest non-model reliability gain |
+| SWE-bench | “编程基准” | 带真实补丁和测试套件的真实 GitHub 问题 |
+| SWE-bench Verified | “清洗后的子集” | 500 个人工筛选任务，仍含简单任务尾部 |
+| SWE-bench Pro | “更难子集” | 10 行以上修改；前沿模型为 23–59% |
+| CodeAct | “代码即动作（Code-as-action）” | 智能体输出 Python，Jupyter 风格内核在沙箱执行 |
+| JSON 工具调用（JSON tool call） | “函数调用（Function calling）” | 每个动作是执行前校验的结构化 JSON 载荷 |
+| 支撑框架（Scaffold） | “智能体框架” | 基础模型周围的检索 + 规划器 + 执行器 + 验证器循环 |
+| 智能体计算机接口（ACI，Agent-Computer Interface） | “SWE-agent 的格式” | 为 LLM 易用性而非人类 shell 设计的命令集 |
+| 验证器循环（Verifier loop） | “测试并重试” | 运行测试、读输出、修订补丁；模型之外最大的可靠性增益 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Jimenez et al. — SWE-bench](https://www.swebench.com/) l'indice de référence et la méthodologie originaux.
-- [OpenAI — Introducing SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) comment le sous-ensemble de la sélection a été construit.
-- [Wang et al. — OpenHands: An Open Platform for AI Software Developers](https://arxiv.org/abs/2407.16741) Architecture CodeAct et conception de flux d'événements.
-- [Epoch AI — SWE-bench leaderboard](https://epoch.ai/benchmarks)- Les scores en direct.
-- [Anthropic — Measuring agent autonomy](https://www.anthropic.com/research/measuring-agent-autonomy) cadrage de fiabilité des agents de codage à long horizon.
+- [Jimenez 等：SWE-bench](https://www.swebench.com/): original基准与方法──
+- [OpenAI：介绍 SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/)Comment construire un ensemble ?
+- [Wang 等：OpenHands，面向 AI 软件开发者的开放平台](https://arxiv.org/abs/2407.16741):CodeAct 架构与事件流设计──
+- [Epoch AI：SWE-bench 排行榜](https://epoch.ai/benchmarks)Il y a beaucoup de choses à faire.
+- [Anthropic：衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Le programme de programmation est un cadre de fiabilité.

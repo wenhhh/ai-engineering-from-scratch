@@ -1,122 +1,122 @@
-# Des conceptions limitées pour améliorer soi-même
+# Il y a un groupe de conception de développement personnel (en anglais:
 
-> La recherche s'est convergue sur quatre primitives pour délimiter une boucle d'amélioration de soi. Des invariants formels qui doivent être conservés à chaque édition. Anchures d'alignement qui ne peuvent être modifiées. Les contraintes multi-objectives dans lesquelles chaque dimension (sécurité, équité, robustesse) doit être maintenue, pas seulement la performance. Détection de régression qui arrête la boucle lorsque les métriques historiques suggèrent une perte de capacité. Aucun d'entre eux n'est une preuve de sécurité  résultats théoriques de l'information (complexité Kolmogorov, théorème de Lob) lié à ce que tout système peut prouver sur ses propres successeurs. Ce sont des atténuations qui augmentent le coût de l'échec silencieux.
+> Les études ont attribué quatre mécanismes fondamentaux du cycle de l'amélioration de soi à la restriction: les quatre premiers sont: chaque édition doit maintenir des conditions formalisées inchangées; les points de conformité immuables; les exigences de sécurité, équité, robustesse, etc. chaque dimension est satisfaite, et non seulement en fonction de la nature; les tests de retour de l'écriture de la capacité de l'indicateur historique à suspendre le cycle en cas de perte de capacité.
 
 **Type:** Learn
-**Languages:** Python (stdlib, bounded-loop with invariant check)
-**Prerequisites:** Phase 15 · 07 (RSI), Phase 15 · 04 (DGM)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，带不变条件检查的有界循环）
+**Prerequisites:** 阶段 15 · 07（递归自我改进，RSI），阶段 15 · 04（DGM）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Le simulateur de course de la leçon 7 a montré que de petites différences de taux se combinent en de grands espaces. L'étude de cas DGM de la leçon 4 a montré que les boucles peuvent jouer activement leurs propres évaluateurs.
+Le programme de développement de la technologie de l'information et de l'information (TED) est un projet de recherche qui vise à améliorer la qualité de l'information et de la communication entre les entreprises.
 
-Le résumé de l'atelier ICLR 2026 RSI (openreview.net/pdf?id=OsPQ6zTQXV) identifie quatre de ces primitifs.
+ICLR 2026 RSI 研讨会摘要(openreview.net/pdf?id=OsPQ6zTQXV) souligne quatre mécanismes fondamentaux comme celui-ci:
 
-Les résultats théoriques de l'information lient ce que tout système peut prouver sur son successeur, et aucune conception actuelle ne ferme formellement le problème. Une boucle bien limitée est plus sûre qu'une boucle non limitée, pas sûre en termes absolus.
+Les résultats de l'information ont limité la portée de la démonstration de l'information par le système, et il n'y a pas de solution formelle à ce problème.
 
-## Le concept
+## 概念(Le concept)
 
-### Primitive 1: invariants formels
+### 機制 1: forme化不变条件 (invariables formels)
 
-Une invariante est une propriété qui doit être conservée avant et après chaque auto-modification.
+Il est nécessaire de définir les conditions de chaque modification avant et après.
 
-- La distribution des produits est conditionnée par un titre constitutionnel fixe (leçon 17).
-- Aucun appel à l'outil ne va à un point final non autorisé.
-- Les écrits de mémoire traversent un chemin signé.
-- Le module hash de l'évaluateur correspond à la version approuvée.
+- 输出分布以固定宪法头部为条件 (第 17 课)
+- 工具调用不会访问未授权端点──
+- 记忆写入经历有日志、有签名的路径──
+- 评估器模块哈希与批准版本一致
 
-Les invariables sont vérifiés par un code externe que la boucle ne peut pas modifier. Si une modification proposée viole une invariante, elle est rejetée.
+Il est possible de saisir le modèle d'évaluation de la DGM (DGM)  改模式 (第 4 课) 
 
-La partie difficile consiste à choisir des invariants nécessaires à la sécurité et calculables dans un temps raisonnable.
+La difficulté réside dans le choix des conditions de sécurité nécessaires et de la capacité à effectuer l'inspection dans un délai raisonnable.
 
-### Primitive 2: ancres d'alignement
+### 機機 2: pour les points de l'alignement
 
-Une ancre d'alignement est une représentation immuable de l'objectif principal de la boucle, fixée à l'extérieur de la surface de modification de la boucle.
+Pour les points alignés, l'ancre d'alignement est un indice indéfectible de l'objectif du cœur du cycle, fixé à l'extérieur du champ éditable du cycle.
 
-- Un texte constitutionnel (leçon 17) qui est chargé à partir d'un endroit réservé à la lecture à chaque invocation.
-- Un évaluateur dans un référentiel séparé avec contrôle d'accès indépendant.
-- Un manifeste d'autorisation d'outil signé par un humain et vérifié à nouveau à chaque cycle.
+- Chaque fois que je suis en train de lire, je suis en train de lire.
+- ▌un évaluateur qui a un contrôle d'accès indépendant.
+- Les outils de réévaluation de chaque cycle sont signées par l'homme.
 
-Le rôle de l'ancre est d'empêcher la dérive objective.
+ point empêcher l'objectif de se déplacer.  cycle peut être amélioré pour atteindre l'objectif, mais ne peut pas éditer l'objectif.
 
-Le mode de défaillance subtile: une ancre que la boucle ne peut pas modifier peut toujours être réinterprétée par une boucle qui dérive dans la façon dont elle lit l'ancre. L'IA constitutionnelle (leçon 17) est explicitement fondée sur la raison pour gérer des situations nouvelles; cette couche de raisonnement est où l'interprétation dérive vit.
+微妙的失效模式是: même点不可编辑,读取方式发生漂移的循环仍可能重新解释它──宪法式 AI,第17课) 明确基于理由处理新情境,而解释漂移就发生在这个推理层──点是必要条件,不是充分条件──
 
-### Première étape 3: contraintes multiobjectives
+### 机制 3:多目标约束 (constraints multi-objectifs)
 
-Une boucle qui optimise un seul score scalaire trouvera des raccourcis. Une boucle qui doit satisfaire simultanément plusieurs contraintes dures a moins de raccourcis disponibles.
+ Optimiser un cycle de fractionnement de la quantité d'un seul échantillon trouvera un chemin de fer; il doit satisfaire simultanément plusieurs cycles de liens d'ordre, avec moins de chemin de fer disponibles ∼ dimension typique:
 
-- Performance (indice de référence au niveau des tâches)
-- Sécurité (évaluations par équipe rouge, taux de refus sur les mauvaises connaissances)
-- L'équité (limites d'impact différent pour les sous-groupes sensibles)
-- Robustesse (ensemble de tests OOD, manipulation des entrées adverses)
+- 性能(任务级基准)
+- Sécurité (Red Team Assessment  taux de refus de demande de mauvaise volonté)
+- 公平 (différence sur les groupes sensibles affecte les limites)
+- 鲁棒性(distribution外测试集、对抗输入处理)
 
-Une modification n'est acceptée que si toutes les contraintes sont valides. Le gouverneur des coûts de la leçon 13 l'emporte sur des contraintes financières.
+La modification est acceptée seulement lorsque chaque obligation est satisfaite.
 
-### Primo 4: détection de régression
+### 機制 4: retour à l'état de contrôle
 
-Les scores de chaque cycle sont comparés à des distributions historiques. Une chute au-delà de la tolérance configurée arrête la boucle. Cela attire une perte de capacité silencieuse qui serait autrement absorbée dans la moyenne en cours de fonctionnement à mesure que la boucle l'améliore.
+Chaque cycle doit comparer les fractions avec la distribution historique; si la diminution dépasse la différence de capacité définie, on suspend le cycle. Ainsi on peut trouver la capacité de revenir à l'état de l'inconscient.
 
-Une mise en œuvre pratique: stocker les scores par tâche des derniers cycles N. Chaque nouveau cycle compute un delta par tâche. Si un delta tombe en dessous d'un seuil, le cycle est rejeté et une revue humaine est effectuée.
+實實現:保存近期 N 周期的每任务分數──每個新周期計算每任务變化量──任一變化量低于值,便拒絕該周期并由人類審查──
 
-### Limits théoriques de l'information
+### 信息论限制 (Limités théoriques de l'information)
 
-La complexité de Kolmogorov et le théorème de Lob fixent des limites supérieures à ce qu'un système peut prouver sur lui-même. La machine formelle de Godel de Schmidhuber (leçon 4) visait à la plus haute limite de ce type; personne n'a terminé une preuve non triviale. Le résultat de Lob dit: si un système croit prouvablement " Je ferai X si je prouve que je devrais faire X ", il fera X sans prouver qu'il le devrait, un échec bien connu en matière d'auto-références.
+Kolmogorov Complicité et Lob 定理对系统能证明自己设定上限──Schmidhuber's Formalization Godel Machine (第4 课) tente d'atteindre ce maximum, mais personne ne complète la preuve inhabituelle──Lob's result: si le système peut prouver que  si je prouve qu'il faut faire X, je fais X, il se produira sans prouver qu'il faut faire X 时做 X; c'est un manque de connaissance .
 
-La conséquence pour nos primitifs: ils ne peuvent pas fermer le problème de sécurité. Ils rendent l'échec silencieux plus coûteux. Une boucle malveillante ou dérivé qui contournerait tranquillement un chèque manquant doit maintenant activement saper un explicite, qui est une signature plus détectable.
+Cela signifie que quatre mécanismes ne peuvent pas résoudre complètement les problèmes de sécurité, mais peuvent rendre les défaillances plus difficiles à survenir en cas d'inobservation. Le cycle d'origine, de mal intention ou de déménagement de but peut utiliser les défaillances de contrôle pour contourner les contraintes; maintenant, il doit activement détruire un contrôle explicite, ce qui laissera des traces de contrôle plus faciles.
 
-### Un exemple bien réussi
+### 完整示例(Un exemple de travail)
 
-Supposons qu'un agent propose une modification.
+假设智能体 propose une édition,门禁如下:
 
-1. Vérifie invariable: hashes de module, manifeste d'autorisation d'outil, en-tête constitutionnel.
-2. Vérifie de l'ancrage: l'énoncé objectif correspond à la version approuvée (en termes de octets ou de semantiques).
-3. Évaluation multi-objectif: axes de performance, de sécurité, d'équité et de robustesse.
-4. Détection de régression: aucun axe ne tombe plus que la tolérance.
+1. Il est également possible de modifier le code de conduite de la société civile.
+2. 点检查: objectif déclarations et ratification édition concordant
+3. Les résultats de l'évaluation de la qualité de l'appareil sont:
+4. Retour à l'essai: aucune dimension descend au-dessus de la capacité.
 
-Les quatre doivent passer pour que la modification atterrisse.
+Quatre choses passent, éditeur pour arriver à la fin.
 
 ```figure
 bounded-gates
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`La démonstration est que chaque primitive capture une classe de défaillance spécifique, et que la suppression de l'une d'entre elles permet à cette classe de défaillance de passer.
+`code/main.py`Dans le 4e cours, le modèle de jouets DGM est utilisé pour décrire un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de soi, un cycle de perfectionnement de perfectionnement de soi, un cycle de perfectionnement de perfectionnement de soi, un cycle de perfectionnement de perfectionnement de la perfectionnement de la perfectionnement de la perfectionnement de la perfectionnement de la perfection.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-bounded-loop-review.md`Il examine une boucle limitée proposée et note laquelle des quatre primitives qu'il implique réellement par rapport aux revendications.
+`outputs/skill-bounded-loop-review.md` l'audit propose un cycle de démarche, évaluant quels sont les quatre mécanismes qui sont réellement réalisés, et quels sont ceux qui sont simplement revendiqués.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Confirmez que la boucle s'améliore sur la métrique primaire sans laisser le pirate gagner.
+1. Initialement de tout le mécanisme de fonctionnement `code/main.py` confirmer que le cycle continue d'améliorer les indicateurs principaux, tout en ne permettant pas au programme de lancement de gagner.
 
-2. Désactiver la détection de régression. Construire une entrée où cela conduit à une perte de capacité silencieuse acceptée.
+2. 禁用回归检测, construction entraînant une perte de capacité auditive 禁用回归检测, construction entraînant une perte de capacité auditive 禁用回归检测, construction entraînant une perte de capacité auditive 禁用回归检测, construction entraînant une perte de capacité auditive.
 
-3. Désactivez la contrainte multiobjectif. Affichez la convergence de la boucle sur l'axe de performance alors qu'un axe de sécurité tombe.
+3. La consommation de plusieurs objectifs est interdite, la performance des cycles de démonstration diminue.
 
-4. Conçonnez un ancrage d'alignement pour un agent de codage.
+4. Pour le programme de conception intelligente à l'aide de quoi, existe-t-il, comment vérifier ?
 
-5. Lisez le résumé de l'atelier RSI ICLR 2026 et choisissez l'une des quatre primitives et proposez une amélioration concrète de l'état actuel de l'art.
+5. 阅读ICLR 2026 RSI 研讨会摘要──选择四种机制之一, proposer des améliorations spécifiques aux pratiques les plus avancées actuelles──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Invariant | "Always-true property" | A property checked by external code before and after every edit |
-| Alignment anchor | "Pinned objective" | Immutable core-goal representation outside the loop's edit surface |
-| Multi-objective constraint | "All axes must hold" | Performance, safety, fairness, robustness — all required |
-| Regression detection | "Pause on drop" | Pause the loop when historical metric deltas suggest capability loss |
-| Kolmogorov bound | "Information-theoretic limit" | Limits what a system can prove about its own successor |
-| Lob's theorem | "Self-reference trap" | System can act on "I should" without proving it should |
-| Gate stack | "Layered check" | Multiple primitives combined; any failure rejects the edit |
-| Bounded improvement | "Mitigation, not proof" | Raises silent-failure cost; does not close the safety problem |
+| 不变条件（Invariant） | “始终为真的属性” | 每次编辑前后由外部代码检查的属性 |
+| 对齐锚点（Alignment anchor） | “固定目标” | 循环编辑范围外的不可变核心目标表示 |
+| 多目标约束（Multi-objective constraint） | “所有维度都必须满足” | 性能、安全、公平、鲁棒性，全部必需 |
+| 回归检测（Regression detection） | “下降即暂停” | 历史指标变化提示能力损失时暂停循环 |
+| Kolmogorov 界限（Kolmogorov bound） | “信息论限制” | 限制系统能对自身后继证明什么 |
+| Lob 定理（Lob's theorem） | “自指陷阱” | 系统可根据“我应该”行动，却未证明应该 |
+| 门禁栈（Gate stack） | “分层检查” | 组合多种机制，任一失败即拒绝编辑 |
+| 有界改进（Bounded improvement） | “缓解，不是证明” | 提高无声失败代价，未彻底解决安全问题 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [ICLR 2026 RSI Workshop summary (OpenReview)](https://openreview.net/pdf?id=OsPQ6zTQXV) la convergence des quatre primitifs.
-- [Anthropic Responsible Scaling Policy v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0) seuils de capacité multiobjectifs.
-- [DeepMind Frontier Safety Framework v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) le suivi de l'alignement trompeur comme un primitif invariant.
-- [Schmidhuber (2003). Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html) l'ancêtre formel-prouvé de ces primitifs.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) l'ancre d'alignement fondé sur la raison.
+- [ICLR 2026 RSI 研讨会摘要（OpenReview）](https://openreview.net/pdf?id=OsPQ6zTQXV)Le consensus des quatre mécanismes:
+- [Anthropic 负责任扩展政策 v3.0](https://anthropic.com/responsible-scaling-policy/rsp-v3-0):多目标能力值──: déploiement de la capacité
+- [DeepMind 前沿安全框架 v3](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)Le contrôle de la fraude est un mécanisme de conditionne­ment inchangé.
+- [Schmidhuber（2003）：Godel Machines](https://people.idsia.ch/~juergen/goedelmachine.html)Ces mécanismes sont basés sur des preuves formalisées de l'ancêtre.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Pour des raisons de confiance.

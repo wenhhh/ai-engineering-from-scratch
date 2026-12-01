@@ -1,123 +1,123 @@
-# Les risques de CAIS, CAISI et de risque à l'échelle sociale
+# CAIS、CAISI et les risques à l'échelle sociale
 
-> Le Centre de sécurité de l'IA (CAIS, San Francisco, fondé en 2022 par Hendrycks et Zhang) publie le cadre à quatre risques  utilisation malveillante, courses d'IA, risques organisationnels, IA malhonnêtes  et la déclaration de mai 2023 sur le risque d'extinction signée par des centaines de professeurs et de dirigeants d'entreprises. 2026: tableau de bord de l'IA pour l'évaluation des modèles frontaliers, Index du travail à distance (avec l'IA à l'échelle), document de stratégie de super-intelligence, newsletter de l'IA Frontiers. Une entité distincte: NIST Center for AI Standards and Innovation (CAISI)  Accords volontaires face au gouvernement américain et évaluations non classées de capacité axées sur les risques liés aux cyber-armes, à la bio et aux armes chimiques. Le CAIS définit le risque organisationnel comme l'un des quatre risques de haut niveau: la culture de la sécurité, les audits rigoureux, les défenses à plusieurs couches et la sécurité de l'information sont fondamentaux, mais sont systématiquement échangés contre la vitesse de déploiement. Le projet de loi de la Californie SB-53, si signé, serait le premier règlement américain sur les risques catastrophiques au niveau de l'État.
+> Le Centre de sécurité de l'IA, CAIS; situé à San Francisco, en 2022, fondé par Hendrycks et Zhang) a publié quatre types de cadres de risque: mauvais usage, AI 竞赛, organisation风险, détérioration de l'IA; a également publié une déclaration de disparition en mai 2023 signée par des centaines de professeurs et de chefs d'entreprise. Le CAIS a produit en 2026: un tableau de bord de bord de l'IA évalué sur le modèle de pointe, un indice de travail à distance, une collaboration avec l'IA à grande échelle.
 
 **Type:** Learn
-**Languages:** Python (stdlib, four-risk inventory and mitigation matcher)
-**Prerequisites:** Phase 15 · 19 (RSP), Phase 15 · 20 (PF + FSF)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，四类风险清单与缓解措施匹配器）, TypeScript
+**Prerequisites:** 阶段 15 · 19（负责任扩展政策，RSP），阶段 15 · 20（准备度框架与前沿安全框架，PF + FSF）
+**Time:** 约 45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Les leçons 19 et 20 couvraient les politiques d'échelle interne du laboratoire. La leçon 21 couvrait l'évaluation indépendante des capacités. Cette leçon couvrait la troisième perspective: la société civile et les organisations gouvernementales qui façonnent la discussion publique et la base réglementaire pour le risque catastrophique d'IA.
+La première partie de la lecture de la première partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la deuxième partie de la partie de la deuxième partie de la partie de la deuxième partie de la partie de la deuxième partie de la partie de la deuxième partie de la partie de la deuxième partie de la partie de la deuxième partie de la
 
-Deux entités distinctes sont importantes. CAIS est un organisme de recherche à but non lucratif qui publie des cadres pour penser au risque de l'IA et coordonne les déclarations publiques. CAISI est un centre gouvernemental américain au sein du NIST qui gère des accords volontaires avec des laboratoires et des évaluations de capacités non classées. Les noms riment; les missions ne se chevauchent pas. Un praticien devrait connaître les deux.
+Il existe deux institutions différentes à prendre en compte. Le CAIS est une organisation de recherche à but non lucratif, qui publie un cadre de réflexion sur les risques d'IA, et coordonne des déclarations publiques. Le CAISI est le centre gouvernemental américain au sein du NIST, chargé de signer des accords volontaires avec les laboratoires, ainsi que de mener une évaluation des capacités non impliquées.
 
-Le contenu pratique: le cadre des quatre risques du CAIS est la taxonomie des risques à l'échelle sociale la plus citée dans la littérature. La culture de la sécurité et le risque organisationnel sont l'un de ces quatre, et celui-ci est le plus directement sous le contrôle d'un praticien. SB-53 (Californie) serait le premier règlement de risque catastrophique au niveau des États-Unis si signé; le cadre du projet de loi est important parce que la réglementation au niveau des États a historiquement conduit à l'action fédérale dans la politique technologique américaine.
+Le cadre de risque de quatre catégories de CAIS est le plus large de la littérature citant les risques de la société à grande échelle. Le risque de sécurité culturelle et organisationnelle est l'un des types, et le plus contrôlé directement par les praticiens.
 
-## Le concept
+## 概念(Le concept)
 
-### CAIS  Centre de sécurité de l'IA
+### CAIS:AI 安全中心 (Centre de sécurité de l'IA)
 
-- Fondée: 2022 à San Francisco, par Dan Hendrycks et ses collègues (le nom "Zhang" fait référence à un collaborateur précoce, pas à un cofondateur actuel; voir le site CAIS pour le leadership actuel).
-- Statut: 501 ((c) ((3) à but non lucratif.
-- Résultats remarquables de 2023: déclaration sur le risque d'extinction, co-signée par des centaines de chercheurs et de PDG. Elle déclare: "Médier le risque d'extinction de l'IA devrait être une priorité mondiale aux côtés d'autres risques à l'échelle sociale tels que les pandémies et la guerre nucléaire".
-- Les résultats de 2026: tableau de bord de l'IA pour l'évaluation des modèles frontaliers, Index du travail à distance (jointement avec l'IA à l'échelle), document de stratégie de super-intelligence, newsletter de l'IA Frontiers.
+- 成立时间:2022年, fondée par Dan Hendrycks 和 Oliver Zhang 在旧金山.
+- 法律地位:501(c) 3) non-profit organisations
+- Déclaration de la Commission européenne sur le risque d'extinction, de centaines de chercheurs et de PDG 联署, soulignant que la réduction du risque d'extinction de l'IA, comme les autres risques de grande pandémie, de guerre nucléaire, devrait devenir une priorité mondiale.
+- 2026: utilisation de l'AI Dashboard ∞ Index du travail à distance ∞ avec l'AI ∞
 
-### Le cadre des quatre risques
+### Le cadre des quatre risques)
 
-Les cadres du CAIS regroupent les risques catastrophiques liés à l'IA en quatre catégories de haut niveau:
+Le CAIS 框架将灾难性 AI 风险 est divisé en quatre catégories principales:
 
-1. **Malicious use**: un mauvais acteur utilise l'IA pour causer des dommages (synthèse d'armes biologiques, désinformation, cyberattaques).
-2. **AI races**: la pression concurrentielle entre laboratoires, entreprises ou nations pousse le déploiement au-delà du point où il est sûr.
-3. **Organizational risks**: les dynamiques internes du laboratoire (failles de la culture de sécurité, audit insuffisant, sécurité sous-ressources) produisent un mauvais déploiement.
-4. **Rogue AIs**: une IA suffisamment capable pour poursuivre des objectifs qui sont en conflit avec le bien-être humain.
+1. **恶意使用（Malicious use）**: les acteurs malveillants utilisent l'IA pour causer des blessures
+2. **AI 竞赛（AI races）**: les pressions de concurrence entre les laboratoires, les entreprises ou les pays, la promotion du déploiement au-delà des frontières de sécurité.
+3. **组织风险（Organizational risks）**Les problèmes de fonctionnement interne de la laboratoire (la culture de sécurité perdue, l'insuffisance de contrôle, l'absence de ressources de sécurité) entraînent une déploiement non sécurisé.
+4. **失控 AI（Rogue AIs）**: Avoir une IA suffisamment capable de poursuivre des objectifs en conflit avec le bien-être humain.
 
-Ce n'est pas la seule taxonomie, c'est la plus citée. Les catégories ne sont pas mutuellement exclusives  une IA malhonnête produite par une organisation qui négocie l'audit de vitesse dans une course est les quatre.
+Ce n'est pas la seule loi de classification, mais elle cite le plus de la plupart des lois de classification. Ces catégories ne sont pas interdépendantes: une organisation qui, dans la compétition, sacrifie son audit pour la vitesse, développe une IA incontrôlée, et implique l'ensemble des quatre types de risques.
 
-### Où le risque organisationnel vit
+### 组织风险体现在哪些方面(Là où vit le risque organisationnel)
 
-Parmi les quatre catégories, le risque organisationnel est le plus actionable pour les praticiens. La culture de sécurité d'un laboratoire, la rigueur de l'audit, la couche de défense et la sécurité de l'information décident si leurs modèles de navires avec les contrôles des leçons 1018 sont réellement en place, ou si ces contrôles sont des éléments de liste de contrôle que personne n'a vérifié.
+Parmi les quatre catégories de risques, le risque organisationnel est le plus facile à adopter par les praticiens. La culture de sécurité du laboratoire, la rigueur de l'audit, les niveaux de défense et la sécurité de l'information, décident si les mesures de contrôle de la classe 1018 sont effectivement en place ou simplement un projet de liste qui n'a pas été approuvé.
 
-Les leviers concrets de risque organisationnel:
+组织风险的具体干预手段:
 
-- **Safety culture**Les enquêtes de CAIS montrent que c'est un indicateur fort des autres leviers.
-- **Rigorous audits**Les audits internes produisent des rapports optimistes.
-- **Multi-layered defenses**: aucune couche unique ne suffit (thème de la phase 15).
-- **Information security**Leur méthode de détection est la méthode de détection des données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de l'analyse de données de données de l'analyse de données de l'analyse de données de l'analyse de données de données de l'analyse de données de l'analyse de données de données de l'analyse de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de l'analyse de données de données de données de l'analyse de données de données de données de l'analyse de données de données de données de données de données de l'analyse de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données de données
+- **安全文化（Safety culture）**Les résultats de l'enquête CAIS permettent de prédire efficacement la mise en œuvre d'autres mesures d'intervention en cas de risque.
+- **严格审计（Rigorous audits）**Les résultats de l'audit interne sont les seuls à avoir été obtenus par rapport à des résultats positifs.
+- **多层防御（Multi-layered defenses）**Toutes les étapes ne sont pas suffisantes.
+- **信息安全（Information security）**Le RAND SL-4 de la section 19 est un critère spécifique.
 
-### CAISI  Centre de Normes et d'innovation en matière d'IA
+### CAISI:AI 标准与创新中心 (Centre pour les normes et l'innovation en matière d'IA)
 
-- Il travaille au sein du NIST.
-- Il a des accords volontaires avec des laboratoires frontaliers.
-- Publie des évaluations non classifiées de la capacité axées sur les risques liés aux cyber-armes, aux armes biologiques et chimiques.
-- Différent du CAIS; les acronymes se heurtent; vérifiez l'URL (nist.gov) pour confirmer lequel vous lisez.
+- Il appartient au NIST.
+- Avec les laboratoires de l'avant-garde, de mener à bien des projets d'accord volontaires.
+-  éditer une évaluation des capacités non confidentielles, mettre l'accent sur la sécurité des réseaux, les risques liés aux armes biologiques et chimiques.
+- Avec CAIS est un organisme différent; en abrégé facile à confondre; en vérifiant le site web (http://www.nist.gov), confirmez que vous lisez le contenu de l'organisme.
 
-Le rôle de CAISI est le public, contrepartie gouvernementale des activités de laboratoire privés du METR (leçon 21).
+Par rapport à l'évaluation de la coopération entre METR et les laboratoires privés (§ 21), le CAISI joue un rôle de réaction publique et dirigée vers le gouvernement.
 
-### Californie SB-53
+### Le projet de loi de la Californie SB-53
 
-Le projet de loi du Sénat de Californie (2025-2026 session) aborde les risques catastrophiques liés aux modèles frontaliers.
+Le projet de loi du Sénat de l'État de Californie (constitution de 2025) concernant les risques de catastrophe du modèle de la première ligne comprend les éléments suivants:
 
-- Des seuils de capacité spécifiques qui déclenchent des obligations au niveau de l'État.
-- Protection des dénonciateurs pour les employés du laboratoire d'IA.
-- Les exigences relatives aux signalements d'incidents pour les défaillances catastrophiques.
+- 触发州级义务的具体能力值──
+- La protection des journalistes auprès des employés de laboratoires d'IA.
+- Les besoins en matière de déclaration d'incidents de catastrophe.
 
-Si elle est signée, elle serait la première réglementation de risque catastrophique au niveau des États-Unis. Indépendamment du statut de signature, le cadre du projet de loi façonne la façon dont les autres législateurs des États abordent le problème. Les praticiens en Californie devraient suivre le statut du projet de loi; les praticiens ailleurs devraient le lire pour comprendre à quoi ressemblera probablement la réglementation au niveau des États-Unis.
+Si la signature de la loi devient une loi, elle sera la première loi américaine sur les risques de catastrophe au niveau des États. Quoi qu'elle soit déjà signée, le cadre de la loi affectera la façon dont les autres organismes législatifs de l'État traiteront ce problème.
 
-### Le risque à l'échelle sociale n'est pas un problème à couche unique
+### La société ne risque pas à un seul niveau (le risque à l'échelle sociale n'est pas un problème à un seul niveau)
 
-Le thème de la phase 15  défense en profondeur  s'applique également à la couche sociale. Aucune organisation, réglementation ou cadre unique ne ferme le risque catastrophique. L'écosystème ne fonctionne que lorsque:
+Le thème de la phase 15 est la défense en profondeur, qui s'applique également au niveau social.
 
-- Les politiques de mise à l'échelle des laboratoires (leçons 19, 20).
-- Les évaluateurs externes effectuent des mesures (leçon 21).
-- La société civile suit et publie (CAIS).
-- Le gouvernement dispose de programmes volontaires et de réglementations de base (CAISI, SB-53).
-- Les praticiens construisent des contrôles à plusieurs couches (leçons 1018).
+- 实验室发布扩展政策 (第 19、20 课) ⋅
+- Le ministère de l'Éducation et de la Santé a publié un rapport sur la situation des enfants.
+- 公民社会跟踪并公开信息 (CAIS)
+- Le gouvernement a mis en place des projets volontaires et établi des bases de contrôle.
+- Les entreprises construisent des mesures de contrôle à plusieurs niveaux (§ 1018 课)
 
-C'est la synthèse finale de la phase: chaque leçon précédente est une couche dans une pile dont la plénitude compte plus que la force de toute couche.
+Cette phase définitive mettra en relation ces éléments: chaque classe précédente est plus importante que toute autre, pour la composition de la couche de défense.
 
 ```figure
 a5-four-risks
 ```
 
-## Utilisez-le
+## 动手使用(Utilisez-le)
 
-`code/main.py`Il met en œuvre un petit outil d'inventaire des risques. En raison d'un déploiement proposé, il marque le déploiement contre les quatre catégories de risque et renvoie une liste de contrôle d'atténuation. C'est un outil de lecture pour le cadre, pas un substitut pour le jugement humain.
+`code/main.py`Il est un outil de compréhension du cadre, non remplaçant le jugement humain.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-societal-risk-review.md`Il examine un déploiement pour la position de risque à l'échelle de la société: quelle des quatre catégories est concernée, quelles mesures d'atténuation sont en place, quelle est l'exposition au risque organisationnel.
+`outputs/skill-societal-risk-review.md`审查 déploiement de la situation de réaction aux risques à l'échelle sociale: quelles catégories de risques sont concernées, quelles mesures de réduction ont été mises en place, et quelle est la situation de l'exposition des risques organisés.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- fournissez trois déploiements synthétiques à différentes échelles.
+1. 运行  référencement`code/main.py` introduire trois déploiements de synthèse de différentes tailles.
 
-2. Lisez le document complet sur les quatre risques du CAIS. Choisissez une catégorie de risque et écrivez deux paragraphes sur ce que vous croyez être le développement le plus important de cette catégorie en 2026.
+2. 完整阅读 CAIS's Four Classics of Risk Essays──选择一类风险, using two paragraphs describing you think this category is the most important development in 2026──
 
-3. Lisez le projet actuel de la loi de Californie, identifiez une disposition qui, selon vous, renforce la position de risque catastrophique et une autre qui, selon vous, la affaiblit.
+3. Lire la suite du projet de loi SB-53 de la Californie. Découvrez une disposition que vous pensez avoir renforcée la lutte contre le risque de catastrophe, ainsi qu'une disposition qui a affaibli la lutte et explique les raisons.
 
-4. Choisissez un déploiement d'IA de production que vous connaissez (le vôtre ou un publié). Réservez-le par rapport aux sous-livers de risque organisationnel: culture de sécurité, rigueur d'audit, défense multi-couches, sécurité de l'information.
+4.  choisi une production d'IA que vous connaissez  déploiement  propre ou déjà ouvert )  selon les différents moyens d'intervention de l'organisation  évaluation: sécurité culture  auditing strictement  multi-niveaux de défense  sécurité de l'information  lequel est le plus faible ?
 
-5. Décrire une version 2028 du cadre à quatre risques qui reflète une année de capacité supplémentaire et une année d'expérience supplémentaire de déploiement.
+5. 勾勒一2028年版四类风险框架,体现额外一年能力发展和额外一年部署经验──你将增加,删除或重组什么内容?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| CAIS | "Center for AI Safety" | Non-profit; four-risk framework; 2023 extinction statement |
-| CAISI | "US government AI safety" | NIST Center; voluntary agreements; unclassified evals |
-| Four-risk framework | "CAIS's taxonomy" | malicious use, AI races, organizational risks, rogue AIs |
-| Malicious use | "Bad actor uses AI" | Bioweapons, disinformation, cyberattacks |
-| AI races | "Competitive pressure" | Labs/companies/nations push deployment past safety |
-| Organizational risk | "Lab internal failure" | Safety culture, audit, defenses, infosec |
-| Rogue AI | "Misaligned agent" | Capable AI pursuing goals conflicting with human welfare |
-| California SB-53 | "State-level regulation" | 2025–2026 bill; first US state catastrophic-risk regulation if signed |
+| CAIS | “AI 安全中心（Center for AI Safety）” | 非营利组织；四类风险框架；2023 年灭绝风险声明 |
+| CAISI | “美国政府 AI 安全” | NIST 中心；自愿协议；非涉密评估 |
+| 四类风险框架（Four-risk framework） | “CAIS 的分类法” | 恶意使用、AI 竞赛、组织风险、失控 AI |
+| 恶意使用（Malicious use） | “恶意行为者使用 AI” | 生物武器、虚假信息、网络攻击 |
+| AI 竞赛（AI races） | “竞争压力” | 实验室、企业或国家推动部署越过安全界限 |
+| 组织风险（Organizational risk） | “实验室内部失灵” | 安全文化、审计、防御、信息安全 |
+| 失控 AI（Rogue AI） | “失准智能体” | 有能力的 AI 追求与人类福祉冲突的目标 |
+| 加利福尼亚州 SB-53（California SB-53） | “州级监管” | 2025–2026 年法案；如果签署，将成为美国首部州级灾难性风险法规 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Center for AI Safety](https://safe.ai/) institutionnel de l'établissement de quatre risques.
-- [CAIS — AI Risks that Could Lead to Catastrophe](https://safe.ai/ai-risk) le papier à quatre risques.
-- [CAIS — May 2023 statement on extinction risk](https://safe.ai/statement-on-ai-risk) courte déclaration commune.
-- [NIST CAISI](https://www.nist.gov/caisi) centre d'innovation et de normes d'IA au service du gouvernement.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) connecte les engagements au niveau du laboratoire à l'établissement d'un cadre à l'échelle de la société.
+- [AI 安全中心（Center for AI Safety）](https://safe.ai/) Four Classification de l'établissement de mise en œuvre du cadre de risque
+- [CAIS — 可能导致灾难的 AI 风险（AI Risks that Could Lead to Catastrophe）](https://safe.ai/ai-risk) 四类风险论文──
+- [CAIS — 2023 年 5 月灭绝风险声明（statement on extinction risk）](https://safe.ai/statement-on-ai-risk) 简短的联合声明。
+- [NIST CAISI](https://www.nist.gov/caisi)  Centre d'IA et d'innovation du gouvernement 
+- [Anthropic — 测量实际中的智能体自主性（Measuring agent autonomy in practice）](https://www.anthropic.com/research/measuring-agent-autonomy) Connecter les engagements au niveau du laboratoire au cadre de risque à l'échelle sociale.

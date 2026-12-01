@@ -1,116 +1,116 @@
-# Agents de longue durée: exécution durable
+# 长时间后台智能体:持久执行(Agent de fond à long terme: Exécution durable)
 
-> Les agents de production à long horizon ne sont pas utilisés `while True`. Chaque appel LLM devient une activité avec un point de contrôle, une nouvelle tentative et une répétition. L'intégration du SDK OpenAI Agents de Temporal est terminée en mars 2026. Claude Code Routines (Anthropic) exécute des invocations de code Claude programmées sans un processus local persistant. Les sessions font une pause sur l'entrée humaine, survivent aux déploiements et reprennent à partir du dernier point de contrôle sur la touche de Claude Code.`thread_id`. Derrière la nouvelle ergonomie se trouve un vieux modèle  orchestration des flux de travail  avec une nouvelle entrée: LLM appelle des activités non déterministes qui doivent être répétées déterministiquement lors de la récupération.
+> Le temps de production dans l'environnement est un temps de vie.`while True`循环持续运行──每次 LLM 调用都被封装为支持检查点、重试和重放活动(Activité)──Temporal of OpenAI Agents SDK 集集成于 2026 年 3 月正式全面可用(General availability,GA)──Claude Code Routines(Anthropic)`thread_id`Pour la plupart des entreprises, les résultats sont plus faciles à obtenir, mais les résultats doivent être réévalués de manière définie lors de la récupération.
 
 **Type:** Learn
-**Languages:** Python (stdlib, minimal durable-execution state machine)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 01 (Long-horizon agents)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，最小持久执行状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Considérez un agent qui fonctionne pendant quatre heures, appelle trois outils, demande à l'utilisateur deux fois et fait 40 appels LLM. À mi-parcours, l'hôte est en cours de redémarrage.
+设想智能体运行四小时,调用三个工具,两次询问用户,发出四十次 LLM 调用,运行到一半,主机重启,会怎么样?
 
-- Dans un naïf .`while True`La mise en œuvre de la procédure de réinitialisation est effectuée à partir de zéro. les trois appels à l'outil (avec des effets secondaires réels) sont réactivés.
-- Avec une exécution durable: la course se poursuit depuis le point de contrôle le plus récent. Les activités déjà terminées ne sont pas réexécutées; leurs résultats sont reproduits à partir du journal durable. L'utilisateur n'approuve pas de nouveau les choses qu'il a déjà approuvées. Les appels LLM déjà effectués ne sont pas ré-facturés.
+- 朴素 `while True`循环: TOTAL LOSS, FROM THE BACK TOOTH.
+- 持久执行(Durable execution): depuis le dernier point de contrôle de récupération── déjà accompli activité non réécrite, et depuis le持久日志重放结果── déjà accompli LLM 调用不重复计费──
 
-C'est le même schéma que les moteurs de flux de travail ont mis en place depuis une décennie (Temporal, Cadence, Cherami d'Uber). Ce qui est nouveau, c'est que les appels LLM sont maintenant une sorte d'activité  non déterministe, coûteuse, avec des effets secondaires  et ils s'intègrent parfaitement à ce schéma.
+C'est le modèle que le moteur du flux de travail a livré pendant dix ans.
 
-Le thème principal de la leçon est: la fiabilité à long horizon décline (le METR observe une " dégradation de 35 minutes "  le taux de réussite diminue à peu près quadratiquement avec l'horizon).
+Le METR  observe un phénomène de dégradation de 35 minutes, le taux de réussite avec le temps de tâche à travers la quasi-seconde relation descendent. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes. Le METR  observe un phénomène de dégradation de 35 minutes.
 
-## Le concept
+## 概念(Le concept)
 
-### Activités, flux de travail et répétition
+### 活动、工作流与重放(Activités, flux de travail et répétition)
 
-- **Workflow**Le code d'orchestration déterministe définit la séquence des activités, les branches, les attentes.
-- **Activity**L'activité est enregistrée avec ses entrées et (une fois terminée) ses sorties.
-- **Event log**Chaque activité démarre, complète, échoue, réessaye et chaque décision de workflow est enregistrée.
-- **Replay**: lors de la récupération, le code du flux de travail est réexécuté dès le début; chaque activité déjà terminée renvoie son résultat enregistré sans réexécuter. Seules les activités qui n'avaient pas été terminées sont réellement exécutées.
+- **工作流（Workflow）**La définition de l'ordre d'exécution de l'activité, la définition de la séquence d'exécution de l'activité, la définition des conditions d'attente et de l'attente.
+- **活动（Activity）**: non déterminé, peut-être échoué unité de travail, comme LLM 调用、工具调用、文件写入、HTTP 请求──记录每个活动输入及完成后的输出──
+- **事件日志（Event log）**Le système de gestion des données est un système de gestion de données qui permet de contrôler les données et les données.
+- **重放（Replay）**: récupérer le temps de travail; réinitialiser le processus; réinitialiser le processus;
 
-C'est la même forme que React qui rend une DOM virtuelle ou Git qui reconstruit un arbre de travail à partir de commits.
+Ceci est similaire à React faisant face à la refonte DOM virtuelle, ou Git from submitting rebuild works tree shape the same ∙∙ la détermination de l'éditeur rend le coût de la répartition durable faible ∙
 
-### Pourquoi les appels de Master correspondent au modèle
+### LLM 调用为何适配(Pourquoi les appels LLM correspondent au modèle)
 
-Les appels à la LLM sont:
-- Non déterministe (température > 0; même la température 0 dérive entre les versions du modèle).
-- On peut en dire autant de la durée de vie.
-- Les défaillances potentielles (limits de taux, délais).
-- Effets secondaires (si elles invoquent des outils).
+LLM 调用 présente les caractéristiques suivantes:
+- 结果不确定(温度 > 0; même si la température est 0, différents résultats de la version du modèle peuvent également changer)。
+- 成本高( déjà il y a des frais, aussi il y a des retards)
+- Peut-être que vous avez perdu votre temps.
+- Peut avoir des effets secondaires (en utilisant les outils de traitement)
 
-En terminant chaque appel de LLM comme une activité, vous pouvez réessayer avec un backoff exponentiel, un point de contrôle à travers les redémarrages et une piste reproduisable pour débogage.
+C'est la caractéristique de l'activité. Chaque LLM doit être utilisé pour l'activité, afin d'obtenir des indices de réévitation des essais, de points de contrôle et de trajet de réémission.
 
-### Les points de contrôle identifiés par `thread_id`
+### É`thread_id`Pour les points de contrôle de la clé (en ligne)
 
-LangGraph, Microsoft Agent Framework, Cloudflare Durable Objects et Claude Code Routines convergent toutes sur la même forme d'API: une `thread_id`(ou équivalent) identifie la session; chaque transition d'état persiste à un backend (postgreSQL par défaut, SQLite pour dev, Redis pour cache); résumé lit le dernier point de contrôle.
+LangGraph, Microsoft Agent Framework, Cloudflare Durable Objects, Cloud Code Routines sont similaires à la même API:`thread_id`Ou égal prix identifier définir les séances, chaque état de transfert de la durée à la fin de l'expérience,
 
-Le choix de l'arrière-plan est important:
+后端选择 est très important:
 
-- **PostgreSQL**: durable, consultable, survit aux déploiements.
-- **SQLite**: local-dev seulement; perd des données sur les hôtes.
-- **Redis**: rapide mais éphémère, sauf si l'AOF/snapshot est configuré.
-- **Cloudflare Durable Objects**: distribué de manière transparente; scope par une clé unique; survit pendant des heures à des semaines.
+- **PostgreSQL**: support persévérance et enquête, reconduction des données restent conservées; est la sélection par défaut de LangGraph.
+- **SQLite**: uniquement pour le développement local, le transfert vers d'autres hôtes perd les données de l'hôte original lorsqu'elles sont perdues.
+- **Redis**: Rapidité, mais non affectée AOF/ Rapidité est temporaire.
+- **Cloudflare Durable Objects**: transparent distribué, à une seule définition de la clé, existant de quelques heures à quelques semaines.
 
-### Les données humaines comme état de première classe
+### 人工输入作为一等状态 (Input humain comme état de première classe)
 
-La proposition-et-commit (leçon 15) nécessite un état durable d'"attente humaine". Le flux de travail prend une pause, la file d'attente externe retient la demande en attente et l'approbation reprend à partir de ce point.
+La proposition est ensuite présentée à la Commission. La proposition est ensuite présentée à la Commission.
 
-### La dégradation de 35 minutes
+### La dégradation de 35 minutes)
 
-METR a observé que chaque classe d'agent mesurée montre une détérioration de la fiabilité au-delà de ~35 minutes d'exploitation continue. Le double de la durée de la tâche quadruple le taux d'échec. L'exécution durable ne résout pas cela; elle vous permet de fonctionner plus longtemps que le profil de fiabilité ne le permet. Le modèle sûr consiste à combiner la durabilité avec des points de contrôle qui nécessitent un HITL frais à la réentrée, et avec des interrupteurs de détection budgétaire (leçon 13) qui limitent le calcul total indépendamment de l'heure du mur.
+METR observe que chaque classe de cerveau intelligent qui reçoit des mesures sur une durée de fonctionnement supérieure à ~35 minutes, la fiabilité diminue. Le temps de tâche double, le taux d'échec est environ quadruple. La durée de fonctionnement ne peut pas résoudre ce problème, mais il suffit de permettre au cerveau intelligent de fonctionner jusqu'à sa fiabilité insuffisante pour le temps de fonctionnement. La pratique la plus sûre est de: mettre en place un point de contrôle sur la base de l'exécution de durée de vie, de demander une confirmation artificielle lors de la réinitialisation de l'exécution.
 
-### Quand l'exécution durable est la mauvaise réponse
+### 何时持久执行不是正确答案 ((Lorsque l'exécution durable est la mauvaise réponse)
 
-- Les courses sont plus courtes que quelques minutes sans intervention humaine.
-- Récupération des informations uniquement lues.
-- Les tâches dans lesquelles la correction nécessite une fin-à-fin dans une fenêtre de contexte (certaines tâches de raisonnement; certaines générations à coup unique).
+- 短短几分钟无人工输入运行,开销 > 收益──
+- 严格只读的信息检索──
+- L'exigence de validité est de réaliser des tâches à la fin dans une seule fenêtre de texte ci-dessous, par exemple, certaines tâches de calcul ‧ génération unique ‧.
 
 ```figure
 memory-consolidation
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`implémentera un moteur d'exécution durable minimal dans stdlib Python. Il prend en charge:
+`code/main.py`Utilisation de Python 标准库 pour réaliser le moteur d'exécution minimum de durée, support:
 
-- `@activity`décorateur qui enregistre les entrées et sorties dans un journal d'événements JSON.
-- Une fonction de flux de travail qui séquence les activités.
-- Une .`run_or_replay(workflow, event_log)`fonction qui reproduit les activités accomplies sans les réexécuter.
+- `@activity`装饰器,将输入输出记录到 JSON 事件日志──
+- 串联活动工作流函数──
+- `run_or_replay(workflow, event_log)`函数,重放已完成活动而不重执行──
 
-Le pilote simule un flux de travail de trois activités, s'écrase à mi-chemin et montre (a) une nouvelle tentative naïve de tout réexécuter par rapport à (b) une répétition exécutant uniquement l'activité manquante.
+驱动程序模拟三活动工作流,中途崩,展示(a) simple tentative de ré-exécution de l'ensemble de l'activité, avec(b) ré-exécution de la seule opération de l'activité manquante
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-durable-execution-review.md`examine le déploiement d'un agent de longue date proposé pour une forme d'exécution durable correcte: activités, déterminisme, arrière-plan des points de contrôle, état d'entrée humaine et politique de HITL sur résumé.
+`outputs/skill-durable-execution-review.md`审查拟议长时间 L'état de l'entrée en vigueur de la mise en œuvre de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'état de l'ét
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`. Observer la différence entre le nombre d'activités et d'exécutions entre la répétition naïve et la répétition.
+1. 运行  référencement`code/main.py`◊ observer le nombre de fois d'exécution des activités de réessayer et de réessayer, différences.
 
-2. Convertir le moteur de jouet à utiliser `thread_id`Simuler deux sessions simultanées partageant le moteur et confirmer que leurs journaux d'événements ne collisionnent pas.
+2. Le moteur de jouets sera modifié pour une utilisation précise.`thread_id`◊ 模拟共享引擎的两个发发会话,确认事件日志不冲突──
 
-3. Prenez une activité dans le moteur de jouets. Introduisez un non-determinisme (un timestamp de l'horloge murale à l'intérieur d'une décision de flux de travail). Démontre la divergence lors de la répétition. Expliquez comment les moteurs réels gèrent cela (enregistrement des effets secondaires, `Workflow.now()`Les API).
+3. 选引擎中的一个活动,引入不确定性,例如在工作流决策中读取实际时钟时间──展示重放分歧,解释真机如何处理(副注,`Workflow.now()`L'approvisionnement en ressources
 
-4. Lisez le message LangChain "Runtime behind production deep agents" en lisant chaque état dans lequel le temps de fonctionnement persiste et en nommant le mode d'échec couvert par chacun.
+4. 阅读 LangChain 文章, listing each state of operation and its coverage of failure mode, répertorie chaque état de pérennité de la production de profondeur de l'intelligence derrière le fonctionnement du corps.
 
-5. Conceptez une politique de checkpoint pour une tâche de codage autonome de 6 heures. Où vous déplacez le checkpoint?
+5. Pour 6 heures de programmation autonome des tâches de conception de point de contrôle stratégies: Où sont les points de contrôle? Comment se déroule-t-il?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Workflow | "Agent's script" | Deterministic orchestration code; replayable from event log |
-| Activity | "A step" | Non-deterministic unit (LLM call, tool call); logged before and after |
-| Event log | "The backing store" | Durable record of every state transition |
-| Replay | "Resume" | Re-run workflow; completed activities return logged results without re-execution |
-| Checkpoint | "Save point" | Persisted state keyed by thread_id; latest-wins on resume |
-| thread_id | "Session key" | Identifier that scopes durable state |
-| 35-minute degradation | "Reliability decay" | METR: success rate drops ~quadratically with horizon |
-| Non-determinism | "Drift on replay" | Wall clock, random, LLM output; must be registered as side effect |
+| 工作流（Workflow） | “智能体脚本” | 确定性编排代码，可从事件日志重放 |
+| 活动（Activity） | “一个步骤” | 非确定单元（LLM/工具调用），前后记录日志 |
+| 事件日志（Event log） | “后端存储” | 每次状态转移的持久记录 |
+| 重放（Replay） | “恢复” | 重跑工作流，已完成活动返回日志结果而不重执行 |
+| 检查点（Checkpoint） | “存档点” | 以 thread_id 为键的持久状态，恢复取最新 |
+| thread_id | “会话键” | 界定持久状态范围的标识符 |
+| 35 分钟退化（35-minute degradation） | “可靠性衰减” | METR：成功率随时程近似二次下降 |
+| 非确定性（Non-determinism） | “重放漂移” | 实际时钟、随机数、LLM 输出，必须注册为副作用 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) budget, tournées et réécriture de la sémantique.
-- [Microsoft — Agent Framework: human-in-the-loop and checkpointing](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) Forme de demande d'information événement.
-- [LangChain — The Runtime Behind Production Deep Agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) exigences concrètes en matière de temps de fonctionnement.
-- [OpenAI Agents SDK + Temporal integration (Trigger.dev announcement)](https://trigger.dev) forme d'activité pour les cours de maîtrise de droit.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) la référence de dégradation de 35 minutes.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop)Le budget, la réforme et la réforme des ressources humaines
+- [Microsoft：Agent Framework 人在回路与检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop):RequestInfoEvent 形态。
+- [LangChain：生产深度智能体背后的运行时](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents): spécifique à la mise en œuvre
+- [OpenAI Agents SDK + Temporal 集成（Trigger.dev 公告）](https://trigger.dev):LLM 调用活动形态。
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Je suis désolé.

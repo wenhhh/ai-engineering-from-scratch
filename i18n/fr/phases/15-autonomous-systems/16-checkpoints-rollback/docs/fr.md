@@ -1,128 +1,128 @@
-# Les points de contrôle et les débouchés
+# 检查点与回滚(Pôts de contrôle et roulements)
 
-> Chaque transition de l'état graphique persiste. Quand un travailleur se blesse, son contrat de location expire et un autre travailleur prend la voiture au dernier point de contrôle. Les objets durables Cloudflare conservent l'état pendant des heures ou des semaines. Propose-then-commit (leçon 15) définit un plan de réaction par action. La vérification post-action ferme la boucle. L'article 14 de la Loi sur l'IA de l'UE impose une surveillance humaine efficace pour les systèmes à haut risque  en pratique, cela signifie que les points de contrôle doivent être vérifiables, que les retours doivent être répétés et que le parcours d'audit doit survivre à un déploiement. Le mode défaillance aiguë: sans clés d'idempotence et vérifications des préconditions, une nouvelle tentative après une défaillance transitoire peut dupliquer une action déjà approuvée. La vérification après l'action est ce qui le prend.
+> Le projet de loi de l'UE sur l'IA, article 14, prévoit la mise en œuvre d'un système de contrôle des personnes à risque élevé; dans la pratique, cela signifie que le contrôle des personnes à risque élevé doit être effectué à partir de points de contrôle, et le contrôle des données doit être effectué après le redéploiement.
 
 **Type:** Learn
-**Languages:** Python (stdlib, checkpoint and rollback state machine)
-**Prerequisites:** Phase 15 · 12 (Durable execution), Phase 15 · 15 (Propose-then-commit)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，检查点与回滚状态机）, TypeScript
+**Prerequisites:** 阶段 15 · 12（持久执行，Durable execution），阶段 15 · 15（先提案后提交，Propose-then-commit）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-L'exécution durable (leçon 12) rend un agent accidenté réalisable. Propose-then-commit (leçon 15) rend une action approuvée auditable. Cette leçon les rejoint: que se passe-t-il lorsqu'une action approuvée est partiellement exécutée, s'écrase et se réalise? quand se déroule le rollback, et contre quel état?
+持久执行 (第 12 课) 让智能体能在崩后恢复; 先提案后提交 (第 15 课) 让批准操作有可查可见―― 本课将两者结合起来: si l'opération approuvée est exécutée jusqu'à la moitié du moment de l'effondrement, que se passe-t-il après la récupération?
 
-Les systèmes réels le font différemment:
+Le système de connexion est différent:
 
-- **LangGraph**Les points de contrôle de chaque transition de l'état graphique vers PostgreSQL.`interrupt()`, qui lui-même persiste.
-- **Cloudflare Durable Objects**maintenir l'état par clé pendant des heures ou des semaines. Co-location du calcul avec le stockage pour l'action approuvée.
-- **Microsoft Agent Framework**exposés `Checkpoint`les primitifs dans l'API de flux de travail; la répétition plus l'idempotence couvre les répétitions.
+- **LangGraph**Pour chaque graphique, le changement d'état de l'échantillon est effectué à partir du dernier point de contrôle.`interrupt()`Il faut que ce soit lui-même qui soit maintenu.
+- **Cloudflare Durable Objects**按键保持状态数小时到数周, seront placés ensemble avec le calcul et le stockage des opérations qui ont été approuvées.
+- **Microsoft Agent Framework**Dans le flux de travail API  exposé `Checkpoint`Le mécanisme de base, à la fois le recouvrement et la réévaluation de la situation
 
-Dans tous les cas, la combinaison qui fonctionne réellement est: clé d'idempotence (empêche la double exécution) + vérification des préconditions (l'état est toujours ce que nous avons approuvé) + vérification post-action (l'effet secondaire est réellement arrivé) + retour sur vérifier-échec.
+Dans chaque cas, la composition réellement efficace est: 等键防重复执行 + 前置条件检查确认状态仍符合批准时依据 + 动作后验证确认副作用发生 + 验证失败时回滚──
 
-## Le concept
+## 概念(Le concept)
 
-### Chaque transition persiste
+### Chaque transition persiste.
 
-Une transition graphique-état est toute étape qui déplace le flux de travail d'un état nommé à un autre. Les implémentations naïves persistent uniquement à des points de mise en œuvre spécifiques; les implémentations de production persistent à chaque transition. Le coût (quelques écritures supplémentaires) est faible par rapport au gain de fiabilité (la répétition se déplace n'importe où, la récupération de location est précise).
+图状态转移, est un flux de travail qui passe d'un état nommé à un autre état. 简单实现只在特定提交点持续化;生产实现则将持续每次状态转移. 如此只增加少量写入,但能从任一记录的状态恢复,并租交接后准确继续执行,可靠性收益远大于成本.
 
-### Récupération du bail
+### 租约恢复 (Récupération du bail)
 
-Lorsqu'un travailleur se trouve en panne, le flux de travail n'est pas perdu; le bail (une affirmation de courte durée selon laquelle ce travailleur exécute cette course) expire simplement. Un autre travailleur prend le dernier point de contrôle et reprend. Le mécanisme de bail est ce qui permet aux systèmes de production de survivre aux déploiements en roulement sans perdre de travail en vol.
+Après l'effondrement du processus de travail, le flux de travail ne sera pas perdu; le bail détenu par ce processus, c'est-à-dire la déclaration d'exécution de cette tâche pendant une période limitée, sera épuisé, un autre processus pourra lire le dernier point de contrôle et continuer à l'exécuter.
 
-### Idempotence plus conditions préalables
+### 等性加前置条件(Indépendance plus conditions préalables)
 
-L'idempotence seule ne suffit pas.$100 from A to B when balance > $1000. " Le flux de travail est engagé, s'écrase au milieu de l'exécution et reprend. Si seulement la clé d'idempotence est vérifiée, et l'exécution reprend, le transfert se déroule une fois (correct). Mais considérez que entre l'écrase et le CV, le solde d'A tombe à 500 $ via un flux de travail différent. Le contrôle d'idempotence passe toujours; la condition préalable ne le fait pas. Sans un contrôle de condition préalable, nous expédions un dépôt.
+等性不够──设工作流获准余额 > $1000 时从 A 向 B 转账 $Si le seul contrôle est effectué une fois, il est correct. Mais si le contrôle est effectué jusqu'à ce que le résultat soit atteint, un autre flux de travail réduit le résultat à 500 $, le contrôle est toujours passé, les conditions de mise en place ne sont pas valides.
 
-Toute action conséquente nécessite les deux éléments suivants:
+Chaque action ayant des conséquences concrètes nécessite:
 
-- **Idempotency key**: empêche la double exécution.
-- **Precondition check**: confirme que l'État est toujours conforme à ce qui a été approuvé.
+- **幂等键（Idempotency key）**:防重复执行。
+- **前置条件检查（Precondition check）**: confirmer l'état est toujours conforme au contenu déjà approuvé
 
-### Vérification après l'action
+### 动作后验证(Vérification post-action)
 
-"L'outil retourné 200" n'est pas une vérification.
+工具返回 200不是验证──真实验证重新读取目标状态, confirmer les effets secondaires survenus──模式包括:
 
-- Mise à jour de la base de données: `UPDATE ... RETURNING *`puis affirmer l'état prévu des correspondances de rangées retournées.
-- Envoi par courrier électronique: vérifiez le dossier envoyé pour l'identifiant du message après sa soumission.
-- Écrire le fichier: lire le fichier et le faire hasher.
-- Appel à l' API: suivi `GET`sur la ressource cible.
+- Date de mise à jour:`UPDATE ... RETURNING *`, reaffirmation de retour à la ligne conforme à l'état prévu.
+- 邮件发送: déposé après avoir envoyé un dossier 检查消息 ID──
+- 文件写入:回读文件并计算哈希──
+- API 调用: ensuite à l' objectif`GET`Il y a une autre.
 
-Si la vérification échoue, le flux de travail est dans un mauvais état connu.
+L'échec de la vérification signifie un état d'urgence connu, démarrer le rollout.
 
-### Plans de retour
+### Retour à la planche
 
-Chaque action qui en résulte dans la proposition-et-commit (leçon 15) comporte un plan de réaction.
+Les projets de développement et de développement de l'économie de marché sont en cours de réalisation.
 
-- **In-band rollback**: inverser directement l'effet secondaire (`DELETE`après `INSERT`- Je suis là .`Send-correction-email`après l' envoi).
-- **Compensating transaction**: une nouvelle action qui neutralise l'original (moteur SAGA standard).
-- **Out-of-band rollback**: alert un humain, arrête le flux de travail, laisse le mauvais état pour enquête.
+- **带内回滚（In-band rollback）**: effets secondaires directe inverse,`INSERT`后 `DELETE`, envoi après`Send-correction-email`Il y a une autre.
+- **补偿事务（Compensating transaction）**: avec le nouveau mouvement抵消原动作, SATANDE SAGA 模式。
+- **带外回滚（Out-of-band rollback）**:L'information à l'humanité, le processus de travail, la rétention des enquêtes sur l'état anormal.
 
-Les actions sans réaction nécessitent un HITL plus fort au moment de l'engagement (leçon 15 - défi et réponse).
+Il faut une réponse à la question de la réforme de l'entreprise.
 
-### Loi sur l'IA de l'UE Article 14 Lire opérationnelle
+### 欧盟 AI 法案第 14 条的运行解读(article 14 de la loi sur l'IA de l'UE Lire la suite)
 
-L'article 14 exige une "surveillance humaine efficace" des systèmes à haut risque.
+Article 14 de la loi relative à la surveillance des activités de l'entreprise
 
-- Les points de contrôle sont vérifiables par un vérificateur.
-- Les retours sont répétés (testés de bout en bout au moins une fois).
-- Le suivi de l'audit survit à un déploiement (le backend du point de contrôle n'est pas éphémère).
-- Les vérifications ratées sont alertées, pas enregistrées en silence.
+- Le vérificateur peut effectuer des vérifications.
+- Retour à l'exercice, au moins une fois de bout en bout de test.
+- Les enregistrements d'audit restent conservés après le nouveau déploiement, le point d'audit doit être fourni en stockage permanent à la fin du déploiement.
+- Il est un homme qui a perdu son père.
 
-Un flux de travail qui s'écrase au milieu de l'engagement, reprend et complète l'effet secondaire sans voie de vérification + retour ne survit pas à l'essai de l'article 14.
+Si le flux de travail est soumis à l'instauration de l'article 14 du règlement (CE) no 1272/2003, il est impossible de le faire.
 
-### Le mode défaillance aiguë: le double exécuteur
+### 关键失效模式:重复执行(Le mode défaillance aiguë: le double exécuteur)
 
-L'incident de production le plus fréquent dans cet espace:
+Dans ce domaine, les accidents de production les plus fréquents:
 
-1. Action approuvée, clé d'indemptance k.
-2. Commit commence, exécute, retourne 200.
-3. Le flux de travail s'effondre avant de persister dans le statut "engagé".
-4. Le flux de travail est repris; voit "approuvé mais non engagé"; est réexécuté.
-5. Les effets secondaires sont deux fois.
+1. 动作获批, 等键 k⋅
+2. 提交开始,执行, retourner 200 ⋅
+3. 持久化已提交状态前崩──
+4. 恢复后见已批准但未提交,重新执行
+5. Les effets secondaires sont survenus deux fois.
 
-Atténuation: persévérer une intention "en vol" avant l'exécution, exécuter avec une clé d'idempotence, puis marquer "committed" seulement après la vérification post-action réussie. Si les tirs d'action et l'écriture de statut échouent, vous savez vérifier et (le cas échéant) ré-écrire. Si l'écriture d'état réussit et l'action échoue, vous vérifiez et tirez exactement une fois via le chemin de récupération.
+缓解: execution pré-duration  carry out 意图,带等键 execution, merely in the movement after verification success only mark  has been submitted ──
 
 ```figure
 checkpoint-replay
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Le conducteur simule quatre scénarios: une course propre, une nouvelle tentative après un accident (captures d'idempotence), un échec de précondition (abortes de flux de travail sans tir), une vérification de l'échec (incendie de roulement).
+`code/main.py`                                                                                                                                                                                                                                                              
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-rollback-rehearsal.md`conçoit un test de répétition de l'expérience de retour pour un flux de travail proposé et vérifie la persistance du parcours d'audit du point de contrôle.
+`outputs/skill-rollback-rehearsal.md`Pour la conception de projets de travail, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche, la révision des projets de recherche et de recherche.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Pour le cas d'accident, confirmez les tirs d'action exactement une fois à travers les tentatives de reprise.
+1. 运行  référencement`code/main.py`,验证四场景――提交中崩场景需要确认跨重试动作恰好执行一次――
 
-2. Modifiez le modèle "marquer comme fait d'abord, puis le faire" afin que le statut écrive des incendies après l'action. Retournez le scénario de crash. Mesurer combien d'actions dupliquées tirent.
+2. Modification  Précédent complet, réécriture 模式, faire état de l'écriture survenue dans l'action 
 
-3. Développer un plan de réouverture pour une action de production spécifique (par exemple, "post to a Slack channel"). Classifier comme en bande, compensant ou hors bande. Justifier le choix.
+3. Pour des actions de production spécifiques telles que:  vers Slack 频道发帖设计回滚计划,分类为带内、补偿、带外并解释──
 
-4. Prenez un flux de travail que vous connaissez. Identifiez chaque transition d'état. Marquez-le avec une exigence de durabilité (persistent / ne persistent pas). Comptez ceux que vous ne persistez pas actuellement.
+4. 选择熟悉工作流,找出全部状态转移,标注持久性要求(持久化 / 不持久化),统计当前未持久化的转移──
 
-5. Test de retour répété: concevoir un test de bout en bout qui exécute un véritable flux de travail, le casse et confirme les feux de chemin de retour.
+5. 设计端到端回滚演练测试,运行真实工作流、使其崩、确认回滚路触发──测试断言什么?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Checkpoint | "Save point" | Every graph-state transition persists to a durable store |
-| Lease | "Worker claim" | Short-lived claim that a worker is executing a run; expires on crash |
-| Precondition | "State gate" | Assertion that the state is still consistent with the approved action |
-| Post-action verify | "Re-read check" | Confirm the side effect actually happened in the target system |
-| In-band rollback | "Direct undo" | Reverse the side effect with the inverse operation |
-| Compensating transaction | "SAGA undo" | A new action that neutralizes the original |
-| Mark-as-done-first | "Status write order" | Persist the committed status before returning from commit |
-| Article 14 | "EU AI Act human oversight" | Operational: queryable checkpoints, rehearsed rollbacks, auditable trail |
+| 检查点（Checkpoint） | “存档点” | 每次图状态转移都持久化 |
+| 租约（Lease） | “工作进程声明” | 执行某次运行的短期声明，崩溃后过期 |
+| 前置条件（Precondition） | “状态门禁” | 断言状态仍符合获准动作 |
+| 动作后验证（Post-action verify） | “回读检查” | 确认副作用确实在目标系统发生 |
+| 带内回滚（In-band rollback） | “直接撤销” | 用逆操作逆转副作用 |
+| 补偿事务（Compensating transaction） | “SAGA 撤销” | 用新动作抵消原动作 |
+| 先标记完成（Mark-as-done-first） | “状态写入顺序” | 从提交返回前持久化已提交状态 |
+| 第 14 条（Article 14） | “欧盟 AI 法案人工监督” | 运行要求：可查询检查点、已演练回滚、可审计轨迹 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Microsoft Agent Framework — Checkpointing and HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) Primitives de points de contrôle et récupération de location.
-- [Cloudflare Agents — Human in the loop](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/) Objets durables en tant que substrat d'état.
-- [EU AI Act — Article 14: Human oversight](https://artificialintelligenceact.eu/article/14/) base réglementaire.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) Cadrage fiable des flux de travail à long terme.
-- [Anthropic — Claude Code Agent SDK: agent loop](https://code.claude.com/docs/en/agent-sdk/agent-loop) Forme de flux de travail pour les routines de code Claude.
+- [Microsoft Agent Framework：检查点与 HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)Le système de contrôle de la location
+- [Cloudflare Agents：人在回路](https://developers.cloudflare.com/agents/concepts/human-in-the-loop/):Objets durables 作为状态底座──
+- [欧盟 AI 法案第 14 条：人工监督](https://artificialintelligenceact.eu/article/14/): la surveillance des réseaux sociaux
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Le cadre de travail est fiable.
+- [Anthropic：Claude Code Agent SDK 智能体循环](https://code.claude.com/docs/en/agent-sdk/agent-loop):Code de claude Routines 工作流形态。

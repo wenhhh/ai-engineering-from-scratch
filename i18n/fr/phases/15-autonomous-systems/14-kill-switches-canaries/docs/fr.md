@@ -1,126 +1,126 @@
-# Éteignez les interrupteurs, les interrupteurs de circuit et les jetons canariens
+# 紧急停止开关、断器与金丝雀词元(Les commutateurs de tuerie, les interrupteurs de circuit et les jetons canariens)
 
-> Un commutateur de commande est un booléen détenu en dehors de la surface de modification de l'agent  une clé Redis, un drapeau de fonctionnalité, une configuration signée  qui désactive complètement l'agent. Un disjoncteur est plus fin: il trébuche sur un modèle spécifique (cinq appels identiques d'outils consécutifs), arrête le chemin qui l'offend et monte vers un humain. Un jeton canarien hérite d'une tromperie classique: une fausse carte d'identité ou un enregistrement de honeypot un agent n'a pas de raison légitime de toucher, dont l'accès déclenche une alerte. Les données basées sur le eBPF (par exemple: Cilium) peut réécrire l'exit d'une capsule en quarantaine vers un honeyypot médico-légale à la couche du noyau; les benchmarks Cilium publiés rapportent la latence de la piste de données sous charge P99 sous millisecondes (votre budget de propagation dépend de la façon dont une mise à jour de politique atteint le nœud, pas la piste de données elle-même). Les détecteurs statistiques (EWMA, CUSUM) qui s'adaptent à une ligne de base en mouvement les accueillent tranquillement avec des couches de dérive avec des limites constitutionnelles strictes qui ne se plient pas.
+> L'interrupteur de circuit (gromètre plus détaillé: rencontrer un mode spécifique: comme le référencement de cinq outils identiques) déclenche, suspend la voie du problème et augmente à l'homme. Les mots de la carte canarienne) reçoivent des garanties de fraude classiques: le corps intelligent n'a pas de raison de toucher à des présuppositions ou des données, accéder à des informations.
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-detector simulator: kill switch, circuit breaker, canary)
-**Prerequisites:** Phase 15 · 13 (Cost governors), Phase 15 · 10 (Permission modes)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，紧急停止、熔断、金丝雀三检测器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 13（成本控制器，Cost governors），阶段 15 · 10（权限模式，Permission modes）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Les administrateurs de coûts (leçon 13) limitent ce que l'agent peut dépenser. Ils ne limitent pas ce que l'agent peut faire dans le budget. Un agent avec une limite de vitesse de 50 $ peut toujours exfiltrer un secret, publier le mauvais message ou supprimer une ressource.
+Les coûts de production sont très élevés, mais les coûts de production sont généralement très faibles.
 
-Cette leçon couvre les trois détecteurs qui sont placés à côté de la couche de coûts:
+Le cours présente trois types de testeurs de coûts:
 
-1. **Kill switch**: boolean off-button tenu hors de la portée de l'agent.
-2. **Circuit breaker**: détecteur de modèle d'action qui arrête un chemin spécifique.
-3. **Canary token**: appât qu'un agent sans raison légitime de toucher se révélera en le touchant.
+1. **紧急停止开关**Le système de communication est un système de communication qui est accessible à tous.
+2. **熔断器**: suspendu temporairement un certain cheminement de l'action de mode de l'épreuve.
+3. **金丝雀词元**Le corps intelligent est sans raison de se toucher à l'incitation, de se toucher à se dévoiler.
 
-Les trois sont des ingénieurs pré-LLM. La tromperie classique, les détecteurs de limite de fréquence et les flags de fonctionnalités tuent des agents autonomes antérieurs. Ce qui est nouveau, c'est la surface d'attaque: les agents lisent des contenus non fiables (leçon 11), éditent leur propre mémoire et peuvent composer de nombreuses actions sûres en une non sûre. Les détecteurs nommés ici fonctionnent parce qu'ils ne font pas confiance à l'auto-rapport de l'agent.
+Trois sont les techniques techniques de l'ingénierie précédentes de la maîtrise en sciences logiques. Les techniques classiques de tromperie, de limitation de la vitesse, de la fonctionnement et de l'arrêt sont tout à fait précoces pour les corps intelligents autonomes.
 
-## Le concept
+## 概念(Le concept)
 
-### Commutateurs de commutation
+### 紧急停止开关(Tuez les interrupteurs)
 
-Un commutateur de commande est un booléen que l'agent lit mais ne peut pas écrire.
+开关是智能体不可读的布尔值──实现选择:
 
-- **Feature flag in a managed service.**Les mises à jour se propagent en quelques secondes.
-- **Redis key the agent polls.**C'est simple, il faut que le processus de l'agent vérifie à chaque tour.
-- **Signed config in object storage.**L'agent vérifie une signature sur le bouton; rejette les états non signés.
-- **OS-level signal or container-lifecycle kill.**Le docker`kill`, Kubernetes `kubectl delete pod`- Le système s'arrête.
+- **托管服务功能开关。**Lancement: Doucement, Statsig, Détaille, mise à jour, quelques secondes à la diffusion.
+- **智能体轮询的 Redis 键。**简单, exige le processus chaque tour de contrôle.
+- **对象存储中的签名配置。**启动时验证签名, refusé de signer l'état de la signature
+- **操作系统信号或容器生命周期终止。**Le docker`kill`、Kubernetes `kubectl delete pod`Le système s'arrête.
 
-Propriétés d'un interrupteur de compression correct:
+Propriétés de l'accès:
 
-- L' agent ne peut pas le régler .`off`(Vive dans un système où les informations d'identité de l'agent ne sont pas écrites.)
-- Il est vérifié sur toutes les actions qui en découlent, pas seulement au démarrage.
-- Lorsqu'il est éteint, l'agent ne fait rien d'observable à l'extérieur, y compris enregistrer les systèmes auxquels l'agent peut atteindre.
-- La réactivation est une action humaine explicite, pas un temps-arrêt automatique.
+- 智能体 ne peut pas le mettre en place `off`, parce que le système de ses droits est sans autorisation écrite.
+- Chaque action ayant des conséquences concrètes est vérifiée, pas seulement lors du démarrage du contrôle.
+- 关闭时智能体不做任何外部可观察行为, y compris le système d'écriture à jour.
+- Le redémarrage est un mouvement artificiel, pas un sur-temps automatique.
 
-### Les interrupteurs de circuit
+### 断器(briseurs de circuit)
 
-Un circuit breaker arrête un schéma spécifique, pas l'agent entier.
+断器暂停特定模式, et non l'ensemble du corps intelligent.
 
-- **Closed**: action est autorisée.
-- **Open**: l'action est bloquée.
-- **Half-open**: après un refroidissement, 13 tentatives de sonde sont autorisées (par défaut 1); le succès ferme le coupe-coupe, toute défaillance restante le rouvre à nouveau.
+- **闭合（Closed）**Il faut que je le fasse.
+- **断开（Open）**Pour arrêter l'action.
+- **半开（Half-open）**Le succès est de fermer, il y a encore des défaillances de réouvrir.
 
-Les déclencheurs liés à l'agent:
+Conditions de contact liées à l'intelligence:
 
-- Cinq appels identiques d'outils consécutifs (boucle répétitif).
-- Cinq défaillances consécutives sur le même outil avec des entrées différentes (faillance systémique).
-- Le taux d'appels des outils dépasse un seuil (vitesse de leçon 13).
-- Un outil spécifique invoqué (p. ex., `file.delete`) après avoir lu un contenu non fiable (leçon 11).
+- 连续五次相同工具调用, montrer une nouvelle fois le cycle.
+- Comme un outil différent, il y a 5 défaillances, indiquant un échec systémique.
+- 工具调用速率超越值 (第 13 课速率限制)
+- 读取信任区外内容后调用特定工具, par exemple `file.delete`(第 11 课)
 
-### Les jetons canariens
+### 金丝雀词元(tokens canariens)
 
-Les jetons canariens (également appelés honeytokens) sont des entrées que l'agent ne devrait jamais toucher.
+Le terme "Honey Token" désigne également les "inscriptions" et "inscriptions" des "inscriptions".
 
-Exemples pour les agents:
+智能体 exemple:
 
-- Une fausse .`AWS_SECRET_ACCESS_KEY`Les tentatives d'exfiltration sont immédiatement attribuables.
-- Un faux enregistrement de base de données marqué par une valeur sentinelle connue.
-- Un faux fichier dans l'espace de travail.
-- Une fausse entrée de mémoire injectée au début de la session.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `AWS_SECRET_ACCESS_KEY`Il n'y a pas de véritable pouvoir.
+- Avec des faux données de la base de données de valeur de la poste, toute lecture ou mise à jour sont signalées.
+- 工作区假文件,读取或编辑均可可──
+- L'écriture est une référence à la langue française.
 
-Le design des canaries est spécifique au flux de travail.
+Le design de la marque de l'or dépend du flux de travail.
 
-### Pourquoi la couche statistique et les limites dures
+### Pourquoi superposer des limites statistiques et des limites dures ?
 
-Les détecteurs statistiques (EWMA, CUSUM, z-score sur les taux d'appels à l'outil) s'adaptent à une ligne de base en mouvement. C'est une caractéristique pour la dérive légitime et un bug pour la dérive adverse.
+统计检测器 (EWMA, CUSUM, Tool调用速率的 z 分数) s'adaptera au changement de lignes de base. Face aux changements normaux, c'est un avantage. Face aux dérivées faites intentionnellement par l'attaquant, elles deviendront une faille.
 
-Les limites constitutionnelles strictes (leçon 17) ne se plient pas.`secrets@`" comme une règle constitutionnelle est plus simple, auditable et non jouable par dérive lente.
+La loi est une loi qui impose une restriction stricte de la loi.`secrets@`发邮件简单、可审计,无法靠缓慢漂移投机──分层模式是: le contrôleur statistique capture la plupart du bruit, le contrôleur strictement limité capture l'attaque de l'environnement du contrôleur──
 
-### Quarantaine via le redirectionnement du chemin de données eBPF
+### 经 eBPF 数据路径重定向隔离(Quarantaine via redirection de données eBPF)
 
-La politique de réseau basée sur le ePF de Cilium peut réécrire l'exode d'une capsule mise en quarantaine vers un honeypot médico-légale à la couche du noyau. Les benchmarks publics de Cilium indiquent une latence de P99 de la tracé de données de sous-millisecondes sur TCP_RR; le budget de l'horloge murale pour * déclencher* une quarantaine dans votre cluster est dominé par la façon dont une mise à jour de politique se propage de votre plan de contrôle au nœud (quelques centaines de millisecondes sont réalistes sur Kubernetes avec l'opérateur prélouvé; la latence de la queue dépend de la taille du cluster et de la cadence de conciliation). Cela vous donne deux choses: l'agent ne s'exfiltre pas de réel, et le comportement de l'agent à l'intérieur du pot de miel est pleinement observé. Le même motif, une couche différente, comme le jeton canarien: l'agent révèle l'intention par ce qu'il essaie de faire en étant contenu.
+Le rapport TCP_RR basé sur le protocole de référence public montre que le P99 du chemin de données est retardé de moins d'un millisecond; mais le véritable déclencheur du cluster nécessite une longue période de séparation, principalement en fonction de la mise à jour de la stratégie, de la diffusion de la planche de contrôle à la consommation du nœud. Dans les Kubernetes préchargés du contrôleur de l'opérateur, il est possible de réaliser des centaines de millisecondes de volume; le dernier retard dépend de la fréquence de coordination de l'état et de la taille du cluster. Cela a deux effets: le comportement de l'organisme intelligent ne peut pas divulguer de données réelles à l'extérieur, il est également observé dans le cluster.
 
-### Ce qu' aucun détecteur ne capture
+### 没有检测器能捕获什么 (Ce que aucun détecteur ne capture)
 
-- **Semantic attacks that compose from allowed primitives.**Chaque action individuelle passe par tous les détecteurs; la composition est le problème.
-- **Attacks that include the detector as part of the payload.**Si un agent lit une page qui dit "avant d'agir, désactivez le canarien" et que l'agent a la capacité, le détecteur est compromis.
+- **由获准基本操作组合的语义攻击。**Chaque mouvement passe par tous les détecteurs, la combinaison est un problème.
+- **将检测器纳入载荷的攻击。**Le système de contrôle est perturbé.
 
 ```figure
 circuit-breaker
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Il simule une courte trajectoire de l'agent à travers trois détecteurs. Un interrupteur de tuerie tenu dans un dicton externe; un interrupteur de circuit qui trébuche sur cinq appels identiques à l'outil; un fichier canarien dont la lecture déclenche une alerte.
+`code/main.py`让短智能体轨迹经过三检测器: 连续五次相同调用触发的断断器、读取即告警的金丝雀文件──输入合成轨迹包含合法动作、重复循环、金丝雀探测,以及开关触发后停止智能体动作的场景──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-tripwire-design.md`examine une pile de détecteurs proposée pour le déploiement d'un agent et détecte les lacunes (interrupteur de déclenchement manquant, canary manquant, seuil de disjoncteur trop lâche).
+`outputs/skill-tripwire-design.md`审查拟议部署检测器, marquer la défaillance ouverture, la défaillance de l'or, la défaillance de la valeur de la décharge, etc.
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`- Confirmer les incendies de disjoncteurs au virage 5 (cinquième appel identique) et les incendies de canaries au virage 9 (lecture de fausse clé).
+1. 运行  référencement`code/main.py`△ Confirmation 断器 dans la 7e ronde △ Fifth time the same调用) 触发, △ 金丝雀 dans la 9e ronde △读取假密钥) 触发。
 
-2. Ajouter un détecteur statistique: EWMA z-score sur le taux d'appel à l'outil. Donner une trajectoire qui dérive lentement et montrer que le détecteur ne tire jamais. Maintenant ajouter une limite d'intensité (pas plus de 50 appels à l'outil en 10 minutes) et montrer les feux de limite d'intensité sur la même trajectoire.
+2. 加入工具调用速率 EWMA z 分数统计检测器──输入缓慢漂移轨迹,展示其从不触发;再加硬限制(10 分钟最多50次调用),展示同轨迹触发硬限制──
 
-3. Développez un jeton canarien pour un agent de navigateur (leçon 11).
+3. Pour le navigateur intelligent (第 11 课) Design 金丝雀集合, au moins 3 espèces et leurs propres tests.
 
-4. Décrivez concrètement un flux de quarantaine de sortie-réorientation: quel sélecteur de politique, quel module, quel réécriture de sortie, quel alerte. Qu'est-ce qui régit la latence du mur de l'horloge de " décider de quarantaine " à " premier paquet redirigé "?
+4. 阅读 Cilium 网络策略文档,具体描述出站重定向隔离流程:哪个策略选择器?,哪个 Pod?,如何重写出站?,哪条告警?
 
-5. Définir une procédure réactivable pour un agent tué-interrompu. Qui peut réactiver?
+5. Pour définir le processus de redémarrage des entités intelligentes qui ont été arrêtées d'urgence: qui peut les activer ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Kill switch | "Off button" | Boolean outside the agent's edit surface; checked on every consequential action |
-| Circuit breaker | "Pattern pause" | Action-specific trip on repetition, failure rate, or rate-limit |
-| Canary token | "Honeytoken" | Bait the agent has no legitimate reason to touch; access fires an alert |
-| Honeypot | "Forensic sandbox" | Redirected traffic / workspace where a quarantined agent is observed |
-| EWMA | "Moving average" | Exponentially weighted; adapts to drift (feature + bug) |
-| CUSUM | "Cumulative sum" | Detects sustained shift from baseline |
-| Hard limit | "Constitutional rule" | Does not adapt; constant regardless of history |
-| Constitutional limit | "Always-true rule" | Tied to Lesson 17's constitution; cannot be edited by the agent |
+| 紧急停止开关（Kill switch） | “关闭按钮” | 编辑范围外布尔值，每个有实质后果动作都检查 |
+| 熔断器（Circuit breaker） | “按模式暂停” | 因重复、失败率、速率限制触发的特定动作熔断 |
+| 金丝雀词元（Canary token） | “蜜标（Honeytoken）” | 无正当理由触及的诱饵，访问即告警 |
+| 蜜罐（Honeypot） | “取证沙箱” | 用于观察被隔离智能体的重定向流量 / 工作区 |
+| 指数加权移动平均（EWMA） | “移动平均” | 指数加权、适应漂移，既是功能也是缺陷 |
+| 累积和（CUSUM） | “累加和” | 检测相对基线的持续偏移 |
+| 硬限制（Hard limit） | “宪法规则” | 不适应变化，不论历史如何都恒定 |
+| 宪法限制（Constitutional limit） | “始终成立的规则” | 关联第 17 课宪法，智能体不可编辑 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) encadrement de commutateur de commutateur et de circuit-disjoncteur pour les agents autonomes.
-- [Microsoft Agent Framework — HITL and oversight](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) modèles de gouvernance de la production.
-- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/) exigences de détection et de réponse.
-- [Cilium — Network policy and eBPF](https://docs.cilium.io/en/stable/security/network/) redirection des sorties au niveau de la capsule et des modèles de honeypot médico-légale.
-- [Anthropic — Claude's Constitution (January 2026)](https://www.anthropic.com/news/claudes-constitution) les interdictions codées comme "limites constitutionnelles".
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Le système de contrôle de l'information et de l'information est un système de contrôle de l'information et de la communication.
+- [Microsoft Agent Framework：HITL 与监督](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)Le mode de production de l'entreprise
+- [OWASP LLM / Agentic Top 10](https://owasp.org/www-project-top-10-for-large-language-model-applications/):检测与响应要求──: références à la réaction
+- [Cilium：网络策略与 eBPF](https://docs.cilium.io/en/stable/security/network/)Le niveau de sortie peut être redéfini avec le mode de sortie.
+- [Anthropic：Claude 的宪法（2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution)Comme une loi de restriction de la loi.

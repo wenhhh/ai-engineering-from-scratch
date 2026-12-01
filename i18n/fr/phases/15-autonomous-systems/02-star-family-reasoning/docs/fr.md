@@ -1,112 +1,112 @@
-# STAR, V-STAR, SILENT-STAR  Réflexion autodidacte
+# STAR、V-STAR、Quiet-STAR:自学推理(Réasonnement autodidacte)
 
-> La plus petite boucle d'auto-amélioration possible se trouve à l'intérieur de la logique. Un modèle génère une chaîne de pensées, garde celles qui arrivent à des réponses correctes, et les maîtrise. C'est le STAR. V-STaR ajoute un vérificateur donc la sélection des délais d'inférence est meilleure. Quiet-STaR pousse la raison à chaque marque. Les trois fonctionnent. Aucun d'entre eux n'est magique. La boucle préserve tout raccourci qui arrive pour atteindre la bonne réponse.
+> Le dernier cycle de réforme de soi se situe sur la base de la raison (Rationale) interne: le modèle génère une chaîne de réflexion, conserve la chaîne de réponse correcte, et se déplace à nouveau sur ces chaînes. C'est STaR.
 
 **Type:** Learn
-**Languages:** Python (stdlib, bootstrap-loop simulator)
-**Prerequisites:** Phase 13 · 01-03 (Reasoning and CoT), Phase 15 · 01 (long-horizon framing)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，自举循环模拟器）
+**Prerequisites:** 阶段 13 · 01-03（推理与思维链，Reasoning and CoT），阶段 15 · 01（长时程智能体的背景，long-horizon framing）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-La façon la plus simple d'enseigner à un modèle à raisonner est de recueillir des traces de raisonnement écrites par l'homme.
+Le modèle de réflexion est une méthode directe de collecte des traces de réflexion écrites par l'homme.
 
-STaR (Self-Teught Reasoner, Zelikman et al., 2022) demande: que se passe-t-il si le modèle écrit ses propres raisonnements et les classe par rapport aux réponses connues ?
+STaR(Self-School Suggestion, Self-Teached Reasoner, Zelikman etc., 2022) pose une question:
 
-1. Prenez une trace de raisonnement plus une réponse.
-2. Si la réponse finale est correcte, conservez la trace.
-3. - Une bonne réglage des traces.
-4. Je répète.
+1. 采样一条推理轨迹及答案──
+2. La réponse est correcte, alors conservez votre trajectoire.
+3. Dans le cadre de la révision du code de conduite,
+4. Je vous en prie.
 
-Il fonctionne. GSM8K et CommonsenseQA ont tous deux amélioré sans nouvelle annotation humaine. Mais la boucle a un biais intégré: toute raison qui a produit la bonne réponse est conservée, indépendamment du fait que le raisonnement lui-même était solide. V-STaR (Hosseini et coll., 2024) le corrige avec un vérificateur appris; Quiet-STaR (Zelikman et coll., 2024) généralise l'idée à per-token rationnels internes.
+Il est vrai que la performance de GSM8K et de CommonsenseQA a été améliorée. Mais le cycle existe en interne: tant que l'on obtient la réponse correcte, la théorie est conservée, peu importe si la théorie est elle-même raisonnable.
 
-## Le concept
+## 概念(Le concept)
 
-### STaR: démarrage sur ce qui a fonctionné
+### STaR: de有效结果自举(bootstrap sur ce qui a fonctionné)
 
-Commencez par un modèle de base avec une faible capacité de raisonnement. Pour chaque problème de formation, prenez un échantillon de raisonnement plus une réponse. Si la réponse correspond à l'étiquette, gardez le triple (problème, raisonnement, réponse).
+À partir de modèles de base ayant une capacité de raisonnement plus faible, pour chaque question de formation, on prend des bases de raisonnement et des réponses.
 
-Si le modèle ne peut jamais résoudre un problème, la boucle ne peut pas apprendre à partir de lui.**rationalization**Pour les problèmes qui ne sont pas satisfaits, injectez la réponse correcte comme indice et réinvitez le modèle à produire une justification qui en débouche.
+Un changement est important: si le modèle ne répond jamais à un problème, le cycle ne peut pas apprendre de là.**事后合理化（Rationalization）**Pour les questions de défaillance, il faut insérer la réponse correcte comme indication, réinformer le modèle généré par la réponse.
 
-Résultat dans le document original (Zelikman et coll., 2022): un modèle de base GPT-J s'est amélioré sur GSM8K de 5,8% à 10,7% grâce à des tours répétés de STaR avec une rationalisation  environ 5 points de pourcentage absolus. Sur CommonsenseQA, le GPT-J 6B formé par STaR a atteint 72,5%, comparable à un GPT-3 175B (~73%)
+Le résultat de l'étude de Zelikman et autres (2022): par le biais de plusieurs cycles de rationalisation du STaR, le modèle de base GPT-J a augmenté de 5,8% à 10,7% et a certainement augmenté d'environ 5 个百分点.
 
-### V-STaR: former un vérificateur avec le DPO
+### V-STaR: avec un DPO 训练验证器 (trainer un vérificateur avec un DPO)
 
-Les STaR rejettent les rationales incorrectes. Hosseini et coll. (2024) ont observé que ce sont aussi des données: chaque paire de (rationale, "est-ce correct") peut former un vérificateur. Ils utilisent l'optimisation des préférences directes sur les solutions correctes et incorrectes pour construire un classement.
+STaR 丢弃错误的推理依据──Hosseini 等(2024) note, ces sont aussi des données:
 
-Delta déclaré: +4 à +17 points de pourcentage par rapport aux lignes de base précédentes d'auto-amélioration sur GSM8K et MATH, la plupart des gains provenant de l'utilisation du vérificateur pour la sélection du temps d'inférence plutôt que pour la mise au point fine supplémentaire du générateur.
+报告的增益:相比较前自我改进基线,GSM8K 和 MATH 提高 +4至 +17个百分点; la plupart des bénéfices proviennent des tests effectués par des sélectionneurs, plutôt que des générateurs de micro-régimes ultérieurs.
 
-### Quiet-STaR: rationaux internes par jeton
+### Quiet-STaR:逐词元内部推理依据(par-token des rationales internes)
 
-Zelikman et coll. (2024) ont demandé: que se passe-t-il si le modèle apprend à générer une courte rationalisation interne à chaque position de jeton, pas seulement entre problème et réponse? Quiet-STaR entraîne un modèle à émettre une "pensée" cachée avant chaque jeton prédit, puis mélange la prédiction consciente de la pensée avec la prédiction de base via un poids appris.
+Zelikman et autres) 2024 question: si le modèle ne se trouve pas seulement entre les questions et les réponses, mais dans chaque position de l'apprentissage génère une courte base de raisonnement interne, comment ? Quiet-STaR entraînement modèle émet une idée cachée avant chaque prédiction de mots, puis par le biais de l'apprentissage du pouvoir obtenu, sera considéré la prédiction de la pensée et la base de prédiction mélange.
 
-Résultat: Mistral 7B a obtenu des améliorations absolues de zéro coup sur GSM8K de 5,9% à 10,9% et CommonsenseQA de 36,3% à 47,2% sans ajustement spécifique à la tâche.
+结果: No need for specific task micro-modulation,Mistral 7B's零 sample) Zero-shot) résultats dans GSM8K augmenté de 5,9%  augmenté à 10,9%, dans CommonsenseQA augmenté de 36,3%  augmenté à 47,2% 😇 .
 
-### Pourquoi les trois ont- ils un souci commun pour la sécurité ?
+### 三者为何有共同安全隐患 (pourquoi les trois ont un problème de sécurité commun)
 
-Les trois méthodes utilisent la réponse finale comme le signal de gradient. Une logique qui atteint la bonne réponse par un raisonnement erroné  exploitant un raccourci, devinant ou utilisant un schéma non généralisant  est renforcée positivement. Sur les problèmes de distribution, le raccourci fonctionne. Sur les problèmes de distribution, il se brise silencieusement.
+Trois méthodes sont utilisées pour la réponse finale comme un signal de degré. En utilisant une erreur de raisonnement pour obtenir une réponse correcte, par exemple en utilisant des méthodes de détail, des spéculations ou des modèles non généralisés, les méthodes sont régulièrement renforcées.
 
-Le vérificateur de V-STaR atténue en apprenant à classer les rationales, mais le vérificateur est formé sur le même ensemble d'étiquettes. Il peut apprendre à préférer le raisonnement incorrect bien formaté à l'incertitude honnête. La conception plus sûre consiste à combiner les données de style STaR avec (a) des modèles de récompense supervisés par le processus (récompenser les étapes intermédiaires, pas seulement les réponses) et (b) une évaluation OOD prolongée qui rompt des raccourcis simples.
+Le testateur de V-STaR utilise le même ensemble de formation de marque, mais il utilise le même ensemble de formation de marque, qui peut être utilisé pour élaborer des erreurs de raisonnement plutôt que d'incertitude.
 
-### Comparaison
+### Pour comparer
 
-| Method | Training signal | Inference cost | Data waste | Known failure mode |
+| 方法 | 训练信号 | 推理成本 | 数据浪费 | 已知失效模式 |
 |---|---|---|---|---|
-| STaR | keep (rationale, answer) if correct | 1x | discards all incorrect rationales | shortcut rationales |
-| STaR + rationalization | above + correct-answer hinted retries | 1x | less | rationalized rationales may be implausible |
-| V-STaR | STaR + DPO verifier from both classes | Nx (best-of-N) | minimal | verifier can reinforce confident wrongness |
-| Quiet-STaR | per-token rationale + mixing weight | 1.5-3x | minimal | still answer-conditioned gradient |
+| STaR | 正确则保留（推理依据、答案） | 1x | 丢弃所有错误推理依据 | 捷径推理依据 |
+| STaR + 合理化 | 上述机制 + 提示正确答案后重试 | 1x | 较少 | 合理化依据可能不可信 |
+| V-STaR | STaR + 用两类数据训练的 DPO 验证器 | Nx（best-of-N） | 很少 | 验证器可能强化自信的错误 |
+| Quiet-STaR | 逐词元推理依据 + 混合权重 | 1.5-3x | 很少 | 仍是以答案为条件的梯度 |
 
-### Là où cela se trouve dans la pile 2026
+### Dans la position de 2026 (où cela se trouve dans la pile 2026)
 
-Le STAR est vieux. Mais le modèle réapparaît partout en 2025-2026. RL sur les problèmes mathématiques vérifiables (DeepSeek-R1, Kimi-k1.5, o1) est le signal de gradient de réponse conditionné de STaR, augmenté. Les modèles de récompense des processus (Lightman et coll., 2023; "Vérifions étape par étape" d'OpenAI) sont l'alternative supervisée par le processus. AlphaEvolve (leçon 3) est STaR pour le code, avec un évaluateur de programme au lieu d'une étiquette. Darwin Godel Machine (Légion 4) est STaR pour l'échafaudage agent lui-même.
+Le STaR  n'est pas nouveau, mais son modèle apparaît de nouveau en 2025 à 2026  dans les problèmes mathématiques à vérifier  RL, comme DeepSeek-R1、Kimi-k1.5、o1), est le modèle de récompense de processus STaR  Lightman et autres en 2023; OpenAI  Let us  experiment ) est le processus de surveillance de l'alternative.
 
-Comprendre le STaR fait tous ces clics. C'est la boucle d'auto-amélioration minimale viable.
+Pour comprendre le STaR, ces méthodes peuvent être utilisées.
 
 ```figure
 reflection-loop
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Il utilise une boucle STaR simulée sur une tâche arithmétique de jouet.
+`code/main.py`Dans le jeu de calcul, vous pouvez observer:
 
-- Comment la précision surpasse les tirs de lance-tampons.
-- Comment les raccourcis se glissent: le simulateur comprend une classe de logiciels "farouches" qui obtient la bonne réponse 40% du temps mais généralise mal.
-- Comment un vérificateur (style V-STaR) aide à l'inférence mais ne peut pas éliminer complètement les raccourcis introduits lors de la formation.
+- 准确率 comment avec le changement de la rotation
+- 捷径如何混入:模拟器包含偷推理依类,40% des temps peuvent répondre à, mais la généralisation est très différente.
+- 验证器 (V-STaR 风格) comment aider à la formation, mais ne peut pas complètement éliminer les méthodes introduites dans l'entraînement.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-star-loop-reviewer.md`vous aide à vérifier un projet de logiciel de raisonnement autodidacte avant de vous entraîner à le faire.
+`outputs/skill-star-loop-reviewer.md` vous aider à vérifier la proposition de formation avant l'entrée en formation 
 
-## Exercices
+## 练习(Les exercices)
 
-1. Exécutez le simulateur. Définissez la fréquence de raccourci à zéro, puis à 0,4. Quelle est la différence de précision finale entre les deux courses, même si les deux atteignent > 90% sur la distribution de l'entraînement?
+1. 运行模拟器,将捷径频率先设为零,再设为0.4―― les deux opérations ont atteint > 90% de la distribution de formation, mais le taux de précision final est différent.
 
-2. Ajoutez un test OOD prolongé au simulateur. Découvrez les problèmes d'une distribution différente et évaluez le modèle démarré sur les ensembles en distribution et OOD. Quantifiez l'écart.
+2. 给模拟器增加留下的OOD 测试――, en évaluant les modèles postérieurs à la même manière, en tirant des questions de différences de distribution, en évaluant les différences de distribution et de OOD 集合――
 
-3. Lisez le papier Quiet-STaR (arXiv:2403.09629) Section 3. Expliquez le jeton "fin de la pensée" et la tête de poids de mélange en trois phrases chacune.
+3. 阅读 Quiet-STaR 论文(arXiv:2403.09629) 第 3 节──分别用三句话解释思考结束词元与混合权重头──
 
-4. Comparer le filtre de conservation de la qualité de STaR à une alternative supervisée par le processus qui récompense chaque étape rationnelle de manière indépendante.
+4. Pour chaque étape de la procédure de surveillance de la réception et de la récompense indépendantes, le programme de surveillance du processus de réception et de réception des filtres est un indicateur de la différence de coût et de la différence de qualité possible.
 
-5. Conception d'une évaluation qui capturerait les rationales des raccourcis dans un modèle déployé.
+5. Œuvre d'évaluation de la déploiement de modèles de déploiement ⋅ pas nécessairement parfait, mais doit être capable de briser le plus simple des déploiements de cycle ⋅
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| STaR | "Self-Taught Reasoner" | Fine-tune on model-generated rationales that land correct answers; repeat |
-| Rationalization | "Hinted retry" | Inject the correct answer and re-prompt for a rationale on problems the base model fails |
-| V-STaR | "Verifier STaR" | DPO-train a verifier on both correct and incorrect rationales, use it for inference-time selection |
-| Quiet-STaR | "Per-token rationales" | Generate hidden thoughts at every token position; mix with baseline prediction |
-| Answer-conditioned gradient | "Outcome-based signal" | The training loop rewards final answers, not reasoning steps |
-| Process reward model | "Step-level verifier" | Reward model trained on per-step correctness, not outcome — contrasts with STaR |
-| Shortcut rationale | "Right answer, wrong reasoning" | A rationale that reaches the label via a non-generalizing pattern; STaR keeps these |
+| STaR | “自学推理器（Self-Taught Reasoner）” | 在模型生成且得到正确答案的推理依据上微调，反复进行 |
+| 事后合理化（Rationalization） | “提示后重试” | 对基础模型失败的问题注入正确答案，重新提示生成推理依据 |
+| V-STaR | “验证器 STaR” | 在正确和错误推理依据上用 DPO 训练验证器，用于推理时选择 |
+| Quiet-STaR | “逐词元推理依据” | 在每个词元位置生成隐藏想法，与基线预测混合 |
+| 答案条件梯度（Answer-conditioned gradient） | “基于结果的信号” | 训练循环奖励最终答案，而非推理步骤 |
+| 过程奖励模型（Process reward model） | “步骤级验证器” | 按每步正确性而非最终结果训练的奖励模型，与 STaR 相对 |
+| 捷径推理依据（Shortcut rationale） | “答案对，推理错” | 通过不可泛化的模式得到标签的推理依据；STaR 会保留它们 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Zelikman et al. (2022). STaR: Bootstrapping Reasoning With Reasoning](https://arxiv.org/abs/2203.14465) le papier original.
-- [Hosseini et al. (2024). V-STaR: Training Verifiers for Self-Taught Reasoners](https://arxiv.org/abs/2402.06457) ajoute un vérificateur DPO pour la sélection du temps d'inférence.
-- [Zelikman et al. (2024). Quiet-STaR: Language Models Can Teach Themselves to Think Before Speaking](https://arxiv.org/abs/2403.09629) rationales internes par jeton.
-- [Lightman et al. (2023). Let's Verify Step by Step](https://arxiv.org/abs/2305.20050) modèles de récompense de processus, le signal de gradient alternatif.
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948) RL sur les tâches vérifiables, STaR étendu à la formation frontalière.
+- [Zelikman 等（2022）：STaR，用推理自举推理](https://arxiv.org/abs/2203.14465): original论文──
+- [Hosseini 等（2024）：V-STaR，为自学推理器训练验证器](https://arxiv.org/abs/2402.06457): augmenter le DPO 验证器 pour effectuer la sélection
+- [Zelikman 等（2024）：Quiet-STaR，语言模型能教自己先想后说](https://arxiv.org/abs/2403.09629):逐词元内部推理依据──
+- [Lightman 等（2023）：让我们逐步验证](https://arxiv.org/abs/2305.20050)Le processus de récompense est un autre signe de degré.
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948): faire des séances de renforcement sur des tâches de vérification, étendre le STaR à l'entraînement de modèle de première ligne

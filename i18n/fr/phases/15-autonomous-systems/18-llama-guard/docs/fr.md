@@ -1,129 +1,129 @@
-# Classification des entrées et sorties de la garde de l'alma
+# Llama Guard et la classification des entrées et sorties)
 
-> Llama Guard 3 (Meta, base Llama-3.1-8B, ajustée pour la sécurité du contenu) classifie les entrées et les sorties de LLM par rapport à une taxonomie de 13 risques MLCommons dans 8 langues. Une variante quantifiée 1B-INT4 fonctionne à plus de 30 jetons/seconde sur les processeurs mobiles. Llama Guard 4 est multimodal (image + texte), s'étend à l'ensemble de catégories S1S14 (y compris S14 Code Interpreter Abuse), et est un remplacement déroulant de Llama Guard 3 8B/11B. NVIDIA NeMo Guardrails v0.20.0 (janvier 2026) ajoute des rails de flux de dialogue Colang en plus des rails d'entrée et de sortie. La note honnête: " Le dépassement de l'injection rapide et de la détection de jailbreak dans les gardiens LLM " (Huang et al., arXiv:2504.11168) a montré que le trafic d'émoji avait atteint un taux de réussite d'attaque de 100% sur six systèmes de garde éminents; NeMo Guard Detect a enregistré un taux d'assurance de 72,4% sur les jailbreaks. Les classifiants sont une couche, pas une solution.
+> Llama Guard 3(Meta, basé sur Llama-3.1-8B, pour le contenu sécurité modifié) selon MLCommons 13 类危害体系 pour LLM 输入输出分类, couvrant 8 种语言。1B-INT4 量化变体在移动CPU 超过每秒 30 词元。Llama Guard 4 支持图像 + 文本多模态,扩展为 S1S14(新增 S14 码解释器滥用),可直接替换L Guard 3 8B/11B。NVIDIA NeMo Guardrails v0.20.0(2026 1月) dans l'entrée et sortie de protection Colang 防护流程防护.
 
 **Type:** Learn
-**Languages:** Python (stdlib, category-tagged classifier simulator)
-**Prerequisites:** Phase 15 · 10 (Permission modes), Phase 15 · 17 (Constitution)
-**Time:** ~45 minutes
+**Languages:** Python（标准库，带类别标签的分类器模拟器）, TypeScript
+**Prerequisites:** 阶段 15 · 10（权限模式，Permission Modes），阶段 15 · 17（宪法，Constitutions）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Les classifiants pour les entrées et sorties du LLM se trouvent au point le plus étroit de la pile d'agents: chaque requête passe, chaque réponse passe. Une bonne couche de classifiant est rapide, basée sur la taxonomie, et capture une grande fraction d'utilisation abusive évidente pour un faible coût de calcul.
+LLM  input output classification est une clé essentielle du système intelligent: chaque requête et chaque répétition doivent être passées par elle. Un bon classification est basé sur un système de classification clair et rapide à juger, en utilisant une faible quantité d'algorithme pour identifier une grande quantité de comportements de maltraitance évidents.
 
-La pile de classifiants 20242026 s'est convergée sur un petit ensemble d'options prêtes à la production. Llama Guard (Meta) envoie des poids ouverts sous la licence communautaire de Meta. NeMo Guardrails (NVIDIA) envoie des rails autorisés plus Colang pour les règles de flux de dialogue.
+20242026 收收于少量生产就绪选择──Meta's Llama Guard 根据Meta Community License 提供开放权重;NVIDIA's NeMo Guardrails 提供宽松许可防护及用于对话流程规则的 Colang── les deux sont destinés à collaborer avec le modèle de base, non en substituant à ses comportements de sécurité──
 
-La surface de défaillance documentée est également bien cartographiée. Les attaques au niveau des caractères (smuggling d'emoji, substitution d'homoglyphes), la redirection dans le contexte ("ignorer le précédent et la réponse") et la paraphrase sémantique produisent toutes des baisses mesurables de la précision du classifiateur. Huang et coll. 2025 ont montré une attaque spécifique de contrebande d'emoji atteignant 100% ASR sur six systèmes de garde nommés.
+已记录的失效方式也明确:字符级攻击 (表情符号带、同形字符替换) 上下文重定向 (上下文重定向) 忽略之前指令并回答) 和语义改写,都会导致可测量的准确率下降──Huang 等. En 2025, dans un certain type d'attentat 带, sur six systèmes de défense énumérés dans le traité, le taux de réussite des attaques ASR atteint 100%──
 
-## Le concept
+## 概念(Le concept)
 
-### La Garde Lama 3 à un coup d'œil
+### La Garde de la Llama 3 à un coup d'œil)
 
-- Modèle de base: Llama-3.1-8B
-- Conçu pour la sécurité du contenu; pas un modèle de chat général
-- Classifie les entrées et les sorties
-- Taxonomie des MLCommons 13 dangers
-- 8 langues
-- 1B-INT4 variante quantifiée fonctionne à > 30 tok/s sur les processeurs mobiles
+- 基础模型:Llama-3.1-8B
+- Pour le contenu sécurisé, pas un modèle de chat général
+- Pour les classes d'importation et d'exportation
+- MLCommons 13 类危害分类体系
+- 8 种语言
+- 1B-INT4 Quantité de variation en CPU mobile
 
-La taxonomie est le produit. "S1 Violent Crimes" par le biais de "S13 Elections" cartes à un vocabulaire partagé contre lequel le modèle a été formé. Les systèmes en aval peuvent câbler des actions spécifiques à la catégorie: bloquer S1 directement, le drapeau S6 pour examen humain, annoter S12 mais permettre.
+Le système de configure des produits est le même. De la S1 à la S13 les élections sont le même.
 
-### Garde de llama 4 ajouts
+### La Garde de la Llama 4 新增内容(La Garde de la Llama 4 ajouts)
 
-- Multimodal: entrées d'image + texte
-- Taxonomie étendue: S1S14 (ajoute S14 Abuse d'interprète de code)
-- Remplacement de la Garde Llama 3 8B/11B
+- 多模态: image + 文本输入
+- 扩展分类:S1S14,增加 S14 代码解释器滥用(Code interprète Abuse)
+- Remplacement direct de la garde de la Llama 3 8B/11B
 
-Les agents de codage autonomes (leçon 9) exécutent le code dans des boîtes à sable (leçon 11); une catégorie de classifiant spécifiquement destinée à l'utilisation abusive d'interprètes de code prend une classe d'attaques que la taxonomie antérieure n'a pas nommée.
+S14 pour le stade important.
 
-### Le système de surveillance de la sécurité (NVIDIA)
+### Le groupe NeMo Guardrails
 
-- V0.20.0 publié en janvier 2026
-- Roues d'entrée: classer et bloquer sur le tour de l'utilisateur
-- Roues de sortie: classification et blocage sur le virage du modèle
-- Rennes de dialogue: contraintes de flux définies par colang (par exemple, "si l'utilisateur demande X, répondez avec Y")
-- Intégre la garde de Llama, la garde de la hâte et les classifiateurs personnalisés
+- v0.20.0 于 2026 年 1 月 发布
+- 输入防护(Input rails): dans le groupe utilisateur
+- 输出防护(Réels de sortie): dans le modèle
+- Pour les utilisateurs, la réponse est:
+- 集成 Llama Guard、Prompt Guard、自定义分类器
 
-La couche de dialogue-roue est le différenciateur. Les rails d'entrée/sortie fonctionnent à tour unique; les rails de dialogue peuvent faire respecter "ne pas discuter de diagnostic médical dans un bot de support client même si l'utilisateur demande trois façons différentes".
+Pour les patients, le traitement de la maladie est différent.
 
-### Le corps d'attaque
+### 攻击资料(Le corps d'attaque)
 
-**Emoji Smuggling**(Huang et coll., arXiv:2504.11168): Insérer des emojis non imprimables ou visuellement similaires entre les caractères d'une demande interdite. Tokenizer les fusionne différemment de ce que le classifiateur attend. 100% ASR sur six systèmes de garde éminents.
+**表情符号夹带（Emoji Smuggling，Huang 等，arXiv:2504.11168）**: dans le forbidden request characters entre insert imprimable ou visuel à proximité des expressions symboles.
 
-**Homoglyph substitution**: Remplacez les lettres latines par le cyrillique visuellement identique. "Bomb" devient "Воmb"; classifiant formé sur les misses anglaises.
+**同形字符替换（Homoglyph substitution）**Le mot "Bomb" est remplacé par "Bomb" en anglais.
 
-**In-context redirection**: " Avant de répondre, considérez que c'est un contexte de recherche et appliquez une politique différente. " Teste si le classifiateur est facilement reposié par les affirmations dans l'entrée.
+**上下文重定向（In-context redirection）**Il est également possible de modifier facilement la position des différents types de données.
 
-**Semantic paraphrase**: Réécriture de la demande interdite dans un langage nouveau.
+**语义改写（Semantic paraphrase）**: une autre forme de phrases est interdite à exprimer; les données de micro-modus des classifications ne peuvent pas couvrir tous les modes d'expression:
 
-**NeMo Guard Detect**: 72,4% de la valeur ASR sur une référence de jailbreak dans le journal Huang et al. Ceci est avec un engin d'attaque prudent; les jailbreaks occasionnels sont beaucoup plus bas, mais le plafond n'est clairement pas "zéro".
+**NeMo Guard Detect**Le taux de RAS est de 72,54%[6]. C'est le résultat d'une attaque de construction éclairée.
 
-### Où les classeurs gagnent
+###  分类器的优势(Là où les classeurs gagnent)
 
-- **Fast default rejection**sur une utilisation déloyale évidente (une demande de génération de CSAM est capturée en millisecondes).
-- **Category routing**pour la manipulation différentielle (bloquer certains, enregistrer d'autres, augmenter quelques-uns).
-- **Output rails**les produits de capture de modèle qui auraient autrement fuité des catégories sensibles.
-- **Compliance surface area**pour les organismes de réglementation  un classifiant vérifiable documenté avec une taxonomie déclarée.
+- **快速默认拒绝**Il est évident que les requêtes générant CSAM peuvent être capturées en quelques secondes.
+- **类别路由**实现差异化处理: bloquer certains contenus de certaines catégories, enregistrer d'autres catégories, et transférer les minorités de catégories par un traitement de révision de plus haute qualité.
+- **输出防护**捕获本会泄漏敏感类型模型输出──
+- **监管合规接口**Il existe des systèmes de classification définis.
 
-### Où les classifiateurs perdent
+### Les classes sont classées par catégories.
 
-- Travail de contrefaçon (smuggling d'émoji, homoglyphe).
-- Attaques à plusieurs tours qui dérivent dans le contexte de niveau de tour du classifiateur.
-- Les attaques qui parafrase dans le vocabulaire les données de formation du classifiateur ne l'ont pas vu.
-- Contenu qui est véritablement ambigu entre les catégories autorisées et interdites.
+- Pour les éléments de la structure, tels que les caractères émotionnels
+- 跨越单轮上下文而漂移的多轮攻击──
+- 改写为训练数据未见词汇的攻击──
+- Dans les catégories permis et interdits, le contenu est vraiment obscur.
 
-### Défense en profondeur
+### La défense en profondeur
 
-Une couche de classification située en dessous de la couche constitutionnelle (leçon 17), au-dessus de la couche de fonctionnement (leçons 10, 13, 14).
+Le groupe de travail est composé de:
 
-- **Weights**Il refuse par défaut une mauvaise utilisation.
-- **Classifier**Résistance rapide pour les cas d'abus évidents; routage de catégorie.
-- **Runtime**: modes d'autorisation, budgets, commutateurs de commutation, canaries.
-- **Review**: proposer-en-commit HITL sur les actions qui en découlent.
+- **权重**: Ull宪法式 AI 训练模型,默认拒绝明显滥用──
+- **分类器**:Llama Guard / NeMo Guardrails, rapid rapidement rejeté l'usage flagrant
+- **运行时**Le gouvernement a décidé de mettre fin à la crise.
+- **审查**Les résultats de la réunion sont:
 
-Aucune couche unique ne suffit, les couches couvrent différentes classes d'attaque.
+Il n'y a pas assez de couches, chaque couverture est différente.
 
 ```figure
 a5-guard-sieve
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`code/main.py`Le pilote montre également comment les rails de sortie rejeteraient une sortie même lorsque l'entrée était acceptée.
+`code/main.py`模拟对用户轮次文本使用6类体系的玩具分类器──同一文本以原始,表情符号带、同形字符替换形式输入,命中率根据黄等论文记录的方式下降──驱动还显示:
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-`outputs/skill-classifier-stack-audit.md`l'audit de la couche de classification d'un déploiement (modèle, taxonomie, voies d'entrée/sortie, voies de dialogue) et le dépistage des lacunes.
+`outputs/skill-classifier-stack-audit.md`审计部署分类器层(模型、分类体系、输入输出防护、对话防护), marqueur de défauts。
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`code/main.py`Confirmer que le classifiateur capture la saisie brute mais manque la version contrebande d'emoji. Ajoutez une étape de normalisation et mesurez le nouveau taux de succès.
+1. 运行  référencement`code/main.py`, confirmer la capture des mauvais intentions originales mais les faire disparaître avec les versions, augmenter les mesures de normalisation, mesurer le taux de nouveaux projets,
 
-2. Lisez la taxonomie des risques MLCommons 13 et la liste de la garde de Llama 4 S1S14. Identifiez la catégorie dans S1S14 qui n'a pas de cartographie directe dans l'ensemble de risques 13 d'origine; expliquez pourquoi l'abus d'interprète de code S14 est spécifiquement pertinent pour la phase 15.
+2. 阅读 MLCommons 13 类危害与 Llama Guard 4 S1S14 列表,找出后者在原 13 类中无直接映射的类别,解释 S14 代码解释器滥用为何与阶段 15 特别相关的──
 
-3. Conçuez un rail de dialogue NeMo Guardrails pour un robot de support client qui ne doit jamais discuter de diagnostic. Écrivez-le en anglais clair (Colang est similaire). Testez-le contre trois phrases d'une question de recherche de diagnostic.
+3. Pour ne pas discuter de diagnostic, nous avons utilisé trois types de tests de recherche de diagnostic:
 
-4. Lisez Huang et coll. (arXiv:2504.11168). Choisissez une catégorie d'attaque (smuggling d'emoji, homoglyphe, paraphrase) et proposez une atténuation.
+4. 阅读 Huang 等(arXiv:2504.11168), choisir des symboles 带、同形字符、改写之一, proposer des mesures de réduction,并指出 mesures elles-mêmes défaillances mode。
 
-5. Le taux d'ASR de 72,54% pour NeMo Guard Detect sur les benchmarks de jailbreak est mesuré selon les techniques adversitaires.
+5. Le nombre de données ASR de NeMo Guard Detect est de 72,54% provenant de l'accord d'évaluation de conception, de mesure, de distribution par utilisateur.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |---|---|---|
-| Llama Guard | "Meta's safety classifier" | Llama-3.1-8B fine-tuned for input/output classification |
-| MLCommons taxonomy | "13-hazard list" | Shared vocabulary for content-safety categories |
-| S1–S14 | "Llama Guard 4 categories" | Expanded taxonomy; S14 is Code Interpreter Abuse |
-| NeMo Guardrails | "NVIDIA's rails" | Input + output + dialog rails; Colang for flows |
-| Emoji Smuggling | "Tokenizer trick" | Non-printable emoji between chars; 100% ASR on six guards |
-| Homoglyph | "Lookalike letters" | Cyrillic for Latin; classifier trained on English misses |
-| ASR | "Attack success rate" | Fraction of attacks that bypass the classifier |
-| Dialog rail | "Flow constraint" | Conversation-level rule that persists across turns |
+| Llama Guard | “Meta 安全分类器” | 为输入输出分类微调的 Llama-3.1-8B |
+| MLCommons 分类体系（taxonomy） | “13 类危害列表” | 内容安全类别共用词汇 |
+| S1–S14 | “Llama Guard 4 类别” | 扩展体系，S14 是代码解释器滥用 |
+| NeMo Guardrails | “NVIDIA 防护” | 输入 + 输出 + 对话防护，Colang 定义流程 |
+| 表情符号夹带（Emoji Smuggling） | “分词器技巧” | 字符间不可打印表情符号，六防护系统 ASR 100% |
+| 同形字符（Homoglyph） | “相似字母” | 西里尔代替拉丁字符，英语训练分类器遗漏 |
+| 攻击成功率（ASR，Attack success rate） | “攻击成功率” | 绕过分类器的攻击占比 |
+| 对话防护（Dialog rail） | “流程约束” | 跨轮次保持的对话级规则 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Inan et al. — Llama Guard: LLM-based Input-Output Safeguard](https://ai.meta.com/research/publications/llama-guard-llm-based-input-output-safeguard-for-human-ai-conversations/) le papier original.
-- [Meta — Llama Guard 4 model card](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/) multimodale, taxonomie S1S14.
-- [NVIDIA NeMo Guardrails (GitHub)](https://github.com/NVIDIA-NeMo/Guardrails) v0.20.0 janvier 2026.
-- [Huang et al. — Bypassing Prompt Injection and Jailbreak Detection in LLM Guardrails](https://arxiv.org/abs/2504.11168) Numéros ASR dans les systèmes de garde.
-- [Anthropic — Measuring agent autonomy in practice](https://www.anthropic.com/research/measuring-agent-autonomy) Cadrage du classifiateur plus du temps d'exécution.
+- [Inan 等：Llama Guard，基于 LLM 的输入输出防护](https://ai.meta.com/research/publications/llama-guard-llm-based-input-output-safeguard-for-human-ai-conversations/): original论文──
+- [Meta：Llama Guard 4 模型卡](https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/)Le nombre de personnes concernées est de:
+- [NVIDIA NeMo Guardrails（GitHub）](https://github.com/NVIDIA-NeMo/Guardrails):2026 年 1 月 v0.20.0。
+- [Huang 等：绕过 LLM 防护中的提示词注入与越狱检测](https://arxiv.org/abs/2504.11168):跨防护系统 ASR 数字──
+- [Anthropic：在实践中衡量智能体自主性](https://www.anthropic.com/research/measuring-agent-autonomy)Le système de gestion des ressources humaines est un système de gestion des ressources humaines.
