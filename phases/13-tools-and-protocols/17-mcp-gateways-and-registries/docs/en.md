@@ -3,7 +3,7 @@
 > 网关应让每条路由明确。2026-07-28 协议无需传输会话，就能提供方法、名称、版本、能力、身份、缓存和追踪边界。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 13 · 15（安全），Phase 13 · 16（授权）
 **Time:** ~75 分钟
 
@@ -326,6 +326,7 @@ t3-gateway-funnel
 ```bash
 cd phases/13-tools-and-protocols/17-mcp-gateways-and-registries
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

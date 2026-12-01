@@ -3,7 +3,7 @@
 > 无状态 MCP 不要求每项操作都在一次请求中完成。官方任务（Tasks）扩展为长时间工作提供显式持久句柄。服务器可从 `tools/call` 返回句柄，任意实例均可回答 `tasks/get`，客户端通过 `tasks/update` 提供输入，无需恢复协议会话。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 · 09（传输），阶段 13 · 11（无状态 MRTR），阶段 13 · 12（信息征询）
 **Time:** ~90 分钟
 
@@ -413,6 +413,7 @@ tp-task-lifecycle
 ```bash
 cd phases/13-tools-and-protocols/13-mcp-async-tasks/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

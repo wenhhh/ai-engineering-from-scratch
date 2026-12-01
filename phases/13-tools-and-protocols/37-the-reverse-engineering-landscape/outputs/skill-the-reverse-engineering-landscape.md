@@ -1,52 +1,52 @@
 ---
 name: the-reverse-engineering-landscape
-description: Run several disassemblers and decompilers on one object you built, normalise their addresses, and report where they agree and where each one invents or misses code.
+description: 在你自己编译的单个目标文件上运行多款反汇编器与反编译器，归一化它们的地址，并报告各工具在何处达成一致以及各自在何处凭空构造或遗漏代码。
 version: 1.0.0
 phase: 13
 lesson: 37
 tags: [reverse-engineering, tool-comparison, disassembly, control-flow-graph, intermediate-representation, ghidra, radare2, rizin, angr]
 ---
 
-Given a relocatable or linked object that you built yourself, the compiler command that produced it, and two or more analysis tools, produce a comparison that says, for every function, which tools agree on instruction starts, blocks, and edges, and which bytes each tool decodes that the others do not. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个你自行编译的可重定位或已链接目标文件、生成它的编译命令以及两款以上分析工具，生成一份对比报告：逐函数说明哪些工具在指令起始位置、基本块与边上达成一致，以及每款工具解码了哪些其他工具未解码的字节。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The object file and the exact compiler and command that produced it.
-- The symbol table of the object (function names, offsets, sizes) read from the file itself.
-- For each tool: the version string, the exact headless command, and the raw output captured to a file beside the object.
-- The address each tool gave the `.text` section, so every address can be reduced to a section offset.
-- The lesson 37 harness (`code/main.py`) or an equivalent that reads captures and never trusts one tool as the oracle.
+- 目标文件以及生成它的精确编译器与编译命令。
+- 直接从文件本身读取的符号表（函数名称、偏移量与大小）。
+- 每款工具的版本字符串、精确无头命令，以及保存在目标文件旁的原始捕获输出。
+- 每款工具为 `.text` 节分配的地址，以便将所有地址归约为节内偏移量。
+- 第 37 课测试框架（`code/main.py`），或功能等价、直接读取捕获文件且绝不将单一工具视作绝对权威的工具。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Capture first, compare second. Run every tool once in headless mode (`llvm-objdump -d -r`, `r2 -qc`, `rizin -qc`, an angr script, `analyzeHeadless -postScript`), store the output, and record the command and version in a manifest. Never compare live output that you cannot re-read.
-2. Read the function symbols from the ELF symbol table. They are the only shared ground truth. Compute the padding gaps between functions.
-3. Normalise every address to a `.text` offset by subtracting the base each tool reports for the section. Check that one known function lands at the same offset in every tool before you compare anything else.
-4. For each function extent, collect the set of instruction starts per tool. Take the majority set over the graph builders and report, per tool, the starts it adds and the starts it lacks.
-5. Collect block starts and edges per tool as offset pairs. Report counts and whether the sets match. When counts differ, list the edges each tool lacks relative to the union, and read the tool's own notes (switch resolution, computed jump, unresolvable target) before you judge.
-6. Account for bytes. For each tool, record code bytes inside symbols, padding bytes claimed, and symbol bytes left unclaimed. Name the bytes a tool claims that the majority does not as invented code, and the bytes it leaves that the majority decodes as missed code. Bytes inside a symbol that no graph builder decodes are data.
-7. Compare decompiler output on one small function with a known idiom (a division by a constant, a switch). Note which tool folds the idiom and which leaves the lifted arithmetic.
-8. For tools you did not run, say so in the report and describe them from their documentation only.
+1. 先捕获、后比较。在无头模式下一次性运行每款工具（`llvm-objdump -d -r`、`r2 -qc`、`rizin -qc`、angr 脚本、`analyzeHeadless -postScript`），保存输出结果，并将命令与版本记入清单。绝不直接对比无法复读的实时输出。
+2. 从 ELF 符号表读取函数符号，这是各工具唯一共享的真值基准，并据此计算函数之间的填充间隙。
+3. 减去每款工具为 `.text` 节报告的基址，将所有地址归一化为节内偏移量。先确认一个已知函数在所有工具中都落在同一偏移量上，再继续后续对比。
+4. 在每个函数范围内收集各工具的指令起始位置集合。取所有图构建器的多数派集合，并按工具报告其多出的起始位置与缺失的起始位置。
+5. 以偏移量二元组形式收集各工具的基本块起始位置与边。报告数量及集合是否匹配。当数量不一致时，列出各工具相对于并集缺失的边，并在下结论前先阅读工具自身的备注（switch 解析、计算跳转、不可解析目标）。
+6. 核算字节账目。按工具记录符号内代码字节、认领的填充字节以及未认领的符号字节。将某工具认领而多数派未解码的字节命名为凭空构造代码，将某工具遗漏而多数派已解码的字节命名为遗漏代码；位于符号内且没有任何图构建器解码的字节属于数据。
+7. 在包含已知惯用模式（如常量除法、switch）的单个小函数上对比反编译器输出。记录哪些工具折叠了该模式，哪些工具保留了提升后的算术运算。
+8. 对于未实际运行的工具，在报告中明确说明，并仅依据其官方文档进行描述。
 
-## Output
+## 输出要求（Output）
 
-For the object, report:
+针对目标文件，报告以下内容：
 
-- compiler, command, object name, and the manifest of tool versions and commands
-- the base each tool used and the offset check on one function
-- per function: instruction-start agreement, per-tool extra and missing starts, block counts, edge counts, edge sets missing per tool
-- per tool: code bytes inside symbols, padding bytes claimed, symbol bytes unclaimed, invented ranges, missed ranges
-- the data ranges inside symbols that no graph builder decodes
-- the functions a tool invents with no symbol, and the functions it misses
-- decompiler output for one function per tool with the idiom named
-- the list of tools described from documentation only
+- 编译器、编译命令、目标文件名以及工具版本与命令清单
+- 每款工具使用的基址以及在单个函数上的偏移量核验结果
+- 逐函数结果：指令起始位置一致性、各工具多出与缺失的起始位置、基本块数量、边数量、各工具缺失的边集合
+- 逐工具账目：符号内代码字节、认领的填充字节、未认领的符号字节、凭空构造范围、遗漏范围
+- 符号内没有任何图构建器解码的数据字节范围
+- 每款工具构造出的无符号函数，以及遗漏的真实函数
+- 各工具对同一个函数的反编译输出，并指明其中的惯用模式名称
+- 仅依据文档描述的工具清单
 
-## Failure modes
+## 常见失效模式（Failure modes）
 
-- Comparing addresses before subtracting each tool's base, which makes every tool look wrong.
-- Treating one tool as the oracle. A linear sweep agrees with itself on data bytes.
-- Reading a block count as a measure of code found. A label split or a padding heuristic changes the count without changing the code.
-- Dropping a tool's own notes (switch resolution, unresolvable jump) from the report, which hides why edge counts differ.
-- Running the tools live inside the tests. Captures with recorded commands and versions are what make a disagreement reproducible.
-- Describing a tool you did not run as if you had run it.
-- Comparing captures made from different objects or different compiler versions.
+- 在减去各工具基址之前直接比较地址，导致看起来每款工具都出错。
+- 把某一款工具当成绝对权威——线性扫描在数据字节上也能“自洽”。
+- 把基本块数量当成发现代码量的度量——标签拆分或填充启发式都会改变基本块数而不改变实际代码。
+- 在报告中丢弃工具自身的备注（switch 解析、不可解析跳转），掩盖边数差异的真实原因。
+- 在测试中实时启动各工具——只有附带命令和版本的捕获文件才能让分歧可复现。
+- 把自己没有实际运行过的工具描述得仿佛已经跑过一样。
+- 跨不同目标文件或不同编译器版本直接对比捕获结果。

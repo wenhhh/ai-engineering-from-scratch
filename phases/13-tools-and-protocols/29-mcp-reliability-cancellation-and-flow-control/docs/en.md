@@ -3,7 +3,7 @@
 > 请求 ID 用于关联消息。它既不能保证副作用安全，也不能停止工作线程，更不能保护流免受慢消费者的影响。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13，第 09 和 13 课
 **Time:** 约 120 分钟
 
@@ -319,6 +319,7 @@ X-Accel-Buffering: no
 ```bash
 cd phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

@@ -1,102 +1,102 @@
 {
   "lesson": "41-recovering-data-and-types",
-  "title": "Recovering Data and Types: Structs, Arrays, C++ Objects, and DWARF",
+  "title": "恢复数据与类型：结构体、数组、C++ 对象与 DWARF（Recovering Data and Types: Structs, Arrays, C++ Objects, and DWARF）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A listing shows addl 0x4(%rax), %ecx where %rax holds the first parameter. What does this instruction prove about the parameter's type?",
+      "question": "反汇编清单显示 addl 0x4(%rax), %ecx，其中 %rax 保存着第一个参数。这条指令证明了该参数类型的什么信息？",
       "options": [
-        "That it points at an object with a 4-byte field at offset 4, with no name, no struct size, and no information about the other bytes",
-        "That the parameter is an int",
-        "That it points at a struct whose field at offset 4 is a 4-byte integer named balance",
-        "That the object is 8 bytes long"
+        "它指向一个在偏移 4 处有 4 字节字段的对象，但不包含名称、结构体大小及其他字节的信息",
+        "该参数本身就是一个独立的 4 字节 int 整数，不指向任何结构体或数组对象",
+        "它指向一个结构体，其中偏移 4 处的字段是名为 balance 的 4 字节整数成员",
+        "该对象总长度为 8 字节，且其前 4 个字节构成另一个已完全使用的整数成员"
       ],
       "correct": 0,
-      "explanation": "The displacement gives the offset and the l suffix gives the width. Names, the struct size, and the other members are not in these bytes."
+      "explanation": "位移给出偏移量，l 后缀给出位宽。成员名称、结构体大小以及其他成员都不包含在这些字节中。"
     },
     {
       "stage": "check",
-      "question": "Apply the System V rules to struct account { char kind; int balance; short code; double rate; const char *label; }. What are the member offsets and the size?",
+      "question": "对 struct account { char kind; int balance; short code; double rate; const char *label; }; 应用 System V 规则。各成员偏移量与总大小分别是多少？",
       "options": [
-        "0, 8, 16, 24, 32 and size 40, because every member is aligned to 8",
-        "0, 1, 5, 7, 15 and size 23, because members are packed",
-        "0, 4, 8, 12, 16 and size 24, because every member is aligned to 4",
-        "0, 4, 8, 16, 24 and size 32, because each member goes to the lowest offset that is a multiple of its alignment and the size is a multiple of the strictest alignment, 8"
+        "0, 8, 16, 24, 32 且大小为 40，因为结构体里的每个成员都必须按 8 字节边界对齐",
+        "0, 1, 5, 7, 15 且大小为 23，因为 System V 下结构体成员默认按紧缩方式连续排列",
+        "0, 4, 8, 12, 16 且大小为 24，因为包括标量和指针在内的每个成员都按 4 字节边界对齐",
+        "0, 4, 8, 16, 24 且大小为 32，因为成员按自身对齐最小偏移放置且总大小为最严格对齐 8 的倍数"
       ],
       "correct": 3,
-      "explanation": "int needs 4 so it goes to 4, double needs 8 so it goes to 16, the pointer follows at 24, and 32 is already a multiple of 8. Nine bytes are padding."
+      "explanation": "int 需要 4 字节对齐故位于 4，double 需要 8 字节对齐故位于 16，指针紧随其后位于 24，而 32 本身就是 8 的倍数。其中 9 字节为填充。"
     },
     {
       "stage": "check",
-      "question": "At -O2 a loop reads 4-byte values at offsets 4, 36, 68, 100, 132, 164, 196, and 228 from a pointer and advances the pointer by 256 each pass. What should the pass report?",
+      "question": "在 -O2 下，一个循环从某个指针的偏移 4, 36, 68, 100, 132, 164, 196, 228 处读取 4 字节值，并在每轮将指针递增 256。分析通道应该报告什么？",
       "options": [
-        "Eight 4-byte fields and a struct of at least 232 bytes",
-        "A stride of 4, the greatest common divisor of the offsets",
-        "One 4-byte field at offset 4 with an element stride of 32, because 256 is 8 times 32 and there are exactly 8 offsets, so the loop was unrolled 8 times",
-        "A stride of 256 and one field at offset 4"
+        "报告位于不同偏移处的八个独立 4 字节字段，以及一个大小至少为 232 字节的结构体",
+        "报告步幅为 4，因为 4 是这八个访问偏移量相互之间的最大公约数，对应单字段大小",
+        "偏移 4 处一个 4 字节字段且步幅 32（256 = 8 * 32，循环被展开 8 次）",
+        "报告元素步幅为 256，且结构体只在偏移 4 处拥有一个 4 字节的独立成员字段"
       ],
       "correct": 2,
-      "explanation": "Same-width accesses d bytes apart with a loop step of k times d and k distinct offsets are k copies of one element access. Folding them gives one field and stride 32."
+      "explanation": "相隔 d 字节的等宽访问、循环步长为 k 乘以 d 且恰好有 k 个互异偏移时，说明这是同一元素访问的 k 份拷贝。折叠后得到单个字段与步幅 32。"
     },
     {
       "stage": "check",
-      "question": "In the relocatable -g object, every entry of .debug_str_offsets is zero in the file. How does a reader find the string for DW_AT_name with form DW_FORM_strx1?",
+      "question": "在可重定位的 -g 目标文件中，.debug_str_offsets 的每个条目在文件里都是零。读取器如何为形式为 DW_FORM_strx1 的 DW_AT_name 找到字符串？",
       "options": [
-        "It reads the string from .debug_line_str",
-        "It applies the R_X86_64_32 relocations of .rela.debug_str_offsets, then reads the 4-byte entry at str_offsets_base plus 4 times the index, which is the offset into .debug_str",
-        "It reads the index as a direct offset into .debug_str",
-        "It searches .debug_str for the member name"
+        "先直接跳过该节，再按字符串索引到 .debug_line_str 节中顺序查找对应的名称条目",
+        "先应用 .rela.debug_str_offsets 的重定位，再经 str_offsets_base 查 .debug_str",
+        "直接把读取到的 DW_FORM_strx1 索引数值当作进入 .debug_str 节的原始字节偏移量来解析字符串",
+        "忽略字符串索引表，转而在 .debug_str 节中按字节扫描匹配与成员变量对应的名称"
       ],
       "correct": 1,
-      "explanation": "In a relocatable object the string offsets table holds placeholders. The relocation addends carry the real offsets, and str_offsets_base, which is 8, skips the table header."
+      "explanation": "在可重定位目标文件中，字符串偏移表只保存占位符。重定位记录的加数携带真实偏移量，而值为 8 的 str_offsets_base 用于跳过表头。"
     },
     {
       "stage": "check",
-      "question": "describe contains movq (%rdi), %rax followed by callq *0x10(%rax). Which virtual function does this call reach on a Rect?",
+      "question": "describe 中包含 movq (%rdi), %rax 及随后的 callq *0x10(%rax)。这次调用会到达 Rect 上的哪个虚函数？",
       "options": [
-        "The destructor, because slot 0 is the first entry",
-        "It cannot be known without running the program",
-        "Rect::area(), because the vptr points at the address point and 0x10 divided by 8 is slot 2, which the vtable relocations and DW_AT_vtable_elem_location both assign to area",
-        "Rect::name(), because 0x10 is the second entry after the typeinfo pointer"
+        "调用析构函数，因为偏移 0x10 之前的槽位 0 就是虚函数表中的第一个普通成员函数条目",
+        "在编译阶段完全无法静态判断，必须实际运行程序并观察寄存器跳转目标才能确定",
+        "Rect::area()，因为 0x10 / 8 为地址点起算的槽位 2，与重定位表和 DWARF 一致",
+        "Rect::name()，因为 0x10 是紧接在 typeinfo 指针之后的第二个虚函数表函数槽位"
       ],
       "correct": 2,
-      "explanation": "The vptr holds the address point, 16 bytes past the symbol, after offset-to-top and the typeinfo pointer. Slot 0 and 1 are the two destructors, slot 2 is area, slot 3 is name."
+      "explanation": "vptr 保存的是位于符号起点后 16 字节的地址点，排在到顶部偏移量和 typeinfo 指针之后。槽位 0 和 1 是两个析构函数，槽位 2 是 area，槽位 3 是 name。"
     },
     {
       "stage": "post",
-      "question": "What does the Itanium mangled name _ZNK4Rect4areaEv encode?",
+      "question": "Itanium 修饰名 _ZNK4Rect4areaEv 编码了什么？",
       "options": [
-        "Rect::area() const: _Z prefix, N opens a nested name, K marks a const member function, 4Rect and 4area are length-prefixed names, E closes, v is an empty parameter list",
-        "A vtable for Rect",
-        "Rect::area(void*)",
-        "area(Rect) with one parameter"
+        "Rect::area() const：含 _Z、嵌套名 N...E、K 常量限定与空参 v",
+        "仅用于表示类 Rect 自身虚函数表的符号名称，不包含成员函数签名信息",
+        "带一个隐式指针参数但无 const 限定符的成员函数签名 Rect::area(void*)",
+        "接收一个按值传递的 Rect 参数的全局非成员函数 area(Rect)"
       ],
       "correct": 0,
-      "explanation": "Section 5.1 of the Itanium C++ ABI: the special names _ZTV, _ZTI, and _ZTS are vtable, typeinfo, and typeinfo name; a plain function encodes its nested name and then its parameter types."
+      "explanation": "Itanium C++ ABI 第 5.1 节：特殊名称 _ZTV、_ZTI 和 _ZTS 分别表示 vtable、typeinfo 和 typeinfo 名称；普通函数先编码其嵌套名称，再编码参数类型。"
     },
     {
       "stage": "post",
-      "question": "Ghidra without DWARF printed *(int *)(param_1 + 4) for bump. Which single change makes it print a->balance?",
+      "question": "没有 DWARF 时，Ghidra 为 bump 输出了 *(int *)(param_1 + 4)。哪一项操作会使其改写为 a->balance？",
       "options": [
-        "Re-running auto analysis",
-        "A struct type in the Data Type Manager with a 4-byte int member at offset 4, applied to the parameter, which the decompiler then propagates; DWARF supplies that struct automatically and the recovered layout lets you type it by hand",
-        "Switching the decompiler to a different calling convention",
-        "Renaming param_1 to a"
+        "重新运行 Ghidra 的自动分析流程，让分析器再次扫描全局字节并推断名称",
+        "在类型管理器定义偏移 4 处为 int balance 的结构体并应用到参数",
+        "将反编译器的函数签名调用约定从 System V 切换为另一种不同的平台约定",
+        "仅仅在反编译视图中将函数第一个参数的局部变量名 param_1 重命名为 a"
       ],
       "correct": 1,
-      "explanation": "The instructions are identical in both objects. The decompiler output changes when a data type is available for the parameter, whether it came from DWARF or from the analyst."
+      "explanation": "两个目标文件中的指令完全一致。只要为参数提供了可用的数据类型，无论是来自 DWARF 还是由分析人员手工录入，反编译器输出都会随之改变。"
     },
     {
       "stage": "post",
-      "question": "The pass recovers five fields and size 32 for struct account from three builds. Which of these does it still fail to recover from the instructions?",
+      "question": "分析通道从三种构建中成功恢复了 struct account 的五个字段和大小 32。下列哪一项仍无法仅从指令中恢复？",
       "options": [
-        "The width of each field",
-        "The element stride of the array",
-        "The member names, the const qualifier, and the exact pointee type of the pointer at offset 24",
-        "Which field holds a floating-point value"
+        "结构体中每一个单独成员字段在读写操作时所对应的访问字节宽度",
+        "结构体数组在循环索引或指针步进遍历时使用的元素步幅大小",
+        "成员名称、const 限定符，以及偏移 24 处指针所指向的确切类型",
+        "五个成员变量当中具体哪一个字段保存着双精度浮点类型的数值"
       ],
       "correct": 2,
-      "explanation": "Widths come from the mnemonics, the stride from the loops, and the float from the SSE scalar instructions. Names and qualifiers exist only in the source and in DWARF, and the pointee is known only to be elements 1 byte apart."
+      "explanation": "位宽来自助记符，步幅来自循环，浮点类型来自 SSE 标量指令。名称和限定符只存在于源码与 DWARF 中，而指针所指类型从指令中只能看出元素间隔为 1 字节。"
     }
   ]
 }

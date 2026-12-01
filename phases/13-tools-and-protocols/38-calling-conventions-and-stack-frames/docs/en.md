@@ -1,66 +1,66 @@
-# Calling Conventions and Stack Frames: System V, Windows x64, and AArch64
+# 调用约定与栈帧：System V、Windows x64 与 AArch64（Calling Conventions and Stack Frames: System V, Windows x64, and AArch64）
 
-> A disassembly shows which registers a function reads. Only the ABI says what those registers mean, and the ABI is chosen by the object header, so this lesson reads the header first and then checks every register against the rule that put it there.
+> 反汇编清单只展示函数读取了哪些寄存器，唯有 ABI 才能说明这些寄存器的含义；而 ABI 由目标文件头决定，因此本课先读取文件头，再逐一对照规则核验每个寄存器。
 
 **Type:** Build
-**Languages:** Python, TypeScript, C, x86-64 and AArch64 assembly
-**Prerequisites:** Phase 13 · 32 (ELF from scratch), Phase 13 · 33 (disassembly and control flow)
-**Time:** ~140 minutes
+**Languages:** Python、TypeScript、C、x86-64 与 AArch64 汇编
+**Prerequisites:** 阶段 13 · 32（从零构建 ELF 解析器）、阶段 13 · 33（反汇编与控制流）
+**Time:** 约 140 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Pick the calling convention from the object header: ELF x86-64 is the System V psABI, COFF AMD64 is Microsoft x64, ELF AArch64 is AAPCS64, Mach-O arm64 is Apple's variant.
-- Decode the prologue of one function byte by byte for each ABI and place every saved register, the return address, and the frame pointer at its offset from the entry stack pointer.
-- Infer the parameter registers of a function from the registers it reads before it writes them, and the stack argument slots from the loads above the entry stack pointer.
-- Tell the independent register sequences of System V from the positional slots of Microsoft x64, and both from the NGRN and NSRN counters of AAPCS64.
-- Check every inference against the source signature, the rule in the specification, and the compiler's own unwind data in `.pdata`, `.xdata`, and `.eh_frame`.
-- Compare how Ghidra, IDA, Binary Ninja, radare2, rizin, and angr name and recover the same facts, and record where their output disagrees with the source.
+- 根据目标文件头选定调用约定：ELF x86-64 对应 System V psABI，COFF AMD64 对应 Microsoft x64，ELF AArch64 对应 AAPCS64，Mach-O arm64 对应 Apple 变体。
+- 针对每种 ABI 逐字节解码单个函数的序言（Prologue），并确定每个被保存寄存器、返回地址以及帧指针相对于入口栈指针的偏移量。
+- 根据“先读后写”的寄存器推断函数的参数寄存器，并根据入口栈指针上方加载的内存槽位推断栈传递参数。
+- 区分 System V 的两条独立寄存器序列、Microsoft x64 的按位置槽位分配，以及 AAPCS64 的 NGRN 与 NSRN 计数器。
+- 对照源码函数签名、规范条文，以及编译器自身在 `.pdata`、`.xdata` 和 `.eh_frame` 中生成的栈展开（Unwind）数据，核验每一项推断。
+- 对比 Ghidra、IDA、Binary Ninja、radare2、rizin 和 angr 如何命名和恢复同一批事实，并记录它们的输出在何处与源码不一致。
 
-## The Problem
+## 问题（The Problem）
 
-You compiled `convention.c` for Linux x86-64 at `-O2` and asked radare2 6.2.4 for the arguments of `eight_args`. It answered with seven: `rdi`, `rsi`, `rdx`, `r8`, `r9`, `rsp+0x8`, and `rsp+0x10`. The C source has eight parameters. The bytes read `%rcx` exactly once, in `leaq (%rdx,%rcx), %rax`, and the tool's variable recovery did not count a register that only appears inside an address.
+你为 Linux x86-64 以 `-O2` 编译了 `convention.c`，并让 radare2 6.2.4 列出 `eight_args` 的参数。它给出了七个：`rdi`、`rsi`、`rdx`、`r8`、`r9`、`rsp+0x8` 和 `rsp+0x10`。而 C 源码共有八个参数。机器码在 `leaq (%rdx,%rcx), %rax` 中恰好读取了一次 `%rcx`，但该工具的变量恢复未能把只出现在寻址表达式中的寄存器计入读取。
 
-You then opened the Windows build of the same file in rizin 0.9.1. It reported the convention as `amd64` and found `r8`, `rcx`, `rdx`, and three stack slots. The object is COFF, so the convention is Microsoft x64, the fourth register argument is `r9`, and there are four stack slots. The two tools miss different registers in the same source.
+随后你用 rizin 0.9.1 打开同一份源码的 Windows 构建产物。它报告调用约定为 `amd64`，并找出了 `r8`、`rcx`、`rdx` 和三个栈槽位。该目标是 COFF 文件，因此实际调用约定应为 Microsoft x64，第四个寄存器参数是 `r9`，且存在四个栈槽位。两款工具在同一份源码上漏掉了不同的寄存器。
 
-A listing is a sequence of instructions. A calling convention is a contract that lives outside the listing: which registers carry arguments, which the callee must preserve, where the return address and the stack arguments sit, and what the caller must leave above the stack pointer. Four documents define the contracts that matter here. The System V AMD64 psABI (Version 1.0, build dated 12 March 2025) sections 3.2.1 to 3.2.3. The Microsoft x64 calling convention, stack usage, and prolog and epilog pages (page dates from 2018-12-17 to 2025-03-19). The Arm AAPCS64 release 2025Q4 (23 January 2026) sections 6.1 to 6.9. Apple's arm64 platform notes. This lesson reads those rules, applies them to one C file compiled three ways, and builds the analyzer that turns a listing into a checked list of parameter locations, saved registers, and frame offsets.
+反汇编清单只是一串指令，而调用约定是存在于清单之外的契约：哪些寄存器传参、哪些寄存器由被调用者保存、返回地址与栈参数位于何处，以及调用者必须在栈指针上方预留什么。此处涉及四份权威规范文档：System V AMD64 psABI（1.0 版，2025 年 3 月 12 日构建）第 3.2.1 至 3.2.3 节；Microsoft x64 调用约定、栈使用及序言与尾声文档（页面日期为 2018-12-17 至 2025-03-19）；Arm AAPCS64 2025Q4 版（2026 年 1 月 23 日）第 6.1 至 6.9 节；以及 Apple 的 arm64 平台说明。本课研读这些规则，将其应用于以三种方式编译的同一份 C 文件，并构建分析器，将反汇编清单转化为经过核验的参数位置、保存寄存器与栈帧偏移清单。
 
 ```figure
 re-38-three-frames
 ```
 
-## One Header Picks the Rulebook
+## 由一个文件头选定规则手册（One Header Picks the Rulebook）
 
-`convention.c` has twelve functions: `leaf_add`, `eight_args`, `mixed`, `by_value`, `big_ret`, `sum_varargs`, `keeps`, and five callers of `extern` functions with the same shapes. The structs use `long long`, because `long` is 4 bytes on the MSVC target and 8 bytes on the others, and a struct that changes size changes convention. Apple clang 17.0.0 compiled it seven times from this machine: `-target x86_64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`, and `aarch64-unknown-linux-gnu` at `-O0` and `-O2`, and `arm64-apple-macos` at `-O2`. No Linux or Windows headers are installed, so the file declares what it needs and includes only clang's own `stdarg.h` and `stddef.h`.
+`convention.c` 包含十二个函数：`leaf_add`、`eight_args`、`mixed`、`by_value`、`big_ret`、`sum_varargs`、`keeps`，以及五个调用相同形态 `extern` 函数的调用方。其中的结构体使用 `long long`，因为在 MSVC 目标上 `long` 为 4 字节而在其他目标上为 8 字节，结构体大小一旦改变，调用约定规则也会随之改变。本机上的 Apple clang 17.0.0 将其编译了七次：以 `-O0` 和 `-O2` 分别编译 `-target x86_64-unknown-linux-gnu`、`x86_64-pc-windows-msvc` 和 `aarch64-unknown-linux-gnu`，再以 `-O2` 编译 `arm64-apple-macos`。本机未安装 Linux 或 Windows 头文件，因此该源码只声明自身所需内容，并仅包含 clang 自带的 `stdarg.h` 和 `stddef.h`。
 
-`describe_object()` in `code/main.py` reads the 4-byte magic number and one machine field and names the contract:
+`code/main.py` 中的 `describe_object()` 读取 4 字节魔数与一个机器类型字段，即可指明所采用的契约：
 
-| Header | Field | Value | Rulebook |
+| 文件头 | 字段 | 值 | 规则手册 |
 |---|---|---|---|
-| `7f 45 4c 46` ELF | `e_machine` at offset 0x12 | 62 | System V AMD64 psABI |
-| `64 86` COFF | `Machine` at offset 0 | 0x8664 | Microsoft x64 |
+| `7f 45 4c 46` ELF | 偏移 0x12 处的 `e_machine` | 62 | System V AMD64 psABI |
+| `64 86` COFF | 偏移 0 处的 `Machine` | 0x8664 | Microsoft x64 |
 | `7f 45 4c 46` ELF | `e_machine` | 183 | AAPCS64 |
-| `cf fa ed fe` Mach-O 64 | `cputype` at offset 4 | 0x0100000c | AAPCS64 with Apple differences |
+| `cf fa ed fe` Mach-O 64 | 偏移 4 处的 `cputype` | 0x0100000c | 带 Apple 差异的 AAPCS64 |
 
-The three contracts disagree on almost every row of the table that follows. Every value is quoted from the document named in the header row, and every one is checked by a test against the fixtures.
+下表中几乎每一行都在三份契约之间存在差异。每一项数值均引自表头所指规范文档，且每一项都由对应夹具的单元测试加以校验。
 
-| Rule | System V psABI | Microsoft x64 | AAPCS64 |
+| 规则 | System V psABI | Microsoft x64 | AAPCS64 |
 |---|---|---|---|
-| Integer arguments | `%rdi %rsi %rdx %rcx %r8 %r9`, next free register | `RCX RDX R8 R9`, by position | `x0` to `x7`, by NGRN |
-| Floating-point arguments | `%xmm0` to `%xmm7`, next free register | `XMM0` to `XMM3`, by position | `v0` to `v7`, by NSRN |
-| Integer result | `%rax`, then `%rdx` | `RAX` | `x0`, then `x1` |
-| Floating-point result | `%xmm0`, then `%xmm1` | `XMM0` | `v0` |
-| Result too large for registers | address passed in `%rdi` "as if it were the first argument", returned in `%rax` | pointer in `RCX`, arguments shifted right, returned in `RAX` | address in `x8`, `x0` to `x7` untouched |
-| Callee-saved | `%rbp %rbx %r12` to `%r15` | `RBX RBP RDI RSI RSP R12` to `R15`, `XMM6` to `XMM15` | `r19` to `r29`, `SP`, low 64 bits of `v8` to `v15` |
-| First stack argument on entry | `8(%rsp)` | `40(%rsp)`, above a 32-byte shadow store | `0(sp)` |
-| Below the stack pointer | 128-byte red zone | "considered volatile" | no red zone (Apple: 128 bytes) |
-| Alignment at the call | `(%rsp + 8)` multiple of 16 on entry | 16-byte aligned outside prolog and epilog | `SP mod 16 = 0` |
-| Variadic marker | `%al` holds an upper bound on vector registers used | floats duplicated in the integer register | none in registers; Apple uses 8-byte stack slots |
+| 整型参数 | `%rdi %rsi %rdx %rcx %r8 %r9`，取下一空闲寄存器 | `RCX RDX R8 R9`，按位置分配 | `x0` 至 `x7`，按 NGRN 分配 |
+| 浮点参数 | `%xmm0` 至 `%xmm7`，取下一空闲寄存器 | `XMM0` 至 `XMM3`，按位置分配 | `v0` 至 `v7`，按 NSRN 分配 |
+| 整型返回值 | `%rax`，然后 `%rdx` | `RAX` | `x0`，然后 `x1` |
+| 浮点返回值 | `%xmm0`，然后 `%xmm1` | `XMM0` | `v0` |
+| 返回值过大无法装入寄存器 | 地址通过 `%rdi`“如同第一个参数般”传入，并由 `%rax` 返回 | 指针放 `RCX`，其余参数右移，指针由 `RAX` 返回 | 地址放在 `x8`，`x0` 至 `x7` 保持不变 |
+| 被调用者保存寄存器 | `%rbp %rbx %r12` 至 `%r15` | `RBX RBP RDI RSI RSP R12` 至 `R15`，`XMM6` 至 `XMM15` | `r19` 至 `r29`、`SP`，`v8` 至 `v15` 的低 64 位 |
+| 入口处首个栈参数 | `8(%rsp)` | `40(%rsp)`，位于 32 字节影子区上方 | `0(sp)` |
+| 栈指针下方区域 | 128 字节红区（Red zone） | “被视为易失区域” | 无红区（Apple 平台为 128 字节） |
+| 调用点对齐 | 入口处 `(%rsp + 8)` 为 16 的倍数 | 序言与尾声之外保持 16 字节对齐 | `SP mod 16 = 0` |
+| 可变参数标记 | `%al` 保存所使用的向量寄存器数量上界 | 浮点数必须在对应整型寄存器中复制一份 | 寄存器中无标记；Apple 使用 8 字节栈槽位 |
 
-## System V: Two Independent Register Sequences and a Red Zone
+## System V：两条独立寄存器序列与红区（System V: Two Independent Register Sequences and a Red Zone）
 
-psABI 3.2.3 classifies every eightbyte of every argument as INTEGER, SSE, or MEMORY and then assigns registers from two lists that do not interact. "INTEGER" takes "the next available register of the sequence %rdi, %rsi, %rdx, %rcx, %r8 and %r9". SSE takes `%xmm0` to `%xmm7`. "If there are no registers available for any eightbyte of an argument, the whole argument is passed on the stack", and memory arguments "are pushed on the stack in reversed (right-to-left) order".
+psABI 第 3.2.3 节将每个参数的每个八字节块（Eightbyte）归类为 INTEGER、SSE 或 MEMORY，然后从两条互不干扰的列表中分配寄存器。“INTEGER”使用“序列 %rdi, %rsi, %rdx, %rcx, %r8 和 %r9 中的下一个可用寄存器”。SSE 使用 `%xmm0` 至 `%xmm7`。“如果参数的任意八字节块没有可用寄存器，则整个参数通过栈传递”，并且内存参数“按逆序（从右到左）压入栈中”。
 
-`eight_args(a, b, c, d, e, f, g, h)` at `-O2` is 27 bytes:
+`-O2` 下的 `eight_args(a, b, c, d, e, f, g, h)` 只有 27 字节：
 
 ```text
       10: 48 01 fe                     	addq	%rdi, %rsi
@@ -73,81 +73,81 @@ psABI 3.2.3 classifies every eightbyte of every argument as INTEGER, SSE, or MEM
       2a: c3                           	retq
 ```
 
-Six registers, then two loads at `8(%rsp)` and `16(%rsp)`. Figure 3.3 of the psABI puts "memory argument eightbyte 0" at `16(%rbp)` when `%rbp` is the frame base, which is `8(%rsp)` on entry before any push. `g` is at 8, `h` at 16.
+先读取六个寄存器，再从 `8(%rsp)` 和 `16(%rsp)` 两次加载。psABI 图 3.3 将以 `%rbp` 为帧基址时的“内存参数八字节块 0”放在 `16(%rbp)`，在入口尚未执行任何压栈前即等价于 `8(%rsp)`。于是 `g` 位于 8，`h` 位于 16。
 
-`mixed(int i, double d, long long l, float f)` shows the two lists. The ints take `%edi` and `%rsi`, the first and second INTEGER registers. The double and the float take `%xmm0` and `%xmm1`, the first and second SSE registers. The first instruction is `cvtsi2sd %edi, %xmm2`, and `%xmm2` is a scratch register that the function writes before it reads. An analyzer that treats the destination of `cvtsi2sd` as a read invents a third floating-point argument. radare2 did exactly that and reported `mixed` as `(double arg1, double arg2, double arg3)` in `xmm0`, `xmm1`, `xmm2`.
+`mixed(int i, double d, long long l, float f)` 展示了这两条列表。两个整型占据 `%edi` 与 `%rsi`，即第 1 和第 2 个 INTEGER 寄存器；double 与 float 占据 `%xmm0` 与 `%xmm1`，即第 1 和第 2 个 SSE 寄存器。第一条指令是 `cvtsi2sd %edi, %xmm2`，这里的 `%xmm2` 是函数先写后读的暂存寄存器。把 `cvtsi2sd` 的目的操作数误当成读取的分析器会凭空多算出第三个浮点参数——radare2 正是如此，将 `mixed` 报告为位于 `xmm0`、`xmm1`、`xmm2` 的 `(double arg1, double arg2, double arg3)`。
 
-`by_value(struct pair p)` passes a 16-byte struct as two INTEGER eightbytes in `%rdi` and `%rsi`, and returns it the same way: `leaq 0x1(%rdi), %rax; leaq -0x1(%rsi), %rdx; retq`. `big_ret(long long seed)` returns 32 bytes, which is class MEMORY, and the psABI says "the caller provides space for the return value and passes the address of this storage in %rdi as if it were the first argument". `seed` moves to `%rsi`, and the function starts with `movq %rdi, %rax` because "On return %rax will contain the address that has been passed in by the caller in %rdi".
+`by_value(struct pair p)` 将一个 16 字节结构体拆成两个 INTEGER 八字节块通过 `%rdi` 和 `%rsi` 传入，并以相同方式返回：`leaq 0x1(%rdi), %rax; leaq -0x1(%rsi), %rdx; retq`。`big_ret(long long seed)` 返回 32 字节结构体，属于 MEMORY 类，psABI 规定“调用者为返回值提供空间，并将该存储区的地址如同第一个参数那样通过 %rdi 传入”。于是 `seed` 移至 `%rsi`，函数开头执行 `movq %rdi, %rax`，因为“返回时 %rax 必须包含调用者通过 %rdi 传入的地址”。
 
-The red zone is the other System V signature. psABI 3.2.2: "The 128-byte area beyond the location pointed to by %rsp is considered to be reserved and shall not be modified by signal or interrupt handlers." At `-O0`, `eight_args` is `pushq %rbp; movq %rsp, %rbp` and then six stores to `-0x8(%rbp)` through `-0x30(%rbp)` with no `subq`. The stores sit 48 bytes below the stack pointer. The `-O2` build of `sum_varargs` allocates 88 bytes with `subq $0x58, %rsp` and then writes the register save area at `-0x58(%rsp)` down to `-0x80(%rsp)`: 128 bytes below the stack pointer, the whole red zone. Build the same file with `-mno-red-zone` and `leaf_add` gains a `pushq %rax` and an `addq $0x8, %rsp` to hold its 8 bytes of locals above the stack pointer.
+红区（Red zone）是 System V 的另一项标志性特征。psABI 3.2.2 规定：“%rsp 所指位置之外的 128 字节区域被视为保留区，信号或中断处理程序不得修改该区域。”在 `-O0` 下，`eight_args` 先执行 `pushq %rbp; movq %rsp, %rbp`，随后直接向 `-0x8(%rbp)` 到 `-0x30(%rbp)` 写入六次，全程没有任何 `subq`，这些存储位于栈指针下方 48 字节处。`-O2` 编译的 `sum_varargs` 用 `subq $0x58, %rsp` 分配 88 字节，再把寄存器保存区写到 `-0x58(%rsp)` 直至 `-0x80(%rsp)`：即栈指针下方整整 128 字节，占满整个红区。若加上 `-mno-red-zone` 编译同一文件，`leaf_add` 就会多出一条 `pushq %rax` 和一条 `addq $0x8, %rsp`，以便在栈指针上方安放它的 8 字节局部变量。
 
-Variadic calls add one register. "%al is used as hidden argument to specify the number of vector registers used", an upper bound from 0 to 8. `call_varargs` sets it with `xorl %eax, %eax` at `-O2` and `movb $0x0, %al` at `-O0`. `sum_varargs` reads it first: `testb %al, %al; je` skips eight `movaps %xmmN` saves when no vector register was used.
+可变参数调用还多出一个寄存器。“%al 作为隐藏参数，用于指定所使用的向量寄存器数量”，其取值范围为 0 到 8 的上界。`call_varargs` 在 `-O2` 下以 `xorl %eax, %eax`、在 `-O0` 下以 `movb $0x0, %al` 设置该值。`sum_varargs` 一上来就读取它：`testb %al, %al; je` 在未使用向量寄存器时跳过八条 `movaps %xmmN` 保存指令。
 
-## Microsoft x64: Positions, a Shadow Store, and No Red Zone
+## Microsoft x64：位置槽位、影子区与无红区（Microsoft x64: Positions, a Shadow Store, and No Red Zone）
 
-The Microsoft rules are positional. "Integer arguments are passed in registers RCX, RDX, R8, and R9. Floating point arguments are passed in XMM0L, XMM1L, XMM2L, and XMM3L." and "Any floating-point and double-precision arguments in the first four parameters are passed in XMM0 - XMM3, depending on position." The same `mixed` arrives as `%ecx`, `%xmm1`, `%r8`, `%xmm3`: slot 0 is an int, so `RCX`; slot 1 is a double, so `XMM1`; slot 3 is a float, so `XMM3`. `XMM0` and `XMM2` stay empty.
+Microsoft 规则采用按位置配对。“整型参数通过寄存器 RCX、RDX、R8 和 R9 传递。浮点参数通过 XMM0L、XMM1L、XMM2L 和 XMM3L 传递”，并且“前四个参数中的任意单精度或双精度浮点参数按位置通过 XMM0 - XMM3 传递”。同一个 `mixed` 到达时使用 `%ecx`、`%xmm1`、`%r8`、`%xmm3`：0 号槽位是整型，所以用 `RCX`；1 号槽位是 double，所以用 `XMM1`；3 号槽位是 float，所以用 `XMM3`。`XMM0` 和 `XMM2` 保持空闲。
 
-The caller must also leave room. "The caller must always allocate sufficient space to store four register parameters, even if the callee doesn't take that many parameters." The pages call it the shadow store or the home addresses, and the four slots are "effectively owned by the called function". On entry `0(%rsp)` is the return address, `8(%rsp)` to `39(%rsp)` are the four homes, and the first stack argument is at `40(%rsp)`. `eight_args` at `-O2` reads `0x28(%rsp)`, `0x30(%rsp)`, `0x38(%rsp)`, `0x40(%rsp)`: 40, 48, 56, 64.
+调用者还必须预留空间。“调用者必须始终分配足够的空间来存放四个寄存器参数，即使被调用者并不接收那么多参数。”规范页面称其为影子区（Shadow store）或归位地址（Home addresses），这四个槽位“实质上归被调用函数所有”。入口处 `0(%rsp)` 是返回地址，`8(%rsp)` 至 `39(%rsp)` 是四个归位槽位，首个栈参数位于 `40(%rsp)`。`-O2` 下的 `eight_args` 读取 `0x28(%rsp)`、`0x30(%rsp)`、`0x38(%rsp)`、`0x40(%rsp)`，即 40、48、56、64。
 
-The caller side shows the arithmetic. `call8` at `-O2` is `subq $0x48, %rsp` and then stores of 5, 6, 7, 8 at `0x20(%rsp)` to `0x38(%rsp)` before `movl $1, %ecx` and friends. 72 bytes is 32 for the shadow store, 32 for four stack arguments, and 8 so that the return address is on a 16-byte boundary. `call_varargs` has only register arguments and still allocates `subq $0x28, %rsp`: 32 for the shadow store and 8 for alignment. `keeps` pushes three nonvolatile registers (24 bytes) and then `subq $0x20, %rsp`, so that `ext` finds its 32-byte shadow store below the return address.
+调用方则体现了这笔算术账。`-O2` 下的 `call8` 执行 `subq $0x48, %rsp`，然后将 5、6、7、8 存入 `0x20(%rsp)` 到 `0x38(%rsp)`，再执行 `movl $1, %ecx` 等寄存器赋值。72 字节等于 32 字节影子区、32 字节四个栈参数，加上使返回地址落在 16 字节边界所需的 8 字节。`call_varargs` 只有寄存器参数，却依然执行 `subq $0x28, %rsp`：32 字节用于影子区，8 字节用于对齐。`keeps` 先压入三个非易失寄存器（24 字节），再执行 `subq $0x20, %rsp`，从而确保 `ext` 在返回地址下方拥有完整的 32 字节影子区。
 
-Structs follow their own rule. "Any argument that doesn't fit in 8 bytes, or isn't 1, 2, 4, or 8 bytes, must be passed by reference." and "16-byte arguments are passed by reference." `by_value` therefore receives a pointer to a copy in `%rdx`, after a hidden result pointer in `%rcx`: "the caller must allocate memory for the return value and pass a pointer to it as the first argument. The remaining arguments are then shifted one argument to the right." `call_pair` builds the copy at `0x20(%rsp)` with `movaps`, passes `leaq 0x20(%rsp), %rdx`, passes the result buffer with `leaq 0x38(%rsp), %rcx`, and reads `.b` back from `0x40(%rsp)`.
+结构体遵循自己的规则。“任何无法装入 8 字节、或大小不是 1、2、4 或 8 字节的参数都必须按引用传递”，且“16 字节参数按引用传递”。因此 `by_value` 在 `%rdx` 中接收指向副本的指针，排在 `%rcx` 中隐藏返回值指针之后：“调用者必须为返回值分配内存，并将其指针作为第一个参数传入，其余参数依次向右顺移一个位置。”`call_pair` 用 `movaps` 在 `0x20(%rsp)` 构造副本，用 `leaq 0x20(%rsp), %rdx` 传入副本指针，用 `leaq 0x38(%rsp), %rcx` 传入结果缓冲区，并从 `0x40(%rsp)` 读回 `.b`。
 
-There is no red zone. "All memory beyond the current address of RSP is considered volatile: The OS, or a debugger, may overwrite this memory during a user debug session, or an interrupt handler." The `-O0` `leaf_add` needs 8 bytes of locals and gets them with `pushq %rax` at entry and `popq %rcx` before `retq`, two single-byte instructions instead of a `subq` and an `addq`. The stack-usage page defines the leaf that may do this: "A leaf function is one that does not require a function table entry. It can't make changes to any nonvolatile registers, including RSP".
+该 ABI 没有红区。“当前 RSP 地址之外的所有内存都被视为易失区域：操作系统或调试器可能在用户调试会话期间覆盖该内存，中断处理程序也可能如此。”`-O0` 下的 `leaf_add` 需要 8 字节局部变量，它通过在入口执行 `pushq %rax` 并在 `retq` 前执行 `popq %rcx` 来获得空间——用两条单字节指令代替了 `subq` 与 `addq`。栈使用规范页面定义了可以这样做的叶函数：“叶函数是不需要函数表条目的函数。它不能修改任何非易失寄存器，包括 RSP。”
 
-Variadic callees home their registers. "For vararg or unprototyped functions, any floating point values must be duplicated in the corresponding general-purpose register." `sum_varargs` at `-O2` stores `%rdx`, `%r8`, `%r9` to `0x18(%rsp)`, `0x20(%rsp)`, `0x28(%rsp)` after one `pushq %rax`, which is entry offsets 16, 24, 32: the homes of the second, third, and fourth register parameters. Its `va_list` is `leaq 0x18(%rsp), %rax`, the home of `%rdx`, the first unnamed argument.
+可变参数被调用方会把寄存器参数写回其归位槽位。“对于可变参数或未声明原型的函数，任何浮点值都必须在对应的通用寄存器中复制一份。”`-O2` 下的 `sum_varargs` 先执行一次 `pushq %rax`，然后将 `%rdx`、`%r8`、`%r9` 存入 `0x18(%rsp)`、`0x20(%rsp)`、`0x28(%rsp)`，分别对应入口偏移 16、24、32——即第 2、3、4 个寄存器参数的归位槽位。它的 `va_list` 通过 `leaq 0x18(%rsp), %rax` 指向 `%rdx` 的归位地址，也就是首个未命名参数。
 
-## AAPCS64, and What Apple Changes
+## AAPCS64，以及 Apple 的改动（AAPCS64, and What Apple Changes）
 
-AAPCS64 6.8.2 walks a list of rules with two counters. C.9: an integral argument "is copied to the least significant bits in x[NGRN]" and NGRN increments. C.1 does the same for floating-point arguments with NSRN. C.12: a composite of at most `8 - NGRN` double-words is "copied into consecutive general-purpose registers". C.13 sets "The NGRN is set to 8" once an argument goes to the stack, so nothing returns to registers afterwards. `eight_args` uses `x0` to `x7` and never touches the stack. `mixed` is `w0`, `d0`, `x1`, `s1`. `by_value` is `x0` and `x1` in and out.
+AAPCS64 第 6.8.2 节借助两个计数器按规则列表逐步分配参数。C.9：整型参数“复制到 x[NGRN] 的最低有效位中”，同时 NGRN 递增。C.1 对浮点参数使用 NSRN 执行同样操作。C.12：不超过 `8 - NGRN` 个双字的复合类型“复制到连续的通用寄存器中”。C.13 规定一旦有参数落入栈中，“NGRN 即被设为 8”，此后不会再回到寄存器分配。于是 `eight_args` 使用 `x0` 到 `x7`，完全不碰栈；`mixed` 使用 `w0`、`d0`、`x1`、`s1`；`by_value` 传入传出均使用 `x0` 与 `x1`。
 
-6.9 says a result that would be passed in registers "is returned in the same registers", otherwise "The address of the memory block shall be passed as an additional argument to the function in x8". `big_ret` writes `str x0, [x8]`, `stur q0, [x8, #0x8]`, `str x9, [x8, #0x18]` and never writes `x0`. `call_big` sets `mov x8, sp`, and `seed` stays in `x0`, because 6.9 adds "there is no requirement for the callee to preserve the value stored in x8" and `x8` is not one of the argument registers.
+6.9 节规定，原本通过寄存器传递的返回值“通过相同的寄存器返回”，否则“内存块的地址应作为附加参数通过 x8 传入函数”。`big_ret` 执行 `str x0, [x8]`、`stur q0, [x8, #0x8]`、`str x9, [x8, #0x18]`，从不写入 `x0`。`call_big` 设置 `mov x8, sp`，同时 `seed` 留在 `x0` 中，因为 6.9 节补充道“不要求被调用者保留存放在 x8 中的值”，且 `x8` 不属于参数寄存器。
 
-6.1.1: "A subroutine invocation must preserve the contents of the registers r19-r29 and SP." 6.4.5.2: at a public interface "SP mod 16 = 0". The stack is full-descending and "No thread is permitted to access (for reading or for writing) the inactive region" below it, so the Linux `-O0` `leaf_add` emits `sub sp, sp, #0x10` for 8 bytes of locals where System V used the red zone.
+6.1.1 节规定：“子程序调用必须保留寄存器 r19-r29 和 SP 的内容。”6.4.5.2 节要求在公共接口处满足 "SP mod 16 = 0"。栈为满递减栈，且“任何线程都不得访问（读或写）其下方未激活区域”，因此 Linux `-O0` 下的 `leaf_add` 生成 `sub sp, sp, #0x10` 来分配 8 字节局部变量，而 System V 在此处使用了红区。
 
-6.4.6 defines the frame record: "a frame record of two 64-bit values on the stack ... The lowest addressed double-word shall point to the previous frame record and the highest addressed double-word shall contain the value passed in LR on entry to the current function." and "The location of the frame record within a stack frame is not specified." clang shows both positions in this one file. `keeps` at `-O2` on Linux puts the record at the bottom with `stp x29, x30, [sp, #-0x30]!; mov x29, sp`. The same function at `-O0` puts it at the top with `sub sp, sp, #0x20; stp x29, x30, [sp, #0x10]; add x29, sp, #0x10`.
+6.4.6 节定义了帧记录（Frame record）：“栈上由两个 64 位值组成的帧记录……最低地址的双字必须指向前一个帧记录，最高地址的双字必须包含进入当前函数时 LR 中传入的值”，并且“帧记录在栈帧中的位置未作强制规定”。仅在这一个文件里，clang 就展示了两种摆法：Linux `-O2` 下的 `keeps` 用 `stp x29, x30, [sp, #-0x30]!; mov x29, sp` 把帧记录放在栈帧底部；同一函数在 `-O0` 下则用 `sub sp, sp, #0x20; stp x29, x30, [sp, #0x10]; add x29, sp, #0x10` 把帧记录放在顶部。
 
-Apple's arm64 notes keep the registers and the alignment and change the frame, the red zone, and variadic calls. "The frame pointer register (x29) must always address a valid frame record. Some functions, such as leaf functions or tail calls, may opt not to create an entry in this list." The Apple build of `keeps` saves `x22, x21, x20, x19` first and puts the record on top: `stp x29, x30, [sp, #0x20]; add x29, sp, #0x20`. "The platforms reserve register x18. Don't use this register." "The ARM64 red zone consists of the 128 bytes immediately below the stack pointer", and clang still emitted `sub sp, sp, #0x10` for the `-O0` leaf, so the compiler does not use it by default. Variadic arguments are assigned "to the appropriate number of 8-byte stack slots" and "the type va_list is an alias for char*". `call_varargs` on Apple stores 10, 20, 30 to `[sp]`, `[sp, #8]`, `[sp, #0x10]` and passes only `w0`; the Linux build passes `w1`, `w2`, `w3` and tail-calls with `b extva`. The Apple `sum_varargs` reads `add x8, sp, #0x10`, the caller's stack pointer, as its `va_list`; the Linux `sum_varargs` saves `x1` to `x7` and `q0` to `q7` into a 224-byte frame and initialises the structure fields `__gr_offs` to -56 and `__vr_offs` to -128 with one `mov x8, #-0x38; movk x8, #0xff80, lsl #32`.
+Apple 的 arm64 说明保留了寄存器规则与对齐要求，但改动了帧记录位置、红区和可变参数调用。“帧指针寄存器（x29）必须始终指向有效的帧记录。某些函数（如叶函数或尾调用）可选择不在该链表中创建条目。”Apple 版的 `keeps` 先保存 `x22, x21, x20, x19`，再把帧记录放在顶部：`stp x29, x30, [sp, #0x20]; add x29, sp, #0x20`。“平台保留寄存器 x18，请勿使用该寄存器。”“ARM64 红区由紧邻栈指针下方的 128 字节组成”，不过 clang 在 `-O0` 叶函数中仍发射了 `sub sp, sp, #0x10`，说明编译器默认并不利用它。可变参数则被分配“到相应数量的 8 字节栈槽位中”，且“类型 va_list 是 char* 的别名”。Apple 版的 `call_varargs` 将 10、20、30 存到 `[sp]`、`[sp, #8]`、`[sp, #0x10]`，只传入 `w0`；而 Linux 版通过 `w1`、`w2`、`w3` 传参并用 `b extva` 尾调用。Apple 版的 `sum_varargs` 读取 `add x8, sp, #0x10`（即调用者栈指针）作为 `va_list`；Linux 版的 `sum_varargs` 则将 `x1` 到 `x7` 以及 `q0` 到 `q7` 保存进 224 字节栈帧，并用 `mov x8, #-0x38; movk x8, #0xff80, lsl #32` 初始化结构字段 `__gr_offs` 为 -56、`__vr_offs` 为 -128。
 
-Symbols differ too. Mach-O prefixes every C symbol with `_`, so the listing shows `_keeps` and the first function appears under the private label `ltmp0`. The analyzer renames labels through the symbol table.
+符号命名也存在差异。Mach-O 会为每个 C 符号加上前缀 `_`，因此反汇编清单显示 `_keeps`，且第一个函数会出现在私有标签 `ltmp0` 下，分析器通过符号表将这些标签还原为真实名称。
 
-## Decode One Prologue by Hand, Three Times
+## 手工解码同一个序言，三次（Decode One Prologue by Hand, Three Times）
 
-`keeps(int n)` calls `ext(i)` in a loop and keeps `n`, `i`, and `acc` across the call, so every ABI must save registers. Read the first bytes of the `-O2` build for each target.
+`keeps(int n)` 在循环中调用 `ext(i)`，并在跨调用期间保留 `n`、`i` 与 `acc`，因此每种 ABI 都必须保存非易失寄存器。下面逐字节读取三个目标在 `-O2` 下的开头指令。
 
-System V, 4 bytes:
+System V，共 4 字节：
 
-1. `55` is `push r64` with the register in the low three bits: `50 + 5`, `%rbp`. Depth 8, `%rbp` saved at entry offset -8.
-2. `41 56`: `41` is REX with `B` set, `56` is `50 + 6`. REX.B extends 6 to 14: `pushq %r14` at -16.
-3. `53` is `50 + 3`: `pushq %rbx` at -24.
+1. `55` 是低三位编码寄存器的 `push r64`：`50 + 5` 即 `%rbp`。栈深变为 8，`%rbp` 保存在入口偏移 -8 处。
+2. `41 56`：`41` 是设置了 `B` 位的 REX 前缀，`56` 是 `50 + 6`。REX.B 将 6 扩展为 14，即 `pushq %r14`，位于 -16。
+3. `53` 是 `50 + 3`：`pushq %rbx`，位于 -24。
 
-Three pushes are 24 bytes. The return address adds 8, and 32 is a multiple of 16, so the `callq ext` inside the loop is aligned without a `subq`. There is no `movq %rsp, %rbp`, so this build has no frame pointer. The body uses `%rbp` as the callee-saved register that holds `acc` (`xorl %ebp, %ebp`, `addl %eax, %ebp`). The epilogue is the mirror: `5b 41 5e 5d c3`.
+三次压栈共 24 字节，加上 8 字节返回地址恰好是 32（16 的倍数），因此循环内的 `callq ext` 无需 `subq` 就已对齐。这里没有 `movq %rsp, %rbp`，说明该构建没有帧指针；函数体将 `%rbp` 当作保存 `acc` 的被调用者保存寄存器（`xorl %ebp, %ebp`、`addl %eax, %ebp`）。尾声是序言的镜像：`5b 41 5e 5d c3`。
 
-Microsoft x64, 7 bytes:
+Microsoft x64，共 7 字节：
 
-1. `56` is `pushq %rsi` at -8. `57` is `pushq %rdi` at -16. `53` is `pushq %rbx` at -24. All three are nonvolatile here, and `RDI` and `RSI` were argument registers under System V.
-2. `48 83 ec 20`: REX.W, opcode `83 /5` with an 8-bit immediate, ModRM `ec` is `11 101 100`: `subq $0x20, %rsp`. Depth 56.
+1. `56` 为 `pushq %rsi`（-8），`57` 为 `pushq %rdi`（-16），`53` 为 `pushq %rbx`（-24）。三者在这里都是非易失寄存器，而 `RDI` 和 `RSI` 在 System V 下曾是参数寄存器。
+2. `48 83 ec 20`：REX.W，带 8 位立即数的 `83 /5` 操作码，ModRM `ec` 为 `11 101 100`，即 `subq $0x20, %rsp`。栈深达到 56。
 
-56 plus the return address is 64, aligned. The 32 bytes are the shadow store that `ext` is owed. The epilog page allows only "an add RSP,constant or lea RSP,constant[FPReg], followed by a series of zero or more 8-byte register pops and a return or a jmp", and the bytes are `48 83 c4 20 5b 5f 5e c3`.
+56 加上返回地址为 64，已对齐。多分配的 32 字节正是需要提供给 `ext` 的影子区。尾声规范只允许“一条 add RSP,constant 或 lea RSP,constant[FPReg]，后接零个或多个 8 字节寄存器出栈和一条 return 或 jmp”，对应字节为 `48 83 c4 20 5b 5f 5e c3`。
 
-AArch64, 16 bytes in four words, little-endian:
+AArch64，四条字指令共 16 字节，小端序：
 
-1. `a9bd7bfd` is `stp` with pre-index. Bits 31:30 `10` select 64-bit registers, bits 25:23 `011` select pre-index, bit 22 is 0 for store. imm7 at bits 21:15 is `1111010`, which is -6, scaled by 8: -48. Rt2 at 14:10 is 30, Rn at 9:5 is 31 (`sp`), Rt at 4:0 is 29. `stp x29, x30, [sp, #-0x30]!`: the stack pointer drops 48, `x29` goes to -48 and `x30` to -40.
-2. `f9000bf5` is `str` with an unsigned 12-bit offset scaled by 8: imm12 at 21:10 is 2, Rn is `sp`, Rt is 21. `str x21, [sp, #0x10]`, entry offset -32.
-3. `910003fd` is `add` immediate: imm12 is 0, Rn is `sp`, Rd is 29. `mov x29, sp`: the frame pointer points at the record at -48.
-4. `a9024ff4` is `stp` with a signed offset: imm7 is 4, scaled to 32. Rt2 is 19, Rt is 20. `stp x20, x19, [sp, #0x20]`: `x20` at -16, `x19` at -8.
+1. `a9bd7bfd` 是前索引（Pre-index）`stp`。位 31:30 为 `10` 选择 64 位寄存器，位 25:23 为 `011` 选择前索引，位 22 为 0 表示存储。位 21:15 的 imm7 为 `1111010`，即 -6，乘以比例因子 8 得 -48。位 14:10 的 Rt2 为 30，位 9:5 的 Rn 为 31（`sp`），位 4:0 的 Rt 为 29。`stp x29, x30, [sp, #-0x30]!` 将栈指针下移 48 字节，`x29` 存于 -48，`x30` 存于 -40。
+2. `f9000bf5` 是带无符号 12 位偏移（按 8 缩放）的 `str`：位 21:10 的 imm12 为 2，Rn 为 `sp`，Rt 为 21。`str x21, [sp, #0x10]`，入口偏移为 -32。
+3. `910003fd` 是立即数 `add`：imm12 为 0，Rn 为 `sp`，Rd 为 29。`mov x29, sp` 使帧指针指向位于 -48 的帧记录。
+4. `a9024ff4` 是带符号偏移的 `stp`：imm7 为 4，缩放后为 32；Rt2 为 19，Rt 为 20。`stp x20, x19, [sp, #0x20]` 将 `x20` 存于 -16、`x19` 存于 -8。
 
-The frame is 48 bytes: `x29` at 0, `x30` at 8, `x21` at 16, 8 bytes of padding at 24, `x20` at 32, `x19` at 40. The lowest word of the record points to the previous record and the next word holds LR, as 6.4.6 requires. `cmp w0, #0x1` sits between the first and second store; the scheduler moved it into the prologue, and the analyzer tolerates a compare or an arithmetic instruction between stack operations.
+整个栈帧占 48 字节：`x29` 在 0，`x30` 在 8，`x21` 在 16，24 处有 8 字节填充，`x20` 在 32，`x19` 在 40。按 6.4.6 节要求，帧记录的最低字指向前一帧记录，下一字保存 LR。第 1 条和第 2 条存储之间夹着一条 `cmp w0, #0x1`——这是指令调度器排入序言的指令，分析器允许栈操作之间穿插比较或算术指令。
 
-## The Compiler Wrote the Same Facts Twice
+## 编译器把同样的事实写了两遍（The Compiler Wrote the Same Facts Twice）
 
-A prologue parse is one derivation. The compiler emits a second one for the unwinder, and the two must agree.
+序言解析是一种推导路径；编译器还会为栈展开器（Unwinder）生成第二份描述，两者必须一致。
 
-On Windows the second derivation is `.pdata` and `.xdata`. Build the `-O2` object without `-fno-asynchronous-unwind-tables` and `llvm-objdump -h` shows `.xdata` of 0x34 bytes and `.pdata` of 0x48 bytes. 0x48 is 72, six `RUNTIME_FUNCTION` entries of 12 bytes with three `IMAGE_REL_AMD64_ADDR32NB` relocations each. The six are `sum_varargs`, `keeps`, `call8`, `call_varargs`, `call_pair`, and `call_big`. The other six functions are leaves, and the exception handling page says "If the search doesn't find a function table entry, the code is assumed to be part of a leaf function, and RSP directly addresses the return pointer."
+在 Windows 上，第二份推导存储在 `.pdata` 和 `.xdata` 中。去掉 `-fno-asynchronous-unwind-tables` 编译 `-O2` 目标文件后，`llvm-objdump -h` 显示 `.xdata` 为 0x34 字节、`.pdata` 为 0x48 字节。0x48 即 72 字节，对应六个 12 字节的 `RUNTIME_FUNCTION` 条目，每个条目伴随三条 `IMAGE_REL_AMD64_ADDR32NB` 重定位。这六个函数分别是 `sum_varargs`、`keeps`、`call8`、`call_varargs`、`call_pair` 和 `call_big`。其余六个都是叶函数，异常处理文档指出：“如果搜索未找到函数表条目，则假定代码属于叶函数，且 RSP 直接指向返回指针。”
 
-The `.xdata` bytes for `keeps` are `01 07 04 00 07 32 03 30 02 70 01 60`. `UNWIND_INFO` starts with Version in 3 bits and Flags in 5 bits: version 1, no flags. SizeOfProlog is 7, CountOfCodes is 4, FrameRegister and FrameOffset are 0. Each `UNWIND_CODE` is an offset in the prolog and a byte of opcode and info. `07 32`: at offset 7, op 2 is `UWOP_ALLOC_SMALL`, info 3 means `3 * 8 + 8 = 32` bytes. `03 30`: op 0 is `UWOP_PUSH_NONVOL`, register 3 is `rbx`. `02 70`: `rdi`. `01 60`: `rsi`. The codes are stored in reverse order of execution, and they name the same three pushes and the same 32-byte allocation as the bytes `56 57 53 48 83 ec 20`. The `sum_varargs` entry is `01 01 01 00 01 02 00 00`: a 1-byte prolog with one code, `UWOP_ALLOC_SMALL` of 8 bytes. That is how the unwinder sees `pushq %rax`: an allocation, because `%rax` is volatile and nothing is being saved.
+`keeps` 的 `.xdata` 字节为 `01 07 04 00 07 32 03 30 02 70 01 60`。`UNWIND_INFO` 开头 3 位为 Version、5 位为 Flags：版本 1，无标志。SizeOfProlog 为 7，CountOfCodes 为 4，FrameRegister 和 FrameOffset 均为 0。每条 `UNWIND_CODE` 由序言内偏移量以及编码操作码和信息的一字节组成。`07 32` 表示在偏移 7 处执行操作码 2（`UWOP_ALLOC_SMALL`），info 为 3，代表 `3 * 8 + 8 = 32` 字节；`03 30` 中操作码 0 为 `UWOP_PUSH_NONVOL`，寄存器号 3 为 `rbx`；`02 70` 为 `rdi`；`01 60` 为 `rsi`。这些展开码按执行逆序存放，点名的三次压栈与 32 字节分配与指令字节 `56 57 53 48 83 ec 20` 完全吻合。`sum_varargs` 的条目则是 `01 01 01 00 01 02 00 00`：1 字节序言配 1 条展开码，表示 8 字节的 `UWOP_ALLOC_SMALL`。栈展开器就是这样看待 `pushq %rax` 的——视作栈分配，因为 `%rax` 是易失寄存器，并没有在保存任何非易失状态。
 
-On Linux the second derivation is `.eh_frame`, which psABI 4.2.4 defines and DWARF 5 section 6.4 encodes. `llvm-dwarfdump --eh-frame` on the relocatable object prints one FDE per function and resolves the `R_X86_64_PC32` relocations, so the ranges are usable. For `keeps`:
+在 Linux 上，第二份推导是 `.eh_frame`，由 psABI 第 4.2.4 节定义并按 DWARF 5 第 6.4 节编码。在可重定位目标文件上运行 `llvm-dwarfdump --eh-frame` 会为每个函数打印一条 FDE 并解析其中的 `R_X86_64_PC32` 重定位，使偏移范围可直接读取。对于 `keeps`：
 
 ```text
   DW_CFA_def_cfa_offset: +16
@@ -158,39 +158,39 @@ On Linux the second derivation is `.eh_frame`, which psABI 4.2.4 defines and DWA
   DW_CFA_offset: RBP -16
 ```
 
-The CFA is the stack pointer before the call, 8 above the entry stack pointer, so `RBP -16` is entry offset -8, `R14 -24` is -16, `RBX -32` is -24, and the deepest CFA offset of 32 is the 24-byte frame plus the return address. The AArch64 FDE for `keeps` says `DW_CFA_def_cfa: W29 +48` with `W29 -48`, `W30 -40`, `W21 -32`, `W20 -16`, `W19 -8`. There the CFA is the entry stack pointer itself, so the offsets are the frame offsets without conversion, and the CFA is defined from `x29` while the frame record is live. `eh_frame_cross_check()` runs this comparison for all 12 FDEs of both objects. One entry needed care: `call8` under System V pushes two outgoing arguments mid-body, so its deepest CFA offset is 32 while its prologue frame is 8, and the check compares the deepest stack pointer the body reaches, 24, plus 8.
+这里的 CFA 是调用前的栈指针，比入口栈指针高 8 字节，因此 `RBP -16` 对应入口偏移 -8，`R14 -24` 对应 -16，`RBX -32` 对应 -24，而最深 CFA 偏移 32 正好是 24 字节栈帧加返回地址。AArch64 下 `keeps` 的 FDE 记录了 `DW_CFA_def_cfa: W29 +48`，以及 `W29 -48`、`W30 -40`、`W21 -32`、`W20 -16`、`W19 -8`。在那里 CFA 就是入口栈指针本身，因此无需换算即可直接对应栈帧偏移，且在帧记录有效期间 CFA 由 `x29` 定义。`eh_frame_cross_check()` 会对两个目标文件的全部 12 条 FDE 执行这项核对。其中一条需要格外留心：System V 下的 `call8` 会在函数体中段压入两个传出参数，因此它的最深 CFA 偏移是 32，而序言帧只有 8，核对时需要与函数体达到的最深栈指针 24 加 8 相比较。
 
-## What the Tools Call This
+## 各工具如何命名这些概念（What the Tools Call This）
 
-Every tool in this field has a data structure for the calling convention and a pass that assigns one to a function. The names differ and the gaps differ. The closed tools are described from their documentation; the open ones were run on the fixtures and their output is captured beside the objects.
+这个领域里的每款工具都有表示调用约定的数据结构，以及为函数分配调用约定的分析遍。名称各异，缺陷也各不相同。闭源工具依据文档描述，开源工具则实际运行在夹具上并把输出保存在目标文件旁。
 
-**Ghidra 12.1.4 (Apache-2.0).** The rules live in compiler specification files, `.cspec`, next to the SLEIGH language. `x86-64-gcc.cspec` declares a `<default_proto>` named `__stdcall`, "Derived from System V Application Binary Interface AMD64 Architecture Processor Supplement April 2016", with `<pentry>` lists for `XMM0_Qa` to `XMM7_Qa` and `RDI, RSI, RDX, RCX, R8, R9`, a stack entry at offset 8, a `join_dual_class` rule for types up to 16 bytes, outputs `XMM0_Qa, XMM1_Qa, RAX, RDX`, and `hidden_return` for the rest. `x86-64-win.cspec` declares `__fastcall` with four `<group>` elements that pair `XMM0_Qa` with `RCX`, `XMM1_Qa` with `RDX`, and so on, which is the positional rule, a stack entry at offset 40, `convert_to_ptr` for structs of 3, 5, 6, or 7 bytes with the comment "only structs of size 8,16,32,64 bits can be packed to register", `unaffected` listing `RBX RBP RDI RSI RSP R12` to `R15` and `XMM6` to `XMM15`, and a `localrange` of stack 8 to 39, which is the shadow store. `AARCH64.cspec` declares `__cdecl` whose first entry is `x8` with `storage="hiddenret"`, then `q0` to `q7` and `x0` to `x7`, `convert_to_ptr` for structs of 17 bytes or more, and `killedbycall` including `x8` with the comment "indirect result location register, which is not reflected in the pentry list". The decompiler's final stage is named "Establish Function's Prototype"; the analyzers are "Call Convention ID" and "Decompiler Parameter ID"; the program option "Prototype Evaluation" picks the default model.
+**Ghidra 12.1.4（Apache-2.0）。** 规则写在 SLEIGH 语言旁的编译器规范文件 `.cspec` 中。`x86-64-gcc.cspec` 声明了名为 `__stdcall` 的 `<default_proto>`（注明“源自 System V Application Binary Interface AMD64 Architecture Processor Supplement April 2016”），其中的 `<pentry>` 列表涵盖 `XMM0_Qa` 至 `XMM7_Qa` 以及 `RDI, RSI, RDX, RCX, R8, R9`，栈参数起始偏移为 8，对不超过 16 字节的类型使用 `join_dual_class` 规则，返回值使用 `XMM0_Qa, XMM1_Qa, RAX, RDX`，其余情况使用 `hidden_return`。`x86-64-win.cspec` 声明了 `__fastcall`，用四个 `<group>` 元素将 `XMM0_Qa` 与 `RCX`、`XMM1_Qa` 与 `RDX` 等一一配对——这正是按位置分配规则；栈入口偏移为 40；对 3、5、6、7 字节结构体使用 `convert_to_ptr`（注释写着“只有 8、16、32、64 位大小的结构体可以打包进寄存器”）；`unaffected` 列出 `RBX RBP RDI RSI RSP R12` 至 `R15` 以及 `XMM6` 至 `XMM15`；而栈上 8 至 39 的 `localrange` 正是影子区。`AARCH64.cspec` 声明了 `__cdecl`，首个条目是带 `storage="hiddenret"` 的 `x8`，接着是 `q0` 至 `q7` 和 `x0` 至 `x7`，对 17 字节及以上结构体使用 `convert_to_ptr`，`killedbycall` 包含 `x8`（注释写着“间接结果位置寄存器，未体现在 pentry 列表中”）。反编译器最后一个阶段名为 "Establish Function's Prototype"，相关分析器为 "Call Convention ID" 与 "Decompiler Parameter ID"，程序选项 "Prototype Evaluation" 决定默认模型。
 
-**IDA Pro and IDA Free (Hex-Rays, commercial; current release 9.4, build 9.4.260714).** The function type is a C declaration set through SetType, and "IDA will use the type information to comment the disassembly with the information about function arguments." Locations that no standard convention produces are written in IDA's own convention: `int __usercall func@<ebx>(int x, int y@<esi>)` puts the result in `EBX` and `y` in `ESI`, and `@<^12.4>` names a stack location by offset and size. `__userpurge` is the same with callee stack cleanup. The same page lists `__spoils` for the clobbered set, `__hidden`, `__return_ptr`, and `__struct_ptr` for the implicit arguments this lesson recovers by hand. The decompiler's "Decompile as call" action accepts a `__usercall` prototype for one instruction. IDA Free supports x86 and x86-64 only.
+**IDA Pro 与 IDA Free（Hex-Rays，商业软件；当前版本 9.4，build 9.4.260714）。** 函数类型通过 SetType 设为一条 C 声明，然后“IDA 会利用该类型信息为反汇编标注函数参数信息”。对于不符合任何标准约定的位置，使用 IDA 自有写法：`int __usercall func@<ebx>(int x, int y@<esi>)` 将返回值放在 `EBX`、将 `y` 放在 `ESI`，而 `@<^12.4>` 用偏移量和大小表示栈位置。`__userpurge` 与之相同，但由被调用者清理栈。同一文档页面还列出了表示被破坏集合的 `__spoils`，以及表示本课手工恢复的隐式参数的 `__hidden`、`__return_ptr` 和 `__struct_ptr`。反编译器的 "Decompile as call" 操作可针对单条指令接受 `__usercall` 原型。IDA Free 仅支持 x86 与 x86-64。
 
-**Binary Ninja 6.0 "Krypton" (Vector 35, commercial, with a Free edition that decompiles x86, x86_64, ARMv7, and AArch64).** A `Platform` "contains all information related to the execution environment of the binary, mainly the calling conventions used, the operating system, and the architecture", and the list includes `linux-x86_64`, `windows-x86_64`, `linux-aarch64`, and `mac-aarch64`, each with a `default_calling_convention`. A `CallingConvention` has `int_arg_regs`, `float_arg_regs`, `callee_saved_regs`, `caller_saved_regs`, `int_return_reg`, `high_int_return_reg`, `float_return_reg`, and two flags that encode the differences in this lesson directly: `arg_regs_share_index`, "When True, the Nth argument consumes the Nth slot of both the integer and float register lists regardless of its type", and `stack_reserved_for_arg_regs`, "the shadow/home space used by the Windows x64 calling convention". `eligible_for_heuristics`, `required_arg_regs`, and `required_clobbered_regs` drive its heuristic convention detection. Platform types are C headers under `types/platform/`, one per platform name.
+**Binary Ninja 6.0 "Krypton"（Vector 35，商业软件，提供可反编译 x86、x86_64、ARMv7 与 AArch64 的免费版）。** 一个 `Platform`“包含与二进制执行环境相关的全部信息，主要是所用调用约定、操作系统与架构”，列表中包含 `linux-x86_64`、`windows-x86_64`、`linux-aarch64` 和 `mac-aarch64`，每个都带有 `default_calling_convention`。一个 `CallingConvention` 拥有 `int_arg_regs`、`float_arg_regs`、`callee_saved_regs`、`caller_saved_regs`、`int_return_reg`、`high_int_return_reg`、`float_return_reg`，以及两个直接编码了本课核心差异的布尔标志：`arg_regs_share_index`（“为 True 时，第 N 个参数无论类型如何都同时消耗整型与浮点寄存器列表的第 N 个槽位”）和 `stack_reserved_for_arg_regs`（“Windows x64 调用约定使用的影子/归位空间”）。`eligible_for_heuristics`、`required_arg_regs` 与 `required_clobbered_regs` 驱动其启发式调用约定检测。平台类型作为 C 头文件存放在 `types/platform/` 下，每个平台名对应一份。
 
-**radare2 6.2.4 (LGPL-3.0, run here).** `afcl` lists the conventions the architecture plugin knows: `amd64 amd64syscall dlang golang golang_abi0 ms p9 reg swift` for x86-64 and `arm64 dlang golang p9 reg swift` for AArch64. `afc` reports the convention of the current function, `afcr` prints `cc.amd64.arg0: rdi` through `arg5: r9` and `ret0: rax`, and the profiles are SDB files named `cc-ARCH-BITS.sdb`. radare2 picked `amd64` for the ELF object and `ms` for the COFF object, which is the correct split. `afv` lists arguments and variables, and `afs` prints a signature. On the Linux `-O2` object `afv` found seven arguments for `eight_args` and dropped `rcx`; on the Windows object it found `rcx, rdx, r8` and four stack slots and dropped `r9`. Both missing registers appear only inside a `lea`. On `mixed` it reported `double arg1 @ xmm0, arg2 @ xmm1, arg3 @ xmm2` on Linux and no arguments at all on Windows. On AArch64 it found `x0` to `x7` for `eight_args`, and for `big_ret` it listed `x0` and `double arg2 @ d1` where the function reads `x8` and loads a constant into `q1`. Every `afs` signature starts with `void`, because the return type is not inferred. At `-O0`, where every argument is stored to the frame, `afv` found all eight arguments of `eight_args` with `rbp+0x10` and `rbp+0x18` for the stack pair.
+**radare2 6.2.4（LGPL-3.0，本课实测）。** `afcl` 列出架构插件已知的约定：x86-64 下有 `amd64 amd64syscall dlang golang golang_abi0 ms p9 reg swift`，AArch64 下有 `arm64 dlang golang p9 reg swift`。`afc` 报告当前函数的约定，`afcr` 打印 `cc.amd64.arg0: rdi` 直至 `arg5: r9` 及 `ret0: rax`，配置存放在名为 `cc-ARCH-BITS.sdb` 的 SDB 数据库中。radare2 为 ELF 目标选用 `amd64`、为 COFF 目标选用 `ms`，这一划分是正确的。`afv` 列出参数与变量，`afs` 打印签名。在 Linux `-O2` 目标上，`afv` 为 `eight_args` 找到了七个参数而漏掉了 `rcx`；在 Windows 目标上找到了 `rcx, rdx, r8` 和四个栈槽位而漏掉了 `r9`——两个被漏掉的寄存器都只出现在 `lea` 中。在 `mixed` 上，Linux 版报告为位于 xmm0、xmm1、xmm2 的 `double arg1 @ xmm0, arg2 @ xmm1, arg3 @ xmm2`，Windows 版则完全没找到参数。在 AArch64 上，它为 `eight_args` 找出了 `x0` 到 `x7`，但在 `big_ret` 中列出了 `x0` 和 `double arg2 @ d1`，而该函数实际上读取 `x8` 并向 `q1` 加载常量。所有 `afs` 签名都以 `void` 开头，因为它没有推断返回类型。而在每个参数都存入栈帧的 `-O0` 下，`afv` 找齐了 `eight_args` 的全部八个参数，其中一对栈参数记为 `rbp+0x10` 和 `rbp+0x18`。
 
-**rizin 0.9.1 (LGPL-3.0, run here) and Cutter 2.5.0.** `afcl` lists `amd64 amd64syscall ms reg swift`. `afc` returned `amd64` for the COFF object, so the Microsoft profile exists and was not selected from the format. `afi` listed seven arguments for `eight_args` on Linux, again without `rcx`, and on Windows `r8, rcx, rdx` with three stack slots, without `r9` and without the slot at `0x40`. `afv` does not exist; the listing command is `afvl`. Cutter is the graphical front end over rizin.
+**rizin 0.9.1（LGPL-3.0，本课实测）与 Cutter 2.5.0。** `afcl` 列出 `amd64 amd64syscall ms reg swift`。`afc` 对 COFF 目标仍返回 `amd64`，说明 Microsoft 配置虽然存在却未按格式自动选中。`afi` 在 Linux 上为 `eight_args` 列出七个参数，同样缺少 `rcx`；在 Windows 上列出 `r8, rcx, rdx` 与三个栈槽位，漏掉了 `r9` 以及位于 `0x40` 的槽位。`afv` 命令不存在，列表命令为 `afvl`。Cutter 是基于 rizin 的图形前端。
 
-**angr 10.0.3 (BSD-2, run here).** `CFGFast` followed by `CompleteCallingConventions(recover_variables=True)` sets `function.calling_convention` to `SimCCSystemVAMD64`, `SimCCMicrosoftAMD64`, or `SimCCAArch64`, by binary format, and `function.prototype` to a signature. It recovered all eight arguments of `eight_args` on all three targets, the hidden pointer of `big_ret` on x86-64 as `(BOT*, long long) -> BOT*`, the by-reference struct of the Windows `by_value` as `(BOT*, BOT*) -> BOT*`, and the System V variadic `sum_varargs` as `(long long, ...)`. Its gaps are different from radare2's: `mixed` came back as `(long long, long long, double, float)` on System V and AArch64, the right registers in the wrong order, because the integer list is printed before the float list; the AArch64 `big_ret` came back as `(long long) -> double`, so the `x8` convention was missed and the vector stores were read as a result; and the AArch64 `sum_varargs` came back with 16 parameters, the whole register save area.
+**angr 10.0.3（BSD-2，本课实测）。** 运行 `CFGFast` 再运行 `CompleteCallingConventions(recover_variables=True)` 后，会按二进制格式将 `function.calling_convention` 设为 `SimCCSystemVAMD64`、`SimCCMicrosoftAMD64` 或 `SimCCAArch64`，并将 `function.prototype` 设为签名。它在三个目标上都恢复出了 `eight_args` 的全部八个参数；在 x86-64 上将 `big_ret` 的隐藏指针识别为 `(BOT*, long long) -> BOT*`；将 Windows `by_value` 的按引用结构体识别为 `(BOT*, BOT*) -> BOT*`；并将 System V 可变参数 `sum_varargs` 识别为 `(long long, ...)`。它的缺口与 radare2 不同：`mixed` 在 System V 和 AArch64 上返回 `(long long, long long, double, float)`——寄存器找对了但顺序错了，因为打印时把整型列表排在了浮点列表前面；AArch64 的 `big_ret` 返回 `(long long) -> double`，漏掉了 `x8` 约定并把向量存储当成了返回值；AArch64 的 `sum_varargs` 则返回了 16 个参数，即整个寄存器保存区。
 
-**Others.** Hopper 6.6.0 is a commercial disassembler and decompiler for macOS and Linux; its convention handling was not run or documented for this lesson. lldb 1703 and gdb show the live frame with `frame info` and `register read`, which is lesson 42's dynamic view of the same offsets. Compiler Explorer shows the three listings side by side from source, which is the fastest way to confirm a rule before you look for it in bytes.
+**其他工具。** Hopper 6.6.0 是面向 macOS 和 Linux 的商业反汇编与反编译器，本课未运行或记录其调用约定处理。lldb 1703 与 gdb 可通过 `frame info` 和 `register read` 查看运行时的真实栈帧，第 42 课将从动态视角检查同一批偏移。Compiler Explorer 能从源码并排展示三种目标的汇编输出，是在字节中寻找规律前最快的确认方式。
 
-| Concept | Ghidra | IDA | Binary Ninja | radare2 / rizin | angr | this lesson |
+| 概念 | Ghidra | IDA | Binary Ninja | radare2 / rizin | angr | 本课实现 |
 |---|---|---|---|---|---|---|
-| The convention object | `prototype` in a `.cspec` | calling convention keyword in the function type | `CallingConvention` on a `Platform` | `afc` name, `cc-ARCH-BITS.sdb` | `SimCC` subclass | `expected_locations(abi, name)` |
-| Default per target | `<default_proto>` per cspec | compiler setting | `Platform.default_calling_convention` | `afc=`, `anal.cc` | by format | `describe_object()` |
-| Argument registers | `<pentry>` list, `<group>` for positional | `@<reg>` in `__usercall` | `int_arg_regs`, `float_arg_regs`, `arg_regs_share_index` | `cc.NAME.argN` | `ARG_REGS`, `FP_ARG_REGS` | `INT_ARG_REGS`, `FLOAT_ARG_REGS` |
-| Shadow store | `localrange` stack 8 to 39 | implicit | `stack_reserved_for_arg_regs` | `cc.ms.argn=stack` | `STACKARG_SP_DIFF` | `STACK_ARG_BASE[WIN64] = 40` |
-| Hidden result pointer | `hidden_return`, `storage="hiddenret"` | `__return_ptr`, `__hidden` | return type too large for `int_return_reg` | not modelled | `BOT*` first argument | `HIDDEN_RETURN_REG` |
-| Callee-saved | `<unaffected>` | `__spoils` lists the opposite | `callee_saved_regs` | profile | `CALLEE_CLEANUP` and arch | `CALLEE_SAVED` |
-| Assigning one to a function | "Call Convention ID" analyzer, "Establish Function's Prototype" | user or type library | heuristic detection with `required_arg_regs` | `afc`, `afva`, `aaft` | `CallingConventionAnalysis` | read-before-write plus the rulebook |
+| 调用约定对象 | `.cspec` 中的 `prototype` | 函数类型中的调用约定关键字 | `Platform` 上的 `CallingConvention` | `afc` 名称，`cc-ARCH-BITS.sdb` | `SimCC` 子类 | `expected_locations(abi, name)` |
+| 目标默认约定 | 每个 cspec 的 `<default_proto>` | 编译器设置 | `Platform.default_calling_convention` | `afc=`, `anal.cc` | 按二进制格式确定 | `describe_object()` |
+| 参数寄存器 | `<pentry>` 列表，位置模式用 `<group>` | `__usercall` 中的 `@<reg>` | `int_arg_regs`, `float_arg_regs`, `arg_regs_share_index` | `cc.NAME.argN` | `ARG_REGS`, `FP_ARG_REGS` | `INT_ARG_REGS`, `FLOAT_ARG_REGS` |
+| 影子区 | 栈 8 至 39 的 `localrange` | 隐式约定 | `stack_reserved_for_arg_regs` | `cc.ms.argn=stack` | `STACKARG_SP_DIFF` | `STACK_ARG_BASE[WIN64] = 40` |
+| 隐藏结果指针 | `hidden_return`, `storage="hiddenret"` | `__return_ptr`, `__hidden` | 返回类型超出 `int_return_reg` | 未建模 | 首参为 `BOT*` | `HIDDEN_RETURN_REG` |
+| 被调用者保存 | `<unaffected>` | `__spoils` 列出相反集合 | `callee_saved_regs` | 配置文件 | `CALLEE_CLEANUP` 与架构定义 | `CALLEE_SAVED` |
+| 为函数指派约定 | "Call Convention ID" 分析器、"Establish Function's Prototype" | 用户指定或类型库 | 结合 `required_arg_regs` 的启发式检测 | `afc`, `afva`, `aaft` | `CallingConventionAnalysis` | 先读后写分析加规则手册 |
 
-## Build It
+## 动手实现（Build It）
 
-Run the demo:
+运行演示：
 
 ```bash
 cd phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames
@@ -198,9 +198,9 @@ python3 code/main.py
 npx tsx code/main.ts
 ```
 
-The output is one JSON report. For each of the seven objects it names the format, the machine, and the ABI, and for each of the twelve functions it gives the prologue bytes, the saved registers with entry offsets, the frame size, the frame pointer, the parameter registers, the stack argument offsets, the spills, the return register or hidden pointer, the call depths, and the outgoing registers and stores of the callers. Every function ends with its checks: the rule, the expected value from the signature, the observed value from the bytes, and whether they agree. The report ends with the two unwind cross-checks and the tool captures. Across the 84 function analyses, 489 checks run and all 489 agree.
+输出是一份 JSON 报告。对七个目标文件，报告分别列出格式、机器架构和 ABI；对十二个函数，列出序言字节、带入口偏移的保存寄存器、栈帧大小、帧指针、参数寄存器、栈参数偏移、溢出槽位（Spill）、返回寄存器或隐藏指针、调用深度，以及调用方的传出寄存器与栈存储。每个函数末尾都附带检查项：规则条文、来自签名的预期值、从字节观察到的值，以及两者是否一致。报告最后列出两项栈展开交叉验证以及工具捕获对比。在 84 次函数分析中，共运行 489 项检查且 489 项全部一致。
 
-Expected shape:
+预期结构：
 
 ```json
 {
@@ -225,42 +225,42 @@ Expected shape:
 }
 ```
 
-Read `code/main.py` in this order:
+按以下顺序阅读 `code/main.py`：
 
-1. `describe_object()` reads the ELF, COFF, or Mach-O header and the symbol table and returns the ABI and the function list.
-2. `parse_listing()` splits the `llvm-objdump -d -r` text into functions, keeps the relocation target of every call and jump, and strips comments with the marker of the right syntax: `#` for AT&T, `//` and `;` for AArch64, where `#` introduces an immediate.
-3. `effect_x86()` and `effect_arm()` turn one instruction into reads, address reads, writes, loads, stores, and a stack pointer delta. The last AT&T operand is the destination; the first AArch64 operand is the destination except in stores, compares, and branches. `lea` reads an address and loads nothing. The destination of `mov`, `cvtsi2sd`, `setcc`, and the zero idiom `xor r, r` is a write only. A call writes the whole volatile set. A pre-indexed store moves `sp` before the access and a post-indexed load moves it after.
-4. `analyze_function()` walks the body once up to the first `ret` or tail jump. It tracks the depth of the stack pointer below its entry value, so a memory operand `disp(%rsp)` is at entry offset `disp - depth` and `disp(%rbp)` is at `frame_pointer + disp`. It records argument-class registers that are read before they are written, loads at or above the first stack argument offset of the ABI, stores of argument registers into the frame, accesses below the current stack pointer, and the depth at every call.
-5. `_return_registers()` keeps a result register when its last access before the exit is a write. A read as a data operand kills the candidate; a read as an address base does not, which is what keeps `rax` alive in `big_ret` under Microsoft x64, where `movq %rcx, %rax` is followed by stores through `(%rax)`.
-6. `expected_locations()` applies the three rulebooks to a C signature: the two System V lists with eightbyte classes, the Microsoft positional slots with by-reference structs, and the AAPCS64 counters with `x8` for results above 16 bytes.
-7. `run_checks()` compares the two and adds the frame rules: callee-saved registers written must be saved, `(rsp + 8) % 16 == 0` or `sp % 16 == 0` at every call, 32 bytes of shadow at every Microsoft call, no access below the stack pointer under Microsoft and AAPCS64 and at most 128 bytes under System V, and an epilogue that mirrors the prologue with the stack pointer back at its entry value.
-8. `seh_cross_check()` and `eh_frame_cross_check()` read the unwind data of the objects built without `-fno-asynchronous-unwind-tables` and compare it with the prologue parse.
+1. `describe_object()` 读取 ELF、COFF 或 Mach-O 文件头与符号表，返回 ABI 与函数列表。
+2. `parse_listing()` 将 `llvm-objdump -d -r` 文本拆分为函数，保留每次调用和跳转的重定位目标，并按正确语法去除注释：AT&T 用 `#`，AArch64 用 `//` 和 `;`（因为在 AArch64 中 `#` 用来引出立即数）。
+3. `effect_x86()` 与 `effect_arm()` 将单条指令解析为数据读、地址读、写、内存加载、内存存储以及栈指针增量。AT&T 语法最后一个操作数是目的操作数；AArch64 第一个操作数是目的操作数，存储、比较和分支指令除外。`lea` 只读取地址而不加载内存。`mov`、`cvtsi2sd`、`setcc` 以及清零惯用法 `xor r, r` 的目的操作数仅计为写入。调用指令会改写整个易失寄存器集合。前索引存储先移动 `sp` 再访存，后索引加载则先访存再移动 sp。
+4. `analyze_function()` 沿函数体扫描至第一个 `ret` 或尾跳转。它实时跟踪栈指针相对于入口值的深度，因此内存操作数 `disp(%rsp)` 位于入口偏移 `disp - depth`，`disp(%rbp)` 位于 `frame_pointer + disp`。它记录所有先读后写的参数类寄存器、位于或高于 ABI 首个栈参数偏移处的加载、将参数寄存器存入栈帧的存储、低于当前栈指针的访问，以及每次调用处的栈深度。
+5. `_return_registers()` 保留退出前最后一次访问为写入的结果寄存器。作为数据操作数的读取会淘汰候选寄存器，但作为地址基址的读取不会——这正是 Microsoft x64 下 `big_ret` 能保留 `rax` 的原因，因为在 `movq %rcx, %rax` 之后紧跟着通过 `(%rax)` 进行的存储。
+6. `expected_locations()` 将三份规则手册应用于 C 函数签名：System V 的两条八字节分类列表、Microsoft 按位置槽位与按引用传递结构体，以及 AAPCS64 计数器加大于 16 字节返回值使用的 `x8`。
+7. `run_checks()` 对比预期与观察结果，并补充栈帧规则检查：被写入的被调用者保存寄存器必须出现在已保存集合中；每次调用处满足 `(rsp + 8) % 16 == 0` 或 `sp % 16 == 0`；每次 Microsoft 调用处至少有 32 字节影子区；Microsoft 与 AAPCS64 下禁止访问栈指针下方，System V 下最多 128 字节；尾声必须与序言对称，使栈指针回到入口值。
+8. `seh_cross_check()` 与 `eh_frame_cross_check()` 读取未带 `-fno-asynchronous-unwind-tables` 编译产物的栈展开数据，并与序言解析结果交叉核对。
 
-Three more commands exist. `python3 code/main.py analyze convention-x86_64-windows-O2 keeps` prints one function. `python3 code/main.py object FILE` prints the header's verdict. `python3 code/main.py seh` prints the decoded `UNWIND_INFO` of every function that has one.
+另外还有三个命令：`python3 code/main.py analyze convention-x86_64-windows-O2 keeps` 打印单个函数；`python3 code/main.py object FILE` 打印文件头判定；`python3 code/main.py seh` 打印所有拥有 `UNWIND_INFO` 的函数解码结果。
 
-## Use It
+## 实际应用（Use It）
 
-Use the analyzer in this order on a new object you built.
+按以下顺序在你自己编译的新目标文件上使用分析器：
 
-1. Run `python3 code/main.py object FILE.o` and write down the ABI it names. If the header and your build command disagree, stop; one of them is wrong.
-2. Capture `llvm-objdump -d -r FILE.o` next to the object and run the analysis. Read the prologue bytes and the saved registers before anything else, and compare the frame size with the pushes and the `sub`.
-3. Read the parameter registers and the stack offsets against your source signature. A register that the signature does not explain is a hidden pointer, a variadic marker, or a scratch register that the analyzer mistook for an argument. The last case is a bug in the effect table. Fix it with a general rule for that instruction.
-4. Read the checks that disagree, if any. Each names the rule it rests on, so the first thing to check is the rule, then the bytes, then the analyzer.
-5. When the object has unwind data, run the cross-check. Two derivations that agree are the strongest evidence this lesson produces.
-6. When another tool is installed, capture its output with the exact command and compare. Where it agrees you have three derivations. Where it differs you have a specific register and a specific instruction to look at, and that is a finding for lesson 35.
+1. 运行 `python3 code/main.py object FILE.o`，记下它识别的 ABI。如果文件头与编译命令不一致，立即停止——其中之一必定有误。
+2. 在目标文件旁捕获 `llvm-objdump -d -r FILE.o` 并运行分析。首先阅读序言字节与保存的寄存器，将栈帧大小与压栈及 `sub` 指令核对。
+3. 对照源码函数签名检查参数寄存器与栈偏移。若出现签名无法解释的寄存器，它要么是隐藏指针、可变参数标记，要么是分析器误判为参数的暂存寄存器。若是最后一种情况，说明指令效果表存在缺陷，应当为该指令补充一条通用规则来修复。
+4. 逐条检查不一致的断言（如有）。每条检查都写明了所依据的规则，因此先核对规则、再核对字节、最后核对分析器。
+5. 当目标文件包含栈展开数据时，运行交叉核对。两条相互独立的推导路径得出一致结果，是本课所能提供的最强证据。
+6. 若机器上装有其他逆向工具，使用精确命令捕获其输出并对比。三方一致则形成三重印证；出现分歧时，你就定位到了具体的寄存器和具体的指令，这正是可记入第 35 课证据账本的发现。
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-### Lab A: one instruction, three effects
+### 实验 A：一条指令，三种效果（Lab A: one instruction, three effects）
 
-From the `code` directory, open Python:
+在 `code` 目录中打开 Python：
 
 ```bash
 cd phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/code
 python3 -q
 ```
 
-Run:
+运行：
 
 ```python
 from main import *
@@ -269,9 +269,9 @@ effect(Instruction(0, "f2 0f 2a d7", "cvtsi2sd", "%edi, %xmm2"), SYSV)
 effect(Instruction(0, "a9bd7bfd", "stp", "x29, x30, [sp, #-0x30]!"), AAPCS64)
 ```
 
-Write down the reads, the address reads, the writes, and the stack delta you expect before each call. Then change `[sp, #-0x30]!` to `[sp], #0x30` with `ldp` and watch the delta move from `sp_delta` to `post_sp_delta`.
+在每次调用前写下你预期的数据读、地址读、写和栈指针变化量。随后将 `[sp, #-0x30]!` 改为 `[sp], #0x30` 并改用 `ldp`，观察变化量如何从 `sp_delta` 转移到 `post_sp_delta`。
 
-### Lab B: the frame of keeps
+### 实验 B：keeps 的栈帧（Lab B: the frame of keeps）
 
 ```python
 info, listing = load_fixture("convention-aarch64-linux-O2")
@@ -281,9 +281,9 @@ keeps.frame_pointer
 [c.to_dict() for c in frame_cells(keeps)]
 ```
 
-Compare the offsets with the hand decode above. Then load `convention-arm64-macos-O2` and run the same three lines; the record moves to -16 and four registers sit below it. Then load `convention-x86_64-linux-O2-fp` and read `saved` for `keeps`: the frame pointer is back, and so is a `pushq %rax` whose only job is to make `(rsp + 8)` a multiple of 16 at the call.
+将偏移量与上文的手工解码结果核对。接着加载 `convention-arm64-macos-O2` 并再运行这三行代码：帧记录移到了 -16，其下方保存着四个寄存器。再加载 `convention-x86_64-linux-O2-fp` 并读取 `keeps` 的 `saved`：帧指针回来了，同时还多出一条仅用于让调用处 `(rsp + 8)` 成为 16 倍数的 `pushq %rax`。
 
-### Lab C: read-before-write on mixed
+### 实验 C：mixed 上的先读后写分析（Lab C: read-before-write on mixed）
 
 ```python
 info, listing = load_fixture("convention-x86_64-linux-O2")
@@ -294,9 +294,9 @@ expected_locations(SYSV, "mixed")["parameters"]
 expected_locations(WIN64, "mixed")["parameters"]
 ```
 
-The System V list is `rdi, xmm0, rsi, xmm1` and the Microsoft list is `rcx, xmm1, r8, xmm3`. Now load the Windows object and run the first three lines again. Then open the radare2 capture for the Linux object and find `[afv mixed]`: three doubles. Find the instruction that explains the third one.
+System V 列表为 `rdi, xmm0, rsi, xmm1`，Microsoft 列表为 `rcx, xmm1, r8, xmm3`。现在加载 Windows 目标文件再运行前三行。随后打开 Linux 目标对应的 radare2 捕获文件，找到 `[afv mixed]`：它列出了三个 double。找出解释第三个 double 的那条指令。
 
-### Lab D: the unwinder's second opinion
+### 实验 D：栈展开器的第二意见（Lab D: the unwinder's second opinion）
 
 ```python
 for row in seh_cross_check():
@@ -305,29 +305,29 @@ for row in eh_frame_cross_check("convention-x86_64-linux-O2-eh"):
     print(row["function"], row["cfiSaved"], row["cfiMaxOffset"], row["deepestStack"], row["agree"])
 ```
 
-Find the `pushq %rax` of `sum_varargs` in the SEH table and explain why the unwind code records it as an allocation. Then find `call8` in the `.eh_frame` table and explain the 32.
+在 SEH 表中找到 `sum_varargs` 的 `pushq %rax`，解释为什么展开码将其记录为栈分配。接着在 `.eh_frame` 表中找到 `call8`，解释为什么会出现 32。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Add a fourth target and a fourth rulebook.
+添加第四个编译目标和第四套规则检查。
 
-Requirements:
+要求：
 
-- Compile `convention.c` with `-target x86_64-apple-macos -O2` and capture its listing. Extend `describe_object()` to read the Mach-O `cputype` 0x01000007 and map it to the System V psABI, which Apple follows on x86-64, with the `_` symbol prefix.
-- Check that every function agrees with the System V checks. Record the one difference you find in the prologues: Darwin keeps the frame pointer at every optimization level.
-- Add a `-fstack-protector-strong` build of the Linux x86-64 object. Extend the prologue scan so the canary load from `%fs:0x28` and the store below the locals are recorded as a `canary` cell, and the compare before `ret` as the check that guards the epilogue.
-- Add a test that fails when a canary store is counted as a spilled argument.
-- Write the frame of `with_canary`-style code by hand before you run the analyzer, and keep the drawing beside the test.
+- 用 `-target x86_64-apple-macos -O2` 编译 `convention.c` 并捕获其反汇编清单。扩展 `describe_object()`，读取 Mach-O 的 `cputype` 0x01000007 并将其映射到 Apple 在 x86-64 上遵循的 System V psABI（带 `_` 符号前缀）。
+- 检查每个函数是否通过 System V 校验，并记录你在序言中发现的唯一差异：Darwin 在所有优化级别下都保留帧指针。
+- 新增一份以 `-fstack-protector-strong` 编译的 Linux x86-64 目标文件。扩展序言扫描逻辑，将从 `%fs:0x28` 加载金丝雀值（Canary）及将其存放在局部变量下方记录为一个 `canary` 栈单元，并将 `ret` 之前的比较记录为守护尾声的检查。
+- 添加一个测试，确保当金丝雀值存储被误计为溢出参数时测试会失败。
+- 在运行分析器之前先手绘类似 `with_canary` 代码的栈帧图，并将草图保存在测试旁。
 
-Success means `python3 code/main.py` reports the new object with every check agreeing, and the frame cells of the protected function show the canary between the locals and the saved registers.
+完成标准是：`python3 code/main.py` 报告新增目标文件且全部检查一致，受保护函数的栈帧单元清单将金丝雀置于局部变量与被保存寄存器之间。
 
-## Lesson Artifact
+## 交付物（Lesson Artifact）
 
-This lesson includes `outputs/skill-calling-conventions-and-stack-frames.md`. Use it to turn an object you built, its listing, and the C signatures into parameter locations, a frame layout, a return register, and a check of every inference against the rule it rests on and against the compiler's unwind data. It requires the header's ABI verdict first, forbids reading `cvtsi2sd` or `xor r, r` destinations as reads, and ends with the first disagreement.
+本课包含 `outputs/skill-calling-conventions-and-stack-frames.md`。你可以用它将自行编译的目标文件、反汇编清单和 C 函数签名转化为参数位置、栈帧布局与返回寄存器报告，并逐条对照规则依据与编译器栈展开数据进行核验。它要求先由文件头确定 ABI，禁止把 `cvtsi2sd` 或 `xor r, r` 的目的操作数算作读取，并在结尾指出第一处分歧。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the demo and the deterministic suite:
+运行演示与确定性测试套件：
 
 ```bash
 cd phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames
@@ -336,74 +336,74 @@ npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
-Verification should prove:
+验证应证明：
 
-- the ELF, COFF, and Mach-O headers of the seven objects name System V, Microsoft x64, AAPCS64, and Apple arm64
-- every object's symbol table lists the same twelve functions, with the Mach-O `_` prefix and the `ltmp0` label resolved
-- the listing parser keeps `ext` as the call target and keeps AArch64 immediates such as `#-0x30` intact
-- `leaq (%rdx,%rcx), %rax` reads two address registers and loads nothing; `xorl %eax, %eax` and `cvtsi2sd` are write-only; a pre-indexed `stp` moves `sp` before the store and a post-indexed `ldp` after the load
-- `keeps` at `-O2` is `55 41 56 53` on System V with a 24-byte frame and no frame pointer, `56 57 53 48 83 ec 20` on Microsoft x64 with a 56-byte frame, and `a9bd7bfd` first on AArch64 with the record at -48
-- the Apple build puts the record at -16 above four saved registers
-- every function has a frame pointer at `-O0` on Linux and none at `-O2`, and `-fno-omit-frame-pointer` brings it back with an alignment push
-- the `-O0` leaf uses 8 bytes of red zone under System V, `pushq %rax` under Microsoft x64, and `sub sp, sp, #0x10` under AAPCS64; `-mno-red-zone` removes the red zone use
-- every epilogue mirrors its prologue and the stack pointer is back at entry
-- `eight_args` reads six registers and slots 8 and 16, four registers and slots 40 to 64, or `x0` to `x7`, at both optimization levels
-- `mixed` is `rdi, xmm0, rsi, xmm1` under System V and `rcx, xmm1, r8, xmm3` under Microsoft x64, with `xmm0` as the result on both
-- the 16-byte struct travels in two registers under System V and AAPCS64 and by reference behind a hidden pointer under Microsoft x64
-- the 32-byte struct returns through `rdi`, `rcx`, or `x8`
-- the variadic callee reads `%al`, homes `rdx, r8, r9` at 16, 24, 32, saves `x1` to `x7` and `q0` to `q7`, or reads the caller's stack pointer on Apple
-- the callers set the expected registers, store 7 and 8 at 0 and 8 or 5 to 8 at 32 to 56, zero `%al` for the variadic call, and pass the result buffer address in `rdi`, `rcx`, or `x8`
-- all 489 checks agree with their rules
-- the six `UNWIND_INFO` entries match the prologue parse and the leaves have none
-- the 24 FDEs match the saved-register offsets and the deepest stack pointer
-- the tool captures record radare2's `amd64` and `ms`, rizin's `amd64` on the COFF object, the missing `rcx`, the three doubles, and angr's prototypes
-- the figure data embedded in the site module equals the analyzer's output
+- 七个目标文件的 ELF、COFF 与 Mach-O 文件头分别指向 System V、Microsoft x64、AAPCS64 与 Apple arm64
+- 每个目标文件的符号表都列出相同的十二个函数，且解析了 Mach-O 的 `_` 前缀和 `ltmp0` 标签
+- 清单解析器正确保留 `ext` 作为调用目标，并完整保留 `#-0x30` 等 AArch64 立即数
+- `leaq (%rdx,%rcx), %rax` 读取两个地址寄存器而不加载内存；`xorl %eax, %eax` 与 `cvtsi2sd` 为纯写入；前索引 `stp` 在存储前移动 `sp`，后索引 `ldp` 在加载后移动 sp
+- `-O2` 下的 `keeps` 在 System V 上以 `55 41 56 53` 开头（24 字节栈帧、无帧指针），在 Microsoft x64 上为 `56 57 53 48 83 ec 20`（56 字节栈帧），在 AArch64 上以 `a9bd7bfd` 开头（帧记录位于 -48）
+- Apple 构建版本将帧记录放在四个保存寄存器上方的 -16 处
+- Linux `-O0` 下每个函数都有帧指针，`-O2` 下均无帧指针，而 `-fno-omit-frame-pointer` 会带回帧指针及一条对齐用的压栈指令
+- `-O0` 叶函数在 System V 下使用 8 字节红区，在 Microsoft x64 下使用 `pushq %rax`，在 AAPCS64 下使用 `sub sp, sp, #0x10`；`-mno-red-zone` 会消除红区使用
+- 每个尾声都与序言镜像对称，且栈指针回到入口值
+- 在两个优化级别下，`eight_args` 均读取六个寄存器加槽位 8 和 16、四个寄存器加槽位 40 至 64，或 `x0` 至 `x7`
+- `mixed` 在 System V 下为 `rdi, xmm0, rsi, xmm1`，在 Microsoft x64 下为 `rcx, xmm1, r8, xmm3`，两者均以 `xmm0` 返回
+- 16 字节结构体在 System V 与 AAPCS64 下通过两个寄存器传递，在 Microsoft x64 下通过隐藏指针之后的引用传递
+- 32 字节结构体分别通过 `rdi`、`rcx` 或 `x8` 返回
+- 可变参数被调用者读取 `%al`、将 `rdx, r8, r9` 归位至 16、24、32、保存 `x1` 至 `x7` 和 `q0` 至 `q7`，或在 Apple 平台上读取调用者栈指针
+- 各调用方设置预期寄存器，将 7 与 8 存入 0 与 8 或将 5 至 8 存入 32 至 56，为可变参数调用清零 `%al`，并将结果缓冲区地址放入 `rdi`、`rcx` 或 `x8`
+- 全部 489 项检查均与各自规则一致
+- 六个 `UNWIND_INFO` 条目与序言解析匹配，且叶函数无条目
+- 全部 24 条 FDE 与保存寄存器偏移和最深栈指针匹配
+- 工具捕获文件记录了 radare2 的 `amd64` 与 `ms`、rizin 在 COFF 上的 `amd64`、缺失的 `rcx`、三个 double 参数，以及 angr 的函数原型
+- 嵌入站点模块的交互图数据与分析器输出一致
 
-## Production Failure Modes
+## 生产故障模式（Production Failure Modes）
 
-| Failure | What the weak tool reports | What the analysis must prove |
+| 故障 | 薄弱工具的说法 | 分析器必须证明的事实 |
 |---|---|---|
-| COFF object read as System V | `rdi` and `rsi` as arguments that the function never reads | The header says 0x8664; the convention is Microsoft x64 |
-| Register read only inside a `lea` | Seven arguments for an eight-argument function | Base and index registers are reads |
-| `cvtsi2sd` destination counted as a read | A third double argument in `xmm2` | The first write to `xmm2` is a write; `mixed` has two SSE arguments |
-| Positional slots read as sequences | `xmm0` named as the double argument on Windows | Slot 1 is `XMM1`, slot 3 is `XMM3` |
-| `push rbp` taken as a frame pointer | A frame pointer in an `-O2` function that uses `rbp` as an accumulator | Only `mov %rsp, %rbp` after the push creates one |
-| Red zone measured from the entry stack pointer | 216 bytes "below the stack pointer" | 128 bytes below the current stack pointer after an 88-byte `sub` |
-| Shadow store treated as locals | Stack arguments at 8 to 32 | Microsoft stack arguments start at 40 |
-| `lea` treated as a load | A stack argument at `0x60(%rsp)` in a variadic callee | `lea` computes `overflow_arg_area`; it loads nothing |
-| Hidden pointer read as a normal argument | `big_ret(void *, long long)` | The pointer is stored through and copied to `rax`, `rax`, or stays in `x8` |
-| Deepest CFA compared with the prologue frame | A mismatch on a caller that pushes outgoing arguments | Compare with the deepest stack pointer the body reaches |
-| Convention asserted from the ISA | `amd64` for a COFF object | The format picks the rulebook, then the ISA picks the registers |
-| Prototype trusted from one tool | Three doubles, or sixteen variadic parameters | The source signature or a second derivation must agree |
+| 把 COFF 目标当成 System V 读取 | 报告函数从未读取的 `rdi` 和 `rsi` 为参数 | 文件头机器类型为 0x8664，调用约定是 Microsoft x64 |
+| 仅在 `lea` 中读取的寄存器被忽略 | 八参数函数只报告七个参数 | 基址与变址寄存器同样属于读取 |
+| 将 `cvtsi2sd` 目的寄存器计作读取 | 在 `xmm2` 中多报告第三个 double 参数 | 对 `xmm2` 的首次访问是写入；`mixed` 只有两个 SSE 参数 |
+| 按连续序列解读位置槽位 | 在 Windows 上将 `xmm0` 报为 double 参数 | 1 号槽位是 `XMM1`，3 号槽位是 `XMM3` |
+| 将 `push rbp` 当成帧指针凭证 | 在把 `rbp` 当累加器的 `-O2` 函数中报出帧指针 | 唯有在压栈后执行 `mov %rsp, %rbp` 才构成帧指针 |
+| 从入口栈指针计算红区深度 | 报告“栈指针下方 216 字节” | 在 88 字节 `sub` 之后，位于当前栈指针下方 128 字节 |
+| 把影子区当作局部变量 | 报告栈参数位于 8 至 32 | Microsoft 栈参数从 40 开始 |
+| 将 `lea` 当成内存加载 | 在可变参数函数中报告 `0x60(%rsp)` 处有栈参数 | `lea` 只计算 `overflow_arg_area` 地址，并不加载数据 |
+| 把隐藏指针当成普通参数 | 报告签名为 `big_ret(void *, long long)` | 该指针被写入并复制到 `rax`、`rax`，或在 AArch64 上留在 `x8` |
+| 用最深 CFA 对比序言栈帧 | 在压入传出参数的调用方上报错 | 应当对比函数体实际达到的最深栈指针 |
+| 仅凭指令集断言调用约定 | 对 COFF 目标报出 `amd64` | 二进制格式决定规则手册，指令集再决定寄存器 |
+| 盲信单一工具给出的原型 | 报告三个 double 或十六个可变参数 | 必须由源码签名或第二条独立推导路径印证 |
 
-## Operational Rule
+## 运维规则（Operational Rule）
 
-Read the header before the first instruction, and name the rulebook. Place every saved register and every argument at an offset from the entry stack pointer, and check it against the rule that put it there and against the unwind data the compiler wrote for the same frame. Treat a tool's prototype as a claim until the bytes or the source confirm it.
+在读取第一条指令前先读文件头并确定规则手册。将每个被保存寄存器和每个参数定位于相对入口栈指针的偏移量，并同时对照放入它的 ABI 规则以及编译器为同一栈帧写入的栈展开数据加以核验。在字节或源码证实之前，把工具给出的任何原型都只当作待验证的声明。
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [System V Application Binary Interface, AMD64 Architecture Processor Supplement, Version 1.0 (sections 3.2.1 to 3.2.3, 4.2.4)](https://gitlab.com/x86-psABIs/x86-64-ABI)
-- [Microsoft x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
-- [Microsoft x64 stack usage](https://learn.microsoft.com/en-us/cpp/build/stack-usage)
-- [Microsoft x64 prolog and epilog](https://learn.microsoft.com/en-us/cpp/build/prolog-and-epilog)
-- [Microsoft x64 exception handling: RUNTIME_FUNCTION, UNWIND_INFO, UNWIND_CODE](https://learn.microsoft.com/en-us/cpp/build/exception-handling-x64)
-- [Arm Procedure Call Standard for the Arm 64-bit Architecture (AAPCS64), release 2025Q4](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst)
-- [Apple: Writing ARM64 code for Apple platforms](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms)
-- [DWARF Debugging Information Format Version 5, section 6.4 Call Frame Information](https://dwarfstd.org/doc/DWARF5.pdf)
-- [Clang driver frame-pointer defaults, `useFramePointerForTargetByDefault` in `CommonArgs.cpp`](https://github.com/llvm/llvm-project/blob/main/clang/lib/Driver/ToolChains/CommonArgs.cpp)
-- [Clang command line reference: `-fomit-frame-pointer`, `-momit-leaf-frame-pointer`](https://clang.llvm.org/docs/ClangCommandLineReference.html)
-- [Fedora 38 change: frame pointers by default](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)
-- [Ubuntu 24.04: performance engineering with frame pointers by default](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default)
-- [Ghidra compiler specification: `x86-64-gcc.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/x86/data/languages/x86-64-gcc.cspec)
-- [Ghidra compiler specification: `x86-64-win.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/x86/data/languages/x86-64-win.cspec)
-- [Ghidra compiler specification: `AARCH64.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/AARCH64/data/languages/AARCH64.cspec)
-- [Hex-Rays: SetType and the `__usercall` convention](https://docs.hex-rays.com/ida-actions/settype)
-- [Hex-Rays: Decompile as call](https://docs.hex-rays.com/ida-actions/hx_userdefinedcall)
-- [Binary Ninja API 6.0: `callingconvention` module](https://api.binary.ninja/binaryninja.callingconvention-module.html)
-- [Binary Ninja API 6.0: `platform` module](https://api.binary.ninja/binaryninja.platform-module.html)
-- [Binary Ninja user documentation: platform types](https://docs.binary.ninja/guide/types/platformtypes.html)
-- [The Official Radare2 Book: calling conventions](https://book.rada.re/analysis/calling_conventions.html)
-- [The Official Radare2 Book: code analysis](https://book.rada.re/analysis/code_analysis.html)
-- [angr documentation: decompiler analysis passes, including calling convention recovery](https://docs.angr.io/en/latest/analyses/decompiler.html)
-- [radare2 6.2.4 release](https://github.com/radareorg/radare2/releases/tag/6.2.4)
-- [rizin 0.9.1 release](https://github.com/rizinorg/rizin/releases/tag/v0.9.1)
+- [System V AMD64 ABI 处理器补充规范 1.0 版（第 3.2.1 至 3.2.3、4.2.4 节）](https://gitlab.com/x86-psABIs/x86-64-ABI)
+- [Microsoft x64 调用约定文档](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+- [Microsoft x64 栈使用规范](https://learn.microsoft.com/en-us/cpp/build/stack-usage)
+- [Microsoft x64 序言与尾声规范](https://learn.microsoft.com/en-us/cpp/build/prolog-and-epilog)
+- [Microsoft x64 异常处理：RUNTIME_FUNCTION、UNWIND_INFO、UNWIND_CODE](https://learn.microsoft.com/en-us/cpp/build/exception-handling-x64)
+- [Arm 64 位架构过程调用标准（AAPCS64），2025Q4 版](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst)
+- [Apple：为 Apple 平台编写 ARM64 代码](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms)
+- [DWARF 调试信息格式第 5 版，第 6.4 节调用帧信息](https://dwarfstd.org/doc/DWARF5.pdf)
+- [Clang 驱动默认帧指针策略：`CommonArgs.cpp` 中的 `useFramePointerForTargetByDefault`](https://github.com/llvm/llvm-project/blob/main/clang/lib/Driver/ToolChains/CommonArgs.cpp)
+- [Clang 命令行参考：`-fomit-frame-pointer`、`-momit-leaf-frame-pointer`](https://clang.llvm.org/docs/ClangCommandLineReference.html)
+- [Fedora 38 变更：默认启用帧指针](https://fedoraproject.org/wiki/Changes/fno-omit-frame-pointer)
+- [Ubuntu 24.04：默认开启帧指针进行性能工程分析](https://ubuntu.com/blog/ubuntu-performance-engineering-with-frame-pointers-by-default)
+- [Ghidra 编译器规范：`x86-64-gcc.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/x86/data/languages/x86-64-gcc.cspec)
+- [Ghidra 编译器规范：`x86-64-win.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/x86/data/languages/x86-64-win.cspec)
+- [Ghidra 编译器规范：`AARCH64.cspec`](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/Processors/AARCH64/data/languages/AARCH64.cspec)
+- [Hex-Rays：SetType 与 `__usercall` 调用约定](https://docs.hex-rays.com/ida-actions/settype)
+- [Hex-Rays：Decompile as call 文档](https://docs.hex-rays.com/ida-actions/hx_userdefinedcall)
+- [Binary Ninja API 6.0：`callingconvention` 模块](https://api.binary.ninja/binaryninja.callingconvention-module.html)
+- [Binary Ninja API 6.0：`platform` 模块](https://api.binary.ninja/binaryninja.platform-module.html)
+- [Binary Ninja 用户文档：平台类型](https://docs.binary.ninja/guide/types/platformtypes.html)
+- [官方 Radare2 手册：调用约定](https://book.rada.re/analysis/calling_conventions.html)
+- [官方 Radare2 手册：代码分析](https://book.rada.re/analysis/code_analysis.html)
+- [angr 文档：反编译器分析遍（含调用约定恢复）](https://docs.angr.io/en/latest/analyses/decompiler.html)
+- [radare2 6.2.4 发布页](https://github.com/radareorg/radare2/releases/tag/6.2.4)
+- [rizin 0.9.1 发布页](https://github.com/rizinorg/rizin/releases/tag/v0.9.1)

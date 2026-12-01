@@ -3,7 +3,7 @@
 > 注册表条目告诉你发布者声明了什么。生产准入则证明你获取了什么、观察到了什么、批准了什么，以及能够安全恢复什么。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 · 17（网关与注册表），阶段 13 · 18（生产身份验证）
 **Time:** 约 90 分钟
 
@@ -163,6 +163,7 @@ Registry API 在每条服务器记录旁附加响应级 `_meta` 对象。注册�
 ```bash
 cd phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 演示执行五个操作：
@@ -288,6 +289,7 @@ c.ledger.verify()
 ```bash
 cd phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 

@@ -3,7 +3,7 @@
 > 技能可以建议操作，只有宿主能授权，只有隔离边界能限制执行，只有验证能告诉你是否成功。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 13 · 25（技能调用与路由），Phase 13 · 15（MCP 安全 I）
 **Time:** ~120 分钟
 
@@ -284,6 +284,7 @@ skill-approval-decision
 cd "$(git rev-parse --show-toplevel)"
 cd phases/13-tools-and-protocols/26-skill-permissions-sandboxes-and-trust
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 

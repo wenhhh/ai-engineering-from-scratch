@@ -1,78 +1,78 @@
 {
   "lesson": "32-program-anatomy-elf-from-scratch",
-  "title": "Program Anatomy: An ELF Reader From Scratch",
+  "title": "程序剖析：从零编写 ELF 读取器（Program Anatomy: An ELF Reader From Scratch）",
   "questions": [
     {
       "stage": "pre",
-      "question": "Which rule applies to every analysis target in lessons 32 to 36?",
+      "question": "第 32 至 36 课中每一个分析目标都必须遵守哪条规则？",
       "options": [
-        "The target is a program you wrote and compiled yourself",
-        "The target is a program with a published source map",
-        "The target is a program smaller than one megabyte",
-        "The target is any program installed on your machine"
+        "目标是你自己编写并编译的程序",
+        "目标是附带已公开源码映射的程序",
+        "目标是体积小于一兆字节的程序",
+        "目标是机器上已安装的任意程序"
       ],
       "correct": 0,
-      "explanation": "The track analyzes only code you own. That keeps every lesson inside the authorization rules of 17 U.S.C. 1201(f), Directive 2009/24/EC, Sega, and Connectix."
+      "explanation": "本系列只分析归你所有的代码，从而使每节课都严格处在 17 U.S.C. 1201(f)、指令 2009/24/EC、Sega 与 Connectix 判例的授权范围内。"
     },
     {
       "stage": "check",
-      "question": "A symbol in a relocatable object has st_value 0x10 and st_shndx 2, and section 2 has sh_offset 0x40 and sh_addr 0. Where are its bytes in the file?",
+      "question": "可重定位目标文件中某符号的 st_value 为 0x10、st_shndx 为 2，且第 2 节的 sh_offset 为 0x40、sh_addr 为 0。它的字节位于文件何处？",
       "options": [
-        "At file offset 0x50, the section offset plus the value",
-        "At file offset 0x42, the section index plus the value",
-        "At file offset 0x10, because st_value is a file offset",
-        "At file offset 0x40, the start of its section"
+        "文件偏移 0x50 处，即节偏移加上符号值",
+        "文件偏移 0x42 处，即节索引加上符号值",
+        "文件偏移 0x10 处，因为 st_value 是文件偏移量",
+        "文件偏移 0x40 处，即其所属节的起始位置"
       ],
       "correct": 0,
-      "explanation": "In an object st_value is an offset inside the symbol's section. The file offset is sh_offset + st_value - sh_addr, here 0x40 + 0x10 - 0 = 0x50."
+      "explanation": "在目标文件中，st_value 是符号在所属节内部的偏移量。文件偏移等于 sh_offset + st_value - sh_addr，即 0x40 + 0x10 - 0 = 0x50。"
     },
     {
       "stage": "check",
-      "question": "A record in .rela.text reads offset 0x36, R_X86_64_PC32, .rodata+0x10, and the lea instruction that holds the field ends at 0x3a. Where does the lea point after linking?",
+      "question": ".rela.text 中一条记录为偏移 0x36、R_X86_64_PC32、.rodata+0x10，包含该字段的 lea 指令在 0x3a 处结束。链接后 lea 指向哪里？",
       "options": [
-        "At .rodata+0x36, the offset of the field",
-        "At .rodata+0x10, the addend names the target",
-        "At .text+0x10, relocations always point into the patched section",
-        "At .rodata+0x14, since S + A - P is added to the end of the instruction"
+        ".rodata+0x36，因为重定位字段自身就位于该节内",
+        ".rodata+0x10，因为加数直接给出了最终的目标地址",
+        ".text+0x10，因为重定位记录总是指向被修补的代码节",
+        ".rodata+0x14，因 S + A - P 会加到下条指令地址"
       ],
       "correct": 3,
-      "explanation": "The processor adds the stored value to 0x3a. The stored value is S + A - P with P = 0x36, so the result is .rodata + 0x10 + 4 = .rodata + 0x14."
+      "explanation": "处理器将存储的位移加到 0x3a 上。当 P = 0x36 时存储值为 S + A - P，因此最终地址为 .rodata + 0x10 + 4 = .rodata + 0x14。"
     },
     {
       "stage": "check",
-      "question": "Which structure does the ELF loader read to map an executable into memory?",
+      "question": "ELF 加载器读取哪一个结构来将可执行文件映射到内存？",
       "options": [
-        "The string table, found through e_shstrndx",
-        "The program header table, found through e_phoff",
-        "The symbol table, found through .symtab",
-        "The section header table, found through e_shoff"
+        "通过 e_shstrndx 找到的字符串表",
+        "通过 e_phoff 找到的程序头表",
+        "通过 .symtab 找到的符号表",
+        "通过 e_shoff 找到的节头表"
       ],
       "correct": 1,
-      "explanation": "Program headers are the execution view. A stripped executable can have no section header table at all and still run."
+      "explanation": "程序头提供执行视图。即使一个被剥离的可执行文件完全没有节头表，它依然可以正常运行。"
     },
     {
       "stage": "post",
-      "question": "How does a Mach-O reader find the length of a function from an nlist_64 entry?",
+      "question": "Mach-O 读取器如何根据 nlist_64 条目获取函数的字节长度？",
       "options": [
-        "It reads the n_desc field, which stores the function size in bytes",
-        "It takes the next symbol address in the same section minus this one",
-        "It reads the size from the section_64 record that contains the symbol",
-        "It reads the size from the LC_SYMTAB command, one field per symbol"
+        "读取 n_desc 字段，其中保存了函数的字节大小",
+        "用同一节中下一个符号的地址减去当前符号地址",
+        "从包含该符号的 section_64 记录中读取函数大小",
+        "从 LC_SYMTAB 加载命令中按符号逐一读取大小字段"
       ],
       "correct": 1,
-      "explanation": "nlist_64 has n_strx, n_type, n_sect, n_desc, and n_value, and no size field. The ELF st_size has no Mach-O counterpart in an object file."
+      "explanation": "nlist_64 只有 n_strx、n_type、n_sect、n_desc 和 n_value，没有大小字段。ELF 的 st_size 在 Mach-O 目标文件中没有对应字段。"
     },
     {
       "stage": "post",
-      "question": "Why do the lesson tests compare the reader with captured llvm-objdump text instead of running the tool?",
+      "question": "为什么课程测试将读取器与捕获的 llvm-objdump 文本比对，而不是在测试中直接运行该工具？",
       "options": [
-        "Because captured text parses faster than running the tool in each test",
-        "Because llvm-objdump cannot read relocatable objects without a Linux sysroot",
-        "Because the comparison runs on any machine and the oracle cannot drift",
-        "Because the course forbids every external tool, including the compiler"
+        "因为解析捕获的文本比每次测试运行工具更快",
+        "因为缺少 Linux sysroot 时工具无法读取可重定位目标文件",
+        "因为这样在任何机器上都能运行且参照基准不会漂移",
+        "因为课程禁止在环境中使用包括编译器在内的外部工具"
       ],
       "correct": 2,
-      "explanation": "The fixture holds the tool output from one known tool version. The tests need no tool installed, and a later tool release cannot change what the reader is compared against."
+      "explanation": "夹具保存了已知单一版本工具的输出。测试无需本地安装该工具，后续工具版本更新也不会改变比对基准。"
     }
   ]
 }

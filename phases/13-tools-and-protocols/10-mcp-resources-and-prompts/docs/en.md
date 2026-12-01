@@ -3,7 +3,7 @@
 > 工具执行操作，资源暴露可寻址内容，提示词打包用户选择的消息模板。好的 MCP 服务器让这些契约彼此分开、可预测。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13，第 07 课（构建 MCP 服务器），阶段 13，第 09 课（MCP 传输）
 **Time:** ~60 分钟
 
@@ -276,6 +276,7 @@ t3-primitive-sort
 ```bash
 cd phases/13-tools-and-protocols/10-mcp-resources-and-prompts/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 
@@ -301,6 +302,7 @@ Python 模型不打开真实 HTTP 连接，而是表示 SDK 必须放到请求�
 ```bash
 cd phases/13-tools-and-protocols/10-mcp-resources-and-prompts/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

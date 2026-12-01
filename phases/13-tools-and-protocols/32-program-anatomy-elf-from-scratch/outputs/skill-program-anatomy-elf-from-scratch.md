@@ -1,76 +1,76 @@
 ---
 name: program-anatomy-elf-from-scratch
-description: Read an ELF64 or Mach-O file the user built and report every structure, symbol, and relocation with its file range.
+description: 读取用户自行构建的 ELF64 或 Mach-O 文件，并报告每个结构、符号与重定位及其文件范围。
 version: 1.0.0
 phase: 13
 lesson: 32
 tags: [reverse-engineering, elf, mach-o, binary-formats, relocations, fixtures]
 ---
 
-Given a compiled object or executable that the user built from their own source, produce a layout report from the file bytes alone. Prove the report against tool output captured into fixtures. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定用户用自己的源码编译得到的目标文件或可执行文件，仅凭文件字节生成布局报告，并使用捕获到夹具中的工具输出验证该报告。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The source file and the exact compiler command that produced the target, so the target is a program the user built.
-- The target file: an ELF64 little-endian relocatable object, executable, or shared object, or a thin 64-bit Mach-O file.
-- Captured text from `llvm-objdump -h -t -r` (and `-p` for an executable), or `llvm-objdump --macho --private-headers` for Mach-O, with the tool version recorded.
-- The specification pages that name the fields: System V gABI chapters 4 and 5, x86-64 psABI Table 4.9, and Apple's `loader.h`, `nlist.h`, and `reloc.h`.
-- The questions the report must answer, for example the file range of one named function.
+- 源码文件及生成该目标的确切编译器命令，以证明分析目标是用户自行构建的程序。
+- 目标文件：ELF64 小端序可重定位目标文件、可执行文件或共享库，或者单架构 64 位 Mach-O 文件。
+- 捕获的工具文本：对于 ELF 为 `llvm-objdump -h -t -r`（可执行文件还需 `-p`），对于 Mach-O 为 `llvm-objdump --macho --private-headers`，并记录工具版本。
+- 命名各个字段的规范页面：System V gABI 第 4 章和第 5 章、x86-64 psABI 表 4.9，以及 Apple 的 `loader.h`、`nlist.h` 和 `reloc.h`。
+- 报告必须回答的问题，例如某一个指定函数的文件偏移范围。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Confirm authorization first. The target must be a program the user wrote and compiled, or one with written authorization the user can show. Stop when neither holds.
-2. Read the first bytes. `7f 45 4c 46` is ELF, and `cf fa ed fe` in file order is a little-endian 64-bit Mach-O. `ca fe ba be` is a universal binary that needs a thinned slice. Refuse a 32-bit class, a big-endian file, or an unknown magic with the observed bytes in the message.
-3. For ELF, unpack the 64-byte header with `<HHIQQQIHHHHHH` from offset 16. Check `e_shentsize` is 64 and `e_phentsize` is 56 before reading any table.
-4. Read the section header table at `e_shoff` and resolve names through the section at `e_shstrndx`. Record type, flags, offset, size, address, link, info, and alignment for every section. Mark `SHT_NOBITS` sections as owning no file bytes.
-5. Read `.symtab` as 24-byte `Elf64_Sym` records and split `st_info` into binding and type. Resolve names through `sh_link`. Print `*UND*`, `*ABS*`, and `*COM*` for the reserved section indexes.
-6. Read every `SHT_RELA` section as 24-byte records and split `r_info` into symbol and type. Name the type from the psABI table for the file's `e_machine`. Print the symbol with its signed addend, and print an unknown type as its number.
-7. Compute every function's file range as `sh_offset + st_value - sh_addr` with length `st_size`, and return the exact bytes. Report bytes between functions as padding that belongs to no symbol.
-8. Build the file offset map. Sort the header, the program header table, every section with file bytes, and the section header table by offset. Name every gap as inactive space and refuse overlaps.
-9. For an executable or shared object, read the program headers and map addresses through `PT_LOAD` with `p_offset + (address - p_vaddr)`. Report that a relocatable object has section-relative addresses only.
-10. For Mach-O, read `mach_header_64` and walk `ncmds` load commands by `cmdsize`. Read `LC_SEGMENT_64` with its `section_64` records, `LC_SYMTAB` with `nlist_64` entries, `LC_BUILD_VERSION`, and per-section relocations. Qualify every section as `segname,sectname`. Compute a function's length as the distance to the next symbol in its section.
-11. Compare every table with the captured tool text field by field. Report each disagreement with the field name, the reader's value, and the tool's value.
-12. Answer the user's questions with the computed values and quote the specification field that each value came from.
+1. 首先确认授权。目标必须是用户编写并编译的程序，或用户能够出示书面授权的程序。两者均不满足时立即停止。
+2. 读取前几个字节。`7f 45 4c 46` 为 ELF；按文件字节序排列的 `cf fa ed fe` 为小端序 64 位 Mach-O；`ca fe ba be` 为需要拆出单架构切片的通用二进制文件。遇到 32 位类别、大端序文件或未知魔数时立即拒绝，并在报错信息中附上观察到的字节。
+3. 对于 ELF，从偏移 16 起用 `<HHIQQQIHHHHHH` 解包 64 字节文件头。在读取任何表之前，检查 `e_shentsize` 为 64 且 `e_phentsize` 为 56。
+4. 读取位于 `e_shoff` 的节头表，并通过位于 `e_shstrndx` 的节解析名称。记录每个节的类型、标志、偏移、大小、地址、链接、信息与对齐方式。将 `SHT_NOBITS` 节标记为不占用任何文件字节。
+5. 将 `.symtab` 读取为 24 字节的 `Elf64_Sym` 记录，并将 `st_info` 拆分为绑定属性与类型。通过 `sh_link` 解析名称。对于保留的节索引，打印 `*UND*`、`*ABS*` 与 `*COM*`。
+6. 将每个 `SHT_RELA` 节读取为 24 字节记录，并将 `r_info` 拆分为符号与类型。根据文件 `e_machine` 对应的 psABI 表命名重定位类型。打印符号及其有符号加数，对未知类型直接打印数字。
+7. 按 `sh_offset + st_value - sh_addr` 与长度 `st_size` 计算每个函数的文件范围，并返回精确字节。将函数之间的字节报告为不属于任何符号的填充字节。
+8. 构建文件偏移映射表。按偏移量排序文件头、程序头表、每个占用文件字节的节以及节头表。将每处空隙命名为非活动空间，并拒绝任何重叠。
+9. 对于可执行文件或共享库，读取程序头并通过 `PT_LOAD` 用 `p_offset + (address - p_vaddr)` 映射地址。明确指出可重定位目标文件仅具备节内相对地址。
+10. 对于 Mach-O，读取 `mach_header_64`，并按 `cmdsize` 遍历 `ncmds` 条加载命令。读取带 `section_64` 记录的 `LC_SEGMENT_64`、带 `nlist_64` 条目的 `LC_SYMTAB`、`LC_BUILD_VERSION` 以及各节的重定位记录。用 `segname,sectname` 限定每个节的名称。以同一节内下一符号的距离计算函数长度。
+11. 将每张表逐字段与捕获的工具文本比对。如发现任何不一致，报告字段名称、读取器测得值与工具输出值。
+12. 使用计算出的数值回答用户问题，并引用每个数值来源的规范字段名。
 
-## Required report
+## 必需报告内容（Required report）
 
-For every target, report:
+对每个目标报告以下内容：
 
-- the file identity: format, class, byte order, machine, file kind, and file size
-- the header fields that locate every table
-- every section or Mach-O section with its index, name, type, flags, file offset, file size, address, and the tables it links to
-- every symbol with binding, type, section, value, size, and name
-- every relocation with its table, target section, offset, type name, symbol, and addend
-- every program header or segment with type, flags, offset, address, file size, memory size, and alignment
-- the file offset map with every gap named as inactive space and the total mapped bytes
-- the file range and exact bytes of each function the user asked about
-- the comparison with the captured tool output: fields compared, fields that agree, fields that differ
+- 文件标识：格式、类别、字节序、目标架构、文件类型与文件大小
+- 定位每张表的文件头字段
+- 每个节或 Mach-O 节的索引、名称、类型、标志、文件偏移、文件大小、地址以及所链接的表
+- 每个符号的绑定、类型、所属节、值、大小与名称
+- 每条重定位记录的所属表、目标节、偏移量、类型名、符号与加数
+- 每个程序头或段的类型、标志、偏移量、地址、文件大小、内存大小与对齐方式
+- 文件偏移映射表，其中每处空隙标为非活动空间，并给出已映射总字节数
+- 用户询问的每个函数的文件范围及精确字节
+- 与捕获工具输出的比对结果：已比对字段、一致字段、存在差异的字段
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Analyzing a program the user did not build and cannot show written authorization for.
-- Treating `st_value` as a file offset, or `sh_size` of a `SHT_NOBITS` section as file bytes.
-- Inventing a name for a section type, relocation type, load command, or flag that the specification does not list.
-- Reading the operand bytes at a relocated field as the final value.
-- Mapping a linked address through sections when `PT_LOAD` entries exist, or calling a linked address a runtime address.
-- Looking up a Mach-O section by `sectname` alone.
-- Expecting a size field in `nlist_64`.
-- Reading a universal binary as one Mach-O.
-- Running the comparison tool inside the tests instead of comparing with committed captured text.
-- Reporting agreement with the tool without listing the fields compared.
+- 分析非用户自建且无法出示书面授权的程序。
+- 把 `st_value` 当成文件偏移量，或把 `SHT_NOBITS` 节的 `sh_size` 当成文件字节。
+- 为规范未列出的节类型、重定位类型、加载命令或标志编造名称。
+- 直接把重定位字段位置上的操作数字节读作最终数值。
+- 在存在 `PT_LOAD` 表项时通过节头映射链接地址，或把链接地址称为运行时地址。
+- 仅凭 `sectname` 查找 Mach-O 节。
+- 期待 `nlist_64` 中存在大小字段。
+- 把通用二进制文件当成单个 Mach-O 文件来读取。
+- 在测试中实时运行外部比对工具，而不是与提交的捕获文本进行比对。
+- 未列出具体比对字段就宣称与工具输出一致。
 
-## Produce
+## 输出结构（Produce）
 
-Return these sections:
+返回以下章节：
 
-1. Authorization: the source, the build command, and who owns the target.
-2. Identity: format, machine, kind, size, and the header fields that locate the tables.
-3. Sections: the table with offsets, sizes, flags, and links.
-4. Symbols: the table with binding, type, section, value, and size.
-5. Relocations: the records with type names from the specification and the addend arithmetic for each one the user asked about.
-6. Segments: program headers or `LC_SEGMENT_64` records and the address-to-offset rule.
-7. File offset map: every byte range and its owner, with gaps named.
-8. Function bytes: the ranges and bytes requested.
-9. Oracle comparison: fields compared, agreements, disagreements.
+1. 授权信息（Authorization）：源码、构建命令与目标所有权归属。
+2. 文件标识（Identity）：格式、架构、类型、大小以及定位各表的文件头字段。
+3. 节表（Sections）：包含偏移、大小、标志与链接关系的表格。
+4. 符号表（Symbols）：包含绑定、类型、所属节、值与大小的表格。
+5. 重定位（Relocations）：带有规范类型名称的记录，以及用户所询问条目的加数算术推导。
+6. 段信息（Segments）：程序头或 `LC_SEGMENT_64` 记录，以及地址到偏移量的转换规则。
+7. 文件偏移映射（File offset map）：每个字节范围及其所属结构，并标明空隙。
+8. 函数字节（Function bytes）：请求查询的范围与字节序列。
+9. 参照比对（Oracle comparison）：已比对字段、一致项与差异项。
 
-End with the first disagreement between the reader and the captured tool output. When there is none, state the tool version the capture came from.
+最后以读取器与捕获工具输出之间的第一处差异收尾；若完全一致，则写明捕获文本所来自的工具版本。

@@ -1,90 +1,90 @@
 {
   "lesson": "43-bytecode-and-managed-formats",
-  "title": "Beyond Native Code: Python, JVM, .NET, and WebAssembly Bytecode",
+  "title": "超越原生机器码：Python、JVM、.NET 与 WebAssembly 字节码（Beyond Native Code: Python, JVM, .NET, and WebAssembly Bytecode）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A decompiler prints \"Unsupported opcode\" on a .pyc file whose first four bytes are 2b 0e 0d 0a. What does the header say?",
+      "question": "反编译器在一个 .pyc 文件上打印出 \"Unsupported opcode\"，而该文件前四个字节是 2b 0e 0d 0a。文件头说明了什么？",
       "options": [
-        "The file was compiled with optimisation level 2",
-        "The file is hash-based and the hash failed",
-        "The file is corrupt, because a pyc must start with the bytes of the word cpython",
-        "The magic word is 3627, which is the number CPython 3.14 writes, and the tool has no opcode table for that version"
+        "该文件在生成时启用了最高级别的 -O2 优化标志，导致指令序列被压缩",
+        "该文件采用基于哈希的校验格式，并且导入时源码哈希校验未能通过",
+        "该文件已经损坏，因为合法的 pyc 必须以单词 cpython 的 ASCII 字节开头",
+        "魔数是 3627（CPython 3.14 写入的编号），而该工具缺少对应版本的操作码表"
       ],
       "correct": 3,
-      "explanation": "The first two bytes are the little-endian magic word 0x0e2b = 3627, the value in the CPython 3.14 header file. CR LF follow so a text-mode read breaks the magic. Nothing here is about corruption or the hash."
+      "explanation": "前两个字节是小端序魔数 0x0e2b = 3627，正是 CPython 3.14 头文件中的数值。紧随其后的是 CR LF，因此以文本模式读取会破坏魔数。这与文件损坏或哈希无关。"
     },
     {
       "stage": "check",
-      "question": "Why can main.py read the names, constants, and line table of a 3.11 pyc while running under 3.14, but cannot list its instructions?",
+      "question": "为什么 main.py 在 Python 3.14 下运行时能读出 3.11 pyc 的名称、常量和行号表，却无法列出它的指令？",
       "options": [
-        "Because 3.14 removed the dis module",
-        "Because marshal has a stable type-code format that the lesson re-implements, while opcode numbers and cache layouts change between versions and dis knows only the running interpreter's table",
-        "Because 3.11 files are encrypted",
-        "Because the names live in a separate .pyi file"
+        "因为 Python 3.14 从标准库中彻底移除了 dis 反汇编模块以精简运行时体积",
+        "因为 marshal 类型码格式稳定，但操作码随版本变化而 dis 只认自身版本",
+        "因为 Python 3.11 生成的 pyc 字节码段在写入磁盘前经过了版本专属密钥加密",
+        "因为字节码文件中的函数名与局部变量名被单独存放在旁边的 .pyi 存根文件中"
       ],
       "correct": 1,
-      "explanation": "The unmarshaller reads type codes and the code object field order from marshal.c. The instruction bytes are opaque without the opcode table of the version that wrote them, which is why python3.11 -m dis was captured into the fixtures."
+      "explanation": "反序列化器按照 marshal.c 读取类型码与代码对象字段顺序。如果没有写入文件的那个版本的操作码表，指令字节就是不透明的，这也是为什么测试夹具中事先采集了 python3.11 -m dis 的输出。"
     },
     {
       "stage": "check",
-      "question": "In Ledger-g.class the bytes at pc 4 are aa 00 00 00 00 00 00 2c 00 00 00 06 00 00 00 0a then five 4-byte values. What are the three zero bytes after aa?",
+      "question": "在 Ledger-g.class 中，pc 4 处的字节是 aa 00 00 00 00 00 00 2c 00 00 00 06 00 00 00 0a 后跟五个 4 字节值。aa 后面的三个零字节是什么？",
       "options": [
-        "Three nop instructions",
-        "The high bytes of the default offset",
-        "Padding so that the default, low, and high words start at a pc that is a multiple of 4, as JVMS 6.5 tableswitch requires",
-        "The constant pool index of the switch"
+        "编译器为了对齐跳转目标而在开关表前插入的三条连续 nop 空操作指令",
+        "紧接其后的 32 位默认跳转偏移量字段在字节序列中所占的高位零字节",
+        "对齐填充字节，使后续 32 位操作数从 4 字节对齐的 pc 地址处起算",
+        "用于索引常量池中对应当前 switch 控制表达式类型条目的常量池下标值"
       ],
       "correct": 2,
-      "explanation": "The opcode sits at pc 4, so the next 4-aligned pc is 8. The default offset 0x2c = 44 is relative to the opcode address, giving target 48. Then low 6 and high 10 announce five entries."
+      "explanation": "操作码位于 pc 4，因此下一个 4 字节对齐的 pc 是 8。default 偏移量 0x2c = 44 相对于操作码地址计算，目标为 48。随后的 low 6 和 high 10 宣告后面有五个跳转表项。"
     },
     {
       "stage": "check",
-      "question": "javac -g:none shrinks Ledger.class from 1832 bytes (javac -g) to 1404 bytes. Which bytes went away?",
+      "question": "javac -g:none 将 Ledger.class 从 1832 字节（javac -g）缩减到 1404 字节。消失的是哪些字节？",
       "options": [
-        "The method bodies, which were recompiled in a compact form",
-        "The LineNumberTable, LocalVariableTable, and SourceFile attributes and their constant pool strings, while every Code array stays byte for byte identical",
-        "The StackMapTable, which only debuggers use",
-        "The constant pool, which the JVM rebuilds at load time"
+        "所有方法体内的字节码指令序列被编译器重新编码为一种更紧凑的压缩形式",
+        "行号表、局部变量表、源文件属性及相关字符串，Code 字节码保持不变",
+        "仅供外部调试器单步断点使用的 StackMapTable 栈映射表属性及相关常量池项",
+        "整个常量池结构，因为 JVM 会在类加载阶段从字面量重新构建新的常量池"
       ],
       "correct": 1,
-      "explanation": "The lesson test compares the grade Code array across the three builds and finds the same 50 bytes. Only the debug attributes and the Utf8 entries they reference disappear. StackMapTable stays because the verifier needs it."
+      "explanation": "课程测试对比了三种构建中 grade 的 Code 数组，发现是完全相同的 50 个字节。只有调试属性及其引用的 Utf8 条目消失了。StackMapTable 因为校验器需要而保留。"
     },
     {
       "stage": "check",
-      "question": "ledger.wasm has no name section, yet wasm-objdump prints <grade> on the function. Where did the name come from, and what name is still missing?",
+      "question": "ledger.wasm 没有 name 节，但 wasm-objdump 依然在函数上打印了 <grade>。这个名字从何而来，又还有什么名字缺失？",
       "options": [
-        "From the Code section header, which starts every body with its name",
-        "From the Type section, which stores a name per function type",
-        "From the Export section, which maps the string grade to function index 2; the local names score and bucket are missing until wat2wasm --debug-names adds a name custom section",
-        "From the Data segment at offset 1024"
+        "来自 Code 节的节头字段，因为每个函数体在编码开始处都会附带自身字符串名称",
+        "来自 Type 节的函数签名表，其中为每个独立的函数类型签名都保存了一份名称",
+        "来自 Export 节的函数导出映射；局部变量名需用 --debug-names 才有",
+        "来自文件偏移 1024 处 Data 数据段中以空字符分隔存储的字符串字面量常量池"
       ],
       "correct": 2,
-      "explanation": "Exports carry strings for exported functions only. Locals have no names anywhere in the plain module. The names build grows the file from 290 to 425 bytes and adds function and local names as a custom section."
+      "explanation": "Export 节只为导出函数携带字符串。普通模块的任何地方都不保存局部变量名。加入调试名称的构建将文件从 290 字节增至 425 字节，并在自定义节中添加了函数名与局部变量名。"
     },
     {
       "stage": "post",
-      "question": "The MethodDef row for Grade has signature blob 00 01 08 08 and the body header names local signature token 0x11000001 with blob 07 01 08. Which fact about Grade is still missing from the assembly?",
+      "question": "Grade 的 MethodDef 行带有签名 blob 00 01 08 08，方法体头指定局部签名令牌 0x11000001 及 blob 07 01 08。关于 Grade 的哪项信息在程序集中依然缺失？",
       "options": [
-        "The name of the local variable, because ECMA-335 metadata stores local types in a StandAloneSig and leaves local names to the separate PDB file",
-        "The parameter name",
-        "The return type",
-        "The parameter type"
+        "局部变量名称，元数据只存类型而将名称留给单独的 PDB 文件",
+        "方法签名中所声明的唯一整型形参的原始源代码参数名称",
+        "该方法向调用方返回计算结果时所遵循的静态返回值类型",
+        "该方法签名中唯一参数在元数据里声明的精确整型类型"
       ],
       "correct": 0,
-      "explanation": "The blob says static int32(int32), the Param table row says score, and the StandAloneSig says one int32 local. No table holds a local name. The fixture was built with DebugType none, so there is no PDB."
+      "explanation": "签名 blob 说明是 static int32(int32)，Param 表行给出 score，StandAloneSig 说明有一个 int32 局部变量。没有任何元数据表保存局部变量名。该夹具以 DebugType none 构建，因此没有 PDB。"
     },
     {
       "stage": "post",
-      "question": "In which of the five containers does a decompiler have to rebuild the switch from jumps, rather than read it as one instruction or one block?",
+      "question": "在这五种容器中的哪几种里，反编译器必须从跳转指令重建 switch，而不是将其作为一条指令或一个块读取？",
       "options": [
-        "The .NET assembly, because switch is a prefix",
-        "The CPython pyc, where grade is four COMPARE_OP and POP_JUMP_IF_FALSE pairs, and the native object, where it is a jmpq through a relocation table",
-        "The JVM class, because tableswitch is a jump table",
-        "The WebAssembly module, because br_table has no structure"
+        ".NET 程序集，因为其中的 CIL switch 在编码规范中是附着在跳转前的前缀字节",
+        "CPython pyc（比较加条件跳转）以及原生目标文件（重定位间接跳转）",
+        "JVM class 文件，因为 tableswitch 本质上是分布在方法体多处的非连续跳转表指令",
+        "WebAssembly 模块，因为 br_table 操作码本身在二进制编码中不附带嵌套块结构"
       ],
       "correct": 1,
-      "explanation": "tableswitch, br_table, and CIL switch each carry their case targets in one instruction, and Wasm nests the cases in blocks. CPython and x86-64 store only jumps, which is why their decompilers depend on control-flow analysis and break when the jump shapes change."
+      "explanation": "tableswitch、br_table 与 CIL switch 都在一条指令中携带所有分支目标，且 Wasm 将各分支嵌套在块中。只有 CPython 与 x86-64 只保存零散跳转，因此它们的反编译器依赖控制流分析且会在跳转形状变化时失效。"
     }
   ]
 }

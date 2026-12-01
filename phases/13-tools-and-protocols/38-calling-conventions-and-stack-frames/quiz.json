@@ -1,102 +1,102 @@
 {
   "lesson": "38-calling-conventions-and-stack-frames",
-  "title": "Calling Conventions and Stack Frames: System V, Windows x64, and AArch64",
+  "title": "调用约定与栈帧：System V、Windows x64 与 AArch64（Calling Conventions and Stack Frames: System V, Windows x64, and AArch64）",
   "questions": [
     {
       "stage": "pre",
-      "question": "The same C function double mixed(int i, double d, long long l, float f) is compiled for Linux x86-64 and for Windows x64. Which registers hold the four arguments?",
+      "question": "同一份 C 函数 double mixed(int i, double d, long long l, float f) 分别针对 Linux x86-64 与 Windows x64 编译。哪组寄存器存放这四个参数？",
       "options": [
-        "Both use edi, xmm0, rsi, xmm1, because both ABIs fill integer and SSE lists in order",
-        "System V: edi, xmm0, rsi, xmm1 (two lists). Microsoft x64: ecx, xmm1, r8, xmm3 (one slot per position)",
-        "System V passes d and f on the stack, because SSE registers carry only return values",
-        "Both use ecx, xmm0, rdx, xmm1, because both ABIs start the integer list at rcx"
+        "两者都使用 edi、xmm0、rsi、xmm1，因为两个 ABI 都按顺序独立填满整型与 SSE 列表",
+        "System V：edi, xmm0, rsi, xmm1；Win64：ecx, xmm1, r8, xmm3",
+        "System V 会将 d 和 f 放在栈上传递，因为 SSE 寄存器在该调用约定下只用于存放返回值",
+        "两者都使用 ecx、xmm0、rdx、xmm1，因为两个 ABI 的整型参数寄存器列表都从 rcx 开始"
       ],
       "correct": 1,
-      "explanation": "psABI 3.2.3 assigns INTEGER and SSE classes from two separate register lists. The Microsoft convention is positional: argument k uses RCX/RDX/R8/R9 or XMM0 to XMM3 for slot k, so a double in slot 1 goes to XMM1 and a float in slot 3 in XMM3."
+      "explanation": "psABI 3.2.3 从两条相互独立的列表分配 INTEGER 与 SSE 参数。Microsoft 约定则按位置配对：第 k 个槽位使用 RCX/RDX/R8/R9 或 XMM0 至 XMM3，因此 1 号槽位的 double 进 XMM1，3 号槽位的 float 进 XMM3。"
     },
     {
       "stage": "check",
-      "question": "At -O2 the Microsoft x64 build of eight_args reads its fifth argument at 0x28(%rsp) with no prologue. Where does 0x28 come from?",
+      "question": "在 -O2 下，Microsoft x64 编译的 eight_args 没有序言，直接从 0x28(%rsp) 读取第五个参数。0x28 是怎么来的？",
       "options": [
-        "The frame pointer offset plus the saved rbp that the prologue pushed before the body",
-        "Five 8-byte argument slots counted up from the stack pointer, one slot per argument",
-        "Alignment padding that the compiler chose so the load is on a 16-byte boundary",
-        "8 bytes of return address plus the 32-byte shadow store for the four register arguments"
+        "帧指针偏移加上函数体开始前序言压入栈中的被保存 rbp 寄存器大小",
+        "从栈指针向上顺数的五个 8 字节参数槽位，每个参数正好占用一个槽位",
+        "编译器为了保证此次内存加载位于 16 字节对齐边界而插入的对齐填充字节",
+        "8 字节返回地址加上为四个寄存器参数预留的 32 字节影子区"
       ],
       "correct": 3,
-      "explanation": "On entry 0(%rsp) is the return address and 8(%rsp) to 39(%rsp) are the four home slots. The first stack argument therefore starts at 40, which is 0x28."
+      "explanation": "入口处 0(%rsp) 存放返回地址，8(%rsp) 至 39(%rsp) 是四个归位槽位，因此第一个栈参数正好从偏移 40（即 0x28）开始。"
     },
     {
       "stage": "check",
-      "question": "keeps at -O2 on System V begins with pushq %rbp; pushq %r14; pushq %rbx and then calls ext with no subq. Why is the stack aligned at the call?",
+      "question": "System V 下 -O2 编译的 keeps 开头是 pushq %rbp; pushq %r14; pushq %rbx，接着没有 subq 就直接调用 ext。为什么调用点栈是对齐的？",
       "options": [
-        "24 bytes of pushes plus the 8-byte return address is 32, a multiple of 16",
-        "The callee ext realigns the stack in its own prologue before it uses it",
-        "Every pushq keeps the stack 16-byte aligned, so any number of pushes is aligned",
-        "The red zone absorbs the misalignment, so the call does not need a subq"
+        "24 字节压栈加上 8 字节返回地址共 32 字节，刚好是 16 的倍数",
+        "被调用函数 ext 会在使用栈之前于自己的序言里重新对齐栈指针",
+        "每次 pushq 都会保持 16 字节对齐，因此任意次压栈后都是对齐的",
+        "红区会吸收这部分未对齐字节，因此该调用点不需要额外的 subq"
       ],
       "correct": 0,
-      "explanation": "psABI 3.2.2 says (%rsp + 8) is a multiple of 16 on entry. Three pushes bring the depth to 24, and 24 + 8 = 32, so the call site is aligned without a subq."
+      "explanation": "psABI 3.2.2 规定入口处 (%rsp + 8) 为 16 的倍数。三次压栈使深度达到 24，24 + 8 = 32，因此无需 subq 调用点即已对齐。"
     },
     {
       "stage": "check",
-      "question": "The AArch64 keeps prologue is stp x29, x30, [sp, #-0x30]!; str x21, [sp, #0x10]; mov x29, sp; stp x20, x19, [sp, #0x20]. Where is the frame record?",
+      "question": "AArch64 下 keeps 的序言是 stp x29, x30, [sp, #-0x30]!; str x21, [sp, #0x10]; mov x29, sp; stp x20, x19, [sp, #0x20]。帧记录位于何处？",
       "options": [
-        "At the top of the frame next to the caller, because the record must be above the saves",
-        "At sp+0 and sp+8 after the prologue: x29 at the lower address, x30 above, x29 points at it",
-        "Nowhere, because a function that saves x21 does not need a frame record",
-        "In x19 and x20, because the stp of x20 and x19 stores the record last"
+        "位于栈帧顶部紧邻调用者，因为帧记录必须放在所有保存寄存器上方",
+        "在序言后的 sp+0 与 sp+8：x29 在低地址，x30 在高地址，x29 指向此处",
+        "不存在帧记录，因为保存了 x21 的函数不需要在栈上建立任何帧记录",
+        "位于 x19 与 x20 所在槽位，因为最后执行的 stp 会将帧记录写入栈中"
       ],
       "correct": 1,
-      "explanation": "The pre-indexed stp stores x29 at the new sp and x30 at sp+8, and mov x29, sp makes x29 point at the pair. The Apple arm64 build of the same function puts the record at the top of the frame instead."
+      "explanation": "前索引 stp 将 x29 存入新的 sp、将 x30 存入 sp+8，随后 mov x29, sp 让 x29 指向这对值。同一函数在 Apple arm64 构建下则把帧记录放在栈帧顶部。"
     },
     {
       "stage": "check",
-      "question": "At -O0 the System V build of eight_args stores six argument registers to -0x8(%rbp) through -0x30(%rbp) without a subq. What makes those stores legal?",
+      "question": "在 -O0 下，System V 编译的 eight_args 未执行 subq 就把六个参数寄存器存到 -0x8(%rbp) 至 -0x30(%rbp)。是什么让这些存储合法？",
       "options": [
-        "They sit in the 128-byte red zone below rsp, and the leaf makes no call that overwrites them",
-        "rbp points 48 bytes below rsp after the prologue, so the stores are above rsp",
-        "The caller allocated the 48 bytes before the call, as part of its outgoing area",
-        "The stores go into the caller's frame, which the callee owns until it returns"
+        "它们位于 rsp 下方 128 字节红区内，且该叶函数没有会覆盖它们的调用",
+        "序言结束后 rbp 指向 rsp 下方 48 字节，因此这些存储都落在 rsp 上方",
+        "调用者在发起调用之前作为传出参数区的一部分提前分配好了这 48 字节",
+        "这些存储写入了调用者自己的栈帧中，由被调用者在返回前临时借用"
       ],
       "correct": 0,
-      "explanation": "The red zone is the 128 bytes beyond %rsp that signal handlers do not modify. The Microsoft and AArch64 Linux builds of the same function allocate the space with subq or sub sp instead, because those ABIs have no red zone."
+      "explanation": "红区是 %rsp 之外不会被信号处理程序修改的 128 字节区域。同一函数在 Microsoft 与 AArch64 Linux 下必须用 subq 或 sub sp 分配空间，因为它们没有红区。"
     },
     {
       "stage": "post",
-      "question": "struct big big_ret(long long seed) returns a 32-byte struct. How does each ABI return it?",
+      "question": "struct big big_ret(long long seed) 返回一个 32 字节结构体。三种 ABI 分别如何返回它？",
       "options": [
-        "All three return it in four registers, because each ABI has four result registers",
-        "Buffer address in rdi (seed to rsi), in rcx (seed to rdx), or in x8 (seed stays in x0)",
-        "System V and Microsoft x64 return it in rax:rdx, and AArch64 returns it in x0:x1",
-        "All three return it on the stack above the return address, in the caller's frame"
+        "三者都在四个寄存器中返回，因为每种 ABI 都提供四个结果寄存器",
+        "缓冲区地址放 rdi（seed 移到 rsi）、放 rcx（seed 移到 rdx）或放 x8（seed 留 x0）",
+        "System V 与 Microsoft x64 通过 rax:rdx 返回，而 AArch64 通过 x0:x1 返回",
+        "三者都通过调用者栈帧中返回地址上方的空间来返回该大型结构体"
       ],
       "correct": 1,
-      "explanation": "psABI 3.2.3 classes a 32-byte aggregate as MEMORY and passes the address in %rdi as if it were the first argument. Microsoft shifts the real arguments right by one after the hidden pointer in RCX. AAPCS64 6.9 uses the indirect result register x8 and leaves x0 to x7 untouched."
+      "explanation": "psABI 3.2.3 将 32 字节聚合体归为 MEMORY 类，把地址如同首参那样放在 %rdi。Microsoft 在隐藏指针 RCX 之后将实参右移一位。AAPCS64 6.9 使用间接结果寄存器 x8 并保持 x0 至 x7 不变。"
     },
     {
       "stage": "post",
-      "question": "radare2 6.2.4 lists seven arguments for eight_args at -O2 on System V: rdi, rsi, rdx, r8, r9 and two stack slots. Which argument is missing and why?",
+      "question": "radare2 6.2.4 为 System V 下 -O2 的 eight_args 列出了七个参数：rdi、rsi、rdx、r8、r9 和两个栈槽位。漏掉了哪个参数，为什么？",
       "options": [
-        "rcx, because its only read is the index of leaq (%rdx,%rcx), %rax",
-        "r9, because r9 is callee-saved and the tool skips callee-saved registers",
-        "The second stack slot, because 16 bytes above rsp is outside the frame",
-        "Nothing, because the function reads only seven values from its inputs"
+        "rcx，因为唯一读取在 leaq (%rdx,%rcx), %rax 变址中",
+        "r9，因为 r9 属于被调用者保存寄存器，工具分析时跳过了该类寄存器",
+        "第二个栈槽位，因为 rsp 上方 16 字节已经超出了当前栈帧的合法范围",
+        "没有漏掉任何参数，因为该函数在机器码里实际上只从输入读取了七个值"
       ],
       "correct": 0,
-      "explanation": "The source has eight parameters and the bytes read %rcx once, inside a lea. The analyzer in this lesson counts base and index registers as reads and finds all six register arguments. The tool output disagrees with the source, so record it as a finding to verify."
+      "explanation": "源码有八个参数，机器码在 lea 中读取过一次 %rcx。本课分析器将基址与变址寄存器计为读取，因而找齐六个寄存器参数；工具输出与源码不符时应记录为待核查发现。"
     },
     {
       "stage": "post",
-      "question": "The .xdata entry for keeps in the Windows object is 01 07 04 00 07 32 03 30 02 70 01 60. What does it say?",
+      "question": "Windows 目标文件中 keeps 的 .xdata 条目为 01 07 04 00 07 32 03 30 02 70 01 60。它表示什么？",
       "options": [
-        "Version 1, frame register rbp with offset 0x70, and three pushes of rbx, rdi, rsi",
-        "Version 1, a 7-byte prolog, an 8-byte allocation at offset 7, then pushes of rbx, rdi, rsi",
-        "Version 1, a 7-byte prolog, and three nonvolatile saves into the shadow store",
-        "Version 1, a 7-byte prolog, a 32-byte allocation at offset 7, then pushes of rbx, rdi, rsi"
+        "版本 1，偏移 0x70 处的帧寄存器 rbp，以及 rbx、rdi、rsi 三次压栈",
+        "版本 1，7 字节序言，偏移 7 处分配 8 字节，以及 rbx、rdi、rsi 压栈",
+        "版本 1，7 字节序言，以及将三个非易失寄存器保存到影子区槽位",
+        "版本 1，7 字节序言，偏移 7 处分配 32 字节，以及 rbx、rdi、rsi 压栈"
       ],
       "correct": 3,
-      "explanation": "The UNWIND_CODE byte 0x32 is op 2 (UWOP_ALLOC_SMALL) with info 3, so 3*8+8 = 32 bytes. The bytes 0x30, 0x70, 0x60 are op 0 (UWOP_PUSH_NONVOL) with register numbers 3, 7, 6: rbx, rdi, rsi. That matches the prologue 56 57 53 48 83 ec 20 read from the bytes."
+      "explanation": "UNWIND_CODE 字节 0x32 表示操作码 2（UWOP_ALLOC_SMALL）且 info 为 3，即 3*8+8 = 32 字节。0x30、0x70、0x60 表示操作码 0（UWOP_PUSH_NONVOL），寄存器号 3、7、6 分别为 rbx、rdi、rsi，与字节 56 57 53 48 83 ec 20 完全吻合。"
     }
   ]
 }

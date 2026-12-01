@@ -3,7 +3,7 @@
 > 技能在正文加载之前就开始发挥作用。名称和描述为它赢得目录位置，更深层文件只有在任务用到时才获得上下文空间。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 13 · 22（智能体技能：可移植契约与运行时边界）
 **Time:** ~105 分钟
 
@@ -230,6 +230,7 @@ skill-resource-containment
 cd "$(git rev-parse --show-toplevel)"
 cd phases/13-tools-and-protocols/24-skill-discovery-and-progressive-disclosure
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 

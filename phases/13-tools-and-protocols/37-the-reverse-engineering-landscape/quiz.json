@@ -1,78 +1,78 @@
 {
   "lesson": "37-the-reverse-engineering-landscape",
-  "title": "The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built",
+  "title": "逆向工程全景：发展历史、工具家族与反编译器构造（The Reverse Engineering Landscape: History, Tool Families, and How a Decompiler Is Built）",
   "questions": [
     {
       "stage": "pre",
-      "question": "radare2, rizin, angr, and Ghidra all open ledger-x86_64-O1.o and report four functions, yet grade sits at 0x08000050, 0x400010, and 0x100010 in three of them. What explains the three addresses?",
+      "question": "radare2、rizin、angr 和 Ghidra 打开同一个 ledger-x86_64-O1.o 后都报告四个函数，但前三款工具分别将 grade 放在 0x08000050、0x400010 和 0x100010。该如何解释这三个地址？",
       "options": [
-        "The object was compiled three times and the compiler placed grade differently each time",
-        "Each tool chooses its own base address for a relocatable object, so the same function keeps its .text offset 0x10 under three different bases",
-        "The symbol table stores three alternative addresses and each tool picks one of them",
-        "Two of the tools disassembled the wrong section and the addresses belong to .rodata"
+        "该目标文件被重新编译了三次，编译器每次都将 grade 放到了不同位置",
+        "可重定位文件无固定基址，各工具自选基址，函数 .text 偏移仍为 0x10",
+        "符号表中存放着三个备选地址，每款工具各自从中挑选了一个不同的值",
+        "其中两款工具反汇编了错误的节区，这些地址实际位于 .rodata 中"
       ],
       "correct": 1,
-      "explanation": "A relocatable object has no load address. radare2 and rizin map the file at 0x08000000, angr at 0x400000, Ghidra at 0x100000. Subtracting the .text base gives the same offset 0x10 in every tool."
+      "explanation": "可重定位目标文件没有加载地址。radare2 和 rizin 将文件映射到 0x08000000，angr 映射到 0x400000，Ghidra 映射到 0x100000。减去各自的 .text 基址后，每款工具得到的偏移都是 0x10。"
     },
     {
       "stage": "check",
-      "question": "On ledger-x86_64-O0.o the harness reports 3 blocks for grade in radare2, 8 in rizin and angr, and 9 in Ghidra. Which statement matches the captured evidence?",
+      "question": "在 ledger-x86_64-O0.o 上，测试框架报告 radare2 为 grade 给出 3 个基本块，rizin 和 angr 为 8 个，Ghidra 为 9 个。哪项陈述符合捕获证据？",
       "options": [
-        "angr found more code than Ghidra because it decodes the alignment padding as case blocks",
-        "radare2 decoded the case blocks but merged them into one block because they share a target",
-        "Ghidra split the switch block at the jmp rax to place its switchD label, rizin resolved five cases as a switch_op, and radare2 stopped at the indirect jump with 36 bytes never reached",
-        "The four counts come from four different functions and the harness mixed them up"
+        "angr 比 Ghidra 找到了更多代码，因为它在对齐填充字节上也解码出了分支块",
+        "radare2 解码了全部分支基本块，只是因为它们共享目标而将它们合并为一个块",
+        "Ghidra 在 jmp rax 拆块，rizin 解析 5 分支，radare2 遗漏 36 字节",
+        "这四个基本块计数其实来自四个完全不同的函数，测试框架在汇总时混淆了名称"
       ],
       "correct": 2,
-      "explanation": "The counts come from the same bytes. The difference is how far each tool follows jmp rax: radare2 stops, rizin and Ghidra read the table through its relocations, angr keeps the case blocks but routes the jump to an unresolvable node."
+      "explanation": "这些计数来自同一段字节。差异在于每款工具沿着 jmp rax 追踪了多远：radare2 直接中止，rizin 和 Ghidra 通过重定位读取了跳转表，angr 保留了分支块但将跳转边连向不可解析节点。"
     },
     {
       "stage": "check",
-      "question": "pypcode lifts sub rsp, 0x10 into nine operations that write CF, OF, SF, ZF, and PF, and pyvex lifts it into seven statements with PUT(cc_op) = 0x8 and no flag at all. What does the difference mean?",
+      "question": "pypcode 将 sub rsp, 0x10 提升为写入 CF、OF、SF、ZF、PF 的九条操作，而 pyvex 将其提升为包含 PUT(cc_op) = 0x8 且无标志位的七条语句。这一差异说明什么？",
       "options": [
-        "P-code and VEX disagree about the semantics of subtraction on x86-64",
-        "P-code writes every flag eagerly; VEX stores a condition-code thunk (operation and operands) and computes a flag only when a later instruction reads it",
-        "pyvex lost the flags and its lift is incomplete for this instruction",
-        "The two lifts used different operand sizes, 64-bit in P-code and 32-bit in VEX"
+        "P-code 与 VEX 对 x86-64 架构下减法指令的语义定义存在根本分歧",
+        "P-code 即时写入所有标志位；VEX 仅存条件码 Thunk，待后续读取再求值",
+        "pyvex 在提升过程中丢失了全部标志位，导致它对该条指令的建模并不完整",
+        "两者使用了不同的操作数位宽：P-code 按 64 位提升，VEX 按 32 位提升"
       ],
       "correct": 1,
-      "explanation": "Both lifts are complete. SLEIGH writes the flags at the instruction. VEX records cc_op, cc_dep1, cc_dep2, cc_ndep and evaluates a flag lazily at the branch that uses it."
+      "explanation": "两份提升都是完整的。SLEIGH 在指令处即时写入标志位；VEX 则记录 cc_op、cc_dep1、cc_dep2 与 cc_ndep，并在使用标志位的分支处按需延迟求值。"
     },
     {
       "stage": "check",
-      "question": "On sweep-trap.o llvm-objdump lists 8 instruction starts inside lookup and radare2, rizin, and Ghidra list 6. Where do the two extra starts come from?",
+      "question": "在 sweep-trap.o 中，llvm-objdump 在 lookup 内部列出 8 个指令起始位置，而 radare2、rizin 与 Ghidra 均列出 6 个。多出的两个起始位置从何而来？",
       "options": [
-        "llvm-objdump prints the relocation entries as instructions and the other tools hide them",
-        "The linear sweep decodes the four table bytes 31 c0 90 48 as xorl, nop, and a REX prefix that swallows the real addl, so it gains starts at 0x10, 0x12, and 0x13 and loses the start at 0x14",
-        "The sweep counts the padding nop after plus_one as part of lookup",
-        "radare2, rizin, and Ghidra skipped two legitimate instructions because they stop at the first jmp"
+        "llvm-objdump 把重定位条目也当作指令打印出来，而其他三款工具选择隐藏它们",
+        "线性扫描误将表数据 31 c0 90 48 解为指令并吞并 addl，多出三处且漏掉 0x14",
+        "线性扫描把 plus_one 之后的对齐填充字节 nop 也一并计入了 lookup 的指令里",
+        "radare2、rizin 与 Ghidra 因为遇到第一条 jmp 就停止追踪，从而跳过了两条合法指令"
       ],
       "correct": 1,
-      "explanation": "The harness reports extra starts 0x10, 0x12, 0x13 and a missing start at 0x14 for the sweep. The three graph builders leave 0x10 to 0x14 unclaimed, and the harness names that range as data inside a function."
+      "explanation": "测试框架报告线性扫描多出了 0x10、0x12、0x13 起始位置并丢失了 0x14。三款图构建器均未认领 0x10 至 0x14，测试框架将该区间标记为函数内的数据。"
     },
     {
       "stage": "post",
-      "question": "Ghidra decompiles grade at -O1 to param_1 / 10 - 6 and angr decompiles the same bytes to (a0 * 1717986919) >> 0x22. Which pipeline stage produced the difference?",
+      "question": "Ghidra 将 -O1 版 grade 反编译为 param_1 / 10 - 6，而 angr 将同一段字节反编译为 (a0 * 1717986919) >> 0x22。这一差异源自流水线的哪一阶段？",
       "options": [
-        "The disassembler, because the two tools decoded different instructions at 0x13",
-        "The loader, because angr applied the relocations and Ghidra did not",
-        "Term rewriting in the data-flow stage: Ghidra's Rule pool folds the multiply-and-shift idiom back into a division, angr's simplifier leaves the arithmetic as lifted",
-        "The emitter, because angr prints constants in decimal and Ghidra in hexadecimal"
+        "反汇编阶段，因为两款工具在 0x13 偏移处解码出了完全不同的机器指令",
+        "加载器阶段，因为 angr 自动应用了重定位记录而 Ghidra 没有应用它们",
+        "数据流阶段的项重写：Ghidra 的规则池将乘移模式折叠回除法，angr 保留了原始提升算术",
+        "代码生成阶段，因为 angr 选择以十进制打印常量而 Ghidra 默认以十六进制输出"
       ],
       "correct": 2,
-      "explanation": "Both tools decode the same imul by 0x66666667 and sar by 34. Ghidra's simplification loop rewrites that idiom into a division; angr's AIL simplification does not, so the lifted arithmetic reaches the emitter."
+      "explanation": "两款工具解码出相同的乘 0x66666667 与右移 34 位指令。Ghidra 的化简循环将该模式重写为除法，而 angr 的 AIL 化简未折叠它，于是提升后的算术直接到达输出阶段。"
     },
     {
       "stage": "post",
-      "question": "A teammate proposes to trust whichever tool reports the most basic blocks, because more blocks means more code was found. Which captured result argues against that rule?",
+      "question": "一名同事提议只信任报告基本块数量最多的工具，理由是基本块越多意味着发现的代码越全。哪项捕获结果反驳了这一原则？",
       "options": [
-        "radare2 reports 3 blocks for grade at -O0 and is the only tool that is right",
-        "Ghidra reports 9 blocks for grade at -O0 where rizin reports 8 for the same edges, and angr adds a block with no symbol at every padding gap, so block count measures block boundaries and heuristics rather than code found",
-        "Every tool reports the same block count on every fixture, so the rule cannot be tested",
-        "llvm-objdump reports the most blocks and is a linear sweep"
+        "radare2 在 -O0 下为 grade 仅报告 3 个基本块，而它是唯一正确停止的工具",
+        "Ghidra 拆块多出 1 块而 angr 在填充区造块，说明块数反映切分策略而非代码量",
+        "所有工具在每个夹具上报告的基本块数量都完全相同，因此该原则根本无法验证",
+        "llvm-objdump 在每个对象上都报告了最多基本块，而它本质只是线性扫描器"
       ],
       "correct": 1,
-      "explanation": "Ghidra's extra block is a label split at jmp rax, and angr's extra functions are alignment bytes. Agreement on instruction starts, edges, and byte accounting is the evidence; a single count is not."
+      "explanation": "Ghidra 多出的基本块来自 jmp rax 处的标签拆分，angr 多出的函数则是对齐填充字节。真正可靠的证据是指令起始位置、边集合与字节账目的一致性，而非单一计数。"
     }
   ]
 }

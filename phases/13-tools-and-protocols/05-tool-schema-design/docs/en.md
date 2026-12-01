@@ -3,7 +3,7 @@
 > 即使工具本身正确，模型不知道何时使用它，也会悄然失败。在 StableToolBench、MCPToolBench++ 等基准上，命名、描述和参数形态可带来 10 到 20 个百分点的工具选择准确率变化。本课说明设计规则，区分模型能可靠选择的工具与容易误调用的工具。
 
 **Type:** Learn
-**Languages:** Python (stdlib, tool schema linter)
+**Languages:** Python, TypeScript (stdlib, tool schema linter)
 **Prerequisites:** 阶段 13 · 01（工具接口），阶段 13 · 04（结构化输出）
 **Time:** ~45 分钟
 
@@ -84,7 +84,7 @@ notes_search(query)
 ### 参数设计（Parameter design）
 
 - **每个封闭集合都用枚举（Enum）。** 用 `units: "celsius" | "fahrenheit"`，而不是 `units: string`。枚举告诉模型所有可接受值。
-- **必填与可选（Required vs optional）。** 仅标记最低必要项，其余可选。OpenAI 严格模式要求每个字段列入 `required`；在代码中增加 `is_default: true` 约定，让模型省略它。
+- **必填与可选（Required vs optional）。** 仅标记最低必要项，其余可选。OpenAI 严格模式要求每个字段列入 `required`，因此模型无法省略字段；可以将可选字段类型定义为与 `null` 的联合类型，并在没有值时让模型发送 `null`。
 - **带类型的 ID（Typed IDs）。** `note_id: string` 可以，但应增加 `pattern`（`^note-[0-9]{8}$`），捕获虚构 id。
 - **不要过度灵活的类型（No overly flexible types）。** 避免 `type: any`，模型会虚构数据形态。
 - **描述字段（Describe the field）。** `{"type": "string", "description": "ISO 8601 date in UTC, e.g. 2026-04-22"}`。描述是模型提示词的一部分。

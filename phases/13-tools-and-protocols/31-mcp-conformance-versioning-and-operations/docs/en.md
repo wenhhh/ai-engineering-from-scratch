@@ -3,7 +3,7 @@
 > 通过一个 SDK 跑通正常路径，并不能证明服务器符合规范。一致性必须体现在报文、版本边界、中间设备路径以及回滚过程中。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 · 09（传输），阶段 13 · 17（网关），阶段 13 · 30（注册表准入）
 **Time:** 约 100 分钟
 
@@ -265,6 +265,7 @@ SDK 常将线上对象转为方便使用的语言类型。这很有用，但规�
 ```bash
 cd phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 演示恰好运行十五份黄金和负向报文记录，包括有效和格式错误的补全结果；比较原始结果与 SDK 视图；检查将源站错误归并为通用错误的代理；评估健康状况；验证回滚证据的真实性，并选择该目标。
@@ -395,6 +396,7 @@ compare_sdk_view(
 ```bash
 cd phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 

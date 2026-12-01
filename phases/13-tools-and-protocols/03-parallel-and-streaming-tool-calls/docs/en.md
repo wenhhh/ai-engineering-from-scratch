@@ -3,7 +3,7 @@
 > 三次独立天气查询串行执行，就是三次往返。并行运行后，总时间缩短到最慢一次调用的耗时。如今所有前沿提供商都能在一轮中发出多个工具调用。收益实在，但连接机制有细节。本课讲解并行扇出（Fan-out）与流式参数重组两部分，重点关注 id 关联陷阱。
 
 **Type:** Build
-**Languages:** Python (stdlib, thread pool + streaming harness)
+**Languages:** Python, TypeScript (stdlib, thread pool + streaming harness)
 **Prerequisites:** 阶段 13 · 02（深入函数调用）
 **Time:** ~75 分钟
 
@@ -66,7 +66,7 @@ LLM -> final text answer
 
 宿主在各自的线程、协程或远程工作进程上运行每个调用的执行器。最简单的运行框架采用线程池；生产环境使用 asyncio 配合 `asyncio.gather`，或使用结构化并发（Structured concurrency）。完成顺序无法预测，id 才是标识。
 
-一个常见问题是按调用列表顺序而非完成顺序返回结果。这通常能工作，因为模型只关心 `tool_call_id`；但若某个结果丢失或重复，乱序提交会增加调试难度。优先按完成顺序回复，并显式携带 id。
+一个常见问题是按调用列表顺序而非完成顺序返回结果。这通常能工作，因为模型只关心 `tool_call_id`；但如果某个结果丢失或重复，把回复列表从结果实际到达的顺序重新排序后，会让日志中的缺口更难排查。优先按完成顺序回复，并显式携带 id。
 
 ### 流式工具调用（Streaming tool calls）
 

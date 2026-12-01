@@ -3,7 +3,7 @@
 > 现代 MCP 没有握手，也没有协议会话。每次请求都必须携带足够的元数据，使其能够独立地被理解、授权、路由和重试。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13，第 01 至 05 课
 **Time:** ~55 分钟
 
@@ -164,6 +164,7 @@ mcp-tool-call
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

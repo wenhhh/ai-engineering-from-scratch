@@ -1,72 +1,72 @@
 ---
 name: recovering-data-and-types
-description: Turn a disassembly listing and an optional debug build into a struct layout with evidence per field, a stride with its sources, a comparison against DWARF, and a list of what stayed unknown.
+description: 将反汇编清单与可选的调试构建转化为逐字段附带证据的结构体布局、附带来源的步幅、与 DWARF 的对比报告以及仍未知项清单。
 version: 1.0.0
 phase: 13
 lesson: 41
 tags: [reverse-engineering, x86-64, types, structs, dwarf, system-v-abi, itanium-abi, vtables]
 ---
 
-Given an x86-64 object that you built yourself, its `llvm-objdump -d -r` listing, and the functions that receive a pointer to the type under study, produce the field layout the instructions prove, the stride the loops prove, the comparison with the DWARF layout when a `-g` build exists, and the names and qualifiers that no instruction can supply. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个由你自己构建的 x86-64 目标文件、它的 `llvm-objdump -d -r` 反汇编清单以及接收待研究类型指针的函数，产出指令所证明的字段布局、循环所证明的步幅、存在 `-g` 构建时与 DWARF 布局的对比结果，以及任何指令都无法提供的名称和限定符。此技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The object file, the exact compiler and command that produced it, and the `llvm-objdump -d -r` text captured from the same object.
-- The names of the functions whose first parameter points at the type, or the call sites that pass one object to them.
-- When available, a `-g` build of the same source and its `llvm-dwarfdump --debug-info` text.
-- For a C++ object, the symbol table and the relocation records of the `.data.rel.ro.*` sections that hold the vtables.
-- The pass and the reader from lesson 41 (`code/main.py`) or an equivalent that records the instruction behind every field.
+- 目标文件、生成它的确切编译器与编译命令，以及从同一目标文件采集的 `llvm-objdump -d -r` 文本。
+- 第一个参数指向该类型的函数名称，或向它们传入同一对象的调用点。
+- 若条件允许，提供同一源码的 `-g` 构建及其 `llvm-dwarfdump --debug-info` 文本。
+- 对于 C++ 目标文件，提供符号表以及保存虚函数表的 `.data.rel.ro.*` 节的重定位记录。
+- 第 41 课的分析通道与读取器（`code/main.py`），或能够记录每个字段背后指令的等价实现。
 
-## Procedure
+## 执行步骤（Procedure）
 
-1. Parse the listing into functions. Attach each relocation line to the instruction above it, so that calls carry their callee name.
-2. Run the forward trace over each function with the System V argument registers seeded as pointers. Record every memory operand whose base holds a pointer as an access with root, offset, width, kind, sign, and store flag. Record 64-bit increments, backward branches as loops, and the argument values at each call.
-3. For each loop, group same-width accesses through one base register. If the offsets are `d` apart and the loop step is `k * d` with `k` distinct offsets, fold them onto one offset and record `unrolled`. Do not trust any offset past the stride before this step.
-4. Collect stride evidence of every kind: index scales from shifts and multiplies, loop steps, offset deltas, and call-site element offsets. The stride is the greatest common divisor of all of them. Name the kind of each value.
-5. Build the fields. Merge accesses at one offset and width. Mark a field as a pointer only when a value loaded from it was later used as a base or advanced with `lea`. Record overlapping accesses of different widths as conflicts.
-6. If a `-g` build exists, read its DWARF 5 through the abbreviation table and the relocated `.debug_str_offsets` and `.debug_addr` tables. Check the unit header, the member offsets, and the byte size against `llvm-dwarfdump`. Compare field by field and label every row `match`, `no-evidence`, `size-mismatch`, `pointer-unproven`, `kind-mismatch`, or `unexpected`.
-7. Check the recovered layout against the System V rules: every field at a multiple of its own size, size a multiple of the strictest alignment, gaps where the rules require padding. A violation means a packed struct, a bit-field, or a wrong field.
-8. For a C++ object, read each `_ZTV` symbol from its relocations: offset to top, typeinfo, then slots from the address point 16 bytes in. Read each `_ZTI` for its kind, name string, and base. Resolve every `call *disp(%reg)` whose register was loaded from offset 0 of an object to `disp / 8` and list the candidate functions per class. Demangle every `_Z` name and check against `llvm-cxxfilt --no-strip-underscore`.
-9. Write every name, qualifier, pointee type, and alias assumption as unknown or inferred. The instructions supply none of them.
+1. 将反汇编清单按函数切分解析。把每条重定位行附着到它上方的指令上，使调用指令携带被调函数名称。
+2. 在每个函数上运行前向追踪，初始时将 System V 参数寄存器播种为指针。将所有基址为指针的内存操作数记录为访问（access），包含基根、偏移量、位宽、种类、符号性与存储标志。记录 64 位增量操作、作为循环的向后分支以及每次调用时的参数值。
+3. 对每个循环，按同一基址寄存器的等宽访问进行分组。若偏移量彼此相隔 `d` 且循环步长为 `k * d`、同时存在 `k` 个互异偏移量，则将其折叠到单个偏移量上并记录 `unrolled`。在此步骤之前，不得信任任何超过步幅的偏移量。
+4. 收集各类步幅证据：来自移位与乘法指令的索引比例因子、循环步长、偏移差值以及调用点元素偏移量。步幅为上述全部数值的最大公约数。标注每个数值的来源种类。
+5. 构建字段列表。合并同一偏移量与位宽的访问。仅当从字段加载出的值后续被用作基址或通过 `lea` 递增时，才将该字段标记为指针。将同一位置不同位宽的重叠访问记录为冲突。
+6. 若存在 `-g` 构建，通过缩写表以及重定位后的 `.debug_str_offsets` 与 `.debug_addr` 表读取其 DWARF 5。对照 `llvm-dwarfdump` 核查编译单元头、成员偏移量与字节大小。逐字段比对并将每一行标记为 `match`、`no-evidence`、`size-mismatch`、`pointer-unproven`、`kind-mismatch` 或 `unexpected`。
+7. 按 System V 规则核查恢复出的布局：每个字段都位于自身大小的整数倍偏移处，结构体总大小为最严格对齐要求的整数倍，且在规则要求填充的位置存在空隙。任何违背都意味着紧缩结构体、位域或字段识别有误。
+8. 对于 C++ 目标文件，从重定位记录读取每个 `_ZTV` 符号：到顶部偏移量、typeinfo，以及从其后 16 字节的地址点开始的各个槽位。读取每个 `_ZTI` 的种类、名称字符串与基类。将基址寄存器从对象偏移 0 加载而来的每条 `call *disp(%reg)` 解析为 `disp / 8`，并按类列出候选函数。对每个 `_Z` 名称进行反修饰，并与 `llvm-cxxfilt --no-strip-underscore` 对照。
+9. 将所有名称、限定符、指向类型和别名假设标为未知或推断得出。指令本身不提供其中任何一项。
 
-## Required report
+## 报告要求（Required report）
 
-For the type, report:
+针对该类型，报告以下内容：
 
-- object name, compiler, build command, and listing path
-- witness functions and the evidence that they share one type (call sites or an analyst assertion)
-- field table with offset, size, kind, sign, access count, and the address of each access
-- pointer proofs with the dereferencing instruction
-- stride table with every value and its kind, the folded loops, and the resulting stride and size
-- comparison rows against DWARF when a `-g` build exists, and the unit header values that were checked
-- alignment check against the System V rules
-- for C++: vtables with slots and symbols, typeinfo kind and base, virtual calls with slot and candidates, demangled names
-- every unknown: members with no evidence, unproven pointers, names, qualifiers, pointee types
+- 目标文件名称、编译器、构建命令与反汇编清单路径
+- 见证函数，以及证明它们共用同一类型的证据（调用点或分析师断言）
+- 字段表，包含偏移量、大小、种类、符号性、访问计数及每次访问的地址
+- 指针证明及对应的解引用指令
+- 步幅表，包含每个数值及其种类、已执行的折叠操作以及最终步幅和大小
+- 存在 `-g` 构建时与 DWARF 的对比行，以及已核查的编译单元头数值
+- 与 System V 规则对照的对齐检查
+- 针对 C++：带槽位与符号的虚函数表、typeinfo 种类与基类、带槽位与候选目标的虚函数调用、反修饰名称
+- 所有未知项：缺少证据的成员、未证明的指针、名称、限定符、指向类型
 
-## Hard rejects
+## 硬性拒绝条件（Hard rejects）
 
-- Reporting an offset past the stride without checking the loop for unrolling.
-- Taking a single loop increment as the element size.
-- Calling an 8-byte field a pointer without a dereference.
-- Calling a 1-byte compare a signed or unsigned char.
-- Merging the accesses of several functions into one struct without call-site evidence or a recorded assertion.
-- Reading `.debug_str` by raw index, or `.debug_addr` without its relocations, in a relocatable object.
-- Parsing a DWARF 4 header with the DWARF 5 layout.
-- Reading vtable slots from the symbol start instead of the address point.
-- Treating a missing vtable in one object as proof that the class has none.
-- Copying a decompiler's type name into the report as evidence.
-- Inventing a member name.
+- 未检查循环展开就报告超过步幅的偏移量。
+- 仅凭单个循环增量就将其当作元素大小。
+- 在没有解引用的情况下将 8 字节字段称为指针。
+- 将 1 字节比较指令判定为有符号或无符号字符类型。
+- 在没有调用点证据或明确记录的断言时，将多个函数的访问合并为一个结构体。
+- 在可重定位目标文件中按原始索引直接读取 `.debug_str`，或未应用重定位直接读取 `.debug_addr`。
+- 用 DWARF 5 布局去解析 DWARF 4 编译单元头。
+- 从符号起始位置而非地址点读取虚函数表槽位。
+- 把单个目标文件中缺少虚函数表当作该类没有虚函数的证据。
+- 将反编译器给出的类型名称直接作为证据抄入报告。
+- 凭空编造结构体成员名称。
 
-## Produce
+## 产出结构（Produce）
 
-Return these sections:
+按以下分节输出：
 
-1. Witnesses: the functions, the roots, and the alias evidence.
-2. Accesses: the full access table with addresses.
-3. Layout: fields, pointer proofs, conflicts, gaps, and the alignment check.
-4. Stride: every value with its kind, the folds applied, the stride, and the size.
-5. DWARF: the unit header check and the comparison rows, or the statement that no debug build exists.
-6. C++: vtables, typeinfo, virtual calls, and demangled names, or the statement that the object has none.
-7. Unknowns: every member, kind, name, and qualifier the evidence does not reach.
+1. 见证函数（Witnesses）：函数列表、基根与别名证据。
+2. 访问记录（Accesses）：附带地址的完整访问表。
+3. 布局（Layout）：字段、指针证明、冲突、空隙与对齐检查。
+4. 步幅（Stride）：每个数值及其种类、应用的折叠、步幅与大小。
+5. DWARF：编译单元头核查与对比行，或声明不存在调试构建。
+6. C++：虚函数表、typeinfo、虚函数调用与反修饰名称，或声明该目标文件不包含 C++ 对象。
+7. 未知项（Unknowns）：证据尚未触及的所有成员、种类、名称与限定符。
 
-End with the first unknown. If there is none, state the number of members matched against DWARF and the number of stride sources that agreed.
+最后指出第一个未知项。如果没有未知项，则说明与 DWARF 匹配的成员数量以及达成一致的步幅来源数量。

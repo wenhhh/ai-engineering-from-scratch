@@ -3,7 +3,7 @@
 > 传输承载 MCP 消息，不补充缺失的协议状态。在 `2026-07-28` 中，本地 stdio 与远程 Streamable HTTP 都承载自描述请求。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13，第 07、08 课
 **Time:** ~65 分钟
 
@@ -189,6 +189,7 @@ tp-transport-handshake
 ```bash
 cd code
 python3 main.py --probe
+npx tsx main.ts --probe
 python3 -m unittest discover tests -v
 ```
 

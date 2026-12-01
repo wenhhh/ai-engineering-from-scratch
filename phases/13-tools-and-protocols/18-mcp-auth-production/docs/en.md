@@ -5,7 +5,7 @@
 > **规范说明（Spec note，2026-07-28）：** 动态客户端注册已弃用，改为优先使用客户端 ID 元数据文档。DCR 仍是兼容机制。使用时，客户端声明正确的 `application_type`。客户端验证出现的 RFC 9207 `iss` 值，绝不跨授权服务器签发者复用凭据。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 13 · 16（OAuth 2.1 状态机），Phase 13 · 17（网关）
 **Time:** ~90 分钟
 
@@ -329,6 +329,7 @@ t3-jwks-rotate
 ```bash
 cd phases/13-tools-and-protocols/18-mcp-auth-production
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
@@ -352,7 +353,7 @@ python3 -m unittest discover -s code/tests -v
 
 ## 练习（Exercises）
 
-1. 运行 `code/main.py`，追踪流程。注意 IdP 如何在第 6 步轮换密钥，定时 `refresh_jwks` 重新拉取已发布集合，以及旧令牌在重叠窗口内和新令牌如何无需重启都能验证。
+1. 运行 `code/main.py`，追踪流程。注意 IdP 如何在脚本输出的第 6 步（即上方流程的第 7 步）轮换密钥，定时 `refresh_jwks` 重新拉取已发布集合，以及旧令牌在重叠窗口内和新令牌如何无需重启都能验证。
 
 2. 向受保护资源元数据的 `authorization_servers` 列表添加新 IdP。签发由新 IdP 签名的令牌，确认验证器接受。再签发由未列出 IdP 签名的令牌，确认验证器拒绝并返回 `WWW-Authenticate: Bearer error="invalid_token", error_description="iss not allowed"`。
 

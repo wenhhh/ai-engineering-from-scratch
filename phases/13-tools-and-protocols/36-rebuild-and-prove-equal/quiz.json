@@ -1,78 +1,78 @@
 {
   "lesson": "36-rebuild-and-prove-equal",
-  "title": "Rebuild and Prove Equal: Differential Tests, Byte Comparison, and the Evidence Loop",
+  "title": "重建并证明等价：差分测试、字节比对与证据闭环（Rebuild and Prove Equal: Differential Tests, Byte Comparison, and the Evidence Loop）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A rebuilt percent_change passes four hand-written tests. What does that prove?",
+      "question": "重建的 percent_change 通过了四项手写测试。这能证明什么？",
       "options": [
-        "The rebuild agrees with the original on those four inputs and nothing more",
-        "The rebuild compiles to the same bytes",
-        "The decompiler output was correct",
-        "The rebuild equals the original for every input"
+        "重建代码在这四个输入上与原函数一致，仅此而已",
+        "重建代码编译后会生成与原函数相同的机器码字节",
+        "反编译器给出的伪代码输出在语义上完全正确",
+        "重建代码在全部可能输入上都与原函数完全等价"
       ],
       "correct": 0,
-      "explanation": "A test set proves agreement on the inputs it contains. Zero, negative, rounding, and overflow cells are where rebuilds diverge."
+      "explanation": "测试集只能证明在它包含的输入上一致。零值、负数、舍入与溢出单元格才是重建实现最容易出现分歧的地方。"
     },
     {
       "stage": "check",
-      "question": "The original computes (after - before) * 100 / before in 32-bit int. The rebuild uses a 64-bit intermediate. Where do they differ?",
+      "question": "原函数在 32 位 int 中计算 (after - before) * 100 / before，重建代码改用 64 位中间量。两者在何处不同？",
       "options": [
-        "Never, because the cast back to int removes the difference",
-        "On inputs where the 32-bit product wraps and before is not 1 or -1",
-        "On every input with a negative before",
-        "Only when before is zero"
+        "从无差异，最终转回 int 会抹平中间差异",
+        "32 位乘积回绕且 before 不为 1 或 -1 时",
+        "在每一个传入负数 before 的输入上都不同",
+        "仅当输入参数 before 恰好等于零时才不同"
       ],
       "correct": 1,
-      "explanation": "The original divides the wrapped 32-bit product. The rebuild divides the exact 64-bit product and truncates afterwards. For before equal to 1 or -1 the two agree after truncation."
+      "explanation": "原函数用回绕后的 32 位乘积做除法；重建代码先用精确的 64 位乘积做除法再截断。当 before 为 1 或 -1 时，截断后两者恰巧一致。"
     },
     {
       "stage": "check",
-      "question": "Two x86-64 ELF objects hold the same 46 code bytes for grade, including zero bytes in the relocation field. Why is the byte compare still not enough?",
+      "question": "两个 x86-64 ELF 目标文件为 grade 生成了相同的 46 个代码字节，重定位字段也都是零。为何只做字节比对还不够？",
       "options": [
-        "The addend lives in the .rela.text record, and the table those records point at can differ",
-        "Zero bytes never appear in machine code",
-        "The function size is stored in .rodata",
-        "RELA objects cannot be compared"
+        "加数在重定位记录中且指向的数据表可能不同",
+        "合法的 x86-64 机器码中绝不应该出现零字节",
+        "函数的真实大小通常单独存放在 .rodata 中",
+        "RELA 格式的目标文件根本无法进行字节比对"
       ],
       "correct": 0,
-      "explanation": "In a RELA object the field bytes are zero and the addend is in the relocation record. Mask the field, compare the record shape, then read and compare the constants at the target."
+      "explanation": "在 RELA 目标文件中，指令字段本身为零，加数存放在重定位记录里。必须先屏蔽字段、比对记录形态，再读取并比对目标处的常量。"
     },
     {
       "stage": "check",
-      "question": "The grid contains before = -1 and after = 536870911. The compiled x86-64 original executes idiv with INT_MIN / -1. What happens?",
+      "question": "网格包含 before = -1 与 after = 536870911。已编译的 x86-64 原函数以 INT_MIN / -1 执行 idiv。会发生什么？",
       "options": [
-        "It returns INT_MIN",
-        "It raises a divide error and the process gets SIGFPE",
-        "It returns 0 because the guard handles it",
-        "It returns INT_MAX"
+        "静默返回 INT_MIN 而不触发任何异常",
+        "触发除法错误异常并使进程收到 SIGFPE",
+        "因为零值守卫提前拦截而直接返回 0",
+        "向上饱和截断并返回有符号极值 INT_MAX"
       ],
       "correct": 1,
-      "explanation": "x86-64 idiv raises #DE when the quotient does not fit. AArch64 sdiv returns INT_MIN for the same operands, so the oracle depends on the architecture."
+      "explanation": "x86-64 的 idiv 在商超出范围时触发 #DE 异常；AArch64 的 sdiv 对相同操作数返回 INT_MIN，因此参照结果取决于执行架构。"
     },
     {
       "stage": "post",
-      "question": "What did the 2026 study of LLM decompiler refinement measure when the build rate rose from 75% to 90%?",
+      "question": "2026 年关于 LLM 反编译器精炼的研究测得编译通过率从 75% 升至 90% 时，行为匹配率如何变化？",
       "options": [
-        "Behaviour match rose by the same amount",
-        "The study did not measure behaviour",
-        "Readability fell and behaviour was unchanged",
-        "Behaviour match fell from 74% to 62%"
+        "行为匹配率也随编译通过率等幅上升",
+        "该项研究只统计编译而未评测行为匹配",
+        "代码可读性下降且行为匹配率保持不变",
+        "行为匹配率却从 74% 下降到了 62%"
       ],
       "correct": 3,
-      "explanation": "Liu, Raff, and Micinski (arXiv 2609.05370) found that invented types, callees, and guards made more candidates compile while fewer matched the original on fuzzed inputs."
+      "explanation": "Liu、Raff 和 Micinski（arXiv 2609.05370）发现，模型捏造的类型、被调函数与守卫使更多代码能编译，但在模糊测试输入上与原函数匹配的却更少了。"
     },
     {
       "stage": "post",
-      "question": "Leg one could not run because the host has no C compiler. Leg two passed for both functions. What is the proof status?",
+      "question": "因为宿主机没有 C 编译器，第一条腿未能运行，而两个函数的第二条腿均已通过。证明记录的状态应是什么？",
       "options": [
-        "unknown, because an unverified claim never aggregates to pass",
-        "pass, because every claim that ran passed",
-        "pass, because byte equality implies behaviour equality",
-        "fail, because a leg did not run"
+        "unknown，未经核验的断言绝不聚合成 pass",
+        "pass，因为所有实际执行的断言均已通过",
+        "pass，因为字节等价必然蕴含行为完全等价",
+        "fail，因为两条验证腿中有任意一条未运行"
       ],
       "correct": 0,
-      "explanation": "fail wins, then unknown. A claim that was not checked stays unknown, and unknown never becomes pass."
+      "explanation": "聚合规则是 fail 优先、其次 unknown。未被检查的断言保持 unknown，而 unknown 绝不会变成 pass。"
     }
   ]
 }

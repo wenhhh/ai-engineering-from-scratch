@@ -1,19 +1,20 @@
-// Phase 13 Lesson 19: A2A agent-to-agent protocol, in TypeScript.
+// 阶段 13，第 19 课：A2A 智能体间通信协议，TypeScript 版本。
 //
-// Research agent calls writer agent via A2A 1.0:
-//   1. Research agent fetches writer's Agent Card
-//   2. Sends SendMessage with text + file parts
-//   3. Writer task moves TASK_STATE_WORKING -> TASK_STATE_INPUT_REQUIRED
+// 研究智能体通过 A2A 1.0 调用写作智能体：
+//   1. 研究智能体获取写作智能体的 Agent Card（智能体名片）
+//   2. 发送包含文本（text）与文件（raw）部分的 SendMessage 请求
+//   3. 写作智能体任务状态依次转移：TASK_STATE_WORKING -> TASK_STATE_INPUT_REQUIRED
 //      -> TASK_STATE_WORKING -> TASK_STATE_COMPLETED
-//   4. Research agent receives an Artifact
+//   4. 研究智能体收到 Artifact（产物）
 //
-// Stdlib only; in-process transport stands in for JSON-RPC over HTTP.
+// 仅依赖标准库；用进程内传递代替经 HTTP 发送的 JSON-RPC 请求。
+// 线上协议字段名、状态枚举与版本头保持 A2A 1.0.1 原样。
 //
-// Spec references:
-//   A2A protocol         https://a2a-protocol.org/latest/specification/
-//   Agent Card schema    https://a2a-protocol.org/latest/specification/#8-agent-discovery-the-agent-card
+// 规范参考：
+//   A2A 协议            https://a2a-protocol.org/latest/specification/
+//   智能体名片结构       https://a2a-protocol.org/latest/specification/#8-agent-discovery-the-agent-card
 //
-// Run: npx tsx code/main.ts
+// 运行：npx tsx code/main.ts
 
 import { randomUUID } from "node:crypto";
 
@@ -45,7 +46,7 @@ type AgentCard = {
 
 const WRITER_AGENT_CARD: AgentCard = {
   name: "writer-agent",
-  description: "Drafts technical summaries and reports from source material.",
+  description: "根据源材料撰写技术摘要和报告。",
   version: "1.0.0",
   supportedInterfaces: [
     {
@@ -60,8 +61,8 @@ const WRITER_AGENT_CARD: AgentCard = {
   skills: [
     {
       id: "draft_report",
-      name: "Draft report",
-      description: "Given source material and a target length, produce a report.",
+      name: "撰写报告",
+      description: "根据提供的源材料和目标长度生成报告。",
       tags: ["writing", "summarization"],
       inputModes: ["text/plain", "application/pdf", "application/json"],
       outputModes: ["text/markdown"],
@@ -131,7 +132,7 @@ function newMessage(role: Role, parts: Part[], taskId?: string): Message {
 }
 
 function transition(task: Task, state: TaskState, message?: Message): void {
-  console.log(`    WRITER  : ${task.status.state} -> ${state}`);
+  console.log(`    写作智能体：${task.status.state} -> ${state}`);
   task.status = { state };
   if (message) {
     task.status.message = message;
@@ -141,8 +142,8 @@ function transition(task: Task, state: TaskState, message?: Message): void {
 
 function finish(task: Task, length: string): void {
   const text =
-    `[writer agent] ${length} summary of provided source: ` +
-    `topic identified, key points extracted, conclusion drafted.`;
+    `[写作智能体] ${length}的源材料摘要：` +
+    `已识别主题、提取要点并撰写结论。`;
   task.artifacts.push({
     artifactId: randomUUID(),
     name: "summary",
@@ -168,7 +169,7 @@ function writerSendMessage(params: { message: Message }): { task: Task } {
       history: [],
     };
     TASK_STORE.set(id, task);
-    console.log(`    WRITER  : created task ${id}`);
+    console.log(`    写作智能体：已创建任务 ${id}`);
   }
   task.history.push(message);
   transition(task, "TASK_STATE_WORKING");
@@ -178,7 +179,7 @@ function writerSendMessage(params: { message: Message }): { task: Task } {
     transition(
       task,
       "TASK_STATE_INPUT_REQUIRED",
-      newMessage("ROLE_AGENT", [{ text: "Please specify targetLength as a data part." }], task.id),
+      newMessage("ROLE_AGENT", [{ text: "请在数据部分中提供 targetLength（目标长度）。" }], task.id),
     );
   } else {
     finish(task, String(data.data.targetLength));
@@ -207,7 +208,7 @@ function sendMessage(requestId: number, message: Message): Task {
     method: "SendMessage",
     params: { message },
   };
-  console.log(`  research : ${request.method} (A2A-Version: ${A2A_VERSION})`);
+  console.log(`  研究智能体：${request.method} (A2A-Version: ${A2A_VERSION})`);
   const response = writerEndpoint({ "A2A-Version": A2A_VERSION }, request);
   if (!response.result) throw new Error(`A2A error ${response.error?.code}`);
   return response.result.task;
@@ -215,10 +216,10 @@ function sendMessage(requestId: number, message: Message): Task {
 
 function researchAgentFlow(): void {
   console.log("=".repeat(72));
-  console.log("PHASE 13 LESSON 19 - A2A CALL FROM RESEARCH TO WRITER (TypeScript port)");
+  console.log("阶段 13，第 19 课——研究智能体通过 A2A 调用写作智能体（TypeScript 版）");
   console.log("=".repeat(72));
 
-  console.log("\n--- research agent fetches writer Agent Card ---");
+  console.log("\n--- 研究智能体获取写作智能体名片 ---");
   console.log(
     JSON.stringify(
       {
@@ -233,41 +234,41 @@ function researchAgentFlow(): void {
 
   const skill = WRITER_AGENT_CARD.skills[0];
   const skillId = skill.id;
-  console.log(`\n  research agent will invoke skill: ${skillId}`);
+  console.log(`\n  研究智能体将调用技能：${skillId}`);
 
   const fakePdfBytes = Buffer.from("fake-pdf").toString("base64");
   const initialMessage = newMessage("ROLE_USER", [
-    { text: "Summarize the attached paper." },
+    { text: "请总结所附论文。" },
     { raw: fakePdfBytes, filename: "paper.pdf", mediaType: "application/pdf" },
   ]);
   let task = sendMessage(1, initialMessage);
-  console.log(`  research : task state = ${task.status.state}`);
+  console.log(`  研究智能体：任务状态 = ${task.status.state}`);
 
   if (task.status.state === "TASK_STATE_INPUT_REQUIRED") {
-    console.log("\n--- research agent supplies the missing data ---");
+    console.log("\n--- 研究智能体补齐缺失数据 ---");
     const followup = newMessage(
       "ROLE_USER",
-      [{ data: { targetLength: "3 paragraphs" }, mediaType: "application/json" }],
+      [{ data: { targetLength: "3 段" }, mediaType: "application/json" }],
       task.id,
     );
     task = sendMessage(2, followup);
-    console.log(`  research : task state = ${task.status.state}`);
+    console.log(`  研究智能体：任务状态 = ${task.status.state}`);
   }
 
-  console.log("\n--- research agent reads artifact ---");
+  console.log("\n--- 研究智能体读取产物 ---");
   const artifact = task.artifacts[0];
   if (artifact) {
     const firstPart = artifact.parts[0];
-    console.log(`  name      : ${artifact.name}`);
-    console.log(`  mediaType : ${firstPart.mediaType}`);
+    console.log(`  名称      ：${artifact.name}`);
+    console.log(`  媒体类型  ：${firstPart.mediaType}`);
     if ("text" in firstPart) {
-      console.log(`  content   : ${firstPart.text}`);
+      console.log(`  内容      ：${firstPart.text}`);
     }
   }
 
-  console.log("\n--- lifecycle observation ---");
-  console.log(`  final state : ${task.status.state}`);
-  console.log(`  history     : ${task.history.length}`);
+  console.log("\n--- 观察任务生命周期 ---");
+  console.log(`  最终状态  ：${task.status.state}`);
+  console.log(`  历史消息数：${task.history.length}`);
 }
 
 researchAgentFlow();

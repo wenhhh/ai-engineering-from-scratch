@@ -3,7 +3,7 @@
 > 根目录（Roots）在 MCP 2026-07-28 中已弃用，而且从来不是安全沙箱。把作用范围放入可见工具参数或资源 URI，在服务器授权；只有工具确实需要用户输入时才使用 MRTR。用户看到决策，模型看到句柄，任意服务器实例都能处理重试。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 · 07（MCP 服务器），阶段 13 · 11（无状态 MRTR）
 **Time:** ~60 分钟
 
@@ -247,6 +247,7 @@ t3-roots-boundary
 ```bash
 cd phases/13-tools-and-protocols/12-mcp-roots-and-elicitation/code
 python3 main.py
+npx tsx main.ts
 python3 -m unittest discover tests -v
 ```
 

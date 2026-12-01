@@ -1,102 +1,102 @@
-# Disassembly and Control Flow: From Bytes to a Graph You Can Check
+# 反汇编与控制流：从字节到可核验的图（Disassembly and Control Flow: From Bytes to a Graph You Can Check）
 
-> A disassembly listing is a claim about which bytes are instructions, and this lesson builds the decoder and graph that check the claim.
+> 反汇编列表是对“哪些字节构成指令”的断言，而本课将构建用来检验这一断言的解码器与控制流图。
 
 **Type:** Build
-**Languages:** Python, TypeScript, C, x86-64 assembly
-**Prerequisites:** Phase 13 · 32 (ELF from scratch)
-**Time:** ~150 minutes
+**Languages:** Python、TypeScript、C、x86-64 汇编
+**Prerequisites:** 阶段 13 · 32（从零编写 ELF 读取器）
+**Time:** 约 150 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Decode the x86-64 instruction subset in the ledger fixtures from the rules in Intel SDM Volume 2, Chapter 2.
-- Prove the decoder against `llvm-objdump -d` on every instruction of every fixture build.
-- Run a linear sweep and a recursive descent over the same bytes and explain where each one is wrong.
-- Cut instructions into basic blocks and build a control-flow graph with typed edges.
-- Compute immediate dominators with the iterative algorithm of Cooper, Harvey, and Kennedy, and find loops from back edges.
-- Recover the targets of an indirect jump from the relocation entries that point at its table.
+- 依据 Intel SDM 第 2 卷第 2 章的规则，解码 ledger 夹具中的 x86-64 指令子集。
+- 针对每个夹具构建产物的每一条指令，用 `llvm-objdump -d` 证明解码器完全一致。
+- 对同一段字节分别运行线性扫描（Linear Sweep）和递归下降（Recursive Descent），并解释各自在何处出错。
+- 将指令切分为基本块（Basic Blocks），并构建带有边类型标记的控制流图（CFG）。
+- 使用 Cooper、Harvey 与 Kennedy 的迭代算法计算直接支配节点（Immediate Dominators），并从回边（Back Edges）识别循环。
+- 通过指向跳转表的重定位条目恢复间接跳转的目标地址。
 
-## The Problem
+## 问题（The Problem）
 
-You compiled `ledger.c` at `-O0` and asked an agent what `grade` does. The agent called a disassembler, read the listing, and answered that the function ends in `jmpq *%rax` with no known target. It then wrote pseudocode with a single `return 0`.
+你在 `-O0` 下编译了 `ledger.c`，然后询问智能体 `grade` 的作用。智能体调用反汇编器并阅读列表后回答：该函数以未知目标的 `jmpq *%rax` 结尾，随后写出了一段只有单个 `return 0` 的伪代码。
 
-You open the same object in `llvm-objdump -d` and see four blocks after the jump that store 4, 3, 2, and 1. The listing had them all along. Nothing in the listing says how execution reaches them, so the tool treated them as dead code.
+你自己用 `llvm-objdump -d` 打开同一个目标文件，却看到跳转指令后面还有四个分别存储 4、3、2 和 1 的代码块。它们一直都在列表里。只是列表中没有任何信息说明执行流如何到达那里，于是工具就把它们当成了死代码。
 
-A listing answers one question only: which bytes form which instruction. It does not say which instructions run, in what order, or from where. To answer them you need three more structures: the bytes that control flow can reach, the basic blocks, and the edges between them.
+反汇编列表只回答一个问题：哪些字节构成哪一条指令。它并不说明哪些指令会执行、以什么顺序执行，或者从哪里进入。要回答这些问题，还需要另外三种结构：控制流可达的字节、基本块以及基本块之间的边。
 
-rea 6.5.0 has no disassembler of its own. For deep analysis, its README asks you to bring Ghidra, Hopper, or IDA. For offline inspection, rea can also call a GNU objdump or a Rizin that you install. Its call graph stops at unresolved targets: "Callers/callees contain only resolved functions.... Targetless computed flow remains unknown.". This lesson builds the part that produces those facts, so you can judge them when a tool reports them.
+rea 6.5.0 本身没有内置反汇编器。要做深度分析，它的 README 要求你接入 Ghidra、Hopper 或 IDA；要做离线检查，rea 也可以调用你自行安装的 GNU objdump 或 Rizin。它的调用图在未解析目标处就会止步：“Callers/callees 仅包含已解析的函数……无目标的计算流保持未知（unknown）。”本课亲手构建产生这些事实的底层部件，使你在工具给出报告时能够自己判断其可信度。
 
 ```figure
 re-33-sweep-vs-descent
 ```
 
-## The Instruction Format Has One Rule Per Field
+## 指令格式遵循逐字段规则（The Instruction Format Has One Rule Per Field）
 
-Intel SDM Volume 2, Figure 2-1 gives the byte order of every instruction. First come optional prefixes, then one to three opcode bytes, then an optional ModRM byte and an optional SIB byte. A displacement of 0, 1, 2, or 4 bytes follows, then an immediate of 0, 1, 2, or 4 bytes. The whole instruction is at most 15 bytes (SDM 2.3.11). AMD APM Volume 3, Chapter 1, Sections 1.1 to 1.7 describe the same format in fewer pages and are a good cross-check.
+Intel SDM 第 2 卷图 2-1 给出了每条指令的字节顺序：首先是可选前缀，接着是一到三个操作码字节，然后是可选的 ModRM 字节和可选的 SIB 字节，之后是 0、1、2 或 4 字节的位移（Displacement），最后是 0、1、2 或 4 字节的立即数（Immediate）。整条指令最长不超过 15 字节（SDM 2.3.11）。AMD APM 第 3 卷第 1 章 1.1 至 1.7 节用更少篇幅描述了同一套格式，是很好的交叉核对参考。
 
-Each field decides what the next field means. A decoder is therefore a chain of small decisions, and each decision has a sentence in the manual behind it.
+每个字段都决定下一个字段的含义。因此，解码器就是一条由小决策组成的链条，而每一个决策背后都对应着手册中的一句话。
 
-### Prefixes come in four groups
+### 前缀分为四组（Prefixes come in four groups）
 
-SDM 2.1.1 lists the legacy prefixes. Group 1 holds `F0` lock and the repeat prefixes `F2` and `F3`. Group 2 holds the six segment overrides (`2E` is `%cs`) and the branch hints. Group 3 is `66`, the operand-size override. Group 4 is `67`, the address-size override.
+SDM 2.1.1 列出了传统前缀（Legacy Prefixes）。第 1 组包含 `F0` 锁前缀以及重复前缀 `F2` 和 `F3`；第 2 组包含六个段覆盖前缀（`2E` 为 `%cs`）和分支提示；第 3 组是操作数大小覆盖前缀 `66`；第 4 组是地址大小覆盖前缀 `67`。
 
-The manual says one prefix from each group can be used. Compilers emit more. The alignment padding in `ledger-x86_64-O0.o` at offset `0xf2` reads `66 66 66 66 66 2e 0f 1f 84 00 00 00 00 00`, five copies of `66` in a row. `llvm-objdump` prints it as `nopw %cs:(%rax,%rax)` and so does the decoder you build. The decoder collects every prefix byte it sees and asks later which ones mattered.
+手册规定每组最多使用一个前缀，但编译器在实际输出时会放出更多。`ledger-x86_64-O0.o` 偏移 `0xf2` 处的对齐填充是 `66 66 66 66 66 2e 0f 1f 84 00 00 00 00 00`，连续出现了五个 `66`。`llvm-objdump` 将其打印为 `nopw %cs:(%rax,%rax)`，你编写的解码器也一样。解码器会收集看到的每一个前缀字节，稍后再判断哪些起作用。
 
-`66` has a second job. For SSE instructions it is a mandatory prefix that selects the opcode, so `66 0f ef c0` is `pxor %xmm0, %xmm0` and not a 16-bit anything. `F3 0f 6f` is `movdqu`. The decoder first looks up the pair of mandatory prefix and second opcode byte. Only when that pair has no entry does `66` mean a 16-bit operand.
+`66` 还有第二种角色。对于 SSE 指令，它是用来选择操作码的强制前缀，因此 `66 0f ef c0` 是 `pxor %xmm0, %xmm0`，而不是什么 16 位指令；`F3 0f 6f` 则是 `movdqu`。解码器会先查“强制前缀 + 第二操作码字节”的组合，只有查不到对应表项时，才把 `66` 当作 16 位操作数前缀。
 
-### REX adds four bits and must sit next to the opcode
+### REX 补充四位且必须紧邻操作码（REX adds four bits and must sit next to the opcode）
 
-SDM 2.2.1 defines REX as one byte from `40` to `4F` with the shape `0100WRXB`. `W` selects a 64-bit operand. `R` extends the ModRM reg field. `X` extends the SIB index field. `B` extends the ModRM r/m field, the SIB base field, or the register in the opcode byte (Table 2-4). REX must come right before the opcode or the escape bytes, and a REX followed by a legacy prefix is ignored.
+SDM 2.2.1 将 REX 定义为 `40` 到 `4F` 之间的单字节，格式为 `0100WRXB`。`W` 选择 64 位操作数；`R` 扩展 ModRM 的 reg 字段；`X` 扩展 SIB 的 index 字段；`B` 扩展 ModRM 的 r/m 字段、SIB 的 base 字段或操作码字节中的寄存器号（表 2-4）。REX 必须紧挨着操作码或转义字节之前，任何后面还跟着传统前缀的 REX 都会被忽略。
 
-In `48 89 e5` the byte `48` is REX with `W` set. The opcode `89` is `MOV r/m, r`, and ModRM `e5` selects `%rsp` into `%rbp`. Remove the REX and the same bytes are `movl %esp, %ebp`.
+在 `48 89 e5` 中，字节 `48` 是 `W` 置位的 REX，操作码 `89` 是 `MOV r/m, r`，ModRM `e5` 选择将 `%rsp` 放入 `%rbp`。去掉 REX 字节后，相同的后续字节就是 `movl %esp, %ebp`。
 
-REX changes the names of the byte registers too. With any REX present, encodings 4 to 7 select `%spl`, `%bpl`, `%sil`, and `%dil` instead of `%ah`, `%ch`, `%dh`, and `%bh`. The decoder keeps two tables for that reason.
+REX 还会改变单字节寄存器的名称。只要存在任意 REX 前缀，编码 4 至 7 选择的就是 `%spl`、`%bpl`、`%sil` 和 `%dil`，而不是 `%ah`、`%ch`、`%dh` 和 `%bh`。解码器为此维护两张寄存器名表。
 
-### Opcodes live in two maps
+### 操作码分布在两张映射表中（Opcodes live in two maps）
 
-A one-byte opcode is the common case. `0F` escapes to the two-byte map, and `0F 38` or `0F 3A` escape to three-byte maps that the fixtures never use (SDM 2.1.2). Some opcodes use the ModRM reg field as three more opcode bits, written `/digit` in the manual. `83 /7` is `cmp` with an 8-bit immediate, `83 /5` is `sub`, and `FF /4` is the indirect `jmp`.
+单字节操作码是最常见的情况。`0F` 转义进入双字节操作码表，`0F 38` 或 `0F 3A` 转义进入三字节表，而本课夹具从未使用三字节表（SDM 2.1.2）。有些操作码会把 ModRM 的 reg 字段借用为额外的三位操作码，手册中记作 `/digit`。例如 `83 /7` 是带 8 位立即数的 `cmp`，`83 /5` 是 `sub`，`FF /4` 是间接跳转 `jmp`。
 
-The decoder in `code/main.py` covers the opcodes in the four fixture objects plus a few neighbours. The list is the eight arithmetic forms, `mov`, `lea`, `movslq`, `movzbl`, `imul`, the shifts, `test`, and `idiv`. It continues with `push`, `pop`, `call`, `ret`, the sixteen conditional jumps, the multi-byte `nop`, and five SSE2 opcodes. Any other opcode raises `DecodeError` with the address and the reason. A decoder that guesses is worse than one that stops.
+`code/main.py` 中的解码器覆盖四个夹具目标文件中出现的全部操作码及其邻近形式：八种算术形式、`mov`、`lea`、`movslq`、`movzbl`、`imul`、移位指令、`test` 与 `idiv`，以及 `push`、`pop`、`call`、`ret`、十六条条件跳转、多字节 `nop` 和五条 SSE2 操作码。遇到任何其他操作码时，直接抛出携带地址和原因的 `DecodeError`。会猜测的解码器比直接报错停下的解码器更危险。
 
-### ModRM and SIB select the operands
+### ModRM 与 SIB 选择操作数（ModRM and SIB select the operands）
 
-SDM 2.1.3 splits ModRM into `mod` (bits 7:6), `reg` (5:3), and `r/m` (2:0). `mod = 11` means r/m is a register. `mod = 00`, `01`, and `10` mean memory with no displacement, an 8-bit displacement, or a 32-bit displacement. `r/m = 100` means a SIB byte follows. SIB splits into `scale` (7:6), `index` (5:3), and `base` (2:0), and an index of `100` means no index register.
+SDM 2.1.3 将 ModRM 拆为 `mod`（第 7:6 位）、`reg`（5:3）和 `r/m`（2:0）。`mod = 11` 表示 r/m 是寄存器；`mod = 00`、`01` 和 `10` 分别表示无位移、8 位位移或 32 位位移的内存操作数。`r/m = 100` 表示后面紧跟一个 SIB 字节。SIB 拆为 `scale`（7:6）、`index`（5:3）和 `base`（2:0），且 index 为 `100` 表示无变址寄存器。
 
-Two special rows in Table 2-2 matter in 64-bit mode. `mod = 00` with `r/m = 101` is not `(%rbp)`. It is a 32-bit displacement relative to the next instruction (SDM 2.2.1.6). `mod = 00` with a SIB base of `101` is a 32-bit displacement with no base register.
+表 2-2 中有两行特殊情况在 64 位模式下尤为重要：`mod = 00` 且 `r/m = 101` 表示的不是 `(%rbp)`，而是相对于下一条指令的 32 位位移（SDM 2.2.1.6）；`mod = 00` 且 SIB 的 base 为 `101` 则表示无基址寄存器的 32 位位移。
 
-Take `8d 44 08 fa` from `grade` at `-O0`. The opcode `8D` is `lea`. ModRM `44` is `01 000 100`: an 8-bit displacement, reg `%eax`, and a SIB follows. SIB `08` is `00 001 000`: scale 1, index `%rcx`, base `%rax`. The displacement byte `fa` is -6. The AT&T text is `leal -0x6(%rax,%rcx), %eax`, which computes `score / 10 - 6`, the switch index.
+以 `-O0` 下 `grade` 中的 `8d 44 08 fa` 为例。操作码 `8D` 是 `lea`。ModRM `44` 即 `01 000 100`：带 8 位位移、reg 为 `%eax`，且后跟 SIB。SIB `08` 即 `00 001 000`：比例因子 1、变址 `%rcx`、基址 `%rax`。位移字节 `fa` 为 -6。AT&T 汇编文本为 `leal -0x6(%rax,%rcx), %eax`，用于计算 `score / 10 - 6`，即 switch 索引。
 
-### The displacement is where the link editor writes
+### 位移字段正是链接器写入的位置（The displacement is where the link editor writes）
 
-`48 8d 0d 00 00 00 00` is `leaq (%rip), %rcx`. The four zero bytes are the displacement field of a RIP-relative operand. In a relocatable object they are placeholders. The entry in `.rela.text` at offset `0x69` says `R_X86_64_PC32.rodata-0x4`. The psABI (Table 4.9) defines `R_X86_64_PC32` as `S + A - P`: the symbol address plus the addend minus the address of the field.
+`48 8d 0d 00 00 00 00` 解码为 `leaq (%rip), %rcx`。末尾四个零字节是 RIP 相对操作数的位移字段。在可重定位目标文件中，它们只是占位符。`.rela.text` 在偏移 `0x69` 处的条目写着 `R_X86_64_PC32.rodata-0x4`。psABI（表 4.9）将 `R_X86_64_PC32` 定义为 `S + A - P`：符号地址加上加数减去待修补字段地址。
 
-The processor adds the field to the address of the next instruction, so the final target is `S + A + (end - P)`. For this `lea` the field is the last four bytes, so `end - P` is 4 and the target is `.rodata + (-4) + 4 =.rodata + 0x0`. The addend of -4 compensates for those four bytes in advance. Every RIP-relative operand in the fixtures carries this -4 inside its addend, so `.rodata+0x10` on the `-O1` `lea` means `.rodata+0x14`.
+处理器会把该字段的值加到下一条指令的地址上，因此最终目标为 `S + A + (end - P)`。对于这条 `lea`，位移字段占据最后四个字节，于是 `end - P` 等于 4，目标就是 `.rodata + (-4) + 4 =.rodata + 0x0`。加数 -4 预先抵消了这 4 个字节的距离。夹具中的每一条 RIP 相对操作数都在加数中携带了这个 -4，所以 `-O1` 下 `lea` 指令上的 `.rodata+0x10` 实际上指向 `.rodata+0x14`。
 
-The decoder records the offset of the displacement field inside each instruction. `resolve_reference()` looks that offset up in the relocation table and reports where the operand will point after linking. That one function is what turns `leaq (%rip), %rcx` into "the table at `.rodata+0x0`".
+解码器会记录位移字段在每条指令内部的偏移量。`resolve_reference()` 拿着该偏移量去重定位表中查找，然后报告链接后操作数将指向的位置。正是这一个函数，把 `leaq (%rip), %rcx` 变成了“位于 `.rodata+0x0` 的表”。
 
-### Immediates are 32 bits at most, with one exception
+### 立即数至多 32 位，仅有一个例外（Immediates are 32 bits at most, with one exception）
 
-SDM 2.2.1.5 says immediates stay at most 32 bits in 64-bit mode and are sign-extended. The exception is `MOV r64, imm64` (`B8+r` with `REX.W`), which the AT&T syntax calls `movabsq`. The decoder reads 8-bit immediates as signed for arithmetic (`83 c1 fa` is `addl $-0x6, %ecx`) and as unsigned for shift counts and shuffle selectors (`pshufd $0xee`). That split matches what `llvm-objdump` prints.
+SDM 2.2.1.5 规定，在 64 位模式下立即数至多为 32 位且作符号扩展。唯一的例外是 `MOV r64, imm64`（带 `REX.W` 的 `B8+r`），AT&T 语法称之为 `movabsq`。解码器对算术指令中的 8 位立即数按有符号读取（`83 c1 fa` 为 `addl $-0x6, %ecx`），对移位计数和洗牌选择器按无符号读取（`pshufd $0xee`），这种区分与 `llvm-objdump` 的打印完全一致。
 
-Near branches, `push`, and `pop` default to a 64-bit operand and ignore `66` (SDM 2.2.1.7). That is why the decoder names them `pushq`, `popq`, `callq`, and `retq` without reading an operand-size prefix.
+近跳转、近调用、`push` 和 `pop` 默认采用 64 位操作数，并忽略 `66` 前缀（SDM 2.2.1.7）。因此解码器直接将它们命名为 `pushq`、`popq`、`callq` 和 `retq`，而不读取操作数大小前缀。
 
-## Decode One Instruction by Hand
+## 手工解码一条指令（Decode One Instruction by Hand）
 
-Before you trust the code, decode `48 69 c0 67 66 66 66` from `grade` on paper.
+在信任代码之前，先在纸上手动解码 `grade` 中的 `48 69 c0 67 66 66 66`：
 
-1. `48` is in `40` to `4F`, so it is REX with `W = 1`. Operand size is 64 bits.
-2. `69` is `IMUL r, r/m, imm32`.
-3. `c0` is ModRM `11 000 000`: register form, reg `%rax`, r/m `%rax`.
-4. The next four bytes are the immediate, little-endian: `0x66666667`.
-5. AT&T order is immediate, source, destination: `imulq $0x66666667, %rax, %rax`.
+1. `48` 落在 `40` 到 `4F` 之间，是 `W = 1` 的 REX 前缀，操作数大小为 64 位。
+2. `69` 是 `IMUL r, r/m, imm32`。
+3. `c0` 是 ModRM `11 000 000`：寄存器形式，reg 为 `%rax`，r/m 为 `%rax`。
+4. 随后四个字节是小端序立即数：`0x66666667`。
+5. AT&T 顺序依次为立即数、源寄存器、目的寄存器：`imulq $0x66666667, %rax, %rax`。
 
-That is seven bytes, and `llvm-objdump` prints the same text. The constant is the reciprocal that lets clang divide by 10 with a multiply and the `sarq $0x22` that follows, which shifts by 34. You will meet that pair again in lesson 34, where the lifter turns it back into `score / 10`.
+共七个字节，`llvm-objdump` 打印出的文本完全相同。这个常数是编译器用来通过乘法加后续 `sarq $0x22`（右移 34 位）实现除以 10 的倒数因子。第 34 课会再次遇到这对指令，并把它们提升回 `score / 10`。
 
-The decoder does these five steps in `Decoder.decode()`, `_State.modrm()`, and `_State.finish()`. Read them in that order and match each branch to the SDM section named in its docstring.
+解码器在 `Decoder.decode()`、`_State.modrm()` 与 `_State.finish()` 中执行这五个步骤。按此顺序阅读源码，并将每个分支对应到其文档字符串中注明的 SDM 章节。
 
-## Linear Sweep
+## 线性扫描（Linear Sweep）
 
-Schwarz, Debray, and Andrews describe linear sweep in Section 3.1 of "Disassembly of Executable Code Revisited" (WCRE 2002). Start at the first byte of the code section, decode one instruction, continue at the byte after it, and stop at the end. `objdump` works this way, and so does `llvm-objdump`.
+Schwarz、Debray 和 Andrews 在“Disassembly of Executable Code Revisited”（WCRE 2002）第 3.1 节描述了线性扫描方法：从代码节的第一个字节开始，解码一条指令，接着在紧随其后的字节继续解码，直到节末尾。`objdump` 和 `llvm-objdump` 都是这样工作的。
 
 ```python
 def linear_sweep(code: bytes, start: int = 0, end: int | None = None) -> SweepResult:
@@ -112,13 +112,13 @@ def linear_sweep(code: bytes, start: int = 0, end: int | None = None) -> SweepRe
         position = instruction.end
 ```
 
-The method has one failure mode, and the paper's Figure 1 shows it. Bytes that are data get decoded as instructions, and the decoder then misses the real instruction boundaries for a while. On x86 the decoder usually re-synchronises within a few bytes, which is what makes the error hard to see. Detection happens only on an invalid opcode, and the paper's conclusion is that these algorithms "fail silently".
+该方法有一个典型失效模式，见论文图 1：数据字节会被当成指令解码，从而导致解码器在接下来一段字节内错失真正的指令边界。在 x86 上，解码器通常会在几个字节内重新同步，这使得错误极其隐蔽。只有碰上非法操作码时才会被察觉，因此论文得出结论：这类算法会“静默失败（fail silently）”。
 
-The sweep is also the oracle for this lesson. The decoder must agree with `llvm-objdump -d` on every instruction of every fixture, and `llvm-objdump` is itself a linear sweep. The captured text lives in `code/fixtures/*.objdump.txt`. The test parses each line into address, bytes, and text, drops the comments after `#`, and compares. The four objects hold 86, 56, 84, and 11 instructions, 237 in total, and the decoder matches all of them.
+同时，线性扫描也是本课的参照基准（Oracle）。解码器必须与 `llvm-objdump -d` 在每个夹具的每一条指令上完全一致，而 `llvm-objdump` 本身就是线性扫描。捕获文本保存在 `code/fixtures/*.objdump.txt` 中。测试把每一行解析为地址、字节和文本，去掉 `#` 后的注释再比较。四个目标文件分别包含 86、56、84 和 11 条指令，共 237 条，解码器全部匹配。
 
-## Recursive Descent
+## 递归下降（Recursive Descent）
 
-Section 3.2 of the same paper calls the second method recursive traversal. Start at a known entry point and decode until a control transfer. For a direct jump, continue at the target. For a conditional branch, continue at both the target and the next instruction, and for a call, continue after it, because the callee returns. For a return, stop. Keep a set of visited addresses so the walk ends.
+同一篇论文的第 3.2 节将第二种方法称为递归遍历（Recursive Traversal）。从已知入口点出发解码，直到遇到控制转移指令。遇到无条件直接跳转时，转向目标地址继续；遇到条件分支时，同时沿分支目标和下一条指令继续；遇到函数调用时，由于被调函数会返回，因此从调用点之后继续；遇到返回指令则停止。维护一个已访问地址集合以保证遍历终止。
 
 ```python
 if instruction.flow == "branch":
@@ -131,13 +131,13 @@ elif instruction.flow == "indirect-jump":
         break
 ```
 
-The failure mode is the opposite one. An indirect jump has no target in its bytes. The walk stops there, and every block reachable only through the jump stays unknown. The paper's Figure 2 shows a second hazard: a target set derived from relocations that points into the middle of an instruction. The descent in `main.py` records that case as a conflict and stops that path, so the overlap is visible instead of silently decoded twice.
+它的失效模式恰好相反。间接跳转的字节本身并不包含目标地址，遍历在那里停下，所有仅通过该跳转可达的基本块都会处于未知状态。论文图 2 还指出了第二种风险：通过重定位推导出的目标集合可能指向另一条指令的中间。`main.py` 中的递归下降会把这种情况记录为冲突并停止该路径，使重叠现象显式暴露，而不是静默地对同一批字节解码两次。
 
-Andriesse and others measured nine disassemblers on 981 compiler-generated binaries (USENIX Security 2016). Inline data and overlapping code were rarer in real compiler output than the literature assumed, and the hard primitive was function boundary recovery. Keep both findings in mind. The trap in the next section is rare in compiler output. The indirect jump in `grade` is common.
+Andriesse 等人测量了 9 个反汇编器在 981 个编译器生成二进制文件上的表现（USENIX Security 2016）。研究发现，真实编译器输出中的内联数据与重叠代码比文献以往假设的更罕见，真正的难点原语在于函数边界恢复。请记住这两项结论：下一节演示的数据陷阱在编译器产物中很少见，但 `grade` 中的间接跳转却十分普遍。
 
-## A Fixture Where the Sweep Is Wrong and the Descent Is Right
+## 扫描出错而下降正确的夹具（A Fixture Where the Sweep Is Wrong and the Descent Is Right）
 
-`code/fixtures/sweep-trap.s` is 24 bytes of hand-written assembly with a four-byte table inside the function body. The function indexes the table with `movzbl (%rcx,%rax), %eax` and jumps over it.
+`code/fixtures/sweep-trap.s` 是一段 24 字节的手写汇编，在函数体内部嵌入了一张 4 字节的数据表。函数通过 `movzbl (%rcx,%rax), %eax` 读取该表并跳过它。
 
 ```asm
 lookup:
@@ -152,7 +152,7 @@ lookup:
         retq
 ```
 
-Build it with `clang -target x86_64-unknown-linux-gnu -c sweep-trap.s`. The four table bytes were chosen so that they decode as plausible instructions. `31 c0` is `xorl %eax, %eax`. `90` is `nop`. `48` is a REX prefix, so the sweep joins it with the three bytes of the real `addl $1, %eax` and prints `addq $0x1, %rax`. The captured `llvm-objdump` output shows exactly that:
+使用 `clang -target x86_64-unknown-linux-gnu -c sweep-trap.s` 编译它。这四个表字节是刻意挑选的，以便能被解码成看似合理的指令：`31 c0` 是 `xorl %eax, %eax`，`90` 是 `nop`，`48` 是 REX 前缀，于是线性扫描把它和后面真正 `addl $1, %eax` 的三个字节拼在了一起，打印出 `addq $0x1, %rax`。捕获的 `llvm-objdump` 输出正是如此：
 
 ```text
        e: eb 04                        	jmp	0x14 <lookup+0x14>
@@ -162,9 +162,9 @@ Build it with `clang -target x86_64-unknown-linux-gnu -c sweep-trap.s`. The four
       17: c3                           	retq
 ```
 
-Nothing in this listing looks broken. Every byte decoded, every mnemonic is real, and the `retq` is present. The listing is still wrong in three ways. The jump at `0xe` targets `0x14`, and no instruction in the listing starts at `0x14`. The instruction that does run at `0x14` is a 32-bit `addl`, and the listing shows a 64-bit `addq` one byte earlier. The four table bytes appear as code.
+这段列表表面上毫无破绽：每个字节都被成功解码，每个助记符都是真实指令，末尾也出现了 `retq`。但列表在三个方面完全错误：`0xe` 处的跳转目标是 `0x14`，而列表中没有任何指令从 `0x14` 开始；`0x14` 处实际运行的指令是 32 位 `addl`，列表却在前一个字节显示成 64 位 `addq`；那四个数据表字节还被当成了代码。
 
-Recursive descent from the `lookup` symbol decodes six instructions, follows the jump to `0x14`, and reports `addl $0x1, %eax`. It claims none of the four table bytes and none of the eight padding bytes before `plus_one`. `trap_report()` in `main.py` prints the comparison:
+从 `lookup` 符号开始的递归下降解码出 6 条指令，跟随跳转来到 `0x14`，并报告 `addl $0x1, %eax`。它既不会认领那 4 个表字节，也不会认领 `plus_one` 之前的 8 个填充字节。`main.py` 中的 `trap_report()` 打印对比结果：
 
 ```json
 "linearSweep": {
@@ -181,13 +181,13 @@ Recursive descent from the `lookup` symbol decodes six instructions, follows the
 }
 ```
 
-The test `test_sweep_and_objdump_share_the_same_mistake` asserts that `llvm-objdump` printed `addq $0x1, %rax` at `0x13`. The oracle is a linear sweep and inherits its blind spot. Agreement with the oracle checks the decoder, and the descent checks which instructions run.
+测试 `test_sweep_and_objdump_share_the_same_mistake` 断言 `llvm-objdump` 确实在 `0x13` 处打印出了 `addq $0x1, %rax`。参照工具本身就是线性扫描，因此也会继承线性扫描的盲区。与参照工具一致证明解码器本身正确，而递归下降则检验哪些指令会真正运行。
 
-## Basic Blocks
+## 基本块（Basic Blocks）
 
-Allen defined the basic block in "Control Flow Analysis" (1970). It is a sequence of instructions that is entered only at its first instruction and left only at its last. Yakdan and others restate it for decompilation in Section II.A.2 of "No More Gotos" (NDSS 2015), with the header node as the function entry.
+Allen 在《Control Flow Analysis》（1970）中定义了基本块：它是只能从第一条指令进入、只能从最后一条指令离开的指令序列。Yakdan 等人在《No More Gotos》（NDSS 2015）第 II.A.2 节中将其重新表述为适用于反编译的形式，并以首节点作为函数入口。
 
-The construction is a two-pass scan over the decoded instructions, sorted by address. The first pass collects leaders. A leader is the entry, a branch or jump target, a table target, or the instruction after any control transfer. The second pass starts a new block at every leader and at every gap in the address sequence.
+基本块的构建是对按地址排序后的已解码指令进行两遍扫描。第一遍收集首领（Leaders）：函数入口、分支或跳转目标、跳转表目标，以及任何控制转移指令之后的紧邻指令。第二遍在每个首领处以及地址序列出现空洞时开启一个新的基本块。
 
 ```python
 for instruction in self.instructions:
@@ -197,13 +197,13 @@ for instruction in self.instructions:
     current.instructions.append(instruction)
 ```
 
-Edges follow from the last instruction of each block. A return has no successor. A jump has one, tagged `jump`. A conditional branch has two, tagged `taken` and `fallthrough`. A plain instruction at the end of a block falls through to the next block, which happens when the next instruction is a branch target. An indirect jump has the targets of its table, tagged `table`, or none, and the block is recorded in `unresolved`.
+边（Edges）由每个基本块的最后一条指令决定。返回指令没有后继；无条件跳转有一个后继，标记为 `jump`；条件分支有两个后继，标记为 `taken` 和 `fallthrough`；以普通指令结束的基本块会顺延至下一个首领（常见于下一条指令恰好是分支目标）；间接跳转的后继为跳转表目标，标记为 `table`，若表未解析则无后继并将该块记入 `unresolved`。
 
-Two more facts come out of the same scan. A block that the entry cannot reach is unreachable, and the sweep over `grade` at `-O0` produces five of them. A block whose start address falls inside an instruction of another method's listing is the overlap case from the trap.
+同一次扫描还能得到另外两项事实。从入口无法到达的基本块属于不可达块（Unreachable），对 `-O0` 下的 `grade` 做线性扫描就会产生五个这样的块。起始地址落在另一种方法某条指令内部的块，则是上一节陷阱展示的重叠情况。
 
-## The Control-Flow Graph of total
+## total 的控制流图（The Control-Flow Graph of total）
 
-`total` at `-O1` is 31 bytes and 13 instructions:
+`-O1` 下的 `total` 共 31 字节、13 条指令：
 
 ```text
       40: 85 f6                        	testl	%esi, %esi
@@ -221,25 +221,25 @@ Two more facts come out of the same scan. A block that the entry cannot reach is
       5e: c3                           	retq
 ```
 
-The leaders are `0x40` (entry), `0x44` (after the `jle`), `0x50` (target of the `jne`), `0x5b` (after the `jne`), and `0x5c` (target of the `jle`). Five blocks, five edges:
+首领地址分别为 `0x40`（入口）、`0x44`（`jle` 之后）、`0x50`（`jne` 目标）、`0x5b`（`jne` 之后）和 `0x5c`（`jle` 目标）。共五个基本块、五条边：
 
-| From | To | Kind | Why |
+| 起点 | 终点 | 类型 | 原因 |
 |---|---|---|---|
-| `0x40` | `0x44` | fallthrough | `jle` not taken, count is positive |
-| `0x40` | `0x5c` | taken | count is zero or negative, return 0 |
-| `0x44` | `0x50` | fallthrough | the `nopw` is alignment inside the block, execution passes through it |
-| `0x50` | `0x50` | taken | `jne 0x50`, the loop |
-| `0x50` | `0x5b` | fallthrough | loop exit, return the sum |
+| `0x40` | `0x44` | fallthrough | `jle` 未跳转，计数为正 |
+| `0x40` | `0x5c` | taken | 计数小于等于零，返回 0 |
+| `0x44` | `0x50` | fallthrough | `nopw` 是块内的对齐填充，执行流直接穿过去 |
+| `0x50` | `0x50` | taken | `jne 0x50`，循环回边 |
+| `0x50` | `0x5b` | fallthrough | 退出循环，返回累加和 |
 
-The six-byte `nopw` at `0x4a` is padding so that the loop head at `0x50` sits on a 16-byte boundary. It is reachable, so it belongs to block `0x44`. The one-byte `nop` at `0x5f` after the last `retq` is also padding, and nothing reaches it. The sweep over the function makes a sixth block for it, and `unreachable()` lists it.
+`0x4a` 处的 6 字节 `nopw` 是对齐填充，使循环头 `0x50` 落在 16 字节边界上。它是可达的，因此属于基本块 `0x44`。最后一条 `retq` 之后位于 `0x5f` 的 1 字节 `nop` 也是填充，且不可达；对函数做线性扫描会为它多切出第六个块，并被 `unreachable()` 列出。
 
-At `-O2` the same function is 140 bytes with two loops. The SSE2 body at `0x80` adds eight values per pass with `paddd`, and the scalar remainder runs at `0xc0`. The CFG has two back edges, `0x80 -> 0x80` and `0xc0 -> 0xc0`, and the test suite checks both.
+在 `-O2` 下，同一个函数变为 140 字节，包含两个循环：`0x80` 处的 SSE2 主体用 `paddd` 每次累加八个值，标量收尾循环则运行在 `0xc0`。CFG 中出现两条回边 `0x80 -> 0x80` 和 `0xc0 -> 0xc0`，测试套件对两条边均做了验证。
 
-## Dominators With the Iterative Algorithm
+## 用迭代算法求支配节点（Dominators With the Iterative Algorithm）
 
-A block `d` dominates a block `b` when every path from the entry to `b` passes through `d`. The immediate dominator of `b` is the dominator of `b` that is closest to `b`. The notion goes back to Prosser (1959) through Allen (1970), and it is the structure that lesson 34 needs to place `if` and `while` correctly.
+如果从入口到基本块 `b` 的每一条路径都必须经过基本块 `d`，那么 `d` 支配（Dominates）`b`。离 `b` 最近的支配节点就是 `b` 的直接支配节点（Immediate Dominator），即 `b` 的最近支配节点。这个概念由 Prosser（1959）提出并经 Allen（1970）发展，也是第 34 课正确还原 `if` 与 `while` 结构所需的基础。
 
-Cooper, Harvey, and Kennedy wrote "A Simple, Fast Dominance Algorithm" (2001). They argue that the data-flow formulation, run in reverse postorder with a compact representation, beats Lengauer-Tarjan (1979) on graphs under about a thousand nodes. Their paper says its purpose is "not to present a new algorithm". It shows that simple algorithms can win in practice and are good teaching tools. A function CFG almost never has a thousand nodes.
+Cooper、Harvey 和 Kennedy 撰写了《A Simple, Fast Dominance Algorithm》（2001）。他们论证在节点数少于约一千个的图上，采用紧凑表示并按逆后序（Reverse Postorder）运行的数据流迭代算法优于 Lengauer-Tarjan（1979）。论文开宗明义指出其目的“并非提出一个新算法”，而是证明简单算法在实际中同样能胜出，并且更适合作为教学工具。单个函数的 CFG 节点数几乎从不会超过一千。
 
 ```python
 def intersect(first: int, second: int) -> int:
@@ -263,13 +263,13 @@ while changed:
             changed = True
 ```
 
-`number` holds the reverse postorder position of each block, with the entry at 0. `intersect` walks two fingers up the current dominator tree until they meet. The paper writes the comparison with postorder numbers and `<`. This code uses reverse postorder numbers, so the comparison is `>`. Everything else follows the paper's pseudocode.
+`number` 记录每个基本块在逆后序中的位置，入口块编号为 0。`intersect` 让两个指针沿当前支配树向上走，直到交汇。原论文用后序编号和 `<` 比较；这里的代码使用逆后序编号，所以比较符号是 `>`，其余部分与论文伪代码完全一致。
 
-For `total` at `-O1` the result is `idom(0x44) = 0x40`, `idom(0x50) = 0x44`, `idom(0x5b) = 0x50`, and `idom(0x5c) = 0x40`. The edge `0x50 -> 0x50` is a back edge because its target dominates its source, and a back edge marks a loop (Allen 1970). `back_edges()` returns it. The test `test_dominators_on_a_hand_built_diamond_with_a_loop` runs the same code on a 16-byte sequence with a join point, so `intersect` sees two predecessors.
+对于 `-O1` 下的 `total`，结果是 `idom(0x44) = 0x40`、`idom(0x50) = 0x44`、`idom(0x5b) = 0x50` 以及 `idom(0x5c) = 0x40`。边 `0x50 -> 0x50` 的目标节点支配其源节点，因此是一条回边，而回边标志着一个循环（Allen 1970）。`back_edges()` 会返回该边。测试 `test_dominators_on_a_hand_built_diamond_with_a_loop` 在一段带汇合点的 16 字节序列上运行同一段代码，使 `intersect` 能够处理包含两个前驱的情况。
 
-## The Jump Table in grade at -O0
+## -O0 下 grade 中的跳转表（The Jump Table in grade at -O0）
 
-At `-O0` clang compiles the `switch` in `grade` to the position-independent jump table idiom:
+在 `-O0` 下，clang 把 `grade` 中的 `switch` 编译成位置无关跳转表的惯用模式：
 
 ```text
       5d: 83 e8 04                     	subl	$0x4, %eax
@@ -282,9 +282,9 @@ At `-O0` clang compiles the `switch` in `grade` to the position-independent jump
       74: ff e0                        	jmpq	*%rax
 ```
 
-Read it as four facts. The `subl $0x4` followed by `ja` is a bounds check: indexes above 4 go to the default case at `0x9a`, so the table has five entries. The `leaq` with its relocation puts the table address in `%rcx`, and the previous section showed that address is `.rodata+0x0`. The `movslq` loads a signed 32-bit entry scaled by 4. The `addq` adds the table base, so each entry is the distance from the table to its case block.
+这段指令对应四个事实：`subl $0x4` 接 `ja` 是边界检查——大于 4 的索引跳转到 `0x9a` 处的默认分支，说明表共有 5 个条目；带有重定位的 `leaq` 将表基址存入 `%rcx`，上一节已算出该地址为 `.rodata+0x0`；`movslq` 读取按 4 缩放的有符号 32 位条目；`addq` 加上表基址，可见每个表项保存的是从表起始处到对应 case 块的距离。
 
-In the object file every table byte is zero. The targets exist only as relocations in `.rela.rodata`:
+在目标文件中，这张表的每个字节都还是零，真正目标只存在于 `.rela.rodata` 的重定位记录中：
 
 ```text
 RELOCATION RECORDS FOR [.rodata]:
@@ -296,23 +296,23 @@ OFFSET           TYPE                     VALUE
 0000000000000010 R_X86_64_PC32            .text+0x86
 ```
 
-Apply `S + A - P` to entry `k` at offset `4k`. The stored value is `.text + A - (.rodata + 4k)`, and the code adds `.rodata + 0` to it, so the target is `.text + A - 4k`. Entry 0 is `0x91 - 0 = 0x91`, entry 1 is `0x8c - 4 = 0x88`, and entry 2 is `0x87 - 8 = 0x7f`. Entries 3 and 4 are `0x82 - 12 = 0x76` and `0x86 - 16 = 0x76`. Cases 6, 7, 8, 9, and 10 of `score / 10` go to the blocks that store 1, 2, 3, 4, and 4. That matches the C source line for line, including the shared case for 9 and 10.
+对位于偏移 `4k` 的第 `k` 项应用 `S + A - P`：存储值为 `.text + A - (.rodata + 4k)`，而运行时代码又加回 `.rodata + 0`，于是目标恰好等于 `.text + A - 4k`。第 0 项为 `0x91 - 0 = 0x91`，第 1 项为 `0x8c - 4 = 0x88`，第 2 项为 `0x87 - 8 = 0x7f`，第 3 和第 4 项分别为 `0x82 - 12 = 0x76` 和 `0x86 - 16 = 0x76`。`score / 10` 为 6、7、8、9、10 时分别跳转到存储 1、2、3、4、4 的基本块，逐行对应 C 源码，包括 9 和 10 共用同一分支的逻辑。
 
-`recover_table()` does this arithmetic. `jump_table_resolver()` matches the idiom backwards from the `jmpq`. It finds the `addq` that made the register, the `movslq` that loaded it, the `leaq` that made the base, and the bounding `ja`. The descent then pushes the four distinct targets and continues. A linked executable has final values in the table and no relocations. The same function then reads the signed 32-bit entries and adds the table address, and `evidence` records which path produced the targets.
+`recover_table()` 执行上述算术推导。`jump_table_resolver()` 从 `jmpq` 反向匹配这一惯用模式：找出生成该寄存器的 `addq`、加载它的 `movslq`、提供基址的 `leaq` 以及做边界检查的 `ja`。随后递归下降将四个去重后的目标压入工作队列并继续遍历。对于已链接的可执行文件，表中已写入最终数值而无重定位记录，同一个函数便直接读取有符号 32 位表项并加上表地址，并用 `evidence` 标明目标是通过哪种途径恢复的。
 
-The numbers for `grade` at `-O0`, from `python3 code/main.py cfg code/fixtures/ledger-x86_64-O0.o grade`:
+在 `-O0` 下运行 `python3 code/main.py cfg code/fixtures/ledger-x86_64-O0.o grade` 得到的 `grade` 统计如下：
 
-| Method | Instructions | Blocks | Edges | Bytes | What is wrong |
+| 方法 | 指令数 | 基本块数 | 边数 | 字节数 | 存在的问题 |
 |---|---|---|---|---|---|
-| linear sweep | 34 | 9 | 7 | 118 code + 10 padding | 5 unreachable blocks, no edge into the four case blocks, padding decoded as `nopw` |
-| recursive descent | 25 | 3 | 2 | 82 code | 36 code bytes never reached, `jmpq *%rax` at `0x74` unresolved |
-| descent with the table | 33 | 8 | 11 | 118 code | nothing |
+| 线性扫描 | 34 | 9 | 7 | 118 代码 + 10 填充 | 5 个不可达块、无边连入四个 case 块、填充字节被解码为 `nopw` |
+| 递归下降 | 25 | 3 | 2 | 82 代码 | 36 字节代码未到达、`0x74` 处 `jmpq *%rax` 未解析 |
+| 带跳转表恢复的下降 | 33 | 8 | 11 | 118 代码 | 无问题 |
 
-With the table the dominator tree is complete. The `idom` of each case block is `0x62`, the block with the jump. The `idom` of `0xa1` is the entry `0x30`, because the default path from `0x9a` reaches `0xa1` without passing `0x62`.
+恢复跳转表后，支配树也完整了：每个 case 块的 `idom` 都是包含跳转指令的 `0x62`，而 `0xa1` 的 `idom` 是入口 `0x30`，因为从 `0x9a` 出发的默认分支可以不经过 `0x62` 直接到达 `0xa1`。
 
-## What the Optimizer Did to grade at -O1
+## 优化器在 -O1 下对 grade 做了什么（What the Optimizer Did to grade at -O1）
 
-You will see `grade` described as a switch that compiles to a jump table. The bytes say something more specific. At `-O1` and `-O2` there is no indirect jump in `grade` at all:
+常有人把 `grade` 描述成一个编译成跳转表的 switch，但字节呈现的事实更加具体。在 `-O1` 和 `-O2` 下，`grade` 中根本没有任何间接跳转：
 
 ```text
       2c: 83 f9 04                     	cmpl	$0x4, %ecx
@@ -324,25 +324,25 @@ You will see `grade` described as a switch that compiles to a jump table. The by
       3d: c3                           	retq
 ```
 
-The relocation addend `0x10` plus the usual 4 puts the table at `.rodata+0x14`. The load is a plain `movl`, and the bytes there are `01 00 00 00 02 00 00 00 03 00 00 00 04 00 00 00 04 00 00 00`. The compiler replaced the five case blocks with a table of the five return values. There is a relocation, a table, and a bounds check. The control flow is three blocks and three edges with one conditional branch. `find_value_tables()` reports it as a `value-table` with entries `[1, 2, 3, 4, 4]` and `evidence: "bytes"`.
+重定位加数 `0x10` 加上固定的 4，把表定位于 `.rodata+0x14`。加载指令是一条普通的 `movl`，该位置处的字节为 `01 00 00 00 02 00 00 00 03 00 00 00 04 00 00 00 04 00 00 00`。编译器把五个 case 分支直接替换成一张包含五个返回值的值表。这里同样有重定位、有表、有边界检查，但控制流只有三个基本块、三条边和一条条件分支。`find_value_tables()` 将其报告为 `value-table`，条目为 `[1, 2, 3, 4, 4]`，`evidence: "bytes"`。
 
-`grade_label` at `-O2` goes one step further. The `labels` array of five string pointers became a table of five 32-bit offsets at `.rodata+0x0`. Each entry carries a `R_X86_64_PC32` relocation against the string section, and the function adds the table address to the entry it loads. `recover_table()` reads those five relocations and returns offsets `0, 2, 4, 6, 8` into `.rodata.str1.1`, which hold `F`, `D`, `C`, `B`, and `A`. The same arithmetic that recovers a jump table recovers a relative data table, because both are `S + A - P` at a known offset.
+`-O2` 下的 `grade_label` 更进一步。原本包含五个字符串指针的 `labels` 数组变成了 `.rodata+0x0` 处的一张五个 32 位偏移量的表。每个表项带有一条指向字符串节的 `R_X86_64_PC32` 重定位，函数在加载表项后加上表基址。`recover_table()` 读取这五条重定位记录，返回 `.rodata.str1.1` 中的偏移 `0, 2, 4, 6, 8`，分别对应 `F`、`D`、`C`、`B` 和 `A`。恢复跳转表与恢复相对数据表用的是完全相同的算术，因为两者在已知偏移处都遵循 `S + A - P`。
 
-The lesson from the two builds is to name what the bytes show. A jump table changes the control-flow graph. A value table changes a load. Calling both "the switch" hides the difference that lesson 34 has to reconstruct.
+这两种构建带来的启示是：要如实命名字节展示出来的结构。跳转表改变控制流图，值表只改变数据加载。把两者统称为“那个 switch”，会掩盖第 34 课必须准确重构的差异。
 
-## What rea and Ghidra Give You Here
+## rea 与 Ghidra 在此处提供的能力（What rea and Ghidra Give You Here）
 
-rea 6.5.0 with the Ghidra 12.1.4 provider returns the Listing text of a function from `procedure_assembly` as one string. `inspect_native_instruction` returns the bytes, length, decoder text, operand tokens, typed references, and flow of one instruction, with the return classified from p-code. `xrefs` returns the sorted unique source addresses from Ghidra's `ReferenceManager.getReferencesTo`. `analyze_function` carries the CFG and `body` of the function. `procedure_info` gives the body as inclusive ranges and warns that "Gaps and shared tails must not be treated as owned bytes".
+rea 6.5.0 配合 Ghidra 12.1.4 提供方，通过 `procedure_assembly` 将函数的列表文本作为单个字符串返回。`inspect_native_instruction` 返回单条指令的字节、长度、解码文本、操作数词元、带类型引用和控制流类型，其中返回指令是基于 p-code 判定的。`xrefs` 返回来自 Ghidra `ReferenceManager.getReferencesTo` 的有序去重源地址列表。`analyze_function` 返回函数的 CFG 与 `body`。`procedure_info` 以闭区间形式给出函数体范围，并警告：“间隙与共享尾部绝不得视作函数自有字节”。
 
-Every one of those facts is Ghidra's recursive descent plus its analyzers, serialised. The rea analysis profile pins contract versions for `instruction_flow_evidence`, `function_references`, and `jump_table_evidence`. A result therefore names the rules that produced it. What it cannot do is show its work. When Ghidra does not find the table, the flow is "unknown", and the case blocks are missing from callers, callees, and the CFG.
+这些结果本质上都是 Ghidra 的递归下降及其分析器计算后序列化得到的产物。rea 分析配置文件固定了 `instruction_flow_evidence`、`function_references` 与 `jump_table_evidence` 的契约版本，因此结果会标明产生它的规则。它唯一做不到的是展示中间推导过程：当 Ghidra 找不到跳转表时，控制流就变成“unknown”，而那些 case 块也不会出现在调用方、被调方和 CFG 中。
 
-You now have the work. Run `python3 code/main.py cfg` on the same object and compare block starts, edge counts, and the recovered table with what the provider returns. Where they agree you have two independent derivations. Where they differ you have a specific address to look at, which is what lesson 35 records as an unknown.
+现在你已经掌握了推导方法。在同一个目标文件上运行 `python3 code/main.py cfg`，将基本块起点、边数与恢复出的表格和提供方返回的结果逐项比较。两者一致时，你就拥有了两条相互独立的推导；两者分歧时，你就锁定了一个值得深究的具体地址——这正是第 35 课将其记为未知项（Unknown）的对象。
 
-A note on the decoder as a program. Capstone 6.0.0-Alpha10 (2026-07-21) fixed out-of-bounds reads and writes under CVE-2026-55893 and CVE-2026-55894, and 5.0.9 (2026-05-28) backported CVE fixes. A decoder reads bytes it did not write. The 15-byte limit, the truncation check in `_Cursor.byte()`, and the refusal to guess an unknown opcode protect `main.py` from input it was not built for.
+补充一句关于解码器安全性的说明：Capstone 6.0.0-Alpha10（2026-07-21）修复了 CVE-2026-55893 与 CVE-2026-55894 下的越界读写漏洞，5.0.9（2026-05-28）也向后移植了相关 CVE 修复。解码器读取的是外部字节，因此 `main.py` 中的 15 字节上限、`_Cursor.byte()` 中的截断检查以及对未知操作码拒绝猜测的机制，正是保护程序不被异常输入击穿的防线。
 
-## Build It
+## 动手构建（Build It）
 
-Run the demo:
+运行演示程序：
 
 ```bash
 cd phases/13-tools-and-protocols/33-disassembly-and-control-flow
@@ -350,9 +350,9 @@ python3 code/main.py
 npx tsx code/main.ts
 ```
 
-The output is one JSON report. For each fixture object it gives the oracle agreement. For each function it gives instruction, block, and edge counts under the three methods. It also lists unreachable blocks, unresolved indirect jumps, back edges, immediate dominators, and any tables. It ends with the trap comparison.
+输出是一份完整的 JSON 报告。对每个夹具目标文件，它给出与参照基准的一致情况；对每个函数，它给出三种方法下的指令数、基本块数和边数，同时列出不可达块、未解析的间接跳转、回边、直接支配节点以及发现的各类表；最后附上数据陷阱的对比结果。
 
-Expected shape:
+预期输出结构如下：
 
 ```json
 {
@@ -375,43 +375,43 @@ Expected shape:
 }
 ```
 
-Read `code/main.py` in this order:
+按以下顺序阅读 `code/main.py`：
 
-1. `ElfObject` reads section headers, symbols, and `.rela.*` entries, and `symbolize()` names an address the way `llvm-objdump` does.
-2. `Decoder.decode()` reads prefixes and REX, then dispatches on the one-byte or two-byte opcode map.
-3. `_State.modrm()` reads ModRM, SIB, and the displacement, and records the displacement field offset.
-4. `resolve_reference()` applies `S + A - P` to the relocation on a displacement or immediate field.
-5. `linear_sweep()` and `recursive_descent()` are the two methods, each with its failure recorded.
-6. `recover_table()` and `jump_table_resolver()` read a table through its relocations or its bytes.
-7. `ControlFlowGraph` builds leaders, blocks, and typed edges, and `dominators()` is the iterative algorithm.
-8. `analyze_function()` runs every method on one function and `compare_with_oracle()` checks the decoder.
+1. `ElfObject` 读取节头、符号与 `.rela.*` 条目，`symbolize()` 用与 `llvm-objdump` 相同的方式命名地址。
+2. `Decoder.decode()` 读取前缀与 REX，随后分派至单字节或双字节操作码表。
+3. `_State.modrm()` 读取 ModRM、SIB 和位移，并记录位移字段的偏移量。
+4. `resolve_reference()` 对位移或立即数字段上的重定位应用 `S + A - P`。
+5. `linear_sweep()` 与 `recursive_descent()` 实现两种反汇编方法，并分别记录各自的失效点。
+6. `recover_table()` 与 `jump_table_resolver()` 通过重定位或字节恢复表格。
+7. `ControlFlowGraph` 构建首领、基本块和带类型边，`dominators()` 实现迭代支配算法。
+8. `analyze_function()` 对单个函数运行全部方法，`compare_with_oracle()` 核验解码器。
 
-Two more commands exist. `python3 code/main.py disasm FILE.o` prints a listing with the relocation target after each instruction that has one. `python3 code/main.py cfg FILE.o FUNCTION` prints the analysis of one function.
+另外还有两个子命令：`python3 code/main.py disasm FILE.o` 打印反汇编列表并在有重定位的指令后附上目标；`python3 code/main.py cfg FILE.o FUNCTION` 打印单个函数的控制流分析。
 
-## Use It
+## 实际应用（Use It）
 
-Use the three methods in this order on a new object.
+拿到新的目标文件时，按以下顺序使用这三种方法：
 
-1. Run the oracle comparison first. A decoder that disagrees with `llvm-objdump` on a plain instruction has a bug, and every later structure inherits it.
-2. Run the recursive descent from every function symbol and read `unresolved`. Each entry is an indirect jump or call whose targets you do not have.
-3. For each unresolved jump, look for the table idiom and the relocation that points at it. If the idiom does not match, read the bytes before the jump and write down what you see. That note is the first unknown in lesson 35.
-4. Compare the sweep and the descent byte by byte. Bytes that only the sweep claims are padding or data. Bytes that neither claims are unreachable or belong to a function you have not found.
-5. Build the CFG from the descent with recovered tables and read the back edges. Each one is a loop that lesson 34 will turn into `while` or `for`.
+1. 首先运行参照比对。连普通指令都与 `llvm-objdump` 不一致的解码器存在缺陷，后续所有结构都会继承这一错误。
+2. 从每个函数符号出发运行递归下降并查看 `unresolved`。其中每一项都是你尚未掌握目标的间接跳转或间接调用。
+3. 对每个未解析的跳转，寻找跳转表惯用模式以及指向该表的重定位记录。如果模式不匹配，记下跳转之前的字节和观察结果——这条笔记就是第 35 课里的第一条未知项。
+4. 逐字节对比线性扫描与递归下降的结果。仅被线性扫描认领的字节属于填充或数据；两者均未认领的字节则不可达，或属于尚未发现的函数。
+5. 基于恢复跳转表后的递归下降结果构建 CFG，并读取回边。每条回边都对应第 34 课要还原为 `while` 或 `for` 的循环。
 
-Keep the oracle text files with the objects. When you move to a new compiler version, re-capture them, because a changed listing is a changed fixture.
+请将参照文本文件与目标文件一起保存。升级编译器版本时务必重新捕获参照文本，因为反汇编列表变了，夹具本身也就变了。
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-### Lab A: decode on paper, then check
+### 实验 A：先纸上解码，再上机验证
 
-From the `code` directory, open Python:
+进入 `code` 目录并打开 Python：
 
 ```bash
 cd phases/13-tools-and-protocols/33-disassembly-and-control-flow/code
 python3 -q
 ```
 
-Run:
+运行以下代码：
 
 ```python
 from main import *
@@ -420,9 +420,9 @@ decode(bytes.fromhex("8d 44 08 fa"), 0).text
 decode(bytes.fromhex("66 66 66 66 66 2e 0f 1f 84 00 00 00 00 00"), 0).length
 ```
 
-Write down what you expect before each call. Then remove the `48` from the first one and see the operand size change. Then try `decode(bytes.fromhex("0f 0a"), 0)` and read the `DecodeError`.
+每次调用前先写下你的预期结果。接着去掉第一条指令开头的 `48`，观察操作数大小的变化。再尝试 `decode(bytes.fromhex("0f 0a"), 0)`，查看抛出的 `DecodeError`。
 
-### Lab B: the relocation on a lea
+### 实验 B：lea 上的重定位
 
 ```python
 elf = load_fixture("ledger-x86_64-O0.o")
@@ -432,9 +432,9 @@ lea.displacement_offset
 resolve_reference(elf, lea)
 ```
 
-The reference says `.rodata+0x0`. Change the address to `0x116` in `grade_label` and read the reference into `.data`. Then decode the `callq` at `0x10e` and resolve it. The immediate field carries `R_X86_64_PLT32 grade-0x4`, and the resolved target is `0x30`, which is `grade`.
+解析出的引用为 `.rodata+0x0`。把地址改成 `grade_label` 中的 `0x116`，查看指向 `.data` 的引用。然后解码 `0x10e` 处的 `callq` 并解析它：其立即数字段携带 `R_X86_64_PLT32 grade-0x4`，解析后的目标为 `0x30`，即 `grade`。
 
-### Lab C: watch the two methods disagree
+### 实验 C：观察两种方法的分歧
 
 ```python
 trap = load_fixture("sweep-trap.o")
@@ -443,9 +443,9 @@ text = trap.section(".text").data
 [i.text for i in recursive_descent(text, [0], 0x20).sorted_instructions()]
 ```
 
-Count the instructions in each list and find the one that starts at `0x13`. Then change the last table byte in `sweep-trap.s` from `0x48` to `0xe8`, rebuild, and run both again. The sweep now swallows the `addl` and the `retq` into a `callq` with a target outside the section. The function appears to have no return.
+统计各自列表中的指令数量，并找出起始于 `0x13` 的指令。接着将 `sweep-trap.s` 中表里的最后一个字节从 `0x48` 改为 `0xe8`，重新编译并再次运行两者：此时线性扫描会把 `addl` 和 `retq` 一起吞进一条指向节外地址的 `callq`，函数看起来就像完全没有返回一样。
 
-### Lab D: dominators by hand
+### 实验 D：手算支配节点
 
 ```python
 analysis = analyze_function(load_fixture("ledger-x86_64-O1.o"), "total")
@@ -455,34 +455,34 @@ analysis.cfg.dominators()
 analysis.cfg.back_edges()
 ```
 
-Draw the five blocks on paper and compute the dominators before you look at the result. Then run the same four lines on `grade` at `-O0` and explain why `idom(0xa1)` is `0x30` and not `0x62`.
+先在纸上画出五个基本块并算出支配关系，再对照输出。然后对 `-O0` 下的 `grade` 运行同样的四行代码，并解释为什么 `idom(0xa1)` 是 `0x30` 而不是 `0x62`。
 
-## Practice Lab
+## 练习实验（Practice Lab）
 
-Add an indirect call site to the fixtures and extend the analysis.
+向夹具中添加一个间接调用点，并扩展当前分析器。
 
-Requirements:
+具体要求：
 
-- Write a C function that calls through a function pointer chosen from a small array. Build it at `-O0` and `-O1` and commit the objects with their `llvm-objdump` text.
-- Make the decoder agree with the oracle on both objects. Add opcodes only when an instruction in the fixture needs them.
-- Extend `recursive_descent()` so an indirect call records the call site in `calls` with `None` as the target and continues after it.
-- Write a resolver that reads the function pointer array through its relocations and reports the possible callees.
-- Add the callee set to the function report as `indirectCalls` with the evidence kind for each target.
-- Write a test that fails when the resolver returns a target that is not a function symbol.
+- 编写一个 C 函数，从一个小型数组中选出函数指针并通过它进行调用。在 `-O0` 和 `-O1` 下分别编译，并将目标文件连同 `llvm-objdump` 文本一并提交。
+- 让解码器在两个目标文件上均与参照文本完全一致；仅当夹具指令确实需要时才新增操作码。
+- 扩展 `recursive_descent()`，使间接调用在 `calls` 中以 `None` 作为目标记录该调用点，并从调用点之后继续。
+- 编写一个解析器，通过重定位读取函数指针数组，并报告所有可能的被调函数。
+- 将可能的被调函数集合以 `indirectCalls` 字段加入函数报告，并为每个目标标明证据类型。
+- 编写一项测试：当解析器返回非函数符号的目标时，测试必须失败。
 
-Success means `python3 code/main.py cfg` names every possible callee with the relocation that proves it, and the oracle comparison still passes on every object.
+成功标准是 `python3 code/main.py cfg` 能列出每一个可能被调用的函数及证明它的重定位记录，且所有目标文件的参照比对依然全部通过。
 
-## Graded Lab
+## 评分实验（Graded Lab）
 
-Five questions about the fixtures of this lesson. Find each answer with the code you built, then write it into `code/lab_answers.json`. Write numbers as numbers or as hex strings such as `"0x40"`, and lists as JSON lists.
+关于本课夹具的五个问题。用你构建的代码求出每个答案，然后填入 `code/lab_answers.json`。数值请写成 JSON 数字或诸如 `"0x40"` 的十六进制字符串，列表写成 JSON 数组。
 
-1. `t1`: instructions that recursive descent decodes in grade at -O1.
-2. `t2`: basic blocks in total at -O1.
-3. `t3`: address of the loop header in total at -O1, as hex.
-4. `t4`: in sweep-trap.o, the address where the linear sweep instruction that covers 0x14 starts, as hex.
-5. `t5`: entries in the jump table of grade at -O0.
+1. `t1`：递归下降在 -O1 下为 grade 解码出的指令数量。
+2. `t2`：-O1 下 total 的基本块数量。
+3. `t3`：-O1 下 total 的循环头地址，以十六进制表示。
+4. `t4`：在 sweep-trap.o 中，线性扫描所解码的覆盖 0x14 的指令的起始地址，以十六进制表示。
+5. `t5`：-O0 下 grade 跳转表中的表项数量。
 
-Check your answers:
+检查你的答案：
 
 ```bash
 cd phases/13-tools-and-protocols/33-disassembly-and-control-flow
@@ -490,19 +490,19 @@ python3 code/lab.py
 npx tsx code/lab.ts
 ```
 
-The checker computes each expected value from `code/main.py` on the committed fixtures. It prints `PASS`, `FAIL` or `TODO` for each task and a score, and it exits 0 only when all five pass. `python3 code/lab.py my-answers.json` checks another file. `code/tests/test_lab.py` proves that the checker accepts the right answers and rejects a wrong one.
+评分脚本会基于已提交夹具运行 `code/main.py` 计算每个预期值，为每项任务打印 `PASS`、`FAIL` 或 `TODO` 及总分，且仅在五题全部通过时以退出码 0 结束。`python3 code/lab.py my-answers.json` 可检查指定答案文件。`code/tests/test_lab.py` 验证检查器能够接受正确答案并拒绝错误答案。
 
-### See it run
+### 观察运行效果（See it run）
 
-The [Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler?program=trap&sweep=linear) machine runs this lesson as its decode bed and block board. This link opens `sweep-trap.o` with linear sweep: the bed shows the four data bytes decoded as code, and a pin marks the jump target at `0x14` inside the `addq` at `0x13`. Switch the decoder to recursive descent to see the jump skip the data.
+[反编译器内部原理（Inside a Decompiler）](https://aiengineeringfromscratch.com/inside-a-decompiler?program=trap&sweep=linear)演示机将本课作为解码台与基本块看板运行。该链接以线性扫描方式打开 `sweep-trap.o`：解码台展示了四个数据字节被解码成代码的过程，并用图钉标出位于 `0x13` 处 `addq` 内部的跳转目标 `0x14`。把解码器切换为递归下降，即可看到跳转如何跳过数据区。
 
-## Lesson Artifact
+## 课程交付物（Lesson Artifact）
 
-This lesson includes `outputs/skill-disassembly-and-control-flow.md`. Use it to turn an object and a function name into a checked listing, blocks, typed edges, dominators, and every unresolved transfer. It requires an oracle comparison, both disassembly methods, byte accounting, relocation evidence for every recovered table, and a statement of what stayed unknown.
+本课包含 `outputs/skill-disassembly-and-control-flow.md`。用它将目标文件和函数名转化为经过核验的反汇编列表、基本块、带类型边、支配关系以及每一处未解析的控制转移。它要求同时具备参照比对、两种反汇编方法、字节归属统计、每张恢复表格的重定位证据，以及对仍未知部分的明确说明。
 
-## Verify It
+## 验证（Verify It）
 
-Run the demo and the deterministic suite:
+运行演示程序和确定性测试套件：
 
 ```bash
 cd phases/13-tools-and-protocols/33-disassembly-and-control-flow
@@ -511,59 +511,59 @@ npx tsx code/main.ts
 python3 code/tests/test_main.py
 ```
 
-Verification should prove:
+验证需证明：
 
-- the decoder agrees with `llvm-objdump -d` on all 237 instructions of the four fixture objects
-- REX.W selects 64-bit operands and REX.R and REX.B extend the register fields
-- ModRM and SIB render the AT&T memory operand, including scale, index, and signed displacement
-- a RIP-relative displacement is recorded with its field offset inside the instruction
-- repeated legacy prefixes and a segment override decode like the oracle
-- a mandatory `66` prefix selects the SSE opcode and leaves the registers 32-bit
-- 8-bit immediates are sign-extended for arithmetic and unsigned for shift counts
-- an instruction over 15 bytes, a truncated instruction, and an unknown opcode raise `DecodeError`
-- `R_X86_64_PC32` on a `lea` resolves to the table and `R_X86_64_PLT32` on a `call` resolves to the callee
-- the sweep decodes the trap table as code and has no instruction at the jump target
-- the descent never claims the table or the padding and reads `addl $0x1, %eax` at the target
-- `llvm-objdump` makes the same mistake as the sweep on the trap
-- an entry inside an instruction is recorded as a conflict
-- an unresolved indirect jump stops the descent and is listed
-- `total` at `-O1` has five blocks, five typed edges, one back edge, and the expected immediate dominators
-- a hand-built diamond with a loop gives the dominators the algorithm defines
-- `total` at `-O2` has two loops
-- `grade` at `-O0` yields a five-entry jump table from `.rela.rodata` with targets `0x91, 0x88, 0x7f, 0x76, 0x76`
-- without the table `grade` at `-O0` has three blocks and one unresolved jump
-- `grade` at `-O1` and `-O2` is a value table `[1, 2, 3, 4, 4]` with no indirect jump
-- `grade_label` at `-O2` reads a relative string table through five relocations
-- the interactive figure embeds the same data the analysis produces
+- 解码器在四个夹具目标文件的全部 237 条指令上与 `llvm-objdump -d` 完全一致
+- REX.W 选择 64 位操作数，REX.R 与 REX.B 正确扩展寄存器字段
+- ModRM 与 SIB 按 AT&T 语法渲染内存操作数，包括比例因子、变址与有符号位移
+- RIP 相对位移记录了其在指令内部的字段偏移量
+- 重复的传统前缀与段覆盖前缀的解码结果与参照输出一致
+- 强制 `66` 前缀能正确选择 SSE 操作码并保留 32 位寄存器宽度
+- 8 位立即数对算术指令作符号扩展，对移位计数作无符号读取
+- 超过 15 字节的指令、截断指令以及未知操作码均抛出 `DecodeError`
+- `lea` 上的 `R_X86_64_PC32` 解析到对应表，`call` 上的 `R_X86_64_PLT32` 解析到被调函数
+- 线性扫描把陷阱表解码成代码，且在跳转目标处没有指令起始
+- 递归下降绝不认领表字节或填充字节，并在跳转目标处正确读出 `addl $0x1, %eax`
+- `llvm-objdump` 在陷阱夹具上犯与线性扫描相同的错误
+- 落入另一条指令内部的入口会被记录为冲突
+- 未解析的间接跳转会中止该路径的递归下降并被列入清单
+- `-O1` 下的 `total` 具有五个基本块、五条带类型边、一条回边以及预期的直接支配节点
+- 手工构建的带循环菱形图得出与算法定义一致的支配关系
+- `-O2` 下的 `total` 包含两个循环
+- `-O0` 下的 `grade` 从 `.rela.rodata` 恢复出含五个表项的跳转表，目标为 `0x91, 0x88, 0x7f, 0x76, 0x76`
+- 不恢复跳转表时，`-O0` 下的 `grade` 仅有三个基本块和一处未解析跳转
+- `-O1` 与 `-O2` 下的 `grade` 为值表 `[1, 2, 3, 4, 4]`，不存在间接跳转
+- `-O2` 下的 `grade_label` 通过五条重定位记录读取相对字符串表
+- 交互图模块内嵌了与本分析器输出完全一致的数据
 
-## Production Failure Modes
+## 生产故障模式（Production Failure Modes）
 
-| Failure | What the weak tool reports | What the analysis must prove |
+| 故障现象 | 薄弱工具给出的错误报告 | 分析必须证明的事实 |
 |---|---|---|
-| Data inside `.text` | A plausible listing with every byte decoded | The descent claims no data byte and the jump target starts an instruction |
-| Padding after the last return | A `nopw` instruction at the end of the function | The bytes are unreachable from the entry |
-| Indirect jump through a table | "jmp rax" and four dead blocks | Table address from the `lea` relocation, entry count from the bounds check, targets from `.rela.rodata` |
-| Switch turned into a value table | "a jump table with a relocation" | A `movl` load from `.rodata+0x14`, three blocks, no indirect transfer |
-| Call with a zero displacement | `callq 0x113`, the next instruction | `R_X86_64_PLT32 grade-0x4` resolves to `0x30` |
-| Decoder guesses an unknown opcode | A mnemonic that looks right | `DecodeError` with the address, and the sweep records the byte |
-| Instruction longer than 15 bytes | A very long "instruction" | The cursor raises before reading byte 16 |
-| Branch into the middle of an instruction | Two overlapping listings | A conflict record with both addresses |
-| Loop reported as straight-line code | No `while` in the pseudocode | A back edge whose target dominates its source |
-| Oracle captured from a different compiler | Tests pass on stale text | The fixture README names the exact compiler and command |
+| `.text` 内夹杂数据 | 一份每个字节都成功解码的“合理”列表 | 递归下降不认领任何数据字节，且跳转目标恰好是一条指令的起点 |
+| 最后一条 return 后的填充字节 | 函数末尾多出一条 `nopw` 指令 | 这些字节从函数入口不可达 |
+| 通过表进行间接跳转 | 只有“jmp rax”和四个死代码块 | 从 `lea` 重定位获得表地址，从边界检查获得条目数，从 `.rela.rodata` 获得目标 |
+| switch 被优化成值表 | “带有重定位的跳转表” | 从 `.rodata+0x14` 加载的 `movl`，三个基本块，无间接控制转移 |
+| 零位移的 call 指令 | `callq 0x113`（指向下一条指令） | `R_X86_64_PLT32 grade-0x4` 解析到 `0x30` |
+| 解码器猜测未知操作码 | 看起来像模像样的助记符 | 抛出带地址的 `DecodeError`，线性扫描将该字节记为不可解码 |
+| 指令长度超过 15 字节 | 一条超长“指令” | 游标在读取第 16 个字节前抛出异常 |
+| 分支跳入某条指令中间 | 两份彼此重叠的反汇编列表 | 生成同时记录两个地址的冲突记录 |
+| 循环被报成顺序代码 | 伪代码中没有 `while` | 存在一条目标支配源节点的回边 |
+| 从不同编译器捕获参照基准 | 测试在陈旧文本上虚伪地通过 | 夹具 README 明确记下精确编译器版本与构建命令 |
 
-## Operational Rule
+## 操作规则（Operational Rule）
 
-Decode against an oracle, walk control flow from known entries, and account for every byte as claimed, padding, data, or unreachable. Recover each indirect target from a relocation or a table you can point at. Record the rest as unknown, with the address.
+对照参照基准解码，从已知入口追踪控制流，并将每一个字节归类为已认领代码、填充、数据或不可达字节。从可指向的重定位或内存表格中恢复每一个间接目标；其余部分连同地址一起记为未知项。
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 2, Chapter 2: Instruction Format](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
-- [AMD64 Architecture Programmer's Manual Volume 3, Chapter 1: Instruction Encoding](https://docs.amd.com/v/u/en-US/24594_3.38_APM_Vol3_PUB)
-- [System V Application Binary Interface, AMD64 Architecture Processor Supplement, Table 4.9: Relocation Types](https://gitlab.com/x86-psABIs/x86-64-ABI)
-- [Schwarz, Debray, Andrews, "Disassembly of Executable Code Revisited" (WCRE 2002)](https://www2.cs.arizona.edu/~debray/Publications/disasm.pdf)
-- [Andriesse et al., "An In-Depth Analysis of Disassembly on Full-Scale x86/x64 Binaries" (USENIX Security 2016)](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/andriesse)
-- [Allen, "Control Flow Analysis" (1970)](https://doi.org/10.1145/800028.808479)
-- [Cooper, Harvey, Kennedy, "A Simple, Fast Dominance Algorithm" (2001)](https://www.cs.tufts.edu/~nr/cs257/archive/keith-cooper/dom14.pdf)
-- [Lengauer, Tarjan, "A fast algorithm for finding dominators in a flowgraph" (1979)](https://doi.org/10.1145/357062.357071)
-- [Capstone 6.0.0-Alpha10 release notes](https://github.com/capstone-engine/capstone/releases/tag/6.0.0-Alpha10)
-- rea 6.5.0 source at tag `3b79af2` that this lesson describes: `README.md`, `docs/ghidra-provider.md`, `docs/ghidra-dos.md`, `docs/reverse-engineering-tools.md`, `bridge/ghidra/ReaGhidraBridge.java`, `src/contracts/officialToolContracts.ts`, `src/ghidra/GhidraAnalysisProfile.ts`.
+- [Intel 64 和 IA-32 架构软件开发人员手册，第 2 卷第 2 章：指令格式](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+- [AMD64 架构程序员手册第 3 卷第 1 章：指令编码](https://docs.amd.com/v/u/en-US/24594_3.38_APM_Vol3_PUB)
+- [System V ABI，AMD64 架构处理器增补规范，表 4.9：重定位类型](https://gitlab.com/x86-psABIs/x86-64-ABI)
+- [Schwarz、Debray、Andrews，《Disassembly of Executable Code Revisited》（WCRE 2002）](https://www2.cs.arizona.edu/~debray/Publications/disasm.pdf)
+- [Andriesse 等，《An In-Depth Analysis of Disassembly on Full-Scale x86/x64 Binaries》（USENIX Security 2016）](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/andriesse)
+- [Allen，《Control Flow Analysis》（1970）](https://doi.org/10.1145/800028.808479)
+- [Cooper、Harvey、Kennedy，《A Simple, Fast Dominance Algorithm》（2001）](https://www.cs.tufts.edu/~nr/cs257/archive/keith-cooper/dom14.pdf)
+- [Lengauer、Tarjan，《A fast algorithm for finding dominators in a flowgraph》（1979）](https://doi.org/10.1145/357062.357071)
+- [Capstone 6.0.0-Alpha10 发行说明](https://github.com/capstone-engine/capstone/releases/tag/6.0.0-Alpha10)
+- 本课所描述的标签 `3b79af2` 处的 rea 6.5.0 源码：`README.md`、`docs/ghidra-provider.md`、`docs/ghidra-dos.md`、`docs/reverse-engineering-tools.md`、`bridge/ghidra/ReaGhidraBridge.java`、`src/contracts/officialToolContracts.ts`、`src/ghidra/GhidraAnalysisProfile.ts`。

@@ -3,7 +3,7 @@
 > 远程 MCP 请求是无状态的，但其授权不是匿名的。将每份凭据绑定到创建它的签发者，将每个令牌绑定到接收它的资源。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 13 · 09（传输），Phase 13 · 15（安全）
 **Time:** ~90 分钟
 
@@ -252,6 +252,7 @@ t3-scope-stepup
 ```bash
 cd phases/13-tools-and-protocols/16-mcp-security-oauth-2-1
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

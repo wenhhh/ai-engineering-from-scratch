@@ -1,75 +1,75 @@
 ---
 name: evidence-ledger
-description: Record binary analysis findings as observed, derived, or inferred evidence with content-hash ids, and refuse to state a result without an observed run.
+description: 将二进制分析结论记录为带有内容哈希 ID 的 observed、derived 或 inferred 证据，在缺乏实证运行支撑时拒绝断言结论。
 version: 1.0.0
 phase: 13
 lesson: 35
 tags: [reverse-engineering, evidence, confidence, unknowns, ghidra, rea]
 ---
 
-Given a program you compiled yourself and a set of questions about it, keep one ledger of evidence records and one list of residual unknowns. Every sentence in the final report cites an evidence id. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个你自行编译的程序以及一组关于它的问题，维护一份证据记录账本与一份残留未知项清单。最终报告中的每一句话都必须引用一条证据 ID。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The target file, its SHA-256, its format, and its architecture.
-- The provider for each observation: a tool name and version, or the analyst.
-- The analysis profile of each provider run, including every contract version string.
-- The questions to answer, each with the authority and confidence that would settle it.
-- A host compiler and a test program when the questions are about behaviour.
-- The authorization that covers the target. Analyze only programs you own or have written permission to analyze.
+- 目标文件及其 SHA-256、格式与架构。
+- 每条观测的提供方：工具名称与版本，或分析者本人。
+- 每次提供方运行所使用的分析配置文件，包含全部契约版本字符串。
+- 待回答的问题，以及各自结案所需的权威来源与置信度要求。
+- 若问题涉及程序行为，还需宿主机编译器与测试桩程序。
+- 覆盖该目标的分析授权；只分析归你所有或持有书面授权的程序。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Hash the target. Put the digest, format, and architecture in every subject. Keep name and path out of the identity.
-2. Give every record one confidence. `observed` means read from bytes or from a run. `derived` means computed from observed records. `inferred` means an expectation.
-3. Give every record one authority. `shipped-artifact` means a read of the file. `controlled-replay` means a run you controlled. `analyst-inference` means your own judgement.
-4. Compute `evidence_id` as `ev_` plus SHA-256 over the canonical JSON (RFC 8785) of the record. Leave out the id, the name, and the path.
-5. Record provider limitations verbatim. Add your own limitation when a run used a different build than the file under analysis.
-6. Link every derived and inferred record to the records it rests on through `evidence_links`.
-7. Open one unknown per question. Store the question, the scope digest, the severity, the required confidence, the required authority, and one recommended probe.
-8. Make every change to an unknown a new revision that names the digest of the revision before it. Refuse a change whose expected revision is stale.
-9. Check a behaviour claim only against observed run records that name the same function and arguments. Count the inputs that have a run.
-10. Report `pass` when every input has an agreeing run. Report `fail` when any run disagrees. Report `unknown` when some inputs have no run. Report `unsupported` when none do.
-11. Resolve an unknown only with evidence ids that have the required confidence and authority. A sentence does not close an unknown.
-12. Cache provider answers under a key that covers the target, the provider, the profile digest, the operation, and the parameters. Refuse a snapshot whose profile digest or format version differs.
+1. 计算目标文件的哈希。在每条记录的主体中填入摘要、格式与架构，将文件名和本地路径排除在身份标识之外。
+2. 为每条记录指定唯一置信度：`observed` 表示直接读自字节或实际运行；`derived` 表示从观测记录计算得出；`inferred` 表示未获观测支撑的预期。
+3. 为每条记录指定唯一权威来源：`shipped-artifact` 表示读取自磁盘文件；`controlled-replay` 表示由你受控执行产生；`analyst-inference` 表示你自己的判断。
+4. 将 `evidence_id` 计算为 `ev_` 加上记录投影的规范 JSON（RFC 8785）的 SHA-256，排除 ID、文件名与路径字段。
+5. 原封不动地保留提供方的局限性说明。当运行测试使用的是同一源码的不同构建而非待分析文件本身时，补充你自己的局限性说明。
+6. 通过 `evidence_links` 将每条推导记录和推断记录链接到它所依赖的记录。
+7. 为每个问题开启一个未知项，记录问题文本、作用域摘要、严重度、所需置信度、所需权威来源以及一条推荐探测动作。
+8. 对未知项的每次修改都生成一条包含前一修订版摘要的新修订版。当期望修订号已过期时拒绝修改。
+9. 仅对照函数名和参数完全一致的实证运行记录核验行为断言，统计具备实证运行的输入数量。
+10. 所有输入均有一致运行记录时报告 `pass`；任意运行不一致时报告 `fail`；部分输入缺少运行时报告 `unknown`；没有任何输入有运行时报告 `unsupported`。
+11. 仅使用具备所需置信度与权威来源的证据 ID 解决未知项。单纯的文字解释不能关闭未知项。
+12. 以覆盖目标、提供方、配置文件摘要、操作及参数的键缓存提供方结果。当配置文件摘要或格式版本不一致时拒绝导入快照。
 
-## Required ledger
+## 必需账本内容（Required ledger）
 
-For every claim, report:
+针对每条断言，报告以下内容：
 
-- claim text and the function and arguments it covers
-- the prediction record id and the derived records it rests on
-- inputs with observed runs, out of the inputs the claim covers
-- supporting and contradicting evidence ids
-- limitations carried from the supporting records
-- status: `pass`, `fail`, `unknown`, or `unsupported`
-- the unknown id, its current status, and its revision
+- 断言文本及其覆盖的函数与参数
+- 预测记录 ID 以及它所依赖的推导记录
+- 在断言覆盖的输入中，拥有实证运行记录的输入数量
+- 支持与反驳该断言的证据 ID
+- 从支持记录继承而来的局限性说明
+- 当前状态：`pass`、`fail`、`unknown` 或 `unsupported`
+- 对应的未知项 ID、当前状态与修订版本号
 
-For every unknown, report the question, the severity, the required authority, the current status, and the revision count.
+针对每个未知项，报告问题内容、严重度、所需权威来源、当前状态与修订次数。
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- A result stated from pseudocode or a disassembly listing with no observed run.
-- A `pass` for a claim whose inputs are only partly covered by runs.
-- A `fail` or a `pass` written from an empty list. An empty list is `unknown`.
-- An evidence id computed over the local path or the file name.
-- A record whose analysis profile names a different provider than the record.
-- An unknown resolved with derived or inferred evidence, or with no evidence id.
-- An unknown changed without the current revision number.
-- A snapshot replayed after a contract version string changed.
-- A record that drops a provider limitation.
-- A run record that hides the fact that it executed a different build of the same source.
-- A claim that calls static analysis an observation of execution.
+- 仅凭伪代码或反汇编列表、在没有任何实证运行的情况下断言程序行为结果。
+- 对输入仅被部分运行记录覆盖的断言标记 `pass`。
+- 基于空证据列表写出 `fail` 或 `pass`。空列表对应的状态是 `unknown`。
+- 将本地路径或文件名纳入证据 ID 的哈希计算。
+- 记录中分析配置文件标注的提供方与记录本身的提供方不一致。
+- 使用推导证据、推断证据或不带任何证据 ID 解决未知项。
+- 未校验当前修订版本号就直接修改未知项。
+- 在契约版本字符串变更后继续重放旧快照。
+- 丢弃提供方给出的任意一条局限性说明。
+- 在运行记录中隐瞒“执行的是同一源码的不同构建而非原文件”这一事实。
+- 把静态分析结果称为对程序执行的观测。
 
-## Produce
+## 输出结构（Produce）
 
-Return these sections:
+返回以下章节：
 
-1. Target: digest, format, architecture, build command, and authorization.
-2. Evidence: every record with id, confidence, authority, operation, and limitations.
-3. Claims: the required ledger above, one row per claim.
-4. Unknowns: open, investigating, blocked, contradicted, and resolved, each with its revision chain.
-5. Cache: the snapshot key fields, the entries reused, and every refused import with its reason.
-6. Completion: the `ecl_` id, the count per status, and whether every claim passed.
+1. 分析目标（Target）：摘要、格式、架构、构建命令与授权说明。
+2. 证据清单（Evidence）：每条记录的 ID、置信度、权威来源、操作与局限性。
+3. 断言账本（Claims）：上述必需账本内容，每条断言占一行。
+4. 未知项（Unknowns）：处于开启、调查中、受阻、被反驳及已解决状态的未知项，附带各自的修订链。
+5. 缓存审计（Cache）：快照键字段、重用的条目，以及每次被拒绝导入及其原因。
+6. 完成账本（Completion）：`ecl_` ID、各状态计数，以及是否所有断言均已通过。
 
-End with the first unknown that still blocks a complete answer, and the probe that would close it.
+最后以第一个仍阻碍给出完整答案的未知项以及能够关闭它的探测动作收尾。

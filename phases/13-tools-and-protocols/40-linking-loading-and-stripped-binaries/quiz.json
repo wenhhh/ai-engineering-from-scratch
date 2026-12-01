@@ -1,90 +1,90 @@
 {
   "lesson": "40-linking-loading-and-stripped-binaries",
-  "title": "Linking, Loading, and Stripped Binaries: PLT, GOT, Imports, Fixups, and Function Identification",
+  "title": "链接、加载与剥离符号的二进制文件：PLT、GOT、导入表、修正链与函数识别（Linking, Loading, and Stripped Binaries: PLT, GOT, Imports, Fixups, and Function Identification）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A relocatable object carries R_X86_64_PLT32 on every call, including calls to functions defined in another object of the same link. What does that record say about the final executable?",
+      "question": "一个可重定位目标文件在每次调用上都带有 R_X86_64_PLT32，包括调用同一链接中另一个目标文件里定义的函数。该记录对最终可执行文件说明了什么？",
       "options": [
-        "Every call will go through a PLT entry",
-        "The object was built with -fno-plt",
-        "The function is in a shared library",
-        "Only that the field is a call displacement; the link editor reduces PLT32 to a direct distance when the symbol is defined in the inputs and makes a PLT entry only for undefined symbols"
+        "最终可执行文件中的每一次函数调用都一定会经过一个 PLT 条目",
+        "该目标文件在编译时显式传入了禁用 PLT 的 -fno-plt 选项",
+        "目标符号位于运行时才能加载的外部动态共享库中",
+        "它仅表示调用位移；输入中已定义符号由链接器改为直接距离，未定义符号才建 PLT"
       ],
       "correct": 3,
-      "explanation": "Compilers emit PLT32 on all calls since binutils 2.31 and LLVM 7. The decision belongs to the link editor, which is why the lesson's plan finds four direct calls and two PLT symbols in the same object."
+      "explanation": "自 binutils 2.31 与 LLVM 7 起编译器对所有调用都生成 PLT32。最终决策由链接编辑器作出，这正是本课链接规划在同一目标中得出四次直接调用与两个 PLT 符号的原因。"
     },
     {
       "stage": "check",
-      "question": "In tiny-dyn-x86_64 the .got.plt slot for puts holds 0x206 in the file, and puts@plt starts at 0x200 with jmpq *slot(%rip). What happens on the first call?",
+      "question": "在 tiny-dyn-x86_64 中，puts 的 .got.plt 槽位在文件中存有 0x206，而 puts@plt 始于 0x200 处的 jmpq *slot(%rip)。第一次调用时会发生什么？",
       "options": [
-        "The program jumps to 0x206, the pushq $0 inside its own PLT entry, then to PLT0, which enters the dynamic linker through GOT+16; the resolver processes R_X86_64_JUMP_SLOT puts and writes the real address into the slot",
-        "The program crashes because 0x206 is not in libc",
-        "The call is resolved by the link editor and the slot is unused",
-        "The slot already holds the address of puts because the link editor read libc.so.6"
+        "先跳 0x206 压入索引并进 PLT0 解析，再由解析器回填真实地址",
+        "程序会立即因段错误崩溃，因为地址 0x206 并不位于 libc 的代码映射中",
+        "该调用已由静态链接器解析完成，因此该 GOT 槽位在运行期不会被使用",
+        "该槽位里早已填好 puts 的真实地址，因为链接器已提前读取过 libc.so.6"
       ],
       "correct": 0,
-      "explanation": "psABI 5.2 says the slot initially holds the address of the following pushq. The first call takes the long path through PLT0 and the resolver, and every later call takes one indirect jump."
+      "explanation": "psABI 5.2 规定槽位最初保存紧随其后的 pushq 指令地址。首次调用走经过 PLT0 与解析器的完整路径，此后每次调用只需一次间接跳转。"
     },
     {
       "stage": "check",
-      "question": "The word at 0x100004038 in ledger_main reads 0x8010000000000007 in the file. What is it?",
+      "question": "ledger_main 中位于 0x100004038 的字在磁盘文件中为 0x8010000000000007。它是什么？",
       "options": [
-        "A code signature hash",
-        "A pointer into kernel memory",
-        "A chained fixup: bit 63 means bind, the next field is 2 units of four bytes, and ordinal 7 names _puts from the second library; dyld replaces the word with the address of _puts at load",
-        "The address of the stub for _puts"
+        "代码签名用于校验数据段只读页完整性的加密哈希摘要值",
+        "一个因为计算溢出而错误指向内核态高地址空间的损坏指针",
+        "链式修正项（位 63 绑定、next 2、序号 7），加载时由 dyld 填为 _puts",
+        "直接指向 __stubs 节内部用于中转调用 _puts 的桩代码指令地址"
       ],
       "correct": 2,
-      "explanation": "dyld_chained_ptr_64_bind packs ordinal:24, addend:8, next:12, and bind:1. The imports table entry 7 is _puts with library ordinal 2, which is /usr/lib/libSystem.B.dylib."
+      "explanation": "dyld_chained_ptr_64_bind 打包了 ordinal:24、addend:8、next:12 与 bind:1。导入表第 7 项是库序号为 2 的 _puts，对应 /usr/lib/libSystem.B.dylib。"
     },
     {
       "stage": "check",
-      "question": "In tiny-x86_64.exe the IAT at RVA 0x2040 holds 0x2058 and 0x2060, which are RVAs inside .rdata. Why are these not the addresses of puts and exit?",
+      "question": "在 tiny-x86_64.exe 中，RVA 0x2040 处的 IAT 保存着 0x2058 和 0x2060，它们都是指向 .rdata 内部的 RVA。为什么这些还不是 puts 和 exit 的地址？",
       "options": [
-        "The functions are exported, so no import is needed",
-        "puts and exit are called by ordinal",
-        "The IAT is identical to the import lookup table until the image is bound; the values are hint/name entries, and the Windows loader overwrites the IAT with 64-bit addresses at load time",
-        "The image is corrupt"
+        "这两个函数已被该可执行文件自己导出，因此运行时根本无需导入",
+        "puts 和 exit 在此处是仅按导出序号而非提示与名称字符串导入的",
+        "绑定前 IAT 与导入查找表相同，加载时由 Windows 加载器覆写为 64 位地址",
+        "由于构建脚本在计算 RVA 节偏移时出错，该 PE 映像文件实际上已经损坏"
       ],
       "correct": 2,
-      "explanation": "The PE Format page says the IAT matches the lookup table until binding and is overwritten with 32-bit or 64-bit addresses. Bit 63 clear in each entry means import by name through a hint/name entry."
+      "explanation": "PE 格式规范指出，绑定前 IAT 与查找表内容完全相同，加载时被覆写为 32 位或 64 位地址。每个条目第 63 位清零表示通过提示/名称条目按名称导入。"
     },
     {
       "stage": "check",
-      "question": "After strip with no options, nm prints no symbols for libledger.stripped.dylib. A fresh main.c still links against it and the program runs. Why?",
+      "question": "不带选项运行 strip 后，nm 对 libledger.stripped.dylib 输出 no symbols，但新编译的 main.c 依然能链接它并正常运行。为什么？",
       "options": [
-        "The dylib was signed",
-        "strip only hides symbols from nm",
-        "The functions were inlined into main",
-        "The link editor and dyld read the exports trie in LC_DYLD_EXPORTS_TRIE, which strip leaves in place, and LC_SYMTAB is not used for binding"
+        "该动态库已经过完整代码签名，由内核签名校验机制维护符号信息",
+        "strip 只是在命令行输出显示层面隐藏了原本仍留在文件中的局部符号",
+        "动态库中的所有导出函数在之前链接时就已经被全部内联进 main 中",
+        "链接器与 dyld 读取保留的导出前缀树，不依赖 LC_SYMTAB"
       ],
       "correct": 3,
-      "explanation": "The lesson shows LC_SYMTAB with 0 records while dyld_info -exports still lists the four functions at their offsets. Only global symbols serve dynamic linking, and the trie carries them."
+      "explanation": "本课实测显示 LC_SYMTAB 已变为 0 条记录，而 dyld_info -exports 依然在原偏移处列出四个函数。动态链接只依赖全局导出，前缀树完整保留了它们。"
     },
     {
       "stage": "post",
-      "question": "On static-arm64-O2.stripped a scan for stp x29, x30, [sp, #-0x10]! finds 0 of 5 functions and a scan for sub sp, sp, #imm finds 1 of 5. LC_FUNCTION_STARTS finds 5 of 5. What explains the difference?",
+      "question": "在 static-arm64-O2.stripped 上，扫描 stp x29, x30, [sp, #-0x10]! 找到 0/5 个函数，扫描 sub sp, sp, #imm 找到 1/5 个，而 LC_FUNCTION_STARTS 找到 5/5。如何解释这一差异？",
       "options": [
-        "The four missed functions are not real functions",
-        "LC_FUNCTION_STARTS is rebuilt by nm",
-        "Prologue scans report only what the compiler emitted: clang writes sub sp then stp with a positive offset, and four leaf functions have no frame at all, while the link editor wrote the starts table for every function and strip keeps it",
-        "The scans were run on the wrong section"
+        "被两种序言扫描漏掉的那四个目标在链接完成后并非真实独立函数",
+        "LC_FUNCTION_STARTS 是在查询时由 nm 与 dyld_info 工具动态重建的",
+        "序言扫描只认特定序言而 4 个叶函数无栈帧，起始表则由链接器写入并保留",
+        "上述两种序言字节扫描错误地在非代码节区的数据区域上运行了"
       ],
       "correct": 2,
-      "explanation": "At -O0 the sub sp scan finds all five because every function has a frame. At -O2 percent_change, grade, total, and grade_label are leaf functions, so only the starts table and the bl targets find them."
+      "explanation": "在 -O0 下每个函数都有栈帧，sub sp 扫描能找齐 5 个；在 -O2 下 percent_change、grade、total 与 grade_label 都是无栈帧叶函数，唯有起始位置表与 bl 目标能找回它们。"
     },
     {
       "stage": "post",
-      "question": "The FLIRT-shaped signatures for grade and grade_label at -O2 have the same 32-byte pattern and the same CRC16 over four bytes. How does the matcher name the two functions correctly?",
+      "question": "-O2 下 grade 与 grade_label 的 FLIRT 风格签名拥有相同的 32 字节模式与相同的 4 字节 CRC16。匹配器如何正确命名这两个函数？",
       "options": [
-        "It picks the first signature in the file",
-        "It cannot, and both are left unnamed",
-        "It compares a tail byte where the two functions differ, byte 44 is 0x20 in grade and 0x28 in grade_label, and their lengths are 60 and 72",
-        "It uses the symbol table of the stripped binary"
+        "它直接按顺序挑选签名文件中最先出现的那个匹配函数名称",
+        "它无法区分这两条碰撞的签名，因此两个函数都会保留为未命名",
+        "比较相异尾部字节（0x20 对 0x28）与长度（60 对 72）",
+        "它退而读取被剥离符号的二进制文件内部残留的静态符号表记录"
       ],
       "correct": 2,
-      "explanation": "Hex-Rays documents the same order: pattern, CRC16, then tail bytes and referenced names. grade_label inlined grade, so the first 36 bytes are shared and only the tail separates them."
+      "explanation": "Hex-Rays 文档给出了相同顺序：先模式、再 CRC16、然后尾部字节与引用名称。grade_label 内联了 grade，导致前 36 字节完全一致，只能靠尾部区分。"
     }
   ]
 }
