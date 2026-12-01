@@ -1,6 +1,6 @@
-# Public API
+# 公开 API（Public API）
 
-All functions live in `main.py`. Invalid inputs raise `ValueError` unless stated otherwise. CLI failures exit nonzero; source inputs are preserved.
+所有函数均位于 `main.py` 中。除非另有说明，无效输入均应抛出 `ValueError`。CLI 失败时以非零状态码退出，并保留原始输入文件。
 
 ### `load_plan`
 
@@ -8,7 +8,7 @@ All functions live in `main.py`. Invalid inputs raise `ValueError` unless stated
 def load_plan(document):
 ```
 
-Validate Terraform JSON format major 1 and return sanitized {format_version,resources,configuration}. Resource IDs combine address and optional deposed key. Keep masked before/after and actions only; omit variables, prior state and all other potentially secret raw fields.
+校验 Terraform JSON 主版本号为 1，并返回脱敏后的 {format_version,resources,configuration}。资源 ID 组合了地址与可选的 deposed 键。仅保留经过掩码处理的 before/after 与 actions；忽略变量、先前状态（prior state）以及所有其他可能包含机密的原始字段。
 
 ### `classify`
 
@@ -16,7 +16,7 @@ Validate Terraform JSON format major 1 and return sanitized {format_version,reso
 def classify(actions):
 ```
 
-Return create,update,delete,replace,read,no-op or forget for supported exact action sequences. Both create/delete orders are replacements. Unknown sequences raise ValueError.
+针对受支持的精确操作序列，返回 create、update、delete、replace、read、no-op 或 forget。两种 create/delete 顺序均属于替换（replace）。未知序列应抛出 ValueError。
 
 ### `impact_graph`
 
@@ -24,7 +24,7 @@ Return create,update,delete,replace,read,no-op or forget for supported exact act
 def impact_graph(plan):
 ```
 
-Return {nodes,edges,unresolved}. Node is {id,address,action}; edge {from,to,reference} means from depends on to. Resolve expression references and depends_on by longest resource-address prefix, including static references to counted instances. Retain unresolved resource references; ignore var/local/path/count/each/terraform roots.
+返回 {nodes,edges,unresolved}。节点为 {id,address,action}；边 {from,to,reference} 表示 from 依赖于 to。按最长资源地址前缀解析表达式引用与 depends_on，包括对带计数实例的静态引用。保留未解析的资源引用；忽略 var/local/path/count/each/terraform 根前缀。
 
 ### `explain`
 
@@ -32,8 +32,8 @@ Return {nodes,edges,unresolved}. Node is {id,address,action}; edge {from,to,refe
 def explain(plan):
 ```
 
-Return schema_version=1 {graph,resources,markdown}. Markdown lists exact addresses with stable local anchors and escaped code data. Graph edges are declared dependencies, not a prediction of provider execution order or transitive downtime.
+返回 schema_version=1 的 {graph,resources,markdown}。Markdown 会列出带有稳定局部锚点与已转义代码数据的精确地址。图中的边表示已声明的依赖关系，而非对服务商执行顺序或传递性停机时间的预测。
 
-## Files and integration
+## 文件与集成
 
-Pass saved Terraform JSON directly: terraform show -json saved.plan > input.json, then python3 cli.py input.json --output review. Outputs change-brief.md, resource-impact.json, review.html. The downstream consumer loads resource-impact.json and follows graph.edges from/to into resources by id. No Terraform binary or provider credentials are needed to explain an existing JSON file.
+直接传入已保存的 Terraform JSON：terraform show -json saved.plan > input.json，然后执行 python3 cli.py input.json --output review。程序会输出 change-brief.md、resource-impact.json 与 review.html。下游使用方会加载 resource-impact.json，并沿 graph.edges 中的 from/to 关联到 resources 中的对应 id。解释既有 JSON 文件无需 Terraform 二进制文件或服务商凭据。

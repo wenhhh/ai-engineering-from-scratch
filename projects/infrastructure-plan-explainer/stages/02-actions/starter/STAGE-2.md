@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Classify create, update, replace and delete actions. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：分类创建、更新、替换与删除操作。请参阅本阶段课程与 API.md。

@@ -1,33 +1,33 @@
-# Load a versioned plan without exposing sensitive values
+# 加载带版本的计划且不暴露敏感值
 
-Stage 1 of 4. Retain unknown and sensitive markers while dropping raw plan fields.
+第 1 阶段，共 4 阶段。保留未知值与敏感值标记，同时丢弃原始计划字段。
 
-## Build the mechanism
+## 构建机制
 
-The database password becomes [sensitive], including passwords nested in arrays. Its computed endpoint becomes [unknown] even when the after object omits that key.
+数据库密码会变为 [sensitive]，嵌套在数组中的密码也不例外。即使 after 对象省略了该键，其计算出的端点也会变为 [unknown]。
 
 ```figure
 pj-infrastructure-plan-explainer-1
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并与计算出的证据对比。可视化图表用于解释本阶段机制；评分器将执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement load_plan(document). Accept format major 1; ignore unrelated fields and retain only sanitized resource evidence plus dependency references.
+实现 load_plan(document)。仅接受主版本号为 1 的格式；忽略无关字段，仅保留脱敏后的资源证据与依赖引用。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+阅读 [API.md](../../../API.md)，了解返回字段与失败行为。第一阶段的起始代码已提供文件 I/O 与 HTML 展示；请在 `main.py` 中实现领域函数。确保此前阶段的函数持续通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py infrastructure-plan-explainer --stage 1 --path learning-artifacts/infrastructure-plan-explainer --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+阶段测试包含独立于演示的留存输入、边界条件、畸形数据及一个对抗测试用例。修改规则前，请先检查失败的断言。
 
-## Failure boundary and extension
+## 失败边界与扩展
 
-A saved plan can include secrets. Read the exported sanitized artifact; never copy raw variables or prior_state into the brief.
+已保存的计划可能包含机密信息。应读取导出的脱敏产物；切勿将原始变量或 prior_state 复制到简报中。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将样本路径替换为你自己的 JSON 文档，检查生成的文件，并将导出的产物提供给项目 README 中说明的下游使用方。

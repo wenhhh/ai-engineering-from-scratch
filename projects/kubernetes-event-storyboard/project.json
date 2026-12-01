@@ -1,8 +1,8 @@
 {
   "id": "kubernetes-event-storyboard",
-  "title": "Kubernetes Event Storyboard",
-  "tagline": "Turn workload events into a timeline with the exact objects behind each clue.",
-  "summary": "Help an on-call engineer inspect exported Kubernetes events and workload snapshots. Group repeated events, distinguish observation time from occurrence time, and link each suggested investigation to object identity and rollout revision. Export an HTML timeline and a redacted JSON context pack for an assistant.",
+  "title": "Kubernetes 事件分镜（Kubernetes Event Storyboard）",
+  "tagline": "将工作负载事件转化为时间线，并标明每条线索背后的精确对象。",
+  "summary": "帮助值班工程师检查导出的 Kubernetes 事件与工作负载快照。对重复事件进行分组，区分观测时间与发生时间，并将每条建议的排查方向关联到具体对象标识与发布修订版本。最终导出用于辅助分析的 HTML 时间线与脱敏 JSON 上下文包。",
   "level": 3,
   "source": "core",
   "status": "ready",
@@ -15,7 +15,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "HTML workload timeline and versioned JSON context pack",
+  "youWillBuild": "HTML 工作负载时间线与带版本号的 JSON 上下文包",
   "prerequisiteProjects": [
     "agent-trace-debugger",
     "postmortem-writer"
@@ -30,60 +30,60 @@
   "stages": [
     {
       "id": "01-parse-snapshots",
-      "title": "Parse event and workload snapshots",
-      "summary": "Separate occurrence time from the time you captured the export.",
+      "title": "解析事件与工作负载快照",
+      "summary": "将事件发生时间与你捕获导出快照的观测时间区分开。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
         "Kubernetes Event",
-        "object UID",
-        "timestamp validation"
+        "对象 UID",
+        "时间戳校验"
       ],
       "timeout": 120,
       "figure": "pj-kubernetes-event-storyboard-1"
     },
     {
       "id": "02-group-occurrences",
-      "title": "Group repetitions without losing timestamps",
-      "summary": "Deduplicate event snapshots before summing distinct series.",
+      "title": "在保留时间戳的前提下分组重复事件",
+      "summary": "先对同一事件快照去重，再汇总不同事件序列。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "series counts",
-        "identity collision",
-        "time ranges"
+        "序列计数",
+        "标识冲突",
+        "时间范围"
       ],
       "timeout": 120,
       "figure": "pj-kubernetes-event-storyboard-2"
     },
     {
       "id": "03-connect-revisions",
-      "title": "Connect evidence to workload revisions",
-      "summary": "Follow owner UIDs without guessing from names.",
+      "title": "将证据关联到工作负载修订版本",
+      "summary": "沿所有者 UID 追踪，而不根据名称猜测。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "owner graph",
-        "revision",
-        "ambiguous evidence"
+        "所有者图",
+        "修订版本",
+        "模糊证据"
       ],
       "timeout": 120,
       "figure": "pj-kubernetes-event-storyboard-3"
     },
     {
       "id": "04-export-storyboard",
-      "title": "Export a redacted assistant context pack",
-      "summary": "Consume the Go pack in a TypeScript timeline.",
+      "title": "导出脱敏后的助手上下文包",
+      "summary": "在 TypeScript 时间线中消费 Go 生成的上下文包。",
       "hours": 2,
       "language": "go+typescript",
       "difficulty": "core",
       "concepts": [
-        "cross-language JSON",
-        "redaction",
-        "HTML timeline"
+        "跨语言 JSON",
+        "脱敏",
+        "HTML 时间线"
       ],
       "timeout": 120,
       "figure": "pj-kubernetes-event-storyboard-4",
@@ -101,14 +101,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游本地生成界面的交互录屏。请按文档命令运行以检查你自己的输出。"
     }
   ]
 }

@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Trace declared dependencies and unknown outcomes. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：追踪已声明的依赖关系与未知结果。请参阅本阶段课程与 API.md。

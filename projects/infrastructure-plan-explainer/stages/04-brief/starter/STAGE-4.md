@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export address-linked review explanations. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：导出关联地址的审阅说明。请参阅本阶段课程与 API.md。

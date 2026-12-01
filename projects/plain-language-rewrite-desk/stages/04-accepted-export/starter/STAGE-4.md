@@ -1,3 +1,3 @@
-# Export accepted revisions and a change record
+# 导出已接受的修订与变更记录
 
-Keep the main.ts implementation from the previous stage. Add the functions documented in ../stages/04-accepted-export/docs/en.md from the repository. The initial workspace already declares every public signature.
+保留上一阶段的 main.ts 实现，并补充仓库中 ../stages/04-accepted-export/docs/en.md 所记录的函数。初始工作区已声明全部公开签名。

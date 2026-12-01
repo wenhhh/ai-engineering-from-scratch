@@ -1,21 +1,21 @@
-# Plain Language Rewrite Desk
+# 通俗表达改写台（Plain Language Rewrite Desk）
 
-Help a technical author revise dense prose using visible sentence and vocabulary measures, protected terms and an optional real rewriting provider. Compare original and proposed paragraphs, surface changed numbers and missing definitions, and export only the author's accepted revisions with a Markdown change record.
+借助可见的句子与词汇指标、受保护术语以及可选的真实改写服务商，帮助技术作者修订晦涩繁琐的文本。对比原始段落与建议段落，突出显示被修改的数字和缺失的定义，并仅导出作者已接受的修订内容以及 Markdown 变更记录。
 
-You build accepted Markdown, a paragraph-level HTML comparison and revision-decisions.json.
+你将构建已接受的 Markdown 文档、段落级 HTML 对比视图以及 revision-decisions.json。
 
-## Run the tool on your own input
+## 在你自己的输入上运行工具
 
-Requires Node 22.18 or newer. No package install, API key, network account or provider is needed.
+需要 Node 22.18 或更高版本。无需安装额外软件包、API 密钥、网络账号或外部服务商。
 
 ```bash
 cd projects/plain-language-rewrite-desk/solution
 node cli.ts sample.json output
 ```
 
-`sample.json` is original project data. Copy it, edit the values, and pass the new filename to the same command. `node cli.ts --help` documents the arguments. The report is output/report.html. JSON files preserve the evidence used by the interface.
+`sample.json` 是项目的原创示例数据。复制该文件并修改其中的值，然后将新文件名传给同一命令即可。`node cli.ts --help` 说明了命令行参数。生成的报告位于 output/report.html，JSON 文件则保留了界面所使用的全部证据。
 
-## Build it yourself
+## 自行构建
 
 ```bash
 python3 scripts/project_test.py plain-language-rewrite-desk --init my-plain-language-rewrite-desk
@@ -23,28 +23,28 @@ python3 scripts/project_test.py plain-language-rewrite-desk --stage 1 --path my-
 python3 scripts/project_test.py plain-language-rewrite-desk --all --path my-plain-language-rewrite-desk --strict --report completion.json
 ```
 
-The first run fails until you implement the first stage. The initial starter supplies every public type, function signature, CLI wrapper and input fixture. Later stages add behavior in the same file.
+在实现第一阶段之前，首次运行会按预期失败。初始起始代码提供了全部公开类型、函数签名、CLI 包装器与输入夹具。后续阶段会在同一文件中继续补充行为。
 
-1. [Segment prose and record protected terms and facts](stages/01-record-facts/docs/en.md)
-2. [Produce simpler candidate paragraphs](stages/02-propose-rewrites/docs/en.md)
-3. [Compare omissions, numbers and readability measures](stages/03-compare-facts/docs/en.md)
-4. [Export accepted revisions and a change record](stages/04-accepted-export/docs/en.md)
+1. [切分文本并记录受保护术语与事实](stages/01-record-facts/docs/en.md)
+2. [生成更简洁的候选段落](stages/02-propose-rewrites/docs/en.md)
+3. [对比遗漏项、数字与可读性指标](stages/03-compare-facts/docs/en.md)
+4. [导出已接受的修订与变更记录](stages/04-accepted-export/docs/en.md)
 
-## Contracts and integration
+## 契约与集成
 
 - `segmentProse(text:string,protectedTerms?:string[]):Paragraph[]`
 - `proposeParagraphs(paragraphs:Paragraph[],recorded?:Record<string,string>):{id,candidate,method}[]`
 - `measures(text:string):{words,sentences,averageWords,longWords}; compareParagraphs(paragraphs,proposals,definitions?):Comparison[]`
 - `exportRevisions(comparisons,value?):{markdown,changeRecord,decisions,unresolved}; renderDesk(comparisons,state):string`
 
-Read the stage documentation for exact input and return shapes, worked intermediate values, failure behavior and held-out cases. Import these functions from `main.ts` to reuse the tool from another TypeScript program. The HTML runs locally and its review downloads can be passed back to the CLI when documented; it never submits data to a third-party service.
+请阅读各阶段文档，了解精确的输入与返回结构、中间结果推演、失败行为与留存测试用例。从 `main.ts` 导入这些函数即可在其他 TypeScript 程序中复用本工具。生成的 HTML 在本地运行，若按文档要求将下载的审阅文件传回 CLI 也可继续处理；它绝不会向第三方服务提交数据。
 
-## Verification and scope
+## 验证与范围
 
 ```bash
 python3 scripts/project_test.py plain-language-rewrite-desk --all --solution --strict
 ```
 
-The baseline uses deterministic phrase substitutions and recorded author proposals. No live model adapter is shipped. Numeric, protected-term and definition checks are lexical safeguards, not a proof that every fact or nuance is preserved. The author reviews meaning.
+基线实现使用确定性的短语替换和已记录的作者提案，未随附实时模型适配器。数字、受保护术语与定义检查属于词法层面的安全护栏，不能证明所有事实或语义细微差别都得以保留。最终语义仍由作者人工审阅。
 
-The core implementation, fixtures and lesson prose are original. Local reference checks do not grant a learner certificate. Learner completion is self-reported evidence from the full grader, not external certification.
+核心实现、夹具与课程正文均为原创。本地参考检查不会授予学习者证书。学习者完成证明来自完整评分器生成的自报凭据，而非外部认证。

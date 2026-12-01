@@ -1,33 +1,33 @@
-# Classify create, update, replace and delete actions
+# 分类创建、更新、替换与删除操作
 
-Stage 2 of 4. Separate replacements from ordinary updates.
+第 2 阶段，共 4 阶段。将替换操作与普通原地更新区分开。
 
-## Build the mechanism
+## 构建机制
 
-["delete","create"] and ["create","delete"] both replace a resource. Their original actions remain available to inspect ordering.
+["delete","create"] 与 ["create","delete"] 都会替换资源。它们的原始操作序列仍会保留，以便检查执行顺序。
 
 ```figure
 pj-infrastructure-plan-explainer-2
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并与计算出的证据对比。可视化图表用于解释本阶段机制；评分器将执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement classify(actions); reject unsupported sequences rather than guessing their meaning.
+实现 classify(actions)；遇到不支持的操作序列时直接拒绝，而非猜测其含义。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+阅读 [API.md](../../../API.md)，了解返回字段与失败行为。第一阶段的起始代码已提供文件 I/O 与 HTML 展示；请在 `main.py` 中实现领域函数。确保此前阶段的函数持续通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py infrastructure-plan-explainer --stage 2 --path learning-artifacts/infrastructure-plan-explainer --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+阶段测试包含独立于演示的留存输入、边界条件、畸形数据及一个对抗测试用例。修改规则前，请先检查失败的断言。
 
-## Failure boundary and extension
+## 失败边界与扩展
 
-forget means Terraform stops managing an object. It is not equivalent to deleting the remote object.
+forget 表示 Terraform 停止管理某个对象，它并不等价于删除远程对象。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将样本路径替换为你自己的 JSON 文档，检查生成的文件，并将导出的产物提供给项目 README 中说明的下游使用方。

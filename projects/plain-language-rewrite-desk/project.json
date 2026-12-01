@@ -1,8 +1,8 @@
 {
   "id": "plain-language-rewrite-desk",
-  "title": "Plain Language Rewrite Desk",
-  "tagline": "Make an explanation easier to read while checking what changed.",
-  "summary": "Help a technical author revise dense prose using visible sentence and vocabulary measures, protected terms and an optional real rewriting provider. Compare original and proposed paragraphs, surface changed numbers and missing definitions, and export only the author's accepted revisions with a Markdown change record.",
+  "title": "通俗表达改写台（Plain Language Rewrite Desk）",
+  "tagline": "让说明文字更易于阅读，同时核查哪些内容发生了变化。",
+  "summary": "借助可见的句子与词汇指标、受保护术语以及可选的真实改写服务商，帮助技术作者修订晦涩繁琐的文本。对比原始段落与建议段落，突出显示被修改的数字和缺失的定义，并仅导出作者已接受的修订内容以及 Markdown 变更记录。",
   "level": 2,
   "languages": [
     "TypeScript"
@@ -13,13 +13,13 @@
   ],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "Accepted Markdown, a paragraph-level HTML comparison and revision-decisions.json",
+  "youWillBuild": "已接受的 Markdown 文档、段落级 HTML 对比视图与 revision-decisions.json",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地文本转换与可移植浏览器界面只需 Node 标准库即可运行。"
   },
   "figures": true,
   "overviewFigure": "pj-plain-language-rewrite-desk-1",
@@ -35,7 +35,7 @@
   "stages": [
     {
       "id": "01-record-facts",
-      "title": "Segment prose and record protected terms and facts",
+      "title": "切分文本并记录受保护术语与事实",
       "summary": "segmentProse(text:string,protectedTerms?:string[]):Paragraph[]",
       "hours": 2,
       "difficulty": "starter",
@@ -43,12 +43,12 @@
       "timeout": 60,
       "figure": "pj-plain-language-rewrite-desk-1",
       "concepts": [
-        "Segment prose and record protected terms and facts"
+        "切分文本并记录受保护术语与事实"
       ]
     },
     {
       "id": "02-propose-rewrites",
-      "title": "Produce simpler candidate paragraphs",
+      "title": "生成更简洁的候选段落",
       "summary": "proposeParagraphs(paragraphs:Paragraph[],recorded?:Record<string,string>):{id,candidate,method}[]",
       "hours": 2,
       "difficulty": "core",
@@ -56,12 +56,12 @@
       "timeout": 60,
       "figure": "pj-plain-language-rewrite-desk-2",
       "concepts": [
-        "Produce simpler candidate paragraphs"
+        "生成更简洁的候选段落"
       ]
     },
     {
       "id": "03-compare-facts",
-      "title": "Compare omissions, numbers and readability measures",
+      "title": "对比遗漏项、数字与可读性指标",
       "summary": "measures(text:string):{words,sentences,averageWords,longWords}; compareParagraphs(paragraphs,proposals,definitions?):Comparison[]",
       "hours": 2,
       "difficulty": "core",
@@ -69,12 +69,12 @@
       "timeout": 60,
       "figure": "pj-plain-language-rewrite-desk-3",
       "concepts": [
-        "Compare omissions, numbers and readability measures"
+        "对比遗漏项、数字与可读性指标"
       ]
     },
     {
       "id": "04-accepted-export",
-      "title": "Export accepted revisions and a change record",
+      "title": "导出已接受的修订与变更记录",
       "summary": "exportRevisions(comparisons,value?):{markdown,changeRecord,decisions,unresolved}; renderDesk(comparisons,state):string",
       "hours": 2,
       "difficulty": "stretch",
@@ -82,7 +82,7 @@
       "timeout": 60,
       "figure": "pj-plain-language-rewrite-desk-4",
       "concepts": [
-        "Export accepted revisions and a change record"
+        "导出已接受的修订与变更记录"
       ]
     }
   ],
@@ -90,14 +90,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游本地生成界面的交互录屏。请按文档命令运行以检查你自己的输出。"
     }
   ]
 }
