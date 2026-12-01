@@ -1,8 +1,8 @@
 {
   "id": "signed-webhook-inbox",
-  "title": "Signed Webhook Inbox",
-  "tagline": "Accept a delivery once and retain the evidence needed to replay it safely.",
-  "summary": "Help developers feed external events into an agent workflow without losing retries or accepting altered payloads. Verify an authored signature scheme over the raw body, enforce timestamp bounds, and store stable delivery identities before dispatch. Export an HTTP receiver and a replay CLI that distinguishes a transport retry from a new business event.",
+  "title": "签名 Webhook 收件箱（Signed Webhook Inbox）",
+  "tagline": "仅接受一次投递并保留安全重放所需的全部证据。",
+  "summary": "帮助开发者将外部事件送入智能体工作流，同时既不丢失重试投递，也不接受被篡改的载荷。针对原始请求体校验原创签名方案，强制执行时间戳边界，并在调度分发前持久化稳定的投递标识。导出 HTTP 接收端与重放 CLI，明确区分传输层重试与新的业务事件。",
   "level": 4,
   "source": "core",
   "status": "ready",
@@ -14,7 +14,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "Local webhook receiver, delivery ledger and explicit replay CLI",
+  "youWillBuild": "本地 Webhook 接收端、投递台账与显式重放 CLI",
   "prerequisiteProjects": [
     "workflow-hooks",
     "durable-agent-jobs"
@@ -30,60 +30,60 @@
   "stages": [
     {
       "id": "01-preserve-delivery",
-      "title": "Preserve raw bytes and delivery identity",
-      "summary": "Read the exact authenticated body before decoding business data.",
+      "title": "保留原始字节与投递标识",
+      "summary": "在解码业务数据之前读取精确的已认证请求体。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
-        "raw bytes",
-        "delivery ID",
-        "bounded body"
+        "原始字节",
+        "投递 ID",
+        "有界请求体"
       ],
       "timeout": 120,
       "figure": "pj-signed-webhook-inbox-1"
     },
     {
       "id": "02-verify-authenticity",
-      "title": "Verify signatures and timestamp bounds",
-      "summary": "Authenticate identity, timestamp and raw bytes under an explicit teaching scheme.",
+      "title": "校验签名与时间戳边界",
+      "summary": "在明确的教学签名方案下认证标识、时间戳与原始字节。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
         "HMAC",
-        "timestamp window",
-        "constant-time comparison"
+        "时间窗口",
+        "常量时间比较"
       ],
       "timeout": 120,
       "figure": "pj-signed-webhook-inbox-2"
     },
     {
       "id": "03-durable-deduplication",
-      "title": "Deduplicate retries with a durable inbox",
-      "summary": "Persist accepted identity and body before acknowledging delivery.",
+      "title": "通过持久化收件箱对重试去重",
+      "summary": "在确认收到投递之前持久化已接受的标识与请求体。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
         "fsync",
-        "atomic link",
-        "identity conflict"
+        "原子硬链接",
+        "标识冲突"
       ],
       "timeout": 120,
       "figure": "pj-signed-webhook-inbox-3"
     },
     {
       "id": "04-replay-receipts",
-      "title": "Replay accepted deliveries with processing receipts",
-      "summary": "Make a new processing run explicit while keeping transport deduplication intact.",
+      "title": "附带处理回执重放已接受的投递",
+      "summary": "在保持传输层去重不变的前提下显式发起新的处理运行。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "replay identity",
-        "processing ledger",
-        "local artifact"
+        "重放标识",
+        "处理台账",
+        "本地产物"
       ],
       "timeout": 120,
       "figure": "pj-signed-webhook-inbox-4"
@@ -93,14 +93,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded local command output. See the README for input and scope."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地命令输出。输入参数与适用范围见 README。"
     }
   ]
 }

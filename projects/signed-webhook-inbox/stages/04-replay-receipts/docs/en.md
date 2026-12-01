@@ -1,42 +1,42 @@
-# Replay accepted deliveries with processing receipts
+# 附带处理回执重放已接受的投递
 
-> Make a new processing run explicit while keeping transport deduplication intact.
+> 在保持传输层去重不变的前提下显式发起新的处理运行。
 
 **Type:** Build
 **Languages:** Go
-**Stage:** 4 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Stage:** 第 4 阶段，共 4 阶段
+**Prerequisites:** 基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Replay reads only accepted inbox entries. The authored local processor extracts eventId and data from JSON and writes a processing receipt keyed by delivery ID plus explicit run ID. Repeating the same run returns its existing receipt; a different run is a deliberate replay.
+Replay 仅读取收件箱中已接受的条目。原创的本地处理器从 JSON 中提取 eventId 与 data，并以投递 ID 加上显式的运行 ID 为键写入处理回执。重复同一运行会返回已有的回执；不同的运行则代表一次有意的重放。
 
-## Worked example
+## 推演示例
 
-Delivery delivery-1 carries business-42. Replay run review-1 creates one receipt; repeating review-1 creates none. A new delivery-2 may carry business-42 and is a distinct transport identity. Business-level deduplication is a downstream policy.
+投递 delivery-1 携带着 business-42。重放运行 review-1 会创建一份回执；重复 review-1 不会创建新回执。新的投递 delivery-2 也可能携带 business-42，它是一个独立的传输标识。业务层去重属于下游策略。
 
 ```figure
 pj-signed-webhook-inbox-4
 ```
 
-## Implement the contract
+## 实现契约
 
-`Replay(dir,id,run,now)(Processing,created,error)`; fields schemaVersion, deliveryId, runId, businessEventId, bodySHA256, processedAt and payload. CLI modes demo, serve, sign, inspect and replay compose the contracts. The processor writes a local artifact and does not call an external side-effecting service.
+`Replay(dir,id,run,now)(Processing,created,error)`；包含字段 schemaVersion、deliveryId、runId、businessEventId、bodySHA256、processedAt 与 payload。CLI 模式 demo、serve、sign、inspect 与 replay 组合了上述契约。处理器写入本地产物，不会调用带副作用的外部服务。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在产生部分产物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的留出记录。
 
-## Run your work
+## 运行与验证
 
 ```bash
 python3 scripts/project_test.py signed-webhook-inbox --init /tmp/signed-webhook-inbox-work
 python3 scripts/project_test.py signed-webhook-inbox --stage 4 --path /tmp/signed-webhook-inbox-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架，而不会覆盖你已有的代码。请在第一阶段的起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段后，请使用你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Feed receipt.payload to a downstream queue with an idempotency key. External exactly-once effects require a separate transactional design; a local processing receipt cannot establish that guarantee.
+将 receipt.payload 配合幂等键送入下游队列。外部系统的恰好一次（exactly-once）副作用需要单独的事务性设计；本地处理回执无法提供该保证。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std) 与 [Node 标准库](https://nodejs.org/api/)。所有夹具与实现均为原创。

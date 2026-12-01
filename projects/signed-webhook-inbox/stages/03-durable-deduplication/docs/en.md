@@ -1,42 +1,42 @@
-# Deduplicate retries with a durable inbox
+# 通过持久化收件箱对重试去重
 
-> Persist accepted identity and body before acknowledging delivery.
+> 在确认收到投递之前持久化已接受的标识与请求体。
 
 **Type:** Build
 **Languages:** Go
-**Stage:** 3 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Stage:** 第 3 阶段，共 4 阶段
+**Prerequisites:** 基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Write a mode-0600 temporary file, sync its content, and publish it through an atomic no-overwrite hard link. Sync the directory before acknowledging success. Delivery filenames are SHA-256 digests of IDs, preventing path traversal. Existing IDs with identical raw bytes are transport retries; changed bytes are conflicts.
+写入权限为 0600 的临时文件，同步其内容，并通过不覆盖已有文件的原子硬链接发布。在确认成功之前先同步目录。投递文件名采用 ID 的 SHA-256 摘要，以防路径穿越。相同 ID 且原始字节一致属于传输重试；字节发生变化则属于冲突。
 
-## Worked example
+## 推演示例
 
-The first signed delivery returns HTTP 202. The same ID and bytes return 200 without replacing the original acceptedAt. The same ID with a newly valid signature but a different body returns 409. A changed body under the old signature returns 401 before storage.
+首次签名投递返回 HTTP 202。相同的 ID 与字节返回 200，且不覆盖原有的 acceptedAt。相同 ID 附带新的有效签名但请求体不同时返回 409。旧签名下修改了请求体会在存储前先返回 401。
 
 ```figure
 pj-signed-webhook-inbox-3
 ```
 
-## Implement the contract
+## 实现契约
 
-`Accept(dir,id,body,now)(Entry,created,error)`; `LoadEntry(dir,id)(Entry,error)`. Entry stores schemaVersion, deliveryId, base64 body, sha256 and acceptedAt. `ErrConflict` identifies reused delivery IDs. Corrupt stored records fail closed.
+`Accept(dir,id,body,now)(Entry,created,error)`；`LoadEntry(dir,id)(Entry,error)`。Entry 存储 schemaVersion、deliveryId、base64 编码的 body、sha256 与 acceptedAt。`ErrConflict` 用于标识被复用的投递 ID。损坏的已存储记录应遵循失效关闭（fail-closed）原则报错。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在产生部分产物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的留出记录。
 
-## Run your work
+## 运行与验证
 
 ```bash
 python3 scripts/project_test.py signed-webhook-inbox --init /tmp/signed-webhook-inbox-work
 python3 scripts/project_test.py signed-webhook-inbox --stage 3 --path /tmp/signed-webhook-inbox-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架，而不会覆盖你已有的代码。请在第一阶段的起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段后，请使用你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Kill a process between writing and linking. Unlinked .pending files can remain but are never accepted deliveries. This local-filesystem design requires hard-link and fsync support; do not claim equivalent behavior on arbitrary network filesystems.
+在写入与硬链接之间终止进程。未链接的 .pending 文件可能会残留，但永远不会被当作已接受的投递。这套本地文件系统设计依赖硬链接与 fsync 支持；切勿在任意网络文件系统上声称具有等价保证。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std) 与 [Node 标准库](https://nodejs.org/api/)。所有夹具与实现均为原创。

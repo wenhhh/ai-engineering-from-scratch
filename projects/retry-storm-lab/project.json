@@ -1,8 +1,8 @@
 {
   "id": "retry-storm-lab",
-  "title": "Retry Storm Lab",
-  "tagline": "Watch many reasonable retries combine into an overloaded service.",
-  "summary": "Help SDK authors choose retry behavior when many clients fail together. Replay concurrent clients against a deterministic service model, compare bounded backoff and jitter with a shared retry budget, then run the same policy against a local HTTP fixture. Export amplification and recovery timelines with a reusable client policy.",
+  "title": "重试风暴实验室（Retry Storm Lab）",
+  "tagline": "观察许多看似合理的重试如何叠加压垮服务。",
+  "summary": "帮助 SDK 作者在大量客户端同时失败时选择合适的重试行为。先针对确定性服务模型重放并发客户端，比较有界退避、抖动与共享重试预算，再针对本地 HTTP 夹具运行同一策略。最后结合可复用的客户端策略导出放大效应与恢复时间线。",
   "level": 3,
   "source": "core",
   "status": "ready",
@@ -15,7 +15,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "Retry policy library, deterministic workload replay and amplification timeline",
+  "youWillBuild": "重试策略库、确定性工作负载重放器与放大时间线分析器",
   "prerequisiteProjects": [
     "llm-gateway-with-fallbacks",
     "agent-budget-planner"
@@ -30,60 +30,60 @@
   "stages": [
     {
       "id": "01-deterministic-service",
-      "title": "Model concurrent failures with a deterministic clock",
-      "summary": "Make aggregate retry load visible in a discrete event replay.",
+      "title": "用确定性时钟建模并发失败",
+      "summary": "在离散事件重放中让聚合重试负载清晰可见。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
-        "discrete clock",
-        "capacity",
-        "amplification"
+        "离散时钟",
+        "容量",
+        "放大效应"
       ],
       "timeout": 120,
       "figure": "pj-retry-storm-lab-1"
     },
     {
       "id": "02-bounded-jitter",
-      "title": "Compare bounded backoff and jitter",
-      "summary": "Spread scheduled retries with a reproducible client-specific sequence.",
+      "title": "比较有界退避与抖动",
+      "summary": "用可复现的客户端专属序列分散已调度的重试。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "exponential backoff",
-        "full jitter",
-        "seed"
+        "指数退避",
+        "全抖动",
+        "随机种子"
       ],
       "timeout": 120,
       "figure": "pj-retry-storm-lab-2"
     },
     {
       "id": "03-shared-budget",
-      "title": "Enforce shared retry budgets and server delays",
-      "summary": "Bound aggregate attempts across clients, not just each individual request.",
+      "title": "强制执行共享重试预算与服务端延迟",
+      "summary": "限制跨客户端的总尝试次数，而不只是单个请求。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "shared budget",
+        "共享预算",
         "Retry-After",
-        "mutex"
+        "互斥锁"
       ],
       "timeout": 120,
       "figure": "pj-retry-storm-lab-3"
     },
     {
       "id": "04-local-http-replay",
-      "title": "Replay against a local HTTP service",
-      "summary": "Exercise actual HTTP requests and verify the exported counters independently.",
+      "title": "针对本地 HTTP 服务重放",
+      "summary": "发起真实 HTTP 请求并独立校验导出的计数器。",
       "hours": 2,
       "language": "go+typescript",
       "difficulty": "core",
       "concepts": [
-        "context cancellation",
-        "loopback fixture",
-        "receipt validation"
+        "上下文取消",
+        "回环测试夹具",
+        "回执校验"
       ],
       "timeout": 120,
       "figure": "pj-retry-storm-lab-4",
@@ -101,14 +101,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded local command output. See the README for input and scope."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地命令输出。输入参数与适用范围见 README。"
     }
   ]
 }

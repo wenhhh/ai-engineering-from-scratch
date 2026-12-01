@@ -1,8 +1,8 @@
 {
   "id": "service-ownership-navigator",
-  "title": "Service Ownership Navigator",
-  "tagline": "Find a service's owner and runbook with evidence for every answer.",
-  "summary": "Combine an authored service catalog, repository ownership rules and runbook links into a local directory. Resolve ownership at the requested path, surface conflicts and missing runbooks, and answer handoff questions with file-level evidence. Export a static site and JSON lookup interface without sending notifications.",
+  "title": "服务责任人导航器（Service Ownership Navigator）",
+  "tagline": "查找服务的责任人与运行手册，并为每条结论提供可追溯证据。",
+  "summary": "将人工编写的服务目录、仓库所有权规则与运行手册链接整合为本地目录。在请求的路径上解析归属权，揭示规则冲突与缺失的运行手册，并借助文件级证据回答交接问题。导出静态站点与 JSON 查询接口，全程不发送任何通知。",
   "level": 2,
   "languages": [
     "TypeScript"
@@ -14,13 +14,13 @@
   ],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "Static service directory and source-backed ownership lookup JSON",
+  "youWillBuild": "静态服务目录与基于源证据的所有权查询 JSON",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "基于 Node 标准库运行带类型的本地转换与便携式浏览器界面。"
   },
   "figures": true,
   "overviewFigure": "pj-service-ownership-navigator-1",
@@ -36,7 +36,7 @@
   "stages": [
     {
       "id": "01-load-evidence",
-      "title": "Load service metadata and ownership rules",
+      "title": "加载服务元数据与所有权规则",
       "summary": "parseOwnershipRules(text:string,source?:string):Rule[]; loadCatalog(value:unknown):Catalog",
       "hours": 2,
       "difficulty": "starter",
@@ -44,12 +44,12 @@
       "timeout": 60,
       "figure": "pj-service-ownership-navigator-1",
       "concepts": [
-        "Load service metadata and ownership rules"
+        "加载服务元数据与所有权规则"
       ]
     },
     {
       "id": "02-resolve-paths",
-      "title": "Resolve paths and conflicting ownership evidence",
+      "title": "解析路径与冲突的所有权证据",
       "summary": "matchesRule(pattern:string,path:string):boolean; resolveOwnership(catalog:Catalog,path:string):Ownership",
       "hours": 2,
       "difficulty": "core",
@@ -57,12 +57,12 @@
       "timeout": 60,
       "figure": "pj-service-ownership-navigator-2",
       "concepts": [
-        "Resolve paths and conflicting ownership evidence"
+        "解析路径与冲突的所有权证据"
       ]
     },
     {
       "id": "03-check-runbooks",
-      "title": "Check local runbook references",
+      "title": "检查本地运行手册引用",
       "summary": "checkRunbook(catalog:Catalog,service:Service):{path,exists,headings,links,issues}",
       "hours": 2,
       "difficulty": "core",
@@ -70,12 +70,12 @@
       "timeout": 60,
       "figure": "pj-service-ownership-navigator-3",
       "concepts": [
-        "Check local runbook references"
+        "检查本地运行手册引用"
       ]
     },
     {
       "id": "04-export-handoff",
-      "title": "Export a searchable directory and cited handoff packet",
+      "title": "导出可搜索目录与带引用的交接包",
       "summary": "handoffPacket(catalog:Catalog,path:string):{schemaVersion:1,ownership,runbook,dependencies}; renderDirectory(catalog,packet):string",
       "hours": 2,
       "difficulty": "stretch",
@@ -83,7 +83,7 @@
       "timeout": 60,
       "figure": "pj-service-ownership-navigator-4",
       "concepts": [
-        "Export a searchable directory and cited handoff packet"
+        "导出可搜索目录与带引用的交接包"
       ]
     }
   ],
@@ -91,14 +91,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游原始录屏中与生成的本地界面的交互过程。请运行文档中的命令以查看你自己的输出。"
     }
   ]
 }

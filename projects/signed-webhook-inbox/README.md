@@ -1,15 +1,15 @@
-# Signed Webhook Inbox
+# 签名 Webhook 收件箱（Signed Webhook Inbox）
 
-Help developers feed external events into an agent workflow without losing retries or accepting altered payloads. Verify an authored signature scheme over the raw body, enforce timestamp bounds, and store stable delivery identities before dispatch. Export an HTTP receiver and a replay CLI that distinguishes a transport retry from a new business event.
+帮助开发者将外部事件送入智能体工作流，同时既不丢失重试投递，也不接受被篡改的载荷。针对原始请求体校验原创签名方案，强制执行时间戳边界，并在调度分发前持久化稳定的投递标识。导出 HTTP 接收端与重放 CLI，明确区分传输层重试与新的业务事件。
 
-Standard libraries only. Four stages, approximately eight hours. Go implementations are exercised by the grader.
+仅使用标准库。共四个阶段，约八小时。评分器会检验 Go 实现。
 
-## Build it
+## 构建路线
 
-1. [Preserve raw bytes and delivery identity](stages/01-preserve-delivery/docs/en.md)
-2. [Verify signatures and timestamp bounds](stages/02-verify-authenticity/docs/en.md)
-3. [Deduplicate retries with a durable inbox](stages/03-durable-deduplication/docs/en.md)
-4. [Replay accepted deliveries with processing receipts](stages/04-replay-receipts/docs/en.md)
+1. [保留原始字节与投递标识](stages/01-preserve-delivery/docs/en.md)
+2. [校验签名与时间戳边界](stages/02-verify-authenticity/docs/en.md)
+3. [通过持久化收件箱对重试去重](stages/03-durable-deduplication/docs/en.md)
+4. [附带处理回执重放已接受的投递](stages/04-replay-receipts/docs/en.md)
 
 ```bash
 python3 scripts/project_test.py signed-webhook-inbox --init /tmp/signed-webhook-inbox-work
@@ -17,18 +17,18 @@ python3 scripts/project_test.py signed-webhook-inbox --stage 1 --path /tmp/signe
 python3 scripts/project_test.py signed-webhook-inbox --all --solution --strict
 ```
 
-The fresh starter fails until you implement it. Reference-solution runs never grant learner completion certificates.
+全新的起始代码在完成实现前会测试失败。运行参考解答永远不会授予学习者完成证书。
 
-## Run and inspect the actual receiver
+## 运行并检查真实接收端
 
 ```bash
 cd projects/signed-webhook-inbox/solution
 go run . --mode demo
 ```
 
-The terminating demo sends real HTTP deliveries to a loopback receiver: original, transport retry and one altered raw byte. It expects statuses 202,200,401, reopens the persisted delivery, and explicitly replays the accepted body twice under the same run ID. The second replay reuses the processing receipt.
+自动结束的演示程序会向回环接收端发送真实的 HTTP 投递：原始投递、传输重试以及一个单字节篡改的请求体。它预期依次返回状态码 202,200,401，随后重新打开已持久化的投递记录，并以相同的运行 ID 显式重放已接受的请求体两次。第二次重放会复用处理回执。
 
-For your own persistent inbox, provide a shared secret of at least 16 bytes through WEBHOOK_SECRET using your environment manager. Do not put real keys in command history or source files.
+若要使用你自己的持久化收件箱，请通过环境变量管理器经由 WEBHOOK_SECRET 提供至少 16 字节的共享密钥。切勿将真实密钥写入命令历史或源文件中。
 
 ```bash
 go build -o /tmp/webhook-inbox .
@@ -38,18 +38,18 @@ go build -o /tmp/webhook-inbox .
 /tmp/webhook-inbox --mode replay --dir /tmp/my-webhook-inbox --id delivery-1 --run review-1
 ```
 
-Use the current Unix timestamp when signing a live delivery; the fixed timestamp above illustrates the header shape. Send the exact file bytes with the returned X-Delivery-ID, X-Timestamp and X-Signature headers. The receiver prints its listening URL and stops after the finite lifetime. A successful 202 means authenticated bytes were durably accepted, not that a business action has executed.
+在签名实时投递时请使用当前的 Unix 时间戳；上方固定时间戳仅用于演示请求头格式。发送精确的文件字节，并附上返回的 X-Delivery-ID、X-Timestamp 与 X-Signature 请求头。接收端会打印其监听 URL，并在有限存活期结束后退出。返回 202 成功状态码表示已认证的字节已持久化接收，并不代表业务动作已经执行。
 
-The original v1 scheme authenticates timestamp, delivery identity and raw body with HMAC-SHA256. It is not a provider-compatible signature format. Disk entries retain raw payloads as base64; these files are private evidence and are not redacted assistant context. New files use owner-only permissions.
+原创的 v1 方案使用 HMAC-SHA256 对时间戳、投递标识与原始请求体进行认证。它并非与某个第三方服务商兼容的签名格式。磁盘条目以 base64 形式保留原始载荷；这些文件属于私有证据，而非经过脱敏的助手上下文。新建文件仅使用所有者权限。
 
-Local persistence uses fsync and atomic hard links without overwriting existing identity records. It fails if the filesystem lacks those capabilities. Pending temporary files may remain after a crash, but they are not accepted entries. Processing receipts are local JSON artifacts, not proof of external exactly-once side effects. Business event IDs and transport delivery IDs remain separate.
+本地持久化使用 fsync 与原子硬链接，不会覆盖既有的标识记录。若文件系统缺乏这些能力则会失败报错。崩溃后可能会残留待处理的临时文件，但它们不会被视为已接受的条目。处理回执是本地 JSON 产物，并不证明外部产生了恰好一次（exactly-once）的副作用。业务事件 ID 与传输投递 ID 始终保持分离。
 
-[Go HMAC](https://pkg.go.dev/crypto/hmac), [Go file operations](https://pkg.go.dev/os) and [Go HTTP](https://pkg.go.dev/net/http) document the primitives used here.
+[Go HMAC](https://pkg.go.dev/crypto/hmac)、[Go 文件操作](https://pkg.go.dev/os) 与 [Go HTTP](https://pkg.go.dev/net/http) 文档介绍了本项目中使用的原语。
 
-## Completion evidence
+## 完成证据
 
 ```bash
 python3 scripts/project_test.py signed-webhook-inbox --all --path /tmp/signed-webhook-inbox-work --strict --report /tmp/signed-webhook-inbox-result.json
 ```
 
-Local reports are unsigned, self-reported evidence. The editable figures calculate illustrative values; the CLI runs the actual implementation.
+本地报告属于未签名的自报证据。可编辑图表仅计算说明性数值；CLI 才会运行真实实现。

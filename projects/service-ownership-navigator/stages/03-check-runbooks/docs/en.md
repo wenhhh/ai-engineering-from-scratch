@@ -1,61 +1,61 @@
-# Check local runbook references
+# 检查本地运行手册引用
 
 **Type:** Build
 **Language:** TypeScript
-**Stage:** 3 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Stage:** 第 3 阶段，共 4 阶段
+**Time:** ~2 小时
+**Prerequisites:** TypeScript 基础、JSON 对象与数组，以及运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Check that a handoff points to a supplied runbook and resolvable local references.
+检查交接信息是否指向已提供的运行手册及可解析的本地引用。
 
-## Public contract
+## 公开契约
 
 ```typescript
 checkRunbook(catalog:Catalog,service:Service):{path,exists,headings,links,issues}
 ```
 
-Check runbook presence and Markdown heading lines. Parse inline Markdown links; resolve relative paths from the runbook directory and verify them against supplied files. Ignore HTTP(S) links and same-page fragments because they are not fetched. Detect traversal above repository root, missing linked files and heading-free documents.
+检查运行手册是否存在以及其中的 Markdown 标题行。解析行内 Markdown 链接；从运行手册所在目录解析相对路径，并与已提供的文件列表核对。由于不发起网络请求，忽略 HTTP(S) 链接与同页锚点片段。检测越出仓库根目录的遍历、缺失的被链接文件以及无标题文档。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 与原创输入夹具。请修改 `main.ts`；CLI 已由脚手架提供。各阶段内容累加构建，不会覆盖你先前编写的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-runbooks/images.md links queue.md, which resolves to runbooks/queue.md and exists. rollback.md resolves to runbooks/rollback.md and is reported missing; the report does not invent a recovery procedure.
+runbooks/images.md 链接到 queue.md，该链接解析为 runbooks/queue.md 且文件存在。rollback.md 解析为 runbooks/rollback.md 且报告缺失；报告不会凭空捏造恢复步骤。
 
 ```figure
 pj-service-ownership-navigator-3
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整图表控件、预测中间计算结果，并与你的实现输出对比。图表用于阐释机制；评分器会实际运行对应函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py service-ownership-navigator --init my-service-ownership-navigator
 python3 scripts/project_test.py service-ownership-navigator --stage 3 --path my-service-ownership-navigator --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+只需执行一次初始化。全新的第一阶段会刻意以具名的未实现错误失败。请保留函数签名，并以清晰的错误拒绝格式错误的输入。不要改动输入文件。每个阶段都包含独立的留出测试输入；仅通过演示样例并不足以过关。
 
-## Failure cases and hints
+## 失败案例与提示
 
-This checks existence and structure, not operational accuracy or remote URL health. Preserve missing link evidence.
+此处检查的是存在性与结构，而非运维准确性或远程 URL 可用性。请保留缺失链接的证据。
 
-## Use your result
+## 使用成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第四阶段后，用相同的入口点运行你自己的 JSON 文件：
 
 ```bash
 cd my-service-ownership-navigator
 node cli.ts sample.json output
 ```
 
-Static service directory and source-backed ownership lookup JSON. Open `output/report.html` and inspect the machine-readable companion files.
+静态服务目录与基于源证据的所有权查询 JSON。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展方向
 
-Add an opt-in HTTP checker with deadlines and an explicit target allowlist.
+添加带有超时截止和显式目标白名单的可选 HTTP 检查器。
 
-Scope: This project uses a documented local ownership-rule format. It does not implement the full GitHub CODEOWNERS format. It operates entirely on supplied local data. It checks runbook references without executing instructions or sending notifications.
+适用范围：本项目使用文档化的本地所有权规则格式，不实现完整的 GitHub CODEOWNERS 规范。它完全基于传入的本地数据运行，仅检查运行手册引用而不会实际执行操作步骤或发送通知。

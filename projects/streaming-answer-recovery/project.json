@@ -1,8 +1,8 @@
 {
   "id": "streaming-answer-recovery",
-  "title": "Streaming Answer Recovery",
-  "tagline": "Reconnect a streamed answer without duplicating text or hiding an incomplete result.",
-  "summary": "Build a browser answer view and local event stream for developers integrating assistant output. Handle split UTF-8 bytes, event IDs, reconnection, cancellation and partial citations. Preserve the difference between an interrupted draft and a completed answer, with a downloadable event trace to reproduce rendering failures.",
+  "title": "流式回答恢复器（Streaming Answer Recovery）",
+  "tagline": "重连流式回答而不重复文本，也不掩盖未完成的结果。",
+  "summary": "为集成助手输出的开发者构建浏览器回答视图与本地事件流。处理拆分的 UTF-8 字节、事件 ID、重连、取消与部分引用。明确区分中断的草稿与已完成的回答，并提供可下载的事件追踪记录以复现渲染故障。",
   "level": 3,
   "source": "core",
   "status": "ready",
@@ -15,7 +15,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "Reusable browser component, SSE fixture server and replayable event trace",
+  "youWillBuild": "可复用浏览器组件、SSE 夹具服务器与可重放事件追踪",
   "prerequisiteProjects": [
     "agent-trace-debugger",
     "json-schema-output-guard"
@@ -30,44 +30,44 @@
   "stages": [
     {
       "id": "01-decode-sse",
-      "title": "Decode chunked bytes into complete events",
-      "summary": "Let UTF-8 and SSE framing survive arbitrary transport boundaries.",
+      "title": "将分块字节解码为完整事件",
+      "summary": "让 UTF-8 与 SSE 帧解析跨越任意传输边界保持完整。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "starter",
       "concepts": [
         "TextDecoder",
-        "SSE framing",
-        "persistent ID"
+        "SSE 帧解析",
+        "持久 ID"
       ],
       "timeout": 120,
       "figure": "pj-streaming-answer-recovery-1"
     },
     {
       "id": "02-stable-answer-state",
-      "title": "Render text and citations by stable identity",
-      "summary": "Make duplicate delivery harmless while preserving incomplete state.",
+      "title": "按稳定标识渲染文本与引用",
+      "summary": "使重复投递无害，同时保留未完成状态。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "core",
       "concepts": [
-        "event identity",
-        "deduplication",
-        "partial citations"
+        "事件标识",
+        "去重",
+        "部分引用"
       ],
       "timeout": 120,
       "figure": "pj-streaming-answer-recovery-2"
     },
     {
       "id": "03-reconnect-and-cancel",
-      "title": "Handle reconnect and cancellation",
-      "summary": "Resume after the last accepted event, not the last partial byte.",
+      "title": "处理重连与取消",
+      "summary": "从最后一个已接受的事件之后恢复，而非最后一个残缺字节。",
       "hours": 2,
       "language": "typescript+go",
       "difficulty": "core",
       "concepts": [
         "Last-Event-ID",
-        "HTTP fixture",
+        "HTTP 测试夹具",
         "AbortSignal"
       ],
       "timeout": 120,
@@ -83,15 +83,15 @@
     },
     {
       "id": "04-trace-and-component",
-      "title": "Export and replay an interrupted-answer trace",
-      "summary": "Ship the browser component with a replayable accepted-event artifact.",
+      "title": "导出并重放中断回答的追踪记录",
+      "summary": "随可重放的已接受事件产物一同交付浏览器组件。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "core",
       "concepts": [
-        "trace schema",
-        "browser component",
-        "download"
+        "追踪模式",
+        "浏览器组件",
+        "下载"
       ],
       "timeout": 120,
       "figure": "pj-streaming-answer-recovery-4"
@@ -101,14 +101,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地命令输出。输入参数与适用范围见 README。"
     }
   ]
 }
