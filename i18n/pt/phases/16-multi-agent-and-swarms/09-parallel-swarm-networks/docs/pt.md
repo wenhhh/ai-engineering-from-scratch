@@ -1,133 +1,134 @@
-# Arquiteturas paralelas / conjuntas / em rede
+# 并行 / 群体 / 网络化架构(Parallel / Swarm / Arquiteturas em Rede)
 
-> Contraste com o supervisor: não há decisores centrais. Os agentes lêem um ônibus de eventos compartilhados, começam o trabalho de forma assíncrona, e escrevem os resultados. LangGraph suporta explícitamente "Arquitetura de Enxurro" para ambientes descentralizados e dinâmicos. Matrix (arXiv:2511.21686) representa tanto o controle quanto o fluxo de dados como mensagens serializadas passadas por filas distribuídas para eliminar o gargalho de engarrafamento do orquestador. A compensação é explícita: determinismo e rastreabilidade para escalabilidade. O conjunto de tarefas combina com muitos subproblemas independentes; não se encaixa em tarefas que necessitam de um único plano coerente.
+> Comparativamente com os observadores, aqui não há nenhum decisor central. O sistema inteligente lida com eventos comuns. O sistema de controle e dados são representados como mensagens de sequenciação de linhas distribuídas, eliminando os blocos de redação. O peso é claro: com determinação e traçabilidade, o sistema de expanção é adequado para uma grande quantidade de problemas independentes, não para uma única e constante planejamento.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`, `queue`)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern), Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`, `queue`), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）, Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## Problemas
+## 问题(Problema)
 
-O supervisor passa a ser um número limitado de trabalhadores. E se forem centenas? O próprio supervisor torna-se o gargalo de engarrafamento: cada decisão sobre quem faz o que canaliza através de um agente. Um passo lento do plano impede todo o sistema.
+O supervisor pode se expandir para vários trabalhadores, que são centenas? O supervisor se tornará um botelho: quem faz cada decisão passa por um corpo inteligente.
 
-Arquiteturas de enxames inverter o design. Em vez de um planejador central despachando o trabalho, os trabalhadores escolhem o trabalho de uma fila compartilhada. A "coordenação" é cozida na semântica do ônibus de eventos.
+群体架构反转设计── não é mais um trabalho enviado pelo planejador central, mas sim por um trabalhador que assume tarefas de uma linha de trabalho comum── coordenação 内置于事件总线语义──
 
-## Conceptos
+## 概念(Concept)
 
-### A forma
+### 结构(A forma)
 
 ```
-                ┌──── shared queue ────┐
+                ┌──── 共享队列 ───────┐
                 │                      │
        ┌────────┼────────┐  ◄──────┬───┘
        ▼        ▼        ▼         │
-     Worker  Worker  Worker   Worker
-      A       B       C        D
+     工作者   工作者   工作者   工作者
+      A        B        C        D
        │        │        │         │
        └────────┴────────┴─────────┘
                  │
                  ▼
-            results pool
+               结果池
 ```
 
-Não há orquestra. Cada trabalhador repete: puxar uma tarefa, processar, escrever o resultado (e opcionalmente fazer a sequência).
+没有编排者──每个工作者重复:拉取任务、处理、写结果,并可将后续任务进入队──
 
-### Quando o enxame se encaixa
+### 群体何时适合 (quando o enxame se encaixa)
 
-- **Many independent tasks.**Descarregamento, transformação, classificação.
-- **Variable-duration work.**Se algumas tarefas demoram 100ms e outras 10s, um enxame balança carga automaticamente  trabalhadores rápidos puxar os próximos trabalhos.
-- **Throughput over determinism.**Tu queres o tempo total de conclusão, não a ordem rigorosa.
+- **大量独立任务。**抓取、转换、分类, tarefas interdependentes.
+- **耗时不同的工作。**Se algumas tarefas demoram 100ms, outras 10s, o grupo automaticamente equilibra carga, o rápido trabalhador tira a próxima tarefa; o supervisor deve prever o tempo de utilização.
+- **吞吐量优先于确定性。**关注总完成时间,而非严格顺序──
 
-### Quando o enxame falha
+### 群体何时失败 (quando o enxame falha)
 
-- **Ordered workflows.**Se o passo 3 precisar da saída do passo 2, um enxame corre o risco de disparar o passo 3 antes do passo 2 ser feito.
-- **Global-plan tasks.**As questões de pesquisa complexas beneficiam de um planejador.
-- **Debugging.**Sem registro central e trabalho assíncrono, a reprodução de um bug é cara.
+- **有序工作流。**O terceiro passo requer o segundo passo de saída, o grupo pode estar no segundo passo antes de iniciar o terceiro passo.
+- **需要全局计划的任务。**Problemas de estudo complexos beneficiam os organizadores                                                                                                                                                                                                                                                       
+- **调试。**没有中心日志,又是异步工作,复现缺陷成本高──
 
-### Matrix (arXiv:2511.21686)
+### Matrix ((arXiv:2511.21686)
 
-Matrix é o documento de 2025 que leva o enxame à sua conclusão natural: tanto o fluxo de controle quanto o fluxo de dados são mensagens serializadas em fileiras distribuídas. Não há coordenador central. Tolerança de falha vem da durabilidade da mensagem. Escalabilidade é o problema do corretor de mensagens, não do sistema.
+Matrix é um artigo sobre o ano 2025 que levará a idéia do grupo ao fim natural: o fluxo de controle e o fluxo de dados são uma série de informações distribuídas em uma linha de ordem. Não há um coordenador central, a persistência de informações traz um erro.
 
-Contribuição: um modelo de programação em que a coordenação entre vários agentes é "a que assunto de mensagem este agente se inscreve?" em vez de "qual agente o supervisor escolhe a seguir?" Isso faz com que o sistema pareça uma malha de evento pub/sub.
+贡献是一种编程模型:多智能体协调变成这个智能体订阅什么消息主题?,而不是监督者接着选哪个智能体?──系统因此像发布/订阅(Pub/sub)事件网格──
 
-### Enxames em quadros gráficos
+### 图框架中的群体(Camada em quadros gráficos)
 
-Os documentos de LangGraph 2025 descrevem explicitamente "Arquitetura de Enxurro" como um dos padrões multi-agentes: os agentes são nós, mas as bordas formam um gráfico direcionado com ciclos e qualquer nó pode ser ativado a partir do pool.
+LangGraph 2025 文档明确将群体架构列为多智能体模式之一:智能体是节点,边构构有环有图,任何节点都可从池中激活──工作者根据条件选择可用工作,而不是由监督者分配──
 
-### Modo de falha: fome e manchas quentes
+### 故障模式: Hung Hung Hungry与热点集中 (fome e pontos quentes)
 
-Se todos os trabalhadores fizerem a tarefa mais rápida disponível, as tarefas de longa duração nunca serão escolhidas até que sejam as únicas que restam.
+Se todos os trabalhadores tiverem as tarefas mais rápidas, as tarefas maiores continuarão sendo realizadas até que apenas elas sejam restadas.
 
-Mitigações:
-- Coisas de prioridade com envelhecimento explícito (aumentar a prioridade com o tempo de espera).
-- Especialização dos trabalhadores: alguns trabalhadores só assumem tarefas "longas".
-- Pressão de retorno: limite o número de tarefas rápidas que entram na fila.
+缓解措施:
+- 带显式老化 ()                                                                                                                                                                                                                                                           
+- 工作者专门化: certos trabalhadores apenas recebem tarefas longas.
+- 背压(Back-pressure): limitação do número de tarefas curtas na linha de trabalho.
 
-### O link de roteamento baseado em conteúdo
+### Com base no conteúdo (ou em links de roteamento baseados em conteúdo)
 
-Os pares de conjuntos são naturalmente com roteamento baseado em conteúdo (Lessão 22). Em vez de uma fila genérica, tem uma fila por tipo de mensagem.
+群体天然适合基于内容的路由 (→ Routing baseado em conteúdo, § 22 课) ⋅ não apenas com a linha de linha geral, mas para cada tipo de linha de linha de construção de mensagens, os especialistas só subscrevem seu próprio tipo.
 
 ```figure
 sw-work-stealing
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um enxame de 4 fios de trabalhadores puxando de um compartilhado `queue.Queue`As tarefas têm durações variáveis (alguns rápidos, outros lentos).
+`code/main.py`实现从共享 `queue.Queue`拉取任务的4 工作者线程群群── tarefa de cada vez mais rápido, rápido ou lento── apresentação:
 
-- **Sequential baseline:**Um trabalhador processa todas as tarefas em série.
-- **Fixed assignment:**Cada tarefa pré-assignada a um trabalhador específico (estilo de supervisor).
-- **Swarm:**Os trabalhadores se retiram de uma fila compartilhada.
+- **串行基线：**Um trabalhador faz a tarefa toda.
+- **固定分配：**Cada tarefa é previamente atribuída a um trabalhador específico, similar ao modelo de supervisor.
+- **群体：**工作者 from shared squares 拉取任务──
 
-As balanças de massa carregam-se automaticamente; a atribuição fixa deixa os trabalhadores rápidos ociosos quando a tarefa atribuída é lenta.
+O grupo auto-equilibra a carga; distribuição fixa em tarefas de distribuição mais lenta, fazendo com que os trabalhadores rápidos sejam colocados.
 
-- Correr .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-A saída mostra o número de tarefas por trabalhador (a distribuição do enxame é desigual mas ótima) e os tempos do relógio de parede.
+输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出显示各工作者任务数) 输出显示各工作者任务数 (output) 输出显示各工作者任务数 (output) 输出时间时间) 输出时间时间时间
 
-## Usá-lo
+## 实际应用(Use It)
 
-`outputs/skill-swarm-fit.md`Avalia se uma tarefa deve utilizar swarm vs supervisor. Input: independência da tarefa, variação de duração, requisitos de encomenda, necessidades de depuração.
+`outputs/skill-swarm-fit.md`评估任务应使用群体还是监督者──输入为任务独立性、耗时差、排序要求、可调试性需要──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Lista de verificação:
+检查清单:
 
-- **Priority queue with aging.**Prevenção da fome de longas tarefas.
-- **Worker idempotency.**A tarefa pode ser realizada mais de uma vez se um trabalhador acidentar no meio da corrida.
-- **Durable queue.**Use Kafka, Redis Streams ou uma fila de produção com base em banco de dados. `queue.Queue`É apenas na memória.
-- **Observability per task.**Cada tarefa tem um identificador de rastreamento; todos os trabalhadores registam o início/fim com ele.
-- **Back-pressure.**Se a fila crescer mais rápido do que os trabalhadores a drenarem, retarda o produtor.
+- **带老化的优先队列。**防止长任务饥饿── Não é preciso.
+- **工作者幂等性（Idempotency）。**工作者中途崩时, tarefas podem ser arrastadas várias vezes.
+- **持久队列（Durable queue）。**Produção em uso Kafka、Redis Streams 或数据库队列──`queue.Queue`                                                                                                                                                                                                                                                              
+- **按任务观测。**Cada tarefa tem um ID de rastreamento, cada trabalhador usa-o para registrar.
+- **背压。**O número de trabalhadores em que a linha de trabalho aumenta rapidamente, diminui a produção.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Quanto mais rápido é o enjambre do que o sequencial na carga de trabalho de duração variável?
-2. Adicionar uma variante da fila de prioridade (utilização `queue.PriorityQueue`Acompanhe a prioridade por tarefa no campo "importância". Observe se as tarefas de baixa prioridade já passam por fome sob carga contínua.
-3. Implementar um detector de pontos de calor: registar quando um trabalhador processa 3x mais tarefas do que o trabalhador mais lento.
-4. Leia o resumo do artigo da Matrix (arXiv:2511.21686) e a Seção 3. Identifique um tradeoff específico que a Matrix aceita (ganho de escalabilidade) e um que ele desiste (traçabilidade, determinismo).
-5. Converte a demo do enxame para usar um `queue.Queue`As regras de roteamento são sensíveis quando as tarefas são heterogêneas.
+1. 运行 `code/main.py`◊ Em termos de tempo de variação de carga de trabalho, o grupo é mais rápido do que o grupo de distribuição fixa?
+2. 增加优先队列变体(用 `queue.PriorityQueue`)── por missão  importância 字段 repartição de prioridades, observar se as missões de baixa prioridade estão a sofrer fome
+3. 实现热点检测器:任一工作者处理任务超过最慢工作者 3 times时记录日志―― que características tem essa distribuição de tempo?
+4. 阅读Matrix 论文(arXiv:2511.21686) Resumo e § 3 节, apontando um beneficio específico ((expansão) e um sacrifício ((traçabilidade、 determinação) 
+5. 把演示改为包含 (task_type, payload) 元组的 `queue.Queue`, trabalhadores só subscrevem a um tipo específico de tarefas.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Swarm architecture | "Decentralized agents" | Workers pull from shared queue; no central orchestrator. |
-| Event bus | "Agents subscribe to topics" | Message broker that routes tasks to workers by type or content. |
-| Starvation | "Task never runs" | Low-priority task never gets picked because higher-priority work arrives continuously. |
-| Hot-spotting | "One worker drowns" | Load imbalance where one worker gets most tasks. |
-| Back-pressure | "Slow down the producer" | Mechanism that signals upstream to stop producing when the queue fills up. |
-| Idempotent worker | "Safe to re-run" | A task processed twice produces the same result. Required because workers may crash mid-run. |
-| Durable queue | "Survives crashes" | Queue backed by disk or replicated storage; tasks are not lost when a worker crashes. |
-| Matrix framework | "Full message-passing swarm" | Both data and control flow are serialized messages on distributed queues. |
+| 群体架构（Swarm architecture） | “去中心化智能体” | 工作者从共享队列拉取任务，无中心编排者。 |
+| 事件总线（Event bus） | “智能体订阅主题” | 按类型或内容向工作者路由任务的消息代理。 |
+| 饥饿（Starvation） | “任务从不运行” | 高优先级工作持续到达，使低优先级任务一直无人领取。 |
+| 热点集中（Hot-spotting） | “一个工作者被淹没” | 大部分任务落到一个工作者的负载不均。 |
+| 背压（Back-pressure） | “减慢生产者” | 队列满时通知上游停止生产的机制。 |
+| 幂等工作者（Idempotent worker） | “可安全重跑” | 同一任务处理两次产生相同结果；工作者可能中途崩溃，因此必须如此。 |
+| 持久队列（Durable queue） | “崩溃后仍存活” | 磁盘或复制存储支持的队列，工作者崩溃不会丢任务。 |
+| Matrix 框架（Matrix framework） | “完全消息传递的群体” | 数据流和控制流都是分布式队列上的序列化消息。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [LangGraph workflows and agents — Swarm Architecture](https://docs.langchain.com/oss/python/langgraph/workflows-agents) Apoio explícito do enxame
-- [Matrix — A Decentralized Framework for Multi-Agent Systems](https://arxiv.org/abs/2511.21686) Enxame completo de mensagens
-- [Anthropic engineering — why supervisor not swarm in Research](https://www.anthropic.com/engineering/multi-agent-research-system) por que um sistema de produção específico escolheu explicitamente o supervisor em vez do enxame
-- [AutoGen v0.4 actor-model docs](https://microsoft.github.io/autogen/stable/) o ator de eventos-driven reescrever, mais perto do enjambre do que o GroupChat de v0.2
+- [LangGraph 工作流与智能体：群体架构（Swarm Architecture）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): evidência
+- [Matrix：多智能体系统去中心化框架（A Decentralized Framework for Multi-Agent Systems）](https://arxiv.org/abs/2511.21686): completa消息传递群体
+- [Anthropic 工程：Research 为何选监督者而非群体（why supervisor not swarm in Research）](https://www.anthropic.com/engineering/multi-agent-research-system)O sistema de produção específico: por que é que esta escolha foi feita?
+- [AutoGen v0.4 行为者模型文档（actor-model docs）](https://microsoft.github.io/autogen/stable/)Event Driving Actors rewrite, porém, GroupChat mais perto do grupo

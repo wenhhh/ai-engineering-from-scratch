@@ -1,169 +1,170 @@
-# Memória compartilhada e padrões de quadro negro
+# 共享记忆与黑板模式(Memória compartilhada e padrões de quadro negro)
 
-> Em 2026 existem duas abordagens em conjunto: o**message pool**(todos vêem as mensagens de todos, como no AutoGen GroupChat ou MetaGPT) e o **blackboard with subscription**(agentes se inscreverem em eventos relevantes, como no MCP Context-Aware ou na estrutura Matrix). Ambos são a única parte com estado de um sistema multi-agente  o que significa que ambos são onde os bugs interessantes vivem.**memory poisoning**A lição da "Study of the Fire" é uma lição de que um agente alucina um "fatto", outros agentes o tratam como verificado, e a precisão declina gradualmente de uma forma que é muito mais difícil de depurar do que um acidente imediato.
+> 2026 Ano Multi Inteligente Sistema de vida de duas formas:**消息池（Message pool）**, como AutoGen GroupChat, MetaGPT, quem tem acesso à informação de quem tem acesso;**带订阅的黑板（Blackboard with subscription）**, como Context-Aware MCP、Matrix, Inteligência e Inteligência.**记忆投毒（Memory poisoning）**O que é um sistema de controle de dados que pode ser usado para controlar a situação de um organismo inteligente?
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## Problemas
+## 问题(Problema)
 
-Os sistemas multi-agentes precisam de um lugar para os agentes compartilharem fatos. Uma opção literal é "passá-lo tudo em mensagens"  mas que reinventa o estado compartilhado com cópia extra. Outra é "dar a todos um log global"  mas os logs globais crescem ilimitados e envenenam facilmente.
+O multi-inteligente precisa de partilha de fatos. O transmissão de mensagens é um programa direto, mas com uma duplicação extra reinventa o estado de partilha. O desenvolvimento e a facilidade de injeção de drogas para todos os proprietários.
 
-Quando um dos agentes alucina e escreve a alucinação para o estado compartilhado, cada agente a seguir que lê esse estado adota a alucinação como fato. Quando os humanos percebem, a cadeia de raciocínio está a cinco passos de profundidade e a causa raiz é a terceira mensagem já escrita.
+Um corpo inteligente coloca o seu fantasma em um estado compartilhado, todos os leitores dele descendo o seu corpo inteligente coloca o seu fantasma em um estado compartilhado. Quando o ser humano descobriu, a cadeia de raciocínio já entrou em cinco etapas, pois é a terceira mensagem mais antiga da escrita.
 
-É a segunda família de falhas mais documentada na taxonomia MAST (Cemri et al., arXiv:2503.13657) e é estrutural: qualquer projeto de memória compartilhada sem origem e um verificador não-escritível irá exibí-lo eventualmente.
+É o segundo maior número de falhas registradas em uma família de doenças, mas também é estrutural: falta de fontes de rastreamento e qualquer design de memória compartilhada de um comprovador inscrito, eventualmente surge.
 
-## Conceptos
+## 概念(Concept)
 
-### As duas principais topologias
+### 两种主要拓(As duas principais topologias)
 
-**Full message pool.**Cada agente lê cada mensagem. AutoGen GroupChat e MetaGPT usam isso. Simple, transparente, inspecionável, mas não escala além de ~ 10 agentes porque o contexto de cada agente preenche o trabalho de outros agentes.
-
-```
-agent-A ──write──▶ ┌────────────────┐ ◀──read── agent-D
-                   │ message pool   │
-agent-B ──write──▶ │                │ ◀──read── agent-E
-                   │ (global log)   │
-agent-C ──write──▶ └────────────────┘ ◀──read── agent-F
-```
-
-**Blackboard with subscription.**Os agentes declaram interesse em tópicos; os substratos apenas encaminham mensagens relevantes. CA-MCP (arXiv:2601.11595) e a estrutura descentralizada Matrix (arXiv:2511.21686) usam isso. Escala ainda mais, mas requer um projeto de esquema antecipado para tornar as assinaturas significativas.
+**完整消息池（Full message pool）。**Cada dispositivo inteligente lida todas as notícias, AutoGen GroupChat e MetaGPT utiliza este método.
 
 ```
-                   ┌─ topic: prices ──┐
-agent-A ──pub────▶ │                  │ ──▶ agent-D (subscribed)
-                   ├─ topic: orders ──┤
-agent-B ──pub────▶ │                  │ ──▶ agent-E (subscribed)
-                   ├─ topic: alerts ──┤
-agent-C ──pub────▶ │                  │ ──▶ agent-F (subscribed)
-                   └──────────────────┘
+agent-A ──写入──▶ ┌────────────────┐ ◀──读取── agent-D
+                  │ 消息池         │
+agent-B ──写入──▶ │                │ ◀──读取── agent-E
+                  │（全局日志）    │
+agent-C ──写入──▶ └────────────────┘ ◀──读取── agent-F
 ```
 
-### Quando cada um vencer
+**带订阅的黑板（Blackboard with subscription）。**智能体声明感兴趣主题,底层只路由相关消息──CA-MCP(arXiv:2601.11595) 和Matrix 去中心化框架(arXiv:2511.21686) adoção ∼ expand ainda mais, mas precisa pré-design modelo, garantir que a assinatura tenha significado──
 
-- **Full pool**O que é trivial é o que é dito quando todos vêem tudo.
-- **Blackboard**O roteamento economiza custos simbólicos e poluição do contexto.
+```
+                  ┌─ 主题: prices ───┐
+agent-A ──发布──▶ │                  │ ──▶ agent-D（已订阅）
+                  ├─ 主题: orders ───┤
+agent-B ──发布──▶ │                  │ ──▶ agent-E（已订阅）
+                  ├─ 主题: alerts ───┤
+agent-C ──发布──▶ │                  │ ──▶ agent-F（已订阅）
+                  └──────────────────┘
+```
 
-Os sistemas de produção frequentemente misturam-se: uma pequena piscina completa no topo (camada de planejamento), placas negras abaixo (camada de trabalhadores).
+### Cada vez que cada um ganha
 
-### Envenenamento da memória, num cenário
+- 智能体少 ((< 10) 、异构、对话时域短时,**完整消息池**O que todos veem é muito simples.
+- O que é um problema de saúde?**黑板**占优──路由节省词元成本、 reduzir a contaminação do ambiente.
 
-Três agentes trabalham numa tarefa de investigação, o agente A é um agente de recuperação, o agente B é um resumidor, o agente C é um analista.
+Sistema de produção comum: nível superior de planejamento com pequena piscina completa, nível inferior de trabalhadores com quadro negro.
 
-1. A traz uma página e escreve uma mensagem para o estado compartilhado: "O estudo relata uma melhoria de 42 por cento na precisão".
-2. A página que recebi disse "melhora de 4,2%". Um alucinava um decimal.
-3. B, lendo o estado compartilhado, escreve: "Grande ganho de precisão de 42% relatado (fonte: A). "
-4. C, lendo o estado compartilhado, escreve: "Recomenda adoção  42% elevação é transformadora".
-5. O relatório final cita um número de 42% que nunca existiu.
+### Uma memória em um cenário)
 
-Nenhum agente caiu, nenhum teste falhou, o sistema "funcionou", a alucinação passou do contexto de um agente para o raciocínio de cada agente através de um estado compartilhado.
+Três tarefas de estudo de inteligência: A é pesquisador, B é resgatador, C é analista.
 
-### Por que é estrutural
+1. A página de obtenção, escrever condição:  estudo relatório 准确率提升 42%──
+2. ページ实际说提升 4.2%──A 幻觉出小数点错误──
+3. B 读取共享状态后写:报告准确率大幅提升 42%
+4. C 读取共享状态后写:建议采用,42% 提升具有变性──
+5. O último relatório cita 42% de números que nunca existiam.
 
-Sem estado compartilhado, a alucinação do agente A permanece no contexto de A. Agentes do fluxo inferior re-recolherão ou re-derivarão e podem pegar o erro. Com estado compartilhado ingênuo, o contexto de A se torna o contexto de todos, e a alucinação é lavada em fato.
+Não há queda de inteligência, não há falhas de teste, o sistema trabalhou.
 
-O problema não é o estado compartilhado em si.**without provenance and without an independent verifier**Três medidas de mitigação abordam isto:
+### Porquê é um problema estrutural?
 
-1. **Attribute provenance on every write.**Cada entrada em registros estaduais compartilhados quem a escreveu, quando, sob que prompt e (se aplicável) qual a fonte citada pelo agente.
-2. **Version writes; treat them as append-only.**Uma correcção é uma nova entrada que substitui a antiga, não uma atualização no local.
-3. **Keep at least one agent that cannot write to shared state.**Um agente de verificação de somente leitura recolhe amostras de entradas, recorre a fontes e sinaliza inconsistências.
+没有共享状态,A 的幻觉留在A 上下文中,下游重新获取或推导,可能发现错误――朴素共享状态让A 的上下文成为所有者的上下文,把幻觉洗成事实――
 
-### Precedente de quadro negro (Hayes-Roth, 1985)
+O problema não é o estado de partilha em si, mas sim**没有来源追踪、没有独立验证者的共享状态** Três medidas:
 
-O padrão de quadro negro precede os agentes de LLM em quatro décadas. Hayes-Roth (1985, "A Blackboard Architecture for Control") descreveu fontes de conhecimento especializadas que observam uma tabela negra global, contribuem com soluções parciais e desencadeiam outras fontes. O quadro negro de 2026 (CA-MCP, Matrix) é o mesmo padrão com agentes LLM como fontes de conhecimento e manchas JSON como soluções parciais. A literatura antiga tem documentado soluções para escrever contenção, controle oportunista e consistência que os sistemas modernos redescobrem.
+1. **每次写入记录来源（Provenance）。**Cada artigo registra quem escreveu, quando escreveu, quando escreveu, quando escreveu e quando citou.
+2. **写入版本化并仅追加。**A correcção é substituir as novas disposições do antigo registo, e não a actualização original, o trânsito de auditoria pode ser mantido.
+3. **至少保留一个不能写共享状态的智能体。**Apenas leitor verificador extracar, recuperar, marcar incongruentes. Ainda vai ler o bloco de notícias, por isso pode ser enganado, mas vai contratar o registro original de cada verificação, por isso não pode ser escrito, por isso, ele determinou que nunca será colocado no estado de reescritura de fatos de drogas.
 
-### Projeção vs visão completa
+### 黑板先例(precedente de quadro negro, Hayes-Roth 1985)
 
-Uma placa negra pura dá a cada assinante a mesma projeção (tema-escalado).**per-agent projection**A função de redução dobra o estado global em uma fatia específica de papel.
+黑板模式比 LLM 智能体早四十年──Hayes-Roth(1985,控制的黑板架构) descrição专职知识源) conhecimento fonte) observar toda a área黑板、贡献局部解并触发其他知识源,2026年黑板(CA-MCP、Matrix) assim, apenas LLM 智能体成为知识源,JSON 块成为局部解──旧文献、已有争用机会式控制、一致性方案,现代系统正在重新发现──
 
-A projeção por agente aumenta mais, mas precisa de um esquema, sem um, você reconstrui a projeção ad hoc em cada agente.
+### 投影与完整视图(Projeção vs visão completa)
 
-### Padrões de conteúdo de escrita
+O quadro negro de cada subscriber dá-lhe um projeto de um mesmo tópico.**逐智能体投影（Per-agent projection）**Para o papel, a função de papel será repleta em um pedaço de papel.
 
-A escrita simultânea de vários agentes é um problema de simultâneo, não apenas um problema de LLM.
+逐智能体投影扩展更远, mas precisa de um modelo, caso contrário cada um dos seus elementos está em uma nova construção de projetos provisórios.
 
-- **Sequential writer (single producer).**Todas as cartas passam por um agente coordenador que serializa.
-- **Optimistic concurrency with versioning.**Cada entrada tem uma versão; os escritores falham em versão de desajuste e retestar.
-- **Topic partitioning.**Diferentes agentes possuem tópicos diferentes, não há contenção entre tópicos, requer limites de partição projetados.
+### 写争用模式(patrões de conteúdo de escrita)
 
-A maioria dos frameworks 2026 é padrão para o escritor sequencial porque as chamadas de LLM são lentas o suficiente para que a contenção seja rara e o gargalo de engarrafamento não dói.
+Muitos intelectuais simultaneamente escrever são problemas de desenvolvimento, não apenas LLM  problemas.
 
-### O verificador não escritível
+- **串行写入者（Sequential writer，单生产者）。**Todos os escritos passaram por um harmonizado, simples mas com botelhas.
+- **带版本的乐观并发（Optimistic concurrency）。**Cada registro tem uma versão, versão não está escrito e não está sendo repetido, é uma técnica clássica de base de dados.
+- **主题分区（Topic partitioning）。**Diferentes grupos inteligentes possuem diferentes temas, não há disputas entre temas, mas precisam de designar áreas de fronteira.
 
-A maior mitigação da carga é a verificação de somente leitura.
+O número de candidatos a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato a candidato-prespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespresprespres
 
-- O verificador compartilha o estado com a equipe (leia o quadro negro ou o pool).
-- Verificador não tem manobra de escrita para condicionar estado  apenas para um canal de verificação separado.
-- Verificador independentemente traz fontes citadas em escritos.
-- As próprias saídas do verificador são encaminhadas para um ser humano ou um agente de decisão separado, nunca voltadas para a piscina.
+### Não escrever verificador
 
-Sem esta separação, as saídas do verificador tornam-se novas entradas na piscina, o que significa que uma piscina envenenada envenena o verificador, o que envenena as suas verificações.
+O último passo importante é o de um só leitor.
+
+- 验证人与团队共享状态,读取黑板或消息池──
+- O verificador não tem condição de escrever um texto, só pode escrever um documento de verificação independente.
+- 验证者独立获取写入引用的来源,标记分歧──
+- O verificador é um organismo inteligente que toma decisões independentes e que não se opõe ao seu comportamento.
+
+没有隔离,验证输遇成为池中新条目, 受到污染的池污染验证人,验证人再污染验证结果──
 
 ```figure
 swarm-blackboard
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa as duas topologias no STDlib Python, mais um ataque de intoxicação de brinquedo e as três mitigações.
+`code/main.py`Usar Python  implementar duas formas de expansão  simplificar ataques de drogas  e três medidas de alívio 
 
-- `MessagePool` Registo de apêndice só com leitura completa.
-- `Blackboard` Pub/sub com tema-chave com assinaturas por agente.
-- `ProvenanceEntry` todos os registros de escrita (writer, timestamp, prompt_hash, source_uri).
-- `PoisoningScenario` executa uma tarefa de investigação de três agentes, onde o agente A alucina um decimal.
-- `Verifier` um agente de somente leitura que retoma fontes e sinaliza inconsistências.
+- `MessagePool`:可完整读取的线程安全仅添日志──
+- `Blackboard`O que é o "Supporting"
+- `ProvenanceEntry`Cada vez que o seu nome é um "História"
+- `PoisoningScenario`O estudo foi realizado em um laboratório de ciências da informação.
+- `Verifier`O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
 
-- Correr .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Produção esperada:
-- Corrida 1 (sem verificador): o 42% alucinado se propaga para o relatório final.
-- Corrida 2 (com verificador): o verificador sinaliza a inconsistência, o grupo é rotulado "bandoado", o relatório final inclui uma retração.
+预期输出:
+- 运行 1(无验证者): 42% do seu estudo 传播到最终报告──
+- 运行 2(有验证人): 验证人标记不一致,池标为旗,最终报告包含撤回声明──
 
-## Usá-lo
+## 实际应用(Use It)
 
-`outputs/skill-memory-auditor.md`É uma habilidade que verifica o projeto de memória compartilhada de qualquer sistema multi-agente para proveniência, versão e separação de verificador.
+`outputs/skill-memory-auditor.md`审计多智能体共享记忆设计的来源追踪、版本管理、验证者隔离──新架构投产前运行──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Para qualquer projeto de memória compartilhada:
+任何共享记忆设计都应:
 
-- Registo de proveniência em cada escrita: `(writer, timestamp, prompt_hash, tool_calls_cited, source_uri)`- Não .
-- As correções são novas entradas que fazem referência à substituição.
-- Deploia pelo menos um agente de verificação de somente leitura com acesso à fonte independente.
-- A saída do verificador de rota para um canal separado, não de volta para o pool compartilhado.
-- Registrar a proporção de escritos que são supersões  uma proporção crescente é uma evidência inicial de padrões de alucinação.
+- Cada vez que escrevo o seu registro`(writer, timestamp, prompt_hash, tool_calls_cited, source_uri)`- Não.
+- 日志只有追加──纠正是引用被取代记录的新条目──
+- Pelo menos, a implantação de um corpo inteligente de fonte independente com capacidade de acesso apenas para leitura.
+- 验证输出走独立通道, não voltar a compartilhar.
+- 记录替代性写入占比,上升是幻觉模式的早期证据──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Confirme que a primeira fase propaga a alucinação e a segunda a apanha.
-2. Adicione uma segunda alucinação: o agente B inventa um conjunto de dados de tamanho.
-3. Transforma a piscina inteira para um quadro com partições de tópicos (`prices`- Não .`summaries`- Não .`analyses`Quais são os cenários de intoxicação que o tema de partição torna mais difícil de realizar, e com quais não ajuda?
-4. Leia Hayes-Roth (1985, "A Blackboard Architecture for Control"). Identifique dois padrões de controle do artigo não discutidos nesta lição que os sistemas 2026 beneficiariam.
-5. Leia CA-MCP (arXiv:2601.11595). Mapear seu Comércio de Contexto Compartilhado para a classe MessagePool ou Blackboard em `code/main.py`Que primitivas adiciona o CA-MCP?
+1. 运行 `code/main.py`, confirmar o funcionamento 1 传播幻觉,运行 2 发现它──
+2. 增加第二幻觉:B 编编数据集大小──验证者应发现两者,无需专门为任何一个调校──
+3. Vai mudar o conjunto de água`prices`- Não.`summaries`- Não.`analyses`Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject: Subject:
+4. 阅读 Hayes-Roth(1985,控制的黑板架构), encontrar duas espécies de cursos não discutidos 、2026年系统可以受益的控制模式──
+5. 阅读 CA-MCP(arXiv:2601.11595),把共享上下文存储映射到 `code/main.py`Em: MessagePool ou Blackboard 类──CA-MCP 额外增加哪些原语?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Message pool | "Shared chat history" | Append-only log that every agent reads. Full transparency, poor scaling. |
-| Blackboard | "Shared workspace" | Topic-keyed pub/sub. Agents subscribe to relevant topics. Scales farther. |
-| Provenance | "Who wrote what" | Metadata on each write: writer, timestamp, prompt, sources. |
-| Memory poisoning | "Hallucinations spreading" | One agent's error enters shared state, downstream agents adopt it as fact. |
-| Append-only | "No in-place updates" | Corrections are new entries that supersede. Preserves audit trail. |
-| Unwritable verifier | "Independent auditor" | Read-only agent that re-fetches sources and flags inconsistencies. |
-| Projection | "Scoped view" | Per-agent view computed from global state. LangGraph reducers are the canonical case. |
-| Knowledge Source | "Specialist agent" | Hayes-Roth's 1985 term for a blackboard participant. |
+| 消息池（Message pool） | “共享聊天历史” | 所有智能体读取的仅追加日志，完全透明，扩展差。 |
+| 黑板（Blackboard） | “共享工作区” | 主题键控发布/订阅，订阅相关主题，扩展更远。 |
+| 来源追踪（Provenance） | “谁写了什么” | 每次写入的元数据：写者、时间戳、提示词、来源。 |
+| 记忆投毒（Memory poisoning） | “幻觉传播” | 一个错误进入共享状态，下游当成事实。 |
+| 仅追加（Append-only） | “不原地更新” | 纠正用新条目取代旧条目，保留审计轨迹。 |
+| 不可写验证者（Unwritable verifier） | “独立审计员” | 重新获取来源并标记不一致的只读智能体。 |
+| 投影（Projection） | “限域视图” | 从全局状态计算的逐智能体视图，LangGraph 归约器是典型。 |
+| 知识源（Knowledge Source） | “专职智能体” | Hayes-Roth 1985 年对黑板参与者的称呼。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Taxonomia MAST; intoxicação da memória é uma subfamília de falhas de coordenação
-- [CA-MCP — Context-Aware Multi-Server MCP](https://arxiv.org/abs/2601.11595) Compartilhado conteúdo de armazenamento para servidores MCP coordenados
-- [Matrix — decentralized multi-agent framework](https://arxiv.org/abs/2511.21686) quadro de texto baseado em fila de mensagens sem um orquestrador central
-- [LangGraph state and reducers](https://docs.langchain.com/oss/python/langgraph/workflows-agents) o padrão de projecção por agente na produção
-- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) Notas de proveniência e de verificação de uma implantação de produção
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)MAST, classes, memorização, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, drogas, etc.
+- [CA-MCP：上下文感知多服务器 MCP（Context-Aware Multi-Server MCP）](https://arxiv.org/abs/2601.11595): coordinar MCP  servidor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+- [Matrix：去中心化多智能体框架（decentralized multi-agent framework）](https://arxiv.org/abs/2511.21686): não centro de redação
+- [LangGraph 状态与归约器（state and reducers）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): produção de projetos de cada um
+- [Anthropic：如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system): origem e certificação do departamento de produção

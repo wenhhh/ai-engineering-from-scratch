@@ -1,50 +1,50 @@
-# Património da FIPA-ACL e leis de discurso
+# FIPA-ACL 与言语行为的传承(O legado das leis FIPA-ACL e do discurso)
 
-> Antes da MCP, antes da A2A, havia a FIPA-ACL. Em 2000, a Fundação IEEE para Agentes Físicos Inteligentes ratificou uma linguagem de comunicação de agentes com vinte performativos, duas linguagens de conteúdo e um conjunto de protocolos de interação  contrato net, assinar/notificar, solicitação-quando. Ele desapareceu da indústria porque a carga de ontologia era muito pesada para a web, mas o revival do LLM de sistemas multi-agente está silenciosamente reimplementando as mesmas ideias sem a semântica formal: os contratos JSON representam os performativos, a linguagem natural representa as ontologias. Esta lição leva a sério a FIPA-ACL para que você possa ver quais decisões do protocolo 2026 são reinvenções, que são novidades, e onde a onda atual vai redescobrir problemas já resolvidos na década de 2000.
+> Antes do MCP e do A2A, já havia FIPA-ACL. Em 2000, a FIPA, que se tornou o Comité Estandardizado da IEEE Computer Society em 2005, ratificou uma linguagem inteligente de comunicação, que incluiva vinte tipos de tipos de "performativo" e duas formas de "content language", bem como um protocolo de intercâmbio entre empresas de "ontopologia" e "ontopologia". Em sua essência, a exposição à Internet foi muito pesada e desgastante, mas a LLM trouxe vários tipos de inteligência que estão a reaparecer da mesma ideia, apenas sem um significado formal: JSON para substituir novas tendências de tipo, linguagem natural para substituir os corpos.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 01 (Why Multi-Agent)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
+**Time:** ~60 分钟
 
-## Problemas
+## 问题(Problema)
 
-O cenário do protocolo de agentes para 2026 está ocupado: MCP para ferramentas, A2A para agentes, ACP para auditoria empresarial, ANP para confiança descentralizada, NLIP para conteúdo em língua natural, além de CA-MCP e duas dúzias de propostas de investigação.
+O âmbito do protocolo de inteligência para o ano de 2026 é muito ocupado: MCP orientado para ferramentas, A2A orientado para inteligência, ACP orientado para auditoria empresarial, ANP orientado para descentralização de confiança, NLP orientado para conteúdo de linguagem natural, além de CA-MCP e mais de vinte propostas de estudo.
 
-A leitura honesta é que a maioria deles está redescobrindo uma árvore de decisão muito específica de vinte anos. A teoria do discurso-ato de Austin (1962) e Searle (1969) nos deu "expresões são ações". A FIPA-ACL (ratificada em 2000) produziu a normalização de referência: vinte performativos, linguagens de conteúdo SL0/SL1, protocolos de interação para a rede de contratos e subscrição-notificação. JADE e JACK foram as plataformas de referência Java. O esforço desvaneceu-se em torno de 2010 porque a ontologia sobrecarga era muito pesada e a web estava ganhando.
+Francamente, a maior parte deles está em redescoberta de um árvore de decisões específicas já existente há vinte anos. Os estudos de Austin (1962) e Searle (1969) apresentaram a teoria do comportamento de palavras (talk-act theory) e a teoria do discurso (talk-act theory) propôs que o termo fosse transformado em um protocolo de transferência de dados (linear transmission protocol) (FIPA-ACL) (aprovada em 2000).
 
-Quando olhamos para o MCPs`tools/call`O processo de criação de um novo sistema de gestão de dados é um processo de desenvolvimento de dados que permite a criação de um novo sistema de gestão de dados, que permite a criação de um novo sistema de gestão de dados, que permite a criação de um novo sistema de gestão de dados, que permite a criação de novos sistemas de gestão de dados, que permite a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitem a criação de novos sistemas de gestão de dados, que permitam a criação de novas tecnologias de gestão de dados e que permitem a criação de novas tecnologias de gestão de dados.
+Quando você vê MCP `tools/call`、A2A's mission lifecycle ou CA-MCP's shared on downstream storage, vê-se um conjunto de decisões da FIPA mais flexível、 JSON original.
 
-## Conceptos
+## 概念(Concept)
 
-### Acto de discurso, num parágrafo
+### 一段话理解言语行为 (Atos de fala, em um parágrafo)
 
-Austin notou que algumas frases não descrevem o mundo, mas o mudam. "Prometho". "Pedito". "Declaro". Ele chamou estas declarações performativas. Searle formalizou cinco categorias: assertivo, diretivo, comissório, expressivo e declarativo. A KQML (Finin et al., 1993) tornou operacional para agentes de software: uma mensagem é um performativo (a ação) mais conteúdo (o que a ação é sobre). A FIPA-ACL limpou as lacunas da KQML e padronizou cerca de vinte performativos.
+Austin observou que algumas frases não descrevem o mundo, mas são para mudar o mundo. O seu pedido e a sua declaração foram definidos como "um discurso de construção". Searle classificou-o como um discurso de construção e de formação em cinco categorias: afirmações, instruções, promessas, expressões e declarações.
 
-### Os vinte performativos da FIPA (lista parcial)
+### Os vinte performativos da FIPA)
 
-| Performative | Intent |
+| 施为类型（Performative） | 意图 |
 |---|---|
-| `inform` | "I tell you P is true" |
-| `request` | "I ask you to do X" |
-| `query-if` | "Is P true?" |
-| `query-ref` | "What is the value of X?" |
-| `propose` | "I propose we do X" |
-| `accept-proposal` | "I accept the proposal" |
-| `reject-proposal` | "I reject the proposal" |
-| `agree` | "I agree to do X" |
-| `refuse` | "I refuse to do X" |
-| `confirm` | "I confirm P is true" |
-| `disconfirm` | "I deny P" |
-| `not-understood` | "Your message did not parse" |
-| `cfp` | "Call for proposals on X" |
-| `subscribe` | "Notify me when X changes" |
-| `cancel` | "Cancel the ongoing X" |
-| `failure` | "I tried X and failed" |
+| `inform` | “我告诉你 P 为真” |
+| `request` | “我请求你执行 X” |
+| `query-if` | “P 为真吗？” |
+| `query-ref` | “X 的值是什么？” |
+| `propose` | “我提议我们执行 X” |
+| `accept-proposal` | “我接受该提案” |
+| `reject-proposal` | “我拒绝该提案” |
+| `agree` | “我同意执行 X” |
+| `refuse` | “我拒绝执行 X” |
+| `confirm` | “我确认 P 为真” |
+| `disconfirm` | “我否认 P” |
+| `not-understood` | “你的消息无法解析” |
+| `cfp` | “征集关于 X 的提案” |
+| `subscribe` | “X 变化时通知我” |
+| `cancel` | “取消正在进行的 X” |
+| `failure` | “我尝试了 X，但失败了” |
 
-A lista completa está aqui .`fipa00037.pdf`O ponto não é memorizá-lo. O ponto é que cada um deles corresponde a um protocolo primitivo que um LLM eventualmente adiciona novamente.
+完整列表见 `fipa00037.pdf`(FIPA ACL 消息结构) ∼ O foco não é a leitura, mas sim reconhecer que cada um deles é um protocolo LLM 协议最终会重新加入一种原语 (Primitivo) ∼
 
-### Mensagem canónica FIPA-ACL
+### 标准 FIPA-ACL 消息(Mensagem canônica FIPA-ACL)
 
 ```
 (inform
@@ -59,26 +59,26 @@ A lista completa está aqui .`fipa00037.pdf`O ponto não é memorizá-lo. O pont
 )
 ```
 
-Sete campos contêm o envelope do protocolo; um campo (`content`O resto dos campos são exatamente o que você reinventa cada vez que você conecta retries, threading e ontologia em um protocolo JSON.
+七个字段承载协议信封 (envelope), um`content`O restante é o conteúdo de cada re-invenção do protocolo JSON.
 
-### As duas plataformas legais
+### 两个传统平台(As duas plataformas legacies)
 
-**JADE**(Java Agent DEvelopment framework, 19992020s) foi o tempo de execução mais usado de conformidade com a FIPA. Agentes estenderam uma classe base, trocaram mensagens ACL, executaram dentro de contentores e coordenaram usando "comportamentos".
+**JADE**(Java Agent Development Framework, 19992020 年代) foi a maior utilização de FIPA 兼容运行时――智能体继承基类、交换 ACL 消息、在容器内运行,并通过行为(Conducção) 协调──交互协议库提供契约网、订阅通知、条件请求和提议接受协议──
 
-**JACK**(Software orientado para agentes, comercial) enfatizou o raciocínio BDI (Crédito-Desejo-Intenção) em cima das mensagens FIPA.
+**JACK**(Software orientado para agentes, produtos comerciais) em FIPA 消息之上强调信念-愿望-意图(Crédito-Desire-Intentation, BDI)推理──形式化程度更高,采用者更少──
 
-Ambos diminuíram quando a pilha de web comeu casos de uso de multi-agentes. MCP e A2A são os "containers" de tempo de execução de 2026.
+O uso de tecnologia de internet em vários dispositivos inteligentes, por exemplo, está em declínio.
 
-### Por que a FIPA desapareceu
+### FIPA 为何衰落 ((Por que a FIPA desapareceu)
 
-- **Ontology overhead.**A FIPA exigia uma ontologia compartilhada para análise `content`Concordar em ontologias é um processo de padrões de anos. A web acabou de usar HTTP + JSON.
-- **Formal semantics nobody used.**SL (Linguagem Semântica) deu condições rigorosas de verdade, mas a maioria dos sistemas de produção usava conteúdo de forma livre e ignorava o formalismo.
-- **Tooling lock-in.**O JADE era apenas para Java, o JACK era comercial.
-- **The internet won the stack.**REST, depois JSON-RPC, então gRPC substituído transporte de ACL.
+- **本体开销（Ontology overhead）。**FIPA 要求使用共享本体解析 `content`                                                                                                                                                                                                                                                              
+- **无人采用的形式语义（Formal semantics）。**语义语言 (Semantic Language, SL) dá condições de valor real rigorosas, mas a maioria dos sistemas de produção usa o conteúdo em formato livre, ignorando a formalização.
+- **工具锁定（Tooling lock-in）。**JADE 仅支持Java;JACK 是商业产品──多语言团队绕开了两者──
+- **互联网技术栈胜出。**REST, em seguida, JSON-RPC e gRPC, substituíram o método de transmissão do ACL.
 
-### O revival do LLM é FIPA-lite
+### LLM 复兴是轻量版 FIPA(O revival do LLM é FIPA-lite)
 
-Comparar uma FIPA `request`para um MCP `tools/call`- Não .
+Comparado com a FIPA `request`Com o MCP `tools/call`- Não .
 
 ```
 (request                                {
@@ -90,122 +90,123 @@ Comparar uma FIPA `request`para um MCP `tools/call`- Não .
 )                                        }
 ```
 
-O mesmo envelope, sintaxe diferente. Ambos carregam: quem, quem, intenção, carga útil, correlação id. Nem é uma revolução sobre o outro  eles são diferentes trade-offs no mesmo projeto.
+O mesmo é o mesmo que o outro, mas não é o mesmo.
 
-A pesquisa de 2025 de Liu et al. ("A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP", arXiv:2505.02279) torna esta linhagem explícita: MCP corresponde a atos de fala de uso de ferramentas, A2A a atos de fala de agente-peer, ACP a atos de fala de auditoria-trail, ANP a extensões de identidade descentralizada. As novas especificações são descendentes do ACL com sintaxe JSON e semântica mais solta.
+Liu 等人 2025                                                                                                                                                                                                                                                             
 
-### A compensação, claramente declarada
+### 直说这种权衡 ((A troca, declarado claramente)
 
-**What FIPA gave you and modern specs drop:**
+**FIPA 提供而现代规范舍弃的内容：**
 
-- Semântica formal  você pode provar `inform`implica que o remetente acredita no conteúdo.
-- Um catálogo canônico de performativos  não é preciso re-argumentar "deveríamos ter um `cancel`" ? "
-- Décadas de padrões de interação-protocolo  contrato-rede, assinar-notificar, propor-aceitar  com propriedades de corretão conhecidas.
+- 形式语义: posso provar`inform`Significa que o enviador acredita no que está escrito.
+- 标准施为类目录: não há necessidade de discutir novamente se deveria haver`cancel`- Não, não.
+- o modelo de acordo de intercâmbio acumulado durante décadas, como 契约网, 订阅通知, 提议接受,且具有已知正确性质──
 
-**What modern specs give you and FIPA did not:**
+**现代规范提供而 FIPA 没有的内容：**
 
-- Cargas úteis nativas JSON compatíveis com todas as ferramentas modernas.
-- Conteúdo em linguagem natural que os LLM possam interpretar sem ontologia codificada à mão.
-- Transporte de pilha de web (HTTP, SSE, WebSocket).
-- Descoberta de capacidade através de MCPs em directo `server/discover`E os cartões de agente A2A.
+- Com todas as ferramentas modernas e compatíveis com JSON
+- LLM 无需手工编码本体即可理解的自然语言内容──
+- Web 技术传输方式(HTTP、SSE、WebSocket)
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `server/discover`E o A2A 智能体卡片 (Agent Card)
 
-Semântica de intenções mais flexível para uma implementação mais fácil.
+Usar mais libertinho significa traduzir em mais fácil realização.
 
-### Protocolos de interação que valham a pena ser portados
+### 值得移植的交互协议 (protocolos de interação que vale a pena ser portados)
 
-A FIPA enviou cerca de 15 protocolos de interação. Três vale a pena levar para os sistemas multi-agente LLM:
+A FIPA forneceu cerca de 15 tipos de acordos de intercâmbio.
 
-1. **Contract Net Protocol (CNP).**Questões de gerente `cfp`(convocatória de propostas); os licitantes respondem com `propose`• o gerente aceita/rechaça. Este é o padrão canônico do mercado de tarefas (fase 16 · 16 de negociação).
-2. **Subscribe/Notify.**Assinador envia `subscribe`; editor envia `inform`É o que acontece em todos os eventos de 2026.
-3. **Request-When.**"Faça X quando a condição Y é válida". Ação retardada com pré-condições. O analógico 2026 é tarefas diferidas em motores de fluxo de trabalho duradouros (Fase 16 · 22 Escalagem de Produção).
+1. **契约网协议（Contract Net Protocol，CNP）。**管理者发发出 `cfp`(征集提案);`propose`响应;管理者接受或拒绝──这是标准任务市场模式 (→ "o que é um mercado de tarefas")
+2. **订阅/通知（Subscribe/Notify）。**订阅者发送 `subscribe`; editor in tema mudação `inform`◊ Todos os eventos do ano de 2026 são adotados por esse método.
+3. **条件请求（Request-When）。** condicion Y 成立时执行 X──即带前置条件的延迟行动──2026 年对应是持久工作流引擎中的延后任务(阶段 16 · 22 生产扩展) ⋅
 
-Cada mapa mostra limpa linha de mensagens modernas, pesquisas HTTP + ou streaming SSE.
+Cada tipo de informação pode ser naturalmente mapeado para a linha de notícias moderna, HTTP + 轮询 ou SSE 流式传输.
 
-### O que rompe quando você deixa cair a ontologia
+### O que se rompe quando você deixa cair a ontologia)
 
-Sem uma ontologia compartilhada, os agentes deduzem o significado a partir do conteúdo em linguagem natural.**semantic drift**: dois agentes usam a mesma palavra (`"customer"`O requerimento ontológico da FIPA teria rejeitado a mensagem no momento da análise.
+没有共享本体时,智能体从自然语言内容推断含义──2026 已有记录的故障模式是**语义漂移（Semantic drift）**: dois inteligentes usando o mesmo termo`"customer"`O processo de análise da informação foi realizado em uma fase de análise, em que o destinatário não conseguiu encontrar o seu próprio requerimento.
 
-Mitigations sem entrar em ontologia completa:
+Não adotar medidas de alívio de todo o corpo:
 
-- JSON Schema em `content` rejeita erros estruturais no fio.
-- Artefactos de tipo (A2A)  rejeita modalidade errada.
-- O performativo explícito no envelope  torna a intenção inequívoca mesmo quando o conteúdo é linguagem natural.
+- Por`content`Utilize JSON Schema:在线路边界拒绝结构错误――
+- 类型化交付物物(Artefactos de tipo,A2A): rejeitar erro模态。
+- Em信封中明确施为类型: Mesmo que o conteúdo seja natural, o propósito não será contido.
 
-### As especificações de 2026, mapeadas para o patrimônio de fala-ato
+### 2026 年规范与言语行为传统的映射(As especificações de 2026, mapeadas para o patrimônio do discurso-ato)
 
-| Modern spec | FIPA analog | What it keeps | What it drops |
+| 现代规范 | FIPA 对应物 | 保留内容 | 舍弃内容 |
 |---|---|---|---|
-| MCP `tools/call` | `request` | explicit intent, correlation id | formal semantics, ontology |
-| MCP `resources/read` | `query-ref` | explicit intent, correlation id | formal semantics |
-| A2A Task lifecycle | contract-net + request-when | async lifecycle, state transitions | formal completeness guarantees |
-| A2A streaming events | subscribe/notify | async push | typed-predicate subscription |
-| CA-MCP shared context | blackboard (Hayes-Roth 1985) | multi-writer shared memory | logical consistency model |
-| NLIP | natural-language content | LLM-native | schema |
+| MCP `tools/call` | `request` | 显式意图、关联标识符 | 形式语义、本体 |
+| MCP `resources/read` | `query-ref` | 显式意图、关联标识符 | 形式语义 |
+| A2A 任务生命周期 | 契约网 + 条件请求 | 异步生命周期、状态转换 | 形式完备性保证 |
+| A2A 流式事件 | 订阅/通知 | 异步推送 | 类型化谓词订阅 |
+| CA-MCP 共享上下文 | 黑板（Blackboard，Hayes-Roth 1985） | 多写入者共享内存 | 逻辑一致性模型 |
+| NLIP | 自然语言内容 | LLM 原生 | 模式（Schema） |
 
-Leindo a tabela de cima para baixo, o padrão é: manter a estrutura primitiva, deixar cair o formalismo, deixar LLMs papel sobre a ambigüidade.
+De cima para baixo, a lei é: manter a estrutura original, abandonar a formalização de um conjunto, fazer LLM 弥合歧义。
 
 ```figure
 sw-contract-net
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um tradutor FIPA-ACL de pure-stdlib. Ele codifica e decodifica o envelope ACL canônico e mostra como cada forma de mensagem MCP / A2A se reduz aos mesmos sete campos.
+`code/main.py`实现了仅使用标准库的FIPA-ACL 转换器──它编码和编码标准ACL 信封, demonstrando cada tipo de MCP / A2A 消息形状如何归结为同样七段──演示会:
 
-- Encode cinco mensagens de estilo MCP e A2A como FIPA-ACL.
-- Decodifica a FIPA-ACL para o equivalente moderno.
-- Executa um contrato de brinquedo Negociação de rede entre um gerente e três licitantes usando `cfp`- Não .`propose`- Não .`accept-proposal`- Não .`reject-proposal`- Não .
+- O sistema de gestão de dados é o sistema de gestão de dados.
+- O FIPA-ACL 解码回现代等价形式.
+- Utilização `cfp`- Não.`propose`- Não.`accept-proposal`- Não.`reject-proposal`, entre um administrador e três concorrentes, negociação de um acordo para simplificar a operação.
 
-- Correr .
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-A saída é um rastro lado a lado mostrando cada mensagem moderna em sua forma JSON 2026 e sua forma FIPA-ACL, em seguida, uma viagem de ida e volta de uma oferta de rede de contrato. Os mesmos protocolos primitivos sobrevivem à viagem de ida e volta; apenas a sintaxe difere.
+输出以并排轨迹显示每条现代消息的2026年 JSON形式与FIPA-ACL形式,然后显示一次契约网竞标的往返转换――同样协议原语在往返中可以保留,只有语法不同――
 
-## Usá-lo
+## 实际应用(Use It)
 
-`outputs/skill-fipa-mapper.md`É uma habilidade que lê qualquer especificação do protocolo de agente e produz o mapeamento FIPA-ACL.`inform`com a sintaxe JSON?"
+`outputs/skill-fipa-mapper.md`É uma habilidade, pode ser lida qualquer protocolo inteligente e gerar FIPA-ACL 映射── antes de adotar o novo protocolo, use-o para responder:`inform`- Não .
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Não traga a FIPA-ACL de volta.
+Não é necessário reinstalar a FIPA-ACL, e deve levar de volta a sua lista de inspecção:
 
-- Qual é a intenção primitiva (performativa) de cada mensagem?
-- Existe uma identificação de correlação para a resposta-requisito e cancelamento?
-- Existe uma linguagem de conteúdo explícito (JSON-RPC, texto simples, artefato de tipo estruturado)?
-- Os protocolos de interação são de primeira classe, ou estão a reimplementar a rede de contratos a partir do zero?
-- O que acontece quando dois agentes discordam sobre o significado do conteúdo (drift semântico)?
+- Cada um dos seus números é um tipo de "qualquer coisa".
+- Requisito de resposta e de eliminação Existe um identificador associado de resposta?
+- É ou não é definido o conteúdo linguístico ((JSON-RPC、 puro texto、 tipo de entrega estruturada)?
+- O acordo de intercâmbio é um cidadão igual ou está a começar a implementar o acordo?
+- Quando dois seres inteligentes têm diferenças no significado do conteúdo, o que acontece?
 
-Documentar estas cinco perguntas para qualquer novo protocolo antes de enviá-lo para produção.
+Antes de qualquer novo acordo entrar no ambiente de produção, todos devem registar as respostas a estas cinco questões.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Observar a codificação de ida e volta. Identificar qual o performativo da FIPA corresponde `tools/call`- Não .`resources/read`, e criação de tarefas A2A.
-2. Extender a demonstração da rede de contratos com um `cancel`O que é que o gerente faz quando o problema é que o gerente não consegue fazer a tarefa?`cancel`Resolver essa retemporada sozinho não?
-3. Leia a estrutura de mensagens da FIPA ACL (http://www.fipa.org/specs/fipa00037/) secções 4.14.3. Escolha um performativo não abrangido nesta lição e descreva o seu analogo JSON-RPC moderno.
-4. Leia Liu et al., arXiv:2505.02279. Para cada um dos MCP, A2A, ACP, ANP, lista as famílias performativas FIPA que eles mantêm e deixam.
-5. Desenhar um JSON-Schema mínimo para o `content`campo de uma `request`O que é que esse esquema dá que a linguagem natural pura não dá e quanto custa?
+1. 运行 `code/main.py`, observar 往返编码──指出 `tools/call`- Não.`resources/read`E A2A 任务创建各应对哪种FIPA 施为类型──
+2. Para o aumento da exposição`cancel`施为类型,让管理者在竞标期间撤回任务──`cancel`Resolver quais são as falhas que não podem ser resolvidas por meio de um único teste?
+3. 阅读 FIPA ACL 消息结构(http://www.fipa.org/specs/fipa00037/）第4.14.3 节──select a本课未覆盖的施为类型, descrever seu moderno JSON-RPC para objetos.
+4. 阅读 Liu等人的 arXiv:2505.02279──分别列列出 MCP、A2A、ACP、ANP 保留和舍弃的FIPA 施为类型族──
+5. Para o teu próprio sistema.`request`施为类型 `content`字段设计最小 JSON-Schema── em comparação com a pura linguagem natural, este modelo oferece o que, mais o que custa?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Speech act | "An utterance that does something" | Austin/Searle: utterances as actions. The theoretical parent of ACL. |
-| FIPA | "That old XML thing" | IEEE Foundation for Intelligent Physical Agents. Standardized ACL in 2000. |
-| ACL | "Agent Communication Language" | FIPA's envelope format: performative + content + metadata. |
-| Performative | "The verb" | The intent class of a message: `inform`, `request`, `propose`, `cfp`, etc. |
-| KQML | "FIPA's predecessor" | Knowledge Query and Manipulation Language (1993). Simpler, narrower. |
-| Ontology | "Shared vocabulary" | A formal definition of the concepts the content language talks about. |
-| SL0 / SL1 | "FIPA content languages" | Semantic Language levels 0 and 1 — the formal content language family. |
-| Contract Net | "Task market" | Manager issues cfp; bidders propose; manager accepts. The canonical interaction protocol. |
-| Interaction protocol | "Pattern of messages" | A sequence of performatives with known correctness: request-when, subscribe-notify, etc. |
+| 言语行为（Speech act） | “做事的话语” | Austin/Searle：话语就是行动。ACL 的理论源头。 |
+| FIPA | “那个老 XML 东西” | 智能物理智能体基金会（Foundation for Intelligent Physical Agents）。2000 年将 ACL 标准化；2005 年成为 IEEE 计算机学会标准委员会。 |
+| 智能体通信语言（Agent Communication Language，ACL） | “智能体通信语言” | FIPA 的信封格式：施为类型 + 内容 + 元数据。 |
+| 施为类型（Performative） | “动词” | 消息的意图类别：`inform`、`request`、`propose`、`cfp` 等。 |
+| 知识查询与操作语言（Knowledge Query and Manipulation Language，KQML） | “FIPA 的前身” | 1993 年提出，更简单，范围更窄。 |
+| 本体（Ontology） | “共享词汇表” | 对内容语言所涉及概念的形式化定义。 |
+| SL0 / SL1 | “FIPA 内容语言” | 语义语言（Semantic Language）第 0 与第 1 级，形式化内容语言族。 |
+| 契约网（Contract Net） | “任务市场” | 管理者发出 cfp，竞标者提议，管理者接受。标准交互协议。 |
+| 交互协议（Interaction protocol） | “消息模式” | 具有已知正确性的施为类型序列，如条件请求、订阅通知等。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Liu et al. — A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP](https://arxiv.org/html/2505.02279v1) a pesquisa canónica de 2025 que liga as especificações modernas ao património da FIPA
-- [FIPA ACL Message Structure Specification (fipa00037)](http://www.fipa.org/specs/fipa00037/) o formato do envelope de 2000 ratificado
-- [FIPA Communicative Act Library Specification (fipa00037)](http://www.fipa.org/specs/fipa00037/) o catálogo completo de desempenho
-- [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) o equivalente atual de utilização de ferramentas sem estado de `request`- Não .`query-ref`
-- [A2A specification](https://a2a-protocol.org/latest/specification/) o equivalente moderno de agente-peer de contrato-net e assinatura-notificação
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, ANP）](https://arxiv.org/html/2505.02279v1):将现代规范与FIPA 传统相联系的 2025 年权威综述
+- [FIPA ACL 消息结构规范（FIPA ACL Message Structure Specification，fipa00037）](http://www.fipa.org/specs/fipa00037/)Formulário de inscrição aprovado
+- [FIPA 通信行为库规范（FIPA Communicative Act Library Specification，fipa00037）](http://www.fipa.org/specs/fipa00037/):完整施为类型目录
+- [MCP 规范（MCP specification）2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28): 当前无状态工具 中 中`request`- Não .`query-ref`de um objeto
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/)Moderno Inteligência em relação a outros
