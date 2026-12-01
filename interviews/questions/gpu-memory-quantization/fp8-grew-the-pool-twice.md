@@ -1,6 +1,6 @@
 ---
 id: fp8-grew-the-pool-twice
-title: Why FP8 grew the pool 4.77 times and not 2
+title: 为什么 FP8 让缓存池扩大了 4.77 倍而不是两倍
 card: gpu-memory-quantization
 kind: estimate
 level: 3
@@ -16,50 +16,50 @@ related: []
 updated: 2026-11-03
 ---
 
-On a GB10 a BF16 server of Qwen/Qwen3-30B-A3B-Instruct-2507 loads 57.75 GB of weights and sizes a KV pool of 227,243 tokens. You move to the FP8 checkpoint and add `--kv-cache-dtype fp8_e4m3` at the same memory fraction. Estimate the new pool, and explain why it is not simply twice the old one.
+在 GB10 上以 BF16 启动 Qwen/Qwen3-30B-A3B-Instruct-2507 时，服务加载了 57.75 GB 权重并划出 227,243 个词元的 KV 缓存池。你在相同内存比例下换用 FP8 检查点并添加 `--kv-cache-dtype fp8_e4m3`。请估算新的缓存池大小，并解释为什么它不只是原来的两倍。
 
 ## Short answer
 
-Two effects multiply. The FP8 weights fell to 29.75 GB and freed 28.00 GB, which the fraction handed to the pool, so the pool grew from 20.80 GB to 49.58 GB in the units of the log; and each token took half the bytes, 49,152 instead of 98,304 for 48 layers with 4 KV heads of size 128. The pool went from 227,243 to 1,083,008 tokens, 4.77 times as many, and the load time fell from 323.61 s to 152.29 s.
+两种效应发生了相乘。FP8 权重降至 29.75 GB，释放了 28.00 GB 空间，在固定比例下这部分空间划归缓存池，使缓存池按日志口径从 20.80 GB 增长到 49.58 GB；同时每个词元的字节数减半，对于 48 层、4 个 KV 头且头维度 128 的模型，从 98,304 字节降至 49,152 字节。最终缓存池从 227,243 个词元跃升至 1,083,008 个词元，扩大了 4.77 倍，而模型加载时间也从 323.61 秒缩短到 152.29 秒。
 
 ## Full answer
 
-### The two startup logs
+### 两次启动日志对比
 
-The BF16 server loaded the weights in 323.61 s with a memory usage of 57.75 GB and allocated a cache of 227,243 tokens, 20.80 GB in the units of the log. The FP8 server logged `Detected fp8 checkpoint`, then `Using FP8 KV cache but no scaling factors provided. Defaulting to scaling factors of 1.0`, loaded in 152.29 s with 29.75 GB, and allocated 1,083,008 tokens, 24.79 GB for the keys and 24.79 GB for the values. Both used `--mem-fraction-static 0.7`, and neither got a `--quantization` flag, because SGLang reads the method from the checkpoint.
+BF16 服务耗时 323.61 秒加载权重，内存占用 57.75 GB，按日志口径分配了 20.80 GB、共 227,243 个词元的缓存。FP8 服务在日志中打印了 `Detected fp8 checkpoint` 以及 `Using FP8 KV cache but no scaling factors provided. Defaulting to scaling factors of 1.0`，权重以 29.75 GB 在 152.29 秒内加载完成，分配了 1,083,008 个词元的缓存，其中键与值各占 24.79 GB。两者均使用了 `--mem-fraction-static 0.7`，且都未传 `--quantization` 参数，因为 SGLang 会直接从检查点读取量化方式。
 
-### The arithmetic
+### 计算过程
 
-The fraction fixes the share for the weights and the pool together. Smaller weights leave more of that share to the pool: the weights freed 28.00 GB and the pool grew by 28.78 GB. At the same time each token needs half the bytes with an FP8 cache. The two factors multiply, which is how 227,243 tokens became 1,083,008. The GB10 has 121.7 GiB of memory, so the BF16 pool was never short in the closed-loop sweep; on the L4, where the weights took most of the card, the same pair grew the pool from 24,094 to 142,369 tokens, 5.91 times.
+内存比例锁定的是权重与缓存池合用的总份额。权重变小后，该份额中留给缓存池的空间就随之增加：权重释放了 28.00 GB，缓存池便增长了 28.78 GB。与此同时，采用 FP8 缓存后每个词元只需一半字节。两个倍率因子相乘，正是 227,243 个词元变成 1,083,008 个词元的原因。GB10 拥有 121.7 GiB 内存，因此闭环测试中 BF16 缓存池本身并未吃紧；而在 24 GB 的 L4 上，权重原本占据了显卡的大部分显存，同样的组合将缓存池从 24,094 个词元放大到 142,369 个词元，达到了 5.91 倍。
 
-### Speed moved too
+### 速度也同步提升
 
-| Concurrency | BF16 output tok/s | FP8 output tok/s | BF16 median TPOT | FP8 median TPOT |
+| 并发度 | BF16 输出词元/秒 | FP8 输出词元/秒 | BF16 TPOT 中位数 | FP8 TPOT 中位数 |
 |---|---|---|---|---|
 | 1 | 29.14 | 51.50 | 32.52 ms | 18.41 ms |
 | 8 | 74.11 | 137.00 | 102.21 ms | 54.96 ms |
 | 32 | 150.66 | 283.19 | 201.91 ms | 104.12 ms |
 | 64 | 235.38 | 440.86 | 254.06 ms | 131.78 ms |
 
-FP8 gave 1.73 to 1.88 times the throughput at every concurrency. Decode on this machine reads the weights from a memory with modest bandwidth, so half the weight bytes gave almost twice the speed. That is a different result from a field report of an FP8 cache alone, which was a few percent slower per token and won on capacity.
+在所有并发度下，FP8 都带来了 1.73 到 1.88 倍的吞吐提升。该机器上的解码阶段受限于从带宽适中的内存中读取权重，因此权重字节减半几乎直接带来了翻倍的速度。这与一份仅开启 FP8 缓存的现场报告结论不同：单独量化缓存时单词元速度反而略慢百分之几，优势主要体现在容量上。
 
-### The scales
+### 关于缩放因子
 
-The second log line is the warning. No scale file was given, so every KV scale is 1.0. The weight index of this FP8 checkpoint lists weight scales and no KV scales, so weight scales do not imply cache scales. Both servers wrote the same 12 tokens for one greedy prompt, which is not an accuracy check. The GSM8K check on 500 questions, run on the L4 with the 8B model, gave overlapping intervals for every FP8 configuration, and that is the shape of check to run on your own model.
+第二条日志行实际上是一条警告。由于未提供缩放因子文件，所有 KV 缩放因子都取 1.0。该 FP8 检查点的权重索引只列出了权重缩放因子而没有 KV 缩放因子，所以存在权重缩放因子并不意味着存在缓存缩放因子。两个服务对同一条贪心提示词输出了完全相同的 12 个词元，但这并不能当作精度校验。手册在 L4 上用 8B 模型跑了 500 道 GSM8K 题目，所有 FP8 配置的置信区间均发生重叠，这才是你在自己模型上应该做的验证方式。
 
 ## Follow-ups
 
-- **Level 3:** Why did the pool grow 4.77 times and not 2 times? Expected: halving the bytes per token doubles the tokens in the same memory, and the smaller weights also gave the pool 28.78 GB more memory; the two factors multiply.
-- **Level 3:** Why was the ratio 5.91 on the L4 and 4.77 on the GB10 for the same change? Expected: on the 24 GB card the weights took most of the memory, so halving them more than doubled the pool bytes; on the GB10 the weights were a smaller share, so the freed memory mattered less.
-- **Level 4:** Both servers returned an identical 12-token answer to the first request at temperature 0. Is that an accuracy check? Expected: no, one prompt proves nothing; run a benchmark such as the 500-question GSM8K set and compare the intervals, and read the scale warning, because this checkpoint has weight scales and no KV scales, so the cache ran with a scale of 1.0.
+- **Level 3:** 为什么缓存池扩大了 4.77 倍而不是 2 倍？ Expected: 每个词元的字节数减半会在同等内存下使词元容量翻倍，同时更小的权重又为缓存池多腾出了 28.78 GB 内存；两个因素相乘带来 4.77 倍增长。
+- **Level 3:** 为什么同样的改动在 L4 上倍率为 5.91，在 GB10 上却是 4.77？ Expected: 在 24 GB 显卡上权重占用了绝大部分显存，将其减半后缓存池字节容量得以翻倍不止；而在 GB10 上权重占比本身较小，释放出的内存对缓存池的增幅贡献也就相对小一些。
+- **Level 4:** 两个服务在温度为 0 时对首条请求返回了完全相同的 12 词元回答，这能说明精度没问题吗？ Expected: 不能，单条提示词说明不了任何问题；应运行像 500 题 GSM8K 这样的基准测试并比较区间，同时留意缩放因子警告，因为该检查点只有权重缩放因子而没有 KV 缩放因子，缓存实际以 1.0 缩放运行。
 
 ## Wrong answers
 
-- "FP8 halves the bytes, so the pool doubles." The weights also shrank from 57.75 to 29.75 GB and that memory went to the pool, so the pool grew 4.77 times on the GB10 and 5.91 times on the L4.
-- "The FP8 checkpoint has scales, so the KV cache is calibrated." Its weight index lists weight scales and no KV scales; the server logged that it used a scale of 1.0 for the cache.
-- "Pass --quantization fp8 so that the server knows." SGLang detected the checkpoint by itself, and a flag that does not match the checkpoint raises at startup; pass no flag for a published checkpoint.
-- "The speedup comes from the bigger pool." The BF16 pool on the GB10 was never short; the speed came from half the weight bytes per decode step on a memory with modest bandwidth, 1.73 to 1.88 times at every concurrency.
+- "FP8 把字节减半，所以缓存池翻倍。" 权重也从 57.75 GB 缩小到了 29.75 GB，腾出的空间划给了缓存池，因此缓存池在 GB10 上扩大了 4.77 倍，在 L4 上扩大了 5.91 倍。
+- "FP8 检查点自带缩放因子，所以 KV 缓存是经过校准的。" 它的权重索引中只有权重缩放因子而无 KV 缩放因子；服务日志明确记录了它对缓存使用了 1.0 的默认缩放因子。
+- "需要传入 --quantization fp8 让服务端识别。" SGLang 会自动检测检查点类型，传入与检查点不匹配的参数反而会在启动时报错；使用已发布的量化检查点时无需传该参数。
+- "加速来自于更大的缓存池。" GB10 上的 BF16 缓存池从未爆满；速度提升来自带宽受限内存上每个解码步读取的权重字节减半，在各个并发下实现了 1.73 到 1.88 倍的增速。
 
 ## Taught in
 
-[The SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) has both startup logs and the sweep.
+[SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)包含完整的双启动日志与并发扫描数据。

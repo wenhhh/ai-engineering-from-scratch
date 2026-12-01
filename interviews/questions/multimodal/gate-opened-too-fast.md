@@ -1,6 +1,6 @@
 ---
 id: gate-opened-too-fast
-title: A gated VLM fine-tune that forgot how to write
+title: 门控 VLM 微调后竟忘了怎么写纯文本
 card: multimodal
 kind: debug
 level: 3
@@ -16,15 +16,15 @@ related: [multimodal/perceiver-fixed-tokens, multimodal/cross-attention-mask-bug
 updated: 2026-11-03
 ---
 
-You fine-tune a model built like Flamingo, with a gated cross-attention block after every few layers of a frozen language model, on a small captioning dataset. Captions improve, but text-only quality degrades: the model rambles on plain prompts and loses facts it knew. What is the likely cause, how do you confirm it, and how do you fix it?
+你在一个类似 Flamingo 的模型（在冻结语言模型每隔几层之后插入门控交叉注意力模块）上用小型图像描述数据集进行微调。图像描述指标确实提升了，但纯文本能力却大幅退化：模型在普通纯文本提示词下变得絮叨跑题，还忘掉了原本掌握的事实知识。最可能的原因是什么，如何验证并彻底修复？
 
 ## Short answer
 
-The gates opened too wide too fast. Each gated layer adds the hyperbolic tangent of a learned scalar times the cross-attention output to the residual stream; at zero the layer is a no-op and the model is the pretrained text model. A high learning rate on the gates, or no regularization, lets visual noise flood the residual stream even when the prompt has no image. Confirm it by reading the gate values per layer against the base and by running a text-only eval with the gates forced to zero; fix it with a lower rate or a schedule on the gates, a text-only data mix, and a check that the layers add nothing when no image is present.
+门控打开得太宽也太快了。每个门控层都会把可学习标量的双曲正切值乘以交叉注意力输出后加回残差流，标量为零时该层等价于恒等透传，整个模型就是原本的预训练文本模型；但如果门控学习率过高或缺少正则约束，即使提示词里根本没有图像，视觉噪声也会涌入残差流。验证方式是对比基座记录各层门控数值，并将门控强制置零后重跑纯文本评估；修复手段则是为门控设置更低的学习率或渐进预热调度、在微调数据中混入纯文本样本，并校验无图像时门控层的增量输出必须为零。
 
 ## Full answer
 
-### The mechanism
+### 作用机制
 
 ```text
 x_after = llm_block(x_before)
@@ -32,45 +32,45 @@ cross   = cross_attn(x_after, visual_latents)
 x_next  = tanh(alpha) * cross + x_after
 ```
 
-At initialization alpha is zero, so the model is exactly the frozen language model. As alpha grows, visual information is added on top of the text representation. The residual means that even a fully open gate does not erase the text path, but a large gate adds a large term at every fourth block. If the cross-attention output is noise, that noise reaches the output.
+初始化时 alpha 为零，因此模型与冻结的语言模型完全等价。随着 alpha 增大，视觉信息被叠加到文本表示之上。残差连接保证即便门控完全打开也不会直接覆盖掉文本主路，但如果每四个模块就叠加一次较大的门控项，一旦交叉注意力输出的是噪声，这些噪声就会一路传到最终输出。
 
-### Why a fine-tune breaks it
+### 为什么微调会打破平衡
 
-- The gates are the cheapest parameters to move, so a learning rate chosen for the cross-attention weights pushes them fast.
-- A caption-only dataset never shows a text-only prompt, so nothing penalizes gates that add visual terms when there is no image to attend to.
-- With few images per prompt, the masked cross-attention has little to read, and an open gate still adds its output.
+- 门控标量是最容易被梯度推动的参数，按交叉注意力权重所选的学习率往往会过快地把门控推大。
+- 纯图像描述数据集里从来没有出现过纯文本提示词，没有任何损失项去惩罚「没有图像可看时门控却仍在往残差里加项」的行为。
+- 当提示词中图像很少时，带掩码的交叉注意力其实读不到多少有效信息，但敞开的门控依然把自身输出加了进去。
 
-### Confirm
+### 排查与确认步骤
 
-1. Log the gate value per layer. Compare it with the base checkpoint and with the step at which text quality fell.
-2. Run the text-only eval with the gates forced to zero. If the quality returns, the gates are the cause.
-3. Send a text-only prompt through the model and measure the norm of the gated term per layer. It should be near zero when no image is present.
+1. 记录每一层的门控数值，与初始检查点以及纯文本质量开始下滑的训练步数对照。
+2. 将门控强制设为零后再跑一遍纯文本评估；如果纯文本能力立刻恢复，就能确认根因正是门控。
+3. 向模型输入纯文本提示词并测量各层门控项的范数，在没有图像存在时该范数必须接近零。
 
-### Fix
+### 修复方案
 
-- A lower learning rate or a warm-up schedule for the gate scalars, so that they open over the run rather than in the first steps.
-- A text-only mix in the fine-tuning data, so that the loss covers the case the product sees.
-- A regularizer on the gates, or a cap on their magnitude.
-- A mask check: text tokens with no preceding image must attend to nothing, and the gated term must add nothing.
-- Fewer gated layers, if the task does not need one every fourth block.
+- 为门控标量设置更低的学习率或专门的预热调度，让门控随训练推进平缓打开，而不是在前几步就冲到高位。
+- 在微调数据中混入一定比例的纯文本样本，使训练损失覆盖线上实际会遇到的纯文本分布。
+- 对门控施加正则化惩罚，或者直接限制其幅值上限。
+- 增加掩码核查：前面没有任何图像的文本词元不得关注任何视觉特征，门控项此时也必须贡献为零。
+- 若任务并不需要那么密集的视觉注入，适当减少插入门控层的频率。
 
-### Why the design is still right
+### 为什么这一架构本身依然是对的
 
-The gate is what let the original work keep a frozen 70B language model intact while it learned to read images. The failure here is in the schedule, not in the architecture.
+正是靠这套门控机制，原始论文才得以在学会看图的同时让冻结的 70B 语言模型完好无损。这里出问题的是门控训练调度，而不是架构设计本身。
 
 ## Follow-ups
 
-- **Level 3:** What does the residual connection buy once the gate is open? Expected: the text representation is never overwritten, only added to; even a fully open gate leaves the text path intact, which is why the fix is the schedule and not a redesign.
-- **Level 3:** How would you spot the same damage in a model that concatenates image tokens instead? Expected: there is no gate to read; the damage shows as a shift in the language model weights, so compare the text-only eval before and after, and freeze the language model or limit it to adapters.
-- **Level 4:** Design a unit test that catches this before training. Expected: build the block with alpha at zero and assert that the output equals the block output exactly for a text-only input, then set a large alpha and assert that a text-only input with an empty mask still equals the block output.
-- **Level 4:** How do you decide how many gated layers to keep? Expected: ablate the insertion frequency against caption quality and text-only quality on one eval; every fourth block is the reference, and fewer layers mean fewer places for noise to enter.
+- **Level 3:** 一旦门控打开，残差连接还能起到什么保护作用？ Expected: 文本表示不会被直接覆写，只会被增量叠加；即便门控完全打开，原始文本通路依然保留在那里，这也是为什么只需修调度而不必推翻架构。
+- **Level 3:** 如果换成直接拼接图像词元的模型，同类的纯文本退化该如何察觉？ Expected: 那类模型没有门控标量可读，损伤会直接表现为语言模型权重的偏移，因此必须对比微调前后的纯文本评估分数，并冻结语言模型或只微调适配器。
+- **Level 4:** 请设计一个能在训练前就捕获此类隐患的单元测试。 Expected: 构造 alpha 为零的模块，断言纯文本输入下的输出与语言模型块原输出完全相等；再把 alpha 设为一个较大值并配合空图像掩码输入纯文本，断言输出依然等于语言模型块原输出。
+- **Level 4:** 如何决定究竟保留多少个门控交叉注意力层？ Expected: 在同一套评估集上针对插入频率做消融实验，权衡图像描述质量与纯文本保持度；参考基准是每隔四层插一层，层数越少则视觉噪声渗入的通道也越少。
 
 ## Wrong answers
 
-- "The captioning data is too small; add more images." More caption data with no text-only prompts pushes the gates further the same way; the fix is the gate schedule and the data mix.
-- "Unfreeze the language model so that it can adapt to the visual input." That trades a schedule problem for catastrophic forgetting of the text model, which the frozen design exists to prevent.
-- "Replace gated cross-attention with the simpler concatenation design." The symptom is a schedule problem; the gate is the mechanism that protects the text model, and the simpler design has no such protection.
+- "图像描述数据太少了，再多加图像。" 只加更多不含纯文本样本的图像描述数据，只会用同样的方式把门控推得更开；真正需要的是门控调度与数据配比。
+- "把语言模型解冻，让它自己适应视觉输入。" 这等于拿调度问题去换整个文本模型的灾难性遗忘，而冻结语言模型恰恰是为了防止这一点。
+- "把门控交叉注意力换成更简单的拼接设计。" 症状源自训练调度，门控本来就是保护语言模型的防线，更简单的拼接结构反而完全没有这种保护。
 
 ## Taught in
 
-The [Flamingo lesson](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/) explains why the gate starts at zero and names an over-fast gate as the cause of degraded text performance, and the [cross-attention fusion capstone](../../../phases/19-capstone-projects/61-cross-attention-fusion/) builds the block and the gate exercise.
+[Flamingo 与用于少样本 VLM 的门控交叉注意力课程](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/)解释了为何门控必须从零起步并指出开启过快是文本退化的根因，[交叉注意力融合课程](../../../phases/19-capstone-projects/61-cross-attention-fusion/)则具体实现了该模块与门控练习。

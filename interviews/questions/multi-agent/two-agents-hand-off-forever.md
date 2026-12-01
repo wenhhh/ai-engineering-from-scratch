@@ -1,6 +1,6 @@
 ---
 id: two-agents-hand-off-forever
-title: Two agents hand off to each other until the cap
+title: 两个智能体不停互相交接直到触发上限
 card: multi-agent
 kind: debug
 level: 2
@@ -16,49 +16,49 @@ related: []
 updated: 2026-11-03
 ---
 
-A support system uses handoff-driven orchestration: each agent is a prompt plus a set of tools, and one of the tools returns another agent. The trace shows the triage agent handing a user to billing, billing handing the user back to triage, and the two repeating until the round cap ends the run. The user never got an answer. Why does this happen, and what is the cheap fix?
+一个客服系统采用交接驱动编排：每个智能体由提示词和一组工具组成，其中一个工具负责返回下一个智能体。执行追踪显示，分诊智能体把用户交给账单智能体，账单智能体又把用户交回分诊智能体，两者反复踢皮球直到触及轮次上限才中止运行，用户始终没有收到回复。为什么会发生这种情况，最廉价的修复手段是什么？
 
 ## Short answer
 
-In this pattern the routing lives in the prompts, and the current agent picks its successor with a tool call. The triage prompt says that a billing question goes to billing, and the billing prompt says that anything outside its tools returns to triage, and the user's message satisfies both. Nothing persists between handoffs, so the new agent starts from its prompt and the history and does not know that the same handoff already failed. The cheap fix is a loop detector on the last few handoffs that forces an exit to a fallback agent, plus a trace event for every handoff.
+在这种模式下，路由逻辑写在提示词里，由当前智能体通过工具调用选出下一任接替者。分诊提示词规定账单问题交给账单智能体，而账单提示词规定超出自身工具范围的情况退回分诊，结果用户的消息同时触发了两条规则。交接之间没有任何持久化状态，因此新接手的智能体只看自己的提示词和消息历史，并不知道刚才已经发生过同样的交接失败。最廉价的修复是对最近几次交接做环路检测并强制退出到兜底智能体，同时为每次交接记录追踪事件。
 
 ## Full answer
 
-### Why the pattern loops
+### 为什么这种模式容易陷入死循环
 
-The two primitives are the routine, a system prompt that defines a role and its tools, and the handoff, a tool that returns the next agent. The framework's only job is to see the agent-valued return and switch. There is no graph and no state machine. The routing is whatever the prompts say, and two prompts can describe a cycle without anyone writing one. The pattern is stateless between runs, and within a run the only memory is the message history, which the agents do not read for a repeated pattern.
+这套架构只有两个原语：例程（定义角色与工具的系统提示词）和交接（返回下一个智能体的工具）。框架唯一的工作就是识别工具返回的智能体对象并切换过去，中间既没有静态图也没有状态机。路由全靠提示词各自描述，两个提示词很容易在无人刻意编写的情况下暗中构成环路。该模式在多次运行之间无状态，而在单次运行内部唯一的记忆只有消息历史，智能体通常并不会去检查历史里是否已经反复交接过。
 
-### Find it in the trace
+### 在追踪日志中定位问题
 
-A handoff loop is two agents alternating with no user turn and no tool result between them. Read the handoff events for the pair. If each handoff carries the same reason, the prompts disagree about who owns the case.
+交接死循环的特征是两个智能体来回切换，中间既没有用户发言，也没有实际的工具执行结果。查看这一对智能体的交接事件日志，如果每次交接附带的理由都一模一样，就说明两份提示词对职责归属存在冲突。
 
-### The cheap fix
+### 廉价的修复方案
 
-1. **Loop detection.** Keep the last few handoffs in a ring. When the same two agents have handed off three times in a row, force an exit.
-2. **A fallback agent.** The exit goes to a safe default that can answer or escalate to a human. The same fallback catches a handoff to an agent that does not exist.
-3. **Handoff logging.** Every handoff writes an event with the sender, the receiver and a context snapshot, so the loop is visible before the cap.
+1. **环路检测。** 在环形缓冲区中记录最近几次交接，当同一对智能体连续交接三次时，强制跳出循环。
+2. **兜底智能体。** 强制跳出后转交给一个安全的默认智能体，由它尝试作答或升级转接人工；同一兜底机制还能接住指向不存在智能体的错误交接。
+3. **交接日志。** 每次交接都写入包含发送方、接收方与上下文快照的事件，从而在撞到轮次上限前就暴露循环。
 
-### The real fix
+### 彻底的根治方案
 
-Fix the prompts so that exactly one agent owns each case, and give the billing agent a tool that handles the case instead of a reason to send it back. Decide what context transfers on each handoff: the full history is expensive, the last N messages lose the reason, and a summary written by the outgoing agent is the usual middle. The production successor of this pattern adds sessions, guardrails and tracing around the same primitive, and a handoff filter that controls what the incoming agent sees.
+修改提示词确保每类问题有且仅有一个明确归属方，并给账单智能体补全处理该场景所需的工具，而不是让它一遇边界就退回分诊。同时要明确每次交接携带多少上下文：传全量历史开销过大，只传最近 N 条消息容易丢失初衷，由交出方撰写一段交接摘要通常是折中方案。该模式在生产环境中的演进形态会在同一套原语外围加上会话管理、防护机制、链路追踪，以及控制新接手智能体可见范围的交接过滤器。
 
-### The security angle
+### 安全视角
 
-A handoff to an agent with different tool permissions must be authenticated, because a message that the user did not write, such as text pulled from a document, can ask for a handoff to a more capable agent. Treat a handoff as a permission change, not a routing detail.
+如果交接指向拥有不同工具权限的智能体，就必须对交接进行鉴权，因为非用户直接输入的内容（例如从外部文档抓回来的文本）可能会诱导系统交接给高权限智能体。应当把交接视为一次权限变更，而非普通的路由细节。
 
 ## Follow-ups
 
-- **Level 2:** Why does the billing agent not notice that it already sent this user back once? Expected: it is stateless and starts from its prompt plus the history, and nothing in the loop reads the history for a repeated handoff.
-- **Level 2:** What should the fallback agent do? Expected: answer with what it can, or hand the case to a human with the trace, and never hand off to either agent in the loop.
-- **Level 3:** How do you choose what context moves on a handoff? Expected: full history when the case is short, a summary written by the outgoing agent when it is long, and never nothing, because the incoming agent then repeats the questions.
-- **Level 3:** How does a group chat with a selector avoid this specific loop? Expected: the selector sits outside the agents and can see the alternation, while in the handoff pattern the agent that is looping is the one making the decision.
+- **Level 2:** 为什么账单智能体意识不到自己刚才已经把这位用户退回过一次？ Expected: 因为它是无状态的，每次都只依据提示词和当前历史重新决策，而循环里没有任何逻辑去检查历史中是否出现过重复交接。
+- **Level 2:** 兜底智能体接管后应当做什么？ Expected: 利用手头已有信息尽力回答，或连同追踪日志一起转交人工处理，并且绝不再把对话交回环路中的任何一方。
+- **Level 3:** 交接时如何决定要传递多少上下文？ Expected: 对话较短时传递完整历史，较长时由交出方生成摘要传递，但绝不能什么都不传，否则接手方会反复追问相同的问题。
+- **Level 3:** 带外部选择器的群聊模式为什么能避开这种特定死循环？ Expected: 因为选择器位于智能体外部，能直接看到两个智能体交替发言的模式；而在交接模式下，做决定的恰恰是身处循环之中的智能体自己。
 
 ## Wrong answers
 
-- "Raise the round cap so the agents have time to settle." The cap is what ended the loop, and more rounds give more of the same two handoffs.
-- "Tell triage never to accept a handoff from billing." That blocks a legitimate return when billing really cannot help, and the fix is clear ownership plus a detector.
-- "Switch to a graph framework and the problem disappears." A graph can encode the same cycle with two edges, and the loop detector is useful in both.
+- "调高轮次上限，让智能体有足够时间自行协商收敛。" 轮次上限恰恰是救场中止死循环的保护机制，把上限调高只会让它们多踢几轮皮球。
+- "在分诊提示词里写死绝不接收来自账单智能体的交接。" 这会堵死账单智能体确实无法处理时的正常退回路径，正确解法是明确职责归属并加上环路检测。
+- "换用基于图的编排框架，这个问题就自然消失了。" 图里照样可以用两条边连成一个环，环路检测在两种架构下都同样必要。
 
 ## Taught in
 
-The [handoffs and routines lesson](../../../phases/16-multi-agent-and-swarms/11-handoffs-and-routines/) builds the handoff loop and lists loop detection and the fallback agent in its checklist.
+[交接与例程：无状态编排课程](../../../phases/16-multi-agent-and-swarms/11-handoffs-and-routines/)构建了交接死循环，并在检查清单中列出了环路检测与兜底智能体。

@@ -1,6 +1,6 @@
 ---
 id: variance-of-large-numbers
-title: A variance that comes out wrong on large values
+title: 在大数值上算错的方差
 card: math-classical-ml
 kind: debug
 level: 3
@@ -16,50 +16,50 @@ related: [math-classical-ml/softmax-inf-at-large-logits, math-classical-ml/gradi
 updated: 2026-11-03
 ---
 
-A feature pipeline computes the variance of a column with the formula mean of x squared minus the square of the mean, in float32. On a column with values near one million the result is far from the true value and sometimes negative. Explain the cause and propose a formula that holds.
+一条特征流水线在 float32 下使用“x 平方的均值减去均值的平方”这一公式计算某列的方差。当该列数值都在一百万附近时，算出的结果远偏离真实值，甚至有时会变成负数。请解释原因并给出一个数值稳定的计算公式。
 
 ## Short answer
 
-The two terms are each about 10 to the 12 and almost equal, and their difference is the small true variance. In float32 the spacing between neighboring numbers at that size is far larger than the variance, so the subtraction returns rounding noise, which can be negative. Compute the variance from centered values instead: subtract the mean first, or use the running update that the lesson calls the Welford algorithm.
+公式里的两项都接近 10 的 12 次方且几乎相等，而它们的差值才是很小的真实方差。在 float32 下，该量级上相邻可表示浮点数之间的间隔远大于真实方差本身，因此相减后剩下的全是舍入噪声，甚至可能变成负数。应当改为先中心化再算方差：先减去均值再平方，或者采用课程中介绍的流式 Welford 算法。
 
 ## Full answer
 
-### Catastrophic cancellation
+### 灾难性抵消
 
-When two nearly equal floating point numbers are subtracted, their leading digits cancel and the rounding error of each operand becomes the leading digits of the result. The lesson's small example subtracts 1.0000001 and 1.0 in float32 and gets a relative error of 19.2 percent from a single operation. The variance formula does this at a much larger scale.
+当两个几乎相等的浮点数相减时，它们的高位有效数字相互抵消，原本微不足道的舍入误差反而占据了结果的高位。课程中的小例子是在 float32 下用 1.0000001 减去 1.0，单次减法就造成了 19.2% 的相对误差。上面的方差公式正是在更极端的尺度上触发了同样的问题。
 
-### The numbers in the question
+### 题中的具体数值分析
 
-float32 keeps about 7 decimal digits. For values near one million, x squared is near 10 to the 12, and the gap between representable numbers there is far above 1. The true variance of the lesson's exercise values, 1000000.0, 1000001.0 and 1000002.0, is 0.6667. Both terms of the formula round to the nearest representable value, and the difference carries the rounding, not the variance. A negative result is possible because nothing in the formula stops the rounding from flipping the sign.
+float32 大约只能保留 7 位十进制有效数字。对于接近一百万的数值，x 的平方高达 10 的 12 次方级别，该数量级上相邻可表示浮点数之间的间距远大于 1。课程练习使用的三个值 1000000.0、1000001.0 和 1000002.0，真实方差为 0.6667。可公式里的两项各自都要舍入到最近的 float32 网格点上，两项相减留下的就只是舍入误差，而不是真实方差。之所以会出现负数，是因为公式里没有任何机制能阻止舍入误差把正负号翻转。
 
-### A formula that holds
+### 数值稳定的公式
 
-Center first, then square:
+先中心化，再求平方：
 
 ```text
 mean = sum(x) / n
 variance = sum((x - mean)^2) / n
 ```
 
-The deviations are small numbers, their squares are small, and no large nearly equal terms are subtracted. For a stream of values where two passes over the data cost too much, the Welford update keeps a running mean and a running sum of squared deviations, and updates both with each new value. Both approaches give a result close to 0.6667 for the exercise values where the naive formula fails.
+减去均值后的偏差都很小，它们的平方也很小，整个过程完全避免了两个几乎相等的大数相减。如果数据以流式到达、无法负担两遍扫描的开销，可以使用 Welford 增量更新算法：在单遍扫描中同时维护动态均值和动态平方偏差和。对于课程练习中的三个数，这两种稳定方法都能算出接近 0.6667 的结果，而朴素公式则会彻底算错。
 
-### The same shape elsewhere
+### 同样的模式还会出现在别处
 
-The lesson lists the other places this pattern appears: subtracting nearly equal log probabilities, and a finite difference with a step that is too small. The cure is the same each time: rearrange the arithmetic so that the large nearly equal terms are never subtracted.
+课程还列出了同样踩中这一陷阱的其他场景：减去两个几乎相等的对数概率，以及步长过小时计算有限差分。每次的解法都如出一辙：重构代数表达式，确保永远不要去减两个几乎相等的大数。
 
 ## Follow-ups
 
-- **Level 3:** Why can the naive result be negative when a variance cannot? Expected: the result is rounding noise, and nothing in the formula bounds the sign of noise.
-- **Level 3:** Would float64 fix the pipeline? Expected: it moves the problem to larger values, around 10 to the 15 digits of precision, but the same inputs scaled up break it again; the centered formula fixes it at any scale.
-- **Level 4:** The column arrives as a stream and you cannot hold it in memory for two passes. What do you do? Expected: use the Welford update, which keeps a running mean and a running sum of squared deviations in one pass.
-- **Level 4:** Where does this same cancellation hide inside a normalization layer? Expected: a layer norm or batch norm that computes variance as mean of squares minus squared mean on activations with a large mean; implementations center first for this reason.
+- **Level 3:** 方差明明不可能为负，为什么朴素公式会算出负数？ Expected: 因为相减后剩下的只是浮点舍入噪声，公式里没有任何约束能限制噪声的符号不为负。
+- **Level 3:** 换成 float64 能彻底解决这条流水线的问题吗？ Expected: 它只是把问题推迟到了更大的数值范围（约 10 的 15 次方有效精度级别），只要输入继续按比例放大照样会坏；先中心化的公式才是在任何尺度下都成立的解法。
+- **Level 4:** 该特征列是流式到达的，内存装不下两遍扫描，怎么办？ Expected: 采用 Welford 增量更新算法，在单遍扫描中维护动态均值与动态平方偏差和。
+- **Level 4:** 同样的抵消隐患在神经网络的归一化层里藏在哪里？ Expected: 层归一化（LayerNorm）或批归一化（BatchNorm）如果用平方均值减去均值平方来计算方差，一旦激活值均值很大就会出错；主流实现都会先减去均值再求平方，正是为了避免这个问题。
 
 ## Wrong answers
 
-- "The formula is correct algebra, so the code must have a typo." The algebra is exact and the arithmetic is not. The two terms are correct to about 7 digits each, and the variance lives below that.
-- "Clamp the result at zero." That hides the sign and keeps the wrong magnitude.
-- "Divide the column by one million first and multiply the variance back." Scaling helps here, but it moves the mean, not the problem; a column with a large mean and a tiny spread still cancels. Center first.
+- "这个公式在代数上完全等价，肯定是代码敲错了字母。" 代数上确实精确等价，但有限精度算术下并不等价；两项各自精确到约 7 位数字，而方差的信息全都落在更低位里被丢掉了。
+- "把结果和零取个最大值截断就行。" 这只是掩盖了负号，算出来的正数值依然严重失真。
+- "先把整列除以一百万，算完方差再乘回来。" 缩放虽能救得了这一组数，但本质只是按比例缩小均值而不是消除大均值问题；一列均值很大而方差极小的数据照样会抵消，先中心化才是正道。
 
 ## Taught in
 
-The [numerical stability lesson](../../../phases/01-math-foundations/13-numerical-stability/) explains how nearly equal numbers cancel and sets this variance as its first exercise.
+[数值稳定性课](../../../phases/01-math-foundations/13-numerical-stability/)解释了相近大数如何发生抵消，并将该方差计算作为第一个练习。

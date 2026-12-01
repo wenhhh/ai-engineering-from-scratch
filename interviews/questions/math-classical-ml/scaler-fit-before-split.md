@@ -1,6 +1,6 @@
 ---
 id: scaler-fit-before-split
-title: A test score that production never reaches
+title: 线上总是达不到的测试集高分
 card: math-classical-ml
 kind: debug
 level: 2
@@ -16,50 +16,50 @@ related: [math-classical-ml/negative-r-squared, math-classical-ml/compare-two-mo
 updated: 2026-11-03
 ---
 
-A teammate standardizes the whole table with a scaler, then splits it into training, validation and test rows, and reports a test score. In production the score is well below that number. Name the fault in the pipeline and describe a setup where the test number predicts production.
+一位同事先用标准化器对整张数据表做了归一化，然后再拆分成训练集、验证集和测试集，最后汇报了一个测试分数。但上线到生产环境后，实际表现远低于这个数字。请指出流水线中的缺陷，并描述一套能让测试分数真实预测生产表现的流程。
 
 ## Short answer
 
-The scaler saw the test rows, so the mean and standard deviation carried information from the test set into training. That is data leakage, and it makes the reported score optimistic. Split first, fit every preprocessing step on the training rows only, and apply the fitted transform to the other two sets.
+标准化器在拟合时看到了测试行，因此它的均值与标准差把测试集的信息带进了训练阶段。这就是数据泄漏（Data leakage），会导致汇报的测试分数虚高乐观。应当先划分数据集，只在训练行上拟合每一个预处理步骤，再将拟合好的变换器应用到另外两个数据集上。
 
 ## Full answer
 
-### What leaked
+### 究竟泄漏了什么
 
-Standardization subtracts a mean and divides by a standard deviation. Both are statistics of the rows the scaler saw. When those rows include the test set, the training data has been shaped by the test data. The evaluation lesson names this as its first example of leakage, next to two others that hide behind the same habit: future rows in a time series that was shuffled before the split, and a feature computed from the target.
+标准化会减去均值并除以标准差。这两个统计量均来自标准化器拟合时所见到的全部样本行。当这些样本行包含测试集时，训练数据的尺度就已经受到了测试集分布的影响。评估课将这列为第一个数据泄漏典型案例，并紧接着点出了另外两个常常伴随同一习惯出现的隐患：在划分前把时间序列随机打乱导致未来样本进入训练，以及使用了由目标变量计算出的特征。
 
-### The three sets and their jobs
+### 三个数据集及其分工
 
-| Set | Share | Job |
+| 数据集 | 占比 | 职责 |
 |---|---|---|
-| Training | 60-70 percent | the model fits these rows |
-| Validation | 15-20 percent | choose hyperparameters and models |
-| Test | 15-20 percent | report the final score, once |
+| 训练集 | 60-70% | 模型在这些行上拟合参数 |
+| 验证集 | 15-20% | 用于挑选超参数和模型 |
+| 测试集 | 15-20% | 在最后仅汇报一次最终分数 |
 
-The test set is a hold-out guarantee. After you look at its score and change the model, it is a second validation set, and its score no longer predicts unseen data.
+测试集是一道留出隔离保障。一旦你看了测试集分数并据此修改模型，它就变成了第二验证集，其分数也就不再能预测未见过的真实数据表现。
 
-### A pipeline that holds
+### 经得起检验的流水线
 
-1. Split before any statistic is computed. For a time series, split by time.
-2. Fit the scaler, the encoder and any imputation on the training rows. Transform the other rows with those fitted values.
-3. Inside cross-validation, repeat the fit inside each training fold. A transform fit on all rows before the folds leaks across every fold.
-4. Use a stratified split when the classes are imbalanced, so each fold keeps the class ratio.
-5. Check for duplicate rows across the splits.
-6. Touch the test set once, at the end.
+1. 在计算任何统计量之前先划分数据集。对于时间序列，必须按时间顺序切分。
+2. 仅在训练行上拟合标准化器、编码器和缺失值填充器，再用拟合好的变换参数去转换验证集和测试集。
+3. 在交叉验证内部，必须在每一折的训练子集里重新拟合预处理步骤。在划分折叠前对所有行拟合变换器会把信息泄漏进每一折。
+4. 当类别不平衡时使用分层划分，使每一折保持相同的类别比例。
+5. 检查跨划分是否存在重复数据行。
+6. 只在全部工作结束时触碰一次测试集。
 
 ## Follow-ups
 
-- **Level 2:** How does the same fault appear inside k-fold cross-validation? Expected: a transform fit on all rows before the folds leaks across every fold; fit it inside each training fold.
-- **Level 2:** Why does reading the test score many times also inflate it? Expected: each change after a look fits the test set, so it becomes a second validation set.
-- **Level 3:** The data has a time axis. What changes in the split? Expected: split by time, so the model never trains on rows after the ones it predicts; a shuffled split lets future rows into training.
-- **Level 4:** How do you tune hyperparameters and still report an honest number? Expected: nested cross-validation with an inner loop for tuning and an outer loop for the estimate, or a validation set for tuning and a test set used once.
+- **Level 2:** 同样的缺陷在 k 折交叉验证中会怎样出现？ Expected: 在建折之前就对所有行拟合了预处理变换器，从而让信息跨每一折泄漏；必须在每个训练折内部单独拟合。
+- **Level 2:** 为什么反复查看测试集分数也会导致分数虚高？ Expected: 每一次看完测试分数再做的改动本质上都在拟合测试集，使测试集退化成第二验证集。
+- **Level 3:** 如果数据带有时间轴，划分方式要改什么？ Expected: 按时间顺序划分，确保模型绝不会在预测时间点之后的未来行上训练；随机打乱会让未来信息漏进训练集。
+- **Level 4:** 如何在调优超参数的同时依然能汇报一个诚实的评估分数？ Expected: 要么采用嵌套交叉验证（内层循环调参、外层循环评估），要么用验证集调参而把测试集留到最后只用一次。
 
 ## Wrong answers
 
-- "Scaling is a harmless transform, so the order does not matter." The mean and standard deviation are statistics of the data. Fitting them on test rows moves test information into training.
-- "A leak this small cannot move the score much." The size is unknown until you remove it, and other leaks, such as a target-derived feature, hide behind the same habit.
-- "Run the test set after each change to be safe." Each look and change fits the test set, and the number stops predicting production.
+- "标准化只是个无害的线性缩放，先后顺序无所谓。" 均值和标准差都是数据的统计量；在测试行上拟合它们会把测试集分布信息带进训练。
+- "这么小的一点泄漏不可能对分数有多大影响。" 在消除泄漏前你根本不知道影响有多大，而且诸如目标衍生特征等更严重的泄漏往往就藏在同样的习惯背后。
+- "为了稳妥起见，每次改动后都跑一遍测试集。" 每次查看测试集并据此修改都在拟合测试集，测试分数就不再能代表生产效果。
 
 ## Taught in
 
-The [model evaluation lesson](../../../phases/02-ml-fundamentals/09-model-evaluation/) lists the common evaluation mistakes and builds the splits and the folds from scratch.
+[模型评估课](../../../phases/02-ml-fundamentals/09-model-evaluation/)列举了常见评估错误，并从零构建了数据集划分与交叉验证折。

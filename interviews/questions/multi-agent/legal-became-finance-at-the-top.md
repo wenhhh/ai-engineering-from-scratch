@@ -1,6 +1,6 @@
 ---
 id: legal-became-finance-at-the-top
-title: The legal question came back as finance findings
+title: 法务问题最终却变成了财务结论
 card: multi-agent
 kind: debug
 level: 3
@@ -16,57 +16,57 @@ related: [multi-agent/two-workers-return-different-facts]
 updated: 2026-11-03
 ---
 
-A three-level agent hierarchy reviews a contract. The top manager splits the work into an engineering branch and a legal branch, each with its own sub-manager and workers. The final report is complete and confident, and it contains finance findings where the legal review should be. Nobody asked a finance question. Trace the failure and say what you change in the design.
+一个三层结构的智能体团队正在审查一份合同。顶层管理者把任务拆分为工程分支和法务分支，每个分支下各自还有子管理者和工作智能体。最终提交的报告内容完整、语气笃定，但在本该出现法务审查的位置却全是财务分析结论，而根本没有人问过财务问题。请追溯这次故障并说明你会在设计上做哪些改动。
 
 ## Short answer
 
-The top manager mislabeled the legal branch as finance when it decomposed the task. The sub-manager did what it was given, the workers did finance work well, and the top synthesizer reported finance findings. The error surfaced only at the top, one level away from any point where a human could have caught it. The design fixes are a depth cap of two, provenance on every synthesis, a logged decomposition that is checked against the original question, and a canary worker that is always asked the user's question unchanged.
+顶层管理者在拆解任务时误把法务分支标成了财务。子管理者按收到的指示忠实执行，工作智能体也把财务分析做得很扎实，顶层综合器则汇总了财务结论。由于层层传递，错误直到最顶层输出时才暴露，距离人工本可拦截的位置隔了整整一层。设计上的修复包括：将层级深度上限设为两层、为每份综合结果附带来源信息、记录任务拆解并与原始问题比对，以及配置始终按原始问题不变执行提问的金丝雀工作节点。
 
 ## Full answer
 
-### Why hierarchy hides this
+### 为什么层级结构容易掩盖此类故障
 
-A human manager has stable knowledge of what each team does. A model manager re-derives the whole structure every turn from whatever is in its context. A small drift in that context changes the decomposition, and every level below works on the drifted version in good faith. The lesson names three failure modes, and this incident is the first:
+人类管理者对各团队职责有稳定的认知，而模型管理者每一轮都要依据当前上下文重新推演整套分工结构。上下文中只要出现轻微偏移，拆解结果就会走样，下属每一层又都会善意而认真地执行这个已经跑偏的版本。课程指出了层级架构的三种故障模式，本次事故正属于第一种：
 
-| Failure | Mechanism |
+| 故障模式 | 发生机制 |
 |---|---|
-| Task assignment error | The manager hallucinates a decomposition and sends work to the wrong branch |
-| Output misinterpretation | A sub-manager returns "unable to verify claim X" and the top reports "claim X not confirmed", and meaning drifts at every level |
-| Consensus loop | Two sub-managers disagree, the top asks them to reconcile, they re-delegate, workers re-run, and the loop continues until a step limit |
+| 任务指派错误 | 管理者在拆解时出现幻觉，把工作派发给了错误的分支 |
+| 输出误读 | 子管理者返回「无法核实主张 X」，顶层却汇报为「主张 X 未获证实」，语义在层级间逐层漂移 |
+| 共识死循环 | 两个子管理者意见相左，顶层要求它们协商一致，于是双方反复重新委派并重跑工作节点，直到触达步数上限 |
 
-### Trace it
+### 故障排查路径
 
-1. Read the top manager's decomposition log. The branch label is "finance", not "legal".
-2. Read the sub-manager's input. It received a finance task and had no way to know it was wrong.
-3. Read the synthesis. It cites finance findings. The original legal question appears nowhere.
+1. 查看顶层管理者的拆解日志，会发现分支标签写成了财务而非法务。
+2. 查看子管理者的输入，它收到的就是一份财务任务，自身根本无从察觉指派有误。
+3. 查看最终综合报告，里面引用了财务结论，原始法务问题早已消失无踪。
 
-The side-by-side of what was asked and what was delivered is the whole diagnosis.
+把用户原始提问与实际交付日志并排对照，就能把整个问题诊断清楚。
 
-### The design changes
+### 架构改造措施
 
-- **Cap the depth at two.** Three levels already hide most errors from observability.
-- **Provenance on every synthesis.** Each node's summary cites the leaf outputs that produced it, so a report can be traced to the workers who wrote it.
-- **Alert on decomposition drift.** Log the manager's decomposition at each step and compare it with the user's question. When the decomposition no longer covers the question, fire an alert before the workers start.
-- **A canary worker per sub-manager.** One worker is always asked the original question unchanged. When the canary's answer disagrees with the synthesized answer, the manager stops and escalates instead of merging.
-- **An explicit reconciliation budget.** Set the rounds before the top must commit, usually two.
+- **层级深度封顶为两层。** 三层结构就已经足以把大多数错误掩藏在可观测视野之外。
+- **每次综合都附带来源信息。** 每个节点的摘要都必须引用生成它的叶子节点输出，确保报告可以回溯到具体执笔的工作智能体。
+- **拆解漂移告警。** 记录管理者每一步的任务拆解结果并与用户原问题比对，一旦拆解不再覆盖原问题，就在工作节点启动前触发告警。
+- **为每个子管理者配置金丝雀工作节点。** 始终让一个工作节点直接回答未经改写的原始问题；当金丝雀结果与综合答案冲突时，管理者必须停止并上报，而不是强行合并。
+- **设定明确的协调预算。** 规定顶层必须拍板前的协商轮数上限，通常为两轮。
 
-### The deciding question
+### 选型前的决定性问题
 
-Before you keep the hierarchy, ask whether the task has independent sub-teams or is a linear flow that looks like a tree. A contract review with legal and engineering branches is a real tree. A task where step two needs step one is a pipeline, and sequential beats hierarchical there.
+在决定继续保留层级架构之前，先问自己一个问题：这项任务是真的拥有相互独立的子团队，还是一个看起来像树形结构的线性流程？同时包含法务与工程两条线审查合同确实是一棵树；但第二步必须依赖第一步结果的任务其实是一条流水线，顺序编排在这里比层级结构更合适。
 
 ## Follow-ups
 
-- **Level 3:** How many levels did the error travel before the output diverged from the question? Expected: one, because the mislabel happened at the top and every level below executed it faithfully, which is why the depth cap is two.
-- **Level 3:** The canary's answer and the merged answer differ. What does the manager do? Expected: stop, record both answers with provenance, and escalate to a human or re-decompose, never merge the two.
-- **Level 4:** How do you detect meaning drift between levels? Expected: compare each node's summary with the leaf outputs it cites, and flag a summary that changes the modality of a claim, such as unverified becoming false.
-- **Level 4:** The reconciliation loop keeps hitting its step limit. What does that tell you? Expected: the limit is now a hyperparameter that hides a disagreement, so either the decomposition is wrong or the question has no single answer, and the top must report the disagreement.
+- **Level 3:** 错误在输出偏离原问题前经过了几层传递？ Expected: 经历了一层错误标签指派，此后每一层都忠实执行了错误任务，这正是要把层级深度限制在两层的原因。
+- **Level 3:** 当金丝雀工作节点的答案与汇总答案不一致时，管理者应该怎么做？ Expected: 立即停止流程，附带来源信息记录两份答案，并上报人工或重新拆解，绝不将两者私自合并。
+- **Level 4:** 如何检测不同层级之间的语义漂移？ Expected: 将每个节点的摘要与其所引用的叶子输出逐条比对，一旦发现摘要篡改了主张的模态（例如把「未核实」改写成「不成立」）就触发标记。
+- **Level 4:** 如果协调循环总是撞到步数上限才停下，这说明了什么？ Expected: 说明步数上限如今成了一个掩盖分歧的超参数，意味着要么是任务拆解本身出错，要么是问题并不存在单一答案，顶层必须直接把分歧呈现出来。
 
 ## Wrong answers
 
-- "Add a fourth level to check the third." More levels hide more errors from observability, and the fix is fewer levels with provenance.
-- "Tell the sub-manager to double-check the task it receives." The sub-manager had no access to the original question, and a canary worker is the mechanism that gives it one.
-- "Use a bigger model for the top manager." A bigger manager still re-derives the structure each turn from its context, and the mislabel is a context drift, not a capability gap.
+- "再加第四层管理者来专门核查第三层。" 更多层级只会把更多错误藏得更深，真正的解法是减少层级并加上来源追踪。
+- "让子管理者自己复核收到的任务是否合理。" 子管理者根本看不到用户的原始提问，必须依靠金丝雀工作节点才能把原始问题带进该分支。
+- "给顶层管理者换用更大的模型。" 更大的模型依然会在每一轮根据上下文重新推演分工结构，误标根源在于上下文漂移，而不是模型能力不足。
 
 ## Taught in
 
-The [hierarchical architecture lesson](../../../phases/16-multi-agent-and-swarms/06-hierarchical-architecture/) runs the happy path against the mislabeled path and lists the guards.
+[层级架构及其故障模式课程](../../../phases/16-multi-agent-and-swarms/06-hierarchical-architecture/)对比运行了正常路径与误标路径，并列出了相应的防护清单。

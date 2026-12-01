@@ -1,6 +1,6 @@
 ---
 id: design-a-research-team
-title: Design a lead-and-workers research system for production
+title: 为生产环境设计主控与多工作节点研究系统
 card: multi-agent
 kind: take-home
 level: 4
@@ -16,78 +16,78 @@ related: [multi-agent/why-a-fresh-context-wins, multi-agent/the-verifier-that-ca
 updated: 2026-11-03
 ---
 
-Take-home. Design a research system in which one lead agent plans and several workers search in parallel, for a product where users ask open questions and expect a cited answer. Deliver a design document with the lead and worker prompts in outline, the shared memory, the failure modes you expect and the mitigation for each, the operational limits, and the cost model. Say what you would cut if the budget were halved.
+回家作业题。请为生产环境设计一套研究系统：由一个主控智能体负责规划，多个工作智能体并行检索，服务于用户提出开放式问题并期望获得附带引用答案的产品。提交的设计文档需涵盖主控与工作智能体的提示词大纲、共享记忆方案、预期故障模式及对应缓解措施、运行限制以及成本模型，并说明预算减半时你会裁掉哪些部分。
 
 ## Short answer
 
-The lead decomposes the question into sub-questions, scales the number of workers to the question's complexity, and synthesizes the worker summaries without reading raw sources. Each worker has a fresh context, an explicit scope, a timeout at about twice the median runtime and a token cap. Shared memory carries provenance on every entry, is append-only, and is checked by a read-only verifier that re-fetches sources and reports on its own channel. Every outbound call sits behind a circuit breaker, the system is deployed with versions side by side, and the cost model states up front that the pattern spends about 15 times the tokens of a single agent.
+主控智能体将问题拆解为子问题，按问题复杂度动态调整工作智能体数量，并在不直接阅读原始来源的情况下综合各工作智能体的摘要。每个工作智能体拥有全新的上下文、明确的职责范围、约为中位运行时间两倍的超时上限以及词元预算封顶。共享记忆对每条写入记录来源信息，采用只追加模式，并由只读验证器重新抓取来源后在独立通道汇报校验结果。所有出站调用均置于熔断器之后，系统采用新旧版本并行部署，成本模型则在一开始就明确指出该模式消耗的词元量约为单智能体的 15 倍。
 
 ## Full answer
 
-### The lead
+### 主控智能体
 
-- Prompt outline: decompose, delegate, synthesize, never research directly.
-- Scale effort to the query: a simple question gets one agent and a few tool calls, and a complex one gets more than ten workers. The lead estimates this, not the caller.
-- Decompose broad first, then spawn deeper workers where a sub-answer warrants it.
-- Synthesis with provenance: every claim in the answer names the worker and the source it came from.
-- Conflict handling: when two workers return contradictory facts, re-ask with a narrower question or surface the disagreement, never pick in silence.
+- 提示词大纲：拆解问题、委派任务、综合结果，绝不亲自检索原始资料。
+- 按查询复杂度伸缩算力：简单问题只派发一个智能体和少数工具调用，复杂问题则可派发超过十个工作智能体。这一规模由主控评估，而非调用方写死。
+- 先宽后深：先进行广度拆解，仅在某个子答案确有必要深入时再派生更专注的工作智能体。
+- 带来源的综合：最终答案中的每一条主张都要标明出自哪个工作智能体及哪份原始来源。
+- 冲突处理：当两个工作智能体返回相互矛盾的事实时，缩小问题范围重新提问，或在答案中显式呈现分歧，绝不静默选边。
 
-### The workers
+### 工作智能体
 
-- Prompt outline: one sub-question, the sources to prefer, what is out of scope, the output shape.
-- Fresh context per worker, so the lead's planning tokens never enter a worker's window.
-- A timeout at about twice the median worker runtime, after which the lead re-spawns with a narrower scope or proceeds without the result.
-- A hard token cap per worker, on the order of ten times the expected synthesis input, so one runaway worker cannot spend the budget.
+- 提示词大纲：聚焦单个子问题、优先采信的来源类型、明确超出范围的内容以及输出格式要求。
+- 每个工作智能体使用全新上下文，确保主控的规划词元不会挤占工作智能体的窗口。
+- 将超时设为中位运行时间的两倍左右，超时后由主控收窄范围重新派发，或在缺失该结果时继续推进。
+- 为每个工作智能体设定硬性词元上限，量级约为预期综合输入大小的十倍，避免单个失控节点耗尽整体预算。
 
-### Shared memory
+### 共享记忆
 
-- Every entry carries the writer, the timestamp, the prompt hash and the source it cites.
-- The log is append-only; a correction supersedes and references the entry it replaces.
-- A read-only verifier re-fetches cited sources, flags mismatches, and writes only to a verification channel that the lead and a human read.
-- Monitor the share of writes that are supersessions as an early sign of a hallucinating writer.
+- 每条记录都携带写入者、时间戳、提示词哈希及引用的来源。
+- 日志采用只追加模式，纠正条目通过引用并替代旧条目实现。
+- 只读验证器负责重新抓取引用来源、标记不一致之处，且只向主控与人工读取的验证通道写入结果。
+- 监控替代写入在总写入中的占比，将其作为发现写入者出现幻觉的早期预警信号。
 
-### Failure modes and mitigations
+### 故障模式与缓解措施
 
-| Expected failure | Mitigation |
+| 预期故障 | 缓解措施 |
 |---|---|
-| The lead decomposes the wrong question | Log the decomposition and compare it with the user's question before workers start |
-| Workers over-explore | Explicit scope, timeout and token cap |
-| Two workers disagree | Detect by canonicalized claims per sub-question; re-ask or surface |
-| Memory poisoning | Provenance, append-only, read-only verifier |
-| Retry storm against a search or fetch service | Circuit breakers that open at 5 to 10 percent error rate and capped retry budgets |
-| Silent wrong answer | A golden set of questions with known answers, run weekly, and sampled human review |
+| 主控拆解了错误的问题 | 在工作智能体启动前记录拆解结果，并与用户原始问题比对 |
+| 工作智能体过度探索 | 明确范围边界、设置超时与词元上限 |
+| 两名工作智能体结论冲突 | 按子问题将主张规范化后检测冲突；重新提问或公开呈现分歧 |
+| 记忆投毒 | 附带来源信息、只追加日志、只读验证器 |
+| 对搜索或抓取服务的重试风暴 | 设置在 5% 到 10% 错误率触发断开的熔断器与有限重试预算 |
+| 静默错误答案 | 每周运行带已知答案的黄金问题集，并辅以抽样人工复核 |
 
-### Operations
+### 运维与部署
 
-- Trace the lead's plan, each worker's tool calls and the synthesis, so that a wrong answer can be traced to a worker and a source.
-- Deploy new versions beside old ones and let long-running questions finish on the version they started on.
-- Run the failure-mode audit each quarter on a sample of about 1000 traces and rank mitigations by failures removed.
+- 全链路追踪主控规划、每个工作智能体的工具调用以及最终综合过程，确保任何错误答案都能回溯到具体工作智能体和原始来源。
+- 新版本与旧版本并行部署，让正在进行的长时间问答在原启动版本上执行完毕。
+- 每季度抽取约 1000 条执行追踪开展故障模式审计，并按消除的故障数量对缓解措施排序。
 
-### Cost model
+### 成本模型
 
-State the measured multiplier: the pattern costs about 15 times the tokens of a single agent, and about 80 percent of the quality variance on a browsing benchmark is explained by token usage. Report tokens and wall-clock beside answer quality for every question class.
+公开标注实测倍率：该模式的词元消耗约为单智能体的 15 倍，且在某项浏览基准测试中约 80% 的质量方差可由词元消耗量直接解释。针对每类问题，都要把词元用量和端到端耗时与答案质量并列汇报。
 
-### With half the budget
+### 预算减半时的取舍
 
-Keep the lead's scaling rule and raise the complexity that a question must reach before the lead adds workers, so that more questions go to one agent. Keep provenance and the verifier, because they are cheap and they protect the cited answer. Cut worker count per question before you cut the verifier, and cut debate rounds entirely.
+保留主控的动态扩缩规则，但提高触发多工作智能体的复杂度门槛，让更多请求交由单个智能体完成。保留来源信息与只读验证器，因为它们成本低廉，却是守住带引用答案可信度的底线。优先削减每个问题派发的工作智能体数量，其次彻底砍掉多轮辩论，最后才考虑简化验证流程。
 
-### What we grade
+### 评分要点
 
-The outlined prompts, the memory schema with provenance fields, the failure table with one mitigation per row, the three operational limits with the reason for each number, and a cost section that shows the multiplier rather than hiding it.
+清晰列出主控与工作智能体的提示词大纲、包含来源字段的记忆模式、每行对应一项缓解措施的故障表、三大运行限制及其数值依据，以及坦诚披露成本倍率而非刻意隐瞒的成本模型。
 
 ## Follow-ups
 
-- **Level 3:** Why does the lead never read raw sources, even to check a worker? Expected: its window is for planning and synthesis, and the check belongs to the verifier, which re-fetches the source without writing to the pool.
-- **Level 3:** A worker returns a summary with no source. What does the design do with it? Expected: provenance marks the entry as uncited, the lead weighs it lower, and the verifier cannot check it, so the answer either omits it or labels it.
-- **Level 4:** Which one component would you keep if you could keep only one beyond the lead and the workers? Expected: the read-only verifier with provenance, because a cited answer that is wrong is the failure the product cannot survive.
-- **Level 4:** How do you know the system is still working next quarter? Expected: the golden set run weekly, the supersession and flag rates, the agreement rate across parallel workers, and the quarterly audit.
+- **Level 3:** 为什么主控智能体连核对工作智能体结果时也不直接阅读原始来源？ Expected: 主控的上下文窗口必须留给规划和综合，核查工作应交给拥有独立来源拉取能力、且不会向记忆池写入的验证器。
+- **Level 3:** 如果某个工作智能体返回的摘要没有附带任何来源，设计该如何处理？ Expected: 来源记录会将该条目标记为无引用，主控会降低其权重，同时验证器无法核查它，因此最终答案要么省略该内容，要么显式标注未获来源支撑。
+- **Level 4:** 除了主控和工作智能体之外，如果只能保留一个组件，你会留哪一个？ Expected: 保留带来源信息的只读验证器，因为向用户交付带错误引用的答案是产品最无法承受的致命故障。
+- **Level 4:** 如何确认这套系统在下个季度依然正常运行？ Expected: 依赖每周运行的黄金测试集、替代写入率与标记率、并行工作智能体间的一致率，以及季度故障审计。
 
 ## Wrong answers
 
-- "Give every worker the full conversation so it has context." That spends the fresh-context advantage and copies the lead's planning into every window.
-- "Let the lead resolve conflicts by picking the better-written answer." A silent pick hides the disagreement from the user, and the design must re-ask or surface it.
-- "Skip the verifier, because the lead already reads the worker summaries." The lead compares summaries with each other, not with the sources, and shared summaries can share a hallucination.
+- "把完整对话历史传给每个工作智能体，方便它理解上下文。" 这会彻底浪费全新上下文的优势，并把主控的规划内容复制到每个工作窗口里。
+- "出现冲突时由主控挑出写得更好的一方。" 静默挑选会向用户掩盖分歧，系统必须重新追问或显式披露冲突。
+- "既然主控已经读过各工作智能体的摘要，就可以省掉验证器。" 主控只是在摘要之间互相比较，而非对照原始来源核查，共享摘要完全可能共同继承同一处幻觉。
 
 ## Taught in
 
-The [supervisor pattern lesson](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/) gives the lead, the workers and the limits, the [shared memory lesson](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/) gives the provenance fields and the read-only checker, and the [failure modes lesson](../../../phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink/) gives the breaker and the audit.
+[监督者 / 编排者-工作者模式课程](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/)给出了主控、工作智能体与运行限制，[共享记忆与黑板模式课程](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/)给出了来源字段与只读校验器，[失败模式：MAST、群体思维、单一化与级联错误课程](../../../phases/16-multi-agent-and-swarms/23-failure-modes-mast-groupthink/)给出了熔断器与季度审计方法。

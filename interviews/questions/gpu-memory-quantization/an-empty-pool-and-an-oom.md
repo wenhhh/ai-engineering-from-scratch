@@ -1,6 +1,6 @@
 ---
 id: an-empty-pool-and-an-oom
-title: The pool was 95 percent empty and the server died
+title: 缓存池空了百分之九十五却触发内存溢出
 card: gpu-memory-quantization
 kind: debug
 level: 3
@@ -16,53 +16,53 @@ related: []
 updated: 2026-11-03
 ---
 
-An SGLang server on a shared workstation ran for four minutes, and then a benchmark with 32 requests in flight crashed it with an out-of-memory error. The scheduler log just before the crash shows `token usage: 0.05`. Explain how the pool was 95 percent empty and the server still ran out of memory, and what you set.
+一台共享工作站上的 SGLang 服务运行了四分钟，随后在执行包含 32 个并发请求的基准测试时因内存溢出（OOM）而崩溃。崩溃前的调度器日志显示 `token usage: 0.05`。请解释为什么缓存池还有 95% 的空余，服务依然耗尽了内存，以及你应当设置什么参数。
 
 ## Short answer
 
-The KV pool is sized once at startup from a snapshot of free memory, and the automatic fraction gave 87.2 percent of what was free to the weights and the pool. Thirty-two requests held 16,095 tokens, 5 percent of a 312,581-token pool, so the pool had reserved 33 GB and used under 2 GB, and the activations of the next forward pass needed memory outside the pool that the operating system no longer had. On a machine that runs anything else, pass `--mem-fraction-static` yourself; with 0.4 the same benchmark finished all 128 requests at concurrency 32.
+KV 缓存池是在启动时根据可用内存快照一次性划分的，自动比例将当时空闲内存的 87.2% 分配给了权重与缓存池。32 个请求共持有 16,095 个词元，仅占 312,581 词元缓存池的 5%，这意味着缓存池预留了 33 GB 却仅使用了不到 2 GB，而下一次前向传播的激活值需要缓存池之外的内存，此时操作系统已无可用空间。在同时运行其他程序的机器上，应手动传入 `--mem-fraction-static`。设为 0.4 后，同一基准测试在并发 32 下顺利完成了全部 128 个请求。
 
 ## Full answer
 
-### Two startups, two pool sizes
+### 两次启动，两种缓存池大小
 
-The manual started the server twice with the same command and no fraction. The first start saw 27.81 GB of system memory available, took a KV budget of 24.25 GB and sized a pool of 227,022 tokens. The second start saw 38.29 GB available, took 33.39 GB and sized 312,581 tokens. Nothing changed in SGLang between the runs; other programs used less memory at the second start. Both budgets were 87.2 percent of the free memory, because the automatic fraction resolved to 0.872.
+手册中曾不带比例参数、使用同一条命令启动过两次服务。第一次启动时看到 27.81 GB 可用系统内存，于是划定了 24.25 GB 的 KV 预算并构建了 227,022 个词元的缓存池。第二次启动时看到 38.29 GB 可用内存，于是划定了 33.39 GB 预算并构建了 312,581 个词元的缓存池。两次运行之间 SGLang 本身没有任何变化，只是第二次启动时其他程序占用的内存更少。两者的预算都是可用内存的 87.2%，因为自动比例解析后的结果均为 0.872。
 
-### The crash
+### 崩溃经过
 
-The last decode line before the crash showed 32 running requests with 16,095 tokens at a token usage of 0.05. The pool had reserved 33 GB and used under 2 GB of it. The next forward pass needed memory for its activations outside the pool, the operating system had none left, one command buffer failed, the scheduler died, and the server killed its whole process tree. An empty pool and an out-of-memory crash were the same event.
+崩溃前的最后一行解码日志显示，当时有 32 个正在运行的请求，共 16,095 个词元，词元使用率为 0.05。缓存池预留了 33 GB，实际只用了不到 2 GB。下一次前向传播需要为激活值分配缓存池之外的内存，但操作系统已没有剩余内存，一个命令缓冲区分配失败，调度器终止，服务随即杀掉了整个进程树。缓存池几乎为空与内存溢出崩溃其实是同一件事。
 
-### How SGLang decides the split
+### SGLang 如何决定划分比例
 
-The fraction is the share of memory for the weights plus the KV pool. Everything else, activations, graphs and other programs, lives outside it. On a GPU the automatic value comes from a reserve: 512 MB plus 1.5 MB for each token of the prefill chunk, more for tensor and pipeline parallelism and for graphs, and at least 10 GiB on a GPU with more than 60 GB. The fraction is the memory minus the reserve, divided by the memory. When the device capacity cannot be read, it becomes 0.95. After the weights load, SGLang measures free memory again, and the KV budget is that free memory minus the share outside the fraction of what was free before loading. On the laptop backend the rule is simpler: the smaller of the fraction of the device working set and the fraction of system memory available right now, and that second term is the snapshot that moved.
+该比例决定的是权重加上 KV 缓存池所占的内存份额。除此之外的一切，包括激活值、计算图以及其他程序，都位于该比例之外。在 GPU 上，自动比例来自一条预留规则：512 MB 加上每个预填充（Prefill）分块词元对应的 1.5 MB，若开启张量并行、流水线并行或计算图捕获则再多留一些，而在显存超过 60 GB 的 GPU 上至少预留 10 GiB。比例等于总内存减去预留值再除以总内存。当无法读取设备容量时，该比例会设为 0.95。权重加载完成后，SGLang 会再次测量空闲内存，KV 预算等于此时的空闲内存减去加载前空闲内存中属于比例之外的那一部分。在笔记本后端上，规则更为简单：取设备工作集比例与当前系统可用内存比例中的较小值，而第二项正是会随时间波动的快照。
 
-### Where the default fails
+### 默认值会在哪些场景失效
 
-- A shared machine: the snapshot at startup does not hold for the life of the server.
-- Unknown capacity: the fraction becomes 0.95 and leaves 5 percent for activations, which one report hit as an out-of-memory error on the first prefill.
-- Memory the estimate does not know about: draft model copies that stay in memory while the target pool is sized, and a 64K-token prompt that ran out of memory in attention although the log reported room for 274,934 tokens.
+- 共享机器：启动时的内存快照并不能在整个服务生命周期内保持有效。
+- 无法读取容量：比例会回退为 0.95，只给激活值留出 5% 的空间，某份报告就在首次预填充时触发了内存溢出错误。
+- 估算未计入的内存：草稿模型副本在计算目标缓存池大小时仍留在内存中，或者某个 64K 词元的提示词在注意力计算中发生内存溢出，尽管日志显示还有容纳 274,934 个词元的空间。
 
-### The fix, and the other direction
+### 修复方式与反向调整方向
 
-With `--mem-fraction-static 0.4` the budget became 19.39 GB, 0.4 of the 48.49 GB snapshot, and the pool held 181,574 tokens, far more than 32 requests of 640 tokens need. A smaller pool cost nothing in this workload, because the workload never filled it. On a dedicated GPU trust the automatic value first. Raise it in steps of 0.02 only when the scheduler log shows a full pool and retractions. Find the upper limit in staging with your longest prompts, run production one or two steps below it, and lower it when long prompts fail with out-of-memory errors in attention.
+加上 `--mem-fraction-static 0.4` 后，预算变为 48.49 GB 快照的 0.4 倍即 19.39 GB，缓存池容量为 181,574 个词元，远超 32 个各 640 词元请求的实际需求。在这类负载下缩小缓存池没有任何代价，因为负载从未填满过它。在独占 GPU 上应首先信任自动计算的值。只有当调度器日志显示缓存池已满并出现请求回退（Retraction）时，才以 0.02 为步长逐步调高。使用最长的提示词在预发布环境中测出上限，生产环境比该上限低一到两步运行；如果长提示词在注意力阶段发生内存溢出错误，则向下调低。
 
-### What to measure
+### 需要观测的指标
 
-Read the `max_total_num_tokens` line at startup, which is the result of the whole calculation. Watch `token usage` in the decode lines; near 1.0 the pool is full. Read the free memory of the machine during the heaviest prefill from the operating system. On the laptop backend the cache memory metric read 0.0 because that backend allocates its pool outside the metric's accounting; the pool log line, about 19,860 MB, is the number to use.
+查看启动日志中的 `max_total_num_tokens` 行，它是整套计算的最终结果。在解码日志行中关注 `token usage`，接近 1.0 说明缓存池已满。在最重的预填充阶段通过操作系统读取机器的空闲内存。在笔记本后端上，缓存内存指标可能显示为 0.0，因为该后端在指标统计体系之外分配缓存池；此时应以缓存池日志行（约 19,860 MB）为准。
 
 ## Follow-ups
 
-- **Level 3:** Why did the second start get a bigger pool than the first when nothing in SGLang changed? Expected: other programs used less memory at the second start, so the snapshot of free memory grew from 27.81 to 38.29 GB and the pool grew with it, from 24.25 to 33.39 GB at the same automatic fraction.
-- **Level 3:** What memory does the fraction cover, and what lives outside it? Expected: the weights plus the KV pool; activations, graphs, autotuning scratch and every other program live outside it, which is why a pool at 87 percent of free memory left nothing for the next forward pass.
-- **Level 4:** On a dedicated GPU, when do you raise the fraction and by how much? Expected: only when the scheduler log shows a full pool and retractions, in steps of 0.02; find the upper limit in staging with your longest prompts, run production one or two steps below it, and lower it when long prompts fail with out-of-memory errors in attention.
+- **Level 3:** 在 SGLang 本身没有任何改动的情况下，为什么第二次启动得到的缓存池比第一次大？ Expected: 第二次启动时其他程序占用的内存更少，因此空闲内存快照从 27.81 GB 升至 38.29 GB，在相同的自动比例下缓存池也随之从 24.25 GB 扩大到了 33.39 GB。
+- **Level 3:** 这个比例覆盖哪些内存，比例之外又有哪些内存？ Expected: 覆盖权重加上 KV 缓存池；激活值、计算图、自动调优临时缓冲区以及其他所有程序都在比例之外，这也是为什么占用了可用内存 87% 的缓存池会导致下一次前向传播无内存可用。
+- **Level 4:** 在独占 GPU 上，何时调高该比例，每次调整多少？ Expected: 仅当调度器日志显示缓存池已满且出现回退时以 0.02 为步长调高；在预发布环境中用最长提示词测出上限，生产环境低一到两个步长运行，若长提示词在注意力阶段发生内存溢出错误则调低。
 
 ## Wrong answers
 
-- "A token usage of 0.05 means the server was nowhere near full." It means the pool was nearly empty; the pool had taken the memory and the activations outside it ran out, so an empty pool and an out-of-memory crash were the same event.
-- "Raise the fraction so that the pool is bigger and the crash goes away." The crash came from memory outside the pool; a bigger fraction takes more from the activations and the other programs, and 0.4 is what fixed it.
-- "The automatic fraction is tuned, so leave it." It assumes the machine belongs to the engine; on a shared machine the snapshot at startup does not hold for the life of the server, and when the capacity cannot be read it becomes 0.95 and fails on the first prefill.
-- "The pool line tells you the memory the server uses." The pool is the largest part and not the whole; one report measured 25 to 40 GB of short-lived allocations outside the accounting from the autotuner and the graph capture.
+- "token usage 为 0.05 说明服务远未达到满载。" 这只说明缓存池几乎是空的；正是缓存池占走了内存而导致池外的激活值无处分配，因此空缓存池与内存溢出崩溃本就是同一事件。
+- "调高比例让缓存池更大，崩溃就会消失。" 崩溃源于缓存池之外的内存不足；更大的比例只会从激活值和其他程序手中抢走更多空间，真正解决问题的是把比例降到 0.4。
+- "自动比例是调优过的，不用管它。" 自动比例假设整台机器归推理引擎独占；在共享机器上，启动时的快照不会一直成立，而在无法读取设备容量时比例会变成 0.95 并在首次预填充时崩溃。
+- "缓存池日志行就代表服务使用的全部内存。" 缓存池只是最大头而不是全部；有报告曾测出自动调优器和图捕获在统计之外产生了 25 到 40 GB 的短生命周期内存分配。
 
 ## Taught in
 
-[--mem-fraction-static and startup sizing](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md) has the crash log, the formula and the GB10 starts.
+[--mem-fraction-static 与启动容量规划](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md)记录了崩溃日志、计算公式以及 GB10 上的启动实测。

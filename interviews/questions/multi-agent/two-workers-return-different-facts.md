@@ -1,6 +1,6 @@
 ---
 id: two-workers-return-different-facts
-title: Two workers returned different facts, the report shows one
+title: 两个工作节点返回矛盾事实，报告却只写了其中一个
 card: multi-agent
 kind: debug
 level: 3
@@ -16,55 +16,55 @@ related: [multi-agent/why-a-fresh-context-wins]
 updated: 2026-11-03
 ---
 
-In a lead-and-workers research system, two workers answered overlapping sub-questions with numbers that contradict each other. The final report contains one of the numbers and no mention of the other. The user found the second number in a source and asks why the report hid it. Where did the system fail, and what do you change?
+在一个主控与多工作节点组成的研究系统中，两个工作智能体在回答有重叠的子问题时给出了相互矛盾的数据。最终报告只写了其中一个数字，对另一个只字未提。用户在原始来源里看到了第二个数字，质问为什么报告将其隐藏。系统究竟在哪一环出了问题，你会在设计上做哪些修改？
 
 ## Short answer
 
-The lead resolved a synthesis conflict by picking one side in silence, which the lesson calls the worst failure in this pattern, because the user never learns that a disagreement happened. Two upstream causes made it likely: the decomposition gave two workers the same ground, and no worker had a scope that stopped it from drifting into the other's territory. The fix is a lead that detects contradiction between worker outputs and either re-asks with a narrower question or writes the disagreement into the answer, plus provenance on every synthesized claim.
+主控在遇到综合冲突时默默挑选了其中一方，课程将此称为该模式中最糟糕的故障，因为用户根本无从得知背后存在分歧。上游有两个诱因促成了这一局面：任务拆解把同一块领域派发给了两个工作节点，而且工作节点缺乏阻止自己越界进入他人职责范围的边界约束。修复方案是让主控具备检测工作节点输出矛盾的能力，遇到冲突时要么收窄问题重新派发，要么将分歧如实写入最终答案，同时要求每一条综合主张都附带来源信息。
 
 ## Full answer
 
-### Three failure modes in the pattern
+### 该模式下的三类典型故障
 
-| Failure | What happened here |
+| 故障模式 | 在本案例中的表现 |
 |---|---|
-| The lead hallucinates the plan | Sub-questions overlapped, so two workers researched the same fact |
-| Workers over-explore | A worker without a scope boundary drifted past its question into another's |
-| Synthesis conflict | Two contradictory facts arrived, and the lead picked one without a note |
+| 主控幻觉式拆解计划 | 拆出的子问题彼此重叠，导致两个工作节点检索了同一项事实 |
+| 工作节点过度探索 | 缺乏范围边界的工作节点跑出了自己的子问题，侵入了另一个节点的领域 |
+| 综合冲突 | 收到两条相互矛盾的事实后，主控未加任何说明就静默采用了其中一条 |
 
-The third is the one the user saw. The first two made it happen.
+第三条是用户直接看到的症状，而前两条则是埋下祸根的诱因。
 
-### Detect the conflict without a model
+### 不依赖模型调用的冲突检测方法
 
-The lesson asks how to detect contradiction without a model call. Canonicalize the claims: extract each number with its unit and the entity it describes, key it by sub-question, and compare. Two different values under one key is a conflict. For non-numeric claims, flag a key only when the two workers state different claims. Different cited sources alone are not a conflict. Let the lead handle a flagged key.
+课程讨论了如何在不额外发起模型调用的情况下检测矛盾。做法是将主张规范化：提取每个数值、单位及其所描述的实体，按子问题建键并逐一比对。同一键下出现两个不同数值即判定为冲突。对于非数值型主张，仅当两个工作节点陈述了不同结论时才标为冲突，仅仅引用来源不同并不算冲突。检测到标记后，再交由主控决策处理。
 
-### What the lead does with a conflict
+### 主控遇到冲突后的正确做法
 
-1. **Re-ask.** Spawn a worker on a tighter question aimed at the disagreement, which adds a round.
-2. **Surface it.** Write both values into the answer with their sources and say that they disagree.
-3. **Never pick in silence.** A chosen value with no note is the failure in the prompt.
+1. **重新提问。** 针对分歧点派生一个范围更窄的工作智能体，代价是多增加一轮调用。
+2. **显式呈现。** 把两个数值连同各自来源一起写进答案，并明确说明二者存在分歧。
+3. **绝不静默选边。** 不加注释地挑一个数交差，正是题干中发生的那类故障。
 
-### Prevent the overlap
+### 从源头预防职责重叠
 
-Decompose broad first and narrow later, and give each worker an explicit scope in its prompt: the sub-question, what is out of scope, and the sources to prefer. Add a worker timeout at about twice the median runtime and a token cap per worker, so that a worker that wanders is cut and the lead re-spawns with a narrower question or proceeds without it.
+先按广度拆解、再按深度细化，并在每个工作智能体的提示词中写死明确边界：负责的子问题、明确超出范围的内容以及优先使用的来源。为每个工作节点设置约为中位运行时间两倍的超时以及词元上限，一旦出现越界漫游就及时截断，由主控缩小问题重派或直接跳过该结果继续推进。
 
-### Provenance on the synthesis
+### 为综合过程加上来源信息
 
-Each claim in the final answer carries the worker and the source it came from. That makes the hidden second number impossible, because a claim with two sources shows two values, and it makes the post-mortem a read of the trace instead of a guess.
+最终答案中的每一条主张都必须标注产出它的工作智能体与原始来源。这样一来，隐藏第二个数字几乎不可能发生，因为同一主张下如果对应两个来源，就会直接暴露出两个数值，事后复盘也能直接对照执行追踪定位，而不必靠猜。
 
 ## Follow-ups
 
-- **Level 3:** Why is a silent pick worse than a wrong pick with a note? Expected: a noted disagreement lets the reader check the sources, while a silent pick presents an unresolved fact as settled.
-- **Level 3:** The re-ask adds a round and the latency target is tight. What do you do? Expected: surface the disagreement in the answer instead of re-asking, and record the key for a later run.
-- **Level 4:** How do you test the conflict detector? Expected: feed it worker outputs with a planted contradiction on one key and matching values on others, and assert that exactly that key is flagged.
-- **Level 4:** The two workers agree and are both wrong. What catches that? Expected: nothing in the lead, because agreement is not correctness, so an independent verifier with its own source access has to check the claim.
+- **Level 3:** 为什么静默挑选比「选错但附带说明」更糟糕？ Expected: 附带分歧说明能让读者自行去原始来源核对，而静默挑选则是把一个尚未解决的争议包装成既定事实。
+- **Level 3:** 如果延迟指标很紧、不允许再多跑一轮重新提问，该怎么办？ Expected: 直接在最终答案中如实呈现两方分歧及各自来源，不再发起重问，并记录该键以便后续离线排查。
+- **Level 4:** 如何测试这套冲突检测器是否可靠？ Expected: 构造测试样本，在一个键上人为植入矛盾值、在其他键上保持一致，断言检测器精确标出且只标出那个植入冲突的键。
+- **Level 4:** 如果两个工作节点彼此一致，但给出的都是错的，什么机制能抓出来？ Expected: 主控自己抓不出来，因为互相一致不代表正确，必须依靠拥有独立来源访问权限的只读验证器去对照原始来源核查。
 
 ## Wrong answers
 
-- "Add a rule to the lead's prompt that says be careful with numbers." The lead did not know a conflict existed, and a prompt does not compare worker outputs.
-- "Trust the worker with the higher confidence." Confidence is not correctness, and the user still never learns that a disagreement happened.
-- "Run three workers per sub-question and take the majority." A majority can be wrong together, it triples the cost, and the overlap that caused the conflict stays in the plan.
+- "在主控提示词里加一条规则，提醒它对数字多加小心。" 主控根本不知道发生过冲突，光靠提示词也不会自动比对工作节点的原始输出。
+- "采信置信度更高的那个工作节点。" 高置信度不等于正确，而且用户依然被蒙在鼓里，不知道曾经出现过矛盾事实。
+- "每个子问题跑三个工作节点然后少数服从多数。" 多数派同样可能集体犯错，不仅成本翻三倍，导致冲突的任务重叠问题也依然存在。
 
 ## Taught in
 
-The [supervisor pattern lesson](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/) names the synthesis conflict and the worker timeout and token cap.
+[监督者 / 编排者-工作者模式课程](../../../phases/16-multi-agent-and-swarms/05-supervisor-orchestrator-pattern/)指出了综合冲突故障以及工作节点超时和词元上限控制。

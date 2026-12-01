@@ -1,6 +1,6 @@
 ---
 id: momentum-in-a-narrow-valley
-title: Why plain gradient descent zigzags and momentum does not
+title: 为什么普通梯度下降来回震荡而动量法不会
 card: math-classical-ml
 kind: concept
 level: 2
@@ -16,48 +16,48 @@ related: [math-classical-ml/reverse-mode-one-pass]
 updated: 2026-11-03
 ---
 
-You minimize the Rosenbrock function from the point (-1, 1). Plain gradient descent creeps along the curved valley and needs thousands of steps. The same run with momentum arrives much sooner. Explain what the valley does to plain descent and what momentum changes.
+你从点 (-1, 1) 出发最小化 Rosenbrock 函数。普通梯度下降沿着弯曲的山谷缓缓爬行，需要数千步才能接近终点，而加上动量法后很快就能到达。请解释这座山谷对普通梯度下降造成了什么影响，以及动量法改变了什么。
 
 ## Short answer
 
-In a narrow valley the gradient points across the valley, not along it, so each plain step jumps from one wall to the other and makes little progress toward the minimum. Momentum keeps a velocity that sums past gradients. The across components flip sign and cancel, the along component keeps its sign and builds up, so the path is smooth and fast.
+在狭窄山谷中，梯度主要指向山谷两侧而非谷底延伸方向，因此普通梯度下降每一步都在两面谷壁间来回横跳，向最小值前进的步伐微乎其微。动量法维护一个累加历史梯度的速度向量。在反复横跳的方向上，梯度正负交替从而相互抵消；而在沿着谷底前进的方向上，梯度符号一致从而不断累积加速，因此轨迹既平滑又迅速。
 
 ## Full answer
 
-### The function
+### 目标函数形态
 
-The function is (1 - x)^2 + 100 (y - x^2)^2. Its minimum is at (1, 1), at the bottom of a curved valley. The factor 100 makes the valley walls steep and the floor almost flat, so the gradient is large across the valley and small along it.
+该函数为 (1 - x)^2 + 100 (y - x^2)^2。它的最小值位于 (1, 1)，坐落在一个弯曲山谷的谷底。系数 100 让山谷两侧的崖壁异常陡峭而谷底几乎平坦，因此梯度在垂直于山谷的方向上极强，在沿着山谷的方向上极弱。
 
-### Plain descent
+### 普通梯度下降的困境
 
-The update is w = w - lr times gradient. The step size is set by the learning rate alone. A learning rate large enough to move along the floor overshoots across the walls, and a learning rate small enough to stay inside the walls crawls along the floor. The lesson runs this with a learning rate of 0.0005 for 5000 steps and still sees slow progress.
+更新规则为 w = w - lr 乘以 gradient，步长完全由学习率单独决定。学习率大到足以沿谷底推进时，会在两面谷壁之间来回过冲；学习率小到能留在谷壁之内时，在谷底又爬得像蜗牛一样慢。课程中以 0.0005 的学习率运行 5000 步后，进展依然十分缓慢。
 
-### Momentum
+### 动量法如何化解
 
 ```text
 v = beta * v + gradient
 w = w - lr * v
 ```
 
-The velocity is an exponential sum of past gradients. Components that flip sign at each step cancel inside the sum. Components with a stable sign add up and the ball rolls faster along the floor. The lesson uses beta equal to 0.9, which keeps about the last ten gradients in play. A larger beta gives more smoothing and a slower response when the valley turns.
+速度项本质上是过去梯度的指数加权和。在每一步符号反转的分量会在求和中彼此抵消，而符号稳定的分量则会不断累加，推动小球沿着谷底越滚越快。课程采用的 beta 等于 0.9，大致相当于保留最近十步的梯度在发挥作用。beta 越大，平滑效果越强，但在山谷急转弯时响应也会更迟缓。
 
-### Where this leads
+### 进一步的演进
 
-Adam goes one step further and also divides each weight's step by the running size of its gradients, so each weight gets its own step size. On the Rosenbrock run in the lesson, Adam with a learning rate of 0.01 converges fastest, momentum follows a smoother path, and plain descent trails.
+Adam 更进一步，把每个权重的步长除以各自梯度的历史累积尺度，相当于为每个权重分配独立的步长。在课程的 Rosenbrock 实验里，学习率 0.01 的 Adam 收敛最快，动量法走出了更平滑的轨迹，而普通梯度下降远远落后。
 
 ## Follow-ups
 
-- **Level 2:** What does beta control? Expected: how much of the past velocity survives each step; 0.9 keeps roughly the last ten gradients.
-- **Level 3:** Momentum overshoots the minimum and comes back. Why? Expected: the velocity carries the point past the bottom when the gradient has already changed sign; a smaller beta or a decaying learning rate damps it.
-- **Level 3:** How does this zigzag show up in a real training run? Expected: the loss drops fast and then plateaus while the weights oscillate; a smaller learning rate or momentum smooths it.
-- **Level 4:** Why does Adam help on the same valley beyond what momentum does? Expected: it scales each weight's step by the inverse of its running gradient size, so the steep direction takes small steps and the flat direction takes large ones.
+- **Level 2:** 参数 beta 控制什么？ Expected: 控制每一步后有多少历史速度保留下来；0.9 大约保留最近十个梯度的影响。
+- **Level 3:** 动量法冲过了最小值点又折返回来，为什么？ Expected: 即使梯度已经变号，惯性速度仍会把参数推过谷底；调小 beta 或采用衰减学习率可以抑制这种过冲。
+- **Level 3:** 这种来回震荡在真实模型训练中会呈现什么现象？ Expected: 损失先快速下降，随后在平台期附近停滞，同时权重持续震荡；调小学习率或引入动量可以平滑它。
+- **Level 4:** 在同一座山谷中，为什么 Adam 能在动量法之外带来进一步帮助？ Expected: 它用各自梯度历史幅度的倒数去缩放每个权重的步长，从而让陡峭方向迈小步、平坦方向迈大步。
 
 ## Wrong answers
 
-- "Raise the learning rate until plain descent moves faster." A larger step jumps further across the valley and diverges before it speeds up the along direction.
-- "Momentum is a bigger learning rate." The velocity grows only where gradients keep their sign and cancels where they flip, which a scalar learning rate cannot do.
-- "The valley is a local minimum, so the optimizer is stuck." The gradient is not zero on the valley floor. The point moves at every step, slowly.
+- "把学习率调大直到普通梯度下降跑快为止。" 更大的步长会在横跨山谷的方向上跳得更远，还没等沿着谷底提速就已经发散了。
+- "动量法只不过是更大的学习率。" 速度只在梯度符号保持一致的方向上增长，在符号翻转的方向上则会抵消，这是标量学习率绝不可能做到的。
+- "山谷底是一个局部极小值，所以优化器卡住了。" 谷底处的梯度并不为零，参数其实在每一步都在移动，只是推进得极慢。
 
 ## Taught in
 
-The [optimization lesson](../../../phases/01-math-foundations/08-optimization/) builds plain descent, momentum and Adam and runs them on the Rosenbrock function.
+[优化算法课](../../../phases/01-math-foundations/08-optimization/)从零实现了普通梯度下降、动量法与 Adam，并在 Rosenbrock 函数上对比了它们的表现。

@@ -1,6 +1,6 @@
 ---
 id: image-tokens-per-image
-title: How much context one image costs
+title: 一张图像在上下文窗口中占多少词元
 card: multimodal
 kind: estimate
 level: 1
@@ -16,15 +16,15 @@ related: [multimodal/vlm-three-parts]
 updated: 2026-11-03
 ---
 
-A product manager asks how much of the context window one image uses in a LLaVA-style model with a 336-pixel encoder. Give the number, say where it comes from, and say how it changes with high-resolution tiling or with a query-based bridge.
+一位产品经理询问：在采用 336 像素视觉编码器的 LLaVA 风格模型中，一张图像会占用多少上下文窗口。请给出具体数字、推导来源，并说明改用高分辨率分块切片或基于查询向量的桥接器时这个数字会如何变化。
 
 ## Short answer
 
-One image costs 576 tokens: the encoder cuts the 336-pixel image into 14-pixel patches, a 24 by 24 grid, and the projector passes every patch token through. In a 2048-token context that leaves 1472 tokens for text; at 32k or 128k it is a small share. Tiling multiplies it: a 2 by 2 grid of 336-pixel crops plus one global thumbnail gives about 2880 tokens per image, and a 1 by 3 grid plus the thumbnail gives fewer, because it has one crop less. A query-based bridge compresses any image to a fixed 32 tokens, and a resampler to 64.
+一张图像会消耗 576 个词元：视觉编码器将 336 像素图像切分成 14 像素大小的图像块，形成 24 乘 24 的网格，投影器随后把每一个图像块词元直接传给语言模型。在 2048 词元的上下文窗口中，这会占去四分之一以上，只留下 1472 个词元给文本；而在 32k 或 128k 窗口中则只占很小比例。采用高分辨率分块切片会成倍放大开销：2 乘 2 网格的 336 像素切片加上一张全局缩略图大约产生 2880 个词元，而 1 乘 3 网格加上缩略图则因为少了一块切片而略少一些。相反，基于查询向量的桥接器能把任意图像压缩到固定的 32 个词元，重采样器则压缩到 64 个。
 
 ## Full answer
 
-### Where the count comes from
+### 词元数量推导
 
 ```text
 336 / 14 = 24 patches per side
@@ -32,41 +32,41 @@ One image costs 576 tokens: the encoder cuts the 336-pixel image into 14-pixel p
 each token: 1024 wide from the encoder, 4096 wide after the projector
 ```
 
-The earlier 224-pixel encoder gave 256 tokens. The move to 336 pixels raised the count to 576, and the training sequences stayed at 2048 tokens.
+早期的 224 像素编码器每张图对应 256 个词元。升级到 336 像素后词元数增加到 576，而当时的训练总序列长度依然维持在 2048 个词元。
 
-### What it costs in context
+### 在不同上下文窗口中的占比
 
-| Context | One image |
+| 上下文长度 | 单张图像开销 |
 |---|---|
-| 2048 | 576 tokens, leaving 1472 for text |
-| 32k | a small share |
-| 128k | a rounding error |
+| 2048 | 占 576 个词元，文本仅余 1472 |
+| 32k | 占很小的比例 |
+| 128k | 几乎可忽略的零头 |
 
-### Tiling for high resolution
+### 面向高分辨率的分块切片（Tiling）
 
-Documents and charts need more pixels. The tiling scheme splits the image into a 2 by 2 or 1 by 3 grid of 336-pixel crops, adds one low-resolution global view, and concatenates the tokens of every crop: about 2880 visual tokens per image for the 2 by 2 grid, and fewer for the 1 by 3 grid, which has one crop less. Reading and chart scores jumped with it.
+文档和图表理解需要看清更多像素细节。分块切片方案会把原图切成 2 乘 2 或 1 乘 3 网格的 336 像素子图，再附加一张低分辨率全局缩略视图，最后把所有子图的词元拼接起来：2 乘 2 网格大约产生 2880 个视觉词元，1 乘 3 网格因为少了一块子图而略少一些。引入切片后，图内文字识别与图表理解基准分数随之大幅跃升。
 
-### The compressing bridges
+### 压缩型模态桥接器
 
-A query-based bridge uses a fixed set of 32 learned query vectors that cross-attend to the patch tokens, so any image becomes 32 tokens. A resampler with 64 latents does the same at 64. The price is a bottleneck: the language model never sees the raw patches.
+基于查询向量的桥接器维护一组数量固定为 32 的可学习查询向量，通过交叉注意力读取图像块词元，从而将任意尺寸的图像压缩为固定 32 个词元；含 64 个隐向量的重采样器则固定输出 64 个词元。代价是信息瓶颈：语言模型永远看不到未经压缩的原始图像块。
 
-### How many tokens you need
+### 实际究竟需要多少视觉词元
 
-The ablations in the recipes lesson put the sweet spot for most tasks at 576 to 1024 visual tokens per image, 64 as too few for reading text, and 2048 or more as useful only for documents and charts. The token count explains more of the variance in benchmark scores than the connector architecture does.
+开放权重方案课程中的消融实验指出，大多数任务的甜点区间在每张图 576 到 1024 个视觉词元；64 个对于阅读图内文字明显太少，而 2048 及以上通常只对密集文档和复杂图表有明显收益。在基准分数方差的解释力上，每张图的视觉词元数量本身甚至比连接器架构更重要。
 
 ## Follow-ups
 
-- **Level 1:** Why does a higher input resolution raise the token count? Expected: the patch size is fixed, so more pixels per side means more patches per side, and the count grows with the square of the side.
-- **Level 2:** Which tasks justify the tiling cost? Expected: text in images, charts and documents; general scene questions gain little from it.
-- **Level 2:** When does the 32-token bridge win? Expected: when the token budget binds, as with long video or many images per prompt; for one image in a long context the compression buys little.
-- **Level 3:** How do you size the budget for video? Expected: tokens per frame times frames, so a compressing bridge or heavy frame sampling is the only way to fit minutes of video; count the tokens before you pick the bridge.
+- **Level 1:** 为什么提高输入图像分辨率会拉高视觉词元数量？ Expected: 因为单个图像块的像素边长是固定的，每条边像素越多就会切出越多的块，总词元数随边长的平方增长。
+- **Level 2:** 哪些任务真正值得付出高分辨率切片的词元代价？ Expected: 图内文字读取、统计图表和复杂文档解析；普通的自然场景问答从中获益很少。
+- **Level 2:** 32 词元桥接器在什么场景下会胜出？ Expected: 当词元预算成为硬瓶颈时，例如长视频理解或单条提示词中塞入大量图像；如果长上下文里只有一张图，过度压缩反而得不偿失。
+- **Level 3:** 如何为视频输入规划上下文词元预算？ Expected: 按每帧词元数乘以采样帧数估算，因此想要装下几分钟的视频，要么使用压缩型桥接器，要么大幅降低抽帧频率；选型前必须先把总词元数算清楚。
 
 ## Wrong answers
 
-- "An image costs one token, the placeholder." The placeholder is replaced by one embedding per patch token before the forward pass; the encoder grid sets the count.
-- "Higher resolution is free because the encoder is fixed." More patches means more visual tokens in the language model's sequence, and the language model's compute grows with them.
-- "The connector decides the quality, so pick the bridge first." At a fixed token count the connector barely matters; the token count and the encoder matter more.
+- "一张图片只占一个占位符词元。" 占位符会在前向传播前被替换成每个图像块对应的嵌入向量，实际长度由编码器网格决定。
+- "编码器参数是固定的，所以提高分辨率没有额外开销。" 图像块变多意味着送进语言模型序列的视觉词元变多，语言模型每一层的计算量都会跟着上涨。
+- "连接器架构决定最终质量，应该先挑桥接器。" 在固定词元数的前提下不同连接器差距很小，真正拉开差距的是视觉词元数量与视觉编码器质量。
 
 ## Taught in
 
-The [LLaVA lesson](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) counts the tokens per image and per tiled image, the [BLIP-2 lesson](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/) explains the fixed-count bridge, and the [recipes lesson](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) gives the token budget ablations.
+[LLaVA 与视觉指令微调课程](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/)计算了单图与切片图像的词元数，[从 CLIP 到 BLIP-2：作为模态桥接器的 Q-Former 课程](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/)解释了固定输出词元的桥接器，[开放权重 VLM 方案：真正重要的因素课程](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/)则给出了词元预算消融数据。

@@ -1,6 +1,6 @@
 ---
 id: five-agents-and-a-vote
-title: Five agents and a vote made the answers worse
+title: 五个智能体投票反而让答案更差
 card: multi-agent
 kind: tradeoff
 level: 2
@@ -16,57 +16,57 @@ related: [multi-agent/three-copies-of-one-model-voted]
 updated: 2026-11-03
 ---
 
-A team added an ensemble to a question-answering task: five agents on the same model debate until they agree, then answer. Accuracy fell below the single agent. They want to add more agents. What went wrong, and what would you change first?
+一个团队在问答任务中引入了集成机制：让五个基于同一模型的智能体辩论直至达成一致，然后给出答案。结果准确率反而低于单智能体，他们打算再增加更多智能体。问题出在哪里，你第一步会先改什么？
 
 ## Short answer
 
-Whether debate helps depends on structure, not on the count: who talks to whom, how many rounds, whether the agents are different, and whether anyone argues against. Five copies of one model share their errors, so the vote is correlated, and debate until agreement rewards the most confident agent through conformity. Change the composition before the count: start from self-consistency with one strong model, then swap one agent for a different base model, bound the rounds at two or three, and add a judge that does not vote.
+辩论是否有效取决于结构而非数量：谁与谁对话、进行几轮、智能体之间是否存在差异，以及是否有人提出反方意见。同一模型的五个副本会共享相同的错误，因此投票高度相关，而辩论直到一致则会通过从众效应让语气最笃定的智能体胜出。应先调整组成结构而非盲目加数：先从单一强模型的自一致性采样起步，再将其中一个智能体替换为不同的基座模型，将辩论限制在两到三轮以内，并增加一个不参与投票的独立裁判。
 
 ## Full answer
 
-### The baseline they skipped
+### 被他们跳过的基线方案
 
-Self-consistency samples one model several times at a temperature above zero and takes the majority over the reasoning paths. On a grade-school math set it gave large gains with 40 samples over one greedy decode. Its limit is that one model's errors are correlated by construction. A systematic bias is in every sample. That is also the team's ensemble with extra coordination.
+自一致性（Self-consistency）是在高于零的温度下对同一模型采样多次，再对多条推理路径取多数表决。在小学数学题数据集上，相比单次贪心解码，40 次采样带来了显著提升。它的局限在于同一模型的错误在构造上天然相关，系统性偏差会出现在每一次采样中。题干中那个团队的方案，本质上只是加了额外协调开销的同模型采样。
 
-### Heterogeneity is the knob
+### 异构性才是关键旋钮
 
-Replacing one of the agents with a different base model gives a bigger gain than adding one more copy. Each independent source of error is worth more than another correlated sample. In the limit, three different models beat five copies of one on tasks with a clean ground truth. The literature's name for the design that leans on this is adversarial heterogeneous debate: different models, and one of them argues against.
+与其多加一个同模型副本，不如把其中一个智能体换成不同的基座模型，这样带来的收益更大。每个独立的错误来源都比多一份相关样本更有价值。在极限情况下，在拥有清晰标准答案的任务上，三个不同模型的组合就能胜过五个同模型副本。文献中将依赖这一原理的设计称为对抗式异构辩论：采用不同模型，且其中至少有一个专门负责反驳。
 
-### Rounds and conformity
+### 轮次与从众效应
 
-Debate can also degrade accuracy. Agents adjust their stance to match a critic even when the critic is wrong, and debate until agreement rewards whoever pushes hardest. Bound the rounds, two to three is typical, and give the final call to a separate judge that scores the consensus and does not vote. A survey of debate strategies found that variants structurally like self-consistency often underperform it at the same budget, and that debate helps most when agents are heterogeneous and the structure is adversarial.
+辩论同样可能拉低准确率。即使批评者是错的，智能体也会为了迎合而调整立场；而辩论直至达成一致，实际上是在奖励坚持最久、语气最硬的那一方。应当把辩论限制在两到三轮（典型上限），并把最终裁决权交给不参与投票的独立裁判来评估共识。一项关于辩论策略的综述发现，在相同预算下，结构上接近自一致性的辩论变体往往表现不如自一致性，只有当智能体异构且结构具备对抗性时，辩论的收益才最明显。
 
-### Topology and the tax
+### 拓扑结构与协调税
 
-| Topology | Best for |
+| 拓扑结构 | 最适用场景 |
 |---|---|
-| Graph, any to any | Research, where agents critique each other |
-| Star, one hub | Fast factual consolidation |
-| Chain | Stepwise refinement |
+| 全连接图（任意两两通信） | 研究类任务，智能体需要互相质疑批评 |
+| 星型（单一中心节点） | 快速的事实汇总整合 |
+| 链式 | 分步渐进式精修 |
 
-On a graph the coordination tax appears past about 4 agents: wall-clock and tokens grow faster than quality, because every window fills with every peer's output. The ceiling is empirical and tied to current context capacity, not fundamental.
+在全连接图上，一旦超过约 4 个智能体就会出现协调税：端到端耗时和词元消耗的增长速度开始超过质量提升，因为每个智能体的上下文窗口都被同伴的输出填满。这一上限来自当前上下文容量的实证限制，而非理论极限。
 
-### A sequence that measures each step
+### 逐步度量并推进的演进路径
 
-1. Self-consistency at five samples on one strong model. This is the cheap baseline.
-2. Heterogeneous voting at three agents if accuracy matters. Measure the delta.
-3. Debate only when the task has structure and bounded rounds are feasible.
-4. Log the minority cluster every time. A minority that is persistently right is a diversity signal.
-5. Report tokens and wall-clock next to accuracy, because better accuracy at ten times the cost is a business decision.
+1. 在单个强模型上做五次采样的自一致性，这是最省钱的基线。
+2. 如果对准确率要求更高，尝试三个异构智能体的投票并测量增量收益。
+3. 仅在任务本身有明确结构且轮次有上限时才启用辩论。
+4. 每次都记录少数派簇，持续正确的少数派往往是珍贵的多样性信号。
+5. 将词元开销和端到端耗时与准确率并列汇报，因为花费十倍成本换取更高准确率是一项商业决策。
 
 ## Follow-ups
 
-- **Level 2:** Why does adding a sixth copy of the same model not help? Expected: it adds one more correlated sample, so the shared bias gets one more vote.
-- **Level 2:** What does the judge do that the voters cannot? Expected: it scores the final consensus without having taken a position, so conformity pressure does not move it.
-- **Level 3:** When is plain self-consistency the right final answer? Expected: a simple task with a clean ground truth, where five samples of one strong model are as accurate as any ensemble and far cheaper.
-- **Level 3:** The task is opinion-shaped. What happens to the vote? Expected: agents converge on the most confident-looking answer rather than the most correct one, so a vote is an opinion poll and should be labeled as one.
+- **Level 2:** 为什么再增加第六个同模型副本没有帮助？ Expected: 它只是又增加了一个高度相关的样本，让原本共享的偏差多获得一票而已。
+- **Level 2:** 独立裁判能做到什么投票智能体做不到的事？ Expected: 它在评估最终共识前没有预设站队立场，因此不会受到从众压力的干扰。
+- **Level 3:** 什么时候纯粹的自一致性就是最佳最终方案？ Expected: 对于存在清晰标准答案的简单任务，单个强模型采样五次即可达到与任何集成方案相当的准确度，且成本低得多。
+- **Level 3:** 如果任务本身偏主观观点型，投票会发生什么？ Expected: 智能体会向看起来最自信的表达收敛，而不是向最正确的答案收敛，因此投票结果更接近民意调查，应当明确标注其性质。
 
 ## Wrong answers
 
-- "Add more agents until the vote stabilizes." A stable wrong vote is still wrong, and past about four agents on a graph the cost grows faster than the quality.
-- "Let them debate until they agree, because agreement means confidence." Unbounded debate rewards conformity, and the agreed answer is the loudest one, not the right one.
-- "Use the same model at different temperatures for diversity." That is self-consistency, and the systematic bias of the model survives every temperature.
+- "继续增加智能体数量，直到投票结果稳定为止。" 稳定的错误投票依然是错的，而且在全连接图上超过约四个智能体后，成本增长会远超质量收益。
+- "让他们辩论到达成一致，因为一致就意味着高置信度。" 无上限辩论只会助长从众效应，最后达成一致的往往是声音最大的一方，而非正确的一方。
+- "对同一模型使用不同温度来制造多样性。" 这本质上仍是自一致性，模型自身的系统性偏差在任何温度下都不会消失。
 
 ## Taught in
 
-The [voting and debate topology lesson](../../../phases/16-multi-agent-and-swarms/15-voting-debate-topology/) builds the four topologies and measures the coordination tax.
+[投票、自一致性与辩论拓扑课程](../../../phases/16-multi-agent-and-swarms/15-voting-debate-topology/)构建了四种拓扑结构并测量了协调税。

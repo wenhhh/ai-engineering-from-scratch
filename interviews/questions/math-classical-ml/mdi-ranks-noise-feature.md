@@ -1,6 +1,6 @@
 ---
 id: mdi-ranks-noise-feature
-title: A forest that ranks a user id as its top feature
+title: 随机森林把用户 ID 排成了最重要的特征
 card: math-classical-ml
 kind: debug
 level: 3
@@ -16,47 +16,47 @@ related: [math-classical-ml/gini-for-a-mixed-node, math-classical-ml/bag-or-boos
 updated: 2026-11-03
 ---
 
-A random forest's feature importance puts a user id column near the top of the list. The column is an integer with a different value in almost every row. The team wants to build a product rule around it. What do you tell them, and how do you check?
+随机森林的特征重要性把一个用户 ID 列排在了榜单最前列。这一列是整数，几乎每一行都有不同的值。团队想基于它制定一条产品规则。你该如何向他们解释，又该如何验证？
 
 ## Short answer
 
-The default importance is the mean decrease in impurity, summed over every split that used the feature. A column that is distinct on nearly every row offers a huge number of candidate thresholds, so trees split on it to carve out small pure groups by chance, and those impurity drops add up on the training data. Run a permutation importance check instead: shuffle the column on held-out data, measure the drop in accuracy, and expect close to zero for an id.
+随机森林默认的特征重要性是平均不纯度下降量（MDI），它把所有使用该特征的分裂所带来的不纯度降幅累加起来。一列几乎每行取值都不同的特征会提供海量候选分裂阈值，树就会利用它靠运气切出许多小的纯样本组，这些不纯度下降在训练集上不断累加。应当改跑排列重要性（Permutation importance）检验：在留出数据上打乱这一列的值并测量准确率下降幅度，如果是纯噪声 ID，降幅应当接近于零。
 
 ## Full answer
 
-### What the default number measures
+### 默认重要性的计算方式
 
 ```text
 importance(feature) = sum over nodes that split on it of
                       (samples at node / total samples) * impurity decrease
 ```
 
-The number is a by-product of training, so it costs nothing, and it is biased in two ways the lesson names: toward features with many distinct values, and toward features with many possible split points. An id column is the extreme case of both. Each tree can find a threshold that isolates a handful of rows with the same label, the gain looks real on the bootstrap sample, and nothing in the formula asks whether it transfers.
+这个数字是训练过程的免费副产品，课程指出了它的两项固有偏差：偏向于拥有更多不同取值的特征，以及偏向于拥有更多候选分裂点的特征。用户 ID 列正是这两点的极端代表。每棵树总能找到一个阈值恰好把几个同标签的样本孤立出来，这个增益在自助采样集上看起来很真实，但公式里没有任何环节去检验它能否泛化到新数据上。
 
-### The check that does ask
+### 真正检验泛化能力的方法
 
-The permutation method shuffles one feature's values on data the model did not train on and measures how much the score drops. A feature the model needs produces a large drop. A feature that only absorbed training noise produces none. It costs one evaluation per feature per repeat, which is slower than the default, but it answers the question the team is asking. The lesson sets this exact case as an exercise: a high cardinality noise feature that the impurity method ranks high and the permutation method does not.
+排列重要性在模型未曾见过的留出数据上打乱单个特征列的取值，并观察模型得分下降了多少。模型真正依赖的特征在被打乱后会导致得分大幅下跌；只吸收了训练噪声的特征则几乎不会引起得分变化。它需要为每个特征的每次重复计算跑一次完整评估，速度比默认方法慢，但它回答的才是团队真正关心的问题。课程中专门把这当成一道练习题：构造一个高基数纯噪声特征，不纯度方法会把它排到高位，而排列重要性不会。
 
-### What to tell the team
+### 应该向团队传达的行动方案
 
-1. The ranking they saw does not mean the id predicts anything.
-2. Run the permutation check on a validation set with several shuffles and average.
-3. Retrain without the id and compare validation scores. If the score holds, the id carried nothing.
-4. If the permutation check also scores the id high, treat it as leakage: ids that correlate with the target through time or data source will not hold in production, and no product rule should rest on them.
+1. 他们看到的高排名并不代表这个 ID 具有任何预测能力。
+2. 在验证集上对该列做多次打乱并取平均，运行排列重要性检查。
+3. 去掉该 ID 重新训练并对比验证分数；如果分数保持不变，说明该 ID 没有携带有效信息。
+4. 如果排列重要性也把该 ID 排得很高，应将其视为数据泄漏：通过时间顺序或数据来源与目标变量暗中关联的 ID 在生产环境中会失效，绝不能基于它制定任何产品规则。
 
 ## Follow-ups
 
-- **Level 3:** Why do many distinct values make it easy for a tree to find a good-looking split? Expected: more thresholds mean more chances that one of them separates a few rows by luck; the gain is real on the training sample and absent on new data.
-- **Level 3:** Permutation importance for the id is near zero and the validation score is fine. What does that say? Expected: the id carried no signal the model depends on; it absorbed training noise, and the other features do the work.
-- **Level 4:** The permutation importance of the id is large as well. What now? Expected: suspect leakage; the id tracks the target through time or source, and that link breaks in production.
-- **Level 4:** How do you compute permutation importance so it is not optimistic? Expected: on held-out data, shuffle only the one column, repeat several times and average, and keep every other column fixed.
+- **Level 3:** 为什么不同取值很多会让树很容易找到看起来很不错的分裂点？ Expected: 候选阈值越多，就越有概率碰巧把几个同标签样本分开；这种增益只在训练样本上成立，换到新数据上就消失了。
+- **Level 3:** 如果排列重要性结果接近零且去掉后验证分数依然稳定，这说明什么？ Expected: 说明该 ID 根本没有携带模型依赖的有效信号，它只是在训练中吸收了噪声，真正起作用的是其他特征。
+- **Level 4:** 如果排列重要性测出来该 ID 的重要性也很高，现在怎么判断？ Expected: 怀疑存在数据泄漏；可能是 ID 暗中跟随时间或数据来源编码了目标信息，而这种关联在生产环境里很快就会断裂。
+- **Level 4:** 如何计算排列重要性才能保证结果不过于乐观？ Expected: 在模型未训练过的留出数据上进行，每次只打乱目标那一列并保持其他所有列不动，重复多次取平均值。
 
 ## Wrong answers
 
-- "The forest found the id useful, so it is useful." The impurity sum counts splits that fit training noise; a column with many distinct values collects them.
-- "Drop every integer column to be safe." Integers such as counts carry real signal. Test the one column with a permutation.
-- "The two importance methods always agree." The lesson's exercise builds a case where the impurity method ranks a noise feature highly and the permutation method does not.
+- "森林模型认为这个 ID 有用，所以它就是有用的。" 不纯度累加统计的是拟合训练噪声的分裂；高基数列天生最容易积累这类虚假分裂。
+- "保险起见把所有整数列都删掉。" 诸如计数之类的整数特征往往包含真实信号；应当用排列检验去验证这一特定列。
+- "两种重要性排序方法总是得出一致结论。" 课程的练习专门构造了相反的反例：不纯度方法把纯噪声特征排在前面，而排列方法将其排到后面。
 
 ## Taught in
 
-The [decision trees lesson](../../../phases/02-ml-fundamentals/04-decision-trees/) defines both importance measures and names the bias of the impurity method.
+[决策树课](../../../phases/02-ml-fundamentals/04-decision-trees/)定义了这两种重要性度量，并点出了不纯度方法的固有偏差。

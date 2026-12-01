@@ -1,6 +1,6 @@
 ---
 id: bag-or-boost-the-base-model
-title: Bag the deep trees or boost the stumps
+title: 对深树做装袋还是对树桩做提升
 card: math-classical-ml
 kind: tradeoff
 level: 3
@@ -16,48 +16,48 @@ related: [math-classical-ml/mdi-ranks-noise-feature, math-classical-ml/past-the-
 updated: 2026-11-03
 ---
 
-You have a tabular dataset and two candidate base learners: deep decision trees that fit the training rows almost perfectly, and decision stumps that barely beat a constant. You can afford one ensemble method for each. Which one gets bagging and which one gets boosting, and why?
+你有一份表格数据集以及两种候选基学习器：一种是几乎能完美拟合训练行的深决策树，另一种是表现仅比常数预测略好的决策树桩。你只能为每种基学习器分别采用一种集成方法。哪一个适合装袋法（Bagging），哪一个适合提升法（Boosting），为什么？
 
 ## Short answer
 
-Bag the deep trees and boost the stumps. Deep trees have low bias and high variance, and averaging many of them trained on bootstrap samples cancels the variance without adding bias. Stumps have high bias and low variance, and boosting builds them in sequence so each new one corrects the errors of the ensemble so far, which drives the bias down.
+对深决策树使用装袋法，对决策树桩使用提升法。深树具有低偏差和高方差，在自助采样集上训练许多棵深树并求平均，可以在不增加偏差的前提下相互抵消方差。决策树桩具有高偏差和低方差，提升法通过串行构建树桩，让每一棵新树桩专门修正当前集成模型的误差，从而不断压低偏差。
 
 ## Full answer
 
-### Match the method to the error term
+### 将方法与误差项匹配
 
-Expected error splits into squared bias, variance and irreducible noise. The two methods attack different terms.
+期望误差可以拆解为偏差的平方、方差以及不可约噪声。这两种集成方法分别针对不同的误差项。
 
-| Method | Reduces | Bias | Variance | Watch out for |
+| 方法 | 降低项 | 偏差变化 | 方差变化 | 需要注意 |
 |---|---|---|---|---|
-| Bagging, random forest | variance | no change | decreases | does nothing for bias |
-| Boosting | bias | decreases | can increase | overfits with too many rounds |
+| 装袋法、随机森林 | 方差 | 不变 | 降低 | 对偏差毫无改善 |
+| 提升法 | 偏差 | 降低 | 可能升高 | 轮数过多会过拟合 |
 
-### Why bagging fits the deep trees
+### 为什么装袋法适合深决策树
 
-Each tree is trained on a bootstrap sample, a draw with replacement of the same size as the data, which holds about 63.2 percent of the unique rows. The rest, about 36.8 percent, are out-of-bag and give a free validation set. The average of N independent predictions with variance sigma squared has variance sigma squared over N. The trees are not independent, because they see similar data, so the gain is smaller than that, and a random forest adds a random feature subset at each split, square root of the feature count for classification, to make the trees disagree more. Adding trees lowers variance and never adds bias, so test accuracy plateaus and does not fall.
+每棵树都在一个自助采样集（Bootstrap sample）上训练，即从原始数据中进行等规模的有放回抽样，其中大约包含 63.2% 的独立行。剩下的约 36.8% 成为袋外数据，免费充当验证集。N 个各自方差为 sigma 平方的独立预测取平均后，方差会降为 sigma 平方除以 N。由于各棵树看到的数据存在重合，它们并不完全独立，因此实际降幅会小一些；随机森林在每次分裂时额外随机抽取特征子集（分类任务中取特征总数的平方根），以进一步增大树与树之间的差异。增加树的数量只会降低方差而不会增加偏差，因此测试准确率最终会趋于平稳而不会下跌。
 
-### Why boosting fits the stumps
+### 为什么提升法适合决策树桩
 
-Boosting trains learners in sequence. AdaBoost raises the weight of rows the ensemble gets wrong, so the next stump works on them. Gradient boosting fits each new tree to the negative gradient of the loss, which for squared error is the residual. Each round removes some of the systematic error, which is the bias. The learning rate scales each tree's contribution; the lesson gives 0.01 to 0.3, and a smaller value needs more trees and generalizes better. Because later rounds chase the hardest rows, boosting can fit noise, so it needs early stopping on a validation loss.
+提升法按顺序串行训练学习器。AdaBoost 会提高当前集成预测错误样本的权重，迫使下一棵树桩重点关注它们。梯度提升则让每棵新树去拟合损失函数的负梯度，在平方误差下这恰好就是残差。每一轮都会消除一部分系统性误差，也就是降低偏差。学习率用来缩放每棵树的贡献，课程给出的范围为 0.01 到 0.3，较小的学习率需要更多棵树，但往往泛化更好。由于后续轮次会追着最难的样本拟合，提升法容易把噪声学进去，因此必须在验证损失上使用早停。
 
-### Why not the other way round
+### 为什么不能反过来用
 
-Boosting the deep trees has little bias left to remove and stacks high variance learners, so it overfits fast. Bagging the stumps averages many models that all miss the same pattern, so the average misses it too. Diversity is the requirement in both cases: the lesson's majority vote of 21 independent classifiers at 60 percent accuracy reaches about 74 percent, and 101 of them reach about 84 percent, only because their errors differ.
+对深决策树做提升法时，原本就几乎没有偏差可降，反而把高方差学习器层层叠加，会迅速过拟合。对决策树桩做装袋法时，只是把许多犯着相同系统性错误的模型平均起来，平均结果依然会漏掉同样的模式。这两种情形都要求基学习器具备多样性：课程中 21 个准确率 60% 的独立分类器多数投票能达到约 74%，101 个能达到约 84%，前提正是它们的错误彼此不同。
 
 ## Follow-ups
 
-- **Level 3:** Why does bagging the deep trees not fix bias? Expected: the average of many models that miss the same pattern misses it too; averaging only removes their disagreement.
-- **Level 3:** What does the learning rate do in gradient boosting? Expected: it scales each tree's contribution; a smaller rate needs more trees and generalizes better.
-- **Level 4:** Boosting's training error keeps falling while validation error rises. What happened and what do you do? Expected: later rounds fit noisy or mislabeled rows; stop early on the validation loss, or lower the learning rate and the tree depth.
-- **Level 4:** Why does a forest's test accuracy plateau but not fall as trees are added? Expected: each tree lowers variance and none adds bias, so more trees cannot overfit the way more boosting rounds can.
+- **Level 3:** 为什么对深决策树做装袋法不能改善偏差？ Expected: 把许多漏掉相同模式的模型取平均，结果依然会漏掉它；求平均只能消除模型之间的分歧。
+- **Level 3:** 学习率在梯度提升中起什么作用？ Expected: 它用于缩放每棵新树对集成的贡献；较小的学习率需要更多棵树，通常能获得更好的泛化表现。
+- **Level 4:** 提升法的训练误差持续下降而验证误差开始上升，发生了什么，该如何处理？ Expected: 后续轮次开始拟合噪声或标错的样本；应在验证损失上触发早停，或调低学习率并限制树深度。
+- **Level 4:** 为什么随机森林增加更多树时测试准确率会趋于平稳而不至于过拟合下跌？ Expected: 每增加一棵树都在降低方差且不会引入偏差，因此不会像增加提升轮数那样引发过拟合。
 
 ## Wrong answers
 
-- "Boost the deep trees, since boosting is the stronger method." A low bias, high variance learner has little bias to remove, and boosting amplifies its variance.
-- "Bag the stumps to make them strong." Averaging stumps that all underfit still underfits; bagging leaves bias where it is.
-- "Any ensemble of enough models beats a single one." Gains need diverse errors; models that make the same mistakes do not cancel them.
+- "对深树用提升法，因为提升法是更强的方法。" 低偏差、高方差的学习器几乎没有可消除的偏差，使用提升法只会进一步放大它的方差。
+- "对树桩做装袋法就能把它们变强。" 把全都欠拟合的树桩取平均依然欠拟合；装袋法无法改变偏差。
+- "只要集成的模型数量足够多，就一定比单个模型强。" 收益依赖于错误的多样性；犯着同样错误的模型无法相互抵消误差。
 
 ## Taught in
 
-The [ensemble methods lesson](../../../phases/02-ml-fundamentals/11-ensemble-methods/) builds both methods, the [bias-variance lesson](../../../phases/02-ml-fundamentals/10-bias-variance/) gives the rule for which to use, and the [decision trees lesson](../../../phases/02-ml-fundamentals/04-decision-trees/) builds the forest.
+[集成方法课](../../../phases/02-ml-fundamentals/11-ensemble-methods/)动手实现了两种方法，[偏差与方差课](../../../phases/02-ml-fundamentals/10-bias-variance/)给出了选用原则，而[决策树课](../../../phases/02-ml-fundamentals/04-decision-trees/)构建了随机森林。

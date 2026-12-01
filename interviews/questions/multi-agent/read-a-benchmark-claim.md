@@ -1,6 +1,6 @@
 ---
 id: read-a-benchmark-claim
-title: Read a multi-agent benchmark claim before you believe it
+title: 轻信多智能体基准测试成绩前先看清这些前提
 card: multi-agent
 kind: concept
 level: 2
@@ -16,50 +16,50 @@ related: [multi-agent/five-agents-and-a-vote]
 updated: 2026-11-03
 ---
 
-A paper reports that its multi-agent coding system beats single agents by a wide margin on a well-known software engineering benchmark. Your team wants to adopt the architecture. What do you ask before you believe the number?
+一篇论文宣称其多智能体编程系统在某个知名软件工程基准测试上大幅超越了单智能体。你的团队打算直接采纳这套架构。在相信这组分数之前，你需要追问哪些问题？
 
 ## Short answer
 
-Ask which benchmark and which split, whether the benchmark was released after the model's training cutoff, what the comparison baseline was, how many trials were run, how many task types were covered, and what the result cost in tokens and wall-clock. The split matters most: frontier models score about 23 percent on the uncontaminated split of that benchmark against more than 70 percent on the older split, so a number without its split says nothing.
+需要核实所用基准及具体划分集、基准发布时间是否晚于模型训练截止日期、对比基线是什么、跑了多少轮试验、覆盖了多少种任务类型，以及结果消耗了多少词元与端到端时间。划分集尤为关键：前沿模型在该基准无污染划分集上的得分约为 23%，而在旧划分集上超过 70%，因此不交代划分集的分数毫无参考价值。
 
 ## Full answer
 
-### The checklist
+### 审查清单
 
-| Question | Why it matters |
+| 核查问题 | 为什么重要 |
 |---|---|
-| Which benchmark, which split | The newer split was built to resist contamination, and scores differ by a factor of three between splits |
-| Contamination | A benchmark released before the model's cutoff can have leaked into training, so the score can be inflated |
-| Baseline | Against a single-agent baseline, random, and prior multi-agent work, not against an untuned version of the same system |
-| Significance | Number of trials and a confidence interval, because frontier models are high-variance and single runs mislead |
-| Task diversity | One task or many, because production needs generalization |
-| Cost disclosure | Tokens per task and wall-clock, because a strong result at 20 times the cost is a business decision |
+| 哪个基准、哪个划分集 | 较新的划分集专门针对抗污染构建，两个划分集之间的分数相差可达三倍 |
+| 数据污染风险 | 发布早于模型训练截止日期的基准可能已泄露进训练集，导致分数虚高 |
+| 对比基线 | 必须对比单智能体基线、随机基线以及先前多智能体方案，而不是拿自家未调优版本作垫脚石 |
+| 统计显著性 | 试验次数与置信区间不可或缺，前沿模型方差很大，单次运行极易误导判断 |
+| 任务多样性 | 只测了一类任务还是多类任务，因为生产环境需要跨任务泛化能力 |
+| 成本披露 | 单任务词元数与端到端耗时同样重要，花费 20 倍成本换来的高分属于商业取舍 |
 
-### What the other benchmarks teach
+### 其他多智能体基准测试给出的警示
 
-The lesson surveys five benchmark families, and two of them are warnings. On a multimodal coordination benchmark with asymmetric information, frontier models struggle to beat a random baseline. On a medical benchmark with four task categories, multi-agent systems did not dominate a single model on most categories; decomposition helped where subtasks were separable and hurt where coordination cost exceeded the specialization gain. A topology benchmark found graph best for research, chain for stepwise coding, star for fast factual work, and a coordination tax past about 4 agents; cognitive planning added about 3 percent milestone achievement.
+课程梳理了五大基准测试家族，其中两项结果值得格外警惕。在一项包含信息不对称的多模态协调基准上，前沿模型几乎难以明显超越随机基线；在一项涵盖四类任务的医疗基准上，多智能体系统在多数类别上并未压倒单模型，只有当子任务可清晰拆分时任务拆解才有收益，而在协调成本高于专业分工收益时反而拖累表现。另有拓扑基准表明，全连接图适合研究任务，链式适合分步编程，星型适合快速事实核查，超过约 4 个智能体后会出现协调税，而引入认知规划大约提升了 3% 的里程碑达成率。
 
-### What the number in the prompt may mean
+### 题干中提到的领先幅度可能意味着什么
 
-If it is on the uncontaminated split, agent-team scaffolding has produced a measurable delta there, in the range of 30 to 40 points, and that is one of the stronger empirical arguments for coordination. If it is on the older split, the result is no longer evidence of capability.
+如果分数来自无污染划分集，智能体团队运行框架确实在上面做出过 30 到 40 个百分点的可观增量，这也是支持多智能体协调最有力的经验证据之一。但如果跑在旧划分集上，该成绩便不再能证明真实能力。
 
-### What no benchmark measures well
+### 现有基准尚未充分覆盖的维度
 
-Long-horizon coordination over days, resilience to a malicious agent, drift under deployment, and cost-normalized performance. For the axis you care about, build an internal benchmark from your production distribution, include a random baseline in every comparison, report cost beside accuracy, and rebuild it quarterly.
+跨越多天的长周期协调、面对恶意智能体的韧性、部署后的性能漂移以及成本归一化后的表现。针对你关心的核心维度，应当基于自身生产数据分布构建内部基准，在每次对比中纳入随机基线，将成本与准确率并列汇报，并每季度重建评估集。
 
 ## Follow-ups
 
-- **Level 2:** Why compare a coordination system against random guessing? Expected: if the system cannot beat random by a wide margin, the task may be ill-posed, as the multimodal coordination results showed.
-- **Level 2:** What does milestone achievement measure that final success does not? Expected: partial progress, so a system that gets most of the way is distinguished from one that fails at the start.
-- **Level 3:** How do you check contamination yourself? Expected: compare the benchmark's release date with the model's training cutoff, and withhold a slice of tasks from any tuning set in your own evaluations.
-- **Level 3:** The paper's score is reported without a primary source from the model's vendor. How do you treat it? Expected: as preliminary, and you do not make a production decision on it until an independent run reproduces it.
+- **Level 2:** 为什么要把多智能体协调系统与随机猜测做对比？ Expected: 如果系统连随机基线都无法大幅超越，说明任务设计本身可能存在缺陷，多模态协调基准的结果就证明了这一点。
+- **Level 2:** 里程碑达成率能衡量什么最终成功率看不到的信息？ Expected: 它能反映阶段性进展，从而把已经走到大半程的系统与一开始就彻底失败的系统区分开来。
+- **Level 3:** 你自己如何排查基准测试的数据污染问题？ Expected: 比对基准发布日期与模型训练截止日期，并在自己的评估中预留一部分与任何调优集完全隔离的任务切片。
+- **Level 3:** 如果论文报告的分数缺少模型提供方的一手验证来源，该如何看待？ Expected: 将其视为初步参考，在有独立复现结果之前，不据此做出生产架构选型决策。
 
 ## Wrong answers
 
-- "A wide margin on a known benchmark is enough to adopt." Without the split, the baseline, the trials and the cost, the margin is a headline, not evidence.
-- "Multi-agent always helps on coding tasks." The medical and multimodal results show domains where it did not, and the coding gain depends on the split and the scaffolding.
-- "Our internal benchmark is less rigorous than a public one." A public benchmark informs, and only an internal one reflects your production distribution and your cost constraints.
+- "在知名基准上大幅领先就足够决定采纳了。" 缺少划分集、基线、试验次数和成本信息时，大幅领先只是宣传标题，而不是可靠证据。
+- "多智能体在编程任务上总是更有优势。" 医疗与多模态基准已经展示了不适用的领域，即便在编程任务上，收益也高度依赖划分集与运行框架设计。
+- "我们内部的基准不如公开基准严谨。" 公开基准仅提供参考背景，只有内部基准才能真正反映你的生产流量分布与成本约束。
 
 ## Taught in
 
-The [evaluation and coordination benchmarks lesson](../../../phases/16-multi-agent-and-swarms/24-evaluation-coordination-benchmarks/) lists the five benchmark families and the scrutiny checklist.
+[评估与协调基准课程](../../../phases/16-multi-agent-and-swarms/24-evaluation-coordination-benchmarks/)梳理了五大基准家族与这套基准审查清单。

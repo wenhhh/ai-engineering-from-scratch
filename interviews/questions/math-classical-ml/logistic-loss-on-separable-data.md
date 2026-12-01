@@ -1,6 +1,6 @@
 ---
 id: logistic-loss-on-separable-data
-title: A logistic regression whose weights never stop growing
+title: 为什么线性可分数据会让逻辑回归权重无限增长
 card: math-classical-ml
 kind: concept
 level: 3
@@ -16,43 +16,43 @@ related: [math-classical-ml/threshold-precision-or-recall, math-classical-ml/cro
 updated: 2026-11-03
 ---
 
-You fit a logistic regression with gradient descent on a small dataset where one line separates the two classes with no errors. The loss falls at every epoch, the weights grow at every epoch, and the run never settles. A colleague proposes a squared error loss instead, because it has a clear bottom. What is happening, and what do you do?
+你在一个小型数据集上用梯度下降拟合逻辑回归，而一条直线就能零误差地分开两个类别。训练过程中每轮损失都在下降、权重每轮都在变大，整个训练永远无法收敛稳定。同事提议改用平方误差损失，因为它有明确的极小值底谷。究竟发生了什么，你应该怎么做？
 
 ## Short answer
 
-On separable data the log loss has no finite minimum: scaling the weights up pushes every probability closer to its label and the loss closer to zero, so descent walks forever. Squared error through a sigmoid is a worse trade, because that cost surface is not convex and has flat regions where the gradient dies. Keep the log loss and add an L2 penalty, which gives one finite, unique minimum.
+在线性可分数据上，对数损失没有有限的最小值点：不断放大权重会把每个预测概率推得更接近其标签、把损失推得更接近零，因此梯度下降会永远向外走下去。但把 sigmoid 输出接平方误差是更糟糕的选择，因为它的损失曲面非凸且存在平坦区域，梯度会在那里彻底消失。应当保留对数损失并加入 L2 正则化惩罚项，它能给出唯一且有限的全局最小值。
 
 ## Full answer
 
-### Why the log loss is the right loss
+### 为什么对数损失才是正确的损失函数
 
-The model is a linear score z = w x + b passed through a sigmoid, and the binary cross-entropy is minus the mean of y log p plus (1 - y) log (1 - p). For this model the loss is convex, so every local minimum is the global one and gradient descent cannot stop in a bad valley. The gradient has the same clean form as in linear regression, the mean of (p - y) times x, with p the sigmoid output instead of the raw score.
+该模型先计算线性得分 z = w x + b，再通过 sigmoid 函数输出概率，二元交叉熵则等于负的 y log p 加 (1 - y) log (1 - p) 的均值。对于这个模型，损失函数是凸的，因此每个局部极小值都是全局极小值，梯度下降不会陷进糟糕的局部谷底。它的梯度形式也像线性回归一样简洁，等于 (p - y) 乘以 x 的均值，只不过这里的 p 是经过 sigmoid 的输出而非原始得分。
 
-### What separable data does to it
+### 线性可分数据会如何影响它
 
-When a line classifies every point correctly, multiplying w and b by a constant above 1 leaves the line in place and moves every probability toward 0 or 1. Each such step lowers the loss, so no finite w is the minimizer. In the run you see the loss fall, the weights grow, the probabilities saturate, and the sigmoid clamp in the code start to matter. The decision boundary itself has stopped changing.
+当一条直线能把所有样本都分对时，将 w 和 b 同乘一个大于 1 的常数并不会改变分界线的位置，却会把所有样本的概率进一步推向 0 或 1。每一次放大都会降低损失，因此没有任何有限的 w 能成为最小值点。训练过程中你会看到损失不断下降、权重持续膨胀、输出概率饱和，以至于代码里对 sigmoid 的数值截断保护开始生效，而决策边界本身其实早已不再变化。
 
-### Why squared error does not help
+### 为什么平方误差帮不上忙
 
-Squared error on a sigmoid output is not convex. It has local minima, and where the sigmoid saturates its gradient is near zero, so a confident wrong prediction gets almost no correction. The lesson's reason to avoid it for classification is exactly this shape.
+接在 sigmoid 输出上的平方误差损失不是凸函数。它存在多个局部极小值，而且在 sigmoid 饱和的区域梯度几乎为零，这意味着一个高度自信却判断错误的样本几乎得不到任何梯度修正。课程之所以在分类任务中避免使用它，正是因为这种损失形态。
 
-### The fix
+### 解决方案
 
-Add an L2 penalty, lambda times the sum of squared weights, to the loss. Its gradient, two lambda times w, pulls every weight back toward zero at each step. The pull grows with the weights and the pull of the data loss shrinks as the probabilities saturate, so they balance at a finite point, and the minimum is unique. The library implementation in the lesson applies regularization by default for this reason.
+在损失中加入 L2 惩罚项，即 lambda 乘以权重平方和。它的梯度是两倍 lambda 乘以 w，每一步都会把所有权重拉向零。向零回拉的力随权重增大而增强，而数据损失向外推的力随着概率饱和而减弱，两者最终会在一个有限点达到平衡，且这个最小值是唯一的。课程中的库实现默认就带有正则化，原因正在于此。
 
 ## Follow-ups
 
-- **Level 3:** Why is the cross-entropy convex for this model while squared error is not? Expected: the log of the sigmoid combines with the linear score into a convex function; squaring the gap between a sigmoid and a label creates flat regions and several local minima.
-- **Level 3:** What does the decision boundary do while the weights grow? Expected: the line w x + b = 0 barely moves; only the steepness of the sigmoid across it grows, so predictions become overconfident.
-- **Level 4:** How does the L2 penalty change each gradient step? Expected: it adds a term proportional to w to the gradient, so each step also shrinks the weights, and the shrinking balances the pull toward larger weights at a finite point.
-- **Level 4:** The data is nearly separable instead. Does the problem go away? Expected: a finite minimum exists, but the weights are large and the probabilities overconfident; the penalty still helps calibration, and a validation loss shows it.
+- **Level 3:** 为什么交叉熵对该模型是凸函数而平方误差不是？ Expected: sigmoid 的对数与线性得分结合后会化简为一个凸函数；而直接把 sigmoid 与标签的差值平方会产生平坦高原和多个局部极小值。
+- **Level 3:** 当权重不断变大时，决策边界发生了什么变化？ Expected: w x + b = 0 这条分界线几乎不动，改变的只是跨越边界时 sigmoid 曲线的陡峭程度，从而让预测变得越来越过度自信。
+- **Level 4:** 加入 L2 惩罚项后，每一步梯度更新会发生什么改变？ Expected: 它会在梯度中增加一个正比于 w 的项，使每一步同时收缩权重，这种收缩力会在有限点处与数据损失的膨胀力达成平衡。
+- **Level 4:** 如果数据只是接近线性可分（并非完全可分），这个问题会消失吗？ Expected: 此时虽然存在有限最小值，但权重依然会偏大、概率依然容易过度自信；正则化惩罚同样有助于概率校准，这能在验证集损失上体现出来。
 
 ## Wrong answers
 
-- "The falling loss means the model is still improving, let it run." The boundary stopped improving; only the confidence grows, until the weights overflow or every probability saturates.
-- "Switch to squared error for a well-defined minimum." That surface is not convex with a sigmoid output, so descent can stop in a poor local minimum, and the gradient vanishes where the sigmoid saturates.
-- "Add early stopping and call it solved." Stopping fixes the run time but leaves the weights wherever the clock ran out; a penalty gives a defined answer that does not depend on the epoch count.
+- "损失还在下降说明模型还在变好，让它继续训就行。" 决策边界早就停止改善了，真正增长的只是预测置信度，直到权重上溢或所有概率全部饱和。
+- "换成平方误差损失，就能拥有明确的最小值点。" 配合 sigmoid 输出时平方误差非凸，梯度下降会停在糟糕的局部极小值，而且在 sigmoid 饱和区梯度会直接消失。
+- "加上早停就算解决了。" 早停只是硬卡运行时间，把权重停在计时器恰好结束的位置；加入惩罚项才能给出不依赖训练轮数的明确数学解。
 
 ## Taught in
 
-The [logistic regression lesson](../../../phases/02-ml-fundamentals/03-logistic-regression/) explains why the log loss is convex and why separable data has no finite minimizer, and the [linear regression lesson](../../../phases/02-ml-fundamentals/02-linear-regression/) introduces the L2 penalty.
+[逻辑回归课](../../../phases/02-ml-fundamentals/03-logistic-regression/)解释了为什么对数损失是凸函数以及可分数据为何没有有限最小值点，[线性回归课](../../../phases/02-ml-fundamentals/02-linear-regression/)引入了 L2 正则化惩罚。
