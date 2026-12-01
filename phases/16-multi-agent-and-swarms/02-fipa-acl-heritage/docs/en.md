@@ -1,9 +1,9 @@
 # FIPA-ACL 与言语行为的传承（Heritage of FIPA-ACL and Speech Acts）
 
-> 在 MCP 和 A2A 之前，已有 FIPA-ACL。2000 年，IEEE 智能物理智能体基金会批准了一种智能体通信语言，包含二十种施为类型（Performative）、两种内容语言，以及契约网、订阅/通知、条件请求等交互协议。它因本体（Ontology）开销对 Web 过重而淡出行业，但 LLM 带来的多智能体复兴正在悄然重现同样的思想，只是没有形式语义：JSON 契约代替施为类型，自然语言代替本体。本课认真研读 FIPA-ACL，帮助你识别 2026 年协议决策中哪些是重新发明、哪些是真正创新，以及当前浪潮将在哪些地方再次遇到 2000 年代已解决的问题。
+> 在 MCP 和 A2A 之前，已有 FIPA-ACL。2000 年，智能物理智能体基金会（FIPA，2005 年成为 IEEE 计算机学会标准委员会）批准了一种智能体通信语言，包含二十种施为类型（Performative）、两种内容语言，以及契约网、订阅/通知、条件请求等交互协议。它因本体（Ontology）开销对 Web 过重而淡出行业，但 LLM 带来的多智能体复兴正在悄然重现同样的思想，只是没有形式语义：JSON 契约代替施为类型，自然语言代替本体。本课认真研读 FIPA-ACL，帮助你识别 2026 年协议决策中哪些是重新发明、哪些是真正创新，以及当前浪潮将在哪些地方再次遇到 2000 年代已解决的问题。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
 **Time:** ~60 分钟
 
@@ -160,6 +160,7 @@ sw-contract-net
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出以并排轨迹展示每条现代消息的 2026 年 JSON 形式与 FIPA-ACL 形式，然后展示一次契约网竞标的往返转换。同样的协议原语在往返中得以保留，只有语法不同。
@@ -193,7 +194,7 @@ python3 code/main.py
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
 | 言语行为（Speech act） | “做事的话语” | Austin/Searle：话语就是行动。ACL 的理论源头。 |
-| FIPA | “那个老 XML 东西” | IEEE 智能物理智能体基金会（Foundation for Intelligent Physical Agents），2000 年将 ACL 标准化。 |
+| FIPA | “那个老 XML 东西” | 智能物理智能体基金会（Foundation for Intelligent Physical Agents）。2000 年将 ACL 标准化；2005 年成为 IEEE 计算机学会标准委员会。 |
 | 智能体通信语言（Agent Communication Language，ACL） | “智能体通信语言” | FIPA 的信封格式：施为类型 + 内容 + 元数据。 |
 | 施为类型（Performative） | “动词” | 消息的意图类别：`inform`、`request`、`propose`、`cfp` 等。 |
 | 知识查询与操作语言（Knowledge Query and Manipulation Language，KQML） | “FIPA 的前身” | 1993 年提出，更简单，范围更窄。 |

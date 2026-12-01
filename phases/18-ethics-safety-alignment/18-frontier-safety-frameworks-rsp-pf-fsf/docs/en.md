@@ -3,7 +3,7 @@
 > 三家主要实验室的框架界定了 2026 年业界对前沿能力的治理方式。Anthropic《负责任扩展政策》（Responsible Scaling Policy，RSP）v3.0（2026 年 2 月）参照生物安全等级，引入了分级的 AI 安全等级（AI Safety Levels，ASL-1 至 ASL-5+）；针对具备化学、生物、放射性和核（CBRN）相关能力的模型，ASL-3 已于 2025 年 5 月启用。OpenAI《准备度框架》（Preparedness Framework，PF）v2（2025 年 4 月）为受跟踪能力规定了五项标准，并将能力报告与防护措施报告分开。DeepMind《前沿安全框架》（Frontier Safety Framework，FSF）v3.0（2025 年 9 月）引入了关键能力等级（Critical Capability Levels，CCL），其中包括新增的有害操纵 CCL。三者目前都包含竞争对手调整条款：如果同行实验室在没有同等防护措施的情况下发布模型，可以推迟要求。跨实验室的一致性体现在结构上，而非术语上：“能力阈值”“高能力阈值”和“关键能力等级”表示的是类似概念。
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 07-09（欺骗相关失效（deception failures））
 **Time:** ~75 分钟
 
@@ -75,7 +75,7 @@ v2.0（2025 年 2 月）加入了欺骗性对齐（Deceptive Alignment）一节�
 - DeepMind 使用“关键能力等级（Critical Capability Levels）”。
 - OpenAI 使用“高能力阈值（High Capability Thresholds）”。
 
-业界没有统一术语，但结构一致：前沿能力分为三个层级，并公开评估标准。自 2025 年起，三者都包含竞争对手调整条款。
+业界没有统一术语，但结构一致：三大框架各自定义了分级能力阈值，并公开评估标准。自 2025 年起，三者都包含竞争对手调整条款。
 
 ### 安全论证（Safety Cases）
 

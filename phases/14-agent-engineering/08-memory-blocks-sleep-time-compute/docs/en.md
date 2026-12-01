@@ -3,7 +3,7 @@
 > 将记忆划分为各有用途、可由模型直接编辑的记忆块（Memory block）；在主智能体空闲时，由休眠时智能体异步整合记忆。这两项设计让记忆不再局限于单次对话。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 07（MemGPT）
 **Time:** ~75 分钟
 
@@ -91,6 +91,7 @@ memory-blocks
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 记录展示了职责划分：主轮次快速响应并产生原始写入，休眠时处理负责压缩与清理。

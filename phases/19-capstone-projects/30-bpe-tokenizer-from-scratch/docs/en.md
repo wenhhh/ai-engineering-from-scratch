@@ -3,7 +3,7 @@
 > 字节输入，标识输出，再由标识还原同样的字节。构建现代文本模型仍然依赖的起点：分词器（Tokenizer）。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 04 阶段课程、第 07 阶段 Transformer 课程
 **Time:** 约 90 分钟
 

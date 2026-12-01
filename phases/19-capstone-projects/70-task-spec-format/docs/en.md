@@ -3,7 +3,7 @@
 > 评估框架的质量取决于任务遵守的契约。编写任何评分函数前，先固定 JSONL 结构和指标词汇表。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 19 路线 B 基础
 **Time:** ~90 分钟
 

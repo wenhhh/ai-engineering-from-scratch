@@ -1,9 +1,9 @@
 # 推理指标（Inference Metrics）：TTFT、TPOT、ITL、有效吞吐量与 P99
 
-> 四项指标决定推理部署是否有效。TTFT 是预填充、排队与网络耗时之和。TPOT（也就是 ITL）是内存带宽受限的逐词元解码成本。端到端延迟为 TTFT 加上 TPOT 乘输出长度。吞吐量是整个集群每秒汇总的词元数。但产品真正关心的是有效吞吐量（Goodput）：同时满足全部服务等级目标（SLO）的请求比例。吞吐量高、有效吞吐量低，意味着你处理的词元不能及时交付用户。2026 年 TRT-LLM 上 Llama-3.1-8B-Instruct 的参考数值是：平均 TTFT 162 ms，平均 TPOT 7.33 ms，平均端到端延迟 1,093 ms。必须报告 P50、P90、P99，不能只报均值。还要注意测量陷阱：GenAI-Perf 计算 ITL 时排除 TTFT，LLMPerf 则计入；同一次运行，两工具的 TPOT 不同。
+> 五项指标决定推理部署是否有效。TTFT 是预填充、排队与网络耗时之和。TPOT（常被报告为 ITL，不过不同工具对 ITL 是否计入首词元存在分歧）是内存带宽受限的逐词元解码成本。端到端延迟为 TTFT 加上 TPOT 乘输出长度。吞吐量是整个集群每秒汇总的词元数。但产品真正关心的是有效吞吐量（Goodput）：同时满足全部服务等级目标（SLO）的请求比例。吞吐量高、有效吞吐量低，意味着你处理的词元不能及时交付用户。2026 年 TRT-LLM 上 Llama-3.1-8B-Instruct 的参考数值是：平均 TTFT 162 ms，平均 TPOT 7.33 ms，平均端到端延迟 1,093 ms。必须报告 P50、P90、P99，不能只报均值。还要注意测量陷阱：GenAI-Perf 计算 ITL 时排除 TTFT，LLMPerf 则计入；同一次运行，两工具的 TPOT 不同。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化百分位计算器与有效吞吐量报告器)
+**Languages:** Python, TypeScript (标准库，简化百分位计算器与有效吞吐量报告器)
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
 **Time:** ~60 分钟
 
@@ -52,7 +52,7 @@
 
 `goodput = fraction of requests meeting (TTFT <= a) AND (TPOT <= b) AND (E2E <= c)`
 
-SLO 包含多项约束。只有全部满足，请求才算“合格”；有效吞吐量是合格比例。高吞吐量配 60% 有效吞吐量是失败，较低吞吐量配 99% 有效吞吐量才是目标。
+SLO 包含多项约束。只有全部满足，请求才算“合格”；有效吞吐量是合格比例。也有论文和仪表盘将其报告为速率：每秒满足全部 SLO 的请求数；用合格比例乘以请求速率即可换算。高吞吐量配 60% 有效吞吐量是失败，较低吞吐量配 99% 有效吞吐量才是目标。
 
 2026 年，MLPerf Inference v6.0 提交结果和 AI 平台服务商内部 SLA 跟踪都采用有效吞吐量。
 
@@ -107,6 +107,8 @@ throughput-latency
 ## 实际应用（Use It）
 
 `code/main.py` 是简化有效吞吐量计算器：生成合成延迟分布，应用 SLO，计算有效吞吐量；还展示相同轨迹上 GenAI-Perf 与 LLMPerf 的 TPOT 差异。
+
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?users=1) 交互示例展示了 NVIDIA L4 上逐输出词元耗时的来源。一次解码步会读取 16.41 GB 权重，在 300 GB/s 带宽下至少需要 54.7 ms，而实测单步耗时为 60.16 ms。
 
 ## 交付成果（Ship It）
 

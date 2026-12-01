@@ -3,7 +3,7 @@
 > 交互自然的语音智能体应有低于 800ms 的端到端延迟，知道你何时说完，支持插话打断（Barge-in），还能调用工具而不阻塞。Retell、Vapi、LiveKit Agents 和 Pipecat 在 2026 年都达到这一水平。它们采用相同结构：流式自动语音识别（Automatic Speech Recognition，ASR）、轮次检测器、流式大语言模型（LLM）和流式文本转语音（Text-to-Speech，TTS），通过 WebRTC 连接，每一跳都有严格延迟预算。构建一个，测量词错误率（Word Error Rate，WER）、平均意见分（Mean Opinion Score，MOS）和误截断率，并在丢包下运行。
 
 **Type:** Capstone
-**Languages:** Python (agent + pipeline), TypeScript (web client)
+**Languages:** Python (agent + pipeline), TypeScript (web client, scheduler scaffold)
 **Prerequisites:** 阶段 6（语音与音频）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）：** P6 · P7 · P11 · P13 · P14 · P17
 **Time:** 30 小时
@@ -100,8 +100,9 @@ caller: "what is the weather in tokyo tomorrow"
 [asr  ] partial @280ms: "what is the"
 [asr  ] partial @540ms: "what is the weather"
 [turn ] completion score 0.82 at @820ms; commit
-[llm  ] first token @960ms
-[tool ] weather.tokyo tomorrow -> 68/52 partly cloudy @1140ms
+[llm  ] tool call emitted @880ms
+[tool ] weather.tokyo tomorrow -> 68/52 partly cloudy @940ms
+[llm  ] first token @990ms
 [tts  ] first audio-out @1040ms: "Tokyo tomorrow will be partly cloudy..."
 turn latency: 1040ms user-stop -> audio-out
 ```

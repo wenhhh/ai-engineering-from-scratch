@@ -53,8 +53,8 @@ Leviathan、Kalai、Matias（2023，《通过推测解码实现 Transformer 快�
 
 若草稿模型的词元级接受率（Acceptance Rate）为 `α`，每次目标前向的预期词元数为：
 
-```
-E[tokens] = (1 - α^{K+1}) / (1 - α)        # K = 草稿长度，α in [0, 1]
+```math
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{K+1}}{1 - \alpha} \qquad K = \text{draft length}, \ \alpha \in [0, 1]
 ```
 
 在 `α = 0.8, K = 4` 时，每次前向得到 `(1 - 0.8^5)/(1 - 0.8) = 3.36` 个词元。一轮目标前向总成本约为 `cost_q * K + cost_p`，即 K 步草稿加一次目标验证。若 `cost_p >> cost_q * K`，吞吐量加速比为 `3.36× / 1 = 3.36×`。
@@ -85,7 +85,7 @@ EAGLE-1 的变化：
 
 EAGLE-2（2024）增加动态树拓扑（Dynamic Tree Topology）：草稿不确定时树更宽，有信心时保持窄，提升 `α_effective` 而不增加验证成本。
 
-EAGLE-3（Li 等人，2025，《EAGLE-3：通过训练时测试扩大大语言模型推理加速》）移除固定顶层特征依赖，用新的“测试时模拟”损失训练草稿。训练输出匹配目标的测试时分布，而非教师强制（Teacher Forcing）的训练分布。接受率从 EAGLE-2 的 0.75 升至 0.82，平均每次验证词元数从 3.0 升至 4.5。
+EAGLE-3（Li 等人，2025，《EAGLE-3：通过训练时测试扩大大语言模型推理加速》）移除固定顶层特征依赖，用新的“测试时模拟”损失训练草稿。训练输出匹配目标的测试时分布，而非教师强制（Teacher Forcing）的训练分布。接受率从 EAGLE-2 的 0.75 升至 0.82，平均每次验证词元数从 3.0 升至 4.5。这些数值来自单个参考配置。实际接受率取决于模型对、草稿树以及流量分布：阶段 10 · 15 在聊天基准上引用每条接受路径逐词元 0.88 至 0.92，而阶段 17 · 05 在生产通用聊天规划中按 0.6 至 0.8 估算。
 
 ### 树注意力验证（Tree Attention Verification）
 
@@ -132,13 +132,13 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     """One round of speculative decoding. Returns list of accepted tokens."""
     # 1. Draft K tokens
     draft_tokens = []
-    q_probs = []
+    q_dists = []
     state = draft_state_init()
     for _ in range(K):
         probs = softmax(q_draft(state) / temperature)
         t = np.random.choice(len(probs), p=probs)
         draft_tokens.append(t)
-        q_probs.append(probs[t])
+        q_dists.append(probs)
         state = draft_step(state, t)
 
     # 2. Target computes p at every drafted position + 1 extra
@@ -148,10 +148,10 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     accepted = []
     for k, tok in enumerate(draft_tokens):
         r = np.random.uniform()
-        if r < p_probs_all[k][tok] / q_probs[k]:
+        if r < p_probs_all[k][tok] / q_dists[k][tok]:
             accepted.append(tok)
         else:
-            residual = np.maximum(p_probs_all[k] - q_probs[k], 0)
+            residual = np.maximum(p_probs_all[k] - q_dists[k], 0)
             residual /= residual.sum()
             accepted.append(np.random.choice(len(residual), p=residual))
             return accepted
@@ -175,7 +175,7 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
 
 1. 实现精确拒绝规则并实测验证。分别用 `speculative_decode` 和直接目标采样生成 10K 样本，计算两个输出分布的总变差距离（Total Variation Distance，TV），应小于 0.01。
 
-2. 计算加速公式。给定固定 `α` 和 `K`，绘制每次目标前向的预期词元数，求 α ∈ {0.5, 0.7, 0.9} 时的最佳 K。
+2. 计算加速公式。给定固定 `α` 和 `K`，绘制每次目标前向的预期词元数，求 $\alpha \in \lbrace 0.5, 0.7, 0.9 \rbrace$ 时的最佳 $K$。
 
 3. 训练微型草稿。以 124M GPT-2 为目标，在 100M 词元上用 KL 损失蒸馏 30M GPT-2 草稿。在留出文本上测量 `α`，预期为 0.6–0.7。
 

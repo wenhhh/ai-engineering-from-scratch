@@ -3,7 +3,7 @@
 > 编码智能体的质量，取决于你用来衡量它的任务套件。本课构建评估框架（Evaluation Harness）：读取一个任务夹具（Fixture Task）目录，将每个任务交给候选智能体运行，以确定性验证器（Deterministic Verifier）判定通过或失败，再汇总为 pass@1、pass@k、平均延迟和平均成本。框架提供事实依据，让你区分回归与重构。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 第 19 阶段第 25 课（验证关卡）、第 26 课（沙箱运行器），第 14 阶段第 30 课（评估驱动的智能体开发）、第 19 课（SWE-bench 与 GAIA 基准）
 **Time:** 约 90 分钟
 
@@ -47,7 +47,7 @@ flowchart LR
 
 第三种是 `shell_exit_zero`：框架通过第 26 课的沙箱运行 shell 命令，只有退出码为零才判定通过，适合“测试必须通过”的任务。
 
-框架将每个任务运行 `k` 次。Pass@k 为 `1 - (1 - p)^k`，其中 p 是经验通过率；框架也报告原始计数，便于发现方差。延迟是每次采样的真实耗时；成本由智能体自报，可以是词元数、美元或两者。框架对各采样求和，并给出逐任务与整体数值。
+框架将每个任务运行 `k` 次。Pass@k 为 `1 - (1 - p)^k`，其中 p 是经验通过率；框架也报告原始计数，便于发现方差。这属于代入估计（plug-in estimate），它把实测通过率 p 当作真实通过率来使用。第 72 课使用无偏估计器 `1 - C(n - c, k) / C(n, k)`（针对 `n` 次采样中的 `c` 次通过）。代入估计系统性偏低；而当像本框架这样采用 `n = k` 次采样时，只要有任意一次采样通过，无偏估计器就等于 1，全不通过则为 0，因此它只能反映“是否至少通过一次”。若要发布正式的 pass@k 指标，请抽取 `n > k` 次采样并使用第 72 课的估计器。延迟是每次采样的真实耗时；成本由智能体自报，可以是词元数、美元或两者。框架对各采样求和，并给出逐任务与整体数值。
 
 ```figure
 pass-at-k
@@ -100,6 +100,7 @@ flowchart TD
 ```bash
 cd phases/19-capstone-projects/27-eval-harness-fixture-tasks
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 

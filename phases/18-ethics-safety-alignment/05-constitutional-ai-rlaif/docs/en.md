@@ -3,7 +3,7 @@
 > Bai 等人（arXiv:2212.08073，2022）提出：如果用一个阅读原则清单的 AI 来替代人类标注员，会怎样？宪法式 AI（Constitutional AI，CAI）有两个阶段：先依据宪法进行自我批评与修订，再进行基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）。这项技术创造了 RLAIF 这一术语，并用于 Claude 1 的后训练流水线。2026 年 1 月 21 日，Anthropic 发布了重写后的 Claude 宪法：以解释性推理取代规定性规则，采用四级优先级结构，并成为首家正式承认模型道德地位存在不确定性的主要实验室。该宪法以 CC0 1.0 发布。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy self-critique-and-revise loop)
+**Languages:** Python (stdlib, toy self-critique-and-revise loop), TypeScript
 **Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
 **Time:** ~60 分钟
 

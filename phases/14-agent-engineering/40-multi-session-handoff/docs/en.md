@@ -3,7 +3,7 @@
 > 会话即将结束，工作却不会。交接包把“智能体工作了一小时”变成“下一次会话第一分钟就能产出”。应有意构建它，而非事后补上。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 · 34（仓库记忆），阶段 14 · 38（验证），阶段 14 · 39（审查者）
 **Time:** 约 50 分钟
 
@@ -91,6 +91,7 @@ wb-handoff-packet
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：打印的交接正文，以及磁盘上的两个文件。

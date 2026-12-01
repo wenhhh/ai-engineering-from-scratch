@@ -3,7 +3,7 @@
 > Li 等人的《WMDP 基准：通过遗忘衡量并减少恶意使用》（ICML 2024，arXiv:2403.03218）包含 4,157 道选择题，覆盖生物安全（1,520 道）、网络安全（2,225 道）和化学（412 道）。题目位于“黄色区域（Yellow Zone）”：它们涉及与有害行为紧密相关、能够提供帮助的知识，并经过多位专家审查及 ITAR/EAR 法律合规筛选。该基准有两个用途：作为双用途能力的代理评估，以及作为机器遗忘（Unlearning）基准；配套的 RMU 方法能在保留通用能力的同时降低 WMDP 表现。2024–2025 年该领域的叙述发生了变化：OpenAI 和 Anthropic 在 2024 年早期评估中报告，相较互联网搜索，模型只能带来“轻微提升”；到 2025 年 4 月，OpenAI 的《准备度框架》v2 表示，模型“正接近能够显著帮助新手制造已知生物威胁的临界点”。Anthropic 的生物武器获取试验显示，模型带来了 2.53 倍提升，尚不足以排除达到 ASL-3 的可能性。
 
 **Type:** Learn
-**Languages:** Python (stdlib, WMDP-shaped uplift evaluation harness)
+**Languages:** Python, TypeScript (stdlib, WMDP-shaped uplift evaluation harness)
 **Prerequisites:** 阶段 18 · 16（红队工具（red-team tooling））、阶段 14（智能体工程（agent engineering））
 **Time:** ~60 分钟
 

@@ -3,7 +3,7 @@
 > 权限阶梯（Permission ladder）把自主性从逐动作审查分级到全部批准，让运行框架（Harness）管理智能体无需询问即可做什么。本课示例 Claude Code 提供六种模式：“plan”在每个动作前询问，“default”（界面标签为“Manual”）只询问风险动作，“acceptEdits”自动批准文件写入但仍确认 shell 执行，“bypassPermissions”批准一切。Auto Mode，即 `auto` 权限模式，以独立分类器模型替代逐动作人工批准，在执行前审查每个动作，阻止超出请求范围的升级行为。动作预算经 `max_turns` 和 `max_budget_usd` 强制执行。`auto` 是否可用取决于套餐、组织启用情况、模型和服务商；Anthropic 明确指出，单靠分类器不够。
 
 **Type:** Learn
-**Languages:** Python（标准库，两阶段分类器模拟器）
+**Languages:** Python（标准库，两阶段分类器模拟器）, TypeScript
 **Prerequisites:** 阶段 15 · 01（长时程智能体，Long-horizon agents），阶段 15 · 09（编程智能体版图，Coding-agent landscape）
 **Time:** ~45 分钟
 

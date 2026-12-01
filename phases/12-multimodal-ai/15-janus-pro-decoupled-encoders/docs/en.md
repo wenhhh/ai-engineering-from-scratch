@@ -3,7 +3,7 @@
 > 统一多模态模型存在不可避免的矛盾。理解需要语义特征，即 SigLIP 或 DINOv2 输出的、富含概念级信息的向量。生成需要便于重建的编码，即能组合还原出清晰像素的向量量化（VQ）词元。单一编码器无法兼顾这两个目标。Janus（DeepSeek，2024 年 10 月）和 Janus-Pro（DeepSeek，2025 年 1 月）认为解决办法是停止强求：将两个编码器解耦。任务之间共享变换器（Transformer）主体，但理解走 SigLIP 路径，生成走 VQ 分词器路径。参数规模为 7B 时，Janus-Pro 在 GenEval 上超过 DALL-E 3，同时在 MMMU 上与 LLaVA 相当。本课探究为什么两个编码器能解决单个编码器解决不了的问题。
 
 **Type:** Build
-**Languages:** Python（标准库，双编码器路由 + 共享主体信号）
+**Languages:** Python, TypeScript（标准库，双编码器路由 + 共享主体信号）
 **Prerequisites:** 阶段 12 · 13（Transfusion），阶段 12 · 14（Show-o）
 **Time:** ~120 分钟
 

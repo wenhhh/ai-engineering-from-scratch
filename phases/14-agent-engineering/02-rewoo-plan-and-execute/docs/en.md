@@ -3,7 +3,7 @@
 > ReAct 在同一个流中交替进行思考和行动。ReWOO 将两者分开：先制定完整计划，再执行。词元用量降至原来的 1/5，HotpotQA 准确率提高 4 个百分点，还可以将规划器蒸馏到 7B 模型中。先规划后执行（Plan-and-Execute）将其推广为通用模式；先规划后行动（Plan-and-Act）则将其扩展到网页导航。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）
 **Time:** ~60 分钟
 
@@ -85,6 +85,7 @@ rewoo-plan
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹先展示完整计划，再展示执行器结果，最后展示求解器的组合过程。将词元数（程序打印的是粗略字符数）与 ReAct 式交替运行进行比较：在这类结构化任务中，ReWOO 更有优势。

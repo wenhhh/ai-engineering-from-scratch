@@ -3,7 +3,7 @@
 > 快速实现会放大选错问题的代价。先界定成效，让速度指向正确方向。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 无
 **Time:** 约 60 分钟
 
@@ -82,6 +82,7 @@ flowchart LR
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

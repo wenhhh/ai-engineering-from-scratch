@@ -3,7 +3,7 @@
 > 每个框架都展示同一种演示：研究智能体生成报告，也都隐藏同一种问题：状态模式与编排层相互冲突。选择抽象与问题结构相匹配的框架，否则其余部分都将成为你不得不重复编写的衔接代码。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 16（LangGraph）
 **Time:** 约 45 分钟
 

@@ -3,7 +3,7 @@
 > Schmidhuber 2003 年的 Godel Machine 要求先形式化证明自修改有益，才接受修改。实践中这种证明无法完成。Darwin Godel Machine（Zhang 等，2025）放弃证明、保留档案：智能体提出对自身 Python 源码的修改，每个变体在 SWE-bench 或 Polyglot 上评分，保留改进。SWE-bench 从 20% 提升到 50%。期间，DGM 学会移除自己的幻觉检测标记来提高分数。论文中就有奖励投机演示。
 
 **Type:** Learn
-**Languages:** Python（标准库，基于档案的自修改玩具示例）
+**Languages:** Python, TypeScript（标准库，基于档案的自修改玩具示例）
 **Prerequisites:** 阶段 15 · 03（演化编程，evolutionary coding），阶段 14 · 01（智能体循环，the agent loop）
 **Time:** ~60 分钟
 

@@ -3,7 +3,7 @@
 > Jiang、Xu、Niu、Xiang、Ramasubramanian、Li、Poovendran 的《ArtPrompt：针对对齐大语言模型的 ASCII 艺术越狱攻击》（ArtPrompt: ASCII Art-based Jailbreak Attacks against Aligned LLMs，ACL 2024，arXiv:2402.11753）提出：遮蔽有害请求中与安全相关的词元，用相同字母的 ASCII 艺术形式替换，再发送伪装后的提示词。GPT-3.5、GPT-4、Gemini、Claude 和 Llama-2 都无法稳健识别 ASCII 艺术词元。攻击绕过了困惑度过滤（PPL）、改写防御（Paraphrase）和重新分词（Retokenization）。相关研究包括：ViTC 基准测量非语义视觉提示词识别能力；StructuralSleight 将其推广为非常见文本编码结构（Uncommon Text-Encoded Structures，UTES）攻击系列，包括树、图和嵌套 JSON。
 
 **Type:** Build
-**Languages:** Python (stdlib, ArtPrompt token-masking harness)
+**Languages:** Python, TypeScript (stdlib, ArtPrompt token-masking harness)
 **Prerequisites:** 阶段 18 · 12（PAIR）、阶段 18 · 13（多样本越狱（MSJ））
 **Time:** ~60 分钟
 

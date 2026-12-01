@@ -3,7 +3,7 @@
 > 2026 年文档问答的前沿已从先 OCR 再处理文本，转向视觉优先的后期交互（Late Interaction）。ColPali、ColQwen2.5 和 ColQwen3-omni 将每个 PDF 页面视为图像，以多向量后期交互进行嵌入，让查询直接关注图像块。在财务 10-K、科学论文和手写笔记上，这种模式明显优于 OCR 优先方案。对 10k 页构建端到端流水线，并发布与先 OCR 后文本方案的并列对比。
 
 **Type:** Capstone
-**Languages:** Python (pipeline), TypeScript (viewer UI)
+**Languages:** Python (pipeline), TypeScript (viewer UI, retrieval scaffold)
 **Prerequisites:** 阶段 4（计算机视觉）、阶段 5（自然语言处理）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）：** P4 · P5 · P7 · P11 · P12 · P17
 **Time:** 30 小时

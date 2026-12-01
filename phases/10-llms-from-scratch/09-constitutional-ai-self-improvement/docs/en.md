@@ -74,22 +74,22 @@ DeepSeek 在 2024 年 DeepSeekMath 论文引入 GRPO，并将其作为 2025 年 
 
 回顾第 07 课 PPO 目标：
 
-```
-L_PPO = E[min(r(theta) * A, clip(r(theta), 1-eps, 1+eps) * A)]
+```math
+L_{\text{PPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A\right)\right]
 ```
 
 其中 `A` 是优势（Advantage），通常借助学到的价值网络 `V(s)`，使用广义优势估计（Generalized Advantage Estimation，GAE）计算。价值网络与策略一样大，是第二个模型，使内存翻倍，还需要自己的训练循环。
 
-GRPO 丢弃价值函数。每个提示词采样一组 G 个回答，通常 G=16 或 64。计算各回答奖励，再在组内归一化：
+GRPO 丢弃价值函数。每个提示词采样一组 $G$ 个回答，通常 $G=16$ 或 64。计算各回答奖励，再在组内归一化：
 
-```
-A_i = (r_i - mean(r_1, ..., r_G)) / std(r_1, ..., r_G)
+```math
+A_i = \frac{r_i - \mathop{\mathrm{mean}}(r_1, \ldots, r_G)}{\mathop{\mathrm{std}}(r_1, \ldots, r_G)}
 ```
 
 优势就是回答奖励相对同组其他回答的标准分数（z-score）。没有价值函数，组自身就是基线。
 
-```
-L_GRPO = E[min(r(theta) * A_group, clip(r(theta), 1-eps, 1+eps) * A_group)] - beta * KL(pi || pi_ref)
+```math
+L_{\text{GRPO}} = \mathbb{E}\left[\min\left(r(\theta) \cdot A_{\text{group}}, \mathop{\mathrm{clip}}(r(\theta), 1-\epsilon, 1+\epsilon) \cdot A_{\text{group}}\right)\right] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
 与 PPO 相同，针对参考模型的 KL 惩罚仍在，裁剪比率仍在，去掉的是独立评论模型（Critic）。

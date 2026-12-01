@@ -3,7 +3,7 @@
 > Amazon 的 MigrationBench（Java 8 到 17）和 Google 的 App Engine Py2-to-Py3 迁移器确立了 2026 年的标准。Moderne 的 OpenRewrite 大规模执行确定性抽象语法树（Abstract Syntax Tree，AST）重写。Grit 用代码修改工具（Codemod）风格的领域专用语言（Domain-Specific Language，DSL）处理同类问题。生产模式将两者结合：确定性底层（Deterministic Substrate）负责安全重写，智能体层处理有歧义的情况，沙箱（Sandbox）支持逐分支构建，测试框架在创建拉取请求（Pull Request，PR）前全部通过。本综合实践要求迁移 50 个真实仓库，发布通过率与失败分类体系（Failure Taxonomy）。
 
 **Type:** Capstone
-**Languages:** Python（智能体）, Java / Python（目标）, TypeScript（仪表盘）
+**Languages:** Python（智能体）, Java / Python（目标）, TypeScript（仪表盘，agent scaffold）
 **Prerequisites:** 阶段 5（自然语言处理，NLP）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）:** P5 · P7 · P11 · P13 · P14 · P15 · P17
 **Time:** 30 小时
@@ -18,7 +18,7 @@
 
 流水线有两层。**确定性底层（Deterministic Substrate）**，即 Java 的 OpenRewrite 或 Python 的 libcst，安全完成大部分机械重写：导入、方法签名、空值安全修改、try-with-resources、弃用 API 替换。它速度快，并产生可审计的差异。**智能体层（Agent Layer）** 使用 OpenAI Agents SDK 或 LangGraph，调用 Claude Opus 4.7 和 GPT-5.4-Codex，处理配方无法处理的情况：构建文件升级（Maven/Gradle/pyproject）、传递依赖冲突、偶发测试失败（Test Flake）、自定义注解。
 
-每个仓库获得一个预装目标运行时的 Daytona 沙箱。智能体迭代执行：运行构建、分类失败、应用修复、重跑。硬性限制为每仓库 30 分钟、8 美元、20 轮智能体交互。若全部测试通过且覆盖率变化非负，则为该分支创建 PR；否则将仓库归入失败类别并附证据。
+每个仓库获得一个预装目标运行时的 Daytona 沙箱。智能体迭代执行：运行构建、分类失败、应用修复、重跑。硬性限制为每仓库 30 分钟、8 美元、20 轮智能体交互。若全部测试通过且覆盖率下降不超过 2 个百分点，则为该分支创建 PR；否则将仓库归入失败类别并附证据。
 
 失败分类体系就是交付物。50 个仓库中，什么出了问题？传递依赖、自定义注解、构建工具版本，还是与迁移无关的偶发测试失败？每类附数量与代表性差异。未来编写配方的人可以优先处理前三类。
 
@@ -77,7 +77,7 @@ ce-migration-funnel
 
 4. **预算上限（Budget Caps）。** 每仓库实际运行时间 30 分钟、成本 8 美元、智能体 20 轮。任意超限即停止，归入“budget_exhausted”并附当前差异。
 
-5. **测试与覆盖率关卡（Test + Coverage Gate）。** 构建通过后运行测试套件。与基础仓库比较覆盖率。若下降超过 2%，归入“coverage_regression”。
+5. **测试与覆盖率关卡（Test + Coverage Gate）。** 构建通过后运行测试套件。与基础仓库比较覆盖率。若下降超过 2 个百分点，归入“coverage_regression”。
 
 6. **创建拉取请求（PR Open）。** 成功时推送分支并创建 PR，附差异，以及应用了哪些配方、哪些提交由智能体编写的摘要。
 

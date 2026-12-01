@@ -3,7 +3,7 @@
 > 模型不知道工作在哪里结束。范围契约是每个任务对应的文件，说明工作从哪里开始、在哪里结束，以及越界时如何回滚。它把“保持在范围内”从愿望变为可检查的约束。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 33（规则即约束）
 **Time:** 约 50 分钟
 
@@ -107,6 +107,7 @@ wb-scope-bounce
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：契约、两次运行、每次运行的判定，以及保存的 `scope_report.json`。

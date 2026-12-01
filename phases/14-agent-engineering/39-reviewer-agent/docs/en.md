@@ -3,7 +3,7 @@
 > 写代码的智能体不能给自己的代码评分。审查者是第二个循环，使用不同的系统提示词、不同的目标，并以只读方式访问构建者产出的所有内容。大部分可靠性来自构建者与审查者之间的分离。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 · 38（验证关卡）
 **Time:** 约 55 分钟
 
@@ -43,7 +43,7 @@ flowchart LR
 | 验证质量（Verification Quality） | 验收命令是否真的证明目标达成，还是只证明了较弱版本？ |
 | 交接就绪度（Handoff Readiness） | 下一次会话能否从当前状态顺利接手？ |
 
-总分 10 分。低于 7 分为软失败，低于 5 分为硬失败。
+总分 10 分。低于 7 分为软失败；低于 5 分，或任一维度为 0 分，均为硬失败。
 
 ### 审查者是独立角色，而非独立模型（The reviewer is a separate role, not a separate model）
 
@@ -74,6 +74,7 @@ wb-builder-marker
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：写入磁盘的两份审查报告，以及控制台中的维度评分表。

@@ -3,7 +3,7 @@
 > 没有可观测性（Observability）的智能体运行框架，是一个不断花钱的黑盒。本课手工实现跨度构建器（Span Builder），生成符合 OpenTelemetry 生成式人工智能（Generative AI，GenAI）语义约定的记录，按每行一个跨度写入 JSON Lines 文件，并以 Prometheus 文本格式暴露计数器（Counter）和直方图（Histogram）。整个实现只使用 Python 标准库，可离线运行。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 第 19 阶段第 25 课（验证关卡）、第 26 课（沙箱）、第 27 课（评估框架），第 13 阶段第 20 课（OpenTelemetry GenAI），第 14 阶段第 23 课（OTel GenAI 约定）
 **Time:** 约 90 分钟
 
@@ -77,15 +77,15 @@ flowchart LR
 6. `wrap_tool_call(name)` 装饰器（Decorator），输出跨度并更新指标。
 7. 演示：合成完整的智能体调用（gen_ai.chat 跨度包围工具跨度），写入 traces.jsonl，打印 Prometheus 暴露文本，以退出码零结束。
 
-跨度标识与追踪标识都是由 `os.urandom` 生成的 16 字节十六进制字符串，与 OTel 的 W3C 追踪上下文一致。导出器从不抛出异常；输入输出错误会被报告，但框架继续运行。
+追踪标识是 16 字节值（32 位十六进制字符），跨度标识是 8 字节值（16 位十六进制字符），两者均截取自随机 `uuid4` 十六进制串，符合 OTel 使用的 W3C Trace Context 长度规范。导出器从不抛出异常；输入输出错误会被报告，但框架继续运行。
 
-直方图使用固定桶边界（OTel 以毫秒衡量延迟时的默认值：5、10、25、50、100、250、500、1000、2500、5000、10000、+Inf）。样本存储为列表，暴露指标时按需计算各桶计数。
+直方图使用固定的毫秒级延迟桶边界（5、10、25、50、100、250、500、1000、2500、5000、10000、+Inf），这是 OTel SDK 默认边界（还包含 0、75、750 与 7500）的精简版本。样本存储为列表，暴露指标时按需计算各桶计数。
 
 ## 为什么手工实现而不使用 opentelemetry-sdk（Why hand-rolled instead of opentelemetry-sdk）
 
-OTel Python 软件开发工具包（Software Development Kit，SDK）是一项实际依赖，也意味着数千行代码、OTLP 导出器的多个进程，以及超出本课预算的运行开销。手工实现用于讲清传输格式。生产环境把相同属性接入正式 SDK，就能直接获得 OTLP 导出器、批处理和资源检测能力。
+OTel Python 软件开发工具包（Software Development Kit，SDK）是一项实际依赖，也意味着数千行代码、OTLP 导出器的后台导出线程，以及超出本课预算的运行开销。手工实现用于讲清传输格式。生产环境把相同属性接入正式 SDK，就能直接获得 OTLP 导出器、批处理和资源检测能力。
 
-这些约定是稳定的。本课输出的传输格式在 2030 年仍可解析，因为 OTel 不会破坏 GenAI 属性名称，只会增加新名称。
+GenAI 语义约定在规范中仍标记为 Development（开发中），且过去也曾重命名过属性，例如 `gen_ai.usage.prompt_tokens` 已更名为 `gen_ai.usage.input_tokens`。请固定你所输出的语义约定版本，并在升级 SDK 时同步核对。
 
 ## 与路线 A 的其他部分组合（How this composes with the rest of Track A）
 
@@ -96,6 +96,7 @@ OTel Python 软件开发工具包（Software Development Kit，SDK）是一项�
 ```bash
 cd phases/19-capstone-projects/28-observability-otel-traces
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 

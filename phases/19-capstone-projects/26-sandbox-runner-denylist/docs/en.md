@@ -3,7 +3,7 @@
 > 验证关卡（Verification Gate）决定工具调用是否应运行，沙箱（Sandbox）决定运行时的行为。本课提供一个子进程运行器：拒绝危险可执行文件和危险参数结构，将所有文件路径限制在项目根目录内，截断过大输出，并在真实时间超时后终止失控进程。它是模型与操作系统之间两道防护中的第二道。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 第 19 阶段第 25 课（验证关卡与观察预算），第 14 阶段第 33 课（指令作为约束）、第 38 课（验证关卡）
 **Time:** 约 90 分钟
 
@@ -87,6 +87,7 @@ flowchart LR
 ```bash
 cd phases/19-capstone-projects/26-sandbox-runner-denylist
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 

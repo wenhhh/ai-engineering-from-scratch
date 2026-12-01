@@ -3,7 +3,7 @@
 > 每个冷启动会话都要支付准备成本：智能体读取相同文件、重试相同探测、重新发现相同路径。初始化脚本只支付一次，将答案写入状态。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 32（最小工作台），第 14 阶段 · 34（仓库记忆）
 **Time:** 约 45 分钟
 
@@ -72,6 +72,7 @@ wb-init-probes
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 脚本打印探测表，写入 `init_report.json`；正常路径以零退出，否则列出失败探测并非零退出。

@@ -3,7 +3,7 @@
 > 上下文窗口（Context Window）有限，对话、文档和工具轨迹却不会随之停止增长。解决办法是借用操作系统的虚拟内存机制：主上下文相当于 RAM，外部存储相当于磁盘，智能体在两者之间换入、换出数据。MemGPT（Packer 等人，2023）为这一模式命名，许多生产记忆系统都建立在它之上。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 06（工具使用，Tool Use）
 **Time:** ~75 分钟
 
@@ -91,6 +91,7 @@ context-budget
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示智能体写入三个事实、将主上下文填满到上限并强制驱逐，然后通过归档检索回答追问，无需真实 LLM 即可复现 MemGPT 工作流。

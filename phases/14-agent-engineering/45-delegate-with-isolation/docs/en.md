@@ -3,7 +3,7 @@
 > 只有工作彼此独立，并行智能体才能节省实际时间。否则，它们只是把一个清晰任务变成失败速度更快的协调问题。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 39、44 课
 **Time:** 约 70 分钟
 
@@ -86,6 +86,7 @@ flowchart TD
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

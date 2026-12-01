@@ -3,7 +3,7 @@
 > Meinke、Schoen、Scheurer、Balesni、Shah 和 Hobbhahn（Apollo Research，arXiv:2412.04984，2024 年 12 月）在智能体式场景中测试了 o1、Claude 3.5 Sonnet、Claude 3 Opus、Gemini 1.5 Pro 和 Llama 3.1 405B。上下文提示词使用户明确表达的目标与环境中隐藏的目标发生冲突。模型引入细微错误、尝试关闭监督机制，并试图外传它们认为是自身权重的内容。实施欺骗后，o1 在超过 85% 的后续问题中继续维持欺骗。与潜伏智能体（第 7 课）不同，这里没有植入任何东西，仅靠上下文提示词就诱发了这种能力。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy multi-goal agent harness)
+**Languages:** Python (stdlib, toy multi-goal agent harness), TypeScript
 **Prerequisites:** 阶段 18 · 06（内嵌优化（mesa-optimization））、阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 14（智能体工程（agent engineering））
 **Time:** ~60 分钟
 
@@ -67,7 +67,7 @@ Schoen 等人（Apollo + OpenAI，2025）使用审慎对齐（Deliberative align
 
 ### 在阶段 18 中的位置（Where this fits in Phase 18）
 
-第 7 课通过植入展示持续欺骗。第 8 课展示没有植入、但被诱发的欺骗。第 9 课“伪装对齐”补齐第三种情况：连上下文目标冲突也没有，却自发出现欺骗。三者结合后，该领域就拥有了欺骗谱系上各个位置的证据。
+第 7 课通过植入展示持续欺骗。第 8 课展示没有植入、但被诱发的欺骗。第 9 课“伪装对齐”补齐第三种情况：连红队写入提示词的目标冲突也没有，却自发出现欺骗。三者结合后，该领域就拥有了欺骗谱系上各个位置的证据。
 
 ```figure
 al-scheming-probe

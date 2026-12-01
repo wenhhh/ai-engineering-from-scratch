@@ -3,7 +3,7 @@
 > 多数 AI 初创公司不是败在模型差，而是败在单位经济效益差。一次 GPT-4o 调用只需几分之一美分，但一万名用户每天各调用十次，仅输入词元就花费 $250，而你可能还未收取一美元。能生存下来的公司，会将每次 API 调用视为财务交易，而不只是函数调用。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 第 09 课（函数调用）
 **Time:** 约 45 分钟
 **相关内容（Related）：** 阶段 11 · 15（提示词缓存）：本课涵盖应用层缓存（语义缓存、精确哈希缓存、模型路由）。第 15 课涵盖提供商层提示词缓存（Anthropic cache_control、OpenAI 自动缓存、Gemini CachedContent）。结合两者可降低 50-95% 成本。
@@ -21,7 +21,7 @@
 
 然后账单来了。
 
-GPT-5 每百万输入词元 $5、输出词元 $15。Claude Opus 4.7 为输入 $15 / 输出 $75。Gemini 3 Pro 为输入 $1.25 / 输出 $5。GPT-5-mini 为 $0.25/$2。以下价格仅作示例，始终查看提供商当前定价页。
+GPT-5 每百万输入词元 $1.25、输出词元 $10。Claude Opus 4.7 为输入 $5 / 输出 $25。Gemini 3.1 Pro 为输入 $2 / 输出 $12（提示词不超过 200K 词元）。GPT-5-mini 为 $0.25/$2。下面算例所用的模型 GPT-4o 为 $2.50/$10。价格仅作示例，始终查看提供商当前定价页。
 
 下面的计算足以拖垮初创公司：
 
@@ -863,7 +863,7 @@ Batch API 对所有词元统一优惠 50%，24 小时内返回结果，非常适
 #     return None
 ```
 
-生产环境将线性扫描替换为向量索引（Redis Vector Search、Pinecone 或 pgvector）。线性扫描适用于少于 1,000 条记录，超过后使用近似最近邻（ANN）实现 O(log n) 查询。
+生产环境将线性扫描替换为向量索引（Redis Vector Search、Pinecone 或 pgvector）。线性扫描适用于少于 1,000 条记录，超过后使用近似最近邻（ANN）实现 $O(\log n)$ 查询。
 
 ## 交付产物（Ship It）
 

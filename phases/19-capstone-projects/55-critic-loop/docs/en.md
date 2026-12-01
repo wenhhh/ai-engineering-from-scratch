@@ -3,7 +3,7 @@
 > 第一次就回答“看起来不错”的评审器有问题；始终回答“需要改进”的评审器也有问题。值得构建的是能够收敛的评审器，而收敛需要通过工程设计来实现。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 19 第 50–53 课
 **Time:** ~90 分钟
 

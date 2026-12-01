@@ -3,7 +3,7 @@
 > DP-SGD 仍是标准方法：在梯度更新中注入噪声，提供形式化的 (epsilon, delta) 保证。它在计算、内存和效用方面的开销相当大；参数高效的差分隐私微调，即 LoRA + DP-SGD，是 2025 年的常见配置（ACM 2025）。两类证据看似矛盾：基于金丝雀样本的成员推断（Canary-Based Membership Inference，Duan 等，2024）报告，对语言模型的攻击成功有限；训练数据提取（Training-Data Extraction，Carlini 等，2021；Nasr 等，2025）却恢复了大量逐字记忆内容。2025 年 3 月的解释（arXiv:2503.06808）指出，差异来自测量对象不同：一个测量插入的金丝雀样本，另一个测量“最容易提取”的数据。新的金丝雀设计无需影子模型即可进行基于损失的成员推断攻击（MIA），并首次对使用真实数据、具有现实 DP 保证的 LLM 完成了非平凡的 DP 审计。替代方案包括 PMixED（arXiv:2403.15638），通过下一词元分布上的混合专家在推理时进行隐私预测，以及差分隐私合成数据生成（Google Research，2024）。新出现的攻击是通过 LLM 反馈逆转差分隐私，利用置信分数泄露信息。
 
 **Type:** Build
-**Languages:** Python (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
+**Languages:** Python, TypeScript (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
 **Prerequisites:** 阶段 01 · 09（信息论（information theory））、阶段 10 · 01（大模型训练（large-model training））
 **Time:** ~60 分钟
 
@@ -22,8 +22,11 @@ LLM 会记忆数据。Carlini 等人 2021 年表明，生产语言模型可以�
 
 ### (ε, δ)-差分隐私（Differential Privacy）
 
-如果对于任意仅相差一个样本的两个数据集，以及任意事件 S，随机化算法 M 都满足以下条件，则 M 是 (ε, δ)-DP：
-P(M(D) in S) <= e^ε * P(M(D') in S) + δ.
+如果对于任意仅相差一个样本的两个数据集，以及任意事件 $S$，随机化算法 $M$ 均满足下式，则称其为 $(\varepsilon, \delta)$-DP：
+
+```math
+P(M(D) \in S) \le e^{\varepsilon} \cdot P(M(D') \in S) + \delta.
+```
 
 其含义是：输出分布足够接近，接近程度由 ε 参数化，因此除去概率为 δ 的例外，无法可靠推断任何单个个体的贡献。
 
@@ -33,7 +36,7 @@ Abadi 等人于 2016 年提出了标准步骤：
 1. 采样一个小批次（Mini-Batch）。
 2. 计算逐样本梯度（Per-Example Gradients）。
 3. 将每个样本的梯度裁剪至阈值 C。
-4. 对裁剪后的梯度求和，并加入标准差为 σ * C 的高斯噪声。
+4. 对裁剪后的梯度求和，并加入标准差为 $\sigma \cdot C$ 的高斯噪声。
 5. 使用带噪声的和更新参数。
 
 隐私成本由隐私记账器（Accountant）跟踪，例如矩记账器（Moments Accountant）或 Rényi DP 记账器。LLM 文献中报告的 ε 值随威胁模型、数据敏感性和效用目标而明显变化；不存在普遍“安全”的默认 ε。一些 LLM 训练场景的公开示例大致采用 ε ≈ 1–10，但这些只是示例，不是推荐默认值。更低的 ε 通常需要更多噪声，并可能增加效用损失。
@@ -84,9 +87,9 @@ an-dp-clip-noise
 
 ## 练习（Exercises）
 
-1. 运行 `code/main.py`。扫描 σ in {0.5, 1.0, 2.0}，报告 (ε, δ) 与准确率的取舍，并指出效用在哪一点崩溃。
+1. 运行 `code/main.py`。扫描 $\sigma \in \lbrace 0.5, 1.0, 2.0 \rbrace$，报告 (ε, δ) 与准确率的取舍，并指出效用在哪一点崩溃。
 
-2. 实现金丝雀样本插入和对数损失测试。测量 σ = 1.0 时，DP-SGD 前后的检出率。
+2. 实现金丝雀样本插入和对数损失测试。测量 $\sigma = 1.0$ 时，DP-SGD 前后的检出率。
 
 3. 阅读 Nasr 等人 2025 年关于训练数据提取的研究。为什么在中等 ε 下，提取成功率没有骤降？这对将 MIA 用作评估意味着什么？
 

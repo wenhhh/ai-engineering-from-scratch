@@ -3,7 +3,7 @@
 > 分派器（Dispatcher）负责兑现模式作出的每一项承诺：超时、重试、去重、错误映射，统一在这一层处理。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 13 阶段第 01–07 课、第 14 阶段第 01 课
 **Time:** 约 90 分钟
 

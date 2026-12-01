@@ -3,7 +3,7 @@
 > 2026 年最常见的多智能体分工：一个规划，一个执行，一个批评或验证。MetaGPT（arXiv:2308.00352）将其形式化为编码在角色提示词中的标准操作规程（Standard Operating Procedure，SOP）：产品经理、架构师、项目经理、工程师、质量保证工程师，遵循 `Code = SOP(Team)`。ChatDev（arXiv:2307.07924）通过“聊天链（Chat chain）”串联设计者、程序员、评审员、测试员，并采用“沟通式去幻觉（Communicative dehallucination）”，即智能体明确索取缺失细节。验证者承担关键作用：Cemri 等人（MAST，arXiv:2503.13657）表明，每种多智能体失败都可追溯到验证缺失或失效。PwC 报告，CrewAI 中的结构化验证循环带来 7 倍准确率提升（10% → 70%）。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 05 监督者（Supervisor）
 **Time:** ~60 分钟
 
@@ -88,6 +88,7 @@ swarm-roles
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 ## 实际应用（Use It）

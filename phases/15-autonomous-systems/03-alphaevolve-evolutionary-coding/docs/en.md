@@ -3,7 +3,7 @@
 > 将前沿编程模型、演化循环和可自动验证结果的评估器结合起来，让循环运行足够久：它发现了仅需 48 次标量乘法的 4x4 复矩阵乘法算法，这是 56 年来首次改进 Strassen 的结果；还找到了在 Google 全公司使用的 Borg 启发式调度方法，在生产环境中释放了 ~0.7% 的集群算力。架构有意采用简单常规的设计，成果来自评估器的严谨性。
 
 **Type:** Learn
-**Languages:** Python（标准库，演化循环玩具示例）
+**Languages:** Python, TypeScript（标准库，演化循环玩具示例）
 **Prerequisites:** 阶段 15 · 01（长时程智能体的背景，long-horizon framing），阶段 15 · 02（自学推理，self-taught reasoning）
 **Time:** ~60 分钟
 
@@ -58,7 +58,7 @@ AlphaEvolve 的修正：提供 LLM 从未见过的留出评估器，输入在评
 
 LLM 能生成可编译、语义合理的修改。对 2000 行 Python 文件运行随机变异遗传算法（Genetic algorithm，GA），几乎总会产生语法错误。LLM 还把搜索集中在合理邻域，例如改一个函数而非随机字节，显著减少浪费的评估器调用。
 
-反过来，评估器能捕获 LLM 的编造。LLM 会自信声称某函数“极限下是 O(n log n)”，实际却是 O(n^2)；实际耗时基准测试能够裁定这一问题。
+反过来，评估器能捕获 LLM 的编造。LLM 会自信声称某函数“极限下是 $O(n \log n)$”，实际却是 $O(n^2)$；实际耗时基准测试能够裁定这一问题。
 
 ### AlphaEvolve 在前沿技术栈中的位置（Where AlphaEvolve fits in the frontier stack）
 

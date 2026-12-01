@@ -19,7 +19,7 @@ tags: [capstone, observability, otel, langfuse, phoenix, evals, drift, clickhous
 6. 每周对池化提示词嵌入运行总体稳定性指数（Population Stability Index，PSI）/ KL 散度漂移检测；告警阈值 0.2。
 7. Prometheus 导出器提供评估分数聚合值与延迟百分位；Alertmanager 发送到 Slack（警告）和 PagerDuty（严重）。
 8. Next.js 15 App Router 仪表盘：概览、轨迹搜索与瀑布图、评估趋势、漂移图、告警。
-9. 回归探测（Regression Probe）：注入以 1% 概率泄露虚假社会安全号码（Social Security Number，SSN）的回答模式；测量 MTTR（告警触发耗时）。
+9. 回归探测（Regression Probe）：注入以 1% 概率泄露虚假社会安全号码（Social Security Number，SSN）的回答模式；测量 MTTD（从部署到告警触发耗时）。
 
 评估标准（Assessment Rubric）：
 
@@ -27,7 +27,7 @@ tags: [capstone, observability, otel, langfuse, phoenix, evals, drift, clickhous
 |:-:|---|---|
 | 25 | 轨迹模式覆盖率 | 产生规范 GenAI 跟踪区段的 SDK 类别数（目标 6 类以上） |
 | 20 | 评估正确性 | DeepEval / RAGAS 分数与人工标注集比较 |
-| 20 | 仪表盘用户体验（UX） | 注入回归问题的 MTTR（目标少于 5 分钟） |
+| 20 | 仪表盘用户体验（UX） | 注入回归问题的 MTTD（目标少于 5 分钟） |
 | 20 | 成本／规模 | 持续摄取 1000 个跟踪区段/秒，无积压 |
 | 15 | 告警与漂移检测 | Prometheus/Alertmanager 链路端到端演练 |
 
@@ -44,4 +44,4 @@ tags: [capstone, observability, otel, langfuse, phoenix, evals, drift, clickhous
 - 没有逐 SDK 规范跟踪区段回归测试时，拒绝声称“支持多 SDK”。
 - 没有基线窗口时，拒绝交付漂移检测；零样本漂移检测没有用。
 
-输出：一个仓库，包含收集器配置、ClickHouse 模式、Next.js 15 仪表盘、评估作业、漂移检测器、告警链路、一万条附回归标注的演示轨迹数据集，以及记录注入 PII 回归问题的 MTTR 和迭代中最能降低 MTTR 的三项仪表盘用户体验改进的报告。
+输出：一个仓库，包含收集器配置、ClickHouse 模式、Next.js 15 仪表盘、评估作业、漂移检测器、告警链路、一万条附回归标注的演示轨迹数据集，以及记录注入 PII 回归问题的 MTTD 和迭代中最能降低 MTTD 的三项仪表盘用户体验改进的报告。

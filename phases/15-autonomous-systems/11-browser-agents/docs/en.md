@@ -1,9 +1,9 @@
 # 浏览器智能体与长时程网页任务（Browser Agents and Long-Horizon Web Tasks）
 
-> ChatGPT agent（2025 年 7 月）将 Operator 与深度研究合并为浏览器/终端智能体，在 BrowseComp 创下 68.9% 的最佳成绩（SOTA）。OpenAI 于 2025 年 8 月 31 日关闭 Operator，这是产品层整合。Anthropic 收购 Vercept，使 Claude Sonnet 的 OSWorld 分数从不足 15% 升至 72.5%。WebArena-Verified（ServiceNow，ICLR 2026）修正原 WebArena 的 11.3 个百分点假阴性率，发布 258 题 Hard 子集。数字真实，攻击面也真实：OpenAI 准备度负责人公开表示，浏览器智能体中的间接提示词注入“不是可以完全修补的漏洞”。2025–2026 年已记录的攻击包括 Tainted Memories（Atlas CSRF）、HashJack（Cato Networks）、Perplexity Comet 一键劫持。
+> ChatGPT agent（2025 年 7 月）将 Operator 与深度研究合并为浏览器/终端智能体，在 BrowseComp 创下 68.9% 的最佳成绩（SOTA）。OpenAI 于 2025 年 8 月 31 日关闭 Operator，这是产品层整合。Anthropic 收购 Vercept，使 Claude Sonnet 的 OSWorld 分数从不足 15% 升至 72.5%。WebArena-Verified（ServiceNow，ICLR 2026）修正原 WebArena 约 11.3% 的假阴性率，发布 258 题 Hard 子集。数字真实，攻击面也真实：OpenAI 准备度负责人公开表示，浏览器智能体中的间接提示词注入“不是可以完全修补的漏洞”。2025–2026 年已记录的攻击包括 Tainted Memories（Atlas CSRF）、HashJack（Cato Networks）、Perplexity Comet 一键劫持。
 
 **Type:** Learn
-**Languages:** Python（标准库，间接提示词注入攻击面模型）
+**Languages:** Python（标准库，间接提示词注入攻击面模型）, TypeScript
 **Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 01（长时程智能体，Long-horizon agents）
 **Time:** ~45 分钟
 

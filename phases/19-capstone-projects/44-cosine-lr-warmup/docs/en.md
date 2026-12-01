@@ -108,7 +108,7 @@ python3 code/main.py
 
 1. 添加平方根倒数（Inverse-square-root）调度变体，在 200 步玩具训练中比较。哪条曲线最终损失更低？
 2. 添加 `--restart` 标志，在 `total_steps / 2` 加入第二次预热。说明热重启（Warm restart）改善还是损害玩具训练。
-3. 添加调度连续性单元测试：对 `[0, total_steps]` 每一步，差 `|lr(step+1) - lr(step)|` 以 `lr_max / warmup_steps` 为界。
+3. 添加调度连续性单元测试：在 `warmup_steps > 0` 时，对 `[0, total_steps]` 每一步，差 `|lr(step+1) - lr(step)|` 以预热斜率 `lr_max / warmup_steps` 和最陡余弦斜率 `pi * (lr_max - lr_min) / (2 * (total_steps - warmup_steps))` 中的较大者为界。较短的余弦区间可能比预热斜坡更陡，因此仅用预热斜率并不构成安全上界。
 4. 将调度接入 `torch.optim.lr_scheduler.LambdaLR`，使其可与框架代码组合。本课用普通步骤函数，包装器改变了什么？
 5. 添加 `--plot-png` 标志，用 `matplotlib` 写真实图形。说明本课文本图或 PNG 哪个更适合作为 CI 默认输出。
 

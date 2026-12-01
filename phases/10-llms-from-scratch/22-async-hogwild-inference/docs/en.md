@@ -3,7 +3,7 @@
 > 推测解码（Speculative Decoding，阶段 10 · 15）在单序列内并行生成词元。多智能体框架（Multi-Agent Framework）跨完整序列并行，但强制要求显式协调，例如投票和子任务拆分。Hogwild! Inference（Rodionov 等人，arXiv:2504.06261）采用不同做法：让同一大语言模型（Large Language Model，LLM）的 N 个实例并行访问共享键值缓存（Shared Key-Value Cache）。每个工作进程（Worker）立即看到其他进程生成的词元。QwQ、DeepSeek-R1 等现代推理模型无需微调，就能通过共享缓存自行协调。这仍属实验方法，但开辟了与推测解码正交的推理并行维度。本课用 Python 标准库实现双工作进程 Hogwild! 模拟器，解释共享缓存协作为何会从模型已有推理能力中涌现。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** 阶段 10 · 12（推理优化）、阶段 10 · 15（推测解码）
 **Time:** 约 60 分钟
 
@@ -55,7 +55,7 @@ Hogwild! 论文（Rodionov 等人，2025）报告了以下观察：
 
 ### RoPE 让方案可行（RoPE makes this tractable）
 
-旋转位置嵌入（Rotary Position Embedding，RoPE，Su 等人，2021）通过旋转 Q、K 向量编码位置。由于位置是旋转而非固化偏移，词元位置变化无需重新计算 KV 缓存条目。工作进程 `i` 在位置 `p` 写入共享缓存时，其他进程可直接使用该位置的缓存条目，无需再次旋转。
+旋转位置嵌入（Rotary Position Embedding，RoPE，Su 等人，2021）通过旋转 Q、K 向量编码位置。由于旋转后的查询（Query）与旋转后的键（Key）之间的注意力分数只取决于两者的相对距离，整块缓存条目可以移动到新的偏移位置而无需重新计算：只需旋转查询，而不必重新旋转每个已缓存的键。Hogwild! Inference 对每个缓存块执行一次该操作：对于在某个工作进程视角下位于位置 `i_q` 的查询以及从 `i_k` 开始的块，查询按相对距离 `i_q - i_k` 进行旋转。各工作进程正是通过这种方式以各自顺序读取共享缓存块。该技巧适用于连续块的整体平移；若将单个词元移动到不同位置，会改变它们的旋转角度，仍然需要重新计算。
 
 在可学习位置或绝对位置模型中，Hogwild! 每次并发写入都需要使缓存失效。RoPE 使缓存保持稳定。
 

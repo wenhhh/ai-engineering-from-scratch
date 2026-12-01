@@ -3,7 +3,7 @@
 > MCP 为 AI 宿主（Host）提供统一协议，用于发现和调用工具、资源与提示词。2026-07-28 修订版使该协议无状态（Stateless）：能力与版本上下文随每个请求传递，而不再依赖绑定到连接的握手（Handshake）。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 03（结构化输出，Structured Outputs）
 **Time:** 约 75 分钟
 
@@ -215,6 +215,7 @@ Mcp-Name: add
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 cd code
 python3 -m unittest discover tests -v
 ```

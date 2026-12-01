@@ -3,7 +3,7 @@
 > 2026 年，Harvey、Glean、Mendable 和 LlamaCloud 都采用相同的生产形态。用 docling 或 Unstructured 摄取内容，用 ColPali 处理视觉信息；执行混合搜索（Hybrid Search），用 bge-reranker-v2-gemma 重排序（Re-Ranking）；由 Claude Sonnet 4.7 综合生成（Synthesis），提示词缓存（Prompt Caching）命中率达到 60–80%；用 Llama Guard 4 和 NeMo Guardrails 防护，用 Langfuse 和 Phoenix 观测，用 RAGAS 在 200 题黄金集（Golden Set）上评分。在法律、临床或保险等受监管领域构建一个系统，本综合实践的验收是通过黄金集、红队测试（Red Team）以及漂移仪表盘（Drift Dashboard）检查。
 
 **Type:** Capstone
-**Languages:** Python（流水线 + API）, TypeScript（聊天界面）
+**Languages:** Python (pipeline + API), TypeScript (chat UI, pipeline scaffold)
 **Prerequisites:** 阶段 5（自然语言处理，NLP）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 12（多模态）、阶段 17（基础设施）、阶段 18（安全）
 **涉及阶段（Phases exercised）:** P5 · P7 · P11 · P12 · P17 · P18
 **Time:** 30 小时

@@ -3,7 +3,7 @@
 > 如果不能同时给检索和答案评分，就不能交付系统。两者不是同一指标，同一提示词也会在不同维度上失效。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 第 06 课（RAG）、10 课（评估）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 64、65、66、67 课
 **Time:** ~90 分钟
 
@@ -121,6 +121,7 @@ ci-rag-metric-ladder
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出在一张表中显示各变体的 precision@k、recall@k、MRR、nDCG@k、忠实度和答案相关性。混合检索行的召回率优于分块器基线，重排行的 MRR 优于混合检索。

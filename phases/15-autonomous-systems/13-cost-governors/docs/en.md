@@ -3,7 +3,7 @@
 > 一家中型电商的智能体启用“订单跟踪”技能后，月度 LLM 成本从 $1,200 跳至 $4,800。这不是定价错误，而是智能体找到新循环并持续花钱。Microsoft Agent Governance Toolkit（2026 年 4 月 2 日）将此类防御规范化：每请求 `max_tokens`、每任务词元与美元预算、每日/每月上限、迭代上限、分层模型路由、提示词缓存、上下文窗口化、昂贵动作上的 HITL 检查点、超预算紧急停止。Anthropic Claude Code Agent SDK 以不同名称提供同类机制。财务速率限制（Financial velocity limit），例如 10 分钟超过 >$50 即切断访问，比月度上限更快捕获循环。
 
 **Type:** Learn
-**Languages:** Python（标准库，分层成本控制器模拟器）
+**Languages:** Python（标准库，分层成本控制器模拟器）, TypeScript
 **Prerequisites:** 阶段 15 · 10（权限模式，Permission modes），阶段 15 · 12（持久执行，Durable execution）
 **Time:** ~60 分钟
 
@@ -58,7 +58,7 @@ Microsoft Agent Governance Toolkit 覆盖 OWASP Agentic Top 10 和欧盟 AI 法�
 
 ### 已观察到的 $1,200 → $4,800 案例（The observed $1,200 → $4,800 case）
 
-Microsoft 文档中的真实案例：电商智能体增加工具后，月成本增加了三倍。工具允许它在每次会话轮询订单状态。无循环检测、无每工具上限、无周环比增长告警。修正是每工具上限加每日增长告警。这是通用模板：每个新增工具面都是潜在新循环，每个新工具都需自己的上限与告警。
+Microsoft 文档中的真实案例：电商智能体增加工具后，月成本增至原来的四倍。工具允许它在每次会话轮询订单状态。无循环检测、无每工具上限、无周环比增长告警。修正是每工具上限加每日增长告警。这是通用模板：每个新增工具面都是潜在新循环，每个新工具都需自己的上限与告警。
 
 ```figure
 cost-governor-stack

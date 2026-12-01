@@ -13,7 +13,7 @@ tags: [video-vlm, temporal-grounding, tmrope, dynamic-fps, benchmarks]
 
 1. 帧采样器选择。平稳内容用均匀采样，混合运动用动态帧率，动作密集内容用事件驱动，电影类内容用关键帧 + 上下文。
 2. 逐帧池化。高细节用 2x2，默认 3x3；对于覆盖度比内容密度更重要的智能体工作流，用 4x4 或 6x6。
-3. 时间编码。Qwen2.5-VL 系列用 TMRoPE；较小模型用学习式时间嵌入；单片段任务不使用编码。
+3. 时间编码。Qwen2.5-VL 系列用时间对齐 M-RoPE（在 Qwen2.5-Omni 中称为 TMRoPE）；较小模型用学习式时间嵌入；单片段任务不使用编码。
 4. 输出格式。定位用包含 `{event, start, end, confidence}` 的 JSON；摘要用自由文本；混合流程用词元分隔格式。
 5. 基准计划。通用任务用 VideoMME，定位用 TempCompass，长时域用 EgoSchema。指定预期准确率档位。
 6. 上下文 / 延迟预算。总词元数 = duration * fps * tokens_per_frame。超过上下文的 40% 时发出警告。

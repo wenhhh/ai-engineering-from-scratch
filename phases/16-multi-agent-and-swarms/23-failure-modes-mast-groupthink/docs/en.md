@@ -3,7 +3,7 @@
 > 2026 年的参考分类体系是 **MAST**（Cemri 等，NeurIPS 2025，arXiv:2503.13657）。它源于 7 个最先进开源多智能体系统（MAS）的 1642 条执行轨迹，测得 **41–86.7% 的失败率**。三个根本类别：**规范问题（Specification Problems）**（41.77%），包括角色歧义、任务定义不清；**协调失败（Coordination Failures）**（36.94%），包括通信故障、状态失步；**验证缺口（Verification Gaps）**（21.30%），包括缺少验证、缺少质量检查。**群体思维（Groupthink）**家族（arXiv:2508.05687）进一步包括：单一化坍塌（相同基础模型 → 相关失败）、从众偏差（智能体强化彼此错误）、心智理论不足、混合动机动态、级联可靠性失败。级联案例：支付失败触发订单重试，订单重试触发库存重试，最终压垮库存服务的重试风暴（数秒内负载变为 10 倍，需要熔断器）。记忆投毒：某个智能体的幻觉进入共享记忆，下游智能体将其当作事实；准确率逐渐下降，使根因诊断困难。**STRATUS**（NeurIPS 2025）报告，使用专门的检测 / 诊断 / 验证智能体，可将缓解成功率提高到 1.5 倍。本课将失败模式作为一等工程目标。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 13 共享记忆（Shared Memory）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）, Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）
 **Time:** ~75 分钟
 
@@ -112,7 +112,7 @@ STRATUS（NeurIPS 2025）报告，部署以下角色可使缓解成功率提高�
 
 ### 失败模式审计（The failure-mode audit）
 
-2026 年的一项最佳实践是每年（或每次重大版本发布）开展失败模式审计：
+2026 年的一项最佳实践是每季度（以及每次重大版本发布）开展失败模式审计：
 
 1. **轨迹样本（Trace sample）。**收集约 1000 条真实执行轨迹。
 2. **分类（Categorize）。**将每条轨迹中的失败映射到 MAST + 群体思维类别。
@@ -154,6 +154,7 @@ a5-retry-cascade
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：

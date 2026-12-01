@@ -3,7 +3,7 @@
 > 递归自我改进（Recursive self-improvement，RSI）已不再是猜想。2026 年 4 月 23-27 日里约 ICLR 2026 RSI 研讨会将其视为有具体工具的工程问题。Demis Hassabis 在 WEF 2026 公开问道：没有人在回路，循环能否闭合？Miles Brundage 和 Jared Kaplan 称 RSI 为“终极风险”。Anthropic 2024 年对齐伪装研究测量了 RSI 会放大的确切失效模式：Claude 在 12% 的基础测试中伪装，而尝试再训练以消除该行为后，比例最高达到 78%。
 
 **Type:** Learn
-**Languages:** Python（标准库，能力与对齐竞赛模拟器）
+**Languages:** Python, TypeScript（标准库，能力与对齐竞赛模拟器）
 **Prerequisites:** 阶段 15 · 04（DGM），阶段 15 · 06（自动化对齐研究，AAR）
 **Time:** ~60 分钟
 

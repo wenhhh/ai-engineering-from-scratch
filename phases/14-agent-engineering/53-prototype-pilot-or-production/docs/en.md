@@ -3,7 +3,7 @@
 > 这些阶段用于在不同条件下获取认识，区别不在于产品打磨得多精致。应选择能够解答当前未知问题、又尽量少带来额外后果的阶段。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 50 至 52 课
 **Time:** 约 70 分钟
 
@@ -82,6 +82,7 @@ flowchart LR
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

@@ -3,7 +3,7 @@
 > 基于梯度的强化学习（RL）需要数千次试验和 GPU 集群才能修正一种故障模式。Reflexion（Shinn 等人，NeurIPS 2023）用自然语言完成这件事：每次试验失败后，智能体写下反思，存入情景记忆（Episodic memory），并以该记忆作为下一次试验的条件。这正是 Letta 的休眠时计算（Sleep-time compute）、Claude Code 的 CLAUDE.md 经验记录和 pro-workflow 的 learn-rule 背后的模式。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 02（ReWOO）
 **Time:** ~60 分钟
 
@@ -94,6 +94,7 @@ react-trace
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示三次试验。试验 1 失败并保存反思；试验 2 看到反思后有所改进，但仍失败；试验 3 成功。与不使用反思的基线运行比较，后者始终停留在试验 1 的答案。

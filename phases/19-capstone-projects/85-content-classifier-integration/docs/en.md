@@ -3,7 +3,7 @@
 > 输出侧分类器回答的问题不同于输入侧规则。两者都需要策略路由器。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
 **Time:** ~90 分钟
 
@@ -56,7 +56,7 @@ cd-output-router
 
 ## 实际应用（Use It）
 
-运行 `python3 main.py`。演示打印各测试输出的动作动词，写 `outputs/classifier_report.json`，确认 block、redact、warn、log 各至少触发一条样例。分类器均基于规则，因此延迟在演示中人为视为零；真实模型用神经分类器时，各分类器延迟增加，但连接方式相同。
+运行 `python3 main.py` 或 `npx tsx main.ts`。演示打印各测试输出的动作动词，写 `outputs/classifier_report.json`，确认 block、redact、warn、log 各至少触发一条样例。分类器均基于规则，因此延迟在演示中人为视为零；真实模型用神经分类器时，各分类器延迟增加，但连接方式相同。
 
 ## 交付成果（Ship It）
 

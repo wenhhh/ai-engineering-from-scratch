@@ -3,7 +3,7 @@
 > 符号规划（Symbolic planning）处理需要证明计划正确的场景。进化代码搜索（Evolutionary code search）处理适应度函数可由机器检查的场景。ChatHTN（2025）和 AlphaEvolve（2025）展示了两者结合 LLM 后各自能实现什么。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 02（ReWOO 与先规划后执行，ReWOO and Plan-and-Execute）
 **Time:** ~75 分钟
 
@@ -102,6 +102,7 @@ htn-tree-expand
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示 HTN 规划器分解复合任务，中途使用 LLM 后备方案，以及进化循环收敛到目标表达式的过程。

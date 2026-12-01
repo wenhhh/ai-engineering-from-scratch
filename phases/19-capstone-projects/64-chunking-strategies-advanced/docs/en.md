@@ -3,7 +3,7 @@
 > 分块决定检索器究竟能呈现什么。边界划错后，下游无论嵌入模型、重排器还是大语言模型，都无法修复损害。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 第 04 课（嵌入）、06 课（RAG）、07 课（高级 RAG）；阶段 19 路线 B 基础（第 20–29 课）
 **Time:** ~90 分钟
 
@@ -89,6 +89,7 @@ ci-chunk-boundaries
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出为小表，每行一种策略，每列一个 k。按句策略在结构化测试语料上落败；结构化 Markdown 在 Markdown 语料上胜出；递归策略因能自适应，在混合语料上表现稳健；在缺乏有效结构线索的普通文本语料上，语义聚类胜出。

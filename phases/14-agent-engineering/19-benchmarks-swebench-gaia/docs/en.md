@@ -3,7 +3,7 @@
 > 三个基准构成 2026 年智能体评估的支柱。SWE-bench 测试代码修补，GAIA 测试通用工具使用，AgentBench 测试多环境推理。你需要了解它们的构成、数据污染情况，以及它们不衡量什么。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 06（工具使用）
 **Time:** 约 60 分钟
 
@@ -93,6 +93,7 @@ ae-swebench-gate
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出展示每个任务和每个难度等级的解决率，使评估规则具体可见。

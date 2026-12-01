@@ -3,7 +3,7 @@
 > 最小的自我改进循环位于推理依据（Rationale）内部：模型生成思维链，保留得到正确答案的链，再在这些链上微调。这就是 STaR。V-STaR 增加验证器，改善推理时的选择。Quiet-STaR 将推理依据下沉到每个词元。三者都有效，但都不是魔法：碰巧得到正确答案的捷径也会被循环保留。
 
 **Type:** Learn
-**Languages:** Python（标准库，自举循环模拟器）
+**Languages:** Python, TypeScript（标准库，自举循环模拟器）
 **Prerequisites:** 阶段 13 · 01-03（推理与思维链，Reasoning and CoT），阶段 15 · 01（长时程智能体的背景，long-horizon framing）
 **Time:** ~60 分钟
 

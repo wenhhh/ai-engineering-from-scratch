@@ -3,7 +3,7 @@
 > 五个 2025–2026 年基准覆盖多智能体评估领域。**MultiAgentBench / MARBLE**（ACL 2025，arXiv:2503.01935）使用里程碑 KPI 评估星形 / 链形 / 树形 / 图拓扑；**图拓扑最适合研究**，认知规划增加约 3% 的里程碑达成率。**COMMA** 评估多模态非对称信息协调；包括 GPT-4o 在内的最先进模型都难以击败随机基线。**MedAgentBoard**（arXiv:2505.12371）覆盖四类医疗任务，常发现多智能体并不优于单个 LLM。**AgentArch**（arXiv:2509.10769）评测结合工具使用、记忆和编排的企业智能体架构。**SWE-bench Pro**（[arXiv:2509.16941](https://arxiv.org/abs/2509.16941)）包含 41 个仓库中的 1865 个问题，涵盖商业应用、B2B 服务和开发者工具；前沿模型在 Pro 上约为 23%，在 Verified 上为 70% 以上，为数据污染提供现实检验。据报告，Claude Opus 4.7（2026 年 4 月）采用显式智能体团队协调，在 Pro 上达到 **64.3%**（尚无 Anthropic 一手来源发布，应视为初步结果）；Verdent（智能体支架）在 Verified 上达到 **76.1% pass@1**（[Verdent 技术报告](https://www.verdent.ai/blog/swe-bench-verified-technical-report)）。**AAAI 2026 Bridge Program WMAC**（https://multiagents.org/2026/）是 2026 年的社区焦点。本课基于 MARBLE 指标，遍历拓扑与指标组合，并确立“仅通过 SWE-bench Verified 不构成泛化证据”的原则。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）, Phase 16 · 23 失败模式（Failure Modes）
 **Time:** ~75 分钟
 
@@ -104,6 +104,7 @@ a5-bench-gap
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：系统评分卡，包含原始准确率、里程碑达成率、单任务成本、相对随机基线的差值，以及污染检查说明。

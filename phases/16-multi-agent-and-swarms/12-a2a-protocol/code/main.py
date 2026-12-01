@@ -1,11 +1,15 @@
-"""A2A-minimal server and client using http.server, on the A2A 1.0 HTTP+JSON binding.
+"""使用 http.server 编写的 A2A 最小客户端与服务端（基于 A2A 1.0 HTTP+JSON 绑定）。
 
-Implements the discovery-submit-poll-result flow:
-  - GET /.well-known/agent-card.json  -> Agent Card
-  - POST /message:send                -> SendMessage, returns the new task
-  - GET /tasks/{id}                   -> GetTask, status + artifacts
+演示发现 -> 提交 -> 轮询 -> 读取结果的流程：
+  - GET /.well-known/agent-card.json  -> 获取智能体描述卡（Agent Card）
+  - POST /message:send                -> SendMessage，返回新建任务
+  - GET /tasks/{id}                   -> GetTask，查询状态与产物
 
-Server runs in a background thread; client talks to it and prints the trace.
+服务端在后台线程运行，客户端访问 localhost:8765 并打印调用轨迹。
+
+译注：端点、字段与 A2A 1.0 绑定结构沿用上游示例；这是教学用简化实现，未做真实
+协议一致性验证。securityRequirements 为空且无真实鉴权，不应对外暴露。审阅只匹配
+return 和 def 子串；没有执行源码、输入大小限制、持久化或完整错误处理。
 """
 from __future__ import annotations
 
@@ -81,8 +85,10 @@ class TaskStore:
             if isinstance(code, str):
                 issues = []
                 if "return" not in code:
+                    # 审阅结果：没有 return 语句；属于返回给客户端的结构化结果，保留英文。
                     issues.append("no return statement")
                 if "def " not in code:
+                    # 审阅结果：没有函数定义。
                     issues.append("no function definition")
                 t["artifacts"] = [{
                     "artifactId": str(uuid4()),
@@ -92,6 +98,7 @@ class TaskStore:
                 }]
                 t["status"] = {"state": "TASK_STATE_COMPLETED"}
             else:
+                # 失败原因：缺少包含 'code' 字段的数据部分。
                 t["status"] = {
                     "state": "TASK_STATE_FAILED",
                     "message": {"messageId": str(uuid4()), "role": "ROLE_AGENT",
@@ -142,10 +149,12 @@ class A2AHandler(BaseHTTPRequestHandler):
             tid = self.path.split("/tasks/", 1)[1]
             task = STORE.get(tid)
             if task is None:
+                # HTTP 错误：任务不存在。
                 self._send_error(404, "NOT_FOUND", "task not found", "TASK_NOT_FOUND")
                 return
             self._send_json(200, task)
             return
+        # HTTP 错误：路由不存在。
         self._send_error(404, "NOT_FOUND", "route not found")
 
     def do_POST(self) -> None:
@@ -158,6 +167,7 @@ class A2AHandler(BaseHTTPRequestHandler):
             task = STORE.create(body["message"], return_immediately)
             self._send_json(200, {"task": task})
             return
+        # HTTP 错误：路由不存在。
         self._send_error(404, "NOT_FOUND", "route not found")
 
 
@@ -177,13 +187,13 @@ def http_json(method: str, url: str, body: Any = None) -> dict:
 
 
 def run_client() -> None:
-    print("\n[1] discovery: GET /.well-known/agent-card.json")
+    print("\n[1] 发现：GET /.well-known/agent-card.json")
     card = http_json("GET", f"{BASE_URL}/.well-known/agent-card.json")
     interface = card["supportedInterfaces"][0]
-    print(f"    name={card['name']}, skills={[s['id'] for s in card['skills']]}")
-    print(f"    interface={interface['protocolBinding']} {interface['protocolVersion']} at {interface['url']}")
+    print(f"    名称={card['name']}，技能={[s['id'] for s in card['skills']]}")
+    print(f"    接口={interface['protocolBinding']} {interface['protocolVersion']} @ {interface['url']}")
 
-    print("\n[2] send message: POST /message:send (returnImmediately)")
+    print("\n[2] 发送消息：POST /message:send (returnImmediately)")
     request = {
         "message": {
             "messageId": str(uuid4()),
@@ -194,21 +204,21 @@ def run_client() -> None:
     }
     task = http_json("POST", f"{interface['url']}/message:send", request)["task"]
     tid = task["id"]
-    print(f"    task id={tid}, state={task['status']['state']}")
+    print(f"    任务 ID={tid}，状态={task['status']['state']}")
 
-    print("\n[3] poll GET /tasks/{id} until a terminal state")
+    print("\n[3] 轮询 GET /tasks/{id}，直到进入终态")
     for i in range(10):
         task = http_json("GET", f"{interface['url']}/tasks/{tid}")
         state = task["status"]["state"]
-        print(f"    attempt {i + 1}: state={state}")
+        print(f"    第 {i + 1} 次：状态={state}")
         if state in TERMINAL_STATES:
-            print(f"    artifacts: {task['artifacts']}")
+            print(f"    产物：{task['artifacts']}")
             break
         time.sleep(0.1)
 
 
 def main() -> None:
-    print("A2A minimal protocol demo")
+    print("A2A 风格的最小协议演示")
     print("-" * 30)
     server = run_server()
     time.sleep(0.1)
@@ -216,8 +226,8 @@ def main() -> None:
         run_client()
     finally:
         server.shutdown()
-    print("\nKey insight: discovery + task lifecycle + typed artifact + auth is the A2A surface.")
-    print("MCP is agent <-> tool (vertical); A2A is agent <-> agent (horizontal). Production uses both.")
+    print("\n要点：观察智能体发现、任务生命周期和带类型的产物；本例没有实现认证。")
+    print("原文以“智能体—工具”和“智能体—智能体”区分协作方向；真实集成仍需核对协议与认证要求。")
 
 
 if __name__ == "__main__":

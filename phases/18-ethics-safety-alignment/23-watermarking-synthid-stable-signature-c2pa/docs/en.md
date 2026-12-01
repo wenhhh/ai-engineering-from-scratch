@@ -3,7 +3,7 @@
 > 三种技术构成了 2026 年 AI 生成内容的来源追溯体系。SynthID（Google DeepMind）于 2023 年 8 月推出图像水印，2024 年 5 月扩展到文本和视频（Gemini + Veo），2024 年 10 月通过 Responsible GenAI Toolkit 开源文本水印，并于 2025 年 11 月随 Gemini 3 Pro 推出统一的多媒体检测器。文本水印以难以察觉的方式调整下一词元采样概率；图像和视频水印能够经受压缩、裁剪、滤镜和帧率变化。Stable Signature（Fernandez 等，ICCV 2023，arXiv:2303.15435）通过微调潜在扩散解码器，使每个输出都包含固定消息；对于裁剪后仅剩 10% 内容的生成图像，在 FPR<1e-6 时，检出率 >90%。后续论文《Stable Signature 并不稳定》（arXiv:2405.07145，2024 年 5 月）表明，微调可以在保留质量的同时移除水印。C2PA 是采用密码学签名、能够显露篡改的元数据标准（C2PA 2.2 说明文档，2025）。水印与 C2PA 相互补充：元数据可以被剥离，但携带更丰富的来源信息；水印能在转码后保留，但携带的信息较少。
 
 **Type:** Build
-**Languages:** Python (stdlib, token-watermark embed + detect)
+**Languages:** Python, TypeScript (stdlib, token-watermark embed + detect)
 **Prerequisites:** 阶段 10 · 04（采样（sampling））、阶段 01 · 09（信息论（information theory））
 **Time:** ~75 分钟
 

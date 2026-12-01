@@ -3,7 +3,7 @@
 > 五家组织构成了 2026 年主要模型实验室之外的对齐研究层。MATS（ML Alignment & Theory Scholars）自 2021 年末以来培养了 527 名以上研究者，发表 180 篇以上论文，获得超过 1 万次引用，h 指数为 47；2024 年夏季项目约有 90 名学员和 40 名导师，并注册为 501(c)(3) 非营利组织；2025 年前的校友中有 80% 从事安全或安保工作，超过 200 人就职于 Anthropic、DeepMind、OpenAI、英国 AISI、RAND、Redwood、METR 和 Apollo。Redwood Research 是 Buck Shlegeris 创立的应用对齐实验室，提出了 AI 控制（AI Control，第 10 课），并与英国 AISI 合作开展控制安全论证。Apollo Research 为前沿实验室开展部署前密谋评估，发表了《上下文内密谋》（第 8 课）和《迈向 AI 密谋安全论证》。METR（Model Evaluation and Threat Research）开展基于任务的能力评估及自主任务时间跨度研究，其《前沿 AI 安全政策的共同要素》比较了实验室框架。Eleos AI Research 开展部署前模型福利评估（第 19 课），并实施了 Claude Opus 4 福利评估。
 
 **Type:** Learn
-**Languages:** none
+**Languages:** none, TypeScript
 **Prerequisites:** 阶段 18 · 01-27（第 18 阶段此前课程（prior Phase 18 lessons））
 **Time:** ~45 分钟
 

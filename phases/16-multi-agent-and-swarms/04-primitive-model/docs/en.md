@@ -3,7 +3,7 @@
 > 只有四种原语（Primitive）：智能体（Agent）、交接（Handoff）、共享状态（Shared state）和编排者（Orchestrator）。它们张成四维设计空间，2026 年推出的主要多智能体框架（AutoGen、LangGraph、CrewAI、OpenAI Agents SDK、Microsoft Agent Framework）都是其中的点。本课从零构建四者，用它们运行一个简化系统，再把所有主要框架映射到相同坐标轴，让你用一段话读懂任何新版本。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 14 智能体工程（Agent Engineering）, Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
 **Time:** ~60 分钟
 
@@ -132,6 +132,7 @@ a5-primitive-radar
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：三次编排者运行，每种模式一次，各自打印最终消息池。交接驱动模式下，若研究员决定提前结束，就会触及更少智能体；这是 LLM 路由权衡的缩影。

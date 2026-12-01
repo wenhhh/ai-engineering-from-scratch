@@ -100,20 +100,20 @@ graph LR
 
 **余弦相似度（Cosine similarity）**：两个向量夹角的余弦，范围从 -1（反向）到 1（同向）。它忽略模长：10 词句子与 500 词文档若方向相同，也能得 1.0。这是 90% 使用场景的默认选择。
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
 **点积（Dot product）**：两个向量的原始内积。向量归一化（单位长度）后，它等同于余弦相似度，且计算更快。OpenAI 嵌入已归一化，因此点积与余弦得到相同排名。
 
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
 
 **欧氏距离（Euclidean distance，L2）**：向量空间中的直线距离。越小越相似，对模长差异敏感。当空间中的绝对位置而不仅是方向重要时使用。
 
-```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
 各自适用时机：
@@ -134,7 +134,7 @@ L2(a, b) = sqrt(sum((a_i - b_i)^2))
 2. 顶层稀疏，在相距较远的簇之间建立长距离连接
 3. 底层稠密，在相邻向量之间建立细粒度连接
 4. 搜索从顶层开始，贪心下降并逐步细化
-5. 以 O(log n) 而非 O(n) 的时间返回近似 top-k 结果
+5. 以 $O(\log n)$ 而非 $O(n)$ 的时间返回近似 top-k 结果
 
 HNSW 以少量精度损失（召回率通常为 95-99%）换取大幅速度提升。对于 1000 万个向量，暴力搜索需要数秒，HNSW 只需毫秒。
 
@@ -491,7 +491,7 @@ embeddings = model.encode(["semantic search query", "another document"])
 | 嵌入（Embedding） | “文本转数字” | 用几何邻近性编码语义相似度的稠密向量 |
 | Word2Vec | “最早的经典嵌入” | 2013 年通过预测上下文词学习词向量的模型，证明向量运算可以编码含义 |
 | 余弦相似度（Cosine similarity） | “两个向量有多相似” | 向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
-| HNSW | “快速向量搜索” | 分层可导航小世界图，多层结构支持 O(log n) 近似最近邻搜索 |
+| HNSW | “快速向量搜索” | 分层可导航小世界图，多层结构支持 $O(\log n)$ 近似最近邻搜索 |
 | 双编码器（Bi-encoder） | “分别嵌入，快速比较” | 分别将查询与文档编码为向量，支持预计算和快速检索 |
 | 交叉编码器（Cross-encoder） | “慢但准确的重排序器” | 将查询—文档对联合送入完整模型处理，准确率更高，不支持预计算 |
 | 套娃嵌入（Matryoshka embeddings） | “可截断向量” | 训练使前 N 维捕捉最重要信息的嵌入，支持可变大小存储 |

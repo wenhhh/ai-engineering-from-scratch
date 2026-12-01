@@ -9,7 +9,7 @@
 
 ## 学习目标（Learning Objectives）
 
-- 推导有效批量（Effective batch）恒等式：`effective_batch = micro_batch * accum_steps`。
+- 推导有效批量（Effective batch）恒等式：`effective_batch = micro_batch * accum_steps * world_size`，在本课使用的单设备上即 `micro_batch * accum_steps`。
 - 实现逐微批次（Micro-batch）损失缩放，使累积梯度匹配一次完整批次反向传播。
 - 最后一个微批次前跳过优化器同步，即末步同步（Sync-on-last-step）。
 - 阅读吞吐量与有效批量曲线，解释收益递减。

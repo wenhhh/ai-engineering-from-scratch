@@ -3,7 +3,7 @@
 > Sakana 的 AI-Scientist-v2 发表了完整论文。Agent Laboratory 执行了实验。Allen AI 分享了执行轨迹。2026 年的形态是围绕实验开展计划／执行／验证（Plan-Execute-Verify）树搜索（Tree Search），限制成本预算，在沙箱（Sandbox）中执行代码，配备利用视觉反馈的 LaTeX 写作器，以及采用 NeurIPS 风格的自动化评审器集成（Reviewer Ensemble）。本综合实践要求你构建这样的系统，在每篇论文 30 美元以内完成端到端运行，并通过针对 Sakana 已记录的沙箱逃逸（Sandbox Escape）问题开展的红队测试（Red Team）。
 
 **Type:** Capstone
-**Languages:** Python（智能体 + 沙箱）, LaTeX（输出）
+**Languages:** Python（智能体 + 沙箱）, LaTeX（输出）, TypeScript
 **Prerequisites:** 阶段 2（机器学习，ML）、阶段 3（深度学习）、阶段 7（Transformer）、阶段 10（从零构建大语言模型，LLM）、阶段 14（智能体）、阶段 15（自主系统）、阶段 16（多智能体）、阶段 18（安全）
 **涉及阶段（Phases exercised）:** P0 · P2 · P3 · P7 · P10 · P14 · P15 · P16 · P18
 **Time:** 40 小时

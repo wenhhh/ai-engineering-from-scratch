@@ -3,7 +3,7 @@
 > Minsky 在 1986 年提出：智能是专职成员组成的社会。这一前提每十年就被重新发现。2023 年 Du 等人将其变为具体算法：多个 LLM 实例提出答案、阅读彼此答案、批评并更新。经过 N 轮后，它们收敛到一个共识，在六项推理和事实性任务上胜过零样本思维链（Zero-shot CoT）和反思（Reflection）。两个发现很重要：**多个智能体**和**多轮交互**各自独立贡献收益。社会胜过单智能体独白，多轮交流胜过一次性投票。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
 **Time:** ~60 分钟
 
@@ -73,6 +73,7 @@ multi-agent-debate
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 ## 实际应用（Use It）

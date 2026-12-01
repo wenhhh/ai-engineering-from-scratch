@@ -3,7 +3,7 @@
 > 与监督者相反，这里没有中心决策者。智能体读取共享事件总线，异步领取工作并写回结果。LangGraph 明确支持面向去中心化动态环境的“群体架构（Swarm Architecture）”。Matrix（arXiv:2511.21686）把控制流和数据流都表示为分布式队列传递的序列化消息，消除编排者瓶颈。权衡很明确：用确定性和可追溯性换取扩展性。群体适合具有大量独立子问题的任务，不适合需要单一连贯计划的任务。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`, `queue`)
+**Languages:** Python (stdlib, `threading`, `queue`), TypeScript
 **Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）, Phase 16 · 04 原语模型（Primitive Model）
 **Time:** ~75 分钟
 
@@ -86,6 +86,7 @@ sw-work-stealing
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出显示各工作者任务数（群体分配不均但最优）和墙钟时间。

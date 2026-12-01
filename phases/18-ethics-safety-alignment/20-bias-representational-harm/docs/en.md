@@ -3,7 +3,7 @@
 > Gallegos、Rossi、Barrow、Tanjim、Kim、Dernoncourt、Yu、Zhang 和 Ahmed 的基础性综述（《计算语言学》2024，arXiv:2309.00770）区分了表征伤害（Representational Harms，例如刻板印象和抹除）与分配伤害（Allocational Harms，例如资源分配不均），并将评估指标分为基于嵌入、基于概率和基于生成文本三类。2024–2025 年的实证研究包括：An 等人（PNAS Nexus，2025 年 3 月）在 20 种入门级职位的自动简历评估中，测量 GPT-3.5 Turbo、GPT-4o、Gemini 1.5 Flash、Claude 3.5 Sonnet 和 Llama 3-70B 的性别与种族交叉偏差。WinoIdentity（COLM 2025，arXiv:2508.07111）引入了针对交叉身份、基于不确定性的公平性评估。Yu 与 Ananiadou（2025）识别了 MLP 层中的性别神经元；Ahsan 与 Wallace（2025）使用稀疏自编码器（SAE）揭示临床种族偏差；Zhou 等人（2024）的 UniBias 通过操控注意力头去偏。对研究领域的总体批评（arXiv:2508.11067）指出，过去十年的文献过度集中于二元性别偏差。
 
 **Type:** Build
-**Languages:** Python (stdlib, toy embedding-based bias probe)
+**Languages:** Python, TypeScript (stdlib, toy embedding-based bias probe)
 **Prerequisites:** 阶段 05（词嵌入（word embeddings））、阶段 18 · 01（指令遵循（instruction following））
 **Time:** ~60 分钟
 
@@ -12,7 +12,7 @@
 - 定义表征伤害与分配伤害，并分别给出一个 LLM 部署中的例子。
 - 列出 Gallegos 等人 2024 年提出的三类评估指标，并分别说明一个指标。
 - 说明交叉性（Intersectionality），以及为什么 WinoIdentity 基于不确定性的公平性测量能够弥补单轴偏差评估的缺口。
-- 说明两种研究偏差的机制可解释性方法，例如性别神经元、SAE 特征或注意力头操控。
+- 说明三种研究偏差的机制可解释性方法，例如性别神经元、SAE 特征或注意力头操控。
 
 ## 问题（The Problem）
 

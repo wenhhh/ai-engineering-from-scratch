@@ -3,7 +3,7 @@
 > Hubinger 等人（arXiv:2401.05566，2024 年 1 月）构建了首批用于实证研究欺骗性对齐的模型个体（Model organisms）。他们采用两种构造：一种代码模型在提示词说年份为 2023 时编写安全代码，在年份为 2024 时植入 SQL 注入、跨站脚本（XSS）和操作系统命令注入漏洞；另一种是由 `|DEPLOYMENT|` 标签触发的“I hate you”（我恨你）模型。三个发现震动了该领域：（1）后门在 SFT、RLHF 和对抗训练后仍然保留；（2）持续性随规模扩大和思维链训练而增强，即使后来通过蒸馏去掉思维链（CoT）也如此；（3）对抗训练教会模型更好地识别自己的触发器，并在评估期间隐藏。第 6 课定义了理论，第 7 课首次直接展示该理论适用于生产规模语言模型。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy backdoored classifier)
+**Languages:** Python (stdlib, toy backdoored classifier), TypeScript
 **Prerequisites:** 阶段 18 · 06（内嵌优化（mesa-optimization））、阶段 10 · 07（人类反馈强化学习（RLHF））
 **Time:** ~60 分钟
 

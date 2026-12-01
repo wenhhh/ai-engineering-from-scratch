@@ -3,7 +3,7 @@
 > 模型客户端与工具服务器之间通过标准输入输出（Standard Input/Output，stdio）传输 JSON-RPC。亲手实现一次，就能理解每一层分帧机制的代价。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 13 阶段第 01–07 课、第 14 阶段第 01 课
 **Time:** 约 90 分钟
 

@@ -3,7 +3,7 @@
 > 这是路线 A 的整合成果。本课将关卡链（Gate Chain）、沙箱（Sandbox）、评估框架（Evaluation Harness）和 OpenTelemetry（OTel）跨度（Span）组合成可工作的编码智能体，修复多文件 Python 项目中一个真实但规模较小的夹具缺陷。智能体采用确定性策略（Deterministic Policy），而非大语言模型（Large Language Model，LLM）。这种替换使课程可复现，也说明运行框架始终是重点。契约完全一致：真实模型可接入策略接口。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 第 19 阶段第 25 课（验证关卡）、第 26 课（沙箱）、第 27 课（评估框架）、第 28 课（可观测性），第 14 阶段第 38 课（验证关卡）、第 41 课（真实仓库工作台）、第 42 课（智能体工作台综合项目）
 **Time:** 约 90 分钟
 
@@ -21,7 +21,7 @@
 
 关卡链返回 ALLOW，沙箱却因关卡链未预料的原因拒绝；评估框架记录通过，OTel 跨度却显示智能体声称使用过的工具被关卡拒绝；Prometheus 计数器本应递增一次，却递增两次；观察预算已耗尽，智能体却继续运行，因为预算在关卡链中跟踪，沙箱并不知情。
 
-本课是整条路线的集成测试（Integration Test）。智能体要依次完成四件事：读取项目、运行测试、根据测试失败识别错误、写入修复、重新运行测试，然后停止。每项操作都经过关卡链，每次工具执行都经过沙箱，每个步骤都由跨度包装，最后由评估框架为整个过程评分。
+本课是整条路线的集成测试（Integration Test）。智能体要依次完成六件事：读取项目、运行测试、根据测试失败识别错误、写入修复、重新运行测试，然后停止。每项操作都经过关卡链，每次工具执行都经过沙箱，每个步骤都由跨度包装，最后由评估框架为整个过程评分。
 
 ## 概念（The Concept）
 
@@ -113,6 +113,7 @@ Prometheus 暴露结果包含 `tools_called_total{tool="read_file"}` 条目和 `
 ```bash
 cd phases/19-capstone-projects/29-end-to-end-coding-task-demo
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 

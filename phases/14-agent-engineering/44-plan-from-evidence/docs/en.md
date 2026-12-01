@@ -3,7 +3,7 @@
 > 计划不是更漂亮的待办清单，而是一张依赖图：每项变更都有理由，每个末端节点都有完成证据。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 43 课
 **Time:** 约 65 分钟
 
@@ -92,6 +92,7 @@ flowchart LR
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

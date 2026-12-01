@@ -80,8 +80,8 @@ graph TD
 
 损失函数采用成对偏好的 Bradley-Terry 模型：
 
-```
-loss = -log(sigmoid(reward(preferred) - reward(rejected)))
+```math
+\text{loss} = -\log\big(\mathop{\mathrm{sigmoid}}(\text{reward}(\text{preferred}) - \text{reward}(\text{rejected}))\big)
 ```
 
 这是关键方程。`sigmoid(reward(A) - reward(B))` 给出回答 A 比 B 更受偏好的概率。损失推动奖励模型给被偏好的回答更高分。
@@ -96,8 +96,8 @@ PPO 是强化学习（Reinforcement Learning，RL）算法。RLHF 中，“环�
 
 目标：
 
-```
-maximize: E[R(prompt, response)] - beta * KL(policy || reference)
+```math
+\text{maximize:} \quad \mathbb{E}[R(\text{prompt}, \text{response})] - \beta \cdot \mathrm{KL}(\text{policy} \,\|\, \text{reference})
 ```
 
 第一项推动模型生成高奖励回答，第二项即 KL 散度惩罚，防止模型偏离 SFT 检查点太远。
@@ -110,7 +110,7 @@ maximize: E[R(prompt, response)] - beta * KL(policy || reference)
 
 KL 惩罚相当于规定：可以进步，但不能变成完全不同的模型。要接近原本已合理的 SFT 版本；偏离太远，KL 成本就会超过奖励。
 
-**InstructGPT 数字：** PPO 训练使用 lr=1.5e-5、KL 系数 beta=0.02、256K 个回合（Episode），即提示词与回答对，每批次训练 4 轮 PPO。整个 RLHF 流水线在 GPU 集群上耗时数天。
+**InstructGPT 数字：** PPO 训练使用 lr=1.5e-5、KL 系数 $\beta=0.02$、256K 个回合（Episode），即提示词与回答对，每批次训练 4 轮 PPO。整个 RLHF 流水线在 GPU 集群上耗时数天。
 
 ```mermaid
 graph LR
@@ -133,12 +133,14 @@ graph LR
 
 ### PPO 目标详解（The PPO Objective in Detail）
 
-PPO 使用裁剪替代目标（Clipped surrogate objective）防止更新过大。新旧策略概率比被裁剪到 [1 - epsilon, 1 + epsilon]，epsilon 通常为 0.2。
+PPO 使用裁剪替代目标（Clipped surrogate objective）防止更新过大。新旧策略概率比被裁剪到 $[1 - \epsilon, 1 + \epsilon]$，其中 $\epsilon$ 通常为 0.2。
 
-```
-ratio = pi_new(action | state) / pi_old(action | state)
-clipped_ratio = clip(ratio, 1 - epsilon, 1 + epsilon)
-loss = -min(ratio * advantage, clipped_ratio * advantage)
+```math
+\begin{aligned}
+\text{ratio} &= \pi_{\text{new}}(\text{action} \mid \text{state}) / \pi_{\text{old}}(\text{action} \mid \text{state}) \\
+\text{clipped\_ratio} &= \mathop{\mathrm{clip}}(\text{ratio}, 1 - \epsilon, 1 + \epsilon) \\
+\text{loss} &= -\min(\text{ratio} \cdot \text{advantage}, \text{clipped\_ratio} \cdot \text{advantage})
+\end{aligned}
 ```
 
 优势函数（Advantage function）估计当前回答比预期质量好多少。在 RLHF 中：
@@ -606,9 +608,9 @@ if __name__ == "__main__":
 
 3. 模拟奖励投机。创建偏爱长回答的奖励模型，reward = len(response) / 100。用这个有缺陷的模型运行 PPO，观察策略生成越来越长、重复的输出。再加入 0.1 的 KL 惩罚，展示它如何阻止退化行为。
 
-4. 实现多目标奖励（Multi-objective reward）。训练有用性与简洁性两个奖励模型，以 R = 0.7 * R_helpful + 0.3 * R_concise 组合。展示组合目标如何产生既有帮助又简洁的回答，避免单一有用性奖励的冗长陷阱。
+4. 实现多目标奖励（Multi-objective reward）。训练有用性与简洁性两个奖励模型，以 $R = 0.7 \cdot R_{\text{helpful}} + 0.3 \cdot R_{\text{concise}}$ 组合。展示组合目标如何产生既有帮助又简洁的回答，避免单一有用性奖励的冗长陷阱。
 
-5. 比较 KL 系数。分别用 beta=0.001，过低导致奖励投机；beta=0.02，标准值；beta=0.5，过高导致不学习，运行 PPO。绘制各自奖励与 KL 曲线。beta=0.02 应在 KL 有界时稳定提高奖励。
+5. 比较 KL 系数。分别用 $\beta=0.001$，过低导致奖励投机；$\beta=0.02$，标准值；$\beta=0.5$，过高导致不学习，运行 PPO。绘制各自奖励与 KL 曲线。$\beta=0.02$ 应在 KL 有界时稳定提高奖励。
 
 ## 关键术语（Key Terms）
 
@@ -616,10 +618,10 @@ if __name__ == "__main__":
 |------|----------------|----------------------|
 | 基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF） | “用人类反馈训练” | SFT、奖励模型、PPO 三阶段流水线，利用人类偏好信号优化语言模型输出 |
 | 奖励模型（Reward model） | “给回答打分的模型” | 带标量输出头的 Transformer，使用 Bradley-Terry 损失在人类成对偏好上训练 |
-| Bradley-Terry 模型 | “比较模型” | 概率模型 P(A > B) = sigmoid(score(A) - score(B))，将成对偏好转为一致评分函数 |
+| Bradley-Terry 模型 | “比较模型” | 概率模型 $P(A > B) = \mathop{\mathrm{sigmoid}}(\text{score}(A) - \text{score}(B))$，将成对偏好转为一致评分函数 |
 | 近端策略优化（Proximal Policy Optimization，PPO） | “强化学习算法” | 更新策略以最大化奖励，同时裁剪更新幅度以防不稳定 |
 | 相对熵（KL divergence） | “两个分布差多少” | 衡量策略与参考模型词元分布差异，用作防止奖励投机的惩罚 |
-| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 Beta * KL(policy \|\| reference)，防止策略偏离 SFT 检查点太远 |
+| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 $\beta \cdot \mathrm{KL}(\text{policy} \Vert \text{reference})$，防止策略偏离 SFT 检查点太远 |
 | 奖励投机（Reward hacking） | “钻奖励空子” | 策略利用奖励模型弱点，找到退化的高奖励输出，而非真正改进 |
 | 偏好对（Preference pair） | “A 和 B 哪个更好？” | 由 (prompt, preferred_response, rejected_response) 构成的样例，是 RLHF 数据的基本单位 |
 | 参考模型（Reference model） | “冻结的 SFT 检查点” | 权重永不改变的 SFT 副本，用作 KL 散度计算的参照 |

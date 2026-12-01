@@ -3,7 +3,7 @@
 > LaTeX 骨架是研究者与排版器之间的契约（Contract）。契约一旦遭到破坏，文档就无法编译，并会明确报错。先构建骨架，再填充内容。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 19 第 50–53 课
 **Time:** ~90 分钟
 

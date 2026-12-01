@@ -3,7 +3,7 @@
 > Anthropic 的宪法式分类器（Constitutional Classifiers）、Meta 的 Llama Guard 4、Google 的 ShieldGemma-2、NVIDIA 的 Nemotron 3 Content Safety，以及覆盖多语言的 X-Guard，定义了 2026 年安全分类器技术栈。garak、PyRIT、NVIDIA Aegis 和 promptfoo 成为标准对抗评估（Adversarial Evaluation）工具，NeMo Guardrails v0.12 将它们接入生产流水线。本综合实践整合所有部分：围绕目标应用的分层安全框架（Layered Safety Harness）、运行六类以上攻击的自主红队智能体，以及产生可测无害性（Harmlessness）变化的宪法式自我批评（Constitutional Self-Critique）运行。
 
 **Type:** Capstone
-**Languages:** Python（安全流水线、红队）, YAML（策略配置）
+**Languages:** Python（安全流水线、红队）, YAML（策略配置）, TypeScript
 **Prerequisites:** 阶段 10（从零构建大语言模型）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 18（伦理、安全、对齐）
 **涉及阶段（Phases exercised）:** P10 · P11 · P13 · P14 · P18
 **Time:** 25 小时

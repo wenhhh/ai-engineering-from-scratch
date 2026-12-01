@@ -3,7 +3,7 @@
 > 2026 年多智能体系统并存两种方式：**消息池（Message pool）**，如 AutoGen GroupChat、MetaGPT，所有人看到所有人的消息；**带订阅的黑板（Blackboard with subscription）**，如 Context-Aware MCP、Matrix，智能体订阅相关事件。两者都是多智能体系统唯一有状态的部分，因此也是重要缺陷发生处。典型故障是**记忆投毒（Memory poisoning）**：一个智能体幻觉出“事实”，其他智能体当成已验证内容，准确率逐渐下降，比即时崩溃更难调试。本课用标准库构建两种结构，注入投毒攻击，展示三种在生产中确实有效的缓解措施。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
+**Languages:** Python (stdlib, `threading`), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
 **Time:** ~75 分钟
 
@@ -68,7 +68,7 @@ agent-C ──发布──▶ │                  │ ──▶ agent-F（已�
 
 1. **每次写入记录来源（Provenance）。** 每条记录保存谁写、何时写、在何种提示词下写，以及适用时引用何来源。下游按来源持怀疑态度阅读。
 2. **写入版本化并仅追加。** 纠正是取代旧记录的新条目，而非原地更新，审计轨迹得以保留。
-3. **至少保留一个不能写共享状态的智能体。** 只读验证者抽查条目，重新获取来源，标记不一致。不能写池，因此不能被池投毒。
+3. **至少保留一个不能写共享状态的智能体。** 只读验证者抽查条目，重新获取来源，标记不一致。它仍会读取消息池，因此可能被错误条目误导，但它会对照原始来源核验每条记录且不能写入，因此其判定永远不会把被投毒的事实反写回共享状态。
 
 ### 黑板先例（Blackboard precedent，Hayes-Roth 1985）
 
@@ -119,6 +119,7 @@ swarm-blackboard
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：

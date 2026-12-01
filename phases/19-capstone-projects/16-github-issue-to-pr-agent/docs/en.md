@@ -3,7 +3,7 @@
 > 给问题打标签，获得拉取请求（Pull Request，PR）：这就是 2026 年自主编码智能体的产品形态。在云端沙箱（Cloud Sandbox）中运行智能体，验证测试通过，然后发布带理由、可供评审的 PR。AWS Remote SWE Agents、Cursor Background Agents、OpenAI Codex cloud 和 Google Jules 都已交付该能力。难点是自动复现仓库构建环境、防止凭据泄露、实施逐仓库预算，以及确保智能体不能强制推送（Force-Push）。本综合实践构建自托管版本，并与托管替代方案比较成本和通过率。
 
 **Type:** Capstone
-**Languages:** Python（智能体）, TypeScript（GitHub App）, YAML（Actions）
+**Languages:** Python (agent), TypeScript (GitHub App, agent scaffold), YAML (Actions)
 **Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）:** P11 · P13 · P14 · P15 · P17
 **Time:** 30 小时

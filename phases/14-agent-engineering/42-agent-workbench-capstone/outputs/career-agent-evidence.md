@@ -1,96 +1,96 @@
-# Agent-Assisted Engineering: Task Evidence
+# 智能体辅助工程：任务证据（Agent-Assisted Engineering: Task Evidence）
 
-Copy this template into your own repository under `learning-artifacts/`. Replace the prompts with actual observations and relative evidence paths. Keep private data and secrets out of the evidence. Mark missing evidence `unverified`; never replace it with an invented result.
+请将此模板复制到你自己的仓库 `learning-artifacts/` 目录下。用实际观察结果和相对证据路径替换提示项。不要在证据中保留私密数据或密钥。缺失的证据应标记为 `unverified`，切勿用捏造的结果替代。
 
-## Task contract
+## 任务契约（Task contract）
 
-- Repository and starting revision:
-- Learner and intended user or operator:
-- Coding agent and relevant configuration:
-- Observable goal and non-goals:
-- Allowed paths and actions requiring approval:
-- Task frame and dependency-aware plan:
-- Acceptance claim and independently defined expected result:
+- 仓库与起始修订版本（Repository and starting revision）：
+- 学习者与预期用户或操作者（Learner and intended user or operator）：
+- 编程智能体及相关配置（Coding agent and relevant configuration）：
+- 可观测目标与非目标（Observable goal and non-goals）：
+- 允许访问的路径与需要审批的操作（Allowed paths and actions requiring approval）：
+- 任务框架与依赖感知计划（Task frame and dependency-aware plan）：
+- 验收声明与独立定义的预期结果（Acceptance claim and independently defined expected result）：
 
-## Autonomy and environment
+## 自主性与环境（Autonomy and environment）
 
-- Working mode and reason, considering uncertainty, consequences, and reversibility:
-- Wall-time budget; token or cost limit if available:
-- Stop or escalation conditions, next action, and decision owner:
-- Selected implementation, caller, tests, and instructions, with reasons:
-- Tool or extension retained, task need, permissions, and context cost:
-- Proposed skill, MCP tool, hook, or plugin rejected, with reason:
-- Stale memory or instruction rechecked, current source, and retirement or replacement decision:
-- Check rerun after that decision and its evidence:
+- 工作模式及理由（结合不确定性、后果与可逆性）：
+- 运行时间预算；如有，附上 token 或成本上限：
+- 停止或升级条件、下一步动作及决策负责人：
+- 所选实现、调用方、测试与指令及其理由：
+- 保留的工具或扩展、任务需求、权限及上下文开销：
+- 拒绝采用的技能（skill）、MCP 工具、钩子（hook）或插件及其理由：
+- 重新核查的陈旧记忆或指令、当前依据来源，以及停用或替换决策：
+- 该决策之后重新运行的检查及其证据：
 
-Use only extensions this task needs. Record unavailable usage measurements as unavailable. A decision to retain a revalidated instruction is valid when removing it would lose a necessary constraint.
+仅保留当前任务所需的扩展。无法获取的使用量度量请记录为不可用（unavailable）。若移除某条重新验证过的指令会丢失必要约束，则保留该指令的决策是合理的。
 
-## Baseline and implementation
+## 基线与实现（Baseline and implementation）
 
-| Run | Revision or artifact | Exact command or observed journey | Actual result | Evidence path |
+| 运行 | 修订版本或产物 | 精确命令或观察路径 | 实际结果 | 证据路径 |
 |---|---|---|---|---|
-| Before the change | | | | |
-| After the change | | | | |
+| 改动前 | | | | |
+| 改动后 | | | | |
 
-- Why the selected proof observes the changed UI, wire response, CLI, or other surface:
-- What that proof does not establish:
-- Agent interventions, failed attempts, or contract changes, with reasons:
-- Final changed-file list and diff:
+- 为何所选证明能够观测到发生变化的界面、网络响应、CLI 或其他外部接口：
+- 该证明尚未证实的边界：
+- 智能体干预、失败尝试或契约变更及其理由：
+- 最终变更文件列表与差异（diff）：
 
-## Test the acceptance check
+## 检验验收检查（Test the acceptance check）
 
-Use a disposable copy. Introduce one wrong behavior from the task contract without breaking the test runner. Keep the acceptance check unchanged for the first challenge.
+请使用一次性副本。在不破坏测试运行器的前提下，人为引入一个违反任务契约的错误行为。首次挑战时保持验收检查不变。
 
-- Deliberately incorrect result:
-- Expected assertion or observation that should reject it:
-- Actual failure, exact command, revision, and evidence path:
-- If the incorrect result passed, what made the check too weak and how it was improved:
-- Restored correct result, passing rerun, and evidence path:
-- Confirmation the deliberate mutation is absent from the final diff:
+- 故意引入的错误结果：
+- 应当拦截它的预期断言或观察项：
+- 实际失败情况、精确命令、修订版本及证据路径：
+- 若错误结果通过了检查，分析为何检查过弱以及如何改进：
+- 恢复正确结果、重新运行通过及证据路径：
+- 确认最终差异中已移除上述故意植入的变异：
 
-A syntax error, missing dependency, or failing setup is not evidence that the check detects the behavioral defect.
+语法错误、缺少依赖或环境初始化失败，均不能作为检查能够捕获行为缺陷的证据。
 
-## Independent review
+## 独立评审（Independent review）
 
-- Peer or separate reviewer session:
-- Evidence and diff inspected, including test changes:
-- Weakest acceptance check challenged or reproduced:
-- Findings, changes made, and remaining disagreements:
+- 同伴或独立评审会话（Peer or separate reviewer session）：
+- 所检查的证据与差异（含测试变更）：
+- 受到挑战或复现的最薄弱验收检查：
+- 评审发现、已作修改及仍存分歧：
 
-## Operation and recovery
+## 运维与恢复（Operation and recovery）
 
-- Environment: `local`, `staging`, or `live`:
-- Running revision or artifact identity and observation time:
-- Failure signal, threshold, observation window, owner, and response:
-- Safe failure injection and observed evidence:
-- Known-good rollback target and recovery procedure:
-- Rollback rehearsal, restored behavior, and evidence:
-- Persistent-data implications, if any:
-- Unverified operational behavior and limits on the claim:
+- 运行环境：`local`、`staging` 或 `live`：
+- 运行中的修订版本或产物标识及观察时间：
+- 故障信号、阈值、观察窗口、负责人与响应方式：
+- 安全故障注入及观察到的证据：
+- 已知良好的回滚目标与恢复步骤：
+- 回滚演练、恢复后的行为及证据：
+- 持久化数据影响（如有）：
+- 未经验证的运维行为及声明边界：
 
-Local rehearsal is sufficient for this exercise. Label it accurately and do not imply that it proves production behavior.
+本练习使用本地演练即可。请如实标注，不要暗示它能证明生产环境行为。
 
-## Iteration and handoff
+## 迭代与交接（Iteration and handoff）
 
-- Baseline versus final outcome:
-- Actual elapsed time, available usage data, and human interventions:
-- One correction promoted to a durable control:
-- Rerun proving the control works:
-- Final branch and revision, deliberate uncommitted work, and artifact locations:
-- Temporary changes removed, open risks, and remaining blockers:
-- Next action and the command or evidence the next session should start with:
+- 基线结果与最终结果对比：
+- 实际耗时、可用用量数据及人工干预次数：
+- 沉淀为持久约束的一项改进措施：
+- 证明该约束生效的复跑结果：
+- 最终分支与修订版本、有意保留的未提交改动及产物位置：
+- 已移除的临时改动、遗留风险及未解除阻碍：
+- 下一步动作及下一会话应首先执行的命令或查看的证据：
 
-## Reviewer decision
+## 评审决策（Reviewer decision）
 
-Inspect the referenced artifacts and reproduce the weakest acceptance check. Use `demonstrated`, `needs revision`, or `unverified`, with a reason. This is a manual evidence review, not a score for completing prose fields.
+检查所引用的产物并复现最薄弱的验收检查。使用 `demonstrated`、`needs revision` 或 `unverified` 并给出理由。这是一项人工证据评审，而不是根据文字字段是否填满打分。
 
-| Dimension | Status | Evidence inspected and reason |
+| 维度 | 状态 | 所检查的证据与理由 |
 |---|---|---|
-| Task contract and justified autonomy | | |
-| Context, tools, and retirement decision | | |
-| Before/after proof and rejected incorrect result | | |
-| Diff review and operational recovery | | |
-| Verified improvement and clean handoff | | |
+| 任务契约与合理自主性 | | |
+| 上下文、工具与停用决策 | | |
+| 改动前后证明与拦截错误结果 | | |
+| 差异评审与运维恢复 | | |
+| 已验证改进与清晰交接 | | |
 
-- Defensible completion claim:
-- Required revisions or unverified limits:
+- 可站得住脚的完成声明（Defensible completion claim）：
+- 必需修订项或未验证边界：

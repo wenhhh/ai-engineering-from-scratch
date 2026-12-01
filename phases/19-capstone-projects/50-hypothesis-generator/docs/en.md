@@ -3,7 +3,7 @@
 > 研究智能体（Research agent）两次提出同一个问题，是在浪费词元。关键是让每份草稿都落到新的方向。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 19 路线 A 第 20–29 课
 **Time:** ~90 分钟
 

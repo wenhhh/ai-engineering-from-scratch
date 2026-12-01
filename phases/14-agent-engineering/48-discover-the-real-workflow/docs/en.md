@@ -3,7 +3,7 @@
 > 需求并不是在会议中等着被收集。它们散落在动作、变通办法、记录与分歧中。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 阶段 14 第 47 课
 **Time:** 约 70 分钟
 
@@ -82,6 +82,7 @@ AI 功能常在交接与异常处失败，因为设计时只考虑了正常路�
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 

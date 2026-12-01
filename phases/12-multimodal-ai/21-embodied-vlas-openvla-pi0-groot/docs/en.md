@@ -3,7 +3,7 @@
 > 首次让模型从网站阅读食谱并在厨房机器人上执行的是 RT-2（Google DeepMind，2023 年 7 月）。RT-2 将动作离散化为文本词元，用网络数据和机器人动作数据联合微调视觉语言模型（VLM），证明网络规模的视觉语言知识能够迁移到机器人控制。OpenVLA（2024 年 6 月）推出了开放的 7B 参考模型。Physical Intelligence 的 π0 系列（2024-2025）加入了流匹配（Flow matching）动作专家。NVIDIA 的 GR00T N1（2025 年 3 月）为人形机器人大规模提供双系统（系统 1 / 系统 2）控制。视觉语言动作（VLA）这一基本单元，即能看、能读、能行动的单个模型，是连接本阶段理解模型与阶段 15 自主系统的桥梁。
 
 **Type:** Learn
-**Languages:** Python（标准库，动作分词器 + VLA 推理骨架）
+**Languages:** Python（标准库，动作分词器 + VLA 推理骨架）, TypeScript
 **Prerequisites:** 阶段 12 · 05（LLaVA），阶段 15（自主系统，作为参考）
 **Time:** ~180 分钟
 

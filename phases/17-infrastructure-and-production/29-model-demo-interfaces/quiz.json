@@ -1,78 +1,78 @@
 {
   "lesson": "29-model-demo-interfaces",
-  "title": "Model Demo Interfaces — From a Function to a Shareable App",
+  "title": "模型演示界面 —— 从函数到可分享应用",
   "questions": [
     {
       "stage": "pre",
-      "question": "The page already limits the text area with maxlength. Why does the server check the length again?",
+      "question": "页面已经用 maxlength 限制了文本域长度，为什么服务端还要再检查一次长度？",
       "options": [
-        "Browsers ignore maxlength on a text area unless JavaScript is turned off",
-        "Any client can send a request without the page",
-        "The browser applies maxlength only after the model call ends",
-        "The maxlength attribute counts bytes, so it allows too many characters"
+        "除非禁用 JavaScript，否则浏览器会忽略文本域的 maxlength",
+        "任何客户端都可以绕过页面直接发送请求",
+        "浏览器只会在模型调用结束之后才应用 maxlength",
+        "maxlength 属性按字节计数，因此可能放行过多字符"
       ],
       "correct": 1,
-      "explanation": "A browser check helps honest users only. A script or curl can send any body, so the server repeats every check."
+      "explanation": "浏览器端校验只对遵守规则的用户有效。脚本或 curl 可以构造任意请求体直接发给服务端，因此服务端必须重复全部校验。"
     },
     {
       "stage": "check",
-      "question": "What are the three parts of the demo contract in this lesson?",
+      "question": "本课中演示契约（demo contract）包含哪三个部分？",
       "options": [
-        "The prompt, the model weights, and the GPU server",
-        "The input, the model call, and the output",
-        "The frontend, the backend, and the database layer",
-        "The sign-in page, the payment page, and the result page"
+        "提示词、模型权重与 GPU 服务器",
+        "输入、模型调用与输出（含错误）",
+        "前端页面、后端接口与数据库存储",
+        "登录页面、支付页面与结果展示页面"
       ],
       "correct": 1,
-      "explanation": "The contract has an input, a model call, and an output. The demo puts a limit on each part, and errors are part of the output."
+      "explanation": "演示契约由输入、模型调用与输出三部分组成。服务端会对每一部分设置上限，错误响应同样属于输出契约的一部分。"
     },
     {
       "stage": "check",
-      "question": "Why does the demo page send a POST request and read the stream with fetch() instead of using EventSource?",
+      "question": "为什么演示页面选择发送 POST 请求并用 fetch() 读取流，而不直接使用 EventSource？",
       "options": [
-        "EventSource cannot parse the text/event-stream format that the server returns",
-        "fetch() lowers the time to first token because it skips the response headers",
-        "A Python http.server handler can send a stream only in reply to a POST request",
-        "EventSource sends only GET requests, so the input goes into the URL"
+        "EventSource 无法解析服务端返回的 text/event-stream 事件流格式",
+        "fetch() 会跳过响应头解析步骤，从而显著降低首字时间",
+        "Python 的 http.server 处理器只能对 POST 请求发送流式响应",
+        "EventSource 只支持 GET 请求，这会把用户输入暴露在 URL 中"
       ],
       "correct": 3,
-      "explanation": "EventSource only sends GET. A GET request carries the input in the URL, and servers and proxies write URLs to their access logs."
+      "explanation": "EventSource 只能发起 GET 请求。GET 请求会把输入放在 URL 查询参数中，而 Web 服务器和代理通常会将完整 URL 写入访问日志。"
     },
     {
       "stage": "check",
-      "question": "What does the demo write to its request log?",
+      "question": "这个演示的请求日志会记录哪些信息？",
       "options": [
-        "The full request line with its query string and the raw client IP address",
-        "The route, status, latency, input length, and a keyed hash of the client",
-        "The stack trace of each failed request, with the file paths and the line numbers",
-        "The input text and the model reply, so that a reviewer can replay each request"
+        "包含查询字符串的完整请求行，以及未经处理的客户端原始 IP 地址",
+        "路由、状态码、耗时、输入字符长度以及带密钥哈希后的客户端标识",
+        "每次失败请求的完整堆栈跟踪，包括本地文件路径和源码行号",
+        "用户输入的原文以及模型回复内容，以便评审人按需重放每次请求"
       ],
       "correct": 1,
-      "explanation": "The log keeps no input text and no client address. The keyed hash counts requests per client without storing the address."
+      "explanation": "请求日志既不保存输入文本，也不保存原始客户端地址；通过带密钥的哈希来按客户端计数，同时避免直接存储真实 IP。"
     },
     {
       "stage": "post",
-      "question": "The model fails after the server sent status 200 and three token events. What does the demo do?",
+      "question": "服务端发送完 200 状态码和三条 token 事件后模型发生故障，演示会如何处理？",
       "options": [
-        "It changes the status line to 500 and sends the response headers again",
-        "It runs the model again in the background and sends new tokens with no notice",
-        "It sends an error event in the stream, and the page shows it",
-        "It closes the connection with no message and lets the browser time out later"
+        "将 HTTP 状态行改写为 500，并重新发送一次完整的响应头",
+        "在后台自动重试模型调用，然后静默发送新的 token 且不做提示",
+        "在事件流中发送一条 error 事件，由页面端向用户展示错误提示",
+        "直接断开 TCP 连接而不发任何消息，等待浏览器随后自行触发超时"
       ],
       "correct": 2,
-      "explanation": "The status line is already sent, so the server cannot change it. The stream carries an error event with a code, a message, and a hint."
+      "explanation": "状态行已经发出后服务端无法再修改 HTTP 状态码，因此在流内发送带有 code、message 和 hint 的 error 事件通知前端。"
     },
     {
       "stage": "post",
-      "question": "A hundred clients each stay under the per-client rate limit. Which control stops them from using the full model budget?",
+      "question": "如果有一百个客户端各自都保持在单客户端限流阈值之内，哪种控制能阻止它们耗尽整个模型预算？",
       "options": [
-        "A smaller maxlength value on the text area of the HTML form on the page",
-        "A token bucket with a larger capacity and a faster refill for each client",
-        "A Content-Security-Policy header that allows only one hashed inline script",
-        "A daily usage cap that counts calls from all clients"
+        "为 HTML 表单中的文本域设置一个更严格的 maxlength 字符数上限",
+        "给每个客户端分配容量更大、且补充速率更高的令牌桶参数",
+        "在响应中添加仅允许单个哈希内联脚本的 Content-Security-Policy 头",
+        "设置按天统计所有客户端模型调用总次数的全局每日用量上限"
       ],
       "correct": 3,
-      "explanation": "A rate limit controls each client but not the total. The usage cap counts every model call in a day and refuses calls after a fixed number."
+      "explanation": "单客户端限流只能限制单个来源的速率，无法控制全局总花费；每日用量上限统计所有客户端的调用总数并在达限后拒绝继续调用。"
     }
   ]
 }

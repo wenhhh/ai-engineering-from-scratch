@@ -3,7 +3,7 @@
 > Voyager（Wang 等人，TMLR 2024）将可执行代码视为技能（Skill）。技能有名称、可检索、可组合，并由环境反馈推动改进。这是 Claude Agent SDK 技能、skillkit 和 2026 年技能库模式的参考架构。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
 **Time:** ~75 分钟
 
@@ -104,6 +104,7 @@ voyager-skills
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 轨迹展示技能库写入、检索、组合、一次执行失败，以及 v2 改进，端到端呈现 Voyager 循环。

@@ -3,7 +3,7 @@
 > Softmax 注意力会为每个不匹配词元分配少量概率。跨越 100k 词元后，噪声累积并淹没信号。差分 Transformer（Differential Transformer，Ye 等，ICLR 2025）用两个 softmax 的差计算注意力，减去共享噪声底。DIFF V2（Microsoft，2026 年 1 月）面向生产栈重写，解码延迟与基线 Transformer 相当，无需自定义内核，兼容 FlashAttention。本课完整梳理 V1 到 V2，并提供可用 Python 标准库运行的差分操作教学实现。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** 阶段 7 第 02 课（自注意力）、阶段 7 第 15 课（注意力变体）、阶段 10 第 14 课（架构详解）
 **Time:** ~60 分钟
 
@@ -16,7 +16,7 @@
 
 ## 问题（The Problem）
 
-标准 softmax 注意力的一项数学性质，在大规模下会转化为运行难题。对查询 `q`，注意力权重为 `softmax(qK^T / sqrt(d))`。Softmax 永远不能产生精确零值，每个不匹配词元都会获得正概率质量。这些残余概率质量是噪声，随上下文长度增加。在 128k 词元下，即使每个不匹配词元只占 0.001% 概率，127,999 个相加也约占总量的 12%。模型必须学会绕开随上下文增长的噪声底。
+标准 softmax 注意力的一项数学性质，在大规模下会转化为运行难题。对查询 `q`，注意力权重为 `softmax(qK^T / sqrt(d))`。Softmax 永远不能产生精确零值：每个不匹配词元都会获得正概率质量。这些残余概率质量是噪声，随上下文长度增加。在 128k 词元下，即使每个不匹配词元只占 0.0001% 概率，127,999 个相加也约占总量的 13%。模型必须学会绕开随上下文增长的噪声底。
 
 实测表现为注意力头干扰：长上下文检索增强生成（RAG）中的幻觉引用，100k 词元检索任务中的中间信息丢失（Lost in the Middle），以及超过 32k 后大海捞针（Needle-in-haystack）基准上的细微准确性下降。差分 Transformer 论文（arXiv:2410.05258，ICLR 2025）测量了差距：相比同规模基线，DIFF Transformer 困惑度更低，长上下文准确性更高，幻觉更少。
 
@@ -28,8 +28,8 @@ DIFF V1 的三个问题使它未能进入前沿预训练流水线：每个解码
 
 对于查询 `q` 与键 `K = [k_1, ..., k_N]`，注意力权重为：
 
-```
-w_i = exp(q . k_i / sqrt(d)) / sum_j exp(q . k_j / sqrt(d))
+```math
+w_i = \frac{\exp(q \cdot k_i / \sqrt{d})}{\sum_j \exp(q \cdot k_j / \sqrt{d})}
 ```
 
 没有任何 `w_i` 会为零。如果 `k_i` 与 `q` 完全无关，分数 `q . k_i` 也并非 0，而是在零附近波动，方差为 `||q||^2 / d`。softmax 归一化后，每个无关词元仍对加权和贡献 `O(1/N)`。无关词元总贡献为 `O((N-1)/N) = O(1)`，并不是小量。
@@ -38,17 +38,19 @@ w_i = exp(q . k_i / sqrt(d)) / sum_j exp(q . k_j / sqrt(d))
 
 ### 差分思想（The differential idea）
 
-将每个头的 Q 与 K 投影拆为两部分：Q = (Q_1, Q_2)，K = (K_1, K_2)。计算两个注意力图（Attention Map）：
+将每个头的 Q 与 K 投影拆为两部分：$Q = (Q_1, Q_2)$，$K = (K_1, K_2)$。计算两个注意力图（Attention Map）：
 
-```
-A_1 = softmax(Q_1 K_1^T / sqrt(d))
-A_2 = softmax(Q_2 K_2^T / sqrt(d))
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d})
+\end{aligned}
 ```
 
 输出：
 
-```
-DiffAttn = (A_1 - lambda * A_2) V
+```math
+\mathop{\mathrm{DiffAttn}} = (A_1 - \lambda \cdot A_2) V
 ```
 
 减法抵消两个图共享的噪声分布。如果两个图在 127k 个无关词元上都有近似均匀的权重，随机初始化时正是如此，这些权重就会抵消。信号，即少数真正相关词元上的尖峰权重，只有在两个图中幅度相同时才会抵消；模型训练后不会如此。
@@ -63,7 +65,7 @@ DiffAttn = (A_1 - lambda * A_2) V
 
 V1 保持与基线 Transformer 相同的参数量。为使每个头有两个查询，它将头维度减半，损害头的表达能力，更严重的是每头值缓存也减半。解码每步必须载入值缓存两次，每个 softmax 分支一次。结果是即使参数量相同，解码仍比基线慢。
 
-V2 将查询头数翻倍，保持 KV 头不变，从上投影借用参数。头维度与基线相同。相减后，将额外维度投影回较低维度，以匹配基线 Transformer 的 O_W 投影。三件事同时发生：
+V2 将查询头数翻倍，保持 KV 头不变，从上投影借用参数。头维度与基线相同。相减后，将额外维度投影回较低维度，以匹配基线 Transformer 的 $O_W$ 投影。三件事同时发生：
 
 1. 解码速度与基线相当，键值缓存只载入一次。
 2. FlashAttention 无需修改，不用自定义内核。
@@ -139,8 +141,8 @@ out = [[sum(w * v[j] for w, v in zip(row, V)) for j in range(d_v)] for row in di
 给定配置（hidden=4096、heads=32、d_head=128），打印：
 
 - 基线 Transformer：Q、K、V 大小均为 `hidden * hidden`，MLP 为 4 * hidden。
-- DIFF V1：Q、K 大小均为 `hidden * hidden`，V 为 `hidden * hidden`，不变；内部头维度减半，增加逐头 `lambda` 参数，规模 O(heads * d_head)。
-- DIFF V2：Q 大小为 `2 * hidden * hidden`，K 为 `hidden * hidden`，V 为 `hidden * hidden`。额外维度在 O_W 前投影回低维，增加相同的 `lambda` 参数。
+- DIFF V1：Q、K 大小均为 `hidden * hidden`，V 为 `hidden * hidden`，不变；内部头维度减半，增加逐头 `lambda` 参数 $(O(\text{heads} \cdot d_{\text{head}}))$。
+- DIFF V2：Q 大小为 `2 * hidden * hidden`，K 为 `hidden * hidden`，V 为 `hidden * hidden`。额外维度在 $O_W$ 前投影回低维，增加相同的 `lambda` 参数。
 
 教学实现测量并打印 V2 的额外参数成本，每个注意力块约增加 `hidden * hidden`。
 
@@ -182,8 +184,8 @@ out = [[sum(w * v[j] for w, v in zip(row, V)) for j in range(d_v)] for row in di
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| 差分注意力（Differential Attention） | “两个 softmax 相减” | 将 Q、K 各拆成两半，计算两个 softmax 图，从第一个中减去经 lambda 缩放的第二个，再乘 V |
-| 噪声底（Noise Floor） | “softmax 非零尾部” | softmax 为每个无关词元分配 O(1/N) 权重，在长上下文中总和为 O(1) |
+| 差分注意力（Differential Attention） | “两个 softmax 相减” | 将 Q、K 各拆成两半，计算两个 softmax 图，从第一个中减去经 $\lambda$ 缩放的第二个，再乘 V |
+| 噪声底（Noise Floor） | “softmax 非零尾部” | softmax 为每个无关词元分配 $O(1/N)$ 权重，在长上下文中总和为 $O(1)$ |
 | lambda | “相减缩放量” | 逐头可学习标量，参数化为 `exp(lq1.lk1) - exp(lq2.lk2) + lambda_init`，可为负 |
 | DIFF V1 | “ICLR 2025 版本” | 原始差分 Transformer，为保持参数量而将头维度减半，需要自定义内核，解码较慢 |
 | DIFF V2 | “2026 年 1 月修正版” | Q 头翻倍、KV 头不变，解码速度与基线相当，兼容 FlashAttention |

@@ -1,9 +1,9 @@
 # 综合实践 07：端到端微调流水线（End-to-End Fine-Tuning Pipeline，从数据到 SFT、DPO 与服务）
 
-> 用自有数据训练一个 8B 模型，按自己的偏好进行直接偏好优化（Direct Preference Optimization，DPO）对齐，然后量化（Quantization）、投机解码（Speculative Decoding）并提供服务，测出每百万词元的美元成本。2026 年的开放技术栈包括 Axolotl v0.8、TRL 0.15、用于迭代的 Unsloth、用于量化的 GPTQ/AWQ/GGUF，以及用于服务的 vLLM 0.7 + EAGLE-3。本综合实践要求以可复现方式运行完整流水线：输入 YAML，输出服务端点，并按 2026 模型开放性框架（Model Openness Framework，MOF）发布模型卡（Model Card）。
+> 用自有数据训练一个 8B 级别模型，按自己的偏好进行直接偏好优化（Direct Preference Optimization，DPO）对齐，然后量化（Quantization）、投机解码（Speculative Decoding）并提供服务，测出每百万词元的美元成本。2026 年的开放技术栈包括 Axolotl v0.8、TRL 0.15、用于迭代的 Unsloth、用于量化的 GPTQ/AWQ/GGUF，以及用于服务的 vLLM 0.7 + EAGLE-3。本综合实践要求以可复现方式运行完整流水线（输入 YAML，输出服务端点），并按 2026 模型开放性框架（Model Openness Framework，MOF）发布模型卡（Model Card）。
 
 **Type:** Capstone
-**Languages:** Python（流水线）, YAML（配置）, Bash（脚本）
+**Languages:** Python（流水线）, TypeScript, YAML（配置）, Bash（脚本）
 **Prerequisites:** 阶段 2（机器学习，ML）、阶段 3（深度学习，DL）、阶段 7（Transformer）、阶段 10（从零构建大语言模型）、阶段 11（大语言模型工程）、阶段 17（基础设施）、阶段 18（安全）
 **涉及阶段（Phases exercised）:** P2 · P3 · P7 · P10 · P11 · P17 · P18
 **Time:** 35 小时
@@ -12,7 +12,7 @@
 
 2026 年每个认真开展 AI 工程的团队都会备有随时可用的微调（Fine-tuning）流水线。原因并非他们要交付前沿基础模型，而是可衡量的收益来自下游适配：领域监督微调（Supervised Fine-Tuning，SFT）、基于已标注偏好的 DPO、用于投机解码的蒸馏草稿模型，以及采用 EAGLE-3 的服务。Axolotl v0.8 处理多 GPU SFT 配置，TRL 0.15 处理 DPO 和组相对策略优化（Group-Relative Policy Optimization，GRPO），Unsloth 支持快速单 GPU 迭代。vLLM 0.7 配合 EAGLE-3，在不损失质量的情况下将解码吞吐量提升到 2–3 倍。工具已经可用；工程功夫在于 YAML 配置、数据卫生（Data Hygiene）与评估纪律。
 
-你将使用任务专用数据，对一个 8B 基础模型（Llama 3.3、Qwen3 或 Gemma 3）先做 SFT 再做 DPO，量化后提供服务，并用 lm-evaluation-harness、RewardBench-2、MT-Bench-v2 和 MMLU-Pro 衡量收益。你还将按 2026 MOF 生成模型卡。重点是可复现性（Reproducibility）：一条命令即可端到端重跑完整流水线。
+你将使用任务专用数据，对一个 8B 到 14B 基础模型（Llama 3.1 8B、Qwen3 14B 或 Gemma 3 12B）先做 SFT 再做 DPO，量化后提供服务，并用 lm-evaluation-harness、RewardBench-2、MT-Bench-v2 和 MMLU-Pro 衡量收益。你还将按 2026 MOF 生成模型卡。重点是可复现性（Reproducibility）：一条命令即可端到端重跑完整流水线。
 
 ## 概念（Concept）
 
@@ -56,7 +56,7 @@ lm-eval-harness + RewardBench-2 + MT-Bench-v2 + MMLU-Pro
 ## 技术栈（Stack）
 
 - 数据：Datatrove 去重，Nemotron-CC 分类器评定质量，Presidio 处理 PII
-- 基础模型（Base）：Llama 3.3 8B、Qwen3 14B 或 Gemma 3 12B
+- 基础模型（Base）：Llama 3.1 8B、Qwen3 14B 或 Gemma 3 12B
 - SFT：Axolotl v0.8，采用 ZeRO-3、Flash Attention 3 和序列打包
 - 偏好调优（Preference Tuning）：TRL 0.15 执行 DPO 或 GRPO；Unsloth 进行单 GPU 迭代
 - 量化：GPTQ（Marlin）、AWQ，以及通过 llama.cpp 生成 GGUF
@@ -120,7 +120,7 @@ $ ./pipeline.sh config/llama3.3-8b-domainX.yaml
 
 1. 在同一任务专用基准上比较仅 SFT、SFT+DPO 和 SFT+GRPO。报告哪种偏好方法胜出，以及领先幅度。
 
-2. 将 Llama 3.3 8B 更换为 Qwen3 14B。在质量匹配时测量每百万词元美元成本。
+2. 将 Llama 3.1 8B 更换为 Qwen3 14B。在质量匹配时测量每百万词元美元成本。
 
 3. 测量领域数据与通用 ShareGPT 上的 EAGLE-3 接受率。报告差值及其对延迟预算的意义。
 
@@ -148,5 +148,5 @@ $ ./pipeline.sh config/llama3.3-8b-domainX.yaml
 - [DeepSeek R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948)：GRPO 方法
 - [vLLM + EAGLE-3 文档](https://docs.vllm.ai)：参考服务技术栈
 - [SGLang SpecForge](https://github.com/sgl-project/SpecForge)：另一种投机解码训练器
-- [模型开放性框架（Model Openness Framework）2026](https://isocpp.org/)：开放发布评分标准
+- [模型开放性框架（arXiv:2403.13784）](https://arxiv.org/abs/2403.13784)：开放发布评分标准
 - [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)：典型评估运行器

@@ -3,7 +3,7 @@
 > 一个领队智能体负责规划与委派，专职工作者在并行上下文中执行并汇报。这是 Anthropic Research 系统背后的模式（Claude Opus 4 任领队，Sonnet 4 任子智能体），内部研究评估中比单智能体 Opus 4 提升 90.2%。Anthropic 工程文章称，仅词元使用量就能解释 BrowseComp 上 80% 的方差：多智能体胜出，很大程度上是因为每个子智能体获得全新的上下文窗口。本课从原语构建监督者模式，并介绍 2026 年生产部署中的工程经验。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
+**Languages:** Python (stdlib, `threading`), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
 **Time:** ~75 分钟
 
@@ -88,6 +88,7 @@ supervisor-hierarchy
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出展示计划、含起止时间戳的并行工作者轨迹，以及最终综合结果。你可以看到墙钟时间收益：三个耗时 0.3 秒的工作者约在 0.35 秒内完成，而非 0.9 秒。

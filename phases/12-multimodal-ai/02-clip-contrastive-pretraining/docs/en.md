@@ -3,7 +3,7 @@
 > OpenAI 的 CLIP（2021）证明了一个足以支撑随后五年发展的想法：只使用带噪声的网页图像—描述对和对比损失（Contrastive loss），就能在同一向量空间中对齐图像编码器与文本编码器。没有监督标签，共 400M 对数据。得到的嵌入空间能进行零样本分类（Zero-shot classification）、图文检索，并作为视觉塔接入每个 2026 年的 VLM。SigLIP 2（2025）用 sigmoid 取代 softmax，以更低成本扩展并超越了 CLIP。本课将梳理从 InfoNCE 到 sigmoid 成对损失的数学原理，并用 Python 标准库实现训练步骤。
 
 **Type:** Build
-**Languages:** Python（标准库，InfoNCE + sigmoid 损失实现）
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
 **Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
 **Time:** ~180 分钟
 
@@ -35,10 +35,10 @@ CLIP 有两座塔：
 
 两座塔都将输出归一化为单位长度。由于两者范数均为 1，相似度为 `cos(f(x), g(y)) = f(x)^T g(y)`。
 
-对于含 N 个（图像、描述）对的批次，构建形状为 `(N, N)` 的相似度矩阵 `S`：
+对于含 $N$ 个（图像、描述）对的批次，构建形状为 `(N, N)` 的相似度矩阵 `S`：
 
-```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
 
 其中 `tau` 是可学习的温度（Temperature，CLIP 初始化为 0.07，在对数空间中学习）。
@@ -57,7 +57,7 @@ loss = (loss_i2t + loss_t2i) / 2
 
 ### 温度（Temperature）
 
-`tau` 控制 softmax 的尖锐程度。低 tau → 分布尖锐，产生难负样本挖掘（Hard negative mining）效果。高 tau → 分布平缓，所有样本都贡献信号。CLIP 学习 log(1/tau)，并进行截断以防坍塌。SigLIP 2 固定初始 tau，转而使用可学习偏置。
+`tau` 控制 softmax 的尖锐程度。低 $\tau$ → 分布尖锐，产生难负样本挖掘（Hard negative mining）效果。高 $\tau$ → 分布平缓，所有样本都贡献信号。CLIP 学习 $\log(1/\tau)$，并进行截断以防坍塌。SigLIP 2 固定初始 $\tau$，转而使用可学习偏置。
 
 ### 为什么 sigmoid 扩展得更好（Why sigmoid scales better，SigLIP）
 
@@ -65,8 +65,8 @@ Softmax 需要同步完整的相似度矩阵。在分布式训练中，必须将
 
 SigLIP 用逐元素 sigmoid 取代 softmax：对于每一对 `(i, j)`，损失对应于“它们是否为匹配对”的二分类。对角线是正类标签，其他全部为负类。损失为：
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
 若 `i == j`，则 `y_ij = 1`，否则为 0。每对样本的损失相互独立。无需全收集，每个 GPU 计算本地块并求和。SigLIP 2 可以低成本扩展到 32k-512k 批量，而 CLIP 需要按比例增加通信。
@@ -97,7 +97,7 @@ SigLIP 2（2025）新增：
 
 在 2026 年开放 VLM 中，SigLIP 2 SO400m/14 是默认视觉塔。当特定的 LAION-2B 训练分布符合查询模式时，CLIP 仍是纯图文检索的默认选择。
 
-### ALIGN、BASIC、OpenCLIP、EVA-CLIP（ALIGN, BASIC, OpenCLIP, EVA-CLIP）
+### 模型家族：ALIGN、BASIC、OpenCLIP、EVA-CLIP（ALIGN, BASIC, OpenCLIP, EVA-CLIP）
 
 ALIGN（Google，2021）：与 CLIP 相同的思路，规模为 1.8B 对数据，90% 带噪声，证明噪声数据可以扩展。OpenCLIP（LAION）：在 LAION-400M / 2B 上开放复现 CLIP，提供多个规模，是首选开放检查点。EVA-CLIP：从掩码图像建模初始化，是 VLM 的强大骨干网络。BASIC：Google 的 CLIP+ALIGN 混合方案。它们属于同一家族，区别在于数据和调优。
 
@@ -132,7 +132,7 @@ multimodal-fusion
 
 3. 构建猫狗零样本分类器。尝试两个提示词模板：`a photo of a {class}` 和 `a picture of a {class}`。在 100 张测试图像上测量准确率。模板集成是否优于单模板？
 
-4. 计算 512 个 GPU、批量 32k 时 softmax InfoNCE 与 sigmoid 成对损失的通信成本。哪种按 O(N) 扩展，哪种按 O(N^2) 扩展？引用 SigLIP 第 4 节。
+4. 计算 512 个 GPU、批量 32k 时 softmax InfoNCE 与 sigmoid 成对损失的通信成本。哪种按 $O(N)$ 扩展，哪种按 $O(N^2)$ 扩展？引用 SigLIP 第 4 节。
 
 5. 阅读 OpenCLIP 缩放定律论文（arXiv:2212.07143，Cherti 等人）。根据图表复现其数据缩放结论：固定模型规模时，ImageNet 零样本准确率与训练数据规模之间是什么对数线性关系？
 

@@ -3,7 +3,7 @@
 > OpenAI Swarm（2024 年 10 月）将多智能体编排提炼为两种原语：**例程（Routine）**，即作为系统提示词的指令 + 工具；**交接（Handoff）**，即返回另一个 Agent 的工具。没有状态机或分支领域特定语言（DSL），LLM 调用正确交接工具来路由。OpenAI Agents SDK（2025 年 3 月）是生产继任者。Swarm 本身仍是最清晰的概念参考，全部源码仅几百行。模式广泛流行，因为接口大致就是“智能体 = 提示词 + 工具；交接 = 返回智能体的函数”。局限是无状态，因此记忆由调用者负责。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
 **Time:** ~60 分钟
 
@@ -94,6 +94,7 @@ sw-handoff-routing
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 ## 实际应用（Use It）

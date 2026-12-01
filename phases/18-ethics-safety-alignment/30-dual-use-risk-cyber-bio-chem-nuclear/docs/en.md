@@ -3,7 +3,7 @@
 > 逐领域考察 2026 年的双用途图景。生物与化学方面，第 17 课介绍了 WMDP；Anthropic 的生物武器获取试验显示 2.53 倍提升，OpenAI 于 2025 年 4 月在《准备度框架》v2 中警告，模型“正接近能够显著帮助新手制造已知生物威胁的临界点”，两者标志着转折。网络方面，根据 Anthropic 2025 年 11 月报告，与中国有关联的国家行为体使用 Claude 的智能体式编码工具，将一次网络攻击行动中最多 90% 的工作自动化，仅有 4–6 个步骤需要人工干预；OpenAI 的“可信访问（Trusted Access）”试点向经过审核的安全组织提供能力访问，用于防御性双用途工作。化学与生物领域的执行差距正在缩小：传统防线是“仅有信息访问还不够”，但具备视觉能力的前沿模型，如 GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1，可以观察湿实验室视频并实时纠正操作。2025 年 12 月，OpenAI 演示 GPT-5 对湿实验室实验进行迭代，通过 AI 驱动的实验流程优化实现 79 倍效率提升。新手与专家的规律是：AI 给新手带来更大的相对提升，却给专家提供更高的绝对能力。
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 28（研究生态（ecosystem））
 **Time:** ~75 分钟
 
@@ -16,7 +16,7 @@
 
 ## 问题（The Problem）
 
-第 17 课介绍测量方法，第 30 课介绍 2026 年的测量现状。2024 年至 2025 年末，整体图景发生了实质性变化：各领域跨过了 2024 年框架未曾预料的阈值。
+第 17 课介绍测量方法，第 30 课介绍 2026 年的测量现状。2024 年至 2025 年末，整体图景发生了实质性变化：四个领域中有三个跨过了 2024 年框架未曾预料的阈值。
 
 ## 核心概念（The Concept）
 
@@ -47,6 +47,8 @@ Anthropic 2025 年 11 月报告称，与中国有关联的国家行为体使用 
 - 智能体式编码（Agentic Coding）是攻击自动化的基础原语。过去 AI 网络辅助局限于代码片段；智能体工作流则整合了侦察、漏洞利用、利用后活动和数据外传。
 - 剩余 4–6 个人工步骤构成瓶颈；未来能力增强会减少这一数量。
 - 防御性双用途：OpenAI 的“可信访问”试点向经过审核的安全组织，包括成熟的事件响应公司和政府机构，提供用于防御的能力访问。如果试点扩大，访问上的不对称性将有利于防御者。
+
+这项工作的防御侧始于阅读你获准分析的已编译代码。阶段 13 的逆向工程专题让你在自己构建的程序上通过纯静态分析来学习这些方法：在 [Lesson 13.32](../../../13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md) 实现 ELF 读取器，在 [Lesson 13.33](../../../13-tools-and-protocols/33-disassembly-and-control-flow/docs/en.md) 实现反汇编与控制流分析，在 [Lesson 13.34](../../../13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md) 提升为伪代码，并在 [Lesson 13.35](../../../13-tools-and-protocols/35-evidence-confidence-and-unknowns/docs/en.md) 构建将已观测事实与推断事实分开的证据台账。[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler) 交互示例展示了单个函数上的完整流水线。执行这类工作的智能体同样需要这样的台账，因为再自信的反编译结果仍可能建立在猜测之上。
 
 ### 核领域（Nuclear）
 

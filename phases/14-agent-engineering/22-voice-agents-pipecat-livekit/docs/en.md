@@ -3,7 +3,7 @@
 > 语音智能体在 2026 年已成为重要的生产类别。Pipecat 提供 Python 帧式流水线（VAD → STT → LLM → TTS → 传输）。LiveKit Agents 通过 WebRTC 将 AI 模型连接到用户。高端技术栈的生产端到端延迟目标为 450–600 毫秒。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 12（工作流模式）
 **Time:** 约 60 分钟
 
@@ -89,6 +89,7 @@ voice-pipeline
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 追踪展示正常数据流，以及在话语中途停止 TTS 的插话取消过程。

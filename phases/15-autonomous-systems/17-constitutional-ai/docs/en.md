@@ -3,7 +3,7 @@
 > Anthropic 2026 年 1 月 22 日的 Claude 宪法共 79 页，采用 CC0。它从规则式转向理由式对齐，建立四级优先级：（1）安全与支持人工监督、（2）伦理、（3）Anthropic 指南、（4）助益性。行为分为运维方和用户不可覆盖的硬编码禁令（生物武器能力提升、CSAM），以及运维方可在规定边界内调整的软编码默认值。2022 年原始方法（Bai 等）通过对照宪法自我批评及 RLAIF 训练无害性。必须承认的限制是：理由式对齐依赖模型将原则泛化到未预见情境。Anthropic 自己 2023 年的参与式实验表明，公众来源与企业原则约有 ~50% 分歧，2026 版没有纳入这些发现。
 
 **Type:** Learn
-**Languages:** Python（标准库，四级优先级解析器）
+**Languages:** Python（标准库，四级优先级解析器）, TypeScript
 **Prerequisites:** 阶段 15 · 06（自动化对齐研究，Automated alignment research），阶段 15 · 10（权限模式，Permission modes）
 **Time:** ~60 分钟
 

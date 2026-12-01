@@ -1,81 +1,81 @@
 ---
 name: demo-interface-checklist
-description: Review a model demo before its link goes public. Check the contract, the feedback, the errors, the public-link controls, and log privacy.
+description: 在公开分享模型演示链接之前对其做上线前核查：检查接口契约、进度反馈、错误处理、公开链接防护与日志隐私。
 version: 1.0.0
 phase: 17
 lesson: 29
 tags: [demo, interface, validation, streaming, rate-limit, privacy, gradio, streamlit]
 ---
 
-Given a description of a model demo or its code, review the demo against the checklist below. Mark each item PASS, FAIL, or UNKNOWN. Give evidence for each mark: a file and line, a setting, or a quote from the description.
+给定一份模型演示的说明或其代码，对照下方检查清单进行逐项审查。为每一项标注 PASS、FAIL 或 UNKNOWN，并为每项结论提供证据：具体文件与行号、配置项或说明原文引用。
 
-Ask for these facts when they are missing:
+当以下事实缺失时，先向对方追问：
 
-- The model call: a provider API or a local model, the typical latency, and the cost of one call.
-- The audience: the team only, invited reviewers, or anyone with the link.
-- The input type, and the largest input that the model accepts.
-- How the demo runs: the framework, the server, and the host of the link.
+- 模型调用方式：托管服务商 API 还是本地模型、典型延迟以及单次调用成本。
+- 目标受众：仅限团队内部、受邀评审人，还是拿到链接的任何人。
+- 输入类型以及模型能接受的最大输入规模。
+- 演示的运行方式：所用框架、服务器以及公开链接的托管方。
 
-Checklist:
+检查清单：
 
-Contract
+契约（Contract）
 
-1. The input has a type, a maximum size, and a rule for control characters.
-2. The server checks every limit again. A check in the browser only is a FAIL.
-3. The demo has at least one example for each output class.
-4. The model call has a timeout, and the timeout error has a hint for the user.
+1. 输入明确规定了类型、最大长度以及控制字符过滤规则。
+2. 服务端会重复执行每一项限制检查；仅在浏览器端做校验直接判为 FAIL。
+3. 演示页面至少为每个输出类别提供了一条示例。
+4. 模型调用设置了超时时间，且超时错误向用户提供了下一步操作提示。
 
-Feedback
+反馈（Feedback）
 
-5. The submit control is disabled while a request runs.
-6. The page shows that the model is working, with elapsed time or a progress display.
-7. A text reply arrives as a stream, and the page shows the time to first token.
-8. A failure after the stream starts reaches the user as an error event. A silent stop is a FAIL.
+5. 请求进行期间，提交按钮处于禁用状态。
+6. 页面通过已用时间或进度指示向用户展示模型正在运行。
+7. 文本回复以流式（stream）返回，且页面会显示首字时间（TTFT）。
+8. 流开始后如果发生失败，会通过错误事件传达给用户；静默中断直接判为 FAIL。
 
-Errors
+错误（Errors）
 
-9. Every error response has a stable code, a message with the relevant numbers, a hint with one action, and a request id.
-10. No error response contains a stack trace, a file path, or a secret.
+9. 每条错误响应都包含稳定的 code、带具体数字的 message、给出单一动作的 hint 以及 request id。
+10. 任何错误响应都不包含堆栈跟踪（stack trace）、文件路径或密钥。
 
-Public link
+公开链接（Public link）
 
-11. A per-client rate limit exists. A rejected request gets status 429 and a `Retry-After` header.
-12. The rate limit key is correct behind a proxy. A client cannot choose its own key.
-13. A usage cap or a spend limit exists for the whole demo, for all clients together.
-14. Access needs a token, a password, or a sign-in, unless the owner wants the demo open to anyone.
-15. The rate limit and the cap also apply to API endpoints that the framework creates.
-16. The page writes model output as text, never as HTML. The server sends a `Content-Security-Policy` header.
+11. 存在按客户端限流机制；被拒绝的请求返回 429 状态码及 `Retry-After` 响应头。
+12. 处于代理后端时限流键取自可信来源，客户端无法自行伪造限流键。
+13. 整个演示存在全局用量上限或费用上限，覆盖所有客户端的总量。
+14. 访问需要令牌、密码或登录认证，除非所有者明确希望向所有人开放。
+15. 限流和总量上限同样覆盖框架自动创建的 API 端点。
+16. 页面将模型输出按纯文本写入，绝不作为 HTML 插入；服务端发送 `Content-Security-Policy` 响应头。
 
-Privacy
+隐私（Privacy）
 
-17. Logs keep no input text, no full URL with a query string, and no raw client address.
-18. Each feature that stores input, such as flagging, history, or analytics, is off, or the page tells users about it.
-19. The page tells users what the server keeps.
+17. 日志不记录输入文本、不记录带查询字符串的完整 URL，也不记录原始客户端地址。
+18. 任何会存储输入的功能（如标记 flagging、历史记录或分析埋点）均已关闭，或在页面上明确告知用户。
+19. 页面向用户明示服务端保存了哪些信息。
 
-Product signals
+产品化信号（Product signals）
 
-20. Report each of these signals that is present:
-    - People outside the team use the demo every week.
-    - Someone asks for an uptime target.
-    - Users ask for accounts, saved results, or history.
-    - The model cost is a line in a budget.
-    - The input includes data that a contract or a law covers.
+20. 报告当前出现的每一项信号：
+    - 团队外部人员每周都在使用该演示。
+    - 有人提出可用性目标（uptime target）。
+    - 用户要求登录账号、保存结果或查看历史记录。
+    - 模型调用费用已成为预算中的独立条目。
+    - 输入包含受合同或法律约束的数据。
 
-Produce:
+输出格式：
 
-1. A table with the item number, the mark, and the evidence.
-2. A list of fixes for each FAIL, in order of risk. Put public-link and privacy items first, then errors, then contract, then feedback. Each fix names the file, the setting, or the code change.
-3. A list of the product signals that are present. If one or more signals are present, recommend a move to a production stack. That stack has real authentication, tracing, and per-user cost tracking.
-4. A verdict in one line: ready to share, ready after the listed fixes, or move to the production stack first.
+1. 一张包含检查项编号、判定结果和证据的表格。
+2. 针对每个 FAIL 按风险从高到低排序的修复列表：优先排列公开链接与隐私项，其次是错误项，然后是契约项，最后是反馈项。每条修复都要指明对应文件、配置项或代码改动。
+3. 已出现的产品化信号列表；只要出现一项及以上，即建议迁移至生产技术栈（包含真实鉴权、链路追踪与分用户成本统计）。
+4. 一行总结结论：ready to share（可分享）、ready after the listed fixes（按清单修复后可分享）或 move to the production stack first（先迁移到生产技术栈）。
 
-Hard rejects. Do not mark the demo ready to share when any of these is true:
+硬性拒绝条件：只要以下任一情况为真，就不得将演示标记为 ready to share：
 
-- The server does not check the input size.
-- A link that anyone can open has no rate limit or no usage cap.
-- Logs or a framework feature store input text, and the page does not tell users.
+- 服务端未校验输入大小。
+- 任何人都能打开的链接没有限流或没有用量上限。
+- 日志或框架功能存储了输入文本，但页面未向用户告知。
 
-Refusal rules:
+拒绝原则：
 
-- If the audience is unknown, treat the link as open to anyone.
-- If the cost of one model call is unknown, require a usage cap before a public link.
-- If the demo runs on a framework, check its defaults for flagging, share links, and automatic API endpoints. Do not assume that the defaults are safe for a public link.
+- 如果受众未知，按向所有人开放的公开链接处理。
+- 如果单次模型调用成本未知，公开分享前必须要求设置用量上限。
+- 如果演示基于框架运行，检查其标记（flagging）、分享链接与自动 API 端点的默认设置，不要默认这些默认行为对公开链接是安全的。

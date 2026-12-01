@@ -3,7 +3,7 @@
 > 层级结构（Hierarchical）就是嵌套的监督者：管理智能体下设子管理者，再下设工作者。CrewAI `Process.hierarchical` 是教科书式版本：`manager_llm` 动态委派任务并验证输出。LangGraph 对应形式为 `create_supervisor(create_supervisor(...))`。当任务确实呈现组织结构图时，这种模式很自然。但它也最容易陷入管理循环：管理智能体错误分配工作、误解下级输出或无法达成共识。串行模式往往胜过它。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）
 **Time:** ~60 分钟
 
@@ -85,6 +85,7 @@ swarm-hierarchy-token
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出并排展示两条路径中“提出了什么要求”与“交付了什么”。

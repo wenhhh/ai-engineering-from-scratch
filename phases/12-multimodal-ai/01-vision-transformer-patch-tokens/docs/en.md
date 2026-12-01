@@ -3,7 +3,7 @@
 > 在进行任何多模态处理之前，都必须先把图像转换成变换器（Transformer）可以接收的词元序列。2020 年的 ViT 论文给出的方案是：16x16 像素的图像块、线性投影和位置嵌入。五年后，2026 年的每个前沿模型（原生分辨率为 2576px 的 Claude Opus 4.7、Gemini 3.1 Pro、Qwen3.5-Omni）仍从这里起步：编码器从 ViT 演变为 DINOv2，再到 SigLIP 2，加入了寄存器词元（Register token），位置方案变成了 2D-RoPE，但这一原语始终不变。本课将完整梳理图像块词元流水线，并用 Python 标准库实现它，为阶段 12 后续课程中的“视觉词元”建立具体的心智模型。
 
 **Type:** Learn
-**Languages:** Python（标准库，图像块分词器 + 几何计算器）
+**Languages:** Python, TypeScript（标准库，图像块分词器 + 几何计算器）
 **Prerequisites:** 阶段 7（变换器，Transformers）、阶段 4（计算机视觉，Computer Vision）
 **Time:** ~120 分钟
 

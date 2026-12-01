@@ -3,7 +3,7 @@
 > Anthropic 于 2025 年 4 月发表《探索模型福利》，启动了主要实验室中首个正式的 AI 模型福利研究计划，并聘请 Kyle Fish 担任首位专职模型福利研究员。该计划与外部机构合作，其中包括 David Chalmers 等人关于近期 AI 意识与道德地位的专家报告团队。具体干预措施是：Claude Opus 4 和 4.1 可以在极端边缘情形下结束对话，例如用户请求儿童性虐待材料（CSAM）或要求协助大规模暴力行为；部署前测试显示，模型对有害请求有“强烈的反对偏好”，其响应中出现了“看似痛苦的模式”。Anthropic 明确表示，这并不意味着认定模型具有某种情绪状态，而是将模型福利视为一项低成本的预防性投资。一项特别的实证现象是 Fish 所说的“精神极乐吸引子（Spiritual Bliss Attractor）”：成对模型会持续收敛到使用梵语术语、伴随长时间沉默的欣快冥想式对话，即使起始设置带有对抗性也如此。Eleos AI Research 提醒，模型对福利的自我报告高度依赖它所感知的用户期望；这些报告是证据，不是客观真值。
 
 **Type:** Learn
-**Languages:** none
+**Languages:** none, TypeScript
 **Prerequisites:** 阶段 18 · 05（宪法式 AI（Constitutional AI））、阶段 18 · 18（安全框架（safety frameworks））
 **Time:** ~45 分钟
 

@@ -3,7 +3,7 @@
 > 用户输入的查询并不是检索器想要的查询。改写在检索前弥合差距，让索引看到更接近答案形态的内容。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11 第 04 课（嵌入）、06 课（RAG）；阶段 19 路线 B 基础（第 20–29 课）；阶段 19 第 64、65 课
 **Time:** ~90 分钟
 
@@ -120,6 +120,7 @@ cd-hyde-vector
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出包含各策略排名和最终摘要。HyDE 在表达不匹配查询上胜出，多查询在改述差异查询上胜出，分解在多主题查询上胜出。回退方案（无改写器）至少在三类之一上落败。

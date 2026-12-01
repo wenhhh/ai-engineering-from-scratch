@@ -3,7 +3,7 @@
 > 预填充（prefill）受计算能力限制，解码（decode）受内存限制。在同一块 GPU 上运行两者，会浪费其中一种资源。分离架构将它们放入独立资源池，并通过 NIXL（RDMA/InfiniBand，或回退到 TCP）传输 KV 缓存。NVIDIA Dynamo 在 GTC 2025 发布，1.0 已正式可用；它位于 vLLM/SGLang/TRT-LLM 之上，其 Planner Profiler + SLA Planner 会自动匹配预填充与解码的速率比例，以满足 SLO。NVIDIA 发布的吞吐量增益大致如下：developer.nvidia.com 的 2025-06 文章展示了 DeepSeek-R1 MoE 在 GB200 NVL72 + Dynamo 上、中等延迟区间内约 6 倍的提升；Dynamo 产品页（developer.nvidia.com，未注明日期）宣传 GB300 NVL72 + Dynamo 相比 Hopper 的 MoE 吞吐量最高提升 50 倍。“30 倍”来自社区对 Blackwell + Dynamo + DeepSeek-R1 全栈报告的综合归纳；我们没有找到明确写出恰好 30 倍的单一一手来源，因此应将其视为趋势性说法。llm-d（Red Hat + AWS）采用 Kubernetes 原生架构：预填充、解码和路由器分别作为独立 Service，按角色配置 HPA。llm-d 0.5 增加了分层 KV 卸载、缓存感知 LoRA 路由、UCCL 网络和缩容到零。经济性方面：内部汇总多家客户披露的信息表明，在 SLA 不变的情况下，从混部服务切换到 Dynamo 分离式服务，可为 $2M 量级的推理支出节省 30–40%，即每年 $600–800K。具体的 $2M→$600–800K 数字是内部综合结果，不是单个已发表案例，只应用作数量级参考，而非引用依据。短提示词（<512 词元，输出也短）带来的收益不足以抵消传输成本。
 
 **Type:** Learn
-**Languages:** Python（标准库，简化的分离与混部对比模拟器）
+**Languages:** Python, TypeScript（标准库，简化的分离与混部对比模拟器）
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 08（推理指标）
 **Time:** ~75 分钟
 

@@ -3,7 +3,7 @@
 > 2026 年，每个成熟工程组织都有理解语义而非仅匹配字符串的内部代码搜索。Sourcegraph Amp、Cursor 代码库问答、Augment 企业图谱、Aider 仓库映射、Pinterest 内部 MCP，结构相同：摄取多个仓库，以 tree-sitter 解析，嵌入函数与类级代码块，混合搜索，重排序，附引用回答。本综合实践要求构建一个处理 10 个仓库、2M 行代码的系统，并能在每次 git push 后完成增量重建索引。
 
 **Type:** Capstone
-**Languages:** Python (ingestion), TypeScript (API + UI)
+**Languages:** Python (ingestion), TypeScript (API + UI, retrieval scaffold)
 **Prerequisites:** 阶段 5（自然语言处理基础）、阶段 7（Transformer）、阶段 11（大语言模型工程）、阶段 13（工具）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）：** P5 · P7 · P11 · P13 · P17
 **Time:** 30 小时

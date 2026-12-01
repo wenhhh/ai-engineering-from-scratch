@@ -3,7 +3,7 @@
 > 共享对话编排把 N 个智能体放进一场对话，由选择函数（LLM、轮询或自定义）决定谁接着发言。这是涌现式多智能体对话的原型：智能体不知道自己在静态图中的角色，只对共享池作出反应。AutoGen GroupChat 和 AG2 GroupChat 是参考实现：AG2 分支保留了 AutoGen v0.2 的 GroupChat 语义，AutoGen v0.4 则重写为事件驱动行为者模型（Actor model）。Microsoft 在 2026 年 2 月将 AutoGen 转为维护模式，并与 Semantic Kernel 合并成 Microsoft Agent Framework（2026 年 2 月 RC）。GroupChat 原语在 AG2 和 Microsoft Agent Framework 中都得以延续，一次学会，处处可用。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
 **Time:** ~60 分钟
 
@@ -104,6 +104,7 @@ swarm-speaker
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 ## 实际应用（Use It）

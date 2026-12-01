@@ -3,7 +3,7 @@
 > OpenAI 准备度框架（Preparedness Framework）v2（2025 年 4 月）引入研究类别（Research Categories）：长程自主性、藏拙、自主复制与适应、破坏防护措施；它们与跟踪类别（Tracked Categories）不同。跟踪类别会触发能力报告（Capabilities Report）和防护措施报告（Safeguards Report），交由安全顾问组审查。DeepMind 的前沿安全框架（FSF）v3（2025 年 9 月，2026 年 4 月 17 日加入跟踪能力等级）将自主性纳入机器学习研发与网络安全领域，其中机器学习研发自主性 1 级指：以相较“人类 + AI 工具”有竞争力的成本，完全自动化 AI 研发流水线。FSF v3 通过自动监控工具性推理的滥用，明确应对欺骗性对齐。需要如实说明的是：PF v2 的研究类别（包括长程自主性）不会自动触发缓解措施；政策使用的是“潜在”一词。DeepMind 自己也表示，如果工具性推理进一步增强，自动监控“从长期看将不再充分”。
 
 **Type:** Learn
-**Languages:** Python（标准库，三框架决策表差异比较工具）
+**Languages:** Python（标准库，三框架决策表差异比较工具）, TypeScript
 **Prerequisites:** 阶段 15 · 19（Anthropic 负责任扩展政策，Anthropic RSP）
 **Time:** 约 45 分钟
 
@@ -30,7 +30,7 @@ v2 的关键表述是：研究类别不会自动触发缓解措施。政策使�
 
 结构：
 
-- **关键能力等级（Critical Capability Levels，CCL）**：五个领域的能力阈值：网络安全（Cyber）、生物（Bio）、机器学习研发（ML R&D）、化生放核（CBRN）、自主性（Autonomy，纳入机器学习研发与网络安全）。
+- **关键能力等级（Critical Capability Levels，CCL）**：分为三组的能力阈值：滥用（化生放核（CBRN）、网络安全（Cyber）、有害操纵（Harmful Manipulation））、机器学习研发（ML R&D），以及探索性失对齐轨道。自主性不是独立领域，而是纳入机器学习研发与网络安全之中。
 - **跟踪能力等级（Tracked Capability Levels）**：2026 年 4 月新增的更细划分。具体例子：机器学习研发自主性 1 级 = 以相较“人类 + AI 工具”有竞争力的成本，完全自动化 AI 研发流水线。
 - **欺骗性对齐监控（Deceptive alignment monitoring）**：明确承诺对工具性推理的滥用进行自动监控。
 
@@ -94,7 +94,7 @@ a5-tracked-vs-research
 | 跟踪类别（Tracked Category） | “强制缓解” | 触发能力报告与防护措施报告；由 SAG 评审 |
 | 研究类别（Research Category） | “仅监测” | 跟踪但不自动触发缓解措施；包括长程自主性 |
 | 前沿安全框架（Frontier Safety Framework） | “DeepMind 的扩展政策” | FSF v3（2025 年 9 月）加上跟踪能力等级（2026 年 4 月） |
-| 关键能力等级（CCL） | “Critical Capability Level” | DeepMind 各领域的阈值（网络安全、生物、机器学习研发、化生放核） |
+| 关键能力等级（CCL） | “Critical Capability Level” | DeepMind 各领域的阈值（化生放核、网络安全、有害操纵、机器学习研发） |
 | 机器学习研发自主性 1 级（ML R&D autonomy level 1） | “研发自动化” | 以有竞争力的成本完全自动化 AI 研发流水线 |
 | 藏拙（Sandbagging） | “策略性表现不佳” | 模型在评估中故意表现不佳；属于 OpenAI 研究类别 |
 | 工具性推理（Instrumental reasoning） | “手段与目的推理” | 推理如何实现目标；是 DeepMind 监控的对象 |
