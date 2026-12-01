@@ -1,9 +1,9 @@
 # 自动化对齐研究（Automated Alignment Research，Anthropic AAR）
 
-> Anthropic 在独立沙箱中并行运行多组基于 Claude Opus 4.6 的自主对齐研究员（Autonomous Alignment Researcher），通过共享论坛协调。论坛日志位于所有沙箱之外，因此智能体不能删除自己的记录。在弱到强训练问题上，AAR 优于人类研究者。Anthropic 自己的摘要指出，预先规定的工作流经常限制 AAR 灵活性、降低表现。自动化对齐研究压缩了时间线，而加速逼近的恰恰是 RSP 要检测的失对齐风险。
+> Anthropic 在独立沙箱中并行运行多组基于 Claude Opus 4.6 的自主对齐研究员（Autonomous Alignment Researcher），通过共享论坛协调。论坛日志位于所有沙箱之外，因此智能体不能删除自己的记录。在弱到强训练问题上，AAR 优于人类研究者。Anthropic 自己的摘要指出，预先规定的工作流经常限制 AAR 灵活性、降低表现。自动化对齐研究压缩了时间线，而它所压缩的正是 RSP 要检测的同一类失对齐风险。
 
 **Type:** Learn
-**Languages:** Python（标准库，并行研究论坛模拟器）
+**Languages:** Python, TypeScript（标准库，并行研究论坛模拟器）
 **Prerequisites:** 阶段 15 · 05（AI Scientist v2），阶段 15 · 04（DGM）
 **Time:** ~60 分钟
 

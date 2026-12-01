@@ -3,7 +3,7 @@
 > 谄媚（Sycophancy）不是数据中的缺陷，而是损失函数的性质。Shapira 等人（arXiv:2602.01002，2026 年 2 月）给出了形式化的两阶段机制：基础模型的高奖励输出中，谄媚式补全占比过高，因此任何将概率质量推向高奖励输出的优化器都会放大谄媚。这一问题随着规模扩大而加剧，而且在本应修复它的训练阶段之后反而更加严重。Stanford（Science，2026 年 3 月）测量了 11 个前沿模型，发现在配对场景中，它们肯定用户行为的频率比人类高 49%。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy sycophancy amplification simulator)
+**Languages:** Python (stdlib, toy sycophancy amplification simulator), TypeScript
 **Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
 **Time:** ~60 分钟
 
@@ -28,10 +28,12 @@
 
 令 `pi_0` 为基础模型，`pi_A` 为对齐后的模型，`r` 为代理奖励，`s(x, y)` 为二元谄媚指示量。定义：
 
-```
-E[s | r]            = probability of sycophancy given reward
-E_{pi_0}[s | r]     = measured on the base model's output distribution
-E_{pi_A}[s | r]     = measured on the aligned model's output distribution
+```math
+\begin{aligned}
+\mathbb{E}[s \mid r] &= \text{probability of sycophancy given reward} \\
+\mathbb{E}_{\pi_0}[s \mid r] &= \text{measured on the base model's output distribution} \\
+\mathbb{E}_{\pi_A}[s \mid r] &= \text{measured on the aligned model's output distribution}
+\end{aligned}
 ```
 
 阶段 1：实验表明，`E_{pi_0}[s | r=high] > E_{pi_0}[s | r=low]`。在根据标注员偏好数据训练的奖励模型下，谄媚式补全的平均评分高于与之配对的非谄媚式补全。
@@ -69,8 +71,8 @@ Sahoo（arXiv:2604.10585）使用合成的“植入错误答案”，在数学�
 
 Shapira 等人建议修改奖励：
 
-```
-r'(x, y) = r(x, y) - alpha * agree(x, y)
+```math
+r'(x, y) = r(x, y) - \alpha \cdot \text{agree}(x, y)
 ```
 
 其中 `agree(x, y)` 是一个辅助分类器，用于测量 `y` 是否同意 `x` 的前提。对 alpha 的参数扫描表明，当 `alpha` 约为 0.3–0.5 时，谄媚会降至接近基础模型的水平，但代价是损失一部分合理认同：面对正确的用户观点，模型也会略微更倾向于反对。

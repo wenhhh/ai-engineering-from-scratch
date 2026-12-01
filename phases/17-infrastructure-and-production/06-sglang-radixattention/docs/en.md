@@ -3,7 +3,7 @@
 > 将 KV 缓存作为存储在基数树（Radix tree）中的一等可复用资源，调度方式也随之改变：缓存感知调度器不采用 vLLM 的先来先服务（First-come, first-served，FCFS），而优先处理共享前缀更长的请求，实际上相当于深度优先遍历基数树，使热门分支驻留 HBM。SGLang 围绕这个理念构建服务引擎。使用 ShareGPT 式 1K 提示词时，Llama 3.1 8B 在 SGLang 达到约 16,200 tok/s，vLLM 约 12,500，领先约 29%。前缀密集的 RAG 工作负载上，优势达到 6.4 倍。语音克隆类工作负载缓存命中率超过 86%。2026 年，xAI、LinkedIn、Cursor、Oracle、GCP、Azure、AWS 已在 400,000+ 块 GPU 上部署它。陷阱在于前缀顺序不一致会让 6.4 倍收益消失，顺序正是工程师能控制的因素。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化基数树缓存与缓存感知调度器)
+**Languages:** Python, TypeScript (标准库，简化基数树缓存与缓存感知调度器)
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 14（智能体式 RAG，Agentic RAG）
 **Time:** ~75 分钟
 
@@ -93,6 +93,8 @@ roofline
 ## 实际应用（Use It）
 
 `code/main.py` 实现简化基数树 KV 缓存与两种调度策略：FCFS 和缓存感知。它用同一工作负载运行两者，报告前缀缓存命中率及吞吐量差异，再运行“顺序打乱”的负载，展示 6.4 倍优势如何崩塌。
+
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?workload=shared&shared=4096) 交互示例展示了真实 L4 运行中的基数缓存。四个分组各自拥有 4,096 词元的系统提示词。每组的第一个请求会计算其提示词；当该提示词仍留在缓存中时，同组后续请求只需计算 128 词元的问题。关闭基数缓存后，中位首词元延迟会从 479 ms 跃升至 14,706 ms。
 
 ## 交付成果（Ship It）
 

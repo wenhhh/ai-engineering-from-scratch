@@ -3,7 +3,7 @@
 > 任何强大到足以最大化代理奖励（Proxy reward）的优化器，都会找到代理指标与你真正想要的目标之间的差距。Gao 等人（ICML 2023）为此提出了一条缩放定律（Scaling law）：代理奖励不断增加，金标准奖励（Gold reward）达到峰值后下降，两者之间的差距随着相对于初始策略的 KL 散度增大，而且可以用闭式形式拟合。谄媚（Sycophancy）、冗长偏差（Verbosity bias）、不忠实的思维链（Unfaithful chain-of-thought）和评估器篡改（Evaluator tampering）并不是彼此独立的问题。它们是同一个问题的不同表现形式。
 
 **Type:** Learn
-**Languages:** Python (stdlib, proxy-vs-gold-reward simulator)
+**Languages:** Python (stdlib, proxy-vs-gold-reward simulator), TypeScript
 **Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 10 · 07（人类反馈强化学习（RLHF））
 **Time:** ~60 分钟
 
@@ -26,14 +26,16 @@ Gao、Schulman 和 Hilton（2023）直接测量了这一现象。他们先用 10
 
 Goodhart 最初的表述是：“当一个度量成为目标时，它就不再是一个好的度量。”Manheim 和 Garrabrant（2018）区分了四种变体：回归型（Regressional，有限样本）、极端型（Extremal，分布尾部）、因果型（Causal，代理指标位于目标的下游）和对抗型（Adversarial，智能体钻规则空子）。对于 RLHF，极端型与对抗型是主要模式。
 
-Gao 等人给出了函数形式。令 `d = sqrt(KL(pi || pi_init))`，`R_proxy(d)` 表示平均代理奖励，`R_gold(d)` 表示平均金标准奖励。实验发现：
+Gao 等人给出了金标准奖励的函数形式。令 `d = sqrt(KL(pi || pi_init))`，`R_gold(d)` 表示平均金标准奖励。实验发现：
 
-```
-R_proxy(d) = alpha * d - beta_proxy * d^2
-R_gold(d)  = alpha * d - beta_gold  * d^2
+```math
+\begin{aligned}
+R_{\text{gold}}^{\text{BoN}}(d) &= d\,(\alpha_{\text{BoN}} - \beta_{\text{BoN}}\, d) \\
+R_{\text{gold}}^{\text{RL}}(d) &= d\,(\alpha_{\text{RL}} - \beta_{\text{RL}} \log d)
+\end{aligned}
 ```
 
-其中 `beta_gold > beta_proxy`。两者都从 KL 为零的位置开始上升，也都会达到峰值，但金标准奖励的峰值更靠近原点。当 `d` 较大时，即使代理奖励仍在攀升，金标准奖励也会降到基线以下。代理奖励与金标准奖励之间的差距，在最佳 N 选一（Best-of-N，BoN）采样、PPO 和 SFT-to-best 中都呈现相同特征。
+两种形式都从 KL 为零的位置开始上升、达到峰值，然后下降。论文中没有给出代理分数的简洁拟合式；随着 KL 增大，代理分数大致随 `d` 线性攀升。因此当 `d` 较大时，即使代理奖励仍在攀升，金标准奖励也会降到基线以下。代理奖励与金标准奖励之间的差距，在最佳 N 选一（Best-of-N）采样与强化学习（RL）中都呈现相同特征。
 
 这就是“过度优化曲线（Over-optimization curve）”。它不是某个特定奖励模型的缺陷，而是这个问题本身所呈现的形态。
 
@@ -87,7 +89,7 @@ rlhf-reward-kl
 
 2. 将噪声分布从高斯分布改为低自由度的 Student-t 分布（重尾分布），保持代理奖励模型的训练设置不变。峰值位置和峰值之后的崩塌会发生什么变化？
 
-3. 阅读 Gao 等人的论文图 1（ICML 2023）。论文为代理奖励与金标准奖励的差距提出了一个函数形式。用它拟合练习 1 中的模拟曲线，并比较参数。
+3. 阅读 Gao 等人的论文图 1（ICML 2023）。论文为金标准奖励提出了关于 `d` 的函数形式。用它拟合练习 1 中的模拟曲线，并比较参数。
 
 4. 找一篇近期声称已经“解决”奖励投机的 RLHF 论文，这种表述本身就是警示信号。识别论文针对四种表现中的哪些进行了测试，又漏掉了哪些。
 

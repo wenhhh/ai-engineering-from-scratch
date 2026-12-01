@@ -3,7 +3,7 @@
 > 轮询负载均衡（Round-robin load balancing）会直接损害有缓存的 LLM 推理。请求未落到持有其前缀的节点，就要支付完整预填充成本：长提示词的 P50 约 800 ms，缓存命中则约 80 ms。2026 年生产模式是缓存感知路由器（Rust 实现的 vLLM Router、llm-d router），消费 KV 缓存事件，按前缀哈希匹配路由。近期研究 GORGO 将跨区域网络延迟显式纳入路由目标。商业“跨区域推理”，如 Bedrock cross-region inference、GKE 多集群网关，将推理视为黑箱，处理可用性而非 TTFT。JPMorgan 与 Mayo Clinic 在 2024 年 11 月进行 us-east-1 故障转移，耗时约 22 分钟。灾难恢复（Disaster Recovery，DR）的现实是：32% 的 LLM 灾备失败，是因为团队备份权重却忘记分词器文件或量化配置。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化前缀缓存感知路由模拟器)
+**Languages:** Python, TypeScript (标准库，简化前缀缓存感知路由模拟器)
 **Prerequisites:** 阶段 17 · 04（vLLM 服务，vLLM Serving）、阶段 17 · 06（SGLang RadixAttention）
 **Time:** ~60 分钟
 
@@ -30,7 +30,7 @@
 
 带提示词的请求到达后，路由器对前缀，例如前 512 词元，计算哈希，并询问副本是否缓存该前缀。副本在分配、淘汰块时通过发布/订阅通道发布 KV 缓存事件。路由器选匹配副本；无人匹配则按 GPU 利用率决定。
 
-**vLLM Router**（Rust，2026 production-stack）：订阅 `kv.cache.block_added` 事件，维护前缀哈希到副本的索引，以 O(1) 查找路由；未命中则选择最短队列。
+**vLLM Router**（Rust，2026 production-stack）：订阅 `kv.cache.block_added` 事件，维护前缀哈希到副本的索引，以 $O(1)$ 查找路由；未命中则选择最短队列。
 
 **llm-d router**：同样模式，Kubernetes 原生，通过 ControlPlane API 发布事件。
 
@@ -51,7 +51,7 @@ H100 上 Llama 3.3 70B FP8，2K 词元提示词的 TTFT P50：
 - us-east-1 ↔ eu-west-1：约 75 ms。
 - us-east-1 ↔ ap-southeast-1：约 220 ms。
 
-若将 us-east-1 请求路由到 ap-southeast-1 的热门前缀，节省的预填充（800 → 80 ms）相较 440 ms 往返开销就显得不足。GORGO（2026 年研究）明确这一点：联合最小化 `prefill_time + network_latency`，而非只最小化预填充。通常应保持区域内路由，除非前缀达到数 MB、预填充占主导。
+若将 us-east-1 请求路由到 ap-southeast-1 的热门前缀，节省的预填充时间（800 → 80 ms，即 720 ms）在扣除约 220 ms RTT 后便缩水至约 500 ms；而一旦远端区域发生排队或已淘汰该前缀，这点余量就会消失。GORGO（2026 年研究）明确这一点：联合最小化 `prefill_time + network_latency`，而非只最小化预填充。通常应保持区域内路由，除非前缀达到数 MB、预填充占主导。
 
 ### 商业“跨区域推理”无法解决此问题（Commercial "cross-region inference" does not help here）
 

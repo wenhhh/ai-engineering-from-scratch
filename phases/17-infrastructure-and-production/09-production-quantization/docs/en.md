@@ -3,7 +3,7 @@
 > 量化格式没有通用答案，取决于硬件、服务引擎和工作负载。GGUF Q4_K_M 或 Q5_K_M 通过 llama.cpp 和 Ollama 主导 CPU 与边缘部署。在 vLLM 上需要同一基础模型承载多个 LoRA 时，GPTQ 占优。AWQ 搭配 Marlin-AWQ 内核，在 7B 级模型上达到约 741 tok/s，且 INT4 下 Pass@1 最好，是 2026 年数据中心生产默认选择。FP8 在 Hopper、Ada、Blackwell 上仍是折中方案，接近无损、支持广泛。NVFP4 和 MXFP4 是 Blackwell 微缩放（Microscaling）格式，比较激进，需逐块验证。团队常踩两个坑：校准数据集必须匹配部署领域；KV 缓存量化与权重量化独立。“我的模型现在只有 4 GB”这种 AWQ 认识忽略了生产批次下 10-30 GB 的 KV 缓存。
 
 **Type:** Learn
-**Languages:** Python (标准库，不同格式的显存与吞吐量简化比较)
+**Languages:** Python, TypeScript (标准库，不同格式的显存与吞吐量简化比较)
 **Prerequisites:** 阶段 10 · 13（量化基础，Quantization foundations）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
 **Time:** ~75 分钟
 
@@ -103,6 +103,8 @@ gpu-memory-breakdown
 ## 实际应用（Use It）
 
 `code/main.py` 对不同模型规模，计算六种格式的显存占用（权重 + KV + 激活）和相对吞吐量，展示何时 KV 缓存主导、何时权重压缩划算，以及何时 FP8 是安全选择。
+
+[Inside an LLM Serving GPU](https://aiengineeringfromscratch.com/inside-an-llm-serving-gpu?dtype=fp8&users=64) 交互示例展示了 NVIDIA L4 上的 FP8 表现。权重从 15.28 GB 降至 8.81 GB，KV 池从 24,094 增长到 142,369 词元，64 并发用户下的实测输出吞吐从 250.85 提升至 735.91 词元/秒。
 
 ## 交付成果（Ship It）
 

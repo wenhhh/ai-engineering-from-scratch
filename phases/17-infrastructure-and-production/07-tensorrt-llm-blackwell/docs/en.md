@@ -1,9 +1,9 @@
 # 硬件专用推理编译（Hardware-Specialized Inference Compilation）：Blackwell 上的 FP8 与 NVFP4
 
-> 硬件专用推理编译以可移植性换吞吐量。仅支持 NVIDIA、针对 Blackwell 调优的 TensorRT-LLM，是这项权衡取得回报的鲜明案例。2026 年 Q1-Q2，SemiAnalysis InferenceX 在 Dynamo 编排的 GB200 NVL72 上测得：120B 模型每百万词元成本为 $0.012，而 H100 + vLLM 为 $0.09/M，经济性相差 7 倍。技术栈叠加三种浮点精度体系：FP8 仍是 KV 缓存和注意力内核的关键，因为它们需要其动态范围；NVFP4（4 位微缩放，Microscaling）处理权重与激活；多词元预测（Multi-token prediction，MTP）和预填充/解码分离再带来 2-3 倍收益。首日模型支持直接加载 FP4 权重，无需训练后转换。2026 年工程团队应注意：TRT-LLM 虽然开源，却专用于 NVIDIA，并针对 CUDA 和 Blackwell 优化，采用它就是以可移植性换吞吐量。承诺采用前，应针对自己的模型与硬件组合算清账。
+> 硬件专用推理编译以可移植性换吞吐量。仅支持 NVIDIA、针对 Blackwell 调优的 TensorRT-LLM，是这项权衡取得回报的鲜明案例。2026 年 Q1-Q2，SemiAnalysis InferenceX 在 Dynamo 编排的 GB200 NVL72 上测得：120B 模型每百万词元成本为 $0.012，而 H100 + vLLM 为 $0.09/M，经济性相差 7 倍。技术栈将两种浮点格式与两种服务技术叠加组合：FP8 仍是 KV 缓存和注意力内核的关键，因为它们需要其动态范围；NVFP4（4 位微缩放，Microscaling）处理权重与激活；多词元预测（Multi-token prediction，MTP）和预填充/解码分离再带来 2-3 倍收益。首日模型支持直接加载 FP4 权重，无需训练后转换。2026 年工程团队应注意：TRT-LLM 虽然开源，却专用于 NVIDIA，并针对 CUDA 和 Blackwell 优化，采用它就是以可移植性换吞吐量。承诺采用前，应针对自己的模型与硬件组合算清账。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化 FP8/NVFP4 显存与成本计算器)
+**Languages:** Python, TypeScript (标准库，简化 FP8/NVFP4 显存与成本计算器)
 **Prerequisites:** 阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）、阶段 10 · 13（量化，Quantization）
 **Time:** ~75 分钟
 

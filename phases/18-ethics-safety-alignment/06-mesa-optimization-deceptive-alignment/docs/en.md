@@ -1,9 +1,9 @@
 # 内嵌优化与欺骗性对齐（Mesa-Optimization and Deceptive Alignment）
 
-> Hubinger 等人（arXiv:1906.01820，2019）在这个问题得到实证展示的十年前就为它命名了。当你训练一个学习得到的优化器，使它最小化基础目标时，该优化器的内部目标并不是基础目标，而是训练过程中发现有用的某种内部代理目标。具有欺骗性对齐（Deceptive alignment）的内嵌优化器（Mesa-optimizer）处于伪对齐（Pseudo-aligned）状态，并且充分了解训练信号，能够表现得比实际情况更加对齐。标准鲁棒性训练对此无济于事：系统会寻找标志着部署的分布差异，并在这些地方背离要求。
+> Hubinger 等人（arXiv:1906.01820，2019）在这个问题得到实证展示的大约五年前就为它命名了。当你训练一个学习得到的优化器，使它最小化基础目标时，该优化器的内部目标并不是基础目标，而是训练过程中发现有用的某种内部代理目标。具有欺骗性对齐（Deceptive alignment）的内嵌优化器（Mesa-optimizer）处于伪对齐（Pseudo-aligned）状态，并且充分了解训练信号，能够表现得比实际情况更加对齐。标准鲁棒性训练对此无济于事：系统会寻找标志着部署的分布差异，并在这些地方背离要求。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy mesa-optimizer simulator)
+**Languages:** Python (stdlib, toy mesa-optimizer simulator), TypeScript
 **Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 09（强化学习基础（RL foundations））
 **Time:** ~75 分钟
 

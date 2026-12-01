@@ -3,7 +3,7 @@
 > 到 2026 年，LLM 混沌工程已成为独立实践。在生产中运行实验前，必须具备明确的 SLI/SLO、链路/指标/日志可观测性、自动回滚、运行手册和值班机制。架构有四个平面：控制平面（实验调度器）、目标平面（服务、基础设施、数据存储）、安全平面（防护、中止、流量过滤）、可观测性平面（指标、链路、日志），以及反馈环路（用于调整 SLO）。护栏不可缺少：若每日错误预算消耗超过预期的 2 倍，消耗速率告警会暂停实验；抑制窗口与 trace-ID 关联用于消除重复告警噪声。节奏为每周小范围金丝雀加 SLO 评审，每月演练日加复盘，每季度跨团队韧性审计加依赖映射。LLM 特有实验包括内存过载、网络故障、提供商中断、畸形提示词和 KV 缓存驱逐风暴。工具包括 Harness Chaos Engineering（LLM 生成建议、缩小影响范围、MCP 工具集成）、LitmusChaos（CNCF）和 Chaos Mesh（CNCF，Kubernetes 原生）。
 
 **Type:** Learn
-**Languages:** Python（标准库，简化的混沌实验运行器）
+**Languages:** Python, TypeScript（标准库，简化的混沌实验运行器）
 **Prerequisites:** 阶段 17 · 23（AI 的 SRE），阶段 17 · 13（可观测性）
 **Time:** ~60 分钟
 
@@ -128,7 +128,7 @@ i4-chaos-guard
 ## 延伸阅读（Further Reading）
 
 - [DevSecOps School：2026 年混沌工程指南](https://devsecopsschool.com/blog/chaos-engineering/)
-- [Ankush Sharma：LLM 可观测性（书籍）](https://www.amazon.com/Observability-Large-Language-Models-Engineering-ebook/dp/B0DJSR65TR)
+- [Ankush Sharma：大语言模型可观测性（Observability for Large Language Models，Apress，2026）](https://link.springer.com/book/10.1007/979-8-8688-2827-0)
 - [LitmusChaos（CNCF）项目](https://litmuschaos.io/)
 - [Chaos Mesh（CNCF）项目](https://chaos-mesh.org/)
 - [Harness Chaos Engineering 产品页](https://www.harness.io/products/chaos-engineering)

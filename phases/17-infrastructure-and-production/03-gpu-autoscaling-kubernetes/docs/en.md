@@ -3,7 +3,7 @@
 > 自动扩缩容有三层，而不是一层。Karpenter 动态创建节点，耗时不到一分钟，比 Cluster Autoscaler 快 40%。KAI Scheduler 负责成组调度（Gang scheduling）、拓扑感知（Topology awareness）和分层队列（Hierarchical queues），防止“8 缺 1”的部分分配陷阱：七个节点等待缺失的一块 GPU，却持续产生费用。应用层扩缩容器（NVIDIA Dynamo Planner、llm-d Workload Variant Autoscaler）依据队列深度、KV 缓存利用率等推理信号扩缩容，而非 CPU 或 DCGM 占空比。典型 HPA 陷阱在于 `DCGM_FI_DEV_GPU_UTIL` 测量的是占空比：100% 既可能对应 10 个请求，也可能对应 100 个。vLLM 预分配 KV 缓存显存，因此显存用量永远不会触发缩容。本课教你组合这三层，并避免默认 Karpenter `WhenEmptyOrUnderutilized` 策略在推理途中终止 GPU 作业。
 
 **Type:** Learn
-**Languages:** Python (标准库，队列深度扩缩容器的简化模拟器)
+**Languages:** Python, TypeScript (标准库，队列深度扩缩容器的简化模拟器)
 **Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 04（服务引擎内部机制，Serving Engine Internals）
 **Time:** ~75 分钟
 
@@ -20,7 +20,7 @@
 
 另一个问题是节点使用 Cluster Autoscaler。凌晨 2 点收到一个 1M 词元提示词，集群花 3 分钟创建节点，请求因此超时。
 
-还有一个问题：你部署需要跨 2 个节点使用 8 块 GPU 的 70B 模型。集群有 7 块空闲 GPU，另 1 块的资源分散在 3 个节点上。Cluster Autoscaler 为缺少的 1 块 GPU 创建节点。Kubernetes 启动最后一块 GPU 时，七个节点等待 4 分钟，持续花钱。
+还有一个问题：你部署需要跨 2 个节点使用 8 块 GPU 的 70B 模型。集群有 7 块空闲 GPU 分散在 3 个节点上，还需要再加 1 块。Cluster Autoscaler 为缺少的 1 块 GPU 创建节点。Kubernetes 启动最后一块 GPU 时，那 7 块已预留的 GPU 空转等待 4 分钟，持续花钱。
 
 三层对应三种故障模式。2026 年的 GPU 感知扩缩容不是“打开 HPA”，而是组合节点创建、成组调度和基于应用信号的扩缩容。
 

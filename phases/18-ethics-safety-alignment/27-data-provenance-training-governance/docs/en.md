@@ -3,7 +3,7 @@
 > 欧盟《人工智能法案》要求 GPAI 在 2025 年 8 月前遵循机器可读的退出标准，该要求通过欧盟《版权指令》的文本与数据挖掘（TDM）例外实现。加利福尼亚州 AB 2013 于 2024 年签署，要求生成式 AI 开发者公开训练数据集摘要，包含 12 个强制字段。2025 年，数据保护机构（DPA）对合法利益的立场趋同：爱尔兰 DPC 于 2025 年 5 月 21 日在 EDPB 意见之后，接受 Meta 在采取防护措施的情况下，使用欧盟／欧洲经济区成年用户的第一方公开内容训练 LLM；科隆高等地区法院于 5 月 23 日驳回禁令申请；汉堡 DPA 撤回紧急程序；英国 ICO 于 9 月 23 日对 LinkedIn 的 AI 训练防护措施作出积极监管回应，包括透明度、简化退出和延长异议窗口，并继续监测，这不是正式许可。巴西 ANPD 于 2024 年 7 月 2 日因信息透明度不足而暂停 Meta 的处理活动；Meta 提交合规计划后，该预防措施于 2024 年 8 月 30 日解除。关键问题是不可逆性（Irreversibility）：Cookie 同意框架针对实时、可逆的跟踪而设计；一旦数据进入模型权重，就无法进行外科手术式的精确删除，因此对已训练神经网络没有实用的 GDPR 删除权实现方式。合规窗口在收集时。数据来源倡议（Data Provenance Initiative，dataprovenance.org；Longpre、Mahari、Lee 等，《危机中的同意》，2024 年 7 月）的大规模审计显示，随着发布者增加 robots.txt 限制，AI 数据公地正迅速萎缩。
 
 **Type:** Learn
-**Languages:** Python (stdlib, 12-field California AB 2013 scaffolding generator)
+**Languages:** Python, TypeScript (stdlib, 12-field California AB 2013 scaffolding generator)
 **Prerequisites:** 阶段 18 · 24（监管（regulatory））、阶段 18 · 26（文档卡片（cards））
 **Time:** ~60 分钟
 
@@ -48,7 +48,7 @@
 
 趋同原则是：在提供退出机制的情况下，合法利益（Legitimate Interest）可以成为使用第一方公开可用内容训练的依据，无须取得同意。
 
-### 巴西 ANPD（2024 年 6 月）（Brazilian ANPD）
+### 巴西 ANPD（2024 年 7 月）（Brazilian ANPD）
 
 该机构因信息透明度不足，暂停 Meta 处理巴西用户数据用于 AI 训练。其结果与欧盟 DPA 不同：ANPD 将透明度置于合法利益能否作为依据之前。
 

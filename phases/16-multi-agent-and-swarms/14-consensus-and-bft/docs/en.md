@@ -3,7 +3,7 @@
 > 经典分布式系统拜占庭容错（Byzantine Fault Tolerance，BFT）遇上随机 LLM。2025–2026 年出现三个方向：**CP-WBFT**（arXiv:2511.10400）以置信探针加权投票；**DecentLLMs**（arXiv:2507.14928）无领导者，工作者并行提案并用几何中位数聚合；**WBFT**（arXiv:2505.05103）结合加权投票和层级结构聚类，划分核心与边缘节点。《AI 智能体能达成一致吗？》（arXiv:2603.01213）的实证结果并不乐观：今天连标量一致也脆弱，单个欺骗智能体就能破坏智能体混合（Mixture-of-Agents）。BFT 必要但不充分。本课构建最小 BFT 协议，注入三种智能体特有攻击（拜占庭谎言、迎合式从众、相关错误的单一模型生态），测量各共识变体的应对。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 13 共享记忆（Shared Memory）
 **Time:** ~75 分钟
 
@@ -107,6 +107,7 @@ swarm-consensus-wave
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：(attack, aggregator) -> 最终答案的表，突出正确答案。相对多数在单一生态场景失败；CPWBFT 置信加权缓解迎合；单一生态少于总体一半时，DecentLLMs 几何中位数拉向诚实簇。
@@ -148,7 +149,7 @@ python3 code/main.py
 
 ## 延伸阅读（Further Reading）
 
-- [Castro 与 Liskov：实用拜占庭容错（Practical Byzantine Fault Tolerance，OSDI 1999）](https://pmg.csail.mit.edu/papers/osdi99.pdf)：基础
+- [Castro 与 Liskov：实用拜占庭容错（Practical Byzantine Fault Tolerance，OSDI 1999）](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)：基础
 - [CP-WBFT：置信探针加权 BFT（Confidence-Probe Weighted BFT）](https://arxiv.org/abs/2511.10400)：按置信度加权投票
 - [DecentLLMs：无领导者多智能体共识（leaderless multi-agent consensus）](https://arxiv.org/abs/2507.14928)：几何中位数聚合
 - [WBFT：带层级结构聚类的加权 BFT（Weighted BFT with Hierarchical Structure Clustering）](https://arxiv.org/abs/2505.05103)：核心/边缘划分以限制延迟

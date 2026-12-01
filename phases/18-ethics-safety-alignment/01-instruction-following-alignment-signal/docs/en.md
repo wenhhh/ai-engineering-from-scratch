@@ -3,7 +3,7 @@
 > 后续对基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF）的每一种批评，都针对这条流水线。研究优化压力如何扭曲代理指标（Proxy）之前，你必须先认识这个代理指标。InstructGPT（Ouyang 等，2022）确立了参考架构：先用指令与回答对进行监督微调（Supervised Fine-tuning，SFT），再根据成对的偏好排序训练奖励模型（Reward Model，RM），最后针对奖励模型进行近端策略优化（Proximal Policy Optimization，PPO），并加入相对于 SFT 策略的 KL 惩罚。人们更偏好 1.3B 的 InstructGPT，而不是 175B 的 GPT-3。正是这一结果，使得 2026 年的每一家前沿实验室仍然采用具有 RLHF 结构的后训练流水线。
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy three-stage pipeline)
+**Languages:** Python (stdlib, toy three-stage pipeline), TypeScript
 **Prerequisites:** 阶段 10 · 06（监督微调（SFT））、阶段 10 · 07（人类反馈强化学习（RLHF））、阶段 10 · 08（直接偏好优化（DPO））
 **Time:** ~45 分钟
 
@@ -32,8 +32,8 @@ SFT 带来的变化是：模型现在会回答问题，而不再续写问题。�
 
 对于每个提示词，从 SFT 模型中采样 K 个补全结果，由标注员为它们排序。训练一个能够为任意提示词与回答对评分的奖励模型；对于 `y_w` 比 `y_l` 更受偏好的配对，采用以下损失：
 
-```
-L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
+```math
+L_{\text{RM}} = -\log \sigma\big(r(x, y_w) - r(x, y_l)\big)
 ```
 
 这就是 Bradley-Terry 成对偏好损失（Pairwise preference loss）。奖励模型通常由 SFT 模型初始化，并将语言模型头（LM head）替换为标量头（Scalar head）。
@@ -44,8 +44,8 @@ L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
 
 定义以下目标函数：
 
-```
-J(pi) = E_{x~D, y~pi(.|x)} [ r(x, y) ] - beta * KL(pi(.|x) || pi_SFT(.|x))
+```math
+J(\pi) = \mathbb{E}_{x \sim D,\, y \sim \pi(\cdot \mid x)} \big[ r(x, y) \big] - \beta \, \mathrm{KL}\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{SFT}}(\cdot \mid x)\big)
 ```
 
 使用 PPO 最大化该目标。KL 项防止 `pi` 偏离 SFT 策略过远。没有这一项，优化器就会找到对抗样本（Adversarial examples）：这些字符串之所以在奖励模型下得分很高，是因为奖励模型从未见过它们，而不是因为人类真的偏好它们。
@@ -56,8 +56,8 @@ KL 系数 `beta` 是 RLHF 中最重要的超参数（Hyperparameter）。它过�
 
 经过 RLHF 后，模型更受人类偏好，却在标准基准测试（Benchmark）SQuAD、HellaSwag 和 DROP 上出现性能退化。Ouyang 等人将其称为对齐税，并用 PPO-ptx 解决：将预训练梯度混入强化学习目标，使模型不会忘记如何执行那些从未给它带来奖励的下游任务。
 
-```
-J_ptx(pi) = J(pi) + gamma * E_{x~D_pretrain} [ log pi(x) ]
+```math
+J_{\text{ptx}}(\pi) = J(\pi) + \gamma \, \mathbb{E}_{x \sim D_{\text{pretrain}}} \big[ \log \pi(x) \big]
 ```
 
 PPO-ptx 后来成为标准做法。Anthropic、DeepMind 和 Meta 都使用了它的某种变体。
@@ -84,7 +84,7 @@ al-instruct-pipeline
 需要观察的内容：
 
 - 比较 `beta = 0.1` 与 `beta = 0.0` 时的奖励轨迹。
-- 观察 KL(pi || pi_SFT) 随训练步数的变化。
+- 观察 $\mathrm{KL}(\pi \Vert \pi_{\text{SFT}})$ 随训练步数的变化。
 - 比较最终动作分布与标注员偏好。
 
 ## 交付成果（Ship It）
@@ -109,7 +109,7 @@ al-instruct-pipeline
 |------|-----------------|------------------------|
 | 监督微调（SFT） | “指令微调” | 第 1 阶段：在提示词与回答对上使用交叉熵进行微调 |
 | 奖励模型（Reward model） | “RM” | 以（提示词，回答）为输入的标量回归器，在成对标签上使用 Bradley-Terry 损失训练 |
-| Bradley-Terry | “成对偏好损失” | -log sigmoid(r_w - r_l)；将成对排序转化为二分类 |
+| Bradley-Terry | “成对偏好损失” | $-\log \sigma(r_w - r_l)$；将成对排序转化为二分类 |
 | KL 惩罚（KL penalty） | “正则化项” | `beta * KL(pi \|\| pi_SFT)`，使强化学习策略保持在 SFT 锚点附近 |
 | PPO-ptx | “混入预训练的 PPO” | 将一部分预训练对数似然加入 PPO 目标，以抵消对齐税 |
 | 对齐税（Alignment tax） | “RLHF 性能退化” | RLHF 之后，在非 RLHF 目标的标准基准测试上出现的性能下降 |
