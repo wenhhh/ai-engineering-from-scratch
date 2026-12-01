@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-First reshape `(B, T, D)` to `(B, T, H, d_head)`. This reshape cuts the last axis into `H` blocks of `d_head` neighbor columns, which is what the task asks for.
+先将 `(B, T, D)` 重排（reshape）为 `(B, T, H, d_head)`。这一步会把最后一个轴切分为 `H` 块相邻的 `d_head` 列，正好符合任务要求。
 
-## Hint 2
+## 提示 2
 
-The head axis must come before the token axis. Swap axes 1 and 2 with `transpose(0, 2, 1, 3)`. A direct reshape to `(B, H, T, d_head)` has the right shape but puts the wrong numbers in each head.
+头维度必须排在词元维度之前，因此用 `transpose(0, 2, 1, 3)` 交换第 1 轴和第 2 轴。直接重排成 `(B, H, T, d_head)` 虽然形状一致，但会把错误位置的数值放进每个头。
 
-## Hint 3
+## 提示 3
 
-`merge_heads` does the two steps in the opposite order: first move the head axis back next to the feature axis, then reshape.
+`merge_heads` 按相反顺序执行这两步：先把头维度移回紧邻特征维度的位置，再做重排（reshape）。
 
-## Hint 4
+## 提示 4
 
-After the split, the attention is the same as single-head attention with two batch axes. Use `np.swapaxes(k, -1, -2)` for the transpose and divide by `sqrt(d_head)`, not by `sqrt(D)`.
+分头之后，注意力运算就等价于带有两个批次轴的单头注意力。使用 `np.swapaxes(k, -1, -2)` 进行转置，并除以 `sqrt(d_head)` 而不是 `sqrt(D)`。

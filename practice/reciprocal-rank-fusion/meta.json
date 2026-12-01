@@ -1,8 +1,8 @@
 {
   "id": "reciprocal-rank-fusion",
-  "title": "Reciprocal rank fusion",
+  "title": "倒数排名融合（RRF）",
   "kind": "implement",
-  "summary": "Merge several ranked lists of document ids into one ranking with reciprocal rank fusion, optional list weights and a fixed tie rule.",
+  "summary": "使用倒数排名融合、可选列表权重与固定平局规则，将多个文档 ID 排序列表合并为单一排名。",
   "difficulty": "easy",
   "tags": ["rank-fusion", "hybrid-retrieval", "ranking", "retrieval"],
   "lesson": "phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense",

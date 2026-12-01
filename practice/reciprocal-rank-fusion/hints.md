@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Keep a dict from doc id to score. A `collections.defaultdict(float)` starts each new id at 0.
+维护一个从文档 ID 到分数的字典。使用 `collections.defaultdict(float)` 可以让每个新出现的 ID 从 0 开始累加。
 
-## Hint 2
+## 提示 2
 
-Ranks start at 1. `enumerate(ranking, start=1)` gives the rank of each id.
+排名从 1 开始。`enumerate(ranking, start=1)` 可以直接给出每个 ID 的排名。
 
-## Hint 3
+## 提示 3
 
-Pair each list with its weight with `zip`. Check the length of `weights` first, because `zip` stops at the shorter input without an error.
+用 `zip` 将每个列表与它的权重配对。务必先检查 `weights` 的长度，因为 `zip` 会在较短序列处静默停止而不会报错。
 
-## Hint 4
+## 提示 4
 
-Sort the `(doc_id, score)` pairs with the key `(-score, doc_id)`. The minus sign gives high scores first, and the doc id breaks ties.
+以 `(-score, doc_id)` 作为排序键对 `(doc_id, score)` 二元组排序。负号让高分排在前面，而文档 ID 会在同分时打破并列。

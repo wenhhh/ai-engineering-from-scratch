@@ -1,15 +1,15 @@
-## Why the min
+## 为什么要取最小值
 
-The clip removes the reward for a move past $1 \pm \epsilon$ in the good direction. The min keeps the full penalty for a move in the bad direction. So the clipped objective is a lower bound on the plain objective. PPO improves a pessimistic estimate, and a large step cannot look better than it is.
+裁剪会去掉沿有利方向移动超过 $1 \pm \epsilon$ 所带来的额外收益，而取最小值则保留了沿不利方向移动时的全部惩罚。因此裁剪后的目标函数是原始目标的一个下界：PPO 优化的是悲观估计，步子迈得再大也不会显得比实际更好。
 
-## Why the gradient is 0 on a clipped sample
+## 为什么被裁剪样本的梯度为 0
 
-A clipped term is $(1 \pm \epsilon) A$, and this value does not depend on the new policy. So the sample stops to push. The other samples still update the policy. This is how PPO can run many epochs on one batch.
+被裁剪后的项是 $(1 \pm \epsilon) A$，该数值不再依赖新策略，因此该样本会停止继续推动策略参数，而其余未裁剪样本仍继续更新策略。这也是 PPO 能在同一批数据上运行多个训练轮次的原因。
 
-## The traps
+## 常见陷阱
 
-The most common bug is a flipped sign. PPO maximizes the surrogate, so the loss for gradient descent is minus the surrogate. The second trap is the ratio. Always take the exponential of the difference of the log probabilities. The third trap is the clip fraction. Count only the samples where the clip changes the gradient, not every ratio outside the interval.
+最常见的错误是符号写反：PPO 最大化代理目标，因此梯度下降所用的损失是代理目标的相反数。第二个陷阱是比率计算：务必先对对数概率相减再取指数。第三个陷阱是裁剪比例：只统计裁剪真正改变梯度的样本，不要把所有落在区间外的比率都算进去。
 
-## Where this goes next
+## 后续延伸
 
-A full PPO loss adds a value loss and an entropy bonus. The lesson normalizes the advantages in each minibatch before this step. GRPO and other RLHF methods use the same clipped ratio with other advantages.
+完整的 PPO 损失还会加入价值函数损失和熵奖励项。对应课程会在这一步之前对每个小批次内的优势值做归一化；GRPO 等其他 RLHF 方法也在不同的优势估计下使用同样的裁剪比率。

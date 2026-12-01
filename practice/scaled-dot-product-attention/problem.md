@@ -1,41 +1,41 @@
-Attention lets each query token collect information from a set of key and value tokens. Every transformer layer in the course uses this operation. A decoder adds a causal mask, so that a token cannot see the tokens that come after it.
+注意力机制让每个查询词元从一组键和值词元中汇集信息，课程中的每一个 Transformer 层都会用到这一运算。解码器还会加上因果掩码（causal mask），使当前词元无法看到它后面的词元。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `causal_mask(T)` returns the causal mask for a sequence of `T` tokens.
-2. `scaled_dot_product_attention(Q, K, V, mask=None)` returns the attention output and the attention weights.
+1. `causal_mask(T)` 返回长度为 `T` 的序列所需的因果掩码。
+2. `scaled_dot_product_attention(Q, K, V, mask=None)` 返回注意力输出与注意力权重。
 
-The scores are $S = Q K^T / \sqrt{d_k}$, where $d_k$ is the size of the last axis of `Q`. The weights are the softmax of each row of $S$, over the key axis. The output is the weights times `V`.
+注意力分数为 $S = Q K^T / \sqrt{d_k}$，其中 $d_k$ 是 `Q` 最后一个轴的维度大小。权重是对 $S$ 的每一行沿键（key）轴计算 Softmax 的结果，输出则是权重与 `V` 的乘积。
 
-The mask is a boolean array. **`True` means blocked.** A blocked query and key pair gets a weight of exactly 0. The other weights in the row are a softmax over the allowed keys only, so each row of weights sums to 1.
+掩码是一个布尔数组，**`True` 表示被屏蔽**。被屏蔽的查询-键位置权重必须严格为 0；该行其余允许位置的权重则是仅在允许键上计算的 Softmax，因此每行权重之和仍为 1。
 
-The causal mask has `True` at row `i` and column `j` when `j > i`. Token `i` can see token `i` and every token before it.
+因果掩码在行 `i`、列 `j` 满足 `j > i` 时为 `True`，即词元 `i` 可以看到词元 `i` 本身及它之前的所有词元。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `T` | int | | the number of tokens |
-| `Q` | float array | `(..., Tq, d_k)` | the queries, with zero or more leading batch axes |
-| `K` | float array | `(..., Tk, d_k)` | the keys, with the same leading axes as `Q` |
-| `V` | float array | `(..., Tk, d_v)` | the values, with the same leading axes as `Q` |
-| `mask` | bool array or `None` | broadcasts to `(..., Tq, Tk)` | `True` blocks a query and key pair |
+| `T` | int | | 词元数量 |
+| `Q` | float array | `(..., Tq, d_k)` | 查询矩阵，前面可带零个或多个批次轴 |
+| `K` | float array | `(..., Tk, d_k)` | 键矩阵，前置批次轴与 `Q` 相同 |
+| `V` | float array | `(..., Tk, d_v)` | 值矩阵，前置批次轴与 `Q` 相同 |
+| `mask` | bool array or `None` | 可广播至 `(..., Tq, Tk)` | `True` 表示屏蔽对应的查询-键位置 |
 
-- `causal_mask` returns a bool array of shape `(T, T)`.
-- `scaled_dot_product_attention` returns a tuple `(output, weights)`.
-- `output` is a float array of shape `(..., Tq, d_v)`.
-- `weights` is a float array of shape `(..., Tq, Tk)`.
+- `causal_mask` 返回形状为 `(T, T)` 的布尔数组。
+- `scaled_dot_product_attention` 返回二元组 `(output, weights)`。
+- `output` 是形状为 `(..., Tq, d_v)` 的浮点数组。
+- `weights` 是形状为 `(..., Tq, Tk)` 的浮点数组。
 
 ## Constraints
 
-- `1 <= T, Tq, Tk <= 64` and `1 <= d_k, d_v <= 64`.
-- Each row of the mask has at least one allowed key.
-- Scores can be larger than 1000. The output must stay finite.
-- Transpose only the last two axes of `K`. The leading axes are batch axes.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= T, Tq, Tk <= 64` 且 `1 <= d_k, d_v <= 64`。
+- 掩码的每一行至少有一个允许访问的键。
+- 分数可能大于 1000，输出必须保持有限。
+- 只能转置 `K` 的最后两个轴，前面的轴是批次轴。
+- 不要修改输入数组。
+- 仅使用 numpy。
 
 ## Examples
 

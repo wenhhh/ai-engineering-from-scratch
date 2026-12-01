@@ -1,15 +1,15 @@
-## Why accuracy is not enough
+## 为什么只看准确率不够
 
-Accuracy counts only the class with the highest probability. Log loss also measures how sure the model is. A model that gives 0.4 to the correct class can be right and still have a high log loss. The target on log loss makes sure that the training ran long enough to make the probabilities sharp.
+准确率只统计概率最高的那个类别，而对数损失还能衡量模型对判断的把握程度。一个给正确类别分配 0.4 概率的模型也许分类对了，但对数损失依然很高。设置对数损失目标可以确保训练步数足够多，使输出概率足够尖锐。
 
-## Why the features need scaling
+## 为什么需要对特征做标准化
 
-Gradient descent takes one step size for every weight. When the features have a large mean, the bias and the weights pull against each other, and the loss surface is a long narrow valley. Scaled features give a round valley, so one learning rate works for all parameters. The statistics come from the training set only, so no information from the held-out set reaches the model.
+梯度下降对所有权重使用相同的步长。当特征均值较大时，偏置与权重会相互拉扯，损失曲面会变成一条狭长的山谷；将特征标准化后曲面会变成更圆润的碗状，单个学习率就能同时适配所有参数。统计量只能来自训练集，以免任何留出集信息泄漏进模型。
 
-## Why the biases matter
+## 为什么偏置更新很重要
 
-With equal class frequencies and scaled features, the biases stay near zero. When one class has 85 percent of the points, the biases must store the class frequencies. A model without a bias update gives the rare classes too much probability.
+当各类别频率相等且特征经过标准化时，偏置会保持在 0 附近；但当某一类占到 85% 的样本时，偏置必须用来记录先验类别频率。如果不更新偏置，模型就会给罕见类别分配过高的概率。
 
-## Where this goes next
+## 后续延伸
 
-The output layer of every classifier in the deep learning phase is this same model: a linear layer and a softmax. The loss functions lesson studies the cross-entropy and its gradient in more detail.
+深度学习阶段每一个分类器的输出层都是这个模型：一个线性层加上一个 Softmax。损失函数课程会更深入地剖析交叉熵及其梯度。

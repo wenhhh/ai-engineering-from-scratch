@@ -1,8 +1,8 @@
 {
   "id": "top-k-top-p-sampling",
-  "title": "Temperature, top-k and top-p sampling",
+  "title": "温度、Top-k 与 Top-p 采样",
   "kind": "implement",
-  "summary": "Scale logits by temperature, keep the top k or the top p mass, renormalize, and draw one token with a seeded rng.",
+  "summary": "用温度缩放 logits，保留前 k 个或前 p 概率质量并重新归一化，再用指定种子的 rng 抽取一个词元。",
   "difficulty": "medium",
   "tags": [
     "sampling",

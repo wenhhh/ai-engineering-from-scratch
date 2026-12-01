@@ -1,15 +1,15 @@
-## Why the shift works
+## 为什么平移有效
 
-For any constant $c$, $e^{z_i - c} / \sum_j e^{z_j - c} = e^{z_i} / \sum_j e^{z_j}$. With $c = \max_j z_j$, every exponent is 0 or less, so each term is in $(0, 1]$ and the sum is at least 1. Overflow cannot occur, and the sum is never 0.
+对于任意常数 $c$，$e^{z_i - c} / \sum_j e^{z_j - c} = e^{z_i} / \sum_j e^{z_j}$。取 $c = \max_j z_j$ 时，所有指数都小于或等于 0，因此每一项都在 $(0, 1]$ 内，且分母至少为 1。这样既不会溢出，分母也永远不会为 0。
 
-## Why log-softmax and not log of softmax
+## 为什么用 log-softmax 而不是对 softmax 取对数
 
-When the correct class has a probability below about $10^{-308}$, softmax rounds it to 0 and `np.log` returns minus infinity. The form $z_y - c - \log \sum_j e^{z_j - c}$ never computes that small number, so the loss stays finite. This is the log-sum-exp trick.
+当正确类别的概率低于约 $10^{-308}$ 时，Softmax 会将它下溢舍入为 0，再调用 `np.log` 就会返回负无穷。而 $z_y - c - \log \sum_j e^{z_j - c}$ 这种形式从不直接计算那个极小的概率值，因此损失始终保持有限。这就是 log-sum-exp 技巧。
 
-## The gradient
+## 梯度公式
 
-The derivative of $-\log p_y$ with respect to $z_i$ is $p_i - [i = y]$. The full Jacobian of softmax cancels out, which is why frameworks fuse softmax and cross-entropy into one operation. The lesson builds the same gradient for one example in `cce_gradient`.
+$-\log p_y$ 对 $z_i$ 的偏导数是 $p_i - [i = y]$。Softmax 雅可比矩阵中的复杂项在求导后全部抵消了，这也是深度学习框架会把 Softmax 和交叉熵融合成一个算子的原因。对应课程还在 `cce_gradient` 中为单个样本推导了相同的梯度。
 
-## Where this goes next
+## 后续延伸
 
-The same pattern returns in the attention lessons: attention weights are a softmax over each row of scores, with a mask applied before the shift.
+同样的模式会再次出现在注意力课程中：注意力权重就是对每行分数计算 Softmax，并在平移最大值之前先加上掩码。

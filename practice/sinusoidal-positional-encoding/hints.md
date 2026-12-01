@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Start with a zero array of shape `(max_len, d_model)`. The zeros give the last column for an odd `d_model`.
+先创建一个形状为 `(max_len, d_model)` 的全零数组。当 `d_model` 为奇数时，全零初始化会自动让最后一列保持为 0。
 
-## Hint 2
+## 提示 2
 
-Make a column of positions with shape `(max_len, 1)` and a row of pair indices with shape `(1, d_model // 2)`. Broadcasting gives the angle table of shape `(max_len, d_model // 2)`.
+构造形状为 `(max_len, 1)` 的位置列向量和形状为 `(1, d_model // 2)` 的坐标对索引行向量，利用广播即可得到形状为 `(max_len, d_model // 2)` 的角度表。
 
-## Hint 3
+## 提示 3
 
-The exponent is `2 * i / d_model`. Divide by `d_model`, also when it is odd.
+指数是 `2 * i / d_model`。即使它是奇数，也要除以 `d_model`。
 
-## Hint 4
+## 提示 4
 
-Write the sines into the columns `0, 2, 4, ...` and the cosines into the columns `1, 3, 5, ...`. With `half = d_model // 2`, the slices `0:2 * half:2` and `1:2 * half:2` select exactly these columns.
+把正弦值写入第 `0, 2, 4, ...` 列，把余弦值写入第 `1, 3, 5, ...` 列。令 `half = d_model // 2`，切片 `0:2 * half:2` 和 `1:2 * half:2` 恰好对应这两组列。

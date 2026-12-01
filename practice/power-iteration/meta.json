@@ -1,8 +1,8 @@
 {
   "id": "power-iteration",
-  "title": "Power iteration for the top eigenpair",
+  "title": "幂迭代求主特征值与特征向量",
   "kind": "implement",
-  "summary": "The top eigenvalue and eigenvector of a symmetric matrix by power iteration, with a tolerance, an iteration limit and a sign rule.",
+  "summary": "用幂迭代法求对称矩阵绝对值最大的特征值与特征向量，包含容差、迭代上限和符号规则。",
   "difficulty": "medium",
   "tags": ["eigenvalues", "power-iteration", "linear-algebra", "svd"],
   "lesson": "phases/01-math-foundations/11-singular-value-decomposition",

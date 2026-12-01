@@ -1,19 +1,19 @@
-## Why ranks and not scores
+## 为什么用排名而不是原始分数
 
-BM25 scores have no upper bound and change with the corpus. Cosine similarities are from -1 to 1. A weighted sum of the two raw scores needs a new weight for each corpus. RRF uses only ranks, so it needs no tuning to merge two retrievers.
+BM25 分数没有上界，且会随语料库变化而改变；余弦相似度则在 -1 到 1 之间。若对两个原始分数直接做加权求和，每换一个语料库就得重新调权重。RRF 只依赖排名，因此无需调参即可合并两个检索器。
 
-## What k does
+## 参数 k 的作用
 
-With $k = 60$, rank 1 adds $1/61$ and rank 10 adds $1/70$. The values fall slowly, so a document deep in one list still counts. A small $k$ gives most of the weight to the top ranks. The value 60 comes from the 2009 paper that introduced RRF.
+当 $k = 60$ 时，排名第 1 贡献 $1/61$，排名第 10 贡献 $1/70$。数值衰减缓慢，因此在一个列表中排名较靠后的文档依然有分量。较小的 $k$ 则会把大部分权重集中在最靠前的几名。常数 60 源自 2009 年提出 RRF 的论文。
 
-## A document in only one list
+## 只出现在单个列表中的文档
 
-A document that one retriever misses gets no score from that list. It can still rank high when the other list puts it near the top. This is the main gain of hybrid search: each retriever covers queries that the other misses.
+被某一个检索器漏掉的文档在该列表中得不到分数；但如果另一个检索器把它排在很靠前的位置，它在融合结果中依然能排到前面。这正是混合检索的核心收益：每个检索器都能补足另一个检索器漏掉的查询。
 
-## Tie rule
+## 并列规则说明
 
-The lesson code sorts by score only. Python's sort is stable, so ties keep the order in which the ids first appear. This problem fixes the lower doc id first, so the output does not depend on the order of the lists.
+课程代码只按分数排序；由于 Python 的排序是稳定的，同分文档会保留 ID 首次出现的顺序。本题规定同分时文档 ID 较小的排在前面，从而保证输出不依赖于输入列表的顺序。
 
-## Where this goes next
+## 后续延伸
 
-The capstone sends the top documents of the fused list to a reranker. The evaluation lesson then measures the recall of the fused list against each retriever alone.
+项目实战课程会把融合列表排在最前面的文档送入重排序器（reranker），随后的评估课程则会在独立验证集上对比融合列表与单个检索器的召回率。

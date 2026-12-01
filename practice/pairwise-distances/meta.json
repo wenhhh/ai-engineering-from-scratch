@@ -1,8 +1,8 @@
 {
   "id": "pairwise-distances",
-  "title": "Vectorized pairwise distances",
+  "title": "向量化成对距离计算",
   "kind": "implement",
-  "summary": "Euclidean distance and cosine similarity matrices from one matrix product, with a clip at 0 and a zero-vector rule.",
+  "summary": "用单次矩阵乘法计算欧氏距离与余弦相似度矩阵，包含归零截断与零向量处理规则。",
   "difficulty": "medium",
   "tags": ["distances", "vectorization", "cosine-similarity", "numerical-stability"],
   "lesson": "phases/01-math-foundations/14-norms-and-distances",

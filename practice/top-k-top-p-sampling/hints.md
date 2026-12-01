@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Start with a softmax that subtracts the maximum before `np.exp`. `np.exp(-np.inf)` is 0, so the same softmax works on filtered logits.
+先实现一个在 `np.exp` 前减去最大值的 Softmax。由于 `np.exp(-np.inf)` 为 0，同一函数也能直接处理过滤后的 logits。
 
-## Hint 2
+## 提示 2
 
-`np.argsort(-logits, kind="stable")` gives the indices from the largest logit to the smallest. A stable sort keeps equal values in index order, so the lower index comes first.
+`np.argsort(-logits, kind="stable")` 会返回按 logit 从大到小排列的索引。稳定排序在值相等时会保留原来的索引顺序，使较小索引排在前面。
 
-## Hint 3
+## 提示 3
 
-For top-p, take the cumulative sum of the sorted probabilities. Find the first position where the sum is at least `p`. Keep the tokens up to and including that position.
+对于 Top-p，对排好序的概率求累积和，找出累积和首次大于或等于 `p` 的位置，然后保留直到并包含该位置为止的所有词元。
 
-## Hint 4
+## 提示 4
 
-Build the result as a new array full of `-np.inf` and copy the kept logits into it. Then the input array does not change. For the draw, compare one `u = rng.random()` with the cumulative sum of the final probabilities in vocabulary order.
+创建一个填满 `-np.inf` 的新数组并将保留的 logits 复制进去，这样就不会修改输入数组。采样时，只取一次 `u = rng.random()`，将其与按词表顺序计算出的最终概率累积和比较。

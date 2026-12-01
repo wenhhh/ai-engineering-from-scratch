@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the base output and the adapter output apart, then add them. The base output is `x @ W.T + b`.
+分别计算基础层输出和适配器旁路输出，然后相加。基础输出为 `x @ W.T + b`。
 
-## Hint 2
+## 提示 2
 
-The rank is `A.shape[0]`. Do not read it from `W` or from `x`.
+秩是 `A.shape[0]`。不要从 `W` 或 `x` 的形状读取它。
 
-## Hint 3
+## 提示 3
 
-The adapter path first projects `x` down to `r` values with `A`, then up to `out_features` values with `B`. Multiply that path by `alpha / r`.
+适配器旁路先用 `A` 将 `x` 投影到 `r` 维，再用 `B` 投影回 `out_features` 维，然后将该旁路乘以 `alpha / r`。
 
-## Hint 4
+## 提示 4
 
-For the merge, `B @ A` has the shape of `W`. Return a new array. Do not add into `W` with `+=`. For the count, add the sizes of `A` and `B`.
+合并权重时，`B @ A` 与 `W` 形状相同。请返回一个新数组，不要用 `+=` 原地加进 `W`。统计参数量时，将 `A` 和 `B` 的元素数量相加即可。

@@ -1,15 +1,15 @@
-## Why divide by the square root of d_k
+## 为什么要除以 d_k 的平方根
 
-Each score is a sum of $d_k$ products. When the entries of $q$ and $k$ have variance 1, the score has variance $d_k$. Large scores push the softmax toward a one-hot vector, and the gradient of a one-hot softmax is almost 0. Division by $\sqrt{d_k}$ sets the variance of the scores back to 1.
+每个分数都是 $d_k$ 个乘积之和。当 $q$ 和 $k$ 各分量的方差为 1 时，分数的方差就是 $d_k$。过大的分数会把 Softmax 推向接近独热（one-hot）分布，而接近独热的 Softmax 梯度几乎为 0。除以 $\sqrt{d_k}$ 能把分数的方差拉回 1。
 
-## Why the mask goes before the softmax
+## 为什么掩码要加在 Softmax 之前
 
-The softmax divides by the sum over the row. When you set a weight to 0 after the softmax, the row sum is less than 1. When you put minus infinity in the score, the softmax gives that key a weight of exactly 0, and the other weights still sum to 1.
+Softmax 会除以整行的指数和。如果在 Softmax 之后再把权重置为 0，该行的权重之和就会小于 1；而如果在分数中填入负无穷，Softmax 就会让对应键的权重严格为 0，同时其余权重之和依然为 1。
 
-## The numerical trap
+## 数值陷阱
 
-Masked rows and large scores need the same fix: subtract the row maximum before `np.exp`. A row with no allowed key has a maximum of minus infinity, and the result is NaN. Real models avoid such rows. Some implementations use a large negative number such as `-1e9` in place of minus infinity for this reason.
+带掩码的行和数值很大的分数需要同样的稳定化处理：在 `np.exp` 之前减去行最大值。如果某一行没有任何允许访问的键，它的行最大值会是负无穷，进而产生 NaN，因此实际模型会避免出现这种全屏蔽行。有些实现出于这个原因会用 `-1e9` 这类大负数代替负无穷。
 
-## Where this goes next
+## 后续延伸
 
-Multi-head attention runs this function once for each head. The KV cache runs it for one new query at a time. In the lessons on BERT and GPT, the only difference between the two models is the mask.
+多头注意力会对每个头分别运行这个函数，KV 缓存则在每次只为一个新查询词元运行它。在 BERT 和 GPT 的课程中，两个模型的核心差异就在于所用的掩码不同。

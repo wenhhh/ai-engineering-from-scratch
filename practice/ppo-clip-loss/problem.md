@@ -1,41 +1,41 @@
-PPO trains a policy for several epochs on one batch of samples. The importance ratio compares the new policy with the policy that collected the samples. PPO clips this ratio, so that one update cannot move the policy too far. The same clipped loss is the core of many RLHF pipelines.
+PPO 在同一批采样数据上对策略训练多个轮次。重要性比率用于比较新策略与采集该批样本时的旧策略。PPO 通过裁剪该比率来防止单次更新把策略改得过远。同样的裁剪损失也是许多 RLHF 流水线的核心组件。
 
 ## Task
 
-Write three functions. Each takes the new log probabilities, the old log probabilities and the advantages of $N$ samples, and the clip size `eps`.
+编写三个函数。每个函数均接收 $N$ 个样本的新对数概率、旧对数概率、优势值，以及裁剪幅度 `eps`。
 
-1. `ppo_clip_loss(logp_new, logp_old, advantages, eps=0.2)` returns the loss to minimize.
-2. `clip_fraction(logp_new, logp_old, advantages, eps=0.2)` returns the fraction of clipped samples.
-3. `ppo_clip_grad(logp_new, logp_old, advantages, eps=0.2)` returns the gradient of the loss with respect to `logp_new`.
+1. `ppo_clip_loss(logp_new, logp_old, advantages, eps=0.2)` 返回用于最小化的损失。
+2. `clip_fraction(logp_new, logp_old, advantages, eps=0.2)` 返回被裁剪样本所占的比例。
+3. `ppo_clip_grad(logp_new, logp_old, advantages, eps=0.2)` 返回损失对 `logp_new` 的梯度。
 
-The ratio of sample $t$ is $r_t = \exp(\log\pi_{new,t} - \log\pi_{old,t})$. The loss is:
+样本 $t$ 的比率为 $r_t = \exp(\log\pi_{new,t} - \log\pi_{old,t})$，损失定义为：
 
 $$L = -\frac{1}{N} \sum_t \min\left(r_t A_t,\ \mathrm{clip}(r_t, 1 - \epsilon, 1 + \epsilon) A_t\right)$$
 
-Sample $t$ is clipped when $A_t > 0$ and $r_t > 1 + \epsilon$, or when $A_t < 0$ and $r_t < 1 - \epsilon$. Both comparisons are strict. A sample with $A_t = 0$ is not clipped.
+当满足 $A_t > 0$ 且 $r_t > 1 + \epsilon$，或 $A_t < 0$ 且 $r_t < 1 - \epsilon$ 时，样本 $t$ 被视为被裁剪。两个比较均为严格不等号；$A_t = 0$ 的样本不会被裁剪。
 
-The gradient of a clipped sample is 0. The gradient of any other sample is $-r_t A_t / N$.
+被裁剪样本的梯度为 0，其余样本的梯度为 $-r_t A_t / N$。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `logp_new` | float array | `(N,)` | the log probability of each action under the new policy |
-| `logp_old` | float array | `(N,)` | the log probability of each action under the old policy |
-| `advantages` | float array | `(N,)` | the advantage of each sample, used as given |
-| `eps` | float | | the clip size, from 0 to 1 |
+| `logp_new` | float array | `(N,)` | 新策略下每个动作的对数概率 |
+| `logp_old` | float array | `(N,)` | 旧策略下每个动作的对数概率 |
+| `advantages` | float array | `(N,)` | 每个样本的优势值，按原样使用 |
+| `eps` | float | | 裁剪范围参数，取值 0 到 1 |
 
-- `ppo_clip_loss` returns a float.
-- `clip_fraction` returns a float from 0 to 1.
-- `ppo_clip_grad` returns a float array of shape `(N,)`.
+- `ppo_clip_loss` 返回一个浮点数。
+- `clip_fraction` 返回 0 到 1 之间的浮点数。
+- `ppo_clip_grad` 返回形状为 `(N,)` 的浮点数组。
 
 ## Constraints
 
-- `1 <= N <= 4096`.
-- Log probabilities are from -1000 to 0.
-- Do not normalize the advantages.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= N <= 4096`。
+- 对数概率范围为 -1000 到 0。
+- 不要对优势值做归一化。
+- 不要修改输入数组。
+- 仅使用 numpy。
 
 ## Examples
 
@@ -54,4 +54,4 @@ ppo_clip_grad(logp_new, logp_old, advantages)
 [ 0.     -0.55    0.      0.1125]
 ```
 
-The ratios are `[1.4, 1.1, 0.6, 0.9]`. Sample 0 has $A > 0$ and $r > 1.2$. Sample 2 has $A < 0$ and $r < 0.8$. These two samples are clipped.
+这里的比率为 `[1.4, 1.1, 0.6, 0.9]`。样本 0 满足 $A > 0$ 且 $r > 1.2$，样本 2 满足 $A < 0$ 且 $r < 0.8$，因此这两个样本被裁剪。

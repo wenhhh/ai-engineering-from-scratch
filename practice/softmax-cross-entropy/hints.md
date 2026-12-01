@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Work on whole rows with numpy. `np.max(logits, axis=1, keepdims=True)` gives the maximum of each row with shape `(N, 1)`, so it broadcasts against `(N, C)`.
+使用 numpy 整行并行计算。`np.max(logits, axis=1, keepdims=True)` 会返回形状为 `(N, 1)` 的每行最大值，可以直接与 `(N, C)` 广播相减。
 
-## Hint 2
+## 提示 2
 
-Softmax does not change when you subtract the same number from every logit in a row. Subtract the row maximum before `np.exp`. The largest exponent is then 0, so `np.exp` cannot overflow.
+从同一行的所有 logit 中减去同一个常数不会改变 Softmax 的值。调用 `np.exp` 之前先减去行最大值，最大指数就变成了 0，`np.exp` 绝对不会溢出。
 
-## Hint 3
+## 提示 3
 
-For the loss, compute the log of softmax directly: the shifted logit minus the log of the sum of the exponentials. Then pick the value of the correct class in each row with `log_probs[np.arange(N), targets]`.
+计算损失时，直接计算 log-softmax：平移后的 logit 减去指数和的对数。然后用 `log_probs[np.arange(N), targets]` 取出每一行中正确类别对应的值。
 
-## Hint 4
+## 提示 4
 
-The gradient of one example is `softmax(z) - one_hot(y)`. The batch loss is a mean, so divide the gradient by `N`.
+单个样本的梯度为 `softmax(z) - one_hot(y)`。由于批次损失是平均值，因此最后要把梯度除以 `N`。

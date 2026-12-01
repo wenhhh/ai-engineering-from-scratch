@@ -1,15 +1,15 @@
-## Why the output equals the target
+## 为什么输出分布与目标模型完全一致
 
-Take one draft token. Token $x$ comes out in two ways. The draft proposes $x$ and the rule accepts it, with probability $q(x) \min(1, p(x)/q(x)) = \min(p(x), q(x))$. Or the rule rejects the draft token, with probability $1 - \alpha$, and the residual gives $x$. The residual is $\max(0, p(x) - q(x)) / (1 - \alpha)$, because the sum of $\max(0, p - q)$ is $1 - \alpha$. The sum of the two terms is $\min(p, q) + \max(0, p - q) = p(x)$. The check on the exact distribution tests this identity.
+考察单个草稿词元，词元 $x$ 可以通过两种途径输出：草稿提出 $x$ 且规则以概率 $q(x) \min(1, p(x)/q(x)) = \min(p(x), q(x))$ 接受它；或者规则以概率 $1 - \alpha$ 拒绝草稿词元，再由残差分布输出 $x$。由于 $\max(0, p - q)$ 之和恰好等于 $1 - \alpha$，残差分布正是 $\max(0, p(x) - q(x)) / (1 - \alpha)$。两项相加得到 $\min(p, q) + \max(0, p - q) = p(x)$。精确分布测试验证的正是这一恒等式。
 
-## The speed
+## 加速效果
 
-Each step calls the target model once and gives from 1 to $\gamma + 1$ tokens. With independent acceptances at rate $\alpha$, the mean is $(1 - \alpha^{\gamma + 1}) / (1 - \alpha)$. A draft that is close to the target gives a high $\alpha$. The paper shows that $\alpha$ is also $1 - \frac{1}{2} \lVert p - q \rVert_1$, one minus the total variation distance.
+每一步只调用一次目标模型，却能生成 1 到 $\gamma + 1$ 个词元。在以接受率 $\alpha$ 独立接受的假设下，期望生成的词元数为 $(1 - \alpha^{\gamma + 1}) / (1 - \alpha)$。与目标模型分布越接近的草稿模型，接受率 $\alpha$ 就越高。论文还指出 $\alpha$ 等于 $1 - \frac{1}{2} \lVert p - q \rVert_1$，即 1 减去总变差距离（total variation distance）。
 
-## The names of p and q
+## p 与 q 的符号约定
 
-This problem uses the letters of the paper: $p$ for the target and $q$ for the draft. The lesson code uses the opposite letters. The rule is the same.
+本题沿用原论文的字母约定：$p$ 代表目标模型，$q$ 代表草稿模型；而课程正文代码使用了相反的字母。两者背后的规则完全一致。
 
-## Where this goes next
+## 后续延伸
 
-The lessons on Medusa and EAGLE replace the separate draft model with extra heads on the target model. The verify step stays the same.
+Medusa 和 EAGLE 课程用加在目标模型上的额外预测头替代了独立的草稿模型，而这里的验证步骤保持不变。

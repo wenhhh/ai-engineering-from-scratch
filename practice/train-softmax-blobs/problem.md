@@ -1,38 +1,38 @@
-Softmax regression is logistic regression for more than two classes. It gives each class a linear score and turns the scores into probabilities with softmax. In this task you train it with gradient descent on four Gaussian blobs. The checks then measure its accuracy and its log loss on new points that your code never sees.
+Softmax 回归是针对两个以上类别的逻辑回归。它为每个类别计算一个线性分数，再通过 Softmax 将这些分数转为概率。在本任务中，你需要用梯度下降在四个高斯团块上训练该模型，随后测试检查会在你的代码从未见过的新点上评估准确率与对数损失。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `train(X, y, rng)` trains the model and returns it.
-2. `predict_proba(model, X)` returns the probability of each class for each row of `X`.
+1. `train(X, y, rng)` 训练模型并返回它。
+2. `predict_proba(model, X)` 返回 `X` 每一行属于各个类别的概率。
 
-The data comes from `make_blobs(n, rng)` in `support.py`. Each point belongs to one of 4 classes. A point of class $k$ is `CENTERS[k]` plus Gaussian noise with standard deviation 0.9. The `weights` argument sets the class frequencies. The default is equal frequencies.
+数据由 `support.py` 中的 `make_blobs(n, rng)` 生成。每个点属于 4 个类别之一：第 $k$ 类的点为 `CENTERS[k]` 加上标准差为 0.9 的高斯噪声。`weights` 参数设置各类别频率，默认各类频率相等。
 
-The model has a weight matrix $W$ of shape $(2, 4)$ and a bias vector $b$ of shape $(4,)$. The probabilities are $P = \mathrm{softmax}(Z W + b)$, where $Z$ holds the input features. Train with gradient descent on the mean cross-entropy $-\frac{1}{N} \sum_i \log P_{i, y_i}$. The features have a mean of about 4 and 3. Scale them to mean 0 and standard deviation 1 with the statistics of the training set, and store these statistics in the model.
+模型包含形状为 $(2, 4)$ 的权重矩阵 $W$ 和形状为 $(4,)$ 的偏置向量 $b$。概率定义为 $P = \mathrm{softmax}(Z W + b)$，其中 $Z$ 为输入特征。使用梯度下降在平均交叉熵 $-\frac{1}{N} \sum_i \log P_{i, y_i}$ 上训练。原始特征的均值约为 4 和 3；请使用训练集的统计量将其标准化为均值 0、标准差 1，并将这些统计量保存在模型中。
 
-During training, call `report(step, loss)` from `practice_check` once for each update step. The first step is 0. The page draws these values as a live loss curve, and the checks count them.
+训练期间，每执行一步更新调用一次 `practice_check` 中的 `report(step, loss)`，步数从 0 开始。网页端会将这些数值绘制成实时损失曲线，测试检查也会统计调用次数。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(N, 2)` | the training points |
-| `y` | int array | `(N,)` | the class of each point, from 0 to 3 |
-| `rng` | `np.random.Generator` | | the only source of random numbers, if you need any |
-| `model` | any | | the value that `train` returns |
+| `X` | float array | `(N, 2)` | 训练样本点 |
+| `y` | int array | `(N,)` | 每个点的类别标签，取值 0 到 3 |
+| `rng` | `np.random.Generator` | | 如需随机数时唯一允许使用的随机数源 |
+| `model` | any | | `train` 的返回值 |
 
-- `train` returns the model. The model can be any Python value, for example a dict of arrays.
-- `predict_proba` returns a float array of shape `(M, 4)` for an input of shape `(M, 2)`. Each row sums to 1.
+- `train` 返回训练好的模型，可以是任意 Python 对象（例如包含数组的字典）。
+- `predict_proba` 对形状为 `(M, 2)` 的输入返回形状为 `(M, 4)` 的浮点数组，且每一行之和为 1。
 
 ## Constraints
 
-- Budget: at most 500 update steps, so at most 500 calls to `report`.
-- Targets on a held-out set of 4000 points made with a seed that this page does not give: accuracy of at least 0.95 and log loss of at most 0.11. The checks use the class with the highest probability as the prediction.
-- The targets also apply when one class has 85 percent of the points.
-- `predict_proba` must give finite probabilities for points far from the data, for example `(1000, 1000)`.
-- The same seed must give the same model. Do not change `X` or `y`.
-- Use numpy only. One full submit has a limit of 15 seconds.
+- 步数预算：最多 500 次更新，因此最多调用 500 次 `report`。
+- 目标指标：在由本页面未公开种子生成的 4000 个留出点上，准确率至少达到 0.95 且对数损失不超过 0.11。测试检查将概率最大的类别作为预测类别。
+- 当某一个类别占据 85% 的样本时，上述目标同样适用。
+- 对于远离数据分布的点（例如 `(1000, 1000)`），`predict_proba` 也必须返回有限的概率。
+- 相同种子必须产出相同模型，且不要修改 `X` 或 `y`。
+- 仅使用 numpy。单次完整提交限时 15 秒。
 
 ## Examples
 
@@ -47,4 +47,4 @@ predict_proba(model, np.array([[1.0, 1.0], [4.0, 3.0]]))
  [0.0293 0.3585 0.5689 0.0432]]
 ```
 
-The output is rounded to 4 decimals. The first point is the center of class 0. The second point is between the blobs, so no class is sure. The reference starts at zero weights, so its first reported loss is $\log 4 = 1.3863$. After 500 steps its training log loss is 0.0609 and its training accuracy is 0.9875.
+输出四舍五入保留 4 位小数。第一个点是第 0 类的中心；第二个点位于几个团块之间，因此没有哪个类别具有绝对把握。参考实现从全零权重起步，首次上报的损失为 $\log 4 = 1.3863$；经过 500 步后训练集对数损失降至 0.0609，训练准确率为 0.9875。

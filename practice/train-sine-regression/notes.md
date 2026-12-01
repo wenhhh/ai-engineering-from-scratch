@@ -1,15 +1,15 @@
-## How tanh units build a curve
+## tanh 单元如何构造曲线
 
-Each hidden unit gives a smooth step $\tanh(w x + b)$. Its center is at $x = -b / w$ and its width depends on $w$. The output layer adds the steps with the weights $W_2$. A sine curve between $-\pi$ and $\pi$ needs about three bends, so 16 units are more than enough.
+每个隐藏单元都贡献一个平滑台阶 $\tanh(w x + b)$，其中心在 $x = -b / w$，陡峭宽度取决于 $w$。输出层按权重 $W_2$ 将这些台阶叠加起来。在 $-\pi$ 到 $\pi$ 之间拟合一条正弦曲线大约只需要三次弯曲，因此 16 个隐藏单元绰绰有余。
 
-## Why the check uses the true curve
+## 为什么检查使用真实曲线
 
-The training targets have noise with variance 0.01. A model that copies every training point gets a training loss below 0.01 but a wrong curve between the points. The held-out check compares with $\sin(x)$ itself, so only a smooth fit passes.
+训练目标带有方差为 0.01 的噪声。一个死记硬背所有训练点的模型虽然能把训练损失压到 0.01 以下，但在点与点之间的曲线会剧烈抖动出错。留出检查直接与真实的 $\sin(x)$ 比较，因此只有学出光滑曲线的模型才能通过。
 
-## Why tanh and not a step function
+## 为什么用 tanh 而不是阶跃函数
 
-The derivative of tanh, $1 - \tanh^2$, is never 0, so each unit always gets some gradient. The activation functions lesson compares this with sigmoid and ReLU. A ReLU network also fits a sine, but it builds the curve from straight pieces.
+tanh 的导数 $1 - \tanh^2$ 永远不为 0，所以每个单元总能获得梯度信号。激活函数课程将它与 Sigmoid 和 ReLU 进行了对比：ReLU 网络同样能拟合正弦曲线，但它是由分段直线拼接而成的。
 
-## Where this goes next
+## 后续延伸
 
-The same training loop with a different loss trains every regression model in the course. The mini framework lesson puts the layers, the loss and Adam into reusable modules.
+这套训练循环只要换一个损失函数，就能训练课程中的各种回归模型。迷你框架课程会将这些网络层、损失函数和 Adam 封装成可复用的模块。

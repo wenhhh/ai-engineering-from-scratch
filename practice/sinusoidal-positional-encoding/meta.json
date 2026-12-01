@@ -1,8 +1,8 @@
 {
   "id": "sinusoidal-positional-encoding",
-  "title": "Sinusoidal positional encoding",
+  "title": "正弦余弦位置编码",
   "kind": "implement",
-  "summary": "Build the sin and cos position table with interleaved columns and base 10000, and add it to a batch of token embeddings.",
+  "summary": "以基数 10000 构造列交替的正弦与余弦位置编码表，并将其加到一批词元嵌入上。",
   "difficulty": "easy",
   "tags": ["positional-encoding", "transformers", "embeddings"],
   "lesson": "phases/07-transformers-deep-dive/04-positional-encoding",

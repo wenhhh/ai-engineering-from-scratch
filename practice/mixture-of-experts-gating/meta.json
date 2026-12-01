@@ -1,8 +1,8 @@
 {
   "id": "mixture-of-experts-gating",
-  "title": "Top-k MoE gating and the Switch load-balancing loss",
+  "title": "Top-k MoE 门控与 Switch 负载均衡损失",
   "kind": "research",
-  "summary": "Route tokens to the top k experts with renormalized softmax gates, and compute the Switch Transformer auxiliary loss E times sum f_i P_i.",
+  "summary": "通过重归一化 Softmax 门控将词元路由至前 k 个专家，并计算 Switch Transformer 辅助损失 E * sum(f_i * P_i)。",
   "difficulty": "medium",
   "tags": ["mixture-of-experts", "routing", "load-balancing", "transformers"],
   "lesson": "phases/07-transformers-deep-dive/11-mixture-of-experts",

@@ -1,8 +1,8 @@
 {
   "id": "mlp-backprop",
-  "title": "Backpropagation through a two-layer MLP",
+  "title": "两层多层感知机的反向传播",
   "kind": "implement",
-  "summary": "Forward pass with a cache and a backward pass that returns the gradient of every weight and bias of a two-layer sigmoid network.",
+  "summary": "带中间缓存的前向传播，以及计算两层 Sigmoid 网络所有权重与偏置梯度的反向传播。",
   "difficulty": "hard",
   "tags": ["backpropagation", "gradients", "mlp", "chain-rule"],
   "lesson": "phases/03-deep-learning-core/03-backpropagation",

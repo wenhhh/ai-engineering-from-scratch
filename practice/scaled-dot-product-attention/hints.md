@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Write a softmax over the last axis first. Use `axis=-1` and `keepdims=True`, so that it works for any number of leading axes.
+先实现沿最后一个轴的 Softmax。使用 `axis=-1` 和 `keepdims=True`，这样无论前面有多少个批次轴都能通用。
 
-## Hint 2
+## 提示 2
 
-`K.T` reverses every axis of a 3D array. Use `np.swapaxes(K, -1, -2)` to transpose only the last two axes. The `@` operator then treats the leading axes as a batch.
+`K.T` 会把三维数组的所有轴都反转。请用 `np.swapaxes(K, -1, -2)` 只转置最后两个轴，这样 `@` 运算符就会自动把前面的轴当作批次轴处理。
 
-## Hint 3
+## 提示 3
 
-Apply the mask to the scores before the softmax. Put minus infinity at each blocked position with `np.where`. The exponential of minus infinity is exactly 0.
+在调用 Softmax 之前把掩码应用到分数上：使用 `np.where` 在被屏蔽的位置填入负无穷。负无穷的指数严格等于 0。
 
-## Hint 4
+## 提示 4
 
-Subtract the maximum of each row before `np.exp`. Each row has at least one allowed key, so the maximum is finite. `np.triu` with `k=1` gives the causal mask.
+在 `np.exp` 之前先减去每行的最大值。由于每行至少有一个允许访问的键，最大值一定是有限的。使用参数为 `k=1` 的 `np.triu` 即可得到因果掩码。

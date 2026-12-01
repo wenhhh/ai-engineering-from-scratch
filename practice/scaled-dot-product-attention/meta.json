@@ -1,8 +1,8 @@
 {
   "id": "scaled-dot-product-attention",
-  "title": "Scaled dot-product attention with a mask",
+  "title": "带掩码的缩放点积注意力",
   "kind": "implement",
-  "summary": "Batched softmax(QK^T / sqrt(d_k)) V with an optional boolean mask, plus the causal mask that a decoder uses.",
+  "summary": "带可选布尔掩码的批处理 softmax(QK^T / sqrt(d_k)) V 计算，以及解码器使用的因果掩码。",
   "difficulty": "medium",
   "tags": ["attention", "transformers", "masking", "softmax"],
   "lesson": "phases/07-transformers-deep-dive/02-self-attention-from-scratch",

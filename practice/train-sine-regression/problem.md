@@ -1,38 +1,38 @@
-A network with one hidden layer of tanh units can bend a straight line into a smooth curve. In this task you train a 1-16-1 tanh network to fit $\sin(x)$ from noisy samples. The checks then compare the trained network with the true curve at new points that your code never sees.
+带有一个 tanh 隐藏层的神经网络可以把直线弯折成光滑曲线。在本任务中，你需要用带噪声的样本训练一个 1-16-1 的 tanh 网络来拟合 $\sin(x)$。随后测试检查会在你的代码从未见过的新点上对比网络输出与真实正弦曲线。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `train(x, y, rng)` trains a network and returns the trained model.
-2. `predict(model, x)` returns the network output for each value in `x`.
+1. `train(x, y, rng)` 训练网络并返回训练好的模型。
+2. `predict(model, x)` 返回 `x` 中每个输入值对应的网络输出。
 
-The data comes from `make_sine(n, rng)` in `support.py`. Each $x$ is uniform from $-\pi$ to $\pi$, and $y = \sin(x) + \varepsilon$ with Gaussian noise of standard deviation 0.1.
+数据由 `support.py` 中的 `make_sine(n, rng)` 生成：每个 $x$ 在 $-\pi$ 到 $\pi$ 上均匀采样，且 $y = \sin(x) + \varepsilon$，其中高斯噪声的标准差为 0.1。
 
-Use 1 input, 16 tanh hidden units and 1 linear output: $\hat y = \tanh(x W_1 + b_1) W_2 + b_2$. Train it on the mean squared error $\frac{1}{N} \sum_i (\hat y_i - y_i)^2$ with full-batch gradient descent. Adam reaches the target with the least tuning.
+网络结构为 1 个输入、16 个 tanh 隐藏单元和 1 个线性输出：$\hat y = \tanh(x W_1 + b_1) W_2 + b_2$。使用全批量梯度下降最小化均方误差 $\frac{1}{N} \sum_i (\hat y_i - y_i)^2$。使用 Adam 优化器只需极少调参即可达到目标。
 
-During training, call `report(step, loss)` from `practice_check` once for each update step. The first step is 0. The page draws these values as a live loss curve, and the checks count them.
+训练期间，每执行一步更新调用一次 `practice_check` 中的 `report(step, loss)`，步数从 0 开始。网页端会将这些数值绘制成实时损失曲线，测试检查也会统计调用次数。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `x` | float array | `(N,)` | the training inputs, from $-\pi$ to $\pi$ |
-| `y` | float array | `(N,)` | the noisy targets |
-| `rng` | `np.random.Generator` | | the only source of random numbers |
-| `model` | any | | the value that `train` returns |
+| `x` | float array | `(N,)` | $-\pi$ 到 $\pi$ 之间的训练输入 |
+| `y` | float array | `(N,)` | 带噪声的目标值 |
+| `rng` | `np.random.Generator` | | 唯一允许使用的随机数源 |
+| `model` | any | | `train` 的返回值 |
 
-- `train` returns the model. The model can be any Python value, for example a list of weight arrays.
-- `predict` returns a float array of shape `(M,)` for an input of shape `(M,)`.
+- `train` 返回训练好的模型，可以是任意 Python 对象（例如权重数组列表）。
+- `predict` 对形状为 `(M,)` 的输入返回形状为 `(M,)` 的浮点数组。
 
 ## Constraints
 
-- Budget: at most 1500 update steps, so at most 1500 calls to `report`.
-- Target: a mean squared error of at most 0.01 against the true curve $\sin(x)$, at 2000 new values of $x$ from $-\pi$ to $\pi$. This page does not give their seed.
-- Take every random number from `rng`. The same seed must give the same model.
-- Do not change `x` or `y`, and do not change their shape.
-- `predict` must work for one value, shape `(1,)`.
-- Use numpy only. One full submit has a limit of 20 seconds.
+- 步数预算：最多 1500 次更新，因此最多调用 1500 次 `report`。
+- 目标指标：在 $-\pi$ 到 $\pi$ 之间的 2000 个新的 $x$ 值上，相对于真实曲线 $\sin(x)$ 的均方误差不超过 0.01（本页面不公开其随机种子）。
+- 所有随机数都必须取自 `rng`，相同种子必须产出相同模型。
+- 不要修改 `x` 或 `y`，也不要修改它们的形状。
+- `predict` 必须能处理单个数值输入，即形状为 `(1,)` 的数组。
+- 仅使用 numpy。单次完整提交限时 20 秒。
 
 ## Examples
 
@@ -46,4 +46,4 @@ predict(model, np.array([0.0, np.pi / 2, -np.pi / 2]))
 [-0.0165  1.0418 -1.0157]
 ```
 
-The output is rounded to 4 decimals. The true values are 0, 1 and minus 1. The reference uses Adam with the learning rate 0.01. Its first reported loss is 4.2061 and its last is 0.0101, after 1500 steps. The noise alone gives a mean squared error of 0.0106 on these 200 points, so a training loss far below 0.01 means that the network fits the noise.
+输出四舍五入保留 4 位小数，真实值分别为 0、1 和 -1。参考实现使用学习率为 0.01 的 Adam：首次上报的损失为 4.2061，1500 步后的最终损失为 0.0101。仅噪声本身在这 200 个点上就会产生 0.0106 的均方误差，因此训练损失远低于 0.01 反而说明网络拟合了噪声。

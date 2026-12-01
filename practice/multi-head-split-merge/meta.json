@@ -1,8 +1,8 @@
 {
   "id": "multi-head-split-merge",
-  "title": "Split heads, merge heads, multi-head attention",
+  "title": "分头、合并头与多头注意力",
   "kind": "implement",
-  "summary": "Reshape (B, T, D) into H heads and back, then run batched multi-head self-attention with given projection matrices.",
+  "summary": "将 (B, T, D) 形状重排为 H 个注意力头并还原，随后使用给定投影矩阵运行批处理多头自注意力。",
   "difficulty": "medium",
   "tags": ["attention", "multi-head-attention", "transformers", "reshape"],
   "lesson": "phases/07-transformers-deep-dive/03-multi-head-attention",

@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Keep six arrays: `W1` of shape `(2, 24)`, `b1`, `W2` of shape `(24, 24)`, `b2`, `W3` of shape `(24, 1)` and `b3`. Draw each weight matrix from `rng.normal` with the scale `sqrt(1 / fan_in)`. Start the biases at zero.
+维护六个参数数组：形状为 `(2, 24)` 的 `W1`、`b1`、形状为 `(24, 24)` 的 `W2`、`b2`、形状为 `(24, 1)` 的 `W3` 和 `b3`。从 `rng.normal` 按标准差 `sqrt(1 / fan_in)` 初始化每个权重矩阵，偏置初始化为零。
 
-## Hint 2
+## 提示 2
 
-The forward pass is `h1 = tanh(X @ W1 + b1)`, `h2 = tanh(h1 @ W2 + b2)` and `z = h2 @ W3 + b3`. For a sigmoid output with binary cross-entropy, the gradient of the mean loss with respect to `z` is `(p - t) / B` for a batch of `B` rows.
+前向传播依次计算 `h1 = tanh(X @ W1 + b1)`、`h2 = tanh(h1 @ W2 + b2)` 和 `z = h2 @ W3 + b3`。对于 Sigmoid 输出搭配二元交叉熵损失，大小为 `B` 的批次上平均损失对 `z` 的梯度为 `(p - t) / B`。
 
-## Hint 3
+## 提示 3
 
-The derivative of `tanh` is `1 - h ** 2`. Send the gradient back through each layer: multiply by the transposed weights, then by `1 - h ** 2` of that layer.
+`tanh` 的导数为 `1 - h ** 2`。沿各层反向传播梯度：先乘以转置后的权重矩阵，再乘以该层的 `1 - h ** 2`。
 
-## Hint 4
+## 提示 4
 
-Make a new order with `rng.permutation(N)` each time you reach the end of the data, and cut it into batches of 64. For Adam, keep `m` and `v` for each array, update them with the gradient, divide each by `1 - beta ** (step + 1)`, and subtract `lr * m_hat / (sqrt(v_hat) + eps)`.
+每次遍历完数据集时用 `rng.permutation(N)` 生成新的打乱索引，再切分成大小为 64 的小批量。实现 Adam 时为每个数组维护 `m` 和 `v`，用梯度更新它们，分别除以 `1 - beta ** (step + 1)` 做偏差校正，再减去 `lr * m_hat / (sqrt(v_hat) + eps)`。
