@@ -55,7 +55,13 @@ s0-gpu-dispatch
 nvidia-smi
 ```
 
-安装支持 CUDA 的 PyTorch：
+安装支持 CUDA 的 PyTorch。在 Linux 上默认轮子已附带 CUDA；在 Windows 上请从 pytorch.org 的选择器复制对应的 CUDA 安装命令。
+
+```bash
+pip install torch torchvision torchaudio
+```
+
+接着检查 PyTorch 是否能识别到 GPU：
 
 ```python
 import torch
@@ -129,6 +135,14 @@ if torch.cuda.is_available():
 1. 运行上述基准测试，比较 CPU 和 GPU 的耗时
 2. 如果没有 GPU，就在 Google Colab 上运行并比较结果
 3. 检查显存容量，估算能容纳的最大模型（经验法则：fp16 下每个参数占 2 字节）
+
+### 提示（Hints）
+
+**练习 1。** 原样运行“动手实现（Build It）”中的代码，记下 CPU 耗时、GPU 耗时和加速比那一行。再运行第二次——第一次 GPU 运行包含启动开销，因此第二次的数字才适合用来对比。
+
+**练习 2。** 在 Colab 中选择 Runtime > Change runtime type > GPU，然后把基准测试粘贴进单元格。先在另一个单元格运行 `!nvidia-smi`；只有它确实显示出 GPU 型号时，基准测试结果才有意义。
+
+**练习 3。** 参照 `code/gpu_check.py`，用 `torch.cuda.get_device_properties(0).total_memory / 1e9` 读取总显存。将字节数除以 2 即可估算出 fp16 下的理论最大参数量，但要留出余量，因为激活值和 CUDA 上下文同样占用显存。
 
 ## 关键术语（Key Terms）
 

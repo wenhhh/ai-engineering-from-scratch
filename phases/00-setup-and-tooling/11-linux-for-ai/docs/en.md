@@ -39,7 +39,7 @@ graph TD
 
 ## 基本命令（Essential Commands）
 
-以下 15 个命令覆盖了远程 GPU 机器上 95% 的日常操作。
+以下 13 个命令覆盖了远程 GPU 机器上大多数的日常操作。
 
 ### 切换位置（Moving Around）
 
@@ -305,3 +305,15 @@ s0-process-fork
 3. 启动 tmux 会话，在其中运行 `sleep 300`，分离会话，列出会话，再重新附加。
 4. 用 `df -h` 检查可用磁盘空间，再用 `du -sh ~/.cache/*` 找出缓存中占用空间的内容。
 5. 用 `scp` 将文件从本地传到远程机器，再用 `rsync` 完成同样传输，比较使用体验。
+
+### 提示（Hints）
+
+**练习 1。** 使用 `cd ~`、`mkdir` 创建目录并 `cd` 进入，随后用 `touch` 创建三个文件名。在 `ls -la` 的输出中检查这三个文件是否显示大小为 0 且所有者为你的用户名。
+
+**练习 2。** 使用 `sudo apt install -y htop` 安装并启动它，按 `F6`（或点击列名）按 `MEM%` 排序。排在列表最顶端的进程即是占用内存最多的进程。
+
+**练习 3。** 使用本课中的 `tmux new -s train`，运行 `sleep 300`，再按 `Ctrl+B` 后按 `d` 分离。运行 `tmux ls` 查看会话，然后运行 `tmux attach -t train`；其中的 `sleep` 仍应在运行。
+
+**练习 4。** 运行 `df -h` 并查看存放你主目录的文件系统对应的 `Avail` 列。接着运行 `du -sh ~/.cache/* | sort -h`，这样占用空间最大的目录会排在最后一行。
+
+**练习 5。** 先用 `scp file.txt user@host:~/` 复制文件，再对同一文件执行 `rsync -avP file.txt user@host:~/`。紧接着第二次运行这条 `rsync` 命令：由于远端文件未发生变化，它几乎不会传输任何数据。

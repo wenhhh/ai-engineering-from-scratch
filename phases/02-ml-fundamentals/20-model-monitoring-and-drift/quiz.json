@@ -1,78 +1,78 @@
 {
   "lesson": "20-model-monitoring-and-drift",
-  "title": "Monitoring Models in Production — Data Drift and Concept Drift",
+  "title": "生产环境模型监控：数据漂移与概念漂移（Monitoring Models in Production — Data Drift and Concept Drift）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A model service answers every request with HTTP 200 and normal latency. What can it still hide?",
+      "question": "某模型服务对所有请求都返回 HTTP 200 且延迟正常。它背后仍可能隐藏着什么问题？",
       "options": [
-        "Nothing, because a healthy service always returns correct predictions",
-        "Memory leaks, because HTTP 200 responses never allocate new memory",
-        "Wrong predictions, because the data moved away from the training data",
-        "Slow queries, because an HTTP 200 status means the request took over one second"
+        "不可能有问题，健康的服务必然一直返回正确预测",
+        "内存泄露问题，因为 HTTP 200 响应从不分配新内存",
+        "预测质量变差，因为线上数据已经逐渐偏离训练数据",
+        "慢查询问题，因为返回 HTTP 200 表示请求耗时超过一秒"
       ],
       "correct": 2,
-      "explanation": "System health checks show that the service answers. They say nothing about whether the answers are still right for today's data."
+      "explanation": "系统健康检查只能证明服务正常应答，完全不能说明返回结果对于今天的数据是否依然正确。"
     },
     {
       "stage": "check",
-      "question": "Fraudsters change tactics, so the same payment features now carry a different fraud risk. Which kind of drift is this?",
+      "question": "欺诈分子改变了作案手法，导致完全相同的支付特征如今对应着不同的欺诈风险。这属于哪种漂移？",
       "options": [
-        "Covariate drift, because P(x) changed",
-        "Prior drift, because P(y) changed alone",
-        "No drift, because the inputs look the same",
-        "Concept drift, because P(y | x) changed"
+        "协变量漂移（Covariate drift），因为 P(x) 发生了改变",
+        "先验漂移（Prior drift），因为只有 P(y) 发生了改变",
+        "没有发生漂移，因为输入特征的分布看起来完全一致",
+        "概念漂移（Concept drift），因为条件分布 P(y | x) 变了"
       ],
       "correct": 3,
-      "explanation": "The input distribution can stay the same while the correct answer for each input changes. That is concept drift, and only labeled outcomes reveal it."
+      "explanation": "输入分布可以保持不变，而同一输入对应的正确答案却已改变；这就是概念漂移，只有回流的真实标签才能揭露它。"
     },
     {
       "stage": "check",
-      "question": "One of 10 reference-decile bins holds 10 percent of the reference and 30 percent of the current window. What does this bin add to PSI?",
+      "question": "参考集十分位数构成的 10 个分箱中，某一箱占参考窗口的 10%，在当前窗口占到了 30%。这一箱会给 PSI 贡献多少数值？",
       "options": [
-        "About 1.10, the natural log of the ratio 0.30 / 0.10",
-        "About 0.66, three times the difference in shares",
-        "About 0.22, which is (0.30 - 0.10) times ln(3)",
-        "About 0.20, the difference between the two shares"
+        "约 1.10，即占比比值 0.30 / 0.10 的自然对数",
+        "约 0.66，即两个窗口占比之差的三倍",
+        "约 0.22，即占比差 (0.30 - 0.10) 乘以 ln(3)",
+        "约 0.20，即当前占比与参考占比之间的差值"
       ],
       "correct": 2,
-      "explanation": "Each bin adds (current share minus reference share) times the log of their ratio. Here that is 0.20 times 1.099, about 0.22."
+      "explanation": "每个分箱贡献的项为（当前占比减参考占比）乘以两者比值的对数，即 0.20 乘以 1.099，约等于 0.22。"
     },
     {
       "stage": "check",
-      "question": "A drift monitor checks 50 features every hour at alpha 0.05, and nothing has changed. About how many false alarms does it raise per day?",
+      "question": "漂移监控器每小时按 alpha = 0.05 检查 50 个特征，此时线上数据完全没有变化。每天大约会触发多少次误报？",
       "options": [
-        "About 2.5",
-        "About 60",
-        "About 1200",
-        "None, because alpha protects every test"
+        "大约 2.5 次",
+        "大约 60 次",
+        "大约 1200 次",
+        "零次，因为 alpha 会保护每一次独立检验"
       ],
       "correct": 1,
-      "explanation": "The monitor runs 50 times 24, or 1200 tests per day. Each one has a 5 percent false-alarm rate, so about 60 fire on unchanged data."
+      "explanation": "监控器每天执行 50 × 24 = 1200 次检验，每次检验都有 5% 的误报率，因此无变化时每天也会误报约 60 次。"
     },
     {
       "stage": "post",
-      "question": "With one million events in each window, the KS test reports p = 2e-7 for a feature, and D is 0.004. What should the alert policy do?",
+      "question": "两个窗口各有一百万条事件时，KS 检验对某特征报出 p = 2e-7，而 D 仅有 0.004。告警策略应当如何处理？",
       "options": [
-        "Log it at most as a warning, because the effect size D is tiny",
-        "Page the on-call engineer, because the p-value is far below alpha",
-        "Retrain at once, because any significant result means concept drift",
-        "Ignore KS and switch to PSI, because KS is invalid for large windows"
+        "至多记为看板预警，因为效应量 D 极小不具备实际影响",
+        "立刻通知值班工程师，因为 p 值远远低于显著性阈值 alpha",
+        "立即触发重新训练，因为任何统计显著的结果都代表概念漂移",
+        "弃用 KS 检验改用 PSI，因为 KS 检验在大窗口下会彻底失效"
       ],
       "correct": 0,
-      "explanation": "Large samples make tiny gaps significant. The policy needs an effect-size threshold on D as well as a p-value threshold before it alerts a person."
+      "explanation": "大样本会让微不足道的差异也变得统计显著，因此策略必须同时要求效应量 D 和 p 值都越过阈值才能向人告警。"
     },
     {
       "stage": "post",
-      "question": "Input monitors stay quiet, but accuracy on newly labeled events falls from 0.95 to 0.78. What is the right next step?",
+      "question": "输入特征监控全部风平浪静，但新回流标签上的准确率却从 0.95 跌到 0.78。下一步最正确的做法是什么？",
       "options": [
-        "Ignore it, because input drift tests found nothing wrong at all",
-        "Lower the PSI thresholds until the input monitors fire too",
-        "Retrain on the original training data with more epochs",
-        "Treat it as concept drift and collect recent labels to retrain"
+        "直接忽略该下跌，因为输入漂移检验没有发现任何异常",
+        "调低 PSI 触发阈值，直到输入监控器也跟着响起来为止",
+        "沿用原始训练数据增加训练轮次重新训练一遍模型",
+        "判定为概念漂移并收集近期新标签来重新训练模型"
       ],
       "correct": 3,
-      "explanation": "Stable inputs with falling accuracy point to a change in P(y | x). Retraining on old labels teaches the old concept again, so recent labels come first."
+      "explanation": "输入分布稳定但准确率下跌说明 P(y | x) 已经改变；拿旧标签重训只会再学一遍过时概念，因此必须先收集近期新标签。"
     }
   ]
 }

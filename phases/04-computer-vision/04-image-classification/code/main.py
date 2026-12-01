@@ -8,7 +8,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 
 
 def get_device():
-    """Pick the best available accelerator: CUDA, then Apple Silicon (MPS), then CPU."""
+    """选择最快的可用计算设备：优先 CUDA，其次 Apple Silicon（MPS），最后 CPU。"""
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():

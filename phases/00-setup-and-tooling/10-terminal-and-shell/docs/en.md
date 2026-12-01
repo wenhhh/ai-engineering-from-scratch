@@ -97,7 +97,7 @@ python train.py > output.log 2> errors.log
 python train.py > train_full.log 2>&1
 ```
 
-你需要掌握的三种重定向：
+你需要掌握的四种重定向与管道：
 
 | 符号 | 作用 |
 |--------|-------------|
@@ -335,6 +335,16 @@ env | grep -i torch
 2. 将 `code/shell_aliases.sh` 中的别名加入 shell 配置，用 `source ~/.zshrc`（或 `~/.bashrc`）重新加载。
 3. 使用 `for i in $(seq 1 100); do echo "epoch $i loss: $(echo "scale=4; 1/$i" | bc)"; sleep 0.1; done > fake_train.log` 创建模拟训练日志，再用 `grep`、`tail` 和 `awk` 只提取损失值（Loss）。
 4. 为你可以访问的服务器配置 SSH 条目，或使用 `localhost` 练习语法。
+
+### 提示（Hints）
+
+**练习 1。** 先用 `tmux new -s practice` 启动会话，按前缀键 `Ctrl+B` 再按 `"` 和 `%` 切分窗格，并用 `Ctrl+B` 加方向键在窗格间切换。按 `Ctrl+B` 后按 `d` 分离会话，运行 `tmux ls`，再用 `tmux attach -t practice` 重新附加；三个程序此时仍应处于运行状态。
+
+**练习 2。** 将 `code/shell_aliases.sh` 中的内容追加到 `~/.zshrc` 或 `~/.bashrc` 末尾，然后对该文件执行 `source`。对其中一个新增别名运行 `alias` 或 `type <name>`，确认 shell 已经识别它。
+
+**练习 3。** 先运行 `tail -5 fake_train.log` 查看日志行格式。随后用 `grep loss` 过滤，并用 `awk '{print $NF}'` 仅打印最后一列；输出应为 100 个逐渐变小的数值。
+
+**练习 4。** 将本课的 `Host gpu` 配置块复制到 `~/.ssh/config`，把 `HostName` 和 `User` 改为你的服务器地址（或 `localhost` 与你的用户名）。运行 `ssh -G gpu` 打印 SSH 将使用的完整配置；如果你有一台可访问且信任你密钥的 SSH 服务器，可运行 `ssh gpu` 验证连通。
 
 ## 关键术语（Key Terms）
 

@@ -1,34 +1,34 @@
 {
   "lesson": "13-python-for-ai-engineering",
-  "title": "Python for AI Engineering",
+  "title": "面向 AI 工程的 Python（Python for AI Engineering）",
   "questions": [
     {
       "stage": "pre",
-      "question": "You run one training script two times and get a different test score each time. Which change makes the train and test split the same in every run?",
+      "question": "你连续运行两次同一个训练脚本，每次得到的测试集分数都不一样。哪项修改能让每次运行的训练/测试集划分保持完全一致？",
       "options": [
-        "Use a larger test fraction for the split",
-        "Shuffle the indexes with random.Random(42)",
-        "Call random.shuffle two times instead of once",
-        "Convert the dataset list to a tuple first"
+        "在划分数据时设置更大的测试集占比",
+        "使用 random.Random(42) 对样本索引进行打乱",
+        "连续调用两次 random.shuffle 而非只调用一次",
+        "在划分前先把数据集列表转换成元组"
       ],
       "correct": 1,
-      "explanation": "A generator with a fixed seed gives the same sequence in every run. The shuffled order and the split then stay the same. The other changes leave the shuffle random or have no effect on the order."
+      "explanation": "带有固定种子的随机数生成器每次都会产出相同的序列，打乱后的顺序与划分结果因此保持一致；其余改动要么仍然随机，要么不会影响顺序。"
     },
     {
       "stage": "check",
-      "question": "What does a call to a generator function return?",
+      "question": "调用一个生成器函数会返回什么？",
       "options": [
-        "A generator object that runs the body on each next() call",
-        "A list that holds every value that the function yields",
-        "The first value that the function yields, and then it stops",
-        "None, because the function body has no return statement"
+        "一个每次调用 next() 才推进执行的生成器对象",
+        "一个预先装入函数 yield 出的全部值的列表",
+        "函数 yield 出的第一个数值并随即将函数结束",
+        "由于函数体内没有 return 语句，因此返回 None"
       ],
       "correct": 0,
-      "explanation": "The call runs none of the body. It returns a generator object. Each next() call runs the body to the next yield and pauses there."
+      "explanation": "调用生成器函数时不会运行函数体，而是返回一个生成器对象；此后每次调用 next() 才会运行到下一个 yield 并暂停。"
     },
     {
       "stage": "check",
-      "question": "The call batches(range(10), 4) uses the default drop_last=False. Which batch sizes does it give?",
+      "question": "调用 batches(range(10), 4) 时保持默认的 drop_last=False，它会依次产出多大的批次？",
       "options": [
         "2, 4, 4",
         "4, 4, 2",
@@ -36,23 +36,23 @@
         "4, 4"
       ],
       "correct": 1,
-      "explanation": "islice takes up to four items at a time. Ten items give two full batches and a last batch of two items. With drop_last=True, the generator removes the last batch."
+      "explanation": "islice 每次最多取四个元素，因此 10 个元素会产出两个满批次和一个含 2 个元素的末尾批次；若设 drop_last=True，生成器会丢弃最后一个不满批次。"
     },
     {
       "stage": "check",
-      "question": "Why is a pure-Python dot product over a million floats much slower than the NumPy dot product?",
+      "question": "为什么用纯 Python 计算一百万个浮点数的点积比 NumPy 慢得多？",
       "options": [
-        "Python floats have less precision than the NumPy float64 values",
-        "The for loop makes a full copy of the list on every single pass",
-        "The interpreter does type checks and makes objects per element",
-        "The zip() function sorts both input lists before it pairs the items"
+        "Python 浮点数的精度低于 NumPy 的 float64 数值",
+        "for 循环每次迭代都会完整拷贝一次输入的列表",
+        "解释器对每个元素都要检查类型并创建新对象",
+        "zip() 函数在配对前会先对两个列表执行排序"
       ],
       "correct": 2,
-      "explanation": "Both versions do the same arithmetic on 64-bit floats. The Python loop runs about ten bytecode instructions for each element and makes a float object for each result. NumPy runs one compiled loop over raw 8-byte values."
+      "explanation": "两者做的都是 64 位浮点算术。Python 循环每个元素大约要跑十条字节码指令并新造一个 float 对象，而 NumPy 在编译代码里对连续 8 字节原始值循环。"
     },
     {
       "stage": "post",
-      "question": "The function def add(item, bucket=[]) appends item to bucket and returns bucket. You call add(1) and then add(2). What does the second call return?",
+      "question": "函数 def add(item, bucket=[]) 会把 item 追加到 bucket 并返回它。先调用 add(1) 再调用 add(2)，第二次调用返回什么？",
       "options": [
         "[1]",
         "[2, 1]",
@@ -60,19 +60,19 @@
         "[1, 2]"
       ],
       "correct": 3,
-      "explanation": "Python evaluates the default list once, when it runs the def statement. Both calls append to that one list. Use None as the default and create the list inside the function."
+      "explanation": "Python 只在执行 def 语句时对默认列表求值一次，两次调用都追加进了同一个列表；应把默认值设为 None 并在函数体内部新建列表。"
     },
     {
       "stage": "post",
-      "question": "You standardize the features before you train a model. Where must the means and standard deviations come from?",
+      "question": "在训练模型前对特征做标准化处理时，均值和标准差必须从哪里计算？",
       "options": [
-        "The training split only",
-        "The test split only",
-        "Each mini-batch on its own",
-        "The training and test splits together"
+        "仅从训练集（Training split）计算",
+        "仅从测试集（Test split）计算",
+        "由每个小批量（Mini-batch）各自计算",
+        "将训练集和测试集合并后共同计算"
       ],
       "correct": 0,
-      "explanation": "Statistics from the test split put test information into training, and the test score is then too high. Compute them on the training split, and apply the same values to the test split."
+      "explanation": "使用来自测试集的统计量会把测试集信息泄露进训练过程，从而让测试分数虚高；必须在训练集上计算统计量，再将同一组数值应用到测试集。"
     }
   ]
 }

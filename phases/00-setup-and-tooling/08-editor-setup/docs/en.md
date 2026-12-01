@@ -81,11 +81,11 @@ code --install-extension charliermarsh.ruff
 | Black Formatter | 保存时自动格式化，保持风格一致 |
 | Ruff | 快速代码检查，发现常见错误 |
 
-本课的 `code/.vscode/extensions.json` 文件包含完整推荐列表。打开项目文件夹时，VS Code 会提示你安装这些扩展。
+本课的 `code/vscode/extensions.json` 文件包含完整推荐列表。将它复制到你项目文件夹的 `.vscode/extensions.json` 中，打开该项目文件夹时 VS Code 就会提示你安装这些扩展。
 
 ### 第 3 步：配置设置（Step 3: Configure Settings）
 
-复制本课 `code/.vscode/settings.json` 中的设置，或通过 `Settings > Open Settings (JSON)` 手动应用。
+复制本课 `code/vscode/settings.json` 中的设置，或通过 `Settings > Open Settings (JSON)` 手动应用。
 
 AI 工作的关键设置：
 
@@ -200,6 +200,16 @@ Host gpu-box
 2. 将本课的 `settings.json` 复制到你的 VS Code 配置中
 3. 打开 Python 文件，验证 Pylance 能显示类型提示，Black 能在保存时格式化
 4. 如果可以访问远程机器，配置 Remote SSH 并打开其上的文件夹
+
+### 提示（Hints）
+
+**练习 1。** 安装第 2 步表格中列出的扩展，或使用 `code --install-extension <id>` 逐个安装 `code/vscode/extensions.json` 中的扩展 ID。运行 `code --list-extensions` 并逐一对照该文件核对每个 ID。
+
+**练习 2。** 打开 Settings > Open Settings (JSON)，将 `code/vscode/settings.json` 的内容粘贴进去。如果该文件已有配置，请合并键值并保持合法 JSON；JSON 语法损坏时 VS Code 会用红线标出。
+
+**练习 3。** 编写一个带类型注解的函数，并将鼠标悬停在调用处，Pylance 会显示推断出的类型。在某行中多加几个空格然后保存文件；Black 必须在保存时自动重新格式化该行。
+
+**练习 4。** 先将服务器添加到 `~/.ssh/config`，并在终端中确认 `ssh <host>` 可以正常连通。随后使用 Remote SSH 命令连接；当 VS Code 运行在远程机器上时，左下角状态栏会显示该主机名。
 
 ## 关键术语（Key Terms）
 
