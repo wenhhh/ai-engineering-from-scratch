@@ -1,68 +1,67 @@
-# نموذج المكافآت & RLHF
+# 奖励建模与人类反强化学习(التمثيل الجائزة & RLHF)
 
-> لا يمكن للبشر كتابة وظيفة مكافأة لـ "استجابة مساعد جيدة"، ولكن يمكنهم مقارنة ردود فعل اثنين واختيار أفضل. تناسب نموذج مكافأة لتلك المقارنات، ثم RL نموذج اللغة ضد ذلك. كريستيانو 2017.
+> الناس لا يستطيعون للمساعد الجيد الإجابة عن كتابة وظيفة مكافأة، ولكن يمكن مقارنة اثنين من الإجابات واختيار أفضل واحد. بناء على هذه المقارنة المناسبة نموذج مكافأة، وإعادة جعل نموذج لغة موجهة لها لإجراء تدريبات قوية.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment), Phase 9 · 08 (PPO)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析），阶段 9 · 08（PPO）
+**Time:** 约 45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-لقد تدربت نموذج لغة على هدف التنبؤ التالي. يكتب اللغة الإنجليزية الجهامية. كما يكذب ويتجول ويرفض الرفض. لا يمكنك إصلاح هذا مع المزيد من التدريب.
+أنت تستخدم كلمة: تمرين لغوي نموذج. يمكن أن يكتب لغة صحيحة في اللغة الإنجليزية، ولكن أيضا سوف تكذب.
 
-تريد مكافأة * مقياسية* تقول "الرد A أفضل من الرد B للتعليمات X". كتابة وظيفة مكافأة يدويا مستحيل. "المساعدة" ليست تعبيرًا مغلقًا على الرموز. ولكن البشر يمكنهم مقارنة نتائج اثنين وتحديد تفضيل. وهذا رخيص لجمعها على مقياس.
+تحتاج إلى * تعريف كميات مكافأة*، للتعبير عن التعليمات X، الإجابة A عن الإجابة B 好── يدوي الكتابة مثل هذه وظيفة مكافأة مستحيلة──有助 ليست تعبير مغلق على الكلمات── ولكن البشر يمكن مقارنة اثنين من المخرجات ومع تعريفات المفضلة، ويمكن أن تكون منخفضة التكلفة جمع واسعة النطاق──
 
-RLHF (Christiano et al. 2017; Ouyang et al. 2022) تحويل التفضيلات إلى نموذج مكافأة ، ثم تحسين LM عن طريق PPO ضد هذه المكافأة. في ثلاث خطوات: SFT → RM → PPO. إنها وصفة شحن ChatGPT ، كلود ، جيميني ، وجميع التوافقات الأخرى-LLM في 20232025.
+基于人类反的强化学习(تعزيز التعلم من ردود الفعل البشرية,RLHF;Christiano等,2017;Ouyang等,2022) تحويل الاختيارات إلى نموذج مكافأة,再通过PPO 根据该奖励优化语言模型──三步是:监督微调(Supervised Fine-Tuning,SFT)→ 奖励模型(Reward Model,RM)→PPO──这是 20232025 سال推出ChatGPT齐、Claude、Gemini 及其他方案对大语言模型──
 
-في عام 2026 يتم استبدال خطوة PPO معظمها ب DPO (المرحلة 10 · 08) لأنه أرخص وأكثر فائدة تقريباً للتحديد التوالي. ولكن قطعة * نموذج الجائزة * لا تزال تتمثل في كل عينة أفضل من N ، وكل خط أنبوب RL-من-المكافآت المتحققة ، وكل نموذج التفكير باستخدام نموذج مكافأة العملية. فهم RLHF وفهم كومة التوالي بأكملها.
+2026 سنة، يتم تحسين خطوات برنامج البيعات المباشرة بشكل مباشر 步骤大多 ️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Three-stage RLHF: SFT, RM training on pairwise prefs, PPO with KL penalty](../assets/rlhf.svg)
+![三阶段 RLHF：SFT、根据成对偏好训练 RM、带 KL 惩罚的 PPO](../assets/rlhf.svg)
 
-**Stage 1: Supervised Fine-Tuning (SFT).**البدء من نموذج أساسي مدرب مسبقًا. تحسين التوضيحات المكتوبة من قبل الإنسان لسلوك الهدف (ردود تتابع التعليمات، الردود المفيدة، إلخ). النتيجة: نموذج `π_SFT`التي * تحيز نحو السلوك الجيد * ولكن لا يزال لها مساحة عمل غير محدودة.
+**阶段 1：监督微调（SFT）。**من نموذج التدريب الأساسي، تبدأ في تحليل نموذج السلوك المستهدف الذي كتبه البشر، مثل اتباع الإجابة على التعليمات، والرد المساعد، وما إلى ذلك.$\pi_{\text{SFT}}$لكن مساحة تحركها لا تزال لا حدود لها
 
-**Stage 2: Reward Model training.**
+**阶段 2：奖励模型训练。**
 
-- جمع أزواج من الردود `(y_+, y_-)`إلى الإشارات`x`، يسميها البشر "y_+ تفضل على y_-. "
-- تدريب نموذج مكافأة `R_φ(x, y)`لتحديد درجات أعلى ل`y_+`. . .
-- الخسارة:**Bradley-Terry pairwise logistic**:
+- 收集提示词 $x$            $(y_+, y_-)$, بواسطة البشر 标注 y_+ 优于 y_──
+-  التدريب المكافأة نموذج $R_\phi(x, y)$، دعها تعطيني$y_+$بيتر高分.
+- 损失:**Bradley-Terry 成对逻辑损失**:
 
-  `L(φ) = -E[ log σ(R_φ(x, y_+) - R_φ(x, y_-)) ]`
+  $L(\phi) = -\mathbb{E}[ \log \sigma(R_\phi(x, y_+) - R_\phi(x, y_-)) ]$
 
-  σ هو sigmoid. الفرق في المكافأة يعني إيقاع الاختيارات التميزية. كانت BT هي القاعدة منذ عام 1952 (برادلي-تيري) وهي الخيار المهيمن في RLHF الحديث.
+  $\sigma$هو sigmoid 函数。 المكافأة之差对应偏好的对数胜算。BT منذ 1952 سنة(برادلي-تيري)起就是标准模型,也是现代 RLHF 的主流选择。
 
-- `R_φ`عادة ما يتم تشغيلها من نموذج SFT مع رأس سكالي على الأعلى. نفس العمود الفقري للمتحول؛ طبقة خطية واحدة تنطلق الجائزة.
+- $R_\phi$عادة من SFT  نموذج ابتداء، على رأس إضافة المعدات الناتجة.
 
-**Stage 3: PPO against the RM with KL penalty.**
+**阶段 3：针对 RM 运行带 KL 惩罚的 PPO。**
 
-- إطلاق سياسة التدريب`π_θ`من`π_SFT`. إبقَ مرجعًا مُجمدًا`π_ref = π_SFT`. . .
-- مكافأة في نهاية الإجابة`y`:
+- من$\pi_{\text{SFT}}$استراتيجيات تدريبية$\pi_\theta$, الحفاظ على结的*参考模型* $\pi_{\text{ref}} = \pi_{\text{SFT}}$.
+-  جواب $y$结束时的奖励:
+  $r_{\text{total}}(x, y) = R_\phi(x, y) - \beta \cdot \mathrm{KL}(\pi_\theta(\cdot \mid x) \Vert \pi_{\text{ref}}(\cdot \mid x))$
 
-  `r_total(x, y) = R_φ(x, y) - β · KL(π_θ(·|x) || π_ref(·|x))`
+  ك.ل 惩罚防止 $\pi_\theta$أيّةً$\pi_{\text{SFT}}$انها قاعدة حقيقية ليست صعبة$\beta$عادة ما يكون 0.01 - 0.05
+- استخدام هذه المكافأة للعمل في PPO ((第 08 课) 优势在词元级轨迹上计算,但RM فقط اعطى كامل الرد على评分
 
-  عقوبة ك.إل تمنع`π_θ`من التجول تعسفيًا من`π_SFT` هو * تنظيمي *، وليس منطقة ثقة صعبة. `β`عادةً`0.01`-أجل`0.05`. . .
-- تشغيل PPO (دروس 08) مع هذه المكافأة. يتم حساب المزايا على مسار مستوى الرمز، ولكن RM تسجل فقط الاستجابة الكاملة.
+**为什么需要 KL？**没有它,PPO 很容易找到奖励投机策略,因为RM فقط في التوزيع المكتوب كامل على التدريب.$\pi_\theta$留在 RM 训练时的流形附近,是RLHF最重要的单个调节参数──
 
-**Why the KL?**بدونها، سوف يجد PPO بكل سرور استراتيجيات اختراق المكافآت  تم تدريب RM فقط على الانتهاءات في التوزيع. قد يحصل استجابة خارج التوزيع على درجة أعلى من أي من كتب البشر.`π_θ`بالقرب من المجموعة حيث تم تدريب RM.
+**2026 年现状：**
 
-**2026 status:**
-
-- **DPO**(رافائيلوف 2023): الهجرة المغلقة تسقط المرحلة 2 + 3 إلى خسارة واحدة تحت الإشراف على بيانات الاختيارات. لا RM، لا PPO. نفس الجودة على معايير التنظيم لجزء من الحساب. تغطية في المرحلة 10 · 08.
-- **GRPO**(DeepSeek 20242025): PPO مع خط أساسي مرتبط بالجماعة بدلاً من النقاد، مكافأة من *verifier* (مشاركات الرمز / مطابقات الإجابات الرياضية) بدلاً من RM المدربة من قبل البشر. غالب على نماذج التفكير. تغطية في المرحلة 9 · 12.
-- **Process reward models (PRMs):**حلول جزئية (كل خطوة من الحجج) تستخدم في كل من فترات RLHF و GRPO للتحقيق.
-- **Constitutional AI / RLAIF:**استخدام القانون القانوني المتماشى لتوليد التفضيلات بدلا من البشر.
+- **DPO**(رافائيلوف,2023): من خلال الحسابات المغلقة، ستصبح المرحلة 2+3 合并为偏好数据上的单个监督损失――无需RM和PPO,只用一小部分计算量就在对齐基准上达到相同质量――见阶段 10 · 08──
+- **组相对策略优化（Group Relative Policy Optimization，GRPO）**(DeepSeek,20242025): استخدام مجموعة مقارنة بـ (PPO) للمعلقين البديلين، والمكافأة من * المؤكدات* ((代码运行 / 数学答案匹配) ، وليس RM.
+- **过程奖励模型（Process Reward Model，PRM）：**لجزء من الحل، أي كل خطوة من التفكير، لتحديد المهام RLHF و GRPO  المتغيرات.
+- **宪法式 AI（Constitutional AI）/ 基于 AI 反馈的强化学习（Reinforcement Learning from AI Feedback，RLAIF）：**استخدام نموذج لغوي كبير جاهز بدلا من الإنسانية إنتاج التحيزات، توسيع التحيزات الميزانية البيانات.
 
 ```figure
 reward-model
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-تستخدم هذه الدروس "التسجيلات" وال"ردود" الصناعية الصغيرة الممثلة على أنها سلسلة. RM هو مستحق رصيد خطي على تمثيل حقيبة من الرموز. لا يوجد LLM حقيقي  * شكل * من خط الأنابيب يهم ، وليس المقياس. انظر `code/main.py`. . .
+هذا المرحلة تستخدم على عبارة عن خيطات الصفحة المختصرة  النصيحة  النصيحة  وال الإجابة ──RM هو الكلمة                                                                                                                                                                                                                                       `code/main.py`.
 
-### الخطوة الأولى: بيانات تفضيل صناعية
+### 第 1 步:合成偏好数据(خطوة 1: بيانات تفضيلات صناعية)
 
 ```python
 PROMPTS = ["help me", "answer me", "explain this"]
@@ -76,11 +75,11 @@ def make_pair(rng):
     return (x, y_good, y_bad)
 ```
 
-في RLHF الحقيقي يتم استبدال هذا بالعلامات البشرية.`(prompt, preferred_response, rejected_response)` هو نفس الشيء
+في الواقع في RLHF، هذه الخطوة يتم من قبل المُعَرِّف البشري.`(prompt, preferred_response, rejected_response)`.
 
-### الخطوة الثانية: نموذج مكافأة برادلي تيري
+### 第 2 步:برادلي تيري  تحفيز النموذج
 
-النتيجة الخطية: `R(x, y) = w · bag(y)`. التدريب لتقليل خسارة التسجيلات بالتزامن مع التسجيلات
+线性评分为 `R(x, y) = w · bag(y)` من خلال التدريب على الحد الأدنى من الخسائر المتعلقة بالبيت:
 
 ```python
 def rm_train_step(w, x, y_pos, y_neg, lr):
@@ -93,11 +92,11 @@ def rm_train_step(w, x, y_pos, y_neg, lr):
         w[tok] -= lr * (1 - p) * cnt
 ```
 
-بعد بضع مئات من التحديثات`w`يُعطي الوزن الإيجابي لرمز الكلمات الجيدة والسلبي للسيئ.
+بعد عدة مئات من التحديثات`w`سأعطيكم الوزن الصائب، و الوزن الصائب
 
-### الخطوة الثالثة: سياسة تشبه PPO فوق RM
+### 第3 步:在 RM 上训练类 PPO 策略(خطوة 3: سياسة مثل PPO فوق RM)
 
-سياسة ألعابنا تنتج رمز واحد من المفردات`log π_θ(token | prompt)`، إضافة عقوبة KL إلى المرجع، وتطبيق قطع PPO بديل.
+玩具策略 生成一个词元──使用RM 评分,计算 $\log \pi_\theta(\text{token} \mid \text{prompt})$,加入相对参考模型的 KL 惩罚,再应用 PPO 剪替目标──
 
 ```python
 def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
@@ -111,13 +110,13 @@ def rlhf_step(theta, ref, w, prompt, rng, eps=0.2, beta=0.1, lr=0.05):
     ...
 ```
 
-### الخطوة الرابعة: مراقبة الممر
+### 第 4 步:监控 KL(خطوة 4: مراقبة KL)
 
-متوسط المسار`KL(π_θ || π_ref)`كل تحديث، إذا كان يمر`~5-10`السياسة قد انحرفت بعيدا عن`π_SFT` أقل `β`هذا هو التشخيص الأعلى في RLHF الحقيقي.
+كل تحديث يتبع متوسط$\mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$ إذا تدريجياً تجاوز`~5-10`(بناء على إجابة كل كلمة من المجموع KL,单位为 nat, أي TRL 记录的单位),$\pi_{\text{SFT}}$: يجب أن$\beta$过低(提高它以拉回策略), أو تبدأ إشارات المكافأة في الظهور.
 
-### الخطوة 5: وصفة الإنتاج مع TRL
+### 第5 步: استخدام نظام إنتاج TRL
 
-بمجرد أن تفهم خط أنابيب الألعاب، هنا نفس الحلقة التي يكتبه مستخدم مكتبة حقيقية.[TRL](https://huggingface.co/docs/trl)هو تنفيذ المرجعية  `RewardTrainer`للمرحلة 2 و `PPOTrainer`(مع جهاز KL-to-reference مدمج) للمرحلة الثالثة.
+بعد فهم الدورة، أظهر أدناه كيف يكتب المستخدمون الحقيقيين في المكتبة نفس الدورة.[TRL 库](https://huggingface.co/docs/trl)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `RewardTrainer`, مرحلة 3 استخدام إطار النموذج المرجعي KL 约束的 `PPOTrainer`.
 
 ```python
 # Stage 2: reward model from pairwise preferences
@@ -159,85 +158,85 @@ for batch in dataloader:
     # stats includes: mean_kl, clip_frac, value_loss — the three PPO diagnostics
 ```
 
-ثلاثة أشياء تقوم بها المكتبة من أجلك`adap_kl_ctrl=True`تنفيذ جدول التكيف-β: إذا تجاوز KL الملاحظ `target_kl`النموذج المرجعي يتم تجميده بالاتفاقية  لا يجب أن تشارك المعلمات مع `policy`و رأس القيمة يعيش على نفس العمود الفقري`AutoModelForCausalLMWithValueHead`يرفق رأس MLP (MLP) ، ولهذا السبب تقرير TRL `policy/kl`و`value/loss`بشكل منفصل
+库帮你完成三件事.`adap_kl_ctrl=True`实现自适应 β 调度:观测 KL 超过 `target_kl`时 β 翻倍,低于一半时 β 减半―― النموذج المرجعي حسب التوقيع، لا يمكن أن يتوقع`policy`المشاركة في المشاريع.`AutoModelForCausalLMWithValueHead`سأضيف حجم معين من المخططات المنزلية، وهذا هو تقرير التفريق التنفيذي`policy/kl`和 `value/loss`السبب
 
-## الفخاخ
+## عادةً ما تكون في حيل
 
-- **Over-optimization / reward hacking.**الـ (مـ) غير كاملة`π_θ`العلامات: الافضل يرتفع إلى أجل غير مسمى بينما تقدم البشر تقييم مستطيلات أو انخفاض.`β`، وتوسيع بيانات تدريب RM.
-- **Length hacking.**غالباً ما يتم تكافؤ المعلمين المهنيين على الاستجابات المفيدة بشكل ضمني. تتعلم السياسة كيفية تعبئة الاستجابات. التعويض: مكافأة طبيعية على طول، أو RLAIF مع RM واعية على طول.
-- **Too-small RM.**يجب أن يكون الرقم الكبير على الأقل مثل السياسة، ولا يمكن لـ RM الصغير أن يحصل على نتائج سياسة
-- **KL tuning.**انخفاض β → التجريد والكافأة القرصنة. انخفاض β → السياسة بالكاد يتغير. الخدعة القياسية هي * التكيف * β التي تهدف إلى KL ثابتة في كل خطوة.
-- **Preference-data noise.**~ 30% من اللوحات البشرية ضوضاء أو غامضة. قم بتعليم RM على بيانات مرشحة بالاتفاق أو استخدم درجة حرارة على BT.
-- **Off-policy problems.**بيانات PPO غير سياسية قليلا بعد العصر الأول.
+- **过度优化 / 奖励投机。**RM غير كاملة$\pi_\theta$ستجد النسبة العالية ولكن الجودة الخالية المضادة للمكافحة.$\beta$、 توسيع بيانات تدريب RM ‬
+- **长度投机（Length Hacking）。**مع مساعدة في تدريب الإجابة RM 常隐含奖励长度,策略因此学会灌水;;可用长度归化奖励,或带有长度感知 RM 的 RLAIF 修复;;
+- **RM 太小。**RM على الأقل تحتاج إلى نفس حجم الاستراتيجية.
+- **KL 调参。**ب ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة ة
+- **偏好数据噪声。**حوالي 30% من علامات البشر لديها ضجيج أو اختلافات. يمكن استخدامها على أساس التوافق لتدريب البيانات المختارة RM، أو إعطاء BT لتحديد معايير درجة الحرارة.
+- **离策略问题。**بعد الجولة الأولى، تم وضع بيانات من قبل مكتب التحقيقات العامة على نطاق واسع.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-RLHF في عام 2026 هو طبقات:
+تم تقسيم الميزانية الوطنية للصحة العالمية لعام 2026 إلى العديد من المستويات:
 
-| Layer | Target | Method |
+| 层次 | 目标 | 方法 |
 |-------|--------|--------|
-| Instruction following, helpfulness, harmlessness | Alignment | DPO (Phase 10 · 08) preferred over RLHF-PPO. |
-| Reasoning correctness (math, code) | Capability | GRPO with verifier reward (Phase 9 · 12). |
-| Long-horizon multi-step tasks | Agentic | PPO / GRPO with process reward models over steps. |
-| Safety / refusal behavior | Safety | RLHF-PPO with separate safety RM, or Constitutional AI. |
-| Best-of-N at inference | Fast alignment | Use RM at decode time; no policy training needed. |
-| Reward distillation | Inference compute | Train a small "reward head" on top of a frozen LM. |
+| 指令遵循、有帮助性、无害性 | 对齐 | 优先使用 DPO（阶段 10 · 08），而非 RLHF-PPO。 |
+| 推理正确性（数学、代码） | 能力 | 使用验证器奖励的 GRPO（阶段 9 · 12）。 |
+| 长时域多步任务 | 智能体式能力 | PPO / GRPO，结合逐步过程奖励模型。 |
+| 安全 / 拒绝行为 | 安全 | 带独立安全 RM 的 RLHF-PPO，或宪法式 AI。 |
+| 推理时 N 选优 | 快速对齐 | 解码时使用 RM，无需训练策略。 |
+| 奖励蒸馏 | 推理计算 | 在冻结语言模型上训练小型“奖励输出头”。 |
 
-كان RLHF * الطريقة * في 20222024. في عام 2026 ، يتم استخدام خطوط أنابيب التنظيم الإنتاج DPO- أولاً ، PPO- فقط للخطوات المكثفة في RM أو الحرجة في السلامة.
+RLHF هو 20222024 سنة من* الأساس* طريقة.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-rlhf-architect.md`:
+保存为 `outputs/skill-rlhf-architect.md`:
 
 ```markdown
 ---
 name: rlhf-architect
-description: Design an RLHF / DPO / GRPO alignment pipeline for a language model, including RM, KL, and data strategy.
+description: 为语言模型设计 RLHF / DPO / GRPO 对齐流水线，包含 RM、KL 与数据策略。
 version: 1.0.0
 phase: 9
 lesson: 9
 tags: [rl, rlhf, alignment, llm]
 ---
 
-Given a base LM, a target behavior (alignment / reasoning / refusal / agent), and a preference or verifier budget, output:
+给定基座语言模型、目标行为（对齐 / 推理 / 拒绝 / 智能体）及偏好或验证器预算，输出：
 
-1. Stage. SFT? RM? DPO? GRPO? With justification.
-2. Preference or verifier source. Humans, AI feedback, rule-based, unit-test-pass, or reward distillation.
-3. KL strategy. Fixed β, adaptive β, or DPO (implicit KL).
-4. Diagnostics. Mean KL, reward stability, over-optimization guard (holdout human eval).
-5. Safety gate. Red-team set, refusal rate, safety RM separate from helpfulness RM.
+1. 阶段。SFT？RM？DPO？GRPO？说明选择依据。
+2. 偏好或验证器来源。人类、AI 反馈、规则、单元测试通过，或奖励蒸馏。
+3. KL 策略。固定 β、自适应 β，或 DPO（隐式 KL）。
+4. 诊断。平均 KL、奖励稳定性、过度优化防护（留出人工评估）。
+5. 安全门槛。红队测试集、拒绝率，安全 RM 与有帮助性 RM 分离。
 
-Refuse to ship RLHF-PPO without a KL monitor. Refuse to use an RM smaller than the target policy. Refuse length-only rewards. Flag any pipeline that does not hold back a blind human-eval set as lacking over-optimization protection.
+没有 KL 监控时，拒绝交付 RLHF-PPO。拒绝使用小于目标策略的 RM。拒绝仅按长度给奖励。没有保留盲测人工评估集的流水线，标记为缺乏过度优化防护。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**تدريب نموذج مكافأة برادلي تيري في`code/main.py`على 500 زوج من الأزواج المفضلة الاصطناعية. قياس دقة الأزواج على 100 زوج من الأزواج المحتملة. يجب أن يتجاوز 90%.
-2. **Medium.**إشغال حلقة لعبة PPO-RLHF مع `β ∈ {0.0, 0.1, 1.0}`لكل منهما، قم بتحديد النتيجة المقدمة مقابل النتيجة المرجعية من خلال التحديثات
-3. **Hard.**تنفيذ DPO (خسارة احتمالية تفضيل الشكل المغلق) على نفس البيانات المفضلة ومقارنة مع خط أنابيب RLHF-PPO في الحساب المستخدم والنتيجة النهائية RM التي تم تحقيقها.
+1. **简单。**500 لتدريبات المعلومات المختلفة`code/main.py`في المنتصف برادلي تيري  نموذج مكافأة  على 100 على البيانات المتبقيات مقياساً على نسبة التكامل، يجب أن تزيد عن 90%‬
+2. **中等。**取 $\beta \in \lbrace 0.0, 0.1, 1.0 \rbrace$运行玩具 PPO-RLHF 循环──分别绘制更新过程中 RM 得分与参考模型 KL 的关系──哪些运行发生奖励投机?
+3. **困难。**في نفس الميزات البيانات لتحقيق DPO ((مُغلقة مثل الخسارة)) ، مقارنة مع RLHF-PPO 流水线 حساب الاستهلاك والحصول النهائي RM.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| RLHF | "Alignment RL" | Three-stage SFT + RM + PPO pipeline (Christiano 2017, Ouyang 2022). |
-| Reward Model (RM) | "The scoring net" | Learned scalar function fit to pairwise preferences via Bradley-Terry. |
-| Bradley-Terry | "Pairwise logistic loss" | `P(y_+ ≻ y_-) = σ(R(y_+) - R(y_-))`; the standard RM objective. |
-| KL penalty | "Stay near the reference" | `β · KL(π_θ \|\| π_ref)` in the reward; the anti-reward-hacking regularizer. |
-| Reward hacking | "Goodhart's law" | Policy exploits RM flaws; symptoms: reward up, human eval flat. |
-| RLAIF | "AI-labeled preferences" | RLHF where labels come from another LM instead of humans. |
-| PRM | "Process Reward Model" | Scores partial reasoning steps; used in reasoning pipelines. |
-| Constitutional AI | "Anthropic's method" | AI-generated preferences guided by explicit rules. |
+| 人类反馈强化学习（RLHF） | “对齐强化学习” | SFT + RM + PPO 三阶段流水线（Christiano，2017；Ouyang，2022）。 |
+| 奖励模型（RM） | “评分网络” | 通过 Bradley-Terry 拟合成对偏好的标量函数。 |
+| Bradley-Terry | “成对逻辑损失” | $P(y_+ \succ y_-) = \sigma(R(y_+) - R(y_-))$；标准 RM 目标。 |
+| KL 惩罚（KL Penalty） | “留在参考模型附近” | 奖励中的 $\beta \cdot \mathrm{KL}(\pi_\theta \Vert \pi_{\text{ref}})$，抵御奖励投机的正则项。 |
+| 奖励投机（Reward Hacking） | “古德哈特定律” | 策略利用 RM 缺陷；症状是奖励上升、人工评估不变。 |
+| AI 反馈强化学习（RLAIF） | “AI 标注偏好” | 标签来自其他语言模型而非人类的 RLHF。 |
+| 过程奖励模型（PRM） | “过程评分模型” | 对部分推理步骤评分，用于推理流水线。 |
+| 宪法式 AI（Constitutional AI） | “Anthropic 的方法” | 根据明确规则引导 AI 生成偏好。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Christiano et al. (2017). Deep Reinforcement Learning from Human Preferences](https://arxiv.org/abs/1706.03741)- الصحيفة التي بدأت "الـ"ر"هـف
-- [Ouyang et al. (2022). InstructGPT — Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) وصفة خلف ChatGPT.
-- [Stiennon et al. (2020). Learning to summarize with human feedback](https://arxiv.org/abs/2009.01325) قبل الـ RLHF للاختصار.
-- [Rafailov et al. (2023). Direct Preference Optimization](https://arxiv.org/abs/2305.18290) DPO؛ الاختلالات بعد RLHF في عام 2026.
-- [Bai et al. (2022). Constitutional AI: Harmlessness from AI Feedback](https://arxiv.org/abs/2212.08073) RLAIF و حلقة النقد الذاتي.
-- [Anthropic RLHF paper (Bai et al. 2022). Training a Helpful and Harmless Assistant](https://arxiv.org/abs/2204.05862)ورقة "إتش.إتش".
-- [Hugging Face TRL library](https://huggingface.co/docs/trl) الإنتاج `RewardTrainer`و`PPOTrainer`. اقرأ مصدر المدرب لتفاصيل التكيفية-KL و القيمة رأس.
-- [Hugging Face — Illustrating Reinforcement Learning from Human Feedback](https://huggingface.co/blog/rlhf)من قبل لامبرت، كاستريكاتو، فون وررا، هافريلا  المشي القنوني من خلال خط الأنابيب الثلاث المراحل مع الرسومات.
-- [von Werra et al. (2020). TRL: Transformer Reinforcement Learning](https://github.com/huggingface/trl)المكتبة`examples/`لديه نصوص RLHF من نهاية إلى نهاية للاما، ميسرال، و Qwen.
-- [Sutton & Barto (2018). Ch. 17.4 — Designing Reward Signals](http://incompleteideas.net/book/RLbook2020.pdf) وجهة نظر فرضية المكافأة؛ شرط أساسي للتفكير في اختراق المكافأة.
+- [Christiano 等（2017）：从人类偏好进行深度强化学习](https://arxiv.org/abs/1706.03741): افتتاح مقال RLHF
+- [Ouyang 等（2022）：InstructGPT，利用人类反馈训练语言模型遵循指令](https://arxiv.org/abs/2203.02155):ChatGPT 背后的方案──
+- [Stiennon 等（2020）：利用人类反馈学习摘要](https://arxiv.org/abs/2009.01325):更早用于摘要的RLHF。
+- [Rafailov 等（2023）：直接偏好优化](https://arxiv.org/abs/2305.18290):DPO,2026 سنة بعد RLHF 时代的默认选择──
+- [Bai 等（2022）：宪法式 AI，从 AI 反馈学习无害性](https://arxiv.org/abs/2212.08073):RLAIF ودورة انتقاد الذات
+- [Anthropic 的 RLHF 论文，Bai 等（2022）：训练有帮助且无害的助手](https://arxiv.org/abs/2204.05862):HH 论文。
+- [Hugging Face TRL 库](https://huggingface.co/docs/trl): توليد الطبقة`RewardTrainer`和 `PPOTrainer` قراءة المعدات التدريبية، معرفة التكيف مع KL مع القيمة
+- [Hugging Face：图解基于人类反馈的强化学习](https://huggingface.co/blog/rlhf), المُؤلفة: لامبرت, كاستريكاتو, فون ويرا, هافريلا
+- [von Werra 等（2020）：TRL，Transformer 强化学习](https://github.com/huggingface/trl):对应库`examples/`提供 Llama、Mistral、Qwen 的端到端 RLHF 脚本。
+- [Sutton 与 Barto（2018）：第 17.4 节，设计奖励信号](http://incompleteideas.net/book/RLbook2020.pdf): فرضية المكافأة، هي شرط ضروري للتفكير في فرضية المكافأة
