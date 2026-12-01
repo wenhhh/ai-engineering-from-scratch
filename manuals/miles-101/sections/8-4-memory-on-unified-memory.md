@@ -1,59 +1,59 @@
-# Memory and weight updates on unified memory
+# 统一内存架构下的显存与权重更新
 
-> On a GB10 the CPU and the GPU share one memory, so offload moves bytes inside one pool and the weight update never leaves the chip.
+> 在 GB10 上，CPU 与 GPU 共享同一块物理内存，因此卸载只是在同一内存池内调整字节归属，而权重更新也从未离开这颗芯片。
 
-On one GPU, the trainer and the rollout engine cannot both hold all their memory at once. Miles makes them take turns. This page explains what each turn gives back, what the weight update does, and why a GB10 changes both stories.
+在单张 GPU 上，训练器与 rollout 推理引擎无法同时占满各自所需的全部显存，因此 Miles 让它们轮流上场。本页解释双方每次交接时各自释放了什么、权重更新究竟在做什么，以及为什么 GB10 会改写这两件事的底层逻辑。
 
-When you finish this section, you can explain what offload and the weight update do on a machine with shared memory.
+读完本节后，你将能够解释卸载（offload）与权重更新在共享内存机器上的实际行为。
 
-## Two sides take turns
+## 双方轮流占用设备 {#s-memory-on-unified-memory-two-sides-take-turns}
 
-With `--colocate`, the trainer and the engine share the same GPU. Each step has the same order:
+启用 `--colocate` 后，训练器与推理引擎共用同一张 GPU，每一步都严格遵循相同的顺序：
 
-1. The engine generates the answers for the step.
-2. The engine releases its memory.
-3. The trainer loads its state, computes the log probabilities, and trains.
-4. The trainer releases its state.
-5. The engine loads again and receives the new weights.
+1. 推理引擎为当前步生成回答。
+2. 推理引擎释放显存。
+3. 训练器加载状态、计算对数概率并执行训练更新。
+4. 训练器释放状态。
+5. 推理引擎重新加载并接收最新权重。
 
-The `--colocate` flag also turns on offload for both sides. `--offload-rollout-level` decides what the engine gives back. The default is both of its memory tags: `kv_cache`, the cache of attention keys and values, and `weight`, the model weights.
+`--colocate` 标志同时会为两侧开启卸载。`--offload-rollout-level` 决定推理引擎在交接时释放哪些内容，默认同时释放两个内存标签：`kv_cache`（注意力键值缓存）与 `weight`（模型权重）。
 
 ```figure
 id: fig-8-4
 kind: timeline
-title: The engine and the trainer take turns on one memory
-claim: Only one side holds the GPU memory at a time, and the timed hand-offs take about 2 s of each step.
-caption: Phase medians of 48 steps of a run made before we added the heat guard, drawn to scale.
+title: 引擎与训练器在同一块内存上轮流运行
+claim: 任一时刻只有一侧持有 GPU 显存，有计时记录的交接过程每步约耗时 2 s。
+caption: 在加入温控保护之前一次 48 步运行各阶段耗时的中位数，按真实时间比例绘制。
 ```
 
-## Offload on a normal machine and on a GB10
+## 普通机器与 GB10 上的卸载差异 {#s-memory-on-unified-memory-offload-on-a-normal-machine-and-on-a-gb10}
 
-On a machine with a separate GPU, offload copies bytes from GPU memory to CPU memory over the bus. The copy is the cost.
+在配备独立显卡的普通机器上，卸载需要通过总线把字节从 GPU 显存拷贝到 CPU 主机内存，拷贝本身就是时间开销。
 
-On a GB10 there is no second memory. GPU memory and CPU memory are the same 128 GB. So offload frees the GPU allocation, and the bytes stay in the same pool. For Qwen3-0.6B, the trainer moved its state to host memory in a median of 0.76 s and back in 0.87 s, over 48 steps. That is small next to a step of more than two minutes.
+而在 GB10 上，并不存在第二块独立内存：GPU 显存与 CPU 内存同为那 128 GB 统一内存。因此，卸载释放的只是 GPU 分配句柄，字节本身依然留在同一个物理内存池中。以 Qwen3-0.6B 的 48 步运行为例，训练器将状态迁至主机内存的中位数耗时为 0.76 s，迁回耗时为 0.87 s——相对于超过两分钟的单步总耗时而言微不足道。
 
-The engine release before training has no timer. The engine resume after the weight update is in `perf/finalize_and_resume_engines_time`.
+训练开始前推理引擎释放内存的过程没有独立计时器；权重更新后引擎恢复阶段的耗时则记录在 `perf/finalize_and_resume_engines_time` 中。
 
-Our view: on a GB10, part of the trainer offload and onload time is probably setup work, not copying. We have not measured that split.
+我们的观点：在 GB10 上，训练器卸载与重新加载的时间里，很大一部分可能是框架自身的准备工作，而非真实的数据拷贝。我们尚未对这两部分拆开实测。
 
-## The weight update stays inside the GPU
+## 权重更新全程留在 GPU 内部 {#s-memory-on-unified-memory-the-weight-update-stays-inside-the-gpu}
 
-After training, the engine needs the new weights. Under `--colocate`, the trainer shares handles to its GPU tensors with the engine, and the engine copies from them. The bytes never travel over a network.
+训练步结束后，引擎需要拿到最新的模型权重。在 `--colocate` 模式下，训练器直接把自身 GPU 张量的句柄共享给引擎，引擎从句柄中完成拷贝，数据完全不走网络。
 
-The trainer sends the weights in buckets. `--update-weight-buffer-size` sets the bucket size, and our runs used 512 MiB. The update took 0.64 s for Qwen3-0.6B and 0.91 s for Qwen3-1.7B, under one percent of a step. [Section 2.4](#s-size-the-weight-update) has the table.
+训练器分桶发送这些权重。桶大小由 `--update-weight-buffer-size` 控制，我们的运行中设为 512 MiB。这一步更新在 Qwen3-0.6B 上耗时 0.64 s，在 Qwen3-1.7B 上耗时 0.91 s，均不到单步总耗时的百分之一。完整数据表见[第 2.4 节](#s-size-the-weight-update)。
 
-## One pool changes what Ray sees
+## 单一内存池改变了 Ray 所看到的占用 {#s-memory-on-unified-memory-one-pool-changes-what-ray-sees}
 
-Shared memory also changes what other tools see. Ray reads the memory of the whole node. On a GB10 that number includes the model weights, the optimizer state, and the KV cache. So Ray can stop the trainer before any single GPU allocation fails. On a GB10 that stop is a real warning, because the node is close to full for every process. [Section 2.3](#s-stop-ray-killing-the-job) shows the kill and how to lower the memory the run needs.
+共享内存还会改变外围工具对内存的观测结果。Ray 统计的是整台节点的内存占用；在 GB10 上，这个数字把模型权重、优化器状态和 KV 缓存全部算在了一起。因此，在单次 GPU 分配真正报显存不足之前，Ray 就可能提前杀掉训练器。在 GB10 上，这种被 Ray 杀掉的警告是真实存在的内存危机，因为整台节点对所有进程来说都已接近上限。[第 2.3 节](#s-stop-ray-killing-the-job)展示了对应的报错日志，以及如何压低运行的内存需求。
 
-## What we do not know yet
+## 我们尚不明确的问题 {#s-memory-on-unified-memory-what-we-do-not-know-yet}
 
-Keeping the engine loaded between phases saved little rollout time on our GB10. We ran a same-day pair on one seed. On the steps that were clean in both runs, it saved 0.6 to 1.8 s of a rollout of about a minute. [Section 2.2](#s-choose-what-to-offload) has the runs.
+在阶段之间让推理引擎保持加载，在我们的 GB10 上几乎没有省下多少 rollout 时间。我们在同一天用同一个随机种子跑了一组对照：在两边都未触发温控暂停的干净步骤上，保持加载仅在约 1 分钟的 rollout 里省下了 0.6 到 1.8 s。实验详情见[第 2.2 节](#s-choose-what-to-offload)。
 
 ```takeaways
-- With --colocate, the engine and the trainer take turns, and offload decides what each side gives back.
-- On a GB10, offload frees memory inside one pool, and the weight update copies inside the GPU.
-- Count the GPU allocations as node memory, and treat a Ray memory kill as a real shortage.
+- 使用 --colocate 时，引擎与训练器轮流运行，由卸载设置决定每一侧在交接时释放什么。
+- 在 GB10 上，卸载是在同一个内存池内释放 GPU 分配，而权重更新则在 GPU 内部完成拷贝。
+- 必须将 GPU 分配计入整机节点内存，并把 Ray 的内存查杀当作真实的容量不足对待。
 ```
 
-Sources: Miles placement, offload, and weight update code at main 08752a12; capture/gpu/miles_grpo.py; capture/gpu/summary/miles-gb10-lab.json (runs.e4-0.6b, runs.e4-1.7b, runs.plain-48); capture/gpu/out-gb10/ray-oom-4b.log.
+Sources: 本节参考 Miles main 08752a12 部署、卸载与权重更新代码；capture/gpu/miles_grpo.py；capture/gpu/summary/miles-gb10-lab.json (runs.e4-0.6b, runs.e4-1.7b, runs.plain-48)；capture/gpu/out-gb10/ray-oom-4b.log。

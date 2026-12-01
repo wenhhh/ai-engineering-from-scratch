@@ -1,65 +1,65 @@
-# Why true on-policy mode is a contract
+# 为什么严格同策略模式是一种契约
 
-> Bit-exact agreement needs the same kernels on both sides, so true on-policy mode works only for the models and GPUs it lists.
+> 逐比特完全一致要求两侧运行完全相同的计算内核，因此严格同策略模式只能支持其明确列出的模型与 GPU。
 
-GRPO assumes that the probability the engine gave a token is the probability the trainer computes for it. In every healthy Qwen3-0.6B run on our GB10, the two sides disagreed by 0.013 to 0.016 per token on average. This page explains where that gap comes from, and why closing it takes a contract and not a flag.
+GRPO 假设推理引擎为词元给出的概率就是训练器随后算出的概率。但在我们 GB10 上的每一组健康 Qwen3-0.6B 运行中，两侧每词元平均仍有 0.013 到 0.016 的差距。本页解释这笔差距从何而来，以及为什么弥合它需要一份严格契约，而不仅仅是一个开关标志。
 
-When you finish this section, you can explain why true on-policy mode covers only some models and GPUs.
+读完本节后，你将能够解释为什么严格同策略模式（true on-policy mode）仅覆盖特定范围内的模型与 GPU。
 
-## Two programs compute the same model
+## 两个程序在计算同一个模型 {#s-why-true-on-policy-is-a-contract-two-programs-compute-the-same-model}
 
-The engine and the trainer hold the same weights after each update. They still run different programs. The engine is built for speed: it batches many requests, picks kernels by batch size, and fuses operations. The trainer is built for gradients: it runs a different attention kernel and a different order of operations.
+每次更新之后，推理引擎和训练器手里拿的是完全相同的权重，但它们运行的是两个截然不同的程序。引擎为吞吐而生：它会把大量请求凑成批次、按批大小动态挑选内核并融合算子。训练器为求导而生：它使用不同的注意力计算内核，算子执行顺序也不同。
 
-Floating-point addition gives slightly different results in a different order. The same long sum, added in two orders, can differ in its last bits. Across 28 layers and a vocabulary of 151,936 tokens, those bits add up. We think that this is the gap we measured.
+浮点数加法只要改变求和顺序，结果就会在末位出现细微差异。同一串长累加和按两种顺序相加，最后几个比特就可能对不上。跨过 28 个网络层和 151,936 个词表项之后，这些微小的比特误差就会累积起来——我们认为这正是我们在实验中测到的那笔差距。
 
-So the gap is not a bug in either side. It is the cost of two programs that each do their own job well.
+所以这种差距并不是哪一边的 bug，而是两个各自把本职工作做到极致的程序所带来的自然代价。
 
-## Deterministic inference fixes the wrong half
+## 确定性推理修的是另一半 {#s-why-true-on-policy-is-a-contract-deterministic-inference-fixes-the-wrong-half}
 
-Deterministic inference makes the engine give the same result for a request, whatever the batch around it. That makes the engine repeat itself. It does not make the engine compute like the trainer.
+确定性推理确保推理引擎面对同一条请求时，无论它周围同批的其他请求是什么，总能返回一模一样的结果。它解决了引擎自身的可重复性，但并没有让引擎的计算方式变得和训练器一样。
 
-Our runs show this directly. With deterministic inference on, two runs gave the same gap at step 0, to six decimal places, and the gap stayed at 0.015. [Section 4.5](#s-use-deterministic-inference) has the numbers.
+我们的实验直接印证了这一点：开启确定性推理后，两次运行在第 0 步测出了精确到小数点后六位完全相同的差距，但差距本身依然停留在 0.015。[第 4.5 节](#s-use-deterministic-inference)给出了具体数字。
 
 ```figure
 id: fig-8-3
 kind: comparison
-title: Two fixes for two different halves
-claim: Deterministic inference fixes the engine half, and only the true on-policy contract makes both halves the same.
-caption: The trainer is on the left and the engine on the right.
+title: 两种方案分别修正不同的一半
+claim: 确定性推理只固定了引擎这一侧，只有严格同策略契约才能让两侧真正对齐。
+caption: 左侧为训练器，右侧为推理引擎。
 ```
 
-## What the contract pins
+## 这份契约锁定了哪些条件 {#s-why-true-on-policy-is-a-contract-what-the-contract-pins}
 
-To get a gap of exactly 0, both sides must run the same arithmetic in the same order. The contract in Miles pins that down for one family of models:
+要让差距真正归零，两侧必须按完全相同的顺序执行完全相同的算术运算。Miles 中的严格同策略契约针对某一类模型把以下条件全部钉死：
 
-- The same attention kernel on both sides, FlashAttention 3.
-- Operations that give the same result at any batch size.
-- Log probabilities computed the way the engine computes its prefill.
-- A profile per model, because each model has its own layers to match.
+- 两侧使用完全相同的注意力计算内核，即 FlashAttention 3。
+- 采用在任意批大小下结果都完全一致的算子实现（batch-invariant）。
+- 训练器侧按引擎做预填充（prefill）时的方式来计算对数概率。
+- 为每种模型单独维护一份配置档案（profile），因为不同模型拥有各自不同的层结构需要对齐。
 
-Each item removes one source of different ordering. Together they make the two programs agree bit for bit.
+每一条都消除了一个导致运算顺序分歧的源头；合在一起，才让两个程序在逐比特意义上达成完全一致。
 
-## Why it stops at Hopper and at Qwen3
+## 为什么目前止步于 Hopper 与 Qwen3 {#s-why-true-on-policy-is-a-contract-why-it-stops-at-hopper-and-at-qwen3}
 
-Every pinned item is a piece of code that someone checked on specific hardware. FlashAttention 3 is built for Hopper GPUs. The batch-invariant operations and the model profile were checked for dense Qwen3 models. A new GPU or a new model needs its own kernels, checked the same way.
+契约中钉死的每一项，都是开发人员在特定硬件上逐一核验过的代码。FlashAttention 3 是专为 Hopper GPU 构建的；批大小无关算子与模型对齐档案也仅针对稠密版 Qwen3 模型做过验证。换一块新 GPU 或换一个新模型，都需要以同样的方式重新编写并核验对应的计算内核。
 
-That is why we call it a contract and not a setting. A setting asks the code to try. A contract lists the cases where the code has been proven, and refuses the rest.
+这就是为什么我们称它为“契约”，而不是一个普通“设置”。普通设置只是让代码尽量去试；而契约则会明确列出经过证明的适用范围，并直接拒绝范围之外的所有组合。
 
-## Our gap is the floor of our setup
+## 我们的差距只是当前配置的底噪 {#s-why-true-on-policy-is-a-contract-our-gap-is-the-floor-of-our-setup}
 
-Our gap of about 0.015 is the floor of one setup. That setup is BF16 on both sides, SGLang kernels in the engine, and FSDP kernels in the trainer. It is not a law of RL. Other setups move it. The changes below come from published work, and we checked only the first one, on a small scale:
+大约 0.015 的差距，只是我们这套特定配置的底噪：即两侧均采用 BF16，引擎使用 SGLang 内核、训练器使用 FSDP 内核。这并不是强化学习的铁律，换一套配置数值就会随之变化。下面三项改动来自已发表的研究工作，我们仅在小规模上实测核验了第一项：
 
-- **Precision.** A 2025 study ran the trainer and the engine in FP16 and reported that the gap almost went away. FP16 keeps more bits of each number than BF16, so each rounding is smaller.
-- **Tensor parallel size.** A 2025 paper showed that an engine split over several GPUs adds in a different order than a trainer on one GPU. That gap stays even with batch-invariant kernels, so the tensor parallel size of the engine is a source of its own.
-- **Bitwise kernels.** The same paper then made a vLLM engine and an FSDP trainer agree bit for bit, with kernels that add in one fixed tree order. In their test on Qwen3-8B, inference took 22 to 63 percent longer.
+- **数值精度。** 一项 2025 年的研究将训练器与引擎同时设为 FP16，报告称该差距几乎完全消失。FP16 比 BF16 保留了更多尾数比特，因此每次舍入误差都更小。
+- **张量并行度。** 另一篇 2025 年的论文指出，切分到多张 GPU 上的推理引擎与单卡训练器之间的加法顺序依然不同。即使启用了批大小无关内核，这部分差异仍然存在，因此引擎的张量并行度本身也是一个独立的偏差来源。
+- **逐比特对齐内核。** 同一篇论文随后通过固定树形归约顺序的内核，让 vLLM 引擎与 FSDP 训练器实现了逐比特完全一致；在他们对 Qwen3-8B 的测试中，这一做法使推理耗时增加了 22% 到 63%。
 
-We checked the precision claim outside Miles, on the second GPU of our L4 node on 2026-10-23. SGLang 0.5.22 served `Qwen/Qwen3-0.6B` in BF16 or FP16. It sampled up to 64 tokens for each of 32 prompts at top-p 1, so no sampling mask applied. The comparison covered 1,961 sampled tokens from 32 prompts, because 3 answers ended at the end token before 64 tokens. A Transformers forward pass over the same tokens played the trainer.
+我们在 Miles 之外，于 2026-10-23 在 L4 节点的第二张 GPU 上独立核验了数值精度这一结论。实验由 SGLang 0.5.22 分别以 BF16 或 FP16 服务 `Qwen/Qwen3-0.6B`，在 top-p 为 1（即不施加采样掩码）的条件下为 32 条提示词各采样至多 64 个词元。由于有 3 条回答在满 64 个词元前就遇到了结束符，最终统计覆盖了来自 32 条提示词的 1,961 个采样词元，并由 Transformers 前向传播充当训练器对同一批词元重新打分：
 
 ```listing
-title: median absolute logprob gap per token, engine against trainer
+title: 引擎与训练器之间每词元对数概率绝对差距的中位数
 source: capture/gpu/out-l4/logprob-gap-by-dtype.txt
 lang: text
-note: The full table. The engine dtype comes first, then the trainer dtype.
+note: 完整对照表。每行先列引擎精度，后列训练器精度。
 ---
 engine   trainer   median    p90      mean     max
 BF16     BF16      0.0073    0.087    0.027    0.355
@@ -70,28 +70,28 @@ FP16     FP16      0.00094   0.010    0.0032   0.033
 FP16     FP32      0.0010    0.0068   0.0024   0.023
 ```
 
-- FP16 on both sides cut the median gap about 7.8 times against BF16 on both sides. The worst token fell from 0.355 to 0.033.
-- FP16 on one side only did not help. The gap stayed at 0.0079 and 0.0085.
-- A BF16 engine stayed at about 0.0076 even against an FP32 trainer, so its own rounding sets that floor.
+- 两侧同时改用 FP16，使中位数差距相比双侧 BF16 缩小了约 7.8 倍，最大单词元误差从 0.355 降至 0.033。
+- 仅单侧使用 FP16 没有任何改善，差距仍停留在 0.0079 和 0.0085。
+- 只要引擎维持在 BF16，即便训练器升至 FP32，差距仍停在约 0.0076，说明引擎自身的舍入误差决定了这一下限。
 
-This supports the study, with limits. It is one 0.6B model, it measures a logprob gap and not a training run, and it did not use the Miles image build. The GPU was shared and had no clock lock, which does not change these values.
+这一实测支持了上述研究的结论，但也存在局限：它只测了一个 0.6B 模型，测的是静态对数概率差距而非完整训练过程，且未使用 Miles 镜像构建；此外该 GPU 为共享节点且未锁频，不过这并不影响上述数值对照。
 
-Other teams publish their healthy gaps too. Use them as a reference for the size of a working gap, not as a target for your run:
+其他团队也公开了他们健康运行时的差距水平。请将它们当作参考尺度来判断运行是否正常，而不要当作必须强行追平的目标：
 
-| Setup, as reported | Gap per token |
+| 已公开的实验配置 | 每词元差距 |
 |---|---|
-| Qwen3-4B on A100, the vLLM team's RL framework | about 0.011 |
-| Qwen3-30B-A3B MoE on GB200, the same framework | about 0.018 |
-| GLM-4.5-Air on GB200, the same framework | 0.02 to 0.03 |
-| DeepSeek-V4.1 in BF16 on GB300, with Miles | 0.019 to 0.023 |
-| GLM-5.3-Flash on GB300, with Miles and routing replay | 0.0068 to 0.0106, see [section 3.4](#s-train-a-moe-model) |
+| A100 上的 Qwen3-4B，vLLM 团队的 RL 框架 | 约 0.011 |
+| GB200 上的 Qwen3-30B-A3B MoE，同一框架 | 约 0.018 |
+| GB200 上的 GLM-4.5-Air，同一框架 | 0.02 至 0.03 |
+| GB300 上的 BF16 DeepSeek-V4.1，使用 Miles | 0.019 至 0.023 |
+| GB300 上的 GLM-5.3-Flash，使用 Miles 与路由重放 | 0.0068 至 0.0106，见[第 3.4 节](#s-train-a-moe-model) |
 
-Our view: on a GPU outside the contract, first decide if the gap matters for your run. If it does, precision, tensor parallel size, and bitwise kernels are the levers, and each one costs speed or work. If it does not, measure the gap at step 0 and keep it inside the range of your healthy runs. Then remove the part that the sampler adds.
+我们的建议：在契约覆盖范围之外的 GPU 上，首先判断这笔差距是否真的影响你的任务效果。如果确实影响，数值精度、张量并行度和逐比特对齐内核就是可用的调节杠杆，但每一项都需要付出速度或工程成本。如果不构成影响，只需在第 0 步测量差距并确保它落在你的健康基线区间内，然后把采样器额外引入的那部分偏差消掉即可。
 
 ```takeaways
-- The gap comes from two programs that add in a different order, not from a bug.
-- Deterministic inference makes the engine repeat itself, and true on-policy mode makes the two sides agree.
-- Our gap of about 0.015 is the floor of our BF16 setup and kernels, not a law.
+- 差距来源于两个执行不同求和顺序的程序，并非程序错误。
+- 确定性推理只让引擎可重复，严格同策略模式才让引擎与训练器真正一致。
+- 约 0.015 的差距只是我们 BF16 配置与内核下的底噪，而不是普遍规律。
 ```
 
-Sources: Miles true on-policy contract, model profiles, and documentation at main 08752a12; capture/gpu/summary/miles-gb10-lab.json (runs.e6a-base, runs.e6b-det-triton, runs.e6c-det-flashinfer, runs.e6d-det-triton-repeat); Qwen3-0.6B model configuration; capture/gpu/out-l4/logprob-gap-by-dtype.txt; Defeating the Training-Inference Mismatch via FP16, arXiv 2510.26788; Deterministic Inference across Tensor Parallel Sizes, arXiv 2511.17826; vime announcement, vLLM blog, 2026-06-09; SGLang pull request 42408; Miles GLM-5.3-Flash model documentation.
+Sources: 本节参考 Miles main 08752a12 严格同策略契约、模型配置与文档；capture/gpu/summary/miles-gb10-lab.json (runs.e6a-base, runs.e6b-det-triton, runs.e6c-det-flashinfer, runs.e6d-det-triton-repeat)；Qwen3-0.6B 模型配置；capture/gpu/out-l4/logprob-gap-by-dtype.txt；《Defeating the Training-Inference Mismatch via FP16》，arXiv 2510.26788；《Deterministic Inference across Tensor Parallel Sizes》，arXiv 2511.17826；vime 公告，vLLM 博客，2026-06-09；SGLang PR 42408；Miles GLM-5.3-Flash 模型文档。
