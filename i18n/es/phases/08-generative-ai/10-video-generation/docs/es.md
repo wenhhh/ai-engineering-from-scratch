@@ -1,74 +1,74 @@
-# Generación de vídeos
+# 视频生成(Generación de vídeo)
 
-> Una imagen es un tensor 2D. Un video es un 3D. La teoría es la misma; el cálculo es 10-100 veces más difícil. Sora de OpenAI (feb 2024) demostró que era posible. Para 2026 Veo 2, Kling 1.5, Runway Gen-3, Pika 2.0, y WAN 2.2 video de producción de buque desde texto a 1080p  y la pila de pesos abiertos (CogVideoX, HunyuanVideo, Mochi-1, WAN 2.2) está 12 meses atrás.
+> 图像是二维张量,视频是三维张量. La teoría es la misma, el cálculo es difícil de 10 a 100 veces.  Sora de OpenAI                                                                                                                                                                                                                                            
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 07 (Latent Diffusion), Phase 7 · 09 (ViT), Phase 8 · 06 (DDPM)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 7 · 09（视觉 Transformer），阶段 8 · 06（DDPM）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Un video 1080p de 10 segundos a 24fps es 240 cuadros de 1920×1080×3 píxeles. Eso es aproximadamente 1,5 GB de datos crudos por clip. La difusión en el espacio de píxeles es imposible. Necesitas:
+Un segmento de 10 segundos,1080p、24fps  vídeo contiene 240  1920×1080×3 像素, cada segmento de aproximadamente 1.5 GB de datos primitivos──像素空间扩散不可行──你需要:
 
-1. **Spatiotemporal compression.**Un VAE que codifica videos, no marcos, en una secuencia de parches espacio-temporales.
-2. **Temporal coherence.**Los fotogramas deben compartir contenido, iluminación e identidad de objetos en segundos.
-3. **Compute budget.**El entrenamiento por video es 10-100 veces más caro que la imagen para el mismo tamaño del modelo.
-4. **Conditioning.**El texto, la imagen (primero fotograma), el audio o otro video.
+1. **时空压缩（Spatiotemporal Compression）。**La versión de video se puede utilizar para la edición de video en un modo diferente.
+2. **时间连贯性（Temporal Coherence）。**En cuestión de segundos, tiene que compartir contenido, fotos y identidad de objetos.
+3. **计算预算。**En comparación con el modelo, el entrenamiento de vídeo es 10 a 100 veces más caro que la imagen.
+4. **条件控制（Conditioning）。**文本、图像(首)、音频或另一段视频──多数生产模型四者都接收──
 
-La arquitectura que resolvió esto es la**Diffusion Transformer (DiT)**La diferencia entre los datos de la difusión y los datos de la difusión es que se aplican a parches espaciotemporales, y se entrenan en grandes conjuntos de datos (prompt, captura, video).
+ resolver el problema es la estructura que actúa en el tiempo**扩散 Transformer（Diffusion Transformer，DiT）**, en el tipo de la información que se puede obtener en el archivo de datos, la información que se puede obtener en el archivo de datos es la misma que la información que se puede obtener en el archivo de datos.
 
-## El concepto
+## 概念(El concepto)
 
-![Video diffusion: patchify, DiT, decode](../assets/video-generation.svg)
+![视频扩散：切分图块、DiT、解码](../assets/video-generation.svg)
 
-### Enlazar
+### 切分图块(Patificar)
 
-El video se codifica con un VAE 3D (compresión espaciotemporal aprendida).`[T_latent, H_latent, W_latent, C_latent]`Se dividen en parches de tamaño .`[t_p, h_p, w_p]`Para modelos de estilo Sora,`t_p = 1`(parches por marco) o `t_p = 2`Un video 1080p de 10 segundos se comprime a unos 20.000 a 100.000 parches.
+Usando VAE 3D 编码视频,学习时空压缩──潜变量形状为 `[T_latent, H_latent, W_latent, C_latent]`△ 切成大小为 `[t_p, h_p, w_p]`图块──Sora 类模型使用 `t_p = 1`(逐图块) o `t_p = 2`(每两) ⋅10秒 1080p 视频压缩为约20,000至100,000 个图块──
 
-### DiT espacio-temporal
+### 时空 DiT(DiT espacial y temporal)
 
-Un transformador procesa la secuencia plana de parches. Cada parche tiene una inserción posicional 3D (tiempo + y + x).
+Transformer 处理展平的图块序列──每块有三维位置嵌入(时间 + y + x)──注意力通常分解为:
 
-- **Spatial attention**dentro de los parches de cada marco.
-- **Temporal attention**en los marcos en la misma ubicación espacial.
-- **Full 3D attention**Es 16-100 veces más caro; sólo se utiliza en baja resolución o en investigación.
+- **空间注意力（Spatial Attention）**Cada uno de los bloques internos.
+- **时间注意力（Temporal Attention）**Entre los dos:
+- **完整三维注意力（Full 3D Attention）**Precio: 16 a 100 veces, sólo para uso en baja resolución o investigación.
 
-### Condicionamiento del texto
+### 文本条件(Condicionamiento de texto)
 
-La atención cruzada con un codificador de texto grande (T5-XXL para Sora, CogVideoX-5B utiliza T5-XXL).
+通过大型文本编码器做交叉注意力(Sora utiliza T5-XXL,CogVideoX-5B también utiliza T5-XXL)。长提示词很重要:Sora 训练集由 GPT 生成密集重描述,平均每片段 200 词元(Token)。
 
-### Formación
+### 训练(Formación)
 
-Perdida de difusión estándar (ε o predicción v) sobre latencias espaciotemporales. Datos: vídeo web + ~ 100M clips seleccionados + capciones de texto sintéticos. Computación: 10.000+ horas de GPU para incluso una pequeña investigación; escala Sora es 100.000+.
+En el tiempo, el uso de la tecnología de la información en el mundo del tiempo es un proceso de investigación de gran escala.
 
-## El panorama de producción de 2026
+## 2026 年生产格局 (El panorama de producción de 2026)
 
-| Model | Date | Max duration | Max res | Open weights? | Notable |
+| 模型 | 日期 | 最长时长 | 最高分辨率 | 开放权重？ | 特点 |
 |-------|------|--------------|---------|---------------|---------|
-| Sora (OpenAI) | 2024-02 | 60s | 1080p | No | First model to show world simulator properties at scale |
-| Sora Turbo | 2024-12 | 20s | 1080p | No | Production Sora at 5x faster inference |
-| Veo 2 (Google) | 2024-12 | 8s | 4K | No | Highest quality + physics in 2025 |
-| Veo 3 | 2025 Q3 | 15s | 4K | No | Native audio and stronger camera control |
-| Kling 1.5 / 2.1 (Kuaishou) | 2024-2025 | 10s | 1080p | No | Best human motion in 2025 Q1 |
-| Runway Gen-3 Alpha | 2024-06 | 10s | 768p | No | Professional video tools on top |
-| Pika 2.0 | 2024-10 | 5s | 1080p | No | Strongest character consistency |
-| CogVideoX (THUDM) | 2024 | 10s | 720p | Yes (2B, 5B) | First open 5B-scale video |
-| HunyuanVideo (Tencent) | 2024-12 | 5s | 720p | Yes (13B) | Open SOTA late 2024 |
-| Mochi-1 (Genmo) | 2024-10 | 5.4s | 480p | Yes (10B) | Most permissively licensed |
-| WAN 2.2 (Alibaba) | 2025-07 | 5s | 720p | Yes | Strongest open model mid-2025 |
+| Sora（OpenAI） | 2024-02 | 60s | 1080p | 否 | 首个大规模展现世界模拟器特性的模型 |
+| Sora Turbo | 2024-12 | 20s | 1080p | 否 | 生产 Sora，推理快 5 倍 |
+| Veo 2（Google） | 2024-12 | 8s | 4K | 否 | 2025 年质量与物理效果最佳 |
+| Veo 3 | 2025 Q3 | 15s | 4K | 否 | 原生音频，更强镜头控制 |
+| Kling 1.5 / 2.1（快手） | 2024-2025 | 10s | 1080p | 否 | 2025 年第一季度人体运动最佳 |
+| Runway Gen-3 Alpha | 2024-06 | 10s | 768p | 否 | 上层配备专业视频工具 |
+| Pika 2.0 | 2024-10 | 5s | 1080p | 否 | 角色一致性最强 |
+| CogVideoX（THUDM） | 2024 | 10s | 720p | 是（2B、5B） | 首个开放 5B 规模视频模型 |
+| HunyuanVideo（腾讯） | 2024-12 | 5s | 720p | 是（13B） | 2024 年底最先进开放模型 |
+| Mochi-1（Genmo） | 2024-10 | 5.4s | 480p | 是（10B） | 许可证最宽松 |
+| WAN 2.2（阿里巴巴） | 2025-07 | 5s | 720p | 是 | 2025 年中最强开放模型 |
 
-Los pesos abiertos están cerrando la brecha más rápido que en el espacio de imágenes: HunyuanVideo + WAN 2.2 LoRA ya alimentan la mayoría de los flujos de trabajo de código abierto a mediados de 2026.
+Opening power weight reduction gap speed than image field faster: until 2026 years mid, HunyuanVideo + WAN 2.2 LoRA 已支多数开源工作流──
 
 ```figure
 video-diffusion-denoise
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Simula la idea principal de la DiT espacial-temporal: parchear un pequeño video sintético, agregar una inserción de posición por parche y denotar toda la secuencia con una atención de estilo transformador sobre parches. No numpy; Python puro. Mostramos que la coherencia temporal emerge incluso en 1-D cuando parches de marco adyacente comparten un denotador y posiciones de inserción.
+`code/main.py`模拟核心时空 DiT 思路:切分小型合成视频的图块,添加逐图块位置嵌入,使用图块间的变压器 式注意整个序列去噪──无需 numpy,纯 Python──我们展示,即使在一维中,只要相邻的图块共享去噪器和位置嵌入,也会出现时间连贯性──
 
-### Paso 1: parchear un "vídeo" sintético 1D
+### Paso 1: parche un "vídeo" sintético 1-D)
 
 ```python
 def make_video(T_frames=8, rng=None):
@@ -77,82 +77,82 @@ def make_video(T_frames=8, rng=None):
     return [base + 0.3 * t + rng.gauss(0, 0.1) for t in range(T_frames)]
 ```
 
-### Paso 2: Emblazo de posición por marco
+### Paso 2: inserción de posición por marco)
 
 ```python
 def pos_embed(t, dim):
     return sinusoidal(t, dim)
 ```
 
-### Paso 3: el desinfectador ve toda la secuencia
+### Paso 3: el denoizador ve toda la secuencia)
 
-En lugar de denotar cada marco de forma independiente, nuestra pequeña red concatenará todos los valores del marco + sus embebedidos de posición y predice el ruido para todos los cuadros conjuntamente.
+微型网络不独立去噪每,而是拼拼全部值和位置嵌入,联合预测所有的噪
 
-### Paso 4: Prueba de coherencia temporal
+### Sección 4: tiempo de coherencia test
 
-Después del entrenamiento, muestre un video. Mide el delta de marco a marco. Si el modelo ha aprendido la estructura temporal, los deltas permanecen más pequeños que muestrar cada marco de forma independiente.
+                                                                                                                                                                                                                                                              
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Independent per-frame sampling = flicker.**Si ejecutas la difusión de imágenes en cada fotograma por separado, las salidas de salida parpadean porque el ruido de cada fotograma es independiente.
-- **Naive 3D attention = OOM.**La atención 3D completa en una latencia de 10 segundos de 1080p es cientos de miles de millones de operaciones.
-- **Data captioning matters more than size.**La principal actualización de Sora respecto a los trabajos anteriores fue la capacitación en cintas de texto 10 veces más detalladas (clips reetiquetados GPT-4).
-- **First-frame conditioning.**La mayoría de los modelos de producción también aceptan una imagen como primer marco.
-- **Physics drift.**Los clips largos (> 10 s) acumulan sutiles inconsistencias.
+- **独立逐帧采样导致闪烁（Flicker）。**Para cada una de las imágenes independientes hacer la difusión, cada ruido independiente, la salida en el flash.
+- **朴素三维注意力导致内存不足（Out of Memory，OOM）。**10 segundos 1080p                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- **数据描述比规模更重要。**Sora comparado con el anterior trabajo la principal mejora es el uso de aproximadamente detalle 10 veces de la descripción de entrenamiento (GPT-4 重新标注片段) ⋅ OpenAI 技术报告对此有明确说明──
+- **首帧条件（First-frame Conditioning）。**El modelo de producción también recibe imágenes como primer modelo; el entrenamiento contiene este cambio.
+- **物理漂移（Physics Drift）。**长片段(>10s) 会积累细微不一致──滑动窗口生成加关键定有帮助──
 
-## Usalo
+## 实际应用(Use It)
 
-| Use case | 2026 pick |
+| 用途 | 2026 年选择 |
 |----------|-----------|
-| Highest-quality text-to-video, hosted | Veo 3 or Sora |
-| Camera-controlled cinematic | Runway Gen-3 with motion brushes |
-| Character consistency across clips | Pika 2.0 or Kling 2.1 |
-| Open weights, fast fine-tune | WAN 2.2 + LoRA |
-| Image-to-video | WAN 2.2-I2V, Kling 2.1 I2V, or Runway |
-| Audio-to-video lip sync | Veo 3 (native audio) or a dedicated lip-sync model |
-| Video editing | Runway Act-Two, Kling Motion Brush, Flux-Kontext (still-frame) |
+| 最高质量托管文生视频 | Veo 3 或 Sora |
+| 镜头可控的电影效果 | Runway Gen-3 配运动画笔 |
+| 跨片段角色一致性 | Pika 2.0 或 Kling 2.1 |
+| 开放权重，快速微调 | WAN 2.2 + LoRA |
+| 图生视频（Image-to-Video，I2V） | WAN 2.2-I2V、Kling 2.1 I2V 或 Runway |
+| 音频驱动视频口型同步 | Veo 3（原生音频）或专用口型同步模型 |
+| 视频编辑 | Runway Act-Two、Kling Motion Brush、Flux-Kontext（静帧） |
 
-El costo por segundo de vídeo a la paridad de calidad ha caído 20 veces entre 2024 y 2026.
+En comparación con la calidad, el costo de video por segundo se reducirá 20 veces en el período 2024-2026.
 
-## Envío
+## 交付成果(Envío)
 
-Salva .`outputs/skill-video-brief.md`. Skill toma un resumen de vídeo (duración, relación de aspecto, estilo, plan de cámara, consistencia del tema, audio) y las salidas: modelo + alojamiento, plantilla rápida (lenguaje de cámara, descripción del tema, descriptores de movimiento), protocolo de semilla + reproductibilidad y una lista de verificación de calidad a nivel de marco.
+保存 `outputs/skill-video-brief.md`◊ skill reception video needs简报(时长、宽高比、风格、镜头规划、主体一致性、音频),输出:模型与托管、提示词结构(镜头语言、主体描述、运动描述) 、种子与复现方案、逐质量检查清单──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**En el`code/main.py`, comparar el delta de marco a marco para (a) muestreo independiente por marco, (b) muestreo de secuencia conjunta.
-2. **Medium.**Añadir una condición de primer marco: marco de pin 0 a un valor dado y muestre el resto. Medir cómo se propaga el valor fijado.
-3. **Hard.**Utilice los difusores HuggingFace para ejecutar CogVideoX-2B en una GPU local. La hora 20 de la inferencia se hace a 720p para un clip de 6 segundos. Profilar la atención espacio-temporal para identificar el cuello de botella.
+1. **简单。**En el`code/main.py`En el caso de los Estados Unidos, el valor de la diferencia entre los Estados Unidos y los Estados Unidos es el valor de la diferencia entre los Estados Unidos y los Estados Unidos.
+2. **中等。**加入首条件:将第 0 固定为给定值,采样其余──测定值如何传播──
+3. **困难。**Usando difusores HuggingFace en la GPU local 运行CogVideoX-2B──为6秒 720p 片段计时 20 步推理,剖析时空注意力以找出瓶──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Video VAE | "3-D VAE" | Encoder that compresses `(T, H, W, C)` → spatiotemporal latent. |
-| Patches | "The tokens" | Fixed-size 3-D blocks of the latent; input to the DiT. |
-| Factorized attention | "Spatial + temporal" | Run attention over space, then over time; skip full 3-D attention. |
-| Image-to-video (I2V) | "Animate this photo" | Model takes an image + text, outputs a video that starts from it. |
-| Keyframe conditioning | "Anchor frames" | Pin specific frames to control the video's arc. |
-| Motion brush | "Directional hint" | UI input where the user paints motion vectors onto the image. |
-| Re-captioning | "Dense captions" | Using an LLM to re-label training clips with detailed prompts. |
-| Flicker | "Temporal artifact" | Frame-to-frame inconsistency; fixed with coupled denoising. |
+| 视频 VAE（Video VAE） | “三维 VAE” | 将 `(T, H, W, C)` 压缩为时空潜变量的编码器。 |
+| 图块（Patches） | “词元” | 潜变量中固定大小的三维块，作为 DiT 输入。 |
+| 分解注意力（Factorized Attention） | “空间加时间” | 先在空间做注意力，再在时间做，跳过完整三维注意力。 |
+| 图生视频（Image-to-Video，I2V） | “让这张照片动起来” | 模型接收图像和文本，输出从该图像开始的视频。 |
+| 关键帧条件（Keyframe Conditioning） | “锚定帧” | 固定特定帧以控制视频变化过程。 |
+| 运动画笔（Motion Brush） | “方向提示” | 用户在图像上绘制运动向量的界面输入。 |
+| 重描述（Re-captioning） | “密集描述” | 用大语言模型（LLM）为训练片段重新标注详细提示词。 |
+| 闪烁（Flicker） | “时间伪影” | 帧间不一致，通过耦合去噪修复。 |
 
-## Nota de producción: los video latente son un problema de ancho de banda de memoria
+## 生产说明: Vídeo potencial de cambio de volumen de memoria (VIDEO)
 
-Un clip 1080p de 10 segundos a 24 fps es de 240 cuadros × 1920 × 1080 × 3 ≈ 1,5 GB de píxeles crudos.`2 × spatial × 2 × temporal`El tiempo de transcursión es de aproximadamente 100 MB por solicitud. ejecutar esto a través de un DiT espacio-temporal durante 30 pasos en el lote 1 y se está moviendo ~3 GB/paso a través de HBM  ancho de banda de memoria, no FLOPs, es el cuello de botella.
+10 segundos 1080p、24 fps 片段 por 240  × 1920 × 1080 × 3 ≈ 1.5 GB 原始像素──经过 4 倍视频 VAE 压缩(`2 × spatial × 2 × temporal`), por solicitud potencial de variación de aproximadamente 100 MB;; lote de 1 ̊运行时空 DiT 30 ̊, cada paso a través de alta banda ancha内存(Memoria de banda ancha alta, HBM) traslado de aproximadamente 3 GB, botella  ̊ es de larga y no flota de carga ̊
 
-Tres botones de producción, todos directamente de la producción-inferencia literatura capítulo de inferencia:
+Tres proyectos de producción están directamente derivados de los capítulos de producción y de la literatura de la producción:
 
-- **TP across the DiT.**Los modelos de texto a video son rutinariamente ≥10B parámetros. TP = 4 en 4 H100s es estándar; PP = 2 × TP = 2 para los modelos de clase 405B. La latencia por paso disminuye aproximadamente linealmente con TP hasta la pared de reducción total.
-- **Frame batching = continuous batching.**En el momento de la generación, el video es conceptualmente un lote de cuadros unidos por la atención.`t+1`mientras que el marco `t-1`se devuelve, si la arquitectura del modelo permite la generación de ventanas deslizantes.
-- **Clip-level prefill cache.**Para la imagen a video, el condicionamiento de primer marco es análogo al preenrollo de LLM: computa una vez, reutiliza a través de los pases del decodificador temporal.
+- **DiT 张量并行（Tensor Parallelism，TP）。**文生视频模型通常 ≥10B 参数──4 张 H100 上 TP=4 很常见;405B 级模型使用流水线并行(Pipeline Parallelism,PP) =2 × TP=2──在触及全规约(All-reduce)瓶前,每步延迟随 TP 大致线性下降──
+- **帧批处理即连续批处理（Continuous Batching）。**Se trata de un conjunto de vídeos que se conectan con la atención.`t-1`时开始染 `t+1`¿Qué es eso?
+- **片段级预填充缓存（Prefill Cache）。**图生视频的首条件类似LLM 提示词预填充,计算一次,跨时间解码过程重复使用,本质是视频的关键值缓存(KV-cache) ⋅
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Brooks et al. (2024). Video generation models as world simulators](https://openai.com/index/video-generation-models-as-world-simulators/) Informe técnico de Sora.
-- [Yang et al. (2024). CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer](https://arxiv.org/abs/2408.06072) CogVideoX.
-- [Kong et al. (2024). HunyuanVideo: A Systematic Framework for Large Video Generative Models](https://arxiv.org/abs/2412.03603) HunyuanVideo.
-- [Genmo (2024). Mochi-1 Technical Report](https://www.genmo.ai/blog/mochi) Mochi-1.
-- [Alibaba (2025). WAN 2.2](https://wanvideo.io/) abrir SOTA a mediados de 2025.
-- [Ho, Salimans, Gritsenko et al. (2022). Video Diffusion Models](https://arxiv.org/abs/2204.03458) el papel de difusión de vídeo seminal.
-- [Blattmann et al. (2023). Align your Latents (Video LDM)](https://arxiv.org/abs/2304.08818) El ancestro de la difusión de vídeo estable.
+- [Brooks 等（2024）：作为世界模拟器的视频生成模型（Video generation models as world simulators）](https://openai.com/index/video-generation-models-as-world-simulators/):Sora 技术报告。
+- [Yang 等（2024）：CogVideoX：采用专家 Transformer 的文生视频扩散模型（CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer）](https://arxiv.org/abs/2408.06072)¿Qué es eso?
+- [Kong 等（2024）：HunyuanVideo：大型视频生成模型的系统框架（HunyuanVideo: A Systematic Framework for Large Video Generative Models）](https://arxiv.org/abs/2412.03603)El video es un video de Hunyuan.
+- [Genmo（2024）：Mochi 1 预览版模型卡（Mochi 1 preview model card）](https://huggingface.co/genmo/mochi-1-preview)Mochi-1:
+- [Alibaba（2025）：WAN 2.2](https://wanvideo.io/):2025 año más avanzado modelo abierto 
+- [Ho、Salimans、Gritsenko 等（2022）：视频扩散模型（Video Diffusion Models）](https://arxiv.org/abs/2204.03458)El tema es:
+- [Blattmann 等（2023）：对齐你的潜变量（Align your Latents，Video LDM）](https://arxiv.org/abs/2304.08818):Precedente de la difusión de vídeo estable

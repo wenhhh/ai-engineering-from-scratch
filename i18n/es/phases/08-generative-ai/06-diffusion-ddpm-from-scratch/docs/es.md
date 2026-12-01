@@ -1,67 +1,67 @@
-# Modelos de difusión  DDPM desde cero
+# 扩散模型: desde零实现 DDPM(Modelos de difusión  DDPM desde cero)
 
-> Ho, Jain, Abbeel (2020) dio al campo una receta que no podía dejar de hacer. Destruye los datos con ruido en mil pequeños pasos. Entrenar una red neuronal para predecir el ruido. Invertir el proceso a la inferencia. Hoy en día cada imagen, video, 3D y modelo musical corriente en este bucle, posiblemente con flujo de coincidencia o trucos de consistencia en la parte superior.
+> Ho, Jain, Abel, ha dado un esquema difícil de abandonar en todo el campo: con 1000 pequeños pasos para aumentar el ruido y destruir datos, entrenar un ruido de predicción de la red neuronal, volver a realizar un proceso de inversión en el tiempo de la teoría.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-¿ Quieres una muestra para ?`p_data(x)`Los GAN juegan un juego de mínimas que a menudo divergen. Los VAEs producen muestras borrosas de un decodificador gaussiano. Lo que realmente se quiere es un objetivo de entrenamiento que es (a) una sola pérdida estable (sin punto de sella, sin mínimas), (b) un límite inferior en `log p(x)`(por lo que tiene probabilidades), y (c) muestras que coinciden con la calidad de SOTA.
+Necesitas$p_{\text{data}}(x)$La formación de los estudiantes de la universidad de la Universidad de San Francisco en la Universidad de San Francisco en San Francisco, California, se desarrolla en el campo de la educación y la educación.$\log p(x)$de la siguiente línea de la línea de producción.
 
-Sohl-Dickstein et al. (2015) tenía una respuesta teórica: definir una cadena de Markov `q(x_t | x_{t-1})`que gradualmente añade ruido Gaussian, y entrenar una cadena inversa`p_θ(x_{t-1} | x_t)`En el año 2020 se produjo muestras de última generación. En 2022 se convirtió en la difusión estable. En 2026 es el sustrato.
+Sohl-Dickstein etc. (2015) dio la respuesta teórica: definir gradualmente añadir al ruido de la cadena de Markov)$q(x_t \mid x_{t-1})$, reentrenamiento contra la cadena$p_\theta(x_{t-1} \mid x_t)$去噪──Ho、Jain、Abbeel(2020)说明损失可简化为一行:预测噪声,并理了数学推导──2020年它还只是新奇方法;2021年产生最先进样本;2022年成为稳定扩散;2026年则已成为底层基础──
 
-## El concepto
+## 概念(El concepto)
 
-![DDPM: forward noise, reverse denoise](../assets/ddpm.svg)
+![DDPM：正向加噪，反向去噪](../assets/ddpm.svg)
 
-**Forward process `q`.**Añadir el ruido Gaussian `T`La forma cerrada  la razón por la que la matemática es tratable  es que el paso acumulativo es también gaussiano:
+**正向过程（Forward Process）$q$。**¿ Qué ?$T$个小步添加高的噪音. Su expresión cerrada, es decir, la razón matemáticamente manejable, en los pasos acumulados sigue siendo de alta distribución:
 
-```
-q(x_t | x_0) = N( sqrt(α̅_t) · x_0,  (1 - α̅_t) · I )
-```
-
-donde`α̅_t = ∏_{s=1..t} (1 - β_s)`para un calendario de `β_t`- Escoge .`β_t`de 1e-4 a 0,02 linealmente en T=1000 pasos y `x_T`es aproximadamente `N(0, I)`¿ Qué ?
-
-**Reverse process `p_θ`.**Aprenda una red neuronal .`ε_θ(x_t, t)`que predice el ruido que se agregó.`x_t`, se denota por:
-
-```
-x_{t-1} = (1 / sqrt(α_t)) · ( x_t - (β_t / sqrt(1 - α̅_t)) · ε_θ(x_t, t) )  +  σ_t · z
+```math
+q(x_t \mid x_0) = \mathcal{N}\left( \sqrt{\bar{\alpha}_t} \cdot x_0, (1 - \bar{\alpha}_t) \cdot I \right)
 ```
 
-donde`σ_t`es cualquiera `sqrt(β_t)`La expresión es fea pero es sólo álgebra  resolver para `x_{t-1}`dado el posterior `q(x_{t-1} | x_t, x_0)`y sustituyendo `x_0`con su estimación de ruido prevista.
+Entre ellos,$\beta_t$调度有                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $\bar\alpha_t = \prod_{s=1}^{t} (1 - \beta_s)$¿Qué quieres?$\beta_t$En el$T=1000$Paso medio desde 1e-4 线性升至0.02,$x_T$Es casi como si ...$\mathcal{N}(0, I)$¿Qué es eso?
 
-**Training loss.**
+**反向过程（Reverse Process）$p_\theta$。**Aprender a hacer más ruido en la red neuronal$\epsilon_\theta(x_t, t)$                                                                                                                                                                                                                                                              $x_t$, según el ruido:
 
+```math
+x_{t-1} = \frac{1}{\sqrt{\alpha_t}} \cdot \left( x_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}} \cdot \epsilon_\theta(x_t, t) \right) + \sigma_t \cdot z
 ```
-L_simple = E_{x_0, t, ε} [ || ε - ε_θ( sqrt(α̅_t) · x_0 + sqrt(1 - α̅_t) · ε,  t ) ||² ]
+
+Entre ellos $\sigma_t$Por lo tanto ,$\sqrt{\beta_t}$O aprender de la diferencia. La expresión aunque difícil de ver, es sólo un número: según la experiencia posterior.$q(x_{t-1} \mid x_t, x_0)$¿ Qué es eso ?$x_{t-1}$, re-$x_0$∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙    ∙                                                                                                                                                                                                                                                                                                                                                                                                                 
+
+**训练损失。**
+
+```math
+L_{\text{simple}} = \mathbb{E}_{x_0, t, \epsilon} \left[ \left\lVert \epsilon - \epsilon_\theta\left( \sqrt{\bar{\alpha}_t} \cdot x_0 + \sqrt{1 - \bar{\alpha}_t} \cdot \epsilon, t \right) \right\rVert^2 \right]
 ```
 
-Muestra `x_0`de los datos, elige un aleatorio `t`, muestra `ε ~ N(0, I)`, calcular el ruido .`x_t`En un tiro a través de la forma cerrada, y regresar al ruido.
+Desde el medio de datos$x_0$, con su elección$t$, así .$\epsilon \sim \mathcal{N}(0, I)$, con un discurso cerrado , una vez calculado con ruido .$x_t$, luego regreso al ruido, una pérdida, no hay poca cantidad, no hay conocimiento, no hay habilidades para la parámetros.
 
-**Sampling.**Comienza .`x_T ~ N(0, I)`. Iterar el paso inverso de `t = T`¿ Qué ?`1`- Ya lo he hecho.
+**采样（Sampling）。**Desde$x_T \sim \mathcal{N}(0, I)$开始,按 $t = T$Hasta 1 代反向步, es decir, completar.
 
-## Por qué funciona
+## ¿Por qué funciona?
 
-Tres intuiciones:
+Tres cosas directas:
 
-1. **Denoising is easy; generating is hard.**En el`t=T`La red tiene que resolver un problema trivial.`t=0`La red sólo tiene que limpiar unos pocos píxeles.`t`, el problema es difícil pero la red tiene muchos gradientes que fluyen a través de los mismos pesos de cada nivel de ruido.
+1. **去噪容易，生成困难。**En el$t=T$Cuando los datos son ruidos, la red debe resolver un simple problema; en$t=0$时网络只需清理少量像素──中中 $t$El problema es difícil, pero todos los niveles de ruido de gran escala pasan por el mismo peso.
 
-2. **Score matching in disguise.**Vincent (2011) demostró que predecir el ruido es equivalente a estimar `∇_x log q(x_t | x_0)`, el * puntaje*. El SDE inverso utiliza este puntaje para subir el gradiente de densidad  un paseo aleatorio guiado hacia regiones de alta probabilidad.
+2. **变相的分数匹配（Score Matching）。**Vincent ((2011) prueba, predicción ruido igual al precio de estimación $\nabla_x \log q(x_t \mid x_0)$,即*分数(Score) *。反向随机微分方程(Stochastic Differential Equation,SDE) con él a lo largo de la escala de densidad, forma hacia la región de alta probabilidad de tener un buen camino.
 
-3. **The ELBO reduces to simple MSE.**El límite inferior de variación completa tiene un término KL por paso de tiempo. Con la parámetriz de DDPM, esos términos KL se simplifican a MSE en predicción del ruido con coeficientes específicos; Ho redujo los coeficientes (llamándolo pérdida "simplificada") y la calidad *mejorada*.
+3. **证据下界（Evidence Lower Bound，ELBO）简化为均方误差（Mean Squared Error，MSE）。**完整变分下界 Cada paso del tiempo tiene KL 项. Después de adoptar DDPM 参数化, estos项 se simplifican para llevar un determinado系数 de ruido predicción MSE; Ho de quitar系数, denominado 简单损失,质量反而*提高*。
 
 ```figure
 diffusion-denoise
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`La red es una pequeña MLP que toma un`(x_t, t)`El entrenamiento es la pérdida de una línea.
+`code/main.py`                                                                                                                                                                                                                                                              $(x_t, t)$Y output predicción de ruido de microtipo de capas múltiples de percepción de máquina (MLP) ⋅ entrenamiento de la adopción de una línea de pérdida, de la adopción 代反向链
 
-### Paso 1: el calendario anticipado (formulario cerrado)
+### Paso 1: el calendario de adelanto (forma cerrada))
 
 ```python
 betas = [1e-4 + (0.02 - 1e-4) * t / (T - 1) for t in range(T)]
@@ -73,7 +73,7 @@ for a in alphas:
     alpha_bars.append(cum)
 ```
 
-### Paso 2: muestra `x_t`en un solo disparo
+### Paso 2: Una vez que se toma el ejemplo`x_t`(Pase 2: muestra x_t en una toma)
 
 ```python
 def forward_sample(x0, t, alpha_bars, rng):
@@ -83,7 +83,7 @@ def forward_sample(x0, t, alpha_bars, rng):
     return x_t, eps
 ```
 
-### Paso 3: un paso de entrenamiento
+### 第 3 步:一次训练步骤(Pase 3: un paso de entrenamiento)
 
 ```python
 def train_step(x0, model, alpha_bars, rng):
@@ -94,7 +94,7 @@ def train_step(x0, model, alpha_bars, rng):
     return loss, gradient_step(model, ...)
 ```
 
-### Paso 4: muestreo inverso
+### Se trata de un proceso de análisis de datos y de análisis de datos.
 
 ```python
 def sample(model, alpha_bars, T, rng):
@@ -108,78 +108,78 @@ def sample(model, alpha_bars, T, rng):
     return x
 ```
 
-Para un problema 1-D con 40 pasos de tiempo y una MLP de 24 unidades, esto aprende la mezcla de dos modos en ~200 épocas.
+Para 40 pasos de tiempo, 24 unidades de MLP, aproximadamente 200 sesiones de entrenamiento se pueden realizar en dos formas de distribución mixta.
 
-## Condicionamiento del tiempo
+## 时间条件(Condicionamiento del tiempo)
 
-La red necesita saber qué paso de tiempo está denonizando.
+网络需要知道正在对什么时间步走噪音.
 
-- **Sinusoidal embedding.**Como el codificación de posición de Transformer.`embed(t) = [sin(t/ω_0), cos(t/ω_0), sin(t/ω_1), ...]`Pasar por una MLP, transmitir a la red.
-- **Film / group-norm conditioning.**El proyecto de incorporación a escala/bias por canal (FiLM) en cada bloque.
+- **正弦嵌入（Sinusoidal Embedding）。**类似变压器 位置编码──$\text{embed}(t) = [\sin(t/\omega_0), \cos(t/\omega_0), \sin(t/\omega_1), \ldots]$◊ 经 MLP 后广播进网络──
+- **FiLM／组归一化条件控制（Group-norm Conditioning）。**Cada bloque se incorporará a la proyección para el proceso de reducción / desviación (FiLM)
 
-Nuestro código de juguete usa sinusoidal → concat.
+玩具代码使用正弦嵌入再拼接──生产 U-Net 使用 FiLM──
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Schedule matters a lot.**Lineal `β`Es el DDPM predeterminado pero el cronograma cosino (Nichol & Dhariwal, 2021) da una mejor FID para el mismo cálculo.
-- **Timestep embedding is fragile.**Pasando en bruto`t`como un flotador funciona para juguete 1-D pero no para imágenes; siempre use una incorporación adecuada.
-- **V-prediction vs ε-prediction.**Para regímenes estrechos (t muy pequeños o muy grandes), `ε`El sistema de predicción de V (`v = α·ε - σ·x`) es más estable; SDXL, SD3 y Flux lo utilizan.
-- **Classifier-free guidance.**En la inferencia, calcular tanto condicional como incondicional `ε`, entonces`ε_cfg = (1 + w) · ε_cond - w · ε_uncond`con`w ≈ 3-7`- Se trata de la Lección 8.
-- **1000 steps is a lot.**La producción utiliza DDIM (20-50 pasos), DPM-Solver (10-20 pasos) o destilación (1-4 pasos).
+- **调度影响很大。**线性   línea $\beta$Es el valor de la DDPM 默认, pero el tiempo de cambio de la NICOL y Dhariwal (2021) en el mismo cálculo FID mejor mejor.
+- **时间步嵌入容易出问题。**Se iniciará$t$作为浮点数输入在一维玩具中可行,图像中不行;始终使用恰当嵌入──
+- **v 预测与 ε 预测（V-prediction vs ε-prediction）。**En la zona de trabajo (t 很小或很大)$\epsilon$Su nombre es el de la familia de los "Profesores".$v = \alpha \cdot \epsilon - \sigma \cdot x$) más estable;SDXL、SD3、Flux todos lo usan.
+- **无分类器引导（Classifier-Free Guidance，CFG）。**推理时计算条件与无条件 $\epsilon$, y luego por$\epsilon_{\text{cfg}} = (1 + w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$混合,$w \approx 3\text{-}7$△见第 08 课──
+- **1000 步太多。**Produce un modelo de difusión implícita (DDIM;20 a 50 pasos)  Solucionador de DPM (DPM)  10 a 20 pasos) o蒸 (1 a 4 pasos)  12 课──
 
-## Usalo
+## 实际应用(Use It)
 
-| Role | Typical stack in 2026 |
+| 用途 | 2026 年典型技术栈 |
 |------|-----------------------|
-| Image pixel-space diffusion (small, toy) | DDPM + U-Net |
-| Image latent diffusion | VAE encoder + U-Net or DiT (Lesson 07) |
-| Video latent diffusion | Spatiotemporal DiT (Sora, Veo, WAN) |
-| Audio latent diffusion | Encodec + diffusion transformer |
-| Science (molecules, proteins, physics) | Equivariant diffusion (EDM, RFdiffusion, AlphaFold3) |
+| 图像像素空间扩散（小型、玩具） | DDPM + U-Net |
+| 图像潜空间扩散 | VAE 编码器 + U-Net 或扩散 Transformer（Diffusion Transformer，DiT；第 07 课） |
+| 视频潜空间扩散 | 时空 DiT（Sora、Veo、WAN） |
+| 音频潜空间扩散 | Encodec + 扩散 Transformer |
+| 科学（分子、蛋白质、物理） | 等变扩散（Equivariant Diffusion；EDM、RFdiffusion、AlphaFold3） |
 
-La difusión es la columna vertebral generativa universal. La coincidencia de flujo (lección 13) es el competidor 2024-2026 que generalmente gana en velocidad de inferencia por la misma calidad.
+扩散是通用生成骨干──流匹配(Flow Matching,第 13 课) es el competidor de 2024 a 2026 años, normalmente se piensa más rápido bajo el mismo calidad.
 
-## Envío
+## 交付成果(Envío)
 
-Salva .`outputs/skill-diffusion-trainer.md`. La habilidad toma un conjunto de datos + presupuesto y resultados de cálculo: horario (lineal/cosino/sigmoide), objetivo de predicción (ε/v/x), número de pasos, escala de orientación, familia de muestras y un protocolo de evaluación.
+保存 `outputs/skill-diffusion-trainer.md` habilidades de recepción de datos y presupuesto de cálculo,  output:调度 (线性/余弦/sigmoid) 预测目标 (ε/v/x) 步数、引导尺度、采样器类别和评估方案──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**Cambiar T de 40 a 10 en `code/main.py`¿Cómo se degrada la calidad de la muestra (histograma visual de las salidas)?
-2. **Medium.**Cambiar de la predicción ε a la predicción v. Retomar el paso inverso. Comparar la calidad final de la muestra.
-3. **Hard.**Añadir una guía sin clasificador. Condición en una etiqueta de clase `c ∈ {0, 1}`, bajar el 10% del tiempo durante el entrenamiento y en el tiempo de muestreo de uso `ε = (1+w)·ε_cond - w·ε_uncond`. Medir la tasa de impacto en el modo condicional en `w = 0, 1, 3, 7`¿ Qué ?
+1. **简单。**¿ Qué ?`code/main.py`¿Cómo se reduce la producción de la estructura de la estructura? ¿Cuánto tiempo se reduce la producción de la estructura de la estructura?
+2. **中等。**Desde ε 预测改成 v 预测, redireccionar hacia el regreso, comparar la calidad final.
+3. **困难。**加入 CFG──以类别标签 $c \in \lbrace 0, 1 \rbrace$Para ello, el entrenamiento tiene un 10% de probabilidad de abandonar las etiquetas,$\epsilon = (1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$◊ la medida $w = 0, 1, 3, 7$时条件模式命中率──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Forward process | "Adding noise" | Fixed Markov chain `q(x_t \| x_{t-1})` that destroys the data. |
-| Reverse process | "Denoising" | Learned chain `p_θ(x_{t-1} \| x_t)` that reconstructs the data. |
-| β schedule | "The noise ladder" | Per-step variance; linear, cosine, or sigmoid. |
-| α̅ | "Alpha bar" | Cumulative product `∏(1 - β)`; gives closed-form `x_t` from `x_0`. |
-| Simple loss | "MSE on noise" | `\|\|ε - ε_θ(x_t, t)\|\|²`; all variational derivations collapse to this. |
-| ε-prediction | "Predict noise" | Output is the noise added; standard DDPM. |
-| V-prediction | "Predict velocity" | Output is `α·ε - σ·x`; better conditioning across t. |
-| DDPM | "The paper" | Ho et al. 2020; linear β, 1000 steps, U-Net. |
-| DDIM | "Deterministic sampler" | Non-Markov sampler, 20-50 steps, same training objective. |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions to amplify conditioning. |
+| 正向过程（Forward Process） | “加噪” | 破坏数据的固定马尔可夫链 $q(x_t \mid x_{t-1})$。 |
+| 反向过程（Reverse Process） | “去噪” | 重建数据的学习链 $p_\theta(x_{t-1} \mid x_t)$。 |
+| β 调度（β Schedule） | “噪声阶梯” | 每步方差，可以是线性、余弦或 sigmoid。 |
+| α̅ | “Alpha bar” | 累积乘积 $\prod (1 - \beta)$；给出从 $x_0$ 得到 $x_t$ 的闭式形式。 |
+| 简单损失（Simple Loss） | “噪声上的 MSE” | $\lVert \epsilon - \epsilon_\theta(x_t, t) \rVert^2$；所有变分推导最终归于此。 |
+| ε 预测（ε-prediction） | “预测噪声” | 输出所加噪声，标准 DDPM 做法。 |
+| v 预测（V-prediction） | “预测速度” | 输出 $\alpha \cdot \epsilon - \sigma \cdot x$，跨 t 的条件性质更好。 |
+| 去噪扩散概率模型（Denoising Diffusion Probabilistic Model，DDPM） | “那篇论文” | Ho 等，2020；线性 β、1000 步、U-Net。 |
+| DDIM | “确定性采样器” | 非马尔可夫采样器，20 至 50 步，训练目标相同。 |
+| 无分类器引导（Classifier-Free Guidance） | “CFG” | 混合条件和无条件噪声预测，强化条件控制。 |
 
-## Nota de producción: la inferencia de difusión es un problema de recuento de pasos
+## 生产说明:扩散推理的核心是步数(Nota de producción: la inferencia de difusión es un problema de recuento de pasos)
 
-El documento DDPM ejecuta T=1000 pasos invertidos. Nadie envía eso en producción. Cada pila de inferencias real elige una de tres estrategias  y cada mapa limpio a la producción de enmarcado de "de dónde viene la latencia":
+DDPM 论文运行 T=1000 个反向步骤――生产没有人这样做―― 实际推理都从三类策略中选择,每类都可应对生产问题延迟来自哪里:
 
-1. **Faster sampler, same model.**DDIM (20-50 pasos), DPM-Solver++ (10-20), UniPC (8-16).`ε_θ`Los pesos están intactos, reduce la latencia 20 a 50 veces.
-2. **Distillation.**Entrenar a un estudiante a coincidir con el maestro en menos pasos: Distillación progresiva (2 → 1), Modelos de consistencia (arbitrario → 1-4), LCM, SDXL-Turbo, SD3-Turbo.
-3. **Caching and compilation.** `torch.compile(unet, mode="reduce-overhead")`, los retrocesos de difusión de TensorRT-LLM,`xformers`/SDPA atención, bf16 pesos. Cortes por paso latencia ~ 2×.
+1. **更快采样器，同一模型。**DDIM(20 hasta 50 步) 、DPM-Solver++(10 hasta 20) 、UniPC(8 hasta 16)  Directamente sustituye el ciclo de inversión, ̇$\epsilon_\theta$权重──延迟降低 20 至 50 倍──
+2. **蒸馏（Distillation）。**訓練学生用更少步数匹配教师:渐进蒸(Progresivos destilados;2 → 1)、一致性模型(Modelos de coherencia;任意步数 → 1 至 4)、LCM、SDXL-Turbo、SD3-Turbo──再降低 5 至 10 倍延迟,但需要重新训练──
+3. **缓存与编译。** `torch.compile(unet, mode="reduce-overhead")`、TensorRT-LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `xformers`/SDPA 注意力、bf16 权重──每步延迟约降低 2 倍,可与 (1)、(2) 叠加──
 
-Para un servidor de difusión de producción la conversación presupuestaria es la misma que la literatura de producción describe para LLM: la latencia es `num_steps × step_cost + VAE_decode`, el rendimiento es `batch_size × (num_steps × step_cost)^-1`. TTFT es pequeño (un paso); TPOT-equivalente es el tiempo de respuesta completo porque la generación de imágenes es "todo a la vez" desde la perspectiva del usuario.
+La discusión de la producción de servicios de distribución de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios`num_steps × step_cost + VAE_decode`, por lo que`batch_size × (num_steps × step_cost)^-1`△首词元时间(Time to First Token,TTFT) 很小(一步); equivalente a cada输出词元时间(Time per Output Token,TPOT) △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                  
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Sohl-Dickstein et al. (2015). Deep Unsupervised Learning using Nonequilibrium Thermodynamics](https://arxiv.org/abs/1503.03585) el papel de difusión, antes de su tiempo.
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239) DDPM.
-- [Song, Meng, Ermon (2021). Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502) DDIM, menos pasos.
-- [Nichol & Dhariwal (2021). Improved DDPM](https://arxiv.org/abs/2102.09672) horario cosino, variación aprendida.
-- [Dhariwal & Nichol (2021). Diffusion Models Beat GANs on Image Synthesis](https://arxiv.org/abs/2105.05233) Orientación del clasificador.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) CFG.
-- [Karras et al. (2022). Elucidating the Design Space of Diffusion-Based Generative Models (EDM)](https://arxiv.org/abs/2206.00364) Notas unificadas, receta más limpia.
+- [Sohl-Dickstein 等（2015）：利用非平衡热力学进行深度无监督学习（Deep Unsupervised Learning using Nonequilibrium Thermodynamics）](https://arxiv.org/abs/1503.03585)El tema es:
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239)¿Qué es eso?
+- [Song、Meng、Ermon（2021）：去噪扩散隐式模型（Denoising Diffusion Implicit Models）](https://arxiv.org/abs/2010.02502)¡DIM, menos pasos!
+- [Nichol 与 Dhariwal（2021）：改进 DDPM（Improved DDPM）](https://arxiv.org/abs/2102.09672):余弦调度、可学习方差──
+- [Dhariwal 与 Nichol（2021）：扩散模型在图像合成上击败 GAN（Diffusion Models Beat GANs on Image Synthesis）](https://arxiv.org/abs/2105.05233)Por ejemplo, el número de personas que se encuentran en el centro de la ciudad es de 1.
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)¿Qué es eso?
+- [Karras 等（2022）：阐明基于扩散的生成模型设计空间（Elucidating the Design Space of Diffusion-Based Generative Models，EDM）](https://arxiv.org/abs/2206.00364)Unidad de los símbolos, el esquema más claro.

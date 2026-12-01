@@ -1,90 +1,90 @@
-# Flujo de la combinación y flujos rectificados
+# 流匹配与整流流(Correntamiento de flujo y flujos rectificados)
 
-> Los modelos de difusión toman pasos de muestreo de 20-50 porque recorren un camino curvo desde el ruido hasta los datos. La coincidencia de flujo (Lipman et al., 2023) y el flujo rectificado (Liu et al., 2022) entrenaron caminos rectos.
+>  El modelo de propagación del ruido se desplaza por el camino de la música a los datos, por lo que se necesitan 20 a 50 pasos de selección.                                                                                                                                                                                                                                             
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-El proceso inverso de DDPM es un paseo estocástico de 1000 pasos desde `N(0, I)`El bloqueador es que el ODE que resuelve el proceso inverso es rígido; el camino es curvo.
+El proceso de reversación del DDPM es de$\mathcal{N}(0, I)$De acuerdo con el estudio de la teoría de la distribución de datos, el método de cálculo de la diferenciación de datos se reduce a 20 a 50 pasos de determinación.
 
-Si pudieras entrenar el modelo de tal manera que el camino del ruido a los datos fuera una *línea recta*, un solo paso de Euler de `t=1`¿ Qué ?`t=0`La combinación de flujos construye esto directamente: definir una interpolación en línea recta desde`x_1 ∼ N(0, I)`¿ Qué ?`x_0 ∼ data`, entrenar un campo vectorial `v_θ(x, t)`para coincidir con su derivada del tiempo, integrar en la inferencia.
+Si puede hacer que el ruido del modelo hasta el camino de datos se convierta en *direct line*, desde $t=1$¿ Qué ?$t=0$de un solo Euler 步就可行──流匹配(Flow Matching) directamente así$x_1 \sim \mathcal{N}(0, I)$¿ Qué ?$x_0 \sim \text{data}$de la línea directa, entrenamiento de la línea de escala $v_\theta(x, t)$匹配时间导数,推理时积分──
 
-El flujo rectificado (Liu 2022) va más allá: endereza iterativamente los caminos con un procedimiento de reflujo que produce un ODE progresivamente más cercano a lineal. Después de dos iteraciones de reflujo, un muestrador de 2 pasos coincide con la calidad de DDPM de 50 pasos.
+整流流(Relictado Flujo;Liu,2022) Más adelante: a través de la corriente de carga (Reflow) 代拉直路径,让 ODE 逐步接近线性──
 
-## El concepto
+## 概念(El concepto)
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### Flujo en línea recta
+### Directamente (direct line flow)
 
-Definición:
+ definición:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-donde`x_0 ~ data`y `x_1 ~ N(0, I)`La derivada temporal a lo largo de esta línea recta es constante:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-Define un campo vectorial neuronal `v_θ(x_t, t)`y entrenarlo para que coincida con esta derivada:
+Entre ellos $x_0 \sim \text{data}$¿ Qué ?$x_1 \sim \mathcal{N}(0, I)$  El número de direcciones de tiempo de esta línea recta es constante:
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-Esto es el**conditional flow matching**El programa de formación de la ODE no se puede deshacer nunca.`(x_0, x_1, t)`y el regreso.
-
-### Muestreo
-
-En la inferencia, integra el campo vectorial aprendido *retroceder* en el tiempo:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-Comience en`x_1 ~ N(0, I)`, Euler-paso hacia abajo a `t=0`¿ Qué ?
+定义神经向量场                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $v_\theta(x_t, t)$, entrenar la adaptación a la dirección:
 
-### Flujo rectificado (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-El flujo en línea recta funciona pero los caminos aprendidos no son *realmente rectos*  se curvan porque muchos `x_0`s puede mapear a la misma `x_1`. Paso de reflujo del flujo rectificado:
+Eso es todo.**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023)  entrenamiento no necesita simulación,  no desarrolla ODE  sólo toma $(x_0, x_1, t)$Y regresó.
 
-1. Modelo de flujo de tren v_1 con emparejamientos aleatorios.
-2. Muestra N pares `(x_1, x_0)`integrando v_1 de `x_1`hasta su aterrizaje `x_0`¿ Qué ?
-3. Como los pares ahora están "pareados con ODE", el interpolante en línea recta entre ellos es realmente más plano.
-4. Repito, ¿qué quieres?
+### 采样(Muestreo)
 
-En la práctica, las iteraciones de reflow 2 te llevan a una aproximación lineal, permitiendo inferir en 2-4 pasos. SDXL-Turbo, SD3-Turbo, LCM son todos modelos destilados de flujo.
+推理时沿时间*反向*积分学习到的向量场:
 
-### Por qué esto ganó las imágenes en 2024
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
+
+Desde$x_1 \sim \mathcal{N}(0, I)$开始, con Euler 步降到 $t=0$¿Qué es eso?
+
+### 整流流(Liu,2022)(Flujo rectificado (Liu 2022))
+
+La línea de aprendizaje es efectiva, pero el camino de aprendizaje no es directo, porque muchos$x_0$Se puede proyectar a la misma.$x_1$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , y , , , , , , , y , , , y , , , , , y , , , , , , y , , , , y , y , , , , y , , y , , , y , , , y , , , y , y , , y , , , y , y , y , , y , y , , y , y , y , , , y , y , , , y , , y , , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y , y
+
+1. Usar el modelo de entrenamiento de tiempo$v_1$¿Qué es eso?
+2. ¿ Qué ?$v_1$Desde$x_1$积分至落点 $x_0$, por ejemplo ,$(x_1, x_0)$¿Qué es eso?
+3. En estos ejemplos de entrenamiento de pareja$v_2$配对现在经过ODE 匹配, entre ambos los valores de la línea directa de inserción es realmente más plano
+4. ¿Qué es eso?
+
+En la práctica, 2 veces el flujo de carga puede acercarse a la línea, realizando 2 a 4 pasos de la teoría.
+
+### ¿Por qué 2024 años en el campo de imágenes vencer?
 
 Tres razones:
 
-1. **Simulation-free training** no se despliegan ODE durante la formación, trivial para su implementación.
-2. **Better loss geometry** Los caminos rectos tienen una señal-ruido consistente, mientras que la pérdida ε-DDPM tiene una negativa SNR en los bordes del horario.
-3. **Faster inference** 4-8 pasos con calidad SDXL-Turbo; 1 paso con destilación de consistencia.
+1. **训练无需模拟**El entrenamiento no se desarrolla ODE, se realiza simplemente.
+2. **损失几何更好**El Ratio de señal-ruido, SNR) coincide, mientras que el DDPM ε 损失在调度两端 SNR 差──
+3. **推理更快**4: Hasta 8 pasos para alcanzar la calidad de SDXL-Turbo;
 
-## Corresponde flujo vs DDPM  la conexión exacta
+## 流匹配与 DDPM 的精确联系(Flow matching vs DDPM  la conexión exacta)
 
-El flujo que coincide con una trayectoria condicional de Gauss es la difusión *con un horario de ruido específico*.`x_t = α(t) x_0 + σ(t) x_1`el tiempo y el flujo coinciden con la recuperación de la difusión reformulada de Stratonovich con `v = α'·x_0 - σ'·x_1`Los dos son algebraicamente equivalentes para las rutas de Gaussian.
+El flujo de la vía de alta condición es la *difusión* bajo la *ordenada de ruido específica.$x_t = \alpha(t) x_0 + \sigma(t) x_1$调度,流匹配就归原为 Stratonovich 重写的扩散,$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$高斯路径下两者代数等价
 
-Lo que se añadió a la coincidencia de flujo: la *claridad* del objetivo (una velocidad plana), una pérdida más limpia y la licencia para experimentar con interpolantes no gaussianos.
+El nuevo valor añadido que trae la compatibilidad es la pérdida de la claridad* de la velocidad ordinaria) ̊ más pura, así como la libertad de experimentar sin exceso de valor de inserción¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
 ```figure
 normalizing-flow
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Implementa la coincidencia de flujo 1D en una mezcla gaussiana de dos modos.`v_θ(x, t)`En la inferencia, integra 1, 2, 4 y 20 pasos de Euler y compara la calidad de la muestra.
+`code/main.py`En el campo de la mezcla de dos modelos de alta densidad se logra una combinación de dos modos.$v_\theta(x, t)$Es un método de aprendizaje de la información de Euler, que se utiliza en el aprendizaje de Euler.
 
-### Paso 1: pérdida de entrenamiento
+### Paso 1: pérdida de entrenamiento)
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### Paso 2: Inferencia en múltiples etapas
+### Paso 2: inferencia en varios pasos)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### Paso 3: compara el número de pasos
+### 第 3 步:比较步数(Pase 3: compara el recuento de los pasos)
 
-Esperar que el muestreo de 4 pasos ya coincida con la calidad de 20 pasos  un gran problema para la latencia.
+预期四步采样器已匹配二十步质量, esto significa mucho para la demora.
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Time parameterization.**Utilizaciones de coincidencia de flujo `t ∈ [0, 1]`con`t=0`en los datos, `t=1`en el ruido.`t ∈ [0, T]`con`t=0`en los datos, `t=T`El mismo rumor, la misma dirección, en diferentes escalas.
-- **Schedule choice.**La línea recta del flujo rectificado es "el" calendario de coincidencia de flujo, pero se puede utilizar el muestreo de t-normal cosino o logit (SD3 hace esto) para una mejor cobertura a escala.
-- **Reflow cost.**Generar el conjunto de datos emparejado para reflujo es un paso de inferencia completo por muestra. Sólo recaiga cuando realmente necesita inferencia de 1-2 pasos.
-- **Classifier-free guidance still applies.**Sólo intercambiar ε por v en la combinación lineal: `v_cfg = (1+w) v_cond - w v_uncond`¿ Qué ?
+- **时间参数化。**流匹配                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $t \in [0, 1]$¿ Qué ?$t=0$Es el dato,$t=1$Es ruido.$t \in [0, T]$¿ Qué ?$t=0$Es el dato,$t=T$Es un ruido. La dirección es la misma. La medida es diferente.
+- **调度选择。**整流流直线是典型流匹配调度, pero可用余弦或logit 正态(Logit-normal) t采样(SD3 如此), mejorar la dimensión 覆盖。
+- **重流成本。**Para que el proceso de elaboración de los datos se desarrolle, cada muestra debe ser examinada por completo una vez.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**En línea $\epsilon$换成   cambió$v$¿Qué es esto ?$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$¿Qué es eso?
 
-## Usalo
+## 实际应用(Use It)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-Cada vez que un documento dice "más rápido que la difusión" en 2025-2026, casi siempre es el flujo de coincidencia + destilación.
+2025 a 2026 años de trabajo dice que la propagación es más rápida que la propagación, casi siempre se está adaptando a la disolución.
 
-## Envío
+## 交付成果(Envío)
 
-Salva .`outputs/skill-fm-tuner.md`. Skill toma una especificación de modelo de estilo de difusión y la convierte en una configuración de entrenamiento de flujo: elección de horario, distribución de muestreo de tiempo (uniforme / logit-normal), optimizador, plan de reflujo, recuento de pasos objetivo, protocolo de evaluación.
+保存 `outputs/skill-fm-tuner.md` habilidades de recepción de modelos de distribución, transformación de flujo de adaptación de entrenamiento de configuración:调度选择、时间采样分布(均/logit 正态) 优化器、重流计划、目标步数、评估方案──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`y comparar la MSE de 1 paso vs 20 pasos vs la distribución de datos real.
-2. **Medium.**Cambiar de uniforme`t`El análisis de muestras se reduce a logit-normal (concentra el análisis de muestras a mediados de t).
-3. **Hard.**Implemente una iteración de reflow: genera pareadas (x_0, x_1) integrando el primer modelo, entrena un segundo modelo en los pares y compara la calidad de la muestra en 1 paso.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, comparación de los pasos con los 20 pasos en relación con la distribución de datos reales
+2. **中等。**Desde el promedio$t$¿Se ha mejorado la calidad del modelo?
+3. **困难。**实现一次重流:积分第一个模型产生配对 $(x_0, x_1)$, en el segundo modelo de entrenamiento en par, comparación de un solo paso de la calidad de la muestra.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## Nota de producción: Flux.1-schnell es el flujo de coincidencia a su más rápido
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(Nota de producción: Flux.1-schnell es el flujo que coincide con su más rápido)
 
-La victoria de producción de flujo de coincidencia es Flux.1-schnell  un flujo-combinación DiT destilado a 1-4 pasos de inferencia manteniendo la calidad de grado Flux-dev. Niels "Run Flux en una máquina de 8GB" notebook es la receta de implementación de referencia: T5 + CLIP código, cuantizado MMDiT denoise (en 4 pasos para rápido vs 50 para dev), VAE decodificación. La contabilidad de costos:
+流匹配的生产胜利是Flux.1-schnell:将流匹配 DiT 蒸为1至4推理步骤,保留Flux-dev 级质量。Niels的在8GB 机器运行Flux笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪音(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-La regla de producción: **flow-matched base + distillation = the 2026 default for fast text-to-image.**Todos los principales proveedores envían esta combinación: SD3-Turbo (SD3 + flujo + destilación), Flux-schnell (Flux-dev + rectificado-flujo de enderezamiento), CogView-4-Flash.
+Reglas de producción:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**Los principales fabricantes de este tipo de productos están en el mercado de la tecnología de la información.
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003) flujo rectificado.
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) coincidencia de flujo.
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3, flujo rectificado a escala.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797) marco general que cubre la difusión FM +.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) Destillación en 1 paso de difusión/flujo.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042) Variante turbo.
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/) flujo de coincidencia en la producción.
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003)Todo el mundo.
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)¿Qué es lo que está pasando?
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3, en gran escala, todo el flujo.
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797)• la cobertura de la estructura general de la distribución y la adaptación.
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469)El proceso de desarrollo de la tecnología de la información
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042): Turbo 变体。
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/)Producción de productos y servicios
