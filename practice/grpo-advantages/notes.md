@@ -1,15 +1,15 @@
-## Why a group baseline
+## 为什么使用组内基线
 
-PPO subtracts a value estimate to reduce the variance of the policy gradient, and it needs a second network to learn that value. GRPO samples several answers to the same prompt and uses their mean reward as the baseline. Division by the group standard deviation puts easy and hard prompts on the same scale. A group where every answer gets the same reward has zero advantage and gives no gradient.
+PPO 通过减去状态价值估计来降低策略梯度方差，这要求额外训练第二个网络来预测该价值。GRPO 针对同一提示词采样多个回答，直接把这组回答的平均奖励当作基线，再除以组内标准差，使简单提示与困难提示处于同一尺度。若某一组所有回答获得相同的奖励，则优势值为 0，不会产生梯度。
 
-## Why the k3 estimator
+## 为什么选用 k3 估计量
 
-The exact KL needs a sum over the whole vocabulary at each position. The k3 estimator needs only the log probabilities of the sampled tokens. It is never negative, because $x - \log x - 1 \ge 0$ for $x > 0$. Its mean over tokens sampled from $\pi_\theta$ is the exact KL divergence, so it is unbiased. The paper puts this penalty in the loss and not in the reward.
+精确计算 KL 散度需要在每个位置对整个词表求和，而 k3 估计量只需用到已采样词元的对数概率。由于对所有 $x > 0$ 都有 $x - \log x - 1 \ge 0$，它永远非负；同时它对从 $\pi_\theta$ 采样词元求期望恰好等于精确 KL 散度，因而是无偏的。论文将该惩罚放在损失函数中，而不是直接写进奖励里。
 
-## What the clip does
+## 裁剪的作用
 
-When $A > 0$, the gain stops at a ratio of $1 + \epsilon$. When $A < 0$, the loss stops at $1 - \epsilon$. The minimum keeps the pessimistic term, so one batch cannot move the policy far from the policy that sampled it.
+当 $A > 0$ 时，收益在比值达到 $1 + \epsilon$ 时停止增长；当 $A < 0$ 时，损失在比值达到 $1 - \epsilon$ 时停止下降。取 `minimum` 会保留更保守悲观的那一项，从而防止单个批次让策略偏离采样策略过远。
 
-## Where this goes next
+## 下一步学习
 
-The lesson runs GRPO on a small verifier bandit. The constitutional AI lesson in phase 10 uses the same advantage for language models. Some later variants average over all tokens of the group in place of each answer, which changes the weight of long answers.
+本课会在一个小型验证器强盗机（verifier bandit）上运行 GRPO。第 10 阶段的宪法 AI（Constitutional AI）课程会将同样的优势函数应用于语言模型。后续一些变体改为对整组的所有词元一起求平均而非按回答分别平均，这会改变长回答的权重。

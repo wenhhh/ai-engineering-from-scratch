@@ -1,53 +1,53 @@
-Batch normalization normalizes each feature over the examples of a mini-batch. Then it scales and shifts each feature with two learned vectors. In training, it uses the statistics of the batch and updates running averages. In inference, it uses only the running averages. You write the forward pass for both modes and the backward pass for training mode.
+批归一化（Batch Normalization）会在小批量的样本维度上对每个特征进行归一化，随后用两个可学习向量对每个特征做缩放和平移。在训练模式下，它使用当前批次的统计量并更新滑动平均值；在推理模式下，它只使用滑动平均值。你需要编写两种模式的前向传播以及训练模式的反向传播。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `batchnorm_forward(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5, training=True)` returns `(out, cache, new_running_mean, new_running_var)`.
-2. `batchnorm_backward(grad_output, cache)` returns `(dx, dgamma, dbeta)`.
+1. `batchnorm_forward(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5, training=True)` 返回 `(out, cache, new_running_mean, new_running_var)`。
+2. `batchnorm_backward(grad_output, cache)` 返回 `(dx, dgamma, dbeta)`。
 
-In training mode, compute for each feature column $j$ over the batch of $N$ rows:
+在训练模式下，对包含 $N$ 行的批次中的每个特征列 $j$ 计算：
 
 $$\mu_j = \frac{1}{N} \sum_i x_{ij}, \quad \sigma^2_j = \frac{1}{N} \sum_i (x_{ij} - \mu_j)^2$$
 
 $$\hat{x}_{ij} = \frac{x_{ij} - \mu_j}{\sqrt{\sigma^2_j + \epsilon}}, \quad \text{out}_{ij} = \gamma_j \hat{x}_{ij} + \beta_j$$
 
-The variance is the biased variance. It divides by $N$, not by $N - 1$. The running statistics also use this biased variance:
+这里的方差是有偏方差，分母为 $N$ 而非 $N - 1$。滑动统计量同样使用该有偏方差：
 
 $$\text{new mean} = (1 - m) \cdot \text{running mean} + m \cdot \mu, \quad \text{new var} = (1 - m) \cdot \text{running var} + m \cdot \sigma^2$$
 
-Here $m$ is `momentum`.
+其中 $m$ 即为 `momentum`。
 
-In inference mode (`training=False`), use `running_mean` and `running_var` in place of $\mu$ and $\sigma^2$. Return copies of the running statistics without a change. The cache in inference mode can be `None`.
+在推理模式（`training=False`）下，使用 `running_mean` 和 `running_var` 代替 $\mu$ 和 $\sigma^2$，并原样返回滑动统计量的副本。推理模式下的 `cache` 可以为 `None`。
 
-`batchnorm_backward` gets the gradient of the loss with respect to `out` and the cache from a training mode call. It returns the gradients of the loss with respect to `x`, `gamma` and `beta`. The gradient `dx` must include the effect of `x` on $\mu$ and on $\sigma^2$.
+`batchnorm_backward` 接收损失对 `out` 的梯度以及训练模式前向传播返回的 `cache`，返回损失对 `x`、`gamma` 和 `beta` 的梯度。梯度 `dx` 必须包含 `x` 对 $\mu$ 和 $\sigma^2$ 产生的影响。
 
-The cache is your own choice. The checks pass the cache from your forward pass to your backward pass and do not read it.
+`cache` 的结构可自行决定。测试只会将你前向传播返回的 `cache` 传入反向传播，而不会直接读取它的内部结构。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `x` | float array | `(N, D)` | the batch, one row for each example, one column for each feature |
-| `gamma` | float array | `(D,)` | the scale of each feature |
-| `beta` | float array | `(D,)` | the shift of each feature |
-| `running_mean` | float array | `(D,)` | the running mean before this call |
-| `running_var` | float array | `(D,)` | the running variance before this call |
-| `momentum` | float | | the weight of the batch statistics, from 0 to 1 |
-| `eps` | float | | the small number added to the variance inside the square root |
-| `training` | bool | | `True` for training mode, `False` for inference mode |
-| `grad_output` | float array | `(N, D)` | the gradient of the loss with respect to `out` |
+| `x` | 浮点数组 | `(N, D)` | 输入批次，每行一个样本，每列一个特征 |
+| `gamma` | 浮点数组 | `(D,)` | 每个特征的缩放参数 |
+| `beta` | 浮点数组 | `(D,)` | 每个特征的平移参数 |
+| `running_mean` | 浮点数组 | `(D,)` | 本次调用前的滑动均值 |
+| `running_var` | 浮点数组 | `(D,)` | 本次调用前的滑动方差 |
+| `momentum` | 浮点数 | | 批次统计量的权重，取值 0 到 1 |
+| `eps` | 浮点数 | | 加在方差上置于根号内的微小常数 |
+| `training` | 布尔值 | | `True` 表示训练模式，`False` 表示推理模式 |
+| `grad_output` | 浮点数组 | `(N, D)` | 损失对 `out` 的梯度 |
 
-- `batchnorm_forward` returns a tuple `(out, cache, new_running_mean, new_running_var)`. `out` has shape `(N, D)`. The two running arrays have shape `(D,)`.
-- `batchnorm_backward` returns a tuple `(dx, dgamma, dbeta)` with shapes `(N, D)`, `(D,)` and `(D,)`.
+- `batchnorm_forward` 返回元组 `(out, cache, new_running_mean, new_running_var)`。`out` 的形状为 `(N, D)`，两个滑动统计量数组的形状均为 `(D,)`。
+- `batchnorm_backward` 返回元组 `(dx, dgamma, dbeta)`，形状分别为 `(N, D)`、`(D,)` 和 `(D,)`。
 
 ## Constraints
 
-- `1 <= N <= 64` and `1 <= D <= 32`.
-- A column can be constant. Its variance is then 0.
-- Do not change any input array. Return new arrays for the running statistics.
-- Use numpy only.
+- `1 <= N <= 64` 且 `1 <= D <= 32`。
+- 某一列可以是常数，此时其方差为 0。
+- 不要原地修改任何输入数组。滑动统计量须返回新数组。
+- 仅使用 NumPy。
 
 ## Examples
 

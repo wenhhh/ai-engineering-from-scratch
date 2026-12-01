@@ -1,15 +1,15 @@
-## Why beam search helps
+## 为什么束搜索有帮助
 
-Greedy decoding commits to the best token at each step. In the toy model, token 1 has the highest first probability, but every token after it is unlikely. Token 2 is a little worse at first, and EOS after it has probability 0.9. Width 2 keeps both paths alive long enough to see this.
+贪心解码每一步都锁死在当下最优词元上。在玩具模型中，词元 1 在第一步的概率最高，但之后所有词元的概率都很低；词元 2 第一步略逊一筹，但紧随其后的 EOS 概率高达 0.9。束宽为 2 时就能把两条路径都保留足够久，从而发现更优的整句。
 
-## What beam search does not promise
+## 束搜索不能保证什么
 
-Beam search is a heuristic. A beam wide enough to keep every hypothesis is an exhaustive search, but any narrower beam can miss the best sequence. A wider beam often finds a better sequence, but this is not a theorem: a new candidate can push out a hypothesis that a narrower beam keeps and later extends to a better finish.
+束搜索是一种启发式算法。当束宽大到足以保留所有假设时，它退化为穷举搜索；但任何更窄的束都可能漏掉最优序列。更宽的束往往能找到更好的序列，但这并不是一条定理：新出现的候选可能会挤掉窄束原本保留并在后续扩展成更佳结尾的假设。
 
-## Length normalization
+## 长度归一化
 
-Each log-prob is 0 or less, so a raw score only goes down as a sequence grows. Without a correction, beam search prefers short outputs. Division by $L^{\alpha}$ removes part of that bias. Production decoders apply it when they rank finished hypotheses, as this problem does. The seq2seq lesson explains why beam width 3 to 5 is standard for translation.
+每个对数概率都小于等于 0，因此序列越长，原始分数只会越低。若不加校正，束搜索会偏爱短输出。除以 $L^{\alpha}$ 可以抵消部分偏置。生产级解码器会在对已完成假设排序时应用这一项，与本题做法相同。序列到序列（Seq2Seq）课程解释了为何 3 到 5 的束宽是翻译任务的标准配置。
 
-## Where this goes next
+## 下一步学习
 
-The machine translation lesson decodes with `num_beams=5`. The GPT lesson compares beam search with sampling and shows why open chat output uses sampling.
+机器翻译课程使用 `num_beams=5` 进行解码。GPT 课程将束搜索与采样进行对比，并说明为何开放式对话输出采用采样而非束搜索。

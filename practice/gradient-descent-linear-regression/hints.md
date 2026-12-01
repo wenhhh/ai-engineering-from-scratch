@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the errors once: `predict(X, w, b) - y`. The cost and both gradients use this vector of shape `(n,)`.
+先一次性算出误差向量：`predict(X, w, b) - y`。代价函数和两个梯度都要用到这个形状为 `(n,)` 的向量。
 
-## Hint 2
+## 提示 2
 
-`X.T @ errors` gives one sum for each feature. Each sum is the error of a sample times the value of that feature, added over all samples. Multiply by `2 / n` to get `dw`.
+`X.T @ errors` 会为每个特征算出一个求和结果：每个样本的误差乘以该特征的值，并在所有样本上相加。再乘以 `2 / n` 即得到 `dw`。
 
-## Hint 3
+## 提示 3
 
-The bias acts like a feature that is always 1. So `db` is `2 / n` times the plain sum of the errors.
+偏置就像一个取值恒为 1 的特征，因此 `db` 等于误差总和乘以 `2 / n`。
 
-## Hint 4
+## 提示 4
 
-In `fit`, compute both gradients before you change `w` or `b`. If you update `w` first and then compute `db`, the bias step uses the wrong point. Append the cost only after both updates.
+在 `fit` 中，先算出两个梯度，再去修改 `w` 或 `b`。如果先更新 `w` 再用新 `w` 计算 `db`，偏置更新就会使用错误的点。同样，只有在两者都更新完成后才记录代价值。

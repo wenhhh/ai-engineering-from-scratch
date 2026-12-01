@@ -1,8 +1,8 @@
 {
   "id": "clip-contrastive-loss",
-  "title": "CLIP symmetric contrastive loss",
+  "title": "CLIP 对称对比损失",
   "kind": "research",
-  "summary": "Normalize image and text embeddings, build the temperature-scaled similarity matrix, and compute the symmetric InfoNCE loss and its gradient.",
+  "summary": "对图像与文本嵌入做归一化，构建温度缩放的相似度矩阵，并计算对称 InfoNCE 损失及其梯度。",
   "difficulty": "medium",
   "tags": ["clip", "contrastive-learning", "loss-functions", "gradients"],
   "lesson": "phases/04-computer-vision/18-open-vocab-clip",

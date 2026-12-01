@@ -1,47 +1,47 @@
-A diffusion model learns to remove noise. To train it, you add a known amount of Gaussian noise to clean data. DDPM fixes this forward process with a schedule of small noise steps. You can jump to any step in closed form, and you can compute the exact posterior of one reverse step when you know the clean data.
+扩散模型学习如何去除噪声。在训练时，需要向干净数据中添加已知数量的高斯噪声。DDPM 通过一组微小噪声步长的调度表固定这一前向过程。你可以以闭式公式直接跳到任意步，也可以在已知干净数据时计算单步反向过程的精确后验分布。
 
 ## Task
 
-Write three functions. Timesteps start at 0: $t = 0, 1, \ldots, T - 1$.
+编写三个函数。时间步从 0 开始：$t = 0, 1, \ldots, T - 1$。
 
-1. `make_schedule(T, beta_start=1e-4, beta_end=0.02)` returns `(betas, alphas, alpha_bars)`.
-2. `q_sample(x0, t, alpha_bars, noise)` returns a sample of $x_t$ given $x_0$.
-3. `posterior_mean_variance(x0, x_t, t, betas, alpha_bars)` returns the mean and the variance of $q(x_{t-1} \mid x_t, x_0)$.
+1. `make_schedule(T, beta_start=1e-4, beta_end=0.02)` 返回 `(betas, alphas, alpha_bars)`。
+2. `q_sample(x0, t, alpha_bars, noise)` 返回给定 $x_0$ 时 $x_t$ 的一个采样。
+3. `posterior_mean_variance(x0, x_t, t, betas, alpha_bars)` 返回 $q(x_{t-1} \mid x_t, x_0)$ 的均值和方差。
 
-**Schedule.** The betas are linear: $\beta_t = \beta_{start} + (\beta_{end} - \beta_{start}) \cdot t / (T - 1)$. So $\beta_0 = \beta_{start}$ and $\beta_{T-1} = \beta_{end}$. Then $\alpha_t = 1 - \beta_t$ and $\bar{\alpha}_t = \prod_{s=0}^{t} \alpha_s$.
+**调度表。** beta 按线性变化：$\beta_t = \beta_{start} + (\beta_{end} - \beta_{start}) \cdot t / (T - 1)$。因此 $\beta_0 = \beta_{start}$ 且 $\beta_{T-1} = \beta_{end}$。接着 $\alpha_t = 1 - \beta_t$ 且 $\bar{\alpha}_t = \prod_{s=0}^{t} \alpha_s$。
 
-**Closed form sample.** With the given noise $\epsilon$:
+**闭式采样。** 使用给定的噪声 $\epsilon$：
 
 $$x_t = \sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1 - \bar{\alpha}_t}\, \epsilon$$
 
-**Posterior.** Define $\bar{\alpha}_{t-1} = 1$ when $t = 0$. Then
+**后验分布。** 当 $t = 0$ 时定义 $\bar{\alpha}_{t-1} = 1$。则有：
 
 $$\tilde{\mu}_t = \frac{\sqrt{\bar{\alpha}_{t-1}}\, \beta_t}{1 - \bar{\alpha}_t}\, x_0 + \frac{\sqrt{\alpha_t}\, (1 - \bar{\alpha}_{t-1})}{1 - \bar{\alpha}_t}\, x_t, \qquad \tilde{\beta}_t = \frac{1 - \bar{\alpha}_{t-1}}{1 - \bar{\alpha}_t}\, \beta_t$$
 
-**Timesteps.** `t` is an int or an int array of shape `(B,)`. When `t` is an array, item `b` of the batch is `x0[b]` and it uses timestep `t[b]`. The coefficients then broadcast over all the axes after the first.
+**时间步。** `t` 可以是整数，也可以是形状为 `(B,)` 的整数数组。当 `t` 为数组时，批次中的第 `b` 个样本为 `x0[b]`，并使用时间步 `t[b]`；此时各系数需在第一维之后的所有轴上广播。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `T` | int | | the number of steps |
-| `beta_start`, `beta_end` | float | | the first and the last beta |
-| `x0` | float array | `(B, ...)` or any shape when `t` is an int | the clean data |
-| `x_t` | float array | same as `x0` | the noisy data at step `t` |
-| `noise` | float array | same as `x0` | the Gaussian noise $\epsilon$ |
-| `t` | int or int array | scalar or `(B,)` | the timestep of each item |
-| `betas`, `alpha_bars` | float array | `(T,)` | the schedule from `make_schedule` |
+| `T` | 整数 | | 总步数 |
+| `beta_start`, `beta_end` | 浮点数 | | 首个与最后一个 beta |
+| `x0` | 浮点数组 | `(B, ...)`，或当 `t` 为整数时为任意形状 | 干净数据 |
+| `x_t` | 浮点数组 | 与 `x0` 相同 | 第 `t` 步的加噪数据 |
+| `noise` | 浮点数组 | 与 `x0` 相同 | 高斯噪声 $\epsilon$ |
+| `t` | 整数或整数数组 | 标量或 `(B,)` | 每个样本的时间步 |
+| `betas`, `alpha_bars` | 浮点数组 | `(T,)` | 来自 `make_schedule` 的调度表 |
 
-- `make_schedule` returns three float arrays of shape `(T,)`.
-- `q_sample` returns a float array with the shape of `x0`.
-- `posterior_mean_variance` returns a tuple `(mean, variance)`. `mean` has the shape of `x0`. `variance` is a float when `t` is an int. When `t` is an array, `variance` has shape `(B, 1, ...)` and broadcasts against `x0`.
+- `make_schedule` 返回三个形状为 `(T,)` 的浮点数组。
+- `q_sample` 返回与 `x0` 形状相同的浮点数组。
+- `posterior_mean_variance` 返回元组 `(mean, variance)`。`mean` 与 `x0` 形状相同；当 `t` 为整数时 `variance` 是浮点数，当 `t` 为数组时 `variance` 形状为 `(B, 1, ...)` 并可与 `x0` 广播。
 
 ## Constraints
 
-- `2 <= T <= 1000` and `0 < beta_start < beta_end < 1`.
-- `0 <= t <= T - 1`.
-- Do not change the input arrays.
-- Use numpy only.
+- `2 <= T <= 1000` 且 `0 < beta_start < beta_end < 1`。
+- `0 <= t <= T - 1`。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 

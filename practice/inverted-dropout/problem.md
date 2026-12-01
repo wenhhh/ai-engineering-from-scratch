@@ -1,44 +1,44 @@
-Dropout sets a random part of the activations to 0 during training. Inverted dropout also divides the kept activations by $1 - p$, so the expected value of each activation does not change. At inference time the layer then does nothing. You write the forward pass for both modes and the backward pass.
+随机失活（Dropout）在训练期间随机将一部分激活值置为 0。反向随机失活（Inverted dropout）还会把保留下来的激活值除以 $1 - p$，使每个激活值的期望保持不变；这样在推理阶段该层就无需做任何运算。你需要编写两种模式的前向传播以及反向传播。
 
 ## Task
 
-Write two functions.
+编写两个函数。
 
-1. `dropout_forward(x, p, rng, training=True)` returns `(out, mask)`.
-2. `dropout_backward(grad_output, mask, p)` returns the gradient of the loss with respect to `x`.
+1. `dropout_forward(x, p, rng, training=True)` 返回 `(out, mask)`。
+2. `dropout_backward(grad_output, mask, p)` 返回损失对 `x` 的梯度。
 
-In training mode, build the mask with exactly one call:
+在训练模式下，仅通过一次调用构造掩码：
 
 $$\text{mask} = (\texttt{rng.random(x.shape)} \geq p)$$
 
-`True` in the mask means **kept**. Each entry is dropped with probability $p$. The output is
+掩码中的 `True` 表示**保留**。每个元素以概率 $p$ 被丢弃。输出为：
 
 $$\text{out} = x \cdot \text{mask} / (1 - p)$$
 
-In inference mode (`training=False`), return a copy of `x` and a mask that is `True` everywhere. Do not draw from `rng` in inference mode.
+在推理模式（`training=False`）下，返回 `x` 的副本以及全为 `True` 的掩码。推理模式下不要从 `rng` 抽取随机数。
 
-The backward pass uses the mask from the forward pass: $\partial L / \partial x = \text{grad\_output} \cdot \text{mask} / (1 - p)$.
+反向传播复用前向传播返回的掩码：$\partial L / \partial x = \text{grad\_output} \cdot \text{mask} / (1 - p)$。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `x` | float array | any shape | the activations |
-| `p` | float | | the probability to drop an entry, `0 <= p < 1` |
-| `rng` | `np.random.Generator` | | the random generator for the mask |
-| `training` | bool | | `True` for training mode, `False` for inference mode |
-| `grad_output` | float array | same as `x` | the gradient of the loss with respect to `out` |
-| `mask` | bool array | same as `x` | the mask from `dropout_forward` |
+| `x` | 浮点数组 | 任意形状 | 输入激活值 |
+| `p` | 浮点数 | | 丢弃元素的概率，`0 <= p < 1` |
+| `rng` | `np.random.Generator` | | 用于生成掩码的随机数生成器 |
+| `training` | 布尔值 | | `True` 表示训练模式，`False` 表示推理模式 |
+| `grad_output` | 浮点数组 | 与 `x` 相同 | 损失对 `out` 的梯度 |
+| `mask` | 布尔数组 | 与 `x` 相同 | 来自 `dropout_forward` 的掩码 |
 
-- `dropout_forward` returns a tuple `(out, mask)`. `out` is a float array and `mask` is a bool array. Both have the shape of `x`.
-- `dropout_backward` returns a float array with the shape of `x`.
+- `dropout_forward` 返回元组 `(out, mask)`。`out` 为浮点数组，`mask` 为布尔数组，两者形状均与 `x` 相同。
+- `dropout_backward` 返回与 `x` 同形的浮点数组。
 
 ## Constraints
 
-- `x` has 1 to 4 axes and at most 40000 entries.
-- `0 <= p < 1`.
-- Do not change the input arrays.
-- Use numpy only.
+- `x` 有 1 到 4 个轴，最多包含 40000 个元素。
+- `0 <= p < 1`。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 

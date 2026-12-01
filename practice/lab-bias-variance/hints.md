@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-`predictions.mean(axis=0)` gives the mean prediction at each test point. It has shape `(T,)`.
+`predictions.mean(axis=0)` 给出每个测试点上的平均预测值，形状为 `(T,)`。
 
-## Hint 2
+## 提示 2
 
-`np.var` divides by $B$ by default. That choice makes the error split exactly into bias squared plus variance plus noise. Test the identity on your own random arrays.
+`np.var` 默认除以 $B$。这种选择恰好让误差精确分解为偏差平方 + 方差 + 噪声。你可以先在自己的随机数组上验证这一恒等式。
 
-## Hint 3
+## 提示 3
 
-In `sweep_degrees`, fill an array of shape `(n_rounds, X_TEST.size)` for each degree. Use the seed `seed + b` for round `b`, so that every degree sees the same training sets.
+在 `sweep_degrees` 中，为每个次数填充一个形状为 `(n_rounds, X_TEST.size)` 的数组。第 `b` 轮使用种子 `seed + b`，以确保每个次数面对的都是同一批训练集。
 
-## Hint 4
+## 提示 4
 
-For the ties in `best_degree`, visit the degrees in increasing order and keep the first minimum.
+处理 `best_degree` 的平局时，按次数从小到大遍历并保留第一个出现的最小值。

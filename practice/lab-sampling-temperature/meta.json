@@ -1,8 +1,8 @@
 {
   "id": "lab-sampling-temperature",
-  "title": "Sweep the sampling temperature",
+  "title": "扫描采样温度",
   "kind": "lab",
-  "summary": "Sweep the temperature on fixed logits, measure entropy and top 1 probability, find where entropy crosses 2 bits, and count the tokens top p keeps.",
+  "summary": "在固定 logits 上扫描温度参数，测量熵与 top-1 概率，找出熵跨过 2 比特的位置，并统计 top-p 保留的词元数量。",
   "difficulty": "easy",
   "tags": ["sampling", "temperature", "entropy", "top-p"],
   "lesson": "phases/07-transformers-deep-dive/07-gpt-causal-language-modeling",

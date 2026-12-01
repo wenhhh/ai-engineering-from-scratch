@@ -1,15 +1,15 @@
-## What the sweep shows
+## 扫描结果说明了什么
 
-The final loss falls as the rate grows, from 1.29 at 0.001 to 0.0104 at 0.2. At 0.3 every run blows up. The theory bound is 0.2277, so the best rate on the grid is the largest rate below the bound. This is a common result: the best constant rate is close to the edge of stability.
+随着学习率增大，最终损失从 0.001 时的 1.29 一路下降到 0.2 时的 0.0104；到了 0.3 时每次运行都会爆炸发散。理论上界为 0.2277，因此网格上的最优学习率正是低于该上界的最大值。这是一个非常普遍的规律：最优的固定学习率往往紧贴稳定性边缘。
 
-## Why the bound is exact here
+## 为什么这里理论上界是精确的
 
-The loss is a quadratic in $w$. Gradient descent moves the error along each eigenvector of the Hessian by a factor of $1 - \eta \lambda_i$ per step. When $\eta > 2 / \lambda_{max}$, that factor has a magnitude above 1 for the largest eigenvalue, and the error grows each step. The feature with scale 2 gives the largest eigenvalue, so it sets the bound for all the weights.
+该损失是关于 $w$ 的二次函数。梯度下降每步都将误差沿海森矩阵各个特征向量方向缩放 $1 - \eta \lambda_i$。当 $\eta > 2 / \lambda_{max}$ 时，最大特征值对应的缩放因子绝对值大于 1，于是误差每步都会指数放大。尺度为 2 的那个特征决定了最大特征值，进而为所有权重共同设定了上界。
 
-## The trap
+## 常见陷阱
 
-A sweep that stores `nan` for a diverged run and then calls `np.argmin` reports the diverged rate as the best one. Mark the diverged runs first. A finite loss that ends above its start is also a divergence.
+如果扫描把发散运行记为 `nan`，接着又直接调用 `np.argmin`，就会错误地把发散的学习率报成最优值。请先标记发散运行——即使损失仍为有限值，只要最终高于初始损失也属于发散。
 
-## Where this goes next
+## 下一步学习
 
-A neural network has no single fixed Hessian, so the bound moves during training. That is one reason for warmup and decay in the learning rate schedule lesson, and the reason that the LR range test sweeps rates during one run.
+神经网络没有固定不变的单一海森矩阵，因此稳定上界在训练过程中会不断移动。这也是学习率调度课程引入预热与衰减，以及 LR range test 在单次运行中扫描学习率的原因。

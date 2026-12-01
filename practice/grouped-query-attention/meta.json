@@ -1,8 +1,8 @@
 {
   "id": "grouped-query-attention",
-  "title": "Grouped-query attention",
+  "title": "分组查询注意力（GQA）",
   "kind": "research",
-  "summary": "GQA forward with H query heads and G shared key and value groups, plus mean pooling of a multi-head checkpoint into groups.",
+  "summary": "实现包含 H 个查询头与 G 组共享键值头的 GQA 前向传播，以及将多头检查点均值池化为分组头。",
   "difficulty": "medium",
   "tags": ["attention", "gqa", "transformers", "kv-cache"],
   "lesson": "phases/07-transformers-deep-dive/03-multi-head-attention",

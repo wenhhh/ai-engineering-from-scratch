@@ -1,8 +1,8 @@
 {
   "id": "batch-norm",
-  "title": "Batch normalization forward and backward",
+  "title": "批归一化前向传播与反向传播",
   "kind": "implement",
-  "summary": "Training and inference forward passes with running statistics, and the full backward pass for x, gamma and beta.",
+  "summary": "实现带滑动统计量的训练与推理前向传播，以及针对 x、gamma 和 beta 的完整反向传播。",
   "difficulty": "hard",
   "tags": ["batch-norm", "normalization", "gradients", "backpropagation"],
   "lesson": "phases/03-deep-learning-core/07-regularization",

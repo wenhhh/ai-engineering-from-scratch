@@ -1,8 +1,8 @@
 {
   "id": "grpo-advantages",
-  "title": "GRPO group advantages and clipped objective",
+  "title": "GRPO 组内优势与裁剪目标函数",
   "kind": "research",
-  "summary": "Normalize rewards within each group, estimate the KL with k3, and compute the clipped GRPO objective averaged per answer over valid tokens.",
+  "summary": "在组内归一化奖励，使用 k3 估计量计算 KL 散度，并对有效词元按回答求平均来计算裁剪后的 GRPO 目标函数。",
   "difficulty": "medium",
   "tags": ["grpo", "reinforcement-learning", "policy-gradient", "kl-divergence"],
   "lesson": "phases/09-reinforcement-learning/12-rl-for-games",

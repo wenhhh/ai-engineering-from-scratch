@@ -1,8 +1,8 @@
 {
   "id": "int8-quantization",
-  "title": "Symmetric int8 quantization",
+  "title": "对称 int8 量化",
   "kind": "implement",
-  "summary": "Absmax int8 quantization with one scale per tensor and one scale per row, with dequantization and a zero-row rule.",
+  "summary": "实现张量级与逐行绝对值最大值（absmax）int8 量化及反量化，并遵守全零行规则。",
   "difficulty": "medium",
   "tags": ["quantization", "int8", "inference"],
   "lesson": "phases/10-llms-from-scratch/11-quantization",

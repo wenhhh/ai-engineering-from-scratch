@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-`np.linalg.norm(x, axis=-1, keepdims=True)` gives the length of each row with shape `(N, 1)`. Divide by it to get unit rows.
+`np.linalg.norm(x, axis=-1, keepdims=True)` 会返回形状为 `(N, 1)` 的每行长度。用原数组除以它即可得到单位行向量。
 
-## Hint 2
+## 提示 2
 
-The text loss is the image loss applied to the transpose of the logits. Each column of $S$ becomes a row of $S^\top$.
+文本方向的损失就是把图像方向的损失应用到对数几率矩阵的转置上。$S$ 的每一列都会变成 $S^\top$ 的一行。
 
-## Hint 3
+## 提示 3
 
-Write a log-softmax over the last axis that subtracts the row maximum first. The diagonal of the log-softmax gives the log probability of each correct match.
+沿最后一个轴实现一个先减去行最大值的 log-softmax。该 log-softmax 的对角线元素即对应每个正确匹配的对数概率。
 
-## Hint 4
+## 提示 4
 
-The gradient of the image term is $(R - I_N) / N$. The gradient of the text term is $(C - I_N) / N$, where $C$ is the transpose of the row softmax of $S^\top$. The loss is the mean of the two terms, so add them and divide by 2.
+图像项的梯度为 $(R - I_N) / N$，文本项的梯度为 $(C - I_N) / N$，其中 $C$ 是 $S^\top$ 的行 softmax 再转置后的结果。总损失是两项的平均值，因此将两项梯度相加后除以 2。

@@ -1,8 +1,8 @@
 {
   "id": "kv-cache-append",
-  "title": "Fixed-capacity KV cache",
+  "title": "固定容量的键值缓存（KV Cache）",
   "kind": "implement",
-  "summary": "Append keys and values to a preallocated cache, attend one query over the valid prefix, and reject an append past the capacity.",
+  "summary": "向预分配缓存追加键与值，在有效前缀上执行单查询注意力，并拒绝超出容量的追加操作。",
   "difficulty": "medium",
   "tags": ["kv-cache", "attention", "inference", "transformers"],
   "lesson": "phases/07-transformers-deep-dive/12-kv-cache-flash-attention",

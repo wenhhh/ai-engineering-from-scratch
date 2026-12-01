@@ -1,15 +1,15 @@
-## Why bias correction
+## 为什么要进行偏差校正
 
-The moments start at 0. After one step, $m = (1 - \beta_1) g$, which is only a tenth of the gradient for $\beta_1 = 0.9$. For $v$ with $\beta_2 = 0.999$ the start value is a thousandth of $g^2$. The division by $1 - \beta^t$ removes this bias exactly when the gradient is constant. Without it, the first steps are wrong in size, and the error in $v$ is the larger one.
+各阶矩均从 0 开始。执行一步后，$m = (1 - \beta_1) g$，在 $\beta_1 = 0.9$ 时仅为梯度的十分之一；而对于 $\beta_2 = 0.999$ 的 $v$，起始值仅为 $g^2$ 的千分之一。除以 $1 - \beta^t$ 能在梯度恒定时精确消除这种向零偏置。若不做校正，前几步的步长会有误差，且 $v$ 上的误差尤为明显。
 
-## Why the first step has size lr
+## 为什么第一步的步长为学习率 lr
 
-At $t = 1$, $\hat m = g$ and $\hat v = g^2$. The update is $\eta g / (|g| + \epsilon)$, which is about $\eta$ times the sign of $g$. Adam is invariant to the scale of the gradient. This is why one learning rate works for parameters with very different gradient sizes.
+在 $t = 1$ 时，$\hat m = g$ 且 $\hat v = g^2$。此时更新量为 $\eta g / (|g| + \epsilon)$，大约等于 $\eta$ 乘以 $g$ 的符号。Adam 对梯度的整体尺度具有不变性，因此同一个学习率也能同时适用于梯度量级差异很大的不同参数。
 
-## Decoupled weight decay
+## 解耦权重衰减
 
-L2 regularization adds $\lambda \theta$ to the gradient. In Adam that term then passes through the division by $\sqrt{\hat v}$, so parameters with large gradients get almost no decay. AdamW applies the decay directly to the parameters. Every parameter then shrinks by the same factor $1 - \eta \lambda$ at each step.
+L2 正则化会把 $\lambda \theta$ 加到梯度上。在 Adam 中，该项随后会经过 $\sqrt{\hat v}$ 的缩放，导致梯度较大的参数几乎得不到衰减。AdamW 则直接对参数施加衰减，从而使每个参数在每一步都按相同的因子 $1 - \eta \lambda$ 收缩。
 
-## Where this goes next
+## 下一步学习
 
-AdamW with warmup and cosine decay is the default optimizer for transformers in the later phases. The learning rate schedules lesson changes $\eta$ at each step around this same update.
+带预热（Warmup）和余弦衰减（Cosine Decay）的 AdamW 是后续阶段中 Transformer 的默认优化器。学习率调度课程将在此同一更新规则的基础上按步调整 $\eta$。

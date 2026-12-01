@@ -1,41 +1,41 @@
-Byte-Pair Encoding builds a tokenizer vocabulary from a corpus. It counts how often each pair of adjacent symbols occurs. It merges the most frequent pair into a new symbol. Then it repeats. The merge list that this loop makes is the tokenizer that a language model reads its text with.
+字节对编码（BPE）从语料库构建分词器词表。它会统计每对相邻符号的出现频次，将最频繁的符号对合并为一个新符号，然后不断重复。这一循环生成的合并列表就是语言模型用来读取文本的分词器。
 
 ## Task
 
-The corpus is a dict. Each key is a word as a tuple of integer symbol ids. Each value is the number of times the word occurs.
+语料库是一个字典。每个键是一个表示词元的整数符号 ID 元组，对应的值是该词在语料中出现的次数。
 
-Write four functions.
+编写四个函数。
 
-1. `count_pairs(units)` returns a dict from each adjacent pair `(a, b)` to its count. A pair in a word adds the frequency of the word. Pairs do not cross from one word to the next.
-2. `best_pair(pairs)` returns the pair with the highest count. When two or more pairs have the highest count, return the smallest pair in tuple order. For example, `(2, 9)` is smaller than `(5, 1)`. When `pairs` is empty, return `None`.
-3. `apply_merge(symbols, pair, new_id)` returns a tuple in which each occurrence of `pair` is replaced by `new_id`. Scan from left to right. After a match, continue after the second symbol of the match, so two matches never share a symbol.
-4. `train(units, num_merges, first_id=256)` runs up to `num_merges` merge steps. Each step counts the pairs, picks the best pair and merges it in every word. Merge number $i$, from 0, gets the id `first_id + i`. Stop early when there are no pairs or when the best pair has a count less than 2.
+1. `count_pairs(units)` 返回一个字典，将每个相邻符号对 `(a, b)` 映射到它的总出现次数。词内每出现一次该符号对，就累加该词的频次。符号对不能跨越不同的词。
+2. `best_pair(pairs)` 返回频次最高的符号对。如果有两个或更多符号对并列最高，则按元组顺序返回最小的符号对。例如，`(2, 9)` 小于 `(5, 1)`。当 `pairs` 为空时，返回 `None`。
+3. `apply_merge(symbols, pair, new_id)` 返回一个新元组，其中每次出现的 `pair` 都被替换为 `new_id`。从左向右扫描；每次匹配后跳过第二个符号继续扫描，因此两次匹配绝不会共享同一个符号。
+4. `train(units, num_merges, first_id=256)` 最多执行 `num_merges` 轮合并步骤。每步统计符号对、选出最佳符号对并在每个词中合并它。从 0 开始计数的第 $i$ 次合并获得新 ID `first_id + i`。当没有符号对或最佳符号对频次小于 2 时提前停止。
 
-`train` returns a tuple `(merges, units)`. `merges` is a list of `(pair, new_id)` tuples in training order. `units` is the merged corpus as a new dict.
+`train` 返回元组 `(merges, units)`。`merges` 是按训练顺序排列的 `(pair, new_id)` 元组列表；`units` 是合并后的语料库新字典。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `units` | dict of tuple of int to int | any number of words | each word as a tuple of symbol ids, mapped to its frequency |
-| `pairs` | dict of tuple to int | any size | pair counts, as `count_pairs` returns them |
-| `symbols` | tuple of int | length 0 or more | one word |
-| `pair` | tuple of two int | `(a, b)` | the pair to merge |
-| `new_id` | int | scalar | the id of the merged symbol |
-| `num_merges` | int | scalar | the largest number of merges, 0 or more |
-| `first_id` | int | scalar | the id of the first merge |
+| `units` | 整数元组到整数的字典 | 任意数量的词 | 每个词表示为符号 ID 元组，映射到其频次 |
+| `pairs` | 元组到整数的字典 | 任意大小 | 符号对计数，即 `count_pairs` 的返回值 |
+| `symbols` | 整数元组 | 长度 0 或以上 | 单个词 |
+| `pair` | 两个整数的元组 | `(a, b)` | 待合并的符号对 |
+| `new_id` | 整数 | 标量 | 合并后新符号的 ID |
+| `num_merges` | 整数 | 标量 | 最大合并次数，0 或以上 |
+| `first_id` | 整数 | 标量 | 第一次合并分配的 ID |
 
-- `count_pairs` returns a dict from pair tuples to int.
-- `best_pair` returns a tuple of two int, or `None`.
-- `apply_merge` returns a tuple of int.
-- `train` returns a tuple `(list of (pair, int), dict)`.
+- `count_pairs` 返回符号对元组到整数的字典。
+- `best_pair` 返回两个整数的元组，或 `None`。
+- `apply_merge` 返回整数元组。
+- `train` 返回元组 `(list of (pair, int), dict)`。
 
 ## Constraints
 
-- Up to 100 words, each of length 0 to 20. Frequencies are 1 or more.
-- `new_id` and the ids from `first_id` do not occur in the corpus before the merge.
-- Do not change the input dict or the input tuples.
-- Use Python and the standard library. numpy is available.
+- 最多包含 100 个词，每个词长度为 0 到 20，频次为 1 或以上。
+- `new_id` 以及从 `first_id` 开始的新 ID 在合并前不会出现在语料库中。
+- 不要原地修改输入字典或输入元组。
+- 仅使用 Python 及其标准库；NumPy 可用。
 
 ## Examples
 
@@ -66,4 +66,4 @@ train(words, 4)
  {(259,): 5, (259, 101, 114): 2, (110, 101, 119, 257): 6, (119, 105, 100, 257): 3})
 ```
 
-In the first step, `(101, 115)` and `(115, 116)` both have count 9. The smaller pair `(101, 115)` wins the tie.
+第一步中，`(101, 115)` 和 `(115, 116)` 的频次均为 9，平局时较小的符号对 `(101, 115)` 胜出。

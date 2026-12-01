@@ -1,19 +1,19 @@
-## What k1 does
+## k1 的作用
 
-The term weight $f (k_1 + 1) / (f + k_1)$ grows with $f$ but never passes $k_1 + 1$. The tenth occurrence of a term adds much less than the first. A small $k_1$ saturates fast. A large $k_1$ acts more like raw term frequency.
+词项权重 $f (k_1 + 1) / (f + k_1)$ 随 $f$ 增大而增长，但永远不会超过 $k_1 + 1$。词项第 10 次出现带来的增量远小于第 1 次。较小的 $k_1$ 会很快饱和；较大的 $k_1$ 则更接近原始词频。
 
-## What b does
+## b 的作用
 
-With $b = 1$, a document twice the mean length needs about twice the term count for the same weight. With $b = 0$, length has no effect. The default $b = 0.75$ sits between the two.
+当 $b = 1$ 时，一篇长度为平均长度两倍的文档需要大约两倍的词项出现次数才能获得相同权重。当 $b = 0$ 时，文档长度不起任何作用。默认值 $b = 0.75$ 介于两者之间。
 
-## Why the 1 + in the idf
+## 为什么 idf 里要加 1
 
-The classic Robertson idf $\ln((N - n + 0.5) / (n + 0.5))$ is negative when a term occurs in more than half of the documents. A negative weight lets a common word push a good document down. The 1 + keeps every idf above 0. Lucene uses the same form.
+经典的 Robertson idf $\ln((N - n + 0.5) / (n + 0.5))$ 在词项出现在超过一半文档中时会变成负数，负权重会让常见词把好文档的分数往下拉。加上 `1 +` 可使每个 idf 都大于 0，Lucene 也采用了相同的形式。
 
-## Tie rule
+## 平局规则
 
-The lesson sorts `(score, index)` tuples with `reverse=True`, so equal scores put the higher index first. This problem fixes the lower index first, to match the other retrieval problems. Ties are common in BM25, because every document without a query term scores exactly 0.
+课程代码使用 `reverse=True` 对 `(score, index)` 元组排序，因此同分时索引较大的排在前面。本题改为索引较小的排在前面，以与其他检索题目保持一致。在 BM25 中平局很常见，因为所有不含任何查询词的文档得分都精确为 0。
 
-## Where this goes next
+## 下一步学习
 
-The hybrid retrieval capstone runs this index next to a dense search and merges the two lists with reciprocal rank fusion.
+混合检索综合项目会将这一索引与稠密向量检索并行运行，并使用倒数排序融合（Reciprocal Rank Fusion）合并两份结果列表。

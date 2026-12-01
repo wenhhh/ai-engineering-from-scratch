@@ -1,15 +1,15 @@
-## Why a closed form exists
+## 为什么存在闭式解
 
-Each forward step scales the data by $\sqrt{\alpha_t}$ and adds Gaussian noise with variance $\beta_t$. A sum of independent Gaussians is Gaussian. After $t$ steps the scale is $\sqrt{\bar{\alpha}_t}$ and the noise variance is $1 - \bar{\alpha}_t$. The squares of the two coefficients sum to 1, so data with unit variance keeps unit variance. Training uses this to sample any $t$ in one step.
+前向过程的每一步都会把数据缩放 $\sqrt{\alpha_t}$ 并加上方差为 $\beta_t$ 的高斯噪声。独立高斯变量之和仍是高斯变量。经过 $t$ 步后，数据的缩放系数为 $\sqrt{\bar{\alpha}_t}$，噪声方差为 $1 - \bar{\alpha}_t$。两个系数的平方和恰好为 1，因此单位方差的数据依然保持单位方差。训练时正是利用这一点在一步之内采样任意时刻 $t$。
 
-## Why the posterior matters
+## 为什么后验分布很重要
 
-The reverse step $q(x_{t-1} \mid x_t)$ is unknown, but $q(x_{t-1} \mid x_t, x_0)$ is a Gaussian with the mean and the variance of this problem. The model does not know $x_0$. It predicts the noise $\epsilon$, and the paper substitutes $x_0 = (x_t - \sqrt{1 - \bar{\alpha}_t}\,\epsilon) / \sqrt{\bar{\alpha}_t}$. The posterior mean then becomes $(x_t - \beta_t \epsilon / \sqrt{1 - \bar{\alpha}_t}) / \sqrt{\alpha_t}$. That is the update in the sampler of the lesson.
+反向单步分布 $q(x_{t-1} \mid x_t)$ 本身未知，但条件后验 $q(x_{t-1} \mid x_t, x_0)$ 是高斯分布，其均值和方差正是本题计算的量。模型在采样时不知道 $x_0$，它预测噪声 $\epsilon$，而论文将 $x_0 = (x_t - \sqrt{1 - \bar{\alpha}_t}\,\epsilon) / \sqrt{\bar{\alpha}_t}$ 代入其中，后验均值便化简为 $(x_t - \beta_t \epsilon / \sqrt{1 - \bar{\alpha}_t}) / \sqrt{\alpha_t}$——这正是课程采样器中的更新公式。
 
-## The indexing trap
+## 索引陷阱
 
-With timesteps that start at 0, the step before $t = 0$ is the clean data, with $\bar{\alpha} = 1$. A negative index in numpy reads the last entry, so the code still runs but gives the wrong posterior. The paper counts from 1. Choose one convention and keep it in the schedule, the sampler and the loss.
+当时间步从 0 开始时，$t = 0$ 之前一步是干净数据，对应 $\bar{\alpha} = 1$。NumPy 中的负索引会读取数组末尾的元素，代码虽不会报错但会算出错误的后验。原论文从 1 开始计数。选定一种约定并在调度表、采样器和损失函数中保持一致。
 
-## Where this goes next
+## 下一步学习
 
-The lesson trains a small network to predict $\epsilon$ with a mean squared error and runs the reverse chain. DDIM, latent diffusion and classifier-free guidance all reuse this schedule. The flow matching lesson replaces it with a straight line between data and noise.
+本课会训练一个小型网络以均方误差预测 $\epsilon$，并运行反向采样链。DDIM、潜在扩散（Latent Diffusion）和无分类器引导（Classifier-Free Guidance）都会复用这一调度表。流匹配（Flow Matching）课程则会将其替换为连接数据与噪声的直线插值。

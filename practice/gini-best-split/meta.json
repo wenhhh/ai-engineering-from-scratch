@@ -1,8 +1,8 @@
 {
   "id": "gini-best-split",
-  "title": "Gini impurity and the best split",
+  "title": "基尼不纯度与最优划分",
   "kind": "implement",
-  "summary": "Gini impurity and the best decision tree split over all features, with midpoint thresholds, weighted child impurity and a fixed tie rule.",
+  "summary": "基于中点阈值、加权子节点不纯度与固定平局规则，计算基尼不纯度并在所有特征上寻找最优决策树划分。",
   "difficulty": "hard",
   "tags": ["decision-trees", "gini-impurity", "classification", "search"],
   "lesson": "phases/02-ml-fundamentals/04-decision-trees",

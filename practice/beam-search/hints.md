@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Keep two lists: `alive` and `finished`. Each item is a pair of a token tuple and a raw score. Start with `alive = [((bos_id,), 0.0)]`.
+维护两个列表：`alive` 和 `finished`。每项包含一个词元元组和一个原始分数。初始时 `alive = [((bos_id,), 0.0)]`。
 
-## Hint 2
+## 提示 2
 
-At each step, build every candidate from every alive hypothesis first. Then sort the whole list once. Do not keep the best tokens of each beam on their own.
+在每一步中，先基于所有活跃假设生成全部候选，再对整个候选列表统一排序。不要分别从每条束（Beam）中单独保留最优词元。
 
-## Hint 3
+## 提示 3
 
-The sort key `(-score, tokens)` puts the highest score first. For equal scores, Python compares the tuples, so the lower token ids come first.
+排序键 `(-score, tokens)` 会把最高分数排在前面。若分数相等，Python 会按元组逐元素比较，使词元 ID 较小的排在前面。
 
-## Hint 4
+## 提示 4
 
-Move a kept candidate that ends with EOS to `finished`. When the loop ends, add the alive hypotheses to `finished`. Divide each raw score by `(len(tokens) - 1) ** length_penalty` only at the end, then sort again with the same key.
+将以 EOS 结尾的保留候选移入 `finished`。循环结束后，将仍处于活跃状态的假设也加入 `finished`。仅在最后才将每个原始分数除以 `(len(tokens) - 1) ** length_penalty`，随后用相同的键重新排序。

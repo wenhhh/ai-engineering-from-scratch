@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Reuse the head split from multi-head attention: reshape `(B, T, D)` to `(B, T, H, d_head)` and move the head axis to position 1. Use the same split for `K` and `V`, with `G` heads.
+复用多头注意力的拆头方式：将 `(B, T, D)` 重塑为 `(B, T, H, d_head)`，再把头轴移到第 1 维。对 `K` 和 `V` 做同样拆分，只是头数为 `G`。
 
-## Hint 2
+## 提示 2
 
-`np.repeat(kv, r, axis=1)` gives the order 0, 0, 1, 1 for `r = 2`. `np.tile` gives the order 0, 1, 0, 1, which is the wrong grouping.
+当 `r = 2` 时，`np.repeat(kv, r, axis=1)` 会产生 `0, 0, 1, 1` 的顺序；而 `np.tile` 会产生 `0, 1, 0, 1`，这是错误的分组顺序。
 
-## Hint 3
+## 提示 3
 
-$d_{head}$ is the size of the last axis of one query head. It is not the size of the last axis of `x`.
+$d_{head}$ 是单个查询头最后一轴的长度，而不是输入 `x` 最后一轴的总长度。
 
-## Hint 4
+## 提示 4
 
-For the pooling, reshape `w` to `(D, G, r, d_head)` and take the mean over the axis of size `r`. Then reshape back to two axes.
+均值池化时，将 `w` 重塑为 `(D, G, r, d_head)`，然后沿长度为 `r` 的那一维求均值，最后再重塑回二维矩阵。

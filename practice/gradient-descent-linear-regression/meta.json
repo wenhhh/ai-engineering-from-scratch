@@ -1,8 +1,8 @@
 {
   "id": "gradient-descent-linear-regression",
-  "title": "Linear regression by gradient descent",
+  "title": "梯度下降求解线性回归",
   "kind": "implement",
-  "summary": "Mean squared error, its gradients for weights and bias, and a batch gradient descent loop that records the cost after each update.",
+  "summary": "实现均方误差、其对权重与偏置的梯度，以及记录每次更新后代价的批量梯度下降循环。",
   "difficulty": "easy",
   "tags": ["linear-regression", "gradient-descent", "loss-functions", "gradients"],
   "lesson": "phases/02-ml-fundamentals/02-linear-regression",

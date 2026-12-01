@@ -1,42 +1,42 @@
-Linear regression predicts a number as a weighted sum of the features plus a bias. Gradient descent finds the weights. It computes the gradient of the mean squared error and takes a small step against it, again and again. The same loop trains every model later in the course.
+线性回归将数值预测为特征的加权和加上偏置项。梯度下降用于寻找这组权重：它计算均方误差（MSE）的梯度并沿反方向迈出一小步，周而复始。课程后续的几乎所有模型都采用同样的训练循环。
 
 ## Task
 
-Write four functions.
+编写四个函数。
 
-1. `predict(X, w, b)` returns the prediction $\hat{y} = Xw + b$ for each row of `X`.
-2. `compute_cost(X, y, w, b)` returns the mean squared error $J = \frac{1}{n} \sum_i (\hat{y}_i - y_i)^2$.
-3. `compute_gradients(X, y, w, b)` returns the pair `(dw, db)`. Here $dw = \frac{2}{n} X^\top (\hat{y} - y)$ and $db = \frac{2}{n} \sum_i (\hat{y}_i - y_i)$.
-4. `fit(X, y, learning_rate, epochs)` runs batch gradient descent and returns `(w, b, cost_history)`.
+1. `predict(X, w, b)` 为 `X` 的每一行返回预测值 $\hat{y} = Xw + b$。
+2. `compute_cost(X, y, w, b)` 返回均方误差 $J = \frac{1}{n} \sum_i (\hat{y}_i - y_i)^2$。
+3. `compute_gradients(X, y, w, b)` 返回元组 `(dw, db)`，其中 $dw = \frac{2}{n} X^\top (\hat{y} - y)$，$db = \frac{2}{n} \sum_i (\hat{y}_i - y_i)$。
+4. `fit(X, y, learning_rate, epochs)` 执行批量梯度下降并返回 `(w, b, cost_history)`。
 
-The rules for `fit`:
+`fit` 的规则如下：
 
-- Start with `w` as a vector of zeros and `b = 0.0`.
-- In each epoch, compute `dw` and `db` from the current `w` and `b`. Then update both: $w \leftarrow w - \eta \, dw$ and $b \leftarrow b - \eta \, db$, where $\eta$ is `learning_rate`.
-- After the update, append the cost of the new `w` and `b` to `cost_history`.
+- 初始化 `w` 为全零向量，`b = 0.0`。
+- 在每一轮（epoch）中，基于当前的 `w` 和 `b` 计算 `dw` 和 `db`，随后同时更新两者：$w \leftarrow w - \eta \, dw$ 且 $b \leftarrow b - \eta \, db$，其中 $\eta$ 为 `learning_rate`。
+- 更新完成后，将新 `w` 和 `b` 对应的代价追加到 `cost_history`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `X` | float array | `(n, d)` | one row of `d` features for each of the `n` samples |
-| `y` | float array | `(n,)` | the target of each sample |
-| `w` | float array | `(d,)` | the weights |
-| `b` | float | scalar | the bias |
-| `learning_rate` | float | scalar | the step size $\eta$, 0 or more |
-| `epochs` | int | scalar | the number of updates, 0 or more |
+| `X` | 浮点数组 | `(n, d)` | 共 `n` 个样本，每行包含 `d` 个特征 |
+| `y` | 浮点数组 | `(n,)` | 每个样本的目标值 |
+| `w` | 浮点数组 | `(d,)` | 权重向量 |
+| `b` | 浮点数 | 标量 | 偏置项 |
+| `learning_rate` | 浮点数 | 标量 | 步长 $\eta$，0 或更大 |
+| `epochs` | 整数 | 标量 | 更新轮数，0 或更大 |
 
-- `predict` returns a float array of shape `(n,)`.
-- `compute_cost` returns a Python `float`.
-- `compute_gradients` returns a tuple: a float array `dw` of shape `(d,)` and a float `db`.
-- `fit` returns a tuple: a float array `w` of shape `(d,)`, a float `b` and a list of `epochs` floats.
+- `predict` 返回形状为 `(n,)` 的浮点数组。
+- `compute_cost` 返回 Python `float`。
+- `compute_gradients` 返回元组：形状为 `(d,)` 的浮点数组 `dw` 和浮点数 `db`。
+- `fit` 返回元组：形状为 `(d,)` 的浮点数组 `w`、浮点数 `b` 以及包含 `epochs` 个浮点数的列表。
 
 ## Constraints
 
-- `1 <= n <= 1000` and `1 <= d <= 50`.
-- `0 <= epochs <= 5000`.
-- Do not change the input arrays.
-- Use numpy only. Do not use a closed form solution such as `np.linalg.lstsq` in `fit`.
+- `1 <= n <= 1000` 且 `1 <= d <= 50`。
+- `0 <= epochs <= 5000`。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。不要在 `fit` 中使用 `np.linalg.lstsq` 等闭式解。
 
 ## Examples
 
@@ -61,4 +61,4 @@ w, b, len(cost_history), cost_history[0]
 (array([2.00005173]), 0.9998479052895004, 500, 1.1287500000000006)
 ```
 
-The data lies on the line $y = 2x + 1$, so `w` moves close to 2 and `b` moves close to 1.
+数据点落在直线 $y = 2x + 1$ 上，因此 `w` 逼近 2，`b` 逼近 1。

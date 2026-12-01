@@ -1,48 +1,48 @@
-A decoder turns the logits of the next token into a distribution and draws from it. Temperature changes how flat that distribution is. Top p then cuts off the tail. In this lab you sweep the temperature on fixed logits and measure the entropy, the top 1 probability and the number of tokens that top p keeps.
+解码器将下一个词元的 logits 转换为概率分布并从中采样。温度参数决定了分布的平坦程度，而核采样（top-p）随后截断长尾部分。在这个实验中，你将在固定的 logits 上扫描温度，并测量熵、top-1 概率以及 top-p 保留的词元数量。
 
-`support.py` gives the 10 token vocabulary and the logits from the GPT lesson demo, `LOGITS = [3.2, 1.1, 2.8, 0.4, 0.9, 1.5, -0.2, 2.1, 0.7, 0.1]`. It also gives the grid `TEMPERATURES` from 0.1 to 3.0 in steps of 0.1, `TARGET_ENTROPY = 2.0` bits and `TOP_P = 0.9`.
+`support.py` 提供了 10 个词元的词表以及 GPT 课程演示中的 logits：`LOGITS = [3.2, 1.1, 2.8, 0.4, 0.9, 1.5, -0.2, 2.1, 0.7, 0.1]`。它还提供了从 0.1 到 3.0、步长为 0.1 的温度网格 `TEMPERATURES`，以及 `TARGET_ENTROPY = 2.0` 比特和 `TOP_P = 0.9`。
 
 ## Task
 
-Write five helper functions and `answers()`.
+编写五个辅助函数和 `answers()`。
 
-1. `softmax_t(logits, temperature)` returns $p_i = e^{z_i / T} / \sum_j e^{z_j / T}$. It must not overflow for large logits or a small $T$.
-2. `entropy_bits(probs)` returns $H = -\sum_i p_i \log_2 p_i$ in bits. A zero probability adds 0.
-3. `sweep_temperature(logits, temperatures)` returns two float arrays of the length of `temperatures`: the entropy and the top 1 probability $\max_i p_i$ at each temperature.
-4. `temperature_for_entropy(logits, target, lo=0.05, hi=10.0, iters=60)` finds the temperature where the entropy equals `target`, by bisection. Do `iters` rounds. In each round, let $m$ be the midpoint of `lo` and `hi`. If the entropy at $m$ is below `target`, move `lo` to $m$. Else move `hi` to $m$. After the last round, return the midpoint of `lo` and `hi`.
-5. `kept_count(probs, p)` sorts the probabilities from high to low and returns the length of the shortest prefix whose cumulative sum is greater than or equal to `p`. If no prefix reaches `p` because of rounding, it returns the number of tokens.
+1. `softmax_t(logits, temperature)` 返回 $p_i = e^{z_i / T} / \sum_j e^{z_j / T}$。在较大的 logits 或较小的 $T$ 下都不能溢出。
+2. `entropy_bits(probs)` 返回以比特为单位的熵 $H = -\sum_i p_i \log_2 p_i$。零概率项的贡献为 0。
+3. `sweep_temperature(logits, temperatures)` 返回两个长度与 `temperatures` 相同的浮点数组：每个温度下的熵以及 top-1 概率 $\max_i p_i$。
+4. `temperature_for_entropy(logits, target, lo=0.05, hi=10.0, iters=60)` 通过二分法寻找熵等于 `target` 时的温度。执行 `iters` 轮二分：每轮取 `lo` 和 `hi` 的中点 $m$；若 $m$ 处的熵低于 `target`，则将 `lo` 移至 $m$，否则将 `hi` 移至 $m$。最后一轮结束后返回 `lo` 和 `hi` 的中点。
+5. `kept_count(probs, p)` 将概率从高到低排序，返回累计和大于或等于 `p` 的最短前缀长度。如果因为浮点舍入导致没有任何前缀达到 `p`，则返回词元总数。
 
-Then do the experiment in `answers()`.
+随后在 `answers()` 中完成实验：
 
-1. Set the temperature to 1.0. Report the entropy as `entropy_t1`.
-2. Set the temperature to 0.7. Report the top 1 probability as `top1_t07`.
-3. Change the temperature over `TEMPERATURES`. Measure the entropy at each one. Report the first grid temperature with an entropy greater than or equal to `TARGET_ENTROPY` as `first_grid_temperature`.
-4. Find the exact crossing with `temperature_for_entropy(LOGITS, TARGET_ENTROPY)`. Report it as `crossing_temperature`.
-5. Apply top p with `TOP_P` at the temperatures 0.7, 1.0 and 1.5. Report the kept counts as `kept_p09_t07`, `kept_p09_t10` and `kept_p09_t15`.
+1. 将温度设为 1.0，报告熵为 `entropy_t1`。
+2. 将温度设为 0.7，报告 top-1 概率为 `top1_t07`。
+3. 在 `TEMPERATURES` 上扫描温度，测量每个网格点的熵。将首个熵大于或等于 `TARGET_ENTROPY` 的网格温度报告为 `first_grid_temperature`。
+4. 使用 `temperature_for_entropy(LOGITS, TARGET_ENTROPY)` 求解精确交点，报告为 `crossing_temperature`。
+5. 在温度 0.7、1.0 和 1.5 下应用阈值为 `TOP_P` 的 top-p 筛选，将保留的词元数分别报告为 `kept_p09_t07`、`kept_p09_t10` 和 `kept_p09_t15`。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `logits` | float array | `(V,)` | one score for each token |
-| `temperature` | float | scalar | the divisor $T$ of the logits, $T > 0$ |
-| `probs` | float array | `(V,)` | a distribution that sums to 1 |
-| `temperatures` | list of floats | `(k,)` | the temperatures of the sweep |
-| `target` | float | scalar | the entropy to reach, in bits |
-| `p` | float | scalar | the top p mass, `0 < p <= 1` |
+| `logits` | 浮点数组 | `(V,)` | 每个词元的一个分数 |
+| `temperature` | 浮点数 | 标量 | logits 的除数 $T$，$T > 0$ |
+| `probs` | 浮点数组 | `(V,)` | 和为 1 的概率分布 |
+| `temperatures` | 浮点数列表 | `(k,)` | 扫描的温度列表 |
+| `target` | 浮点数 | 标量 | 目标熵，单位为比特 |
+| `p` | 浮点数 | 标量 | top-p 累积概率阈值，`0 < p <= 1` |
 
-- `softmax_t` returns a float array of shape `(V,)`.
-- `entropy_bits` returns a float.
-- `sweep_temperature` returns a tuple of two float arrays of shape `(k,)`.
-- `temperature_for_entropy` returns a float. `kept_count` returns an int.
-- `answers()` returns a dict with the seven keys above. Each value is a Python `float`.
+- `softmax_t` 返回形状为 `(V,)` 的浮点数组。
+- `entropy_bits` 返回浮点数。
+- `sweep_temperature` 返回由两个形状为 `(k,)` 的浮点数组组成的元组。
+- `temperature_for_entropy` 返回浮点数，`kept_count` 返回整数。
+- `answers()` 返回包含上述七个键的字典，每个值都是 Python `float`。
 
 ## Constraints
 
-- `2 <= V <= 1000`. The logits are finite and can be larger than 700.
-- Do not change the input arrays.
-- Do not round the answers. The checks accept a relative difference of `1e-6` from the reference run.
-- Use numpy and the standard library only.
+- `2 <= V <= 1000`。logits 均为有限数，且可能大于 700。
+- 不要原地修改输入数组。
+- 不要对答案做四舍五入。校验接受与参考运行结果之间 `1e-6` 的相对误差。
+- 仅使用 NumPy 和标准库。
 
 ## Examples
 

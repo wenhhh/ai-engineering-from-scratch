@@ -1,8 +1,8 @@
 {
   "id": "beam-search",
-  "title": "Beam search with EOS and length normalization",
+  "title": "带 EOS 与长度归一化的束搜索",
   "kind": "implement",
-  "summary": "Keep the best beam_width partial sequences over a step function, finish beams at EOS, and rank them with a length penalty.",
+  "summary": "在步进函数上保留最优的 beam_width 条部分序列，在遇到 EOS 时完成生成，并使用长度惩罚排序。",
   "difficulty": "hard",
   "tags": [
     "beam-search",

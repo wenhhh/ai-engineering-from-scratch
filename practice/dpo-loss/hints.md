@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Compute the two implicit rewards first. The margin of each pair is the preferred reward minus the rejected reward.
+先计算两个隐式奖励。每对响应的差值等于被偏好奖励减去被拒绝奖励。
 
-## Hint 2
+## 提示 2
 
-$-\log \sigma(z) = \log(1 + e^{-z})$. The numpy function `np.logaddexp(0.0, -z)` computes this value without overflow for any $z$.
+$-\log \sigma(z) = \log(1 + e^{-z})$。NumPy 函数 `np.logaddexp(0.0, -z)` 可以在任意 $z$ 下无溢出地计算该值。
 
-## Hint 3
+## 提示 3
 
-The derivative of $\log(1 + e^{-z})$ with respect to $z$ is $-\sigma(-z)$. The margin changes by $\beta$ when the preferred policy log probability changes by 1, and by $-\beta$ for the rejected one. Divide by $N$ because the loss is a mean.
+$\log(1 + e^{-z})$ 对 $z$ 的导数是 $-\sigma(-z)$。当被偏好策略对数概率变化 1 时，差值变化 $\beta$；被拒绝一方变化 1 时，差值变化 $-\beta$。因为损失是均值，别忘了除以 $N$。
 
-## Hint 4
+## 提示 4
 
-For a stable sigmoid, use $\sigma(x) = \exp(-\log(1 + e^{-x}))$, which is `np.exp(-np.logaddexp(0.0, -x))`.
+为了数值稳定地计算 sigmoid，可以使用 $\sigma(x) = \exp(-\log(1 + e^{-x}))$，即 `np.exp(-np.logaddexp(0.0, -x))`。

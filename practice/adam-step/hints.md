@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Read `m`, `v` and `t` from the old state. Compute new values with whole array expressions. Return them in a new dict.
+从旧状态中读取 `m`、`v` 和 `t`。使用整数组表达式计算新值，并将它们放入一个新字典中返回。
 
-## Hint 2
+## 提示 2
 
-Add 1 to `t` before you compute the bias correction. At the first step $1 - \beta_1^1 = 0.1$, so $\hat m$ is exactly the gradient.
+在计算偏差校正之前将 `t` 加 1。在第一步时，$1 - \beta_1^1 = 0.1$，因此 $\hat m$ 恰好等于梯度本身。
 
-## Hint 3
+## 提示 3
 
-Put `epsilon` after the square root: `np.sqrt(v_hat) + epsilon`. Inside the square root it is much larger than a small $\hat v$ and the step becomes too small.
+将 `epsilon` 放在平方根之外：`np.sqrt(v_hat) + epsilon`。如果放在平方根里面，它会远大于较小的 $\hat v$，导致步长过小。
 
-## Hint 4
+## 提示 4
 
-For AdamW, do not add `weight_decay * params` to the gradient. Multiply the old parameters by `1 - weight_decay * lr`, then subtract the Adam update.
+对于 AdamW，不要把 `weight_decay * params` 加到梯度上。先将旧参数乘以 `1 - weight_decay * lr`，再减去 Adam 更新项。

@@ -1,8 +1,8 @@
 {
   "id": "flash-attention-online-softmax",
-  "title": "Tiled attention with an online softmax",
+  "title": "基于在线 Softmax 的分块注意力",
   "kind": "research",
-  "summary": "FlashAttention in numpy: a running max and a running sum over key blocks give exact attention for any block size.",
+  "summary": "用 NumPy 实现 FlashAttention：通过对键分块维护滑动最大值与滑动求和，在任意块大小下算出精确注意力。",
   "difficulty": "hard",
   "tags": ["attention", "flash-attention", "softmax", "numerical-stability"],
   "lesson": "phases/07-transformers-deep-dive/12-kv-cache-flash-attention",

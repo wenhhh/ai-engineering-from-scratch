@@ -1,19 +1,19 @@
-## Why the merge must not overlap
+## 为什么合并不能重叠
 
-The pair `(a, a)` in `[a, a, a]` matches at position 0 and at position 1. Both matches use the middle symbol. One symbol cannot become part of two new symbols, so the scan skips past a match. The result `[new, a]` keeps every original symbol exactly once. Decoding then gives back the same bytes.
+符号对 `(a, a)` 在 `[a, a, a]` 中的位置 0 和位置 1 都能匹配，两次匹配都用到了中间的符号。同一个符号不能同时变成两个新符号的一部分，因此扫描必须在匹配后跳过该位置。结果 `[new, a]` 恰好保留了每个原始符号各一次，解码时才能还原出完全相同的字节序列。
 
-## Why a fixed tie rule
+## 为什么需要固定的平局规则
 
-Pair counts tie often in a small corpus. Python's `max` on a dict returns the first key with the highest count, and that key depends on the order in which the words came in. A tie rule on the pair itself makes training deterministic. Two runs over the same corpus then give the same merge table, and the same text gives the same ids.
+在小语料库中，符号对频次经常出现平局。Python 在字典上调用 `max` 会返回第一个达到最高计数的键，而这取决于词进入字典的顺序。对符号对本身规定平局规则能让训练具有确定性：对同一语料库运行两次会得到完全相同的合并表，同一段文本也会得到相同的词元 ID。
 
-## Why the minimum count of 2
+## 为什么最小频次阈值设为 2
 
-A pair that occurs once saves one symbol in one word. It adds an id to the vocabulary that the model almost never sees. The capstone stops training at that point.
+只出现一次的符号对只能在一个词里省下一个符号，却会往词表里增加一个模型几乎见不到的 ID。综合项目在此时停止训练。
 
-## Speed
+## 执行速度
 
-This loop counts every pair again after each merge. A production trainer keeps the pair counts and updates only the words that contain the merged pair. The result is the same.
+这个循环在每次合并后都会重新统计所有符号对。生产级训练器会持久维护符号对计数，只更新包含被合并符号对的词，但最终结果完全相同。
 
-## Where this goes next
+## 下一步学习
 
-The encoder applies the merge list in training order to new text. The tokenizer lesson in the LLM phase adds pre-tokenization and special tokens around the same merge step.
+编码器按训练顺序将合并列表应用到新文本上。大语言模型阶段的分词器课程会在这个合并步骤之外再加入预分词与特殊词元。

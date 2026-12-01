@@ -1,48 +1,48 @@
-A decoder makes one token at a time. Without a cache, each new token computes the keys and values of the whole prefix again. A KV cache stores the key and the value of each step once. Then each new token needs only one query against the stored keys and values.
+解码器每次生成一个词元。如果不使用缓存，每生成一个新词元都要重新计算整个前缀的键和值。键值缓存（KV Cache）把每一步的键和值各保存一次，这样每个新词元只需让自己的单个查询与已保存的键和值做注意力计算即可。
 
 ## Task
 
-Write a class `KVCache` and a function `decode_step`.
+编写一个类 `KVCache` 和一个函数 `decode_step`。
 
-`KVCache(max_len, d_k, d_v)` makes an empty cache with room for `max_len` steps. It has these methods:
+`KVCache(max_len, d_k, d_v)` 创建一个最多可容纳 `max_len` 步的空缓存，包含以下方法：
 
-1. `append(k, v)` adds one or more steps after the steps that are already in the cache. A 1D `k` of shape `(d_k,)` is one step. A 2D `k` of shape `(n, d_k)` is `n` steps. The same rule applies to `v`.
-2. `keys()` returns the stored keys, in the order of the appends, with shape `(len, d_k)`.
-3. `values()` returns the stored values with shape `(len, d_v)`.
-4. `len(cache)` returns the number of stored steps.
+1. `append(k, v)` 在缓存已有步骤之后追加一步或多步。一维形状为 `(d_k,)` 的 `k` 表示 1 步；二维形状为 `(n, d_k)` 的 `k` 表示 `n` 步。同样的规则适用于 `v`。
+2. `keys()` 按追加顺序返回已存储的键，形状为 `(len, d_k)`。
+3. `values()` 返回已存储的值，形状为 `(len, d_v)`。
+4. `len(cache)` 返回已存储的步数。
 
-`append` raises `ValueError` in two cases:
+在以下两种情况下，`append` 应抛出 `ValueError`：
 
-- the new steps do not fit, that is, `len(cache) + n > max_len`;
-- `k` and `v` have different numbers of steps.
+- 剩余容量不足，即 `len(cache) + n > max_len`；
+- `k` 和 `v` 包含的步数不同。
 
-When `append` raises, the cache does not change.
+当 `append` 抛出异常时，缓存内容不得发生任何变化。
 
-`decode_step(q, cache)` computes the attention of one query over the cache. Let $K$ be `cache.keys()` and $V$ be `cache.values()`. The scores are $s = K q / \sqrt{d_k}$. The weights are the softmax of $s$. The output is the weights times $V$.
+`decode_step(q, cache)` 在缓存上计算单个查询的注意力。设 $K$ 为 `cache.keys()`、$V$ 为 `cache.values()`。分数为 $s = K q / \sqrt{d_k}$，权重为 $s$ 的 softmax，输出为权重与 $V$ 的加权和。
 
 ## Input and output
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `max_len` | int | | the number of steps that the cache can hold |
-| `d_k`, `d_v` | int | | the size of one key and of one value |
-| `k` | float array | `(d_k,)` or `(n, d_k)` | the keys of one or `n` new steps |
-| `v` | float array | `(d_v,)` or `(n, d_v)` | the values of the same steps |
-| `q` | float array | `(d_k,)` | the query of the current step |
-| `cache` | `KVCache` | | a cache with at least one step |
+| `max_len` | 整数 | | 缓存可容纳的最大步数 |
+| `d_k`, `d_v` | 整数 | | 单个键和单个值的维度大小 |
+| `k` | 浮点数组 | `(d_k,)` 或 `(n, d_k)` | 1 步或 `n` 个新步的键 |
+| `v` | 浮点数组 | `(d_v,)` 或 `(n, d_v)` | 对应步骤的值 |
+| `q` | 浮点数组 | `(d_k,)` | 当前步的查询向量 |
+| `cache` | `KVCache` | | 至少已存有一步的缓存实例 |
 
-- `append` returns `None`.
-- `decode_step` returns a tuple `(output, weights)`.
-- `output` is a float array of shape `(d_v,)`.
-- `weights` is a float array of shape `(len(cache),)`.
+- `append` 返回 `None`。
+- `decode_step` 返回元组 `(output, weights)`。
+- `output` 是形状为 `(d_v,)` 的浮点数组。
+- `weights` 是形状为 `(len(cache),)` 的浮点数组。
 
 ## Constraints
 
-- `1 <= max_len <= 256` and `1 <= d_k, d_v <= 64`.
-- Scores can be larger than 1000. The output must stay finite.
-- The cache stores a copy of the data. A later change to the caller's `k` or `v` does not change the cache.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= max_len <= 256` 且 `1 <= d_k, d_v <= 64`。
+- 分数可能大于 1000，输出必须保持有限。
+- 缓存必须保存数据的副本。调用方随后修改传入的 `k` 或 `v` 时，不得影响缓存内部数据。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 
@@ -82,4 +82,4 @@ cache.append(np.zeros((2, 2)), np.zeros((2, 2)))
 ValueError: the cache is full
 ```
 
-After the error, `len(cache)` is still `3`.
+抛出错误后，`len(cache)` 仍为 `3`。

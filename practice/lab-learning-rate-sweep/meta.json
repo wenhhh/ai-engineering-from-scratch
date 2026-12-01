@@ -1,8 +1,8 @@
 {
   "id": "lab-learning-rate-sweep",
-  "title": "Sweep the learning rate",
+  "title": "扫描学习率",
   "kind": "lab",
-  "summary": "Sweep gradient descent learning rates on a seeded regression, find the best rate and the first rate that diverges, and compare with 2 over the top eigenvalue.",
+  "summary": "在固定种子的回归任务上扫描梯度下降学习率，找出最优学习率与首个发散学习率，并与最大特征值倒数的 2 倍进行对比。",
   "difficulty": "easy",
   "tags": ["learning-rate", "gradient-descent", "optimization"],
   "lesson": "phases/03-deep-learning-core/09-learning-rate-schedules",

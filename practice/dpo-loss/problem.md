@@ -1,44 +1,44 @@
-Direct preference optimization (DPO) trains a language model on pairs of responses. A person preferred one response of each pair and rejected the other. DPO needs no separate reward model. The log probability ratio between the policy and a frozen reference model acts as the reward.
+直接偏好优化（DPO）在成对响应上训练语言模型：对于每一对响应，人工偏好其中一个并拒绝另一个。DPO 不需要单独训练奖励模型，而是直接将策略模型与冻结的参考模型之间的对数概率差作为奖励。
 
 ## Task
 
-Write three functions. Each input holds one sequence log probability for each pair in a batch of $N$ pairs.
+编写三个函数。每个输入都包含批次中 $N$ 对响应各自的一条序列对数概率。
 
-1. `implicit_reward(policy_logprob, ref_logprob, beta)` returns the implicit reward $r = \beta \, (\log \pi(y \mid x) - \log \pi_{ref}(y \mid x))$ for each pair.
-2. `dpo_loss(...)` returns the mean DPO loss over the batch.
-3. `dpo_grad(...)` returns the gradient of that mean loss with respect to the two policy log probabilities.
+1. `implicit_reward(policy_logprob, ref_logprob, beta)` 返回每对响应的隐式奖励 $r = \beta \, (\log \pi(y \mid x) - \log \pi_{ref}(y \mid x))$。
+2. `dpo_loss(...)` 返回整个批次的平均 DPO 损失。
+3. `dpo_grad(...)` 返回该平均损失对两个策略对数概率的梯度。
 
-Let $r_w$ be the implicit reward of the preferred response and $r_l$ the implicit reward of the rejected response. The margin of pair $i$ is $z_i = r_{w,i} - r_{l,i}$. The loss is
+设 $r_w$ 为被偏好响应的隐式奖励，$r_l$ 为被拒绝响应的隐式奖励。第 $i$ 对的差值（margin）为 $z_i = r_{w,i} - r_{l,i}$。损失定义为：
 
 $$L = \frac{1}{N} \sum_{i=1}^{N} -\log \sigma(z_i), \qquad \sigma(z) = \frac{1}{1 + e^{-z}}.$$
 
-The gradient of $L$ with respect to the preferred policy log probability of pair $i$ is $-\beta \, \sigma(-z_i) / N$. The gradient with respect to the rejected policy log probability is $+\beta \, \sigma(-z_i) / N$. The reference log probabilities are constants.
+损失 $L$ 对第 $i$ 对中被偏好策略对数概率的梯度为 $-\beta \, \sigma(-z_i) / N$，对被拒绝策略对数概率的梯度为 $+\beta \, \sigma(-z_i) / N$。参考对数概率为常数。
 
 ## Input and output
 
-All four log probability arguments have the same order of names in `dpo_loss` and `dpo_grad`: `policy_logprob_preferred`, `policy_logprob_rejected`, `ref_logprob_preferred`, `ref_logprob_rejected`.
+在 `dpo_loss` 和 `dpo_grad` 中，四个对数概率参数的顺序完全相同：`policy_logprob_preferred`、`policy_logprob_rejected`、`ref_logprob_preferred`、`ref_logprob_rejected`。
 
-| Name | Type | Shape | Meaning |
+| 名称 | 类型 | 形状 | 含义 |
 |---|---|---|---|
-| `policy_logprob` | float array | `(N,)` | log probability of a response under the policy |
-| `ref_logprob` | float array | `(N,)` | log probability of the same response under the reference |
-| `policy_logprob_preferred` | float array | `(N,)` | policy log probability of each preferred response |
-| `policy_logprob_rejected` | float array | `(N,)` | policy log probability of each rejected response |
-| `ref_logprob_preferred` | float array | `(N,)` | reference log probability of each preferred response |
-| `ref_logprob_rejected` | float array | `(N,)` | reference log probability of each rejected response |
-| `beta` | float | | the strength of the reference constraint, above 0 |
+| `policy_logprob` | 浮点数组 | `(N,)` | 策略模型下某个响应的对数概率 |
+| `ref_logprob` | 浮点数组 | `(N,)` | 参考模型下同一响应的对数概率 |
+| `policy_logprob_preferred` | 浮点数组 | `(N,)` | 每个被偏好响应的策略对数概率 |
+| `policy_logprob_rejected` | 浮点数组 | `(N,)` | 每个被拒绝响应的策略对数概率 |
+| `ref_logprob_preferred` | 浮点数组 | `(N,)` | 每个被偏好响应的参考对数概率 |
+| `ref_logprob_rejected` | 浮点数组 | `(N,)` | 每个被拒绝响应的参考对数概率 |
+| `beta` | 浮点数 | | 参考约束强度，大于 0 |
 
-- `implicit_reward` returns a float array of shape `(N,)`.
-- `dpo_loss` returns a Python float.
-- `dpo_grad` returns a tuple `(grad_preferred, grad_rejected)` of two float arrays of shape `(N,)`.
+- `implicit_reward` 返回形状为 `(N,)` 的浮点数组。
+- `dpo_loss` 返回一个 Python 浮点数。
+- `dpo_grad` 返回由两个形状为 `(N,)` 的浮点数组组成的元组 `(grad_preferred, grad_rejected)`。
 
 ## Constraints
 
-- `1 <= N <= 1000` and `0 < beta <= 10`.
-- A log probability can be as small as `-5000`. The margin can be as large as several thousand in either direction. The loss and the gradient must stay finite and exact.
-- Do not add a small constant inside a log. Use a stable form of $-\log \sigma(z)$.
-- Do not change the input arrays.
-- Use numpy only.
+- `1 <= N <= 1000` 且 `0 < beta <= 10`。
+- 对数概率可能低至 `-5000`，差值在正负方向上都可能达到数千。损失与梯度必须保持有限且精确。
+- 不要在对数内部加上微小常数，请使用 $-\log \sigma(z)$ 的数值稳定形式。
+- 不要原地修改输入数组。
+- 仅使用 NumPy。
 
 ## Examples
 

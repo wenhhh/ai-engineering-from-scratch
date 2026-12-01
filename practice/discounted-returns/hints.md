@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Go through the steps from the last step to the first step. The return of a step needs the return of the step after it.
+从最后一步反向遍历到第一步，因为某一步的回报依赖于下一步的回报。
 
-## Hint 2
+## 提示 2
 
-Keep one running value `G`. At each step, set `G` to the reward plus `gamma` times `G`, and store it.
+维护一个累计变量 `G`。在每一步中，将 `G` 更新为当前奖励加上 `gamma` 乘以旧 `G`，然后存入结果数组。
 
-## Hint 3
+## 提示 3
 
-In the batch version, a done flag at step `t` means that no reward after `t` belongs to this episode. Set the running value to 0 before you add the reward of step `t`.
+在批处理版本中，第 `t` 步出现 done 标志意味着第 `t` 步之后的奖励都不属于当前回合。在累加第 `t` 步的奖励之前，先把累计变量清零。
 
-## Hint 4
+## 提示 4
 
-For normalization, `np.std` gives the population standard deviation by default. Add `1e-8` to it so that equal returns do not divide by 0.
+归一化时，`np.std` 默认计算总体标准差。在分母中加上 `1e-8`，防止所有回报相等时出现除以零。

@@ -1,15 +1,15 @@
-## Hint 1
+## 提示 1
 
-Divide the logits by the temperature first. Then subtract the maximum of the scaled logits before `np.exp`. A small temperature makes the scaled logits large.
+先将 logits 除以温度，接着在调用 `np.exp` 之前减去缩放后 logits 的最大值。较小的温度会让缩放后的 logits 变得很大。
 
-## Hint 2
+## 提示 2
 
-In `entropy_bits`, keep only the entries above 0 with `probs[probs > 0]`. Then `np.log2` never sees a 0.
+在 `entropy_bits` 中，使用 `probs[probs > 0]` 仅保留大于 0 的项，这样 `np.log2` 就永远不会遇到 0。
 
-## Hint 3
+## 提示 3
 
-The entropy rises with the temperature. So when the entropy at `mid` is too low, the answer is above `mid`, and `lo` moves up.
+熵随温度单调递增。因此当 `mid` 处的熵过低时，目标温度在 `mid` 上方，应将 `lo` 上移。
 
-## Hint 4
+## 提示 4
 
-For `kept_count`, use `np.sort(probs)[::-1]` and `np.cumsum`. The first index where the cumulative sum reaches `p` gives the count, plus 1.
+实现 `kept_count` 时，使用 `np.sort(probs)[::-1]` 和 `np.cumsum`。累计和首次达到 `p` 时的索引加 1 即为保留的词元数量。

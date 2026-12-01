@@ -1,19 +1,19 @@
-## Why the policy is a reward model
+## 为什么策略模型本身就是奖励模型
 
-The objective of RLHF has a closed form optimum: $\pi^*(y \mid x) \propto \pi_{ref}(y \mid x) \exp(r(x, y) / \beta)$. Solve it for $r$ and you get $r = \beta \log(\pi^* / \pi_{ref})$ plus a term that depends only on the prompt. The preference model of Bradley and Terry uses only the difference of two rewards for the same prompt, so that term cancels. The result is a loss on the policy alone.
+RLHF 目标函数存在闭式最优解：$\pi^*(y \mid x) \propto \pi_{ref}(y \mid x) \exp(r(x, y) / \beta)$。反解出 $r$，得到 $r = \beta \log(\pi^* / \pi_{ref})$ 加上一个仅与提示词有关的项。Bradley-Terry 偏好模型只使用同一提示词下两个奖励的差值，因此该项恰好抵消，最终得到一个只依赖策略模型的损失函数。
 
-## What the gradient does
+## 梯度的作用
 
-The gradient pushes up the preferred log probability and pushes down the rejected one. The weight is $\sigma(-z) = \sigma(r_l - r_w)$. A pair that the model already ranks well gets a small weight. A pair that the model ranks wrong gets a weight near 1. The paper shows that this weight is what keeps DPO stable. Without it, the model loses quality.
+梯度会抬高被偏好响应的对数概率，同时压低被拒绝响应的对数概率，其权重为 $\sigma(-z) = \sigma(r_l - r_w)$。对于模型已经正确排序的样本对，权重很小；对于模型排反了的样本对，权重接近 1。论文表明正是这个权重让 DPO 保持稳定——去掉它模型质量就会下降。
 
-## The numerical trap
+## 数值陷阱
 
-The lesson adds `1e-8` inside the log. That caps the loss of a very wrong pair at about 18.4 and makes the loss of a very good pair about `1e-8`, not 0. `np.logaddexp` gives the exact value in both directions.
+课程代码在 `log` 里加上了 `1e-8`，这会把极度错误样本对的损失截断在约 18.4，也会让极佳样本对的损失停在约 `1e-8` 而非 0。使用 `np.logaddexp` 在正负两个方向上都能给出精确值。
 
-## The role of beta
+## beta 的作用
 
-A small $\beta$ lets the policy move far from the reference before the loss saturates. A large $\beta$ makes the loss sensitive to small changes in the log ratio. The lesson measures this in its beta sensitivity analysis.
+较小的 $\beta$ 允许策略在损失饱和前偏离参考模型更远；较大的 $\beta$ 会让损失对对数概率比的微小变化更敏感。课程在 beta 敏感性分析中定量测量了这一效应。
 
-## Where this goes next
+## 下一步学习
 
-The phase on alignment covers the variants of DPO, such as IPO, KTO and SimPO. Each one changes the function of the margin or removes the reference model.
+对齐阶段涵盖了 DPO 的多种变体，如 IPO、KTO 和 SimPO。它们各自修改了差值的函数形式，或者直接去掉了参考模型。
