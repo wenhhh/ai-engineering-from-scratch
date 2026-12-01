@@ -1,71 +1,71 @@
 # Evidence: cheatsheets/detection-segmentation.md
 
-Abbreviations: P04 = phases/04-computer-vision. L06 = P04/06-object-detection-yolo, L07 = P04/07-semantic-segmentation-unet, L08 = P04/08-instance-segmentation-mask-rcnn, L21 = P04/21-keypoint-pose, L24 = P04/24-sam3-open-vocab-segmentation. d = docs/en.md, c = code/main.py.
+缩写: P04 = phases/04-computer-vision. L06 = P04/06-object-detection-yolo, L07 = P04/07-semantic-segmentation-unet, L08 = P04/08-instance-segmentation-mask-rcnn, L21 = P04/21-keypoint-pose, L24 = P04/24-sam3-open-vocab-segmentation. d = docs/en.md, c = code/main.py.
 
-## Side by side (defaults, 5 rows)
-- Detection output (N, H, W, num_anchors, 5 + C), metrics mAP@0.5:0.95 and AP@0.5: L06/d:137-138, 251
-- Semantic output (N, C, H, W), IoU per class, mIoU, Dice: L07/d:90, 124-125
-- Instance masks (N, 1, H, W), mask AP and box mAP: L08/d:200, 266, 290
-- Pose output (N, K, H, W), OKS and PCK: L21/d:80, 137
-- SAM 3 boxes + labels + scores + masks + IDs, mask IoU: L24/d:105, 274
+## 任务形态横向对比 (defaults, 5 rows)
+- Detection 输出 (N, H, W, num_anchors, 5 + C)，指标 mAP@0.5:0.95 与 AP@0.5: L06/d:137-138, 251
+- Semantic 输出 (N, C, H, W)，各类别 IoU、mIoU、Dice: L07/d:90, 124-125
+- Instance 掩码 (N, 1, H, W)，mask AP 与框 mAP: L08/d:200, 266, 290
+- Pose 输出 (N, K, H, W)，OKS 与 PCK: L21/d:80, 137
+- SAM 3 框 + 标签 + 置信度 + 掩码 + ID，mask IoU: L24/d:105, 274
 
-## Use X when (concepts, 8)
-- YOLO single forward pass, real time: L06/d:23
-- Semantic, two cars collapse into one blob: L07/d:40
-- Instance, one mask per object even with a shared class: L08/d:19
-- Panoptic, every pixel class, every instance unique id: L07/d:42
-- Top-down highest accuracy, scales linearly with people: L21/d:44
-- Bottom-up, constant time regardless of crowd size: L21/d:45
-- SAM 3 noun phrase, all masks and instance IDs in one pass: L24/d:21
-- Grounded SAM 2 for detector flexibility or license, YOLO-World boxes at high fps: L24/d:79-81, 88, 241
+## 技术选型指南 (concepts, 8)
+- YOLO 单次前向传播，实时性好: L06/d:23
+- 语义分割，相邻两辆车合并成一块: L07/d:40
+- 实例分割，同类物体各自独立掩码: L08/d:19
+- 全景分割，像素赋类且实例赋唯一 ID: L07/d:42
+- 自顶向下精度最高，开销随人数线性增长: L21/d:44
+- 自底向上，人群规模无关的恒定耗时: L21/d:45
+- SAM 3 名词短语单次产出全套掩码与实例 ID: L24/d:21
+- Grounded SAM 2 便于换检测器或协议，YOLO-World 高帧率出框: L24/d:79-81, 88, 241
 
-## Mask R-CNN (architecture, 8 nodes)
-- Input, ResNet backbone at strides 4, 8, 16, 32: L08/d:50
-- FPN top-down + lateral: L08/d:51
-- RPN ~1000 proposals, NMS at IoU 0.7: L08/d:52, 77
-- RoIAlign bilinear, no rounding: L08/d:53, 67-71
-- Box head class + refine: L08/d:36, 54
-- Mask head 28x28 per class: L08/d:54, 81
-- Output boxes + classes + masks: L08/d:40
-- Edges top-K proposals, NMS: L08/d:35, 38-40; 7 for box head, 14 for mask head: L08/d:133
+## Mask R-CNN 架构 (architecture, 8 nodes)
+- 输入与 ResNet 骨干网络步长 4, 8, 16, 32: L08/d:50
+- FPN 自顶向下与横向连接: L08/d:51
+- RPN 约 1000 候选框，IoU 0.7 做 NMS: L08/d:52, 77
+- RoIAlign 双线性插值不取整: L08/d:53, 67-71
+- 检测框头分类加精修: L08/d:36, 54
+- 掩码头每类 28x28: L08/d:54, 81
+- 输出框 + 类别 + 掩码: L08/d:40
+- 连线 top-K 候选框与 NMS，框头 7x7、掩码头 14x14: L08/d:35, 38-40; L08/d:133
 
-## YOLO inference: postprocess (flow, 7 steps)
-1. 1x1 conv head, output (N, H, W, num_anchors, 5 + C): L06/d:230, 251
-2. tx, ty, tw, th, obj and class logits: L06/c:163-165
-3. score = sigmoid(obj) * best class sigmoid: L06/c:166-167
-4. score < conf_threshold, continue: L06/c:168-169
-5. centre (sigmoid + cell) * stride, size anchor * np.exp: L06/d:343-346
+## YOLO 推理后处理流程 (flow, 7 steps)
+1. 1x1 卷积头输出 (N, H, W, num_anchors, 5 + C): L06/d:230, 251
+2. tx, ty, tw, th, obj 与类别 logits: L06/c:163-165
+3. score = sigmoid(obj) * 最高类别 sigmoid: L06/c:166-167
+4. 低于 conf_threshold 跳过: L06/c:168-169
+5. 中心坐标 (sigmoid + cell) * stride，尺寸 anchor * np.exp: L06/d:343-346
 6. nms(boxes, scores, iou_threshold): L06/c:185
 7. return boxes[keep], scores[keep], classes[keep]: L06/c:186
 
-## Formulas (concepts, 8)
-- S x S x (5 + C), B * (5 + C), VOC S=13, B=2, C=20 gives 50: L06/d:29, 53
-- Decode sigmoid(t_x) + cell_x times stride, anchor_w * exp(t_w): L06/d:77-84
-- IoU intersection over union, TP at IoU >= 0.5: L06/d:92-96
-- mAP@0.5:0.95 over 0.5, 0.55, ..., 0.95, COCO metric: L06/d:138
-- Dice formula, loss 1 - Dice: L07/d:104-109
+## 核心公式 (concepts, 8)
+- S x S x (5 + C) 与 B * (5 + C)，VOC S=13、B=2、C=20 得 50: L06/d:29, 53
+- 解码 sigmoid(t_x) + cell_x 乘 stride，anchor_w * exp(t_w): L06/d:77-84
+- IoU 交并比，IoU >= 0.5 判命中: L06/d:92-96
+- mAP@0.5:0.95 覆盖 0.5 至 0.95 COCO 指标: L06/d:138
+- Dice 公式与 1 - Dice 损失: L07/d:104-109
 - Dice = 2 IoU / (1 + IoU): L07/d:125
-- Mask R-CNN loss rpn_cls + rpn_box + box_cls + box_reg + mask: L08/d:89-91
-- Gaussian heatmap target: L21/d:53-55
+- Mask R-CNN 损失 rpn_cls + rpn_box + box_cls + box_reg + mask: L08/d:89-91
+- 高斯热图目标: L21/d:53-55
 
-## Non-max suppression (annotated-code, 11 lines)
-- nms body, argsort descending, box_iou, keep ious <= iou_threshold: L06/d:179-190, L06/c:30-41
+## 非极大值抑制实现 (annotated-code, 11 lines)
+- nms 主体、降序 argsort、box_iou、保留 ious <= iou_threshold: L06/d:179-190, L06/c:30-41
 
-## U-Net losses (annotated-code, 12 lines)
-- dice_loss body, dims (0, 2, 3), eps, 1 - dice.mean(): L07/d:244-251, L07/c:75-82
-- eps prevents division by zero on absent classes, macro Dice: L07/d:260
-- combined_loss with lam=1.0, F.cross_entropy, return dict: L07/d:254-257, L07/c:85-88
-- (N, C, H, W) output, (N, H, W) target: L07/d:90
+## U-Net 损失函数 (annotated-code, 12 lines)
+- dice_loss 主体、dims (0, 2, 3)、eps、1 - dice.mean(): L07/d:244-251, L07/c:75-82
+- eps 防止缺失类别除零，宏平均 Dice: L07/d:260
+- combined_loss 取 lam=1.0，结合 F.cross_entropy 并返回字典: L07/d:254-257, L07/c:85-88
+- (N, C, H, W) 输出与 (N, H, W) 标签: L07/d:90
 
-## Fine-tune Mask R-CNN (annotated-code, 10 lines)
-- maskrcnn_resnet50_fpn_v2 weights DEFAULT, swap box_predictor and mask_predictor with 256 hidden: L08/d:215-220, L08/c:61-65
-- num_classes includes background: L08/d:227
-- freeze model.backbone.parameters(), covers FPN: L08/d:234-240, L08/c:69-73
-- loss_dict = model(images, targets), sum of values: L08/d:256-257
+## 微调 Mask R-CNN (annotated-code, 10 lines)
+- maskrcnn_resnet50_fpn_v2 DEFAULT 权重，替换 256 隐藏层的 box_predictor 与 mask_predictor: L08/d:215-220, L08/c:61-65
+- num_classes 包含背景类: L08/d:227
+- 冻结 model.backbone.parameters() 一并覆盖 FPN: L08/d:234-240, L08/c:69-73
+- loss_dict = model(images, targets) 求和: L08/d:256-257
 - binary_masks = (p['masks'] > 0.5).squeeze(1), (N, H, W): L08/d:203
-- dict of losses in train, predictions in eval: L08/d:264
+- 训练期返回损失字典、评估期返回预测结果: L08/d:264
 
-## Tasks in code (task-table, 8)
+## 代码中的常见任务 (task-table, 8)
 - box_iou(boxes_a, boxes_b): L06/c:11
 - postprocess(pred_tensor, anchors, stride, ...): L06/c:155
 - iou_per_class(logits, targets, num_classes): L07/c:92
@@ -75,30 +75,30 @@ Abbreviations: P04 = phases/04-computer-vision. L06 = P04/06-object-detection-yo
 - split_concepts(sentence): L24/c:17
 - processor.set_text_prompt(inputs, "yellow school bus"): L24/d:219
 
-## Defaults (defaults, 8)
-- iou_threshold 0.45: L06/c:30, 155; typical 0.45 for detection: L06/d:112
-- conf_threshold 0.25, objectness times best class: L06/c:155, 167
-- lambda_coord 5.0: L06/c:122; YOLOv1 ratio: L06/d:322
-- lambda_noobj 0.5, empty cells dominate: L06/c:122, L06/d:127
-- RPN NMS IoU 0.7 after top ~1,000: L08/d:77
-- Mask threshold 0.5: L08/d:109
+## 默认配置 (defaults, 8)
+- iou_threshold 0.45: L06/c:30, 155; 检测常见默认 0.45: L06/d:112
+- conf_threshold 0.25，objectness 乘以最高类别: L06/c:155, 167
+- lambda_coord 5.0: L06/c:122; YOLOv1 比例: L06/d:322
+- lambda_noobj 0.5，防空白网格主导: L06/c:122, L06/d:127
+- RPN NMS IoU 0.7 取前约 1,000 框: L08/d:77
+- 掩码阈值 0.5: L08/d:109
 - sigma 2.0: L21/c:7
-- lam 1.0, ce + lam * dc: L07/c:85, 88
+- lam 1.0，ce + lam * dc: L07/c:85, 88
 
-## Troubleshooting (troubleshooting, 8)
-- weak mAP@0.5:0.95, rough localisation, better box loss: L06/d:140; CIoU / DIoU: L06/d:129
-- high precision low recall, too conservative, lower confidence threshold: L06/d:140
-- same object many times, adjacent anchors, NMS: L06/d:21, 100, 112
-- 99% accuracy predicting background, Dice: L07/d:100-102, 113
-- mIoU hides a class at 15%: L07/d:128
-- checkerboard from transposed conv, bilinear + 3x3 conv: L07/d:83-84
-- num_classes includes background, 4 classes use 5: L08/d:227
-- freeze backbone and FPN on 500-image datasets: L08/d:231, 247
+## 故障排查 (troubleshooting, 8)
+- mAP@0.5:0.95 偏低、定位粗糙，改用更好的框损失如 CIoU / DIoU: L06/d:140; L06/d:129
+- 高精确低召回、过于保守，调低置信度阈值: L06/d:140
+- 同物体多框、相邻锚框重叠，做 NMS: L06/d:21, 100, 112
+- 准确率 99% 却全预测背景，叠加 Dice: L07/d:100-102, 113
+- mIoU 掩盖了 15% 的劣势类: L07/d:128
+- 转置卷积带来棋盘格，改用双线性插值 + 3x3 卷积: L07/d:83-84
+- num_classes 含背景类，4 类需传 5: L08/d:227
+- 500 张小数据集冻结骨干与 FPN: L08/d:231, 247
 
-## Questions (qa, 6)
-- RoIPool rounds, RoIAlign lifts mask AP by 3-4 points: L08/d:58, 73
-- heatmaps align with spatial structure: L21/d:59
-- anchors predict small deltas from priors: L06/d:59
-- skip connections hand back high-resolution maps: L07/d:77
-- input divisible by 16, halves four times: L07/d:132
-- SAM 3 latency net-neutral or slight speedup: L24/d:237
+## 常见问答 (qa, 6)
+- RoIPool 取整，RoIAlign 将掩码 AP 提升 3-4 点: L08/d:58, 73
+- 热图与空间结构自然对齐: L21/d:59
+- 锚框相对先验尺寸预测微小增量: L06/d:59
+- 跳跃连接传回高分辨率特征图: L07/d:77
+- 输入须被 16 整除，因连续四次减半: L07/d:132
+- SAM 3 延迟大致持平或略快: L24/d:237
