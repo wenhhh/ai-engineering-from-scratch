@@ -1,6 +1,6 @@
 ---
 id: post-only-streamable-http
-title: Sticky sessions, GET streams and resume on the modern wire
+title: 现代传输层上的粘性会话、GET 流与断点续传
 card: protocols
 kind: concept
 level: 2
@@ -16,55 +16,55 @@ related: [protocols/stateless-request-metadata, protocols/draft-lost-across-repl
 updated: 2026-11-03
 ---
 
-A platform team deploys an MCP server over Streamable HTTP behind a load balancer with two replicas. They configure sticky routing keyed on `Mcp-Session-Id`, keep a standalone `GET /mcp` stream for change notifications, and plan to resume a broken stream with `Last-Event-ID`. Which of these belong to the current revision, and what replaces the rest?
+一个平台团队在带有两个副本的负载均衡器背后，通过 Streamable HTTP 部署了一台 MCP 服务器。他们配置了基于 `Mcp-Session-Id` 的粘性路由，保留了一个独立的 `GET /mcp` 流用于接收变更通知，并计划使用 `Last-Event-ID` 恢复断开的流。这三项做法中哪些属于当前协议修订，其余又该用什么替代？
 
 ## Short answer
 
-None of the three belongs to the current revision. The endpoint accepts POST only: `GET /mcp` and `DELETE /mcp` return `405`, `Mcp-Session-Id` is ignored and never minted, and `Last-Event-ID` is ignored because streams do not resume. Change notifications arrive on a client-opened `subscriptions/listen` POST whose response stays open as SSE, and a dropped stream is replaced by a new listen request and a refetch of the affected data.
+这三项做法都不属于当前协议修订。端点只接受 POST 请求：`GET /mcp` 和 `DELETE /mcp` 返回 `405`，`Mcp-Session-Id` 会被忽略且绝不会签发，`Last-Event-ID` 同样会被忽略因为流不支持恢复。变更通知改为通过客户端发起的 `subscriptions/listen` POST 请求传回（其响应保持为 SSE 打开状态），而一旦流断开，则由客户端发起新的监听请求并重新拉取受影响的数据。
 
 ## Full answer
 
-### The modern wire in one table
+### 一张表看清现代传输报文
 
-| Message | HTTP shape |
+| 消息 | HTTP 形态 |
 |---|---|
-| any JSON-RPC request | a new POST with one message in the body |
-| the response | `application/json` with one response, or `text/event-stream` with related notifications and then the final response |
-| an accepted notification | `202 Accepted` with no body |
-| `GET` or `DELETE` on the endpoint | `405 Method Not Allowed` |
+| 任意 JSON-RPC 请求 | 一次新的 POST，请求体包含单条消息 |
+| 响应 | 包含单条响应的 `application/json`，或先发送相关通知再返回最终响应的 `text/event-stream` |
+| 已受理的通知 | `202 Accepted`，无响应体 |
+| 针对端点的 `GET` 或 `DELETE` | `405 Method Not Allowed` |
 
-The client advertises both response types with `Accept: application/json, text/event-stream`.
+客户端通过 `Accept: application/json, text/event-stream` 同时通告这两种响应类型。
 
-### Why stickiness is not needed
+### 为什么不需要会话粘性
 
-Every request carries its protocol version and client capabilities in `params._meta`, so any healthy worker can validate it. Three headers mirror the body for routing and policy: `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` for `tools/call`, `resources/read` and `prompts/get`. The server compares each header with the body before it executes. A missing or mismatched header is HTTP `400` with JSON-RPC `-32020`.
+每次请求都在 `params._meta` 中携带自己的协议版本和客户端能力，因此任意健康的工作进程都能独立校验它。三个镜像请求头向网关暴露请求体字段用于路由和策略检查：`MCP-Protocol-Version`、`Mcp-Method`，以及针对 `tools/call`、`resources/read` 和 `prompts/get` 的 `Mcp-Name`。服务器在执行前先逐一比对每个请求头与请求体。请求头缺失或不一致时返回 HTTP `400` 与 JSON-RPC `-32020`。
 
-### Where notifications come from
+### 通知从哪里来
 
-The client sends `subscriptions/listen` as a normal request with a `notifications` filter, for example `toolsListChanged: true` and a list of `resourceSubscriptions`. The first message on the stream is `notifications/subscriptions/acknowledged`. Every event and the final result carry `io.modelcontextprotocol/subscriptionId`, equal to the listen request id. When the stream drops, the client reissues the request with a new id and refetches tools, resources or prompts. `resources/subscribe` belongs to the legacy era.
+客户端像发送普通请求一样发出 `subscriptions/listen`，并在其中携带 `notifications` 过滤条件，例如 `toolsListChanged: true` 以及 `resourceSubscriptions` 列表。流上的第一条消息是 `notifications/subscriptions/acknowledged`。之后每一条事件以及最终结果都带有等于该监听请求 ID 的 `io.modelcontextprotocol/subscriptionId`。流断开时，客户端使用新的请求 ID 重新发起监听，并重新拉取工具、资源或提示词列表。`resources/subscribe` 属于旧版时期的机制。
 
-### What a broken request-scoped stream means
+### 请求作用域流断开意味着什么
 
-The in-flight request is lost. The client may issue a new request with a new JSON-RPC id when a retry is safe. It must not attempt stream resumption, and the server must not add SSE ids for replay.
+这意味在途请求已经丢失。如果该操作允许安全重试，客户端可以用新的 JSON-RPC 请求 ID 发起新请求。客户端绝不能尝试恢复流，服务器也不得为回放而添加 SSE 事件 ID。
 
-### Two more rules at the boundary
+### 边界处的另外两条规则
 
-- Validate `Origin` with exact matching, and return `403` when it is present and not allowed. Local servers bind to `127.0.0.1`. This defends against DNS rebinding and is not authentication.
-- Keep a legacy HTTP+SSE bridge, if you need one, on separate endpoints, and never describe its GET stream, session id or replay as part of the current revision.
+- 使用精确匹配校验 `Origin`，当存在且不在允许列表内时返回 `403`。本地服务器绑定到 `127.0.0.1`。这用于防御 DNS 重绑定攻击，并不等于身份认证。
+- 如果确实需要保留旧版 HTTP+SSE 桥接层，将其放在独立端点上，绝不要把它的 GET 流、会话 ID 或断点回放描述成当前修订的一部分。
 
 ## Follow-ups
 
-- **Level 2:** How does a client cancel an in-flight request over this transport? Expected: it closes that request's response stream; there is no cancellation POST.
-- **Level 3:** Why is a `startswith` test on the trusted origin unsafe? Expected: it accepts an attacker-controlled suffix on the host name; match the canonical origin exactly.
-- **Level 3:** A dual-era client receives `405` from an unknown server. Does it fall back to the old GET endpoint? Expected: only after reading the body; a recognized modern JSON-RPC error proves the server is modern, and only an empty or unrecognized body justifies the legacy attempt.
-- **Level 4:** A workflow needs state across two calls on two replicas. Where does it live? Expected: behind a server-minted opaque handle in a shared store, returned as an ordinary result, bound to the principal, expired, and authorized on each use.
+- **Level 2:** 在这种传输下，客户端如何取消一个在途请求？ Expected: 直接关闭该请求的响应流；协议没有取消专用的 POST 请求。
+- **Level 3:** 为什么用 `startswith` 检查受信任的 Origin 是不安全的？ Expected: 它会放行主机名末尾被攻击者拼接后缀的域名；必须对规范化的 Origin 做精确匹配。
+- **Level 3:** 双时期客户端从未知服务器收到 `405`，它会直接回退到旧版 GET 端点吗？ Expected: 只有先读取响应体之后才会决定；已被识别的现代 JSON-RPC 错误证明服务器处于现代时期，只有空响应体或未识别响应体才适合尝试旧版回退。
+- **Level 4:** 某个工作流需要在两个副本上的两次调用之间保持状态，状态应当存在哪里？ Expected: 存在共享存储中、由服务器签发的不透明句柄背后，作为普通结果返回给客户端，并绑定主体、设置过期时间及在每次使用时做授权校验。
 
 ## Wrong answers
 
-- "Sticky routing is harmless, so keep it as a safety net." It hides a correctness bug until a rollout, a reschedule or a failover moves the next request to another replica.
-- "Add SSE event ids so that clients can resume." Modern streams are not resumable. A lost request is retried with a new id when the operation allows it.
-- "Origin validation authenticates the caller." It stops DNS rebinding only. A network service still authenticates and authorizes every request.
+- "粘性路由无害，留着当安全网也行。" 它会掩盖正确性缺陷，直到滚动发布、重新调度或故障转移把下一次请求打到另一个副本时才爆发。
+- "加上 SSE 事件 ID 让客户端可以断点续传。" 现代流不支持恢复；当操作允许时，丢失的请求应使用新请求 ID 重试。
+- "Origin 校验就能完成调用方认证。" 它只能阻挡 DNS 重绑定攻击；网络服务依然必须对每次请求执行身份认证和授权。
 
 ## Taught in
 
-The [transports lesson](../../../phases/13-tools-and-protocols/09-mcp-transports/) defines the POST-only endpoint, the mirrored headers and the `subscriptions/listen` stream.
+[MCP 传输课程](../../../phases/13-tools-and-protocols/09-mcp-transports/)定义了仅限 POST 的端点、镜像请求头以及 `subscriptions/listen` 流机制。
