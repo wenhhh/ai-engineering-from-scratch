@@ -2775,7 +2775,7 @@
   <script src="header.js?v=20260927a" defer></script>
   <script src="cmdpalette.js?v=20260821a" defer></script>
   <script src="lesson-figures.js?v=a992fd111079"></script>
-  <script src="figure-manifest.js?v=f058e4e00453"></script>
+  <script src="figure-manifest.js?v=b6e161c9fdf9"></script>
   <script>
     (function () {
       var root = document.documentElement;
@@ -4168,7 +4168,7 @@
             else break;
           }
           if (!active && headings[0] && headings[0].id) active = headings[0].id;
-          if（当前） setActive(active);
+          if (active) setActive(active);
         }
 
         if (typeof IntersectionObserver !== 'undefined') {
@@ -5576,6 +5576,15 @@
 
         if (lessonQuizPromise) {
           lessonQuizPromise.then(function (data) {
+            var source = data && (data.questions || data);
+            var hasInlineQuiz = Array.isArray(source) && source.length > 0 && source.every(function (q) {
+              return q && q.question && Array.isArray(q.options) &&
+                typeof q.correct === 'number' && q.correct >= 0 && q.correct < q.options.length;
+            });
+            if (hasInlineQuiz) {
+              if (panel.parentNode) panel.parentNode.removeChild(panel);
+              return;
+            }
             var questions = lessonQuizPanelQuestions(data);
             if (!questions.length) questions = getQuizQuestions();
             fillQuizPanel(panel.querySelector('#quizContent'), questions);
