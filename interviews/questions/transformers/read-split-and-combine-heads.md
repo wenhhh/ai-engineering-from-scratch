@@ -1,6 +1,6 @@
 ---
 id: read-split-and-combine-heads
-title: One reshape is right and one scrambles the heads
+title: 一个重塑写法正确，另一个把头全搅乱了
 card: transformers
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [transformers/heads-are-nearly-free]
 updated: 2026-11-03
 ---
 
-Two versions of a head split landed in review. `X` has shape `(n, d)` with `n` tokens and `d` features.
+代码评审中收到了两个版本的注意力头拆分实现。`X` 的形状为 `(n, d)`，表示 `n` 个词元和 `d` 维特征。
 
 ```python
 def split_a(X, n_heads):
@@ -30,23 +30,23 @@ def split_b(X, n_heads):
     return X.reshape(n_heads, n, d_head)
 ```
 
-Both return a tensor of shape `(n_heads, n, d_head)` and both run without error. Which one is right, what does the other one do to the data, and what test would have caught it?
+两者都返回形状为 `(n_heads, n, d_head)` 的张量且都能无报错运行。哪一个才是正确的？另一个对数据做了什么？什么测试能抓出这个缺陷？
 
 ## Short answer
 
-The first version is the right one: `split_a` groups the `d` features of each token into `n_heads` slices of width `d_head` and then moves the head axis to the front. `split_b` reads the same memory in the wrong order: it cuts the flat buffer into `n_heads` equal chunks and calls each chunk a head, so one head now holds runs of consecutive tokens, a chunk can end inside a token, and the columns no longer line up with the projection that produced them. The test is the round trip: combining the split must return `X` exactly, and head `h` must equal the column slice `X[:, h * d_head:(h + 1) * d_head]`.
+第一个版本才是正确的：`split_a` 先把每个词元的 `d` 维特征分组为 `n_heads` 个宽度为 `d_head` 的切片，再把头维度转置到最前面。`split_b` 则是按错误顺序读取同一块内存：它把一维平坦缓冲区直接切成 `n_heads` 段等长块并把每段当作一个头，结果导致同一个头里塞进了连续几个词元的全部特征、切分边界还可能正好劈开某个词元，各列也再也对不上生成它们的投影权重。抓出它的测试就是往返一致性和切片校验：拆分后再合并必须精确还原 `X`，且第 `h` 个头必须等于列切片 `X[:, h * d_head:(h + 1) * d_head]`。
 
 ## Full answer
 
-### What the shapes mean
+### 形状背后的语义
 
-After the projection, each token's `d` features are the concatenation of `n_heads` groups of `d_head` features. A head is a column slice across every token. The reshape `(n, n_heads, d_head)` keeps each token's row intact and only regroups its columns; the transpose then puts the head axis first so that the per-head attention becomes a batched operation over heads.
+投影之后，每个词元的 `d` 维特征由 `n_heads` 组 `d_head` 维特征拼接而成。所谓一个注意力头，本质上是横跨所有词元的一段列切片。重塑为 `(n, n_heads, d_head)` 会完整保留每个词元的行结构，只把列重新分组；随后的转置把头轴提到最前，从而让单头注意力变成沿头维度的批量运算。
 
-### Why the wrong version still runs
+### 为什么错误版本照样能跑通
 
-Both tensors have `n * d` elements, so NumPy and PyTorch are happy to reinterpret the memory. A reshape of a contiguous array does not move data; it only changes how the flat buffer is indexed. `split_b` therefore cuts the buffer into `n_heads` equal chunks. When `n` is divisible by `n_heads`, head zero holds the first `n / n_heads` tokens with all of their features; otherwise a chunk ends inside a token. The scores inside that head compare the wrong vectors, and the model trains to something, which is why this bug can survive for weeks.
+两个张量都有 `n * d` 个元素，因此 NumPy 和 PyTorch 都会欣然接受这种内存重新解释。对连续数组做重塑并不会搬移数据，它只改变扁平缓冲区的索引方式。因此 `split_b` 会把整块缓冲区机械地截成 `n_heads` 段。当 `n` 能被 `n_heads` 整除时，第零个头拿到的是前 `n / n_heads` 个词元的全部特征；否则切分点就会落在某个词元内部。该头算出的注意力分数对比的是完全错误的向量，模型却依然能照着某种失真表征往下训练，这也是该缺陷往往能潜伏数周的原因。
 
-### The combine must be the exact inverse
+### 合并操作必须是精确逆过程
 
 ```python
 def combine_heads(H):
@@ -54,31 +54,31 @@ def combine_heads(H):
     return H.transpose(1, 0, 2).reshape(n, h * d_head)
 ```
 
-Transpose back first, then reshape. Reshaping directly from `(h, n, d_head)` to `(n, h * d_head)` makes the same mistake in reverse, and the output projection sees scrambled features.
+必须先转置回去，再重塑形状。如果直接从 `(h, n, d_head)` 重塑到 `(n, h * d_head)`，就会把同样的错误反向重演一遍，导致输出投影看到错乱的特征排列。
 
-### The production shape contract
+### 生产环境形状契约
 
-With a batch dimension the intermediate tensors are `(B, H, T, d_head)`. The head dimension sits next to the batch so that the accelerator treats the per-head attention as `B * H` independent problems, and `d_head` stays last so that `Q @ K.transpose(-2, -1)` contracts it. The constraint is `D % H == 0`.
+加上批维度后，中间张量形状为 `(B, H, T, d_head)`。头维度紧挨着批维度，好让加速器把逐头注意力当作 `B * H` 个独立子问题来调度；`d_head` 则留在最后一维，使 `Q @ K.transpose(-2, -1)` 沿它完成收缩求和。前置约束为 `D % H == 0`。
 
-### Tests that catch it
+### 能捕获缺陷的测试
 
-1. `combine_heads(split_heads(X)) == X`.
-2. `split_heads(X)[h] == X[:, h * d_head:(h + 1) * d_head]` for every head.
-3. Single-head attention on the slice equals the head's output from the batched path.
+1. 断言 `combine_heads(split_heads(X)) == X`。
+2. 对每个头断言 `split_heads(X)[h] == X[:, h * d_head:(h + 1) * d_head]`。
+3. 验证对切片执行单头注意力的输出等于批量路径中对应头的结果。
 
 ## Follow-ups
 
-- **Level 2:** Why does a reshape never raise here? Expected: it only reinterprets a buffer with the same number of elements; the data is not checked for meaning.
-- **Level 2:** Why must `d_head` stay the last axis? Expected: the score matmul contracts the last axis of Q with the second-to-last of the transposed K.
-- **Level 3:** How does grouped-query attention reuse this code? Expected: split K and V into `n_kv_heads` heads and repeat each along the head axis `n_heads // n_kv_heads` times to match Q.
-- **Level 3:** A model trained with the wrong split reaches a decent loss. Why does that not clear the bug? Expected: the projections learned to work with the scrambled layout, but the heads no longer correspond to subspaces of the input and any pretrained weights or exported checkpoints will be wrong.
+- **Level 2:** 为什么这里的重塑操作永远不会抛出形状异常？ Expected: 因为只要元素总数相同，重塑就只是重新解释一块内存，不会校验数据的语义对齐。
+- **Level 2:** 为什么 `d_head` 必须留在最后一维？ Expected: 注意力分数矩阵乘法会把 Q 的最后一维与转置后 K 的倒数第二维做点积收缩。
+- **Level 3:** 分组查询注意力如何复用这段代码？ Expected: 把 K 和 V 拆分成 `n_kv_heads` 个头，再沿头维度各自重复 `n_heads // n_kv_heads` 次以对齐 Q。
+- **Level 3:** 用错误拆分训出来的模型损失降得也挺可观，为什么不能就此放过这个缺陷？ Expected: 投影层只是被迫适配了错乱的内存布局，各个头不再对应输入子空间，一旦加载任何预训练权重或导出检查点就会全面出错。
 
 ## Wrong answers
 
-- "Reshape and transpose are interchangeable when the shapes match." A reshape reinterprets memory and a transpose moves axes; the order decides which elements land together.
-- "If it runs and the loss falls, it is correct." The loss falls for the wrong layout too; only the round-trip and slice tests prove the layout.
-- "Each head needs its own weight matrix, so the split is irrelevant." The heads are slices of one projection; the split is what defines them.
+- "只要输出形状一致，重塑和转置的顺序可以互换。" 重塑负责重新解释一维内存而转置负责交换坐标轴，执行顺序直接决定哪些元素被编排到一起。
+- "只要代码能跑通且损失下降，实现就是正确的。" 错误的内存布局下损失照样会降，只有往返测试和列切片测试才能证明布局正确。
+- "每个头都有自己独立的权重矩阵，所以怎么拆无所谓。" 各头本就是同一个融合投影结果的切片，拆分方式直接定义了各自拿到的子空间。
 
 ## Taught in
 
-The [multi-head attention lesson](../../../phases/07-transformers-deep-dive/03-multi-head-attention/) gives the split and combine pair, and the [attention capstone](../../../phases/19-capstone-projects/33-multihead-self-attention/) sets the batched shape contract.
+[多头注意力课程](../../../phases/07-transformers-deep-dive/03-multi-head-attention/)给出了成对的拆分与合并函数，[注意力机制实战项目](../../../phases/19-capstone-projects/33-multihead-self-attention/)则确立了带批维度的形状契约。

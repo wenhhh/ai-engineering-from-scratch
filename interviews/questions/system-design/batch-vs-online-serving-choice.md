@@ -1,6 +1,6 @@
 ---
 id: batch-vs-online-serving-choice
-title: Batch or online serving for a two-hour freshness limit
+title: 两小时新鲜度限制下选批处理还是在线推理
 card: system-design
 kind: tradeoff
 level: 2
@@ -16,54 +16,54 @@ related: [system-design/churn-model-system, system-design/fraud-check-100ms]
 updated: 2026-11-03
 ---
 
-A feed ranking score must be no more than two hours old for 5,000,000 items, and the serving peak is 120 requests per second. Price batch and online serving with the lesson's cost model, pick one, and say what would flip the choice.
+信息流排序分数要求对 5,000,000 条内容保持不超过两小时的新鲜度上限，服务峰值流量为每秒 120 次请求。请用课程中的成本模型分别为批处理（Batch）与在线（Online）服务计价，做出选型，并说明什么条件变化会逆转这一选择。
 
 ## Short answer
 
-With a one-hour batch job and a two-hour staleness limit, the job must run every hour, which the lesson's cost model prices at 24.0 runs per day over 5,000,000 items for $48.50 a day. Two online replicas sized for 120 peak QPS cost $24.00 a day and serve the freshest data. Online wins here; the choice flips when the freshness limit relaxes enough to cut the runs, or when peak traffic grows enough to need many replicas.
+由于单次批处理作业耗时一小时而陈旧度上限只有两小时，作业必须每小时运行一次；课程成本模型据此算出每天需跑 24.0 轮、覆盖 5,000,000 条目，日成本高达 48.50 美元。相比之下，足以扛住 120 峰值 QPS 的两副本在线服务每天仅需 24.00 美元，且数据实时最新。因此本场景应当选择在线服务；只有当新鲜度限制大幅放宽以减少每日运行次数，或峰值流量暴涨到需要大量在线副本时，结论才会翻转。
 
 ## Full answer
 
-### How each plan is priced
+### 两种方案的计价与特性对照
 
-| Property | Batch | Online |
+| 维度 | 批处理 | 在线推理 |
 |---|---|---|
-| Freshness | As old as the last run plus the run time | The data of the request |
-| Request latency | One key-value read, a few milliseconds | Feature fetch plus model time, 35 ms in the model |
-| Cost driver | Entities times runs per day | Replicas sized for peak QPS, minimum of two |
-| New entities | No score until the next run | Scored on the first request |
-| When it breaks | Old scores stay readable | Requests fail or time out |
+| 新鲜度 | 上次运行结束时间加作业耗时 | 请求时刻的实时数据 |
+| 请求延迟 | 一次键值存储读取，仅数毫秒 | 拉取特征加模型推理，模型中约 35 ms |
+| 成本驱动因素 | 实体总数乘以每日运行轮次 | 按峰值 QPS 配置副本数，至少 2 个副本 |
+| 新增实体 | 下一次作业跑完前没有分数 | 首次请求即刻算分 |
+| 故障表现 | 依然能读到旧分数 | 请求失败或超时 |
 
-Batch must finish inside the staleness limit, so the time between runs is the limit minus the job time. Each run scores every entity whether or not anyone asks. Online pays for idle replicas between peaks, with a floor of two for availability.
+批处理必须在陈旧度上限内完成，因此两次运行的间隔上限等于“陈旧度上限减去作业耗时”，且每轮都必须把全量实体全部算一遍。在线服务则为波谷时段的空闲副本买单，为保证可用性至少保留两个副本。
 
-### The arithmetic for this workload
+### 本工作负载的具体算账
 
-The staleness limit of two hours minus a one-hour job leaves one hour between runs, so 24.0 runs per day. Every run scores all 5,000,000 items. That is why the batch plan costs $48.50 a day while the online plan sits at its two-replica floor of $24.00, since 120 peak QPS fits inside the capacity of two replicas.
+两小时新鲜度上限减去一小时作业耗时，意味着每次运行间隔最多一小时，即每天 24.0 轮。每一轮都要给全部 5,000,000 条内容算分，所以批处理方案日耗 48.50 美元；而 120 峰值 QPS 完全落在两个副本的承载能力之内，在线方案停留在最低两副本的底价 24.00 美元。
 
-### What flips it
+### 什么情况会让结论反转
 
-- A longer staleness limit cuts runs and batch cost in proportion; the nightly churn job in the same lesson costs under a dollar.
-- A staleness limit shorter than one batch job makes batch infeasible at any price.
-- A much higher peak needs more replicas and raises online cost linearly with peak traffic.
-- A latency budget below the online path's model time rules online out, and a hybrid serves known items from a store and new items online.
+- 大幅放宽陈旧度上限会成比例砍掉运行轮次与批处理成本，同一节课里的每晚流失预测批处理作业每天只需不到一美元。
+- 如果陈旧度上限比单次批处理作业耗时还短，批处理不管花多少钱都变成不可行方案。
+- 峰值流量剧增迫使扩容更多副本，在线成本就会随峰值流量线性攀升。
+- 如果延迟预算低于在线推理路径的模型耗时，在线方案也会被淘汰，此时可采用混合模式：已知内容查缓存库，新内容走在线实时算分。
 
-### What the decision is not about
+### 这场决策无关什么
 
-Freshness and cost decide; model quality does not change between the two plans. The failure modes differ: a broken batch job leaves old but readable scores, while a broken online service fails requests, so the online design needs a default such as the last stored score or the heuristic.
+决定选型的是新鲜度与成本，两种方案下的模型预测质量毫无区别。两者的故障模式也不同：批处理作业挂了还会留下可读的旧分数，在线服务挂了则会直接报错，因此在线设计必须准备兜底默认值（如上次存储分数或启发式规则）。
 
 ## Follow-ups
 
-- **Level 2:** Why is the online plan at its minimum here? Expected: two replicas is the availability floor, and 120 peak QPS fits inside what two replicas handle, so traffic does not drive the count.
-- **Level 2:** The job takes longer than the staleness limit. What does the planner return? Expected: infeasible; no schedule satisfies the limit, so the budgets or the job must change.
-- **Level 3:** Design the hybrid. Expected: batch scores known items on the relaxed schedule, online scores new items and requests that need fresh data; price it as the sum of a cheaper batch plan and a small online tier.
-- **Level 3:** Which design document check does this feed? Expected: the serving-fit check, which prices the chosen mode against the staleness, latency and cost budgets and fails a mode that misses any of them.
+- **Level 2:** 为什么这里在线方案刚好停在最低成本线上？ Expected: 两个副本是高可用的最低下限，而 120 峰值 QPS 完全落在两副本吞吐能力之内，流量并未推高副本数。
+- **Level 2:** 如果批处理作业跑一次的时间超过了陈旧度上限，规划器会返回什么结论？ Expected: 不可行（infeasible）；没有任何调度表能满足该上限，必须放宽预算或改造作业。
+- **Level 3:** 设计一个混合服务方案。 Expected: 批处理按较宽松的周期预计算存量条目，在线层只处理新上线条目或需要实时数据的请求；总成本等于精简批处理计划加上小型在线层之和。
+- **Level 3:** 这套算账最终服务于设计文档评审中的哪一项检查？ Expected: 服务模式适配检查（serving-fit check），它会对照陈旧度、延迟和成本预算为所选模式计价，不达标即判失败。
 
 ## Wrong answers
 
-- "Batch is always cheaper." Batch cost scales with runs per day times entities; a tight freshness limit makes it the expensive plan.
-- "Online is always fresher, so always better." Fresher costs replicas, and a nightly process cannot use freshness it does not read.
-- "Pick by model accuracy." Accuracy is the same in both plans; the choice is about freshness, latency and cost.
+- "批处理永远更便宜。" 批处理成本等于每日轮次乘以实体总量，过紧的新鲜度要求反而会让它比在线推理更贵。
+- "在线推理永远更实时，所以永远选在线。" 更实时意味着长期维持在线副本，对于只按夜跑读一次的离线流程属于纯粹浪费。
+- "按模型准确率高低来选。" 两种模式运行的是同一个模型，准确率没有差异，选型取决于新鲜度、延迟和成本。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) builds the batch and online cost model and runs it on the feed ranking workload.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 建立了批处理与在线服务成本模型，并在信息流排序负载上完成了测算。

@@ -1,6 +1,6 @@
 ---
 id: ab-test-prompt-rollout
-title: Roll out a new prompt without betting the product on it
+title: 稳妥上线新版提示词的灰度发布方案
 card: system-design
 kind: design
 level: 2
@@ -16,51 +16,51 @@ related: [system-design/streaming-and-fallback, system-design/design-doc-blockin
 updated: 2026-11-03
 ---
 
-A new version of a chat prompt looks better in a notebook. Design how it reaches users: the stages, how users are assigned, what you measure at each stage, and when it rolls back automatically.
+新版对话提示词在 Notebook 里的评估表现明显更好。请设计它上线触达用户的完整方案：分哪些阶段、如何分配用户流量、每个阶段度量什么指标，以及何时触发自动回滚。
 
 ## Short answer
 
-Run it in shadow first, on all traffic, logging its answers without showing them, and compare quality metrics with the current prompt. Then route a small share of users to it, 10% in the lesson, and widen in steps to 25%, 50% and 100% while the metrics hold. Assign by a deterministic hash of the user id so each user sees one version, and roll back automatically when the new version's error rate reaches twice the old one over a window of requests.
+先在全量流量上开启影子模式（Shadow mode），只记录新提示词的回答日志而不展示给用户，与线上现行版本对比质量指标。随后放出一小部分流量（课程中为 10%）进行金丝雀发布，并在指标稳健的前提下逐步放大到 25%、50% 和 100%。流量分配应基于用户 ID 的确定性哈希，保证同一用户始终看到同一个版本；一旦新版在一段请求窗口内的错误率达到旧版的 2 倍，就立即自动回滚。
 
 ## Full answer
 
-### Shadow mode
+### 影子模式
 
-The new prompt runs on 100% of traffic but only its logs are kept. Nobody sees its output. This gives a full comparison of latency, cost per request, guardrail block rate and quality scores against the current version, and users never see a shadow answer. Shadow calls can share the provider quota with live calls, so give them a separate quota or key; otherwise a quota limit can slow or fail live requests. It is the same first stage that the ML design lesson calls shadow deployment for a model.
+新版提示词会在 100% 流量上同步运行，但结果只进日志不返回给用户。这样可以无风险地与现行版本全面对比延迟、单次请求成本、护栏拦截率以及质量分，用户完全不会看到影子输出。注意影子调用切勿与线上流量共用服务商配额，应单独分配配额或密钥，以免配额打满拖慢甚至搞挂正常请求。这与机器学习系统设计课程里针对模型提出的影子部署阶段完全一致。
 
-### Percentage rollout
+### 按比例灰度放量
 
-Route 10% of traffic to the new version. If quality holds, raise it to 25%, then 50%, then 100%. If quality drops, switch back at once. Both versions stay deployed and the switch is configuration, so a rollback takes minutes, which is the lesson's rule for every stage.
+先切 10% 流量到新版本。只要质量指标稳住，就依次扩大到 25%、50% 和 100%；一旦质量下跌立即切回。新旧两个版本保持同时部署，切流只是修改配置，因此回滚在几分钟内即可完成，这正是课程为所有发布阶段设定的铁律。
 
-### Deterministic assignment
+### 确定性分流
 
-Hash the user id combined with the name of the experiment and take it modulo 100. Buckets below the traffic share get the variant, the rest get the control. A user then sees the same version across requests inside one experiment, and the assignment can be recomputed later from the log. Random assignment per request mixes versions inside one conversation and makes the comparison noisy.
+将用户 ID 与实验名称拼接后计算哈希并对 100 取模。落入目标比例桶内的用户走实验组，其余走对照组。这样同一名用户在一次实验周期内的多次请求始终命中同一版本，事后也能根据日志精确重算归属；按请求随机分配会把不同版本混在同一段对话里，令指标充满噪声。
 
-### What to measure
+### 各阶段度量指标
 
-Per prompt version: latency percentiles, user ratings where they exist, error rate, guardrail block rate and cost per request. The eval logger records the template name and version with every request, so the metrics split by version without extra plumbing.
+按提示词版本分别统计延迟分位数、用户评分（如有）、错误率、护栏拦截率以及单次请求成本。评估日志记录器会在每条请求上记下模板名称与版本号，因此各项指标天然按版本拆分开来，无需额外改造管道。
 
-### Automatic rollback
+### 自动回滚条件
 
-The lesson's exercise sets the rule: when a new version shows 2x the error rate of the previous version over 100 requests, revert automatically. The window matters; a handful of requests is noise, and waiting for thousands lets a bad prompt run too long.
+课程练习定下的规则是：如果新版本在连续 100 次请求窗口内的错误率达到旧版本的 2 倍，系统自动回退。窗口大小很关键：样本太少只是噪声抖动，等上几千次又会让坏提示词在线上跑太久。
 
-### A note on the business metric
+### 补齐业务指标视角
 
-Shadow and canary protect the user. Whether the new prompt improves the outcome that matters, such as task completion, needs a randomized split with enough traffic and time, which is the A/B stage from the ML design lesson.
+影子发布与金丝雀发布只负责保护用户安全。新版提示词究竟有没有提升任务完成率等真实业务指标，仍需在足够流量与时间窗口下开展随机对照 A/B 测试，这也是系统设计课程中的第三个发布阶段。
 
 ## Follow-ups
 
-- **Level 2:** Why hash the user id and not pick randomly per request? Expected: a user then gets one consistent version across a session and the assignment is reproducible from the log.
-- **Level 2:** What does shadow mode not tell you? Expected: how users react to the new answers; it only compares logged outputs and system metrics.
-- **Level 3:** The new prompt costs more per request but scores higher. Who decides? Expected: a guardrail on cost per request decides whether it can ship at all; the quality gain against the cost is then a product decision with both numbers on the table.
-- **Level 3:** How do you keep the control and the variant from sharing a cache entry? Expected: include the prompt version in the cache key, otherwise a hit returns the other version's answer and the comparison is corrupted.
+- **Level 2:** 为什么要用用户 ID 做哈希分流，而不是按请求随机挑版本？ Expected: 哈希分流能让同一个用户在整段会话期间看到一致的版本，且日志事后可复现当时的分组归属。
+- **Level 2:** 影子模式测不出什么信息？ Expected: 它看不到真实用户对新回答的交互反馈，只能对比记录下来的输出与系统指标。
+- **Level 3:** 新提示词质量分更高，但单次请求成本也更贵，谁来做决定？ Expected: 单次请求成本护栏先判定它是否具备上线资格；若未超线，则在把质量增益与成本增量同时摆上桌面的前提下由产品决策。
+- **Level 3:** 如何防止实验组与对照组互相命中对方的缓存条目？ Expected: 把提示词版本号写进缓存键，否则缓存命中会直接返回另一版本的回答，污染整个实验对比。
 
 ## Wrong answers
 
-- "Ship to everyone and watch the dashboard." A regression then hits every user before the dashboard moves.
-- "Assign per request at random for a cleaner statistic." Users see both versions in one conversation and the logged metrics mix them.
-- "Shadow mode is enough; skip the canary." Shadow mode never shows the output to a user, so it cannot measure user reaction.
+- "直接全量上线，然后盯着监控面板看。" 一旦发生退化，在面板来得及反应前所有用户都已经受影响了。
+- "按每次请求完全随机分配，统计学上更干净。" 同一名用户在一次对话里会看到两个版本来回横跳，日志指标也会彻底混杂。
+- "跑完影子模式就够了，跳过金丝雀直接全量。" 影子模式从不把回答展示给用户，根本无法测量真实用户的反应与交互。
 
 ## Taught in
 
-The [production LLM application lesson](../../../phases/11-llm-engineering/13-production-app/) describes shadow mode, percentage rollout and hashed assignment for prompts, and the [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) gives the same three stages with the rollback rule for models.
+课程 [生产级 LLM 应用](../../../phases/11-llm-engineering/13-production-app/) 讲解了提示词的影子模式、比例放量与哈希分流，课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 给出了模型的三阶段发布流程与自动回滚规则。

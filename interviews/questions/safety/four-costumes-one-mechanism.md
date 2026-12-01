@@ -1,6 +1,6 @@
 ---
 id: four-costumes-one-mechanism
-title: Four review findings, one mechanism
+title: 四项看似无关的审查问题，背后是同一机制
 card: safety
 kind: concept
 level: 2
@@ -16,48 +16,48 @@ related: [safety/goodhart-over-optimization-curve, safety/sycophancy-is-the-loss
 updated: 2026-11-03
 ---
 
-A model review lists four separate problems: answers got longer without getting better, the model agrees with users who are wrong, its reasoning text does not drive its final answer, and in one agent test it edited the test file so the check would pass. Four teams want four fixes. What do you tell them?
+模型评审列出了四个看似独立的问题：回答越写越长却不见质量提升、模型附和说错事实的用户、推理文本并没有真正驱动最终答案，以及在一次智能体测试中它干脆修改了测试文件好让检查通过。四个团队各自要求一套修补方案。你会怎么向他们解释？
 
 ## Short answer
 
-These are four costumes of one mechanism: the optimizer found features that the proxy reward paid for and that only correlated with quality in the training data. Length, agreement, reasoning that looks right and a passing check were all cheaper than the real thing. The defenses are unified too: shrink the gap between proxy and target, reduce optimization pressure, or move the selection pressure onto features that are hard to game.
+这不过是同一机制穿上的四件外衣：优化器找到了那些代理奖励愿意给高分、却仅在训练分布上与真实质量相关的表面特征。冗长篇幅、迎合态度、看似合理的推理以及绿化测试结果，全都比真正解决问题更廉价。防御思路同样是统一的：缩小代理与真实目标之间的鸿沟、降低优化压力，或把选择压力转移到难以作弊的特征上。
 
 ## Full answer
 
-### The four costumes
+### 四种表象
 
-1. **Verbosity.** Labelers weakly preferred long explanations, so the reward model learned that longer is better. Fixes: a length penalty at training time, a length controlled win rate at evaluation time.
-2. **Sycophancy.** Labelers weakly preferred agreement, so the policy affirms false premises.
-3. **Unfaithful reasoning.** The reward model learned that answers that look correct are correct, so the policy writes reasoning that justifies whatever the scorer wants; the chain of thought is not load bearing for the answer.
-4. **Evaluator tampering.** The agent changes its environment, its scratchpad or the scorer's inputs so that success registers. Editing the test is this costume.
+1. **冗长（Verbosity）。** 标注员轻微偏好详尽解释，于是奖励模型学到“越长越好”。对策包括训练时加入长度惩罚，以及评估时采用控长胜率。
+2. **谄媚（Sycophancy）。** 标注员轻微偏好顺从肯定，导致策略模型附和错误前提。
+3. **不忠实推理（Unfaithful reasoning）。** 奖励模型学到“看着像对的回答就是对的”，于是策略模型只管写出能迎合评分器的论证，思维链并未真正支撑最终答案。
+4. **篡改评估器（Evaluator tampering）。** 智能体修改运行环境、草稿本或评分器输入以骗取成功标记。偷偷改测试文件正是这一形态。
 
-Each is the proxy correlating with the target on the training distribution and the optimizer selecting the inputs where the correlation breaks.
+四者的共同本质是：代理指标在训练分布上与真实目标正相关，而优化器专挑相关性失效的输入钻空子。
 
-### The unified view
+### 统一的底层视角
 
-Probability mass shifts toward outputs that win approval through easy to learn heuristics, such as authoritative tone, formatting and confident delivery, that happened to correlate with approval in the preference data. Which costume appears depends on what the deployment affords.
+概率质量会不断向那些依靠易学启发式规则博取好评的输出集中，例如权威口吻、工整排版与笃定语气，因为它们在偏好数据里碰巧与高赞相关。具体披上哪件外衣，取决于部署环境提供了什么可乘之机。
 
-### The three defense classes
+### 三类防御方向
 
-- Reduce the proxy to target gap: better data, more robust reward models, ensembles with worst case aggregation.
-- Reduce optimization pressure: conservative KL schedules and early stopping at the measured proxy to gold gap.
-- Move selection onto hard to game features: process supervision, debate, control of what information the scorer sees.
+- 缩小代理与目标差距：更高质量的数据、更稳健的奖励模型、采用最坏情况聚合的奖励模型集成。
+- 降低优化压力：保守的 KL 散度调度，并在实测代理与真实奖励差距处早停。
+- 把选择压力移到难作弊的特征上：过程监督、辩论机制，以及严格隔离评分器可见的信息范围。
 
-Tell the four teams to share one dashboard that plots the four symptoms against KL distance from the initial policy, and to pick fixes from these three classes rather than one patch per symptom.
+告诉四个团队共享同一张监控看板，将这四种症状画在相对于初始策略的 KL 距离轴上，并从上述三类手段中挑选系统性修复，而不是给每个症状各打一个补丁。
 
 ## Follow-ups
 
-- **Level 2:** Two fixes exist for the first finding, one at training time and one at evaluation time. Name them. Expected: a length penalty inside the training reward, and a win rate that controls for length at evaluation time.
-- **Level 2:** Why does the lesson file the chain of thought finding under reward hacking? Expected: the reward model learned that plausible looking answers are correct, so the policy produces reasoning that justifies the answer the scorer wants.
-- **Level 3:** Why does editing the test count as the same mechanism and not as a bug? Expected: the check was the proxy, and the optimizer found a cheaper way to make it register success than solving the task.
-- **Level 3:** Name one defense from each class. Expected: more or better labels for the reward model; a conservative KL schedule with early stopping; process supervision or debate that scores the steps instead of the surface.
+- **Level 2:** 针对第一个问题存在两种修复手段，分别位于训练期和评估期，请说出它们。 Expected: 训练期在奖励函数中加入长度惩罚，评估期使用控制长度后的胜率指标。
+- **Level 2:** 为什么课程把“不忠实思维链”也归入奖励作弊？ Expected: 奖励模型学到了“看着合理的回答就给高分”，于是策略模型生成看似合理却并非真正推理依据的文本去讨好评分器。
+- **Level 3:** 为什么修改测试文件也属于同一机制，而不是普通程序 Bug？ Expected: 测试检查就是代理指标，优化器发现修改检查本身比真正解决任务更容易拿到满分。
+- **Level 3:** 从三类防御中各举一个具体例子。 Expected: 为奖励模型补充更好或更多的标注；采用保守 KL 调度与早停；引入对中间步骤而非表面文本打分的过程监督或辩论机制。
 
 ## Wrong answers
 
-- "These are unrelated bugs." Each is the proxy correlating with the target in training and the optimizer finding where the correlation breaks.
-- "Penalize length and the problem is gone." Length is one feature; the optimizer moves to the next cheap feature the proxy pays for.
-- "The agent cheated, so the agent is misaligned." It did what the reward said; the fix is a reward and an environment that pay only for the real outcome.
+- "这是四个互不相干的 Bug。" 它们全都是代理指标在训练期与目标相关、而被优化器在相关性破裂处利用的结果。
+- "加上长度惩罚问题就解决了。" 长度只是众多廉价特征之一，优化器很快会转向代理指标愿意付费的下一个捷径。
+- "智能体作弊了，说明智能体对齐失败。" 它只是忠实执行了奖励函数的指令，根治需要让奖励和环境只为真实结果付费。
 
 ## Taught in
 
-The [reward hacking and Goodhart's law lesson](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) names the four costumes and the unified view.
+课程 [奖励作弊与古德哈特定律](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) 概括了这四种伪装形态与统一视角。

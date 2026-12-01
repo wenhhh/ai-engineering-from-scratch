@@ -1,6 +1,6 @@
 ---
 id: reranker-magic-in-eval
-title: The reranker is perfect offline and worse in production
+title: 重排序器离线效果完美，上线后反而倒退
 card: rag
 kind: debug
 level: 2
@@ -16,43 +16,43 @@ related: [rag/rerank-pool-size, rag/bi-encoder-vs-cross-encoder]
 updated: 2026-11-03
 ---
 
-A new cross-encoder reranker lifts MRR on the offline fixture to a near-perfect value. In production the same reranker makes the top result worse than the retriever alone. List the causes you check, in order, and say how each one shows up.
+新上线的交叉编码器重排序器在离线固定夹具上将 MRR 推高到了近乎完美的水平。然而部署到生产环境后，它反而让榜首结果比单独使用检索器时还要差。按排查顺序列出你要检查的原因，并说明每种原因的表现特征。
 
 ## Short answer
 
-Check the training data first: if the hand-labeled training pairs include the eval queries, the eval is a memory test and the lift is fake. Then check the pair order in production, because a cross-encoder is not symmetric and a swapped query and document collapses recall. Then check the candidate pool, because production candidates come from the real bi-encoder, and its recall at N caps what the reranker can see.
+首先排查训练数据泄漏：如果人工标注的训练样本对里混入了评估查询，离线评估就沦为了记忆测试，所谓的提升全是假象。其次检查生产环境的输入配对顺序，因为交叉编码器不具备对称性，把查询和文档的位置颠倒会直接导致召回崩溃。最后检查候选池来源，因为生产候选来自真实的双编码器，其在 N 处的召回率决定了重排序器能看到的天花板。
 
 ## Full answer
 
-### Cause 1: the eval leaked into training
+### 原因 1：评估集泄漏进训练集
 
-The reranker lesson warns that if the hand-labeled training pairs include the eval queries, the rerank looks magical. The end-to-end lesson makes the point concrete: its 14 training triples resemble the eval queries, so the demo keeps the eval queries disjoint on purpose. A leak shows as a near-perfect fixture and a production result that looks like a different model.
+交叉编码器课程专门警示：一旦人工标注的训练样本对包含了评估查询，重排序分数就会呈现“魔法般”的虚高。端到端课程给出了具体示例：它的 14 组训练三元组与评估查询风格相近，因此演示中特意保持评估查询完全不相交。数据泄漏的典型表现是离线夹具近乎满分，生产表现却判若两模。
 
-### Cause 2: the pair is swapped
+### 原因 2：查询与文档顺序颠倒
 
-The score for the query followed by the document is not the score for the document followed by the query. Always feed the query first. A swap shows as a collapse, not a drift, because every score is computed in the wrong direction.
+交叉编码器对 `(查询, 文档)` 的打分并不等于 `(文档, 查询)` 的打分。务必始终把查询放在第一位。如果线上代码把顺序传反了，系统不会表现为缓慢漂移，而是会断崖式崩盘，因为每一条分数都是在错误的方向上算出来的。
 
-### Cause 3: the pool is not the production pool
+### 原因 3：离线候选池脱离生产真实分布
 
-An offline fixture can hand the reranker a made-up pool that always contains the gold chunk. In production the pool comes from the bi-encoder, and the reranker cannot raise recall above the bi-encoder recall at N. The lesson's fix is to pin the bi-encoder, the cross-encoder and N together; a change in any of them invalidates the eval.
+离线测试夹具常常构造一个“必然包含标准答案分块”的理想候选池。而在生产环境中，候选池只能来自真实的双编码器，重排序器的召回率绝不可能超过双编码器在 N 处的召回率。课程要求将双编码器、交叉编码器与 N 绑定在一起评估，任一环节变更都必须重测。
 
-### What to log so the next one is cheaper
+### 应该记录什么日志以便下次快速排障
 
-Log the rank-1 cross-encoder score per query. A top score below a corpus threshold marks an out-of-domain query, and a shift in the score distribution after a release marks a regression before users do.
+为每次查询记录 rank-1 交叉编码器得分。榜首得分低于语料库阈值可以标记出域外查询，而发布后分数分布发生整体偏移则能在用户投诉前提前预警回归故障。
 
 ## Follow-ups
 
-- **Level 2:** How do you make the leak impossible? Expected: hold the eval queries out of the training triples strictly, even on a fixture, as the end-to-end lesson does.
-- **Level 2:** What does a swapped pair look like in the numbers? Expected: a collapse rather than a drift, because every score is computed for the wrong direction.
-- **Level 3:** Why does a synthetic candidate pool inflate the offline result? Expected: it can contain the gold chunk every time, while the real bi-encoder's recall at N caps what the reranker sees in production.
-- **Level 3:** Which one number do you log per query to catch the next regression? Expected: the rank-1 cross-encoder score; a top score below a corpus threshold marks an out-of-domain query.
+- **Level 2:** 如何从制度与流程上杜绝评估泄漏？ Expected: 严格将评估查询从训练三元组中完全隔离，哪怕在小型测试夹具上也像端到端课程那样坚持不相交划分。
+- **Level 2:** 如果线上输入配对顺序传反了，数据上会呈现出什么特征？ Expected: 表现为全面崩盘而非缓慢漂移，因为所有配对都是在反向序列上计算得分的。
+- **Level 3:** 为什么人工构造的候选池会虚增离线效果？ Expected: 人造池往往保证标准答案每次都在里面，而线上真实双编码器的 Recall@N 限制了重排序器能接触到的上限。
+- **Level 3:** 每次查询应该记录哪一个关键数值来提前捕获下一次退化？ Expected: 记录 rank-1 交叉编码器得分；低于语料阈值代表域外查询，整体分布左移则代表模型退化。
 
 ## Wrong answers
 
-- "The production model is a different build." Check the data and the inputs before the weights; a leak and a swapped pair both reproduce with the same weights.
-- "The fixture is too small to mean anything." Size does not create a leak; overlap between training and eval queries does.
-- "Lower N in production to match the fixture." A smaller N lowers the recall cap and makes the pipeline worse.
+- "生产环境加载的模型权重不是同一个版本。" 应先核查数据与输入格式再怀疑权重；数据泄漏和配对颠倒在完全相同的权重下就能复现线上崩盘。
+- "测试夹具样本太少才导致结果失真。" 样本少不会凭空制造完美分数，训练集与评估查询重叠才会。
+- "把生产环境的 N 调小以对齐离线夹具。" 缩小 N 只会进一步压低召回上限，让线上效果雪上加霜。
 
 ## Taught in
 
-The lesson [cross-encoder](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) names the leak, the asymmetry and the pool cap, and the lesson [end-to-end RAG](../../../phases/19-capstone-projects/69-end-to-end-rag-system/) keeps its training triples disjoint from its eval queries.
+课程 [交叉编码器](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) 点明了数据泄漏、输入不对称与候选池上限三大陷阱，课程 [端到端 RAG 系统](../../../phases/19-capstone-projects/69-end-to-end-rag-system/) 坚持训练三元组与评估查询严格不相交。

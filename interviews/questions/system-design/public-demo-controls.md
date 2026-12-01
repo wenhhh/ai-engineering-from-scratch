@@ -1,6 +1,6 @@
 ---
 id: public-demo-controls
-title: Put a model demo behind a public link safely
+title: 安全地把模型演示挂到公网链接上
 card: system-design
 kind: design
 level: 2
@@ -16,72 +16,72 @@ related: [system-design/demo-to-product-signals, system-design/streaming-and-fal
 updated: 2026-11-03
 ---
 
-A reviewer and a customer want to try your model from a link, on a phone, without your notebook. Each model call costs money. Design the demo: the input contract, the order of the checks, the controls for a public link, and what the log is allowed to keep.
+一名审阅人和一位客户希望直接通过链接在手机上试用你的模型，不走你的 Notebook。每次模型调用都要花钱。请设计这套公开演示系统：输入契约、检查执行顺序、公网防护措施，以及日志里允许保留什么信息。
 
 ## Short answer
 
-Write the contract first: a string of 1 to 500 characters with no control characters, a model call with a known cost, and an output that includes a JSON error with a hint. Run the checks in order of cost, body size, access token, per-client token bucket, input validation, daily cap, and only then the model call. Return a stable error code with a message, a hint and a request id, and log the route, the status, the latency and the input length with a keyed hash of the client, never the text or the address.
+先定死输入输出契约：输入为 1 到 500 个不含控制字符的字符，每次模型调用开销可控，失败时返回带操作提示的结构化 JSON 错误。各项检查按计算开销从低到高排列：请求体大小、访问令牌、单客户端令牌桶限流、输入字段校验、每日总预算封顶，最后才调用模型。返回错误时给出稳定错误码、人类可读消息、操作提示和请求 ID；日志只记录路由、状态码、延迟、输入长度以及带密钥的客户端地址哈希，绝不保存用户文本或原始 IP。
 
 ## Full answer
 
-### The contract
+### 接口契约三要素
 
-| Part | Question | Answer in the lesson |
+| 部分 | 关注问题 | 课程设定规范 |
 |---|---|---|
-| Input | What type, size and characters | A string of 1 to 500 characters, no control characters |
-| Model call | How long and how much | Known latency and cost per call |
-| Output | What the user sees on success and failure | A label and a reply, or a JSON error with a hint |
+| 输入 | 类型、长度与字符集 | 1 到 500 字符的字符串，禁止控制字符 |
+| 模型调用 | 耗时与花费 | 已知的延迟上界与单次调用成本 |
+| 输出 | 成功与失败时用户看到什么 | 标签与回复文本，或带操作提示的 JSON 错误 |
 
-A notebook has no limit on any part. The demo sets one on each, and the server applies it to every client, because any client can skip the page.
+Notebook 里没有任何限制。而一旦开放接口，服务端必须对所有客户端强制执行这些限制，因为任何调用方都可以绕开前端页面直接发请求。
 
-### Checks in order of cost
+### 按成本从低到高的检查顺序
 
-1. Read the content length and refuse a body over 4,096 bytes before reading it.
-2. Check the access token when one is required.
-3. Take one token from the client's bucket; refuse with 429 and a `Retry-After` header when empty.
-4. Parse and validate the body: JSON object, text present, inside the limit, no control characters, with 422 for a bad field.
-5. Charge the daily cap; refuse with 503 and `Retry-After` when the day's budget is spent.
-6. Call the model.
+1. 读取 `Content-Length`，在真正读入请求体前先拒绝超过 4,096 字节的请求。
+2. 若配置了访问令牌，先校验访问令牌。
+3. 从该客户端的令牌桶扣减一个令牌；桶空则返回 429 并附带 `Retry-After` 响应头。
+4. 解析并校验 JSON 请求体：确认为对象、存在文本字段、长度合规且无控制字符，字段非法返回 422。
+5. 扣减全站每日预算配额；当日配额耗尽则返回 503 并附带 `Retry-After`。
+6. 最终才真正调用模型。
 
-A bad request stops at the first failed check and costs almost nothing. The paid step is last, so only valid requests count against the cap.
+恶意或格式错误的请求在最早的廉价检查处就被拦下，几乎不消耗任何资源；最贵的付费模型调用排在最后，确保只有合法请求才会消耗每日预算。
 
-### Controls once the link is public
+### 公网链接的五项防护
 
-| Risk | Control |
+| 风险 | 控制手段 |
 |---|---|
-| One client floods | A token bucket per client: a capacity for bursts, a refill rate for the long run |
-| Strangers find the link | An optional access token in the authorization header |
-| Total cost grows | A daily usage cap over all clients, counted in windows of 86,400 seconds |
-| Large or odd input | Body limit, text limit, control character check |
-| Logs keep private input | Records with the input length and a keyed hash of the client |
+| 单个客户端刷爆请求 | 单客户端令牌桶：桶容量抗突发流量，填充速率限长期平均 |
+| 陌生人拿到公开链接 | 可选的授权请求头访问令牌 |
+| 总账单失控 | 跨所有客户端的每日总用量上限，按 86,400 秒窗口计数 |
+| 超大或畸形输入 | 请求体字节上限、文本长度上限与控制字符过滤 |
+| 日志留存隐私输入 | 只记输入长度与客户端带密钥哈希 |
 
-A rate limit controls each client and not the total; a hundred polite clients can still spend the budget, which is what the cap is for.
+单客户端限流管不住总花费，因为一百个守规矩的客户端照样能刷爆账单，这正是全局每日封顶必不可少的原因。
 
-### Errors a user can act on
+### 对用户友好的错误结构
 
-Every error has the same shape: a stable `code` for clients and tests, a `message` with the numbers the user needs, a `hint` with one action, and a `request_id` that joins a user report to one log record. A stack trace does none of these jobs for a stranger.
+每个错误返回都保持统一结构：供客户端和测试断言的稳定 `code`、写明具体数值限制的 `message`、给出一步解决建议的 `hint`，以及能把用户截图反馈精确关联到单条日志的 `request_id`。堆栈跟踪对外部用户没有任何用处。
 
-### Feedback and streaming
+### 交互反馈与流式传输
 
-The page disables the button while a request runs, shows the elapsed time, and shows the time to first token when it arrives, so the user can tell a slow model from a broken page and does not click again. Tokens stream as server-sent events over a POST body, not a GET URL, so the input never lands in an access log.
+点击发送后界面立即禁用按钮、显示已等待耗时并在首词元到达时展示首字时间，让用户分清“模型正在思考”和“页面卡死”，避免连续双击。流式词元通过 POST 请求体配合 SSE 返回，绝不放在 GET URL 里，防止用户输入被顺手写进各级服务器访问日志。
 
-### What the log keeps
+### 日志隐私红线
 
-Route, status, error code, latency and input length, plus a keyed hash of the client address for per-client counts. Never the input text, never the raw path, never the address. The page tells users what is kept.
+只记录路由、HTTP 状态、错误码、延迟、输入字符长度以及用于单客户端统计的客户端地址加盐哈希。绝不记录输入正文、原始路径或明文地址，并在页面上向用户透明公示记录范围。
 
 ## Follow-ups
 
-- **Level 2:** Why does the daily cap run after validation and not before? Expected: so only valid requests count against the budget; a rejected request should not spend it.
-- **Level 2:** Behind a reverse proxy every request has the proxy's address. What breaks? Expected: all users share one bucket; read the client address from a header that only your proxy sets and trust it from nowhere else.
-- **Level 3:** Why send the input in a POST body instead of the URL for the event stream? Expected: servers and proxies write URLs into access logs, so a GET would store user text.
-- **Level 3:** A framework builds the page for you. Which controls are still your job? Expected: the rate limit, the cost cap and log privacy; the frameworks save work on the form and the streaming, not on the risks of a public link.
+- **Level 2:** 为什么全局每日预算扣减要放在输入校验之后，而不是之前？ Expected: 确保只有合法请求才会消耗宝贵的每日配额，恶意畸形请求在前面直接拒掉而不占用预算。
+- **Level 2:** 部署在反向代理后面时，所有请求在应用眼里都来自代理 IP，会出什么问题？ Expected: 所有用户会挤进同一个令牌桶；必须从仅由自家代理覆盖写入的可信请求头读取真实客户端地址，绝不信任未受控来源的该请求头。
+- **Level 3:** 建立 SSE 事件流时，为什么要用 POST 请求体传递输入而不是放在 URL 里？ Expected: 各种 Web 服务器和代理默认把完整 URL 写入访问日志，用 GET 传参会把用户输入明文泄漏到日志里。
+- **Level 3:** 即使使用了现成的前端演示框架，哪些安全控制依然必须由你自己实现？ Expected: 速率限制、总预算封顶与日志隐私脱敏；框架只帮你省去了表单与流式渲染代码，不替你兜住公网风险。
 
 ## Wrong answers
 
-- "Validate in the browser with a maximum length attribute." The browser helps honest users only; the server repeats every check.
-- "A rate limit per client is enough to control cost." It bounds each client, not the sum; the daily cap bounds the total.
-- "Log the full request so you can debug reports." The log then holds user text and addresses; a request id joins a report to a record without either.
+- "在浏览器表单里加上 `maxlength` 属性做好校验就行了。" 浏览器校验只约束诚实用户，服务端必须把全部检查重新做一遍。
+- "给每个客户端做了限流，成本就控住了。" 单客户端限流管不了整体总和，必须配合全局每日封顶才能锁死总账单。
+- "把完整请求体打进日志，方便用户报错时排查。" 那会让日志堆满用户隐私正文与地址；用 `request_id` 即可精准关联报告与脱敏日志。
 
 ## Taught in
 
-The [model demo interfaces lesson](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/) gives the contract, the ordered checks, the token bucket, the usage cap and the private log.
+课程 [模型演示接口](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/) 给出了接口契约、成本递增检查顺序、令牌桶、每日用量封顶与隐私日志规范。

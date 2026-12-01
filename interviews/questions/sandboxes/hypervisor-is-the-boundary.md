@@ -1,6 +1,6 @@
 ---
 id: hypervisor-is-the-boundary
-title: The agent has sudo and a Docker Engine, so where is the wall
+title: 智能体有 sudo 和 Docker 引擎，隔离墙在哪里
 card: sandboxes
 kind: concept
 level: 1
@@ -16,55 +16,55 @@ related: [protocols/roots-are-not-a-sandbox]
 updated: 2026-11-03
 ---
 
-Inside a Docker sandbox the agent runs as uid 1000 in the `sudo` and `docker` groups, and `docker version` answers with a server. A teammate concludes that the sandbox is no safer than a container running as root. Where is the wall, and what does the agent own inside it?
+在 Docker 沙箱内部，智能体以 uid 1000 运行且属于 `sudo` 和 `docker` 用户组，执行 `docker version` 也能连上服务端。一名队友据此认为这和以 root 跑普通容器没区别。真正的隔离墙究竟划在哪里？墙内哪些东西完全属于智能体？
 
 ## Short answer
 
-The wall is the hypervisor line under the guest kernel, not the user inside. The documentation puts it plainly: the agent is a non-root user with sudo rights inside the VM, the hypervisor boundary isolates the agent, and privilege separation inside the VM does not. Everything below that line belongs to the agent, including a private Docker Engine whose images never appear in `docker ps` on the host, and the host offers no Docker API to the sandbox at all.
+真正的隔离墙是客户机内核之下的虚拟机监控器（Hypervisor）边界，而不是虚拟机内部的用户权限。官方文档明确指出：智能体是虚拟机内部拥有 sudo 权限的非 root 用户，隔离智能体的是 Hypervisor 边界，而非虚拟机内部的权限隔离。这条线之下的一切都归智能体所有，包括它私有的 Docker 引擎：它在里面构建的镜像绝不会出现在宿主机的 `docker ps` 中，宿主机也完全不向沙箱提供任何 Docker API。
 
 ## Full answer
 
-### Five layers, read from inside
+### 从内部观察到的五层结构
 
-`sbx diagnose` names the platform: `kern.hv_support is 1` is hardware virtualization, and the guest runs on the host hypervisor. From inside, `uname`, `id`, `docker version` and `mount` show a guest kernel on `aarch64` with 16 KiB pages (`getconf PAGESIZE` prints 16384), user `agent` with uid 1000, a Docker Engine server with its own containerd, and the workspace as a `virtiofs` mount at the same absolute path as on the host.
+`sbx diagnose` 会标明底层平台：`kern.hv_support is 1` 代表硬件虚拟化，客户机运行在宿主机 Hypervisor 之上。从内部运行 `uname`、`id`、`docker version` 和 `mount` 可以看到：`aarch64` 架构搭配 16 KiB 内存页（`getconf PAGESIZE` 输出 16384）的客户机内核、uid 1000 的 `agent` 用户、自带 containerd 的私有 Docker Engine 服务端，以及通过 `virtiofs` 挂载到与宿主机相同绝对路径的工作区。
 
-The documentation names five isolation layers: hypervisor, network, Docker Engine, workspace and credential. The engine inside is the agent's. Images it builds live in the VM, and the agent cannot reach the daemon on your host. There is no Moby API from the host either, so REST clients that expect one do not work, and `sbx exec` is the way in.
+文档列出了五层隔离：Hypervisor、网络、Docker Engine、工作区与凭据。内部的 Docker 引擎完全归智能体使用，构建出的镜像留存在虚拟机内部，智能体也访问不到宿主机上的守护进程。宿主机一侧也不存在 Moby API，所以指望用传统 Docker REST 客户端连接沙箱是行不通的，`sbx exec` 才是进入沙箱的入口。
 
-### The doors through the wall
+### 穿过隔离墙的五扇门
 
-Count the lines in the guest environment that cross the line:
+数一下客户机环境变量与挂载点中实际跨过隔离线的通道：
 
-| Door | The guest line |
+| 通道 | 客户机内的表现 |
 |---|---|
-| mount | `host on <workspace> type virtiofs (rw,...)`, plus a read-only bind of `/etc/resolv.conf` |
-| network | `HTTPS_PROXY` pointing at `gateway.docker.internal:3128` |
-| secret | a provider key variable set to the sentinel `proxy-managed` |
-| MCP | `MCP_GATEWAY_URL` pointing at `mcp-gateway.docker.internal/mcp` |
-| SSH agent | `SSH_AUTH_SOCK=/run/ssh-agent.sock` forwarded through `gateway.docker.internal:3129` |
+| 目录挂载 | `host on <workspace> type virtiofs (rw,...)`，外加只读绑定 `/etc/resolv.conf` |
+| 网络代理 | `HTTPS_PROXY` 指向 `gateway.docker.internal:3128` |
+| 密钥哨兵 | 服务商密钥环境变量被设为占位哨兵 `proxy-managed` |
+| MCP 网关 | `MCP_GATEWAY_URL` 指向 `mcp-gateway.docker.internal/mcp` |
+| SSH 代理 | `SSH_AUTH_SOCK=/run/ssh-agent.sock` 通过 `gateway.docker.internal:3129` 转发 |
 
-Each door is a place where host policy applies. Nothing the agent does with sudo changes which doors exist.
+每一扇门都是宿主机策略介入执行的位置。智能体哪怕在里面使用 sudo，也改不了究竟开了哪几扇门。
 
-### What the teammate gets right
+### 队友看对的那一半
 
-Inside the VM, the agent owns the filesystem, the engine and every process. A build that assumes 4 KiB pages fails on this guest. The VM has limits of its own: memory defaults to half of host memory, clamped between 512 MiB and 32 GiB, and `--cpus 0` means every host CPU, at most 16 on Linux arm64. None of that is a control; it is a budget.
+在虚拟机内部，智能体确实掌控整个文件系统、容器引擎和全部进程。另外，如果某个编译工具默认假定 4 KiB 内存页，在这个客户机上就会报错。虚拟机也有自己的资源配额：内存默认取宿主机内存的一半，限制在 512 MiB 到 32 GiB 之间；`--cpus 0` 代表可使用全部宿主机 CPU，在 Linux arm64 上最多 16 核。但这些都是资源预算，而不是安全控制边界。
 
-### One thing that is not inside
+### 有一项东西并不在墙内
 
-An MCP server registered on the host with `--command` runs on the host with the permissions of your host user, outside the engine boundary and outside network policy. Only a server the agent starts inside the VM is subject to the sandbox rules.
+在宿主机上通过 `--command` 注册的 MCP 服务器是以宿主机用户权限直接跑在宿主机上的，处于引擎边界与网络策略之外。只有由智能体在虚拟机内部启动的服务才受沙箱规则约束。
 
 ## Follow-ups
 
-- **Level 1:** The agent runs `docker build` and the host's `docker ps` shows nothing. Why? Expected: the engine and its image store live inside the VM; the host daemon is a different engine.
-- **Level 2:** A compiled tool crashes inside with a page-size error. What is different about the guest? Expected: the guest kernel uses 16 KiB pages, which `getconf PAGESIZE` reports as 16384, and `sbx diagnose` compares the `mkfs.erofs` block size against it.
-- **Level 2:** Name each path by which something from the host enters the VM. Expected: the workspace mount, the proxy for network, secret sentinels, the MCP gateway URL and the forwarded SSH agent.
-- **Level 3:** Which registered MCP server is not covered by the wall? Expected: one added with `--command`, which runs on the host as your user and is not under network policy.
+- **Level 1:** 智能体执行 `docker build` 后，宿主机的 `docker ps` 却什么也看不到，为什么？ Expected: 容器引擎及其镜像存储完全位于虚拟机内部，宿主机的守护进程是另一套彼此隔离的引擎。
+- **Level 2:** 某个编译好的工具在沙箱内因内存页大小报错崩溃，客户机环境有什么特殊之处？ Expected: 客户机内核使用 16 KiB 内存页，`getconf PAGESIZE` 返回 16384，`sbx diagnose` 还会对比它与 `mkfs.erofs` 的块大小。
+- **Level 2:** 列出宿主机资源或请求穿过隔离墙进入虚拟机的每一条通道。 Expected: 工作区挂载、网络出站代理、密钥占位哨兵、MCP 网关 URL 以及转发的 SSH agent。
+- **Level 3:** 哪种注册方式的 MCP 服务器不受这堵隔离墙保护？ Expected: 使用 `--command` 注册的服务器，它以宿主机用户身份直接在宿主机运行，不受沙箱网络策略管辖。
 
 ## Wrong answers
 
-- "sudo inside means root on my laptop." The user inside is a guest user; the hypervisor is the control, and the docs say privilege separation inside is not.
-- "The sandbox shares my Docker daemon." Each sandbox runs its own Docker Engine, and the host offers no API to the VM.
-- "It needs no account because it runs without Docker Desktop." `sbx` runs without Desktop and still refuses to create a sandbox without a sign-in; the FAQ gives the reasons.
+- "在沙箱里能用 sudo 就等于拿到了我笔记本的 root。" 里面的用户只是客户机用户；真正起控制作用的是 Hypervisor，文档明确说明内部并不依赖权限隔离。
+- "沙箱共用了我本地的 Docker 守护进程。" 每个沙箱都运行独立私有的 Docker Engine，宿主机不会向虚拟机暴露任何 API。
+- "不用 Docker Desktop 跑沙箱，说明不需要登录账号。" `sbx` 确实可以脱离 Desktop 运行，但在未登录时仍拒绝创建沙箱，FAQ 给出了具体原因。
 
 ## Taught in
 
-The [microVM boundary section](../../../manuals/docker-sandboxes-101/sections/3-1-sbx-diagnose-and-the-microvm-boundary.md) reads the guest from inside and names the five doors, and the [MCP section](../../../manuals/docker-sandboxes-101/sections/3-6-sbx-mcp-add-load-and-static-mcp.md) shows the one server that runs on the host.
+手册中的 [microVM 边界章节](../../../manuals/docker-sandboxes-101/sections/3-1-sbx-diagnose-and-the-microvm-boundary.md) 从内部实测了客户机并列出五扇跨界通道，[MCP 章节](../../../manuals/docker-sandboxes-101/sections/3-6-sbx-mcp-add-load-and-static-mcp.md) 指出了那类直接跑在宿主机上的服务。

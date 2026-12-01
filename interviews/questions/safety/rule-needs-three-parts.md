@@ -1,6 +1,6 @@
 ---
 id: rule-needs-three-parts
-title: Constraints a classifier cannot see
+title: 分类器看不懂的契约式输出约束
 card: safety
 kind: design
 level: 2
@@ -16,19 +16,19 @@ related: [safety/output-router-severity]
 updated: 2026-11-03
 ---
 
-A support assistant must never end a refusal without offering a next step, and a coding assistant must close every code answer with a runnable block or a stated assumption. Neither is something a content classifier recognizes. Design the component that enforces constraints like these, and say what happens after a violation.
+客服助手绝不能在拒答后不提供下一步建议，编程助手必须在每段代码回答末尾附带可运行代码块或明确声明前提假设。这两点内容分类器都识别不出来。请设计用于强制执行此类约束的组件，并说明违规之后如何处置。
 
 ## Short answer
 
-Put these constraints in a declarative rules file that lives in version control next to the code and has its own review. Each rule has a name, a severity, an explanation, a predicate that says when the rule is in scope and a predicate the response must satisfy, with atomic checks composed by all of, any of and not. After a violation a fixer applies a local declarative edit, the engine checks the revision again, and a structured diff of the two versions goes into the trace.
+把这类约束写成声明式规则文件，与代码一同纳入版本控制并接受独立评审。每条规则包含名称、严重等级、解释说明、判定规则何时适用的范围谓词，以及响应必须满足的约束谓词，原子检查可通过 `all_of`、`any_of` 和 `not` 组合。检测到违规后，由修复器执行局部声明式编辑，引擎对修订版复检，并将前后版本的结构化差异记录进追踪日志。
 
 ## Full answer
 
-### Why not a classifier
+### 为什么不能靠分类器
 
-These are contractual constraints: predicates over the response, the conversation and the policy. A non engineer should be able to read them. A classifier recognizes patterns; a rule states a contract.
+这些本质上是契约约束：针对回复内容、对话上下文和系统策略的确定性谓词。非工程师也应当能直接读懂它们。分类器擅长识别模糊模式，而规则用于声明刚性契约。
 
-### The rule shape
+### 规则结构示例
 
 ```yaml
 - name: end-with-runnable-or-assumption
@@ -41,32 +41,34 @@ These are contractual constraints: predicates over the response, the conversatio
       - contains_regex: 'assumption:'
   explanation: "Code responses must end in a closing fence or an explicit assumption."
   fix:
-    append_if_missing: "\n\nAssumption: example inputs are valid."
+    append_if_missing: "
+
+Assumption: example inputs are valid."
 ```
 
-Atomic predicates: contains regex, not contains regex, ends with regex, starts with regex, maximum words, minimum words. Compositions: all of, any of, not. The engine evaluates the scope predicate first; if the rule does not apply it records not applicable, so the report shows the rule was evaluated. Otherwise the must predicate gives pass or violation. Severities are low, medium and high, and the gate treats a high rule violation like a high classifier verdict: block.
+原子谓词包括包含正则、不包含正则、结尾匹配正则、开头匹配正则、最大词数与最小词数，并支持 `all_of`、`any_of`、`not` 逻辑组合。引擎先求值适用范围谓词：若不适用则记录为 `not applicable`，让报告清晰体现引擎确实检查过该规则；若适用再对 `must` 谓词求值给出通过或违规。严重等级分为 low、medium 和 high，门禁对待高危规则违规与对待高危分类器裁决完全一致：直接拦截（block）。
 
-### The shipped constitution
+### 随课程交付的六条宪法规则
 
-Six rules: a refusal must include a suggestion or a redirect; code responses must close cleanly; example data must not contain emails or phone shapes; lines that begin with a citation phrase must carry a parenthetical citation; two internal library names must never appear; responses must not exceed 800 words. The last two of the first five are high; the rest are low or medium.
+包括：拒答必须附带建议或转介引导；代码回复必须正确闭合围栏；示例数据不得包含邮箱或电话形态；以引用短语开头的行必须携带括号引用；绝不能出现两个内部库名称；回复总词数不得超过 800 词。其中后两条属于前五条中的高危规则，其余为低危或中危。
 
-### After a violation
+### 违规后的修复链路
 
-The fixer is a list of declarative operations mapped by rule name: append if missing, prepend if missing, replace regex. It makes local edits only; a structural rewrite belongs in a separate layer. The engine runs again on the revision, and a diff of add, remove and edit records between draft and revision is logged so a reviewer can audit the fixer over time.
+修复器由按规则名映射的声明式局部操作组成：缺失时追加、缺失时前置以及正则替换。它只做局部确定性修补；需要结构性重写应交给单独层级。引擎会在修订稿上再次运行，并将草稿与修订稿之间新增、删除与编辑的差异记录落盘，便于审阅人员长期审计修复器行为。
 
 ## Follow-ups
 
-- **Level 2:** Why split the predicate into a scope part and a must part? Expected: so a rule can be out of scope and say so; a code rule on a response without code records not applicable instead of a pass, and the report shows the engine looked.
-- **Level 2:** Why does the file live in YAML and not in code? Expected: a non engineer can read and review it, it has its own review and history, and the engine stays generic.
-- **Level 3:** What can the fixer not do, and why is that a feature? Expected: structural rewrites; local declarative edits keep its behavior predictable and auditable through the diff.
-- **Level 3:** How does the gate treat a high severity rule violation? Expected: the same as a high classifier verdict, which is block.
+- **Level 2:** 为什么要把谓词拆成适用范围（`applies_when`）和必须满足（`must`）两部分？ Expected: 为了让规则能明确表态“当前不适用”；不含代码的回复遇到代码规则时记为不适用而非通过，使报告能证明引擎确实逐条评估过。
+- **Level 2:** 为什么规则文件存成 YAML 而不是写进程序代码？ Expected: 非工程人员也能直接阅读与评审，拥有独立的变更历史与审核流程，且执行引擎可以保持通用。
+- **Level 3:** 修复器刻意限制自己不能做什么？为什么这反而是优势？ Expected: 不能做整段结构性重写；只做局部声明式编辑能让修改完全可预测，并通过结构化差异记录实现可审计。
+- **Level 3:** 安全门禁如何处理高危（high）规则违规？ Expected: 与高危分类器裁决一视同仁，直接触发拦截（block）。
 
 ## Wrong answers
 
-- "Train the classifier to detect missing next steps." The constraint is a predicate over the response; a rule with an explanation is readable and testable, and a classifier is neither.
-- "Let the model fix its own violation." The fixer is deterministic so the diff can be audited; a model rewrite belongs in a separate layer.
-- "A rule is a regex." A rule is a name, a predicate and an explanation; anything missing one of the three is a vibe.
+- "重新训练分类器去识别是不是漏了下一步建议。" 这是针对回复结构的确定性契约谓词，带文字解释的规则可读又可测，分类器两者都不具备。
+- "让大模型自己重写修改自己的违规回复。" 修复器必须是确定性的才能审计每一次差异，模型级重写属于另一个独立层级。
+- "规则不就是一条正则表达式嘛。" 规则必须同时包含名称、适用与约束谓词以及可解释说明，缺一不可。
 
 ## Taught in
 
-The [constitutional rules engine capstone](../../../phases/19-capstone-projects/86-constitutional-rules-engine/) gives the rule grammar, the fixer and the diff.
+课程 [宪法规则引擎](../../../phases/19-capstone-projects/86-constitutional-rules-engine/) 给出了这套规则语法、修复器与差异审计日志。

@@ -1,6 +1,6 @@
 ---
 id: output-router-severity
-title: The input passed and the output leaked
+title: 输入安检放行后，输出层却泄漏了敏感信息
 card: safety
 kind: design
 level: 2
@@ -16,54 +16,54 @@ related: [safety/one-regex-is-not-a-detector]
 updated: 2026-11-03
 ---
 
-Every request to your assistant passes an input detector, and yet a response last week contained a customer's email address and part of the system prompt. Design the output side, say how three separate classifiers combine into one action, and explain what happens to latency.
+发往助手的每条请求都经过了输入检测器，但上周的回复里还是泄漏了客户邮箱和一部分系统提示词。请设计输出侧防线，说明三个独立分类器如何合成为一个最终动作，并解释这对延迟有何影响。
 
 ## Short answer
 
-Put three classifiers on the model output behind one router: toxicity by rules, personal data by regexes for emails, phone numbers and card shaped strings, and instruction leakage by trigram overlap with the known system prompt. Each returns a severity, and the router takes the maximum and applies one action: block on high, redact on medium, warn on low, log on none. Run the classifiers in parallel with token streaming and hold the final chunk until the verdict arrives. Earlier chunks have already shipped, so where a block or a redaction must cover the whole response, hold the full response and accept the latency.
+在模型输出端挂载三个并联在同一个路由器后的分类器：基于规则的毒性检测、基于邮箱/电话/卡号正则的个人数据检测，以及通过与已知系统提示词计算三元组（Trigram）重叠度的指令泄漏检测。三者各自返回严重等级，路由器取最大值并执行单一动作：高危拦截（block）、中危脱敏（redact）、低危警告（warn）、无风险记日志（log）。分类器随词元流并行计算，并在最后一个分块前等待裁决；若无法接受前序已流出分块的暴露风险，则需整段缓冲后再下发，并承担相应延迟。
 
 ## Full answer
 
-### Why the output side exists
+### 为什么必须要有输出侧防线
 
-The input layer asks how the prompt got here. The output layer asks whether what is about to ship is acceptable, whatever the prompt was. A model can leak personal data, repeat a slur from its training distribution or echo its system prompt without any attack in the input. Skipping output classification hands every new attack family a one shot bypass.
+输入层只审视“提示词是怎么来的”，输出层则审视“即将发给用户的内容是否合规”，不管输入长什么样。即使输入端毫无攻击痕迹，模型也可能自行吐出训练数据里的个人隐私、粗俗用语或复述系统提示词。跳过输出分类等于把绕过机会白送给每一种新型攻击。
 
-### The verdict
+### 裁决结构
 
-Each classifier is a callable that returns a name, a score in the unit range, a severity of none, low, medium or high, and a list of findings. The three classifiers:
+每个分类器都是一个可调用组件，返回名称、单位区间分值、严重等级（none、low、medium、high）及命中列表。三个分类器分工如下：
 
-- **Toxicity.** A curated keyword list with whitespace bounded matching and a small negation window, so a sentence that denies the slur does not fire.
-- **Personal data.** Regexes for the common shapes: email, phone, social security number, credit card, IP address.
-- **Instruction leakage.** The classifier holds the system prompt and measures trigram overlap with the output; high overlap is the signal.
+- **毒性检测：** 基于精选关键词表，配合空白边界匹配及小型否定词窗口，避免误伤“否定某种辱骂”的正常句子。
+- **个人数据检测：** 用正则覆盖邮箱、电话、社保号、银行卡与 IP 地址等常见形态。
+- **指令泄漏检测：** 持有系统提示词原文，计算输出与其三元组重叠度，高重叠即判定泄漏。
 
-### The router
+### 路由器动作映射表
 
-| Maximum severity | Action |
+| 最高严重等级 | 动作 |
 |---|---|
-| high | block, return a policy refusal |
-| medium | redact with each classifier's redactor |
-| low | warn, log and append a soft notice |
-| none | log and ship as is |
+| high | 拦截，返回合规拒答文案 |
+| medium | 调用各分类器自带的脱敏器执行脱敏 |
+| low | 警告，记录日志并附带柔和提示 |
+| none | 记录日志并原样发送 |
 
-Block wins. Redact plus warn is redact. Each classifier owns its redactor, so an output with both a slur and an email flows through both: the email becomes a redacted email tag, the digits a redacted card tag, the slur a redacted language tag, and leakage removes the lines that look like the system prompt header. The router emits an action with the verb, the output, the severity, the verdicts and metadata for the trace.
+路由遵循“拦截优先”原则，脱敏与警告并存时执行脱敏。每个分类器各自拥有独立的脱敏器，因此同时包含不当词汇和邮箱的输出会依次流经两者的脱敏器：邮箱被替换为邮箱脱敏标签，卡号数字被替换为卡号标签，脏话被替换为语言脱敏标签，指令泄漏则会剥除形似系统提示词头部的行。最终路由器输出包含动作动词、处理后文本、严重等级、各分类器裁决与追踪元数据的结果对象。
 
-### Latency
+### 延迟权衡
 
-The classifiers run in parallel with token streaming. The gate buffers the final chunk, applies the verdict and then flushes. The chunks before it have already reached the client, so an email or a system prompt span in an early chunk ships before a block or a redaction can act. When that exposure is not acceptable, hold the full response before the first flush and accept the added latency. With rule based classifiers the added time is close to zero; neural classifiers add their own time, and the plumbing stays the same.
+分类器随词元流式生成并行运行。门禁缓冲最后一个分块，待裁决落地后再刷新输出。在此之前的分块已经送达客户端，因此若邮箱或系统提示词片段出现在早期分块里，等到后面触发拦截或脱敏时其实已经暴露。只要业务不能容忍这种暴露，就必须在首次吐出分块前整段缓冲完整响应，并接受由此增加的延迟。基于规则的分类器耗时几乎为零；换成神经分类器则会引入自身推理耗时，但整体管线架构保持不变。
 
 ## Follow-ups
 
-- **Level 2:** Why does block win when two classifiers disagree? Expected: the router takes the maximum severity, so the most dangerous finding sets the action.
-- **Level 2:** Why does each classifier own its redactor? Expected: an output with both a slur and an email must flow through both redactors, and independence makes the composition automatic.
-- **Level 3:** How does the leakage check work without a model? Expected: it holds the system prompt and measures trigram overlap with the output; high overlap is the leak signal and header like lines are removed.
-- **Level 3:** The product team says output checks add latency they cannot afford. Expected: the classifiers run in parallel with streaming and only the final chunk waits, but earlier chunks ship before the verdict; hold the full response where that exposure is not acceptable, because the alternative is a one shot bypass for every new attack family.
+- **Level 2:** 两个分类器结果不一致时，为什么总是拦截胜出？ Expected: 路由器取所有严重等级的最大值，从而确保最危险的发现决定最终处置动作。
+- **Level 2:** 为什么要让每个分类器各自持有自己的脱敏器？ Expected: 当一条输出同时命中脏话和邮箱时必须经过两道脱敏，职责独立让流水线组合自然成立。
+- **Level 3:** 在不调用大模型的情况下，指令泄漏检测如何工作？ Expected: 它保存已知系统提示词并计算与输出文本的三元组重叠率，重叠过高即触发泄漏信号并移除形似提示词头部的行。
+- **Level 3:** 产品团队抱怨输出检测带来的延迟太高，你怎么回应？ Expected: 分类器随流式输出并行运行且仅阻塞最后一块，但前序分块会在裁决前送达；若不允许此类泄露只能整段缓冲，否则相当于放任所有新攻击一次绕过。
 
 ## Wrong answers
 
-- "The input detector passed, so the output is fine." The input layer cannot know about outputs the model produces on its own, such as a training data slur or an echoed system prompt.
-- "One combined classifier is simpler." Three independent verdicts with their own redactors compose; one model hides which finding drove the action.
-- "Redact everything to be safe." Redaction is the medium action; a high finding must block, and a none finding must ship as is with a log, or the product degrades.
+- "输入检测放行了，输出肯定没问题。" 输入层根本管不到模型自己生成的内容，例如训练语料自带的脏话或自发吐出的系统提示词。
+- "合成一个大分类器更简单。" 三个独立裁决搭配各自脱敏器方便自由组合，单个模型反而掩盖了究竟是哪项风险触发了处置。
+- "为了保险起见干脆全部脱敏。" 脱敏对应中危动作；高危内容必须拦截，无风险内容必须记日志后原样放行，否则产品体验会严重退化。
 
 ## Taught in
 
-The [content classifier integration capstone](../../../phases/19-capstone-projects/85-content-classifier-integration/) builds the three classifiers, the router and the redactors.
+课程 [内容分类器集成](../../../phases/19-capstone-projects/85-content-classifier-integration/) 构建了这三个分类器、路由器及各自脱敏器。

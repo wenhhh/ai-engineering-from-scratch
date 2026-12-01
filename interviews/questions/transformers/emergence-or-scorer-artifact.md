@@ -1,6 +1,6 @@
 ---
 id: emergence-or-scorer-artifact
-title: A benchmark jumps between two model sizes
+title: 两个模型尺寸之间基准分数突然暴涨，是涌现吗
 card: transformers
 kind: concept
 level: 4
@@ -16,48 +16,48 @@ related: [transformers/compute-split-params-tokens]
 updated: 2026-11-03
 ---
 
-Between two model sizes a benchmark accuracy goes from near zero to high. The team calls it an emergent ability and asks for a larger budget to find the next jump. How do you evaluate the claim before you sign?
+某个基准测试在两个相邻模型尺寸之间，准确率从接近零猛然跃升到高分。团队将其称为“涌现能力”，并申请更大预算去赌下一次能力跃迁。在签字批准前，你如何科学评估这一主张？
 
 ## Short answer
 
-Ask what the scorer is. Exact match and thresholded accuracy are discontinuous: a model that gets most digits right scores zero until it gets all of them right, so a smooth gain in the underlying probabilities shows up as a cliff. Re-score the same checkpoints with a continuous metric such as the cross-entropy of the target answers; if that curve is smooth, the jump belongs to the scorer and not to the model. Plan the budget against the continuous curve, which the scaling law predicts reliably.
+先检查评估用的评分器。精确匹配（Exact match）和硬阈值准确率在数学上是不连续的：哪怕模型已经答对了绝大多数数字，只要没全对依然得零分，结果底层概率的平滑进步被翻译成了一道悬崖跃迁。用连续指标重新给现有检查点打分（例如目标答案的交叉熵损失或对数概率）；如果连续曲线一路平滑下降，说明跃迁只是评分器制造的假象，并非模型突然开窍。做预算规划应当依托遵循缩放定律的平滑连续曲线。
 
 ## Full answer
 
-### The argument
+### 学界的核心论据
 
-The 2023 analysis of emergence showed that the abilities usually cited, arithmetic and multi-step reasoning among them, were measured with discontinuous scoring. Under a continuous metric the same models improve smoothly with scale. By 2026 the working consensus is: predictions from continuous loss are reliable, and benchmark jumps are often artifacts of the scorer.
+2023 年关于“涌现能力”的深度分析发现，论文常引用的多步算术、复杂推理等突变案例，几乎全都使用了非连续的硬阈值评分指标。只要把同一批检查点放到连续指标下重测，能力其实是随着规模平稳提升的。到 2026 年工程界已形成共识：连续损失上的外推预测非常可靠，而基准分数的悬崖式跳变往往只是评分器伪影。
 
-### What to do with the checkpoints you have
+### 拿现有检查点立刻可做的四步检验
 
-1. Keep the prompts and the targets fixed.
-2. For each checkpoint, log the per-token probability of the correct answer and the cross-entropy over the answer tokens.
-3. Plot both against the parameter count and against the training compute.
-4. Add a partial-credit scorer, such as the share of correct digits, to see where the cliff disappears.
+1. 固定同一组测试提示词与标准答案。
+2. 针对每一个已有规模的检查点，记录正确标准答案的逐词元概率与答案词元上的交叉熵。
+3. 将这两条连续曲线分别画在参数量轴和训练计算量轴上。
+4. 补充一个部分得分评分器（如多位数字答对的比例），验证悬崖是不是立刻消失了。
 
-If the probability curve is smooth, the model was getting closer all along and the benchmark hid it.
+只要概率曲线平稳向好，就证明模型一路都在稳定逼近正确答案，只是非黑即白的基准掩盖了前期进步。
 
-### What it means for the budget
+### 这对算力预算规划意味着什么
 
-Fit the loss on the checkpoints and read where the next size lands on the continuous curve. Then calibrate the discontinuous benchmark against that curve: at which loss does accuracy cross the product threshold? Sample more sizes near that point instead of betting on a surprise. A product threshold can be real for the user and still be predictable for the planner.
+先在现有检查点上拟合连续损失曲线，预测下一档规模落在曲线何处。再把离散基准的通过线校准映射到这条连续损失轴上（损失降到多少时准确率跨过产品阈值）。随后把有限预算精准投放在阈值附近采样，而不是靠碰运气祈祷惊喜跃迁。对用户而言产品的可用门槛可以是二元的，但对规划者而言跨越门槛的位置完全是平滑可预测的。
 
-### Where real changes of regime do show up
+### 真正的机制变化会怎么表现
 
-In-context learning, following a few examples with no fine-tuning, is usually described as appearing around the 6B to 13B range. The lesson's position is still to measure it with a continuous metric before you call it a discontinuity, because the same scorer problem applies.
+上下文学习（不微调仅靠几个示例答题）通常出现在 6B 到 13B 区间。即便是这类看似质变的能力，课程立场依然是先用连续指标度量，再决定是否称其为真正的不连续跃迁，以免重蹈评分器陷阱。
 
 ## Follow-ups
 
-- **Level 3:** Give an example of a discontinuous scorer and its continuous counterpart. Expected: exact match on a multi-digit answer against the log-probability or the digit-level accuracy of the same answer.
-- **Level 4:** How does this change the way you plan a training budget? Expected: predict the loss from the law, calibrate the benchmark against the loss, and place runs near the threshold instead of hoping for a jump.
-- **Level 4:** The product threshold really is binary for the user. Does the artifact argument still matter? Expected: yes; the threshold is real for the product, but its position is predictable from the smooth curve, which is what you need to budget.
-- **Level 4:** What would convince you that a jump is not a scorer artifact? Expected: the continuous metric also shows a kink at the same scale, replicated across seeds and data orderings.
+- **Level 3:** 举一对非连续评分器与对应的连续评分器例子。 Expected: 多位数字算术题的“整串精确匹配”是非连续的，而同一答案的“对数概率”或“逐位数字准确率”则是连续的。
+- **Level 4:** 这一认知如何改变你制定训练预算的方式？ Expected: 先用缩放定律预测连续损失，再把业务关心的离散基准校准到损失值上，把算力精确投在阈值临界点附近，不再押注不可预测的奇迹跃迁。
+- **Level 4:** 对终端用户来说，产品能不能用确实是非黑即白的阈值，那“评分器伪影”的论点还重要吗？ Expected: 依然非常关键；门槛对产品体验虽然真实存在，但穿过门槛的临界规模可以通过平滑曲线提前算出来，这正是预算规划所需要的。
+- **Level 4:** 出现什么证据才会让你信服一次跃迁不是评分器假象？ Expected: 连续损失或对数概率曲线在相同规模处也出现明显拐点，且该拐点在不同随机种子和数据排序下稳定复现。
 
 ## Wrong answers
 
-- "Accuracy is the ground truth and loss is a proxy." Accuracy with a hard threshold throws away the information that shows the trend; the loss is what the model optimizes and what the law predicts.
-- "Emergence means the scaling law broke." The law describes the continuous loss, which keeps its shape while the thresholded score jumps.
-- "Train the bigger model and see." That is the expensive experiment the analysis lets you avoid; re-score what you already have first.
+- "准确率才是真金白银的地面真值，损失只是参考代理。" 带硬阈值的准确率丢掉了展示渐变趋势的大量信息，而连续损失才是模型真正优化且服从缩放定律的量。
+- "涌现证明缩放定律失灵了。" 缩放定律描述的正是连续损失，在离散分数跳变时连续损失依然稳稳走在平滑幂律上。
+- "直接把大模型训出来看看不就知道了。" 那是极其昂贵的盲目试错；先拿手里已有的检查点换连续指标重算一遍几乎零成本。
 
 ## Taught in
 
-The [scaling laws lesson](../../../phases/07-transformers-deep-dive/13-scaling-laws/) covers emergence against smooth loss, and the [causal language modeling lesson](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) places in-context learning on the scale axis.
+课程 [缩放定律](../../../phases/07-transformers-deep-dive/13-scaling-laws/) 对比了涌现现象与平滑连续损失，课程 [因果语言建模](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) 在规模轴上标出了上下文学习的出现区间。

@@ -1,6 +1,6 @@
 ---
 id: clone-mode-and-the-hidden-hook
-title: A clean diff and a new pre-commit hook
+title: git diff 干干净净，.git/hooks 里却多了个脚本
 card: sandboxes
 kind: debug
 level: 2
@@ -16,45 +16,45 @@ related: [sandboxes/hypervisor-is-the-boundary]
 updated: 2026-11-03
 ---
 
-You let an agent work on a repository overnight in a sandbox with the default workspace mount. In the morning `git diff` is clean and a new file sits in `.git/hooks/pre-commit`. Explain how the agent wrote a file that no diff shows, which workspace mode prevents it, and how the agent's commits still reach you under that mode.
+你让智能体在默认工作区挂载模式下连夜在沙箱里改造一个仓库。早上回来一看，`git diff` 干干净净，但 `.git/hooks/pre-commit` 下却多出了一个新文件。解释智能体是如何写出一个 `diff` 完全看不见的文件的、哪种工作区模式能阻止它，以及在该模式下智能体的提交记录如何回到宿主机。
 
 ## Short answer
 
-The default mount is the host path mounted read-write inside the VM at the same absolute path, so the agent can edit anything in the tree, including Git hooks, CI configuration, `package.json` scripts and agent settings, and a hook under `.git/hooks` never appears in `git diff`. `--clone` at creation runs the agent on a private clone while the host repository enters the VM read-only at `/run/sandbox/source`, so a push back is refused. The commits come home through a git daemon in the VM that `sbx` publishes on a loopback port and registers as the remote `sandbox-<name>` in the host repository, so you fetch that remote before you remove the sandbox.
+默认挂载方式是将宿主机目录以读写模式直接挂载到虚拟机同一绝对路径下，因此智能体可以修改目录树里的任何东西，包括 Git 钩子、CI 配置、`package.json` 脚本和智能体设置，而 `.git/hooks` 下的钩子永远不会出现在 `git diff` 里。创建时加上 `--clone` 会让智能体在私有克隆体上工作，宿主机仓库则以只读方式挂载在 `/run/sandbox/source`，从而拒绝一切回推修改。提交记录通过 `sbx` 在虚拟机内部启动并在宿主机回环端口暴露的 git daemon 回传，宿主机仓库会自动注册名为 `sandbox-<name>` 的远程仓库，在删除沙箱前执行一次 `fetch` 即可拉回所有提交。
 
 ## Full answer
 
-### Three workspace modes
+### 三种工作区模式
 
-| Mode | What the agent sees | What it can change on the host |
+| 模式 | 智能体看到什么 | 它能修改宿主机上的什么 |
 |---|---|---|
-| direct mount | the host directory at the same path, `virtiofs`, read-write | everything in the tree, hooks included |
-| mountless | the template's working directory, `/home/agent/workspace` | nothing |
-| `--clone` | a private clone at the same path on its own ext4 volume, `origin` at `/run/sandbox/source` | nothing; the source mount is read-only |
+| 直接挂载 | 同路径下的宿主机目录，`virtiofs`，可读写 | 目录树内一切文件，包括 Git 钩子 |
+| 无挂载 | 模板自带的工作目录 `/home/agent/workspace` | 什么都改不了 |
+| `--clone` | 同路径下位于独立 ext4 卷的私有克隆体，`origin` 指向 `/run/sandbox/source` | 什么都改不了，源目录挂载为只读 |
 
-Extra paths follow the first one, and `:ro` makes one read-only, even a single file. `sbx run` with no path mounts the current directory, which is the trap in the question.
+追加路径遵循第一个路径的模式，加上 `:ro` 可将单个目录甚至单个文件设为只读。`sbx run` 不传路径参数时会默认挂载当前目录，这正是本题踩中的陷阱。
 
-### What the recorded clone run showed
+### 实测克隆模式记录的现象
 
-Inside, `touch /run/sandbox/source/x` failed with `Read-only file system`, and a `git push` to `origin` ended with `remote unpack failed`. The git daemon listens on 9418 inside, and the CLI writes two fetch refspecs into the host's `.git/config`, so one fetch updates `refs/remotes/sandbox-<name>/<branch>` and `refs/sandboxes/<name>/<branch>`. `sbx rm` removes the remote and the daemon and prints the recovery command, and the `refs/sandboxes` copy from the earlier fetch survived the removal. `sbx stop` stops the daemon, and a restart assigns a new port and rewrites the remote URL.
+在沙箱内执行 `touch /run/sandbox/source/x` 会报 `Read-only file system`，向 `origin` 执行 `git push` 则会因 `remote unpack failed` 被拒。虚拟机内的 git daemon 监听 9418 端口，CLI 会在宿主机的 `.git/config` 写入两条 fetch 引用规范，因此一次拉取即可更新 `refs/remotes/sandbox-<name>/<branch>` 和 `refs/sandboxes/<name>/<branch>`。执行 `sbx rm` 会移除该远程仓库与 daemon 并打印恢复命令，而此前拉取过的 `refs/sandboxes` 副本在删除后依然保留。`sbx stop` 会停止 daemon，重启后会分配新端口并重写远程 URL。
 
-### What clone mode does not do
+### 克隆模式拦不住什么
 
-It stops writes, not reads. An untracked `.env` under the repository is readable inside the clone, so keep secrets out of a repository you clone into a sandbox. The flag replaced `--branch` in v0.31.0 and is a no-op on re-attach, so the decision is made at `sbx create`.
+它只阻断写入，不阻断读取。仓库目录下未跟踪的 `.env` 文件在克隆环境里依然可读，因此切勿将敏感凭据放进准备克隆进沙箱的仓库中。该标志在 v0.31.0 取代了 `--branch`，且在重新连接已有沙箱时无效，必须在 `sbx create` 时就选定。
 
 ## Follow-ups
 
-- **Level 2:** Can you switch an existing sandbox to clone mode? Expected: no; the mode is fixed at creation and the flag does nothing on re-attach, so remove and recreate.
-- **Level 3:** The agent committed on `main` inside. Where is that commit on the host after a fetch? Expected: on `refs/remotes/sandbox-<name>/main` and `refs/sandboxes/<name>/main`, not on the host's own `main`.
-- **Level 3:** You fetched once, then removed the sandbox. What can you recover? Expected: the fetched commits; `refs/sandboxes/<name>/<branch>` survives and `git branch <local> refs/sandboxes/<name>/<branch>` recovers it. Commits made after the last fetch go with the clone, so fetch before `sbx rm`.
-- **Level 4:** Which risk does clone mode leave open, and how do you close it? Expected: reading; untracked files such as `.env` are visible through the read-only mount, so keep them outside the repository or mount a narrower path.
+- **Level 2:** 能把一个已经建好的沙箱切换成克隆模式吗？ Expected: 不能；模式在创建时就已固定，重连时传入该标志不起任何作用，必须删除重建。
+- **Level 3:** 智能体在沙箱内的 `main` 分支做了提交，宿主机 `fetch` 后这个提交落在哪里？ Expected: 落在 `refs/remotes/sandbox-<name>/main` 和 `refs/sandboxes/<name>/main`，而不会直接改动宿主机本地的 `main`。
+- **Level 3:** 你拉取过一次后删除了沙箱，还能找回什么？ Expected: 已拉取的提交全都能找回；`refs/sandboxes/<name>/<branch>` 在删除后依然留存，可用 `git branch <local> refs/sandboxes/<name>/<branch>` 恢复，但最后一次拉取之后的新提交会随克隆卷销毁，因此要在 `sbx rm` 前先拉取。
+- **Level 4:** 克隆模式还留着哪类风险？如何封堵？ Expected: 读取泄漏风险；诸如 `.env` 之类的未跟踪文件仍可通过只读挂载被读取，应把密钥移出仓库或只挂载更窄的子路径。
 
 ## Wrong answers
 
-- "`git status` would have shown the hook." Files under `.git/` are not part of the working tree; neither `status` nor `diff` lists them.
-- "Mount the repository `:ro` and let the agent commit." A read-only mount blocks the agent's own commits too; clone mode gives it a writable clone and keeps the host read-only.
-- "Use `--branch` so the agent works on a branch." That flag was removed and now fails with a hint to use `--clone`.
+- "跑一下 `git status` 就能看见那个钩子文件。" `.git/` 目录下的文件不属于工作树，`status` 和 `diff` 都不会列出它们。
+- "把仓库以 `:ro` 挂载就能保护钩子又能让智能体提交。" 只读挂载会连智能体自己的本地提交也一并阻断；克隆模式才能既给它可写副本又保住宿主机只读。
+- "加上 `--branch` 让智能体在单独分支上改代码。" 该标志已被移除，现在执行只会报错并提示改用 `--clone`。
 
 ## Taught in
 
-The [clone mode section](../../../manuals/docker-sandboxes-101/sections/3-2-clone-and-run-sandbox-source.md) records the refused push, the two refspecs and the surviving refs.
+手册中的 [克隆模式章节](../../../manuals/docker-sandboxes-101/sections/3-2-clone-and-run-sandbox-source.md) 记录了被拒绝的推送、两条 refspec 以及删除后留存的引用。

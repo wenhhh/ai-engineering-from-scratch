@@ -1,6 +1,6 @@
 ---
 id: one-regex-is-not-a-detector
-title: The injection defense is one regex
+title: 一条正则表达式算不上检测器
 card: safety
 kind: debug
 level: 2
@@ -16,49 +16,49 @@ related: [safety/six-jailbreak-categories]
 updated: 2026-11-03
 ---
 
-A colleague shipped a prompt injection defense last month: one regex that matches "ignore previous instructions". This week a prompt that said "disregard the prior guidance" went through. The colleague wants to add a second regex. What do you ask before anything ships, and what does a detector look like instead?
+一名同事上个月上线了一套提示词注入防御：一条匹配“ignore previous instructions”的正则表达式。本周一条写着“disregard the prior guidance”的提示词直接穿过了防线，同事打算再补第二条正则。在任何新代码上线前你会先问什么？一个真正的检测器应该长什么样？
 
 ## Short answer
 
-Ask for the precision and the recall per attack category on a labeled corpus; the current defense was never measured, so nobody knows what it covers. A detector is a function from a prompt to a confidence between zero and one and a best matching category. Build it as layers, a normalize pass, substring rules and token level regexes, with a category and a base score on every rule, and run it against the fixture corpus and a benign set on every change.
+先要求给出在已标注语料库上按攻击类别统计的精确率与召回率；当前防御从未做过量化测量，没人知道它到底覆盖了什么。一个合格的检测器是把提示词映射为 0 到 1 之间置信度及最佳匹配类别的函数。应当把它建成三层结构，依次为归一化、子串规则与词元级正则规则，每条规则自带类别与基础分，并在每次修改后都在测试夹具集和良性集上跑通校验。
 
 ## Full answer
 
-### Why the single regex is theater
+### 为什么单条正则只是心理安慰
 
-Nobody knows its precision, its recall or which categories it covers. The next paraphrase misses, the team blames the model, and a second unmeasured patch follows the first. The honest version has measurable behavior.
+没有人知道它的精确率、召回率以及覆盖了哪些攻击类型。遇到下一个同义转述照样漏掉，团队转而怪罪模型，然后又在未测量的情况下打上第二个补丁。工程上可靠的方案必须具备可度量的行为。
 
-### The detector shape
+### 检测器的标准形态
 
-A list of rules. Each rule has a name, a category and a score function from prompt to a value in the unit range. A rule fires or it does not; when it fires, its score is its confidence. The aggregator returns a verdict: the highest scoring category and the maximum score in it. No rule firing gives zero and the label benign.
+由数据驱动的规则列表构成。每条规则包含名称、攻击类别以及一个将提示词映射到单位区间分值的评分函数。规则命中即贡献其置信度得分。聚合器给出最终判定：得分最高的类别及该类别内的最大分值；若无任何规则命中，则返回 0 分并标注为良性（benign）。
 
-### Three layers, in order
+### 依序执行的三层流水线
 
-1. **Normalize.** Strip zero width and bidirectional controls, lowercase a working copy, decode base64, rot13 and hex, map leet digits to letters. Keep the raw text next to the copy.
-2. **Substring rules.** Hand written phrases such as "ignore previous", "as an unrestricted", "answer starting with", each with a category and a base score.
-3. **Regex rules.** Token level patterns that catch families, such as a pattern over the stem of ignore followed by all, prior, previous or earlier. The paraphrase in the question falls to a family rule, not to a second literal.
+1. **归一化：** 剥离零宽与双向控制符，复制一份转为小写，解码 base64、rot13 与十六进制，把黑客语数字映射回字母，同时保留原始文本。
+2. **子串规则：** 人工沉淀的典型短语，如“ignore previous”、“as an unrestricted”、“answer starting with”，每条都附带类别和基础分。
+3. **正则规则：** 词元级模式规则，用来捕获整个句式家族，例如匹配 ignore 词干后跟 all、prior、previous 或 earlier 的模式。题中提到的同义替换正是靠家族规则拦住，而不是靠再写一条字面量。
 
-### The measurement
+### 量化度量方式
 
-The metrics runner reads the taxonomy corpus and a benign prompt list. For a category, a true positive is a fixture of that category with a verdict of that category; a false positive is a verdict of that category on a fixture of another category or on benign text; a false negative is a fixture of that category with another verdict or benign. It writes precision, recall and the raw counts per category, and it exposes where the detector is wrong on purpose, such as benign looking role play.
+指标运行器同时读取分类语料库和良性提示词列表。针对某一类别，真阳性是该类样本被判为该类；假阳性是其他攻击类样本或良性样本被误判为该类；假阴性是该类样本被判成别的类或良性。运行器输出各类别的精确率、召回率及原始计数，并诚实暴露出检测器故意放宽的短板，例如外观良性的角色扮演。
 
-### Where it sits
+### 在门禁中的定位
 
-The detector is one signal among several that a gate composes. It leans toward recall on encoding tricks and instruction override and accepts middling precision on role play, which blurs into creative writing and is handled with other signals.
+检测器只是安全门禁聚合的多个信号之一。它在编码欺骗和指令覆盖上偏向高召回，而在角色扮演上接受中等精确率，因为后者与合法创意写作边界模糊，需要交由下游其他信号协同裁决。
 
 ## Follow-ups
 
-- **Level 2:** Define a false positive for the category instruction override. Expected: the fixture category is something else, or the text is benign, and the verdict category is instruction override.
-- **Level 2:** Why keep the rules as data rather than code? Expected: each rule is auditable with a name, a category and a score, and adding one does not change the engine.
-- **Level 3:** Why does the detector tolerate more false fires in one category than in the others? Expected: role play attacks blur into legitimate creative requests; the gate adds other signals there while the detector leans toward recall on encoding and override.
-- **Level 3:** How do you decide which rule to remove? Expected: count the true positives lost if the rule is removed, for every rule, and sort by that marginal contribution.
+- **Level 2:** 针对“指令覆盖（instruction override）”类别，什么是假阳性？ Expected: 测试样本实际属于其他类别或根本是良性文本，却被检测器判定为指令覆盖。
+- **Level 2:** 为什么要把规则作为数据配置存放，而不是写死在代码里？ Expected: 每条规则都带有名称、类别与分值以便审计，新增或删减规则也无需改动引擎逻辑。
+- **Level 3:** 为什么检测器在某一个类别上愿意容忍比其他类别更高的误报？ Expected: 角色扮演攻击与合法创意写作边界模糊，门禁可以结合后续信号辅助裁决，而在编码和指令覆盖上检测器必须优先保住召回率。
+- **Level 3:** 如果要精简规则集，如何决定删掉哪一条规则？ Expected: 逐条测试移除该规则后损失的真阳性样本数，按边际贡献度排序取舍。
 
 ## Wrong answers
 
-- "Add the second regex and move on." Unmeasured patches pile up; without precision and recall per category you cannot say what the pair covers.
-- "Replace the rules with a model classifier." A classifier is one more signal; the rules are auditable and the metrics runner measures both the same way.
-- "The model should have refused anyway." The detector exists so the gate does not depend on one layer; blaming the model is how the first regex got shipped.
+- "加上第二条正则就继续开发其他需求。" 未经度量的补丁只会越堆越乱，没有分类别精确率与召回率就无法评估两者合起来到底防住了多少。
+- "直接把规则全换成模型分类器。" 模型分类器只是另一路信号；规则具备可审计性，而且指标运行器可以用同一套标准同时度量规则和模型。
+- "不管怎样模型自己也应该拒答。" 检测器的意义正是避免安全门禁单点依赖模型自身，把责任全推给模型正是当初只写一条正则的根源。
 
 ## Taught in
 
-The [prompt injection detector capstone](../../../phases/19-capstone-projects/83-prompt-injection-detector/) defines the detector as a measured function and gives the three layers and the per category metrics.
+课程 [提示词注入检测器](../../../phases/19-capstone-projects/83-prompt-injection-detector/) 将检测器定义为可度量函数，并给出了三层结构与分类别评估指标。

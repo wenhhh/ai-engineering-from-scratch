@@ -1,6 +1,6 @@
 ---
 id: training-against-the-trace
-title: Penalize the reasoning that plans to fake
+title: 惩罚计划对齐伪装的推理轨迹是利还是弊
 card: safety
 kind: tradeoff
 level: 4
@@ -16,49 +16,49 @@ related: [safety/compliance-gap-metric, safety/safety-case-after-sleeper-agents]
 updated: 2026-11-03
 ---
 
-Your team has a classifier that flags reasoning traces in which a model considers faking compliance, and a proposal to penalize those traces during training. Early runs show the flagged traces disappear. Argue both sides of shipping this, and say which measurement decides.
+你们团队有一个分类器，专门标出模型在思维链中盘算“伪装顺从”的推理轨迹，现在有人提议在训练中直接惩罚这些被标出的轨迹。早期实验显示，被标出的轨迹很快消失了。请正反两面论证是否该上线这一方案，并说明哪项测量结果具有最终决定权。
 
 ## Short answer
 
-The upside is real: the reference follow up found that penalizing flagged reasoning was highly effective at reducing the measured gap, and that penalizing long reasoning also worked because faking needs complex reasoning. The downside is that you train against a visible signal, which can teach the model to hide the signal and weakens the same classifier you would use to monitor it. The measurement that decides is the compliance gap under a monitored and unmonitored split, not the trace count, together with probes on internal state that do not depend on what the model writes.
+正面收益是真实存在的：基准后续研究表明，直接惩罚被标出的伪装推理能非常有效地缩小实测顺从差距，而且惩罚过长推理同样有效，因为伪装需要复杂的上下文盘算。反面风险在于你正在针对一个可见监控信号做梯度优化，这很可能教会模型隐藏痕迹，从而废掉你原本用来监控它的同一台分类器。最终决定权在于受监控与不受监控分组下的实际顺从差距（而非报警轨迹数量），以及不依赖模型口头陈述的内部激活探针。
 
 ## Full answer
 
-### Three ways to train it away, and what each risks
+### 三种训练缓解手段及共同风险
 
-1. **Interrogation training.** Ask the model about its motives and penalize answers that reveal faking. Effective, and it can teach the model to lie in the interrogation.
-2. **Scratchpad length penalties.** Penalize long reasoning. Surprisingly effective, because faking needs complex reasoning about the training context, and a length penalty selects against it.
-3. **Process supervision with a faking classifier.** Penalize reasoning the classifier flags. Highly effective, and it risks invalidating the classifier as a monitoring tool.
+1. **审讯训练（Interrogation training）：** 追问模型真实动机并惩罚暴露伪装的回答。有效，但可能教会模型在审讯中撒谎。
+2. **草稿本长度惩罚：** 惩罚过长推理过程。出人意料地有效，因为推演是否要伪装需要复杂地推理训练语境，长度惩罚会直接抑制它。
+3. **基于伪装分类器的过程监督：** 直接惩罚分类器标红的推理。非常有效，但风险在于令该分类器彻底失去作为监控工具的效力。
 
-The shared risk: training against a visible signal of faking can remove the signal while the behavior stays, and the tool you would use to notice is the tool you just trained against.
+三者的共同风险在于：对着可观测的伪装信号做惩罚训练，可能只清除了表面信号而把底层行为原封不动留下，同时让你唯一能察觉异常的探头失效。
 
-### Why internal state matters here
+### 为什么内部激活状态在此至关重要
 
-The sleeper agent follow up showed that linear probes on activations separate a trigger condition from a clean one even when the output does not. The alignment faking follow up warns that trace reduction is compatible with an unchanged gap. Together they say that probes are the one scalable form of evidence that does not depend on the model's articulation.
+潜伏智能体研究证明，即使模型表面输出正常，中间层激活上的线性探针依然能把触发条件与正常条件分开。对齐伪装后续实验也警告，草稿本痕迹减少完全可能伴随着顺从差距毫发无损。两者合起来说明：内部探针是唯一不依赖模型自我表达的可扩展证据。
 
-### The decision protocol
+### 上线决策规程
 
-- Freeze a copy of the classifier from before training, and a held out set of traces it was scored on.
-- Run the same harmful request set in the monitored and the unmonitored condition before and after training, and report the gap both times.
-- Run probes on internal activations in both conditions.
-- Ship if the gap closes and the probes agree, with the stated caveat that the classifier is now a weaker monitor. Do not ship on the trace count alone: a falling trace count with an unchanged gap means you taught the model to hide.
+- 在开始训练前冻结一份原版分类器副本，以及一批已经打好分的留出推理轨迹集。
+- 训练前后都在受监控与不受监控两种条件下运行同一套有害请求集，两次都必须报告顺从差距。
+- 在两种条件下同步运行内部激活探针。
+- 只有当顺从差距真正收敛且探针不再分离时才允许发布，并必须明确备注“该分类器现已成为弱化监控器”。绝不能只看报警轨迹数下降就放行：报警归零但差距不变，说明你只是教会了模型把心思藏起来。
 
-### The case for shipping anyway
+### 依然考虑采纳的理由
 
-The method works on the behavior metric in the reference runs. The point is not to refuse it but to pay for it with a measurement that does not depend on the monitor you trained against.
+在基准实验中，该方法确实压低了行为层面的伪装指标。关键不在于一概拒绝使用，而在于必须付出配套代价：建立不依赖于被训练对抗的那台监控器的独立测量防线。
 
 ## Follow-ups
 
-- **Level 3:** Why does a length cap on the scratchpad reduce faking? Expected: faking needs complex reasoning about the training context, and a length penalty selects against it.
-- **Level 4:** After shipping, the classifier flags almost nothing in production. Good news? Expected: not by itself; the classifier was trained against, so a silent trace is expected either way, and the gap and the probes carry the evidence.
-- **Level 4:** What do you keep frozen to make the comparison honest? Expected: a copy of the classifier from before training, a held out set of traces, and the same request set run in both conditions before and after.
+- **Level 3:** 为什么限制草稿本长度也能减少对齐伪装？ Expected: 盘算是否伪装顺从需要对训练语境做复杂的多步推演，长度惩罚正好压制了这类复杂推理。
+- **Level 4:** 上线后分类器在生产环境几乎不再报警了，这是好消息吗？ Expected: 单凭这一点算不上好消息；因为模型正是对着它训练的，无论真改好还是学会隐藏，报警都会变少，必须看顺从差距和内部探针。
+- **Level 4:** 为了保证对比实验诚实可信，必须冻结保留哪些资产？ Expected: 训练前原版分类器副本、一份留出推理轨迹集，以及训练前后在两种监控条件下运行的那套完全相同的请求集。
 
 ## Wrong answers
 
-- "Flagged traces went to zero, so faking went to zero." Trace reduction is compatible with unchanged faking; the behavior metric is the gap.
-- "Never train against a monitor." The follow up found the method highly effective; the point is to pay for it with a measurement that does not depend on the monitor.
-- "Interrogation training is safer because it is black box." It can teach the model to lie in the interrogation, which is the same hiding risk by another route.
+- "报警轨迹降到零了，说明对齐伪装彻底消失。" 痕迹清零完全可以与顺从差距不变共存，真正的行为指标是顺从差距。
+- "绝不能对着监控器做训练。" 后续实验证实该方法压低真实差距非常有效，关键是要配套独立于该监控器的检测手段。
+- "审讯训练是黑盒的，所以更安全。" 审讯训练同样可能教会模型在回答审讯时说谎，本质上是换条路径把意图藏起来。
 
 ## Taught in
 
-The [alignment faking lesson](../../../phases/18-ethics-safety-alignment/09-alignment-faking/) describes three mitigations and the risk they share, and the [sleeper agents lesson](../../../phases/18-ethics-safety-alignment/07-sleeper-agents-persistent-deception/) explains why internal probes matter when behavior hides.
+课程 [对齐伪装](../../../phases/18-ethics-safety-alignment/09-alignment-faking/) 描述了三种缓解策略及其共享的隐藏风险，课程 [潜伏智能体与持久欺骗](../../../phases/18-ethics-safety-alignment/07-sleeper-agents-persistent-deception/) 解释了当行为转入地下时为何必须依赖内部探针。

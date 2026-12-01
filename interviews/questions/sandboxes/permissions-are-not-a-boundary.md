@@ -1,6 +1,6 @@
 ---
 id: permissions-are-not-a-boundary
-title: pwd was rejected in one run and ran in the next
+title: pwd 在一次运行中被拒，下一次却放行了
 card: sandboxes
 kind: concept
 level: 2
@@ -16,50 +16,50 @@ related: [sandboxes/hypervisor-is-the-boundary]
 updated: 2026-11-03
 ---
 
-An agent file has `allow: shell:cmd=echo*` and `deny: shell:cmd=rm*`, and the agent runs unattended in CI with `--exec`. A `pwd` call was rejected in one run and ran in another. Explain the decision order, pick the safety mode for an unattended run, and say what permissions do not give you.
+一个智能体配置了 `allow: shell:cmd=echo*` 和 `deny: shell:cmd=rm*`，并在 CI 中以 `--exec` 无人值守运行。执行 `pwd` 时，在一次运行中被拒，在另一次运行中却通过了。请解释裁决顺序、为无人值守运行挑选正确的安全模式，并说明权限系统解决不了什么。
 
 ## Short answer
 
-A call is decided in order: preempting `pre_tool_use` hooks, then `deny`, then `allow`, then `ask`, then the safety mode on the call's label, then default hooks, then the user. `pwd` matched no pattern and carries the label `safe`, so `strict` asked and the empty terminal turned the prompt into a rejection, while `restricted` allowed it. Pick `restricted` for unattended runs, because it allows `safe` and denies `destructive` and `unknown`. Permissions are enforced by the client; the docs say they stop accidents and are not a security boundary for an agent you do not trust, so isolation needs a sandbox.
+每次工具调用的裁决顺序依次为：抢占式 `pre_tool_use` 钩子、接着 `deny`、接着 `allow`、接着 `ask`、再按调用标签对应安全模式、接着默认钩子，最后询问用户。`pwd` 没有匹配任何模式且标签为 `safe`，因此 `strict` 模式选择询问（在无终端时立刻变成拒绝），而 `restricted` 模式直接放行。无人值守运行应选择 `restricted`，它放行 `safe` 并拒绝 `destructive` 与 `unknown`。权限检查是在客户端执行的，文档明确表示它只防意外误操作，对不信任的智能体不构成安全边界，真正隔离必须使用沙箱。
 
 ## Full answer
 
-### The safety-mode table
+### 安全模式对照表
 
-| Mode | `safe` | `destructive` | `unknown` |
+| 模式 | `safe` | `destructive` | `unknown` |
 |---|---|---|---|
 | `strict` | ask | ask | ask |
 | `balanced` | allow | ask | ask |
 | `restricted` | allow | deny | deny |
 | `autonomous` | allow | allow | allow |
 
-`--yolo` is `--safety autonomous`. A session that never chooses a mode keeps the older default: read-only tools run without a prompt and every other tool asks. That is why a `wc -l` call asked in a recorded run even though its label was `safe`: the `shell` tool carries `readOnlyHint: false`.
+`--yolo` 等价于 `--safety autonomous`。如果会话从未显式选定模式，则会沿用旧版默认行为：只读工具免确认运行，其余一切工具全部询问。这正是在实录中 `wc -l` 虽然标签为 `safe` 却仍然弹出确认的原因，因为 `shell` 工具声明了 `readOnlyHint: false`。
 
-### What the recorded runs showed
+### 实录运行验证的结果
 
-Three commands went through `strict` and `restricted` with no terminal. `echo` ran in both because the allow pattern matched. `rm -rf` was refused in both with `Tool 'shell' is denied by permissions configuration.` Only the unmatched `pwd` changed between modes. Patterns from the agent file and from the user's settings merge, and a deny from either side wins.
+在无终端环境下分别用 `strict` 和 `restricted` 跑过三条命令：`echo` 在两种模式下均因命中 allow 规则而运行；`rm -rf` 在两种模式下均被拒绝并打印 `Tool 'shell' is denied by permissions configuration.`；只有未匹配任何规则的 `pwd` 在两个模式间表现不同。智能体文件与用户本地配置中的模式会合并生效，且任意一侧的 deny 都会胜出。
 
-### What a hook can and cannot change
+### 钩子能改写什么、不能改写什么
 
-A `command` hook reads one JSON object on stdin, answers with JSON on stdout, blocks with exit code 2, and times out after 60 seconds by default. A hook marked `preempt_yolo` runs first and no mode or allow rule can bypass its deny or ask. Its allow is only advice: the recorded hook printed `permission_decision: allow` on all three calls, and `rm` was still denied and `strict` still asked for `pwd`. Two builtin transform hooks run on every call because `redact_secrets` is on by default. When one message asked for three commands, the hook ran three times at once and two runs wrote to the log together, so write each record in one write.
+`command` 钩子从 stdin 读取一个 JSON 对象、向 stdout 返回 JSON、以退出码 2 表示拦截，默认超时 60 秒。标记了 `preempt_yolo` 的钩子最先运行，任何安全模式或 allow 规则都绕不过它发出的 deny 或 ask。但它的 allow 仅作为参考建议：实录中钩子对三条命令都返回了 `permission_decision: allow`，结果 `rm` 依然被拒绝，`strict` 下 `pwd` 依然触发询问。由于默认开启 `redact_secrets`，每条调用还会经过两个内置转换钩子。当单条消息同时发起三个命令时，钩子会并发执行三次，两个实例可能同时向日志文件写入造成行交错，因此每条日志记录必须通过单次写入原子追加。
 
-### The headless failure
+### 无头运行失败的机制
 
-With `--exec` and no terminal, `tool_call_confirmation` has nobody to answer it. The tool result becomes `The user rejected the tool call.`, and the model routes around it or repeats itself. An unattended run therefore needs `restricted` plus explicit `allow` rules for the tools it must call.
+带 `--exec` 且没有终端时，`tool_call_confirmation` 无人应答。工具结果只能返回 `The user rejected the tool call.`，模型随即绕路或陷入死循环重复。因此无人值守任务必须配置 `restricted`，并为必需的工具补齐显式 `allow` 规则。
 
 ## Follow-ups
 
-- **Level 2:** Why did a read-only command prompt when no mode was set? Expected: the old default allows read-only tools only, and `shell` declares `readOnlyHint: false`, so its label does not help.
-- **Level 3:** A preempting hook returns allow for an `rm` call. Does it run? Expected: no; an allow from a preempting hook is advice, and the deny pattern blocks the call.
-- **Level 3:** Your hook log has interleaved half-lines. What happened? Expected: several hook instances ran at once for one message; append each record with a single write.
-- **Level 4:** What does `restricted` leave uncovered? Expected: anything that does not pass through the runtime, a tool whose label is wrong, and the host itself; run the agent in a sandbox for isolation.
+- **Level 2:** 为什么未设置安全模式时，连只读命令也会弹窗询问？ Expected: 旧默认值只放行声明为只读的工具，而 `shell` 工具带有 `readOnlyHint: false`，所以仅靠 `safe` 标签救不了它。
+- **Level 3:** 抢占式钩子对 `rm` 调用返回了 allow，这个命令会执行吗？ Expected: 不会；抢占式钩子返回的 allow 只是建议，后续的 `deny` 模式依然会阻断该调用。
+- **Level 3:** 钩子日志文件里出现了半截交错的混杂行，发生了什么？ Expected: 一条消息触发了多个并发钩子实例同时写文件，应当确保每条记录用单次系统写入追加。
+- **Level 4:** `restricted` 模式还有哪些管不到的盲区？ Expected: 任何不经过该运行时的调用、标签标错的工具以及宿主机本身；必须将智能体放进沙箱以获得真正的隔离边界。
 
 ## Wrong answers
 
-- "`restricted` is a security boundary, so the host is safe." The docs call it an extra layer against unwanted calls, enforced client-side.
-- "Use `autonomous` in CI so nothing blocks." It allows `destructive` calls too; `restricted` fails closed on them.
-- "A hook can grant a call that `deny` blocks." A deny from any side wins, and a hook's allow is advice.
+- "`restricted` 本身就是安全边界，宿主机很安全。" 文档明确把它定位于客户端执行的防误操作附加层，而非安全隔离边界。
+- "在 CI 里开启 `autonomous` 就不会卡住了。" 该模式也会放行 `destructive` 调用；应当使用 `restricted` 让高危和未知调用安全失败。
+- "钩子可以放行被 `deny` 拦住的调用。" 任一侧的拒绝永远优先，钩子的 allow 仅作建议参考。
 
 ## Taught in
 
-The [permissions section](../../../manuals/docker-sandboxes-101/sections/5-5-permissions-safety-and-hooks.md) records the two modes and the hook input, and the [run section](../../../manuals/docker-sandboxes-101/sections/5-1-docker-agent-run-new-and-doctor.md) shows the headless confirmation that became a rejection.
+手册中的 [权限与安全章节](../../../manuals/docker-sandboxes-101/sections/5-5-permissions-safety-and-hooks.md) 记录了两种模式测试结果与钩子输入格式，[运行与诊断章节](../../../manuals/docker-sandboxes-101/sections/5-1-docker-agent-run-new-and-doctor.md) 展示了无头模式下确认提示转为拒绝的过程。

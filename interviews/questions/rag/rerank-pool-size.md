@@ -1,6 +1,6 @@
 ---
 id: rerank-pool-size
-title: Pick how many candidates the reranker scores
+title: 确定重排序器每次评分的候选数量 N
 card: rag
 kind: tradeoff
 level: 3
@@ -16,45 +16,45 @@ related: [rag/bi-encoder-vs-cross-encoder, rag/cross-encoder-passes-per-query]
 updated: 2026-11-03
 ---
 
-You add a cross-encoder behind a hybrid retriever. The prompt receives K chunks. The team wants a rule for N, the number of candidates the reranker scores, and one engineer proposes a small N to protect the latency budget. How do you choose N, and what do you refuse?
+你在混合检索器后面接入了一个交叉编码器（Cross-Encoder）。最终提示词会接收 K 个分块。团队需要为重排序器评分的候选池大小 N 制定选取规则，有工程师提议把 N 设小以保护延迟预算。你会如何选择 N，又会否决什么做法？
 
 ## Short answer
 
-Choose N from the recall curve of the reranked output and the latency budget together. Sweep N on a held-out query set; the lift saturates at a knee somewhere around 20 to 50 candidates, and past it every extra candidate costs a forward pass for nothing. Keep N at least three times K, because the reranker can only promote a chunk that the retriever put in the pool.
+结合重排序后的召回率曲线与系统延迟预算共同决定 N。在留出查询集上扫描 N；召回提升通常在 20 到 50 个候选附近遇到拐点而趋于饱和，超过拐点后每多一个候选都在白白消耗前向推理耗时。同时确保 N 至少为 K 的 3 倍，因为重排序器只能提拔检索器放进候选池里的分块。
 
 ## Full answer
 
-### The one tunable
+### 唯一的核心可调旋钮
 
-The two-stage pipeline has one knob. The bi-encoder returns N candidates, the cross-encoder scores each pair and keeps K. The lesson shows the shape of the curve with illustrative values: recall at 1 rises from N of 5 to N of 20, rises less to N of 50, and does not change at N of 100. The values are not measurements from the fixture; the knee is real.
+两阶段检索流水线有一个关键旋钮：双编码器（Bi-Encoder）先返回 N 个候选，交叉编码器逐对打分后保留前 K 个。课程用示意数值描绘了曲线形态：Recall@1 在 N 从 5 升至 20 时明显抬升，到 50 时增幅放缓，到 100 时几乎不再变化。具体数值只是示例，但拐点饱和规律真实存在。
 
-### The cap
+### 召回上限约束
 
-The cross-encoder cannot raise recall above the bi-encoder recall at N. A low N caps quality, not only latency. If N equals K, the reranker can reorder the K candidates but cannot bring a new one in, so recall at K cannot move and the lift looks like zero.
+交叉编码器永远无法把最终召回率抬高到超越双编码器在 N 处的召回水平。把 N 设得过小不仅压低了延迟，也直接锁死了质量上限。若 N 等于 K，重排序器只能对现有 K 个候选重排顺序而无法引入任何新分块，Recall@K 必然纹丝不动，看起来就像重排序毫无收益。
 
-### The cost side
+### 算力与延迟优化
 
-- Batch the N pairs into one forward pass. Scored one by one, the latency multiplies by N.
-- Plan the memory. A 22M parameter cross-encoder takes 88 MB at float32 before any batch.
-- Cache reranker output by the hash of the query and the document id. A stable corpus reranks the same way, so hits buy a free latency cut.
+- 将 N 组对批量打包成一次前向传播；若逐条循环打分，延迟会直接乘以 N。
+- 做好显存规划：一个 22M 参数的交叉编码器在 float32 精度下仅权重就占 88 MB，批处理还需额外显存。
+- 按“查询 + 文档 ID”的哈希缓存重排序得分；在语料稳定的情况下，缓存命中能零成本削减延迟。
 
-### Pin the three together
+### 三者必须绑定评估
 
-The bi-encoder, the cross-encoder and N are one choice. A change in any of them invalidates the eval, so the sweep runs again after a model change.
+双编码器、交叉编码器和 N 构成一组耦合决策。只要更换其中任何一个模型，原有的评估曲线就作废，必须在发布前重新扫描确定 N。
 
 ## Follow-ups
 
-- **Level 3:** Why does the curve flatten? Expected: past the knee the extra candidates are rarely relevant, so the reranker has nothing more to promote while each one still costs a forward pass.
-- **Level 3:** You cut N from 50 to 10 to save latency. What else moves? Expected: the recall cap, because the reranker cannot see a chunk outside the pool; run the eval again instead of assuming.
-- **Level 4:** The embedder is upgraded. Is the chosen N still valid? Expected: no; a new bi-encoder changes recall at N, so the sweep must run again before the release.
-- **Level 4:** How do you get the latency back without a smaller N? Expected: one batched forward pass for the N pairs, and a cache keyed on the query and the document id.
+- **Level 3:** 为什么召回曲线会在拐点后趋于平缓？ Expected: 越过拐点后新增的候选本身几乎都不相关，重排序器无从提拔，但每个候选仍要耗费一次前向计算。
+- **Level 3:** 你把 N 从 50 降到 10 来节省延迟，还有什么指标会跟着变？ Expected: 召回率上限会随之下降，因为重排序器看不到池外的分块；必须重跑评估确认影响，不能凭空假设。
+- **Level 4:** 团队升级了嵌入模型，之前选定的 N 还能直接沿用吗？ Expected: 不能；新的双编码器改变了在 N 处的召回表现，发布前必须重新做参数扫描。
+- **Level 4:** 不缩小 N 的前提下，如何把重排序延迟降下来？ Expected: 把 N 个配对合并为单次批量前向传播，并针对查询与文档 ID 的哈希建立结果缓存。
 
 ## Wrong answers
 
-- "Set N equal to K to save time." Then the reranker can only reorder the K chunks and never bring a new one in, so recall at K cannot move.
-- "The larger N, the better." Past the knee the lift saturates and each extra candidate costs one forward pass.
-- "Pick N once and keep it." N is pinned with the two models; a change in either one invalidates the choice.
+- "为了省时间，直接把 N 设成等于 K。" 这样重排序器只能重排已有 K 个分块的内部顺序，无法引入新候选，Recall@K 不会有任何提升。
+- "N 越大越好。" 超过饱和拐点后收益趋零，多余的候选只会线性增加算力与延迟开销。
+- "N 只要选定一次就能一直用下去。" N 与双编码器、交叉编码器强绑定，任一模型改动都会令原设定失效。
 
 ## Taught in
 
-The lesson [cross-encoder](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) gives the latency against quality curve, the three times K rule and the batching and memory notes.
+课程 [交叉编码器](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) 给出了延迟与质量权衡曲线、3 倍于 K 的经验法则以及批处理和显存说明。

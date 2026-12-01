@@ -1,6 +1,6 @@
 ---
 id: take-home-bpe-tokenizer
-title: Take-home, a byte-level tokenizer with tests
+title: 回家作业：实现带测试套件的字节级 BPE 分词器
 card: tokenization-decoding
 kind: take-home
 level: 3
@@ -16,15 +16,15 @@ related: [tokenization-decoding/bpe-training-loop, tokenization-decoding/read-th
 updated: 2026-11-03
 ---
 
-This is a take-home we send: implement a byte-level byte-pair tokenizer with training, encoding and decoding, two reserved special tokens, and a test suite. Describe the design you would submit, the tests you would ship, and the one figure you would include in the write-up.
+这是我们常发的回家作业（Take-home）：实现一个具备训练、编码与解码功能的字节级 BPE 分词器，包含两个保留特殊词元及完整测试套件。请描述你准备提交的设计架构、随附测试清单，以及报告中必定会放进去的一张核心图表。
 
 ## Short answer
 
-Reserve ids 0 to 255 for the raw bytes and a small block above them for the end-of-text and pad markers, split the corpus on whitespace and punctuation, train by counting frequency-weighted adjacent pairs and merging the top pair with a deterministic tie-break, encode by applying the lowest-ranked merge that fits until none fits, and decode by joining the byte expansions and decoding UTF-8 once. The tests pin the byte-exact round trip on an unseen sentence, on an emoji and on a literal special-token string with the allow flag on and off, plus the merge-order property and the reserved ids. The figure is the compression curve: the encoded length of a held-out sentence as the target vocabulary grows from 300 to 600.
+把 ID 0 到 255 留给原始字节，在其上方划出一小段保留 ID 给文本结束符与填充符；训练前先按空白和标点预切分语料，训练时按词频加权统计相邻符号对频次并确定性破平局合并最高频对；编码时反复应用当前可用且排名最靠前的合并直到无合并可用；解码时先把所有词元展开并拼接成完整字节串，最后一次性做 UTF-8 解码。测试套件必须锁死未见句子、多字节表情符号以及开启/关闭特殊词元开关下的字面特殊字符串往返一致性，外加合并顺序与保留 ID 校验。必放的核心图表则是压缩曲线：随着目标词表大小从 300 增至 600，固定留出句子编码后的长度变化趋势。
 
 ## Full answer
 
-### The design
+### 整体架构设计
 
 ```text
 ids 0..255        raw bytes
@@ -32,42 +32,42 @@ next few ids      <|endoftext|>, <|pad|>
 then              one id per merge, in training order
 ```
 
-- **Keep the input bytes** as they are, so that the round trip is byte-exact. Compatibility normalization maps a ligature or a fullwidth letter to its plain form and is lossy, so add it only if the write-up limits the round-trip promise to normalized text.
-- **Pre-split** into words and punctuation so that merges stay inside a word; the regex pattern of the large production tokenizers is an optional extension.
-- **Train**: count adjacent pairs across the split corpus weighted by word frequency, merge the top pair into the next free id, record the merge, repeat to the target size. Break ties on the pair itself so two runs give the same table.
-- **Encode**: match special tokens exactly first when the allow flag is on; for ordinary text start from the bytes and repeatedly apply the lowest-ranked applicable merge.
-- **Decode**: special ids map to their marker strings, every other id to its bytes; join all bytes, then decode once with replacement for a partial trailing character.
+- **原封不动保留输入字节**以确保往返编解码逐字节一致。兼容性归一化会把连字或全角字母转成普通形式从而引入有损信息，除非在文档中明确把往返承诺限定在归一化后文本上，否则不要随意开启。
+- **预切分**为单词与标点片段，将合并限制在词内；生产级大分词器的正则表达式可作为可选扩展。
+- **训练：** 在切分后的语料上按词频加权统计相邻符号对，合并榜首对并分配下一个空闲 ID，记入合并表，循环直至目标大小。按符号对自身破平局，确保跨次运行完全一致。
+- **编码：** 若开启允许特殊词元开关则先精确匹配特殊词元，其余普通文本从原始字节出发，反复挑出当前可触发且训练排名最靠前的合并执行。
+- **解码：** 保留 ID 映射回对应标记字符串，其余 ID 映射回字节序列；全部拼接后做单次 UTF-8 解码，并在流末尾半个字符处使用 `replace` 兜底。
 
-### The tests
+### 随附核心测试集
 
-1. Round trip on a sentence the tokenizer never saw.
-2. Round trip on a sentence with an emoji, where the character's 4 bytes may span tokens.
-3. Round trip on a sentence containing the literal end-of-text string, with the flag off it becomes bytes and with the flag on it becomes the reserved id.
-4. Merge order: a held-out word encodes to the recorded ids, and a shuffled table does not.
-5. Reserved ids never appear as merge targets and never collide with byte ids.
-6. Determinism: training twice on the same corpus gives the same table.
+1. 在分词器从未见过的留出句子上验证往返一致。
+2. 在包含表情符号（4 字节可能跨越多个词元）的句子上验证往返一致。
+3. 在包含文本结束符字面字符串的句子上验证往返：关开关时编成普通字节，开开关时精准映射为保留 ID。
+4. 合并顺序测试：留出测试词必须编出记录在案的精确 ID，打乱合并表顺序则必然不匹配。
+5. 保留 ID 绝不充当合并目标，也绝不与字节 ID 冲突。
+6. 确定性测试：同一语料训练两次产出分毫不差的同一张合并表。
 
-### The figure
+### 报告中的核心图表
 
-Train to several target sizes, encode the same held-out sentence each time, and plot the token count against the vocabulary size. The count falls as merges cover longer pieces. A second line with the compression ratio, tokens over input bytes where 0.50 means half as many tokens as bytes, shows the same thing in a unit that transfers between corpora.
+训练多个不同目标词表大小，用同一句留出测试句分别编码，以词表大小为横轴、词元数量为纵轴绘图，展现随着合并覆盖更长片段词元数持续下降的趋势。再叠加一条压缩比曲线（产出词元数除以输入字节数，例如 0.50 表示词元数仅为字节数的一半），把结果表达成可跨语料对比的无量纲单位。
 
-### What a reviewer grades
+### 面试官评审看重什么
 
-Correctness of the round trip, determinism, clean separation of the special-token path from the merge path, the quality of the tests, and a write-up that names the bug the candidate hit. Speed is not graded: Python at this scale finishes in well under a second, and production libraries in compiled languages are 10 to 100 times faster for the same algorithm.
+往返编解码的绝对正确性、训练确定性、特殊词元路径与普通合并路径的清晰解耦、测试用例的含金量，以及在文档中坦诚记下自己踩过并修复的 Bug。这个规模下运行速度不是重点：Python 跑完只需不到一秒，而同样算法换成编译型语言生产库快 10 到 100 倍。
 
 ## Follow-ups
 
-- **Level 2:** Why do the raw bytes take ids 0 to 255 before anything else? Expected: every input can then be expressed in the vocabulary before any merge exists, so nothing is ever unknown.
-- **Level 3:** The input spells out the end-of-text marker as plain text. What does the allow flag change? Expected: off, the string is ordinary bytes and pieces; on, it maps to the reserved id and is skipped by the merge loop.
-- **Level 3:** Why must a tie in pair counts be broken deterministically? Expected: two runs on the same corpus must give the same table, or the same text gets different ids across machines.
-- **Level 4:** Replace the simple split with the production regex pattern. What do you compare? Expected: the vocabularies and the encoded lengths on the same corpus, looking at how contractions, digits and leading spaces are handled.
+- **Level 2:** 为什么必须先把 0 到 255 分配给原始字节？ Expected: 这保证在任何合并规则学出来之前，任意输入都能用基础字节无损表示，彻底消灭未知词元。
+- **Level 3:** 如果输入文本里正好出现了 `<|endoftext|>` 字面字符串，“允许特殊词元”开关起什么作用？ Expected: 关闭时把它当成普通字节碎片编码（防注入）；开启时才映射为保留 ID 并跳过合并循环。
+- **Level 3:** 为什么符号对频次打平时必须以确定性规则破平局？ Expected: 在同一语料上跑两次必须产出完全一样的合并表，否则同一段话在不同机器上会编出不同的 ID。
+- **Level 4:** 把简单预切分换成生产级正则表达式后，你会着重对比哪些变化？ Expected: 对比同一语料上产出的词表和编码长度差异，重点观察英文缩写、数字串和前导空格是如何切分的。
 
 ## Wrong answers
 
-- "Use Unicode code points as the base symbols." Code points number in the hundreds of thousands and leave gaps for unseen characters; bytes are 256 and complete.
-- "Decode each token to a string and join the strings." A token can hold part of a multi-byte character; join the bytes first and decode once.
-- "Skip the pre-split to get better compression." Merges then cross word boundaries and the vocabulary fills with phrases that do not transfer.
+- "直接拿 Unicode 码点作为基础符号。" Unicode 码点多达十余万个且对未见字符留有大量稀疏空洞，而原始字节只有 256 个且天然完备。
+- "把每个词元各自解码成字符串再拼起来。" 单个词元可能只占多字节字符的一部分；必须先拼全部字节再解码一次。
+- "跳过预切分，好让合并跨词获得更高压缩率。" 那样词表会被缺乏泛化能力的跨词短语塞满。
 
 ## Taught in
 
-The [BPE capstone](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/) defines the design, the special tokens and the tests, the [tokenizer build lesson](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) adds normalization and the regex extension, and the [tokenizers lesson](../../../phases/10-llms-from-scratch/01-tokenizers/) defines the compression ratio.
+综合项目 [从零实现 BPE 分词器](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/) 定义了完整设计、特殊词元与测试规范，课程 [构建分词器](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) 补充了归一化与正则扩展，课程 [分词器](../../../phases/10-llms-from-scratch/01-tokenizers/) 定义了压缩比指标。

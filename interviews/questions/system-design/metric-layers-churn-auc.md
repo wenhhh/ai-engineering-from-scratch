@@ -1,6 +1,6 @@
 ---
 id: metric-layers-churn-auc
-title: A churn model with a good AUC that nobody uses
+title: AUC 高达 0.91 却没人用的流失模型错在哪里
 card: system-design
 kind: concept
 level: 1
@@ -16,51 +16,51 @@ related: [system-design/churn-model-system, system-design/when-not-ml]
 updated: 2026-11-03
 ---
 
-A data scientist reports a churn classifier with an AUC of 0.91. Three months after launch, nobody on the retention team uses the scores. The algorithm was fine. Name the design decisions that were missing, and say which metric should have been reported instead.
+一名数据科学家汇报了一个 AUC 高达 0.91 的流失分类模型。然而上线三个月后，留存团队里没有任何人用这些分数。模型算法本身并无问题。请指出前期漏掉了哪些系统设计决策，并说明当初应该汇报哪一个指标。
 
 ## Short answer
 
-The failures happened before training: nobody named the action a score starts, the scores arrived weekly while the team called customers daily, a feature leaked the label through the cancellation reason, and nobody compared the model with the rule the team already used. AUC averages over every threshold including ones never used; the decision was to contact the top 5 percent each night, so the right offline number was precision in that top 5 percent, paired with online, business and guardrail metrics.
+所有失误都发生在写训练代码之前：没有人明确分数到底驱动什么动作、分数按周更新而团队每天都在联系客户、某个特征通过退订原因泄漏了标签，且从未与团队现用的规则做过对比。AUC 平均了大量业务根本不会使用的阈值区间；既然业务动作是每晚触达风险最高的 5% 用户，那么正确的离线指标就应该是这前 5% 人群里的精确率，并配合在线、业务和护栏指标一同跟踪。
 
 ## Full answer
 
-### Four layers of metrics
+### 四层评估指标体系
 
-| Layer | When measured | Churn example |
+| 层级 | 何时测量 | 流失预测示例 |
 |---|---|---|
-| Offline | Before launch, on held-out past data | Precision in the top 5 percent at the offer threshold |
-| Online | During launch, on live traffic | Offer acceptance rate, share of users scored |
-| Business | Weeks later, with an experiment | 30-day churn in the treated group versus a holdout |
-| Guardrail | All the time | Offer cost per saved user, unsubscribe rate, p99 latency |
+| 离线指标 | 上线前，在留出历史数据上 | 发券阈值处前 5% 人群的精确率 |
+| 在线指标 | 上线期间，在实时流量上 | 优惠券领取率、被评分用户覆盖率 |
+| 业务指标 | 数周后，通过对照实验 | 干预组与随机留出组的 30 天真实流失率 |
+| 护栏指标 | 持续监控 | 每挽回一人成本、退订率、p99 延迟 |
 
-The layers disagree often. The offline score comes from a past that did not contain the model. The online metric depends on how people react to the decision. The business metric moves slowly and carries noise from everything else in the company. The guardrails must not get worse.
+四层指标经常彼此打架。离线分数来自没有模型介入的历史；在线指标取决于用户对干预动作的真实反应；业务指标回流缓慢且夹杂公司其他活动噪声；而护栏指标绝对不能恶化。
 
-### Pick the offline metric from the decision
+### 从业务决策倒推离线指标
 
-The job contacts a fixed share of users, so the metric is the precision of that share. AUC ranks every pair of users, most of which never reach the decision. The rules guide quoted in the lesson puts it first: design the metrics before deciding what the system does.
+既然业务方每晚只联系固定比例的头部用户，真正对口的就是该比例切片上的精确率。AUC 评估的是所有正负样本对的全局排序，其中绝大多数样本永远到不了发券环节。系统设计课程引用的规则指南第一条正是：先设计好度量指标，再去决定系统具体做什么。
 
-### Baselines
+### 基线对比不可或缺
 
-An F1 of 0.56 is good against a best alternative of 0.30 and poor against a rule that reaches 0.60. Three baselines are needed: the trivial one, a heuristic such as the idle-days rule the support team used, and the current system. The lift is measured against the strongest one, and a minimum lift is set before the results are seen.
+一个 F1 为 0.56 的模型，如果最强替代方案只有 0.30 那就算不错，可如果业务规则已经能做到 0.60 那就毫无价值。必须同时建立三类基线：平凡基线（如多数类）、启发式规则（如客服团队现用的闲置天数规则）以及当前线上系统。提升幅度必须对着最强基线去算，且最小准入提升幅度要在看到实验结果前就事先定好。
 
-### The other three failures
+### 另外三个导致无人使用的致命伤
 
-- Freshness: weekly scores for a daily process means the team acted on stale numbers.
-- Leakage: a feature written after the outcome contained the answer, so the offline score was inflated.
-- Decision: a score with no action attached cannot change a business metric.
+- **新鲜度脱节：** 每天都在外呼回访的团队拿到的却是每周才更新一次的陈旧分数，业务方自然不敢用。
+- **特征泄漏：** 事后填写的字段暗含了结果，虚高了离线分数，一到真场景就失灵。
+- **没有绑定动作：** 孤零零的一个分数如果不挂接具体行动，绝不可能撬动任何业务指标。
 
 ## Follow-ups
 
-- **Level 1:** Why is a 30-day churn label slow to evaluate? Expected: the label arrives at the end of the horizon, so the business metric lags the launch by at least that long.
-- **Level 2:** Which guardrail would catch a model that saves users at any price? Expected: offer cost per saved user.
-- **Level 2:** The heuristic baseline beats the model by a small margin. What ships? Expected: the rule, because it is cheaper to run and explain, unless the model clears the minimum lift.
+- **Level 1:** 为什么 30 天流失标签在上线评估时显得很慢？ Expected: 因为只有等完整 30 天观测窗口走完才能确认用户是否真流失，业务指标至少滞后这么久。
+- **Level 2:** 哪个护栏指标能抓出那种“不惜血本狂发高额优惠来挽留用户”的模型？ Expected: 每挽回一名用户的优惠成本（Offer cost per saved user）。
+- **Level 2:** 如果启发式基线以微弱优势胜过或接近模型，最终该上线谁？ Expected: 上线规则；规则运行成本更低也更容易解释，除非模型实测跨越了预设的最小提升门槛。
 
 ## Wrong answers
 
-- "A higher AUC would have fixed adoption." Adoption failed on freshness, action and trust, not on ranking quality.
-- "Business metrics are enough; skip the offline one." The business metric arrives weeks later and is noisy; the offline metric gates the launch.
-- "Guardrails are a product concern, not a model concern." A model that moves a guardrail the wrong way is rolled back no matter its offline score.
+- "只要把 AUC 再训高一点大家就会用了。" 没人用是因为更新慢、没动作和有泄漏不值得信任，而不是排序能力不够高。
+- "业务指标才是王道，离线指标不用管。" 业务指标几周后才出结果且充满噪声，离线指标是上线前的必要把关门槛。
+- "护栏只是产品经理关心的事，不归模型管。" 只要模型把关键护栏指标拉向错误方向，无论离线分数多高都必须回滚。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) opens with the churn model that nobody used and defines the four metric layers and the baselines.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 开篇剖析了这起无人使用的流失模型案例，并定义了四层指标体系与三大基线。

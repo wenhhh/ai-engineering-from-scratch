@@ -1,6 +1,6 @@
 ---
 id: design-tokenizer-for-new-model
-title: Design the tokenizer for a multilingual coding model
+title: 为多语言编程大模型设计专属分词器
 card: tokenization-decoding
 kind: design
 level: 4
@@ -16,62 +16,62 @@ related: [tokenization-decoding/vocab-size-tradeoff, tokenization-decoding/multi
 updated: 2026-11-03
 ---
 
-You are starting a 7B model that must serve many languages and also be strong at code. Design its tokenizer: the algorithm, the library, the vocabulary size, the coverage settings, and the validation plan you would gate the training run on.
+你正在从零启动一个 7B 参数的模型，要求它同时兼顾多语言对话和出色的代码生成能力。请设计它的分词器：算法选型、工具库、词表大小、字符覆盖率配置，以及启动预训练前必须通过的验证门禁方案。
 
 ## Short answer
 
-Train a byte-fallback subword vocabulary on a corpus that mirrors the target mix of languages and code, with a pre-tokenizer that keeps leading spaces and separates digits and punctuation so that code tokenizes cleanly. For a model in the 1 to 10B range the heuristic is 50 to 100k tokens, and the multilingual requirement pushes to the top of that range or beyond it; set the character coverage near 0.9995 so that rare scripts are kept rather than mapped to unknown. Gate on tokens per word per language, the unknown rate, the compression ratio against a reference encoder and a byte-exact round trip, and freeze the tokenizer file hash in CI before the first training step.
+在与目标语言和代码比例严格对齐的混合语料上训练带字节回退（Byte fallback）的子词词表，并搭配保留词首空格、切分数字和标点的预分词器以确保代码切分整洁。对于 1 到 10B 量级的模型，经验词表大小为 50 到 100k，多语言需求会把它推向该区间的上沿甚至更高；同时将字符覆盖率设在 0.9995 附近，避免稀有文字退化成未知词元。上线门禁必须核验各语言每词词元数、零未知词元率、对比参考编码器的压缩率、字节级精确往返一致性，并在第一步训练前把分词器文件哈希冻结进 CI。
 
 ## Full answer
 
-### Algorithm and library
+### 算法与工具库选择
 
-The lesson's table points to the prune-based algorithm trained on raw text for multilingual work, because it needs no language-specific pre-tokenization and handles scripts without spaces, and to the merge-based algorithm for monolingual corpora. For a mixed requirement either works if the corpus is right; the corpus mix decides more than the algorithm. Use a library that trains, not one that only encodes against someone else's vocabulary. Keep byte fallback on in either case so that no input is ever unknown.
+课程选型表建议多语言场景直接在原始文本上训练基于剪枝的 Unigram 算法（无需语言特定的预分词且兼容无空格语言），单语场景选用基于合并的 BPE 算法。在多语言加代码的混合需求下，只要语料配比正确两者都能胜任：语料配比的影响远大于算法差异。务必选用具备完整训练能力的工具库，而非只能套用他人词表的纯编码库；无论选哪种，都要开启字节回退，确保任何输入永不出现未知词元。
 
-### Vocabulary size
+### 词表规模权衡
 
-| Model scale | Heuristic |
+| 模型规模 | 经验词表规模 |
 |---|---|
-| under 1B | about 32k |
-| 1 to 10B | 50 to 100k |
-| multilingual or frontier | 200k and above |
+| 小于 1B | 约 32k |
+| 1 到 10B | 50 到 100k |
+| 多语言或前沿大模型 | 200k 及以上 |
 
-A 7B model with many scripts sits at the top of the middle row. Each added row is an embedding to learn, and the embedding matrix at 128,000 rows by 4,096 dimensions is about 524M parameters, so the size is a budget decision and not a constant. The payoff is fertility: an English-heavy vocabulary gives other scripts 2 to 3 tokens per word or worse, and non-Latin text can cost 5 to 10 times more tokens; the larger multilingual vocabulary is what repairs that.
+带多语种需求的 7B 模型正处在中间档的上沿。词表每多一行就多一行要学习的嵌入向量：在 128,000 行乘以 4,096 维下，嵌入矩阵就高达约 524M 参数，因此词表大小是一项实打实的预算决策。换来的收益则是更低的繁殖率（Fertility）：偏重英文的旧词表会让其他语言平均每词耗费 2 到 3 个词元甚至更糟，非拉丁文字开销更是达到英文的 5 到 10 倍，扩大并平衡多语言词表正是消除这种多语言税的根本手段。
 
-### Coverage and code
+### 字符覆盖率与代码适配细节
 
-- Character coverage near 0.9995 for a mixed corpus; refuse anything under 0.995 when rare scripts are present.
-- Byte fallback for everything the coverage still misses.
-- A pre-tokenizer that keeps the leading space on words, splits digit runs and punctuation, and handles whitespace runs, so that indentation and operators in code become stable pieces. Chinese characters are 3 bytes each and need merges of their own, so the corpus must contain enough of them.
-- Reserve the special tokens and the chat markers at the start, with fixed ids that no merge can produce.
+- 混合语料将字符覆盖率设在 0.9995 附近；存在稀有文字时坚决拒绝任何低于 0.995 的配置。
+- 启用字节回退兜底覆盖率之外的长尾字符。
+- 预分词器需保留词首前导空格、独立切分连续数字和标点，并保留连续空白符序列：这样代码里的缩进与运算符才能凝结成稳定词元。此外每个汉字占 3 字节，需要独立合并规则，训练语料中必须留足中文占比。
+- 预先在词表开头保留所有特殊控制词元与对话标记，分配固定 ID，确保任何合并操作都无法撞车生成。
 
-### The corpus
+### 分词器训练语料配比
 
-Sample the training text for the tokenizer in the proportions you want the model to be good at. A domain vocabulary can also be trained on the code corpus and merged with the base vocabulary. A tokenizer trained on an English-heavy sample will under-serve every other script for the life of the model.
+按你期望模型精通的业务比例抽样构建分词器训练语料。也可以在代码语料上单独训练领域词表再与基础词表融合。在英文占比过高的样本上训出来的分词器，将在模型整个生命周期里持续惩罚其他语种。
 
-### The validation plan
+### 五项发布前验证门禁
 
-1. Tokens per word, per language and for code, on held-out text; this is the fertility table you publish.
-2. Unknown rate, which must be zero with byte fallback.
-3. Compression ratio against a reference encoder on the same held-out text.
-4. Round trip, encode then decode, on all of it, including emoji and literal special-token strings. Byte-exact when the tokenizer has no normalizer; with a normalizer such as NFKC, compare against the normalized text.
-5. A frozen tokenizer file hash and golden token ids in CI, so that nothing drifts between training and serving.
+1. **分语言与代码繁殖率：** 在留出集上统计每种语言与代码的每词平均词元数，随模型一并公开。
+2. **未知词元率：** 开启字节回退后必须严格为零。
+3. **压缩率对比：** 在同一份留出文本上对比标准参考编码器的压缩表现。
+4. **往返编解码一致性：** 覆盖普通句、表情符号及特殊词元字面串；无归一化器时要求字节级完全一致，若启用 NFKC 等归一化则与归一化后文本完全一致。
+5. **CI 冻结护栏：** 锁死分词器文件哈希与标准黄金 ID 快照，防止训练与推理服务之间发生静默漂移。
 
-Flag a monolingual vocabulary under 16k as under-specified, and refuse to ship a vocabulary without the hash check.
+单语词表低于 16k 应直接标红报警，缺少哈希校验的词表严禁启动训练。
 
 ## Follow-ups
 
-- **Level 3:** Why does the corpus mix matter more than the algorithm choice? Expected: the merges or the pruned pieces follow the frequencies in the training text, so a script that is rare in the sample gets few pieces whatever the algorithm.
-- **Level 4:** What does whitespace handling do to code? Expected: indentation is runs of spaces or tabs; a pre-tokenizer that keeps whitespace runs as their own chunks lets them become stable tokens instead of being glued to the next word.
-- **Level 4:** The team wants to change the vocabulary after six months of training. What do you tell them? Expected: the embeddings and every weight were trained against the current ids; a change means a retrain, which is why the tokenizer decision is gated before the first step.
-- **Level 4:** How do you report the tokenizer with the model? Expected: the fertility table per language, the size and coverage of the vocabulary, the special-token list and the file hash.
+- **Level 3:** 为什么训练语料的语言配比比具体选哪种分词算法更重要？ Expected: 无论自底向上合并还是自顶向下剪枝，最终保留的子词都严格追随语料统计频次；样本里稀缺的语种，换什么算法也拿不到足够合并。
+- **Level 4:** 预分词器怎么处理空白符会直接影响代码能力？ Expected: 代码缩进本质上是连续空格或制表符；只有把连续空白单独成块，它们才能学成独立缩进词元，而不至于和后面的变量名粘在一起。
+- **Level 4:** 预训练跑了六个月后，团队想换一套更好的分词器词表，你如何答复？ Expected: 所有嵌入行与全网权重都是针对旧 ID 学出来的，换词表等于推翻重训，这正是必须在第一天训练前通过门禁锁死分词器的原因。
+- **Level 4:** 随模型发布时，应当公开分词器的哪些元数据？ Expected: 各语言繁殖率表、词表大小与字符覆盖率、特殊词元清单以及分词器文件哈希。
 
 ## Wrong answers
 
-- "Pick 32k because earlier models used it." That size served monolingual models under 1B; a 7B multilingual coding model pays the tax in every language.
-- "Set character coverage to 1.0 to be safe." Full coverage spends vocabulary on characters seen once; near 0.9995 with byte fallback keeps rare scripts without wasting rows.
-- "Train on English now and add the other languages later." The vocabulary cannot change after training without a retrain; the languages must be in the tokenizer corpus from the start.
+- "沿用早期模型的 32k 词表就行。" 32k 面向的是 1B 以下的单语模型；7B 多语言代码模型用它会在每种非英文语言上付出沉重代价。
+- "把字符覆盖率拉满到 1.0 最稳妥。" 100% 覆盖会把宝贵的词表槽位浪费在只出现过一次的生僻字上；设为 0.9995 配合字节回退既能保住稀有文字又不浪费参数。
+- "先用英文训好分词器，多语言以后再补。" 词表在训练启动后就再也改不动了，目标语种必须从第一天起就在分词器语料中占有一席之地。
 
 ## Taught in
 
-The [subword tokenization lesson](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) gives the picking table, the size heuristic, the coverage rule and the validation plan, the [tokenizers lesson](../../../phases/10-llms-from-scratch/01-tokenizers/) does the embedding and fertility arithmetic, and the [tokenizer build lesson](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) covers pre-tokenization, byte counts and special tokens.
+课程 [子词分词](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) 给出了选型对照表、规模经验值、覆盖率规则与验证方案，课程 [分词器](../../../phases/10-llms-from-scratch/01-tokenizers/) 演算了嵌入参数与繁殖率账目，课程 [构建分词器](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) 涵盖了预分词、字节计数与特殊词元保留。

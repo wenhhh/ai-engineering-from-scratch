@@ -1,6 +1,6 @@
 ---
 id: pick-encoder-or-decoder
-title: Encoder, decoder or both for three products
+title: 为三款产品挑选编码器、解码器或双架构
 card: transformers
 kind: tradeoff
 level: 2
@@ -16,53 +16,53 @@ related: [transformers/causal-mask-minus-infinity]
 updated: 2026-11-03
 ---
 
-Three products land on your desk: a search ranking model over documents, a coding assistant that writes code, and a speech-to-text system. Which transformer shape do you pick for each, and what does the pretraining loss have to do with the choice?
+你桌上摆着三款产品需求：文档搜索排序模型、自动写代码的编程助手，以及语音转文字系统。每款产品你会分别选择哪种 Transformer 形态？预训练损失函数又是如何决定这一选择的？
 
 ## Short answer
 
-Encoder-only for ranking and embeddings, decoder-only for generation, and encoder-decoder when the input is a clear source sequence such as audio to transcribe. An encoder reads both sides of every position and trains on masked prediction, which gives strong representations and no way to generate. A decoder trains on next-token prediction behind a causal mask, so it can generate, and it scales cleanest, which is why it won language. The loss decides whether the model can produce text at all.
+文档排序与嵌入选用纯编码器，代码生成选用纯解码器，而像音频转录这类具有明确源序列输入的任务则选用编码器-解码器架构。编码器同时读取每个位置左右两侧的上下文并基于掩码预测进行训练，由此学到极强的语义表征，但无法自回归生成。解码器在因果掩码保护下按下一词元预测进行训练，因此具备生成能力且扩展性最为干净，这也是它统一语言建模的原因。真正决定模型能否吐出文本的，正是训练时使用的损失函数。
 
 ## Full answer
 
-### The three skeletons
+### 三种基本骨架
 
-| Need | Shape | Why |
+| 需求 | 架构形态 | 原因 |
 |---|---|---|
-| Classification, embeddings, question answering over text | Encoder-only | Bidirectional attention sees the whole input at once |
-| Text generation, chat, code, reasoning | Decoder-only | Causal mask plus next-token loss; one pass of attention and FFN per layer |
-| Structured input to structured output, translation, speech recognition | Encoder-decoder | The encoder owns the source; the decoder generates and reads it through cross-attention |
+| 分类、嵌入、基于文本的问答抽取 | 纯编码器 | 双向注意力能一次看到整段输入 |
+| 文本生成、对话、写代码、推理 | 纯解码器 | 因果掩码配下一词元损失，每层只需一次注意力和前馈网络 |
+| 结构化输入到结构化输出、翻译、语音识别 | 编码器-解码器 | 编码器专职编码源序列，解码器负责生成并通过交叉注意力读取源信息 |
 
-### The one line that separates them
+### 区分它们的一条核心界线
 
-A decoder predicts each token's probability given the tokens before it. An encoder predicts a masked token given the unmasked ones. Same block, same attention, different mask and different target. Only the first loss produces a model that can continue a sequence.
+解码器在给定前面所有词元的条件下预测当前词元的概率；编码器则在给定未掩码词元的条件下预测被遮住的词元。两者用着同一种模块和同一种注意力计算，区别只在于掩码和预测目标。只有第一种损失函数才能训出可以续写序列的模型。
 
-### Cross-attention
+### 交叉注意力
 
-A decoder block in an encoder-decoder model has three sublayers: masked self-attention, cross-attention and the FFN. In cross-attention the queries come from the decoder and the keys and values come from the encoder output. It is the only place where information flows from the source to the output. A pure decoder drops it.
+编码器-解码器模型中的一个解码器模块包含三个子层：掩码自注意力、交叉注意力和前馈网络。在交叉注意力中，查询向量来自解码器，而键和值向量来自编码器输出。这是源序列信息流向输出序列的唯一通道，纯解码器架构省去了这一层。
 
-### Why decoder-only won language
+### 为什么纯解码器赢得了语言建模领域
 
-It handles comprehension and generation with one architecture, it scales cleanly, and in-context learning let one model follow examples without a new head per task. Encoder-decoder is still the best fit when the input has a strong source identity: a waveform, a sentence in another language, a table to summarize.
+它能用同一套架构兼顾理解与生成，规模扩展规律极为清晰，并且上下文学习能力让单一模型无需针对每个任务加挂新输出头就能照着示例作答。不过当输入具有鲜明的异构源序列属性时，例如一段音频波形、另一种语言的句子或待总结的数据表，编码器-解码器依然是最佳选择。
 
-### The three answers
+### 三道题的具体选型
 
-1. Ranking: an encoder, or an embedding model built on one, because you need a representation of the whole document and no generation.
-2. Coding assistant: a decoder, because the product is generation and the causal loss is what makes generation possible.
-3. Speech-to-text: an encoder-decoder, because the audio is a source sequence of its own kind and the text is a different sequence.
+1. 文档排序：选用编码器或基于编码器的嵌入模型，因为你需要整篇文档的全局表征而不需要生成文本。
+2. 编程助手：选用解码器，因为产品本质是代码生成，而因果自回归损失正是赋能生成的关键。
+3. 语音转文字：选用编码器-解码器，因为输入音频是异构源序列，输出文本则是另一种模态的序列。
 
 ## Follow-ups
 
-- **Level 2:** Which sublayer exists only in the encoder-decoder shape? Expected: cross-attention, with queries from the decoder and keys and values from the encoder.
-- **Level 3:** Why can a decoder-only model also do comprehension tasks? Expected: the same next-token model answers a question by continuing a prompt, and in-context learning lets it follow examples without a task head.
-- **Level 3:** When would you still choose encoder-decoder for a text task? Expected: when the input is a clear source sequence that the output transforms, such as translation or summarization of a fixed document.
-- **Level 4:** The ranking team wants to reuse the decoder they already serve. How? Expected: prompt it and read the logits of a label token, or attach a head and fine-tune; weigh the cost against an encoder that scores documents in one pass.
+- **Level 2:** 哪一个子层只存在于编码器-解码器架构中？ Expected: 交叉注意力层，其查询向量来自解码器，键和值向量来自编码器。
+- **Level 3:** 为什么纯解码器模型同样能完成理解类任务？ Expected: 同一个下一词元预测模型可以通过续写提示词回答问题，且上下文学习使其无需专用任务头就能效仿示例。
+- **Level 3:** 什么情况下你在纯文本任务中依然会选择编码器-解码器？ Expected: 当输入是一个需要被整体变换的明确源序列时，例如翻译或针对固定长文档做摘要。
+- **Level 4:** 排序团队希望直接复用线上已部署的解码器，该怎么做？ Expected: 可以用提示词引导并读取标签词元的对数几率，或挂载分类头进行微调，同时需权衡其成本与单次前向即可给文档打分的编码器之间的差距。
 
 ## Wrong answers
 
-- "A decoder-only model cannot classify." It can, by prompting or by adding a head; the point is that an encoder is often cheaper for that job.
-- "An encoder generates text one token at a time." It has no causal loss and predicts masked positions; it is not trained to continue a sequence.
-- "Every transformer block has cross-attention." Only the decoder blocks of an encoder-decoder model have it.
+- "纯解码器模型无法做分类。" 它可以通过提示词或外挂分类头完成分类，核心权衡点在于专门的编码器做这类任务通常更便宜。
+- "编码器也能一个词元接一个词元地生成文本。" 它没有因果损失，只在被遮盖的位置做预测，并未被训练成续写序列。
+- "所有 Transformer 模块都包含交叉注意力。" 只有编码器-解码器模型中的解码器模块才包含交叉注意力。
 
 ## Taught in
 
-The [full transformer lesson](../../../phases/07-transformers-deep-dive/05-full-transformer/) gives the three shapes and the picking table, and the [causal language modeling lesson](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) contrasts the two losses.
+[完整 Transformer 课程](../../../phases/07-transformers-deep-dive/05-full-transformer/)对比了三种架构形态并给出选型表，[因果语言建模课程](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/)则剖析了两种训练损失的差异。

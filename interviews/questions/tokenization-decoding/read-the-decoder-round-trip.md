@@ -1,6 +1,6 @@
 ---
 id: read-the-decoder-round-trip
-title: Two decoders, one breaks on an emoji
+title: 两个解码器函数，为何其中一个遇到表情符号就报错
 card: tokenization-decoding
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [tokenization-decoding/merge-order-at-encode]
 updated: 2026-11-03
 ---
 
-Two versions of a byte-level tokenizer's decode function came in for review. `vocab` maps each id to a `bytes` object.
+下面是字节级分词器解码函数的两个待评审版本。`vocab` 将每个词元 ID 映射为一个 `bytes` 对象。
 
 ```python
 def decode_a(self, ids):
@@ -27,43 +27,43 @@ def decode_b(self, ids):
     return "".join(self.vocab[t].decode("utf-8") for t in ids)
 ```
 
-Both pass the English tests. Which one is correct for an emoji whose bytes were split across two tokens, why does the correct one always terminate, and what is `errors="replace"` for?
+两个版本在英文测试上全部通过。面对一个字节被拆进两个词元的表情符号（Emoji）时哪一个才是正确的？为什么正确版本保证必然终止展开？`errors="replace"` 又起了什么作用？
 
 ## Short answer
 
-Join all the bytes first and decode once, which is what `decode_a` does. A multi-byte character such as an emoji, 4 bytes in UTF-8, can be split across two or more tokens, so decoding each token's bytes alone hits an incomplete sequence and raises or emits replacement characters. The join works because every id is either one of the 256 raw bytes or the concatenation of two earlier ids, so expanding ids to bytes always ends in raw bytes, and the full byte string is valid UTF-8 whenever the input was. The `replace` option keeps the decoder from raising when a model emits a partial character at the end of a stream.
+应当先把所有字节拼接起来再统一解码一次，也就是 `decode_a` 的做法。一个多字节字符（如 UTF-8 占 4 个字节的表情符号）可能被拆成两三个词元，单独解码单个词元会撞上残缺字节序列而抛异常或输出乱码。拼接之所以成立且必然终止，是因为每个 ID 要么是 256 个原始字节之一，要么是两个更早 ID 的拼接，因此递归展开必在原始字节处终止，且只要原始输入合法，完整字节串就一定是合法 UTF-8。`replace` 参数则防止模型在流式截断处刚好停在字符半截时导致解码抛出异常。
 
 ## Full answer
 
-### Why the split happens
+### 为什么字符会被劈开
 
-A byte-level vocabulary starts from single bytes and learns merges from the corpus. An emoji that was rare in training may have no merge covering all 4 of its bytes, so the encoder leaves it as two tokens, perhaps 3 bytes and 1 byte. Each token on its own is not valid UTF-8. The characters of a script with 3-byte characters have the same problem whenever a merge covers part of a character.
+字节级词表从单字节起步学习合并规则。训练语料里罕见的表情符号可能没有凑齐覆盖全部 4 个字节的合并，于是编码器只好把它拆成两个词元（比如 3 字节加 1 字节）。拆开后的每一半单独拿去解码都不是合法 UTF-8。凡是汉字等 3 字节文字，一旦某个合并只包住了字符的一部分，都会遇到一模一样的问题。
 
-### Why the join terminates and round-trips
+### 为什么先拼后解必然终止且无损往返
 
-The capstone states the guarantee: encode then decode returns the input bytes exactly. The decoder concatenates the byte expansion of every id in order. Because every id is a raw byte or the concatenation of two known ids, the recursive expansion bottoms out in raw bytes, and the concatenation of all tokens is the original byte string. UTF-8 decoding then recovers the text. The test suite pins the property on an unseen sentence, on a sentence with an emoji, and on a sentence that contains a literal special-token string.
+综合项目确立了核心保证：编码再解码必须逐字节原样还原输入。解码器按顺序把每个 ID 对应的字节串拼接成完整字节流；因为所有合并 ID 均由已有 ID 逐级合并而来，展开过程必在原始单字节处收尾，拼出的字节序列与原字节串分毫不差，最后一次性 UTF-8 解码即可恢复原文。测试套件专门用未见过的英文句子、带表情符号的句子以及含特殊控制词元字面串的句子锁死这一不变量。
 
-### Special tokens on the way out
+### 输出路径上的特殊词元
 
-The capstone's decoder checks a special-token table first and appends the marker's UTF-8 bytes, then falls through to the vocabulary, and raises on an id that is in neither. That keeps a reserved id from being looked up as a merge.
+综合项目的解码器会先查特殊词元表并追加其标记字符串的 UTF-8 字节，查不到再去查主词表，两者皆无才抛出异常，从而避免保留 ID 被误当成普通合并处理。
 
-### What `errors="replace"` is for
+### `errors="replace"` 的存在意义
 
-A model can stop in the middle of a character, or a stream can be cut between two tokens that share a character. Strict decoding raises; `replace` emits a replacement character and continues. In a streaming decoder the better pattern is to buffer the trailing bytes until they form a complete character, and to use `replace` only at the final flush.
+模型可能正好在多字节字符吐到一半时触及长度上限，流式输出也可能切在共享同一个字符的两个词元中间。严格解码会直接抛异常崩掉，加上 `replace` 至少能吐出一个替换符并继续运行。在真正的流式解码器里，更优雅的做法是缓存末尾尚不完整的字节直到凑齐整个字符再刷出，仅在流最终关闭刷新时才动用 `replace`。
 
 ## Follow-ups
 
-- **Level 2:** Why does `decode_b` pass the English tests? Expected: ASCII characters are single bytes, so no token ever holds a partial character and every piece decodes on its own.
-- **Level 3:** Design the streaming decoder in two sentences. Expected: accumulate bytes and emit only the longest prefix that is complete UTF-8, keeping the remainder; flush with replacement at the end of the stream.
-- **Level 3:** Why can a word-level tokenizer not give the round-trip guarantee? Expected: unseen words map to an unknown id, and the unknown id cannot be mapped back to the original text.
-- **Level 3:** What three inputs does the capstone's test suite use for the round trip? Expected: an unseen sentence, a sentence with an emoji, and a sentence containing the literal special-token string.
+- **Level 2:** 为什么 `decode_b` 在纯英文测试上也能全部通过？ Expected: ASCII 字符全都是单字节，绝不会有半个字符落进不同词元，每个片段都能单独合法解码。
+- **Level 3:** 用两句话设计一个合格的流式 UTF-8 解码器。 Expected: 不断累积收到的字节，每次只吐出属于完整合法 UTF-8 的最长前缀并把末尾残余字节留在缓冲区；直到流结束刷新时再用替换符兜底剩余字节。
+- **Level 3:** 为什么词级分词器做不到字节级精确往返？ Expected: 词表外的新词会被映射为统一的未知词元 ID，丢失原始信息后根本无法还原回原文本。
+- **Level 3:** 综合项目的往返测试套件用了哪三类关键输入？ Expected: 从未见过的普通句子、包含多字节表情符号的句子，以及包含特殊控制词元字面文本的句子。
 
 ## Wrong answers
 
-- "Decode each token to a string and join the strings." A token can hold part of a character, and partial UTF-8 is not a string.
-- "Tell the decoder to ignore errors so nothing ever raises." Ignoring drops bytes silently and the round trip is no longer exact; the replacement character at least marks the loss.
-- "The round trip only matters for the training data." Every generated answer goes through decode, and a server that raises on an emoji drops the request.
+- "先把每个词元解码成字符串再拼接。" 单个词元完全可能只装着半个多字节字符，残缺的 UTF-8 字节根本不是合法字符串。
+- "给解码器设置忽略错误（`errors='ignore'`），永远不报错就行了。" 忽略错误会悄悄吞掉字节破坏往返契约，使用 `replace` 至少能留下可见的数据损失标记。
+- "精确往返只在准备训练数据时才重要。" 模型生成的每一段话都要经过解码，线上解码器只要遇到表情符号抛异常就会直接搞挂用户请求。
 
 ## Taught in
 
-The [BPE capstone](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/) states and tests the round-trip guarantee, the [tokenizers lesson](../../../phases/10-llms-from-scratch/01-tokenizers/) gives the join-then-decode function, and the [tokenizer build lesson](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) gives the byte counts for emoji and other scripts.
+综合项目 [从零实现 BPE 分词器](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/) 确立并测试了往返一致性保证，课程 [分词器](../../../phases/10-llms-from-scratch/01-tokenizers/) 给出了先拼接后解码函数，课程 [构建分词器](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) 列出了表情符号与其他文字的字节数。

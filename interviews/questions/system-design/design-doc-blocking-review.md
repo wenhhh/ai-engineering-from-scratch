@@ -1,6 +1,6 @@
 ---
 id: design-doc-blocking-review
-title: Review an ML design document and name the blockers
+title: 评审机器学习设计文档并指出阻断项
 card: system-design
 kind: design
 level: 4
@@ -16,60 +16,60 @@ related: [system-design/when-not-ml, system-design/ab-test-prompt-rollout, syste
 updated: 2026-11-03
 ---
 
-You are the reviewer for ML design documents before any training starts. A team hands you a document for a payment fraud check that proposes batch scoring, where one job takes an hour, with a three-minute staleness limit, reports an offline AUC, lists a majority-class baseline, and has no rollout section. Walk me through your review: the sections you expect, which gaps block, how you score it, and what you tell the team.
+你负责在任何模型训练启动前评审机器学习设计文档。一个团队递交了一份支付反欺诈检测文档：提议采用批处理打分（单次作业耗时一小时）、要求三分钟新鲜度上限、只汇报离线 AUC、只列了一个多数类基线，且完全没有灰度发布章节。请演示你的评审过程：文档应当包含哪些章节、哪些缺口直接构成阻断项、如何评分，以及你会向团队反馈什么。
 
 ## Short answer
 
-The document needs nine sections, and six items block a review because each one makes the system unsafe or useless: the decision that uses the prediction, a business metric, a heuristic or current-system baseline, confirmation that every feature exists at prediction time, a shadow or canary stage with a rollback, and a default action for every failure. This document fails at least three of them: the only baseline is trivial, there is no rollout and no rollback, and the serving choice fails the fit check because batch cannot meet a limit of three minutes when one job takes an hour. I send it back with the blocking list first, and I ask for precision at the decision threshold instead of AUC.
+一份完整设计文档需要九个章节，其中包含六项直接阻断评审的硬指标（每一项缺失都会令系统变得危险或毫无用处）：消费预测结果的明确决策、业务指标、启发式或现行系统基线、所有特征在预测时刻均已可用的确认、附带回滚机制的影子或金丝雀发布阶段，以及每类故障的默认兜底动作。这份文档至少踩中了三条阻断红线：基线只有平凡多数类、没有灰度与回滚方案，且服务选型未通过适配检查（单次耗时一小时的批处理绝不可能满足三分钟新鲜度上限）。我会把阻断清单排在最前面打回修改，并要求将评估指标从 AUC 换成决策阈值处的精确率。
 
 ## Full answer
 
-### The nine sections
+### 设计文档九大章节与阻断项
 
-| Section | Question it answers | Blocking item |
+| 章节 | 回答的核心问题 | 阻断项 |
 |---|---|---|
-| Problem | What is predicted, which decision uses it, why rules are not enough | The decision |
-| Metrics | Offline, online, business and guardrail metrics | The business metric |
-| Baselines | Trivial, heuristic and current-system baselines | A heuristic or current baseline |
-| Data | Label source, delay, feature availability at prediction time | No leakage |
-| Budgets and serving | Latency, peak QPS, cost, staleness, and the mode that fits | None |
-| Rollout | Shadow, canary, A/B and the rollback | Shadow or canary plus rollback |
-| Feedback loops | How the model's decisions alter its later training data | None |
-| Failure modes | The default action for each failure | A default for every failure |
-| Monitoring | What is watched after launch | None |
+| 问题定义 | 预测什么、哪个动作消费它、为何规则不够 | 明确的业务决策 |
+| 指标体系 | 离线、在线、业务与护栏指标 | 业务指标 |
+| 基线对照 | 平凡基线、启发式规则、现行系统 | 启发式或现行系统基线 |
+| 数据与特征 | 标签来源、延迟、预测时刻可用性 | 无未来数据泄漏 |
+| 预算与服务 | 延迟、峰值 QPS、成本、新鲜度及匹配模式 | 无 |
+| 上线发布 | 影子、金丝雀、A/B 与回滚开关 | 影子或金丝雀加回滚 |
+| 反馈闭环 | 模型自身决策如何改写未来训练数据 | 无 |
+| 故障模式 | 每种异常的降级默认动作 | 每类故障都有兜底动作 |
+| 线上监控 | 上线后持续观测什么 | 无 |
 
-### Scoring
+### 量化评分机制
 
-Each checklist item has a weight, a blocking flag and a check. Blocking items weigh 2. The score is the sum of passed weights over the total, and the verdict is ready for review only when the score reaches 0.85 and no blocking item fails. A document can score high on the non-blocking items and still be sent back on one blocker; that is the point of the flag.
+检查清单每项都有权重、阻断标记与校验逻辑。阻断项权重为 2。总分为已通过项权重之和占总权重之比，只有当总分达到 0.85 且没有任何阻断项失败时，文档才算通过评审。哪怕非阻断项得分再高，只要挂了一项阻断项依然直接打回，这正是设置阻断标记的意义。
 
-### The serving fit check
+### 服务模式适配检查（Serving fit check）
 
-This check reuses the cost model. It reads the workload numbers from the document, prices the chosen mode, and fails when that mode misses the staleness limit, the latency budget or the daily cost budget. A batch job that takes an hour cannot meet a limit of three minutes at any price, so a document that says batch with that limit fails the check. For a payment decision made at request time the fit is online, and the document must state the peak QPS and the p99 budget that size it.
+该检查直接复用成本模型：从文档读取负载参数，为所选服务模式算账，只要不满足新鲜度上限、延迟预算或每日成本上限就判失败。一小时的批处理作业无论砸多少钱都满足不了三分钟的新鲜度上限，因此写批处理的文档在这里直接失败。对于请求时实时裁决的支付风控，唯一适配的是在线服务，文档必须写明用来测算容量的峰值 QPS 与 p99 延迟预算。
 
-### What I tell the team
+### 反馈给团队的修改意见顺序
 
-1. Blockers first: name the action that each score starts; add the rule the fraud team uses today as the heuristic baseline and set the minimum lift; add shadow and canary stages with a configuration rollback; write a default for a timeout, a missing feature, a new card and a sudden score shift.
-2. Then the serving section: switch to online, give the budgets, price it.
-3. Then the metric: AUC averages thresholds nobody uses; report precision and recall at the approve, review and block thresholds, and name the business metric and the guardrails.
-4. Last the feedback loop and the monitoring, which are not blocking but will decide the second quarter.
+1. **先补齐阻断项：** 写清每个分数段触发什么具体动作；把反欺诈团队现用的规则加进来作启发式基线并约定最小提升幅度；补全可通过配置秒级回滚的影子与金丝雀阶段；补齐模型超时、特征缺失、新卡无历史以及分数分布突变时的兜底方案。
+2. **重做服务章节：** 切换为在线推理，写明性能与成本预算并完成计价。
+3. **更换评估指标：** AUC 平均了大量根本用不上的阈值，应报告“放行、人审、拦截”三个工作阈值处的精确率与召回率，同时写明业务指标和护栏指标。
+4. **完善非阻断项：** 补全决定系统上线后第二季度成败的反馈闭环与线上监控设计。
 
-### Why the review happens before training
+### 为什么评审必须卡在训练之前
 
-Every failure in the churn story at the start of the design lesson happened before training: no decision, stale cadence, a leaked feature, no comparison with the existing rule. A one-page document asks about each, and the review costs a day where the failures cost a quarter.
+系统设计课程开篇那个“没人用的流失模型”踩过的每一个坑，全都发生在写训练代码之前：没绑定动作、更新节奏过慢、特征泄漏、没跟现行规则比试。花一天评审一页设计文档，能省下整个季度白训模型的代价。
 
 ## Follow-ups
 
-- **Level 3:** The team says the majority baseline is enough since it scores zero on F1. Why is that the wrong baseline? Expected: it is the trivial one and usually weak; the heuristic or current system is the real competitor and the one the lift is measured against.
-- **Level 4:** Why does the serving fit check belong in a document review rather than in load testing? Expected: it is arithmetic on stated budgets and prices, so it catches an infeasible design before a line of serving code exists.
-- **Level 4:** The document proposes a hybrid serving mode. What does the checker do and what do you do? Expected: the lesson's cost model has no hybrid plan, so the check fails until a hybrid plan is added; ask the team to price the batch and the online parts and add the plan.
-- **Level 4:** What is the one non-blocking section you would still refuse to skip for a fraud system? Expected: feedback loops, because blocked payments never get a label and the model drifts toward its own decisions without a clean sample.
+- **Level 3:** 团队辩称多数类基线 F1 是零所以已经够充分了，为什么这是错的？ Expected: 多数类是最弱的平凡基线；真正的竞争对手是现行启发式规则或旧系统，模型提升必须对着最强的已有方案去量。
+- **Level 4:** 为什么服务模式适配检查应该放在文档评审里，而不是留到上线前压测再测？ Expected: 它只是基于公开预算和成本公式的简单算术，能在写下第一行服务代码前就把根本不可行的架构淘汰掉。
+- **Level 4:** 如果文档提议采用混合服务模式，检查器会怎么做、你怎么处理？ Expected: 课程原有的成本模型里没有内置混合模式，检查器会先判失败；应当要求团队分别估算批处理部分与在线部分的价格并在模型中显式添加混合方案。
+- **Level 4:** 针对支付反欺诈系统，哪一项虽不是硬性阻断项、但你绝不会允许团队跳过？ Expected: 反馈闭环；因为被拦截的交易永远收不到拒付标签，如果不设计干净样本留出机制，模型会沿着自己的误判越漂越偏。
 
 ## Wrong answers
 
-- "A strong offline metric compensates for a missing rollout." A model with no shadow stage and no rollback reaches users with no way back; that is why rollout blocks.
-- "Score the document and pass it at a high enough total." One failed blocker fails the review regardless of the total.
-- "Serving mode is an implementation detail for later." The fit check shows batch cannot meet the limit at all, which changes the architecture and the cost.
+- "只要离线指标够高，没写发布计划也能先批。" 没有影子阶段和回滚开关的模型一旦直接触达用户就毫无退路，这正是发布方案作为阻断项的原因。
+- "算总分够高就放行吧。" 只要任何一项阻断项未通过，无论总分多少都一票否决。
+- "服务模式只是后期实现细节，先训完再定。" 适配检查证明批处理根本无法满足三分钟限制，选型错误会直接颠覆整套架构与成本。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) defines the design document, its six blocking items, the score threshold and the serving fit check.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 定义了九节设计文档、六大阻断项、0.85 通过阈值与服务模式适配检查。

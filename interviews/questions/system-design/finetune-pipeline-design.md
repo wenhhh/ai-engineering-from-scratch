@@ -1,6 +1,6 @@
 ---
 id: finetune-pipeline-design
-title: One command from raw data to a served tuned model
+title: 一条命令跑通从原始数据到上线微调模型的流水线
 card: system-design
 kind: design
 level: 3
@@ -16,57 +16,57 @@ related: [system-design/eval-platform-ship-gate, system-design/pipeline-rollback
 updated: 2026-11-03
 ---
 
-A team wants to adapt an open model in the 8B class to its own domain and serve it at a measurable cost per million tokens. Design the pipeline so that one command runs it end to end: the stages, the hardware per stage, the data hygiene, the ablations you require, the serving measurements, and what the release must include.
+某团队希望把一个 8B 量级的开源模型适配到自有业务领域，并以可衡量的每百万词元成本上线提供服务。请设计一条单命令即可端到端跑通的流水线：划分哪些阶段、各阶段配什么硬件、数据卫生如何把关、必须交付哪些消融实验、推理服务侧测哪些指标，以及最终发布物包含什么。
 
 ## Short answer
 
-Five stages, each with a config file in version control: data preparation with deduplication, a quality filter, personal data scrubbing and a contamination check against the eval sets; supervised fine-tuning for 2-3 epochs on 8xH100 with a cosine schedule and packed sequences; one epoch of preference tuning on 4xH100 with a swept beta; quantization into three formats; and serving with speculative draft heads and autoscaling on queue wait. The deliverable is an ablation table of base, SFT only, SFT plus DPO and SFT plus GRPO on the task benchmarks, serving numbers at batch 1, 8 and 32 with the draft acceptance rate and cost per million tokens, a safety pass rate, and a model card with seeds, configs and commit hashes.
+整条流水线分为五个阶段，每个阶段由纳入版本控制的配置文件驱动：第一阶段数据准备（去重、质量过滤、个人隐私脱敏以及针对评估集的防污染检测）；第二阶段在 8xH100 上使用余弦调度和打包序列做 2-3 轮监督微调；第三阶段在 4xH100 上扫描 beta 超参跑 1 轮偏好对齐调优；第四阶段量化为三种格式；第五阶段配备推测草稿头并基于队列等待自动扩缩容上线服务。最终交付物包括基座、仅 SFT、SFT+DPO 与 SFT+GRPO 的消融对比表、批大小 1/8/32 下的服务吞吐与草稿接受率及每百万词元成本、安全通过率，以及记录随机种子、配置与代码提交哈希的模型卡。
 
 ## Full answer
 
-### Stages and hardware
+### 各阶段职责与硬件配置
 
-| Stage | What | Hardware in the capstone |
+| 阶段 | 核心工作 | 课程示例硬件 |
 |---|---|---|
-| Data | Deduplicate, filter quality, scrub personal data, split with a seed | CPU |
-| Contamination check | Near-duplicate hashing of every validation split against the public test sets; reject overlap | CPU |
-| SFT | Sharded optimizer, fast attention kernels, packed sequences, 2-3 epochs | 8xH100 |
-| Preference tuning | One epoch of DPO on pairs, or GRPO with a verifiable reward; sweep beta | 4xH100 |
-| Quantize | Three formats for deployment flexibility; record size and throughput | One GPU |
-| Serve | Draft heads for speculation, autoscaling on queue wait | Serving GPUs |
-| Eval and card | Benchmark matrix, safety eval, model card | CPU plus eval GPU |
+| 数据准备 | 去重、质量筛选、个人数据脱敏、按固定种子切分 | CPU |
+| 污染检测 | 用近重复哈希将所有验证切片与公开测试集比对，重叠即拒绝 | CPU |
+| 监督微调（SFT） | 分片优化器、高速注意力内核、打包序列、2-3 轮训练 | 8xH100 |
+| 偏好对齐 | 1 轮成对 DPO 或可验证奖励 GRPO，扫描 beta | 4xH100 |
+| 模型量化 | 导出三种部署量化格式，记录体积与吞吐 | 单张 GPU |
+| 推理服务 | 挂载推测解码草稿头，依据请求排队等待时间扩缩容 | 服务 GPU 集群 |
+| 评估与模型卡 | 基准矩阵、安全评估、生成模型卡 | CPU 加评估 GPU |
 
-In the capstone's example run the data stage keeps 280k of 300k examples, SFT takes 6h12m and moves validation loss from 1.42 to 1.03, DPO runs 1h40m at a beta of 0.08, the quantized weights are 4.6 GB, and serving shows a draft acceptance rate of 0.74 with a p99 of 126ms at a batch of 8.
+在课程示例运行中，数据阶段从 300k 条样本中保留了 280k 条；SFT 耗时 6h12m 将验证损失从 1.42 降至 1.03；DPO 在 beta 设为 0.08 时跑了 1h40m；量化后权重为 4.6 GB；推理服务在批大小 8 时取得 0.74 的草稿接受率与 126ms 的 p99 延迟。
 
-### Hygiene is a gate, not a step
+### 数据卫生是硬门禁，不是顺手步骤
 
-The contamination check runs before training and fails the pipeline on overlap. The capstone's exercise leaks a small share of test answers into training and watches a benchmark jump unrealistically; the check is what makes the eval delta believable. The pipeline lesson adds the mechanism: a manifest with an input and output hash per stage, so the SFT stage refuses data that does not match the hash the contamination check approved.
+防污染检测运行在训练之前，一旦发现重叠立即中断流水线。课程练习故意将一小部分测试答案漏进训练集并演示了基准分数的虚高，正说明这道检查决定了后续所有评估增益是否可信。完整管线课程进一步引入了带每阶段输入/输出哈希的清单机制：若 SFT 阶段收到的样本哈希与污染检测批准的输出哈希对不上，直接拒绝启动。
 
-### Ablations are the deliverable
+### 消融对照表才是核心交付物
 
-The question the pipeline answers is not whether the model got better but which stage paid for it. Run the eval matrix on the base, on SFT only, on SFT plus DPO and on SFT plus GRPO. The example reports gains of +3.2 on one benchmark and +0.41 on another after the full run. Without the ablation, a regression from preference tuning hides behind the SFT gain.
+流水线真正要回答的不是“模型变好了没有”，而是“哪一个阶段真正值回票价”。必须在基座、仅 SFT、SFT+DPO 和 SFT+GRPO 上跑通同一份评估矩阵。示例跑出了一个基准提升 +3.2、另一个提升 +0.41 的完整结果。如果不做逐阶段消融，偏好调优阶段引入的退化就会藏在 SFT 带来的增益背后。
 
-### Serving measurements
+### 服务侧必测指标
 
-Tokens per second at batch sizes 1, 8 and 32, the acceptance rate of the draft heads, and the cost for each million tokens against a hosted alternative at matched quality. Acceptance measured on the domain data, not generic chat, because the draft heads were trained for the domain and the latency budget depends on it.
+统计批大小 1、8 和 32 下的每秒词元吞吐量、草稿头接受率，以及同等质量下对比托管 API 的每百万词元综合成本。注意草稿接受率必须在真实领域数据上实测，不能拿通用聊天数据充数，因为草稿头是针对领域微调的，而延迟预算高度依赖这个接受率。
 
-### The release
+### 发布物规范
 
-A model card with the data sources and licenses, the training configs, the eval matrix, the safety pass rate, a reproducibility section with seeds and commit hashes, and the quantization deltas. One command reruns the pipeline with identical seeds; the rubric weights reproducibility and data hygiene as heavily as the eval gain.
+交付一份完整模型卡，写明数据来源与许可协议、全部训练配置、消融评估矩阵、安全通过率、带随机种子与代码提交哈希的可复现章节，以及量化前后的指标变化。一条命令就能用相同种子重跑全流程；评审细则把可复现性与数据卫生赋予了和基准提分同样高的权重。
 
 ## Follow-ups
 
-- **Level 3:** Why does preference tuning need fewer GPUs than SFT? Expected: it runs one epoch on a much smaller set of pairs, and the capstone sizes it at half the SFT hardware.
-- **Level 3:** Which stage gets rerun when the safety eval fails on the quantized model? Expected: quantization and serving only; the pipeline lesson's rollback invalidates the failed stage and its descendants.
-- **Level 4:** The acceptance rate on domain traffic is far below the number from generic chat data. What does that do to the design? Expected: the latency budget was set on the wrong number; retrain the draft heads on domain data or size serving without the speculation gain.
-- **Level 4:** A smaller model with a low-rank adapter matches quality at a tenth of the memory. How does the pipeline change? Expected: the SFT stage swaps to adapter training with the same data and eval gates, and the quantization and serving stages consume the merged weights unchanged.
+- **Level 3:** 为什么偏好调优阶段需要的 GPU 比 SFT 少？ Expected: 偏好调优只在小得多的成对数据集上跑 1 轮，课程因此配置了 SFT 一半的 GPU 算力。
+- **Level 3:** 如果量化后的模型在安全评估上失败了，需要重跑哪些阶段？ Expected: 只重跑量化和服务阶段；流水线的回滚机制只令失败阶段及其下游子孙阶段失效。
+- **Level 4:** 领域真实流量上的草稿接受率远低于通用聊天数据测出的数字，这对系统设计有什么影响？ Expected: 说明延迟预算算错了基数；要么在领域数据上重训草稿头，要么按去掉推测加速后的真实吞吐重新规划服务容量。
+- **Level 4:** 如果小模型配低秩适配器（LoRA）只用十分之一的显存就达到了同等质量，流水线怎么改？ Expected: SFT 阶段切换为适配器训练并沿用完全相同的数据与评估门禁，后续量化与服务阶段直接消费合并后的权重，无需改动。
 
 ## Wrong answers
 
-- "Skip the contamination check; the data is internal." Internal data copies public text all the time, and one leaked test set makes the whole eval table meaningless.
-- "Report the final model against the base and stop." Without the per-stage ablation nobody knows whether preference tuning helped or hurt.
-- "Measure serving at batch one only." Throughput and cost per million tokens come from batched decoding; batch one measures latency, not economics.
+- "数据都是内部收集的，省掉防污染检测吧。" 内部数据常常夹带复制粘贴的公开文本，只要混进一套测试题整张评估表就废了。
+- "只汇报最终模型对比基座的结果就够了。" 没有逐阶段消融，谁也不知道偏好对齐到底是帮了忙还是帮了倒忙。
+- "只在批大小 1 下测一下推理延迟就行了。" 吞吐与每百万词元成本全靠批处理解码决定；批大小 1 只测了单条延迟，算不出商业经济账。
 
 ## Taught in
 
-The [end-to-end fine-tuning capstone](../../../phases/19-capstone-projects/07-end-to-end-fine-tuning-pipeline/) gives the five stages, the hardware, the example run and the rubric, and the [complete LLM pipeline lesson](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) gives the manifest, the hash chain and the rollback set.
+课程 [端到端微调流水线](../../../phases/19-capstone-projects/07-end-to-end-fine-tuning-pipeline/) 给出了五阶段架构、硬件选型、示例运行数据与评分细则，课程 [构建完整 LLM 流水线](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) 补充了清单、哈希链与回滚集合机制。

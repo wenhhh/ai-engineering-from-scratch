@@ -1,6 +1,6 @@
 ---
 id: rag-or-fine-tune
-title: Retrieval or fine-tuning for the policy wiki
+title: 制度文档问答该选检索增强还是微调
 card: rag
 kind: concept
 level: 1
@@ -16,49 +16,49 @@ related: [rag/recall-at-k-first]
 updated: 2026-11-03
 ---
 
-A product team wants an assistant that answers questions about the internal policy wiki. One engineer proposes to tune the model on the wiki pages. Another proposes to search the pages at question time and paste the matches into the prompt. Which do you pick, and in which case would you still tune the model?
+产品团队希望打造一个能够回答公司内部制度维基（Wiki）问题的助手。一名工程师建议直接用维基页面对模型进行微调，另一名工程师建议在提问时检索相关页面并把匹配段落贴进提示词。你会选择哪种方案，又在什么情况下仍需微调模型？
 
 ## Short answer
 
-Pick retrieval for knowledge. The model never changes, the document store updates in minutes, and you can show the passages behind each answer. Tuning fits when you need a style, a tone or a reasoning pattern that a prompt cannot reach, not when you need facts.
+面向事实知识问答应选择检索增强（RAG）。模型本身无需改动，文档库能在几分钟内完成更新，且每条回答都可以追溯到具体来源段落。微调适用于需要固定风格、语气或提示词难以稳定实现的特定推理模式，而不是用来向模型灌输事实知识。
 
 ## Full answer
 
-### Why retrieval wins on facts
+### 为什么检索在事实知识上全面胜出
 
-The lesson lines the two up on five concerns:
+课程从五个核心维度对两种方案进行了对比：
 
-| Concern | Tuned model | Retrieval |
+| 维度 | 微调模型 | 检索增强 |
 |---|---|---|
-| Cost | a training run costs from $1,000 to more than $100,000 | a query costs $0.01 to $0.10 for the embedding and the model call |
-| Freshness | stale until the next training run | re-index the changed page and the next query sees it |
-| Audit | no way to trace a fact to a page | the retrieved passages are visible and can be returned |
-| Grounding | the model still invents facts freely | the prompt tells the model to answer only from the passages |
-| Privacy | the pages are baked into the weights | the pages stay in your own store |
+| 成本 | 单次训练开销从 1,000 美元到超过 100,000 美元 | 单次查询的嵌入与模型调用仅需 0.01 到 0.10 美元 |
+| 时效性 | 在下一次训练前始终停留在旧数据 | 重新索引变更页面后下一次查询即可生效 |
+| 可审计性 | 无法将某条事实追溯到具体源页面 | 检索到的原文段落清晰可见并可随结果返回 |
+| 依据关联（Grounding） | 模型依然可能自由编造事实 | 提示词可约束模型仅依据传入段落作答 |
+| 隐私与隔离 | 页面内容被永久烘焙进模型权重中 | 文档始终留在自有存储中按需读取 |
 
-Tuning changes the weights for good. Retrieval changes the context for one request. For facts, a temporary context is what you want.
+微调会永久改变模型权重，而检索只为单次请求临时提供上下文。对于不断变化的事实知识，你需要的正是这种按次注入的临时上下文。
 
-### The one case for tuning
+### 真正适合微调的场景
 
-When the goal is how the model writes or reasons, and prompting does not get there, tuning is the right tool. A fixed voice, a house format or a reasoning habit lives in the weights better than in a long instruction.
+当目标是塑造模型的写作方式或推理习惯，且仅靠提示词工程无法稳定达到效果时，微调才是正确工具。固定的文风、特定格式规范或深层推理范式放在权重里比塞进超长指令更可靠。
 
-### The shape of the system
+### 系统的两阶段形态
 
-Retrieval runs in two phases. The index phase chunks each page, embeds each chunk and stores the vectors with the text. The query phase embeds the question, finds the top k chunks, builds a prompt from them and calls the model. The lesson budgets k at 5 to 10 chunks and 2,500 to 5,000 tokens of retrieved text per query.
+检索系统分为两个阶段运行。索引阶段将每篇文档切分为分块、计算嵌入向量并与原文一并入库。查询阶段将问题编码为向量，找出得分最高的 k 个分块，拼接成提示词后调用模型。课程为每次查询设定的检索预算为 5 到 10 个分块，总计 2,500 到 5,000 个词元的检索文本。
 
 ## Follow-ups
 
-- **Level 1:** A policy page changes. What happens in each approach? Expected: with retrieval you re-index that page and the next answer uses the new text; with a tuned model the old fact stays until you train again.
-- **Level 2:** A legal reviewer asks which page an answer came from. Which approach can show it? Expected: retrieval, because the passages that went into the prompt are known and can be returned with the answer.
-- **Level 2:** Why is the privacy story different? Expected: with retrieval the pages stay in your store and only the matched chunks go to the model for one call; with tuning the content is inside the weights of the model you deploy.
-- **Level 3:** The answer is wrong even though the right passage is in the store. Which stage do you check first? Expected: retrieval, with recall at k, because the model cannot use a passage that the search did not return.
+- **Level 1:** 如果某份制度页面发生了修改，两种方案各自会怎样？ Expected: 采用检索时只需重新索引该页面，下一条回答就能用上新文本；采用微调时旧事实会一直残留到下次重新训练为止。
+- **Level 2:** 法务审查人员追问某句回答出自哪一页文档，哪种方案能够给出证明？ Expected: 检索方案，因为传入提示词的具体段落完全已知，可以直接连同回答一起返回。
+- **Level 2:** 为什么两者在数据隐私上的表现不同？ Expected: 检索方案中文档留在自有存储，每次只有命中的分块发往模型用于单次调用；微调则会把内容写进待部署的模型权重中。
+- **Level 3:** 正确段落明明在库里，但助手还是答错了，应先排查哪个环节？ Expected: 先用 Recall@K 检查检索阶段，因为如果搜索没把那段文本找出来，模型根本无从参考。
 
 ## Wrong answers
 
-- "Tune the model, because then it knows the documents." The weights hold a copy that goes stale, and nothing in the output says which page a fact came from.
-- "Retrieval is always better." A fixed style, a tone or a reasoning pattern is learned better by tuning than by a prompt.
-- "Skip the search and put the whole wiki in the prompt." The lesson budgets 2,500 to 5,000 tokens of retrieved text per query; a whole wiki does not fit, and unrelated text dilutes the prompt.
+- "应该微调模型，这样模型就真正记住文档了。" 权重保存的只是静态副本，很快就会过时，而且输出中也无法指明某条事实出自哪一页。
+- "检索永远比微调更好。" 需要固定行文风格、语调或特定推理习惯时，微调比提示词更有效。
+- "跳过搜索步骤，直接把整个维基放进提示词。" 课程建议每次查询的检索文本预算为 2,500 到 5,000 词元；整座维基不仅放不下，无关文本还会严重稀释有效信息。
 
 ## Taught in
 
-The lesson [RAG](../../../phases/11-llm-engineering/06-rag/) compares the two approaches and builds the index and query phases.
+课程 [RAG](../../../phases/11-llm-engineering/06-rag/) 系统对比了两种技术路线，并实现了索引与查询两个阶段。

@@ -1,6 +1,6 @@
 ---
 id: heads-are-nearly-free
-title: What eight heads cost that one head does not
+title: 8 个注意力头与单头相比有何额外开销？
 card: transformers
 kind: concept
 level: 2
@@ -16,15 +16,15 @@ related: [transformers/why-scale-by-sqrt-dk]
 updated: 2026-11-03
 ---
 
-You change an attention layer from one head to eight heads and keep the model width fixed. What happens to the parameter count, to the compute, and to what the layer can represent? And why do practitioners refuse to make heads narrower than about 32?
+在保持模型宽度不变的前提下，将注意力层从 1 个头改为 8 个头。参数量、计算量以及该层的表达能力会发生什么变化？为什么工程实践通常不愿把单头宽度做得比 32 更窄？
 
 ## Short answer
 
-The parameters do not change: the four projections are still `d_model` by `d_model`, and the heads are only a reshape of the same matrices into slices of width `d_model / n_heads`. The compute stays about the same because the per-head attention runs as one batched matmul over the head axis. Each head can specialize on its own relation, and the output projection is where the heads mix. The lesson's rule of thumb keeps a head at a width of 32 or more, because a narrower head sees too few dimensions, and above 256 you lose the benefit of many small specialists, while the `sqrt` scaling itself keeps the score variance constant at any width.
+参数量保持不变：四个投影矩阵依然是 `d_model` 乘以 `d_model`，多头只是把同一批矩阵重塑成宽度为 `d_model / n_heads` 的切片。计算量也大致不变，因为各头的注意力计算在头维度上以单次批量矩阵乘法完成。每个头可以各自专攻不同的关系模式，而输出投影矩阵正是各头信息混合的地方。课程经验法则是将单头宽度保持在 32 及以上，因为更窄的头可见维度过少，而超过 256 又会失去多个小专家分工的优势，同时平方根缩放会在任意宽度下保持分数方差恒定。
 
 ## Full answer
 
-### Split, attend, combine
+### 拆分、注意力计算与合并
 
 ```python
 def split_heads(X, n_heads):
@@ -37,44 +37,44 @@ def combine_heads(H):
     return H.transpose(1, 0, 2).reshape(n, h * d_head)
 ```
 
-Project X to Q, K and V, split each into heads, run scaled dot-product attention per head, stack the heads back and multiply by the output matrix `W_o`. The GPU sees the per-head scores as a single batched matmul of shape `(heads, N, d_head)` times `(heads, d_head, N)`. Adding heads adds batch entries, not weights.
+先把 X 投影为 Q、K 和 V，各自拆分成多个头，在每个头内独立执行缩放点积注意力，再把各头堆叠还原并乘以输出矩阵 `W_o`。在 GPU 看来，各个头的分数矩阵只是一次形状为 `(heads, N, d_head)` 乘以 `(heads, d_head, N)` 的批量矩阵乘法。增加头数增加的是批维度条目，而不是权重数量。
 
-### Why the output projection matters
+### 为什么输出投影矩阵至关重要
 
-The heads never talk during the attention step itself; they work on different subspaces. `W_o`, of shape `(d_model, d_model)`, is where their outputs mix. Without it the heads could only recombine through later layers and the block would be artificially constrained.
+各头在注意力计算步骤本身互不通信，各自工作在不同的子空间中。形状为 `(d_model, d_model)` 的 `W_o` 才是它们输出混合的位置。若没有它，各头只能依赖后续层间接重组信息，整个模块会被人为限制表达力。
 
-### What heads learn
+### 注意力头能学到什么
 
-Probing work from 2019 to 2024 found distinct roles: heads that attend to the previous token, copy heads, heads that track named entities, and induction heads, the pairs that detect an earlier occurrence of the current token and copy what followed it, which underlie in-context learning. One head would have to smear all of these into one softmax.
+2019 至 2024 年间的探测研究发现了多种明确分工：关注前一个词元的头、负责复制的头、追踪命名实体的头，以及感应头，即一对协同检测当前词元早先出现位置并复制其后续词元的头，它们是上下文学习的底层机制。如果只有单个头，就不得不把所有这些角色揉进同一个 softmax 分布里。
 
-### Picking the head width
+### 选择合适的单头宽度
 
-| Model size | d_model | n_heads | d_head |
+| 模型规模 | d_model | n_heads | d_head |
 |---|---|---|---|
-| Small (about 125M) | 768 | 12 | 64 |
-| Base (about 350M) | 1024 | 16 | 64 |
-| Large (about 1B) | 2048 | 16 | 128 |
-| Frontier (about 70B) | 8192 | 64 | 128 |
+| Small（约 125M） | 768 | 12 | 64 |
+| Base（约 350M） | 1024 | 16 | 64 |
+| Large（约 1B） | 2048 | 16 | 128 |
+| Frontier（约 70B） | 8192 | 64 | 128 |
 
-The head width lands at 64 or 128 almost every time. It is the unit of how much one head can see.
+单头宽度几乎总是落在 64 或 128。它决定了单个注意力头一次能够感知的特征容量单位。
 
-### The production implementation
+### 生产级实现
 
-One linear layer maps D to 3D and is sliced into Q, K and V. Three separate layers compute the same thing, because three matmuls by `(D, D)` weights equal one matmul by a stacked `(3D, D)` weight, but the fused layer launches one kernel instead of three.
+用一层线性层把维度从 D 映射到 3D，再切片成 Q、K 和 V。用三个独立线性层算出的数学结果完全等价，因为三次乘以 `(D, D)` 权重等于一次乘以拼接后的 `(3D, D)` 权重，但融合线性层只需启动一次核函数而非三次。
 
 ## Follow-ups
 
-- **Level 2:** Why is the fused QKV projection faster if the math is identical? Expected: one kernel launch and one matmul instead of three; the stacked weight gives the same result.
-- **Level 3:** What goes wrong if you remove the output projection? Expected: the heads can only mix through later layers, so the block loses expressive power even though the shapes still work.
-- **Level 3:** What is an induction head? Expected: a pair of heads that finds a previous occurrence of the current token and copies the token that followed it; the circuit behind in-context learning.
-- **Level 4:** Grouped-query attention keeps the query heads and shrinks something else. What and why? Expected: the key and value heads, because only they live in the decode-time cache; fewer of them cut cache memory while the query heads keep quality.
+- **Level 2:** 既然数学上完全等价，为什么融合 QKV 投影会更快？ Expected: 只需一次核函数启动和一次矩阵乘法而非三次，拼接后的权重能算出相同结果。
+- **Level 3:** 如果去掉输出投影矩阵会出什么问题？ Expected: 各头只能通过后续层混合信息，因此即使张量形状依然合法，模块也会损失表达能力。
+- **Level 3:** 什么是感应头？ Expected: 一对协同工作的注意力头，先定位当前词元此前出现的位置，再复制其后紧跟的词元，是上下文学习背后的关键回路。
+- **Level 4:** 分组查询注意力保留了查询头，缩减了另一部分，缩减了什么以及为什么？ Expected: 缩减了键头和值头，因为解码阶段只有键值需要驻留缓存，减少它们能大幅削减缓存显存，同时保留全部查询头以维持质量。
 
 ## Wrong answers
 
-- "More heads mean more parameters." The projections keep their size; the heads are a reshape of the same matrices.
-- "Heads exchange information while they attend." They work on separate subspaces; mixing happens only in the output projection and in later layers.
-- "Use as many heads as the width allows." Heads narrower than the lesson's rule of thumb of 32 see too little; the common widths are 64 and 128.
+- "头数越多意味着参数量越多。" 各个投影矩阵尺寸不变，多头只是对同一组矩阵做了重塑切片。
+- "各头在执行注意力计算时会彼此交换信息。" 它们各自在独立子空间中计算，信息混合只发生在输出投影矩阵和后续网络层。
+- "宽度允许多少个头就该拆多少个头。" 低于课程经验下限 32 的头感知维度不足，常见单头宽度为 64 和 128。
 
 ## Taught in
 
-The [multi-head attention lesson](../../../phases/07-transformers-deep-dive/03-multi-head-attention/) builds the split and the width table, and the [attention capstone](../../../phases/19-capstone-projects/33-multihead-self-attention/) fuses the projection and explains the output matrix.
+[多头注意力课程](../../../phases/07-transformers-deep-dive/03-multi-head-attention/)构建了头拆分逻辑与宽度对照表，[注意力机制实战项目](../../../phases/19-capstone-projects/33-multihead-self-attention/)则实现了融合投影并解析了输出矩阵的作用。

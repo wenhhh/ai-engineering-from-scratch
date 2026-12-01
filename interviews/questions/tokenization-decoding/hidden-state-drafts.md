@@ -1,6 +1,6 @@
 ---
 id: hidden-state-drafts
-title: Why a draft that reads hidden states accepts more
+title: 为什么读取隐藏状态的草稿网络接受率更高
 card: tokenization-decoding
 kind: concept
 level: 3
@@ -16,53 +16,53 @@ related: [tokenization-decoding/speedup-from-alpha]
 updated: 2026-11-03
 ---
 
-Walk the line from a separate small draft model to the current generation of hidden-state drafts. What limitation did each step remove, and why does feeding the draft the verifier's internal features help so much?
+请梳理从独立小模型草稿演进到当代隐藏状态草稿网络的技术路线。每一步演进分别消除了什么瓶颈？为什么把校验器（Verifier）的内部隐藏特征喂给草稿会有如此巨大的提升？
 
 ## Short answer
 
-A separate small model from the same family accepts around 0.6 of its tokens, because its distribution drifts from the verifier's. The first hidden-state draft replaces it with a one or two layer network that reads the verifier's last-layer features, so the draft starts from the verifier's own representation and acceptance rises to 0.7 to 0.8. The second generation proposes a tree of candidates and verifies every branch in one pass with a tree-shaped attention mask, lifting acceptance per accepted-path token above 0.85. The third drops the feature-matching loss, trains on direct token prediction, and feeds the draft its own previous outputs during training, which removes exposure bias and reaches 0.88 to 0.92.
+独立训练的同家族小模型通常只有约 0.6 的接受率，因为它的输出分布难免与校验大模型发生漂移。第一代隐藏态草稿将其替换为读取校验器末层特征的 1 到 2 层轻量网络，使草稿直接站在校验器自身内部表征之上起步，接受率随之升至 0.7 到 0.8。第二代引入动态候选树与树形注意力掩码，单次前向就能并行校验整棵树的所有分支，将采纳路径上的词元接受率推上 0.85。第三代则放弃特征匹配损失、改用直接词元预测训练，并在训练时把草稿自己上一步的预测喂给自己，彻底消除曝光偏差（Exposure bias），将接受率推高到 0.88 到 0.92。
 
 ## Full answer
 
-### The progression
+### 五代草稿架构演进对比
 
-| Generation | Draft | Acceptance | Training cost |
+| 演进代际 | 草稿形态 | 接受率 | 训练开销 |
 |---|---|---|---|
-| Separate small model | an independently trained smaller model | 0.55 to 0.70 | none |
-| Extra heads on the verifier | several output heads predicting positions ahead | 0.65 to 0.75 | about 1B supervised tokens |
-| First hidden-state draft | one transformer layer on the verifier's last hidden state | 0.70 to 0.80 | about 60B tokens |
-| Dynamic draft tree | the same plus a tree of candidates | 0.80 to 0.88 | about 60B tokens |
-| Multi-layer features plus training-time test | fuses several verifier layers; trained on its own outputs | 0.88 to 0.92 | about 60 to 200B tokens |
+| 独立小模型 | 单独训练的同族小模型 | 0.55 到 0.70 | 无 |
+| 校验器附加多头 | 挂载预测未来多步的额外输出头 | 0.65 到 0.75 | 约 1B 监督词元 |
+| 第一代隐藏态草稿 | 接在校验器末层隐藏态上的单层 Transformer | 0.70 到 0.80 | 约 60B 词元 |
+| 动态草稿树 | 上述结构叠加多分支候选树 | 0.80 到 0.88 | 约 60B 词元 |
+| 多层融合 + 训练期自喂测 | 融合校验器多层特征，并在自身输出上训练 | 0.88 到 0.92 | 约 60 到 200B 词元 |
 
-### Why the hidden state helps
+### 为什么隐藏状态特征如此管用
 
-A separate draft re-derives from raw tokens what the verifier has already computed. The verifier's last hidden state at position t is a rich summary of the prefix, and a tiny network that reads it predicts the verifier's next token far better than a small model that reads only the token ids. The draft becomes a reader of the verifier instead of an imitation of it.
+独立小草稿必须从头读取原始词元 ID，重新走一遍校验器早就已经算完的语义提炼。而校验器在位置 t 的隐藏状态本身就是对整个上文的浓缩摘要，一个读它的极小网络去预测校验器的下一步，自然比只看词元 ID 的独立小模型准得多：草稿的角色从“模仿校验器”升级成了“直接读懂校验器”。
 
-### What the tree adds
+### 动态候选树带来了什么
 
-A linear chain of drafts dies at the first miss. A tree proposes several candidates at each depth, grows wider where the draft is uncertain and stays narrow where it is confident, and the verifier scores every node in one forward pass with a mask that lets each node attend only to its ancestors. The longest accepted path wins. Verification cost barely moves, because it is still one forward pass.
+线性链式草稿只要猜错一个词元，后面整串猜测就全军覆没。树形结构允许在草稿拿不准的分叉处提出多个候选，在笃定处保持单线瘦长；校验器借助“只允许每个节点看到自己祖先”的树形注意力掩码，依然只需一次前向传播就能把整棵树全部校验完，随后选出最长连续通过的那条路径。因为校验仍然是单次前向，校验成本几乎没有上涨。
 
-### What the third generation fixes
+### 第三代究竟修好了什么
 
-The earlier hidden-state drafts were trained to match the verifier's features, which capped how much extra data could help. The third generation trains on token prediction directly, and during training it feeds the draft its own previous predictions over several steps, the way it runs at inference. That aligns the training inputs with the inference inputs and stops error accumulation, the same fix that scheduled sampling gave sequence models. The paper reports up to 6.5 times end-to-end on chat and a 38 percent throughput gain at a batch of 64 on a production engine.
+早期隐藏态草稿通过“特征回归损失”去拟合校验器的隐藏态，这种代理目标很快遇到数据规模收益天花板。第三代直接改为在词元预测损失上训练，并且像推理期那样在训练期连续多步把草稿自己的上一步输出喂给下一步（与序列模型中的 Scheduled sampling 异曲同工），从而打消训练与推理输入分布错位导致的误差累积。论文报告在对话场景取得最高 6.5 倍端到端加速，在生产引擎批大小 64 下仍实现 38% 吞吐提升。
 
-### The draft is only as good as its traffic
+### 草稿永远离不开目标流量分布
 
-A general-purpose draft head trained on chat data drops to 0.4 to 0.6 acceptance on code, medical or legal traffic. A domain-specific head recovers it, and training one is a light job next to fine-tuning the verifier.
+哪怕是最新一代通用对话草稿头，遇到代码、医疗或法律流量时接受率也会掉回 0.4 到 0.6。针对特定领域训练专用草稿头即可迅速恢复高接受率，而且相比微调主模型，其训练成本非常低廉。
 
 ## Follow-ups
 
-- **Level 3:** Why did matching the verifier's features cap the first generations? Expected: the feature loss asks the draft to reproduce hidden states rather than predict tokens, so more training data stopped helping; the third generation trains on tokens.
-- **Level 3:** What is exposure bias in this setting? Expected: the draft was trained on teacher-forced verifier inputs and run on its own outputs; the mismatch compounds over the draft steps.
-- **Level 4:** What does the tree cost? Expected: a non-causal attention mask that follows the tree topology, extra stored keys and values for the tree nodes, and scheduler complexity; the verifier still runs once.
-- **Level 4:** How do you compare the extra-heads design with the hidden-state draft? Expected: no second model to deploy and simpler serving, against a somewhat lower acceptance and a supervised fine-tuning stage on the verifier.
+- **Level 3:** 为什么拟合校验器隐藏特征会让前两代草稿很快遇到瓶颈？ Expected: 特征匹配损失逼着草稿去复现隐藏向量而非直接预测词元分布，因此数据加多后收益停止增长；第三代直接改为词元级目标训练才打破天花板。
+- **Level 3:** 在隐藏态草稿语境下，“曝光偏差（Exposure bias）”指什么？ Expected: 训练时草稿读的是教师强迫（Teacher-forced）喂进来的校验器真实上文，推理时读的却是自己上一步猜出来的草稿输出，分布错位随步数滚雪球放大。
+- **Level 4:** 引入动态草稿树会付出哪些额外系统代价？ Expected: 必须构造遵循树拓扑的非标准因果注意力掩码、为树上节点额外占用键值缓存空间，以及承担调度器复杂度；好在校验器依然只需跑一次前向。
+- **Level 4:** 怎么对比“主模型附加多输出头”与“独立隐藏态草稿”两条路？ Expected: 附加多头不用部署第二个网络、服务拓扑更简单，但接受率略低且需要对主模型跑一轮监督微调。
 
 ## Wrong answers
 
-- "A larger separate draft model is the main lever." Alignment with the verifier matters more than size; a one-layer draft on hidden states beats a far larger independent model.
-- "The hidden-state draft changes the verifier's output distribution to gain acceptance." The rejection rule keeps the output exact; the draft only changes how often it is right.
-- "A tree needs one verifier pass per branch." All branches are verified in one pass under the tree mask.
+- "独立草稿模型参数量越大效果越好。" 与校验器表征对齐的程度远比参数量重要，接在隐藏状态上的单层小网络完胜大得多的独立小模型。
+- "隐藏态草稿为了提高接受率会改变校验器的输出分布。" 拒绝采样修正规则在数学上严格保持输出分布一丝不变，草稿只改变自己猜中的频率。
+- "候选树有几条分支，校验器就得跑几遍前向。" 借助树形掩码，所有分支在单次前向传播里一并完成校验。
 
 ## Taught in
 
-The [EAGLE-3 lesson](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) walks the progression and the training-time test, the [Phase 10 speculative decoding lesson](../../../phases/10-llms-from-scratch/25-speculative-decoding/) explains feature reuse and tree verification, the [Phase 7 lesson](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) introduces the draft families, and the [production EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) covers domain drift.
+课程 [EAGLE-3 原理](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) 梳理了代际演进与训练期自喂测，课程 [第 10 阶段推测解码](../../../phases/10-llms-from-scratch/25-speculative-decoding/) 阐述了特征复用与树形校验，课程 [第 7 阶段推测解码](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) 介绍了各草稿家族，课程 [生产级 EAGLE-3](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) 讨论了领域分布漂移。

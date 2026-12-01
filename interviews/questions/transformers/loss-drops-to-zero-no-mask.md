@@ -1,6 +1,6 @@
 ---
 id: loss-drops-to-zero-no-mask
-title: The loss collapses and the samples are nonsense
+title: 损失骤降至零但采样输出全无意义
 card: transformers
 kind: debug
 level: 2
@@ -16,50 +16,50 @@ related: [transformers/causal-mask-minus-infinity]
 updated: 2026-11-03
 ---
 
-A new decoder-only language model on a vocabulary of 64 tokens reaches a training loss near zero after only some hundreds of steps, and the sampled text is nonsense. Name the two most likely causes and the check that tells them apart.
+一个词表大小为 64 的全新仅解码器语言模型在仅训练几百步后，训练损失就掉到了接近零，但采样生成的文本却毫无意义。请指出最可能的两个原因，以及能将它们区分开来的排查方法。
 
 ## Short answer
 
-On real text, a loss far below the logarithm of the vocabulary size this early, with nonsense samples, most likely means the model can see its own target. Either the causal mask is missing, so position i reads the token at i plus one through attention, or the targets were never shifted, so the input and the target are the same sequence. Check the attention weights: if any mass sits above the diagonal the mask is gone; if the weights are triangular, print one batch and compare the input and target columns.
+在真实文本上，训练刚起步时损失就远低于词表大小的对数且采样出乱码，最可能意味着模型偷看到了自己的目标词元。要么是因果掩码缺失，导致位置 i 通过注意力直接读取了 i 加 1 位置的词元；要么是目标序列从未做左移，使得输入与目标完全相同。请检查注意力权重：如果上三角区域有任何非零权重，说明掩码失效；如果权重呈严格的三角阵，则打印一个批次对比输入与目标列。
 
 ## Full answer
 
-### What a healthy run looks like
+### 健康的训练过程应当是什么样
 
-At the first step the loss should sit near the logarithm of the vocabulary size, about 4.16 for 64 tokens. On the lesson's repeat task it falls to well under 1.0 over three epochs because the next token equals the previous one. A loss that reaches zero on real text is not learning; it is copying.
+在第一步时，损失应接近词表大小的对数，对于 64 个词元而言约为 4.16。在课程的重复序列任务上，由于下一词元就等于前一词元，损失会在三个轮次内降到远低于 1.0。但在真实文本上直接归零的模型并不是学会了预测，而是在照抄。
 
-### Cause one: the mask
+### 原因一：掩码失效
 
-The mask replaces every entry above the diagonal of the score matrix with minus infinity before the softmax. Forget it and every position attends to the whole sequence, including the answer. The lesson's phrase: forget the mask and you train a model that cheats. Common ways to lose it: the mask buffer is built for the maximum context and never sliced to the current length, the mask is applied after the softmax, or the attention call takes a flag that defaults to non-causal.
+因果掩码会在执行 softmax 前，把分数矩阵对角线以上的所有元素替换为负无穷。一旦忘加掩码，每个位置都能注意到整条序列，包括标准答案本身。正如课程所强调的：忘掉掩码，你训出来的就是一个作弊的模型。常见丢掩码的方式包括：掩码缓冲区按最大上下文构建却忘了切片到当前长度、把掩码加在了 softmax 之后，或者调用的注意力接口默认是非因果的。
 
-### Cause two: the shift
+### 原因二：目标未偏移
 
-Given tokens `[t1, t2, t3, t4]`, the input is `[t1, t2, t3]` and the target is `[t2, t3, t4]`. If the data loader returns the same window twice, the model learns the identity. The loss collapses even with a perfect mask.
+对于词元序列 `[t1, t2, t3, t4]`，输入应为 `[t1, t2, t3]`，目标应为 `[t2, t3, t4]`。如果数据加载器把同一段窗口原样返回了两次，模型就会学成恒等映射。哪怕掩码完美无缺，损失也会瞬间塌缩。
 
-### The checks
+### 排查验证方法
 
-1. **Causality test.** Perturb a token at position j and assert that the outputs at positions before j do not change. The lesson's test suite pins this property.
-2. **Triangle test.** Return the attention weights for one head and confirm the upper triangle is exactly zero after the softmax.
-3. **Batch inspection.** Print one input and target pair and confirm the target is the input shifted left by one.
-4. **Held-out check.** Compute the loss on held-out text with the same pipeline. A model that memorized a small corpus has a high held-out loss and samples that copy the training text; a leak gives nonsense samples.
+1. **因果性测试。** 扰动位置 j 的词元，断言位置 j 之前所有位置的输出均不发生变化。课程的测试套件专门锁死了这一性质。
+2. **三角阵测试。** 返回某个注意力头的权重，确认 softmax 之后严格上三角全为零。
+3. **批次核查。** 打印一组输入与目标序列，确认目标正是输入向左平移一位的结果。
+4. **留出集检查。** 用同一流水线计算留出文本的损失。死记硬背小语料的模型在留出集上损失很高，采样会照搬训练原文；而目标泄漏模型的采样结果则是纯粹的乱码。
 
-### Why sampling exposes it
+### 为什么采样会暴露问题
 
-During training the answer leaks through the input, so the loss is low. At sampling time the model has nothing to copy from, so it emits noise. A model that learned the real task is good at both.
+训练期间答案直接通过输入泄漏过来，所以损失极低。到了采样生成阶段模型无处可抄，只能吐出随机噪声。真正学到语言规律的模型在两方面都会表现正常。
 
 ## Follow-ups
 
-- **Level 2:** What loss do you expect at step zero, and why? Expected: about the logarithm of the vocabulary size, about 4.16 for 64, because a random model spreads probability evenly.
-- **Level 2:** How do you make the shift mistake impossible in the loader? Expected: slice one window of length T plus 1 and return `window[:-1]` and `window[1:]` from the same slice, with a test on one example.
-- **Level 3:** Write the causality unit test in one sentence. Expected: change the token at position j, run the block again, and assert that every output before j is unchanged.
-- **Level 3:** The mask and the shift are right, and the loss is still suspiciously low. What else leaks? Expected: a validation window that overlaps the training stream, or padding tokens counted as easy targets; check the split and the loss mask.
+- **Level 2:** 第零步时你预期损失是多少，为什么？ Expected: 约等于词表大小的对数，64 个词元时约为 4.16，因为随机模型把概率均匀分配给所有词元。
+- **Level 2:** 如何在数据加载器中杜绝偏移错误？ Expected: 切出一个长度为 T 加 1 的单窗口，从同一个切片返回 `window[:-1]` 和 `window[1:]`，并针对单条样本编写断言测试。
+- **Level 3:** 用一句话写出因果性单元测试的逻辑。 Expected: 修改位置 j 的词元并重新前向传播整个模块，断言 j 之前每个位置的输出都保持不变。
+- **Level 3:** 掩码和偏移都没问题，但损失依然低得可疑，还有哪里可能泄漏？ Expected: 验证窗口与训练数据流存在重叠，或者把填充词元算成了极易预测的目标，需检查数据划分和损失掩码。
 
 ## Wrong answers
 
-- "The model is just learning fast." A loss near zero on natural text is not possible without seeing the target.
-- "Add dropout to regularize it." Dropout does not stop a leak; it only makes the copy slightly noisier.
-- "Lower the learning rate." The optimization is fine; the objective is broken.
+- "这说明模型学得特别快。" 在自然文本上，不偷看目标是不可能出现接近零的损失的。
+- "加一点 Dropout 做正则化就行。" Dropout 拦不住信息泄漏，只会让照抄的过程多带一点噪声。
+- "把学习率调低一些。" 优化过程没有问题，坏掉的是训练目标本身。
 
 ## Taught in
 
-The [attention capstone](../../../phases/19-capstone-projects/33-multihead-self-attention/) and the [block capstone](../../../phases/19-capstone-projects/34-transformer-block/) build and test the mask, and the [causal language modeling lesson](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) defines the shift-by-one loss.
+[注意力机制实战项目](../../../phases/19-capstone-projects/33-multihead-self-attention/)与[模块实战项目](../../../phases/19-capstone-projects/34-transformer-block/)构建并测试了因果掩码，[因果语言建模课程](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/)则定义了错位预测的损失函数。

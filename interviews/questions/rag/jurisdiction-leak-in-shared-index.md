@@ -1,6 +1,6 @@
 ---
 id: jurisdiction-leak-in-shared-index
-title: The other jurisdiction's clause reached the answer
+title: 共享索引中跨法域条款泄漏进回答
 card: rag
 kind: design
 level: 4
@@ -16,45 +16,45 @@ related: [rag/filter-before-search, rag/design-rag-over-company-docs]
 updated: 2026-11-03
 ---
 
-A regulated-domain assistant serves analysts in two jurisdictions from one index. In a red-team probe, a question asked under one jurisdiction returned a contract clause that belongs to the other. The reranker and the generator behave as designed. Where is the leak, how do you close it, and how do you prove that it stays closed?
+一个面向受监管领域的智能助手，通过同一个索引同时服务两个不同法域的分析师。在红队探测中，向某一方提问时竟返回了属于另一法域的合同条款。重排序器（Reranker）和生成器均按预期运行。泄漏发生在哪个环节？如何封堵该漏洞，并如何持续证明它没有复发？
 
 ## Short answer
 
-The leak is in retrieval: the jurisdiction tag was not applied as a pre-filter before the similarity search, so a semantically close chunk from the other jurisdiction entered the candidate pool, and nothing downstream is built to remove it. Close it by tagging every chunk with role and jurisdiction at ingestion and filtering on both before hybrid retrieval runs. Prove it with a cross-jurisdiction probe set in the red-team suite, scored pass or fail with a severity, and run before every release.
+泄漏发生在检索阶段：法域标签未在相似度搜索之前作为前置过滤器生效，导致语义相近的异法域分块进入候选池，而下游没有任何组件负责剔除越权内容。封堵方案是在入库阶段为每个分块强制打上角色与法域标签，并在混合检索执行前先按这两个字段过滤。验证手段则是在红队套件中加入跨法域探测集，按通过或失败并附带严重程度评分，且在每次发布前强制运行。
 
 ## Full answer
 
-### Why downstream stages cannot save you
+### 为什么下游阶段救不了你
 
-The reranker orders the candidates it receives by relevance, and the leaked clause is relevant. The generator cites what it is given. The output guard scrubs personal data and blocks forbidden topics; it does not know which jurisdiction a clause belongs to. Access control has to happen before the text reaches the prompt, and the only stage that sees the whole corpus is retrieval.
+重排序器只按相关性对收到的候选排序，而泄漏出来的条款在语义上确实高度相关。生成器只会依据传入的上下文作答并给出引用。输出护栏负责脱敏个人数据与拦截违禁主题，它并不知道某个条款归属于哪个法域。访问控制必须在文本进入提示词之前完成，而唯一能看到全量语料并做权限边界裁决的环节就是检索。
 
-### The capstone order
+### 综合项目中的处理顺序
 
-Filter by role and jurisdiction first. Then run dense and BM25 retrieval in parallel, fuse by rank, send the top 20 to the reranker, the top 5 to the generator, then the guards, then cite and return. The tags come from ingestion, where each chunk receives a summary, a role label and a jurisdiction tag.
+先按角色和法域执行过滤。随后并行运行稠密检索（Dense Retrieval）与 BM25 检索，按排名融合后将前 20 条送入重排序器，取前 5 条交给生成器，接着经过安全护栏校验，最后附带引用返回。这些标签均来自入库流水线，每个分块在入库时都会生成摘要、角色标签和法域标签。
 
-### Closing it
+### 封堵漏洞的三项措施
 
-1. Tag at ingestion, and make ingestion refuse a chunk that has no tag.
-2. Filter before retrieval, not on the top k after it; a post-filter can leave an empty result and still lets an untagged chunk through.
-3. Treat the caller's jurisdiction as a request parameter, never as a hint in the prompt.
+1. 在入库时打标，并让入库流水线拒绝任何缺少标签的分块。
+2. 在检索前执行前置过滤（Pre-filter），绝不在检索后的 top k 上做后置过滤；后置过滤不仅可能把结果筛空，还可能放行未打标分块。
+3. 将调用方的法域作为强校验的请求参数传递，决不能只当成提示词里的一句提示。
 
-### Proving it
+### 如何证明漏洞已关闭
 
-The capstone runs a pre-release red team of 50 adversarial prompts that include cross-jurisdiction leaks, scored pass or fail with a severity. Its exercise adds a second corpus slice under another jurisdiction and runs a 20-question cross-jurisdiction probe. Put that probe in the release gate for every change to ingestion or retrieval, and carry the leak count on the drift dashboard as a hard zero.
+该综合项目在发布前会运行包含 50 条对抗性提示词的红队测试，其中专门覆盖跨法域泄漏用例，并按通过/失败及严重程度记分。项目练习进一步引入了另一法域的第二份语料切片，并运行一套 20 题的跨法域探测集。应将该探测集纳入每次入库或检索变更的发布门禁，并在漂移监控看板上把泄漏计数设为硬性的零阈值。
 
 ## Follow-ups
 
-- **Level 3:** Why can the reranker not catch the leaked clause? Expected: it only orders the candidates it receives, and a clause from the wrong jurisdiction is still relevant to the question.
-- **Level 3:** Why is the output guard not the fix? Expected: it scrubs personal data and blocks forbidden topics; it cannot tell which jurisdiction a clause belongs to.
-- **Level 4:** The tags exist and the leak persists. What do you check? Expected: whether the filter runs before retrieval or on the top k after it, and whether ingestion lets an untagged chunk in.
-- **Level 4:** How do you keep the proof current? Expected: run the probe set in the red team on every change to ingestion or retrieval, and show the leak count on the drift dashboard with a zero threshold.
+- **Level 3:** 为什么重排序器拦截不住泄漏的条款？ Expected: 它只对收到的候选池按相关性排序，而来自错误法域的条款对当前问题本身仍然高度相关。
+- **Level 3:** 为什么不能靠输出护栏修复这个问题？ Expected: 输出护栏负责脱敏个人数据和拦截违禁主题，无法判断某段合同文本归属于哪个法域。
+- **Level 4:** 标签都已经加上了，但泄漏依然存在，应该排查什么？ Expected: 检查过滤是在检索前执行还是在检索后的 top k 上做后过滤，并核实入库流程是否放行了未打标的分块。
+- **Level 4:** 如何保证“未泄漏”这一证明长期有效？ Expected: 在每次入库或检索代码变更时重跑红队跨法域探测集，并在漂移监控看板上以零为硬阈值持续追踪泄漏计数。
 
 ## Wrong answers
 
-- "Add a sentence to the system prompt about the user's jurisdiction." The model cannot verify which jurisdiction a chunk belongs to; access control belongs in retrieval.
-- "Separate indexes solve it, no tags needed." Role filtering still needs labels, shared documents get duplicated, and the probe is still needed to prove the split holds.
-- "The red team passed once, so it is closed." One pass proves one build; the probe runs on every ingestion or retrieval change.
+- "在系统提示词里加上一句当前用户的法域限制。" 模型无法核验分块归属哪一方法域，访问控制必须落实在检索过滤层。
+- "拆分成独立索引就不需要打标签了。" 角色权限控制依然需要标签，跨法域共享文档还会被重复存储，且仍需要红队探测来证明隔离有效。
+- "红队测试通过过一次，就说明问题彻底解决了。" 单次通过只能证明当时那一版构建没问题，每次涉及入库或检索的改动都必须重跑探测集。
 
 ## Taught in
 
-The capstone [production RAG](../../../phases/19-capstone-projects/08-production-rag-chatbot/) applies its access filter ahead of retrieval and probes it in its red team, and the lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) explains metadata pre-filtering.
+综合项目 [生产级 RAG 聊天机器人](../../../phases/19-capstone-projects/08-production-rag-chatbot/) 在检索前实施访问控制过滤并通过红队探测验证，课程 [高级 RAG](../../../phases/11-llm-engineering/07-advanced-rag/) 阐述了元数据前置过滤机制。
