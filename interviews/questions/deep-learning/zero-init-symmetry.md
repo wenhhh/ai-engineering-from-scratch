@@ -1,6 +1,6 @@
 ---
 id: zero-init-symmetry
-title: A wide layer that behaves like one neuron
+title: 表现得像单个神经元的宽隐藏层
 card: deep-learning
 kind: concept
 level: 2
@@ -16,43 +16,43 @@ related: [deep-learning/kaiming-factor-of-two, deep-learning/half-the-relus-are-
 updated: 2026-11-03
 ---
 
-A network with a hidden layer of 512 units is initialized with every weight and every bias at zero. Training runs for thousands of epochs and the loss barely moves. Learning rate and data both check out. What is wrong, and why does a small random perturbation of each weight fix it?
+一个拥有 512 单元隐藏层的网络，在初始化时把所有权重和所有偏置都设成了零。训练跑了几千轮，损失却几乎纹丝不动。检查后确认学习率和数据都没问题。究竟哪里出了错，为什么给每个权重加上微小的随机扰动就能修复？
 
 ## Short answer
 
-Every neuron in the layer starts identical, so each computes the same output, receives the same gradient and takes the same update. They stay identical for the whole run: the layer holds the parameters of 512 neurons and the function of one. Random initialization gives each neuron its own starting point, so the gradients differ and the neurons learn different features. The scale of that randomness then decides whether the signal survives the depth.
+同一层的每个神经元起点完全相同，因此计算出的输出相同、收到的梯度相同、执行的更新也相同。它们在整个训练过程中会一直保持完全一致：这一层虽然占用了 512 个神经元的参数量，功能上却只等价于一个神经元。随机初始化为每个神经元赋予了不同的起点，使梯度彼此分化，从而让各个神经元学到不同的特征。而随机分布的尺度则进一步决定信号能否顺利穿过网络深度。
 
 ## Full answer
 
-### The symmetry
+### 对称性问题
 
-All neurons in a layer have the same structure: a weighted sum of the same inputs, a bias, an activation. Whatever makes them different must come from the weights. If the weights are equal, the outputs are equal. Backpropagation then hands each neuron the same gradient, because each contributed the same amount to the loss. The update is the same, and the weights are equal again. Nothing in gradient descent can split them. The lesson's demo builds four zero-initialized neurons, feeds one input, prints four identical outputs, and counts one effective parameter instead of the eight that were allocated.
+同一层中的所有神经元拥有相同的计算结构：对同一组输入做加权求和、加上偏置、通过激活函数。能让它们产生差异的唯一来源就是权重。如果所有权重相等，所有输出就必然相等。接着反向传播给每个神经元的梯度也完全一样，因为它们对损失的贡献一模一样。更新量相同，更新后的权重依然相等，梯度下降中没有任何机制能把它们拆开。课程演示构造了四个零初始化的神经元，喂入一条输入后打印出四个完全一致的输出，有效参数只有一个而不是分配出去的八个。
 
-### Why zero is only the extreme case
+### 为什么零只是极端特例
 
-Any constant initialization has the same flaw. Setting every weight to 0.5 produces 512 copies of one neuron just as zero does. Random values are the brute force way to break the tie, and they are also why two runs with different seeds learn different features.
+任何常数初始化都有同样的缺陷。把每个权重都设为 0.5 同样会产生同一个神经元的 512 份复制品，和全零没有区别。随机数值正是打破这种对称性的直接手段，同时也是不同随机种子会学出不同特征的原因。
 
-### Biases can stay at zero
+### 偏置可以保持为零
 
-The lesson's layers draw random weights and set the biases to 0.0. That is fine: the weights already differ across neurons, so the biases do not need to.
+课程中构造的层使用随机权重并将偏置设为 0.0。这完全没有问题：只要各神经元的权重已经互不相同，偏置就不需要再随机化。
 
-### After the symmetry is gone
+### 打破对称性之后
 
-Random is not enough on its own. The variance of the draw must match the activation: Xavier for sigmoid and tanh, Kaiming for ReLU and GELU. Too small a scale and the signal vanishes through the layers; too large and it explodes. A quick check is to push random inputs through the untrained network and log the activation magnitude at each layer.
+仅仅做到随机还不够。随机采样的方差必须与激活函数匹配：sigmoid 和 tanh 搭配 Xavier，ReLU 和 GELU 搭配 Kaiming。尺度太小会导致信号逐层消失，尺度太大则会爆炸。快速校验的方法是把随机输入送入未训练的网络，记录每一层的激活值幅值。
 
 ## Follow-ups
 
-- **Level 2:** Is it fine to set the biases to zero? Expected: yes, when the weights are random; the lesson's layers do so.
-- **Level 2:** Would a nonzero constant for every weight fix it? Expected: no; the neurons are still identical and move in lockstep.
-- **Level 3:** After the fix, the loss moves but a deeper version trains badly. What do you check next? Expected: the scale of the random draw against the activation; Xavier for sigmoid and tanh, Kaiming for ReLU, verified by activation magnitudes per layer.
-- **Level 3:** How does the lesson show the symmetry in a few lines? Expected: four zero-initialized neurons on one input give four identical outputs, and it counts one effective parameter instead of eight.
+- **Level 2:** 把偏置初始化为零可以吗？ Expected: 可以，只要权重是随机的就行；课程中的网络层正是这样设置的。
+- **Level 2:** 把每个权重都设成同一个非零常数能解决这个问题吗？ Expected: 不能；所有神经元仍然完全相同，还是会同步移动。
+- **Level 3:** 修复对称性后损失开始下降了，但更深的网络还是训练得很差，下一步查什么？ Expected: 检查随机采样的尺度是否匹配激活函数，sigmoid 和 tanh 用 Xavier、ReLU 用 Kaiming，并通过逐层激活幅值验证。
+- **Level 3:** 课程如何用几行代码直观展示对称性？ Expected: 四个零初始化神经元接收同一输入后会输出四个完全相同的值，有效参数只有一个而不是八个。
 
 ## Wrong answers
 
-- "The learning rate is too low." Each neuron moves, but all move together; no learning rate separates identical gradients.
-- "Add more neurons." They are all the same neuron; width adds nothing without symmetry breaking.
-- "Zero init is fine for the first layer because the inputs differ." The neurons in one layer share the same inputs; what differs across neurons has to be the weights.
+- "学习率太低了。" 每个神经元确实都在移动，但它们总是同步移动；再大的学习率也无法拆分完全相同的梯度。
+- "再多加点神经元。" 加进去的依然是同一个神经元的副本，不打破对称性就无法增加有效宽度。
+- "第一层用零初始化没关系，因为输入特征本来就不同。" 同一层的所有神经元接收的是同一组输入，能够在神经元之间制造差异的只能是权重。
 
 ## Taught in
 
-The [weight initialization lesson](../../../phases/03-deep-learning-core/08-weight-initialization/) opens with the symmetry problem and demonstrates it with a tiny layer.
+[权重初始化课程](../../../phases/03-deep-learning-core/08-weight-initialization/)以对称性问题开篇，并用一个极简层演示了这一现象。

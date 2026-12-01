@@ -1,6 +1,6 @@
 ---
 id: weight-matrix-rows-and-columns
-title: Read the shapes of a 2-3-1 network from its Layer class
+title: 从 Layer 类读出 2-3-1 网络的权重形状
 card: deep-learning
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [deep-learning/xor-needs-a-hidden-layer, deep-learning/missing-zero-gra
 updated: 2026-11-03
 ---
 
-This Layer class comes from a pure Python forward pass.
+下面这个 Layer 类来自一个纯 Python 实现的前向传播。
 
 ```python
 class Layer:
@@ -39,49 +39,49 @@ class Layer:
         return self.last_output
 ```
 
-For a 2-3-1 network, give the shape of each weight matrix and bias. Then say what happens when someone builds the hidden layer as `Layer(n_inputs=3, n_neurons=2)` by mistake.
+对于一个 2-3-1 网络，请给出每个权重矩阵和偏置向量的形状。然后说明如果有人误把隐藏层建成了 `Layer(n_inputs=3, n_neurons=2)` 会发生什么。
 
 ## Short answer
 
-The hidden weights form a 3 by 2 matrix, one row per neuron and one column per input, with a bias of length 3; the output weights form a 1 by 3 matrix with a bias of length 1. The swapped call builds a 2 by 3 matrix: zip pairs each row's three weights with the two inputs and stops at the shorter one, the layer returns two values instead of three, and the output layer's zip truncates again. Nothing raises, and the network computes the wrong function.
+隐藏层权重是一个 3 行 2 列的矩阵（每个神经元一行、每个输入一列），配长度为 3 的偏置；输出层权重是一个 1 行 3 列的矩阵，配长度为 1 的偏置。参数写反后会构造出一个 2 行 3 列的矩阵：zip 会把每行的三个权重与两个输入配对并在较短序列处截断，导致隐藏层只返回两个值而非三个，接着输出层的 zip 也会再次截断。程序不会抛出任何异常，却会静默算出错误的函数。
 
 ## Full answer
 
-### The rule and the table
+### 规则与形状表
 
-The weight matrix of a layer has shape (neurons in this layer, neurons in the previous layer). Rows match the current layer, columns match the previous one.
+每一层的权重矩阵形状为（本层神经元数，上一层神经元数）：行数对应当前层神经元数，列数对应上一层输出维度。
 
-| Step | Operation | Shapes | Result |
+| 步骤 | 运算 | 形状 | 结果 |
 |---|---|---|---|
-| Input | x | | (2,) |
-| Hidden linear | W1 x + b1 | W1 (3, 2), b1 (3,) | (3,) |
-| Hidden activation | sigmoid | | (3,) |
-| Output linear | W2 h + b2 | W2 (1, 3), b2 (1,) | (1,) |
-| Output activation | sigmoid | | (1,) |
+| 输入 | x | | (2,) |
+| 隐藏层线性 | W1 x + b1 | W1 (3, 2), b1 (3,) | (3,) |
+| 隐藏层激活 | sigmoid | | (3,) |
+| 输出层线性 | W2 h + b2 | W2 (1, 3), b2 (1,) | (1,) |
+| 输出层激活 | sigmoid | | (1,) |
 
-In the class, `len(self.weights)` is the neuron count and each row has `n_inputs` entries. The forward loop computes one dot product per row, adds that row's bias, and applies the sigmoid. The output of one layer is the input list of the next.
+在这个类中，`len(self.weights)` 是神经元数量，每一行包含 `n_inputs` 个元素。前向循环对每一行计算一次点积、加上对应偏置并应用 sigmoid。上一层的输出列表直接作为下一层的输入列表。
 
-### What the swapped call does
+### 参数写反后会发生什么
 
-`Layer(n_inputs=3, n_neurons=2)` allocates two rows of three weights. The forward pass receives a two element input. Python's zip stops at the shorter sequence, so each row uses only its first two weights and the third is ignored. The layer returns two values. The output layer was built for three inputs, so its zip drops a weight too. No exception, no warning, and a model whose parameters are partly dead. A matrix library would raise on the inner size mismatch; this loop does not, which is why the lesson calls shape tracking the most important debugging skill in deep learning.
+`Layer(n_inputs=3, n_neurons=2)` 会分配两行、每行三个权重。当前向传播收到两个元素的输入时，Python 的 zip 会在较短的序列末尾停止，因此每行只使用了前两个权重而忽略了第三个，该层最终也只返回两个输出。而输出层是按三个输入构建的，于是它的 zip 也会丢掉一个权重。整个过程既没有异常也没有警告，却让模型部分参数处于闲置死亡状态。矩阵库会在内维不匹配时直接报错，而这种循环不会，这也正是课程把形状追踪称为深度学习中最重要调试技能的原因。
 
-### Make it fail loudly
+### 让它尽早报错
 
-Add an assertion in forward that the input length equals the number of columns, or let the Network class check that each layer's input count equals the previous layer's neuron count when it is built.
+在 forward 中添加断言检查输入长度是否等于列数，或者在构建 Network 类时检查每一层的输入维度是否等于上一层的神经元数。
 
 ## Follow-ups
 
-- **Level 2:** How many parameters does the 2-3-1 network have? Expected: nine in the hidden layer, six weights and three biases, and four in the output layer, three weights and one bias.
-- **Level 2:** Why does the loop not raise on the swapped shapes? Expected: zip stops at the shorter sequence, so extra weights are ignored and no error occurs; a matrix library would raise on the mismatch.
-- **Level 3:** Where do you put a check so the bug fails at once? Expected: an assertion in forward that the input length equals the column count, or a shape check between layers when the Network is built.
-- **Level 3:** A text model has a hidden state 768 wide and its input is one token id. Does the rule still hold? Expected: yes; the embedding maps the token to a 768 vector, and each later matrix has rows equal to its own width and columns equal to the previous width.
+- **Level 2:** 这个 2-3-1 网络一共有多少个参数？ Expected: 隐藏层有九个（六个权重和三个偏置），输出层有四个（三个权重和一个偏置）。
+- **Level 2:** 为什么形状写反后这个循环没有报错？ Expected: zip 会在较短序列处停止并忽略多余权重而不会抛出异常；矩阵计算库则会因维度不匹配而报错。
+- **Level 3:** 应该把检查加在哪里才能让缺陷立刻暴露？ Expected: 在 forward 中断言输入长度等于权重列数，或在构造 Network 时校验相邻层之间的维度衔接。
+- **Level 3:** 文本模型的隐藏状态宽 768，输入是一个词元编号，这条规则还成立吗？ Expected: 成立；嵌入层把词元映射成 768 维向量，之后每个权重矩阵的行数仍等于本层宽度、列数等于上一层宽度。
 
 ## Wrong answers
 
-- "The weight matrix is inputs by neurons, so 2 by 3 for the hidden layer." In this class each row holds one neuron's weights across all inputs, so the matrix is neurons by inputs.
-- "A wrong shape always raises an error." A library matmul raises; this loop with zip does not, and a framework can broadcast a wrong shape silently.
-- "There is one bias per input." A bias belongs to a neuron, so there is one per output of the layer.
+- "权重矩阵是输入数乘神经元数，所以隐藏层是 2 行 3 列。" 在这个类里每一行保存一个神经元对应所有输入的权重，因此矩阵是神经元数乘输入数。
+- "形状错了程序一定会报错。" 矩阵乘法库会报错，但这里基于 zip 的循环不会，而且现代框架中的广播机制也可能静默吞掉错误形状。
+- "每个输入对应一个偏置。" 偏置属于神经元而非输入，因此数量等于本层输出神经元个数。
 
 ## Taught in
 
-The [multi-layer networks lesson](../../../phases/03-deep-learning-core/02-multi-layer-networks/) builds this Layer class and traces the dimensions of the 2-3-1 network.
+[多层网络课程](../../../phases/03-deep-learning-core/02-multi-layer-networks/)构建了这个 Layer 类，并追踪了 2-3-1 网络每一层的张量维度。

@@ -1,6 +1,6 @@
 ---
 id: train-mode-and-eval-mode
-title: Test accuracy that changes with the same weights
+title: 权重不变但每次测试准确率都在变
 card: deep-learning
 kind: concept
 level: 1
@@ -16,44 +16,44 @@ related: [deep-learning/inverted-dropout-scale, deep-learning/layernorm-not-batc
 updated: 2026-11-03
 ---
 
-A saved model gives a different test accuracy each time you evaluate it on the same test set with the same weights. The data loader does not shuffle. What is the most likely cause, and which two layer types are involved?
+同一个已保存的模型，用完全相同的权重在同一个测试集上反复评估，每次得到的测试准确率却不一样，而且数据加载器并没有打乱顺序。最可能的原因是什么，涉及哪两类层？
 
 ## Short answer
 
-The model is still in training mode at test time. Dropout keeps zeroing random units, so each forward pass runs a different subnetwork, and batch normalization keeps using the mean and variance of the current batch instead of its running averages. Switch to evaluation mode before inference and turn gradient tracking off.
+模型在测试时仍然处于训练模式。随机失活会继续随机将部分单元置零，导致每次前向传播运行的都是不同的子网络；批归一化则会继续使用当前批次的均值和方差，而不是训练阶段收集的滑动平均。因此在推理前必须切换到评估模式并关闭梯度跟踪。
 
 ## Full answer
 
-### Two layers that behave differently by mode
+### 随模式改变行为的两类层
 
-| Layer | Training mode | Evaluation mode |
+| 层类型 | 训练模式 | 评估模式 |
 |---|---|---|
-| Dropout | zero each unit with probability p, scale the rest by 1 over (1 - p) | pass everything through unchanged |
-| Batch normalization | normalize with the batch mean and variance, update the running averages | normalize with the running averages |
+| 随机失活 | 以概率 p 将每个单元置零，其余按 1 除以 (1 - p) 缩放 | 原封不动透传所有输入 |
+| 批归一化 | 用当前批次均值与方差归一化，并更新滑动平均 | 直接用滑动平均进行归一化 |
 
-Both layers read one flag, the training flag of the module. In the mini framework, a Sequential container's train and eval methods set the flag on the container and on every module inside it. A framework does the same with model.train() and model.eval().
+这两类层都读取同一个标志位，即模块的训练标志。在迷你框架中，Sequential 容器的 train 和 eval 方法会同时设置容器自身以及内部每个子模块的标志位；主流框架也通过 model.train() 和 model.eval() 完成同样操作。
 
-### Why the accuracy moves
+### 为什么准确率会波动
 
-With dropout active, each forward pass draws a new mask, so the same input gives a different output and some predictions flip across the threshold. With batch statistics active, each prediction depends on which other rows sit in its batch, and a batch of one has a variance of zero, which makes the normalization meaningless. The lesson calls a forgotten eval call one of the most common bugs in deep learning, and this symptom is its signature.
+当随机失活处于开启状态时，每次前向传播都会抽样新的掩码，因此同一条输入会得出不同输出，部分样本的预测就会跨越分类阈值来回翻转。当批统计量处于开启状态时，每条样本的预测会受同批其他样本影响，而批大小为 1 时方差为零，归一化更是毫无意义。课程将忘记调用 eval 列为深度学习中最常见的缺陷之一，这个现象正是它的典型特征。
 
-### The fix and its mirror image
+### 修复方法及其镜像错误
 
-Call eval before inference and wrap the pass in no_grad, which also saves memory. Then call train again before the next epoch. The mirror bug is as common: a model left in evaluation mode after validation trains with dropout off and with batch norm's running averages frozen, so it loses its regularization and its inference statistics go stale.
+推理前调用 eval 并用 no_grad 包裹前向计算（还能节省显存），下一轮训练开始前再调用 train 切回训练模式。与之对称的镜像缺陷同样常见：验证结束后忘记切回训练模式，导致后续训练时随机失活关闭、批归一化的滑动平均冻结，模型既失去正则化，推理统计量也会停留在过时状态。
 
 ## Follow-ups
 
-- **Level 1:** What does dropout do in evaluation mode? Expected: nothing; it passes every value through unchanged, because the scaling was applied during training.
-- **Level 2:** Why can batch normalization not use batch statistics for a batch of one at test time? Expected: the variance of one sample is zero, so the statistics are meaningless; the running averages must be used.
-- **Level 2:** How does a container pass the mode to its children? Expected: its train and eval methods set the flag on the container and on every module inside it.
-- **Level 3:** You forget to switch back to training mode after validation. What happens in the next epoch? Expected: dropout stays off and batch norm stops updating its running statistics, so the model trains without regularization and its inference statistics go stale.
+- **Level 1:** 随机失活在评估模式下做什么？ Expected: 什么都不做；它会把所有值原样透传，因为缩放已经在训练阶段完成了。
+- **Level 2:** 为什么批归一化在测试时不能对批大小为 1 的输入使用批统计量？ Expected: 单个样本的方差为零，批统计量毫无意义，必须使用训练时积累的滑动平均。
+- **Level 2:** 容器如何把模式切换传递给内部子模块？ Expected: 容器的 train 和 eval 方法会在设置自身标志位的同时，递归设置内部每个子模块的标志位。
+- **Level 3:** 验证之后忘记切换回训练模式，下一轮会发生什么？ Expected: 随机失活会一直保持关闭，批归一化也停止更新滑动统计量，导致训练失去正则化且推理统计量变得陈旧。
 
 ## Wrong answers
 
-- "Set a random seed before each evaluation." That hides the symptom; the model still evaluates with dropout and batch statistics active, so the accuracy is wrong, just repeatably wrong.
-- "GPU arithmetic is nondeterministic, this is normal." That gives differences far below one changed prediction, not a moving accuracy.
-- "Remove dropout from the architecture." Dropout is a training time regularizer; the fix is to switch modes, not to delete the layer.
+- "每次评估前固定随机种子。" 这只是掩盖症状；模型依然在启用随机失活和批统计量的错误状态下评估，准确率只是稳定地算错而已。
+- "GPU 浮点运算本身具有非确定性，这很正常。" 硬件浮点微差的影响远不至于反复翻转分类预测，不会造成准确率明显漂移。
+- "从架构里删掉随机失活层。" 随机失活是训练期正则化手段，正确的做法是切换模式而不是删掉这一层。
 
 ## Taught in
 
-The [regularization lesson](../../../phases/03-deep-learning-core/07-regularization/) builds both layers in both modes, and the [mini framework lesson](../../../phases/03-deep-learning-core/10-mini-framework/) adds the training flag to every module.
+[正则化课程](../../../phases/03-deep-learning-core/07-regularization/)在两种模式下实现了这两类层，[迷你框架课程](../../../phases/03-deep-learning-core/10-mini-framework/)则为每个模块添加了训练模式标志。

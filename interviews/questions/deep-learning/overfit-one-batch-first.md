@@ -1,6 +1,6 @@
 ---
 id: overfit-one-batch-first
-title: The 30 second check before a multi-day run
+title: 多日长训之前只需 30 秒的入门检查
 card: deep-learning
 kind: design
 level: 3
@@ -16,51 +16,51 @@ related: [deep-learning/loss-stuck-at-log-classes, deep-learning/missing-zero-gr
 updated: 2026-11-03
 ---
 
-You are about to launch a multi-day training run on a new architecture with a new data pipeline. Design a check that runs in about 30 seconds and must pass before the run starts. List the classes of bugs it catches and the ones it does not.
+你正准备用新架构和新数据流水线启动一次持续数天的训练。请设计一项大约 30 秒就能跑完、必须在正式开跑前通过的前置检查，并列出它能抓出哪些类别的缺陷以及抓不出哪些缺陷。
 
 ## Short answer
 
-Take one small batch of 8 to 32 samples and train on it alone for a few hundred steps. The loss must fall to near zero and the training accuracy must reach 100 percent. A pass shows that the loss function, the backward pass and the optimizer hookup work, and that the model can fit this batch, but not that each input has its correct label, because a model can memorize a wrong but consistent pairing as well. It says nothing about generalization, leakage or the full data loader, so it is the first gate and not the last.
+取一个包含 8 到 32 个样本的小批次，仅在它上面训练几百步，要求损失降到接近零且训练准确率达到 100%。通过测试能证明损失函数、反向传播和优化器连接正常工作且模型有能力拟合该批次，但无法证明每个输入都配对了正确标签，因为模型同样能死记硬背一套错位但稳定的配对。它也不能说明泛化能力、数据泄漏或全量数据加载器的正确性，因此只是第一道门禁而非最后一道。
 
 ## Full answer
 
-### The test
+### 检查方法
 
-The debugging lesson calls this the single most important technique in deep learning. Fix a batch, build a fresh model and optimizer, and loop: zero the gradients, forward, loss, backward, step. Print the loss and accuracy every 50 steps. The lesson's implementation runs 200 steps and treats a final loss above 0.1 as a failure.
+神经网络调试课程将它称为深度学习中最重要的一项技术。固定一个小批次，构建全新的模型和优化器并执行循环：梯度清零、前向传播、计算损失、反向传播、参数更新，每 50 步打印一次损失和准确率。课程参考实现运行 200 步，并把最终损失仍高于 0.1 判定为失败。
 
-### What a failure means
+### 失败说明什么
 
-Any of these, and the lesson lists them:
+说明存在以下某类问题，课程给出了明确清单：
 
-- a loss function that does not match the output layer;
-- a broken backward pass or a detached graph;
-- an optimizer built before the model's parameters existed, so it updates nothing;
-- inputs and labels out of step;
-- an architecture too small to represent even this batch.
+- 损失函数与输出层不匹配；
+- 反向传播损坏或计算图被分离；
+- 优化器在模型参数创建之前就已完成实例化，导致什么都不更新；
+- 输入与标签错位；
+- 网络架构容量太小，连这一个批次都拟合不了。
 
-Each of these would also break the full run, and there it would show up hours later as a slow or flat loss with twenty possible causes. Here it shows up in seconds with five.
+这些问题同样会毁掉全量长训，只不过在长训里要等数小时后才表现为损失走平或下降极慢，背后有二十种可能原因；而在这里只需几秒钟就把范围缩小到五种。
 
-### What a pass does not prove
+### 通过也不能证明什么
 
-The test overfits by design, so it says nothing about generalization. A model can memorize any consistent labels, so a wrong pairing of inputs and labels inside the fixed batch also passes. It uses one batch, so a shuffle that unpairs inputs and labels across the full set, a normalization computed on the full dataset, duplicate rows across splits, or label noise can all survive it. The lesson's checklist continues after it: print the model summary and check the parameter count, run one forward pass on random data and check the output shape, train for 5 epochs and confirm the loss falls, check activation statistics for dead or exploding layers, check the gradient flow across layers, and print 5 random samples with their labels.
+该测试本身就是刻意过拟合，因此不能代表任何泛化能力。只要标签保持一致，模型就能背下任何映射，所以固定批次内输入与标签配对错误也能通过测试。此外它只使用单个批次，跨全集打乱时弄乱配对、在全量数据集上做统计归一化、划分间存在重复样本，或标签本身有噪声，都可能逃过这项检查。课程的完整检查清单在它之后还包括：打印模型摘要并核对参数量、用随机数据跑一次前向传播检查输出形状、训练 5 轮确认损失下降、检查各层激活统计量排查死亡或爆炸层、检查跨层梯度流，以及打印 5 条随机样本及其标签做人工核验。
 
-### Make it a gate
+### 把它做成硬性门禁
 
-Run it at startup on a fixed batch, assert the final loss is below the threshold, and refuse to start the long run when it fails. Run it again whenever the architecture or the pipeline changes.
+在训练启动时先于固定批次上运行这项检查，断言最终损失低于阈值，一旦失败就拒绝启动长训。每当模型架构或数据流水线发生变化时，都要重新运行它。
 
 ## Follow-ups
 
-- **Level 3:** The loss on the one batch stalls well above the threshold. Name three suspects. Expected: a loss that does not match the output layer, an optimizer built before the model's parameters were created, or a model too small to fit the batch.
-- **Level 3:** Why 8 to 32 samples? Expected: small enough that a correct model memorizes it in a few hundred steps, so a failure is unambiguous and the test stays fast.
-- **Level 4:** The test passes and the full run later shows training accuracy at chance. What does the pass rule out, and what remains? Expected: the model and loop can learn, so what remains is the full data path: a shuffle that unpairs inputs and labels, or normalization computed differently for the full set.
-- **Level 4:** How do you turn this into a gate in a training script? Expected: run it on a fixed batch at startup, assert the final loss is below the threshold, refuse to start the long run on a failure, and rerun it whenever the architecture or pipeline changes.
+- **Level 3:** 单批上的损失一直停在远高于阈值的位置，请列出三个嫌疑对象。 Expected: 损失函数与输出层不匹配、优化器在模型参数创建之前就构造好了，或者模型太小连这个批次都拟合不了。
+- **Level 3:** 为什么选 8 到 32 个样本？ Expected: 样本量足够小，正常模型在几百步内就能完全记住，从而让失败信号毫无歧义且检查耗时很短。
+- **Level 4:** 单批检查通过了，但后续全量训练的准确率只有随机猜测水平。通过检查排除了什么，还剩什么原因？ Expected: 排除了模型和训练循环本身无法学习的问题，剩下的嫌疑集中在全量数据链路上，比如全局打乱破坏了输入标签配对，或者全量归一化计算方式不一致。
+- **Level 4:** 如何将它改造成训练脚本里的自动化门禁？ Expected: 在启动阶段用固定批次运行检查并断言最终损失低于阈值，不通过直接退出不启动长训，并在架构或数据流水线改动后强制重跑。
 
 ## Wrong answers
 
-- "A passing test means the model will generalize." It proves the model can memorize one batch; generalization needs the validation curve.
-- "Skip it, the full run shows problems soon enough." The run shows a symptom hours later and the symptom fits many causes; the test isolates the loop in seconds.
-- "Use the whole training set for a few epochs instead." That is the full run; a small batch is what makes a failure unambiguous and fast.
+- "通过单批测试就说明模型能够泛化。" 它只证明模型能记住这一小批数据，泛化能力必须看验证集曲线。
+- "直接开跑算了，全量训练很快就会暴露问题。" 全量跑数小时后才看到的症状往往对应多种可能原因，而单批测试几秒内就能定位训练循环缺陷。
+- "干脆用整个训练集跑几轮代替。" 那已经相当于跑全量训练了；正是小批次才让失败信号既明确又快速。
 
 ## Taught in
 
-The [debugging lesson](../../../phases/03-deep-learning-core/13-debugging-neural-networks/) implements the test, lists what it catches, and places it first in the pre-training checklist.
+[神经网络调试课程](../../../phases/03-deep-learning-core/13-debugging-neural-networks/)实现了这项测试，列出了它能捕捉的缺陷类别，并将其置于训练前检查清单的首位。

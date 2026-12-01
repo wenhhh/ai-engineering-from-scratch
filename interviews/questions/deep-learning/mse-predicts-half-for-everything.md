@@ -1,6 +1,6 @@
 ---
 id: mse-predicts-half-for-everything
-title: A classifier that predicts 0.5 and has a low loss
+title: 对所有输入都预测 0.5 却损失很低的分类器
 card: deep-learning
 kind: concept
 level: 2
@@ -16,47 +16,47 @@ related: [deep-learning/softmax-cross-entropy-gradient, deep-learning/loss-stuck
 updated: 2026-11-03
 ---
 
-A binary classifier trained with mean squared error on a balanced dataset settles on an output near 0.5 for every input. The loss is low and stable, and the optimizer reports no problem. Explain why the optimizer is content and which loss you switch to.
+一个在均衡数据集上用均方误差训练的二分类器，最终对每条输入都输出接近 0.5 的预测值。损失值很低且保持平稳，优化器看起来毫无异常。请解释为什么优化器会停在这里，以及你应该改用哪种损失函数。
 
 ## Short answer
 
-With two classes split evenly, a constant output of 0.5 gives a squared error of 0.25 on every row, which the lesson calls the minimum MSE a model can reach without learning anything, and the sigmoid's flat regions give MSE almost no gradient near a confident wrong answer. Cross-entropy charges minus the log of the predicted probability of the true class: 0.693 for 0.5, 0.01 for 0.99 and 4.6 for 0.01, so it pushes each prediction toward its label. Switch to binary cross-entropy.
+当两个类别各占一半时，恒定输出 0.5 在每条样本上都能得到 0.25 的平方误差，课程称之为模型什么都不学就能达到的最小均方误差，而且 sigmoid 的平坦饱和区会使 MSE 在自信却判错时几乎没有梯度。交叉熵则按真实类别预测概率的负对数惩罚模型：预测 0.5 时损失为 0.693，预测 0.99 时为 0.01，预测 0.01 时高达 4.6，从而有力地把每个预测推向真实标签。因此应当改用二元交叉熵损失。
 
 ## Full answer
 
-### Why MSE is content
+### 为什么均方误差会满足于 0.5
 
-MSE averages the squared gap between the prediction and the label. Its gradient with respect to a prediction is linear in the gap. The prediction passes through a sigmoid, whose derivative is p(1 - p) and is near zero when p is near 0 or 1. A confident wrong answer, p near 0 for a positive row, sits exactly where the sigmoid is flat, so the update is tiny. A model can lower the loss a little by moving everything toward the middle and then stop, because the gradient has little left to say.
+均方误差对预测值与标签之差的平方求平均，损失对预测概率的梯度与差值成线性关系。而预测概率由 sigmoid 产生，sigmoid 的导数为 p(1 - p)，当 p 接近 0 或 1 时导数趋近于零。于是，一个自信但完全错误的预测（例如正样本却给出接近 0 的概率）恰好落在 sigmoid 最平坦的区域，导致参数更新微乎其微。模型只需把所有输出往中间推一推就能略微降低损失，随后因为梯度几乎消失而停滞不前。
 
-### Why cross-entropy is not
+### 为什么交叉熵不会停滞
 
-Binary cross-entropy is minus y log p minus (1 - y) log (1 - p). Its derivative with respect to p is minus y over p plus (1 - y) over (1 - p). For a positive row with p near 0 that is about minus 1 over p, which grows without bound as p falls. The log undoes the sigmoid: the derivative of the loss with respect to the logit is the prediction minus the target, linear in the error and never flat. The lesson's scale: a right answer at 0.99 costs 0.01, a wrong answer at 0.01 costs 4.6, a ratio of about 460.
+二元交叉熵的公式为负 y log p 减去 (1 - y) log (1 - p)，它对 p 的导数是负 y 除以 p 加上 (1 - y) 除以 (1 - p)。对于正样本且 p 接近 0 的情况，该导数约等于负 1 除以 p，随着 p 趋近 0 而无界增大。对数运算抵消了 sigmoid 的非线性：损失对 logit 的导数直接就是预测概率减去真实目标，与误差成线性关系，永远不会在饱和区变平。课程对比了惩罚力度：对的答案给到 0.99 代价只有 0.01，错的答案给到 0.01 代价高达 4.6，相差约 460 倍。
 
-### The multi-class version
+### 多分类下的对应情形
 
-Categorical cross-entropy on a one-hot target reduces to minus the log of the probability of the true class. A random guess among 10 classes puts probability 0.1 there and costs 2.3; a probability of 0.9 costs 0.105. A loss stuck near 2.3 on a 10 class problem is the multi-class twin of the 0.5 symptom.
+独热编码目标上的多分类交叉熵化简为真实类别预测概率的负对数。在 10 个类别间随机猜测会给真实类别分配 0.1 的概率并产生 2.3 的损失，而给出 0.9 概率时损失为 0.105。十分类问题中损失停在 2.3 附近，正是二分类停在 0.5 的多分类孪生症状。
 
-### When the switch does not help
+### 更换损失函数也无济于事的时候
 
-The switch helps only when the inputs carry signal about the label. On balanced data with no predictive features, both losses are lowest at a constant 0.5, so cross-entropy settles there too. Check that a simple model beats the constant before you blame the loss.
+改用交叉熵只在输入确实包含与标签相关的信号时才有效。在特征毫无预测能力的均衡数据上，两种损失都在恒定输出 0.5 处取得最小值，因此交叉熵同样会停在那里。责怪损失函数之前，先确认简单基线模型能否胜过常数预测。
 
-### Where MSE belongs
+### 均方误差真正适用的场景
 
-Regression on real valued targets, where a linear gradient in the error is what you want. For targets with heavy outliers, MAE or a Huber loss are the lesson's alternatives.
+实数值目标的回归任务，因为那里正需要与误差成正比的线性梯度。如果目标值存在严重离群点，课程推荐改用平均绝对误差或 Huber 损失。
 
 ## Follow-ups
 
-- **Level 2:** Write the derivative of binary cross-entropy with respect to p. Expected: minus y over p plus (1 - y) over (1 - p), which grows without bound when p is near 0 for a positive row.
-- **Level 2:** Why does a prediction of 0.5 cost 0.693 under cross-entropy? Expected: it is minus the natural log of 0.5.
-- **Level 3:** After the sigmoid, differentiate cross-entropy by the logit. What do you get? Expected: the prediction minus the target; the log cancels the sigmoid's derivative.
-- **Level 3:** When is MSE the right loss? Expected: regression on real valued targets; for heavy outliers, MAE or a Huber loss.
+- **Level 2:** 写出二元交叉熵对预测概率 p 的导数。 Expected: 负 y 除以 p 加上 (1 - y) 除以 (1 - p)，当正样本对应的 p 接近 0 时该导数会无界增大。
+- **Level 2:** 为什么交叉熵下预测 0.5 的代价是 0.693？ Expected: 因为 0.693 正好是 0.5 的负自然对数。
+- **Level 3:** 经过 sigmoid 之后，把交叉熵对 logit 求导会得到什么？ Expected: 得到预测概率减去真实目标，因为对数抵消了 sigmoid 的导数。
+- **Level 3:** 什么时候适合使用均方误差？ Expected: 用于实数值目标的回归任务；若存在大量离群点，则改用平均绝对误差或 Huber 损失。
 
 ## Wrong answers
 
-- "Lower the learning rate so MSE converges properly." The 0.5 output is where MSE is content; a smaller step arrives there more slowly.
-- "MSE and cross-entropy have the same minimizer, so it does not matter." They agree only at a perfect fit. Away from it, MSE's gradient flattens where cross-entropy's grows.
-- "Use accuracy as the loss instead." Accuracy has no useful gradient; the optimizer needs a smooth loss.
+- "调低学习率让 MSE 正常收敛。" 0.5 本身就是 MSE 安于停留的位置，更小的步长只会让它更慢地走到那里。
+- "MSE 和交叉熵的全局最小值点相同，所以用哪个都无所谓。" 两者只在完美拟合时一致；在远离最优点时，MSE 的梯度在错误区变平而交叉熵的梯度反而增大。
+- "直接用准确率作为损失函数。" 准确率几乎处处没有可用梯度，优化器需要平滑可导的损失函数。
 
 ## Taught in
 
-The [loss functions lesson](../../../phases/03-deep-learning-core/05-loss-functions/) opens with this failure and derives both gradients.
+[损失函数课程](../../../phases/03-deep-learning-core/05-loss-functions/)开篇就展示了这一失效案例，并推导了两种损失的梯度。
