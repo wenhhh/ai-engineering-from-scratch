@@ -1,98 +1,99 @@
-# Escreva especificações que preservem o julgamento
+# 编写保留判断空间的规格(Escrever especificações que preservam o julgamento)
 
-> Uma especificação útil fixa invariantes e evidências, deixando as opções de implementação reversíveis abertas.
+> Há regras úteis fixadas e invariavelmente evidenciadas, ao mesmo tempo que abrem opções de implementação reversíveis.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 50
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 课
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Resultados separados, invariantes, exemplos, não-objetivos e prova.
-- Marque as decisões como fechadas, limitadas ou delegadas.
-- Preserva o julgamento dos agentes onde as escolhas são baratas e reversíveis.
-- Requerem postos de controlo humanos onde as consequências ou o comportamento público mudem.
+- 区分成效、不变量、示例、非目标与证明──
+- Marcar as decisões para ser bloqueadas, definidas ou encarregadas.
+- Em escolha custo baixo e oposição, manter o espaço de julgamento inteligente.
+- 后果或公开行为变化时要求人工检查点──
 
-## Dois extremos maus
+## 两个糟糕极端 (Dois Extremos Ruins)
 
-Uma tarefa abaixo especificada pede a um agente para adivinhar o sistema.
+As tarefas de prescrição insuficiente impedem as exigências reais do sistema de adivinhação do corpo inteligente; as tarefas de prescrição exceto fazem com que seja realizada de acordo com um projeto que já pode ter sido errôneo.
 
-O meio útil é um contrato executável:
+Há um meio de via executável:
 
-| Surface | Purpose |
+| 方面 | 用途 |
 |---|---|
-| Outcome | The observable result |
-| Invariants | Conditions that must always remain true |
-| Examples | Concrete cases that reveal intent |
-| Non-goals | Adjacent behavior intentionally excluded |
-| Decision policy | Which choices are locked, bounded, or delegated |
-| Proof | Evidence required before completion |
+| 成效（Outcome） | 可观察结果 |
+| 不变量（Invariants） | 必须始终成立的条件 |
+| 示例（Examples） | 揭示意图的具体案例 |
+| 非目标（Non-goals） | 有意排除的相邻行为 |
+| 决策政策（Decision Policy） | 哪些选择锁定、有界或委托 |
+| 证明（Proof） | 完成前需要的证据 |
 
-## Três modos de decisão
+## 三种决策模式 (Três modos de decisão)
 
-- **Locked:**O agente não deve escolher. Uso para compatibilidade pública, autoridade, segurança, custo irreversível ou compromisso com o produto.
-- **Bounded:**O agente pode escolher dentro de limites explícitos. Uso para orçamentos de pesquisa, contagens de retest, dependências permitidas ou uma família de interface conhecida.
-- **Delegated:**O agente é dono da escolha e deve explicá-la.
+- **锁定（Locked）：**O corpo inteligente deve ser escolhido.
+- **有界（Bounded）：**O corpo inteligente pode ser escolhido dentro de uma limitação definida.
+- **委托（Delegated）：**O corpo inteligente tem o direito de escolha, e deve ser explicado.
 
 ```mermaid
 flowchart LR
-  D[Decision] --> C{Consequence and reversibility}
-  C -->|High consequence| L[Locked]
-  C -->|Known safe range| B[Bounded]
-  C -->|Cheap and reversible| A[Delegated]
-  L --> H[Human checkpoint]
-  B --> P[Agent proposes within limits]
-  A --> I[Agent implements and proves]
+  D[决策] --> C{后果与可逆性}
+  C -->|后果重大| L[锁定]
+  C -->|已知安全范围| B[有界]
+  C -->|成本低且可逆| A[委托]
+  L --> H[人工检查点]
+  B --> P[智能体在限制内提出方案]
+  A --> I[智能体实现并证明]
 ```
 
-## Especifique o comportamento por meio de exemplos
+## 通过示例规定行为 (especificar o comportamento através de exemplos)
 
-Exemplos comprimem a intenção melhor do que adjetivos. Helpful, robust, e production-ready não são executáveis. Um pequeno conjunto de exemplos normais, vantagem, falha e proibidos dá ao construtor e verificador algo concreto.
+Exemplos: um grupo de casos normais, de fronteiras, de falhas e de proibições, que permitam que os construtores e verificadores tenham objetos específicos.
 
-Os exemplos não substituem as invariantes.
+Demonstrar que o exemplo não pode substituir a variação.
 
-## Prova deve corresponder à alegação
+## 证明必须匹配主张(Pruva Deve corresponder à alegação)
 
-- Um teste unitário prova um contrato de função local.
-- Um teste de fio prova a serialização e o comportamento de transporte.
-- Uma viagem de navegador prova um caminho de interface.
-- Um conjunto de repetições prova o comportamento sobre casos representativos.
-- Um registro de auditoria prova que os limites de autoridade foram mantidos.
+- 单元测试证明局部函数契约──
+- 网络测试证明序列化与传输行为──
+- 浏览器操作流程证明界面路径──
+- Reagirem a um processo de representação de provas.
+- 审计日志证明 O limite de direitos é respeitado.
 
-Não aceite uma camada inferior como prova de uma alegação de camada superior.
+Não aceites provas de nível inferior para provar a existência de nível superior.
 
-## Preserve as desconhecidas de propósito
+## "Tenho intenção de preservar os desconhecidos "
 
-Uma especificação pode dizer que a execução pode escolher qualquer fonte de somente leitura que retorne dentro do orçamento temporal.
+ regulamentação pode ser dito  implementar qualquer escolha que possa retornar dentro do orçamento do tempo 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 🏼 ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ ♀ 
 
-As especificações devem evoluir quando as evidências mudarem. Preservar a razão por trás de escolhas fechadas e limitadas para que equipes posteriores possam revê-las sem arqueologia.
+Quando as provas mudam, as regras também devem evoluir.
 
-## Construí-lo
+## 动手实现(Construir)
 
-O laboratório valida todas as superfícies do contrato, verifica os modos de decisão e escreve.`outputs/executable-specification.json`- Não .
+实验证契约的各个方面,检查决策模式,并写入 `outputs/executable-specification.json`- Não.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Mover a decisão de produção-escrever de bloqueado para delegado. Explique por que o esquema aceita o valor mas o risco do produto não.
+A produção será transferida para a produção, mas não será transferida para a produção.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Converte um bilhete de atrasos nas seis superfícies de especificação.
-2. Substituir três instruções de execução por uma invariante e dois exemplos.
-3. Marque todas as decisões e justifique cada escolha bloqueada ou limitada.
-4. Adicione um recibo de prova para cada invariante.
-5. Eliminar uma restrição que não tenha provas ou razões para o risco.
+1. O processo de transformação de um só trabalho em norma será de seis aspectos:
+2. Usar um constante em vez de dois exemplos.
+3. Marcar cada decisão, e explicar a base de cada bloqueio ou seleção.
+4. Por cada número de provas adicionadas.
+5. 移除一项没有证据或风险依据的约束──
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para a relação entre metas, especificações precisas, validação, acordo e evolução.
-- [Zave and Jackson, Four Dark Corners of Requirements Engineering](https://doi.org/10.1145/267895.267896), para a separação de pressupostos, requisitos e especificações ambientais.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398), para preservar o porquê de existir uma exigência e de onde veio.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir os objetivos, especificar as regras, verificar a relação entre o consenso e o desenvolvimento.
+- [Zave 与 Jackson：需求工程的四个暗角（Four Dark Corners of Requirements Engineering）](https://doi.org/10.1145/237432.237434), discussão de assuntos ambientais, necessidades e regras.
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398), discutir a necessidade de conservação de que é que existe e de que é que se trata.
 
-## O que você guarda
+## 保留产物 (O que você guarda)
 
-- Não .`outputs/executable-specification.json`Torna-se o contrato que os agentes de codificação e os revisores humanos compartilham.
+- Não .`outputs/executable-specification.json` tornou-se um acordo comum entre os programadores e os revisores artificiais.

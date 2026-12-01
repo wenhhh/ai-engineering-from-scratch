@@ -1,125 +1,126 @@
-# Faça um plano de execução baseado em evidências
+# 构建有证据支的执行计划 (Construir um plano de execução baseado em evidências)
 
-> Um plano não é uma lista de tarefas mais bonita, é um gráfico de dependência em que cada mudança tem uma razão e cada nó terminal tem uma prova.
+> O plano não é um plano de espera mais bonito, mas uma figura de dependência: cada mudança tem razão, cada ponto final tem provas de conclusão.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 43
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 43 课
+**Time:** 约 65 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Converte um quadro de tarefa em itens de trabalho com evidências e provas.
-- Ordem de modelo como dependências em vez de sequência de prosa.
-- Detectar fatos perdidos, dependências desconhecidas e ciclos antes de editar.
-- Passo separado que pode correr juntos de passos que devem esperar.
+- Transformar o quadro de tarefas em um trabalho com base e provas de conclusão.
+- Usar relações dependentes e não narrativas.
+- 编辑前检测 缺失事实、未知依赖和环路──
+- 区分可同时运行与必须等待的步骤──
 
-## Por que os planos dos agentes falham
+## 智能体计划为何失败 (Por que os planos dos agentes falham)
 
-Os planos fracos repetem o pedido no tempo futuro:
+薄弱计划只是用未来时重复请求:
 
-1. Atualize a API.
-2. Adicionar testes.
-3. Atualizar a documentação.
+1. 更新API♪
+2. 添加测试──
+3. - Não.
 
-Nada nessa lista diz o que foi encontrado, por que esses arquivos são corretos, quais contratos mudam primeiro, ou o que pode acontecer simultaneamente.
+Esta lista não explica o que a pesquisa descobriu, por que os documentos devem ser alterados, quais os acordos devem ser alterados, nem quais os trabalhos que podem ser desenvolvidos.
 
-Um plano sólido estabelece cinco compromissos para cada item de trabalho:
+Um plano confiável requer cinco coisas específicas para cada trabalho:
 
-| Commitment | Purpose |
+| 承诺 | 用途 |
 |---|---|
-| Identifier | Stable reference for dependencies and handoff |
-| Change | The smallest behavior or contract change |
-| Evidence | Repository facts that justify the change |
-| Dependencies | Work that must be true first |
-| Proof | The exact check that closes the item |
+| 标识符（Identifier） | 依赖与交接中的稳定引用 |
+| 变更（Change） | 最小行为或契约变更 |
+| 依据（Evidence） | 支持变更的仓库事实 |
+| 依赖（Dependencies） | 必须先成立的工作 |
+| 证明（Proof） | 关闭工作项的确切检查 |
 
-## Planeje o contrato antes de executá-lo
+## 先规划契约,再规划实现 (Planar o contrato antes de sua execução)
 
-Quando várias superfícies dependem do mesmo comportamento, define o comportamento primeiro. Testes, implementação, documentação e integração podem então compartilhar um contrato em vez de inventar quatro versões.
+Quando vários elementos dependem do mesmo comportamento, deve-se definir o comportamento. Assim, o teste, a realização, o arquivo e a integração podem partilhar um acordo, evitando que cada um deles forme uma versão em conflito com o outro.
 
 ```mermaid
 flowchart LR
-  C[Contract] --> I[Implementation]
-  C --> D[Documentation]
-  I --> G[Integration gate]
+  C[契约] --> I[实现]
+  C --> D[文档]
+  I --> G[集成关卡]
   D --> G
 ```
 
-O gráfico expõe a simultaneidade segura. A implementação e a documentação podem prosseguir juntas após o contrato ser fixado.
+O documento mostra que a segurança e a evolução: após o acordo ser fixado, a realização e o processo de elaboração podem ser realizados simultaneamente, a integração e a espera dos dois.
 
-## Evidências mudam o plano
+## 证据改变计划 (evidência muda o plano)
 
-A evidência do depósito não é decoração, deve ser capaz de alterar a obra:
+仓库证据不是装饰,应能改变工作:
 
-- Um auxiliar existente remove uma nova abstração planejada.
-- Um teste de compatibilidade obriga a uma mudança.
-- Uma restrição de implantação muda uma mudança de esquema para outra tarefa.
-- Um tipo de resposta pública altera a ordem de execução e documentação.
+-  existem funções auxiliares que deixam de ser necessárias novas abstrações no plano
+- 兼容性测试迫使计划增加迁移步骤──
+- 部署约束使数据模式 (Sistema) mudança deve ser transferida para outra tarefa.
+- Public Response Type Change Implementation e a ordem dos documentos.
 
-Se as provas não podem alterar o plano, provavelmente não são provas para essa decisão.
+Se a evidência não puder mudar o plano, é muito provável que não seja baseada na decisão.
 
-## Projeto para Interrupção
+## 为中断设计(Design for Interruption)
 
-As sessões de agente de codificação terminam inesperadamente.
+编程智能体会话会意外结束――可恢复计划的工作项足够小,让另一次会话能判断:
 
-- qual item está completo;
-- que prova foi apresentada;
-- quais os artefatos foram alterados;
-- quais dependências estão agora desbloqueadas;
-- Qual é o próximo item seguro.
+- 哪项已完成;
+- 哪项证明已运行;
+- 哪些产品改变了;
+- 哪些 dependencies have been lifted blocks;
+- O que é que é segurança?
 
-Não codifique o estado apenas nas caixas de seleção dentro de um chat.
+Não apenas em um chat em um quadro de seleção em um estado de código.
 
-## Validação do plano
+## 计划验证(Validação do plano)
 
-Rejeitar o plano antes da execução quando:
+A situação em que se verificou o plano de rejeição de execução:
 
-- O identificador é duplicado;
-- um objeto de trabalho não contém provas;
-- um objeto de trabalho não tem provas;
-- uma dependência designa um item desconhecido;
-- O gráfico contém um ciclo;
-- A primeira ação irreversível ocorre antes de a incerteza relevante ser resolvida.
+- 标识符重复;
+- 工作项没有依据;
+- 工作项未完成证明;
+- Dependendo de um projecto desconhecido;
+- 图中存在环路;
+- Antes de resolver a incerteza, já foi executado o primeiro movimento irreversível.
 
-Os primeiros cinco controlos são mecânicos, o último exige julgamento e deve ser convocado explicitamente.
+O primeiro passo é o de um exame de máquinas.
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Modela os itens de trabalho, valida os seus recibos, calcula as ondas de execução com um tipo topológico e escreve `outputs/evidence-plan.json`- Não .
+`code/main.py`Para os trabalhos de construção, de verificação, de cálculo de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de execução, de`outputs/evidence-plan.json`- Não.
 
-- Correr .
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-O exemplo produz três ondas. A definição de contrato é executada primeiro. A implementação e a documentação são executadas juntas. O portão de integração é executado em último.
+Demonstrar três ondas de execução: primeiro definir um acordo, depois executar o documento, e depois executar o processo de integração.
 
-## Usá-lo com um agente de codificação
+## Com o programa inteligente corpo (Use It with a Coding Agent)
 
-Peça ao agente para produzir o plano antes de alterar os arquivos.
+让智能体在修改文件前产出计划──审查三件事:
 
-1. Cada reivindicação de caminho e comportamento tem um recibo de depósito.
-2. Cada item tem uma prova clara de conclusão.
-3. O gráfico retarda o trabalho caro ou irreversível até que a incerteza da qual depende seja resolvida.
+1. Cada caminho e comportamento tem um credencial de armazenamento.
+2. Cada trabalho tem uma prova de conclusão definida.
+3. O trabalho será caro ou irreversível até que a incerteza dependente seja resolvida.
 
-Aproveite o plano, não uma promessa vaga de ser cuidadoso.
+批准是计划,而非会小心的含糊承诺──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um item de migração que requer aprovação humana explícita.
-2. Crie um ciclo e explique o desacordo oculto por trás dele.
-3. Divide um item que tem dois comandos de prova.
-4. Adicione um item de trabalho que possa funcionar na segunda onda sem tocar em nenhum dos ramos existentes.
-5. Render o plano como Markdown, mantendo o JSON como a fonte da verdade.
+1. Adicionar um projecto de migração que necessita de aprovação artificial.
+2. 创建环路,并解释其背后隐藏的产品分歧──
+3. 拆分一包含两条证明命令的工作项──
+4. Adicionar um que possa ser executado na segunda onda e não se refere a dois trabalhos existentes.
+5. O programa será colocado em Markdown, mantendo JSON como fonte de facto.
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para a relação iterativa entre metas, especificações, acordo e evolução.
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948), para ordenar o desenvolvimento em torno da resolução de riscos em vez de uma sequência linear fixa.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir as relações entre objetivos, regras, consenso e desenvolvimento.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948), discussão em torno da desintegração do risco e não do desenvolvimento de arranjos de ordem linear fixa.
 
-## O que você guarda
+## 保留产物 (O que você guarda)
 
-- Não .`outputs/evidence-plan.json`Torna-se o contrato de delegação na próxima aula.
+- Não .`outputs/evidence-plan.json`                                                                                                                                                                                                                                                              

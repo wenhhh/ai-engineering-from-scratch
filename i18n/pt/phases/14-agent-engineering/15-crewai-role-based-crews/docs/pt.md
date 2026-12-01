@@ -1,67 +1,67 @@
-# Equipes de agentes baseadas em funções  Funções, tarefas, processos
+# 基于角色的智能体团队:角色、任务、执行过程(Role-Based Agent Teams  Roles, Tasks, Processes)
 
-> Quatro primitivas: Agente, tarefa, tripulação, processo. Duas formas de nível superior: equipes (autônoma, colaboração baseada em papéis) e fluxos (evento-driven, determinista). CrewAI é a implementação de referência de 2026, e seus documentos são contundentes: "para qualquer aplicação pronta para produção, comece com um fluxo".
+> O grupo de trabalho é uma das principais atividades da indústria de tecnologia da informação. O grupo de trabalho é uma das principais atividades da indústria de tecnologia da informação.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)
-**Time:** ~75 minutes
+**Languages:** Python (with numpy)
+**Prerequisites:** 阶段 14 · 12（工作流模式，Workflow Patterns）、阶段 14 · 14（参与者模型，Actor Model）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear os quatro primitivos da CrewAI (Agente, Tarefa, Equipamento, Processo) e o que cada um possui.
-- Distinguir Sequenciais, Hierárquicos e o processo de Consenso planejado; escolher um por carga de trabalho.
-- Distinguir as equipas (baseadas em funções autônomas) das fluxos (determinísticas orientadas por eventos) e explicar a recomendação de produção dos docentes.
-- Ferramentas de fio com o `@tool`decorador e `BaseTool`Subclasse; razão sobre saídas estruturadas versus texto livre.
-- Nomear os quatro tipos de memória CrewAI e quando cada um paga.
-- Implementar uma equipe de três agentes (investigador, escritor, editor) que produz um resumo.
-- Determine os três modos de falha da CrewAI: "Inflação rápida", "imposto de gerente-LLM", "transmissões frágeis".
+- Descobre os quatro elementos básicos da tripulação: Agente, tarefa, tripulação, processo, e respectivas responsabilidades.
+- 区分顺序式 (sequenciais) 分层式 (hierárquico) 和计划中的共识式 (consenso) Execução processo, para cada tipo de trabalho
+- 区分自主、基于角色的 Crew与事件驱动、确定性的流程,解释文档中的生产建议──
+-  através `@tool`装饰器和 `BaseTool`O que é o "conjunto de texto"
+- Explique os quatro tipos de memória da CrewAI, e quando eles valem a pena ser usados.
+- Usando o Python normal, o pesquisador, o escritor, o editor e o seu grupo de pesquisadores, geram um briefing.
+- Identificar os quatro tipos de falhas da CrewAI: 提示词膨胀、管理者 LLM 额外成本、脆弱交接、将 Crew 直接用于生产──
 
-## O problema
+## 问题(O problema)
 
-As equipes que adotam estruturas multi-agentes atingem a mesma parede. "Collaboração autónoma" soa muito bem em uma demonstração. Então um cliente arquivou um bug e você precisa de repetição determinista. Ou financeiro pergunta quanto custa uma equipe de LLM-routed por rodada. Ou em chamada precisa saber qual agente ficou parado às 3 da manhã.
+ A colaboração autónoma parece ser uma boa ideia, mas depois o relatório do cliente é falho, você precisa de uma resposta de certeza; perguntas financeiras sobre o quanto a equipe do LLM gasta por via de operação; funcionários precisam saber que o corpo inteligente está parado às 3 da manhã;;
 
-As equipes de forma livre com direção LLM não respondem a nenhuma delas de forma limpa.
+A equipa do LLM não consegue responder claramente a estas perguntas.
 
-A divisão da CrewAI é honesta sobre o comércio. Equipes para trabalho colaborativo, baseado em papéis, exploratório. Fluxos para produção orientada a eventos, de propriedade de código, auditable.
+A divisão da CrewAI expressou claramente esse peso: a equipe usa-se para a exploração de trabalho baseado em colaboração de papéis; fluxo usa-se para o processo de produção impulsionado por eventos, controlado e auditável por código.
 
-## O conceito
+## 概念(O conceito)
 
-### Quatro primitivos
+### Quatro elementos básicos (quatro primitivos)
 
-A superfície da tripulação é pequena, memorizar isto e o resto é configurar.
+A interface da tripulação não é grande.
 
-- **Agent.** `role + goal + backstory + tools + (optional) llm`O conteúdo é carregável, modela o tom, o julgamento, quando o agente se detém, as ferramentas são funções que o agente pode chamar (mais abaixo).
-- **Task.** `description + expected_output + agent + (optional) context + (optional) output_pydantic`Uma unidade de trabalho reutiliável.`expected_output`É o contrato.`context`Lista de tarefas que são transmitidas em linha de frente. `output_pydantic`Força uma forma estruturada.
-- **Crew.**O contêiner, é o proprietário da lista de`agents`, a lista de `tasks`, o `process`, e opcionais `memory`+ `verbose`+ `manager_llm`configurações.
-- **Process.**Estratégia de execução: sequencial, hierárquica, consensal (planificado).
+- **智能体（Agent）。** `role + goal + backstory + tools + (optional) llm`◊ Backstory) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒    ⇒ ⇒        ⇒      ⇒                                                                                                                                                                                                                  
+- **任务（Task）。** `description + expected_output + agent + (optional) context + (optional) output_pydantic`❖ Unidades de trabalho utilizáveis`expected_output`É um acordo.`context`列出输出见见传入的上游任务──`output_pydantic`Forma estruturada obrigatória:
+- **团队（Crew）。**容器, responsável `agents`Lista de`tasks`Lista de`process`, e opções`memory`+ `verbose`+ `manager_llm`- A configuração.
+- **执行过程（Process）。**执行策略,包含 Sequenciais, Hiérarquicos, Consenso, planeamento, decision运行形态,
 
-Os agentes não se veem diretamente, as tarefas são de referência, a tripulação sequencia as tarefas, o processo decide quem escolhe a próxima tarefa, é o modelo mental.
+O corpo intelectual não pode ver diretamente o outro. O processo é decidido por quem escolhe a próxima tarefa.
 
-> **Validated against**CrewAI 0.86 (2026-05). As versões mais recentes podem renomear ou fundir os tipos de processo; verifique o [CrewAI Processes docs](https://docs.crewai.com/concepts/processes)antes de depender de uma forma específica.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。 nova versão可能重命名或合并执行过程类型; depende de um determinado formato, por favor, verifique [CrewAI 执行过程文档（Processes docs）](https://docs.crewai.com/concepts/processes)- Não.
 
-### Sequenciais vs Hierárquicos vs Consenso
+### 顺序式、分层式与共识式(Sequencial vs Hierárquico vs Consenso)
 
-- **Sequential.**As tarefas são executadas na ordem de declaração.`context`O custo mais baixo, mais previsível, usado quando a ordem estiver fixa.
-- **Hierarchical.**O agente gerente (chamada de LLM separada) percorre rotas entre especialistas.`manager_llm`Configuração ou padrão. O gerente seleciona a próxima tarefa a cada rodada e pode recusar ou redirecionar.
-- **Consensus.**Planeado, não implementado na API pública. Os documentos reservam o nome para um futuro processo baseado em votação. Não confiem nele hoje.
+- **顺序式（Sequential）。**任务按声明顺序运行──任务 N 的输出可作为 `context`供任务 N+1 使用── custo mínimo、mais previsível, aplicável às situações de ordem fixa──
+- **分层式（Hierarchical）。**管理者智能体通过额外 LLM 调用在专门智能体之间路由──CrewAI 根据你的 `manager_llm`Configuração ou configuração por defeito: criar gerente. Gerente: cada turno escolhe a próxima tarefa, e pode ser rejeitada ou re-routeada. Aplica-se a quatro ou mais inteligentes especiais.
+- **共识式（Consensus）。** Está em planejamento, a API pública  ainda não foi implementada  Documentation for future voting based execution process retain this name, no momento não depender de ela
 
-A hierarquica adiciona uma chamada de LLM por rodada (o gerente) em cima de cada chamada especializada. O custo do token pode triplicar em uma corrida de cinco passos. Pague apenas quando você precisa do roteamento.
+Em geral, o custo de um termo em cinco etapas pode aumentar até três vezes, mas só é necessário o tempo para pagar.
 
-### Equipes vs Fluxos
+### 团队与流程(Equipes vs Fluxos)
 
-É o enquadramento com que os médicos vão liderar em 2026.
+Este é o quadro de expressão de prioridade em 2026:
 
-- **Crew.**Autonomia orientada pelo LLM. O framework escolhe a forma no tempo de execução. bom para: pesquisa, brainstorming, primeiros rascunhos, onde quer que o caminho seja parte da resposta. Difícil de repetição. Difícil de testar. Barato para protótipo.
-- **Flow.**Grafico de eventos que você possui.`@start`Marca a entrada. `@listen(topic)`O que é um passo que dispara quando outro passo emite esse tópico. cada passo é Python simples (pode chamar uma tripulação internamente). bom para: produção. observável. testável. determinista.
+- **团队（Crew）。**A autonomia do Mestrado em Direito e Direito, o quadro de seleção de forma em execução, a adaptação ao estudo, ao desenvolvimento do processo e ao desenvolvimento do processo, bem como o próprio processo, são também parte da resposta.
+- **流程（Flow）。**Ação impulsionada por eventos controlados por ti.`@start`- Não, não.`@listen(topic)`标记另一步发发出这个主题时触发的步骤── cada passo é comum Python, interno pode ser ajustada Crew── adaptado à produção, observação, teste, determinação──
 
-Recomendação de produção dos médicos para 2026: comece com um fluxo.`Crew.kickoff()`O fluxo dá-lhe o rastro de auditoria, a tripulação dá-lhe a exploração.
+O documento de produção em 2026 é: desde o fluxo  começar ⋅ autonomia vale a pena quando, em fluxo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   `Crew.kickoff()`调用接入 Crew──Flow 提供审计轨迹,Crew 提供探索能力──应组合,而不是二选一──
 
-### Integração de ferramentas
+### 工具集成(Integração de ferramentas)
 
-Três maneiras de dar uma ferramenta a um agente.
+给代理 提供工具有三种方式―― escolher a maneira mais simples de ser utilizada―
 
-1. **`@tool` decorator.**Funções puras se tornam ferramentas. A assinatura é o esquema; o docstring é a descrição que o LLM vê.
+1. **`@tool` 装饰器。**A definição de um sistema de funções é a seguinte:
 
    ```python
    from crewai.tools import tool
@@ -72,7 +72,7 @@ Três maneiras de dar uma ferramenta a um agente.
        return run_search(query)
    ```
 
-2. **`BaseTool` subclass.**Ferramenta baseada em classe com esquema de args explícito, suporte de async, retries. Utilize quando a ferramenta tem estado (um cliente, um cache) ou precisa de args estruturados.
+2. **`BaseTool` 子类。**Baseado em tipos de ferramentas, com definição de estrutura de parâmetros explicitamente definidos (Schema), e apoiando execução e reexame de diferentes etapas.
 
    ```python
    from crewai.tools import BaseTool
@@ -91,133 +91,133 @@ Três maneiras de dar uma ferramenta a um agente.
            return self.client.search(query, limit=limit)
    ```
 
-3. **Built-in toolkits.**A CrewAI envia adaptadores de primeira parte: `SerperDevTool`- Não .`FileReadTool`- Não .`DirectoryReadTool`- Não .`CodeInterpreterTool`- Não .`RagTool`- Não .`WebsiteSearchTool`- Com um único importador.
+3. **内置工具包（Built-in toolkits）。**A tripulação fornece o primeiro adaptador:`SerperDevTool`- Não.`FileReadTool`- Não.`DirectoryReadTool`- Não.`CodeInterpreterTool`- Não.`RagTool`- Não.`WebsiteSearchTool`                                                                                                                                                                                                                                                              
 
-As saídas estruturadas usam o Pydantic.`output_pydantic=MyModel`A CrewAI valida a resposta do LLM contra o modelo e quer coacciona ou retrata.`expected_output`As saídas de texto livre são boas para os rascunhos; as saídas estruturadas são o que os fluxos de baixo fluxo podem consumir.
+ Struktur化输出使用 Pydantic──在 任务 上传入 `output_pydantic=MyModel` O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento de trabalho  O equipamento  O equipamento  O equipamento de trabalho  O equipamento  O equipamento  O equipamento  O equipamento                                                                                                                                             `expected_output`字符串使用──自由文本输出适合草稿,结构化输出才能供下游 Flow 消费──
 
-### Anéis de memória
+### 记忆子(Animais de memória)
 
-A CrewAI envia quatro tipos de memória para fora da caixa.
+A tripulação pode ser usada para fornecer quatro memórias.
 
-> **Validated against**CrewAI 0.86 (2026-05).`Memory`O modelo conceitual abaixo ainda vale, mas a superfície da classe pública pode cair para uma única`Memory`ponto de entrada em versões mais recentes; verificação [CrewAI memory docs](https://docs.crewai.com/concepts/memory)para a API atual.
+> **核验版本（Validated against）**:CrewAI 0.86(2026-05)。 Recent期版本通过统一的 `Memory`系统路由所有内容,该系统封装了四种储存.`Memory`Entrada; 当前 API[CrewAI 记忆文档（Memory docs）](https://docs.crewai.com/concepts/memory)- Não.
 
-- **Short-term.**O amortecedor de conversação num único passe, apagado no final.
-- **Long-term.**Persistindo em todas as corridas. Armazenado em um vector DB (Chroma por padrão, intercambiável). Retirado por semelhança com a tarefa atual.
-- **Entity.**"Cliente X está no plano empresarial", baseado em entidade, não em semelhança.
-- **Contextual.**Retira a memória relevante no momento em que o agente precisa, não pré-carregada.
+- **短期记忆（Short-term）。**单次运行内对话缓冲区,结束时清除──
+- **长期记忆（Long-term）。**跨运行持久化,存储量数据库,默认Chroma,可替换──按与当前任务的相似性检查──
+- **实体记忆（Entity）。**Cada fato físico, por exemplo, utiliza o conjunto de empresas, em vez de indice de similaridade, através de operações,
+- **上下文记忆（Contextual）。**Em seu trabalho, o agente precisa de memórias, não de pré-carga.
 
-Ativar a tripulação com `memory=True`A memória é um dos lugares onde a CrewAI ganha a sua manutenção contra frameworks mais finos; LangGraph puro exige que você cable cada um deles sozinho.
+ através da tripulação `memory=True`O nível de base usa o seu fornecedor de configuração embutida, OpenAI, pode ser substituído por local.
 
-### Quando as equipes baseadas em papéis se adaptam
+### 基于角色的团队何时适用 (quando equipes baseadas em papéis se encaixam)
 
-- Três a seis agentes com papéis identificados e um fluxo de trabalho colaborativo.
-- Roteamento em que o julgamento do MLL sobre o próximo passo faz parte do valor (hierárquico).
-- Onde quer que a equipa esteja mais feliz lendo .`role + goal + backstory`- Não. - Não.
+- Três a seis inteligentes, com funções e processos de trabalho associados, como a elaboração, avaliação, planejamento, criação e criação de projetos.
+- O LLM tem por si só um caminho de valor para o próximo passo de julgamento, que é aplicado em termos hierárquicos.
+- 团队更愿意阅读 `role + goal + backstory`Não é um cenário definido.
 
-### Quando não
+### 何时不适用 (quando não fazem)
 
-- DAG deterministas com ordem rigorosa. Use LangGraph (Lessão 13). A forma do gráfico é a abstracção certa; o enquadramento de papel da CrewAI é o atrito.
-- Orçamentos de latência subsegundo. Hierárquico adiciona viagens de ida e volta. Mesmo Sequential serializa instruções que incluem histórias de fundo e saídas anteriores.
-- Loops de agente único. Esqueça a estrutura; um loop de agente (Lessão 1) mais um registro de ferramentas é mais curto.
+- 严格排序的确定性 DAG──使用LangGraph(第 13 课)──图形态才是合适抽象,A expressão do papel do CROAI aumentará a resistência──
+- 亚秒级延迟预算──hierárquico 增加往返, mesmo sequencial também deve ser sequenciado incluindo história de fundo e anteriores output de sugestões
+- 单智能体循环──跳过框架,智能体循环(第 1 课)加工具注册表更短──
 
-A lição 17 (Agent Framework Tradeoffs) expõe isto numa matriz.
+第 28 课(编排模式,Orchestration Patterns)并列比较这些拓──简言之,CrewAI 位于协作式、基于角色这个类──
 
-### Forma de dependência
+### Dependência de forma)
 
-Independente da LangChain. Python 3.10 a 3.13.`uv`Contagem de estrelas: veja[crewAIInc/crewAI](https://github.com/crewAIInc/crewAI)(Shotshot em 2026-05). A integração AWS Bedrock é documentada; benchmarks vendor relatam um aumento substancial de velocidade versus LangGraph em cargas de trabalho de QA, mas a metodologia (dataset, hardware, métrica de avaliação) não é publicada, então trate os números framework-vendor como direcional apenas.
+ independente de LangChain, suportar Python 3.10 até 3.13, usar `uv`△ número de estrelas 参见 [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI), , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
 
-### Onde este padrão vai mal
+### Este modelo vai estar errado (onde este padrão vai mal)
 
-- **Prompt-bloat from backstories.**Uma história de fundo de 2000 palavras por agente e uma equipe de cinco agentes queima o orçamento contextual antes da primeira chamada de ferramenta. Mantenha as histórias de fundo abaixo de 200 palavras. Reutilize frases em todos os agentes; não repita o estilo da casa cinco vezes.
-- **Manager-LLM token tax.**O processo hierárquico adiciona uma chamada de LLM do gerente antes de cada chamada especialista. Em uma equipe de cinco tarefas que é de seis chamadas de LLM em vez de cinco, e a chamada do gerente carrega a lista completa de tarefas mais saídas anteriores.
-- **Brittle handoffs.**A tarefa N's `expected_output`A tarefa N+1 diz que `context`O LLM produziu quatro, o agente ad-libs, resolveu com o agente de segurança.`output_pydantic`na tarefa N, então a tarefa N+1 lê um objeto digitado, não texto livre.
-- **Crew-as-prod.**A tripulação de forma livre enviada para a produção sem um envolvente de fluxo. A variabilidade de saída é alta; repetição é impossível; a chamada não pode diferenciar uma corrida ruim contra uma boa.
+- **背景故事导致提示词膨胀（Prompt-bloat from backstories）。**Entre os cinco grupos de inteligência, cada um tem 2000 palavras de contexto, será usado na primeira ferramenta antes de consumir o orçamento seguinte.
+- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。**Em cada fase de desenvolvimento de um sistema de gestão, o gerente deve ser responsável por uma lista de tarefas completas e de resultados anteriores.
+- **脆弱交接（Brittle handoffs）。**任务 N 的 `expected_output`É um programa de trabalho de grande porte, que é um dos principais objetivos da tarefa N+1.`context`读取,尝试解析三个章节,但LLM 生成四个,下游代理只好即兴应对――为任务 N 添加 `output_pydantic`, make task N+1 读取带类型对象, em vez de liber文本──
+- **将 Crew 直接用于生产（Crew-as-prod）。**Libertad Forma Crew  não Flow  Packaging on delivery production, output 变动大、无法回放,值班人员无法对抗失败与成功运行的差异──应使用Flow 包装──
 
 ```figure
 ae-crew-vs-flow
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa versões STDlib de ambas as formas mais uma tripulação de três agentes.
+`code/main.py` Realizar duas formas de Python  versão comum, bem como três inteligentes corpo grupo  A única dependência fora do padrão é para a utilização de simulação de similaridade numpy 
 
-Forma:
+结构如下:
 
-- `Agent`- Não .`Task`Classe de dados correspondente à superfície da CrewAI.
-- `SequentialCrew.kickoff(inputs)`Executa tarefas em ordem de declarações, enfiando as saídas como `context`- Não .
-- `HierarchicalCrew.kickoff(topic)`Adiciona um agente gerente escolhendo o próximo especialista a cada rodada, para no "feito".
-- `Flow`com`@start`E ...`@listen(topic)`Decoradores, um pequeno ciclo de eventos e um rastro.
-- `tool(name)`O decorador reflete o CrewAI.`@tool`- Forma.
-- `Memory`com`short_term`- Não .`long_term`- Não .`entity`Lojas; comparação ridicularizada usa numpy.
-- As respostas falsas de LLM são cordas codificadas com teclado de papel e prefixo de entrada.
+- Com o equipamento de bordo`Agent`- Não.`Task`Dados.
+- `SequentialCrew.kickoff(inputs)`按声明顺序运行任务,将输出作为 `context`串联传递──
+- `HierarchicalCrew.kickoff(topic)`Agente administrador, cada turno escolhe um corpo inteligente especial, até que o trabalho seja feito.
+- `Flow`包含 `@start`- Não.`@listen(topic)`装饰器、小型事件循环和轨迹──
+- `tool(name)`装饰器对应 CrewAI 的 `@tool`- Formação
+- `Memory`包含 `short_term`- Não.`long_term`- Não.`entity`存储;模拟相似度使用 numpy。
+- 模拟 LLM 响应是按角色和输入前索引的硬编码字符串──无网络,确定性运行──
 
-Demo de concreto: pesquisador, escritor, equipe de editor produzindo um resumo sobre "engenharia de agentes 2026". Pesquisador tira (se burla) fontes. Escritor rascunhos. Editor apertando. A mesma equipe corre através de um fluxo para mostrar a forma determinista.
+具体演示:研究者、写作者、编辑组成团队,生成关于2026年智能体工程的简报──研究者拉取模拟来源,写作者起草,编辑精简──同一团队通过流动 运行,展示确定性形态──
 
-- É o que é ?
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-Cobertas de rastreamento: sequenciais de tripulantes de threading de saídas através `context`, equipe hierárquica com seleções de gerentes (investigador, escritor, editor, então "feito"), fluxo executando os mesmos três passos com tópicos explícitos (`researched`- Não .`drafted`- Não .`edited`), chamadas de ferramentas encaminhadas através `@tool`, e memória a longo prazo sobreviver a dois golpes.
+轨迹覆盖:顺序团队通过 `context`串联输出;分层团队由管理者选择研究员、写作者、编辑,最后完成;流程以明显主题 `researched`- Não.`drafted`- Não.`edited`运行相同三步;工具调用通过 `@tool`路由;长期记忆跨两次启动保留──
 
-A traça da tripulação é fluida, o gerente pode reordenar em princípio.
+A tripulação 轨迹可变, em princípio, o gerente pode reorganizar; Flow 轨迹固定──如何选择,就是本课要点──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **CrewAI Flow**Mesmo quando o fluxo é um passo que chama`Crew.kickoff()`O fluxo dá o limite da auditoria.
-- **CrewAI Crew (Sequential)**para o trabalho colaborativo de ordem clara, especialmente os primeiros projectos e os ciclos de revisão.
-- **CrewAI Crew (Hierarchical)**Quando o roteamento depende da saída e você tem quatro ou mais especialistas.
-- **LangGraph**(Lessão 13) para máquinas de estado explícito, currículo duradouro, ordem rigorosa.
-- **AutoGen v0.4**(Lessão 14) para a concurência do modelo de ator e o isolamento de falhas.
-- **OpenAI Agents SDK**(Lessão 16) para os produtos OpenAI-first com manchas e barris.
-- **Claude Agent SDK**(Lessão 17) para produtos Claude-first com subagentes e loja de sessões.
+- **CrewAI Flow**Mesmo que o fluxo seja apenas um passo, é preciso o uso.`Crew.kickoff()`, ainda fornece fronteiras de auditoria.
+- **CrewAI Crew（Sequential）**Utilizadas para o trabalho de cooperação em ordem, especialmente no ciclo de preliminares e de avaliação.
+- **CrewAI Crew（Hierarchical）**Utilizadas em vias dependentes de saída e existem quatro ou mais instâncias de inteligência especializada.
+- **LangGraph**(第 13 课) para uso em estado de manifestação 持久恢复 严格排序──
+- **AutoGen v0.4**(§ 14 课) para o modelo de participantes e para a sua separação de deficiências.
+- **OpenAI Agents SDK**(§ 16 课) Usados em produtos de OpenAI que necessitam de comunicação e mecanismos de protecção.
+- **Claude Agent SDK**(§ 17 课) Usado para armazenar produtos de Claude 需要子智能体和会话存储的产品.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-crew-or-flow.md`Seleciona Crew vs Flow para uma tarefa e prepara a implementação mínima. Hard rejeita sobre Crew-sem história de fundo, Flow-sem-tópicos explícitos, Hierárquico com menos de três especialistas.
+`outputs/skill-crew-or-flow.md`Para a tarefa de escolher Crew ou Flow, e construir a menor realização, rigorosamente rejeito sem contexto de história, Crew não tem um Flow evidente, bem como menos de três especificamente inteligentes hierárquicos.
 
-## Encurralagens
+## - Não.
 
-- **Backstory as flavor.**Teste três variantes por agente, a variância é real, escolha uma e congela-a.
-- **Skipping `expected_output`.**Sem um contrato por tarefa, as tarefas a seguir ao fluxo recolhem o que o LLM produziu.
-- **Memory always-on.**O longo prazo escreve cada corrida, o vector DB cresce, a recuperação fica barulhenta, o escopo escreve para tarefas onde o fato é persistente.
-- **Manager prompt drift.**Se o roteamento ficar estranho, despeja-o no modo verbose e leia.
-- **Tool side effects in Crews.**Uma tripulação pode ligar para uma ferramenta mais vezes do que o esperado.
+- **将背景故事视为装饰（Backstory as flavor）。**Ela afeta o produto. Cada teste inteligente tem três variações, diferença real existe.
+- **跳过 `expected_output`。**Se cada tarefa não tiver um acordo claro, o programa só poderá receber o conteúdo gerado de forma arbitrária.
+- **记忆始终开启（Memory always-on）。**长期记忆每次运行都写入,向量数据库增长,检查噪声增长――只在事实上具有持久性的任务中写入――
+- **管理者提示词偏移（Manager prompt drift）。**O gerente de um sistema hierárquico é um gerente de um sistema hierárquico.
+- **Crew 中的工具副作用（Tool side effects in Crews）。**O número de equipes que utilizam ferramentas pode exceder o esperado.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Converte a tripulação Sequencial em Fluxo, conte os pontos de contacto onde a variabilidade diminui, note onde a legibilidade diminuiu.
-2. Adicionar memória da entidade à tripulação: os fatos sobre um cliente persistem durante os lançamentos. Verifique a recuperação atrai a entidade certa.
-3. Implementar um processo hierárquico em que o gerente se recusa a encaminhar para o editor até que a saída do escritor tenha pelo menos três parágrafos.
-4. - O cabo a .`BaseTool`Subclasse para uma pesquisa na web. Compare a forma de rastreamento com a `@tool`versão decorativa.
-5. Adicionar`output_pydantic=Brief`a tarefa do editor, onde `Brief`- Não .`title`- Não .`summary`- Não .`sections`Faça com que a saída da tarefa de escritor tenha JSON mal formado uma vez; verifique o comportamento de retest de CrewAI no rastreamento.
-6. Leia a introdução dos documentos da CrewAI.`crewai`Que garantias a versão do STDlib ignorou?
-7. Liga o agente de operações ou o Langfuse (Lessão 24) para uma corrida real.
+1. A partir de agora, o sistema de registo de dados é mais fácil de prever e a leitura de cada um dos componentes é reduzida.
+2. Para a equipe adicionar memórias físicas, fazer com que os clientes façam o que quiserem.
+3. 实现 Hierarquial 执行过程:写作者输出至少三个段落前,管理者拒绝路由到编辑――追踪重试――
+4. Para fazer uma página de busca`BaseTool`- Classe, com`@tool`装饰器版本比较轨迹形态──
+5. Para editoriais tarefas adicionadas`output_pydantic=Brief`, entre os `Brief`包含 `title`- Não.`summary`- Não.`sections` Deixar a missão do autor de escrever emitir um JSON de formato errado, verificando o comportamento de teste de CrewAI em seu trajeto.
+6. 阅读 CrewAI 文档介绍,将玩具实现迁移到真实 `crewai`Qual é a garantia que a API?
+7. Por que é que a versão do Standard Library perdeu algum trajeto?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "Persona" | Role + goal + backstory + tools |
-| Task | "Unit of work" | Description + expected output + assignee + optional structured output |
-| Crew | "Agent team" | Container for Agents + Tasks + Process |
-| Process | "Execution strategy" | Sequential / Hierarchical / Consensus (planned) |
-| Flow | "Deterministic workflow" | Event-driven, code-owned, testable |
-| Backstory | "Persona prompt" | Tone and judgment shaper for the Agent |
-| `@tool` | "Function tool" | Decorator that turns a function into a tool the Agent can call |
-| `BaseTool` | "Class tool" | Class-based tool with args schema, retries, async support |
-| Entity memory | "Per-entity facts" | Memory scoped to a customer / account / issue |
-| Long-term memory | "Cross-run memory" | Vector-backed memory that survives between kickoffs |
-| Contextual memory | "Just-in-time retrieval" | Memory pulled at the moment the Agent needs it |
-| Manager LLM | "Router agent" | Extra LLM in Hierarchical process that picks the next task |
-| `expected_output` | "Task contract" | String that tells the Agent (and audit) what shape to return |
+| 智能体（Agent） | “角色设定” | 角色 + 目标 + 背景故事 + 工具 |
+| 任务（Task） | “工作单元” | 描述 + 预期输出 + 执行者 + 可选结构化输出 |
+| 团队（Crew） | “智能体团队” | Agent + Task + Process 的容器 |
+| 执行过程（Process） | “执行策略” | Sequential / Hierarchical / Consensus（计划中） |
+| 流程（Flow） | “确定性工作流” | 事件驱动、代码掌控、可测试 |
+| 背景故事（Backstory） | “角色设定提示词” | 塑造 Agent 的语气和判断 |
+| `@tool` | “函数工具” | 将函数变为 Agent 可调用工具的装饰器 |
+| `BaseTool` | “类工具” | 基于类的工具，具有参数结构定义（Schema），支持重试和异步执行 |
+| 实体记忆（Entity memory） | “每实体事实” | 限定于客户、账户或问题的记忆 |
+| 长期记忆（Long-term memory） | “跨运行记忆” | 向量支持的记忆，跨启动保留 |
+| 上下文记忆（Contextual memory） | “即时检索” | Agent 需要时才拉取的记忆 |
+| 管理者 LLM（Manager LLM） | “路由智能体” | Hierarchical 中额外的 LLM，负责选择下一任务 |
+| `expected_output` | “任务契约” | 告诉 Agent 和审计应返回何种结构的字符串 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [CrewAI docs introduction](https://docs.crewai.com/en/introduction): conceitos e caminho de produção recomendado
-- [CrewAI Flows guide](https://docs.crewai.com/en/concepts/flows): forma orientada por eventos, `@start`- Não .`@listen`
-- [CrewAI tools reference](https://docs.crewai.com/en/concepts/tools)- Não .`@tool`- Não .`BaseTool`, kites de ferramentas incorporados
-- [CrewAI memory](https://docs.crewai.com/en/concepts/memory): curto prazo, longo prazo, entidade, contextual
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)Quando o multi-agente ajuda e quando não
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview): a alternativa de máquina de Estado
+- [CrewAI 文档介绍（Docs introduction）](https://docs.crewai.com/en/introduction): conceito e métodos de produção
+- [CrewAI 流程指南（Flows guide）](https://docs.crewai.com/en/concepts/flows)O processo de desenvolvimento`@start`- Não.`@listen`- Não.
+- [CrewAI 工具参考（Tools reference）](https://docs.crewai.com/en/concepts/tools)- Não .`@tool`- Não.`BaseTool`、内置工具包──
+- [CrewAI 记忆（Memory）](https://docs.crewai.com/en/concepts/memory)O que é que é o "conjunto de um novo mundo"?
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)O que é que é que é que é que é que é que é que é que é que é que é?
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)O estado está em substituição ao sistema.

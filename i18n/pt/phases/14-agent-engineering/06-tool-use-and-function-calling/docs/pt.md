@@ -1,140 +1,140 @@
-# Utilização de Ferramentas e Função
+# 工具使用与函数调用 (Uso de ferramentas e função chamada)
 
-> O Toolformer (Schick et al., 2023) começou a anotação de ferramentas auto-supervisionada. O Berkeley Function Calling Leaderboard V4 (Patil et al., 2025) define a barra de 2026: 40% agente, 30% multi-turn, 10% ao vivo, 10% não ao vivo, 10% alucinação.
+> Toolformer(Schick 等人,2023) iniciou a sua própria vigilância 工具标注(Auto-supervisado anotação de ferramenta)。Berkeley Function Calling Leaderboard V4(Patil 等人,2025) estabeleceu o padrão de 2026: 40% 智能体式(Agentic)、30% 多轮(Multi-turn)、10% 真实请求(Live)、10% 合成请求(Non-live)、10% 幻觉(Hallucinação)。单轮调用已解决,但记忆、动决策和长程工具尚未链解决──
 
 **Type:** Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 13 · 01 (Function Calling Deep Dive)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 13 · 01（深入函数调用，Function Calling Deep Dive）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique o sinal de treinamento auto-supervisionado do Toolformer: mantenha as anotações da ferramenta apenas quando a execução reduz a perda do próximo token.
-- Nomear as cinco categorias de avaliação do BFCL V4 e o que cada uma mede.
-- Implementar um registro de ferramentas stdlib com validação de esquema, coerção de argumentos e sandboxing de execução.
-- Diagnóstico dos três problemas abertos de 2026: cadeia de ferramentas de longo horizonte, tomada de decisões dinâmicas e memória.
+- 解释 Toolformer 的自监督训练信号: só após a execução do instrumento reduzir a seguinte palavra元损失, é que o instrumento é mantido em seu rótulo.
+- Explicar as cinco categorias de avaliação do BFCL V4, bem como as suas medidas.
+- Utilize padrão de implementação de ferramentas, registro, apoio estrutura definição, esquema, verificação, parametros, transformação e execução.
+- 诊断 2026年三个未解决问题:长时程工具链、动态决策和记忆──
 
-## O problema
+## 问题(O problema)
 
-O uso inicial de ferramentas perguntou: o modelo pode prever uma chamada de função correta? o uso moderno de ferramentas pergunta: o modelo pode ferramentas de cadeia através de 40 passos, com memória, com observabilidade parcial, com recuperação de falhas de ferramentas, sem alucinar ferramentas que não existem?
+O modelo pode prever a função correta de um usuário? o modelo pode usar ferramentas conectadas em 40 passos, usar memórias, lidar com um ambiente de observação, recuperar de falhas de ferramentas e não criar ferramentas que não existem?
 
-A ferramentaforum estabeleceu a linha de base: os modelos podem aprender quando chamar ferramentas com auto-supervisão.
+Toolformer  estabeleceu a linha de base: o modelo pode ser usado através do auto-supervisão. BFCL V4 define o objetivo de avaliação de 2026 ⋅ a diferença entre os dois, é o espaço de produção de inteligentes.
 
-## O conceito
+## 概念(O conceito)
 
-### Instrumentformer (Schick et al., NeurIPS 2023)
+### O novo programa é o de "Show Me" (em inglês).
 
-Ideia: deixe o modelo anote seu próprio corpus de pré-treino com chamadas de API candidato. Para cada candidato, execute-o. Mantenha a anotação somente se incluir o resultado da ferramenta reduz a perda no próximo token.
+O pensamento é: deixar o modelo em seu próprio prep training linguagem sobre a etiquetação de linguagem candidata API 调用── executar cada linguagem candidata, somente quando a perda de palavras após o resultado da ferramenta se reduz, é que manter o tag.
 
-Ferramentas abrangidas: calculadora, sistema de avaliação de qualidade, motores de busca, tradutor, calendário.
+ Ferramentas abrangentes incluem calculador, sistema de perguntas e respostas, motor de busca, traductor e calendário.
 
-Resultado em escala: o uso de ferramentas surge em escala. Modelos menores prejudicam as anotações de ferramentas; modelos maiores ganham. É por isso que os modelos de fronteira de 2026 têm um forte uso de ferramentas, enquanto a maioria dos modelos 7B precisa de ajustes explícitos no uso de ferramentas para serem confiáveis.
+O resultado em termos de escala é: o uso de ferramentas aumenta e surge à medida que a escala aumenta. Os modelos menores serão afetados negativamente pela marcação de ferramentas, enquanto os modelos maiores serão beneficiados. Isso explica por que o modelo da linha de frente de 2026 inclui uma capacidade de uso de ferramentas poderosa, enquanto a maioria dos modelos 7B precisa de ferramentas visíveis para usar o talento de modulação confiável.
 
-### Berkeley Função chamada Leaderboard V4 (Patil et al., ICML 2025)
+### Berkeley Função chamada Leaderboard V4(Patil 等人, ICML 2025)
 
-BFCL é a avaliação de facto de 2026.
+A BFCL é um padrão de avaliação de fatos de 2026:
 
-- **Agentic (40%)** Tráetoras de agentes completos: memória, múltiplos turnos, decisões dinâmicas.
-- **Multi-Turn (30%)** conversas interativas com cadeias de ferramentas.
-- **Live (10%)** Instruções reais enviadas pelo utilizador (distribuição mais difícil).
-- **Non-Live (10%)** casos de ensaio sintéticos.
-- **Hallucination (10%)** detectar quando não deve ser chamada nenhuma ferramenta.
+- **智能体式（Agentic，40%）**O sistema de informação é um sistema de informação que permite a informação e a informação.
+- **多轮（Multi-Turn，30%）**:包含工具链的交互式对话──
+- **真实请求（Live，10%）**: user submits of real提示词, distribuição mais difícil.
+- **合成请求（Non-Live，10%）**: sinteteto test usage casos
+- **幻觉（Hallucination，10%）**O que é que é que é o que é que é?
 
-V3 introduziu avaliação baseada em estado: após uma sequência de ferramentas, verifique o estado real da API (por exemplo, "o arquivo foi criado?") em vez de corresponder à AST das chamadas de ferramentas. V4 adicionou pesquisa web, memória e categorias de sensibilidade ao formato.
+V3 introduziu avaliação baseada em estado: após uma série de ferramentas de avaliação, a verificação do estado real da API, por exemplo, foi criado um arquivo, em vez de um arquivo de análise de ferramentas de avaliação.
 
-Descoberta chave de 2026: a chamada de função de turno único está quase resolvida. As falhas se concentram na memória (carregando contexto através de turnos), na tomada de decisões dinâmicas (escolhendo ferramentas com base em resultados anteriores), em cadeias de longo horizonte (deslocação após 20+ passos) e na detecção de alucinações (recusando-se a ligar quando nenhuma ferramenta se encaixa).
+A principal descoberta para 2026 é: a função de rodagem única está quase resolvida.
 
-### Esquema de ferramenta
+### 工具结构定义 (esquema de ferramentas)
 
-Cada fornecedor tem um esquema.
+Cada fornecedor tem sua própria estrutura definida (Schema) ∙ Details diferentes, mas a estrutura geral é a mesma:
 
 ```
 name: string
-description: string (what it does, when to use it)
+description: string（它做什么，何时使用）
 input_schema: JSON Schema (properties, required, types, enums)
 ```
 
-Utilizações antropológicas `input_schema`O OpenAI utiliza`function.parameters`As descrições são carregadoras, o modelo as lê para escolher a ferramenta certa. Descrições de ferramentas ruins são a principal causa de falhas escolhidas com ferramentas erradas.
+Antropico  пряма употреба `input_schema`,OpenAI Utilizá-lo `function.parameters`◊ ambos aceitam JSON  estrutura definição ◊ JSON Schema) ◊ descrição ◊ essencial: modelo através de leitura descrição escolher ferramentas certas ◊ descrição de ferramentas ruins é a principal causa de erro de ferramentas falhas ◊
 
-### Validação de argumentos
+### 参数验证(validação do documento)
 
-Não confiem em nenhuma chamada de ferramenta.
+Não acredite em qualquer instrumento.
 
-1. **Type coercion.**O modelo pode retornar uma cadeia "5" onde o esquema diz int. Forçar se é inequívoco; rejeitar se não.
-2. **Enum validation.**Se o esquema diz:`status in {"open", "closed"}`e emissões de modelo `"in_progress"`, rejeitar com um erro descritivo.
-3. **Required fields.**Falta campo necessário -> observação de erro imediato de volta ao modelo, não uma queda.
-4. **Format validation.**Data, e-mails, URLs validam com parseres de concreto, não regex.
+1. **类型强制转换（Type coercion）。**结构定义要求整数时,模型可能返回字符串5──无歧义时转换,有歧义时拒绝──
+2. **枚举验证（Enum validation）。**Se estrutura definir requisitos `status in {"open", "closed"}`, e modelo de saída`"in_progress"`, deve retornar a explicação do erro e rejeitar.
+3. **必填字段（Required fields）。**缺少必填字段 -> 立即向模型反错误观察结果, não um colapso.
+4. **格式验证（Format validation）。**O número de dados que são enviados para o site de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de
 
-Cada falha de validação deve devolver uma observação estruturada para que o modelo possa tentar novamente com a forma correta.
+Cada teste falha deve retornar aos resultados de observação estruturada, para que o modelo possa re-tentar com a estrutura correta.
 
-### Chamadas paralelas de ferramentas
+### 并行工具调用(Call paralelas de ferramentas)
 
-Os provedores modernos suportam chamadas paralelas de ferramentas em um turno de assistente.
+现代提供商支持在一个助手轮次内并行调用工具── ciclo é o seguinte:
 
-1. O modelo emite 3 chamadas de ferramenta com distinção `tool_use_id`S.
-2. O runtime executa-as (em paralelo, se independente).
-3. Cada resultado retorna como um`tool_result`Bloco correlacionado por `tool_use_id`- Não .
+1. 模型输出 3 个工具调用, cada um com diferentes `tool_use_id`- Não.
+2. 运行时执行它们,若相互独立则并行执行──
+3. Cada resultado como `tool_result`块返回,并通过 `tool_use_id`- Não.
 
-Regra de engenharia: tratar as identidades de correlação como suportes de carga. Trocá-las e você obtém o roteamento de ferramenta para resultado errado.
+工程规则: deve ser considerado como um elemento fundamental.
 
-### Sandboxing
+### - Não, não.
 
-A execução da ferramenta é a fronteira da caixa de areia. Veja a lição 09 para detalhes. Versão curta: cada ferramenta deve especificar a superfície de leitura/escrita, acesso à rede, tempo de saída, limite de memória.`run_shell(cmd)`é uma bandeira vermelha; especificamente `git_status()`É mais seguro.
+工具执行就是沙箱边界──详见第13 阶段 · 26 课──简而言之, cada instrumento deve declarar o seu alcance de leitura, acesso à rede, tempo e limite de memória.`run_shell(cmd)`É um sinal de perigo;`git_status()`Mais seguro.
 
 ```figure
 tool-routing
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um registo de ferramentas de forma de produção:
+`code/main.py` Realização do Registro de Ferramentas com forma de sistema de produção:
 
-- JSON Schema subconjunto validador (só stdlib).
-- Registro de ferramenta com descrição, esquema de entrada, tempo de encerramento e executor.
-- A coerção de argumentos e a validação enum.
-- Disposição paralela de ferramentas com identificação de correlação.
-- Observações de erro como cadeias estruturadas.
+- 仅使用标准库、支持 JSON 结构定义(JSON Schema)子集的验证器──
+- Registrar ferramentas quando contêm descrição 输入结构定义 Schema) 超时和执行器──
+- 参数强制转换与枚举验证──
+- 带关联标识的并行工具分派──
+- 将错误观察结果表示为结构化字符串──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
 ```
 
-O rastro mostra um mini agente chamando três ferramentas em uma vez, com uma chamada deliberadamente malformada que é rejeitada com um erro descritivo que o modelo pode agir.
+轨迹 mostrando um pequeno intelectual em uma mesma rodada de manipulação de três ferramentas, uma das quais utiliza intencionalmente um formato erróneo, por isso foi rejeitado, e recebeu um modelo que pode ser descrito de acordo com essa ação errôneo.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Cada fornecedor tem seu próprio esquema de ferramentas  Antropic, OpenAI, Gemini, Bedrock. Use uma camada de tradução (OpenAI Agents SDK, Vercel AI SDK, LangChain tool adapter) se você precisar de multi-provedor.
+Antropic、OpenAI、Gemini、Bedrock Cada um tem sua própria estrutura de ferramentas definida (Schema) ∼Needs to support multiple providers, using transformation layer, such as OpenAI Agents SDK、Vercel AI SDK、LangChain 工具适配器。BFCL é referência基准测试; se ferramentas são usadas como o produto núcleo, entrega deve ser testada como um corpo inteligente。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-tool-registry.md`gera um catálogo de ferramentas, esquema e registro para um determinado domínio de tarefa. Inclui verificações de qualidade de descrição (a descrição de cada ferramenta diz ao modelo quando usá-lo?).
+`outputs/skill-tool-registry.md`Para um determinado domínio de tarefa gerar o catálogo de ferramentas, estrutura definição, esquema e registro, contendo descrição de qualidade de verificação: a descrição de cada ferramenta diz que o modelo quando o usa?
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione uma ferramenta "no-op" que permite que o modelo se recuse explícitamente a usar qualquer outra ferramenta.
-2. Implementar a coerção de argumentos para int-as-string e flotar-as-string.
-3. Adicione um timeout por ferramenta e um interruptor de circuito (rejeita a ferramenta por 60 anos após 3 falhas consecutivas).
-4. Leia a descrição do BFCL V4. Escolha uma categoria (por exemplo, "multi-turn") e execute 10 exemplos de instruções através do seu agente.
-5. Portar o validador do STDlib para a Pydantic ou Zod.
+1. 添加无操作(No-op) ferramenta, fazer o modelo capaz de manifestamente recusar o uso de outros instrumentos── em análises de BFCL em testes de visão.
+2. 实现字符串形式整数和浮点数的参数强制转换――de onde começar, a transformação forçada oculta o verdadeiro erro?
+3. 添加每工具超时和断器(Circuit breaker): continuamente 3 vezes após o fracasso, 60 segundos em recusar o uso da ferramenta.
+4. 阅读BFCL V4 说明──select a category, e.g. 多轮,将将10 个示例提示词交给智能体运行,报告通过率──
+5. O Pydantic/Zod encontrou quais versões de brinquedos estavam perdidas?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Function calling | "Tool use" | Structured-output tool invocation with validated schema |
-| Toolformer | "Self-supervised tool annotation" | Schick 2023 — keep tool calls whose results reduce next-token loss |
-| BFCL | "Berkeley Function Calling Leaderboard" | 2026 benchmark: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% hallucination |
-| Tool schema | "Function signature for the model" | name, description, JSON Schema of arguments |
-| tool_use_id | "Correlation ID" | Ties a tool call to its result; essential for parallel dispatch |
-| Hallucination detection | "Know when not to call" | V4 category: refuse to call when no tool fits |
-| Argument coercion | "String-to-int repair" | Narrow fixes for predictable schema-mismatch; reject if ambiguous |
-| Sandboxing | "Tool execution boundary" | Per-tool read/write surface, network, timeout, memory cap |
+| 函数调用（Function calling） | “工具使用” | 以结构化输出发起工具调用，并验证其是否符合结构定义（Schema） |
+| Toolformer | “自监督工具标注” | Schick 于 2023 年提出，保留结果能够降低下一词元损失的工具调用 |
+| BFCL | “Berkeley Function Calling Leaderboard” | 2026 年基准：40% 智能体式、30% 多轮、10% 真实请求、10% 合成请求、10% 幻觉 |
+| 工具结构定义（Tool schema） | “面向模型的函数签名” | name、description 和参数的 JSON 结构定义（JSON Schema） |
+| tool_use_id | “关联标识（Correlation ID）” | 将工具调用与其结果绑定，对并行分派必不可少 |
+| 幻觉检测（Hallucination detection） | “知道何时不调用” | V4 类别：没有适用工具时拒绝调用 |
+| 参数强制转换（Argument coercion） | “字符串转整数修复” | 针对可预见的不符合结构定义（Schema）的输入进行有限修复，有歧义则拒绝 |
+| 沙箱隔离（Sandboxing） | “工具执行边界” | 每工具的读写范围、网络、超时和内存上限 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Schick et al., Toolformer (arXiv:2302.04761)](https://arxiv.org/abs/2302.04761) Anotado de ferramentas auto-supervisionadas
-- [Berkeley Function Calling Leaderboard (V4)](https://gorilla.cs.berkeley.edu/leaderboard.html) Valor de referência de avaliação 2026
-- [Anthropic, Tool use documentation](https://platform.claude.com/docs/en/agent-sdk/overview) Esquema de ferramentas de produção no SDK Claude Agent
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) Tipo de ferramenta e Guardrails
+- [Schick 等人，Toolformer（arXiv:2302.04761）](https://arxiv.org/abs/2302.04761)O que é que é o "auto-registro"?
+- [Berkeley 函数调用排行榜（Berkeley Function Calling Leaderboard，V4）](https://gorilla.cs.berkeley.edu/leaderboard.html):2026  avaliação基准──
+- [Anthropic，工具使用文档（Tool use documentation）](https://platform.claude.com/docs/en/agent-sdk/overview)O processo de desenvolvimento de um ambiente de produção é um processo de desenvolvimento de um ambiente de produção.
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/)Função: tipo de ferramenta e mecanismo de protecção

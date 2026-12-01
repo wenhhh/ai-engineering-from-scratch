@@ -1,139 +1,140 @@
-# O Arnes como uma biblioteca  Subbagents e loja de sessões
+# 库形式的执行框架:子智能体与会话存储 (O Arnes como uma Biblioteca)
 
-> Um arnes que você pode importar: ferramentas incorporadas, subagentes para isolamento de contexto, ganchos, propagação de vestígios W3C, persistência de sessão. O Claude Agent SDK é o exemplo de referência  a forma de biblioteca do arnes Claude Code  e Claude Managed Agents é a alternativa hospedada para trabalho de sincronia de longa duração.
+> Pode ser usado como um quadro de execução (arsenal), fornecendo ferramentas internas, utilizadas em crianças, filhos, filhos, filhos, etc.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 10 (Skill Libraries)
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 10（技能库）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique a diferença entre o SDK do cliente antropico (API bruto) e o SDK do agente Claude (forma de arnes).
-- Descrever os sub-gêneros  paralelação e isolamento de contexto  e quando alcançá-los.
-- Nomear a superfície de armazenamento de sessão do Python SDK (`append`- Não .`load`- Não .`list_sessions`- Não .`delete`- Não .`list_subkeys`) e o papel de `--session-mirror`- Não .
-- Implementar um arnes de stdlib com ferramentas incorporadas, desovação subagente com contexto isolado, ganchos do ciclo de vida e uma loja de sessões.
+- 解释 Antropic Client SDK (primal API) e Claude Agent SDK (envio de um quadro de execução)
+- 描述子智能体 (subgênito) 的并行化与上下文隔离作用,以及何时使用它们──
+- 列出 Python SDK 的会话存储接口(`append`- Não.`load`- Não.`list_sessions`- Não.`delete`- Não.`list_subkeys`), explicação `--session-mirror`O que é que isso significa?
+- Usar o padrão de biblioteca para implementar um quadro de execução, contendo ferramentas embutidas, com sub-inteligência de criação, ciclo de vida, e armazenamento de conversação,
 
-## O problema
+## 问题(O problema)
 
-Uma API LLM cru obtém uma viagem de ida e volta. Um agente de produção precisa de execução de ferramentas, servidores MCP, ganchos do ciclo de vida, reprodução subagente, persistência de sessão, propagação de vestígios. Claude Agent SDK envia esta forma como uma biblioteca  o mesmo arnes Claude Code usa, exposto para agentes personalizados.
+O primeiro é que a tecnologia de aprendizagem é uma ferramenta de aprendizagem, que é uma ferramenta de aprendizagem, que é uma ferramenta de aprendizagem e aprendizagem.
 
-## O conceito
+## 概念(O conceito)
 
-### SDK do cliente vs SDK do agente
+### 客户端 SDK vs.智能体 SDK(Cliente SDK vs. Agente SDK)
 
-- **Client SDK (`anthropic`).**A API de mensagens brutas é tua, possues o circuito, as ferramentas, o estado.
-- **Agent SDK (`claude-agent-sdk`).**Execução de ferramentas integradas, conexões MCP, ganchos, reprodução de subagentes, loja de sessões, o ciclo de código Claude como biblioteca.
+- **客户端 SDK（Client SDK，`anthropic`）。**O código de código é o código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de.
+- **智能体 SDK（Agent SDK，`claude-agent-sdk`）。**Intro-tool Execução MCP Conexão 子子子智能体 criação e armazenamento de conversação.
 
-### Ferramentas incorporadas
+### Input Tool (ou ferramentas incorporadas)
 
-O SDK envia mais de 10 ferramentas fora da caixa: ler/escrever arquivos, shell, grep, glob, web fetch, etc. Ferramentas personalizadas registram-se através da interface padrão de esquema de ferramentas.
+O SDK 开箱即用地 fornece 10 várias ferramentas, incluindo documentos read- write、Shell、grep、glob、网页获取等──自定义工具通过标准的工具结构定义(Schema)
 
-### Sub-gêneros
+### 子智能体(Subbagentes)
 
-Dois propósitos documentados pela Anthropic:
+O Antropic 文档说明了两种用途:
 
-1. **Parallelization.**Execute simultaneamente trabalhos independentes. "Encontre o arquivo de teste para cada um destes 20 módulos" é 20 tarefas paralelas.
-2. **Context isolation.**Os subagentes usam sua própria janela de contexto; apenas os resultados retornam ao orquestrador.
+1. **并行化（Parallelization）。**Não é possível fazer uma tarefa independente.
+2. **上下文隔离（Context isolation）。**子智能体 utiliza suas respectivas janelas de texto acima e abaixo, apenas os resultados retornam ao editor, mantendo o orçamento do editor acima e abaixo.
 
-Python SDK adições recentes: `list_subagents()`- Não .`get_subagent_messages()`para a leitura de transcrições de subagens.
+Python SDK Recent期增加了 `list_subagents()`- Não.`get_subagent_messages()`, para leitura de conversas de seus corpos inteligentes.
 
-### Loja de sessões
+### 会话存储 ( loja de sessões)
 
-Paridade de protocolo com o TypeScript:
+协议与TypeScript对齐:
 
-- `append(session_id, message)` adicionar um giro.
-- `load(session_id)`- Restaurar a conversa.
-- `list_sessions()` enumerar.
-- `delete(session_id)` com sessões em cascata para subagentes.
-- `list_subkeys(session_id)` lista de chaves subagentes.
+- `append(session_id, message)`- Não, não.
+- `load(session_id)`A recuperação do diálogo.
+- `list_sessions()`É uma conversa.
+- `delete(session_id)`O que é que você tem a ver com o seu corpo?
+- `list_subkeys(session_id)`O que é que é o "Smart" ?
 
-`--session-mirror`(Bandera CLI) reflete a transcrição para um arquivo externo enquanto ele fluir, para depurar.
+`--session-mirror`(CLI 标志) em diálogo registros fluidos de produção, quando o seu reflexo para documentos externos, para que调试.
 
-### Anéis
+### - Não, não.
 
-Anéis de ciclo de vida que podem ser registados:
+Registro de ciclo de vida:
 
-- `PreToolUse`- Não .`PostToolUse` chamadas de porta ou de ferramenta de auditoria.
-- `SessionStart`- Não .`SessionEnd`- Configurar e derrubar.
-- `UserPromptSubmit` agir sobre a entrada do utilizador antes que o modelo a veja.
-- `PreCompact` executar antes da compactação do contexto.
-- `Stop`- Limpeza na saída do agente.
-- `Notification` Alertas de canais laterais.
+- `PreToolUse`- Não.`PostToolUse`O seu papel é o de um grupo de empresas.
+- `SessionStart`- Não.`SessionEnd`: inicialização e limpeza
+- `UserPromptSubmit`: em modelo ver o usuário antes de processar o seu ingresso.
+- `PreCompact`O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- `Stop`O corpo inteligente saiu de um lado para o outro.
+- `Notification`Por via de viagem.
 
-Os ganchos são como o pro-fluxo de trabalho (referência ao currículo da Fase 14) e sistemas semelhantes adicionam comportamento transversal.
+Pro-flow de trabalho (→ Referência em curso do curso do 14o ciclo) e sistemas similares através de
 
-### Contexto de rastreamento W3C
+### W3C 追踪上下文(W3C contexto de rastreamento)
 
-Os intervalos OTel ativos no chamador se propagam para o subprocesso CLI através de cabeçalhos de contexto de rastreamento W3C. Todo o rastreamento de múltiplos processos aparece como um rastreamento no seu backend.
+调用方当前活跃的OTel 跨度通过W3C 追踪上下文头传播到CLI 子进程── todo o processo de execução de vários processos aparece no final como o mesmo track──
 
-### Claude gerenciava agentes
+### Claude Gerenciou Agentes
 
-A alternativa hospedada (beta header `managed-agents-2026-04-01`O controlo comercial para infraestruturas gerenciadas.
+托管替代方案 测试版请求头 `managed-agents-2026-04-01`•■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
-### Onde este padrão vai mal
+### 模式的失效点 ((onde este padrão vai mal)
 
-- **Subagent over-spawn.**Desembaraçar 100 subagentes para 100 tarefas pequenas.
-- **Hook creep.**Cada equipa adiciona ganchos, balões de tempo de arranque, revisa os ganchos trimestralmente.
-- **Session bloat.**As sessões acumulam-se, o tamanho aumenta.`list_sessions`+ Política de expiração.
+- **子智能体过量创建（Subagent over-spawn）。**Para 100 micro-tarefas criar 100 unidades inteligentes, distribuir e distribuir, deve ser transformado em loteamento.
+- **钩子膨胀（Hook creep）。**Cada equipa aumenta o tempo, o tempo de iniciação aumenta o tempo de revisao.
+- **会话膨胀（Session bloat）。**O volume aumenta, o volume aumenta.`list_sessions`Com estratégias de transição.
 
 ```figure
 ae-subagent-isolation
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa a forma do SDK no stdlib:
+`code/main.py`O uso de padrões de biblioteca realizou a forma básica do SDK:
 
-- `Tool`- Não .`ToolRegistry`com incorporado`read_file`- Não .`write_file`- Não .`list_dir`- Não .
-- `Subagent` contexto privado, execução isolada, resultados devolvidos.
-- `SessionStore` apenda, carrega, lista, exclui, list_subkey.
-- `Hooks`- Não .`pre_tool_use`- Não .`post_tool_use`- Não .`session_start`- Não .`session_end`- Não .
-- Uma demonstração: o agente principal gera 3 sub-agentes em paralelo (cada um isolado), agrega resultados, persiste sessão.
+- `Tool`- Não.`ToolRegistry`,内置 `read_file`- Não.`write_file`- Não.`list_dir`- Não.
+- `Subagent`O que é que é o resultado?
+- `SessionStore`O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- `Hooks`- Não .`pre_tool_use`- Não.`post_tool_use`- Não.`session_start`- Não.`session_end`- Não.
+- 演示: 主智能体并行创建 3 个相互隔离的子智能体,汇总结果并持久化会话──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O rastro mostra isolamento de contexto subagente (o tamanho do contexto do orquestrador permanece limitado), execução de gancho e persistência da sessão.
+追踪展示子智能体的上下文隔离(编排器上下文大小保持有界) 子执行和会话持久化──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Claude Agent SDK**para produtos Claude-first que querem a forma do arnés Claude Code.
-- **Claude Managed Agents**para trabalhos de sincronização de longa duração hospedados.
-- **OpenAI Agents SDK**(Lessão 16) para as contrapartes OpenAI-primeiras.
-- **LangGraph + custom tools**Se quiserem a máquina de estado em forma de gráfico em vez disso.
+- **Claude Agent SDK**O código de Claude é um código de execução de um sistema de aplicação de um código de código de Claude.
+- **Claude Managed Agents**O que é um trabalho de longa duração?
+- **OpenAI Agents SDK**(§ 16 课): face­tiver a produtos do mesmo tipo como o de OpenAI.
+- **LangGraph + 自定义工具**• adaptar-se melhor à situação de utilização de um modelo de estado de máquina.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-claude-agent-scaffold.md`Estafa de um Claude Agent SDK app com subagens, ganchos, loja de sessões, MCP servidor anexo, e W3C rastreamento propagação.
+`outputs/skill-claude-agent-scaffold.md`Para Claude Agent SDK  aplicação de construção de estrutura, incluindo os sistemas inteligentes 子、会话存储、MCP 服务器挂载和W3C 追踪传播──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione um deslizador de subbagentes que distribui 20 tarefas em grupos de 5 subbagentes paralelos.
-2. Implementar um `PreToolUse`- O que é isso ?`write_file`As chamadas (5 por minuto por sessão).
-3. - O fio .`list_subkeys`Como é o ninho profundo?
-4. Leva o brinquedo para o real .`claude-agent-sdk`Pacote Python. Que mudanças no registro de ferramentas?
-5. Quando é que passaria de auto-host para gerenciado?
+1. Adicionar um criador de inteligência, vai 20 tarefas em lote, cada lote vai executar 5 tarefas criando um criador de inteligência em comparação com cada tarefa, em comparação com um criador de inteligência,
+2.  realização `PreToolUse`- Não, não.`write_file`调用限速: cada reunião por minuto 5 times.
+3. 接入 `list_subkeys`O que é um bloco de fundo?
+4. Vai transpor o processo de experimentação para a realidade.`claude-agent-sdk`Python 包──工具注册 Há quais alterações?
+5. Claude Agentes gerenciados 文档... em que circunstâncias vai mudar de auto-administrador para administrador?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent SDK | "Claude Code as a library" | Harness shape: tools, MCP, hooks, subagents, session store |
-| Subagent | "Child agent" | Separate context, own budget; results bubble up |
-| Session store | "Conversation DB" | Persist, load, list, delete turns with subagent cascade |
-| Hook | "Lifecycle callback" | Pre/post tool, session, prompt submit, compact, stop |
-| W3C trace context | "Cross-process trace" | Parent span propagates into CLI subprocess |
-| Managed Agents | "Hosted harness" | Anthropic-hosted long-running async work |
-| `--session-mirror` | "Transcript mirror" | Writes session turns to an external file as they stream |
-| MCP server | "Tool surface" | External tool/resource source attached to the agent |
+| 智能体 SDK（Agent SDK） | “库形式的 Claude Code” | 执行框架（Harness）的组成：工具、MCP、钩子、子智能体和会话存储 |
+| 子智能体（Subagent） | “子代理” | 独立上下文、独立预算；结果逐层返回 |
+| 会话存储（Session store） | “对话数据库” | 持久化、加载、列出、删除对话轮次，并级联处理子智能体 |
+| 钩子（Hook） | “生命周期回调” | 覆盖工具前后、会话、提示词提交、压缩及停止 |
+| W3C 追踪上下文（W3C trace context） | “跨进程追踪” | 父跨度传播到 CLI 子进程 |
+| Managed Agents | “托管执行框架（Harness）” | 由 Anthropic 托管的长时间异步工作 |
+| `--session-mirror` | “对话记录镜像” | 将流式产生的会话轮次写入外部文件 |
+| MCP 服务器（MCP server） | “工具接口” | 挂载到智能体的外部工具或资源来源 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) a forma de biblioteca do Código Claude
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) Padrões de produção
-- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview) alternativa hospedada
-- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) contraparte
+- [Claude Agent SDK 概览](https://platform.claude.com/docs/en/agent-sdk/overview)O código de Claude é:
+- [Anthropic《使用 Claude Agent SDK 构建智能体》（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk): modo de produção
+- [Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview)O programa de gestão
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/): para o tratamento

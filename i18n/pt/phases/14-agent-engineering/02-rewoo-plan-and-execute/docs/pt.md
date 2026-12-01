@@ -1,125 +1,126 @@
-# ReWOO e Planeamento e Execução: Planeamento Desacoplado
+# ReWOO 与先规划后执行:解规划(ReWOO e Plano-e-Execute: Planejamento Desacoplado)
 
-> ReAct interliga pensamento e ação em um fluxo. ReWOO os separa: um grande plano de frente, em seguida, executar. 5x menos tokens, +4% de precisão no HotpotQA, e você pode destilar o planejador em um modelo 7B. Plan-and-Execute generalizou-o; Plan-and-Act escalado para a navegação na web.
+> ReAct em um mesmo fluxo de conversão para pensar e agir. ReWOO vai dividir os dois: primeiro desenvolver um plano completo, reexecutar. O uso de palavras diminuiu para 1/5, HotpotQA aumentou a taxa de precisão de 4 个百分点, também pode fazer o planejador vaporizar para 7B 模型中.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique por que a divisão Planner / Worker / Solver da ReWOO salva tokens e melhora a robustez sobre o loop interleaved da ReAct.
-- Implementar um plano DAG, um executor de ordem dependência e um solvente que compõe as saídas de trabalho  todos os stdlib.
-- Decidir quando uma tarefa deve ser executada como plano-depois-execução vs. ReAct interleaved, usando o enquadramento de 2026 "cinco padrões de fluxo de trabalho" (Antropic).
-- Reconhecer quando os dados sintéticos do plano do Plan-and-Act são necessários para tarefas de longo prazo na web ou móveis.
+- 解释为什么 ReWOO 的规划器(Planner) / 执行器(Worker) / 求解器(Solver)划分比 ReAct 的交替循环更省词元、更稳健──
+-                                                                                                                                                                                                                                                               
+- 借助 2026 年的五种工作流模式(Antropic) framework, o trabalho de julgamento deve ser adotado antes de planejar e depois executar, ou trocar-se de ReAct¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- Identificação de longas horas de trabalho em um plano de trabalho ou de trabalho em um plano de trabalho.
 
-## O problema
+## 问题(O problema)
 
-O loop de pensamento-ação-observação interligado do ReAct é simples e flexível, mas cada chamada de ferramenta tem que levar o contexto anterior completo  incluindo cada pensamento anterior. O uso de tokens cresce quadraticamente com a profundidade. Pior: quando uma ferramenta falha no meio do loop, o modelo tem que redirecionar todo o plano da observação de erro.
+ReAct 交换进行思考、行动、观察的循环简单而灵活, mas cada ferramenta utilizada deve levar a completa antecedência, incluindo cada pensamento anterior. O uso de palavras aumenta de forma profunda e secundária.
 
-ReWOO (Xu et al., arXiv:2305.18323, maio 2023) notou isso e fez uma aposta: planejar a coisa toda com antecedência, buscar evidências em paralelo, compor a resposta no final. Uma chamada de LLM para planejar, N ferramenta pede evidências (pode ser paralelo), uma chamada de LLM para resolver. O comércio é menos flexibilidade (o plano é estático) para uma melhor eficiência de token e modos de falha mais claros.
+ReWOO(Xu 等人,arXiv:2305.18323,2023 年 5 月) observou este ponto, e tentou outro caminho:
 
-## O conceito
+## 概念(O conceito)
 
-### Os três papéis
+### 三个角色 (Os três papéis)
 
 ```
-Planner:  user_question -> [plan_dag]
-Workers:  [plan_dag]     -> [evidence]        (tool calls, possibly parallel)
-Solver:   user_question, plan_dag, evidence -> final_answer
+规划者（Planner）：user_question -> [plan_dag]
+工作者（Workers）：[plan_dag] -> [evidence]（工具调用，可并行）
+求解者（Solver）：user_question, plan_dag, evidence -> final_answer
 ```
 
-Planner produz um DAG. Cada nó nomeia uma ferramenta, seus argumentos e quais nós anteriores dependem (referências como `#E1`- Não .`#E2`Os trabalhadores executam os nós em ordem topológica.
+规划器生成 DAG── cada ponto especificar ferramenta nome 参数, bem como dependendo de quais são os primeiros pontos, usar `#E1`- Não.`#E2`之类的引用──执行器按拓顺序(Topological order) executar节点,求解器将所有结果拼合起来──
 
-### Por que 5x menos tokens
+### Por que 5x menos tokens)
 
-O ReAct aumenta a comprimento do prompt linearmente com a contagem de passos. No passo 10, o prompt contém pensamento 1 mais ação 1 mais observação 1 mais pensamento 2 mais ação 2 mais observação 2, e assim por diante. Cada passo intermediário também inclui redundantemente o prompt original.
+A longação do formulário de observação de ReAct é proporcional ao número de passos. Até o 10o, o formulário de observação inclui o pensamento 1 ̇ o pensamento 1 ̇ o observador 1, o pensamento 2 ̇ o observador 2, o tipo de observação ̇ cada passo intermediário inclui o formulário de observação original ̇
 
-O ReWOO paga um plano de planejamento (grande), N pequenos trabalhadores (cada um apenas a chamada de ferramenta, sem cadeia), e um solver.
+ReWOO só precisa de um maior programador de palavras ∞ N 个较小的执行器提示词((cada um apenas ferramenta调用, não há cadeia completa), bem como um formulário de palavras ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞    ∞                                                                              
 
-### Por que é mais robusto
+### Por que é mais robusto)
 
-Se o operador 3 falhar no ReAct, o loop tem que raciocinar a partir do erro no meio do fluxo. No ReWOO, o operador 3 retorna uma cadeia de erro; o resolvedor vê-a em contexto com o plano original e pode degradar graciosamente.
+Em ReAct, se o executor 3  falhar, o ciclo deve pensar no meio como se livrar do erro. Em ReWOO, o executor 3  retornar o erro; busca solução para o plano original.
 
-### Destilação de planeador
+### 规划器蒸(Destilação de planejador)
 
-O segundo resultado do artigo: porque o planejador não vê observações, você pode ajustar um modelo 7B em saídas do planejador de um professor 175B. O modelo pequeno lida com o planejamento; o modelo grande não é necessário na inferência.
+O segundo resultado do artigo é: Como o planejador não vê os resultados observados, você pode usar o planejador do modelo do professor 175B para emitir uma pequena modificação de um modelo 7B.
 
-### Planejamento e execução (2023)
+### Precision (precision)
 
-O post de agosto de 2023 da equipe da LangChain generalizou ReWOO em um nome de padrão: Planejar e executar. O planejador de frente emite uma lista de passos, o executor executa cada passo, um replaneador opcional pode revisar após observar os resultados. Isso é mais próximo do ReAct do que ReWOO (o replaneador traz as observações de volta ao planejamento), mas preserva as poupanças de token.
+LangChain 团队 em um artigo de agosto de 2023, vai promover ReWOO 推广以名为 Plan-and-Execute 的模式:前置规划器输出步骤列表,执行器执行各步骤,可选的重规划器 (重规划器) ]] Replanner) ]] Reorganizar o plano em observação após modificação.
 
-### Planos e Acto (Erdogan et al., arXiv:2503.09572, ICML 2025)
+### Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedente: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedent: Precedentary Preced
 
-Plan-and-Act escala o padrão para agentes de web e móveis de longo horizonte. A contribuição chave são dados de planos sintéticos: um gerador de trajetória rotulado produz dados de treinamento onde o plano é explícito. Usado para ajustar os modelos de planejador que continuam trabalhando depois de 3050 passos em tarefas semelhantes à WebArena onde uma única trajetória ReAct perde coerência.
+O Plan-and-Act ampliará o modelo para páginas de longa distância e dispositivos móveis inteligentes. A sua contribuição chave é a de dados de planejamento sintéticos: os trajetórios de geradores de tags produzem dados de treinamento que explicitamente contêm os planos. Estes dados são usados para modelos de micro-regulamentadores, para que eles possam continuar a funcionar em mais de 30 50 passos em tarefas semelhantes à WebArena, enquanto as trajetórias de ReAct nesta categoria de tarefas perderão a sua coerência.
 
-### Quando escolher qual
+### 何時選擇哪一种 (quando escolher qual)
 
-| Pattern | When |
+| 模式（Pattern） | 适用情况 |
 |---------|------|
-| ReAct | Short tasks, unknown environment, need reactive exception handling |
-| ReWOO | Structured tasks with known tools, token-sensitive, parallelizable evidence |
-| Plan-and-Execute | Like ReWOO but with replanning after partial execution |
-| Plan-and-Act | Long-horizon (>30 steps), web/mobile/computer-use |
-| Tree of Thoughts | Search is worth paying for (Lesson 04) |
+| ReAct | 短任务、未知环境、需要即时响应的异常处理 |
+| ReWOO | 工具已知的结构化任务、对词元用量敏感、证据获取可并行 |
+| 先规划后执行（Plan-and-Execute） | 类似 ReWOO，但在部分执行后重新规划 |
+| 先规划后行动（Plan-and-Act） | 长时程（>30 步）的网页、移动或计算机使用任务 |
+| 思维树（Tree of Thoughts） | 值得为搜索付出成本时（第 04 课） |
 
-A diretriz de Anthropic de dezembro de 2024: comece com o mais simples. Se a tarefa é uma chamada de ferramenta mais um resumo, não construa ReWOO. Se a tarefa é uma tarefa de pesquisa de 40 passos, não faça ReAct sozinho.
+A Anthropic em Dezembro de 2024 sugere: Comece com o programa mais simples. Se a missão for apenas uma ferramenta para usar um resumo, não construam o ReWOO.
 
 ```figure
 rewoo-plan
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um brinquedo ReWOO:
+`code/main.py`实现一个玩具 ReWOO:
 
-- `Planner` uma política escrita que emite um plano DAG a partir de um aviso.
-- `Worker` Envia a chamada de ferramenta de cada nó através do registo.
-- `Solver` composição escrita que lê evidências e produz uma resposta final.
-- Resolução de dependência  referências como `#E1`são substituídos por resultados de trabalhadores anteriores.
+- `Planner`O programa DAG, segundo o seu perfil, é o principal programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de desenvolvimento de um programa de desenvolvimento de um programa de desenvolvimento de desenvolvimento de um programa de desenvolvimento de desenvolvimento de um programa de desenvolvimento de desenvolvimento de um programa de desenvolvimento de desenvolvimento de um programa.
+- `Worker`A partir de hoje, o sistema de registro de dados é de um modo geral mais amplo.
+- `Solver`Por meio de um conjunto de escritos, a leitura de um documento e a produção de uma resposta final.
+- Dependência de resolução:将 `#E1`之类的引用替换为较早执行器的输出──
 
-A demonstração responde "Qual é a população da capital da França, redondeada em milhões?" usando um plano de duas etapas: (1) procurar a capital, (2) procurar a população, e depois resolver.
+演示回答法国首都的人口是多少,按百万取整?这个问题,采用两步计划:
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O rastro mostra o plano completo primeiro, depois os resultados do trabalhador, depois a composição do solver. Compare a contagem de tokens (imprimiremos uma contagem de caracteres aproximada) com uma corrida interleaved de estilo ReAct  ReWOO ganha neste tipo de tarefa estruturada.
+轨迹先展示完整计划,再展示执行器的结果,最后展示求解器的组合过程──将词元数(程序印字是粗略字符数) 轨迹先展示完整计划,再展示执行器的结果,最后展示求解器的组合过程──将词元数 (将词元数) 轨迹先展示完整计划,再展示执行器的结果,最后展示执行器的组合过程──将词元数 (将词元数) 轨迹先展示完整计划,再展示执行器的结果,最后展示执行器的组合过程──将词元数 (将词元数) 轨迹先展示完整计划,再展示执行器的结果,最后展示执行器的组合过程──将词元数 (将词元数) 将词元数 (将词元数) 将程序印字数粗略字符数) 与 ReAct 式交换运行进行比较: ReAct 式交换运行中, ReWOO 结构化任务中, ReWOO 更有优势, ReWOO 更多优势, ReWOO 更多
 
-## Usá-lo
+## 实际应用(Use It)
 
-O LangGraph envia o Plan-and-Execute como receita (`create_react_agent`Para ReAct, gráficos personalizados para executar planos). Os fluxos da CrewAI codificam o padrão diretamente: você define tarefas de antemão e o Flow DAG as executa.
+LangGraph 提供 Plane-and-Execute 实现范例:ReAct 使用 `create_react_agent`,pre-planejar depois executar usando auto-definição.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-rewoo-planner.md`gera um plano DAG do ReWOO a partir de uma solicitação do usuário, dado um catálogo de ferramentas. Valida o plano (acíclico, todas as referências resolvidas, todas as ferramentas existem) antes de entregar a um executor.
+`outputs/skill-rewoo-planner.md`De acordo com o catálogo de ferramentas e as solicitações de usuários geradas pela ReWOO  programa DAG。 antes de ser entregue ao executor, ele irá verificar o programa não envolvido、 cada referência é resolvable、 cada ferramenta existe。
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Paralelamente execução de trabalhadores para nós de plano independente. O que é que você compra em um DAG de 6 nós com 2 grupos paralelos?
-2. Adicione um nó de replanagem que dispara se um trabalhador retornar um erro. Qual é a menor mudança para ReWOO que faz com que seja Plane-and-Execute?
-3. Substitui`Planner`com um modelo pequeno (classe 7B) e manter `Solver`Comparar qualidade de ponta a ponta  onde falha a divisão?
-4. Leia a secção 4 do artigo da ReWOO sobre destilação de planeadores.
-5. Portar o brinquedo para a forma de trajetória do Plano e Ação: plano é uma sequência, não um DAG. Que compensações mudam?
+1. E executar o trabalho de um ponto de planejamento independente. Em um dia com 6 pontos, 2 grupos de acompanhamento, quais são os benefícios que isso pode trazer?
+2. Para que o ReWOO se torne plano e execução, qual é a menor alteração?
+3. Utilize o modelo 7B 级别) substituir `Planner`,并让 `Solver`continue usando modelo de frente.
+4. 阅读 ReWOO 论文第 4 节的规划器蒸内容──从概念上复现 175B -> 7B 结果:需要什么训练数据?如何给计划质量评分?
+5. O que é que se pode fazer para transformar o jogo em um plano e um ato?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| ReWOO | "Reasoning without observations" | Plan, then fetch evidence in parallel, then solve — no observations in the planning prompt |
-| Plan-and-Execute | "LangChain's plan-execute pattern" | ReWOO with an optional replanner node after execution |
-| Plan-and-Act | "Scaled plan-execute" | Explicit planner/executor split with synthetic plan training data for long-horizon tasks |
-| Evidence reference | "#E1, #E2, ..." | Plan-node placeholder substituted with prior worker output at dispatch time |
-| Planner distillation | "Small planner, big executor" | Fine-tune a small model on planner traces from a large teacher |
-| Token efficiency | "Fewer round trips" | 5x fewer tokens on HotpotQA vs ReAct in the paper |
-| DAG executor | "Topological dispatcher" | Runs plan nodes in dependency order; parallel at each level |
+| ReWOO | “无观察推理（Reasoning without observations）” | 先规划、再并行获取证据、最后求解；规划提示词中没有观察结果 |
+| 先规划后执行（Plan-and-Execute） | “LangChain 的规划执行模式” | 在执行后增加可选重规划器节点的 ReWOO |
+| 先规划后行动（Plan-and-Act） | “扩展版规划执行” | 显式划分规划器与执行器，并用合成计划训练数据支持长时程任务 |
+| 证据引用（Evidence reference） | “#E1、#E2、……” | 计划节点的占位符，分派时替换为先前执行器输出 |
+| 规划器蒸馏（Planner distillation） | “小规划器、大执行器” | 用大型教师模型的规划轨迹微调小模型 |
+| 词元效率（Token efficiency） | “更少往返” | 论文中，在 HotpotQA 上的词元用量为 ReAct 的 1/5 |
+| DAG 执行器（DAG executor） | “拓扑分派器” | 按依赖顺序运行计划节点，每一层可并行执行 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Xu et al., ReWOO: Decoupling Reasoning from Observations (arXiv:2305.18323)](https://arxiv.org/abs/2305.18323) o papel canônico
-- [Erdogan et al., Plan-and-Act (arXiv:2503.09572)](https://arxiv.org/abs/2503.09572) Planeador-executor em escala com planos sintéticos
-- [LangGraph Plan-and-Execute tutorial](https://docs.langchain.com/oss/python/langgraph/overview) a receita-quadro
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) escolher o padrão mais simples que funciona
+- [Xu 等人，ReWOO：将推理与观察解耦（Decoupling Reasoning from Observations，arXiv:2305.18323）](https://arxiv.org/abs/2305.18323)O que é que é isso?
+- [Erdogan 等人，先规划后行动（Plan-and-Act，arXiv:2503.09572）](https://arxiv.org/abs/2503.09572)• "Devolução dos sistemas de gestão e de gestão dos recursos humanos"
+- [LangGraph 先规划后执行教程（Plan-and-Execute tutorial）](https://docs.langchain.com/oss/python/langgraph/overview)O quadro de implementação dos padrões
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents):selection the simplest of可行模式── escolher o mais simples dos modos disponíveis.

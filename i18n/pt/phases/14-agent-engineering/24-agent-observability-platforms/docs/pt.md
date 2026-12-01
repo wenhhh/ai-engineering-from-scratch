@@ -1,123 +1,124 @@
-# Observação do agente: Langfuse, Phoenix, Opik
+# 智能体可观测性:Langfuse、Fênix、Opik(Agente Observabilidade: Langfuse, Phoenix, Opik)
 
-> Três plataformas de observabilidade de agentes de código aberto dominam 2026. Langfuse (MIT)  6M+ instalações / mês, rastreamento + gerenciamento de prompt + evals + repetição de sessão. Arize Phoenix (Elastic 2.0)  avaliações específicas de agentes profundas, relevância RAG, auto-instrumentamento OpenInference. Cometa Opik (Apache 2.0)  otimização automática de prompt, guardrails, detecção de alucinações de juízes LLM.
+> Três plataformas de observação de inteligência de autotestável são geradas em 2026: Langefuse (MIT): por mês, mais de 600 milhões de unidades de instalação, fornecendo rastreamento, orientação, gestão, avaliação e re-instalação.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 23 (OTel GenAI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 23（OTel GenAI）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear as três principais plataformas de observação de agentes de código aberto e as suas licenças.
-- Distinguir o que cada um é mais forte em: Langfuse (sessões de mgmt + rápida), Phoenix (RAG + auto-instrumentamento), Opik (optimização + guardrails).
-- Explica por que 89% das organizações relatam ter observabilidade de agentes em vigor até 2026.
-- Implementar um canal de rastreamento de dados de um sistema de dados com avaliação de juízes do MLL.
+- Lista de três principais plataformas de observação de inteligência artificial e suas licenças, e indica quais licenças não pertencem ao OSI.
+- 区分各自最强的领域:Langfuse (Langfuse) 提示词管理与会话) Phoenix (RAG) RAG与自动插 (RAG与自动插) Opik (Opik) 优化与护 (Opik) 
+- Explicar por que até 2026, 89% dos relatórios organizacionais já estão implantados em inteligência.
+- Utilizando o padrão de implementação do rastreamento ao fluxo de dados do painel, contém avaliação do LLM.
 
-## O problema
+## 问题(O problema)
 
-OTel GenAI (Lessão 23) fornece o esquema. Você ainda precisa da plataforma que ingere intervalos, executa avaliações, armazena versões rápidas e superficia regressões.
+OTel GenAI (第 23 课) fornecer dados modelo (Schema) ⋅ Você ainda precisa de uma plataforma para receber a transmissão ⋅ operar avaliação ⋅ armazenamento ⋅ sugerências ⋅ versão e encontrar o retorno de qualidade ⋅ estas três plataformas candidatas separadamente em diferentes partes do ciclo de vida ⋅
 
-## O conceito
+## 概念(O conceito)
 
 ### Langfuse (MIT)
 
-- 6M+ SDK instalações / mês, 19k+ estrelas GitHub.
-- Características: rastreamento, gestão rápida com versão + playground, avaliações (LLM-as-judge, feedback do usuário, personalizado), repetições de sessão.
-- Junho de 2025: módulos anteriormente comerciais (LLM-as-a-judge, filas de anotações, experimentos rápidos, Playground) de código aberto sob MIT.
-- Forte para: observabilidade de ponta a ponta com um ciclo de gestão de prompt apertado.
+- SDK, volume de instalação mensal superior a 600.000, GitHub 星标超 19.000.
+- Função: acompanhamento, controle e teste de jogos, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação, avaliação,
+- 2025 年 6 月:此前商业化模块(LLM 作为裁判、标注队列、提示词实验、Playground) Em MIT 许可开源──
+- O cenário mais forte: o ciclo de gestão de palavras de ponta a ponta é estreitamente ligado à observação.
 
 ### Arize Phoenix (Licença Elastica 2.0)
 
-- Avaliação mais profunda específica do agente: aglomeração de vestígios, detecção de anomalias, relevância da recuperação para o RAG.
-- Auto-instrumentamento nativo OpenInference.
-- Pares com Arize AX gerenciado para produção.
-- Não há versão rápida  posicionada como uma ferramenta de deriva/regressão comportamental ao lado de plataformas mais amplas.
-- Forte para: relevância RAG, deriva comportamental, detecção de anomalias.
+- Mais aprofundada avaliação especial de inteligentes: rastreamento de grupos, exames anormais, RAG, exames de correlação.
+- Originalmente, a OpenInference
+- Em ambiente de produção e gestão Arize AX 配合──
+- Não fornece um guia para o controle de versões, o que permite a utilização de ferramentas de transferência e regresso de comportamento em uma plataforma mais ampla.
+- O que é que é o melhor?
 
 ### Cometa Opik (Apache 2.0)
 
-- Otimizar imediatamente automaticamente através de experimentos A/B.
-- Os limites de segurança (redagamento de PII, restrições tópicas).
-- Juez de LLM detecção de alucinações.
-- Benchmark da própria medição do Comet: Os registros de Opik + avaliações em 23.44s vs Langfuse 327.15s (~ 14x gap)  tomam os benchmarks do fornecedor como direcionais.
-- Forte para: ciclo de otimização, experimentação automatizada, aplicação de barrancos.
+- 通過 A/B 实验自动优化提示词──
+- 护:PII 脱敏、主题约束──
+- LLM 裁判幻觉检测──
+- Cometa auto-testada: Opik 日志与评估耗时 23.44秒,Langfuse为 327.15秒,差距约14倍──厂商基准只能作为方向参考──
+- O melhor cenário é o ciclo de optimização, a experiência automática, a execução.
 
-### Dados da indústria
+### 行业数据(Dados da indústria)
 
-Por Maxim (2026 análise de campo): 89% das organizações têm observabilidade de agentes em vigor; os problemas de qualidade são a principal barreira à produção (32% dos entrevistados citam-nos).
+De acordo com a análise real de Maxim de 2026, 89% das organizações já implementaram inteligência; a qualidade é o principal obstáculo à produção, 32% dos entrevistados mencionaram isso.
 
-### Escolhendo um
+### 如何选择(Pelhando um)
 
-| Need | Pick |
+| 需求 | 选择 |
 |------|------|
-| All-in-one with prompt management | Langfuse |
-| Deep RAG evaluation + drift | Phoenix |
-| Automated optimization + guardrails | Opik |
-| Open licensing, no ELv2 | Langfuse (MIT) or Opik (Apache 2.0) |
-| Datadog / New Relic integration | Any — they all export OTel |
+| 包含提示词管理的一体化平台 | Langfuse |
+| 深入 RAG 评估与漂移检测 | Phoenix |
+| 自动优化与护栏 | Opik |
+| 开放许可，不使用 ELv2 | Langfuse（MIT）或 Opik（Apache 2.0） |
+| Datadog / New Relic 集成 | 任意一个，三者都导出 OTel |
 
-### Onde este padrão vai mal
+### 模式的失效点 ((onde este padrão vai mal)
 
-- **No eval strategy.**O rastreamento sem avaliação é apenas uma exploração caríssima.
-- **Self-rolled LLM-judge without grounding.**Aplica-se o padrão CRITICO (LECÇÃO 05)  os juízes precisam de ferramentas externas para a verificação factual.
-- **Prompt versions not tied to traces.**Quando o prod regressar, não se pode dividir para o impulso que o causou.
+- **没有评估策略（No eval strategy）。**Não há nenhuma avaliação, apenas um caro diário.
+- **自制 LLM 裁判缺乏事实依据（Self-rolled LLM-judge without grounding）。**CRITA 模式 (第 05 课) igualmente adaptado: Tribunal precisa de ferramentas externas
+- **提示词版本未关联追踪（Prompt versions not tied to traces）。**Quando o nascimento ocorre, não se pode dividir para o resultado do regresso.
 
 ```figure
 wb-trace-ingest
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um colecionador de vestígios stdlib + avaliador de juízes LLM:
+`code/main.py`Utilize standard库 implement tracking collector e LLM 裁判评估器:
 
-- Ingerir espessuras em forma de GenAI.
-- Grupo por sessão, etiqueta de corridas falhadas (viagens de guarda-roupa, avaliações de baixa confiança).
-- Um juiz de LLM com guião que marca as respostas dos agentes em uma rubrica.
-- Um resumo semelhante a um painel de instrumentos: taxa de falhas, principais razões de falhas, distribuição de pontuação de avaliação.
+- 接收 GenAI 形式的跨度──
+- 按会话分组,标记失败运行, por exemplo, protecção e avaliação de baixa confiança.
+- 脚本化 LLM 裁判,按评分量规 (Rubric)
+- 仪表盘式摘要: rate of failure, principal causa de fracasso, avaliação da distribuição de números.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: pontuações de avaliação por sessão e categorização de falhas correspondentes ao que mostraria a Langfuse/Phoenix/Opik.
+输出: por reunião avaliação分数和失败分类,对应 Langfuse/Phoenix/Opik 会展示的内容──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Langfuse**Auto-hosted ou em nuvem; via via OTel ou o seu SDK.
-- **Arize Phoenix**Auto-hosted; auto-instrument OpenInference.
-- **Comet Opik**Auto-hosted ou em nuvem; ciclo de otimização automatizado.
-- **Datadog LLM Observability**Para equipes de operações mistas + ML que já executam o Datadog.
+- **Langfuse**O sistema de gestão de dados é um sistema de gestão de dados.
+- **Arize Phoenix**:自托管, usar OpenInference 自动插──
+- **Comet Opik**O sistema de gestão de dados é um sistema de gestão de dados.
+- **Datadog LLM Observability**Adaptado ao grupo de dados já executado.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-obs-platform-wiring.md`escolhe uma plataforma e traça + avalia + solicita versões para um agente existente.
+`outputs/skill-obs-platform-wiring.md`选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪、评估和提示词版本 选择平台,将追踪,将追踪,将评估和提示词版本 选择平台,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追踪,将追追追追追追追追,将追追,将追追,将追,将追追追,将追追,将追追,将追,将追追,将追,将追追,将追追,将追,将追追,将追,将追追,将追,将追,将追,将追,将追追,将将将将将追追,将将将将将将将将将将追追,将将将将将将将将将追追追,将将将将将将将将将将将将将将将将将将将追追追追,追追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追, 追
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Exportar uma semana de rastreamentos do OTel para a nuvem Langfuse.
-2. Escreva uma rubrica de juiz de LLM para o seu domínio (correção factual, tom, adesão ao escopo).
-3. Comparar a versão de Lanfuse com a aglomeração de rastreamentos da Phoenix.
-4. Leia os documentos do barranco do Opik, entregue um barranco de redação de informações a um dos seus agentes.
-5. Marque os três no seu corpus, ignore os números publicados pelo fornecedor, mensure os seus.
+1. Vai ter um tempo de transmissão para Langfuse.
+2. Para o seu campo de trabalho, escrever o Mestrado em Direito Jurídico, abrangendo a factual correctness, o contexto, o alcance, a sequência, os 50 artigos, os testes e as avaliações.
+3. Comparado com o Langfuse 提示词版本控制与 Phoenix 追踪聚类... qual é mais rápido para dizer-te qual é o problema?
+4. 阅读 Opik 护文档──为一次智能体运行接入 PII 脱敏护──
+5. Em seu próprio discurso, fazer testes de base em três plataformas.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tracing | "Spans collector" | Ingest OTel / SDK spans; index by session |
-| Prompt management | "Prompt CMS" | Versioned prompts tied to traces |
-| LLM-as-judge | "Automated eval" | Separate LLM scores agent output against a rubric |
-| Session replay | "Trace playback" | Step through past runs for debugging |
-| RAG relevancy | "Retrieval quality" | Does the retrieved context match the query |
-| Trace clustering | "Behavioral grouping" | Cluster similar runs for drift detection |
-| Guardrail enforcement | "Policy at log time" | PII/toxicity/scope checks on logged content |
+| 追踪（Tracing） | “跨度收集器” | 接收 OTel / SDK 跨度，按会话索引 |
+| 提示词管理（Prompt management） | “提示词 CMS” | 与追踪关联的版本化提示词 |
+| LLM 作为裁判（LLM-as-judge） | “自动评估” | 独立 LLM 按评分量规对智能体输出评分 |
+| 会话回放（Session replay） | “追踪播放” | 逐步查看过去运行以调试 |
+| RAG 相关性（RAG relevancy） | “检索质量” | 检索到的上下文是否匹配查询 |
+| 追踪聚类（Trace clustering） | “行为分组” | 聚类相似运行，以检测漂移 |
+| 护栏执行（Guardrail enforcement） | “记录日志时应用策略” | 对记录内容检查 PII、有害性和范围 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Langfuse docs](https://langfuse.com/) rastreamento, avaliações, urgência
-- [Arize Phoenix docs](https://docs.arize.com/phoenix) Auto-instrumentamento, derivação
-- [Comet Opik](https://www.comet.com/site/products/opik/) Optimização + barris
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) o esquema todos os três consumir
+- [Langfuse 文档](https://langfuse.com/): acompanhamento, avaliação, orientação e gestão
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix): Automaticamente
+- [Comet Opik](https://www.comet.com/site/products/opik/)Otimizar e cuidar
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/): 三者共同使用的数据模式 (esquema)

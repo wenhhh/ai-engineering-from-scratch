@@ -1,109 +1,110 @@
-# Agente delegado Trabalha com contratos de isolamento e de fusão
+# 通过隔离与合并契约委派智能体工作(Agente delegado Trabalho com Contratos de Isolamento e Fusão)
 
-> Os agentes paralelos economizam tempo de parede apenas quando o trabalho é independente.
+>  Só trabalham independentemente uns dos outros, e fazem inteligências para economizar tempo real.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 39 and 44
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 39、44 课
+**Time:** 约 70 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Decidir se a delegação é justificada por uma verdadeira independência.
-- Dê a cada trabalhador a propriedade exclusiva dos ficheiros e prova explícita.
-- As ondas de execução de computadores de dependências.
-- Desenhar um contrato de fusão para combinar o trabalho de agente com segurança.
+- ☐ é razoável o julgamento do Comité de Verdadeira Independência.
+- Para cada trabalhador, distribuição de documentos de propriedade e de declaração de identidade.
+- De acordo com o cálculo executado em seguida.
+- 設計合并契约,安全组合智能体工作──
 
-## O teste de paralelo
+## Não é preciso fazer isso.
 
-Não delegar porque existam mais agentes disponíveis.
+Não porque disponível inteligência mais emissão.
 
-- Duas investigações podem responder independentemente a diferentes incógnitas;
-- As duas implementações possuem arquivos e contratos distintos;
-- Um revisor pode inspecionar um artefato concluído sem alterá-lo;
-- Uma verificação externa lenta pode ser executada enquanto o trabalho local continua.
+-  duas investigações podem responder independentemente a diferentes questões desconhecidas;
+-  a realização de dois documentos e acordos que possuem discrepâncias;
+- 审查者可检查已完成产品而不修改它;
+- 缓慢的外部检查可与本地工作同时运行──
 
-Mantém o trabalho em série quando os agentes precisam dos mesmos arquivos, da mesma decisão não resolvida ou do mesmo ambiente mutável.
+Se o corpo inteligente precisa dos mesmos documentos, das mesmas decisões ou dos mesmos ambientes, mantenha-se em linha.
 
-## Uma unidade de trabalho é um contrato
+## 工作单元就是契约 (Uma unidade de trabalho é um contrato)
 
-Cada unidade delegada precisa:
+Cada um dos componentes requer:
 
-| Field | Meaning |
+| 字段 | 含义 |
 |---|---|
-| Goal | One observable result |
-| Owner | One accountable worker |
-| Paths | Exclusive write ownership |
-| Dependencies | Completed units required before starting |
-| Proof | Exact evidence returned to the integrator |
-| Handoff | Files changed, decisions made, remaining risk |
+| 目标（Goal） | 一个可观察结果 |
+| 负责人（Owner） | 一个承担责任的工作者 |
+| 路径（Paths） | 独占写入所有权 |
+| 依赖（Dependencies） | 开始前必须完成的单元 |
+| 证明（Proof） | 返回给集成者的确切证据 |
+| 交接（Handoff） | 变更文件、所作决定、剩余风险 |
 
-Manifestação do backend não é uma unidade de trabalho. Implementa a verificação duplicada `app/accounts.py`e prová-lo com o teste de conta focada.
+ processamento  não é um trabalho `app/accounts.py`Em implementar a revisão de reapreciação, não usou o teste de conta de concentração para provar que é apenas o que é.
 
-## O isolamento tem três camadas
+## Isolamento tem três camadas)
 
-1. **Filesystem isolation:**Os árvores de trabalho ou caixas de areia separadas impedem a edição acidental compartilhada.
-2. **Ownership isolation:**Os contratos impedem que dois trabalhadores editem intencionalmente o mesmo caminho.
-3. **State isolation:**Os registos e as saídas separadas impedem um trabalhador de sobreescrever a prova de outro trabalhador.
+1. **文件系统隔离（Filesystem Isolation）：**独立工作树或沙箱防止意外共享编辑──
+2. **所有权隔离（Ownership Isolation）：**契约 impedir dois trabalhadores de querer editar o mesmo caminho.
+3. **状态隔离（State Isolation）：**独立日志与输出防止一个工作者覆盖另一个工作者的证据――
 
-O isolamento do sistema de arquivos não resolve a propriedade. Duas árvores de trabalho limpas ainda podem produzir projetos conflitantes. O contrato de fusão deve resolver interfaces compartilhadas antes do início do trabalho.
+文件系统隔离不能解决所有权──两个干净工作树仍可能产出冲突设计──合并契约必须在工作开始前解决共享接口问题──
 
 ```mermaid
 flowchart TD
-  P[Approved plan] --> A[API work unit]
-  P --> D[Docs work unit]
-  A --> H1[Proof and handoff]
-  D --> H2[Proof and handoff]
-  H1 --> R[Read-only integration review]
+  P[已批准计划] --> A[API 工作单元]
+  P --> D[文档工作单元]
+  A --> H1[证明与交接]
+  D --> H2[证明与交接]
+  H1 --> R[只读集成审查]
   H2 --> R
-  R --> G[Full verification gate]
+  R --> G[完整验证关卡]
 ```
 
-## O integrador não reconstrui a obra
+## 集成者不重做工作 (O integrador não reconstrui o trabalho)
 
-O integrador deve:
+集成者应:
 
-1. confirmar que cada entrega corresponde ao seu âmbito de aplicação atribuído;
-2. Leia a prova, não apenas o resumo do trabalhador;
-3. Combinar as alterações na ordem de dependência;
-4. executar o portão transversal completo;
-5. Rejeitar a expansão oculta do âmbito de aplicação;
-6. registar conflitos como novas decisões, não como edições silenciosas.
+1. 确认 cada partilha respeitante ao âmbito de distribuição;
+2. 阅读证明输出,而不只是工作者摘要;
+3. 按依序组合变更;
+4. 运行完整的跨单元关卡;
+5.  rejeitar a extensão do âmbito de ocultação;
+6. "Este é o momento de tomar uma decisão".
 
-Se a integração requer a reescritura da maior parte do resultado de um trabalhador, a decomposição original foi errada.
+Se a integração precisa reescrever a maior parte dos resultados do trabalhador, o original separação é o erro.
 
-## Funções Humanas e Agentes
+## 人工与智能体角色 (Róis humanos e agentes)
 
-A delegação não remove o julgamento humano. O humano ainda possui escolhas que mudam o comportamento público, risco, autoridade ou custo irreversível.
+O Comité não vai eliminar o julgamento artificial. A escolha de mudar o comportamento público, o risco, o poder ou o custo irreversível ainda pertence à arte.
 
-Esta é uma autonomia calibrada: o sistema concede liberdade quando as evidências e o retrocesso são fortes, e requer um ponto de controlo quando as consequências são altas.
+É o que é a autonomia de certificação: certificação e re-rollamento garantindo a plena liberdade, o resultado importante é o estabelecimento de um ponto de verificação.
 
-## Construí-lo
+## 动手实现(Construir)
 
-O laboratório verifica a sobreposição dos caminhos, valida dependências, calcula ondas de execução seguras e escreve `outputs/delegation-plan.json`- Não .
+实验检查路径重叠、验证依赖、计算安全执行波次,并写入 `outputs/delegation-plan.json`- Não.
 
-- Correr .
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Mudança a unidade de documentos para a posse `app/`O plano deve bloquear porque a rota principal se sobrepõe à unidade API.
+将文档单元改为拥有 `app/`O plano deve ser bloqueado, pois o caminho e a API se superpõe.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Descompõe uma mudança real em duas unidades de trabalho independentes e um integrador.
-2. Encontre uma divisão paralela proposta que só pareça independente.
-3. Adicione um pesquisador de somente leitura cujo resultado é uma tabela de fatos.
-4. Adicione um portão de fusão que verifica o conjunto final de arquivos alterados contra todos os contratos unitários.
-5. Defina uma regra de cancelamento para um trabalhador cuja dependência se torna inválida.
+1. Vai mudar a realidade e dividir-se em duas unidades de trabalho independentes e um integrador.
+2. Encontrar uma simples e aparentemente independente, que indique a sua decisão de partilha.
+3. Adicionar um só-leitor do trabalho de investigação, fazer uma demonstração de facto.
+4. 添加合并关卡,将最终变更文件集合与全部单元契约比对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对
+5. Para a dependência do desempenho dos trabalhadores define-se a regra de eliminação.
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Reid Smith, The Contract Net Protocol](https://doi.org/10.1109/TC.1980.1675516), para um tratamento formal precoce da atribuição distribuída de tarefas e da comunicação de resultados.
-- [Eric Horvitz, Principles of Mixed-Initiative User Interfaces](https://dl.acm.org/doi/10.1145/302979.303030), para decidir quando a automação deve agir e quando deve devolver o controlo a uma pessoa.
+- [Reid Smith：契约网协议（The Contract Net Protocol）](https://doi.org/10.1109/TC.1980.1675516), sobre a distribuição de tarefas e resultados distribuídos e sobre a formalização inicial do relatório.
+- [Eric Horvitz：混合主动用户界面原则（Principles of Mixed-Initiative User Interfaces）](https://dl.acm.org/doi/10.1145/302979.303030), discutir a automação, o que é que deve ser feito, o que é que deve ser feito para devolver o controlo ao homem.
 
-## O que você guarda
+## 保留产物 (O que você guarda)
 
-- Não .`outputs/delegation-plan.json`Regista por que a separação é segura, quem é o dono de cada caminho e que provas a integração deve receber.
+- Não .`outputs/delegation-plan.json`O processo de integração é um processo de integração e de integração.

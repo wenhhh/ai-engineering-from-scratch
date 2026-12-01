@@ -1,147 +1,147 @@
-# Portões de verificação
+# 验证关卡(Porta de verificação)
 
-> O agente não consegue marcar seu próprio trabalho como feito. Um portal de verificação lê o contrato de alcance, o registro de feedback, o relatório de regras e o diferencial, e responde a uma única pergunta: esta tarefa está realmente concluída?
+> 智能体无权自行把工作标记为完成――验证关卡读取范围契约、反日志、规则报告与差异, apenas responder a uma pergunta: esta tarefa realmente foi concluída?
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 33 (Rules), Phase 14 · 36 (Scope), Phase 14 · 37 (Feedback)
-**Time:** ~55 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 33（规则），阶段 14 · 36（范围），阶段 14 · 37（反馈）
+**Time:** 约 55 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Define um portal de verificação como uma função determinista sobre artefatos de banco de trabalho.
-- Combine o relatório de regra, o relatório de âmbito, os registos de feedback e a diferença num único veredicto.
-- Emite um `verification_report.json`O agente de revisão e o informador podem ler.
-- Recusar-se a avançar numa tarefa em caso de falha de gravidade de bloco, sem exceção.
+- A função de determinação do produto de trabalho é definida como:
+- O relatório de regras, o relatório de alcance, o relatório de contraste e a diferença foram combinados para uma determinação.
+- 输出审查智能体与CI 都能读取的 `verification_report.json`- Não.
+- Quando qualquer tipo de obstrução é frustrado, não há exceção.
 
-## O problema
+## 问题(O problema)
 
-Os agentes declaram sucesso com muita facilidade.
+O "inteligente" é muito fácil de declarar o sucesso.
 
-- "Parece bom". O modelo leu a sua própria diferença e decidiu que era correto.
-- "Os testes passaram". Disse com confiança.
-- "A aceitação cumprida". Critérios de aceitação interpretados de forma suficientemente solta para significar "qualquer coisa semelhante a feita".
+- O modelo leu as suas diferenças, e decidiu que era verdade.
+- 测试通过了──说得肯定,但没有测试确实运行的记录──
+-  satisfação das exigências de aceitação                                                                                                                                                                                                                                                         
 
-O portão de trabalho é um único gate de verificação que lê os artefatos que o agente já produziu e faz a chamada. O gate é determinista. O gate está no controle de versão. O gate é conectado ao CI. O agente não pode subornar.
+工作台的解决办法是一个统一验证关卡:读取智能体已产生的材料,做出判断;;关卡是确定性的,纳入版本控制,纳入CI;;智能体无法收购它;;
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 flowchart TD
-  Diff[Diff] --> Gate[verify_agent.py]
+  Diff[差异] --> Gate[verify_agent.py]
   Scope[scope_report.json] --> Gate
   Rules[rule_report.json] --> Gate
   Feedback[feedback_record.jsonl] --> Gate
   Gate --> Verdict[verification_report.json]
-  Verdict --> Pass{passed?}
-  Pass -- yes --> Review[Reviewer Agent]
-  Pass -- no --> Refuse[refuse done + surface to human]
+  Verdict --> Pass{通过?}
+  Pass -- 是 --> Review[审查智能体]
+  Pass -- 否 --> Refuse[拒绝完成并告知人工]
 ```
 
-### O que o portal verifica
+### 关卡检查什么(O que o portal verifica)
 
-| Check | Source artifact | Severity |
+| 检查 | 来源产物 | 严重度 |
 |-------|-----------------|----------|
-| All acceptance commands ran | `feedback_record.jsonl` | block |
-| All acceptance commands exited zero | `feedback_record.jsonl` | block |
-| Scope check has no forbidden writes | `scope_report.json` | block |
-| Scope check has no off-scope writes | `scope_report.json` | block or warn |
-| All block-severity rules pass | `rule_report.json` | block |
-| No `null` exit codes in feedback | `feedback_record.jsonl` | block |
-| Touched files match `scope.allowed_files` | both | warn |
+| 所有验收命令均已运行 | `feedback_record.jsonl` | block |
+| 所有验收命令退出码均为零 | `feedback_record.jsonl` | block |
+| 范围检查没有禁止写入 | `scope_report.json` | block |
+| 范围检查没有范围外写入 | `scope_report.json` | block 或 warn |
+| 所有阻断级规则均通过 | `rule_report.json` | block |
+| 反馈中没有 `null` 退出码 | `feedback_record.jsonl` | block |
+| 变更文件匹配 `scope.allowed_files` | 两者 | warn |
 
-A.`warn`A conclusão é uma anotação do veredicto;`block`Encontrar impedimentos `passed: true`- Não .
+`warn`发现为判定添注释;`block` detectar impedir a surgência `passed: true`- Não.
 
-### Determinista, não probabilista
+### 确定性,而非概率性(determinista, não probabilista)
 
-O portal deve emitir o mesmo veredicto para o mesmo artefato definido sempre. Não há juízes de LLM. Os juízes de LLM pertencem ao lado do revisor (fase 14 · 39) onde o objetivo é a avaliação qualitativa, não o status.
+O mesmo grupo de produtos deve ser avaliado de forma igual. Não pode utilizar o LLM 裁判── LLM 裁判 pertence ao review (fase 14 · 39), o seu objetivo é a avaliação de determinação, e não o estado de determinação──
 
-### Um relatório, um caminho
+### Uma reportagem, um caminho)
 
-O portão emite um .`verification_report.json`por tarefa, escrito em`outputs/verification/<task_id>.json`CI consome o mesmo caminho, vários portões com caminhos diferentes, forjam a fonte da verdade.
+Quando a missão termina, a lista de saída é uma.`verification_report.json`, escrever`outputs/verification/<task_id>.json` C.I. 消费同一路径──多关卡会分开事实来源──
 
-### Recusar sem exceção
+### 拒绝,不设例外 (Refusado sem exceção)
 
-Os resultados da gravidade do bloco não podem ser revogados pelo agente.`override_reason`e um `overridden_by`A revogação é uma alteração assinada, não uma decisão do agente.
+O sistema inteligente não pode cobrir a interrupção de detecção.`override_reason`和 `overridden_by`O usuário ID.o.o. é uma alteração da assinatura, não uma decisão do corpo inteligente.
 
 ```figure
 wb-gate-sequence
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementos:
+`code/main.py`实现:
 
-- Um carregador para cada artefato de entrada, todos empilhados localmente para que a lição seja autônoma.
-- A.`verify(task_id, artifacts) -> VerdictReport`função pura.
-- Uma impressora que mostra os resultados de cada verificação e a passagem final.
-- Uma demonstração com três cenários de tarefa: passagem limpa, escopo de reviravolta, falta de aceitação.
+- Cada carregador de produtos de entrada, todos usando dados locais, deixe este curso se incluir.
+- `verify(task_id, artifacts) -> VerdictReport`純函数──
+- 顯示逐项檢查結果及最終通過/失败的印印機──
+- 包含三个任务场景的演示:全部通过、范围蔓延、缺少验收──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: três relatórios de veredicto, cada um guardado ao lado do roteiro.
+输出: três relatórios de determinação, cada um deles mantendo seu próprio guião
 
-## Padrões de produção em silêncio
+## 实际生产中模式 (patrões de produção em estado selvagem)
 
-Quatro padrões elevam o portão de "outro trabalho de linho" para "a borda decisiva".
+五种模式把关卡从另一个静态检查任务升级到最终决策点──
 
-**Defense-in-depth, not single gate.**O gancho pré-comit → verificação do estado do CI → gancho pré-ferramenta authz → gate pré-merger. Cada camada é determinista, de modo que uma falha em uma camada é capturada pela próxima. o manual de jogo de março de 2026 da microservices.io é explícito: o gancho pré-comit é impossível de passar porque, ao contrário de uma habilidade do lado do modelo, não depende do agente que segue instruções.
+**纵深防御（Defense-in-depth），而非单一关卡。**提交前子 → CI 状态检查 → 工具调用前授权子 → 合并前关卡── cada camada é definitiva, uma camada de falta de sucesso é capturada pela camada seguinte──microservices.io 的 2026 年 3 月手明确指出:提交前子不可绕过,因为与模型侧技能不同,它不依赖智能体遵守指令──验证关卡位于 CI/合并前层──
 
-**Defense by deterministic check, model-judge only for nuance.**O par de Normas Híbridas 2026 da Anthropic: recompensas verificáveis (testes de unidade, verificações de esquema, códigos de saída) responder "o código resolveu o problema?"  Rubricas LLM responder "o código é legível, seguro, em estilo?" O gate executa a primeira classe; o revisor (Fase 14 · 39) executa a segunda. Misturando-os, o sinal desmorona.
+**确定性检查负责防御，模型裁判只处理细微判断。**Antropic  评分标准 答案 代码是否易读、安全、符合风格? 关卡运行第一类,审查员 阶段 14 · 39)运行第二类──混会破坏信号──
 
-**Signed override log, not Slack threads.**Cada reviravolta emite uma linha em`outputs/verification/overrides.jsonl`com: timestamp, encontrar código, razão, assinar usuário, atual HEAD compromissos. O tempo de execução recusa qualquer sobreposição que não tenha a assinatura; o rastro de auditoria é git-tracked. Esta é a linha entre uma política de sobreposição e um teatro de sobreposição.
+**签署的例外放行日志（Signed Override Log），而非 Slack 讨论串。**Cada vez que eu vou`outputs/verification/overrides.jsonl`写入一行,包含时间、发现代码、原因、签署用户、当前 HEAD 提交──运行时拒绝缺少签名的放行; audit轨迹由 git 跟踪──
 
-**Coverage floor as a first-class check.**A.`coverage_report.json`alimenta um `coverage_floor`(default 80%) verificação. O gate falha se a cobertura medida cai abaixo do piso ou abaixo do piso da fusão anterior em mais de 1 ponto percentual. Sem essa verificação, os agentes apagam silenciosamente os testes que falham e os relatórios de verificação permanecem em verde.
+**把覆盖率下限（Coverage Floor）作为一等检查。** `coverage_report.json`Por`coverage_floor`O teste fornece entrada, limite de entrada é de 80%, mas o teste de cobertura é inferior ao limite de entrada, ou quando o limite de entrada da combinação da última vez é inferior a 1 ponto de centena, o sistema não funciona.
 
-**`--strict` mode promotes warns to blocks.**Para as filiais de liberação, as relações públicas de bloqueio de navios ou a triagem pós-incidente, `--strict`A bandeira é opt-in por ramo, não o padrão global, porque o estritamente sobre tudo corroe o fluxo diário.
+**`--strict` 模式把警告升级为阻止。**Para a publicação de informações públicas ou de informações de emergência sobre a obstrução da entrega,`--strict`O sistema de gestão de dados é um sistema de gestão de dados que permite a implementação de um sistema de gestão de dados.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Padrões de produção:
+Modelo de produção:
 
-- **CI step.**A.`verify_agent`O trabalho corre o portal contra os artefatos finais do agente.`passed: true`- Não .
-- **Pre-handoff hook.**O agente da hora de execução chama o portal antes de gerar o documento de entrega.
-- **Manual triage.**Os operadores lêem o relatório quando um agente afirma ser bem sucedido e um ser humano suspeita disso.
+- **CI 步骤。** `verify_agent`任务对智能体的最终产品运行关卡. Não há`passed: true`Não me deixe ir.
+- **交接前钩子（Pre-handoff Hook）。**O sistema de comunicação é um sistema de comunicação que é um sistema de comunicação.
+- **人工排查（Manual Triage）。**Quando o corpo inteligente afirma o sucesso e o artificial tem dúvidas, o operador lê o relatório.
 
-O portão é a borda decisiva no fluxo do banco de trabalho.
+关卡是工作台流程的最终决策点──其余工作台支能力── 关卡是工作台流程的最终决策点── 其余工作台支能力── 关卡是工作台流程的最终决策点── 其余工作台支能力── 关卡是工作台流程的最终决策点── 其余工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支能力── 其他工作台支 其他工作台上游──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-verification-gate.md`liga o portal a um projeto específico: quais os comandos de aceitação alimentam-no, quais as regras são de severidade de bloco, quais as redações fora do alcance são toleradas, como o registro de auditoria de sobreposição é armazenado.
+`outputs/skill-verification-gate.md`O sistema de acesso a dados é um sistema de acesso a dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um`coverage_floor`Verificação: o comando de ensaio deve apresentar um relatório de cobertura com pelo menos 80% de peso.
-2. Apoio a`--strict`modo que promove cada `warn`- Não .`block`Documentar os casos em que o modo rigoroso é o padrão certo.
-3. Faça com que o gate produzir um resumo de Markdown além do JSON. Defenda quais campos pertencem ao resumo.
-4. Adicionar um`time_since_last_human_touch`Verificação: qualquer arquivo editado no prazo de 60 segundos após o toque de teclado humano está isento de bandeiras fora do alcance.
-5. A porta é usada para um agente diferente do seu produto.
+1. 添加 `coverage_floor`检查: test order deve produzir pelo menos 80% de cobertura de relatório.
+2. 支持 `--strict`- Como é que é?`warn`升为 `block` registar quaisquer circunstâncias que devem ser reconhecidas como um regime rigoroso.
+3. 让关卡除 JSON 外还输出 Markdown 摘要――说明哪些字段应进入摘要及其依据――
+4. 添加 `time_since_last_human_touch`检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检查: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检: 检:
+5. Quanto é o problema real, quanto é o ruído?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Verification gate | "The check that stops things" | Deterministic function over workbench artifacts producing a pass/fail verdict |
-| Block severity | "Hard fail" | A finding that prevents `passed: true` and requires a signed override |
-| Override log | "Why we let it through" | Signed entries with reason and user id, audited by review |
-| Acceptance command | "The proof" | A shell command whose zero exit is what `done` means |
-| One report path | "Source of truth" | `outputs/verification/<task_id>.json`, consumed by CI and humans alike |
+| 验证关卡（Verification Gate） | “阻止事情继续的检查” | 针对工作台产物的确定性函数，输出通过／失败判定 |
+| 阻断级严重度（Block Severity） | “硬失败” | 阻止 `passed: true`，且需签署例外放行的发现 |
+| 例外放行日志（Override Log） | “为什么让它通过” | 含原因与用户 ID 的签署条目，由审查进行审计 |
+| 验收命令（Acceptance Command） | “证据” | 零退出状态定义 `done` 的 shell 命令 |
+| 单一报告路径（One Report Path） | “事实来源” | `outputs/verification/<task_id>.json`，CI 与人工共同消费 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) Defesa em profundidade entre pré-comitamento e CI
-- [ICMD, The 2026 Playbook for Agentic AI Ops](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) Escala de entrada de aprovação (projeto → aprovação → auto abaixo dos limiares)
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) Lean 4 como limite superior da abertura determinista
-- [logi-cmd/agent-guardrails — merge gate spec](https://github.com/logi-cmd/agent-guardrails) Ámbito de aplicação + portas de teste de mutação
-- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) Validadores deterministas como marcadores de CI
-- [Akira, Real-Time Guardrails for Agentic Systems](https://www.akira.ai/blog/real-time-guardrails-agentic-systems) Portas pré/pós-ferramentas
-- Fase 14 · 27  Defesa de injecção rápida (par adversária do portal)
-- Fase 14 · 36  o contrato de âmbito que esta porta aplica
-- Fase 14 · 37  o registro de feedback este portal pontua
-- Fase 14 · 39  o agente revisor o portão mãos para
+- [Anthropic：长时间应用开发的执行框架设计（Harness Design for Long-running Application Development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [microservices.io：GenAI 开发平台护栏（GenAI Dev Platform: Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+- [ICMD：2026 年智能体 AI 运维手册（The 2026 Playbook for Agentic AI Ops）](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) 审批关卡阶梯:草稿 → 审批 → 值内自动执行
+- [类型检查合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483) Lean 4  como limite superior da determinação
+- [logi-cmd/agent-guardrails：合并关卡规格（Merge Gate Spec）](https://github.com/logi-cmd/agent-guardrails) 范围与变异测试关卡
+- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) 确定性验证器 como CI 评分器
+- 阶段 14 · 27  提示注入防御(关卡的对抗防御搭档)
+- 阶段 14 · 36  O âmbito de aplicação do contrato
+- 阶段 14 · 37  The关卡评分的反日志
+- 阶段 14 · 39  关卡交接给的审查智能体

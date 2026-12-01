@@ -1,48 +1,48 @@
-# Memória híbrida: Vector + Graphic + KV
+# 混合记忆:向量 + 图 + KV(Memória híbrida: Vector + Graphic + KV)
 
-> A memória híbrida executa três lojas em paralelo  vetor para semântica semelhança, KV para rápida pesquisa de fatos, gráfico para raciocínio de relação entre entidades  com uma camada de pontuação que as funde na recuperação. Este é um padrão de produção amplamente usado para memória externa; Mem0 (Chhikara et al., 2025) é uma implementação de referência.
+> 混合记忆 (Híbrida memória)并行运行三种储存:向量用于语义相似度,键值(KV)用于快速事实查询,图用于实体关系推理,再由评分层在检索时融合结果──这是广泛使用的生产外部记忆模式;Mem0(Chhikara 等人,2025) é uma das realizações de referência──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique por que uma única armazenagem (apenas vetorial, apenas gráfico, apenas KV) é insuficiente para a memória do agente.
-- Nomear as três lojas paralelas do Mem0 e para o que cada uma optimiza.
-- Descreva a pontuação de fusão do Mem0  relevância, importância, recência  e por que é uma soma ponderada, não uma hierarquia.
-- Implementar uma memória de brinquedo de três andares em stdlib com um `add()`que escreve para os três e um`search()`que combina os resultados.
+- Explicação de por que um único armazenamento, seja apenas em volume, seja apenas em KV, não é suficiente para satisfazer as necessidades de memória do corpo inteligente.
+- Explicar três tipos de memória em linha, bem como os objetivos de otimização de cada tipo.
+- 描述 Mem0的融合评分(Fusion scoring):相关性,重要性,近期性,以及为什么它是加权和而不是层级结构──
+- Usando o padrão de implementar o sistema de memória de três armazéns,`add()`写入全部三种储存,`search()`融合結果──
 
-## O problema
+## 问题(O problema)
 
-Uma loja é errada para uma das três classes de consulta:
+Cada tipo de armazenamento só se adapta a uma das três categorias de consultas:
 
-- **Semantic similarity**"O que discutimos sobre o agente drift na semana passada?" Vence o Vector, KV e grafico.
-- **Fact lookup** "Qual é o número de telefone do usuário?" KV ganha; vetor é desperdício, gráfico é exagerado.
-- **Relationship reasoning** "Quais clientes compartilham a mesma entidade de faturamento?" Grafico vence; vector e KV não podem responder.
+- **语义相似度（Semantic similarity）**A semana passada, discutimos quais são os problemas de deslocamento de corpos inteligentes?
+- **事实查询（Fact lookup）**O número de telefone do usuário é o que?
+- **关系推理（Relationship reasoning）**O que é que os clientes compartilham do mesmo corpo de contabilidade?
 
-Os agentes de produção emitem os três em uma sessão. Uma memória de loja única é sempre errada para dois deles.`add`- Não .`search`A superfície com uma função de pontuação que as funde.
+O 生产智能体会 emitiu esta categoria de perguntas em uma mesma sessão.`add`- Não .`search`接接后连接三者, re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re
 
-## O conceito
+## 概念(O conceito)
 
-### Três lojas em paralelo
+### 三种存储并行(Três lojas em paralelo)
 
-Mem0 (arXiv:2504.19413, Abril 2025) em `add(text, user_id, metadata)`- Não .
+Mem0(arXiv:2504.19413,2025 年 4 月) executar `add(text, user_id, metadata)`时:
 
-1. Extrair os factos candidatos do texto (um passo orientado pelo Mestrado em Direito Jurídico).
-2. Escreva cada fato no armazenamento vetorial (embedding) para pesquisa semântica.
-3. Escreva cada fato para o armazém KV teclado em (user_id, fact_type, entity) para pesquisa O(1).
-4. Escreva cada fato no gráfico de armazenamento (Mem0g) como bordas digitalizadas para consultas de relacionamento.
+1. A partir do texto extraído de candidato facto, este é um passo impulsionado pelo LLM.
+2. Para escrever cada fato em seu arquivo, use emplacamento (emplacamento)
+3. Para escrever cada fato em KV  armazém, em (user_id, fact_type, entity)$O(1)$- Pergunta.
+4. • "Correção de dados" (Correção de dados)
 
-- Sim .`search(query, user_id)`- Não .
+ Execução `search(query, user_id)`时:
 
-1. O vector store retorna o top-k incorporando cosino.
-2. O armazém KV retorna hits diretos teclados em query-derived (user_id, tipo, entidade).
-3. Graph store retorna subgraph acessível a partir de entidades de consulta.
-4. Uma camada de pontuação funde os três.
+1. Para armazenamento de quantidade em termos de similaridade de inserção de fios, retornar para cima-k.
+2. KV 存储按从查询推导出的 (user_id, type, entity) 键返回直接命中──
+3. 图库回归从查询实体可达的子图.
+4. 评分层融合三者──
 
-### Ponto de pontuação de fusão
+### 融合评分(Ponto de pontuação da fusão)
 
 ```
 score = w_relevance * relevance(q, record)
@@ -50,100 +50,101 @@ score = w_relevance * relevance(q, record)
       + w_recency * recency(record)
 ```
 
-- **Relevance** cosino vetorial, KV correspondência exata, peso do caminho do gráfico.
-- **Importance** etiquetado no momento da escrita ou aprendido (alguns fatos importam mais: nomes, identidades, políticas).
-- **Recency** decadência exponencial ao longo do tempo desde a última escrita ou leitura.
+- **相关性（Relevance）**:                                                                                                                                                                                                                                                               
+- **重要性（Importance）**O que é mais importante é que o nome, a identidade, a política, sejam:
+- **近期性（Recency）**A redução do índice é feita de acordo com o tempo de inscrição ou leitura anterior.
 
-Os pesos são ajustados por produto.`w_recency`para agentes de chat; superior `w_importance`para agentes de conformidade; superior `w_relevance`para agentes de recuperação.
+权重按产品调整──聊天智能体提高 `w_recency`, 合规智能体提高 `w_importance`,检索智能体提高 `w_relevance`- Não.
 
-### Memorandos e raciocínio temporal
+### Memorandum de acordo com o calendário
 
-Mem0g adiciona um detector de conflito. Quando um novo fato contradiz uma borda existente, a borda existente é marcada como inválida, mas não excluída.
+Mem0g 增加冲突检测器──新事实与已有边缘矛盾时,已有边缘被标记为无效,但不删除──时态查询,例如用户三月份居住在哪个城市?,遍历指定时间有效的子图──
 
-Este é o comportamento de conformidade do grau de Letta padrão de invalidação generaliza.
+É o comportamento de classe de conformidade promovido pelo Letta 失效处理模式.
 
-### Números de referência
+### 基准测试数字(Números de referência)
 
-Relatórios do Mem0 (2025):
+Mem0 论文报告了以下结果(2025):
 
-- **LoCoMo**(memória de conversação de longa duração): 91,6
-- **LongMemEval**(memória episódica de longo horizonte): 93,4
-- **BEAM 1M**(M-token memory benchmark): 64,1
+- **LoCoMo**(长对话记忆): 91.6
+- **LongMemEval**(长时程情景记忆): 93.4
+- **BEAM 1M**(1M 词元记忆基准): 64,1
 
-As linhas de base de comparação (LLC de contexto completo 128k, loja de vetores plana, KV plana) perdem mais de 10 pontos.
+Para a base de dados, incluindo o total de 128k LLM, o plano de fluxo de armazenamento de massa, o plano de KV, está em segundo lugar 10 talvez.
 
-### Taxonomia de âmbito
+### 作用域分类(Taxonomia do escopo)
 
-Mem0 divide a memória por escopo:
+Mem0 按作用域划分记忆:
 
-- **User memory** persiste durante as sessões, teclado em `user_id`- Não .
-- **Session memory** persiste dentro de um fio.
-- **Agent memory** Estado de instância por agente.
+- **用户记忆（User memory）**A transição entre os Estados-Membros`user_id`É o que eu quero.
+- **会话记忆（Session memory）**A existência continua num único caminho.
+- **智能体记忆（Agent memory）**: Estado de cada instante de inteligência.
 
-Cada escrita escolhe um escopo. A recuperação pode fazer consultas em escopo com pesos por escopo. Misturar escopo sem pensar é como você obtém "o assistente disse à Alice sobre o projeto de Bob" incidentes.
+Cada vez que você escreve, selecione um domínio de trabalho. A pesquisa pode ser feita através de um domínio de trabalho.
 
-### Onde este padrão vai mal
+### Este modelo vai estar errado (onde este padrão vai mal)
 
-- **Embedding drift.**Os resultados vectoriais que se apresentam bem nas primeiras cem consultas degradam-se à medida que o corpo cresce. Adicione re-embedamento periódico dos registros mais utilizados.
-- **KV schema creep.** `(user_id, type, entity)`Parece simples até que cada equipa adicione a sua .`type`- Auditar o tipo definido trimestralmente.
-- **Graph explosion.**Um extrator barulhento adiciona 50 bordas por mensagem.`add`- Não. - Não.
+- **嵌入偏移（Embedding drift）。**Antes de 100 vezes de consulta parece ser um resultado de vector de verdade, irá aumentar e diminuir com o material de linguagem.
+- **KV 结构定义无序扩张（KV schema creep）。** `(user_id, type, entity)`Parece simples, mas cada equipa tem o seu próprio.`type`后就不再如此──每季审计类型集合──
+- **图膨胀（Graph explosion）。**Uma máquina de extração de ruído por mensagem aumenta 50 条边――limitando por vez `add`De um lado, a sua capacidade de fazer o trabalho é de fazer o trabalho.
 
 ```figure
 ae-memory-fusion
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa o padrão de três andares em stdlib:
+`code/main.py`Utilize o padrão de armazenamento para implementar três modos de armazenamento:
 
-- `VectorStore` semelhança ingênua entre tokens como um substitutos de incorporação.
-- `KVStore`- O que é que é ?`(user_id, fact_type, entity)`- Não .
-- `GraphStore` bordas digitais (subjeto, relação, objeto, válido).
-- `Mem0` fachada de nível superior com `add()`- Não .`search()`, pontuação de fusão, e recuperação consciente de alcance.
-- Um rastro de trabalho numa conversa multi-usuário, multi-sessão.
+- `VectorStore`Em vez de inserir, é necessário que o sistema seja mais simples.
+- `KVStore`- A:`(user_id, fact_type, entity)`Por isso, não me esqueça.
+- `GraphStore`:带类型的边 (subjeto, relação, objeto, válido)
+- `Mem0`: top层门面(Facade),提供 `add()`- Não.`search()`、 análise do domínio de avaliação e percepção de funções.
+- Um exemplo completo de um diálogo de vários usuários.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-A saída mostra três caminhos de recall separados mais o top-k fundido.`main()`e ver a mudança de classificação.
+输出展示三条独立召回路径和融合后的顶-k---调整 `main()`顶部的评分权重,观察排序变化──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Mem0 (Apache 2.0)** Pronto para produção. Auto-host com Postgres + Qdrant + Neo4j, ou use a nuvem gerenciada.
-- **Letta** Núcleo/recall/arquivo de três níveis; traga os seus próprios retrospectivos vetoriais e gráficos.
-- **Zep** alternativa comercial com KG temporal e extracção de fatos.
-- **Custom builds** quando é necessário controlar exatamente o extrator (conformidade) ou os pesos de fusão (agentes de voz onde a recência é dominante).
+- **Mem0（Apache 2.0）**: Pode ser utilizado para produção::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- **Letta**O que é um dos principais aspectos da vida humana?
+- **Zep**O programa de desenvolvimento de um ambiente de trabalho e de trabalho é um dos principais instrumentos de desenvolvimento de um ambiente de trabalho.
+- **自定义构建（Custom builds）**O sistema de controle de peso é um sistema de controle de peso de um dispositivo de extrato, que é adaptado à necessidade de controle preciso de um extrator, como o de um dispositivo de controle de peso, ou de um sistema de controle de peso de concentração, como o de um sistema de controle de peso de voz inteligente, como o de um dispositivo de controle de peso de extrato.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-hybrid-memory.md`gera um andamio de memória de três andares com um marcador de fusão, taxonomia de alcance e invalidação temporal conectado.
+`outputs/skill-hybrid-memory.md`O processo de produção de dados e de dados é o processo de produção de dados e de dados.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Substitua a semelhança do vetor de brinquedo por um modelo de incorporação real (transformadores de frases, Ollama, incorporações OpenAI).
-2. Adicionar uma consulta temporal: `search(query, as_of=timestamp)`Retorna apenas registos válidos antes desse tempo.
-3. Implementar um detector de conflitos: se um fato recebido contradiz uma borda do gráfico, inválide a borda antiga e registre ambos.
-4. Portar o marcador de fusão para incluir um `user_feedback`dimensão (ponto adiante dos registos recuperados). Como evitar jogos (o agente só retorna registros que já gostou)?
-5. Leia os documentos do Mem0 (`docs.mem0.ai`Portar o brinquedo para o`mem0`Comparar a qualidade da recuperação nas mesmas 20 consultas de teste.
+1. Usar modelos real embutidos para substituir a semelhança de tamanho de brinquedos, como transformadores de frases, Ollama, OpenAI embutidos.
+2. 添加时态查询:`search(query, as_of=timestamp)` Retorno ao tempo ou registros válidos anteriores  Qual é o tipo de armazenamento que mais precisa ser alterado?
+3. 实现冲突检测器:传入事实与图边矛盾时,使旧边失效并记录两者──使用用户居住在柏林 -> 用户居住在里斯本测试──
+4. 扩展融合评分器,加入 `user_feedback`Como evitar que o corpo inteligente retorne apenas ao que já gosta?
+5. 阅读 Mem0 文档(`docs.mem0.ai`O desenvolvimento da tecnologia de informação e comunicação`mem0`客户端调用, usando o mesmo 20 条测试查询比较检索质量──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hybrid memory | "Vector plus graph plus KV" | Three stores written in parallel, fused on retrieval |
-| Fact extraction | "Memory ingestion" | LLM step that breaks text into (entity, relation, fact) tuples |
-| Fusion scoring | "Relevance ranking" | Weighted sum of relevance, importance, recency |
-| Scope | "Memory namespace" | user / session / agent — determines who sees what |
-| Mem0g | "Memory graph" | Typed edges with temporal validity for relationship queries |
-| Temporal invalidation | "Soft delete" | Mark contradicted edges invalid; never delete |
-| Embedding drift | "Retrieval rot" | Vector quality degrades as corpus grows; re-embed periodically |
+| 混合记忆（Hybrid memory） | “向量加图加 KV” | 并行写入三种存储，检索时融合 |
+| 事实抽取（Fact extraction） | “记忆摄入” | 用 LLM 将文本分解为 (entity, relation, fact) 元组 |
+| 融合评分（Fusion scoring） | “相关性排序” | 相关性、重要性、近期性的加权和 |
+| 作用域（Scope） | “记忆命名空间” | user / session / agent，决定谁能看到什么 |
+| Mem0g | “记忆图” | 带时态有效性的类型化边，用于关系查询 |
+| 时态失效（Temporal invalidation） | “软删除” | 将被反驳的边标记为无效，绝不删除 |
+| 嵌入偏移（Embedding drift） | “检索腐化” | 向量质量随语料增长而退化，应定期重新嵌入 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) O papel original
-- [Mem0 docs](https://docs.mem0.ai/platform/overview) API de produção, SDKs, nuvem gerenciada
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) o antecessor de contexto virtual
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) o projeto de três camadas
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)O que é que é o que é?
+- [Mem0 文档（Docs）](https://docs.mem0.ai/platform/overview)A produção de API、SDK、托管云──
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)A história é muito interessante.
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)A partir de agora, o projeto é de três níveis.

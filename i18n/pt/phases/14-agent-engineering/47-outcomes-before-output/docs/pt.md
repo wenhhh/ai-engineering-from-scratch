@@ -1,105 +1,106 @@
-# Defina o resultado antes de escolher o resultado
+# 先定義成效,再选择产出 (Defina o resultado antes de escolher a saída)
 
-> A implementação rápida aumenta a penalidade por escolher o problema errado.
+> 快速实现会放大选错问题的代价――先界定成效,让速度指向正确方向――
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** None
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 无
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Escreva um quadro de resultado sem nomear uma solução.
-- Identifique o usuário, a situação, o comportamento atual e a mudança desejada.
-- Faça as restrições e os não-alvos explícitos.
-- Detectar vazamento de solução antes de endurecer em escopo.
+- 编写不指定解决方案的成效框架 (编写不指定解决方案的成效框架)
+- Identificação de usuários, situações, mudanças no comportamento e nas expectativas atuais.
+- 明确约束与非目标──
+- Em solução  dentro e consolidada para o alcance de pre-identificação.
 
-## O resultado não é resultado
+## 产出不是成效 (output não é resultado)
 
-Construir um assistente de incidente nomeia uma saída.
+O assistente de acidentes de construção especificou a saída, mas não explicou quem precisa dela, o que será melhorado e o que deve ser mantido seguro.
 
-Um quadro de resultados diz:
+O quadro de desempenho diz:
 
-> Quando chega um alerta de produção, o engenheiro em serviço de chamada identifica o serviço falhado e uma ação segura seguinte dentro de dois minutos, enquanto o diagnóstico permanece apenas leitível e auditable.
+> Quando chegar a notificação de produção, o engenheiro de serviço de avaliação deve realizar o próximo passo de identificação de falhas de serviço e segurança em dois minutos, mantendo o diagnóstico apenas lido e auditável.
 
-Essa frase pode ser satisfeita por um software, um runbook, uma reparação de dados ou uma pequena alteração de interface.
+Software, manual de operação, data repair ou menor interface alter, tudo pode satisfazer esta frase.
 
-## O quadro de seis partes
+## 六部分框架 (O quadro de seis partes)
 
-| Part | Question |
+| 部分 | 问题 |
 |---|---|
-| User | Who experiences the problem directly? |
-| Situation | When and where does it occur? |
-| Current behavior | What happens today, including workarounds? |
-| Desired outcome | What observable state should improve? |
-| Constraints | Which safety, policy, cost, or compatibility limits are fixed? |
-| Non-goals | What tempting adjacent work is excluded? |
+| 用户（User） | 谁直接经历问题？ |
+| 情境（Situation） | 问题何时、何地发生？ |
+| 当前行为（Current Behavior） | 今天实际发生什么，包括变通办法？ |
+| 期望成效（Desired Outcome） | 哪种可观察状态应改善？ |
+| 约束（Constraints） | 哪些安全、政策、成本或兼容性限制是固定的？ |
+| 非目标（Non-goals） | 排除哪些有诱惑力的相邻工作？ |
 
 ```mermaid
 flowchart LR
-  U[User and situation] --> C[Current behavior]
-  C --> O[Desired outcome]
-  O --> K[Constraints]
-  K --> N[Non-goals]
-  N --> E[Evidence question]
+  U[用户与情境] --> C[当前行为]
+  C --> O[期望成效]
+  O --> K[约束]
+  K --> N[非目标]
+  N --> E[证据问题]
 ```
 
-## Encontrar uma solução
+## 发现解决方案入(Encontre solução vazamento)
 
-As declarações de resultados vazam soluções quando contêm uma forma de produto, interface, escolha de modelo, estrutura ou arquitetura que não foi obtida por evidências.
+Se a declaração de resultados contém ainda não-evidentemente apoiada forma de produto, interface, modelo de seleção, estrutura ou estrutura, ocorre uma fuga de soluções.
 
-- Os utilizadores recebem um resumo semanal da IA vazamentos do resumo e da cadência.
-- Os utilizadores entendem as alterações da conta antes da aprovação declara o resultado.
-- Deplojar um banco de dados de vetores vazamentos de infraestrutura.
-- Devemos ter evidências políticas relevantes durante a revisãoindica uma capacidade.
+-  Usuário recebe semanalmente AI 摘要提前 固定摘要形式和频率──
+-  usuário está em aprovação pre-compreender a alteração da conta 陈述是结果──
+- 部署向量数据库提前 fixa infraestrutura──
+-  Capacidade de avaliação
 
-As restrições podem nomear a tecnologia quando a compatibilidade realmente a corrige.
+Se as exigências de compatibilidade realmente limitam a escolha da tecnologia, pode-se escrever a tecnologia no bloco, enquanto se registra por que deve usá-la.
 
-## As restrições protegem o resultado
+## 约束保护成效 (Constrangimentos protegem o resultado)
 
-As restrições não são detalhes de implementação, fazem parte do objetivo do mundo real:
+约束 não é um detalhe real, mas parte do objetivo real:
 
-- Não há produção que escreva durante o diagnóstico;
-- Resposta dentro do orçamento do tempo de incidente;
-- Os eventos de auditoria existentes continuam a ser autorizados;
-- Não haverá nova dependência do tempo de execução;
-- O comportamento de acessibilidade permanece intacto.
+- 诊断期间不写入生产;
+- Responder ao orçamento do tempo de acidente;
+-  existentes eventos de auditoria ainda são registos de autoridade;
+- Não-reforma de operações;
+- 保持无障碍行为完整──
 
-Uma construção que atinge o resultado por violar uma restrição não alcançou o resultado.
+O cumprimento de um compromisso não foi alcançado.
 
-## Não-Objetivos Criam um Limite
+## Não-Objetivo: criar uma fronteira
 
-Os objetivos não-focais impedem que uma fatia útil se torne uma plataforma.
+Não-objectivo para impedir que pequenos pedaços úteis se transformem em plataformas.
 
-- Não há remediação automática;
-- Não há novo sistema de envio de alertas;
-- Não substituir o comandante do incidente;
-- Não há análises históricas nesta fatia.
+- Não automático;
+- Sistema de rotas de vigilância;
+- Não substituir o agente de acidentes;
+- Quando foi feito o primeiro filme, ele foi o primeiro a ser visto.
 
-## Construí-lo
+## 动手实现(Construir)
 
-O laboratório valida um`OutcomeFrame`E escreve.`outputs/outcome-frame.json`- Não .
+实验验证 `OutcomeFrame`,并写入 `outputs/outcome-frame.json`- Não.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Substitua o resultado desejado por utilizar o assistente de incidente. O validador deve indicar que o resultado proposto foi filtrado no resultado.
+O processo de avaliação deve ser executado em conformidade com o artigo 5.o, n.o 1, do Regulamento (UE) n.o 1095/2011.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Reescrever um pedido de recurso do seu backlog como um quadro de resultado.
-2. Adicionar uma restrição que altera as soluções que permanecem possíveis.
-3. Adicione dois não-alvos que mantenham a primeira fatia pequena.
-4. Identifique a observação mais antiga que refutaria o resultado desejado.
-5. Escreva três resultados diferentes que poderiam satisfazer o mesmo resultado.
+1. Será executado um pedido de função na lista de espera para ser redigido para um quadro de execução.
+2. Adicionar um que mudará a solução disponível conjunto de restrições.
+3. Adicione dois não-algo, deixe os primeiros pedaços ficarem pequenos.
+4. 找出最早能否定期望成效的观察──
+5. Escrever três diferentes produções, para que todas possam satisfazer o mesmo resultado.
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para tratar metas do mundo real como a âncora para o trabalho de software.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)90021-G), para refinar os objectivos de alto nível em restrições e requisitos operacionais.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir o objetivo real como ponto de trabalho do software.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)90021-G), a discussão sobre o desenvolvimento de objectivos de alto nível para a necessidade de
 
-## O que você guarda
+## 保留产物 (O que você guarda)
 
-- Não .`outputs/outcome-frame.json`A próxima lição testa-o contra o fluxo de trabalho que as pessoas realmente executam.
+- Não .`outputs/outcome-frame.json`下一课将用人们实际执行工作流检查它

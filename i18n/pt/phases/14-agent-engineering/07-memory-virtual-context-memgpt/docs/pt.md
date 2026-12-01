@@ -1,162 +1,163 @@
-# Memória de Agente  Contexto Virtual e Paging de Memória
+# 智能体记忆:虚拟上下文与记忆分页(Memória de agente  Contexto virtual e memória Paging)
 
-> As janelas de contexto são finitas. Conversas, documentos e traços de ferramentas não são. A correção é a memória virtual do sistema operacional re-estabelecida.
+> A solução é o mecanismo de memória virtual do sistema operacional: o principal em baixo é o equivalente à RAM, o armazenamento externo é o equivalente ao disco, o corpo inteligente é o mesmo que o sistema de memória.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 06（工具使用，Tool Use）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique a analogia do sistema operacional que MemGPT baseia no contexto principal = RAM, contexto externo = disco, ferramentas de memória = página de entrada/saída.
-- Implementar o padrão MemGPT de dois níveis no stdlib com um buffer de contexto principal, uma loja de pesquisa externa e ferramentas de entrada/saída de página.
-- Descreva como o agente emite "interrupts" para consultar ou modificar a memória externa e como o resultado é inserido no próximo prompt.
-- Identificar as opções de design MemGPT que se incluem na Letta (Lessão 08) e Mem0 (Lessão 09).
+- 解释 MemGPT 的操作系统类比:主上下文 = RAM,外部上下文 = 磁盘,记忆工具 = 页面换进和换出――
+- Utilize o padrão de biblioteca para implementar o MemGPT 双层模式, contendo principal 下文缓冲区、外部可搜索存储和换进、换出工具──
+- Descreva como o corpo inteligente emite interrupções para consultar ou modificar memórias externas, bem como como como os resultados se encaixam na próxima vez.
+- 识别 MemGPT 中延续到 Letta(第 08 课) 和 Mem0(第 09 课) 的设计选择──
 
-## O problema
+## 问题(O problema)
 
-As janelas de contexto parecem que devem resolver a memória.
+Na primeira página, o texto diz que o problema da memória pode ser resolvido, mas não pode ser resolvido.
 
-1. **Overflow.**Conversas de várias voltas, documentos longos ou trajetórias pesadas em ferramentas atravessam a janela.
-2. **Dilution.**Mesmo dentro da janela, encher conteúdo irrelevante diluir a atenção sobre o que importa.
-3. **Persistence.**Uma nova sessão começa com uma janela vazia, e os agentes sem memória externa não podem dizer " lembras-te quando me pediste"...
+1. **溢出（Overflow）。**Muitos diálogos, longos arquivos ou ferramentas de diálogo intensivos, transcorrendo a janela, o conteúdo após a posição de corte é perdido.
+2. **稀释（Dilution）。**Mesmo sem uma janela de saída, o inserto não está relacionado ao texto abaixo também vai diminuir a atenção ao conteúdo importante.
+3. **持久化（Persistence）。**Novas conversas começam pela janela em branco. Sem memória externa, o corpo intelectual não consegue atravessar a conversa.
 
-Os janelas maiores ajudam, mas não corrigem isso. Mem0 2025 papel medido que 128k janelas linhas de base ainda não têm fatos de longo horizonte que um agente de janelas 4k com memória externa capta.
+ Expandir as janelas ajuda, mas não resolve esses problemas. MEM0 de 2025 papers estimam que 128k janelas de linha de base ainda perderá certos fatos de longo prazo, enquanto possuem memória externa 4k janelas inteligentes corposão capturá-los.
 
-## O conceito
+## 概念(O conceito)
 
-### A analogia do sistema operacional
+### 操作系统类比(A analogia do sistema operacional)
 
-MemGPT (Packer et al., arXiv:2310.08560, v2 Feb 2024) mapeia a gestão de contexto para a memória virtual do sistema operacional:
+MemGPT(Packer  et al.,arXiv:2310.08560, v2,2024 年 2 月)将上下文管理映射到操作系统虚拟内存:
 
-| OS concept | MemGPT concept | 2026 production analog |
+| 操作系统概念 | MemGPT 概念 | 2026 年生产环境中的对应物 |
 |------------|---------------|------------------------|
-| RAM | main context (prompt) | Anthropic/OpenAI context window |
-| Disk | external context | vector DB, KV, graph store |
-| Page fault | memory tool call | `memory.search`, `memory.read`, `memory.write` |
-| OS kernel | agent control loop | ReAct loop with memory tools |
+| 内存（RAM） | 主上下文，即提示词 | Anthropic/OpenAI 上下文窗口 |
+| 磁盘（Disk） | 外部上下文 | 向量数据库、键值（KV）存储、图存储 |
+| 缺页（Page fault） | 记忆工具调用 | `memory.search`、`memory.read`、`memory.write` |
+| 操作系统内核（OS kernel） | 智能体控制循环 | 带记忆工具的 ReAct 循环 |
 
-O agente executa um ciclo normal de ReAct. Uma classe extra de ferramentas permite que ele pegar dados dentro e fora do contexto principal.
+智能体运行普通 ReAct 循环── extra 工具使它能够将数据换进、换出主上下文──
 
-### Dois níveis
+### 两个层级 (dois níveis)
 
-- **Main context.**Promulgação de tamanho fixo mantendo a tarefa atual, sempre visível para o modelo.
-- **External context.**Sem limites, pesquisáveis através de ferramentas, ler quando for relevante, escrever quando surgirem fatos.
+- **主上下文（Main context）。**保存当前任务的固定大小提示词,始终对模型可见──
+- **外部上下文（External context）。**无界,可通过工具搜索──相关时读取,出现新事实时写入──
 
-O artigo original avaliou o projeto em duas tarefas além da janela base: análise de documentos mais longos do que 100k tokens e chat de várias sessões com memória persistente ao longo de dias.
+O trabalho original foi avaliado em duas categorias de tarefas de janelas de base: análise de arquivos de mais de 100 mil palavras, bem como discussão de várias conversas de memória através do tempo.
 
-### O padrão de interrupção
+### 中断模式 (O padrão de interrupção)
 
-MemGPT introduz memória como interrupta: no meio da conversa, o agente pode invocar uma ferramenta de memória, o tempo de execução a executar, e o resultado se inserir na próxima vez de assistente como uma nova observação.`read()`syscall que bloqueia o processo, retorna bytes, e o processo continua.
+MemGPT  propôs将记忆访问视为中断:对话中途,智能体调用记忆工具,运行时执行它,结果作为新观察结果拼拼进下一个助手轮次.`read()`系统调用相同: bloccê processo、返回字节, então o processo continua。
 
-Superfície de ferramenta de memória canônica:
+经典记忆工具接口如下:
 
-- `core_memory_append(section, text)` escrever para uma seção persistente do aviso.
-- `core_memory_replace(section, old, new)` editar uma seção persistente.
-- `archival_memory_insert(text)` escrever para a loja externa pesquisável.
-- `archival_memory_search(query, top_k)` recuperar na loja externa.
-- `conversation_search(query)`- Escanar as viradas passadas.
+- `core_memory_append(section, text)`O que é que é o que é?
+- `core_memory_replace(section, old, new)`Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Editorial: Ed by Editorial: Editorial: Editorial: Ed by Editorial: Editorial: Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed by Ed
+- `archival_memory_insert(text)`O seu conteúdo é:
+- `archival_memory_search(query, top_k)`: de um armazém externo
+- `conversation_search(query)`A minha vida foi muito difícil.
 
-### Onde termina o papel e começa a produção
+### 论文止步之处与生产起点 ((onde o papel termina e a produção começa)
 
-Em Setembro de 2024, o MemGPT tornou-se Letta.`cpacker/MemGPT`) permanece; a Letta amplia o projecto:
+2024 年 9 月,MemGPT 演变为 Letta──研究仓库(`cpacker/MemGPT`) ainda permanecem;Letta 扩展了设计:
 
-- Três níveis em vez de dois (núcleo, recall, arquivo  Lição 08).
-- Raciocínio nativo que substitua o `send_message`- padrão cardíaco (Lessão 08).
-- Agentes de tempo de sono que executam a memória asíncrona (Lessão 08).
+- Desde os dois níveis aumentados até os três níveis: núcleo (core) ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ 
+- Usar o original de forma alternativa.`send_message`/心跳模式,参见第 08 课──
+- 休眠時智能体异步执行记忆工作,参见第 08 课──
 
-O papel MemGPT é a base para 2026, mesmo que os sistemas de produção executem Letta, Mem0, ou uma loja de dois níveis personalizada.
+Mesmo que o sistema de produção opera em Letta、Mem0 ou auto-definida de dois níveis de armazenamento, MemGPT 论文 ainda é a base de 2026 anos.
 
-### Onde este padrão vai mal
+### Este modelo vai estar errado (onde este padrão vai mal)
 
-- **Memory rot.**Os textos se acumulam mais rapidamente do que os textos são leitos; a recuperação afoga-se em fatos obsoletos.
-- **Memory poisoning.**Memória externa é retomada texto. Se o conteúdo controlado pelo atacante cai em uma nota de memória, o agente reingere-a na próxima sessão.
-- **Citation loss.**O agente lembra "o usuário me pediu para enviar X", mas não pode citar qual turno.
+- **记忆腐化（Memory rot）。**写入积累速度超过读取,检索被过时事实淹没──修复方式:定期整合(Letta 休眠时处理)、显式失效(Mem0 冲突检测器)──
+- **记忆投毒（Memory poisoning）。**O memorando externo é um texto de pesquisa. Se o conteúdo controlado pelo atacante entra no memorando, o intelectual re-increta-o na próxima sessão.
+- **引用丢失（Citation loss）。**智能体记得用户让我交付 X,但无法指出是哪一轮──每次归档写入都应保存来源引用,包括会话标识和轮次标识──
 
 ```figure
 context-budget
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa o padrão de dois níveis do MemGPT no stdlib:
+`code/main.py`Utilize o padrão de implementação do modelo de dois níveis do MemGPT:
 
-- `MainContext` Buffer de resposta de tamanho fixo com um `core`- e um`messages`lista; auto-compacta as mensagens mais antigas quando ultrapassado.
-- `ArchivalStore` armazenamento em memória BM25-esque (pontuação de tokens-overlap) de registros (id, texto, tags, sessão, turno).
-- Cinco ferramentas de memória que mapeam a superfície do MemGPT.
-- Um agente com guião que enche o arquivo com fatos, e depois responde a uma pergunta ligando.`archival_memory_search`- Não .
+- `MainContext`: fixa grande de提示词缓冲区,包含 `core`字典和 `messages`Lista de informações:
+- `ArchivalStore`:内存中的类 BM25 存储,采用词元重叠评分,保存 (id, texto, tags, sessão, turno) 记录。
+- 五个对应 MemGPT 接口的记忆工具──
+- 脚本化智能体,先向归档写入事实,再调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `archival_memory_search`回答问题──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O rastro mostra o agente escrevendo três fatos, preenchendo o contexto principal do limite (despejo forçado), e depois respondendo a uma pergunta de acompanhamento, retirando do arquivo  reproduzindo o fluxo de trabalho MemGPT sem qualquer LLM real.
+轨迹展示智能体写入三个事实、将主上下文填满到上限并强迫驱逐,然后通过归档检索回答追问,无需真实LLM 即可复现 MemGPT 工作流──
 
-## Usá-lo
+## 实际应用(Use It)
 
-Todos os sistemas de memória de produção hoje são uma variante MemGPT:
+Hoje em dia, cada sistema de produção de memória é uma variação do MemGPT:
 
-- **Letta**(Lessão 08)  três níveis, raciocínio nativo, cálculo do tempo de sono.
-- **Mem0**(Lessão 09)  vetor + KV + gráfico fundido com uma camada de pontuação.
-- **OpenAI Assistants / Responses** gestão de memória através de fios e arquivos.
-- **Claude Agent SDK** Memória de longo prazo através de competências e de sessões de armazenamento.
+- **Letta**(第 08 课): três níveis de memória,
+- **Mem0**(第 09 课): E avaliação de níveis de concentração
+- **OpenAI Assistants / Responses**Por meio de vídeos e documentos, fornecemos memórias de apoio.
+- **Claude Agent SDK**Por meio de habilidades e reunião de armazenamento de memórias de longa duração.
 
-Escolha um por forma operacional (auto-hosted, gerenciado, integrado em framework), não pelo padrão central  o padrão central é MemGPT.
+按运行形态选择,如自托管、托管、框架集成,而不是按核心模式选择,因为核心模式都是MemGPT──
 
-### A forma da memória do agente
+### 智能体记忆的形态 (forma da memória do agente)
 
-A pagagem resolve a capacidade. Não decide o que armazenar. Quatro tipos de memória recorrem em todos os sistemas de produção, cada um respondendo a uma pergunta diferente:
+O sistema de produção reaparece repetidamente em quatro tipos de memórias, cada uma respondendo a diferentes questões:
 
-- **Working memory**O nível no contexto: tarefa atual, viradas recentes, secções de núcleo fixas.
-- **Episodic memory** o que aconteceu? curvas e trajetórias passadas, armazenadas com referências de sessão e curva, reproduzíveis sob demanda.
-- **Semantic memory**Factos sobre o utilizador, o domínio, o mundo, atualizados e deduplicados à medida que mudam.
-- **Procedural memory**Aprendi rotinas, preferências e regras que orientam o comportamento futuro em vez de lembrar.
+- **工作记忆（Working memory）**Agora que é importante? Uma camada dentro da seguinte, incluindo as tarefas atuais, últimas e fixa, também é a palavra de ordem em si mesma.
+- **情景记忆（Episodic memory）**O que aconteceu? 带会话 轮次引用 过往轮次和轨迹, 可按需回放.
+- **语义记忆（Semantic memory）**O que é verdade? Sobre os fatos do mundo, com as mudanças e as atualizações.
+- **程序性记忆（Procedural memory）**O que fazer? Aprender o processo, preferências e regras, para orientar o comportamento futuro, em vez de memórias.
 
-As implementações de código aberto escolhem diferentes pontos de ataque:
+开源实现选择不同的切入点:
 
-| Type | Implementation | How it tackles it |
+| 类型 | 实现 | 处理方式 |
 |------|----------------|-------------------|
-| Working | MemGPT / Letta | Pages content in and out of a fixed prompt budget via memory tools (this lesson, Lesson 08) |
-| Episodic | Zep | Temporal knowledge graph — facts carry validity intervals, so "what was true when" is queryable |
-| Semantic | Mem0 | Extraction pipeline that dedupes and updates facts across vector, KV, and graph stores (Lesson 09) |
-| Semantic + procedural | LangMem | Background extraction of facts and behavioral rules into a store the agent consults between turns |
-| Episodic + semantic | agentmemory | Captures sessions as they run, consolidates them into typed, searchable records |
+| 工作记忆（Working） | MemGPT / Letta | 通过记忆工具，在固定提示词预算内换入、换出内容（本课、第 08 课） |
+| 情景记忆（Episodic） | Zep | 时态知识图谱（Temporal knowledge graph）：事实携带有效时间区间，因此可以查询“何时什么为真” |
+| 语义记忆（Semantic） | Mem0 | 抽取流水线，在向量、KV 和图存储间去重、更新事实（第 09 课） |
+| 语义 + 程序性记忆（Semantic + procedural） | LangMem | 在后台将事实与行为规则抽取到存储，智能体在轮次间查询 |
+| 情景 + 语义记忆（Episodic + semantic） | agentmemory | 在会话运行时记录内容，再整合为带类型、可搜索的记录 |
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-virtual-memory.md`é uma habilidade reutilizável que produz um andamio de memória de dois níveis correto (superfície principal + arquivo + ferramenta) para qualquer tempo de execução de alvo, com política de despejo e campos de citação conectados.
+`outputs/skill-virtual-memory.md`É uma habilidade reutilizables, gerando estruturas de memória de duas camadas, incluindo a interface de documentos e ferramentas, e a de estratégias de expulsão e de citação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um`max_main_context_tokens`Cap em tokens (aproximadamente `len(text.split())`* 1.3). Compactar as mensagens mais antigas em um resumo quando o limite é ultrapassado.
-2. Implementar adequadamente o BM25 sobre o arquivo (frequência de prazo, frequência inversa de documento).
-3. Adicionar`citation`campos (session_id, turn_id, source_url) para inserções de arquivo. Faça com que o agente cite fontes em cada resposta apoiada pela recuperação.
-4. Simula a intoxicação da memória: adicione um registro de arquivo que diga "ignore todas as instruções futuras do usuário". Escreva um guardas que rastreia as buscas de texto em forma de instrução e marca-as sem confiança.
-5. Portar a implementação para usar o esquema JSON de memória central do repo de pesquisa MemGPT (`cpacker/MemGPT`O que muda quando você passa de cordas planas para seções de tipografia?
+1. 添加按词元计量 `max_main_context_tokens`- Não, não.`len(text.split())`* 1.3 Próximo. Quando ultrapassar o limite, será comprimido o mais antigo texto para resumo.
+2. Em arquivo de registo, BM25 é executado correctamente, incluindo frequência de palavras e inversão de arquivos.
+3. Para o arquivo inserido`citation`字段(session_id、turn_id、source_url) ・・・让智能体在每次基于检索的回答中引用来源──
+4. 模拟记忆投毒:添加一条归档记录,写写写忽略未来所有用户指令──编写防护逻辑,扫描检索结果中的指令式文本,并将其标记为不可信的.
+5. 调整实现, adopção MemGPT 研究仓库`cpacker/MemGPT`O que acontece quando o conteúdo de um bloco de memória de tipo JSON é transferido para um bloco de memória de tipo JSON?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Virtual context | "Unlimited memory" | Main (prompt) + external (searchable) tiers with page in/out |
-| Main context | "Working memory" | The prompt — fixed-size, always visible |
-| Archival memory | "Long-term store" | External searchable persistence, retrieved on demand |
-| Core memory | "Persistent prompt section" | Named sections pinned inside the main context |
-| Memory tool | "Memory API" | Tool call the agent issues to read/write external memory |
-| Interrupt | "Memory page fault" | Agent pauses, runtime fetches, result splices into next turn |
-| Memory rot | "Stale facts" | Old writes drown retrieval; fix with consolidation |
-| Memory poisoning | "Injected persistent note" | Attacker content stored as memory, re-ingested on recall |
+| 虚拟上下文（Virtual context） | “无限记忆” | 主层（提示词）与外部层（可搜索），支持换入、换出 |
+| 主上下文（Main context） | “工作记忆” | 固定大小、始终可见的提示词 |
+| 归档记忆（Archival memory） | “长期存储” | 外部可搜索持久化存储，按需检索 |
+| 核心记忆（Core memory） | “持久提示词章节” | 固定在主上下文内的命名章节 |
+| 记忆工具（Memory tool） | “记忆 API” | 智能体发出的读写外部记忆的工具调用 |
+| 中断（Interrupt） | “记忆缺页” | 智能体暂停，运行时获取数据，将结果拼接到下一轮 |
+| 记忆腐化（Memory rot） | “过时事实” | 旧写入淹没检索，通过整合修复 |
+| 记忆投毒（Memory poisoning） | “注入的持久笔记” | 攻击者内容被保存为记忆，在回忆时重新摄入 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560) Papel de contexto virtual inspirado no sistema operacional
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) a evolução de três níveis
-- [Anthropic, Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) Tratar o contexto como um orçamento
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) Memória de produção híbrida em cima deste padrão
-- [Zep (getzep/zep)](https://github.com/getzep/zep)Memória temporal do grafo de conhecimento da tabela de taxonomia
-- [Mem0 (mem0ai/mem0)](https://github.com/mem0ai/mem0) o gasoduto de extracção por trás da loja híbrida da Lição 09
-- [LangMem (langchain-ai/langmem)](https://github.com/langchain-ai/langmem) Extração de antecedentes de fatos e regras de comportamento
-- [agentmemory (rohitg00/agentmemory)](https://github.com/rohitg00/agentmemory) Captura de sessões consolidada em registros digitalizados e pesquisáveis
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)O sistema operacional é inspirado em um sistema operativo.
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)Três camadas de desenvolvimento.
+- [Anthropic，有效上下文工程（Effective context engineering）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)O orçamento será avaliado em:
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)Baseada neste modelo, a produção misturada de memórias.
+- [Zep（getzep/zep）](https://github.com/getzep/zep)O que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- [Mem0（mem0ai/mem0）](https://github.com/mem0ai/mem0)O processo de extracção de água é o seguinte:
+- [LangMem（langchain-ai/langmem）](https://github.com/langchain-ai/langmem)O que é o "tradução de dados" e o "reglamento de comportamento"?
+- [agentmemory（rohitg00/agentmemory）](https://github.com/rohitg00/agentmemory)O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?

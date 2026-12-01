@@ -1,135 +1,136 @@
-# O Minimal de Agente
+# 最小智能体工作台 ((O Minimal Agente de Trabalho)
 
-> O banco de trabalho mais pequeno e útil é de três arquivos: um roteador de instruções raiz, um arquivo de estado e um painel de tarefas. Tudo o resto é layered no topo. Se um repo não pode levar estes três, nenhum modelo vai salvá-lo.
+> A última plataforma útil é composta por três documentos: routers de instruções, documentos de estado, painéis de tarefas, tudo o resto está sobre ela. Se o armazém não conseguir suportá-lo, nenhum modelo pode salvá-lo.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 31 (Why Capable Models Still Fail)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 31（有能力的模型为什么仍然失败）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Defina os três arquivos que formam o banco de trabalho mínimo viável.
-- Explique por que um roteador de raiz curto vence um monolitico longo `AGENTS.md`- Não .
-- Construir um arquivo de estado que o agente possa ler em cada turno e escrever no final.
-- Construir um painel de tarefas que sobreviva ao trabalho de várias sessões sem histórico de bate-papo.
+- 定義構成最小可行工作台の三文件── definição de três documentos que constituem o mínimo possível de trabalho.
+- Explicar o porquê de um routers ser melhor do que um único.`AGENTS.md`- Não.
+- Construir um corpo inteligente por cada rodada de leitura, fim de tempo de escrita de documentos de estado.
+- Construir não depende do chat 史、可跨会话保留工作的任务板──
 
-## O problema
+## 问题(O problema)
 
-A maioria das equipes atinge um banco de trabalho escrevendo uma linha de 3000 .`AGENTS.md`O modelo carrega-o, ignora as partes que não consegue resumir e ainda falha nas mesmas superfícies em que sempre falhou.
+Num grupo de mais de 3000 pessoas.`AGENTS.md`搭建工作台,并宣告完成──模型加载后忽略无法概括的部分,过去缺失工作台支能力(Workbench Surfaces) ainda não está preenchido, fracaso também assim ocorre──
 
-O que é preciso é o contrário. Um pequeno arquivo raiz que encaminha o agente para arquivos mais profundos apenas quando relevante. Estado duradouro o agente lê antes de agir e escreve depois. Um quadro de tarefas que diz o que está em voo, o que é bloqueado e o que é o que vem a seguir.
+Você precisa de reversão para fazer. Os pequenos documentos raiz só estão relacionados quando o corpo inteligente será encaminhado para o nível profundo dos documentos.
 
-Três arquivos, cada um com um trabalho, cada um com capacidade de leitura automática suficiente para evoluir para um sistema real mais tarde.
+Três documentos, cada um com suas funções. Cada um é suficiente para ser lido, para depois ser desenvolvido em um sistema real.
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Router[AGENTS.md]
+  Agent[智能体循环] --> Router[AGENTS.md]
   Router --> State[agent_state.json]
   Router --> Board[task_board.json]
   State --> Agent
   Board --> Agent
 ```
 
-### AGENTS.md é um roteador, não um manual
+### AGENTS.md é um roteador, não um manual)
 
-Um bom .`AGENTS.md`É curto, aponta o agente para:
+- Muito bem .`AGENTS.md`很短,将智能体指向:
 
-- O arquivo do estado (onde você está).
-- O quadro de tarefas (o que resta).
-- As regras mais profundas (em`docs/agent-rules.md`)).
-- O comando de verificação (como saber se funciona).
+- O que é que se passa?
+- O que há de mais?
+- Regras do nível:`docs/agent-rules.md`- Não.
+- 验证命令:如何知道工作有效──
 
-Qualquer coisa mais longa vai para documentos mais profundos, carregados apenas quando necessário, manuais longos são ignorados, roteadores curtos são seguidos.
+O conteúdo de longa duração é colocado em arquivos de nível mais profundo, apenas quando necessário para ser carregado.
 
-### agent_state.json é o sistema de registro
+### agent_state.json é o sistema de registro)
 
-O estado carrega: o ID da tarefa ativa, os arquivos tocados, as suposições feitas, os bloqueadores e a ação seguinte. O agente lê-o em cada turno. A próxima sessão lê-o em vez de reproduzir o bate-papo.
+status contém ID de tarefa ativa  modificação de arquivo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-O estado vive num ficheiro porque o histórico de bate-papo é improvável, as sessões morrem, as conversas são cortadas, o ficheiro não.
+O estado é colocado em um arquivo, pois o histórico do chat não é confiável.
 
-### task_board.json é a fila
+### task_board.json é a fila)
 
-O quadro de tarefas realiza todas as tarefas com status `todo | in_progress | done | blocked`É a fila que o agente tira quando o estado está vazio, e a fila que você lê quando quer saber se o agente está no caminho certo.
+任务板承载所有任务, estado为 `todo | in_progress | done | blocked`◊ estado em aberto, o corpo inteligente tira o trabalho desta fila; se você quer saber se o corpo inteligente avança conforme o plano, também consulte esta fila.
 
-Uma tarefa no quadro tem uma identificação, um objetivo, um proprietário (`builder`- Não .`reviewer`, ou `human`O quadro é pequeno de propósito: quando cresce além de uma tela, há um problema de planeamento, não um problema de quadro.
+O "taskboard" tem identificação de "target" e "responsável".`builder`- Não.`reviewer`Ou `human`O quadro de tarefas está destinado a manter uma pequena escala: quando ultrapassa uma tela, é planejado o problema, não o quadro de tarefas.
 
-### Três arquivos é o chão, não o teto.
+### 三个文件是下限,不是上限(Três arquivos são o chão, não o teto)
 
-As aulas posteriores adicionam contratos de alcance, corredores de feedback, portas de verificação, listas de revisores e pacotes de entrega.
+O curso posterior aumenta o alcance de acordos, controladores, certificados, restrições, revisores, e entrevistas.
 
 ```figure
 wb-three-files
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`escreve o banco de trabalho mínimo em um repo vazio e demonstra que um único agente transforma que:
+`code/main.py`Para escrever o mínimo de trabalho em armazém, exibição de um único ciclo de execução:
 
-1. - Está a ler .`agent_state.json`- Não .
-2. Retira a próxima tarefa de `task_board.json`Se o estado estiver vazio.
-3. Toca num único arquivo dentro do escopo.
-4. Está a escrever o estado atualizado.
+1. 读取 `agent_state.json`- Não.
+2. status为空时, de `task_board.json`- Não. - Não.
+3. 修改范围内的一个文件──
+4. - Não, não.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O roteiro cria`workdir/`Depois, coloca os três arquivos ao lado de si, faz uma volta e imprime a diferença.
+脚本在自身旁边创建 `workdir/`, escrever três documentos, executar uma rodada e imprimir diferença.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Dentro dos produtos de agentes de produção, os mesmos três arquivos aparecem sob nomes diferentes:
+Entre os produtos de produção inteligente, também surgem três documentos com nomes diferentes:
 
-- **Claude Code:** `AGENTS.md`ou `CLAUDE.md`para o roteador, `.claude/state.json`- Lojas de estilo para o Estado, ganchos para o conselho.
-- **Codex / Cursor:**regras de espaço de trabalho para o roteador, memória de sessão para estado, tarefas em fila na barra lateral do chat para o painel.
-- **Custom Python agent:**Os mesmos ficheiros que acabaste de escrever.
+- **Claude Code：** `AGENTS.md`Ou `CLAUDE.md`Como um roteador,`.claude/state.json`式存储保存状态, 子承担任务板作用──
+- **Codex / Cursor：**工作区规则作为路由器,会话记忆作为状态,聊天侧的排队任务作为任务板──
+- **自定义 Python 智能体：**É o que acabaste de escrever.
 
-Os nomes mudam, mas a forma não.
+名称会变, estrutura não muda。
 
-## Padrões de produção em silêncio
+## Modelo de produção em silêncio)
 
-O banco de trabalho mínimo sobrevive ao contato com monorepos reais quando três padrões são superimposados sobre ele.
+Em minimas trabalhas, são colocados três modelos, para se adaptar a um depósito de material único.
 
-**Nested `AGENTS.md` with nearest-wins precedence.**Naves OpenAI 88 `AGENTS.md`Todos os arquivos do repo principal, um por subcomponente.`AGENTS.md`Os ficheiros do subdirectório ampliam o ficheiro raiz.`AGENTS.override.md`O mecanismo de sobreposição é específico do Codex e é evitado para o trabalho transversal.`AGENTS.md`Os arquivos dão um salto de qualidade equivalente a atualizar de Haiku para Opus; os piores fazem a saída pior do que nenhum arquivo.
+**嵌套 `AGENTS.md`，最近者优先。**O OpenAI principal armazém distribuído em 88  `AGENTS.md`文件,每个子组件一份;;Codex、Cursor、Claude Code、Copilot 都从工作文件到仓库根目录遍历,拼接沿途找到的每一段 `AGENTS.md`△子目录文件扩展根文件──Codex 增加 `AGENTS.override.md`O mecanismo de cobertura é limitado ao Codex, através do qual os trabalhos de trabalho devem ser evitados.`AGENTS.md`带来相当于从海库 升级到Opus 的质量升级;最差的则比完全没有文件更糟.
 
-**Anti-patterns to refuse, even when they look like coverage.**Instruções conflitantes deixam silenciosamente cair o agente do modo interativo para o modo ganancioso (ICLR 2026 AMBIG-SWE: 48,8% → 28% taxa de resolução); número as prioridades em vez de empilhá-las em plano. Regras de estilo não verificáveis (" Siga o Guia de Estilo do Python do Google ") sem comando de execução deixe o agente inventar conformidade; emparejar cada regra de estilo com o comando de lint exato. Levar com estilo em vez de comandos enterra o caminho de verificação; comandos primeiro, estilo último. Escrever para humanos em vez de agentes desperdiça o orçamento contextual; a concisionidade é uma característica.
+**看似覆盖全面也必须拒绝的反模式。** Konflikt instruções vai fazer que o inteligente transforme silenciosamente do modo de interagem para o modo de gênero  ICLR 2026 AMBIG-SWE: resolução de 48,8%  para 28%); deve ser numerado definir prioridade, e não planejado em cima de cima.  Não executar instruções de não-verificação estilo regras, como seguir Google Python 风格指南, vai fazer que o inteligente elabore conclusões de conformidade; cada条风格规则都应配准确的检查命令.
 
-**Cross-tool symlinks.**Um único arquivo raiz com links simbólicos (`ln -s AGENTS.md CLAUDE.md`- Não .`ln -s AGENTS.md .github/copilot-instructions.md`- Não .`ln -s AGENTS.md .cursorrules`O sistema de codificação mantém todos os agentes da mesma fonte de verdade.`nx ai-setup`automatiza isso em Claude Code, Cursor, Copilot, Gemini, Codex e OpenCode a partir de uma única configuração.
+**跨工具符号链接。**单个根文件加符号链接(`ln -s AGENTS.md CLAUDE.md`- Não.`ln -s AGENTS.md .github/copilot-instructions.md`- Não.`ln -s AGENTS.md .cursorrules`), deixe cada código inteligente usar o mesmo facto fonte.`nx ai-setup`De uma configuração automática para Claude Code、Cursor、Copilot、Gemini、Codex、OpenCode  completar esta configuração。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-minimal-workbench.md`gera o banco de trabalho de três arquivos para qualquer novo repo: um `AGENTS.md`O roteador é ajustado ao projeto, um `agent_state.json`com as chaves certas, e um `task_board.json`A produção de produtos de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base de base.
+`outputs/skill-minimal-workbench.md`Para qualquer novo armazém gerar três documentos`AGENTS.md`- Não, não.`agent_state.json`, bem como a inicialização dos projectos em curso.`task_board.json`- Não.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um`last_run`marca de tempo para `agent_state.json`Recusar a execução se o ficheiro tiver mais de 24 horas, a menos que o operador o confirme.
-2. Adicionar um`priority`campo para o painel de tarefas e alterar o puller para sempre escolher a maior prioridade `todo`- Não .
-3. Migrem .`task_board.json`para linhas JSON para que cada tarefa seja uma linha e diferenças são limpas no controle de versão.
-4. Escreva um`lint_workbench.py`que falha se`AGENTS.md`É mais de 80 linhas ou refere-se a um arquivo que não existe.
-5. Decida qual dos três ficheiros mais prejudicaria perder.
+1. Por`agent_state.json`添加 `last_run`时间── Se o documento for superior a 24 horas, a menos que o transportador confirme, então recuse a execução──
+2. Por missão`priority`字段, modificação do recebedor, sempre escolher a mais alta prioridade `todo`- Não.
+3. - Não .`task_board.json`迁移到JSON Lines, cada tarefa一行, fazer o controle de versão diferença clara。
+4. 编写 `lint_workbench.py`- Não .`AGENTS.md`80  行或引用不存在文件时失败.
+5. 判断失失三文件中最大伤害是哪个,并论证──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Router | `AGENTS.md` | Short root file that points the agent at deeper docs and files |
-| State file | "The notes" | Machine-readable record of where the agent is, written every turn |
-| Task board | "The backlog" | JSON queue of work with status, owner, acceptance |
-| System of record | "Source of truth" | The file the workbench treats as authoritative when chat is gone |
+| 路由器（Router） | `AGENTS.md` | 将智能体指向深层文档和文件的简短根文件 |
+| 状态文件（State file） | “笔记” | 机器可读的当前位置记录，每轮写入 |
+| 任务板（Task board） | “待办清单” | 带状态、负责人、验收标准的 JSON 工作队列 |
+| 权威记录系统（System of record） | “事实来源” | 聊天消失后，工作台视为权威的文件 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [agents.md — the open spec](https://agents.md/) adoptado por Cursor, Codex, Claude Code, Copilot, Gemini, OpenCode
-- [Augment Code, A good AGENTS.md is a model upgrade. A bad one is worse than no docs at all](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files) salto de qualidade medido
-- [Blake Crosley, AGENTS.md Patterns: What Actually Changes Agent Behavior](https://blakecrosley.com/blog/agents-md-patterns) o que funciona empiricamente, o que não
-- [Datadog Frontend, Steering AI Agents in Monorepos with AGENTS.md](https://dev.to/datadog-frontend-dev/steering-ai-agents-in-monorepos-with-agentsmd-13g0) prioridade estabelecida na prática
-- [Nx Blog, Teach Your AI Agent How to Work in a Monorepo](https://nx.dev/blog/nx-ai-agent-skills) Geração de um único recurso em seis ferramentas
-- [The Prompt Shelf, AGENTS.md Best Practices: Structure, Scope, and Real Examples](https://thepromptshelf.dev/blog/agents-md-best-practices/) secção que ordena que sobrevive revisão
-- [Anthropic, Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
-- Fase 14 · 31  os modos de falha que este mínimo absorve
-- Fase 14 · 34  o esquema de estado duradouro esta lição apresenta
+- [agents.md：开放规范（The open spec）](https://agents.md/): foi Cursor、Codex、Claude Code、Copilot、Gemini、OpenCode  Adopção
+- [Augment Code《好的 AGENTS.md 相当于模型升级，坏的比没有文档还糟》（A good AGENTS.md is a model upgrade. A bad one is worse than no docs at all）](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files):质量提升测量
+- [Blake Crosley《AGENTS.md 模式：什么真正改变智能体行为》（AGENTS.md Patterns: What Actually Changes Agent Behavior）](https://blakecrosley.com/blog/agents-md-patterns)O que é eficaz, o que é inefficiente
+- [Datadog Frontend《用 AGENTS.md 引导单体仓库中的 AI 智能体》（Steering AI Agents in Monorepos with AGENTS.md）](https://dev.to/datadog-frontend-dev/steering-ai-agents-in-monorepos-with-agentsmd-13g0):嵌套 prática de prioridade
+- [Nx 博客《教 AI 智能体如何在单体仓库中工作》（Teach Your AI Agent How to Work in a Monorepo）](https://nx.dev/blog/nx-ai-agent-skills)A partir de uma única fonte para seis tipos de ferramentas de geração de configuração
+- [The Prompt Shelf《AGENTS.md 最佳实践：结构、范围和真实示例》（AGENTS.md Best Practices: Structure, Scope, and Real Examples）](https://thepromptshelf.dev/blog/agents-md-best-practices/)O que é que é o que é?
+- [Anthropic，Claude Code 子智能体（Subagents）](https://code.claude.com/docs/en/sub-agents)
+- No capítulo 14 , o seguinte:
+- 第 14 阶段 · 34: 本课预先介绍的持久状态结构定义(Schema)

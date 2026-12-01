@@ -1,125 +1,125 @@
-# Orquestração de gráficos estatais  Execução duradoura e pontos de controlo
+# Há um estado de execução e pontos de verificação.
 
-> O agente é uma máquina de estado; nós são funções; bordas são transições; estado é posto em ponto de checagem após cada nó. Resume de qualquer falha no último ponto de checagem bem sucedido. LangGraph é a referência de 2026 para este modelo de orquestração estadual de baixo nível.
+> 智能体是状态机(State machine),节点是函数,边是转移, cada node depois de todos guarda estado checkpoint── Qualquer fracasso é de recente sucesso checkpoint recuperação──LangGraph é uma referência a 2026 este tipo de nível de nível de estado de arranjo modelo realização──
 
 **Type:** Learn + Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva o modelo central do LangGraph: máquina de estado com estado tipado, nós de função, bordas condicionais e pontos de verificação pós-nodo.
-- Nomear as quatro capacidades que os documentos destacam: execução duradoura, streaming, humano-no-loop, memória abrangente.
-- Explique as três topologias de orquestração que LangGraph suporta: supervisor, peer-to-peer (swarm), hierárquica (subgrafos aninhados).
-- Implementar um gráfico de estado stdlib com estado digitado, bordas condicionais e um ciclo de checkpoint/resume.
+- Descrição de LangGraph Modelo central:带类型状态、函数节点、条件边和节点后检查点的状态机――
+- Há quatro capacidades: execução durável (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出 (durable execution) 流式输出) 流式输出 (durable memory) 流式输出) 流程 (comprehensive memory) 程内存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存存
+- 解释 LangGraph 支持的三种编排拓:监督者 (监督者) 点对点群体 (Peer-to-peer / Swarm) 分层 (分层) 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 () 层 ( 层)                                                                                                                                         
+- Utilize o padrão de implementação com o tipo de estado, condições e ponto de verificação de conservação, recuperação do ciclo de estado.
 
-## O problema
+## 问题(O problema)
 
-Agentes e fluxos de trabalho compartilham um problema: quando uma execução de 40 passos falha na etapa 38, você quer retomar a partir da etapa 38, não recomeçar. Modelos de estado de segunda classe deixam os operadores tentando invadir novamente uma biblioteca que assume novas corridas.
+智能体和工作流 tem um problema comum: 40 步运行38 步失败时,你希望从38 步恢复,而不是重头开始―― não colocar o estado no modelo de posição central, obrigando os operários a cercar a hipótese de que cada vez são todas as novas operações,拼重试逻辑――
 
-A resposta de design do LangGraph: o estado é um objeto de primeira classe, as mutações são explícitas e os pontos de verificação persistem após cada nó.`load_state(session_id)`- Não.
+A resposta do LangGraph é: o estado é igual a um tipo de objeto, a mudança ocorre de forma evidente, cada ponto é controlado por um tempo.`load_state(session_id)`- Não.
 
-## O conceito
+## 概念(O conceito)
 
-### O gráfico
+### 图(O gráfico)
 
-Um gráfico é definido por:
+图由以下内容定义:
 
-- **State type.**Um ditado tipado (ou modelo Pydantic) que cada nó lê e muda.
-- **Nodes.**Funções puras`(state) -> state_update`As atualizações são fundidas no estado após o retorno.
-- **Edges.**Transições condicionais ou diretas entre nós.
-- **Entry and exit.** `START`E ...`END`Os nós sentinela marcam a fronteira.
+- **状态类型（State type）。**带类型字典或 Pydantic 模型, cada ponto é lido e modificado.
+- **节点（Nodes）。**纯函数 `(state) -> state_update`                                                                                                                                                                                                                                                              
+- **边（Edges）。**                                                                                                                                                                                                                                                              
+- **入口与出口（Entry and exit）。** `START`和 `END`O posto de comando é o ponto de referência.
 
-Exemplo: um agente com `classify`- Não .`refund`- Não .`bug`- Não .`sales`- Não .`done`nós  um fluxo de trabalho de roteamento como um gráfico.
+Por exemplo, um corpo inteligente contém`classify`- Não.`refund`- Não.`bug`- Não.`sales`- Não.`done`节点,即以图表示的路由工作流──
 
-### Execução duradoura
+### 持久执行(Execução duradoura)
 
-Após cada nó retornar, o runtime serializa o estado e o escreve para um checkpointer (SQLite, Postgres, Redis, custom).`resume(session_id)`e retomar a partir do passo N + 1 com estado exato.
+Cada ponto retorna depois, o estado de execução, e escreve no checkpoint storage (checkpointer), disponível para SQLite, Postgres, Redis ou auto-definição de implementação.`resume(session_id)`, em estado preciso a partir de n° 1 步继续──
 
-Os documentos do LangGraph destacam explicitamente os usuários da produção onde isso importa: Klarna, Uber, JP Morgan. A alegação não é a forma do gráfico; é que a forma do gráfico mais o ponto de verificação torna a recuperação barata.
+O documento LangGraph destaca especialmente a importância desta capacidade para os usuários de produção Klarna, Uber, JP Morgan, etc. A proposta não se baseia na forma do gráfico em si, mas no ponto de exame adicional, o que reduz os custos de recuperação.
 
-### Transmissão
+### 流式输出(Streaming)
 
-Cada nó pode produzir saída parcial. O gráfico transmite eventos por nó-delta para o chamador para que as UI atualizem à medida que o gráfico é executado.
+Cada ponto pode ser produzido em parte de saída. O plano irá transmitir o fluxo de eventos de aumento de cada ponto ao usuário, tornando a interface atualizada e executada.
 
-### Homem no circuito
+### O Homem no Circuito
 
-Inspectar e modificar o estado entre nós. Implementações: pausa antes de um nó crítico, estado de superfície para um humano, aceitar modificações, retomar. O checkpointer torna isso fácil porque o estado já está serializado.
+O modo de implementação é: parar, mostrar, aceitar, reiniciar, reiniciar, etc.
 
-### Memória
+### 记忆(Memória)
 
-Curto prazo (dentro de um run  histórico de conversação no estado) e longo prazo (contínuo através do checkpointer e de uma loja separada a longo prazo).
+ memória de curto prazo está localizada em uma única operação, ou seja, em um estado de conversação;  memória de longo prazo transcorre, através de um ponto de controle de armazenamento e de armazenamento de longo prazo independente, perpetuado  LongGraph  através de ferramentas integradas em sistemas de memória externos, como Mem0 ou sistema autodefinido
 
-### Três topologias
+### 三种拓(Três topologias)
 
-1. **Supervisor.**O roteador central LLM envia para os subagentes especializados. `create_supervisor()`em `langgraph-supervisor`(embora a equipe da LangChain em 2026 recomende fazer isso através de ferramentas que pedem diretamente mais controle de contexto).
-2. **Swarm / peer-to-peer.**Os agentes transmitem directamente através de uma superfície de ferramentas compartilhada.
-3. **Hierarchical.**Supervisores que gerenciam sub-supervisores, implementados como subgrafos aninhados.
+1. **监督者（Supervisor）。**Centro de viagens de LLM`langgraph-supervisor`de `create_supervisor()`, ao passo que a LangChain                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+2. **群体 / 点对点（Swarm / peer-to-peer）。**智能体 通过共享工具接口直接接口,没有中央路由器──
+3. **分层（Hierarchical）。**监督者管理子监督者, através de um conjunto de desenhos realizados.
 
-### Onde este padrão vai mal
+### Este modelo vai estar errado (onde este padrão vai mal)
 
-- **Checkpoints too small.**Apenas as conversas de ponto de verificação deixam o estado da ferramenta e a memória escreve irrecuperavelmente.
-- **Non-deterministic nodes.**Resume assume que as entradas de nós produzem a mesma atualização de estado. Sementes aleatórias, relógio de parede, API externas devem ser capturadas.
-- **Over-use of conditional edges.**Um gráfico com cada borda condicional é uma máquina de estado que não pode ser raciocinado.
+- **检查点太小（Checkpoints too small）。**Só preservar as rotas de conversação, tornará o estado de ferramenta e a memória inscritas irrecuperaveis.
+- **非确定性节点（Non-deterministic nodes）。**恢复假设节点输入产生相同状态更新──随机种子、墙上时钟和外部 API 必须记录──
+- **过度使用条件边（Over-use of conditional edges）。**Cada linha é um quadro de circunstâncias, é difícil de deduzir.
 
 ```figure
 langgraph-state
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um gráfico de estado stdlib:
+`code/main.py`实现标准库有状态图:
 
-- `State` um ditado com `messages`- Não .`step`- Não .`route`- Não .`output`- Não .`human_approval`- Não .
-- `Node` Callable tomando estado e devolvendo um ditado de atualização.
-- `StateGraph` nós + bordas + bordas condicionais + execução + resumindo.
-- `SQLiteCheckpointer`(in-memory fake)  serializa estado após cada nó; `load(session_id)`- Não, não.
-- Um gráfico de demonstração: classificar -> ramo(reembolso / bug / vendas) -> portal humano -> enviar.
+- `State`:带类型字典,包含 `messages`- Não.`step`- Não.`route`- Não.`output`- Não.`human_approval`- Não.
+- `Node`O que é que é o "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar" do "realizar"
+- `StateGraph`:节点 + 边 + 条件边 + 运行 + 恢复。
+- `SQLiteCheckpointer`(内存模拟实现): estado de sequenciação de cada ponto,`load(session_id)`Para a recuperação.
+- 演示图:分类 -> 分支(退款 / 缺陷 / 销售) -> 人工门禁 -> 发送──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
 ```
 
-O rastro mostra a primeira corrida falhando no portal humano, persistência, e depois retomando a produção final.
+轨迹展示首次运行在人工门禁处失败、持久化,然后恢复并生成最终输出──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **LangGraph** o referente, pronto para produção.`create_react_agent`- Não .`create_supervisor`, ou construir o seu próprio gráfico.
-- **AutoGen v0.4**(Lessão 14)  Modelo de ator alternativa para cenários de alta concorrência.
-- **Claude Agent SDK**(Lessão 17)  Arneses gerenciados com loja de sessões integrada.
-- **Custom** quando você precisa de um controlo exato sobre a forma do estado ou o backend do checkpointer.
+- **LangGraph**: pode ser utilizada para produção de referência`create_react_agent`- Não.`create_supervisor`Ou construir o seu próprio quadro.
+- **AutoGen v0.4**(第 14 课): face向高并发场景的参与者模型 (Modelo de ator) alternativa proposta
+- **Claude Agent SDK**(第 17 课):带内置会话存储的托管执行框架 (Regularidade de execução)
+- **自定义（Custom）**O sistema de controle de estado é necessário para a estrutura ou o ponto de inspecção.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-state-graph.md`gera um gráfico de estado em forma de LangGraph em qualquer tempo de execução de destino com checkpointing e resume conectado.
+`outputs/skill-state-graph.md`Para qualquer objetivo de execução, gerar um gráfico de estado de LangGraph, recebe o checkpoint de conservação e recuperação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar uma borda condicional de `classify`- Não .`end`Quando a confiança da classificação está abaixo de um limiar, retoma a corrida após um conjunto humano.`route`Manualmente.
-2. Troca o falso SQLite por um checkpointer SQLite real.
-3. Implementar bordas paralelas: dois nós executam simultaneamente, se fundem por um redutor personalizado.
-4. Leia `langgraph-supervisor`Referência.`create_supervisor`Comparar as formas das vestígios.
-5. Adicionar streaming: cada nó produz estado parcial enquanto corre. Imprima os deltas à sua chegada.
+1. 添加从 `classify`Até`end`A condição é que, em classificação de confiança inferior ao valor, você escolha a configuração manual.`route`后恢复运行──
+2. A partir de agora, o sistema de dados SQLite pode ser usado para fazer a análise de dados.
+3. 实现并行边: dois nodos并发运行, por auto-definição                                                                                                                                                                                                                                                      
+4. 阅读 `langgraph-supervisor`参考文档──将玩具实现迁移到 `create_supervisor`, comparado com o trajeto
+5. 添加流式输出: cada ponto de execução quando produzir parte do estado, em aumento até o momento de impressão.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State graph | "Agent as state machine" | Typed state + nodes + edges + reducers |
-| Checkpointer | "Persistence backend" | Serializes state after every node; enables resume |
-| Reducer | "State merger" | Function that combines current state with a node's update |
-| Conditional edge | "Branch" | Edge chosen by a function of state |
-| Subgraph | "Nested graph" | A graph used as a node inside another graph |
-| Durable execution | "Resume from failure" | Restart at the last successful node with exact state |
-| Supervisor | "Router LLM" | Central dispatcher for specialist subagents |
-| Swarm | "P2P agents" | Agents hand off via shared tools; no central router |
+| 状态图（State graph） | “智能体即状态机” | 带类型状态 + 节点 + 边 + 归约器 |
+| 检查点存储器（Checkpointer） | “持久化后端” | 每个节点后序列化状态，支持恢复 |
+| 归约器（Reducer） | “状态合并器” | 将当前状态与节点更新组合起来的函数 |
+| 条件边（Conditional edge） | “分支” | 由状态函数选择的边 |
+| 子图（Subgraph） | “嵌套图” | 在另一个图中充当节点的图 |
+| 持久执行（Durable execution） | “从失败中恢复” | 以精确状态从最近成功节点重新开始 |
+| 监督者（Supervisor） | “路由 LLM” | 专门子智能体的中央分派器 |
+| 群体（Swarm） | “点对点智能体” | 通过共享工具交接，没有中央路由器 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) os documentos de referência
-- [langgraph-supervisor reference](https://reference.langchain.com/python/langgraph/supervisor/) API de padrão de supervisão
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) Modelo alternativo de ator
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) loja de sessões e subagentes
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)Referências:
+- [langgraph-supervisor 参考文档（Reference）](https://reference.langchain.com/python/langgraph/supervisor/)A supervisão é um processo de gestão de dados.
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): participante modelo alternativa
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview)O que é o "Smartphone" ?

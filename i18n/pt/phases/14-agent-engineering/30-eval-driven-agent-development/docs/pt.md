@@ -1,147 +1,148 @@
-# Desenvolvimento de Agentes Driven Eval
+# 评估驱动的智能体开发 (Desenvolvimento de agentes de equilíbrio)
 
-> A orientação da Anthropic: "comece com pedidos simples, otimize-os com avaliação abrangente e adicione sistemas agenciários em várias etapas apenas quando necessário". A avaliação não é o último passo.
+> Antropic 建议:从简单提示词开始,通过全面评估优化,只需要增加多步骤智能体系统――评估不是最后一步,而是驱动第十四阶段所有其他选择的外层循环――
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All of Phase 14.
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段全部内容。
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear as três camadas de avaliação  referências estáticas, offline personalizada, produção on-line  e para o que cada uma é para.
-- Explica o ciclo apertado do avaliador-optimizador.
-- Descrever as melhores práticas para 2026: avaliações ao lado do código, executadas em CI, gate PRs.
-- Conecte cada lição da Fase 14 ao caso de avaliação que gera.
+- 列出三个评估层:静态基准、自定义离线、在线生产,以及各自用途──
+- 解释评估器优化器的密切循环──
+- 描述 2026 years best practice: avaliação e código colocados juntos, em operação no CI, para PR 把关──
+- A fase 14 de cada aula está ligada aos exemplos de avaliação gerados por ela.
 
-## O problema
+## 问题(O problema)
 
-Os agentes passam por demonstrações. Eles falham na produção de maneiras que as demonstrações não podem prever. Os indicadores de referência respondem "este modelo é amplamente capaz?" não "este agente está enviando os patches certos para o meu produto?" A resposta: avaliação em três camadas, executando continuamente, com cada guarda-roupa e regra aprendida mapeada para um caso de avaliação.
+O corpo inteligente, através de demonstrações, vai falhar na produção de forma imprevisível. O ponto de partida é que o modelo em geral tem capacidade, e não se o corpo inteligente entrega o produto corretamente. A resposta é a avaliação contínua em três níveis, e irá mapear cada regra e a regra aprendida para o uso de avaliação.
 
-## O conceito
+## 概念(O conceito)
 
-### Três camadas de avaliação
+### 三个评估层 (três camadas de avaliação)
 
-1. **Static benchmarks** SWE-bench Verificado para código (Lessão 19), WebArena/OSWorld para navegação / desktop (Lessão 20), GAIA para generalista (Lessão 19), BFCL V4 para uso de ferramentas (Lessão 06). Uso para comparação entre modelos e gating de regressão. Contaminação é real: SWE-bench+ encontrou vazamento de solução de 32,67%.
+1. **静态基准（Static benchmarks）**O número de dados verificados ou divulgados no SWE-bench+ é de 32,67% (ou seja, de 32%, ou seja, de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, ou de 32%, de 32%, ou de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32%, de 32 de 32 de 32 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de 31 de
 
-2. **Custom offline evals** a forma do seu produto:
-   - LLM como juiz (Langfuse, Phoenix, Opik  Lição 24).
-   - Baseado em execução (exercer o corrector, testes de verificação).
-   - Baseada em trajetória (comparar sequências de ação contra o ouro; OSWorld-Human mostra agentes superiores 1,4-2,7x sobre o ouro).
+2. **自定义离线评估（Custom offline evals）**: para os produtos:
+   - LLM 作为裁判 (Langfuse、Fenix、Opik,第 24 课)
+   - Baseada em execução:运行补丁,检查测试――
+   - Baseado em trilha: seria a sequência de movimentos comparada com o trilha do ouro; OSWorld-Human mostra o número de passos de topo inteligentes para o caminho do ouro 1,42.7 
 
-3. **Online evals** produção:
-   - Repetições de sessão (Langfuse).
-   - Alertas activadas por guarda-pista (Lessão 16, 21).
-   - Per-passo de rastreamento de custos / latência (Lessão 23 OTel abrangem).
+3. **在线评估（Online evals）**: face向生产:
+   - É um bom momento para o meu amigo.
+   - 护触发告警 (第 16、21 课) ⋅
+   - 逐步成本与延迟跟踪 (cada passo, custos e atrasos de acompanhamento)
 
-### Otimizador de avaliação (antrópico)
+### 评估器优化器(Evaluador-optimizador,Antropico)
 
-O circuito apertado:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-1. O proponente gera saída.
-2. Jueiros de avaliação.
-3. Refinem até o avaliador passar.
+1. 提议者生成输出──
+2. 评估器判断──
+3. 改进, até que o avaliador determine através.
 
-Este é o Auto-Refino (Lessão 05) generalizado. Qualquer fluxo de agentes que você se importa pode envolver em avaliador-optimizador para confiabilidade.
+É a promoção da auto-reforma, § 5o (Classe 5) e para qualquer processo de inteligência que precise de garantia de confiabilidade, pode ser inserido em um ciclo de avaliação e optimização em nível externo.
 
-### 2026 melhores práticas
+### 2026 年最佳实践(2026 melhores práticas)
 
-- Os Evals vivem ao lado do código.
-- - É um bom trabalho.
-- A combinação de gate em pontuações de eval (por exemplo, "sem regressão > 5% vs principal").
-- Cada guarda-redes faz um mapa para um caso de avaliação.
-- Cada regra aprendida (Reflexão, regra de aprendizagem pró-fluxo de trabalho) mapeia um caso de falha.
+- 评估与代码 
+- Todas as relações públicas são feitas em CI.
+-                                                                                                                                                                                                                                                               
+- Cada um dos cuidados é projetado para um caso de avaliação.
+- Cada regra de aprendizagem, como Refleção, regra de aprendizagem pro-fluxo de trabalho, é um exemplo de falha.
 
-### A ligação da fase 14
+### 串联第 14 阶段(Leiando a Fase 14 juntos)
 
-Cada lição da Fase 14 gera casos de avaliação:
+No capítulo 14, a maioria dos cursos gerará exemplos de avaliação, abaixo estão os conteúdos mais típicos:
 
-| Lesson | Eval case it generates |
+| 课程 | 生成的评估用例 |
 |--------|------------------------|
-| 01 Agent Loop | Budget-exhausted, infinite-loop guard |
-| 02 ReWOO | Planner replans correctly when a tool fails |
-| 03 Reflexion | Learned reflections apply on retry |
-| 05 Self-Refine/CRITIC | Judge passes refined output |
-| 06 Tool Use | Argument coercion works; unknown tools rejected |
-| 07-10 Memory | Retrieval citations match sources; stale facts invalidate |
-| 12 Workflow Patterns | Each pattern produces correct output |
-| 13 LangGraph | Resume reproduces state exactly |
-| 14 AutoGen Actors | DLQ catches crashed handlers |
-| 16 OpenAI Agents SDK | Guardrail trips on the right inputs |
-| 17 Claude Agent SDK | Subagent results return to orchestrator |
-| 19-20 Benchmarks | SWE-bench Verified score, WebArena success rate, OSWorld efficiency |
-| 21 Computer Use | Per-step safety catches injected DOM |
-| 23 OTel | Spans emit required attributes |
-| 26 Failure Modes | Detectors tag known failures |
-| 27 Prompt Injection | PVE refuses poisoned retrievals |
-| 28 Orchestration | Supervisor routes to the right specialist |
-| 29 Runtime Shapes | DLQ handles N% failure |
+| 01 智能体循环（Agent Loop） | 预算耗尽、无限循环守卫 |
+| 02 ReWOO | 工具失败时规划器正确重规划 |
+| 03 Reflexion | 重试时应用学到的反思 |
+| 05 Self-Refine/CRITIC | 裁判判定改进后的输出通过 |
+| 06 工具使用（Tool Use） | 参数强制转换有效，未知工具被拒绝 |
+| 07-10 记忆（Memory） | 检索引用匹配来源，过期事实失效 |
+| 12 工作流模式（Workflow Patterns） | 每种模式产生正确输出 |
+| 13 LangGraph | 恢复准确重现状态 |
+| 14 AutoGen 参与者（Actors） | 死信队列捕获崩溃处理器 |
+| 16 OpenAI Agents SDK | 护栏针对正确输入触发拦截 |
+| 17 Claude Agent SDK | 子智能体结果返回编排器 |
+| 19-20 基准（Benchmarks） | SWE-bench Verified 分数、WebArena 成功率、OSWorld 效率 |
+| 21 计算机使用（Computer Use） | 逐步骤安全捕获注入 DOM |
+| 23 OTel | 跨度发出必需属性 |
+| 26 失效模式（Failure Modes） | 检测器标注已知失败 |
+| 27 提示词注入（Prompt Injection） | PVE 拒绝被投毒的检索内容 |
+| 28 编排（Orchestration） | 监督者路由到正确专家 |
+| 29 运行时形态（Runtime Shapes） | 死信队列处理 N% 的失败 |
 
-Se a sua equipa de avaliação tiver casos para cada um, já cobriu a Fase 14.
+Se o conjunto de avaliação tiver casos de uso para cada linha, você já cobre a parte central da fase 14.
 
-### Quando o desenvolvimento orientado pela avaliação falhar
+### 评估驱动开发的失效点 (em que o desenvolvimento orientado pela avaliação falha)
 
-- **No baseline.**Evals sem o último bom conhecido são ilegíveis.
-- **LLM-judge without grounding.**O padrão crítico (Lessão 05)  julgar fundamentos em ferramentas externas.
-- **Over-fitting to evals.**Otimizar para a avaliação diverge da utilidade da produção.
-- **Flaky evals.**Casos não deterministas causam falsos alarmes.
+- **没有基线（No baseline）。** sem avaliação do estado normal final conhecido, difícil de interpretar, 
+- **LLM 裁判缺乏事实依据（LLM-judge without grounding）。**裁判也会幻觉──采用Critic 模式 (第 05 课), usar ferramentas externas para julgar fornecer base──
+- **对评估过拟合（Over-fitting to evals）。** a avaliação da utilização de produtos de qualidade e de qualidade,
+- **不稳定评估（Flaky evals）。**Não-confiança de uso caso de erro de comunicação, deve ser fixado com o estado de conservação de sementes.
 
 ```figure
 ae-eval-three-layers
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`é um arame de avaliação stdlib:
+`code/main.py`É usado o padrão de implementação do quadro de avaliação de execução:
 
-- Registro de casos com categorias (marca de referência, personalidade, on-line).
-- Um agente com guião em teste.
-- Localização de avaliação-otimizador: propor, julgar, refinar até passar ou rodadas máximas.
-- Portão de CI: taxa de passagem agregada + regressão em relação à linha de base.
+- 带类别(marca de referência、custom、online) de uso
+- Esperem a sua escrita.
+- 评估器优化器循环: 提议、判断、改进, até que seja aprovado ou atingido o número máximo de rotas.
+- CI 门禁:汇总通过率,以及相对基线的回归──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: passagem/falha por caso, bandeira de regressão, veredicto da porta CI.
+输出: caso a caso através ou fracaso 归归标志 CI 门禁裁决。
 
-## Usá-lo
+## 实际应用(Use It)
 
-- Escreva casos de avaliação no mesmo repo do seu código de agente.
-- Controla-os em todas as relações públicas através de informadores.
-- Falha na construção da regressão.
-- Rate de passagem ao longo do tempo.
-- Através de um novo caso, é possível que cada falha da produção seja relacionada a um novo caso.
+- A avaliação dos exemplos de uso escritos no mesmo armazém de código do corpo inteligente.
+- Cada PR é executado através de CI.
+- Voltando a fazer a construção fracassar.
+- continuo seguimento de taxa de passagem
+- Cada falha de produção está ligada a um novo caso de uso.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-eval-suite.md`Construirá uma suíte de avaliação de três camadas para um produto agente com portões de CI e rastreamento de regressão.
+`outputs/skill-eval-suite.md`Para a construção de produtos inteligentes, três níveis de avaliação de conjunto, incluindo CI 门禁和回归跟踪.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Tome uma das falhas da produção, escreva um caso de avaliação que a reproduza.
-2. Construa uma rubrica de juiz de LLM para o seu domínio com três dimensões (factual, tone, scope).
-3. Enviar o conjunto de avaliação para CI. Falhar na construção de >=5% regressão.
-4. Adicione uma métrica de eficiência de trajetória: quantos passos o agente fez contra uma trajetória de ouro?
-5. Mapa de cada aula da Fase 14 para um caso de avaliação na sua suite.
+1. 選一次生产失败,编写可复现的评估用例──智能体现在能通过吗?
+2. Para a sua própria área de construção contendo fatos, linguagem, alcance de três dimensões de LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+3. A avaliação dos conjuntos de infraestrutura para a construção de infraestruturas, de volta >= 5% 
+4. Indicador de eficiência de tráfego: Quantos passos o corpo inteligente levou em relação ao tráfego de ouro?
+5. O que é necessário para que a fase 14 seja reformulada em um conjunto de exemplos de avaliação?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Static benchmark | "Off-the-shelf eval" | SWE-bench, GAIA, AgentBench, WebArena, OSWorld |
-| Custom offline eval | "Domain eval" | LLM-as-judge / exec / trajectory on your product shape |
-| Online eval | "Production eval" | Session replay, guardrail alerts, cost/latency tracking |
-| Evaluator-optimizer | "Propose-judge-refine" | Iterate until judge passes |
-| CI gate | "Merge blocker" | Fail the build on eval regression |
-| Baseline | "Last-known-good" | Reference score to detect regression |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human expert minimum |
+| 静态基准（Static benchmark） | “现成评估” | SWE-bench、GAIA、AgentBench、WebArena、OSWorld |
+| 自定义离线评估（Custom offline eval） | “领域评估” | 针对产品形态使用 LLM 裁判、执行或轨迹评估 |
+| 在线评估（Online eval） | “生产评估” | 会话回放、护栏告警、成本和延迟跟踪 |
+| 评估器优化器（Evaluator-optimizer） | “提议—判断—改进” | 迭代直到裁判判定通过 |
+| CI 门禁（CI gate） | “合并阻断器” | 评估回归时使构建失败 |
+| 基线（Baseline） | “最后已知正常状态” | 用于检测回归的参考分数 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类专家最少步骤数 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)"Comece simples, otimize com avaliações"
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) o índice de referência seleccionado
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) Indicador de referência de utilização de ferramentas
-- [Langfuse docs](https://langfuse.com/) avaliações + repetição de sessões na prática
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)A partir de simples, avaliar o seu desempenho
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/): artificial 选基准
+- [Berkeley 函数调用排行榜（Function Calling Leaderboard）](https://gorilla.cs.berkeley.edu/leaderboard.html): ferramentas utilizando
+- [Langfuse 文档](https://langfuse.com/)A avaliação e a reintegração das práticas

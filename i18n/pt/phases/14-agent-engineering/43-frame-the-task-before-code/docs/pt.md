@@ -1,129 +1,130 @@
-# Enframe a tarefa antes que o agente escreva código
+# Em smart体写代码前界定任务 ((Enfrente a tarefa antes que o agente escreva código)
 
-> Um agente de codificação pode implementar uma tarefa clara rapidamente. Também pode implementar uma tarefa não clara rapidamente. A velocidade é a mesma. O custo não é.
+> 编程智能体能快速实现清晰任务,也能快速实现含糊任务──速度相同,成本不同──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 31 and 36
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 31、36 课
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Transforme um pedido em um quadro de tarefas limitado antes de editar.
-- Separar os dados do repositório das suposições e das questões abertas.
-- Defina os caminhos permitidos, os caminhos proibidos e a prova de aceitação.
-- Decida quando o reconhecimento é suficiente para começar a trabalhar.
+- Em editoria previamente será requisito transformado em um quadro de tarefas de bordes (Task Framework)
+- 区分仓库事实、假设与待遇问题──
+- definição de permissão de viagem  proibição de viagem e de certificação de aceitação 
+- Quando já temos informações suficientes, podemos começar a trabalhar.
 
-## O fracasso caro
+## O fracasso caro)
 
- Adicionar proteção duplicada de e-mail soa específico. Não é. A unicidade pertence à API, serviço de domínio ou banco de dados? É a comparação sensível a casos? Que forma de erro já é pública? É permitida uma migração? Que teste prova o comportamento?
+添加重复邮箱保护 Parece específico, na verdade não.  唯一属于API,领域服务还是数据库?
 
-Um agente capaz preencherá essas lacunas com opções plausíveis.
+O sistema de controle de dados é um sistema de controle de dados que permite a verificação de dados e de dados.
 
-A primeira unidade de trabalho do agente de codificação não é, portanto, uma edição, mas um quadro de tarefas apoiado por evidências de repositório.
+Assim, a primeira unidade de programação não é editora, mas tem um quadro de tarefas de armazenamento de evidências.
 
-## O quadro de tarefas
+## 任务框架 (O quadro de tarefas)
 
-Um quadro útil tem seis campos:
+O quadro útil contém seis parágrafos:
 
-| Field | Question |
+| 字段 | 问题 |
 |---|---|
-| Goal | What observable behavior must change? |
-| Repository facts | What did you verify in code, tests, config, or history? |
-| Allowed paths | Where may the change land? |
-| Forbidden paths | What must remain untouched? |
-| Acceptance evidence | Which commands or observations prove the goal? |
-| Unknowns | Which decisions still need evidence or human judgment? |
+| 目标（Goal） | 哪种可观察行为必须改变？ |
+| 仓库事实（Repository Facts） | 你在代码、测试、配置或历史中验证了什么？ |
+| 允许路径（Allowed Paths） | 变更可以落在哪里？ |
+| 禁止路径（Forbidden Paths） | 哪些内容必须保持不动？ |
+| 验收证据（Acceptance Evidence） | 哪些命令或观察能够证明目标？ |
+| 未知项（Unknowns） | 哪些决定仍需证据或人工判断？ |
 
-Os dados precisam de recibos. A API usa 409 para duplicados não é um fato até que você possa apontar para o teste ou processador existente. Um caminho de arquivo e linha são suficientes. Um resultado de comando é melhor quando o comportamento importa.
+O facto requer comprovação. Aplicação de um processo de repetição de 409 só pode ser orientada para um teste ou processador existente.
 
 ```mermaid
 flowchart LR
-  R[Request] --> I[Inspect repository]
-  I --> F[Facts with evidence]
-  F --> B[Bounded task frame]
-  B --> D{Unknown blocks design?}
-  D -->|Yes| Q[Ask or investigate]
-  D -->|No| P[Plan the change]
+  R[请求] --> I[检查仓库]
+  I --> F[有证据的事实]
+  F --> B[有边界的任务框架]
+  B --> D{未知项阻碍设计?}
+  D -->|是| Q[询问或调查]
+  D -->|否| P[规划变更]
 ```
 
-## Reconhecimento é uma busca por restrições
+## Reconhecimento é uma busca de restrições)
 
-Não leia todo o repositório. Procure as superfícies que restringem a alteração:
+Não é preciso ler todo o armazém, mas deve encontrar a parte relacionada com esta mudança:
 
-1. O comportamento atual e o que lhe chama.
-2. O teste mais próximo existente.
-3. O contrato público ou a forma serializada.
-4. As instruções do projeto que regem o caminho.
-5. Os comandos de construção e verificação.
-6. Alterações completas semelhantes que revelam padrões locais.
+1. Quando o comportamento e a sua utilização
+2. O mais próximo teste existente:
+3. Publicamente convenção ou forma de sequenciação.
+4. 管理该路径的项目目标命令──
+5. 构建与验证命令──
+6. 揭示本地模式的相似已完成变更──
 
-Pare quando cada decisão planejada é apoiada por evidências, explicitamente delegada ou listada como desconhecida.
+Quando cada decisão tomada tem provas de que já foi autorizada ou de que já está por resolver um projeto desconhecido, pode-se parar de investigar.
 
-## Os desconhecidos não são falhas
+## Não sei, não sei, não sei.
 
-Um desconhecido é uma lacuna controlada. Uma suposição é uma resposta descontrolada a essa lacuna.
+O desconhecido é uma lacuna de informação já identificada e inserida na gestão; se a situação não for verificada, a falha será preenchida diretamente em vez da resposta.
 
-Classificar cada desconhecido:
+Para cada um dos grupos de conhecimentos:
 
-- **Discoverable:**O repositório ou o sistema operacional podem responder.
-- **Decidable:**O contrato de tarefa dá ao agente a autoridade para escolher.
-- **Human:**A escolha altera o comportamento do produto, o custo, o risco ou a compatibilidade pública.
-- **Deferred:**A escolha está fora desta fatia e pertence a não-alvos.
+- **可发现（Discoverable）：**倉庫または运行中のシステム能够回答──
+- **可决定（Decidable）：**任务契约授权智能体选择──
+- **需人工（Human）：**选择会改变产品行为、成本、风险或公开兼容性──
+- **延期（Deferred）：**选择在当前切片外,应纳入非目标──
 
-O agente deve continuar através de incógnitas descobertas e delegadas, deve parar em incógnitas humanas antes que a escolha seja enterrada em código.
+O corpo inteligente deve continuar a resolver os incógnitos que podem ser descobertos e autorizados.
 
-## Aceitação antes da execução
+## 实现前定义验收 (Aceptar antes da implementação)
 
-Escreva a prova antes do parche.
+Pre-escrever o programa de prova, reescrever o complemento.
 
-- um comando de ensaio de unidade ou integração focado;
-- Uma viagem de navegador com um ponto de vista designado e estado esperado;
-- Um pedido por via eletrónica e um contrato de resposta exata;
-- Uma medição de desempenho com um limiar;
-- Uma verificação do alcance que confirme que nenhum arquivo não relacionado foi alterado.
+- 聚焦的单元或集成测试命令;
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 网络请求与确切响应契约;
+- Método de desempenho de 带值;
+- Verificação de alcance de documentos não modificados.
 
-Caso de testes não é um plano de prova.
+测试通过不是证据计划──应指明权威测试及其支持的主张──
 
-## Construí-lo
+## 动手实现(Construir)
 
-O laboratório cria um`TaskFrame`, valida os seus limites e evidências, e escreve `outputs/task-frame.md`- Não .
+实验创建 `TaskFrame`,verificando sua fronteira com as provas,并写入 `outputs/task-frame.md`- Não.
 
-Correr a partir deste diretório de lições:
+Em:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-Descompõe o exemplo de quatro maneiras: remova a meta, remova um recibo de fato, sobrepõe um caminho permitido e proibido e remova o comando de aceitação.
+Usar quatro formas de destruir exemplos: eliminar objetivos, eliminar um documento de fato, permitir e proibir a sobreposição de rotas, eliminar ordens de recepção, e os testadores devem, por diferentes razões, rejeitar cada quadro.
 
-## Use-o num verdadeiro repositório
+## Em real depósito (Use It in a Real Repository)
 
-Antes de pedir a um agente para editar:
+要求智能体编辑前:
 
-1. Escreva o objetivo como um comportamento, não como uma mudança de arquivo.
-2. Regista dois ou três fatos com provas exatas.
-3. Nomear o menor conjunto de caminhos permitidos.
-4. Nomear espaço negativo explicitamente.
-5. Escreva o comando ou observação que encerra a tarefa.
-6. Faça uma lista das decisões que ainda não ganhou.
+1. "Este é um processo de transformação de um documento em um comportamento.
+2. 记录两三项带确实证据的事实──
+3. 指定最小允许路径集合──
+4. 明确写出禁止事项── Não é possível.
+5. 写出能关闭任务的命令或观察.
+6. 列出尚未充分依据作出的决定──
 
-O quadro deve caber numa tela. Se não puder, a tarefa pode conter várias alterações independentemente verificáveis.
+框架应能放进一屏──若放不下, tarefas podem incluir várias variações verificáveis independentemente──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Enfrente um erro real de um dos teus repositórios sem propor uma solução.
-2. Encontre uma alegação no quadro que seja uma suposição e substitua-a por provas.
-3. Adicione um humano desconhecido cuja resposta alteraria o contrato público.
-4. Dividir um caminho permitido para o menor conjunto de segurança.
-5. Adicionar um recibo de alcance à prova de aceitação.
+1. Para real erro de definição de tarefa em seu próprio armazém, mas não propor solução.
+2. 找出框架 中实际上是假设的一个主张,以证据替换而成.
+3. Adicionar uma resposta artificial e a resposta alterará os itens desconhecidos do contrato público.
+4. "O que é que se pode fazer?"
+5. Empregar o âmbito de aplicação dos certificados de admissão:
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), para ancorar a implementação a metas do mundo real e às restrições em evolução.
-- [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793), para a prova de que a interface em torno de um agente de codificação altera a sua eficácia.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf), discutir como conseguir a realização dos objectivos concretos e a constância da evolução.
+- [Yang 等：SWE-agent，智能体与计算机接口实现自动化软件工程（SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering）](https://arxiv.org/abs/2405.15793), fornecer a programação de inteligência de corpo de rede que mudará a sua eficiência prova.
 
-## O que você guarda
+## 保留产物 (O que você guarda)
 
-- Não .`outputs/task-frame.md`É a entrada para a próxima lição, onde o quadro torna-se um plano de execução apoiado por evidências.
+- Não .`outputs/task-frame.md` É a entrada da próxima aula, quando o quadro se tornará um plano de execução com evidências.

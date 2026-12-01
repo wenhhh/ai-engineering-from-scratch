@@ -1,131 +1,132 @@
-# Inicialização de Scripts para Agentes
+# 智能体初始化脚本(Initialização Escrits para Agentes)
 
-> Cada sessão que começa a frio paga um imposto, o agente lê os mesmos ficheiros, retrata as mesmas sondas e redescobre os mesmos caminhos, um script init paga o imposto uma vez e escreve as respostas no estado.
+> Cada sessão de inicialização deve pagar o custo de preparação: o corpo inteligente ler o mesmo documento, tentar novamente a mesma pesquisa, descobrir novamente o mesmo caminho, o primeiro roteiro só paga uma vez, vai escrever a resposta em estado.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 34 (Repo Memory)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台），第 14 阶段 · 34（仓库记忆）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Identificar o trabalho que um agente nunca deve ter de fazer por sessão.
-- Construir um script determinista de inicialização que analise o tempo de execução, dependências e saúde do repo.
-- Persiste no resultado da sonda para que o agente o leia em vez de reexaminar.
-- Falha alto, rápido e com um lugar para olhar quando a inicialização falha.
+- Identificar o corpo inteligente em cada reunião não deve repetir o trabalho.
+-  Construção de segurança inicial, exploração de operações  dependência e saúde de depósito
+- 持久化探测结果,让智能体读取,而非重跑检查──
+- Inicialmente, quando não conseguimos, rapidamente, claramente, não conseguimos, e fornecemos uma única linha de busca de posição.
 
-## O problema
+## 问题(O problema)
 
-Abra uma sessão. O agente adivinha a versão Python. Adivinha o comando de teste. Enumera a raiz repo cinco vezes para encontrar o ponto de entrada. Tenta importar um pacote que não está instalado. Pergunta ao usuário onde o arquivo de configuração mora. Quando ele faz uma edição real, dez mil tokens já foram para o trabalho de configuração que deveria ter sido um único script.
+打开会话,智能体猜 Python 版本、猜测命令、列五次仓库根目录寻找入口、尝试导入未安装包、问用户配置文件在哪里──等到真正修改,已花了十万字元做本应由单脚本完成的准备工作──
 
-A correcção é um script de inicialização que é executado antes que o agente faça qualquer outra coisa e escreve um `init_report.json`O agente lê no startup.
+ solução é um script de inicialização: executar antes de qualquer outra coisa, escrever quando iniciar ler `init_report.json`- Não.
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 flowchart TD
-  Start[Session Start] --> Init[init_agent.py]
-  Init --> Probes[probe runtime / deps / paths / env / tests]
+  Start[会话开始] --> Init[init_agent.py]
+  Init --> Probes[探测运行时与依赖与路径与环境与测试]
   Probes --> Report[init_report.json]
-  Report --> Decision{healthy?}
-  Decision -- yes --> Agent[Agent Loop]
-  Decision -- no --> Halt[fail loud, halt, surface to human]
+  Report --> Decision{健康?}
+  Decision -- 是 --> Agent[智能体循环]
+  Decision -- 否 --> Halt[明确报错并中止并告知人工]
 ```
 
-### O que o script init sondas
+### Ini始化脚本探测什么 (o que o script inicial investiga)
 
-| Probe | Why it matters |
+| 探测项 | 为什么重要 |
 |-------|----------------|
-| Runtime versions | Wrong Python or Node version means silent wrong-version bugs |
-| Dependency availability | A missing package later costs ten times the cost of catching it now |
-| Test command | The agent must know how to verify; if the command is missing the workbench is broken |
-| Repo paths | Hard-coded paths drift; resolve them once and pin |
-| Environment variables | Missing `OPENAI_API_KEY` is a failure surface, not a runtime mystery |
-| State + board freshness | Stale state from a crashed session is a footgun |
-| Last-known-good commit | Anchor for the handoff diff at the end of the session |
+| 运行时版本 | 错误 Python 或 Node 版本会产生静默版本缺陷 |
+| 依赖可用性 | 稍后才发现缺包，成本是现在捕获的十倍 |
+| 测试命令 | 智能体必须知道如何验证；命令缺失说明工作台损坏 |
+| 仓库路径 | 硬编码路径会漂移，应一次解析并固定 |
+| 环境变量 | 缺少 `OPENAI_API_KEY` 是明确失效点，不是运行时谜团 |
+| 状态与任务板新鲜度 | 崩溃会话留下的陈旧状态易造成误操作 |
+| 最后已知正常提交 | 会话结束时交接差异的锚点 |
 
-### Falhar alto, falhar rápido, falhar em um só lugar
+### 明确、快速、集中地失败 ((Falha alto, falha rápido, falha em um lugar)
 
-Uma falha da sonda significa parar e surgir para o humano. Não "o agente vai descobrir".
+探测失败就停止并向人报告, não aceita 智能体会想办法── inicialização é o objetivo de trabalhar quando está mal, não iniciar──
 
-### Idempotente
+### 等性(Idempotente)
 
-A segunda volta deve ser um no-op exceto para um novo tempo. Idempotency é o que permite que você conectar o script para CI, ganchos, ou um comando de pré-tarefa.
+连续运行两次,第二次除更新时间,应不发生变──等性让脚本能连接 CI、子或任务前斜命令──
 
-### Init versus regras de inicialização
+### Iniciação e inicialização (Initial versus startup rules)
 
-Regras (Fase 14 · 33) descrevem o que deve ser verdadeiro para agir. Init é o script que estabelece que essas regras podem ser verificadas. Regras sem init se tornam "cuidado". Init sem regras se torna um fracasso polido.
+规则(第 14 阶段 · 33) estipula que as condições de operação antes devem ser satisfeitas, inicialização script é assegurar que estas regras possam ser verificadas.
 
 ```figure
 wb-init-probes
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementos `init_agent.py`- Não .
+`code/main.py` realização `init_agent.py`- Não .
 
-- Cinco sondas: versão Python, dependências listadas via `importlib.util.find_spec`, resolubilidade de comando de teste, exigência de ambiente, estado de arquivo de frescura.
-- Cada sonda volta .`(name, status, detail)`- Não .
-- O roteiro diz:`init_report.json`com a sonda completa definida e sai de zero se qualquer sonda de gravidade de bloco falhar.
+- 五项探测:Python 版本、通过 `importlib.util.find_spec`检查列出的依赖、测试命令能否解析、必需环境变量、状态文件新鲜度──
+- Cada um de volta`(name, status, detail)`- Não.
+- 写入包含全部探测结果的 `init_report.json`Quando qualquer detecção de nível de bloqueio falhar, o código de saída é de valor não-zero.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O roteiro imprime a tabela de sondas, escreve.`init_report.json`, e sai de zero no caminho feliz ou não-zero com uma lista de sondas falhadas.
+脚本打印探测表, escrever `init_report.json`• o caminho normal é zero-retiro, caso contrário, a lista de falhas de detecção não é zero-retiro.
 
-## Padrões de produção em silêncio
+## Modelo de produção em silêncio)
 
-Três padrões separam um script de iniciação útil de uma cerimônia.
+A prática de inicialização de um livro de texto tem um papel real, evitando que seja um ritual habitual.
 
-**Last-known-good commit anchoring.**Verificar o compromisso corrente contra um `LKG`Se a diferença exceder um orçamento (arquivos padrão 50), recusar a inicialização e exigir que um humano ratifique a nova linha de base. É o que a AI Code Review da Cloudflare usa para abranger os agentes de revisão: cada sessão de revisão ancora contra o mesmo último conhecido-bom e nunca compostos drift entre sessões.
+**锚定最后已知正常提交。**Será a presente submissão e a última sucesso juntamente com a escrita`LKG`文件对照──如果差异超过预算,默认 50文件,拒绝启动并要求人工认可新基线──这是Cloudflare AI Code Review的方法来审查智能体有限范围:每个审查会话定定同一最后已知正常点,不让跨会话漂移累积──
 
-**Lock files with TTL.**Escreva um`prereqs.lock`O script init lê o bloqueio primeiro; se for fresco e o hash do manifesto de dependência coincide, ele corta-circuitos. Este é o mesmo padrão que o Docker usa para cache de camadas: sonda idempotent + hash de conteúdo = skip.
+**带生存时间（TTL）的锁文件。**首次探测全部成功后写入 `prereqs.lock`◊ suós operar em N 小时内信任锁,默认 24 小时,跳过昂贵探测──初始化先读锁,新鲜且依赖清单哈希匹配就直接返回──与Docker层缓存同模式:等探测 + 内容哈希 = 跳过──
 
-**No network, no LLM, no surprises in the hot path.**Uma sonda que chama um LLM para classificar uma falha ou que atinge um serviço externo para verificar uma licença não é uma sonda; é um fluxo de trabalho. Se uma sonda demora mais de três segundos em uma execução seca, trate isso como um cheiro de banco de trabalho e ou o mude do init ou cache seu resultado.
+**热路径无网络、无 LLM、无意外。**A primeira fase da pesquisa é a base de determinação. A primeira fase é a fase de pesquisa, que é a fase de pesquisa de um programa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa de pesquisa
 
-## Usá-lo
+## 实际应用(Use It)
 
-Em produção:
+Produção:
 
-- **Claude Code hooks.** `pre-task`O gancho chama o script do init e recusa-se a lançar o agente se falhar.
-- **GitHub Actions.**A.`setup-agent`O trabalho executa o script init; o trabalho do agente depende dele.
-- **Docker entrypoint.**O contêiner do agente executa o script init antes de executar o tempo de execução do agente; faz registros na superfície em falha.
+- **Claude Code 钩子。** `pre-task`子调用初始化脚本,失败就拒绝启动智能体──
+- **GitHub Actions。** `setup-agent`作业运行初始化脚本,智能体作业依赖于它.
+- **Docker 入口点。**智能体容器先运行初始化,再执行 智能体运行时;失败时展示日志。
 
-O script init é portátil porque não faz chamadas a um framework específico. Bash, Make ou um arquivo de tarefas podem enrolar tudo.
+Iniciación de guião não utiliza um quadro específico, portanto pode ser transferido.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-init-script.md`Entrevista o projecto, classifica os trabalhos de instalação em sondas e emite um projecto específico `init_agent.py`Mais um fluxo de trabalho de informação que o executa antes de qualquer passo do agente.
+`outputs/skill-init-script.md`调研项目,将准备工作归类为探测,输出项目特定 `init_agent.py`Com o fluxo de trabalho da CI, em qualquer fase de funcionamento inteligente.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione uma sonda que diferencie o compromisso atual contra o compromisso de última vez conhecido e se recuse a iniciar se mais de 50 arquivos forem alterados.
-2. Enviar o roteiro para escrever um `prereqs.lock`- o processo de envio e a recusa de iniciar se a fechadura tiver mais de sete dias.
-3. Adicionar um`--fix`bandeira que instala automaticamente dependências de desenvolvimento faltantes mas nunca modifica dependências de tempo de execução sem aprovação.
-4. Mover as sondas de funções codificadas para um registo YAML.
-5. Uma sonda que dure mais de três segundos é um cheiro de banco de trabalho.
+1. Additional investigation, em comparação com a presente submissão e a última já conhecida submissão normal, mais de 50 alterações em arquivos foram rejeitadas.
+2. 让脚本写 `prereqs.lock`Não posso fazer isso.
+3. 添加 `--fix`标志, auto instalação falta desenvolvimento dependência, mas não aprovada absolutamente não modificação
+4. A pesquisa será transferida de função de código duro para o registro de YAML,
+5. Para cada exploração, adicionar o orçamento de tempo, mais de 3 segundos é o trabalho de design de informação.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Probe | "A check" | A deterministic function returning `(name, status, detail)` |
-| Init report | "Setup output" | JSON written next to state with the probe results |
-| Idempotent | "Safe to re-run" | Two runs in a row produce identical reports modulo timestamp |
-| Fail loud | "Don't swallow" | Halt and surface to the human; no silent fallback |
-| Setup tax | "Bootstrap cost" | The tokens the agent spends per session rediscovering the obvious |
+| 探测（Probe） | “检查” | 返回 `(name, status, detail)` 的确定性函数 |
+| 初始化报告（Init report） | “准备输出” | 写在状态旁、包含探测结果的 JSON |
+| 幂等（Idempotent） | “可安全重跑” | 连续两次报告除时间戳外完全相同 |
+| 明确失败（Fail loud） | “不要吞错” | 停止并向人报告，不静默回退 |
+| 准备成本（Setup tax） | “引导成本” | 智能体每个会话重新发现显而易见内容消耗的词元 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [GitHub Actions, composite actions for setup](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) Pre-compromissos + verificações de CI como init
-- [Augment Code, How to Build Your AGENTS.md (2026)](https://www.augmentcode.com/guides/how-to-build-agents-md) expectativas iniciais
-- [Codex Blog, Codex CLI Context Compaction](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) sessão começa como compactação consciente init
-- Fase 14 · 33  a regra definida neste script permite
-- Fase 14 · 34  o arquivo do estado este script sementes
-- Fase 14 · 38  o gate de verificação o script init alimenta
-- Fase 14 · 40  a transferência que consome o último bem conhecido do relatório init
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [GitHub Actions：用于准备工作的复合动作（Composite actions for setup）](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
+- [microservices.io，GenAI 开发平台：护栏（Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)• submetido a um inquérito de informação como inicialização
+- [Augment Code《如何构建 AGENTS.md》（How to Build Your AGENTS.md，2026）](https://www.augmentcode.com/guides/how-to-build-agents-md): inicialmente pré-
+- [Codex Blog《Codex CLI 上下文压缩》（Codex CLI Context Compaction）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/)A reunião será iniciada como iniciação da compressão cognitiva.
+- 第 14 阶段 · 33: Regras de iniciação do livro
+- 第 14 阶段 · 34: O estado do início do livro
+- 第 14 阶段 · 38: Iniciar o script fornecimento de certificados de verificação
+- 第 14 阶段 · 40: Consumo inicial do relatório de última conhecida ponto normal de ligação

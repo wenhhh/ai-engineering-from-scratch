@@ -1,141 +1,142 @@
-# Padrões de Orquestração: Supervisor, Swarm, Hierarquial
+# 编排模式:监督者、群体与层级式(Patrões de orquestração: Supervisor, Swarm, Hierarquial)
 
-> Quatro padrões de orquestração se repetem em 2026 frameworks: supervisor-worker, enxame / peer-to-peer, hierarquica, debate. orientação de Anthropic: "É sobre a construção do sistema certo para suas necessidades". Comece simples; adicionar topologia apenas quando um único agente mais cinco padrões de fluxo de trabalho é insuficiente.
+> Em 2026 aparecem repetidamente quatro modelos de organização: supervisor e trabalhador, grupo / ponto a ponto, nível de trabalho e debate.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 25 (Multi-Agent Debate)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 12（工作流模式），第 14 阶段 · 25（多智能体辩论）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Cite os quatro padrões de orquestração recorrentes e quando cada um se encaixa.
-- Descreva a recomendação de LangChain de 2026: supervisão baseada em ferramentas versus bibliotecas de supervisão.
-- Explique a regra do Anthropic de "construir o sistema certo" e como ele abrange a escolha de topologia.
-- Implementar os quatro em STDlib contra um Mestrado em Direito Comum.
+- 列出四种反复出现的编排模式及其各自适用条件.
+- 描述 2026 年 LangChain 的建议:基于工具调用监督,与监督者库的比较──
+- 解释 Antropic's 构建合适系统原则, bem como como como ela se resume à escolha
+- Baseado no mesmo manuscrito LLM, usando o padrão de biblioteca para realizar quatro modelos.
 
-## O problema
+## 问题(O problema)
 
-As equipes buscam "multi-agente" antes de precisarem dele. Quatro padrões se repetem em todos os quadros; uma vez que você pode nomeá-los, você pode escolher o certo  ou ignorar a topologia inteiramente.
+O grupo não tem necessidades específicas, mas primeiro adota vários modelos inteligentes.
 
-## O conceito
+## 概念(O conceito)
 
-### Supervisor-trabalhador
+### 监督者与工作者 (supervisor-trabalhador)
 
-- Um LLM central de envio enviado para agentes especializados.
-- Decide: voltar ao eu, entregar ao especialista, terminar.
-- Os especialistas não falam entre si; toda a rotina passa pelo supervisor.
+- O Mestrado em Ciências Magistrais (MLL) vai atribuir tarefas a especialistas em inteligência.
+- Decidir voltar ao seu próprio ciclo, entregar-se a um especialista ou terminar-se.
+- 专家之间不直接交流,所有路由都经过监督者──
 
-Estruturas: LangGraph `create_supervisor`, Orquestra Antropical-trabalhadores, CrewAI Processos Hierárquicos.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `create_supervisor`、Antropic 编排器与工作者、CrewAI 层级流程 (Prosso hierárquico) ‖
 
-**2026 LangChain recommendation:**Fazer supervisão através de chamadas diretas de ferramentas em vez de `create_supervisor`. dá um controlo mais preciso da engenharia de contexto.
+**2026 年 LangChain 建议：**通过直接工具调用实现监督, em vez de usar `create_supervisor`O que fornece um controle mais preciso do engenho, é o que cada especialista decide ver.
 
-### Swarm / peer-to-peer
+### 群体 / 点对点(Carava / peer-to-peer)
 
-- Os agentes transmitem directamente através de uma superfície de ferramentas compartilhada.
-- Sem roteador central.
-- Menos atraso do que o supervisor (menos saltos).
-- Mais difícil de raciocinar (não há um único ponto de controlo).
+- 智能体 通过共享工具 接口 直接交接──
+- Não há nenhum dispositivo central.
+- Mais tarde do que o supervisor, porque o número de saltos é menor.
+- Mais difícil de analisar, pois não há um único ponto de controle.
 
-Estruturas: Topologia do enxame de LangGraph, transferências do SDK OpenAI Agents (quando todos os agentes podem transferir para todos os outros).
+Para o quadro de gestão:LangGraph 群体拓,OpenAI Agents SDK 交接(当所有智能体都可交给其他所有智能体时)
 
-### - Hierarquias
+### 层级式 (hierárquico)
 
-- Supervisores gerentes sub-supervisores gerentes de trabalhadores.
-- Implementados como subgrafos aninhados em LangGraph; tripulações aninhadas em CrewAI.
-- Escala para grandes populações de agentes, a custo da complexidade operacional.
+- 监督者管理子监督者,子监督者管理工作者。
+- Em LangGraph implementado para um conjunto de gráficos, em CrewAI implementado para um conjunto de equipes.
+- Pode ser expandido para um grande número de inteligentes, o custo é de transporte e complexidade.
 
-Quando é necessário: quando o orçamento contextual de uma única supervisão não pode conter descrições de todos os especialistas.
+需要它的条件:单个监督者的上下文预算不能容纳所有专家的描述──
 
-### Debate
+### 辩论 (Debate)
 
-- Proponentes paralelos + crítica cruzada iterativa (Lessão 25).
-- Não é realmente orquestração  mais verificação  mas aparece como uma escolha de topologia em quadros.
+- Não é um problema de saúde.
+-  rigoramente dizer mais perto de verificação do que não de organização, mas o framework middle meetings irá classificar-se como um tópico de seleção
 
-### Equipamentos autônomos vs fluxos deterministas
+### O processo de determinação e de organização (autônomos equipes vs fluxos deterministas)
 
-A CrewAI formaliza dois modos de implantação:
+A tripulação irá dividir formalmente os dois tipos de implementação:
 
-- **Flow**para a automação determinista orientada por eventos (ponto de partida recomendado para a produção).
-- **Crew**para a colaboração autónoma baseada em funções.
+- **Flow**A definição de um evento determinante é a automação, sugerida como um ponto de produção.
+- **Crew**: Basado em colaboração autônoma dos personagens
 
-Isto é ortogonal aos quatro padrões acima, mas mapeia a topologia: Flow é tipicamente supervisor ou hierárquico; Crew é tipicamente supervisor com um roteador LLM.
+Este é um dos quatro modelos independentes, mas pode ser mapeado para um plano: Fluxo geralmente emprega um supervisor ou nível de nível; Equipamento geralmente emprega um supervisor de LLM 路由器.
 
-### A orientação do Antropic
+### Antropic 的建议(Guia do Antropic)
 
-"O sucesso no espaço de LLM não é sobre a construção do sistema mais sofisticado, é sobre a construção do sistema certo para as suas necessidades".
+O sucesso no domínio do LLM não se baseia na construção dos sistemas mais complexos, mas na construção de sistemas adequados às suas próprias necessidades.
 
-Ordem de decisão:
+决策顺序:
 
-1. O único agente + padrões de fluxo de trabalho (Lessão 12)
-2. Supervisor-trabalhador  quando tiver 2-4 especialistas.
-3. Swarm  quando a latência importa mais do que a clareza do raciocínio.
-4. Hierarquica  apenas quando o orçamento do contexto da supervisão falhar.
-5. Debate  quando a precisão é mais importante do que o custo.
+1. 单个智能体 + 工作流模式 (→ "título 12"), de aqui em diante.
+2. 监督者与工作者:  24 位专家时──
+3. 群体: 延迟比推理过程清晰度更重要时――
+4. 层级式: apenas quando o orçamento não está disponível nos órgãos de supervisão.
+5. 辩论: Precisação é mais importante que custo.
 
-### Onde este padrão vai mal
+### 模式的失效点 ((onde este padrão vai mal)
 
-- **Topology-first thinking.**"Precisamos de multi-agente" antes de identificar o problema que multi-agente resolve.
-- **Bouncing handoffs in swarm.**A -> B -> A -> B. Use contadores de saltos.
-- **Fake hierarchy.**Três camadas por "empresa", duas equipes reais.
+- **拓扑优先思维（Topology-first thinking）。**Ainda não está claro o que os multi-inteligentes devem resolver, antes de dizermos que precisamos de mais inteligentes.
+- **群体中的往返交接（Bouncing handoffs in swarm）。**A -> B -> A -> B。应使用跳数计计器。
+- **虚假层级（Fake hierarchy）。**Só existem duas equipes reais, mas, por causa do nível empresarial, são estabelecidas três camadas.
 
 ```figure
 orchestration-pattern
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa os quatro padrões em stdlib contra um LLM escrito:
+`code/main.py`Baseado em scripted LLM, usando o padrão de implementação de todos os quatro modos:
 
-- `Supervisor`Roteador central.
-- `Swarm`- Peer-to-peer com transferências diretas.
-- `Hierarchical` Supervisores de supervisores.
-- `Debate` Propostas paralelas + crítica.
+- `Supervisor`O que é que se passa?
+- `Swarm`Por meio de um contacto direto, realização de pontos em pontos de cooperação.
+- `Hierarchical`O que é que é o que é?
+- `Debate`• • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •
 
-Cada padrão lida com a mesma tarefa de três intenções (reembolso / bug / vendas).
+Cada modelo de tratamento é o mesmo.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Output: rastreamento por padrão + contagem de opções. Supervisor é mais limpo; enxame é mais curto; hierárquico é mais profundo; debate é mais caro.
+输出:逐模式追踪与操作数──监督者最清晰,群体最短,层级式最深,辩论最昂贵──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **LangGraph**para supervisores e hierárquicos (subgrafos aninhados).
-- **OpenAI Agents SDK**para transferências como ferramentas (em forma de supervisor).
-- **CrewAI Flow**para a determinação da produção.
-- **Custom**Para debater ou quando quiserem o controlo exato.
+- **LangGraph**Para supervisores e nível de forma
+- **OpenAI Agents SDK**O sistema de comunicação é um sistema de comunicação que permite a comunicação e comunicação.
+- **CrewAI Flow**: para o processo de determinação na produção:
+- **自定义实现（Custom）**Para debater ou precisar de controle preciso.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-orchestration-picker.md`escolhe uma topologia e a implementa.
+`outputs/skill-orchestration-picker.md`選擇一種拓并实现它── escolher uma forma de expandir e de a realizar.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Converter um supervisor-trabalhador em um enxame removendo o roteador.
-2. Adicione um contador de saltos ao enxame: rejeita após 3 entregas.
-3. Construir um sistema hierárquico de dois níveis para um domínio de 12 especialistas. Onde o orçamento contextual falha sem anidar?
-4. Profila os quatro padrões de uma carga de trabalho em forma de produção. Qual vence em que métrica (latencia, custo, precisão, depurabilidade)?
-5. Leia o post da Anthropic sobre "Eficientes Agentes de Construção", mapeando cada um dos fluxos de produção para um dos quatro.
+1. 移除路由器,将监督者与工作者转换为群体──What will come out of the problem? What will be improved?
+2. - Não, não. - Não, não.
+3. Para 12 especialistas, a construção de sistemas de dois níveis não é implementada, o orçamento é falhado em que?
+4. Em termos de produção, a análise das quatro modalidades de carga de trabalho. Qual dos indicadores de atraso, custo, taxa de precisão e regularização é a melhor?
+5. 阅读人类构建有效智能体(Construir Agentes Eficazes)  Vai cada processo de produção ser mapeado em quatro modos  Existe um processo de mapeamento incrível?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Supervisor-worker | "Router + specialists" | Central LLM dispatches to specialists; they don't talk to each other |
-| Swarm | "Peer-to-peer" | Direct handoffs via shared tools; no central router |
-| Hierarchical | "Supervisors of supervisors" | Nested subgraphs for large populations |
-| Debate | "Proposer + critique" | Parallel proposers, cross-critique (Lesson 25) |
-| Tool-call-based supervision | "Supervisor without a library" | Implement supervisor as direct tool calls for context control |
-| Crew | "Autonomous team" | CrewAI's role-based collaboration mode |
-| Flow | "Deterministic workflow" | CrewAI's event-driven production mode |
+| 监督者与工作者（Supervisor-worker） | “路由器 + 专家” | 中央 LLM 分派给专家；专家互不交流 |
+| 群体（Swarm） | “点对点” | 通过共享工具直接交接，没有中央路由器 |
+| 层级式（Hierarchical） | “监督者的监督者” | 为大量智能体构建嵌套子图 |
+| 辩论（Debate） | “提议者 + 批评” | 并行提议者、交叉批评（第 25 课） |
+| 基于工具调用的监督（Tool-call-based supervision） | “不用库的监督者” | 通过直接工具调用实现监督者，控制上下文 |
+| Crew | “自主团队” | CrewAI 基于角色的协作模式 |
+| Flow | “确定性工作流” | CrewAI 事件驱动的生产模式 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) cinco padrões + agente vs fluxo de trabalho
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) supervisor, enxame, hierarquica
-- [CrewAI docs](https://docs.crewai.com/en/introduction) Tripulação vs Fluxo
-- [Du et al., Society of Minds (arXiv:2305.14325)](https://arxiv.org/abs/2305.14325) Padrão de debate
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents): 5 modos, inteligência e fluxo de trabalho
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview):监督者、群体、层级式
+- [CrewAI 文档](https://docs.crewai.com/en/introduction)- O fluxo
+- [Du 等，心智社会（Society of Minds，arXiv:2305.14325）](https://arxiv.org/abs/2305.14325):辩论模式

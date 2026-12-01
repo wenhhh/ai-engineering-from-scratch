@@ -1,44 +1,44 @@
-# Biblioteca de competências e aprendizagem ao longo da vida (Voyager)
+# 技能库与终身学习(Bibliotecas de habilidades e aprendizagem ao longo da vida,Voyager)
 
-> Voyager (Wang et al., TMLR 2024) trata o código executável como uma habilidade. Habilidades são nomeadas, recuperáveis, compostas e refinadas por feedback ambiental. Esta é a arquitetura de referência para habilidades SDK do Claude Agent, skillkit e o padrão de biblioteca de habilidades de 2026.
+> Voyager(Wang 等人,TMLR 2024) vai executar código de forma a obter habilidades(Skill) ─ habilidades nomeações、可检索、可组合,并由环境反推动改进──这是Claude Agent SDK 技能、skillkit 和 2026年技能库模式的参考架构──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Nomear os três componentes da Voyager  currículo automático, biblioteca de habilidades, incitação iterativa  e o papel de cada um.
-- Explica porque a Voyager faz o código do espaço de ação, não os comandos primitivos.
-- Implementar uma biblioteca de habilidades stdlib com registro, recuperação, composição e refinamento de falhas.
-- Mapa do padrão da Voyager para as habilidades do SDK do Agente Claude 2026 e o ecossistema do skillkit.
+- Exposição de três componentes da Voyager: auto-curriculum (Automatic Curriculum) 技能库 (Skill Library) 代提示 (Iterative prompting) , bem como seu papel.
+- Explica por que a Voyager vai operar em espaço (Action Space) e não em comando original.
+- Utilizando a base de padrões para a implementação de bases de habilidades para a registo, a pesquisa, a combinação e a falha, que conduzem à melhoria.
+- A partir de 2026, a Voyager será projetada para o ano de 2026.
 
-## O problema
+## 问题(O problema)
 
-Os agentes que reconstruem todas as capacidades de zero em cada sessão fazem três coisas erradas:
+A cada reunião, com o objetivo de reconstruir todos os seus poderes, comete três erros:
 
-1. **Waste tokens.**Cada tarefa re-excita o mesmo raciocínio.
-2. **Lose progress.**Uma correcção aprendida na sessão A não se transfere para a sessão B.
-3. **Fail on long-horizon composition.**As tarefas complexas precisam de hierarquias de capacidade; as instruções de um tiro não podem expressá-las.
+1. **浪费词元（Waste tokens）。**Cada tarefa é re-introduzida a mesma ideia.
+2. **丢失进展（Lose progress）。**A conversa A aprendido não pode ser transferida para a conversa B.
+3. **无法完成长时程组合（Fail on long-horizon composition）。**As tarefas complexas exigem níveis de capacidade, as simples dicas não podem ser realizadas.
 
-A resposta da Voyager: tratar cada capacidade reutiliável como um pedaço de código nomeado armazenado numa biblioteca, recuperável por semelhança, composta com outras habilidades, e refinada por feedback de execução.
+A resposta da Voyager é: "Via ver cada item de capacidade reutiliável como um pedaço de código de nome, armazenado na biblioteca, de acordo com a pesquisa de similaridade, com outros conjuntos de habilidades, e de acordo com a execução de melhorias".
 
-## O conceito
+## 概念(O conceito)
 
-### Três componentes
+### Três componentes)
 
-A Voyager (arXiv:2305.16291) estrutura um agente em torno de:
+Voyager ((arXiv:2305.16291) em torno dos seguintes componentes organizações inteligentes:
 
-1. **Automatic curriculum.**Um proponente motivado pela curiosidade escolhe a próxima tarefa com base no conjunto de habilidades atual do agente e no estado do ambiente.
-2. **Skill library.**Cada habilidade é um código executável. Novas habilidades são adicionadas quando uma tarefa é bem sucedida. Habilidades são recuperadas por semelhança entre consulta e descrição.
-3. **Iterative prompting mechanism.**Em caso de falha, o agente recebe erros de execução, feedback do ambiente e saída de auto-verificação, e depois aperfeiçoar a habilidade.
+1. **自动课程（Automatic curriculum）。**O que é que você quer fazer?
+2. **技能库（Skill library）。**Cada habilidade é executável. Quando a tarefa é bem sucedida, adicione novas habilidades, de acordo com a comparação entre a consulta e a descrição.
+3. **迭代提示机制（Iterative prompting mechanism）。**失败时,智能体接收执行错误、环境反和自我验证输出,再改进技能──
 
-A avaliação do Minecraft (Wang et al., 2024): 3.3x mais itens únicos, 8.5x mais ferramentas de pedra, 6.4x mais ferramentas de ferro, 2.3x mais longo cruzamento do mapa versus linhas de base. Os números são específicos do Minecraft, mas o padrão transfere.
+Minecraft 评估(Wang 等人,2024) mostra,相比基线, número de objetos únicos é de 3,3 vezes, obter ferramentas de pedra de velocidade de 8,5 vezes, ferramentas de ferro de 6,4 vezes, mapa explorar distância de 2,3 vezes.
 
-### Espaço de ação = código
+### 行动空间 = 代码(espaço de ação = código)
 
-A maioria dos agentes emitem comandos primitivos, a Voyager emite funções JavaScript.
+大多数智能体输出原始命令,Voyager 输出 JavaScript 函数──一项技能如下:
 
 ```
 async function craftIronPickaxe(bot) {
@@ -49,99 +49,100 @@ async function craftIronPickaxe(bot) {
 }
 ```
 
-Composto por sub-habilidades, armazenado com teclas na descrição e embutida, recuperado como um programa, não como um prompt.
+É composto por habilidades, conforme descrito e embutidos em índice de armazenamento, o retorno é obtido pelo processo, e não por palavras de instrução.
 
-Esta é a habilidade do SDK do Agente Claude 2026: um pedaço de código chamado e recuperável, mais instruções que o agente carrega à demanda.
+É o que o SDK de 2026 Claude Agente tem como habilidades: nomear, fazer código-fonte, fazer com que o corpo inteligente o carregue.
 
-### Recuperação de competências
+### 技能检索(Descoberta de habilidades)
 
-A nova tarefa é fazer um picáxe de diamante.
+Faça frente a novas tarefas.
 
-1. Incorporar a descrição da tarefa.
-2. Pergunto à biblioteca de habilidades para habilidades semelhantes.
-3. Retira-se`craftIronPickaxe`- Não .`mineDiamond`- Não .`placeCraftingTable`etc.
-4. Compõe a nova habilidade a partir de primitivas recuperadas + nova lógica.
+1. Para a descrição de tarefas gerar emplacamentos.
+2. 查询技能库中最相似的顶级技能──
+3. 检索 `craftIronPickaxe`- Não.`mineDiamond`- Não.`placeCraftingTable`E assim...
+4. Usar as habilidades básicas de pesquisa para adicionar novas habilidades de lógica.
 
-Este é o padrão de implementação dos recursos MCP (Fase 13) e das competências SDK do agente: recuperação sobre uma superfície de conhecimento/código, focada na tarefa atual.
+É o modo de implementação das habilidades do MCP 资源 (阶段 13) e do SDK do Agente: em conhecimento e código, e em busca de tarefas atuais.
 
-### Refinamento iterativo
+### 代改进 (refinamento iterativo)
 
-O circuito de feedback da Voyager:
+O ciclo de viagem:
 
-1. O agente escreve uma habilidade.
-2. A habilidade corre contra o ambiente.
-3. Um dos três sinais retorna:`success`- Não .`error`(com rastreamento de pilhas), `self-verification failure`- Não .
-4. O agente reescreve a habilidade usando o sinal como contexto.
-5. A seguir até o sucesso ou o máximo de rodadas.
+1. 智能体编写技能──
+2. 技能在环境中运行──
+3. 返回三种信号之一:`success`- Não.`error`(带堆轨迹)`self-verification failure`- Não.
+4. 智能体以信号为上下文重写技能──
+5. Circulação até o sucesso ou alcançar o máximo número de rotas.
 
-É o Auto-Refine (Lessão 05) aplicado à geração de código com verificação baseada no ambiente.
+É o que vai ser Auto-Refino (第 05 课) aplicado à geração de código, e verificado em base ao ambiente.
 
-### Currículo e exploração
+### 课程与探索 (Curriculum e exploração)
 
-O módulo de currículo da Voyager propõe tarefas como "construir um abrigo perto do lago" com base no que o agente tem e o que ainda não fez.
+Modulo de curso de Voyager baseado em capacidades de corpo inteligente e trabalhos ainda não concluídos, propondo tarefas como o estado ambiental e a lista de habilidades para os dispositivos de proposição, selecionando um pouco mais alto do que a capacidade atual, isso é a dificuldade adequada para explorar.
 
-Para os agentes de produção, isso se traduz em um operador de "o que falta": dada a biblioteca de habilidades atual e um domínio, quais habilidades ainda não cobrimos?
+Para a produção de inteligentes, isso é uma operação que deve ser mantida: dado o banco de habilidades atual e um campo, quais habilidades ainda não foram cobertas?
 
-### Onde este padrão vai mal
+### Este modelo vai estar errado (onde este padrão vai mal)
 
-- **Skill library rot.**A mesma habilidade adicionada 10 vezes com descrições ligeiramente diferentes. Adicionar deduplicação na escrita; recuperação retorna apenas uma.
-- **Composed-skill drift.**A habilidade dos pais depende de uma criança que foi refinada.
-- **Retrieval quality.**A recuperação de vetores sobre descrições de habilidades degrada-se à medida que a biblioteca cresce para além de algumas centenas.`category=tooling`").
+- **技能库腐化（Skill library rot）。**A mesma habilidade tem uma descrição diferente adicione 10 vezes.
+- **组合技能偏移（Composed-skill drift）。**O padre habilidades dependentes de filhos são melhoradas.
+- **检索质量（Retrieval quality）。**技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 技能库 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 能力 `category=tooling`De habilidades.
 
 ```figure
 voyager-skills
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa uma biblioteca de habilidades stdlib:
+`code/main.py`实现标准库技能库:
 
-- `Skill` nome, descrição, código (como cadeia), versão, tags, dependências.
-- `SkillLibrary` registar, procurar (superposição de tokens), compor (tipologia topológica de deps) e refinar (bomba de versão na atualização).
-- Um agente com roteiro que registra três habilidades primitivas, compõe uma quarta, atinge um fracasso e aperfeiçoia.
+- `Skill`:nome, descrição, código, forma de código, versão, tags, dependências,
+- `SkillLibrary`O que é que você está fazendo?
+- 脚本化智能体注册三个基础技能、组合出第四、遇见失败并改进──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O rastro mostra escritos da biblioteca, recuperação, composição, uma execução falhada e um refinamento v2 do ciclo de Voyager de ponta a ponta.
+轨迹展示技能库写入、检索、组合、一次执行失败, bem como v2 改进,端到端呈现波杰循环──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Claude Agent SDK skills**(Antropico)  a referência de 2026: cada habilidade tem uma descrição, código e instruções; carregado a pedido durante uma sessão de agente.
-- **skillkit**(npm: skillkit)  Gestão de competências entre agentes para 32+ agentes de codificação de IA.
-- **Custom skill libraries** Específico de domínio (habilidades SQL para agentes de dados, habilidades Terraform para infra-agentes).
-- **OpenAI Agents SDK `tools`** no final inferior; cada ferramenta é uma habilidade leve.
+- **Claude Agent SDK 技能（Skills）**(Antropico):2026 Referência realizada, cada habilidade tem descrição, código e instrução, em conversa em um smartphone.
+- **skillkit**(npm: skillkit): face a 32+ 个 AI 编码智能体的跨智能体技能管理──
+- **自定义技能库（Custom skill libraries）**Para áreas específicas, como SQL  habilidades de dados inteligentes, infraestrutura inteligente Terraform  habilidades, Modelo de viagem também se aplica a realização em pequena escala.
+- **OpenAI Agents SDK `tools`**Na forma mais simples, cada ferramenta é uma habilidade leve.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-skill-library.md`gera uma biblioteca de habilidades em forma de Voyager com registro, recuperação, versão e refinamento conectado para qualquer tempo de execução de alvo.
+`outputs/skill-skill-library.md`Para qualquer objetivo de operação, gerar a base de habilidades Voyager, obter registro, pesquisa, gerenciamento e melhoria de versões.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um detector de ciclo de dependência para `compose()`O que acontece quando a habilidade A depende de B que depende de A?
-2. Implementar a versão por habilidade de pinagem.`crafting@1`, um refinamento para `crafting@2`Não deve silenciosamente atualizar o pai.
-3. Substitua a recuperação de token-overlap com transformadores de frases embutidos (ou um impl stdlib BM25).
-4. Adicionar um agente de "curriculum": dada a biblioteca atual e uma descrição de domínio, propor 5 habilidades faltantes.
-5. Leia os documentos de habilidades do SDK do Claude Agent da Anthropic, e transporte a biblioteca de brinquedos para o esquema de habilidades do SDK.
+1. Por`compose()`A competência A depende de B, e B também depende de A. Como será?
+2. 实现每技能版本固定──父技能组合子技能 `crafting@1`时,改进为 `crafting@2`Não tenho habilidades de treinamento.
+3. Usar transformadores de frases 嵌入或标准库 BM25 实现替换词元重叠检索──在含50技能的玩具库上测量 retrieval@5──
+4. 添加课程智能体:给定当前技能库和领域描述,提出 5 项缺失技能──每周调用一次──
+5. 阅读Antropic's Claude Agent SDK 技能文档――调整示例技能库,使其符合SDK's技能结构定义(Schema) ―― há quais alterações visíveis nas habilidades?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Skill | "Reusable capability" | Named chunk of code + description, retrievable by similarity |
-| Skill library | "Agent memory of how-to" | Persistent store of skills, searchable and composable |
-| Curriculum | "Task proposer" | Bottom-up goal generator driven by current capability gap |
-| Composition | "Skill DAG" | Skills invoking skills; topologically sorted on execution |
-| Iterative refinement | "Self-correcting loop" | Env feedback + errors + self-verification fold back into the next version |
-| Action-space-as-code | "Programmatic actions" | Emit functions, not primitive commands, for temporally extended behavior |
-| Dedup on write | "Skill collapse" | Near-duplicate descriptions collapse to one canonical skill |
+| 技能（Skill） | “可复用能力” | 命名代码片段 + 描述，可按相似度检索 |
+| 技能库（Skill library） | “智能体的操作经验记忆” | 技能的持久存储，可搜索、可组合 |
+| 课程（Curriculum） | “任务提议器” | 由当前能力差距驱动、自底向上的目标生成器 |
+| 组合（Composition） | “技能 DAG” | 技能调用技能，执行时按拓扑排序 |
+| 迭代改进（Iterative refinement） | “自我纠错循环” | 环境反馈、错误、自我验证被纳入下一版本 |
+| 代码即行动空间（Action-space-as-code） | “程序化行动” | 输出函数而不是原始命令，以支持跨时间延展的行为 |
+| 写入去重（Dedup on write） | “技能合并” | 将近似重复描述合并为一个规范技能 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Wang et al., Voyager (arXiv:2305.16291)](https://arxiv.org/abs/2305.16291) o papel original da biblioteca de habilidades
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) competências como a produtividade de 2026
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) competências e subagens na prática
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651) o ciclo de refinamento debaixo do Voyager
+- [Wang 等人，Voyager（arXiv:2305.16291）](https://arxiv.org/abs/2305.16291)O que é um "protocol de aprendizagem"?
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview)O que é o que acontece com o produto?
+- [Anthropic，用 Claude Agent SDK 构建智能体（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk)O que é um "tempo de vida"?
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)O "Voyager" é um "ciclo de melhoria" de nível inferior.

@@ -1,70 +1,70 @@
-# Contratos de âmbito e limites de tarefas
+# 范围契约与任务边界(Contractos de âmbito e limites de tarefas)
 
-> O modelo não sabe onde o trabalho termina. Um contrato de alcance é um arquivo por tarefa que diz onde o trabalho começa, onde termina e como voltar para trás se derramar. O contrato se transforma de um desejo em um cheque.
+> O modelo não sabe onde o trabalho termina. O âmbito de acordo é um documento de cada tarefa, que explica de onde o trabalho começa, onde termina e como se retorna ao longo do tempo.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 33 (Rules as Constraints)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 33（规则即约束）
+**Time:** 约 50 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Escrever um contrato de âmbito que um agente leia no início da tarefa e um verificador leia no final da tarefa.
-- Especifique arquivos permitidos, arquivos proibidos, critérios de aceitação, plano de reversão e limites de aprovação.
-- Implementar um verificador de alcance que compare uma diferença com o contrato e sinalize violações.
-- Faça o escopo assustador visível, automático e revisível.
+- 编写为智能体在任务开始时读取、供证器在任务结束时读取的范围契约──
+- 指定允许文件、禁止文件、验收标准、回滚计划与审批边界──
+- 实现范围检查器,将差异与契约比较并标记违规──
+- 让范围蔓延可见、可自动检查、可供审查──
 
-## O problema
+## 问题(O problema)
 
-Os agentes se arrastam. A tarefa é "corrigir o bug de login". A diferença toca na rota de login, no assistente de e-mail, no driver de banco de dados, no README e no script de lançamento. Cada toque teve uma razão plausível no momento. Juntos são uma mudança diferente da revisada.
+O trabalho do corpo inteligente se espalha. A tarefa é a de reparar erros de registro, mas as diferenças envolvem o processo de registro, o programa de apoio de correio, a base de dados, a leitura e a publicação de um livro.
 
-O Scope creep é o modo de falha mais submonitoreado no trabalho do agente porque o agente narra cada passo de boa fé. A correção não é um pedido mais rigoroso. A correção é um contrato no disco que diz o que foi prometido e um cheque que compara o resultado com a promessa.
+范围蔓延 é o modelo de falha mais insuficiente na monitorização do trabalho do corpo inteligente, pois o corpo inteligente explica bem a cada passo.
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Contract[scope_contract.json]
-  Contract --> Agent[Agent Loop]
-  Agent --> Diff[final diff]
+  Task[任务] --> Contract[scope_contract.json]
+  Contract --> Agent[智能体循环]
+  Agent --> Diff[最终差异]
   Diff --> Checker[scope_checker.py]
   Contract --> Checker
-  Checker --> Verdict{in scope?}
-  Verdict -- yes --> Verify[Verification Gate]
-  Verdict -- no --> Block[block + open question]
+  Checker --> Verdict{范围内?}
+  Verdict -- 是 --> Verify[验证关卡]
+  Verdict -- 否 --> Block[阻止并提出待解问题]
 ```
 
-### O que entra num contrato de âmbito
+### 范围契约包含什么 (o que entra em um contrato de âmbito)
 
-| Field | Purpose |
+| 字段 | 用途 |
 |-------|---------|
-| `task_id` | Links to the task on the board |
-| `goal` | One sentence the reviewer can verify |
-| `allowed_files` | Globs the agent may write |
-| `forbidden_files` | Globs the agent must not touch even by accident |
-| `acceptance_criteria` | Test commands or assertion lines that prove done |
-| `rollback_plan` | One paragraph the operator can execute if a halt is required |
-| `approvals_required` | Actions outside scope that need explicit human sign-off |
+| `task_id` | 关联看板上的任务 |
+| `goal` | 审查者能够验证的一句话目标 |
+| `allowed_files` | 智能体可以写入的通配模式（Globs） |
+| `forbidden_files` | 智能体即使无意也不得触碰的通配模式 |
+| `acceptance_criteria` | 证明完成的测试命令或断言 |
+| `rollback_plan` | 需要中止时，操作者能够执行的一段回滚说明 |
+| `approvals_required` | 范围外且需要人工明确批准的操作 |
 
-Um contrato sem`forbidden_files`O espaço negativo é metade do contrato.
+缺少 `forbidden_files`O acordo é incompleto.
 
-### Globo, não caminhos crus
+### Utilize通配模式,而非原始路径 (Globos, não caminhos brutos)
 
-Os registos de dados são transferidos para os registos de dados.`app/**/*.py`- Não .`tests/test_signup*.py`) de modo que um refactor entre sessões não anule o contrato.
+实际仓库会移动文件──让契约绑定通配模式(`app/**/*.py`- Não.`tests/test_signup*.py`), assim a reestruturação entre os diálogos não vai fazer o acordo falhar.
 
-### O rollback faz parte do âmbito
+### 回滚也是范围的一部分(Rollback é parte do escopo)
 
-Uma lista de como reverter obriga o autor do contrato a pensar no que pode dar errado.
+ escrever como voltar, forçará o autor do contrato a pensar em que problemas podem surgir.
 
-### Verificação do escopo é uma verificação de diferença
+### 范围检查就是差异检查(Cheque de escopo é um cheque de diferença)
 
-O agente escreve uma diferença. O verificador lê a diferença, os globos permitidos, os globos proibidos e uma lista de quaisquer comandos de aceitação executados.
+智能体产出差异──检查器读取差异、允许通配模式、禁止通配模式, bem como lista de ordens de recepção já em funcionamento── cada infração é uma descoberta com o rótulo, o certificado de venda pode ser rejeitado.
 
-### Duas altitudes de alcance: a lista de características e o contrato de tarefas
+### 范围的两个层级:功能清单与任务契约(Duas altitudes de alcance: a lista de características e o contrato de tarefas)
 
-O contrato de alcance limita uma tarefa. Não vincula o projeto. Um agente pode ficar perfeitamente dentro de um contrato para a correção de login e ainda assim, na próxima vez, decidir que o projeto também precisa de uma página de configurações, uma alteração de modo escuro e uma reescrita do roteador. O contrato nunca foi perguntado qual trabalho estava no âmbito do projeto, apenas quais arquivos estavam no âmbito da tarefa.
+范围契约约束一个任务,不约束整个项目――智能体可以完全遵守登录修复契约,但在下一轮决定项目还需要设置页、深色模式开关和路由器重写――契约从未被要求回答项目范围内的工作,只回答项目范围内的文件――
 
-Essa segunda altitude precisa de um primitivo próprio:`feature_list.json`O agente lê no início da sessão. É o backlog do projeto como um arquivo ordenado e legível por máquina. O agente escolhe exatamente uma característica cujo `status`É o que é`todo`, escreve o seu `id`"Uma característica à vez" deixa de ser uma linha no prompt o agente pode racionalizar passado e se torna um valor que lê fora de disco e um cheque o portal aplica.
+O segundo nível precisa de seu próprio idioma original: inteligência em conversa`feature_list.json`◊ É um projeto que é lido por máquina, em ordem de documentos, que está à espera de ser resolvido.`status`Por`todo`Função, em geral`id` escrever um acordo de alcance actual, e deve começar uma segunda função na mesma sessão. fazer apenas uma função uma vez não é mais um sinal de que o corpo inteligente pode encontrar razões para contornar, mas se torna um teste forçado de valor e de ligação de leitura de disco.
 
 ```json
 {
@@ -78,93 +78,94 @@ Essa segunda altitude precisa de um primitivo próprio:`feature_list.json`O agen
 }
 ```
 
-| Field | Purpose |
+| 字段 | 用途 |
 |-------|---------|
-| `active` | The single feature the current session may touch; empty means pick one and set it |
-| `features[].id` | Stable slug the scope contract's `task_id` points at |
-| `features[].status` | `todo`, `in_progress`, `done`, `blocked`; only one `in_progress` at a time |
-| `features[].goal` | One sentence the reviewer can verify |
-| `features[].done_when` | The acceptance line that flips `in_progress` to `done` |
+| `active` | 当前会话唯一可以处理的功能；为空时需选一个并设置 |
+| `features[].id` | 范围契约的 `task_id` 指向的稳定短标识 |
+| `features[].status` | `todo`、`in_progress`、`done`、`blocked`；同一时间只能有一个 `in_progress` |
+| `features[].goal` | 审查者能够验证的一句话目标 |
+| `features[].done_when` | 将 `in_progress` 转为 `done` 的验收条件 |
 
-Duas regras tornam a lista carregadora em vez de decorativa.`in_progress`" é em si uma verificação de inicialização (Fase 14 · 33): se a lista mostra dois, a sessão se recusa a iniciar até que um ser humano resolva. Em segundo lugar, a lista de recursos é um arquivo, não uma mensagem de chat, porque o chat se desliza fora do contexto e o arquivo persiste entre as sessões e entre os agentes. A transferência (Fase 14 · 40) escreve o estado do recurso acabado de volta para `done`Então a próxima sessão abre-se para um quadro preciso em vez de reter o que resta.
+两条规则使清单承担实际约束,而非装饰―― Primeiro,最多一个 `in_progress` Esta invariabilidade em si mesma é o início de verificação                                                                                                                                                                                                                                                        `done`A próxima vez, vamos abrir o quadro de informação, sem precisar de re-reencaminhar o que resta.
 
-O contrato e a lista compõem-se por menor privilégio, a mesma fusão descrita abaixo: o contrato de tarefa `allowed_files`Deve ficar dentro do que o elemento ativo tocar, nunca fora dele.
+契约与清单按最小权限原则组合,与下文的合并方式相同:任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务契约的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的 任务的`allowed_files`O desempenho actual deve estar no âmbito do que lhe é aplicável, e não pode exceder-se.
 
 ```figure
 wb-scope-bounce
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementos:
+`code/main.py`实现:
 
-- `scope_contract.json`schema (subconjunto de JSON Schema, glob arrays).
-- Um parsador que transforma uma lista de arquivos tocados mais uma lista de comandos de execução em um `RunSummary`- Não .
-- A.`scope_check`que retorna .`(violations, in_scope, off_scope)`contra o contrato.
-- Duas demonstrações: uma que fica no escopo, outra que se arrasta.
+- `scope_contract.json`Definir estrutura (Schema), usando o JSON Schema de subset e um conjunto de modelos de distribuição.
+- 差异解析器,将变更文件列表和已运行命令列表转换为 `RunSummary`- Não.
+- `scope_check`, De acordo com o acordo de regresso .`(violations, in_scope, off_scope)`- Não.
+- 两次演示运行:一次守住范围,一次发生传播──检查器以确确文件和原因标记越界──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado: o contrato, as duas corridas, os veredictos por corrida e um salvo `scope_report.json`- Não .
+输出:契约、两次运行、 cada vez que o operador é condenado, bem como preservado `scope_report.json`- Não.
 
-## Padrões de produção em silêncio
+## 实际生产中模式 (patrões de produção em estado selvagem)
 
-Um profissional que executa "specsmaxxing" (contratos de alcance em YAML antes de invocar o agente) relata que a taxa de buracos de coelho caiu de 52% para 21% em três semanas sem mudar o agente.
+Um praticante de  规格强化(specsmaxxing)  , em调用智能体前使用 YAML 编写范围契约, relatório称三周内无效深挖率从 52% 降至21%,没有更换智能体──发挥作用是契约,而不是模型──三种模式能让收益持续──
 
-**Violation budgets, not binary failures.** `agent-guardrails`(a porta de fusão da OSS utilizada pelo Claude Code, Cursor, Windsurf, Codex via MCP)`violationBudget`Por tarefa: os pequenos espaços de alcance dentro do orçamento são apresentados como avisos; apenas quando o orçamento é ultrapassado, o portal de fusão recusa.`violationSeverity: "error" | "warning"`O orçamento é a diferença entre um portão que navega e um portão que é desativado pela equipa que o odiava.
+**违规预算（Violation Budgets），而非非黑即白的失败。** `agent-guardrails`É o código Claude, Curso, Windsurf, Código através do MCP, para cada tarefa.`violationBudget`A redução do orçamento é um sinal de alarme, pois apenas o ultrapassamento do orçamento pode ser negado.`violationSeverity: "error" | "warning"`Utilização: um orçamento razoável determina se a equipe pode continuar a usar o serviço de entrega de um canal ou, eventualmente, o desativar por não suportá-lo.
 
-**Severity asymmetry by path family.**Out-of-scope escreve para `docs/**`são geralmente`warn`- Out-of-scope escreve para:`scripts/**`- Não .`migrations/**`- Não .`config/prod/**`São sempre .`block`Esta assimetria tem de viver no contrato, não no tempo de execução, porque é específica do projecto e varia por tarefa.
+**按路径类别设置不对称严重度（Severity Asymmetry）。**Para o`docs/**`O âmbito de aplicação é geralmente`warn`;对 `scripts/**`- Não.`migrations/**`- Não.`config/prod/**`O que é que é o que é?`block`◊ Este não-conhecimento deve ser escrito no contrato, e não no tempo de execução, pois varia de projeto para projeto, também com a mudança de tarefa.
 
-**Time and network budgets next to file budgets.**A.`time_budget_minutes`O campo limita o relógio de parede; o tempo de execução recusa-se a continuar a passar-lo sem a reaprovação.`network_egress`O alist em nomes de hospedagem impede que o agente atinja silenciosamente uma API externa que não fazia parte da tarefa.
+**文件预算之外，还要有时间与网络预算。** `time_budget_minutes`字段约束 实际经过时间;超时后,运行时未经重新批准就拒绝继续──针对主机名的 `network_egress`允许列表,防止智能体调用任务范围之外的外部API──这些也是范围维度;文件通配模式是必要条件,但不充分──
 
-**Multi-contract merge semantics (least privilege).**Quando se aplicam dois contratos de âmbito de aplicação (por exemplo, um contrato de âmbito de projecto mais um específico de tarefa), a fusão é: **intersect** `allowed_files`(os dois contratos devem permitir o caminho),**union** `forbidden_files`(ou pode proibir),`time_budget_minutes`é o mais restritivo (min), `approvals_required`acumula-se. `network_egress`É o que é`None`Não se pode aplicar, `[]`Por negarem tudo,`[...]`como um alvo; em fusão, `None`A combinação de dois conjuntos de conjuntos é feita de forma mecânica e revisable.
+**多契约合并语义（Multi-contract Merge Semantics）：最小权限。**两份范围契约同时适用时 (por exemplo, contrato de nível de projeto e contrato de atribuição),合并规则是:对 `allowed_files`取**交集**(Os dois acordos devem permitir este caminho),`forbidden_files`取**并集**(qualquer que seja)`time_budget_minutes`取最严格值(最小值),`approvals_required`- Não.`network_egress`Por`None`Expressão de restrição,`[]`- Não.`[...]`Indicar o permitido`None` Adotar o conjunto de outras partes, duas listas de negociações, todas rejeitadas e mantendo todas rejeitadas, 将这些语义写入契约的结构定义, Schema), 让合并能够按照固定规则执行并接受审查
 
-## Usá-lo
+## 实际应用(Use It)
 
-Padrões de produção:
+Modelo de produção:
 
-- **Claude Code slash commands.**A.`/scope`O comando escreve o contrato e pin-o como contexto da sessão.
-- **GitHub PRs.**Empurre o contrato como um arquivo JSON no corpo de relações públicas ou como um artefato verificado.
-- **LangGraph interrupts.**Uma violação de âmbito desencadeia uma interrupção; o administrador pergunta ao humano se o contrato precisa crescer ou o agente precisa recuar.
+- **Claude Code 斜杠命令（Slash Commands）。** `/scope`命令写入契约,并将其固定为会话上下文──子智能体行动前读取契约──
+- **GitHub PR。**O protocolo será colocado como um JSON file em PR 正文, ou como um produto de entrada em versão controlada.
+- **LangGraph 中断（Interrupts）。**范围违规触发中断; processador quer artificial, é ampliar o alcance do acordo, ou fazer o corpo inteligente voltar para dentro das fronteiras.
 
-O contrato viaja com a tarefa.`outputs/scope/closed/`- Não .
+契约跟随任务流转――任务关闭时,契约归档至 `outputs/scope/closed/`- Não.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-scope-contract.md`gera um contrato de âmbito para uma descrição de tarefa e um verificador global que funciona em CI em cada agente diferencial.
+`outputs/skill-scope-contract.md`De acordo com a descrição de tarefa, a geração de um acordo de alcance, bem como o modo de identificação de uma distribuição, em cada um dos sistemas inteligentes, em um sistema de controle de variação de funcionamento.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um`network_egress`Listagem de campo permitido hosts externos. recusar corridas que tocam outros hosts.
-2. Estender o checker para falhar suave em `docs/**`E duro .`scripts/**`Justifica a assimetria.
-3. Fazer o contrato derivar .`allowed_files`de um `goal`O que vai mal no primeiro caso de borda?
-4. Adicionar um`time_budget_minutes`e recusam-se a continuar quando o relógio da parede ultrapassar.
-5. Execute dois contratos contra a mesma diferença. Qual é a semântica de fusão correta quando ambos se aplicam?
+1. 添加 `network_egress`字段,列出允许访问的外部主机――拒绝访问其他主机的运行――
+2. 扩展检查器:对 `docs/**`采用软失败,对 `scripts/**`采用硬失败──解释这种不对称的依据──
+3. 让契约通过静态规则集(no need LLM) de `goal`字段推导 `allowed_files`O que é que se passa na primeira fronteira?
+4. 添加 `time_budget_minutes`Na verdade, o tempo passou e eu recusei-me a continuar.
+5. Para o mesmo diferença de funcionamento dois acordos. Quando ambos são aplicados simultaneamente, o que é a verdadeira combinação?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Scope contract | "The task brief" | Per-task JSON listing allowed/forbidden files, acceptance, rollback |
-| Scope creep | "It also touched..." | Files outside the contract changed in the same task |
-| Rollback plan | "We can revert" | The one-paragraph operator runbook for halting |
-| Approval boundary | "Needs sign-off" | An action listed in the contract as requiring explicit human approval |
-| Diff check | "Path audit" | Comparing touched files against the contract globs |
+| 范围契约（Scope Contract） | “任务简报” | 每任务 JSON，列出允许／禁止文件、验收条件与回滚方案 |
+| 范围蔓延（Scope Creep） | “它还动了……” | 同一任务修改了契约范围外的文件 |
+| 回滚计划（Rollback Plan） | “可以撤销” | 操作者中止工作时使用的一段操作手册 |
+| 审批边界（Approval Boundary） | “需要签字同意” | 契约中明确列为需要人工批准的操作 |
+| 差异检查（Diff Check） | “路径审计” | 将变更文件与契约的通配模式比较 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [LangGraph human-in-the-loop interrupts](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)
-- [OpenAI Agents SDK tool approval policies](https://platform.openai.com/docs/guides/agents-sdk)
-- [logi-cmd/agent-guardrails — merge gates and scope validation](https://github.com/logi-cmd/agent-guardrails) orçamentos de violação, níveis de gravidade
-- [Dev|Journal, Preventing AI Agent Configuration Drift with Agent Contract Testing](https://earezki.com/ai-news/2026-05-05-i-built-a-tiny-ci-tool-to-keep-ai-agent-configs-from-drifting-in-my-repo/)- Não .`--strict`modo sem deps externos
-- [Agentic Coding Is Not a Trap (production logs)](https://dev.to/jtorchia/agentic-coding-is-not-a-trap-i-answered-the-viral-hn-post-with-my-own-production-logs-33d9) receitas de especmaxing: 52% → 21%
-- [OpenCode permission globs](https://opencode.ai/docs/agents/) Ámbito de aplicação da autorização de grãos finos
-- [Knostic, AI Coding Agent Security: Threat Models and Protection Strategies](https://www.knostic.ai/blog/ai-coding-agent-security) âmbito como parte do menor privilégio
-- [Augment Code, AI Spec Template](https://www.augmentcode.com/guides/ai-spec-template) Sistema de fronteiras de três níveis (deve/necessário/nunca)
-- Fase 14 · 27  Defensas de injecção rápida em paragem com fechaduras de alcance
-- Fase 14 · 33  a regra estabelecida neste contrato especializa-se por tarefa
-- Fase 14 · 38  o portal de verificação o verificador informa
+- [LangGraph 人工介入中断（Human-in-the-loop Interrupts）](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)
+- [OpenAI Agents SDK 工具审批策略（Tool Approval Policies）](https://platform.openai.com/docs/guides/agents-sdk)
+- [logi-cmd/agent-guardrails：合并关卡与范围验证（Merge Gates and Scope Validation）](https://github.com/logi-cmd/agent-guardrails)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+- [Dev|Journal：通过智能体契约测试防止配置漂移（Preventing AI Agent Configuration Drift with Agent Contract Testing）](https://earezki.com/ai-news/2026-05-05-i-built-a-tiny-ci-tool-to-keep-ai-agent-configs-from-drifting-in-my-repo/) 无外部依赖的 `--strict`模式
+- [智能体编程不是陷阱：生产日志（Agentic Coding Is Not a Trap）](https://dev.to/jtorchia/agentic-coding-is-not-a-trap-i-answered-the-viral-hn-post-with-my-own-production-logs-33d9) 规格强化实证: 52% → 21%
+- [OpenCode 权限通配模式（Permission Globs）](https://opencode.ai/docs/agents/) 按权限细分范围
+- [Knostic：AI 编程智能体安全：威胁模型与保护策略（AI Coding Agent Security: Threat Models and Protection Strategies）](https://www.knostic.ai/blog/ai-coding-agent-security) Incluir o âmbito do princípio do mínimo de direitos
+- [Augment Code：AI 规格模板（AI Spec Template）](https://www.augmentcode.com/guides/ai-spec-template) 三级边界系统: obrigatório/perguntar/interdire
+- 阶段 14 · 27                                                                                                                                                                                                                                                            
+- 阶段 14 · 33  本契约按任务具体化规则集
+- 阶段 14 · 38  检查器上报结果的验证关卡

@@ -1,115 +1,115 @@
-# Tempo de execução do agente de produção  Instalação rápida e fluxos de trabalho tipografados
+# 生产智能体运行时:快速实例化与类型化工作流(Production Agent Runtimes  Rapido instanciamento e fluxos de trabalho tipografados)
 
-> Um agente de produção otimiza o tempo de execução do que os frameworks de prototyping ignoram: custo de instanciamento, superfícies de fluxo de trabalho digitalizadas e um backend pronto para servido. O acoplamento de 2026: Agno (Python) visa instanciamento de agente de microsecondas e backends FastAPI sem estado. Mastra envia agentes, ferramentas, fluxos de trabalho, roteamento de modelo unificado e armazenamento composto no substrato Vercel AI SDK.
+> O problema de ignorar o quadro original quando se opera o produto inteligente é o custo de implementação, o tipo de trabalho que pode ser fornecido diretamente e o final do serviço. Em 2026, as duas opções: Agno(Python) buscar o modelo de implementação de micro-segundos de inteligência inteligente e sem estado FastAPI  posterior; Mastra  baseado em Vercel AI SDK  fornecer inteligência, ferramentas, processos e sistemas de armazenamento.
 
 **Type:** Learn
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 13 (LangGraph)
-**Time:** ~45 minutes
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 13（LangGraph）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Identificar os objetivos de desempenho do Agno e quando são importantes.
-- Nomear os três primitivos de Mastra  Agentes, Ferramentas, Fluxos de Trabalho  e os adaptadores de servidor suportados.
-- Explique por que um backend FastAPI sem estatuto é o caminho recomendado para a produção Agno.
-- Escolha Agno vs Mastra para uma determinada pilha (Python-primeiro vs TypeScript-primeiro).
+- Identificar os objetivos de desempenho de Agno e suas aplicações.
+- 列出 Mastra's三种基本构件:智能体 (Agencias) 工具 (Instruments) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作流 (Workflows) 工作器) 工作器
+- Explicação de por que a Agno                                                                                                                                                                                                                                                           
+- De acordo com a tecnologia, Agno ou Mastra é usado como base para Python ou como base para TypeScript.
 
-## O problema
+## 问题(O problema)
 
-LangGraph, AutoGen, CrewAI são pesados em estrutura. As equipes que querem "apenas o loop do agente, rápido, no meu tempo de execução" alcançam Agno (Python) ou Mastra (TypeScript). Ambos trocam alguns dos primitivos de propriedade do framework por velocidade bruta e um ajuste mais próximo à pilha circundante.
+LangGraph、AutoGen、CrewAI depende de um quadro mais pesado. Esperamos que, durante a sua execução, uma equipe de um ciclo inteligente rápido escolha Agno (Python) ou Mastra (TypeScript).
 
-## O conceito
+## 概念(O conceito)
 
 ### Agno
 
-- Tempo de execução do Python, anteriormente Phi-data.
-- "Não há gráficos, cadeias ou padrões complicados, apenas Python puro".
-- Objectivos de desempenho de seus documentos: ~ 2μs instantiation agente, ~ 3,75 KiB de memória por agente, ~ 23 fornecedores de modelos.
-- Percurso de produção: backend FastAPI sem estado de sessão. Cada solicitação inicia um novo agente; estado de sessão vive em um DB.
-- Multimodal nativo (texto, imagem, áudio, vídeo, arquivo) e RAG agente.
+- Python 运行时,前身为 Phi-data──
+- Não há desenhos, nem cadeias, nem modelos complexos, só Python.
+- 文档给出的性能目标:智能体实例化约2微秒, cada智能体约占 3.75 KiB内存,支持约23模型提供商──
+- Estrada de produção: segundo o estado sem organização da reunião FastAPI 后端── cada pedido inicia um novo inteligente; o estado da reunião é armazenado na base de dados──
+- Origins Supported多模态 (文本、图像、音频、视频、文件) 和智能体式检索增强生成 (RG) ⋅
 
-Os objetivos de velocidade importam quando você tem milhares de agentes de curta duração por segundo (fantasma de bate-papo, pipelines de avaliação), mas não importam quando um agente corre por 10 minutos.
+Quando há milhares de corts de vida de um corpo inteligente por segundo, esses objetivos de velocidade são importantes, por exemplo, um pedido de conversação ou uma linha de avaliação de fluxo de água.
 
-### Mastra
+### Mastra (Mastra)
 
-- TypeScript, construído no SDK Vercel AI.
-- Três primitivos:**Agents**- Não .**Tools**(Típico de zona), **Workflows**- Não .
-- Roteador Modelo Unificado  3.300+ modelos em 94 provedores (março 2026).
-- Armazenamento composto: memória, fluxos de trabalho, observabilidade para diferentes backends; ClickHouse recomendado para observabilidade em escala.
-- Apache 2.0 com `ee/`Directórios sob licença empresarial disponível na fonte.
-- Adaptadores de servidor para Express, Hono, Fastify, Koa; integração Next.js e Astro de primeira classe.
-- Navio Mastra Studio (host local:4111) para depuração.
-- 22k+ estrelas do GitHub, 300k+ downloads semanais em 1.0 (Jan 2026).
+- TypeScript, baseado no SDK Vercel AI.
+- Três componentes básicos:**智能体（Agents）**- Não.**工具（Tools）**(por Zod 定义类型)**工作流（Workflows）**- Não.
+- 统一模型路由器(Unified Model Router): abrangem 94 家提供商的 3,300 多个模型(2026 年 3 月) ⋅
+- 组合存储(Composite storage): memori¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- Utilize Apache 2.0 License, mas `ee/`O presente documento é o de "Codex de Licença de Empresa".
+- 提供 Express、Hono、Fastify、Koa 服务器适配器;对 Next.js 和 Astro 提供一等集成支持──
+- 提供用于调试的Mastra Studio(host local:4111)。
+- 1.0   edição lançada em 1 de janeiro de 2026, GitHub 星标超过 22,000,npm Cada semana download volume acima de 300,000。
 
-### Posicionamento
+### 定位(Posicionamento)
 
-Nem sequer tentam ser LangGraph.
+两者都不打算成为LangGraph──它们竞争的方面包括:
 
-- **Language fit.**Agno para as equipes Python-primeira; Mastra para TypeScript-primeira.
-- **Runtime ergonomics.**Agno = quase zero despesas gerais; Mastra = integrado com o ecossistema Vercel.
-- **Observability.**Ambos se integram com Langfuse/Phoenix/Opik (Lessão 24) mas o Mastra Studio é de primeira parte.
+- **语言适配（Language fit）。**Agno 面向Python-dominante equipe;Mastra 面向TypeScript-dominante equipe.
+- **运行时易用性（Runtime ergonomics）。**Agno 追求接近零开销;Mastra 融入 Vercel 生态。
+- **可观测性（Observability）。**两者都集成 Langfuse/Phoenix/Opik (第 24 课), mas Mastra Studio é oficial.
 
-### Quando escolher cada um
+### Diferentes condições de utilização (quando escolher cada um)
 
-- **Agno**Python backend, muitos agentes de curta duração, fortes requisitos de perf, FastAPI loja.
-- **Mastra** Backend TypeScript, Next.js / Vercel deployment, roteamento unificado de modelos multi-provedor, ferramentas Zod-typed.
-- **LangGraph**(Lessão 13)  quando o estado durável e o raciocínio gráfico explícito importam mais do que a velocidade bruta.
-- **OpenAI / Claude Agent SDK** quando se quer a forma produtizada do fornecedor (Lessões 1617).
+- **Agno**Python 后端、大量短生命周期智能体、严格性能要求、采用FastAPI's team──
+- **Mastra**:TypeScript 后端、Next.js / Vercel 部署、统一的多供应商模型路由、Zod 类型化工具──
+- **LangGraph**(§ 13 课): a duração do estado e a forma de pensar é mais importante do que a simples velocidade.
+- **OpenAI / Claude Agent SDK**O que é um problema de saúde?
 
-### Onde este padrão vai mal
+### 模式的失效点 ((onde este padrão vai mal)
 
-- **Perf-for-perf's-sake.**A escolha do Agno porque "2μs" soa bem quando a carga de trabalho é uma chamada lenta por pedido.
-- **Ecosystem lock-in.**A integração com sabor a Vercel de Mastra é um mais em Vercel, um menos em outros lugares.
-- **Enterprise license confusion.**O Mastra `ee/`Os diretórios estão disponíveis em fonte, não no Apache 2.0.
+- **为性能而性能（Perf-for-perf's-sake）。**Cada pedido é feito apenas uma vez, mas porque 2 minos parece errado e escolhe Agno.
+- **生态锁定（Ecosystem lock-in）。**Mastra  orientação versus Vercel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+- **企业许可证混淆（Enterprise license confusion）。**Mastra de `ee/`O seu código-fonte é apenas o código-fonte, não é Apache 2.0.
 
 ```figure
 wb-runtime-spawn
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Esta lição é principalmente comparativa  nenhum artefato de código único faria justiça para ambos os quadros. Veja `code/main.py`Para um brinquedo lado a lado: um mínimo de "exercer um agente, fluir a saída, persistir sessão" fluxo implementado duas vezes (uma vez em forma de Agno, uma vez em forma de Mastra).
+Esta aula é fundamentalmente comparada, sendo que um único produto de código não pode ser plenamente representado em dois quadros.`code/main.py`O mesmo conjunto de processos mínimos 运行智能体、流式输出、持久化会话 realizou duas vezes, uma vez com Agno 式结构, outra vez com Mastra 式结构。
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
 ```
 
-Duas traças estruturalmente diferentes, mas funcionalmente equivalentes.
+ Get tracking of two different structures but function equality
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Agno** Python backend que precisa de velocidade e forma FastAPI.
-- **Mastra** Backend do TypeScript com muitos provedores e primitivos de fluxo de trabalho.
-- Ambos os ganchos de observação de primeira parte da nave, ambos integrados com o Langfuse.
+- **Agno**: precisa de velocidade e FastAPI  estrutura Python                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+- **Mastra**O tipo de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código de código
+- 两者都提供官方可观测性子, também都集成 Langfuse。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-runtime-picker.md`escolhe Agno, Mastra, LangGraph ou um SDK do provedor com base na pilha, no orçamento de latência e na forma operacional.
+`outputs/skill-runtime-picker.md`De acordo com a técnica 、延迟预算和运维形态, é possível fazer uma escolha entre Agno、Mastra、LangGraph ou o SDK do fornecedor.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Leia os documentos do Agno, transporte o loop do STDlib ReAct para Agno.
-2. Leia os documentos de Mastra. Portar o mesmo ciclo para Mastra. O que mudou na digitação de ferramentas (Zod vs nada)?
-3. Método de referência: medir a latência de instanciamento do agente na sua pilha.
-4. Desenhar uma migração: se você está executando CrewAI em Python, o que se rompe se você se mudar para Agno?
-5. Leia o Mastra `ee/`Que restrições afetariam um fork de código aberto?
+1. 阅读 Agno 文档――将标准库 ReAct 循环(第 01 课) Transporte para Agno── quais partes desapareceram? quais permaneceram?
+2. 阅读Mastra 文档――将同一个循环移植到Mastra―― define o tipo de ferramenta. Qual a diferença entre usar o Zod e não definir o tipo?
+3. 基准测试: em sua técnica中测量智能体实例化延迟── Agno's 2 microseconds é importante para sua carga de trabalho?
+4. Design迁移: Se já estiver funcionando no Python CrewAI, mudar para Agno 会破坏什么?
+5. 阅读 Mastra 的 `ee/`许可条款── quais restrições afetarão a versão de código aberto?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agno | "Fast Python agents" | Stateless session-scoped agent runtime |
-| Mastra | "TypeScript agents on Vercel AI SDK" | Agents + Tools + Workflows + Model Router |
-| Unified Model Router | "Multi-provider access" | Single client for 3,300+ models across 94 providers |
-| Composite storage | "Multiple backends" | Memory/workflows/observability each to a different store |
-| Mastra Studio | "Local debugger" | localhost:4111 UI for introspecting agents |
-| Source-available | "Not OSS" | License permits source reading but restricts commercial use |
+| Agno | “快速 Python 智能体” | 按会话组织的无状态智能体运行时 |
+| Mastra | “Vercel AI SDK 上的 TypeScript 智能体” | 智能体 + 工具 + 工作流 + 模型路由器 |
+| 统一模型路由器（Unified Model Router） | “多提供商访问” | 通过单个客户端访问 94 家提供商的 3,300 多个模型 |
+| 组合存储（Composite storage） | “多个后端” | 记忆、工作流、可观测性分别写入不同存储 |
+| Mastra Studio | “本地调试器” | 在 localhost:4111 提供用于检查智能体内部状态的界面 |
+| 源码可见（Source-available） | “不是开源软件” | 许可证允许阅读源码，但限制商业使用 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Agno Agent Framework docs](https://www.agno.com/agent-framework) Objectivos de desempenho, integração da FastAPI
-- [Mastra docs](https://mastra.ai/docs) primitivos, adaptadores de servidores, Router Modelo
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) a alternativa de grafico estadual
-- [Comet Opik](https://www.comet.com/site/products/opik/) comparações de observabilidade citadas pelas integrações de Mastra
+- [Agno Agent Framework 文档](https://www.agno.com/agent-framework): performanceobjective、FastAPI 集成
+- [Mastra 文档](https://mastra.ai/docs): componentes básicos, servidores, adaptadores, modelos de roteiros
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview)O sistema de substituição está em vigor
+- [Comet Opik](https://www.comet.com/site/products/opik/)Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较: Mastra 集成所引用的可观测性比较

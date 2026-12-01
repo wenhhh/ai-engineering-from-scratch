@@ -1,123 +1,124 @@
-# O Modelo de Ator para Agentes  Mensagens de sincronia e tempos de execução tipografados
+# 智能体的参与者模型:异步消息与带类型运行时(O Modelo de Ator para Agentes  Mensagens de sincronia e tempos de execução tipografados)
 
-> Agentes como atores: intercâmbio de mensagens asíncronas, geradores de eventos, isolamento de falhas, concurência natural. AutoGen v0.4 (Microsoft Research, janeiro 2025) redesenhou a orquestração de agentes em torno deste modelo; a estrutura está agora em modo de manutenção, com a Microsoft Agent Framework (previsão pública de outubro 2025) como seu sucessor de produção.
+> A partir de janeiro de 2025, a Microsoft Research (WEB desenvolveu um novo modelo de organização de sistemas inteligentes, que agora está em desenvolvimento.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva o modelo de ator: agentes como atores, mensagens como o único IPC, isolamento de falhas por ator.
-- Nomear as três camadas de API do AutoGen v0.4  Core, AgentChat, Extensions  e para o que cada uma é.
-- Explique por que a desconexão da entrega de mensagens da manipulação dá isolamento de falhas e simetria natural.
-- Implementar um stdlib actor runtime em Python e puxar um fluxo de revisão de código de dois agentes para ele.
+- 描述参与者模型(Actor model):智能体即参与者,消息是唯一进程间通信(IPC)方式, cada participante单独隔离故障──
+- Explicar três camadas de API do AutoGen v0.4: Core, AgentChat, Extensões e seus respectivos usos.
+- Explicar por que a mensagem será transmitida e compreendida, pode fornecer falhas de isolamento e de desenvolvimento natural.
+- Usando Python standards library para implementar o funcionamento do participante, ele vai transferir o processo de avaliação de código de dois inteligentes para cima dele.
 
-## O problema
+## 问题(O problema)
 
-A maioria dos quadros de agentes são sincrónicos: um agente produz, um agente consome, em uma pilha de chamadas. Falhas caem na pilha. A concurrença é ligada. A distribuição requer reescritura.
+A maioria dos frameworks de inteligência é simultânea: um sistema inteligente produz, outro consome, está em desenvolvimento.
 
-A resposta do AutoGen v0.4 é: o modelo de ator. Cada agente é um ator com uma caixa de entrada privada. As mensagens são a única interação. O tempo de execução desacopla a entrega do manuseio. As falhas isolam-se a um ator. A concorrência é nativa. A distribuição é apenas um transporte diferente.
+A resposta de AutoGen v0.4 é o modelo de participante. Cada corpo inteligente é um participante de uma caixa de recepção privada. A mensagem é o único modo de comunicação, quando executado será entregue e compreendido.
 
-## O conceito
+## 概念(O conceito)
 
-### Atores
+### 参与者(Actores)
 
-Um ator tem:
+参与者拥有:
 
-- Um Estado privado (nunca tocado diretamente por fora).
-- Uma caixa de entrada (fila de mensagens).
-- Um manipulador:`receive(message) -> effects`onde os efeitos podem ser "responde", "enviar para outro ator", "espalhar um novo ator", "atender o estado", "deter-se".
+- Estado privado, não pode ser visitado directamente por fora.
+- 收件箱(Inbox), é a linha de notícias.
+-  Processador:`receive(message) -> effects`, efeito pode ser enviado para outros participantes, criar novos participantes, atualizar o estado, parar-se.
 
-Dois atores não podem partilhar memória, só podem enviar mensagens.
+Os participantes não podem partilhar a memória, só poderão enviar mensagens.
 
-### Três camadas de API
+### 三个 API 层(Três camadas de API)
 
-AutoGen v0.4 divide a sua superfície em três:
+AutoGen v0.4 vai dividir a interface em três camadas:
 
-1. **Core.**Estrutura de actores de baixo nível. `AgentRuntime`- Não .`Agent`- Não .`Message`- Não .`Topic`Troca de mensagens sincronizada, orientada por eventos.
-2. **AgentChat.**API de alto nível orientado para tarefas (substituição do ConversableAgent do v0.2). `AssistantAgent`- Não .`UserProxyAgent`- Não .`RoundRobinGroupChat`- Não .`SelectorGroupChat`- Não .
-3. **Extensions.**Integrações  OpenAI, Anthropic, Azure, ferramentas, memória.
+1. **Core。**底层参与者框架,包含 `AgentRuntime`- Não.`Agent`- Não.`Message`- Não.`Topic`异步消息交换,事件驱动──
+2. **AgentChat。**任务驱动的高层 API, substituir v0.2 的 ConversableAgent──包含 `AssistantAgent`- Não.`UserProxyAgent`- Não.`RoundRobinGroupChat`- Não.`SelectorGroupChat`- Não.
+3. **Extensions。**集成层, incluindo OpenAI、Anthropic、Azure、工具和记忆──
 
-### Por que é importante o desacoplamento
+### Por que é importante?
 
-No modelo v0.2, chamando`agent_a.chat(agent_b)`Bloqueia sincronicamente o agente_a até o agente_b retornar.`send(agent_b, msg)`O tempo de execução entrega mais tarde.
+Em v0.2 模型中,调用 `agent_a.chat(agent_b)`Será que o agente vai parar até o agente voltar?`send(agent_b, msg)`O resultado é de três resultados:
 
-- **Fault isolation.**Agente B que se desabar não desabar Agente A  o tempo de execução pega a falha no manipulador de B e decide o que fazer (log, retry, letra morta).
-- **Natural concurrency.**Muitas mensagens em voo ao mesmo tempo; os atores processam a caixa de entrada simultaneamente.
-- **Distribution-ready.**O cartão de entrada + transporte é a mesma abstração, quer o ator esteja em processo ou em outro hospedeiro.
+- **故障隔离（Fault isolation）。**智能体 B 崩 不会使智能体 A 崩;运行时捕获B 处理器的失败,再决定如何处理,如记录、重试、送进死信队列──
+- **自然并发（Natural concurrency）。**Ao mesmo tempo, há muitas notícias no caminho, diferentes participantes e processar suas próprias caixas de correio.
+- **适合分布式（Distribution-ready）。**Se o participante estiver no mesmo processo ou em outra máquina, a caixa de recepção + transmissão são todas as mesmas abstrações.
 
-### Topologias
+### 拓(Topologias)
 
-- **RoundRobinGroupChat.**Os agentes fazem turnos numa rotação fixa.
-- **SelectorGroupChat.**Um agente selector escolhe quem vai a seguir com base no contexto da conversa.
-- **Magentic-One.**Equipe de referência multi-agente para navegação na web, execução de código, tratamento de arquivos.
+- **RoundRobinGroupChat。**智能体按固定顺序轮流执行──
+- **SelectorGroupChat。**选择器智能体根据对话上下文决定下一位执行者──
+- **Magentic-One。**面向网页浏览、代码执行、文件处理的参考多智能体团队, fundada em AgentChat 之之上──
 
-### Observabilidade
+### 可观测性 (Observabilidade)
 
-O suporte à OpenTelemetry está incorporado.`gen_ai.*`Atributos de acordo com as convenções semânticas OTel GenAI de 2026 (Lessão 23).
+Introdução OpenTelemetry 支持──每条消息输出一个跨度(Spanish),工具调用按照2026年 OTel GenAI 语义约定(第 23 课)携带 `gen_ai.*`- Atividade.
 
-### Status: modo de manutenção
+### 状态:维护模式(Estado: modo de manutenção)
 
-Começo de 2026: AutoGen v0.7.x é estável para pesquisa e prototyping. A Microsoft mudou o desenvolvimento ativo para o Microsoft Agent Framework, o sucessor da produção (previsão pública 1 de outubro de 2025; 1.0 GA foi alvo para o final do primeiro trimestre de 2026).
+No início de 2026, AutoGen v0.7.x  está estável, disponível para pesquisa e modelo original. Microsoft  já vai desenvolver um foco na direção da produção de produtos posteriores. Microsoft Agent Framework                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
 ```figure
 actor-mailbox
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`Implementa um runtime de atores stdlib:
+`code/main.py`实现标准库参与者运行时:
 
-- `Message` cargas úteis tipografadas com `sender`- Não .`recipient`- Não .`topic`- Não .`body`- Não .
-- `Actor` abstracto com `receive(message, runtime)`- Não .
-- `Runtime` Loop de eventos com uma fila compartilhada, entrega, isolamento de falhas.
-- Uma demonstração de dois atores:`ReviewerAgent`código de revisão, `ChecklistAgent`Elas trocam mensagens até chegarem a um consenso.
+- `Message`:带类型载荷,包含 `sender`- Não.`recipient`- Não.`topic`- Não.`body`- Não.
+- `Actor`:带 `receive(message, runtime)`O que é que é isso?
+- `Runtime`O processo de separação de problemas de saúde e de saúde
+- 双参与者演示:`ReviewerAgent`评审代码,`ChecklistAgent`运行检查清单;两者交换消息直到达成共识──
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-O rastro mostra a entrega de mensagens, um fracasso simulado em um ator que não bate o outro, e convergência em um veredicto compartilhado.
+轨迹展示消息投递、 um participante ocorre um falha-multa e outro não se desmorona, bem como as partes recebem conclusões comuns¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **AutoGen v0.4/v0.7**(manutenção)  estável para pesquisa, prototipagem, padrões multi-agentes.
-- **Microsoft Agent Framework** a sucessora da produção (previsão pública de outubro de 2025); as mesmas ideias de modelo de ator em uma API atualizada.
-- **LangGraph swarm topology**(Lessão 13)  padrão semelhante através de transferências de ferramentas compartilhadas.
-- **Custom actor runtime** quando precise de transporte específico (NATS, RabbitMQ, gRPC).
+- **AutoGen v0.4/v0.7**(维护中): estabilmente apoiando a investigação, o tipo original e o modo de multi-inteligência.
+- **Microsoft Agent Framework**: produção reencarnador,2025 年 10 月公开预览; em actualizada API usar o mesmo modelo de participantes ideias。
+- **LangGraph 群体拓扑（Swarm topology）**(第 13 课): através de ferramentas de partilha de informações para realizar um modelo similar.
+- **自定义参与者运行时（Custom actor runtime）**O que é necessário para o transporte de dados?
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-actor-runtime.md`gera um tempo de execução mínimo de atores mais um modelo de equipe (RoundRobin ou Selector) para uma determinada tarefa multi-agente.
+`outputs/skill-actor-runtime.md`Para determinar a tarefa de vários organismos inteligentes gerar o mínimo de participantes, o módulo de execução e o módulo de equipe, pode ser escolhido RoundRobin ou Selector.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione uma fila de letras mortas: quando um manipulador levantar, estacione a mensagem falha para inspeção humana.
-2. Implementação `SelectorGroupChat`: um ator selector escolhe quem processar a próxima mensagem com base no estado da conversação.
-3. Adicionar transporte distribuído: trocar a fila de processo por um servidor JSON-over-HTTP para que os atores possam executar processos separados.
-4. Transmitir um tempo de OTel por mensagem (ou um no-op substitutivo).`gen_ai.agent.name`- Não .`gen_ai.operation.name`Por lição 23.
-5. Leia o post de arquitetura do AutoGen v0.4.`autogen_core`O que é que você deixou de ser importante na produção?
+1. 添加死信队列(Dead-letter queue,DLQ): processador lançar fora anormal, vai fracassar notícias provisório, para inspeção artificial.
+2.  realização `SelectorGroupChat`Selector participador: Based on dialog status selection who处理下一条消息。
+3. 添加分布式传输: Usar JSON-over-HTTP  servidor substituir o processo dentro de uma fileira, para que o participante possa executar em diferentes processos.
+4. Para cada mensagem de entrada em linha, transmissão, ou não operação substituta de realização.`gen_ai.agent.name`- Não.`gen_ai.operation.name`- Não.
+5. 阅读 AutoGen v0.4 架构文章──将玩具实现迁移到真实 `autogen_core`API... O que é que você esqueceu de importante para a produção?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Actor | "Agent" | Private state + inbox + handler; no shared memory |
-| Message | "Event" | Typed payload; the only way actors interact |
-| Inbox | "Mailbox" | Per-actor queue of pending messages |
-| Runtime | "Agent host" | Event loop that routes messages and isolates failures |
-| Topic | "Channel" | Named publish-subscribe route between actors |
-| Fault isolation | "Let it crash" | One actor failing does not crash others |
-| RoundRobinGroupChat | "Fixed-rotation team" | Agents take turns in order |
-| SelectorGroupChat | "Context-routed team" | Selector picks who goes next |
-| Magentic-One | "Reference team" | Multi-agent squad for web + code + files |
+| 参与者（Actor） | “智能体” | 私有状态 + 收件箱 + 处理器，没有共享内存 |
+| 消息（Message） | “事件” | 带类型载荷，是参与者唯一交互方式 |
+| 收件箱（Inbox） | “邮箱” | 每参与者的待处理消息队列 |
+| 运行时（Runtime） | “智能体宿主” | 路由消息并隔离故障的事件循环 |
+| 主题（Topic） | “通道” | 参与者间命名的发布订阅路由 |
+| 故障隔离（Fault isolation） | “让它崩溃” | 单个参与者失败不会使其他参与者崩溃 |
+| RoundRobinGroupChat | “固定轮转团队” | 智能体按顺序轮流执行 |
+| SelectorGroupChat | “上下文路由团队” | 选择器决定下一位执行者 |
+| Magentic-One | “参考团队” | 面向网页、代码、文件的多智能体团队 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) o post de redesenho
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) Alternativa em forma de gráfico
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) extensão emite AutoGen por padrão
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): Re-designado文章。
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)O programa de formação de um grupo de estudantes
+- [OpenTelemetry GenAI 语义约定（Semantic conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/)AutoGen 默认输出跨度──

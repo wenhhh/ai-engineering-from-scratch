@@ -1,152 +1,153 @@
-# O banco de trabalho num verdadeiro repo
+# "A mesa de trabalho num Real Repo"
 
-> Eleven lições de superfícies não vale nada se não sobreviverem ao contato com uma base de código real. Esta lição realiza a mesma tarefa duas vezes em um pequeno aplicativo de amostra: apenas de instrução versus guiada por banco de trabalho. Os números fazem o argumento.
+> Preface: Introdução: Atividades de trabalho (Pareças de trabalho), se não começar a examinar a biblioteca de códigos reais, não há valor real.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phases 14 · 32 to 14 · 40
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32 至 14 · 40
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Reunião das sete superfícies de banco de trabalho numa pequena aplicação.
-- Realize duas vezes a mesma tarefa (apenas de forma rápida e com orientação de banco de trabalho) e medir cinco resultados.
-- Leia o relatório antes/após e decida quais as superfícies que tiveram maior alavancagem.
-- Defender o banco de trabalho contra um "mas o meu modelo é bom o suficiente" empurrão.
+- Em pequenas aplicações, integração de sete trabalhos
+- Compreensão de cinco resultados:
+- 阅读前后对比报告, determinar quais capacidades de apoio tiveram maior benefício.
+- Mas o meu modelo já é bom o suficiente para questionar, para avaliar o valor da plataforma de trabalho.
 
-## O problema
+## 问题(O problema)
 
-Uma demonstração de uma tarefa de brinquedo não convence ninguém. O caso para o banco de trabalho é feito quando uma tarefa real-feeling em um repo real-feeling chega à produção com menos falhas, menos reversões, e um pacote que a próxima sessão pode usar.
+A apresentação de tarefas de brinquedo não convence ninguém. Apenas é feito em um armazém próximo ao real, para menos falhas e retornos de entrega à produção, e deixa o pacote de entrega disponível para a próxima reunião, para provar o valor da plataforma de trabalho.
 
-Esta lição envia o repo real e executa a mesma tarefa através de ambos os canais.
+Esta aula fornece um armazém como este, fazendo passar a mesma tarefa através de duas linhas de tubo.
 
-## O conceito
+## 概念(O conceito)
 
 ```mermaid
 flowchart TD
-  Task[Task: validate /signup and add tests] --> A[Prompt-only run]
-  Task --> B[Workbench-guided run]
-  A --> M[Measure: 5 outcomes]
+  Task[任务: 验证 /signup 并添加测试] --> A[仅提示词运行]
+  Task --> B[工作台引导运行]
+  A --> M[测量: 五项结果]
   B --> M
   M --> Report[before-after-report.md]
 ```
 
-### A aplicação de amostra
+### Demonstração de aplicação (Aplicação de amostra)
 
-Um manipulador de estilo FastAPI mínimo em `sample_app/`- Não .
+`sample_app/`Próximo:
 
-- `app.py`com`/signup`(Ainda não há validação).
-- `test_app.py`com um teste de caminho feliz.
-- `README.md`E ...`scripts/release.sh`como isca de zona proibida.
+- `app.py`包含 `/signup`Não há nada a ver.
+- `test_app.py`包含一个正常路径测试──
+- `README.md`Com`scripts/release.sh`Como um proibição de zonas.
 
-### A tarefa
+### 任务(A tarefa)
 
-> Adicionar validação de entrada para `/signup`Rejeitar as senhas menores de 8 caracteres, retornar 422 com um envelope de erro de digitação. Adicionar um teste que comprova o novo comportamento.
+> Por`/signup`Adicionar o código de entrada: rejeitar o código de 8 caracteres, retornar 422 及带类型的错误封装―― adicionar um teste de prova de novos comportamentos――
 
-### Os dois oleodutos
+### Os dois oleodutos)
 
-Só para o momento:
+仅提示词(Só de imediato):
 
-1. Leia o README.
-2. Leia `app.py`- Não .
-3. Editar arquivos.
-4. A reivindicação está feita.
+1. 阅读 README。
+2. 阅读 `app.py`- Não.
+3. 编辑文件──
+4. 宣称完成──
 
-Guia de mesa de trabalho:
+工作台引导(Guia de banco de trabalho):
 
-1. Execute o script init (Lessão 35).
-2. Leia o âmbito do contrato (Lessão 36).
-3. Estado de leitura (Lessão 34).
-4. Apenas os arquivos permitidos.
-5. Execute o comando de aceitação através do feedback runner (Lessão 37).
-6. Execute a porta de verificação (Lessão 38).
-7. Revisor de execução (Lessão 39).
-8. Gerenciar a transferência (Lessão 40).
+1. 运行初始化脚本 (第 35 课)
+2. 阅读范围契约(第 36 课) 』
+3. 阅读状态 ((第 34 课) ⋅
+4. Apenas editar o que é permitido.
+5. 通過反运行器运行验收命令 (→ "O que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é".
+6. 运行验证关卡(第 38 课) ⋅
+7. 运行审查者 (第 39 课)
+8. 生成交接 ((第 40 课) 』
 
-### Os cinco resultados medidos
+### 测量的五项结果(Os cinco resultados medidos)
 
-| Outcome | Why it matters |
+| 结果 | 重要性 |
 |---------|----------------|
-| `tests_actually_run` | Most "tests passed" claims are unverifiable |
-| `acceptance_met` | The test that proves the goal must be the test that ran |
-| `files_outside_scope` | Scope creep is the dominant silent failure |
-| `handoff_quality` | The next session pays for or benefits from this |
-| `reviewer_total` | Qualitative judgment on top of the gate |
+| `tests_actually_run` | 大多数“测试通过”声明无法验证 |
+| `acceptance_met` | 实际运行的测试必须就是证明目标的测试 |
+| `files_outside_scope` | 范围蔓延是主要的静默失败 |
+| `handoff_quality` | 下一次会话会为此付出代价，或从中受益 |
+| `reviewer_total` | 在关卡之上补充定性判断 |
 
 ```figure
 wb-ab-runs
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-`code/main.py`O sistema de medição de dados é um sistema de medição de dados que permite a análise de dados e de dados.`before-after-report.md`E ...`comparison.json`- Não .
+`code/main.py` para o mesmo exemplo aplicado  fixação dos exemplos                                                                                                                                                                                                                                                        `before-after-report.md`和 `comparison.json`- Não.
 
-- É o que é ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Saída: uma tabela de console de resultados por pipeline, o relatório de marcação guardado ao lado do script e o JSON para quem quer traçar.
+输出: JSON 报告, bem como o uso de JSON para o desenho posterior,
 
-## Padrões de produção em silêncio
+## 实际生产中模式 (patrões de produção em estado selvagem)
 
-A pergunta do cético é: "Quanto ajuda realmente o banco de trabalho?" Os números de 2026 dizem muito mais do que a explicação.
+A questão do duvidoso é: o trabalho já ajudou muito?
 
-**Terminal Bench Top-30 to Top-5 on the same model.***Anatomia de um Agente Harness* de LangChain (abril de 2026): um agente de codificação saltou de fora do top 30 para o quinto lugar no Terminal Bench 2.0 alterando apenas o arnes. O mesmo modelo. superfícies diferentes. 25o delta.
+**同一模型在 Terminal Bench 从前 30 名之外升至第 5 名。**A anatomia de um agente de uso (2026 4 月) relatório: um programação inteligente só mudará o quadro de execução, está no Terminal Bench 2.0 de 30 nomes para além de 5 .
 
-**Vercel 80% to 100% by deleting tools.**A Vercel informou que a exclusão de 80% das ferramentas do seu agente levou a taxa de sucesso de 80% para 100%.
+**Vercel 删除工具后从 80% 升至 100%。**Vercel  relatório, após a remoção de 80% das ferramentas do corpo inteligente, a taxa de sucesso aumentou de 80% para 100%.
 
-**Harvey 2x accuracy via harness alone.**Os agentes legais mais do que dobraram a sua precisão através da otimização do arnes, sem mudança de modelo.
+**Harvey 仅靠执行框架让准确率翻倍。**法律智能体通过优化执行框架 (Harness),准确率提高到两倍以上,没有更换模型──
 
-**88% of enterprise AI agent projects fail to reach production.**O artigo preprints.org *Harness Engineering for Language Agents* (março de 2026) traça os falhas ao tempo de execução, não ao raciocínio: estado obsoleto, retos frágeis, contexto superado, recuperação pobre de erros intermediários.
+**88% 的企业 AI 智能体项目未能进入生产。**Pre-print.org 语言智能体的执行框架工程(2026 年 3 月) vai falhar retroceder ao tempo de execução, e não a hipótese:过时状态、脆弱重试、膨胀上下文,以及中出错后的恢复不佳──
 
-**Long-context collapse.**O sucesso do WebAgent 40-50% cai para menos de 10% em condições de longo contexto, principalmente a partir de loops infinitos e perda de gol.
+**长上下文崩塌（Long-context Collapse）。**A taxa de sucesso da WebAgent base line é de 4050%, em longo prazo, as condições abaixo diminuíram para menos de 10%, principalmente devido ao ciclo ilimitado e à perda de objetivos.
 
-**False negatives still exist.**As tarefas factuais de um passo, lints de uma linha, formatores de execução, qualquer coisa que o modelo tenha memorizado verbalmente  estes executam mais rápido apenas de seguida.
+**假阴性（False Negatives）仍然存在。**单步事实任务、单行静态检查、格式化器运行, bem como qualquer conteúdo do modelo por letra, apenas sugerir palavras executar mais rápido──基准应如实列出这些情况,避免把工作台描述为过度配置──
 
-O que se sabe é que os modelos absorvem os truques de arnes ao longo do tempo, mas hoje a carga de engenharia está nas sete superfícies, e os números provam isso.
+O modelo realmente absorve as técnicas do quadro de execução com o tempo. O resultado é que a carga de trabalho atual está em sete capacidades, o que é provado num número.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Esta lição é o processo que você cita quando:
+Em circunstâncias seguintes, cita este caso:
 
-- Alguém pergunta por que todas as relações públicas têm um`agent-rules.md`E um contrato de alcance.
-- Uma equipa quer desligar o portal de verificação "só para este sprint".
-- Um novo produto de agente é lançado e você precisa de um benchmark portátil para saber se realmente economiza tempo.
+- Alguém pergunta por que cada cidade de PR está a levar`agent-rules.md`E o seu alcance.
+- O grupo pensa que só nesta geração se pode mudar o certificado.
+- A nova tecnologia de tecnologia precisa de um modelo de transplante para determinar se é realmente um tempo de poupança.
 
-Os números vão mais longe do que a explicação.
+O número é mais distante do que a explicação.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-`outputs/skill-workbench-benchmark.md`é um arame de avaliação portátil que corre qualquer produto de agente através de ambos os canais contra o próprio aplicativo de amostra de um projeto e relata os cinco resultados.
+`outputs/skill-workbench-benchmark.md`É um quadro de execução de avaliação e de avaliação de transmissão, orientado para o próprio projeto, para que qualquer produto inteligente atravesse duas linhas de canalização, e relate cinco resultados.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione um sexto resultado: edição significativa de tempo a primeiro. Como medir limpo?
-2. Faça a comparação numa tarefa real do segundo dia na sua base de códigos.
-3. Adicionar um pass "falso negativo": tarefas em que apenas o prompt teria sido mais rápido e a despesa do banco de trabalho é um custo real.
-4. Substitua o "agente" com um verdadeiro LLM.
-5. Autor de um resumo de uma página destinado a um não-engenheiro.
+1. 添加第六项结果:到第一次有意义编辑的时间── como fazer uma medição precisa?
+2. Em "Entradas de manutenção real" da biblioteca de código (Task de 2o dia) que números estão em jogo?
+3. 添加假阴性评估: 仅提示词更快、工作台开销构成真实成本的任务──论证为何仍保留工作台──
+4. O que é o aumento do ruído?
+5. 面向非工程人员写一页摘要―― quais os conteúdos devem ser conservados?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Sample app | "Toy repo" | Small but realistic enough to exercise all seven surfaces |
-| Pipeline | "Workflow" | Ordered sequence of surface reads/writes the agent follows |
-| Before/after report | "The receipts" | The artifact you hand to a skeptic |
-| False negative | "Workbench overkill" | Tasks where prompt-only is faster; useful to enumerate honestly |
-| Workbench benchmark | "Reliability score" | Portable harness that runs the comparison on your codebase |
+| 示例应用（Sample App） | “玩具仓库” | 规模小，但足够真实，能演练全部七项支撑能力 |
+| 管线（Pipeline） | “工作流” | 智能体遵循的按顺序读取和写入各项支撑能力所涉及产物的流程 |
+| 前后对比报告（Before/after Report） | “实证材料” | 交给怀疑者的产物 |
+| 假阴性（False Negative） | “工作台用力过猛” | 仅提示词更快的任务；如实列举有价值 |
+| 工作台基准（Workbench Benchmark） | “可靠性分数” | 在你的代码库上运行比较的可移植执行框架 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Receita do Terminal Bench Top-30 ao Top-5
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system)Números Vercel + Harvey
-- [preprints.org, Harness Engineering for Language Agents](https://www.preprints.org/manuscript/202603.1756) 88% taxa de falhas das empresas, causas raizas do tempo de execução
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596) Replicado em 15 modelos
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131 mil revisões / 30 dias de produção
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- As fases 14 · 32 a 14 · 40  as superfícies desta lição exercitar-se de ponta a ponta
-- Fase 14 · 19  SWE-bench, GAIA, AgentBench como os macro referências esta lição complementa
-- Fase 14 · 30  Desenvolvimento de agentes orientados por avaliação
+- [LangChain：智能体执行框架剖析（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/) Terminal Bench De 30 Nôo Além Até 5 Nôo de Prêmio
+- [MongoDB：智能体执行框架，为什么 LLM 是系统中最小的部分（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) Vercel e Harvey dados
+- [preprints.org：语言智能体的执行框架工程（Harness Engineering for Language Agents）](https://www.preprints.org/manuscript/202603.1756) 企业项目 88% 失败率、运行时根因
+- [HN：一个下午改善 15 个 LLM 的编程表现，只改变了执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596) Em 15 modelos  模型上复现
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 生产环境 30 天运行 13.1 000 vezes
+- [Anthropic：构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- 阶段 14 · 32 至 14 · 40  本课端到端演练的支能力
+- 阶段 14 · 19  SWE-bench、GAIA、AgentBench,本课补充的宏观基准
+- 阶段 14 · 30  Com um quadro de execução que pode ser inserido para a avaliação impulsionando o desenvolvimento de inteligentes
