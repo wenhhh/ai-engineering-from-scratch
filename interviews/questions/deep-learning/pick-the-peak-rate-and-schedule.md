@@ -1,6 +1,6 @@
 ---
 id: pick-the-peak-rate-and-schedule
-title: Choose a peak learning rate and a schedule in a few hours
+title: 在数小时预算内选定峰值学习率与调度策略
 card: deep-learning
 kind: design
 level: 4
@@ -16,57 +16,57 @@ related: [deep-learning/cosine-warmup-schedule-boundaries, deep-learning/loss-be
 updated: 2026-11-03
 ---
 
-You inherit a model with no known good learning rate and a compute budget of a few hours. Design the procedure that picks the peak learning rate and the schedule for the run, and say what you log to defend the choice.
+你接手了一个没有已知理想学习率的模型，计算预算只有几个小时。请设计一套流程来确定本次运行的峰值学习率与学习率调度策略，并说明需要记录哪些日志来为你的选择提供依据。
 
 ## Short answer
 
-Run a learning rate range test first: train for about a hundred steps while the rate grows exponentially from 1e-7 toward 10 and record the loss at each rate. Take the rate where the loss falls fastest and set the peak about 10 times lower. Then run a linear warmup over 1 to 5 percent of the steps into a cosine decay with a floor near a tenth of the peak, or the 1cycle policy when the budget is short and the total step count is fixed. Log the range test curve, the schedule curve and the gradient norm beside the learning rate at every step.
+先执行学习率范围测试：训练大约一百步，让学习率从 1e-7 指数增长到 10，并记录每一步的损失。找出损失下降最快的速率，把峰值学习率设在比它低约 10 倍的位置。随后在总步数的 1% 到 5% 内线性预热，再接上底值约为峰值十分之一的余弦衰减；若预算很短且总步数固定，也可选用 1cycle 策略。每一步都把范围测试曲线、调度曲线和梯度范数与学习率并排记录下来。
 
 ## Full answer
 
-### Step one: measure, do not guess
+### 第一步：实测而非猜测
 
-The debugging lesson's range test: save the weights, start at 1e-7, multiply the rate by a constant factor each step so it reaches about 10 after a hundred steps, record the loss, and stop when the loss turns NaN or exceeds ten times the best value seen. Restore the weights. The loss is flat at the low end, falls fastest around some rate, reaches its minimum, and diverges. The suggested peak is about 10 times below the steepest fall, which in the lesson's example puts the best rate near 1e-3 when the steepest point sits near 1e-2. The lesson's second rule covers the case where the curve is unclear: try three rates 10 times apart, such as 1e-2, 1e-3 and 1e-4, and read the loss after a few epochs.
+按照调试课程的范围测试流程：先保存初始权重，从 1e-7 起步，每步将学习率乘以固定因子使之在一百步后达到约 10，同时记录损失，并在损失变成 NaN 或超过已见最小值的十倍时停止，最后恢复初始权重。损失曲线在极低速率处平坦，随后在某处陡降，到达最低点后发散。建议峰值取在最陡下降点以下约 10 倍处：课程示例中下降最快的点在 1e-2 附近，对应的最佳学习率就设在 1e-3 左右。针对曲线不够清晰的情况，课程还给出了第二条规则：分别尝试相差 10 倍的三个学习率（例如 1e-2、1e-3 和 1e-4），观察几轮后的损失表现。
 
-### Step two: pick the shape from the budget
+### 第二步：按预算挑选调度形状
 
-| Situation | Schedule | Why |
+| 场景 | 调度策略 | 原因 |
 |---|---|---|
-| Total steps unknown | constant, with manual drops | nothing else can be computed |
-| Hours, step count fixed | 1cycle | fastest convergence for a fixed budget |
-| Moderate budget | cosine, floor at a tenth of the peak | safe default with no extra knobs |
-| Days or weeks | warmup plus cosine | the default for large transformer runs |
+| 总步数未知 | 常数学习率配合手动下调 | 无法提前计算衰减曲线 |
+| 数小时且步数固定 | 1cycle | 固定预算下收敛最快 |
+| 中等预算 | 余弦衰减且下限为峰值十分之一 | 安全默认选项且无需额外旋钮 |
+| 数天或数周 | 预热加余弦衰减 | 大型 Transformer 训练默认方案 |
 
-For a few hours with a known step count the schedules lesson points at 1cycle, which ramps from the peak over 25 up to the peak over the first half and down to the peak over 10000 in the second half. For anything longer, warmup plus cosine with a warmup of 1 to 5 percent. With an adaptive optimizer the warmup is not optional: its moment estimates are poor for the first steps.
+针对只有几小时且步数已知的任务，学习率调度课程指向 1cycle 策略：前半程从峰值除以 25 爬升到峰值，后半程从峰值下降到峰值除以 10000。若训练更长，则采用 1% 到 5% 的预热加余弦衰减。在使用自适应优化器时预热不可或缺，因为最初几步的矩估计极不可靠。
 
-### Step three: sanity check the peak
+### 第三步：核验所选峰值
 
-The schedules lesson's sensitivity run trains a few epochs at a constant rate and labels each run diverged, barely moved, learning or converged. Run it at the chosen peak and at the rates one step above and below. The peak should land in learning or converged, and the rate above it should show the first signs of trouble.
+调度课程中的敏感度测试会在固定学习率下训练几轮，并将每次结果标记为发散、几乎不动、正常学习或已收敛。应当在选定峰值以及相邻上下各一档速率上运行该测试：选定峰值应落在正常学习或已收敛区间，而高一档的速率应当开始暴露出不稳定迹象。
 
-### What to log
+### 必须记录的日志
 
-- The range test curve, loss against rate on a log axis, with the chosen peak marked.
-- The schedule rendered over the step axis, saved in the run directory so a reviewer can read it without running anything.
-- Per step: step, learning rate, gradient L2 norm and loss, in that order. The capstone lesson's rule is that a healthy warmup shows the norm rising with the rate and settling after the peak, and that a peak set too high shows a norm that stays high.
-- The four schedule numbers in a versioned config, with the warmup as a fraction of the total so the choice survives a longer run.
+- 范围测试曲线（对数学习率坐标下的损失变化），并在图上标注选定的峰值。
+- 按步数绘制好的调度曲线并保存在运行目录中，方便审阅者无需执行代码即可查看。
+- 逐行记录步数、学习率、梯度 L2 范数和损失，顺序固定。综合实战课程指出，健康的预热期中梯度范数随学习率上升并在峰值后回落平稳；如果峰值过高，梯度范数会一直维持在高位。
+- 把四个调度参数放进带版本管理的配置文件，并将预热长度写成总步数的比例，确保训练拉长时配置依然适用。
 
-### Defaults for when there is no time
+### 来不及测试时的默认起手值
 
-The optimizers lesson's fallback: AdamW at 3e-4 with weight decay 0.01 for an unknown model, 2e-5 for fine-tuning a pretrained one. Treat these as the starting point of the range test, not as its result.
+优化器课程给出的兜底值为：未知模型先用权重衰减 0.01、学习率 3e-4 的 AdamW，微调预训练模型则用 2e-5。但应把它们视为范围测试的起点，而不是最终结果。
 
 ## Follow-ups
 
-- **Level 3:** Why set the peak below the steepest point rather than at it? Expected: the steepest point is close to where the loss starts to diverge, and a long run needs a margin; one order of magnitude lower keeps it.
-- **Level 4:** When do you choose 1cycle over warmup plus cosine? Expected: a short, fixed budget where the total step count is known; it converges faster for a fixed compute and needs the step count in advance.
-- **Level 4:** The peak is right and the loss still oscillates near the end. What do you adjust? Expected: the decay, not the peak; a schedule that ends too high leaves steps too large for the final minimum, so lower the floor or lengthen the decay.
-- **Level 4:** How does the model's size change the plan? Expected: sweep the peak on a smaller version first as a prior, then confirm with the range test on the full model, because the optimum shifts with size.
+- **Level 3:** 为什么把峰值设在最陡下降点下方，而不是直接取最陡下降点？ Expected: 最陡下降点已经紧邻损失发散区域，长训需要留出安全余量，降低一个数量级可以保证稳定。
+- **Level 4:** 什么时候选 1cycle 而不是预热加余弦？ Expected: 适用于总步数已知且较短的固定预算任务，它在固定算力下收敛更快，但必须事先确定总步数。
+- **Level 4:** 峰值合适，但训练快结束时损失依然震荡，应该调整什么？ Expected: 调整衰减部分而不是峰值；尾部学习率仍偏高导致在最终极小值附近步长过大，应降低下限或拉长衰减段。
+- **Level 4:** 模型规模变大时这套流程如何调整？ Expected: 先在小规模模型上扫描峰值作为先验，再在完整模型上用范围测试确认，因为最优学习率会随模型尺寸发生偏移。
 
 ## Wrong answers
 
-- "Use 3e-4 for Adam, it always works." It is the lesson's starting default when nothing is known, not a result; the range test takes minutes and replaces a guess with a measurement.
-- "Pick the rate with the lowest loss in the range test." The lowest point sits next to divergence; the lesson picks about 10 times lower than the steepest fall.
-- "A constant rate is fine if it is the right one." The right rate changes during training; a constant that fits the start is too large at the end, and the lesson keeps constant rates for small models and debugging.
+- "Adam 直接用 3e-4 就行，这个值永远有效。" 它只是课程在毫无头绪时的起手默认值而非实测结果；范围测试只需几分钟就能用测量替代盲猜。
+- "在范围测试里挑损失最低点对应的学习率。" 最低点就贴着发散边界；课程明确选择比最陡下降点低约 10 倍的位置。
+- "只要数值选对，常数学习率完全够用。" 训练不同阶段的最优速率都在变化，适合开局的常数在末期会太大，课程仅将常数策略留给小模型和调试场景。
 
 ## Taught in
 
-The [debugging lesson](../../../phases/03-deep-learning-core/13-debugging-neural-networks/) builds the range test, the [learning rate schedules lesson](../../../phases/03-deep-learning-core/09-learning-rate-schedules/) compares the schedules and gives the decision flow, the [optimizers lesson](../../../phases/03-deep-learning-core/06-optimizers/) gives the fallback defaults, and the [cosine warmup capstone](../../../phases/19-capstone-projects/44-cosine-lr-warmup/) sets the logging schema.
+[神经网络调试课程](../../../phases/03-deep-learning-core/13-debugging-neural-networks/)实现了学习率范围测试，[学习率调度课程](../../../phases/03-deep-learning-core/09-learning-rate-schedules/)对比了各种策略并给出决策流，[优化器课程](../../../phases/03-deep-learning-core/06-optimizers/)提供了兜底默认值，[余弦预热综合课](../../../phases/19-capstone-projects/44-cosine-lr-warmup/)则规定了日志记录格式。

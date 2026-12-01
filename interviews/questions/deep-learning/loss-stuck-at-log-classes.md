@@ -1,6 +1,6 @@
 ---
 id: loss-stuck-at-log-classes
-title: A loss that sits at 2.3 on a ten class problem
+title: 十分类任务中损失始终停在 2.3
 card: deep-learning
 kind: debug
 level: 3
@@ -16,43 +16,43 @@ related: [deep-learning/overfit-one-batch-first, deep-learning/mse-predicts-half
 updated: 2026-11-03
 ---
 
-A ten class classifier trains for many epochs, and the cross-entropy loss sits at about 2.3 the whole time, on training data and on validation data. Nothing crashes. What does that number tell you, and in which order do you debug?
+一个十分类器训练了很多轮，无论在训练集还是验证集上，交叉熵损失始终停在 2.3 左右，程序也没有报错崩溃。这个数字说明了什么，你又会按什么顺序排查？
 
 ## Short answer
 
-Minus the natural log of one tenth is about 2.3, the loss of a model that gives every class the same probability, and the lesson's table reads a loss stuck there as a uniform prediction with no usable signal. The mean alone does not say why. Run the one batch overfit test first: a failure points at the loss, the backward pass, the optimizer hookup or misaligned labels, and a pass sends you to the data path to check that labels line up with inputs. Only then look at the learning rate, the gradients and the architecture.
+十分之一的负自然对数大约就是 2.3，这正是模型给每个类别分配相等概率时的损失值，课程的诊断表将其判定为模型在缺乏可用信号时输出了均匀分布。光看这个均值还不能确定原因。第一步应先做单批过拟合测试：如果无法过拟合，问题出在损失函数、反向传播、优化器挂载或标签对齐上；如果能通过，就去检查数据链路，确认标签和输入是否一一对应，随后再排查学习率、梯度和网络架构。
 
 ## Full answer
 
-### Reading the number
+### 解读这个数值
 
-Categorical cross-entropy on a one-hot target is minus the log of the probability of the true class. A random guess among 10 classes gives each class probability 0.1 and a loss of minus log 0.1, about 2.3. The debugging lesson's master table has this row: a loss stuck at minus log of 1 over the class count means the model predicts a uniform distribution, and the first thing to check is the data pipeline and whether labels match inputs. A model with no usable signal settles on equal logits, because that is what minimizes the expected loss over a balanced label set.
+独热编码目标上的分类交叉熵等于真实类别预测概率的负自然对数。在 10 个类别中随机猜测时，每个类别的概率为 0.1，对应的损失为负 log 0.1，约等于 2.3。神经网络调试课程的汇总表明确收录了这一条：损失停在类别数倒数的负对数，意味着模型在预测均匀分布，首要检查点是数据流水线以及标签与输入是否匹配。当模型得不到可用信号时，就会收敛到相等的 logits，因为在均衡标签集上这正是使期望损失最小化的解。
 
-### The order
+### 排查顺序
 
-1. **Overfit one batch.** Take 8 to 32 samples and train on them for a few hundred steps. The loss must go to near zero and the training accuracy to 100 percent. If it does not, the model or the loop is broken: a wrong loss, a broken backward pass, an optimizer not connected to the parameters, or inputs and labels out of step. The lesson's threshold for a pass is a final loss below 0.1.
-2. **Look at the data.** Print 5 random samples with their labels. Check that the shuffle keeps each input paired with its label, that inputs are normalized to mean 0 and standard deviation 1, and that labels have the integer type the loss expects.
-3. **Learning rate.** Try three values 10 times apart, such as 1e-2, 1e-3 and 1e-4. A rate that is far too low looks flat, but it would not sit exactly on the uniform value for many epochs.
-4. **Gradients.** All zeros points at dead ReLUs or a detached graph.
-5. **Architecture.** Only after the above: a model too small underfits, but it still beats a uniform guess on its own training data.
+1. **单批过拟合测试。** 取 8 到 32 个样本单独训练几百步，损失必须降到接近零且训练准确率达到 100%。如果做不到，说明模型或训练循环本身坏了：损失函数选错、反向传播断开、优化器未绑定参数，或者输入与标签错位。课程设定的通过阈值是最终损失低于 0.1。
+2. **查看实际数据。** 随机打印 5 个样本及其标签，核对打乱顺序时输入与标签是否保持成对、输入是否已归一化到均值 0 与标准差 1，以及标签的数据类型是否为损失函数期望的整数类型。
+3. **检查学习率。** 尝试相差 10 倍的三个值，例如 1e-2、1e-3 和 1e-4。学习率过低看起来也会走平，但通常不会很多轮一直精准停在均匀猜想值上。
+4. **查看梯度。** 梯度全零指向死亡 ReLU 或计算图被意外分离。
+5. **检查架构。** 只有在前面都确认无误后才考虑容量问题：模型太小会欠拟合，但至少在自身训练集上仍能胜过均匀猜测。
 
-### How this differs from a slow start
+### 与起步缓慢的区别
 
-A loss that starts near 2.3 and falls slowly is a learning rate or capacity question. A loss that holds at 2.3 for many epochs on the training set means no signal reaches the model at all.
+从 2.3 附近起步并缓慢下降，属于学习率或模型容量问题；而在训练集上连续多轮死死停在 2.3 不动，则说明根本没有任何有效信号传进模型。
 
 ## Follow-ups
 
-- **Level 3:** Why uniform rather than some other wrong answer? Expected: with no usable signal, equal logits minimize the expected cross-entropy over a balanced label set, and that costs the log of the class count.
-- **Level 3:** What does the overfit one batch test tell you here? Expected: whether the model and loop can learn at all; a healthy setup drives a small batch to near zero loss in a few hundred steps, and a failure means a broken loss, backward pass, optimizer hookup or misaligned labels.
-- **Level 4:** The one batch test passes and full training still sits at 2.3. Where next? Expected: the full data path, such as a shuffle that breaks the pairing of inputs and labels, or unnormalized inputs, since the model can learn when given a consistent batch.
-- **Level 4:** What distinguishes this symptom from a loss that starts at 2.3 and falls slowly? Expected: a slow fall is a learning rate or capacity question; a flat 2.3 for many epochs means no signal reaches the model.
+- **Level 3:** 为什么模型会停在均匀分布而不是其他错误答案上？ Expected: 在没有可用信号时，均衡标签集上使期望交叉熵最小的正是相等的 logits，其代价恰好是类别数的对数。
+- **Level 3:** 单批过拟合测试在这里能告诉你什么？ Expected: 它能检验模型和训练循环到底能不能学东西；正常实现能在几百步内把小批量损失压到接近零，失败则说明损失、反向传播、优化器连接或标签对齐有误。
+- **Level 4:** 单批测试通过了，但全量训练依然停在 2.3，下一步查哪里？ Expected: 查完整数据链路，例如全局打乱破坏了输入与标签的配对或未做归一化，因为模型在给定一致批次时已经证明能够学习。
+- **Level 4:** 这种现象和从 2.3 起步但下降缓慢的情况如何区分？ Expected: 缓慢下降通常是学习率或容量问题；多轮一直平在 2.3 则意味着没有任何信号到达模型。
 
 ## Wrong answers
 
-- "Train longer, it is a slow start." A flat value at the uniform loss for many epochs means no signal, not a slow one.
-- "Make the model bigger." Capacity is not the issue when the model cannot beat a uniform guess on its own training data.
-- "Lower the learning rate." The rate changes how fast the loss moves, and here it does not move at all; check the data first.
+- "多训几轮就好，这只是起步慢。" 连续多轮死守在均匀预测损失说明完全没有学习信号，而不是学得慢。
+- "把模型改大一点。" 当模型连自己的训练集都无法优于均匀猜测时，瓶颈不在模型容量。
+- "调低学习率。" 学习率改变的是损失移动的速度，而这里的损失根本纹丝不动，应当先查数据。
 
 ## Taught in
 
-The [debugging lesson](../../../phases/03-deep-learning-core/13-debugging-neural-networks/) gives the master table and the overfit one batch test, and the [loss functions lesson](../../../phases/03-deep-learning-core/05-loss-functions/) computes the uniform loss.
+[神经网络调试课程](../../../phases/03-deep-learning-core/13-debugging-neural-networks/)给出了故障汇总表和单批过拟合测试，[损失函数课程](../../../phases/03-deep-learning-core/05-loss-functions/)则计算了均匀分布对应的损失值。

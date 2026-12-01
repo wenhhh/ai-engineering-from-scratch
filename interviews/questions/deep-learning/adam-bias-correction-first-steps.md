@@ -1,6 +1,6 @@
 ---
 id: adam-bias-correction-first-steps
-title: What Adam's bias correction does in the first steps
+title: Adam 偏差校正在训练最初几步的作用
 card: deep-learning
 kind: concept
 level: 2
@@ -16,15 +16,15 @@ related: [deep-learning/adamw-not-adam-plus-l2, deep-learning/warmup-before-the-
 updated: 2026-11-03
 ---
 
-Adam keeps a running average of the gradient and a running average of its square, and divides each by one minus beta to the power t before the update. A teammate deletes those two divisions to simplify the code. What changes in the first steps of training, and when does the change stop mattering?
+Adam 优化器会维护梯度的滑动平均以及梯度平方的滑动平均，并在更新参数前将两者分别除以 1 减去 beta 的 t 次方。一位同事为了简化代码删除了这两处除法。训练最初几步会发生什么变化，这种影响又在什么时候不再重要？
 
 ## Short answer
 
-Both averages start at zero, so at step one the first moment is only (1 - beta1) times the gradient, a tenth of it with beta1 at 0.9, and the second moment is a thousandth of the squared gradient with beta2 at 0.999. The divisions rescale both to unbiased estimates. Without them the square root of the second moment is shrunk more than the first moment, so the ratio and the step come out too large while the averages warm up. The first moment's factor is close to 1 after about 50 steps, but the second moment's factor, 1 - 0.999 to the t, stays well below 1 for thousands of steps, so without the division the step stays too large for that long.
+两个滑动平均都从零开始，因此在第一步时，一阶矩只是梯度的 (1 - beta1) 倍（当 beta1 为 0.9 时仅有十分之一），而二阶矩在 beta2 为 0.999 时只有梯度平方的千分之一，这两处除法会把它们重新缩放为无偏估计。如果去掉除法，二阶矩平方根的缩小程度会大于一阶矩，导致比值和更新步长在平均项预热期间变得过大。一阶矩的校正因子在约 50 步之后就接近 1，但二阶矩的因子（1 减去 0.999 的 t 次方）在数千步内仍远低于 1，因此缺少除法会使步长在这么长的时间内一直偏大。
 
 ## Full answer
 
-### The two averages
+### 两个滑动平均
 
 ```text
 m = beta1 * m + (1 - beta1) * g        first moment, the mean gradient
@@ -34,33 +34,33 @@ v_hat = v / (1 - beta2^t)
 w = w - lr * m_hat / (sqrt(v_hat) + eps)
 ```
 
-The first moment is momentum: with beta1 at 0.9 it averages about the last ten gradients, from 1 over (1 - 0.9). The second moment sets a per-parameter step size: a weight with large gradients is divided by a large number and moves less, a weight with small gradients moves more.
+一阶矩即动量：当 beta1 为 0.9 时，根据 1 除以 (1 - 0.9)，它大约对最近十个梯度求平均。二阶矩用于设定逐参数步长：梯度较大的权重会除以一个更大的数值从而移动更少，梯度较小的权重则移动更多。
 
-### Why the averages start wrong
+### 为什么均值一开始有偏
 
-At step one, m is 0.1 times the gradient. The average has not warmed up, and the lesson calls that ten times too small. The same holds for v with a factor of 0.001. Dividing m by (1 - 0.9) at step one gives back the gradient. At step 100 the factor (1 - 0.9 to the 100) is about 1.0, so the correction is gone. The lesson's rule for the first moment: it matters for the first 10 steps or so and is irrelevant after 50. The second moment is slower. With beta2 at 0.999 its factor approaches 1 only after thousands of steps, so its correction lasts much longer.
+在第一步时，m 只有梯度的 0.1 倍。此时滑动平均尚未预热，课程称其偏小了十倍。对于 v 也同样如此，其系数仅为 0.001。在第一步将 m 除以 (1 - 0.9) 就能还原出真实的梯度。到第 100 步时，因子 (1 - 0.9 的 100 次方) 已经接近 1.0，因此校正作用基本消失。课程针对一阶矩给出的经验法则是：它主要在前 10 步左右起作用，在 50 步之后就无关紧要了。二阶矩收敛得慢得多，当 beta2 为 0.999 时，其因子要经过数千步才接近 1，因此它的校正持续时间长得多。
 
-### What the deletion does
+### 删除除法会产生什么影响
 
-The two moments are shrunk by different factors, and the update takes their ratio after a square root. The first moment is shrunk by 0.1. The second moment is shrunk by 0.001, and its square root by less than 0.1, so the denominator is too small and the step is too large. The early updates take oversized steps on statistics built from one or two gradients. The symptom is a loss that jumps in the first steps and a run that sometimes diverges before it settles.
+两个矩估计被不同比例的系数缩小，而参数更新会在开平方根之后取两者的比值。一阶矩缩小为原来的 0.1，二阶矩缩小为原来的 0.001，其平方根也远小于 0.1，结果分母过小、更新步长过大。早期的参数更新会基于仅一两个梯度统计出的均值迈出过大的步子。表现出的症状就是最初几步损失剧烈跳动，有时训练甚至在稳定下来之前就发散了。
 
-### What else guards the first steps
+### 还有什么机制保护最初几步
 
-Warmup, a small learning rate that ramps up over the first steps, protects the same period for a different reason: the correction fixes the scale of the averages, not their noise. The lesson's advice on tuning: change the learning rate first, then beta2, almost never beta1 or epsilon.
+预热（即在最初几步将学习率从较小值逐步升高）出于不同原因保护同一个阶段：偏差校正修正的是滑动平均的尺度，而不是它们的噪声。课程给出的调参建议是：先调整学习率，再调整 beta2，几乎不要改动 beta1 或 epsilon。
 
 ## Follow-ups
 
-- **Level 2:** What does the first moment estimate and what does the second? Expected: the running mean of the gradient, which is momentum, and the running mean of the squared gradient, which sets a per-parameter step size.
-- **Level 2:** With beta1 at 0.9, how many past gradients does the first moment roughly average? Expected: about ten, from 1 over (1 - 0.9).
-- **Level 3:** Why does Adam still want a warmup if bias correction exists? Expected: the correction fixes the scale of the averages, not their noise; a few steps of statistics are a poor estimate, so a small early learning rate limits the damage.
-- **Level 3:** Which Adam hyperparameter do you change first when training is unstable? Expected: the learning rate, then beta2; almost never beta1 or epsilon.
+- **Level 2:** 一阶矩和二阶矩分别估计什么？ Expected: 一阶矩估计梯度的滑动均值，即动量；二阶矩估计梯度平方的滑动均值，用于设定逐参数步长。
+- **Level 2:** 当 beta1 为 0.9 时，一阶矩大约平均了多少个历史梯度？ Expected: 大约十个，由 1 除以 (1 - 0.9) 得出。
+- **Level 3:** 既然已经有了偏差校正，为什么 Adam 仍然需要学习率预热？ Expected: 校正只修正均值尺度而不消除噪声；仅凭几步统计出的估计值质量很差，因此早期较小的学习率能限制由此带来的破坏。
+- **Level 3:** 训练不稳定时，你首先调整哪个 Adam 超参数？ Expected: 先调学习率，然后调 beta2，几乎不要改 beta1 或 epsilon。
 
 ## Wrong answers
 
-- "The division is a numerical safety term like epsilon." Epsilon guards a zero denominator; the division by one minus beta to the t corrects the zero initialization of the averages.
-- "Without it the first steps are too small, so training is only slower." The second moment's square root is shrunk more than the first moment, so the ratio and the step come out too large.
-- "Both corrections stop mattering after about 50 steps." That holds for the first moment only. With beta2 at 0.999 the second moment's factor stays well below 1 for thousands of steps.
+- "这个除法是类似 epsilon 的数值保护项。" epsilon 用来防止分母为零；除以 1 减去 beta 的 t 次方则是为了修正滑动平均的零初始化偏差。
+- "去掉后最初几步会太小，因此训练只是变慢而已。" 二阶矩平方根的缩小程度超过一阶矩，所以两者的比值和实际步长反而会过大。
+- "两个校正在大约 50 步后都不再重要。" 这只适用于一阶矩；当 beta2 为 0.999 时，二阶矩的因子在数千步内都会明显低于 1。
 
 ## Taught in
 
-The [optimizers lesson](../../../phases/03-deep-learning-core/06-optimizers/) builds Adam from scratch and works the step one example.
+[优化器课程](../../../phases/03-deep-learning-core/06-optimizers/)从零实现了 Adam，并逐步推导了第一步的计算示例。
