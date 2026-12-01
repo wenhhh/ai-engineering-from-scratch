@@ -3,7 +3,7 @@
 > 长程自主智能体（METR 从 1 小时到 8 小时的工作曲线）需要经济自主权。正在形成的**五层技术栈**是：**DePIN**（物理计算）→ **身份（Identity）**（W3C DID + 声誉资本）→ **认知（Cognition）**（RAG + MCP）→ **结算（Settlement）**（账户抽象）→ **治理（Governance）**（智能体 DAO）。生产级智能体激励网络包括 **Bittensor**（TAO 子网奖励特定任务模型）、**Fetch.ai / ASI Alliance**（ASI-1 Mini LLM + FET 代币），以及 **Gonka**（基于 Transformer 的工作量证明，将计算重新分配给有产出的 AI 任务）。学术工作方面：AAMAS 2025 的去中心化 LaMAS 使用 **Shapley 值贡献归因（Shapley-value credit attribution）**，公平奖励有贡献的智能体；Google Research 的“大语言模型机制设计”提出在单调聚合下按第二价格支付的**代币拍卖（token auctions）**。本课构建最小化智能体市场，将 Shapley 值贡献归因应用于多智能体流水线，并运行第二价格代币拍卖，让博弈论机制具体落地。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 16 协商与议价（Negotiation and Bargaining）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
 **Time:** ~75 分钟
 
@@ -61,8 +61,8 @@ Google Research（“大语言模型机制设计”）提出第二价格代币�
 
 与 DID 绑定的声誉分数由已确认贡献累积而来。一个简单更新规则：
 
-```
-rep(i, t+1) = alpha * rep(i, t) + (1 - alpha) * contribution_quality(i, t)
+```math
+\text{rep}(i, t+1) = \alpha \cdot \text{rep}(i, t) + (1 - \alpha) \cdot \text{contribution\_quality}(i, t)
 ```
 
 衰减因子 `alpha` 接近 1。声誉具有以下特征：
@@ -110,6 +110,7 @@ swarm-auction
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：各智能体的 Shapley 值；显示真实出价均衡的拍卖结果；声誉加权路由在预热后相对随机路由取得 10–20% 的质量提升。

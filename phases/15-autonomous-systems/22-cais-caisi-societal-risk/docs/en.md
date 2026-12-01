@@ -3,7 +3,7 @@
 > AI 安全中心（Center for AI Safety，CAIS；位于旧金山，2022 年由 Hendrycks 和 Zhang 创立）发布了四类风险框架：恶意使用、AI 竞赛、组织风险、失控 AI；还发布了 2023 年 5 月关于灭绝风险的声明，数百位教授和企业领导者签署。CAIS 在 2026 年的产出包括：用于前沿模型评估的 AI Dashboard、Remote Labor Index（与 Scale AI 合作）、《超级智能战略论文》（Superintelligence Strategy Paper）、AI Frontiers 通讯。另一个不同的机构是 NIST AI 标准与创新中心（Center for AI Standards and Innovation，CAISI）：面向美国政府开展自愿协议项目和非涉密能力评估，重点关注网络安全、生物和化学武器风险。CAIS 将组织风险列为四大顶层风险之一：安全文化、严格审计、多层防御和信息安全是基础，却经常为了部署速度而被牺牲。加利福尼亚州 SB-53 如果签署成为法律，将是美国首部州级灾难性风险法规。
 
 **Type:** Learn
-**Languages:** Python（标准库，四类风险清单与缓解措施匹配器）
+**Languages:** Python（标准库，四类风险清单与缓解措施匹配器）, TypeScript
 **Prerequisites:** 阶段 15 · 19（负责任扩展政策，RSP），阶段 15 · 20（准备度框架与前沿安全框架，PF + FSF）
 **Time:** 约 45 分钟
 
@@ -19,7 +19,7 @@
 
 ### CAIS：AI 安全中心（Center for AI Safety）
 
-- 成立时间：2022 年，由 Dan Hendrycks 及其同事在旧金山创立（“Zhang”指一位早期合作者，而非当前列示的联合创始人；当前领导团队请参阅 CAIS 网站）。
+- 成立时间：2022 年，由 Dan Hendrycks 和 Oliver Zhang 在旧金山创立。Hendrycks 担任执行与研究主任；Zhang 担任董事总经理。
 - 法律地位：501(c)(3) 非营利组织。
 - 2023 年代表性产出：关于灭绝风险的声明，数百位研究者和 CEO 联署。声明指出：“降低 AI 导致灭绝的风险，应当与大流行病、核战争等其他社会规模风险一样，成为全球优先事项。”
 - 2026 年产出：用于前沿模型评估的 AI Dashboard、Remote Labor Index（与 Scale AI 合作）、《超级智能战略论文》（Superintelligence Strategy Paper）、AI Frontiers 通讯。

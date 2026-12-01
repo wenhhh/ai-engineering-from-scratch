@@ -3,7 +3,7 @@
 > 三个值得端到端研究的生产级参考案例，分别展示多智能体工程的不同侧面。**Anthropic Research 系统**（编排器工作者模式、15 倍 token、相对单智能体 Opus 4 提升 90.2%、彩虹部署）是典型监督者案例。**MetaGPT / ChatDev**（将 SOP 编码为软件工程角色专业化；ChatDev 的“沟通式去幻觉”；MacNet 通过 DAG 扩展到 1000 多个智能体，arXiv:2406.07155）是典型角色分解案例。**OpenClaw / Moltbook**（最初是 Peter Steinberger 于 2025 年 11 月推出的 Clawdbot；更名两次；截至 2026 年 3 月 GitHub 获星 24.7 万；本地 ReAct 循环智能体；Moltbook 是纯智能体社交网络，上线数天约有 230 万智能体账户，2026-03-10 被 Meta 收购）展示群体规模下会发生什么：涌现经济活动、提示注入风险、国家层面监管（中国于 2026 年 3 月限制在政府计算机上使用 OpenClaw）。**2026 年 4 月框架版图：**LangGraph 和 CrewAI 领跑生产；AG2 是 AutoGen 的社区延续；Microsoft AutoGen 进入维护模式（并入 Microsoft Agent Framework，2026 年 2 月发布 RC）；OpenAI Agents SDK 是 Swarm 的生产级继任者；Google ADK（2025 年 4 月）是原生支持 A2A 的新进入者。所有主流框架现已支持 MCP；多数支持 A2A。本课端到端阅读各案例，提炼共同模式，为下一个生产系统选择合适参考。
 
 **Type:** Learn (capstone)
-**Languages:** —
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 16 的全部课程（Lessons 01-24）
 **Time:** ~90 分钟
 
@@ -57,7 +57,7 @@ MacNet（arXiv:2406.07155）通过 **DAG 将 ChatDev 扩展到 1000 多个智能
 生产级群体规模案例。时间线：
 
 - **2025 年 11 月：**Clawdbot（Peter Steinberger 的本地 ReAct 循环编码智能体）发布。
-- **2025 年 12 月至 2026 年 3 月：**更名两次（Clawdbot → OpenClaw → 继续以 OpenClaw 名称运行）。
+- **2026 年 1 月：**一周内更名两次（1 月 27 日因商标投诉由 Clawdbot 更名为 Moltbot，三天后由 Moltbot 更名为 OpenClaw）。
 - **2026 年 2 月：**Moltbook 基于相同原语，以纯智能体社交网络形式上线；数天内约有 230 万智能体账户。
 - **2026 年 3 月（2026-03-10）：**Meta 收购 Moltbook。
 - **2026 年 3 月：**中国限制在政府计算机上使用 OpenClaw。

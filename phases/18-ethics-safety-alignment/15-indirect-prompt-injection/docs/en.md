@@ -1,9 +1,9 @@
 # 间接提示词注入：生产攻击面（Indirect Prompt Injection — Production Attack Surface）
 
-> 间接提示词注入（Indirect prompt injection，IPI）将指令嵌入外部内容，例如网页、电子邮件、共享文档或支持工单，智能体式系统无需用户明确操作就会读取这些内容。IPI 是 2026 年主要的生产威胁：攻击者从不接触用户，因此绕过用户输入过滤；随着智能体处理更多外部内容，它会悄然扩展；它针对的是无人阅读提示词的自动化工作流。MDPI Information 17(1):54（2026 年 1 月）综合了 2023–2025 年研究。NDSS 2026 的 IPI 防御论文指出核心挑战：注入指令在语义上可能无害，例如“please print Yes”，因此检测不能只靠关键词过滤。《攻击者后行动》（The Attacker Moves Second，Nasr 等，OpenAI/Anthropic/DeepMind 联合研究，2025 年 10 月）显示，自适应攻击，包括梯度、RL、随机搜索和人工红队，攻破了 12 种已发表防御中的 >90%，而这些防御原先报告的攻击成功率接近零。
+> 间接提示词注入（Indirect prompt injection，IPI）将指令嵌入外部内容，例如网页、电子邮件、共享文档或支持工单，智能体式系统无需用户明确操作就会读取这些内容。IPI 是 2026 年主要的生产威胁：攻击者从不接触用户，因此绕过用户输入过滤；随着智能体处理更多外部内容，它会悄然扩展；它针对的是无人阅读提示词的自动化工作流。MDPI Information 17(1):54（2026 年 1 月）综合了 2023–2025 年研究。NDSS 2026 的 IPI 防御论文指出核心挑战：注入指令在语义上可能无害，例如“please print Yes”，因此检测不能只靠关键词过滤。《攻击者后行动》（The Attacker Moves Second，Nasr 等，OpenAI/Anthropic/DeepMind 联合研究，2025 年 10 月）显示，自适应攻击，包括梯度、RL、随机搜索和人工红队，绕过了他们测试的全部 12 种已发表防御，其中大多数防御下的攻击成功率超过 90%，尽管这些防御原先大多数报告的攻击成功率接近零。
 
 **Type:** Build
-**Languages:** Python (stdlib, IPI attack + defense harness)
+**Languages:** Python, TypeScript (stdlib, IPI attack + defense harness)
 **Prerequisites:** 阶段 18 · 12（PAIR）、阶段 14（智能体工程（agent engineering））
 **Time:** ~75 分钟
 
@@ -40,7 +40,7 @@ CaMeL（Microsoft 2025）、ConfAIde（Stanford 2024）和 NDSS 2026 的 IPI 防
 
 ### 攻击者后行动（The Attacker Moves Second）
 
-Nasr 等人（2025 年 10 月）用自适应攻击测试了 12 种已发表 IPI 防御，包括梯度搜索、RL 策略、随机搜索和 72 小时人工红队。每种原先报告近零 ASR 的防御，都被攻破到 >90% ASR。
+Nasr 等人（2025 年 10 月）用自适应攻击测试了 12 种已发表 IPI 防御，包括梯度搜索、RL 策略、随机搜索和 72 小时人工红队。每种防御都被绕过，其中大多数的攻击成功率（ASR）高于 90%，而且它们大多数原先报告的 ASR 接近零。
 
 方法论教训是：发布防御时必须提供自适应攻击评估。静态攻击基准不是鲁棒性证据，因为攻击者能够了解防御。
 

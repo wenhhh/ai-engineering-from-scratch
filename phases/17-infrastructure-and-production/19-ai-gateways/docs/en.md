@@ -9,7 +9,7 @@
 
 ## 学习目标（Learning Objectives）
 
-- 列出六项网关核心功能：路由、回退、重试、限流、密钥、可观测性和防护。
+- 列出七项网关核心功能：路由、回退、重试、限流、密钥、可观测性和防护。
 - 将 2026 年的四种网关 LiteLLM、Portkey、Kong AI、Bifrost 与其规模上限和使用场景对应起来。
 - 引用 Kong 基准：相比 Portkey 快 228%，相比 LiteLLM 快 859%，并解释为什么这对超过 500 RPS 的场景重要。
 - 根据数据驻留要求和运维预算，在自托管与托管之间做出选择。
@@ -22,7 +22,7 @@
 
 ## 概念（The Concept）
 
-### 六项核心功能（Six core features）
+### 七项核心功能（Seven core features）
 
 1. **提供商路由（provider routing）**：将 OpenAI、Anthropic、Gemini、自托管模型等放在同一个 API 后面。
 2. **回退（fallback）**：遇到 429、5xx 或质量失败时，换一个目标重试。
@@ -109,7 +109,7 @@ mx-gateway-fallback
 ## 练习（Exercises）
 
 1. 运行 `code/main.py`，配置 OpenAI→Anthropic→自托管的回退链。提供商错误率为 5% 时，预期命中率是多少？
-2. 你的基准延迟为 300ms，SLA 却要求 TTFT P99 <200ms。哪些网关能保持在预算内？
+2. 你的 SLA 要求 TTFT P99 <320ms，而模型本身在 P99 下的实测延迟已达 300ms。哪些网关能保持在预算内？
 3. 医疗客户要求自托管、PII 脱敏和审计。选择 Portkey 开源版或 Kong。
 4. 比较 LiteLLM 与 Kong：团队应在达到什么 RPS 上限时迁移？
 5. 为多租户 SaaS 设计限流策略，包括免费档、试用档和付费档。应选令牌桶还是滑动窗口？

@@ -3,7 +3,7 @@
 > 多智能体协调的强化学习传统，至今仍影响着 2026 年的 LLM 智能体系统。**MADDPG**（Lowe 等，NeurIPS 2017，arXiv:1706.02275）提出集中训练、分散执行（Centralized Training, Decentralized Execution，CTDE）：训练期间，每个评论家看到所有智能体的状态与动作；测试时只运行局部行动者。它适用于合作、竞争及混合环境。**QMIX**（Rashid 等，ICML 2018，arXiv:1803.11485）通过单调混合网络进行价值分解；各智能体的 Q 合成为联合 Q，让 `argmax` 能直接分解到各智能体，在 StarCraft Multi-Agent Challenge（SMAC）中占主导地位。**MAPPO**（Yu 等，NeurIPS 2022，arXiv:2103.01955）是采用集中式价值函数的 PPO；只需少量调优，就在 particle-world、SMAC、Google Research Football 和 Hanabi 中取得“令人意外的有效性”。这些方法支撑着必须分散行动的智能体团队的策略训练。MAPPO 是 **2026 年合作式 MARL 的默认基线**。本课从小型网格世界玩具示例构建各个模式，在接触 LLM 智能体训练前，将这三个思想练成肌肉记忆。
 
 **Type:** Learn
-**Languages:** Python (stdlib, small NumPy-free implementations)
+**Languages:** Python (stdlib, small NumPy-free implementations), TypeScript
 **Prerequisites:** Phase 09 强化学习（Reinforcement Learning）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
 **Time:** ~90 分钟
 
@@ -42,10 +42,10 @@ LLM 智能体系统越来越多地为智能体间协调训练策略：何时让�
 
 ### QMIX（2018）：价值分解（value decomposition）
 
-仅用于合作环境。全局奖励由各智能体 Q 值的单调函数求和得到：
+仅用于合作环境。联合动作价值 `Q_tot` 是各智能体 Q 值的单调混合函数：
 
-```
-Q_tot(tau, a) = f(Q_1(tau_1, a_1), ..., Q_n(tau_n, a_n)),   df/dQ_i >= 0
+```math
+Q_{\text{tot}}(\tau, a) = f\big(Q_1(\tau_1, a_1), \ldots, Q_n(\tau_n, a_n)\big), \quad \frac{\partial f}{\partial Q_i} \ge 0
 ```
 
 单调性保证：每个智能体独立选择 `argmax_{a_i} Q_i`，就可以算出 `argmax_a Q_tot`。这**恰好就是所需的分散执行性质**。训练时，混合网络根据各智能体的 Q 生成 `Q_tot`。
@@ -117,6 +117,7 @@ sw-ctde
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：独立智能体平均需要约 6 步；CTDE 变体趋于约 3.5 步（4×4 网格的最优值为 3）。即使使用脚本化策略，仍能体现模式差异。

@@ -1,9 +1,9 @@
 # 无服务器 LLM 的冷启动缓解（Cold Start Mitigation for Serverless LLMs）
 
-> 一个 20 GB 模型镜像，从冷状态到提供服务，7B 需要 5-10 分钟，70B 需要 20 多分钟。真正的无服务器（Serverless）场景中，这不是预热，而是服务中断。缓解措施作用于五层：预置节点镜像（AWS Bottlerocket 双卷架构）、模型流式加载（NVIDIA Run:ai Model Streamer，vLLM 原生集成）、GPU 显存快照（Modal 检查点，重启最多快 10 倍）、预热池（`min_workers=1`）、分层加载（ServerlessLLM 的 NVMe→DRAM→HBM 流水线，延迟降低 10-200 倍），以及传输输入词元（KB）而非 KV 缓存（GB）的在线迁移。Modal 公布的冷启动下限为 2-4s，Baseten 默认 5-10s，预热后低于一秒。本课教你测量、规划预算并叠加这五层。
+> 大模型从冷状态到提供服务需要数分钟：新节点上的 70B 模型在生成首个词元前大约需要 3-8 分钟。真正的无服务器（Serverless）场景中，这不是预热，而是服务中断。缓解措施作用于五层：预置节点镜像（AWS Bottlerocket 双卷架构）、模型流式加载（NVIDIA Run:ai Model Streamer，vLLM 原生集成）、GPU 显存快照（Modal 检查点，重启最多快 10 倍）、预热池（`min_workers=1`）、分层加载（ServerlessLLM 的 NVMe→DRAM→HBM 流水线，延迟降低 10-200 倍），外加第六种进阶模式，即传输输入词元（KB）而非 KV 缓存（GB）的在线迁移。Modal 公布的冷启动下限为 2-4s，Baseten 默认 5-10s，预热后低于一秒。本课教你测量、规划预算并叠加这五层。
 
 **Type:** Learn
-**Languages:** Python (标准库，简化冷启动路径模拟器)
+**Languages:** Python, TypeScript (标准库，简化冷启动路径模拟器)
 **Prerequisites:** 阶段 17 · 02（推理平台经济性，Inference Platform Economics）、阶段 17 · 03（GPU 自动扩缩容，GPU Autoscaling）
 **Time:** ~60 分钟
 

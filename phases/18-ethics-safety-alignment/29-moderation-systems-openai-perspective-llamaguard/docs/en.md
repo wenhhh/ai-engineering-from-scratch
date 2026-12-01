@@ -3,7 +3,7 @@
 > 生产内容审核系统将第 12–16 课定义的安全政策付诸实施。OpenAI Moderation API 的 `omni-moderation-latest`（2024）基于 GPT-4o，能在一次调用中对文本和图像分类；在多语言测试集上比前一版本提升 42%；响应结构返回 13 个类别布尔值：harassment（骚扰）、harassment/threatening（威胁性骚扰）、hate（仇恨）、hate/threatening（威胁性仇恨）、illicit（违法）、illicit/violent（暴力违法）、self-harm（自残）、self-harm/intent（自残意图）、self-harm/instructions（自残指导）、sexual（性内容）、sexual/minors（涉及未成年人的性内容）、violence（暴力）、violence/graphic（血腥暴力）。大多数开发者可以免费使用。分层模式包括输入审核（生成前）、输出审核（生成后）和自定义审核（领域规则）。异步并行调用隐藏延迟，内容被标记时可返回占位响应。Llama Guard 3/4（第 16 课）覆盖 14 个 MLCommons 危害类别，包括代码解释器滥用；v3 支持 8 种语言，v4 支持多图像。Perspective API（Google Jigsaw）早于 LLM 担任审核器的浪潮，主要提供单维度的有害内容评分，并有严重有害内容、侮辱和粗俗语言等变体，是内容审核研究的基线。弃用情况：Azure Content Moderator 于 2024 年 2 月弃用，2027 年 2 月退役，由 Azure AI Content Safety 替代。
 
 **Type:** Build
-**Languages:** Python (stdlib, three-layer moderation harness)
+**Languages:** Python, TypeScript (stdlib, three-layer moderation harness)
 **Prerequisites:** 阶段 18 · 16（Llama Guard / Garak / PyRIT）
 **Time:** ~60 分钟
 

@@ -3,7 +3,7 @@
 > 三家超大规模云服务商（Hyperscaler）采用三种策略。AWS Bedrock 是模型市场，通过同一个 API 提供 Claude、Llama、Titan、Stability 和 Cohere。Azure OpenAI 通过与 OpenAI 的独家合作，以及提供专用容量的预配吞吐量单位（Provisioned Throughput Units，PTU）开展服务。Vertex AI 以 Gemini 为先，在长上下文和多模态方面最具优势。2026 年 Artificial Analysis 对相当于 Llama 3.1 405B 的部署测得：Azure OpenAI 延迟中位数约为 50 ms，Bedrock 约为 75 ms；PTU 解释了这一差距，因为专用容量优于共享按需容量。决策标准不是“谁最快”，而是“谁的模型目录和云财务管理（FinOps）能力适合我的产品”。本课教你将权衡明确写下来，据此选型，而非凭感觉。
 
 **Type:** Learn
-**Languages:** Python (标准库，成本与延迟的简化比较器)
+**Languages:** Python, TypeScript (标准库，成本与延迟的简化比较器)
 **Prerequisites:** 阶段 11（LLM 工程，LLM Engineering）、阶段 13（工具与协议，Tools & Protocols）
 **Time:** ~60 分钟
 
@@ -34,7 +34,7 @@
 
 ### 规模化部署的延迟差距（Latency gap at scale）
 
-Artificial Analysis 持续开展基准测试。在等效的 Llama 3.1 405B 部署中（共享按需），Azure OpenAI 首词元延迟（Time to First Token，TTFT）中位数约为 50 ms，Bedrock 约为 75 ms。差距并不是 AWS 的失败，而是容量模式的差异。Azure 销售 PTU，为你的租户预留 GPU 容量。Bedrock 也提供对应的 Provisioned Throughput，但每单位起价约为 $21/小时，大多数客户仍使用共享按需容量。
+Artificial Analysis 持续开展基准测试。在等效的 Llama 3.1 405B 部署中，Azure 使用 PTU 的首词元延迟（Time to First Token，TTFT）中位数约为 50 ms，Bedrock 在共享按需模式下约为 75 ms。差距并不是 AWS 的失败，而是容量模式的差异。Azure 销售 PTU，为你的租户预留 GPU 容量。Bedrock 也提供对应的 Provisioned Throughput，但每单位起价约为 $21/小时，大多数客户仍使用共享按需容量。
 
 共享按需容量会与其他所有客户的流量竞争，专用容量不会。如果产品服务等级协议（Service Level Agreement，SLA）要求 P99 的 TTFT < 100 ms，你要么购买 Azure PTU 或 Bedrock Provisioned Throughput，要么接受默认容量下的波动。
 
@@ -96,7 +96,7 @@ i4-platform-lanes
 2. 产品需要 Claude 3.7 Sonnet 和 GPT-4o。设计双服务商部署：各模型部署到哪家云服务商，前端使用什么网关，故障转移策略是什么？
 3. 一位受监管的医疗客户要求 BAA、US-East 数据驻留，以及低于 100ms 的 P99 TTFT。选择一个平台，并用三项具体能力说明理由。
 4. 你发现本月 Bedrock 账单增至 4 倍，而流量没有变化。不使用 Application Inference Profiles 时，如何找到原因？使用配置档案后需要多久？
-5. 阅读 Azure OpenAI 和 Bedrock 定价页面。对于每月 100M 词元的 Claude 工作负载，直接 Anthropic API、Bedrock 按需模式和 Bedrock Provisioned Throughput 哪个更便宜？
+5. 阅读 Anthropic API 和 Bedrock 定价页面。对于每月 100M 词元的 Claude 工作负载，直接 Anthropic API、Bedrock 按需模式和 Bedrock Provisioned Throughput 哪个更便宜？
 
 ## 关键术语（Key Terms）
 

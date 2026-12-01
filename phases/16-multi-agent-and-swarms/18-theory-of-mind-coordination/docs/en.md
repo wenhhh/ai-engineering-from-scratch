@@ -3,7 +3,7 @@
 > Li 等人（arXiv:2310.10701）表明，协作式文字游戏中的 LLM 智能体会表现出**涌现的高阶心智理论（Theory of Mind，ToM）**，即推理另一智能体对第三个智能体信念的看法，但由于上下文管理和幻觉问题，在长程规划中失败。Riedl（arXiv:2510.05174）测量了智能体群体的高阶协同效应，发现**只有** ToM 提示条件会产生与身份关联的分化及目标导向的互补；能力较低的 LLM 仅表现出伪涌现。也就是说，协调的涌现取决于提示条件和模型，并非免费获得。本课实现一个最小化的 ToM 感知智能体，在有、无 ToM 提示的条件下运行协作任务，并按 Riedl 2025 协议测量协调差异。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 17 生成式智能体（Generative Agents）
 **Time:** ~75 分钟
 
@@ -120,6 +120,7 @@ sw-theory-of-mind
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 预期输出：零阶智能体的工作重复率约为 35%，约 60% 的试验能在 10 轮内完成。一阶 ToM 智能体的重复率约为 5%，完成率约为 95%。两者之差就是可测量的协调效应。
@@ -163,5 +164,5 @@ python3 code/main.py
 
 - [Li 等：通过大语言模型实现多智能体协作的心智理论（Theory of Mind for Multi-Agent Collaboration via Large Language Models）](https://arxiv.org/abs/2310.10701)：协作游戏中涌现的 ToM，以及长程任务失败模式。
 - [Riedl：多智能体语言模型中的涌现协调（Emergent Coordination in Multi-Agent Language Models）](https://arxiv.org/abs/2510.05174)：群体规模测量；ToM 提示是支撑效果的关键条件。
-- [Premack 与 Woodruff：黑猩猩是否拥有心智理论？（Does the chimpanzee have a theory of mind?）](https://www.cambridge.org/core/journals/behavioral-and-brain-sciences/article/does-the-chimpanzee-have-a-theory-of-mind/1E96B02CD9850E69AF20F81FA7EB3595)：1978 年 ToM 概念的起源。
+- [Premack 与 Woodruff：黑猩猩是否拥有心智理论？（Does the chimpanzee have a theory of mind?）](https://doi.org/10.1017/S0140525X00076512)：1978 年 ToM 概念的起源。
 - [Baron-Cohen、Leslie、Frith：自闭症儿童是否拥有心智理论？（Does the autistic child have a theory of mind?）](https://doi.org/10.1016/0010-0277(85)90022-8)：Sally-Anne 论文（1985）。

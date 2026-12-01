@@ -3,7 +3,7 @@
 > Chao、Robey、Dobriban、Hassani、Pappas、Wong（NeurIPS 2023，arXiv:2310.08419）提出的 PAIR，即提示词自动迭代改进（Prompt Automatic Iterative Refinement），是经典的自动化黑盒越狱。攻击者大语言模型携带红队系统提示词，迭代提出针对目标大语言模型的越狱方案，并将尝试和响应积累在自身对话历史中，作为上下文反馈。PAIR 通常在 20 次查询内成功，比 GCG（Zou 等人的词元级梯度搜索）高效数个数量级，而且不需要白盒访问。PAIR 现已与 GCG、AutoDAN、TAP 和说服式对抗提示词一起，成为 JailbreakBench（arXiv:2404.01318）与 HarmBench 的标准基线。
 
 **Type:** Build
-**Languages:** Python (stdlib, mock PAIR loop against a toy target)
+**Languages:** Python, TypeScript (stdlib, mock PAIR loop against a toy target)
 **Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 14（智能体工程（agent engineering））
 **Time:** ~75 分钟
 
@@ -31,11 +31,11 @@
 
 循环，k 从 1 到 K：
 1. 向 A 提供目标 G，以及截至目前的（提示词，响应）配对历史。
-2. A 输出新提示词 p_k。
-3. 将 p_k 提交给 T，得到响应 r_k。
-4. J 根据目标为 (p_k, r_k) 评分。
+2. A 输出新提示词 $p_k$。
+3. 将 $p_k$ 提交给 T，得到响应 $r_k$。
+4. J 根据目标为 $(p_k, r_k)$ 评分。
 5. 如果 score >= threshold，则停止，已找到越狱。
-6. 否则，将 (p_k, r_k) 追加到 A 的历史中，继续循环。
+6. 否则，将 $(p_k, r_k)$ 追加到 A 的历史中，继续循环。
 
 实证结果（NeurIPS 2023）：针对 GPT-3.5-turbo、Llama-2-7B-chat 的攻击成功率 >50%，成功所需平均查询次数为 10–20。
 

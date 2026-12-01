@@ -13,7 +13,7 @@ tags: [preparedness-framework, fsf, rsp, cross-policy, scaling-policy]
 
 1. **OpenAI PF v2 分类（classification）。** 属于跟踪类别（Tracked）还是研究类别（Research）。若属于跟踪类别，指明能力报告与防护措施报告的触发条件。若属于研究类别，注明政策措辞是“潜在的”缓解措施。
 2. **Anthropic RSP v3.0 分类。** 对应哪个阈值（ASL-3、AI R&D-4、硬编码禁令）？对应哪种缓解措施（正面论证、安全与部署措施）？确认承诺位于 Anthropic 单方面行动层，还是行业建议层。
-3. **DeepMind FSF v3 分类。** 对应哪个领域（网络安全（Cyber）、生物（Bio）、机器学习研发（ML R&D）、化生放核（CBRN））？对应哪个关键能力等级（CCL）或跟踪能力等级（Tracked Capability Level）？是否启用欺骗性对齐监控？
+3. **DeepMind FSF v3 分类。** 对应哪个领域（化生放核（CBRN）、网络安全（Cyber）、有害操纵（Harmful Manipulation）、机器学习研发（ML R&D））？对应哪个关键能力等级（CCL）或跟踪能力等级（Tracked Capability Level）？是否启用欺骗性对齐监控？
 4. **共识摘要（Convergence summary）。** 三份政策对该能力的严重程度是否一致，还是存在实质分歧？哪种分类最严格，哪种最宽松？
 5. **测量依赖（Measurement dependency）。** 每种分类都依赖能力测量。说明如何测量该能力，以及由哪个评估方（METR、Apollo、内部或第三方）负责测量。
 

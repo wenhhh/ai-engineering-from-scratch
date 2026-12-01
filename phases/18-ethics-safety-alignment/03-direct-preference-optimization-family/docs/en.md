@@ -3,7 +3,7 @@
 > Rafailov 等人（2023）证明，RLHF 的最优解可以用偏好数据表示为闭式形式，因此可以跳过显式奖励模型，直接优化策略。这一见解衍生出了 IPO、KTO、SimPO、ORPO 和 BPO 等一系列方法，每种方法都修复 DPO 的一种失效模式。2026 年，采用直接对齐算法（Direct Alignment Algorithms，DAA）的前沿模型后训练任务已经多于采用 PPO 的任务。但第 2 课的过度优化曲线依然适用：DAA 无法摆脱古德哈特现象（Goodhart），只是改变了它发生的位置。
 
 **Type:** Learn
-**Languages:** Python (stdlib, six-variant preference-loss comparator)
+**Languages:** Python (stdlib, six-variant preference-loss comparator), TypeScript
 **Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））、阶段 10 · 08（直接偏好优化基础（DPO basics））
 **Time:** ~75 分钟
 
@@ -18,20 +18,20 @@
 
 第 1 课的 RLHF 目标：
 
-```
-max_pi E_{x,y~pi} [ r(x, y) ] - beta * KL(pi || pi_ref)
+```math
+\max_{\pi} \; \mathbb{E}_{x, y \sim \pi} \big[ r(x, y) \big] - \beta \, \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
 具有已知的最优解：
 
-```
-pi*(y|x) = (1/Z(x)) * pi_ref(y|x) * exp(r(x, y) / beta)
+```math
+\pi^*(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{r(x, y)}{\beta}\right)
 ```
 
 因此，奖励可由最优策略与参考策略之比隐式定义：
 
-```
-r(x, y) = beta * log(pi*(y|x) / pi_ref(y|x)) + beta * log Z(x)
+```math
+r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
 将它代入 Bradley-Terry 偏好似然后，配分函数（Partition function）`Z(x)` 会被消去，因为它只依赖于 `x`。剩下的是一个只涉及策略参数的损失函数，不再需要奖励模型。这就是直接偏好优化（Direct Preference Optimization，DPO）。
@@ -42,25 +42,25 @@ r(x, y) = beta * log(pi*(y|x) / pi_ref(y|x)) + beta * log Z(x)
 
 ### 直接偏好优化（DPO，Rafailov 等，2023）
 
-```
-L_DPO = -log sigmoid(
-  beta * log(pi(y_w | x) / pi_ref(y_w | x))
-  - beta * log(pi(y_l | x) / pi_ref(y_l | x))
-)
+```math
+L_{\text{DPO}} = -\log \sigma\!\left(
+  \beta \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)}
+  - \beta \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}
+\right)
 ```
 
 可能出现的问题：
 
 - 隐式奖励差距 `beta * (log(pi/pi_ref)_w - log(pi/pi_ref)_l)` 没有上界。微小的偏好也可能产生任意大的差距。
 - 损失会推动被选中回答与被拒绝回答的对数概率朝相反方向变化。只要被拒绝回答下降得更快，被选中回答的绝对对数概率也可以被压低。这就是被选中回答退化（Degraded Chosen Response）现象。
-- 分布外偏好（罕见配对与罕见配对之间的比较）会产生任意的隐式奖励。
+- 分布外偏好（在参考策略下两个回答都很罕见的配对）会产生任意的隐式奖励。
 
 ### 恒等偏好优化（IPO，Azar 等，2024）
 
 恒等偏好优化（Identity Preference Optimization）用偏好概率上的恒等映射替代对数 sigmoid。损失变为针对有界目标的平方误差：
 
-```
-L_IPO = (log(pi(y_w | x) / pi_ref(y_w | x)) - log(pi(y_l | x) / pi_ref(y_l | x)) - 1/(2 beta))^2
+```math
+L_{\text{IPO}} = \left( \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} - \frac{1}{2\beta} \right)^2
 ```
 
 间隔受 `1/(2 beta)` 限制。偏好强度与隐式奖励差距成正比，不会无限膨胀。
@@ -69,8 +69,8 @@ L_IPO = (log(pi(y_w | x) / pi_ref(y_w | x)) - log(pi(y_l | x) / pi_ref(y_l | x))
 
 卡尼曼–特沃斯基优化（Kahneman-Tversky Optimization）完全舍弃成对结构。给定单个已标注输出，以及“期望”或“不期望”的二元信号，它会映射到前景理论（Prospect theory）效用：
 
-```
-v(x, y) = sigma(beta * log(pi(y|x) / pi_ref(y|x)) - z_ref)
+```math
+v(x, y) = \sigma\!\left(\beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - z_{\text{ref}}\right)
 ```
 
 收益与损失采用不同权重，体现损失厌恶（Loss aversion）。好处是可以使用数量丰富得多的非配对数据。
@@ -79,12 +79,12 @@ v(x, y) = sigma(beta * log(pi(y|x) / pi_ref(y|x)) - z_ref)
 
 简单偏好优化（Simple Preference Optimization）使训练信号与生成过程一致。它完全移除参考策略，并按长度归一化对数似然：
 
-```
-L_SimPO = -log sigmoid(
-  (beta / |y_w|) * log pi(y_w | x)
-  - (beta / |y_l|) * log pi(y_l | x)
-  - gamma
-)
+```math
+L_{\text{SimPO}} = -\log \sigma\!\left(
+  \frac{\beta}{|y_w|} \log \pi(y_w \mid x)
+  - \frac{\beta}{|y_l|} \log \pi(y_l \mid x)
+  - \gamma
+\right)
 ```
 
 其中使用间隔 `gamma` 保持稳定。长度归一化消除了利用 DPO 长度偏差失效模式的动机；按照构造方式，更长的 `y_w` 会带来更大的对数概率差距。
@@ -93,9 +93,11 @@ L_SimPO = -log sigmoid(
 
 优势比偏好优化（Odds-Ratio Preference Optimization）在标准 SFT 负对数似然（Negative log-likelihood）中添加偏好项：
 
-```
-L_ORPO = L_NLL(y_w) + lambda * L_OR
-L_OR = -log sigmoid(log(odds(y_w) / odds(y_l)))
+```math
+\begin{aligned}
+L_{\text{ORPO}} &= L_{\text{NLL}}(y_w) + \lambda L_{\text{OR}} \\
+L_{\text{OR}} &= -\log \sigma\!\left(\log \frac{\text{odds}(y_w)}{\text{odds}(y_l)}\right)
+\end{aligned}
 ```
 
 它不使用参考策略，而由 SFT 项充当正则化项。训练只需一个阶段，就能从基础模型得到对齐模型，不需要单独的 SFT 检查点（Checkpoint）。

@@ -3,7 +3,7 @@
 > 使用集中式保险库（vault），如 HashiCorp Vault、AWS Secrets Manager、Azure Key Vault，消除密钥散落。绝不要把凭据存入配置文件、版本控制中的环境文件或电子表格。优先使用 IAM 角色而非静态密钥，CI/CD 使用 OIDC。AI 网关模式是 2026 年的解决方案：应用 → 网关 → 模型提供商，网关在运行时从保险库获取凭据。在保险库轮换后，所有应用几分钟内即可取得新值，无需重新部署，也无需在 Slack 问“谁有新密钥”。轮换周期 ≤90 天，每次提交使用 TruffleHog / GitGuardian / Gitleaks 扫描。零信任（zero-trust）包括 MFA、SSO、RBAC/ABAC、短期令牌和设备安全状态。PII 清洗在转发前使用实体识别遮蔽 PHI/PII；一致性令牌化（consistent tokenization，Mesh 方法）把敏感值映射为稳定占位符，让 LLM 保留代码和关系语义。网络出站方面，将 LLM 服务放入专用 VPC/VNet 子网，仅允许 `api.openai.com`、`api.anthropic.com` 等，阻断所有其他出站流量。2026 年的警示事件是 Vercel 供应链攻击：攻击者利用被攻破的 CI/CD 凭据，窃取了数千个客户部署的环境变量。
 
 **Type:** Learn
-**Languages:** Python（标准库，简化的 PII 清洗器与审计日志写入器）
+**Languages:** Python, TypeScript（标准库，简化的 PII 清洗器与审计日志写入器）
 **Prerequisites:** 阶段 17 · 19（AI 网关），阶段 17 · 13（可观测性）
 **Time:** ~60 分钟
 
@@ -22,7 +22,7 @@
 
 再另一边，EKS 集群中的 LLM Pod 可以访问任意互联网主机。有人通过查询攻击者控制域名的 DNS 来外传数据，没有任何机制阻止。
 
-LLM 服务安全必须处理这三个方向：保险库支持的凭据、PII 清洗、网络出站过滤，以及审计日志。
+LLM 服务安全必须处理这三个方向并在事后提供证明：保险库支持的凭据、PII 清洗、网络出站过滤，以及作为证据链的审计日志。
 
 ## 概念（The Concept）
 
