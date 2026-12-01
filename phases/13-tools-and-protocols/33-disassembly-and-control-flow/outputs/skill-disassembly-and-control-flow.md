@@ -1,71 +1,71 @@
 ---
 name: disassembly-and-control-flow
-description: Turn an object file and a function name into a checked listing, basic blocks, typed edges, dominators, and a record of every unresolved transfer.
+description: 将目标文件和函数名转化为经过核验的反汇编列表、基本块、带类型边、支配关系，以及每一处未解析转移的记录。
 version: 1.0.0
 phase: 13
 lesson: 33
 tags: [reverse-engineering, x86-64, disassembly, control-flow-graph, dominators, jump-tables, relocations]
 ---
 
-Given a relocatable or linked x86-64 object that you built yourself and one function in it, produce a disassembly whose instruction boundaries are checked, a control-flow graph whose edges carry their evidence, and a list of what stayed unknown. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个你自行构建的可重定位或已链接 x86-64 目标文件以及其中的一个函数，生成一份指令边界经过核验的反汇编列表、一份每条边都带有证据的控制流图，以及一份仍未知内容的清单。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The object file and the exact compiler and command that produced it.
-- A reference listing from `llvm-objdump -d` captured from the same object and stored beside it.
-- The function name or entry address, and the section that holds the code.
-- The symbol table with function sizes, and the `.rela.*` sections when the object is not linked.
-- The decoder from lesson 33 (`code/main.py`) or an equivalent that raises on an unknown opcode.
+- 目标文件以及生成它的确切编译器和构建命令。
+- 从同一目标文件捕获并保存在旁边的 `llvm-objdump -d` 参考反汇编列表。
+- 函数名称或入口地址，以及保存代码的节。
+- 包含函数大小的符号表；如果目标文件尚未链接，还需 `.rela.*` 重定位节。
+- 第 33 课的解码器（`code/main.py`）或等效的会在遇到未知操作码时抛出异常的解码器。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Run the decoder as a linear sweep over the whole code section and compare every instruction with the reference listing by address, bytes, and text. Stop and fix the decoder on the first mismatch. Record the instruction count that agreed.
-2. Run recursive descent from the function entry with the function extent as the limit. Record the visit order, the conflicts, and every unresolved indirect jump or call with its address.
-3. For each unresolved indirect jump, match the table idiom: the register the jump reads, the `add` that produced it, the indexed load, the RIP-relative `lea`, and the bounds check. Resolve the `lea` through its relocation with `S + A + (end - P)`. Read the entries through `.rela.rodata` when the object is relocatable, or from the bytes when it is linked. Record the evidence kind for each target.
-4. Rerun the descent with the recovered tables and build basic blocks: leaders are the entry, every direct or table target, and every instruction after a transfer. Tag each edge `fallthrough`, `taken`, `jump`, or `table`.
-5. Compute immediate dominators with the iterative algorithm in reverse postorder. List the back edges as loops.
-6. Account for every byte in the function extent as claimed by the descent, claimed only by the sweep, or claimed by neither. Classify the second group as padding or data and the third as unreachable or missing.
-7. Look for loads through a RIP-relative `lea` that do not feed a jump. Report each as a value table with its entries and evidence, and say that it changes a load and not the control flow.
-8. Write every remaining indirect transfer, conflict, and undecodable byte as an unknown with its address and the bytes you saw.
+1. 将解码器作为线性扫描在整个代码节上运行，并按地址、字节和文本逐条与参考列表比对。遇到第一处不一致时即停止并修复解码器。记录达成一致的指令总数。
+2. 以函数范围为界，从函数入口出发运行递归下降。记录访问顺序、冲突位置，以及每个未解析的间接跳转或间接调用及其地址。
+3. 对每个未解析的间接跳转匹配跳转表惯用模式：跳转指令读取的寄存器、生成该寄存器的 `add`、带变址的加载指令、RIP 相对寻址 `lea` 以及边界检查。使用 `S + A + (end - P)` 通过重定位解析 `lea`。目标文件为可重定位时通过 `.rela.rodata` 读取表项，已链接时直接从字节读取。记录每个目标的证据类型。
+4. 带着恢复出的表重新运行递归下降并构建基本块：首领包括入口、每个直接或跳转表目标，以及任何控制转移指令之后的指令。将每条边标记为 `fallthrough`、`taken`、`jump` 或 `table`。
+5. 按逆后序运行迭代算法计算直接支配节点，并将回边列为循环。
+6. 统计函数范围内每个字节的归属：被递归下降认领、仅被线性扫描认领，或两者均未认领。将第二类划分为填充或数据，将第三类划分为不可达或缺失。
+7. 查找通过 RIP 相对 `lea` 加载但并不流向跳转指令的位置。将它们分别报告为值表，附带表项与证据，并说明它改变的是加载值而非控制流。
+8. 将其余每一处未解析的间接转移、冲突以及无法解码的字节连同地址和观察到的字节一起记为未知项。
 
-## Required report
+## 必需报告内容（Required report）
 
-For the function, report:
+针对该函数，报告以下内容：
 
-- object name, compiler, build command, and reference listing path
-- oracle agreement as agreed over compared instructions
-- instruction count under the sweep, the plain descent, and the descent with tables
-- block list with start, end, and instruction count
-- edge list with kind and, for `table` edges, the relocation or byte offset that produced the target
-- immediate dominator of every block and the back edges
-- byte accounting: code claimed, padding claimed by the sweep, data bytes, bytes never reached
-- every table with section, offset, entry size, count, entries, and evidence kind
-- every unknown with address, bytes, and the reason the analysis stopped
+- 目标文件名称、编译器、构建命令以及参考列表路径
+- 参照一致性统计，写明一致指令数与比对指令总数
+- 线性扫描、纯递归下降以及带表恢复的递归下降各自的指令数
+- 包含起始地址、结束地址与指令数的基本块列表
+- 包含边类型的边列表，以及 `table` 边对应的重定位或字节偏移依据
+- 每个基本块的直接支配节点以及回边列表
+- 字节归属统计：已认领代码字节、扫描误认填充字节、数据字节、从未到达字节
+- 每张表的所属节、偏移、表项大小、条目数、条目值与证据类型
+- 每个未知项的地址、字节以及分析停止的原因
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Trusting a listing because every byte decoded.
-- Treating agreement with `llvm-objdump` as proof of reachability. The oracle is itself a linear sweep.
-- Guessing an opcode the decoder does not know instead of raising.
-- Reading more than 15 bytes for one instruction or reading past the section end.
-- Resolving a RIP-relative operand without adding the distance from the relocation field to the end of the instruction.
-- Reading a jump table from zero bytes in a relocatable object instead of from its relocations.
-- Reporting a value table as a jump table, or a jump table as dead code.
-- Dropping an unresolved indirect transfer from the report.
-- Counting padding after the last return as function code.
-- Computing dominators over blocks the entry cannot reach.
-- Capturing the oracle from a different compiler or object than the one under analysis.
+- 仅仅因为每个字节都能解码就轻信反汇编列表。
+- 把与 `llvm-objdump` 一致当作可达性的证明；参照工具本身也是线性扫描。
+- 猜测解码器不认识的操作码，而不是抛出异常。
+- 单条指令读取超过 15 个字节，或越过节末尾继续读取。
+- 解析 RIP 相对操作数时未加上重定位字段到指令末尾的距离。
+- 在可重定位目标文件中直接从零字节读取跳转表，而不是从重定位记录读取。
+- 把值表报成跳转表，或把跳转表报成死代码。
+- 在报告中遗漏任何未解析的间接控制转移。
+- 把最后一条返回指令之后的填充字节计入函数代码。
+- 在入口无法到达的基本块上计算支配节点。
+- 从与当前分析对象不同的编译器或目标文件中捕获参照列表。
 
-## Produce
+## 输出结构（Produce）
 
-Return these sections:
+返回以下章节：
 
-1. Oracle: instructions compared, instructions agreed, first mismatch if any.
-2. Methods: instruction and byte counts for the sweep, the descent, and the descent with tables.
-3. Blocks and Edges: the typed graph with the evidence for every table edge.
-4. Dominators and Loops: the immediate dominator table and the back edges.
-5. Tables: jump tables and value tables with entries and evidence kind.
-6. Byte Accounting: claimed, padding, data, unreached, with address ranges.
-7. Unknowns: every address where the analysis stopped and why.
+1. 参照核验（Oracle）：已比对指令数、一致指令数，以及第一处不一致（如有）。
+2. 方法对比（Methods）：线性扫描、递归下降与带表递归下降的指令数和字节数。
+3. 基本块与边（Blocks and Edges）：带类型的控制流图，以及每条跳转表边的证据。
+4. 支配节点与循环（Dominators and Loops）：直接支配节点表与回边列表。
+5. 表格清单（Tables）：跳转表与值表的条目及证据类型。
+6. 字节归属（Byte Accounting）：已认领、填充、数据与未到达字节及其地址范围。
+7. 未知项（Unknowns）：分析停止的每个地址及原因。
 
-End with the first unknown. If there is none, state the oracle agreement count and the number of table targets proven by relocation.
+最后以第一处未知项收尾；如果不存在未知项，则写明参照一致的指令总数以及通过重定位证明的跳转表目标数量。

@@ -1,78 +1,78 @@
 {
   "lesson": "35-evidence-confidence-and-unknowns",
-  "title": "Evidence, Confidence, and Unknowns in Binary Analysis",
+  "title": "二进制分析中的证据、置信度与未知项（Evidence, Confidence, and Unknowns in Binary Analysis）",
   "questions": [
     {
       "stage": "pre",
-      "question": "rea gives every Evidence record a confidence value. Which set of values does the schema allow?",
+      "question": "rea 为每条 Evidence 记录赋予一个 confidence 值。模式允许哪些取值？",
       "options": [
-        "A number from 0.0 to 1.0",
-        "observed, derived, or inferred",
-        "pass, fail, or unknown",
-        "low, medium, high, or critical"
+        "0.0 到 1.0 之间的连续小数",
+        "observed、derived 或 inferred",
+        "pass、fail 或 unknown 之一",
+        "low、medium、high 或 critical"
       ],
       "correct": 1,
-      "explanation": "Confidence is a three-value enum in src/domain/evidence.ts. Severity and completion statuses are different fields with their own values."
+      "explanation": "置信度是 src/domain/evidence.ts 中定义的三值枚举；严重度和完成状态是具有各自取值的不同字段。"
     },
     {
       "stage": "check",
-      "question": "Two people run the same rea query on the same object file in different folders on different machines. What happens to evidence_id?",
+      "question": "两个人在不同机器的不同目录下对同一目标文件运行相同的 rea 查询。evidence_id 会怎样？",
       "options": [
-        "It differs because the local path differs",
-        "It is the same because the hash excludes name and local_path",
-        "It is the same only when the folder names match",
-        "It differs because the machine clock differs"
+        "不同，因为两台机器上文件存放的本地路径不同",
+        "相同，哈希排除 name 和 local_path",
+        "仅当两人的目录结构与名称完全一致时才相同",
+        "不同，因为两台机器的系统时钟和用户名不同"
       ],
       "correct": 1,
-      "explanation": "The semantic projection keeps the subject digest, format, and architecture and drops name and local_path. The same observation of the same bytes gets the same id anywhere."
+      "explanation": "语义投影保留主体的摘要、格式与架构，并丢弃 name 与 local_path。对同一批字节的相同观测在任何地方都会得到相同的 ID。"
     },
     {
       "stage": "check",
-      "question": "A claim says grade(55) == 0. The ledger holds the Ghidra pseudocode record and the derived table model. What is the claim's status?",
+      "question": "一条断言称 grade(55) == 0。账本中存有 Ghidra 伪代码记录和推导值表模型。该断言的状态是什么？",
       "options": [
-        "pass, because the pseudocode record is observed",
-        "pass, because two records agree with the claim",
-        "fail, because the pseudocode shows a different expression",
-        "unsupported, because no observed run states the result"
+        "pass，因为 Ghidra 伪代码记录本身是 observed",
+        "pass，因为已有两条独立记录同时支持该断言",
+        "fail，因为伪代码表面上展示了不同的表达式",
+        "unsupported，因为没有任何实证运行记录"
       ],
       "correct": 3,
-      "explanation": "The pseudocode is an observation of what Ghidra printed, not of what the function returns. Only an observed run of the function can promote a behaviour claim."
+      "explanation": "伪代码是对“Ghidra 打印了什么”的观测，而不是对函数实际返回值的观测。只有实证运行记录才能晋升行为断言。"
     },
     {
       "stage": "check",
-      "question": "A snapshot was saved under profile digest a04af771. A later rea release changes jump_table_evidence to a v2 contract. What does the cache do with the snapshot?",
+      "question": "某快照保存于配置文件摘要 a04af771 下。新版 rea 将 jump_table_evidence 升级为 v2 契约。缓存如何处理该快照？",
       "options": [
-        "Starts Ghidra and overwrites the old entries",
-        "Replays the entries and marks each one stale",
-        "Refuses the import with profile_mismatch",
-        "Replays only the entries that have no jump table"
+        "自动启动 Ghidra 重新分析并覆盖旧条目",
+        "照常重放全部条目但把每条标记为已过期",
+        "拒绝导入并报错 profile_mismatch",
+        "仅重放那些不涉及跳转表的其余查询条目"
       ],
       "correct": 2,
-      "explanation": "The profile digest covers every contract version string. A changed version gives a new digest, and the snapshot no longer matches the active binding."
+      "explanation": "配置文件摘要覆盖了每一个契约版本字符串。版本号一变，摘要就会改变，旧快照便不再匹配当前激活绑定。"
     },
     {
       "stage": "post",
-      "question": "What closes a residual unknown with the disposition verified?",
+      "question": "什么条件才能以 verified 处置方式关闭一个残留未知项？",
       "options": [
-        "At least one evidence id with the required confidence and authority",
-        "Removing the unknown from the ledger",
-        "A rationale sentence written by the analyst",
-        "A new revision with status resolved and an empty evidence list"
+        "至少一条具备所需置信度与权威来源的证据 ID",
+        "直接将该未知项条目从账本结构中删除",
+        "由分析者撰写的纯文字推理与理由说明",
+        "状态为 resolved 但证据列表为空的新修订"
       ],
       "correct": 0,
-      "explanation": "A verified resolution names evidence ids, and the ledger checks that each one is observed and carries the authority the unknown asked for."
+      "explanation": "verified 解决记录必须列出证据 ID，且账本会核验每一条证据是否均为 observed 并带有未知项所要求的权威来源。"
     },
     {
       "stage": "post",
-      "question": "Runs of the host build showed grade(95) == 4 and grade(100) == 4. The claim covers every score from 90 to 100. Which status is correct?",
+      "question": "宿主机运行证明了 grade(95) == 4 和 grade(100) == 4，而断言覆盖 90 到 100 的所有分数。哪项状态正确？",
       "options": [
-        "unknown, because 2 of 11 inputs have observed runs",
-        "pass, because every observed run agreed with the claim",
-        "unsupported, because the x86-64 object itself never ran",
-        "fail, because nine inputs were never run"
+        "unknown，因 11 个输入中仅 2 个有运行记录",
+        "pass，因为所有已执行的运行都与断言一致",
+        "unsupported，因为 x86-64 原文件未直接运行",
+        "fail，因为其中仍有九个输入从来没有运行过"
       ],
       "correct": 0,
-      "explanation": "Partial coverage is unknown, not pass and not fail. The unknown record stays open until the other nine inputs have observed runs."
+      "explanation": "部分覆盖的状态是 unknown，既非 pass 也非 fail。未知项记录保持开启，直到其余九个输入也获得实证运行。"
     }
   ]
 }

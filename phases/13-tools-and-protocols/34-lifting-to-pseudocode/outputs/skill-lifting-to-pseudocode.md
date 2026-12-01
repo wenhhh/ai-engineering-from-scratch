@@ -1,77 +1,77 @@
 ---
 name: lifting-to-pseudocode
-description: Lift one compiled function to pseudocode with a derivation for every line, then reconcile it with the decompiler's text.
+description: 将单个已编译函数提升为逐行可溯源的伪代码，并与反编译器输出文本核对一致。
 version: 1.0.0
 phase: 13
 lesson: 34
 tags: [reverse-engineering, decompilation, ir, ssa, structuring, ghidra, rea]
 ---
 
-Given a function in an object file or executable that you built or are authorized to analyze, produce two things. First, pseudocode where every line traces back to instructions. Second, a difference table against the decompiler's output. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定你自行构建或已获授权分析的目标文件或可执行文件中的一个函数，产出两项内容：第一，每一行都能追溯回具体机器指令的伪代码；第二，与反编译器输出对比的差异表。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The target file, its SHA-256, the compiler and flags that produced it, and the written authorization to analyze it.
-- The function name or entry address and the section that holds it.
-- A reference disassembly from `llvm-objdump -d -r` or the decompiler's instruction view.
-- The relocation records that apply to the function body.
-- The calling convention of the target (System V AMD64 psABI section 3.2.3 for x86-64 Linux objects).
-- The decompiler text for the same function, with the provider name and version, for example Ghidra 12.1.4 through rea 6.5.0.
-- The source of the function when the target is your own fixture, for the behaviour comparison.
+- 目标文件及其 SHA-256、生成它的编译器与编译参数，以及对该文件的书面分析授权。
+- 函数名称或入口地址，以及包含该函数的节。
+- 来自 `llvm-objdump -d -r` 或反编译器指令视图的参考反汇编列表。
+- 适用于该函数体内部的全部重定位记录。
+- 目标平台的调用约定（例如 x86-64 Linux 目标文件采用 System V AMD64 psABI 第 3.2.3 节）。
+- 同一函数的反编译器输出文本，注明提供方名称与版本（例如通过 rea 6.5.0 调用的 Ghidra 12.1.4）。
+- 若目标为自有夹具，还需提供该函数的源码，用于行为一致性比对。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Decode the function from its first byte to the next function start. Compare every instruction with the reference disassembly by address, bytes, and text. Stop on the first disagreement.
-2. Split the instructions into basic blocks at jump targets and after every jump or return. Record successors and predecessors. Compute immediate dominators in reverse postorder.
-3. Lift every instruction to IR statements. Model flag-setting instructions as writes to one `flags` variable and every conditional jump as a read of it. Keep the stack pointer and frame pointer out of the IR and turn frame slots into named locals.
-4. Resolve every RIP-relative operand through its relocation: target = symbol + addend + the distance from the displacement field to the end of the instruction. Name the target by section and offset.
-5. Take parameters from the calling convention. A register in the argument sequence that is read before any write is a parameter. The highest such register fixes the count. Never take a callee-saved register as a parameter.
-6. Build SSA: place phi functions on the iterated dominance frontier of each variable's definitions, then rename with a dominator tree walk. Record the width of every definition.
-7. Simplify: fold condition codes against `cmp` and `test`, fold casts, turn scaled loads into element accesses, and recognize the multiply-and-shift division idiom only when the multiplier equals the ceiling of a power of two over the divisor and the error bound holds.
-8. Substitute a value into its only use when the use is in the same block and no store or call sits between them. Substitute constants anywhere except into a phi. Remove definitions with no uses and no side effect. Repeat until nothing changes.
-9. Coalesce each phi with its arguments into one variable. Give variables names that show the register or slot they came from. Infer `int` or `long` from width and a pointer type from use as a scaled load base, and share the type along copies.
-10. Structure: use the immediate post-dominator as the join of a conditional. Emit `if`, `if` with `else`, or an early return. Detect loops from back edges. Emit `while` when the header exits and `do while` when the latch exits. Report an indirect jump as unresolved instead of guessing targets.
-11. Compile the pseudocode with the target triple and `-Wall -Werror`. When the source is available, compile the source and the pseudocode into separate programs with one driver and compare their outputs over an input grid.
-12. Place the decompiler text next to the pseudocode. For every line that differs, write the instruction that explains the difference, or write that the difference is a decompiler guess with no instruction behind it.
+1. 从函数第一个字节解码到下一个函数起点。按地址、字节和文本逐条与参考反汇编比对，遇到第一处不一致即停止。
+2. 在跳转目标以及每条跳转或返回指令之后切分基本块。记录前驱与后继，并按逆后序计算直接支配节点。
+3. 将每条指令提升为 IR 语句。把设置条件码的指令建模为写入同一个 `flags` 变量，把每个条件跳转建模为读取它。将栈指针与帧指针排除在 IR 之外，把栈帧槽位转换为具名局部变量。
+4. 通过重定位解析每个 RIP 相对操作数：目标 = 符号 + 加数 + 位移字段到指令末尾的距离。用节名加偏移命名该目标。
+5. 按调用约定确定参数。凡是在首次写入前就被读取的参数寄存器均视为形参，序号最高的此类寄存器决定参数数量。绝不将调用方保存（Callee-saved）寄存器视为形参。
+6. 构建 SSA：在每个变量定值的迭代支配边界上放置 phi 函数，然后沿支配树遍历并重命名。记录每次定值的位宽。
+7. 执行化简：将条件码与 `cmp`、`test` 折叠，消除冗余类型转换，将带比例因子的内存加载转为数组元素访问，且仅当乘数等于 2 的幂除以除数的上取整并满足误差界时，才识别乘法加移位除法惯用模式。
+8. 当某一定值只有唯一一次使用、位于同一基本块内且中间没有内存存储或函数调用时，将该值替换入使用点。常量可替换到除 phi 以外的任意位置。删除无任何使用且无副作用的定值。重复直到不再变化。
+9. 将每个 phi 与其全部实参合并为单一变量，并以体现来源寄存器或栈槽位的名称命名。根据位宽推断 `int` 或 `long`，根据作为带比例加载基址的用法推断指针类型，并沿拷贝传播类型。
+10. 控制流结构化：用直接后支配节点作为条件分支汇合点，输出 `if`、带 `else` 的 `if` 或提前返回；用回边检测循环，循环头退出时输出 `while`，锁存块退出时输出 `do while`。遇到间接跳转应报告为未解析，绝不猜测目标。
+11. 使用目标三元组及 `-Wall -Werror` 编译伪代码。若有源码可用，将源码与伪代码分别编译进配有同一驱动程序的独立程序，并在输入网格上比对两者输出。
+12. 将反编译器文本与你的伪代码并排放置。针对每一行存在差异之处，写明解释该差异的机器指令，或明确指出该差异是没有指令支撑的反编译器猜测。
 
-## Required matrix
+## 必需矩阵（Required matrix）
 
-For every function, report:
+针对每个函数，报告以下内容：
 
-- function name, address range, instruction count, block count, and phi count
-- decoder agreement with the reference disassembly: every instruction or the first address that differs
-- each parameter with its register, width, and inferred type
-- each table read with its relocation, section offset, element width, and the bound that fixed its length
-- each idiom recognized, with the arithmetic that justifies it
-- each structure emitted (if, if-else, early return, while, do while, unresolved indirect jump)
-- compile result and behaviour comparison result with the input grid used
-- the difference table against the decompiler: line, our text, their text, instruction or guess
+- 函数名、地址范围、指令数、基本块数以及 phi 函数数量
+- 解码器与参考反汇编的一致情况：全部一致或首个分歧地址
+- 每个形参对应的寄存器、位宽及推断类型
+- 每次查表读取对应的重定位、节内偏移、元素宽度以及确定表长的边界依据
+- 每个被识别的惯用模式及其证明算术过程
+- 输出的每种控制流结构（if、if-else、提前返回、while、do while、未解析的间接跳转）
+- 编译结果以及标明所用输入网格的行为比对结果
+- 与反编译器的差异表：行号、我方文本、对方文本、指令依据或猜测说明
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Trusting a decompiler signature, return type, or parameter count without checking the register reads and writes behind it.
-- Taking a callee-saved register or a register first written inside the function as a parameter.
-- Folding a multiply-and-shift into a division without checking the multiplier and the error bound.
-- Guessing the targets of an indirect jump from nearby code.
-- Reading a table past the next referenced address or the section end.
-- Substituting a loaded value across a store or a call.
-- Emitting `goto` for a shape that an `if`, `while`, or `do while` covers.
-- Declaring the pseudocode correct because it compiles. Compiling proves syntax, the behaviour comparison proves semantics.
-- Accepting a refinement model's edit that replaces a visible unknown with an invented field, type, callee, or guard.
-- Analyzing software you do not own or are not authorized to analyze.
+- 未核查背后的寄存器读写就轻信反编译器的签名、返回类型或参数数量。
+- 将调用方保存寄存器或在函数内先被写入的寄存器当作形参。
+- 未校验乘数与误差上界就把乘法加移位折叠成除法。
+- 根据邻近代码猜测间接跳转的目标地址。
+- 越过下一个被引用地址或节末尾继续读取数据表。
+- 跨过内存存储指令或函数调用替换已加载的值。
+- 对本可用 `if`、`while` 或 `do while` 表达的结构输出 `goto`。
+- 仅仅因为伪代码能通过编译就宣称它正确；编译只证明语法，行为比对才证明语义。
+- 接受精炼模型用凭空捏造的字段、类型、被调函数或守卫条件替换显式未知项的修改。
+- 分析非自己所有或未获授权分析的软件。
 
-## Produce
+## 输出结构（Produce）
 
-Return these sections:
+返回以下章节：
 
-1. Target: file, SHA-256, compiler, flags, authorization.
-2. Decoder Agreement: instruction count and the reference comparison result.
-3. Graph: blocks, successors, immediate dominators, loops.
-4. IR and SSA: the statement listings with versions and phi functions.
-5. Pseudocode: the structured text with its data definitions.
-6. Types: every parameter, local, and return type with the evidence for each.
-7. Decompiler Comparison: the difference table with the instruction or guess for each line.
-8. Proof: compile result and the behaviour comparison over the input grid.
-9. Unknowns: unresolved jumps, unapplied relocations, types that the machine code cannot fix.
+1. 分析目标（Target）：文件、SHA-256、编译器、编译参数及授权说明。
+2. 解码一致性（Decoder Agreement）：指令数以及与参考反汇编的比对结果。
+3. 控制流图（Graph）：基本块、后继、直接支配节点与循环。
+4. IR 与 SSA（IR and SSA）：带版本号与 phi 函数的语句列表。
+5. 伪代码（Pseudocode）：结构化后的文本及其数据表定义。
+6. 类型推导（Types）：每个形参、局部变量与返回类型的推导依据。
+7. 反编译器对照（Decompiler Comparison）：逐行标明指令依据或猜测的差异表。
+8. 等价性证明（Proof）：编译结果以及在输入网格上的行为比对结果。
+9. 未知项（Unknowns）：未解析的跳转、未应用的重定位，以及机器码无法确定的类型。
 
-End with the first line of the decompiler text that no instruction supports. If every line is supported, state the input grid that proved the behaviour equal.
+最后以反编译器文本中第一行没有任何指令支撑的代码收尾；若每一行均有指令支撑，则写明证明行为等价所使用的输入网格。
