@@ -1,63 +1,63 @@
 ---
 name: binary-diffing-and-symbolic-execution
-description: Match the functions of two builds you compiled with staged signatures and stated confidence, explain every unmatched or changed function, and solve for the inputs that reach a chosen path with a bounded search and a production solver.
+description: 用分阶段签名与明确置信度匹配你自己编译的两份构建中的函数，解释每个未匹配或已更改的函数，并用有界搜索及生产求解器求解到达选定路径的输入。
 version: 1.0.0
 phase: 13
 lesson: 44
 tags: [reverse-engineering, binary-diffing, function-matching, relocations, symbolic-execution, constraint-solving, angr, z3, ghidra, radare2]
 ---
 
-Given two relocatable or linked x86-64 objects that you built yourself, their reference listings, and a function whose inputs you want, produce a function-level diff whose every match names the signature that produced it, and a path report whose every leaf carries a solved input. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定两个由你自己构建的可重定位或已链接 x86-64 目标文件、它们的参照反汇编清单，以及一个你希望求解输入的函数，产出一份每条匹配都写明产出签名的函数级差异报告，以及一份每个叶子节点都附带已求得输入的路径报告。此技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- Two objects, the exact compiler and command for each, and the SHA-256 of each.
-- A reference listing from `llvm-objdump -d` for each object, captured from the same bytes.
-- The symbol tables with function sizes and the `.rela.*` sections when the objects are not linked.
-- The lesson 44 differ (`code/main.py`) or an equivalent that reads bytes, relocations, mnemonics, and blocks.
-- For the solving task: the IR of the function from lesson 34 or a hand lift with one instruction address per statement, the parameter widths, and the concrete tables the function reads.
-- Optional: radiff2, Ghidra with Version Tracking, angr, and z3 for the cross-checks.
+- 两份目标文件、生成各自的确切编译器与编译命令，以及两者的 SHA-256 摘要。
+- 从同一批字节采集的、两份目标文件各自的 `llvm-objdump -d` 参照清单。
+- 带有函数大小的符号表，以及（若目标文件未链接）`.rela.*` 重定位节。
+- 第 44 课的差异对比器（`code/main.py`）或能够读取字节、重定位、助记符与基本块的等价实现。
+- 针对求解任务：来自第 34 课的函数 IR（或手工提升且每条语句对应一个指令地址的 IR）、参数位宽，以及函数读取的具体数据表。
+- 可选：用于交叉校验的 radiff2、带 Version Tracking 的 Ghidra、angr 与 z3。
 
-## Procedure
+## 执行步骤（Procedure）
 
-1. Verify each listing against its object byte for byte. Stop on the first mismatch. A stale listing is a changed fixture.
-2. Build one record per function: bytes, bytes with relocation fields zeroed, mnemonic sequence, reachable basic blocks with typed edges, jump-table targets from `.rela.rodata`, and the table the `lea` relocation points at when a bounds check and an indexed load exist.
-3. Run the stages in order and record the stage that produced each match: exact bytes, masked bytes, mnemonics, flow-graph shape, names. A signature matches only when its value is unique on both sides. Record the quality of the stage with the match.
-4. Rerun the stages with names second when symbols exist. Compare the two match sets. A structural match that the name stage contradicts is a false match; report it with the shape that caused it.
-5. For every match, compare the referenced tables. Same code with different constants is a modified function.
-6. Repeat the diff on loaded images: lay out the allocated sections, apply `S + A - P` to every PC-relative field and `S + A` to every absolute field, and diff again. A function that matched on exact bytes in the objects and only on masked bytes in the images moved relative to its data.
-7. Compute a similarity for every pair as `1 - levenshtein / max(len)` over the raw bytes and state which bytes went into it. When comparing with radiff2, state whether relocations were applied, because the fingerprint changes.
-8. For the function to solve: enumerate paths over the IR, add each branch condition to the path, and drop a fork the solver cannot satisfy. Bound every symbolic loop counter or cap the blocks per path, and report the paths the cap cut.
-9. Solve each leaf for the inputs you want: a return value, a reached block, or an equality between two builds. Report the bound of the search and the count, minimum, maximum, and one sample inside it.
-10. When a production solver is available, run the same queries through angr or z3 and compare class bounds, satisfiability, and the models. Evaluate every model with the IR evaluator before you report it.
+1. 逐字节核对每份反汇编清单与其目标文件。遇到第一处不匹配即停止——陈旧清单意味着夹具已经失效。
+2. 为每个函数构建一条记录：原始字节、重定位字段清零后的字节、助记符序列、带类型边的可达基本块、来自 `.rela.rodata` 的跳转表目标，以及在存在边界检查和索引加载时 `lea` 重定位所指向的数据表。
+3. 按顺序运行各匹配阶段并记录产生每条匹配的阶段：精确字节、屏蔽字节、助记符、控制流图形状、名称。只有签名值在两侧都唯一时才构成匹配。将阶段质量等级一并记录在匹配结果中。
+4. 当符号存在时，改用将名称放在第二顺位的阶段顺序重跑一遍，并对比两组匹配集合。被名称阶段推翻的结构匹配属于误匹配；报告该误匹配及导致它的图形状。
+5. 对每一组匹配，比对双方引用的数据表。代码相同但常量不同属于被修改的函数。
+6. 在已加载镜像上重复差异对比：排布已分配节，对每个 PC 相对字段应用 `S + A - P`、对每个绝对地址字段应用 `S + A`，然后再次对比。在目标文件中按精确字节匹配、而在镜像中退化为屏蔽字节匹配的函数，说明它相对于自身数据发生了位置移动。
+7. 基于原始字节按 `1 - levenshtein / max(len)` 计算每对函数的相似度，并写明参与计算的字节范围。与 radiff2 对比时，说明是否应用了重定位，因为这会改变指纹内容。
+8. 针对待求解函数：在 IR 上枚举路径，沿途添加每条分支条件，并丢弃求解器判定不可满足的分叉。为每个符号循环计数器设置界限或限制每条路径的最大块数，并报告被上限截断的路径数。
+9. 为每个叶子节点求解你所需的输入：某个返回值、某个到达的基本块，或两份构建间的等价性检查。报告搜索界限，以及界限内解的数量、最小值、最大值和一个样本。
+10. 当生产级求解器可用时，用 angr 或 z3 运行相同查询并对比等价类边界、可满足性与具体模型。报告任何模型前，先用 IR 求值器校验它。
 
-## Output
+## 输出要求（Output）
 
-For the diff, report:
+对于差异对比，报告以下内容：
 
-- object names, compiler, commands, hashes, and listing files
-- per function: size, instruction count, blocks, edges, relocations, and the five signatures
-- the match list with stage, quality, agreeing signatures, similarity, name agreement, and table equality
-- unmatched functions on each side with the nearest candidate and its similarity
-- the object-view and image-view results side by side, with the section layout and the displacement that changed
-- the tool comparison table: your stage, radiff2 verdict and ratio, Ghidra correlators that matched
+- 目标文件名称、编译器、构建命令、哈希摘要与反汇编清单文件
+- 按函数列出：大小、指令数、基本块、边、重定位记录以及五种签名
+- 匹配列表，包含阶段、质量、一致签名、相似度、名称是否一致以及数据表是否相等
+- 两侧未匹配的函数，附带最接近的候选对象及其相似度
+- 并排对比的目标文件视图与镜像视图结果，附带节布局及发生变化的位移值
+- 工具对比表：本课阶段、radiff2 判定与比率、命中的 Ghidra 关联器
 
-For the solving, report:
+对于符号求解，报告以下内容：
 
-- the IR with one instruction address per statement and the check that it covers the listing once
-- the path list with trace, condition, return expression, and status (returned or truncated)
-- per leaf: solved input count, minimum, maximum, sample, and the bound used
-- the production solver's answer to the same query and whether the classes agree
-- the loop bound or step cap and how many paths it cut
+- 每条语句附带一个指令地址的 IR，以及覆盖清单恰好一次的核对结果
+- 路径列表，包含执行轨迹、路径条件、返回表达式及状态（已返回或已截断）
+- 按叶子节点列出：已求得输入数、最小值、最大值、样本及所用搜索界限
+- 生产级求解器对同一查询的回答，以及双方等价类是否一致
+- 循环界限或步数上限，以及它截断了多少条路径
 
-## Failure modes
+## 常见失效模式（Failure modes）
 
-- Trusting a byte hash on a loaded image. Relocated displacements differ when sections move; mask the fields or diff the objects.
-- Trusting a masked hash on a relocatable object. The fields are already zero, so masking changes nothing and the relocation records and the referenced constants carry the difference.
-- Accepting a flow-graph shape match without a second signature. Small diamonds are the shape of many functions.
-- Running structural stages before names on a build with symbols and then not checking the result against the names.
-- Comparing a similarity ratio with a tool's ratio without the same bytes. radiff2 fingerprints the blocks its analysis found, and the count changes when relocations are applied.
-- Reporting a solver model as the input. It is one model; another solver returns another.
-- Running a symbolic loop without a bound or a cap and waiting.
-- Reporting a bounded search result as unsatisfiable. It is unsatisfiable inside the bound only.
-- Claiming agreement with a tool you did not run. Describe closed tools from their documentation and say so.
+- 在已加载镜像上盲信字节哈希。节位置移动后重定位位移会变化；应屏蔽重定位字段或直接对比未链接目标文件。
+- 在可重定位目标文件上盲信屏蔽哈希。目标文件里的重定位字段原本就是零，屏蔽不会改变任何字节，真正的差异在重定位记录与引用常量中。
+- 在没有第二个签名支持的情况下接受控制流图形状匹配。小型四块菱形是许多无关函数的共同形状。
+- 在带符号构建上把结构阶段放在名称之前运行，事后却不用名称核对结果。
+- 未确认对比字节范围相同就直接将相似度比率与外部工具比较。radiff2 只对分析找到的基本块计算指纹，应用重定位后字节计数会改变。
+- 把求解器返回的单个模型当作全部或唯一输入。它只是一个满足约束的见证，换个求解器会得到另一个。
+- 在没有界限或步数上限的情况下运行符号循环并无限等待。
+- 将有界搜索的不可满足结果报为全局不可满足。它只说明在当前搜索界限内无解。
+- 声称与从未实际运行过的工具达成一致。对于闭源工具应说明仅依据官方文档。
