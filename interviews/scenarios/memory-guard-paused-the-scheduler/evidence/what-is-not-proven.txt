@@ -4,4 +4,4 @@ lines: 123-123
 lang: text
 note: 单独一段。查看哪些日志当时没有保留下来。
 ---
-We did not keep the server logs of those three starts. The guard log shows the scheduler growing by 36.7 GiB in 5 seconds, which is the size of a KV pool allocation. The guard was correct by its own rule: the scheduler was the fastest-growing process. Seconds later the guard logged "Back to normal", because the pool was complete. We agreed with the owner of the machine to stop the guard for the time of our runs.
+这三次启动的服务器日志我们没有保留。但守护日志清楚记录了调度器在 5 秒内暴涨了 36.7 GiB——正好是分配 KV 池的体量。守护进程按自己的规则判断完全没错：调度器确实是当时增长最快的进程。几秒之后因为 KV 池已分配结束，守护进程又打印了“Back to normal”。我们在与机器主人沟通后，测试期间临时停用了该守护进程。

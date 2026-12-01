@@ -4,4 +4,4 @@ lines: 95-95
 lang: text
 note: 用一句话说明当消息只给出任务 ID 时具体实现会如何处理。
 ---
-Five SDKs infer the context for the agent and store the message as sent, and the reference SDK generates a new one. Send both ids, and the difference never reaches you.
+有五个 SDK 会为智能体推断上下文并按发送原样存储消息，而参考 SDK 会生成一个新的上下文。只要同时发送两个 ID，你就不会遇到这种差异。

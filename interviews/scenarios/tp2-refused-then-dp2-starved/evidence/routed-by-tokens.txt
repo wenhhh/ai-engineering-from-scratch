@@ -4,4 +4,4 @@ lines: 169-169
 lang: text
 note: 对比 64 并发下的三个吞吐量数字，并阅读关于时钟频率的警示。
 ---
-At 64 users the pair gave 114.7 tok/s routed by tokens, against 41.7 with round robin and 250.9 on one L4. At 8 users it gave 92.1 against 64.2 and 112.6. The median TTFT at 64 users fell from 4,763 to 3,977 ms. The median clock at 64 users was 1,020 MHz, against 675 MHz in the round-robin run. So part of the gain can be the card.
+在 64 用户下，按 token 路由的双卡输出吞吐达到 114.7 tok/s，高于轮询的 41.7 tok/s，但仍低于单卡 L4 的 250.9 tok/s；在 8 用户下为 92.1 tok/s，对比轮询的 64.2 和单卡的 112.6。64 用户下的中位 TTFT 从 4,763 ms 降至 3,977 ms。该运行在 64 用户时的中位时钟为 1,020 MHz，高于轮询运行时的 675 MHz，因此部分收益也可能来自显卡主频回升。

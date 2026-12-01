@@ -4,8 +4,8 @@ lines: 67-71
 lang: text
 note: 规则 3 说明了签名无法覆盖卡片中的哪一部分。
 ---
-Each entry holds a base64url `protected` header and `signature` {{proto AgentCardSignature}}, and a verifier rebuilds the signed bytes from the received card under three rules {{spec §8.4.1}}:
+每个条目包含 base64url 编码的 `protected` 头和 `signature` {{proto AgentCardSignature}}，验证方按照三条规则从收到的名片重建被签名的字节序列 {{spec §8.4.1}}：
 
-1. **Field presence.** A field marked `REQUIRED` must always be present, even when its value is the default {{spec §8.4.1}}. A field with the `optional` keyword stays whenever it was set, and any other field at its default value is dropped.
-2. **RFC 8785.** The JSON Canonicalization Scheme sorts object keys, fixes one form for each value, and removes whitespace {{spec §8.4.1}}.
-3. **No signatures.** The `signatures` field must be left out of the signed content, because a signature cannot cover itself {{spec §8.4.1}}.
+1. **字段存在性。** 标记为 `REQUIRED` 的字段必须始终保留，即使其值为默认值 {{spec §8.4.1}}。带有 `optional` 关键字的字段只要被显式设置就保留，其他处于默认值的字段则被丢弃。
+2. **RFC 8785。** JSON 规范化方案（JCS）对对象键排序、为每个值固定唯一格式，并移除所有空白字符 {{spec §8.4.1}}。
+3. **不包含签名字段。** 必须从被签名内容中排除 `signatures` 字段，因为签名无法覆盖它自身 {{spec §8.4.1}}。

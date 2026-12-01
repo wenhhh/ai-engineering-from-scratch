@@ -4,10 +4,10 @@ lines: 86-92
 lang: text
 note: 找出最终裁决三条命令各自命运的那一步。
 ---
-1. `preempt_yolo` `pre_tool_use` hooks run first, and no mode or allow rule can bypass their deny or ask.
-2. A `deny` pattern blocks the call.
-3. An `allow` pattern approves it.
-4. An `ask` pattern prompts the user.
-5. With no match, the safety mode applies to the call's label.
-6. On a mode ask, default `pre_tool_use` hooks can allow, deny, or ask.
-7. With no decision, the user is asked.
+1. 首先运行带有 `preempt_yolo` 的 `pre_tool_use` 钩子，任何安全模式或 `allow` 规则都无法绕过它返回的拒绝或询问。
+2. 命中 deny 模式则直接阻止调用。
+3. 命中 allow 模式则批准调用。
+4. 命中 `ask` 模式则向用户询问。
+5. 未命中任何模式时，按安全模式对照调用标签裁决。
+6. 若安全模式决定询问，默认 `pre_tool_use` 钩子可以放行、拒绝或维持询问。
+7. 仍无最终决定时，向用户询问。

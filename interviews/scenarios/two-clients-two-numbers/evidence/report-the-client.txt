@@ -4,9 +4,9 @@ lines: 353-358
 lang: text
 note: 阅读最后一句。
 ---
-- Our client read a median TTFT 3 to 10 percent higher than `vllm bench serve`. At 16 and 64 users, it read an output throughput 2 to 8 percent lower. At one user, one of its rounds read a higher throughput than every other round, so we give no throughput gap there.
-- The Python and the Rust versions of `vllm bench serve` agreed within the noise.
-- The clients send different prompt tokens from their random datasets, so part of a small gap can come from the prompts.
-- Temperature 0.7 raised the median TPOT over temperature 0. It was 10 to 13 percent higher at one user, and 3 to 6 percent higher at 16 and 64 users.
+- 我们的客户端测得的中位 TTFT 比 `vllm bench serve` 高 3% 到 10%；在 16 与 64 用户时测得的输出吞吐低 2% 到 8%（单用户时有一轮反常高于所有其他轮次，因此此处不报单用户差距）。
+- Python 版与 Rust 版 `vllm bench serve` 的结果在噪声范围内基本一致。
+- 各客户端的随机数据集生成的提示词 token 并不相同，因此小幅差异中有一部分可能源自提示词本身。
+- 温度 0.7 相对温度 0 拉高了中位 TPOT：单用户时高出 10% 到 13%，16 与 64 用户时高出 3% 到 6%。
 
-So a gap of a few percent between two published numbers can come from the client alone. Report the client and the temperature with every result.
+因此，不同公开结果之间百分之几的差距可能完全来自客户端差异。发布任何结果时，请一并报告所用客户端与采样温度。

@@ -4,14 +4,14 @@ lines: 23-33
 lang: text
 note: 查看每步提示词数、每条提示词的回答数、回答长度上限，以及引擎显存比例。
 ---
-| Setting | Value |
+| 设置项 | 参数值 |
 |---|---|
-| Prompts per step | 32 (`--rollout-batch-size`) |
-| Answers per prompt | 8 (`--n-samples-per-prompt`) |
-| Samples per optimizer step | 256 (`--global-batch-size`) |
-| Answer limit | 1,024 tokens |
-| Temperature | 1 |
-| Learning rate | 1e-6, constant |
-| Trainer | FSDP on one GPU, colocated with the engine |
-| Engine memory fraction | 0.4 |
-| Weight update bucket | 536870912 bytes, 512 MiB |
+| 每步提示词数 | 32 (`--rollout-batch-size`) |
+| 每条提示词回答数 | 8 (`--n-samples-per-prompt`) |
+| 每次优化器更新样本数 | 256 (`--global-batch-size`) |
+| 回答长度上限 | 1,024 词元 |
+| 采样温度 | 1 |
+| 学习率 | 1e-6，恒定 |
+| 训练器 | 单卡 FSDP，与推理引擎同卡部署 |
+| 引擎静态显存占比 | 0.4 |
+| 权重更新分桶大小 | 536870912 字节，512 MiB |

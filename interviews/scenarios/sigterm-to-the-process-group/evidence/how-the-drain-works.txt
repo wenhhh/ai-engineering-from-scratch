@@ -4,4 +4,4 @@ lines: 98-98
 lang: text
 note: 留意状态标志、两个定时器以及各个步骤的执行顺序。
 ---
-On SIGTERM, the HTTP server sets `gracefully_exit`, and `/health` starts to return 503. A watchdog in the tokenizer manager checks the flag every 5 s {{code}}. It then logs the remaining requests every 5 s until none remain. Then it sends `ShutdownReq` to the schedulers and gives them 15 s to exit before it kills them. [Figure 7.1](#fig-7-1) shows this path and the two paths that skip the drain.
+收到 SIGTERM 后，HTTP 服务端会设置 `gracefully_exit`，`/health` 随即开始返回 503。TokenizerManager 中的看门狗每 5 秒检查一次该标志 {{code}}，随后每 5 秒打印一次剩余请求数直至归零，接着向各调度器发送 `ShutdownReq`，并留出 15 秒等待其退出，超时再强杀。[图 7.1](#fig-7-1) 展示了这条优雅退出路径以及会跳过排空（drain）的另外两条路径。

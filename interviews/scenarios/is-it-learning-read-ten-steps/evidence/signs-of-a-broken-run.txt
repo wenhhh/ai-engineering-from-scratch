@@ -4,9 +4,9 @@ lines: 75-80
 lang: text
 note: 四行内容，每行给出具体含义与对应的参考页面。
 ---
-| What you see | What it means | Where to go |
+| 观察到的现象 | 含义 | 处理参考 |
 |---|---|---|
-| no step lines after ten minutes | the engine or the trainer did not start | [section 7.1](#s-troubleshoot-by-symptom) |
-| `503 Service Unavailable` lines that do not stop for minutes | the rollout engine died. Short bursts of a minute or less can come from a healthy engine | [section 1.2](#s-add-a-watchdog) |
-| the log probability gap grows step after step | the trainer and the engine hold different weights | [section 5.2](#s-check-the-first-step) |
-| the reward stays flat and many groups score the same | most groups give no learning signal | [section 3.1](#s-train-math-on-gsm8k) |
+| 十分钟后仍没有任何 step 日志行 | 引擎或训练器未能启动 | [第 7.1 节](#s-troubleshoot-by-symptom) |
+| `503 Service Unavailable` 持续数分钟不停 | rollout 引擎已崩溃。一分钟以内的短时突发可能只是引擎繁忙 | [第 1.2 节](#s-add-a-watchdog) |
+| 对数概率差逐 step 持续增大 | 训练器与引擎持有的权重不一致 | [第 5.2 节](#s-check-the-first-step) |
+| 奖励停滞不前，且大量分组得分完全相同 | 大多数分组没有提供学习信号 | [第 3.1 节](#s-train-math-on-gsm8k) |

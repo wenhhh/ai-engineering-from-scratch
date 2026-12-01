@@ -16,7 +16,7 @@ related: [protocols/two-error-layers]
 updated: 2026-11-03
 ---
 
-一个客户端用下面这段循环收集 MCP 服务器的工具列表：
+一个客户端程序使用下面这段分批拉取循环收集 MCP 服务器的工具列表：
 
 ```python
 tools = []

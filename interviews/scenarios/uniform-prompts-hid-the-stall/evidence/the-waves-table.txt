@@ -4,13 +4,13 @@ lines: 98-107
 lang: text
 note: 先看比例 1 下的 P99 ITL 列，再看比例 0 下的该列。
 ---
-### L4, waves: 64 prompts at 16 users, by length ratio (1.0 means equal lengths)
+### L4，waves：16 用户 64 条提示词，按长度比（1.0 表示等长） {#s-ref-lab-notes-l4-waves-64-prompts-at-16-users-by-length-ratio-1-0-means-equal-}
 
-| Ratio | Config | Output tok/s (min to max) | Median TTFT | Median TPOT | P99 ITL (min to max) | Median SM clock |
+| 长度比 | 配置 | 输出 tok/s（最小至最大） | 中位 TTFT | 中位 TPOT | P99 ITL（最小至最大） | 中位 SM 时钟 |
 |---|---|---|---|---|---|---|
-| 0 | `vllm` | 174.4 (164.1 to 195.0) | 284 ms | 75.0 ms | 202 (180 to 215) ms | 1,493 MHz |
-| 0 | `sglang` | 158.2 (146.7 to 176.9) | 283 ms | 86.7 ms | 302 (287 to 305) ms | 1,485 MHz |
-| 0.5 | `vllm` | 169.6 (165.2 to 173.4) | 353 ms | 81.4 ms | 191 (189 to 219) ms | 1,455 MHz |
-| 0.5 | `sglang` | 159.6 (155.8 to 162.0) | 325 ms | 87.8 ms | 363 (360 to 370) ms | 1,470 MHz |
-| 1 | `vllm` | 181.7 (181.7 to 182.8) | 1,499 ms | 76.8 ms | 502 (500 to 503) ms | 1,410 MHz |
-| 1 | `sglang` | 182.3 (181.5 to 182.7) | 1,775 ms | 74.7 ms | 81 (79 to 81) ms | 1,440 MHz |
+| 0 | `vllm` | 174.4 (164.1 至 195.0) | 284 ms | 75.0 ms | 202 (180 至 215) ms | 1,493 MHz |
+| 0 | `sglang` | 158.2 (146.7 至 176.9) | 283 ms | 86.7 ms | 302 (287 至 305) ms | 1,485 MHz |
+| 0.5 | `vllm` | 169.6 (165.2 至 173.4) | 353 ms | 81.4 ms | 191 (189 至 219) ms | 1,455 MHz |
+| 0.5 | `sglang` | 159.6 (155.8 至 162.0) | 325 ms | 87.8 ms | 363 (360 至 370) ms | 1,470 MHz |
+| 1 | `vllm` | 181.7 (181.7 至 182.8) | 1,499 ms | 76.8 ms | 502 (500 至 503) ms | 1,410 MHz |
+| 1 | `sglang` | 182.3 (181.5 至 182.7) | 1,775 ms | 74.7 ms | 81 (79 至 81) ms | 1,440 MHz |

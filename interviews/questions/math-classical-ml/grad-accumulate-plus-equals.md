@@ -16,7 +16,7 @@ related: [math-classical-ml/reverse-mode-one-pass, math-classical-ml/gradient-ch
 updated: 2026-11-03
 ---
 
-下面是一套小型自动求导引擎中的乘法运算实现。
+下面是一套从零编写的小型自动求导引擎中负责实现乘法运算的代码片段。
 
 ```python
 def __mul__(self, other):

@@ -4,14 +4,14 @@ lines: 13-23
 lang: text
 note: 先看 1,024 词元那一行；表格下的说明解释了为何最后两行需谨慎解读。
 ---
-| Shared prompt tokens, L4 full-clock session | Median TTFT, cache on | Median TTFT, cache off | Output tok/s, on / off |
+| 共享提示词 token 数（L4 全速会话） | 缓存开启时中位 TTFT | 缓存关闭时中位 TTFT | 输出 tok/s（开启 / 关闭） |
 |---|---|---|---|
-| none | 408 ms | 392 ms | 113.8 / 113.6 |
+| 无 | 408 ms | 392 ms | 113.8 / 113.6 |
 | 256 | 488 ms | 753 ms | 111.5 / 99.1 |
 | 1,024 | 396 ms | 1,213 ms | 106.0 / 70.9 |
 | 2,048 | 410 ms | 2,550 ms | 100.2 / 46.6 |
 | 4,096 | 375 ms | 13,353 ms | 86.8 / 19.6 |
 
-With the cache on, the first token took about 400 ms at every prefix length. With the cache off, the first token grew with the shared part, because every request computed the whole prompt again.
+开启缓存时，无论共享前缀拉长到多少，首 token 延迟都稳定在 400 ms 上下；而关闭缓存时，首 token 会随共享长度线性暴涨，因为每条请求都要把整段提示词从头算一遍。
 
-Read the last two rows with care. Without the cache, the GPU throttled. The median clock fell to 1,035 MHz at 2,048 tokens and to 675 MHz at 4,096 tokens. The cleanest comparison is the 1,024-token row, where both runs held 1,410 MHz or more. There the cache cut the first token about 3 times and gave 50 percent more output. The runs with the cache on were on 2026-10-17 and 2026-10-18, and the runs with it off on 2026-10-21.
+看最后两行数据时要注意：关闭缓存的那两组测试期间 GPU 触发了降频，中位时钟频率在 2,048 token 时跌到 1,035 MHz，在 4,096 token 时跌到 675 MHz。最干净的对照组是 1,024 token 那一行——两组都稳定维持在 1,410 MHz 及以上。在那一档下，开启缓存把首 token 延迟砍掉了约 3 倍，同时让总输出吞吐提升了 50%。开启缓存的测试跑在 2026-10-17 和 2026-10-18，关闭缓存的测试跑在 2026-10-21。

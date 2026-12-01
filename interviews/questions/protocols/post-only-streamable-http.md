@@ -20,7 +20,7 @@ updated: 2026-11-03
 
 ## Short answer
 
-这三项做法都不属于当前协议修订。端点只接受 POST 请求：`GET /mcp` 和 `DELETE /mcp` 返回 `405`，`Mcp-Session-Id` 会被忽略且绝不会签发，`Last-Event-ID` 同样会被忽略因为流不支持恢复。变更通知改为通过客户端发起的 `subscriptions/listen` POST 请求传回（其响应保持为 SSE 打开状态），而一旦流断开，则由客户端发起新的监听请求并重新拉取受影响的数据。
+这三项做法都不属于当前协议修订，因为端点只接受单一方法的 `POST` 请求：`GET /mcp` 和 `DELETE /mcp` 返回 `405`，`Mcp-Session-Id` 会被忽略且绝不会签发，`Last-Event-ID` 同样会被忽略因为流不支持恢复。变更通知改为通过客户端发起的 `subscriptions/listen` POST 请求传回（其响应保持为 SSE 打开状态），而一旦流断开，则由客户端发起新的监听请求并重新拉取受影响的数据。
 
 ## Full answer
 

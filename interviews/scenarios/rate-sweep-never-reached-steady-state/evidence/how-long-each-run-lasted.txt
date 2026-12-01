@@ -4,6 +4,6 @@ lines: 199-201
 lang: text
 note: 最后一句话给出了运行时长：至少 32 条提示词，或持续 30 秒的到达窗口。
 ---
-### The same pair at a fixed arrival rate
+### 同一对引擎运行固定到达速率 {#s-reading-other-peoples-benchmarks-the-same-pair-at-a-fixed-arrival-rate}
 
-A closed loop sends a new request only when one comes back, so the engine sets the pace. Production traffic does not wait for the engine. We ran the rate sweep of [section 5.1](#s-sglang-benchmark-serving) on the same pair, with the same pools and the same rules for heat and clock. Requests arrived at a Poisson rate from 0.5 to 16 per second, with 512 input and 128 output tokens. Each run sent at least 32 prompts, or 30 seconds of arrivals.
+闭环测试只在一个请求返回后才发下一个，因此节奏完全由引擎决定；生产流量可不会等引擎。我们在同一对引擎、同等 KV 池及相同散热锁频规则下运行了[第 5.1 节](#s-sglang-benchmark-serving)的速率扫描：请求以 0.5 到 16 次/秒的泊松速率到达，输入 512 token、输出 128 token，每轮至少发送 32 条提示词或持续 30 秒。

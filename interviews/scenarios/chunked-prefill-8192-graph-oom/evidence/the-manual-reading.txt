@@ -4,4 +4,4 @@ lines: 156-156
 lang: text
 note: 一整段说明。真正的报错并不是日志的最后一行。
 ---
-The other direction failed on the L4 at startup. With a chunk of 8,192, the KV pool took the same 24,094 tokens as before. The prefill graph for 8,192 tokens then needed more than the 2.33 GB that remained. The last line of the log is a PyTorch assert that asks for a bug report. The real error is the out-of-memory line above it.
+往另一个方向调大在 L4 上直接启动失败了。当分块设为 8,192 时，KV 池依然划走了和之前一样的 24,094 个 token，随后为 8,192 token 捕获 prefill 计算图时所需的显存超出了剩余的 2.33 GB。日志最后一行是 PyTorch 内部断言失败并提示提交 bug，但真正的元凶是它上面的显存不足（out of memory）报错。

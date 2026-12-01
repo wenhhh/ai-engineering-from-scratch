@@ -4,9 +4,9 @@ lines: 11-16
 lang: text
 note: 两侧必须运行相同的注意力计算核，且该计算核对 GPU 架构有范围限制。
 ---
-The Miles versions we checked have one true on-policy contract. It covers dense Qwen3 models: Qwen3-0.6B and three Qwen3-4B variants. Both sides must run FlashAttention 3: the engine as its attention backend, and the trainer as its attention implementation.
+我们核查的 Miles 版本只提供一份 true on-policy 契约，覆盖稠密 Qwen3 模型：Qwen3-0.6B 以及三个 Qwen3-4B 变体。同时，引擎的注意力后端与训练器的注意力实现都必须使用 FlashAttention 3。
 
-FlashAttention 3 is built for Hopper GPUs. The engine check accepts compute capability 8.0 to 9.0 and refuses newer GPUs. So check two things before you plan the run:
+FlashAttention 3 是面向 Hopper 架构 GPU 构建的，引擎启动检查只接受算力版本（compute capability）在 8.0 到 9.0 之间的显卡，并会拒绝更新架构的 GPU。因此在规划运行前请先确认两件事：
 
-1. Your GPU is a Hopper GPU, such as an H100 or an H200.
-2. Your model is in the contract.
+1. 你的 GPU 是 Hopper 架构，例如 H100 或 H200。
+2. 你的模型落在支持契约列表中。

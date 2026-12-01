@@ -20,7 +20,7 @@ updated: 2026-11-03
 
 ## Short answer
 
-证据 ID 本质上是内容哈希：它是 `ev_` 加上对记录投影做 RFC 8785 规范化 JSON 后的 SHA-256 摘要，该投影保留目标的 `digest`、`format` 与 `architecture`，丢弃 `name` 与 `local_path`，并对包括 `raw_result` 和所有局限性说明在内的其余全部字段计算哈希。因此移动文件路径后 ID 保持不变，删减一条局限性说明会改变内容导致校验器以「Evidence semantic identifier does not match its record」拒绝导入，而旧版证据包失败则是因为 ID 计算规则本身升级了：旧版把值为 `null` 的 `relationship_coverage` 排除在哈希之外，而当前版本会将其纳入哈希，所以第一条带 `null` 覆盖率的记录就会触发 `evidence_integrity_mismatch`。已保存的证据不做迁移，必须用当前运行的版本重新生成。
+每份证据条目的标识符本质上是内容哈希：它是由前缀 `ev_` 加上对记录投影做 RFC 8785 规范化 JSON 后的 SHA-256 摘要，该投影保留目标的 `digest`、`format` 与 `architecture`，丢弃 `name` 与 `local_path`，并对包括 `raw_result` 和所有局限性说明在内的其余全部字段计算哈希。因此移动文件路径后 ID 保持不变，删减一条局限性说明会改变内容导致校验器以「Evidence semantic identifier does not match its record」拒绝导入，而旧版证据包失败则是因为 ID 计算规则本身升级了：旧版把值为 `null` 的 `relationship_coverage` 排除在哈希之外，而当前版本会将其纳入哈希，所以第一条带 `null` 覆盖率的记录就会触发 `evidence_integrity_mismatch`。已保存的证据不做迁移，必须用当前运行的版本重新生成。
 
 ## Full answer
 

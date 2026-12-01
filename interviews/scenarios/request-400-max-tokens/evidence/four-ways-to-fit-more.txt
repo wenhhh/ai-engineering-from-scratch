@@ -4,11 +4,11 @@ lines: 83-90
 lang: text
 note: 排在第一的选择恰恰与这张工单讨论的选项相反。
 ---
-## Decide what to change
+## 决定要调整哪一项 {#s-count-the-memory-before-you-pick-a-gpu-decide-what-to-change}
 
-If the count is too small for your traffic, you have four choices. They are in order of cost:
+如果算出的并发数不足以支撑你的业务流量，你有四种调整手段，按改造成本从低到高排列如下：
 
-1. Lower `--max-model-len` to the longest context that your users send. The pool stays the same size, and one long request can no longer take all of it.
-2. Use an FP8 KV cache. It halves the bytes per token. [The FP8 KV page](#s-fit-more-users-with-an-fp8-kv-cache) shows the cost.
-3. Use FP8 weights. They free memory for the cache. [The FP8 weights page](#s-fit-a-bigger-model-with-fp8-weights) shows when this pays.
-4. Use a GPU with more memory, or split the model across GPUs. [The parallelism page](#s-choose-tensor-pipeline-or-data-parallelism) covers this.
+1. 将 `--max-model-len` 下调到用户实际发送的最长上下文。这不会改变缓冲池总大小，只是防止单条超长请求独占安全边界判断并把整个启动检查卡死。
+2. 启用 FP8 KV cache，使每个 token 的占用减半。[FP8 KV cache 调优页](#s-fit-more-users-with-an-fp8-kv-cache)说明了它的性能与精度代价。
+3. 使用 FP8 权重，为 KV cache 腾出更多显存。[FP8 权重选型页](#s-fit-a-bigger-model-with-fp8-weights)说明了何时值得这样做。
+4. 换用更大显存的 GPU，或把模型切分到多张卡上。[并行策略页](#s-choose-tensor-pipeline-or-data-parallelism)专门介绍这类方案。

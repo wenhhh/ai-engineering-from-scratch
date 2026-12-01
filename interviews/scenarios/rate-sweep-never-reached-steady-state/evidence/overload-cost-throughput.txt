@@ -4,6 +4,6 @@ lines: 325-327
 lang: text
 note: 查看提供速率为 4、8、16 时的完成速率，以及频率和热降频比例。
 ---
-**We measured** a different shape on the smaller card. Both servers met the target for every request up to 1 per second. BF16 held 0.88 within the target at 2 offered and none from 4. FP8 held 3.18 within the target at 4 offered, three times the best BF16 point. The FP8 server also had a pool of 142,369 tokens against 24,094 for BF16. From 4 offered, the BF16 pool was the limit.
+**我们实测**到这块更小的显卡呈现出不同的曲线形状。两套配置在 1 req/s 及以下都能满足全部请求；2 req/s 时 BF16 守住了 0.88，从 4 req/s 起归零；FP8 则在 4 req/s 时仍保持 3.18 req/s 达标，是 BF16 最佳点的三倍。FP8 服务端还拥有 142,369 token 的池（BF16 为 24,094）；从 4 req/s 起，BF16 的 KV 池就已经耗尽见顶。
 
-Past its peak, BF16 completed fewer requests as we offered more: 2.01 per second at 4 offered, 1.91 at 8, and 1.62 at 16. The telemetry shows why. The median SM clock fell from 1,320 MHz at 4 offered to 465 MHz at 16. At 16, 70 percent of the samples showed thermal slowdown. On our passively cooled L4, overload cost throughput as well as latency.
+越过峰值后，给 BF16 施加越高的负载，它每秒完成的请求反而越少：4 req/s 时完成 2.01，8 req/s 时降至 1.91，16 req/s 时进一步跌到 1.62。硬件遥测解释了原因：中位 SM 时钟从 4 req/s 时的 1,320 MHz 跌到了 16 req/s 时的 465 MHz，在 16 req/s 下高达 70% 的采样触发了温控降频。在这张被动散热的 L4 上，过载不仅拉高延迟，还会直接砸穿吞吐量。

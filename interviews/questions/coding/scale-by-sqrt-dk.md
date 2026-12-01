@@ -16,7 +16,7 @@ related: [coding/softmax-shift-max, coding/causal-mask-off-by-one]
 updated: 2026-11-03
 ---
 
-以下是一位候选人在居家编程作业中提交的注意力函数：
+下面是一位面试候选人在居家编程作业中提交的缩放点积注意力函数代码：
 
 ```python
 def attention(Q, K, V):

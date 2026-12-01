@@ -4,7 +4,7 @@ lines: 30-33
 lang: text
 note: 这两个中位数统计自不同的纯净步号。
 ---
-| Setting | Clean rollout steps | Clean rollout median | Trainer offload, all steps | Trainer onload, all steps | Weight update, all steps |
+| 配置 | 纯净 rollout 步数 | 纯净 rollout 中位数 | 训练器卸载（全步） | 训练器重载（全步） | 权重更新（全步） |
 |---|---|---|---|---|---|
-| default offload | 4 of 12 | 60.7 s | 0.73 s | 0.76 s | 0.62 s |
-| engine kept loaded | 3 of 12 | 56.7 s | 0.75 s | 0.82 s | 0.64 s |
+| 默认卸载 | 12 步中的 4 步 | 60.7 秒 | 0.73 秒 | 0.76 秒 | 0.62 秒 |
+| 引擎保持常驻 | 12 步中的 3 步 | 56.7 秒 | 0.75 秒 | 0.82 秒 | 0.64 秒 |

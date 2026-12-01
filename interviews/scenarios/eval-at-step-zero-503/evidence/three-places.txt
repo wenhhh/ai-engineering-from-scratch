@@ -4,10 +4,10 @@ lines: 13-19
 lang: text
 note: 先读代价那一列，再读表格下方的两条限制。
 ---
-| Where | How to select it | Cost |
+| 执行位置 | 选择方式 | 代价 |
 |---|---|---|
-| The training engines | the default | rollout production stops while the eval runs |
-| A dedicated fleet | `--eval-num-gpus N` | N GPUs of the job go to eval, and training never stops for it |
-| Your own service | `--eval-function-path` set to a checkpoint eval function | only the checkpoint export |
+| 训练推理引擎 | 默认设置 | 评估运行期间会暂停 rollout 生成 |
+| 独立评估集群（Fleet） | `--eval-num-gpus N` | 作业中有 N 张 GPU 专用于评估，训练不会因评估而停顿 |
+| 自定义评估服务 | 将 `--eval-function-path` 指向检查点评估函数 | 仅需承担导出检查点的开销 |
 
-You cannot select the fleet together with a checkpoint eval function for your own service. Rollout fault tolerance from [section 6.3](#s-survive-failures) also does not work with a fleet.
+独立评估集群不能与自定义服务的检查点评估函数同时启用。此外，[第 6.3 节](#s-survive-failures)介绍的 rollout 容错也不支持与评估集群一起使用。

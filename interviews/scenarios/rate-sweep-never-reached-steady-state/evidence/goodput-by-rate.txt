@@ -4,12 +4,12 @@ lines: 240-248
 lang: text
 note: 找出从哪个速率开始再无请求达标，以及 16 次/秒这一行不被对比的原因。
 ---
-**We measured** a tie up to 2 requests per second. Both engines kept up with the arrivals, so throughput was within 1 percent. SGLang gave the first token sooner at 0.5 and 1 per second, outside the seed spread. The medians were 284 against 317 ms and 166 against 180 ms. vLLM had the shorter time per token. It was 68 against 74 ms at 1 per second, outside the spread, and 89 against 100 ms at 2.
+**我们实测**在 2 req/s 及以下双方打成平手：两套引擎都能跟上到达速度，因此吞吐量相差不到 1%。在 0.5 与 1 req/s 时 SGLang 的首字延迟稳定更快（284 对 317 ms 与 166 对 180 ms，超出种子波动）；vLLM 的每 token 耗时更短（1 req/s 时 68 对 74 ms，2 req/s 时 89 对 100 ms，同样超出波动）。
 
-Goodput shows what that means for a target. We set the target at 1 s to the first token and 100 ms per token. At 2 requests per second, vLLM served a median of 1.36 requests per second within the target, and SGLang 0.88. The seed ranges overlapped, 1.09 to 1.44 against 0.54 to 1.18. The SGLang median time per token was 99.9 ms, on the line of the target.
+有效吞吐清晰展示了这对延迟目标意味着什么。我们将目标设为首字 1 秒以内、每 token 100 ms 以内：在 2 req/s 下，vLLM 的中位达标速率为 1.36 req/s，SGLang 为 0.88 req/s（双方种子范围重叠：1.09~1.44 对 0.54~1.18），此时 SGLang 的中位每 token 耗时 99.9 ms 正好卡在目标线上。
 
-From 4 requests per second, both engines fell behind the arrivals, and no request met the target. The stats lines show the same admission choice as in the closed loop. SGLang ran 37 requests with the pool 93 percent full. The vLLM server ran 43 requests and filled 99.7 percent of its pool.
+从 4 req/s 起，两套引擎都追不上到达速率，没有任何请求能达成目标。状态日志重现了闭环里同样的准入差异：SGLang 运行 37 个请求，池占用 93%；vLLM 运行 43 个请求，把池塞满到 99.7%。
 
-At 4 per second, vLLM gave 286.6 against 257.5 tok/s, 11 percent more and outside the seed spread. Its median first token came at 8.3 against 9.6 s, but those seed ranges overlapped. The cost was the stream: its P99 time per token was 187 against 127 ms, outside the spread.
+在 4 req/s 时，vLLM 跑出 286.6 对 257.5 tok/s（高出 11% 且超出种子波动），中位首字延迟为 8.3 对 9.6 秒（种子范围重叠）；代价则是出字流变慢，P99 每 token 耗时为 187 对 127 ms（超出种子波动）。
 
-The clock does not explain the gap at 4. The vLLM runs had the lower median clock, 1,245 against 1,350 MHz. At 8 per second the throughput ranges overlapped. At 16 per second, every run of both engines stayed under 1,000 MHz after three tries, so we do not compare that row.
+4 req/s 时的差距并非时钟所致——vLLM 当时的中位时钟反而更低（1,245 对 1,350 MHz）。在 8 req/s 时双方吞吐范围重叠；16 req/s 时双方重试三次均低于 1,000 MHz，因此我们不对比这一行。

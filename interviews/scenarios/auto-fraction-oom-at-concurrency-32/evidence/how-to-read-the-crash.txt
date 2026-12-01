@@ -4,4 +4,4 @@ lines: 43-43
 lang: text
 note: 从 token usage 数值看起。
 ---
-Read `token usage: 0.05` first. Thirty-two requests held 16,095 tokens, which is 5 percent of a 312,581-token pool. The pool reserved 33 GB and used under 2 GB of it. The activations of the next forward pass needed memory outside the pool, and the operating system had none left. One failed command buffer took down the scheduler, and the server killed its whole process tree.
+先看 `token usage: 0.05`：32 条请求只占用了 16,095 个 token，仅相当于 312,581 容量池子的 5%。池子圈走了 33 GB 却只用掉不到 2 GB，而紧接着下一条 prefill 的前向激活值需要在池外分配内存，此时操作系统已经一滴不剩。一个命令缓冲区分配失败拖垮了调度器，主进程随即杀掉了整棵进程树。

@@ -4,8 +4,8 @@ lines: 179-183
 lang: text
 note: 目标是首词元时间低于 1 s 且每词元耗时低于 100 ms。
 ---
-The scheduler log of the sweep shows the cause at concurrency 64. The BF16 server ran at most 38 requests, with token usage at 0.99 and 26 requests in the queue. The FP8 server ran all 64 requests at token usage 0.29 with an empty queue. The BF16 throughput fell from 32 to 64 because more requests waited, and each waiting request added its wait to TTFT.
+64 并发时的调度器日志揭示了原因：BF16 服务器最多只能同时运行 38 条请求，此时 token usage 高达 0.99，另有 26 条请求卡在等待队列里；而 FP8 服务器把全部 64 条请求全部放进去运行，token usage 仅 0.29 且队列空空如也。BF16 吞吐从 32 并发到 64 并发不升反降，正是因为排队请求变多，排队等待拉长了首 token 延迟。
 
-At concurrency 1 the pool size does not matter, and FP8 was still faster: 39.66 ms per token against 60.16 ms. That is the GB10 effect again. Decode on an L4 reads every weight for every token, and FP8 weights are half the bytes.
+即便在 1 并发下（此时 KV 池大小毫无影响），FP8 依然显著更快：每 token 39.66 ms 对比 60.16 ms。这正是 GB10 上出现的同款效应——L4 上 decode 每个 token 都要读取全量权重，FP8 权重字节数减半直接带来了加速。
 
-On this card the goodput result is clear. Our target was TTFT under 1 s and TPOT under 100 ms. BF16 served 0 requests per second within target at concurrency 32 and 64. FP8 served 2.87 requests per second within target at 64.
+在这张卡上，有效吞吐（goodput）的差距更是天壤之别。我们设定了“TTFT 低于 1 s 且 TPOT 低于 100 ms”的服务目标：在 32 和 64 并发下，BF16 的达标请求数为每秒 0 条；而 FP8 在 64 并发下每秒仍能稳稳交付 2.87 条达标请求。

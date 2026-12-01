@@ -4,8 +4,8 @@ lines: 53-57
 lang: text
 note: 查看温度阈值与累计暂停总次数。
 ---
-## The heat guard
+## 温控保护规则 {#s-ref-lab-notes-the-heat-guard}
 
-The GB10 runs hot under sustained load, so a script pauses the Miles container when the GPU reaches 84 C. It resumes the container when the GPU is at 74 C or below after at least 45 seconds, or after 120 seconds at most. On its first day the limits were 80 C and 68 C, and they changed to 84 C and 74 C that morning. When the guard stops, it resumes a paused container first, so no run stays paused.
+GB10 在持续高负载下容易发热，因此一个守护脚本会在 GPU 温度达到 84 C 时暂停 Miles 容器。当 GPU 冷却至 74 C 及以下（且至少暂停 45 秒后），或暂停满 120 秒时恢复容器。守护脚本上线的第一天曾使用 80 C 与 68 C 阈值，当天上午便调整为 84 C 与 74 C。守护脚本退出前会先恢复所有处于暂停状态的容器，确保不会有任务一直挂起。
 
-The pause log holds 1,005 pauses, each with its resume, up to 2026-10-22.
+截至 2026-10-22，暂停日志共记录了 1,005 次暂停，且每一次均有对应的恢复记录。

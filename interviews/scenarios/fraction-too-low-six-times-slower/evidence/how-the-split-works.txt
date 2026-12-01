@@ -4,8 +4,8 @@ lines: 55-59
 lang: text
 note: 该比例同时涵盖权重与 KV 缓冲池，加载权重后剩下的份额归缓冲池所有。
 ---
-**--mem-fraction-static:** the share of memory that SGLang gives to the model weights plus the KV pool. Everything outside that share is for activations, CUDA graphs, and other programs. The flag defaults to `None`, and SGLang computes a value at startup {{code}}.
+**--mem-fraction-static：** SGLang 分配给“模型权重 + KV 池”的内存占比。这一比例之外的所有空间都留给前向激活值、CUDA Graph 以及系统中的其他程序。该参数默认为 `None`，由 SGLang 在启动时自动计算 {{code}}。
 
-On a GPU, the automatic value comes from a reserve. SGLang starts with 512 MB and adds 1.5 MB for each token of the prefill chunk {{code}}. Then it adds more for tensor and pipeline parallelism and for CUDA graphs. On a GPU with more than 60 GB, the reserve is at least 10 GiB. The fraction is then the GPU memory minus the reserve, divided by the GPU memory. When SGLang cannot read the device capacity, it uses 0.95.
+在独立 GPU 上，自动比例由“预留空间”反推得出。SGLang 先预留 512 MB 基础开销，再为 prefill 分块的每个 token 额外加 1.5 MB {{code}}，接着加上张量并行、流水线并行和 CUDA Graph 的预留；在 60 GB 以上的大显存 GPU 上，总预留量至少为 10 GiB。随后用 GPU 总显存减去预留空间，再除以 GPU 总显存算出比例；如果无法读取设备总容量，则直接取 0.95。
 
-After the weights load, SGLang measures free memory again. The KV budget is the free memory minus the `1 - fraction` share of the memory that was free before loading {{code}}. The pool holds that budget divided by the bytes per token from [section 3.1](#s-kv-bytes-per-token-and-the-kv-pool). If the budget is not positive, startup stops and prints the smallest fraction that would work.
+权重加载完成后，SGLang 会再次测量剩余显存，并用当前空闲显存减去加载前空闲显存的 `1 - fraction` 部分，作为最终 KV 预算 {{code}}。池子能容纳的 token 数就是这份预算除以[第 3.1 节](#s-kv-bytes-per-token-and-the-kv-pool)的每 token 字节数。如果预算非正，启动会直接报错并打印出能跑起来的最小比例。

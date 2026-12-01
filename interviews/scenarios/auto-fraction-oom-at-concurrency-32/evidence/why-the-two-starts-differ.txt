@@ -4,4 +4,4 @@ lines: 26-26
 lang: text
 note: 摘自手册的一整段文字。
 ---
-Nothing changed in SGLang between the runs. Other programs on the Mac used less memory at the second start, so `sys_available` grew from 27.81 GB to 38.29 GB. The pool grew with it, from 24.25 GB to 33.39 GB. Both budgets are 87.2 percent of the free memory, because the automatic `mem_fraction_static` resolved to 0.872.
+两次运行之间 SGLang 没有任何改动。只是在第二次启动时 Mac 上的其他程序占用变少了，于是 `sys_available` 从 27.81 GB 涨到了 38.29 GB，KV 池也跟着从 24.25 GB 膨胀到 33.39 GB。两者的预算正好都是当时可用内存的 87.2%，因为自动计算出的 `mem_fraction_static` 落在了 0.872。

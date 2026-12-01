@@ -4,6 +4,6 @@ lines: 137-139
 lang: text
 note: 查看在 64 并发下有多少个请求落在了小容量副本上。
 ---
-The second card had 3.17 GB free after the weights, against 6.59 GB on the first, because the two pods held the rest. **We measured** a pool of 2,925 tokens on that copy, an eighth of the first. Four requests of 640 tokens fill it.
+由于那两个外部 Pod 占用了显存，第二张卡加载权重后只剩 3.17 GB 可用空间，而第一张卡有 6.59 GB。**我们实测**第二份副本的 KV 池只有 2,925 个 token，仅是第一份的八分之一——四个 640 token 的请求就会把它塞满。
 
-The controller still sent every second request to that copy, because `round_robin` does not look at pools or queues. The benchmark keeps 64 requests open at a time. At concurrency 64, 63 of them sat on the small copy, 4 running and 59 waiting. The large copy had one to three requests and used 2 to 7 percent of its pool. The client could not send it more work until the small copy gave a slot back.
+但控制器依然每隔一个请求就往那份小副本发送一次，因为 `round_robin` 既不看 KV 池也不看排队长度。基准测试同时维持 64 个在途请求：在并发 64 时，其中 63 个都挤在小副本上，4 个在跑、59 个在排队；而大副本只跑着 1 到 3 个请求，KV 池利用率仅 2% 到 7%。在小副本归还并发槽位之前，客户端根本无法把更多请求派发给大副本。

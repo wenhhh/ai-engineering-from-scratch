@@ -4,7 +4,7 @@ lines: 115-121
 lang: text
 note: 在 64 用户行查看两款引擎各自的 TTFT 中位数与 P99 ITL。
 ---
-| Concurrency | Output tok/s, SGLang / vLLM | Median TTFT, SGLang / vLLM | P99 ITL, SGLang / vLLM | Median SM clock, SGLang / vLLM |
+| 并发度 | 输出 tok/s（SGLang / vLLM） | 中位 TTFT（SGLang / vLLM） | P99 ITL（SGLang / vLLM） | 中位 SM 时钟（SGLang / vLLM） |
 |---|---|---|---|---|
 | 1 | 13.84 / 13.51 | 185 / 192 ms | 104 / 105 ms | 1,290 / 1,290 MHz |
 | 8 | 112.46 / 112.79 | 170 / 253 ms | 71 / 68 ms | 1,485 / 1,470 MHz |

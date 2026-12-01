@@ -4,6 +4,6 @@ lines: 172-174
 lang: text
 note: 查看容器处于暂停状态的时间占比，以及作者依然采信哪些指标。
 ---
-We ran the same 48 steps twice more, with `MILES_SEED=2` and `MILES_SEED=3`. The variable sets the train seed and the rollout seed. The GB10 shut down three times under this load on 2026-10-18, and its boot list shows three short boots that day. So these runs had a guard. A script paused the container when the GPU reached 84 C, or 80 C in the first 30 minutes. It resumed the container after about 45 to 60 seconds, at 72 C or below.
+我们又用 `MILES_SEED=2` 和 `MILES_SEED=3` 把同样的 48 步跑了两遍；该环境变量同时控制训练种子与 rollout 种子。由于 2026-10-18 这台 GB10 在持续负载下三次异常关机（启动日志记录了当天三次短暂重启），这两次运行启用了温控守卫脚本：当 GPU 达到 84 C（或运行前 30 分钟内达到 80 C）时暂停容器，待降至 72 C 及以下（约 45 到 60 秒后）再恢复运行。
 
-Over the 9.3 hours of seeds 2 and 3, the container was paused for about 58 percent of the time. A pause stops the process and does not change its arithmetic. So we read the reward, the lengths, the cut share, and the log-probability gap as valid. We did not test this with a paused and an unpaused run of the same seed. The rollout times are not, and we do not report them for seeds 2 and 3.
+在随机种子 2 和 3 合计 9.3 小时的运行中，容器有约 58% 的时间处于暂停状态。暂停进程不会改变其数学计算结果，因此我们认为奖励、长度、截断占比与对数概率差依然有效（不过我们未在同一随机种子上对照测试“暂停”与“不暂停”）；而耗时指标不再有效，因此我们不报告种子 2 和 3 的 rollout 时间。

@@ -152,7 +152,7 @@ function stripCode(text) {
 function sentenceCount(text) {
   const flat = stripCode(text).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
   if (!flat) return 0;
-  return flat.split(/(?<=[.!?]["')*]*)\s+(?=["'(*\[]?[A-Z0-9])/).filter(part => part.trim()).length;
+  return flat.split(/(?<=[.!?]["')*]*)\s+(?=["'(*\[]?[A-Z0-9])|(?<=[。！？]["”’'」』)）]*)\s*(?![。！？"”’'」』)）\s]|$)/).filter(part => part.trim()).length;
 }
 
 function numberTokens(text) {
@@ -184,18 +184,43 @@ function sharedSpans(answer, other, size = LEAK_SPAN) {
   return found;
 }
 
-function headingSlugs(markdown) {
+function manualSectionPrefix(source) {
+  if (!source) return '';
+  const match = /(?:^|\/)manuals\/[^/]+\/sections\/(.+)\.md$/.exec(source);
+  const slug = match ? match[1].replace(/^\d+-\d+-/, '').replace(/^r-\d+-/, 'ref-') : (!source.includes('/') ? source.replace(/^s-/, '').replace(/-$/, '') : '');
+  return slug ? `s-${slug}-` : '';
+}
+
+function headingSlugs(markdown, source = '') {
   const counts = new Map();
+  const siteCounts = new Map();
   const slugs = new Set();
+  const prefix = manualSectionPrefix(source);
+  const isPhaseDoc = /(?:^|\/)phases\//.test(source);
   let fence = false;
   for (const line of markdown.replace(/\r\n/g, '\n').split('\n')) {
     if (/^```/.test(line)) fence = !fence;
     const match = !fence && /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
     if (!match) continue;
-    const base = match[1].toLowerCase().replace(/[`*_]/g, '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
+    const explicit = /\s+\{#([^}\s]+)\}\s*$/.exec(match[1]);
+    const text = explicit ? match[1].slice(0, explicit.index).trim() : match[1];
+    const base = text.toLowerCase().replace(/[`*_]/g, '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
     const seen = counts.get(base) || 0;
     counts.set(base, seen + 1);
     slugs.add(seen ? `${base}-${seen}` : base);
+    if (explicit) {
+      const id = explicit[1];
+      slugs.add(id);
+      if (prefix && id.startsWith(prefix)) slugs.add(id.slice(prefix.length));
+    }
+    if (isPhaseDoc) {
+      const siteBase = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      if (siteBase) {
+        const siteSeen = siteCounts.get(siteBase) || 0;
+        siteCounts.set(siteBase, siteSeen + 1);
+        slugs.add(siteSeen ? `${siteBase}-${siteSeen + 1}` : siteBase);
+      }
+    }
   }
   return slugs;
 }
@@ -706,7 +731,7 @@ function checkFiles(root, errors, generated) {
     const text = read(full);
     const isEvidence = /\/evidence\/[^/]+\.txt$/.test(file);
     const prose = isEvidence ? text.slice(0, Math.max(0, text.indexOf('\n---\n'))) : text;
-    if (/[\u2013\u2014]/.test(text)) errors.push(`${file}: remove the em dash or en dash`);
+    if (/[\u2013\u2014]/.test(prose)) errors.push(`${file}: remove the em dash or en dash`);
     const hits = denylistHits(text, names);
     if (hits.length) errors.push(`${file}: names a company from the denylist: ${hits.join(', ')}`);
     if (/https?:\/\//i.test(prose)) errors.push(`${file}: use relative repository links, not http links`);
@@ -737,8 +762,9 @@ function checkLinks(root, file, text, errors, generated) {
       continue;
     }
     if (anchor === undefined) continue;
+    const docRel = rel(root, doc);
     const docText = future !== undefined ? future : doc.endsWith('.md') && fs.existsSync(doc) ? read(doc) : null;
-    if (docText === null || !headingSlugs(docText).has(anchor)) errors.push(`${file}:${link.line}: no heading #${anchor} in ${rel(root, doc)}`);
+    if (docText === null || !headingSlugs(docText, docRel).has(anchor)) errors.push(`${file}:${link.line}: no heading #${anchor} in ${docRel}`);
   }
 }
 

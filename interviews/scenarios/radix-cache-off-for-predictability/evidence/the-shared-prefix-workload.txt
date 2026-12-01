@@ -4,6 +4,6 @@ lines: 9-11
 lang: text
 note: 请阅读第二段文字。
 ---
-## The same workload with and without the tree
+## 同一负载在有树与无树下的对比 {#s-radixcache-the-same-workload-with-and-without-the-tree}
 
-The capture kit runs SGLang's own shared-prefix benchmark twice. Four groups of 16 prompts share a 2,048-token system prompt per group, and each prompt adds a 128-token question. The second server starts with `--disable-radix-cache`.
+采集套件运行了两遍 SGLang 自带的共享前缀基准测试：共 4 组、每组 16 条 prompt，每组共享一段 2,048-token 的系统提示词，后接各自 128-token 的问题。第二台服务器启动时加上了 `--disable-radix-cache`。

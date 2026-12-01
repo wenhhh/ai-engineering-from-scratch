@@ -4,11 +4,11 @@ lines: 59-66
 lang: text
 note: 找到未指定模式的那一行，然后阅读手册表格下方的注释。
 ---
-**Safety mode:** what the runtime does with a call that no pattern matched. It reads the call's label, `safe`, `destructive`, or `unknown`, and the mode decides {{docs-agent Permissions}}:
+**安全模式（Safety mode）：** 运行时对未命中任何模式的工具调用所采取的策略，依据调用的标签 `safe`、`destructive` 或 `unknown` 作出决定 {{docs-agent Permissions}}：
 
-| Mode | `safe` | `destructive` | `unknown` |
+| 模式 | `safe` | `destructive` | `unknown` |
 |---|---|---|---|
-| `strict` | ask | ask | ask |
-| `balanced` | allow | ask | ask |
-| `restricted` | allow | deny | deny |
-| `autonomous` | allow | allow | allow |
+| `strict` | 询问 | 询问 | 询问 |
+| `balanced` | 放行 | 询问 | 询问 |
+| `restricted` | 放行 | 拒绝 | 拒绝 |
+| `autonomous` | 放行 | 放行 | 放行 |

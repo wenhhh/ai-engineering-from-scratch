@@ -4,9 +4,9 @@ lines: 58-63
 lang: text
 note: 第 4 项要求单独统计最长回答的接受长度。
 ---
-Run a sample of your own traffic with and without speculation. Keep your real output lengths, and pass `--disable-ignore-eos` to the benchmark client. With no traffic sample, `--dataset-name speed-bench` reads a local copy of the SPEED-Bench prompts at v0.5.22 {{code}}. Compare these numbers:
+抽样一批真实业务流量，分别跑开与关投机采样的对照测试：保持真实的输出长度分布，给压测客户端加上 `--disable-ignore-eos`。如果手头没有现成流量样本，v0.5.22 支持直接用 `--dataset-name speed-bench` 读取本地内置的 SPEED-Bench 提示词集 {{code}}。重点对比下面四个指标：
 
-1. The acceptance length, from `sglang:spec_accept_length`.
-2. The median TPOT and the output throughput.
-3. The P99 ITL and the P99 TTFT, because a gain in the median can hide a loss in the tail.
-4. The acceptance length of your longest answers alone. Each `/generate` response gives it as `spec_accept_length` in `meta_info`.
+1. 来自 `sglang:spec_accept_length` 的平均接受长度。
+2. 中位 TPOT 与总输出吞吐量。
+3. P99 ITL 与 P99 TTFT——因为中位数的提升常常掩盖着尾延迟的恶化。
+4. 单独统计你最长那批回答的接受长度，每次 `/generate` 响应的 `meta_info` 中都带有 `spec_accept_length`。

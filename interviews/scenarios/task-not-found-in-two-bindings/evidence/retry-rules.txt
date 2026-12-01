@@ -4,13 +4,13 @@ lines: 116-125
 lang: text
 note: 每行指明错误码及唯一适配的处理动作，最后一行说明发送重试规则。
 ---
-Most A2A errors describe the request or the task, so resending the same bytes gets the same answer:
+大多数 A2A 错误描述的是请求或任务本身的问题，因此原样重发相同字节只会得到相同答复：
 
-- `-32603`, HTTP `500` or `503`, or a dropped connection: retry with backoff, and honor `Retry-After` {{spec §3.3.2}}.
-- HTTP `401`: get a fresh credential, then retry.
-- `-32600`, `-32602`, `-32005`, `-32009`, and their `400` forms: fix the request before you send it again.
-- `-32001`: stop, because the id is wrong, purged, or hidden from you {{spec §3.3.2}}.
-- `-32002`, or `-32004` on a terminal task: start a new task, as [CancelTask and terminal states](#s-cancel-task-and-terminal-states) shows.
-- `-32003`, `-32007`, or `-32004` from a capability check: read the card again.
+- `-32603`、HTTP `500` 或 `503`，或连接断开：采用退避策略重试，并遵守 `Retry-After` {{spec §3.3.2}}。
+- HTTP `401`：获取新凭据后再重试。
+- `-32600`、`-32602`、`-32005`、`-32009` 及其 `400` 形式：先修正请求再重新发送。
+- `-32001`：停止，因为 ID 错误、已被清理或对你不可见 {{spec §3.3.2}}。
+- `-32002`，或终态任务上的 `-32004`：启动一个新任务，如 [CancelTask 与终态](#s-cancel-task-and-terminal-states)所示。
+- `-32003`、`-32007`，或能力检查触发的 `-32004`：重新读取名片。
 
-A retried `SendMessage` can start a second task, because duplicate detection by `messageId` is optional {{spec §3.3.1}}. Send the same `messageId` anyway, as [Message](#s-message) explains.
+重试 `SendMessage` 可能会创建第二个任务，因为通过 `messageId` 去重是可选能力 {{spec §3.3.1}}。即便如此仍应发送相同的 `messageId`，详见 [Message](#s-message)。

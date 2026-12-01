@@ -4,6 +4,6 @@ lines: 211-213
 lang: text
 note: 第一段解释了为什么这个名称会原封不动传到训练器。
 ---
-The flag value came from the wrong example. In the FSDP actor, the SGLang Triton attention bridge turns on only when `torch.version.hip` is set, which means AMD GPUs {{code}}. On an NVIDIA GPU the value goes straight to transformers, which has no attention named `triton`.
+我们用错了示例里的参数值。在 FSDP actor 中，SGLang 的 Triton 注意力桥接仅在设置了 `torch.version.hip`（即 AMD GPU）时才会启用 {{code}}；在 NVIDIA GPU 上，该参数会直接传给没有 `triton` 注意力的 transformers 库。
 
-The only true on-policy contract in Miles pairs the SGLang `fa3` backend with `flash_attention_3` in FSDP {{code}}. We ran the job again with the contract flags to see where it stops.
+Miles 中唯一可用于 NVIDIA 的 true on-policy 契约是将 SGLang 的 `fa3` 后端与 FSDP 的 `flash_attention_3` 配对 {{code}}。我们改用这组契约参数重跑了一遍，观察它会在哪里停下。

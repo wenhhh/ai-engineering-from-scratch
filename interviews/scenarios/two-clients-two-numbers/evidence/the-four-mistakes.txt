@@ -4,9 +4,9 @@ lines: 79-84
 lang: text
 note: 每一项都是一个需要固定不变的变量。
 ---
-## Avoid the four mistakes
+## 避开四个常见错误 {#s-benchmark-your-server-in-15-minutes-avoid-the-four-mistakes}
 
-1. **Reusing a warm cache.** With the random dataset and a fixed seed, a second run sends the same prompts. The prefix cache then serves part of them, and the second run looks faster. The next section gives the protocol.
-2. **Letting the model stop early.** Without `--ignore-eos`, some answers end before the output length. The run then measures fewer tokens than you asked for.
-3. **Skipping the warmup.** The first requests after a start pay for compiled kernels and cold caches. Use `--num-warmups` or send a few requests before you measure.
-4. **Ignoring the clock.** A GPU that throttles or that other work shares runs slower. Record `nvidia-smi --query-gpu=clocks.sm,temperature.gpu --format=csv -l 1` during the run. Compare two runs only at similar clocks.
+1. **复用了热缓存。** 在随机数据集搭配固定种子的情况下，第二轮会发出完全相同的提示词。前缀缓存会直接扛下其中一部分，让第二轮看起来虚高变快。下一节给出了标准清理协议。
+2. **让模型提前停下。** 如果不传 `--ignore-eos`，部分回答会在达到目标长度前就提前结束，导致实际测到的 token 数少于设定值。
+3. **跳过预热阶段。** 启动后的最初几条请求要承担内核编译与冷缓存开销。使用 `--num-warmups` 或先手动发几条请求预热，再开始计时。
+4. **忽略 GPU 时钟频率。** 触发温控降频或被其他任务抢占的 GPU 跑得会慢得多。测试期间用 `nvidia-smi --query-gpu=clocks.sm,temperature.gpu --format=csv -l 1` 持续采样，只对比相近频率下的结果。

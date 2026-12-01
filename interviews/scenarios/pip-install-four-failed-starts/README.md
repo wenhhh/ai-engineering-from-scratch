@@ -76,4 +76,4 @@ source:
 
 ## Taught in
 
-SGLang 手册在[运维页面的 pip 安装部分](../../../manuals/sglang-101/sections/7-1-operating-sglang.md#what-pip-install-leaves-out)记录了这四次启动及修复方法，而 vLLM 手册则为[缺少编译器](../../../manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md#the-first-start-stops-with-a-message-that-nvcc-is-missing)和[采样器编译](../../../manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md#the-sampler-fails-to-compile-after-you-set-cudahome)提供了对应的排查条目。
+SGLang 手册在[运维页面的 pip 安装部分](../../../manuals/sglang-101/sections/7-1-operating-sglang.md#what-pip-install-leaves-out)记录了这四次启动及修复方法，而 vLLM 手册则为[缺少编译器](../../../manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md#the-first-start-stops-with-a-message-that-nvcc-is-missing)和[采样器编译](../../../manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md#the-sampler-fails-to-compile-after-you-set-cuda-home)提供了对应的排查条目。

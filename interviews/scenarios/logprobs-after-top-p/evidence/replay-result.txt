@@ -4,7 +4,7 @@ lines: 64-67
 lang: text
 note: 第二次运行也在训练器侧仅针对保留集合对每个词元打分。
 ---
-| Run, 12 steps, seed 1 | Median gap | Lowest and highest step | Median reward |
+| 运行（12 步，种子 1） | 中位对数概率差 | 最低与最高单步值 | 中位奖励 |
 |---|---|---|---|
-| No top-p or top-k | 0.0153 | 0.0150 to 0.0159 | 0.66 |
-| Top-p 0.95, top-k 64 | 0.0135 | 0.0128 to 0.0141 | 0.68 |
+| 未设 top-p 或 top-k | 0.0153 | 0.0150 至 0.0159 | 0.66 |
+| top-p 0.95，top-k 64 | 0.0135 | 0.0128 至 0.0141 | 0.68 |

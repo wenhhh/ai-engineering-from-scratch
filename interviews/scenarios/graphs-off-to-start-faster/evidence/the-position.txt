@@ -4,10 +4,10 @@ lines: 143-149
 lang: text
 note: 阅读最后一段。
 ---
-## Our position
+## 我们的建议 {#s-forwardmode-and-cuda-graphs-our-position}
 
-Keep CUDA graphs on, and size them to your traffic. The default `max_bs` suits moderate concurrency. If your benchmark or your production peak runs more requests than that, set `--cuda-graph-max-bs-decode` and `--max-running-requests` to your target before you measure. SemiAnalysis InferenceX recipes {{field InferenceX 2026-05}} derive both values from the concurrency they test.
+保持 CUDA Graph 开启，并根据你的流量规模正确定容。默认的 `max_bs` 适合中等并发；如果你的基准测试或线上峰值并发超过默认上限，压测前务必把 `--cuda-graph-max-bs-decode` 和 `--max-running-requests` 一并设到目标值。SemiAnalysis InferenceX 的测试配方 {{field InferenceX 2026-05}} 正是根据待测并发数同时推导这两个参数。
 
-Do not expect graphs to make a slow decode fast on every machine. On the GB10, one decode step of a mixture-of-experts model takes tens of milliseconds, and graphs changed it by 3 percent or less. On the L4, with a dense 8B model, they saved about 1 percent. The worst token gap was shorter without them at 16 and 32 users. Measure the median and the tail, with and without graphs, before you blame the launch path.
+不要指望在每一台机器上计算图都能把缓慢的 decode 变快。在 GB10 上跑 MoE 模型时单步本身耗时几十毫秒，计算图对它的影响只有 3% 甚至更小；在 L4 上跑 8B 稠密模型也只省了大约 1%，而且在 16 和 32 并发下关闭图时的最大 token 间隔反而更短。在把延迟慢归咎于核函数发射路径前，先在你的卡上同时对比开与关的中位数和尾延迟。
 
-Do not turn graphs off to fix memory. If capture runs out of memory, lower `--cuda-graph-max-bs-decode` or `--mem-fraction-static`. A server without decode graphs pays launch time on every token for every user.
+也不要为了省显存而彻底关掉计算图。如果捕获阶段发生 OOM，请调低 `--cuda-graph-max-bs-decode` 或 `--mem-fraction-static`。彻底关闭 decode 计算图会让每个用户的每一个 token 都额外支付一遍发射开销。

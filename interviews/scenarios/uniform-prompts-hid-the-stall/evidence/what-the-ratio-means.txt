@@ -4,4 +4,4 @@ lines: 11-11
 lang: text
 note: 在 1.0 时，每个请求都使用完全相同的两个长度。
 ---
-- **Waves.** The waves workload sends 64 prompts at 16 users. The length ratio sets how far the prompt and output lengths can vary. At 1.0 every request has 512 prompt and 128 output tokens. At 0 each length is drawn at random from 1 token up to that size.
+- **波次负载（Waves）。** 波次负载以 16 个并发用户发送 64 条提示词。长度比（length ratio）决定了提示词和输出长度的变化幅度：设为 1.0 时每条请求固定为 512 个提示词词元和 128 个输出词元；设为 0 时每条长度从 1 个词元到对应上限之间随机抽取。

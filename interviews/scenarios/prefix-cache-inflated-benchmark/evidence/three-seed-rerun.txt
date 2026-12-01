@@ -4,7 +4,7 @@ lines: 144-147
 lang: text
 note: 同一台机器上套件单次运行与种子 1、2、3 扫描结果的对比。
 ---
-| Cap | Single kit run, median TTFT | Three seeds, median TTFT (lowest to highest) |
+| 并发上限 | 单次套件运行中位 TTFT | 三随机种子中位 TTFT（最小值至最大值） |
 |---|---|---|
-| 8 | 677.61 ms | 209.98 ms (185.25 to 216.02) |
-| 32 | 390.38 ms | 416.37 ms (338.06 to 434.64) |
+| 8 | 677.61 ms | 209.98 ms（185.25 至 216.02） |
+| 32 | 390.38 ms | 416.37 ms（338.06 至 434.64） |

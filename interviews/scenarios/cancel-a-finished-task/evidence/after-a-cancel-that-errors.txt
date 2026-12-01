@@ -4,6 +4,6 @@ lines: 61-63
 lang: text
 note: 规范中的两处章节表述互相冲突，最后一行给出了用来拍板的调用。
 ---
-A second `CancelTask` gets `TaskNotCancelableError`, `-32002`, from the kit and the reference SDK {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}, as §3.1.5 lists for a finished task {{spec §3.1.5}}. Section 3.3.1 disagrees: it calls Cancel Task idempotent, so several cancel requests have the same effect {{spec §3.3.1}}. A repeat on a deleted task is allowed to return `TaskNotFoundError` {{spec §3.3.1}}.
+第二次调用 `CancelTask` 时，套件和参考 SDK 都会返回 `TaskNotCancelableError`（`-32002`） {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}，这符合第 3.1.5 节对已结束任务的说明 {{spec §3.1.5}}。但第 3.3.1 节与此矛盾：它称 Cancel Task 是幂等的，因此多次取消请求应具有相同效果 {{spec §3.3.1}}。此外，对已删除任务的重复取消允许返回 `TaskNotFoundError` {{spec §3.3.1}}。
 
-So after a cancel that errors, call `GetTask`. Canceled means an earlier cancel worked, another terminal state means the task ended first, and running means the server cannot stop it {{spec §3.1.5}}.
+因此，当取消调用报错时，请接着调用 `GetTask`。如果返回已取消，说明先前的取消生效了；如果是其他终态，说明任务抢先一步结束了；如果仍在运行，说明服务端无法停止它 {{spec §3.1.5}}。
