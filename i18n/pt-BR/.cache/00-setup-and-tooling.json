@@ -1,0 +1,15 @@
+{
+  "phases/00-setup-and-tooling/01-dev-environment/docs/en.md": "c4e36b08854010f9ab33d5011af9c65afc0171453e4ebcbb7faa9383914d1709",
+  "phases/00-setup-and-tooling/02-git-and-collaboration/docs/en.md": "99dc14f541f840b25e1d620f7d34d6c989c09be1cc60d511bd81dcb60f97dd91",
+  "phases/00-setup-and-tooling/03-gpu-setup-and-cloud/docs/en.md": "9b5150cb079b09b5fda67a554a76945de54879e39a43b6129c7cd840c0ade161",
+  "phases/00-setup-and-tooling/04-apis-and-keys/docs/en.md": "c2aedcbd1a3d3e5b43fbde50695e31fb41b8439a8de1ef82c06350447aa73c4b",
+  "phases/00-setup-and-tooling/05-jupyter-notebooks/docs/en.md": "ac15e646d74bf0b4acaa9798f891486e5cfcd94ba69e75e7734dbfd26668d14c",
+  "phases/00-setup-and-tooling/06-python-environments/docs/en.md": "57e1048e347577c9fb11717851187e24e0b79a8b25492118fe379a29c2646a27",
+  "phases/00-setup-and-tooling/07-docker-for-ai/docs/en.md": "2e5d3dfd066e42799fa5f299584729ea13d96c657299a724d84db7339b266ba6",
+  "phases/00-setup-and-tooling/08-editor-setup/docs/en.md": "6751848dec8e1918a5eccd00dd701a807527041b4ee964f9174d20c6f506d67f",
+  "phases/00-setup-and-tooling/09-data-management/docs/en.md": "935040513fb4f6d6bed2165b40523a9c8090c0c9173ead94c93ac92de4ae4527",
+  "phases/00-setup-and-tooling/10-terminal-and-shell/docs/en.md": "bfb362a22a576695e6ffc2458f08adf4f249714c5f5b8a6d9082e0c0213aae88",
+  "phases/00-setup-and-tooling/11-linux-for-ai/docs/en.md": "9b8ab09fb7b5ac910b4b505ec79f4b78ebb2f048139817e1a84f1b57680c73f1",
+  "phases/00-setup-and-tooling/12-debugging-and-profiling/docs/en.md": "7f2076b757f0552854ce2dc5a4fc1e344b1c53878be20cc08e432f3da5ca17ce",
+  "phases/00-setup-and-tooling/13-python-for-ai-engineering/docs/en.md": "84ad2f5113eae8c8d319924fc456c93b280b0f36c20fac3788d17d1e7de50b9c"
+}
