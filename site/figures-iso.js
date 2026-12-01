@@ -15,16 +15,16 @@
 
   var MACHINES = {
     'self-attention': {
-      title: 'Self-attention, part by part',
+      title: '自注意力机制（Self-attention）拆解',
       parts: [
-        { id: 'x', label: 'X', note: 'token embeddings', col: 40, row: 0, size: 34, h: 26, kind: 'stack' },
-        { id: 'wq', label: 'Wq', note: 'query projection', col: 150, row: -52, size: 26, h: 10 },
-        { id: 'wk', label: 'Wk', note: 'key projection', col: 150, row: 0, size: 26, h: 10 },
-        { id: 'wv', label: 'Wv', note: 'value projection', col: 150, row: 52, size: 26, h: 10 },
-        { id: 'scores', label: 'Q·Kᵀ/√d', note: 'scaled scores', col: 270, row: -26, size: 36, h: 14 },
-        { id: 'softmax', label: 'softmax', note: 'rows sum to 1', col: 375, row: -26, size: 15, h: 22, kind: 'drum' },
-        { id: 'mix', label: 'weights·V', note: 'weighted values', col: 470, row: 26, size: 32, h: 20 },
-        { id: 'out', label: 'output', note: 'one vector per token', col: 565, row: 26, size: 28, h: 26, kind: 'stack' }
+        { id: 'x', label: 'X', note: '词元嵌入', col: 40, row: 0, size: 34, h: 26, kind: 'stack' },
+        { id: 'wq', label: 'Wq', note: '查询投影', col: 150, row: -52, size: 26, h: 10 },
+        { id: 'wk', label: 'Wk', note: '键投影', col: 150, row: 0, size: 26, h: 10 },
+        { id: 'wv', label: 'Wv', note: '值投影', col: 150, row: 52, size: 26, h: 10 },
+        { id: 'scores', label: 'Q·Kᵀ/√d', note: '缩放得分', col: 270, row: -26, size: 36, h: 14 },
+        { id: 'softmax', label: 'softmax', note: '每行之和为 1', col: 375, row: -26, size: 15, h: 22, kind: 'drum' },
+        { id: 'mix', label: 'weights·V', note: '加权后的值', col: 470, row: 26, size: 32, h: 20 },
+        { id: 'out', label: '输出', note: '每个词元一个向量', col: 565, row: 26, size: 28, h: 26, kind: 'stack' }
       ],
       flows: [
         { id: 'x-wq', from: 'x', to: 'wq' }, { id: 'x-wk', from: 'x', to: 'wk' }, { id: 'x-wv', from: 'x', to: 'wv' },
@@ -32,27 +32,27 @@
         { id: 'scores-softmax', from: 'scores', to: 'softmax' }, { id: 'softmax-mix', from: 'softmax', to: 'mix' },
         { id: 'wv-mix', from: 'wv', to: 'mix' }, { id: 'mix-out', from: 'mix', to: 'out' }
       ],
-      intro: 'Eight parts. Scroll the Build It steps and the part each step builds lights up.',
+      intro: '共 8 个部件。滚动“动手实现（Build It）”步骤时，对应步骤构建的部件会高亮显示。',
       steps: [
-        { focus: ['softmax'], flows: [], caption: 'softmax: subtract the row max, exponentiate, divide by the sum' },
-        { focus: ['scores', 'softmax', 'mix'], flows: ['wq-scores', 'wk-scores', 'scores-softmax', 'softmax-mix', 'wv-mix'], caption: 'scores = Q·Kᵀ / √d, softmax per row, then weights · V' },
-        { focus: ['wq', 'wk', 'wv'], flows: ['x-wq', 'x-wk', 'x-wv'], caption: 'learned matrices Wq, Wk, Wv turn X into Q, K and V' },
-        { focus: ['x', 'wq', 'wk', 'wv', 'scores', 'softmax', 'mix', 'out'], flows: 'all', caption: 'one forward pass over a real sentence' },
-        { focus: ['softmax', 'out'], flows: ['scores-softmax'], caption: 'read the weight matrix: which token attends to which' }
+        { focus: ['softmax'], flows: [], caption: 'softmax：减去每行最大值，取指数，再除以总和' },
+        { focus: ['scores', 'softmax', 'mix'], flows: ['wq-scores', 'wk-scores', 'scores-softmax', 'softmax-mix', 'wv-mix'], caption: 'scores = Q·Kᵀ / √d，按行做 softmax，再计算 weights · V' },
+        { focus: ['wq', 'wk', 'wv'], flows: ['x-wq', 'x-wk', 'x-wv'], caption: '通过学到的矩阵 Wq、Wk、Wv 将 X 变换为 Q、K 和 V' },
+        { focus: ['x', 'wq', 'wk', 'wv', 'scores', 'softmax', 'mix', 'out'], flows: 'all', caption: '对真实句子执行一次前向传播' },
+        { focus: ['softmax', 'out'], flows: ['scores-softmax'], caption: '读取权重矩阵：哪个词元在关注哪个词元' }
       ]
     },
     'mini-gpt': {
-      title: 'A mini GPT, part by part',
+      title: '迷你 GPT（Mini GPT）拆解',
       parts: [
-        { id: 'tokens', label: 'ids', note: 'token ids', col: 30, row: 0, size: 26, h: 12, kind: 'stack' },
-        { id: 'tok', label: 'wte', note: 'token embedding', col: 115, row: -30, size: 26, h: 18 },
-        { id: 'pos', label: 'wpe', note: 'position embedding', col: 115, row: 30, size: 26, h: 18 },
-        { id: 'attn', label: 'mask', note: 'causal self-attention', col: 215, row: 0, size: 30, h: 22 },
-        { id: 'heads', label: '12 heads', note: 'multi-head attention', col: 305, row: 0, size: 30, h: 22, kind: 'stack' },
-        { id: 'block', label: 'block', note: 'LayerNorm, attention, MLP, residuals', col: 395, row: 0, size: 32, h: 34, kind: 'stack' },
-        { id: 'head', label: 'lm_head', note: 'logits over the vocabulary', col: 480, row: 0, size: 26, h: 16 },
-        { id: 'loss', label: 'loss', note: 'cross-entropy on the next token', col: 570, row: -34, size: 14, h: 18, kind: 'drum' },
-        { id: 'sample', label: 'sample', note: 'pick the next token', col: 570, row: 34, size: 14, h: 18, kind: 'drum' }
+        { id: 'tokens', label: 'ids', note: '词元 ID', col: 30, row: 0, size: 26, h: 12, kind: 'stack' },
+        { id: 'tok', label: 'wte', note: '词元嵌入', col: 115, row: -30, size: 26, h: 18 },
+        { id: 'pos', label: 'wpe', note: '位置嵌入', col: 115, row: 30, size: 26, h: 18 },
+        { id: 'attn', label: 'mask', note: '因果自注意力', col: 215, row: 0, size: 30, h: 22 },
+        { id: 'heads', label: '12 个头', note: '多头注意力', col: 305, row: 0, size: 30, h: 22, kind: 'stack' },
+        { id: 'block', label: 'block', note: '层归一化、注意力、MLP 与残差', col: 395, row: 0, size: 32, h: 34, kind: 'stack' },
+        { id: 'head', label: 'lm_head', note: '词表上的对数几率（Logit）', col: 480, row: 0, size: 26, h: 16 },
+        { id: 'loss', label: 'loss', note: '下一词元交叉熵', col: 570, row: -34, size: 14, h: 18, kind: 'drum' },
+        { id: 'sample', label: 'sample', note: '采样下一个词元', col: 570, row: 34, size: 14, h: 18, kind: 'drum' }
       ],
       flows: [
         { id: 'tokens-tok', from: 'tokens', to: 'tok' }, { id: 'tokens-pos', from: 'tokens', to: 'pos' },
@@ -61,38 +61,38 @@
         { id: 'block-head', from: 'block', to: 'head' }, { id: 'head-loss', from: 'head', to: 'loss' },
         { id: 'head-sample', from: 'head', to: 'sample' }
       ],
-      intro: 'Nine parts, from token ids to the next token. Each step below builds one of them.',
+      intro: '从词元 ID 到下一个词元，共 9 个部件。下方每一步构建其中之一。',
       steps: [
-        { focus: ['tokens', 'tok', 'pos'], flows: ['tokens-tok', 'tokens-pos'], caption: 'token and position embeddings, summed' },
-        { focus: ['attn'], flows: ['tok-attn', 'pos-attn'], caption: 'one head; future positions masked to -inf before softmax' },
-        { focus: ['heads'], flows: ['attn-heads'], caption: '768 dims split into 12 heads of 64, then concatenated' },
-        { focus: ['block'], flows: ['heads-block'], caption: 'LayerNorm, attention, residual, LayerNorm, MLP, residual' },
-        { focus: ['tokens', 'tok', 'pos', 'attn', 'heads', 'block', 'head'], flows: ['tokens-tok', 'tokens-pos', 'tok-attn', 'pos-attn', 'attn-heads', 'heads-block', 'block-head'], caption: 'stack the blocks, add the output projection' },
-        { focus: ['head', 'loss'], flows: ['head-loss'], caption: 'training: next-token cross-entropy, then a gradient step' },
-        { focus: ['head', 'sample'], flows: ['head-sample'], caption: 'generation: sample one token, append it, run again' }
+        { focus: ['tokens', 'tok', 'pos'], flows: ['tokens-tok', 'tokens-pos'], caption: '词元嵌入与位置嵌入相加' },
+        { focus: ['attn'], flows: ['tok-attn', 'pos-attn'], caption: '单个注意力头；在 softmax 之前将未来位置掩码为 -inf' },
+        { focus: ['heads'], flows: ['attn-heads'], caption: '768 维拆分为 12 个 64 维的头，随后拼接' },
+        { focus: ['block'], flows: ['heads-block'], caption: 'LayerNorm、注意力、残差、LayerNorm、MLP、残差' },
+        { focus: ['tokens', 'tok', 'pos', 'attn', 'heads', 'block', 'head'], flows: ['tokens-tok', 'tokens-pos', 'tok-attn', 'pos-attn', 'attn-heads', 'heads-block', 'block-head'], caption: '堆叠多个块（Block），并加上输出投影' },
+        { focus: ['head', 'loss'], flows: ['head-loss'], caption: '训练阶段：计算下一词元交叉熵，随后执行一次梯度更新' },
+        { focus: ['head', 'sample'], flows: ['head-sample'], caption: '生成阶段：采样一个词元，追加到末尾，再次运行' }
       ]
     },
     'kv-cache': {
-      title: 'Decoding with a KV cache',
+      title: '使用 KV 缓存（KV Cache）解码',
       parts: [
-        { id: 'token', label: 'x_t', note: 'the newest token', col: 40, row: 0, size: 22, h: 12 },
-        { id: 'proj', label: 'q k v', note: 'project only the new token', col: 145, row: 0, size: 30, h: 18 },
-        { id: 'kc', label: 'K cache', note: 'keys of every past token', col: 265, row: -40, size: 17, h: 30, kind: 'drum' },
-        { id: 'vc', label: 'V cache', note: 'values of every past token', col: 265, row: 40, size: 17, h: 30, kind: 'drum' },
-        { id: 'attn', label: 'attend', note: 'one query against all keys', col: 380, row: 0, size: 32, h: 18 },
-        { id: 'tiles', label: 'tiles', note: 'softmax one block at a time', col: 480, row: 0, size: 30, h: 10, kind: 'stack' },
-        { id: 'out', label: 'out', note: 'context for the next token', col: 570, row: 0, size: 24, h: 18 }
+        { id: 'token', label: 'x_t', note: '最新词元', col: 40, row: 0, size: 22, h: 12 },
+        { id: 'proj', label: 'q k v', note: '仅对新词元做投影', col: 145, row: 0, size: 30, h: 18 },
+        { id: 'kc', label: 'K 缓存', note: '所有历史词元的键', col: 265, row: -40, size: 17, h: 30, kind: 'drum' },
+        { id: 'vc', label: 'V 缓存', note: '所有历史词元的值', col: 265, row: 40, size: 17, h: 30, kind: 'drum' },
+        { id: 'attn', label: '注意力', note: '用一个查询关注所有键', col: 380, row: 0, size: 32, h: 18 },
+        { id: 'tiles', label: '分块', note: '逐块计算 softmax', col: 480, row: 0, size: 30, h: 10, kind: 'stack' },
+        { id: 'out', label: '输出', note: '下一词元的上下文', col: 570, row: 0, size: 24, h: 18 }
       ],
       flows: [
         { id: 'token-proj', from: 'token', to: 'proj' }, { id: 'proj-kc', from: 'proj', to: 'kc' }, { id: 'proj-vc', from: 'proj', to: 'vc' },
         { id: 'proj-attn', from: 'proj', to: 'attn' }, { id: 'kc-attn', from: 'kc', to: 'attn' }, { id: 'vc-attn', from: 'vc', to: 'attn' },
         { id: 'attn-tiles', from: 'attn', to: 'tiles' }, { id: 'tiles-out', from: 'tiles', to: 'out' }
       ],
-      intro: 'Seven parts. The caches grow by one row per token instead of recomputing the past.',
+      intro: '共 7 个部件。缓存每生成一词元就追加一行，避免重复计算历史部分。',
       steps: [
-        { focus: ['token', 'proj', 'kc', 'vc', 'attn'], flows: ['token-proj', 'proj-kc', 'proj-vc', 'proj-attn', 'kc-attn', 'vc-attn'], caption: 'append the new k and v; attend with one query' },
-        { focus: ['attn', 'tiles'], flows: ['attn-tiles'], caption: 'online softmax: running max and sum, no full N×N matrix' },
-        { focus: ['token', 'proj', 'kc', 'vc', 'attn', 'tiles', 'out'], flows: 'all', caption: '100 tokens: 5,050 attention ops naive, 100 with the cache' }
+        { focus: ['token', 'proj', 'kc', 'vc', 'attn'], flows: ['token-proj', 'proj-kc', 'proj-vc', 'proj-attn', 'kc-attn', 'vc-attn'], caption: '追加新的 k 与 v；用单个查询做注意力计算' },
+        { focus: ['attn', 'tiles'], flows: ['attn-tiles'], caption: '在线 softmax：维护运行最大值与求和，无需完整 N×N 矩阵' },
+        { focus: ['token', 'proj', 'kc', 'vc', 'attn', 'tiles', 'out'], flows: 'all', caption: '100 个词元：朴素做法需 5,050 次注意力计算，使用缓存只需 100 次' }
       ]
     }
   };
@@ -306,7 +306,7 @@
     var spec = MACHINES[(cfg && cfg.machine) || ''];
     if (!spec) throw new Error('unknown iso machine ' + (cfg && cfg.machine));
     var root = el('div', { 'class': 'lf lf-iso' });
-    var head = el('div', { 'class': 'lf-head' }, [el('span', { 'class': 'lf-label' }, [spec.title]), el('span', {}, ['isometric · follows the steps'])]);
+    var head = el('div', { 'class': 'lf-head' }, [el('span', { 'class': 'lf-label' }, [spec.title]), el('span', {}, ['等轴测图 · 随步骤联动'])]);
     var body = el('div', { 'class': 'lf-body' });
     var caption = el('p', { 'class': 'iso-caption', 'aria-live': 'polite' });
     var stage = el('div', { 'class': 'iso-stage lf-scroll' });
@@ -330,9 +330,9 @@
         el('span', {}, [el('span', { 'class': 'iso-key-label' }, [p.label]), ' ' + p.note])
       ]));
     });
-    var stepRow = el('div', { 'class': 'iso-steps', role: 'group', 'aria-label': 'Steps' });
+    var stepRow = el('div', { 'class': 'iso-steps', role: 'group', 'aria-label': '步骤' });
     var buttons = spec.steps.map(function (step, i) {
-      var b = el('button', { type: 'button', 'aria-pressed': 'false', title: step.caption }, ['Step ' + (i + 1)]);
+      var b = el('button', { type: 'button', 'aria-pressed': 'false', title: step.caption }, ['第 ' + (i + 1) + ' 步']);
       b.addEventListener('click', function () {
         var next = state === i ? -1 : i;
         set(next);
@@ -383,7 +383,7 @@
       buttons.forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); });
       caption.innerHTML = '';
       if (step) {
-        caption.appendChild(el('b', {}, ['STEP ' + (i + 1) + ' / ' + spec.steps.length]));
+        caption.appendChild(el('b', {}, ['步骤 ' + (i + 1) + ' / ' + spec.steps.length]));
         caption.appendChild(document.createTextNode(step.caption));
       } else {
         caption.appendChild(document.createTextNode(spec.intro));

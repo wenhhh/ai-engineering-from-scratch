@@ -23,16 +23,16 @@
   var DATA = {"stages":[{"id":"exact-bytes","label":"exact function bytes","quality":"very good","ghidra":"Exact Function Bytes Match"},{"id":"masked-bytes","label":"bytes with relocation fields masked","quality":"very good","ghidra":"Exact Function Instructions Match"},{"id":"mnemonics","label":"mnemonic sequence","quality":"good","ghidra":"Exact Function Mnemonics Match"},{"id":"cfg-shape","label":"flow-graph shape","quality":"medium","ghidra":"none"},{"id":"name","label":"symbol name","quality":"very good","ghidra":"Exact Symbol Name Match"}],"left":{"object":"ledger-x86_64-O1.o","functions":[{"name":"percent_change","start":0,"size":16,"insns":9,"blocks":3,"edges":2},{"name":"grade","start":16,"size":46,"insns":14,"blocks":3,"edges":3},{"name":"total","start":64,"size":31,"insns":13,"blocks":5,"edges":5},{"name":"grade_label","start":96,"size":63,"insns":18,"blocks":4,"edges":4}]},"right":{"object":"ledger-x86_64-O2.o","functions":[{"name":"percent_change","start":0,"size":16,"insns":9,"blocks":3,"edges":2},{"name":"grade","start":16,"size":46,"insns":14,"blocks":3,"edges":3},{"name":"total","start":64,"size":140,"insns":41,"blocks":10,"edges":13},{"name":"grade_label","start":208,"size":63,"insns":18,"blocks":4,"edges":4}]},"views":{"object":{"matches":[{"left":"percent_change","right":"percent_change","stage":"exact-bytes","agreeing":["exact-bytes","masked-bytes","mnemonics","cfg-shape","name"],"similarity":1.0},{"left":"grade","right":"grade","stage":"exact-bytes","agreeing":["exact-bytes","masked-bytes","mnemonics","cfg-shape","name"],"similarity":1.0},{"left":"total","right":"total","stage":"name","agreeing":["name"],"similarity":0.171},{"left":"grade_label","right":"grade_label","stage":"exact-bytes","agreeing":["exact-bytes","masked-bytes","mnemonics","cfg-shape","name"],"similarity":1.0}],"unmatchedLeft":[],"unmatchedRight":[]},"image":{"matches":[{"left":"percent_change","right":"percent_change","stage":"exact-bytes","agreeing":["exact-bytes","masked-bytes","mnemonics","cfg-shape","name"],"similarity":1.0},{"left":"grade","right":"grade","stage":"masked-bytes","agreeing":["masked-bytes","mnemonics","cfg-shape","name"],"similarity":0.978},{"left":"total","right":"total","stage":"name","agreeing":["name"],"similarity":0.171},{"left":"grade_label","right":"grade_label","stage":"exact-bytes","agreeing":["exact-bytes","masked-bytes","mnemonics","cfg-shape","name"],"similarity":1.0}],"unmatchedLeft":[],"unmatchedRight":[]}},"relocation":{"shift":112,"displacements":{"ledger-x86_64-O1.o":122,"ledger-x86_64-O2.o":234},"field":54},"tree":{"function":"grade","object":"ledger-x86_64-O0.o","entry":"0x30","domain":[-200,1200],"labels":{"0x30":["local_10 = score / 10 - 6"],"0x62":["switch local_10"],"0x76":["local_4 = 4"],"0x7f":["local_4 = 3"],"0x88":["local_4 = 2"],"0x91":["local_4 = 1"],"0x9a":["local_4 = 0"],"0xa1":["return local_4"]},"edges":[{"from":"0x30","to":"0x9a","cond":"local_10 >u 4"},{"from":"0x30","to":"0x62","cond":"!(local_10 >u 4)"},{"from":"0x62","to":"0x91","cond":"local_10 == 0"},{"from":"0x62","to":"0x88","cond":"local_10 == 1"},{"from":"0x62","to":"0x7f","cond":"local_10 == 2"},{"from":"0x62","to":"0x76","cond":"local_10 == 3 || local_10 == 4"},{"from":"0x76","to":"0xa1","cond":""},{"from":"0x7f","to":"0xa1","cond":""},{"from":"0x88","to":"0xa1","cond":""},{"from":"0x91","to":"0xa1","cond":""},{"from":"0x9a","to":"0xa1","cond":""}],"leaves":[{"leaf":"0xa1","case":"0x76","returns":4,"condition":"!(score / 10 - 6 >u 4) && (score / 10 - 6 == 3 || score / 10 - 6 == 4)","trace":["0x30","0x62","0x76","0xa1"],"bounded":{"count":20,"min":90,"max":109,"sample":90},"angr":{"min":90,"max":109},"z3":{"min":90,"max":109}},{"leaf":"0xa1","case":"0x7f","returns":3,"condition":"!(score / 10 - 6 >u 4) && score / 10 - 6 == 2","trace":["0x30","0x62","0x7f","0xa1"],"bounded":{"count":10,"min":80,"max":89,"sample":80},"angr":{"min":80,"max":89},"z3":{"min":80,"max":89}},{"leaf":"0xa1","case":"0x88","returns":2,"condition":"!(score / 10 - 6 >u 4) && score / 10 - 6 == 1","trace":["0x30","0x62","0x88","0xa1"],"bounded":{"count":10,"min":70,"max":79,"sample":70},"angr":{"min":70,"max":79},"z3":{"min":70,"max":79}},{"leaf":"0xa1","case":"0x91","returns":1,"condition":"!(score / 10 - 6 >u 4) && score / 10 - 6 == 0","trace":["0x30","0x62","0x91","0xa1"],"bounded":{"count":10,"min":60,"max":69,"sample":60},"angr":{"min":60,"max":69},"z3":{"min":60,"max":69}},{"leaf":"0xa1","case":"0x9a","returns":0,"condition":"score / 10 - 6 >u 4","trace":["0x30","0x9a","0xa1"],"bounded":{"count":1351,"min":-200,"max":1200,"sample":-200},"angr":{"min":-2147483648,"max":2147483647},"z3":{"min":-2147483648,"max":2147483647}}],"pathCount":5}};
 
   var STYLES = {
-    'exact-bytes': { stroke: BP, width: '2.2', dash: 'none', short: 'exact bytes' },
-    'masked-bytes': { stroke: WARN, width: '2.2', dash: 'none', short: 'masked bytes' },
-    'mnemonics': { stroke: INK, width: '1.6', dash: '6 3', short: 'mnemonics' },
-    'cfg-shape': { stroke: MUTE, width: '1.6', dash: '3 3', short: 'cfg shape' },
-    'name': { stroke: MUTE, width: '1.2', dash: '1.5 3', short: 'name only' }
+    'exact-bytes': { stroke: BP, width: '2.2', dash: 'none', short: '字节精确匹配' },
+    'masked-bytes': { stroke: WARN, width: '2.2', dash: 'none', short: '掩码字节匹配' },
+    'mnemonics': { stroke: INK, width: '1.6', dash: '6 3', short: '助记符序列' },
+    'cfg-shape': { stroke: MUTE, width: '1.6', dash: '3 3', short: '控制流图形状' },
+    'name': { stroke: MUTE, width: '1.2', dash: '1.5 3', short: '仅符号名' }
   };
 
   var VIEWS = [
-    { id: 'object', label: 'object files', note: 'relocation fields hold zero, so exact and masked bytes agree' },
-    { id: 'image', label: 'loaded images', note: 'relocations applied at 0x100000, .rodata moves by 0x' + DATA.relocation.shift.toString(16) }
+    { id: 'object', label: '目标文件', note: '重定位字段均为 0，因此精确字节与掩码字节一致' },
+    { id: 'image', label: '加载后映像', note: '已在 0x100000 应用重定位，.rodata 移动 0x' + DATA.relocation.shift.toString(16) }
   ];
 
   var W = 560;
@@ -97,7 +97,7 @@
   function boxY(index) { return COLS_Y + index * PITCH; }
 
   function functionLines(fn) {
-    return [fn.name, fn.size + ' B, ' + fn.insns + ' insn, ' + fn.blocks + 'b/' + fn.edges + 'e'];
+    return [fn.name, fn.size + ' B, ' + fn.insns + ' 指令, ' + fn.blocks + '块/' + fn.edges + '边'];
   }
 
   function matchFor(view, side, name) {
@@ -132,7 +132,7 @@
       };
       if (style.dash !== 'none') attrs['stroke-dasharray'] = style.dash;
       var path = svgEl('path', attrs);
-      path.appendChild(svgEl('title', {}, [document.createTextNode(match.left + ' to ' + match.right + ': ' + style.short)]));
+      path.appendChild(svgEl('title', {}, [document.createTextNode(match.left + ' 匹配 ' + match.right + '：' + style.short)]));
       (function (m) {
         path.addEventListener('click', function () { onPick({ kind: 'match', left: m.left }); });
         path.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onPick({ kind: 'match', left: m.left }); } });
@@ -155,7 +155,7 @@
       var stroke = match ? STYLES[match.stage].stroke : RULE;
       var selected = state.pick && ((state.pick.kind === 'function' && state.pick.side === side && state.pick.name === fn.name) || (state.pick.kind === 'match' && match && match.left === state.pick.left));
       var g = svgEl('g', { 'class': 're44__pick', tabindex: '0', role: 'button' });
-      g.appendChild(svgEl('title', {}, [document.createTextNode(fn.name + ' in ' + (side === 'left' ? DATA.left.object : DATA.right.object))]));
+      g.appendChild(svgEl('title', {}, [document.createTextNode((side === 'left' ? DATA.left.object : DATA.right.object) + ' 中的 ' + fn.name)]));
       g.appendChild(svgEl('rect', {
         x: x, y: y, width: COL_W, height: BOX_H, rx: 3, fill: SURF, stroke: stroke,
         'stroke-width': selected ? '2.4' : '1.4', 'stroke-dasharray': match ? 'none' : '4 3'
@@ -220,13 +220,13 @@
   var TREE = layoutTree();
 
   function rangeLines(leaf) {
-    if (!leaf.bounded) return ['no input', 'in the bound'];
-    if (leaf.bounded.min === DATA.tree.domain[0] && leaf.bounded.max === DATA.tree.domain[1]) return [leaf.bounded.count + ' inputs', 'across the bound'];
-    return ['score ' + leaf.bounded.min + '..' + leaf.bounded.max, '(' + leaf.bounded.count + ')'];
+    if (!leaf.bounded) return ['界内无输入', ''];
+    if (leaf.bounded.min === DATA.tree.domain[0] && leaf.bounded.max === DATA.tree.domain[1]) return [leaf.bounded.count + ' 个输入', '覆盖全搜索域'];
+    return ['score ' + leaf.bounded.min + '..' + leaf.bounded.max, '（' + leaf.bounded.count + ' 个）'];
   }
 
   function drawTree(svg, state, onPick) {
-    svg.appendChild(text(16, TREE_Y + 2, 'path tree of ' + DATA.tree.function + ' in ' + DATA.tree.object + ', ' + DATA.tree.pathCount + ' paths, score searched in ' + DATA.tree.domain[0] + '..' + DATA.tree.domain[1], MUTE, 'start', 11));
+    svg.appendChild(text(16, TREE_Y + 2, DATA.tree.object + ' 中 ' + DATA.tree.function + ' 的路径树：' + DATA.tree.pathCount + ' 条路径，score 搜索域 ' + DATA.tree.domain[0] + '..' + DATA.tree.domain[1], MUTE, 'start', 11));
     var i;
     var tags = [];
     for (i = 0; i < DATA.tree.edges.length; i++) {
@@ -263,11 +263,11 @@
       g.appendChild(text(p.x, p.y - h / 2 + 13, id, p.leaf ? BP : MUTE, 'middle', 10.5));
       if (labels.length) g.appendChild(text(p.x, p.y - h / 2 + 26, nodeText, INK, 'middle', 10));
       if (leaf) {
-        g.appendChild(text(p.x, p.y - h / 2 + 40, 'returns ' + leaf.returns, INK, 'middle', 10, '600'));
+        g.appendChild(text(p.x, p.y - h / 2 + 40, '返回 ' + leaf.returns, INK, 'middle', 10, '600'));
         var range = rangeLines(leaf);
         g.appendChild(text(p.x, p.y - h / 2 + 53, range[0], MUTE, 'middle', 9.2));
         g.appendChild(text(p.x, p.y - h / 2 + 65, range[1], MUTE, 'middle', 9.2));
-        g.appendChild(svgEl('title', {}, [document.createTextNode('leaf ' + id + ': ' + leaf.condition)]));
+        g.appendChild(svgEl('title', {}, [document.createTextNode('叶节点 ' + id + '：' + leaf.condition)]));
         (function (leafId) {
           g.addEventListener('click', function () { onPick({ kind: 'leaf', id: leafId }); });
           g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onPick({ kind: 'leaf', id: leafId }); } });
@@ -288,29 +288,29 @@
       for (i = 0; i < view.matches.length; i++) counts[view.matches[i].stage] = (counts[view.matches[i].stage] || 0) + 1;
       var parts = [];
       var k;
-      for (k in STYLES) if (counts[k]) parts.push(counts[k] + ' by ' + stageLabel(k));
-      return VIEWS[viewIndex(state.view)].label + ': ' + view.matches.length + ' of ' + DATA.left.functions.length + ' functions matched (' + parts.join(', ') + '). Click a line, a box, or a leaf.';
+      for (k in STYLES) if (counts[k]) parts.push(counts[k] + ' 项通过' + stageLabel(k));
+      return VIEWS[viewIndex(state.view)].label + '：' + DATA.left.functions.length + ' 个函数中有 ' + view.matches.length + ' 个成功匹配（' + parts.join('、') + '）。点击连线、函数框或叶节点查看详情。';
     }
     if (pick.kind === 'match' || pick.kind === 'function') {
       var match = pick.kind === 'match' ? matchFor(state.view, 'left', pick.left) : matchFor(state.view, pick.side, pick.name);
-      if (!match) return pick.name + ' has no match in this view.';
-      var lines = [match.left + ' (' + DATA.left.object + ') matched ' + match.right + ' (' + DATA.right.object + ')'];
-      lines.push('stage: ' + stageLabel(match.stage) + '; signatures that agree: ' + match.agreeing.map(stageLabel).join(', '));
-      lines.push('similarity 1 - levenshtein / max(len) = ' + match.similarity.toFixed(3));
+      if (!match) return pick.name + ' 在当前视图中没有匹配项。';
+      var lines = [match.left + '（' + DATA.left.object + '）匹配 ' + match.right + '（' + DATA.right.object + '）'];
+      lines.push('匹配阶段：' + stageLabel(match.stage) + '；一致的特征签名：' + match.agreeing.map(stageLabel).join('、'));
+      lines.push('相似度 1 - levenshtein / max(len) = ' + match.similarity.toFixed(3));
       if (match.left === 'grade' && state.view === 'image') {
-        lines.push('the leaq displacement at offset 0x' + DATA.relocation.field.toString(16) + ' is ' + DATA.relocation.displacements[DATA.left.object] + ' in the first image and ' + DATA.relocation.displacements[DATA.right.object] + ' in the second, a difference of 0x' + DATA.relocation.shift.toString(16) + ', so exact bytes fail and masked bytes pass');
+        lines.push('位于偏移 0x' + DATA.relocation.field.toString(16) + ' 的 leaq 位移在第一张映像中为 ' + DATA.relocation.displacements[DATA.left.object] + '，在第二张中为 ' + DATA.relocation.displacements[DATA.right.object] + '（相差 0x' + DATA.relocation.shift.toString(16) + '），因此精确字节失败而掩码字节通过');
       }
-      if (match.left === 'total') lines.push('total grew from ' + DATA.left.functions[LEFT_INDEX.total].size + ' to ' + DATA.right.functions[RIGHT_INDEX.total].size + ' bytes at -O2; only the symbol name links the two');
+      if (match.left === 'total') lines.push('total 在 -O2 下从 ' + DATA.left.functions[LEFT_INDEX.total].size + ' 字节增长到 ' + DATA.right.functions[RIGHT_INDEX.total].size + ' 字节；仅凭符号名将两者关联');
       return lines.join('\n');
     }
     var leaf = leafRecord(pick.id);
     if (!leaf) return '';
-    var out = ['leaf ' + pick.id + ' returns ' + leaf.returns];
-    out.push('path: ' + leaf.trace.join(' > '));
-    out.push('condition: ' + leaf.condition);
-    if (leaf.bounded) out.push('bounded search in ' + DATA.tree.domain[0] + '..' + DATA.tree.domain[1] + ': ' + leaf.bounded.count + ' inputs, min ' + leaf.bounded.min + ', max ' + leaf.bounded.max + ', sample ' + leaf.bounded.sample);
-    if (leaf.angr) out.push('angr 10.0.3 on the same object: min ' + leaf.angr.min + ', max ' + leaf.angr.max);
-    if (leaf.z3) out.push('z3 5.1.0 model of the listing: min ' + leaf.z3.min + ', max ' + leaf.z3.max);
+    var out = ['叶节点 ' + pick.id + ' 返回 ' + leaf.returns];
+    out.push('路径：' + leaf.trace.join(' > '));
+    out.push('路径条件：' + leaf.condition);
+    if (leaf.bounded) out.push('在 ' + DATA.tree.domain[0] + '..' + DATA.tree.domain[1] + ' 内的有界搜索：' + leaf.bounded.count + ' 个输入，最小 ' + leaf.bounded.min + '，最大 ' + leaf.bounded.max + '，样例 ' + leaf.bounded.sample);
+    if (leaf.angr) out.push('同目标文件上的 angr 10.0.3 求解：最小 ' + leaf.angr.min + '，最大 ' + leaf.angr.max);
+    if (leaf.z3) out.push('指令清单的 z3 5.1.0 模型求解：最小 ' + leaf.z3.min + '，最大 ' + leaf.z3.max);
     return out.join('\n');
   }
 
@@ -350,7 +350,7 @@
 
     function render() {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('Function matches between the -O1 and -O2 builds of ledger.c and the path tree of grade at -O0')]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('ledger.c 在 -O1 与 -O2 构建间的函数匹配关系，以及 grade 在 -O0 下的路径树')]));
       svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode(detailText({ view: state.view, pick: null }))]));
       drawColumns(svg, state, pick);
       svg.appendChild(svgEl('line', { x1: 16, y1: TREE_Y - 16, x2: W - 16, y2: TREE_Y - 16, stroke: RULE, 'stroke-width': '1' }));
@@ -362,7 +362,7 @@
       detail.setAttribute('data-tone', grade && grade.stage !== 'exact-bytes' ? 'warn' : 'pass');
     }
 
-    var viewRow = el('div', { 'class': 're44__row', role: 'group', 'aria-label': 'What the differ compared' });
+    var viewRow = el('div', { 'class': 're44__row', role: 'group', 'aria-label': '比对器比较的对象' });
     VIEWS.forEach(function (view) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false', title: view.note }, [view.label]);
       button.addEventListener('click', function () { state.view = view.id; state.pick = null; render(); });
@@ -371,19 +371,19 @@
     });
 
     var controls = el('div', { 'class': 're44__controls' }, [
-      el('div', {}, [el('div', { 'class': 're44__group-label' }, ['compared bytes']), viewRow]),
-      el('div', {}, [el('div', { 'class': 're44__group-label' }, ['match line by signature']), legend()])
+      el('div', {}, [el('div', { 'class': 're44__group-label' }, ['比对的字节对象']), viewRow]),
+      el('div', {}, [el('div', { 'class': 're44__group-label' }, ['按特征签名区分的匹配线']), legend()])
     ]);
 
     host.appendChild(el('div', { 'class': 'lf re44' }, [
-      el('div', { 'class': 'lf-head' }, [el('span', { 'class': 'lf-label' }, ['MATCHES AND PATHS']), el('span', {}, ['ledger.c at -O1 and -O2, grade at -O0'])]),
+      el('div', { 'class': 'lf-head' }, [el('span', { 'class': 'lf-label' }, ['函数匹配与路径树（Matches and Paths）']), el('span', {}, ['-O1 与 -O2 下的 ledger.c，-O0 下的 grade'])]),
       el('div', { 'class': 'lf-body' }, [
-        el('p', { 'class': 're44__note' }, ['The upper panel lists the four functions of the -O1 build on the left and the -O2 build on the right. A line joins two functions the matcher paired, drawn in the style of the first signature that agreed. Switch to loaded images to see the grade line change from exact bytes to masked bytes. The lower panel is the path tree the symbolic executor enumerated for grade at -O0, with the inputs the bounded search found for each leaf.']),
+        el('p', { 'class': 're44__note' }, ['上半部分左侧列出 -O1 构建的四个函数，右侧列出 -O2 构建的四个函数；连线连接匹配器配对的函数，线条样式对应最先达成一致的特征签名。切换到“加载后映像”可看到 grade 的连线从字节精确匹配变为掩码字节匹配。下半部分是符号执行器为 -O0 下的 grade 枚举的路径树，以及有界搜索为每个叶节点找到的输入区间。']),
         controls,
         el('div', { 'class': 're44__scroll' }, [svg]),
         detail
       ]),
-      el('div', { 'class': 'lf-cap' }, ['Solid blue lines are exact byte matches, amber lines are matches that needed the relocation fields masked, dashed lines are mnemonic or flow-graph shape matches, dotted lines are matches by symbol name only. Dashed boxes are functions without a match in the current view. In the tree, q is score / 10 - 6 and r is the returned value; every leaf ends in the shared return block 0xa1.'])
+      el('div', { 'class': 'lf-cap' }, ['蓝色实线表示字节精确匹配，琥珀色实线表示需掩码重定位字段后才匹配的项，虚线表示助记符或控制流图形状匹配，点线表示仅通过符号名匹配。虚线框表示在当前视图中未匹配的函数。在路径树中，q 代表 score / 10 - 6，r 代表返回值；所有叶节点最终都汇入共享的返回基本块 0xa1。'])
     ]));
     render();
   }

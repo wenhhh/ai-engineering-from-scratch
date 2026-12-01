@@ -57,13 +57,20 @@
     document.head.appendChild(style);
   }
 
+  var CONF_LABEL = { observed: '已观测（observed）', derived: '派生（derived）' };
+  var AUTH_LABEL = { 'shipped-artifact': '交付产物（shipped-artifact）', 'controlled-replay': '受控回放（controlled-replay）' };
+  var STATUS_LABEL = {
+    pass: '通过', fail: '失败', unknown: '未知', unsupported: '无支撑', derived: '派生', dangling: '悬空',
+    resolved: '已解决', investigating: '排查中', contradicted: '相矛盾', open: '待解决'
+  };
+
   var EVIDENCE = [
     {
       key: 'bytes',
       id: 'ev_a467c2427bfc0c5647d4468a2bcc2d8f1af6877400df96437d8441f8b446d27d',
       confidence: 'observed',
       authority: 'shipped-artifact',
-      text: 'read_function_bytes grade: 46 bytes at .text+0x10',
+      text: 'read_function_bytes grade：.text+0x10 处共 46 字节',
       on: true
     },
     {
@@ -71,7 +78,7 @@
       id: 'ev_605106bff2d9998f58690b6314cf2d976d114c60090b7684a7cda838fb6fc59b',
       confidence: 'derived',
       authority: 'shipped-artifact',
-      text: 'derive_switch_model grade: table 1,2,3,4,4 at .rodata+0x14, index = score/10 - 6',
+      text: 'derive_switch_model grade：.rodata+0x14 处跳转表 1,2,3,4,4，index = score/10 - 6',
       links: ['bytes'],
       on: true
     },
@@ -80,7 +87,7 @@
       id: 'ev_67b6d3f992eaf49a2e16de084b6ebfdd9884e8c5c7f75e175b7bb20f4f748ce1',
       confidence: 'observed',
       authority: 'shipped-artifact',
-      text: 'Ghidra 12.1.4 analyze_function grade: pseudocode and 14 instructions',
+      text: 'Ghidra 12.1.4 analyze_function grade：伪代码与 14 条指令',
       on: true
     },
     {
@@ -88,7 +95,7 @@
       id: 'ev_f4ffbe8f922ec7fe9b2b260593635e70163f20942a895d500832a27f0d4c992f',
       confidence: 'observed',
       authority: 'controlled-replay',
-      text: 'execute_function grade(95): host build printed 4',
+      text: 'execute_function grade(95)：宿主机构建输出 4',
       run: { fn: 'grade', args: [95], result: 4 },
       on: true
     },
@@ -97,7 +104,7 @@
       id: 'ev_7be90c0c1403272f28f4f3b839307371548c4cfdd7dff2416bb52e088cf59462',
       confidence: 'observed',
       authority: 'controlled-replay',
-      text: 'execute_function grade(55): host build printed 0',
+      text: 'execute_function grade(55)：宿主机构建输出 0',
       run: { fn: 'grade', args: [55], result: 0 },
       on: false
     },
@@ -106,7 +113,7 @@
       id: 'ev_7372c4f8330bdd8ef8246ddcb5bd8347dd71f4e416c635d5dcacabb16448d55a',
       confidence: 'observed',
       authority: 'controlled-replay',
-      text: 'execute_function grade(100): host build printed 4',
+      text: 'execute_function grade(100)：宿主机构建输出 4',
       run: { fn: 'grade', args: [100], result: 4 },
       on: false
     },
@@ -115,7 +122,7 @@
       id: 'ev_7eb6b4589c40278645428875c62c202667343df133f83dc765d9f20a4b1b826a',
       confidence: 'observed',
       authority: 'controlled-replay',
-      text: 'execute_function percent_change(12400, 15500): host build printed 25',
+      text: 'execute_function percent_change(12400, 15500)：宿主机构建输出 25',
       run: { fn: 'percent_change', args: [12400, 15500], result: 25 },
       on: true
     }
@@ -142,7 +149,7 @@
       cases: [[[55], 0]],
       prediction: 'ev_d51dd456405897203f403a6c27538d998e7f1d31cba4cd8f9f9d41a6840e61e4',
       unknown: 'unk_1175ff2086d60f52a12e62667238f5f92de8cb38adb21ec8b2e085ca4afe10c7',
-      note: 'The Ghidra pseudocode writes the default path as -(param_1 >> 0x1f) ^ (uint)(...). The bytes say xor eax, eax. Only a run observes the 0.'
+      note: 'Ghidra 伪代码将默认分支写为 -(param_1 >> 0x1f) ^ (uint)(...)，而字节序列中是 xor eax, eax。只有实际运行才能观测到 0。'
     },
     {
       id: 'percent_change(12400, 15500)',
@@ -155,7 +162,7 @@
     },
     {
       id: 'grade(90..100)',
-      text: 'grade(score) == 4 for every score from 90 to 100',
+      text: '对 90 到 100 的所有 score 均有 grade(score) == 4',
       kind: 'run',
       fn: 'grade',
       cases: RANGE_CASES,
@@ -164,7 +171,7 @@
     },
     {
       id: 'table',
-      text: 'the grade table holds 1,2,3,4,4 at .rodata+0x14',
+      text: 'grade 查找表在 .rodata+0x14 处保存 1,2,3,4,4',
       kind: 'derived'
     }
   ];
@@ -198,12 +205,12 @@
     var detail;
     if (claim.kind === 'derived') {
       if (state.model && state.bytes) {
-        return { status: 'derived', detail: 'Computed from the observed bytes. It reads the file and makes no claim about behaviour.', ids: [byKey('model').id, byKey('bytes').id], covered: 1, total: 1 };
+        return { status: 'derived', detail: '根据已观测字节计算得到。仅读取文件，不对运行时行为作出断言。', ids: [byKey('model').id, byKey('bytes').id], covered: 1, total: 1 };
       }
       if (state.model) {
-        return { status: 'dangling', detail: 'The derived record is present, but the bytes record it links to is missing. Its basis cannot be checked.', ids: [byKey('model').id], covered: 0, total: 1 };
+        return { status: 'dangling', detail: '存在派生记录，但其链接的字节记录缺失，依据无法核查。', ids: [byKey('model').id], covered: 0, total: 1 };
       }
-      return { status: 'unsupported', detail: 'No derived record states the table.', ids: [], covered: 0, total: 1 };
+      return { status: 'unsupported', detail: '尚无派生记录说明该查找表。', ids: [], covered: 0, total: 1 };
     }
     claim.cases.forEach(function (one) {
       var agree = false;
@@ -223,36 +230,36 @@
     });
     if (contra.length) {
       status = 'fail';
-      detail = 'An observed run disagrees with the prediction.';
+      detail = '某次已观测运行与预测相冲突。';
     } else if (covered === claim.cases.length) {
       status = 'pass';
-      detail = 'Every input has an observed run that agrees. The run executed a host build of the same source, and that limitation travels with the claim.';
+      detail = '每个输入都有一致的已观测运行。该运行基于同源源码的宿主机编译产物，这一局限也随断言一并保留。';
     } else if (covered === 0) {
       status = 'unsupported';
       if (claim.fn === 'grade' && (state.model || state.ghidra)) {
-        detail = 'Derived and provider records exist, and none of them is a run. The prediction stays inferred.';
+        detail = '存在派生记录和提供者分析记录，但均非实际运行。该预测仍属于推断（inferred）。';
       } else {
-        detail = 'No observed run names this function with these arguments.';
+        detail = '尚无以这些参数调用该函数的已观测运行记录。';
       }
       if (claim.note) detail += ' ' + claim.note;
     } else {
       status = 'unknown';
-      detail = covered + ' of ' + claim.cases.length + ' inputs have an observed run. Partial coverage stays unknown.';
+      detail = claim.cases.length + ' 个输入中有 ' + covered + ' 个具有已观测运行。部分覆盖仍记为未知。';
     }
     return { status: status, detail: detail, ids: support.concat(contra), covered: covered, total: claim.cases.length };
   }
 
   function unknownState(status) {
     if (status === 'pass') {
-      return { status: 'resolved', revision: 2, tone: 'pass', detail: 'Resolved with the run id. Revision 2 names the digest of revision 1.' };
+      return { status: 'resolved', revision: 2, tone: 'pass', detail: '已凭运行记录 ID 解决。第 2 版记录指向第 1 版的摘要。' };
     }
     if (status === 'unknown') {
-      return { status: 'investigating', revision: 2, tone: 'unknown', detail: 'Some inputs have runs. The probe for the rest is execute_function on the host build.' };
+      return { status: 'investigating', revision: 2, tone: 'unknown', detail: '部分输入已有运行记录。其余输入的探测手段是在宿主机编译产物上调用 execute_function。' };
     }
     if (status === 'fail') {
-      return { status: 'contradicted', revision: 2, tone: 'fail', detail: 'Requires observed evidence with authority controlled-replay.' };
+      return { status: 'contradicted', revision: 2, tone: 'fail', detail: '需要具有 controlled-replay 权威性的已观测证据。' };
     }
-    return { status: 'open', revision: 1, tone: 'open', detail: 'Requires observed evidence with authority controlled-replay.' };
+    return { status: 'open', revision: 1, tone: 'open', detail: '需要具有 controlled-replay 权威性的已观测证据。' };
   }
 
   function evidenceLedgerLab(host) {
@@ -262,18 +269,18 @@
     var state = {};
     EVIDENCE.forEach(function (item) { state[item.key] = item.on; });
 
-    var title = el('span', { id: titleId, class: 're35-lab__title' }, ['EVIDENCE LEDGER']);
-    var header = el('div', { class: 'lf-head re35-lab__head' }, [title, el('span', {}, ['toggle which records exist'])]);
+    var title = el('span', { id: titleId, class: 're35-lab__title' }, ['证据台账（Evidence Ledger）']);
+    var header = el('div', { class: 'lf-head re35-lab__head' }, [title, el('span', {}, ['切换存在的证据记录'])]);
     var prompt = el('p', { class: 're35-lab__prompt' }, [
-      'Each claim is a prediction about ledger-x86_64-O1.o. Toggle which evidence records exist. The ledger recomputes every claim status and every unknown from the records that remain. Ids show the first 16 characters.'
+      '每条断言都是关于 ledger-x86_64-O1.o 的一项预测。点击切换台账中保留的证据记录，台账会根据剩余记录重新计算每条断言的状态与每个未知项。ID 仅显示前 16 个字符。'
     ]);
 
-    var toggles = el('div', { class: 're35-lab__toggles', role: 'group', 'aria-label': 'Evidence records' });
+    var toggles = el('div', { class: 're35-lab__toggles', role: 'group', 'aria-label': '证据记录' });
     var toggleButtons = {};
     EVIDENCE.forEach(function (item) {
       var button = el('button', { type: 'button', class: 're35-lab__toggle', 'aria-pressed': item.on ? 'true' : 'false' }, [
         el('span', { class: 're35-lab__toggle-id' }, [shortId(item.id)]),
-        el('span', { class: 're35-lab__toggle-meta' }, [item.confidence + ' · ' + item.authority]),
+        el('span', { class: 're35-lab__toggle-meta' }, [(CONF_LABEL[item.confidence] || item.confidence) + ' · ' + (AUTH_LABEL[item.authority] || item.authority)]),
         el('span', { class: 're35-lab__toggle-text' }, [item.text])
       ]);
       button.addEventListener('click', function () {
@@ -283,16 +290,16 @@
       toggleButtons[item.key] = button;
       toggles.appendChild(button);
     });
-    var toggleBlock = el('div', { style: 'display:grid;gap:8px' }, [el('div', { class: 're35-lab__label' }, ['Evidence records in the ledger']), toggles]);
+    var toggleBlock = el('div', { style: 'display:grid;gap:8px' }, [el('div', { class: 're35-lab__label' }, ['台账中的证据记录']), toggles]);
 
-    var claimList = el('div', { 'aria-label': 'Claims' });
-    var unknownList = el('div', { 'aria-label': 'Residual unknowns' });
-    var claimPanel = el('div', { class: 're35-lab__panel' }, [el('div', { class: 're35-lab__panel-head' }, ['Claims']), claimList]);
-    var unknownPanel = el('div', { class: 're35-lab__panel' }, [el('div', { class: 're35-lab__panel-head' }, ['Residual unknowns']), unknownList]);
+    var claimList = el('div', { 'aria-label': '断言' });
+    var unknownList = el('div', { 'aria-label': '残余未知项' });
+    var claimPanel = el('div', { class: 're35-lab__panel' }, [el('div', { class: 're35-lab__panel-head' }, ['断言（Claims）']), claimList]);
+    var unknownPanel = el('div', { class: 're35-lab__panel' }, [el('div', { class: 're35-lab__panel-head' }, ['残余未知项（Residual Unknowns）']), unknownList]);
     var workspace = el('div', { class: 're35-lab__workspace' }, [claimPanel, unknownPanel]);
     var verdict = el('div', { class: 're35-lab__verdict', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     var caption = el('figcaption', {}, [
-      'Blue solid: pass or an observed record. Blue dashed: derived. Amber dashed: unknown, a partial set of runs. Amber solid: a dangling link. Grey: unsupported or open. The verdict counts the rows above it.'
+      '蓝色实线：通过或已观测记录；蓝色虚线：派生记录；琥珀色虚线：未知（仅有部分输入运行记录）；琥珀色实线：悬空链接；灰色：无支撑或待解决。结论行汇总上方各行的计数。'
     ]);
     var body = el('div', { class: 're35-lab__body' }, [prompt, toggleBlock, workspace, verdict]);
     var figure = el('figure', { class: 're35-lab lf', 'aria-labelledby': titleId }, [header, body, caption]);
@@ -316,10 +323,10 @@
         var ids = result.ids.map(shortId);
         var idLine;
         counts[result.status] += 1;
-        if (claim.prediction) ids.unshift(shortId(claim.prediction) + ' (inferred prediction)');
-        idLine = ids.length ? ids.join('  ') : 'no evidence ids';
+        if (claim.prediction) ids.unshift(shortId(claim.prediction) + '（推断预测）');
+        idLine = ids.length ? ids.join('  ') : '无证据 ID';
         claimList.appendChild(el('div', { class: 're35-lab__row', 'data-status': result.status }, [
-          el('span', { class: 're35-lab__status', 'data-tone': result.status }, [result.status + (result.total > 1 ? ' ' + result.covered + '/' + result.total : '')]),
+          el('span', { class: 're35-lab__status', 'data-tone': result.status }, [(STATUS_LABEL[result.status] || result.status) + (result.total > 1 ? ' ' + result.covered + '/' + result.total : '')]),
           el('div', {}, [
             el('div', { class: 're35-lab__claim' }, [claim.text]),
             el('div', { class: 're35-lab__detail' }, [result.detail]),
@@ -330,18 +337,18 @@
           var unknown = unknownState(result.status);
           if (unknown.status !== 'resolved') openUnknowns += 1;
           unknownList.appendChild(el('div', { class: 're35-lab__row', 'data-status': unknown.status }, [
-            el('span', { class: 're35-lab__status', 'data-tone': unknown.tone }, [unknown.status + ' rev ' + unknown.revision]),
+            el('span', { class: 're35-lab__status', 'data-tone': unknown.tone }, [(STATUS_LABEL[unknown.status] || unknown.status) + ' v' + unknown.revision]),
             el('div', {}, [
-              el('div', { class: 're35-lab__claim' }, ['Does ' + claim.text + ' hold when the compiled function runs?']),
+              el('div', { class: 're35-lab__claim' }, ['当编译后的函数实际运行时，' + claim.text + ' 是否成立？']),
               el('div', { class: 're35-lab__detail' }, [unknown.detail]),
               el('div', { class: 're35-lab__ids' }, [shortId(claim.unknown)])
             ])
           ]));
         }
       });
-      verdict.textContent = records + ' of ' + EVIDENCE.length + ' records present. ' +
-        counts.pass + ' pass, ' + counts.unknown + ' unknown, ' + counts.unsupported + ' unsupported, ' +
-        counts.derived + ' derived, ' + counts.dangling + ' dangling. ' + openUnknowns + ' of 4 unknowns still open.';
+      verdict.textContent = '当前共有 ' + records + ' / ' + EVIDENCE.length + ' 条证据记录：' +
+        counts.pass + ' 条通过，' + counts.unknown + ' 条未知，' + counts.unsupported + ' 条无支撑，' +
+        counts.derived + ' 条派生，' + counts.dangling + ' 条悬空；4 个未知项中仍有 ' + openUnknowns + ' 个未解决。';
       figure.setAttribute('data-open-unknowns', String(openUnknowns));
     }
 

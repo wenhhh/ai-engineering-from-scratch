@@ -113,23 +113,42 @@
     return counts;
   }
 
+  function trCellLabel(label) {
+    var m;
+    if (label === 'return address') return '返回地址';
+    if (label === 'locals or alignment') return '局部变量或对齐';
+    if (label === 'shadow space for the callees') return '被调方影子空间';
+    if (label === 'red zone, 48 bytes used') return '红区，已用 48 字节';
+    if (label === 'frame record: saved x30 (LR)') return '帧记录：保存 x30 (LR)';
+    if (label === 'frame record: saved x29') return '帧记录：保存 x29';
+    m = /^argument ([a-h]) \(caller's frame\)$/.exec(label);
+    if (m) return '参数 ' + m[1] + '（调用方帧）';
+    m = /^saved ([a-z0-9]+)$/.exec(label);
+    if (m) return '保存 ' + m[1];
+    m = /^spill of ([a-z0-9]+) \(argument ([a-z])\)$/.exec(label);
+    if (m) return '溢出 ' + m[1] + '（参数 ' + m[2] + '）';
+    m = /^shadow slot for ([a-z0-9]+)$/.exec(label);
+    if (m) return m[1] + ' 的影子槽位';
+    return label;
+  }
+
   function columnSummary(abi, frame) {
     var counts = countKinds(frame);
     var parts = [];
-    parts.push(frame.regs.length + (frame.regs.length === 1 ? ' register argument' : ' register arguments'));
-    if (counts.arg) parts.push(counts.arg + ' stack ' + (counts.arg === 1 ? 'argument' : 'arguments'));
-    if (counts.shadow) parts.push('32-byte shadow space');
-    if (counts.save || counts.fp) parts.push(((counts.save || 0) + (counts.fp || 0)) + ' saved ' + (((counts.save || 0) + (counts.fp || 0)) === 1 ? 'register' : 'registers'));
-    if (counts.redzone) parts.push('red zone in use');
-    parts.push(frame.frame + ' frame bytes');
-    return abi.short + ': ' + parts.join(', ');
+    parts.push(frame.regs.length + ' 个寄存器参数');
+    if (counts.arg) parts.push(counts.arg + ' 个栈参数');
+    if (counts.shadow) parts.push('32 字节影子空间');
+    if (counts.save || counts.fp) parts.push(((counts.save || 0) + (counts.fp || 0)) + ' 个保存寄存器');
+    if (counts.redzone) parts.push('使用红区');
+    parts.push('栈帧 ' + frame.frame + ' 字节');
+    return abi.short + '：' + parts.join('，');
   }
 
   function verdictText(state) {
     var lines = [];
     var i;
     for (i = 0; i < DATA.abis.length; i++) lines.push(columnSummary(DATA.abis[i], frameOf(state, DATA.abis[i].id)));
-    return state.fn + ' at -' + state.level + '. ' + lines.join('. ') + '.';
+    return state.fn + '（-' + state.level + '）。' + lines.join('；') + '。';
   }
 
   function drawColumn(svg, state, abi, index, rng) {
@@ -139,15 +158,15 @@
     var cellW = COL_W - LABEL_W;
     var i;
     svg.appendChild(text(x, 20, abi.label, INK, 'start', 12, '600'));
-    var fpText = frame.fp === null ? 'no frame pointer' : 'frame pointer at ' + signed(frame.fp);
-    svg.appendChild(text(x, 36, frame.frame + ' frame bytes, ' + fpText, MUTE, 'start', 10.5));
+    var fpText = frame.fp === null ? '无帧指针' : '帧指针位于 ' + signed(frame.fp);
+    svg.appendChild(text(x, 36, '栈帧 ' + frame.frame + ' 字节，' + fpText, MUTE, 'start', 10.5));
     var entryY = yFor(0, rng);
     svg.appendChild(svgEl('line', { x1: x, y1: entryY, x2: x + COL_W, y2: entryY, stroke: INK, 'stroke-width': '1.5' }));
-    svg.appendChild(text(x + COL_W, entryY + 12, 'entry sp', INK, 'end', 9.5));
+    svg.appendChild(text(x + COL_W, entryY + 12, '入口 sp', INK, 'end', 9.5));
     if (frame.frame > 0) {
       var spY = yFor(-frame.frame, rng) + GAP;
       svg.appendChild(svgEl('line', { x1: x, y1: spY, x2: x + COL_W, y2: spY, stroke: BP, 'stroke-width': '1.5' }));
-      svg.appendChild(text(x + COL_W, spY + 11, 'sp after prologue', BP, 'end', 9.5));
+      svg.appendChild(text(x + COL_W, spY + 11, '序言后 sp', BP, 'end', 9.5));
     }
     for (i = 0; i < frame.cells.length; i++) {
       var cell = frame.cells[i];
@@ -162,29 +181,29 @@
       }));
       if (cell.kind !== 'redzone') {
         svg.appendChild(text(cellX - 4, y0 + Math.min(13, (y1 - y0) / 2 + 4), signed(cell.lo), MUTE, 'end', 9.5));
-        if (y1 - y0 >= 12) svg.appendChild(text(cellX + 5, y0 + Math.min(13, (y1 - y0) / 2 + 4), cell.label, style.text, 'start', 9.5));
+        if (y1 - y0 >= 12) svg.appendChild(text(cellX + 5, y0 + Math.min(13, (y1 - y0) / 2 + 4), trCellLabel(cell.label), style.text, 'start', 9.5));
       } else {
-        svg.appendChild(text(cellX + cellW - 6, y1 - 5, cell.label, WARN, 'end', 9.5));
+        svg.appendChild(text(cellX + cellW - 6, y1 - 5, trCellLabel(cell.label), WARN, 'end', 9.5));
       }
     }
     var footY = yFor(rng.bottom, rng) + GAP + 20;
     var lines = regLines(frame);
     for (i = 0; i < lines.length; i++) svg.appendChild(text(x, footY + i * 14, lines[i], INK, 'start', 9.5));
     footY += lines.length * 14;
-    svg.appendChild(text(x, footY, 'result in ' + frame.ret.join(', '), INK, 'start', 9.5));
-    svg.appendChild(text(x, footY + 14, frame.agree + ' of ' + frame.checks + ' checks agree with the rule', BP, 'start', 9.5));
+    svg.appendChild(text(x, footY, '返回值寄存器：' + frame.ret.join(', '), INK, 'start', 9.5));
+    svg.appendChild(text(x, footY + 14, frame.agree + ' / ' + frame.checks + ' 项检查符合规则', BP, 'start', 9.5));
   }
 
   function regLines(frame) {
     var lines = [];
     var i;
-    if (!frame.regs.length) return ['registers: none'];
-    if (frame.regs.length === 1) return ['registers: ' + frame.regs[0].p + ' in ' + frame.regs[0].r];
-    lines.push('registers:');
+    if (!frame.regs.length) return ['参数寄存器：无'];
+    if (frame.regs.length === 1) return ['参数寄存器：' + frame.regs[0].p + ' → ' + frame.regs[0].r];
+    lines.push('参数寄存器：');
     for (i = 0; i < frame.regs.length; i += 3) {
       var chunk = [];
       var j;
-      for (j = i; j < Math.min(i + 3, frame.regs.length); j++) chunk.push(frame.regs[j].p + ' in ' + frame.regs[j].r);
+      for (j = i; j < Math.min(i + 3, frame.regs.length); j++) chunk.push(frame.regs[j].p + '→' + frame.regs[j].r);
       lines.push('  ' + chunk.join(', ') + (j < frame.regs.length ? ',' : ''));
     }
     return lines;
@@ -198,9 +217,9 @@
   }
 
   function prologueBlock(abi, frame) {
-    var lines = frame.prologue.length ? frame.prologue.join('\n') : '(no prologue: leaf function without a frame)';
+    var lines = frame.prologue.length ? frame.prologue.join('\n') : '（无序言：无栈帧叶函数）';
     var block = el('div', { class: 're38__prologue' });
-    block.appendChild(el('b', {}, [abi.short + ' prologue']));
+    block.appendChild(el('b', {}, [abi.short + ' 序言（prologue）']));
     block.appendChild(document.createTextNode('\n' + lines));
     return block;
   }
@@ -223,10 +242,10 @@
       var i;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + height);
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('Stack frame of ' + state.fn + ' under three ABIs at -' + state.level)]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode(state.fn + ' 在 -' + state.level + ' 优化级别下三种 ABI 的栈帧布局')]));
       svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode(verdictText(state))]));
       for (i = 0; i < DATA.abis.length; i++) drawColumn(svg, state, DATA.abis[i], i, rng);
-      signature.textContent = DATA.signatures[state.fn] + '   compiled at -' + state.level;
+      signature.textContent = DATA.signatures[state.fn] + '   编译选项 -' + state.level;
       while (prologues.firstChild) prologues.removeChild(prologues.firstChild);
       for (i = 0; i < DATA.abis.length; i++) prologues.appendChild(prologueBlock(DATA.abis[i], frameOf(state, DATA.abis[i].id)));
       for (i = 0; i < fnButtons.length; i++) fnButtons[i].button.setAttribute('aria-pressed', fnButtons[i].id === state.fn ? 'true' : 'false');
@@ -234,14 +253,14 @@
       verdict.textContent = verdictText(state);
     }
 
-    var fnRow = el('div', { class: 're38__row', role: 'group', 'aria-label': 'Function' });
+    var fnRow = el('div', { class: 're38__row', role: 'group', 'aria-label': '函数' });
     DATA.functions.forEach(function (name) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [name]);
       button.addEventListener('click', function () { state.fn = name; render(); });
       fnButtons.push({ id: name, button: button });
       fnRow.appendChild(button);
     });
-    var levelRow = el('div', { class: 're38__row', role: 'group', 'aria-label': 'Optimization level' });
+    var levelRow = el('div', { class: 're38__row', role: 'group', 'aria-label': '优化级别' });
     ['O0', 'O2'].forEach(function (level) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false' }, ['-' + level]);
       button.addEventListener('click', function () { state.level = level; render(); });
@@ -250,21 +269,21 @@
     });
 
     var controls = el('div', { class: 're38__controls' }, [
-      el('div', {}, [el('div', { class: 're38__group-label' }, ['function']), fnRow]),
-      el('div', {}, [el('div', { class: 're38__group-label' }, ['optimization']), levelRow])
+      el('div', {}, [el('div', { class: 're38__group-label' }, ['函数']), fnRow]),
+      el('div', {}, [el('div', { class: 're38__group-label' }, ['优化级别']), levelRow])
     ]);
 
     host.appendChild(el('div', { class: 'lf re38' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['THREE FRAMES']), el('span', {}, ['one C function, three ABIs'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['三类栈帧对比（Three Frames）']), el('span', {}, ['同一个 C 函数，三种 ABI'])]),
       el('div', { class: 'lf-body' }, [
-        el('p', { class: 're38__note' }, ['Pick a function and an optimization level. Each column is the stack frame that Apple clang 17.0.0 built for that ABI, read back from the object file by the analyzer in this lesson. Offsets are bytes from the stack pointer at entry. Higher addresses are at the top.']),
+        el('p', { class: 're38__note' }, ['选择一个函数和优化级别。每一列对应 Apple clang 17.0.0 为该 ABI 生成的栈帧，由本课分析器从目标文件中解析还原。偏移量以入口处栈指针为基准（字节为单位），高地址在上方。']),
         controls,
         signature,
         el('div', { class: 're38__scroll' }, [svg]),
         prologues,
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['The black line is the stack pointer at entry. On x86-64 the return address sits just above it. Cells above the line belong to the caller: stack arguments and, on Microsoft x64, the 32-byte shadow space. Cells below the line are the callee\'s frame: saved registers, the frame record on AArch64, spilled argument registers at -O0, and the amber dashed box is the System V red zone when the function uses it.'])
+      el('div', { class: 'lf-cap' }, ['黑线表示入口处的栈指针；在 x86-64 上，返回地址紧贴其上方。黑线以上的单元属于调用方：包括栈参数，以及 Microsoft x64 下的 32 字节影子空间（Shadow Space）。黑线以下的单元属于被调方栈帧：包括保存的寄存器、AArch64 的帧记录（Frame Record）、-O0 下溢出的参数寄存器，以及使用时的琥珀色虚线框 System V 红区（Red Zone）。'])
     ]));
     render();
   }

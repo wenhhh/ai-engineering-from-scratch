@@ -72,18 +72,18 @@
       var i, accepted = 0, perGroup = [0, 0, 0];
       while (svg.firstChild) { svg.removeChild(svg.firstChild); }
 
-      svg.appendChild(txt(X0 - 8, LEVEL_TOP - 12, 'tokens', MUTE, 'end'));
+      svg.appendChild(txt(X0 - 8, LEVEL_TOP - 12, '令牌数', MUTE, 'end'));
       svg.appendChild(svgEl('line', { x1: X0, y1: LEVEL_BOTTOM, x2: X1, y2: LEVEL_BOTTOM, stroke: SOFT, 'stroke-width': '1' }));
       var capY = py(state.capacity).toFixed(1);
       svg.appendChild(svgEl('line', { x1: X0, y1: capY, x2: X1, y2: capY, stroke: MUTE, 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
-      svg.appendChild(txt(X0 - 8, Number(capY) + 3, 'cap ' + state.capacity, MUTE, 'end'));
+      svg.appendChild(txt(X0 - 8, Number(capY) + 3, '上限 ' + state.capacity, MUTE, 'end'));
       var d = '';
       for (i = 0; i < run.points.length; i++) {
         d += (i ? ' L' : 'M') + px(run.points[i][0]).toFixed(1) + ' ' + py(run.points[i][1]).toFixed(1);
       }
       svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: BP, 'stroke-width': '1.6', 'stroke-linejoin': 'round' }));
 
-      svg.appendChild(txt(X0 - 8, TICK_BASE - 8, 'requests', MUTE, 'end'));
+      svg.appendChild(txt(X0 - 8, TICK_BASE - 8, '请求', MUTE, 'end'));
       svg.appendChild(svgEl('line', { x1: X0, y1: TICK_BASE, x2: X1, y2: TICK_BASE, stroke: SOFT, 'stroke-width': '1' }));
       for (i = 0; i < TRAFFIC.length; i++) {
         var ok = run.decisions[i];
@@ -91,29 +91,29 @@
         if (ok) { accepted += 1; perGroup[TRAFFIC[i].group] += 1; }
         svg.appendChild(svgEl('rect', { x: (px(TRAFFIC[i].t) - 2).toFixed(1), y: TICK_BASE - h, width: '4', height: h, fill: ok ? BP : WARN, opacity: ok ? '0.9' : '0.75' }));
       }
-      svg.appendChild(txt(px(0), TICK_BASE + 14, '0 s', MUTE));
-      svg.appendChild(txt(px(6), TICK_BASE + 14, '6 s', MUTE));
-      svg.appendChild(txt(px(12), TICK_BASE + 14, '12 s', MUTE));
+      svg.appendChild(txt(px(0), TICK_BASE + 14, '0 秒', MUTE));
+      svg.appendChild(txt(px(6), TICK_BASE + 14, '6 秒', MUTE));
+      svg.appendChild(txt(px(12), TICK_BASE + 14, '12 秒', MUTE));
 
       svg.appendChild(svgEl('rect', { x: X0, y: H - 18, width: '4', height: '12', fill: BP }));
-      svg.appendChild(txt(X0 + 10, H - 8, 'accepted: model runs', INKS, 'start'));
+      svg.appendChild(txt(X0 + 10, H - 8, '已接受：运行模型', INKS, 'start'));
       svg.appendChild(svgEl('rect', { x: X0 + 190, y: H - 12, width: '4', height: '6', fill: WARN }));
-      svg.appendChild(txt(X0 + 200, H - 8, 'rejected: 429 + Retry-After', INKS, 'start'));
+      svg.appendChild(txt(X0 + 200, H - 8, '已拒绝：429 + Retry-After', INKS, 'start'));
 
       var rejected = TRAFFIC.length - accepted;
-      num.innerHTML = accepted + ' <small>of ' + TRAFFIC.length + ' requests accepted</small>';
-      meta.textContent = rejected + ' rejected  ·  first burst ' + perGroup[0] + '/8  ·  steady ' + perGroup[1] + '/8  ·  last burst ' + perGroup[2] + '/8';
-      formula.textContent = 'tokens = min(' + state.capacity + ', tokens + ' + state.refill + ' x seconds since last request)  ·  accept when tokens >= 1, then take 1';
+      num.innerHTML = accepted + ' <small>个请求已接受（共 ' + TRAFFIC.length + ' 个）</small>';
+      meta.textContent = rejected + ' 个被拒绝  ·  首轮突发 ' + perGroup[0] + '/8  ·  平稳请求 ' + perGroup[1] + '/8  ·  末轮突发 ' + perGroup[2] + '/8';
+      formula.textContent = 'tokens = min(' + state.capacity + ', tokens + ' + state.refill + ' × 距上次请求的秒数)  ·  当 tokens >= 1 时接受并消耗 1 个';
     };
 
     var grid = el('div', { class: 'lf-grid' }, [
-      slider(state, 'capacity', 'bucket capacity (burst size)', 1, 10, 1),
-      slider(state, 'refill', 'refill rate (tokens per second)', 0.5, 4, 0.5)
+      slider(state, 'capacity', '桶容量（突发上限）', 1, 10, 1),
+      slider(state, 'refill', '补充速率（每秒令牌数）', 0.5, 4, 0.5)
     ]);
     host.appendChild(el('div', { class: 'lf' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['TOKEN BUCKET']), el('span', {}, ['one client, 24 requests in 12 seconds'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['令牌桶（Token Bucket）']), el('span', {}, ['单个客户端，12 秒内 24 个请求'])]),
       el('div', { class: 'lf-body' }, [grid, el('div', { class: 'lf-out' }, [svg, num, meta, formula])]),
-      el('div', { class: 'lf-cap' }, ['Each request takes one token from the bucket of its client. The bucket refills at a fixed rate and never holds more than its capacity. The capacity sets the largest burst that the demo accepts. The refill rate sets the steady request rate. A rejected request gets HTTP 429 with a Retry-After header, and the model does not run.'])
+      el('div', { class: 'lf-cap' }, ['每个请求会从对应客户端的令牌桶中消耗一个令牌。令牌桶按固定速率补充令牌，且存量不超过桶容量。桶容量决定了演示服务可接受的最大突发请求量，补充速率决定了平稳请求速率。被拒绝的请求会收到带 Retry-After 头的 HTTP 429 响应，且模型不会运行。'])
     ]));
     state._render();
   }
