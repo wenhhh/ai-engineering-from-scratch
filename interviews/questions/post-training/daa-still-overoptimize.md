@@ -1,6 +1,6 @@
 ---
 id: daa-still-overoptimize
-title: Does dropping the reward model end reward hacking
+title: 去掉奖励模型就能终结奖励劫持吗
 card: post-training
 kind: concept
 level: 4
@@ -16,51 +16,51 @@ related: [post-training/dpo-chosen-logprob-falls, post-training/reward-up-humans
 updated: 2026-11-03
 ---
 
-A staff engineer argues that moving every alignment run from PPO to direct preference methods ends the reward-hacking problem, because there is no reward model left to hack. Make the counter-argument with the mechanism, and say what survives in your pipeline either way.
+一位资深工程师认为，把所有对齐任务从 PPO 迁移到直接偏好方法就能终结奖励劫持（reward hacking）问题，因为已经没有奖励模型可供利用了。请从底层机制出发提出反驳，并说明无论采用哪种方法，流水线中哪些防线仍必须保留。
 
 ## Short answer
 
-Direct methods remove the explicit reward model, not the proxy. The quantity they optimize is the log ratio of policy to reference, an implicit reward that the preference data pins down only where the data has coverage. Under optimization the policy queries that ratio out of distribution, and the published curves of gold reward against KL show the same peak and then collapse as reward-model pipelines, with the KL regularization failing to stabilize it. What survives: a blind held-out eval, early stopping, broader preference data, and ensembles of signals.
+直接方法去掉的是显式奖励模型，而不是代理指标。它们优化的目标是策略与参考模型之间的对数概率比，这是一个隐式奖励，而偏好数据只在有覆盖的区域才将其约束住。在优化压力下，策略会在分布外查询这个比值，已发表的黄金奖励（gold reward）随 KL 变化曲线显示，它与奖励模型流水线一样先上升见顶再崩溃，且结构化的 KL 正则化无法稳定这一过程。因此必须保留的防线包括：盲测留出集评估、早停机制、覆盖更广的偏好数据，以及多信号集成。
 
 ## Full answer
 
-### The mechanism
+### 底层机制
 
-DPO rewrites the reward as beta times the log ratio of policy to reference. That function is fit from pairs, and it is constrained only on the pairs. Everywhere else its value is whatever the parameterization implies. As the policy moves to raise the margin, it samples from regions no pair covered, where the implicit reward is arbitrary. The study of scaling laws for over-optimization in direct alignment trained policies across KL budgets and found the same shape as reward-model over-optimization: the gold reward rises, peaks, and falls as the KL grows.
+DPO 将奖励改写为 beta 乘以策略与参考模型的对数比。该函数由偏好对拟合而来，因此只在这批偏好对上受到约束。在其他所有位置，它的取值完全由参数化形式自然外推决定。随着策略为了拉大边界（margin）而更新，它会采样到偏好对从未覆盖的区域，那里的隐式奖励是任意漂移的。针对直接对齐过度优化缩放律的研究在不同 KL 预算下训练策略后，发现了与奖励模型过度优化完全相同的曲线形状：黄金奖励随着 KL 增大先升高、达到峰值，随后崩溃下降。
 
-### Where Goodhart bites now
+### 如今古德哈特效应出现在何处
 
-In the PPO stack the proxy is a trained reward model. In the direct stack the proxy is the ratio against the reference. The failures look different: the degraded chosen response, where the chosen answer loses probability while the margin grows; length exploitation, where a longer winner pads the gap; arbitrary rewards on pairs that are rare under the reference. They are one disease in a different organ.
+在 PPO 技术栈中，代理指标是训练出来的奖励模型。在直接对齐技术栈中，代理指标是相对于参考模型的概率比。具体表现出的失效形态不同：优选回答退化（边界不断扩大，但优选回答的概率却在下降）；长度利用（更长的胜出回答拉大了差距）；以及在参考模型下原本罕见的偏好对上出现任意隐式奖励。它们本质上是同一种病症在不同器官上的表现。
 
-### Why the KL does not save it
+### 为什么 KL 项救不了它
 
-In PPO the KL term is explicit and tunable, and an adaptive controller holds it near a target. In DPO the anchor is structural: the sigmoid saturates as the ratio grows. The study's result is that this structural regularization does not stop the collapse. Beta changes the speed, not the shape.
+在 PPO 中，KL 项是显式且可调的，并可通过自适应控制器使其维持在目标值附近。在 DPO 中，锚点是结构性的：当对数比增大时 sigmoid 函数趋于饱和。该研究的结论表明，这种结构性正则化并不能阻止崩溃。beta 改变的只是变化速度，而不是曲线的整体形状。
 
-### What survives in any pipeline
+### 任何流水线都必须保留的防线
 
-- A blind, held-out human or trusted-judge eval on a fixed prompt set, read at every checkpoint. It is the one signal the policy cannot game.
-- Early stopping on that eval, not on the training margin.
-- Data: coverage of the regions the policy drifts into, collected from the current policy's samples.
-- Ensembles: several reward signals or several losses on one battery, because one exploit rarely fits all of them.
-- Logs of the absolute chosen log-probability and of the KL to the reference, so that the drift is visible before the eval falls.
+- 在固定提示词集上执行盲测的留出人工评估或可信裁判评估，并在每个检查点读取结果。这是策略无法刷分的唯一信号。
+- 依据该评估结果实施早停，而不是依据训练边界早停。
+- 数据覆盖：从当前策略的采样中收集偏好数据，覆盖策略正在漂移进入的新区域。
+- 多信号集成：在同一套测试集上结合多种奖励信号或多种损失函数，因为单一投机漏洞很少能同时骗过所有信号。
+- 记录优选回答的绝对对数概率以及相对于参考模型的 KL 散度，以便在评估指标下跌前就察觉漂移。
 
-### The honest version of the claim
+### 该论断的准确表述
 
-Direct methods do remove a model to train and host, PPO's instability, and the class of exploits that live in reward model weights. They are the default for most frontier post-training runs for those reasons. They do not remove the need to guard against over-optimization, so the guard moves into the pipeline design.
+直接方法确实省去了额外训练和部署奖励模型的开销，消除了 PPO 的训练不稳定性，也移除了只存在于奖励模型权重中的那类漏洞。正是因为这些原因，它们成为大多数前沿后训练任务的默认选择。但它们并没有消除防范过度优化的需求，只是把防御重心转移到了流水线设计中。
 
 ## Follow-ups
 
-- **Level 3:** What does DPO remove from the PPO stack, concretely? Expected: a reward model to train and host, the PPO loop with its clip and value head, and an explicit KL coefficient; it keeps the frozen reference.
-- **Level 4:** Which variant bounds the gap, and what does that buy against this failure? Expected: the identity-mapping loss, whose margin target is one over two beta; it stops a weak preference from producing an unbounded implicit reward, which removes one path to collapse but not the out-of-distribution query.
-- **Level 4:** How do you detect over-optimization without a gold reward? Expected: a held-out eval with generation, the absolute chosen log-probability, the KL to the reference, and a comparison across checkpoints; a margin that grows while the eval falls is the signature.
-- **Level 4:** Does iterating, with fresh pairs from the current policy each round, help? Expected: yes, it moves the data coverage to where the policy lives, which is what the reference-ratio proxy lacks; it also reintroduces an online loop that needs its own stop rule.
+- **Level 3:** 具体来说，DPO 从 PPO 技术栈中去掉了哪些组件？ Expected: 去掉了需要训练和部署的奖励模型、带裁剪和价值头的 PPO 循环以及显式的 KL 系数；同时保留了冻结的参考模型。
+- **Level 4:** 哪种变体对概率差距设了上界，它能防范这种失效中的哪一部分？ Expected: 恒等映射损失（IPO），其边界目标为二分之一倍 beta 的倒数；它能阻止弱偏好产生无界的隐式奖励，从而消除一条崩溃路径，但无法消除分布外查询问题。
+- **Level 4:** 在没有黄金奖励的情况下，如何检测过度优化？ Expected: 结合带生成的留出集评估、优选回答的绝对对数概率、与参考模型的 KL 散度以及跨检查点对比；训练边界持续扩大而评估得分下降就是典型特征。
+- **Level 4:** 采用每轮从当前策略采集新偏好对的迭代做法有帮助吗？ Expected: 有帮助，它把数据覆盖推进到当前策略所处的分布区域，这正是参考概率比代理指标所欠缺的；但同时它也重新引入了在线循环，需要配合自身的停止规则。
 
 ## Wrong answers
 
-- "No reward model means nothing to hack." The implicit reward is a function the data pins down only on the pairs; the policy can push it anywhere else.
-- "The structural KL in DPO is enough regularization." The published curves show the same peak and collapse across KL budgets; beta changes the speed, not the shape.
-- "Use a smaller beta so the policy learns faster and you can stop earlier." A smaller beta lets the policy move further from the reference per unit of margin, which is the direction of the failure.
+- "没有奖励模型，也就没有可被刷分的对象。" 隐式奖励是一个仅在偏好对上有约束的函数；策略可以将其推向任何其他未覆盖的区域。
+- "DPO 自带的结构性 KL 正则化已经足够。" 已发表的曲线显示在不同 KL 预算下都会出现相同的见顶与崩溃；beta 只能改变推进速度，改变不了曲线形状。
+- "把 beta 调小一些，让策略学得更快以便更早停止。" 较小的 beta 允许策略在每单位边界增益下偏离参考模型更远，这恰恰加速了失效。
 
 ## Taught in
 
-The [DPO family lesson](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/) states the universal over-optimization result and the fixes that transfer, and the [reward modeling lesson](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/) lists the over-optimization guards that every pipeline keeps.
+[DPO 系列方法课程](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/)阐述了普遍存在的过度优化规律及可迁移的修复方案，[奖励建模课程](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/)列出了每条流水线都应保留的过度优化防线。

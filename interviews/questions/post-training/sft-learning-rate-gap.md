@@ -1,6 +1,6 @@
 ---
 id: sft-learning-rate-gap
-title: Reusing the pretraining learning rate for SFT
+title: 将预训练学习率直接用于 SFT 的后果
 card: post-training
 kind: concept
 level: 2
@@ -16,52 +16,52 @@ related: [post-training/sft-data-quality-wins]
 updated: 2026-11-03
 ---
 
-A colleague copies the pretraining configuration into an SFT run: the same peak learning rate, the same warmup, three epochs over 27,000 examples. The loss on the SFT set drops fast and everyone is happy. What do you expect to see when you test the model, and what do you change?
+一位同事把预训练的配置原封不动抄进了 SFT 运行里：相同的峰值学习率、相同的预热步数，在 27,000 条样本上跑三个 epoch。SFT 集上的损失下降得飞快，大家都很满意。但当你真正测试这个模型时，预期会看到什么现象，又需要修改哪些配置？
 
 ## Short answer
 
-Expect catastrophic forgetting: the model answers in the training format, but its loss on raw text rises and it gets worse at code, math and anything outside the set. Pretraining used a peak rate about fifteen times higher than the SFT value in the lesson, 3e-4 against 2e-5. Cut the rate into the 1e-5 to 5e-5 range, keep one to three epochs, and track raw-text loss next to the SFT loss.
+预期会出现灾难性遗忘：模型能按训练格式作答，但它在原始预训练文本上的损失会明显上升，并且在代码、数学以及训练集未覆盖的所有任务上全面变差。课程中预训练使用的峰值学习率是 SFT 建议值的约十五倍，即 3e-4 对比 2e-5。应当把学习率降到 1e-5 到 5e-5 区间，控制在一到三个 epoch，并在观察 SFT 损失的同时紧盯原始文本损失。
 
 ## Full answer
 
-### Two very different regimes
+### 两种截然不同的训练阶段
 
-| Setting | Pretraining | SFT |
+| 配置项 | 预训练 | SFT |
 |---|---|---|
-| Peak learning rate | 3e-4 | 2e-5 |
-| Epochs | 1 | 2 |
-| Warmup steps | 2,000 | 0 to 100 |
-| Data | 2T tokens | 27,000 examples |
+| 峰值学习率 | 3e-4 | 2e-5 |
+| 训练轮数（Epochs） | 1 | 2 |
+| 预热步数（Warmup） | 2,000 | 0 到 100 |
+| 数据规模 | 2T 词元 | 27,000 条样本 |
 
-The SFT run adjusts a model that already works. A large step overwrites pretrained features with the patterns of a small set.
+SFT 是在微调一个已经具备能力的成熟模型。过大的更新步长会用小数据集里的局部模式覆盖掉预训练学到的通用表征。
 
-### How to see the damage
+### 如何监测能力损伤
 
-Hold out a slice of raw text and measure its next-token loss before and after SFT. The lesson's rule: a rise of more than 10 to 15 percent means the run is too aggressive. Lower the rate or the epochs. Run a small eval on tasks outside the SFT set as well.
+留出一小份原始预训练文本，在 SFT 前后分别测量其下一词元预测损失。课程给出的警戒线是：如果损失上升超过 10% 到 15%，说明微调过于激进，需要调低学习率或减少轮数。同时应在 SFT 集之外的任务上跑一个小型评估集。
 
-### Three mitigations
+### 三项缓解措施
 
-1. A low learning rate, 1e-5 to 5e-5.
-2. Short training, 1 to 3 epochs. More than 3 epochs on a small set leads to memorization, and the model repeats training examples word for word.
-3. A mix of 2 to 5 percent raw pretraining text in the SFT batches, with no mask, so that the model keeps its general ability.
+1. 使用低学习率，控制在 1e-5 到 5e-5 之间。
+2. 保持短周期训练，1 到 3 个 epoch。在小数据集上超过 3 个 epoch 会导致记忆背诵，模型会逐字复述训练样本。
+3. 在 SFT 批次中混入 2% 到 5% 的原始预训练文本且不做损失掩蔽，以维持模型的通用能力。
 
-### Why the loss curve misleads
+### 为什么损失曲线会误导人
 
-A fast drop in SFT loss at a high rate is overfitting to the set, not learning. The lesson's exercise compares 1e-4, 2e-5 and 1e-6: the high rate falls fast and ends higher, the low rate barely moves, and the middle value is the sweet spot.
+高学习率下 SFT 损失的快速下降往往是对训练集的过拟合，而非真正学会泛化。课程练习对比了 1e-4、2e-5 和 1e-6：高学习率前期掉得快但最终验证损失反而更高，低学习率几乎走不动，只有中间值落在了最佳区间。
 
 ## Follow-ups
 
-- **Level 2:** Why does a rate that works for pretraining destroy an SFT run? Expected: pretraining starts from noise and averages over trillions of tokens; SFT starts from a working model and a small set, so each large step overwrites features that the set does not cover.
-- **Level 2:** How many epochs, and how do you decide? Expected: one to three; stop when the held-out instruction loss stops improving and the raw-text loss has not risen past the budget.
-- **Level 3:** The raw-text loss rose by a quarter, but the product team likes the answers. Ship it? Expected: not as it is; the model lost general ability that users will hit; rerun with a lower rate or a pretraining mix and compare on an eval outside the set.
-- **Level 3:** How does LoRA change this picture? Expected: the base weights stay frozen, so the damage is bounded to the adapter and a merge is reversible; the adapter also tolerates a higher rate than a full update.
+- **Level 2:** 为什么适用于预训练的学习率会毁掉一次 SFT 训练？ Expected: 预训练从随机噪声起步并在数万亿词元上取平均；SFT 则从已经可用的模型和小数据集出发，大步长会直接覆写训练集未能覆盖的通用特征。
+- **Level 2:** 训练多少个 epoch 合适，如何判断停止时机？ Expected: 一到三个 epoch；当留出指令集的损失不再下降，且原始文本损失尚未突破上升预算时即可停止。
+- **Level 3:** 如果原始文本损失上升了四分之一，但产品团队很喜欢模型的回答，能上线吗？ Expected: 不能直接上线；模型已经丢失了用户迟早会触发的通用能力，必须调低学习率或混入预训练文本重训，并在集外评估集上复核。
+- **Level 3:** LoRA 会如何改变这一局面？ Expected: 因为基础权重保持冻结，潜在破坏被限制在适配器内部且合并前可逆；同时适配器也能承受比全参数更新略高的学习率。
 
 ## Wrong answers
 
-- "The SFT loss dropped, so the run worked." The loss on the set says nothing about what the model forgot; measure the raw-text loss and an eval outside the set.
-- "Warm up for 2,000 steps, like pretraining." The SFT set gives few steps in total; the lesson uses 0 to 100 warmup steps.
-- "Use a higher rate to finish faster, the data is small." A high rate on a small set overfits and overwrites pretrained knowledge; small data needs smaller steps, not larger ones.
+- "SFT 损失下降了，说明这次训练很成功。" 训练集上的损失完全反映不出模型遗忘了什么；必须同时测量原始文本损失与集外能力评估。
+- "像预训练一样预热 2,000 步。" SFT 数据集总共也没有多少个更新步；课程使用的是 0 到 100 步预热。
+- "数据量小就用更大的学习率尽快跑完。" 在小数据集上使用高学习率会迅速过拟合并覆写预训练知识；数据越小，步长越需要克制而非放大。
 
 ## Taught in
 
-The [SFT lesson](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/) compares the pretraining and SFT hyperparameters and measures forgetting with a raw-text loss.
+[SFT 课程](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/)对比了预训练与 SFT 的超参数设定，并用原始文本损失来度量遗忘程度。

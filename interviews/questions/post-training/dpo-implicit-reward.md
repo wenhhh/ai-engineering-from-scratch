@@ -1,6 +1,6 @@
 ---
 id: dpo-implicit-reward
-title: Where the reward model went in DPO
+title: DPO 中的奖励模型去哪了
 card: post-training
 kind: concept
 level: 2
@@ -16,15 +16,15 @@ related: [post-training/kl-penalty-purpose]
 updated: 2026-11-03
 ---
 
-DPO is often described as RLHF without a reward model. Walk me through where the reward went. Start from the RLHF objective with its KL term and end at the loss you would implement.
+DPO 常被描述为“没有奖励模型的 RLHF”。请带我梳理奖励究竟去哪了。从带有 KL 惩罚项的 RLHF 目标出发，一步步推导出你最终会实现的损失函数。
 
 ## Short answer
 
-The penalized objective has a closed-form optimum: the optimal policy equals the reference policy times the exponential of reward over beta, normalized per prompt. Invert it and the reward equals beta times the log ratio of policy to reference, plus a term that depends on the prompt alone. Put that reward into the Bradley-Terry preference probability and the prompt-only term cancels, because both answers share the prompt. What is left is a loss in the policy's own log-probabilities: minus the log sigmoid of beta times the difference of the two log ratios.
+带有惩罚项的目标函数存在闭式最优解：最优策略等于参考策略乘以奖励除以 beta 的指数，并按提示词做归一化。反解该式后，奖励就等于 beta 乘以策略与参考模型的对数比，再加上一个仅依赖提示词的项。将该奖励代入 Bradley-Terry 偏好概率模型后，仅依赖提示词的项因两个回答共享同一提示词而相互抵消。最终剩下的便是一个仅含策略自身对数概率的损失函数：对 beta 乘以两个对数比之差取 sigmoid 后的负对数。
 
 ## Full answer
 
-### The derivation in four lines
+### 四行推导过程
 
 ```text
 optimum:  pi*(y|x) = pi_ref(y|x) * exp( r(x,y) / beta ) / Z(x)
@@ -33,37 +33,37 @@ BT:       P(y_w > y_l | x) = sigmoid( r(x,y_w) - r(x,y_l) )
 loss:     -log sigmoid( beta * [ log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x) ] )
 ```
 
-The log Z term depends on the prompt alone, so it is the same for the chosen and the rejected answer and drops out of the difference.
+log Z 项仅取决于提示词本身，因此对优选回答和拒选回答完全相同，做差时直接消去。
 
-### What you compute per pair
+### 每对样本需要计算什么
 
-Four sequence log-probabilities: the policy and the reference on the chosen answer, and both on the rejected answer. Each is the sum of next-token log-probabilities over the answer tokens only, with the prompt positions masked. The reference runs under no gradient.
+计算四个序列对数概率：策略模型和参考模型分别在优选回答上的对数概率，以及两者分别在拒选回答上的对数概率。每个值都是仅对回答部分词元求得的下一词元对数概率之和，提示词位置需被掩蔽。参考模型在前向传播时不计算梯度。
 
-### The implicit reward
+### 隐式奖励
 
-`beta * (log pi(y|x) - log pi_ref(y|x))` is the reward that DPO assigns to an answer. Log the margin between the chosen and the rejected implicit rewards; it should grow during training. The gradient on the chosen log-probability is `-beta * (1 - sigmoid(z))`, negative for every z, so training pushes the chosen answer up and the rejected answer down.
+`beta * (log pi(y|x) - log pi_ref(y|x))` 就是 DPO 赋予某条回答的隐式奖励。训练时应记录优选与拒选隐式奖励之间的边界，正常情况下它应随训练增长。优选回答对数概率上的梯度为 `-beta * (1 - sigmoid(z))`，对任意 z 均严格为负，因此训练会推高优选回答、压低拒选回答。
 
-### Where the KL went
+### KL 约束去哪了
 
-No KL term appears in the loss. The constraint is structural: a large move from the reference makes the log ratio large, the sigmoid saturates, and the gradient fades. Beta sets how far the policy may move. The DPO lesson gives 0.1 to 0.5 as the range and 0.1 to 0.3 as the usual sweet spot. A small beta allows large moves and risks degenerate answers; a value near 1.0 pins the policy to the reference.
+损失函数中不再显式出现 KL 项。约束是结构性的：当策略大幅偏离参考模型时，对数比变大，sigmoid 趋于饱和，梯度随之衰减。beta 决定了策略可以偏离多远。DPO 课程给出的参考范围是 0.1 到 0.5，常用甜点区间为 0.1 到 0.3。过小的 beta 允许大幅偏移并容易产生退化输出；接近 1.0 的取值则把策略牢牢钉在参考模型附近。
 
-### What it saves
+### 节省了什么资源
 
-Two models in memory instead of three or four, and one supervised loop instead of PPO. For a 70B model each copy takes 140GB in FP16, so the reward model you never load is a large saving.
+显存中只需存放两个模型而非三到四个，训练过程也简化为单个监督学习循环而非 PPO。对于 70B 模型，每份模型副本在 FP16 下占用 140GB，因此省去无需加载的奖励模型能带来巨大的资源节约。
 
 ## Follow-ups
 
-- **Level 2:** Why must the policy start as a copy of the reference? Expected: the derivation treats the optimum as the reference plus a learned shift, and a copy makes every implicit reward start at zero.
-- **Level 2:** What does a positive log ratio mean? Expected: the policy now gives that answer a higher probability than the reference does.
-- **Level 3:** Why does the derivation need both answers to share one prompt? Expected: the partition term depends on the prompt only; with different prompts it would not cancel, and the implicit rewards would not be comparable.
-- **Level 4:** Which assumptions of the derivation fail in practice? Expected: that the optimum is reachable, that the pairs are in-distribution for the reference, and that the reference is the true anchor; each later method in the family repairs one of them.
+- **Level 2:** 为什么策略模型必须从参考模型的副本开始初始化？ Expected: 推导过程将最优策略视为参考策略加上学到的偏移量，从副本出发能使每条回答的初始隐式奖励恰好为零。
+- **Level 2:** 正的对数概率比意味着什么？ Expected: 意味着当前策略赋予该回答的概率高于参考模型。
+- **Level 3:** 为什么该推导要求两个回答共享同一个提示词？ Expected: 配分函数项仅依赖于提示词；若提示词不同则无法消去，两者的隐式奖励也就无法直接比较。
+- **Level 4:** 推导中的哪些假设在实践中会失效？ Expected: 最优解可达、偏好对处于参考模型的分布内，以及参考模型是可靠锚点；后续同系列方法分别针对其中某一条失效做了修补。
 
 ## Wrong answers
 
-- "DPO has no reference model, that is the point." It removes the reward model and PPO; the frozen reference stays in the loss, and the methods that drop it are a later variant.
-- "DPO maximizes the probability of the chosen answer." It maximizes the margin of two log ratios; the chosen absolute probability can fall as long as the rejected falls faster.
-- "Beta is a learning rate." Beta scales the implicit reward and sets how far the policy may move from the reference; the optimizer step size is a separate setting.
+- "DPO 的重点就是没有参考模型。" 它去掉的是奖励模型和 PPO；冻结的参考模型仍然留在损失函数里，去掉参考模型的是后续的变体方法。
+- "DPO 直接最大化优选回答的概率。" 它最大化的是两个对数比之间的差值；只要拒选回答下降得更快，优选回答的绝对概率完全可能下降。
+- "Beta 就是学习率。" Beta 用于缩放隐式奖励并控制策略相对参考模型的偏离幅度；优化器步长是另一个独立超参数。
 
 ## Taught in
 
-The [DPO lesson](../../../phases/10-llms-from-scratch/08-dpo/) derives the loss and sweeps beta, the [DPO capstone](../../../phases/19-capstone-projects/40-dpo-from-scratch/) checks the gradient sign and the reference invariance, and the [DPO family lesson](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/) names the assumptions.
+[DPO 课程](../../../phases/10-llms-from-scratch/08-dpo/)推导了损失函数并做了 beta 扫描实验，[DPO 综合实践课程](../../../phases/19-capstone-projects/40-dpo-from-scratch/)验证了梯度符号与参考模型不变性，[DPO 系列方法课程](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/)梳理了各项前置假设。

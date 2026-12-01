@@ -1,6 +1,6 @@
 ---
 id: rl-report-a-change
-title: Review a claimed RL speedup before it becomes a default
+title: 评审声称提速的 RL 改动再设为默认
 card: post-training
 kind: design
 level: 3
@@ -16,63 +16,63 @@ related: [scenarios/prefix-cache-inflated-benchmark]
 updated: 2026-11-03
 ---
 
-An engineer shows you two RL training runs. The new one, with a changed offload setting, finished its rollouts twelve percent faster and ended with a reward a few hundredths higher than the old one. They want to ship the change as the new default. Design the review: what do you ask for before you trust either number?
+一位工程师向你展示了两次 RL 训练运行的结果。改用新卸载（offload）配置的那一次，采样耗时快了百分之十二，最终奖励也比旧配置高出百分之几。他们希望将这一改动设为新的默认配置。请设计评审方案：在相信这两个数字之前，你会要求核实哪些证据？
 
 ## Short answer
 
-Ask for the spread of the baseline before you read the change. In the manual's three baseline seeds the final reward ranged from 0.736 to 0.766, so a gain of a few hundredths on one seed is inside the noise. Then ask what else differed: the manual's first offload pair also changed the engine memory fraction and compared different step numbers, and its twelve percent shrank to one to three percent in a same-day pair that changed one setting. Require two seeds, one change per run, the same step numbers, and times from steps that no thermal pause touched.
+在解读任何改动收益前，先要求提供基线的波动范围。在手册的三个基线随机种子中，最终奖励从 0.736 分布到 0.766，因此单种子上百分之几的提升完全落在噪声区间内。接着追问还有哪些条件同时变了：手册中的首组卸载对比不仅改了卸载，还改了引擎显存占比并对比了不同的训练步号，原本百分之十二的加速在当天只改单一配置的同条件对比中缩水到了百分之一到百分之三。务必在最终拍板前要求提供两个随机种子、每次只改一个变量、对齐相同的步号，以及未受热降频暂停污染的纯净步耗时。
 
 ## Full answer
 
-### Know the noise first
+### 先摸清基线噪声水平
 
-Three runs of one recipe, with nothing changed but the seed:
+同一配方的三次运行，除了随机种子之外没有任何改动：
 
-| Seed | Reward, first 8 steps | Reward, last 8 steps |
+| 随机种子 | 前 8 步奖励 | 后 8 步奖励 |
 |---|---|---|
 | default | 0.636 | 0.758 |
 | 2 | 0.653 | 0.736 |
 | 3 | 0.614 | 0.766 |
 
-All three learned, and the final reward still spread by 0.03. The manual's rule: a change of 0.01 on one seed tells you nothing, and a change of 0.05 on two seeds is worth a third run.
+三次都成功学到了知识，但最终奖励依然拉开了 0.03 的差距。手册给出的经验法则：单种子上 0.01 的变化说明不了任何问题，两个种子上稳定出现 0.05 的变化才值得跑第三次验证。
 
-### One change per run
+### 每次运行只改一个变量
 
-The manual's first offload comparison showed a 12 percent faster rollout. The two runs also used different engine memory fractions, and their clean steps were different steps. On the one step that was clean in both runs, the faster run wrote answers of 599 tokens against 695, and rollout time follows the answer length. A same-day pair that changed only the offload setting measured 1 to 3 percent.
+手册里的第一组卸载对比看似让采样快了 12%。但实际上那两次运行还使用了不同的引擎显存占比，而且各自取到的纯净步也不是同一批步号。在唯一一个双方都未受干扰的相同步上，较快那次生成的回答平均为 599 个词元，而较慢那次为 695 个词元，采样耗时本来就随回答长度变化。随后在当天进行的、仅改动卸载配置的单变量对比中，实测提速只有 1% 到 3%。
 
-### Compare the same steps
+### 必须对齐相同的步号
 
-Answers get shorter as the model learns, so the rollout time falls over a run. The same setting gave a median rollout of 47.5 seconds over 48 steps in one run and 59.1 seconds over the 6 clean steps of another; on the same 6 step numbers the first run took 60.9. Medians over different steps differ for that reason alone.
+随着模型不断学习，生成的回答会逐渐变短，因此采样耗时会随步数推进自然下降。同一套配置在一次运行全部 48 步上的中位采样耗时是 47.5 秒，在另一次运行的 6 个纯净步上是 59.1 秒；而把第一次运行只取对应的那 6 个步号来算，耗时是 60.9 秒。仅因选取的步号集合不同，中位数就会出现明显差异。
 
-### Time only clean steps
+### 只统计纯净步的时间
 
-The manual's GPU reached 84 C under load, and a guard paused the container until it cooled to 74 C. A pause adds wall-clock time to the phase it falls in. Report times from steps whose window overlapped no pause, and keep the pause log next to the run log.
+手册测试中的 GPU 在满载时会达到 84 C，触发温控保护将容器暂停，直到降温至 74 C 才恢复。每次暂停都会把挂钟时间加进它所在的阶段里。必须只汇报时间窗口内未与任何暂停重叠的步耗时，并将暂停日志与训练日志一同留档。
 
-### What to record for every run
+### 每次运行必须记录的元数据
 
-The image digest and the framework commit, the full command, the seed, one log file per run, the GPU temperature and pauses, and the exit code. A run you cannot compare teaches nothing.
+镜像摘要（digest）与框架提交哈希、完整启动命令、随机种子、每次运行独立的日志文件、GPU 温度与暂停记录，以及退出码。无法横向对比的运行不能带来任何有效结论。
 
-### The review checklist
+### 评审检查清单
 
-1. Two seeds of the change, compared against the spread of the baseline seeds, not against one baseline run.
-2. One setting changed, with everything else identical, the memory fraction included.
-3. Rollout times on the same step numbers, from clean steps only.
-4. A reward read as a mean over several steps, not from the last step.
-5. A claim only when the change falls outside the spread.
+1. 改动至少跑两个随机种子，并与多个基线种子的整体分布范围对比，而不是只挑一个基线跑对比。
+2. 只改动一个配置项，其余条件完全一致，包括引擎显存占比。
+3. 采样耗时必须在完全相同的步号上对比，且仅取未受暂停影响的纯净步。
+4. 奖励必须读取多步均值，不能只看最后一步。
+5. 只有当观测到的变化明确超出基线波动范围时，才认可其收益。
 
 ## Follow-ups
 
-- **Level 3:** Why compare against the spread of several baseline seeds and not against the best baseline? Expected: the best baseline is a lucky draw; the spread is the noise floor, and a change must clear it.
-- **Level 3:** The new run has no clean steps, because every rollout overlapped a pause. What can you still report? Expected: take the pause time out of each step and say so, as the manual did for one run, and mark the result as unconfirmed.
-- **Level 4:** How do you test a loss or reward change without paying for new rollouts? Expected: save the rollout samples of one run and replay them with the trainer alone; every replay sees the same samples, so a difference comes from the change.
-- **Level 4:** Two seeds show a gain outside the spread, but the step-0 gap moved too. What next? Expected: the change touched the setup, not only the setting; check that both runs load the same model and sampler before you credit the gain.
+- **Level 3:** 为什么是和多个基线种子的分布范围比，而不是和最好的那个基线比？ Expected: 最好的那次基线可能只是运气好抽到的结果；整个波动范围才代表真实的噪声基底，改动必须显著跨过这层基底。
+- **Level 3:** 如果新运行没有任何纯净步，因为每步采样都恰好撞上了温控暂停，还能汇报什么？ Expected: 从每步耗时中扣除对应的暂停时长，并像手册对某次运行做的那样明确标注“结果待复核”。
+- **Level 4:** 如何在不花钱重新采样的前提下验证损失函数或奖励函数的改动？ Expected: 保存某次运行的采样样本，仅用训练器回放它们；每次回放面对的是同一批样本，因此结果差异必然来自该改动本身。
+- **Level 4:** 两个种子都显示出了超出噪声范围的收益，但第 0 步的概率差也跟着变了。接下来查什么？ Expected: 说明这次改动不知不觉碰到了基础配置，而不只是预期的参数；先核对两次运行是否加载了完全相同的模型和采样器，再把收益归功于该改动。
 
 ## Wrong answers
 
-- "Twelve percent is far above noise, ship it." The manual's twelve percent came from two settings changed at once and from different step numbers; one setting alone gave one to three percent.
-- "Average the rollout time over the whole run." The median follows the answer length, which falls as the model learns; compare the same step numbers.
-- "One seed is enough when the gain is clear." The three baseline seeds ended 0.03 apart with nothing changed; a few hundredths on one seed sit inside that.
+- "百分之十二远远超过噪声了，直接合入设为默认。" 手册中那百分之十二是同时改了两个配置加上比较不同步号造成的假象；只改单一配置时实际只有百分之一到百分之三。
+- "对整轮运行的采样耗时取平均就行了。" 采样耗时中位数随回答长度变化，而回答长度会随模型训练逐步缩短；必须对比相同的步号。
+- "收益这么明显，跑一个种子就够了。" 三个基线种子在什么都没改的情况下终点就相差了 0.03；单种子上百分之几的变化完全在噪声范围之内。
 
 ## Taught in
 
-[Section 5.3 of Miles 101](../../../manuals/miles-101/sections/5-3-repeat-a-run.md) gives the seed spread and the clean-step rule, [section 7.2](../../../manuals/miles-101/sections/7-2-keep-runs-comparable.md) lists what to record, and [the lab notes](../../../manuals/miles-101/sections/r-3-lab-notes.md) explain why the first offload pair does not hold.
+[《Miles 101》第 5.3 节](../../../manuals/miles-101/sections/5-3-repeat-a-run.md)给出了随机种子波动范围与纯净步规则，[第 7.2 节](../../../manuals/miles-101/sections/7-2-keep-runs-comparable.md)列出了实验必须记录的元数据，[实验笔记](../../../manuals/miles-101/sections/r-3-lab-notes.md)解释了为何首组卸载对比结论不成立。

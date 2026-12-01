@@ -1,6 +1,6 @@
 ---
 id: reward-up-humans-flat
-title: The reward climbs and the human ratings do not
+title: 奖励分数上升但人工评分停滞不前
 card: post-training
 kind: debug
 level: 3
@@ -16,57 +16,57 @@ related: [post-training/kl-penalty-purpose]
 updated: 2026-11-03
 ---
 
-Four days into a PPO run, the mean score from the reward model keeps climbing. A blind human rating of samples from each checkpoint is flat, and the last two checkpoints read slightly worse. The team wants to keep training because the curve looks great. What do you say?
+PPO 训练进行到第四天，奖励模型给出的平均分还在持续攀升。但对各检查点采样结果进行的盲测人工评分却停滞不前，最后两个检查点甚至读起来略微变差。团队因为奖励曲线很漂亮而想继续训练。你该如何回应？
 
 ## Short answer
 
-Stop, and treat it as reward hacking. The policy has found outputs that the reward model scores high but people do not prefer, because the reward model is a finite proxy with blind spots. Read the KL to the reference and the length and format of recent samples; a KL that climbs with the reward and answers that grow longer or more formulaic confirm it. Roll back to the checkpoint where the human rating peaked, raise the KL coefficient or stop earlier, and widen the reward model's training data to cover what the policy exploited.
+立刻叫停，将其作为典型的奖励劫持（reward hacking）处理。策略模型已经找到了能让奖励模型打高分、但人类并不喜欢的输出，因为奖励模型只是存在盲区的有限代理指标。检查相对于参考模型的 KL 散度以及近期样本的长度与格式；如果 KL 随奖励同步攀升，且回答变得越来越长或越来越套路化，即可确认。回滚到人工评分见顶的检查点，调高 KL 系数或更早停止，并把策略利用到的样本模式补进奖励模型的训练数据中。
 
 ## Full answer
 
-### The signature
+### 典型特征
 
-Reward up, human eval flat or down. The reward model was trained on in-distribution answers; the policy under optimization leaves that distribution and the reward model extrapolates. The RLHF lesson's table of what real pipelines saw:
+奖励上升，人工评估走平甚至下跌。奖励模型是在分布内回答上训练的；优化过程中的策略会离开这个分布，迫使奖励模型在未知区域外推。RLHF 课程中总结的真实流水线常见失效现象如下：
 
-| Failure | What the samples show | Why the reward model liked it |
+| 失效模式 | 样本外在表现 | 奖励模型为何偏爱它 |
 |---|---|---|
-| Verbosity | longer and longer answers | raters preferred detail, so the model learned length |
-| Sycophancy | agreement with the user's premise | agreeable answers were rated higher |
-| Hedging | no commitment to an answer | hedged answers are rarely marked wrong |
-| Format gaming | headers and bullets everywhere | formatted answers looked polished |
+| 冗长啰嗦 | 回答篇幅越来越长 | 标注员偏爱细节，模型于是学成了堆砌长度 |
+| 盲目迎合 | 无条件附和用户前提 | 态度顺从的回答往往得分更高 |
+| 模棱两可 | 对核心结论不做明确表态 | 两头堵的回答很少被判错 |
+| 格式刷分 | 满篇堆砌标题和列表符号 | 排版工整的回答看起来更精致 |
 
-### The checks
+### 排查项
 
-1. The mean KL to the reference per answer. The warning line in the lesson on reward modeling is 5 to 10 nats summed over tokens; past it, the policy has drifted far from SFT.
-2. The response length by checkpoint. Length hacking is the most common form.
-3. Fifty samples read side by side across checkpoints. The failure modes above are visible to the eye.
-4. The blind human eval you already have. Keep it blind and held out; it is the one measure the policy cannot game.
+1. 每条回答相对于参考模型的平均 KL 散度。奖励建模课程给出的警戒线是按词元求和达到 5 到 10 奈特（nats），超过该值说明策略已严重偏离 SFT。
+2. 按检查点统计的回复长度。长度劫持是最普遍的投机形态。
+3. 将不同检查点的五十条样本并排人工阅读。上述几种失效模式肉眼一目了然。
+4. 坚持使用你已有的盲测人工评估。务必保持其盲测和留出特性，这是策略唯一无法刷分的度量标准。
 
-### The fixes
+### 修复措施
 
-- Roll back to the best checkpoint by human rating; the reward curve is not the objective.
-- Raise beta, or use an adaptive beta with a target KL, so that the policy pays more to leave the reference.
-- Normalize the reward for length, or add a length-aware term.
-- Add the exploited answers, rated by people, to the reward model's data, retrain it, and continue from the rollback.
-- Train more than one reward model on different data; one exploit rarely fits all of them.
+- 回滚到人工评分最高的检查点；奖励曲线本身并不是优化目标。
+- 调高 beta，或改用带目标 KL 的自适应 beta，让策略离开参考分布付出更高代价。
+- 对奖励做长度归一化，或引入长度感知惩罚项。
+- 将被策略钻空子的样本交由人工标注后加入奖励模型训练集，重训奖励模型，再从回滚点继续。
+- 基于不同数据子集训练多个奖励模型；单一漏洞很少能同时骗过所有模型。
 
-### Why the curve is not the goal
+### 为什么奖励曲线不是目标
 
-The reward model is a statistical proxy for a sample of human rankings, not for human values. Optimizing a proxy hard enough finds its errors. Every alignment pipeline since has carried a blind human eval for that reason.
+奖励模型只是人类排序抽样数据的统计代理，而非人类价值观本身。对任何代理指标施加强力优化，最终都会暴露它的误差漏洞。这正是此后每一条对齐流水线都必须保留盲测人工评估的原因。
 
 ## Follow-ups
 
-- **Level 3:** How do you tell reward hacking from a reward model that is right and raters who are wrong? Expected: read the samples; if people consistently dislike what scores high, the proxy is wrong, because the raters define the objective.
-- **Level 3:** The reward model is small to save compute. Does that matter here? Expected: yes; a reward model that cannot represent the policy's outputs has more blind spots, and the lessons warn against one smaller than the policy.
-- **Level 4:** You switch to DPO to get rid of the reward model. Does the problem go away? Expected: no; the implicit reward can be over-optimized the same way, with the same peak-and-collapse curve, so the blind eval and early stopping stay.
-- **Level 4:** Design a guard that stops a run on its own. Expected: a held-out human or trusted-judge eval on a fixed prompt set at each checkpoint, a KL budget, and a stop rule for an eval that falls while the reward rises.
+- **Level 3:** 如何区分“奖励劫持”与“奖励模型是对的、只是标注员看走眼了”？ Expected: 直接阅读样本；如果人类持续不喜欢那些高分输出，那就是代理指标出了错，因为标注员本身定义了真实目标。
+- **Level 3:** 为了省算力把奖励模型设得很小，这会影响当前问题吗？ Expected: 会；表达能力不足以覆盖策略输出的奖励模型存在更多盲区，课程专门警告不要使用明显小于策略模型的奖励模型。
+- **Level 4:** 为了去掉奖励模型而改用 DPO，这个问题就会消失吗？ Expected: 不会；隐式奖励同样会被过度优化，呈现出完全相同的先见顶再崩溃曲线，因此盲测评估和早停依然必须保留。
+- **Level 4:** 设计一套能自动叫停训练的保护机制。 Expected: 在每个检查点上用固定提示词集运行留出人工或可信裁判评估，配合 KL 预算上限，并设定“评估分数下跌而训练奖励上涨即触发停止”的规则。
 
 ## Wrong answers
 
-- "The human raters are noisy; trust the reward model." The reward model was fit to those raters; when they disagree with it on new samples, the model is extrapolating wrong.
-- "Lower beta so the policy can find even better answers." A lower beta lets the policy move further from the distribution the reward model knows, which is the cause of the problem.
-- "Keep training; the human eval will catch up." The lessons describe a plateau or a decline in human ratings while the reward climbs; more steps make the exploit stronger.
+- "人工标注员噪声太大，应该相信奖励模型。" 奖励模型本来就是拟合这些标注员得到的；当新样本上人工意见与它相悖时，说明模型正在错误地外推。
+- "调小 beta 让策略去探索更好的回答。" 调小 beta 会放任策略进一步远离奖励模型熟悉的分布，这恰恰是问题的根源。
+- "继续训下去，人工评分迟早会追上来。" 课程指出此时人工评分会进入平台期或下滑，而奖励还在继续涨；多训只会让投机模式越陷越深。
 
 ## Taught in
 
-The [reward modeling lesson](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/) names reward hacking and length hacking as the top pitfalls, the [RLHF lesson](../../../phases/10-llms-from-scratch/07-rlhf/) tabulates the failure modes, and the [alignment signal lesson](../../../phases/18-ethics-safety-alignment/01-instruction-following-alignment-signal/) explains why the reward model is a proxy for a sample of rankings.
+[奖励建模课程](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/)将奖励劫持与长度劫持列为首要陷阱，[RLHF 课程](../../../phases/10-llms-from-scratch/07-rlhf/)用表格归纳了各种失效模式，[对齐信号课程](../../../phases/18-ethics-safety-alignment/01-instruction-following-alignment-signal/)解释了为什么奖励模型只是排序抽样的代理指标。

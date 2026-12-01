@@ -1,6 +1,6 @@
 ---
 id: dpo-chosen-logprob-falls
-title: Margin up, chosen answers down, in a DPO run
+title: DPO 训练中边界扩大但优选回答概率下降
 card: post-training
 kind: debug
 level: 3
@@ -16,48 +16,48 @@ related: [post-training/dpo-implicit-reward]
 updated: 2026-11-03
 ---
 
-During a DPO run the loss falls and the reward margin that the trainer logs grows every epoch. Yet the model's samples get shorter and less fluent, and the policy now gives the chosen training answers a lower probability than they had under the reference. Explain the mechanism and what you change.
+在一次 DPO 训练过程中，损失值不断下降，训练器记录的奖励边界（reward margin）每个 epoch 都在增长。然而模型生成的样本却越来越短、流畅度越来越差，策略赋予训练集中优选回答的概率甚至低于参考模型给出的初始概率。请解释这一机制并说明需要修改什么。
 
 ## Short answer
 
-The DPO loss cares only about the difference of two log ratios. It can lower the probability of the chosen answer as long as the rejected answer falls faster, and the margin still grows. This is the degraded chosen response failure: the policy moves probability mass away from both training answers, often toward short degenerate outputs. Log the absolute chosen log-probability, add a penalty on downward moves of the chosen term as the behavior-preserving variant does or switch to a loss with a bounded margin, and keep a generation eval next to the margin.
+DPO 损失只关心两个对数概率比之间的差值。只要拒选回答的概率下降得更快，它完全可以同时压低优选回答的概率，并且让边界继续扩大。这就是优选回答退化失效（degraded chosen response）：策略把概率质量同时从优选和拒选两个训练回答上移走，往往涌向简短退化的输出。解决方法是：记录优选回答的绝对对数概率，像行为保留（behavior-preserving）变体那样对优选项的下降施加惩罚，或改用带有界边界的损失函数，同时在边界指标旁保留生成评估。
 
 ## Full answer
 
-### Why the margin can lie
+### 为什么边界会说谎
 
-The DPO gradient pushes the chosen log ratio up and the rejected log ratio down, but only their difference enters the loss. If the rejected answers are easy to suppress, the cheapest way to grow the margin is to suppress them hard while the chosen answers drift down too. The implicit reward gap is also unbounded: a weak preference can produce an arbitrarily large gap. Nothing in the loss asks the policy to keep generating the chosen answers.
+DPO 梯度会推高优选对数比、压低拒选对数比，但进入损失函数的只有两者的差值。如果拒选回答很容易被压制，扩大边界最省力的路径就是猛烈压低拒选回答，同时任由优选回答也一起下滑。隐式奖励差值也是无界的：哪怕是很微弱的偏好，也能产生任意大的差距。损失函数中没有任何项要求策略保持生成优选回答的能力。
 
-### What you log
+### 需要记录的指标
 
-- The absolute chosen log-probability under the policy, per epoch, next to the margin. The capstone's margin function reports the difference; add the chosen term alone.
-- Sample lengths and a small generation eval. A margin that grows while samples degrade is the signature.
-- The KL to the reference. The move away from both answers shows up as a growing distance.
+- 策略模型在每个 epoch 下对优选回答的绝对对数概率，与边界并列记录。综合实践中的边界函数只报告差值，应把优选项单独加上。
+- 样本长度与小型生成评估。边界持续增长而生成样本质量退化就是典型信号。
+- 相对于参考模型的 KL 散度。策略同时远离优选和拒选两类回答，会表现为分布距离不断扩大。
 
-### The fixes
+### 修复方法
 
-1. A penalty on downward moves of the chosen log-probability. The behavior-preserving variant of the family adds that one correction and reports a gain over plain DPO on reasoning tasks.
-2. A bounded margin. The identity-mapping variant replaces the log sigmoid with a squared error on a target of one over two beta, so the gap and the preference strength stay proportional.
-3. A conservative beta and early stopping, chosen against a generation eval, not against the training margin.
-4. Better pairs. Pairs where both answers are rare under the reference produce arbitrary implicit rewards; filter them.
+1. 对优选对数概率的下降施加惩罚。该系列中的行为保留变体（BPO）正是加入了这一项修正，并在推理任务上取得了优于原生 DPO 的表现。
+2. 使用有界边界。恒等映射变体（IPO）将对数 sigmoid 替换为针对二分之一倍 beta 倒数目标的均方误差，使差距与偏好强度保持成比例。
+3. 选用保守的 beta 并配合早停，依据生成评估而非训练边界来决定停止时机。
+4. 提升偏好对质量。若两个回答在参考模型下都很罕见，就会产生任意漂移的隐式奖励，应过滤掉这类样本。
 
-### Why this is still over-optimization
+### 为什么这依然属于过度优化
 
-Direct alignment methods remove the explicit reward model, not the proxy. The quantity they optimize is a ratio against the reference, and that ratio can be pushed to places the preference data never covered. The same peak-and-collapse curve that reward models show appears here across KL budgets.
+直接对齐方法去掉的是显式奖励模型，而不是代理指标。它们优化的是相对于参考模型的概率比，而该比值可以被推向偏好数据从未覆盖的区域。奖励模型流水线在不同 KL 预算下呈现的先见顶再崩溃曲线，在这里同样会出现。
 
 ## Follow-ups
 
-- **Level 3:** Why does length matter in this failure? Expected: a long rejected answer has a more negative total log-probability by construction, so suppressing it is cheap and the gap grows for the wrong reason; length normalization removes that incentive.
-- **Level 3:** How does a reference-free, length-normalized loss change the picture? Expected: it scores the average log-probability per token with a margin, which removes the length bias and the reference, but it also removes the anchor, so drift needs its own guard.
-- **Level 4:** Which variant do you pick when preference strengths vary widely across pairs? Expected: the bounded one; it keeps the gap proportional to the preference, so strong pairs do not saturate the loss and weak pairs do not blow up.
-- **Level 4:** Does a lower beta help here? Expected: no; a lower beta lets the policy move further from the reference for the same margin, which makes the degradation worse.
+- **Level 3:** 为什么长度在这个失效模式中起重要作用？ Expected: 较长的拒选回答在求和后的总对数概率天然更负，因此压低它代价很低，边界会因错误原因扩大；采用长度归一化可以消除这一激励。
+- **Level 3:** 无参考模型且带长度归一化的损失如何改变这一局面？ Expected: 它用每词元的平均对数概率配合边界来打分，消除了长度偏差也省去了参考模型，但同时也失去了锚点，因此需要单独监控分布漂移。
+- **Level 4:** 当不同偏好对的偏好强度差异很大时，你会选用哪种变体？ Expected: 有界边界变体（IPO）；它让差距与偏好强度成正比，强偏好不会使损失饱和，弱偏好也不会无限放大。
+- **Level 4:** 调小 beta 在这里有帮助吗？ Expected: 没有帮助；较小的 beta 允许策略在同等边界下偏离参考模型更远，反而会加剧退化。
 
 ## Wrong answers
 
-- "The margin grows, so training works; the samples are a decoding problem." The margin can grow while both answers lose probability; the generation eval is the objective, not the margin.
-- "Raise beta until the samples recover." A higher beta slows the drift but does not change the direction of the gradient on the chosen term; the penalty on that term does.
-- "Train more epochs; the chosen probability will come back." The loss has no term that rewards a higher chosen probability on its own, so more epochs push further the same way.
+- "边界在增长，说明训练有效，样本变差是解码问题。" 边界可以在优选和拒选回答概率同时下降时继续扩大；生成评估才是最终目标，而不是边界本身。
+- "调高 beta 直到样本恢复正常。" 提高 beta 只能减缓漂移速度，无法改变优选项上的梯度方向；只有针对该项的惩罚才能改变方向。
+- "多训练几个 epoch，优选概率自己会涨回来。" 损失里没有单独奖励提高优选概率的项，所以多训练几个 epoch 只会沿着同一错误方向越走越远。
 
 ## Taught in
 
-The [DPO family lesson](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/) names this chosen-answer failure and the variants that fix it, and the [DPO capstone](../../../phases/19-capstone-projects/40-dpo-from-scratch/) derives the gradient that pushes the chosen up and the rejected down.
+[DPO 系列方法课程](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/)指出了这一优选回答失效模式及修复变体，[DPO 综合实践课程](../../../phases/19-capstone-projects/40-dpo-from-scratch/)推导了推高优选、压低拒选的梯度方向。

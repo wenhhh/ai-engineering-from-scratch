@@ -1,6 +1,6 @@
 ---
 id: constitutional-ai-not-cheaper
-title: Replacing the human labeler with a principled model
+title: 用遵循原则的模型替代人类标注员
 card: post-training
 kind: concept
 level: 2
@@ -16,47 +16,47 @@ related: [post-training/reward-model-pairwise]
 updated: 2026-11-03
 ---
 
-Your rater budget is gone. A colleague proposes to replace the human labelers with a model that reads a short list of principles and ranks the pairs, and to run the same RLHF pipeline on those labels. Is this just a cheaper RLHF? What changes?
+标注预算已经耗尽。一位同事提议用模型替代人类标注员：让模型阅读一份简短的原则清单并对回答对进行排序，然后在这些标签上运行相同的 RLHF 流水线。这只是更便宜的 RLHF 吗？究竟有哪些地方发生了变化？
 
 ## Short answer
 
-It is the constitutional recipe, and it changes the failure modes rather than removing them. Phase one has the model critique and revise its own answers against sampled principles and trains on the revisions; phase two trains a reward model on pairs ranked by a feedback model and runs the usual RL stage. Rater psychology stops being the bias, and the reading of the principle set becomes the bias, applied uniformly over the whole dataset. Sycophancy toward a rater drops, and the proxy problem stays.
+这就是宪法式 AI（Constitutional AI）方案，它改变的是失效模式，而不是彻底消除失效。第一阶段让模型依据随机抽样的原则对自己的回答进行自我批评与修订，并在修订结果上做监督微调；第二阶段用反馈模型依据原则对回答对排序，训练奖励模型并运行常规 RL 阶段。人类标注员的心理倾向不再是偏差来源，取而代之的是模型对原则集的理解偏差，且该偏差会均匀地作用在整个数据集上。模型迎合标注员的谄媚倾向（sycophancy）下降了，但代理指标问题依然存在。
 
 ## Full answer
 
-### The two phases
+### 两个阶段
 
-1. Self-critique and revision. Start from a helpful but not yet harmless SFT model. For a red-team prompt, the model writes an answer, a second pass reads one sampled principle and critiques the answer, and a third pass revises it. The revision is the SFT target. The original work used 16 principles and kept the set small so that critiques stay focused.
-2. RL from AI feedback. Generate pairs, let a feedback model rank them against sampled principles, train a reward model on those rankings, and run PPO against it. Everything after the label is the standard pipeline.
+1. 自我批评与修订。从一个已有帮助性（helpful）但尚未做到无害性（harmless）的 SFT 模型出发。针对红队测试提示词，模型先生成一条回答；第二轮读取一条随机抽样的原则并对该回答进行批评；第三轮据此进行修订。修订后的回答即作为 SFT 训练目标。原始研究使用了 16 条原则，刻意保持清单精简，使批评保持聚焦。
+2. 基于 AI 反馈的强化学习（RLAIF）。生成回答对，让反馈模型依据抽样原则进行排序，基于这些排序结果训练奖励模型，再针对该奖励模型运行 PPO。拿到偏好标签之后的流程与标准流水线完全一致。
 
-### Why it is not only cheaper
+### 为什么不只是更便宜
 
-- The bias moves. A human rater is inconsistent and pleased by agreement; a feedback model applies one reading of a principle to every pair, strict or loose, but uniform.
-- The signal is legible. You can read the principle, the critique and the revision for any example; human labels are opaque.
-- Goodhart stays. The proxy is now a model's reading of the principle set, still an imperfect measure, so over-optimization against it is still possible.
-- The labeler is the same class of model you train, so a bias in it can be amplified rather than averaged out.
+- 偏差发生了转移。人类标注员存在不一致且偏好迎合自己的回答；反馈模型则会对每一对样本应用同一套原则解读，无论偏严还是偏松，至少保持全局一致。
+- 信号具有可解释性。每条样本对应的原则、批评和修订内容都可以直接阅读；而人类标签往往是不透明的黑盒。
+- 古德哈特现象（Goodhart）依然存在。此时的代理指标变成了模型对原则集的解读，仍然只是不完美的度量，因此针对它的过度优化依然可能发生。
+- 标注模型与被训练模型属于同一类模型，因此其中固有的偏差可能会被放大，而非在多个标注员之间被平均抵消。
 
-### What the original work claimed
+### 原始研究的结论
 
-The trained model was more harmless and about as helpful as an RLHF model with comparable data. That result has held across labs.
+在数据规模相当的情况下，训练出的模型比 RLHF 模型更加无害，且有用程度大致相当。这一结论在多家实验室的复现中都成立。
 
-### A gate next to the training
+### 与训练并行的门禁防线
 
-A parallel defense trains light classifiers that read the same principles and gate the outputs. The first version cost 23.7 percent extra compute; the later version about 1 percent. Training shapes behavior and classifiers enforce invariants; neither one is enough alone.
+一条并行的防御路线是训练轻量级分类器，读取相同的原则并对输出进行门禁拦截。早期版本消耗了 23.7% 的额外算力，而后续版本降至约 1%。训练用于塑造模型行为，分类器用于强制守住不变性边界，二者缺一不可。
 
 ## Follow-ups
 
-- **Level 2:** Why does the recipe sample one principle per critique instead of giving the model the whole list? Expected: a focused critique is more specific and more useful as a training target; the list as a whole is covered over many samples.
-- **Level 2:** Which parts of the pipeline change and which stay? Expected: the label source and the SFT targets change; the reward model, the RL stage and the KL penalty stay.
-- **Level 3:** Name a sycophancy-like failure that still occurs with an AI labeler, and a check for it. Expected: the feedback model can prefer answers that quote the principles without following them; rate a held-out set with people and compare the two rankings.
-- **Level 4:** How do you argue for a priority order among principles? Expected: conflicts between principles need a resolution rule; a tiered order resolves them top-down, from catastrophic harm to platform rules to general ethics to helpfulness.
+- **Level 2:** 为什么该方案每次批评只抽样一条原则，而不是把整份清单全给模型？ Expected: 聚焦单条原则的批评更具体，作为训练目标也更有效；经过足够多的样本抽样后，整份原则清单都会被覆盖。
+- **Level 2:** 流水线中哪些部分发生了变化，哪些保持不变？ Expected: 标签来源和 SFT 训练目标发生了变化；奖励模型、RL 阶段以及 KL 惩罚保持不变。
+- **Level 3:** 举出一种使用 AI 标注员时仍会出现的类似谄媚（sycophancy）的失效模式，以及相应的检查方法。 Expected: 反馈模型可能偏爱那些表面引用原则、实际并未遵守原则的回答；可以抽取留出集交由人工评分，并对比人工排序与模型排序。
+- **Level 4:** 你如何论证原则之间需要设定优先级顺序？ Expected: 当原则之间发生冲突时，必须有消解规则；分层级顺序可以自上而下解决冲突，依次从灾难性危害、平台规则、通用伦理到有帮助性。
 
 ## Wrong answers
 
-- "The labels are free now, so collect ten times more pairs." More pairs with the same uniform bias make the bias stronger, not weaker; the volume gain does not fix the proxy.
-- "An AI labeler removes human bias from alignment." It replaces rater bias with principle-interpretation bias; the principles and the labeler's reading of them are now the proxy.
-- "This is only a safety trick; it does not touch helpfulness." The original work reports about the same helpfulness as RLHF with comparable data, and the same critique loop can target any principle you write.
+- "标签现在几乎免费了，所以干脆多收集十倍的偏好对。" 带有同一种全局偏差的样本越多，该偏差就会被强化得越深，而不是被削弱；数据量提升解决不了代理指标失真。
+- "AI 标注员能消除对齐过程中的人类偏差。" 它只是用原则解读偏差替代了标注员个人偏差；原则本身及标注模型对它的解读变成了新的代理指标。
+- "这只是个安全技巧，不会影响有用性。" 原始研究报告其有用性与同规模数据的 RLHF 相当，而且同样的批评修订循环可以应用于你编写的任何原则。
 
 ## Taught in
 
-The [Constitutional AI lesson](../../../phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif/) walks both phases and the shift in failure modes, and the [reward modeling lesson](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/) places RLAIF among the sources of a preference signal.
+[宪法式 AI 与 RLAIF 课程](../../../phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif/)剖析了两个阶段及其失效模式的转移，[奖励建模课程](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/)将 RLAIF 置于偏好信号的来源体系中加以定位。

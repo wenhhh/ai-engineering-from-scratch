@@ -1,6 +1,6 @@
 ---
 id: sft-data-quality-wins
-title: A million scraped pairs or a small curated set
+title: 百万抓取问答对与小规模精选集之争
 card: post-training
 kind: tradeoff
 level: 1
@@ -16,46 +16,46 @@ related: [post-training/sft-loss-mask]
 updated: 2026-11-03
 ---
 
-Your team has a budget to collect SFT data for a new assistant. One plan buys one million scraped question-answer pairs from the web. The other plan pays skilled writers for a much smaller set. Which plan do you pick, and how do you argue it?
+你的团队有一笔预算用来收集新助手的 SFT 数据。一个方案是从网上购买一百万条抓取的问答对；另一个方案是雇佣熟练撰稿人编写一份规模小得多的数据集。你会选择哪个方案，又如何论证？
 
 ## Short answer
 
-Pick the smaller set from skilled writers. SFT teaches a behavior pattern, not new facts, so a few thousand to a few tens of thousands of clean examples are enough. The lesson's reference points are about 27,000 curated examples for the first SFT stage of a major open chat model, and 52,000 generated pairs that cost about 600 dollars and produced a usable assistant. Noise in scraped pairs is learned as behavior at the same weight as the good examples.
+选择由熟练撰稿人编写的小规模数据集。SFT 教给模型的是回答的行为模式，而不是新的事实知识，因此几千到几万条干净的样本就已足够。课程中的参考点包括：某主流开源对话模型第一阶段 SFT 使用了约 27,000 条精选样本，另一项使用约 600 美元成本合成的 52,000 条问答对就产出了可用的助手。抓取数据中的噪声会被模型以与优质样本相同的权重当成目标行为学进去。
 
 ## Full answer
 
-### Why a small set is enough
+### 为什么小数据集就够了
 
-The base model already knows language and facts from pretraining. SFT concentrates a latent ability: when the assistant marker appears, answer. That pattern needs far fewer examples than learning facts. The lesson gives 20,000 to 100,000 crafted pairs as the range that turned a base model into an assistant, and points to a study where 1,000 carefully chosen examples matched much larger sets.
+基础模型在预训练阶段已经掌握了语言规律和事实知识。SFT 只是把潜藏的能力集中引导出来：当代表助手的标记出现时，给出符合期望的回答。学会这种交互模式所需的样本量远小于记忆新事实。课程将把基础模型转化为助手的常见精选规模定在 20,000 到 100,000 对，并指出已有研究表明 1,000 条精挑细选的样本就能匹敌大得多的数据集。
 
-### Why noise hurts more than it helps
+### 为什么噪声的伤害大于收益
 
-Every example is a target. Vague, wrong or rude answers in a scraped set teach vague, wrong or rude behavior, and the model has no way to know which examples to trust. SFT has no notion of a better answer. That comparison is what preference tuning adds later.
+每一条样本都是监督训练的目标。抓取数据里含糊、错误或粗鲁的回答，会直接教会模型给出含糊、错误或粗鲁的回复，模型根本无从分辨哪些样本值得信赖。SFT 阶段没有“哪个回答更好”的对比概念，这种排序比较是后续偏好调优阶段才引入的。
 
-### What quality means in practice
+### 实践中“高质量”意味着什么
 
-- Diverse tasks and formats, not many copies of one shape.
-- Answers that a careful person would write, in the length and tone you want in production.
-- One consistent chat template, with the same role markers in every example.
-- A filter that drops tiny answers and low vocabulary diversity before training.
+- 任务类型与输出格式多样化，而不是同一套模板的大量复制。
+- 由严谨写作者撰写的回答，篇幅和语气都贴近生产环境预期。
+- 全集采用统一的对话模板，每条样本使用完全相同的角色标记。
+- 在训练前通过过滤规则剔除过短回答以及词汇多样性过低的样本。
 
-### When volume does help
+### 什么时候数据量确实有帮助
 
-Once the format is learned, more clean examples broaden task coverage. The 70,000 shared conversations that trained an early open chatbot show that volume works when the source is already assistant-shaped. Mix 2 to 5 percent of raw pretraining text into the batches, so that the model keeps its general ability.
+一旦模型掌握了基本对话格式，更多干净的样本能拓宽任务覆盖面。早期开源聊天机器人在 70,000 条共享对话上取得了良好效果，说明当数据源本身已经符合助手格式时，扩大规模是有效的。同时记得在批次中混入 2% 到 5% 的原始预训练文本，以保留模型的通用能力。
 
 ## Follow-ups
 
-- **Level 1:** What does SFT not teach the model? Expected: new facts; those come from pretraining, and SFT teaches the response pattern.
-- **Level 2:** How do you detect that a dataset teaches bad behavior before you train? Expected: sample and read it, score answer length and vocabulary diversity, check the ratio of instruction to answer, and drop the tail.
-- **Level 2:** After SFT the model answers well but lost some coding ability. What in the data plan addresses that? Expected: mix a few percent of raw pretraining text into the SFT batches and keep the run short.
-- **Level 3:** The writers produce long, detailed answers for everything. What is the risk? Expected: the model learns that length is the pattern, and later preference tuning can amplify it into verbosity; match the answer length to the product.
+- **Level 1:** SFT 不会教给模型什么？ Expected: 不会主要教新事实；事实知识来自预训练阶段，SFT 教的是遵循指令和作答的交互模式。
+- **Level 2:** 在开始训练前，如何尽早发现数据集正在教坏模型？ Expected: 抽样人工阅读，统计回答长度与词汇多样性得分，检查指令与回答的长度比，并砍掉尾部异常样本。
+- **Level 2:** SFT 之后模型回答很得体，但写代码能力有所下降。数据方案上如何应对？ Expected: 在 SFT 批次中混入百分之几的原始预训练文本，并控制训练轮数保持简短。
+- **Level 3:** 如果撰稿人对所有问题都写出非常详尽的长篇回答，有什么风险？ Expected: 模型会把“长篇大论”学成固定模式，而随后的偏好调优阶段可能会进一步将其放大为冗长啰嗦；应当让训练样本的回答长度匹配实际产品需求。
 
 ## Wrong answers
 
-- "More data always wins in machine learning." SFT learns a format on a model that already knows the content; a million noisy targets teach noise as behavior.
-- "Generated data is worthless, only human writing counts." The 52,000 generated pairs in the lesson produced a usable assistant for about 600 dollars; the issue is quality control, not the source.
-- "Train longer on the small set to make up for its size." More than three epochs on a small set leads to memorization, and the model repeats training examples word for word.
+- "在机器学习里，数据越多永远越好。" SFT 是在已经具备知识储备的模型上塑造交互格式；一百万条含噪目标只会把噪声当成行为准则学进去。
+- "合成数据毫无价值，只有人类手写的数据才有用。" 课程中仅花约 600 美元合成的 52,000 条问答对就训出了可用的助手；核心在于质量控制，而不在于来源本身。
+- "数据量小就多训几个 epoch 来弥补。" 在小数据集上训练超过三个 epoch 会导致死记硬背，模型会一字不差地背诵训练样本。
 
 ## Taught in
 
-The [SFT lesson](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/) compares the sizes of real instruction datasets and explains why quality matters more than quantity.
+[SFT 课程](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/)对比了真实指令数据集的规模，并阐明了为何质量远比数量更重要。
