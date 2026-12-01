@@ -1,6 +1,6 @@
 ---
 id: filter-before-search
-title: Filter on metadata ahead of the vector search
+title: 在向量相似度检索之前先做元数据过滤
 card: rag
 kind: design
 level: 2
@@ -16,50 +16,50 @@ related: [rag/jurisdiction-leak-in-shared-index, rag/design-rag-over-company-doc
 updated: 2026-11-03
 ---
 
-A question asks what changed in the security policy last month. Your vector search returns a two-year-old security document because it is semantically close. Design the retrieval step so that this cannot happen, and say what else the same mechanism buys you in a regulated deployment.
+用户询问上个月安全策略有什么变更。你的向量检索却返回了一份两年前的旧安全文档，只因为它在语义上最接近问题。请设计检索步骤以杜绝这类情况，并说明同一机制在合规部署场景下还能带来什么收益。
 
 ## Short answer
 
-Store metadata with each chunk, such as the source, the creation date, the category, the author and the version, and filter on it before the similarity search runs. For this question the filter is the security category and the last 30 days, so the old document is never a candidate. Under regulation the same pre-filter carries role labels and jurisdiction tags, so a user only retrieves chunks they are allowed to see.
+建库时为每个切片附加元数据（来源文档、创建日期、分类、作者和版本号），并在相似度搜索启动之前先按元数据过滤候选集。针对这个问题，过滤条件是“安全分类”加“最近 30 天”，从而让两年前的旧文档从一开始就无法进入候选池。在合规受监管的部署环境中，同一套前置过滤还可以承载角色权限标签与司法辖区标签，确保每位用户只能检索到自己有权查看的切片。
 
 ## Full answer
 
-### Pre-filter, not post-filter
+### 前置过滤，而非后置过滤
 
-A filter after the top k comes back can leave nothing: if every slot in the top k went to old documents, the right one never had a chance. A filter applied ahead of the search shrinks the space the similarity search runs over, which the advanced RAG lesson calls critical for performance at scale, and an excluded document cannot fill a slot. Vector stores support this as metadata pre-filtering.
+在召回前 k 条之后再做过滤往往会竹篮打水：如果前 k 个名额全被旧文档占满，过滤后结果直接归零，真正的新文档根本没有机会露面。在检索执行前应用过滤条件还能缩小相似度搜索的扫描空间（高级 RAG 课程强调这对大规模索引性能至关重要），同时彻底杜绝被排除文档挤占返回名额。主流向量数据库均以元数据前置过滤原生支持这一能力。
 
-### What to store
+### 应当存储哪些元数据字段
 
-| Field | Used for |
+| 字段 | 用途 |
 |---|---|
-| Source document | citations and per-document de-duplication |
-| Creation date and version | time windows and stale-document control |
-| Category | scope, such as security or billing |
-| Author | provenance |
-| Role label | who may see the chunk |
-| Jurisdiction tag | which regulatory scope the chunk belongs to |
+| 来源文档 | 精确溯源引用与按文档去重 |
+| 创建日期与版本号 | 时间窗口筛选与过期文档控制 |
+| 业务分类 | 划定域边界（如安全或账单） |
+| 作者 | 追踪内容归属与 provenance |
+| 角色标签 | 控制谁有权读取该切片 |
+| 司法辖区标签 | 标明切片所属的监管合规辖区 |
 
-### The regulated pipeline
+### 合规场景的标准检索流水线
 
-The production capstone orders the query side as: filter by role and jurisdiction first, then parallel dense and BM25 retrieval, then rank fusion, then the top 20 to the reranker, then the top 5 to the generator. The labels are produced at ingestion, next to the chunk summaries, so nothing downstream has to guess them.
+生产级实战项目定义的查询端顺序为：先按角色与辖区过滤，随后并行执行稠密检索与 BM25 检索，接着进行秩融合，把前 20 条送入重排器，最终取前 5 条送给生成器。所有权限与辖区标签都在摄入阶段连同切片摘要一并生成，下游无需临场猜测。
 
-### Prove it
+### 用测试证明权限隔离有效
 
-Access control that is not tested is a hope. The capstone runs a pre-release red team with cross-jurisdiction leak probes, and its exercise builds a second corpus slice under another jurisdiction and runs a 20-question cross-jurisdiction probe, scored pass or fail.
+未经验证的访问控制只是美好的愿望。生产实战在上线前会运行包含跨辖区越权探针的红队测试；配套练习则专门构建另一个司法辖区的数据子集，并执行一套 20 题跨辖区泄露探针，按通过或失败严格计分。
 
 ## Follow-ups
 
-- **Level 2:** Why filter before the search and not after? Expected: the search space shrinks, which helps at scale, and an excluded document can never take a slot in the top k.
-- **Level 2:** Which fields do you store with each chunk? Expected: source, date, category, author and version, plus role and jurisdiction labels in a regulated setting.
-- **Level 3:** How do you test that the role filter holds? Expected: a probe set of cross-jurisdiction questions, which the capstone runs as a 20-question check scored pass or fail.
-- **Level 3:** Where does the filter sit relative to the reranker and the generator? Expected: before retrieval; the capstone filters, then runs hybrid retrieval, then the reranker gets the top 20 and the generator gets the top 5.
+- **Level 2:** 为什么必须在搜索之前过滤，而不是召回后再过滤？ Expected: 前置过滤既缩小大规模搜索的计算空间，又能保证被排除的无关文档绝对不会占掉前 k 个返回槽位。
+- **Level 2:** 每个切片通常需要绑定哪些核心元数据字段？ Expected: 来源、日期、分类、作者和版本号，在合规场景下还需加上角色标签与司法辖区标签。
+- **Level 3:** 如何实测验证角色与辖区过滤真的守住了边界？ Expected: 构造专门的跨辖区越权探针问题集；实战项目就运行一套 20 题跨辖区测试并按通过或失败判分。
+- **Level 3:** 过滤步骤在整个流水线中相对于重排器和生成器处于什么位置？ Expected: 位于最前端的检索之前；先过滤再混合检索，然后前 20 名进重排器，最后前 5 名进生成器。
 
 ## Wrong answers
 
-- "Put the date into the query text so the embedding reflects it." An embedding does not enforce a date; a semantically close old document still scores high.
-- "Filter the results after the top k comes back." If the top k is all old documents the filter leaves nothing, and the right one never had a chance.
-- "Tell the model not to use documents from another jurisdiction." Access control belongs in retrieval, before the text reaches the prompt.
+- "把日期写进查询文本里，让嵌入向量自己体现时效性。" 嵌入向量无法强制执行日期约束，语义高度贴合的旧文档依然会排在高分前列。
+- "先召回前 k 条结果，再在应用层按条件过滤。" 一旦前 k 名全部被旧文档占据，后置过滤后就会一条不剩，真正符合条件的文档根本没机会上榜。
+- "在系统提示词里嘱咐大模型不要引用其他辖区的文档。" 权限与隔离边界必须死守在检索层，绝不能把越权文本放进提示词再指望模型自律。
 
 ## Taught in
 
-The lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) explains metadata pre-filtering, and the capstone [production RAG](../../../phases/19-capstone-projects/08-production-rag-chatbot/) applies the access filters ahead of retrieval and probes them in the red team.
+[高级 RAG 课程](../../../phases/11-llm-engineering/07-advanced-rag/) 阐述了元数据前置过滤机制，[生产级 RAG 聊天机器人实战课](../../../phases/19-capstone-projects/08-production-rag-chatbot/) 则把权限过滤置于检索前端并在红队环节进行了越权探针测试。

@@ -1,6 +1,6 @@
 ---
 id: projector-alignment-take-home
-title: Build and test a projection between two frozen models
+title: 实现并测试两个冻结模型间的投影对齐层
 card: multimodal
 kind: take-home
 level: 2
@@ -16,15 +16,15 @@ related: [multimodal/train-only-the-projector]
 updated: 2026-11-03
 ---
 
-Take-home. You get a frozen vision encoder that emits 197 tokens of width 768 per image and a frozen text embedding table of width 512. Build the smallest module that lets the two talk, train it on paired samples, and ship tests that prove it works. Describe the design, the loss, how you train it, and the tests.
+家庭作业题。你拿到一个冻结的视觉编码器（每张图输出 197 个宽度为 768 的 token）以及一个冻结的文本嵌入表（宽度为 512）。请构建最小可用的连接模块让两者对齐，使用图文配对样本进行训练，并交付能够证明其正确工作的单元测试。请阐述整体设计、损失函数、训练流程以及测试方案。
 
 ## Short answer
 
-Pool the 197 image tokens to one vector, pass it through a two-layer MLP, 768 to 1024 to 512 with a GELU between, and compare it with the mean-pooled caption embedding through a cosine alignment loss, one minus the cosine. Train only the MLP, about 1.3M parameters, with the encoder and the table frozen, for a few hundred steps over a few dozen pairs. The tests: the output shape equals the text width, the frozen parts have no trainable parameters, the loss is zero on identical vectors and two on opposite vectors, a gradient reaches the projector after one backward pass, and the loss at the last step is lower than at the first.
+先将 197 个图像 token 池化为单个向量，送入一个带 GELU 激活的两层 MLP（维度由 768 经 1024 映射到 512），再通过余弦对齐损失（即一减去余弦相似度）与均值池化后的标题嵌入对比。仅训练约 1.3M 参数的 MLP，保持编码器和词嵌入表冻结，在几十组配对样本上跑几百步即可。测试需覆盖五项契约：输出形状匹配文本宽度、冻结组件不含可训练参数、相同向量损失为零而反向向量损失为二、一次反向传播后梯度能到达投影层、末步损失低于首步损失。
 
 ## Full answer
 
-### Design
+### 模块设计
 
 ```text
 image tokens (B, 197, 768) -> pool -> (B, 768)
@@ -33,54 +33,54 @@ caption ids -> frozen table -> mean over tokens -> (B, 512)
 loss = 1 - cos(image_emb, text_emb)
 ```
 
-Pooling: the first token is the simplest choice; a mean over the 196 patch tokens is the alternative, and the exercise compares them. Two layers, because one linear map cannot bend the space; the GELU gives the one bend that aligns the two bases.
+池化方式：取首 token 最简单，对 196 个图块 token 取均值是另一种做法，练习对比了两者差异。之所以用两层，是因为单层线性变换只能旋转缩放而无法弯曲空间，中间的 GELU 提供了一次非线性弯折以对齐两个特征基底。
 
-### Parameters
+### 参数量统计
 
-| Layer | Shape | Parameters |
+| 层 | 形状 | 参数量 |
 |---|---|---|
-| first linear | 768 by 1024 | 768 times 1024, plus 1024 |
+| 第一层线性映射 | 768 乘 1024 | 768 乘以 1024 加 1024 |
 | GELU | | 0 |
-| second linear | 1024 by 512 | 1024 times 512, plus 512 |
+| 第二层线性映射 | 1024 乘 512 | 1024 乘以 512 加 512 |
 
-About 1.3M in total, next to an encoder of 86M. Both big parts have `requires_grad=False` on every parameter.
+新模块总计约 1.3M 参数，而视觉编码器为 86M。两个主干模块的所有参数均设置 `requires_grad=False`。
 
-### Training loop
+### 训练循环
 
-- Build 32 synthetic pairs from a seed when no dataset is allowed, and cycle them.
-- One optimizer over the projector parameters only.
-- Run 200 steps and print the loss every 25 steps. The capstone's run falls from about 1.07 to about 0.80.
-- Print the final cosine per pair.
+- 若无外部数据集，固定随机种子构造 32 组合成图文对并循环采样。
+- 优化器只传入投影层参数。
+- 训练 200 步，每 25 步打印一次损失。综合实战参考运行中，损失从约 1.07 下降到约 0.80。
+- 训练结束打印每对样本的最终余弦相似度。
 
-### Tests
+### 单元测试
 
-1. The projector output shape matches the configured output width.
-2. The frozen text table and the frozen vision encoder have zero parameters that require a gradient.
-3. The cosine loss is 0 on identical vectors and 2 on anti-parallel vectors.
-4. A gradient reaches the projector weights after one backward pass.
-5. The loss at step 200 is lower than at step 0.
+1. 投影层输出形状与配置的文本输出宽度一致。
+2. 冻结的文本嵌入表与视觉编码器中需要梯度的参数数量均为零。
+3. 相同向量的余弦损失为 0，反向平行向量的余弦损失为 2。
+4. 执行一次反向传播后，投影层权重获得非空梯度。
+5. 第 200 步的损失严格低于第 0 步。
 
-### What you ship
+### 交付产物
 
-The projector weights are the only new artifact. At inference the encoder still runs its forward pass, then the projector, and the output lands in the text space. The same shape appears in every open adapter model: pool, project, train alone.
+唯一新增的模型产物只有投影层权重。推理时编码器照常前向提取特征，经投影层映射后直接落入文本向量空间。几乎所有开源适配器视觉语言模型都遵循这一范式：池化、投影、单独训练桥接层。
 
-### The next step, for the discussion
+### 延伸讨论的下一步
 
-The per-pair cosine aligns direction; a contrastive batch loss would also push each image away from the other captions in the batch. For a decoder that grounds each word, cross-attention from text queries into the 197 image tokens replaces the pooled vector; that is the following capstone.
+逐对余弦损失只拉近正样本方向；若改用批次对比损失，还能把同一批次内不匹配的描述推远。若要让解码器在生成每个词时精准锚定图像细节，则需用文本查询对 197 个图像 token 做交叉注意力来取代池化向量，这正是下一节综合实战的内容。
 
 ## Follow-ups
 
-- **Level 2:** Why cosine and not mean squared error? Expected: alignment means the same direction in the joint space, not equal vectors; cosine is scale-invariant, so the projector is not punished for a norm the text table happens to have.
-- **Level 2:** What does a learned temperature on the cosine change? Expected: a sharper or flatter loss surface; too small gives noisy gradients and too large plateaus high, as the exercise shows.
-- **Level 3:** The capstone's run stops near 0.80 after 200 steps. Is that a floor? Expected: no; it is the loss of one run at 200 steps. The projector has 1024 hidden units for 32 pairs, so more steps or a different rate can push the loss lower; on natural pairs, the encoder features set how far the alignment can go.
-- **Level 3:** How does this module relate to a query-based bridge? Expected: that bridge ends in the same kind of projection to the text width; the difference is that it first compresses the tokens through learned queries instead of pooling.
+- **Level 2:** 为什么选用余弦损失而不是均方误差？ Expected: 对齐关心的是联合空间中方向一致，而非向量数值相等；余弦具有尺度不变性，避免投影层因迎合词表原有的向量模长而被惩罚。
+- **Level 2:** 在余弦相似度上加入可学习温度系数会改变什么？ Expected: 会调节损失曲面的陡峭或平缓程度；正如练习所示，温度过小会导致梯度噪声过大，过大则会使训练早早陷入平台期。
+- **Level 3:** 综合实战运行 200 步后停在约 0.80，这是理论下限吗？ Expected: 不是；这只是单次 200 步运行的数值。面对 32 对样本时 1024 隐藏单元足够充裕，增加步数或调整学习率还能继续压低损失；在真实自然数据上，最终上限取决于编码器特征本身的可分性。
+- **Level 3:** 该模块与基于查询的桥接层有何联系？ Expected: 后者末尾同样接有投影到文本宽度的线性映射；区别在于它在投影前先通过可学习查询向量压缩了图像 token 数量，而非直接池化。
 
 ## Wrong answers
 
-- "Fine-tune the encoder as well; it is only 86M parameters." The take-home gives frozen parts for a reason: a few dozen pairs cannot teach the encoder anything, and the test that checks the frozen table would fail.
-- "Use a single linear layer; it is enough for a rotation." The two bases differ by more than a rotation; the non-linearity is what lets one bend close the gap.
-- "Skip the tests; the loss went down." The loss can fall through a shape bug or a leak into the frozen parts; the tests pin the contract that the loss alone cannot.
+- "把编码器也一起微调，反正只有 86M 参数。" 作业明确要求主干冻结是有道理的：区区几十对样本学不到有效视觉特征，而且检查冻结表无梯度的测试也会失败。
+- "用单层线性映射就够了，只是一次空间旋转。" 两个模态的基底差异不只是旋转缩放；非线性激活带来的弯曲能力才是抹平空间差异的关键。
+- "只要损失降下来，单元测试可以省略。" 形状错误或梯度泄漏进冻结模块时损失同样可能下降；单元测试用于锁死仅靠损失曲线无法验证的行为契约。
 
 ## Taught in
 
-The [projection capstone](../../../phases/19-capstone-projects/60-projection-layer-modality-align/) specifies the module, the loss, the loop and the five tests, and the [cross-attention fusion capstone](../../../phases/19-capstone-projects/61-cross-attention-fusion/) is the step after it.
+[模态对齐投影层实战课](../../../phases/19-capstone-projects/60-projection-layer-modality-align/) 规定了该模块、损失函数、训练循环与五项测试，[交叉注意力融合实战课](../../../phases/19-capstone-projects/61-cross-attention-fusion/) 则是其后的进阶步骤。

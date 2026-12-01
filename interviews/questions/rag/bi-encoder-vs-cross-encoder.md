@@ -1,6 +1,6 @@
 ---
 id: bi-encoder-vs-cross-encoder
-title: The retriever model and the reranker model
+title: 检索模型双编码器与重排模型交叉编码器的区别
 card: rag
 kind: concept
 level: 1
@@ -16,43 +16,43 @@ related: [rag/rerank-pool-size, rag/cross-encoder-passes-per-query]
 updated: 2026-11-03
 ---
 
-A retrieval pipeline uses one model to find candidate chunks and a second model to order them. Explain what each model sees as input, and why the second model does not run over the whole corpus.
+一个检索流水线先用一个模型筛选候选切片，再用第二个模型重排顺序。请解释两个模型各自的输入形式，以及为什么第二个模型不能在全量语料库上直接运行。
 
 ## Short answer
 
-A bi-encoder embeds the query and each document on their own and compares the vectors, so every document vector is computed once at index time. A cross-encoder reads the query and one document together as a single sequence and outputs one relevance score, so it can see how the two texts interact. That score costs one forward pass for each pair, so the cross-encoder runs only on a short candidate list.
+双编码器分别独立编码查询与每篇文档再比较向量，因此所有文档向量只需在建索引时计算一次。交叉编码器则把查询和单篇文档拼成同一序列共同读取并输出一个相关性分数，从而能够捕捉两段文本之间的细粒度交互。由于每个查询文档对都需要一次完整前向传播，交叉编码器只能运行在规模较小的候选列表上。
 
 ## Full answer
 
-### Input shape
+### 输入形态差异
 
-The bi-encoder maps a text to a vector. The query vector and the document vectors live in the same space, and the rank is the cosine between them. The two encodings never see each other, so the model has to compress all that is useful about a document into one vector without knowing the question.
+双编码器将单段文本映射为单个向量。查询向量与文档向量处于同一语义空间，排序依据两者的余弦相似度。由于两段文本的编码过程互不见面，模型必须在不知道用户问题的前提下，把文档中所有潜在有用信息压缩进一个向量里。
 
-The cross-encoder takes `[CLS] query_tokens [SEP] document_tokens [SEP]` as one sequence. Attention runs across the join, so every document token can attend to every query token. The output at the first position goes into one linear head that gives one number.
+交叉编码器以 `[CLS] query_tokens [SEP] document_tokens [SEP]` 的形式把两者拼成单个输入序列。自注意力会跨越拼接边界计算，让文档中的每个 token 都能关注查询中的每个 token。首位置的输出经过一个线性层，直接给出相关性标量分数。
 
-### Cost
+### 计算开销
 
-The bi-encoder embeds once and answers queries for ever. The cross-encoder runs once per pair. On a 10 million document corpus that is 10 million forward passes for one query, which no request budget allows. The advanced RAG lesson puts the gap at 100 to 1000 times slower than a bi-encoder.
+双编码器只需在建库时编码一次文档即可服务后续所有查询。交叉编码器则必须针对每个候选对运行一次前向推理。面对 10 百万文档的语料库，单次查询就要执行 10 百万次前向传播，任何在线请求预算都无法承受。高级 RAG 课程给出的速度差距是比双编码器慢 100 到 1000 倍。
 
-### Staging
+### 分阶段流水线
 
-Retrieve the top N with the cheap model, then rerank N down to K with the expensive one. N is small, 50 to 200. The quality is the cross-encoder quality, capped by the recall of the first stage at N. A low N caps quality, not only latency.
+先用低成本的双编码器召回前 N 个候选，再用高成本模型将 N 重排精简到前 K 个。N 的取值通常不大，在 50 到 200 之间。最终质量上限由交叉编码器决定，但受制于第一阶段在 N 处的召回率；N 选得过小不仅影响延迟预算，更会直接卡死整体质量上限。
 
-The production point is a cross-encoder of about 22M parameters. Larger rerankers are kept for offline work or for a very small K.
+生产环境中的常用甜点是约 22M 参数的交叉编码器。更大的重排模型通常留给离线任务，或仅用于 K 极小的场景。
 
 ## Follow-ups
 
-- **Level 1:** Which of the two outputs can you compute before any query arrives? Expected: the bi-encoder document vectors; a cross-encoder score depends on the query.
-- **Level 2:** What caps the quality of the two-stage pipeline? Expected: the recall of the first stage at N, because the reranker can only reorder what the retriever returned.
-- **Level 2:** Does the order of the two texts in the pair matter? Expected: yes, the cross-encoder is not symmetric; feed the query first, or recall collapses.
-- **Level 3:** A team promises a p95 under 100 ms with a 22M parameter reranker. What do you plan first? Expected: memory, because the weights take 88 MB at float32, and batching, because scoring the N candidates one by one multiplies the latency by N.
+- **Level 1:** 两种模型的输出中哪一种可以在用户提问前预先算好？ Expected: 双编码器的文档向量可以预计算；交叉编码器的相关性分数强依赖具体查询，无法提前算好。
+- **Level 2:** 什么决定了解耦两阶段流水线的质量天花板？ Expected: 第一阶段在前 N 个候选上的召回率，因为重排器只能调整初筛返回结果的顺序，无法找回漏掉的文档。
+- **Level 2:** 查询和文档在输入对中的前后顺序有影响吗？ Expected: 有影响，交叉编码器并非对称结构；必须按训练顺序将查询放在前面，否则召回表现会大幅崩塌。
+- **Level 3:** 团队承诺使用 22M 参数重排器并将 p95 延迟压在 100 ms 以内，最先规划什么？ Expected: 首先规划显存常驻与批处理：float32 权重占 88 MB，且将 N 个候选逐一串行打分会把延迟放大 N 倍，必须打包成一次批次推理。
 
 ## Wrong answers
 
-- "The cross-encoder is a better embedding model." It does not produce an embedding; it produces one score for one query and one document.
-- "Run the cross-encoder over every chunk for the best quality." On a 10 million document corpus that is 10 million forward passes per query.
-- "A larger reranker always wins." The 22M parameter class is the production point; larger models lose more latency than they gain and are kept for offline reranking or a very small K.
+- "交叉编码器是一种效果更好的嵌入模型。" 它根本不产出嵌入向量，而是针对单一查询与单一文档的配对输出一个相关性标量分。
+- "为了追求最高质量，直接用交叉编码器扫描全部切片。" 在 10 百万文档的索引上，每次查询都要跑 10 百万次前向计算，完全不可行。
+- "重排模型参数越大效果就越好。" 22M 参数级别才是生产甜点；更大模型增加的延迟远大于质量收益，一般只用于离线重排或极小的 K。
 
 ## Taught in
 
-The lesson [cross-encoder](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) builds the two-stage pipeline, and the lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) gives the cost gap.
+[交叉编码器重排实战课](../../../phases/19-capstone-projects/66-reranker-cross-encoder/) 构建了两阶段重排流水线，[高级 RAG 课程](../../../phases/11-llm-engineering/07-advanced-rag/) 则给出了两者的推理开销差距。

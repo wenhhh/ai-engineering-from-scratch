@@ -1,6 +1,6 @@
 ---
 id: var-next-scale
-title: Predict the next scale instead of the next token
+title: 预测下一尺度而非下一 token 的图像生成
 card: multimodal
 kind: concept
 level: 2
@@ -16,49 +16,49 @@ related: [multimodal/early-or-late-fusion]
 updated: 2026-11-03
 ---
 
-Token-by-token image generation used to mean predicting one code after another in raster order. A newer method predicts whole grids at increasing resolution instead. Explain what it predicts at each step, why that fixes the old method's main weakness, and how it compares with diffusion in the number of network passes.
+过去的逐 token 图像生成通常按光栅扫描顺序依次预测编码。一种新方法改为按分辨率递增预测整张网格。请解释它在每一步预测什么、为什么能解决旧方法的核心缺陷，以及在网络前向次数上与扩散模型有何差异。
 
 ## Short answer
 
-Next-scale prediction tokenizes an image into a pyramid of grids, from one code up to the full latent resolution, with a residual quantizer so that the sum of the scales reconstructs the image. The transformer is causal across scales and parallel within a scale: given all coarser grids, it predicts every code of the next grid in one pass. That removes the raster-order problem, where an early corner code had to commit before any context existed. For a 256 by 256 image the reference uses about 10 scales, so generation is about 10 passes against 28 to 50 for a diffusion transformer, and all codes of a scale come out together.
+下一尺度预测（VAR）通过残差量化器将图像编码为由单个编码直到完整隐空间分辨率的金字塔网格序列，各尺度之和即可重建原图。Transformer 在尺度之间保持因果依赖，而在同一尺度内部全向并行：给定所有更粗糙的网格后，一次前向就同时预测出下一精细尺度的全部编码。这彻底消除了光栅扫描顺序的弊端，即早期角落编码在缺乏全局上下文时就被迫定稿的问题。对于 256 乘 256 图像，参考方案大约使用 10 个尺度，因此整图生成仅需约 10 次网络前向，而扩散 Transformer 需要 28 到 50 次，且每个尺度的所有编码同步产出。
 
 ## Full answer
 
-### The tokenizer
+### 多尺度残差分词器
 
-A multi-scale residual quantizer: encode the image to a latent, quantize it at 1 by 1, then at 2 by 2, then 4 by 4, up to the full latent grid, with one shared codebook. Each scale encodes what the coarser scales missed, and the decoder takes the sum of all upsampled scale embeddings. The codebook is typically 4096 to 16384 entries. Train it once and freeze it.
+采用多尺度残差量化：先把图像编码到隐特征图，随后共享同一套码本依次在 1 乘 1、2 乘 2、4 乘 4 直至完整隐空间网格上量化。每一尺度只编码更粗尺度未能覆盖的残差细节，解码器则将各尺度上采样后的嵌入相加还原图像。码本规模通常在 4096 到 16384 项之间，训练一次后即冻结使用。
 
-### The model
+### 自回归模型结构
 
-The input for scale 1 is a start token. The input for each later scale k is a grid built from the coarser scales only, upsampled to the size of scale k. The codes of scale k are the targets at those positions, and they enter the input only for the scales after k. Position embeddings carry the scale index and the position within the scale. The attention mask is block-causal: a code at scale k attends to every code of scales 1 to k, including all positions of its own scale, and to nothing finer. Training is cross-entropy on the codes at each scale given the coarser scales.
+尺度 1 的输入是一个起始 token。后续每个尺度 k 的输入，是由更粗尺度叠加并上采样至尺度 k 尺寸后构造出的特征网格。尺度 k 自身的真实编码作为这些位置的预测目标，仅在 k 之后的尺度才作为已知条件进入输入。位置编码同时标识尺度编号与尺度内坐标。注意力掩码采用分块因果形式：尺度 k 的编码可见尺度 1 到 k 的全部编码（含本尺度所有位置），对更精细尺度不可见。训练损失是给定更粗尺度条件下的各尺度编码交叉熵。
 
-### Why it beats raster order
+### 为什么胜过光栅顺序
 
-1. Coarse to fine matches image statistics: low-frequency structure is stable and predictable, and detail is conditional on it.
-2. Parallel within a scale: the generation length is logarithmic in the pixel count instead of linear.
-3. No order bias: nothing is left of or above anything inside a scale, so no early code commits before the late context exists.
+1. 由粗到细符合图像统计规律：低频全局结构稳定且易预测，高频细节天然以全局结构为条件。
+2. 尺度内并行：生成序列步数随图像边长呈对数级增长，而非随像素数呈线性增长。
+3. 无方向偏置：同一尺度内不存在“谁在谁左边或上边”的顺序限制，没有编码会在上下文尚不存在时提前定死。
 
-### The scaling result
+### 缩放规律结果
 
-The paper reports a power law of image quality against compute, the way language models scale in perplexity, and a better quality than a diffusion transformer at matched compute on a class-conditional benchmark.
+原论文报告图像质量随计算量呈现类似语言模型困惑度的幂律缩放规律，并且在类别条件生成基准上以同等算力超越了扩散 Transformer。
 
-### Relation to diffusion
+### 与扩散模型的关系
 
-Both break generation into easier conditional steps. Diffusion adds noise and learns to remove one step of it; next-scale prediction adds resolution and learns to predict one more scale. The scale method needs fewer passes and parallelizes inside each pass; text-conditioned variants were an open research direction at the time of the lesson.
+两者都将生成拆解为更容易的条件步骤。扩散模型逐步加噪并学习去掉一层噪声；下一尺度预测则逐步提高分辨率并学习补全下一层尺度的残差。尺度方法所需前向步数更少且每步高度并行，不过在课程编写时，面向文本条件的通用变体仍是开放研究方向。
 
 ## Follow-ups
 
-- **Level 2:** Why does the residual structure matter for the tokenizer? Expected: each scale encodes only what the coarser scales missed, so the sum reconstructs the latent and the scales are not redundant.
-- **Level 2:** What does a code at scale k see, and what may it not see? Expected: all codes at scales 1 to k, its own scale's positions included; nothing at finer scales.
-- **Level 3:** What happens to quality and cost as you add scales? Expected: finer residuals and better reconstruction, at the cost of one more pass per scale; the lesson's exercise sweeps 4 to 10 scales to find the knee.
-- **Level 3:** How would you add text conditioning? Expected: feed a pooled text embedding through adaptive normalization, as the hybrid variant in the lesson does, and measure the gain on text-aligned samples.
+- **Level 2:** 为什么分词器必须采用残差结构？ Expected: 每个尺度只编码更粗尺度漏掉的信息，各层相加才能无冗余地拼出完整隐表示。
+- **Level 2:** 尺度 k 的编码在注意力中能看到什么、不能看到什么？ Expected: 能看到尺度 1 到 k 的所有编码（包括同尺度其他位置），不能看到任何更精细尺度的编码。
+- **Level 3:** 增加尺度数量会对画质和开销产生什么影响？ Expected: 残差更精细、重建质量更高，但每增加一个尺度就多一次前向传播；课程练习通过扫描 4 到 10 个尺度寻找性价比拐点。
+- **Level 3:** 如果要加入文本条件控制该怎么改造？ Expected: 如课程中的混合变体所做，将池化后的文本嵌入通过自适应归一化注入各层，并在图文对齐样本上测量增益。
 
 ## Wrong answers
 
-- "It is diffusion with a different name." Diffusion iterates over noise levels on continuous latents; this iterates over resolution on discrete codes and predicts a whole grid per pass.
-- "Within a scale the codes still go one by one." The mask is bidirectional inside a scale, so one forward pass produces the whole grid.
-- "Raster order only costs speed." It also biases generation: an early code commits before the context that should condition it exists, which capped quality below diffusion at matched compute.
+- "这只是换了个名字的扩散模型。" 扩散模型是在连续隐空间上按噪声等级迭代去噪；该方法是在离散编码上按分辨率尺度递增，每步输出一整张网格。
+- "在同一个尺度内部，编码仍然要逐个顺序生成。" 同尺度内采用双向全向注意力掩码，单次前向计算即可同时产生整张网格。
+- "光栅顺序的缺点只是生成太慢。" 它还会引入严重的生成偏置：开头的编码在缺乏周围全局信息前就已提交，导致同等算力下的画质上限低于扩散模型。
 
 ## Taught in
 
-The [visual autoregressive lesson](../../../phases/08-generative-ai/19-visual-autoregressive-var/) builds the multi-scale tokenizer and the scale-ordered mask.
+[视觉自回归 VAR 课程](../../../phases/08-generative-ai/19-visual-autoregressive-var/) 完整实现了多尺度残差分词器与按尺度排列的分块因果掩码。

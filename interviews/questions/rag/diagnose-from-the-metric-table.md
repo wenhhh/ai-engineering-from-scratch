@@ -1,6 +1,6 @@
 ---
 id: diagnose-from-the-metric-table
-title: Recall holds, MRR drops, nobody touched the retriever
+title: 召回率不变但 MRR 下跌且检索器未改动时如何排查
 card: rag
 kind: debug
 level: 3
@@ -16,45 +16,45 @@ related: [rag/recall-at-k-first, rag/judge-grades-its-own-work]
 updated: 2026-11-03
 ---
 
-After a release, the nightly RAG eval shows recall at 5 unchanged and still high, MRR down from last week, and faithfulness unchanged. Nobody touched the retriever. Which stage do you suspect, how do you confirm it, and what would other patterns have told you?
+一次版本发布后，夜间 RAG 评测显示前 5 召回率依然很高且无变化，忠实度也保持不变，但 MRR 较上周明显下降。发布期间没有任何人修改过检索器。你最怀疑哪个环节，如何确认定位，而其他指标组合又分别说明什么问题？
 
 ## Short answer
 
-The reranker. On average the gold chunk still arrives in the top 5, so recall holds, but it sits lower in the list, so MRR falls, and the generator stays grounded in what it receives. Confirm it from the per-query trace: compare the rank of the gold chunk before and after the release, then look at what changed in the reranker, such as its weights, its candidate pool size, or the order of the query and the document in the pair.
+最先怀疑重排器。平均而言黄金切片依然进入了前 5，所以召回率得以维持，但它在列表中的排位下移了，从而拉低 MRR，而生成器仍基于它收到的上下文忠实作答。确认方式是查看逐条查询的追踪日志：对比发布前后黄金切片的精确排名变化，随后核查重排器的改动，包括权重更新、候选池大小变化，或输入对中查询与文档的前后顺序是否颠倒。
 
 ## Full answer
 
-### Why the pattern points at one stage
+### 为什么这一组合直指单个环节
 
-MRR is the mean over queries of one divided by the rank of the first relevant document. Rank 1 contributes 1.0, rank 2 contributes 0.5, rank 10 contributes 0.1, so the metric is dominated by the top of the list. Recall at 5 is blind to position inside the top 5. A move in MRR with recall flat suggests that the right chunk moved down inside the window, and the stage that sets the order inside the window is the reranker. A flat average does not prove it: one query can lose its gold chunk from the top 5 while another gains one. The per-query rank trace below separates reranker movement from retrieval loss.
+MRR 是所有查询中首个相关文档排名的倒数均值。排第 1 贡献 1.0，排第 2 贡献 0.5，排第 10 仅贡献 0.1，因此该指标高度受头部排位支配。而前 5 召回率对前 5 窗口内部的具体顺序完全不敏感。召回持平而 MRR 下滑，说明正确切片仍在窗口内但名次往后掉了，而决定窗口内部排序的环节正是重排器。不过均值持平本身并不能当成铁证：可能一条查询的前 5 丢了黄金切片而另一条恰好补回。下述逐条查询的排名轨迹才能把重排器漂移与真实召回损失区分开。
 
-### The full table
+### 完整诊断对照表
 
-| Symptom | Likely cause | What to fix |
+| 指标症状 | 最可能病因 | 修复方向 |
 |---|---|---|
-| Low recall at k, low precision at k | the chunker cut the answer, or the retriever cannot find it | chunk boundaries, or the retrieval modality |
-| Decent recall at k, low MRR | the right chunk is in the top k but not at position 1 | the reranker |
-| High MRR, low faithfulness | the generator invents content with the right context in front of it | the generation prompt, force cite or refuse |
-| High faithfulness, low relevance | the answer is grounded but off topic | the query rewriter, or the prompt |
-| All four high, users still complain | the eval set is not representative | add real user queries to the qrels |
+| 前 k 召回低、前 k 精确率低 | 分块切碎了答案，或检索器根本找不回它 | 调整分块边界或补充检索模态 |
+| 前 k 召回尚可、MRR 偏低 | 正确切片进了前 k 但没排到第 1 位 | 检查并修复重排器 |
+| MRR 高、忠实度低 | 面前摆着正确上下文，生成器仍擅自编造 | 修改生成提示词，强制要求引用或拒答 |
+| 忠实度高、相关性低 | 回答有依据但答非所问、偏离主题 | 排查查询改写器或生成提示词 |
+| 四项全高但用户仍投诉 | 离线评测集缺乏代表性 | 将真实用户提问补录进相关性标注集 |
 
-### Confirm, do not guess
+### 用数据确认，不要靠猜
 
-Persist the metric trace per query on every CI run. Then the question is not "which number fell" but "which queries fell, and to which rank". Slice by query class. A fall confined to one class, such as queries that carry a literal symbol, points at a different change than a fall across every class.
+在每次 CI 运行中持久化保存每条查询的指标轨迹。排障时问的就不该是“哪个总分掉了”，而是“哪些具体查询掉了、掉到了第几位”，并按查询类别切片观察。只在包含字面符号的查询上出现的排名下滑，与全类别普降指向的是截然不同的改动。
 
 ## Follow-ups
 
-- **Level 3:** The trace shows the gold chunk at rank 3 only for literal identifier queries. What does the slice suggest? Expected: a change that hurt the lexical signal inside the pool for those queries; slice by class to find it rather than averaging it away.
-- **Level 3:** Which release changes can move MRR while recall at 5 stays fixed? Expected: anything inside the reranker: new weights, a smaller candidate pool, or the query and the document swapped in the pair.
-- **Level 4:** Faithfulness is also down while recall and MRR are fine. Where do you look? Expected: the generation prompt, and the judge itself, because a judge from the same model family grades its own output too kindly; hand-grade a sample.
-- **Level 4:** Why keep the per-query trace rather than the averages? Expected: a 90 percent average hides a class that always misses, and when a user complains you can find the matching qrel and see whether the eval would have caught it.
+- **Level 3:** 轨迹日志显示只有字面标识符查询的黄金切片掉到了第 3 位，这指向什么？ Expected: 指向某个削弱了候选池内词法信号权重的改动；这说明必须按查询类别切片定位，而不能被总均值掩盖。
+- **Level 3:** 哪些发布改动会导致前 5 召回不变而 MRR 下降？ Expected: 几乎所有发生在重排器内部的变化：更新重排模型权重、缩小送入重排的候选池，或者把查询与文档在输入对中的前后顺序写反了。
+- **Level 4:** 如果召回和 MRR 都正常，但忠实度同时下跌，该查哪里？ Expected: 检查生成提示词以及裁判模型本身，因为同一模型家族充当裁判时往往对自己输出打分过宽；抽样人工核验最稳妥。
+- **Level 4:** 为什么要持久化保存每条查询的轨迹，而不是只存总平均分？ Expected: 90% 的平均分可以掩盖某类查询次次漏检的事实；当用户投诉时，也能立刻反查对应标注样本验证评测集是否漏抓了该场景。
 
 ## Wrong answers
 
-- "The retriever regressed." Nobody touched the retriever and recall at 5 did not move; a flat average can still hide a query that lost its gold chunk, so check the per-query rank trace before you blame retrieval.
-- "The model started to hallucinate." Faithfulness did not move; the generator is still grounded in what it receives.
-- "Run it again, it is noise." The eval is offline and deterministic on the fixture; one metric down with the others flat points at one stage.
+- "检索器发生了退化。" 没有人动过检索器且前 5 召回率未降；诚然均值持平可能掩盖个别查询漏召，但动刀前应先看逐条排名轨迹，而非直接怪罪检索器。
+- "大语言模型开始产生幻觉了。" 忠实度指标纹丝不动，说明生成器依然忠实依据收到的上下文回答。
+- "只是评测波动噪声，重跑一次就好。" 离线评测集在固定夹具上具有确定性；单一指标下跌而其余持平精准指向了流水线中的某一个特定阶段。
 
 ## Taught in
 
-The lesson [RAG evaluation](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) defines MRR and gives the symptom table.
+[RAG 评测课程](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) 定义了 MRR 并给出了完整的故障症状诊断表。

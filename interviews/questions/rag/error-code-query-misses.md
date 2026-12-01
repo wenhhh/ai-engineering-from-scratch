@@ -1,6 +1,6 @@
 ---
 id: error-code-query-misses
-title: Vector search misses the article with the exact error code
+title: 向量检索漏掉包含精确错误码的文章
 card: rag
 kind: debug
 level: 2
@@ -16,42 +16,42 @@ related: [rag/rrf-beats-score-sum, rag/read-the-rrf-function]
 updated: 2026-11-03
 ---
 
-Support agents search the knowledge base with the exact error code from a ticket, such as E-4021. The vector search returns articles about error handling in general and misses the one article that contains that code. What is happening, and what do you add?
+客服专员拿着工单里的精确错误码（例如 `E-4021`）去检索知识库。向量搜索返回了一堆泛泛而谈错误处理流程的文章，唯独漏掉了包含这个错误码的那一篇。请解释背后的原因，以及应当补充什么组件。
 
 ## Short answer
 
-The embedding model treats a rare code as noise, so the query vector lands near articles about errors in general and not near the one exact match. Add a lexical index with BM25 next to the vector index, run both for every query, and merge the two ranked lists with reciprocal rank fusion. The exact token wins on BM25, and the fused list puts that article first.
+嵌入模型把罕见代码视为没有明确语义的噪声，因此查询向量落在了“通用错误处理”文章附近，而非那篇精确匹配文档的附近。应当在向量索引旁新增基于 BM25 的词法索引，每次查询并行运行两路检索，并用倒数秩融合（RRF）合并两份排名列表。精确错误码会在 BM25 端稳居第一，融合后的榜单也会将该文章推至首位。
 
 ## Full answer
 
-### Two retrievers, two strengths
+### 两类检索器各有所长
 
-Semantic search understands meaning. "How do I cancel my subscription" matches "steps to terminate your plan" with no shared word. It misses exact matches, because a code such as E-4021 carries no meaning for the model to embed.
+语义检索擅长理解意图。“如何取消订阅”即使与“终止套餐的操作步骤”没有任何重合词也能成功匹配。但它会漏掉精确编码，因为像 `E-4021` 这样的字符串对嵌入模型而言几乎没有可供编码的通用语义。
 
-Lexical search does the opposite. BM25 scores a document by summing, over the query terms, an inverse document frequency factor times a saturating term frequency factor with a length correction. A term that appears in few documents weighs most, so a rare code is exactly what BM25 is best at. It fails when the query and the document share no words.
+词法检索则恰恰相反。BM25 对每个查询词累加“逆文档频率因子乘以带长度修正的饱和词频因子”。越是只在极少数文档中出现的词权重越高，因此罕见错误码正是 BM25 最擅长的目标；它的短板在于查询与文档毫无共同词时就会失效。
 
-### Hybrid search
+### 混合检索与秩融合
 
-Run both retrievers in parallel and fuse by rank: each document gets the sum of one over k plus its rank in each list, with k at 60. The capstone demo shows the three cases. The literal symbol query sits at BM25 rank 1 and dense rank 4, and fuses to rank 1. The paraphrased query sits at BM25 rank 6 and dense rank 1, and fuses to rank 1. The fusion wins on both query classes, so the fix for the error code does not cost the paraphrased queries.
+并行运行两路检索后按名次融合：每篇文档得分为各自列表中常数 k 加上排名的倒数之和，其中常数 k 取 60。实战演示展示了典型对照：字面符号查询在 BM25 排第 1、稠密检索排第 4，融合后排第 1；同义改写查询在 BM25 排第 6、稠密检索排第 1，融合后同样排第 1。融合策略在两类查询上都胜出，修复错误码检索并不会牺牲自然语言改写查询。
 
-### Two details that matter
+### 两个关键细节
 
-- **Field weighting.** If the codes live in a title or symbol field, repeat those tokens at index time so a title match counts more than a body match. The math stays the same.
-- **Out-of-vocabulary codes.** A code present in the ticket and absent from every article gets zero from BM25, because its document frequency is zero, while the dense side still returns plausible-looking neighbors. De-duplicate by document so the empty lexical side adds no stray rank contributions. Rank fusion still scores the documents that only the dense side returns, so they stay in the fused list and can rank first. Check that a retrieved article contains the code, and when none does, say that no retrieved article contains it instead of answering from the neighbors.
+- **字段加权。** 如果错误码通常出现在标题或符号字段中，建索引时可重复这些字段的词项，使标题命中权重大于正文命中，打分公式保持不变。
+- **词表外缺失错误码。** 如果工单里的错误码在所有文档中都不存在，BM25 由于文档频率为零会给出零分，但稠密检索依然会返回一批看似相关的近邻文档。必须按文档去重以防空词法列表引入杂散秩贡献；同时由于秩融合仍会保留仅由稠密端召回的文档，它们依然可能排在融合结果前列。因此务必校验召回文章是否真正包含该错误码，若全部不含则如实告知“未检索到包含该代码的文章”，切勿强行基于近邻编造回答。
 
 ## Follow-ups
 
-- **Level 2:** Why does BM25 give a rare code so much weight? Expected: the inverse document frequency factor; a term in few documents scores high and a term in most documents scores low.
-- **Level 2:** The code is in the ticket but in no article at all. What does each retriever return? Expected: BM25 contributes nothing for that term, and the dense retriever still returns neighbors that look plausible and are wrong, and the fusion keeps them; check that a retrieved article contains the code, and when none does, say that no retrieved article contains it.
-- **Level 3:** How do the paraphrased queries fare after you add the lexical index? Expected: they still win, because the fusion is rank based; in the demo the paraphrased query sat at BM25 rank 6 and dense rank 1 and fused to rank 1.
-- **Level 3:** The codes live in a short title field and the body is long prose. What do you tune? Expected: field weighting, which repeats the title tokens at index time so a title match counts more.
+- **Level 2:** 为什么 BM25 会给罕见错误码赋予如此高的权重？ Expected: 源自逆文档频率因子；仅在少数文档出现的词项得分极高，而遍布多数文档的常见词得分极低。
+- **Level 2:** 如果错误码在工单里存在，但知识库里压根没有这篇文章，两路检索会返回什么？ Expected: BM25 对该词项无贡献，稠密检索仍会返回表面看似合理实则错误的近邻文档并被融合保留；因此必须核验返回文章确实包含该错误码，否则声明未找到。
+- **Level 3:** 加上词法索引之后，原本的同义改写型自然语言查询会受影响吗？ Expected: 不会退化，依然保持前列，因为融合完全基于排名；演示中改写查询在 BM25 排第 6、稠密排第 1，融合后依然稳居第 1。
+- **Level 3:** 错误码通常写在很短的标题里，而正文是很长的说明文字，调优什么手段最有效？ Expected: 字段加权，即在建索引时重复写入标题词项，让标题精确命中比正文长文命中拥有更高权重。
 
 ## Wrong answers
 
-- "Switch to a better embedding model." A rare code has no meaning to learn; the fix is a lexical signal next to the semantic one.
-- "Lower the similarity threshold so more articles come back." More neighbors on the wrong topic do not include the one exact match.
-- "Replace the vector search with BM25." Then the queries that share no words with the article fail; run both and fuse.
+- "换一个更强大的嵌入模型就能解决。" 孤立的罕见编码本身不具备可供神经网络学习的通用语义；正确解法是在语义检索旁配齐词法信号。
+- "调低相似度阈值让更多文章进来。" 拉入更多主题无关的近邻文章依然涵盖不了那篇精确匹配的文章。
+- "把向量检索整个替换成 BM25。" 一旦替换，没有任何共同词汇的同义提问就会全部失灵；应当两路并行后融合。
 
 ## Taught in
 
-The lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) contrasts the two retrievers, and the lesson [hybrid retrieval](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) shows the three query classes, field weighting and the out-of-vocabulary case.
+[高级 RAG 课程](../../../phases/11-llm-engineering/07-advanced-rag/) 对比了两种检索器，[混合检索实战课](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) 则展示了三类查询表现、字段加权与词表外缺失情形的处理。

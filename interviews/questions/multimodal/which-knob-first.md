@@ -1,6 +1,6 @@
 ---
 id: which-knob-first
-title: Three runs to close a VLM benchmark gap
+title: 有限三次实验如何缩小 VLM 基准差距
 card: multimodal
 kind: tradeoff
 level: 3
@@ -16,57 +16,57 @@ related: [multimodal/llm-size-sets-ceiling]
 updated: 2026-11-03
 ---
 
-You lead a small team training an open vision-language model. The first run lands well below the open-weight models of its size on a general benchmark and on a document-reading benchmark. You can afford three more full runs. Which three changes do you make, in what order, and what do you expect each to move?
+你带领一个小团队训练开源视觉语言模型。首轮结果在通用基准和文档阅读基准上都明显落后于同规模开源权重模型。目前预算只够再跑三轮完整实验。你会按什么顺序改动哪三个维度，并预期每一轮能拉动什么指标？
 
 ## Short answer
 
-Order the runs by the variance each axis explains. First, the resolution schedule and the token count: ramp from a low resolution to a high one and add image splitting for the document benchmark, where moving from 448 to 980 pixels added 3 to 5 points in the ablations. Second, the encoder: swap the common contrastive encoder for the stronger one, which added 3 or more points on the general benchmark, and concatenate a self-supervised encoder if grounding matters. Third, the data: replace distilled synthetic captions with dense human-written ones, which beat the distilled set on every benchmark in the reference comparison; leave the connector alone, because at a fixed token count it moves scores by about a point.
+按各维度解释方差的贡献度从高到低排序。第一轮调整分辨率调度与视觉 token 数量：采用由低到高的分辨率爬坡并为文档任务引入图像切片，消融显示分辨率从 448 升至 980 像素可带来 3 到 5 分提升。第二轮升级编码器：把普通对比学习编码器换成更强的版本（可在通用基准贡献 3 分及以上），若涉及定位任务则额外拼接自监督编码器特征。第三轮改造数据：用稠密人工标注取代蒸馏合成描述（参考对比中人工标注全面胜出）；不要把实验名额浪费在连接器结构上，因为固定 token 数时它的影响仅约一分。
 
 ## Full answer
 
-### The evidence behind the order
+### 排序背后的消融证据
 
-| Axis | What the ablations found | Expected move |
+| 维度 | 消融实验发现 | 预期拉动指标 |
 |---|---|---|
-| Visual tokens and resolution | about 60 percent of the variance; 384 to 448 adds 1 to 2 points; 448 to 980 with splitting adds 3 to 5 on reading tasks | the document benchmark |
-| Encoder | about 20 percent; a stronger contrastive encoder adds 3 or more; self-supervised features lead vision-centric tests by 5 to 7 | the general benchmark, counting and grounding |
-| Data | dense human captions beat distillation on 11 of 11 benchmarks in the reference comparison | both benchmarks, grounded detail most |
-| Connector | about 5 percent; within 1 point at a fixed token count | nothing worth a run |
-| Language model | 7B to 13B adds 2 to 4 points | both, if the budget allows a larger model |
+| 视觉 token 与分辨率 | 解释约 60% 方差；384 升至 448 提升 1 到 2 分；448 升至 980 并切片在阅读任务提升 3 到 5 分 | 文档阅读基准 |
+| 视觉编码器 | 解释约 20% 方差；更强对比编码器提升 3 分及以上；自监督特征在视觉中心测试领先 5 到 7 分 | 通用基准、计数与空间定位 |
+| 训练数据 | 在参考对比中，稠密人工标注在 11 项基准测试中全部 11 项胜过蒸馏数据 | 双项基准同时受益，落地细节尤甚 |
+| 连接器结构 | 仅占约 5% 方差；固定 token 数下差异在 1 分以内 | 不值得单独跑一轮实验 |
+| 语言模型 | 从 7B 升至 13B 提升 2 到 4 分 | 预算允许扩容时拉动双项指标 |
 
-### Run 1: resolution and tokens
+### 第 1 轮实验：分辨率与 token 数量
 
-Flat low-resolution training plateaus at medium accuracy. Ramp from 224 to 448 or native, then add splitting for reading tasks up to about 1280 pixels on the long side. The token count explains the most variance, and documents need pixels.
+全程固定低分辨率训练会在中等精度早早停滞。应当从 224 爬坡到 448 或原生分辨率，再为阅读任务叠加切片策略直至长边约 1280 像素。Token 数量解释了最大比例的方差，而文档阅读极度依赖清晰像素。
 
-### Run 2: encoder
+### 第 2 轮实验：编码器
 
-Swap to the stronger contrastive encoder at native resolution. If the benchmark includes counting or spatial questions, concatenate a self-supervised encoder's features, as the vision-centric recipes do. Retrain the projector; the language model keeps its adapters.
+替换为原生分辨率下更强的对比学习编码器。如果评测包含计数或空间关系题，如视觉中心配方那样拼接自监督编码器特征。随后重训投影层，语言模型保留适配器参数架构。
 
-### Run 3: data
+### 第 3 轮实验：训练数据
 
-Replace distilled captions with dense human captions where you can get them, and top up with task-specific instruction data for the document questions. The reference result: a model trained on 712K densely captioned images with no distilled data beat a much larger competitor on every benchmark listed. Caption density beats caption quantity, which beats distillation convenience.
+尽量用稠密人工描述替换蒸馏描述，并补充文档问答相关的任务指令数据。参考对照结果显示，仅用 712K 张稠密人工标注图像（不含任何蒸馏数据）训出的模型，在所列全部基准上击败了参数大得多的竞品。描述密度胜过数据堆量，更胜过蒸馏图省事。
 
-### What you do not run
+### 明确不做的实验
 
-A connector ablation. Several controlled studies put it within a point at a fixed token count; the token count is the knob, and run 1 already turned it.
+单独消融连接器结构。多项严格控制变量的实验证实，在视觉 token 数量固定时连接器差异不超过 1 分；真正起作用的是 token 数量，而第一轮实验已经调过它了。
 
-### How to keep the runs comparable
+### 如何保证三轮实验可比
 
-One axis per run, the same eval, the same seed where the framework allows it, and a record of the data mix and the resolution schedule for each. A run that changed two things cannot be credited to either.
+每轮只改一个自变量，沿用同一套评测集，在框架允许下固定随机种子，并完整记录每次的数据配比与分辨率调度。同时改动两个变量会让你无法归因收益来源。
 
 ## Follow-ups
 
-- **Level 3:** Why does the document benchmark respond to resolution and the general one less? Expected: reading needs pixels per character; general questions need semantics that the encoder already carries at a low resolution.
-- **Level 3:** What does a resolution ramp buy over a flat high resolution? Expected: faster alignment early and a higher end point; the ablations show that flat schedules plateau at medium accuracy.
-- **Level 4:** You cannot get human captions in time. What is the next best data move? Expected: filter the distilled captions for grounding against the image with a contrastive checker and drop the ungrounded tail; density matters, but ungrounded density teaches hallucination.
-- **Level 4:** If a fourth run appears, is it the connector or the language model? Expected: the language model, if memory allows a larger one; it lifts reasoning by points, where the connector moves a fraction of one.
+- **Level 3:** 为什么文档阅读基准对分辨率敏感度远高于通用基准？ Expected: 认字必须保证每个字符有足够像素；通用问答侧重高层语义，编码器在较低分辨率下就能捕捉到。
+- **Level 3:** 分辨率由低到高爬坡相比全程直接固定高分辨率有什么优势？ Expected: 前期对齐收敛更快且最终精度更高；消融表明全程固定策略容易过早停在中等水平。
+- **Level 4:** 如果来不及采集人工标注数据，退而求其次的数据策略是什么？ Expected: 用独立的对比检查器对蒸馏描述做图文落地度过滤，剔除未对齐的尾部样本；稠密描述虽好，但未落地的稠密描述只会教会模型编造幻觉。
+- **Level 4:** 假设意外多出第四轮实验预算，投给连接器还是语言模型？ Expected: 投给语言模型；只要显存允许升级更大底座，它能带来数分的推理增益，而连接器最多变动零点几分。
 
 ## Wrong answers
 
-- "Start with the connector; it is the cheapest to retrain." Cheap and useless: at a fixed token count it moves scores by about a point in every controlled study.
-- "Generate more captions with a stronger proprietary model." Distilled captions inherit hallucinations; the reference comparison shows dense human captions beating distillation across the board.
-- "Train longer at the same settings." The ablations put the gap in resolution, encoder and data, not in steps; more steps at a flat low resolution plateau.
+- "先换连接器，因为它重训成本最低。" 便宜但收益微乎其微：在所有控制变量研究中，固定 token 数下连接器仅能带来约一分波动。
+- "用更强闭源大模型批量刷更多合成描述。" 蒸馏标注会遗传幻觉缺陷；参考对比证明稠密人工描述在所有测试上都全面优于蒸馏方案。
+- "沿用当前配置多训几轮 epoch 就行。" 消融证据表明瓶颈在于分辨率、编码器和数据质量而非训练步数；固定低分辨率下再多步数也只是原地停滞。
 
 ## Taught in
 
-The [open-weight recipes lesson](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) gives the five-axis design space and the ablation tables, and the [LLaVA lesson](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) shows the tiling scheme that the resolution run adds.
+[开源权重视觉语言模型配方课程](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) 提出了五维设计空间与完整消融数据表，[LLaVA 课程](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) 则介绍了分辨率实验引入的图像切片方案。

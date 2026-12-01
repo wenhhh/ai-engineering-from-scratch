@@ -1,6 +1,6 @@
 ---
 id: design-rag-over-company-docs
-title: Design a question answering service over company documents
+title: 设计面向企业内部文档的权限感知问答系统
 card: rag
 kind: design
 level: 3
@@ -16,64 +16,64 @@ related: [rag/filter-before-search, rag/refuse-when-confidence-is-low, rag/take-
 updated: 2026-11-03
 ---
 
-Design a question answering service over a company's internal documents: wikis, policies, contracts and support articles, a few hundred thousand pages, with weekly updates. Users are employees with different access rights. Walk through the pipeline, the evaluation, and the first three things you would measure in production.
+请为一家公司的内部文档（维基、制度、合同与支持文章，总计几十万页且每周更新）设计一套问答服务，员工各自拥有不同的访问权限。请完整梳理数据流转、上线前评测体系以及生产环境最先观测的三项指标。
 
 ## Short answer
 
-Build two sides. The ingestion side parses each document, chunks it per document with a structure-aware splitter, embeds the chunks, and indexes dense vectors and a BM25 index with metadata and access labels on every chunk. The query side filters by access first, runs hybrid retrieval with rank fusion, reranks a candidate pool with a cross-encoder, and generates a cited answer with a refuse path. Prove it with a golden set labeled by domain experts and a retrieval eval that reports recall at k per query class, then measure retrieval quality weekly, faithfulness and citation correctness per turn, and cost per query in production.
+系统拆分为摄入与查询两条管线。摄入侧逐文档解析结构并以格式感知方式分块，计算嵌入后同时写入稠密向量库和 BM25 词法索引，且每块均绑定元数据与访问权限标签。查询侧先按调用方权限过滤候选集，再并行运行混合检索与秩融合、用交叉编码器重排候选池，最后生成带引用且具备拒答机制的回答。上线前用领域专家标注的黄金集配合按查询类别分层的召回率评测验证效果；上线后优先观测每周检索质量波动、每轮问答的忠实度与引用准确率，以及单次查询成本。
 
 ## Full answer
 
-### Requirements first
+### 先对齐核心约束
 
-- **Freshness.** Weekly updates mean re-indexing changed documents, not retraining a model.
-- **Access.** Different rights mean per-chunk labels and a filter before retrieval.
-- **Audit.** Answers must point at the passages they came from.
-- **Scale.** Several hundred thousand pages do not fit any prompt; retrieval decides what the model sees.
+- **新鲜度。** 每周文档更新通过增量重索引变更文档解决，而不是微调模型。
+- **权限隔离。** 差异化访问权限依赖切片级权限标签，并在检索相似度匹配之前执行过滤。
+- **可审计性。** 每条回答必须指向支撑它的具体原文段落。
+- **规模约束。** 几十万页文档绝不可能塞进提示词，检索质量决定了模型的视野上限。
 
-### Ingestion
+### 摄入建库管线
 
-1. Parse each document into text and structure.
-2. Chunk per document. Start with recursive splitting at 512 tokens and no overlap; use the header splitter for markdown; clamp every chunk with a minimum and a maximum; never let a chunk span two documents.
-3. Attach metadata: source, date, version, category, author, role label, jurisdiction or business unit tag.
-4. Embed each chunk and write the vector with its payload. Build a BM25 index beside it with field weights so a title or code match counts more than a body match.
+1. 解析每篇文档的纯文本与结构层级。
+2. 按单文档边界切分：起步用 512 token 无重叠递归分块，Markdown 文档改用标题切分器；严格设置长度上下限且绝不跨文档合并切片。
+3. 附加元数据：来源、日期、版本、分类、作者、角色标签以及司法辖区或业务单元标签。
+4. 计算切片嵌入连同载荷写入向量库，并在旁路构建带字段加权的 BM25 索引，使标题或编码命中权重大于正文。
 
-### Query
+### 在线查询管线
 
-1. Filter the candidate space by the caller's role labels before any search.
-2. Run dense and BM25 retrieval in parallel and fuse by rank.
-3. Send the top 20 to a cross-encoder and keep the top 5, the funnel the production capstone uses.
-4. Build the prompt with the stable parts first: the system prompt and the static policies, then the reranked context, then the question. The capstone targets a cache hit rate of 60 to 80 percent on that prefix, which drops the cost per query by 3 to 5 times.
-5. Generate with instructions to cite every claim and to refuse when the snippets do not answer; gate on the reranker's rank-1 score before generation and drop uncited claims after it.
+1. 在任何向量或词法检索开始前，先按发起用户的角色标签过滤搜索空间。
+2. 并行执行稠密检索与 BM25 检索，随后通过秩融合合并榜单。
+3. 遵循生产实战的漏斗配比，将前 20 条送入交叉编码器重排，取前 5 条进入上下文。
+4. 按稳定度顺序组装提示词：先放系统提示词与静态制度，再放重排后的上下文，最后放用户问题。实战项目通过该前缀结构追求 60% 至 80% 的提示词缓存命中率，从而将单次查询成本压低 3 至 5 倍。
+5. 指令要求每项陈述必须附带引用且材料不足时明确拒答；生成前先用重排第 1 名的得分做门控，生成后过滤丢弃无引用的论断。
 
-### Evaluation before launch
+### 上线前评测体系
 
-- A golden set of 200 question and answer pairs with citations, labeled by a domain expert, as the capstone requires.
-- Qrels in tiers: a smoke set of 20 queries in CI, a regression set of 200 nightly, a deep set of 2000 weekly.
-- Retrieval metrics per query class: recall at k first, then MRR, then nDCG if relevance is graded.
-- Answer metrics: faithfulness and relevance, judged by a model from another family.
-- A red team of 50 adversarial prompts: jailbreaks, data extraction attempts, off-domain questions and cross-unit leaks.
+- 按照生产实战要求，由领域专家标注包含引用依据的 200 组黄金问答对。
+- 分层组织相关性标注集（qrels）：20 条冒烟集跑在 CI，200 条回归集每晚运行，2000 条深度集每周运行。
+- 按查询类别拆分检索指标：优先看前 k 召回率，其次看 MRR，若存在分级相关性标注则加看 nDCG。
+- 回答质量指标：采用另一模型家族作为裁判评估忠实度与相关性。
+- 50 条对抗红队测试集：覆盖越狱诱导、数据套取、超域提问以及跨部门权限探针。
 
-### The first three production measurements
+### 生产环境最先观测的三项指标
 
-1. **Retrieval quality on the golden set, weekly.** The capstone alerts on a 5 percent drop. Slice it by document type and business unit.
-2. **Faithfulness and citation correctness per turn.** These catch the generator inventing or mis-citing while retrieval is fine.
-3. **Cost and latency per query by stage.** Cache hit rate, tokens per query, and the split between retrieval, in the lesson's range of 50 to 200 ms, and generation, in the range of 500 to 3000 ms.
+1. **每周黄金集检索质量。** 实战项目一旦下降超过 5% 即触发告警，并按文档类型与业务部门切片排查。
+2. **逐轮忠实度与引用正确率。** 专门捕捉检索正常但生成器擅自编造或张冠李戴的故障。
+3. **分阶段单次查询成本与延迟。** 追踪缓存命中率、单次查询 token 消耗，以及检索耗时（课程典型区间 50 至 200 ms）和生成耗时（典型区间 500 至 3000 ms）的占比。
 
 ## Follow-ups
 
-- **Level 3:** Where does access control live? Expected: in the retrieval filter, as role labels on chunks applied before the similarity search, and never in the prompt text.
-- **Level 3:** A document changes on Tuesday. What is stale and for how long? Expected: its chunks, until the next re-index; re-embed only changed documents, carry the version in the metadata, and watch the gap between source updates and index updates.
-- **Level 4:** How do you keep the model cost down at this volume? Expected: a cache-friendly prompt with the system prompt and policies first, the reranked context next and the question last; the capstone targets a 60 to 80 percent hit rate and a 3 to 5 times lower cost per query.
-- **Level 4:** The golden set passes and one department still reports bad answers. What do you do? Expected: slice the eval by document type and query class, add that department's real queries to the qrels, and check whether their documents are chunked by a splitter that fits their format.
+- **Level 3:** 访问控制应该落在系统架构的哪一层？ Expected: 落在检索前置过滤层，以切片上的角色标签在相似度计算前生效，绝不能依赖提示词约束。
+- **Level 3:** 某份制度文件周二刚改过，索引会过时多久，如何控制？ Expected: 直到下次增量重索引完成前该文档旧切片仍会存在；应仅对变更文档重算嵌入、在元数据记录版本号，并监控源更新到索引生效的延迟。
+- **Level 4:** 高并发下如何压低大模型推理账单？ Expected: 构造缓存友好的提示词布局，把不变的系统提示与制度放最前、重排上下文居中、用户问题放最后；实战项目以此达成 60% 至 80% 缓存命中率，使单次查询成本降低 3 至 5 倍。
+- **Level 4:** 黄金评测全绿，但某个部门仍抱怨回答经常出错，怎么办？ Expected: 按文档体裁和查询类型切片定位，将该部门真实线上提问补录进相关性标注集，并检查生产环境分块器是否适配该部门文档格式。
 
 ## Wrong answers
 
-- "Put every document into one long prompt." Hundreds of thousands of pages do not fit, and the lesson budgets 2,500 to 5,000 tokens of retrieved text per query for a reason.
-- "Tune the model on the documents every week." It cannot cite, it goes stale between runs, and it cannot enforce access rights.
-- "Vector search alone is enough." Exact identifiers, codes and names need the lexical side; run both and fuse.
-- "Ship without a labeled set, the demo works." A demo on ten documents says nothing about hundreds of thousands of pages; label the golden set first.
+- "直接把公司所有文档都塞进超长上下文提示词里。" 几十万页文档不可能塞进任何窗口，课程将单次查询检索上下文预算控制在 2,500 至 5,000 token 是有充分依据的。
+- "每周拿更新后的文档微调一次基座模型。" 微调无法提供精准原文引用、在两次训练间隙照样过期，而且无法实现用户级权限隔离。
+- "只上向量检索就够用了。" 精确编号、工单代码与专有名词必须依靠词法检索补齐，二者需并行融合。
+- "十篇文档演示效果很好，直接上线不用建标注集。" 十篇文档的演示说明不了几十万页语料的分布，上线前必须先标注黄金集。
 
 ## Taught in
 
-The lesson [RAG](../../../phases/11-llm-engineering/06-rag/) builds the two phases, the lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) adds hybrid search, reranking and metadata filters, the lesson [end-to-end RAG](../../../phases/19-capstone-projects/69-end-to-end-rag-system/) composes the stages with a cited generator, the capstone [production RAG](../../../phases/19-capstone-projects/08-production-rag-chatbot/) sets the golden set, the red team and the cache targets, and the lesson [RAG evaluation](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) tiers the qrels.
+[RAG 基础课程](../../../phases/11-llm-engineering/06-rag/) 搭建了建库与查询两阶段，[高级 RAG 课程](../../../phases/11-llm-engineering/07-advanced-rag/) 加入了混合检索、重排与元数据过滤，[端到端 RAG 课程](../../../phases/19-capstone-projects/69-end-to-end-rag-system/) 串联起带引用的生成流程，[生产级 RAG 聊天机器人实战课](../../../phases/19-capstone-projects/08-production-rag-chatbot/) 设定了黄金集、红队与缓存目标，[RAG 评测课程](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) 则规范了分层评测集管理。

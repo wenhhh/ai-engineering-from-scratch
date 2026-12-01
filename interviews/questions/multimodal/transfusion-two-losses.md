@@ -1,6 +1,6 @@
 ---
 id: transfusion-two-losses
-title: Two losses, one transformer, one gradient step
+title: 单个 Transformer 如何一步联合训练双损失
 card: multimodal
 kind: concept
 level: 4
@@ -16,19 +16,19 @@ related: [multimodal/vq-tokenizer-ceiling, multimodal/show-o-parallel-decoding]
 updated: 2026-11-03
 ---
 
-Explain how a single transformer can train the text objective of next-token prediction together with a denoising loss on images in one gradient step. Cover the input representation, the attention mask, how the loss is routed per position, and the balance problem that follows. Then say what a sibling architecture changed.
+请解释单个 Transformer 如何在同一次梯度更新中同时训练文本的下一 token 预测目标和图像的去噪损失。需涵盖输入表征、注意力掩码、损失按位置的路由方式以及随之而来的平衡难题，并说明其姊妹架构做出了什么改动。
 
 ## Short answer
 
-Text enters as discrete tokens through the embedding table; images enter as continuous 16 by 16 pixel patches through a linear projection, bracketed by image start and end tags. One forward pass runs over the mixed sequence, and the loss is picked per position: cross-entropy on the vocabulary head for text positions, and a flow-matching regression for image patches, which predicts the velocity from a noised patch toward the clean one at a sampled time. The mask is block-triangular, causal over text and bidirectional among the patches of one image, with text attending to images that closed before it and patches attending to the preceding text. Both losses backpropagate through the same weights, so their relative magnitude must be balanced by hand; the sibling architecture keeps the joint attention but gives text and image their own weights in every block.
+文本以离散 token 形式经嵌入表输入，图像则作为连续的 16 乘 16 像素图块经线性投影输入，并由图像起止标记包裹。混排序列走过同一次前向计算后，按位置分流计算损失：文本位置使用词表输出头的交叉熵，图像图块使用流匹配回归（即在随机采样时刻预测从加噪图块指向干净图块的速度向量）。注意力掩码呈分块三角形态，文本部分采用因果掩码，同一图像的图块之间互相全向可见，文本可看此前已结束的图像，图块可看先前的文本。两项损失共同反向传播更新同一套权重，因此必须手动平衡两者的相对量级；姊妹架构则保留了跨模态联合注意力，但在每一层为文本和图像各自配备独立的权重。
 
 ## Full answer
 
-### The input
+### 输入表征
 
-Two kinds of positions in one sequence. A text position holds a token id and goes through the embedding table. An image position holds a real-valued patch vector, projected into the hidden size by a linear layer, the way a vision transformer embeds its input. Tags mark where an image starts and ends.
+同一个序列中存在两类位置。文本位置存放 token 编号并查嵌入表得到向量；图像位置存放实值图块向量，通过线性层投影至隐藏维度，与视觉 Transformer 的输入方式相同。图像起始和结束标记用于标定边界。
 
-### The mask
+### 注意力掩码
 
 ```text
 M[i, j] = 1 if
@@ -38,44 +38,44 @@ M[i, j] = 1 if
   or i is a patch, j is text, and j precedes the image start
 ```
 
-Teacher forcing on text requires the causal part. An image is one snapshot, so its patches may all see each other.
+文本的教师强制训练要求严格的因果可见性；而一张图像是完整的静态快照，因此其内部图块应当彼此全向可见。
 
-### The loss per position
+### 按位置分流损失
 
-- Text: the cross-entropy of the vocabulary head against the next token.
-- Image: sample a time t, interpolate between the clean patch and noise with weight t, feed the noisy patch, and regress the velocity, the noise minus the clean patch, with a mean squared error.
+- 文本位置：词表预测头与下一 token 之间的交叉熵损失。
+- 图像位置：采样时刻 t，按权重 t 在干净图块与噪声之间线性插值得到加噪图块，用均方误差回归预测速度向量（即噪声减去干净图块）。
 
-Both terms add into one loss and one backward pass; the shared body receives both gradients.
+两项损失相加组成总损失并执行一次反向传播，共享主干同时接收来自两个方向的梯度。
 
-### Generation
+### 生成流程
 
-Text decodes token by token. When the model emits the image start tag, generation switches to a denoising loop over the image patches, conditioned on the text so far, for a few dozen steps, then returns to text.
+文本按逐 token 方式解码。当模型输出图像起始标记时，生成循环切换为对图像图块的条件去噪迭代（以前序文本为条件跑几十步），图像生成完毕后再切回文本解码。
 
-### The balancing problem
+### 损失平衡难题
 
-The two losses live on different scales. The lesson's exercise poses a mix of 70 percent text and 30 percent image positions where the image loss is about ten times the text loss in magnitude; without weights, one head dominates the shared gradient. The weights, and any mismatch in schedules between the two objectives, are a search of their own, which is the price of avoiding a quantizer. The reward is image quality above a discrete model of the same size, by 3 to 5 points on the standard image score in the paper.
+两种损失处于完全不同的数值量级。课程练习构造了 70% 文本位置与 30% 图像位置的混合序列，其中图像损失的绝对值约为文本损失的十倍；如果不加权重缩放，单一输出头就会主导整个共享主干的梯度。因此必须专门搜索损失权重配比，并处理两个目标训练节奏不一致的问题，这就是绕开图像量化器所付出的工程代价。收益则是生成画质超越同规模离散模型，在标准图像评分上高出 3 到 5 分。
 
-### The sibling
+### 姊妹架构
 
-The multimodal diffusion transformer behind a well-known image generator keeps the joint attention across modalities but gives text and image their own query, key, value and MLP weights in every block, trains with rectified flow, and ships in 2B and 8B parameter variants. Separate weights remove some of the balancing pressure at the cost of more parameters.
+某知名图像生成器背后的多模态扩散 Transformer 保留了跨模态联合注意力，但在每个 Transformer 块内为文本和图像拆出独立的查询、键、值和 MLP 权重，采用校正流（Rectified Flow）训练，并提供 2B 和 8B 参数版本。拆分模态权重用更多参数换取了更小的损失平衡压力。
 
-### Where it sits
+### 技术定位
 
-Discrete-code designs trade this plumbing for one loss and a tokenizer ceiling; the masked discrete design keeps one loss and parallel decoding. This design is the pick when fidelity is paramount and the two-loss recipe is acceptable.
+离散编码方案以分词器天花板换取单一损失与简化工程；掩码离散方案则在保留单一损失的同时实现并行解码。当画质保真度处于最高优先级且团队能够接受双损失调优流程时，本方案是首选。
 
 ## Follow-ups
 
-- **Level 3:** Why may image patches attend bidirectionally when text may not? Expected: text is generated left to right under teacher forcing, so a token must not see its target; an image is produced as one snapshot, and its patches have no order.
-- **Level 4:** How would you set the loss weights? Expected: measure the magnitude and the gradient norm of each loss on a held-out batch, scale them to comparable contributions, and tune from there against a text eval and an image eval together, because one can improve while the other regresses.
-- **Level 4:** What does the sampled time t do in the training loss? Expected: it picks how much noise the patch carries, so the model learns the whole path from noise to clean; at generation each step moves along that path.
-- **Level 4:** What does the sibling's per-modality weight set cost and buy? Expected: more parameters per block; it buys separate capacity for two very different input statistics and eases the balance, while the joint attention still lets the modalities condition each other.
+- **Level 3:** 为什么图像内部图块可以双向全向可见，而文本不行？ Expected: 文本在教师强制下从左到右自回归生成，当前位置绝不能看到后续目标；图像则作为整体快照生成，图块之间不存在从左到右的先后约束。
+- **Level 4:** 你会如何标定两项损失的权重系数？ Expected: 在留出验证批次上分别测量两项损失的数值量级和梯度范数，将其缩放到相近的梯度贡献，再结合文本评测与图像评测联合微调，因为一项提升时另一项可能退化。
+- **Level 4:** 训练损失中随机采样的时刻 t 起什么作用？ Expected: 它控制输入图块携带多少噪声，迫使模型学会从纯噪到清晰图整条轨迹上的速度场；生成时每一步就沿着这条路径推进。
+- **Level 4:** 姊妹架构拆出各模态独立权重带来了什么代价与收益？ Expected: 代价是每层参数量上升；收益是为统计特性截然不同的两类输入提供专属容量并缓解梯度竞争，同时借助联合注意力保持跨模态条件交互。
 
 ## Wrong answers
 
-- "One transformer can only have one loss." The loss is a function of the outputs per position; routing a different loss to different positions is one summed objective with one backward pass.
-- "Use a causal mask everywhere for simplicity." Causal attention inside an image hides part of each image from its own patches and hurts generation; the mask must be bidirectional inside an image block.
-- "The two losses balance themselves because they share the weights." Shared weights are the problem: the larger loss dominates the shared gradient until you weight them.
+- "单个 Transformer 只能对应一个损失函数。" 损失函数取决于各个位置的输出表征；对不同位置路由不同的损失再求和，依然只是一次反向传播的统一目标。
+- "为了实现简单，统一全部使用因果掩码即可。" 图像内部使用因果掩码会遮蔽同一张图的部分上下文，严重损害生成效果；图像块内部必须采用双向可见掩码。
+- "因为共享权重，两项损失会自动达成平衡。" 共享权重恰恰是问题根源：量级更大的那项损失会在梯度中淹没另一项，直到人工引入权重缩放。
 
 ## Taught in
 
-The [Transfusion lesson](../../../phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion/) builds the two-loss trainer and the mask and names its sibling design, and the [Show-o lesson](../../../phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified/) places it against the discrete designs.
+[Transfusion 课程](../../../phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion/) 构建了双损失训练器与混合掩码并介绍了姊妹架构，[Show-o 课程](../../../phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified/) 则将其与离散路线进行了横向比较。

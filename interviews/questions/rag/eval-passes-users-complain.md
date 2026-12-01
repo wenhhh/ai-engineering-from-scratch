@@ -1,6 +1,6 @@
 ---
 id: eval-passes-users-complain
-title: Every metric is high and one unit still gets wrong answers
+title: 评测全绿但某业务线用户持续投诉答错
 card: rag
 kind: design
 level: 4
@@ -16,48 +16,48 @@ related: [rag/diagnose-from-the-metric-table, rag/take-home-stratified-eval]
 updated: 2026-11-03
 ---
 
-Your RAG eval reports high recall, high MRR, high faithfulness and high answer relevance, and the weekly drift dashboard is flat. Support still forwards a stream of wrong answers from one business unit. As the staff engineer on the system, what do you conclude, and what do you change in the eval program itself?
+你的 RAG 评测报告显示召回率、MRR、忠实度和答案相关性全部优秀，每周漂移看板也平稳无波动。然而客服仍在源源不断转来某一个业务部门的错误回答投诉。作为该系统的资深工程师，你会得出什么诊断结论，又会如何改造这套评测体系本身？
 
 ## Short answer
 
-Conclude that the eval set does not represent that unit's traffic: all four metrics can be high on queries that nobody asks. Add their real queries to the qrels, slice every metric by query class and document type, and check whether their documents are chunked by a splitter that fits their format. Then change the program: tier the qrels, review them on a schedule so they do not rot, and treat a per-slice drop as a release blocker.
+首先得出结论：现有评测集并不代表该业务部门的真实流量，因为四项指标完全可以在没人真正这样问的题集上跑出高分。应将该部门的真实提问补录进相关性标注集（qrels），按查询类别与文档体裁切片统计每一项指标，并核查生产分块器是否契合该部门的文档格式。随后改造评测机制：分层组织标注集、定期评审更新以防腐化失效，并将单个分片指标下滑设为发布阻断门槛。
 
 ## Full answer
 
-### The row in the table
+### 诊断表中的对应行
 
-The eval lesson ends its diagnosis table with this exact pattern: all four metrics high, users still complain, likely cause an unrepresentative eval set, fix by expanding the qrels with real user queries. A dashboard that tracks the same set every week stays flat for the same reason.
+RAG 评测课程诊断表的最后一行正是这一现象：四项指标全高但用户仍投诉，病因是评测集缺乏代表性，解法是用真实用户提问扩充相关性标注集。每周盯着同一套旧题集跑的漂移看板之所以纹丝不动，也是同一个原因。
 
-### Why averages hide it
+### 为什么总体均值会骗人
 
-A 90 percent average recall can hide one query class that always misses. The lesson's rule is to slice the qrels by class, such as literal, paraphrased and multi-topic, and report each slice. The chunking lesson adds the other axis: a query-type-stratified set, because multi-hop queries reveal different winners than factoid queries.
+90% 的平均召回率完全可以掩盖某一特定查询类别次次漏召的现实。课程规定的原则是按字面查询、意译查询、多主题查询等类别切分标注集并逐片汇报。分块课程还补充了另一个维度：按提问类型分层建集，因为多跳分析题与事实查询题测出的最优方案往往截然不同。
 
-### The changes to the program
+### 评测体系的六项改造
 
-1. **Expand the qrels with that unit's real queries**, labeled by a domain expert with gold ids and answers, as the production capstone does for its golden set of 200 pairs with citations.
-2. **Tag every qrel** with query class and document type, and report every metric per slice.
-3. **Persist the per-query trace** per run, so that when a complaint arrives you can look up the matching qrel and see whether the eval would have caught it.
-4. **Schedule a qrels review.** Gold answers drift as the corpus changes; the lesson schedules a quarterly review.
-5. **Lock the chunker in the qrels header**, and check that the splitter in production fits that unit's document format.
-6. **Tier the sets**: 20 queries in CI, 200 nightly, 2000 weekly, and make a per-slice drop a release blocker.
+1. **将该部门真实线上提问补进标注集**，参照生产实战 200 组带引用黄金集的标准，由业务领域专家标注标准文档编号与答案。
+2. **为每条标注打上查询类别与文档体裁标签**，按分片独立汇报所有指标。
+3. **持久化每次运行的逐条查询轨迹**，收到用户投诉时能直接反查匹配的标注样本，验证评测集是否本应拦截该问题。
+4. **建立标注集定期评审制度**。语料演进会导致旧标准答案过时失效，课程安排每季度例行评审更新。
+5. **在标注集元信息中锁定分块器版本**，并核验线上分块器是否适合该部门特有的文档结构。
+6. **分层跑测并设卡点**：CI 跑 20 条冒烟集、每晚跑 200 条回归集、每周跑 2000 条深度集，把任一关键分片跌破阈值设为发布阻断门禁。
 
-### What the dashboard should have shown
+### 漂移看板本来应该如何报警
 
-The capstone's drift dashboard tracks retrieval quality weekly and alerts on a 5 percent drop. It can only alert on the traffic it contains. Once the unit's queries are in the set, the same alert starts to mean something for them.
+生产实战中的漂移看板每周追踪检索质量并在下降 5% 时报警。但它只能为已经覆盖进题集的流量发声；只有当受影响部门的真实查询进入标注集，这条告警才真正具备守护该部门的意义。
 
 ## Follow-ups
 
-- **Level 3:** Why can every metric be high while the answers are wrong? Expected: the metrics are computed on the eval set, and that set lacks the queries and documents where the failures happen.
-- **Level 4:** What is the first concrete change to the qrels? Expected: add that unit's real queries with expert-labeled gold ids and answers, tagged with query class and document type for slicing.
-- **Level 4:** How do you keep the qrels honest over time? Expected: a scheduled review, quarterly in the lesson, because gold answers drift as the corpus changes, plus a check that the chunker in the qrels header is the one in production.
-- **Level 4:** Why was the drift dashboard flat while quality fell? Expected: it tracks the same unrepresentative set every week; an alert on that set says nothing about traffic it does not contain.
+- **Level 3:** 为什么四项评测指标全都很好看，线上回答却依然频频出错？ Expected: 因为所有指标都在既有评测集上计算，而这个评测集恰好缺少发生故障的那类查询与文档。
+- **Level 4:** 对相关性标注集落地的第一个具体动作是什么？ Expected: 收集该业务部门的真实线上提问，请专家标注黄金文档编号和标准答案，并附上查询类别与文档体裁标签以支持切片分析。
+- **Level 4:** 如何避免标注集随着业务演进慢慢失真？ Expected: 建立固定周期的评审机制（课程采用季度评审）修正随语料变动而过期的标准答案，同时核对标注集头部的分块器声明是否与生产一致。
+- **Level 4:** 为什么线上质量下跌时漂移看板却一直风平浪静？ Expected: 看板每周复测的是同一批缺乏代表性的旧查询；针对未覆盖流量的退化，旧题集上的告警自然毫无察觉。
 
 ## Wrong answers
 
-- "The metrics are high, so the complaints are user error." The metrics grade the eval set, not the traffic; the complaints are the missing data.
-- "Raise the thresholds." Tighter thresholds on the wrong queries still measure the wrong queries.
-- "Replace the eval with a bigger public benchmark." A public set has nothing from that unit; the fix is their real queries, labeled.
+- "评测指标全面达标，说明投诉是用户自己问法有问题。" 指标只评价评测集而非线上真实流量；用户投诉恰恰暴露了评测集的覆盖盲区。
+- "直接把评测通过阈值调高。" 在错误的题集上把门槛拉得再高，测的依然是错误的流量分布。
+- "换一个更大的公开通用基准集。" 公开数据集里没有任何来自该部门的私有业务知识；唯一解法是标注该部门自己的真实查询。
 
 ## Taught in
 
-The lesson [RAG evaluation](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) names the unrepresentative set, per-slice reporting, qrels rot and the tiers, the capstone [production RAG](../../../phases/19-capstone-projects/08-production-rag-chatbot/) sets the golden set and the drift alert, and the lesson [chunking strategies](../../../phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag/) stratifies the queries by type.
+[RAG 评测课程](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) 指出了无代表性评测集、分片报告、标注腐化与分层集方案，[生产级 RAG 聊天机器人实战课](../../../phases/19-capstone-projects/08-production-rag-chatbot/) 规定了黄金集与漂移告警，[分块策略课程](../../../phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag/) 则引入了按查询类型分层的原则。

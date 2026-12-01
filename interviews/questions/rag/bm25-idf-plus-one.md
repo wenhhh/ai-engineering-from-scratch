@@ -1,6 +1,6 @@
 ---
 id: bm25-idf-plus-one
-title: Read the four lines that score a BM25 term
+title: 解读 BM25 词项打分的核心四行代码
 card: rag
 kind: code-reading
 level: 3
@@ -16,7 +16,7 @@ related: [rag/error-code-query-misses, rag/rrf-beats-score-sum]
 updated: 2026-11-03
 ---
 
-Read these four lines of a BM25 scorer from the advanced retrieval lesson. Explain the `+ 1` inside the logarithm, say what `k1` and `b` control, and describe what happens to a term that appears in more than half of the documents.
+请阅读高级检索课程中 BM25 打分器的这四行代码。解释对数函数内部 `+ 1` 的作用、说明 `k1` 和 `b` 各自控制什么行为，并描述当一个词出现在超过半数文档中时会发生什么。
 
 ```python
 idf = math.log((self.n_docs - df + 0.5) / (df + 0.5) + 1)
@@ -27,39 +27,39 @@ score += idf * numerator / denominator
 
 ## Short answer
 
-The `+ 1` inside the log is the smoothed inverse document frequency: without it a term that is in most of the documents gets a negative weight, and with it the weight stays positive. `k1` sets how fast repeated occurrences stop adding score, and `b` sets how much a long document is penalized. A term in most documents gets a weight near zero, which is the right treatment for a stop word.
+对数里面的 `+ 1` 用于计算平滑逆文档频率：如果没有它，出现在大多数文档里的词会得到负权重，加上它之后权重始终保持非负。`k1` 控制词频重复出现时边际增益饱和的速度，`b` 控制对长文档的惩罚力度。出现在绝大多数文档中的高频词权重会趋近于零，这正是对待停用词应有的处理方式。
 
 ## Full answer
 
-### The inverse document frequency
+### 逆文档频率与平滑项
 
-The ratio inside the log is the number of documents without the term, plus a half, over the number with the term, plus a half. When fewer documents contain the term than not, the ratio is above one and the log is positive. When the term crosses the half-corpus line the ratio drops below one and the log alone turns negative. The `+ 1` keeps it positive. The capstone lesson notes that this matters for stop words, which appear in most documents, and in small corpora where one common term can cross the line.
+对数内部的比值近似于“不含该词的文档数加上二分之一”除以“包含该词的文档数加上二分之一”。当包含该词的文档少于一半时，比值大于一，对数为正。一旦该词出现在超过半数文档中，比值跌破一，不加平滑的对数就会变成负数。加入 `+ 1` 保证整体输入恒大于一，从而使权重维持正值。实战课程指出，这对于广泛出现在各文档中的停用词以及容易越过半数文档线的小型语料库尤为重要。
 
-### Term frequency saturation
+### 词频饱和控制
 
-The term frequency factor is `tf * (k1 + 1)` over `tf + k1 * (...)`. As `tf` grows the factor approaches `k1 + 1`, so a document that repeats a term 50 times is not 50 times more relevant than one that has it once. The advanced RAG lesson defaults `k1` to 1.2; the capstone lesson uses 1.5 and calls it the published recommendation, with the advice not to move it without a benchmark.
+词频因子为 `tf * (k1 + 1)` 除以 `tf + k1 * (...)`。随着 `tf` 增大，该比值渐近趋近于 `k1 + 1`，因此把一个词重复 50 次的文档并不会获得仅出现一次文档的 50 倍分数。高级 RAG 课程将 `k1` 默认设为 1.2，实战课程则采用公开文献推荐值 1.5，并建议在没有基准测试支撑前不要轻易改动。
 
-### Length normalization
+### 文档长度归一化
 
-`b` scales the length term. At `b` of zero, document length is ignored. At `b` of one, the length penalty is full. Both lessons default to 0.75: longer documents are penalized, but not linearly.
+`b` 用于缩放文档长度惩罚项。当 `b` 为零时完全忽略文档长度；当 `b` 为一时施加完整的长度惩罚。两门课程都将默认 `b` 设为 0.75，即适度惩罚较长文档，但并非按长度线性惩罚。
 
-### Field weights
+### 字段加权
 
-The capstone implements field weighting as a multiplier on term counts at index time, for example the symbol name repeated above the body. The scoring code stays the same.
+实战课程在建索引阶段通过重复标题或符号名称词频的方式实现字段加权（例如在正文前多重复几次符号名），而上述打分代码本身保持完全不变。
 
 ## Follow-ups
 
-- **Level 3:** What is the weight of a term that appears in every document? Expected: df equals the document count, the ratio inside the log is near zero, the log of about one is near zero, so the term adds almost nothing.
-- **Level 3:** A document repeats a query term 50 times. How does its score compare with one occurrence? Expected: it is not 50 times higher; the term frequency factor saturates toward k1 plus 1.
-- **Level 4:** When would you move `b`? Expected: up when long documents really say less per word, and down toward zero when document length has nothing to do with topic.
-- **Level 4:** The two lessons default `k1` differently. What do you do? Expected: keep the published default unless a benchmark on your own corpus says otherwise, and tune k1 and b by re-running the eval harness rather than by intuition.
+- **Level 3:** 如果某个词出现在语料库的每一篇文档中，它的权重是多少？ Expected: 此时 df 等于总文档数，对数里的比值趋近于零，加一后对数接近零，因此该词几乎不贡献任何分数。
+- **Level 3:** 某篇文档把查询词重复写了 50 遍，它的得分会比只出现一遍高多少？ Expected: 远低于 50 倍；词频饱和机制会让该因子随词频增长而收敛到 k1 加 1 附近。
+- **Level 4:** 什么情况下需要调整参数 `b`？ Expected: 当长文档明显只是堆砌无关废话时调大 `b`；当文档长度与主题相关性无关（例如多主题长手册）时向零调小 `b`。
+- **Level 4:** 两门课程给出的 `k1` 默认值不同，工程中该如何选？ Expected: 除非针对自家语料库的评测证明需要调整，否则沿用文献默认推荐值；调优 k1 和 b 时必须通过重跑评测框架来验证，绝不能凭直觉修改。
 
 ## Wrong answers
 
-- "The +1 avoids a logarithm of zero." The ratio is never zero because of the half in the numerator; the +1 keeps the weight from going negative when the term passes half the corpus.
-- "k1 is the number of results to keep." k1 is the term frequency saturation constant.
-- "A higher b favors long documents." A higher b penalizes length more; b at zero ignores length.
+- "加上 +1 是为了防止对零取对数。" 由于分子分母都加了二分之一，比值永远不会为零；+1 的真正目的是防止词频跨过半数文档时权重变为负数。
+- "k1 控制最终保留多少条检索结果。" k1 是控制词频边际收益衰减速度的饱和常数，与返回数量无关。
+- "b 越大越偏好长文档。" 恰好相反，b 越大对长文档的长度惩罚越重；只有 b 等于零时才不惩罚长度。
 
 ## Taught in
 
-The lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) gives this scorer, and the lesson [hybrid retrieval](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) explains the smoothed IDF, the defaults and field weighting.
+[高级 RAG 课程](../../../phases/11-llm-engineering/07-advanced-rag/) 给出了这段打分代码，[混合检索实战课](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) 则解释了平滑 IDF、默认参数与字段加权。

@@ -1,6 +1,6 @@
 ---
 id: vlm-hallucination-kpi
-title: Monitor a deployed VLM for invented objects
+title: 监控线上视觉语言模型的幻觉编造问题
 card: multimodal
 kind: design
 level: 3
@@ -16,19 +16,19 @@ related: [multimodal/spatial-reasoning-limit]
 updated: 2026-11-03
 ---
 
-Your deployed vision-language model answers questions about product photos. Support tickets say that it invents objects and misreads numbers, but the offline benchmark score is fine. Design the production monitoring and the response plan.
+你部署在生产环境的视觉语言模型负责回答商品照片相关问题。客服工单频频反馈模型会凭空编造不存在的物体并读错数字，但离线基准分数却一切正常。请设计这套生产监控体系与闭环响应方案。
 
 ## Short answer
 
-Treat hallucination as a production metric, not as a model property. Score every answer with a cross-modal error rate: embed the image and the generated text with an independent contrastive checker, and flag outputs where the text confidence is high but the image-text similarity is low. Track that rate per endpoint, per prompt type and per customer, alert on a rise, and route the flagged answers to human review instead of to the user. The team that introduced the metric cut its hallucination rate by about 35 percent this way, without a model change.
+把幻觉当作可度量的生产指标，而不是抽象的模型属性。使用跨模态错误率对每条输出打分：用独立的对比学习检查器分别编码图像和生成文本，将“文本自身置信度高但图文相似度低”的输出标为告警样本。按接口、提示词类型和客户维度持续追踪该指标，波动升高时触发告警，并将命中样本路由至人工审核而非直接返回给用户。提出该指标的团队未改动模型权重，仅靠这套拦截与回流机制就将线上幻觉率降低了约 35%。
 
 ## Full answer
 
-### Why the benchmark does not see it
+### 为什么离线基准看不出来
 
-About 12 percent of the image and text pairs in crawled training data describe things that are not fully in the image. A model trained on them learns to say plausible things the image does not support, and benchmarks built from the same kind of data reward plausibility. In production the inputs are your photos, your questions and your numbers, and this failure is the dominant one.
+互联网爬取的训练图文对中约有 12% 包含图像中并未完整体现的描述。在这类数据上训练的模型学会了生成“听起来合理但图像不支持”的话，而基于同源数据构建的基准也往往奖励流畅合理性。到了生产环境，面对的是真实商品图、特定问题与精准数字，这种脱节就会成为头号故障。
 
-### The metric
+### 核心监控指标
 
 ```python
 def cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0.25, conf_threshold=0.8):
@@ -39,39 +39,39 @@ def cross_modal_error_rate(image_emb, text_emb, text_confidence, sim_threshold=0
     return high_conf_low_sim.float().mean().item()
 ```
 
-The text confidence is the mean per-token probability of the answer. The checker is a contrastive image-text model that is independent of the generator. The two thresholds come from your own data: calibrate them on a labelled sample of grounded and hallucinated answers.
+其中文本置信度是生成回答的平均 token 概率，检查器则是与生成模型完全独立的对比学习图文编码器。两个阈值必须基于自有业务数据标定：抽样标注一批落地准确与发生幻觉的线上输出，以此校准阈值。
 
-### The dashboard
+### 监控看板维度
 
-- The rate per endpoint, per prompt type and per customer, over time.
-- The rate split by image source and resolution, because a new camera or a new upload path shifts it.
-- A sample of flagged answers for a weekly read, with the label a reviewer gave.
-- An alert on a rise above a baseline window.
+- 按接口、提示词类型和客户拆分的跨模态错误率时间序列。
+- 按图片来源和分辨率拆分的切片曲线，因为客户切换新相机或压缩上传链路都会推高错误率。
+- 每周抽取的告警样本集及人工复核标注结果。
+- 相对基线滑动窗口异常抬升时的自动告警。
 
-### The response plan
+### 闭环处置流程
 
-1. Route. A flagged answer goes to a review queue, or returns a hedged response that shows the image region, not a confident wrong number. An answer whose numbers fail the text-recognition check also goes to the review queue, even when the whole-image rate does not flag it.
-2. Read. The weekly sample tells you which prompt types fail: numbers, counts, small text.
-3. Fix at the data level. Add grounded examples for the failing prompt types, and tiling or a higher resolution for small text and numbers.
-4. Re-measure with the same metric before and after each change.
+1. 拦截路由。被标记的回答转入人工审核队列，或向用户返回带局部附图提示的保守答复，绝不直接吐出高置信度的错误数字。即使整图错误率未触发，只要回答中的数字未通过文字识别校验，同样转入审核。
+2. 人工阅卷。每周抽检告警样本，归因具体是哪类提示词在出错（数字、计数还是小字）。
+3. 数据修复。针对高频失败题型补充强对齐训练样本，对小字和数字场景启用切片或更高分辨率。
+4. 前后复测。每次调整上线前后用同一指标对比验证收益。
 
-### Limits of the metric
+### 指标的盲区
 
-A contrastive checker scores whole-image similarity, so it misses a wrong digit in an otherwise matching description. Pair it with task checks: parse the numbers in the answer and compare them with a text-recognition pass, or ask the model for the region it read and check that the region is not empty.
+整图对比检查器评估的是全局图文语义相关性，因此可能漏掉“整体描述吻合但某个数字抄错”的情况。需要叠加任务级校验：抽取回答中的数字与专项文字识别结果比对，或要求模型输出读取坐标并校验该区域非空。
 
 ## Follow-ups
 
-- **Level 3:** Why an independent checker and not the model's own confidence? Expected: the model is confident when it hallucinates, which is the failure; the checker gives a second opinion that does not share the generator's blind spots.
-- **Level 3:** How do you set the two thresholds? Expected: label a few hundred answers as grounded or not, sweep the thresholds, and pick the pair that catches most hallucinations at a review load the team can afford.
-- **Level 4:** The rate rises for one customer only. What do you check? Expected: their image source: resolution, lighting, a new product line with text the model misreads; the per-customer split exists for that reason.
-- **Level 4:** How do you decide between a model change and a routing change? Expected: routing is cheap and immediate and protects users today; a model change needs grounded data and a re-measurement; do both in that order and let the metric arbitrate.
+- **Level 3:** 为什么必须引入独立检查器，而不是直接看生成模型自己的置信度？ Expected: 模型发生幻觉时恰恰表现出极高的自身置信度，这正是故障特征；独立检查器不共享生成器的盲区，能提供客观的第二意见。
+- **Level 3:** 相似度和置信度两个阈值该如何确定？ Expected: 人工标注几百条线上回答是否真实落地，做二维阈值扫描，在团队能承受的人工审核吞吐量下挑选拦截率最高的组合。
+- **Level 4:** 如果监控显示只有某一个客户的错误率飙升，优先排查什么？ Expected: 检查该客户上传图像的来源变化，如分辨率降低、光线变化或推出了含细小文字的新品线；按客户拆分指标正是为了快速定位此类偏移。
+- **Level 4:** 如何权衡“立即改路由”和“重训改模型”？ Expected: 路由拦截成本低、可即时生效并立刻保护线上用户；模型迭代则需要采集落地数据并重新评测；应先上路由兜底再推动数据修复，并以同一指标裁决效果。
 
 ## Wrong answers
 
-- "Raise the benchmark score and the hallucinations will go away." The benchmark rewards plausible text; the production failure is confident text the image does not support, which the benchmark does not measure.
-- "Add a system prompt that says do not hallucinate." The model does not know when it hallucinates; a prompt does not create grounding, and only a measurement and a review route reduce the harm.
-- "Block every answer with a low image-text similarity." Low similarity with low confidence is often a right answer about a hard image; the signal is high confidence with low similarity.
+- "把离线基准分数刷高，线上幻觉自然就消失了。" 离线基准偏好流畅合理的文本；而生产故障恰恰是“极度流畅自信却毫无图像依据”的输出，常规基准测不出这一点。
+- "在系统提示词里加上禁止幻觉的指令。" 模型并不知道自己何时在编造；提示词无法凭空创造视觉依据，唯有独立度量与拦截路由才能降低实际危害。
+- "把所有图文相似度低的回答全部拦截。" 低相似度叠加低置信度往往对应难度高但本身正确的回答；真正的危险信号是高置信度配低相似度。
 
 ## Taught in
 
-The [vision-language models lesson](../../../phases/04-computer-vision/25-vision-language-models/) defines the cross-modal error rate, gives the code, and reports the production result.
+[视觉语言模型课程](../../../phases/04-computer-vision/25-vision-language-models/) 定义了跨模态错误率、给出了实现代码并记录了上述生产降幅结果。
