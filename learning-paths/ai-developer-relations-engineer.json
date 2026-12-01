@@ -38,6 +38,7 @@
       "有记录的、基于开发者反馈的改进"
     ]
   },
+  "projects": ["glossary-hovercard-publisher", "api-tutorial-runner", "changelog-writer-from-git", "plain-language-rewrite-desk", "diagram-reading-companion", "community-learning-path-finder"],
   "readinessCriteria": [
     "能够解释指令包（Instruction package）与可执行工具之间的区别。",
     "能够设计精简、无歧义的接口，并提供有用的错误信息。",

@@ -8,6 +8,15 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torchvision.models import resnet18, ResNet18_Weights
 
 
+def get_device():
+    """Pick the best available accelerator: CUDA, then Apple Silicon (MPS), then CPU."""
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
 def synthetic_dataset(num_per_class=100, num_classes=10, size=224, seed=0):
     rng = np.random.default_rng(seed)
     X = np.empty((num_per_class * num_classes, size, size, 3), dtype=np.float32)
@@ -123,8 +132,8 @@ def train_and_eval(model, train_loader, val_loader, device, epochs=2, base_lr=1e
                 va_total += x.size(0)
                 va_correct += (pred == y).sum().item()
         last_val = va_correct / va_total
-        print(f"  轮次（Epoch） {epoch}  训练损失/准确率 {tr_loss/tr_total:.3f}/{tr_correct/tr_total:.3f}  "
-              f"验证准确率（Validation accuracy） {last_val:.3f}")
+        print(f"  epoch {epoch}  train {tr_loss/tr_total:.3f}/{tr_correct/tr_total:.3f}  "
+              f"val {last_val:.3f}")
     return last_val
 
 
@@ -141,21 +150,21 @@ def main():
     train_loader = DataLoader(train_ds, batch_size=16, shuffle=True, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=32, shuffle=False, num_workers=0)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"设备（Device）: {device}")
+    device = get_device()
+    print(f"device: {device}")
 
-    print("\n[特征提取（Feature extraction）] 冻结骨干网络（Backbone），只训练头部（Head）")
+    print("\n[feature extraction] freeze backbone, train head only")
     fe = make_feature_extractor()
-    print(f"  可训练参数（Trainable parameters）: {trainable_param_count(fe):,}")
+    print(f"  trainable params: {trainable_param_count(fe):,}")
     acc_fe = train_and_eval(fe, train_loader, val_loader, device, epochs=2, base_lr=3e-2)
 
-    print("\n[微调（Fine-tuning）] 各阶段采用差异化学习率（Discriminative LR）")
+    print("\n[fine-tune] discriminative LR across stages")
     ft = make_fine_tune()
     for g in discriminative_param_groups(ft, base_lr=1e-3):
-        print(f"  参数组（Group） {g['name']:>10s}  学习率（LR）={g['lr']:.2e}")
+        print(f"  group {g['name']:>10s}  lr={g['lr']:.2e}")
     acc_ft = train_and_eval(ft, train_loader, val_loader, device, epochs=2, base_lr=1e-3)
 
-    print(f"\n汇总  特征提取验证准确率={acc_fe:.3f}   微调验证准确率={acc_ft:.3f}")
+    print(f"\nsummary  feature-extract val={acc_fe:.3f}   fine-tune val={acc_ft:.3f}")
 
 
 if __name__ == "__main__":

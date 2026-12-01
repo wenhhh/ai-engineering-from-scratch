@@ -15,6 +15,7 @@ Python 的内置 hash() 默认会在不同进程间变化；跨进程复现实�
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from collections import Counter, defaultdict
@@ -75,7 +76,7 @@ def fake_embed(text: str, dim: int = 64) -> list[float]:
     """基于哈希的模拟嵌入，代替原文所提的 Voyage-code-3；不调用该模型。"""
     vec = [0.0] * dim
     for tok in re.findall(r"\w+", text.lower()):
-        h = hash(tok)
+        h = int.from_bytes(hashlib.md5(tok.encode("utf-8")).digest()[:4], "big")
         vec[h % dim] += 1.0
         vec[(h >> 8) % dim] += 0.5
     norm = math.sqrt(sum(v * v for v in vec)) or 1.0

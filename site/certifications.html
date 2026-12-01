@@ -1,165 +1,174 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>认证备考 · 从零开始的 AI 工程</title>
-  <meta name="description" content="免费、独立、开源的 AI 工程认证备考路线。">
+  <title>Certification Preparation - AI Engineering from Scratch</title>
+  <meta name="description" content="Free, independent, open-source preparation paths for AI engineering certifications.">
   <link rel="canonical" href="https://aiengineeringfromscratch.com/certifications.html">
-  <meta property="og:title" content="认证备考 · 从零开始的 AI 工程">
-  <meta property="og:description" content="使用原创开源资料学习系统、练习决策，并衡量自己的准备程度。">
-  <meta property="og:image" content="https://aiengineeringfromscratch.com/og-image.png?v=4">
+  <meta property="og:title" content="Certification Preparation · AI Engineering from Scratch">
+  <meta property="og:description" content="Study the systems, practice the decisions, and measure your readiness with original open-source material.">
+  <meta property="og:image" content="https://aiengineeringfromscratch.com/og/page/certifications.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Certification Preparation - AI Engineering from Scratch">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://aiengineeringfromscratch.com/og/page/certifications.png">
+  <meta name="twitter:image:alt" content="Certification Preparation - AI Engineering from Scratch">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260824a">
+  <link rel="stylesheet" href="style.css?v=20261015a">
   <link rel="stylesheet" href="certifications.css?v=20260925a">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body data-cert-page="catalog">
-  <a href="#main" class="skip-link">跳转到正文</a>
+  <a href="#main" class="skip-link">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / 从零开始</a>
+      <a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / FROM SCRATCH</a>
       <nav class="header-nav">
-        <a href="index.html#contents">目录</a>
-        <a href="catalog.html">课程目录</a>
-        <a href="prereqs.html">路线图</a>
-        <a href="glossary.html">术语表</a>
-        <a href="about.html">关于</a>
+        <a href="index.html#contents">Contents</a>
+        <a href="catalog.html">Catalog</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="glossary.html">Glossary</a>
+        <a href="about.html">About</a>
         <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github"><span>GitHub</span><span class="star-count" data-loading="true">…</span></a>
       </nav>
-      <button class="search-toggle" type="button" data-cmd-palette aria-label="搜索"><span aria-hidden="true">⌕</span></button>
-      <button class="theme-toggle" id="themeToggle" aria-label="切换主题" type="button"><span class="theme-icon" id="themeIcon">N</span></button>
+      <button class="search-toggle" type="button" data-cmd-palette aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg></button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button"><span class="theme-icon" id="themeIcon">N</span></button>
     </div>
   </header>
 
   <main id="main" class="cert-page">
     <section class="cert-hero cert-container" aria-labelledby="certProgramTitle">
-      <div class="cert-eyebrow" id="certProgramKicker">AI 认证备考</div>
-      <h1 id="certProgramTitle">AI 认证课程</h1>
-      <p class="cert-lede" id="certProgramSummary">面向 AI 工程领域认证的免费、独立学习路径。</p>
+      <div class="cert-eyebrow" id="certProgramKicker">AI CERTIFICATION PREPARATION</div>
+      <h1 id="certProgramTitle">AI certification curriculum</h1>
+      <p class="cert-lede" id="certProgramSummary">Free, independent learning paths for the certifications shaping AI engineering.</p>
       <div class="cert-meta-row" id="certProgramMeta"></div>
-      <div class="cert-track-hero-actions" aria-label="认证学习选项">
-        <a class="cert-action" href="#certProgramSections">选择认证</a>
-        <a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/certifications/README.md" target="_blank" rel="noopener" aria-label="在 GitHub 浏览全部认证课程（在新标签页打开）">在 GitHub 浏览课程</a>
-        <span class="cert-action cert-coming-soon" role="status">更多认证即将推出</span>
+      <div class="cert-track-hero-actions" aria-label="Certification learning options">
+        <a class="cert-action" href="#certProgramSections">Choose a certification</a>
+        <a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/certifications/README.md" target="_blank" rel="noopener" aria-label="Browse every certification curriculum on GitHub, opens in a new tab">Browse the curricula on GitHub</a>
+        <span class="cert-action cert-coming-soon" role="status">More certifications coming soon</span>
       </div>
     </section>
 
     <div class="cert-program-sections" id="certProgramSections" aria-live="polite">
           <!-- GENERATED:CERTIFICATION-DISCOVERY:START -->
         <section class="cert-container cert-section cert-program-section" data-generated-discovery="certification-program" aria-labelledby="certProgram-claude-certifications">
-          <div class="cert-section-heading"><div><div class="cert-eyebrow">Anthropic</div><h2 id="certProgram-claude-certifications">Claude 认证课程（Claude Certification Curriculum）</h2></div><p>一条免费、开源的学习路径，从最初的 Claude 工作流延伸到生产架构，与全部四份公开的 Claude 认证考试大纲逐一对应。</p></div>
+          <div class="cert-section-heading"><div><div class="cert-eyebrow">Anthropic</div><h2 id="certProgram-claude-certifications">Claude Certification Curriculum</h2></div><p>A free, open-source path from first Claude workflows to production architecture, mapped to all four public Claude certification blueprints.</p></div>
           <div class="cert-track-hero-actions cert-program-actions"><a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/certifications/claude/GETTING_STARTED.md" target="_blank" rel="noopener" aria-label="Learn Claude with an AI tutor on GitHub, opens in a new tab">Learn with an AI tutor on GitHub</a><a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/claude-certification/SKILL.md" target="_blank" rel="noopener" aria-label="Read the Claude tutor skill on GitHub, opens in a new tab">Read the tutor skill</a></div>
           <div class="cert-track-grid">
             <article class="cert-track-card" data-generated-discovery="certification">
-              <h3><a href="certification?id=claude-ccao-f">Claude 认证助理基础级（Claude Certified Associate - Foundations）</a></h3>
-              <p>Claude 认证助理基础级（Claude Certified Associate - Foundations）: 在业务、研究、分析和提升生产力的工作流中，安全且有效地使用 Claude。 面向运营、项目、销售、市场、财务、支持、研究及其他知识工作专业人员，不要求软件开发经验。</p>
-              <ul aria-label="Claude 认证助理基础级（Claude Certified Associate - Foundations） lessons">
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">学会决策，而不只是记住术语（Study the Decisions, Not the Vocabulary）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">选择足以承载工作的最小产品形态（Choose the Smallest Surface That Can Carry the Work）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">将能力投入到失败代价高的地方（Spend Capability Where Failure Is Expensive）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">将请求转化为可测试的契约（Turn a Request Into a Testable Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">将每项事实放入合适的上下文（Put Each Fact in the Right Kind of Context）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">验证主张，而不是相信自信语气（Validate the Claim, Not the Confidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F06-governance-safety-and-responsible-use">用授权约束能力（Put Authority Around Capability）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F07-workflow-design-and-human-handoffs">先设计交接，再设计自动化（Design the Handoff Before the Automation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F29-associate-workflow-capstone">交付一周工作，而非完美提示词（Ship a Week of Work, Not a Perfect Prompt）</a></li>
+              <h3><a href="certification?id=claude-ccao-f">Claude Certified Associate - Foundations</a></h3>
+              <p>Claude Certified Associate - Foundations: Use Claude safely and effectively for business, research, analysis, and productivity workflows.</p>
+              <ul aria-label="Claude Certified Associate - Foundations lessons">
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">Study the Decisions, Not the Vocabulary</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">Choose the Smallest Surface That Can Carry the Work</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">Spend Capability Where Failure Is Expensive</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">Turn a Request Into a Testable Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">Put Each Fact in the Right Kind of Context</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">Validate the Claim, Not the Confidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F06-governance-safety-and-responsible-use">Put Authority Around Capability</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F07-workflow-design-and-human-handoffs">Design the Handoff Before the Automation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F29-associate-workflow-capstone">Ship a Week of Work, Not a Perfect Prompt</a></li>
               </ul>
             </article>
             <article class="cert-track-card" data-generated-discovery="certification">
-              <h3><a href="certification?id=claude-ccdv-f">Claude 认证开发者基础级（Claude Certified Developer - Foundations）</a></h3>
-              <p>Claude 认证开发者基础级（Claude Certified Developer - Foundations）: 构建、集成、保护、测试并交付 Claude 应用、智能体、工作流、工具和 MCP 服务器。 面向拥有 Python 或 TypeScript 经验，并具备 REST API…</p>
-              <ul aria-label="Claude 认证开发者基础级（Claude Certified Developer - Foundations） lessons">
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">学会决策，而不只是记住术语（Study the Decisions, Not the Vocabulary）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">选择足以承载工作的最小产品形态（Choose the Smallest Surface That Can Carry the Work）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">将能力投入到失败代价高的地方（Spend Capability Where Failure Is Expensive）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">将请求转化为可测试的契约（Turn a Request Into a Testable Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">将每项事实放入合适的上下文（Put Each Fact in the Right Kind of Context）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">验证主张，而不是相信自信语气（Validate the Claim, Not the Confidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">Messages API 是状态机（The Messages API Is a State Machine）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">结构化输出是不可信契约（Structured Output Is an Untrusted Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">工具循环是受控委派（A Tool Loop Is Controlled Delegation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP 将能力与宿主分离（MCP Separates Capability From Host）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">Agent SDK 是运行框架，不是行动授权（The Agent SDK Is a Harness, Not Permission）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">安全保障在提示词之外（Security Lives Outside the Prompt）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">评测将智能体行为转化为工程证据（Evals Turn Agent Behavior Into Engineering Evidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code 通过共享约束支持团队协作（Claude Code Scales Through Shared Constraints）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F30-developer-application-capstone">交付一个能经得起审查的 Claude 应用（Ship a Claude Application You Can Defend）</a></li>
+              <h3><a href="certification?id=claude-ccdv-f">Claude Certified Developer - Foundations</a></h3>
+              <p>Claude Certified Developer - Foundations: Build, integrate, secure, test, and ship Claude applications, agents, workflows, tools, and MCP servers.</p>
+              <ul aria-label="Claude Certified Developer - Foundations lessons">
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">Study the Decisions, Not the Vocabulary</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">Choose the Smallest Surface That Can Carry the Work</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">Spend Capability Where Failure Is Expensive</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">Turn a Request Into a Testable Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">Put Each Fact in the Right Kind of Context</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">Validate the Claim, Not the Confidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">The Messages API Is a State Machine</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">Structured Output Is an Untrusted Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">A Tool Loop Is Controlled Delegation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP Separates Capability From Host</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">The Agent SDK Is a Harness, Not Permission</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">Security Lives Outside the Prompt</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">Evals Turn Agent Behavior Into Engineering Evidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code Scales Through Shared Constraints</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F30-developer-application-capstone">Ship a Claude Application You Can Defend</a></li>
               </ul>
             </article>
             <article class="cert-track-card" data-generated-discovery="certification">
-              <h3><a href="certification?id=claude-ccar-f">Claude 认证架构师基础级（Claude Certified Architect - Foundations）</a></h3>
-              <p>Claude 认证架构师基础级（Claude Certified Architect - Foundations）: 在 Claude Code、Claude Agent SDK、Claude API 和 MCP 之间做出合理的生产环境权衡。 面向设计生产级 Claude…</p>
-              <ul aria-label="Claude 认证架构师基础级（Claude Certified Architect - Foundations） lessons">
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">学会决策，而不只是记住术语（Study the Decisions, Not the Vocabulary）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">选择足以承载工作的最小产品形态（Choose the Smallest Surface That Can Carry the Work）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">将能力投入到失败代价高的地方（Spend Capability Where Failure Is Expensive）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">将请求转化为可测试的契约（Turn a Request Into a Testable Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">将每项事实放入合适的上下文（Put Each Fact in the Right Kind of Context）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">验证主张，而不是相信自信语气（Validate the Claim, Not the Confidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">Messages API 是状态机（The Messages API Is a State Machine）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">结构化输出是不可信契约（Structured Output Is an Untrusted Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">工具循环是受控委派（A Tool Loop Is Controlled Delegation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP 将能力与宿主分离（MCP Separates Capability From Host）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">Agent SDK 是运行框架，不是行动授权（The Agent SDK Is a Harness, Not Permission）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">安全保障在提示词之外（Security Lives Outside the Prompt）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">评测将智能体行为转化为工程证据（Evals Turn Agent Behavior Into Engineering Evidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code 通过共享约束支持团队协作（Claude Code Scales Through Shared Constraints）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F16-multi-agent-orchestration-and-delegation">多智能体编排与委托（Multi-Agent Orchestration and Delegation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F17-agent-sdk-sessions-subagents-and-context">Agent SDK 会话、子智能体与上下文（Agent SDK Sessions, Subagents, and Context）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F18-tool-contracts-errors-and-progressive-discovery">工具契约、错误与渐进式发现（Tool Contracts, Errors, and Progressive Discovery）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F19-claude-code-memory-rules-skills-and-ci">Claude Code 记忆、规则、技能与 CI（Claude Code Memory, Rules, Skills, and CI）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F20-reliable-extraction-batch-and-reviewers">可靠提取、批处理与独立评审者（Reliable Extraction, Batch, and Independent Reviewers）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F21-long-context-reliability-provenance-and-escalation">让大型上下文可观测（Make Large Context Observable）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F31-architect-foundations-scenario-capstone">在六种情境中论证同一套架构（Defend One Architecture Across Six Contexts）</a></li>
+              <h3><a href="certification?id=claude-ccar-f">Claude Certified Architect - Foundations</a></h3>
+              <p>Claude Certified Architect - Foundations: Make sound production tradeoffs across Claude Code, the Claude Agent SDK, the Claude API, and MCP.</p>
+              <ul aria-label="Claude Certified Architect - Foundations lessons">
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">Study the Decisions, Not the Vocabulary</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">Choose the Smallest Surface That Can Carry the Work</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">Spend Capability Where Failure Is Expensive</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">Turn a Request Into a Testable Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">Put Each Fact in the Right Kind of Context</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">Validate the Claim, Not the Confidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">The Messages API Is a State Machine</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">Structured Output Is an Untrusted Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">A Tool Loop Is Controlled Delegation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP Separates Capability From Host</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">The Agent SDK Is a Harness, Not Permission</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">Security Lives Outside the Prompt</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">Evals Turn Agent Behavior Into Engineering Evidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code Scales Through Shared Constraints</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F16-multi-agent-orchestration-and-delegation">Multi-Agent Orchestration and Delegation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F17-agent-sdk-sessions-subagents-and-context">Agent SDK Sessions, Subagents, and Context</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F18-tool-contracts-errors-and-progressive-discovery">Tool Contracts, Errors, and Progressive Discovery</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F19-claude-code-memory-rules-skills-and-ci">Claude Code Memory, Rules, Skills, and CI</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F20-reliable-extraction-batch-and-reviewers">Reliable Extraction, Batch, and Independent Reviewers</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F21-long-context-reliability-provenance-and-escalation">Make Large Context Observable</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F31-architect-foundations-scenario-capstone">Defend One Architecture Across Six Contexts</a></li>
               </ul>
             </article>
             <article class="cert-track-card" data-generated-discovery="certification">
-              <h3><a href="certification?id=claude-ccar-p">Claude 认证架构师专业级（Claude Certified Architect - Professional）</a></h3>
-              <p>Claude 认证架构师专业级（Claude Certified Architect - Professional）: 负责安全、可观测的生产级 Claude 系统从需求探索到迭代的整个生命周期。 面向负责端到端生产系统和跨职能决策的中高级解决方案架构师、AI 工程师、技术负责人和高级软件工程师。</p>
-              <ul aria-label="Claude 认证架构师专业级（Claude Certified Architect - Professional） lessons">
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">学会决策，而不只是记住术语（Study the Decisions, Not the Vocabulary）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F22-business-discovery-requirements-and-slas">业务调研、需求与 SLA（Business Discovery, Requirements, and SLAs）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F23-end-to-end-architecture-and-value-tradeoffs">端到端架构与价值取舍（End-to-End Architecture and Value Tradeoffs）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">选择足以承载工作的最小产品形态（Choose the Smallest Surface That Can Carry the Work）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">将能力投入到失败代价高的地方（Spend Capability Where Failure Is Expensive）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">将请求转化为可测试的契约（Turn a Request Into a Testable Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">将每项事实放入合适的上下文（Put Each Fact in the Right Kind of Context）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">验证主张，而不是相信自信语气（Validate the Claim, Not the Confidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F06-governance-safety-and-responsible-use">用授权约束能力（Put Authority Around Capability）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">Messages API 是状态机（The Messages API Is a State Machine）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">结构化输出是不可信契约（Structured Output Is an Untrusted Contract）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">工具循环是受控委派（A Tool Loop Is Controlled Delegation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP 将能力与宿主分离（MCP Separates Capability From Host）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">Agent SDK 是运行框架，不是行动授权（The Agent SDK Is a Harness, Not Permission）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">安全保障在提示词之外（Security Lives Outside the Prompt）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">评测将智能体行为转化为工程证据（Evals Turn Agent Behavior Into Engineering Evidence）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code 通过共享约束支持团队协作（Claude Code Scales Through Shared Constraints）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F16-multi-agent-orchestration-and-delegation">多智能体编排与委托（Multi-Agent Orchestration and Delegation）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F18-tool-contracts-errors-and-progressive-discovery">工具契约、错误与渐进式发现（Tool Contracts, Errors, and Progressive Discovery）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F24-rag-retrieval-and-data-pipelines">RAG、检索与数据流水线（RAG, Retrieval, and Data Pipelines）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F25-integration-protocols-identity-and-least-privilege">集成协议、身份与最小权限（Integration Protocols, Identity, and Least Privilege）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F26-production-observability-latency-and-cost">生产可观测性、延迟与成本（Production Observability, Latency, and Cost）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F27-enterprise-governance-compliance-and-hitl">企业治理、合规与人工评审（Enterprise Governance, Compliance, and Human Review）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F28-stakeholder-communication-adrs-and-lifecycle">相关方沟通、ADR 与生命周期归属（Stakeholder Communication, ADRs, and Lifecycle Ownership）</a></li>
-                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F32-architect-professional-system-capstone">架构师专业级系统综合项目（Architect Professional System Capstone）</a></li>
+              <h3><a href="certification?id=claude-ccar-p">Claude Certified Architect - Professional</a></h3>
+              <p>Claude Certified Architect - Professional: Own the full lifecycle of secure, observable, production-grade Claude systems from discovery to iteration.</p>
+              <ul aria-label="Claude Certified Architect - Professional lessons">
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F00-certification-strategy">Study the Decisions, Not the Vocabulary</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F22-business-discovery-requirements-and-slas">Business Discovery, Requirements, and SLAs</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F23-end-to-end-architecture-and-value-tradeoffs">End-to-End Architecture and Value Tradeoffs</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F01-claude-product-and-model-landscape">Choose the Smallest Surface That Can Carry the Work</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F02-model-selection-and-token-economics">Spend Capability Where Failure Is Expensive</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F03-prompting-and-task-decomposition">Turn a Request Into a Testable Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F04-context-knowledge-memory-and-caching">Put Each Fact in the Right Kind of Context</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F05-output-evaluation-and-validation">Validate the Claim, Not the Confidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F06-governance-safety-and-responsible-use">Put Authority Around Capability</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F08-messages-api-and-application-lifecycle">The Messages API Is a State Machine</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F09-structured-output-and-defensive-parsing">Structured Output Is an Untrusted Contract</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F10-tool-use-and-agentic-loops">A Tool Loop Is Controlled Delegation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F11-mcp-server-design-and-integration">MCP Separates Capability From Host</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F12-claude-agent-sdk-and-hooks">The Agent SDK Is a Harness, Not Permission</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F13-application-security-and-secrets">Security Lives Outside the Prompt</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F14-evals-testing-debugging-and-observability">Evals Turn Agent Behavior Into Engineering Evidence</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F15-claude-code-for-development-teams">Claude Code Scales Through Shared Constraints</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F16-multi-agent-orchestration-and-delegation">Multi-Agent Orchestration and Delegation</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F18-tool-contracts-errors-and-progressive-discovery">Tool Contracts, Errors, and Progressive Discovery</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F24-rag-retrieval-and-data-pipelines">RAG, Retrieval, and Data Pipelines</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F25-integration-protocols-identity-and-least-privilege">Integration Protocols, Identity, and Least Privilege</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F26-production-observability-latency-and-cost">Production Observability, Latency, and Cost</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F27-enterprise-governance-compliance-and-hitl">Enterprise Governance, Compliance, and Human Review</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F28-stakeholder-communication-adrs-and-lifecycle">Stakeholder Communication, ADRs, and Lifecycle Ownership</a></li>
+                <li><a href="lesson?path=certifications%2Fclaude%2Flessons%2F32-architect-professional-system-capstone">Architect Professional System Capstone</a></li>
               </ul>
             </article>
           </div>
         </section>
         <section class="cert-container cert-section cert-program-section" data-generated-discovery="certification-program" aria-labelledby="certProgram-mcpa-certification">
-          <div class="cert-section-heading"><div><div class="cert-eyebrow">Agentic AI Foundation</div><h2 id="certProgram-mcpa-certification">MCPA 认证课程（MCPA Certification Curriculum）</h2></div><p>面向 Model Context Protocol Associate 考试的免费开源学习路线，通过依据 2026-07-28 规范实现 MCP 宿主、客户端、服务器和工具来学习。</p></div>
+          <div class="cert-section-heading"><div><div class="cert-eyebrow">Agentic AI Foundation</div><h2 id="certProgram-mcpa-certification">MCPA Certification Curriculum</h2></div><p>A free, open-source path to the Model Context Protocol Associate exam, built by implementing MCP hosts, clients, servers, and tools against the 2026-07-28 specification.</p></div>
           <div class="cert-track-hero-actions cert-program-actions"><a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/certifications/mcpa/GETTING_STARTED.md" target="_blank" rel="noopener" aria-label="Learn MCPA with an AI tutor on GitHub, opens in a new tab">Learn with an AI tutor on GitHub</a><a class="cert-action secondary" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/mcpa-certification/SKILL.md" target="_blank" rel="noopener" aria-label="Read the MCPA tutor skill on GitHub, opens in a new tab">Read the tutor skill</a></div>
           <div class="cert-track-grid">
             <article class="cert-track-card" data-generated-discovery="certification">
-              <h3><a href="certification?id=mcpa-f">模型上下文协议助理认证（Model Context Protocol Associate）</a></h3>
-              <p>模型上下文协议助理认证（Model Context Protocol Associate）: 证明你理解模型上下文协议的工作原理：宿主、客户端、服务器和工具，连接各组件的消息流与原语，以及保障连接安全的信任边界。 需要将智能体连接到外部系统，并理解协议原理与组件通信方式的 AI 工程师、平台工程师和 AI…</p>
-              <ul aria-label="模型上下文协议助理认证（Model Context Protocol Associate） lessons">
-                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F00-mcp-exam-strategy">MCPA 考试大纲应指导学习预算，而非充当勾选清单</a></li>
-                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F01-reading-the-specification">阅读 MCP 规范（Reading the MCP Specification）</a></li>
-                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F02-the-integration-problem">MCP 解决的集成问题（The Integration Problem MCP Solves）</a></li>
+              <h3><a href="certification?id=mcpa-f">Model Context Protocol Associate</a></h3>
+              <p>Model Context Protocol Associate: Prove you understand how the Model Context Protocol works: its hosts, clients, servers, and tools, the message flow and…</p>
+              <ul aria-label="Model Context Protocol Associate lessons">
+                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F00-mcp-exam-strategy">The MCPA Blueprint Is a Study Budget, Not a Checklist</a></li>
+                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F01-reading-the-specification">Reading the MCP Specification</a></li>
+                <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F02-the-integration-problem">The Integration Problem MCP Solves</a></li>
                 <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F03-json-rpc-and-meta">The JSON-RPC Envelope</a></li>
                 <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F04-the-stateless-core">The Stateless Core of MCP</a></li>
                 <li><a href="lesson?path=certifications%2Fmcpa%2Flessons%2F05-protocol-eras-and-compatibility">Telling a Modern MCP Server From a Legacy One</a></li>
@@ -199,29 +208,29 @@
     </div>
 
     <section class="cert-container cert-section cert-method" aria-labelledby="methodTitle">
-      <div class="cert-eyebrow">学习方式</div>
-      <h2 id="methodTitle">学习、构建，在压力下作出决策。</h2>
+      <div class="cert-eyebrow">HOW THIS WORKS</div>
+      <h2 id="methodTitle">Learn. Build. Decide under pressure.</h2>
       <div class="cert-method-grid">
-        <article><span>01</span><h3>学习机制</h3><p>学习考纲背后的概念，而不是背诵产品词汇。</p></article>
-        <article><span>02</span><h3>构建系统</h3><p>通过实验与交付物（Artifact）落实架构、工具、评估（Evaluation）与安全决策。</p></article>
-        <article><span>03</span><h3>训练判断力</h3><p>通过原创场景、限时模拟考试及领域反馈，找出决策中的薄弱环节。</p></article>
+        <article><span>01</span><h3>Learn the mechanism</h3><p>Study the concepts behind the blueprint instead of memorizing product vocabulary.</p></article>
+        <article><span>02</span><h3>Build the system</h3><p>Use labs and artifacts to make architecture, tooling, evaluation, and safety decisions concrete.</p></article>
+        <article><span>03</span><h3>Practice the judgment</h3><p>Use original scenarios, timed mocks, and domain feedback to find your weak decisions.</p></article>
       </div>
     </section>
 
-    <aside class="cert-container cert-notice" id="certProgramNotice" aria-label="重要认证声明">
-      <strong>独立备考</strong>
-      <p>这是一份独立、开源的学习资源，与 Anthropic、Agentic AI Foundation 和 Linux Foundation 均无隶属关系，也未获其背书。它不属于官方考试，不能保证通过。报名、资格、费用和官方评分均由各考试提供方决定。</p>
+    <aside class="cert-container cert-notice" id="certProgramNotice" aria-label="Important certification notice">
+      <strong>Independent preparation</strong>
+      <p>This is an independent, open-source learning resource. It is not an official exam, is not affiliated with or endorsed by any certification provider, and cannot guarantee a passing result. Registration, eligibility, fees, and official scoring remain with each exam provider.</p>
     </aside>
   </main>
 
-  <footer class="site-footer"><div class="container footer-inner"><p>AI Engineering from Scratch · 开源 · 永久免费.</p><div class="footer-links"><a href="index.html">首页</a><a href="catalog.html">课程目录</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">赞助我们</a></div></div></footer>
+  <footer class="site-footer"><div class="container footer-inner"><p>AI Engineering from Scratch · open source · free forever.</p><div class="footer-links"><a href="index.html">Home</a><a href="catalog.html">Course catalog</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">Sponsor us</a></div></div></footer>
 
   <script src="data.js?v=20260821c"></script>
   <script src="certification-data.js?v=20260925a"></script>
   <script src="progress.js?v=20260822a"></script>
   <script src="certification-progress.js?v=20260808c"></script>
-  <script src="header.js?v=20260927a" defer></script>
-  <script src="cmdpalette.js?v=20260821a" defer></script>
-  <script src="certification-ui.js?v=20261007a"></script><script src="certifications.js?v=20260925b" defer></script>
+  <script src="header.js?v=20261118a" defer></script>
+  <script src="cmdpalette.js?v=20261103a" defer></script>
+  <script src="certifications.js?v=20260925b" defer></script>
 </body>
 </html>

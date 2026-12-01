@@ -1,6 +1,5 @@
 (function (scope) {
   'use strict';
-  var ui = scope.AIFSProjectUI ? scope.AIFSProjectUI.text : function (value) { return value; };
   function validate(report, project) {
     if (!report || report.schemaVersion !== 1 || !Array.isArray(report.projects)) throw new Error('Choose a JSON report from the project grader.');
     var matches = report.projects.filter(function (p) { return p.id === project.id; });
@@ -20,25 +19,32 @@
   function certificate(report, project, name) {
     var result = validate(report, project);
     var tests = result.stages.reduce(function (sum, stage) { return sum + stage.tests; }, 0);
-    return ui('<!doctype html><html lang="en"><meta charset="utf-8"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>') + escape(name.trim().slice(0, 100)) + ui('</h2><p>For completing <strong>') + escape(project.title) + ui('</strong>.</p><p>') + project.stages.length + ui(' stages · ') + tests + ui(' passing tests · ') + escape(report.generatedAt.slice(0, 10)) + ui('</p><p>Languages: ') + escape(project.languages.join(', ')) + ui('</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>') + escape(result.manifestHash) + '</code></p></html>';
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>' + escape(name.trim().slice(0, 100)) + '</h2><p>For completing <strong>' + escape(project.title) + '</strong>.</p><p>' + project.stages.length + ' stages · ' + tests + ' passing tests · ' + escape(report.generatedAt.slice(0, 10)) + '</p><p>Languages: ' + escape(project.languages.join(', ')) + '</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>' + escape(result.manifestHash) + '</code></p></html>';
   }
   function mount(host, project) {
-    host.innerHTML = ui('<div class="pj-eyebrow">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class="pj-cmd"><code>python3 scripts/project_test.py ') + escape(project.id) + ' --all --strict --path my-' + escape(project.id) + ui(' --report completion.json</code></pre><div class="pj-certificate-fields"><label>Your name<input id="pjCertificateName" maxlength="100" autocomplete="name"></label><label>Grader report<input id="pjCertificateFile" type="file" accept="application/json,.json"></label><button type="button" class="pj-action" id="pjCertificateDownload" disabled>Download certificate</button></div><p id="pjCertificateStatus" role="status">Certificates use local evidence. They are not proctored or vendor credentials.</p>');
+    host.innerHTML = '<div class="pj-eyebrow">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class="pj-cmd"><code>python3 scripts/project_test.py ' + escape(project.id) + ' --all --strict --path my-' + escape(project.id) + ' --report completion.json</code></pre><div class="pj-certificate-fields"><label>Your name<input id="pjCertificateName" maxlength="100" autocomplete="name"></label><label>Grader report<input id="pjCertificateFile" type="file" accept="application/json,.json"></label><button type="button" class="pj-action" id="pjCertificateDownload" disabled>Download certificate</button></div><p id="pjCertificateStatus" role="status">Certificates use local evidence. They are not proctored or vendor credentials.</p>';
     var report = null;
+    var readToken = 0;
     var status = host.querySelector('#pjCertificateStatus');
     var button = host.querySelector('#pjCertificateDownload');
     var name = host.querySelector('#pjCertificateName');
     function enabled() { button.disabled = !report || !name.value.trim(); }
     name.addEventListener('input', enabled);
     host.querySelector('#pjCertificateFile').addEventListener('change', async function (event) {
+      var token = ++readToken;
       report = null; enabled();
       try {
         var file = event.target.files[0];
         if (!file || file.size > 2000000) throw new Error('Choose a grader JSON report smaller than 2 MB.');
-        var parsed = JSON.parse(await file.text());
+        var text = await file.text();
+        if (token !== readToken) return;
+        var parsed = JSON.parse(text);
         validate(parsed, project); report = parsed;
-        status.textContent = ui('All stages passed in the imported learner report. Enter your name to download.');
-      } catch (error) { status.textContent = ui('Unable to read report: ') + ui(error.message); }
+        status.textContent = 'All stages passed in the imported learner report. Enter your name to download.';
+      } catch (error) {
+        if (token !== readToken) return;
+        status.textContent = error.message;
+      }
       enabled();
     });
     button.addEventListener('click', function () {

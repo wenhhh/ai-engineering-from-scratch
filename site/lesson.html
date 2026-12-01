@@ -1,28 +1,46 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23fafaf5'/><rect x='2' y='2' width='28' height='28' fill='none' stroke='%233553ff' stroke-width='1.2'/><text x='6' y='22' font-size='14' font-family='monospace' fill='%233553ff'>AI</text></svg>">
+  <script>
+    (function () {
+      var saved = '';
+      try { saved = localStorage.getItem('theme') || ''; } catch (_) {}
+      var system = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', saved === 'light' || saved === 'dark' ? saved : system);
+    }());
+  </script>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <!-- AIFS:LESSON-SEO:START -->
-  <title>课程 · 从零开始的 AI 工程</title>
-  <meta name="description" content="从零开始的 AI 工程课程。523 课，20 个阶段，四种编程语言，每个算法都从基础数学亲手实现。">
+  <title>Lesson - AI Engineering from Scratch</title>
+  <meta name="description" content="A lesson from the AI Engineering from Scratch curriculum. 542 lessons across 20 phases, four languages, every algorithm built from raw math.">
   <link rel="canonical" href="https://aiengineeringfromscratch.com/lesson">
-  <meta property="og:title" content="从零开始的 AI 工程 · 课程">
-  <meta property="og:description" content="523 课，20 个阶段。亲手实现反向传播（Backpropagation）、分词器（Tokenizer）、注意力机制（Attention Mechanism）与智能体循环（Agent Loop）。">
-  <meta property="og:image" content="https://aiengineeringfromscratch.com/og-image.png?v=4">
+  <meta property="og:title" content="AI Engineering from Scratch · Lesson">
+  <meta property="og:description" content="542 lessons. 20 phases. Write the backprop, the tokenizer, the attention mechanism, and the agent loop by hand.">
+  <meta property="og:image" content="https://aiengineeringfromscratch.com/og/page/home.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AI Engineering from Scratch">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://aiengineeringfromscratch.com/og/page/home.png">
+  <meta name="twitter:image:alt" content="AI Engineering from Scratch">
   <meta property="og:url" content="https://aiengineeringfromscratch.com/lesson">
   <meta property="og:type" content="article">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="从零开始的 AI 工程（AI Engineering from Scratch）">
-  <meta name="twitter:description" content="523 课，20 个阶段，从基础数学出发亲手实现。">
-  <meta name="twitter:image" content="https://aiengineeringfromscratch.com/og-image.png?v=4">
+  <meta name="twitter:title" content="AI Engineering from Scratch">
+  <meta name="twitter:description" content="542 lessons. 20 phases. Build it from raw math, by hand.">
   <!-- AIFS:LESSON-SEO:END -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260824a">
+  <link rel="stylesheet" href="style.css?v=20261015a">
   <link rel="stylesheet" href="certifications.css?v=20260925a">
+  <link rel="stylesheet" href="highlights.css?v=20261023a">
+  <link rel="stylesheet" href="lesson-walkthrough.css?v=20261021b">
+  <link rel="stylesheet" href="code.css?v=20261103a">
+  <link rel="stylesheet" href="next-step.css?v=20261130a">
   <style>
     .scroll-progress {
       position: fixed;
@@ -87,6 +105,52 @@
     .lesson-sidebar-toggle:active {
       transform: scale(0.97);
       transition: transform var(--motion-press) var(--ease-out);
+    }
+
+    .sidebar-toggle-hide { display: none; }
+
+    @media (min-width: 901px) {
+      :root { --lesson-sidebar-w: 240px; }
+      .lesson-main { transition: margin-left var(--motion-drawer) var(--ease-drawer); }
+      .lesson-sidebar-toggle {
+        display: flex;
+        top: calc(var(--header-offset, 64px) + 20px);
+        left: calc(var(--lesson-sidebar-w) - 14px);
+        width: 28px;
+        height: 28px;
+        background: var(--bg);
+        transition:
+          left var(--motion-drawer) var(--ease-drawer),
+          transform var(--motion-press) var(--ease-out),
+          border-color var(--motion-feedback) var(--ease-out),
+          color var(--motion-feedback) var(--ease-out);
+      }
+      .lesson-sidebar-toggle .sidebar-toggle-menu,
+      .lesson-sidebar-toggle .sidebar-toggle-label { display: none; }
+      .lesson-sidebar-toggle .sidebar-toggle-hide { display: inline; line-height: 1; }
+      body.sidebar-collapsed .lesson-sidebar { transform: translateX(-100%); }
+      body.sidebar-collapsed .lesson-main { margin-left: 0; }
+      body.sidebar-collapsed .lesson-sidebar-toggle {
+        left: 16px;
+        width: auto;
+        padding: 0 12px;
+        gap: 8px;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      body.sidebar-collapsed .lesson-sidebar-toggle .sidebar-toggle-menu,
+      body.sidebar-collapsed .lesson-sidebar-toggle .sidebar-toggle-label { display: inline; }
+      body.sidebar-collapsed .lesson-sidebar-toggle .sidebar-toggle-hide { display: none; }
+    }
+
+    @media (min-width: 1440px) {
+      :root { --lesson-sidebar-w: 280px; }
+    }
+
+    @media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+      .lesson-main,
+      .lesson-sidebar-toggle { transition: none; }
     }
 
     .lesson-sidebar::-webkit-scrollbar { width: 4px; }
@@ -180,8 +244,49 @@
       min-width: 0;
       margin-left: 240px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       padding: 56px 32px 96px;
+    }
+
+    .lesson-hub-links {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule-soft);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+
+    .lesson-hub-trail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+      list-style: none;
+      text-transform: uppercase;
+    }
+
+    .lesson-hub-trail li + li::before {
+      content: "/";
+      margin-right: 8px;
+      color: var(--ink-mute);
+    }
+
+    .lesson-hub-terms {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .lesson-hub-terms span {
+      color: var(--ink-mute);
+      text-transform: uppercase;
     }
 
     .lesson-content {
@@ -246,7 +351,7 @@
 
     .lesson-article h1 {
       font-family: var(--font-display);
-      font-size: clamp(2rem, 5vw, 3rem);
+      font-size: clamp(min(2rem, 10vw), 5vw, 3rem);
       font-weight: 400;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -259,7 +364,7 @@
 
     .lesson-article h2 {
       font-family: var(--font-display);
-      font-size: clamp(1.5rem, 3vw, 1.9rem);
+      font-size: clamp(min(1.5rem, 7.5vw), 3vw, 1.9rem);
       font-weight: 400;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -273,7 +378,8 @@
 
     .lesson-article h2.section-build,
     .lesson-article h2.section-use,
-    .lesson-article h2.section-ship {
+    .lesson-article h2.section-ship,
+    .lesson-article h2.section-summary {
       border-left: 3px solid var(--blueprint);
       padding-left: 16px;
     }
@@ -289,10 +395,56 @@
       margin-bottom: 12px;
     }
 
+    .lesson-article h4 {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      margin-top: 28px;
+      margin-bottom: 10px;
+    }
+
     .lesson-article h1,
     .lesson-article h2,
-    .lesson-article h3 {
+    .lesson-article h3,
+    .lesson-article h4 {
       scroll-margin-top: var(--header-offset, 92px);
+    }
+
+    .lesson-article p.lesson-section-guide {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      color: var(--ink-soft);
+      margin: -4px 0 20px;
+    }
+
+    .lesson-article .lesson-section-guide a {
+      color: var(--blueprint);
+    }
+
+    .lesson-article details.lesson-hints {
+      margin: 28px 0;
+      border: 1px solid var(--rule-soft);
+      padding: 0 18px;
+    }
+
+    .lesson-article details.lesson-hints > summary {
+      cursor: pointer;
+      padding: 14px 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blueprint);
+    }
+
+    .lesson-article details.lesson-hints > summary:focus-visible {
+      outline: 2px solid var(--blueprint);
+      outline-offset: 2px;
     }
 
     .lesson-article p {
@@ -439,88 +591,42 @@
       color: var(--blueprint);
     }
 
-    .lesson-article pre {
-      position: relative;
-      margin: 20px 0;
-      padding-top: 44px;
-      overflow: hidden;
-      border: 1px solid var(--rule-soft);
-      background: var(--code-bg);
-    }
-
-    .lesson-article pre code {
-      display: block;
-      background: var(--code-bg);
+    .lesson-article .math-inline,
+    .lesson-article .math-display {
       color: var(--ink);
-      padding: 22px 24px;
-      font-size: 0.86rem;
-      line-height: 1.6;
-      overflow-x: auto;
-      border: none;
     }
 
-    .code-lang {
-      position: absolute;
-      top: 0;
-      left: 0;
-      max-width: calc(100% - 88px);
-      height: 44px;
-      display: inline-flex;
-      align-items: center;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .lesson-article .math-inline {
       white-space: nowrap;
+    }
+
+    .lesson-article .math-display {
+      margin: 20px 0;
+      padding: 4px 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      text-align: center;
+      white-space: pre-wrap;
+    }
+
+    .lesson-article .math-display[data-math-rendered] {
+      white-space: normal;
+    }
+
+    .lesson-article .math-inline:not([data-math-rendered]),
+    .lesson-article .math-display:not([data-math-rendered]) {
       font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      padding: 0 12px;
-      background: var(--blueprint);
-      color: var(--bg);
-      z-index: 2;
+      font-size: 0.92em;
     }
 
-    .code-copy {
-      position: absolute;
-      top: 0;
-      right: 0;
-      min-width: 88px;
-      min-height: 44px;
-      background: transparent;
-      border: 1px solid var(--rule-soft);
-      padding: 8px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-      cursor: pointer;
-      z-index: 2;
-      transition:
-        transform var(--motion-press) var(--ease-out),
-        color var(--motion-feedback) var(--ease-out),
-        border-color var(--motion-feedback) var(--ease-out);
+    .lesson-article .katex {
+      font-size: 1.08em;
+      color: inherit;
     }
 
-    .code-copy:hover {
-      color: var(--blueprint);
-      border-color: var(--blueprint);
+    .lesson-article .katex-display {
+      margin: 0;
     }
-
-    .syn-keyword { color: var(--blueprint); font-weight: 500; }
-    .syn-string { color: var(--ink); }
-    .syn-number { color: var(--blueprint); }
-    .syn-comment { color: var(--ink-mute); font-style: italic; }
-    .syn-function { color: var(--ink); font-weight: 500; }
-    .syn-operator { color: var(--ink-soft); }
-
-    [data-theme="dark"] .syn-keyword { color: var(--blueprint); }
-    [data-theme="dark"] .syn-string { color: var(--ink); }
-    [data-theme="dark"] .syn-number { color: var(--blueprint); }
-    [data-theme="dark"] .syn-comment { color: var(--ink-mute); }
-    [data-theme="dark"] .syn-function { color: var(--ink); }
-    [data-theme="dark"] .syn-operator { color: var(--ink-soft); }
 
     .lesson-article .table-wrap {
       overflow-x: auto;
@@ -636,6 +742,7 @@
     .lesson-action-head {
       min-width: 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-start;
       justify-content: space-between;
       gap: 18px;
@@ -647,6 +754,10 @@
     .lesson-action-body > *,
     .lesson-action-command-row > * {
       min-width: 0;
+    }
+
+    .lesson-action-head > div:first-child {
+      min-width: min(100%, 260px);
     }
 
     .lesson-action-title {
@@ -675,6 +786,158 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--ink-soft);
+    }
+
+    .lesson-action-panel.is-collapsed {
+      margin: 16px 0 28px;
+      background: transparent;
+      border-color: var(--rule-soft);
+    }
+
+    .lesson-action-panel.is-collapsed .lesson-action-head {
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 0;
+    }
+
+    .lesson-action-panel.is-collapsed .lesson-action-head > div:first-child { display: none; }
+
+    .lesson-action-panel.is-collapsed .lesson-action-status { flex: 1 1 240px; }
+
+    .lesson-action-details[hidden] { display: none; }
+
+    .lesson-action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lesson-action-google {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--rule-soft);
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color var(--motion-feedback) ease, color var(--motion-feedback) ease;
+    }
+
+    .lesson-action-google:hover,
+    .lesson-action-google:focus-visible {
+      border-color: var(--blueprint);
+      color: var(--ink);
+    }
+
+    .lesson-action-google:focus-visible { outline: 2px solid var(--blueprint); outline-offset: 2px; }
+
+    .lesson-action-playground {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--blueprint);
+      background: var(--blueprint);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+    }
+
+    .lesson-action-playground:active { transform: scale(0.97); }
+    .lesson-action-playground[hidden] { display: none; }
+
+    .lesson-action-playground:focus-visible { outline: 2px solid var(--blueprint); outline-offset: 2px; }
+
+    .lesson-article .cb-try {
+      position: relative;
+      align-self: stretch;
+      min-width: 64px;
+      min-height: 34px;
+      margin-left: auto;
+      padding: 0 12px;
+      border: 0;
+      border-left: 1px solid var(--cb-edge);
+      background: transparent;
+      color: var(--cb-accent);
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+    }
+
+    .lesson-article .cb-try + .cb-copy { margin-left: 0; }
+
+    .lesson-article .cb-try:hover,
+    .lesson-article .cb-try:focus-visible { background: color-mix(in srgb, var(--cb-accent) 12%, transparent); }
+
+    .lesson-article .cb-try:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: -2px; }
+
+    .lesson-article .cb-try::after {
+      content: attr(data-tip);
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 6px);
+      z-index: 5;
+      padding: 5px 8px;
+      border: 1px solid var(--rule-soft);
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 11px;
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.97);
+      transform-origin: 100% 100%;
+      transition: opacity 125ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), transform 125ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+    }
+
+    @media (hover: hover) {
+      .lesson-article .cb-try:hover::after {
+        opacity: 1;
+        transform: scale(1);
+        transition-delay: 500ms;
+      }
+    }
+
+    .lesson-article .cb-try:focus-visible::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lesson-article .cb-try::after { transition-duration: 0.01ms; }
+    }
+
+    .lesson-action-toggle {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--blueprint);
+      background: transparent;
+      color: var(--blueprint);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .lesson-action-toggle:hover,
+    .lesson-action-toggle:focus-visible {
+      background: var(--blueprint);
+      color: var(--bg);
     }
 
     .lesson-action-loop {
@@ -742,6 +1005,11 @@
       line-height: 1.35;
       color: inherit;
       opacity: 0.82;
+    }
+
+    .lesson-action-step.is-done .lesson-action-step-num,
+    .lesson-action-step.is-done .lesson-action-step-copy {
+      opacity: 1;
     }
 
     .lesson-action-body {
@@ -1316,7 +1584,6 @@
     .lesson-nav-btn:active,
     .output-btn:active,
     .code-card-btn:active,
-    .code-copy:active,
     .mermaid-btn:active {
       transform: scale(0.97);
     }
@@ -2137,6 +2404,7 @@
     .continue-links {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
       gap: 6px;
     }
 
@@ -2236,7 +2504,6 @@
       .lesson-nav-btn:active,
       .output-btn:active,
       .code-card-btn:active,
-      .code-copy:active,
       .lesson-complete-btn:active,
       .lesson-unmark-btn:active,
       .mermaid-btn:active {
@@ -2307,6 +2574,11 @@
       font-size: 0.78rem;
     }
 
+    .toc-h4 .toc-link {
+      padding-left: 40px;
+      font-size: 0.74rem;
+    }
+
     .toc-link:hover {
       color: var(--ink);
       background: var(--blueprint-tint);
@@ -2347,11 +2619,15 @@
       .lesson-layout { padding-top: 56px; }
       .lesson-sidebar { transform: translateX(-100%); }
       .lesson-sidebar.open { transform: translateX(0); }
+      body {
+        --aifs-hl-launch-right: 16px;
+        --aifs-hl-launch-bottom: 72px;
+      }
       .lesson-sidebar-toggle {
         display: flex;
         top: auto;
-        right: 16px;
-        bottom: 18px;
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         left: auto;
         width: auto;
         height: 44px;
@@ -2382,17 +2658,18 @@
       }
       .lesson-main {
         margin-left: 0;
-        justify-content: stretch;
+        align-items: stretch;
         padding: 44px 20px 80px;
       }
-      .lesson-content { max-width: none; }
+      .lesson-content,
+      .lesson-hub-links { max-width: none; }
     }
 
     @media (max-width: 768px) {
       .lesson-main { padding: 40px 16px 60px; }
       .lesson-article { max-width: 100%; }
       .lesson-article h1 {
-        font-size: clamp(2.05rem, 11vw, 3rem);
+        font-size: min(11vw, 3rem);
         line-height: 0.95;
         margin-bottom: 16px;
         padding-bottom: 14px;
@@ -2406,6 +2683,11 @@
         font-size: 0.84rem;
         line-height: 1.35;
       }
+      .lesson-article h4 {
+        margin-top: 22px;
+        font-size: 0.8rem;
+        line-height: 1.35;
+      }
       .lesson-article p,
       .lesson-article ul li,
       .lesson-article ol li { font-size: 1rem; line-height: 1.65; }
@@ -2415,7 +2697,7 @@
         -webkit-hyphens: none;
       }
       .lesson-article > p:first-of-type::first-letter { font-size: 3rem; }
-      .lesson-article pre code { font-size: 0.78rem; padding: 14px 14px; }
+      .lesson-article .cb pre { font-size: 0.78rem; padding: 12px; }
       .lesson-article table { font-size: 0.84rem; display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .lesson-article table th,
       .lesson-article table td { padding: 8px 10px; white-space: nowrap; }
@@ -2438,6 +2720,7 @@
         flex-direction: column;
         padding: 16px;
       }
+      .lesson-action-panel.is-collapsed .lesson-action-status { flex: none; }
       .lesson-action-loop {
         grid-template-columns: 1fr;
       }
@@ -2515,16 +2798,20 @@
 
     @media (max-width: 480px) {
       .lesson-main { padding: 36px 12px 56px; }
+      body {
+        --aifs-hl-launch-right: 12px;
+        --aifs-hl-launch-bottom: 68px;
+      }
       .lesson-sidebar-toggle {
-        right: 12px;
-        bottom: 14px;
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         height: 44px;
         padding: 0 12px;
       }
       .lesson-article p,
       .lesson-article ul li,
       .lesson-article ol li { font-size: 0.96rem; }
-      .lesson-article h1 { font-size: clamp(1.9rem, 12vw, 2.55rem); }
+      .lesson-article h1 { font-size: min(12vw, 2.55rem); }
       .lesson-article > p:first-of-type::first-letter { font-size: 2.6rem; }
       .lesson-article ul { padding-left: 18px; }
       .lesson-article ol { padding-left: 24px; }
@@ -2574,33 +2861,236 @@
         text-align: center;
       }
     }
+
+    :root {
+      --pg-sheet-h: clamp(464px, 70vh, calc(100vh - 40px));
+      --pg-dock-w: clamp(440px, 36vw, 720px);
+    }
+
+    .lesson-code-run {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      margin: 0 0 16px;
+    }
+
+    .lesson-code-run-file {
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+
+    .lesson-setup-note {
+      margin: -4px 0 16px;
+      font-family: var(--font-body);
+      font-size: 0.96rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .lesson-setup-note a { color: var(--blueprint); }
+
+    .lesson-next-step { margin: 32px 0 0; }
+
+    .lesson-code-reason {
+      margin: -4px 0 16px;
+      font-family: var(--font-body);
+      font-size: 0.96rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .lesson-playground {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 895;
+      display: flex;
+      flex-direction: column;
+      height: var(--pg-sheet-h);
+      background: var(--bg);
+      border-top: 1px solid var(--rule);
+      box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.22);
+      overscroll-behavior: contain;
+    }
+
+    .lesson-playground[hidden] { display: none; }
+
+    .lesson-playground-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 5px 8px 5px 14px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+
+    .lesson-playground-title,
+    .lesson-playground-state {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .lesson-playground-title { color: var(--blueprint); }
+
+    .lesson-playground-state {
+      flex: 1;
+      min-width: 0;
+      color: var(--ink-soft);
+    }
+
+    .lesson-playground-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      container-type: size;
+      container-name: playground;
+    }
+
+    .lesson-playground-body:focus { outline: none; }
+
+    .lesson-playground-error {
+      padding: 20px;
+      font-family: var(--font-body);
+      color: var(--ink-soft);
+    }
+
+    @media (max-width: 1279px) {
+      body.lesson-pg-open .lesson-main { padding-bottom: calc(var(--pg-sheet-h) + 24px); }
+    }
+
+    @media (min-width: 1280px) {
+      .lesson-playground {
+        top: calc(64px + var(--site-banner-offset, 0px));
+        left: auto;
+        width: var(--pg-dock-w);
+        height: auto;
+        z-index: 45;
+        border-top: 0;
+        border-left: 1px solid var(--rule);
+        box-shadow: none;
+      }
+      body.lesson-pg-open { --aifs-hl-launch-right: calc(var(--pg-dock-w) + 16px); }
+      body.lesson-pg-open .toc-sidebar { display: none; }
+      body.lesson-pg-open .lesson-main { padding-right: calc(var(--pg-dock-w) + 32px); }
+      body.lesson-pg-open .wt-dock {
+        top: auto;
+        bottom: 16px;
+        right: calc(var(--pg-dock-w) + 16px);
+        width: min(520px, calc(100vw - var(--pg-dock-w) - var(--lesson-sidebar-w, 240px) - 48px));
+        box-shadow: var(--shadow-hard-lg);
+      }
+    }
+
+    @media (max-width: 640px), (max-width: 1279px) and (max-height: 560px) {
+      .lesson-playground {
+        top: 0;
+        height: auto;
+        border-top: 0;
+        box-shadow: none;
+      }
+      .lesson-playground-full,
+      body.lesson-pg-open .scroll-progress { display: none; }
+    }
+
+    .lesson-playground-grip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -8px;
+      height: 16px;
+      z-index: 2;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .lesson-playground-grip::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      width: 44px;
+      height: 4px;
+      margin-left: -22px;
+      border-radius: 2px;
+      background: var(--rule);
+    }
+
+    .lesson-playground-grip:hover::after,
+    .lesson-playground-grip:focus-visible::after,
+    body.lesson-pg-resizing .lesson-playground-grip::after { background: var(--blueprint); }
+
+    .lesson-playground-grip:focus-visible { outline: 2px solid var(--blueprint); outline-offset: -2px; }
+
+    body.lesson-pg-resizing {
+      cursor: ns-resize;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (min-width: 1280px) {
+      .lesson-playground-grip {
+        top: 0;
+        bottom: 0;
+        left: -6px;
+        right: auto;
+        width: 12px;
+        height: auto;
+        cursor: ew-resize;
+      }
+      .lesson-playground-grip::after {
+        left: 4px;
+        top: 50%;
+        width: 4px;
+        height: 44px;
+        margin: -22px 0 0;
+      }
+      body.lesson-pg-resizing { cursor: ew-resize; }
+    }
+
+    @media (max-width: 640px), (max-width: 1279px) and (max-height: 560px) {
+      .lesson-playground-grip { display: none; }
+    }
+
+    @media print {
+      .lesson-playground { display: none !important; }
+    }
   </style>
 </head>
 <body>
 
-  <a href="#main" class="skip-link">跳转到正文</a>
+  <a href="#main" class="skip-link">Skip to content</a>
 
   <div class="scroll-progress" id="scrollProgress"></div>
 
   <header class="site-header">
     <div class="header-inner">
       <a href="index.html" class="logo">
-        <span class="logo-icon" aria-hidden="true"></span> AI / 从零开始
+        <span class="logo-icon" aria-hidden="true"></span> AI / FROM SCRATCH
       </a>
       <nav class="header-nav">
-        <a href="index.html#contents">目录</a>
-        <a href="catalog.html">课程目录</a>
-        <a href="prereqs.html">路线图</a>
-        <a href="glossary.html">术语表</a>
-        <a href="about.html">关于</a>
+        <a href="index.html#contents">Contents</a>
+        <a href="catalog.html">Catalog</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="glossary.html">Glossary</a>
+        <a href="about.html">About</a>
+        <a href="manuals.html">Manuals</a>
         <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
           <svg class="star-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279L12 19.896l-7.416 3.517 1.48-8.279L0 9.306l8.332-1.151z"/></svg>
-          <span class="star-count" data-loading="true" aria-label="GitHub 星标">…</span>
+          <span class="star-count" data-loading="true" aria-label="GitHub stars">…</span>
         </a>
       </nav>
       <button class="search-toggle" type="button" data-cmd-palette
-        aria-label="搜索 (⌘K)" title="搜索 (⌘K)">
+        aria-label="Search (⌘K)" title="Search (⌘K)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2609,23 +3099,24 @@
         </svg>
       </button>
       <div id="langPicker"></div>
-      <button class="theme-toggle" id="themeToggle" aria-label="切换主题" type="button">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button">
         <span class="theme-icon" id="themeIcon">N</span>
       </button>
     </div>
   </header>
 
-  <button class="lesson-sidebar-toggle" id="sidebarToggle" aria-label="展开或收起课程菜单" aria-controls="lessonSidebar" aria-expanded="false" type="button">
-    <span aria-hidden="true">&#9776;</span>
-    <span>课程</span>
+  <button class="lesson-sidebar-toggle" id="sidebarToggle" aria-label="Toggle lesson menu" aria-controls="lessonSidebar" aria-expanded="false" type="button">
+    <span class="sidebar-toggle-menu" aria-hidden="true">&#9776;</span>
+    <span class="sidebar-toggle-hide" aria-hidden="true">&#8249;</span>
+    <span class="sidebar-toggle-label">Lessons</span>
   </button>
 
   <div class="mermaid-modal-overlay" id="mermaidModalOverlay" aria-hidden="true">
-    <div class="mermaid-modal" role="dialog" aria-modal="true" aria-label="展开的图表">
+    <div class="mermaid-modal" role="dialog" aria-modal="true" aria-label="Expanded diagram">
       <div class="mermaid-modal-header">
-        <div class="mermaid-modal-title" id="mermaidModalTitle">图表</div>
+        <div class="mermaid-modal-title" id="mermaidModalTitle">Diagram</div>
         <div class="mermaid-modal-actions">
-          <button class="mermaid-btn" type="button" id="mermaidModalClose">关闭</button>
+          <button class="mermaid-btn" type="button" id="mermaidModalClose">Close</button>
         </div>
       </div>
       <div class="mermaid-modal-body" id="mermaidModalBody"><div class="mermaid-modal-center" id="mermaidModalCenter"></div></div>
@@ -2643,13 +3134,15 @@
         </div>
         <!-- AIFS:LESSON-FALLBACK:END -->
       </div>
+      <!-- AIFS:LESSON-HUBS:START -->
+      <!-- AIFS:LESSON-HUBS:END -->
     </main>
     <aside class="toc-sidebar" id="tocSidebar" aria-hidden="true"></aside>
   </div>
 
   <script src="build-meta.js"></script>
   <script src="langs.js?v=20260802a"></script>
-  <script src="lang-picker.js?v=20260925a"></script>
+  <script src="lang-picker.js?v=20261010a"></script>
   <script src="data.js?v=20260821c"></script>
   <script>
     (function () {
@@ -2657,7 +3150,7 @@
       var hasTrackContext = false;
       try {
         var lessonParams = new URLSearchParams(window.location.search);
-        path = lessonParams.get('path') || '';
+        path = lessonParams.get('path') || (document.querySelector('meta[name="aifs-lesson-path"]') || {}).content || '';
         hasTrackContext = !!(lessonParams.get('track') || lessonParams.get('fromTrack'));
       } catch (_) {}
       if (!/^certifications\/[a-z0-9][a-z0-9-]*\/lessons\//.test(path) && !hasTrackContext) return;
@@ -2672,7 +3165,15 @@
     }());
   </script>
   <script src="content-source.js?v=20260821a"></script>
+  <script src="playground-loader.js?v=20261129a"></script>
+  <script src="lesson-markdown.js?v=20261104a"></script>
   <script src="progress.js?v=20260822a"></script>
+  <script src="start-guide.js?v=20261130a"></script>
+  <script src="next-step.js?v=20261130a"></script>
+  <script src="highlights-anchor.js?v=20261018a"></script>
+  <script src="highlights-store.js?v=20261018a"></script>
+  <script src="highlights.js?v=20261023a"></script>
+  <script src="lesson-walkthrough.js?v=20261129a"></script>
   <script id="learningPathProgressRuntime">
     (function (root) {
       'use strict';
@@ -2772,16 +3273,17 @@
       root.AIFSLearningPathProgress = createStore(root.localStorage);
     }(window));
   </script>
-  <script src="header.js?v=20260927a" defer></script>
-  <script src="cmdpalette.js?v=20260821a" defer></script>
-  <script src="lesson-figures.js?v=a992fd111079"></script>
-  <script src="figure-manifest.js?v=b6e161c9fdf9"></script>
+  <script src="header.js?v=20261118a" defer></script>
+  <script src="code-copy.js?v=20261103a" defer></script>
+  <script src="cmdpalette.js?v=20261103a" defer></script>
+  <script src="lesson-figures.js?v=3acd4ab62b2f"></script>
+  <script src="figure-manifest.js?v=349a2b320118"></script>
   <script>
     (function () {
       var root = document.documentElement;
       var stored = '';
       try { stored = localStorage.getItem('theme') || ''; } catch (_) {}
-      if (stored) {
+      if (stored === 'light' || stored === 'dark') {
         root.setAttribute('data-theme', stored);
       } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         root.setAttribute('data-theme', 'dark');
@@ -2808,15 +3310,38 @@
           updateMermaidThemeAndRerender();
         });
       }
+      document.addEventListener('aifs:themechange', function () {
+        updateMermaidThemeAndRerender();
+      });
 
       // lang-picker.js renders the switcher into #langPicker; when the reader
-      // chooses a source language, re-fetch both the lesson and its matching quiz.
+      // chooses a language, re-fetch the current lesson in it (quiz stays English).
       window.AIFS_onLangChange = function () {
         if (typeof lessonPath !== 'undefined' && lessonPath) fetchLesson(lessonPath);
       };
 
+      function linkFragment(link) {
+        var href = link.getAttribute('href') || '';
+        var hashIndex = href.indexOf('#');
+        return hashIndex < 0 ? '' : href.slice(hashIndex);
+      }
+
+      function isPlainClick(e) {
+        return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+      }
+
+      if (document.querySelector('base')) {
+        var anchorFragmentLink = function (e) {
+          var hashLink = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+          if (hashLink) hashLink.setAttribute('href', window.location.pathname + window.location.search + hashLink.getAttribute('href'));
+        };
+        ['pointerdown', 'mousedown', 'touchstart', 'contextmenu', 'focusin', 'auxclick', 'click'].forEach(function (type) {
+          document.addEventListener(type, anchorFragmentLink, true);
+        });
+      }
+
       var params = new URLSearchParams(window.location.search);
-      var lessonPath = params.get('path');
+      var lessonPath = params.get('path') || (document.querySelector('meta[name="aifs-lesson-path"]') || {}).content || null;
       var requestedTrackId = params.get('track') || '';
       var originatingTrackId = params.get('fromTrack') || '';
       var LEARNING_PATH_ID_ALIASES = { 'mcp-engineering': 'model-context-protocol' };
@@ -2835,7 +3360,7 @@
       }
 
       if (!lessonPath) {
-        showError('未指定课程路径', '请在网址后添加 ?path=phases/01-math-foundations/01-linear-algebra-intuition。');
+        showError('No lesson path specified', 'Add ?path=phases/01-math-foundations/01-linear-algebra-intuition to the URL.');
         return;
       }
 
@@ -2856,6 +3381,8 @@
       var SOURCE_OWNER = /^[A-Za-z0-9-]+$/.test(SOURCE_CONFIG.owner || '') ? SOURCE_CONFIG.owner : 'rohitg00';
       var SOURCE_REPO = /^[A-Za-z0-9_.-]+$/.test(SOURCE_CONFIG.repo || '') ? SOURCE_CONFIG.repo : 'ai-engineering-from-scratch';
       var REPO_TREE = 'https://github.com/' + SOURCE_OWNER + '/' + SOURCE_REPO + '/tree/' + encodeURIComponent(ACTIVE_REF) + '/';
+      var REPO_BLOB = 'https://github.com/' + SOURCE_OWNER + '/' + SOURCE_REPO + '/blob/' + encodeURIComponent(ACTIVE_REF) + '/';
+      var embeddedLesson = readEmbeddedLesson();
       var certificationTrack = null;
       var certificationOriginTrack = null;
       var certificationLesson = null;
@@ -2892,7 +3419,7 @@
       }
 
       function certificationTrackLabel(track) {
-        return track && (track.examCode || track.shortName || track.credential || track.title || track.id) || '认证';
+        return track && (track.examCode || track.shortName || track.credential || track.title || track.id) || 'Certification';
       }
 
       function phaseLessonForPath(path) {
@@ -2916,16 +3443,6 @@
         return LEARNING_PATHS.find(function (path) { return path && path.id === id; }) || null;
       }
 
-      function inferLearningPath(target) {
-        if (!target || typeof LEARNING_PATHS === 'undefined' || !Array.isArray(LEARNING_PATHS)) return null;
-        var preferredIds = ['agent-skills', 'model-context-protocol'];
-        for (var i = 0; i < preferredIds.length; i++) {
-          var preferred = findLearningPath(preferredIds[i]);
-          if (preferred && learningPathContains(preferred, target)) return preferred;
-        }
-        return LEARNING_PATHS.find(function (path) { return learningPathContains(path, target); }) || null;
-      }
-
       function learningPathEntries(path, includeOptional) {
         if (!path) return [];
         var required = Array.isArray(path.lessons) ? path.lessons : [];
@@ -2947,7 +3464,7 @@
       function learningPathPrerequisiteLabel(path) {
         var core = phaseLessonForPath(path);
         if (!core) return path;
-        return '阶段 ' + String(core.phase.id).padStart(2, '0') + ' · ' + core.lesson.name;
+        return 'Phase ' + String(core.phase.id).padStart(2, '0') + ' · ' + core.lesson.name;
       }
 
       function unmetLearningPathPrerequisites(entry) {
@@ -3013,17 +3530,17 @@
       function learningPathPreflightHtml() {
         var checks = learningPathPreflightDefinitions();
         if (!checks.length) return '';
-        var html = '<div class="learning-path-preflights" aria-label="知识预检">';
+        var html = '<div class="learning-path-preflights" aria-label="Knowledge preflights">';
         for (var index = 0; index < checks.length; index++) {
           var check = checks[index];
           var confirmed = window.AIFSLearningPathProgress && window.AIFSLearningPathProgress.isConfirmed(learningPath.id, check.id);
           html += '<div class="learning-path-preflight' + (confirmed ? ' confirmed' : '') + '" data-learning-path-preflight="' + escapeAttr(check.id) + '">';
-          html += '<div class="learning-path-preflight-copy"><div class="learning-path-preflight-label">必需的知识预检</div>';
+          html += '<div class="learning-path-preflight-copy"><div class="learning-path-preflight-label">Required knowledge preflight</div>';
           html += '<div class="learning-path-preflight-title">' + escapeHtml(check.title || check.id) + '</div>';
           if (check.description) html += '<div class="learning-path-preflight-description">' + escapeHtml(check.description) + '</div>';
           html += '</div><div class="learning-path-preflight-actions">';
-          html += '<div class="learning-path-preflight-status" role="status" aria-live="polite">' + (confirmed ? '已确认' : '需要确认') + '</div>';
-          html += '<button type="button" class="output-btn learning-path-confirm" data-learning-path-check-id="' + escapeAttr(check.id) + '" aria-pressed="' + (confirmed ? 'true' : 'false') + '" onclick="confirmLearningPathCheck(this)"' + (confirmed ? ' disabled' : '') + '>' + (confirmed ? '已确认' : '确认预检') + '</button>';
+          html += '<div class="learning-path-preflight-status" role="status" aria-live="polite">' + (confirmed ? 'Confirmed' : 'Confirmation required') + '</div>';
+          html += '<button type="button" class="output-btn learning-path-confirm" data-learning-path-check-id="' + escapeAttr(check.id) + '" aria-pressed="' + (confirmed ? 'true' : 'false') + '" onclick="confirmLearningPathCheck(this)"' + (confirmed ? ' disabled' : '') + '>' + (confirmed ? 'Confirmed' : 'Confirm preflight') + '</button>';
           html += '</div></div>';
         }
         html += '</div>';
@@ -3037,29 +3554,29 @@
         var html = '<div class="continue-callout prerequisite-callout" role="status" tabindex="-1" data-learning-path-prerequisite-callout="true"' +
           ' data-prerequisite-paths="' + escapeAttr(unmet.join(' ')) + '"' +
           ' data-prerequisite-checks="' + escapeAttr(unmetChecks.map(function (check) { return check.id; }).join(' ')) + '"><strong>' +
-          escapeHtml(heading || '先修检查') + '</strong><br>';
+          escapeHtml(heading || 'Prerequisite check') + '</strong><br>';
         for (var index = 0; index < unmet.length; index++) {
           var prerequisitePath = unmet[index];
           var label = learningPathPrerequisiteLabel(prerequisitePath);
           if (prerequisitePath === lessonPath) {
-            html += '<span>完成本课：' + escapeHtml(label) + '.</span>';
+            html += '<span>Complete this lesson: ' + escapeHtml(label) + '.</span>';
           } else {
             var insideFocusedPath = learningPathContains(learningPath, prerequisitePath);
             var href = insideFocusedPath
               ? learningPathLessonHref(prerequisitePath)
               : 'lesson?path=' + encodeURIComponent(prerequisitePath);
-            html += '<a href="' + href + '"' + (insideFocusedPath ? '' : ' target="_blank" rel="noopener"') + '>补修：' + escapeHtml(label) + '</a>';
+            html += '<a href="' + href + '"' + (insideFocusedPath ? '' : ' target="_blank" rel="noopener"') + '>Detour: ' + escapeHtml(label) + '</a>';
           }
           if (index < unmet.length - 1) html += '<br>';
         }
         if (unmet.some(function (prerequisitePath) { return !learningPathContains(learningPath, prerequisitePath); })) {
-          html += '<br><span>路径外的先修课将在新标签页中打开，当前专题路线保持不变。</span>';
+          html += '<br><span>The external prerequisite opens in a new tab so this focused route stays in place.</span>';
         }
         for (var checkIndex = 0; checkIndex < unmetChecks.length; checkIndex++) {
           var check = unmetChecks[checkIndex];
           if (unmet.length || checkIndex > 0) html += '<br>';
-          html += '<span>知识预检：' + escapeHtml(check.title || check.id) + '.</span>';
-          html += '<button type="button" class="output-btn learning-path-confirm" data-learning-path-check-id="' + escapeAttr(check.id) + '" aria-pressed="false" onclick="confirmLearningPathCheck(this)">确认预检</button>';
+          html += '<span>Knowledge preflight: ' + escapeHtml(check.title || check.id) + '.</span>';
+          html += '<button type="button" class="output-btn learning-path-confirm" data-learning-path-check-id="' + escapeAttr(check.id) + '" aria-pressed="false" onclick="confirmLearningPathCheck(this)">Confirm preflight</button>';
         }
         html += '</div>';
         return html;
@@ -3095,7 +3612,7 @@
           if (locked) links[index].setAttribute('aria-disabled', 'true');
           else links[index].removeAttribute('aria-disabled');
           var label = links[index].querySelector('[data-learning-path-gate-label]');
-          if (label) label.textContent = locked ? '未解锁' : '下一课 \u2192';
+          if (label) label.textContent = locked ? 'Locked' : 'Next \u2192';
         }
       }
 
@@ -3124,7 +3641,7 @@
         var panel = document.getElementById('continuePathPanel') || document.getElementById('learningPathPanel');
         if (!panel) return null;
         var wrapper = document.createElement('div');
-        wrapper.innerHTML = learningPathPrerequisiteCallout({ prerequisitePaths: paths }, '本课先修要求');
+        wrapper.innerHTML = learningPathPrerequisiteCallout({ prerequisitePaths: paths }, 'Required before this lesson');
         callout = wrapper.firstElementChild;
         if (!callout) return null;
         var body = panel.querySelector('.continue-panel') || panel;
@@ -3251,18 +3768,17 @@
         certificationMode = !!(certificationTrack && certificationTrackContains(certificationTrack, lessonPath));
         certificationSupplementalMode = !!(certificationOriginTrack && !certificationMode);
         learningPath = !certificationMode && !certificationSupplementalMode
-          ? (requestedLearningPathId ? findLearningPath(requestedLearningPathId) : inferLearningPath(lessonPath))
+          ? findLearningPath(requestedLearningPathId)
           : null;
         learningPathMode = !!(learningPath && learningPathContains(learningPath, lessonPath));
-        if (learningPathMode && !incomingLearningPathId) replaceLearningPathInUrl(learningPath.id);
 
         syncCertificationQuizProgressVersion();
 
         if (certificationLesson) {
-          document.documentElement.lang = 'zh-CN';
+          document.documentElement.lang = 'en';
           document.documentElement.dir = 'ltr';
           var langPicker = document.getElementById('langPicker');
-          if (langPicker) langPicker.hidden = false;
+          if (langPicker) langPicker.hidden = true;
         }
 
         if (certificationMode) {
@@ -3278,7 +3794,7 @@
               lessonName: display.name || display.title || certPath.split('/').pop().replace(/^\d+-/, '').replace(/-/g, ' '),
               lessonSlug: certPath.split('/').pop(),
               status: display.status || 'complete',
-              type: certRef.role || display.type || '认证',
+              type: certRef.role || display.type || 'Certification',
               lang: display.languages || display.lang || '—',
               url: display.url || '',
               path: certPath,
@@ -3394,16 +3910,16 @@
           var supplementalLesson = certificationLesson || (supplementalCore && supplementalCore.lesson) || {};
           var lessonLabel = supplementalLesson.name || supplementalLesson.title || lessonPath.split('/').pop().replace(/^\d+-/, '').replace(/-/g, ' ');
           var supplementalProgress = lessonProgressClass(lessonPath, true);
-          var supplementalHtml = '<div class="sidebar-phase-nav"><a href="certification?id=' + encodeURIComponent(certificationOriginTrack.id) + '">&larr; 返回 ' + escapeHtml(originLabel) + '</a></div>';
-          supplementalHtml += '<div class="sidebar-phase-header">补充课程</div>';
+          var supplementalHtml = '<div class="sidebar-phase-nav"><a href="certification?id=' + encodeURIComponent(certificationOriginTrack.id) + '">&larr; Back to ' + escapeHtml(originLabel) + '</a></div>';
+          supplementalHtml += '<div class="sidebar-phase-header">Supplemental lesson</div>';
           supplementalHtml += '<span class="sidebar-lesson-link active"><span class="sidebar-lesson-dot ' + supplementalProgress + '"></span>' + escapeHtml(lessonLabel) + '</span>';
           sidebar.innerHTML = supplementalHtml;
           return;
         }
 
         if (certificationMode) {
-          var certHtml = '<div class="sidebar-phase-nav"><a href="certification?id=' + encodeURIComponent(certificationTrack.id) + '">&larr; 返回 ' + escapeHtml(certificationTrack.examCode || certificationTrack.shortName || 'track') + '</a></div>';
-          certHtml += '<div class="sidebar-phase-header">' + escapeHtml(certificationTrack.examCode || '认证') + ' · ' + escapeHtml(certificationTrack.shortName || certificationTrack.credential || certificationTrack.title || '学习路径') + '</div>';
+          var certHtml = '<div class="sidebar-phase-nav"><a href="certification?id=' + encodeURIComponent(certificationTrack.id) + '">&larr; Back to ' + escapeHtml(certificationTrack.examCode || certificationTrack.shortName || 'track') + '</a></div>';
+          certHtml += '<div class="sidebar-phase-header">' + escapeHtml(certificationTrack.examCode || 'Certification') + ' · ' + escapeHtml(certificationTrack.shortName || certificationTrack.credential || certificationTrack.title || 'Study path') + '</div>';
           for (var ci = 0; ci < flatLessons.length; ci++) {
             var certLesson = flatLessons[ci];
             var certActive = certLesson.path === lessonPath;
@@ -3418,15 +3934,16 @@
 
         if (learningPathMode) {
           var pathReturnHref = 'catalog.html';
-          var pathReturnLabel = '完整课程目录';
+          var pathReturnLabel = 'Full course catalog';
           if (learningPath.kind === 'career-route') {
             pathReturnHref = 'learning-paths.html#career-route-' + encodeURIComponent(learningPath.id);
-            pathReturnLabel = '返回职业路径';
+            pathReturnLabel = 'Back to career route';
           }
-          var pathHtml = '<div class="sidebar-phase-nav"><a href="' + pathReturnHref + '">&larr; ' + pathReturnLabel + '</a></div>';
+          var pathHtml = '<div class="sidebar-phase-nav"><a href="' + pathReturnHref + '">&larr; ' + pathReturnLabel + '</a>' +
+            '<a href="lesson?path=' + encodeURIComponent(lessonPath) + '">Phase view</a></div>';
           var requiredPathLessons = flatLessons.filter(function (item) { return item.required !== false; });
           var optionalPathLessons = flatLessons.filter(function (item) { return item.required === false; });
-          pathHtml += '<div class="sidebar-phase-header">' + escapeHtml(learningPath.title || learningPath.id) + ' · ' + requiredPathLessons.length + ' 节课</div>';
+          pathHtml += '<div class="sidebar-phase-header">' + escapeHtml(learningPath.title || learningPath.id) + ' · ' + requiredPathLessons.length + ' lessons</div>';
           for (var lpi = 0; lpi < requiredPathLessons.length; lpi++) {
             var pathLesson = requiredPathLessons[lpi];
             var pathActive = pathLesson.path === lessonPath;
@@ -3435,7 +3952,7 @@
             pathHtml += escapeHtml(pathLesson.lessonName) + '</a>';
           }
           if (optionalPathLessons.length) {
-            pathHtml += '<div class="sidebar-phase-header">选修综合实践（Capstone）</div>';
+            pathHtml += '<div class="sidebar-phase-header">Optional capstone</div>';
             for (var lpo = 0; lpo < optionalPathLessons.length; lpo++) {
               var optionalLesson = optionalPathLessons[lpo];
               var optionalActive = optionalLesson.path === lessonPath;
@@ -3461,20 +3978,20 @@
             var pp = PHASES[prevPhaseIdx];
             var ppSlug = extractPhaseSlug(pp, prevPhaseIdx);
             var ppFirstLesson = pp.lessons[0] ? extractLessonSlug(pp.lessons[0], 0) : '';
-            html += '<a href="lesson?path=phases/' + ppSlug + '/' + ppFirstLesson + '">&larr; 阶段 ' + String(pp.id).padStart(2, '0') + ': ' + escapeHtml(pp.name) + '</a>';
+            html += '<a href="lesson?path=phases/' + ppSlug + '/' + ppFirstLesson + '">&larr; Phase ' + String(pp.id).padStart(2, '0') + ': ' + escapeHtml(pp.name) + '</a>';
           }
           if (nextPhaseIdx >= 0) {
             var np = PHASES[nextPhaseIdx];
             var npSlug = extractPhaseSlug(np, nextPhaseIdx);
             var npFirstLesson = np.lessons[0] ? extractLessonSlug(np.lessons[0], 0) : '';
-            html += '<a href="lesson?path=phases/' + npSlug + '/' + npFirstLesson + '">阶段 ' + String(np.id).padStart(2, '0') + ': ' + escapeHtml(np.name) + ' &rarr;</a>';
+            html += '<a href="lesson?path=phases/' + npSlug + '/' + npFirstLesson + '">Phase ' + String(np.id).padStart(2, '0') + ': ' + escapeHtml(np.name) + ' &rarr;</a>';
           }
           html += '</div>';
         }
 
         if (currentPhaseIndex >= 0) {
           var phase = PHASES[currentPhaseIndex];
-          html += '<div class="sidebar-phase-header">阶段 ' + String(phase.id).padStart(2, '0') + ' · ' + escapeHtml(phase.name) + '</div>';
+          html += '<div class="sidebar-phase-header">Phase ' + String(phase.id).padStart(2, '0') + ' · ' + escapeHtml(phase.name) + '</div>';
           for (var k = 0; k < phase.lessons.length; k++) {
             var les = phase.lessons[k];
             var lesSlug = extractLessonSlug(les, k);
@@ -3501,14 +4018,41 @@
         var sidebar = document.getElementById('lessonSidebar');
         if (!toggle || !sidebar) return;
 
+        var desktop = window.matchMedia('(min-width: 901px)');
+        var collapsedKey = 'aifs:lesson-sidebar-collapsed';
+        var collapsed = false;
+        try { collapsed = localStorage.getItem(collapsedKey) === '1'; } catch (e) {}
+
         function setOpen(open) {
           sidebar.classList.toggle('open', open);
           toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
 
+        function syncDesktop() {
+          var hidden = desktop.matches && collapsed;
+          document.body.classList.toggle('sidebar-collapsed', hidden);
+          sidebar.inert = hidden;
+          if (desktop.matches) {
+            toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+            toggle.setAttribute('aria-label', hidden ? 'Show lesson menu' : 'Hide lesson menu');
+          } else {
+            toggle.setAttribute('aria-expanded', sidebar.classList.contains('open') ? 'true' : 'false');
+            toggle.setAttribute('aria-label', 'Toggle lesson menu');
+          }
+        }
+
         toggle.addEventListener('click', function () {
+          if (desktop.matches) {
+            collapsed = !collapsed;
+            try { localStorage.setItem(collapsedKey, collapsed ? '1' : '0'); } catch (e) {}
+            syncDesktop();
+            return;
+          }
           setOpen(!sidebar.classList.contains('open'));
         });
+
+        if (desktop.addEventListener) desktop.addEventListener('change', syncDesktop);
+        syncDesktop();
 
         document.addEventListener('click', function (e) {
           if (window.innerWidth <= 900 && sidebar.classList.contains('open')) {
@@ -3551,11 +4095,11 @@
 
       // language state (current lang + RTL direction) is owned by lang-picker.js
       function currentLang() {
-        return window.AIFS_currentLang ? window.AIFS_currentLang() : 'zh-CN';
+        return window.AIFS_currentLang ? window.AIFS_currentLang() : 'en';
       }
 
       function applyRenderedLanguage(lang) {
-        var actual = lang || 'zh-CN';
+        var actual = lang || 'en';
         if (window.AIFS_applyLangDir) {
           window.AIFS_applyLangDir(actual);
           return;
@@ -3565,15 +4109,6 @@
       }
 
       function fetchRepositoryFile(relativePath) {
-        if (currentLang() === 'en') {
-          try {
-            var english = window.AIFS_englishSourceUrl(relativePath);
-            return fetch(english).then(function (response) {
-              if (!response.ok) throw new Error('english-source-unavailable');
-              return response;
-            });
-          } catch (error) { return Promise.reject(error); }
-        }
         var source = window.AIFSContentSource;
         var localPreview = !!(source && typeof source.isLocal === 'function' && source.isLocal());
         var fetchOptions = localPreview ? { cache: 'no-store' } : undefined;
@@ -3586,7 +4121,7 @@
           if (response.ok) return response;
           throw new Error('fetch-failed');
         }).catch(function (error) {
-          if (localPreview || !fallback || fallback === primary) throw error;
+          if (!fallback || fallback === primary) throw error;
           return fetch(fallback, fetchOptions).then(function (response) {
             if (!response.ok) throw new Error('fetch-failed');
             return response;
@@ -3594,31 +4129,100 @@
         });
       }
 
+      function readEmbeddedLesson() {
+        var node = document.getElementById('lessonMarkdown');
+        if (!node) return null;
+        try {
+          var data = JSON.parse(node.textContent);
+          return data && typeof data.markdown === 'string' ? data : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function embeddedLessonMarkdown(path, lang) {
+        if (!embeddedLesson || embeddedLesson.path !== path || (embeddedLesson.lang || 'en') !== lang) return null;
+        if (lang === 'en' && ACTIVE_REF !== 'main') return null;
+        return embeddedLesson.markdown;
+      }
+
+      function fetchLessonDocument(lang, enPath, translatedUrl) {
+        var lessonDocument = lang === 'en'
+          ? fetchRepositoryFile(enPath).then(function (response) {
+              return { response: response, lang: 'en' };
+            })
+          : fetch(translatedUrl).then(function (response) {
+              if (!response.ok) throw new Error('fetch-failed');
+              return { response: response, lang: lang };
+            }).catch(function () {
+              return fetchRepositoryFile(enPath).then(function (response) {
+                return { response: response, lang: 'en' };
+              });
+            });
+
+        return lessonDocument.then(function (documentResult) {
+          return documentResult.response.text().then(function (markdown) {
+            return { markdown: markdown, lang: documentResult.lang };
+          });
+        });
+      }
+
+      var lessonCodeRequests = Object.create(null);
+
+      function fetchLessonCode(path) {
+        if (!/^(?:phases\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*|certifications\/[a-z0-9][a-z0-9-]*\/lessons\/[a-z0-9][a-z0-9-]*)$/.test(path || '')) {
+          return Promise.resolve(null);
+        }
+        if (!lessonCodeRequests[path]) {
+          lessonCodeRequests[path] = fetch('lesson-code/' + path + '.json').then(function (response) {
+            if (!response.ok) throw new Error('fetch-failed');
+            return response.json();
+          }).then(function (data) {
+            return data && data.blocks && typeof data.blocks === 'object' ? data.blocks : null;
+          }).catch(function () {
+            delete lessonCodeRequests[path];
+            return null;
+          });
+        }
+        return Promise.race([
+          lessonCodeRequests[path],
+          new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 1500); })
+        ]);
+      }
+
       var lessonFetchSequence = 0;
 
       function fetchLesson(path, retried, requestSequence) {
         if (!retried || !requestSequence) requestSequence = ++lessonFetchSequence;
-        if (currentLang() !== 'en' && certificationLesson && path === certificationLesson.path && typeof certificationLesson.markdown === 'string') {
-          applyRenderedLanguage('zh-CN');
+        var codePromise = fetchLessonCode(path);
+        if (certificationLesson && path === certificationLesson.path && typeof certificationLesson.markdown === 'string') {
+          applyRenderedLanguage('en');
           lessonQuizPromise = Promise.resolve(certificationLesson.quiz || null);
-          try {
-            renderLesson(certificationLesson.markdown);
-          } catch (embeddedError) {
-            console.error('renderLesson failed', embeddedError);
-            showError('渲染错误', '认证课程已加载，但渲染失败。详情见浏览器控制台。');
-            return;
-          }
-          lessonQuizPromise.then(function (embeddedQuiz) {
-            if (!embeddedQuiz || requestSequence !== lessonFetchSequence) return;
-            try { renderQuiz(embeddedQuiz); }
-            catch (quizError) { console.error('renderQuiz failed', quizError); }
+          var embeddedCertification = certificationLesson;
+          codePromise.then(function (blocks) {
+            if (requestSequence !== lessonFetchSequence) return;
+            try {
+              renderLesson(embeddedCertification.markdown, blocks);
+            } catch (embeddedError) {
+              console.error('renderLesson failed', embeddedError);
+              showError('Render error', 'Loaded the certification lesson but failed to render it. Details are in the browser console.');
+              return;
+            }
+            lessonQuizPromise.then(function (embeddedQuiz) {
+              if (!embeddedQuiz || requestSequence !== lessonFetchSequence) return;
+              try { renderQuiz(embeddedQuiz); }
+              catch (quizError) { console.error('renderQuiz failed', quizError); }
+            });
           });
           return;
         }
 
-        // Read this branch's source directly; never fetch upstream machine translations.
+        // Local previews read the checked-out repository first. Deploys and a
+        // missing local file use the branch-aware raw source from build-meta.
         var enPath = path + '/docs/en.md';
         var lang = currentLang();
+        var translatedUrl = 'https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/translations/i18n/'
+          + lang + '/' + path + '/docs/' + lang + '.md';
 
         if (!retried || !lessonQuizPromise) {
           lessonQuizPromise = fetchRepositoryFile(path + '/quiz.json')
@@ -3626,32 +4230,45 @@
             .catch(function () { return null; });
         }
         var quizPromiseForRequest = lessonQuizPromise;
+        var embeddedMarkdown = embeddedLessonMarkdown(path, lang);
+        var lessonDocument = embeddedMarkdown !== null
+          ? Promise.resolve({ markdown: embeddedMarkdown, lang: lang })
+          : fetchLessonDocument(lang, enPath, translatedUrl);
 
-        var lessonDocument = fetchRepositoryFile(enPath).then(function (response) {
-          return { response: response, lang: lang };
-        });
-
-        lessonDocument
-          .then(function (documentResult) {
-            return documentResult.response.text().then(function (markdown) {
-              return { markdown: markdown, lang: documentResult.lang };
-            });
-          })
-          .then(function (documentResult) {
+        Promise.all([lessonDocument, codePromise])
+          .then(function (loaded) {
+            var documentResult = loaded[0];
             if (requestSequence !== lessonFetchSequence) return;
             applyRenderedLanguage(documentResult.lang);
             try {
-              renderLesson(documentResult.markdown);
+              renderLesson(documentResult.markdown, loaded[1]);
             } catch (err) {
               console.error('renderLesson failed', err);
-              showError('渲染错误', '课程 Markdown 已加载，但渲染失败。详情见浏览器控制台。');
+              showError('Render error', 'Loaded the lesson markdown but failed to render it. Details in the browser console.');
               return;
             }
-            quizPromiseForRequest
-              .then(function (data) {
+            var englishSections = documentResult.lang === 'en'
+              ? null
+              : fetchRepositoryFile(enPath)
+                .then(function (res) { return res.text(); })
+                .then(function (english) { return window.AIFSLessonMarkdown.sectionIds(english); })
+                .catch(function () { return null; });
+            var referencePromise = englishSections
+              ? Promise.race([englishSections, new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 4000); })])
+              : Promise.resolve(null);
+            Promise.all([quizPromiseForRequest, referencePromise])
+              .then(function (results) {
+                var data = results[0];
                 if (!data || requestSequence !== lessonFetchSequence) return;
-                try { renderQuiz(data); }
+                try { renderQuiz(data, results[1]); }
                 catch (err) { console.error('renderQuiz failed', err); }
+                if (results[1] || !englishSections) return;
+                englishSections.then(function (lateIds) {
+                  if (!lateIds || requestSequence !== lessonFetchSequence) return;
+                  document.querySelectorAll('.lesson-article .quiz-section').forEach(function (section) { section.remove(); });
+                  try { renderQuiz(data, lateIds); }
+                  catch (err) { console.error('renderQuiz failed', err); }
+                });
               });
           })
           .catch(function () {
@@ -3661,12 +4278,12 @@
               setTimeout(function () { fetchLesson(path, true, requestSequence); }, 600);
               return;
             }
-            var ghLink = ' <a href="' + REPO_TREE + escapeAttr(path) + '" target="_blank" rel="noopener">在 GitHub 阅读</a>.';
+            var ghLink = ' <a href="' + REPO_TREE + escapeAttr(path) + '" target="_blank" rel="noopener">Read it on GitHub</a>.';
             var listed = currentLessonIndex >= 0 && flatLessons[currentLessonIndex].isReadable;
             if (listed) {
-              showError('课程暂时不可用', '无法加载此课程：<code>' + escapeHtml(path) + '</code>。请刷新页面重试。' + ghLink);
+              showError('Lesson temporarily unavailable', 'Could not load the lesson at <code>' + escapeHtml(path) + '</code> right now. Try reloading the page.' + ghLink);
             } else {
-              showError('未找到课程', '无法获取此课程：<code>' + escapeHtml(path) + '</code>。课程可能尚未编写。' + ghLink);
+              showError('Lesson not found', 'Could not fetch the lesson at <code>' + escapeHtml(path) + '</code>. It may not have been written yet.' + ghLink);
             }
           });
       }
@@ -3676,7 +4293,7 @@
         disposeRenderedLesson(el);
         var contextTrack = certificationContextTrack();
         var backHref = contextTrack ? 'certification?id=' + encodeURIComponent(contextTrack.id) : 'index.html';
-        var backLabel = contextTrack ? '返回路径' : '返回首页';
+        var backLabel = contextTrack ? 'Back to Track' : 'Back to Home';
         el.innerHTML = '<div class="lesson-error"><h2>' + title + '</h2><p>' + msg + '</p><a href="' + backHref + '" class="btn btn-primary">' + backLabel + '</a></div>';
       }
 
@@ -3693,19 +4310,20 @@
           }
         }
         return certificationLesson
-          ? '围绕实际工程决策构建的独立、开源认证备考课程。'
-          : '523 节课，20 个阶段，从基础数学出发亲手实现。';
+          ? 'Independent, open-source certification preparation built around practical engineering decisions.'
+          : '542 lessons. 20 phases. Build it from raw math, by hand.';
       }
 
       function updateLessonSeo(title, md) {
         var ORIGIN = 'https://aiengineeringfromscratch.com';
-        var path = new URLSearchParams(location.search).get('path') || '';
-        var url = ORIGIN + '/lesson?path=' + encodeURIComponent(path);
+        var path = new URLSearchParams(location.search).get('path') || (document.querySelector('meta[name="aifs-lesson-path"]') || {}).content || '';
+        var alternate = document.querySelector('link[rel="alternate"][hreflang="' + (document.documentElement.lang || 'en') + '"]');
+        var url = alternate ? alternate.href : ORIGIN + '/lesson?path=' + encodeURIComponent(path);
         var contextTrack = certificationContextTrack();
         var desc = lessonDescription(md);
         var courseName = certificationLesson
-          ? (contextTrack && (contextTrack.credential || contextTrack.title || contextTrack.shortName) || '认证备考')
-          : learningPathMode ? (learningPath.title || '专项学习路径') : '从零开始的 AI 工程（AI Engineering from Scratch）';
+          ? (contextTrack && (contextTrack.credential || contextTrack.title || contextTrack.shortName) || 'Certification preparation')
+          : learningPathMode ? (learningPath.title || 'Focused learning path') : 'AI Engineering from Scratch';
         var fullTitle = title + ' · ' + courseName;
         var set = function (sel, val) { var m = document.querySelector(sel); if (m) m.setAttribute('content', val); };
 
@@ -3733,9 +4351,13 @@
           }
           breadcrumbs.push({ '@type': 'ListItem', position: breadcrumbs.length + 1, name: title, item: url });
         } else {
+          var hubLesson = phaseLessonForPath(path);
+          var hubPhase = hubLesson && hubLesson.phase.hub ? hubLesson.phase : null;
           breadcrumbs = [
             { '@type': 'ListItem', position: 1, name: 'Home', item: ORIGIN },
-            { '@type': 'ListItem', position: 2, name: 'Catalog', item: ORIGIN + '/catalog.html' },
+            hubPhase
+              ? { '@type': 'ListItem', position: 2, name: 'Phase ' + String(hubPhase.id).padStart(2, '0') + ': ' + hubPhase.name, item: ORIGIN + hubPhase.hub }
+              : { '@type': 'ListItem', position: 2, name: 'Catalog', item: ORIGIN + '/catalog.html' },
             { '@type': 'ListItem', position: 3, name: title, item: url }
           ];
         }
@@ -3745,7 +4367,7 @@
             { '@type': 'LearningResource', name: title, description: desc, url: url,
               inLanguage: document.documentElement.lang || 'en', isAccessibleForFree: true,
               isPartOf: { '@type': 'Course', name: courseName, url: contextTrack ? ORIGIN + '/certification?id=' + encodeURIComponent(contextTrack.id) : ORIGIN } },
-            { '@type': '面包屑导航List', itemListElement: breadcrumbs }
+            { '@type': 'BreadcrumbList', itemListElement: breadcrumbs }
           ]
         };
         var s = document.createElement('script');
@@ -3771,6 +4393,8 @@
       }
 
       function disposeRenderedLesson(root) {
+        if (window.AIFSHighlights) window.AIFSHighlights.unmount();
+        if (window.AIFSWalkthrough) window.AIFSWalkthrough.unmount();
         if (window.AIFSFigureRuntime && root) window.AIFSFigureRuntime.disposeRoot(root);
         disposeTocRuntime();
         mermaidRenderSeq++;
@@ -3794,29 +4418,27 @@
         });
       }
 
-      function renderLesson(md) {
+      function renderLesson(md, codeBlocks) {
         var el = document.getElementById('lessonContent');
         disposeRenderedLesson(el);
-        var html = parseMd(md);
+        var html = window.AIFSLessonMarkdown.parseMd(md, { renderCode: window.AIFSLessonMarkdown.prerenderedCode(codeBlocks) });
         html += '<div class="ai-panels" id="aiPanels"></div>';
         html = addBottomNav(html);
-        var sync = window.__AIFS_TRANSLATION;
-        var pending = currentLang() !== 'en' && sync && Array.isArray(sync.pendingMCPALessons)
-          && sync.pendingMCPALessons.indexOf(lessonPath) !== -1;
-        var notice = pending ? '<aside class="translation-notice" role="note"><strong>汉化进度：</strong>本课已同步上游，正文及测验仍为英文，尚未完成增量汉化。</aside>' : '';
-        if (pending) applyRenderedLanguage('en');
-        el.innerHTML = certificationDisclaimerHtml() + notice + '<article class="lesson-article">' + html + '</article>';
+        el.innerHTML = certificationDisclaimerHtml() + '<article class="lesson-article">' + html + '</article>';
 
         var contextTrack = certificationContextTrack();
         document.title = extractTitle(md) + (certificationLesson
           ? ' - ' + certificationTrackLabel(contextTrack)
-          : ' · 从零开始的 AI 工程');
+          : ' - AI Engineering from Scratch');
         updateLessonSeo(extractTitle(md), md);
 
         var article = el.querySelector('.lesson-article');
         renderLessonActionPanel(article);
-        initCodeCopy();
+        renderLessonNextStep(article);
+        addPlaygroundRunButtons(article);
+        renderSectionGuides(article);
         renderMermaidBlocks(article);
+        renderMathBlocks(article);
         var assetPromise = window.AIFS_loadFigureProviders
           ? window.AIFS_loadFigureProviders(article)
           : Promise.resolve([]);
@@ -3826,12 +4448,21 @@
         });
         renderAIPanels();
         buildTOC();
+        if (window.AIFSHighlights) {
+          window.AIFSHighlights.mount(article, {
+            path: lessonPath,
+            lang: document.documentElement.lang || currentLang(),
+            title: extractTitle(md)
+          });
+        }
         restoreHeadingHash();
+        if (window.AIFSWalkthrough) window.AIFSWalkthrough.mount(article, { path: lessonPath });
 
         document.querySelectorAll('a[href^="#"]').forEach(function (link) {
           link.addEventListener('click', function (e) {
             if (link.classList && link.classList.contains('toc-link')) return;
-            var target = document.querySelector(link.getAttribute('href'));
+            if (!isPlainClick(e)) return;
+            var target = document.getElementById(linkFragment(link).slice(1));
             if (target) {
               e.preventDefault();
               target.scrollIntoView({ behavior: preferredScrollBehavior() });
@@ -3851,23 +4482,23 @@
         if (!learningPathMode || !learningPath) return '';
         var entry = currentFocusedPathEntry();
         var quickStart = learningPath.quickStart || null;
-        var html = '<div class="lesson-action-path"><div class="lesson-action-label">专题路径背景</div>';
+        var html = '<div class="lesson-action-path"><div class="lesson-action-label">Focused path context</div>';
         if (entry && entry.checkpointEvidence && entry.checkpointEvidence.length) {
-          html += '<p>记录此验收点的证据：</p><ul>';
+          html += '<p>Capture this checkpoint evidence:</p><ul>';
           for (var i = 0; i < entry.checkpointEvidence.length; i++) {
             html += '<li>' + escapeHtml(String(entry.checkpointEvidence[i])) + '</li>';
           }
           html += '</ul>';
         } else if (entry && entry.checkpoint) {
-          html += '<p><strong>验收点：</strong> ' + escapeHtml(entry.checkpoint) + '</p>';
+          html += '<p><strong>Checkpoint:</strong> ' + escapeHtml(entry.checkpoint) + '</p>';
         }
         if (quickStart && quickStart.lessonPath === lessonPath) {
-          html += '<p><strong>快速开始：</strong> ' + escapeHtml(quickStart.goal || '完成首个可执行验收点。') + '</p>';
-          if (quickStart.estimatedMinutes) html += '<p>预计需要 ' + escapeHtml(String(quickStart.estimatedMinutes)) + ' 分钟完成首次运行。</p>';
+          html += '<p><strong>Quick start:</strong> ' + escapeHtml(quickStart.goal || 'Complete the first executable checkpoint.') + '</p>';
+          if (quickStart.estimatedMinutes) html += '<p>Allow about ' + escapeHtml(String(quickStart.estimatedMinutes)) + ' minutes for this first run.</p>';
           var quickStartCommand = quickStart.command || quickStart.installCommand || '';
-          if (quickStartCommand) html += '<p><strong>快速开始命令：</strong> <code>' + escapeHtml(quickStartCommand) + '</code></p>';
+          if (quickStartCommand) html += '<p><strong>Quick start command:</strong> <code>' + escapeHtml(quickStartCommand) + '</code></p>';
           if (quickStart.expectedEvidence && quickStart.expectedEvidence.length) {
-            html += '<p>快速开始证据：</p><ul>';
+            html += '<p>Quick start evidence:</p><ul>';
             for (var q = 0; q < quickStart.expectedEvidence.length; q++) {
               html += '<li>' + escapeHtml(String(quickStart.expectedEvidence[q])) + '</li>';
             }
@@ -3900,9 +4531,9 @@
         var file = lessonActionRunFile(files);
         if (!file) {
           panel._lessonRunCommand = '';
-          if (commandEl) commandEl.textContent = '未检测到独立主程序文件';
+          if (commandEl) commandEl.textContent = 'No standalone main file detected';
           if (copyBtn) copyBtn.hidden = true;
-          if (note) note.textContent = '请参考课内示例。执行合适的示例或练习后，才可标记“已运行”。代码块不一定是可运行程序。';
+          if (note) note.textContent = 'Use the worked examples as guidance. Mark Run only after you execute an appropriate example or exercise. A code fence is not automatically a runnable program.';
           return;
         }
         var filePath = file.path || file.file || (lessonPath + '/code/' + file.name);
@@ -3910,7 +4541,7 @@
         panel._lessonRunCommand = command;
         if (commandEl) commandEl.textContent = command;
         if (copyBtn) copyBtn.hidden = false;
-        if (note) note.textContent = '请从仓库根目录（包含 README.md 的文件夹）运行。';
+        if (note) note.textContent = 'Run from the repository root, the folder containing README.md.';
       }
 
       function resolveLessonActionRun(panel) {
@@ -3918,9 +4549,44 @@
           setLessonActionRun(panel, certificationLesson.files.code || []);
           return;
         }
-        repositoryDirectoryFetch(lessonPath + '/code', function (err, files) {
-          setLessonActionRun(panel, err ? [] : files);
+        lookupPlayground().then(function (item) {
+          if (item) {
+            setLessonActionRun(panel, playgroundCodeFiles(item));
+            return;
+          }
+          repositoryDirectoryFetch(lessonPath + '/code', function (err, files) {
+            setLessonActionRun(panel, err ? [] : files);
+          });
         });
+      }
+
+      function renderLessonNextStep(article) {
+        if (!article || certificationMode || learningPathMode || !window.AIFSNextStep) return;
+        var mount = document.createElement('div');
+        mount.className = 'next-step next-step--compact lesson-next-step';
+        mount.hidden = true;
+        var nav = article.querySelector('.lesson-nav-bottom');
+        if (nav) article.insertBefore(mount, nav);
+        else article.appendChild(mount);
+        window.AIFSNextStep.render(mount, { current: lessonPath });
+      }
+
+      function renderSetupNote(panel, item) {
+        var start = window.AIFSStart;
+        if (!start || !item || item.run === 'browser' || certificationLesson) return;
+        if (start.getLevel() && start.getLevel() !== 'new') return;
+        if (!start.SETUP || lessonPath === start.SETUP.path) return;
+        var subtitle = panel.querySelector('.ai-panel-subtitle');
+        if (!subtitle || panel.querySelector('.lesson-setup-note')) return;
+        var note = document.createElement('p');
+        note.className = 'lesson-setup-note';
+        note.appendChild(document.createTextNode('This lesson needs your own computer. First time? Set it up with '));
+        var setupLink = document.createElement('a');
+        setupLink.href = start.lessonUrl(start.SETUP.path);
+        setupLink.textContent = start.SETUP.title + ' (' + start.SETUP.minutes + ' min)';
+        note.appendChild(setupLink);
+        note.appendChild(document.createTextNode('.'));
+        subtitle.parentNode.insertBefore(note, subtitle.nextSibling);
       }
 
       function renderLessonActionPanel(article) {
@@ -3930,28 +4596,54 @@
         panel.id = 'lessonActionPanel';
         panel.className = 'lesson-action-panel';
         panel.setAttribute('aria-labelledby', 'lessonActionTitle');
-        var tags = '<span class="lesson-action-tag">本地进度</span>';
+        var tags = '<span class="lesson-action-tag">Local progress</span>';
         if (learningPathMode && learningPath) {
           tags += '<span class="lesson-action-tag">' + escapeHtml(learningPath.title || learningPath.id) + '</span>';
-          if (learningPath.estimatedMinutes) tags += '<span class="lesson-action-tag">路径 ' + escapeHtml(String(learningPath.estimatedMinutes)) + ' 分钟</span>';
-          if (entry && entry.minutes) tags += '<span class="lesson-action-tag">课程 ' + escapeHtml(String(entry.minutes)) + ' 分钟</span>';
-          if (entry && entry.group) tags += '<span class="lesson-action-tag">分组 ' + escapeHtml(entry.group) + '</span>';
+          if (learningPath.estimatedMinutes) tags += '<span class="lesson-action-tag">Path ' + escapeHtml(String(learningPath.estimatedMinutes)) + ' min</span>';
+          if (entry && entry.minutes) tags += '<span class="lesson-action-tag">Lesson ' + escapeHtml(String(entry.minutes)) + ' min</span>';
+          if (entry && entry.group) tags += '<span class="lesson-action-tag">Group ' + escapeHtml(entry.group) + '</span>';
         }
         panel.innerHTML =
-          '<div class="lesson-action-head"><div><h2 class="lesson-action-title" id="lessonActionTitle">实践本课内容</h2>' +
-          '<p class="lesson-action-intro">通过此流程将阅读转化为证据。每个验收点由你自行标记，与测验正确率分别记录。</p></div>' +
-          '<div class="lesson-action-status" role="status" aria-live="polite">0 / 5 个验收点</div></div>' +
-          '<div class="lesson-action-loop" aria-label="课程流程验收点">' +
-          '<button class="lesson-action-step" type="button" data-checkpoint="read"><span class="lesson-action-step-num">01</span><span class="lesson-action-step-title">阅读</span><span class="lesson-action-step-copy">理解结论与约束。</span></button>' +
-          '<button class="lesson-action-step" type="button" data-checkpoint="built"><span class="lesson-action-step-num">02</span><span class="lesson-action-step-title">动手实现（Build）</span><span class="lesson-action-step-copy">创建或修改本课交付物（Artifact）。</span></button>' +
-          '<button class="lesson-action-step" type="button" data-checkpoint="ran"><span class="lesson-action-step-num">03</span><span class="lesson-action-step-title">运行</span><span class="lesson-action-step-copy">执行相关程序或练习。</span></button>' +
-          '<button class="lesson-action-step" type="button" data-checkpoint="evidence"><span class="lesson-action-step-num">04</span><span class="lesson-action-step-title">验证</span><span class="lesson-action-step-copy">记录支持结论的输出。</span></button>' +
-          '<button class="lesson-action-step" type="button" data-lesson-complete="true"><span class="lesson-action-step-num">05</span><span class="lesson-action-step-title">继续</span><span class="lesson-action-step-copy">准备好后将本课标记为已完成。</span></button>' +
+          '<div class="lesson-action-head"><div><h2 class="lesson-action-title" id="lessonActionTitle">Act on this lesson</h2>' +
+          '<p class="lesson-action-intro">Use this loop to turn reading into evidence. Each checkpoint is yours to mark and stays separate from quiz correctness.</p></div>' +
+          '<div class="lesson-action-status" role="status" aria-live="polite">0 of 5 checkpoints</div>' +
+          '<div class="lesson-action-buttons"><a class="lesson-action-google" href="https://www.google.com/preferences/source?q=aiengineeringfromscratch.com" target="_blank" rel="noopener" title="Show this course first in Google results"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg><span>Prefer us on Google</span></a>' +
+          (window.AIFSPlayground ? '<button class="lesson-action-playground" type="button" data-playground-open hidden>Playground</button>' : '') +
+          '<button class="lesson-action-toggle" type="button" aria-expanded="false" aria-controls="lessonActionDetails">Show checklist</button></div></div>' +
+          '<div class="lesson-action-details" id="lessonActionDetails" hidden>' +
+          '<div class="lesson-action-loop" aria-label="Lesson workflow checkpoints">' +
+          '<button class="lesson-action-step" type="button" data-checkpoint="read"><span class="lesson-action-step-num">01</span><span class="lesson-action-step-title">Read</span><span class="lesson-action-step-copy">Understand the claim and constraints.</span></button>' +
+          '<button class="lesson-action-step" type="button" data-checkpoint="built"><span class="lesson-action-step-num">02</span><span class="lesson-action-step-title">Build</span><span class="lesson-action-step-copy">Create or modify the lesson artifact.</span></button>' +
+          '<button class="lesson-action-step" type="button" data-checkpoint="ran"><span class="lesson-action-step-num">03</span><span class="lesson-action-step-title">Run</span><span class="lesson-action-step-copy">Execute the relevant program or exercise.</span></button>' +
+          '<button class="lesson-action-step" type="button" data-checkpoint="evidence"><span class="lesson-action-step-num">04</span><span class="lesson-action-step-title">Prove</span><span class="lesson-action-step-copy">Capture output that supports the claim.</span></button>' +
+          '<button class="lesson-action-step" type="button" data-lesson-complete="true"><span class="lesson-action-step-num">05</span><span class="lesson-action-step-title">Continue</span><span class="lesson-action-step-copy">Mark the lesson complete when you are ready.</span></button>' +
           '</div><div class="lesson-action-body"><div class="lesson-action-tags">' + tags + '</div>' +
-          '<div class="lesson-action-run"><div class="lesson-action-label">从仓库运行</div>' +
-          '<div class="lesson-action-command-row"><code class="lesson-action-command">正在查找独立可运行文件</code><button class="lesson-action-copy" type="button" hidden>复制命令</button></div>' +
-          '<p class="lesson-action-note">页面正在本课代码目录中查找独立入口文件。</p></div>' +
-          lessonActionPathHtml() + '</div>';
+          '<div class="lesson-action-run"><div class="lesson-action-label">Run from the repository</div>' +
+          '<div class="lesson-action-command-row"><code class="lesson-action-command">Checking for a standalone runnable file</code><button class="lesson-action-copy" type="button" hidden>Copy command</button></div>' +
+          '<p class="lesson-action-note">The page is checking the lesson code directory for a standalone entry point.</p></div>' +
+          lessonActionPathHtml() + '</div></div>';
+
+        var playgroundButton = panel.querySelector('.lesson-action-playground');
+        if (playgroundButton) {
+          bindPlaygroundButton(playgroundButton);
+          playgroundAvailable().then(function (ok) { playgroundButton.hidden = !ok; });
+        }
+        var actionToggle = panel.querySelector('.lesson-action-toggle');
+        var actionDetails = panel.querySelector('.lesson-action-details');
+        function setLessonActionOpen(open) {
+          actionDetails.hidden = !open;
+          panel.classList.toggle('is-collapsed', !open);
+          actionToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          actionToggle.textContent = open ? 'Hide checklist' : 'Show checklist';
+        }
+        var actionOpen = false;
+        try { actionOpen = window.localStorage.getItem('aifs:lesson-checklist-open') === '1'; } catch (_) {}
+        setLessonActionOpen(actionOpen);
+        actionToggle.addEventListener('click', function () {
+          var next = actionDetails.hidden;
+          setLessonActionOpen(next);
+          try { window.localStorage.setItem('aifs:lesson-checklist-open', next ? '1' : '0'); } catch (_) {}
+        });
 
         var metaTags = article.querySelectorAll('.lesson-meta-tag');
         var anchor = metaTags.length ? metaTags[metaTags.length - 1] : article.querySelector('.learning-objectives, .motto, h1');
@@ -3975,9 +4667,9 @@
           copyButton.addEventListener('click', function () {
             if (!panel._lessonRunCommand || !navigator.clipboard) return;
             navigator.clipboard.writeText(panel._lessonRunCommand).then(function () {
-              copyButton.textContent = '已复制';
+              copyButton.textContent = 'Copied';
               window.setTimeout(function () {
-                if (copyButton.isConnected) copyButton.textContent = '复制命令';
+                if (copyButton.isConnected) copyButton.textContent = 'Copy command';
               }, 1200);
             });
           });
@@ -4005,8 +4697,11 @@
           completeButton.setAttribute('aria-pressed', complete ? 'true' : 'false');
         }
         if (complete) doneCount++;
+        var ranInBrowser = !!checkpoints.ranAt && !!progress.checkpointSources && progress.checkpointSources.ran === 'browser';
+        var ranCopy = panel.querySelector('[data-checkpoint="ran"] .lesson-action-step-copy');
+        if (ranCopy) ranCopy.textContent = ranInBrowser ? 'Ran in the browser. Select to unmark.' : 'Execute the relevant program or exercise.';
         var status = panel.querySelector('.lesson-action-status');
-        if (status) status.textContent = doneCount + ' / 5 个验收点 · 测验 ' + (progress && progress.quizPassedAt ? '已通过' : '尚未通过');
+        if (status) status.textContent = doneCount + ' of 5 checkpoints · Quiz ' + (progress && progress.quizPassedAt ? 'passed' : 'not yet passed');
       }
 
       function certificationDisclaimerHtml() {
@@ -4016,14 +4711,14 @@
         var programId = certificationLesson.programId || (contextTrack && contextTrack.programId) || '';
         var programs = certs && Array.isArray(certs.programs) ? certs.programs : [];
         var program = programs.find(function (entry) { return entry.id === programId; }) || {};
-        var disclaimer = program.disclaimer || '这是独立社区备考资料，与认证提供方无隶属关系，未获其背书、赞助或授权。';
-        var scoring = program.scoringNotice || '课程练习百分比并非官方认证分数，也不保证通过考试。';
-        var breadcrumb = '<div class="cert-breadcrumb lesson-cert-breadcrumb" aria-label="面包屑导航"><a href="certifications.html">认证课程</a>';
+        var disclaimer = program.disclaimer || 'This is independent community preparation and is not affiliated with, endorsed by, sponsored by, or authorized by the certification provider.';
+        var scoring = program.scoringNotice || 'Course practice percentages are not official certification scores and cannot guarantee a passing result.';
+        var breadcrumb = '<div class="cert-breadcrumb lesson-cert-breadcrumb" aria-label="Breadcrumb"><a href="certifications.html">Certifications</a>';
         if (contextTrack) {
           breadcrumb += '<span>/</span><a href="certification?id=' + encodeURIComponent(contextTrack.id) + '">' + escapeHtml(certificationTrackLabel(contextTrack)) + '</a>';
         }
-        breadcrumb += '<span>/</span><span>' + (certificationSupplementalMode ? '补充课程' : '课程') + '</span></div>';
-        return breadcrumb + '<aside class="cert-notice lesson-cert-notice" aria-label="独立认证备考"><strong>独立备考</strong><p>' + escapeHtml(disclaimer) + '</p><p>' + escapeHtml(scoring) + '</p></aside>';
+        breadcrumb += '<span>/</span><span>' + (certificationSupplementalMode ? 'Supplemental lesson' : 'Lesson') + '</span></div>';
+        return breadcrumb + '<aside class="cert-notice lesson-cert-notice" aria-label="Independent certification preparation"><strong>Independent preparation</strong><p>' + escapeHtml(disclaimer) + '</p><p>' + escapeHtml(scoring) + '</p></aside>';
       }
 
       function buildTOC() {
@@ -4037,7 +4732,7 @@
           return;
         }
 
-        var headings = article.querySelectorAll('h2, h3');
+        var headings = article.querySelectorAll('h2, h3, h4');
         if (!headings.length) {
           sidebar.innerHTML = '';
           sidebar.removeAttribute('aria-hidden');
@@ -4072,8 +4767,8 @@
           return candidate;
         }
 
-        var html = '<div class="toc-header">本页目录</div>';
-        html += '<nav aria-label="本页目录"><ul class="toc-nav">';
+        var html = '<div class="toc-header">On this page</div>';
+        html += '<nav aria-label="On this page"><ul class="toc-nav">';
         for (var i = 0; i < headings.length; i++) {
           var heading = headings[i];
           var level = heading.tagName.toLowerCase();
@@ -4090,14 +4785,14 @@
 
         sidebar.querySelectorAll('.toc-link').forEach(function (a) {
           a.addEventListener('click', function (e) {
-            var href = a.getAttribute('href');
-            if (!href || href.charAt(0) !== '#') return;
+            var href = linkFragment(a);
+            if (!href || !isPlainClick(e)) return;
             var id = href.slice(1);
             var target = document.getElementById(id);
             if (!target) return;
             e.preventDefault();
             target.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
-            history.replaceState(null, '', '#' + id);
+            history.replaceState(null, '', location.pathname + location.search + '#' + id);
             if (!target.hasAttribute('tabindex')) {
               target.setAttribute('tabindex', '-1');
               target.addEventListener('blur', function blurHandler() {
@@ -4140,8 +4835,7 @@
           sidebar._tocActiveId = id;
 
           links.forEach(function (link) {
-            var href = link.getAttribute('href');
-            var match = href && href.charAt(0) === '#' ? href.slice(1) : '';
+            var match = linkFragment(link).slice(1);
             if (match === id) link.classList.add('active');
             else link.classList.remove('active');
           });
@@ -4223,381 +4917,8 @@
         return m ? m[1] : 'Lesson';
       }
 
-      function parseMd(md) {
-        var lines = md.split(/\r?\n/);
-        var out = '';
-        var inCodeBlock = false;
-        var codeLang = '';
-        var codeLines = [];
-        var inTable = false;
-        var tableRows = [];
-        var inList = false;
-        var listType = '';
-        var listItems = [];
-        var firstBlockquoteDone = false;
-        var firstParaAfterMottoDone = false;
-        var inBlockquote = false;
-        var blockquoteLines = [];
-        var mermaidBlocks = 0;
-        var inLabChallenge = false;
-
-        function flushLabChallenge() {
-          if (!inLabChallenge) return '';
-          inLabChallenge = false;
-          return '</div>';
-        }
-
-        function flushList() {
-          if (!inList) return '';
-          inList = false;
-          var tag = listType === 'ol' ? 'ol' : 'ul';
-          var h = '<' + tag + '>';
-          for (var li = 0; li < listItems.length; li++) {
-            h += '<li>' + inlineFormat(listItems[li]) + '</li>';
-          }
-          h += '</' + tag + '>';
-          listItems = [];
-          return h;
-        }
-
-        function flushTable() {
-          if (!inTable) return '';
-          inTable = false;
-          if (tableRows.length < 2) return '';
-          var headers = tableRows[0];
-          var isKeyTerms = false;
-          for (var th = 0; th < headers.length; th++) {
-            if (headers[th].toLowerCase().indexOf('what people say') >= 0 || headers[th].toLowerCase().indexOf('people say') >= 0) {
-              isKeyTerms = true;
-            }
-          }
-          var h = '<div class="table-wrap' + (isKeyTerms ? ' key-terms-table' : '') + '"><table><thead><tr>';
-          for (var ti = 0; ti < headers.length; ti++) {
-            h += '<th>' + inlineFormat(headers[ti].trim()) + '</th>';
-          }
-          h += '</tr></thead><tbody>';
-          for (var ri = 2; ri < tableRows.length; ri++) {
-            var cells = tableRows[ri];
-            h += '<tr>';
-            for (var ci = 0; ci < headers.length; ci++) {
-              var cls = '';
-              if (isKeyTerms) {
-                var headerLower = (headers[ci] || '').toLowerCase();
-                if (headerLower.indexOf('say') >= 0) cls = ' class="col-says"';
-              }
-              h += '<td' + cls + '>' + inlineFormat((cells[ci] || '').trim()) + '</td>';
-            }
-            h += '</tr>';
-          }
-          h += '</tbody></table></div>';
-          tableRows = [];
-          return h;
-        }
-
-        function flushBlockquote() {
-          if (!inBlockquote) return '';
-          inBlockquote = false;
-          var text = blockquoteLines.join(' ');
-          blockquoteLines = [];
-          if (!firstBlockquoteDone) {
-            firstBlockquoteDone = true;
-            return '<div class="motto">' + inlineFormat(text) + '</div>';
-          }
-          return '<blockquote><p>' + inlineFormat(text) + '</p></blockquote>';
-        }
-
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i];
-
-          if (inCodeBlock) {
-            if (line.match(/^```\s*$/)) {
-              inCodeBlock = false;
-              var raw = codeLines.join('\n');
-              if (codeLang === 'figure') {
-                out += '<div class="lesson-figure" data-figure="' + escapeHtml(raw.trim()) + '"></div>';
-              } else if (codeLang === 'mermaid') {
-                mermaidBlocks++;
-                out += '<div class="mermaid-container">';
-                out += '<div class="mermaid-block" data-mermaid-index="' + mermaidBlocks + '">';
-                out += '<div class="mermaid-toolbar">';
-                out += '<button type="button" class="mermaid-btn mermaid-expand" data-mermaid-index="' + mermaidBlocks + '">展开</button>';
-                out += '</div>';
-                out += '<pre class="mermaid mermaid-source" id="mermaid-' + mermaidBlocks + '">' + escapeHtml(raw) + '</pre>';
-                out += '<div class="mermaid-render" id="mermaid-render-' + mermaidBlocks + '"></div>';
-                out += '</div>';
-                out += '</div>';
-              } else {
-                out += renderCodeBlock(raw, codeLang);
-              }
-              codeLines = [];
-              codeLang = '';
-            } else {
-              codeLines.push(line);
-            }
-            continue;
-          }
-
-          var codeStart = line.match(/^```(\w*)/);
-          if (codeStart) {
-            out += flushList();
-            out += flushTable();
-            out += flushBlockquote();
-            inCodeBlock = true;
-            codeLang = codeStart[1] || '';
-            codeLines = [];
-            continue;
-          }
-
-          if (line.match(/^\s*\|.*\|\s*$/)) {
-            out += flushList();
-            out += flushBlockquote();
-            if (!inTable) inTable = true;
-            tableRows.push(splitTableRow(line));
-            continue;
-          } else if (inTable) {
-            out += flushTable();
-          }
-
-          if (line.match(/^>\s/)) {
-            out += flushList();
-            out += flushTable();
-            if (!inBlockquote) inBlockquote = true;
-            blockquoteLines.push(line.replace(/^>\s?/, ''));
-            continue;
-          } else if (inBlockquote) {
-            out += flushBlockquote();
-          }
-
-          var h1 = line.match(/^# (.+)/);
-          if (h1) {
-            out += flushList();
-            out += flushLabChallenge();
-            var slug = slugify(h1[1]);
-            out += '<h1 id="' + slug + '">' + inlineFormat(h1[1]) + '</h1>';
-            continue;
-          }
-
-          var h2 = line.match(/^## (.+)/);
-          if (h2) {
-            out += flushList();
-            var slug2 = slugify(h2[1]);
-            var sectionClass = '';
-            var txt = h2[1].toLowerCase();
-            if (txt.indexOf('build it') >= 0 || txt.indexOf('build ') === 0) sectionClass = ' section-build';
-            else if (txt.indexOf('use it') >= 0 || txt.indexOf('use ') === 0) sectionClass = ' section-use';
-            else if (txt.indexOf('ship it') >= 0 || txt.indexOf('ship ') === 0) sectionClass = ' section-ship';
-            if (txt.indexOf('learning objectives') >= 0) {
-              var objItems = [];
-              for (var lo = i + 1; lo < lines.length; lo++) {
-                var loLine = lines[lo];
-                if (loLine.match(/^[-*]\s+(.+)/)) {
-                  objItems.push(loLine.replace(/^[-*]\s+/, ''));
-                } else if (loLine.trim() === '') {
-                  continue;
-                } else {
-                  break;
-                }
-              }
-              out += '<div class="learning-objectives"><div class="learning-objectives-title">学习目标（Learning Objectives）</div><ul>';
-              for (var oi = 0; oi < objItems.length; oi++) {
-                out += '<li>' + inlineFormat(objItems[oi]) + '</li>';
-              }
-              out += '</ul></div>';
-              i = lo - 1;
-              continue;
-            }
-            if (txt.indexOf('lab challenge') >= 0) {
-              out += flushLabChallenge();
-              inLabChallenge = true;
-              out += '<div class="lab-challenge">';
-              out += '<h2 id="' + slug2 + '">&#128171; 实验挑战（Lab Challenge）</h2>';
-              continue;
-            }
-            out += flushLabChallenge();
-            out += '<h2 id="' + slug2 + '" class="' + sectionClass + '">' + inlineFormat(h2[1]) + '</h2>';
-            continue;
-          }
-
-          var h3 = line.match(/^### (.+)/);
-          if (h3) {
-            out += flushList();
-            var slug3 = slugify(h3[1]);
-            out += '<h3 id="' + slug3 + '">' + inlineFormat(h3[1]) + '</h3>';
-            continue;
-          }
-
-          if (line.match(/^---+$/)) {
-            out += flushList();
-            out += '<hr>';
-            continue;
-          }
-
-          var ulMatch = line.match(/^[-*]\s+(.+)/);
-          if (ulMatch) {
-            out += flushTable();
-            out += flushBlockquote();
-            if (!inList || listType !== 'ul') {
-              out += flushList();
-              inList = true;
-              listType = 'ul';
-            }
-            listItems.push(ulMatch[1]);
-            continue;
-          }
-
-          var olMatch = line.match(/^\d+\.\s+(.+)/);
-          if (olMatch) {
-            out += flushTable();
-            out += flushBlockquote();
-            if (!inList || listType !== 'ol') {
-              out += flushList();
-              inList = true;
-              listType = 'ol';
-            }
-            listItems.push(olMatch[1]);
-            continue;
-          }
-
-          if (inList) {
-            out += flushList();
-          }
-
-          if (line.trim() === '') {
-            continue;
-          }
-
-          var paraClass = '';
-          if (firstBlockquoteDone && !firstParaAfterMottoDone) {
-            var isMetaLine = line.match(/^\*\*[^*]+\*\*\s*:/);
-            if (!isMetaLine) {
-              paraClass = ' class="drop-cap"';
-              firstParaAfterMottoDone = true;
-            }
-          }
-
-          var metaMatch = line.match(/^\*\*([^*]+)\*\*:\s*(.+)/);
-          if (metaMatch && !firstParaAfterMottoDone) {
-            out += '<div class="lesson-meta-tag"><strong>' + escapeHtml(({ Type: '类型', Languages: '语言', Prerequisites: '先修要求', Time: '时间' })[metaMatch[1]] || metaMatch[1]) + ':</strong> ' + inlineFormat(({ Learn: '学习', Build: '动手实现（Build）', Reference: '参考', Capstone: '综合实践（Capstone）', None: '无' })[metaMatch[2]] || metaMatch[2]) + '</div>';
-            continue;
-          }
-
-          out += '<p' + paraClass + '>' + inlineFormat(line) + '</p>';
-        }
-
-        out += flushList();
-        out += flushTable();
-        out += flushBlockquote();
-        out += flushLabChallenge();
-
-        return out;
-      }
-
-      function splitTableRow(line) {
-        // Split a markdown table row on cell delimiters while respecting
-        // escaped pipes (P(X\|Y)) and pipes inside inline-code spans (`a | b`).
-        var cells = [];
-        var cur = '';
-        var inCode = false;
-        for (var i = 0; i < line.length; i++) {
-          var ch = line.charAt(i);
-          if (ch === '\\' && line.charAt(i + 1) === '|') {
-            cur += '|';
-            i++;
-            continue;
-          }
-          if (ch === '`') {
-            inCode = !inCode;
-            cur += ch;
-            continue;
-          }
-          if (ch === '|' && !inCode) {
-            cells.push(cur);
-            cur = '';
-            continue;
-          }
-          cur += ch;
-        }
-        cells.push(cur);
-        if (cells.length && cells[0].trim() === '') cells.shift();
-        if (cells.length && cells[cells.length - 1].trim() === '') cells.pop();
-        return cells.map(function (c) { return c.trim(); });
-      }
-
-      function inlineFormat(text) {
-        text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        text = text.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-        text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-        text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, href) {
-          if (/^https?:\/\/|^mailto:/i.test(href)) {
-            return '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>';
-          }
-          return label;
-        });
-        return text;
-      }
-
       function slugify(text) {
-        return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      }
-
-      function renderCodeBlock(code, lang) {
-        var highlighted = highlightSyntax(escapeHtml(code), lang);
-        var langLabel = lang ? '<span class="code-lang">' + escapeHtml(lang) + '</span>' : '';
-        return '<pre>' + langLabel + '<button class="code-copy" data-code="' + escapeAttr(code) + '">复制</button><code>' + highlighted + '</code></pre>';
-      }
-
-      function highlightSyntax(code, lang) {
-        var keywords, commentPattern;
-
-        if (lang === 'python' || lang === 'py') {
-          keywords = /\b(def|class|return|if|elif|else|for|while|in|import|from|as|with|try|except|finally|raise|yield|lambda|not|and|or|is|None|True|False|print|self|pass|break|continue|assert|global)\b/g;
-          commentPattern = /(#[^\n]*)/g;
-        } else if (lang === 'julia') {
-          keywords = /\b(function|end|if|elseif|else|for|while|in|using|import|return|struct|mutable|abstract|type|module|export|let|const|begin|do|try|catch|finally|throw|true|false|nothing|println)\b/g;
-          commentPattern = /(#[^\n]*)/g;
-        } else if (lang === 'javascript' || lang === 'js' || lang === 'typescript' || lang === 'ts') {
-          keywords = /\b(function|const|let|var|return|if|else|for|while|class|new|this|import|export|from|async|await|try|catch|throw|typeof|instanceof|true|false|null|undefined|console)\b/g;
-          commentPattern = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g;
-        } else if (lang === 'rust') {
-          keywords = /\b(fn|let|mut|struct|enum|impl|trait|pub|use|mod|self|super|crate|return|if|else|for|while|loop|match|async|await|true|false|None|Some|Ok|Err|println)\b/g;
-          commentPattern = /(\/\/[^\n]*)/g;
-        } else {
-          keywords = /\b(function|def|class|return|if|else|for|while|import|from|const|let|var|true|false|null|None|print|println)\b/g;
-          commentPattern = /(#[^\n]*|\/\/[^\n]*)/g;
-        }
-
-        var tokens = [];
-        function stash(match) {
-          var id = '\x00TOK' + tokens.length + '\x00';
-          tokens.push(match);
-          return id;
-        }
-
-        code = code.replace(commentPattern, function (m) { return stash('<span class="syn-comment">' + m + '</span>'); });
-        code = code.replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;|&#39;(?:[^&]|&(?!#39;))*?&#39;|&quot;&quot;&quot;[\s\S]*?&quot;&quot;&quot;)/g, function (m) { return stash('<span class="syn-string">' + m + '</span>'); });
-        code = code.replace(/"([^"]*?)"/g, function (m) { return stash('<span class="syn-string">' + m + '</span>'); });
-
-        code = code.replace(keywords, '<span class="syn-keyword">$1</span>');
-        code = code.replace(/\b(\d+\.?\d*)\b/g, '<span class="syn-number">$1</span>');
-
-        for (var ti = 0; ti < tokens.length; ti++) {
-          code = code.replace('\x00TOK' + ti + '\x00', tokens[ti]);
-        }
-        return code;
-      }
-
-      function initCodeCopy() {
-        document.querySelectorAll('.code-copy').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var code = btn.getAttribute('data-code');
-            navigator.clipboard.writeText(code).then(function () {
-              btn.textContent = '已复制！';
-              setTimeout(function () { btn.textContent = '复制'; }, 1500);
-            });
-          });
-        });
+        return window.AIFSLessonMarkdown.slugify(text);
       }
 
       function initializeMermaid(mermaid) {
@@ -4625,6 +4946,105 @@
         return mermaidPromise;
       }
 
+      var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/';
+      var KATEX_JS_SRI = 'sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp';
+      var KATEX_CSS_SRI = 'sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA';
+      var katexPromise = null;
+
+      function loadKatex() {
+        if (window.katex) return Promise.resolve(window.katex);
+        if (!katexPromise) {
+          katexPromise = new Promise(function (resolve, reject) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = KATEX_BASE + 'katex.min.css';
+            link.integrity = KATEX_CSS_SRI;
+            link.crossOrigin = 'anonymous';
+            document.head.appendChild(link);
+            var script = document.createElement('script');
+            script.src = KATEX_BASE + 'katex.min.js';
+            script.integrity = KATEX_JS_SRI;
+            script.crossOrigin = 'anonymous';
+            script.onload = function () {
+              if (window.katex) {
+                resolve(window.katex);
+                return;
+              }
+              katexPromise = null;
+              reject(new Error('katex loaded without defining window.katex'));
+            };
+            script.onerror = function () {
+              katexPromise = null;
+              reject(new Error('katex failed to load'));
+            };
+            document.head.appendChild(script);
+          });
+        }
+        return katexPromise;
+      }
+
+      var LESSON_SECTION_GUIDES = {
+        'build-it': 'Type this code in your own file and run it after each step.',
+        'use-it': 'Install the library in a virtual environment, then compare its result with your Build It result.',
+        'ship-it': 'Open the file in this lesson\'s outputs/ folder and use it in your own work.',
+        exercises: 'Say the task again, predict a small case by hand, then write the smallest version that works.',
+        summary: 'Bookmark the key formulas and concepts here for quick review before exercises or projects.'
+      };
+
+      function renderSectionGuides(article) {
+        if (!article || currentLang() !== 'en') return;
+        Object.keys(LESSON_SECTION_GUIDES).forEach(function (id) {
+          var heading = article.querySelector('h2#' + id);
+          if (!heading) return;
+          var note = document.createElement('p');
+          note.className = 'lesson-section-guide';
+          note.appendChild(document.createTextNode(LESSON_SECTION_GUIDES[id] + ' '));
+          var link = document.createElement('a');
+          link.href = 'how-to-learn.html#' + id;
+          link.textContent = 'How to work this part';
+          note.appendChild(link);
+          heading.insertAdjacentElement('afterend', note);
+        });
+        var hints = article.querySelector('h3#hints');
+        if (!hints) return;
+        var details = document.createElement('details');
+        details.className = 'lesson-hints';
+        var summary = document.createElement('summary');
+        summary.textContent = 'Hints: open after you try the exercises';
+        details.appendChild(summary);
+        var node = hints.nextElementSibling;
+        while (node && !/^H[12]$/.test(node.tagName) && node.tagName !== 'NAV' && !node.classList.contains('ai-panels')) {
+          var next = node.nextElementSibling;
+          details.appendChild(node);
+          node = next;
+        }
+        details.id = hints.id;
+        hints.parentNode.replaceChild(details, hints);
+      }
+
+      function renderMathBlocks(root) {
+        var nodes = (root || document).querySelectorAll('.math-inline:not([data-math-rendered]), .math-display:not([data-math-rendered])');
+        if (!nodes.length) return Promise.resolve();
+        return loadKatex().then(function (katex) {
+          Array.prototype.forEach.call(nodes, function (node) {
+            if (!node.isConnected) return;
+            var tex = node.textContent;
+            try {
+              katex.render(tex, node, {
+                displayMode: node.classList.contains('math-display'),
+                throwOnError: true,
+                strict: 'ignore',
+                trust: false
+              });
+              node.setAttribute('data-math-rendered', '');
+            } catch (error) {
+              node.textContent = tex;
+              node.setAttribute('title', String(error && error.message || error));
+            }
+          });
+        }).catch(function () {});
+      }
+
       function renderMermaidBlocks(root) {
         var sources = (root || document).querySelectorAll('pre.mermaid.mermaid-source');
         if (!sources.length) return Promise.resolve();
@@ -4646,7 +5066,7 @@
           sources.forEach(function (source) {
             var block = source.closest('.mermaid-block');
             var target = block && block.querySelector('.mermaid-render');
-            if (target) target.innerHTML = '<p>无法渲染图表。</p>';
+            if (target) target.innerHTML = '<p>Diagram could not be rendered.</p>';
           });
         });
       }
@@ -4737,7 +5157,7 @@
           var target = document.getElementById('mermaid-render-' + idx);
           if (!target) return;
           var def = mermaidPreprocess(pre.textContent);
-          target.innerHTML = '<div class="panel-loading">正在渲染图表…</div>';
+          target.innerHTML = '<div class="panel-loading">Rendering diagram...</div>';
 
           var token = ++mermaidRenderSeq;
           target._mermaidRenderToken = token;
@@ -4747,7 +5167,7 @@
             target.innerHTML = result.svg;
           }).catch(function () {
             if (target._mermaidRenderToken !== token) return;
-            target.innerHTML = '<p style="color:var(--text-muted);font-style:italic;">无法渲染图表。</p>';
+            target.innerHTML = '<p style="color:var(--text-muted);font-style:italic;">Diagram could not be rendered.</p>';
           });
         });
       }
@@ -4825,7 +5245,7 @@
         lastMermaidTrigger = triggerEl || document.activeElement;
         openMermaidIndex = idx;
 
-        if (title) title.textContent = '图表';
+        if (title) title.textContent = 'Diagram';
 
         overlay.classList.add('open');
         overlay.setAttribute('aria-hidden', 'false');
@@ -4848,7 +5268,7 @@
         if (!pre) return;
         var def = mermaidPreprocess(pre.textContent);
 
-        center.innerHTML = '<div class="panel-loading">正在渲染图表…</div>';
+        center.innerHTML = '<div class="panel-loading">Rendering diagram...</div>';
         var token = ++mermaidRenderSeq;
         center._mermaidRenderToken = token;
 
@@ -4857,7 +5277,7 @@
           center.innerHTML = result.svg;
         }).catch(function () {
           if (center._mermaidRenderToken !== token) return;
-          center.innerHTML = '<p style="color:var(--text-muted);font-style:italic;">无法渲染图表。</p>';
+          center.innerHTML = '<p style="color:var(--text-muted);font-style:italic;">Diagram could not be rendered.</p>';
         });
       }
 
@@ -4876,7 +5296,24 @@
         }
       }
 
-      function renderQuiz(data) {
+      function lessonSectionHeadings(article) {
+        return Array.prototype.slice.call(article.querySelectorAll('h2')).filter(function (h) {
+          return !h.closest('#aiPanels, #lessonActionPanel');
+        });
+      }
+
+      function insertQuizAt(article, headings, index, html) {
+        if (!html) return;
+        if (index < headings.length) {
+          headings[index].insertAdjacentHTML('beforebegin', html);
+          return;
+        }
+        var panels = article.querySelector('#aiPanels');
+        if (panels) panels.insertAdjacentHTML('beforebegin', html);
+        else article.insertAdjacentHTML('beforeend', html);
+      }
+
+      function renderQuiz(data, referenceIds) {
         var questions = data.questions || data;
         if (!questions || !questions.length) return;
         lessonQuizCorrectAnswers = Object.create(null);
@@ -4884,51 +5321,23 @@
         var article = document.querySelector('.lesson-article');
         if (!article) return;
 
-        var conceptH2 = article.querySelector('#the-concept, #concept');
-        var buildH2 = article.querySelector('#build-it, #build');
-        var keyTermsH2 = article.querySelector('#key-terms');
+        var headings = lessonSectionHeadings(article);
+        var place = window.AIFSLessonMarkdown.quizPlacement(headings.map(function (h) { return h.id; }), referenceIds);
 
-        var preQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'pre'; }), 'pre', '课前检查');
-        var checkQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'check'; }), 'check', '课中检查');
-        var postQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'post'; }), 'post', '课后测验');
+        var preQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'pre'; }), 'pre', 'Pre-Lesson Check');
+        var checkQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'check'; }), 'check', 'Mid-Lesson Check');
+        var postQuizHtml = buildQuizHtml(questions.filter(function (q) { return q.stage === 'post'; }), 'post', 'Post-Lesson Quiz');
 
         if (!preQuizHtml && !checkQuizHtml && !postQuizHtml) {
-          var allHtml = buildQuizHtml(questions, 'all', '测验');
-          if (allHtml && keyTermsH2) {
-            keyTermsH2.insertAdjacentHTML('beforebegin', allHtml);
-          } else if (allHtml) {
-            article.insertAdjacentHTML('beforeend', allHtml);
-          }
+          insertQuizAt(article, headings, place.post, buildQuizHtml(questions, 'all', 'Quiz'));
           restoreQuizAnswers();
           restoreHeadingHash();
           return;
         }
 
-        if (preQuizHtml && conceptH2) {
-          conceptH2.insertAdjacentHTML('beforebegin', preQuizHtml);
-        } else if (preQuizHtml && buildH2) {
-          buildH2.insertAdjacentHTML('beforebegin', preQuizHtml);
-        }
-
-        // Mid-lesson check: land between Build It and Use It if possible,
-        // otherwise fall back to before Use It / Ship It / Key Terms.
-        var useH2 = article.querySelector('#use-it, #use');
-        var shipH2 = article.querySelector('#ship-it, #ship');
-        if (checkQuizHtml && useH2) {
-          useH2.insertAdjacentHTML('beforebegin', checkQuizHtml);
-        } else if (checkQuizHtml && shipH2) {
-          shipH2.insertAdjacentHTML('beforebegin', checkQuizHtml);
-        } else if (checkQuizHtml && keyTermsH2) {
-          keyTermsH2.insertAdjacentHTML('beforebegin', checkQuizHtml);
-        } else if (checkQuizHtml) {
-          article.insertAdjacentHTML('beforeend', checkQuizHtml);
-        }
-
-        if (postQuizHtml && keyTermsH2) {
-          keyTermsH2.insertAdjacentHTML('beforebegin', postQuizHtml);
-        } else if (postQuizHtml) {
-          article.insertAdjacentHTML('beforeend', postQuizHtml);
-        }
+        insertQuizAt(article, headings, place.pre, preQuizHtml);
+        insertQuizAt(article, headings, place.check, checkQuizHtml);
+        insertQuizAt(article, headings, place.post, postQuizHtml);
 
         restoreQuizAnswers();
         restoreHeadingHash();
@@ -4961,7 +5370,7 @@
           }
           html += '</div>';
         }
-        html += '<div class="quiz-score" id="quiz-' + id + '-score"><div class="quiz-score-result" role="status" aria-live="polite"></div><button type="button" class="quiz-retry" onclick="resetLessonQuizSection(this)">重做本次检查</button></div>';
+        html += '<div class="quiz-score" id="quiz-' + id + '-score"><div class="quiz-score-result" role="status" aria-live="polite"></div><button type="button" class="quiz-retry" onclick="resetLessonQuizSection(this)">Retry this check</button></div>';
         html += '</div>';
         return html;
       }
@@ -4994,11 +5403,11 @@
           }
           if (i === chosen) option.classList.add('selected');
           if (i === chosen && i === correct) {
-            option.setAttribute('aria-label', accessibleLabel + '，已选择，正确');
+            option.setAttribute('aria-label', accessibleLabel + ', selected, correct');
           } else if (i === chosen) {
-            option.setAttribute('aria-label', accessibleLabel + '，已选择，错误');
+            option.setAttribute('aria-label', accessibleLabel + ', selected, incorrect');
           } else if (i === correct) {
-            option.setAttribute('aria-label', accessibleLabel + '，正确答案');
+            option.setAttribute('aria-label', accessibleLabel + ', correct answer');
           }
         }
         if (chosen !== correct) {
@@ -5014,7 +5423,7 @@
         if (exp) {
           if (certificationLesson) {
             if (!exp.hasAttribute('data-base-explanation')) exp.setAttribute('data-base-explanation', exp.textContent || '');
-            exp.textContent = (chosen === correct ? '正确。' : '不正确。') + exp.getAttribute('data-base-explanation');
+            exp.textContent = (chosen === correct ? 'Correct. ' : 'Not quite. ') + exp.getAttribute('data-base-explanation');
           }
           exp.classList.add('visible');
         }
@@ -5044,8 +5453,8 @@
           var resultEl = scoreEl.querySelector('.quiz-score-result');
           if (!resultEl) return;
           resultEl.textContent = complete
-            ? correctCount + '/' + allQs.length + ' 道正确'
-            : answeredQs.length + '/' + allQs.length + ' 道已作答。请查看反馈，准备好后重试。';
+            ? correctCount + '/' + allQs.length + ' correct'
+            : answeredQs.length + '/' + allQs.length + ' answered. Review the feedback, then retry when ready.';
           scoreEl.classList.add('visible');
         }
       }
@@ -5098,7 +5507,7 @@
           if (result) result.textContent = '';
         }
         var status = section.querySelector('.quiz-reset-status');
-        if (status) status.textContent = '本次检查已重置。请为每道题重新选择答案。';
+        if (status) status.textContent = 'This check was reset. Choose a new answer for each question.';
         var firstOption = section.querySelector('.quiz-option:not(:disabled)');
         if (firstOption) firstOption.focus();
       }
@@ -5133,20 +5542,20 @@
           if (flatLessons[ni].isReadable) { next = flatLessons[ni]; break; }
         }
 
-        var nav = '<nav class="lesson-nav-bottom" aria-label="课程导航">';
+        var nav = '<nav class="lesson-nav-bottom" aria-label="Lesson navigation">';
         var trackSuffix = certificationMode
           ? '&track=' + encodeURIComponent(certificationTrack.id)
           : learningPathMode ? '&learningPath=' + encodeURIComponent(learningPath.id) : '';
         if (prev) {
           nav += '<a class="lesson-nav-btn prev" href="lesson?path=' + encodeURIComponent(prev.path) + trackSuffix + '">';
-          nav += '<span class="nav-label">&larr; 上一课</span>';
+          nav += '<span class="nav-label">&larr; Previous</span>';
           nav += '<span class="nav-title">' + escapeHtml(prev.lessonName) + '</span>';
           nav += '</a>';
         }
         if (next) {
           var nextLocked = learningPathMode && learningPathEntryLocked(next);
           nav += '<a class="lesson-nav-btn next' + (learningPathMode ? learningPathGateClass(next) : '') + '" href="lesson?path=' + encodeURIComponent(next.path) + trackSuffix + '"' + (learningPathMode ? learningPathGateAttributes(next) : '') + '>';
-          nav += '<span class="nav-label" data-learning-path-gate-label>' + (nextLocked ? '未解锁' : '下一课 &rarr;') + '</span>';
+          nav += '<span class="nav-label" data-learning-path-gate-label>' + (nextLocked ? 'Locked' : 'Next &rarr;') + '</span>';
           nav += '<span class="nav-title">' + escapeHtml(next.lessonName) + '</span>';
           nav += '</a>';
         }
@@ -5225,11 +5634,11 @@
       }
 
       function outputBadgeLabel(type, filename) {
-        if (type === 'prompt') return '提示词（Prompt）';
-        if (type === 'skill') return '技能（Skill）';
-        if (type === 'agent') return '智能体（Agent）';
+        if (type === 'prompt') return 'Prompt';
+        if (type === 'skill') return 'Skill';
+        if (type === 'agent') return 'Agent';
         var extension = String(filename || '').match(/\.([a-z0-9]+)$/i);
-        return extension ? extension[1].toUpperCase() + ' 交付物（Artifact）' : '交付物（Artifact）';
+        return extension ? extension[1].toUpperCase() + ' output' : 'Output';
       }
 
       function langIcon(filename) {
@@ -5292,7 +5701,7 @@
           link.href = href;
           link.target = '_blank';
           link.rel = 'noopener';
-          link.textContent = label || '查看源码';
+          link.textContent = label || 'Open source';
           fallback.appendChild(link);
         }
         target.appendChild(fallback);
@@ -5302,7 +5711,7 @@
         outputsEl.classList.remove('panel-loading');
         var visibleOutputs = Array.isArray(data) ? data.filter(isRenderableOutput) : [];
         if (visibleOutputs.length === 0) {
-          renderPanelFallback(outputsEl, '本课没有独立交付物，课程本身即为交付内容。', '', '');
+          renderPanelFallback(outputsEl, 'This lesson has no separate output artifact. The lesson itself is the deliverable.', '', '');
           return;
         }
 
@@ -5312,12 +5721,12 @@
           var filename = outputFileName(file);
           var type = outputType(file);
           var badgeClass = type;
-          var badgeText = type === 'skill' && file.bundle ? '技能包（Skill bundle）' : outputBadgeLabel(type, filename);
+          var badgeText = type === 'skill' && file.bundle ? 'Skill bundle' : outputBadgeLabel(type, filename);
           var installId = 'install-hint-' + idx;
           var installHint = '';
           var installCommand = '';
           var viewUrl = lessonFileViewUrl(file);
-          var viewLabel = file.bundle ? '打开 SKILL.md' : '打开文件';
+          var viewLabel = file.bundle ? 'Open SKILL.md' : 'Open file';
           var bundleUrl = '';
           var bundleLabel = '';
           if (file.bundle && file.bundlePath) {
@@ -5325,10 +5734,10 @@
             bundleUrl = source && typeof source.isLocal === 'function' && source.isLocal()
               ? source.repoUrl(file.bundlePath + '/')
               : REPO_TREE + file.bundlePath;
-            bundleLabel = '浏览技能包（' + (Array.isArray(file.files) ? file.files.length : 0) + ' 个文件）';
+            bundleLabel = 'Browse bundle (' + (Array.isArray(file.files) ? file.files.length : 0) + ' files)';
           }
           if (type === 'prompt') {
-            installHint = '粘贴到 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持提示词（Prompt）的智能体中';
+            installHint = 'Paste into Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads prompts';
           } else if (type === 'skill') {
             var skillName = file.kind === 'skill'
               ? file.name
@@ -5357,10 +5766,10 @@
             html += '<a class="output-btn" href="' + escapeAttr(bundleUrl) + '" target="_blank" rel="noopener">' + escapeHtml(bundleLabel) + '</a>';
           }
           if (installHint) {
-            html += '<button class="output-btn output-install-toggle" type="button" aria-expanded="false" aria-controls="' + installId + '">安装</button>';
+            html += '<button class="output-btn output-install-toggle" type="button" aria-expanded="false" aria-controls="' + installId + '">Install</button>';
           }
           if (installCommand) {
-            html += '<button class="output-btn output-install-copy" data-command="' + escapeAttr(installCommand) + '">复制安装命令</button>';
+            html += '<button class="output-btn output-install-copy" data-command="' + escapeAttr(installCommand) + '">Copy install</button>';
           }
           html += '</div>';
           if (installHint) {
@@ -5396,8 +5805,8 @@
         outputsEl.querySelectorAll('.output-install-copy').forEach(function (btn) {
           btn.addEventListener('click', function () {
             navigator.clipboard.writeText(btn.getAttribute('data-command')).then(function () {
-              btn.textContent = '已复制！';
-              setTimeout(function () { btn.textContent = '复制安装命令'; }, 1500);
+              btn.textContent = 'Copied!';
+              setTimeout(function () { btn.textContent = 'Copy install'; }, 1500);
             });
           });
         });
@@ -5406,7 +5815,7 @@
       function renderOutputsPanel(container) {
         var panel = document.createElement('div');
         panel.className = 'ai-panel ai-panel--compact ai-panel--outputs';
-        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">O</div><div class="ai-panel-title">本课交付内容</div></div><div class="ai-panel-subtitle">可立即使用的提示词（Prompt）、技能（Skill）和交付物（Artifact）</div><div id="outputsContent" class="panel-loading">正在加载交付物…</div>';
+        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">O</div><div class="ai-panel-title">What This Lesson Ships</div></div><div class="ai-panel-subtitle">Prompts, skills, and artifacts you can use right now</div><div id="outputsContent" class="panel-loading">Loading outputs...</div>';
         container.appendChild(panel);
 
         var outputsEl = panel.querySelector('#outputsContent');
@@ -5424,7 +5833,7 @@
             ? source.mergeLessonOutputs(lessonPath, directoryEntries, artifacts)
             : directoryEntries;
           if (outputs.length === 0) {
-            renderPanelFallback(outputsEl, '未找到本课的独立交付物。', REPO_TREE + lessonPath, '查看课程源码');
+            renderPanelFallback(outputsEl, 'No separate output artifacts were found for this lesson.', REPO_TREE + lessonPath, 'View lesson source');
             return;
           }
           renderOutputFiles(outputsEl, outputs);
@@ -5434,7 +5843,7 @@
       function renderCodeFiles(codeEl, data) {
         codeEl.classList.remove('panel-loading');
         if (!data || !Array.isArray(data) || data.length === 0) {
-          renderPanelFallback(codeEl, '本课没有独立可运行文件，请使用课内示例。', '', '');
+          renderPanelFallback(codeEl, 'This lesson has no separate runnable file. Use the worked examples in the lesson.', '', '');
           return;
         }
 
@@ -5447,8 +5856,8 @@
           html += '<div class="code-card-header"><span class="code-lang-icon">' + icon + '</span><span class="code-card-name">' + escapeHtml(file.name) + '</span><span class="code-card-size">' + formatSize(Number(file.size || 0)) + '</span></div>';
           html += '<div class="code-card-run">' + escapeHtml(runCmd) + '</div>';
           html += '<div class="code-card-actions">';
-          html += '<a class="code-card-btn" href="' + escapeAttr(lessonFileViewUrl(file)) + '" target="_blank" rel="noopener">打开文件</a>';
-          html += '<button class="code-card-btn code-card-copy" data-command="' + escapeAttr(runCmd) + '">复制命令</button>';
+          html += '<a class="code-card-btn" href="' + escapeAttr(lessonFileViewUrl(file)) + '" target="_blank" rel="noopener">Open file</a>';
+          html += '<button class="code-card-btn code-card-copy" data-command="' + escapeAttr(runCmd) + '">Copy command</button>';
           html += '</div>';
           html += '</div>';
         });
@@ -5458,8 +5867,8 @@
           btn.addEventListener('click', function () {
             var command = btn.getAttribute('data-command');
             navigator.clipboard.writeText(command).then(function () {
-              btn.textContent = '已复制！';
-              setTimeout(function () { btn.textContent = '复制命令'; }, 1500);
+              btn.textContent = 'Copied!';
+              setTimeout(function () { btn.textContent = 'Copy command'; }, 1500);
             });
           });
         });
@@ -5468,126 +5877,520 @@
       function renderCodePanel(container) {
         var panel = document.createElement('div');
         panel.className = 'ai-panel ai-panel--compact ai-panel--code';
-        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">C</div><div class="ai-panel-title">运行代码</div></div><div class="ai-panel-subtitle">需要在本地克隆仓库。请从仓库根目录（包含 README.md 和 phases/ 的目录）运行复制的命令。</div><div id="codeContent" class="panel-loading">正在加载代码文件…</div>';
+        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">C</div><div class="ai-panel-title">Run the Code</div></div><div class="ai-panel-subtitle">Requires a local clone. Run copied commands from the repository root, the directory containing README.md and phases/.</div><div id="codeContent" class="panel-loading">Loading code files...</div>';
         container.appendChild(panel);
 
         var codeEl = panel.querySelector('#codeContent');
         if (certificationLesson && certificationLesson.files) {
           renderCodeFiles(codeEl, certificationLesson.files.code || []);
+          playgroundAvailable().then(restorePlayground);
           return;
         }
 
-        repositoryDirectoryFetch(lessonPath + '/code', function (err, data) {
-          if (!codeEl || !codeEl.parentNode) return;
-          if (err || !data || !Array.isArray(data) || data.length === 0) {
-            renderPanelFallback(codeEl, '未找到本课的独立可运行文件。', REPO_TREE + lessonPath, '查看课程源码');
-            return;
-          }
-          renderCodeFiles(codeEl, data);
+        Promise.all([lookupPlayground(), playgroundAvailable()]).then(function (found) {
+          var item = found[0];
+          if (!codeEl.isConnected) return;
+          restorePlayground(found[1]);
+          if (found[1]) renderPlaygroundAction(panel, item);
+          renderSetupNote(panel, item);
+          repositoryDirectoryFetch(lessonPath + '/code', function (err, data) {
+            if (!codeEl || !codeEl.parentNode) return;
+            if (Array.isArray(data)) data = data.filter(function (file) { return !file.type || file.type === 'file'; });
+            if (err || !data || !Array.isArray(data) || data.length === 0) {
+              if (item) {
+                renderCodeFiles(codeEl, playgroundCodeFiles(item));
+                return;
+              }
+              renderPanelFallback(codeEl, 'No separate runnable files were found for this lesson.', REPO_TREE + lessonPath, 'View lesson source');
+              return;
+            }
+            renderCodeFiles(codeEl, data);
+          });
         });
       }
 
+      var playgroundRestore = params.get('playground') === '1';
+      var playgroundFullScreen = window.matchMedia ? window.matchMedia('(max-width: 640px), (max-width: 1279px) and (max-height: 560px)') : null;
+      var playground = { dock: null, body: null, state: null, view: null, opening: null, trigger: null };
+      var PLAYGROUND_NEEDS_UPDATE = 'This lesson uses async code that this browser cannot run. Use a current desktop browser, or run the lesson on your computer.';
+
+      var playgroundCheck = null;
+
+      function playgroundAvailable() {
+        if (!window.AIFSPlayground) return Promise.resolve(false);
+        if (!playgroundCheck) playgroundCheck = window.AIFSPlayground.available();
+        return playgroundCheck;
+      }
+
+      function lookupPlayground() {
+        if (certificationLesson || !window.AIFSPlayground) return Promise.resolve(null);
+        return window.AIFSPlayground.lookup(lessonPath);
+      }
+
+      function playgroundRuns(item) {
+        if (!item || item.run !== 'browser') return false;
+        if (!item.jspi) return true;
+        var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+        return !ios && typeof WebAssembly === 'object' && ('Suspending' in WebAssembly || 'Suspender' in WebAssembly);
+      }
+
+      function playgroundCodeFiles(item) {
+        var local = !!(window.AIFSContentSource && window.AIFSContentSource.isLocal());
+        return item.files.map(function (file) {
+          var filePath = lessonPath + '/code/' + file.name;
+          var entry = { name: file.name, size: file.size, path: filePath };
+          if (!local) entry.html_url = REPO_BLOB + filePath;
+          return entry;
+        });
+      }
+
+      function renderPlaygroundAction(panel, item) {
+        var subtitle = panel.querySelector('.ai-panel-subtitle');
+        if (!subtitle || !window.AIFSPlayground) return;
+        var runs = playgroundRuns(item);
+        var row = document.createElement('div');
+        row.className = 'lesson-code-run';
+        if (runs) {
+          subtitle.textContent = 'Runs in your browser with nothing to install. To run it on your computer, copy a command and run it from the repository root, the directory containing README.md and phases/.';
+          row.innerHTML = '<button class="btn btn-primary" type="button" data-playground-open>Run in browser</button>' +
+            '<span class="lesson-code-run-file">' + escapeHtml(item.entry) + '</span>';
+        } else {
+          row.innerHTML = '<button class="btn" type="button" data-playground-open>Open Playground</button>' +
+            '<span class="lesson-code-run-file">Run your own Python in scratch.py</span>';
+        }
+        subtitle.parentNode.insertBefore(row, subtitle.nextSibling);
+        if (item && !runs) {
+          var reason = document.createElement('p');
+          reason.className = 'lesson-code-reason';
+          reason.textContent = item.run === 'browser' ? PLAYGROUND_NEEDS_UPDATE : window.AIFSPlayground.reasonText(item);
+          row.parentNode.insertBefore(reason, row);
+        }
+        bindPlaygroundButton(row.querySelector('[data-playground-open]'));
+      }
+
+      function bindPlaygroundButton(button) {
+        if (playground.dock && !playground.dock.hidden) syncPlaygroundTriggers(true);
+        button.addEventListener('pointerenter', preloadPlayground);
+        button.addEventListener('focus', preloadPlayground);
+        button.addEventListener('click', function () { openPlayground(button, true); });
+      }
+
+      function addPlaygroundRunButtons(article) {
+        if (!article || !window.AIFSPlayground) return;
+        playgroundAvailable().then(function (ok) {
+          if (ok) placePlaygroundRunButtons(article);
+        });
+      }
+
+      function playgroundScript(blocks) {
+        var future = [];
+        var body = blocks.map(function (item) {
+          var node = item.querySelector('code');
+          var lines = (node ? node.textContent : '').split('\n').filter(function (line) {
+            if (/^from\s+__future__\s+import\b/.test(line)) {
+              if (future.indexOf(line.trim()) < 0) future.push(line.trim());
+              return false;
+            }
+            return !/^\s*[%!]/.test(line);
+          });
+          return lines.join('\n').replace(/\s+$/, '');
+        }).join('\n\n') + '\n';
+        return future.length ? future.join('\n') + '\n\n' + body : body;
+      }
+
+      function placePlaygroundRunButtons(article) {
+        var blocks = Array.prototype.slice.call(article.querySelectorAll('.cb[data-lang="python"]'));
+        blocks.forEach(function (block, index) {
+          var head = block.querySelector('.cb-head');
+          if (!head) return;
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'cb-try';
+          button.textContent = 'Run';
+          button.setAttribute('data-tip', playgroundRunTip(index));
+          button.setAttribute('aria-label', 'Run this code in the Playground' + (index ? ', together with the Python blocks above it' : ''));
+          head.insertBefore(button, head.querySelector('.cb-copy'));
+          button.addEventListener('pointerenter', preloadPlayground);
+          button.addEventListener('click', function () {
+            tryInPlayground(button, playgroundScript(blocks.slice(0, index + 1)));
+          });
+        });
+      }
+
+      function playgroundRunTip(index) {
+        if (index === 0) return 'Runs this block in the Playground';
+        if (index === 1) return 'Runs this block after the 1 Python block above it';
+        return 'Runs this block after the ' + index + ' Python blocks above it';
+      }
+
+      function tryInPlayground(button, code) {
+        openPlayground(button, false);
+        var ready = playground.view ? Promise.resolve(playground.view) : playground.opening;
+        if (!ready) return;
+        ready.then(function (view) {
+          if (view && playground.view === view && view.tryCode) view.tryCode(code);
+        }, function () {});
+      }
+
+      function preloadPlayground() {
+        if (window.AIFSPlayground) window.AIFSPlayground.preload();
+      }
+
+      function playgroundTriggers() {
+        return Array.prototype.slice.call(document.querySelectorAll('[data-playground-open]'));
+      }
+
+      function syncPlaygroundTriggers(open) {
+        playgroundTriggers().forEach(function (button) {
+          button.setAttribute('aria-controls', 'lessonPlayground');
+          button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      function playgroundDock() {
+        if (playground.dock) return playground.dock;
+        var dock = document.createElement('section');
+        dock.className = 'lesson-playground';
+        dock.id = 'lessonPlayground';
+        dock.setAttribute('aria-label', 'Playground');
+        dock.hidden = true;
+        dock.innerHTML = '<div class="lesson-playground-grip" role="separator" tabindex="0" aria-label="Resize the playground"></div>' +
+          '<div class="lesson-playground-bar"><span class="lesson-playground-title">Playground</span>' +
+          '<span class="lesson-playground-state" role="status" aria-live="polite"></span>' +
+          '<a class="code-card-btn lesson-playground-full" href="playground?path=' + encodeURIComponent(lessonPath) + '">Open full screen</a>' +
+          '<button class="code-card-btn" type="button" data-playground-close>Close</button></div>' +
+          '<div class="lesson-playground-body" tabindex="-1"></div>';
+        document.body.appendChild(dock);
+        dock.querySelector('[data-playground-close]').addEventListener('click', closePlayground);
+        dock.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape' || e.defaultPrevented) return;
+          e.preventDefault();
+          closePlayground();
+        });
+        dock.addEventListener('playground:run', recordPlaygroundRun);
+        if (playgroundFullScreen && playgroundFullScreen.addEventListener) playgroundFullScreen.addEventListener('change', syncPlaygroundInert);
+        playground.dock = dock;
+        bindPlaygroundGrip(dock.querySelector('.lesson-playground-grip'));
+        window.addEventListener('resize', applyPlaygroundSize);
+        applyPlaygroundSize();
+        playground.body = dock.querySelector('.lesson-playground-body');
+        playground.state = dock.querySelector('.lesson-playground-state');
+        return dock;
+      }
+
+      var PLAYGROUND_SIZE_KEY = 'aifs:playground-size';
+      var playgroundSide = window.matchMedia ? window.matchMedia('(min-width: 1280px)') : null;
+
+      function playgroundOnSide() {
+        return !!(playgroundSide && playgroundSide.matches);
+      }
+
+      var PLAYGROUND_MIN_HEIGHT = 420;
+      var playgroundSizes = null;
+
+      function playgroundLimits(side) {
+        if (side) return { min: 360, max: Math.max(360, window.innerWidth - 520) };
+        var bar = playground.dock && playground.dock.querySelector('.lesson-playground-bar');
+        var grip = playground.dock && playground.dock.querySelector('.lesson-playground-grip');
+        var chrome = (bar && bar.offsetHeight || 48) + (grip && grip.offsetHeight || 16);
+        var max = Math.max(240, window.innerHeight - 64);
+        return { min: Math.min(max, PLAYGROUND_MIN_HEIGHT + chrome), max: max };
+      }
+
+      function savedPlaygroundSize() {
+        if (playgroundSizes) return playgroundSizes;
+        try {
+          var saved = JSON.parse(localStorage.getItem(PLAYGROUND_SIZE_KEY) || '{}');
+          playgroundSizes = saved && typeof saved === 'object' ? saved : {};
+        } catch (_) {
+          playgroundSizes = {};
+        }
+        return playgroundSizes;
+      }
+
+      function clampPlaygroundSize(side, value) {
+        var limits = playgroundLimits(side);
+        return Math.round(Math.min(limits.max, Math.max(limits.min, value)));
+      }
+
+      function applyPlaygroundAxis(saved, side) {
+        var value = saved[side ? 'w' : 'h'];
+        var property = side ? '--pg-dock-w' : '--pg-sheet-h';
+        var style = document.documentElement.style;
+        if (typeof value === 'number') style.setProperty(property, clampPlaygroundSize(side, value) + 'px');
+        else style.removeProperty(property);
+      }
+
+      function applyPlaygroundSize() {
+        var saved = savedPlaygroundSize();
+        applyPlaygroundAxis(saved, true);
+        applyPlaygroundAxis(saved, false);
+        syncPlaygroundGrip();
+      }
+
+      function setPlaygroundSize(side, value) {
+        var saved = savedPlaygroundSize();
+        var key = side ? 'w' : 'h';
+        if (value === null) delete saved[key];
+        else saved[key] = clampPlaygroundSize(side, value);
+        try { localStorage.setItem(PLAYGROUND_SIZE_KEY, JSON.stringify(saved)); } catch (_) {}
+        applyPlaygroundSize();
+      }
+
+      function playgroundSize(side) {
+        var rect = playground.dock.getBoundingClientRect();
+        return side ? rect.width : rect.height;
+      }
+
+      function syncPlaygroundGrip() {
+        var grip = playground.dock && playground.dock.querySelector('.lesson-playground-grip');
+        if (!grip || playground.dock.hidden) return;
+        var side = playgroundOnSide();
+        var limits = playgroundLimits(side);
+        grip.setAttribute('aria-orientation', side ? 'vertical' : 'horizontal');
+        grip.setAttribute('aria-valuemin', String(limits.min));
+        grip.setAttribute('aria-valuemax', String(limits.max));
+        grip.setAttribute('aria-valuenow', String(Math.round(playgroundSize(side))));
+      }
+
+      function bindPlaygroundGrip(grip) {
+        var drag = null;
+        grip.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0) return;
+          var side = playgroundOnSide();
+          drag = { id: e.pointerId, side: side, start: side ? e.clientX : e.clientY, size: playgroundSize(side) };
+          grip.setPointerCapture(e.pointerId);
+          document.body.classList.add('lesson-pg-resizing');
+          e.preventDefault();
+        });
+        grip.addEventListener('pointermove', function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var moved = drag.start - (drag.side ? e.clientX : e.clientY);
+          setPlaygroundSize(drag.side, drag.size + moved);
+        });
+        function end(e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          drag = null;
+          document.body.classList.remove('lesson-pg-resizing');
+        }
+        grip.addEventListener('pointerup', end);
+        grip.addEventListener('pointercancel', end);
+        grip.addEventListener('dblclick', function () { setPlaygroundSize(playgroundOnSide(), null); });
+        grip.addEventListener('keydown', function (e) {
+          var side = playgroundOnSide();
+          var grow = side ? 'ArrowLeft' : 'ArrowUp';
+          var shrink = side ? 'ArrowRight' : 'ArrowDown';
+          var limits = playgroundLimits(side);
+          var size = playgroundSize(side);
+          var next = null;
+          if (e.key === grow) next = size + 32;
+          else if (e.key === shrink) next = size - 32;
+          else if (e.key === 'Home') next = limits.min;
+          else if (e.key === 'End') next = limits.max;
+          else return;
+          e.preventDefault();
+          setPlaygroundSize(side, next);
+        });
+      }
+
+      function playgroundAnchor() {
+        var article = document.querySelector('.lesson-article');
+        if (!article) return null;
+        var line = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-offset')) || 92;
+        var nodes = article.querySelectorAll('h1, h2, h3, h4, p, li, pre, table, figure, blockquote, .lesson-figure, .ai-panel');
+        for (var i = 0; i < nodes.length; i++) {
+          var rect = nodes[i].getBoundingClientRect();
+          if (rect.height > 0 && rect.top >= line) return { node: nodes[i], top: rect.top };
+        }
+        return null;
+      }
+
+      function keepPlaygroundAnchor(anchor) {
+        if (!anchor || !anchor.node.isConnected) return;
+        var shift = anchor.node.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(shift) >= 1) window.scrollTo({ top: window.scrollY + shift, behavior: 'instant' });
+      }
+
+      function setPlaygroundParam(open) {
+        if (!window.history || !window.history.replaceState) return;
+        var url = new URL(window.location.href);
+        if (open) url.searchParams.set('playground', '1');
+        else url.searchParams.delete('playground');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      }
+
+      function syncPlaygroundInert() {
+        var modal = !!(playground.dock && !playground.dock.hidden && playgroundFullScreen && playgroundFullScreen.matches);
+        ['.site-header', '.lesson-layout', '.lesson-sidebar-toggle'].forEach(function (selector) {
+          var node = document.querySelector(selector);
+          if (node) node.inert = modal;
+        });
+      }
+
+      function setPlaygroundOpen(open) {
+        var dock = playgroundDock();
+        var anchor = playgroundAnchor();
+        dock.hidden = !open;
+        document.body.classList.toggle('lesson-pg-open', open);
+        keepPlaygroundAnchor(anchor);
+        syncPlaygroundTriggers(open);
+        syncPlaygroundInert();
+        syncPlaygroundGrip();
+        setPlaygroundParam(open);
+        if (window.AIFSWalkthrough && window.AIFSWalkthrough.pauseSplit) window.AIFSWalkthrough.pauseSplit(open);
+        window.requestAnimationFrame(function () {
+          window.requestAnimationFrame(function () { keepPlaygroundAnchor(anchor); });
+        });
+      }
+
+      function openPlayground(trigger, moveFocus) {
+        if (!window.AIFSPlayground) return;
+        if (trigger) playground.trigger = trigger;
+        if (playground.view || playground.opening) {
+          if (moveFocus && playground.view) playground.view.focus();
+          return;
+        }
+        setPlaygroundOpen(true);
+        playground.body.textContent = '';
+        playground.state.textContent = 'Loading';
+        if (moveFocus) playground.body.focus({ preventScroll: true });
+        var heading = document.querySelector('.lesson-article h1');
+        var opening = window.AIFSPlayground.open(playground.body, lessonPath, {
+          title: heading ? heading.textContent.trim() : '',
+          layout: 'dock',
+          share: { url: new URL('playground?path=' + encodeURIComponent(lessonPath), document.baseURI).href }
+        });
+        playground.opening = opening;
+        opening.then(function (view) {
+          if (playground.opening !== opening) {
+            view.destroy();
+            return;
+          }
+          playground.opening = null;
+          playground.view = view;
+          playground.state.textContent = '';
+          if (moveFocus && playground.dock.contains(document.activeElement)) view.focus();
+        }, function () {
+          if (playground.opening !== opening) return;
+          playground.opening = null;
+          playground.state.textContent = '';
+          playground.body.innerHTML = '<p class="lesson-playground-error">The playground did not load. Check your connection, close this panel, and try again.</p>';
+        });
+      }
+
+      function closePlayground() {
+        if (!playground.dock || playground.dock.hidden) return;
+        var active = document.activeElement;
+        var returnFocus = !active || active === document.body || playground.dock.contains(active);
+        var view = playground.view;
+        playground.view = null;
+        playground.opening = null;
+        if (view) view.destroy();
+        playground.body.textContent = '';
+        playground.state.textContent = '';
+        setPlaygroundOpen(false);
+        var trigger = playground.trigger && playground.trigger.isConnected ? playground.trigger : playgroundTriggers()[0];
+        if (returnFocus && trigger) trigger.focus({ preventScroll: true });
+      }
+
+      function restorePlayground(available) {
+        if (!playgroundRestore) return;
+        playgroundRestore = false;
+        if (available) openPlayground(null, false);
+        else setPlaygroundParam(false);
+      }
+
+      function recordPlaygroundRun(event) {
+        var detail = event.detail || {};
+        if (detail.path !== lessonPath || !detail.lesson || detail.exitCode !== 0 || !window.AIFSProgress) return;
+        window.AIFSProgress.setCheckpoint(lessonPath, 'ran', true, 'browser');
+        syncLessonActionProgress();
+      }
+
       function getQuizQuestions() {
-        var pathLower = (lessonPath || '').toLowerCase();
-        var lessonName = '';
-        if (currentLessonIndex >= 0) lessonName = flatLessons[currentLessonIndex].lessonName;
+        var pathParts = (lessonPath || '').toLowerCase().split('/');
+        var phaseTokens = pathParts[0] === 'phases' && pathParts[1] ? pathParts[1].split('-') : [];
+        function phaseHas(words) {
+          return words.some(function (word) { return phaseTokens.indexOf(word) >= 0; });
+        }
 
-        if (pathLower.indexOf('math') >= 0 || pathLower.indexOf('linear-algebra') >= 0 || pathLower.indexOf('calculus') >= 0) {
+        if (phaseHas(['math', 'linear', 'algebra', 'calculus'])) {
           return [
-            { q: '点积（Dot product）衡量两个向量之间的什么？', opts: ['它们的和', '它们的对齐程度', '它们的叉积（Cross product）', '它们之间的距离'], answer: 1, explain: '点积衡量两个向量的相似或对齐程度。点积为零时，向量正交（Orthogonal）。' },
-            { q: '函数梯度（Gradient）指向哪里？', opts: ['最小值', '最陡上升方向', '最近的鞍点（Saddle point）', '随机方向'], answer: 1, explain: '梯度始终指向增长最快的方向。梯度下降（Gradient Descent）沿相反方向移动以寻找最小值。' },
-            { q: '形状 (3, 5) 的矩阵乘以形状 (5, 2) 的矩阵，结果是什么形状？', opts: ['(3, 2)', '(5, 5)', '(3, 5)', '(2, 3)'], answer: 0, explain: '矩阵乘法（Matrix multiplication）：(m, n) x (n, p) = (m, p)，所以 (3, 5) x (5, 2) = (3, 2)。' }
+            { q: 'What does a dot product measure between two vectors?', opts: ['Their sum', 'How aligned they are', 'Their cross product', 'The distance between them'], answer: 1, explain: 'The dot product measures the similarity or alignment between two vectors. When it is zero, the vectors are orthogonal.' },
+            { q: 'What does the gradient of a function point toward?', opts: ['The minimum', 'The steepest ascent', 'The nearest saddle point', 'A random direction'], answer: 1, explain: 'The gradient always points in the direction of steepest increase. Gradient descent moves opposite to the gradient to find minima.' },
+            { q: 'A matrix with shape (3, 5) multiplied by (5, 2) produces what shape?', opts: ['(3, 2)', '(5, 5)', '(3, 5)', '(2, 3)'], answer: 0, explain: 'Matrix multiplication: (m, n) x (n, p) = (m, p). So (3, 5) x (5, 2) = (3, 2).' }
           ];
         }
 
-        if (pathLower.indexOf('ml') >= 0 || pathLower.indexOf('regression') >= 0 || pathLower.indexOf('classification') >= 0 || pathLower.indexOf('supervised') >= 0) {
+        if (phaseHas(['ml', 'regression', 'classification', 'supervised'])) {
           return [
-            { q: '机器学习中损失函数（Loss function）的作用是什么？', opts: ['生成数据', '衡量预测误差', '选择特征', '划分数据'], answer: 1, explain: '损失函数量化预测值与真实值的差异。优化器（Optimizer）在训练中最小化该值。' },
-            { q: '为什么将数据划分为训练集和测试集？', opts: ['节省内存', '评估未见数据上的泛化能力', '加快训练', '缩小数据集'], answer: 1, explain: '测试集充当未见数据，揭示模型是记住了训练数据，还是学到了可泛化的模式。' },
-            { q: '过拟合（Overfitting）是什么意思？', opts: ['模型过于简单', '模型记住了训练数据，却无法处理新数据', '模型训练太慢', '损失太低'], answer: 1, explain: '模型学到噪声而非有效信号，导致训练数据表现好、新数据表现差，这就是过拟合。' }
+            { q: 'What is the purpose of a loss function in machine learning?', opts: ['To generate data', 'To measure how wrong predictions are', 'To select features', 'To split data'], answer: 1, explain: 'A loss function quantifies the difference between predicted and actual values. The optimizer minimizes this value during training.' },
+            { q: 'Why do we split data into train and test sets?', opts: ['To save memory', 'To evaluate generalization on unseen data', 'To make training faster', 'To reduce the dataset size'], answer: 1, explain: 'The test set acts as unseen data, revealing whether the model memorized training data or learned generalizable patterns.' },
+            { q: 'What does overfitting mean?', opts: ['The model is too simple', 'The model memorizes training data but fails on new data', 'The model trains too slowly', 'The loss is too low'], answer: 1, explain: 'Overfitting occurs when a model performs well on training data but poorly on new data because it learned noise rather than signal.' }
           ];
         }
 
-        if (pathLower.indexOf('deep-learning') >= 0 || pathLower.indexOf('neural') >= 0 || pathLower.indexOf('backprop') >= 0 || pathLower.indexOf('activation') >= 0) {
+        if ((phaseHas(['deep']) && phaseHas(['learning'])) || phaseHas(['neural', 'backprop', 'activation', 'vision'])) {
           return [
-            { q: '反向传播（Backpropagation）计算什么？', opts: ['前向预测', '损失相对于每个权重的梯度', '学习率', '新训练数据'], answer: 1, explain: '反向传播通过链式法则（Chain rule）计算各权重对误差的影响，再据此调整权重。' },
-            { q: '神经网络为什么需要非线性激活函数（Non-linear activation function）？', opts: ['加快训练速度', '没有它们，堆叠多层仍等价于一个线性层', '减少内存用量', '归一化输出'], answer: 1, explain: '没有非线性时，任意线性层组合都可化为单一线性变换。ReLU 等激活函数让网络学习复杂模式。' },
-            { q: '学习率（Learning rate）控制什么？', opts: ['训练多少轮', '每次权重更新的步长', '层数', '批量大小'], answer: 1, explain: '学习率缩放梯度更新幅度。过大会导致发散，过小则使训练缓慢或停滞。' }
+            { q: 'What does backpropagation compute?', opts: ['Forward predictions', 'The gradient of the loss with respect to each weight', 'The learning rate', 'New training data'], answer: 1, explain: 'Backpropagation uses the chain rule to compute how much each weight contributed to the error, then adjusts weights accordingly.' },
+            { q: 'Why do neural networks need non-linear activation functions?', opts: ['To speed up training', 'Without them, stacking layers is equivalent to a single linear layer', 'To reduce memory usage', 'To normalize outputs'], answer: 1, explain: 'Without non-linearities, any composition of linear layers collapses to a single linear transformation. Activations like ReLU let the network learn complex patterns.' },
+            { q: 'What does the learning rate control?', opts: ['How many epochs to train', 'The size of each weight update step', 'The number of layers', 'The batch size'], answer: 1, explain: 'The learning rate scales the gradient update. Too large causes divergence, too small causes slow or stuck training.' }
           ];
         }
 
-        if (pathLower.indexOf('llm') >= 0 || pathLower.indexOf('transformer') >= 0 || pathLower.indexOf('attention') >= 0 || pathLower.indexOf('tokeniz') >= 0 || pathLower.indexOf('fine-tun') >= 0) {
+        if (phaseHas(['llm', 'llms', 'transformer', 'transformers', 'attention', 'nlp', 'tokenization'])) {
           return [
-            { q: '自注意力（Self-Attention）让 Transformer 能做什么？', opts: ['按顺序处理词元（Token）', '衡量每个词元相对于其他所有词元的重要性', '缩小词表', '压缩模型'], answer: 1, explain: '自注意力计算所有位置之间的两两相关性分数，使模型无需循环结构也能关联远距离词元。' },
-            { q: '大语言模型（LLM）为什么使用分词器（Tokenizer），而非原始字符？', opts: ['字符过大', '词元将常见模式压缩为单个单元，缩短序列', '分词器训练更快', '字符无法嵌入'], answer: 1, explain: 'BPE 等子词分词器在词表大小与序列长度之间权衡，将常见词作为单个词元，将罕见词拆成片段。' },
-            { q: '预训练（Pre-training）与微调（Fine-tuning）的关键区别是什么？', opts: ['预训练使用有标签数据', '预训练学习通用语言；微调适配特定任务', '微调使用更多数据', '没有区别'], answer: 1, explain: '预训练从海量无标签文本学习语言模式。微调在此基础上，用较少的特定任务数据进行专门适配。' }
+            { q: 'What does self-attention allow a transformer to do?', opts: ['Process tokens in order', 'Weight the importance of every token relative to every other token', 'Reduce vocabulary size', 'Compress the model'], answer: 1, explain: 'Self-attention computes pairwise relevance scores across all positions, allowing the model to relate distant tokens without recurrence.' },
+            { q: 'Why do LLMs use tokenizers instead of raw characters?', opts: ['Characters are too large', 'Tokens compress frequent patterns into single units, reducing sequence length', 'Tokenizers are faster to train', 'Characters cannot be embedded'], answer: 1, explain: 'Subword tokenizers like BPE balance vocabulary size against sequence length, making common words single tokens while handling rare words as pieces.' },
+            { q: 'What is the key difference between pre-training and fine-tuning?', opts: ['Pre-training uses labeled data', 'Pre-training learns general language; fine-tuning adapts to a specific task', 'Fine-tuning uses more data', 'There is no difference'], answer: 1, explain: 'Pre-training learns language patterns from massive unlabeled text. Fine-tuning takes that foundation and specializes it on smaller, task-specific data.' }
           ];
         }
 
-        if (pathLower.indexOf('rag') >= 0 || pathLower.indexOf('retrieval') >= 0 || pathLower.indexOf('embed') >= 0 || pathLower.indexOf('vector') >= 0) {
+        if (phaseHas(['rag', 'retrieval', 'embeddings', 'vector'])) {
           return [
-            { q: '检索增强生成（Retrieval-Augmented Generation，RAG）的核心思想是什么？', opts: ['训练更大的模型', '生成回答前检索相关上下文', '使用更多 GPU', '缩小模型'], answer: 1, explain: '检索增强生成（RAG）让大语言模型的回答以检索文档为依据，减少幻觉（Hallucination），无需重新训练即可更新知识。' },
-            { q: '嵌入（Embedding）模型生成什么？', opts: ['文本摘要', '文本的稠密向量表示', '词元计数', '语法纠正'], answer: 1, explain: '嵌入模型将文本映射到固定维度向量，语义相似对应几何位置接近。' },
-            { q: '为什么使用余弦相似度（Cosine similarity）比较嵌入？', opts: ['它是唯一的度量', '它衡量方向相似性，不受向量大小影响', '它比点积更快', '它只能处理整数'], answer: 1, explain: '余弦相似度消除大小影响，关注方向。同一主题的两段文本无论长短，都可能具有较高的余弦相似度。' }
+            { q: 'What is the core idea behind RAG?', opts: ['Training a larger model', 'Retrieving relevant context before generating a response', 'Using more GPUs', 'Reducing model size'], answer: 1, explain: 'RAG (Retrieval-Augmented Generation) grounds LLM responses in retrieved documents, reducing hallucination and enabling knowledge updates without retraining.' },
+            { q: 'What do embedding models produce?', opts: ['Text summaries', 'Dense vector representations of text', 'Token counts', 'Grammar corrections'], answer: 1, explain: 'Embedding models map text into fixed-dimensional vectors where semantic similarity corresponds to geometric proximity.' },
+            { q: 'Why use cosine similarity for comparing embeddings?', opts: ['It is the only metric', 'It measures angular similarity regardless of vector magnitude', 'It is faster than dot product', 'It works with integers only'], answer: 1, explain: 'Cosine similarity normalizes for magnitude, focusing on direction. Two texts about the same topic will have high cosine similarity regardless of length.' }
           ];
         }
 
-        if (pathLower.indexOf('agent') >= 0 || pathLower.indexOf('tool') >= 0 || pathLower.indexOf('mcp') >= 0) {
+        if (phaseHas(['agent', 'agents', 'tool', 'tools', 'mcp', 'protocols', 'autonomous', 'swarms'])) {
           return [
-            { q: 'AI 智能体（Agent）与简单聊天机器人有何区别？', opts: ['智能体更快', '智能体可以自主执行动作和使用工具', '智能体使用更大的模型', '没有区别'], answer: 1, explain: '智能体具有观察、决策、行动循环，可以调用工具、读取文件、搜索网络，并串联多个步骤完成复杂任务。' },
-            { q: '什么是模型上下文协议（Model Context Protocol，MCP）？', opts: ['一种模型训练格式', '连接 AI 模型、工具和数据源的标准协议', '一种压缩算法', '一种测试框架'], answer: 1, explain: 'MCP 在 AI 助手与外部工具、数据之间提供通用接口，以标准协议替代一次性集成。' },
-            { q: '工具使用（Tool use）为什么对大语言模型重要？', opts: ['它降低成本', '它让大语言模型访问实时信息，并执行文本生成之外的动作', '它缩短回答', '它完全消除幻觉'], answer: 1, explain: '工具让大语言模型突破训练数据截止时间的限制，能够实时查询、计算、执行代码并与外部系统交互。' }
+            { q: 'What distinguishes an AI agent from a simple chatbot?', opts: ['Agents are faster', 'Agents can take actions and use tools autonomously', 'Agents use bigger models', 'There is no difference'], answer: 1, explain: 'Agents have a loop: observe, decide, act. They can call tools, read files, search the web, and chain multiple steps to complete complex tasks.' },
+            { q: 'What is MCP (Model Context Protocol)?', opts: ['A model training format', 'A standardized protocol for connecting AI models to tools and data sources', 'A compression algorithm', 'A testing framework'], answer: 1, explain: 'MCP provides a universal interface between AI assistants and external tools/data, replacing one-off integrations with a standard protocol.' },
+            { q: 'Why is tool-use important for LLMs?', opts: ['It reduces cost', 'It lets LLMs access real-time information and take actions beyond text generation', 'It makes responses shorter', 'It removes hallucinations entirely'], answer: 1, explain: 'Tools extend LLMs beyond their training data cutoff, enabling real-time lookups, calculations, code execution, and interaction with external systems.' }
           ];
         }
 
-        if (pathLower.indexOf('eval') >= 0 || pathLower.indexOf('safety') >= 0 || pathLower.indexOf('alignment') >= 0 || pathLower.indexOf('deploy') >= 0) {
+        if (phaseHas(['eval', 'evals', 'safety', 'alignment', 'ethics', 'deploy', 'production'])) {
           return [
-            { q: '评估（Evaluation）为什么对生产 AI 系统至关重要？', opts: ['节省费用', '客观衡量变更前后的表现', '增大模型', '评估是可选的'], answer: 1, explain: '评估就是 AI 工程中的测试。没有评估，便无法判断变更使质量提升还是退化。每次代码变更都应运行评估。' },
-            { q: 'AI 安全中的“对齐（Alignment）”是什么意思？', opts: ['对齐屏幕文字', '确保 AI 系统按照人类意图与价值观行动', '加快模型', '使用相同的训练数据'], answer: 1, explain: '对齐旨在确保 AI 系统能力增强时仍有用、诚实、无害，并按人类目标行动。' },
-            { q: '已部署大语言模型中的防护机制（Guardrails）是什么？', opts: ['物理屏障', '阻止有害、偏题或违反政策输出的检查', '备用模型', '缓存层'], answer: 1, explain: '防护机制在运行时过滤输入与输出，在内容到达用户前拦截有害内容、提示词注入（Prompt injection）、个人身份信息（PII）泄露等风险。' }
+            { q: 'Why are evals critical for production AI systems?', opts: ['To save money', 'To measure performance objectively before and after changes', 'To make the model bigger', 'Evals are optional'], answer: 1, explain: 'Evals are the tests of AI engineering. Without them, you cannot know if a change improved or regressed quality. They should run on every code change.' },
+            { q: 'What does "alignment" mean in AI safety?', opts: ['Aligning text on screen', 'Ensuring AI systems act according to human intentions and values', 'Making models faster', 'Using the same training data'], answer: 1, explain: 'Alignment ensures that as AI systems become more capable, they remain helpful, honest, and harmless, acting in accordance with human goals.' },
+            { q: 'What is a guardrail in the context of deployed LLMs?', opts: ['A physical barrier', 'A check that prevents harmful, off-topic, or policy-violating outputs', 'A backup model', 'A caching layer'], answer: 1, explain: 'Guardrails filter inputs and outputs at runtime, catching toxicity, prompt injection, PII leaks, and other risks before they reach the user.' }
           ];
         }
 
         return [
-          { q: '本课程中的“从零开始（From scratch）”是什么意思？', opts: ['不使用计算机', '亲手实现每个概念，而非只读理论', '从汇编语言开始', '只用纸笔'], answer: 1, explain: '本课程采用动手实现、实际应用、交付成果（Build-Use-Ship）方法：先通过实现来理解，再应用，最后形成真实交付物。' },
-          { q: '本课程为什么结合数学、机器学习（ML）与工程？', opts: ['为了延长课程', '因为构建生产系统的 AI 工程需要三者结合', '数学只是消遣', '工程是可选的'], answer: 1, explain: '生产 AI 系统需要数学基础来理解原理、机器学习知识来建模，以及工程技能来保障部署与可靠性。' },
-          { q: '动手实现、实际应用、交付成果（Build-Use-Ship）框架中的交付步骤是什么？', opts: ['邮寄实物', '将所学转化为可复用的提示词、技能或工具等交付物', '发表论文', '删除代码'], answer: 2, explain: '交付步骤将学习成果转化为他人或未来的自己可立即使用的提示词、技能文件、MCP 工具或命令行（CLI）工具。' }
+          { q: 'What does "from scratch" mean in this course?', opts: ['Using no computer', 'Building each concept by implementing it yourself, not just reading theory', 'Starting from assembly language', 'Only using pen and paper'], answer: 1, explain: 'This course follows a Build-Use-Ship methodology: first understand by building it, then apply it, then ship it as a real artifact.' },
+          { q: 'Why does this course combine math, ML, and engineering?', opts: ['To make it longer', 'Because real AI engineering requires all three to build production systems', 'Math is just for fun', 'Engineering is optional'], answer: 1, explain: 'Production AI systems require mathematical foundations (for understanding), ML knowledge (for modeling), and engineering skills (for deployment and reliability).' },
+          { q: 'What is the "Ship" step in the Build-Use-Ship framework?', opts: ['Mailing physical goods', 'Creating a reusable artifact like a prompt, skill, or tool from what you learned', 'Publishing a paper', 'Deleting your code'], answer: 1, explain: 'The Ship step turns your learning into something tangible: a prompt, skill file, MCP tool, or CLI utility that others (or future you) can use immediately.' }
         ];
-      }
-
-      function lessonQuizPanelQuestions(data) {
-        var source = data && (data.questions || data);
-        if (!Array.isArray(source)) return [];
-        var valid = source.filter(function (q) {
-          return q && q.question && Array.isArray(q.options) &&
-            typeof q.correct === 'number' && q.correct >= 0 && q.correct < q.options.length;
-        });
-        var post = valid.filter(function (q) { return q.stage === 'post'; });
-        return (post.length ? post : valid).slice(0, 3).map(function (q) {
-          return { q: q.question, opts: q.options, answer: q.correct, explain: q.explanation || '' };
-        });
       }
 
       function renderQuizPanel(container) {
         var panel = document.createElement('div');
         panel.className = 'ai-panel';
-        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">Q</div><div class="ai-panel-title">检验你的理解</div></div><div id="quizContent"><div class="panel-loading">正在加载题目…</div></div>';
+        panel.innerHTML = '<div class="ai-panel-header"><div class="ai-panel-icon">Q</div><div class="ai-panel-title">Test Your Understanding</div></div><div id="quizContent"><div class="panel-loading">Loading questions...</div></div>';
         container.appendChild(panel);
 
         if (lessonQuizPromise) {
           lessonQuizPromise.then(function (data) {
-            var source = data && (data.questions || data);
-            var hasInlineQuiz = Array.isArray(source) && source.length > 0 && source.every(function (q) {
-              return q && q.question && Array.isArray(q.options) &&
-                typeof q.correct === 'number' && q.correct >= 0 && q.correct < q.options.length;
-            });
-            if (hasInlineQuiz) {
-              if (panel.parentNode) panel.parentNode.removeChild(panel);
+            var questions = window.AIFSLessonMarkdown.quizPanelQuestions(data);
+            if (questions && !questions.length) {
+              panel.remove();
               return;
             }
-            var questions = lessonQuizPanelQuestions(data);
-            if (!questions.length) questions = getQuizQuestions();
-            fillQuizPanel(panel.querySelector('#quizContent'), questions);
+            fillQuizPanel(panel.querySelector('#quizContent'), getQuizQuestions());
           });
         } else {
           fillQuizPanel(panel.querySelector('#quizContent'), getQuizQuestions());
@@ -5601,7 +6404,7 @@
           phase = fl.phaseSlug || '';
         }
 
-        var html = '<div class="ai-panel-subtitle">理解了吗？</div>';
+        var html = '<div class="ai-panel-subtitle">Did you get it?</div>';
         html += '<div class="quiz-container" id="quizContainer">';
 
         var letters = ['A', 'B', 'C', 'D'];
@@ -5609,7 +6412,7 @@
           var panelQuestionLabel = 'quiz-q-' + qi + '-label';
           var panelExplanation = 'quiz-explain-' + qi;
           html += '<div class="quiz-question" id="quiz-q-' + qi + '">';
-          html += '<div class="quiz-question-num">题目 ' + (qi + 1) + ' / ' + questions.length + '</div>';
+          html += '<div class="quiz-question-num">Question ' + (qi + 1) + ' of ' + questions.length + '</div>';
           html += '<div class="quiz-question-text" id="' + panelQuestionLabel + '">' + escapeHtml(q.q) + '</div>';
           html += '<div class="quiz-options" role="group" aria-labelledby="' + panelQuestionLabel + '">';
           q.opts.forEach(function (opt, oi) {
@@ -5623,10 +6426,10 @@
           html += '</div>';
         });
 
-        html += '<div class="quiz-score" id="quizScore"><div class="quiz-score-number" id="quizScoreNum">0/' + questions.length + '</div><div class="quiz-score-label">完成全部题目后查看分数</div></div>';
+        html += '<div class="quiz-score" id="quizScore"><div class="quiz-score-number" id="quizScoreNum">0/' + questions.length + '</div><div class="quiz-score-label">Complete all questions to see your score</div></div>';
         var phaseArgumentMatch = phase.match(/^(\d+)/);
         var phaseArgument = phaseArgumentMatch ? phaseArgumentMatch[1] : phase || 'current phase';
-        html += '<div class="quiz-deeper">需要更深入的测验？在 Codex 使用 <code>check-understanding ' + escapeHtml(phaseArgument) + '</code> 或从 <code>/skills</code> 中选择。在 Claude Code 使用 <code>/check-understanding ' + escapeHtml(phaseArgument) + '</code>。在其他兼容宿主中输入：<code>使用 check-understanding 测验我对阶段 ' + escapeHtml(phaseArgument) + '.</code></div>';
+        html += '<div class="quiz-deeper">Want a deeper quiz? In Codex use <code>check-understanding ' + escapeHtml(phaseArgument) + '</code> or choose it from <code>/skills</code>. In Claude Code use <code>/check-understanding ' + escapeHtml(phaseArgument) + '</code>. In another compatible host say: <code>Use check-understanding to quiz me on Phase ' + escapeHtml(phaseArgument) + '.</code></div>';
         html += '</div>';
 
         body.innerHTML = html;
@@ -5656,17 +6459,17 @@
           if (i === oi) {
             opt.classList.add('selected');
             opt.classList.add(i === correct ? 'correct' : 'wrong');
-            opt.setAttribute('aria-label', accessibleLabel + (i === correct ? '，已选择，正确' : '，已选择，错误'));
+            opt.setAttribute('aria-label', accessibleLabel + (i === correct ? ', selected, correct' : ', selected, incorrect'));
           }
           if (i === correct) {
             opt.classList.add('is-answer');
-            if (i !== oi) opt.setAttribute('aria-label', accessibleLabel + '，正确答案');
+            if (i !== oi) opt.setAttribute('aria-label', accessibleLabel + ', correct answer');
           }
         });
 
         var explain = document.getElementById('quiz-explain-' + qi);
         if (explain) {
-          explain.textContent = (oi === correct ? '正确。' : '不正确。') + explain.textContent;
+          explain.textContent = (oi === correct ? 'Correct. ' : 'Not quite. ') + explain.textContent;
           explain.classList.add('visible');
         }
 
@@ -5679,8 +6482,8 @@
           if (scoreEl && scoreNum) {
             scoreNum.textContent = window._quizCorrect + '/' + questions.length;
             scoreEl.querySelector('.quiz-score-label').textContent =
-              window._quizCorrect === questions.length ? '全部答对！' :
-              window._quizCorrect >= 2 ? '答得不错！' : '请继续学习。';
+              window._quizCorrect === questions.length ? 'Perfect score!' :
+              window._quizCorrect >= 2 ? 'Great work!' : 'Keep studying!';
             scoreEl.classList.add('visible');
           }
         }
@@ -5939,24 +6742,24 @@
           var certStart = Math.max(0, currentLessonIndex - 1);
           var certEnd = Math.min(certTotal, certStart + 3);
           certStart = Math.max(0, certEnd - 3);
-          var certHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">C</div><div class="ai-panel-title">认证路径</div></div>';
-          certHtml += '<div class="path-panel-context"><div class="ai-panel-subtitle">' + escapeHtml(certificationTrack.examCode || certificationTrack.shortName || '认证') + ': ' + escapeHtml(certificationTrack.credential || certificationTrack.title || '学习路径') + '</div><span class="path-position">课程 ' + (currentLessonIndex + 1) + ' / ' + certTotal + '</span></div>';
+          var certHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">C</div><div class="ai-panel-title">Certification Path</div></div>';
+          certHtml += '<div class="path-panel-context"><div class="ai-panel-subtitle">' + escapeHtml(certificationTrack.examCode || certificationTrack.shortName || 'Certification') + ': ' + escapeHtml(certificationTrack.credential || certificationTrack.title || 'Study path') + '</div><span class="path-position">Lesson ' + (currentLessonIndex + 1) + ' of ' + certTotal + '</span></div>';
           certHtml += '<div class="learning-timeline">';
           var certLessonDoneAt = function (index) {
             return !!(window.AIFSProgress && flatLessons[index] && window.AIFSProgress.isLessonComplete(flatLessons[index].path));
           };
           if (certStart > 0) {
-            certHtml += '<span class="timeline-ellipsis" data-timeline-key="before">' + certStart + ' 节在前</span>';
+            certHtml += '<span class="timeline-ellipsis" data-timeline-key="before">' + certStart + ' earlier</span>';
           }
           for (var cv = certStart; cv < certEnd; cv++) {
             var certItem = flatLessons[cv];
             var certItemDone = certLessonDoneAt(cv);
             var certClass = cv === currentLessonIndex ? 'current' : certItemDone ? 'done' : '';
-            certHtml += '<a class="timeline-item ' + certClass + '" data-path-step="' + escapeAttr(certItem.path) + '" href="lesson?path=' + encodeURIComponent(certItem.path) + '&track=' + encodeURIComponent(certificationTrack.id) + '" title="' + escapeAttr(certItem.lessonName) + '" aria-label="课程 ' + (cv + 1) + ' / ' + certTotal + ': ' + escapeAttr(certItem.lessonName) + '"' + (cv === currentLessonIndex ? ' aria-current="step"' : '') + '><div class="timeline-step-meta"><div class="timeline-dot"></div><span class="timeline-index">' + String(cv + 1).padStart(2, '0') + '</span></div><div class="timeline-label">' + escapeHtml(certItem.lessonName) + '</div></a>';
+            certHtml += '<a class="timeline-item ' + certClass + '" data-path-step="' + escapeAttr(certItem.path) + '" href="lesson?path=' + encodeURIComponent(certItem.path) + '&track=' + encodeURIComponent(certificationTrack.id) + '" title="' + escapeAttr(certItem.lessonName) + '" aria-label="Lesson ' + (cv + 1) + ' of ' + certTotal + ': ' + escapeAttr(certItem.lessonName) + '"' + (cv === currentLessonIndex ? ' aria-current="step"' : '') + '><div class="timeline-step-meta"><div class="timeline-dot"></div><span class="timeline-index">' + String(cv + 1).padStart(2, '0') + '</span></div><div class="timeline-label">' + escapeHtml(certItem.lessonName) + '</div></a>';
           }
-          if (certEnd < certTotal) certHtml += '<span class="timeline-ellipsis" data-timeline-key="after">' + (certTotal - certEnd) + ' 节在后</span>';
+          if (certEnd < certTotal) certHtml += '<span class="timeline-ellipsis" data-timeline-key="after">' + (certTotal - certEnd) + ' later</span>';
           certHtml += '</div><div class="phase-progress-bar"><div class="phase-progress-fill" style="--lesson-progress:' + (certPct / 100) + '"></div></div>';
-          certHtml += '<div class="phase-progress-text">' + certDone + ' / ' + certTotal + ' 节认证路径课程已完成</div><div class="path-panel-tail"></div>';
+          certHtml += '<div class="phase-progress-text">' + certDone + ' of ' + certTotal + ' lessons completed in this certification path</div><div class="path-panel-tail"></div>';
           certPanel.innerHTML = certHtml;
           mountLearningPathPanel(container, certPanel, 'certification:' + certificationTrack.id);
           return;
@@ -5974,11 +6777,11 @@
             if (window.AIFSProgress && window.AIFSProgress.isLessonComplete(focusedLessons[fp].path)) focusedDone++;
           }
           var focusedPct = focusedLessons.length ? Math.round((focusedDone / focusedLessons.length) * 100) : 0;
-          var focusedHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">P</div><div class="ai-panel-title">专题学习路径</div></div>';
+          var focusedHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">P</div><div class="ai-panel-title">Focused Learning Path</div></div>';
           focusedHtml += '<div class="path-panel-context"><div class="ai-panel-subtitle">' + escapeHtml(learningPath.title || learningPath.id) + '</div><span class="path-position">';
           focusedHtml += focusedIndex >= 0
-            ? '课程 ' + (focusedIndex + 1) + ' / ' + focusedLessons.length
-            : '选修课程';
+            ? 'Lesson ' + (focusedIndex + 1) + ' of ' + focusedLessons.length
+            : 'Optional lesson';
           focusedHtml += '</span></div>';
           focusedHtml += learningPathPreflightHtml();
           focusedHtml += '<div class="learning-timeline">';
@@ -5988,45 +6791,45 @@
             : Math.max(0, focusedLessons.length - focusedWindowSize);
           var focusedEnd = Math.min(focusedLessons.length, focusedStart + focusedWindowSize);
           focusedStart = Math.max(0, focusedEnd - focusedWindowSize);
-          if (focusedStart > 0) focusedHtml += '<span class="timeline-ellipsis" data-timeline-key="before">' + focusedStart + ' 节在前</span>';
+          if (focusedStart > 0) focusedHtml += '<span class="timeline-ellipsis" data-timeline-key="before">' + focusedStart + ' earlier</span>';
           for (var fpi = focusedStart; fpi < focusedEnd; fpi++) {
             var focusedLesson = focusedLessons[fpi];
             var focusedLessonDone = !!(window.AIFSProgress && window.AIFSProgress.isLessonComplete(focusedLesson.path));
             var focusedClass = focusedLesson.path === lessonPath ? 'current' : focusedLessonDone ? 'done' : '';
-            focusedHtml += '<a class="timeline-item ' + focusedClass + learningPathGateClass(focusedLesson) + '" data-path-step="' + escapeAttr(focusedLesson.path) + '" href="' + learningPathLessonHref(focusedLesson.path) + '" title="' + escapeAttr(focusedLesson.lessonName) + '"' + learningPathGateAttributes(focusedLesson) + ' aria-label="课程 ' + (fpi + 1) + ' / ' + focusedLessons.length + ': ' + escapeAttr(focusedLesson.lessonName) + '"' + (focusedLesson.path === lessonPath ? ' aria-current="step"' : '') + '>';
+            focusedHtml += '<a class="timeline-item ' + focusedClass + learningPathGateClass(focusedLesson) + '" data-path-step="' + escapeAttr(focusedLesson.path) + '" href="' + learningPathLessonHref(focusedLesson.path) + '" title="' + escapeAttr(focusedLesson.lessonName) + '"' + learningPathGateAttributes(focusedLesson) + ' aria-label="Lesson ' + (fpi + 1) + ' of ' + focusedLessons.length + ': ' + escapeAttr(focusedLesson.lessonName) + '"' + (focusedLesson.path === lessonPath ? ' aria-current="step"' : '') + '>';
             focusedHtml += '<div class="timeline-step-meta"><div class="timeline-dot"></div><span class="timeline-index">' + String(fpi + 1).padStart(2, '0') + '</span></div><div class="timeline-label">' + escapeHtml(focusedLesson.lessonName) + '</div></a>';
           }
-          if (focusedEnd < focusedLessons.length) focusedHtml += '<span class="timeline-ellipsis" data-timeline-key="after">' + (focusedLessons.length - focusedEnd) + ' 节在后</span>';
+          if (focusedEnd < focusedLessons.length) focusedHtml += '<span class="timeline-ellipsis" data-timeline-key="after">' + (focusedLessons.length - focusedEnd) + ' later</span>';
           focusedHtml += '</div><div class="phase-progress-bar"><div class="phase-progress-fill" style="--lesson-progress:' + (focusedPct / 100) + '"></div></div>';
           focusedHtml += '<div class="phase-progress-text">';
           focusedHtml += focusedIndex >= 0
-            ? focusedDone + ' / ' + focusedLessons.length + ' 节路径课程已完成。'
-            : '选修课程。' + focusedDone + ' / ' + focusedLessons.length + ' 节必修课已完成。';
+            ? focusedDone + ' of ' + focusedLessons.length + ' lessons completed in this path.'
+            : 'Optional lesson. ' + focusedDone + ' of ' + focusedLessons.length + ' required lessons completed.';
           var focusedChecks = learningPathPreflightDefinitions();
           var focusedChecksDone = focusedChecks.filter(function (check) {
             return window.AIFSLearningPathProgress && window.AIFSLearningPathProgress.isConfirmed(learningPath.id, check.id);
           }).length;
-          if (focusedChecks.length) focusedHtml += ' ' + focusedChecksDone + ' / ' + focusedChecks.length + ' 项知识预检已确认。';
+          if (focusedChecks.length) focusedHtml += ' ' + focusedChecksDone + ' of ' + focusedChecks.length + ' knowledge preflights confirmed.';
           focusedHtml += '</div>';
           focusedHtml += '<div class="path-panel-tail">';
           if (focusedEntry) {
-            focusedHtml += learningPathPrerequisiteCallout(focusedEntry, '本课先修要求');
+            focusedHtml += learningPathPrerequisiteCallout(focusedEntry, 'Required before this lesson');
           }
           var nextRequired = focusedIndex >= 0 && focusedIndex < focusedLessons.length - 1
             ? focusedLessons[focusedIndex + 1]
             : null;
           if (nextRequired) {
-            focusedHtml += learningPathPrerequisiteCallout(nextRequired, '下一课先修要求');
+            focusedHtml += learningPathPrerequisiteCallout(nextRequired, 'Before the next lesson');
           } else {
             focusedHtml += '<div class="path-completion-actions">';
             for (var focusedOptionalIndex = 0; focusedOptionalIndex < focusedOptionalLessons.length; focusedOptionalIndex++) {
               var focusedOptionalLesson = focusedOptionalLessons[focusedOptionalIndex];
               if (focusedOptionalLesson.path === lessonPath) continue;
               var focusedOptionalLocked = learningPathEntryLocked(focusedOptionalLesson);
-              focusedHtml += '<a class="path-completion-link' + learningPathGateClass(focusedOptionalLesson) + '" href="' + learningPathLessonHref(focusedOptionalLesson.path) + '"' + learningPathGateAttributes(focusedOptionalLesson) + '>' + (focusedOptionalLocked ? '未解锁的选修综合实践（Capstone）：' : '选修综合实践（Capstone）：') + escapeHtml(focusedOptionalLesson.lessonName) + '</a>';
+              focusedHtml += '<a class="path-completion-link' + learningPathGateClass(focusedOptionalLesson) + '" href="' + learningPathLessonHref(focusedOptionalLesson.path) + '"' + learningPathGateAttributes(focusedOptionalLesson) + '>' + (focusedOptionalLocked ? 'Locked optional capstone: ' : 'Optional capstone: ') + escapeHtml(focusedOptionalLesson.lessonName) + '</a>';
             }
-            if (focusedLessons.length) focusedHtml += '<a href="' + learningPathLessonHref(focusedLessons[0].path) + '">重新开始路径</a>';
-            focusedHtml += '<a href="catalog.html">完整课程目录</a></div>';
+            if (focusedLessons.length) focusedHtml += '<a href="' + learningPathLessonHref(focusedLessons[0].path) + '">Restart path</a>';
+            focusedHtml += '<a href="catalog.html">Full course catalog</a></div>';
           }
           focusedHtml += '</div>';
           focusedPanel.innerHTML = focusedHtml;
@@ -6056,8 +6859,8 @@
           }
         }
 
-        var html = '<div class="ai-panel-header"><div class="ai-panel-icon">P</div><div class="ai-panel-title">学习路径</div></div>';
-        html += '<div class="path-panel-context"><div class="ai-panel-subtitle">阶段 ' + String(phase.id).padStart(2, '0') + ': ' + escapeHtml(phase.name) + '</div><span class="path-position">课程 ' + (currentIdxInPhase + 1) + ' / ' + lessonsInPhase.length + '</span></div>';
+        var html = '<div class="ai-panel-header"><div class="ai-panel-icon">P</div><div class="ai-panel-title">Learning Path</div></div>';
+        html += '<div class="path-panel-context"><div class="ai-panel-subtitle">Phase ' + String(phase.id).padStart(2, '0') + ': ' + escapeHtml(phase.name) + '</div><span class="path-position">Lesson ' + (currentIdxInPhase + 1) + ' of ' + lessonsInPhase.length + '</span></div>';
 
         // Keep the route readable in the available column: one before, current, one after.
         var windowSize = 3;
@@ -6073,7 +6876,7 @@
 
         html += '<div class="learning-timeline">';
         if (hiddenBefore > 0) {
-          html += '<span class="timeline-ellipsis" data-timeline-key="before" title="' + hiddenBefore + ' 节之前的课程">' + hiddenBefore + ' 节在前</span>';
+          html += '<span class="timeline-ellipsis" data-timeline-key="before" title="' + hiddenBefore + ' earlier lessons">' + hiddenBefore + ' earlier</span>';
         }
         visible.forEach(function (item, vIdx) {
           var idx = startIdx + vIdx;
@@ -6082,7 +6885,7 @@
           var cls = (isCurrent ? 'current ' : '') + (isDone ? 'done' : '');
 
           if (item.flat.isReadable) {
-            html += '<a class="timeline-item ' + cls + '" data-path-step="' + escapeAttr(item.flat.path) + '" href="lesson?path=' + item.flat.path + '" title="' + escapeAttr(item.flat.lessonName) + '" aria-label="课程 ' + (idx + 1) + ' / ' + lessonsInPhase.length + ': ' + escapeAttr(item.flat.lessonName) + '"' + (isCurrent ? ' aria-current="step"' : '') + '>';
+            html += '<a class="timeline-item ' + cls + '" data-path-step="' + escapeAttr(item.flat.path) + '" href="lesson?path=' + item.flat.path + '" title="' + escapeAttr(item.flat.lessonName) + '" aria-label="Lesson ' + (idx + 1) + ' of ' + lessonsInPhase.length + ': ' + escapeAttr(item.flat.lessonName) + '"' + (isCurrent ? ' aria-current="step"' : '') + '>';
           } else {
             html += '<span class="timeline-item ' + cls + ' disabled" data-path-step="' + escapeAttr(item.flat.path) + '" title="' + escapeAttr(item.flat.lessonName) + '">';
           }
@@ -6091,7 +6894,7 @@
           html += item.flat.isReadable ? '</a>' : '</span>';
         });
         if (hiddenAfter > 0) {
-          html += '<span class="timeline-ellipsis" data-timeline-key="after" title="' + hiddenAfter + ' 节之后的课程">' + hiddenAfter + ' 节在后</span>';
+          html += '<span class="timeline-ellipsis" data-timeline-key="after" title="' + hiddenAfter + ' later lessons">' + hiddenAfter + ' later</span>';
         }
         html += '</div>';
 
@@ -6103,12 +6906,12 @@
         var pct = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
 
         html += '<div class="phase-progress-bar"><div class="phase-progress-fill" style="--lesson-progress:' + (pct / 100) + '"></div></div>';
-        html += '<div class="phase-progress-text">已完成 ' + completedCount + ' / ' + totalCount + ' 节本阶段课程</div>';
+        html += '<div class="phase-progress-text">You\'ve completed ' + completedCount + ' of ' + totalCount + ' lessons in this phase</div>';
 
         html += '<div class="path-panel-tail">';
         if (completedCount >= totalCount && phaseIdx < PHASES.length - 1) {
           var nextPhase = PHASES[phaseIdx + 1];
-          html += '<div class="phase-complete-callout visible">可以开始阶段 ' + String(nextPhase.id).padStart(2, '0') + ': ' + escapeHtml(nextPhase.name) + '</div>';
+          html += '<div class="phase-complete-callout visible">Ready for Phase ' + String(nextPhase.id).padStart(2, '0') + ': ' + escapeHtml(nextPhase.name) + '</div>';
         }
         html += '</div>';
 
@@ -6126,13 +6929,13 @@
           for (var cn = currentLessonIndex + 1; cn < flatLessons.length; cn++) {
             if (flatLessons[cn].isReadable) { certNext = flatLessons[cn]; break; }
           }
-          var continueHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">N</div><div class="ai-panel-title">继续认证备考</div></div><div class="continue-panel">';
-          if (!certNext) continueHtml += '<div class="phase-finished">你已到达此课程路径的末尾。</div>';
+          var continueHtml = '<div class="ai-panel-header"><div class="ai-panel-icon">N</div><div class="ai-panel-title">Continue Certification Prep</div></div><div class="continue-panel">';
+          if (!certNext) continueHtml += '<div class="phase-finished">You reached the end of this lesson path.</div>';
           continueHtml += '<div class="continue-links">';
-          if (certNext) continueHtml += '<a class="continue-link" href="lesson?path=' + encodeURIComponent(certNext.path) + '&track=' + encodeURIComponent(certificationTrack.id) + '">下一课：' + escapeHtml(certNext.lessonName) + '</a>';
-          continueHtml += '<a class="continue-link" href="certification?id=' + encodeURIComponent(certificationTrack.id) + '">路径概览与练习</a>';
-          continueHtml += '<a class="continue-link" href="certifications.html">全部认证路径</a></div>';
-          continueHtml += '<div class="continue-callout">练习结果是课程百分比，并非官方考试量表分数。请据此确定下一步需要学习的领域。</div></div>';
+          if (certNext) continueHtml += '<a class="continue-link" href="lesson?path=' + encodeURIComponent(certNext.path) + '&track=' + encodeURIComponent(certificationTrack.id) + '">Next: ' + escapeHtml(certNext.lessonName) + '</a>';
+          continueHtml += '<a class="continue-link" href="certification?id=' + encodeURIComponent(certificationTrack.id) + '">Track overview and practice</a>';
+          continueHtml += '<a class="continue-link" href="certifications.html">All certification tracks</a></div>';
+          continueHtml += '<div class="continue-callout">Practice results are course percentages, not official scaled exam scores. Use them to find the next domain to study.</div></div>';
           certContinue.innerHTML = continueHtml;
           container.appendChild(certContinue);
           return;
@@ -6155,22 +6958,20 @@
         var phaseIdx = current.phaseIndex;
         var phase = PHASES[phaseIdx];
 
-        var html = '<div class="ai-panel-header"><div class="ai-panel-icon">N</div><div class="ai-panel-title">继续学习</div></div>';
+        var html = '<div class="ai-panel-header"><div class="ai-panel-icon">N</div><div class="ai-panel-title">Continue Learning</div></div>';
         html += '<div class="continue-panel">';
 
         if (!next || !next.path) {
-          html += '<div class="phase-finished">\u2705 你已完成此阶段！</div>';
+          html += '<div class="phase-finished">\u2705 You finished this phase!</div>';
         }
 
         html += '<div class="continue-links">';
 
-        var phaseSlug = extractPhaseSlug(phase, phaseIdx);
-        var firstLesson = phase.lessons[0] ? extractLessonSlug(phase.lessons[0], 0) : '';
-        html += '<a class="continue-link" href="lesson?path=phases/' + phaseSlug + '/' + firstLesson + '">浏览阶段 ' + String(phase.id).padStart(2, '0') + ' 的全部课程</a>';
-        html += '<a class="continue-link" href="catalog.html">完整课程目录</a>';
+        html += '<a class="continue-link" href="catalog.html?phase=' + encodeURIComponent(phase.id) + '">Browse all Phase ' + String(phase.id).padStart(2, '0') + ' lessons</a>';
+        html += '<a class="continue-link" href="catalog.html">Full course catalog</a>';
         html += '</div>';
 
-        html += '<div class="continue-callout">在 Claude、Cursor、Codex、OpenClaw、Hermes 或已安装课程技能的智能体中运行 <code>/find-your-level</code>，获取个性化学习路径</div>';
+        html += '<div class="continue-callout">Run <code>/find-your-level</code> in Claude, Cursor, Codex, OpenClaw, Hermes, or any agent with the curriculum skills installed for a personalized learning path</div>';
         html += '</div>';
 
         panel.innerHTML = html;
@@ -6184,7 +6985,7 @@
       }
 
       function escapeAttr(str) {
-        return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return window.AIFSLessonMarkdown.escapeAttr(str);
       }
 
       // Start only after every module-level cache and promise has been
@@ -6204,7 +7005,7 @@
       if (certificationDataReady && typeof certificationDataReady.then === 'function') {
         certificationDataReady.then(startLesson).catch(function (error) {
           console.error('Certification data failed to load', error);
-          showError('认证数据不可用', '认证数据包可用后，请重新加载页面。');
+          showError('Certification data unavailable', 'Reload the page after the certification bundle is available.');
         });
       } else {
         startLesson();

@@ -1,9 +1,9 @@
-"""带分级管控的多租户（Multi-tenant）LLM 云财务管理（FinOps）模拟器，仅使用 Python 标准库。
+"""Multi-tenant LLM FinOps simulator with enforcement ladder — stdlib Python.
 
-三层管控：
-  1. 按租户限流（Rate Limit）
-  2. 按租户设置每日支出上限（Spend Cap）
-  3. 支出的标准分数（Z-score）大于 4 时，触发紧急停止开关（Kill Switch）
+Three-tier enforcement:
+  1. rate limit per tenant
+  2. daily spend cap per tenant
+  3. kill switch on spend z-score > 4
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def simulate_day(day: int, verbose: bool) -> None:
 
         if state.spend_today_usd > policy.contracted_daily_usd * policy.spend_cap_multiplier:
             if verbose:
-                print(f"  [超过支出上限] {name}：{state.spend_today_usd:.2f} 美元 > 上限 {policy.contracted_daily_usd * policy.spend_cap_multiplier:.2f} 美元 → 收紧限流并通知客户成功团队（CS）")
+                print(f"  [cap breach] {name}: ${state.spend_today_usd:.2f} > cap ${policy.contracted_daily_usd * policy.spend_cap_multiplier:.2f} → tighten rate + alert CS")
 
         if len(state.daily_history) >= 5:
             mean = statistics.mean(state.daily_history)
@@ -57,25 +57,25 @@ def simulate_day(day: int, verbose: bool) -> None:
             if z > policy.kill_z_score:
                 state.paused = True
                 if verbose:
-                    print(f"  [紧急停止开关（KILL SWITCH）] {name}：z={z:.2f}，支出 {state.spend_today_usd:.2f} 美元，基线 {mean:.2f} ± {sd:.2f} 美元 → 自动暂停并呼叫值班人员（On-call）")
+                    print(f"  [KILL SWITCH] {name}: z={z:.2f} on spend ${state.spend_today_usd:.2f} (baseline ${mean:.2f} ± ${sd:.2f}) → auto-pause + page on-call")
 
 
 def main() -> None:
     print("=" * 95)
-    print("FinOps 管控：模拟三个租户的十天支出，滥用租户触发紧急停止开关")
+    print("FINOPS ENFORCEMENT: three tenants over 10 days, abusive tenant triggers kill switch")
     print("=" * 95)
     random.seed(7)
 
     for day in range(1, 11):
-        print(f"\n— 第 {day} 天 —")
+        print(f"\nDay {day}:")
         simulate_day(day, verbose=True)
         for name, (policy, state, _) in TENANTS.items():
-            status = "已暂停" if state.paused else "运行中"
-            print(f"  {name}：支出={state.spend_today_usd:7.2f} 美元，合同额度={policy.contracted_daily_usd:.2f} 美元  [{status}]")
+            status = "PAUSED" if state.paused else "active"
+            print(f"  {name}: spend=${state.spend_today_usd:7.2f}, contract=${policy.contracted_daily_usd:.2f}  [{status}]")
             state.daily_history.append(state.spend_today_usd)
             if not state.paused:
                 state.spend_today_usd = 0.0
-    print("\n结果解读：速率限制用于节流，支出上限用于触发告警，紧急停止开关用于拦截支出失控。")
+    print("\nRead: rate limits throttle; caps trigger alerts; kill switch catches blow-ups.")
 
 
 if __name__ == "__main__":

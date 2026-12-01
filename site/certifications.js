@@ -3,7 +3,8 @@
 
   var root = document.documentElement;
   var assessmentTimer = null;
-  function ui(value) { return window.AIFSCertificationUI ? window.AIFSCertificationUI.text(value) : value; }
+  var assessmentView = null;
+  var assessmentWatching = false;
   var GITHUB_BLOB_BASE = 'https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/';
 
   function esc(value) {
@@ -13,7 +14,19 @@
   }
 
   function attr(value) {
-    return esc(value).replace(/`/g, '&#96;');
+    return esc(value).replace(/"/g, '&quot;').replace(/`/g, '&#96;');
+  }
+
+  function formatCount(value) {
+    return (Number(value) || 0).toLocaleString('en');
+  }
+
+  function countLabel(value, singular, plural) {
+    return formatCount(value) + ' ' + (Number(value) === 1 ? singular : plural);
+  }
+
+  function factText(fact) {
+    return fact.label === 'Validity' && typeof fact.value === 'number' ? countLabel(fact.value, 'month', 'months') : fact.value;
   }
 
   function data() {
@@ -161,7 +174,7 @@
     if (!validated) return '';
     var crossTrack = !!(sourceTrack && !trackContainsLesson(sourceTrack, validated.path));
     var label = validated.label || validated.lesson.name;
-    if (crossTrack) label += ui(' · Supplemental to ') + (sourceTrack.examCode || sourceTrack.shortName || sourceTrack.id);
+    if (crossTrack) label += ' · Supplemental to ' + (sourceTrack.examCode || sourceTrack.shortName || sourceTrack.id);
     return '<a href="' + attr(lessonReferenceHref(validated.path, sourceTrack)) + '">' + esc(label) + ' →</a>';
   }
 
@@ -175,7 +188,7 @@
   }
 
   function minutes(track) {
-    return examValue(track, ['durationMinutes', 'minutes', 'timeLimitMinutes'], '未列出');
+    return examValue(track, ['durationMinutes', 'minutes', 'timeLimitMinutes'], 'Not listed');
   }
 
   function unpublished(track, flag) {
@@ -183,23 +196,22 @@
   }
 
   function questions(track) {
-    if (unpublished(track, 'itemCountPublished')) return '未公布';
-    return examValue(track, ['questionCount', 'questions', 'items'], '未列出');
+    if (unpublished(track, 'itemCountPublished')) return 'Not published';
+    return examValue(track, ['questionCount', 'questions', 'items'], 'Not listed');
   }
 
   function passing(track) {
-    if (unpublished(track, 'passingScorePublished')) return '未公布';
-    return examValue(track, ['passingScaledScore', 'passingScore', 'passingScaled'], '参见官方指南');
+    if (unpublished(track, 'passingScorePublished')) return 'Not published';
+    return examValue(track, ['passingScaledScore', 'passingScore', 'passingScaled'], 'See official guide');
   }
 
   function price(track) {
-    var value = examValue(track, ['price', 'fee', 'priceUsd', 'feeUsd'], '参见官方提供方');
-    if (typeof value === 'number') return '$' + value;
+    var value = examValue(track, ['price', 'fee', 'priceUsd', 'feeUsd'], 'See official provider');
+    if (typeof value === 'number') return '$' + formatCount(value);
     return value;
   }
 
   function formatDate(value) {
-    if (window.AIFSCertificationUI) return window.AIFSCertificationUI.formatDate(value);
     if (!value) return '';
     var date = new Date(value);
     if (isNaN(date.getTime())) return String(value);
@@ -234,20 +246,18 @@
 
   function examFacts(track) {
     return [
-      { value: questions(track), label: '题目数', unpublished: unpublished(track, 'itemCountPublished') },
-      { value: String(minutes(track)).match(/^\d+$/) ? minutes(track) + ' 分钟' : minutes(track), label: '时限' },
-      { value: passing(track), label: '及格分数', unpublished: unpublished(track, 'passingScorePublished') },
-      { value: price(track), label: '考试费用' },
-      { value: ({'Multiple-choice and multiple-response': '单选与多选（Multiple-choice and Multiple-response）', 'Scenario-based multiple-choice and multiple-response; four scenarios drawn from six': '基于场景的单选与多选：从六个场景中抽取四个'})[examValue(track, ['format'], '闭卷')] || ui(examValue(track, ['format'], '闭卷')), label: '形式' },
-      { value: examValue(track, ['validityMonths', 'validForMonths'], '参见提供方'), label: '有效期' },
+      { value: questions(track), label: 'Questions', unpublished: unpublished(track, 'itemCountPublished') },
+      { value: String(minutes(track)).match(/^\d+$/) ? minutes(track) + ' min' : minutes(track), label: 'Time limit' },
+      { value: passing(track), label: 'Passing score', unpublished: unpublished(track, 'passingScorePublished') },
+      { value: price(track), label: 'Exam fee' },
+      { value: examValue(track, ['format'], 'Closed book'), label: 'Format' },
+      { value: examValue(track, ['validityMonths', 'validForMonths'], 'See provider'), label: 'Validity' },
     ];
   }
 
   function renderCardFacts(track, limit) {
     return examFacts(track).filter(function (fact) { return !fact.unpublished; }).slice(0, limit || 3).map(function (fact) {
-      var value = fact.value;
-      if (fact.label === '有效期' && typeof value === 'number') value += ' 个月';
-      return '<div class="cert-card-fact"><strong>' + esc(value) + '</strong><span class="cert-fact-label">' + esc(fact.label) + '</span></div>';
+      return '<div class="cert-card-fact"><strong>' + esc(factText(fact)) + '</strong><span class="cert-fact-label">' + esc(fact.label) + '</span></div>';
     }).join('');
   }
 
@@ -267,9 +277,9 @@
       if (!link || !link.url) return false;
       return includeAllLinks || String(link.label || '').toLowerCase().indexOf('faq') !== -1;
     }) : [];
-    return '<div><strong>' + esc(program.accessNoticeTitle || '官方考试报考资格') + '</strong><p>' + esc(notice) + '</p></div>' +
-      (links.length ? '<div class="cert-source-links" aria-label="官方认证来源">' + links.map(function (link) {
-        return '<a href="' + attr(link.url) + '" target="_blank" rel="noopener">' + esc(link.label || '官方来源') + ' ↗</a>';
+    return '<div><strong>' + esc(program.accessNoticeTitle || 'Official exam access') + '</strong><p>' + esc(notice) + '</p></div>' +
+      (links.length ? '<div class="cert-source-links" aria-label="Official certification sources">' + links.map(function (link) {
+        return '<a href="' + attr(link.url) + '" target="_blank" rel="noopener">' + esc(link.label || 'Official source') + ' ↗</a>';
       }).join('') + '</div>' : '');
   }
 
@@ -297,19 +307,18 @@
   }
 
   function programLinksHtml(program) {
-    var label = program.shortName || program.name || ui('this certification');
+    var label = program.shortName || program.name || 'this certification';
     var links = [];
     if (program.learnerGuidePath) {
-      links.push('<a class="cert-action secondary" href="' + attr(githubBlobUrl(program.learnerGuidePath)) + '" target="_blank" rel="noopener" aria-label="' + attr(ui('Learn ') + label + ui(' with an AI tutor on GitHub, opens in a new tab')) + ui('">Learn with an AI tutor on GitHub ↗</a>'));
+      links.push('<a class="cert-action secondary" href="' + attr(githubBlobUrl(program.learnerGuidePath)) + '" target="_blank" rel="noopener" aria-label="' + attr('Learn ' + label + ' with an AI tutor on GitHub, opens in a new tab') + '">Learn with an AI tutor on GitHub ↗</a>');
     }
     if (program.tutorSkillPath) {
-      links.push('<a class="cert-action secondary" href="' + attr(githubBlobUrl(program.tutorSkillPath)) + '" target="_blank" rel="noopener" aria-label="' + attr(ui('Read the ') + label + ui(' tutor skill on GitHub, opens in a new tab')) + ui('">Read the tutor skill ↗</a>'));
+      links.push('<a class="cert-action secondary" href="' + attr(githubBlobUrl(program.tutorSkillPath)) + '" target="_blank" rel="noopener" aria-label="' + attr('Read the ' + label + ' tutor skill on GitHub, opens in a new tab') + '">Read the tutor skill ↗</a>');
     }
     return links.length ? '<div class="cert-track-hero-actions cert-program-actions">' + links.join('') + '</div>' : '';
   }
 
   function joinLabels(labels) {
-    if (window.AIFSCertificationUI) return window.AIFSCertificationUI.joinLabels(labels);
     if (labels.length < 2) return labels.join('');
     return labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1];
   }
@@ -326,11 +335,11 @@
     var delay = Math.min(index * 30, 80);
     var badge = renderTrackBadge(track);
     return '<a class="cert-track-card cert-catalog-arrival" style="--cert-arrival-delay:' + delay + 'ms" href="certification?id=' + encodeURIComponent(track.id) + '">' +
-      '<div class="cert-card-top"><span class="cert-card-code">' + esc(track.examCode || track.shortName || track.slug) + '</span><span class="cert-status">' + esc(ui(track.level || ui('Study path'))) + '</span></div>' +
+      '<div class="cert-card-top"><span class="cert-card-code">' + esc(track.examCode || track.shortName || track.slug) + '</span><span class="cert-status">' + esc(track.level || 'Study path') + '</span></div>' +
       '<div class="cert-card-identity' + (badge ? ' has-badge' : '') + '"><h3>' + esc(track.credential || track.title || track.shortName || track.id) + '</h3>' + badge + '</div>' +
-      '<p>' + esc(track.summary || track.audience || ui('A practical route through this certification blueprint.')) + '</p>' +
+      '<p>' + esc(track.summary || track.audience || 'A practical route through this certification blueprint.') + '</p>' +
       '<div class="cert-card-facts">' + renderCardFacts(track, 3) + '</div>' +
-      '<div class="cert-card-footer"><span>' + lessonCount + ui(' lessons · ') + domains + ui(' domains</span><span>Open path →</span></div>') +
+      '<div class="cert-card-footer"><span>' + countLabel(lessonCount, 'lesson', 'lessons') + ' · ' + countLabel(domains, 'domain', 'domains') + '</span><span>Open path →</span></div>' +
     '</a>';
   }
 
@@ -345,24 +354,24 @@
       return tracks().some(function (track) { return track.programId === program.id; });
     });
     if (!available.length) {
-      mount.innerHTML = '<div class="cert-container cert-section"><div class="cert-empty">认证路线正在整理。添加项目清单后，请运行 <code>node site/build.js</code>。</div></div>';
-      if (summary) summary.textContent = '本地认证目录尚未生成。';
+      mount.innerHTML = '<div class="cert-container cert-section"><div class="cert-empty">Certification tracks are being assembled. Run <code>node site/build.js</code> after adding the program manifests.</div></div>';
+      if (summary) summary.textContent = 'The local certification catalog has not been generated yet.';
       return;
     }
 
     var labels = joinLabels(available.map(function (program) { return program.shortName || program.name || program.id; }));
-    if (summary) summary.textContent = '免费的独立开源 AI 工程认证备考资料。' + labels + ' 路线现已开放，后续还会加入更多认证系列。';
+    if (summary) summary.textContent = 'Free, independent, open-source preparation for AI engineering credentials. ' + labels + ' paths are available now, with more certification families coming next.';
     if (meta) {
       var verified = latestVerified(available);
-      meta.innerHTML = metaChip(labels + ' 已开放') +
-        metaChip(tracks().length + ' 条按岗位划分的路径') +
-        metaChip(Object.keys(certs.lessonsByPath || {}).length + ' 节认证课程') +
-        metaChip(verified ? '已核验 ' + formatDate(verified) : '已版本化的来源材料');
+      meta.innerHTML = metaChip(labels + ' available now') +
+        metaChip(countLabel(tracks().length, 'role-based track', 'role-based tracks')) +
+        metaChip(countLabel(Object.keys(certs.lessonsByPath || {}).length, 'certification lesson', 'certification lessons')) +
+        metaChip(verified ? 'Verified ' + formatDate(verified) : 'Versioned source material');
     }
     var notice = document.getElementById('certProgramNotice');
     var disclaimed = available.filter(function (program) { return program.disclaimer; });
     if (notice && disclaimed.length) {
-      notice.innerHTML = '<strong>独立备考</strong>' + disclaimed.map(disclaimerParagraphsHtml).join('');
+      notice.innerHTML = '<strong>Independent preparation</strong>' + disclaimed.map(disclaimerParagraphsHtml).join('');
     }
 
     var cardIndex = 0;
@@ -373,8 +382,8 @@
         return renderTrackCard(track, cardIndex++);
       }).join('');
       return '<section class="cert-container cert-section cert-program-section" aria-labelledby="' + attr(headingId) + '">' +
-        '<div class="cert-section-heading"><div><div class="cert-eyebrow">' + esc(program.provider || '认证项目') + '</div><h2 id="' + attr(headingId) + '">' + esc(program.name || program.id) + '</h2></div><p>' + esc(program.summary || '') + '</p></div>' +
-        (access ? '<aside class="cert-access-notice" aria-label="' + attr((program.shortName || program.name || ui('Certification')) + ' 官方考试报考资格') + '">' + access + '</aside>' : '') +
+        '<div class="cert-section-heading"><div><div class="cert-eyebrow">' + esc(program.provider || 'Certification program') + '</div><h2 id="' + attr(headingId) + '">' + esc(program.name || program.id) + '</h2></div><p>' + esc(program.summary || '') + '</p></div>' +
+        (access ? '<aside class="cert-access-notice" aria-label="' + attr((program.shortName || program.name || 'Certification') + ' official exam access') + '">' + access + '</aside>' : '') +
         programLinksHtml(program) +
         '<div class="cert-track-grid">' + cards + '</div>' +
       '</section>';
@@ -427,8 +436,8 @@
 
   function renderTrackSeo(track) {
     var name = track.credential || track.title || track.shortName || track.id;
-    document.title = name + ' · 免费认证备考';
-    var description = track.summary || '免费、独立的认证备考课程与原创练习。';
+    document.title = name + ' - Free certification preparation';
+    var description = track.summary || 'Free, independent certification preparation with lessons and original practice.';
     var desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute('content', description);
     var canonical = document.querySelector('link[rel="canonical"]');
@@ -436,13 +445,13 @@
   }
 
   function renderTrackNotFound(hero) {
-    document.title = '未找到认证路径 - 从零开始的 AI 工程';
+    document.title = 'Certification track not found - AI Engineering from Scratch';
     var description = document.querySelector('meta[name="description"]');
-    if (description) description.setAttribute('content', '请选择可用的认证备考路径。');
+    if (description) description.setAttribute('content', 'Choose an available certification preparation track.');
     var canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute('href', 'https://aiengineeringfromscratch.com/certifications.html');
     var breadcrumb = document.getElementById('trackBreadcrumb');
-    if (breadcrumb) breadcrumb.textContent = '未找到';
+    if (breadcrumb) breadcrumb.textContent = 'Not found';
     var main = document.getElementById('main');
     if (main) {
       Array.from(main.querySelectorAll('.cert-section, .cert-access-notice, .cert-notice')).forEach(function (section) {
@@ -450,7 +459,7 @@
       });
     }
     hero.classList.add('is-not-found');
-    hero.innerHTML = '<div class="cert-track-not-found-copy"><div class="cert-eyebrow">未找到路径</div><h1>请选择可用的认证路径。</h1><p class="cert-track-summary">此路径 ID 与当前认证目录不匹配。</p><div class="cert-track-hero-actions"><a class="cert-action" href="certifications.html">全部认证</a></div></div>';
+    hero.innerHTML = '<div class="cert-track-not-found-copy"><div class="cert-eyebrow">TRACK NOT FOUND</div><h1>Choose an available certification path.</h1><p class="cert-track-summary">This track ID does not match the current certification catalog.</p><div class="cert-track-hero-actions"><a class="cert-action" href="certifications.html">All certifications</a></div></div>';
   }
 
   function renderTrack() {
@@ -476,23 +485,21 @@
     }) || refs[0];
     var firstPath = lessonRefPath(firstIncomplete);
 
-    hero.innerHTML = '<div class="cert-eyebrow">' + esc(track.examCode || track.shortName || '认证路径') + '</div>' +
+    hero.innerHTML = '<div class="cert-eyebrow">' + esc(track.examCode || track.shortName || 'CERTIFICATION TRACK') + '</div>' +
       '<h1>' + esc(track.credential || track.title || track.shortName || track.id) + '</h1>' +
       '<p class="cert-track-summary">' + esc(track.summary || track.audience || '') + '</p>' +
       '<div class="cert-meta-row">' + examFacts(track).map(function (fact) {
-        var value = fact.value;
-        if (fact.label === '有效期' && typeof value === 'number') value += ' 个月';
-        return metaChip(fact.label + ': ' + value);
+        return metaChip(fact.label + ': ' + factText(fact));
       }).join('') + '</div>' +
       '<div class="cert-track-hero-actions">' +
-        (firstPath ? '<a class="cert-action" href="lesson?path=' + encodeURIComponent(firstPath) + '&track=' + encodeURIComponent(track.id) + '">' + (complete ? '继续路径' : '开始学习') + '</a>' : '') +
-        '<a class="cert-action secondary" href="#trackAssessments">备考就绪度练习</a>' +
-        (tutorUrl ? '<a class="cert-action secondary" href="' + attr(tutorUrl) + '" target="_blank" rel="noopener" aria-label="在 GitHub 使用 AI 导师学习（在新标签页打开）">在 GitHub 使用 AI 导师学习 ↗</a>' : '') +
-        (track.exam && track.exam.officialGuideUrl ? '<a class="cert-action secondary" href="' + attr(track.exam.officialGuideUrl) + '" target="_blank" rel="noopener">官方考试指南</a>' : '') +
+        (firstPath ? '<a class="cert-action" href="lesson?path=' + encodeURIComponent(firstPath) + '&track=' + encodeURIComponent(track.id) + '">' + (complete ? 'Continue path' : 'Start learning') + '</a>' : '') +
+        '<a class="cert-action secondary" href="#trackAssessments">Practice readiness</a>' +
+        (tutorUrl ? '<a class="cert-action secondary" href="' + attr(tutorUrl) + '" target="_blank" rel="noopener" aria-label="Learn with an AI tutor on GitHub (opens in a new tab)">Learn with an AI tutor on GitHub ↗</a>' : '') +
+        (track.exam && track.exam.officialGuideUrl ? '<a class="cert-action secondary" href="' + attr(track.exam.officialGuideUrl) + '" target="_blank" rel="noopener">Official exam guide</a>' : '') +
       '</div>';
 
     renderAccessNotice('trackAccessNotice', program, false);
-    renderProgramNotice('trackProgramNotice', program, '独立备考');
+    renderProgramNotice('trackProgramNotice', program, 'Independent preparation');
     renderTrackProgress(track);
     renderDomains(track);
     renderLessons(track);
@@ -507,7 +514,10 @@
       });
     }
     if (window.AIFSCertProgress) {
-      window.AIFSCertProgress.onChange(function () { renderAssessments(track); });
+      window.AIFSCertProgress.onChange(function () {
+        renderTrackProgress(track);
+        renderAssessments(track);
+      });
     }
   }
 
@@ -519,9 +529,9 @@
     var percent = total ? Math.round((complete / total) * 100) : 0;
     var assessments = Array.isArray(track.assessments) ? track.assessments : [];
     var attempted = assessments.filter(function (meta) { return assessmentBest(meta.id); }).length;
-    mount.innerHTML = '<div class="cert-progress-head"><div><div class="cert-eyebrow">本地进度</div><h2 id="progressTitle">你的进度</h2></div><div class="cert-progress-number">' + percent + '%</div></div>' +
+    mount.innerHTML = '<div class="cert-progress-head"><div><div class="cert-eyebrow">LOCAL PROGRESS</div><h2 id="progressTitle">Your progress</h2></div><div class="cert-progress-number">' + percent + '%</div></div>' +
       '<div class="cert-progress-bar" role="progressbar" aria-labelledby="progressTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '"><div class="cert-progress-fill" style="--cert-progress:' + (percent / 100) + '"></div></div>' +
-      '<div class="cert-progress-detail"><span>' + complete + ' / ' + total + ' 节课已完成</span><span>' + attempted + ' / ' + assessments.length + ' 项评估已尝试</span><span>' + (progressIsPersistent() ? '仅存储在此浏览器中' : '浏览器存储不可用；进度为临时数据') + '</span></div>';
+      '<div class="cert-progress-detail"><span>' + formatCount(complete) + ' of ' + countLabel(total, 'lesson', 'lessons') + ' complete</span><span>' + formatCount(attempted) + ' of ' + countLabel(assessments.length, 'assessment', 'assessments') + ' attempted</span><span>' + (progressIsPersistent() ? 'Stored only in this browser' : 'Browser storage unavailable; progress is temporary') + '</span></div>';
   }
 
   function renderDomains(track) {
@@ -530,8 +540,8 @@
     var domains = Array.isArray(track.domains) ? track.domains : [];
     mount.innerHTML = domains.length ? domains.map(function (domain) {
       var objectives = Array.isArray(domain.objectives) ? domain.objectives : [];
-      return '<article class="cert-domain-row"><div class="cert-domain-weight">' + esc(domain.weight != null ? domain.weight + '%' : '核心') + '</div><div><h3>' + esc(domain.name || domain.title || domain.id) + '</h3><div class="cert-card-code">' + esc(domain.id || '') + '</div></div><ul class="cert-objectives">' + objectives.map(function (objective) { return '<li>' + esc(objective) + '</li>'; }).join('') + '</ul></article>';
-    }).join('') : '<div class="cert-empty">本路径清单尚未提供领域详情。</div>';
+      return '<article class="cert-domain-row"><div class="cert-domain-weight">' + esc(domain.weight != null ? domain.weight + '%' : 'CORE') + '</div><div><h3>' + esc(domain.name || domain.title || domain.id) + '</h3><div class="cert-card-code">' + esc(domain.id || '') + '</div></div><ul class="cert-objectives">' + objectives.map(function (objective) { return '<li>' + esc(objective) + '</li>'; }).join('') + '</ul></article>';
+    }).join('') : '<div class="cert-empty">Domain details are not available in this track manifest yet.</div>';
   }
 
   function renderLessons(track) {
@@ -544,14 +554,14 @@
       var lesson = findLesson(path);
       var done = lessonIsComplete(path);
       var domains = Array.isArray(normalized.domains) ? normalized.domains : [];
-      var origin = path.indexOf('phases/') === 0 ? '核心课程' : (({orientation: '入门导览（Orientation）', core: '核心课程', capstone: '综合实践（Capstone）', Learn: '学习', Build: '动手实现（Build）', Reference: '参考'})[normalized.role || lesson.type] || ui(normalized.role || lesson.type) || '认证课程');
+      var origin = path.indexOf('phases/') === 0 ? 'Core curriculum' : (normalized.role || lesson.type || 'Certification lesson');
       return '<article class="cert-lesson-row' + (done ? ' is-complete' : '') + '">' +
         '<div class="cert-lesson-num">' + String(index + 1).padStart(2, '0') + '</div>' +
-        '<div class="cert-lesson-copy"><h3>' + esc(lesson.name) + '</h3><p>' + esc((done ? '已完成 · ' : '') + origin + (lesson.summary ? ' · ' + lesson.summary : '')) + '</p></div>' +
-        '<div class="cert-domain-chips">' + domains.map(function (domain) { return '<span class="cert-domain-chip">' + esc(domainLabel(track, domain)) + '</span>'; }).join('') + '</div>' +
-        '<a class="cert-lesson-open" href="lesson?path=' + encodeURIComponent(path) + '&track=' + encodeURIComponent(track.id) + '">' + (done ? '复习' : '打开') + ' →</a>' +
+        '<div class="cert-lesson-copy"><h3>' + esc(lesson.name) + '</h3><p>' + esc((done ? 'Complete · ' : '') + origin + (lesson.summary ? ' · ' + lesson.summary : '')) + '</p></div>' +
+        '<div class="cert-domain-chips">' + domains.map(function (domain) { return '<span class="cert-domain-chip">' + esc(domain) + '</span>'; }).join('') + '</div>' +
+        '<a class="cert-lesson-open" href="lesson?path=' + encodeURIComponent(path) + '&track=' + encodeURIComponent(track.id) + '">' + (done ? 'Review' : 'Open') + ' →</a>' +
       '</article>';
-    }).join('') : '<div class="cert-empty">此路径尚未添加课程。</div>';
+    }).join('') : '<div class="cert-empty">Lessons have not been added to this track yet.</div>';
   }
 
   function renderDeepDives(track) {
@@ -569,11 +579,11 @@
       var path = normalized.path || '';
       var lesson = findLesson(path);
       var title = normalized.label || lesson.name;
-      var reason = normalized.reason || lesson.summary || '来自《从零开始的 AI 工程》核心课程的补充背景。';
+      var reason = normalized.reason || lesson.summary || 'Additional context from the core AI Engineering from Scratch curriculum.';
       return '<article class="cert-deep-dive-row">' +
-        ui('<div class="cert-deep-dive-badge">OPTIONAL</div>') +
+        '<div class="cert-deep-dive-badge">OPTIONAL</div>' +
         '<div class="cert-lesson-copy"><h3>' + esc(title) + '</h3><p>' + esc(reason) + '</p></div>' +
-        '<a class="cert-lesson-open" href="' + attr(lessonReferenceHref(path, track)) + '">打开课程 →</a>' +
+        '<a class="cert-lesson-open" href="' + attr(lessonReferenceHref(path, track)) + '">Open lesson →</a>' +
       '</article>';
     }).join('');
   }
@@ -591,8 +601,8 @@
       var latest = attempts[0] || null;
       var count = assessment.questionCount || meta.questionCount || (Array.isArray(assessment.questions) ? assessment.questions.length : 0);
       var limit = assessment.timeLimitMinutes || meta.timeLimitMinutes || 0;
-      return '<article class="cert-assessment-card"><div class="cert-assessment-head"><span class="cert-assessment-kind">' + esc(({diagnostic: '诊断评估（Diagnostic）', mock: '模拟考试（Mock）'})[assessment.kind] || assessment.kind || '练习') + '</span><span class="cert-card-code">' + count + ' 道题' + (limit ? ' · ' + limit + ' 分钟' : '') + '</span></div><h3>' + esc(assessment.title || meta.title || '练习评估') + '</h3><p>' + esc(assessment.summary || assessment.description || '原创场景练习，提交后显示反馈。') + '</p><div class="cert-assessment-best">' + (best ? '最佳练习分数：' + best.percent + '%' : '尚未在此设备上尝试') + '</div><div class="cert-track-hero-actions"><a class="cert-action" href="assessment.html?id=' + encodeURIComponent(meta.id) + '">' + (latest ? '再试一次' : '开始练习') + '</a>' + (latest ? '<a class="cert-action secondary" href="assessment.html?id=' + encodeURIComponent(meta.id) + '&result=latest">查看最近结果</a>' : '') + '</div></article>';
-    }).join('') : '<div class="cert-empty">正在为此路径准备练习评估。</div>';
+      return '<article class="cert-assessment-card"><div class="cert-assessment-head"><span class="cert-assessment-kind">' + esc(assessment.kind || 'Practice') + '</span><span class="cert-card-code">' + countLabel(count, 'question', 'questions') + (limit ? ' · ' + limit + ' min' : '') + '</span></div><h3>' + esc(assessment.title || meta.title || 'Practice assessment') + '</h3><p>' + esc(assessment.summary || assessment.description || 'Original scenario practice with feedback after submission.') + '</p><div class="cert-assessment-best">' + (best ? 'Best practice score: ' + best.percent + '%' : 'Not attempted on this device') + '</div><div class="cert-track-hero-actions"><a class="cert-action" href="assessment.html?id=' + encodeURIComponent(meta.id) + '">' + (latest ? 'Try again' : 'Start practice') + '</a>' + (latest ? '<a class="cert-action secondary" href="assessment.html?id=' + encodeURIComponent(meta.id) + '&result=latest">Review latest result</a>' : '') + '</div></article>';
+    }).join('') : '<div class="cert-empty">Practice assessments are being prepared for this track.</div>';
   }
 
   function normalizePlans(value) {
@@ -616,10 +626,10 @@
         steps = Object.keys(steps).map(function (key) { return key + ': ' + steps[key]; });
       }
       if (!Array.isArray(steps)) steps = [];
-      var pace = plan.duration || plan.pace || (plan.durationDays ? plan.durationDays + ' 天' : plan.id || '学习计划');
-      var workload = plan.hoursPerWeek ? plan.hoursPerWeek + ' 小时／周' : '';
-      return '<article class="cert-plan-card"><div class="cert-card-code">' + esc(pace) + '</div><h3>' + esc(plan.title || plan.label || plan.name || '学习计划') + '</h3><p>' + esc(plan.description || plan.summary || workload) + '</p>' + (steps.length ? '<ul>' + steps.map(function (step) { return '<li>' + esc(typeof step === 'string' ? step : step.title || step.name || JSON.stringify(step)) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
-    }).join('') : '<div class="cert-empty">以以上课程顺序作为默认学习计划。</div>';
+      var pace = plan.duration || plan.pace || (plan.durationDays ? plan.durationDays + ' days' : plan.id || 'Study plan');
+      var workload = plan.hoursPerWeek ? plan.hoursPerWeek + ' hours per week' : '';
+      return '<article class="cert-plan-card"><div class="cert-card-code">' + esc(pace) + '</div><h3>' + esc(plan.title || plan.label || plan.name || 'Study plan') + '</h3><p>' + esc(plan.description || plan.summary || workload) + '</p>' + (steps.length ? '<ul>' + steps.map(function (step) { return '<li>' + esc(typeof step === 'string' ? step : step.title || step.name || JSON.stringify(step)) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
+    }).join('') : '<div class="cert-empty">Use the lesson order above as the default study plan.</div>';
   }
 
   function normalizeQuestion(question, index) {
@@ -714,7 +724,7 @@
     if (!mount) return;
     if (!assessment && located && located.meta.path && window.AIFSContentSource) {
       fetch(window.AIFSContentSource.repoUrl(located.meta.path)).then(function (response) {
-        if (!response.ok) throw new Error('无法加载练习数据');
+        if (!response.ok) throw new Error('Could not load practice data');
         return response.json();
       }).then(function (loaded) {
         assessment = Object.assign({}, loaded, located.meta, { id: id });
@@ -731,19 +741,74 @@
   }
 
   function renderAssessmentError(mount) {
-    mount.innerHTML = '<div class="cert-error"><h1>未找到评估</h1><p>生成的认证数据中没有此练习集。</p><a class="cert-action" href="certifications.html">全部认证</a></div>';
+    mount.innerHTML = '<div class="cert-error"><h1>Assessment not found</h1><p>This practice set is not available in the generated certification data.</p><a class="cert-action" href="certifications.html">All certifications</a></div>';
+  }
+
+  function hasAnswers(draft) {
+    var answers = isRecord(draft && draft.answers) ? draft.answers : {};
+    return Object.keys(answers).some(function (id) {
+      return Array.isArray(answers[id]) && answers[id].length > 0;
+    });
+  }
+
+  function sittingStarted(draft) {
+    return hasAnswers(draft) || (isRecord(draft) && draft.touched === true);
+  }
+
+  function stopAssessmentTimer() {
+    if (!assessmentTimer) return;
+    clearInterval(assessmentTimer);
+    assessmentTimer = null;
+  }
+
+  function sittingConflict(assessment, version, draft) {
+    var progress = window.AIFSCertProgress;
+    if (!progress) return null;
+    var submitted = draft.startedAt ? assessmentAttempts(assessment.id, version).find(function (attempt) {
+      return attempt.startedAt === draft.startedAt;
+    }) : null;
+    if (submitted) return { attempt: submitted };
+    var stored = null;
+    try {
+      stored = typeof progress.getDraft === 'function' ? progress.getDraft(assessment.id, version) : null;
+    } catch (_) {}
+    if (isRecord(stored) && stored.startedAt !== draft.startedAt && String(stored.version) === String(version) && sittingStarted(stored)) return { draft: stored };
+    return null;
+  }
+
+  function resolveSittingConflict(mount, assessment, track, questions, conflict) {
+    stopAssessmentTimer();
+    assessmentView = null;
+    if (conflict.attempt) {
+      renderAssessmentResults(mount, assessment, track, questions, conflict.attempt);
+      updateAssessmentResultUrl(assessment.id, true);
+      return;
+    }
+    renderAssessmentLoaded(mount, assessment, track, true);
+  }
+
+  function watchAssessmentProgress() {
+    if (assessmentWatching || !window.AIFSCertProgress || typeof window.AIFSCertProgress.onChange !== 'function') return;
+    assessmentWatching = true;
+    window.AIFSCertProgress.onChange(function () {
+      var view = assessmentView;
+      if (!view) return;
+      var conflict = sittingConflict(view.assessment, view.version, view.draft);
+      if (conflict) resolveSittingConflict(view.mount, view.assessment, view.track, view.questions, conflict);
+    });
   }
 
   function renderAssessmentLoaded(mount, assessment, track, forceForm) {
-    renderProgramNotice('assessmentProgramNotice', programForTrack(track), ui('Independent practice'));
+    assessmentView = null;
+    renderProgramNotice('assessmentProgramNotice', programForTrack(track), 'Independent practice');
     var questions = (assessment.questions || []).map(normalizeQuestion);
     if (!questions.length) {
-      mount.innerHTML = '<div class="cert-error"><h1>练习正在编写中</h1><p>此评估已有元数据，但尚无题目。</p><a class="cert-action" href="' + (track ? 'certification?id=' + encodeURIComponent(track.id) : 'certifications.html') + '">返回路径</a></div>';
+      mount.innerHTML = '<div class="cert-error"><h1>Practice is being written</h1><p>This assessment has metadata but no questions yet.</p><a class="cert-action" href="' + (track ? 'certification?id=' + encodeURIComponent(track.id) : 'certifications.html') + '">Back to track</a></div>';
       return;
     }
-    var title = assessment.title || '练习评估';
+    var title = assessment.title || 'Practice assessment';
     var version = assessmentVersion(assessment);
-    document.title = title + ' · 从零开始的 AI 工程';
+    document.title = title + ' - AI Engineering from Scratch';
     var existing = assessmentAttempts(assessment.id, version);
     if (!forceForm && query('result') === 'latest' && existing && existing[0]) {
       renderAssessmentResults(mount, assessment, track, questions, existing[0]);
@@ -752,20 +817,17 @@
 
     var limit = Number(assessment.timeLimitMinutes || 0);
     var draft = window.AIFSCertProgress && window.AIFSCertProgress.getDraft(assessment.id, version);
-    if (draft && !validDraftForAssessment(draft, version, questions, limit)) {
+    var abandoned = draft && !sittingStarted(draft);
+    if (draft && (abandoned || !validDraftForAssessment(draft, version, questions, limit))) {
       if (window.AIFSCertProgress) window.AIFSCertProgress.clearDraft(assessment.id, version);
       draft = null;
     }
-    if (!draft) {
-      var now = Date.now();
-      draft = { answers: {}, startedAt: now, deadlineAt: limit ? now + limit * 60000 : 0, version: version };
-      if (window.AIFSCertProgress) window.AIFSCertProgress.saveDraft(assessment.id, version, draft);
-    }
+    if (!draft) draft = { answers: {}, startedAt: 0, deadlineAt: 0, version: version };
 
-    mount.innerHTML = '<div class="assessment-shell"><div class="cert-breadcrumb"><a href="certifications.html">认证课程</a><span>/</span>' + (track ? '<a href="certification?id=' + encodeURIComponent(track.id) + '">' + esc(track.examCode || track.shortName || track.id) + '</a><span>/</span>' : '') + '<span>练习</span></div><section class="assessment-hero"><div class="cert-eyebrow">' + esc(({diagnostic: '诊断评估（Diagnostic）', mock: '模拟考试（Mock）'})[assessment.kind] || assessment.kind || '练习') + '</div><h1>' + esc(title) + '</h1><p>' + esc(assessment.summary || assessment.description || '完成原创场景题后提交，查看解析与领域反馈。') + '</p><p class="assessment-scoring-note">准备好后即可提交。未作答题目按错误计分。</p><div class="cert-meta-row">' + metaChip(questions.length + ' 道原创题目') + metaChip(limit ? limit + ' 分钟时限' : '不限时') + metaChip(progressIsPersistent() ? '已保存到本地' : '进度仅在当前页面有效') + '</div></section>' +
-      '<div class="cert-notice"><strong>仅为练习分数</strong><p>结果是本开源课程计算的百分比，并非官方考试量表分数、认证判定或通过保证。</p></div>' +
-      (limit ? '<div class="cert-timer" id="assessmentTimer" role="timer" aria-live="off" aria-label="剩余时间"><span>剩余时间</span><strong id="assessmentTimerValue">' + formatRemaining(draft.deadlineAt - Date.now()) + '</strong></div>' : '') +
-      '<form class="assessment-form" id="assessmentForm" tabindex="-1" aria-label="评估题目">' + questions.map(function (question, index) { return renderQuestion(question, index, draft.answers[question.id] || [], track); }).join('') + '<div class="cert-submit-row"><p>可以只完成部分题目后提交。未作答题目按错误计分，提交后显示解析。</p><button class="cert-action" type="submit">提交练习</button></div></form></div>';
+    mount.innerHTML = '<div class="assessment-shell"><div class="cert-breadcrumb"><a href="certifications.html">Certifications</a><span>/</span>' + (track ? '<a href="certification?id=' + encodeURIComponent(track.id) + '">' + esc(track.examCode || track.shortName || track.id) + '</a><span>/</span>' : '') + '<span>Practice</span></div><section class="assessment-hero"><div class="cert-eyebrow">' + esc(assessment.kind || 'PRACTICE') + '</div><h1>' + esc(title) + '</h1><p>' + esc(assessment.summary || assessment.description || 'Work through the original scenarios, then submit to reveal explanations and domain feedback.') + '</p><p class="assessment-scoring-note">Submit whenever you are ready. Unanswered questions count as incorrect.</p><div class="cert-meta-row">' + metaChip(countLabel(questions.length, 'original question', 'original questions')) + metaChip(limit ? limit + ' minute limit' : 'Untimed') + metaChip(progressIsPersistent() ? 'Saved locally' : 'Progress lasts for this page only') + '</div></section>' +
+      '<div class="cert-notice"><strong>Practice score only</strong><p>Your result is a percentage created by this open-source course. It is not an official scaled exam score, credential decision, or guarantee of passing.</p></div>' +
+      (limit ? '<div class="cert-timer" id="assessmentTimer" role="timer" aria-live="off" aria-label="Time remaining"><span>Time remaining</span><strong id="assessmentTimerValue">' + formatRemaining(draft.startedAt ? draft.deadlineAt - Date.now() : limit * 60000) + '</strong></div>' : '') +
+      '<form class="assessment-form" id="assessmentForm" tabindex="-1" aria-label="Assessment questions">' + questions.map(function (question, index) { return renderQuestion(question, index, draft.answers[question.id] || []); }).join('') + '<div class="cert-submit-row"><p>You can submit a partial attempt. Unanswered questions count as incorrect, and explanations appear after submission.</p><button class="cert-action" type="submit">Submit practice</button></div></form></div>';
 
     var form = document.getElementById('assessmentForm');
     form.addEventListener('change', function (event) {
@@ -774,6 +836,17 @@
       var qid = input.getAttribute('data-question');
       var question = questions.find(function (item) { return item.id === qid; });
       if (!question) return;
+      var conflict = sittingConflict(assessment, version, draft);
+      if (conflict) {
+        resolveSittingConflict(mount, assessment, track, questions, conflict);
+        return;
+      }
+      var starting = !draft.startedAt;
+      if (starting) {
+        draft.startedAt = Date.now();
+        draft.deadlineAt = limit ? draft.startedAt + limit * 60000 : 0;
+      }
+      draft.touched = true;
       if (question.type === 'multiple') {
         draft.answers[qid] = Array.from(form.querySelectorAll('input[data-question="' + cssEscape(qid) + '"]:checked')).map(function (node) { return Number(node.value); });
       } else {
@@ -784,11 +857,14 @@
         if (option) option.classList.toggle('is-selected', node.checked);
       });
       if (window.AIFSCertProgress) window.AIFSCertProgress.saveDraft(assessment.id, version, draft);
+      if (starting) startTimer(mount, assessment, track, questions, draft);
     });
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       submitAssessment(mount, assessment, track, questions, draft, false);
     });
+    assessmentView = { mount: mount, assessment: assessment, track: track, questions: questions, draft: draft, version: version };
+    watchAssessmentProgress();
     startTimer(mount, assessment, track, questions, draft);
   }
 
@@ -797,15 +873,10 @@
     return String(value).replace(/(["\\])/g, '\\$1');
   }
 
-  function domainLabel(track, id) {
-    var domain = track && (track.domains || []).find(function (entry) { return entry.id === id; });
-    return domain ? (domain.name || domain.title || id) : (id === 'general' ? '综合' : id);
-  }
-
-  function renderQuestion(question, index, selected, track) {
+  function renderQuestion(question, index, selected) {
     var inputType = question.type === 'multiple' ? 'checkbox' : 'radio';
     selected = Array.isArray(selected) ? selected : [];
-    return '<fieldset class="cert-question"><legend><div class="cert-question-head"><span class="cert-question-kicker">题目 ' + (index + 1) + ' · ' + esc(domainLabel(track, question.domain)) + '</span><span class="cert-question-kicker">' + (question.type === 'multiple' ? '选择所有符合的选项' : '单选') + '</span></div><div class="cert-question-prompt">' + esc(question.prompt) + '</div></legend><div class="cert-option-list">' + question.options.map(function (option, optionIndex) {
+    return '<fieldset class="cert-question"><legend><div class="cert-question-head"><span class="cert-question-kicker">Question ' + (index + 1) + ' · ' + esc(question.domain) + '</span><span class="cert-question-kicker">' + (question.type === 'multiple' ? 'Select all that apply' : 'Choose one') + '</span></div><div class="cert-question-prompt">' + esc(question.prompt) + '</div></legend><div class="cert-option-list">' + question.options.map(function (option, optionIndex) {
       var isSelected = selected.map(Number).indexOf(optionIndex) !== -1;
       var checked = isSelected ? ' checked' : '';
       return '<label class="cert-option' + (isSelected ? ' is-selected' : '') + '"><input type="' + inputType + '" name="question-' + attr(question.id) + '" value="' + optionIndex + '" data-question="' + attr(question.id) + '"' + checked + '><span>' + esc(option) + '</span></label>';
@@ -822,7 +893,6 @@
 
   function startTimer(mount, assessment, track, questions, draft) {
     if (assessmentTimer) clearInterval(assessmentTimer);
-    assessmentTimer = null;
     if (!draft.deadlineAt) return;
     function tick() {
       var remaining = draft.deadlineAt - Date.now();
@@ -836,16 +906,26 @@
         submitAssessment(mount, assessment, track, questions, draft, true);
       }
     }
-    // Register before the initial tick so an already-expired draft can clear it.
-    assessmentTimer = setInterval(tick, 1000);
     tick();
+    assessmentTimer = setInterval(tick, 1000);
   }
 
   function submitAssessment(mount, assessment, track, questions, draft, timedOut) {
-    if (assessmentTimer) {
-      clearInterval(assessmentTimer);
-      assessmentTimer = null;
+    stopAssessmentTimer();
+    var version = assessmentVersion(assessment);
+    var progress = window.AIFSCertProgress;
+    var conflict = sittingConflict(assessment, version, draft);
+    if (conflict) {
+      resolveSittingConflict(mount, assessment, track, questions, conflict);
+      return;
     }
+    assessmentView = null;
+    if (timedOut && !sittingStarted(draft)) {
+      if (progress) progress.clearDraft(assessment.id, version);
+      renderAssessmentLoaded(mount, assessment, track, true);
+      return;
+    }
+    if (!draft.startedAt) draft.startedAt = Date.now();
     var score = scoreAssessmentAnswers(questions, draft.answers);
     var submittedAt = Date.now();
     var attempt = {
@@ -858,11 +938,16 @@
       submittedAt: submittedAt,
       durationMs: submittedAt - draft.startedAt,
       timedOut: !!timedOut,
-      version: assessmentVersion(assessment),
+      version: version,
     };
-    if (window.AIFSCertProgress) window.AIFSCertProgress.recordAttempt(assessment.id, assessmentVersion(assessment), attempt);
-    renderAssessmentResults(mount, assessment, track, questions, attempt);
-    updateAssessmentResultUrl(assessment.id, true);
+    var recorded = false;
+    if (progress) {
+      try {
+        recorded = progress.recordAttempt(assessment.id, version, attempt) === true;
+      } catch (_) {}
+    }
+    renderAssessmentResults(mount, assessment, track, questions, attempt, !recorded);
+    updateAssessmentResultUrl(assessment.id, recorded);
     scrollToPageTop();
     focusWithoutScrolling(document.getElementById('assessmentResultsSummary'));
   }
@@ -902,15 +987,16 @@
         return '<li>' + renderInternalLessonReference(ref, track) + '</li>';
       }).join('');
       if (!links) {
-        links = '<li><a href="#' + attr(item.reviewIds[0]) + '">查看答错题目的解析 →</a></li>';
+        links = '<li><a href="#' + attr(item.reviewIds[0]) + '">Review the missed explanation →</a></li>';
       }
       return '<article class="cert-remediation-domain"><h3>' + esc(domain ? domain.name : item.id) + '</h3><span>' + item.score.correct + '/' + item.score.total + ' · ' + item.percent + '%</span><ul class="cert-remediation-links">' + links + '</ul></article>';
     }).join('');
 
-    return '<section class="cert-remediation" aria-labelledby="remediationTitle"><div class="cert-eyebrow">针对性补习</div><h2 id="remediationTitle">学习答错的决策题</h2><p>以下课程均来自答错题目的内部参考链接。复习相关决策后，再开始新的练习。</p><div class="cert-remediation-grid">' + cards + '</div></section>';
+    return '<section class="cert-remediation" aria-labelledby="remediationTitle"><div class="cert-eyebrow">TARGETED REMEDIATION</div><h2 id="remediationTitle">Study the decisions you missed</h2><p>Every lesson below comes from an internal reference on a question you missed. Revisit the decision, then start a fresh attempt.</p><div class="cert-remediation-grid">' + cards + '</div></section>';
   }
 
-  function renderAssessmentResults(mount, assessment, track, questions, attempt) {
+  function renderAssessmentResults(mount, assessment, track, questions, attempt, unsaved) {
+    assessmentView = null;
     var attemptAnswers = isRecord(attempt.answers) ? attempt.answers : {};
     var scoreSummary = scoreAssessmentAnswers(questions, attemptAnswers);
     var domainHtml = Object.keys(scoreSummary.domains).map(function (id) {
@@ -921,7 +1007,9 @@
     }).join('');
     var remediationHtml = renderRemediation(track, questions, attempt);
     var latestResultHref = 'assessment.html?id=' + encodeURIComponent(assessment.id) + '&result=latest';
-    mount.innerHTML = '<div class="assessment-shell cert-results"><div class="cert-breadcrumb"><a href="certifications.html">认证课程</a><span>/</span>' + (track ? '<a href="certification?id=' + encodeURIComponent(track.id) + '">' + esc(track.examCode || track.shortName || track.id) + '</a><span>/</span>' : '') + '<span>结果</span></div><section class="cert-results-summary" id="assessmentResultsSummary" tabindex="-1" aria-label="评估结果"><div class="cert-results-head"><div><div class="cert-eyebrow">练习结果</div><div class="cert-results-score">' + scoreSummary.percent + '%</div></div><div><strong>' + scoreSummary.correct + ' / ' + scoreSummary.total + ' 道完全正确的答案</strong><p>' + (attempt.timedOut ? '计时结束时已自动提交。' : '提交用时 ' + formatDuration(attempt.durationMs)) + '</p></div></div><div class="cert-domain-score-grid">' + domainHtml + '</div><div class="cert-notice"><strong>并非官方量表分数</strong><p>此百分比仅衡量本原创练习集的表现，不能预测或保证提供方的认证量表分数。</p></div><div class="cert-track-hero-actions"><button class="cert-action" type="button" id="assessmentRetake">开始新的练习</button><a class="cert-action secondary" href="' + attr(latestResultHref) + '">查看最近结果</a>' + (track ? '<a class="cert-action secondary" href="certification?id=' + encodeURIComponent(track.id) + '">返回路径</a>' : '') + '</div></section>' + remediationHtml + '<section aria-labelledby="reviewTitle"><div class="cert-section-heading"><div><div class="cert-eyebrow">复习</div><h2 id="reviewTitle">决策与解析</h2></div><p>利用每道错题确定需要复习的领域及决策规则。</p></div>' + questions.map(function (question, index) { return renderReview(question, index, attemptAnswers[question.id] || [], track); }).join('') + '</section></div>';
+    var unsavedHtml = unsaved ? '<div class="cert-notice" role="alert"><strong>Result not saved</strong><p>This browser could not store this attempt. Leaving or reloading this page loses the result.</p></div>' : '';
+    var revisitHtml = unsaved ? '' : '<a class="cert-action secondary" href="' + attr(latestResultHref) + '">Revisit latest result</a>';
+    mount.innerHTML = '<div class="assessment-shell cert-results"><div class="cert-breadcrumb"><a href="certifications.html">Certifications</a><span>/</span>' + (track ? '<a href="certification?id=' + encodeURIComponent(track.id) + '">' + esc(track.examCode || track.shortName || track.id) + '</a><span>/</span>' : '') + '<span>Results</span></div><section class="cert-results-summary" id="assessmentResultsSummary" tabindex="-1" aria-label="Assessment result"><div class="cert-results-head"><div><div class="cert-eyebrow">PRACTICE RESULT</div><div class="cert-results-score">' + scoreSummary.percent + '%</div></div><div><strong>' + scoreSummary.correct + ' of ' + scoreSummary.total + ' exact answers</strong><p>' + (attempt.timedOut ? 'Submitted when the timer expired.' : 'Submitted in ' + formatDuration(attempt.durationMs)) + '</p></div></div><div class="cert-domain-score-grid">' + domainHtml + '</div><div class="cert-notice"><strong>Not an official scaled score</strong><p>This percentage measures this original practice set only. It cannot predict or guarantee the provider\'s scaled certification result.</p></div>' + unsavedHtml + '<div class="cert-track-hero-actions"><button class="cert-action" type="button" id="assessmentRetake">Start a fresh attempt</button>' + revisitHtml + (track ? '<a class="cert-action secondary" href="certification?id=' + encodeURIComponent(track.id) + '">Return to track</a>' : '') + '</div></section>' + remediationHtml + '<section aria-labelledby="reviewTitle"><div class="cert-section-heading"><div><div class="cert-eyebrow">REVIEW</div><h2 id="reviewTitle">Decisions and explanations</h2></div><p>Use every miss to identify the domain and decision rule you need to revisit.</p></div>' + questions.map(function (question, index) { return renderReview(question, index, attemptAnswers[question.id] || [], track); }).join('') + '</section></div>';
     var retake = document.getElementById('assessmentRetake');
     if (retake) retake.addEventListener('click', function () {
       if (window.AIFSCertProgress) window.AIFSCertProgress.clearDraft(assessment.id, assessmentVersion(assessment));
@@ -933,10 +1021,10 @@
   }
 
   function formatDuration(ms) {
-    if (!isFiniteNumber(ms) || ms < 0) return '未知时长';
+    if (!isFiniteNumber(ms) || ms < 0) return 'an unknown duration';
     var mins = Math.floor(ms / 60000);
     var secs = Math.floor((ms % 60000) / 1000);
-    return mins + ' 分 ' + secs + ' 秒';
+    return mins + 'm ' + secs + 's';
   }
 
   function renderReview(question, index, picked, track) {
@@ -947,10 +1035,10 @@
     var refs = question.references.map(function (ref) {
       if (typeof ref === 'string') {
         if (/^https?:\/\//i.test(ref)) {
-          var sourceLabel = '外部来源';
+          var sourceLabel = 'External source';
           try {
             var sourceUrl = new URL(ref);
-            sourceLabel = (/\.pdf$/i.test(sourceUrl.pathname) ? '考试指南' : sourceUrl.hostname.replace(/^www\./, '')) + ' ↗';
+            sourceLabel = (/\.pdf$/i.test(sourceUrl.pathname) ? 'Exam guide' : sourceUrl.hostname.replace(/^www\./, '')) + ' ↗';
           } catch (_) {}
           return '<li><a href="' + attr(ref) + '" target="_blank" rel="noopener">' + esc(sourceLabel) + '</a></li>';
         }
@@ -961,7 +1049,7 @@
         return '<li>' + esc(ref) + '</li>';
       }
       if (!ref) return '';
-      var label = ref.label || ref.title || ref.url || ref.path || ui('Reference');
+      var label = ref.label || ref.title || ref.url || ref.path || 'Reference';
       if (ref.url) return '<li><a href="' + attr(ref.url) + '" target="_blank" rel="noopener">' + esc(label) + ' ↗</a></li>';
       if (ref.path) {
         var objectLink = renderInternalLessonReference(ref, track);
@@ -969,7 +1057,7 @@
       }
       return '<li>' + esc(label) + '</li>';
     }).join('');
-    return '<article class="cert-review ' + (ok ? 'is-correct' : 'is-wrong') + '" id="review-' + attr(question.id || index + 1) + '"><div class="cert-question-kicker">题目 ' + (index + 1) + ' · ' + esc(domainLabel(track, question.domain)) + ' · ' + (ok ? '正确' : '待复习') + '</div><h3>' + esc(question.prompt) + '</h3><div class="cert-review-answer"><strong>你的答案</strong><p>' + esc(pickedLabels.length ? pickedLabels.join('; ') : '未作答') + '</p></div>' + (!ok ? '<div class="cert-review-answer"><strong>正确答案</strong><p>' + esc(correctLabels.join('; ')) + '</p></div>' : '') + '<div class="cert-review-explanation"><strong>原因</strong><p>' + esc(question.explanation || '尚未添加解析。') + '</p></div>' + (refs ? '<ul class="cert-reference-list">' + refs + '</ul>' : '') + '</article>';
+    return '<article class="cert-review ' + (ok ? 'is-correct' : 'is-wrong') + '" id="review-' + attr(question.id || index + 1) + '"><div class="cert-question-kicker">Question ' + (index + 1) + ' · ' + esc(question.domain) + ' · ' + (ok ? 'Correct' : 'Review') + '</div><h3>' + esc(question.prompt) + '</h3><div class="cert-review-answer"><strong>Your answer</strong><p>' + esc(pickedLabels.length ? pickedLabels.join('; ') : 'No answer') + '</p></div>' + (!ok ? '<div class="cert-review-answer"><strong>Correct answer</strong><p>' + esc(correctLabels.join('; ')) + '</p></div>' : '') + '<div class="cert-review-explanation"><strong>Why</strong><p>' + esc(question.explanation || 'No explanation has been added yet.') + '</p></div>' + (refs ? '<ul class="cert-reference-list">' + refs + '</ul>' : '') + '</article>';
   }
 
   function init() {

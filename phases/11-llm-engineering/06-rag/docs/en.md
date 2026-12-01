@@ -94,20 +94,20 @@ graph LR
 
 **余弦相似度（Cosine similarity）**：两向量夹角的余弦，范围从 -1（相反）到 1（相同）。忽略模长，只关注方向，是 RAG 默认选择。
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
 **点积（Dot product）**：原始内积。模长更大的向量得分更高。模长携带信息时有用（更长文档可能更相关）。
 
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
 
 **L2 欧氏距离（Euclidean distance）**：向量空间中的直线距离。距离越小越相似，对模长差异敏感。
 
-```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
 余弦相似度是标准方法。它按模长归一化，因此能良好处理不同长度文档。人们说“向量搜索”时，几乎总是指余弦相似度。

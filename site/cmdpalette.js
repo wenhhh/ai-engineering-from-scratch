@@ -2,8 +2,9 @@
  * Command palette — global search triggered by Cmd/Ctrl+K or the search button.
  *
  * Searches focused paths, lesson titles, summaries, phase names, languages,
- * types, and glossary terms entirely client-side from data already loaded.
- * No network requests. No external dependencies.
+ * types, and glossary terms client-side from data already loaded. Practice,
+ * cheat sheet, manual and hub pages come from the Pagefind index, which loads
+ * on the first focus of the search field.
  *
  * API (attached to window.CmdPalette):
  *   CmdPalette.open()   — open the palette
@@ -18,12 +19,16 @@
   var PALETTE_ID  = 'cmdPalette';
   var MAX_RESULTS = 12;
   var BODY_ATTR   = 'data-palette-open';
+  var PAGEFIND_URL = '/pagefind/pagefind.js';
+  var PAGE_RESULTS = 6;
 
   // ── Module state ─────────────────────────────────────────────────────
   var _index      = null;   // lazy-built flat array of searchable items
   var _activeIdx  = -1;
   var _isOpen     = false;
   var _prevFocus  = null;
+  var _pagefind   = null;
+  var _pageQuery  = '';
 
   function learningPathEntryPath(entry) {
     return typeof entry === 'string' ? entry : entry && entry.path ? entry.path : '';
@@ -95,7 +100,7 @@
           id:          'lp:' + learningPathId,
           name:        learningPath.title || learningPathId,
           summary:     learningPath.summary || '',
-          keywords:    [learningPath.keywords || '', (learningPath.commonTitles || []).join(' '), checkpointKeywords, 'focused course route 学习路径 职业路线'].filter(Boolean).join(' '),
+          keywords:    [learningPath.keywords || '', checkpointKeywords, 'focused course route'].filter(Boolean).join(' '),
           lessonCount: route.length,
           minutes:     Number(learningPath.estimatedMinutes || 0),
           url:         learningPathDestination(firstLessonPath, learningPathId),
@@ -190,7 +195,7 @@
         _index.push({
           kind:     'certification-track',
           id:       'ct:' + trackId,
-          name:     track.credential || track.name || track.shortName || track.examCode || '认证学习路径',
+          name:     track.credential || track.name || track.shortName || track.examCode || 'Certification track',
           summary:  track.summary || track.audience || '',
           keywords: [track.shortName, track.examCode, track.level, track.audience, domainNames].filter(Boolean).join(' '),
           examCode: track.examCode || '',
@@ -215,7 +220,7 @@
         _index.push({
           kind:       'certification-lesson',
           id:         'cl:' + certPath,
-          name:       certLesson.name || certLesson.title || certLesson.slug || '认证课程',
+          name:       certLesson.name || certLesson.title || certLesson.slug || 'Certification lesson',
           summary:    certLesson.summary || '',
           keywords:   certLesson.keywords || '',
           type:       certLesson.type || '',
@@ -237,7 +242,8 @@
     if (!_isOpen) return;
     var input = _inputEl();
     var query = input ? input.value.trim() : '';
-    renderResults(query ? search(query) : []);
+    renderResults(query ? search(query) : [], true);
+    searchPages(query);
   }
 
   // ── Scoring ──────────────────────────────────────────────────────────
@@ -317,7 +323,7 @@
   function escHtml(str) {
     var d = document.createElement('div');
     d.textContent = (str == null) ? '' : String(str);
-    return d.innerHTML;
+    return d.innerHTML.replace(/"/g, '&quot;');
   }
 
   /**
@@ -351,6 +357,14 @@
     );
   }
 
+  function formatCount(value) {
+    return (Number(value) || 0).toLocaleString('en');
+  }
+
+  function countLabel(value, singular, plural) {
+    return formatCount(value) + ' ' + (Number(value) === 1 ? singular : plural);
+  }
+
   function truncate(str, max) {
     if (!str || str.length <= max) return str || '';
     var cut = str.slice(0, max).replace(/\s+\S*$/, '');
@@ -372,7 +386,7 @@
     el.id = PALETTE_ID;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', '搜索学习路径、课程和术语表');
+    el.setAttribute('aria-label', 'Search learning paths, lessons, and glossary');
     el.setAttribute('aria-hidden', 'true');
     el.inert = true;
 
@@ -387,29 +401,29 @@
             '<line x1="21" y1="21" x2="16.65" y2="16.65"/>' +
           '</svg>' +
           '<input class="cp-input" id="cpInput" type="search"' +
-          ' placeholder="搜索路径、课程和术语表…"' +
+          ' placeholder="Search paths, lessons, and glossary…"' +
           ' autocomplete="off" autocorrect="off"' +
           ' autocapitalize="off" spellcheck="false"' +
-          ' role="combobox" aria-label="搜索" aria-autocomplete="list"' +
+          ' role="combobox" aria-label="Search" aria-autocomplete="list"' +
           ' aria-haspopup="listbox" aria-expanded="false"' +
           ' aria-controls="cpResults">' +
           '<button class="cp-kbd-esc" id="cpClose" type="button"' +
-          ' aria-label="关闭搜索">Esc</button>' +
+          ' aria-label="Close search">Esc</button>' +
         '</div>' +
         '<ul class="cp-results" id="cpResults"' +
-        ' role="listbox" aria-label="搜索结果"></ul>' +
+        ' role="listbox" aria-label="Search results"></ul>' +
         '<div class="cp-footer">' +
           '<span class="cp-footer-group">' +
             '<kbd>↑</kbd><kbd>↓</kbd>' +
-            '<span class="cp-footer-label">选择</span>' +
+            '<span class="cp-footer-label">navigate</span>' +
           '</span>' +
           '<span class="cp-footer-group">' +
             '<kbd>↵</kbd>' +
-            '<span class="cp-footer-label">打开</span>' +
+            '<span class="cp-footer-label">open</span>' +
           '</span>' +
           '<span class="cp-footer-group">' +
             '<kbd>Esc</kbd>' +
-            '<span class="cp-footer-label">关闭</span>' +
+            '<span class="cp-footer-label">close</span>' +
           '</span>' +
           '<span class="cp-footer-shortcut">' + shortcutLabel + '</span>' +
         '</div>' +
@@ -424,6 +438,7 @@
 
     var inp = document.getElementById('cpInput');
     inp.addEventListener('input', _onInput);
+    inp.addEventListener('focus', loadPagefind);
     inp.addEventListener('keydown', _onKeyDown);
   }
 
@@ -451,6 +466,7 @@
 
     createPaletteDOM();
     document.body.setAttribute(BODY_ATTR, '');
+    try { document.dispatchEvent(new CustomEvent('aifs:overlayopen', { detail: { source: 'palette' } })); } catch (_) {}
 
     var pal = _palEl();
     if (pal) {
@@ -466,7 +482,20 @@
       input.focus();
       var q = input.value.trim();
       renderResults(q ? search(q) : []);
+      searchPages(q);
     }
+  }
+
+  function _focusable(el) {
+    return !!(el && typeof el.focus === 'function' && el.isConnected && el.getClientRects && el.getClientRects().length);
+  }
+
+  function _visibleTrigger() {
+    var candidates = document.querySelectorAll('[data-cmd-palette], .header-menu-toggle');
+    for (var i = 0; i < candidates.length; i++) {
+      if (_focusable(candidates[i])) return candidates[i];
+    }
+    return null;
   }
 
   function close() {
@@ -487,17 +516,18 @@
 
     // Return focus to wherever the user was before
     try {
-      if (_prevFocus && typeof _prevFocus.focus === 'function') {
-        _prevFocus.focus();
-      }
+      var target = _focusable(_prevFocus) ? _prevFocus : _visibleTrigger();
+      if (target) target.focus();
     } catch (_) { /* element may have been removed from DOM */ }
     _prevFocus = null;
   }
 
   // ── Render results ───────────────────────────────────────────────────
-  function renderResults(results) {
+  function renderResults(results, keepActive) {
     var list = _listEl();
     if (!list) return;
+    var previous = keepActive && _activeIdx >= 0 ? list.querySelectorAll('.cp-item')[_activeIdx] : null;
+    var previousHref = previous ? previous.getAttribute('data-href') : '';
 
     var query = (_inputEl() ? _inputEl().value : '').trim();
 
@@ -508,18 +538,18 @@
       var learningPathCount = inventory.filter(function (item) { return item.kind === 'learning-path'; }).length;
       var artifactCount = inventory.filter(function (item) { return item.kind === 'artifact'; }).length;
       var glossaryCount = inventory.filter(function (item) { return item.kind === 'glossary'; }).length;
-      var inventoryParts = [lessonCount + ' 节课'];
+      var inventoryParts = [countLabel(lessonCount, 'lesson', 'lessons')];
       if (learningPathCount) {
-        inventoryParts.push(learningPathCount + ' 条专题学习' + (learningPathCount === 1 ? '路径' : '路径'));
+        inventoryParts.push(countLabel(learningPathCount, 'focused learning path', 'focused learning paths'));
       }
       if (certificationLessonCount) {
-        inventoryParts.push(certificationLessonCount + ' 节认证课程');
+        inventoryParts.push(countLabel(certificationLessonCount, 'certification lesson', 'certification lessons'));
       }
-      inventoryParts.push(artifactCount + ' 个交付物（Artifact）');
-      inventoryParts.push(glossaryCount + ' 个术语');
+      inventoryParts.push(countLabel(artifactCount, 'output', 'outputs'));
+      inventoryParts.push(countLabel(glossaryCount, 'glossary term', 'glossary terms'));
       list.innerHTML =
         '<li class="cp-empty" role="option" aria-disabled="true">' +
-        '可搜索 ' + inventoryParts.slice(0, -1).join(', ') + '，以及 ' +
+        'Search ' + inventoryParts.slice(0, -1).join(', ') + ', and ' +
         inventoryParts[inventoryParts.length - 1] +
         '</li>';
       _activeIdx = -1;
@@ -530,7 +560,7 @@
     if (results.length === 0) {
       list.innerHTML =
         '<li class="cp-empty" role="option" aria-disabled="true">' +
-        '未找到结果：<em>' + escHtml(query) + '</em>' +
+        'No results for <em>' + escHtml(query) + '</em>' +
         '</li>';
       _activeIdx = -1;
       _clearActiveDescendant();
@@ -546,21 +576,25 @@
 
       if (r.kind === 'learning-path') {
         dest = r.url;
-        chip = '学习路径';
+        chip = 'Learning path';
         chipClass += ' cp-item-chip--alt';
       } else if (r.kind === 'lesson') {
         // Prefer the in-site reader; fall back to GitHub URL
         dest = r.lessonPath
           ? 'lesson?path=' + encodeURIComponent(r.lessonPath)
           : r.url;
-        chip = '阶段 ' + String(r.phaseId).padStart(2, '0');
+        chip = lessonChip(r);
       } else if (r.kind === 'certification-lesson') {
         dest = 'lesson?path=' + encodeURIComponent(r.lessonPath);
-        chip = '认证';
+        chip = 'Certification';
         chipClass += ' cp-item-chip--alt';
       } else if (r.kind === 'certification-track') {
         dest = r.url;
-        chip = r.examCode || '认证';
+        chip = r.examCode || 'Certification';
+        chipClass += ' cp-item-chip--alt';
+      } else if (r.kind === 'page') {
+        dest = r.url;
+        chip = r.pageType;
         chipClass += ' cp-item-chip--alt';
       } else if (r.kind === 'artifact') {
         // Jump to the lesson that produced this artifact
@@ -568,7 +602,7 @@
           ? 'lesson?path=' + encodeURIComponent(r.lessonPath)
           : ('https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/' + r.file);
         var ak = (r.artKind || 'artifact');
-        chip = ({ skill: '技能（Skill）', prompt: '提示词（Prompt）', agent: '智能体（Agent）', mcp: '模型上下文协议（MCP）', artifact: '交付物（Artifact）' })[ak] || ak;
+        chip = ak.charAt(0).toUpperCase() + ak.slice(1);
         chipClass += ' cp-item-chip--alt';
       } else {
         // Prefer the canonical term anchor. Legacy generated data falls back
@@ -576,27 +610,26 @@
         dest      = r.slug
           ? 'glossary.html#' + encodeURIComponent(r.slug)
           : 'glossary.html?q=' + encodeURIComponent(r.name);
-        chip      = '术语表';
+        chip      = 'Glossary';
         chipClass += ' cp-item-chip--alt';
       }
 
       var snippet = r.summary ? truncate(r.summary, 110) : '';
       var metaParts = [];
       if (r.kind === 'learning-path') {
-        if (r.lessonCount) metaParts.push(r.lessonCount + ' 节课');
+        if (r.lessonCount) metaParts.push(countLabel(r.lessonCount, 'lesson', 'lessons'));
         if (r.minutes) {
           var hours = Math.floor(r.minutes / 60);
           var minutes = r.minutes % 60;
-          metaParts.push(((hours ? hours + '小时' : '') + (minutes ? ' ' + minutes + '分钟' : '')).trim());
+          metaParts.push(((hours ? hours + 'h' : '') + (minutes ? ' ' + minutes + 'm' : '')).trim());
         }
       } else if (r.kind === 'lesson' || r.kind === 'certification-lesson') {
-        if (r.type && r.type !== '—') metaParts.push(({ Learn: '学习', Build: '动手实现（Build）', Reference: '参考', Capstone: '综合实践（Capstone）' })[r.type] || r.type);
-        if (r.lang && r.lang !== '—') metaParts.push(r.lang);
+        metaParts = lessonMeta(r);
       } else if (r.kind === 'certification-track') {
-        if (r.level) metaParts.push(({ foundational: '基础级', intermediate: '中级', advanced: '高级', associate: '助理级', professional: '专业级', Foundational: '基础级（Foundational）', 'Foundational architecture': '基础架构（Foundational Architecture）', 'Professional architecture': '专业架构（Professional Architecture）', 'Foundational technical': '技术基础（Foundational Technical）' })[r.level] || r.level);
+        if (r.level) metaParts.push(r.level);
       } else if (r.kind === 'artifact') {
         if (r.phaseId !== undefined && r.phaseId !== null) {
-          metaParts.push('阶段 ' + String(r.phaseId).padStart(2, '0'));
+          metaParts.push('Phase ' + String(r.phaseId).padStart(2, '0'));
         }
       }
       var meta = metaParts.join(' · '); // ·
@@ -607,8 +640,8 @@
         ' data-href="' + escHtml(dest) + '">' +
           '<div class="cp-item-body">' +
             '<span class="' + chipClass + '">' + escHtml(chip) + '</span>' +
-            '<span class="cp-item-name">'    + highlight(r.name,    query) + '</span>' +
-            (snippet ? '<span class="cp-item-summary">' + highlight(snippet, query) + '</span>' : '') +
+            '<span class="cp-item-name" dir="auto" title="' + escHtml(r.name) + '">' + highlight(r.name, query) + '</span>' +
+            (snippet ? '<span class="cp-item-summary" dir="auto">' + highlight(snippet, query) + '</span>' : '') +
             (meta    ? '<span class="cp-item-meta">'    + escHtml(meta)             + '</span>' : '') +
           '</div>' +
           '<svg class="cp-item-arrow" width="12" height="12" viewBox="0 0 24 24"' +
@@ -629,6 +662,134 @@
       items[j].addEventListener('click',     _onItemClick);
       items[j].addEventListener('mousemove', _onItemMouseMove);
     }
+    if (!previousHref) return;
+    for (var k = 0; k < items.length; k++) {
+      if (items[k].getAttribute('data-href') === previousHref) {
+        _activeIdx = k;
+        _updateActive(items);
+        return;
+      }
+    }
+  }
+
+  function loadPagefind() {
+    if (!_pagefind) {
+      _pagefind = import(PAGEFIND_URL).then(function (pagefind) {
+        return Promise.resolve(pagefind.options({ excerptLength: 18 })).then(function () {
+          pagefind.init();
+          return pagefind;
+        });
+      }).catch(function () {
+        _pagefind = null;
+        return null;
+      });
+    }
+    return _pagefind;
+  }
+
+  function excerptText(html) {
+    if (typeof DOMParser === 'undefined') return String(html || '').replace(/<[^>]*>/g, '');
+    return new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent;
+  }
+
+  function hasPhaseId(r) {
+    return r.phaseId !== undefined && r.phaseId !== null;
+  }
+
+  function lessonChip(r) {
+    return hasPhaseId(r) ? 'Phase ' + String(r.phaseId).padStart(2, '0') : 'Lesson';
+  }
+
+  function lessonMeta(r) {
+    var parts = [];
+    if (r.type && r.type !== '—') parts.push(r.type);
+    if (r.lang && r.lang !== '—') parts.push(r.lang);
+    if (!hasPhaseId(r) && r.phaseName) parts.push(r.phaseName);
+    return parts;
+  }
+
+  function lessonPathFromUrl(url) {
+    var match = /^\/?lesson(?:\.html)?\?(?:[^#]*&)?path=([^&#]+)/.exec(String(url || ''));
+    if (!match) return '';
+    try {
+      var value = decodeURIComponent(match[1]);
+      return /^phases\/[^/?#]+\/[^/?#]+$/.test(value) ? value : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function pageItem(data) {
+    var filters = data.filters || {};
+    var pageType = filters.type && filters.type[0] ? filters.type[0] : 'Page';
+    var item = {
+      kind: 'page',
+      name: (data.meta && data.meta.title) || data.url,
+      summary: excerptText(data.excerpt),
+      url: data.url,
+      pageType: pageType
+    };
+    var lessonPath = pageType === 'Lesson' ? lessonPathFromUrl(data.url) : '';
+    if (lessonPath) {
+      item.kind = 'lesson';
+      item.lessonPath = lessonPath;
+      item.phaseName = filters.phase && filters.phase[0] ? filters.phase[0] : '';
+    }
+    return item;
+  }
+
+  function mergePages(local, pages, limit) {
+    var seen = {};
+    function mark(item) {
+      if (item.kind === 'lesson' && item.lessonPath) seen['path:' + item.lessonPath] = true;
+      else seen['name:' + String(item.name).toLowerCase()] = true;
+      if (item.url) seen['url:' + item.url] = true;
+    }
+    function isSeen(item) {
+      if (item.kind === 'lesson' && item.lessonPath) return !!seen['path:' + item.lessonPath];
+      return !!(seen['url:' + item.url] || seen['name:' + String(item.name).toLowerCase()]);
+    }
+    local.forEach(mark);
+    var extra = [];
+    pages.map(pageItem).forEach(function (item) {
+      if (isSeen(item) || (limit !== undefined && extra.length >= limit)) return;
+      mark(item);
+      extra.push(item);
+    });
+    return local.concat(extra);
+  }
+
+  function loadPageBatches(results, local, limit, isCurrent) {
+    var pages = [];
+    function next(start) {
+      if (start >= results.length || !isCurrent()) return Promise.resolve(pages);
+      var batch = results.slice(start, start + limit);
+      return Promise.all(batch.map(function (result) { return result.data(); })).then(function (data) {
+        pages = pages.concat(data);
+        if (mergePages(local, pages, limit).length - local.length >= limit) return pages;
+        return next(start + batch.length);
+      });
+    }
+    return next(0);
+  }
+
+  function searchPages(query) {
+    _pageQuery = query;
+    if (!query.trim()) return;
+    function isCurrent() { return _pageQuery === query; }
+    loadPagefind().then(function (pagefind) {
+      if (!pagefind || !isCurrent()) return null;
+      return pagefind.debouncedSearch(query, {}, 160);
+    }).then(function (found) {
+      if (!found || !isCurrent()) return null;
+      var local = search(query);
+      return loadPageBatches(found.results, local, PAGE_RESULTS, isCurrent).then(function (pages) {
+        return { local: local, pages: pages };
+      });
+    }).then(function (merged) {
+      if (!merged || !merged.pages.length || !isCurrent() || !_isOpen) return;
+      renderResults(mergePages(merged.local, merged.pages, PAGE_RESULTS), true);
+    }).catch(function () {});
   }
 
   // ── Event handlers ───────────────────────────────────────────────────
@@ -636,6 +797,7 @@
     var query = e.target.value;
     renderResults(search(query));
     _activeIdx = -1;
+    searchPages(query.trim());
   }
 
   function _onKeyDown(e) {
@@ -670,6 +832,7 @@
   }
 
   function _onDialogKeyDown(e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -729,6 +892,15 @@
   }
 
   // ── Global keyboard shortcut (Cmd/Ctrl+K) ────────────────────────────
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('keydown', function (e) {
+      if (!_isOpen || e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    }, true);
+  }
+
   if (typeof document !== 'undefined') {
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -792,6 +964,12 @@
       learningPathDestination: learningPathDestination,
       navigationDestination: navigationDestination,
       resultIndexForEnter: resultIndexForEnter,
+      mergePages: mergePages,
+      pageItem: pageItem,
+      lessonPathFromUrl: lessonPathFromUrl,
+      lessonChip: lessonChip,
+      lessonMeta: lessonMeta,
+      loadPageBatches: loadPageBatches,
     };
   }
 

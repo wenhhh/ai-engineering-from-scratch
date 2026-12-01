@@ -100,8 +100,8 @@ backbone.heads.head = nn.Linear(..., num_classes)                       # torchv
 
 现代微调（BEiT、DINOv2、ViT-B 微调）使用的一种更平滑的差异化学习率。不再将层按阶段分组，而是让每一层的学习率略小于其上一层：
 
-```
-lr_layer_k = base_lr * decay^(L - k)
+```math
+\text{lr\_layer}_k = \text{base\_lr} \cdot \text{decay}^{L - k}
 ```
 
 当 decay = 0.75、L = 12 个 Transformer 模块时，第一个模块的学习率为任务头的 `0.75^11 ≈ 0.04x`。这对 Transformer 微调比 CNN 更重要；CNN 通常按阶段分组设置学习率就足够。

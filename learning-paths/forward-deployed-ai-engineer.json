@@ -38,6 +38,7 @@
       "推动下一步决策的反馈记录"
     ]
   },
+  "projects": ["csv-repair-workbench", "inbox-triage-desk", "meeting-notes-to-actions", "document-extraction-desk", "support-agent-with-google-adk", "signed-webhook-inbox"],
   "readinessCriteria": [
     "能够区分用户要求的产出（Output）与背后真正要实现的业务成效。",
     "能够按照不确定性与后果对假设排序。",

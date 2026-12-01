@@ -27,42 +27,46 @@ DPO 用单个监督损失替代两个阶段，奖励模型从不显式存在。�
 
 从 Bradley-Terry 模型出发。给定提示词 `x` 和两个补全 `y_w`（优选）、`y_l`（拒选），人类偏好 `y_w` 的概率为：
 
-```text
-P(y_w > y_l | x) = sigmoid( r(x, y_w) - r(x, y_l) )
+```math
+P(y_w > y_l \mid x) = \sigma\big( r(x, y_w) - r(x, y_l) \big)
 ```
 
 其中 `r` 是某个潜在奖励函数。RLHF 先根据偏好拟合 `r`，再训练策略 `pi`，在 KL 锚定约束下最大化 `r`：
 
-```text
-max_pi   E_{x, y~pi} [ r(x, y) ] - beta * KL(pi || pi_ref)
+```math
+\max_{\pi} \; \mathbb{E}_{x, y \sim \pi} \big[ r(x, y) \big] - \beta \, \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
 DPO 推导注意到，该目标下的最优策略 `pi*` 存在以 `r` 表示的闭式形式（Closed form）：
 
-```text
-pi*(y | x) = (1/Z(x)) * pi_ref(y | x) * exp( r(x, y) / beta )
+```math
+\pi^*(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\!\left( \frac{r(x, y)}{\beta} \right)
 ```
 
 整理以求 `r`：
 
-```text
-r(x, y) = beta * ( log pi*(y | x) - log pi_ref(y | x) ) + beta * log Z(x)
+```math
+r(x, y) = \beta \big( \log \pi^*(y \mid x) - \log \pi_{\text{ref}}(y \mid x) \big) + \beta \log Z(x)
 ```
 
 `log Z(x)` 项对 `y_w` 和 `y_l` 相同（它依赖 `x`，而非 `y`），因此计算偏好差时抵消：
 
-```text
-r(x, y_w) - r(x, y_l) = beta * ( log pi_theta(y_w|x) - log pi_ref(y_w|x)
-                                - log pi_theta(y_l|x) + log pi_ref(y_l|x) )
+```math
+\begin{aligned}
+r(x, y_w) - r(x, y_l) = \beta \big( &\log \pi_\theta(y_w \mid x) - \log \pi_{\text{ref}}(y_w \mid x) \\
+&- \log \pi_\theta(y_l \mid x) + \log \pi_{\text{ref}}(y_l \mid x) \big)
+\end{aligned}
 ```
 
 代入 Bradley-Terry 的 sigmoid，对偏好对取负对数似然（Negative log likelihood）：
 
-```text
-L_DPO(theta) = - E_{(x, y_w, y_l)} [
-  log sigmoid( beta * ( log pi_theta(y_w|x) - log pi_ref(y_w|x)
-                       - log pi_theta(y_l|x) + log pi_ref(y_l|x) ) )
-]
+```math
+\begin{aligned}
+L_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l)} \Big[
+  \log \sigma\big( \beta \big( &\log \pi_\theta(y_w \mid x) - \log \pi_{\text{ref}}(y_w \mid x) \\
+  &- \log \pi_\theta(y_l \mid x) + \log \pi_{\text{ref}}(y_l \mid x) \big) \big)
+\Big]
+\end{aligned}
 ```
 
 这就是损失。每个样本从四个对数概率算出一个标量，再对它应用 sigmoid。没有独立奖励模型，没有 PPO，损失中也没有 KL 项；KL 约束已经融入闭式推导。
@@ -87,8 +91,8 @@ flowchart LR
 
 任何训练前都可做一个有用的健全性检查：对 `log pi_theta(y_w | x)` 求梯度：
 
-```text
-d L_DPO / d log pi_theta(y_w | x) = - beta * (1 - sigmoid(z))
+```math
+\frac{\partial L_{\text{DPO}}}{\partial \log \pi_\theta(y_w \mid x)} = -\beta \big(1 - \sigma(z)\big)
 ```
 
 其中 `z` 是 sigmoid 的输入。对所有 `z`，该值为负，意味着增大策略对优选补全的对数概率会降低损失。对称地，对 `log pi_theta(y_l | x)` 的梯度为正：增大拒选对数概率会增大损失。训练推高优选、压低拒选。参考被冻结，不会变化。

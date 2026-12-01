@@ -38,6 +38,7 @@
       "一份数据溯源（Provenance）与回滚（Rollback）说明"
     ]
   },
+  "projects": ["csv-repair-workbench", "dataset-split-auditor", "dataset-contract-gate", "document-extraction-desk", "sensitive-text-redaction-gate", "rag-freshness-pipeline"],
   "readinessCriteria": [
     "能够解释从原始数据到模型或检索输入的数据血缘。",
     "能够防止数据泄漏并验证特征转换。",

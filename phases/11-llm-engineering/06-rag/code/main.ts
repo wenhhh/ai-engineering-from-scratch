@@ -6,7 +6,7 @@
 // 流水线其余部分保持不变。
 // 参考文献： https://platform.openai.com/docs/guides/embeddings
 //       https://en.wikipedia.org/wiki/Tf%E2%80%93idf
-//       https://docs.anthropic.com/en/docs/build-with-claude/embeddings
+//       https://platform.claude.com/docs/en/build-with-claude/embeddings
 
 import process from "node:process";
 

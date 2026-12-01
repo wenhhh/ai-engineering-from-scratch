@@ -61,8 +61,8 @@ flowchart TB
 
 本课使用经典的 UCB1 公式。
 
-```text
-ucb(branch) = mean_reward(branch) + c * sqrt( ln(total_runs) / runs(branch) )
+```math
+\text{ucb}(\text{branch}) = \text{mean\_reward}(\text{branch}) + c \sqrt{ \frac{\ln(\text{total\_runs})}{\text{runs}(\text{branch})} }
 ```
 
 `total_runs` 是所有分支已完成实验的总数。`c` 是探索权重，本课默认使用 `sqrt(2)`。运行次数为零的分支得到 `+inf`，使尚未尝试的分支始终先被调度。平均奖励高的分支会保持高分，直到其他分支追上；运行很多次却收获不大的分支，则会被运行较少的替代分支超越。

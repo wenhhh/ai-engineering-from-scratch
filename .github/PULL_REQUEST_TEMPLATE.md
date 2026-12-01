@@ -1,31 +1,34 @@
-<!-- 感谢贡献。填写适用内容，删除不适用的小节。 -->
+<!-- Thanks for contributing. Fill out what applies. Delete sections that don't. -->
 
-## 本次拉取请求的内容（What This PR Does）
+## What this PR does
 
-<!-- 用一句话概括。 -->
+<!-- One-sentence summary. -->
 
-## 变更类型（Kind of Change）
+## Kind of change
 
-- [ ] 新课程
-- [ ] 修复现有课程
-- [ ] 翻译
-- [ ] 新交付物（提示词、技能、智能体、MCP 服务器）
-- [ ] 文档、网站或工具
+- [ ] New lesson
+- [ ] Fix to an existing lesson
+- [ ] Translation (lesson translations target the `translations` branch)
+- [ ] Manual, cheat sheet, practice problem, or project
+- [ ] New output (prompt, skill, agent, MCP server)
+- [ ] Docs / website / tooling
 
-## 检查清单（Checklist）
+## Checklist
 
-- [ ] 安装列出的依赖后，代码运行无误
-- [ ] 代码文件中没有注释，解释放在文档中，代码表达自身意图
-- [ ] 先从零实现，再展示框架版本（适用于新课程）
-- [ ] 课程目录符合 `LESSON_TEMPLATE.md` 的结构
-- [ ] ROADMAP.md 中对应课程的行使用 Markdown 链接（`[Name](phases/...)`），而非纯文本
-- [ ] 每次提交只包含一课，遵守逐课原子提交（Atomic Commit）规则
-- [ ] 已在本地测试，代码输出与 `docs/en.md` 的说明一致
+- [ ] Code runs without errors with the listed dependencies
+- [ ] No comments in code files (docs explain, code is self-explanatory)
+- [ ] Built from scratch first, then shown with a framework (for new lessons)
+- [ ] Lesson folder matches `LESSON_TEMPLATE.md` structure
+- [ ] ROADMAP.md row for the lesson is a markdown link (`[Name](phases/...)`), not bare text
+- [ ] Commits sized by judgment: 1 to 2 for a small fix, a few logical ones for a large change
+- [ ] Every CodeRabbit and Devin thread answered or fixed, then resolved
+- [ ] `site/data.js` is not in the diff
+- [ ] Tested locally / code output matches what `docs/en.md` claims
 
-## 阶段与课程（Phase / Lesson）
+## Phase / lesson
 
-<!-- 例如：阶段 5，第 03-tokenizers 课 -->
+<!-- e.g. Phase 5 · 03-tokenizers -->
 
-## 给审查者的说明（Notes for Reviewer）
+## Notes for reviewer
 
-<!-- 说明需要注意的情况、偏离模板之处，以及待讨论的问题。 -->
+<!-- Anything surprising, any deviations from the template, open questions. -->

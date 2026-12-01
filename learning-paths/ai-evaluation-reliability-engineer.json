@@ -38,6 +38,7 @@
       "包含纠正措施的混沌测试或事故分析"
     ]
   },
+  "projects": ["prompt-regression-tester", "json-schema-output-guard", "retrieval-evaluation-lab", "local-model-eval-harness", "report-judge", "retry-storm-lab", "distributed-eval-farm"],
   "readinessCriteria": [
     "能够选择与受测行为和故障风险匹配的指标。",
     "能够构建可复现的模型、大语言模型与智能体回归检查。",

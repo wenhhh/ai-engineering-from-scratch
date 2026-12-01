@@ -9,7 +9,7 @@ const KEYS = SOURCE.keys;
 const OVERRIDES = SOURCE.overrides || {};
 const i18n = require('./ui-i18n.js');
 const registry = JSON.parse(fs.readFileSync(path.join(SITE, '..', 'languages.json'), 'utf8')).languages;
-const CI_LANGS = registry.filter((lang) => lang.ci && !lang.source).map((lang) => lang.code);
+const SITE_LANGS = registry.filter((lang) => (lang.ci || lang.site) && !lang.source).map((lang) => lang.code);
 
 function decodeEntities(text) {
   return text
@@ -23,7 +23,7 @@ function decodeEntities(text) {
 }
 
 function siteSource() {
-  const skip = /^(ui-i18n\.js|test_.*\.js|data\.js|langs\.js|certification-data\.js|figure.*\.js|figures-.*\.js|lesson-figures\.js|build\.js|build-meta\.js)$/;
+  const skip = /^(ui-i18n\.js|test_.*\.js|data\.js|langs\.js|certification-data\.js|figure.*\.js|figures-.*\.js|lesson-figures\.js|build\.js)$/;
   const files = fs.readdirSync(SITE).filter((name) => /\.(html|js)$/.test(name) && !skip.test(name));
   return files.map((name) => decodeEntities(fs.readFileSync(path.join(SITE, name), 'utf8'))).join('\n');
 }
@@ -49,15 +49,24 @@ test('overrides only pin keys from the list and only for registered languages', 
       assert.equal(value, value.trim(), `${code}: ${key} has surrounding whitespace`);
     }
   }
-  assert.ok(CI_LANGS.length > 0);
+  assert.ok(SITE_LANGS.length > 0);
 });
 
 test('every key still appears in the site pages or scripts', () => {
   const source = siteSource().replace(/\s+/g, ' ');
+  const templated = source.replace(i18n.NUMBER, '{n}');
   for (const key of KEYS) {
-    const localized = SOURCE.sourceLocale === 'zh-CN' && SOURCE.sourceAliases && SOURCE.sourceAliases[key];
-    assert.ok(source.includes(key) || (typeof localized === 'string' && source.includes(localized)), `orphaned ui-strings.json key: ${JSON.stringify(key)}`);
+    assert.ok(source.includes(key) || templated.includes(key), `orphaned ui-strings.json key: ${JSON.stringify(key)}`);
   }
+});
+
+test('a {n} key translates the same text with any count and keeps the count', () => {
+  const dict = { 'Every lesson across all {n} phases.': 'Las {n} fases.', 'All 20 phases': 'Las veinte fases' };
+  assert.equal(i18n.translateText('Every lesson across all 21 phases.', dict), 'Las 21 fases.');
+  assert.equal(i18n.translateText(' Every lesson across all 1,284 phases. ', dict), ' Las 1,284 fases. ');
+  assert.equal(i18n.translateText('All 20 phases', dict), 'Las veinte fases');
+  assert.equal(i18n.translateText('All 21 phases', dict), 'All 21 phases');
+  assert.ok(KEYS.includes('Every lesson across all {n} phases. Search, filter, sort.'));
 });
 
 test('translateText swaps only the trimmed core and keeps surrounding whitespace', () => {
@@ -106,32 +115,30 @@ test('dictionaries come from the translations branch, English and unknown langua
   }
 });
 
-// 译名必须真实存在于页面或脚本；仅登记别名不能让孤立消息通过。
-test('Chinese source aliases point to real non-empty localized UI text', () => {
-  const source = siteSource().replace(/\s+/g, ' ');
-  for (const [key, value] of Object.entries(SOURCE.sourceAliases || {})) {
-    assert.ok(KEYS.includes(key), key);
-    assert.match(value, /[\u3400-\u9fff]/, key);
-    assert.ok(source.includes(value), key + ': missing localized source');
+test('a failed dictionary keeps the language the picker applied instead of forcing English', async () => {
+  const dirCalls = [];
+  const body = { nodeType: 1, nodeName: 'BODY', parentNode: null, matches: () => false, hasAttribute: () => false };
+  body.ownerDocument = { createTreeWalker: () => ({ nextNode: () => null }) };
+  globalThis.document = body.ownerDocument;
+  globalThis.document.body = body;
+  globalThis.AIFS_applyLangDir = (lang) => dirCalls.push(lang);
+  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  try {
+    i18n.preload('ar', { Contents: 'المحتويات' });
+    i18n.setLanguage('ar');
+    assert.deepEqual(dirCalls, ['ar']);
+    i18n.setLanguage('qq');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(dirCalls, ['ar'], 'html lang and dir stay with the requested language');
+  } finally {
+    delete globalThis.document;
+    delete globalThis.AIFS_applyLangDir;
+    delete globalThis.fetch;
   }
-  assert.ok(!source.includes('THIS_LOCALIZED_LABEL_DOES_NOT_EXIST_20261005'));
 });
 
-test('Chinese fork UI dictionary does not fetch the upstream translations branch', () => {
-  const originalFetch = global.fetch;
-  const originalDictionary = global.__AIFS_UI_ZH;
-  global.fetch = () => { throw new Error('unexpected network request'); };
-  global.__AIFS_UI_ZH = {'Complete Lesson': '完成本课'};
-  try {
-    let called = false;
-    i18n.loadDictionary('zh-CN', dictionary => {
-      called = true;
-      assert.equal(dictionary['Complete Lesson'], '完成本课');
-    });
-    assert.ok(called);
-  } finally {
-    global.fetch = originalFetch;
-    if (originalDictionary === undefined) delete global.__AIFS_UI_ZH;
-    else global.__AIFS_UI_ZH = originalDictionary;
-  }
+test('the picker marks the language the page applied, not a newer stored choice', () => {
+  const source = fs.readFileSync(path.join(SITE, 'lang-picker.js'), 'utf8');
+  assert.match(source, /if \(supported\(q\)\) return q;\s*if \(applied\) return applied;/);
+  assert.match(source, /applied = supported\(code\) \? code : 'en';/);
 });

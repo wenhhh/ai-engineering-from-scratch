@@ -179,7 +179,7 @@
       "explanation": "指导应放在其成立的最小作用域内。简洁根文件保留可发现性，版本化路径规则减少无关上下文，并保持团队可复现性。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/memory",
+        "https://code.claude.com/docs/en/memory",
         "certifications/claude/lessons/15-claude-code-for-development-teams"
       ]
     },
@@ -223,7 +223,7 @@
       "explanation": "新鲜且明确声明的输入让 CI 可复现、可评审。交互上下文、隐藏本地钩子和部署凭据引入未声明状态及不必要的权限。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/sdk/sdk-headless"
+        "https://code.claude.com/docs/en/headless"
       ]
     },
     {

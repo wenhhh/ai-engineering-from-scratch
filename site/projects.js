@@ -7,7 +7,6 @@
 (function () {
   'use strict';
 
-  var ui = window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };
   var DATA = window.AIFS_PROJECTS || { levels: [], projects: [], planned: [] };
   var root = document.documentElement;
   var PROGRESS_KEY = 'aifs.projects.progress.v1';
@@ -18,6 +17,14 @@
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatCount(value) {
+    return (Number(value) || 0).toLocaleString('en');
+  }
+
+  function countLabel(value, singular, plural) {
+    return formatCount(value) + ' ' + (Number(value) === 1 ? singular : plural);
   }
 
   function readStore(key, fallback) {
@@ -71,7 +78,7 @@
 
   function levelInfo(level) {
     for (var i = 0; i < DATA.levels.length; i++) if (DATA.levels[i].level === level) return DATA.levels[i];
-    return { level: level, name: ui('Level ') + level, summary: '' };
+    return { level: level, name: 'Level ' + level, summary: '' };
   }
 
   function repoFileUrl(path) {
@@ -83,7 +90,8 @@
   }
 
   function projectHref(id, stageId) {
-    return 'project.html?id=' + encodeURIComponent(id) + (stageId ? '&stage=' + encodeURIComponent(stageId) : '');
+    var href = 'project?id=' + encodeURIComponent(id) + (stageId ? '&stage=' + encodeURIComponent(stageId) : '');
+    return window.AIFSRouteLinks ? window.AIFSRouteLinks.adaptHref(href) : href;
   }
 
   function totalHours(project) {
@@ -92,11 +100,11 @@
   }
 
   function copyButton(text, label) {
-    return '<button class="pj-copy" type="button" data-copy="' + esc(text) + '" aria-label="' + esc(label || ui('Copy command')) + ui('">Copy</button>');
+    return '<button class="pj-copy" type="button" data-copy="' + esc(text) + '" aria-label="' + esc(label || 'Copy command') + '">Copy</button>';
   }
 
   function commandBlock(text, label, copyLabel) {
-    return '<div class="pj-cmd-wrap"><div class="pj-cmd-toolbar"><span>' + esc(label || (text.charAt(0) === '/' ? 'Claude Code' : ui('Terminal'))) + '</span>' +
+    return '<div class="pj-cmd-wrap"><div class="pj-cmd-toolbar"><span>' + esc(label || (text.charAt(0) === '/' ? 'Claude Code' : 'Terminal')) + '</span>' +
       copyButton(text, copyLabel) + '</div><pre class="pj-cmd"><code>' + esc(text) + '</code></pre></div>';
   }
 
@@ -125,7 +133,6 @@
   }
 
   function bindCopy(scope) {
-    var ui = typeof window !== 'undefined' && window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };
     scope.addEventListener('click', async function (event) {
       var button = event.target.closest('.pj-copy');
       if (!button || button.dataset.copyPending === 'true') return;
@@ -152,11 +159,11 @@
         try { copied = fallbackCopy(text); } catch (_) {}
       }
       delete button.dataset.copyPending;
-      button.textContent = copied ? ui('Copied') : ui('Copy');
+      button.textContent = copied ? 'Copied' : 'Copy';
       status.toggleAttribute('data-success', copied);
-      status.textContent = copied ? ui('Command copied.') : ui('Copy unavailable. Select the command and copy it manually.');
+      status.textContent = copied ? 'Command copied.' : 'Copy unavailable. Select the command and copy it manually.';
       button.copyTimer = setTimeout(function () {
-        button.textContent = ui('Copy');
+        button.textContent = 'Copy';
         if (copied) status.textContent = '';
       }, 1800);
     });
@@ -218,7 +225,7 @@
     return '<' + tag + '>' + items.map(function (item) {
       var task = item.text.match(/^\[( |x)\]\s+(.*)$/i);
       var body = task
-        ? '<span class="pj-task' + (task[1] !== ' ' ? ui(' done') : '') + '" aria-hidden="true"></span>' + inline(task[2], baseDir)
+        ? '<span class="pj-task' + (task[1] !== ' ' ? ' done' : '') + '" aria-hidden="true"></span>' + inline(task[2], baseDir)
         : inline(item.text, baseDir);
       return '<li>' + body + (item.sub.length ? renderList(item.sub, baseDir) : '') + '</li>';
     }).join('') + '</' + tag + '>';
@@ -230,15 +237,6 @@
     var i = 0;
     var title = '';
     var para = [];
-    var headingIds = Object.create(null);
-    function headingId(value) {
-      var base = value.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'section';
-      var id = base;
-      var suffix = 2;
-      while (headingIds[id]) id = base + '-' + suffix++;
-      headingIds[id] = true;
-      return id;
-    }
 
     function flush() {
       if (para.length) html.push('<p>' + inline(para.join(' '), baseDir) + '</p>');
@@ -270,7 +268,7 @@
         flush();
         var depth = heading[1].length;
         if (depth === 1 && !title) { title = heading[2]; i++; continue; }
-        var slug = headingId(heading[2]);
+        var slug = heading[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         html.push('<h' + Math.max(depth, 2) + ' id="' + esc(slug) + '">' + inline(heading[2], baseDir) + '</h' + Math.max(depth, 2) + '>');
         i++;
         continue;
@@ -309,10 +307,10 @@
 
   function sourceBadge(item) {
     if (item.source === 'community') {
-      var handle = item.author && item.author.github ? '@' + item.author.github : ui('Community');
+      var handle = item.author && item.author.github ? '@' + item.author.github : 'community';
       return '<span class="pj-badge community">' + esc(handle) + '</span>';
     }
-    return ui('<span class="pj-badge core">core</span>');
+    return '<span class="pj-badge core">core</span>';
   }
 
   function projectCard(project) {
@@ -320,18 +318,18 @@
     var total = project.stages.length;
     var pct = total ? Math.round((done / total) * 100) : 0;
     return '<a class="pj-card is-ready" href="' + projectHref(project.id) + '">' +
-      '<div class="pj-card-top">' + sourceBadge(project) + '<span class="pj-card-meta">' + total + ui(' stages · ~') + totalHours(project) + ui('h</span></div>') +
+      '<div class="pj-card-top">' + sourceBadge(project) + '<span class="pj-card-meta">' + countLabel(total, 'stage', 'stages') + ' · ~' + formatCount(totalHours(project)) + 'h</span></div>' +
       '<h3>' + esc(project.title) + '</h3>' +
       '<p>' + esc(project.tagline || project.summary || '') + '</p>' +
       languageChips(project.languages) +
       '<div class="pj-card-foot"><div class="pj-bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
-      '<span>' + (done ? done + ui(' of ') + total + ui(' done') : ui('Start')) + '</span></div></a>';
+      '<span>' + (done ? done + ' of ' + total + ' done' : 'Start') + '</span></div></a>';
   }
 
   function plannedCard(item) {
     return '<div class="pj-card is-planned">' +
-      ui('<div class="pj-card-top"><span class="pj-badge planned">planned</span>') + (item.ours ? ui('<span class="pj-badge ours">rebuild of our repo</span>') : '') + '</div>' +
-      '<h3>' + esc(ui(item.title)) + '</h3><p>' + esc(ui(item.tagline || '')) + '</p>' +
+      '<div class="pj-card-top"><span class="pj-badge planned">planned</span>' + (item.ours ? '<span class="pj-badge ours">rebuild of our repo</span>' : '') + '</div>' +
+      '<h3>' + esc(item.title) + '</h3><p>' + esc(item.tagline || '') + '</p>' +
       languageChips(item.languages) + '</div>';
   }
 
@@ -354,13 +352,13 @@
     var media;
     var play = '';
     if (demo.video) {
-      media = '<video controls preload="metadata"' + (demo.poster ? ' poster="' + esc(asset(demo.poster)) + '"' : '') + ' aria-label="' + esc(demo.title || ui('Project demo')) + '"><source src="' + esc(asset(demo.video)) + '"></video>';
+      media = '<video controls preload="metadata"' + (demo.poster ? ' poster="' + esc(asset(demo.poster)) + '"' : '') + ' aria-label="' + esc(demo.title || 'Project demo') + '"><source src="' + esc(asset(demo.video)) + '"></video>';
     } else {
       var src = asset(demo.gif);
-      media = '<img src="' + esc(demo.poster ? asset(demo.poster) : src) + '" data-gif="' + esc(src) + '" alt="' + esc(demo.alt || demo.title || ui('Project demo')) + '" loading="lazy">';
-      if (demo.poster) play = '<button type="button" class="pj-chip pj-demo-play" data-poster="' + esc(asset(demo.poster)) + ui('">Play recording</button>');
+      media = '<img src="' + esc(demo.poster ? asset(demo.poster) : src) + '" data-gif="' + esc(src) + '" alt="' + esc(demo.alt || demo.title || 'Project demo') + '" loading="lazy">';
+      if (demo.poster) play = '<button type="button" class="pj-chip pj-demo-play" data-poster="' + esc(asset(demo.poster)) + '">Play recording</button>';
     }
-    return '<figure class="pj-demo"><div class="pj-demo-frame"><div class="pj-demo-bar"><span></span><span></span><span></span><em>' + esc(demo.title || ui('Demo')) + '</em></div>' + media + '</div>' + play +
+    return '<figure class="pj-demo"><div class="pj-demo-frame"><div class="pj-demo-bar"><span></span><span></span><span></span><em>' + esc(demo.title || 'Demo') + '</em></div>' + media + '</div>' + play +
       (demo.caption ? '<figcaption>' + esc(demo.caption) + '</figcaption>' : '') + '</figure>';
   }
 
@@ -377,17 +375,27 @@
 
     var community = DATA.projects.filter(function (p) { return p.source === 'community'; }).length;
     stats.innerHTML = [
-      [DATA.projects.length, ui('ready to build')],
-      [DATA.planned.length, ui('on the roadmap')],
-      [DATA.levels.length, ui('levels')],
-      [community, ui('from the community')],
-    ].map(function (s) { return '<div><strong>' + s[0] + '</strong><span>' + s[1] + '</span></div>'; }).join('');
+      [DATA.projects.length, 'ready to build'],
+      [DATA.planned.length, 'on the roadmap'],
+      [DATA.levels.length, 'levels'],
+      [community, 'from the community'],
+    ].map(function (s) { return '<div><strong>' + formatCount(s[0]) + '</strong><span>' + s[1] + '</span></div>'; }).join('');
 
-    var first = DATA.projects[0];
     var start = document.getElementById('pjStartLink');
-    if (first && start) start.href = projectHref(first.id);
 
-    var sources = [['all', ui('All')], ['core', ui('Core')], ['community', ui('Community')]];
+    var roleSelect = document.getElementById('pjRole');
+    var roleNote = document.getElementById('pjRoleNote');
+    var roles = DATA.roles || [];
+    var role = new URLSearchParams(window.location.search).get('role') || '';
+    if (!roles.some(function (r) { return r.id === role; })) role = '';
+    if (roleSelect) {
+      roleSelect.innerHTML = '<option value="">All roles</option>' + roles.map(function (r) {
+        return '<option value="' + esc(r.id) + '">' + esc(r.title) + '</option>';
+      }).join('');
+      roleSelect.value = role;
+    }
+
+    var sources = [['all', 'All'], ['core', 'Core'], ['community', 'Community']];
     var current = readStore(SOURCE_KEY, 'all');
     if (!sources.some(function (s) { return s[0] === current; })) current = 'all';
 
@@ -395,20 +403,38 @@
       filter.innerHTML = sources.map(function (s) {
         return '<button type="button" class="pj-chip' + (s[0] === current ? ' is-active' : '') + '" data-source="' + s[0] + '" aria-pressed="' + (s[0] === current) + '">' + s[1] + '</button>';
       }).join('');
-      var include = function (item) { return current === 'all' || item.source === current; };
+      var picked = roles.filter(function (r) { return r.id === role; })[0];
+      var include = function (item) {
+        if (picked && picked.projects.indexOf(item.id) === -1) return false;
+        return current === 'all' || item.source === current;
+      };
+      var first = DATA.projects.filter(function (p) { return !picked || picked.projects.indexOf(p.id) !== -1; })[0];
+      if (first && start) start.href = projectHref(first.id);
+      showPlanned.disabled = !!picked;
+      showPlanned.title = picked ? 'Planned projects are not part of a role route yet' : '';
+      if (roleNote) {
+        roleNote.hidden = !picked;
+        roleNote.innerHTML = picked
+          ? 'These projects give proof for <strong>' + esc(picked.title) + '</strong>. Start with the lowest level and finish one project before you start the next. <a href="learning-paths.html#career-route-' + esc(picked.id) + '">See the lessons for this route</a>.'
+          : '';
+      }
       ladder.innerHTML = DATA.levels.map(function (level) {
         var ready = DATA.projects.filter(function (p) { return p.level === level.level && include(p); });
-        var planned = showPlanned.checked ? DATA.planned.filter(function (p) { return p.level === level.level && include(p); }) : [];
+        var planned = showPlanned.checked && !picked ? DATA.planned.filter(function (p) { return p.level === level.level && include(p); }) : [];
         var cards = ready.map(projectCard).join('') + planned.map(plannedCard).join('');
+        if (!cards && picked) return '';
         if (!cards) {
           cards = current === 'community'
-            ? ui('<div class="pj-empty">No community projects at this level yet. <a href="#submit">Be the first.</a></div>')
-            : ui('<div class="pj-empty">Nothing here yet.</div>');
+            ? '<div class="pj-empty">No community projects at this level yet. <a href="#submit">Be the first.</a></div>'
+            : '<div class="pj-empty">Nothing here yet.</div>';
         }
-        return ui('<section class="pj-level" aria-label="Level ') + level.level + '">' +
-          '<header class="pj-level-head"><div class="pj-level-n">' + level.level + '</div><div><h3>' + esc(ui(level.name)) + '</h3><p>' + esc(ui(level.summary)) + '</p></div></header>' +
+        return '<section class="pj-level" aria-label="Level ' + level.level + '">' +
+          '<header class="pj-level-head"><div class="pj-level-n">' + level.level + '</div><div><h3>' + esc(level.name) + '</h3><p>' + esc(level.summary) + '</p></div></header>' +
           '<div class="pj-level-cards">' + cards + '</div></section>';
       }).join('');
+      if (picked && !ladder.innerHTML) {
+        ladder.innerHTML = '<div class="pj-empty">No ' + esc(current) + ' projects for this role yet. Choose All to see its projects.</div>';
+      }
     }
 
     filter.addEventListener('click', function (event) {
@@ -419,6 +445,16 @@
       draw();
     });
     showPlanned.addEventListener('change', draw);
+    if (roleSelect) {
+      roleSelect.addEventListener('change', function () {
+        role = roleSelect.value;
+        var url = new URL(window.location.href);
+        if (role) url.searchParams.set('role', role);
+        else url.searchParams.delete('role');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        draw();
+      });
+    }
     draw();
   }
 
@@ -444,20 +480,18 @@
     var project = DATA.projects.filter(function (p) { return p.id === id; })[0];
     var hero = document.getElementById('pjProjectHero');
     if (!project) {
-      hero.innerHTML = ui('<div class="pj-eyebrow">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class="pj-action" href="projects.html">All projects</a></p>');
+      hero.innerHTML = '<div class="pj-eyebrow">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class="pj-action" href="projects.html">All projects</a></p>';
       return;
     }
     try { await loadFigures(project); } catch (_) { console.warn('Project figures could not load'); }
-    document.title = project.title + ui(' - Projects - AI Engineering from Scratch');
+    document.title = project.title + ' - Projects - AI Engineering from Scratch';
     document.getElementById('pjCrumb').textContent = project.title;
     var level = levelInfo(project.level);
 
     var prereqs = (project.prerequisites || []).map(function (p) {
-      if (typeof p === 'string') return '<li>' + esc(p) + '</li>';
-      if (!p || typeof p.path !== 'string' || typeof p.title !== 'string') return '';
       return '<li><a href="lesson.html?path=' + esc(p.path) + '">' + esc(p.title) + '</a></li>';
     }).join('');
-    var why = Object.assign({}, project.languageWhy || {});
+    var why = project.languageWhy || {};
     (project.languageReasons || []).forEach(function (item) { why[item.language] = item.why; });
     var whyHtml = Object.keys(why).map(function (lang) {
       return '<li><span class="pj-lang" data-lang="' + esc(lang.toLowerCase()) + '">' + esc(lang) + '</span> ' + esc(why[lang]) + '</li>';
@@ -467,16 +501,16 @@
 
     hero.innerHTML =
       '<div class="pj-hero-grid"><div>' +
-        ui('<div class="pj-eyebrow">LEVEL ') + project.level + ' · ' + esc(ui(level.name).toUpperCase()) + '</div>' +
+        '<div class="pj-eyebrow">LEVEL ' + project.level + ' · ' + esc(level.name.toUpperCase()) + '</div>' +
         '<h1>' + esc(project.title) + '</h1>' +
         '<p class="pj-lede">' + esc(project.summary || project.tagline || '') + '</p>' +
-        '<div class="pj-meta-row"><span>' + project.stages.length + ui(' stages</span><span>~') + totalHours(project) + ui(' hours</span><span>') + esc((project.languages || []).join(', ')) + '</span>' + sourceBadge(project) + '</div>' +
+        '<div class="pj-meta-row"><span>' + countLabel(project.stages.length, 'stage', 'stages') + '</span><span>~' + countLabel(totalHours(project), 'hour', 'hours') + '</span><span>' + esc((project.languages || []).join(', ')) + '</span>' + sourceBadge(project) + '</div>' +
         (skills ? '<div class="pj-skills">' + skills + '</div>' : '') +
       '</div><div class="pj-hero-side">' +
-        (project.youWillBuild ? ui('<div class="pj-side-block"><div class="pj-eyebrow">YOU END UP WITH</div><p>') + esc(project.youWillBuild) + '</p></div>' : '') +
-        (useful ? ui('<div class="pj-side-block"><div class="pj-eyebrow">USEFUL FOR</div><ul>') + useful + '</ul></div>' : '') +
-        (prereqs ? ui('<div class="pj-side-block"><div class="pj-eyebrow">LEARN FIRST</div><ul>') + prereqs + '</ul></div>' : '') +
-        (whyHtml ? ui('<div class="pj-side-block"><div class="pj-eyebrow">WHY THESE LANGUAGES</div><ul class="pj-why">') + whyHtml + '</ul></div>' : '') +
+        (project.youWillBuild ? '<div class="pj-side-block"><div class="pj-eyebrow">YOU END UP WITH</div><p>' + esc(project.youWillBuild) + '</p></div>' : '') +
+        (useful ? '<div class="pj-side-block"><div class="pj-eyebrow">USEFUL FOR</div><ul>' + useful + '</ul></div>' : '') +
+        (prereqs ? '<div class="pj-side-block"><div class="pj-eyebrow">LEARN FIRST</div><ul>' + prereqs + '</ul></div>' : '') +
+        (whyHtml ? '<div class="pj-side-block"><div class="pj-eyebrow">WHY THESE LANGUAGES</div><ul class="pj-why">' + whyHtml + '</ul></div>' : '') +
       '</div></div>';
 
     var overview = document.getElementById('pjOverview');
@@ -484,9 +518,9 @@
     if (overview && (project.overviewFigure || demos)) {
       overview.hidden = false;
       overview.innerHTML =
-        ui('<details class="pj-context"><summary>Project overview and recordings</summary><div class="pj-context-body">') +
-        (project.overviewFigure ? ui('<div class="pj-overview-fig"><div class="pj-eyebrow">PROJECT OVERVIEW</div><p class="pj-small">This example introduces the project. The selected lesson has its own mechanism.</p><div class="lesson-figure" data-figure="') + esc(project.overviewFigure) + '"></div></div>' : '') +
-        (demos ? ui('<div class="pj-demos"><div class="pj-eyebrow">PROJECT RECORDINGS</div><div class="pj-demo-grid">') + demos + '</div></div>' : '') + '</div></details>';
+        '<details class="pj-context"><summary>Project overview and recordings</summary><div class="pj-context-body">' +
+        (project.overviewFigure ? '<div class="pj-overview-fig"><div class="pj-eyebrow">PROJECT OVERVIEW</div><p class="pj-small">This example introduces the project. The selected lesson has its own mechanism.</p><div class="lesson-figure" data-figure="' + esc(project.overviewFigure) + '"></div></div>' : '') +
+        (demos ? '<div class="pj-demos"><div class="pj-eyebrow">PROJECT RECORDINGS</div><div class="pj-demo-grid">' + demos + '</div></div>' : '') + '</div></details>';
       document.getElementById('pjWorkspace').insertAdjacentElement('afterend', overview);
       var context = overview.querySelector('details');
       context.addEventListener('toggle', function () { if (context.open) mountFigures(overview); });
@@ -494,17 +528,15 @@
 
     document.getElementById('pjWorkspace').hidden = false;
     document.getElementById('pjTutorCard').innerHTML =
-      ui('<div class="pj-eyebrow">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>') +
+      '<div class="pj-eyebrow">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>' +
       commandBlock('/build-project ' + project.id) +
-      ui('<p class="pj-small">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>');
+      '<p class="pj-small">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>';
 
     var certificateHost = document.getElementById('pjCertificate');
-    if (certificateHost && window.AIFSProjectCertificates) {
-      window.AIFSProjectCertificates.mount(certificateHost, project);
-      enhanceCommands();
-    }
+    if (certificateHost && window.AIFSProjectCertificates) window.AIFSProjectCertificates.mount(certificateHost, project);
 
     var requested = params.get('stage');
+    var shownStage = requested;
     var stageIndex = Math.max(0, project.stages.findIndex(function (s) { return s.id === requested; }));
     if (!requested) {
       var progress = progressFor(project.id);
@@ -517,17 +549,32 @@
       var done = project.stages.filter(function (s) { return progress[s.id]; }).length;
       var pct = Math.round((done / project.stages.length) * 100);
       document.getElementById('pjProgress').innerHTML =
-        ui('<div class="pj-progress-head"><span>Your progress</span><strong>') + done + ' / ' + project.stages.length + '</strong></div>' +
+        '<div class="pj-progress-head"><span>Your progress</span><strong>' + done + ' / ' + project.stages.length + '</strong></div>' +
         '<div class="pj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
-        ui('<p class="pj-small">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>');
-      document.getElementById('pjStageList').innerHTML = project.stages.map(function (stage, index) {
+        '<p class="pj-small">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>';
+      var list = document.getElementById('pjStageList');
+      var active = document.activeElement;
+      var focusedIndex = active && list.contains && list.contains(active) ? active.getAttribute('data-stage-index') : null;
+      list.innerHTML = project.stages.map(function (stage, index) {
         var isDone = !!progress[stage.id];
         return '<li><a href="' + projectHref(project.id, stage.id) + '" data-stage-index="' + index + '" class="pj-stage-link' +
           (index === stageIndex ? ' is-current' : '') + (isDone ? ' is-done' : '') + '"' + (index === stageIndex ? ' aria-current="step"' : '') + '>' +
           '<span class="pj-stage-n">' + (isDone ? '✓' : stage.number) + '</span>' +
           '<span class="pj-stage-text"><span class="pj-stage-title">' + esc(stage.title) + '</span>' +
-          '<span class="pj-stage-sub">' + esc(ui(stage.difficulty || '')) + (stage.hours ? ui(' · ~') + stage.hours + ui(' hours') : '') + (stageLanguages(stage).length ? ' · ' + esc(stageLanguages(stage).join(' + ')) : '') + '</span></span></a></li>';
+          '<span class="pj-stage-sub">' + esc(stage.difficulty || '') + (stage.hours ? ' · ~' + stage.hours + 'h' : '') + (stageLanguages(stage).length ? ' · ' + esc(stageLanguages(stage).join(' + ')) : '') + '</span></span></a></li>';
       }).join('');
+      if (focusedIndex === null) return;
+      var link = list.querySelector('[data-stage-index="' + focusedIndex + '"]');
+      if (link) link.focus({ preventScroll: true });
+    }
+
+    function paintToggle() {
+      var toggle = document.getElementById('pjToggleDone');
+      if (!toggle) return;
+      var isDone = !!progressFor(project.id)[project.stages[stageIndex].id];
+      toggle.setAttribute('data-done', String(isDone));
+      toggle.classList.toggle('secondary', isDone);
+      toggle.textContent = isDone ? 'Mark as not done' : 'Mark stage complete';
     }
 
     var requestVersion = 0;
@@ -543,29 +590,30 @@
 
       if (window.AIFSFigureRuntime) window.AIFSFigureRuntime.disposeRoot(mount);
       mount.innerHTML =
-        ui('<header class="pj-stage-head"><div class="pj-eyebrow">STAGE ') + stage.number + ui(' OF ') + project.stages.length + ' · ' + esc(ui(stage.difficulty || '').toUpperCase()) + '</div>' +
+        '<header class="pj-stage-head"><div class="pj-eyebrow">STAGE ' + stage.number + ' OF ' + project.stages.length + ' · ' + esc((stage.difficulty || '').toUpperCase()) + '</div>' +
         '<h2 id="pjStageTitle">' + esc(stage.title) + '</h2><p class="pj-lede">' + esc(stage.summary || '') + '</p>' +
         languageChips(stageLanguages(stage)) +
         ((stage.concepts || []).length ? '<div class="pj-skills">' + stage.concepts.map(function (c) { return '<span class="pj-skill">' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
         '</header>' +
-        ui('<div class="pj-run-card"><div><div class="pj-eyebrow">RUN THIS STAGE</div>') +
+        '<div class="pj-run-card"><div><div class="pj-eyebrow">RUN THIS STAGE</div>' +
           (stage.number === 1 ? commandBlock('python3 scripts/project_test.py ' + project.id + ' --init my-' + project.id) : '') +
           commandBlock(testCmd) + '</div></div>' +
-        ui('<div class="pj-doc" id="pjDoc"><p class="pj-loading">Loading the lesson…</p></div>') +
-        (stage.demo ? ui('<details class="pj-context pj-stage-recording"><summary>Watch the stage ') + stage.number + ui(' recording</summary>') + demoFigure(stage.demo, project.contentBase || project.path) + '</details>' : '') +
+        '<div class="pj-doc" id="pjDoc"><p class="pj-loading">Loading the lesson…</p></div>' +
+        (stage.demo ? '<details class="pj-context pj-stage-recording"><summary>Watch the stage ' + stage.number + ' recording</summary>' + demoFigure(stage.demo, project.contentBase || project.path) + '</details>' : '') +
         '<footer class="pj-stage-foot">' +
-          '<button type="button" class="pj-action' + (isDone ? ' secondary' : '') + '" id="pjToggleDone">' + (isDone ? ui('Mark as not done') : ui('Mark stage complete')) + '</button>' +
+          '<button type="button" class="pj-action' + (isDone ? ' secondary' : '') + '" id="pjToggleDone" data-done="' + isDone + '">' + (isDone ? 'Mark as not done' : 'Mark stage complete') + '</button>' +
           '<div class="pj-stage-nav">' +
             (prev ? '<a class="pj-action secondary" href="' + projectHref(project.id, prev.id) + '" data-stage-index="' + (stageIndex - 1) + '">← ' + esc(prev.title) + '</a>' : '') +
             (next ? '<a class="pj-action secondary" href="' + projectHref(project.id, next.id) + '" data-stage-index="' + (stageIndex + 1) + '">' + esc(next.title) + ' →</a>' : '') +
           '</div>' +
-          '<a class="pj-source-link" href="' + esc(repoFileUrl(stage.doc)) + ui('" target="_blank" rel="noopener">View this lesson on GitHub</a>') +
+          '<a class="pj-source-link" href="' + esc(repoFileUrl(stage.doc)) + '" target="_blank" rel="noopener">View this lesson on GitHub</a>' +
         '</footer>';
 
-      document.getElementById('pjToggleDone').addEventListener('click', function () {
-        setStageDone(project.id, stage.id, !progressFor(project.id)[stage.id]);
+      var toggle = document.getElementById('pjToggleDone');
+      toggle.addEventListener('click', function () {
+        setStageDone(project.id, stage.id, toggle.getAttribute('data-done') !== 'true');
         drawRail();
-        drawStage();
+        paintToggle();
       });
 
       fetch(stage.contentUrl || contentUrl(stage.doc)).then(function (res) {
@@ -579,13 +627,16 @@
         mountFigures(docEl);
       }).catch(function () {
         if (version !== requestVersion) return;
-        document.getElementById('pjDoc').innerHTML = ui('<p>Could not load this lesson. <a href="') + esc(repoFileUrl(stage.doc)) + ui('" target="_blank" rel="noopener">Read it on GitHub</a>.</p>');
+        document.getElementById('pjDoc').innerHTML = '<p>Could not load this lesson. <a href="' + esc(repoFileUrl(stage.doc)) + '" target="_blank" rel="noopener">Read it on GitHub</a>.</p>';
       });
     }
 
     function go(index, push) {
       stageIndex = index;
-      if (push) history.pushState({ stage: index }, '', projectHref(project.id, project.stages[index].id));
+      if (push) {
+        shownStage = project.stages[index].id;
+        history.pushState({ stage: index }, '', projectHref(project.id, shownStage));
+      }
       drawRail();
       drawStage();
       var title = document.getElementById('pjStageTitle');
@@ -600,8 +651,15 @@
     });
     window.addEventListener('popstate', function () {
       var s = new URLSearchParams(window.location.search).get('stage');
+      if (s === shownStage) return;
+      shownStage = s;
       var idx = project.stages.findIndex(function (st) { return st.id === s; });
       go(idx === -1 ? 0 : idx, false);
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key && event.key !== PROGRESS_KEY) return;
+      drawRail();
+      paintToggle();
     });
 
     go(stageIndex, false);
@@ -614,13 +672,8 @@
     var playing = button.getAttribute('aria-pressed') === 'true';
     img.src = playing ? button.getAttribute('data-poster') : img.getAttribute('data-gif');
     button.setAttribute('aria-pressed', String(!playing));
-    button.textContent = playing ? ui('Play recording') : ui('Stop recording');
+    button.textContent = playing ? 'Play recording' : 'Stop recording';
   });
-
-  var translationNotice = document.getElementById('pjTranslationNotice');
-  if (translationNotice && window.AIFSProjectUI) {
-    translationNotice.textContent = window.AIFSProjectUI.notice(window.__AIFS_TRANSLATION, DATA.projects.map(function (p) { return p.id; }));
-  }
 
   enhanceCommands();
   bindCopy(document.getElementById('main'));

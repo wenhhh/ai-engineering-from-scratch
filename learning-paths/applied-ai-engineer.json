@@ -38,6 +38,7 @@
       "部署与分阶段上线记录"
     ]
   },
+  "projects": ["token-counter-and-cost-meter", "json-schema-output-guard", "doc-qa-with-citations", "research-report-agent", "llm-gateway-with-fallbacks", "streaming-answer-recovery"],
   "readinessCriteria": [
     "能够根据产品需求选择提示词、模式、检索与工具。",
     "能够在调优行为之前建立评估集。",

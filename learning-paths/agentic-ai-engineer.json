@@ -38,6 +38,7 @@
       "包含停止、重试和升级处理证据的运行时追踪记录"
     ]
   },
+  "projects": ["tiny-coding-agent", "skill-router", "agent-trace-debugger", "memory-server", "tool-call-firewall", "durable-agent-jobs", "browser-agent"],
   "readinessCriteria": [
     "能够区分工具能力与智能体决策策略。",
     "能够说明哪些内容进入上下文、哪些持久保留、哪些会过期。",

@@ -473,7 +473,7 @@
       "explanation": "最小有效作用域减少上下文膨胀和指令冲突，同时保留团队评审。私有配置不能作为可复现项目政策。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/memory"
+        "https://code.claude.com/docs/en/memory"
       ]
     },
     {
@@ -516,7 +516,7 @@
       "explanation": "技能支持渐进式披露可复用方法及其资源。它应定义输入和输出，但本身不赋予工具权限或授权。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/memory"
+        "https://code.claude.com/docs/en/memory"
       ]
     },
     {
@@ -559,7 +559,7 @@
       "explanation": "新鲜状态和稳定发现模式让 CI 可复现，并支持补救验证。写权限和隐藏本地状态削弱评审独立性及可审计性。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/sdk/sdk-headless"
+        "https://code.claude.com/docs/en/headless"
       ]
     },
     {
@@ -815,7 +815,7 @@
       "explanation": "技能（Skill）提供可复用的指导，支持渐进式披露（Progressive Disclosure），并由团队进行版本管理。隐藏的副作用和机密信息不属于工作流指令。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/memory"
+        "https://code.claude.com/docs/en/memory"
       ]
     },
     {
@@ -1093,7 +1093,7 @@
       "explanation": "团队和 CI 行为必须来自可评审项目状态。用户记忆适合个人偏好，不适合必需共享政策或可复现关卡。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/memory"
+        "https://code.claude.com/docs/en/memory"
       ]
     },
     {
@@ -1179,7 +1179,7 @@
       "explanation": "声明版本和执行边界让运行可比较并限制失败。交互会话和隐藏命令引入其他运行无法复现的未跟踪状态。",
       "references": [
         "certifications/claude/lessons/19-claude-code-memory-rules-skills-and-ci",
-        "https://docs.anthropic.com/en/docs/claude-code/sdk/sdk-headless"
+        "https://code.claude.com/docs/en/headless"
       ]
     },
     {

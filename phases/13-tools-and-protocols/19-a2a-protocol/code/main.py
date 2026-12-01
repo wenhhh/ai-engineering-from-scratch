@@ -1,18 +1,16 @@
-"""阶段 13，第 19 课：A2A 智能体间通信协议。
+"""Phase 13 Lesson 19 - A2A agent-to-agent protocol.
 
-研究智能体通过 A2A 调用写作智能体：
-  1. 研究智能体获取写作智能体的 Agent Card（智能体名片）
-  2. 提交包含文本、文件和数据部分的 Task（任务）
-  3. 写作智能体的状态依次变为 working -> input_required -> working -> completed
-     即“处理中 -> 等待补充输入 -> 处理中 -> 已完成”
-  4. 研究智能体收到 Artifact（产物）
+Research agent calls writer agent via A2A 1.0:
+  1. Research agent fetches writer's Agent Card
+  2. Sends SendMessage with text + file parts
+  3. Writer task moves TASK_STATE_WORKING -> TASK_STATE_INPUT_REQUIRED
+     -> TASK_STATE_WORKING -> TASK_STATE_COMPLETED
+  4. Research agent receives an Artifact
 
-仅依赖标准库；用进程内传递代替经 HTTP 发送的 JSON-RPC 请求。
-译注：字段名、状态值、技能 ID、MIME 类型和模拟 PDF 字节保持原样。
-任务所需的长度字段实际为 targetLength；原提示中的 target_length 已按代码纠正。
-short 表示简短。演示仅生成固定文本，不会读取或总结真实论文。
+Stdlib only; in-process transport stands in for JSON-RPC over HTTP.
+Wire names follow A2A 1.0.1: docs/specification.md and specification/a2a.proto.
 
-运行：python code/main.py
+Run: python code/main.py
 """
 
 from __future__ import annotations
@@ -20,139 +18,163 @@ from __future__ import annotations
 import base64
 import json
 import uuid
-from dataclasses import dataclass, field
 
+
+A2A_VERSION = "1.0"
 
 WRITER_AGENT_CARD = {
-    "schemaVersion": "1.0",
     "name": "writer-agent",
-    "description": "根据源材料撰写技术摘要和报告。",
-    "url": "https://writer.example.com/a2a",
+    "description": "Drafts technical summaries and reports from source material.",
     "version": "1.0.0",
-    "skills": [
+    "supportedInterfaces": [
         {
-            "id": "draft_report",
-            "name": "撰写报告",
-            "description": "根据提供的源材料和目标长度生成报告。",
-            "inputModes": ["text", "file", "data"],
-            "outputModes": ["text", "artifact"],
+            "url": "https://writer.example.com/a2a",
+            "protocolBinding": "JSONRPC",
+            "protocolVersion": A2A_VERSION,
         }
     ],
     "capabilities": {"streaming": True, "pushNotifications": False},
+    "defaultInputModes": ["text/plain"],
+    "defaultOutputModes": ["text/markdown"],
+    "skills": [
+        {
+            "id": "draft_report",
+            "name": "Draft report",
+            "description": "Given source material and a target length, produce a report.",
+            "tags": ["writing", "summarization"],
+            "inputModes": ["text/plain", "application/pdf", "application/json"],
+            "outputModes": ["text/markdown"],
+        }
+    ],
 }
 
-
-@dataclass
-class Part:
-    kind: str
-    payload: dict
+PART_CONTENT_FIELDS = ("text", "raw", "url", "data")
 
 
-@dataclass
-class Message:
-    role: str
-    parts: list[Part] = field(default_factory=list)
+def part_content(part: dict) -> str:
+    present = [name for name in PART_CONTENT_FIELDS if name in part]
+    if len(present) != 1:
+        raise ValueError(f"a Part holds exactly one of text, raw, url, data; got {present}")
+    return present[0]
 
 
-@dataclass
-class Artifact:
-    name: str
-    mimeType: str
-    parts: list[Part]
+def new_message(role: str, parts: list[dict], task_id: str | None = None) -> dict:
+    message = {"messageId": str(uuid.uuid4()), "role": role, "parts": parts}
+    if task_id:
+        message["taskId"] = task_id
+    return message
 
 
-@dataclass
-class Task:
-    id: str
-    state: str = "submitted"
-    messages: list[Message] = field(default_factory=list)
-    artifact: Artifact | None = None
-
-    def append(self, m: Message) -> None:
-        self.messages.append(m)
+TASK_STORE: dict[str, dict] = {}
 
 
-TASK_STORE: dict[str, Task] = {}
+def transition(task: dict, state: str, message: dict | None = None) -> None:
+    print(f"    WRITER  : {task['status']['state']} -> {state}")
+    task["status"] = {"state": state}
+    if message:
+        task["status"]["message"] = message
+        task["history"].append(message)
 
 
-def writer_tasks_send(skill_id: str, message: Message) -> Task:
-    task = Task(id=f"task_{uuid.uuid4().hex[:10]}")
-    TASK_STORE[task.id] = task
-    task.state = "working"
-    task.append(message)
-    print(f"    写作智能体：开始任务 {task.id}，技能={skill_id}")
-    # 需要提供 targetLength（目标长度）
-    data_parts = [p for p in message.parts if p.kind == "data"]
-    if not data_parts or "targetLength" not in data_parts[0].payload:
-        task.state = "input_required"
-        task.append(Message(role="agent", parts=[
-            Part("text", {"text": "请在数据部分中提供 targetLength（目标长度）。"})
-        ]))
-        print(f"    写作智能体：已暂停，等待补充输入（input_required）")
+def writer_send_message(params: dict) -> dict:
+    message = params["message"]
+    task_id = message.get("taskId")
+    if task_id:
+        task = TASK_STORE[task_id]
     else:
-        finish(task, data_parts[0].payload["targetLength"])
-    return task
+        task = {
+            "id": f"task_{uuid.uuid4().hex[:10]}",
+            "contextId": str(uuid.uuid4()),
+            "status": {"state": "TASK_STATE_SUBMITTED"},
+            "artifacts": [],
+            "history": [],
+        }
+        TASK_STORE[task["id"]] = task
+        print(f"    WRITER  : created task {task['id']}")
+    task["history"].append(message)
+    transition(task, "TASK_STATE_WORKING")
+    data_payloads = [p["data"] for p in message["parts"] if part_content(p) == "data"]
+    if not data_payloads or "targetLength" not in data_payloads[0]:
+        transition(task, "TASK_STATE_INPUT_REQUIRED", new_message("ROLE_AGENT", [
+            {"text": "Please specify targetLength as a data part."}
+        ], task["id"]))
+    else:
+        finish(task, data_payloads[0]["targetLength"])
+    return {"task": task}
 
 
-def writer_tasks_reply(task_id: str, message: Message) -> Task:
-    task = TASK_STORE[task_id]
-    task.append(message)
-    data_parts = [p for p in message.parts if p.kind == "data"]
-    if task.state == "input_required" and data_parts:
-        task.state = "working"
-        finish(task, data_parts[0].payload.get("targetLength", "short"))
-    return task
+def finish(task: dict, length: str) -> None:
+    text = f"[writer agent] {length} summary of provided source: "\
+           f"topic identified, key points extracted, conclusion drafted."
+    task["artifacts"].append({
+        "artifactId": str(uuid.uuid4()),
+        "name": "summary",
+        "parts": [{"text": text, "mediaType": "text/markdown"}],
+    })
+    transition(task, "TASK_STATE_COMPLETED")
 
 
-def finish(task: Task, length: str) -> None:
-    text = f"[写作智能体] {length}的源材料摘要："\
-           f"已识别主题、提取要点并撰写结论。"
-    task.artifact = Artifact(
-        name="summary",
-        mimeType="text/markdown",
-        parts=[Part("text", {"text": text})],
-    )
-    task.state = "completed"
-    print(f"    写作智能体：已完成任务 {task.id}")
+def writer_endpoint(headers: dict, request: dict) -> dict:
+    response = {"jsonrpc": "2.0", "id": request["id"]}
+    if headers.get("A2A-Version") != A2A_VERSION:
+        response["error"] = {"code": -32009, "message": "Version not supported"}
+    elif request["method"] != "SendMessage":
+        response["error"] = {"code": -32601, "message": "Method not found"}
+    elif request["params"]["message"].get("taskId") and \
+            request["params"]["message"]["taskId"] not in TASK_STORE:
+        response["error"] = {"code": -32001, "message": "Task not found"}
+    else:
+        response["result"] = writer_send_message(request["params"])
+    return response
+
+
+def send_message(request_id: int, message: dict) -> dict:
+    request = {"jsonrpc": "2.0", "id": request_id, "method": "SendMessage",
+               "params": {"message": message}}
+    print(f"  research : {request['method']} (A2A-Version: {A2A_VERSION})")
+    response = writer_endpoint({"A2A-Version": A2A_VERSION}, request)
+    return response["result"]["task"]
 
 
 def research_agent_flow() -> None:
     print("=" * 72)
-    print("阶段 13，第 19 课——研究智能体通过 A2A 调用写作智能体")
+    print("PHASE 13 LESSON 18 - A2A CALL FROM RESEARCH TO WRITER")
     print("=" * 72)
 
-    print("\n--- 研究智能体获取写作智能体名片 ---")
-    print(json.dumps({k: WRITER_AGENT_CARD[k] for k in ("name", "url", "skills")}, indent=2, ensure_ascii=False))
+    print("\n--- research agent fetches writer Agent Card ---")
+    print(json.dumps({k: WRITER_AGENT_CARD[k] for k in ("name", "supportedInterfaces", "skills")},
+                     indent=2))
 
     skill = WRITER_AGENT_CARD["skills"][0]
     skill_id = skill["id"]
-    print(f"\n  研究智能体将调用技能：{skill_id}")
+    print(f"\n  research agent will invoke skill: {skill_id}")
 
-    msg = Message(role="user", parts=[
-        Part("text", {"text": "请总结所附论文。"}),
-        Part("file", {"file": {"name": "paper.pdf", "mimeType": "application/pdf",
-                                "bytes": base64.b64encode(b"fake-pdf").decode()}}),
+    msg = new_message("ROLE_USER", [
+        {"text": "Summarize the attached paper."},
+        {"raw": base64.b64encode(b"fake-pdf").decode(), "filename": "paper.pdf",
+         "mediaType": "application/pdf"},
     ])
-    task = writer_tasks_send(skill_id, msg)
-    print(f"  研究智能体：任务状态 = {task.state}")
+    task = send_message(1, msg)
+    print(f"  research : task state = {task['status']['state']}")
 
-    if task.state == "input_required":
-        print("\n--- 研究智能体补齐缺失数据 ---")
-        followup = Message(role="user", parts=[
-            Part("data", {"targetLength": "3 段"}),
-        ])
-        task = writer_tasks_reply(task.id, followup)
-        print(f"  研究智能体：任务状态 = {task.state}")
+    if task["status"]["state"] == "TASK_STATE_INPUT_REQUIRED":
+        print("\n--- research agent supplies the missing data ---")
+        followup = new_message("ROLE_USER", [
+            {"data": {"targetLength": "3 paragraphs"}, "mediaType": "application/json"},
+        ], task["id"])
+        task = send_message(2, followup)
+        print(f"  research : task state = {task['status']['state']}")
 
-    print("\n--- 研究智能体读取产物 ---")
-    if task.artifact:
-        print(f"  名称     ：{task.artifact.name}")
-        print(f"  MIME 类型：{task.artifact.mimeType}")
-        print(f"  内容     ：{task.artifact.parts[0].payload['text']}")
+    print("\n--- research agent reads artifact ---")
+    if task["artifacts"]:
+        artifact = task["artifacts"][0]
+        print(f"  name      : {artifact['name']}")
+        print(f"  mediaType : {artifact['parts'][0]['mediaType']}")
+        print(f"  content   : {artifact['parts'][0]['text']}")
 
-    print("\n--- 观察任务生命周期 ---")
-    print(f"  最终状态：{task.state}")
-    print(f"  消息数量：{len(task.messages)}")
+    print("\n--- lifecycle observation ---")
+    print(f"  final state : {task['status']['state']}")
+    print(f"  history     : {len(task['history'])}")
 
 
 if __name__ == "__main__":
