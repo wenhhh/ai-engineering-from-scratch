@@ -1,97 +1,104 @@
-# Le groupe d'experts (MoE)
+# 混合专家(Mixure d'experts, ministère de l'Économie)
 
-> Un transformateur dense 70B active tous les paramètres pour chaque jeton. Un MoE 671B active seulement 37B par jeton et le bat sur chaque référence.
+> 密 70B Transformer pour chaque mot activé tous les paramètres;671B MoE Pour chaque mot activé seulement 37B, il a gagné sur les différents tests de base.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Les FLOP d'un transformateur dense sont à l'inférence égaux au nombre de paramètres (deux fois pour le passage à l'avant).
+密 密 推理浮点运算量等于参数乘以 2 ((前向传播) ∼扩大密模型,每个词元都必须支付全部成本──到2024年,前沿模型撞上计算墙:要显然变聪明,每个词元 FLOPs就必须指数增长──
 
-Le mélange d'experts rompt ce lien.`E`experts indépendants + un routeur qui choisit `k`Parmi les paramètres de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de cette valeur de cette valeur de cette valeur de cette valeur de cette valeur de cette valeur de cette valeur de cette valeur de cette valeur,`E × FFN_size`. Paramètres actifs par jeton = `k × FFN_size`. Configuration typique pour 2026: `E=256`- Je suis là .`k=8`- Balances de stockage avec`E`, calculer des échelles avec `k`- Je suis désolé .
+混合专家打破这个关联──将每个FFN 替换为 $E$个独立专家,加一个为每词元选择 $k$个专家的路由器──总参数 = $E \times \text{FFN size}$, chaque mot est activé = $k \times \text{FFN size}$◊2026 année de configuration typique$E=256$- Je suis là.$k=8$◊ stockage avec$E$扩展,计算随 $k$- Je suis en train de me lancer.
 
-La frontière 2026 est presque entièrement MoE: DeepSeek-V3 (671B total / 37B actif), Mixtral 8×22B, Qwen2.5-MoE, Llama 4, Kimi K2, gpt-oss.
+Le modèle de 2026 année est presque entièrement MoE:DeepSeek-V3(total 671B / 激活 37B) ✓ Mixtraux 8×22B、Qwen2.5-MoE、Llama 4、Kimi K2、gpt-oss。Analyse artificielle 独立排行榜前 10 名开源模型全部是 MoE。
 
-## Le concept
+## 概念(Le concept)
 
-![MoE layer: router selects k of E experts per token](../assets/moe.svg)
+![MoE 层：路由器为每词元从 E 个专家中选择 k 个](../assets/moe.svg)
 
-### Le swap FFN
+### 替换 FFN(Le swap FFN)
 
-Bloc de transformateur dense:
+密 Transformateur 模块:
 
 ```
 h = x + attn(norm(x))
 h = h + FFN(norm(h))
 ```
 
-Bloc de la moée:
+MoE 模块:
 
 ```
 h = x + attn(norm(x))
 scores = router(norm(h))              # (N_tokens, E)
-top_k = argmax_k(scores)              # pick k of E per token
+top_k = argmax_k(scores)              # 每词元从 E 个专家中选择 k 个
 h = h + sum_{e in top_k}(
         gate(scores[e]) * Expert_e(norm(h))
     )
 ```
 
-Chaque expert est un FFN indépendant (typiquement SwiGLU). le routeur est une seule couche linéaire. chaque jeton choisit son propre`k`les experts et obtient un mélange fermé de leurs résultats.
+Chaque spécialiste est un FFN indépendant, généralement pour SwiGLU.`k`个专家, obtenir sa sortie de la mixture contrôlée
 
-### Le problème de l'équilibre de la charge
+### 负载均衡问题 (le problème de l'équilibre de la charge)
 
-Si le routeur passe 90% des jetons par l'expert 3, les autres experts meurent de faim.
+Si le routeur envoie 90% des mots dans les spécialistes 3, les autres spécialistes seront affamés.
 
-1. **Auxiliary load-balancing loss**(Switch Transformer, Mixtral). Ajouter une pénalité proportionnelle à la variance dans l'utilisation des experts. Fonctionne, mais ajoute un hyperparamètre et un deuxième signal de gradient.
-2. **Expert capacity + token dropping**(début de la mise en place).`C × N/E`Les jetons de débordement sautent la couche.
-3. **Auxiliary-loss-free balancing**(DeepSeek-V3). Ajouter un biais appris par expert qui change la sélection top-k du routeur.
+1. **辅助负载均衡损失（Auxiliary load-balancing loss）**(Switch Transformer、Mixtral) ∼ Ajouter à la proportion de la pénalisation avec les taux d'utilisation des spécialistes ∼ Effectif, mais ajouter un superparamètre et un signal de deuxième degré ∼
+2. **专家容量与词元丢弃（Expert capacity + token dropping）**(Mécanisme de démarrage) ◊ chaque spécialiste le plus traité $C \times N/E$Les étoiles sont en train de se détériorer.
+3. **无辅助损失均衡（Auxiliary-loss-free balancing）**(DeepSeek-V3)── augmenter les déviations des spécialistes, changer les routeurs, choisir── déviation des entraînements, ne pas punir, c'est une grande percée de l'année 2024──
 
-Approche de DeepSeek-V3: après chaque étape de formation, chaque expert vérifie si son utilisation est supérieure ou inférieure à l'objectif.`±γ`. Utilisation de sélection `scores + bias`Les probabilités d' expertise utilisées pour le dépistage sont les premières`scores`Découpe le routage de l'expression.
+La pratique de DeepSeek-V3 est la suivante: après chaque étape de formation, le taux d'utilisation de chaque expert est élevé ou faible, il sera ajusté.`±γ` choisir usage `scores + bias`Les taux de chômage sont encore très élevés.`scores`                                                                                                                                                                                                                                                              
 
-### Des experts partagés
+### 共享专家(Experts partagés)
 
-DeepSeek-V2/V3 divise également les experts en *shared* et *routed*. Chaque jeton passe par tous les experts partagés. Les experts partagés sont choisis par le biais de top-k. Les experts partagés capturent les connaissances communes; les experts partagés se spécialisent. V3 exécute 1 expert partagé plus le top-8 des 256 partagés.
+DeepSeek-V2/V3 divisera également les spécialistes en deux catégories: * partage* et * parcours*. Chaque mot passe par tous les spécialistes partageant les connaissances, parcours parcours parcours.
 
-### Des experts en grains fins
+### 细粒度专家(experts en grains fins)
 
-MoE classique (GShard, Switch): chaque expert est aussi large qu'un FFN complet. `E`est petite (864), `k`est petite (12).
+Dans le classement, chaque spécialiste est équipé d'un FFN complet.`E`- Je suis un peu plus jeune.`k`Je suis un peu plus jeune que toi.
 
-MoE moderne à grains fins (DeepSeek-V3, Qwen-MoE): chaque expert est plus étroit (1/8 FFN de taille). `E`est grand (256+), `k`Les paramètres totaux sont les mêmes, mais les combinaisons évoluent beaucoup plus rapidement. `C(256, 8) = 400 trillion`La qualité augmente, la latence reste stable.
+现代细粒度 MoE(DeepSeek-V3、Qwen-MoE)$E$较大(256+),$k$C'est aussi le même nombre de composants, mais le nombre de composants augmente plus vite, chaque mot est composé.$\binom{256}{8} \approx 400$Des milliards de milliards de dollars de plus.
 
-### Le profil des coûts
+### 成本概况(Le profil des coûts)
 
-Par jeton, par couche:
+Chaque niveau:
 
-| Config | Active params / token | Total params |
+| 配置 | 每词元激活参数 | 总参数 |
 |--------|-----------------------|--------------|
 | Mixtral 8×22B | ~39B | 141B |
-| Llama 3 70B (dense) | 70B | 70B |
+| Llama 3 70B（稠密） | 70B | 70B |
 | DeepSeek-V3 | 37B | 671B |
-| Kimi K2 (MoE) | ~32B | 1T |
+| Kimi K2（MoE） | ~32B | 1T |
 
-DeepSeek-V3 bat Llama 3 70B (dense) sur presque tous les indicateurs de référence en faisant **fewer active FLOPs per token**Plus de paramètres = plus de connaissances. Plus de FLOPs actifs = plus de calcul par jeton.
+DeepSeek-V3 a survécu à la quasi-totalité des tests de base de l'explosion de Llama 3 70B, en même temps.**每词元实际激活 FLOPs 更少**◊ Les paramètres plus signifient plus de connaissances, activation de FLOPs ◊ Les paramètres plus signifient plus pour chaque mot.
 
-### Le problème: la mémoire
+### Le capteur: mémoire)
 
-Tous les experts vivent sur GPU, quel que soit le type de GPU. Un modèle 671B nécessite ~ 1,3 To de VRAM pour les poids fp16.
+Peu importe quelles sont les activations des spécialistes, tous les spécialistes sont en GPU.
 
 ```figure
 expert-routing
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Regardez !`code/main.py`- une couche compacte de MoE en stdlib pur avec:
+参见 `code/main.py` à l'aide de normes de construction de la LEM, comprenant:
 
-- `n_experts=8`Des experts en SWIGU (un linéaire par exemplaire)
-- en route de haut-k=2
-- poids de fermeture normalisé à la hauteur de la douceur maximale
-- équilibrage sans perte auxiliaire par biais de biais par expert
+- `n_experts=8`个类 SwiGLU 专家(pour démonstration, chaque couche seulement de couche de ligne)
+- - le top-k=2
+- douxmax 归一化门控权重
+-  par chaque spécialiste de la mise en place de l'équilibre sans aide
 
-### Étape 1: le routeur
+`code/main.rs`est une version Rust 移植 de la même fonction et de l'expression, uniquement en utilisant la base de données standard.
+
+```bash
+python3 code/main.py
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson
+```
+
+### 第 1 步:路由器(Étapes 1: le routeur)
 
 ```python
 def route(hidden, W_router, top_k, bias):
@@ -107,66 +114,66 @@ def route(hidden, W_router, top_k, bias):
     return top_idx, gates
 ```
 
-Le biais affecte la sélection, pas le poids de la porte. C'est le truc DeepSeek-V3  bias corrige le déséquilibre de charge sans diriger les prédictions du modèle.
+偏置影响选择,不影响门控制权重―― voilà la technique de DeepSeek-V3:
 
-### Étape 2: exécuter 100 jetons à travers le routeur
+### 第 2 步: faire 100 个词元通过路由器( Étape 2: exécuter 100 jetons à travers le routeur)
 
-Suivre quelle fréquence les experts tirent. Sans le biais, l'utilisation est biaisée.`-γ`pour les experts surutilisés `+γ`Les utilisations sont généralement moins fréquentes (en fonction de la fréquence de l'utilisation), et l'utilisation converge à une distribution uniforme sur quelques itérations.
+Suivre les taux d'activation des spécialistes. Pas de taux de décalage, taux de décalage; rejoindre le cycle de décalage après le cycle de décalage.`-γ`, utilisation insuffisante pour les spécialistes`+γ`), nombre de générations de taux d'utilisation
 
-### Étape 3: Comparation du nombre de paramètres
+### 第 3 步: Comparer les paramètres
 
-Imprimez l'équivalent dense d'une configuration MoE. DeepSeek-V3-forme: 256 routi + 1 partagé, 8 actif, d_model = 7168. Le nombre total de paramètres est impressionnant. Le nombre actif est un septième d'un Llama dense 3 70B.
+印印 MoE 配置的密等效应参数──仿 DeepSeek-V3:256 个路由专家、1 个共享专家、8 个激活专家,d_model=7168──总参数惊人,激活数是密 Llama 3 70B 的七分之一──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Chargement de la face:
+Couper le visage
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")
 ```
 
-2026 production d'inférence: vLLM prend en charge le routage MoE natively. SGLang a le plus rapide parallèle expert-path.
+En 2026 ans de production, vLLM Orig生支持MoE 路由,SGLang 提供最快的专家并行路径──两者均自动处理顶级选择与专家并行──
 
-**When to pick MoE:**
-- Vous voulez une qualité de pointe à un coût inférieur par jeton.
-- Vous disposez de l'infrastructure VRAM / expert parallèle.
-- Votre charge de travail est lourde en tokens (chat, code) et non lourde en contexte (longs documents).
+**何时选择 MoE：**
+- L'objectif est d'obtenir une qualité de première ligne avec un coût de calcul inférieur à la valeur par mot.
+- Il y a suffisamment de ressources et d'infrastructures de travail.
+- 工作负载侧重词元生成(聊天、代码),而非长上下文(长文档)
 
-**When NOT to pick MoE:**
-- Déploiement de bord  vous payez le stockage complet pour tout FLOP actif.
-- L'expertise en routage  pour un utilisateur unique critique de la latence ajoute des frais généraux.
-- Les modèles de petite taille (<7B)  L'avantage de qualité du MoE ne se dégage qu'au-dessus d'un seuil de calcul (~6B paramètres actifs).
+**何时不选 MoE：**
+- 边缘部署:不管激活多少FLOP, devra payer tout le coût de stockage。
+- 延迟关键的单用户服务:专家路由增加开销──
+- 小模型(<7B):Le MoE est un modèle de qualité qui ne se développe que dans les 6B environ.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Regardez !`outputs/skill-moe-configurator.md`. La compétence choisit E, k et la mise en page partagée par des experts pour un nouveau budget de paramètre du MoE, des jetons de formation et des objectifs de déploiement.
+参见 `outputs/skill-moe-configurator.md` Cette compétence en fonction du budget paramétrique, du train de parole et de l'objectif de déploiement, pour le nouveau MoE  sélectionner E、k 和 partage des spécialités
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`Regardez comment la mise à jour de biais sans perte auxiliaire équivaut à l'utilisation des experts sur 50 itérations.
-2. **Medium.**Remplacez le routeur apprenant par un routeur basé sur le hachage (déterministique, pas d'apprentissage). Comparer la qualité et l'équilibre. Pourquoi le routeur apprenant est-il meilleur?
-3. **Hard.**Implémenter le "routage parallèle de déploiement" (truc DeepSeek-V3.2): enregistrer ce que les experts tirent lors de l'inférence, forcer le même routage lors du calcul des gradients. Mesurer l'effet sur une configuration de politique de jeu-gradient.
+1. **简单。**运行  référencement`code/main.py`, observez comment le taux d'utilisation des experts est équilibré en 50 fois par génération.
+2. **中等。**Utiliser des routeurs basés sur le hash pour remplacer les routeurs de formation (( détermination, sans besoin de formation) ◊ Comparer qualité et équilibre ◊ pourquoi les routeurs de formation sont-ils meilleurs ?
+3. **困难。**实现组对策略优化 (Group Relative Policy Optimization, GRPO)式轨迹匹配路由(DeepSeek-V3.2 技巧): enregistrer les recommandations des experts activés, étape de calcul, étape de force utilisée du même chemin.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Expert | "One FFN among many" | An independent feed-forward network; parameters dedicated to a sparse slice of the FFN computation. |
-| Router | "The gate" | A tiny linear layer that scores each token against each expert; top-k selection. |
-| Top-k routing | "k active experts per token" | Each token's FFN computation goes through exactly k experts, weighted by gate. |
-| Auxiliary loss | "Load-balance penalty" | Extra loss term that penalizes skewed expert usage. |
-| Auxiliary-loss-free | "DeepSeek-V3's trick" | Balance via per-expert bias on the router's selection only; no extra gradient. |
-| Shared expert | "Always on" | Extra expert through which every token passes; captures common knowledge. |
-| Expert parallelism | "Shard by expert" | Distribute different experts to different GPUs; route tokens across the network. |
-| Sparsity | "Active params < total params" | The ratio `k × expert_size / (E × expert_size)`; 37/671 ≈ 5.5% for DeepSeek-V3. |
+| 专家（Expert） | “许多 FFN 之一” | 独立前馈网络，其参数专用于 FFN 计算的稀疏部分。 |
+| 路由器（Router） | “门控” | 为每词元对各专家打分的小型线性层，再做 top-k 选择。 |
+| Top-k 路由（Top-k routing） | “每词元 k 个激活专家” | 每词元的 FFN 计算恰好经过 k 个专家，按门控加权。 |
+| 辅助损失（Auxiliary loss） | “负载均衡惩罚” | 惩罚专家使用率倾斜的额外损失项。 |
+| 无辅助损失（Auxiliary-loss-free） | “DeepSeek-V3 的技巧” | 只在路由器选择上使用每专家偏置实现均衡，不增加梯度。 |
+| 共享专家（Shared expert） | “始终启用” | 所有词元都经过的额外专家，用于捕捉共同知识。 |
+| 专家并行（Expert parallelism） | “按专家分片” | 将不同专家分布到不同 GPU，经网络路由词元。 |
+| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 $k \times \text{expert size} / (E \times \text{expert size})$；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Shazeer et al. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538)- L'idée.
-- [Fedus, Zoph, Shazeer (2022). Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity](https://arxiv.org/abs/2101.03961)- Le Switch, le MoE classique.
-- [Jiang et al. (2024). Mixtral of Experts](https://arxiv.org/abs/2401.04088) Mixtral 8×7B.
-- [DeepSeek-AI (2024). DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437) MLA + MoE sans perte auxiliaire + MTP.
-- [Wang et al. (2024). Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts](https://arxiv.org/abs/2408.15664) le papier d'équilibrage basé sur les biais.
-- [Dai et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) le spécialiste de la division de l'utilisation du routeur de cette leçon.
-- [Kim et al. (2022). DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training](https://arxiv.org/abs/2201.05596) document d'expert commun original.
+- [Shazeer 等（2017）：超大规模神经网络：稀疏门控混合专家层（Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer）](https://arxiv.org/abs/1701.06538)Le concept de l'éducation
+- [Fedus、Zoph、Shazeer（2022）：Switch Transformer：用简单高效的稀疏性扩展至万亿参数模型（Switch Transformer: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity）](https://arxiv.org/abs/2101.03961)Le mot "Switch" est un mot qui signifie "Switch".
+- [Jiang 等（2024）：Mixtral 专家混合（Mixtral of Experts）](https://arxiv.org/abs/2401.04088):Mixtral 8×7B
+- [DeepSeek-AI（2024）：DeepSeek-V3 技术报告（DeepSeek-V3 Technical Report）](https://arxiv.org/abs/2412.19437)Le nombre de mots et de mots utilisés dans le système de prédiction de plusieurs tokens est de 0,9%.
+- [Wang 等（2024）：混合专家的无辅助损失负载均衡策略（Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts）](https://arxiv.org/abs/2408.15664)Le thème de l'équilibre:
+- [Dai 等（2024）：DeepSeekMoE：迈向混合专家语言模型的极致专家专门化（DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models）](https://arxiv.org/abs/2401.06066): Le détail de l'utilisation du routeur et le partage des spécialistes
+- [Kim 等（2022）：DeepSpeed-MoE：推进混合专家推理与训练（DeepSpeed-MoE: Advancing Mixture-of-Experts Inference and Training）](https://arxiv.org/abs/2201.05596): original共享专家论文──

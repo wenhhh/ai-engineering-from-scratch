@@ -1,33 +1,33 @@
-# Attention Variantes  Fenêtre coulissante, épargne, différentielle
+# Attention Variants  Fenêtre coulissante, épargne, différentielle)
 
-> Chaque jeton voit chaque jeton, et la mémoire paie le prix.
+> 完整注意力像一圆,每个词元看到所有词元,内存为此付费;;三种变体改变圆形,收回一半成本;;
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head), Phase 7 · 12 (KV Cache / Flash Attention)
-**Time:** ~60 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 12（KV 缓存 / Flash Attention）
+**Time:** ~60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Coûts de l' attention totale `O(N²)`mémoire et `O(N²)`Pour un Llama 3 70B de 128K, qui est 16 milliards d'entrées d'attention par couche, par 80 couches.`O(N²)`la mémoire d'activation mais ne change pas le coût arithmétique  chaque jeton continue de servir tous les autres jetons.
+ Total attention au coût de la mémoire par rapport à la longueur de la séquence $O(N^2)$, calcul du coût pour$O(N^2)$Llama 3 70B Chaque couche a 160 milliards d'attentions, redouble de 80 couches.$O(N^2)$激活内存, mais ne change pas le coût des calculs, chaque mot est toujours occupé par tous les autres mots.
 
-Trois classes de variantes modifient la topologie de la matrice d'attention elle-même:
+Trois types de variables modifiant la réaction de l'attention:
 
-1. **Sliding window attention (SWA).**Chaque jeton est à la fenêtre fixe des voisins, pas le préfixe complet.`O(N · W)`où `W`Je suis la fenêtre, Gemma 2/3, les premières couches du Mistral 7B, Phi-3-Long.
-2. **Sparse / block attention.**Seules les paires sélectionnées `(i, j)`Les autres sont obligés de ne pas peser.
-3. **Differential attention.**Compute deux cartes d'attention avec des projections Q/K distinctes, en soustraisant l'une de l'autre.
+1. **滑动窗口注意力（Sliding Window Attention，SWA）。**Chaque mot se concentre uniquement sur le domaine voisin fixe, et non sur le domaine complet.$O(N \cdot W)$, parmi lesquels $W$Il est utilisé pour la Gemma 2/3 Mistral 7B
+2. **稀疏/分块注意力（Sparse / block attention）。**Je ne peux pas le faire.`(i, j)`Pour le long, le reste est un transformateur rare.
+3. **差分注意力（Differential attention）。**Il est également possible de faire une analyse de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
 
-Un modèle frontalier de 2026 les mélange souvent: la plupart des couches sont SWA-1024, chaque cinquième est une attention globale complète, et une poignée sont des têtes différentielles qui nettoient la récupération.
+Ces méthodes peuvent être communes. Le modèle de 2026 est souvent utilisé en combinaison: la plupart des niveaux SWA-1024, chaque 5ème niveau est un système complet d'attention, une minorité de différences de niveau de nettoyage.
 
-## Le concept
+## 概念(Le concept)
 
-### Attention à la fenêtre coulissante (SWA)
+### 滑动窗口注意力(Attention à la fenêtre coulissante (SWA))
 
-Chaque requête à position `i`ne prend part qu'à des postes dans `[i - W, i]`(SWA de cause à effet) ou `[i - W/2, i + W/2]`Les jetons à l' extérieur de la fenêtre se retrouvent`-inf`dans la matrice de score.
+La position$i$Les enquêtes sont uniquement concernées$[i - W, i]$(因果 SWA) ou $[i - W/2, i + W/2]$(双向) ∼窗口外词元在分数矩阵中设为 $-\infty$Il y a une autre.
 
 ```
-full causal:           sliding window (W=4):
-positions 0-7          positions 0-7, W=4
+完整因果：             滑动窗口（W=4）：
+位置 0-7               位置 0-7，W=4
     0 1 2 3 4 5 6 7        0 1 2 3 4 5 6 7
 0 | x                0 |  x
 1 | x x              1 |  x x
@@ -39,67 +39,69 @@ positions 0-7          positions 0-7, W=4
 7 | x x x x x x x x  7 |          x x x x
 ```
 
-Pour `N = 8192`et `W = 1024`, la matrice de score a 1024 × 8192 rangées non zéro dans l'attente  une réduction de 8 ×.
+- Je suis là .$N = 8192$- Je suis là.$W = 1024$时, la répartition des matrices est attendue à 1024 × 8192 个非零行, diminution de 8 倍──
 
-**KV cache shrinks with SWA.**Seulement la dernière .`W`Les jetons de K et V doivent être conservés par couche. Pour une configuration Gemma-3-ish (1024 fenêtre, contexte 128K), le cache KV tombe 128x.
+**SWA 缩小 KV 缓存。**Chaque couche doit être conservée .$W$Le nombre de données de l'équipe de répartition de données est de 12 à 12 fois.
 
-**Quality cost.**Les transformateurs SWA seulement ont du mal à récupérer à longue portée. La solution: interdire les couches SWA avec des couches d'attention pleine. Gemma 3 utilise 5:1 SWA:global. Mistral 7B utilise une pile SWA causale où l'information "fluit vers l'avant" à travers des fenêtres superposées  chaque couche étend le champ réceptif efficace par `W`, et après `L`couches que le modèle peut assister `L × W`Les jetons sont de retour.
+**质量代价。**纯SWA Transformer 难以处理长距离检索――解决办法是交错SWA与完整注意力层――Gemma 3 用 5:1 的SWA:全局比例――Mistral 7B 使用因果SWA 堆叠,信息经重叠窗向前流动:每层将有效感受野扩展$W$- Je suis passé .`L`层后可关注之前 `L × W`Je suis un homme.
 
-### Attention à l' épargne / blocage
+### 稀疏/分块注意力(Sparse / Bloc Attention)
 
-Choisissez une`N × N`Le modèle de sparsité à l'avance.
+预先选择  référencement`N × N`稀疏模式──三种典型形态:
 
-- **Local + strided (OpenAI sparse transformer).**Attends le dernier .`W`des jetons plus tous `stride`- Le symbole de la première fois.`O(N · sqrt(N))`- Je ne sais pas.
-- **Longformer / BigBird.**Fenêtre locale + petit ensemble de jetons globaux (p. ex. `[CLS]`) qui assurent la participation de tous et sont assurés par tous + liens aléatoires.
-- **Native Sparse Attention (DeepSeek, 2025).**Apprenez quelles sont les blocs de `(Q, K)`Il faut passer les blocs zéro au niveau du noyau.
+- **局部与跨步（OpenAI 稀疏 Transformer）。**关注最后 $W$个词元, re关注更早部分每隔 `stride`个的词元,以 $O(N \cdot \sqrt{N})$计算同时捕捉局部与长距离关系──
+- **Longformer / BigBird。**局部窗口、小组全局词元(如 `[CLS]`, attentif à toutes les positions et attentif à toutes les positions) avec des connexions rares et fréquentes.
+- **原生稀疏注意力（Native Sparse Attention，DeepSeek，2025）。**Apprendre à apprendre`(Q, K)`Les blocs qui sont importants dans le nucléaire sont plus que des blocs, et peuvent être intégrés à FlashAttention.
 
-L'attention épargnée est une histoire d'ingénierie du noyau. Les mathématiques sont simples (masquer la matrice de score); le gain vient de ne jamais charger les entrées zéro dans SRAM. FlashAttention-3 et l'API 2026 FlexAttention rendent les modèles épargnées personnalisés de première classe dans PyTorch.
+稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意力 稀疏注意 稀疏注意力 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀疏 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 稀 
 
-### L'attention différentielle (transformateur DIFF, 2024)
+### 差分注意力(Attention différentielle (transformateur DIFF, 2024))
 
-L'attention régulière a un problème de "sink attention": softmax force chaque rangée à s'ajouter à 1, de sorte que les jetons qui ne veulent pas prendre en charge quoi que ce soit en particulier dépôt le poids sur le premier jeton (ou les premiers).
+Arrêt de l'attention (attention) Sink) Problème:softmax 强制每行和为 1, ne veut pas particulièrement se concentrer sur n'importe quel contenu des mots va mettre le poids sur le premier ou les quelques premiers mots, saisir cette capacité devrait être distribué à la vraie contenu.
 
-L' attention différentielle résout cela en calculant **two**cartes d'attention et soustraction:
+差分注意力通过计算**两张**Attention à ce que vous puissiez faire:
 
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d}) \\
+\text{DiffAttn} &= (A_1 - \lambda \cdot A_2) V
+\end{aligned}
 ```
-A1 = softmax(Q1 K1^T / √d)
-A2 = softmax(Q2 K2^T / √d)
-DiffAttn = (A1 - λ · A2) V
-```
 
-où `λ`est un écalier appris (typiquement 0,50,8). A1 capture des poids de contenu réels; A2 capture le lavabo.
+Parmi eux $\lambda$A1 捕捉真内容权重, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A2 捕捉汇聚点, A3 捕捉汇聚点, A3 捕捉重重, A3 捕捉重重, A3 捕捉重重, A3 捕捉重重, A3 捕捉重重, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捉, A3 捕捕捕捕捕捕捕捕, 捕, 捕捕, 捕, 捕捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕, 捕
 
-Résultats rapportés (Microsoft 2024): 510% de perplexité moindre, 1,52x de plus de contexte efficace à la même longueur formée, récupération plus nette de l'aiguille dans le paquet de foin.
+Microsoft 2024 rapport: la confusion a diminué de 5 à 10%, la même durée de formation a été appliquée à 1,5 à 2 fois, le taux de dépistage des données est plus précis.
 
-### Comparaison variée
+### 变体比较(Variante Comparison)
 
-| Variant | Compute | KV cache | Quality vs full | Production use |
+| 变体 | 计算量 | KV 缓存 | 相较完整注意力的质量 | 生产用途 |
 |---------|---------|----------|-----------------|----------------|
-| Full attention | O(N²) | O(N) per layer | baseline | every model's default layer |
-| SWA (window 1024) | O(N·W) | O(W) per layer | -0.1 ppl, good with global layers | Gemma 2/3, Phi-3-Long |
-| Local + strided sparse | O(N·√N) | mixed | similar to SWA | OpenAI sparse transformer, Longformer |
-| BigBird (local + global + random) | O(N) approx | mixed | matches full at 2× context | early long-context BERT |
-| Native Sparse (DeepSeek-V3.2) | O(N · active fraction) | O(N) | within 0.05 ppl | DeepSeek-V3.2, 2025 |
-| Differential | O(2·N²) | O(2N) | -5 to -10% ppl | DIFF Transformer, early 2026 models |
+| 完整注意力 | $O(N^2)$ | 每层 $O(N)$ | 基线 | 各模型默认层 |
+| SWA（窗口 1024） | $O(N \cdot W)$ | 每层 $O(W)$ | 困惑度 -0.1，配合全局层效果好 | Gemma 2/3, Phi-3-Long |
+| 局部与跨步稀疏 | $O(N \cdot \sqrt{N})$ | 混合 | 类似 SWA | OpenAI 稀疏 Transformer、Longformer |
+| BigBird（局部、全局、随机） | 近似 $O(N)$ | 混合 | 2× 上下文时匹敌完整注意力 | 早期长上下文 BERT |
+| 原生稀疏（DeepSeek-V3.2） | $O(N \cdot \text{active fraction})$ | $O(N)$ | 困惑度差距在 0.05 以内 | DeepSeek-V3.2，2025 |
+| 差分 | $O(2 \cdot N^2)$ | $O(2N)$ | 困惑度 -5% 至 -10% | DIFF Transformer、2026 年早期模型 |
 
 ```figure
 gqa-kv-sharing
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Regardez !`code/main.py`Nous mettons en œuvre un comparateur de masques causaux qui montre l'attention totale, SWA, locale + stridée et différentielle côte à côte sur une séquence de jouets.
+参见 `code/main.py`Ou encore Rust 移植 version `code/main.rs` Rust 版本:`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson` réaliser un comparateur de couverture de cause, en montrant la totalité, la SWA, le local et les étapes, la différence d'attention dans la séquence de jouets.
 
-### Étape 1: masque causal complet (ligne de base)
+### 第 1 步:完整因果掩码基线(Étapes 1: masque causal complet (baseline))
 
 ```python
 def causal_mask(n):
     return [[0.0 if j <= i else float("-inf") for j in range(n)] for i in range(n)]
 ```
 
-Ligne de base de la leçon 07. Triangulaire inférieur; poids nul au-dessus de la diagonale.
+第07 课基线,下三角,对角线上权重为零──
 
-### Étape 2: masque causal de la fenêtre coulissante
+### 第 2 步:滑动窗口因果掩码(Étapes 2: masque causal de la fenêtre coulissante)
 
 ```python
 def swa_mask(n, window):
@@ -111,9 +113,9 @@ def swa_mask(n, window):
     return M
 ```
 
-Un paramètre  `window`Pour ...`window >= n`Vous récupérez l'attention causale complète.`window = 1`Chaque jeton ne sert que lui-même.
+Il n' y a qu' un seul paramètre.`window`Il y a une autre.`window >= n`时恢复完整因果注意力;`window = 1`时每词元只关注自己──
 
-### Étape 3: masque local + masque à poids faible à pas
+### 第 3 步:局部与跨步稀疏掩码(Étapes 3: masque local + masque rare à pas)
 
 ```python
 def strided_mask(n, window, stride):
@@ -127,9 +129,9 @@ def strided_mask(n, window, stride):
     return M
 ```
 
-Une fenêtre locale dense plus chaque fenêtre .`stride`Le champ réceptif se développe en étapes de journaux avec des couches supplémentaires.
+`stride`Les élèves sont les plus nombreux à avoir accès à la musique.
 
-### Étape 4: attention différentielle
+### 第 4 步:差分注意力(Étapes 4: attention différentielle)
 
 ```python
 def diff_attention(Q1, K1, Q2, K2, V, lam):
@@ -138,15 +140,15 @@ def diff_attention(Q1, K1, Q2, K2, V, lam):
     return (A1 - lam * A2) @ V
 ```
 
-Deux passes d'attention, soustraire avec un coefficient de mélange appris. Dans le code, nous comparons la carte thermique attention-sink de unique versus différentiel et regarder l'évier s'effondrer.
+双注意力计算, selon le facteur mixte à apprendre à réduire.
 
-### Étape 5: Tailles de cache KV
+### 第 5 步:KV 缓存大小(Étapes 5: Tailles de cache KV)
 
-Imprimez la taille du cache par couche à `N = 131072`Les variantes SWA et les variantes rares diminuent de 10 à 100 fois.
+Dans le$N = 131072$时印各变体每层缓存――SWA与稀疏变体减少10100倍,差分则翻倍――要清楚自己支付的内存成本――
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Modèles de production 2026:
+Modèle de production de 2026:
 
 ```python
 from transformers import AutoModelForCausalLM
@@ -155,7 +157,7 @@ model = AutoModelForCausalLM.from_pretrained("google/gemma-3-27b-it")
 # print(model.config.sliding_window, model.config.layer_types)
 ```
 
-FlexAttention dans PyTorch 2.5+ accepte une fonction de masque:
+PyTorch 2.5+ de FlexAttention 接收掩码 fonction:
 
 ```python
 from torch.nn.attention.flex_attention import flex_attention, create_block_mask
@@ -167,46 +169,46 @@ mask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)
 out = flex_attention(q, k, v, block_mask=mask)
 ```
 
-Cela se compile à un noyau Triton personnalisé. Dans les 10% de la vitesse FlashAttention-3 pour les modèles communs, et la fonction de masque est un Python appelable.
+Il est compilé pour auto-définir Triton 内核──常见模式速度距离 FlashAttention-3 不超过 10%,掩码函数则是Python 可调用对象──
 
-**When to pick each:**
+**各方案的选择时机：**
 
-- **Pure full attention** chaque couche jusqu'à ~ 16K de contexte, ou lorsque la qualité de récupération est primordiale.
-- **SWA + global mix** long context (> 32K), formation et inférence liées à la mémoire.
-- **Sparse block attention** noyau personnalisé, modèle personnalisé. réservé aux charges de travail spécialisées (retrait, audio).
-- **Differential attention** toute charge de travail où la contamination par la prise d'attention fait mal (RAG à long contexte, aiguille dans un tas de foin).
+- **纯完整注意力：**Toutes les couches de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la terre sont de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la surface de la terre.
+- **SWA 与全局混合：**长上下文(>32K), entraînement et recommandation de limitation de stockage.
+- **稀疏分块注意力：**Autodéfinition de la base de données, mode de définition, pour le contrôle, le son, etc.
+- **差分注意力：**Attention à la pollution causée par les charges de dommages, par exemple:
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Regardez !`outputs/skill-attention-variant-picker.md`. La compétence choisit une topologie d'attention pour un nouveau modèle compte tenu de la longueur du contexte cible, des exigences de récupération et du profil de calcul de formation/inférence.
+参见 `outputs/skill-attention-variant-picker.md`◊ Cette compétence en fonction de la longueur de l'objectif, de la demande de formation et de la situation de calcul, pour le nouveau modèle, choisir l'attention à développer.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**On court .`code/main.py`- Vérifiez la SWA à l' adresse `window=4`- Il n'y a pas de code de la ligne de débit.`window=n`reproduit l'attention causal complète de manière bit-identique.
-2. **Medium.**Implémentation de l' SWA de causalité avec `window=1024`En train de 1000 pas sur Tinyshakespeare, combien de valence perd la récession par rapport à l'attention totale ?
-3. **Hard.**Implémenter un mélange de couches 5:1 de style Gemma-3 (5 SWA, 1 global) dans le modèle de capstone. Comparer la perte, la mémoire et la qualité de génération contre les lignes de base pur-SWA et pur-global à des paramètres correspondants.
-4. **Hard.**Mettre en œuvre une attention différentielle avec un apprenant `λ`Les résultats de la recherche sont les suivants:
+1. **简单。**运行  référencement`code/main.py` vérification `window=4`Le SWA mettra en zéro les 4 derniers mots de chaque ligne .`window=n`Il est également possible de faire une analyse de la situation.
+2. **中等。**Réalisation sur la base de la pratique globale de la 07e classe`window=1024`En effet, la SWA, en petit shakespeare, entraîne 1000 étapes.
+3. **困难。**Dans le modèle de pratique intégrée, la Gemma-3 est réalisée à 5:1 niveaux mixte, c'est-à-dire à 5 niveaux SWA、1 niveaux de la totalité du monde.
+4. **困难。**¢ réaliser chaque année ¢$\lambda$Les résultats de la recherche sont les suivants:
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Sliding window attention (SWA) | "Local attention" | Each query attends to its last `W` tokens; KV cache shrinks to `O(W)`. |
-| Effective receptive field | "How far back the model sees" | In an `L`-layer SWA stack with window `W`, up to `L × W` tokens. |
-| Longformer / BigBird | "Local + global + random" | Sparse patterns with a few always-attending global tokens; early long-context approach. |
-| Native Sparse Attention | "DeepSeek's kernel trick" | Learn block-level sparsity; skip zero blocks at the kernel level while keeping quality. |
-| Differential attention | "Two maps, one subtracts" | DIFF Transformer: subtract a learned `λ` times a second attention map from the first to cancel attention sinks. |
-| Attention sink | "Weight bleeds to token 0" | Softmax normalization forces rows to sum to 1; uninformative queries dump weight on position 0. |
-| FlexAttention | "Mask-as-Python" | PyTorch 2.5+ API that compiles arbitrary mask functions into FlashAttention-shape kernels. |
-| Layer type mix | "5:1 SWA-to-global" | Interleave sparse and full attention layers in a stack to keep quality at lower memory. |
+| 滑动窗口注意力（SWA） | “局部注意力” | 每查询关注最近 $W$ 个词元，KV 缓存缩为 $O(W)$。 |
+| 有效感受野（Effective receptive field） | “模型能回看多远” | 窗口 $W$、$L$ 层的 SWA 堆叠最多覆盖 $L \times W$ 个词元。 |
+| Longformer / BigBird | “局部、全局、随机” | 带少量始终参与注意力的全局词元的稀疏模式，是早期长上下文方案。 |
+| 原生稀疏注意力（Native Sparse Attention） | “DeepSeek 的内核技巧” | 学习块级稀疏性，在内核层跳过零块并保持质量。 |
+| 差分注意力（Differential attention） | “两张图，一张用来相减” | DIFF Transformer 从第一张图减去可学习 $\lambda$ 乘第二张图，消除注意力汇聚点。 |
+| 注意力汇聚点（Attention sink） | “权重流到词元 0” | Softmax 归一化强制行和为 1，无信息查询将权重倒向位置 0。 |
+| FlexAttention | “用 Python 写掩码” | PyTorch 2.5+ API，将任意掩码函数编译为 FlashAttention 式内核。 |
+| 层类型混合（Layer type mix） | “SWA 与全局 5:1” | 堆叠中交错稀疏与完整注意力，以更低内存保持质量。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Beltagy, Peters, Cohan (2020). Longformer: The Long-Document Transformer](https://arxiv.org/abs/2004.05150) le papier canonique de vitre coulissante + le papier de jeton global.
-- [Zaheer et al. (2020). Big Bird: Transformers for Longer Sequences](https://arxiv.org/abs/2007.14062) local + mondial + aléatoire.
-- [Child et al. (2019). Generating Long Sequences with Sparse Transformers](https://arxiv.org/abs/1904.10509) Le modèle local+réciproque d'OpenAI.
-- [Gemma Team (2024). Gemma 2: Improving Open Language Models at a Practical Size](https://arxiv.org/abs/2408.00118) le mélange 1:1 SWA:global.
-- [Gemma Team (2025). Gemma 3 technical report](https://arxiv.org/abs/2503.19786) le mix 5:1 avec window=1024 qui est maintenant le manuel par défaut.
-- [Ye et al. (2024). Differential Transformer](https://arxiv.org/abs/2410.05258) papier transformateur DIFF.
-- [Yuan et al. (2025). Native Sparse Attention](https://arxiv.org/abs/2502.11089) L'attention de l'apprentissage de la sparsité de DeepSeek-V3.2.
-- [PyTorch — FlexAttention blog and docs](https://pytorch.org/blog/flexattention/) Reference API pour le modèle de masque comme appel dans Utilisez-le.
+- [Beltagy、Peters、Cohan（2020）：Longformer：长文档 Transformer（Longformer: The Long-Document Transformer）](https://arxiv.org/abs/2004.05150)Le mot "slip" est un mot qui signifie "slip" ou "slip"
+- [Zaheer 等（2020）：Big Bird：面向更长序列的 Transformer（Big Bird: Transformers for Longer Sequences）](https://arxiv.org/abs/2007.14062)Je suis en train de vous dire:
+- [Child 等（2019）：用稀疏 Transformer 生成长序列（Generating Long Sequences with Sparse Transformers）](https://arxiv.org/abs/1904.10509)La situation de l'OpenAI est différente de celle de l'OpenAI.
+- [Gemma Team（2024）：Gemma 2：在实用规模改进开放语言模型（Gemma 2: Improving Open Language Models at a Practical Size）](https://arxiv.org/abs/2408.00118)Une seule fois, il y a eu une autre fois.
+- [Gemma Team（2025）：Gemma 3 技术报告（Gemma 3 technical report）](https://arxiv.org/abs/2503.19786)Le programme de formation est actuellement accepté.
+- [Ye 等（2024）：差分 Transformer（Differential Transformer）](https://arxiv.org/abs/2410.05258)Le transformateur DIFF
+- [Yuan 等（2025）：原生稀疏注意力（Native Sparse Attention）](https://arxiv.org/abs/2502.11089)Le détail de la recherche de profondeur V3.2
+- [PyTorch：FlexAttention 博客与文档](https://pytorch.org/blog/flexattention/): en application réelle, l'API peut être utilisée pour masquer le mode.

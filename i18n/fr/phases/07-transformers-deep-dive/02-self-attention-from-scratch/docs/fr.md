@@ -1,93 +1,93 @@
-# Une attention personnelle à partir de zéro
+# De la réalisation de l'attention personnelle à partir de zéro)
 
-> L'attention est une table de recherche où chaque mot demande "qui m'importe?" - et apprend la réponse.
+> Attention) Comme un tableau de recherche, chaque mot est question de qui est important pour moi?
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 5 Lesson 10 (Sequence-to-Sequence)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 5 第 10 课（序列到序列）
+**Time:** ~90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implementer l'auto-attention du produit doté à l'échelle de la base en utilisant uniquement NumPy, y compris les projections de requête/clés/valeurs et la somme pondérée par softmax
-- Construisez une couche d'attention multi-têtes qui divise les têtes, calculer l'attention parallèle et concatenates les résultats
-- Suivez comment la matrice d'attention capture les relations de jetons et expliquez pourquoi l'échelle par sqrt(d_k) empêche la saturation de softmax
-- Appliquer un masque causal pour convertir l'attention bidirectionnelle en une attention autorégressive (à la manière du décodeur)
+- Simplement avec NumPy de zéro à réaliser une réduction de points de concentration de attention Scaled Dot-Product Self-Attention), comprenant des requêtes key value projection et softmax 加权求和
+- 构建多头注意力(Multi-Head Attention) Layer, décomposer attention头、并行计算注意力并拼接结果
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              $\sqrt{d_k}$能避免 softmax 和
+- 应用因果掩码(Causal Masking),将双向注意力转变为自归归(解码器式) attention
 
-## Le problème
+## 问题(Le problème)
 
-Les RNN traitent les séquences d'un jeton à la fois. Au moment où vous atteignez le jeton 50, les informations du jeton 1 ont été compressées à travers 50 étapes de compression. Les dépendances à longue portée sont écrasées dans un état caché de taille fixe - un goulet d'étranglement que aucune quantité de mise en service LSTM ne résout complètement.
+Le réseau neural récurrent (RNN) est un système de traitement de mots par mots. Le système de traitement de mots n'est pas encore en mesure de résoudre le problème.
 
-Le document de 2014 Bahdanau a montré la solution: laisser le décodeur regarder en arrière à chaque position d'encodeur et décider laquelle d'entre elles compte pour l'étape actuelle. Mais il était toujours coincé sur un RNN. Le document de 2017 "Attention est tout ce dont vous avez besoin" a posé une question plus pointue: et si l'attention est le *seul* mécanisme ? Pas de récurrence. Pas de convolutions.
+Le thème de l'attention de Bahdanau 2014 propose une solution: faire en sorte que le décodeur revieille chaque position du codeur, et décider quelles positions sont importantes pour les étapes en cours. Mais l'attention est toujours ajoutée au RNN.
 
-L'auto-attention permet à chaque position d'une séquence de prendre soin de chaque autre position en une seule étape parallèle.
+L'attention est donnée à chaque position de la séquence pour être concentrée sur toutes les autres positions à la fois en même temps.
 
-## Le concept
+## 概念(Le concept)
 
-### L'analogie de recherche de base de données
+### Les données de recherche de base de données (Analogie)
 
-Pensez à l'attention comme à une recherche de base de données douce:
+Arrêtez de penser à la recherche de données:
 
-```
-Traditional database:
-  Query: "capital of France"  -->  exact match  -->  "Paris"
+```text
+传统数据库：
+  查询："capital of France"  -->  精确匹配  -->  "Paris"
 
-Attention:
-  Query: "capital of France"  -->  similarity to ALL keys  -->  weighted blend of ALL values
-```
-
-Chaque jeton génère trois vecteurs:
-- **Query (Q)**"Que suis-je à la recherche ?"
-- **Key (K)**"Que contiens-je ?"
-- **Value (V)**: "Quelles informations dois-je fournir si elles sont sélectionnées?"
-
-Le produit de point entre une requête et toutes les touches produit des scores d'attention.
-
-### Q, K, V Computation
-
-Chaque embedding de jeton est projeté à travers trois matrices de poids apprises:
-
-```
-Input embeddings (sequence of n tokens, each d-dimensional):
-
-  X = [x1, x2, x3, ..., xn]       shape: (n, d)
-
-Three weight matrices:
-
-  Wq  shape: (d, dk)
-  Wk  shape: (d, dk)
-  Wv  shape: (d, dv)
-
-Projections:
-
-  Q = X @ Wq    shape: (n, dk)      each token's query
-  K = X @ Wk    shape: (n, dk)      each token's key
-  V = X @ Wv    shape: (n, dv)      each token's value
+注意力：
+  查询："capital of France"  -->  与所有键的相似度  -->  所有值的加权混合
 ```
 
-Visuellement, pour une seule preuve:
+Chaque mot génère trois émetteurs:
+- **查询（Query，Q）**Je suis à la recherche de quoi ?
+- **键（Key，K）**Qu'est-ce que je contiens ?
+- **值（Value，V）**Quand on est élu, que vous donnez-vous ?
 
+查询与所有键的点积产生注意分数──分数高表示这个键匹配我的查询──这些分数给值分配权重,输出是值的加权和──
+
+### Q、K、V 计算(Q, K, V Computation)
+
+Chaque mot est intégré dans un ensemble de trois mots.
+
+```text
+输入嵌入（n 个词元的序列，每个词元为 d 维）：
+
+  X = [x1, x2, x3, ..., xn]       形状： (n, d)
+
+三个权重矩阵：
+
+  Wq  形状： (d, dk)
+  Wk  形状： (d, dk)
+  Wv  形状： (d, dv)
+
+投影：
+
+  Q = X @ Wq    形状： (n, dk)      每个词元的查询
+  K = X @ Wk    形状： (n, dk)      每个词元的键
+  V = X @ Wv    形状： (n, dv)      每个词元的值
 ```
+
+单个词元的示意如下:
+
+```text
              Wq
-  x_i ------[*]------> q_i    "What am I looking for?"
+  x_i ------[*]------> q_i    "我在找什么？"
        |
        |     Wk
-       +----[*]------> k_i    "What do I contain?"
+       +----[*]------> k_i    "我包含什么？"
        |
        |     Wv
-       +----[*]------> v_i    "What do I offer?"
+       +----[*]------> v_i    "我提供什么？"
 ```
 
-### La matrice de l'attention
+### Attention: la matrice de l'attention
 
-Une fois que vous avez Q, K, V pour tous les jetons, les scores d'attention forment une matrice:
+ get tous les mots de Q、K、V 后, attention分数 de composer une matrice:
 
-```
-Scores = Q @ K^T    shape: (n, n)
+```text
+Scores = Q @ K^T    形状： (n, n)
 
               k1    k2    k3    k4    k5
         +-----+-----+-----+-----+-----+
-   q1   | 2.1 | 0.3 | 0.1 | 0.8 | 0.2 |   <- how much q1 attends to each key
+   q1   | 2.1 | 0.3 | 0.1 | 0.8 | 0.2 |   <- q1 对各个键的关注程度
         +-----+-----+-----+-----+-----+
    q2   | 0.4 | 1.9 | 0.7 | 0.1 | 0.3 |
         +-----+-----+-----+-----+-----+
@@ -98,80 +98,84 @@ Scores = Q @ K^T    shape: (n, n)
    q5   | 0.1 | 0.3 | 0.2 | 0.5 | 2.0 |
         +-----+-----+-----+-----+-----+
 
-Each row: one token's attention over the entire sequence
+每一行：一个词元对整个序列的注意力
 ```
 
-Regardez une requête à la fois balayer les touches: chaque rangée marque chaque jeton, softmax transforme les scores en poids, et le vecteur de contexte est le mélange pondéré de valeurs.
+ observation requête par ligne de scan Toutes les clés: chaque ligne donne à tous les mots un fractionnement, le softmax va transformer le fractionnement en poids, le volume des textes ci-dessus est le mélange de poids de valeur
 
 ```figure
 attention-matrix
 ```
 
-### Pourquoi l'échelle ?
+### Pourquoi faire des écailles ?
 
-Les produits de point augmentent avec la dimension dk. Si dk = 64, les produits de point peuvent être dans la plage des dizaines, poussant le softmax dans les régions où les gradients disparaissent.
+À la hauteur$d_k$增长──若 $d_k = 64$En effet, les points peuvent atteindre plusieurs dizaines, et la solution est de faire avancer le softmax dans la zone de disparition de la gradience.$\sqrt{d_k}$Il y a une autre.
 
+```math
+\text{Scaled scores} = \frac{Q K^T}{\sqrt{d_k}}
 ```
-Scaled scores = (Q @ K^T) / sqrt(dk)
-```
 
-Cela maintient les valeurs dans une plage où softmax produit des gradients utiles.
+Cela permet de maintenir la valeur dans la limite de la température efficace de la douceur maximale.
 
-### Softmax transforme les scores en poids
+### Softmax 将分数转为权重(Softmax Transforme les scores en poids)
 
-Softmax convertit les scores bruts en une distribution de probabilité sur chaque rangée:
+Softmax va transformer le nombre de points d'origine en répartition de probabilité par ligne:
 
-```
-Raw scores for q1:   [2.1, 0.3, 0.1, 0.8, 0.2]
+```text
+q1 的原始分数：   [2.1, 0.3, 0.1, 0.8, 0.2]
                             |
                          softmax
                             |
-Attention weights:   [0.52, 0.09, 0.07, 0.14, 0.08]   (sums to ~1.0)
+注意力权重：   [0.52, 0.09, 0.07, 0.14, 0.08]   （总和约为 1.0）
 ```
 
-Chaque symbole a un ensemble de poids indiquant combien de temps il faut pour chaque autre symbole.
+Aujourd'hui, chaque mot a un groupe de poids, ce qui signifie qu'il faut accorder beaucoup d'attention à chaque autre mot.
 
-### Summe pondérée des valeurs
+### 值的加权和(Sum de valeurs pondérées)
 
-La sortie finale de chaque jeton est une somme pondérée de tous les vecteurs de valeur:
+La sortie finale de chaque mot est la valeur de tous les vecteurs de plus et:
 
-```
+```text
 output_i = sum( attention_weight[i][j] * v_j  for all j )
 
-For token 1:
+对于词元 1：
   output_1 = 0.52 * v1 + 0.09 * v2 + 0.07 * v3 + 0.14 * v4 + 0.08 * v5
 ```
 
-### L'ensemble du pipeline
+### 完整流程(Péducteur complet)
 
 ```mermaid
 flowchart LR
-  X["X (input)"] --> Q["Q = X · Wq"]
+  X["X（输入）"] --> Q["Q = X · Wq"]
   X --> K["K = X · Wk"]
   X --> V["V = X · Wv"]
   Q --> S["Q · Kᵀ / √dk"]
   K --> S
   S --> SM["softmax"]
-  SM --> WS["weighted sum"]
+  SM --> WS["加权和"]
   V --> WS
-  WS --> O["output"]
+  WS --> O["输出"]
 ```
 
-Formule en une seule ligne:
+Uzal一行公式表示:
 
-```
-Attention(Q, K, V) = softmax( Q @ K^T / sqrt(dk) ) @ V
+```math
+\text{Attention}(Q, K, V) = \mathop{\mathrm{softmax}}\left( \frac{Q K^T}{\sqrt{d_k}} \right) V
 ```
 
 ```figure
 softmax-attention-scaling
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Softmax à partir de zéro
+```figure
+iso-machine {"machine":"self-attention"}
+```
 
-Softmax convertit les logits bruts en probabilités.
+### 第 1 步: de zéro réaliser Softmax(Étapes 1: Softmax à partir de zéro)
+
+Softmax va transformer la valeur logique originale en probabilité.
 
 ```python
 import numpy as np
@@ -187,9 +191,9 @@ print(f"softmax: {softmax(logits)}")
 print(f"sum:     {softmax(logits).sum():.4f}")
 ```
 
-### Étape 2: Attention à l'échelle du produit
+### 第 2 步:缩放点积注意力(Étapes 2: Attention de produit à l'échelle de la dot)
 
-La fonction de base prend les matrices Q, K, V et renvoie la sortie d'attention plus la matrice de poids.
+核心函数 recevoir Q、K、V 矩阵, retourner l'attention de sortie et le poids de la矩阵。
 
 ```python
 def scaled_dot_product_attention(Q, K, V):
@@ -200,9 +204,9 @@ def scaled_dot_product_attention(Q, K, V):
     return output, weights
 ```
 
-### Étape 3: Classement d'auto-attention avec des projections apprises
+### 第 3 步:带学习投影的自注意力类(Étapes 3: classe d'auto-attention avec des projections apprises)
 
-Un module complet d'auto-attention avec des matrices de poids Wq, Wk, Wv initialisées avec une mise à l'échelle Xavier.
+Construire un module complet d'auto-attention, avec une élargissement similaire à Xavier initiale Wq、Wk、Wv 权重矩阵。
 
 ```python
 class SelfAttention:
@@ -223,9 +227,9 @@ class SelfAttention:
         return output, weights
 ```
 
-### Étape 4: Exécutez-le sur une phrase
+### 第4 步: dans la phrase
 
-Créez de faux emblèmes pour une phrase et regardez les poids de l'attention.
+Pour une phrase, créer une image, observer l'attention
 
 ```python
 sentence = ["The", "cat", "sat", "on", "the", "mat"]
@@ -254,9 +258,9 @@ for i, token in enumerate(sentence):
     print()
 ```
 
-### Étape 5: Visualiser l'attention avec une carte de chaleur ASCII
+### 第 5 步: utiliser ASCII 热力图可视化注意力(Étapes 5: Visualiser l'attention avec une carte thermique ASCII)
 
-Mettez les poids d'attention sur les personnages pour une vue rapide.
+Pour le récapitulatif, rapide, rapide, distribué.
 
 ```python
 def ascii_heatmap(weights, tokens, chars=" ░▒▓█"):
@@ -277,9 +281,9 @@ def ascii_heatmap(weights, tokens, chars=" ░▒▓█"):
 ascii_heatmap(weights, sentence)
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Le PyTorch's `nn.MultiheadAttention`fait exactement ce que nous avons construit, plus la division multi-tête et la projection de sortie:
+PyTorch de `nn.MultiheadAttention` achever notre fonction de construction, en plus d'augmenter la division et la production de projections:
 
 ```python
 import torch
@@ -302,33 +306,33 @@ print(f"\nAttn weights (averaged over heads):")
 print(attn_weights[0].detach().numpy().round(3))
 ```
 
-La différence clé: l'attention multi-tête exécute plusieurs fonctions d'attention en parallèle, chacune avec ses propres projections Q, K, V de taille dk = d_modèle / n_têtes, puis concaténage les résultats. Cela permet au modèle d'attendre simultanément différents types de relation.
+关键区别在于:多头注意力并行运行多头注意力函数, chaque fonction utilise sa propre taille $d_k = d_{\text{model}} / n_{\text{heads}}$Les résultats sont ensuite complétés.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-attention-explainer.md`- une invitation à expliquer l'attention par l'intermédiaire d'une analogie de recherche de base de données
+Le programme de formation
+- `outputs/prompt-attention-explainer.md`: à travers la base de données, recherche de type d'explication
 
-## Exercices
+## 练习(Les exercices)
 
-1. Modifier `scaled_dot_product_attention`pour accepter une matrice de masque facultative qui fixe certaines positions à l'infini négatif avant softmax (c'est ainsi que fonctionne le masquage causal/décodage)
-2. Implémenter l'attention multi-têtes à partir de zéro: diviser Q, K, V en `n_heads`les morceaux, faire attention à chacun, concatener, et projeter à travers une matrice de poids final Wo
-3. Prenez deux phrases différentes de la même longueur, les nourrissez à travers la même instance de l'Atention à soi, et comparez leurs modèles d'attention. Quels changements? Qu'est-ce qui reste le même?
+1. 修改 `scaled_dot_product_attention`, recevoir une matrice de masque optionnelle, dans softmax avant de déterminer la position pour négatif sans fin ((c'est le mode de travail de masque de l'inconvénient)
+2. De la réalisation de la multitude d'attention: va Q、K、V 拆为 `n_heads`块,分别计算注意力,拼接后通过最终权重矩阵 Wo 投影
+3. Pour les deux phrases de même longueur, entrez la même phrase.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Query (Q) | "The question vector" | A learned projection of the input that represents what information this token is looking for |
-| Key (K) | "The label vector" | A learned projection that represents what information this token contains, matched against queries |
-| Value (V) | "The content vector" | A learned projection carrying the actual information that gets aggregated based on attention scores |
-| Scaled dot-product attention | "The attention formula" | softmax(QK^T / sqrt(dk)) @ V - scaling prevents softmax saturation in high dimensions |
-| Self-attention | "The token looks at itself and others" | Attention where Q, K, V all come from the same sequence, letting every position attend to every other position |
-| Attention weights | "How much focus" | A probability distribution over positions, produced by softmax over scaled dot products |
-| Multi-head attention | "Parallel attention" | Running multiple attention functions with different projections, then concatenating results for richer representations |
+| 查询（Query，Q） | “问题向量” | 输入的学习投影，表示该词元正在寻找什么信息 |
+| 键（Key，K） | “标签向量” | 表示该词元包含什么信息的学习投影，用于与查询匹配 |
+| 值（Value，V） | “内容向量” | 携带实际信息的学习投影，依据注意力分数聚合 |
+| 缩放点积注意力（Scaled dot-product attention） | “注意力公式” | $\mathop{\mathrm{softmax}}(QK^T / \sqrt{d_k}) V$；缩放防止高维下 softmax 饱和 |
+| 自注意力（Self-attention） | “词元观察自己和其他词元” | Q、K、V 来自同一序列的注意力，让每个位置关注其他所有位置 |
+| 注意力权重（Attention weights） | “关注程度” | 对缩放点积应用 softmax 得到的位置概率分布 |
+| 多头注意力（Multi-head attention） | “并行注意力” | 以不同投影运行多个注意力函数，再拼接结果，形成更丰富的表示 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Attention Is All You Need (Vaswani et al., 2017)](https://arxiv.org/abs/1706.03762)- le papier transformateur original
-- [The Illustrated Transformer (Jay Alammar)](https://jalammar.github.io/illustrated-transformer/)- la meilleure visite visuelle de l'architecture complète
-- [The Annotated Transformer (Harvard NLP)](https://nlp.seas.harvard.edu/annotated-transformer/)- mise en œuvre de PyTorch ligne par ligne avec explications
+- [注意力就是你所需要的一切（Attention Is All You Need，Vaswani 等，2017）](https://arxiv.org/abs/1706.03762): origine Transformer 论文
+- [图解 Transformer（The Illustrated Transformer，Jay Alammar）](https://jalammar.github.io/illustrated-transformer/): une description complète de l'architecture
+- [带注释的 Transformer（The Annotated Transformer，Harvard NLP）](https://nlp.seas.harvard.edu/annotated-transformer/): avec une explication de la réalisation de PyTorch

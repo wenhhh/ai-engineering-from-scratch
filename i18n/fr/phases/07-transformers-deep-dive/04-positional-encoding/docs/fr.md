@@ -1,87 +1,87 @@
-# Codification de position  Sinusoïdale, RoPE, ALiBi
+# 位置编码:正弦、RoPE、ALiBi(Codeur positionnel  Sinusoïdale, RoPE, ALiBi)
 
-> L'attention est invariable en permution. "Le chat s'est assis sur le tapis" et "mat le chat sur le sat" produisent la même sortie sans signal de position. Trois algorithmes le fixent  chacun avec un pari différent sur ce que signifie "position".
+> Attention possède un changement de position. Il n'y a pas de signal de position.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力）
+**Time:** ~45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-L'attention par produit de point est aveugle à l'ordre.`softmax(Q K^T / √d) V`est calculé à partir de similitudes par paires.`X`La position de l'attention ne compte pas pour l'intérieur.
+缩放点积注意力无法感知顺序──注意力矩阵 `softmax(Q K^T / √d) V`Il y a une différence entre les deux.`X`La même chose se produit lorsque l'attention est en train de se déplacer.
 
-Ce n'est pas un bug dans un modèle de sacs de mots. Pour le langage, le code, l'audio, la vidéo  tout ce qui a un sens dans l'ordre  c'est fatal.
+Pour le modèle de la boîte de mots, ce n'est pas une défaillance, mais pour le contenu de la langue, du code, du son, du vidéo, etc., il s'agit d'un problème mortel.
 
-La solution est d'injecter la position dans les embeddings.
+La solution est de quelque manière vers l'implantation dans l'emplacement.
 
-1. **Absolute sinusoidal**(Vaswani 2017). Ajouter `sin/cos`Il est simple, sans apprentissage, et il est peu extrapolé au-delà des longues longues.
-2. **RoPE — Rotary Position Embeddings**(Su 2021). Rotate les vecteurs Q et K par un angle proportionnel à la position. Encode la position *relative* directement dans le produit de point. Dominant en 2026.
-3. **ALiBi — Attention with Linear Biases**(Prés 2022). Sautez entièrement les emblèmes; ajoutez une pénalité linéaire par tête aux scores d'attention en fonction de la distance. Excellente extrapolation de longueur.
+1. **绝对正弦编码（Absolute sinusoidal）**(Vaswani, 2017)`sin/cos`Il est facile de s'entraîner, mais il est difficile de suivre les cours.
+2. **旋转位置嵌入（Rotary Position Embeddings，RoPE）**(Su,2021) ・ selon l'angle de rotation Q、K 向量, directement dans le point de calcul de la position
+3. **线性偏置注意力（Attention with Linear Biases，ALiBi）**(Près 2022) ◊ complètement sauté l'opération de mise en place, selon la distance vers les différents points d'attention ◊
 
-En 2026, pratiquement tous les modèles frontaliers ouverts utilisent le RoPE: Llama 2/3/4, Qwen 2/3, Mistral, Mixtral, DeepSeek-V3, Kimi.
+Jusqu'en 2026, presque tous les modèles ouverts à la première ligne utilisent le RoPE:Llama 2/3/4、Qwen 2/3、Mistral、Mixtral、DeepSeek-V3、Kimi。
 
-## Le concept
+## 概念(Le concept)
 
-![Sinusoidal absolute vs RoPE rotations vs ALiBi distance bias](../assets/positional-encoding.svg)
+![正弦绝对位置、RoPE 旋转与 ALiBi 距离偏置对比](../assets/positional-encoding.svg)
 
-### Une forme sinusoïdale absolue
+### 绝对正弦编码(Absolu sinusoïdale)
 
-Précompte une matrice fixe `PE`de forme `(max_len, d_model)`- Le numéro de la liste:
+预计算形状为 `(max_len, d_model)`de la réaction`PE`- Le numéro de la liste:
 
-```
-PE[pos, 2i]   = sin(pos / 10000^(2i / d_model))
-PE[pos, 2i+1] = cos(pos / 10000^(2i / d_model))
-```
-
-Alors ...`X' = X + PE[:N]`Chaque dimension est un sinus à une fréquence différente.`max_len`: rien n'a dit au modèle ce qui se passe à la position 2048 quand il ne voyait que les positions 02047.
-
-### REPE
-
-Rotation des vecteurs Q et K (pas intégrés). Pour une paire de dimensions `(2i, 2i+1)`- Le numéro de la liste:
-
-```
-[q'_2i    ]   [ cos(pos·θ_i)  -sin(pos·θ_i) ] [q_2i   ]
-[q'_2i+1  ] = [ sin(pos·θ_i)   cos(pos·θ_i) ] [q_2i+1 ]
-
-θ_i = base^(-2i / d_head),  base = 10000 by default
+```math
+\begin{aligned}
+PE_{(pos, 2i)} &= \sin\left(pos / 10000^{2i / d_{\text{model}}}\right) \\
+PE_{(pos, 2i+1)} &= \cos\left(pos / 10000^{2i / d_{\text{model}}}\right)
+\end{aligned}
 ```
 
-Appliquer la même rotation aux touches avec position `pos_k`Le produit de la dot`q'_m · k'_n`devient une fonction de `(m - n)`Je suis seul.**the attention score depends only on the relative distance**Même si la rotation était bloquée.
+Puis on compte en attente.`X' = X + PE[:N]`◊ chaque dimension est une onde de fréquence différente, le modèle de phase mode apprendre à lire position ◊ plus `max_len`Pour le cas échéant, le modèle n'a vu que la position de 02047, aucune information ne lui indique la position de 2048
 
-Extension de l' ROPE: `base`Llama 3 est étendu de 8K à 128K de cette façon.
+### 旋转位置嵌入 (RoPE)
 
-### Le groupe
+旋转 Q、K向量, et non dans le cadre.$(2i, 2i+1)$- Le numéro de la liste:
 
-Laissez tomber le truc de l'intégration.
-
+```math
+\begin{bmatrix} q'_{2i} \\ q'_{2i+1} \end{bmatrix} = \begin{bmatrix} \cos(pos \cdot \theta_i) & -\sin(pos \cdot \theta_i) \\ \sin(pos \cdot \theta_i) & \cos(pos \cdot \theta_i) \end{bmatrix} \begin{bmatrix} q_{2i} \\ q_{2i+1} \end{bmatrix}
+\qquad \theta_i = \text{base}^{-2i / d_{\text{head}}}, \quad \text{base} = 10000 \text{ by default}
 ```
-attn_score[i, j] = (q_i · k_j) / √d  -  m_h · |i - j|
+
+Pour la position`pos_k`Les applications sont les mêmes.$q'_m \cdot k'_n$ devenir seulement à propos $(m - n)$Même si le tour est déterminé par la position absolue,**注意力分数也只取决于相对距离**C'est une chose très simple.
+
+扩展 RoPE: se peut réduire `base`(NTK 感知方法、YaRN、LongRoPE), sans besoin de reentraînement dès que possible à la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à jour de la mise à la mise à jour de la mise à jour de la mise à jour à la mise à jour à la mise à jour de la mise à jour de la mise à jour à la mise à jour à jour à la mise à la mise à jour de la mise à jour à jour de la mise à jour à la mise à jour à jour de la mise à jour à jour de la mise à la mise à jour à jour à la mise à jour à la mise à jour à jour à la mise à jour à la mise à jour à jour à jour à la mise à la mise à jour à jour à la mise à jour à jour à la mise à jour à la mise à jour à jour à la mise à jour à la mise à jour à jour à la mise à jour à jour à jour à la mise à jour à la mise à jour à jour à la
+
+### 线性偏置注意力 (ALiBi)
+
+ Juste dans les techniques de mise en place, directement à la concentration
+
+```math
+\text{attn\_score}[i, j] = \frac{q_i \cdot k_j}{\sqrt{d}} - m_h \cdot |i - j|
 ```
 
-Où ?`m_h`est une pente spécifique à la tête (par exemple `1 / 2^(8·h/H)`Les jetons plus proches sont renforcés; les jetons plus éloignés sont pénalisés. Aucun coût de temps d'entraînement.
+Parmi eux $m_h$Il y a des inclinations uniques, par exemple.$1 / 2^{8h/H}$◊近词元得到提升,远词元受到惩罚──没有训练时间成本──论文显示, its length output is superior to正弦编码, on in original training length on on RoPE △
 
-### Que choisir en 2026
+### 2026 年如何选择(Qu'est-ce que vous choisir en 2026)
 
-| Variant | Extrapolation | Training cost | Used by |
+| 变体 | 外推 | 训练成本 | 使用模型 |
 |---------|---------------|---------------|---------|
-| Absolute sinusoidal | poor | free | original transformer, early BERT |
-| Learned absolute | none | tiny | GPT-2, GPT-3 |
-| RoPE | good with scaling | free | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
-| RoPE + YaRN | excellent | fine-tune stage | Qwen2-1M, Llama 3.1 128K |
-| ALiBi | excellent | free | BLOOM, MPT, Baichuan |
+| 绝对正弦编码 | 差 | 无额外成本 | 原始 Transformer、早期 BERT |
+| 可学习绝对位置 | 无 | 极小 | GPT-2, GPT-3 |
+| RoPE | 配合缩放时良好 | 无额外成本 | Llama 2/3/4, Qwen 2/3, Mistral, DeepSeek-V3, Kimi |
+| RoPE + YaRN | 出色 | 微调阶段 | Qwen2-1M, Llama 3.1 128K |
+| ALiBi | 出色 | 无额外成本 | BLOOM, MPT, Baichuan |
 
-Le RoPE a gagné parce qu'il attire l'attention sans changer l'architecture, encode la position relative et ses`base`l'hyperparamètre donne un bouton propre pour l'ajustement fin de long contexte.
+RoPE est en train de se développer parce qu'il n'a pas besoin de changer l'architecture, il peut être intégré à l'attention, et peut être codé par rapport à la position, et`base`Les micro-régulations de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de la échelle de l'échelle de la échelle de l'échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle.
 
 ```figure
 rope-explorer
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: codage sinusoïdale
+### 第 1 步:正弦编码(Étapes 1: encoding sinusoïdale)
 
-Regardez !`code/main.py`Un calcul à quatre lignes:
+参见 `code/main.py`Le cœur est 4 行计算:
 
 ```python
 def sinusoidal(N, d):
@@ -94,11 +94,11 @@ def sinusoidal(N, d):
     return pe
 ```
 
-Ajoutez cela à la matrice d'intégration avant la première couche d'attention.
+Avant le premier niveau d'attention, il sera ajouté à la matrice de l'implémentation.
 
-### Étape 2: RoPE appliqué à Q, K
+### 第 2 步:将 RoPE 应用于 Q、K(Étapes 2: RoPE appliqué à Q, K)
 
-Le RoPE fonctionne sur place sur Q et K. Pour chaque paire de décolores:
+ROPE en Q、K 上就地操作── pour chaque dimension:
 
 ```python
 def apply_rope(x, pos, base=10000):
@@ -113,9 +113,9 @@ def apply_rope(x, pos, base=10000):
     return out
 ```
 
-Crucial: appliquer la même fonction à Q à la position `m`et K à la position `n`Leur produit dot prend un`cos((m-n)·θ_i)`L'attention apprend gratuitement la position relative.
+Le point clé est la position.$m$Le Q et la position$n$Les points de K  appliqués sur la même fonction  sont obtenus sur chaque tableau $\cos((m-n) \cdot \theta_i)$Parce que l'attention n'a pas besoin de coûts supplémentaires, il est possible d'apprendre par rapport à la position.
 
-### Étape 3: Pistes et biais ALiBi
+### 第 3 步: ALiBi 斜率与偏置(Étapes 3: AliBi pistes et biais)
 
 ```python
 def alibi_bias(n_heads, seq_len):
@@ -128,15 +128,15 @@ def alibi_bias(n_heads, seq_len):
     return bias  # add to attention scores before softmax
 ```
 
-Ajouter `bias[h]`à la `(seq_len, seq_len)`Matrice de score d' attention de la tête `h`, puis softmax.
+Il va`bias[h]`À la tête`h``(seq_len, seq_len)`Attention à la quantité de réaction, re-appliquer la douceur maximale.
 
-### Étape 4: vérifier la propriété relative à la distance de la RoPE
+### 第 4 步:验证 RoPE's relative distance nature(Étapes 4: vérifier la propriété relative-distance de RoPE)
 
-Choisissez deux vecteurs aléatoires `a, b`- Retourne par`(pos_a, pos_b)`- Alors , par`(pos_a + k, pos_b + k)`- Les deux produits de point doivent correspondre à l'erreur de point flottant. Cette propriété est l'ensemble du point de RoPE  il est invariant à l'opposition absolue, seule l'écart relatif compte.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `a, b`, avant de le faire .`(pos_a, pos_b)`旋转, encore et encore `(pos_a + k, pos_b + k)`旋转──两次点积在浮点差内必须一致── c'est exactement ce que signifie le RoPE: il est important pour l'absolue déviation, seulement pour l'intervalle relatif──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-PyTorch 2.5+ expédie des équipements RoPE en `torch.nn.functional`La plupart des codes de production utilisent`flash_attn`ou `xformers`où le RoPE est appliqué à l'intérieur du noyau d'attention.
+PyTorch 2.5+`torch.nn.functional`中提供 RoPE 工具──多数生产代码使用 `flash_attn`Ou `xformers`, dans l'application de la RoPE en nucléaire.
 
 ```python
 from transformers import AutoModel
@@ -144,42 +144,42 @@ model = AutoModel.from_pretrained("meta-llama/Llama-3.2-3B")
 # model.config.rope_scaling → {"type": "yarn", "factor": 32.0, "original_max_position_embeddings": 8192}
 ```
 
-**Long-context tricks in 2026:**
+**2026 年的长上下文技巧：**
 
-- **NTK-aware interpolation.**Réscale `base`à `base * (scale_factor)^(d/(d-2))`lorsque vous passez de 4K à 16K+.
-- **YaRN.**Une interpolation plus intelligente qui préserve l'entropie de l'attention dans de longs contextes.
-- **LongRoPE.**La méthode 2024 de Microsoft qui utilise la recherche évolutionniste pour choisir des facteurs d'échelle par dimension.
-- **Position interpolation + fine-tuning.**Réduisez vos positions par le facteur d'extension et réglez les jetons de 15B.
+- **神经正切核感知插值（NTK-aware interpolation）。**De 4K  étendre à 16K + 时,将 `base`Réinitialisation`base * (scale_factor)^(d/(d-2))`Il y a une autre.
+- **YaRN。**Plus intelligent, conserver l'attention sur le texte ci-dessous.
+- **LongRoPE。**Microsoft a proposé en 2024 de choisir des facteurs de réduction de chaque dimension.
+- **位置插值与微调（Position interpolation + fine-tuning）。**按扩展因子缩小位置, reutiliser 15B 个词元微调, l'effet est imprévisible 
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Regardez !`outputs/skill-positional-encoding-picker.md`. La compétence choisit une stratégie de codage pour un nouveau modèle compte tenu de la longueur du contexte cible, des besoins d'extrapolation et du budget de formation.
+参见 `outputs/skill-positional-encoding-picker.md` Cette compétence est basée sur la longueur de l'objectif, la demande et le budget de formation, pour choisir un nouveau modèle de stratégie de codage.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Tracer le sinus.`PE`matrice comme carte thermique pour `max_len=512, d=128`Confirmer le modèle "les bandes s'élargissent à mesure que l'indice de dimension augmente".
-2. **Medium.**Mettre en œuvre une mise à l'échelle de RoPE à la connaissance du NTK. Exercer un petit LM sur des séquences de longueur 256, puis tester sur longueur 1024 avec et sans mise à l'échelle. Mesurer la perplexité.
-3. **Hard.**Mettre en œuvre ALiBi et RoPE dans le même module d'attention. entraîner un transformateur à 4 couches sur une tâche de copie avec des séquences de longueur 512. Extrapoler à 2048 au moment de l'essai. Comparer la dégradation.
+1. **简单。**Dans le`max_len=512, d=128`Je vais être en train de jouer.`PE`矩阵绘制为热力图──确认维度索引越大,条纹越宽的模式──
+2. **中等。**实现 NTK 感知 RoPE 缩放── utiliser la longueur 256 de séquence de formation de modèle de langage micro, en longueur 1024 下分别启用与禁用缩放进行测试,测量困惑度──
+3. **困难。**Dans le même module d'attention, réaliser ALiBi et RoPE.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Positional encoding | "Tells attention about order" | Any signal added to embeddings or attention that encodes position. |
-| Sinusoidal | "The original one" | `sin/cos` at geometric frequencies added to embeddings; doesn't extrapolate. |
-| RoPE | "Rotary embeddings" | Rotate Q, K by position-dependent angle; dot product encodes relative distance. |
-| ALiBi | "Linear bias trick" | Add `-m·\|i-j\|` to attention scores; no embedding needed, great extrapolation. |
-| base | "RoPE's knob" | The frequency scaler in RoPE; increase to extend context at inference. |
-| NTK-aware | "A RoPE scaling trick" | Rescale `base` so high-frequency dims aren't squeezed when context expands. |
-| YaRN | "The fancy one" | Per-dimension interpolation+extrapolation that preserves attention entropy. |
-| Extrapolation | "Works beyond trained length" | Can the position scheme serve correct output past `max_len` seen in training? |
+| 位置编码（Positional encoding） | “告诉注意力顺序” | 添加到嵌入或注意力中、用于编码位置的任何信号。 |
+| 正弦编码（Sinusoidal） | “最初的方案” | 将几何频率上的 `sin/cos` 加入嵌入；不能外推。 |
+| 旋转位置嵌入（RoPE） | “旋转嵌入” | 按位置相关角度旋转 Q、K；点积编码相对距离。 |
+| 线性偏置注意力（ALiBi） | “线性偏置技巧” | 向注意力分数添加 $-m \cdot \lvert i-j \rvert$；无需嵌入，外推出色。 |
+| base | “RoPE 的调节参数” | RoPE 中的频率缩放量；增大它可在推理时扩展上下文。 |
+| NTK 感知（NTK-aware） | “RoPE 缩放技巧” | 重缩放 `base`，避免上下文扩展时高频维度被挤压。 |
+| YaRN | “更精巧的方案” | 逐维度插值与外推，保留注意力熵。 |
+| 外推（Extrapolation） | “超出训练长度仍有效” | 位置方案能否在超出训练所见 `max_len` 后继续提供正确输出？ |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Vaswani et al. (2017). Attention Is All You Need §3.5](https://arxiv.org/abs/1706.03762) sinusoïdale originale.
-- [Su et al. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) papier RoPE.
-- [Press, Smith, Lewis (2021). Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation](https://arxiv.org/abs/2108.12409)- Il est bien.
-- [Peng et al. (2023). YaRN: Efficient Context Window Extension of Large Language Models](https://arxiv.org/abs/2309.00071) l'état de l'art de l'échelle RoPE.
-- [Chen et al. (2023). Extending Context Window of Large Language Models via Positional Interpolation](https://arxiv.org/abs/2306.15595) Llama 2 du Meta, un document dans un long contexte.
-- [Ding et al. (2024). LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens](https://arxiv.org/abs/2402.13753) la méthode Microsoft utilisée par Phi-3-Long et citée dans la section Utiliser.
-- [HuggingFace Transformers — `modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py) Implémentations de chaque système d'échelle RoPE en classe de production (par défaut, linéaire, dynamique, YaRN, LongRoPE, Llama-3).
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）§3.5](https://arxiv.org/abs/1706.03762)Il est aussi le premier à avoir été créé.
+- [Su 等（2021）：RoFormer：利用旋转位置嵌入增强 Transformer（RoFormer: Enhanced Transformer with Rotary Position Embedding）](https://arxiv.org/abs/2104.09864)Le projet de loi de la Commission sur les droits de l'homme
+- [Press、Smith、Lewis（2021）：短训练、长测试：线性偏置注意力支持输入长度外推（Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation）](https://arxiv.org/abs/2108.12409)Je suis désolé.
+- [Peng 等（2023）：YaRN：高效扩展大语言模型上下文窗口（YaRN: Efficient Context Window Extension of Large Language Models）](https://arxiv.org/abs/2309.00071): Précédent RoPE 缩放方法。
+- [Chen 等（2023）：通过位置插值扩展大语言模型上下文窗口（Extending Context Window of Large Language Models via Positional Interpolation）](https://arxiv.org/abs/2306.15595)Le livre de la vie est une histoire de la vie.
+- [Ding 等（2024）：LongRoPE：将大语言模型上下文窗口扩展至超过 200 万词元（LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens）](https://arxiv.org/abs/2402.13753)Le phénomène de la méthode Microsoft est également utilisé dans la partie de l'application réelle.
+- [HuggingFace Transformers：`modeling_rope_utils.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/modeling_rope_utils.py)Les différents types de programmes de production de RoPE sont réalisés:
