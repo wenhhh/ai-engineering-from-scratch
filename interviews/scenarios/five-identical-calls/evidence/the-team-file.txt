@@ -1,8 +1,8 @@
-title: the coordinator agent of the team file
+title: team 文件中的协调者智能体配置
 source: manuals/docker-sandboxes-101/capture/fixtures/agents/team.yaml
 lines: 3-15
 lang: yaml
-note: The root agent has an iteration limit, one sub-agent, one handoff target and the background_agents toolset.
+note: 根智能体配置了迭代次数上限、一个子智能体、一个交接目标以及 background_agents 工具集。
 ---
 agents:
   root:

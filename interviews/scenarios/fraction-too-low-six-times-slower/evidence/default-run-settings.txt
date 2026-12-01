@@ -1,8 +1,8 @@
-title: the default run settings of the manual
+title: 手册中的默认运行配置
 source: manuals/miles-101/sections/r-3-lab-notes.md
 lines: 23-33
 lang: text
-note: Read the prompts per step, the answers per prompt and the answer limit, then the engine memory fraction.
+note: 查看每步提示词数、每条提示词的回答数、回答长度上限，以及引擎显存比例。
 ---
 | Setting | Value |
 |---|---|

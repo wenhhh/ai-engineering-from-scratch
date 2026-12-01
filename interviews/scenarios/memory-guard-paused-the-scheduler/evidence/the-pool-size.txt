@@ -1,8 +1,8 @@
-title: the weights and the pool of a default start that was kept
+title: 保留下来的默认启动中的权重与缓冲池大小
 source: manuals/sglang-101/capture/gpu/out-gb10/server-default.log
 lines: 18-20
 lang: text
-note: Add the K and the V sizes, and compare them with the growth in the guard log.
+note: 将 K 与 V 的大小相加，并与守卫日志中的增长量对比。
 ---
 [2026-10-17 14:18:29] Load weight end. elapsed=323.61 s, type=Qwen3MoeForCausalLM, avail mem=54.84 GB, mem usage=57.75 GB.
 [2026-10-17 14:18:32] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 227243, K size: 10.40 GB, V size: 10.40 GB

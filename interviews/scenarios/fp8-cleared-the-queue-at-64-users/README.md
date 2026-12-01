@@ -1,6 +1,6 @@
 ---
 id: fp8-cleared-the-queue-at-64-users
-title: FP8 cleared the queue at 64 users
+title: FP8 在 64 并发下清空了请求队列
 card: scenarios
 kind: incident
 level: 2
@@ -31,55 +31,55 @@ source:
 
 ## Situation
 
-A team serves `Qwen/Qwen3-8B` in BF16 on one L4 for an internal assistant. At 64 concurrent users the median first token is about eighteen seconds and the GPU reports full utilization. The on-call engineer reads one decode line from the scheduler log: 38 running requests, a token usage of 0.99 and 26 requests waiting. The team's first plan is a second L4 and a load balancer in front of the pair.
+某团队在单张 L4 显卡上以 BF16 精度部署 `Qwen/Qwen3-8B` 为内部助手提供服务。在 64 并发用户下，首词元时间（TTFT）中位数达到约十八秒，且 GPU 报告利用率已满。值班工程师查看了调度器日志中的一行解码记录：38 个运行中请求、词元使用率为 0.99、26 个请求正在等待。团队的初步方案是采购第二张 L4 并在两张卡前加装负载均衡器。
 
-A colleague proposes a checkpoint of this model in FP8, with an FP8 KV cache on the same card. The team worries about accuracy, and about a change of two things at once. You have the startup logs of both servers from the same sweep, one decode line from each at 64 users, the accuracy run and the manual's table.
+一位同事建议在同一张卡上改用该模型的 FP8 检查点，并搭配 FP8 键值缓存（KV 缓存）。团队担心准确率下降，也担心同时改变两个变量带来风险。你手头有同一批压力扫描测试下两台服务器的启动日志、64 用户下各自的一行解码日志、准确率测试结果以及手册里的对比表。
 
 ## Evidence
 
-- [one decode line from each server at 64 users](evidence/two-decode-lines-at-64-users.txt)
-- [the BF16 server at startup: weights and pool](evidence/bf16-pool.txt)
-- [the FP8 server at startup: weights and pool](evidence/fp8-pool.txt)
-- [the FP8 start: the checkpoint detection and the warning about scales](evidence/the-scale-warning.txt)
-- [throughput and first token from 1 to 64 users, both servers](evidence/the-sweep-table.txt)
-- [what the scheduler log says about 64 users, and the goodput result](evidence/goodput-and-the-cause.txt)
-- [GSM8K accuracy on 500 questions for the four SGLang configs](evidence/accuracy-check.txt)
+- [64 用户下两台服务器各自的一行解码日志](evidence/two-decode-lines-at-64-users.txt)
+- [BF16 服务器启动时的权重与缓冲池大小](evidence/bf16-pool.txt)
+- [FP8 服务器启动时的权重与缓冲池大小](evidence/fp8-pool.txt)
+- [FP8 启动过程：检查点检测与关于缩放因子的警告](evidence/the-scale-warning.txt)
+- [两台服务器从 1 到 64 用户的吞吐量与首词元耗时](evidence/the-sweep-table.txt)
+- [调度器日志对 64 用户的记录以及有效吞吐量结果](evidence/goodput-and-the-cause.txt)
+- [四种 SGLang 配置在 500 道 GSM8K 题目上的准确率](evidence/accuracy-check.txt)
 
 ## Questions
 
-1. Read the two decode lines. Why does the BF16 server run 38 requests and not 64, and what does the usage column tell you?
-2. From the two startup listings, which two numbers changed, and which of them grew the pool?
-3. The FP8 log prints a warning about scaling factors. What does it mean, and what must you check before you trust it?
-4. The table shows FP8 faster at one user too. Why does the pool not explain that row?
-5. Two things changed at once. What can you claim from this sweep, and what would you still measure before the rollout?
-6. Which goodput target did the manual use, and what did each server deliver at 64 users?
+1. 阅读两行解码日志。为什么 BF16 服务器只运行了 38 个请求而不是 64 个，使用率那一列说明了什么？
+2. 从两份启动日志列表中找出变化了哪两个数字，又是其中哪一个扩大了缓冲池？
+3. FP8 日志打印了一条关于缩放因子（scaling factors）的警告。它是什么意思，在信任它之前你必须检查什么？
+4. 表格显示 FP8 在单用户下也更快。为什么缓冲池不能解释这一行的数据？
+5. 本次同时改变了两个变量。你能从这次扫描中得出什么结论，上线前又还需要补充测量什么？
+6. 手册使用了哪项有效吞吐量（Goodput）目标，两台服务器在 64 用户下各自交付了多少？
 
 ## Walkthrough
 
-1. **Read the pool in the decode line.** The BF16 line holds 23810 tokens at usage 0.99, so the pool is full. Each request in the sweep carries 512 input tokens and 128 output tokens, and the manual counts that the BF16 pool holds about 37 such requests. The server ran 38 and parked the other 26 in the queue, and each parked request added its wait to its own first token. The FP8 line runs all 64 requests at 40635 tokens and usage 0.29 with an empty queue. The GPU was busy on both servers, so utilization never showed the difference. The pool did.
-2. **Read what changed at startup.** Two numbers moved. The weights took 15.28 GB in BF16 and 8.81 GB in FP8, and the freed memory went to the pool. The cache data type went from bfloat16 to float8_e4m3fn, which halves the bytes per token. Together the pool went from 24094 tokens to 142369, which the manual gives as 5.91 times as many. The data type alone would double the pool, and the smaller weights give the rest. Both servers used one memory fraction, 0.85, so the comparison is fair on memory.
-3. **Read the warning.** The FP8 start detects the checkpoint, then prints that no scaling factors were provided and that every scale defaults to 1.0. The checkpoint carries weight scales and no KV scales, so every key and value is stored with a scale of 1.0. The accuracy file says the same in its first line. Before you trust that, search the weight index for tensor names that end in `k_scale` or `v_scale`, and read the load log for scales that the loader skipped. The scenario on the other engine shows what happens when a loader drops scales that exist.
-4. **Read the table at one user.** FP8 gave 24.53 output tokens per second against 13.42, and a first token of 140.72 ms against 189.16 ms. At one user the pool does not matter, so this row is the weights. Decode on an L4 reads every weight for every token, and FP8 weights are half the bytes; the manual gives 39.66 ms per token against 60.16 ms. At 32 users the BF16 first token was already 2,969.61 ms against 199.09 ms, and at 64 users it was 18,348.57 ms against 296.42 ms. The BF16 throughput fell from 270.11 to 250.85 tokens per second between 32 and 64 users, because more requests waited.
-5. **Read the goodput.** The manual's target was a first token under 1 s and a time per token under 100 ms. BF16 served 0 requests per second within target at 32 and at 64 users. FP8 served 2.87 requests per second within target at 64. That is the number a user feels, and it is the number to put in the proposal.
-6. **Read the accuracy check.** On the first 500 GSM8K questions, 8-shot and greedy, the four SGLang configs scored 458, 456, 458 and 460 correct, and every interval overlaps every other. The run did not show a difference. It also cannot rule out a loss of a few points at this sample size, and it covers one model and one benchmark.
+1. **读取解码日志中的缓冲池状态。** BF16 日志行在使用率 0.99 下持有了 23810 个词元，说明缓冲池已满。扫描中的每个请求包含 512 个输入词元和 128 个输出词元，手册计算得出 BF16 缓冲池大约能容纳 37 个这样的请求。服务器运行了 38 个请求，把其余 26 个停留在队列中，而每个排队请求的等待时间都计入了它自己的首词元时间。FP8 日志行在 40635 个词元、使用率 0.29 的状态下同时运行着全部 64 个请求，队列为空。两台服务器上的 GPU 都处于忙碌状态，因此单纯看利用率看不出区别，看缓冲池才能看出来。
+2. **读取启动时发生变化的配置。** 有两个数字发生了变化。权重占用从 BF16 的 15.28 GB 降至 FP8 的 8.81 GB，释放出来的显存全部归入了缓冲池。缓存数据类型从 bfloat16 改为 float8_e4m3fn，使每个词元占用的字节数减半。两项叠加后，缓冲池从 24094 个词元增至 142369 个词元，手册指出这是原来的 5.91 倍。仅改变数据类型就能使缓冲池翻倍，其余增量来自更小的权重。两台服务器使用了相同的显存比例 0.85，因此在显存总量上是公平对比。
+3. **解读警告信息。** FP8 启动时检测到了该检查点，随后打印出未提供缩放因子、所有缩放因子均默认设为 1.0。该检查点仅带有权重缩放因子而没有 KV 缩放因子，因此每个键和值都以 1.0 的缩放因子存储。准确率结果文件的第一行也说明了同样的情况。在信任这一配置之前，应检查权重索引中是否存在以 `k_scale` 或 `v_scale` 结尾的张量名称，并查看加载日志中是否有被加载器跳过的缩放因子。另一款推理引擎的对应场景展示了当加载器丢弃已有缩放因子时会发生什么。
+4. **读取单用户时的表格行。** FP8 的输出每秒词元数为 24.53，高于 BF16 的 13.42；首词元时间为 140.72 ms，低于 BF16 的 189.16 ms。在单用户下缓冲池容量不起作用，因此这一行的差异来自权重。L4 上的解码阶段需要为每个词元读取全部权重，而 FP8 权重只有一半字节数；手册测得每词元耗时分别为 39.66 ms 和 60.16 ms。在 32 用户时，BF16 的首词元时间已达到 2,969.61 ms，对比 FP8 的 199.09 ms；在 64 用户时达到 18,348.57 ms，对比 FP8 的 296.42 ms。BF16 吞吐量在 32 到 64 用户之间从 270.11 跌至 250.85 词元每秒，因为有更多请求被迫排队等待。
+5. **查看有效吞吐量。** 手册设定的目标是首词元时间低于 1 s 且每词元耗时低于 100 ms。BF16 在 32 和 64 用户下达标的请求率均为 0 请求每秒。FP8 在 64 用户下交付了每秒 2.87 个达标请求。这才是用户真实感知到的数字，也是应当写入技术提案中的数字。
+6. **查看准确率测试。** 在前 500 道 GSM8K 题目上采用 8-shot 贪心解码，四种 SGLang 配置分别答对 458、456、458 和 460 题，且所有置信区间彼此重叠。该测试并未显示出差异。但在这一样本量下，它也不能排除几个百分点的损失，且仅覆盖了一个模型和一个基准测试集。
 
 ## Resolution
 
-The queue was the pool. The BF16 pool of 24094 tokens held about 37 requests of this shape, so 26 of 64 users waited, and the wait went into their first token. FP8 weights and an FP8 KV cache made the pool 5.91 times larger on the same card. At 64 users the queue was empty, the median first token was 296.42 ms, and the server delivered 2.87 requests per second within the goodput target where BF16 delivered none.
+造成排队的根源是缓冲池。24094 个词元的 BF16 缓冲池只能容纳大约 37 个这种形状的请求，因此 64 名用户中有 26 名不得不排队等待，等待时间直接累加到了他们的首词元时间中。在同一张卡上同时启用 FP8 权重与 FP8 KV 缓存后，缓冲池扩大到原来的 5.91 倍。在 64 用户下队列彻底清空，首词元时间中位数为 296.42 ms，服务器在有效吞吐量目标内交付了每秒 2.87 个请求，而 BF16 的有效吞吐量为零。
 
-The team ships the FP8 pair with three conditions written next to the result. The sweep changed the weights and the cache together, so the gain is claimed for the pair, not for either alone. The KV scale was 1.0 on this checkpoint, and the manual's check for scales in the index and in the load log is recorded with the deployment. The accuracy check on 500 questions bounded the loss at a few points on one benchmark, so the team repeats it on their own prompts before the switch. The second L4 waits until the FP8 pool fills.
+团队决定上线这一对 FP8 配置，并在结果旁写明三个前提条件。由于本次扫描同时变更了权重和缓存类型，收益只能归属于两者组合，而不能单独归因于其中某一项。该检查点上的 KV 缩放因子为 1.0，手册要求的检查权重索引和加载日志中缩放因子的步骤已记录在部署清单中。500 题上的准确率测试将单个基准集上的损失界定在几个百分点以内，因此团队在切换流量前会在自己的真实提示词上复测。至于第二张 L4，等 FP8 缓冲池也装满时再考虑采购。
 
 ## Wrong turns
 
-- "Buy a second L4 and balance across both." The queue came from a pool of 24094 tokens that held about 37 requests. A second card doubles the pool at twice the cost, and the FP8 pool was 5.91 times larger on one card.
-- "Change one thing: keep BF16 weights and switch only the KV cache to FP8." A fair experiment, and this sweep did not run it. The manual's evidence for an FP8 cache alone is a field report, and that cache needs a scale file.
-- "The accuracy matched, so FP8 is safe for every model." The check covered one model, one benchmark and 500 questions. It bounds the loss at a few points, and a different model can lose more.
-- "FP8 is faster per token, so switch for speed." The manual's position is to choose the KV cache data type from memory, not from speed. Here the queue was the symptom and the pool was the cause; the speed gain at one user is a second effect.
+- "买第二张 L4 并在两张卡之间做负载均衡。" 排队源于只能容纳约 37 个请求的 24094 词元缓冲池。加第二张卡以双倍成本只能让缓冲池翻倍，而 FP8 在单张卡上就把缓冲池扩大到了 5.91 倍。
+- "遵循单一变量原则：保留 BF16 权重，只把 KV 缓存换成 FP8。" 这个对照实验本身很合理，但本次扫描并未运行它。手册中关于单独启用 FP8 缓存的证据来自一份外部实地报告，且那种缓存需要额外的缩放因子文件。
+- "准确率一致，所以 FP8 对所有模型都安全。" 本次检查仅涵盖一个模型、一个基准测试集和 500 道题。它只能将损失界定在几个百分点以内，换一个模型仍可能损失更多。
+- "FP8 每个词元都更快，所以为了速度而切换。" 手册的立场是根据显存容量而非速度来选择 KV 缓存数据类型。在这里，排队是症状，缓冲池才是病因；单用户下的速度提升只是伴随效应。
 
 ## Generalize
 
-When requests queue while the GPU is busy, read the pool before you read the kernels. A full pool is a capacity problem, and the cheapest capacity on one card is bytes per token: smaller weights free memory for the cache, and a smaller cache data type doubles what fits. Pay for it with an accuracy check on your own task, and write down which scale the cache used.
+当 GPU 处于满负荷忙碌状态却仍有请求排队时，先看缓冲池，再看计算内核。满池属于容量问题，而单卡上成本最低的容量增量就是降低每个词元的字节数：更小的权重能为缓存腾出显存，而更小的数据类型能让缓存容纳量翻倍。为此付出的代价需要用业务自身任务上的准确率校验来买单，并务必记下缓存实际使用的缩放因子。
 
 ## Taught in
 
-The SGLang manual runs this pair on the L4 in [the quantization page](../../../manuals/sglang-101/sections/4-3-quantization.md#the-same-test-on-a-24-gb-l4) and sizes the pool in [the KV bytes page](../../../manuals/sglang-101/sections/3-1-kv-bytes-per-token-and-the-kv-pool.md), the vLLM manual measures FP8 weights at a fixed pool in [the FP8 weights page](../../../manuals/vllm-101/sections/2-5-fit-a-bigger-model-with-fp8-weights.md), and [the inference metrics lesson](../../../phases/17-infrastructure-and-production/08-inference-metrics-goodput/) defines the goodput that settles the decision.
+SGLang 手册在[量化页面](../../../manuals/sglang-101/sections/4-3-quantization.md#the-same-test-on-a-24-gb-l4)中于 L4 上实测了这组配置并在[KV 字节页面](../../../manuals/sglang-101/sections/3-1-kv-bytes-per-token-and-the-kv-pool.md)中计算了缓冲池大小，vLLM 手册在[FP8 权重页面](../../../manuals/vllm-101/sections/2-5-fit-a-bigger-model-with-fp8-weights.md)中测量了固定缓冲池下的 FP8 权重效果，而[推理指标课程](../../../phases/17-infrastructure-and-production/08-inference-metrics-goodput/)则定义了最终拍板所依赖的有效吞吐量。

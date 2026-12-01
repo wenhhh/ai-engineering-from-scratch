@@ -1,8 +1,8 @@
-title: the same kit run at one user with graphs off
+title: 关闭图时单用户下的同款测试套件运行
 source: manuals/sglang-101/capture/gpu/out-gb10/no-cuda-graph-bench-random-c1.txt
 lines: 34-51
 lang: text
-note: Compare the median TPOT and the P99 ITL with the run before.
+note: 将 TPOT 中位数和 P99 ITL 与上一次运行对比。
 ---
 ---------------Time to First Token----------------
 Mean TTFT (ms):                          263.80    

@@ -1,8 +1,8 @@
-title: two runs of the files agent from the same cassette
+title: 基于同一回放盒带运行两次文件智能体
 source: manuals/docker-sandboxes-101/capture/out/21-two-runs.txt
 lines: 1-7
 lang: console
-note: Same flags, same cassette, same answer.
+note: 相同的标志、相同的回放盒带、相同的回答。
 ---
 $ docker-agent run --exec --last --working-dir fixtures/repo --fake work/cassettes/18-files fixtures/agents/files.yaml 'List the files in the working directory.' 'How many lines does README.md have? Count them with a shell command.'
 README.md has 1 line.

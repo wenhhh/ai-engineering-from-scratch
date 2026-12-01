@@ -1,8 +1,8 @@
-title: the manual's check for scales in the checkpoint and in the startup log
+title: 手册中用于检查检查点与启动日志里缩放因子的步骤
 source: manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md
 lines: 110-114
 lang: text
-note: The last line names the warning to search for in the log.
+note: 最后一行指出了日志中需要搜索的警告内容。
 ---
 No output means that the checkpoint has no scales.
 

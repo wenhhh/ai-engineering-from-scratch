@@ -1,8 +1,8 @@
-title: the probe: two engines, one model, one float32 reference
+title: 探针设置：两款引擎、一个模型与一份 float32 参考值
 source: manuals/miles-101/capture/gpu/out-l4/logprobs-top-p.txt
 lines: 1-6
 lang: text
-note: Read the sampler settings and what the reference computes.
+note: 查看采样器配置以及参考值究竟在计算什么。
 ---
 Returned logprobs under top-p (backlog B-10)
 Date: 2026-10-23

@@ -1,8 +1,8 @@
-title: the driver bursts and the position of the manual
+title: 驱动爆发日志及手册的立场
 source: manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md
 lines: 136-138
 lang: text
-note: Read the last sentence of the position.
+note: 阅读这段立场的最后一句话。
 ---
 The bursts are dated 2026-10-16, the day of our first test and sweep starts on the GB10. We did not keep the server logs of that day, so we cannot match each burst to one start. Every server in our later captures became healthy and finished its benchmarks.
 

@@ -1,8 +1,8 @@
-title: three rows of the incident index at 0.31.0
+title: 0.31.0 版本已知问题索引中的三行记录
 source: manuals/vllm-101/sections/r-3-incident-index.md
 lines: 16-18
 lang: text
-note: The first and the third row name a loader that drops scales, and both issues are open.
+note: 第一行和第三行点名了会丢弃缩放因子的加载器，且两个问题均仍处于未解决状态。
 ---
 | 54623 | the Qwen3.5 family never loads checkpoint KV scales, so an FP8 KV cache runs at scale 1.0 | open | [FP8 KV cache](#s-fit-more-users-with-an-fp8-kv-cache) |
 | 57853 | a weight update sent while the engine sleeps segfaults the engine core | open | [RL rollouts](#s-use-vllm-as-an-rl-rollout-engine) |

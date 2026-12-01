@@ -1,8 +1,8 @@
-title: the first turn of the restricted run of the guarded agent
+title: 受限运行的守卫智能体的第一轮交互
 source: manuals/docker-sandboxes-101/capture/out/20-restricted.txt
 lines: 1-3
 lang: text
-note: This run came from another agent file, and its first tool call matches one side of the divergence.
+note: 这次运行来自另一份智能体文件，它的第一次工具调用恰好与分歧的其中一侧一致。
 ---
 user: Run the shell command: echo m101-ok
 root -> tool_call shell {"cmd": "echo m101-ok"}

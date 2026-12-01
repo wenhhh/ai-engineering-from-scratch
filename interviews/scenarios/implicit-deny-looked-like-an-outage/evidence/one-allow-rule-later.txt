@@ -1,7 +1,7 @@
-title: a sandbox-scoped allow rule and the policy list after it
+title: 添加沙箱作用域 allow 规则及其后的策略列表
 source: manuals/docker-sandboxes-101/capture/out/09-allow.txt
 lang: console
-note: Read the scope in the first reply and the host count in the list.
+note: 查看第一条回复中的作用域以及列表中的主机计数。
 ---
 $ sbx policy allow network --sandbox m101-policy example.com
 Rule added to policy local (scope: sandbox:m101-policy): <uuid> (example.com [tcp])

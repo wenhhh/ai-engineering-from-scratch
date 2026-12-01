@@ -1,8 +1,8 @@
-title: every admission cap that we tried at 64 users
+title: 64 用户下尝试过的每一种准入上限
 source: manuals/vllm-101/capture/gpu/out-l4/admission-cap-64-users.txt
 lines: 7-19
 lang: text
-note: Read only the rows whose clock is 900 MHz, and follow the TTFT column as the cap falls.
+note: 只看时钟频率为 900 MHz 的行，观察 TTFT 列如何随上限降低而变化。
 ---
 config                        median SM clock (s1/s2)   median TTFT       P99 ITL               output tok/s
 SGLang default                900 / 900                 19.4 s            143 to 153 ms         225 to 231

@@ -1,7 +1,7 @@
-title: the policy log of m101-policy
+title: m101-policy 的策略日志
 source: manuals/docker-sandboxes-101/capture/out/09-policy-log.txt
 lang: console
-note: One blocked row with its rule text, and two allowed rows with their proxy path.
+note: 一行带规则文本的被拦截记录，以及两行带代理路径的已放行记录。
 ---
 $ sbx policy log m101-policy
 Blocked requests:

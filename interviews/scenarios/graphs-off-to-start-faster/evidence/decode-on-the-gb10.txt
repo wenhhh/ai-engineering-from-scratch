@@ -1,8 +1,8 @@
-title: median TPOT and output with and without graphs, three seeds, 1 to 64 users
+title: 开启与关闭图时 1 到 64 用户的 TPOT 中位数与输出吞吐（三个随机种子）
 source: manuals/sglang-101/sections/4-1-forwardmode-and-cuda-graphs.md
 lines: 95-105
 lang: text
-note: Read the two TPOT columns row by row, then the reading under the table.
+note: 逐行对比两列 TPOT，再看表格下方的解读文字。
 ---
 **We measured** two servers with three seeds at each concurrency from 1 to 64. The default server replayed a decode graph on every decode batch, and its log says `cuda graph: True`. The server with both graph backends set to `disabled` logged `cuda graph: False`. The results were almost the same:
 

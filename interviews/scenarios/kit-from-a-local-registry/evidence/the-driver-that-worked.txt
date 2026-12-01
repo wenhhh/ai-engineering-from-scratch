@@ -1,8 +1,8 @@
-title: the start of the build with a docker-container builder
+title: 使用 docker-container 构建器开始的构建日志
 source: manuals/docker-sandboxes-101/capture/out/28-buildx.txt
 lines: 1-16
 lang: console
-note: Read the driver on the second line and the frontend version on the descriptor line.
+note: 查看第二行的驱动名称以及描述符行上的前端版本。
 ---
 $ docker buildx build --progress=plain -f fixtures/kits/hello-kit/kit.yaml --builder m101-builder -t m101-registry:5000/m101/hello-kit:v1 --push fixtures/kits/hello-kit
 #0 building with "m101-builder" instance using docker-container driver

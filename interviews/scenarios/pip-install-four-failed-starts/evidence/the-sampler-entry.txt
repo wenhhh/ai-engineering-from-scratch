@@ -1,8 +1,8 @@
-title: the troubleshooting entry for the sampler build on the other engine
+title: 另一款引擎上采样器编译失败的排查条目
 source: manuals/vllm-101/sections/7-1-troubleshoot-by-symptom.md
 lines: 61-65
 lang: text
-note: The fix line gives the environment variable that skips the sampler build.
+note: 修复行给出了用于跳过采样器编译的环境变量。
 ---
 ### The sampler fails to compile after you set CUDA_HOME
 

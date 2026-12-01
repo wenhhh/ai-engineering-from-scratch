@@ -1,7 +1,7 @@
-title: a deny rule added while the allow rule still exists
+title: allow 规则仍然存在时添加 deny 规则的输出
 source: manuals/docker-sandboxes-101/capture/out/09-deny-conflict.txt
 lang: console
-note: The CLI refuses it and names the rule it conflicts with.
+note: CLI 拒绝了该操作，并指出了与之冲突的规则。
 ---
 $ sbx policy deny network --sandbox m101-policy example.com
 error: deny network rule: deny:   "example.com" conflicts with existing allow rule "<uuid>" (name "<uuid>") for tcp

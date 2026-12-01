@@ -1,8 +1,8 @@
-title: the transcript that the cassette replays
+title: 回放盒带所重放的交互记录
 source: manuals/docker-sandboxes-101/capture/out/18-transcript.txt
 lines: 1-12
 lang: text
-note: Count the model replies: each one is a turn for the comparison.
+note: 统计模型回复的次数：每一次在对比中计为一轮。
 ---
 user: List the files in the working directory.
 root -> tool_call list_directory {"path": "."}
