@@ -1,142 +1,142 @@
-# Conformidad  SOC 2, HIPAA, GDPR, PCI-DSS, Ley de IA de la UE, ISO 42001
+# 合规:SOC 2、HIPAA、GDPR、PCI-DSS、EU AI Act、ISO 42001(Cumplimiento  SOC 2, HIPAA, GDPR, PCI-DSS, EU AI Act, ISO 42001)
 
-> La cobertura multi-marco es la participación de las mesas para las operaciones empresariales de 2026. **EU AI Act**La mayoría de los requisitos de alto riesgo se aplican el 2 de agosto de 2026. Se aplican multas de hasta 15 millones de euros o un 3% del volumen de negocios global por obligaciones de sistemas de alto riesgo (art. 99(4); hasta 35 millones de euros o un 7% por prácticas prohibidas de IA (art. 99(3)).**Colorado AI Act**: con efecto el 30 de junio de 2026 (retrasado a partir de febrero de 2026 por SB25B-004)  evaluaciones de impacto para sistemas de alto riesgo, derecho a apelar decisiones de IA. Virginia similar para el crédito/empleo/vivivienda/educación. **SOC 2 Type II**: requisito de facto de IA B2B (tipo II, no tipo I, para la tecnología financiera). **GDPR**: la multa más grande documentada específica de IA es de 30,5 millones de euros contra Clearview AI (DPA holandés, septiembre 2024); Garante de Italia emitió 15 millones de euros contra OpenAI en diciembre de 2024 (más tarde revocada en apelación en marzo de 2026).**HIPAA**: la atención médica obligada  no puede enviar PHI a servicios externos de IA sin BAA. **PCI-DSS**: La cobertura de la capa de interacción de IA requiere configuración + acuerdos contractuales, no automática. **ISO 42001**El perfil de referencia: OpenAI mantiene SOC 2 Tipo 2, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, PCI-DSS para los componentes de pago de ChatGPT.
+> La cobertura de múltiples marcos es la puerta básica de las operaciones empresariales de 2026.**欧盟人工智能法案（EU AI Act）**Desde el 1 de agosto de 2024 en vigor, la mayoría de las exigencias de alto riesgo se ejecutarán desde el 2 de agosto de 2026 en la medida en que la multa por infracción de las obligaciones del sistema de alto riesgo sea de hasta 15 millones de euros o del 3% del volumen de negocios anual mundial (artículo 99 (4)); la multa por infracción de la prohibición de la IA sea de hasta 35 millones de euros o del 7% (artículo 99 (3)).**科罗拉多州人工智能法案（Colorado AI Act）** 2026  30 de junio  30 de junio  , SB25B-004                                                                                                                                                                                                                                                    **SOC 2 Type II**Es un requisito de la IA B2B; las finanzas y las tecnologías necesitan tipo II, no tipo I.**GDPR**El mayor pago de AI  especializado en el registro fue el de la Agencia Holandesa de Protección de Datos en septiembre de 2024 a Clearview AI con 30,5 millones de euros; Italia Garante en diciembre de 2024 a OpenAI con 15 millones de euros, luego fue revocada en la demanda de marzo de 2026 推理时实时 PII 脱敏是可辩辩护的标准,后清理不够──**HIPAA**适用于医疗: no hay BAA, no puede enviar PHI 发送给外部 AI 服务──**PCI-DSS**La cobertura de la IA en la interacción con los niveles de necesidad de configuración y contrato no se obtiene automáticamente.**ISO 42001**Es el primer paso en el desarrollo de la tecnología de gestión de datos en el mundo, y es el primer paso en el desarrollo de la tecnología de gestión de datos.
 
 **Type:** Learn
-**Languages:** (Python optional — compliance is policy + process, not code)
-**Prerequisites:** Phase 17 · 25 (Security), Phase 17 · 13 (Observability)
-**Time:** ~60 minutes
+**Languages:** （Python 可选；合规依靠策略与流程，而非代码）, TypeScript
+**Prerequisites:** 阶段 17 · 25（安全），阶段 17 · 13（可观测性）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Enumerar los siete marcos de 2026 relevantes para los productos de LLM y combinar cada uno con un segmento de clientes.
-- Citar el calendario de aplicación de la Ley de IA de la UE (en vigor agosto de 2024; aplicación de riesgos altos agosto de 2026) y el límite máximo de multas de dos niveles (€15M / 3% para obligaciones de alto riesgo, €35M / 7% para prácticas prohibidas).
-- Explica por qué la limpieza de PII posterior al procesamiento no es suficiente para el RGPD y nombra la redacción en tiempo real de la capa de inferencia como el estándar defendible.
-- Describa el mapeo de control transversal (por ejemplo, mapas de control de acceso a ISO 27001 A.5.15-5.18 + RGPD Art. 32 + HIPAA §164.312(a)).
+- Se han establecido siete marcos relacionados con los productos de LLM en 2026 y se han adaptado a los clientes.
+- 引用 EU AI Act 执行时间线:2024 年 8 月生效,2026 年 8 月执行高风险要求;说明两档罚款上限:高风险义务 15M / 3%,禁止性实践 35M / 7%──
+- Explicar por qué la eliminación de PII posterior es insuficiente para satisfacer la disposición de GDPR de forma justificable, y señalar que el nivel de vulnerabilidad real es el estándar.
+- 描述跨框架控制映射,例如访问控制对应 ISO 27001 A.5.15-5.18 + GDPR Art. 32 + HIPAA §164.312(a)。
 
-## El problema
+## 问题(El problema)
 
-La adquisición de un cliente empresarial pide SOC 2 Tipo II, GDPR, HIPAA BAA, ISO 27001, y "Declaración de cumplimiento de la Ley de IA de la UE". Su equipo tiene SOC 2 Tipo I. Usted tiene seis meses de Tipo II y no ha comenzado los registros del Artículo 30 del GDPR.
+企业客户采购要求 SOC 2 Tipo II, GDPR, HIPAA BAA, ISO 27001 和EU AI Act 合规声明──Su equipo solo SOC 2 Tipo I, distancia del Tipo II aún hay seis meses,连 GDPR 第30条记录都没开始准备──
 
-La cobertura multi-marco no es un problema de LLM  es un problema de empresa-SaaS, con superposiciones específicas de LLM. Los equipos de adquisiciones en 2026 quieren una matriz con una fila por marco y una columna por control, no un PDF.
+El multi-frame cover no es un problema exclusivo de LLM, sino un problema de SaaS empresarial, superpuesto por requisitos especiales de LLM.
 
-## El concepto
+## 概念(El concepto)
 
-### Los siete marcos
+### 七个框架 (Los siete marcos)
 
-| Framework | Scope | LLM-specific requirement |
+| 框架 | 范围 | LLM 特有要求 |
 |-----------|-------|--------------------------|
-| SOC 2 Type II | B2B SaaS baseline | Process controls audited over 6-12 months |
-| HIPAA | US healthcare | BAA required; PHI cannot leave infrastructure without signed agreement |
-| GDPR | EU users | Real-time PII redaction; data subject rights; Article 30 records |
-| PCI-DSS | Payment data | Configuration + contracts for AI touching payment |
-| EU AI Act | Serving EU users | Risk tier classification; high-risk systems: conformity assessment, documentation, logging |
-| Colorado AI Act | Serving CO residents | Impact assessments; right to appeal |
-| ISO 42001 | AI governance | Emerging; pairs with ISO 27001 |
+| SOC 2 Type II | B2B SaaS 基准 | 对持续运行 6–12 个月的流程控制进行审计 |
+| HIPAA | 美国医疗 | 必须有 BAA；未签署协议时，PHI 不能离开基础设施 |
+| GDPR | 欧盟用户 | 实时 PII 脱敏、数据主体权利、第 30 条记录 |
+| PCI-DSS | 支付数据 | 涉及支付的 AI 需要配置与合同 |
+| EU AI Act | 服务欧盟用户 | 风险分级；高风险系统需合格评定、文档、日志 |
+| Colorado AI Act | 服务科罗拉多州居民 | 影响评估、申诉权 |
+| ISO 42001 | AI 治理 | 新兴标准，与 ISO 27001 配套 |
 
-### Línea de tiempo de la Ley de IA de la UE
+### La Ley de IA de la UE 时间线(Linea de tiempo de la Ley de IA de la UE)
 
-- 1 de agosto de 2024: en vigor.
-- 2 de febrero de 2025: se aplican las prácticas prohibidas de IA.
-- El 2 de agosto de 2026: aplicación de sistemas de alto riesgo (evaluación de la conformidad, documentación, registro).
-- Agosto 2027: sistemas de alto riesgo en productos en virtud de una legislación armonizada.
+- 2024 年 8 月 1 日:生效──
+- 2025 年 2 月 2 日: ejecutar prohibición de la IA 实践规则──
+- 2026 年 8 月 2 日: ejecutar requisitos del sistema de riesgo, incluyendo evaluación de calificación, documentos, registros y registros.
+- 2027 年 8 月: aplicable a coordinar legislación
 
-Los niveles de riesgo: Inaceptables (prohibidos), de alto riesgo (conformidad + registro), de riesgo limitado (transparencia), de riesgo mínimo (sin restricción). La mayoría de los servicios de gestión de empresas B2B LLM SaaS tienen un riesgo limitado; los riesgos altos se aplican en el empleo, crédito, educación, aplicación de la ley, migración, servicios esenciales.
+风险等级为不可接受 (prohibido) 高风险 (合格评定与日志) 有限风险 (transparencia) ✓最低风险 (no restricción) ✓ La mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado; la mayoría de los programas de gestión de empresas B2B pertenecen a un ámbito de riesgo limitado.
 
-Las multas (artículo 99): hasta 15 millones de euros o un volumen de negocios global anual del 3% por incumplimiento de las obligaciones del sistema de alto riesgo (artículo 99(4); hasta 35 millones de euros o un 7% por prácticas prohibidas de IA (artículo 99(3)); según sea superior.
+¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢¢
 
-### GDPR  Reducción en tiempo real es el estándar
+### GDPR:实时脱敏是标准(GDPR  redacción en tiempo real es el estándar)
 
-La limpieza posterior al procesamiento (reducir PII después de que el LLM lo vea) no es una postura defendible  el modelo ya vio los datos.
+El proceso de liquidación, es decir, el LLM ha visto datos y ha desatendido PII, no puede constituir un arreglo de defensa, ya que el modelo ya ha contactado datos.
 
-- Reconocimiento de la entidad antes de la convocatoria de LLM.
-- La tokenización consistente (enfoque Mesh) conserva la semántica.
-- Almacenar sólo las instrucciones editadas + consentido opt-in crudo.
+- LLM 调用前 realizar el reconocimiento físico.
+- Una致性令牌化 (Mesh 方法) retener el significado.
+- 仅存脱敏提示词,以及用户同意主动选择保留的原文──
 
-Reciente ejecución: €30.5M contra Clearview AI (DPA holandés, septiembre 2024) es la multa GDPR más grande documentada específica de IA hasta la fecha; €15M contra OpenAI (Garante de Italia, diciembre 2024) es la multa más grande específica de LLM, aunque fue revocada en apelación en marzo de 2026 y la decisión sigue siendo objeto de revisión.
+Reciente aplicación: la agencia holandesa de protección de datos paga una multa de 30,5 millones de euros a Clearview AI en septiembre de 2024, la mayor multa registrada en la UE en materia de inteligencia artificial; Italia garantiza que la multa de 15 millones de euros a OpenAI en diciembre de 2024, la mayor multa a la UE en materia de LLM, pero que ha sido revocada en la demanda de marzo de 2026, la decisión sigue siendo objeto de un examen adicional.
 
-### HIPAA  BAA no es opcional
+### HIPAA:BAA 不是可选项(HIPAA  BAA no es opcional)
 
-No se puede enviar PHI a servicios externos de IA sin un Acuerdo de Asociación de Negocios firmado. Las tres plataformas de LLM hiperescalada (Bedrock, Azure OpenAI, Vertex) ofrecen BAA. OpenAI direct API ofrece BAA. Antropic direct API ofrece BAA. Confirmar antes de enviar PHI.
+没有签署业务伙伴协议(Business Associate Agreement),就不能将PHI 发送给外部AI服务──三家超大规模云的 LLM 平台 Bedrock、Azure OpenAI、Vertex 都提供BAA──OpenAI直连API 和人类直连API也提供BA──发送PHI 前必须确认──
 
-### SOC 2 Tipo II
+### SOC 2 Tipo II 的要求(SOC 2 Tipo II)
 
-Tipo I: controles diseñados y documentados.
-Tipo II: los controles funcionan efectivamente durante 6-12 meses.
+Tipo I: control has diseñado y ha formado archivos.
+Tipo II: control en 612 个月内有效运行.
 
-Las compras B2B en 2026 son de tipo II. El tipo I es un arranque; el tipo II es la puerta.
+2026 años B2B 采购默认要求 Tipo II。Tipo I es起点,Tipo II 才是门──
 
-Los factores de auditoría comunes: registros de acceso (quién vio qué), gestión de cambios (cómo se implementó), evaluaciones de riesgos (trimestral), respuesta a incidentes (probados)?
+常见审计关注点包括访问日志(谁看到了什么) 变更管理(如何部署) 季度风险评估,以及事件响应是否经过测试──阶段 17 · 25 审计日志的可以直接复用──
 
-### Mapeo de los marcos cruzados
+### 跨框架映射(Mapaje de marco cruzado)
 
-Una política de control de acceso satisface múltiples controles marco:
+Una estrategia de control de visitas puede satisfacer varios marcos de control:
 
-| Control | Frameworks |
+| 控制 | 框架 |
 |---------|-----------|
-| Access logging | ISO 27001 A.5.15-5.18, GDPR Art. 32, HIPAA §164.312(a) |
-| Change management | ISO 27001 A.8.32, PCI DSS Req. 6, HIPAA breach-notification scope |
-| Encryption in transit | ISO 27001 A.8.24, GDPR Art. 32, HIPAA §164.312(e) |
-| Secrets management | ISO 27001 A.8.19, PCI DSS Req. 8, SOC 2 CC6.1 |
+| 访问日志 | ISO 27001 A.5.15-5.18、GDPR Art. 32、HIPAA §164.312(a) |
+| 变更管理 | ISO 27001 A.8.32、PCI DSS Req. 6、HIPAA 泄露通知范围 |
+| 传输中加密 | ISO 27001 A.8.24、GDPR Art. 32、HIPAA §164.312(e) |
+| 密钥管理 | ISO 27001 A.8.19、PCI DSS Req. 8、SOC 2 CC6.1 |
 
-Las herramientas de cumplimiento (Drata, Vanta, Secureframe) automatizan este mapeo.
+Drata, Vanta, Secureframe etc. Los instrumentos de la normativa pueden realizarse automáticamente la mapeo.
 
-### ISO 42001  emergente
+### ISO 42001: 新兴标准(ISO 42001  emergente)
 
-Publicado a finales de 2023. Creciente requisito de contratación junto con la norma ISO 27001. Marco para la gobernanza de la IA, incluida la gestión de riesgos, la calidad de los datos, la transparencia, la supervisión humana.
+Se publicó a finales de 2023, y se ha convertido en un requisito de compra cada vez más común junto con ISO 27001.
 
-### Profil de referencia de OpenAI
+### Referencia de OpenAI (en inglés)
 
-OpenAI mantiene SOC 2 Tipo 2, ISO/IEC 27001:2022, ISO/IEC 27701:2019, GDPR/CCPA/HIPAA (BAA) / FERPA, PCI-DSS para los componentes de pago ChatGPT. Eso es aproximadamente la mesa de la empresa apuesta en 2026.
+OpenAI  mantener SOC 2 Tipo 2 ISO/IEC 27001:2022 ISO/IEC 27701:2019 GDPR/CCPA/HIPAA(BAA) /FERPA, así como cubrir PCI-DSS de los componentes de pago de ChatGPT ;; esto es casi la puerta básica del mercado empresarial de 2026 ;;
 
-### Números que debes recordar
+### 应记住的数字(Números que debes recordar)
 
-- Las multas de la Ley de IA de la UE: hasta 15 millones de euros / 3% (obligaciones de alto riesgo, artículo 99(4)); hasta 35 millones de euros / 7% (prácticas prohibidas, artículo 99(3)).
-- Aplicación de la Ley de IA de la UE sobre alto riesgo: 2 de agosto de 2026.
-- La multa más grande documentada del RGPD específica de IA: € 30,5 millones, Clearview AI (DPA holandés, septiembre 2024).
-- La mayor multa del RGPD específica de la LLM: 15 millones de euros, OpenAI (Garante de Italia, diciembre 2024; anulada en apelación en marzo 2026).
-- Ventana SOC 2 Tipo II: 6-12 meses de controles operados.
-- Fecha de entrada en vigor de la Ley de IA de Colorado: 30 de junio de 2026 (retrasado a partir de febrero de 2026 por SB25B-004).
+- Ley de IA de la UE 罚款:高风险义务最高15M € / 3%(Artículo 99(4)); prohibición de prácticas de IA máximo35M € / 7%(Artículo 99(3))
+- La Ley de IA de la UE 高风险要求执行:2026 年 8 月 2 日──
+- Tiene el mayor número de datos registrados en AI 专项 GDPR 罚款:Clearview AI,€30.5M, holandés de protección de datos, 2024年9月―
+- La mayor cantidad de LLM 专项 GDPR 罚款:OpenAI,€15M,Italy Garante,2024 年 12 月;2026 年 3 月上诉撤销──
+- SOC 2 Tipo II 时间窗口: control运行 612 个月。
+- Colorado AI Act 生效日期:2026 年 6 月 30 日, por SB25B-004 desde 2026 年 2 月推迟.
 
 ```figure
 i4-control-matrix
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`es una hoja de cálculo de cartografía de cumplimiento en Python  dado un control, enumera los marcos que satisface.
+`code/main.py`Es un programa de programación de Python que se realiza con un control determinado, y se establece un marco para ello.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-compliance-matrix.md`. En función del segmento de clientes y de la geografía, especifica los marcos y controles requeridos.
+本课产 出  `outputs/skill-compliance-matrix.md` En función de los grupos de clientes y de la región, especifique el marco y el control necesarios.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Su primer cliente empresarial requiere SOC 2 Tipo II, HIPAA BAA, declaración de la Ley de IA de la UE. ¿Cuál es la postura mínima de cumplimiento viable para ganar el acuerdo?
-2. Clasificar tres productos hipotéticos de LLM bajo los niveles de riesgo de la Ley de IA de la UE. ¿Qué cambios ocurren en caso de alto riesgo?
-3. Enviaste accidentalmente PHI a un proveedor sin BAA.
-4. Argumentar si ISO 42001 es "necesario en 2026" para un proveedor de IA de mercado medio.
-5. Mapear los campos de registro de auditoría de su LLM (fase 17 · 25) a al menos tres controles marco.
+1. 首个企业客户要求 SOC 2 Type II, HIPAA BAA y EU AI Act 声明, WINNING交易所所需的最低可行合规安排是什么?
+2. ¿Qué cambios se requieren después de entrar en alta riesgo, según la Ley de IA de la UE, en los tres tipos de productos de LLM?
+3. Usted inesperadamente enviará PHI 发给没有BAA的供应商──一步一步说明事件响应流程──
+4. 论证 ISO 42001 para el mercado medio de la IA 供应商, ¿es indispensable en el año 2026 ︎
+5. La gestión de la gestión de la gestión de proyectos de capital de la empresa se debe a que el proyecto de gestión de proyectos de capital de la empresa sea un proyecto de desarrollo de la empresa.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| SOC 2 Type II | "audited controls" | Controls operating over 6-12 months, independently attested |
-| HIPAA BAA | "healthcare contract" | Business Associate Agreement; required for PHI |
-| GDPR | "EU privacy" | Real-time PII redaction is the defensible 2026 standard |
-| EU AI Act | "EU AI rules" | High-risk enforcement August 2026; €15M / 3% (high-risk obligations) — €35M / 7% (prohibited practices) |
-| Colorado AI Act | "US AI state law" | June 30, 2026 effective (delayed by SB25B-004); impact assessments |
-| ISO 42001 | "AI governance" | Emerging framework for AI risk + transparency |
-| ISO 27001 | "security ISMS" | Information Security Management System baseline |
-| Conformity assessment | "EU AI doc package" | High-risk requirement: docs, testing, logging |
-| Cross-framework mapping | "one control, many frames" | Single policy satisfies multiple framework controls |
+| SOC 2 Type II | “经审计的控制” | 控制运行 6–12 个月，并经独立鉴证 |
+| HIPAA BAA | “医疗合同” | 业务伙伴协议，处理 PHI 所必需 |
+| GDPR | “欧盟隐私” | 实时 PII 脱敏是 2026 年可辩护的标准 |
+| EU AI Act | “欧盟 AI 规则” | 2026 年 8 月执行高风险要求；高风险义务 €15M / 3%，禁止性实践 €35M / 7% |
+| Colorado AI Act | “美国州级 AI 法” | 2026 年 6 月 30 日生效，由 SB25B-004 推迟，要求影响评估 |
+| ISO 42001 | “AI 治理” | AI 风险与透明度的新兴框架 |
+| ISO 27001 | “安全 ISMS” | 信息安全管理体系基准 |
+| 合格评定（Conformity assessment） | “欧盟 AI 文档包” | 高风险要求：文档、测试、日志 |
+| 跨框架映射（Cross-framework mapping） | “一项控制，多个框架” | 一项策略满足多个框架控制 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI Security and Privacy](https://openai.com/security-and-privacy/) perfil de referencia de cumplimiento.
-- [GuardionAI — LLM Compliance 2026: ISO 42001, EU AI Act, SOC 2, GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
-- [Dsalta — SOC 2 Type 2 Audit Guide 2026: 10 AI Controls](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
-- [EU AI Act official text](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) fuente primaria.
-- [Colorado AI Act](https://leg.colorado.gov/bills/sb24-205) fuente primaria.
-- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html) Estándar de sistemas de gestión de IA.
+- [OpenAI 安全与隐私](https://openai.com/security-and-privacy/)En el caso de las empresas, el precio de la compra es de un precio de venta.
+- [GuardionAI：2026 年 LLM 合规，ISO 42001、EU AI Act、SOC 2、GDPR](https://guardion.ai/blog/llm-compliance-guide-iso-42001-eu-ai-act-soc2-gdpr-2026)
+- [Dsalta：2026 年 SOC 2 Type 2 审计指南，10 项 AI 控制](https://www.dsalta.com/resources/ai-compliance/soc-2-type-2-audit-guide-2026-10-ai-powered-controls-every-saas-team-needs)
+- [EU AI Act 官方文本](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)Una mano de origen.
+- [Colorado AI Act 法案文本](https://leg.colorado.gov/bills/sb24-205)Una mano de origen.
+- [ISO/IEC 42001:2023](https://www.iso.org/standard/81230.html):AI 管理体系标准。

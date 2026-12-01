@@ -1,124 +1,124 @@
-# Producción de servicio de pila  descarga de KV y enrutamiento de caché
+# 生产服务:KV 卸载与缓存感知路由(Producción Servir la pila  KV Descarga y enrutamiento de caché-aware)
 
-> Una producción que sirve a los cables de pila de enrutador, motores y observabilidad en una implementación Kubernetes  y trata el caché KV como un recurso que puede dejar la GPU. La descarga de KV extrae el caché de KV de la memoria de la GPU y lo reutiliza en consultas y motores (DRAM de CPU, luego disco / Ceph). La pila de producción de vLLM es la implementación de referencia; LMCache es la capa de descarga. El conector de descarga de KV 0.11.0 vLLM (enero 2026) hace que este sea asincrónico y se pueda conectar a través de la API del conector (v0.9.0+). El camino de descarga generalmente está oculto del camino de la solicitud, aunque las fallas de caché y las promociones pueden agregar latencia de extremo a extremo. LMCache es valioso incluso sin prefijos compartidos  cuando una GPU se queda sin ranuras de KV, las solicitudes preemptadas se pueden restaurar desde la CPU en lugar de recomputar prefill. Se publicaron puntos de referencia en 16x H100 (80 GB HBM) en 4 a3-highgpu-4g: cuando la caché KV supera la HBM, tanto la descarga de CPU nativa como la LMCache mejoran sustancialmente el rendimiento; en una huella de KV baja, todas las configuraciones coinciden con la línea de base con un pequeño gasto aéreo.
+> Producción de servicios  se conectará a un mismo conjunto de router, motor y observabilidad  implementar, y se considerará KV 缓存 como un modo de transferir recursos de GPU  KV 卸载(KV 卸载) sacará KV 缓存 de la GPU 內存, pre-salvará en CPU DRAM, re-salvará en disco/Ceph, para diferentes consultas y la utilización de la máquina  VLLM  Producción-estaca de CPU                                                                                                                                                                                                     
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy KV-spill simulator)
-**Prerequisites:** Phase 17 · 04 (Serving Engine Internals), Phase 17 · 06 (SGLang/RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript（标准库，简化的 KV 溢出模拟器）
+**Prerequisites:** 阶段 17 · 04（服务引擎内部机制），阶段 17 · 06（SGLang/RadixAttention）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Diagrama de las capas de producción de vLLM: enrutador, motores, descarga de KV, observabilidad.
-- Explica la API de conector de descarga de KV (v0.9.0+) y cómo el camino asincrónico 0.11.0 oculta la latencia de descarga.
-- Cuantificar cuándo LMCache CPU-DRAM ayuda (KV > HBM) vs añade gastos generales (KV lo suficientemente pequeño como para caber en HBM).
-- Escoge entre la descarga de CPU de vLLM nativa y el conector LMCache dado las restricciones de implementación.
+- Mágrama de las diferentes capas de la pila de producción de VLLM:
+- 解释 KV Descarga de Conector API ((v0.9.0+), así como 0.11.0 de los diferentes pasos de cómo ocultar el descargo de tarder.
+- 量化 LMCache CPU-DRAM 何時有幫助 (KV > HBM),何時只增加开销 (KV 足够小,能放入HBM)
+- Según la implementación, se hace una elección entre el descarga de la CPU y el conector de LMCache en vivo.
 
-## El problema
+## 问题(El problema)
 
-Su servicio vLLM muestra GPUs en 100% HBM con eventos de preempción cada vez que la concurrencia sube. Las solicitudes se desalojan, se requieren y se vuelve a preencher el mismo aviso de 2K-token cuatro veces en un minuto.
+Su vLLM  servicio muestra que el HBM de la GPU  ya ocupa,并发一升就出现抢占事件──请求被驱逐、重新排列,导致同一个2K词元提示词在一分钟内被重新预充四次──GPU 计算耗在重复预充上,有效吞吐量(goodput)远低于原始吞吐量──
 
-Añadir más GPUs cuesta linealmente. Añadir más HBM no es posible. Pero CPU DRAM es barato  un socket tiene 512 GB + en órdenes de latencia de magnitud peores que HBM pero bien para "temporalmente caliente" KV caché.
+ aumentar la GPU permitirá un aumento de los costos lineal, aumentar la capacidad de HBM de la GPU existente  no se hace.  Pero la CPU DRAM  es muy barato: un solo enchufe puede proporcionar 512 GB de memoria superior, retraso  Aunque en comparación con HBM, hay varios niveles de cantidad, pero suficiente para almacenar  temporalmente mantener la temperatura  de KV 缓存.
 
-LMCache extrae la caché KV a la CPU DRAM para que las solicitudes preemptadas se recuperen rápidamente, y los prefijos repetidos en los motores comparten la caché sin que cada motor se vuelva a llenar.
+LMCache retirará KV 缓存到CPU DRAM, permitirá que la solicitud de recuperación rápida, y permitirá que los diferentes motores vuelvan a compartir 缓存, sin necesidad de que cada motor se replene.
 
-## El concepto
+## 概念(El concepto)
 
-### VLLM - pila de producción
+### VLLM 生产服务(vLLM producción-estaca)
 
-`github.com/vllm-project/production-stack`es el despliegue de referencia Kubernetes:
+`github.com/vllm-project/production-stack`Para referirse a la organización Kubernetes:
 
-- **Router** Cache-consciente (fase 17 · 11). Consume eventos de KV.
-- **Engines** Trabajadores de VLLM. Uno por GPU o por grupo TP/PP.
-- **KV cache offload** Despliegue de LMCache o conector nativo.
-- **Observability** El raspado de Prometheus, los tableros de grafana, los rastros de OTel.
-- **Control plane** Descubrimiento de servicios, configuración, actualizaciones de rodaje.
+- **路由器（router）**El proceso de desarrollo de la tecnología de la información (CAP) se ha desarrollado en el campo de la información y la información.
+- **引擎（engines）**El proceso de trabajo de cada CPU o cada TP/PP
+- **KV 缓存卸载（KV cache offload）**:LMCache 部署或原生连接器──
+- **可观测性（observability）**Prometeo: 抓取、Grafana 仪表盘、OTel 链路追踪──
+- **控制平面（control plane）**Servicio de detección, configuración y actualización de rotación.
 
-Se envió como operador de Helm Chart +.
+以 Helm chart + forma de operador 交付──
 
-### La API del conector de descarga de KV (v0.9.0+)
+### KV 卸载连接器 API(La API del conector de descarga de KV, v0.9.0+)
 
-vLLM 0.9.0 introdujo una API de conector para los backends de caché KV enchufables. Su motor descarga los bloques al conector; el conector los almacena (RAM, disco, almacenamiento de objetos, LMCache).
+vLLM 0.9.0  Introducción de la API de conector, para usar KV 缓存后端可插拔的. El motor descargará los bloques al conector, el conector será responsable de almacenarlos, se puede usar RAM, disco, objeto de almacenamiento o LMCache.
 
-vLLM 0.11.0 (enero 2026) añade una ruta de descarga asíncrona  descarga puede ocurrir en el fondo para que el motor no se bloquee en el caso común. La latencia de extremo a extremo y el rendimiento todavía dependen de la forma de la carga de trabajo, la tasa de impacto de la caché KV y la presión del sistema; las propias notas de vLLM indican que la descarga del núcleo personalizado puede degradar el rendimiento a bajas tasas de impacto y que la programación asíncrona ha conocido problemas de interacción con la descodificación especulativa.
+vLLM 0.11.0(2026 年 1 月) aumentó el camino de descarga de energía: la descarga se puede realizar en la base, por lo que generalmente no obstruye el motor.
 
-### Descarga de CPU nativa vs LMCache
+### Origin生 CPU  descarga y descarga con LMCache(descarga de CPU nativo vs LMCache)
 
-**Native vLLM CPU offload**El motor local almacena bloques de KV en la memoria RAM del host. Rápido para implementar, salto de red cero. No cruza motores.
+**原生 vLLM CPU 卸载（native vLLM CPU offload）**El KV se puede almacenar en la memoria del host.
 
-**LMCache connector**Los bloques son accesibles para cualquier motor. Se publican 16 puntos de referencia H100.
+**LMCache 连接器（LMCache connector）**El bloque de almacenamiento de datos de la CPU se puede acceder a estos bloques.
 
-Seleccione nativo cuando un solo motor tiene presión HBM. Seleccione LMCache cuando varios motores comparten prefijos (RAG con instrucciones de sistema comunes, multi-tenant con plantillas compartidas).
+单个引擎有HBM 压力时选择原生卸载――多个引擎共享前时,例如使用共同系统提示词的RAG或共享模板的多租户服务,选择LMCache――
 
-### Comportamiento de referencia
+### 基准表现(Conducto de referencia)
 
-El H100 16x (HBM de 80 GB) distribuido en 4 ensayos a3-highgpu-4g:
+测试使用分布在 4 个 a3-highgpu-4g 实例上的 16 块 H100(80 GB HBM):
 
-- Baja huella de KV (promptos cortos, baja concurrencia): todas las configuraciones coinciden con la línea de base, LMCache añade ~ 3-5% de gastos generales.
-- Moderada huella: LMCache comienza a ayudar en el reutilización de prefijos en los motores.
-- KV supera HBM: la descarga de CPU nativa y LMCache mejoran sustancialmente el rendimiento; LMCache obtiene mayor ganancia debido al intercambio entre motores.
+- KV 占用低,提示词短、并发低: las diferentes configuraciones y bases de datos son equivalentes, LMCache  aumentó aproximadamente el 35% 开销──
+- 占用中等:LMCache 开始通过跨引擎前复用带来收益──
+- KV más que HBM: CPU original  descarga y LMCache han aumentado significativamente la capacidad de desgaste; LMCache por el uso compartido de motores y los beneficios más grandes.
 
-### Cuando el LMCache es decisivo
+### LMCache 何時起決定性作用 (cuando el LMCache es decisivo)
 
-- Servicio multi-arrendatario donde las instrucciones del sistema se comparten entre los inquilinos.
-- RAG donde los fragmentos de documentos se repiten en las consultas.
-- Variantes de ajuste fino (LoRA) en la misma base donde la reutilización del modelo base KV reduce el trabajo redundante.
-- Cargas de trabajo pesadas de preempción: restaurar desde la CPU más barato que volver a precargar.
+- En el caso de los servicios de varios tipos de servicios, diferentes tipos de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de otros tipos de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de servicios de
+- En el RAG, diferentes preguntas重复使用文档块──
+- Como en el modelo de base, los cambios de la base de KV se reducen a la redundancia de la obra.
+- 频繁抢占工作负载: desde CPU 恢复比重新预充更便宜──
 
-### Cuando NO habilitar
+### 何时不应启用 (cuando no habilitar)
 
-- La presión de la HBM pequeña  se paga el gasto general sin beneficios.
-- Contexto corto (tokens < 1K)  tiempo de transferencia > re-pre-reemplazar.
-- Carga de trabajo de un solo inquilino de una sola vez  no se reutiliza para capturar.
+- HBM 压力小: Sólo se vende, no hay beneficios.
+- 上下文短(<1K 词元): el tiempo de transmisión supera el tiempo de re-pre-empleno。
+- 单租户、单提示词工作负载: no hay oportunidades de uso repetido utilizable¬
 
-### Integración con servicio desglosado
+### 与分离式服务集成 (Integración con servicio desagregado)
 
-Fase 17 · 17 porción desagregada + compuestos LMCache: KV transfiere de prefill pool a decodificar pool land en LMCache si no se utiliza; consultas posteriores se retiran de LMCache. Fase 17 · 11 router consciente de caché puede enrutarse al motor cuyo local O LMCache-compartido caché coincide.
+阶段 17 · 17 de separación de servicio con LMCache pueden superponerse beneficios: desde preempleo de la cuenca de transmisión a KV de la cuenca de código, si no se utiliza, en el LMCache; posterior consulta de nuevo de LMCache 获取;;
 
-### Números que debes recordar
+### 应记住的数字(Números que debes recordar)
 
-- vLLM 0.9.0: API de conector enviado.
-- vLLM 0.11.0 (Jan 2026): ruta de descarga asíncrona; el impacto de latencia de extremo a extremo depende de la carga de trabajo, la velocidad de impacto de KV y la presión del sistema (no es una garantía absoluta).
-- 16x H100: LMCache ayuda cuando la huella de KV excede la HBM.
-- Presión de HBM pequeña: 3-5% de gastos generales sin beneficio.
+- vLLM 0.9.0: lanzar API del conector
+- VLLM 0.11.0(2026 年 1 月): Rastre de descarga de los cambios; el impacto de la demora de terminación a terminación depende de la carga de trabajo, KV, la tasa de vida y la presión del sistema,并非绝对保证──
+- 16 bloques de H100 基准:KV 占用超过HBM 时,LMCache 有帮助.
+- HBM 压力小时: aumento del 35% 开销, pero no hay beneficios.
 
 ```figure
 zero-sharding
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`La información de la empresa de gestión de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de los sistemas de gestión de datos de datos de los sistemas de gestión de datos de datos de los sistemas de gestión de datos de datos de los sistemas de gestión de datos de datos de los sistemas de gestión de datos de datos de datos de los sistemas de gestión de datos de datos de datos de los sistemas de gestión de datos de datos de datos de datos de los sistemas de gestión de datos de datos de datos de datos de datos de datos de los sistemas de gestión de datos de datos de datos de datos de datos de datos de datos de datos de los sistemas de gestión de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
+`code/main.py`模拟频繁抢占工作负载, comparar el uso y no uso de LMCache.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-vllm-stack-decider.md`. Dada la forma de la carga de trabajo y la implementación de vLLM, decide nativo vs LMCache vs ninguno.
+本课产 出  `outputs/skill-vllm-stack-decider.md` De acuerdo con la forma de carga de trabajo y la implementación de vLLM, decide usar el descarga de LM original  Cache, o ambos no son necesarios 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`¿A qué uso de HBM comienza a pagar LMCache?
-2. Un inquilino comparte un sistema de 6K-token en 200 consultas/hora.
-3. El servidor LMCache es un solo punto de falla. Diseñar la estrategia HA (replicas, retroceso a nativo).
-4. LMCache almacena a Ceph en disco giratorio. ¿Para un KV de 4K con 70B FP8 (500 MB), cuál es el tiempo de lectura frente a la reposición?
-5. Argumentar si la ruta asíncrona vLLM 0.11.0 es "libre" ¿Dónde se esconde la cabeza?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`¿Cuánto tiempo alcanza la tasa de utilización de HBM, LMCache?
+2. 某租户每小时 200 次查询共享一个6K 词元系统提示词――计算 LMCache 预计能为每租户节省多少──
+3. LMCache  servidor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+4. LMCache almacenará datos en el Ceph de disco mecánico. ¿Cómo se compara el tiempo de lectura con el tiempo de repleno?
+5. ¿Es un camino diferente? ¿Es un camino diferente?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Production-stack | "the reference deployment" | vLLM's Kubernetes Helm chart + operator |
-| Connector API | "KV backend interface" | vLLM 0.9.0+ pluggable KV store interface |
-| Native CPU offload | "engine-local spill" | Store KV in host RAM of same engine |
-| LMCache | "cluster KV cache" | Cross-engine KV cache server on CPU DRAM + disk |
-| 0.11.0 async | "non-blocking offload" | Offload hidden behind engine stream |
-| Preemption | "evict to make room" | KV cache shuffle when HBM full |
-| Prefix reuse | "same system prompt" | Multiple queries share beginning; cache hit |
-| Ceph tier | "disk tier" | Durable storage below DRAM in the cache hierarchy |
+| Production-stack | “参考部署” | vLLM 的 Kubernetes Helm chart + operator |
+| Connector API | “KV 后端接口” | vLLM 0.9.0+ 的可插拔 KV 存储接口 |
+| 原生 CPU 卸载（Native CPU offload） | “引擎本地溢出” | 将 KV 存入同一引擎的宿主机 RAM |
+| LMCache | “集群 KV 缓存” | 基于 CPU DRAM 与磁盘的跨引擎 KV 缓存服务器 |
+| 0.11.0 异步路径（0.11.0 async） | “非阻塞卸载” | 将卸载隐藏在引擎执行流之后 |
+| 抢占（Preemption） | “驱逐以腾出空间” | HBM 满时调整 KV 缓存存放位置 |
+| 前缀复用（Prefix reuse） | “相同系统提示词” | 多个查询共享开头，从而命中缓存 |
+| Ceph 层（Ceph tier） | “磁盘层” | 缓存层级中位于 DRAM 之下的持久化存储 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [vLLM Blog — KV Offloading Connector (Jan 2026)](https://blog.vllm.ai/2026/01/08/kv-offloading-connector.html)
-- [vLLM Production Stack GitHub](https://github.com/vllm-project/production-stack) Diagrama del casco + operador.
-- [LMCache for Enterprise-Scale LLM Inference (arXiv:2510.09665)](https://arxiv.org/html/2510.09665v2)
-- [LMCache GitHub](https://github.com/LMCache/LMCache) Implementación de los conectores.
-- [vLLM 0.11.0 release notes](https://github.com/vllm-project/vllm/releases) Detalles de la trayectoria asincrónica.
+- [vLLM 博客：KV 卸载连接器（2026 年 1 月）](https://blog.vllm.ai/2026/01/08/kv-offloading-connector.html)
+- [vLLM Production Stack 的 GitHub 仓库](https://github.com/vllm-project/production-stack):Helm chart + operador。
+- [用于企业级 LLM 推理的 LMCache（arXiv:2510.09665）](https://arxiv.org/html/2510.09665v2)
+- [LMCache 的 GitHub 仓库](https://github.com/LMCache/LMCache): Conexión de dispositivos de realización.
+- [vLLM 0.11.0 发布说明](https://github.com/vllm-project/vllm/releases)Por lo tanto, no hay nada que hacer.

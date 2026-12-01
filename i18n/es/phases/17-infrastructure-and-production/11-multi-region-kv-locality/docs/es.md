@@ -1,130 +1,130 @@
-# Servicio de LLM multi-regional y localización de caché de KV
+# M.L.M. 多区域 服务与 KV 缓存局部性(Multi-Region M.L.M. Servio y KV Cache Localidad)
 
-> El equilibrio de carga de round-robin es activamente perjudicial para la inferencia LLM almacenada en caché. Una solicitud que no aterriza en el nodo que tiene su prefijo paga el costo de preempleo completo  aproximadamente 800 ms en P50 en un prompt largo versus ~ 80 ms con un caché hit. En 2026 el patrón de producción es un router consciente de la caché (vLLM Router en Rust, llm-d router) que consume eventos de caché KV y rutas en coincidencia prefijo-hash. La investigación reciente (GORGO) hace que la latencia de la red transregional sea un término explícito en el objetivo de enrutamiento. Las ofertas comerciales de "inflación transregional" (inflación transregional Bedrock, puertas de entrada multi-cluster GKE) tratan la inferencia como opaca  manejan la disponibilidad, no TTFT. JPMorgan y Mayo Clinic realizaron un fallo de la primera en noviembre de 2024 en 22 minutos. La realidad de DR: el 32% de los fracasos de LLM DR se deben a que los equipos hicieron copias de seguridad de pesos pero olvidaron archivos de tokenizer o configuraciones de cuantización.
+> 轮询负载均衡(Round-robin load balancing) afectará directamente a la capacidad de almacenamiento de la LLM 推理。 el pedido no se ha realizado hasta el punto de su anterior posesión, debe pagar el costo de llenado completo: P50 de P50 长提示词约800 ms,缓存命中约80 ms。 el modelo de producción de 2026 es el router de memoria de memoria vLLM 缓存器(Rust 实现 vLLM Router、llm-d router), el consumo de KV 缓存事件, 预哈希配路程。 recientes estudios GORGO va a ingresar a la red transregional con un retraso evidente en la ruta  商业 跨区域推理, BED 跨区域推论、GKE 跨区推广网, se considerará como negro, no como TTFJ  TDR  TDR  TDR  TDR                                                                                                                                                   
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy prefix-cache-aware router simulator)
-**Prerequisites:** Phase 17 · 04 (vLLM Serving), Phase 17 · 06 (SGLang RadixAttention)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (标准库，简化前缀缓存感知路由模拟器)
+**Prerequisites:** 阶段 17 · 04（vLLM 服务，vLLM Serving）、阶段 17 · 06（SGLang RadixAttention）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explicar por qué las interrupciones de equilibrio de carga en round-robin almacenaron en caché la inferencia y cuantificar la penalidad TTFT.
-- Diagrama un router consciente de la caché: entradas (eventos de caché KV), algoritmo (combinación de prefijo-hash), tie-breaker (utilización de GPU).
-- Nombre el controlador de falla del 32% de DR para LLMs (archivos de tokenización / configuraciones de cuantización faltantes) y indique una lista de verificación de DR de tres archivos.
-- Distinguir las ofertas comerciales transregionales (Bedrock CRI, GKE Multi-Cluster Gateway) de las de enrutamiento consciente de KV.
+- 解释轮询均衡为何破坏缓存推理,并量化 TTFT 代价──
+- 绘制缓存感知路由器:输入 KV 缓存事件, algoritmo para pre哈希匹配,平局时按GPU利用率选择──
+- Se ha explicado que el 32% de los casos de fracaso de la gestión de LLM, es decir, la falta de documentos de gestión de la gestión de la gestión de la gestión, se han enumerado tres documentos de gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la gestión de la cuentas de la cu
+- 区分商业跨区域服务(Bedrock CRI、GKE Multi-Cluster Gateway) con KV 感知路由──
 
-## El problema
+## 问题背景 (El problema)
 
-Su servicio se ejecuta en US-East-1, US-West-2, y EU-West-1. pone un ALB delante con round-robin. Prefijo caché tasa de impacto en la producción cae al 8%. TTFT P50 triplica. sus registros vLLM muestran que cada solicitud está pagando el costo de preempleo completo.
+服务运行至美国东部-1 美国西部-2 欧盟西部-1,前面放放轮询 ALB――生产前缓存命中率降至8%,TTFT P50 增至三倍,vLLM 日志显示每请求都承担完整预填成本――
 
-La redonda es óptima para los servicios sin estado. La inferencia LLM es estatalizada por diseño.
+轮询适合无状态服务, pero LLM 推理天生有状态,KV 缓存编码了模型见过的内容――盲目路由就是路由到错误缓存――
 
-Separadamente, su equipo tiene un plan DR. Usted hace una copia de seguridad de los pesos del modelo para S3 cross-región. Un apagón regional golpea; usted intenta fallar; la réplica se niega a iniciar. Se olvidó tokenizer.json, la configuración de cuantificación, y la configuración de escala RoPE estaban en un balde separado que no sincronizó.
+Otro problema es el plan de catástrofe. El equipo pondrá el modelo en el área de reserva hasta S3, después de que el fallo de la zona haya intentado cambiar, el ejemplar se niega a iniciar.
 
-El servicio de LLM multi-regional es un problema de caché, un problema de enrutamiento y un problema de higiene DR  no un problema de balance de carga.
+El MLL de múltiples regiones es un problema de conservación, de ruta y de preparación para desastres, y no sólo un problema de equilibrio de carga.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Enrutamiento consciente de la caché
+### 缓存感知路由(Enrutamiento consciente del caché)
 
-El router hacha el prefijo (digamos, los primeros 512 tokens); le pregunta a cada réplica "¿tienes este prefijo almacenado en caché?". Las réplicas publican eventos de caché KV en un canal pub/sub mientras asignan y despejan bloques.
+带提示词的请求到达后,路由器对前,例如前512词元,计算哈希,并询问副本是否缓存该前──副本在分配、淘汰块时通过发布/订阅通道发布 KV 缓存事件──路由器选匹配副本;无人匹配则根据GPU利用率决定──
 
-**vLLM Router**(Rust, 2026 producción-estaca): suscribirse a `kv.cache.block_added`eventos, mantiene un índice de réplica prefijo-hash →, rutas con búsqueda O(1). Calla a la menor profundidad de cola cuando no se combina.
+**vLLM Router**(Rust,2026 producción-estaca): 订阅 `kv.cache.block_added`事件,维护前哈希到副本的索引, en $O(1)$查找路由;未命中则选择最短队列──
 
-**llm-d router**: mismo patrón, nativo de Kubernetes. Publica eventos a través de la API ControlPlane.
+**llm-d router**También se ha publicado el evento de la plataforma de control de los planes.
 
-**SGLang RadixAttention**(Fase 17 · 06) es el equivalente intra-replica.
+**SGLang RadixAttention**(阶段 17 · 06) es el mecanismo de respuesta interno de la subdivisión, a través de la subdivisión de la subdivisión de la subdivisión de la subdivisión.
 
-### Números
+### Número de valores
 
-TTFT P50 en una señal de 2K, Llama 3.3 70B FP8, H100:
-- El caché se encuentra en el mismo lugar (replica, prefijo residente): ~80 ms.
-- Falta de almacenamiento en caché (preenchimiento en frío): ~ 800 ms.
+H100 上 Llama 3.3 70B FP8,2K 词元提示词的 TTFT P50:
+- 缓存命中,同副本且前驻留: aproximadamente 80 ms。
+- 缓存未命中, frío preempl充: aproximadamente 800 ms。
 
-Si su router alcanza el 60-80% de la caché de prefijos en réplicas, se aproxima el rendimiento de una réplica única a capacidad de N-replica. Si alcanza el 10%, se aproxima la escalación ingenua.
+相差 10 倍──跨副本前缓存命中率为 60-80% 时,能以 N 副本容量接近单副本性能;只有10% 时,则接近朴素扩容──
 
-### La región transversal tiene una nueva restricción  latencia de la red
+### 跨区域的新约束:网络延迟(Cross-región tiene una nueva restricción  latencia de red)
 
-RTT interregional:
-- US-East-1  US-West-2: ~65 ms.
-- Estados Unidos-este-1  Europa-oeste-1: ~75 ms.
-- Estados Unidos-este-1  ap-sureste-1: ~ 220 ms.
+区域间往返时间 (RTT):
+- EE.UU. Este-1  EE.UU. Oeste-2: aproximadamente 65 ms。
+- Estados Unidos-este-1  eu-oeste-1: aproximadamente 75 ms。
+- Estados Unidos-este-1  ap-sureste-1: aproximadamente 220 ms。
 
-Si el enrutamiento lleva una solicitud de us-east-1 a un prefijo caliente en ap-southeast-1, el preempleo guardado (800 → 80 ms) es empequeñecido por 440 ms de ida y vuelta.`prefill_time + network_latency`A menudo la respuesta es mantener el enrutamiento regional excepto en prefijos masivos de varios MB donde prefill domina.
+Si se reduce la cantidad de agua en el extremo de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la cuenca de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la del sur del sur del sur del sur del sur del sur del sur del del del del del del sur del del del del del del del sur del del del del del del sur del del del del del del del del del del del del del del sur del sur del del del del del del sur del del del del del del del del del del del del del del del del del del del del del del del del del`prefill_time + network_latency`, y no sólo minimizar el preempleo. Por lo general, debe mantenerse en el interior de la región, a menos que el preempleo alcance el número de MB.
 
-### La "inflación transregional" comercial no ayuda aquí
+### 商业跨区域推理无法解决这个问题(La "inflación transregional" comercial no ayuda aquí)
 
-La inferencia transregional de AWS Bedrock envía automáticamente las solicitudes a otras regiones durante la presión de capacidad. Optimiza la disponibilidad, no TTFT, y trata la inferencia como opaca.
+Inferencia transregional de AWS Bedrock en capacidades de tensión automática se solicitará vía a otras regiones, optimizando la disponibilidad y no TTFT, se considerará como caja negra.
 
-Aún necesitas un router consciente de la caché de la capa de la aplicación incluso cuando usas estos manejan el caso "US-East-1 está en llamas" el routing consciente de la caché maneja el caso TTFT
+Incluso en la adopción de estos servicios, todavía se necesita aplicar la capa de cajamiento de la percepción de los trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectos de trayectoria.
 
-### Higiene DR  el problema de los archivos faltantes del 32%
+### 灾备完整性: el 32% de los problemas de falta de archivos
 
-Estadísticas de 2026 citadas ampliamente: el 32% de los fracasos de LLM DR ocurren porque los equipos respaldaron los pesos pero olvidaron:
+El estudio de 2026 fue de 32%, y el equipo de equipo de la organización de la LLM ha olvidado:
 
-- `tokenizer.json`o `tokenizer.model`
-- Configuración de cuantificación (`quantize_config.json`, escalas AWQ, puntos cero GPTQ)
-- Configuraciones específicas del modelo (escalado RoPE, máscaras de atención, plantillas de chat)
-- Configuración del motor (`vllm_config.yaml`, muestreo por defecto, manifiestos de adaptador LoRA)
+- `tokenizer.json`O `tokenizer.model`¿Qué es eso?
+- 量化配置:`quantize_config.json`、AWQ 缩放因子、GPTQ 零点──
+- 模型专用配置:RoPE 缩放、注意力掩码、聊天模板──
+- 引擎配置:`vllm_config.yaml`、采样默认值、LoRA 适配器清单──
 
-La solución es un manifiesto de DR mínimo de tres archivos:
+修复是至少包含三项的灾备文件清单:
 
-1. Todos los archivos bajo el modelo HF repo (pesos + configuraciones + tokenizer).
-2. Configuración de servicio específica del motor.
-3. Manifiesto de despliegue (K8s YAML, archivo de Docker, bloqueo de dependencia).
+1. HF 模型仓库全部文件:权重、配置、分词器──
+2. 引擎专用服务配置──
+3. ¿Qué es lo que está pasando?
 
-Además, ejecuta un ejercicio DR trimestral. El ejercicio JPMorgan US-East-1 alcanzó 22 minutos de recuperación en noviembre de 2024 sólo porque el libro de jugadas fue ensayado.
+Además, cada trimestre se realizarán ejercicios de preparación para el desastre. JPMorgan 2024 ano de noviembre de este de Estados Unidos, el ejercicio se recuperará en 22 minutos, justo porque el manual de operaciones ya se ha practicado.
 
-### La residencia de datos es ortogonal
+### 数据驻留是独立约束 (la residencia de datos es ortogonal)
 
-Si su router de caché envía una solicitud de origen de París a us-east-1 para un ajuste de prefijos, ha violado el GDPR independientemente de la ganancia de TTFT.
+欧盟客户受保护健康信息 (PHI) no puede salir de la UE. Si el módulo de almacenamiento de datos se ajusta, se enviará una solicitud de París a los Estados Unidos-Oriente-1, independientemente de cuánto mejore la TTFT, todo ello será contrario al RGPD.
 
-### Números que debes recordar
+### 应记住的数值 (Números que debes recordar)
 
-- Cache hit vs miss TTFT gap: ~ 10x (80 ms vs 800 ms en 2K prompt).
-- RTT interregional entre Estados Unidos y la UE: ~75 ms.
-- Fallo de DR: 32% fallo de configuración de tokenizer/quant.
-- JPMorgan us-east-1 falloover noviembre 2024: 22 minutos (30 minutos SLA).
+- 2K 提示词缓存命中与未命中的 TTFT 差约10倍:80 ms与800 ms──
+- 美国与欧盟区域间 RTT: aproximadamente 75 ms¬
+- 32% de la población en situación de fracaso de la población en la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la región de la Sudán.
+- JPMorgan 2024 年 11 月 us-east-1 故障转移:22 分钟,SLA 为 30 分钟──
 
 ```figure
 cache-aware-router
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`simula tres estrategias de enrutamiento (round-robin, regional consciente de caché, global consciente de caché) en una carga de trabajo multi-región.
+`code/main.py`En la carga de múltiples regiones, la información de la región se muestra en forma de consultas, la información de la región se muestra en tres rutas, el informe de la tasa de vida, el TFT P50/P99 y el balance transregional.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-multi-region-router.md`- Dadas las regiones, las restricciones de residencia y el SLA, diseña un plan de ruta.
+本课产 出  `outputs/skill-multi-region-router.md` Basado en la región  restricciones de estancia y SLA   diseño de la ruta de programación 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`¿A qué velocidad supera el enrutamiento transregional el enrutamiento local, dado el RTT de 75 ms?
-2. Su tasa de caché de impacto cae del 70% al 12%. Diagnóstico tres posibles causas y los observables que confirmarían cada uno.
-3. Diseñar un manifiesto DR para un modelo cuantificado AWQ 70B servidos en vLLM con 5 adaptadores LoRA.
-4. Argumentar si la inferencia transregional de Bedrock es "suficiente" para una fintech con estrictas SLOs TTFT. Citar comportamientos específicos.
-5. Una solicitud de origen de París coincide con un prefijo en el este de Estados Unidos. ¿Lo envía?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`¿RTT es de 75 ms, que es mucho más largo, que los trayectos regionales son mejores que los propios?
+2. 缓存命中率 de 70% 降至12%, diagnóstico de tres posibles causas,并列出能确认各原因的观测量──
+3. Para vLLM arriba con 5 个 LoRA 适配器的 70B AWQ 模型设计灾备清单,列出每个文件和配置──
+4. En el marco de la TTFT SLO                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+5. ¿Es que el gobierno de Francia ha hecho un esfuerzo para lograr un acuerdo con el gobierno de Francia?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Cache-aware routing | "smart LB" | Route on prefix-hash match to KV-cache-holding replica |
-| KV-cache events | "cache pub-sub" | Replicas publish block add/evict; router indexes |
-| Prefix hash | "cache key" | Hash of first N tokens used as router lookup |
-| GORGO | "cross-region routing research" | arXiv 2602.11688; network latency as explicit term |
-| Cross-region inference | "Bedrock CRI" | AWS product; availability failover, not TTFT awareness |
-| DR manifest | "the backup list" | Every file needed to restore — not just weights |
-| Data residency | "GDPR boundary" | Legal constraint on which region sees user data |
-| RTT | "round-trip time" | Network latency; 75 ms US-EU, 220 ms US-APAC |
-| LLM-aware LB | "cache-hit LB" | Cache-aware router as a product category |
+| 缓存感知路由（Cache-aware routing） | “智能负载均衡” | 按前缀哈希匹配，路由到持有 KV 缓存的副本 |
+| KV 缓存事件（KV-cache events） | “缓存发布订阅” | 副本发布块增加/淘汰事件，路由器建立索引 |
+| 前缀哈希（Prefix hash） | “缓存键” | 前 N 词元的哈希，供路由器查找 |
+| GORGO | “跨区域路由研究” | arXiv 2602.11688，将网络延迟显式纳入目标 |
+| 跨区域推理（Cross-region inference） | “Bedrock CRI” | AWS 产品，处理可用性故障转移，不感知 TTFT |
+| 灾备清单（DR manifest） | “备份列表” | 恢复所需全部文件，而不只是权重 |
+| 数据驻留（Data residency） | “GDPR 边界” | 哪些区域可看到用户数据的法律约束 |
+| 往返时间（RTT） | “来回耗时” | 网络延迟，美国至欧盟 75 ms，至亚太 220 ms |
+| LLM 感知负载均衡（LLM-aware LB） | “缓存命中负载均衡” | 作为产品类别的缓存感知路由器 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [BentoML — Multi-cloud and cross-region inference](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
-- [arXiv — GORGO (2602.11688)](https://arxiv.org/html/2602.11688v1) reutilización de la caché KV transregional con plazo de latencia de la red.
-- [TianPan — Multi-Region LLM Serving Cache Locality](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
-- [AWS Bedrock Cross-Region Inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html) Documentación de fallas de disponibilidad.
-- [vLLM Production Stack Router](https://github.com/vllm-project/production-stack) Fuente de router consciente de la caché.
+- [BentoML：多云与跨区域推理](https://bentoml.com/llm/infrastructure-and-operations/multi-cloud-and-cross-region-inference)
+- [arXiv：GORGO 论文（2602.11688）](https://arxiv.org/html/2602.11688v1): contenidos en la red de retrasos de la región KV 缓存复用──
+- [TianPan：多区域 LLM 服务的缓存局部性](https://tianpan.co/blog/2026-04-17-multi-region-llm-serving-data-residency-routing)
+- [AWS Bedrock 跨区域推理](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html):: utilizable de fallas de transferencia de documentos.
+- [vLLM Production Stack 路由器](https://github.com/vllm-project/production-stack)Por ejemplo, el código de acceso de la información es el código de acceso de la información.
