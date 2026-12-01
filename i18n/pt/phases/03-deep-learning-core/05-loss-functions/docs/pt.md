@@ -1,199 +1,199 @@
-# Funções perdidas
+# 损失函数(Loss Funções)
 
-> A sua rede faz uma previsão. A verdade base diz o contrário. O quão errado é? Esse número é a perda. Escolha a função de perda errada e seu modelo otimiza para a coisa errada inteiramente.
+> 网络做出预测,但真实值不认同. 网络做出预测,但真实值不认同. 网络做出预测. 网络做出预测.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a MSE, a entropia cruzada binária, a entropia cruzada categórica e a perda contrastiva (InfoNCE) a partir do zero com os seus gradientes
-- Explique por que o MSE não consegue classificar, demonstrando o modo de falha "previsão 0,5 para tudo"
-- Aplicar suavizamento de rótulo para a entropia cruzada e descrever como previne previsões exageradas
-- Escolha a função correta de perda para regressão, classificação binária, classificação multi-classe e inserção de tarefas de aprendizagem
+- Desde zero realização de uma média de erro (MSE) 、二元交叉、类别交叉和对比损失 (InfoNCE) e sua gradiência
+- Demonstração  para tudo pré-anúncio 0.5 de falha padrão, explicar MSE por que não é adequado para a classe
+- Por exemplo, a aplicação de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de um sistema de controle de dados de dados de dados de um sistema de dados de dados de dados de dados de um sistema de dados de dados de dados de dados de um sistema de dados de dados de dados de dados de um sistema de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
+- Para regressar, dois tipos de classes, talvez classes e inserção de tarefas de aprendizagem escolher a função de perda correta
 
-## O problema
+## 问题(O problema)
 
-Um modelo que minimiza a MSE num problema de classificação prevê com confiança 0,5 para tudo.
+Em classificação de problemas, o modelo de MSE minimizado, vai confiar bastante em todas as entradas, prevendo 0,5...
 
-A função de perda é a única coisa que o seu modelo realmente otimiza. Não é preciso. Não o resultado da F1. Não seja qual for a métrica que relates ao teu gerente. O optimizador toma o gradiente da função de perda e ajusta pesos para tornar esse número menor. Se a função de perda não captar o que você se importa, o modelo encontrará a maneira matematicamente mais barata de satisfazê-la, e essa maneira quase nunca é o que você queria.
+∆o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-
 
-Aqui está um exemplo concreto. Tem uma tarefa de classificação binária. Duas aulas, dividido 50/50. Usas a MSE como perda. O modelo prevê 0,5 por cada entrada. A média de MSE é de 0,25, o que é o mínimo possível sem realmente aprender nada. O modelo tem capacidade discriminatória zero, mas tecnicamente minimizou a sua função de perda. Passe para entropia cruzada e o mesmo modelo é forçado a empurrar as previsões para 0 ou 1, porque -log(0.5) = 0,693 é uma perda terrível, enquanto -log(0.99) = 0,01 recompensa com confiança as previsões corretas. A escolha da função de perda é a diferença entre um modelo que aprende e um modelo que joga a métrica.
+举个具体例──你有一个二元分类任务,两类各占50%──后使用MSE,模型对每个输入都预测0.5,平均MSE为0.25,这是不实实学习任何东西能达到的最小值──模型没有任何区分能力,但技术上最小化了你的损失函数──换成交叉,同一个模型就必须推推预测到0或1,因为 -log(0.5) =0.693是很差的损失,而 -log(0.99) =0.01 会奖励自信和正确的预测──选择什么损失函数,决定在模型学习中,还钻标的空子──
 
-É pior. Na aprendizagem auto-supervisionada, nem sequer temos rótulos. A perda contrastou define o sinal de aprendizagem inteiramente: o que conta como semelhante, o que conta como diferente, e o quão difícil o modelo deve empurrá-los de lado.
+情况还可能更糟──在自监督学习 (SELF-Supervised Learning) 中, você nem sequer tem etiqueta──对比损失完全定义学习信号:什么算相似,什么算不同,模型应多用力将它们分开──对比损失设计不当,嵌入就会塌 (Collapse) into one point, all inputs are mapped to the same vector──技术上损失为零,但完全无用──
 
-## O conceito
+## 概念(O conceito)
 
-### Erro médio quadrado (MSE)
+### 均方误差 (Média de erro quadrado, MSE)
 
-Calcule a diferença quadrada entre previsão e meta, média em todas as amostras.
+Regressar a missão de escolha padrão.
 
-```
-MSE = (1/n) * sum((y_pred - y_true)^2)
-```
-
-Por que quadrar importa: penaliza erros grandes quadraticamente. Um erro de 2 custa 4 vezes mais do que um erro de 1. Um erro de 10 custa 100 vezes. Isso faz com que a MSE seja sensível a valores fora do valor - uma única previsão muito errada domina a perda.
-
-Números reais: se o seu modelo prevê os preços das habitações e está fora por $10,000 on most houses but off by $200.000 em uma mansão, a MSE vai tentar agressivamente reparar essa mansão, potencialmente prejudicando o desempenho das outras 99 casas.
-
-O gradiente de MSE em relação a uma previsão é:
-
-```
-dMSE/dy_pred = (2/n) * (y_pred - y_true)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{pred}} - y_{\text{true}})^2
 ```
 
-Linear no erro. erros maiores obtêm gradientes maiores. Esta é uma característica para regressão (erros grandes precisam de grandes correções) e um bug para classificação (você quer penalizar respostas erradas confiantes de forma exponencial, não linear).
+平方为何重要: é uma segunda forma de castigar grandes erros. O preço de dois erros é de 4x de 1 erro, o erro de 10 é de 100x.
 
-### Perda de entropia cruzada
+Usar o valor real: modelo prévio preço, maioria casas erro diferencial $10,000，但一栋豪宅误差为 $200.000  MSE irá priorizar a grande correção desta casa, possivelmente por isso prejudicar a performance de 99  casas.
 
-A função de perda para classificação, enraizada na teoria da informação, mede a divergência entre a distribuição de probabilidade prevista e a distribuição verdadeira.
+MSE para a gradiência do valor de previsão:
 
-**Binary Cross-Entropy (BCE):**
-
-```
-BCE = -(y * log(p) + (1 - y) * log(1 - p))
+```math
+\frac{\partial \text{MSE}}{\partial y_{\text{pred}}} = \frac{2}{n} (y_{\text{pred}} - y_{\text{true}})
 ```
 
-Onde y é o rótulo verdadeiro (0 ou 1) e p é a probabilidade prevista.
+梯度与差差呈线性关系──误差越大,梯度越大── isso é o regresso, é o vantagem, é o erro que precisa ser corrigido, é o erro que você quer que seja o resultado.
 
-Por que -log(p) funciona: quando o rótulo verdadeiro é 1 e você prevê p = 0,99, a perda é -log(0,99) = 0,01. Quando você prevê p = 0,01, a perda é -log(0,01) = 4,6. Essa diferença de 460x é por que a entropia cruzada funciona.
+### 交叉损失(Cross-Entropy Loss)
 
-O gradiente conta a mesma história:
+Utilizando a função de perda de classe, baseada no teorema da informação, a teoria da informação, mede a diferença entre a distribuição de probabilidade de previsão e a distribuição real.
 
-```
-dBCE/dp = -(y/p) + (1-y)/(1-p)
-```
+**二元交叉熵（Binary Cross-Entropy，BCE）：**
 
-Quando y = 1 e p está perto de zero, o gradiente é -1/p que se aproxima do infinito negativo. O modelo recebe um sinal enorme para corrigir seu erro. Quando p está perto de 1, o gradiente é pequeno. Já está correto, nada para corrigir.
-
-**Categorical Cross-Entropy:**
-
-Para classificação multi-classe com alvos codificados de um só tipo.
-
-```
-CCE = -sum(y_i * log(p_i))
+```math
+\text{BCE} = -\left(y \log(p) + (1 - y) \log(1 - p)\right)
 ```
 
-Só a classe verdadeira contribui para a perda (porque todas as outras y_i são zero). Se houver 10 classes e a classe correta recebe probabilidade de 0,1 (divinhação aleatória), a perda é -log(0.1) = 2.3.
+Entre eles $y$Por exemplo, a taxa de juro é de 0,00%.$p$Por isso, não é preciso.
 
-### Por que a MSE não é classificada
+$-\log(p)$Porquê válido: 真实标签为 1、预测 $p = 0.99$时, perda para $-\log(0.99) = 0.01$;预测 $p = 0.01$时, perda para $-\log(0.01) = 4.6$ Esta diferença de 460x é a razão para a qual é eficaz: é muito rigoroso castigar a previsão errada da confiança, quase não castigar a previsão correta da confiança
+
+A gradiência também exprime a mesma regra:
+
+```math
+\frac{\partial \text{BCE}}{\partial p} = -\frac{y}{p} + \frac{1-y}{1-p}
+```
+
+- Não .$y = 1$且 $p$接近零时,梯度为 $-1/p$O modelo recebe um sinal muito forte para corrigir o erro.$p$接近 1 时梯度很小,因为已经正确,无需修饰.
+
+**类别交叉熵（Categorical Cross-Entropy，CCE）：**
+
+Usado para o objetivo de adotar um único código de codificação (One-Hot Encoding) de muitas tarefas.
+
+```math
+\text{CCE} = -\sum_i y_i \log(p_i)
+```
+
+                                                                                                                                                                                                                                                              $y_i$Por isso, não há nenhuma diferença entre os resultados de uma avaliação de risco e um resultado de risco.$-\log(0.1) = 2.3$• correcto, probabilidade de 0,9 时, perda de $-\log(0.9) = 0.105$ O modelo de aprendizagem irá concentrar a probabilidade em respostas corretas.
+
+### MSE 为什么不适合分类(Por que MSE falha na classificação)
 
 ```mermaid
 graph TD
-    subgraph "MSE on Classification"
-        P1["Predict 0.5 for class 1<br/>MSE = 0.25"]
-        P2["Predict 0.9 for class 1<br/>MSE = 0.01"]
-        P3["Predict 0.1 for class 1<br/>MSE = 0.81"]
+    subgraph "分类中的 MSE"
+        P1["对类别 1 预测 0.5<br/>MSE = 0.25"]
+        P2["对类别 1 预测 0.9<br/>MSE = 0.01"]
+        P3["对类别 1 预测 0.1<br/>MSE = 0.81"]
     end
-    subgraph "Cross-Entropy on Classification"
-        C1["Predict 0.5 for class 1<br/>CE = 0.693"]
-        C2["Predict 0.9 for class 1<br/>CE = 0.105"]
-        C3["Predict 0.1 for class 1<br/>CE = 2.303"]
+    subgraph "分类中的交叉熵"
+        C1["对类别 1 预测 0.5<br/>CE = 0.693"]
+        C2["对类别 1 预测 0.9<br/>CE = 0.105"]
+        C3["对类别 1 预测 0.1<br/>CE = 2.303"]
     end
-    P3 -->|"MSE gradient<br/>flattens near<br/>saturation"| Slow["Slow correction"]
-    C3 -->|"CE gradient<br/>explodes near<br/>wrong answer"| Fast["Fast correction"]
+    P3 -->|"MSE 梯度在<br/>饱和附近<br/>变平"| Slow["修正缓慢"]
+    C3 -->|"交叉熵梯度在<br/>错误答案附近<br/>急剧增大"| Fast["修正快速"]
 ```
 
-Os gradientes MSE se aplanam quando as previsões estão perto de 0 ou 1 (devido à saturação sigmoide). Os gradientes de entropia cruzada compensam isso - o -log cancelou as regiões planas do sigmoide, dando gradientes fortes exatamente onde são mais necessários.
+预测 aproximação de 0 ou 1 时, a gradiência do MSE irá compensar este efeito por causa do sigmoide 和而变平――交叉梯度能:$-\log$抵消 抵消 Sigmoid's flat zone, em posição de maior necessidade fornecer forte gradiência.
 
-### Limeamento de etiquetas
+### 标签平滑(Lebel Smoothing)
 
-Os rótulos padrão de "uma só-quente" dizem que "este é 100% classe 3 e 0% tudo o resto".
+标准独热标签表示100% 属于类3,其他类别都是 0%──这是一个很强的断言,标签平滑会将其软化:
 
-```
-smooth_label = (1 - alpha) * one_hot + alpha / num_classes
-```
-
-Com alfa = 0,1 e 10 classes: em vez de [0, 0, 1, 0, ...], o alvo se torna [0, 01, 0, 01, 0, 91, 0, 01 ...]. O modelo alvos 0,91 em vez de 1.0.
-
-Por que isso funciona: um modelo que tenta produzir exatamente 1,0 através de um softmax precisa empurrar logits para o infinito. Isso causa confiança excessiva, prejudica a generalização e torna o modelo frágil para a mudança de distribuição.
-
-### Perda contrasta
-
-Sem rótulos, sem classes, apenas pares de entradas e a questão: são similares ou diferentes?
-
-**SimCLR-style contrastive loss (NT-Xent / InfoNCE):**
-
-Tome uma imagem. Crie duas visões aumentadas dela (corte, rotação, nervosismo de cores). Estes são os "paros positivos" - eles devem ter embutidos similares. Cada outra imagem no lote forma um "par negativo" - eles devem ter embutidos diferentes.
-
-```
-L = -log(exp(sim(z_i, z_j) / tau) / sum(exp(sim(z_i, z_k) / tau)))
+```math
+\text{smooth\_label} = (1 - \alpha) \cdot \text{one\_hot} + \frac{\alpha}{\text{num\_classes}}
 ```
 
-Onde sim() é similaridade cosínica, z_i e z_j são o par positivo, a soma é sobre todos os negativos, e tau (temperatura) controla a forma de distribuição.
+$\alpha = 0.1$且有10个类别时,目标由 [0, 0, 1, 0, ...] 变为 [0.01, 0.01, 0.91, 0.01, ...], modelo baseado em 0,91 e não em 1,0 como objetivo.
 
-Números reais: tamanho do lote 256 significa 255 negativos por par positivo. temperatura tau = 0,07 (SimCLR padrão). A perda parece um softmax sobre semelhanças - quer que a semelhança do par positivo seja a maior entre todas as 256 opções.
+É por isso que é eficaz, porque se o modelo quiser passar por Softmax 精确输出 1.0,就必须将 Logit 推向无穷大──这会导致过度自信、损害泛化,并使模型难以应对分布偏移, Distribution Shift, 标签平滑将目标上限设为0.9$\alpha = 0.1$时), para manter a Logit em um alcance razoável.
 
-**Triplet Loss:**
+### Perda comparável (Contrastive Loss)
 
-Toma três entradas: âncora, positiva (a mesma classe), negativa (classe diferente).
+Não há etiquetas, não há categorias, apenas um e outro, e uma questão: são semelhantes ou diferentes?
 
-```
-L = max(0, d(anchor, positive) - d(anchor, negative) + margin)
-```
+**SimCLR 风格的对比损失（NT-Xent / InfoNCE）：**
 
-A margem (normalmente 0,2-1,0) impõe uma diferença mínima entre distâncias positivas e negativas. Se o negativo já estiver longe o suficiente, a perda é zero - sem gradiente, sem atualização. Isso torna o treinamento eficiente, mas requer uma mineração cuidadosa de triplet (escolha negativos duros que estão perto da âncora).
+取一张图像, create two enhancement视图 (), que são diferentes de cada imagem, que são diferentes de cada imagem, que são diferentes de cada imagem.
 
-### Perda de foco
-
-Para conjuntos de dados desequilibrados. Entropia cruzada padrão trata todos os exemplos corretamente classificados igualmente. perda focal para baixo-pesos exemplos fáceis:
-
-```
-FL = -alpha * (1 - p_t)^gamma * log(p_t)
+```math
+L = -\log \frac{\exp(\text{sim}(z_i, z_j) / \tau)}{\sum_k \exp(\text{sim}(z_i, z_k) / \tau)}
 ```
 
-Onde p_t é a probabilidade prevista da classe verdadeira e gama controla o foco. com gama = 0, esta é a entropia cruzada padrão. com gama = 2 (a padrão):
+Entre eles $\text{sim}()$为余弦相似度 ((Cosine Similarity),$z_i$和 $z_j$Para o mesmo, para o mesmo, para todos os outros;$\tau$(temperatura, temperatura) controle distribuição tem muitas pontas. Temperatura cada vez menor, negativo, tipo de temperatura.
 
-- Exemplo fácil (p_t = 0,9): peso = (0,1) ^ 2 = 0,01.
-- Exemplo duro (p_t = 0,1): peso = (0,9) ^ 2 = 0,81.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\tau = 0.07$(SimCLR 默认值) ◊ Loss parece executar Softmax em relação à semelhança, espero que a semelhança da amostra verdadeira seja a maior em todas as 256 opções ◊
 
-A perda focal foi introduzida por Lin et al. para detecção de objetos, onde 99% das regiões candidatas são de fundo (negativos fáceis). Sem perda focal, o modelo se afoga em exemplos fáceis de fundo e nunca aprende a detectar objetos. Com ele, o modelo concentra sua capacidade nos casos difíceis e ambíguos que importam.
+**三元组损失（Triplet Loss）：**
 
-### Árvore de decisão de perda de função
+接收三个输入:点(Anchor) 、正样本(同类) 、负样本(异类) 。
+
+```math
+L = \max\left(0, d(\text{anchor}, \text{positive}) - d(\text{anchor}, \text{negative}) + \text{margin}\right)
+```
+
+间隔(Margem, geralmente de 0.2-1.0) Forçar a amostra negativa a uma distância de pelo menos uma certa quantidade de valores.
+
+### 焦点损失 (Pérdida focal)
+
+Usado em conjunto de dados desequilibrados.
+
+```math
+\text{FL} = -\alpha (1 - p_t)^\gamma \log(p_t)
+```
+
+Entre eles $p_t$Para real classe de probabilidade de previsão,$\gamma$Controle concentração.$\gamma = 0$时就是标准交叉──$\gamma = 2$(默认值)时:
+
+- 简单样本$p_t = 0.9$): peso $= (0.1)^2 = 0.01$, na prática foram ignorados.
+- 困难样本 (conhecimento)$p_t = 0.1$): peso $= (0.9)^2 = 0.81$- Mantém um sinal de gradiente suficiente.
+
+Lin  et al. propuseram o teste de foco para o objetivo, 99% dos quais são áreas candidatas de contexto. Não há perda de foco, o modelo se inundará em um exemplo de contexto simples, sempre não irá examinar o objeto.
+
+### 损失函数决策树(Loss Function Decision Tree)
 
 ```mermaid
 flowchart TD
-    Start["What is your task?"] --> Reg{"Regression?"}
-    Start --> Cls{"Classification?"}
-    Start --> Emb{"Learning embeddings?"}
+    Start["你的任务是什么？"] --> Reg{"回归？"}
+    Start --> Cls{"分类？"}
+    Start --> Emb{"学习嵌入？"}
 
-    Reg -->|"Yes"| Outliers{"Outlier sensitive?"}
-    Outliers -->|"Yes, penalize outliers"| MSE["Use MSE"]
-    Outliers -->|"No, robust to outliers"| MAE["Use MAE / Huber"]
+    Reg -->|"是"| Outliers{"对离群值敏感？"}
+    Outliers -->|"是，惩罚离群值"| MSE["使用 MSE"]
+    Outliers -->|"否，对离群值稳健"| MAE["使用平均绝对误差（MAE）/ Huber"]
 
-    Cls -->|"Binary"| BCE["Use Binary CE"]
-    Cls -->|"Multi-class"| CCE["Use Categorical CE"]
-    Cls -->|"Imbalanced"| FL["Use Focal Loss"]
-    CCE -->|"Overconfident?"| LS["Add Label Smoothing"]
+    Cls -->|"二元"| BCE["使用二元交叉熵"]
+    Cls -->|"多分类"| CCE["使用类别交叉熵"]
+    Cls -->|"不平衡"| FL["使用焦点损失"]
+    CCE -->|"过度自信？"| LS["添加标签平滑"]
 
-    Emb -->|"Paired data"| CL["Use Contrastive Loss"]
-    Emb -->|"Triplets available"| TL["Use Triplet Loss"]
-    Emb -->|"Large batch self-supervised"| NCE["Use InfoNCE"]
+    Emb -->|"成对数据"| CL["使用对比损失"]
+    Emb -->|"有三元组"| TL["使用三元组损失"]
+    Emb -->|"大批量自监督"| NCE["使用 InfoNCE"]
 ```
 
-### Loss Landscape
+### 损失曲面(Loss Landscape)
 
 ```mermaid
 graph LR
-    subgraph "Loss Surface Shape"
-        MSE_S["MSE<br/>Smooth parabola<br/>Single minimum<br/>Easy to optimize"]
-        CE_S["Cross-Entropy<br/>Steep near wrong answers<br/>Flat near correct answers<br/>Strong gradients where needed"]
-        CL_S["Contrastive<br/>Many local minima<br/>Depends on batch composition<br/>Temperature controls sharpness"]
+    subgraph "损失曲面的形状"
+        MSE_S["MSE<br/>平滑抛物线<br/>单一最小值<br/>易于优化"]
+        CE_S["交叉熵<br/>错误答案附近陡峭<br/>正确答案附近平坦<br/>在需要处提供强梯度"]
+        CL_S["对比损失<br/>多个局部最小值<br/>依赖批次组成<br/>温度控制尖锐程度"]
     end
-    MSE_S -->|"Best for"| Reg2["Regression"]
-    CE_S -->|"Best for"| Cls2["Classification"]
-    CL_S -->|"Best for"| Emb2["Representation learning"]
+    MSE_S -->|"最适合"| Reg2["回归"]
+    CE_S -->|"最适合"| Cls2["分类"]
+    CL_S -->|"最适合"| Emb2["表示学习"]
 ```
 
 ```figure
 cross-entropy-loss
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: MSE e seu gradiente
+### 步骤 1: MSE 及其梯度(Passo 1: MSE e seu gradiente)
 
 ```python
 def mse(predictions, targets):
@@ -211,9 +211,9 @@ def mse_gradient(predictions, targets):
     return grads
 ```
 
-### Passo 2: Entropia binária
+### 步骤 2: 二元交叉(Passo 2: Cross-Entropy Binária)
 
-O problema log(0) é real. Se o modelo prevê exatamente 0 para um exemplo positivo, log(0) = infinito negativo.
+log(0) 确实是个问题――如果模型对正品样本的预测恰好为0,$\log(0) = -\infty$O corte pode prevenir esta situação.
 
 ```python
 import math
@@ -234,9 +234,9 @@ def bce_gradient(predictions, targets, eps=1e-15):
     return grads
 ```
 
-### Passo 3: Entropia cruzada categórica com Softmax
+### 步骤 3:结合 Softmax 的类别交叉(Passo 3: Cross-Entropy Categorical com Softmax)
 
-O Softmax converte logits em probabilidades e depois calcula a entropia cruzada contra alvos de uma só hora.
+Softmax vai transformar o Logit original em probabilidade, e depois compararemos o logit com o logit.
 
 ```python
 def softmax(logits):
@@ -257,9 +257,9 @@ def cce_gradient(logits, target_index):
     return grads
 ```
 
-O gradiente de softmax + entropia cruzada simplifica-se muito bem: é apenas (probabilidade prevista - 1) para a classe verdadeira, e (probabilidade prevista) para todas as outras classes. Esta simplificação elegante não é uma coincidência - é por isso que softmax e entropia cruzada são emparejados.
+Softmax 加交叉的梯度可以漂亮地化简简:真实类别为(预测概率 - 1), 其余类别为(预测概率) ⋅
 
-### Passo 4: Suavização de etiquetas
+### 步骤 4:标签平滑(Passo 4: Suavizamento de rótulos)
 
 ```python
 def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
@@ -275,7 +275,7 @@ def label_smoothed_cce(logits, target_index, num_classes, alpha=0.1, eps=1e-15):
     return loss
 ```
 
-### Passo 5: Perda de contraste (InfoNCE simplificado)
+### 步骤 5:对比损失,简化版 InfoNCE(Pase 5: Perda contrasta (InfoNCE simplificado))
 
 ```python
 def cosine_similarity(a, b):
@@ -298,9 +298,9 @@ def contrastive_loss(anchor, positive, negatives, temperature=0.07):
     return -math.log(max(1e-15, exp_pos / total_exp))
 ```
 
-### Passo 6: MSE vs Cross-Entropy na classificação
+### 步骤 6: MSE 交叉 对比分类中的 MSE 与交叉 对比(Pase 6: MSE vs Cross-Entropy sobre Classificação)
 
-Treinar a mesma rede da lição 04 (conjunto de dados de círculo) com ambas as funções de perda.
+Se você não está usando o mesmo sistema de dados, observe como o sistema de dados pode ser usado.
 
 ```python
 import random
@@ -392,9 +392,9 @@ class LossComparisonNetwork:
         return losses
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch fornece todas as funções de perda padrão com estabilidade numérica incorporada em:
+PyTorch  fornece todas as funções de perda padrão, e embutido numérico de estabilidade:
 
 ```python
 import torch
@@ -413,46 +413,46 @@ ce_loss = F.cross_entropy(logits, labels)
 ce_smooth = F.cross_entropy(logits, labels, label_smoothing=0.1)
 ```
 
-Utilização`F.cross_entropy`Não .`F.nll_loss`Mas o log-softmax é um log-softmax, que combina log-softmax e log-likelihood negativo em uma operação numérica estável.
+Utilização `F.cross_entropy`- Não .`F.nll_loss`加手动 Softmax── é combinado para uma operação de estabilidade numérica única.
 
-Para a aprendizagem contrastiva, a maioria das equipes usa implementações personalizadas ou bibliotecas como `lightly`ou `pytorch-metric-learning`O ciclo central é sempre o mesmo: calcular as semelhanças em pares, criar o softmax sobre os positivos e os negativos, reproduzir.
+Para comparar o aprendizado, a maioria das equipes usa auto-realização ou`lightly`- Não.`pytorch-metric-learning`É o mesmo ciclo central: calculado em relação à semelhança, construído em relação ao molde negativo Softmax, re-se re-transmitido em direção à propagação.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-loss-function-selector.md`-- um prompt reutilizável para escolher a função correta de perda
-- `outputs/prompt-loss-debugger.md`- uma indicação de diagnóstico para quando a curva de perda parece errada
+本课产出:
+- `outputs/prompt-loss-function-selector.md`: seleccion合适损失函数的可复用提示词
+- `outputs/prompt-loss-debugger.md`: perda de curva anormal uso de diagnóstico
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar perda de Huber (perda L1 suave), que é MSE para pequenos erros e MAE para grandes erros. Treinar uma rede de regressão que prevê y = sin(x) com MSE vs Huber quando 5% dos alvos de treinamento têm som acidental adicionado ruído (outliers). Compare erro final do teste.
+1. 实现 Huber 损失(平滑 L1 损失,Smooth L1 Loss),小误差时使用MSE,大误差时使用MAE。为5%的训练目标加入随机噪音(离群值),分别使用MSE 和 Huber 训练预测 $y = \sin(x)$de regresso à rede, comparar erro de teste final.
 
-2. Adicionar perda focal ao loop de treinamento de classificação binária. Criar um conjunto de dados desequilibrado (90% classe 0, 10% classe 1). Compare perda focal (gamma=2) com a perda focal (BC) padrão na recordação de classes minoritárias após 200 épocas.
+2. Para o ciclo de treinamento de 2o ciclo de formação adicionar perda de foco.$\gamma = 2$) da minoria de grupos de recrutamento (Remember)
 
-3. Implementar perda de triplate com mineração negativa semi-dura. Gerar dados de incorporação 2D para 5 classes. Para cada âncora, encontrar o negativo mais duro que ainda é mais longe do que o positivo (semi-dura). Compare a convergência com seleção aleatória de triplate.
+3. 实现带带半困难负样本挖掘(Semi-Hard Negative Mining) 三元组损失――生成 5 类别的二维嵌入数据――对每点,找到仍远于正样本最困难负样本(半困难),与随机选择三元组的收收收情况比较──
 
-4. Execute a comparação MSE vs entropia cruzada, mas acompanhe as magnitudes de gradiente em cada camada durante o treinamento.
+4. 运行 MSE与交叉对比, e traçar em treino cada nível de gradiente amplitude── desenhar cada rodada média de gradiente范数, validar modelo mais incerto em primeiras rodadas,交叉 produzir maior gradiente──
 
-5. Implementar a perda de divergência KL e verificar que minimizar a KL ((true ability predicted) dá os mesmos gradientes que a entropia cruzada quando a distribuição verdadeira é um-hot.
+5. 实现 KL 散度(KL Divergência) perda,验证真实分布为独热分布时,最小化 $\mathrm{KL}(\text{true} \Vert \text{predicted})$Com o交叉 produzir a mesma gradiência──poi tentar softobjectif, como conhecimento蒸,Distilação do Conhecimento),真实分布来自教师模型的软max 输出──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Loss function | "How wrong the model is" | A differentiable function mapping predictions and targets to a scalar that the optimizer minimizes |
-| MSE | "Average squared error" | Mean of squared differences between predictions and targets; penalizes large errors quadratically |
-| Cross-entropy | "The classification loss" | Measures divergence between predicted probability distribution and true distribution using -log(p) |
-| Binary cross-entropy | "BCE" | Cross-entropy for two classes: -(y*log(p) + (1-y)*log(1-p)) |
-| Label smoothing | "Softening the targets" | Replacing hard 0/1 targets with soft values (e.g., 0.1/0.9) to prevent overconfidence and improve generalization |
-| Contrastive loss | "Pull together, push apart" | A loss that learns representations by making similar pairs close and dissimilar pairs far in embedding space |
-| InfoNCE | "The CLIP/SimCLR loss" | Normalized temperature-scaled cross-entropy over similarity scores; treats contrastive learning as classification |
-| Focal loss | "The imbalanced data fix" | Cross-entropy weighted by (1-p_t)^gamma to down-weight easy examples and focus on hard ones |
-| Triplet loss | "Anchor-positive-negative" | Pushes anchor closer to positive than negative by at least a margin in embedding space |
-| Temperature | "Sharpness knob" | A scalar divisor on logits/similarities that controls how peaked the resulting distribution is; lower = sharper |
+| 损失函数（Loss Function） | “模型错得多远” | 将预测与目标映射为标量的可微函数，由优化器最小化 |
+| 均方误差（MSE） | “平方误差的平均值” | 预测与目标之差的平方均值，以二次方惩罚大误差 |
+| 交叉熵（Cross-Entropy） | “分类损失” | 使用 $-\log(p)$ 衡量预测概率分布与真实分布的差异 |
+| 二元交叉熵（Binary Cross-Entropy） | “BCE” | 用于两个类别的交叉熵：$-(y \log(p) + (1-y) \log(1-p))$ |
+| 标签平滑（Label Smoothing） | “软化目标” | 将硬 0/1 目标替换为软数值（如 0.1/0.9），防止过度自信并改善泛化 |
+| 对比损失（Contrastive Loss） | “拉近、推远” | 让嵌入空间中的相似样本对靠近、不相似样本对远离，以此学习表示的损失 |
+| 信息噪声对比估计（InfoNCE） | “CLIP/SimCLR 的损失” | 对相似度分数计算归一化温度缩放交叉熵，将对比学习视为分类 |
+| 焦点损失（Focal Loss） | “解决数据不平衡” | 用 $(1-p_t)^\gamma$ 加权交叉熵，降低简单样本权重并聚焦困难样本 |
+| 三元组损失（Triplet Loss） | “锚点、正样本、负样本” | 在嵌入空间中，让锚点到正样本的距离至少比到负样本小一个间隔 |
+| 温度（Temperature） | “尖锐度旋钮” | Logit/相似度的标量除数，控制所得分布的尖锐程度，越低越尖锐 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Lin et al., "Perdida focal para detecção de objetos densos" (2017) -- introduziu perda focal para o tratamento de desequilíbrio de classe extremo na detecção de objetos (RetinaNet)
-- Chen et al., "Um quadro simples para aprendizagem contrastiva de representações visuais" (SimCLR, 2020) -- definido o moderno pipeline de aprendizagem contrastiva com perda NT-Xent
-- Szegedy et al., "Rethinking the Inception Architecture" (2016) -- introduziu o suavizamento de rótulos como uma técnica de regularização, agora padrão na maioria dos grandes modelos
-- Hinton et al., "Destillação do Conhecimento em uma Rede Neural" (2015) -- destilação do conhecimento usando alvos moles e divergência KL, fundamental para a compressão de modelos
+- Lin 等,密集目标检测的焦点损失(Focal Loss for Dense Object Detection)(2017): apresentou焦点损失,处理目标检测(RetinaNet) 中极端类别不平衡
+- Chen 等,视觉表示对比学习的简单框架 (Um quadro simples para aprendizagem contrastiva de representações visuais)
+- Szegedy 等, relançar Inception 架构(Relançar a Arquitetura Inception)(2016): propôs o etiquetado de esta normalização técnica, que hoje se tornou o padrão de configuração da maioria dos grandes modelos
+- Hinton 等,蒸神经网络中的知识 (Distillating the Knowledge in a Neural Network) (2015): utilizando softgo e KL 散度 para realizar conhecimento

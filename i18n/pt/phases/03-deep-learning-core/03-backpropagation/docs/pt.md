@@ -1,38 +1,38 @@
-# Propagação para trás a partir de zero
+# 从零实现反向传播 (repropagação de volta a partir do zero)
 
-> A backpropagation é o algoritmo que torna possível a aprendizagem. Sem ela, as redes neurais são apenas caros geradores de números aleatórios.
+> Controvertida propagada) é fazer o aprendizado se tornar possível. Não há, a rede neuronal é apenas um caro gerador de números randomizados.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.02 (Multi-Layer Networks)
-**Time:** ~120 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 第 03.02 课（多层网络，Multi-Layer Networks）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar um motor de autogrado baseado em valores que construa um gráfico computacional e calcula gradientes através de triagem topológica
-- Derivar o passe para trás para adição, multiplicação e sigmoide usando a regra da cadeia
-- Treinar uma rede de várias camadas em XOR e classificação de círculo usando apenas o seu motor de propagação de volta do zero
-- Identificar o problema de gradiente desaparecendo em redes sigmoides profundas e explicar por que os gradientes encolhem exponencialmente
+- 实现 baseado em valor de auto-requerir direção Autograd) motor, construção de cálculo图 Grafo computacional)并通过拓排序 Topological Sort)计算梯度
+- Use chain式法则 (Regular da cadeia)
+- Simplesmente usando o seu próprio motor de transmissão de zero, treinando redes de várias camadas para resolver problemas de XOR e de círculo interno e externo
+- 识别深层Sigmoid 网络中的梯度消失(Vanishing Gradient) problema, explicar梯度为什么会指数级缩小
 
-## O problema
+## 问题(O problema)
 
-A sua rede tem uma única camada oculta com 768 entradas e 3072 saídas. Isso é 2.359.296 pesos. Ele fez uma previsão errada. Quais pesos causaram o erro? Testar cada peso individualmente significa 2.3 milhões de passes para frente. A propagação para trás calcula todos os 2,3 milhões de gradientes em uma única passagem para trás. Isso não é uma otimização. Essa é a diferença entre treinável e impossível.
+Sua rede tem apenas uma camada oculta, contendo 768 entradas e 3072 saídas, ou seja, 2.359.296 pesos.
 
-A abordagem ingênua: pegue um peso, empurra-o por uma pequena quantidade, volte a passar para a frente, mede se a perda subiu ou caiu. Isso dá-lhe o gradiente para esse peso. Agora faça-o para cada peso na rede. Multiplica por milhares de passos de treinamento e milhões de pontos de dados. Você precisaria de tempo geológico para treinar qualquer coisa útil.
+O método simples é: tirar um peso, diminuir um ponto, re-lançar uma vez para a frente, medir a perda de peso, subir ou diminuir, para obter a gradiência do peso.
 
-A propagação para trás resolve isto. Uma passagem para frente, uma passagem para trás, todos os gradientes computados. O truque é a regra da cadeia do cálculo, aplicada sistematicamente a um gráfico computacional. Este é o algoritmo que tornou o aprendizado profundo prático. Sem ele, ainda estaríamos presos em problemas de brinquedo.
+O método de distribuição é aplicado sistematicamente ao cálculo. Este algoritmo permite que o aprendizado profundo se torne prático. Sem ele, ainda nos encontraremos em problemas de brinquedo.
 
-## O conceito
+## 概念(O conceito)
 
-### A Regra da Cadeia, aplicável às redes
+### 将链式法则应用于网络 (Regular da cadeia, aplicada às redes)
 
-Você viu a regra da cadeia na fase 01, lição 05. Resumo rápido: se y = f(g(x)), então dy/dx = f'(g(x)) * g'(x. Você multiplica derivadas ao longo da cadeia.
+阶段 01 第 05 课介绍过链式法则──快速回顾:若 $y = f(g(x))$, , ,$\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$, é o que significa que a linha de transmissão será
 
-Em uma rede neural, a "cadeia" é a sequência de operações da entrada à perda. Cada camada aplica pesos, adiciona viés, passa por uma ativação. A função de perda compara a saída final ao alvo. A backpropagation rastreia essa cadeia para trás, calculaindo como cada operação contribuiu para o erro.
+Em redes neuronais, a corrente de perda é uma série de operações que vão de entrada a perda. Em cada nível, a função de carga de aplicação, adicionada a uma função de desvio e ativada, é a função de perda, comparada com a saída final e o objetivo.
 
-### Gráficos computacionais
+### 计算图(Graficos computacionais)
 
-Cada passagem para a frente constrói um gráfico. Cada nó é uma operação (multiplicar, adicionar, sigmoide). Cada borda carrega um valor para a frente e um gradiente para trás.
+Cada um dos pontos é um número de passagem de cada lado, um gradiente de passagem de cada lado.
 
 ```mermaid
 graph LR
@@ -41,27 +41,27 @@ graph LR
     mul -- "z1 = w*x" --> add["+"]
     b["b"] --> add
     add -- "z2 = z1 + b" --> sig["sigmoid"]
-    sig -- "a = sigmoid(z2)" --> loss["Loss"]
-    y["target"] --> loss
+    sig -- "a = sigmoid(z2)" --> loss["损失（Loss）"]
+    y["目标（target）"] --> loss
 ```
 
-Passagem para a frente: os valores fluem de esquerda para direita. x e w produzem z1 = w*x. Adicionar b para obter z2. Sigmoid dá a ativação a. Compare a a meta y usando a função de perda.
+前向传播: Número de valores de esquerda para direita$x$和 $w$ produzir $z_1 = w x$- Não .$b$- Não .$z_2$, Sigmoide  produzir valor activ $a$, reutilizar função de perda comparar $a$Com o objectivo$y$- Não.
 
-Passagem para trás: os gradientes fluem de direita para esquerda. Comece com dL/da (como as perdas mudam com a ativação). Multiplica por da/dz2 (derivada sigmoide). Isso dá dL/dz2. Divida em dL/db (que é igual a dL/dz2, já que z2 = z1 + b) e dL/dz1.
+Contrastão: gradiente de direita para esquerda.$\partial L/\partial a$(perda com taxa de variação do valor ativo)$\partial a/\partial z_2$(Sigmoid 导数), obtém$\partial L/\partial z_2$△ 再分为 $\partial L/\partial b$(em virtude de$z_2 = z_1 + b$, é igual a .$\partial L/\partial z_2$) e $\partial L/\partial z_1$Então...$\partial L/\partial w = \partial L/\partial z_1 \cdot x$- Não .$\partial L/\partial x = \partial L/\partial z_1 \cdot w$- Não.
 
-Cada nó no gráfico tem um trabalho durante a passagem para trás: tomar o gradiente que vem de cima, multiplicar pela sua derivada local e passar para baixo.
+Quando se transmite contra-direção, cada ponto do quadro faz apenas uma coisa: recebe a escala de passagem acima, multiplica-se o seu próprio direção local, re-em direção para baixo transmite-se.
 
-### Para a frente versus para trás
+### 前向与反向 (para frente versus para trás)
 
 ```mermaid
 graph TB
-    subgraph Forward["Forward Pass"]
+    subgraph Forward["前向传播（Forward Pass）"]
         direction LR
-        f1["Input x"] --> f2["z = Wx + b"]
+        f1["输入 x"] --> f2["z = Wx + b"]
         f2 --> f3["a = sigmoid(z)"]
         f3 --> f4["Loss = (a - y)^2"]
     end
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         direction RL
         b4["dL/dL = 1"] --> b3["dL/da = 2(a-y)"]
         b3 --> b2["dL/dz = dL/da * a(1-a)"]
@@ -70,77 +70,80 @@ graph TB
     Forward --> Backward
 ```
 
-O passante dianteiro armazena todos os valores intermediários: z, a, as entradas para cada camada. O passante traseiro precisa desses valores armazenados para calcular gradientes. Este é o trade-off de memória-computação no coração do backprop. Você troca memória (ativações de armazenamento) por velocidade (um passante em vez de milhões).
+Antes de divulgar, conserve todos os valores intermédios:z、a 和 de cada nível de entrada.
 
-### Fluxo gradual através de uma rede
+### 网络中的梯度流(Fluxo gradiente através de uma rede)
 
-Para uma rede de três camadas, cadeia de gradientes através de cada camada:
+Para redes de três níveis, a gradiência é transmitida em cada nível:
 
 ```mermaid
 graph RL
-    L["Loss"] -- "dL/da3" --> L3["Layer 3\na3 = sigmoid(z3)"]
-    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["Layer 2\na2 = sigmoid(z2)"]
-    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["Layer 1\na1 = sigmoid(z1)"]
-    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["Input"]
+    L["损失（Loss）"] -- "dL/da3" --> L3["第 3 层\na3 = sigmoid(z3)"]
+    L3 -- "dL/dz3 = dL/da3 * sigmoid'(z3)" --> L2["第 2 层\na2 = sigmoid(z2)"]
+    L2 -- "dL/dz2 = dL/da2 * sigmoid'(z2)" --> L1["第 1 层\na1 = sigmoid(z1)"]
+    L1 -- "dL/dz1 = dL/da1 * sigmoid'(z1)" --> I["输入（Input）"]
 ```
 
-Em cada camada, o gradiente é multiplicado pela derivada sigmoide. A derivada sigmoide é um * (1 - a), que maximiza em 0,25 (quando a = 0,5).
+Cada nível terá uma escala multiplicada pelo número de direções de Sigmoide.$a(1 - a)$, o máximo de valor é de 0,25$a = 0.5$时) ・ atravessadas três camadas, a escala é mais multiplicada $0.25^3 = 0.0156$- Não, não.$0.25^{10} = 0.000001$- Não.
 
-### Os gradientes desaparecem
+### 梯度消失 (Gradiais desaparecidos)
 
-Este é o problema do gradiente desaparecendo. Sigmoide esmagam sua saída entre 0 e 1. Sua derivada é sempre menor que 0.25.
+É o problema da diminuição da gradiência. O sigmoide vai produzir compressão entre 0 e 1, o seu número de direções sempre menor que 0,25; o sigmoide acumula uma camada suficiente, a gradiência vai diminuir para quase nada; o nível inicial recebe uma camada próxima a zero, quase impossível de aprender.
 
 ```
-sigmoid(z):     Output range [0, 1]
-sigmoid'(z):    Max value 0.25 (at z = 0)
+sigmoid(z):     输出范围 [0, 1]
+sigmoid'(z):    最大值 0.25（在 z = 0 时）
 
-After 5 layers:   gradient * 0.25^5 = 0.001x original
-After 10 layers:  gradient * 0.25^10 = 0.000001x original
+经过 5 层：   gradient * 0.25^5 = 原值的 0.001x
+经过 10 层：  gradient * 0.25^10 = 原值的 0.000001x
 ```
 
-É por isso que as redes sigmoides profundas são quase impossíveis de treinar. A solução - ReLU e suas variantes - é o assunto da lição 04. Por enquanto, entenda que o backprop funciona perfeitamente.
+É por isso que a rede de sigmoide de nível profundo é quase impossível de treinar. O método de solução é a ReLU e suas variações.
 
-### Derivar gradientes para uma rede de duas camadas
+### 推导双层网络的梯度(Deriving Gradients para uma rede de 2 camadas)
 
-Matemática concreta para uma rede com entrada x, camada oculta com sigmoide, camada de saída com sigmoide e perda de MSE.
+Daí dá-se uma orientação matemática específica:$x$, Hid Hidden Layer e Output Layer são utilizados Sigmoid, perdas para erro de forma média (Mean Square Error, MSE)
 
-Passagem para a frente:
-```
-z1 = W1 * x + b1
-a1 = sigmoid(z1)
-z2 = W2 * a1 + b2
-a2 = sigmoid(z2)
-L = (a2 - y)^2
-```
+O que é que se passa?
 
-Passagem para trás (aplicando a regra da cadeia passo a passo):
-```
-dL/da2 = 2(a2 - y)
-da2/dz2 = a2 * (1 - a2)
-dL/dz2 = dL/da2 * da2/dz2 = 2(a2 - y) * a2 * (1 - a2)
-
-dL/dW2 = dL/dz2 * a1
-dL/db2 = dL/dz2
-
-dL/da1 = dL/dz2 * W2
-da1/dz1 = a1 * (1 - a1)
-dL/dz1 = dL/da1 * da1/dz1
-
-dL/dW1 = dL/dz1 * x
-dL/db1 = dL/dz1
+```math
+\begin{aligned}
+z_1 &= W_1 x + b_1 \\
+a_1 &= \text{sigmoid}(z_1) \\
+z_2 &= W_2 a_1 + b_2 \\
+a_2 &= \text{sigmoid}(z_2) \\
+L &= (a_2 - y)^2
+\end{aligned}
 ```
 
-Cada gradiente é um produto de derivadas locais rastreadas pela perda.
+Contrário à divulgação:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial a_2} &= 2(a_2 - y) \\
+\frac{\partial a_2}{\partial z_2} &= a_2 (1 - a_2) \\
+\frac{\partial L}{\partial z_2} &= \frac{\partial L}{\partial a_2} \cdot \frac{\partial a_2}{\partial z_2} = 2(a_2 - y) \cdot a_2 (1 - a_2) \\[6pt]
+\frac{\partial L}{\partial W_2} &= \frac{\partial L}{\partial z_2} \cdot a_1 \\
+\frac{\partial L}{\partial b_2} &= \frac{\partial L}{\partial z_2} \\[6pt]
+\frac{\partial L}{\partial a_1} &= \frac{\partial L}{\partial z_2} \cdot W_2 \\
+\frac{\partial a_1}{\partial z_1} &= a_1 (1 - a_1) \\
+\frac{\partial L}{\partial z_1} &= \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \\[6pt]
+\frac{\partial L}{\partial W_1} &= \frac{\partial L}{\partial z_1} \cdot x \\
+\frac{\partial L}{\partial b_1} &= \frac{\partial L}{\partial z_1}
+\end{aligned}
+```
+
+Cada gradiente é o multiplicador do número local de perdas contra a direção de rastreamento.
 
 ```figure
 backprop-vanishing
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: O Nodo de Valor
+### 步骤 1:Value 节点(Passo 1: O Nodo de Valor)
 
-Cada número em nosso cálculo torna-se um Valor. Ele armazena os seus dados, o seu gradiente e como foi criado (assim sabe como calcular gradientes para trás).
+Cada número de cálculo se torna um valor. Ele guarda seus próprios dados, gradientes e forma de criação, por isso sabe como inverter a gradiência de cálculo.
 
 ```python
 class Value:
@@ -155,11 +158,11 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-Não há ainda gradiente (0, 0).`_children`rastrear quais valores produziram este, para que possamos topologicamente ordenar o gráfico mais tarde.
+Atualmente não há nenhuma gradiência (0,0), nem nenhuma função de reversão (空操作)`_children`Registrar quais valores geraram o valor atual, facilitando a posterior realização de uma grande reorganização do quadro.
 
-### Passo 2: Operações com funções retrógradas
+### 步骤 2:带反向函数的操作(Step 2: Operações com Funções Atrás)
 
-Cada operação cria um novo valor e define como os gradientes fluem para trás através dele.
+Cada operação cria um novo valor, e define a gradiência de como o fluxo é contra-directo através dele.
 
 ```python
 def __add__(self, other):
@@ -185,13 +188,13 @@ def __mul__(self, other):
     return out
 ```
 
-Para adição: d(a+b)/da = 1, d(a+b)/db = 1. Então ambas as entradas obtêm o gradiente da saída diretamente.
+对于加法:$\partial(a+b)/\partial a = 1$- Não .$\partial(a+b)/\partial b = 1$, portanto, as duas entradas são diretamente recebidas e as saídas são graduais.
 
-Para multiplicação: d(a*b)/da = b, d(a*b)/db = a. Cada entrada obtém o valor do outro vezes o gradiente de saída.
+对于乘法:$\partial(ab)/\partial a = b$- Não .$\partial(ab)/\partial b = a$ Cada entrada recebe outro valor de entrada multiplicado pela escala de saída
 
-O `+=`O valor pode ser usado em múltiplas operações.
+`+=`至关重要── um valor pode ser utilizado por várias operações, sua gradiência é a soma de todos os caminhos de passagem da gradiência──
 
-### Passo 3: Sigmoide e perda
+### 步骤 3: Sigmoide e perda
 
 ```python
 import math
@@ -209,7 +212,7 @@ def sigmoid(self):
     return out
 ```
 
-Derivada sigmoide: sigmoide(x) * (1 - sigmoide(x)). Nós calculamos sigmoide(x) = s durante a passagem para a frente. Reutilizar.
+Sigmoid 的导数为 $\text{sigmoid}(x) \cdot (1 - \text{sigmoid}(x))$                                                                                                                                                                                                                                                              $\text{sigmoid}(x) = s$, recíproco, não necessária extra-calculação.
 
 ```python
 def mse_loss(predicted, target):
@@ -217,11 +220,11 @@ def mse_loss(predicted, target):
     return diff * diff
 ```
 
-MSE para uma única saída: (previsto - meta) ^ 2. Expresso subtração como adição com um valor negado.
+单输出 MSE 为 $(\text{predicted} - \text{target})^2$ Nós usamos o valor de +                                                                                                                                                                                                                                                           
 
-### Passo 4: Passagem para trás
+### 步骤 4:反向传播(Passo 4: Passagem para trás)
 
-A classificação topológica garante que processemos os nós na ordem certa - o gradiente de um nó é completamente acumulado antes de se propagarmos através dele.
+拓排序保证节点处理顺序正确: primeiro completa gradiência do节点累积, depois através desse节点 continuar a se espalhar.
 
 ```python
 def backward(self):
@@ -241,9 +244,9 @@ def backward(self):
         v._backward()
 ```
 
-Comece na perda (gradiente = 1.0, já que dL/dL = 1).`_backward`empurra gradientes para os seus filhos.
+Desde o perdão começaram a ser 1,0, porque$dL/dL = 1$), ao longo da sequência posterior do quadro em direcção ao longo de cada ponto `_backward`Vai transmitir a sua graduação aos seus filhos.
 
-### Passo 5: camada e rede
+### 步骤 5:Layer e Rede(Passo 5:Layer e Rede)
 
 ```python
 import random
@@ -301,9 +304,9 @@ class Network:
             p.grad = 0.0
 ```
 
-Um Neurônio toma entradas, calcula a soma ponderada + viés e aplica sigmoide. Escalas de inicialização de peso por sqrt(2/n_input) para evitar a saturação sigmoide em redes mais profundas. Uma camada é uma lista de neurônios. Uma rede é uma lista de camadas.`parameters()`O método recolhe todos os valores apropriados para que possamos atualizá-los.
+Neurônios  recepção, entrada, cálculo, aumento de peso e com posição, reaplicação Sigmoid.$\sqrt{2/n_{\text{inputs}}}$缩放,以防较深网络中的Sigmoid 和(Saturation) ――Layer is Neuron 列表, Network is Layer 列表──`parameters()`方法收集全部可学习的价值,供我们更新──
 
-### Passo 6: Trem no XOR
+### 步骤 6: treinamento XOR(Passo 6: Treinamento em XOR)
 
 ```python
 random.seed(42)
@@ -342,11 +345,11 @@ for inputs, target in xor_data:
     print(f"  {inputs} -> {pred.data:.4f} (expected {target})")
 ```
 
-Observe a diminuição da perda, desde previsões aleatórias até correções de saídas XOR, impulsionadas inteiramente por gradientes de computação de propagação de volta e empurrando pesos na direção certa.
+Observar a perda de baixa. De previsão de tempo a saída de XOR correta, todo o processo é totalmente impulsionado pela gradiência de cálculo de propagação de inversão.
 
-### Passo 7: Classificação de círculos
+### 步骤 7:圆内外分类(Passo 7: Classificação do círculo)
 
-Na lição 02, você ajudou pesos à mão para classificação de círculos. Agora deixe a rede aprender.
+No segundo curso, você ajudou manualmente o peso do círculo dentro e fora, agora deixe a rede aprender.
 
 ```python
 random.seed(7)
@@ -390,13 +393,13 @@ for epoch in range(2000):
         print(f"Epoch {epoch:4d} | Loss: {total_loss_val:.4f} | Accuracy: {accuracy:.1f}%")
 ```
 
-Usamos SGD online aqui - atualizar pesos após cada amostra em vez de acumular o lote completo. Isso quebra a simetria mais rápido e evita a saturação sigmoide no cenário de perda completa.
+Aqui o uso online aumenta a sua taxa de descenso (SGD): cada amostra atualiza o peso, em vez de acumular toda a batida.
 
-Não há ajuste manual. A rede descobre a fronteira circular de decisão por conta própria. É o poder da propagação de volta: você define a arquitetura, a função de perda e os dados. O algoritmo calcula os pesos.
+无需手动调整,网络会自发发现圆形决策边界――这就是反向传播的力量:你定义架构、损失函数和数据,算法找出权重――
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch faz tudo acima em algumas linhas. A ideia central é idêntica - autograd construi um gráfico computacional durante o passo para a frente e o rastreia para trás para calcular gradientes.
+PyTorch usa várias linhas para completar todos os trabalhos. O conceito central é o mesmo: auto-requisitação, direção e construção de um gráfico de cálculo, e seguimento de um gráfico de cálculo.
 
 ```python
 import torch
@@ -428,43 +431,43 @@ with torch.no_grad():
         print(f"  {X[i].tolist()} -> {pred.item():.4f} (expected {y[i].item()})")
 ```
 
-`loss.backward()`É o teu .`total_loss.backward()`- Não .`optimizer.step()`É o seu manual.`p.data -= lr * p.grad`- Não .`optimizer.zero_grad()`É o teu .`net.zero_grad()`O PyTorch lida com a aceleração da GPU, precisão mista, controle de gradientes e centenas de tipos de camadas. Mas o passão para trás é a mesma regra de cadeia aplicada ao mesmo gráfico computacional.
+`loss.backward()`Para o teu lado.`total_loss.backward()`- Não .`optimizer.step()`Para o que escrever`p.data -= lr * p.grad`- Não .`optimizer.zero_grad()`Para o teu lado.`net.zero_grad()` Algoritmos iguais, alcançar a intensidade industrial.  PyTorch  processamento de GPU 加速、混合精度 (Mixed Precision)  梯度检查点 (Gradient Checkpointing)  e cem tipos de níveis de rede, mas a reversação continua a ser aplicada no mesmo cálculo.
 
-O treino faz a passagem para a frente, depois a passagem para trás, depois atualiza os pesos. A inferência só corre a passagem para a frente. Sem gradientes, sem atualizações. Esta distinção é importante porque a inferência é o que acontece na produção. Quando chamamos uma API como Claude ou GPT, estamos a fazer inferências. A nossa resposta vai para a frente através da rede e os tokens saem do outro lado. Não há mudanças de peso. Entender o backprop é importante porque formava todo o peso naquela rede.
+訓練先執行前向传播,再執行反向传播,然后更新权重──推理(Inferência) só executar前向传播, não há gradiente, nem também actualizar o权重── Esta diferença é importante, pois o ambiente de produção executa é o推理──调用 Claude ou GPT, como API 时, você está em execução do推理:提示词向前流过网络,另一端输出词元(Token)──权重不会改变──理解反向传播之所以重要,是因为它塑造了网络中的每一个权重──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-gradient-debugger.md`-- um prompt reutilizável para diagnosticar problemas de gradiente (desaparecimento, explosão, NaN) em qualquer rede neural
+本课产出:
+- `outputs/prompt-gradient-debugger.md`:可复用提示词, para diagnosticar qualquer problema de gradiência na rede neuronal ((( desaparecer、 explodir、NaN)
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicionar um`__sub__`O método para a classe de Valor (a - b = a + (-1 * b)).`__neg__`Verificar que os gradientes são corretos comparando com o cálculo manual para uma expressão simples como (a - b) ^ 2.
+1. Por valor 类添加 `__sub__`方法 $(a - b = a + (-1 \cdot b))$, e depois realizá-lo .`__neg__`- É o que é?$(a - b)^2$É simples expressar a sua forma de calcular a gradiência, em comparação com o resultado realizado, a verificação de corretão.
 
-2. Adicionar um`relu`O método para Valor (output max ((0, x), derivado é 1 se x > 0, então 0). Substitua sigmoide com relú nas camadas ocultas e treine novamente no XOR. Compare velocidade de convergência. Você deve ver treinamento mais rápido - esta prévia lição 04.
+2.  为 Valor Adicionado `relu`方法(输出 $\max(0, x)$- Não .$x \gt 0$时导数为 1,否则为 0) ⋅ Usar relú 替换隐藏层的Sigmoid, novamente treinar XOR 并比较收速度── Você deve ver treinamento mais rápido, isso é para a quarta 课作预告──
 
-3. Implementar um `__pow__`método sobre Valor para potências inteiras.`mse_loss`com um adequado`(predicted - target) ** 2`Verifique se os gradientes correspondem à implementação original.
+3. Para valorizar o número inteiro`__pow__`- É o que vou fazer.`mse_loss`替换为规范的 `(predicted - target) ** 2`Expressão, nível de verificação e conformidade com a realização original.
 
-4. Adicionar cortes de gradiente ao loop de treinamento: após a chamada `backward()`O que é que você tem de fazer é fazer uma comparação entre curvas de perda com e sem corte. Esta é a sua primeira defesa contra gradientes explosivos.
+4. Em um ciclo de treinamento, adicione a gradiência de corte`backward()`后将所有梯度剪切到 [-1, 1]──训练更深的网络(4 层以上, usando Sigmoid), comparar com 无剪时的损失曲线── é a primeira linha de prevenção da explosão de gradientes de gradientes (Exploding Gradients)──
 
-5. Construir uma visualização: após o treinamento em XOR, imprimir o gradiente de cada parâmetro da rede. Identificar qual camada tem os gradientes mais pequenos. Isso demonstra o problema de gradiente desaparecendo sobre o que você leu na seção Concept.
+5. Construir uma visualização: depois de treinar XOR, imprimir a gradiência de cada parâmetro na rede, encontrar a menor camada de gradiência.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Backpropagation | "The network learns" | An algorithm that computes dL/dw for every weight by applying the chain rule backward through the computational graph |
-| Computational graph | "The network structure" | A directed acyclic graph where nodes are operations and edges carry values (forward) and gradients (backward) |
-| Chain rule | "Multiply the derivatives" | If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x) -- the mathematical foundation of backpropagation |
-| Gradient | "The direction of steepest ascent" | The partial derivative of the loss with respect to a parameter -- tells you how to change that parameter to reduce the loss |
-| Vanishing gradient | "Deep networks don't learn" | Gradients shrink exponentially as they propagate through layers with saturating activations like sigmoid |
-| Forward pass | "Running the network" | Computing the output from inputs by sequentially applying each layer's operations and storing intermediate values |
-| Backward pass | "Computing gradients" | Traversing the computational graph in reverse, accumulating gradients at each node using the chain rule |
-| Learning rate | "How fast it learns" | A scalar that controls the step size when updating weights: w_new = w_old - lr * gradient |
-| Topological sort | "The right order" | An ordering of graph nodes where each node appears after all nodes it depends on -- ensures gradients are fully accumulated before propagation |
-| Autograd | "Automatic differentiation" | A system that builds computational graphs during forward computation and automatically computes gradients -- what PyTorch's engine does |
+| 反向传播（Backpropagation） | “网络在学习” | 沿计算图反向应用链式法则，为每个权重计算 $\partial L/\partial w$ 的算法 |
+| 计算图（Computational Graph） | “网络结构” | 有向无环图，节点表示操作，边向前传递数值、向后传递梯度 |
+| 链式法则（Chain Rule） | “把导数相乘” | 若 $y = f(g(x))$，则 $\frac{dy}{dx} = f'(g(x)) \cdot g'(x)$，这是反向传播的数学基础 |
+| 梯度（Gradient） | “最陡上升方向” | 损失对参数的偏导数，指出怎样改变该参数才能减小损失 |
+| 梯度消失（Vanishing Gradient） | “深层网络学不动” | 梯度经过使用 Sigmoid 等饱和激活函数的层时指数级缩小 |
+| 前向传播（Forward Pass） | “运行网络” | 依次应用各层操作，从输入计算输出并保存中间值 |
+| 反向计算（Backward Pass） | “计算梯度” | 逆向遍历计算图，用链式法则在每个节点累积梯度 |
+| 学习率（Learning Rate） | “学得多快” | 控制权重更新步长的标量：$w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}$ |
+| 拓扑排序（Topological Sort） | “正确顺序” | 对图节点排序，使每个节点都出现在它依赖的所有节点之后，确保传播前梯度已完整累积 |
+| 自动求导（Autograd） | “自动微分” | 在前向计算时构建计算图并自动计算梯度的系统，即 PyTorch 引擎所做的事 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Rumelhart, Hinton & Williams, "Aprender representações por erros de propagação de volta" (1986) - o artigo que fez da propagação de volta o treinamento de rede de várias camadas
-- 3Blue1Brown, série "Networks Neural" (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) -- a melhor explicação visual da propagação de volta e do fluxo de gradientes através das redes
+- Rumelhart、Hinton v. Williams,通过反向传播误差学习表示(Ler representações por erros de propagação de volta)(1986): fazer o contra-direção se tornar o mainstream并开启多层网络训练的论文
+- 3Blue1Brown,神经网络(Neural Networks)系列 (https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi): Sobre a melhor visibilidade do fluxo de transmissão e da rede

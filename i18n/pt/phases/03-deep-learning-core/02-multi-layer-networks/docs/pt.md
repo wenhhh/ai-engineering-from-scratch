@@ -1,53 +1,53 @@
-# Redes de várias camadas e passes adicionais
+# Multlayer network与前向传播 (Multi-Layer Networks e Pass para a frente)
 
-> Um neurônio traça uma linha, enfileira-as e podes desenhar qualquer coisa.
+> Um neurônio desenha uma linha reta.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 01 (Math Foundations), Lesson 03.01 (The Perceptron)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 01（数学基础，Math Foundations），第 03.01 课（感知机，The Perceptron）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construir uma rede de várias camadas a partir do zero com classes de camadas e redes que executam uma passagem completa para a frente
-- Determine as dimensões da matriz através de cada camada de uma rede e identifique as descoincidências de forma
-- Explique como a empilhamento de ativações não lineares permite que uma rede aprenda os limites de decisão curvos
-- Resolver o problema XOR usando uma arquitetura 2-2-1 com pesos sigmoides sintonizados à mão
+- Desde zero construção contém camada e rede de tipo rede de várias camadas, executar completo de pré-direção para divulgação
+-  rastrear a rede de cada nível de matrizes dimensões, identificação de forma incompatível problema
+- 解释堆叠非线性激活如何使网络学会曲的决策边界 (Limite de decisão)
+- Utilize manual调整 Sigmoid 权重的 2-2-1 架构解决 XOR 问题
 
-## O problema
+## 问题(O problema)
 
-Um neurônio é um caixão de linhas. É isso. Uma linha reta através dos dados. Todos os problemas reais da IA - reconhecimento de imagens, compreensão de linguagem, jogo de Go - exigem curvas.
+Os neurônios podem desenhar apenas uma linha, apenas isso: desenhar uma linha direta em dados. Os problemas reais na IA, incluindo a identificação de imagens, o entendimento de linguagem e o baixo, precisam de curvas.
 
-Em 1969, Minsky e Papert provaram que essa limitação era fatal: uma rede de camada única não pode aprender XOR. Não "lutas para aprender" - matematicamente não pode. A tabela de verdade XOR coloca [0,1] e [1,0] em um lado, [0,0] e [1,1] no outro. Nenhuma única linha os separa.
+Em 1969, Minsky 和 Papert provaram essa limitação de mortalidade: uma única rede de camadas não pode aprender XOR── não é difícil de aprender, mas é matematicamente impossível── XOR real valor valor vai [0,1] 和 [1,0] 归类一类,将 [0,0] 和 [1,1] 归类另类,没有一条直线能将它们分开──
 
-Isso eliminou o financiamento de redes neurais por mais de uma década. A solução era óbvia em retrospectiva: parar de usar uma camada. Apilação de neurônios em camadas. Deixe a primeira camada esculpir o espaço de entrada em novas características, e deixe a segunda camada combinar essas características em decisões que nenhuma linha poderia fazer.
+Isso fez com que o financiamento da pesquisa de redes neuronais fosse interrompido por mais de dez anos. A solução era óbvia: não apenas usar uma camada, mas colocar os neurônios em várias camadas.
 
-Essa pilha é a rede de várias camadas. É a base de todos os modelos de aprendizagem profunda em produção hoje. O passagem para a frente - dados fluindo de entrada através de camadas ocultas para saída - é a primeira coisa que precisamos construir antes que qualquer outra coisa funcione.
+Esta composição é uma rede de várias camadas, que é a base de todos os modelos de aprendizagem profunda do ambiente de produção de hoje.
 
-## O conceito
+## 概念(O conceito)
 
-### Equipamentos de entrada, secção e saída
+### 网络层:输入、隐藏、输出(Layer: Input, Hidden, Output)
 
-Uma rede de várias camadas tem três tipos de camadas:
+Multicapa de rede contém três classes:
 
-**Input layer**- não é realmente uma camada. Ele mantém os dados brutos. Duas características significam dois nós de entrada.
+**输入层（Input Layer）**A definição é que não é um nível real.
 
-**Hidden layers**Cada neurônio toma todas as saídas da camada anterior, aplica pesos e um viés, e depois passa o resultado através de uma função de ativação. "Escondido" porque nunca vê esses valores diretamente nos dados de treinamento.
+**隐藏层（Hidden Layers）**O resultado é transmitido para a função de ativação (Activation Function) . É chamado 隐藏, porque estes valores não aparecem diretamente nos dados do treinamento.
 
-**Output layer**Para classificação binária, um neurônio com sigmoide. Para multi-classe, um neurônio por classe.
+**输出层（Output Layer）**A partir daí, o grupo de neurônios de Sigmoide pode ser dividido em dois grupos:
 
 ```mermaid
 graph LR
-    subgraph Input["Input Layer"]
+    subgraph Input["输入层（Input Layer）"]
         x1["x1"]
         x2["x2"]
     end
-    subgraph Hidden["Hidden Layer (3 neurons)"]
+    subgraph Hidden["隐藏层（Hidden Layer，3 个神经元）"]
         h1["h1"]
         h2["h2"]
         h3["h3"]
     end
-    subgraph Output["Output Layer"]
+    subgraph Output["输出层（Output Layer）"]
         y["y"]
     end
     x1 --> h1
@@ -61,100 +61,102 @@ graph LR
     h3 --> y
 ```
 
-Esta é uma rede 2-3-1. duas entradas, três neurônios escondidos, uma saída. Cada conexão carrega um peso. Cada neurônio (exceto entrada) carrega um viés.
+Esta é uma 2-3-1 网络: duas entradas, três neurônios ocultos, um output. Cada ligação tem peso, cada neurônio (exceto) tem um desvio.
 
-Cada camada produz um vetor de números chamado estado oculto. Para o texto, os estados ocultos aumentam a dimensionalidade - codificando uma palavra como 768 números para capturar significado semântico. Para as imagens, reduzem a dimensionalidade - comprimindo milhões de pixels em uma representação gerenciável. O estado oculto é onde a aprendizagem vive.
+Cada camada produz um veículo numérico, chamado estado oculto (Hidden State) ⋅ para o texto, o estado oculto aumenta a dimensão, codifica um termo para 768 dígitos para capturar a significação; para a imagem, reduz a dimensão, comprime milhões de imagens para ser processadas ⋅ para expressão ⋅ para o resultado do aprendizado é agora oculto ⋅ para o texto.
 
-### Neurônios e Ativações
+### 神经元与激活 (Neurônios e Ativações)
 
 Cada neurônio faz três coisas:
 
-1. Multiplicar cada entrada pelo seu peso correspondente
-2. Somar todos os produtos e adicionar um preconceito
-3. Passe a soma através de uma função de ativação
+1. Cada entrada será multiplicada pelo peso de carga
+2. Para todas as multiplicidades e posições
+3. 将结果传入 ativar função
 
-Por enquanto, a ativação é sigmoide:
+Atualmente, o Sigmoid 激活函数 é usado para:
 
+```math
+\text{sigmoid}(z) = \frac{1}{1 + e^{-z}}
 ```
-sigmoid(z) = 1 / (1 + e^(-z))
-```
 
-Sigmoid esmagou qualquer número na faixa (0, 1). grandes entradas positivas empurrar para 1. grandes entradas negativas empurrar para 0. mapas zero para 0.5. Esta curva lisa é o que torna possível a aprendizagem - ao contrário do passo difícil do perceptron, sigmoid tem um gradiente em todos os lugares.
+O sigmoide irá comprimir o número arbitrário para (0, 1) 区间── maior entrada positiva faz a saída quase 1, maior entrada negativa faz a saída quase 0, 0 mapeado para 0,5── esta linha de curva plana torna possível o aprendizado: diferente do percebimento de uma máquina de hard-slip, o sigmoide está em um gradiente (Gradiente)──
 
-### Passagem Avançada: Como os fluxos de dados
+### 前向传播:数据如何流动(Forward Pass: Como os fluxos de dados)
 
-O passante avançado empurra dados de entrada através da rede, camada por camada, até que chegue à saída. Não há aprendizado durante o passante avançado. É pura computação: multiplicar, adicionar, ativar, repetir.
+Antes de se transmitir, o dados serão inseridos em cada nível da rede até o momento em que o resultado for transmitido.
 
 ```mermaid
 graph TD
-    X["Input: [x1, x2]"] --> WH["Multiply by Weight Matrix W1 (2x3)"]
-    WH --> BH["Add Bias Vector b1 (3,)"]
-    BH --> AH["Apply sigmoid to each element"]
-    AH --> H["Hidden Output: [h1, h2, h3]"]
-    H --> WO["Multiply by Weight Matrix W2 (3x1)"]
-    WO --> BO["Add Bias Vector b2 (1,)"]
-    BO --> AO["Apply sigmoid"]
-    AO --> Y["Output: y"]
+    X["输入：[x1, x2]"] --> WH["乘以权重矩阵 W1 (2x3)"]
+    WH --> BH["加上偏置向量 b1 (3,)"]
+    BH --> AH["对每个元素应用 Sigmoid"]
+    AH --> H["隐藏层输出：[h1, h2, h3]"]
+    H --> WO["乘以权重矩阵 W2 (3x1)"]
+    WO --> BO["加上偏置向量 b2 (1,)"]
+    BO --> AO["应用 Sigmoid"]
+    AO --> Y["输出：y"]
 ```
 
-Em cada camada, três operações acontecem em sequência:
+Cada nível realiza três operações:
 
+```math
+\begin{aligned}
+z &= W \cdot \text{input} + b \quad \text{(linear transformation)} \\
+a &= \text{sigmoid}(z) \quad \text{(activation)}
+\end{aligned}
 ```
-z = W * input + b       (linear transformation)
-a = sigmoid(z)           (activation)
-```
 
-A saída de uma camada torna-se a entrada para a próxima.
+A saída de um nível torna-se a entrada de um nível inferior, e é o processo de divulgação de todo o processo de avanço.
 
-### Dimensões de matriz
+### 矩阵维度(Matrix Dimensões)
 
-As dimensões de rastreamento são a habilidade de depuração mais importante na aprendizagem profunda.
+追踪维度是深度学习中最重要的调试技能──以下是 2-3-1 网络的维度:
 
-| Step | Operation | Dimensions | Result Shape |
+| 步骤 | 运算 | 维度 | 结果形状 |
 |------|-----------|------------|-------------|
-| Input | x | -- | (2,) |
-| Hidden linear | W1 * x + b1 | W1: (3, 2), b1: (3,) | (3,) |
-| Hidden activation | sigmoid(z1) | -- | (3,) |
-| Output linear | W2 * h + b2 | W2: (1, 3), b2: (1,) | (1,) |
-| Output activation | sigmoid(z2) | -- | (1,) |
+| 输入 | $x$ | -- | (2,) |
+| 隐藏层线性运算 | $W_1 x + b_1$ | $W_1$: (3, 2), $b_1$: (3,) | (3,) |
+| 隐藏层激活 | $\text{sigmoid}(z_1)$ | -- | (3,) |
+| 输出层线性运算 | $W_2 h + b_2$ | $W_2$: (1, 3), $b_2$: (1,) | (1,) |
+| 输出层激活 | $\text{sigmoid}(z_2)$ | -- | (1,) |
 
-A regra: a matriz de peso W na camada k tem forma (neurônios_in_layer_k, neurônios_in_layer_k_minus_1). As linhas correspondem à camada atual. As colunas correspondem à camada anterior. Se as formas não alinham, você tem um bug.
+规则是: 第 $k$O peso do nível$W$Não há nenhuma forma de ser um neurônio.
 
-### Teorema de aproximação universal
+### 通用逼近定理 ((Teorema da aproximação universal)
 
-Em 1989, George Cybenko provou algo notável: uma rede neural com uma única camada oculta e neurônios suficientes podem aproximar qualquer função contínua de qualquer precisão desejada.
+Em 1989, George Cybenko provou uma conclusão importante: possui uma única camada oculta e uma rede neuronal suficiente de neurônios, que pode aproximar-se de qualquer função continuada com precisão necessária.
 
-Isso não significa que uma camada oculta seja sempre melhor. Significa que a arquitetura é teoricamente capaz. Na prática, redes mais profundas (mais camadas, menos neurônios por camada) aprendem as mesmas funções com muito menos parâmetros totais do que redes de largura superficial. É por isso que a aprendizagem profunda funciona.
+Isso não significa que uma única camada oculta seja sempre a melhor, apenas indica que a estrutura tem essa capacidade em teoria. Na prática, uma rede mais profunda (ou mais) pode aprender a mesma função, mas é muito menor que uma rede mais larga.
 
-A intuição: cada neurônio na camada oculta aprende um "bump" ou característica. Bumps suficientes colocados nos locais certos podem aproximar qualquer curva lisa. Mais neurônios, mais bumps, melhor aproximação.
+Em intuito, cada neurônio da camada oculta aprende uma camada ou característica.
 
 ```mermaid
 graph LR
-    subgraph FewNeurons["4 Hidden Neurons"]
-        A["Rough approximation"]
+    subgraph FewNeurons["4 个隐藏神经元"]
+        A["粗略逼近"]
     end
-    subgraph MoreNeurons["16 Hidden Neurons"]
-        B["Close approximation"]
+    subgraph MoreNeurons["16 个隐藏神经元"]
+        B["较精确逼近"]
     end
-    subgraph ManyNeurons["64 Hidden Neurons"]
-        C["Near-perfect fit"]
+    subgraph ManyNeurons["64 个隐藏神经元"]
+        C["接近完美拟合"]
     end
     FewNeurons --> MoreNeurons --> ManyNeurons
 ```
 
-### Composibilidade
+### - Computabilidade
 
-As redes neurais são compostos. Você pode empilhá-las, acorrentá-las, executá-las em paralelo. Um modelo Whisper usa uma rede de codificadores para processar áudio e uma rede de decodificadores separada para gerar texto. LLM modernos são apenas decodificadores. BERT é apenas encodificador. T5 é encodificador-decodificador. A escolha de arquitetura define o que o modelo pode fazer.
+A rede de sistemas pode ser composta:堆叠、串联, também pode ser并行运行──Whisper 使用编码器(Encoder) 网络处理音频,再用独立的解码器(Decoder) 网络生成文本──现代大语言模型──LLM) 仅使用解码器,BERT 仅使用编码器,T5 同时使用编码器和编码器──架构选择决定了模型能做什么──
 
 ```figure
 mlp-forward
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Python puro, sem nada de numpy, todas as operações de matriz escritas a partir do zero.
+Utilize pure Python, não use numpy.
 
-### Passo 1: Ativação Sigmoide
+### 步骤 1: Sigmoid 激活(Step 1: Ativação Sigmoid)
 
 ```python
 import math
@@ -164,13 +166,13 @@ def sigmoid(x):
     return 1.0 / (1.0 + math.exp(-x))
 ```
 
-A sujeira para [500, 500] impede o desbordamento. `math.exp(500)`É grande, mas finito.`math.exp(1000)`É o infinito.
+O valor de um número limitado a [-500, 500] pode impedir a sobreposição.`math.exp(500)`Muito grande, mas limitado.`math.exp(1000)`É um grande amor.
 
-### Passo 2: Classe de camadas
+### 步骤 2:Layer 类(Passo 2: Classe de camadas)
 
-A operação mais importante em toda a aprendizagem profunda é a multiplicação de matriz. Cada camada, cada cabeça de atenção, cada passagem para a frente - são matmulas até ao fundo. Uma camada linear pega um vetor de entrada, multiplica-o por uma matriz de peso e adiciona um vetor de viés: y = Wx + b. Essa equação única é 90% do cálculo em uma rede neural.
+                                                                                                                                                                                                                                                              $y = Wx + b$                                                                                                                                                                                                                                                              
 
-Uma camada possui uma matriz de peso e um vetor de viés. Seu método de avanço leva um vetor de entrada e retorna a saída ativada.
+Uma camada de conservação de uma massa de peso e de um desvio de vector, seu método de avanço de receção de vector de entrada, retorno de saída de ativar posteriormente.
 
 ```python
 class Layer:
@@ -200,11 +202,11 @@ class Layer:
         return self.last_output
 ```
 
-A matriz de peso tem forma (n_neurônios, n_input). Cada linha é o peso de um neurônio em todas as entradas. O método avançado faz circuitos através dos neurônios, calcula a soma ponderada mais o viés, aplica sigmoide e coleta os resultados.
+权重矩阵的形状为 (n_neurons, n_input) ・・・ cada linha é um neurônio em relação ao total input de peso──forward 方法遍历神经,计算加权和与偏置,应用 sigmoid,然后收集结果──
 
-### Passo 3: Classe de rede
+### 步骤 3: Rede 类(Passo 3: Classe de rede)
 
-Uma rede é uma lista de camadas. A passagem avançada as encadeia: a saída da camada k alimenta a camada k + 1.
+网络就是层的列表──前向传播将它们链上:第 $k$层的输出传入第 $k+1$- Não.
 
 ```python
 class Network:
@@ -218,11 +220,11 @@ class Network:
         return current
 ```
 
-Isso é todo o passo para a frente. Quatro linhas de lógica. Dados entram, fluem através de cada camada, sai do outro lado.
+É assim que toda a transmissão, só são necessárias quatro linhas de lógica.
 
-### Passo 4: XOR com pesos ajustados à mão
+### 步骤 4: Usar a mão para resolver XOR(Passo 4: XOR com Pesos Ação à Mão)
 
-Na lição 01, resolvemos XOR combinando perceptrões OR, NAND e AND. Agora faça o mesmo com nossas classes de camada e rede. A arquitetura 2-2-1: duas entradas, dois neurônios ocultos, uma saída.
+No primeiro curso, nós compomos OR、NAND 和 AND 感知机解决 XOR── agora com Layer 和 Network 类 类 完成 the same thing──2-2-1 架构包含两个输入、两个隐藏神经和一个输出──
 
 ```python
 hidden = Layer(
@@ -254,11 +256,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result[0]:.6f} (rounded: {predicted}, expected: {expected})")
 ```
 
-Os grandes pesos (20, -20) fazem com que o sigmoide agi como uma função de passo. O primeiro neurônio oculto se aproxima de OR. O segundo se aproxima de NAND. O neurônio de saída os combina em AND, que é XOR.
+较大的权重 (20, -20) 使 Sigmoid 表现如阶跃函数──第一隐藏神经元近似 OR,第二近似 NAND,输出神经元对两者执行 AND,从而得到XOR──
 
-### Passo 5: Classificação de círculos
+### 步骤 5:圆内外分类(Passo 5: Classificação do círculo)
 
-Um problema mais difícil: classificar pontos 2D como dentro ou fora de um círculo de raio 0,5 centrado na origem. Isto requer um limite de decisão curvo - impossível para um único perceptron.
+Mais difícil: julgar dois pontos em dimensão localizados no centro do ponto de origem, com um diâmetro de 0,5 em círculo ou fora do círculo.
 
 ```python
 import random
@@ -279,7 +281,7 @@ circle_net = Network([
 ])
 ```
 
-Com pesos aleatórios, a rede não classifica bem. Mas o passante para frente ainda funciona. Este é o ponto - o passante para frente é apenas computação. Aprender os pesos certos é backpropagation, vindo na lição 03.
+Usando o poder de calcular, o poder de classificação da rede não é bom, mas o poder de divulgação é ainda muito grande.
 
 ```python
 correct = 0
@@ -292,11 +294,11 @@ for inputs, expected in data:
 print(f"Accuracy with random weights: {correct}/{len(data)} ({100*correct/len(data):.1f}%)")
 ```
 
-Pesos aleatórios dão pouca precisão - muitas vezes pior do que adivinhar a classe majoritária. Depois do treinamento (Lessão 03), esta mesma arquitetura com 8 neurônios escondidos desenhará uma fronteira curva que separa o interior do exterior.
+随机权重的准确率很差,往往还不如一律猜多数类──经过训练 (第 03 课), também contém 8 esquemas de nervos ocultos que desenham uma curva, dividindo o círculo interno e o círculo exterior.
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch faz tudo acima em quatro linhas:
+PyTorch usou quatro linhas para completar todas as funções:
 
 ```python
 import torch
@@ -314,48 +316,48 @@ output = model(x)
 print(output)
 ```
 
-`nn.Linear(2, 8)`é a sua classe de camadas: matriz de peso de forma (8, 2), vetor de desvio de forma (8,). `nn.Sigmoid()`é a função sigmoide aplicada em termos de elementos. `nn.Sequential`é a sua classe de rede: camadas de cadeia em ordem.
+`nn.Linear(2, 8)`Sobre a sua camada: (8, 2)`nn.Sigmoid()`Para cada elemento aplicado a sua função Sigmoid.`nn.Sequential`Para responder à sua rede, em ordem de ligação.
 
-A diferença é velocidade e escala. PyTorch funciona em GPUs, lida com lotes de milhões de amostras e calcula automaticamente gradientes para a propagação para trás. Mas a lógica de passagem para a frente é idêntica à que você acabou de construir a partir do zero.
+A diferença é na velocidade e na escala. O PyTorch pode funcionar na GPU, processar em massa milhões de amostras e calcular automaticamente a gradiência necessária para a transmissão de dados.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz um prompt reutilizável para o projeto de arquiteturas de rede:
+本课产出一个设计网络架构的可复用提示词(Prompt):
 
 - `outputs/prompt-network-architect.md`
 
-Use-o quando precisar decidir quantas camadas, quantas neurônios por camada e quais funções de ativação usar para um determinado problema.
+Para problemas específicos, é possível usar o número de níveis, o número de neurônios de cada nível e a função de ativação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Construir uma rede 2-4-2-1 (dois camadas ocultas) e executar a passagem para a frente em dados XOR com pesos aleatórios. Imprimir as saídas da camada oculta intermediária para ver como a representação se transforma em cada camada.
+1. Construir uma 2-4-2-1 网络(de dois níveis ocultos), usando o poder de arbitrar sobre XOR dados executar e divulgar.
 
-2. Crie o tamanho da camada oculta no classificador de círculo de 8 para 2, e depois para 32.
+2. Para fazer um círculo de divisão interna e externa, a dimensão do nível oculto varia de 8 para 2, para 32, para cada vez, usando o poder de carga de cada vez.
 
-3. Implementar um `count_parameters`método na classe de rede que retorna o número total de pesos e viés treinables. teste-o em uma rede 784-256-128-10 (a arquitetura clássica MNIST). Quantos parâmetros tem?
+3. 类实现 `count_parameters`方法,返回可训练权重和偏置的总数――在 784-256-128-10 网络(经典 MNIST 架构) 上测试,它有多少参数?
 
-4. Construir um pass para a frente para uma rede 3-4-4-2. alimentar-lhe valores de cor RGB (normalizado para 0-1) e observar as duas saídas. Esta é a arquitetura para um classificador de cores simples com duas classes.
+4. 实现 3-4-4-2 网络的前向传播──输入 RGB 颜色值(归结到0-1), observar duas saídas── é uma simples estrutura de dois tipos de cores.
 
-5. Substitua o sigmoide por uma função "passo vazado": retorne 0,01 * z se z < 0, então 1.0. Execute a passagem para frente no XOR com os mesmos pesos ajustados à mão da etapa 4.
+5. Us漏阶跃(Leaky Step) Função substituir Sigmoid:z < 0 时返回 0.01 * z,否则返回 1.0。 Us步骤 4
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward pass | "Running the model" | Pushing input through every layer -- multiply by weights, add bias, activate -- to produce an output |
-| Hidden layer | "The middle part" | Any layer between input and output whose values are not directly observed in the data |
-| Multi-layer network | "A deep neural network" | Layers of neurons stacked sequentially, where each layer's output feeds the next layer's input |
-| Activation function | "The nonlinearity" | A function applied after the linear transformation that introduces curves into the decision boundary |
-| Sigmoid | "The S-curve" | sigma(z) = 1/(1+e^(-z)), squashes any real number to (0,1), smooth and differentiable everywhere |
-| Weight matrix | "The parameters" | A matrix W of shape (current_layer_neurons, previous_layer_neurons) containing learnable connection strengths |
-| Bias vector | "The offset" | A vector added after the matrix multiply that lets neurons activate even when all inputs are zero |
-| Universal approximation | "Neural nets can learn anything" | A single hidden layer with enough neurons can approximate any continuous function -- but "enough" can mean billions |
-| Linear transformation | "The matrix multiply step" | z = W * x + b, the computation before activation, which maps inputs to a new space |
-| Decision boundary | "Where the classifier switches" | The surface in input space where the network output crosses the classification threshold |
+| 前向传播（Forward Pass） | “运行模型” | 将输入传过每层，乘以权重、加上偏置、激活，最终产生输出 |
+| 隐藏层（Hidden Layer） | “中间部分” | 输入与输出之间的任一层，其数值不能在数据中直接观察到 |
+| 多层网络（Multi-Layer Network） | “深度神经网络” | 按顺序堆叠的神经元层，每层的输出作为下一层的输入 |
+| 激活函数（Activation Function） | “非线性” | 在线性变换之后应用的函数，使决策边界能够弯曲 |
+| S 形函数（Sigmoid） | “S 曲线” | $\sigma(z) = 1/(1+e^{-z})$，将任意实数压缩至 (0,1)，处处平滑可微 |
+| 权重矩阵（Weight Matrix） | “参数” | 形状为 (current_layer_neurons, previous_layer_neurons) 的矩阵 $W$，包含可学习的连接强度 |
+| 偏置向量（Bias Vector） | “偏移量” | 矩阵乘法之后加上的向量，让所有输入为零时神经元也能激活 |
+| 通用逼近（Universal Approximation） | “神经网络什么都能学” | 神经元足够多的单隐藏层可以逼近任意连续函数，但“足够多”可能意味着数十亿个 |
+| 线性变换（Linear Transformation） | “矩阵相乘那一步” | $z = W x + b$，激活前将输入映射到新空间的计算 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 输入空间中网络输出越过分类阈值的曲面 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Michael Nielsen, "Networks Neurais e Aprendizagem Profunda", Capítulo 1-2 (http://neuralnetworksanddeeplearning.com/) -- a explicação mais clara e livre de passes avançados e estrutura de rede, com visualizações interativas
-- Cybenko, "Aproximação por Superposições de uma Função Sigmoidal" (1989) - o original papel do teorema de aproximação universal, surpreendentemente legível
-- 3Blue1Brown, "Mas o que é uma rede neural?"https://www.youtube.com/watch?v=aircAruvnKk) -- 20 minutos de caminhada visual através de camadas, pesos e passes para a frente que construem o modelo mental certo
-- O Conselho Europeu de Administração e de Desenvolvimento Económico e Social (CEP)https://www.deeplearningbook.org/) -- a referência padrão para redes de várias camadas, gratuita em linha
+- Michael Nielsen,神经网络与深度学习 (Redes Neurais e Aprendizagem Profunda) 第 1-2 章 (http://neuralnetworksanddeeplearning.com/): a melhor descrição de uma estrutura de comunicação e de rede, com uma visualização interativa
+- Cybenko,Sigmoid 函数叠加的逼近 (Aproximação por Superposições de uma Função Sigmoidal)(1989):
+- 3Blue1Brown,NéreoNetwork é realmente o quê?https://www.youtube.com/watch?v=aircAruvnKk): Com 20 minutos de visibilização, a rede de capa, peso e avanço de comunicação, ajuda a construir um modelo de mente correto
+- Bom companheiro, Benguio, Courville, 深度学习, 第 6 章https://www.deeplearningbook.org/): Referência padrão de várias redes, disponível gratuitamente em linha

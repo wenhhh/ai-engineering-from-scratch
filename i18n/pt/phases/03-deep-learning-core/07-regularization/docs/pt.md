@@ -1,199 +1,207 @@
-# Regularização
+# - Não, não.
 
-> O seu modelo tem 99% de dados de treinamento e 60% de dados de teste.
+> O modelo alcança 99% dos dados de treinamento, mas os dados de teste são apenas 60%.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar o abandono com escala invertida, declínio de peso L2, normalização de lote, normalização de camada e RMSNorm a partir do zero
-- Medir a lacuna de precisão dos testes de trem e diagnosticar o sobreajuste utilizando experimentos de regularização
-- Explique por que os transformadores usam a LayerNorm em vez da BatchNorm e por que os LLM modernos preferem a RMSNorm
-- Aplicar a combinação correta de técnicas de regularização com base na gravidade do sobreajuste
+- Desde o zero de realização com a contração de direção de contração de cada vez que a perda de vida (Dropout)  L2  Peso declínio  Batas de redução  Layer de redução  RMSNorm
+- ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆ ∆
+-  Explicar Transformer por que usar LayerNorm e não BatchNorm, bem como moderno LLM por que mais propensos a RMSNorm
+- De acordo com a gravidade da adaptação, aplicam-se as técnicas de normalização correta
 
-## O problema
+## 问题(O problema)
 
-Uma rede neural com parâmetros suficientes pode memorizar qualquer conjunto de dados. Isto não é hipotético - Zhang et al. (2017) provou isso treinando redes padrão na ImageNet com rótulos aleatórios. As redes alcançaram perda de treinamento quase zero em atribuições de rótulos completamente aleatórias. Eles memorizaram um milhão de pares aleatórios de entrada e saída sem padrão para aprender. Perda de treinamento foi perfeita. A precisão do teste foi zero.
+参数足够多 神经网络可以记得任何数据集──这不是假设:Zhang 等人(2017) Usando 随机标签带随机标签的 ImageNet 训练标准网络, provou isso──面对完全随机分配标签,网络仍达到了接近零的训练损失──它们记得一百万对没有任何可学规律的随机输入输出──训练损失完美,测试准确率为零──
 
-Este é o problema de sobre-ajustamento, e piora à medida que os modelos ficam maiores. GPT-3 tem 175 bilhões de parâmetros. O conjunto de treinamento tem cerca de 500 bilhões de tokens. Com tantos parâmetros, o modelo tem capacidade suficiente para memorizar pedaços significativos dos dados de treinamento verbalmente. Sem regularização, ele apenas regurgitará exemplos de treinamento em vez de aprender padrões generalizáveis.
+É o problema de adaptação, o modelo é maior, o problema é mais grave. GPT-3 tem 1750 bilhões de parâmetros, o treinamento é de cerca de 5 bilhões de palavras.
 
-A diferença entre o desempenho do treinamento e o desempenho dos testes é a diferença de sobre-ajustamento. Cada técnica desta aula ataca essa lacuna de um ângulo diferente. A interrupção obriga a rede a não depender de nenhum neurônio. A perda de peso impede que qualquer peso se torne muito grande. A normalização de lote suaviza o cenário de perdas para que o optimizador encontre mínimos mais planos e mais generalizáveis. A normalização de camadas faz a mesma coisa, mas funciona onde a normalização de lote falha (pequenas parcelas, sequências de comprimento variável). A RMSNorm faz isso 10% mais rápido, soltando o cálculo médio. Cada técnica é simples. Juntos, são a diferença entre um modelo que memoriza e um que generaliza.
+A diferença entre o desempenho de treinamento e o desempenho de teste é a diferença de desajuste de forma adequada. Todas as técnicas da aula reduzem essa diferença de diferentes ângulos. O desacato de tempo impõe que a rede não dependa de nenhum neurônio individual, a perda de peso impede a perda de peso individual de se tornar grande. A redução de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de massa de
 
-## O conceito
+## 概念(O conceito)
 
-### O Espectro de Excesso de Ajuste
+### O Espectro de Overfitting)
 
-Cada modelo fica em algum lugar no espectro, desde o sub-ajustamento (demasiado simples para capturar o padrão) até o sobreajustamento (tão complexo que capta ruído).
+Cada modelo está localizado em um esquema de desajustamento (de modo simples e incompreensível) a desajustamento (de forma complexa a um ruído e assim por diante).
 
 ```mermaid
 graph LR
-    Under["Underfitting<br/>Train: 60%<br/>Test: 58%<br/>Model too simple"] --> Good["Good Fit<br/>Train: 95%<br/>Test: 92%<br/>Generalizes well"]
-    Good --> Over["Overfitting<br/>Train: 99.9%<br/>Test: 65%<br/>Memorized noise"]
+    Under["欠拟合<br/>训练：60%<br/>测试：58%<br/>模型过于简单"] --> Good["拟合良好<br/>训练：95%<br/>测试：92%<br/>泛化良好"]
+    Good --> Over["过拟合<br/>训练：99.9%<br/>测试：65%<br/>记住了噪声"]
 
-    Dropout["Dropout"] -->|"Pushes left"| Over
-    WD["Weight Decay"] -->|"Pushes left"| Over
-    BN["BatchNorm"] -->|"Pushes left"| Over
-    Aug["Data Augmentation"] -->|"Pushes left"| Over
+    Dropout["随机失活（Dropout）"] -->|"向左推动"| Over
+    WD["权重衰减（Weight Decay）"] -->|"向左推动"| Over
+    BN["批归一化（BatchNorm）"] -->|"向左推动"| Over
+    Aug["数据增强（Data Augmentation）"] -->|"向左推动"| Over
 ```
 
-### Desistência
+### 随机失活 (Dropout)
 
-A técnica de regularização mais simples com a interpretação mais elegante.
+A técnica de normalização mais simples, mas com uma explicação mais elegante, durante o treino, é a probabilidade de$p$As vezes, cada neurônio tem uma saída de zero.
 
-```
-output = activation(z) * mask    where mask[i] ~ Bernoulli(1 - p)
-```
-
-Com p = 0,5, metade dos neurônios são centrais em cada passagem para a frente. A rede deve aprender representações redundantes porque não pode prever quais neurônios estarão disponíveis. Isso impede a co-adaptação - neurônios aprendendo a confiar em outros neurônios específicos estarem presentes.
-
-A interpretação do conjunto: uma rede com N neurônios e desligamento cria 2^N sub-redes possíveis (cada combinação das quais os neurônios estão ligados ou desligados). O treinamento com abandono, aproximadamente, treina simultaneamente todas as sub-rede 2^N, cada uma em mini-partidas diferentes. No momento do teste, utiliza todos os neurônios (sem interrupção) e escala as saídas em (1 - p) para corresponder ao valor esperado durante o treino. Isto é equivalente a uma média das previsões de 2^N sub-rede -- um conjunto maciço de um único modelo.
-
-Na prática, a escalação é aplicada durante o treinamento em vez de testes (abandonamento invertido):
-
-```
-During training:  output = activation(z) * mask / (1 - p)
-During testing:   output = activation(z)   (no change needed)
+```math
+\text{output} = \text{activation}(z) \cdot \text{mask} \quad \text{where }\text{mask}[i] \sim \text{Bernoulli}(1 - p)
 ```
 
-Isto é mais limpo porque o código de teste não precisa saber sobre o abandono.
+$p = 0.5$Quando, a cada fase de propagação, metade dos neurônios é colocada em zero. A rede não pode prever quais neurônios são disponíveis, portanto, é necessário aprender a expressão redundante. Isto impede a co-adaptação.
 
-Taxas de defeito: p = 0,1 para transformadores, p = 0,5 para MLPs, p = 0,2 a 0,3 para CNNs.
+集成(Assemble) Explicação:$N$Os neurônios e as redes estão perdidas.$2^N$个可能的子网络, 应神经的每种组合开关或关闭. 带随机失活的训练近似于同时训练全部. 带随机失活的训练近似于同时训练全部. 带随机失活的训练近似于同时训练全部. 带随机失活的训练近似于同时训练全部. 带随机失活的训练近似于同时训练全部. 带随机失活的训练近似于同时训练全部.$2^N$个子网络, cada um usando diferentes batches.$(1 - p)$, Valor esperado durante a formação de correspondência.$2^N$Previsão de uma rede, com um modelo obtém uma enorme integração.
 
-### Desconto de peso (regularização L2)
+实践中, durante o treinamento e não durante o teste, é chamado de "reverso de desvio":
 
-Adicionar a magnitude quadrada de todos os pesos à perda:
-
-```
-total_loss = task_loss + (lambda / 2) * sum(w_i^2)
-```
-
-O gradiente do termo regularização é lambda * w. Isso significa que a cada passo, cada peso é reduzido para zero por uma fração proporcional à sua magnitude. pesos grandes são penalizados mais. O modelo é empurrado para soluções onde nenhum peso único domina.
-
-Por que isso ajuda a generalização: os modelos super ajustados tendem a ter grandes pesos que amplificam o ruído nos dados de treinamento.
-
-O hiperparâmetro lambda controla a resistência.
-
-- 0,01 para AdamW em transformadores
-- 1e-4 para SGD nas emissoras de televisão
-- 0,1 para os modelos com grande sobreajuste
-
-Como discutido na lição 06: a perda de peso e a regularização de L2 são equivalentes em SGD mas não em Adam.
-
-### Normalização de lote
-
-Normalize a saída de cada camada através do mini-batch antes de passá-lo para a próxima camada.
-
-Para um mini-parcelamento de ativas em alguma camada:
-
-```
-mu = (1/B) * sum(x_i)           (batch mean)
-sigma^2 = (1/B) * sum((x_i - mu)^2)   (batch variance)
-x_hat = (x_i - mu) / sqrt(sigma^2 + eps)   (normalize)
-y = gamma * x_hat + beta        (scale and shift)
+```math
+\begin{aligned}
+\text{During training:} \quad & \text{output} = \text{activation}(z) \cdot \text{mask} / (1 - p) \\
+\text{During testing:} \quad & \text{output} = \text{activation}(z) \quad \text{(no change needed)}
+\end{aligned}
 ```
 
-Gamma e beta são parâmetros aprendíveis que permitem que a rede desface a normalização se isso for otimizado. sem eles, você estaria forçando a saída de cada camada a ser de variação de unidade zero-media, o que pode não ser o que a rede quer.
+É mais simples, porque o código de teste não precisa saber a existência de um "desaparecido".
 
-**Training vs inference split:**Durante o treino, mu e sigma provêm do mini-batch atual. Durante a inferência, você usa médias correntes acumuladas durante o treino (média móvel exponencial com impulso = 0,1, ou seja, 90% antigo + 10% novo).
+默认比例:Transformer 为 p = 0,1,MLP 为 p = 0,5,CNN 为 p = 0,2-0,3──失活比例越高,正则化越强,欠拟合风险也越高──
 
-Por que o BatchNorm funciona ainda é debatido. O artigo original alegou que reduz "a mudança de covariados interna" (a distribuição de entradas de camadas mudando à medida que as camadas anteriores atualizam). Santurkar et al. (2018) mostrou que esta explicação é errada. A razão real é que o BatchNorm torna o cenário de perdas mais suave. Os gradientes são mais preditivos, as constantes de Lipschitz são menores, e o optimizador pode dar passos maiores com segurança. É por isso que o BatchNorm permite que você use taxas de aprendizagem mais altas e converja mais rápido.
+### 权重衰减,L2 正则化(Peso decadência (L2 Regularization))
 
-BatchNorm tem uma limitação fundamental: depende das estatísticas de lote. Com o tamanho do lote 1, a média e a variância são sem sentido. Com lotes pequenos (< 32), as estatísticas são barulhentas e prejudicam o desempenho. Isso importa para tarefas como detecção de objetos (onde a memória limita o tamanho do lote) e modelagem de linguagem (onde os comprimentos de sequência variam).
+Para perda de participação em quadrado de peso da propriedade:
 
-### Normalização de camadas
-
-Normalização em todas as características em vez de em todo o lote.
-
-```
-mu = (1/D) * sum(x_j)           (feature mean)
-sigma^2 = (1/D) * sum((x_j - mu)^2)   (feature variance)
-x_hat = (x_j - mu) / sqrt(sigma^2 + eps)
-y = gamma * x_hat + beta
+```math
+\text{total\_loss} = \text{task\_loss} + \frac{\lambda}{2} \sum_i w_i^2
 ```
 
-D é a dimensão da característica. Cada amostra é normalizada de forma independente - sem dependência do tamanho do lote. É por isso que os transformadores usam LayerNorm em vez de BatchNorm. As sequências têm comprimentos variáveis, os tamanhos do lote são muitas vezes pequenos (ou 1 durante a geração), e o cálculo é idêntico entre treinamento e inferência.
+O nível de regularização é de$\lambda w$ Por isso, cada passo vai reduzir cada peso a zero, a contração proporcional à sua amplitude
 
-O LayerNorm em transformadores é aplicado após cada bloco de autoatentação e cada bloco de alimentação (Post-LN), ou antes deles (Pre-LN, que é mais estável para o treinamento).
+Isso ajuda a generalizar, porque os modelos super-adaptados costumam usar o grande peso para aumentar o ruído nos dados de treinamento. A perda de peso permite que o peso seja menor, limita a capacidade de funcionamento do modelo, obrigando-o a depender das características de estabilidade e generalização, em vez de lembrar os detalhes especiais.
 
-### RMSNorm
+超参数 $\lambda$控制强度, típico valor为:
 
-LayerNorm sem a subtração média. Proposto por Zhang & Sennrich (2019).
+- Transformador utiliza AdamW 时为 0.01
+- CNN utiliza SGD 时为 1e-4
+- 严重过拟合模型为0.1
 
+Como se descreve no capítulo 6, a redução do peso em relação ao L2 está em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em relação ao L2, em comparação com a taxa de redução do peso em relação ao L2, em relação ao L2, em relação ao L2, em comparação com a taxa de 3.
+
+### 批归一化(Normalização de lote)
+
+Para que a produção de cada camada seja reintegrada em uma pequena quantidade de volume, re-transmitida para a camada seguinte.
+
+Para um nível de um pequeno lote de valor activado:
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{B} \sum_i x_i && \text{(batch mean)} \\
+\sigma^2 &= \frac{1}{B} \sum_i (x_i - \mu)^2 && \text{(batch variance)} \\
+\hat{x} &= \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}} && \text{(normalize)} \\
+y &= \gamma \hat{x} + \beta && \text{(scale and shift)}
+\end{aligned}
 ```
-rms = sqrt((1/D) * sum(x_j^2))
-y = gamma * x / rms
+
+Gamma e beta são parâmetros que podem ser aprendidos, permitindo que a rede seja eliminada quando o melhor programa é necessário. Sem eles, é como se forçasse o valor médio de cada camada de saída a ser zero, e isso não necessariamente atenda às necessidades da rede.
+
+**训练与推理的区别：**訓練時,$\mu$和 $\sigma$A partir do actual pequeno lote; quando se pensa, o uso de treino em acumulação de movimentos média (momento = 0,1 de índice de movimentos média, ou seja, 90% old value + 10% novo valor)
+
+BatchNorm por que é válido ainda há discussão. O artigo original afirma que reduz o fluxo de variação interna (internal covariate shift) , ou seja, mudanças na distribuição de entrada de níveis iniciais em tempos de atualização.
+
+BatchNorm tem uma limitação fundamental: depende da grandeza do lote de dados. A grandeza do lote é de 1 时, o valor médio e o diferencial não significam; o pequeno lote de dados.
+
+### 层归一化 (Normalisation de camadas)
+
+                                                                                                                                                                                                                                                              
+
+```math
+\begin{aligned}
+\mu &= \frac{1}{D} \sum_j x_j && \text{(feature mean)} \\
+\sigma^2 &= \frac{1}{D} \sum_j (x_j - \mu)^2 && \text{(feature variance)} \\
+\hat{x} &= \frac{x_j - \mu}{\sqrt{\sigma^2 + \epsilon}} \\
+y &= \gamma \hat{x} + \beta
+\end{aligned}
 ```
 
-Não há medias de cálculo, não há parâmetros beta. A observação: a recentração (subtração média) no LayerNorm contribui muito pouco para o desempenho do modelo, mas custa computação.
+$D$É característico de dimensão. Cada amostra se integra de forma independente, não depende da grandeza do lote. É por isso que o transformador usa LayerNorm e não BatchNorm.
 
-LLaMA, LLaMA 2, LLaMA 3, Mistral e a maioria dos LLM modernos usam RMSNorm em vez de LayerNorm. Na escala de bilhões de parâmetros e trilhões de tokens, essa economia de 10% é significativa.
+LayerNorm pode ser colocado em cada um de seus próprios esforços (auto-atenção) blocos e pré- (feed-forward) blocos depois (post-LN), também pode ser colocado antes (pre-LN, treinamento mais estável)
 
-### Comparação de normalização
+### 均方根归一化 (RMSNorm)
+
+Não reduzir o valor médio da norma de camada, proposta por Zhang & Sennrich(2019).
+
+```math
+\begin{aligned}
+\text{rms} &= \sqrt{\frac{1}{D} \sum_j x_j^2} \\
+y &= \gamma \cdot \frac{x}{\text{rms}}
+\end{aligned}
+```
+
+                                                                                                                                                                                                                                                              
+
+LLAMA、LLAMA 2、LLAMA 3、Mistral 和多数现代 LLM Utilise RMSNorm 替代 LayerNorm── em escala de bilhões de参数、 vários bilhões de palavras, economia 10% 意义重大──
+
+### 归一化对比 (Comparação de normalização)
 
 ```mermaid
 graph TD
-    subgraph "Batch Normalization"
-        BN_D["Normalize across BATCH<br/>for each feature"]
-        BN_S["Batch: [x1, x2, x3, x4]<br/>Feature 1: normalize [x1f1, x2f1, x3f1, x4f1]"]
-        BN_P["Needs batch > 32<br/>Different train vs eval<br/>Used in CNNs"]
+    subgraph "批归一化（Batch Normalization）"
+        BN_D["对每个特征<br/>沿批量维度归一化"]
+        BN_S["批次：[x1, x2, x3, x4]<br/>特征 1：归一化 [x1f1, x2f1, x3f1, x4f1]"]
+        BN_P["需要批量 > 32<br/>训练与评估不同<br/>用于 CNN"]
     end
-    subgraph "Layer Normalization"
-        LN_D["Normalize across FEATURES<br/>for each sample"]
-        LN_S["Sample x1: normalize [f1, f2, f3, f4]"]
-        LN_P["Batch-independent<br/>Same train vs eval<br/>Used in Transformers"]
+    subgraph "层归一化（Layer Normalization）"
+        LN_D["对每个样本<br/>沿特征维度归一化"]
+        LN_S["样本 x1：归一化 [f1, f2, f3, f4]"]
+        LN_P["不依赖批量<br/>训练与评估相同<br/>用于 Transformer"]
     end
-    subgraph "RMS Normalization"
-        RN_D["Like LayerNorm<br/>but skip mean subtraction"]
-        RN_S["Just divide by RMS<br/>No centering"]
-        RN_P["10% faster than LayerNorm<br/>Same accuracy<br/>Used in LLaMA, Mistral"]
+    subgraph "均方根归一化（RMS Normalization）"
+        RN_D["类似 LayerNorm<br/>但不减去均值"]
+        RN_S["只除以均方根（RMS）<br/>不居中"]
+        RN_P["比 LayerNorm 快 10%<br/>准确率相同<br/>用于 LLaMA、Mistral"]
     end
 ```
 
-### Aumentar os dados como regularização
+### Usar dados aumentados para executar a correlação
 
-Não é uma modificação de modelo, mas uma modificação de dados.
+Não modificando o modelo, mas modificando os dados.
 
-- Imagens: colheita aleatória, virada, rotação, nervosismo de cor, corte
-- Texto: substituição de sinônimos, tradução de volta, exclusão aleatória
-- Áudio: tempo de estiramento, mudança de tom, adição de ruído
+- 图像:随机剪转转转转转色 动 随机遮 (cutout)
+- 文本:同义词替换、回译(Back-Translation)、随机删除
+- 音频: tempo拉伸、音高偏移、添加噪音
 
-O efeito é idêntico à regularização: aumenta o tamanho efetivo do conjunto de treinamento, tornando mais difícil para o modelo memorizar exemplos específicos. Um modelo que só vê cada imagem uma vez em sua forma original pode memorizá-la. Um modelo que vê 50 versões aumentadas de cada imagem é forçado a aprender a estrutura invariante.
+O efeito é o mesmo que a normalização: aumentar a tamanha eficaz do conjunto de treinamento, fazendo com que o modelo seja mais difícil de lembrar de um padrão específico.
 
-### Parar cedo
+### 早停 (Pára cedo)
 
-O regulador mais simples: parar de treinar quando a perda de validação começa a aumentar. O modelo ainda não está sobresponsado naquele ponto. Na prática, você acompanha a perda de validação em cada época, salva o melhor modelo e continua treinando para uma janela de "paciência" (normalmente 5-20 épocas). Se a perda de validação não melhora dentro da janela de paciência, você para e carrega o melhor modelo salvo.
+O método mais simples de regularização é: a perda de verificação começa a subir quando a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação para a formação de um melhor.
 
-### Quando aplicar o que
+### 何时使用什么方法(Quando aplicar O quê)
 
 ```mermaid
 flowchart TD
-    Gap{"Train-test<br/>accuracy gap?"} -->|"> 10%"| Heavy["Heavy regularization"]
-    Gap -->|"5-10%"| Medium["Moderate regularization"]
-    Gap -->|"< 5%"| Light["Light regularization"]
+    Gap{"训练与测试<br/>准确率差距？"} -->|"> 10%"| Heavy["强正则化"]
+    Gap -->|"5-10%"| Medium["中等正则化"]
+    Gap -->|"< 5%"| Light["轻度正则化"]
 
-    Heavy --> D5["Dropout p=0.3-0.5"]
-    Heavy --> WD2["Weight decay 0.01-0.1"]
-    Heavy --> Aug["Aggressive data augmentation"]
-    Heavy --> ES["Early stopping"]
+    Heavy --> D5["随机失活 p=0.3-0.5"]
+    Heavy --> WD2["权重衰减 0.01-0.1"]
+    Heavy --> Aug["强数据增强"]
+    Heavy --> ES["早停"]
 
-    Medium --> D3["Dropout p=0.1-0.2"]
-    Medium --> WD1["Weight decay 0.001-0.01"]
-    Medium --> Norm["BatchNorm or LayerNorm"]
+    Medium --> D3["随机失活 p=0.1-0.2"]
+    Medium --> WD1["权重衰减 0.001-0.01"]
+    Medium --> Norm["批归一化或层归一化"]
 
-    Light --> D1["Dropout p=0.05-0.1"]
-    Light --> WD0["Weight decay 1e-4"]
+    Light --> D1["随机失活 p=0.05-0.1"]
+    Light --> WD0["权重衰减 1e-4"]
 ```
 
 ```figure
 l2-regularization
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Desistência (tren e modo Eval)
+### 步骤 1:随机失活,训练与评估模式(Passo 1: Desistência (Trein e modo Eval))
 
 ```python
 import random
@@ -230,7 +238,7 @@ class Dropout:
         return grads
 ```
 
-### Passo 2: Declínio de peso L2
+### 步骤 2: L2 权重衰减(Passo 2: L2 Desintegração de peso)
 
 ```python
 def l2_regularization(weights, lambda_reg):
@@ -243,7 +251,7 @@ def l2_gradient(weights, lambda_reg):
     return [lambda_reg * w for w in weights]
 ```
 
-### Passo 3: Normalização do lote
+### 步骤 3:批归一化(Step 3: Normalzação de lote)
 
 ```python
 class BatchNorm:
@@ -293,7 +301,7 @@ class BatchNorm:
         return output
 ```
 
-### Passo 4: Normalização de camadas
+### 步骤 4: Layer归一化(Step 4: Normalização de camadas)
 
 ```python
 class LayerNorm:
@@ -316,7 +324,7 @@ class LayerNorm:
         return output
 ```
 
-### Passo 5: RMSNorm
+### 步骤 5:RMSNorm(Passo 5: RMSNorm)
 
 ```python
 class RMSNorm:
@@ -333,7 +341,7 @@ class RMSNorm:
         return output
 ```
 
-### Passo 6: Treinar com e sem regularização
+### 步骤 6: Há treinamento irregular contra o 步骤 6: Treinamento com e sem regularização)
 
 ```python
 def sigmoid(x):
@@ -437,9 +445,9 @@ class RegularizedNetwork:
         return history
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch fornece toda a normalização e regularização como módulos:
+PyTorch vai fornecer métodos de integração e regularização para os módulos:
 
 ```python
 import torch
@@ -464,9 +472,9 @@ model.eval()
 out_test = model(torch.randn(1, 784))
 ```
 
-O `model.train()`- Não .`model.eval()`O toggle é crítico. Ele desliga/desliga o desligamento e diz ao BatchNorm para usar estatísticas de lote versus estatísticas de execução.`model.eval()`A precisão do teste fluctará aleatoriamente porque o abandono ainda está ativo e o BatchNorm está usando estatísticas mini-batch.
+`model.train()`- Não .`model.eval()`切换至关重要──It opens or closes as as as as as,并告诉BatchNorm  使用批次统计还是移动统计──推理前忘记 `model.eval()`É um dos erros mais comuns de aprendizagem profunda: As vezes que o aprendizagem é perdida ainda é válido, BatchNorm ainda usa estatísticas de pequenas quantidades, testes de precisão e taxa de aprendizagem são sempre em movimento.
 
-Para transformadores, o padrão é diferente:
+Diferentes modos de transformador:
 
 ```python
 class TransformerBlock(nn.Module):
@@ -490,43 +498,43 @@ class TransformerBlock(nn.Module):
         return x
 ```
 
-LayerNorm, não BatchNorm. Desistência p=0.1, não p=0.5.
+Utilize LayerNorm e não BatchNorm,随机失活为p=0.1而非p=0.5──这些是变压器的默认配置──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-regularization-advisor.md`-- um aviso que diagnostica o excesso de conexão e recomenda a estratégia de regularização certa
+本课产出:
+- `outputs/prompt-regularization-advisor.md`O diagnóstico foi preparado e recomendação de um estratégia de regularização adequada.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar o abandono espacial para dados 2D: em vez de deixar cair neurônios individuais, deixe cair canais inteiros de recursos. Simula isso tratando grupos de recursos consecutivos como canais e deixando cair grupos inteiros. Compare a lacuna de teste de trem com o abandono padrão no conjunto de dados do círculo com hidden_size=32.
+1. Por outro lado, o sistema de dados espacial não é um sistema de dados de forma a permitir que os dados sejam transferidos para o espaço.
 
-2. Implementar o suavizamento de rótulos da lição 05 combinado com o abandono desta lição. Treinar com quatro configurações: nenhuma, apenas abandono, apenas suavizamento de rótulos, ambos. Meter a lacuna de precisão final do teste de trem para cada uma. Qual combinação dá a menor lacuna?
+2. A partir da primeira fase, os dois grupos de três grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos
 
-3. Adicione uma camada BatchNorm entre a camada oculta e a ativação na sua rede de conjunto de dados circular. Treine com e sem BatchNorm a taxas de aprendizagem 0,01, 0,05, e 0.1.
+3. Em redondezas de dados, adicione BatchNorm 层 entre a camada oculta e a função activa. Em geral, em redes comuns, BatchNorm deve continuar a ser capaz de se manter em pé.
 
-4. Implementar paragem precoce: acompanhar a perda de teste em cada época, economizar os melhores pesos e parar se a perda de teste não tiver melhorado por 20 épocas. Execute a rede regularizada por 1000 épocas. Relate qual época teve a melhor precisão de teste e quantas épocas de computação você economizou.
+4. 实现早停: Percurso de perseguição de testes perdidos, conservação de melhor peso, continuidade de 20 percurso de testes perdidos não melhorados em stop.
 
-5. Compare LayerNorm vs RMSNorm em uma rede de 4 camadas (não apenas 2). Iniciar ambos com os mesmos pesos. Treinar por 200 épocas e comparar precisão final, velocidade de treinamento (tempo por época) e magnitudes de gradiente na primeira camada. Verifique que RMSNorm é mais rápido com a mesma precisão.
+5. Em 4 níveis e não apenas em 2 níveis de rede, comparar LayerNorm com RMSNorm, usando o mesmo peso inicial. Treinar 200 rotas, comparar a taxa de precisão final, velocidade de treinamento, e a amplitude de gradiente de primeira classe, verificar RMSNorm em precisão mais rápido no mesmo caso.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Model memorized the data" | When a model's training performance significantly exceeds its test performance, indicating it learned noise rather than signal |
-| Regularization | "Preventing overfitting" | Any technique that constrains model complexity to improve generalization: dropout, weight decay, normalization, augmentation |
-| Dropout | "Random neuron deletion" | Zeroing random neurons during training with probability p, forcing redundant representations; equivalent to training an ensemble |
-| Weight decay | "L2 penalty" | Shrinking all weights toward zero by subtracting lambda * w at each step; penalizes complexity through weight magnitude |
-| Batch normalization | "Normalize per batch" | Normalizing layer outputs across the batch dimension using batch statistics during training and running averages during inference |
-| Layer normalization | "Normalize per sample" | Normalizing across features within each sample; batch-independent, used in transformers where batch size varies |
-| RMSNorm | "LayerNorm without the mean" | Root mean square normalization; drops the mean subtraction from LayerNorm for 10% speedup with equal accuracy |
-| Early stopping | "Stop before overfit" | Halting training when validation loss stops improving; the simplest regularizer, often used alongside others |
-| Data augmentation | "More data from less" | Transforming training inputs (flip, crop, noise) to increase effective dataset size and force invariance learning |
-| Generalization gap | "Train-test split" | The difference between training and test performance; regularization aims to minimize this gap |
+| 过拟合（Overfitting） | “模型记住了数据” | 训练表现明显高于测试表现，表明学到了噪声而非信号 |
+| 正则化（Regularization） | “防止过拟合” | 通过限制模型复杂度改善泛化的技术，包括随机失活、权重衰减、归一化和增强 |
+| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 $p$ 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
+| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 $\lambda w$，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
+| 批归一化（Batch Normalization） | “按批次归一化” | 沿批量维度归一化层输出，训练用批次统计，推理用移动平均 |
+| 层归一化（Layer Normalization） | “按样本归一化” | 在每个样本内沿特征归一化，不依赖批量，用于批量大小可变的 Transformer |
+| 均方根归一化（RMSNorm） | “不算均值的 LayerNorm” | 移除 LayerNorm 的减均值步骤，准确率相同且速度提升 10% |
+| 早停（Early Stopping） | “过拟合前停止” | 验证损失停止改善时终止训练，是最简单的正则化方法，常与其他方法并用 |
+| 数据增强（Data Augmentation） | “少量数据变更多” | 变换训练输入（翻转、裁剪、噪声），增加有效数据集大小并迫使模型学习不变性 |
+| 泛化差距（Generalization Gap） | “训练测试分割” | 训练与测试表现之间的差异，正则化旨在最小化这一差距 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Srivastava et al., "Dropout: Uma maneira simples de evitar redes neurais de sobreajuste" (2014) -- o papel original de abandono com a interpretação do conjunto e extensas experiências
-- Ioffe & Szegedy, "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift" (2015) -- apresentou BatchNorm e seu procedimento de treinamento, um dos trabalhos de aprendizagem profunda mais citados
-- Zhang & Sennrich, "Root Mean Square Layer Normalization" (2019) -- mostrou que o RMSNorm corresponde à precisão do LayerNorm com computação reduzida; adotado pela LLaMA e Mistral
-- Zhang et al., "Compreender Deep Learning Requere Re-Pensar Generalização" (2017) - o documento histórico que mostra que as redes neurais podem memorizar rótulos aleatórios, desafiando as visões tradicionais da generalização
+- Srivastava 等,随机失活:防止神经网络过拟合的简单方法(Dropout: Uma maneira simples de evitar redes neurais de sobremesa)(2014):Dropout 原始论文,包含集成解释和大量实验
+- Ioffe e Szegedy, 批归一化:通过减少内部协变量偏移加速深层网络训练(Batch Normalização: Acelerando o treinamento em rede profunda através da redução do covariate interno) (2015): propôs BatchNorm  e seu processo de treinamento, é citado mais deep learning论文之一
+- Zhang e Sennrich,均方根层归一化(Rot Mean Square Layer Normalization)(2019): indicou RMSNorm 以更少计算匹配 LayerNorm 准确率, já foi adotado LLaMA 和 Mistral 采用
+- Zhang 等, compreender profundidade do aprendizado precisa repensar generalização(Compreender o aprendizado profundo requer repensar generalização)(2017): demonstrar que a rede de aprendizagem pode lembrar-se de um histórico de aprendizagem, desafiando o tradicional conceito de generalização

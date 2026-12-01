@@ -1,176 +1,184 @@
-# Otimizadores
+# 优化器(Optimização)
 
-> A descida gradiente diz-lhe em que direcção se mover, não diz nada sobre a distância ou a velocidade.
+> A escala baixa diz-te em que direção ir, mas não diz andar muito longe, muito rápido.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.05 (Loss Functions)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.05 课（损失函数，Loss Functions）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar SGD, SGD com impulso, Adam e AdamW optimizadores a partir do zero em Python
-- Explique como a correção de preconceito de Adão compensa as estimativas de momento initializadas em zero nas primeiras etapas de treinamento
-- Demonstrar por que o AdamW produz uma melhor generalização do que o Adam com regularização L2 na mesma tarefa
-- Selecione o optimizador adequado e os hiperparâmetros padrão para transformadores, CNNs, GANs e ajustes finos
+- Usar Python para implementar SGD 带动量的 SGD 亚当 和亚当W 优化器
+- 解释 Adam's偏差修正(Bias Correção) como compensar treinamento inicial 0 0
+- Em uma mesma missão demonstrar AdamW por que é melhor do que com L2
+- Para transformador, CNN, GAN e micro-module seleção de optimizadores com superparâmetros padrão
 
-## O problema
+## 问题(O problema)
 
-Você calculou os gradientes. Você sabe que o peso # 4.721 deve diminuir 0,003 para reduzir a perda. Mas 0,003 em que unidades? Escalado por que? E você deve mover a mesma quantidade no passo 1 como no passo 1,000?
+Você calcula a gradiência, sabe que o número 4,721 de peso deve ser reduzido a 0,003 para reduzir a perda. Mas o 0,003 é uma unidade de que se deve a 1o passo e o 1o passo mover a mesma distância?
 
-A descida do gradiente de vanilla aplica a mesma taxa de aprendizagem a cada parâmetro em cada etapa: gradiente w = w - lr *. Isto cria três problemas que tornam doloroso o treinamento das redes neurais na prática.
+Normal gradiente de descenso em cada passo para cada parâmetro aplicada a mesma taxa de aprendizagem:$w = w - \text{lr} \cdot \text{gradient}$ Isso traz três problemas, fazendo difícil o treinamento real das redes neurológicas
 
-Primeiro, oscilação. A paisagem de perdas raramente tem a forma de uma tigela lisa. É mais como um vale longo e estreito. A gradiente aponta através do vale (direção íngreme), não ao longo dele (direção de fundo). A descida gradual rebote para frente e para trás através da dimensão estreita, enquanto faz pequenos progressos ao longo da útil. Viste isto: a perda cai rapidamente depois dos planaltos, não porque o modelo converge mas porque está oscilando.
+Primeiro é a oscilação. A perda de curva é muito pequena, como uma tigela plana, mais como um pequeno vale. A gradiência se dirige para o lado transversal do vale, e não para o lado transversal. A queda de gradiente é muito pequena, mas a sua evolução é muito pequena.
 
-Em segundo lugar, uma taxa de aprendizagem para todos os parâmetros é errada. Alguns pesos precisam de grandes atualizações (eles estão no estágio inicial, de falta de ajuste). Outros precisam de pequenas atualizações (eles estão perto de seu valor ideal).
+Em segundo lugar, todos os elementos usam o mesmo índice de aprendizagem não é razoável. Alguns têm grande necessidade de actualização.
 
-Terceiro, pontos de sela. Em dimensões altas, a paisagem de perdas tem vastas regiões planas onde o gradiente é próximo de zero. SGD de vainilha rasteja através delas à velocidade do gradiente, que é efetivamente zero. O modelo parece preso. Não está preso - está em uma região plana com descida útil do outro lado. Mas SGD não tem nenhum mecanismo para empurrar através.
+O modelo parece estar em uma posição de baixa velocidade, mas não há nenhum mecanismo para impulsioná-lo através dela.
 
-O Adam resolve as três. Mantém duas médias em execução por parâmetro - o gradiente médio (momento, manipula oscilação) e o gradiente quadrado médio (taxa adaptativa, manipula escalas diferentes). Combinado com correção de preconceito para as primeiras etapas, dá-lhe um único optimizador que funciona em 80% dos problemas com hiperparâmetros padrão. Esta lição construiu-o do zero para que você entenda exatamente quando e por que falha nos outros 20%.
+Adam resolveu todos os três problemas. Manterá duas médias móveis para cada parâmetro: média gradiente (tempo de movimento, movimentação de oscilação) e média do quadrado de gradiente (tempo de aprendizagem de adaptação, tratamento de diferentes dimensões).
 
-## O conceito
+## 概念(O conceito)
 
-### Descenso de gradiente estocástico (SGD)
+### 随机梯度下降(Stochastic Gradient Descent,SGD)
 
-Otimizador mais simples: calcular o gradiente num mini-batch e dar um passo na direção oposta.
+Otimizador mais simples: em pequena quantidade (Mini-Batch)
 
-```
-w = w - lr * gradient
-```
-
-O "estocástico" significa que se usa um subconjunto aleatório (mini-batch) de dados para estimar o gradiente, em vez do conjunto completo de dados. Este ruído é realmente útil - ajuda a escapar a mínimos locais nítidos. Mas o ruído também causa oscilação.
-
-A taxa de aprendizagem é a única ponta. Muito alta: a perda diverge. Muito baixa: o treinamento leva para sempre. O valor ideal depende da arquitetura, dos dados, do tamanho do lote e da fase atual do treinamento. Para a SGD de baunilha nas redes modernas, os valores típicos variam de 0,01 a 0,1. Mas mesmo dentro de uma única corrida de treinamento, a taxa de aprendizagem ideal muda.
-
-### Impulso
-
-A analogia de bola-rolando-descer é excessivamente usada, mas precisa. Em vez de pisar apenas o gradiente, você mantém uma velocidade que se acumula em gradientes anteriores.
-
-```
-m_t = beta * m_{t-1} + gradient
-w = w - lr * m_t
+```math
+w = w - \text{lr} \cdot \text{gradient}
 ```
 
-O beta (normalmente 0,9) controla a quantidade de histórico a ser mantido. Com beta = 0,9, o momento é aproximadamente a média dos últimos 10 gradientes (1 / (1 - 0,9) = 10).
+随机 significa que o uso de dados de um conjunto de dados de um conjunto de dados de um conjunto de dados de um pequeno volume é estimado, e não de um conjunto de dados inteiro.
 
-Por que isso corrige a oscilação: gradientes que apontam na mesma direção se acumulam. Gradientes que desviam a direção cancelam. Nesse vale estreito, o componente "cross" vira a marca de cada passo e diminui. O componente "along" permanece consistente e se amplifica. O resultado é uma aceleração suave na direção útil.
+A taxa de aprendizagem é o único parâmetro de regulação. A taxa de aprendizagem é muito alta, fazendo com que a perda seja disseminada, o tempo de aprendizagem seja muito baixo. O valor ideal depende da estrutura, dados, volume e do estágio de aprendizagem atual.
 
-Números reais: SGD sozinho em um cenário de perda mal condicionado pode levar 10.000 passos. SGD com impulso (beta = 0,9) normalmente leva 3.000-5.000 passos no mesmo problema. A aceleração não é marginal.
+### 动量(Momento)
 
-### RMSProp
+A metáfora de pequeno roldo descendo a montanha, embora frequentemente usada, é muito precisa. Não se baseia apenas em um passo de escala, mas mantém uma velocidade acumulada de escala histórica.
 
-O primeiro método de taxa de aprendizagem adaptativa por parâmetro que realmente funcionou. Proposto por Hinton em uma palestra do Coursera (nunca publicado formalmente).
-
-```
-s_t = beta * s_{t-1} + (1 - beta) * gradient^2
-w = w - lr * gradient / (sqrt(s_t) + epsilon)
-```
-
-Os parâmetros com gradientes consistentemente grandes são divididos por um grande número (taxa de aprendizagem eficaz menor).
-
-Isto resolve o problema de "uma taxa de aprendizagem para todos os parâmetros". Um peso que já recebeu grandes atualizações provavelmente está perto do seu objetivo - desacelerá-lo. Um peso que recebeu pequenas atualizações pode ser subtraído - acelerá-lo.
-
-O Epsilon (tipicamente 1e-8) impede a divisão por zero quando um parâmetro não foi atualizado.
-
-### Adam: Momentum + RMSProp
-
-Adam combina ambas as ideias, mantendo duas médias móveis exponenciais por parâmetro:
-
-```
-m_t = beta1 * m_{t-1} + (1 - beta1) * gradient        (first moment: mean)
-v_t = beta2 * v_{t-1} + (1 - beta2) * gradient^2       (second moment: variance)
+```math
+\begin{aligned}
+m_t &= \beta \, m_{t-1} + \text{gradient} \\
+w &= w - \text{lr} \cdot m_t
+\end{aligned}
 ```
 
-**Bias correction**é o detalhe chave que a maioria das explicações ignoram. No passo 1, m_1 = (1 - beta1) * gradiente. com beta1 = 0,9, que é 0,1 * gradiente - dez vezes muito pequeno. A média móvel ainda não aqueceu.
+Beta (normalmente 0,9) control retain muito histórico.$\beta = 0.9$时,动量大致对应近 10 梯度的平均值$1 / (1 - 0.9) = 10$)。
 
-```
-m_hat = m_t / (1 - beta1^t)
-v_hat = v_t / (1 - beta2^t)
-```
+É por isso que se pode resolver a oscilação: a gradiência de direção de um conjunto de gradientes, a gradiência de direção de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de um movimento de movimento de movimento de movimento.
 
-No passo 1 com beta1 = 0,9: m_hat = m_1 / (1 - 0,9) = m_1 / 0,1 = a gradiente real. No passo 100: (1 - 0,9^100) é aproximadamente 1,0, então a correção desaparece.
+ Valor real: em condições desfavoráveis, SGD único pode exigir 10.000 步; no mesmo problema,带动量 SGD($\beta = 0.9$(em inglês) geralmente são necessários apenas 3.000-5.000 passos.
 
-A actualização:
+### 均方根传播 (RMSProp)
 
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+O primeiro método de aprendizagem de auto-adaptação de cada elemento realmente eficaz, apresentado por Hinton em curso, nunca foi publicado oficialmente.
 
-Os padrões padrão de Adam: lr = 0,001, beta1 = 0,9, beta2 = 0,999, epsilon = 1e-8. Estes padrões funcionam para 80% dos problemas. Quando não, mude primeiro lr. Depois beta2.
-
-### A perda de peso foi feita corretamente
-
-A regularização L2 adiciona lambda * w^2 à perda. em SGD de baunilha, isto é equivalente a decadência de peso (subtraindo lambda * w do peso em cada passo). em Adam, esta equivalência rompe.
-
-A visão de Loshchilov & Hutter: quando adicionamos L2 à perda e depois Adam processa o gradiente, a taxa de aprendizagem adaptativa escala o termo de regularização também. Parâmetros com grande variação de gradiente obtêm menos regularização. Parâmetros com pequena variação obtêm mais. Isto não é o que você quer - você quer regularização uniforme independentemente das estatísticas de gradiente.
-
-A AdamW corrige isto aplicando a perda de peso diretamente aos pesos, após a atualização do Adam:
-
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon) - lr * lambda * w
+```math
+\begin{aligned}
+s_t &= \beta \, s_{t-1} + (1 - \beta) \cdot \text{gradient}^2 \\
+w &= w - \text{lr} \cdot \frac{\text{gradient}}{\sqrt{s_t} + \epsilon}
+\end{aligned}
 ```
 
-O termo de declínio de peso (lr * lambda * w) não é escalado pelo fator adaptativo de Adam.
+$s_t$追踪梯度平方的移动平均──梯度持续较大的参数除以较大的数,有效学习率较小;梯度较小的参数除以较小的数,有效学习率较大──梯度持续较大的参数除以较大的数,有效学习率较大──
 
-Isto parece um detalhe menor. Não é. O AdamW converge para melhores soluções do que a regularização de Adam + L2 em praticamente todas as tarefas. É o optimizador padrão no PyTorch para treinamento de transformadores, modelos de difusão e a maioria das arquiteturas modernas. BERT, GPT, LLaMA, Diffusão estável - todos treinados com o AdamW.
+Isto resolveu o problema de que todos os parâmetros de uma taxa de aprendizagem.
 
-### Taxa de aprendizagem: o hiperparâmetro mais importante
+Epsilon (normalmente para 1e-8) para evitar que os parâmetros não sejam atualizados quando exceto para zero.
+
+### Adam:动量加 RMSProp ((Adam: Momentum + RMSProp)
+
+Adam 结结结了两种思想, for each parameter维护两个指数移动平均:
+
+```math
+\begin{aligned}
+m_t &= \beta_1 m_{t-1} + (1 - \beta_1) \cdot \text{gradient} && \text{(first moment: mean)} \\
+v_t &= \beta_2 v_{t-1} + (1 - \beta_2) \cdot \text{gradient}^2 && \text{(second moment: variance)}
+\end{aligned}
+```
+
+**偏差修正（Bias Correction）**É a maioria das explicações ignoradas.$m_1 = (1 - \beta_1) \cdot \text{gradient}$- Não.$\beta_1 = 0.9$Só é que é.$0.1 \cdot \text{gradient}$, menor de 10 vezes, pois a média móvel ainda não foi pré-calda.
+
+```math
+\begin{aligned}
+\hat{m} &= \frac{m_t}{1 - \beta_1^t} \\
+\hat{v} &= \frac{v_t}{1 - \beta_2^t}
+\end{aligned}
+```
+
+Primeiro passo...$\beta_1 = 0.9$时:$\hat{m} = m_1 / (1 - 0.9) = m_1 / 0.1 =$实际梯度──到第100 步,$(1 - 0.9^{100})$≈ 1,0, modificação desaparece. ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 10 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 ≈ 1 
+
+更新公式:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
+```
+
+Adão 默认值:$\text{lr} = 0.001$- Não.$\beta_1 = 0.9$- Não.$\beta_2 = 0.999$- Não.$\epsilon = 10^{-8}$ Estes valores embutidos são aplicáveis a 80% dos problemas  Não funciona, primeiro se modifica, depois se modifica$\beta_2$, quase sem necessidade de modificação$\beta_1$Ou $\epsilon$- Não.
+
+### AdamW: (A perda de peso é correto)
+
+L2 Normalmente, a perda é acrescida.$\lambda w^2$ Em SGD ordinário, isto é equivalente a perda de peso (decaimento de peso), isto é, a diminuição de peso por passo.$\lambda w$Mas, em Adão, essa relação de igualdade não existe.
+
+Loshchilov e Hutter têm uma visão: para a perda adicionada L2                                                                                                                                                                                                                                                     
+
+AdamW em Adam 更新 直接对重量减法应用, resolver este problema:
+
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon} - \text{lr} \cdot \lambda w
+```
+
+权重衰减项 (o que significa "reforma da carga")$\text{lr} \cdot \lambda w$) não é reduzido pelo factor de adaptação de Adão, cada elemento se reduz em proporção igual.
+
+Isto parece ser um pequeno detalhe, na verdade não. Em quase todas as tarefas, AdamW urbanisou melhor que Adam + L2.
+
+### 學习率:最重要的超参数(Taxa de aprendizagem: O Hiperparâmetro mais importante)
 
 ```mermaid
 graph TD
-    LR["Learning Rate"] --> TooHigh["Too high (lr > 0.01)"]
-    LR --> JustRight["Just right"]
-    LR --> TooLow["Too low (lr < 0.00001)"]
+    LR["学习率（Learning Rate）"] --> TooHigh["过高（lr > 0.01）"]
+    LR --> JustRight["恰当"]
+    LR --> TooLow["过低（lr < 0.00001）"]
 
-    TooHigh --> Diverge["Loss explodes<br/>NaN weights<br/>Training crashes"]
-    JustRight --> Converge["Loss decreases steadily<br/>Reaches good minimum<br/>Generalizes well"]
-    TooLow --> Stall["Loss decreases slowly<br/>Gets stuck in suboptimal minimum<br/>Wastes compute"]
+    TooHigh --> Diverge["损失爆炸<br/>权重为 NaN<br/>训练崩溃"]
+    JustRight --> Converge["损失稳定下降<br/>达到良好最小值<br/>泛化良好"]
+    TooLow --> Stall["损失缓慢下降<br/>困在次优最小值<br/>浪费计算"]
 
-    JustRight --> Schedule["Usually needs scheduling"]
-    Schedule --> Warmup["Warmup: ramp from 0 to max<br/>First 1-10% of training"]
-    Schedule --> Decay["Decay: reduce over time<br/>Cosine or linear"]
+    JustRight --> Schedule["通常需要调度"]
+    Schedule --> Warmup["预热：从 0 升到最大值<br/>训练的前 1-10%"]
+    Schedule --> Decay["衰减：随时间降低<br/>余弦或线性"]
 ```
 
-Se ajustar um hiperparâmetro, ajuste a taxa de aprendizagem. Uma mudança 10x na taxa de aprendizagem importa mais do que qualquer decisão arquitetônica que você tome.
+Apenas ajuste um superparâmetro, em relação à taxa de aprendizagem, a taxa de aprendizagem muda 10x o impacto, maior do que qualquer decisão de construção que você tome.
 
-- SGD: lr = 0,01 a 0,1
-- Adam/AdamW: lr = 1e-4 a 3e-4
-- Modelos pré-treinados para ajuste fino: lr = 1e-5 a 5e-5
-- Aquecimento da taxa de aprendizagem: rampa linear durante os primeiros 1-10% das etapas
+- SGD:lr = 0,01 a 0,1
+- Adam/AdamW:lr = 1e-4 até 3e-4
+- 微调预训练模型:lr = 1e-5 até 5e-5
+- Preço de aprendizagem: 1-10% de progressos no nível de aprendizagem
 
-### Comparador de Optimização
+### 优化器对比 (Optimização Comparador)
 
 ```mermaid
 flowchart LR
-    subgraph "Optimization Path"
-        SGD_P["SGD<br/>Oscillates across valley<br/>Slow but finds flat minima"]
-        Mom_P["SGD + Momentum<br/>Smoother path<br/>3x faster than SGD"]
-        Adam_P["Adam<br/>Adapts per-parameter<br/>Fast convergence"]
-        AdamW_P["AdamW<br/>Adam + proper decay<br/>Best generalization"]
+    subgraph "优化路径（Optimization Path）"
+        SGD_P["SGD<br/>横穿山谷振荡<br/>缓慢但能找到平坦最小值"]
+        Mom_P["SGD + 动量（Momentum）<br/>路径更平滑<br/>速度为 SGD 的 3x"]
+        Adam_P["Adam<br/>逐参数自适应<br/>收敛快速"]
+        AdamW_P["AdamW<br/>Adam + 正确衰减<br/>泛化最佳"]
     end
     SGD_P --> Mom_P --> Adam_P --> AdamW_P
 ```
 
-### Quando cada optimizador ganha
+### Diferentes melhorias de jogo (quando cada optimizador ganha)
 
 ```mermaid
 flowchart TD
-    Task["What are you training?"] --> Type{"Model type?"}
+    Task["你在训练什么？"] --> Type{"模型类型？"}
 
-    Type -->|"Transformer / LLM"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
-    Type -->|"CNN / ResNet"| SGD_M["SGD + Momentum<br/>lr=0.1, momentum=0.9"]
-    Type -->|"GAN"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
-    Type -->|"Fine-tuning"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
-    Type -->|"Don't know yet"| Default["Start with AdamW<br/>lr=3e-4, wd=0.01"]
+    Type -->|"Transformer / 大语言模型（LLM）"| AdamW["AdamW<br/>lr=1e-4, wd=0.01-0.1"]
+    Type -->|"卷积神经网络（CNN）/ ResNet"| SGD_M["SGD + 动量<br/>lr=0.1, momentum=0.9"]
+    Type -->|"生成对抗网络（GAN）"| Adam2["Adam<br/>lr=2e-4, beta1=0.5"]
+    Type -->|"微调（Fine-tuning）"| AdamW2["AdamW<br/>lr=2e-5, wd=0.01"]
+    Type -->|"尚不确定"| Default["从 AdamW 开始<br/>lr=3e-4, wd=0.01"]
 ```
 
 ```figure
 optimizer-trajectory
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: SGD de vainilha
+### 步骤 1:普通 SGD(Passo 1: SGD de vainilha)
 
 ```python
 class SGD:
@@ -182,7 +190,7 @@ class SGD:
             params[i] -= self.lr * grads[i]
 ```
 
-### Passo 2: SGD com Momentum
+### 步骤 2:带动量 SGD(Passo 2: SGD com Momentum)
 
 ```python
 class SGDMomentum:
@@ -199,7 +207,7 @@ class SGDMomentum:
             params[i] -= self.lr * self.velocities[i]
 ```
 
-### Passo 3: Adão
+### 步骤 3:Adão(Passo 3: Adão)
 
 ```python
 import math
@@ -231,7 +239,7 @@ class Adam:
             params[i] -= self.lr * m_hat / (math.sqrt(v_hat) + self.epsilon)
 ```
 
-### Passo 4: AdamW
+### 步骤 4:AdamW(Passo 4: AdamW)
 
 ```python
 class AdamW:
@@ -263,9 +271,9 @@ class AdamW:
             params[i] -= self.lr * self.weight_decay * params[i]
 ```
 
-### Passo 5: Comparar a formação
+### 步骤 5: treinamento contra o outro (Etap 5: Comparador de treinamento)
 
-Treinar a mesma rede de duas camadas no conjunto de dados do círculo da lição 05 com os quatro optimizadores.
+No conjunto de dados circular da 05a aula, usando quatro tipos de treinamento de sistemas de optimização, a rede de duas camadas é igual, comparando a situação de recepção.
 
 ```python
 import random
@@ -385,9 +393,9 @@ class OptimizerTestNetwork:
         return losses
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Os otimizadores PyTorch tratam grupos de parâmetros, corte de gradientes e agendamento de taxa de aprendizagem:
+PyTorch  optimizador de processamento de parametros                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
 ```python
 import torch
@@ -413,45 +421,45 @@ for epoch in range(100):
     scheduler.step()
 ```
 
-O padrão é sempre: zero_grad, para frente, perda, para trás, (clip), passo, (orágio). Memorize essa ordem.
+固定模式是:zero_grad、forward、loss、backward、(clip)、(step、(schedule)。记住这个顺序──顺序错误,例如在优化器.step() 之前调用 scheduler.step(),是隐蔽错误的常见来源──
 
-Para os CNNs, muitos praticantes ainda preferem SGD + impulso (lr=0,1, impulso=0,9, peso_descaso=1e-4) com um cronograma de passo ou cosino. SGD encontra mínimos mais planos, que geralmente se generalizam melhor. Para transformadores e LLM, AdamW com aquecimento + decadência cosina é o padrão universal. Não lute contra o consenso sem uma razão medida.
+ Para a CNN, muitos praticantes ainda preferem o volume de movimento SGD ((lr=0,1、momentum=0,9、weight_decay=1e-4), acompanhado de escadas ou de restros de regulação。SGD 能找到更平坦的最小值,往往泛化更好。 Para o Transformer 和 LLM,AdamW 配合预热与余弦衰减是通用默认方案──没有测量依据,不要逆转共识走──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-optimizer-selector.md`-- um impulso de decisão para escolher otimizador certo e taxa de aprendizagem para qualquer arquitetura
+本课产出:
+- `outputs/prompt-optimizer-selector.md`: para arbitrária arquitetura escolher otimizador e a taxa de aprendizagem
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar o momento de Nesterov, onde você calcula o gradiente na posição "lookahead" (w - lr * beta * v) em vez da posição atual. Compare a convergência com o momento padrão no conjunto de dados do círculo.
+1. 实现 Nesterov 动量,在前位置$w - \text{lr} \cdot \beta v$O nível de cálculo da posição actual não é o nível de cálculo da posição actual.
 
-2. Implementar um cronograma de aquecimento de aprendizagem: rampa linear de 0 a max_lr durante os primeiros 10% das etapas de treinamento, em seguida, decadência cosina para 0. Treinar com Adam + aquecimento vs. Adam sem aquecimento. Medir quantas épocas é necessário para atingir 90% de precisão no conjunto de dados do círculo.
+2.  Realizar a taxa de aprendizagem pré-calor: o número de passos de treinamento dos primeiros 10% passou de 0 线性升至 max_lr, o número de restantes cordos decresceu até 0 ⋅ em relação ao Adam com pré-calor e não com pré-calor, a medição alcançou 90%  准确率分别需要多少轮──
 
-3. A taxa de aprendizagem eficaz para cada parâmetro durante o treinamento de Adam. A taxa efetiva é lr * m_hat / (sqrt(v_hat) + eps).
+3. Em Adão  treino rastrear cada parâmetro de aprendizagem eficaz:$\text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$◊ desenhar a distribuição de taxas de aprendizagem válidas de 10 ̊50 ̊200 ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊  ̊ ̊                                                                                                                                                             
 
-4. Implemente o corte de gradiente (clipe por norma global). Defina a norma de gradiente máximo para 1.0. Treine com e sem corte usando uma alta taxa de aprendizagem (lr=0,01 para Adam). Conte quantas corridas divergem (perda vai para NaN) com e sem corte de mais de 10 sementes aleatórias.
+4. 实现按全局范数的梯度剪裁 (gradiente corte),最大梯度范数设为1.0──使用高学习率 (Adão de lr=0.01) 分别进行有剪裁和无剪剪的训练──使用10种随机种子,统计两种情况下分别有多少次发散 (散) 损失变为NaN)──
 
-5. Compare Adam vs. AdamW em uma rede com grandes pesos. Iniciar todos os pesos para valores aleatórios em [-5, 5] (muito maior do que o normal). Treinar por 200 épocas com peso_decay = 0,1.
+5. Em comparação com AdamW, o peso da propriedade será inicialmente de [-5, 5] para o valor normal, muito maior do que o normal.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "Step size" | The scalar multiplier on the gradient update; the single most impactful hyperparameter in training |
-| SGD | "Basic gradient descent" | Stochastic gradient descent: update weights by subtracting lr * gradient, computed on a mini-batch |
-| Momentum | "Rolling ball analogy" | Exponential moving average of past gradients; dampens oscillation and accelerates consistent directions |
-| RMSProp | "Adaptive learning rate" | Divides each parameter's gradient by the running RMS of its recent gradients; equalizes learning rates |
-| Adam | "The default optimizer" | Combines momentum (first moment) and RMSProp (second moment) with bias correction for the initial steps |
-| AdamW | "Adam done right" | Adam with decoupled weight decay; applies regularization directly to weights rather than through the gradient |
-| Bias correction | "Warmup for running averages" | Dividing by (1 - beta^t) to compensate for the zero-initialization of Adam's moment estimates |
-| Weight decay | "Shrink the weights" | Subtracting a fraction of the weight value at each step; a regularizer that penalizes large weights |
-| Learning rate schedule | "Changing lr over time" | A function that adjusts the learning rate during training; warmup + cosine decay is the modern default |
-| Gradient clipping | "Capping the gradient norm" | Scaling down the gradient vector when its norm exceeds a threshold; prevents exploding gradient updates |
+| 学习率（Learning Rate） | “步长” | 梯度更新的标量乘数，是训练中影响最大的单个超参数 |
+| 随机梯度下降（SGD） | “基本梯度下降” | 在小批量上计算梯度，通过减去 $\text{lr} \cdot \text{gradient}$ 更新权重 |
+| 动量（Momentum） | “滚动小球的比喻” | 历史梯度的指数移动平均，抑制振荡、加速方向一致的移动 |
+| 均方根传播（RMSProp） | “自适应学习率” | 每个参数的梯度除以其近期梯度的移动均方根，平衡学习率 |
+| Adam | “默认优化器” | 结合动量（一阶矩）与 RMSProp（二阶矩），并在初始步骤进行偏差修正 |
+| AdamW | “正确实现的 Adam” | 带解耦权重衰减的 Adam，直接对权重而非通过梯度应用正则化 |
+| 偏差修正（Bias Correction） | “移动平均的预热” | 除以 $(1 - \beta^t)$，补偿 Adam 矩估计的零初始化偏差 |
+| 权重衰减（Weight Decay） | “收缩权重” | 每步减去权重值的一定比例，是惩罚大权重的正则化方法 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 训练期间调整学习率的函数，现代默认是预热加余弦衰减 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 梯度向量范数超过阈值时按比例缩小，防止梯度爆炸导致的更新 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Kingma & Ba, "Adam: Um Método para a Optimização Stocástica" (2014) -- o original papel Adam com análise de convergência e a derivação de correção de viés
-- Loshchilov & Hutter, "Regularização Decadência de Peso Desacoplada" (2017) -- provou que a regularização de L2 e a perda de peso não são equivalentes em Adam, e propôs AdamW
-- Smith, "Taxas de aprendizagem cíclicas para treinamento de redes neurais" (2017) -- introduziu o teste de faixa LR e os horários cíclicos que removem a necessidade de ajustar uma taxa de aprendizagem fixa
-- Ruder, "Uma visão geral dos algoritmos de otimização de descida gradual" (2016) - a melhor pesquisa única de todas as variantes do optimizador, com comparações e intuições claras
+- Kingma 与 Ba,Adam:一种随机优化方法 (Adão: Um Método para a Optimização Estocástica)(2014):Adam 原始论文,包含收分析和偏差修正推导
+- Loshchilov e Hutter,解权重衰减正则化(Descoupled Weight Decay Regularization)(2017): prova L2 正则化与权重衰减在亚当中不等价,并提出亚当W
+- Smith, para treinar a rede de neurônios de taxa de aprendizagem circular (CCR) (2017): propôs a taxa de aprendizagem de âmbito de teste e de rede de ciclo,
+- Ruder,梯度下降优化算法概述(Um resumo dos algoritmos de otimização de descida gradual)(2016): abrangem vários variações de mecanismos de otimização

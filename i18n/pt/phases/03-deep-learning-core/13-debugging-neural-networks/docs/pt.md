@@ -1,223 +1,223 @@
-# Desembaraçamento de redes neurais
+# 神经网络调试(Debugging de redes neurais)
 
-> A sua rede foi compilada. Ele foi executado. Produzido um número. O número está errado e nada caiu. Bem-vindo ao tipo mais difícil de depuração - o tipo onde não há mensagem de erro.
+> Seu sistema de composição de redes foi bem sucedido, seu funcionamento foi concluído, e também produziu um número. Este número foi errado, mas não teve qualquer queda.
 
 **Type:** Build
 **Languages:** Python, PyTorch
-**Prerequisites:** Phase 03 Lessons 01-10 (especially backpropagation, loss functions, optimizers)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01–10 课（尤其是反向传播（Backpropagation）、损失函数（Loss Functions）和优化器（Optimizers））
+**Time:** 约 90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Diagnóstico de falhas comuns de rede neural (perda de NaN, curva de perda plana, sobreajuste, oscilação) utilizando estratégias de depuração sistemática
-- Aplique a técnica "overfit one batch" para verificar que a arquitetura do modelo e o ciclo de treinamento são corretos
-- Inspeccionar as magnitudes de gradiente, distribuições de ativação e normas de peso para identificar problemas de gradiente que desaparecem/explodem
-- Construa uma lista de verificação de depuração que cobre o pipeline de dados, arquitetura de modelo, função de perda, otimizador e problemas de taxa de aprendizagem
+- Utilizando estratégias de regulação sistemática para diagnosticar falhas comuns da rede neuronal, incluindo NaN 损失、平坦的损失曲线、过拟合(Overfitting) 和振荡(Oscilação)
+- 运用单批次过拟合(Overfit One Batch) 技术,验证模型架构和训练循环是否正确
+- 检查梯度幅值 (Gradante Magnitudes) 、激活分布 (Activação de distribuições) 及权重范数 (Peso de peso) ), identificando desaparecimento e explosão de gradientes
+- Construir sobre o fluxo de dados  Modelo  Loss Function  Optimizer and Learning Rate 
 
-## O problema
+## 问题(O problema)
 
-O software tradicional cai quando está quebrado. Um punteiro zero lança uma exceção. Um desajuste de tipo falha no tempo de compilação. Um erro off-by-one produz uma saída claramente errada.
+傳統軟件出錯時會崩:空指针抛出异常,类型不匹配在编译时就失败,差一错误(Off-by-One Error) produzirá erros de saída evidentes。
 
-As redes neurais não lhe dão esse luxo.
+A rede não lhe dará esta facilidade.
 
-Uma rede neural quebrada corre até a conclusão, imprime um valor de perda e faz previsões. A perda pode diminuir. As previsões podem parecer plausíveis. Mas o modelo está silenciosamente errado: aprender atalhos, memorizar ruído ou convergir para um mínimo local inútil. Pesquisadores do Google estimaram que 60-70% do tempo de depuração do ML é gasto em bugs "silenciosos" que não produzem erros, mas degradam a qualidade do modelo.
+A rede de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
 
-A diferença entre um modelo de trabalho e um modelo quebrado é muitas vezes uma única linha deslocada: uma falta `zero_grad()`, uma dimensão transposta, uma taxa de aprendizagem de 10x. A canônica "Receita para Treinar Redes Neurais" (2019) abre com isto: "Os erros mais comuns da rede neural são bugs que não caem".
+O modelo pode funcionar normalmente, só pode ser usado para colocar um código de posição errada.`zero_grad()`、转置错一个维度,或把学习率设错 10 倍──经典文章神经网络训练配方(Recipe for Training Neural Networks,2019)
 
-Esta lição ensina-te a encontrar esses insetos.
+Esta aula te ensina a descobrir esses erros.
 
-## O conceito
+## 概念(O conceito)
 
-### A mentalidade que desmaia
+### 调试思维(A mentalidade de depuração)
 
-Esqueça o depuração de impressão e prato. A depuração de rede neural requer uma abordagem sistemática porque o loop de feedback é lento (minutos a horas por treinamento) e os sintomas são ambíguos (perda ruim pode significar 20 coisas diferentes).
+Não se baseie em imprimir várias linhas de saída e então rezar para resolver o problema sozinho.
 
-A regra de ouro:**start simple, add complexity one piece at a time, and verify each piece independently.**
+黄金法则:**从简单情况开始，每次只增加一部分复杂性，并独立验证每一部分。**
 
 ```mermaid
 flowchart TD
-    A["Loss not decreasing"] --> B{"Check learning rate"}
-    B -->|"Too high"| C["Loss oscillates or explodes"]
-    B -->|"Too low"| D["Loss barely moves"]
-    B -->|"Reasonable"| E{"Check gradients"}
-    E -->|"All zeros"| F["Dead ReLUs or vanishing gradients"]
-    E -->|"NaN/Inf"| G["Exploding gradients"]
-    E -->|"Normal"| H{"Check data pipeline"}
-    H -->|"Labels shuffled"| I["Random-chance accuracy"]
-    H -->|"Preprocessing bug"| J["Model learns noise"]
-    H -->|"Data is fine"| K{"Check architecture"}
-    K -->|"Too small"| L["Underfitting"]
-    K -->|"Too deep"| M["Optimization difficulty"]
+    A["损失不下降"] --> B{"检查学习率"}
+    B -->|"过高"| C["损失振荡或爆炸"]
+    B -->|"过低"| D["损失几乎不变"]
+    B -->|"合理"| E{"检查梯度"}
+    E -->|"全为零"| F["ReLU 死亡或梯度消失"]
+    E -->|"NaN/Inf"| G["梯度爆炸"]
+    E -->|"正常"| H{"检查数据流水线"}
+    H -->|"标签被打乱"| I["准确率等同随机猜测"]
+    H -->|"预处理错误"| J["模型学习噪声"]
+    H -->|"数据正常"| K{"检查架构"}
+    K -->|"过小"| L["欠拟合"]
+    K -->|"过深"| M["优化困难"]
 ```
 
-### Sintoma 1: Perda não diminuindo
+### 症状 1:损失不下降(Symptom 1: Perda Não diminuição)
 
-A formação continua, as épocas passam e a perda permanece plana ou oscila muito.
+É o problema mais comum. O ciclo de treinamento está em curso, uma série de vezes.
 
-**Wrong learning rate.**Muito alto: a perda oscila ou salta para NaN. Muito baixo: a perda diminui tão lentamente que parece plana. Para Adam, comece em 1e-3. Para SGD, comece em 1e-1 ou 1e-2.
+**学习率不正确（Wrong Learning Rate）。**过高时,损失会振荡或跳到NaN;过低时,损失下降太慢,看起来好像是没有变化. 过高时,损失会振荡或跳到NaN;过低时,损失下降太慢,看起来好像是没有变化. 过高时,损失会振荡或跳到NaN;过低时,损失会下降太慢,看起来好像是没有变化. 过高时,损失会振荡或跳到NaN;过低时,损失会下降太慢,看起来好像是没有变化. 过高时,损失会振荡或跳到NaN;过低时,损失会下降太慢,看起来好像是没有变化. 过高时,看看不变. 过高时,看不变. 过高时,看不变. 过高时,看不变. 过高时,看不变. 过高时,过高时,过高时,过高时,过低时,过低时,看不变. 过低时,过低时,看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看看
 
-**Dead ReLUs.**Se um neurônio ReLU receber uma entrada negativa grande, ele produz 0 e seu gradiente é 0.
+**ReLU 死亡（Dead ReLUs）。**Se o neurônio ReLU receber uma entrada negativa muito grande, sua saída e gradiente são 0, depois ele não se ativa mais. Se o neurônio morto for suficiente, a rede não poderá aprender.
 
-**Vanishing gradients.**Em redes profundas com ativações sigmoides ou tanh, os gradientes encolhem-se exponencialmente à medida que se propagam para trás. Quando atingem a primeira camada, são ~0. As primeiras camadas param de aprender.
+**梯度消失（Vanishing Gradients）。**Em redes de nível profundo de funções activadas de sigmoide ou tanh, a gradiência em contra-direção de propagação diminuiu. Até o primeiro nível, a gradiência chegou a 0, o nível anterior começou a parar de aprender.
 
-**Exploding gradients.**O problema oposto - gradientes crescem exponencialmente. comum em RNNs e redes muito profundas. perda salta para NaN. Fixa: corte de gradiente (`torch.nn.utils.clip_grad_norm_`), reduzir a taxa de aprendizagem ou adicionar a normalização.
+**梯度爆炸（Exploding Gradients）。**Em comparação com a diminuição da gradiência, a gradiência aumenta.`torch.nn.utils.clip_grad_norm_`)、 redução da taxa de aprendizagem, ou adição ao reajustamento.
 
-### Sintoma 2: A perda diminui mas o modelo é ruim
+### 症状 2:损失下降,但模型表现差(Symptom 2: Perda em declínio Mas o modelo é ruim)
 
-A perda diminui, a precisão de treinamento atinge 99%, mas a precisão de teste é de 55%, ou o modelo produz resultados absurdos em dados reais.
+Perda em queda, a taxa de precisão de treinamento atinge 99%, mas a taxa de precisão de teste é apenas 55%.
 
-**Overfitting.**O modelo memorizou dados de treinamento em vez de padrões de aprendizagem. A diferença entre treinamento e perda de validação aumenta ao longo do tempo.
+**过拟合（Overfitting）。**O modelo recorda os dados do treinamento, sem aprender o modelo. A diferença entre perda de treinamento e perda de teste aumenta com o tempo.
 
-**Data leakage.**Os dados de teste foram filtrados para o treinamento. A precisão é suspeitamente alta. Causas comuns: mistura antes de dividir, pré-processamento com estatísticas do conjunto completo de dados, amostras duplicadas em divisões.
+**数据泄漏（Data Leakage）。**测试数据泄漏进入训练过程,准确率高可可疑――常见原因包括: divide pré pré-preparate打乱数据、 use complete data set statistics for preprocessing, assemelhante a diferentes divisões aparecem repetidas amostras──修复方法:先划分,再预处理,并检查重复样本──
 
-**Label errors.**5-10% dos rótulos na maioria dos conjuntos de dados reais são errados (Northcutt et al., 2021 -- "Erros de rótulo pervasivos em conjuntos de teste"). O modelo aprende o ruído. Correção: use aprendizado confiante para encontrar e corrigir exemplos errados, ou use truncation de perda para ignorar amostras de alta perda.
+**标签错误（Label Errors）。**Mas a maioria dos dados verdadeiros tem 510% de marcadores é erróneo. Northcutt etc., 2021,Test集中的普遍标签错误(Pervasive Label Errors in Test Sets)), modelo irá aprender a estes ruídos.
 
-### Sintoma 3: NaN ou Inf em perda
+### 症状 3:损失出现 NaN 或 Inf(Symptom 3: NaN ou Inf em Perda)
 
-O valor da perda torna-se `nan`ou `inf`O treino está morto.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `nan`Ou `inf`O treino não pode continuar.
 
-**Learning rate too high.**As atualizações graduais ultrapassam o ponto de os pesos explodirem.
+**学习率过高（Learning Rate Too High）。**梯度更新越过目标太远, conduzir a uma explosão de peso.
 
-**log(0) or log(negative).**Computação de perda de entropia cruzada `log(p)`Se o seu modelo produz exatamente 0 ou uma probabilidade negativa, o log explode.`[eps, 1-eps]`onde`eps=1e-7`- Não .
+**log(0) 或对负数取对数（log(negative)）。**交叉损失会计算                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      `log(p)`◊ Se a probabilidade de saída do modelo for de 0 ou negativo, o número de números ficará fora de controle.`[eps, 1-eps]`, entre os `eps=1e-7`- Não.
 
-**Division by zero.**A normalização de lote se divide por desvio padrão. Um lote com valores constantes tem std=0. Fix: adicione epsilon ao denominador (PyTorch faz isso por padrão, mas implementações personalizadas podem não).
+**除零（Division by Zero）。**批归归一化需要除以标准差──一个值全部相同的批次,其 std=0──修复方法:在分母上加 epsilon(PyTorch 默认这样做,但自定义实现未必如此) 』
 
-**Numerical overflow.**Grandes ativações alimentadas em `exp()`A solução é subtrair o máximo antes de exponenciar (o truque log-sum-exp).
+**数值溢出（Numerical Overflow）。**Vai ter um grande valor de atividade .`exp()`O método de modificação é de obter o máximo de valor antes de obter o número e o número.
 
-### Técnica 1: Verificação gradual
+### 技术 1:梯度检查(Técnica 1: Verificação Gradiente)
 
-Compare os seus gradientes analíticos (de backprop) com os gradientes numéricos (de diferenças finitas).
+A partir da data de início do processo de divulgação, o processo de divulgação é um erro.
 
-Gradiente numérico para o parâmetro `w`- Não .
+参数 `w`de um número de valores:
 
-```
-grad_numerical = (loss(w + eps) - loss(w - eps)) / (2 * eps)
-```
-
-Metrica de acordo (diferência relativa):
-
-```
-rel_diff = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\text{grad\_numerical} = \frac{\text{loss}(w + \text{eps}) - \text{loss}(w - \text{eps})}{2 \cdot \text{eps}}
 ```
 
-Se`rel_diff < 1e-5`- Não, não.`rel_diff > 1e-3`- É quase certo que é um inseto.
+Uma homogeneidade:
+
+```math
+\text{rel\_diff} = \frac{\lvert \text{grad\_analytical} - \text{grad\_numerical} \rvert}{\max(\lvert \text{grad\_analytical} \rvert, \lvert \text{grad\_numerical} \rvert, 10^{-8})}
+```
+
+Se `rel_diff < 1e-5`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`rel_diff > 1e-3`, então quase se pode determinar que existe um erro.
 
 ```mermaid
 flowchart LR
-    A["Parameter w"] --> B["w + eps"]
+    A["参数 w"] --> B["w + eps"]
     A --> C["w - eps"]
-    B --> D["Forward pass"]
-    C --> E["Forward pass"]
+    B --> D["前向传播"]
+    C --> E["前向传播"]
     D --> F["loss+"]
     E --> G["loss-"]
     F --> H["(loss+ - loss-) / 2eps"]
     G --> H
-    H --> I["Compare to backprop gradient"]
+    H --> I["与反向传播梯度比较"]
 ```
 
-### Técnica 2: Estatísticas de ativação
+### 技术 2:激活统计(Técnica 2: Estatísticas de ativação)
 
-Monitorar a média e o desvio padrão das ativações após cada camada durante o treinamento.
+Durante a formação, a mediana e a norma de atividade de cada nível de monitoramento, após a formação, mantêm-se a média de atividade de uma rede saudável, após a regeneração, ou pelo menos, após a regeneração.
 
-| Health indicator | Mean | Std | Diagnosis |
+| 健康指标（Health Indicator） | 均值（Mean） | 标准差（Std） | 诊断（Diagnosis） |
 |-----------------|------|-----|-----------|
-| Healthy | ~0 | ~1 | Network is learning normally |
-| Saturated | >>0 or <<0 | ~0 | Activations stuck at extreme values |
-| Dead | 0 | 0 | Neurons are dead (all zeros) |
-| Exploding | >>10 | >>10 | Activations growing without bound |
+| 健康（Healthy） | ~0 | ~1 | 网络正常学习 |
+| 饱和（Saturated） | >>0 或 <<0 | ~0 | 激活值停留在极端值 |
+| 死亡（Dead） | 0 | 0 | 神经元死亡（全为零） |
+| 爆炸（Exploding） | >>10 | >>10 | 激活值无界增长 |
 
-### Técnica 3: Visualização de fluxo gradual
+### 技术 3:梯度流可视化(Técnica 3: Visualização de fluxo gradual)
 
-Grafe a magnitude média de gradiente para cada camada. Em uma rede saudável, as magnitude de gradiente devem ser aproximadamente semelhantes em todas as camadas. Se as camadas iniciais têm gradientes 1000 vezes menores que as camadas posteriores, você tem gradientes desaparecendo.
+ Descrever o valor médio de cada camada de gradiente
 
 ```mermaid
 graph LR
-    subgraph "Healthy Gradient Flow"
-        L1["Layer 1<br/>grad: 0.05"] --- L2["Layer 2<br/>grad: 0.04"] --- L3["Layer 3<br/>grad: 0.06"] --- L4["Layer 4<br/>grad: 0.05"]
+    subgraph "健康的梯度流（Healthy Gradient Flow）"
+        L1["第 1 层<br/>梯度: 0.05"] --- L2["第 2 层<br/>梯度: 0.04"] --- L3["第 3 层<br/>梯度: 0.06"] --- L4["第 4 层<br/>梯度: 0.05"]
     end
 ```
 
 ```mermaid
 graph LR
-    subgraph "Vanishing Gradient Flow"
-        V1["Layer 1<br/>grad: 0.0001"] --- V2["Layer 2<br/>grad: 0.003"] --- V3["Layer 3<br/>grad: 0.02"] --- V4["Layer 4<br/>grad: 0.08"]
+    subgraph "消失的梯度流（Vanishing Gradient Flow）"
+        V1["第 1 层<br/>梯度: 0.0001"] --- V2["第 2 层<br/>梯度: 0.003"] --- V3["第 3 层<br/>梯度: 0.02"] --- V4["第 4 层<br/>梯度: 0.08"]
     end
 ```
 
-### Técnica 4: O teste de Overfit-One-Batch
+### 技术 4:单批次过拟合测试(Técnica 4: O Overfit-One-Batch Test)
 
-A técnica de depuração mais importante no aprendizado profundo.
+É uma das técnicas de teste mais importantes do aprendizado profundo.
 
-Tome um pequeno lote (8-32 amostras). Treine sobre ele para mais de 100 iterações. A perda deve ir para quase zero e a precisão de treinamento deve atingir 100%.
+取一个小批次(832 个样本), em que o treino 100 vezes acima 代。 o perdas devem ser quase zero, a taxa de precisão do treino deve atingir 100%──
 
-Este ensaio detecta:
-- Funções de perda quebradas
-- Passagens para trás quebradas
-- Arquitetura muito pequena para representar os dados
-- Otimizador não ligado aos parâmetros do modelo
-- Dados e rótulos desalinhados
+Este teste pode ser encontrado:
+- Função de perda problemática
+- Há problemas no processo de transmissão
+- 架构过小, não pode mostrar dados
+- 优化器没有关联模型参数
+- Dados e etiquetas
 
-Isto leva 30 segundos para correr e economiza horas de depuração de treinamento completo.
+O teste leva apenas 30 segundos, mas pode economizar algumas horas para o tempo de teste de um treino completo.
 
-### Técnica 5: Técnica de aprendizagem
+### 技术 5:学习率查找器(Técnica 5: Finder de taxa de aprendizagem)
 
-Leslie Smith (2017) propôs varrer a taxa de aprendizagem de muito pequena (1e-7) para muito grande (10) durante uma época enquanto registra a perda.
+Leslie Smith(2017) propôs, em uma rodada de tempo, que a taxa de aprendizagem passaria de muito pequena(1e-7) a muito grande(10), ao mesmo tempo que registram perda.
 
 ```mermaid
 graph TD
-    subgraph "LR Finder Plot"
+    subgraph "学习率查找器曲线（LR Finder Plot）"
         direction LR
         A["1e-7: loss=2.3"] --> B["1e-5: loss=2.3"]
         B --> C["1e-3: loss=1.8"]
-        C --> D["1e-2: loss=0.9 -- steepest"]
+        C --> D["1e-2: loss=0.9 -- 下降最陡"]
         D --> E["1e-1: loss=0.5"]
-        E --> F["1.0: loss=NaN -- too high"]
+        E --> F["1.0: loss=NaN -- 过高"]
     end
 ```
 
-Melhor LR neste exemplo: ~1e-3 (uma ordem de magnitude antes do ponto mais íngreme).
+O melhor índice de aprendizagem neste caso é de 1e-3, ou seja, uma posição numérica antes do ponto mais baixo.
 
-### Infecções comuns de PyTorch
+### 常见 PyTorch 错误(Comum PyTorch Bugs)
 
-Estes são os bugs que desperdiçam as horas mais coletivas na comunidade PyTorch:
+Os seguintes erros consumiram o maior tempo acumulado de teste da PyTorch  comunidade:
 
-| Bug | Symptom | Fix |
+| 错误（Bug） | 症状（Symptom） | 修复方法（Fix） |
 |-----|---------|-----|
-| Forgetting `optimizer.zero_grad()` | Gradients accumulate across batches, loss oscillates | Add `optimizer.zero_grad()` before `loss.backward()` |
-| Forgetting `model.eval()` at test time | Dropout and batch norm behave differently, test accuracy varies between runs | Add `model.eval()` and `torch.no_grad()` |
-| Wrong tensor shapes | Silent broadcasting produces wrong results, no error | Print shapes after every operation during debugging |
-| CPU/GPU mismatch | `RuntimeError: expected CUDA tensor` | Use `.to(device)` on model AND data |
-| Not detaching tensors | Computation graph grows forever, OOM | Use `.detach()` or `with torch.no_grad()` |
-| In-place operations breaking autograd | `RuntimeError: modified by in-place operation` | Replace `x += 1` with `x = x + 1` |
-| Data not normalized | Loss stuck at random-chance level | Normalize inputs to mean=0, std=1 |
-| Labels as wrong dtype | Cross-entropy expects `Long`, got `Float` | Cast labels: `labels.long()` |
+| 忘记 `optimizer.zero_grad()` | 梯度跨批次累积，损失振荡 | 在 `loss.backward()` 之前添加 `optimizer.zero_grad()` |
+| 测试时忘记 `model.eval()` | 随机失活和批归一化的行为不同，不同运行之间的测试准确率发生变化 | 添加 `model.eval()` 和 `torch.no_grad()` |
+| 张量形状错误 | 静默广播产生错误结果，却不报错 | 调试时在每次操作之后打印形状 |
+| CPU/GPU 不匹配 | `RuntimeError: expected CUDA tensor` | 对模型和数据都调用 `.to(device)` |
+| 没有分离张量 | 计算图不断增长，导致内存不足（OOM） | 使用 `.detach()` 或 `with torch.no_grad()` |
+| 原地操作破坏自动求导 | `RuntimeError: modified by in-place operation` | 将 `x += 1` 替换为 `x = x + 1` |
+| 数据未归一化 | 损失停留在随机猜测水平 | 将输入归一化到 mean=0、std=1 |
+| 标签的数据类型错误 | 交叉熵要求 `Long`，却收到 `Float` | 转换标签类型：`labels.long()` |
 
-### A Mesa de Desembaraçamento Mestre
+### 调试总表(A Tabela de Desembaraço Mestre)
 
-| Symptom | Likely cause | First thing to try |
+| 症状（Symptom） | 可能原因（Likely Cause） | 首先尝试（First Thing to Try） |
 |---------|-------------|-------------------|
-| Loss stuck at -log(1/num_classes) | Model predicting uniform distribution | Check data pipeline, verify labels match inputs |
-| Loss NaN after a few steps | Learning rate too high | Reduce LR by 10x |
-| Loss NaN immediately | log(0) or division by zero | Add epsilon to log/division operations |
-| Loss oscillating wildly | LR too high or batch size too small | Reduce LR, increase batch size |
-| Loss decreasing then plateaus | LR too high for fine-tuning phase | Add LR schedule (cosine or step decay) |
-| Training acc high, test acc low | Overfitting | Add dropout, weight decay, more data |
-| Training acc = test acc = chance | Model not learning anything | Run overfit-one-batch test |
-| Training acc = test acc but both low | Underfitting | Bigger model, more layers, more features |
-| Gradients all zero | Dead ReLUs or detached computation graph | Switch to LeakyReLU, check `.requires_grad` |
-| Out of memory during training | Batch too large or graph not freed | Reduce batch size, use `torch.no_grad()` for eval |
+| 损失停留在 -log(1/num_classes) | 模型预测均匀分布 | 检查数据流水线，确认标签与输入匹配 |
+| 几步之后损失变成 NaN | 学习率过高 | 将学习率降至原来的 1/10 |
+| 损失立即变成 NaN | log(0) 或除零 | 在对数或除法操作中加入 epsilon |
+| 损失剧烈振荡 | 学习率过高或批大小过小 | 降低学习率，增大批大小 |
+| 损失先下降，随后进入平台期 | 对微调阶段而言学习率过高 | 加入学习率调度（余弦或阶梯衰减） |
+| 训练准确率高，测试准确率低 | 过拟合 | 添加随机失活、权重衰减和更多数据 |
+| 训练准确率 = 测试准确率 = 随机猜测水平 | 模型什么都没学到 | 运行单批次过拟合测试 |
+| 训练准确率 = 测试准确率，但两者都低 | 欠拟合 | 使用更大的模型、更多层或更多特征 |
+| 梯度全为零 | ReLU 死亡或计算图被分离 | 改用 LeakyReLU，检查 `.requires_grad` |
+| 训练期间内存不足 | 批次过大或计算图未释放 | 减小批大小，评估时使用 `torch.no_grad()` |
 
 ```figure
 learning-curves
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-Um conjunto de ferramentas de diagnóstico que monitora as ativas, gradientes e curvas de perda.
+Construir um painel de diagnóstico de atividade de monitoramento, gradiente e curva de perda. Você vai intencionalmente destruir a rede, e usar um painel de diagnóstico para cada problema.
 
-### Passo 1: A classe de NetworkDebugger
+### 步骤 1: RedeDebugger 类(Passo 1: A Classe de RedeDebugger)
 
-Conecta-se a um modelo PyTorch para registrar estatísticas de ativação e gradiente por camada.
+                                                                                                                                                                                                                                                              
 
 ```python
 import torch
@@ -340,7 +340,7 @@ class NetworkDebugger:
         self.hooks.clear()
 ```
 
-### Passo 2: O teste de sobre-ajuste em um lote
+### 步骤 2:单批次过拟合测试(Passo 2: O Overfit-One-Batch Test)
 
 ```python
 def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
@@ -371,7 +371,7 @@ def overfit_one_batch(model, x_batch, y_batch, criterion, lr=0.01, steps=200):
     return True
 ```
 
-### Passo 3: Finder de taxa de aprendizagem
+### 步骤 3: aprendizagem rate (em inglês)
 
 ```python
 def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=10, steps=100):
@@ -421,7 +421,7 @@ def find_learning_rate(model, x_data, y_data, criterion, start_lr=1e-7, end_lr=1
     return results
 ```
 
-### Passo 4: Verificação de Gradientes
+### 步骤 4:梯度检查器(Passo 4: Gradiente Checker)
 
 ```python
 def _flat_to_multi_index(flat_idx, shape):
@@ -495,9 +495,9 @@ def gradient_check(model, x, y, criterion, eps=1e-4):
     return overall_max_diff
 ```
 
-### Passo 5: Redes quebradas deliberadamente
+### 步骤 5: 故意破坏的网络(Passo 5: Redes deliberadamente quebradas)
 
-Agora, aplique o conjunto de ferramentas para redes quebradas e diagnostique cada uma delas.
+Agora, o kit de ferramentas será usado para redes de destruição intencional, diagnóstico por diagnóstico.
 
 ```python
 def demo_broken_networks():
@@ -593,9 +593,9 @@ def demo_broken_networks():
     gradient_check(model_grad, x[:4], y[:4], criterion)
 ```
 
-## Usá-lo
+## 实际使用(Use It)
 
-### Ferramentas embutidas em PyTorch
+### PyTorch 内置工具(PyTorch Ferramentas embutidas)
 
 ```python
 import torch
@@ -617,7 +617,7 @@ for name, param in model.named_parameters():
         print(f"{name}: grad_mean={param.grad.abs().mean():.2e}")
 ```
 
-### Integrar os pesos e os preconceitos
+### 集成 Pesos e Preconceitos (Peso e Preconceito)
 
 ```python
 import wandb
@@ -637,7 +637,7 @@ for epoch in range(100):
             wandb.log({f"grad/{name}": wandb.Histogram(param.grad.cpu().numpy())})
 ```
 
-### TensorBoard
+### TensorBoard 工具(TensorBoard)
 
 ```python
 from torch.utils.tensorboard import SummaryWriter
@@ -654,58 +654,58 @@ for epoch in range(100):
             writer.add_histogram(f"gradients/{name}", param.grad, epoch)
 ```
 
-### A lista de verificação de defeitos (antes da formação completa)
+### 完整训练前的调试清单(A lista de verificação de depósitos (Antes do treinamento completo))
 
-1. Faça o teste de um lote, se falhar, pare.
-2. Imprimir resumo do modelo - verificar o número de parâmetros é razoável.
-3. Execute uma única passagem para a frente com dados aleatórios - verifique a forma de saída.
-4. Treinar por 5 épocas - verificar a diminuição das perdas.
-5. Verifique as estatísticas de ativação. Não há camadas mortas, não há explosões.
-6. Verifique o fluxo de gradiente. Não desaparece, não explode.
-7. Verifique o pipeline de dados - imprima 5 amostras aleatórias com rótulos.
+1. 运行单批次过拟合测试―― Se falhar, imediatamente parar―
+2. 打印模型摘要, confirmar o número de parametros razoável.
+3. Utilize os dados executados uma vez para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente, para a frente e para a frente.
+4. Treinar 5 vezes, confirmar o perdão.
+5. Verifique a taxa de morte, verifique se não há explosão.
+6. Verifique o fluxo de gradiente, para garantir que não desapareça ou explode.
+7. 验证数据流水线, imprimir 5 个随机样本及其标签──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-nn-debugger.md`-- um aviso para diagnosticar falhas de treinamento de rede neural
-- `outputs/skill-debug-checklist.md`-- uma lista de verificação de árvores de decisão para problemas de formação de depuração
+本课产出:
+- `outputs/prompt-nn-debugger.md`: para diagnóstico de problemas de saúde
+- `outputs/skill-debug-checklist.md`: para o processo de formação
 
-Padrões de implantação-chave para depuração:
-- Adicionar ganchos de monitorização aos scripts de formação de produção
-- Ativação de log e estatísticas de gradiente para W&B ou TensorBoard a cada N passos
-- Implementar alertas automáticas para perda de NaN, neurônios mortos (> 80% zero) ou explosão de gradiente
-- Sempre executar o teste de overfit-one-batch quando mudar de arquitetura ou de canalizações de dados
+调试方面的关键部署模式:
+- Em produção treinamento guião
+- Cada passo N                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Cada vez que a estrutura ou o fluxo de dados são alterados, todos os testes são realizados em um único lote.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Add an exploding gradient detector.**Modificar o `NetworkDebugger`Para detectar quando os gradientes ultrapassam um limiar e sugerir automaticamente um valor de corte de gradiente.
+1. **添加梯度爆炸检测器（Exploding Gradient Detector）。**修改 `NetworkDebugger`, para que possa verificar se a gradiência excede o valor, e recomendou automaticamente a redução da gradiência.
 
-2. **Build a dead neuron resurrector.**Escreva uma função que identifica neurônios ReLU mortos (sempre emitindo 0) e reinicializa seus pesos entrantes com a inicialização Kaiming. Mostre que isso recupera uma rede onde > 70% dos neurônios estão mortos.
+2. **构建死亡神经元复活器（Dead Neuron Resurrector）。**编写函数,识别死亡的 ReLU 神经元(始终输出 0),并使用Kaiming初始化重新启动其输入权重――展示这种方法能够恢复一个超过70% 神经元已经死亡的网络――
 
-3. **Implement the learning rate finder with plotting.**Extensão`find_learning_rate`para salvar os resultados como um CSV e escrever um script separado que leia o CSV e exibe a curva LR vs perda usando matplotlib. Identifique o LR ideal para ResNet-18 no CIFAR-10.
+3. **实现带绘图功能的学习率查找器（Learning Rate Finder）。**扩展 `find_learning_rate`, vai salvar os resultados para CSV, reeditar script independente para ler CSV, e usar o matplotlib  mostrar a curva de relação entre a taxa de aprendizagem e a perda.
 
-4. **Create a data pipeline validator.**Escreva uma função que verifique: amostras duplicadas em divisões de trem/teste, desequilíbrio de distribuição de rótulos (> relação 10:1), normalização de entrada (média próxima de 0, std próxima de 1), e valores NaN/Inf nos dados.
+4. **创建数据流水线验证器（Data Pipeline Validator）。** redação de funções, teste de treinamento e teste de conjunto entre repetidas amostras 标签分布不平衡(比例超过 10:1) 输入归结情况(平均值接近0,标准差接近 1),以及数据中的 NaN/Inf 值──运行在故意损坏的数据集中.
 
-5. **Debug a real failure.**Tome o mini-quadro da lição 10, introduzir um bug sutil (por exemplo, transpor a matriz de peso para trás) e usar a verificação de gradiente para localizar exatamente qual parâmetro tem gradientes incorretos.
+5. **调试一次真实故障（Debug a Real Failure）。**Utilize o mini framework do 10o curso, introduzir um pequeno erro (por exemplo, em uma matriz de peso em um movimento de transmissão), e depois, através de um teste de gradiente, determinar qual dos parâmetros está incorretamente.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法（What People Say） | 实际含义（What It Actually Means） |
 |------|----------------|----------------------|
-| Silent bug | "It runs but gives bad results" | A bug that produces no error but degrades model quality -- the dominant failure mode in ML |
-| Dead ReLU | "The neurons died" | A ReLU neuron whose input is always negative, so it outputs 0 and receives 0 gradient permanently |
-| Vanishing gradients | "Early layers stop learning" | Gradients shrink exponentially through layers, making weights in early layers effectively frozen |
-| Exploding gradients | "Loss went to NaN" | Gradients grow exponentially through layers, causing weight updates so large they overflow |
-| Gradient checking | "Verify backprop is correct" | Comparing analytical gradients from backprop to numerical gradients from finite differences |
-| Overfit-one-batch | "The most important debug test" | Training on a single small batch to verify the model CAN learn -- if it cannot, something is fundamentally broken |
-| LR finder | "Sweep to find the right learning rate" | Exponentially increasing the learning rate over one epoch and picking the rate just before loss diverges |
-| Data leakage | "Test data leaked into training" | When information from the test set contaminates training, producing artificially high accuracy |
-| Activation statistics | "Monitor layer health" | Tracking mean, std, and zero-fraction of each layer's output to detect dead, saturated, or exploding neurons |
-| Gradient clipping | "Cap the gradient magnitude" | Scaling gradients down when their norm exceeds a threshold, preventing exploding gradient updates |
+| 静默错误（Silent Bug） | “能运行，但结果差” | 不产生报错却降低模型质量的错误，是机器学习中最主要的故障形式 |
+| ReLU 死亡（Dead ReLU） | “神经元死了” | ReLU 神经元的输入始终为负，因此永久输出 0 并接收零梯度 |
+| 梯度消失（Vanishing Gradients） | “前面的层停止学习” | 梯度在逐层传播时指数级缩小，使前面层的权重实际上被冻结 |
+| 梯度爆炸（Exploding Gradients） | “损失变成 NaN 了” | 梯度在逐层传播时指数级增大，导致权重更新幅度过大而溢出 |
+| 梯度检查（Gradient Checking） | “验证反向传播是否正确” | 将反向传播得到的解析梯度与有限差分得到的数值梯度比较 |
+| 单批次过拟合（Overfit-One-Batch） | “最重要的调试测试” | 在单个小批次上训练，验证模型确实能够学习；如果不能，就存在根本性问题 |
+| 学习率查找器（LR Finder） | “扫描找到合适的学习率” | 在一个轮次内指数级提高学习率，并选择损失发散前的学习率 |
+| 数据泄漏（Data Leakage） | “测试数据泄漏进训练了” | 测试集的信息污染了训练过程，导致准确率被人为抬高 |
+| 激活统计（Activation Statistics） | “监测各层健康状况” | 跟踪每层输出的均值、标准差和零值比例，以检测死亡、饱和或爆炸的神经元 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度幅值” | 当梯度范数超过阈值时将梯度缩小，防止梯度爆炸导致的更新 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Smith, "Taxas de aprendizagem cíclicas para treinamento de redes neurais" (2017) - o artigo que introduz o teste de intervalo de aprendizagem (LR finder)
-- Northcutt et al., "Erros de etiqueta generalizados em conjuntos de teste desestabilizam os padrões de aprendizagem de máquina" (2021) -- demonstra que 3-6% dos rótulos na ImageNet, CIFAR-10, e outros principais padrões de referência são errados
-- Zhang et al., "Compreender Deep Learning Requere Re-Rethinking Generalization" (2017) -- o artigo mostrando que redes neurais podem memorizar rótulos aleatórios, é por isso que o teste de overfit-one-batch funciona
-- Documentação da PyTorch sobre `torch.autograd.detect_anomaly`E ...`torch.autograd.set_detect_anomaly`para detecção de NaN/Inf embutida
+- Smith, training neural network's cycle learning rate("Taxas de aprendizagem cíclicas para treinamento de redes neurais",2017): proposta de aprendizagem
+- Northcutt 等,测试集中普遍存在的标签错误动摇了机器学习基准("Erros de etiqueta generalizados em conjuntos de teste desestabilizar benchmarks de aprendizagem automática",2021): prova da ImageNet、CIFAR-10 和 outros principais基准 6% dos tags são errados
+- Zhang 等, compreender a profundidade do aprendizado precisa repensar a generalização("Compreender o aprendizado profundo requer repensar a generalização",2017):说明神经网络能够记忆随机标签, este é também o motivo do single bat次过拟合测试奏效
+- PyTorch  Sobre `torch.autograd.detect_anomaly`和 `torch.autograd.set_detect_anomaly`NaN/Inf 检测

@@ -1,161 +1,161 @@
-# Inicialização do peso e estabilidade do treinamento
+# 权重初始化与训练稳定性 (Peso Inicialização e Estabilidade do Treino)
 
-> Iniciar errado e o treinamento nunca começa. Iniciar direito e 50 camadas treinar tão bem como 3.
+> Iniciação errada, treinamento não pode começar. Iniciação correta, 50 níveis também podem ser como 3 níveis.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.04 (Activation Functions), Lesson 03.07 (Regularization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.04 课（激活函数，Activation Functions），第 03.07 课（正则化，Regularization）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar estratégias de inicialização zero, aleatório, Xavier/Glorot e Kaiming/He e medir seu efeito sobre as magnitudes de ativação através de 50 camadas
-- Derive por que Xavier init usa Var(w) = 2/(fan_in + fan_out) e Kaiming usa Var(w) = 2/fan_in
-- Demonstrar o problema de simetria com inicialização zero e explicar por que a escala aleatória sozinha é insuficiente
-- Compare a estratégia de inicialização correta com a função de ativação: Xavier para sigmoid/tanh, Kaiming para ReLU/GELU
+- 实现零初始化、随机初始化、Xavier/Glorot 和 Kaiming/He iniciamento estratégias, medir o seu impacto sobre a amplitude de valor ativo de rede de 50 níveis
+- 推导 Xavier 初始化为何使用 Var(w) = 2/(fan_in + fan_out),Kaiming 为何使用 Var(w) = 2/fan_in
+- 演示零初始化对称性问题, explicar por que apenas existem medidas arbitrárias ainda não são suficientes
+- 将初始化策略与激活函数 正确配对:Sigmoid/tanh 用Xavier,ReLU/GELU 用Kaiming
 
-## O problema
+## 问题(O problema)
 
-Inicializem todos os pesos para zero. Nada aprende. Cada neurona calcula a mesma função, recebe o mesmo gradiente e atualiza-se de forma idêntica. Após 10.000 épocas, a sua camada oculta de 512 neuronas ainda é 512 cópias do mesmo neurona. Você pagou por 512 parâmetros e obteve 1.
+Para começar, cada neurônio calcula a mesma função, recebe a mesma gradiência, realiza a mesma atualização.
 
-Inicializá-los muito grandes. Ativações explodem através da rede. Na camada 10, os valores atingem 1e15. Na camada 20, eles desabsorvem para o infinito.
+Inicialização excessiva, valor ativo em exploração na rede. Até o 10o nível, valor numérico alcança 1e15; até o 20o nível, sobreposição é infinita.
 
-Inicia-los aleatoriamente a partir de uma distribuição normal padrão. Funciona para 3 camadas. Em 50 camadas, o sinal desabre para zero ou detona para o infinito dependendo de se a escala aleatória foi um pouco pequena ou um pouco grande demais. O limite entre "trabalho" e "rompo" é fino como uma navalha.
+De uma distribuição normal padrão, com início, três níveis de rede, até 50 níveis, o sinal vai cair para zero ou explodir para infinito, dependendo da medida de menor ou menor dimensão.
 
-A inicialização do peso é a decisão mais subestimada na aprendizagem profunda. A arquitetura recebe papéis. Os optimistas recebem postagens de blog. A inicialização recebe uma nota de rodapé. Mas se errarem e nada mais importa - a sua rede está morta antes que o treinamento comece.
+权重初始化 (权重初始化) é a decisão mais pouco avaliada do aprendizado profundo. Arquitetura tem artigos, optimizadores têm blogs, inicialização é apenas um erro. Mas uma vez que ele sai, tudo o resto não faz sentido, a rede já está morta antes de começar o treinamento.
 
-## O conceito
+## 概念(O conceito)
 
-### O problema da simetria
+### 对称性问题 (Problema da simetria)
 
-Cada neurônio numa camada tem a mesma estrutura: multiplicar as entradas por pesos, adicionar preconceito, aplicar ativação. Se todos os pesos começam no mesmo valor (zero é o caso extremo), cada neurônio calcula a mesma saída. Durante a propagação de volta, cada neurônio recebe o mesmo gradiente. Durante a etapa de atualização, cada neurônio muda pela mesma quantidade.
+A estrutura de cada neurônio da mesma camada é a mesma: entrada multiplicada pelo peso, adição de posições, aplicação da função de ativação. Se o valor inicial do todo o poder for o mesmo, cada neurônio produz o mesmo, contra-direita, recebe o mesmo gradiente, e também altera o mesmo valor num novo passo.
 
-A rede tem centenas de parâmetros, mas todos se movem em sequência. Isto é chamado simetria, e a inicialização aleatória é a forma de quebrar a força bruta. Cada neurônio começa em um ponto diferente no espaço de peso, então cada um aprende uma característica diferente.
+Você está preso. A rede tem centenas de parâmetros, mas todos se movem em simultâneo. Isto é chamado de "simetria", e a inicialização do momento é um método direto para quebrar. Cada neurônio sai de uma posição diferente do espaço-pesado, por isso, aprende diferentes características.
 
-Mas "aleatório" não é suficiente. A *escala* da aleatória determina se a rede está em funcionamento.
+Mas o número de vezes que se pode fazer é o que determina se o treinamento é possível.
 
-### Propagação de variações através de camadas
+### 方差的跨层传播(Propagação de variância através de camadas)
 
-Considere uma única camada com entradas fan_in:
+考虑一个有风扇_in 个输入的单层:
 
-```
-z = w1*x1 + w2*x2 + ... + w_n*x_n
-```
-
-Se cada peso wi for extraído de uma distribuição com variância Var(w) e cada entrada xi tem variância Var(x), a variância de saída é:
-
-```
-Var(z) = fan_in * Var(w) * Var(x)
+```math
+z = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n
 ```
 
-Se Var(w) = 1 e fan_in = 512, a variância de saída é 512x a variância de entrada. Depois de 10 camadas: 512^10 = 1.2e27.
+Se cada um tem o seu peso$w_i$取自方差为 $\mathrm{Var}(w)$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $x_i$O que é que é?$\mathrm{Var}(x)$,则输出差为:
 
-Se Var ((w) = 0,001, a variância de saída diminui em 0,001 * 512 = 0,512 por camada. Após 10 camadas: 0,512^10 = 0,00013.
-
-O objetivo: escolher Var(w) para que Var(z) = Var(x). A magnitude do sinal permanece constante em todas as camadas.
-
-### Xavier/Glorot Inicialização
-
-Glorot e Bengio (2010) derivaram a solução para a ativação sigmoide e tanh.
-
-```
-Var(w) = 2 / (fan_in + fan_out)
+```math
+\mathrm{Var}(z) = \text{fan}_{\text{in}} \cdot \mathrm{Var}(w) \cdot \mathrm{Var}(x)
 ```
 
-Na prática, os pesos são extraídos de:
+- Não .$\mathrm{Var}(w) = 1$且 $\text{fan}_{\text{in}} = 512$, diferença de saída para diferença de entrada 512x── atravessando 10 níveis:$512^{10} = 1.2 \times 10^{27}$O sinal já explodiu.
 
-```
-w ~ Uniform(-limit, limit)  where limit = sqrt(6 / (fan_in + fan_out))
-```
+- Não .$\mathrm{Var}(w) = 0.001$, a diferença de saída por camada se reduz para a original .$0.001 \cdot 512 = 0.512$                                                                                                                                                                                                                                                              $0.512^{10} = 0.00013$O sinal desapareceu.
 
-ou
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\mathrm{Var}(w)$,使 $\mathrm{Var}(z) = \mathrm{Var}(x)$, Deixe a amplitude do sinal através das camadas manter-se constante.
 
-```
-w ~ Normal(0, sqrt(2 / (fan_in + fan_out)))
-```
+### Xavier/Glorot Iniciación
 
-Isso funciona porque sigmoide e tanh são aproximadamente lineares perto de zero, onde as ativações iniciadas corretamente vivem.
+Glorot 和 Bengio(2010)  激活推导了解法──要在前向和反向传播中都保持方差恒定:
 
-### Inicialização Kaiming/He
-
-ReLU mata metade das saídas (todo o negativo torna-se zero). O fan_in efetivo é reduzido à metade porque em média metade das entradas são zero. Xavier init não conta por isso - subestima a variância necessária.
-
-He et al. (2015) ajustaram a fórmula:
-
-```
-Var(w) = 2 / fan_in
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}
 ```
 
-Os pesos são extraídos de:
+实践中,权重采样自:
 
-```
-w ~ Normal(0, sqrt(2 / fan_in))
-```
-
-O fator de 2 compensa a re-realização de metade das ativações. Sem ele, o sinal encolhe em ~ 0,5x por camada. Com 50 camadas: 0,5^50 = 8,8e-16.
-
-### Inicialização do transformador
-
-O GPT-2 introduziu um padrão diferente. As conexões residuais adicionam a saída de cada subcamada à sua entrada:
-
-```
-x = x + sublayer(x)
+```math
+w \sim \text{Uniform}(-\text{limit}, \text{limit}) \quad \text{where } \text{limit} = \sqrt{\frac{6}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}
 ```
 
-Cada adição aumenta a variância. Com N camadas residuais, a variância cresce proporcionalmente a N. GPT-2 escala os pesos das camadas residuais por 1/sqrt(2N), onde N é o número de camadas. Isso mantém a magnitude de sinal acumulada estável.
+Ou:
 
-O Llama 3 (405B parâmetros, 126 camadas) usa um esquema similar. sem essa escala, o fluxo residual cresceria ilimitadamente através de 126 camadas de atenção e blocos de feedforward.
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}} + \text{fan}_{\text{out}}}}\right)
+```
+
+Isso é eficaz, porque o valor de ativação do real inicialização está próximo a zero, enquanto o sigmoide e o tanh estão aqui em proximidade.
+
+### Kaiming / Ele Ini始化 (Kaiming / Ele Inicialização)
+
+ReLU vai abandonar metade da saída, todos os valores negativos são transformados em zero.
+
+Ele 等人(2015)调整了公式:
+
+```math
+\mathrm{Var}(w) = \frac{2}{\text{fan}_{\text{in}}}
+```
+
+权重采样自:
+
+```math
+w \sim \text{Normal}\left(0, \sqrt{\frac{2}{\text{fan}_{\text{in}}}}\right)
+```
+
+O número 2  compensa o efeito da ReLU, que vai ter metade da atividade e zero. Sem ele, o sinal por camada se reduz para cerca de 0,5x.$0.5^{50} = 8.8 \times 10^{-16}$❖ Kaiming Ini Iniisation pode prevenir esta situação.
+
+### Transformador Ini始化(Transformador Inicialização)
+
+GPT-2 introduziu outro modelo.
+
+```math
+x = x + \text{sublayer}(x)
+```
+
+Cada vez que a mudança aumenta, a diferença aumenta.$N$个残差层使方差按 $N$A taxa de aumento dos GPT-2 será multiplicada pelo peso do nível de diferença.$1/\sqrt{2N}$, entre os $N$Por um número de camadas, para manter a amplitude de sinal acumulado estável.
+
+Llama 3(405B 参数,126 层) usando um esquema similar. Não há tal redução, residual flux.
 
 ```mermaid
 flowchart TD
-    subgraph "Zero Init"
-        Z1["Layer 1<br/>All weights = 0"] --> Z2["Layer 2<br/>All neurons identical"]
-        Z2 --> Z3["Layer 3<br/>Still identical"]
-        Z3 --> ZR["Result: 1 effective neuron<br/>regardless of width"]
+    subgraph "零初始化（Zero Init）"
+        Z1["第 1 层<br/>所有权重 = 0"] --> Z2["第 2 层<br/>所有神经元相同"]
+        Z2 --> Z3["第 3 层<br/>仍然相同"]
+        Z3 --> ZR["结果：无论宽度如何<br/>只有 1 个有效神经元"]
     end
 
-    subgraph "Xavier Init"
-        X1["Layer 1<br/>Var = 2/(fan_in+fan_out)"] --> X2["Layer 2<br/>Signal stable"]
-        X2 --> X3["Layer 50<br/>Signal stable"]
-        X3 --> XR["Result: Trains with<br/>sigmoid/tanh"]
+    subgraph "Xavier 初始化（Xavier Init）"
+        X1["第 1 层<br/>Var = 2/(fan_in+fan_out)"] --> X2["第 2 层<br/>信号稳定"]
+        X2 --> X3["第 50 层<br/>信号稳定"]
+        X3 --> XR["结果：Sigmoid/tanh<br/>可以训练"]
     end
 
-    subgraph "Kaiming Init"
-        K1["Layer 1<br/>Var = 2/fan_in"] --> K2["Layer 2<br/>Signal stable"]
-        K2 --> K3["Layer 50<br/>Signal stable"]
-        K3 --> KR["Result: Trains with<br/>ReLU/GELU"]
+    subgraph "Kaiming 初始化（Kaiming Init）"
+        K1["第 1 层<br/>Var = 2/fan_in"] --> K2["第 2 层<br/>信号稳定"]
+        K2 --> K3["第 50 层<br/>信号稳定"]
+        K3 --> KR["结果：ReLU/GELU<br/>可以训练"]
     end
 ```
 
-### Magnitude de ativação através de 50 camadas
+### 50 层网络中的激活值幅度(Activation Magnitude através de 50 camadas)
 
 ```mermaid
 graph LR
-    subgraph "Mean Activation Magnitude"
+    subgraph "平均激活值幅度"
         direction LR
-        L1["Layer 1"] --> L10["Layer 10"] --> L25["Layer 25"] --> L50["Layer 50"]
+        L1["第 1 层"] --> L10["第 10 层"] --> L25["第 25 层"] --> L50["第 50 层"]
     end
 
-    subgraph "Results"
-        R1["Random N(0,1): EXPLODES by layer 5"]
-        R2["Random N(0,0.01): Vanishes by layer 10"]
-        R3["Xavier + Sigmoid: ~1.0 at layer 50"]
-        R4["Kaiming + ReLU: ~1.0 at layer 50"]
+    subgraph "结果"
+        R1["随机 N(0,1)：到第 5 层爆炸"]
+        R2["随机 N(0,0.01)：到第 10 层消失"]
+        R3["Xavier + Sigmoid：第 50 层约为 1.0"]
+        R4["Kaiming + ReLU：第 50 层约为 1.0"]
     end
 ```
 
-### Escolhendo a intenção certa
+### 选择正确的初始化 (Escolher o Início Correto)
 
 ```mermaid
 flowchart TD
-    Start["What activation?"] --> Act{"Activation type?"}
+    Start["使用什么激活函数？"] --> Act{"激活类型？"}
 
-    Act -->|"Sigmoid / Tanh"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
-    Act -->|"ReLU / Leaky ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
-    Act -->|"GELU / Swish"| Kaiming2["Kaiming/He<br/>(same as ReLU)"]
-    Act -->|"Transformer residual"| GPT["Scale by 1/sqrt(2N)<br/>N = num layers"]
+    Act -->|"S 形函数（Sigmoid）/ 双曲正切（Tanh）"| Xavier["Xavier/Glorot<br/>Var = 2/(fan_in + fan_out)"]
+    Act -->|"修正线性单元（ReLU）/ 泄漏 ReLU"| Kaiming["Kaiming/He<br/>Var = 2/fan_in"]
+    Act -->|"高斯误差线性单元（GELU）/ Swish"| Kaiming2["Kaiming/He<br/>（与 ReLU 相同）"]
+    Act -->|"Transformer 残差"| GPT["乘以 1/sqrt(2N)<br/>N = 层数"]
 
-    Xavier --> Check["Verify: activation magnitudes<br/>stay between 0.5 and 2.0<br/>through all layers"]
+    Xavier --> Check["验证：所有层的激活值幅度<br/>始终保持在<br/>0.5 到 2.0 之间"]
     Kaiming --> Check
     Kaiming2 --> Check
     GPT --> Check
@@ -165,11 +165,11 @@ flowchart TD
 weight-init-variance
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Estratégias de inicialização
+### 步骤 1: inicialização estratégias
 
-Quatro maneiras de iniciar uma matriz de peso. Cada uma retorna uma lista de listas (uma matriz 2D) com colunas fan_in e linhas fan_out.
+Quatro métodos de inicialização de matrizes de peso. Cada tipo de retorno de uma matrizes de matrizes, ou seja, matrizes de 2 dimensões de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matrizes de matri
 
 ```python
 import math
@@ -194,9 +194,9 @@ def kaiming_init(fan_in, fan_out):
     return [[random.gauss(0, std) for _ in range(fan_in)] for _ in range(fan_out)]
 ```
 
-### Passo 2: Funções de ativação
+### 步骤 2: ativar funções
 
-Precisamos do sigmoid, do tanh e do ReLU para testar cada estratégia init com a sua ativação pretendida.
+需要Sigmoid、tanh 和 ReLU,来测试每种初始化与对应激活函数的组合──
 
 ```python
 def sigmoid(x):
@@ -212,9 +212,9 @@ def relu(x):
     return max(0.0, x)
 ```
 
-### Passo 3: Passe para a frente através de 50 camadas
+### 步骤 3:前向通过50层(Step 3: Passar para frente através de 50 camadas)
 
-Passe dados aleatórios através de uma rede profunda e mede a magnitude média de ativação em cada camada.
+Transmitir dados à rede de nível profundo, medir a amplitude média de atividade de cada nível.
 
 ```python
 def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
@@ -245,9 +245,9 @@ def forward_deep(init_fn, activation_fn, n_layers=50, width=64, n_samples=100):
     return layer_magnitudes
 ```
 
-### Passo 4: A experiência
+### 步骤 4:实验(Passo 4: A Experimentação)
 
-Execute todas as combinações: zero init, random N(0,1), random N(0,0.01), Xavier com sigmoide, Xavier com tanh, Kaiming com ReLU. Imprima a magnitude em camadas-chave.
+运行全部组合:零初始化、随机 N(0,1)、随机 N(0,0.01)、Xavier 配Sigmoid、Xavier 配 tanh、Kaiming 配 ReLU──打印关键层的幅度──
 
 ```python
 def run_experiment():
@@ -277,9 +277,9 @@ def run_experiment():
         print(row)
 ```
 
-### Passo 5: Demonstração de Simetria
+### 步骤 5:对称性演示(Passo 5: Demonstração de simetria)
 
-Mostre que o zero init produz neurônios idênticos.
+Mostre como o zero inicialização produz neurônios completamente iguais.
 
 ```python
 def symmetry_demo():
@@ -301,9 +301,9 @@ def symmetry_demo():
     print(f"  Effective parameters: 1 (not {len(weights) * len(weights[0])})")
 ```
 
-### Passo 6: Relatório de Magnitude Layer-by-Layer
+### 步骤 6: relatório de amplitude de cada nível (Step 6: Relatório de Magnitude de camada em camada)
 
-Imprima um gráfico visual de barras de magnitudes de ativação através de 50 camadas.
+Impressão de imagens de imagens, exibição de um valor ativado de 50 níveis de tempo.
 
 ```python
 def magnitude_report(name, magnitudes):
@@ -320,9 +320,9 @@ def magnitude_report(name, magnitudes):
             print(f"  Layer {i+1:3d}: {bar} ({mag:.6f})")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-A PyTorch fornece estas funções embutidas:
+PyTorch 提供以下内置函数:
 
 ```python
 import torch
@@ -339,45 +339,45 @@ nn.init.kaiming_normal_(layer.weight, nonlinearity='relu')
 nn.init.zeros_(layer.bias)
 ```
 
-Quando ligares .`nn.Linear(512, 256)`Por isso a maioria das redes simples "apenas funciona" - PyTorch já fez a escolha certa. Mas quando você constrói arquiteturas personalizadas ou vai mais fundo do que 20 camadas, você precisa entender o que está acontecendo e potencialmente anular o padrão.
+调用 `nn.Linear(512, 256)`时,PyTorch 默认使用Kaiming 均初始化──因此多数简单网络能直接工作,PyTorch 已替你做出正确选择──但构建自定义架构或深度超过20层时,你需要理解具体过程,并可能覆盖默认值──
 
-Para transformadores, os modelos HuggingFace geralmente lidam com a inicialização em seus `_init_weights`O GPT-2 escala projeções residuais por 1/sqrt ((N). Se você está construindo um transformador a partir do zero, você precisa adicionar isso você mesmo.
+Para o Transformer, o HuggingFace, o modelo é normalmente`_init_weights`方法中处理初始化── GPT-2 realização será o residual projecção multiplicada $1/\sqrt{N}$Se você for construir um transformador a partir de zero, você precisa adicionar esse passo.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-init-strategy.md`-- um prompt que diagnostica problemas de inicialização de peso e recomenda a estratégia certa
+本课产出:
+- `outputs/prompt-init-strategy.md`: diagnóstico de problemas de inicialização e recomendação de estratégias correctas
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Adicione a inicialização LeCun (Var = 1/fan_in, projetada para a ativação SELU).
+1. 添加 LeCun 初始化($\mathrm{Var} = 1/\text{fan}_{\text{in}}$,为SELU 激活设计) ――Use LeCun 初始化 + tanh 运行 50 层实验,与Xavier + tanh比较──
 
-2. Implementar a escalação residual GPT-2: multiplicar a saída de cada camada por 1/sqrt ((2 * N) antes de adicionar ao fluxo residual.
+2.  Realização do GPT-2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      $1/\sqrt{2N}$, reintegrar o residual.
 
-3. Crie uma função de "check de saúde init" que tome as dimensões de camadas de uma rede e o tipo de ativação, recomende a inicialização correta e avisa se o init atual causará problemas.
+3.  criar  inicialização de função de inspeção de saúde, receber rede de cada nível de dimensão e tipo de ativação,  recomendação de inicialização correta, e emitir alerta quando surgirem problemas em inicialização em curso
 
-4. Exercite o experimento com fan_in = 16 vs fan_in = 1024. Xavier e Kaiming se adaptam ao fan_in, mas o init aleatório não. Mostre como a diferença entre "trabalha" e "pausa" se amplia com camadas maiores.
+4. - Não .$\text{fan} _{\text{in}} = 16$和 $\text{fan} _{\text{in}} = 1024$运行实验──Xavier 和 Kaiming 会适应 fan_in,随机初始化不会──展示层变大后,有效与失效之间的差异如何扩大──
 
-5. Implementar inicialização ortogonal (generar uma matriz aleatória, calcular seu SVD, usar a matriz ortogonal U). Compare com Kaiming para redes ReLU em 50 camadas.
+5. 实现正交初始化(Orthogonal Initialization): gerar随机矩阵, calcular奇异值分解(SVD), usar正交矩阵 U。 em 50 níveis ReLU 网络上与Kaiming比较。
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Weight initialization | "Set starting weights randomly" | The strategy for choosing initial weight values that determines whether a network can train at all |
-| Symmetry breaking | "Make neurons different" | Using random initialization to ensure neurons learn distinct features instead of computing identical functions |
-| Fan-in | "Number of inputs to a neuron" | The number of incoming connections, which determines how input variance accumulates in the weighted sum |
-| Fan-out | "Number of outputs from a neuron" | The number of outgoing connections, relevant for maintaining gradient variance during backpropagation |
-| Xavier/Glorot init | "The sigmoid initialization" | Var(w) = 2/(fan_in + fan_out), designed to preserve variance through sigmoid and tanh activations |
-| Kaiming/He init | "The ReLU initialization" | Var(w) = 2/fan_in, accounts for ReLU zeroing half the activations |
-| Variance propagation | "How signals grow or shrink through layers" | The mathematical analysis of how activation variance changes layer by layer based on weight scale |
-| Residual scaling | "GPT-2's init trick" | Scaling residual connection weights by 1/sqrt(2N) to prevent variance growth through N transformer layers |
-| Dead network | "Nothing trains" | A network where poor initialization causes all gradients to be zero or all activations to saturate |
-| Exploding activations | "Values go to infinity" | When weight variance is too high, causing activation magnitudes to grow exponentially through layers |
+| 权重初始化（Weight Initialization） | “随机设置起始权重” | 选择初始权重值的策略，决定网络能否训练 |
+| 对称性破缺（Symmetry Breaking） | “让神经元不同” | 通过随机初始化确保神经元学习不同特征，而非计算相同函数 |
+| 扇入（Fan-in） | “神经元的输入数量” | 传入连接数，决定输入方差如何在加权和中累积 |
+| 扇出（Fan-out） | “神经元的输出数量” | 传出连接数，与反向传播中保持梯度方差有关 |
+| Xavier/Glorot 初始化（Xavier/Glorot Init） | “Sigmoid 的初始化” | $\mathrm{Var}(w) = 2/(\text{fan} _{\text{in}} + \text{fan} _{\text{out}})$，旨在使方差经过 Sigmoid 和 tanh 后保持不变 |
+| Kaiming/He 初始化（Kaiming/He Init） | “ReLU 的初始化” | $\mathrm{Var}(w) = 2/\text{fan}_{\text{in}}$，考虑 ReLU 将一半激活置零的影响 |
+| 方差传播（Variance Propagation） | “信号逐层如何增大或缩小” | 根据权重尺度分析激活方差如何逐层变化的数学方法 |
+| 残差缩放（Residual Scaling） | “GPT-2 的初始化技巧” | 将残差连接权重乘以 $1/\sqrt{2N}$，防止方差经过 $N$ 个 Transformer 层时增长 |
+| 死亡网络（Dead Network） | “完全训练不动” | 初始化不当导致全部梯度为零或全部激活饱和的网络 |
+| 激活爆炸（Exploding Activations） | “数值趋向无穷大” | 权重方差过高，使激活值幅度逐层指数级增长 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Glorot & Bengio, "Compreender a dificuldade de treinar redes neurais de feedforward profundas" (2010) -- o documento original de inicialização Xavier com análise de variância
-- He et al., "Diving Deep into Rectifiers" (2015) -- introduziu a inicialização de Kaiming para redes ReLU
-- Radford et al., "Modelos de Língua são Aprendizes Multitareais Não Supervisionados" (2019) -- Papel GPT-2 com inicialização de escala residual
-- Mishkin & Matas, "All You Need is a Good Init" (2016) - Inicialização de unidade-variância de camada-seqüencial, uma alternativa empírica às fórmulas analíticas
+- Glorot 与 Bengio,理解深度前神经网络的训练困难(Compreender a dificuldade de treinar redes neurais de feedforward profunda)(2010):Xavier 初始化原始论文,包含方差分析
+- Ele 等,深入研究整流器(Mergulhando profundamente em Rectifiers)(2015):为 ReLU 网络提出 Kaiming 初始化
+- Radford 等,语言模型是无监督多任务学习者(Language Models are Unsupervised Multitask Learners) (2019):包含残差缩放初始化的 GPT-2 论文
+- Mishkin 与 Matas,你只需要一个好的初始化 (你只需要一个好的初始化) (2016):
