@@ -16,7 +16,7 @@
 
 ## 问题（The Problem）
 
-N 个 rank 上的朴素 allreduce 将张量向根发送 N 次，再广播回来 N 次。每 rank 带宽按 O(N) 增长，根成为瓶颈，实际时间下限是最慢链路用时乘 N。环形 allreduce 将其摊为 2(N-1) 个大小 T/N 的块，使每 rank 字节数降至 2T(N-1)/N，不随集群规模增长。N 小且链路延迟高时，树形 allreduce 胜出，因为深度为 log2(N) 跳，而非 2(N-1)。集群形态与拓扑选错，最慢 GPU 就决定步时。
+N 个 rank 上的朴素 allreduce 将张量向根发送 N 次，再广播回来 N 次。每 rank 带宽按 $O(N)$ 增长，根成为瓶颈，实际时间下限是最慢链路用时乘 N。环形 allreduce 将其摊为 $2(N-1)$ 个大小 $T/N$ 的块，使每 rank 字节数降至 $2T(N-1)/N$——随着 N 增大趋近于 $2T$ 且无论集群规模多大都不会超过它。N 小且链路延迟高时，树形 allreduce 胜出，因为深度为 $\log_2(N)$ 跳，而非 $2(N-1)$。集群形态与拓扑选错，最慢 GPU 就决定步时。
 
 本路线涉及的每个分布式训练框架都依赖这四个原语。PyTorch DDP 每参数桶执行一次 allreduce 同步梯度。ZeRO 用 reduce_scatter 分片优化器状态，用 allgather 广播更新参数。FSDP 将整个前向过程变为 allgather 加 reduce_scatter。流水线并行需要 broadcast 在阶段组间传递激活。不能实现这四种集合通信，就无法推理训练为何停滞、为何 rank 3 出现梯度不匹配，或更换拓扑后流水线气泡为何翻倍。
 
@@ -97,7 +97,7 @@ python3 code/main.py
 
 ## 交付成果（Ship It）
 
-在第 77–81 课使用队列网格原语。第 77 课将 allreduce 接入 DDP，第 78 课将 reduce_scatter 接入 ZeRO，第 79 课将 broadcast 接入流水线激活，第 81 课在端到端演示中组合四者。
+在第 77–81 课使用队列网格原语。第 77 课将 allreduce 接入 DDP，第 78 课将 reduce_scatter 接入 ZeRO，第 79 课使用点对点 send 与 recv（而非集合通信）传递流水线激活，第 81 课在端到端演示中组合四者。
 
 ## 练习（Exercises）
 

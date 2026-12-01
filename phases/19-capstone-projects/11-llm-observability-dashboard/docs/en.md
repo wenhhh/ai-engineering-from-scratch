@@ -85,7 +85,7 @@ ce-otel-drift
 
 8. **告警链路（Alerting Chain）。** Prometheus 导出器读取评估分数聚合值与延迟百分位；Alertmanager 将警告路由到 Slack，将严重违约路由到 PagerDuty。
 
-9. **回归探测（Regression Probe）。** 注入缺陷：被评估聊天机器人以 1% 概率泄露虚假的社会安全号码（Social Security Number，SSN）。测量 MTTR：从缺陷部署到 Slack 告警的时间。
+9. **回归探测（Regression Probe）。** 注入缺陷：被评估聊天机器人以 1% 概率泄露虚假的社会安全号码（Social Security Number，SSN）。测量检测时间（MTTD）：从缺陷部署到 Slack 告警的时间。检测是仪表盘在 MTTR 中所负责的部分，修复与重新部署在检测之后进行。
 
 ## 实际应用（Use It）
 
@@ -106,7 +106,7 @@ $ curl -X POST https://my-otel-collector/v1/traces -d @trace.json
 |:-:|---|---|
 | 25 | 轨迹模式覆盖率 | 产生规范 GenAI 跟踪区段的 SDK 类别数（目标：6 类以上） |
 | 20 | 评估正确性 | DeepEval / RAGAS 分数与人工标注集比较 |
-| 20 | 仪表盘用户体验（UX） | 注入回归问题的 MTTR（目标少于 5 分钟） |
+| 20 | 仪表盘用户体验（UX） | 注入回归问题的 MTTD（目标少于 5 分钟） |
 | 20 | 成本／规模 | 持续摄取 1000 个跟踪区段/秒，无积压 |
 | 15 | 告警与漂移检测 | Prometheus/Alertmanager 链路端到端演练 |
 | **100** | | |

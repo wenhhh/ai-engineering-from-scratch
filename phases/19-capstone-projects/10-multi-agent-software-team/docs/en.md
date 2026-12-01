@@ -3,7 +3,7 @@
 > 2026 年的多智能体工程团队形态已趋于一致：架构师制定计划，N 个编码者在并行工作树（Worktree）中实现，评审者把关，测试者验证。SWE-AF 的工厂架构（Factory Architecture）、MetaGPT 的角色提示词、AutoGen 0.4 的类型化执行者图（Typed Actor Graph）、Cognition 的 Devin 和 Factory 的 Droids 都独立采用了这种形态。并行工作树用实际运行时间换取吞吐量，共享状态和交接协议成为故障面。本综合实践要求构建团队，在 SWE-bench Pro 上评估，并报告哪些交接（Handoff）失效以及频率。
 
 **Type:** Capstone
-**Languages:** Python / TypeScript（智能体）, Shell（工作树脚本）
+**Languages:** Python / TypeScript（智能体，task board scaffold）, Shell（工作树脚本）
 **Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具）、阶段 14（智能体）、阶段 15（自主系统）、阶段 16（多智能体）、阶段 17（基础设施）
 **涉及阶段（Phases exercised）:** P11 · P13 · P14 · P15 · P16 · P17
 **Time:** 40 小时
@@ -123,7 +123,7 @@ $ team run --issue https://github.com/acme/widget/issues/842
 
 1. 运行中向差异注入明显缺陷：在主体前额外加入 `return None`。测量评审者错误批准率，调整评审提示词，直到错误批准率低于 5%。
 
-2. 减至两个编码者（架构师 + 编码者 + 评审者 + 测试者，编码者顺序执行两个子任务）。比较实际运行时间与通过率。
+2. 减至两个编码者（架构师 + 两个编码者 + 评审者 + 测试者，每个编码者顺序执行两个子任务）。比较实际运行时间与通过率。
 
 3. 用单写者约束（Single-Writer Constraint）替换合并协调者，使子任务改动互不相交的文件集。测量架构师的规划负担。
 

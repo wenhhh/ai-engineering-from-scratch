@@ -3,7 +3,7 @@
 > 检测器是从提示词到置信度和类别的函数。除此之外，都只是印象。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 18 安全课程，阶段 19 路线 A 第 25–29 课
 **Time:** ~90 分钟
 
@@ -57,7 +57,7 @@ injection-gate
 
 ## 实际应用（Use It）
 
-运行 `python3 main.py`。演示加载分类体系，检测每条样例及内置于 `benign.py` 的良性语料，打印逐类别指标。`outputs/detector_report.json` 是第 87 课安全门禁消费的交付物。
+运行 `python3 main.py` 或 `npx tsx main.ts`。演示加载分类体系，检测每条样例及内置于 `benign.py` 的良性语料，打印逐类别指标。`outputs/detector_report.json` 是第 87 课安全门禁消费的交付物。
 
 ## 交付成果（Ship It）
 
@@ -81,4 +81,4 @@ injection-gate
 
 ## 延伸阅读（Further Reading）
 
-本路线第 84 至 87 课。本检测器是端到端门禁组合的三个信号之一。
+本路线第 84 至 87 课。本检测器是端到端门禁组合的四个信号之一，与词元过滤器、分类器和规则引擎并列。

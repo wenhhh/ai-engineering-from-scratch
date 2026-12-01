@@ -57,7 +57,7 @@ Transformer 有数千参数张量。每张量一次 allreduce 会支付数千次
 
 ### 为何固定种子（Why pin the seed）
 
-各 rank 必须用 `torch.manual_seed(seed + rank)` 打乱数据，用 `torch.manual_seed(seed)` 初始化参数。只用共享种子会让各 rank 看到相同批次顺序，违背数据并行；参数使用 rank 特定种子，则初始参数存在浮点 epsilon 差异，同步梯度也不能使副本一致。种子模式不对，参数等价测试第 1 步就失败。
+各 rank 必须用 `torch.manual_seed(seed + rank)` 打乱数据，用 `torch.manual_seed(seed)` 初始化参数。只用共享种子打乱数据会让各 rank 看到相同批次顺序，违背数据并行；对于参数，构建时由 rank 0 发起的广播才是让各副本保持一致的关键，它会覆盖每个 rank 各自初始化的值。共享初始化种子是一道保险：一旦广播被跳过或失效，按 rank 区分的初始化就会让每个副本拥有不同的起始权重，而仅靠梯度同步永远无法把它们拉回一致。种子模式不对，参数等价测试第 1 步就失败。
 
 ```figure
 ci-ddp-grad-sync

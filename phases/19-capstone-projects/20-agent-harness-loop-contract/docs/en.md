@@ -3,7 +3,7 @@
 > 运行框架（Harness）就是智能体，模型是协处理器（Coprocessor）。本课固定循环契约，让你能接入任何模型。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 13 第 01–07 课，阶段 14 第 01 课
 **Time:** 约 90 分钟
 
@@ -43,7 +43,7 @@ stateDiagram-v2
     DONE --> [*]
 ```
 
-`IDLE` 是唯一合法入口，`DONE` 是唯一合法出口，`AWAITING_TOOL` 是唯一交出拉取点的状态。其他转换都在内部完成。
+`IDLE` 是唯一合法入口，`DONE` 是唯一合法出口，`AWAITING_TOOL` 是唯一自身就会交出拉取点的状态。第二个拉取点 `on_pause` 并非状态：当预算耗尽或钩子请求评审时，它会从任意活动状态触发。其他转换都在内部完成。
 
 状态机具有确定性。给定相同事件日志，框架会重新进入相同状态。这让你可以重放会话调试，而不必再次调用模型。
 

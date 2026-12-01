@@ -3,7 +3,7 @@
 > AWS 的 DevOps Agent 已正式发布（General Availability，GA），Resolve AI 发布了 K8s 操作手册，NeuBird 演示了语义监控（Semantic Monitoring），Metoro 将 AI 站点可靠性工程（Site Reliability Engineering，SRE）与逐服务的服务等级目标（Service-Level Objective，SLO）关联起来。生产形态已经确定：告警触发网络回调（Webhook），智能体读取遥测（Telemetry），遍历 K8s 对象图，对根因假设排序，并向 Slack 发布带审批按钮的简报。默认只读，每项修复都需人工批准。本综合实践构建这一智能体，在 20 个合成故障上评估，并在三个相同案例上与 AWS 的 Agent 对比。
 
 **Type:** Capstone
-**Languages:** Python（智能体）, TypeScript（Slack 集成）
+**Languages:** Python（智能体）, TypeScript（Slack 集成，agent scaffold）
 **Prerequisites:** 阶段 11（大语言模型工程）、阶段 13（工具与 MCP）、阶段 14（智能体）、阶段 15（自主系统）、阶段 17（基础设施）、阶段 18（安全）
 **涉及阶段（Phases exercised）:** P11 · P13 · P14 · P15 · P17 · P18
 **Time:** 30 小时
@@ -141,7 +141,7 @@ webhook: alert.pagerduty.com -> checkout-api SLO breach, error rate 14%
 
 ## 延伸阅读（Further Reading）
 
-- [AWS DevOps Agent 正式发布（GA）](https://aws.amazon.com/blogs/aws/aws-devops-agent-helps-you-accelerate-incident-response-and-improve-system-reliability-preview/)：2026 年的典型参考
+- [AWS DevOps Agent 正式发布（GA）](https://aws.amazon.com/blogs/mt/announcing-general-availability-of-aws-devops-agent/)：2026 年的典型参考
 - [Resolve AI K8s 故障排查](https://resolve.ai/blog/kubernetes-troubleshooting-in-resolve-ai)：竞品参考
 - [NeuBird 语义监控](https://www.neubird.ai)：语义图方法
 - [Metoro AI 站点可靠性工程（SRE）](https://metoro.io)：SLO 优先的生产实践思路

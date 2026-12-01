@@ -69,7 +69,7 @@ DENIED = {
 
 每个子进程默认实际时间预算为三秒。运行器使用 `subprocess.run(..., timeout=t)`。超时触发后捕获 `TimeoutExpired`，杀掉进程，为任务记录 `timeout` 退出原因。该任务得零分，运行器继续。
 
-可通过 `task.metadata.timeout_s` 逐任务配置超时。长时间单元测试可申请更多；第 70 课验证器将值限制在三十秒，以保持套件有界。
+超时通过传入 `run_candidate` 的 `timeout_s` 参数指定；第 75 课的运行器通过 `code_exec_timeout_s` 为每次运行统一设置该值。长时间单元测试可申请更多，但 `run_candidate` 会把该值限制在 0.1 到三十秒之间，以保持套件有界。
 
 ## 输出上限（Output cap）
 
@@ -83,7 +83,7 @@ Pass-at-k 是 HumanEval 等采用的无偏估计量。每任务有 `n` 个独立
 pass_at_k(n, c, k) = 1 - C(n - c, k) / C(n, k)
 ```
 
-当 `n - c < k` 时，分子未定义，值为 `1`。实现直接处理该边界。我们暴露 `pass_at_k(n, c, k)`，供第 74 课排行榜层使用。
+当 `n - c < k` 时，按常见约定分子 `C(n - c, k)` 为零（无法从少于 `k` 个失败样本中选出 `k` 个），因此值为 `1`。实现直接处理该边界。我们暴露 `pass_at_k(n, c, k)`，供第 74 课排行榜层使用。
 
 ```mermaid
 flowchart LR

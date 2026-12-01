@@ -7,7 +7,7 @@ lesson: 07
 tags: [capstone, fine-tuning, axolotl, trl, dpo, grpo, vllm, eagle-3, mof]
 ---
 
-给定基础模型（Llama 3.3 8B、Qwen3 14B 或 Gemma 3 12B）和任务专用数据集，构建一条命令即可运行的流水线，生成服务端点与可复现模型卡（Model Card）。
+给定基础模型（Llama 3.1 8B、Qwen3 14B 或 Gemma 3 12B）和任务专用数据集，构建一条命令即可运行的流水线，生成服务端点与可复现模型卡（Model Card）。
 
 构建计划（Build Plan）：
 
@@ -44,4 +44,4 @@ tags: [capstone, fine-tuning, axolotl, trl, dpo, grpo, vllm, eagle-3, mof]
 - 拒绝使用许可禁止衍生模型的数据进行微调。MOF 会为数据许可评分。
 - 未在评估矩阵中测量质量损失时，拒绝交付量化模型。
 
-输出：一个仓库，包含流水线编排器、Llama 3.3 8B 与另一基础模型的 YAML、SFT 和 DPO 的 W&B 运行日志、量化交付物、服务端点、三个基准的评估矩阵、安全评估、2026 MOF 模型卡，以及说明所发现并修复的三个最大数据卫生问题的报告。
+输出：一个仓库，包含流水线编排器、Llama 3.1 8B 与另一基础模型的 YAML、SFT 和 DPO 的 W&B 运行日志、量化交付物、服务端点、三个基准的评估矩阵、安全评估、2026 MOF 模型卡，以及说明所发现并修复的三个最大数据卫生问题的报告。

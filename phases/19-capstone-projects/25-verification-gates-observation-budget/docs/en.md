@@ -3,7 +3,7 @@
 > 没有验证层的智能体运行框架（Agent Harness），只是披着工程外衣的愿望。本课构建确定性关卡链（Gate Chain），决定工具调用能否执行、智能体能看到多少输出，以及智能体读取过多内容时何时停止循环。关卡链由具名的小型关卡组成，并配有观察账本（Observation Ledger），跟踪展示给模型的每个词元（Token）。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 第 19 阶段第 20–24 课（路线 A1：智能体循环、工具注册表、消息存储、提示词构建器、模型路由器），第 14 阶段第 33 课（指令作为约束）、第 36 课（范围契约）、第 38 课（验证关卡）
 **Time:** 约 90 分钟
 
@@ -82,7 +82,7 @@ flowchart TD
 
 ## 为什么关卡顺序重要（Why the chain order matters）
 
-拒绝的成本低于放行。`WhitelistGate` 执行 O(1) 哈希查询；`RegexGate` 的成本为 O(pattern * argv)；`RecencyGate` 读取消息存储的一小段；`BudgetGate` 读取整个账本。按成本递增排序，可以在执行高成本工作前让被拒绝的调用短路。
+拒绝的成本低于放行。`WhitelistGate` 执行 $O(1)$ 哈希查询；`RegexGate` 的成本为 $O(\text{pattern} \cdot \text{argv})$；`RecencyGate` 读取消息存储的一小段；`BudgetGate` 读取整个账本。按成本递增排序，可以在执行高成本工作前让被拒绝的调用短路。
 
 还要按影响范围排序。白名单的约束最强：工具不在契约内；正则关卡其次：参数不在契约内；时效性随后：调用结构合法，但框架仍需关注其时效；预算最后，因为按定义，只有其他关卡都通过后它才会触发。
 
@@ -95,6 +95,7 @@ flowchart TD
 ```bash
 cd phases/19-capstone-projects/25-verification-gates-observation-budget
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m pytest code/tests/ -v
 ```
 

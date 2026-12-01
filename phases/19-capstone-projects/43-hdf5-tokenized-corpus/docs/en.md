@@ -1,6 +1,6 @@
 # HDF5 分词语料库（HDF5 Tokenized Corpus）
 
-> 下载后的语料必须采用训练器能以线速流式读取的布局落盘。磁盘上的 JSONL 无法承受 16 个数据加载工作进程，带可扩容、分块整数数据集的 HDF5 则可以。本课实现流式分词并写入可扩容 HDF5 数据集、跨文件分片写入、训练时内存映射读取，以及按正确打包规则生成定长序列的滑动窗口数据加载器。
+> 下载后的语料必须采用训练器能以线速流式读取的布局落盘。磁盘上的 JSONL 无法承受 16 个数据加载工作进程，带可扩容、分块整数数据集的 HDF5 则可以。本课实现流式分词并写入可扩容 HDF5 数据集、跨文件分片写入、训练时分块读取，以及按正确打包规则生成定长序列的滑动窗口数据加载器。
 
 **Type:** Build
 **Languages:** Python
@@ -16,9 +16,9 @@
 
 ## 问题（The Problem）
 
-现代语言模型训练由几十个工作进程以每秒数十万个样本的速度读取词元。磁盘 JSONL 一遇到冷缓存缺页就撑不住：JSON 解析慢，文档边界不可寻址，定位到“样本 4,217,884”需要扫描文件。即使压缩良好的 Parquet 也不适合，因为训练器不要列，而要支持 O(1) 随机访问的扁平词元流。
+现代语言模型训练由几十个工作进程以每秒数十万个样本的速度读取词元。磁盘 JSONL 一遇到冷缓存缺页就撑不住：JSON 解析慢，文档边界不可寻址，定位到“样本 4,217,884”需要扫描文件。即使压缩良好的 Parquet 也不适合，因为训练器不要列，而要支持 $O(1)$ 随机访问的扁平词元流。
 
-HDF5 适合，因为它提供分块、可扩容、纯整数数据集，读取时的数据块对页缓存（Page cache）友好。训练器请求 `tokens[3,200,000 : 3,200,8192]` 切片，HDF5 将所需超切片（Hyperslab）从页缓存复制到新分配的 NumPy 数组。每个工作进程只需一个打开的文件句柄和一个块大小的页缓存占用，相比解码 JSONL 的成本微不足道。
+HDF5 适合，因为它提供分块、可扩容、纯整数数据集，读取时的数据块对页缓存（Page cache）友好。训练器请求 `tokens[3_200_000 : 3_208_192]` 切片，HDF5 将所需超切片（Hyperslab）从页缓存复制到新分配的 NumPy 数组。每个工作进程只需一个打开的文件句柄和一个块大小的页缓存占用，相比解码 JSONL 的成本微不足道。
 
 构建难点在于让写入端可靠。可扩容数据集容易误用：逐文档写会让 HDF5 碎片化到不可用；一次扩容写全部文档，进程死亡又会丢失整个分片。正确纪律是先缓冲再扩展，缓冲大小与块大小匹配，并以分片写入将工作分散到多个文件，使一次崩溃最多丢失一个分片。
 
@@ -35,7 +35,7 @@ flowchart TD
   Write --> Buffer
   Buffer --> Close[最终刷新 + 关闭]
   Close --> ShardDone[分片文件完成]
-  ShardDone --> MMapRead[内存映射读取]
+  ShardDone --> MMapRead[分块读取]
   MMapRead --> Window[滑动窗口数据加载器]
   Window --> Train[训练批次]
 ```
@@ -48,9 +48,9 @@ flowchart TD
 
 单个 HDF5 文件是单点故障。管线并行写分片：阶段 19 第 42 课的每个输入分片对应一个 HDF5 输出分片。`shards.json` 索引逐分片记录文件路径、词元数、文档数以及词元的 sha256。训练器读取 `shards.json`，计算全局偏移并验证语料。
 
-### 内存映射读取（Memory-mapped read）
+### 分块读取（Chunked read）
 
-训练时，每个工作进程以 `swmr=True` 模式打开分配给自己的 HDF5 文件，请求 `tokens[start:stop]`。块变热后，HDF5 分块布局使读取由页缓存支撑。工作进程从不整体物化文件：切片复制到数据加载器批次缓冲区，组批时再复制到锁页内存（Pinned memory）训练张量。热路径每次跨块只有一次系统调用，其余都是内存访问。
+训练时，每个工作进程以 `swmr=True` 模式打开分配给自己的 HDF5 文件，请求 `tokens[start:stop]`。块变热后，HDF5 分块布局使读取开销极低：h5py 并不会对文件做内存映射，而是通过 HDF5 分块缓存和操作系统页缓存读取整块数据，再从中复制所需的超切片。工作进程从不整体物化文件：切片复制到数据加载器批次缓冲区，组批时再复制到锁页内存（Pinned memory）训练张量。热路径每次跨块只有一次系统调用，其余都是内存访问。
 
 ### 滑动窗口数据加载器（Sliding-window dataloader）
 
@@ -67,10 +67,10 @@ cc-hdf5-corpus
 - `Tokenizer`：足够演示使用的字节级确定性分词器，接口为 `encode(text) -> list[int]` 和 `vocab_size`。
 - `HDF5ShardWriter`：打开可扩容整数数据集，将词元缓冲至块大小，按固定步幅扩容并写入，关闭时将 `token_count` 和 `sha256` 记录为 HDF5 属性。
 - `ShardedTokenizationPipeline`：迭代输入文档，路由到写入器，输出 `shards.json` 索引。
-- `MmapTokenStore`：打开分片文件以进行内存映射读取，计算全局偏移，提供统一 `get_slice(start, stop)` API。
+- `MmapTokenStore`：打开分片文件以进行分块读取（该类名仅为沿用习惯；h5py 实际读取分块而非对文件做 mmap），计算全局偏移，提供统一 `get_slice(start, stop)` API。
 - `SlidingWindowDataloader`：从全局流随机选窗口，产出 `(input_ids, target_ids)` NumPy 数组。
 
-文件底部演示构建微型内存语料，分词写入两个分片，通过内存映射打开，运行数据加载器 10 个批次，打印逐批形状和校验和（Checksum）。
+文件底部演示构建微型内存语料，分词写入两个分片，打开用于分块读取，运行数据加载器 10 个批次，打印逐批形状和校验和（Checksum）。
 
 运行：
 
@@ -117,7 +117,7 @@ python3 code/main.py
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
 | 可扩容数据集（Resizable dataset） | “仅追加（Append-only）” | 具有 `maxshape=(None,)` 的 HDF5 数据集，通过 `resize` 调用按块大小增长 |
-| 分块布局（Chunked layout） | “HDF5 如何存储” | 固定大小的磁盘页，内核可内存映射，数据加载器可连续读取 |
+| 分块布局（Chunked layout） | “HDF5 如何存储” | 固定大小的磁盘块，HDF5 将其作为整体读取并缓存，使数据加载器能够低成本连续读取 |
 | `swmr` 模式（Mode） | “边写边读（Read-while-write）” | 单写多读模式，使数据加载工作进程安全共享文件 |
 | 分片索引（Shard index） | “shards.json” | 所有词元分片的持久索引，包含偏移与内容哈希 |
 | 滑动窗口（Sliding window） | “训练样本（Training sample）” | 全局词元流的定长切片，训练器将其与移位一位的目标配对 |
@@ -126,7 +126,7 @@ python3 code/main.py
 
 - [HDF5 分块文档（HDF5 chunking documentation）](https://support.hdfgroup.org/documentation/hdf5/latest/hdf5_chunking.html)：本课采用的分块、可扩容数据集布局
 - [h5py 用户指南（h5py user guide）](https://docs.h5py.org/en/stable/)：HDF5 的 Python 绑定
-- [NumPy 内存映射（NumPy memory mapping）](https://numpy.org/doc/stable/reference/generated/numpy.memmap.html)：HDF5 通过 h5py 暴露的读取端基本操作
+- [h5py 分块存储（h5py chunked storage）](https://docs.h5py.org/en/stable/high/dataset.html#chunked-storage)：h5py 如何读取分块数据集并设置分块缓存大小
 - 阶段 19 第 42 课：提供本课分词输入的下载器
 - 阶段 19 第 44 课：使用本数据加载器的余弦调度
 - 阶段 19 第 45 课：包装训练步骤的 AMP 循环

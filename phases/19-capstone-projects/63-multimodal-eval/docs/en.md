@@ -49,15 +49,14 @@ flowchart TB
 
 ### BLEU-4（BLEU-4）
 
-```text
-BLEU-4 = BP * exp(mean(log p1, log p2, log p3, log p4))
+```math
+\text{BLEU-4} = \text{BP} \cdot \exp\big(\text{mean}(\log p_1, \log p_2, \log p_3, \log p_4)\big)
 ```
 
 其中，`p_n` 为修正后的 n 元语法精确率（出现在任一参考中的生成 n 元语法截断计数，除以生成 n 元语法总数），`BP` 为简短惩罚（Brevity penalty）：
 
-```text
-BP = 1                if generated length > reference length
-   = exp(1 - r/g)     otherwise, where r is reference length and g is generated
+```math
+\text{BP} = \begin{cases} 1 & \text{if generated length} > \text{reference length} \\ \exp(1 - r/g) & \text{otherwise, where } r \text{ is reference length and } g \text{ is generated} \end{cases}
 ```
 
 小样本中某些 `p_n` 为零，需要平滑处理。实现采用 Chen 和 Cherry 的“方法 1”（对零计数的分子与分母均加 1），作为低计数情况下最稳妥的默认方案。
@@ -109,7 +108,7 @@ python3 code/main.py
 
 每项指标都直接对应生产基准：
 
-- **检索。** MS-COCO 5K val、Flickr30K、ImageNet 零样本任务，都是同类相似度矩阵上的 R@K 问题。将合成评估替换为真实文件，函数签名不变。
+- **检索。** MS-COCO 5K val 和 Flickr30K 都是同一相似度矩阵上的 R@K 问题；ImageNet 零样本任务也使用同一矩阵（每个类别一条提示词嵌入），但它报告的是 top-1 分类准确率，即类别提示词上的 R@1。将合成评估替换为真实文件，函数签名不变。
 - **VQA。** VQA v2、GQA、OK-VQA 使用相同的完全匹配结构（VQA v2 用软准确率替代单答案完全匹配）。
 - **BLEU-4。** MS-COCO 描述生成、NoCaps、Flickr30K 描述生成均使用 BLEU-4，以及 CIDEr 和 METEOR。增加 CIDEr 只需再加一个函数。
 
@@ -142,7 +141,7 @@ python3 -m unittest code/test_main.py
 
 4. 在 R@K 之外计算平均倒数排名（Mean reciprocal rank，MRR）。MRR 对正确条目在前 K 名之外的具体位置敏感；R@K 关注它是否进入前 K 名。
 
-5. 在训练期间五个检查点（第 0、10、20、30、40、50 步）对模型运行评估并绘制学习曲线。确认指标轨迹跟随损失轨迹。
+5. 在训练期间六个检查点（第 0、10、20、30、40、50 步）对模型运行评估并绘制学习曲线。确认指标轨迹跟随损失轨迹。
 
 ## 关键术语（Key Terms）
 
