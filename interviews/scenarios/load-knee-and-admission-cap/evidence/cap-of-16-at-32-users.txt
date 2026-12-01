@@ -4,7 +4,7 @@ lines: 63-66
 lang: text
 note: 对比两行的 TTFT 中位数、P99 ITL 以及输出吞吐。
 ---
-| Users, L4 full-clock session | Config | Output tok/s | Median TTFT | Median ITL | P99 ITL | Median SM clock |
+| 并发用户数（L4 全速会话） | 配置 | 输出 tok/s | 中位 TTFT | 中位 ITL | P99 ITL | 中位 SM 时钟频率 |
 |---|---|---|---|---|---|---|
-| 32 | default | 275.1 | 1.8 s | 80.5 ms | 613 ms | 1,275 MHz |
+| 32 | 默认值 | 275.1 | 1.8 s | 80.5 ms | 613 ms | 1,275 MHz |
 | 32 | `--max-num-seqs 16` | 171.8 | 12.3 s | 69.8 ms | 595 ms | 1,365 MHz |

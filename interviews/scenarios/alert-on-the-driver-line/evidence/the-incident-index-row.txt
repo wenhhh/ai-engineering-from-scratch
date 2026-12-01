@@ -4,4 +4,4 @@ lines: 15-15
 lang: text
 note: 按顺序依次为症状、根因、状态与对应章节。
 ---
-| Driver `NV_ERR_NO_MEMORY` on a GB10 ([record](manuals/sglang-101/capture/gpu/incidents/gb10-driver-no-memory.txt)) | Bursts of driver out-of-memory lines in the kernel log | The bursts fall on 2026-10-16, the day of our first starts. We did not keep the server logs of that day, so we cannot match each burst to one start | Every server in our later captures became healthy. Alert on health, not on this line | [3.2](#s-mem-fraction-static-and-startup-sizing) |
+| GB10 上驱动报错 `NV_ERR_NO_MEMORY`（[记录](manuals/sglang-101/capture/gpu/incidents/gb10-driver-no-memory.txt)） | 内核日志出现成批的驱动显存不足记录 | 这些记录集中在 2026-10-16 首次尝试启动当天；因未保留当天日志，无法与单次启动一一对应 | 后续采集中的所有服务端均恢复健康；应基于健康端点告警而非该日志行 | [3.2](#s-mem-fraction-static-and-startup-sizing) |

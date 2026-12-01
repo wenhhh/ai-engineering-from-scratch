@@ -4,6 +4,6 @@ lines: 16-18
 lang: text
 note: 第一行和第三行点名了会丢弃缩放因子的加载器，且两个问题均仍处于未解决状态。
 ---
-| 54623 | the Qwen3.5 family never loads checkpoint KV scales, so an FP8 KV cache runs at scale 1.0 | open | [FP8 KV cache](#s-fit-more-users-with-an-fp8-kv-cache) |
-| 57853 | a weight update sent while the engine sleeps segfaults the engine core | open | [RL rollouts](#s-use-vllm-as-an-rl-rollout-engine) |
-| 60333 | one MTP draft loader drops FP8 KV scales, and the draft layers use scale 1.0 | open | [FP8 KV cache](#s-fit-more-users-with-an-fp8-kv-cache) |
+| 54623 | Qwen3.5 系列模型始终未加载检查点中的 KV 缩放因子，导致 FP8 KV 缓存以 1.0 缩放运行 | 开启（open） | [FP8 KV 缓存](#s-fit-more-users-with-an-fp8-kv-cache) |
+| 57853 | 引擎休眠期间下发权重更新会导致引擎核心段错误崩溃 | 开启（open） | [RL 采样引擎](#s-use-vllm-as-an-rl-rollout-engine) |
+| 60333 | 某一 MTP 草稿加载器丢弃了 FP8 KV 缩放因子，导致草稿层使用 1.0 缩放 | 开启（open） | [FP8 KV 缓存](#s-fit-more-users-with-an-fp8-kv-cache) |

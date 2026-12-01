@@ -4,6 +4,6 @@ lines: 31-33
 lang: text
 note: 第二段是手册亲自记录的这次故障。
 ---
-Rollout stops while the eval runs, and requests that are already running finish first. The engines already hold the current weights, so no extra weight transfer happens. Use this mode on one GPU, and for small eval sets.
+在这种模式下，评估运行期间会暂停新的 rollout 请求，已在进行中的请求会先完成。由于训练引擎本身已经持有最新权重，因此无需额外的权重传输。该模式适合单卡场景以及小型评估集。
 
-This command did not work on our GB10. We ran it twice on a 2-step run with `--eval-interval 1`. Both times the first eval sent the 1,319 test questions, the router answered with `503 Service Unavailable`, and the job stopped before step 0. We did not find the cause. Test the eval on a 2-step run before you add it to a long run.
+这一命令在我们的 GB10 上未能跑通。我们在一个 2 步运行中设置 `--eval-interval 1` 测试了两次：两次都在首次评估一次性发出 1,319 道测试题时，路由器返回了 `503 Service Unavailable`，作业在到达第 0 步之前便中止了。我们尚未定位具体原因，因此在将评估加入长任务前，请先用 2 步短运行实测一遍。

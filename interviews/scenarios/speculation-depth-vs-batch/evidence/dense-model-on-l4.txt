@@ -4,7 +4,7 @@ lines: 149-154
 lang: text
 note: 对比 32 和 64 并发下的两列每词元耗时与两列总输出。
 ---
-| Concurrency | Default median TPOT | EAGLE-3 median TPOT | Default output tok/s | EAGLE-3 output tok/s |
+| 并发数 | 默认中位 TPOT | EAGLE-3 中位 TPOT | 默认输出 tok/s | EAGLE-3 输出 tok/s |
 |---|---|---|---|---|
 | 1 | 60.16 ms | 25.61 ms | 13.42 | 31.81 |
 | 8 | 66.01 ms | 35.58 ms | 112.62 | 181.55 |

@@ -60,6 +60,9 @@ test('the YAML subset reads maps, lists, flow lists and quoted values', () => {
 
 test('sentences, number tokens and answer spans are counted as the contract says', () => {
   assert.equal(bank.sentenceCount('One idea. Two ideas at 4.8 times. Three `a.b` here.'), 3);
+  assert.equal(bank.sentenceCount('第一句。第二句！第三句？'), 3);
+  assert.equal(bank.sentenceCount('他说：“没问题。”然后继续运行 `a.b` 测试（共 4.8 秒）。'), 2);
+  assert.equal(bank.sentenceCount('见 [课程](../x/)。只算一句话。'), 2);
   assert.deepEqual(bank.numberTokens('1,213 ms and 4.8x at [x](../12-y/) 7'), ['1213', '4.8', '7']);
   assert.equal(bank.needsSource('7'), false);
   assert.equal(bank.needsSource('10'), true);
@@ -74,10 +77,21 @@ test('headings give the same anchors as GitHub', () => {
   assert.ok(slugs.has('read-it-block-by-block'));
   assert.ok(slugs.has('a-title-1'));
   assert.equal(slugs.has('not-a-heading'), false);
+
+  const manualSlugs = bank.headingSlugs('## 每次运行之间重置前缀缓存 {#s-sglang-benchmark-serving-reset-the-prefix-cache-between-runs}\n### 设置 `CUDA_HOME` 后编译失败 {#s-sglang-benchmark-serving-cuda-home-fail}\n', 'manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md');
+  assert.ok(manualSlugs.has('每次运行之间重置前缀缓存'));
+  assert.ok(manualSlugs.has('s-sglang-benchmark-serving-reset-the-prefix-cache-between-runs'));
+  assert.ok(manualSlugs.has('reset-the-prefix-cache-between-runs'));
+  assert.ok(manualSlugs.has('设置-cudahome-后编译失败'));
+  assert.ok(manualSlugs.has('cuda-home-fail'));
+
+  const phaseSlugs = bank.headingSlugs('### 运行手册即代码（Runbooks as code）\n', 'phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md');
+  assert.ok(phaseSlugs.has('运行手册即代码runbooks-as-code'));
+  assert.ok(phaseSlugs.has('runbooks-as-code'));
 });
 
 test('front matter rules fail with a clear message', () => {
-  expectError(temp => edit(temp, QUESTION, 'title: Why one ID at the top of a prompt kills the cache', `title: ${'x'.repeat(61)}`), /title must have 1 to 60 characters/);
+  expectError(temp => edit(temp, QUESTION, 'title: 提示词开头的 ID 如何摧毁缓存命中', `title: ${'x'.repeat(61)}`), /title must have 1 to 60 characters/);
   expectError(temp => edit(temp, QUESTION, 'kind: debug', 'kind: trivia'), /kind must be one of/);
   expectError(temp => edit(temp, QUESTION, 'level: 2', 'level: 5'), /level must be 1 to 4/);
   expectError(temp => edit(temp, QUESTION, 'rounds: [debugging, ml-depth]', 'rounds: [lunch]'), /unknown round lunch/);
@@ -90,28 +104,28 @@ test('front matter rules fail with a clear message', () => {
 
 test('body rules fail with a clear message', () => {
   expectError(temp => edit(temp, QUESTION, '## Wrong answers', '## Wrong ideas'), /the ## sections must be/);
-  expectError(temp => edit(temp, QUESTION, '- **Level 3:** A team tunes', '- **Level 1:** A team tunes'), /follow-up levels must rise/);
-  expectError(temp => edit(temp, QUESTION, '- "Give the cache more memory."', '- Give the cache more memory.'), /Wrong answers item must be/);
-  expectError(temp => edit(temp, QUESTION, 'Then prove the fix with the cached-token counters.', 'Then prove the fix. Read the counters. Log it.'), /Short answer must have 2 to 4 sentences/);
-  expectError(temp => edit(temp, QUESTION, 'the first token is slow.', 'the first token is slow. A new ID at the start makes every later token a miss.'), /shows an answer span/);
+  expectError(temp => edit(temp, QUESTION, '- **Level 3:** 某团队调遍了', '- **Level 1:** 某团队调遍了'), /follow-up levels must rise/);
+  expectError(temp => edit(temp, QUESTION, '- "给缓存分配更多显存。"', '- 给缓存分配更多显存。'), /Wrong answers item must be/);
+  expectError(temp => edit(temp, QUESTION, '然后用服务器输出的已缓存词元计数器来验证修复效果。', '然后用计数器验证。先读计数器。再记录日志。'), /Short answer must have 2 to 4 sentences/);
+  expectError(temp => edit(temp, QUESTION, '首词元延迟也很高。', '首词元延迟也很高。前缀缓存从提示词的第一个词元开始往后逐个匹配，并在遇到第一个不同词元时立刻停止。'), /shows an answer span/);
 });
 
 test('the number rule rejects a number that no named source holds', () => {
-  expectError(temp => edit(temp, QUESTION, 'the cost was 43 ms', 'the cost was 4321 ms'), /numbers that no named source holds: 4321/);
+  expectError(temp => edit(temp, QUESTION, '额外开销只有 43 毫秒', '额外开销只有 4321 毫秒'), /numbers that no named source holds: 4321/);
 });
 
 test('links, anchors, dashes, http and company names are checked', () => {
   expectError(temp => edit(temp, QUESTION, '3-4-prefix-friendly-prompts.md)', '3-4-no-such-file.md)'), /does not exist/);
   expectError(temp => edit(temp, 'interviews/questions/inference-serving/goodput-sets-the-cap.md', '#goodput-finds-the-knee-that-throughput-hides', '#no-such-heading'), /no heading #no-such-heading/);
-  expectError(temp => edit(temp, QUESTION, 'Check the chat template too.', 'Check the chat template \u2014 too.'), /em dash or en dash/);
-  expectError(temp => edit(temp, QUESTION, 'Check the chat template too.', 'Check https://example.test too.'), /not http links/);
-  expectError(temp => edit(temp, QUESTION, 'Check the chat template too.', 'Check the OpenAI template too.'), /denylist: openai/);
+  expectError(temp => edit(temp, QUESTION, '同时检查对话模板。', '同时检查对话模板 \u2014 还有这里。'), /em dash or en dash/);
+  expectError(temp => edit(temp, QUESTION, '同时检查对话模板。', '同时检查 https://example.test 模板。'), /not http links/);
+  expectError(temp => edit(temp, QUESTION, '同时检查对话模板。', '同时检查 OpenAI 对话模板。'), /denylist: openai/);
 });
 
 test('evidence listings must match their source and appear once in Evidence', () => {
   expectError(temp => edit(temp, `${SCENARIO}/evidence/prefill-lines.txt`, '#cached-token: 6879', '#cached-token: 9999'), /does not match .* byte for byte/);
   expectError(temp => edit(temp, `${SCENARIO}/evidence/prefill-lines.txt`, 'lines: 341-342', 'lines: 341-99999'), /lines must be N-M/);
-  expectError(temp => edit(temp, `${SCENARIO}/README.md`, '- [One load four times in a row](evidence/flush-test.txt)\n', ''), /evidence\/flush-test.txt is not listed/);
+  expectError(temp => edit(temp, `${SCENARIO}/README.md`, '- [同一负载连续运行四次的对比测试](evidence/flush-test.txt)\n', ''), /evidence\/flush-test.txt is not listed/);
   expectError(temp => edit(temp, `${SCENARIO}/evidence/flush-test.txt`, 'source: manuals/sglang-101/capture/gpu/out-l4/prefix-cache-flush.txt', 'source: manuals/sglang-101/capture/gpu/out-l4/load-flushed-vs-unflushed.txt'), /is not in the source list/);
   expectError(temp => edit(temp, `${SCENARIO}/README.md`, 'system:\n  version: SGLang 0.5.22\n', 'system:\n'), /system has no version/);
 });
@@ -126,7 +140,7 @@ test('a generated README that is out of date fails, and --write makes it current
 });
 
 test('a broken link in a card summary fails in the generated README', () => {
-  expectError(temp => edit(temp, 'interviews/topics.yaml', 'every later answer builds on.', 'every later answer builds on. Read [the guide](../manuals/missing.md).'), /interviews\/README.md:\d+: \.\.\/manuals\/missing.md does not exist/);
+  expectError(temp => edit(temp, 'interviews/topics.yaml', '数学、神经网络与 Transformer 基础。', '数学、神经网络与 Transformer 基础。Read [the guide](../manuals/missing.md).'), /interviews\/README.md:\d+: \.\.\/manuals\/missing.md does not exist/);
 });
 
 test('the card and role lists are checked', () => {
@@ -157,8 +171,8 @@ test('evidence is compared byte for byte, line ends included', () => {
 
 test('an evidence header does not supply numbers to the number rule', () => {
   expectError(temp => {
-    edit(temp, `${SCENARIO}/evidence/flush-test.txt`, 'note: A smaller model on another GPU.', 'note: A smaller model on another GPU at 31337 MHz.');
-    edit(temp, `${SCENARIO}/README.md`, 'measured the size of the effect.', 'measured the size of the effect at 31337 MHz.');
+    edit(temp, `${SCENARIO}/evidence/flush-test.txt`, 'note: 这是在另一块 GPU 上用更小模型测得的结果；重点看倍率变化，而非绝对耗时。', 'note: 这是在另一块 GPU 上用更小模型测得的结果 at 31337 MHz。');
+    edit(temp, `${SCENARIO}/README.md`, '在 L4 上做的另一项测试量化了这种效应的幅度。', '在 L4 上做的另一项测试量化了这种效应的幅度 at 31337 MHz。');
   }, /numbers that no named source holds: 31337/);
 });
 

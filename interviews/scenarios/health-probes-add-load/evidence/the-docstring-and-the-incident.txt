@@ -4,4 +4,4 @@ lines: 92-92
 lang: text
 note: 区分关于计算工作量的陈述与关于时间耗时的陈述。
 ---
-The docstring says that the probe request costs nothing when the server is busy, because any output from the scheduler counts as proof of life. That is true for the work, and false for the timing. **A real incident:** issue #22511 reports "health check failed. server could not get a response from detokenizer for last 20 seconds" on GLM-5 with 2 H800 GPUs under high load, on v0.5.10 {{issue #22511}}. A related issue, #35884, found that a timed-out probe left its request in the scheduler, so failed probes accumulated {{issue #35884}}.
+文档注释称繁忙时该探测请求几乎没有额外开销，因为调度器产出的任意输出都算存活证明——这在“计算量”上没错，在“排队耗时”上却大错特错。**真实故障案例：**issue #22511 报告称，在 v0.5.10 上用 2 张 H800 GPU 高负载运行 GLM-5 时出现了 "health check failed. server could not get a response from detokenizer for last 20 seconds" {{issue #22511}}。另一条相关反馈 #35884 发现，超时的探针会把请求留在调度器里，导致失败的探针越积越多 {{issue #35884}}。

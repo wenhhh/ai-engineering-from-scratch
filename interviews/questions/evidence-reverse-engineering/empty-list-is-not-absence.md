@@ -16,7 +16,7 @@ related: [evidence-reverse-engineering/observed-derived-inferred]
 updated: 2026-11-03
 ---
 
-在分析记录中，函数 `_grade` 的档案显示 `callers: []` 且 `callees: []`，而其 `relationship_coverage.status` 为 `complete`。智能体据此写道「没有任何代码调用 grade」。这条记录真正能支撑什么结论？怎样才能让智能体那句话成立？
+在二进制逆向分析工具生成的 JSON 分析记录中，目标函数 `_grade` 的档案显示 `callers: []` 且 `callees: []`，而其 `relationship_coverage.status` 为 `complete`。智能体据此写道「没有任何代码调用 grade」。这条记录真正能支撑什么结论？怎样才能让智能体那句话成立？
 
 ## Short answer
 

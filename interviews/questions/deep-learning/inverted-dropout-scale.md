@@ -16,7 +16,7 @@ related: [deep-learning/train-mode-and-eval-mode, deep-learning/layernorm-not-ba
 updated: 2026-11-03
 ---
 
-下面这个 Dropout 模块来自一个迷你框架。
+下面这个 Dropout 随机失活模块代码实现来自一个迷你教学框架。
 
 ```python
 class Dropout(Module):

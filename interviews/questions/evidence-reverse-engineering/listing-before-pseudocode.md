@@ -16,11 +16,11 @@ related: [evidence-reverse-engineering/observed-derived-inferred]
 updated: 2026-11-03
 ---
 
-智能体根据反编译器的伪代码重建了 `percent_change`。伪代码写着 `undefined1 [16] percent_change(int param_1, int param_2, ulong param_3)`，并包含 `lVar1 = (long)((param_2 - param_1) * 100)`。智能体据此写出 `(int)(((long)after - before) * 100 / before)`，四个手写测试全部通过。然而同一条记录的反汇编列表写着 `IMUL EAX, ESI, 0x64`、`CDQ`、`IDIV EDI`。这里出了什么错？应当遵循什么规则？
+智能体完全依据反编译器生成的 C 伪代码输出重建了目标函数 `percent_change`。伪代码写着 `undefined1 [16] percent_change(int param_1, int param_2, ulong param_3)`，并包含 `lVar1 = (long)((param_2 - param_1) * 100)`。智能体据此写出 `(int)(((long)after - before) * 100 / before)`，四个手写测试全部通过。然而同一条记录的反汇编列表写着 `IMUL EAX, ESI, 0x64`、`CDQ`、`IDIV EDI`。这里出了什么错？应当遵循什么规则？
 
 ## Short answer
 
-16 字节返回值和第三个参数都是反编译器的推断，而不是程序本身的逻辑：`idiv` 会写入寄存器对 `EDX:EAX`，零保护分支又没有改写 `EDX`，于是反编译器虚构了一个 16 字节返回值并把 `%rdx` 当作输入参数。反汇编列表清楚表明每条运算都是 32 位宽，因此忠实的重建写法是在 `int` 内计算 `100 * (after - before) / before`；`long` 版本对未回绕的乘积做除法，会在 26 个溢出单元上失败，同时编译出 26 字节代码而原版只有 16 字节。应当遵循的规则是：先读反汇编列表再读伪代码，严格按指令操作位宽编写重建代码，并注明所依据的记录 ID。
+反编译器在伪代码里凭空多出的双寄存器宽度返回值（16 字节）和第三个参数都是反编译器的推断，而不是程序本身的逻辑：`idiv` 会写入寄存器对 `EDX:EAX`，零保护分支又没有改写 `EDX`，于是反编译器虚构了一个 16 字节返回值并把 `%rdx` 当作输入参数。反汇编列表清楚表明每条运算都是 32 位宽，因此忠实的重建写法是在 `int` 内计算 `100 * (after - before) / before`；`long` 版本对未回绕的乘积做除法，会在 26 个溢出单元上失败，同时编译出 26 字节代码而原版只有 16 字节。应当遵循的规则是：先读反汇编列表再读伪代码，严格按指令操作位宽编写重建代码，并注明所依据的记录 ID。
 
 ## Full answer
 

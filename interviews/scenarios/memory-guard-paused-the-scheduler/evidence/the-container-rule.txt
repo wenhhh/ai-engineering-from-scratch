@@ -4,4 +4,4 @@ lines: 146-146
 lang: text
 note: 同一段落中包含四个步骤。
 ---
-On a GB10 that other programs share, start SGLang in a container with a memory limit. Start below the fraction of 0.7 that our kit used. Log the free memory of the machine once a second during startup. Raise the fraction only after you saw the peak.
+在与其他程序共享的 GB10 上，应当在带内存限制的容器中启动 SGLang，并把比例设得比我们套件用的 0.7 更低。启动期间每秒记录一次机器空闲内存，观察到真实峰值之后再逐步调高比例。

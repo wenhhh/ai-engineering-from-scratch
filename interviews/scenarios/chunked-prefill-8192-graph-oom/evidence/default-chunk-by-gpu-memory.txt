@@ -4,11 +4,11 @@ lines: 50-57
 lang: text
 note: 查找 20 至 35 GB 显卡对应的那一行。
 ---
-| GPU memory | Example GPUs | Decode `max_bs` at TP below 4 | At TP 4 or more | `chunked_prefill_size` |
+| GPU 显存 | 代表 GPU 型号 | TP 小于 4 时 decode `max_bs` | TP 大于等于 4 时 | `chunked_prefill_size` |
 |---|---|---|---|---|
-| under 20 GB | T4, RTX 4080 | 8 | 8 | 2048 |
-| 20 to 35 GB | A10, RTX 4090, RTX 5090 | 48 | 160 | 4096 |
-| 35 to 60 GB | A100 40 GB, L40 | 32 | 160 | 4096 |
-| 60 to 90 GB | H100, A100 80 GB | 256 | 512 | 8192 |
-| 90 to 160 GB | H200 | 256 | 512 | 8192 |
-| 160 GB and more | B200, MI300X | 512 | 512 | 16384 |
+| 20 GB 以下 | T4、RTX 4080 | 8 | 8 | 2048 |
+| 20 至 35 GB | A10、RTX 4090、RTX 5090 | 48 | 160 | 4096 |
+| 35 至 60 GB | A100 40 GB、L40 | 32 | 160 | 4096 |
+| 60 至 90 GB | H100、A100 80 GB | 256 | 512 | 8192 |
+| 90 至 160 GB | H200 | 256 | 512 | 8192 |
+| 160 GB 及以上 | B200、MI300X | 512 | 512 | 16384 |

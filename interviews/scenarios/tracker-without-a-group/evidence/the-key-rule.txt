@@ -4,4 +4,4 @@ lines: 46-46
 lang: text
 note: 启动器会把完整命令打印进日志，因此绝不能把密钥写进命令行。
 ---
-For an online run, leave out `--wandb-mode offline`. Keep the key out of the command line, because commands go to the shell history and the process list. Put `WANDB_API_KEY=<your key>` in a file that only you can read, such as `~/miles-lab/wandb.env` with mode 600, and add `--env-file ~/miles-lab/wandb.env` to the `docker run` line. Do not put the key in `MILES_EXTRA_ARGS`, because the launcher prints the full command in the log.
+若要在线上报，去掉 `--wandb-mode offline` 即可。但千万不要把密钥直接写在命令行里，因为命令行参数会留在 shell 历史和进程列表中。请把 `WANDB_API_KEY=<your key>` 写入仅自己可读的文件（例如权限设为 600 的 `~/miles-lab/wandb.env`），再给 `docker run` 加上 `--env-file ~/miles-lab/wandb.env`；也不要把密钥放进 `MILES_EXTRA_ARGS`，因为启动脚本会把完整命令打印到日志里。

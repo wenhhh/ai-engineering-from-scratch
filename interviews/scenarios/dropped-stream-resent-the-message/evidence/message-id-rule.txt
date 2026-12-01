@@ -4,4 +4,4 @@ lines: 84-84
 lang: text
 note: 阅读最后一句。
 ---
-Send Message operations are allowed to be idempotent, and an agent can use the `messageId` to find duplicate messages {{spec §3.3.1}}. So a retry of a send that timed out can reuse the same `messageId`. No SDK rejects a repeated id, and without a `taskId` each one creates another task for it.
+发送消息操作允许实现幂等性，智能体可以利用 `messageId` 识别重复消息 {{spec §3.3.1}}。因此，超时的发送重试可以复用同一个 `messageId`。没有任何 SDK 会拒绝重复的 ID，但在缺少 `taskId` 时，每个 SDK 都会为它再创建一个新任务。

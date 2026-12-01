@@ -4,8 +4,8 @@ lines: 41-45
 lang: text
 note: 三行概括原因、检查方式与修复办法。
 ---
-## The trainer rejects the attention implementation
+## 训练器拒绝所指定的注意力实现 {#s-troubleshoot-by-symptom-the-trainer-rejects-the-attention-implementation}
 
-- **Cause:** a trainer attention name that the installed transformers library does not accept, such as `triton`.
-- **Check:** a `ValueError` that lists the attention implementations transformers accepts.
-- **Fix:** pick one from that list. On our GB10 we left the trainer setting at its default.
+- **原因：**向训练器指定了一个当前安装的 transformers 库不认可的注意力后端名称，例如 `triton`。
+- **检查：**日志抛出 `ValueError`，其中会列出 transformers 当前支持的注意力实现列表。
+- **修复：**从该列表中选择受支持的实现。在我们的 GB10 上，我们直接保持训练器默认设置不变。

@@ -4,8 +4,8 @@ lines: 110-114
 lang: text
 note: 最后一行指出了日志中需要搜索的警告内容。
 ---
-No output means that the checkpoint has no scales.
+如果没有任何输出，说明该检查点本身不包含缩放因子。
 
-A checkpoint with one weight file has no index. For it, list the tensor names with the `safetensors` Python package.
+单文件权重检查点没有索引文件，可以用 `safetensors` Python 包直接列出所有张量名称来排查。
 
-Then read the startup log. The warning `Using KV cache scaling factor 1.0` means that vLLM uses a scale of 1.0. If the checkpoint has scales and the log still shows the warning, the loader dropped them.
+接着查看启动日志。如果看到 `Using KV cache scaling factor 1.0` 这条警告，说明 vLLM 正在使用默认缩放因子 1.0。若检查点明明自带了缩放因子而日志仍出现这条警告，就意味着加载器把它们丢弃了。

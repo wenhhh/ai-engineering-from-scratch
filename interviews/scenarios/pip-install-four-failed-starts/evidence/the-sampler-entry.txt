@@ -4,8 +4,8 @@ lines: 61-65
 lang: text
 note: 修复行给出了用于跳过采样器编译的环境变量。
 ---
-### The sampler fails to compile after you set CUDA_HOME
+### 设置 CUDA_HOME 后采样器编译失败 {#s-troubleshoot-by-symptom-the-sampler-fails-to-compile-after-you-set-cuda-home}
 
-- **Cause:** the toolkit on the host does not match the CUDA build of PyTorch, so the FlashInfer sampler cannot compile. With a host toolkit at nvcc 13.4, we saw this on our L4 node.
-- **Check:** the error says `CUDA compiler and CUDA toolkit headers are incompatible`.
-- **Fix:** install the toolkit version that matches your PyTorch build. Or start with `VLLM_USE_FLASHINFER_SAMPLER=0`, as [the FP8 KV cache page](#s-fit-more-users-with-an-fp8-kv-cache) does.
+- **原因：**宿主机上的 CUDA toolkit 版本与 PyTorch 构建时所用的 CUDA 版本不匹配，导致 FlashInfer 采样器无法编译。在 L4 节点上使用宿主机自带的 nvcc 13.4 时我们遇到了该报错。
+- **检查：**报错信息提示 `CUDA compiler and CUDA toolkit headers are incompatible`。
+- **修复：**安装与 PyTorch 构建版本相匹配的 CUDA toolkit；或者按照[使用 FP8 KV 缓存页](#s-fit-more-users-with-an-fp8-kv-cache)的做法，在启动时设置 `VLLM_USE_FLASHINFER_SAMPLER=0`。

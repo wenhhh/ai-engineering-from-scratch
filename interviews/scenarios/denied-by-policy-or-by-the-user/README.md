@@ -56,7 +56,7 @@ source:
 
 1. **阅读智能体配置文件。** 配置包含一个类型为 `shell` 的工具集。还配有一个 `pre_tool_use` 钩子，其 `matcher: shell` 且 `preempt_yolo: true`，触发执行一段脚本。在 `permissions` 下，`allow` 包含 `shell:cmd=echo*`，`deny` 包含 `shell:cmd=rm*`。没有任何规则提及 `pwd`。
 2. **阅读受限（restricted）模式运行记录。** `echo` 顺利执行并打印了 `m101-ok`。`pwd` 也执行并打印了当前工作目录。`rm` 调用则从未进入工具执行层：响应直接表明权限配置拒绝了该工具。这就是命中了匹配 `rm*` 的 `deny` 规则。
-3. **阅读严格（strict）模式运行记录。** `echo` 再次正常执行。而轮到 `pwd` 时，运行时发起了 `tool_call_confirmation`，附带元数据 `blast_radius: safe`、`category: fs-read` 与 `safety_label: safe`。在 `strict` 模式下，任何安全标签都会请求用户确认。由于使用了 `--exec` 无交互终端，请求确认直接变成了拒绝，于是模型收到了“用户拒绝了工具调用”的消息。`rm` 调用则与另一模式一样被拒绝。两种措辞精确标识了两个不同决策点：“denied by permissions configuration”指向策略规则，而“user rejected”指向交互确认环节。
+3. **阅读严格（strict）模式运行记录。** `echo` 再次正常执行。而轮到 `pwd` 时，运行时发起了 `tool_call_confirmation`，附带元数据 `blast_radius: safe`、`category: fs-read` 与 `safety_label: safe`。在 `strict` 模式下，任何安全标签都会请求用户确认。由于使用了 `--exec` 无交互终端，请求确认直接变成了拒绝，于是模型收到了“用户拒绝了工具调用”的消息。`rm` 调用则与另一模式一样被拒绝。两种措辞精确标识了两个不同决策点：权限配置拒绝（`denied`）指向策略规则，而用户拒绝（`rejected`）指向交互确认环节。
 4. **阅读钩子记录与脚本代码。** 钩子在受限模式运行中记下了三条记录，每次调用各一条，包括那次 `rm` 调用。记录中带有 `safety_policy: restricted` 与完整的 `tool_input`。脚本做的事情是追加写入日志并输出 `permission_decision: allow`。然而决策顺序把抢占式钩子放在第一位，且在那里返回 allow 仅表示建议放行：只有钩子返回 deny 或 ask 才会当场截断调用，allow 并不能直接批准调用。于是流程继续走到第二步，`deny` 规则拦下了 `rm`。
 5. **查看直接工具调用记录。** `debug tool` 直接调用同一份智能体配置里的 shell 工具执行 `echo m101-direct`，打印了 `m101-direct` 且退出码为 0。这说明工具本身工作正常，两次拒绝来自决策层而不是工具故障。直接调用不能说明模型会发起什么调用，但足以关闭“工具集配错了”这一疑点。
 6. **将每条命令映射到决策顺序。** `echo` 在第三步命中 allow 规则；`rm` 在第二步命中 deny 规则，在两种模式下均如此；`pwd` 不匹配任何规则，因而走到第五步，由安全模式根据 `safe` 标签裁决：`restricted` 放行 `safe` 标签，而 `strict` 触发确认询问。

@@ -4,12 +4,12 @@ lines: 86-94
 lang: text
 note: 表格下方的两段文字给出了放大倍数的上下界说明。
 ---
-| Shared prompt | Median TTFT, cache on | Median TTFT, cache off | Output tok/s, cache on | Output tok/s, cache off |
+| 共享提示词长度 | 中位 TTFT（开启缓存） | 中位 TTFT（关闭缓存） | 输出 tok/s（开启缓存） | 输出 tok/s（关闭缓存） |
 |---|---|---|---|---|
 | 0 | 349 ms | 379 ms | 113.56 | 113.33 |
 | 1,024 | 462 ms | 2,202 ms | 105.76 | 70.15 |
 | 4,096 | 479 ms | 14,706 ms | 88.87 | 20.80 |
 
-The median SM clock was 1,440 MHz with the cache and 930 MHz without it at 4,096 shared tokens. Every seed of the run without the cache stayed under our floor of 1,000 MHz.
+在 4,096 共享 token 这一档上，开启缓存时中位 SM 核心频率为 1,440 MHz，而关闭缓存时跌到了 930 MHz——关闭缓存组的所有随机种子全程都在我们设定的 1,000 MHz 降频线之下。
 
-**We measured** a 30.7 times shorter median wait and 4.3 times the throughput at 4,096 shared tokens. Treat both factors as upper bounds. The run without the cache had a thermal throttle flag in 62 percent of its samples and a 35 percent lower clock. A cool card would shrink the factor, but a 35 percent clock gap cannot explain a factor of 30. With no shared prompt, the median TTFT differed by 8 percent, inside the seed spread, and the throughput was the same.
+**我们实测**在 4,096 共享 token 下中位等待时间缩短了 30.7 倍，吞吐量达到 4.3 倍。请把这两个倍数视为上限参考：关闭缓存组有 62% 的采样点带有温控降频标记，且核心频率低了 35%。在一张散热充足不降频的卡上倍率会有所收窄，但 35% 的频率差距显然解释不了 30 倍的延迟差距。而在没有共享前缀（长度为 0）时，两组中位 TTFT 仅相差 8%（落在种子波动范围内），吞吐量更是完全一致。

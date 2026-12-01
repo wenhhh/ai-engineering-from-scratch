@@ -16,11 +16,11 @@ related: [protocols/roots-are-not-a-sandbox, protocols/header-body-mismatch-orde
 updated: 2026-11-03
 ---
 
-一个用于删除笔记的工具 `notes_delete` 根据用户给出的标题找到了三条匹配的笔记。请设计当前 MCP 修订下的确认流程：服务器如何请用户从中择一并确认、答案如何回传，以及依靠什么机制阻止客户端回答另一个问题，或篡改参数后重放同一份确认。
+你的 MCP 服务向外部客户端提供了一个用于删除用户笔记的工具 `notes_delete`，它根据用户给出的标题找到了三条匹配的笔记。请设计当前 MCP 修订下的确认流程：服务器如何请用户从中择一并确认、答案如何回传，以及依靠什么机制阻止客户端回答另一个问题，或篡改参数后重放同一份确认。
 
 ## Short answer
 
-服务器返回一个类型为 `input_required` 的结果，其中嵌入了列出三个候选 ID 和一个 `confirm` 布尔值的 `elicitation/create` 表单请求，并附带受完整性保护的 `requestState`。客户端展示该表单，并使用新请求 ID 重试原始 `tools/call`，同时原样回传 `requestState` 与 `inputResponses`。服务器基于主体、方法、参数摘要、候选集合、阶段和过期时间对状态签名；收到重试后验证回传状态、确认所选 ID 在签名集合内、重新授权工作区并复核路径包含关系，并在执行删除前于共享防重放存储中消费一次性随机数（nonce）。
+服务器会向调用方返回一个表示需要进一步输入的状态结果 `input_required`，其中嵌入了列出三个候选 ID 和一个 `confirm` 布尔值的 `elicitation/create` 表单请求，并附带受完整性保护的 `requestState`。客户端展示该表单，并使用新请求 ID 重试原始 `tools/call`，同时原样回传 `requestState` 与 `inputResponses`。服务器基于主体、方法、参数摘要、候选集合、阶段和过期时间对状态签名；收到重试后验证回传状态、确认所选 ID 在签名集合内、重新授权工作区并复核路径包含关系，并在执行删除前于共享防重放存储中消费一次性随机数（nonce）。
 
 ## Full answer
 

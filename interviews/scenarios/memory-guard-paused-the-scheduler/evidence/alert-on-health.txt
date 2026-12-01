@@ -4,6 +4,6 @@ lines: 136-138
 lang: text
 note: 阅读这段立场的最后一句话。
 ---
-The bursts are dated 2026-10-16, the day of our first test and sweep starts on the GB10. We did not keep the server logs of that day, so we cannot match each burst to one start. Every server in our later captures became healthy and finished its benchmarks.
+这些报错集中出现在 2026-10-16，也就是我们在 GB10 上第一次跑测试和扫描的那天。当天没有保留服务器日志，无法逐一对应到具体哪次启动；而此后所有保留了完整采集日志的服务器全部健康就绪并跑完了基准测试。
 
-**Our position:** on unified memory, the KV pool is memory that the whole machine gives up. Pass `--mem-fraction-static` on purpose, and tell the other users of the machine before you start. Do not alert on the driver line alone. Alert when a server does not become healthy.
+**我们的建议：** 在统一内存设备上，KV 池划走的内存是整台机器共同让渡出来的。务必有意识地传入 `--mem-fraction-static`，并在启动前通知机器上的其他用户。不要只因为看到驱动报出那一行就触发告警，真正该告警的是服务器未能进入健康状态。

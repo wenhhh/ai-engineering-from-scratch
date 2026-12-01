@@ -4,8 +4,8 @@ lines: 22-26
 lang: text
 note: 将每次启动失败的报错文本与表格中的一行对应起来。
 ---
-| What the log says | Cause | Fix |
+| 日志报错信息 | 原因 | 修复方式 |
 |---|---|---|
-| The KV cache needed for one request at the maximum length is larger than the available KV cache memory | The weights and the profile leave too little for one full-length request | Lower `--max-model-len`. The error gives the largest length that fits. |
-| The free memory on the device is less than the desired GPU memory utilization | Another process holds GPU memory | Lower `--gpu-memory-utilization` below the free share, or stop the other process |
-| CUDA out of memory during the profile run or the graph capture | The batch in the profile pass or the graphs need more memory than is left | Lower `--max-num-seqs` or `--max-num-batched-tokens`, or lower `--max-cudagraph-capture-size` |
+| The KV cache needed for one request at the maximum length is larger than the available KV cache memory | 权重和剖析激活占用完后，剩余空间放不下一条最大长度的请求 | 调低 `--max-model-len`。报错信息中会直接给出当前可容纳的最大长度。 |
+| The free memory on the device is less than the desired GPU memory utilization | 有其他进程占用了 GPU 显存 | 将 `--gpu-memory-utilization` 降到当前空闲比例以下，或停掉其他进程 |
+| CUDA out of memory during the profile run or the graph capture | 剖析前向传播中的批大小或 CUDA graph 捕获所需显存超出了剩余空间 | 调低 `--max-num-seqs` 或 `--max-num-batched-tokens`，或调低 `--max-cudagraph-capture-size` |

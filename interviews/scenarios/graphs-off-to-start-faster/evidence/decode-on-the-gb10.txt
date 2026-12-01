@@ -4,14 +4,14 @@ lines: 95-105
 lang: text
 note: 逐行对比两列 TPOT，再看表格下方的解读文字。
 ---
-**We measured** two servers with three seeds at each concurrency from 1 to 64. The default server replayed a decode graph on every decode batch, and its log says `cuda graph: True`. The server with both graph backends set to `disabled` logged `cuda graph: False`. The results were almost the same:
+**我们实测**对比了两台服务器（并发 1 到 64 每档跑三个随机种子）。默认服务器在每一个 decode 批次都成功回放了计算图，日志均显示 `cuda graph: True`；而将两个阶段后端都设为 `disabled` 的对照服务器日志显示 `cuda graph: False`。两者的成绩几乎完全重合：
 
-| Concurrency | Median TPOT with graphs | Median TPOT without | Output tok/s with graphs | Output tok/s without |
+| 并发数 | 开启图的中位 TPOT | 关闭图的中位 TPOT | 开启图的输出 tok/s | 关闭图的输出 tok/s |
 |---|---|---|---|---|
 | 1 | 32.52 ms | 33.09 ms | 29.14 | 28.72 |
 | 8 | 102.21 ms | 104.77 ms | 74.11 | 73.46 |
 | 64 | 254.06 ms | 253.77 ms | 235.38 | 235.79 |
 
-The two lines lie on top of each other in [figure 5.1c](#fig-5-1c). The graphs still cost startup time and memory. The decode capture took 4.61 s and 1.73 GB, and the prefill capture took 35.06 s and 2.14 GB.
+在[图 5.1c](#fig-5-1c)中两条曲线几乎叠在一起，但计算图在启动时依然付出了实打实的时间与内存：decode 图捕获花了 4.61 s 和 1.73 GB，prefill 图捕获花了 35.06 s 和 2.14 GB。
 
-Our reading of this result: one decode step of this model takes about 32 ms at batch 1. The launch time that a graph removes is small next to that step. Each step reads the weights of the experts that its tokens chose, and memory bandwidth sets the time.
+我们对这一结果的解读是：该模型在 batch 1 下跑一步 decode 本身就要约 32 ms，计算图省下的 CPU 发射耗时放在 32 ms 里微不足道——每一步都要从统一内存里读取被路由选中的专家权重，内存带宽才是决定速度的瓶颈。

@@ -4,7 +4,7 @@ lines: 19-24
 lang: text
 note: 逐行对照阅读输出吞吐列与达标占比列。
 ---
-| Users, L4 full-clock session | Output tok/s | Median TTFT | P99 ITL | Share of requests that met the target | Median SM clock |
+| 并发用户数（L4 全速会话） | 输出 tok/s | 中位 TTFT | P99 ITL | 满足延迟目标的请求占比 | 中位 SM 时钟频率 |
 |---|---|---|---|---|---|
 | 8 | 112.8 | 0.25 s | 67 ms | 75% | 1,485 MHz |
 | 16 | 201.3 | 0.29 s | 85 ms | 64% | 1,455 MHz |

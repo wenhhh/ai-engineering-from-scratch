@@ -4,12 +4,12 @@ lines: 123-131
 lang: text
 note: 查看每词元耗时与 P99 ITL 列，以及最后一行上的备注。
 ---
-| Concurrency | Median TPOT with graphs / without | Output tok/s with / without | P99 ITL with / without |
+| 并发数 | 中位 TPOT（开启 / 关闭） | 输出 tok/s（开启 / 关闭） | P99 ITL（开启 / 关闭） |
 |---|---|---|---|
 | 1 | 60.15 / 60.64 ms | 13.93 / 14.67 | 104 / 104 ms |
 | 8 | 66.01 / 66.60 ms | 112.60 / 111.67 | 70 / 68 ms |
 | 16 | 70.08 / 70.59 ms | 201.21 / 200.16 | 80 / 73 ms |
 | 32 | 95.65 / 94.12 ms | 270.61 / 270.81 | 103 / 87 ms |
-| 64, see the note below | 103.39 / 103.12 ms | 264.10 / 265.30 | 109 / 90 ms |
+| 64（见下方说明） | 103.39 / 103.12 ms | 264.10 / 265.30 | 109 / 90 ms |
 
-The L4 servers captured decode graphs only up to 48 running requests. At 64 users, batches above 48 ran eager on both servers, so the last row does not measure graphs.
+L4 服务器只捕获了最高 48 条运行请求的 decode 图，因此到 64 并发时，超过 48 条请求的批次在两台服务器上都退回了即时模式，最后一行不再反映计算图的差异。

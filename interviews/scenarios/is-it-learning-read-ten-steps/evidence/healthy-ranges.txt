@@ -4,10 +4,10 @@ lines: 41-47
 lang: text
 note: 每一行写出了日志字段名及其健康区间。
 ---
-| Metric | Log name | Healthy range in steps 0 to 9 | What it tells you |
+| 指标 | 日志字段名 | 第 0 至第 9 步健康区间 | 说明 |
 |---|---|---|---|
-| reward | `rollout/raw_reward` | 0.53 to 0.74, mean 0.62 to 0.65 per seed | the share of correct answers |
-| answer length | `rollout/response_lengths` | 626 to 787 tokens | how long the model talks |
-| cut share | `rollout/truncated` | 0.19 to 0.43 | the share of answers that hit the 1,024-token limit |
-| log probability gap | `train/train_rollout_logprob_abs_diff` | 0.0141 to 0.0164 | how far the trainer and the engine disagree on the same tokens |
-| KL between trainer and engine | `train/train_rollout_kl` | 0.00063 to 0.00075 | the same disagreement, as a distance between two probability distributions |
+| 奖励 | `rollout/raw_reward` | 0.53 至 0.74，各种子均值 0.62 至 0.65 | 回答正确的比例 |
+| 回答长度 | `rollout/response_lengths` | 626 至 787 token | 模型输出长度 |
+| 截断比例 | `rollout/truncated` | 0.19 至 0.43 | 触及 1,024 token 上限的回答占比 |
+| 对数概率差 | `train/train_rollout_logprob_abs_diff` | 0.0141 至 0.0164 | 训练器与引擎在同一批 token 上的概率偏差 |
+| 训练器与引擎间的 KL | `train/train_rollout_kl` | 0.00063 至 0.00075 | 同一种偏差的概率分布距离度量 |

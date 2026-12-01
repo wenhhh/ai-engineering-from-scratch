@@ -4,7 +4,7 @@ lines: 69-72
 lang: text
 note: 在查看每词元耗时之前，先对比每一行的时钟频率与随机种子数量。
 ---
-| Users, L4 throttled session | Median TPOT, BF16 / FP8 | Output tok/s, BF16 / FP8 | Median SM clock, BF16 / FP8 | Seeds, BF16 / FP8 |
+| 并发用户数（L4 降频会话） | 中位 TPOT（BF16 / FP8） | 输出 tok/s（BF16 / FP8） | 中位 SM 时钟频率（BF16 / FP8） | 随机种子数（BF16 / FP8） |
 |---|---|---|---|---|
 | 1 | 104.1 / 101.8 ms | 10.59 / 10.75 | 210 / 210 MHz | 3 / 2 |
 | 32 | 142.7 / 138.0 ms | 186.68 / 192.00 | 450 / 480 MHz | 3 / 2 |

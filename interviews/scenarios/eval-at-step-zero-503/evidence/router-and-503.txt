@@ -4,6 +4,6 @@ lines: 40-42
 lang: text
 note: 摘自看门狗章节的两条定义。
 ---
-**Router:** the small service that forwards each rollout request to an engine. [Section 8.6](#s-which-router-to-use) explains it.
+**路由器（Router）：**负责把每条 rollout 请求转发给引擎的轻量服务。[第 8.6 节](#s-which-router-to-use)会详细解释它。
 
-**503 Service Unavailable:** the HTTP status that the router returns when no rollout engine can take the request.
+**503 Service Unavailable：**当没有可用的 rollout 引擎能够处理请求时，路由器返回的 HTTP 状态码。

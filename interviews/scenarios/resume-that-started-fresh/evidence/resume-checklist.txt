@@ -4,6 +4,6 @@ lines: 34-36
 lang: text
 note: 第二段给出了两步重启验证测试的具体做法。
 ---
-The log of a resumed run should show `[FSDP] Loaded model from` and `[FSDP] Loaded optimizer from`, each with the folder of the step. If these lines are missing, the run started fresh. Our first run with an empty folder printed no message about the missing checkpoint. In our resume check, the first trainer line after the load was `step 2`.
+成功恢复的日志中应能看到 `[FSDP] Loaded model from` 和 `[FSDP] Loaded optimizer from`，并附带对应的步数目录。如果缺少这两行，说明任务实际上是从头启动的。我们首次用空目录运行时，日志并未打印任何“未找到检查点”的提示；而在后续恢复测试中，加载后的第一行训练日志即显示为 `step 2`。
 
-Test a restart on a short run before the long run starts. Miles always saves after the last step, so run the command above with `MILES_NUM_ROLLOUT=2`. Then run it again with `MILES_NUM_ROLLOUT=4`. The first step line of the second run should be `step 2`, not `step 0`. We ran this test on our GB10 with Qwen3-0.6B, and it passed. We also ran the converter below on the step 2 checkpoint, and it wrote a model folder with the weights and the tokenizer files.
+在开启正式长任务前，先用一个短运行测试重启恢复。由于 Miles 在最后一步结束后总会保存一次，可以先用 `MILES_NUM_ROLLOUT=2` 跑一遍上述命令，再用 `MILES_NUM_ROLLOUT=4` 重跑一次，第二次运行打印的第一条步数日志应是 `step 2` 而不是 `step 0`。我们在 GB10 上用 Qwen3-0.6B 实测了这一流程，测试通过；我们还对第 2 步的检查点运行了下方的转换脚本，成功生成了包含权重和分词器文件的模型目录。

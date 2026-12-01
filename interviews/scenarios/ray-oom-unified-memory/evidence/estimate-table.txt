@@ -4,9 +4,9 @@ lines: 13-18
 lang: text
 note: 估算值按每参数 16 字节计算，尚未计入激活值和推理引擎开销。
 ---
-| Model | Trainer state, estimate | Result on our GB10 |
+| 模型 | 训练器状态估算值 | GB10 实测结果 |
 |---|---|---|
-| Qwen3-0.6B | about 10 GB | trains |
-| Qwen3-1.7B | about 27 GB | fits for 4 steps at 256 tokens |
-| Qwen3-4B | about 64 GB | stopped by Ray in the first step at 256 tokens, twice |
-| Qwen3-8B | about 128 GB | not tried, larger than the machine |
+| Qwen3-0.6B | 约 10 GB | 可正常训练 |
+| Qwen3-1.7B | 约 27 GB | 256 token 长度下可跑通 4 步 |
+| Qwen3-4B | 约 64 GB | 256 token 长度下两次均在第一步被 Ray 终止 |
+| Qwen3-8B | 约 128 GB | 未尝试，已超过机器总内存 |

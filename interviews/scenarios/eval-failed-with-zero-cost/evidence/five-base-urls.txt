@@ -4,10 +4,10 @@ lines: 34-40
 lang: text
 note: 宿主机与容器并不共用同一个基础 URL。
 ---
-| Caller | Base URL | Evidence |
+| 调用方 | 基础 URL | 实测依据 |
 |---|---|---|
-| a process on the host | `http://localhost:12434` | [capture](manuals/docker-sandboxes-101/capture/out/25-models.json) |
-| a container on Docker Desktop | `http://model-runner.docker.internal` | [capture](manuals/docker-sandboxes-101/capture/out/26-compose-up.txt) |
-| a container on Docker Engine | `http://172.17.0.1:12434` | {{docs-dmr DMR REST API}}, not captured |
-| a process on the host, through the Docker socket | `http://localhost/exp/vDD4.40` | [capture](manuals/docker-sandboxes-101/capture/out/25-model-status.json), `endpointHost` |
-| `docker-agent` inside a sandbox, through its proxy | `http://host.docker.internal:12434` | [capture](manuals/docker-sandboxes-101/capture/out/27-inside-run.txt) |
+| 宿主机上的进程 | `http://localhost:12434` | [实录](manuals/docker-sandboxes-101/capture/out/25-models.json) |
+| Docker Desktop 中的容器 | `http://model-runner.docker.internal` | [实录](manuals/docker-sandboxes-101/capture/out/26-compose-up.txt) |
+| Docker Engine 中的容器 | `http://172.17.0.1:12434` | {{docs-dmr DMR REST API}}，未实录 |
+| 宿主机上经由 Docker socket 的进程 | `http://localhost/exp/vDD4.40` | [实录](manuals/docker-sandboxes-101/capture/out/25-model-status.json)，`endpointHost` |
+| 沙箱内的 `docker-agent`（经由代理） | `http://host.docker.internal:12434` | [实录](manuals/docker-sandboxes-101/capture/out/27-inside-run.txt) |

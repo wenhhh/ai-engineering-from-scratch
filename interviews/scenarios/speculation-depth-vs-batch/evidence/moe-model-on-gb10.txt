@@ -4,7 +4,7 @@ lines: 112-117
 lang: text
 note: 在每一行上用基线每词元耗时除以 EAGLE-3 的每词元耗时。
 ---
-| Concurrency | Baseline median TPOT | EAGLE-3 median TPOT | Baseline output tok/s | EAGLE-3 output tok/s |
+| 并发数 | 基线中位 TPOT | EAGLE-3 中位 TPOT | 基线输出 tok/s | EAGLE-3 输出 tok/s |
 |---|---|---|---|---|
 | 1 | 32.52 ms | 20.30 ms | 29.14 | 40.93 |
 | 8 | 102.21 ms | 59.44 ms | 74.11 | 97.06 |

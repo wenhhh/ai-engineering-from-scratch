@@ -7,4 +7,4 @@ note: 最后一行点明了不传分组参数时会遇到的报错。
 -e MILES_EXTRA_ARGS="--use-wandb --wandb-mode offline --wandb-project miles-lab --wandb-group plain --wandb-dir /root/lab/runs/plain/wandb"
 ```
 
-Keep `--wandb-group`. Without it, the run stops at start with `TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'`. The log should show `W&B offline mode enabled. Data will be saved locally.`, and an `offline-run-` folder appears under `~/miles-lab/runs/plain/wandb/wandb/`.
+务必保留 `--wandb-group`；若省略该参数，任务会在启动时因 `TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'` 报错中止。启动正常时，日志应打印 `W&B offline mode enabled. Data will be saved locally.`，并在 `~/miles-lab/runs/plain/wandb/wandb/` 下生成 `offline-run-` 目录。

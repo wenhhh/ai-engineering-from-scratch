@@ -4,8 +4,8 @@ lines: 115-119
 lang: text
 note: 阅读第二段：一旦超过服务端的处理速率，队列就会随每个请求不断增长。
 ---
-## Choose a closed loop or a fixed rate
+## 在闭环并发与固定速率之间做出选择 {#s-benchmark-your-server-in-15-minutes-choose-a-closed-loop-or-a-fixed-rate}
 
-`--max-concurrency` keeps a fixed number of users busy. When the server slows down, the users send their next request later, so the load drops by itself. This closed loop never falls behind.
+`--max-concurrency` 会维持固定数量的并发用户：一旦服务器变慢，用户发下一条请求的时间也会随之推迟，系统负载自动回落。这种闭环压测永远不会积压崩溃。
 
-`--request-rate` sends requests at a fixed rate, whether the server keeps up or not. Past the rate the server can serve, the queue grows, and the first token takes longer with every request. Real traffic behaves more like a fixed rate. Run both before you set a capacity limit.
+`--request-rate` 则是按固定速率发请求，不管服务器扛不扛得住。一旦超过服务能力，排队就会无限拉长，每条请求的首 token 等待时间都会滚雪球般增加。真实线上流量更接近固定速率模式。在拍板线上容量上限前，两种模式都要测一遍。

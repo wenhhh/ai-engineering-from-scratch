@@ -4,11 +4,11 @@ lines: 170-177
 lang: text
 note: 第一段说明了 random 文本的来源。
 ---
-Both sweeps used the `random` dataset of the benchmark client, with 512 tokens in, 128 tokens out, and `ignore_eos` on. At v0.5.22 that dataset takes the first turn of ShareGPT conversations, then cuts or repeats it to 512 tokens {{code}}. It is real text, but it is not your traffic.
+上面两组扫描用的都是压测客户端自带的 `random` 数据集：512 token 输入、128 token 输出并开启 `ignore_eos`。在 v0.5.22 中，该数据集只是截取 ShareGPT 首轮对话并裁剪或重复拼接到 512 token {{code}}——虽然是真实文本片段，但绝不等于你的线上流量。
 
-Other teams found that tests like ours can overstate the gain. We did not measure these effects ourselves:
+其他研究团队发现，类似我们这种测试往往会高估投机采样的收益（以下效应我们未亲自测量）：
 
-- A 2026 benchmark study by NVIDIA researchers, SPEED-Bench, found that synthetic prompts overstated speculative throughput by 23 percent on average. It also found that the best draft length fell to 1 as the batch grew.
-- The same study found that random token ids left 20 to 30 percent of the experts idle in some layers of an MoE target.
-- A 2026 study of EAGLE-3 and other drafts, Test-Time Speculation, found that the acceptance length falls as the answer grows. On MATH answers that ran toward 20,000 tokens, it fell from about 3.7 to about 1.5.
-- A 2025 study of serving benchmarks compared speculation with the baseline. The median TPOT was 1.3 times lower, and the P99 TPOT was 1.16 times higher. TTFT also rose, because the draft runs its own prefill.
+- NVIDIA 研究人员 2026 年发布的基准研究 SPEED-Bench 发现，合成提示词平均高估了投机采样吞吐 23%，且随着批大小增长，最优草稿长度会跌回 1。
+- 同一项研究发现，随机 token id 会导致 MoE 目标模型部分层里有 20% 到 30% 的专家处于闲置状态。
+- 2026 年针对 EAGLE-3 等草稿模型的研究 Test-Time Speculation 指出，接受长度会随着回答变长而下跌——在长达近 20,000 token 的 MATH 解答中，接受长度从约 3.7 跌至约 1.5。
+- 2025 年一篇推理系统评测研究对比了投机采样与基线：中位 TPOT 降到原来的 1/1.3，但 P99 TPOT 反而升至 1.16 倍；同时由于草稿模型自己也要跑一遍 prefill，TTFT 同样上升。

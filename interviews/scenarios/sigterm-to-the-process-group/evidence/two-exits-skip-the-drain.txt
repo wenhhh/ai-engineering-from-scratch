@@ -4,8 +4,8 @@ lines: 157-161
 lang: text
 note: 先看 0.5.22 版本中看门狗实际读取的变量名，再看宽限期的设定规则。
 ---
-The code has two exits that skip the drain. If the server is already `UnHealthy`, the watchdog exits at once. It also exits at once if the environment variable `SGL_FORCE_SHUTDOWN` is true. At v0.5.22 the watchdog reads that old name directly {{code}}.
+源码中还有两处会跳过排空的直接退出路径：如果服务端已经处于 `UnHealthy` 状态，看门狗会立刻退出；如果环境变量 `SGL_FORCE_SHUTDOWN` 为真，同样立刻退出。在 v0.5.22 中，看门狗直接读取的是这个旧环境变量名 {{code}}。
 
-The environment module declares the new name `SGLANG_FORCE_SHUTDOWN`. Its compatibility code copies `SGL_` variables to `SGLANG_` names, never the other way. **The code shows** that setting only `SGLANG_FORCE_SHUTDOWN` does not reach the watchdog. We read this in the code and did not run it, so we call it a likely bug. If you need a forced stop, set `SGL_FORCE_SHUTDOWN=1`.
+环境变量模块虽然声明了新名称 `SGLANG_FORCE_SHUTDOWN`，但其兼容逻辑只把 `SGL_` 变量复制到 `SGLANG_` 名称下，从不反向复制。**源码表明**仅设置 `SGLANG_FORCE_SHUTDOWN` 并不会生效至看门狗——这是我们阅读源码发现但未实际运行验证的缺陷，暂称其为疑似 bug。如果你确实需要强制立即停机，请设置 `SGL_FORCE_SHUTDOWN=1`。
 
-**Our position:** set the termination grace period longer than your longest request at your output cap. A 32K-token answer at 30 tokens per second needs more than 18 minutes. Cap `max_tokens` before you set the grace period, or a drain can never finish in time.
+**我们的立场：**将终止宽限期（termination grace period）设得比你输出上限下最长请求的耗时还要长。在 30 token/s 速度下生成 32K token 需要超过 18 分钟；务必先用 `max_tokens` 限制输出上限，再据此设置宽限期，否则排空永远不可能按时完成。

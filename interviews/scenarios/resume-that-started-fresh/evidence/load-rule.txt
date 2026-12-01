@@ -4,4 +4,4 @@ lines: 25-25
 lang: text
 note: 查看 --load 必须指向的路径层级，以及覆盖重定向对旧日志的影响。
 ---
-Start the same command again after a failure, with a new log file, such as `> runs/plain-resume.log`. The redirect of [section 1.1](#s-run-grpo-on-one-gpu) empties the old log, and you need it to find the cause of the failure. `--load` names the parent folder, never one `iter_` folder inside it. Miles reads its tracker file to find the last saved step. On the first run, the folder is empty, and Miles starts fresh.
+故障发生后，用相同的命令重新启动，并指定一个新的日志文件（例如 `> runs/plain-resume.log`）。[第 1.1 节](#s-run-grpo-on-one-gpu)中的重定向会清空旧日志，而你需要保留旧日志来排查故障根因。`--load` 指定的是检查点父目录，切勿指向其中某个具体的 `iter_` 子目录。Miles 会读取追踪文件来定位最后保存的一步；首次运行时目录为空，Miles 便会从头开始。

@@ -20,7 +20,7 @@ updated: 2026-11-03
 
 ## Short answer
 
-无头模式下没有人在终端回答 `tool_call_confirmation`，因此运行时直接把确认提示转成了拒绝结果；`run_background_agent` 之所以弹窗询问，是因为它的标签是 `unknown`、配置文件未指定安全模式且没有任何 `allow` 模式匹配它，而模型随后不断重试直到触发默认的 `max_consecutive_tool_calls`（5 次）以退出码 1 强行终止。修复方案是加上 `--safety restricted`，并为 `run_background_agent` 以及后台子智能体自身调用的所有工具配置 `allow` 规则（因为在运行中的后台任务内部，原本会弹窗询问的调用会被自动拒绝）；`transfer_task` 则不需要任何规则，因为它是唯一默认免审批的工具。防回归护栏则是录制两次会话并执行 `docker-agent sessions diff --fail-on-divergence -- -1 -2`，它对比工具调用序列、忽略自然语言措辞差异并在首次分歧处失败退出。
+在无头运行模式下，由于没有人在终端前交互回答工具确认请求 `tool_call_confirmation`，因此运行时直接把确认提示转成了拒绝结果；`run_background_agent` 之所以弹窗询问，是因为它的标签是 `unknown`、配置文件未指定安全模式且没有任何 `allow` 模式匹配它，而模型随后不断重试直到触发默认的 `max_consecutive_tool_calls`（5 次）以退出码 1 强行终止。修复方案是加上 `--safety restricted`，并为 `run_background_agent` 以及后台子智能体自身调用的所有工具配置 `allow` 规则（因为在运行中的后台任务内部，原本会弹窗询问的调用会被自动拒绝）；`transfer_task` 则不需要任何规则，因为它是唯一默认免审批的工具。防回归护栏则是录制两次会话并执行 `docker-agent sessions diff --fail-on-divergence -- -1 -2`，它对比工具调用序列、忽略自然语言措辞差异并在首次分歧处失败退出。
 
 ## Full answer
 

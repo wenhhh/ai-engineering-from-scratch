@@ -4,14 +4,14 @@ lines: 7-17
 lang: text
 note: 找出两种中断态对应的行，并阅读它们的最后一列。
 ---
-| State | Class | Set by | The client does next |
+| 状态 | 类别 | 设置方 | 客户端的下一步操作 |
 |---|---|---|---|
-| TASK_STATE_UNSPECIFIED | none | Nobody: the zero value | Treat it, and any unknown name, as an error. |
-| TASK_STATE_SUBMITTED | active | The server, on creation | Wait, poll, or subscribe. |
-| TASK_STATE_WORKING | active | The agent, while it works | As for a submitted task |
-| TASK_STATE_INPUT_REQUIRED | interrupted | The agent, with a question | Answer with a new message that carries the same `taskId` and `contextId`. |
-| TASK_STATE_AUTH_REQUIRED | interrupted | The agent, for an authorization | Pass the request to whoever approves it, outside A2A, and subscribe, register a webhook, or poll. |
-| TASK_STATE_COMPLETED | terminal | The agent, when the work is done | Read the artifacts for the result. Follow up in a new task with `referenceTaskIds`. |
-| TASK_STATE_FAILED | terminal | The agent, unable to do the work | Read the status message, fix the input, and start a new task. |
-| TASK_STATE_CANCELED | terminal | The agent, after `CancelTask` | Start a new task in the same context. |
-| TASK_STATE_REJECTED | terminal | The agent, refusing the task | Stop the loop, and follow the status message. |
+| TASK_STATE_UNSPECIFIED | 无 | 无人设置：零值 | 将其以及任何未知名称视为错误。 |
+| TASK_STATE_SUBMITTED | 活跃 | 服务端，在创建任务时 | 等待、轮询或订阅。 |
+| TASK_STATE_WORKING | 活跃 | 智能体，在执行工作期间 | 与已提交任务相同 |
+| TASK_STATE_INPUT_REQUIRED | 中断 | 智能体，附带一个问题 | 发送一条携带相同 `taskId` 和 `contextId` 的新消息作答。 |
+| TASK_STATE_AUTH_REQUIRED | 中断 | 智能体，用于请求授权 | 在 A2A 之外将请求转交审批方，并订阅、注册 Webhook 或轮询。 |
+| TASK_STATE_COMPLETED | 终态 | 智能体，当工作完成时 | 读取产物获取结果。如需后续操作，在附带 `referenceTaskIds` 的新任务中继续。 |
+| TASK_STATE_FAILED | 终态 | 智能体，无法完成工作时 | 读取状态消息，修正输入后启动一个新任务。 |
+| TASK_STATE_CANCELED | 终态 | 智能体，在执行 `CancelTask` 后 | 在同一上下文中启动一个新任务。 |
+| TASK_STATE_REJECTED | 终态 | 智能体，拒绝接受任务时 | 停止循环，并按状态消息指示处理。 |

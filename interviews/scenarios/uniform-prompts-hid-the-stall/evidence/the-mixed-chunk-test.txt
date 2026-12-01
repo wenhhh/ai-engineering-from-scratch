@@ -4,12 +4,12 @@ lines: 289-297
 lang: text
 note: 查看每一行上的三个 P99 ITL 值，再看固定长度下的代价。
 ---
-| Length ratio | Output tok/s, SGLang mixed chunk / vLLM | Median TPOT, SGLang mixed chunk / vLLM | P99 ITL, SGLang default / mixed chunk / vLLM |
+| 长度比例 | 输出 tok/s（SGLang 混合分块 / vLLM） | 中位 TPOT（SGLang 混合分块 / vLLM） | P99 ITL（SGLang 默认 / 混合分块 / vLLM） |
 |---|---|---|---|
-| 1.0, fixed lengths | 182.3 / 181.7 | 73.1 / 76.8 ms | 81 / 203 / 502 ms |
-| 0.5, mixed | 171.8 / 169.6 | 80.8 / 81.4 ms | 363 / 193 / 191 ms |
-| 0.0, mixed | 171.9 / 174.4 | 76.8 / 75.0 ms | 302 / 196 / 202 ms |
+| 1.0，固定长度 | 182.3 / 181.7 | 73.1 / 76.8 ms | 81 / 203 / 502 ms |
+| 0.5，混合长度 | 171.8 / 169.6 | 80.8 / 81.4 ms | 363 / 193 / 191 ms |
+| 0.0，混合长度 | 171.9 / 174.4 | 76.8 / 75.0 ms | 302 / 196 / 202 ms |
 
-**We measured** that the mixed chunk closed the gap. With mixed lengths, SGLang now tied vLLM on throughput, time per token, and P99 ITL, and every seed range overlapped. Against SGLang without the flag, the P99 ITL fell from 363 to 193 ms at 0.5 and from 302 to 196 ms at 0.0. The output rose by about 8 percent.
+**我们实测**混合分块彻底抹平了差距：在混合长度下，开启该参数的 SGLang 在吞吐量、每 token 耗时与 P99 ITL 上全部与 vLLM 打平（所有种子波动区间均重叠）；相对默认 SGLang，0.5 下的 P99 ITL 从 363 降至 193 ms，0.0 下从 302 降至 196 ms，输出吞吐提升约 8%。
 
-The flag had a cost with fixed lengths. The median P99 ITL rose from 81 to 203 ms, and the three seeds spread from 83 to 349 ms. When a whole wave arrives together, the prefills now share steps with the decodes, so the stream loses the clean gaps that it had before. The vLLM server stayed worse there, at 502 ms.
+不过该参数在固定长度下存在代价：中位 P99 ITL 从 81 升至 203 ms，且三个种子的跨度拉开到 83 至 349 ms——当整波请求一起到来时，prefill 现在也要和 decode 共用步长，失去了原先干净的间隔（vLLM 在此处仍更差，达 502 ms）。
