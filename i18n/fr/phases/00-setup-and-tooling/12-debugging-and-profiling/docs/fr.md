@@ -1,47 +1,47 @@
-# Débug et profilage
+# 调试与性能分析(Débogage et profilage)
 
-> Les pires insectes d'IA ne s'écrasent pas, ils s'entraînent silencieusement sur les ordures et rapportent une belle courbe de perte.
+> Les pires défauts d'IA ne conduisent pas à l'effondrement.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Lesson 1 (Dev Environment), basic PyTorch familiarity
-**Time:** ~60 minutes
+**Prerequisites:** 第 1 课（开发环境（Dev Environment）），基本熟悉 PyTorch
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Utilisez conditionné `breakpoint()`et `debug_print`pour inspecter les formes, les types et les valeurs de NaN des tensors au milieu de la formation
-- Profil des boucles d' entraînement avec `cProfile`- Je suis là .`line_profiler`, et `tracemalloc`pour trouver des goulots d'étranglement
-- Détecter les bugs d'IA courants: déséquilibres de forme, perte de NaN, fuite de données et tenseurs de mauvais appareil
-- Configurez TensorBoard pour visualiser les courbes de perte, les histogrammes de poids et les distributions de gradients
+- Dans l'entraînement, les conditions d'utilisation`breakpoint()`et `debug_print`检查张量(Tensor) 的形状、数据类型(dtype)及非数值(Pas un nombre,NaN)
+- Utilisation `cProfile`- Je suis là.`line_profiler`et `tracemalloc`分析训练循环, chercher des bouteilles (Goule à bottes)
+- 检测常见 AI 缺陷: forme non correspondante、NaN 损失、 data leakage(Data Leakage) et la quantité de vol sur l'équipement situé dans l'erreur
+-  configure TensorBoard, voir la perte de courbe, le poids droit à droite, le diagramme de poids et la distribution de la gradience
 
-## Le problème
+## 问题(Le problème)
 
-Un logiciel Web s'écrase avec une trace de pile. Une boucle de formation mal configurée fonctionne pendant 8 heures, brûle 200 $ en temps de GPU et produit un modèle qui prédit la moyenne de chaque entrée. Le code ne fait jamais d'erreur. Le bug était un tensor sur le mauvais appareil, un oublié.`.detach()`, ou des étiquettes qui se détachent des caractéristiques.
+Le mode de défaillance du code AI est différent du code ordinaire. Le processus de démantèlement de l'application Web fournit un nombre important de traces.`.detach()`, ou les étiquettes ont été évacuées dans les caractéristiques.
 
-Vous avez besoin d'outils de débogage qui détectent ces défaillances silencieuses avant qu'elles ne vous perdent votre temps et votre calcul.
+Tu as besoin de modifier les outils, dans ces silences échecs, tu as perdu du temps et de l'énergie avant de les trouver.
 
-## Le concept
+## 概念(Le concept)
 
-L'IA débogage fonctionne à trois niveaux:
+L'IA est divisée en trois niveaux:
 
 ```mermaid
 graph TD
-    L3["3. Training Dynamics<br/>Loss curves, gradient norms, activations"] --> L2
-    L2["2. Tensor Operations<br/>Shapes, dtypes, devices, NaN/Inf values"] --> L1
-    L1["1. Standard Python<br/>Breakpoints, logging, profiling, memory"]
+    L3["3. 训练动态（Training Dynamics）<br/>损失曲线、梯度范数、激活值"] --> L2
+    L2["2. 张量运算（Tensor Operations）<br/>形状、数据类型、设备、NaN/Inf 值"] --> L1
+    L1["1. 标准 Python<br/>断点、日志、性能分析、内存"]
 ```
 
-La plupart des gens sautent directement au niveau 3 (en regardant TensorBoard). Mais 80% des bugs d'IA vivent aux niveaux 1 et 2.
+La plupart des gens sautent directement au troisième niveau, en regardant la table Tensor. Mais 80% de l'IA est défectueuse au premier niveau.
 
 ```figure
 s0-flame-hot
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Partie 1: Débogage de l'impression (Oui, cela fonctionne)
+### 第 1 部分:打印调试,确实有效(Partie 1: Débogage d'impression (Oui, cela fonctionne))
 
-Pour le code tensor, une déclaration d'impression ciblée vaut mieux que de passer par un débogageur parce que vous devez voir les formes, les types et les gammes de valeurs à la fois.
+打印调试(Print Debugging) est souvent négligé, mais pas nécessairement. Pour le code de volume, une imprimante spécifique est plus efficace que l'exécution d'un seul pas de l'équipement de traitement, car vous devez voir simultanément la forme, le type de données et la gamme numérique.
 
 ```python
 def debug_print(name, tensor):
@@ -52,11 +52,11 @@ def debug_print(name, tensor):
           f"has_nan={tensor.isnan().any().item()}")
 ```
 
-Appelle-moi après chaque opération suspecte, et quand le bug sera trouvé, retire les empreintes.
+Dans chaque opération douteuse, il faut le modifier, trouver des défauts et le déplacer.
 
-### Partie 2: Débogage Python (pdb et point de rupture)
+### 第 2 部分:Python 调试器(Partie 2: Débugger de Python (pdb et point de rupture))
 
-Le débogageur intégré est sous-estimé pour le travail de l'IA.`breakpoint()`dans votre boucle d'entraînement et inspecter les tensors de manière interactive.
+La valeur de l'appareil interne dans le travail de l'IA a été sous-estimée.`breakpoint()`, échangeable à la recherche de la quantité de
 
 ```python
 def training_step(model, batch, criterion, optimizer):
@@ -71,19 +71,19 @@ def training_step(model, batch, criterion, optimizer):
     optimizer.step()
 ```
 
-Quand le débogageur vous laisse entrer, des commandes utiles:
+进入调试器后, les commandes suivantes sont très utiles:
 
-- `p outputs.shape`pour vérifier les formes
-- `p loss.item()`pour voir la valeur de perte
-- `p torch.isnan(outputs).sum()`pour compter les NAN
-- `p model.fc1.weight.grad`pour vérifier les gradients
-- `c`pour continuer, `q`de démissionner
+- - Je veux le faire .`p outputs.shape`检查形状
+- - Je veux le faire .`p loss.item()`查看 la perte de valeur
+- - Je veux le faire .`p torch.isnan(outputs).sum()`统计 NaN 数量
+- - Je veux le faire .`p model.fc1.weight.grad`检查梯度(Gradient)
+- - Je veux le faire .`c`Continuez à utiliser`q` Retrait
 
-C'est un débogage conditionnel, on arrête seulement quand quelque chose semble mal, pour une course d'entraînement de 10 000 étapes, ça compte.
+C'est la condition de débogage: il est important de suspendre la mise en œuvre de 10 000 étapes de formation en cas de doute.
 
-### Partie 3: Logging Python
+### 第 3 部分:Python 日志(Partie 3: Logging Python)
 
-Remplacez les déclarations d'impression par des enregistrements lorsque votre débogage dépasse une vérification rapide.
+调试不再只是快速检查时,用日志(Logging) remplacé par imprimer语句。
 
 ```python
 import logging
@@ -103,11 +103,11 @@ logger.warning("Loss spike detected: %.4f at step %d", loss.item(), step)
 logger.error("NaN loss at step %d, stopping", step)
 ```
 
-La saisie vous donne des timestamps, des niveaux de gravité et des sorties de fichiers. Quand une course d'entraînement échoue à 3 heures du matin, vous voulez un fichier de journaux, pas une sortie du terminal qui a déroulé hors de l'écran.
+Lorsque vous échouez à 3 heures du matin, vous avez besoin de votre journal, et non de votre terminal de sortie.
 
-### Partie 4: Sections de code de délais
+### 第 4 部分:测量代码片段耗时(Partie 4: Sections de code de délais)
 
-Savoir où va le temps est la première étape vers l'optimisation.
+Le temps passe où, c'est la première étape de l'optimisation.
 
 ```python
 import time
@@ -134,17 +134,17 @@ with Timer("backward pass"):
     loss.backward()
 ```
 
-Les données sont chargées en 60% du temps de formation.`num_workers > 0`dans votre DataLoader, pas un GPU plus rapide.
+常见发现: le chargement de données occupe 60% du temps de formation. La solution est configurée dans DataLoader.`num_workers > 0`Au lieu de changer de GPU plus rapide.
 
-### Partie 5: cProfil et ligne_profiler
+### 第 5 部分:cProfil et ligne_profiler(Partie 5: cProfil et ligne_profiler)
 
-Lorsque vous avez besoin de plus que des temporisateurs manuels:
+Le compteur manuel n'est pas suffisant:
 
 ```bash
 python -m cProfile -s cumtime train.py
 ```
 
-Ceci montre chaque appel de fonction trié par temps cumulé.
+Il montre toutes les fonctions de la fonctionnalité en fonction du temps qu'il faut utiliser.
 
 ```bash
 pip install line_profiler
@@ -161,9 +161,9 @@ def train_step(model, data, target):
 # Run with: kernprof -l -v train.py
 ```
 
-### Partie 6: Profilisation de la mémoire
+### 第 6 部分:内存分析(Partie 6: Profilisation de la mémoire)
 
-#### Mémoire de processeur avec tracemalloc
+#### Utilisez tracemalloc  analyse CPU 内存(CPU mémoire avec tracemalloc)
 
 ```python
 import tracemalloc
@@ -180,7 +180,7 @@ for stat in top_stats[:10]:
     print(stat)
 ```
 
-#### Mémoire du processeur avec le profil de mémoire
+#### Uzal mémoire_profiler  analyse CPU 内存(mémoire CPU avec mémoire_profiler)
 
 ```bash
 pip install memory_profiler
@@ -196,9 +196,9 @@ def load_data():
     return processed
 ```
 
-Courez avec `python -m memory_profiler your_script.py`pour voir l'utilisation de la mémoire ligne par ligne.
+运行  référencement`python -m memory_profiler your_script.py`, regardez la quantité de stockage par jour.
 
-#### Mémoire GPU avec PyTorch
+#### Utilisez PyTorch  analyse de GPU 显存(GPU mémoire avec PyTorch)
 
 ```python
 import torch
@@ -210,19 +210,19 @@ if torch.cuda.is_available():
     print(f"Cached: {torch.cuda.memory_reserved() / 1e9:.2f} GB")
 ```
 
-Lorsque vous appuyez sur OOM (Out of Memory):
+Je suis en train de me faire une idée.
 
-1. Réduire la taille du lot (dans la première tentative, toujours)
-2. Utilisation `torch.cuda.empty_cache()`pour libérer la mémoire en cache
-3. Utilisation `del tensor`suivie de `torch.cuda.empty_cache()`pour les grands intermédiaires
-4. Utiliser une précision mixte (`torch.cuda.amp`) pour réduire de moitié la consommation de mémoire
-5. Utiliser la vérification des gradients pour les modèles très profonds
+1. 减小批量大小(Batch Size),始终先尝试这个步骤
+2. - Je veux le faire .`torch.cuda.empty_cache()`释放缓存显存 释放缓存
+3. Pour les résultats intermédiaires de grande taille, utilisez d'abord`del tensor`, à nouveau .`torch.cuda.empty_cache()`
+4. Utilisation de l'écriture`torch.cuda.amp`), la consommation de l'inventaire sera réduite de moitié
+5. Pour les modèles très profonds, utilisez le gradient Checkpointing
 
-### Partie 7: Les insectes d'IA courants et comment les attraper
+### 第 7 部分:常见AI 缺陷及检测方法(Partie 7: Bugs communs de l'IA et comment les attraper)
 
-#### Des écarts de forme
+#### 形状不匹配 (non correspondant à la forme)
 
-Le plus fréquent bug.`[batch, features]`lorsque le modèle s' attend `[batch, channels, height, width]`- Je suis désolé .
+C' est le défaut le plus courant:`[batch, channels, height, width]`La forme de la taille est`[batch, features]`Il y a une autre.
 
 ```python
 def check_shapes(model, sample_input):
@@ -246,16 +246,16 @@ def check_shapes(model, sample_input):
         h.remove()
 ```
 
-Faites-le une fois avec un échantillon, il trace chaque transformation de forme dans votre modèle.
+Avec un seul échantillon de lots de fonctionnement une fois, on peut répertorier chaque changement de forme dans le modèle.
 
-#### Perte de la valeur
+#### La détérioration de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est est.
 
-La perte de NaN signifie quelque chose qui a explosé.
+La perte de valeur est une cause commune:
 
-- Taux d'apprentissage trop élevé
-- Divisions par zéro en pertes douanières
-- Logique de zéro ou de nombre négatif
-- Gradients explosants dans les RNN
+- Taux d'apprentissage (THE RATE)
+- Définition de la fonction de perte
+- Pour le n° ou le n°
+- Réseau neural récurrent (RNN)
 
 ```python
 def detect_nan(model, loss, step):
@@ -271,9 +271,9 @@ def detect_nan(model, loss, step):
     return False
 ```
 
-#### Fuite de données
+#### Date de fuite de données
 
-Votre modèle a une précision de 99% sur le plateau de test.
+Le modèle atteint 99% de précision sur le test, ça semble pas mal, mais c'est une faille.
 
 ```python
 def check_data_leakage(train_set, test_set, id_column="id"):
@@ -286,11 +286,11 @@ def check_data_leakage(train_set, test_set, id_column="id"):
     return False
 ```
 
-Vérifiez également la fuite temporelle: en utilisant des données futures pour prédire le passé.
+Il faut aussi vérifier la fuite de temps: avec le futur données prévélation passé.
 
-#### Faute de dispositif
+#### 设备错误(Mieux mauvais appareil)
 
-Les tensors sur différents appareils (CPU vs GPU) causent des erreurs de fonctionnement. Mais parfois un tensor reste silencieux sur le CPU pendant que tout le reste est sur le GPU, et l'entraînement fonctionne lentement.
+位于 différents appareils (CPU et GPU) la quantité de charge entraîne des erreurs de fonctionnement. Mais parfois une certaine quantité de charge reste sur le CPU, le reste est sur le GPU, l'entraînement ne fait que ralentir, ne fait pas d'erreur.
 
 ```python
 def check_devices(model, *tensors):
@@ -301,9 +301,9 @@ def check_devices(model, *tensors):
             print(f"  WARNING: tensor {i} on {t.device}, model on {model_device}")
 ```
 
-### Partie 8: Les bases de la table à tensions
+### 第 8 部分: TensorBoard 基础(Partie 8: Fondements de la carte de tension)
 
-Le TensorBoard vous montre ce qui se passe à l'intérieur de l'entraînement au fil du temps.
+TenseurBoard  démontrer la situation interne de l'entraînement en fonction du temps.
 
 ```bash
 pip install tensorboard
@@ -329,24 +329,24 @@ for step in range(num_steps):
 writer.close()
 ```
 
-Lancez-le !
+启动:
 
 ```bash
 tensorboard --logdir=runs
 ```
 
-À quoi chercher:
+需要关注的现象:
 
-- **Loss not decreasing**: taux d'apprentissage trop bas ou problème d'architecture de modèle
-- **Loss oscillating wildly**: taux d'apprentissage trop élevé
-- **Loss goes to NaN**: Instabilité numérique (voir la section NaN ci-dessus)
-- **Train loss decreasing, val loss increasing**: surmontant
-- **Weight histograms collapsing to zero**: dégradations qui disparaissent
-- **Gradient histograms exploding**: besoin de coupe de gradient
+- **损失不下降**Le taux d'apprentissage est trop faible, ou la structure du modèle est problématique
+- **损失剧烈振荡**: taux d'apprentissage trop élevé
+- **损失变为 NaN**: numéro valeur instable (numérique instabilité), voir ci-dessus
+- **训练损失下降、验证损失上升**:过拟合(sur-réparation)
+- **权重直方图收缩到零附近**:梯度消失 (C'est une étoile qui disparaît)
+- **梯度直方图数值暴涨**: besoin de taille de coupe
 
-### Partie 9: Débugger de code VS
+### 第 9 部分:VS Code 调试器(Partie 9: Débugger de code VS)
 
-Pour le débogage interactif, configurer le code VS avec un `launch.json`- Le numéro de la liste:
+Pour effectuer des échanges, utilisez`launch.json`配置 VS Code:
 
 ```json
 {
@@ -364,34 +364,46 @@ Pour le débogage interactif, configurer le code VS avec un `launch.json`- Le nu
 }
 ```
 
-Définir les points de rupture en cliquant sur la goutte. Utilisez le volet variables pour inspecter les propriétés du tensor. La console de débogage vous permet d'exécuter des expressions Python arbitraires au milieu de l'exécution.
+C'est le cas de la console de débogage.
 
-Utilisée pour passer par des pipelines de pré-traitement des données où vous voulez voir chaque transformation.
+Ceci est adapté à un seul processus de contrôle des données pré-traitement du flux de production de données (PIP), voir chaque changement par étape.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Voici le débogage du flux de travail qui capture la plupart des bugs de l'IA:
+Les processus suivants permettent de détecter la plupart des défauts de l'IA:
 
-1. **Before training**Retour`check_shapes`avec un lot d'échantillon. vérifier que les dimensions d'entrée et de sortie correspondent aux attentes.
-2. **First 10 steps**Utilisation `debug_print`Confirmez que rien n'est NaN et que les valeurs sont dans des intervalles raisonnables.
-3. **During training**: Perte de journaux, taux d'apprentissage et normes de gradients. Utilisez TensorBoard pour la visualisation.
-4. **When something breaks**Laissez tomber .`breakpoint()`- En cas de défaillance, inspectez les tensors.
-5. **For performance**Le temps de chargement des données versus l'avant vers l'arrière passe.
+1. **训练前**: avec des échantillons de marchandises `check_shapes`, confirmer que les importations et les exportations sont conformes à l'expectation.
+2. **前 10 步**: pour les pertes, les exportations et les utilisations à la hausse`debug_print`, confirme qu'il n'y a pas de NaN, et la valeur numérique est raisonnable.
+3. **训练期间**Le taux d'apprentissage et de formation sont les mêmes que les taux de formation.
+4. **出现故障时**: dans une position défaillante`breakpoint()`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+5. **性能方面**:分别测量数据加载、前向传播(Forward Pass) et反向传播(Backward Pass) du temps de chargement.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Exécutez le script de débogage:
+运行调试工具包脚本:
 
 ```bash
 python phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py
 ```
 
-Regardez !`outputs/prompt-debug-ai-code.md`pour une demande qui aide à diagnostiquer des bugs spécifiques à l'IA.
+`outputs/prompt-debug-ai-code.md`提供帮助诊断 AI 特有缺陷的提示词(Prompt)。
 
-## Exercices
+## 练习(Les exercices)
 
-1. On court .`debug_tools.py`Modifiez le modèle de mannequin pour introduire un NaN (indice: divisez par zéro dans le passage avant) et regardez le détecteur le capturer.
-2. Profiler une boucle d' entraînement avec `cProfile`et identifier la fonction la plus lente.
-3. Utilisation `tracemalloc`pour trouver quelle ligne de votre pipeline de chargement de données alloue le plus de mémoire.
-4. Configurez TensorBoard pour une simple séance d'entraînement et identifiez si le modèle est trop adapté.
-5. Utilisation `breakpoint()`Pratiquez l'inspection des formes, des dispositifs et des valeurs de gradient du débogageur.
+1. 运行  référencement`debug_tools.py`, par étape, lire le rapport, modifier le modèle d'exemple pour l'introduire dans la NAN, voir comment le testeur le détecte.
+2. - Je veux le faire .`cProfile` Analyse du cycle de formation, trouver la fonction la plus lente
+3. - Je veux le faire .`tracemalloc`找出数据加载流水线中分布内存最多的代码行──
+4. Pour une simple formation, configurez TensorBoard, pour déterminer si le modèle est adapté.
+5. Dans le cycle d'entraînement`breakpoint()`, pratique du régulateur de pointeur de contrôle de la forme de la quantité, de l'appareil et de la valeur de la échelle.
+
+### 提示(Des conseils)
+
+**练习 1。**运行  référencement`python3 phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py`Il a été modifié par le logiciel de la fonction de détail.`demo_nan_detection`Le modèle central permet à sa sortie d'émerger à zéro et à la réinitialisation;`detect_nan`Il faut imprimer une mise en garde avec un numéro de numéro de pas.
+
+**练习 2。**Utilisation `python -m cProfile -s cumtime your_script.py`运行循环, ou util `cProfile.Profile()`Je l'ai emballé.`cumtime`Les premières lignes de la ligne; parmi lesquelles vous avez votre propre code et qui consomme le plus de temps, c'est la plus lente.
+
+**练习 3。** voir `demo_memory_tracking`, dans les données chargées`tracemalloc.start()`, en charge après la fin de la réception`tracemalloc.take_snapshot()`◊ imprimer `snapshot.statistics("lineno")[:5]`; la première ligne affiche la plus grande partie des fichiers et des numéros de distribution en interne.
+
+**练习 4。**Dans chaque époque utilisée`SummaryWriter` Record Training Loss et vérification Loss, puis fonctionne `tensorboard --logdir=runs`Si les pertes de formation continuent de diminuer et les pertes de vérification augmentent, il apparaît que le modèle est trop adapté.
+
+**练习 5。**Dans le cycle intérieur`loss.backward()`后插入 `breakpoint()`Il n'y a pas de problème.`(Pdb)`提示符下打印 `x.shape`- Je suis là.`x.device`et `next(model.parameters()).grad`, puis à l' entrée .`c`Continuez à l'exécuter jusqu'à l'étape suivante.

@@ -1,47 +1,47 @@
-# Linux pour l'IA
+# 面向 AI de Linux (Linux pour l'IA)
 
-> La plupart des IA fonctionnent sur Linux. Vous devez en savoir assez pour ne pas être coincé.
+> La plupart des travaux d'IA fonctionnent sur Linux. Vous devez avoir suffisamment de connaissances pour éviter les obstacles à l'exploitation.
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Naviguez le système de fichiers Linux et effectuez des opérations de fichiers essentielles à partir de la ligne de commande
-- Gérer les autorisations de fichier avec `chmod`et `chown`pour résoudre les erreurs "Permission refusée"
-- Installez des paquets système avec `apt`et mettre en place une nouvelle boîte de GPU pour le travail de l'IA
-- Identifier les différences entre macOS et Linux qui font souvent trébucher les développeurs travaillant sur des machines distantes
+- 浏览 Linux 文件系统(File System), de l'ordre à l'exécution des opérations de base de fichiers
+- Utilisation `chmod`et `chown`管理文件权限(Permission), résoudrePermission refusée(权限被拒绝) err err err
+- Utilisation `apt`Installation du système, pour un nouveau GPU  machine configuration AI  travail environnement
+- Identification des différences et des pièges courants dans le travail sur des machines à distance lors du passage de macOS à Linux
 
-## Le problème
+## 问题(Le problème)
 
-Vous développez sur macOS ou Windows. Mais dès que vous mettez un SSH dans une boîte de GPU en nuage, louez une instance Lambda, ou mettez en place une machine EC2, vous atterrissez dans Ubuntu. Le terminal est votre seule interface. Il n'y a pas de Finder, pas d'Explorateur, pas d'interface graphique. Si vous ne pouvez pas naviguer dans le système de fichiers, installer des paquets et gérer les processus à partir de la ligne de commande, vous êtes bloqué à payer pour des heures de GPU en déstabilisation pendant que vous recherchez "comment déchiffrer un fichier dans Linux".
+Vous êtes en macOS ou Windows. Mais une fois que vous avez connecté SSH à un système de processeur de serveur cloud, vous avez utilisé Lambda, exemple ou démarre EC2 machine, vous êtes entré dans Ubuntu. Le terminal est la seule interface d'exploitation, sans Finder, sans gestionnaire de ressources, sans interface utilisateur graphique. Si vous ne pouvez pas suivre les instructions de navigation dans le système de fichiers, l'installation et le processus de gestion, vous ne pouvez que payer pour le GPU, et vous ne pouvez pas trouver de solution de fichiers en Linux.
 
-Ceci est un guide de survie. Il couvre exactement ce dont vous avez besoin pour fonctionner sur une machine Linux distante pour le travail de l'IA.
+Il s'agit d'un guide de survie, qui ne couvre que les opérations nécessaires à l'IA sur des machines Linux éloignées, sans s'étendre à l'extérieur.
 
-## Layout du système de fichiers
+## 文件系统布局(Layout du système de fichiers)
 
-Linux organise tout sous une seule racine `/`Il n' y en a pas .`C:\`ou `/Volumes`Les annuaires que vous toucherez:
+Linux organisera tout le contenu dans un seul répertoire de racines .`/`Je ne suis pas là.`C:\`Ou `/Volumes`你实际会接触的目录如下:
 
 ```mermaid
 graph TD
-    root["/"] --> home["home/your-username/<br/>Your files — clone repos, run training"]
-    root --> tmp["tmp/<br/>Temporary files, cleared on reboot"]
-    root --> usr["usr/<br/>System programs and libraries"]
-    root --> etc["etc/<br/>Config files"]
-    root --> varlog["var/log/<br/>Logs — check when something breaks"]
-    root --> mnt["mnt/ or /media/<br/>External drives and volumes"]
-    root --> proc["proc/ and /sys/<br/>Virtual files — kernel and hardware info"]
+    root["/"] --> home["home/your-username/<br/>你的文件：克隆仓库、运行训练"]
+    root --> tmp["tmp/<br/>临时文件，重启时清空"]
+    root --> usr["usr/<br/>系统程序与库"]
+    root --> etc["etc/<br/>配置文件"]
+    root --> varlog["var/log/<br/>日志：出错时查看"]
+    root --> mnt["mnt/ 或 /media/<br/>外接磁盘与卷（Volume）"]
+    root --> proc["proc/ 和 /sys/<br/>虚拟文件：内核（Kernel）与硬件信息"]
 ```
 
-Votre répertoire de domicile est `~`ou `/home/your-username`Presque tout ce que vous faites se passe ici.
+Vous êtes un homme de la famille.`~`Ou `/home/your-username`La plupart des travaux se déroulent ici.
 
-## Commandements essentiels
+## Les commandes essentielles
 
-Ce sont les 15 commandes qui couvrent 95% de ce que vous ferez sur une boîte de GPU à distance.
+Voici 13 commandes couvrant la plupart des opérations quotidiennes sur les machines de GPU à distance:
 
-### Les déplacements
+### 切换位置(Mouvement autour)
 
 ```bash
 pwd                         # Where am I?
@@ -52,7 +52,7 @@ cd ~                        # Go home
 cd ..                       # Go up one level
 ```
 
-### Fichiers et annuaires
+### 文件与目录(Fichiers et répertoires)
 
 ```bash
 mkdir my-project            # Create a directory
@@ -68,9 +68,9 @@ rm file.txt                 # Delete a file (no trash, it's gone)
 rm -rf my-dir/              # Delete a directory and everything inside
 ```
 
-`rm -rf`Il n'y a pas de révocation.
+`rm -rf`Il est nécessaire de vérifier à nouveau le chemin de la route.
 
-### Lire les fichiers
+### 读取文件(Lire des fichiers)
 
 ```bash
 cat file.txt                # Print entire file
@@ -80,7 +80,7 @@ tail -f log.txt             # Follow a log file in real time (Ctrl+C to stop)
 less file.txt               # Scroll through a file (q to quit)
 ```
 
-### La recherche
+### 搜索(Cercher)
 
 ```bash
 grep "error" training.log           # Find lines containing "error"
@@ -91,9 +91,9 @@ find . -name "*.py"                 # Find all Python files under current dir
 find . -name "*.ckpt" -size +1G     # Find checkpoint files larger than 1GB
 ```
 
-## Autorisations
+## Les permissions
 
-Chaque fichier de Linux a un propriétaire et des permissions, vous allez vous retrouver là-bas quand les scripts ne s'exécutent pas ou vous ne pouvez pas écrire dans un répertoire.
+Chaque fichier de Linux a un propriétaire et un permis de travail. Lorsque le script ne peut pas être exécuté ou que le répertoire ne peut pas être écrit, vous rencontrez ces concepts.
 
 ```bash
 ls -l train.py
@@ -103,7 +103,7 @@ ls -l train.py
 #        ^^        everyone else: read only
 ```
 
-Réparations communes:
+常见修复方法:
 
 ```bash
 chmod +x train.sh           # Make a script executable
@@ -113,11 +113,11 @@ chmod 644 config.yaml       # Owner: read+write, others: read only
 chown user:group file.txt   # Change who owns a file (needs sudo)
 ```
 
-Quand quelque chose dit "permission refusée", c'est presque toujours une question de permissions. `chmod +x`ou `sudo`Il va régler la plupart des affaires.
+Lorsque le permis est refusé, il s'agit presque toujours d'un problème de droit.`chmod +x`Ou `sudo`- Je veux le résoudre.
 
-## Gestion des colis (adaptation)
+## 包管理(Gestion des colis, adapté)
 
-Ubuntu utilise `apt`C'est comme ça que l'on installe un logiciel au niveau du système.
+Ubuntu 使用 `apt`, par l'intermédiaire de l'installation de logiciels de classe système.
 
 ```bash
 sudo apt update             # Refresh the package list (always do this first)
@@ -129,7 +129,7 @@ apt list --installed        # What's installed?
 sudo apt remove htop        # Uninstall
 ```
 
-Les paquets communs que vous installeriez sur une boîte de GPU fraîche:
+Nouveau GPU 机器 常需安装的包:
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -143,9 +143,9 @@ sudo apt update && sudo apt install -y \
     python3-venv
 ```
 
-## Utilisateurs et sudo
+## Utilisateur et sudo)
 
-Vous êtes habituellement connecté en tant qu'utilisateur régulier. Certaines opérations nécessitent un accès root (admin).
+Vous êtes habituellement enregistré comme utilisateur ordinaire. Certaines opérations nécessitent des droits de root.
 
 ```bash
 whoami                      # What user am I?
@@ -153,11 +153,11 @@ sudo command                # Run a single command as root
 sudo su                     # Become root (exit to go back, use sparingly)
 ```
 
-Dans les instances de GPU cloud, vous êtes généralement le seul utilisateur et avez déjà accès à sudo. Ne pas tout exécuter comme root. Utilisez sudo seulement lorsque nécessaire.
+Dans l'exemple du GPU du cloud, vous êtes généralement le seul utilisateur et possédez déjà des autorisations sudo.
 
-## Processus et systèmes
+## 进程与系统d
 
-Quand votre entraînement est suspendu, ou vous devez vérifier ce qui se passe:
+训练挂起 () 或需要检查正在运行程序时:
 
 ```bash
 htop                        # Interactive process viewer (q to quit)
@@ -167,7 +167,7 @@ kill -9 12345               # Force kill (use when graceful doesn't work)
 nvidia-smi                  # GPU processes and memory usage
 ```
 
-systèmed gère les services (daimons de fond). Vous l'utiliserez si vous exécutez des serveurs d'inférence:
+systèmed 管理服务,也就是后台守护进程(Daemon) ・・・运行推理服务器(Inference Server)
 
 ```bash
 sudo systemctl start nginx          # Start a service
@@ -177,9 +177,9 @@ sudo systemctl status nginx         # Check if it's running
 sudo systemctl enable nginx         # Start automatically on boot
 ```
 
-## Espace disque
+## 磁盘空间 (espace disque)
 
-Les boîtes GPU ont souvent un espace disque limité.
+L'espace disque d'un GPU est généralement limité, les modèles et les données seront bientôt remplis.
 
 ```bash
 df -h                       # Disk usage for all mounted drives
@@ -193,7 +193,7 @@ du -sh /data/checkpoints/   # Check how big your checkpoints are
 du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20
 ```
 
-Économiseurs d'espace communs:
+常见节省空间的方法:
 
 ```bash
 # Clear pip cache
@@ -206,9 +206,9 @@ sudo apt clean
 rm -rf checkpoints/epoch_01/ checkpoints/epoch_02/
 ```
 
-## Réseaux
+## 网络操作(Réseaux)
 
-Vous téléchargerez des modèles, transférerez des fichiers et saisirez les API à partir de la ligne de commande.
+Vous allez télécharger des modèles, transférer des fichiers et modifier l'API.
 
 ```bash
 # Download files
@@ -226,11 +226,11 @@ rsync -avz --progress ./data/ user@remote:/data/
 rsync -avz --progress user@remote:/results/ ./results/
 ```
 
-Utilisation `rsync`- Je suis passé .`scp`Il ne transfère que des octets modifiés et gère les connexions interrompues.
+传输大内容时, priorité utilisée `rsync`Il n'y a pas de`scp`Il ne peut traiter que les caractères de transmission, et il ne peut traiter les interruptions de connexion.
 
-## Gardez les séances en vie
+## Tmux: garder les séances en vie)
 
-Quand vous mettez votre ordinateur portable dans une boîte à distance, fermer votre ordinateur portable tue votre course d'entraînement.
+通过SSH 连接远程机器后,合上笔记本电脑会终止训练――tmux Peut être évité cette situation――
 
 ```bash
 tmux new -s train           # Start a new session named "train"
@@ -246,11 +246,11 @@ tmux attach -t train        # Reattach to session
 # Ctrl+B, then arrow keys   # Switch between panes
 ```
 
-Il y a toujours des longs trains à l'intérieur de la machine.
+Les tâches de formation de longue durée doivent être effectuées dans le temps.
 
 ## WSL2 pour les utilisateurs de Windows
 
-Si vous utilisez Windows, WSL2 vous donne un véritable environnement Linux sans double démarrage.
+Si vous utilisez Windows, WSL2 peut fournir un véritable Linux environnement, sans avoir besoin de configurer deux systèmes pour démarrer.
 
 ```bash
 # In PowerShell (admin)
@@ -260,48 +260,60 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 ```
 
-WSL2 fonctionne avec un véritable noyau Linux. Tout ce qui est dans cette leçon fonctionne à l'intérieur.`/mnt/c/Users/YourName/`de l'intérieur de la WSL.
+WSL2 运行真正的Linux内核──本课所有操作都能在其中使用──在 WSL 内部, votre Windows 文件位于 `/mnt/c/Users/YourName/`Il y a une autre.
 
-Le GPU passe par le biais de fonctionne avec les pilotes NVIDIA installés sur le côté Windows. Installez le pilote NVIDIA Windows (pas le Linux), et CUDA sera disponible à l'intérieur de WSL2.
+GPU 直通(GPU Passthrough) est compatible avec Windows 端安装的NVIDIA 驱动工作──安装 Windows NVIDIA 驱动, et non Linux 驱动, dans WSL2 vous pouvez utiliser CUDA──
 
-## Gotschas: macOS à Linux
+## De macOS à Linux (Gotchas: macOS à Linux)
 
-Des choses qui vous étonneront si vous venez de macOS:
+Lors de la transition vers macOS, les différences suivantes vous font facilement rencontrer des problèmes:
 
-| macOS | Linux | Notes |
+| macOS | Linux | 说明 |
 |-------|-------|-------|
-| `brew install` | `sudo apt install` | Different package names sometimes. `brew install htop` vs `sudo apt install htop` works the same, but `brew install readline` vs `sudo apt install libreadline-dev` does not. |
-| `open file.txt` | `xdg-open file.txt` | But you won't have a GUI on a remote box. Use `cat` or `less`. |
-| `pbcopy` / `pbpaste` | Not available | Pipe to/from clipboard doesn't exist over SSH. |
-| `~/.zshrc` | `~/.bashrc` | macOS defaults to zsh. Most Linux servers use bash. |
-| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | Binaries live in different places. |
-| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed needs an empty string after `-i`. Linux does not. |
-| Case-insensitive filesystem | Case-sensitive filesystem | `Model.py` and `model.py` are two different files on Linux. |
-| Line endings `\n` | Line endings `\n` | Same. But Windows uses `\r\n`, which breaks bash scripts. Run `dos2unix` to fix. |
+| `brew install` | `sudo apt install` | 包名称有时不同。`brew install htop` 与 `sudo apt install htop` 的包名相同，但 `brew install readline` 对应的是 `sudo apt install libreadline-dev`。 |
+| `open file.txt` | `xdg-open file.txt` | 但远程机器通常没有 GUI，应使用 `cat` 或 `less`。 |
+| `pbcopy` / `pbpaste` | 不可用 | SSH 中没有这种通过管道读写剪贴板的方式。 |
+| `~/.zshrc` | `~/.bashrc` | macOS 默认使用 zsh，大多数 Linux 服务器使用 bash。 |
+| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | 二进制程序位于不同位置。 |
+| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed 在 `-i` 后需要空字符串，Linux 不需要。 |
+| 不区分大小写的文件系统 | 区分大小写的文件系统 | 在 Linux 上，`Model.py` 和 `model.py` 是两个不同文件。 |
+| 换行符 `\n` | 换行符 `\n` | 两者相同。但 Windows 使用 `\r\n`，会破坏 bash 脚本，可运行 `dos2unix` 修复。 |
 
-## Carte de référence rapide
+## 速查表(Carte de référence rapide)
 
-```
-Navigation:     pwd, ls, cd, find
-Files:          cp, mv, rm, mkdir, cat, head, tail, less
-Search:         grep, find
-Permissions:    chmod, chown, sudo
-Packages:       apt update, apt install
-Processes:      htop, ps, kill, nvidia-smi
-Services:       systemctl start/stop/restart/status
-Disk:           df -h, du -sh
-Network:        curl, wget, scp, rsync
-Sessions:       tmux new/attach/detach
+```text
+目录导航：      pwd, ls, cd, find
+文件操作：      cp, mv, rm, mkdir, cat, head, tail, less
+搜索：          grep, find
+权限：          chmod, chown, sudo
+包管理：        apt update, apt install
+进程：          htop, ps, kill, nvidia-smi
+服务：          systemctl start/stop/restart/status
+磁盘：          df -h, du -sh
+网络：          curl, wget, scp, rsync
+会话：          tmux new/attach/detach
 ```
 
 ```figure
 s0-process-fork
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. SSH dans n'importe quelle machine Linux (ou ouvrir WSL2) et naviguer vers votre répertoire d'accueil.`touch`, puis lister avec `ls -la`- Je suis désolé .
-2. Installez`htop`avec apt, l'exécuter, et identifier le processus qui utilise le plus de mémoire.
-3. Commencez une séance de tmux, courez `sleep 300`à l'intérieur, détachement, liste des sessions, et reattacher.
-4. Utilisation `df -h`pour vérifier l'espace disque disponible, puis utiliser `du -sh ~/.cache/*`pour trouver ce qui occupe de l'espace dans votre cache.
-5. Transférer un fichier de votre machine locale à une machine à distance en utilisant `scp`, puis faites le même transfert avec `rsync`et comparer l'expérience.
+1. 通过 SSH 连接任意 Linux 机器(或打开 WSL2), entrer dans le répertoire principal.`touch`Dans lequel créer trois fichiers vides, reutiliser `ls -la`Je les ai mises en place.
+2. Uzal apt installation `htop`, et de trouver le plus grand nombre de processus en mémoire.
+3. 启动 tmux 会话, trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong trong`sleep 300`Je suis en train de faire une nouvelle rencontre.
+4. - Je veux le faire .`df -h`检查可用磁盘空间, encore une fois `du -sh ~/.cache/*`找出缓存中占用空间的内容──
+5. - Je veux le faire .`scp`Transférer les fichiers de la localisation à la machine à distance, à nouveau.`rsync`完成同样传输, comparer l'utilisation expérience
+
+### 提示(Des conseils)
+
+**练习 1。**Utilisation `cd ~`- Je suis là.`mkdir`创建目录并 `cd` entrer, puis utiliser `touch`创建三个文件名──在 `ls -la`Vérifiez si ces trois fichiers montrent une taille de 0 et que le propriétaire est votre nom d'utilisateur.
+
+**练习 2。**Utilisation `sudo apt install -y htop`Installez et démarrez.`F6`(ou cliquez sur le nom)`MEM%`Le processus le plus haut de la liste est celui qui occupe le plus de mémoire.
+
+**练习 3。**Utilisation dans les cours`tmux new -s train`,运行 `sleep 300`, à nouveau`Ctrl+B`后按 `d`Je suis en train de faire une course.`tmux ls`Je vais voir la vidéo.`tmux attach -t train`; parmi lesquels `sleep`Il faut encore en faire.
+
+**练习 4。**运行  référencement`df -h`Il est possible de trouver des informations sur les données de votre dossier principal.`Avail`- Je suis en train de faire le tour.`du -sh ~/.cache/* | sort -h`, ainsi occuper le plus grand espace de l'enregistrement se trouve dans la dernière ligne.
+
+**练习 5。**Précédent `scp file.txt user@host:~/`复制文件, ré-exécuter le même document `rsync -avP file.txt user@host:~/`Il y a une deuxième fois que je fais ça.`rsync`命令: Comme le fichier de bout en bout n'a pas changé, il ne transmet pratiquement aucune donnée.

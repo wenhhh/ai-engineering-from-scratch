@@ -1,100 +1,100 @@
-# Les ordinateurs de Jupyter
+# Jupiter 笔记本(Notebooks de Jupiter)
 
-> Les ordinateurs portables sont le banc de laboratoire de l'ingénierie de l'IA. Vous prototypez ici, puis vous transferez ce qui fonctionne en production.
+> 笔记本是AI 工程(AI Engineering) 的实验台──你在这里制作原型,再将验证可行的部分投入生产──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Installez et lancez le code JupyterLab, le notebook Jupyter ou VS avec l'extension Jupyter
-- Utilisez des commandes magiques (`%timeit`- Je suis là .`%%time`- Je suis là .`%matplotlib inline`) pour comparer et visualiser en ligne
-- Distinguer entre les périphériques de notes et les scripts et appliquer le flux de travail "explorer dans les notes, expédier dans les scripts"
-- Identifier et éviter les pièges courants des ordinateurs portables: exécution hors ordre, état caché et fuites de mémoire
+- Installez et lancez JupyterLab、Jupyter Notebook, ou montrez avec Jupyter  Extension VS Code
+- Utilisez le commandement magique.`%timeit`- Je suis là.`%%time`- Je suis là.`%matplotlib inline`) effectuer des tests de base et présenter les résultats visibles à l'intérieur de la base
+- 区分笔记与脚本的适用场景, adoption  explorer dans le livre de notes, à travers le processus de travail de livraison du livre
+- 识别并避免常见笔记本陷:乱序执行(Exécution hors ordre) 、隐藏状态(Etat caché) 和内存泄漏(Memory Leak)
 
-## Le problème
+## 问题(Le problème)
 
-Chaque article sur l'IA, chaque tutoriel et chaque compétition Kaggle utilise des carnets de notes Jupyter. Ils vous permettent d'exécuter du code en morceaux, de voir les sorties en ligne, de mélanger le code avec les explications et d'itérer rapidement. Si vous essayez d'apprendre l'IA sans carnets, vous faites vos devoirs mathématiques sans graver le papier.
+Les thèmes de l'IA 论文、教程和 Kaggle 竞赛都在使用Jupyter 笔记本──它们让你分段运行代码、就地查看输出、将代码与解释放在一起,并快速代──没有笔记本学习 AI,就像做数学作业一样没有草稿纸──
 
-Mais les carnets ont de vrais pièges. Les gens les utilisent pour tout, y compris pour les choses auxquelles ils sont terribles. Savoir quand utiliser un carnets et quand utiliser un script vous épargnera de déboguer les cauchemars plus tard.
+Mais le journal existe réellement. Les gens l'utilisent pour tout, même pour des travaux très malhonnêtes.
 
-## Le concept
+## 概念(Le concept)
 
-Un carnet est une liste de cellules. Chaque cellule est soit un code, soit un texte.
+笔记本由一系列单元格 (Cell) 组成,每个单元格中存放代码或文本──
 
 ```mermaid
 graph TD
-    A["**Markdown Cell**\n# My Experiment\nTesting learning rate 0.01"] --> B["**Code Cell** ► Run\nmodel.fit(X, y, lr=0.01)\n---\nOutput: loss = 0.342"]
-    B --> C["**Code Cell** ► Run\nplt.plot(losses)\n---\nOutput: inline plot"]
+    A["**Markdown 单元格**\n# 我的实验\n测试学习率（Learning Rate）0.01"] --> B["**代码单元格（Code Cell）** ► 运行\nmodel.fit(X, y, lr=0.01)\n---\n输出：loss = 0.342"]
+    B --> C["**代码单元格** ► 运行\nplt.plot(losses)\n---\n输出：内嵌图表"]
 ```
 
-Le noyau est un processus Python exécuté en arrière-plan. Lorsque vous exécutez une cellule, elle envoie le code au noyau, qui l'exécute et renvoie le résultat. Toutes les cellules partagent le même noyau, de sorte que les variables persistent entre les cellules.
+Le kernel est un processus Python qui fonctionne à l'arrière-plan. Lorsqu'un seul élément est utilisé, le code est envoyé au kernel, et le résultat est rendu par le kernel.
 
 ```mermaid
 graph LR
-    A[Notebook UI] <--> B[Kernel\nPython process]
-    B --> C[Keeps variables in memory]
-    B --> D[Runs cells in whatever order you click]
-    B --> E[Dies when you restart it]
+    A[笔记本界面（Notebook UI）] <--> B[内核（Kernel）\nPython 进程]
+    B --> C[将变量保留在内存中]
+    B --> D[按你点击的任意顺序运行单元格]
+    B --> E[重启时原进程结束]
 ```
 
-Cette partie "quel que soit l'ordre que vous cliquez" est à la fois la superpuissance et le pistolet.
+ selon votre ordre de clics  est à la fois son pouvoir, mais aussi facilement maltraiter son lieu 
 
 ```figure
 s0-cell-order
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Choisissez votre interface
+### 第 1 步:选择界面(Étapes 1: Choisissez votre interface)
 
-Trois options, un format:
+三种选择, avec une forme:
 
-| Interface | Install | Best for |
+| 界面 | 安装方式 | 最适合的场景 |
 |-----------|---------|----------|
-| JupyterLab | `pip install jupyterlab` then `jupyter lab` | Full IDE experience, multiple tabs, file browser, terminal |
-| Jupyter Notebook | `pip install notebook` then `jupyter notebook` | Simple, lightweight, one notebook at a time |
-| VS Code | Install "Jupyter" extension | Already in your editor, git integration, debugging |
+| JupyterLab | 先运行 `pip install jupyterlab`，再运行 `jupyter lab` | 完整的集成开发环境（Integrated Development Environment，IDE）体验、多标签页、文件浏览器、终端 |
+| Jupyter Notebook | 先运行 `pip install notebook`，再运行 `jupyter notebook` | 简单、轻量，每次使用一个笔记本 |
+| VS Code | 安装“Jupyter”扩展 | 直接在现有编辑器中使用，集成 git 和调试功能 |
 
-Les trois lisent et écrivent la même chose .`.ipynb`JupyterLab est le plus courant dans le travail d'IA.
+ 三者都读写同一种 `.ipynb`文件──选你喜欢的即可──AI 工作中最常用的是JupyterLab──
 
 ```bash
 pip install jupyterlab
 jupyter lab
 ```
 
-### Étape 2: raccourcis de clavier qui comptent
+### 第 2 步: important快捷键(Étapes 2: Chart-côtes de clavier qui comptent)
 
-Vous opérez en deux modes.`Escape`pour le mode de commande (barre bleue à gauche), `Enter`pour le mode de modification (barre verte).
+L'opération se déroule en deux modes.`Escape`进入命令模式(Command Mode, à gauche montre bleu-feu), en cliquant sur `Enter`进入编辑模式(Mode d'édition, montrer绿色条) 』
 
-**Command mode (most used):**
+**命令模式（最常用）：**
 
-| Key | Action |
+| 按键 | 操作 |
 |-----|--------|
-| `Shift+Enter` | Run cell, move to next |
-| `A` | Insert cell above |
-| `B` | Insert cell below |
-| `DD` | Delete cell |
-| `M` | Convert to markdown |
-| `Y` | Convert to code |
-| `Z` | Undo cell operation |
-| `Ctrl+Shift+H` | Show all shortcuts |
+| `Shift+Enter` | 运行当前单元格并移到下一个 |
+| `A` | 在上方插入单元格 |
+| `B` | 在下方插入单元格 |
+| `DD` | 删除单元格 |
+| `M` | 转换为 Markdown |
+| `Y` | 转换为代码 |
+| `Z` | 撤销单元格操作 |
+| `Ctrl+Shift+H` | 显示所有快捷键 |
 
-**Edit mode:**
+**编辑模式：**
 
-| Key | Action |
+| 按键 | 操作 |
 |-----|--------|
-| `Tab` | Autocomplete |
-| `Shift+Tab` | Show function signature |
-| `Ctrl+/` | Toggle comment |
+| `Tab` | 自动补全 |
+| `Shift+Tab` | 显示函数签名（Function Signature） |
+| `Ctrl+/` | 添加或取消注释 |
 
-`Shift+Enter`C'est celui que vous utiliserez mille fois par jour.
+Tu l'utiliseras sans nombre de fois par jour.`Shift+Enter`Tu dois d'abord t'en souvenir.
 
-### Étape 3: Types de cellules
+### 第3 步:单元格类型(Étapes 3: Types de cellules)
 
-**Code cells**exécuter Python et afficher la sortie:
+**代码单元格**运行 Python 并显示输出:
 
 ```python
 import numpy as np
@@ -102,56 +102,56 @@ data = np.random.randn(1000)
 data.mean(), data.std()
 ```
 
-Résultats: `(0.0032, 0.9987)`
+输出:`(0.0032, 0.9987)`
 
-**Markdown cells**Les textes sont formatés en format. Utilisez-les pour documenter ce que vous faites et pourquoi.`$E = mc^2$`), des tableaux et des images.
+**Markdown 单元格**染格式化文本──用它记录你在做什么以及为什么这样做──它支持标题、粗体、斜体、LaTeX 数学公式(`$E = mc^2$`)、表格和图片──
 
-### Étape 4: Les commandes magiques
+### 第 4 步: Magic Order (étape 4: commandes magiques)
 
-Ce ne sont pas Python, mais des commandes spécifiques à Jupiter qui commencent par`%`(magie de ligne) ou `%%`Je suis en train de faire une magie cellulaire.
+Ce ne sont pas Python, mais Jupiter.`%`(行魔法命令, ligne de magie) ou `%%`Je suis en train de faire une petite fête.
 
-**Time your code:**
+**测量代码耗时：**
 
 ```python
 %timeit np.random.randn(10000)
 ```
 
-Résultats: `45.2 us +/- 1.3 us per loop`
+输出:`45.2 us +/- 1.3 us per loop`
 
 ```python
 %%time
 model.fit(X_train, y_train, epochs=10)
 ```
 
-Résultats: `Wall time: 2.34 s`
+输出:`Wall time: 2.34 s`
 
-`%timeit`Il fait plusieurs fois le code et en moyenne. `%%time`- Il le fait une fois.`%timeit`pour les microbesques, `%%time`pour les courses d'entraînement.
+`%timeit`Multiple opérations code et valeur moyenne;`%%time`Il faut que tu le fasses une fois.`%timeit`, entraînement et utilisation`%%time`Il y a une autre.
 
-**Enable inline plots:**
+**启用内嵌绘图：**
 
 ```python
 %matplotlib inline
 ```
 
-Chaque .`plt.plot()`ou `plt.show()`Maintenant, il rend directement dans le carnet.
+Aujourd'hui, chaque fois.`plt.plot()`Ou `plt.show()`Tout le monde est dans le tableau.
 
-**Install packages without leaving the notebook:**
+**不离开笔记本即可安装包：**
 
 ```python
 !pip install scikit-learn
 ```
 
-Le `!`Le préfixe exécute toute commande de shell.
+`!`Il est utilisé pour la mise en service de commandes de coque.
 
-**Check environment variables:**
+**检查环境变量：**
 
 ```python
 %env CUDA_VISIBLE_DEVICES
 ```
 
-### Étape 5: Afficher la sortie en ligne
+### 第 5 步:内嵌显示富输出(Étape 5: Afficher la sortie en ligne riche)
 
-Les ordinateurs d'ordinateur affichent automatiquement la dernière expression dans une cellule.
+Le journal affiche automatiquement la dernière valeur de l'expression de l'élément.
 
 ```python
 import pandas as pd
@@ -164,7 +164,7 @@ df = pd.DataFrame({
 df
 ```
 
-Cela rend une table HTML formatée, pas un dépôt de texte.
+Il s'agit d'un format HTML formatisé, plutôt que de la sortie de texte pur.
 
 ```python
 import matplotlib.pyplot as plt
@@ -175,81 +175,89 @@ plt.title("Inline Plot")
 plt.show()
 ```
 
-Le diagramme apparaît juste en dessous de la cellule. C'est pourquoi les ordinateurs dominent le travail de l'IA. Vous voyez les données, le diagramme et le code ensemble.
+Les graphiques apparaissent dans les unités de base ci-dessous. C'est la raison pour laquelle les ordinateurs de bureau occupent une position dominante dans le travail de l'IA: les données, les graphiques et le code peuvent être consultés simultanément.
 
-Pour les images:
+显示图片时:
 
 ```python
 from IPython.display import Image, display
 display(Image(filename="architecture.png"))
 ```
 
-### Étape 6: Google Colab
+### 第 6 步:Google Colab ((étape 6: Google Colab)
 
-Colab est un ordinateur portable Jupyter gratuit dans le cloud. Il vous donne un GPU, des bibliothèques prédéfinies et l'intégration de Google Drive. Aucune configuration nécessaire.
+Colab est gratuit sur le cloud Jupyter, fournit des GPU, des pré-configurations et des Google Drive, sans aucune configuration.
 
-1. Allez à la[colab.research.google.com](https://colab.research.google.com)
-2. Téléchargez tout `.ipynb`fichier de ce cours
-3. Temps d'exécution > Modifier le type d'exécution > T4 GPU (gratuit)
+1. 访问  référencement[colab.research.google.com](https://colab.research.google.com)
+2. 上传本课程中的任意 `.ipynb`文件
+3. 选择运行时(Runtime)> 更改运行时类型(Change de type de fonctionnement)> T4 GPU(免费)
 
-Différences entre les collages et les Jupyter locaux:
-- Les fichiers ne persistent pas entre les sessions (sauf dans Drive ou téléchargement)
-- Préinstallés: numpy, pandas, matplotlib, torche, tensorflow, sklearn
-- `from google.colab import files`pour télécharger/charger des fichiers
-- `from google.colab import drive; drive.mount('/content/drive')`pour un stockage persistant
-- Temps de pause des séances après 90 minutes d'inactivité (niveau gratuit)
+Différence entre Colab et Jupiter:
+- 文件不会跨会话保留(s'il vous plaît sauvegarder jusqu'à Drive ou télécharger)
+- Je suis en train de faire des numpy, des pandas, des matplotlib, des torches, des tensours, des clears.
+- - Je veux le faire .`from google.colab import files`Fichiers téléchargés
+- - Je veux le faire .`from google.colab import drive; drive.mount('/content/drive')`实现持久化存储(L'entreposage constant)
+- 连续 90 minutes sans opération, après, la réunion va être terminée
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Notebooks vs Scripts: Quand utiliser lequel
+### 笔记本与脚本:如何选择(Notebooks vs Scripts: Quand utiliser lequel)
 
-| Use notebooks for | Use scripts for |
+| 适合使用笔记本 | 适合使用脚本 |
 |-------------------|-----------------|
-| Exploring a dataset | Training pipelines |
-| Prototyping a model | Reusable utilities |
-| Visualizing results | Anything with `if __name__` |
-| Explaining your work | Code that runs on a schedule |
-| Quick experiments | Production code |
-| Course exercises | Packages and libraries |
+| 探索数据集 | 训练流水线（Training Pipeline） |
+| 制作模型原型 | 可复用的工具函数 |
+| 可视化结果 | 任何带有 `if __name__` 的程序 |
+| 解释你的工作 | 定时运行的代码 |
+| 快速实验 | 生产代码 |
+| 课程练习 | 包与库 |
 
-La règle:**explore in notebooks, ship in scripts**- Je suis désolé .
+Le principe est:**在笔记本中探索，以脚本交付**Il y a une autre.
 
-Un flux de travail commun en IA:
-1. Explorer les données dans un carnet
-2. Prototype de votre modèle dans le carnet
-3. Une fois que cela fonctionne, déplacez le code à `.py`fichiers
-4. Importez ces`.py`les fichiers retournés dans le carnet pour de nouvelles expériences
+Résultats de l'enquête:
+1. Dans le journal explorer les données
+2. Dans le journal de la production modèle original
+3. Après vérification, le code sera transféré à `.py`文件中
+4. Je vais les refaire.`.py`文件导入笔记本, continuer à expérimenter
 
-### Traps communs
+### 常见陷(Pages communs)
 
-**Out-of-order execution.**Vous exécutez la cellule 5, puis la cellule 2, puis la cellule 7. Le bloc-notes fonctionne sur votre machine mais se casse quand quelqu'un le fait monter vers le bas.
+**乱序执行（Out-of-order Execution）。**Tu fais d'abord le seul élément de la base 5, tu fais de nouveau le deuxième, tu fais ensuite le septième.
 
-**Hidden state.**Vous supprimez une cellule mais la variable créée est toujours dans la mémoire. Le bloc-notes semble propre mais dépend d'une cellule fantôme. Correction: redémarrer le noyau régulièrement.
+**隐藏状态（Hidden State）。**删除单元格后, elle a créé des variables qui restent dans la mémoire.
 
-**Memory leaks.**Charger un ensemble de données de 4 Go, entraîner un modèle, charger un autre ensemble de données. Rien ne se libère.`del variable_name`et `gc.collect()`, ou redémarrer le noyau.
+**内存泄漏（Memory Leak）。**Charger un ensemble de données de 4 Go, entraîner un modèle, recharger un autre ensemble de données, mais ne libérer aucun stockage.`del variable_name`et `gc.collect()`, ou à nouveau à l'intérieur nucléaire.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-notebook-helper.md`pour débogage des problèmes de bloc-notes
+Le programme de formation
+- `outputs/prompt-notebook-helper.md`, pour le référencement
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ouvrez JupyterLab, créez un carnet et utilisez `%timeit`pour comparer la compréhension de la liste contre numpy pour créer un tableau de 100 000 nombres aléatoires
-2. Créez un bloc-notes avec des cellules de marquage et de code qui chargent un CSV, affichent un cadre de données et dessinent un graphique. Puis exécutez Kernel > Restarter & Exécuter tous pour vérifier qu'il fonctionne de haut en bas
-3. Prenez le code de `code/notebook_tips.py`, le coller dans un ordinateur portable Colab, et l'exécuter avec un GPU gratuit
+1. 打开 JupyterLab, créer un journal, utiliser `%timeit`Comparer la liste avec la liste compréhension) et la liste numpy créer contient 100 000 numéros aléatoires de numéros de temps de consommation
+2.  Créer un notebook qui contient simultanément Markdown et code en un seul et même élément, charger CSV、 montrer les données(DataFrame) et dessiner des cartes。 puis exécuter内核(Kernel)> Retourner et exécuter tout (Restart & Run All), vérifier qu'il peut exécuter de haut en bas
+3. Il va`code/notebook_tips.py`Le code est collé à Colab 笔记本, utilisez gratuitement la GPU 运行
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。**- Je veux le faire .`jupyter lab`Œuvre de JupyterLab, deux projets seront mis en œuvre dans leur propre`%timeit`Les deux unités utilisent la même taille de 100 000 et s'assurent que la comparaison est la même quantité de travail.
+
+**练习 2。**- Je veux le faire .`pd.read_csv`读取数据,把数据写在单元格最后一行显示出来,并使用 `df.plot()`Ou un plan de calcul de chaque élément doit afficher un numéro, et il ne peut y avoir d'erreur.
+
+**练习 3。**粘贴代码前先在 Colab 选择 Runtime > Modifier le type de runtime > GPU──当 `code/notebook_tips.py`Chaque fonction est imprimée et sortie et est en un seul et même format.`torch.cuda.is_available()`Retour`True`时,说明运行正确──
+
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Kernel | "The thing running my code" | A separate Python process that executes cells and keeps variables in memory |
-| Cell | "A code block" | An independently runnable unit in a notebook, either code or markdown |
-| Magic command | "Jupyter tricks" | Special commands prefixed with `%` or `%%` that control the notebook environment |
-| `.ipynb` | "Notebook file" | A JSON file containing cells, outputs, and metadata. Stands for IPython Notebook |
+| 内核（Kernel） | “运行代码的东西” | 执行单元格并在内存中保留变量的独立 Python 进程 |
+| 单元格（Cell） | “代码块” | 笔记本中可独立运行的单元，内容是代码或 Markdown |
+| 魔法命令（Magic Command） | “Jupyter 技巧” | 以 `%` 或 `%%` 开头、用于控制笔记本环境的特殊命令 |
+| `.ipynb` | “笔记本文件” | 包含单元格、输出和元数据的 JSON 文件，名称代表 IPython Notebook |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [JupyterLab Docs](https://jupyterlab.readthedocs.io/)pour l'ensemble complet de fonctionnalités
-- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html)pour les limites et les caractéristiques spécifiques à Colab
-- [28 Jupyter Notebook Tips](https://www.dataquest.io/blog/jupyter-notebook-tips-tricks-shortcuts/)pour les raccourcis utilisateurs d'alimentation
+- [JupyterLab 文档](https://jupyterlab.readthedocs.io/), connaître les fonctionnalités complètes
+- [Google Colab 常见问题](https://research.google.com/colaboratory/faq.html), connaître les limites et fonctionnalités spécifiques de Colab
+- [28 个 Jupyter Notebook 技巧](https://www.dataquest.io/blog/jupyter-notebook-tips-tricks-shortcuts/), comprendre l'opération rapide de l'utilisateur
