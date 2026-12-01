@@ -1,131 +1,132 @@
-# المخططات المبدئية للوكلاء
+# 智能体初始化脚本(مخططات التشغيل للوكلاء)
 
-> كل جلسة تبدأ باردة تدفع ضريبة العميل يقرأ نفس الملفات، يحاول نفس المساحات، ويعيد اكتشاف نفس المسارات، ويقوم النص الإبتدائي بدفع الضريبة مرة واحدة ويكتب الإجابات في الدولة.
+> كل جلسة بدء بارد يجب أن تدفع تكاليف التأهيل: الذكاء يقرأ نفس الملفات، ويجرب نفس البحث، ويجد نفس الطريق، ويدفع كتاب البداية مرة واحدة فقط، ويكتب الإجابة في حالة،
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 34 (Repo Memory)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台），第 14 阶段 · 34（仓库记忆）
+**Time:** 约 45 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- تحديد العمل الذي لا ينبغي على العميل أن يقوم به مرة أخرى في كل جلسة
-- بناء رسم الخط الأولية المحددة التي تدرس وقت تشغيل، والاعتمادات، وصحة الاسترداد.
-- استمر في نتائج المسح حتى يقرأها العميل بدلاً من إعادة التحقق
-- فشل بصوت عال وسرعان و بمكان واحد للنظر عندما تفشل التشغيل
+- 识别智能体每会话都不应重复做的工作──
+- بناء المخططات الأولية للتأكد، والبحث عن التشغيل 
+- 持久化探测结果,让智能体读取,而不是重跑检查──
+- عندما يفشل البداية، فان الفشل سريع، ويحقق مكان واحد.
 
-## المشكلة
+## مشكلة (المشكلة)
 
-فتح جلسة. يقوم الوكيل بتخمين نسخة Python. يخطئ أمر الاختبار. يرد قائمة الجذر repo خمس مرات للعثور على نقطة الدخول. يحاول استيراد حزمة غير مثبتة. يسأل المستخدم أين تعيش ملف التكوين. بحلول الوقت الذي يقوم به بتحرير حقيقي، ذهب عشرة آلاف رمز إلى عمل الإعداد الذي كان ينبغي أن يكون نصًا واحدًا.
+打开会话,智能体猜 Python 版本、猜测命令、列五次仓库根目录寻找入口、尝试导入未安装包、问用户配置文件在哪里──等到真正修改,已花了一万字元做本应由单脚本完成的准备工作──
 
-الإصلاح هو نص إبتدائي واحد يتم تشغيله قبل أن يقوم العميل بأي شيء آخر ويكتب`init_report.json`العميل يقرأ عند بدء العمل
+حل هو كتاب بدائي: عمل قبل أي شيء آخر في جهاز الذكاء، كتابة كتابة عندما يبدأ القراءة`init_report.json`.
 
-## المفهوم
+## مفهوم (المفهوم)
 
 ```mermaid
 flowchart TD
-  Start[Session Start] --> Init[init_agent.py]
-  Init --> Probes[probe runtime / deps / paths / env / tests]
+  Start[会话开始] --> Init[init_agent.py]
+  Init --> Probes[探测运行时与依赖与路径与环境与测试]
   Probes --> Report[init_report.json]
-  Report --> Decision{healthy?}
-  Decision -- yes --> Agent[Agent Loop]
-  Decision -- no --> Halt[fail loud, halt, surface to human]
+  Report --> Decision{健康?}
+  Decision -- 是 --> Agent[智能体循环]
+  Decision -- 否 --> Halt[明确报错并中止并告知人工]
 ```
 
-### ما يبحث عنه النص الإبتدائي
+### ابتداءة كتابة بحث ماذا
 
-| Probe | Why it matters |
+| 探测项 | 为什么重要 |
 |-------|----------------|
-| Runtime versions | Wrong Python or Node version means silent wrong-version bugs |
-| Dependency availability | A missing package later costs ten times the cost of catching it now |
-| Test command | The agent must know how to verify; if the command is missing the workbench is broken |
-| Repo paths | Hard-coded paths drift; resolve them once and pin |
-| Environment variables | Missing `OPENAI_API_KEY` is a failure surface, not a runtime mystery |
-| State + board freshness | Stale state from a crashed session is a footgun |
-| Last-known-good commit | Anchor for the handoff diff at the end of the session |
+| 运行时版本 | 错误 Python 或 Node 版本会产生静默版本缺陷 |
+| 依赖可用性 | 稍后才发现缺包，成本是现在捕获的十倍 |
+| 测试命令 | 智能体必须知道如何验证；命令缺失说明工作台损坏 |
+| 仓库路径 | 硬编码路径会漂移，应一次解析并固定 |
+| 环境变量 | 缺少 `OPENAI_API_KEY` 是明确失效点，不是运行时谜团 |
+| 状态与任务板新鲜度 | 崩溃会话留下的陈旧状态易造成误操作 |
+| 最后已知正常提交 | 会话结束时交接差异的锚点 |
 
-### الفشل بصوت عال، الفشل بسرعة، الفشل في مكان واحد
+### 明确、快速、集中地失败 ((فشل بصوت عال، فشل بسرعة، فشل في مكان واحد)
 
-فشل الصناعة يعني توقف وظهور على سطح الإنسان لا "الوكيل سوف يكتشف ذلك".
+探测失败就停止并向人报告,不接受智能体会想办法──初始化的目的就是工作台损坏时拒绝启动──
 
-### غير قادر
+### 等性(مستقل)
 
-إضغط على المخطط مرتين على التوالي، يجب أن تكون المخطط الثاني غير عملي إلا لوضع علامة زمنية جديدة، فالتخلف هو ما يسمح لك بتوصيل النص إلى CI، أو الركاب، أو أمر إضافة المهام قبل المهام.
+连续运行两次,第二次除更新时间,应不发生变化──等性让脚本能连接CI、子或任务前斜命令──
 
-### القواعد البدائية مقابل القواعد الإبتدائية
+### أولى إطلاق و إطلاق قواعد (Init versus startup rules)
 
-القواعد (المرحلة 14 · 33) تصف ما يجب أن يكون صحيحاً للعمل. إن إينيت هو النص الذي يثبت أن هذه القواعد يمكن التحقق منها. القواعد دون إينيت تصبح "توخي الحذر". إن إينيت دون قواعد تصبح فشلاً مشمساً.
+قواعد (١٤ 阶段 · 33) ينص على أن العمل يجب أن يلبي شروط، والكتاب الإبداعي يضمن أن هذه القواعد يمكن فحصها.
 
 ```figure
 wb-init-probes
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`أدوات `init_agent.py`:
+`code/main.py` تحقيق `init_agent.py`:
 
-- خمسة صواريخ: إصدار بيثون، قائمة الاعتمادات عبر `importlib.util.find_spec`, قابلية تحديد القيادة الاختبارية , مطلوبة البيئة , طازجة الملفات الحكومية
-- كل صفقة تعود`(name, status, detail)`. . .
-- النص يكتب`init_report.json`مع مجموعة الص Sonda كاملة وتخرج غير صفر إذا فشلت أي ص Sonda بقوة الكتل.
+- 五项探测:بايتون 版本、通过 `importlib.util.find_spec`检查列出的依赖、测试命令能否解析、必需环境变量、状态文件新鲜度──
+- كل مرة`(name, status, detail)`.
+- 写入包含全部探测结果的 `init_report.json`عندما يفشل أي اختبار من مستويات الحظر، فإن إرجاع الرمز يكون غير صفر.
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-النص يطبع جدول المراقبة، يكتب`init_report.json`و يخرج من الصفر على المسار السعيد أو غير الصفر مع قائمة من الفشل في الصفحات
+脚本打印探测表,写入 `init_report.json`• الطريق الطبيعي يسير إلى صفر الخروج، وإلا فإن قائمة الفشل في البحث لم تكن صفر الخروج.
 
-## أنماط الإنتاج في البرية
+## نمط الإنتاج في البرية)
 
-ثلاثة أنماط تفصل نص مفيد من حفل.
+تلي ثلاثة ممارسات تجعل الكتابة المبدئية تعمل بشكل عملي ، لتجنب أن تصبح رسمية عادية.
 
-**Last-known-good commit anchoring.**إثبات الالتزام الحالي ضد `LKG`الملف الذي تم كتابته على آخر عملية دمج ناجحة. إذا تجاوز الفوارق ميزانية (ملفات افتراضية 50) ، فرفض البدء وتطلب من الإنسان التصديق على الخط الأساسي الجديد. هذا ما يستخدمه مراجعة AI Code Review في Cloudflare لتنظيم وكلاء المراجعة: كل جلسة مراجعة تربط ضد نفس الخير المعروف الأخير ولا تجذب أبداً المركبات عبر الجلسات.
+**锚定最后已知正常提交。**سوف يتم تقديمها حالياً مع النجاح الأخير`LKG`文件对照──如果差异超过预算,默认 50 文件,拒绝启动并要求人工认可新基线──这是Code Review Cloudflare AI لإجراء مراجعة محددة لجميع الذكاء: كل مراجعة إجراءات 定 نفس النقطة الطبيعية المعروفة الأخيرة, لا تجعل المحادثات تتحرك تجميعاً──
 
-**Lock files with TTL.**اكتب`prereqs.lock`بعد مرور المراقبة الأولى الناجحة. الثقة في القفل لمدة N ساعات (24 ساعة افتراضي) والفوت الأقراص الثمينة. النص الإبتدائي يقرأ القفل أولاً؛ إذا كان طازجاً ومشورة التبعية تتطابق مع الهاش، فإنه يختصر الدوائر. هذا هو نفس النمط الذي يستخدمه دوكر لخزائن الطبقة: أجهزة التحفظ غير قادرة + محتوى الهاش = فوت.
+**带生存时间（TTL）的锁文件。**首次探测全部成功后写入 `prereqs.lock`◊ بعد续运行在 N 小时内信任锁,默认 24 小时,跳过昂贵探测.
 
-**No network, no LLM, no surprises in the hot path.**أجهزة اختبار البداية هي التوصيلات التحديدية. أجهزة اختبار التي تدعو لـ LLM لتصنيف الفشل أو التي تضرب خدمة خارجية للتحقق من الترخيص ليست أجهزة اختبارية؛ إنها تدفق عمل. إذا استغرق أجهزة اختبار أكثر من ثلاث ثوانٍ في عملية جافة، فاعالج ذلك كرائحة لوحة العمل وإما نقلها من init أو حفظ نتيجته.
+**热路径无网络、无 LLM、无意外。**التفتيش الأولى هو العمل الأساسي للتأكد. تدخل LLM 分类 فشل، أو زيارة خدمات خارجية.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-في الإنتاج:
+生产中:
 
-- **Claude Code hooks.** `pre-task`هوك يطلب نص الإبتدائي ويرفض إطلاق العميل إذا فشل
-- **GitHub Actions.**أ`setup-agent`العمل يدير النص الإبتدائي، عمل العميل يعتمد عليه.
-- **Docker entrypoint.**يحوي حاوية الوكيل النص الإبتدائي قبل تنفيذ وقت تشغيل الوكيل؛ تسجل سطح الفشل.
+- **Claude Code 钩子。** `pre-task`子调用初始化脚本,失败就拒绝启动智能体──
+- **GitHub Actions。** `setup-agent`作业运行初始化脚本,智能体作业依赖于它.
+- **Docker 入口点。**حاوية الذكاء أولاً تشغيل ابتداء، إعادة تنفيذ
 
-النص الإصداري محمول لأنه لا يطلق مكالمات إلى إطار معين. يمكن أن يلفها بش أو Make أو ملف المهام.
+ابتداء كتابة الكتب لا تستخدم إطار محدد، لذلك يمكن نقلها.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-init-script.md`يقوم بإجراء مقابلات مع المشروع، ويعدّ عمل إعداده إلى صواريخ، ويعرض رسالة محددة للمشروع `init_agent.py`بالإضافة إلى سير عمل المعلومات الذي يديره قبل أي خطوة العميل.
+`outputs/skill-init-script.md`调研项目,将准备工作归类为探测,输出项目特定 `init_agent.py`مع CI 工作流,在任何智能体步骤前运行.
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة صواريخ تفيد الالتزام الحالي ضد آخر معروف-جيد التزام ويرفض البدء إذا أكثر من 50 ملف تغير.
-2. سلك النص للكتابة `prereqs.lock`ورفض البدء إذا كان القفل قد تجاوز السبع أيام.
-3. إضافة`--fix`العلم الذي يثبت تلقائيًا الاعتمادات المفقودة على المطور ولكن لا يعدل أبداً الاعتمادات على الوقت التشغيلي دون موافقة
-4. نقل المراقبة من وظائف مشفرة إلى سجل "يامل"
-5. إضافة ميزانية توقيت لكل صفقة، صفقة تستمر لأكثر من ثلاث ثوانٍ هي رائحة من مكتب العمل.
+1. إضافة الاختبار، مقارنة مع المقدم الحالي والآخر المقدم العادي المعروف، أكثر من 50 تغييرات في الملفات رفض البدء.
+2. 让脚本写 `prereqs.lock`، لا تزيد عن سبعة أيام رفض البدء
+3. إضافة`--fix`标志,自动安装缺失开发依赖,但未经批准绝不修改运行依赖
+4. سوف تحصل على دراسة من وظيفة الترميز الصلبة إلى YAML
+5. لكل عملية إضافة ميزانية الوقت، أكثر من ثلاث ثوانٍ هي
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Probe | "A check" | A deterministic function returning `(name, status, detail)` |
-| Init report | "Setup output" | JSON written next to state with the probe results |
-| Idempotent | "Safe to re-run" | Two runs in a row produce identical reports modulo timestamp |
-| Fail loud | "Don't swallow" | Halt and surface to the human; no silent fallback |
-| Setup tax | "Bootstrap cost" | The tokens the agent spends per session rediscovering the obvious |
+| 探测（Probe） | “检查” | 返回 `(name, status, detail)` 的确定性函数 |
+| 初始化报告（Init report） | “准备输出” | 写在状态旁、包含探测结果的 JSON |
+| 幂等（Idempotent） | “可安全重跑” | 连续两次报告除时间戳外完全相同 |
+| 明确失败（Fail loud） | “不要吞错” | 停止并向人报告，不静默回退 |
+| 准备成本（Setup tax） | “引导成本” | 智能体每个会话重新发现显而易见内容消耗的词元 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [GitHub Actions, composite actions for setup](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html) التزامات مسبقة + عمليات التحقق من المعلومات المتقدمة
-- [Augment Code, How to Build Your AGENTS.md (2026)](https://www.augmentcode.com/guides/how-to-build-agents-md) توقعات init
-- [Codex Blog, Codex CLI Context Compaction](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) بدء جلسة كـ " init " ذو الاكتئاب
-- المرحلة 14 · 33  القاعدة المحددة هذه النص يسمح
-- المرحلة 14 · 34  الملف الحكومي هذه النص بذور
-- المرحلة 14 · 38  بوابة التحقق إمدادات النص الإبتدائي
-- المرحلة 14 · 40  التسليم الذي يستغرق آخر ما يعرفه من الخير في تقرير init
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [GitHub Actions：用于准备工作的复合动作（Composite actions for setup）](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
+- [microservices.io，GenAI 开发平台：护栏（Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html): تقديم قبل مع الاختبار الإجتماعي كبدء
+- [Augment Code《如何构建 AGENTS.md》（How to Build Your AGENTS.md，2026）](https://www.augmentcode.com/guides/how-to-build-agents-md): ابتداءية
+- [Codex Blog《Codex CLI 上下文压缩》（Codex CLI Context Compaction）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/): سوف يبدأ الاجتماع كبدء من الضغط
+- 第14 阶段 · 33: مجموعة قواعد تشغيل هذا الكتاب
+- 第14 阶段 · 34: حالية البداية
+- 第14 阶段 · 38: إعداد كتاب الإعدادات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات الإجراءات
+- 第14 阶段 · 40: الاتصال في آخر نقطة طبيعية معروفة في تقرير الاستهلاك الأول

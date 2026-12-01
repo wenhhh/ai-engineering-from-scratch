@@ -1,123 +1,124 @@
-# نموذج الممثل للعملاء رسائل غير متزامنة وأوقات تشغيل من نوعها
+# 智能体的参与者模型:异步消息与带类型运行时(نموذج الممثل للوكلاء  رسائل غير متزامنة وتسجيلات تشغيل)
 
-> وكلاء كجهات الفاعلة: تبادل رسائل غير متزامنة، ومعالجي الحدث القائمة على التحكم، عزل الأخطاء، التزامن الطبيعي. قام AutoGen v0.4 (Microsoft Research، يناير 2025) بإعادة تصميم ترتيب وكلاء حول هذا النموذج. أصبح الإطار الآن في وضع الصيانة، مع Microsoft Agent Framework (مشاهدة مسبقة عامة أكتوبر 2025) كخلفة إنتاجها.
+> 将智能体视为参与者(Actor):异步消息交换、事件驱动处理器、故障隔离和自然并发──AutoGen v0.4(Microsoft Research,2025 年 1 月) حول هذا النموذج إعادة تصميم تنظيم الذكاء ؛ هذا الإطار موجود في وضع الحفاظ على النموذج ، Microsoft Agent Framework(2025 年 10 月 公开预览) هو من تولدها الراجع──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- وصف نموذج الممثل: العملاء كممثلين، الرسائل كمؤسسات التحكم الوحيدة، عزلة الفشل لكل ممثل.
-- اسم ثلاثة طبقات API في AutoGen v0.4  Core، AgentChat، Extensions  وما هي كل منها.
-- شرح لماذا إنفصال إرسال الرسالة عن التدريب يمنح عزل عن الأخطاء وتزامن طبيعي.
-- تنفيذ وقت تشغيل محرك stdlib في Python و نقل تدفق مراجعة كود اثنين من الوكلاء عليه.
+- 描述参与者模型(Actor model):智能体即参与者,消息是唯一进程间通信(IPC)方式, كل مشارك单独隔离故障。
+- تقول عن ثلاثة طبقات API من AutoGen v0.4:Core、AgentChat、Extensions، وفقًا لأغراضها
+- 解释为什么将消息传递与处理解,可以提供故障隔离和自然并发
+- عندما يستخدم Python المعايير لتنفيذ تشغيل المشاركين، فإنه سوف ينتقل إلى أعلى منه.
 
-## المشكلة
+## مشكلة (المشكلة)
 
-معظم إطار العملاء متزامن: يقوم وكيل واحد بإنتاج وكيل واحد استهلك، في كومة مكالمات. فشل تصطدم كومة. يتم تشغيل التنافس. يتطلب التوزيع إعادة الكتابة.
+فمعظم الإطار الذكي هو متوافق: إنتاج جسم ذكي، الاخر استهلاك، كل شيء في حالة تدوين.
 
-الإجابة من AutoGen v0.4: نموذج الممثل. كل وكيل هو ممثل مع صندوق بريدية خاصة. الرسائل هي التفاعل الوحيد. وقت تشغيل يفرق التسليم من التعامل. الفشل عزل إلى ممثل واحد. التنافسية هي الأصلية. التوزيع هو مجرد نقل مختلف.
+الإجابة في AutoGen v0.4 هي نموذج المشاركين. كل جهاز ذكي هو المشاركين الذين يملكون صندوق استلام خاص. الإعلام هو الوسيلة الوحيدة للتفاعل، وسيتم تسليمها مع التفاهم في عملية التشغيل.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### الممثلين
+### المشاركون (الممثلين)
 
-الممثل لديه:
+المشاركون:
 
-- دولة خاصة (لم تلمسها مباشرة من الخارج)
-- صندوق البريد (صف الرسائل).
-- المدير:`receive(message) -> effects`حيث يمكن أن تكون الآثار "رد"، "رسلها إلى ممثل آخر"، "تحدث عن ممثل جديد"، "تحديث حالة"، "وقف نفسك".
+- حالة خاصة، لا يمكن للخارج الوصول مباشرة
+- الصندوق المقبل) ،即消息队列。
+- المعدل:`receive(message) -> effects`, يمكن أن يكون التأثير هو إرسالها إلى المشاركين الآخرين إنشاء المشاركين الجدد تحديث الحالة وقف نفسه
 
-لا يمكن للاعبين أن يشاركوا ذاكرتهم، يمكنهم فقط إرسال رسائل
+لا يمكن للمشاركين أن يشاركوا في الحفظ، فقط بإمكانهم إرسال رسائل.
 
-### ثلاث طبقات من API
+### 三个 API 层(ثلاثة طبقات API)
 
-AutoGen v0.4 تقسم سطحها إلى ثلاثة:
+سيتم تقسيم المواصلات إلى ثلاث طبقات:
 
-1. **Core.**إطار عمل منخفض المستوى. `AgentRuntime`،`Agent`،`Message`،`Topic`تبادل رسائل غير متزامنة، محركة على الأحداث
-2. **AgentChat.**API عالية المستوى القائمة على المهام (بدل من ConversableAgent في v0.2). `AssistantAgent`،`UserProxyAgent`،`RoundRobinGroupChat`،`SelectorGroupChat`. . .
-3. **Extensions.**التكاملات  OpenAI، Anthropic، Azure، الأدوات، الذاكرة.
+1. **Core。**الإطار المشارك الأساسي،`AgentRuntime`.`Agent`.`Message`.`Topic`                                                                                                                                                                                                                                                              
+2. **AgentChat。**任务驱动的高层 API,替代 v0.2 的可交谈的代理──包含 `AssistantAgent`.`UserProxyAgent`.`RoundRobinGroupChat`.`SelectorGroupChat`.
+3. **Extensions。**集成层,包括 OpenAI、Anthropic、Azure、工具和记忆──
 
-### لماذا تفصل الارتباط مهم
+### لماذا تفصل مهمة
 
-في النموذج v0.2 ، الاتصال `agent_a.chat(agent_b)`يمنع العامل_أ حتى يعود العامل_ب. في v0.4`send(agent_b, msg)`يضع الرسالة في صندوق البريد الخاص بالعميل ويرجع وقت التشغيل بعد ذلك
+في v0.2 模型中,调用 `agent_a.chat(agent_b)`سأقوم بمواصلة إيقاف العميل حتى يعود العميل`send(agent_b, msg)`سوف يعود المعلومات إلى صندوق استلام العميل مباشرة بعد أن يتم إرسالها لاحقاً.
 
-- **Fault isolation.**العميل B الإصطدام لا يصل إلى الإصطدام العميل A  الوقت الإجراء يلتقط الفشل في عامل B ويقرر ما يجب القيام به (التسجيل، محاولة ثانية، الخطوط الميتة).
-- **Natural concurrency.**العديد من الرسائل في الطيران في وقت واحد ؛ الممثلين معالجة صندوق البريد في نفس الوقت.
-- **Distribution-ready.**صندوق البريد + النقل هو نفس الاستخفاف سواء كان الفاعل في العملية أو على مضيف آخر.
+- **故障隔离（Fault isolation）。**智能体 B 崩 不会使智能体 A 崩;运行时捕获B 处理器的失败,再决定如何处理,如记录、重试、送进死信队列。
+- **自然并发（Natural concurrency）。**في الوقت نفسه، هناك العديد من المعلومات في الطريق، المشاركون المختلفون لم يصلوا لمعالجة صندوق استلامهم الخاص.
+- **适合分布式（Distribution-ready）。**سواء كان المشارك في نفس العملية أو على جهاز آخر، صندوق المراسلات + الإرسال هي نفس الاستمثال.
 
-### التوبولوجيات
+### 拓(المواقع)
 
-- **RoundRobinGroupChat.**العملاء يتناوبون في دورة ثابتة
-- **SelectorGroupChat.**وكيل المنتخب يختار من يذهب بعد بناء على سياق المحادثة
-- **Magentic-One.**فريق مرجع متعدد الوكلاء للتصفح عبر الويب، تنفيذ الشفرة، معالجة الملفات، مبني على "الوكيلات".
+- **RoundRobinGroupChat。**智能体按固定顺序轮流执行──
+- **SelectorGroupChat。**选择器智能体根据对话上下文决定下一位执行者──
+- **Magentic-One。**面向网页浏览、代码执行、文件处理参考多智能体团队,建立在 AgentChat 之上──
 
-### الملاحظة
+### 可观测性(الملاحظة)
 
-دعم OpenTelemetry مدمج. كل رسالة تنشر فترة ؛ الاتصالات الأداة تحمل `gen_ai.*`الصفات حسب اتفاقيات OTel GenAI الارضية لعام 2026 (الدرس 23).
+内置 OpenTelemetry 支持──每条消息输出一个跨度(Spanish),工具调用按照 2026 年 OTel GenAI 语义约定(第 23 课) 携带 `gen_ai.*`属性
 
-### حالة: وضع الصيانة
+### 状态:维护模式(حالة: وضع الصيانة)
 
-أوائل 2026: أوتوجين v0.7.x مستقرة للبحث والنموذج الأول. تحولت مايكروسوفت التطوير النشط إلى Microsoft Agent Framework ، خليفة الإنتاج (المتصفح العام 1 أكتوبر 2025 ؛ تم استهداف 1.0 GA بنهاية الربع الأول 2026). أنماط أوتوجين تتقدم نظيفة  نموذج الممثل هو الفكرة الدائمة.
+في أوائل عام 2026، تم تحديد AutoGen v0.7.x ، يمكن استخدامها في البحث والنموذج الأصلي. Microsoft سوف تقوم بتطوير التركيز على الانتقال نحو منتجات التنفيذية التي تنتجها Microsoft Agent Framework.
 
 ```figure
 actor-mailbox
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`يطبق وقت تشغيل الممثل STDlib:
+`code/main.py`实现标准库参与者运行时:
 
-- `Message` تحميل مفيد مع `sender`،`recipient`،`topic`،`body`. . .
-- `Actor` مجردة مع `receive(message, runtime)`. . .
-- `Runtime`حلقة الحدث مع صف مشترك، التسليم، عزل الفشل.
-- عرض عرض ممثليين:`ReviewerAgent`رمز المراجعات`ChecklistAgent`يدير قائمة تفقد؛ يتبادلون الرسائل حتى يتوافقون.
+- `Message`:带类型载荷,包含 `sender`.`recipient`.`topic`.`body`.
+- `Actor`:带 `receive(message, runtime)`من الاختصار
+- `Runtime`: يتضمن سلسلة مشاركة، وتقديم، وتحركات الحدث المفصلة
+- 双参与者演示:`ReviewerAgent`评审代码،`ChecklistAgent`运行检查清单;两者交换消息直到达成共识.
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-يظهر البصمة إرسال الرسالة، فشل محاكي في أحد الفاعلين الذي لا يضرب الآخر، وتقارب في حكم مشترك.
+轨迹展示消息投递、 أحد المشاركين يحدث مثل فاشل والآخر لا ينهار، وكذلك الطرفين تلقى إلى استنتاج مشترك
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-- **AutoGen v0.4/v0.7**(صيانة)  مستقرة للبحث، النماذج الأولية، أنماط متعددة الوكلاء.
-- **Microsoft Agent Framework** خليفة الإنتاج (مشاهدة عامة أكتوبر 2025) ؛ نفس أفكار الممثلين في نموذج في API تم تجديدها.
-- **LangGraph swarm topology**(الدرس 13)  نمط مماثل من خلال التبرع بالوسائل المشتركة.
-- **Custom actor runtime** عندما تحتاج إلى نقل محدد (NATS، RabbitMQ، gRPC).
+- **AutoGen v0.4/v0.7**(维护中): دعم ثابت للبحث، النوع الأصلي، والنموذج المتعدد الذكاء
+- **Microsoft Agent Framework**: توليد继任者,2025 年 10 月公开预览; استخدام نفس المشاركين في API المحدثة
+- **LangGraph 群体拓扑（Swarm topology）**(第 13 课): من خلال مشاركة الأدوات التواصل لتحقيق نموذج مشابه
+- **自定义参与者运行时（Custom actor runtime）**: تحتاج إلى نقل محدد، مثل NATS、RabbitMQ、gRPC‬
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-actor-runtime.md`يخلق وقت تشغيل اللاعبين الحد الأدنى بالإضافة إلى نموذج فريق (RoundRobin أو Selector) لمهمة متعددة الوكلاء المعينة.
+`outputs/skill-actor-runtime.md`وذلك لتحديد العديد من المهام الذكية لإنتاج أقل مشاركين في عملية التشغيل و نموذج الفريق، يمكن اختيار RoundRobin أو Selector.
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة صف من الحروف الميتة: عندما يرفع المدير، وقع الرسالة الفاشلة للتفتيش البشري. كم مرة يتم ضرب DLQ في لعبةك؟
-2. تنفيذ`SelectorGroupChat`: ممثل المنتخب يختار من يعالج الرسالة التالية بناءً على حالة المحادثة.
-3. إضافة النقل الموزع: تبادل صف في العملية لمخادم JSON-over-HTTP حتى يتمكن اللاعبون من تشغيل عمليات منفصلة.
-4. إرسال فترة OTel لكل رسالة (أو إرسال بدون عمل).`gen_ai.agent.name`،`gen_ai.operation.name`في الدروس الثالثة والعشرين
-5. اقرأ رسالة المعماريات في AutoGen v0.4 ، وقل لعبةك إلى الواقع`autogen_core`ما الذي تخطيته المهم في الإنتاج؟
+1. 添加死信队列(مرة الخطاب الميتة،DLQ): المعدل يرمي خارج الغير عادية، سوف يفشل المعلومات لفترة لاحق، لتحقيقات اصطناعية.
+2.  تحقيق `SelectorGroupChat`: اختيارات المشاركين حسب الحالة المحادثة اختيار من يعالج
+3. 添加分布式传输: باستخدام JSON-over-HTTP  الخادم استبدال العملية داخل صفوف، حتى المشاركين يمكن أن تعمل في مختلف العمليات.
+4. وذلك في ظل أنّه لا يوجد أيّ عمل بديل لتحقيقه.`gen_ai.agent.name`.`gen_ai.operation.name`.
+5. 阅读AutoGen v0.4 架构文章──将玩具实现迁移到真实 `autogen_core`أيّة مادة مهمة في الإنتاج تُفوتك؟
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Actor | "Agent" | Private state + inbox + handler; no shared memory |
-| Message | "Event" | Typed payload; the only way actors interact |
-| Inbox | "Mailbox" | Per-actor queue of pending messages |
-| Runtime | "Agent host" | Event loop that routes messages and isolates failures |
-| Topic | "Channel" | Named publish-subscribe route between actors |
-| Fault isolation | "Let it crash" | One actor failing does not crash others |
-| RoundRobinGroupChat | "Fixed-rotation team" | Agents take turns in order |
-| SelectorGroupChat | "Context-routed team" | Selector picks who goes next |
-| Magentic-One | "Reference team" | Multi-agent squad for web + code + files |
+| 参与者（Actor） | “智能体” | 私有状态 + 收件箱 + 处理器，没有共享内存 |
+| 消息（Message） | “事件” | 带类型载荷，是参与者唯一交互方式 |
+| 收件箱（Inbox） | “邮箱” | 每参与者的待处理消息队列 |
+| 运行时（Runtime） | “智能体宿主” | 路由消息并隔离故障的事件循环 |
+| 主题（Topic） | “通道” | 参与者间命名的发布订阅路由 |
+| 故障隔离（Fault isolation） | “让它崩溃” | 单个参与者失败不会使其他参与者崩溃 |
+| RoundRobinGroupChat | “固定轮转团队” | 智能体按顺序轮流执行 |
+| SelectorGroupChat | “上下文路由团队” | 选择器决定下一位执行者 |
+| Magentic-One | “参考团队” | 面向网页、代码、文件的多智能体团队 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/) البند لإعادة التصميم
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) بديل على شكل الرسم البياني
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) تمتد AutoGen الإصدارات الافتراضية
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/): إعادة تصميم المقالة
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview): تغييرات في النمط
+- [OpenTelemetry GenAI 语义约定（Semantic conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/):AutoGen 默认输出跨度──

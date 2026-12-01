@@ -1,131 +1,132 @@
-# حلقات ردود الفعل في الوقت الذي يتم تشغيلها فيه
+# 运行时反循环(الدورات الإجابة في الوقت الجاري)
 
-> العملاء الذين لا يرون خروج الأوامر الحقيقية تخمين. ركن ردود الفعل يلتقط stdout ، stderr ، رمز الخروج ، والتوقيت في سجل مهيكلي يمكن أن يقرأ الجولة التالية. ثم يتفاعل العميل مع الحقائق بدلاً من التنبؤ به الخاص بالحقائق.
+> لا يصل إلى النتائج الحقيقية للقيام بالتحديد. في الواقع، فإن النتائج التي تلقاها هي حقيقة، وليس توقعاتها ذاتية.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 35 (Init Script)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 35（初始化脚本）
+**Time:** 约 50 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- تمييز تعليقات الوقت التشغيلي عن تلميترات الملاحظة.
-- قم ببناء مدرب تعليق يلف الأوامر القذيفة ويستمر السجلات المهيكلة.
-- قم بتقليص الخروج الكبيرة بشكل محدد بحيث يبقى الحلقة ضمن ميزانية الرمز.
-- رفض التقدم في الحلقة عندما تفتقر الرجوع.
+- 区分运行时反与可观测性遥测──
+- 构建封装 shell 命令并持久化结构化记录的反运行器──
+- 确定性地截断大型输出, بحيث الحلقة تبقى في الكلمات الميزانية.
+- عدم وجود ضغط في الوقت المناسب
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يقول الوكيل "تجربة الآن". الرسالة التالية تقول "كل الاختبارات تمر". الحقيقة هي أنه لم يتم إجراء أي اختبار. الوكيل تخيل الخروج، أو قام بإجراء الأمر ولم يقرأ النتيجة، أو قرأ النتيجة وقطع خط الفشل بصمت.
+智能体说现在运行测试,下一条消息说全部测试通过──实际却没有运行任何测试──它可能想象出,也可能运行命令却没有读取结果,或读取后截断失败行──
 
-يقوم متسابق ردود الفعل بإزالة الفجوة. كل أمر يمر عبر المتسابق. كل سجل يحمل الأمر، والمسجلات التي تم التقاطها stdout و stderr، والرقم الخروج، ومدة ساعة الجدار، وملاحظة وكيل واحد. يقرأ الوكيل السجل في الجولة التالية. بوابة التحقق يقرأ السجلات في نهاية المهمة.
+反运行器(Feedback Runner) إزالة هذا العجز. كل أمر تمر عبر جهاز التشغيل. كل سجل يحتوي على أوامر.
 
-## المفهوم
+## مفهوم (المفهوم)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Runner[run_with_feedback.py]
+  Agent[智能体循环] --> Runner[run_with_feedback.py]
   Runner --> Shell[subprocess]
   Shell --> Capture[stdout / stderr / exit / duration]
   Capture --> Record[feedback_record.jsonl]
   Record --> Agent
-  Record --> Gate[Verification Gate]
+  Record --> Gate[验证关卡]
 ```
 
-### ما الذي يذهب في سجل المراجعة
+### 反记录包含什么(ما يذهب في سجل تعليقات)
 
-| Field | Why it matters |
+| 字段 | 重要性 |
 |-------|----------------|
-| `command` | Exact argv, no shell expansion surprises |
-| `stdout_tail` | Last N lines, deterministic truncation |
-| `stderr_tail` | Last N lines, separate from stdout |
-| `exit_code` | The unambiguous success signal |
-| `duration_ms` | Surfaces slow probes and runaway processes |
-| `started_at` | Timestamp for replay |
-| `agent_note` | One line the agent writes about what it expected |
+| `command` | 确切的参数数组，避免 shell 展开带来的意外 |
+| `stdout_tail` | 最后 N 行，确定性截断 |
+| `stderr_tail` | 最后 N 行，与标准输出分开 |
+| `exit_code` | 明确的成功信号 |
+| `duration_ms` | 暴露缓慢探测与失控进程 |
+| `started_at` | 用于回放的时间戳 |
+| `agent_note` | 智能体记录预期结果的一行备注 |
 
-### التقطيع هو تحديد
+### 截断是确定性的 ((التقاطع هو تحديد)
 
-سجل 50 ميغا بايت يدمّر الحلقة.`...truncated N lines...`لا يوجد عينة، الأجزاء التي يحتاج الوكيل لرؤيتها (خطأ نهائي، ملخص نهائي) تعيش في الذيل.
+50 MB من 日志会让循环无法正常运转.`...truncated N lines...`标记省略部分, ضمان نفس الناتج دائماً تتمثل في نفس السجل.
 
-### ردود الفعل مقابل التلفاز
+### 反与遥测(ردود تعليق مقابل قياسات التلفاز)
 
-التلفاز (مرحلة 14 · 23 ، اتفاقيات OTel GenAI) هي للمشغلين البشريين الذين يراجعون الركوبات عبر الزمن. تعود المعلومات إلى الجولة التالية من هذه الركوبات. يشتركون حقلًا ولكنهم يعيشون في ملفات مختلفة مع احتفاظ مختلف.
+遥测(Telemetry,阶段 14 · 23,OTel GenAI 约定)面向跨时间审查运行情况的人工操作者──反面向本次运行下一轮──两者共享字段,但保存在不同文件中,采用不同保留策略──
 
-### رفض التقدم دون ردود الفعل
+### 缺少反时拒绝推进 ((رفض التقدم دون ردود فعل))
 
-إذا كان الجاري يخطئ قبل أن يلتقط الخروج ، فإن السجل يحمل `exit_code: null`و`error: <reason>`يجب أن يرفض حلقة العملاء المطالبة بالنجاح في`null`لا خروج، لا تقدم
+إذا كان المُحرك في حالة إصابة قبل الخروج، سجل يحمل`exit_code: null`和 `error: <reason>` حالة الخروج`null`عندما، يجب أن يرفض دورة الذكاء أن يعلن النجاح.
 
 ```figure
 wb-feedback-loop
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`تطبيقات:
+`code/main.py`实现:
 
-- `run_with_feedback(command, agent_note)`هذا يُغلف`subprocess.run`، يحتوي على التوقف/التخفيض/الخروج/مدة، يختصر بشكل محدد، يضاف إلى `feedback_record.jsonl`. . .
-- محمول صغير ينشر JSONL إلى قائمة Python.
-- عرض تجريبي يدير ثلاثة أوامر (نجاح، فشل، بطيء) ويطبخ آخر سجل لكل أوامر.
+- `run_with_feedback(command, agent_note)`,封装`subprocess.run`, التقاط المعايير المخرجة / الخطأ المعايير / الخروج / الوقت المستهلك ، قطع التأكد ، إضافة إلى`feedback_record.jsonl`.
+- لتحميل JSONL 流式 لوارد لمتصفحات Python 小型 لواردرز
+- 运行三条命令(成功、失败、缓慢) وطباعة كل أمر آخر سجل من العرض。
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-الناتج: ثلاثة سجلات تعليقات ضمنت إلى `feedback_record.jsonl`، آخر واحد من كل خط مطبوع. التسلل الملف عبر إعادة التشغيل لرؤية الحلقة تتراكم.
+输出: إلى`feedback_record.jsonl`追加三条反记录,并直接印出各命令的最后条记录──多次重跑时查看文件尾部,可观察循环记录的累积──
 
-## أنماط الإنتاج في البرية
+## 实际生产中的模式 (أنماط الإنتاج في البرية)
 
-ثلاثة أنماط تقسيم الجاري بما فيه الكفاية للشحن.
+ثلاثة أنماط يمكن أن تعزز المُشغل، مما يجعلها تصل إلى درجة قابلة للتسليم.
 
-**Redact at write, not at read.**أي سجل يلمس stdout أو stderr يمكن أن تسرب أسرار. يرسل الجاري مرسلة تحرير قبل إضافة JSONL: خطوط شريط مطابقة `^Bearer `،`password=`،`api[_-]?key=`،`AKIA[0-9A-Z]{16}`(أو إس)`xox[baprs]-`(سلاك) إصدار في وقت القراءة هو سلاح قدم، الملف على القرص هو ما يصل إليه المهاجم. مراجعة أنماط إصدار ربع سنوي ضد الأشكال السرية الملاحظة في وقت تشغيل الإنتاج.
+**写入时脱敏（Redaction），而非读取时。**أي سجل يتعلق بمصادر أو أخطاء المعيار يمكن أن يُفضح سرا.`^Bearer `.`password=`.`api[_-]?key=`.`AKIA[0-9A-Z]{16}`(أو إس)`xox[baprs]-`(سلاك) ‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-**Rotation policy, not a single file.**كاب`feedback_record.jsonl`عند 1 MB لكل ملف ، عند الإفراط في التدفق ، قم بتدوير `.1`،`.2`، ألق`.5`. حلقة الوكيل يقرأ فقط الملف الحالي، لذلك تكلفة وقت تشغيل محدودة. تخزين الأثاث CI يحصل على مجموعة كاملة المدوارة. دون دوران الملف يصبح عنق الزجاجة في كل مكالمة محمول.
+**使用轮转策略（Rotation Policy），不要只用单一文件。**ستعمل`feedback_record.jsonl`الحد لكل ملف 1 MB؛`.1`.`.2`، تخلّلت عنّي`.5` دورة الذكاء فقط يقرأ الملفات الحالية، لذلك التكلفة عند التشغيل لها حدود.
 
-**Parent-command id for retry chains.**كل سجل يحصل`command_id`؛ محاولات إعادة حمل`parent_command_id`وإذا لم يكن هناك أي اتصال، فإن المحاولات الثانية تبدو وكأنها نجاحات مستقلة، ويخفي المراجعة تاريخ الفشل.
+**用父命令 ID 连接重试链（Retry Chains）。**كل سجل حصلت عليه`command_id`حاولي مرة أخرى أن تجعليني أبحث عن شيء آخر`parent_command_id` المراجعة  فشل محاولة  قائمة  مرحلة 14 · 40) مع التحقق من المراجعة                                                                                                                                                                                                                                                
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-أنماط الإنتاج:
+النمط الناتج:
 
-- **Claude Code Bash tool.**الأداة تمكن بالفعل من التقاط stdout ، stderr ، الخروج ، ومدة. الجاري في هذا الدروس هو المكافئ الإطار-الجهادية لأي منتج وكيل.
-- **LangGraph nodes.**لف أي عقدة القذيفة في المتدرب حتى يسجل خارج حالة الرسم البياني.
-- **CI logs.**قم بتوصيل JSONL إلى متجر الأثاث الخاص بك ؛ يمكن للمراجعين إعادة تشغيل أي أمر دون إعادة تشغيل الجلسة.
+- **Claude Code Bash 工具。**وقد تم التقاط هذه الأداة المعيار الإصدارات، والمعيار الأخطاء، والإخراجات والمدة.
+- **LangGraph 节点（Nodes）。**باستخدام جهاز التشغيل تغطية أي قذيفة 节点، دع سجلات استمر في الحفاظ على وجودها خارج حالة الصورة.
+- **CI 日志。**إرسال JSONL إلى مخزن المنتجات الإلكترونية؛ المراجع لا يحتاج إلى إعادة تشغيل المحادثة
 
-المركض هو غلاف رقيق ينجو من كل هجرة إطار لأنه يملك شكل السجل.
+运行器 مجرد غلاف ضئيل ، ولكن نظراً له نمط سجل ، يمكن أن تستمر في الاستخدام بعد كل عملية انتقال.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-feedback-runner.md`يخلق مشروع محدد `run_with_feedback.py`مع ميزانية التخفيض المناسبة، كاتب JSONL متصل بمكتب العمل، ومركز تحميل يقرأه الوكيل في كل اتجاه.
+`outputs/skill-feedback-runner.md`生成项目专属 `run_with_feedback.py`، تخصيص ميزانية قطع مناسبة، ومدخّل JSONL للعمل المشترك، وكذلك محمول الذكاء لكل دورة القراءة.
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة`cwd`حقل لكل سجل بحيث يتم التمييز بين نفس الأوامر التي تم تشغيلها من إداريات مختلفة.
-2. إضافة`redaction`خطوة تسقط خطوط متطابقة`^Bearer `أو`password=`اختبار على سجلات العجلة
-3. إجمالي القيمة`feedback_record.jsonl`حجم 1 MB عن طريق التناوب إلى `.1`،`.2`الملفات، الدفاع عن سياسة التدوير
-4. إضافة`parent_command_id`لذا تجرب سلسلة أخرى مرئية: أي أمر أنتج المدخل الذي استهلكه الأوامر التالية.
-5. قم بتوصيل JSONL إلى TUI صغير يسلط الضوء على أحدث الخروج غير الصفر. ثمانية ميزات رئيسية يجب أن تظهر TUI لتكون مفيدة في مراجعة.
+1. لـ (كل) سجل إضافة`cwd`字段,区分在不同目录运行的同一命令──
+2. إضافة`redaction`步骤,移除匹配 `^Bearer `أو`password=`يذهب. يستخدم ثابت نموذج
+3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `.1`.`.2`文件,将 `feedback_record.jsonl`总大小限制为 1 MB──说明轮转策略的依据──
+4. إضافة`parent_command_id`, اجعلي سلسلة إعادة التجربة تظهر: أي أمر ينتج التأمين التالي
+5. وإذا تم إرسال JSONL إلى واجهة المستخدم في المحطة الصغيرة ، فهي ستظهر نتائج الخروج غير الصفحية الأخيرة.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Feedback record | "Run log" | Structured JSONL entry with command, output, exit, duration |
-| Tail truncation | "Trim the log" | Deterministic head+tail capture so records fit in token budget |
-| Refuse-on-null | "Block on missing data" | The loop must not advance when `exit_code` is null |
-| Agent note | "Expectation tag" | The one-line prediction the agent writes before reading the result |
-| Telemetry split | "Two log files" | Feedback for the next turn, telemetry for the operator |
+| 反馈记录（Feedback Record） | “运行日志” | 包含命令、输出、退出码、耗时的结构化 JSONL 条目 |
+| 尾部截断（Tail Truncation） | “裁剪日志” | 确定性地捕获头尾，让记录适配词元预算 |
+| 空值即拒绝（Refuse-on-null） | “缺数据就阻止” | `exit_code` 为 null 时循环不得推进 |
+| 智能体备注（Agent Note） | “预期标签” | 智能体读取结果前写下的一行预测 |
+| 遥测分离（Telemetry Split） | “两个日志文件” | 反馈供下一轮使用，遥测供操作者使用 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [Guardrails AI x MLflow — deterministic safety, PII, quality validators](https://guardrailsai.com/blog/guardrails-mlflow)أنماط التحرير كاختبارات تراجعية
-- [Aport.io, Best AI Agent Guardrails 2026: Pre-Action Authorization Compared](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) التقاط قبل/بعد الأداة
-- [Andrii Furmanets, AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails) سطحات قابلية للملاحظة
-- المرحلة 14 · 23  اتفاقيات OTel GenAI للجهة التليميترية
-- المرحلة 14 · 24  منصات مراقبة العامل (لانغفوز، فينيكس، أوبيك)
-- المرحلة 14 · 33  القاعدة التي تتطلب ردود الفعل قبل الإعلان عن الانتهاء
-- المرحلة 14 · 38  بوابة التحقق التي تقرأ JSONL
+- [OpenTelemetry GenAI 语义约定（Semantic Conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [Guardrails AI x MLflow：确定性安全、个人身份信息与质量验证器（Deterministic Safety, PII, Quality Validators）](https://guardrailsai.com/blog/guardrails-mlflow) وضعية التخفيف كاختبار العودة
+- [Aport.io：2026 年最佳 AI 智能体护栏，行动前授权比较（Best AI Agent Guardrails 2026: Pre-Action Authorization Compared）](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) 工具调用前后捕获
+- [Andrii Furmanets：2026 年 AI 智能体，工具、记忆、评估与护栏的实用架构（AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails）](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails) قابلية التأمل
+- 阶段 14 · 23  遥测侧的 OTel GenAI 约定
+- 阶段 14 · 24  智能体可观测性平台(Langfuse、فينيكس、أوبيك)
+- 阶段 14 · 33  要求宣告完成前必须有反的规则
+- 阶段 14 · 38  读取 JSONL 的验证关卡

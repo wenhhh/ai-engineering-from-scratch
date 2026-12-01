@@ -1,147 +1,147 @@
-# بوابات التحقق
+# 验证关卡(بوابات التحقق)
 
-> لا يحصل الوكيل على وضع علامة على عمله الخاص كما هو قد تم. بوابة التحقق تقرأ عقد النطاق، سجل المراجعة، تقرير القواعد، والفروق، وتجيب على سؤال واحد: هل هذه المهمة قد اكتملت فعلا؟ إذا قال البوابة لا، فإن المهمة لم يتم، بغض النظر عن ما يقول الدردشة.
+> 智能体无权自行把工作标记为完成──验证关卡读取范围契约、反日志、规则报告与差异,只回答一个问题: هل تمت هذه المهمة حقاً؟ إذا قال关卡 لا، مهما قالت المحادثة، لم يتم الوصول إلى المهمة──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 33 (Rules), Phase 14 · 36 (Scope), Phase 14 · 37 (Feedback)
-**Time:** ~55 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 33（规则），阶段 14 · 36（范围），阶段 14 · 37（反馈）
+**Time:** 约 55 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- تعريف بوابة التحقق كعمل تحديد على أثاث سطح العمل.
-- قم بتجميع تقرير القواعد، تقرير النطاق، سجلات التعليقات، والاختلاف في حكم واحد.
-- إصدار`verification_report.json`وكيل المراجعة والمخبر يستطيعان القراءة
-- رفض تقدم المهمة على أي فشل من شأن الحجم، دون استثناء.
+- سيتم تعريف كـ "مهمة تحديد المنتجات المخصصة للعمل".
+- أن تقرير القواعد، تقرير المدى، تقرير المعارضات والفروق تم جمعها إلى تحديد واحد.
+- 输出审查 الذكاء والموارد المعرفة`verification_report.json`.
+- عندما يُفشل أيّ من العقبات، لا يوجد استثناء.
 
-## المشكلة
+## مشكلة (المشكلة)
 
-الوكلاء يعلنون النجاح بسهولة كبيرة.
+الجهاز الذكي يعلن بسهولة عن النجاح.
 
-- "يبدو جيداً" القرأ النموذج اختلافه الخاص وقرر أنه صحيح
-- "الاختبارات اجتازت" قالوا بثقة لا يوجد سجل عن التجربة التي كانت تعمل فعلا
-- "القبض قد تم" معايير القبول تعبيرها بحرية بما فيه الكفاية لتعني "أي شيء يشبه ما تم فعله".
+- يبدو خطأ. النموذج يقرأ اختلافه، ويقرر أنه صحيح.
+- 测试通过了──说得肯定,但没有测试确实运行的记录──
+-  تلبية متطلبات القبول. تُفسّر معايير القبول بسهولة كافية، لتصبح أيّ شيء مثل شيء تمّ إنجازه.
 
-مقعد العمل هو بوابة التحقق الوحيدة التي تقرأ الأدوات التي أنتجها الوكيل بالفعل وتقوم بالاتصال. البوابة تحدد. البوابة في التحكم في النسخة. البوابة متصلة إلى CI. لا يمكن للوكيل رشوة لها.
+工作台的解决方案是一个统一验证关卡:读取智能体已产生的材料,做出判断.
 
-## المفهوم
+## مفهوم (المفهوم)
 
 ```mermaid
 flowchart TD
-  Diff[Diff] --> Gate[verify_agent.py]
+  Diff[差异] --> Gate[verify_agent.py]
   Scope[scope_report.json] --> Gate
   Rules[rule_report.json] --> Gate
   Feedback[feedback_record.jsonl] --> Gate
   Gate --> Verdict[verification_report.json]
-  Verdict --> Pass{passed?}
-  Pass -- yes --> Review[Reviewer Agent]
-  Pass -- no --> Refuse[refuse done + surface to human]
+  Verdict --> Pass{通过?}
+  Pass -- 是 --> Review[审查智能体]
+  Pass -- 否 --> Refuse[拒绝完成并告知人工]
 ```
 
-### ما يُفحصه البوابة
+### 关卡检查什么(ما يفتش البوابة)
 
-| Check | Source artifact | Severity |
+| 检查 | 来源产物 | 严重度 |
 |-------|-----------------|----------|
-| All acceptance commands ran | `feedback_record.jsonl` | block |
-| All acceptance commands exited zero | `feedback_record.jsonl` | block |
-| Scope check has no forbidden writes | `scope_report.json` | block |
-| Scope check has no off-scope writes | `scope_report.json` | block or warn |
-| All block-severity rules pass | `rule_report.json` | block |
-| No `null` exit codes in feedback | `feedback_record.jsonl` | block |
-| Touched files match `scope.allowed_files` | both | warn |
+| 所有验收命令均已运行 | `feedback_record.jsonl` | block |
+| 所有验收命令退出码均为零 | `feedback_record.jsonl` | block |
+| 范围检查没有禁止写入 | `scope_report.json` | block |
+| 范围检查没有范围外写入 | `scope_report.json` | block 或 warn |
+| 所有阻断级规则均通过 | `rule_report.json` | block |
+| 反馈中没有 `null` 退出码 | `feedback_record.jsonl` | block |
+| 变更文件匹配 `scope.allowed_files` | 两者 | warn |
 
-أ`warn`الوصول إلى القرار يلاحظ الحكم`block`العثور على الوقاية`passed: true`. . .
+`warn`发现为判定添注释؛`block`发现阻止出现 `passed: true`.
 
-### تحديدية وليس احتمالية
+### 确定性,而非概率性(تعيينية، وليس احتمالية)
 
-يجب على البوابة أن تنتج نفس الحكم لنفس المادة المحددة في كل مرة. لا يوجد قضاة في ماجستير في العلوم. قضاة في ماجستير في العلوم ينتمون إلى جانب المراجع (المرحلة 14 · 39) حيث يكون الهدف هو التقييم النوعي وليس الوضع.
+مثل مجموعة المنتجات في كل مرة يجب أن تحصل على نفس الحكم. لا يمكن استخدام الـ LLM  قاضي.
 
-### تقرير واحد، طريق واحد
+### إحصاء، طريق واحد
 
-البوابة تنطلق واحدة`verification_report.json`كل مهمة تم إكمالها، مكتوبة تحت `outputs/verification/<task_id>.json`المعلوماتية تستخدم نفس المسار بوابات متعددة مع مسارات مختلفة
+كل مهمة تنتهي عندما تنتهي ، تنطلق`verification_report.json`, كتابة`outputs/verification/<task_id>.json` تناول المواد المستهلكة نفس الطريق.
 
-### الرفض دون استثناء
+### رفض,不设例外 ((رفض دون استثناء)
 
-لا يمكن أن يتم إلغاء نتائج شدة الكتل من قبل العميل.`override_reason`و`overridden_by`اسم المستخدم، الإغلاق هو تغيير موقّع، وليس قرار عميل
+لا يمكن أن تغطي الكائنات الذكية درجة الحد من العثور.`override_reason`和 `overridden_by`تصريح المستخدم: استثناء: إطلاق التغيير هو التغيير الذي تم توقيعه وليس قرار الذكاء
 
 ```figure
 wb-gate-sequence
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`تطبيقات:
+`code/main.py`实现:
 
-- محمول لكل أداة دخول، كلّها محليّاً حتى يكون الدروس مكتفياً.
-- أ`verify(task_id, artifacts) -> VerdictReport`وظيفة نقية
-- طابعة تظهر نتائج كل فحص والمرحلة النهائية.
-- عرض عرض مع ثلاثة سيناريوهات مهمة: مراراً نظيفاً، ومتدربة نطاق، وغياب قبول.
+- كل محركات تحميل المنتجات الموردة، تستخدم جميعها البيانات المحلية، فجعلي هذه الدروس تتضمن نفسها.
+- `verify(task_id, artifacts) -> VerdictReport`純函数。
+- 显示逐项检查结果及最终通过/失败的打印机──
+- يحتوي على ثلاثة مشروعات:
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-الناتج: ثلاثة تقارير حكم، كل حفظ بجوار السيناريو.
+输出: ثلاث تقارير تحديد، وتحتفظ كل منها بمنشورها
 
-## أنماط الإنتاج في البرية
+## 实际生产中的模式 (أنماط الإنتاج في البرية)
 
-أربعة أنماط ترفع البوابة من "عمل آخر من اللون" إلى "الحافة القصوى".
+五种模式把关卡从另一个静态检查任务升级到最终决策点──
 
-**Defense-in-depth, not single gate.**كوكب ما قبل الالتزام → تحقق حالة CI → كوكب ما قبل الأداة authz → بوابة ما قبل الاندماج. كل طبقة تحدد لذلك يتم القبض على فشل في طبقة واحدة من قبل الطبقة التالية. كتاب لعبة مارس 2026 من microservices.io واضح: الكوكب ما قبل الالتزام غير قابل للتجاوز لأنه ، على عكس مهارة جانب النموذج ، لا يعتمد على الوكيل يتبع التعليمات. بوابة التحقق تقع عند طبقة CI / pre-merge.
+**纵深防御（Defense-in-depth），而非单一关卡。**提交前子 → CI 状态检查 → 工具调用前授权子 → 合并前关卡── كل طبقة هي تحديدية، طبقة واحدة تفشل في الفشل من قبل الطبقة التالية الاعتقال──microservices.io 的 2026 年 3 月手明确指出:提交前子不可避,因为不同于模型侧技能,它不依赖智能体遵守指令──验证关卡位于CI/合并前这一层──
 
-**Defense by deterministic check, model-judge only for nuance.**أشرطة الأنثروبيك 2026 المختلفة: مكافآت قابلة للتحقق (اختبارات الوحدة، فحص النظام، رموز الخروج) الإجابة "هل حل الرمز المشكلة؟"  عنوانات LLM الإجابة "هل الرمز يمكن قراءته، آمنة، على الطراز؟" البوابة تشغيل الفصل الأول؛ المراجعة (المرحلة 14 · 39) تشغيل الثاني. يدمجها الإشارة.
+**确定性检查负责防御，模型裁判只处理细微判断。**النظام التجاري المشترك للشعبية (المنظمة المختلفة) ، والتي تمتلكها المجموعة المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المجموعات المختلفة من المختلفة من المجموعات المختلفة من المختلفة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة من المكونة
 
-**Signed override log, not Slack threads.**كل إغلاق يُبعث على صف في`outputs/verification/overrides.jsonl`مع: علامة وقت، العثور على الرمز، السبب، المستخدم الموقّع، الالتزام الحالي HEAD. وقت تشغيل يرفض أي إغلاق غياب التوقيع؛ مسار المراجعة متتبع. هذه هي الخط بين سياسة إغلاق غياب السيطرة ورقة إغلاق السيطرة.
+**签署的例外放行日志（Signed Override Log），而非 Slack 讨论串。**كل مرة يذهبون فيها`outputs/verification/overrides.jsonl`写入一行,包含时间、发现代码、原因、签署用户、当前 HEAD 提交──运行时拒绝缺少签名的放行;审计轨迹由 git 跟踪──这些记录使例外放行政策能够接受审计,而不是 مجرد إرشادات رسمية──
 
-**Coverage floor as a first-class check.**أ`coverage_report.json`يطعم`coverage_floor`(الامتحان الافتراضي 80٪) ، ينفذ البوابة إذا انخفضت التغطية المقاسة تحت الأرض أو تحت الأرضية المدمجة السابقة بأكثر من 1 نقطة مئوية. دون هذا التحقق، يقوم الوكلاء بإزالة الاختبارات التي تفشل بصمت وتبقى تقارير التحقق خضراء.
+**把覆盖率下限（Coverage Floor）作为一等检查。** `coverage_report.json`لأجل`coverage_floor`检查提供输入,默认下限为80%──实测覆盖率低于下限,或比上次合并下限下降超过1百分点,关卡失败──没有此检查,智能体会删失测,而验证报告仍然全绿──
 
-**`--strict` mode promotes warns to blocks.**لفرع الإفراج، وبركات العلاقات المتاحة للشحن، أو التجديد بعد الحادث، `--strict`كل تحذير يجعله فشلاً صعباً. العلم هو اختيار الدخول حسب الفرع، وليس الافتراض العالمي، لأن الصارمة على كل شيء تلوث التدفق اليومي.
+**`--strict` 模式把警告升级为阻止。**لإنتاج تقارير إعلامية أو تحديدات بعد الحادث`--strict`سوف تغير كل تحذير إلى فشل صارم.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-أنماط الإنتاج:
+النمط الناتج:
 
-- **CI step.**أ`verify_agent`يدير الوظيفة البوابة ضد الأثاث النهائية للعميل`passed: true`. . .
-- **Pre-handoff hook.**العميل في وقت التشغيل يدعو البوابة قبل أن يخلق وثيقة التسليم لا حكم خضراء ولا تسليم
-- **Manual triage.**يقرأ العملاء التقرير عندما يزعم وكيل نجاحه و يشك في ذلك الإنسان
+- **CI 步骤。** `verify_agent`المهام على المنتج النهائي للجهاز الذكي`passed: true`, معاصي الحماية على رفض الرحيل
+- **交接前钩子（Pre-handoff Hook）。**智能体运行时在生成交接文档前调用关卡──没有通过判定,就没有交接──
+- **人工排查（Manual Triage）。**عندما يعلن الذكاء عن نجاحه بينما يشك في وجود إصطناع، يقرأ المدير تقريرها
 
-البوابة هي الحافة الحاسمة في تدفق المكتب العمل. كل سطح آخر هو فوقه.
+关卡是工作台流程的最终决策点──其余工作台支能力(
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-verification-gate.md`يضبط البوابة إلى مشروع معين: أي أوامر القبول تغذيها، والقواعد التي هي خطورة الكتل، والتي تُسامح مع الكتابات خارج نطاق المجال، وكيف يتم تخزين سجل المراجعة المفروضة.
+`outputs/skill-verification-gate.md`إضافة إلى المشاريع المحددة: أي أوامر قبول تقدم إدخال، أي قواعد تعتبر منخفضة، أي نطاقات يمكن إدخالها خارج المجال، وكيفية تخزين الاستثناءات وتسجيل المراجعة.
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة`coverage_floor`التحقق: يجب على قيادة الاختبار أن تقدم تقريراً عن التغطية التي تبلغ 80٪ على الأقل.
-2. دعم`--strict`النظام الذي يعزز كل `warn`إلى`block`- توثيق الحالات التي يكون فيها وضع القيادة هو الوضع الصحيح الافتراضي.
-3. اجعل البوابة تنتج ملخصاً من "ماركداون" بالإضافة إلى "JSON". دافع عن الحقول التي تنتمي إلى الملخص.
-4. إضافة`time_since_last_human_touch`التحقق: أي ملف يتم تحريره خلال 60 ثانية من إضغط المفاتيح البشرية معفى من العلامات خارج نطاق المجال.
-5. إستخدم البوابة على عامل حقيقي مختلف عن منتجك كم من النتائج حقيقية وكم من الضجيج؟ أين يجب أن تنمو البوابة؟
+1. إضافة`coverage_floor`الاختبار: يجب أن ينتج أمر الاختبار تقرير نسبة تغطية 80% على الأقل.
+2. 支持 `--strict`模式,将每个 `warn`升为 `block` التسجيل في أي حالات يجب أن تستخدم بشكل صارم
+3. 让关卡除 JSON 外还输出 ماركdown 摘要──说明哪些字段应进入摘要及其依据──
+4. إضافة`time_since_last_human_touch`检查: إصدار أي ملف بعد 60 ثانية من الضغط الاصطناعي، معفى من المجال الخارجي من العلامات.
+5. كم من المشكلة الحقيقية، كم من الضجيج؟ أين تحتاج إلى توسيع؟
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Verification gate | "The check that stops things" | Deterministic function over workbench artifacts producing a pass/fail verdict |
-| Block severity | "Hard fail" | A finding that prevents `passed: true` and requires a signed override |
-| Override log | "Why we let it through" | Signed entries with reason and user id, audited by review |
-| Acceptance command | "The proof" | A shell command whose zero exit is what `done` means |
-| One report path | "Source of truth" | `outputs/verification/<task_id>.json`, consumed by CI and humans alike |
+| 验证关卡（Verification Gate） | “阻止事情继续的检查” | 针对工作台产物的确定性函数，输出通过／失败判定 |
+| 阻断级严重度（Block Severity） | “硬失败” | 阻止 `passed: true`，且需签署例外放行的发现 |
+| 例外放行日志（Override Log） | “为什么让它通过” | 含原因与用户 ID 的签署条目，由审查进行审计 |
+| 验收命令（Acceptance Command） | “证据” | 零退出状态定义 `done` 的 shell 命令 |
+| 单一报告路径（One Report Path） | “事实来源” | `outputs/verification/<task_id>.json`，CI 与人工共同消费 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)الدفاع المعمق بين المشاركة السابقة والإعلان
-- [ICMD, The 2026 Playbook for Agentic AI Ops](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) سلم البوابة الموافقة (مصورة → موافقة → السيارات تحت العدوان)
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483) الركبة 4 كحدود أعلى من البوابات المحددة
-- [logi-cmd/agent-guardrails — merge gate spec](https://github.com/logi-cmd/agent-guardrails) نطاق + بوابات اختبار الطفرات
-- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) مؤكدون تحديديات كمسجلين للمعايير
-- [Akira, Real-Time Guardrails for Agentic Systems](https://www.akira.ai/blog/real-time-guardrails-agentic-systems)بوابات ما قبل/ بعد الأدوات
-- المرحلة 14 · 27  الدفاعات المسرعة للحقن (زوج المواجهة في البوابة)
-- المرحلة 14 · 36  العقد الذي تنفذه هذه البوابة
-- المرحلة 14 · 37  سجل الملاحظات هذا البوابة تسجل
-- المرحلة 14 · 39  العميل المراجعة البوابة يقدم
+- [Anthropic：长时间应用开发的执行框架设计（Harness Design for Long-running Application Development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [microservices.io：GenAI 开发平台护栏（GenAI Dev Platform: Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)  دفاع عميق بين المقدم والموظفين
+- [ICMD：2026 年智能体 AI 运维手册（The 2026 Playbook for Agentic AI Ops）](https://icmd.app/article/the-2026-playbook-for-agentic-ai-ops-guardrails-costs-and-reliability-at-scale-1776661990431) 审批关卡阶梯:草稿 → 审批 → 值内自动执行
+- [类型检查合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483) الركز 4  كحد أعلى من الحدود
+- [logi-cmd/agent-guardrails：合并关卡规格（Merge Gate Spec）](https://github.com/logi-cmd/agent-guardrails) 范围与变异测试关卡
+- [Guardrails AI x MLflow](https://guardrailsai.com/blog/guardrails-mlflow) مؤشر تحديدات كمؤشر للمعلومات
+- 阶段 14 · 27  提示注入防御(关卡的对抗防御搭档)
+- المرحلة 14 · 36  المرحلة التنفيذية
+- 阶段 14 · 37                                                                                                                                                                                                                                                            
+- 阶段 14 · 39  关卡交接给的审查智能体

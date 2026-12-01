@@ -1,145 +1,146 @@
-# الذاكرة و حالة الذاكرة
+# 仓库记忆与持久状态 (وضع الذاكرة والحالة الدائمة)
 
-> تاريخ الدردشة متقلبة. الردود الدائم. مكتب العمل المخازن وكيل بيان في الملفات النسخة حتى الجلسة التالية، وكيل التالي، والمراجع التالي جميع قراءة من نفس مصدر الحقيقة.
+> 聊天历史易失,仓库持久──工作台将智能体状态存入版本化文件,使下次会议、下次智能体和下位审查者都从同一事实来源读取──
 
 **Type:** Build
-**Languages:** Python (stdlib + `jsonschema` optional)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~60 minutes
+**Languages:** Python（标准库，可选 `jsonschema`）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 60 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- حدد ما ينتمي إلى ذاكرة الاحتفاظ و ما ينتمي إلى تاريخ الدردشة.
-- مصدر مخططات JSON لل `agent_state.json`و`task_board.json`. . .
-- بناء مدير الدولة الذي تحميل، وتؤكد، وتتحول، والثبات الدولة بشكل ذريبي.
-- استخدم النظام لإرفض الكتابات السيئة قبل أن تفسد المكتب
+- تعريف ما ينتمي إلى مخزن الذكريات، ما ينتمي إلى التاريخ.
+- لأجل`agent_state.json`和 `task_board.json`编写 JSON 结构定义(منظمة JSON)。
+- 构建状态管理器,原子地加载、校验、修改和持久化状态──
+- استخدام البنية المحددة (Schema) رفض خطأ الكتابة، تجنب التلف
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يقوم العميل بإنهاء جلسة، يغلق الدردشة، يفتح الجلسة التالية ويسأل أين يبدأ، يقول النموذج "دعني أبحث في الملفات"، يقرأ ملاحظات قديمة، ويُعيد العمل الذي كان قد اكتمل بالفعل. أو أسوأ من ذلك، يكتب ملفًا مكتوبًا لأنه لم يخبره أحد أن الملف قد اكتمل.
+智能体结束会话,聊天关闭――下个会话开开,询问从哪里开始――模型说让我检查文件,读取过时笔记,重复已完成工作――更糟糕的时候,它重写已完成文件,因为没有人告诉它文件已完成――
 
-تصحيح مقعد العمل هو ذاكرة ريبو: يعيش الحالة في ملفات JSON في ريبو ، مكتوبة تحت مخطط ، تستمر بشكل ذريبي ، ومتنوع في مراجعة الشفرة. الدردشة هي تغذية انتقالية ؛ ريبو هو نظام تسجيل.
+الحل للعمل هو الذاكرة المخزن: وضع الحالة في المخزن JSON 文件, حسب البنية المحددة (Schema) إدخال, إثبات الذرات, تسهيل في تقارنة الاختلافات في مراجعة الكود.
 
-## المفهوم
+## مفهوم (المفهوم)
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Manager[StateManager]
+  Agent[智能体循环] --> Manager[StateManager]
   Manager --> Schema[agent_state.schema.json]
-  Schema --> Validate{valid?}
-  Validate -- yes --> Write[agent_state.json]
-  Validate -- no --> Reject[refuse + raise]
+  Schema --> Validate{有效?}
+  Validate -- 是 --> Write[agent_state.json]
+  Validate -- 否 --> Reject[拒绝并抛出异常]
   Write --> Manager
 ```
 
-### ما ينتمي إلى ذاكرة الاحتفاظ
+### 什么属于仓库记忆 ((ما ينتمي إلى ذاكرة الاحتفاظ)
 
-| Belongs | Does not belong |
+| 应包含 | 不应包含 |
 |---------|-----------------|
-| Active task id | Raw chat transcripts |
-| Touched files this session | Token-level reasoning traces |
-| Assumptions the agent made | "The user seemed frustrated" |
-| Open blockers | Sampled completions |
-| Next action | Vendor-specific model ids |
+| 活跃任务 ID | 原始聊天记录 |
+| 本会话改动文件 | 词元级推理追踪 |
+| 智能体所作假设 | “用户似乎不耐烦” |
+| 未解决阻塞 | 采样生成内容 |
+| 下一步动作 | 厂商特定模型 ID |
 
-الاختبار هو استدامة: هل سيكون هذا مفيدًا بعد ثلاثة أشهر من الآن في إعادة تشغيل CI؟ إذا كان ذلك صحيحًا، إعادة التأهيل. إذا لم يكن كذلك، فالتليميتر.
+判据是持久价值: بعد ثلاثة أشهر هل مازال المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل المعدل
 
-### النظام الأول
+### 结构定义优先的状态(الوضع الأول من الخطة)
 
-مخطط JSON هو العقد. بدونها، كل وكيل يختلق حقلًا جديدًا، ويتعلم كل مراجعة شكلًا جديدًا، وكل نص إلكتروني يجب أن يكون في حالة خاصة في الإصدارات السابقة. مع ذلك، فإن الكتابة السيئة هي كتابة رفض.
+تعريف JSON 结构(JSON Schema) هو اتفاق. لا يوجد هناك، كل جهاز ذكي سوف يضيف نفسه في حلقة جديدة، المراجع يجب أن يعيد فهم هيكل البيانات، يجب أيضا أن يكتب هذا الكتاب للنسخة القديمة إصدارات معالجة خاصة.
 
-النظام يغطي:
+结构定义涵盖:
 
-- المفاتيح المطلوبة
-- مسموح به`status`القيم
-- القيم المحظورة (مثل `null`للصفوف).
-- القيود على النمط (تطابق أوراق تعريف المهام `T-\d{3,}`)
-- حقل الإصدارات للوجهات الهجرية
+- ضرورة
+- 允许的 `status`‬ ‬
+- 禁止值,例如数组 cannot为 `null`.
+- 模式约束، على سبيل المثال المهام ID 匹配 `T-\d{3,}`.
+- استخدام لغة النسخة المتحركة
 
-### "أتوميك" كتب
+### 原子写入(كتابة الذرية)
 
-الكتابة الدولة تحتاج إلى البقاء على قيد الحياة الفشل الجزئي: كتابة إلى الملف المعتاد، fsync، إعادة تسمية على الهدف. الملف الدولة هو مصدر الحقيقة؛ نصف مكتوب واحد أسوأ من أي ملف على الإطلاق.
+状态写入必须能承受部分失败:先写临时文件,fsync,再命名覆盖目标―― حالة الملف هو حقيقة المصدر، نصف كتابة الملف من دون الملف أسوأ.
 
-### الهجرة
+### 迁移(الاهجرة)
 
-عندما تتغير النظام، أرسل نص الهجرة إلى جانب عجلة النظام. الملف الحالي يحمل `schema_version`الحقل: يرفض المدير تحميل ملف من نسخة لا يمكن تحريره.
+结构定义变更时,应在升级版本的同时交交迁脚本──状态文件携带 `schema_version`字段;管理器拒绝加载无法迁移的版本──
 
 ```figure
 wb-state-persist
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`تطبيقات:
+`code/main.py`实现:
 
-- `agent_state.schema.json`و`task_board.schema.json`. . .
-- مؤكدة stdlib فقط (مجموعة فرعية من مخطط JSON: مطلوبة، النوع، enum، النمط، العناصر).
-- `StateManager.load`،`StateManager.update`،`StateManager.commit`مع النظام الذري التمثالية والإعادة الإسم يكتب.
-- عرض تجريبي يتغير الحالة، يستمر، ويتم إعادة تحميل، ويدل على أن الرحلة ذهابًا وإياباً
+- `agent_state.schema.json`和 `task_board.schema.json`.
+- 纯标准库验证器,支持 JSON 结构定义(JSON Schema) 的子集:required、type、enum、pattern、items。
+- `StateManager.load`.`StateManager.update`.`StateManager.commit`, باستخدام الملفات المؤقتة加重命名实现原子写入
+- 修改、持久化、重载状态并证明往返一致性演示──
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-النص يكتب`workdir/agent_state.json`و`workdir/task_board.json`، يتغيرها عبر جولتين، ويقوم بطبع الحالة المعتمدة في كل خطوة.
+脚本写入 `workdir/agent_state.json`和 `workdir/task_board.json`, في الجولة اثنين تغييرها, كل خطوة طبعت من خلال حالة تجربة
 
-## أنماط الإنتاج في البرية
+## نمط الإنتاج في البرية)
 
-أربعة أنماط تحويل الحد الأدنى من الدروس إلى شيء واحد متعددة الوكلاء يمكن أن يعيش.
+أدناه أربعة ممارسات تجعل الحد الأدنى من هذه الدورة قادرة على استخدام مخزن واحد للتعاون متعدد الذكاء.
 
-**Atomic temp-and-rename is not optional.**تقرير خطأ مشروع "هيف" في مارس 2026 يثبت وضع الفشل بشكل نظيف: `state.json`كتب عن طريق `write_text()`و تم القبض على استثناءات و تم إسكاتها. كتب جزئية جلسات اليسار يستأنف ضد حالة الفساد دون إشارة.`tempfile.mkstemp`في نفس الإرشادات التي يستهدفها، اكتب،`fsync`،`os.replace`(إعادة تسمية الذرية على POSIX و Windows).`atomic_write`يفعل ذلك بالضبط
+**临时文件加重命名的原子写入不是可选项。**2026 سنة 3 أشهر حشرة النباتات  المشاريع نقص التقارير واضحة سجل هذا النظام الفاشل: من خلال `write_text()`写入 `state.json`، عادة ما يتم القبض عليها ومُستمتعة في المُنتصف. جزء من الكتابة يؤدي إلى استعادة المحادثة من حالة الفساد.`tempfile.mkstemp`, كتابة ,`fsync`،`os.replace`, الأخير في POSIX و Windows 上原子重命名──本课 `atomic_write`هذا ما تفعله
 
-**Idempotency keys on every non-idempotent tool call.**إذا كان وكيل يتعطل بعد استدعاء أداة ولكن قبل تحديد النتيجة ، فإن الاسترداد يحاول استدعاء الأداة مرة أخرى. آمن للقراءة ؛ خطير للإي-ميلات ، إدخال DB ، تحميل الملفات. النمط: تسجيل كل معرف اتصال الأداة قبل التنفيذ في `pending_calls.jsonl`عند المحاولة المُجددة، تحقق من الهوية؛ إذا كان موجودًا، تخطي المكالمة واستخدم النتيجة المحفوظة في الاحتفاظ. كلاهما يدعو هذا في توجيه 2026.
+**每次非幂等工具调用都要有幂等键。**智能体在调用工具后、为结果建立检查点前崩,恢复就会重试调用──读取安全,邮件、数据库插入、文件上传危险──模式是:执行前把每个工具调用 ID 记录到`pending_calls.jsonl` في محاولة أخرى، كان هناك حالة من الانفصال عن استخدام وتسجيل النتائج.
 
-**Separate large artifacts from state.**لا تخزين CSVs، النصوص الطويلة، أو الملفات التي تم إنشاؤها في `agent_state.json`. حفظ الفن كملف منفصل (أو تحميل إلى تخزين الكائن) والحفاظ فقط على المسار في حالة. نقاط التفتيش تبقى صغيرة وسريعة؛ وتتنمو الفن بشكل مستقل.
+**大型产物与状态分离。**لا تنشر CSV 长对话记录 أو توليد الملفات إلى مخزن `agent_state.json` سيبقون المنتجات لوحدها في الملف أو سيبقونها في مخزن المنتجات، والحالة تبقى فقط في الطريق.
 
-**Event sourcing for audit, snapshots for resume.**إضافة إلى سجل الأحداث (`state.events.jsonl`) على كل طفرة ، بصورة دورية لـ`state.json`. يستأنف يقرأ اللقطة ، ثم يعيد إعادة تشغيل أي أحداث بعد طابع الوقت للوقطة. هذا يكلف المزيد من القرص ولكن يسمح لك بإعادة تشغيل قرارات الوكيل حرفيا  ضرورية عند إزالة تشغيلات الأفق الطويل. نفس الشكل الذي يستخدمه Postgres داخلياً لـ WAL.
+**事件溯源用于审计，快照用于恢复。**كل مرة تغييرات إضافية`state.events.jsonl`), 定期快照到 `state.json` استعادة وقت دراسة                                                                                                                                                                                                                                                           
 
-**Schema migrations or refuse to load.**- نعم`schema_version`عدد كامل هو العقد. عندما يقوم المدير بتحميل ملف في نسخة مجهولة، فإنه يرفض قراءته. أرسل نص هجرة إلى جانب عجلة النظام؛ `tools/migrate_state.py`يدير بشكل غير قوي على كل شركة ناشئة
+**迁移结构定义（Schema），否则拒绝加载。**整数 `schema_version`هو اتفاق. المدير يواجه نسخة غير معروفة من الملفات.`tools/migrate_state.py`كل مرة يبدأ فيها
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-في الإنتاج:
+生产中:
 
-- **LangGraph checkpointers.**نفس الفكرة، التخزين مختلف. البوّر البديل يظل في حالة الرسم البياني إلى SQLite، Postgres، أو خلفية مخصصة. النظام الذي يدرس هذا الدروس هو ما تحصل عليه عندما يموت البوّر البديل و تحتاج إلى قراءة الحالة يدوياً.
-- **Letta memory blocks.**كتلة مستمرة مع مخططات مهيكلة (المرحلة 14 · 08). نفس التخصص المستهدف للأشخاص الذين يعملون لفترة طويلة.
-- **OpenAI Agents SDK session store.**تعود إلى الخلفيات المتنقلة، واعية بالخطط، الملف الحالي في هذه الدروس هو الخلفية المحلية.
+- **LangGraph 检查点存储器（Checkpointers）。**نفس الفكر، مختلف الاحتفاظ. ستبقى حالة الصورة إلى SQLite. Postgres أو بعد تعريف نفسها. عندما ينفذ معالجة نقطة الاحتفاظ.
+- **Letta 记忆块（Memory blocks）。**遵循结构定义 ()                                                                                                                                                                                                                                                            
+- **OpenAI Agents SDK 会话存储（Session store）。**يمكن إدخالها ودعمها تعريف الهيكل ((الخطة) في نهاية الظهر.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-state-schema.md`يخلق زوج من مخططات JSON المحددة للمشروع (الوضع + اللوحة) ، Python `StateManager`ووضع منصة للهجرة حتى لا يكسرها المكتب
+`outputs/skill-state-schema.md`لإنتاج المشاريع على JSON 结构定义(JSON Schema) ، بشكل منفصل للاستخدام في حالة و لوحة المهمات ، في نفس الوقت إنتاج إدخال النووي في كتابة Python `StateManager`和迁移脚本骨架,避免下次结构定义升级破坏工作台──
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة`last_human_touch`رفض أي عميل يكتب في غضون خمس ثواني من تحرير بشري
-2. تمديد المحقق للتأييد `oneOf`لذا يمكن أن تكون المهمة إما مهمة بناء أو مهمة مراجعة مع مختلف الحقول المطلوبة.
-3. إضافة`schema_version`في هذا الحقل ، يمكنك كتابة الهجرة من v1 إلى v2 (إعادة الإسم `blockers`إلى`risks`)
-4. نقل الخلفية التخزينية من ملف محلي إلى SQLite. احتفظ ب `StateManager`-إلى حد ما
-5. إضافة عملاء ضد نفس الملف الحكومي مع سباق كتابة 50 ملم، ما الذي يحدث خطأ وكيف يُنقذك إعادة الإسم الذري؟
+1. إضافة`last_human_touch`时间──人工编辑后五秒内拒绝智能体写入──
+2. 扩展验证器支持 `oneOf`، بحيث تكون المهمة مهمة بناء أو مهمة مراجعة لها أجزاء مختلفة من الضروري.
+3. إضافة`schema_version`, إصدار v1 إلى v2  انتقال ,将 `blockers`重命名为`risks`.
+4. سوف نقلها من الملفات المحلية إلى SQLite، للحفاظ على`StateManager`نسبة الإستجابة لا تتغير
+5. دع جسمين ذكيين يخلقون 50 ثانية على نفس الملفات
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Repo memory | "Notes file" | State stored in tracked files in the repo, under schema |
-| Schema-first | "Validate inputs" | Define the contract before the writer, refuse drift |
-| Atomic write | "Just rename" | Write to temp, fsync, rename, so partial failures cannot corrupt |
-| Migration | "Schema bump" | A script that turns vN state into v(N+1) state |
-| System of record | "Source of truth" | The artifact the workbench treats as authoritative |
+| 仓库记忆（Repo memory） | “笔记文件” | 按结构定义（Schema）存储在仓库跟踪文件中的状态 |
+| 结构定义优先（Schema-first） | “校验输入” | 先定义契约，再写入，拒绝漂移 |
+| 原子写入（Atomic write） | “重命名就行” | 写临时文件、fsync、重命名，防止部分失败造成损坏 |
+| 迁移（Migration） | “结构定义升级” | 将 vN 状态转换为 v(N+1) 状态的脚本 |
+| 权威记录系统（System of record） | “事实来源” | 工作台视为权威的产物 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [JSON Schema specification](https://json-schema.org/specification.html)
-- [LangGraph checkpointers](https://langchain-ai.github.io/langgraph/concepts/persistence/)
-- [Letta memory blocks](https://docs.letta.com/concepts/memory)
-- [Fast.io, AI Agent State Checkpointing: A Practical Guide](https://fast.io/resources/ai-agent-state-checkpointing/) التفتيش الأول للخطط مع عدم القدرة على التفوق
-- [Fast.io, AI Agent Workflow State Persistence: Best Practices 2026](https://fast.io/resources/ai-agent-workflow-state-persistence/) التحكم في التزامن، TTL، مصادر الأحداث
-- [Hive Issue #6263 — non-atomic state.json writes silently ignored](https://github.com/aden-hive/hive/issues/6263) وضع الفشل في مشروع حقيقي
-- [eunomia, Checkpoint/Restore Systems: Evolution, Techniques, Applications](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/) أسباب CR من تاريخ OS تطبيق على الوكلاء
-- [Indium, 7 State Persistence Strategies for Long-Running AI Agents in 2026](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)مدير نقطة التفتيش للمبيع
-- المرحلة 14 · 08  كتلة الذاكرة وحساب وقت النوم
-- المرحلة 14 · 32  الحد الأدنى من ثلاث ملفات هذا الدروس تخطيط
-- المرحلة 14 · 40  حزم التسليم القراءة من نفس النظام
+- [JSON 结构定义（JSON Schema）规范](https://json-schema.org/specification.html)
+- [LangGraph 检查点存储器（Checkpointers）](https://langchain-ai.github.io/langgraph/concepts/persistence/)
+- [Letta 记忆块（Memory blocks）](https://docs.letta.com/v1-sdk/memory/memory-blocks)
+- [Fast.io《AI 智能体状态检查点实践指南》（AI Agent State Checkpointing: A Practical Guide）](https://fast.io/resources/ai-agent-state-checkpointing/): تحديد الأولوية الهيكل ٬ امتلاك  نقطة فحص
+- [Fast.io《AI 智能体工作流状态持久化：2026 最佳实践》（AI Agent Workflow State Persistence: Best Practices 2026）](https://fast.io/resources/ai-agent-workflow-state-persistence/):并发控制、TTL、事件溯源
+- [Hive 问题 #6263：非原子 state.json 写入被静默忽略](https://github.com/aden-hive/hive/issues/6263): نموذج الفشل في المشاريع الحقيقية
+- [eunomia《检查点/恢复系统：演进、技术、应用》（Checkpoint/Restore Systems: Evolution, Techniques, Applications）](https://eunomia.dev/blog/2025/05/11/checkpointrestore-systems-evolution-techniques-and-applications-in-ai-agents/): ستعمل النظام التشغيلي في تاريخ نقطة فحص/ استعادة التركيبات الأساسية للمستخدمين الذكاء
+- [Indium《2026 年长时间运行 AI 智能体的七种状态持久化策略》（7 State Persistence Strategies for Long-Running AI Agents in 2026）](https://www.indium.tech/blog/7-state-persistence-strategies-ai-agents-2026/)
+- [Microsoft Agent Framework，压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction):厂商检查点管理器
+- 第14 阶段 · 08: حسابات الحياه والنوم
+- 第14 阶段 · 32: كتابة البرنامج على الهيكل المحدد
+- 第14 阶段 · 40: حسب نفس الهيكل تعريف

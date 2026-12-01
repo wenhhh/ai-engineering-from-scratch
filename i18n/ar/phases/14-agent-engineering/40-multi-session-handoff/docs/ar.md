@@ -1,26 +1,26 @@
-# التداول المتعدد الجلسات
+# 多会话交接(التسليم متعدد الجلسات)
 
-> الجلسة ستنتهي، العمل ليس كذلك، حزمة التسليم هي العناصر التي تحول "الوكيل عمل لمدة ساعة" إلى "الجلسة التالية مثمرة في الدقيقة الأولى". بنيتها عن قصد، وليس كفكر متأخر.
+> سوف تنتهي المحادثة، العمل لا ينتهي. سوف ينتهي بعد ساعة واحدة. سوف ينتهي خلال دقيقة واحدة.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 34（仓库记忆），阶段 14 · 38（验证），阶段 14 · 39（审查者）
+**Time:** 约 50 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- حدد السبعة الحقول التي تحتاجها كل حزمة التسليم
-- إنتاج التسليم من الأثاث من مكتب العمل دون كتابة النص اليدوي.
-- قم بتقليص سجلات المراجعة الكبيرة إلى ملخص بحجم التسليم.
-- اجعل أول عمل في الجلسة القادمة ديترمينستياً
+- 识别每份交接包必需的七段段――
+- من العمل على المنتجات المنتجة المواد المرتبطة، لا يد كتابة شرح.
+- ستقوم بتقطيع كتيب ضخم لتناسب مع المقالة
+- دع الحركة الأولى من الاجتماع القادم تكون مؤكدة
 
-## المشكلة
+## مشكلة (المشكلة)
 
-تنتهي الجلسة. يقول العميل "عظيم، لقد تقدمنا". يفتح الجلسة التالية. يسأل العميل التالي "أين توقفنا؟" أجابة العميل الأول قد اختفت. العميل التالي يكتشف مرة أخرى، ويجري نفس الأوامر مرة أخرى، ويطرح على الإنسان نفس الأسئلة، ويحرق ثلاثين دقيقة لاسترداد الثلاثين الثانية الأخيرة من الجلسة السابقة.
+أكتملت المحادثة. قالت الذكاء: "حسناً، لقد حققنا تقدماً". في المحادثة التالية، سألت الذكاء: "أين فعلت آخر مرة؟"
 
-تكلفة التسليم السيئ يتم دفعها في كل جلسة على مدى عمر المهمة. التحسين هو حزمة يتم إنشاؤها تلقائيًا في نهاية الجلسة: ما الذي تغير ، لماذا ، ما الذي حاول ، ما فشل ، ما الذي تبقى ، ما يجب القيام به أولا في المرة القادمة.
+糟糕的交互成本,会重复支付在任务持续期间的每次会议中. الحل هو أن تنتج المحادثة تلقائياً في نهاية الاجتماع:
 
-## المفهوم
+## مفهوم (المفهوم)
 
 ```mermaid
 flowchart LR
@@ -29,129 +29,130 @@ flowchart LR
   Review[review_report.json] --> Generator
   Feedback[feedback_record.jsonl] --> Generator
   Generator --> Handoff[handoff.md + handoff.json]
-  Handoff --> Next[Next Session]
+  Handoff --> Next[下一次会话]
 ```
 
-### سبع حقل كل تسليم يحمل
+### كل صيغة تتضمن 7 أحداث
 
-| Field | Question it answers |
+| 字段 | 回答的问题 |
 |-------|---------------------|
-| `summary` | One paragraph of what was done |
-| `changed_files` | The diff at a glance |
-| `commands_run` | What was actually executed |
-| `failed_attempts` | What was tried and why it did not work |
-| `open_risks` | What could bite next session, with severity |
-| `next_action` | The first concrete step next session takes |
-| `verdict_pointer` | Path to the verification + review reports |
+| `summary` | 用一段话说明完成了什么 |
+| `changed_files` | 一眼看清差异 |
+| `commands_run` | 实际执行了什么 |
+| `failed_attempts` | 尝试过什么，为什么没成功 |
+| `open_risks` | 下次会话可能遇到什么问题，严重度如何 |
+| `next_action` | 下一次会话的第一个具体步骤 |
+| `verdict_pointer` | 验证与审查报告的路径 |
 
-- نعم`next_action`الحقل هو الحامل، التسليم بكل شيء باستثناء`next_action`هو تقرير حالة، وليس التسليم.
+`next_action`فقط هناك بعض المواد المفتوحة`next_action`الملفات، هي تقرير الحالة، ليست المقابلة.
 
-### يتم توليد التسليمات، وليس الكتابة
+### 交接通过生成,而非手写(تتم إنشاء التسليمات ، وليس الكتابة)
 
-التسليم المكتوب يدويا هو التسليم الذي يتم تخطي في يوم صعب. يقوم المولد بقراءة الأثاث المكتوبة على مقعد العمل وإصدار الحزمة. وظيفة العميل هي ترك مقعد العمل في حالة يمكن للمولد أن يجمعها، وليس كتابة الموجة.
+يُرجع بشكل سهل عندما تكون المكتسبة مشغولة. المولّد يقرأ المنتجات و يخرج المكتبات. واجب الجسم الذكي هو أن يترك المكتبة في حالة يمكن للمولّد أن يُعمّلها، وليس كتابة المقتطفات.
 
-### شكلين: القراءة البشرية والقراءة الآلية
+### 两种形式:人类可读与机器可读 (شكلين: يمكن قراءة من قبل الإنسان ويمكن قراءة من قبل الآلة)
 
-`handoff.md`هذا ما يقرأه الإنسان`handoff.json`هذا ما يقوم به العميل التالي، كلاهما يأتي من نفس المصدر، إذا اختلف، فسيغلب JSON.
+人工读取 `handoff.md`, Next ذكاء تحميل `handoff.json`  الاثنان من نفس المصدر المنتج 若不一致,以 JSON 为准
 
-### إزالة السجلات
+### 反日志裁剪(تقطيع السجلات
 
-الكامل`feedback_record.jsonl`قد يكون هناك مئات الإدخالات. التسليم يحمل فقط آخر K زائد كل إدخال مع خروج غير الصفر. الجلسة التالية تحميل السجل الكامل إذا لزم الأمر، ولكن الحزمة تبقى صغيرة.
+كاملة`feedback_record.jsonl`ربما يكون هناك مئات المواد السجلة. الحزمة التركيبة فقط الحفاظ على آخر المادة، وكذلك جميع المواد غير التركيبة.
 
-### أترك حالة نظيفة
+### 留下干净状态 ((تخلي عن حالة نظيفة)
 
-التسليم يصف العمل، الحالة النظيفة تجعل العمل قابلاً لإعادة العمل.`handoff.md`لا قيمة لها إذا فتحت الجلسة التالية إلى فرق نصف تطبيق، ملف مؤقت نسيت الوكيل، فرع ضائع، واختبار هذا الخطأ قبل حتى أنها تشغيل. ثم يقضي الوكيل التالي عشر دقائق الأولى تنظيف بعد آخر بدلا من بناء، وتكلفة مضافات كل جلسة على حياة المهمة.
+交接描述工作,干净状态使工作可以恢复, الاثنين ليست نفسها. إذا كان الاجتماع التالي يواجه فقط نصف التفاوتات، والذكاء ينسى تنظيف الملفات المؤقتة، والفروع المتبقية، والامتحانات غير المنجزة حول التقارير الخطأ، فإنه سيكون كاملًا.`handoff.md`لا قيمة. الدقائق الـ 10 الأولى من الجسم الذكي القادم ستستخدم بدلاً من التجميع القادم، وليس البناء. هذه التكلفة تتراكم في كل جلسة خلال فترة استمرار المهمة.
 
-لذا فإن الجلسة لا تنتهي عندما تعمل الميزة. إنها تنتهي عندما يكون مكتب العمل في حالة يمكن أن يلخصها المولد والجلسة التالية أن تثق بها. التنظيف هو مرحلته الخاصة، تشغيل قبل التسليم، وهي تحقق، وليس عادة، لأن العادة هي الشيء الذي يتم تخطي في يوم صعب.
+لذلك، لا تنتهي الاجتماع عندما تكون الوظيفة قابلة للاستخدام، ولكن في حالة العمل على المولد قادر على التعميم، والاجتماع التالي قادر على الثقة عندما تنتهي. التنظيف هو مرحلة مستقلة، قبل التواصل، والعمل؛ إنه فحص، وليس عادة، لأن العادة في حالة الاضطراب سوف يتم الابتعاد عنها.
 
-| Check | Clean means | Dirty blocks because |
+| 检查 | 干净意味着 | 不干净会阻止交接的原因 |
 |-------|-------------|----------------------|
-| Working tree | Every change committed or explicitly stashed with a note | A half-applied diff looks like intentional work to the next agent |
-| Temp artifacts | No `*.tmp`, scratch dirs, debug prints, or commented-out blocks left behind | Stray files pollute the diff and the next agent's mental model |
-| Tests | Green, or red with the failure named in `open_risks` | A silent red test is a trap the next session steps in |
-| Feature board | `feature_list.json` status reflects reality (Phase 14 · 36) | A stale board sends the next session to work that is already done |
-| Branch | On the expected branch, no detached HEAD, no orphan branches | Wrong branch means the next session's first commit lands in the wrong place |
+| 工作树 | 每项变更都已提交，或明确储藏并附备注 | 半应用的差异在下一个智能体看来像有意保留的工作 |
+| 临时产物 | 没有遗留 `*.tmp`、草稿目录、调试打印或注释掉的代码块 | 多余文件污染差异和下一个智能体的理解 |
+| 测试 | 全绿，或已在 `open_risks` 中点明失败的红色测试 | 未说明的失败会成为下一次会话踩中的陷阱 |
+| 功能看板 | `feature_list.json` 状态反映现实（阶段 14 · 36） | 过时看板会引导下一次会话去做已完成工作 |
+| 分支 | 位于预期分支，没有分离 HEAD，没有孤立分支 | 错误分支会让下一次会话的首个提交落错位置 |
 
-مرحلة التنظيف تنبعث عن`clean_state.json`القائمة الفارغة هي الشرط المسبق الذي يثبته مولد التسليم قبل كتابة حزمة. التسليم المبنوع على شجرة قذرة ليس التسليم، إنه فوضى استنقل. اثنين من الأدوات الزوجية: التنظيف يثبت أن مكتب العمل آمن للخروج، وتثبت التسليم الجلسة التالية يعرف أين تبدأ.
+ صفح مرحلة النفط المثبتة`clean_state.json`؛ قائمة空列表是交接生成器写包前断的前置条件──基于脏工作树的交接只是转交混乱──两类产品组合:清理证明工作台可以安全离开,交接证明下一次会话知道从哪里开始──
 
 ```figure
 wb-handoff-packet
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`تطبيقات:
+`code/main.py`实现:
 
-- محمول يجمع الحالة والحكم والمراجعة والردود في واحد `WorkbenchSnapshot`. . .
-- أ`generate_handoff(snapshot) -> (markdown, payload)`وظيفة
-- مرشح يختار آخر إدخالات K الإرجاع زائد جميع الخروج غير الصفر.
-- إثبات التجربة الذي يكتب`handoff.md`و`handoff.json`بجانب السيناريو
+- و سوف تحدد الحالة و تحديد المراجعة و تحديد المعلومات`WorkbenchSnapshot`.
+- `generate_handoff(snapshot) -> (markdown, payload)`函数‬
+- 选器,选取最后 K 条反以及所有非零退出条条
+- 演示运行,在脚本旁写入 `handoff.md`和 `handoff.json`.
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-المخرج: جسم مطبوع بالإضافة إلى كلا الملفين على القرص
+输出: طباعة الصفحة الصحيحة، فضلا عن الملفين على القرص
 
-## أنماط الإنتاج في البرية
+## 实际生产中的模式 (أنماط الإنتاج في البرية)
 
-كودكس كلي، كود كود، وOpenCode كل شحن قصة ضغط مختلفة؛ والحزمة المهيكلة التسليم تقع فوق كل ثلاثة.
+كودكس كلي، كلويد كود و OpenCode مختلفة عن طريق استخدام مختلف الاختصارات؛
 
-**Compaction strategies vary; the packet schema does not.**POST /v1/responses/compact من Codex CLI هو مقربة AES غير مرئية من جانب الخادم (مسار سريع لنماذج OpenAI) ؛ والخلفية هي "موجز التوفيق" المحلي المرفق على شكل `_summary`رسالة الدور المستخدم. كلود كود يعمل على ضغط تدريجي بخمس مراحل عند 95% من السياق. OpenCode يقوم بتخفيض رسالة على أساس العلامة الزمنية بالإضافة إلى ملخص LLM بخمس عناوين. ثلاثة آليات مختلفة ، نفس الحاجة: تحويل ما يتبقى من الضغط إلى أداة محمولة. الحزمة هي تلك الأداة.
+**压缩策略各异，交接包的结构定义（Schema）不变。**كودكس كلي POST /v1/ردود/مكتبة عودة الخدمة端不透明 AES 数据块(OpenAI 模型的快速路径); 回退方案是将本地交接摘要作为`_summary`استخدام المادة المستخدمة المعلومات إضافة. كلويد كود في المقالة التالية يصل إلى 95%  وقت تنفيذ خمس مراحل تدريجية الضغط. OpenCode  حسب الوقت مخبأة المعلومات، وخلق يحتوي على خمسة عناوين LLM 摘要.
 
-**Fresh-session handoff is not compaction.**التوافق يطول جلسة؛ التسليم يغلق واحد نظيفا و يبدأ التالي. إطار إصدار هرمز #20372 (أبريل 2026) صحيح: عندما يبدأ الضغط في المكان بالتدهور، يجب على الوكيل كتابة إرسال ملموس، وإنهاء الجلسة، والاستئناف في سياق جديد. الحزمة هي ما يجعل هذه الانتقال رخيصة الخطأ هو الاستمرار في الضغط حتى تتدهور الجودة، والحل هو تقديم ميزانية لتسليم مبكر ونظيف.
+**新会话交接不是压缩（Compaction）。**压缩延长会话;交接妥善关闭当前会话并开下一个── 赫尔梅斯 Issue #20372(2026 年 4 月) تعبير صحيح: عندما يبدأ الاضغط الأصلي في خفض الجودة ، يجب على الذكاء كتابة عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية عملية
 
-**One active handoff per branch and topic.**تنسيق العاملين المتعددين ينفصل أكثر في التسليمات القديمة من النموذج السيئ.`branch`،`last_known_good_commit`و`status`من`active | superseded | archived`يتم حفظ التسليمات المتبقية، ويدفع فقط المنتظم النشط الجلسة التالية. هذا هو الفرق بين التسليمات كالملاحظات والتسليمات كالدولة.
+**每个分支和主题只保留一份当前交接。**تنسيق الكليات الذكية بسبب حالة الانهيار والانهيار من التواصل عبر الزمن، وذلك بسبب النموذج السيئ.`branch`.`last_known_good_commit`و تُحصل على قيمة`active | superseded | archived``status`过时交接归档; فقط حالية交接驱动下一次会话──
 
-**Wrap up before 50-75% context, not at the wall.**يذكر دليل اللعب المكتوب يدوياً (CLAUDE.md + HANDOVER.md) بأفضل النتائج عندما تنتهي الجلسة عند ميزانية سياق 50-75% بدلاً من 95%. يعمل مولد الحزم نظيفًا قبل أن تلوث أثاث الضغط حالة المصدر. رخيصًا الكتابة بينما يكون السياق سليمًا ؛ مكلفًا عندما يفقد النموذج بالفعل مكانه.
+**在上下文预算达到 50–75% 前收尾，而非耗尽时。**手写模式手册(CLAUDE.md + HANDOVER.md) تقرير، في المقالة التالية ميزانية 5075%  عندما تنتهي المحادثة، أفضل من 95%                                                                                                                                                                                                                                         
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-أنماط الإنتاج:
+النمط الناتج:
 
-- **Session-end hook.**وقت تشغيل يطلق المولد عندما يغلق المستخدم المحادثة.`outputs/handoff/<session_id>/`. . .
-- **PR template.**إنّه أيضاً جهاز علاقات عامة، يقرأه المراجعون دون فتح خمسة ملفات أخرى.
-- **Cross-agent handoff.**بناء مع منتج واحد (كود كلو) ، استمر مع آخر (كودكس).
+- **会话结束钩子（Session-end Hook）。**المستخدم يغلق المحادثة، والعمل في الوقت الذي يحدث فيه المكونات.`outputs/handoff/<session_id>/`.
+- **PR 模板。**ويمكن أيضاً أن يكون المراجعين في إطار عمل الرأي العام.
+- **跨智能体交接（Cross-agent Handoff）。**استخدام منتج واحد (كلود كود) بناء، واستخدام آخر (كودكس) مواصلة.
 
-الحزمة صغيرة، منتظمة، و رخيصة لإنتاج.
+交接包体积小、结构规整、生成成本低──节省成本随每次会议累积──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-handoff-generator.md`ينتج مولد مصمم على مسارات الملفات المشاريع، وربط نهاية الجلسة التي تشغيلها، و `handoff.json`النظام الذي يقرأه العميل التالي عند بدء العمل
+`outputs/skill-handoff-generator.md`產出适应项目产品路径的生成器、运行它的会议结束子,以及下一个智能体在启动时读取 `handoff.json`结构定义(Schema)。
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة `assumptions_to_validate`الحقل الذي يظهر كل افتراض قام البنّاء بتسجيله لكن المراجع لم يصل إلى 1
-2. قم بتقليص الموجب المختلف للفشل في الجري مقابل الجري.
-3. إضافة قائمة "أسئلة للبشر". ما هو العدالة التي يمكن أن تُجري فيها سؤال في الحزمة مقابل في رسالة الدردشة؟
-4. اجعل المولد غير قوي: تشغيله مرتين ينتج نفس الحزمة. ما الذي يحتاج إلى أن يكون مستقراً لكي يستمر؟
-5. إضافة قسم "مواصفات الجلسة التالية" يصف بالضبط الأدوات التي يجب أن تحملها الجلسة التالية قبل التصرف.
+1. إضافة`assumptions_to_validate`字段,列出构建者记录过但审查者评分不高于1的每项假设──
+2. على الفشل والعمل المُمر بـ"تطبيق طرق مختلفة للقطع المُختلفة للجزاء.
+3. المشكلة في دخول المحادثة وليس المحادثة
+4. 让生成器等:运行两次生成相同交接包── أي محتوى يجب أن يكون ثابتًا ليتم إنشاؤه؟
+5. 添加 下一次会话前置条件部分,逐一列出行动前必须加载的产品──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Handoff packet | "Session summary" | Generated artifact carrying the seven fields, both markdown and JSON |
-| Next action | "What to do first" | The one concrete step that starts the next session |
-| Feedback trim | "Log summary" | Last K records plus every non-zero exit |
-| Status report | "What we did" | A document missing `next_action`; useful, but not a handoff |
-| Verdict pointer | "Receipt" | Path to the verification + review reports for traceability |
+| 交接包（Handoff Packet） | “会话摘要” | 包含七个字段、同时具备 Markdown 与 JSON 形式的生成产物 |
+| 下一步动作（Next Action） | “先做什么” | 启动下一次会话的一个具体步骤 |
+| 反馈裁剪（Feedback Trim） | “日志摘要” | 最后 K 条记录，以及所有非零退出记录 |
+| 状态报告（Status Report） | “我们做了什么” | 缺少 `next_action` 的文档；有用，但不是交接 |
+| 判定指针（Verdict Pointer） | “凭据” | 指向验证与审查报告的路径，用于追溯 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Codex Blog, Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/ردود/موافقة ومواجهة الرد المحلية
-- [Justin3go, Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) مقارنة ضغط ثلاثة بائع
-- [JD Hodges, Claude Handoff Prompt: How to Keep Context Across Sessions (2026)](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md، 50-75% من ميزانية السياق
-- [Mervin Praison, Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/)إطار الأنظمة الموزعة
-- [Hermes Issue #20372 — automatic fresh-session handoff when compression becomes risky](https://github.com/NousResearch/hermes-agent/issues/20372)
-- [Hermes Issue #499 — Context Compaction Quality Overhaul](https://github.com/NousResearch/hermes-agent/issues/499) الإشارات المتوجهة إلى التسليم في كودكس كلي
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
-- [OpenCode, Context Management and Compaction](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
-- [LangChain, Context Engineering for Agents](https://www.langchain.com/blog/context-engineering-for-agents)
-- المرحلة 14 · 34  الملف الحالي الذي يقرأه المولد
-- المرحلة 14 · 38  الحكم التحقق نقاط الحزمة في
-- المرحلة 14 · 39  تقرير المراجعة المجمعة في الحزمة
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Codex Blog：Codex CLI 上下文压缩：架构、配置与长会话管理（Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/ردود/موافقة مع indigeno回退
+- [Justin3go：卸下沉重记忆，Codex、Claude Code、OpenCode 中的上下文压缩（Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode）](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) 三家产品压缩方式比较
+- [JD Hodges：Claude 交接提示词，如何跨会话保留上下文（Claude Handoff Prompt: How to Keep Context Across Sessions，2026）](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) CLAUDE.md + HANDOVER.md,5075% 上下文预算
+- [Mervin Praison：管理多智能体编程会话交接，在新上下文中保持连续性（Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity）](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/)                                                                                                                                                                                                                                                              
+- [Hermes Issue #20372：压缩变得危险时自动交接到新会话（Automatic Fresh-session Handoff）](https://github.com/NousResearch/hermes-agent/issues/20372)
+- [Hermes Issue #499：上下文压缩质量改进（Context Compaction Quality Overhaul）](https://github.com/NousResearch/hermes-agent/issues/499) كودكس كلي 中面向交接的提示词
+- [Microsoft Agent Framework：压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
+- [OpenCode：上下文管理与压缩（Context Management and Compaction）](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
+- [LangChain：智能体上下文工程（Context Engineering for Agents）](https://www.langchain.com/blog/context-engineering-for-agents)
+- 阶段 14 · 34  生成器读取的状态文件
+- 阶段 14 · 38  交接包指向的验证判定
+- المرحلة 14 · 39   دخول تقرير مراجعة

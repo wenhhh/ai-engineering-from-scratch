@@ -1,133 +1,134 @@
-# وكلاء صوت: بيبيكات و LiveKit
+# 语音智能体:بيبيكات و LiveKit(وكلاء الصوت:بيبيكات و LiveKit)
 
-> وكلاء الصوت هي فئة إنتاج من الدرجة الأولى في عام 2026. يقدم لك Pipecat خط أنابيب قائم على إطار Python (VAD → STT → LLM → TTS → النقل). LiveKit Agents يربط نماذج AI للمستخدمين عبر WebRTC. تهدف تأخر الإنتاج إلى 450600ms من نهاية إلى نهاية للمراكز البارزة.
+> 语音智能体 في 2026 سنة أصبحت كصفة إنتاجية مهمة. Pipecat 提供 Python 式流水线(VAD → STT → LLM → TTS → 传输)  LiveKit Agents 通过 WebRTC 将 AI 模型连接到用户──高端技术的生产端到端延迟目标为450600 毫秒──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 12（工作流模式）
+**Time:** 约 60 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- وصف خط أنابيب Pipecat القائم على الإطار: DOWNSTREAM (المصدر→الغموض) و UPSTREAM (التحكم).
-- أسمائ مراحل خط الأنابيب الصوتية القنونية والتي تنقل دعم بيبيكات.
-- شرح فصول وكلاء صوتي لـ LiveKit Agents (MultimodalAgent و VoicePipelineAgent) ومتى تناسب كل منهما.
-- تلخيص توقعات تأخر الإنتاج عام 2026 وكيفية قيادة اختيارات الهندسة المعمارية.
+- 描述 Pipecat 的式流水线:DOWNSTREAM(源到汇) و UPSTREAM(控制)
+- 列出典型语音流水线阶段及 Pipecat 支持的传输方式──
+- 解释 LiveKit Agents'两种语音智能体类,以及各自的适用情况.
+- 概述 توقعات تأخير الإنتاج لعام 2026 وكيف تؤثر على اختيار البناء
 
-## المشكلة
+## مشكلة (المشكلة)
 
-وكلاء الصوت ليسوا حلقة نصية مع TTS مدفوعة. ميزانيات التأخير وحشية (~ 600ms) ، الصوت الجزئي هو الافتراض، واكتشاف التحول هو نموذج، والنقل تتراوح من الهاتف SIP إلى WebRTC. إما أن تبني خط أنابيب القائم على الإطار (Pipecat) أو تعتمد على منصة (LiveKit).
+语音智能体不是给文本循环附加一个TTS──延迟预算苛刻(约600毫秒),音频默认以不完整片段流动,轮次检测本身也是模型,传输方式从电话SIP到WebRTC 不等──你可以构建式流水线(Pipecat),也可以依赖平台(LiveKit)。
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### البيت (بيتكيت-اي/بيتكيت)
+### (بيبيكات)
 
-- إطار خط أنابيب على أساس إطار Python.
-- `Frame``FrameProcessor`السلسلة
-- اتجاهين للتدفق:
-  - **DOWNSTREAM** مصدر → حوض (صوت داخل، TTS خارج).
-  - **UPSTREAM** ردود الفعل والتحكم (إلغاء، المقاييس، إدخال المياه).
-- `PipelineTask`يدير دورة الحياة مع الأحداث (`on_pipeline_started`،`on_pipeline_finished`،`on_idle_timeout`) ومراقبين للمقاييس/التتبع/RTVI.
+- Python 式流水线框架──
+- `Frame``FrameProcessor`链。
+- دو تـدريج:
+  - **DOWNSTREAM（下游）**:源 → 汇,即音频输入、TTS 输出。
+  - **UPSTREAM（上游）**:反与控制,包括取消、指标和插话打断(بارج-ان)
+- `PipelineTask`通過事件(`on_pipeline_started`.`on_pipeline_finished`.`on_idle_timeout`) ويتم استخدامها في إشارة ▌التتبع ▌مراقب RTVI
 
-خط الأنابيب النموذجي:
+典型流水线:
 
 ```
-VAD (Silero) → STT → LLM (context alternates user/assistant) → TTS → transport
+VAD (Silero) → STT → LLM（上下文交替使用 user/assistant）→ TTS → 传输（transport）
 ```
 
-النقل: يومي، LiveKit، SmallWebRTCTransport، FastAPI WebSocket، WhatsApp.
+传输方式:تاريخياً LiveKit‬SmallWebRTCTransport‬FastAPI WebSocket‬WhatsApp‬
 
-تشتمل Pipecat Flow على محادثات مهيكلة (آلات الحالة).
+تدفقات بيبكات 增加结构化对话(状态机) ――بيبكات Cloud 是托管运行时──
 
-### وكلاء ليف كيت (livekit/agents)
+### وكلاء ليف كيت
 
-- يُجبر نماذج الذكاء الاصطناعي على المستخدمين عبر شبكة الويب.
-- المفاهيم الرئيسية:`Agent`،`AgentSession`،`entrypoint`،`AgentServer`. . .
-- فصول عامل صوتيّين:
-  - **MultimodalAgent** صوت مباشر عبر OpenAI في الوقت الحقيقي أو ما يعادله.
-  - **VoicePipelineAgent** STT → LLM → TTS سلسلة؛ يعطي التحكم على مستوى النص.
-- الكشف عن التحولات المفصلة عبر نموذج المحول
-- التكامل المحلي في MCP
-- الهاتف عبر SIP.
-- 50+ نموذج بدون مفاتيح API عبر LiveKit Inference؛ 200+ أكثر عبر المكونات التضخمية.
+-  عبر WebRTC  AI 模型  متصل إلى المستخدم‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
+- 关键概念:`Agent`.`AgentSession`.`entrypoint`.`AgentServer`.
+- 两种语音 ذكاء:
+  - **MultimodalAgent**: من خلال OpenAI في الوقت الحقيقي أو خدمات المباشرة للتعامل مع الصوت.
+  - **VoicePipelineAgent**:STT → LLM → TTS 级联,提供文本层面的控制──
+- 通過 Transformer 模型进行语义轮次检测(الاكتشافات الجوية)。
+- أصليّة المجموعة المُتّحدة
+- 通過 SIP 接入电话──
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-### المنصات التجارية
+###  منصات تجارية
 
-يُبني Vapi (~ 450600ms على كومة مكافأة مكافأة محسنة) و Retell (~ 600ms من نهاية إلى نهاية عبر 180 مكالمة اختبارية) على أعلى هذه. اختر منصة عندما تريد كومة صوتية مديرة دون فريق WebRTC.
+Vapi(التحسينات بعد تكنولوجيا الطرف العالي حوالي 450600 毫秒) و Retell(180 مرة اختبار المحادثة من نهاية إلى نهاية تأخير حوالي 600 毫秒) بنيت على هذه المكونات .
 
-### حيث يذهب هذا النمط خطأ
+### 模式的失效点 ((حيث يذهب هذا النمط خطأ)
 
-- **No barge-in handling.**المستخدم يقاطع، وكيل يستمر في الحديث. يطلب UPSTREAM إلغاء الإطارات في Pipecat، المكافئ في LiveKit.
-- **STT confidence ignored.**نسخة منخفضة الثقة تُقدّم إلى ماجستير العلوم كإنجيل
-- **TTS mid-sentence cutoff.**عندما يقوم خط الأنابيب بإلغاء الصوت في منتصف الصوت، يجب على TTS أن يعرف أو يقطع الصوت.
-- **Latency budget ignored.**كل مكون يضيف 50200ms. جمع سلسلة قبل الشحن.
+- **没有处理插话打断（No barge-in handling）。**المستخدم يقطع، الذكاء يواصل القول.
+- **忽略 STT 置信度（STT confidence ignored）。**أن تكون القليل من الايمانة تحويل الكتابة كالمحتوى الصحيح تماما أن تنتقل إلى LLM.
+- **TTS 句中截断（TTS mid-sentence cutoff）。**عندما يتم إزالة التيارات في منتصف المحادثة، يجب أن يبلغ TTS أو قطع الصوت.
+- **忽略延迟预算（Latency budget ignored）。**كل جزء يزيد 50200 毫秒── تسليم قبل التسجيل الحساب كامل سلسلة ──
 
-### التأخيرات النموذجية لعام 2026
+### 2026 年典型延迟(التأخيرات النموذجية 2026)
 
-- VAD: 2060ms
-- المدة القصوى: 100250ms
-- الـ "إلـم" الـ "أول رمز": 150400ms
-- صوت TTS الأول: 100200ms
-- RTT النقل: 3080ms
+- 语音活动检测(VAD):2060 毫秒
+- 语音转文本(STT) جزء النتيجة: 100250 毫秒
+- ماجستير في العلوم: 150400 毫秒
+- 文本转语音(TTS)首段音频:100200 毫秒
+- 传输往返时间(RTT) 3080毫秒
 
-نهاية إلى نهاية 450600ms هي المكلفة المتميزة. 8001200ms هو شائع. أي شيء > 1500ms يشعر وكأنه مكسور.
+端到端 450600毫秒属于高端水平;8001200毫秒很常见;超过 1500毫秒就会让人觉得系统出现问题──
 
 ```figure
 voice-pipeline
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`هو خط أنابيب لعبة على أساس الإطار مع:
+`code/main.py`هو تجربة تدفق مياه، يحتوي على:
 
-- `Frame`النماذج (الصوت، النص، النص، tts_audio، التحكم).
-- `Processor`التواصل مع `process(frame)`. . .
-- خط أنابيب من خمس مراحل (VAD → STT → LLM → TTS → النقل) كمعالجات مكتوبة.
-- إطار إلغاء UPSTREAM لإظهار القصف
+- `Frame`类型(صوت 转录 文字 tts_audio、控制)
+- 带 `process(frame)``Processor`接口‬
+- بواسطة脚本化处理器构成的五阶段流水线:VAD → STT → LLM → TTS → 传输。
+- تستخدم لتعرض المقاطعة
 
-إشغله
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-يظهر البصمة التدفق الطبيعي و إغلاق المباراة التي توقف TTS في منتصف التعبير
+ تتبع عرض التدفقات البيانية الطبيعية، فضلا عن عملية إزالة المعلومات في طريق التوقف عن التدريبات التكنولوجية.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-- **Pipecat**للسيطرة الكاملة  المعالجات المخصصة، Python-first، مزودي القابل للدخول.
-- **LiveKit Agents**لتنفيذ خدمات الويب آر تي سي أولاً والاتصال الهاتفي.
-- **Vapi / Retell**للوكلاء الصوتيين المضيفين بدون فريق WebRTC.
-- **OpenAI Realtime / Gemini Live**للصوت المباشر في / خارج الصوت (متعدد الوسائل).
+- **Pipecat**: تحتاج إلى التحكم الكامل، ومعالجة ذاتية التعريف، باستخدام Python كمدير ومقدم التقاط.
+- **LiveKit Agents**: بـ "ويبر تي سي" على سبيل المثال:
+- **Vapi / Retell**: بدون WebRTC 团队时使用托管语音智能体──
+- **OpenAI Realtime / Gemini Live**: مباشرة الصوت频输入与输出
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-`outputs/skill-voice-pipeline.md`يستخدم جهاز الصوت على شكل بيبيكات مع VAD + STT + LLM + TTS + النقل بالإضافة إلى التعامل مع القارب.
+`outputs/skill-voice-pipeline.md`搭建 Pipecat 式语音流水线骨架,包含 VAD + STT + LLM + TTS + 传输,以及插话打断处理──
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة مراقب قياسات إلى خط ألعابك: عد الإطارات لكل مرحلة في الثانية. أين تتراكم التأخير؟
-2. تنفيذ إطار التدريبات المختلفة: تحت العد، طلب "هل يمكنك تكرار ذلك؟"
-3. إضافة اكتشاف التحولات النطاقية: قاعدة بسيطة  إذا انتهى النص مع "؟" نهاية التحول.
-4. قراءة وثائق نقل Pipecat. تبادل النقل stdlib لتنظيم SmallWebRTCTransport (stub).
-5. قياس سلسلة OpenAI في الوقت الحقيقي مقابل STT+LLM+TTS على نفس الاستفسار. ما هي تكلفة التخفيف التي تحملها التحكم على مستوى النص؟
+1. للاختبار تدفق المياه إضافة المراقب، والحسابات لكل مرحلة من كل ثانية  عدد .
+2. 实现按信度把关的STT: أسفل من 值时请求 هل يمكن أن أقول مرة أخرى؟
+3. إضافة لغة تعني دورة الاختبار: تبني قواعد بسيطة، إذا تم إعادة كتابة في结尾،就结束轮次。
+4. 阅读 Pipecat's传输文档──将标准库传输替换为 SmallWebRTCTransport 配置──
+5. على نفس قياس الاستفسارات OpenAI في الوقت الحقيقي مع STT + LLM + TTS                                                                                                                                                                                                                                                    
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Frame | "Event" | Typed unit of data in the pipeline (audio, transcript, text, control) |
-| Processor | "Pipeline stage" | Handler with process(frame) |
-| DOWNSTREAM | "Forward flow" | Source to sink: audio in, speech out |
-| UPSTREAM | "Feedback flow" | Control: cancel, metrics, barge-in |
-| VAD | "Voice activity detection" | Detects when user is speaking |
-| Semantic turn detection | "Smart end-of-turn" | Model-based decision that the user is done |
-| MultimodalAgent | "Direct audio agent" | Audio in, audio out; no text in the middle |
-| VoicePipelineAgent | "Cascade agent" | STT + LLM + TTS; text-level control |
+| 帧（Frame） | “事件” | 流水线中带类型的数据单元，包括音频、转写、文本和控制 |
+| 处理器（Processor） | “流水线阶段” | 具有 process(frame) 的处理程序 |
+| DOWNSTREAM | “正向流” | 从源到汇：音频输入，语音输出 |
+| UPSTREAM | “反馈流” | 控制：取消、指标、插话打断 |
+| VAD | “语音活动检测（Voice activity detection）” | 检测用户何时在说话 |
+| 语义轮次检测（Semantic turn detection） | “智能判断轮次结束” | 由模型决定用户是否已说完 |
+| MultimodalAgent | “直接音频智能体” | 音频输入、音频输出，中间没有文本 |
+| VoicePipelineAgent | “级联智能体” | STT + LLM + TTS，提供文本层面的控制 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Pipecat docs](https://docs.pipecat.ai/getting-started/introduction) خطوط الأنابيب القائمة على الإطار، المعالجات، النقل
-- [LiveKit Agents docs](https://docs.livekit.io/agents/) WebRTC + صوتي بدائي
-- [Vapi](https://vapi.ai/) منصة صوتية مُدارة
-- [Retell AI](https://www.retellai.com/) صوت مدير، مؤشر تأخير
+- [Pipecat 文档](https://docs.pipecat.ai/getting-started/introduction):式流水线、处理器、传输
+- [LiveKit Agents 文档](https://docs.livekit.io/agents/): WebRTC و语音 الهياكل الأساسية
+- [Vapi](https://vapi.ai/):托管语音平台
+- [Retell AI](https://www.retellai.com/): من خلال تأخر基准测试的托管语音平台
