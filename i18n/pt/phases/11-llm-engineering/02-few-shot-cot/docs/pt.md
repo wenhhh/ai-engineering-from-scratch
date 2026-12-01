@@ -1,45 +1,45 @@
-# Pouco-choque, cadeia de pensamento, árvore de pensamento
+# Não há nada que possa ser feito para o seu futuro.
 
-> Dizer a um modelo o que fazer é incentivar. Mostrar-lhe como pensar é engenharia. A diferença entre 78% e 91% de precisão no mesmo modelo, na mesma tarefa, nos mesmos dados não é um melhor modelo. É uma melhor estratégia de raciocínio.
+> 告诉模型做什么, é escrever um suporte; mostrar-lhe como pensar, é engineering design.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 11.01 (Prompt Engineering)
-**Time:** ~45 minutes
+**Prerequisites:** 第 11.01 课（提示词工程，Prompt Engineering）
+**Time:** ~45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a solicitação de poucas fotos selecionando e formateando demonstrações de exemplo que maximizem a precisão da tarefa
-- Aplicar o raciocínio de cadeia de pensamento (CoT) para melhorar a precisão em problemas de várias etapas, como problemas de palavras matemáticas
-- Construir um ponto de referência que explore vários caminhos de raciocínio e selecione o melhor
-- Medir a melhoria da precisão de zero-shot vs few-shot vs CoT em um benchmark padrão
+- 选择并格式化示范样例,实现少样本提示(Quase-shot prompting), o máximo possível para aumentar a precisão de tarefas
+- 运用思维链(Chain-of-Thought,CoT) Sugir, melhorar a aplicação matemática de problemas etc.
+- 构建思维树(Tree-of-Thought)提示词,探索多条推理路径并选择最佳路径
+- Em testes de base padrão (BENCHMARK) de medição, a taxa de precisão de zero amostras, menos amostras e COT aumentou
 
-## O problema
+## 问题(O problema)
 
-Você cria um aplicativo de ensino de matemática. Seu pedido diz: "Solução deste problema de palavra". GPT-5 faz o certo 94% do tempo no GSM8K, o padrão de referência de matemática da escola primária. Você acha que já atingiu o pico. Você não  cadeia de pensamento ainda adiciona 3-4 pontos.
+Você construiu uma aplicação de matemática de orientação. Você pensou que já tinha chegado ao topo, na verdade não:
 
-Adicione cinco palavras - "Vamos pensar passo a passo" - e a precisão salta para 91%. Adicione alguns exemplos trabalhados e ele chega a 95%. O mesmo modelo. A mesma temperatura. O mesmo custo da API. A única diferença é que você deu o modelo papel de arranque.
+Adicionalmente, a taxa de precisão de um modelo é igual a 95%. O modelo é igual a 95%. A temperatura é igual a 95%. A única diferença é que você deu um modelo para um esboço de papel.
 
-Isto não é um hack. É como o raciocínio funciona. Os seres humanos não resolvem problemas em vários passos em um salto mental. Nem os transformadores. Quando você força um modelo a gerar tokens intermediários, esses tokens se tornam parte do contexto para o próximo token. Cada passo de raciocínio alimenta o próximo. O modelo calcula literalmente seu caminho para a resposta.
+Não é um caso, mas um modo de trabalhar de raciocínio. O ser humano não resolve um problema de vários passos com um só pensamento, transformador também. Quando você força um modelo a gerar um termo intermediário.
 
-Mas "pensar passo a passo" é o começo, não o fim. E se você samples cinco caminhos de raciocínio e tomar uma maioria de votos? E se você deixar o modelo explorar uma árvore de possibilidades, avaliar e podar ramos? E se você intercalar o raciocínio com o uso de ferramentas?
+Mas o pensamento passo a passo é apenas um ponto de partida. Se o modelo tiver cinco métodos de análise, será que se vai fazer a maioria das votações? Se o modelo explorar uma árvore de probabilidade, avaliar os seus ramos e cortar os ramos? Se o modelo tiver uma troca de ferramentas e ferramentas?
 
-## O conceito
+## 概念(O conceito)
 
-### Zero-Shot vs Few-Shot: Quando os exemplos vencem as instruções
+### 零样本与少样本:示例何时胜过指令(Zero-Shot vs Few-Shot: When Examples Beat Instructions)
 
-A resposta zero-shot dá ao modelo uma tarefa e nada mais.
+零样本提示 (零shot prompting) apenas dá um modelo de tarefas, não fornece outro conteúdo.
 
-Wei et al. (2022) mediram isso em 8 benchmarks. Para tarefas simples como classificação de sentimento, zero-shot e few-shot realizadas dentro de 2% um do outro. Para tarefas complexas como aritmética em vários passos e raciocínio simbólico, few-shot melhorou a precisão em 10-25%.
+Wei等(2022) foi realizada em 8 bases de medição. Para tarefas simples como emoção, a diferença de desempenho de zero amostras e pequenas amostras é de 2% para dentro. Para tarefas complexas como aritmética e logística de vários passos, a taxa de precisão de pequenas amostras aumentou 10-25%.
 
-A intuição: exemplos são instruções comprimidas. Em vez de descrever o formato de saída, você mostra. Em vez de explicar o processo de raciocínio, você demonstra. O modelo de padrão coincide com os exemplos de forma mais confiável do que interpreta instruções abstratas.
+O intuitivo é: o exemplo é uma instrução posterior à compressão. Você mostra diretamente o formato de saída, e não apenas descreve; o processo de dedução de demonstração direta, e não apenas explica.
 
 ```mermaid
 graph TD
-    subgraph Comparison["Zero-Shot vs Few-Shot"]
+    subgraph Comparison["零样本与少样本（Zero-Shot vs Few-Shot）"]
         direction LR
-        Z["Zero-Shot\n'Classify this review'\nModel guesses format\n78% on GSM8K"]
-        F["Few-Shot\n'Here are 3 examples...\nNow classify this review'\nModel matches pattern\n85% on GSM8K"]
+        Z["零样本（Zero-Shot）\n‘为这条评论分类’\n模型猜测格式\nGSM8K 准确率 78%"]
+        F["少样本（Few-Shot）\n‘以下是 3 个示例……\n现在为这条评论分类’\n模型匹配模式\nGSM8K 准确率 85%"]
     end
 
     Z ~~~ F
@@ -48,32 +48,32 @@ graph TD
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-**When few-shot wins:**tarefas sensíveis ao formato, classificação, extração estruturada, jargão específico de domínio, qualquer tarefa em que o modelo precise corresponder a um padrão específico.
+**少样本占优的场景：**Termos específicos em matéria de tarefas sensíveis ao formato, categorias, extrações estruturadas, bem como qualquer tarefa que precise de um modelo adequado a um determinado modelo.
 
-**When zero-shot wins:**As questões factuais simples, tarefas criativas onde os exemplos limitam a criatividade, tarefas onde encontrar bons exemplos é mais difícil do que escrever boas instruções.
+**零样本占优的场景：** simples fatos ∞ exemplos limitam tarefas criativas criativas, bem como encontrar bons exemplos de tarefas mais difíceis do que escrever boas instruções ∞
 
-### Seleção de exemplo: Batidas semelhantes aleatórias
+### 示例选择:相似优于随机(Exemplo Seleção: Batidas aleatórias semelhantes)
 
-Não todos os exemplos são iguais. Escolher exemplos semelhantes à entrada-alvo supera a seleção aleatória em 5-15% nas tarefas de classificação (Liu et al., 2022). Três princípios:
+O exemplo não é igualmente eficaz. Em tarefas de classificação, o selecionamento e o objetivo são similares, o resultado da seleção é superior a 5-15% (Liu etc., 2022):
 
-1. **Semantic similarity**: escolher exemplos mais próximos da entrada no espaço de inserção
-2. **Label diversity**: cobrir todas as categorias de saída em seus exemplos
-3. **Difficulty matching**: correspondem ao nível de complexidade do problema-alvo
+1. **语义相似度（Semantic similarity）**:选择嵌入空间 (espaço de inserção) 中最接近输入的示例
+2. **标签多样性（Label diversity）**Exemplos:
+3. **难度匹配（Difficulty matching）**: Complicidade do problema do objectivo de correspondência
 
-O número ideal de exemplos para a maioria das tarefas é de 3-5. abaixo de 3, o modelo não tem sinal suficiente para extrair o padrão. acima de 5, você atinge retornos decrescentes e desperdiça tokens de janela de contexto. Para classificação com muitos rótulos, use um exemplo por rótulo.
+O melhor exemplo de múltiplas tarefas é de 3-5 ⋅ menos de 3, o modelo não tem um modelo de levantamento de sinais suficiente; mais de 5, os lucros começam a diminuir, também serão desperdiçados em palavras da janela abaixo.
 
-### Cadeia de Pensamento: Dar modelos
+### 思维链:给模型草稿纸 (Chain-of-Thought: Giving Models Scratch Paper)
 
-A ideia é simples: em vez de pedir ao modelo apenas a resposta, peça-lhe que mostre primeiro seus passos de raciocínio.
+O pensamento é muito simples: não apenas exija que o modelo dê a resposta, mas primeiro exija que ele mostre os passos sugeridos.
 
 ```mermaid
 graph LR
-    subgraph Standard["Standard Prompting"]
-        Q1["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> A1["A: 11"]
+    subgraph Standard["标准提示（Standard Prompting）"]
+        Q1["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> A1["答：11"]
     end
 
-    subgraph CoT["Chain-of-Thought Prompting"]
-        Q2["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> R2["Roger starts with 5.\n2 cans of 3 = 6.\n5 + 6 = 11."] --> A2["A: 11"]
+    subgraph CoT["思维链提示（Chain-of-Thought Prompting）"]
+        Q2["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> R2["Roger 原有 5 个。\n2 罐各 3 个 = 6。\n5 + 6 = 11."] --> A2["答：11"]
     end
 
     style Q1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -83,45 +83,45 @@ graph LR
     style A2 fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-O modelo deve comprimir todo o raciocínio para o estado oculto de uma única passagem avançada. Com o CoT, o modelo externaliza os cálculos intermediários como tokens. Cada token de raciocínio estende a profundidade de computação eficaz.
+Do mecanismo, por que é isso válido? Transformador: Cada palavra produzida se tornará a seguinte palavra. Sem CoT, o modelo deve reduzir toda a sua lógica para uma única forma de divulgação.
 
-**GSM8K benchmarks (grade-school math, 8.5K problems):**
+**GSM8K 基准（小学数学，8.5K 道题）：**
 
-| Model | Zero-Shot | Zero-Shot CoT | Few-Shot CoT |
+| 模型 | 零样本（Zero-Shot） | 零样本 CoT | 少样本 CoT |
 |-------|-----------|---------------|--------------|
 | GPT-4o | 78% | 91% | 95% |
 | GPT-5 | 94% | 97% | 98% |
-| o4-mini (reasoning) | 97% | — | — |
+| o4-mini（推理，Reasoning） | 97% | — | — |
 | Claude Opus 4.7 | 93% | 97% | 98% |
 | Gemini 3 Pro | 92% | 96% | 98% |
 | Llama 4 70B | 80% | 89% | 94% |
 | DeepSeek-V3.1 | 89% | 94% | 96% |
 
-**Note on reasoning models.**Modelos como o-série (o3, o4-mini) da OpenAI e DeepSeek-R1 executam cadeia de pensamento internamente antes de emitir sua resposta. Adicionar "Vamos pensar passo a passo" a um modelo de raciocínio é redundante e às vezes contraproducente.
+**关于推理模型（Reasoning models）。**O modelo de OpenAI e o DeepSeek-R1 etc., estarão na saída da resposta antes de executar a linha de pensamento interna.
 
-Dois sabores de CoT:
+A TCC tem duas formas:
 
-**Zero-shot CoT**O texto é um texto que é um exemplo de um bom trabalho de pesquisa e de um bom trabalho de pesquisa.
+**零样本 CoT（Zero-shot CoT）**Em 2022 foi publicado um estudo sobre a teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria da teoria.
 
-**Few-shot CoT**O modelo vê o formato exato de raciocínio que você espera.
+**少样本 CoT（Few-shot CoT）**O modelo pode ver o formato de cálculo preciso que você espera.
 
-**When CoT hurts**A CoT acrescenta 50-200 tokens de custo geral de raciocínio por consulta. Para tarefas de alta produtividade e baixa complexidade, esse é um desperdício de custos.
+**CoT 反而有害的场景**A velocidade é mais importante do que a taxa de precisão. O COT aumenta a venda de 50-200 palavras de sugestão por consulta. Para tarefas de alta densidade e baixa complexidade, é um desperdício de custos.
 
-### Auto-consistência: Escolha muitos, vota uma vez
+### 自一致性:多次采样,一次投票(Auto-Consistência: Amostra Muitos, Voto Uma vez)
 
-Wang et al. (2023) introduziram a autoconsistência. A visão: um único caminho de CoT pode conter erros de raciocínio. Mas se você amostrar N caminhos de raciocínio independentes (usando temperatura > 0) e tomar a maioria dos votos na resposta final, os erros são cancelados.
+Wang 等(2023) propôs autoharmonia ([[autoconsistência]]) ⋅ core洞见是:单条 CoT 路径可能包含推理错误,但如果采样 N 条独立推理路径 (((使用温度 > 0),再对最终答案进行多数投票,错误就会相互抵消──
 
 ```mermaid
 graph TD
-    P["Problem: 'A store has 48 apples.\nThey sell 1/3 on Monday\nand 1/4 of the rest on Tuesday.\nHow many are left?'"]
+    P["问题：‘商店有 48 个苹果。\n周一卖出 1/3，\n周二卖出剩余的 1/4。\n还剩多少个？’"]
 
-    P --> Path1["Path 1: 48 - 16 = 32\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path2["Path 2: 1/3 of 48 = 16\nRemaining: 32\n1/4 of 32 = 8\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path3["Path 3: 48/3 = 16 sold\n48 - 16 = 32\n32/4 = 8 sold\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path4["Path 4: Sell 1/3: 48 - 12 = 36\nSell 1/4: 36 - 9 = 27\nAnswer: 27"]
-    P --> Path5["Path 5: Monday: 48 * 2/3 = 32\nTuesday: 32 * 3/4 = 24\nAnswer: 24"]
+    P --> Path1["路径 1：48 - 16 = 32\n32 - 8 = 24\n答案：24"]
+    P --> Path2["路径 2：48 的 1/3 = 16\n剩余：32\n32 的 1/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path3["路径 3：卖出 48/3 = 16\n48 - 16 = 32\n卖出 32/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path4["路径 4：卖出 1/3：48 - 12 = 36\n卖出 1/4：36 - 9 = 27\n答案：27"]
+    P --> Path5["路径 5：周一：48 * 2/3 = 32\n周二：32 * 3/4 = 24\n答案：24"]
 
-    Path1 --> V["Majority Vote\n24: 4 votes\n27: 1 vote\nFinal: 24"]
+    Path1 --> V["多数投票（Majority Vote）\n24：4 票\n27：1 票\n最终：24"]
     Path2 --> V
     Path3 --> V
     Path4 --> V
@@ -136,35 +136,35 @@ graph TD
     style V fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-A autoconsistência melhorou a precisão do GSM8K de 56,5% (Cot único) para 74,4% com N=40 nos experimentos originais PaLM 540B. No caso do GPT-5, a melhoria é pequena (97% a 98%) porque a precisão base já está saturada. A técnica brilha mais nos modelos com 60-85% de precisão de base de CoT -- o ponto ideal onde os erros de caminho único são frequentes, mas não sistemáticos. Para os modelos de raciocínio (série o, R1) a autoconsistência é subsumida pela amostragem interna incorporada.
+No experimento inicial PaLM 540B, a autoconcordância de N=40 fez com que a GSM8K  precision rate aumentasse de 56,5% (sendo a única CoT) para 74,4% (em GPT-5 acima aumentou menor) (de 97% a 98%), pois a base precision rate já se aproximava de 和── o modelo mais adequado para a tecnologia  precision rate base CoT era de 60-85%:
 
-O tradeoff: N amostras significa Nx o custo da API e a latência. Na prática, N=5 capta a maior parte dos benefícios. N=3 é o mínimo para uma votação significativa. N > 10 tem retornos decrescentes para a maioria das tarefas.
+代价是:N 个样本意味着N 倍 API 成本和延迟―― na prática,N=5 就能获得大部分收益――N=3 é realizar o mínimo número de votos significativos――对多数任务,N > 10 时收益递减――
 
-### Árvore de Pensamento: Exploração de ramificações
+### Pensa em que é que o que se passa é que o que se passa é que o que se passa é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que o que acontece é que é que o que acontece.
 
-Yao et al. (2023) introduziram a Árvore de Pensamento (ToT). Onde a CoT segue um caminho de raciocínio linear, a ToT explora vários ramos e avalia os mais promissores antes de continuar.
+Yao 等(2023) propôs um pensamento em torno da árvore de pensamento, para que o mundo possa continuar a avançar, e para que o mundo explore várias ramificações, primeiro avaliar quais são as mais esperadas, e depois continuar.
 
 ```mermaid
 graph TD
-    Root["Problem"] --> B1["Thought 1a"]
-    Root --> B2["Thought 1b"]
-    Root --> B3["Thought 1c"]
+    Root["问题"] --> B1["思路 1a"]
+    Root --> B2["思路 1b"]
+    Root --> B3["思路 1c"]
 
-    B1 --> E1["Eval: 0.8"]
-    B2 --> E2["Eval: 0.3"]
-    B3 --> E3["Eval: 0.9"]
+    B1 --> E1["评估：0.8"]
+    B2 --> E2["评估：0.3"]
+    B3 --> E3["评估：0.9"]
 
-    E1 -->|Continue| B1a["Thought 2a"]
-    E1 -->|Continue| B1b["Thought 2b"]
-    E3 -->|Continue| B3a["Thought 2a"]
-    E3 -->|Continue| B3b["Thought 2b"]
+    E1 -->|继续| B1a["思路 2a"]
+    E1 -->|继续| B1b["思路 2b"]
+    E3 -->|继续| B3a["思路 2a"]
+    E3 -->|继续| B3b["思路 2b"]
 
-    E2 -->|Prune| X["X"]
+    E2 -->|剪枝| X["X"]
 
-    B1a --> E4["Eval: 0.7"]
-    B3a --> E5["Eval: 0.95"]
+    B1a --> E4["评估：0.7"]
+    B3a --> E5["评估：0.95"]
 
-    E5 -->|Best path| Final["Solution"]
+    E5 -->|最佳路径| Final["解答"]
 
     style Root fill:#1a1a2e,stroke:#ffa500,color:#fff
     style E2 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -183,31 +183,31 @@ graph TD
     style E4 fill:#1a1a2e,stroke:#808080,color:#fff
 ```
 
-O TOT tem três componentes:
+A TT tem três componentes:
 
-1. **Thought generation**: produzir vários candidatos passos seguintes
-2. **State evaluation**: pontuação de cada candidato (pode utilizar o próprio MLL como avaliador)
-3. **Search algorithm**: BFS ou DFS através da árvore, poda de ramos de baixa pontuação
+1. **思路生成（Thought generation）**: gerar vários candidatos
+2. **状态评估（State evaluation）**Para cada candidato (avaliação de LLM)
+3. **搜索算法（Search algorithm）**Para a árvore fazer uma pesquisa de maior amplitude (BFS) ou uma pesquisa de maior profundidade (DFS), cortar a menor parte da área
 
-No jogo de 24 tarefas (combinar 4 números usando aritmética para fazer 24), GPT-4 com a solicitação padrão resolve 7,3% dos problemas. com CoT, 4,0% (CoT realmente dói aqui porque o espaço de pesquisa é amplo). com ToT, 74%.
+Em 24 pontos de jogo, em 24 jogos, usando o algoritmo de cálculo, o GPT-4 pode resolver 7,3% dos problemas.
 
-O ToT é caro. Cada nó na árvore requer uma chamada de LLM. Uma árvore com fator de ramificação 3 e profundidade 3 requer até 39 chamadas de LLM. Use-o apenas para problemas onde o espaço de pesquisa é grande, mas avaliável - planejamento, resolução de quebra-cabeças, resolução criativa de problemas com restrições.
+Para cada um dos pontos da árvore, é necessário uma única fase de Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado em Mestrado
 
-### Reacção: Pensamento + Ação
+### ReAct: pensar e agir
 
-Yao et al. (2022) combinaram traços de raciocínio com ações. O modelo alternou entre pensar (generar raciocínio) e agir (chamando ferramentas, pesquisa, computação).
+Yao 等(2022) 把推理轨迹(Rasons traces) 与行动相结合──模型交替进行思考(生成推理) 和行动(调用工具、搜索、计算)
 
 ```mermaid
 graph LR
-    Q["Question:\nWhat is the\npopulation of the\ncountry where\nthe Eiffel Tower\nis located?"]
-    T1["Thought: I need to\nfind which country\nhas the Eiffel Tower"]
-    A1["Action: search\n'Eiffel Tower location'"]
-    O1["Observation:\nParis, France"]
-    T2["Thought: Now I need\nFrance's population"]
-    A2["Action: search\n'France population 2024'"]
-    O2["Observation:\n68.4 million"]
-    T3["Thought: I have\nthe answer"]
-    F["Answer:\n68.4 million"]
+    Q["问题：\n埃菲尔铁塔\n所在国家的\n人口是多少？"]
+    T1["思考：需要先\n找到埃菲尔铁塔\n位于哪个国家"]
+    A1["行动：搜索\n‘埃菲尔铁塔位置’"]
+    O1["观察：\n法国巴黎"]
+    T2["思考：现在需要\n法国的人口"]
+    A2["行动：搜索\n‘法国人口 2024’"]
+    O2["观察：\n6,840 万"]
+    T3["思考：已得到\n答案"]
+    F["答案：\n6,840 万"]
 
     Q --> T1 --> A1 --> O1 --> T2 --> A2 --> O2 --> T3 --> F
 
@@ -222,23 +222,23 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-O ReAct supera o CoT puro em tarefas intensivas em conhecimento porque pode basear seu raciocínio em dados reais. No HotpotQA (resposta a perguntas de múltipla espera), o ReAct com GPT-4 atinge uma correspondência exata de 35,1% versus 29,4% apenas para o CoT. O poder real é que os erros de raciocínio são corrigidos por observações - o modelo pode atualizar seu plano em meados da execução.
+Em tarefas de tipo conhecimento intenso, o ReAct  é superior ao CoT puro, pois pode permitir que o raciocínio seja baseado em dados reais. Em HotpotQA, GPT-4  combina com o ReAct  alcança uma taxa de correspondência precisa de 35,1%, enquanto o CoT individual é de 29,4%                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
-ReAct é a base dos agentes modernos de IA. Cada estrutura de agentes (LangChain, CrewAI, AutoGen) implementa alguma variante do ciclo de Pensamento-Ação-Observação. Você vai construir agentes completos na Fase 14. Esta lição abrange o padrão de solicitação.
+ReAct é a base da moderna IA 智能体 (Agen) ⋅ cada estrutura de inteligência (LangChain, CrewAI, AutoGen) ⋅ todos realizou um tipo de pensamento 行动 观察 ⋅ Thought-Action-Observation) ⋅ você vai construir um corpo inteiro completo na fase 14.
 
-### Prompting estruturado: tags XML, delimitadores, cabeçalhos
+### 结构化提示:XML 标签、分隔符与标题(Structured Prompting: XML Tags, Delimiters, Heads)
 
-À medida que as instruções se tornam complexas, a estrutura impede que o modelo confunda seções.
+Quando a estrutura é complexa, pode impedir que o modelo seja misturado em diferentes partes.
 
-**XML tags**(Faz melhor com Claude, sólido em todos os lugares):
+**XML 标签（XML tags）**(Em Claude 上效果最佳, em outros modelos também é confiável):
 ```
 <context>
-You are reviewing a pull request.
-The codebase uses TypeScript and React.
+你正在审查一个拉取请求（Pull request）。
+代码库使用 TypeScript 和 React。
 </context>
 
 <task>
-Review the following diff for bugs, security issues, and style violations.
+审查以下差异，查找缺陷、安全问题和风格违规。
 </task>
 
 <diff>
@@ -246,50 +246,50 @@ Review the following diff for bugs, security issues, and style violations.
 </diff>
 
 <output_format>
-List each issue with: file, line, severity (critical/warning/info), description.
+逐条列出问题，包含：文件、行号、严重程度（critical/warning/info）、描述。
 </output_format>
 ```
 
-**Markdown headers**(universal):
+**Markdown 标题（Markdown headers）**(Página inicial):
 ```
-## Role
-Senior security engineer at a fintech company.
+## 角色（Role）
+金融科技公司的资深安全工程师。
 
-## Task
-Analyze this API endpoint for vulnerabilities.
+## 任务（Task）
+分析此 API 端点的漏洞。
 
-## Input
+## 输入（Input）
 {api_code}
 
-## Rules
-- Focus on OWASP Top 10
-- Rate each finding: critical, high, medium, low
-- Include remediation steps
+## 规则（Rules）
+- 聚焦 OWASP Top 10
+- 为每项发现评级：critical、high、medium、low
+- 包含修复步骤
 ```
 
-**Delimiters**(minimal mas eficaz):
+**分隔符（Delimiters）**(simples mas válido):
 ```
 ---INPUT---
 {user_text}
 ---END INPUT---
 
 ---INSTRUCTIONS---
-Summarize the above in 3 bullet points.
+用 3 个要点总结以上内容。
 ---END INSTRUCTIONS---
 ```
 
-### Encaixamento rápido: decomposição sequencial
+### 提示词串联:顺序分解(Prompt Chaining: Sequência de decomposição)
 
-Algumas tarefas são muito complexas para um único prompt. A cadeia de prompt as divide em etapas, onde a saída de um prompt se torna a entrada do próximo.
+Algumas tarefas são complicadas demais, um único suporte não pode ser superado.
 
 ```mermaid
 graph LR
-    I["Raw Input"] --> P1["Prompt 1:\nExtract\nkey facts"]
-    P1 --> O1["Facts"]
-    O1 --> P2["Prompt 2:\nAnalyze\nfacts"]
-    P2 --> O2["Analysis"]
-    O2 --> P3["Prompt 3:\nGenerate\nrecommendation"]
-    P3 --> F["Final Output"]
+    I["原始输入"] --> P1["提示词 1：\n提取\n关键事实"]
+    P1 --> O1["事实"]
+    O1 --> P2["提示词 2：\n分析\n事实"]
+    P2 --> O2["分析"]
+    O2 --> P3["提示词 3：\n生成\n建议"]
+    P3 --> F["最终输出"]
 
     style I fill:#1a1a2e,stroke:#808080,color:#fff
     style P1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -300,41 +300,41 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-A corrida de cadeia é simples por três razões:
+串联优于单一提示词 há três razões:
 
-1. **Each step is simpler**O modelo lida com uma tarefa focada em vez de fazer malabarismo com tudo
-2. **Intermediate outputs are inspectable**: pode validar e corrigir entre as etapas
-3. **Different steps can use different models**: usar um modelo barato para extração, um caro para raciocínio
+1. **每一步更简单**O modelo só lida com uma tarefa definida, não necessariamente ao mesmo tempo e tudo.
+2. **中间输出可检查**A correcção e a verificação podem ser realizadas através de passos:
+3. **不同步骤可用不同模型**Com modelos baratos, com modelos caros.
 
-### Comparação de desempenho
+###  desempenho comparativo  desempenho comparativo)
 
-| Technique | Best For | GSM8K Accuracy (GPT-5) | API Calls | Token Overhead | Complexity |
+| 技术 | 最适合 | GSM8K 准确率（GPT-5） | API 调用次数 | 词元开销 | 复杂度 |
 |-----------|----------|------------------------|-----------|----------------|------------|
-| Zero-Shot | Simple tasks | 94% | 1 | None | Trivial |
-| Few-Shot | Format matching | 96% | 1 | 200-500 tokens | Low |
-| Zero-Shot CoT | Quick reasoning boost | 97% | 1 | 50-200 tokens | Trivial |
-| Few-Shot CoT | Maximum single-call accuracy | 98% | 1 | 300-600 tokens | Low |
-| Self-Consistency (N=5) | High-stakes reasoning | 98.5% | 5 | 5x token cost | Medium |
-| Reasoning model (o4-mini) | Drop-in CoT replacement | 97% | 1 | hidden (2-10x internal) | Trivial |
-| Tree-of-Thought | Search/planning problems | N/A (74% on Game of 24) | 10-40+ | 10-40x token cost | High |
-| ReAct | Knowledge-grounded reasoning | N/A (35.1% on HotpotQA) | 3-10+ | Variable | High |
-| Prompt Chaining | Complex multi-step tasks | 96% (pipeline) | 2-5 | 2-5x token cost | Medium |
+| 零样本 | 简单任务 | 94% | 1 | 无 | 极低 |
+| 少样本 | 格式匹配 | 96% | 1 | 200-500 词元 | 低 |
+| 零样本 CoT | 快速提升推理 | 97% | 1 | 50-200 词元 | 极低 |
+| 少样本 CoT | 最大化单次调用准确率 | 98% | 1 | 300-600 词元 | 低 |
+| 自一致性（N=5） | 高影响推理任务 | 98.5% | 5 | 5 倍词元成本 | 中 |
+| 推理模型（o4-mini） | 直接替代 CoT | 97% | 1 | 隐藏（内部 2-10 倍） | 极低 |
+| 思维树 | 搜索/规划问题 | N/A（24 点游戏为 74%） | 10-40+ | 10-40 倍词元成本 | 高 |
+| ReAct | 有知识依据的推理 | N/A（HotpotQA 为 35.1%） | 3-10+ | 不固定 | 高 |
+| 提示词串联 | 复杂多步骤任务 | 96%（流水线） | 2-5 | 2-5 倍词元成本 | 中 |
 
-A técnica correta depende de três fatores: exigência de precisão, orçamento de latência e tolerância ao custo.
+选择何种技术取决于三个因素: precision rate requirement、延迟预算和成本承受能力── para a maioria dos sistemas de produção, menos amostras de COT, mais três modelos de auto-concordância, cobrindo 90% dos casos de utilização──
 
 ```figure
 few-shot-curve
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-Vamos construir um solucionador de problemas matemáticos que combina a solicitação de poucas tentativas, o raciocínio de cadeia de pensamentos e a votação de autoconsistência em um único pipeline.
+Vamos construir um sistema de pesquisa de problemas matemáticos, vamos criar um pequeno modelo de sugestões, de raciocínio e de autoconsensão, vamos fazer uma linha de votação, e vamos voltar a fazer um problema para a linha de pensamento.
 
-A execução completa está em`code/advanced_prompting.py`Aqui estão os componentes-chave.
+完整实现位于 `code/advanced_prompting.py`△: são componentes essenciais.
 
-### Passo 1: Loja de exemplos de poucas fotos
+### 第 1 步:少样本示例库(Étap 1: Pouco-Shot Exemplo Store)
 
-O primeiro componente gerencia alguns exemplos e seleciona os mais relevantes para um determinado problema.
+Primeiro, um exemplo de um pequeno conjunto de componentes, e o mais relevante é escolhido para um determinado problema.
 
 ```python
 GSM8K_EXAMPLES = [
@@ -347,11 +347,11 @@ GSM8K_EXAMPLES = [
 ]
 ```
 
-Cada exemplo tem três partes: a pergunta, a cadeia de raciocínio e a resposta final. A cadeia de raciocínio é o que transforma um exemplo regular de poucas tiras em um exemplo de poucas tiras de CoT.
+Cada exemplo tem três partes: problema, cadeia de conclusões e resposta final.
 
-### Passo 2: Construtor de Imedios de Cadeia de Pensamento
+### 第 2 步:思维链提示词构建器(Passo 2: Construtor de Promptos de Cadeia de Pensamento)
 
-O criador de prompt reúne uma mensagem do sistema, alguns exemplos com cadeias de raciocínio e a pergunta alvo em um único prompt.
+提示词构建器把系统消息、带推理链的少样本示例和目标问题组装成一个提示词──
 
 ```python
 def build_cot_prompt(question, examples, num_examples=3):
@@ -371,11 +371,11 @@ def build_cot_prompt(question, examples, num_examples=3):
     return system, user
 ```
 
-A restrição de formato ("A resposta é [número]") é crítica. Sem ela, a autoconsistência não pode extrair e comparar respostas em amostras.
+格式约束(A resposta é [número],即答案是[数字]) muito importante── não há,自一致性就无法抽取并比较不同样本的答案──
 
-### Passo 3: Votação de autoconsistência
+### 第 3 步:自一致性投票(Passo 3: Votação de autoconsistência)
 
-Escolha N caminhos de raciocínio e tome a resposta da maioria.
+采样 N 条推理路径,取多数答案──
 
 ```python
 def self_consistency_solve(question, examples, client, model, n_samples=5):
@@ -405,11 +405,11 @@ def self_consistency_solve(question, examples, client, model, n_samples=5):
     return best_answer, confidence, reasonings, vote_counts
 ```
 
-A temperatura 0,7 é importante. A temperatura 0,0, todas as amostras N seriam idênticas, derrotando o propósito.
+温度设为0.7 很重要――在温度0.0 时,全部N个样本都会相同,失去采样意义――你需要足够的随机性来产生不同的推理路径,但又不能高到使模型胡言乱语――
 
-### Passo 4: Resolver a Árvore do Pensamento
+### 第 4 步:思维树求解器 (Pase 4: Árvore-de-pensamento Solvente)
 
-Para problemas em que o raciocínio linear falha, a ToT explora múltiplas abordagens e avalia qual é a direção mais promissora.
+Para a questão do fracasso da raciocínio linear, explorar várias formas de avaliar qual é a direcção mais esperada.
 
 ```python
 def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
@@ -430,36 +430,34 @@ def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
     return extract_answer(best_thought), best_thought
 ```
 
-O avaliador é um LLM. Você pergunta ao modelo: "Em uma escala de 0,0 a 1,0, quão promissor é este caminho de raciocínio para resolver o problema?" Esta é a principal ideia da ToT - o modelo avalia as suas próprias soluções parciais.
+评估器本身也是一次LLM调用──你问模型:按0.0到1.0 评分, this 推理路径有多少希望解决问题?这是T's key洞见:模型评估自己的部分解──
 
-### Passo 5: Pipeline completa
+### 第 5 步:完整流水线(Passo 5: Pipeline completa)
 
-O gasoduto combina todas as técnicas com uma estratégia de escalada.
+流水线通过升级策略 (Strategia de escalada) 组合所有技术──
 
 ```python
 def solve_with_escalation(question, examples, client, model):
-    system, user = build_cot_prompt(question, examples)
-    single_response = call_llm(client, model, system, user, temperature=0.0)
-    single_answer = extract_answer(single_response)
+    single_answer, _ = few_shot_cot_solve(question, examples, client, model)
 
     sc_answer, confidence, _, _ = self_consistency_solve(
         question, examples, client, model, n_samples=5
     )
 
-    if confidence >= 0.8:
+    if confidence >= 0.8 and single_answer == sc_answer:
         return sc_answer, "self_consistency", confidence
 
     tot_answer, _ = tree_of_thought_solve(question, client, model)
     return tot_answer, "tree_of_thought", None
 ```
 
-A lógica da escalada: tentar barato (Cot único) primeiro. Se a confiança em autoconsistência for abaixo de 0,8 (menos de 4 de 5 amostras concordam), escala para ToT. Isso equilibra custo e precisão - a maioria dos problemas são resolvidos barato, os problemas difíceis obtêm mais computação.
+升级逻辑如下:先尝试成本较低单条思维链(CoT) ⋅单条确定性路径没有投票占比,因此通过答案一致性检查其质量:温度为0 时得到的答案必须与多条采样路径的多数答案相同.
 
-## Usá-lo
+## 实际应用(Use It)
 
-### Pronto-Driven Prompts de Poucos Tiros
+### 模板驱动的少样本提示词(Propostas de tiros poucos com base em modelos)
 
-A LangChain fornece suporte incorporado para modelos rápidos e análise de saída que simplificam padrões de poucas fotos e CoT:
+LangChain Input Tip Word Module and Output Resolve Support, pode simplificar menos padrão com Modelo de CoT:
 
 ```python
 from langchain_core.prompts import FewShotPromptTemplate, PromptTemplate
@@ -482,7 +480,7 @@ chain = few_shot_prompt | llm
 result = chain.invoke({"input": "If a train travels 120 km in 2 hours..."})
 ```
 
-A LangChain também tem `ExampleSelector`Classificação de semântica de semelhança:
+LangChain também fornece`ExampleSelector`类, para uso em termos de semelhança de linguagem
 
 ```python
 from langchain_core.example_selectors import SemanticSimilarityExampleSelector
@@ -495,9 +493,9 @@ selector = SemanticSimilarityExampleSelector.from_examples(
 )
 ```
 
-### Compilação de pedidos
+### 编译式提示词(Compilada Prompts)
 
-O DSPy trata as estratégias de prompt como módulos otimizáveis. Em vez de criar pedidos de CoT, você define uma assinatura e deixa o DSPy otimizar o prompt:
+DSPy 把提示策略视为可优化模块──你无需手工设计 CoT 提示词,只需定义签名(Signature),让 DSPy 优化提示词:
 
 ```python
 import dspy
@@ -515,7 +513,7 @@ solver = MathSolver()
 result = solver(question="Janet's ducks lay 16 eggs per day...")
 ```
 
-DSPy `ChainOfThought`Adiciona automaticamente traços de raciocínio.`dspy.majority`Implementa a autoconsistência:
+DSPy `ChainOfThought`Automatos adicionais de rotas,`dspy.majority`实现自一致性:
 
 ```python
 result = dspy.majority(
@@ -524,57 +522,57 @@ result = dspy.majority(
 )
 ```
 
-### Comparação: From-Scratch vs Frameworks
+### Comparativo: From-Scratch vs. Frameworks)
 
-| Feature | From-Scratch (this lesson) | LangChain | DSPy |
+| 功能 | 从零实现（本课） | LangChain | DSPy |
 |---------|--------------------------|-----------|------|
-| Control over prompt format | Full | Template-based | Automatic |
-| Self-consistency | Manual voting | Manual | Built-in (`dspy.majority`) |
-| Example selection | Custom logic | `ExampleSelector` | `dspy.BootstrapFewShot` |
-| Tree-of-Thought | Custom tree search | Community chains | Not built-in |
-| Prompt optimization | Manual iteration | Manual | Automatic compilation |
-| Best for | Learning, custom pipelines | Standard workflows | Research, optimization |
+| 提示词格式控制 | 完全控制 | 基于模板 | 自动 |
+| 自一致性 | 手动投票 | 手动 | 内置（`dspy.majority`） |
+| 示例选择 | 自定义逻辑 | `ExampleSelector` | `dspy.BootstrapFewShot` |
+| 思维树 | 自定义树搜索 | 社区链 | 未内置 |
+| 提示词优化 | 手动迭代 | 手动 | 自动编译 |
+| 最适合 | 学习、自定义流水线 | 标准工作流 | 研究、优化 |
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz dois artefatos.
+本课产 出两份交付物物 (artifatos)
 
-**1. Reasoning Chain Prompt**(`outputs/prompt-reasoning-chain.md`): um modelo de resposta rápida para CoT de poucas tiras com autoconsistência.
+**1. 推理链提示词（Reasoning Chain Prompt）**(`outputs/prompt-reasoning-chain.md`): Pouco exemplo de produção CoT 提示词模板, suportada por auto-considência.
 
-**2. CoT Pattern Selection Skill**(`outputs/skill-cot-patterns.md`): um quadro de decisão para a escolha da técnica de raciocínio correta com base no tipo de tarefa, nos requisitos de precisão e nas restrições de custos.
+**2. CoT 模式选择技能（CoT Pattern Selection Skill）**(`outputs/skill-cot-patterns.md`): baseado no tipo de tarefa, na exigência de precisão e no custo de utilização, escolher o quadro de decisão adequado para a técnica de avaliação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Measure the gap**Tome 10 problemas GSM8K. Resolva cada um com zero-shot, poucos-shot, zero-shot CoT e poucos-shot CoT. Regista precisão para cada um. Qual técnica dá o maior aumento no seu modelo?
+1. **测量差距**: Take 10 ways GSM8K 题目,分别用零样本、少样本、零样本 CoT 和少样本 CoT 求解,记录各自准确率── Em seu modelo, qual é a maior tecnologia que se desenvolve?
 
-2. **Example selection experiment**Para os mesmos 10 problemas, compare a seleção aleatória de exemplos versus exemplos similares selecionados à mão.
+2. **示例选择实验**Para os mesmos 10 métodos, comparação de resultados semelhantes à seleção de exemplos e seleção manual, a quantidade de resultados é mais importante do que a quantidade.
 
-3. **Self-consistency cost curve**A linha de rotação é a seguinte: executar auto-consistência com N = 1, 3, 5, 7, 10 em 20 problemas GSM8K. Precisionidade de trama vs custo (tokens totais). Onde está o joelho da curva para o seu modelo?
+3. **自一致性成本曲线**Em 20 vias GSM8K, em N=1、3、5、7、10 运行自一致性──绘制准确率与成本总词元数) 关系图── onde está a curva do seu modelo?
 
-4. **Build a ReAct loop**Quando o modelo gera uma expressão matemática, execute-a com Python `eval()`Medir se o raciocínio baseado em ferramentas supera a pura CoT.
+4. **构建 ReAct 循环**Para: ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒       ⇒                                                                                                                                                                                                                                                                                                                                            `eval()`Em um ensaio de ensaio, o resultado é reproduzido.
 
-5. **ToT for creative tasks**Adapte o solvente de árvore de pensamento para uma tarefa de escrita criativa: "Escreva uma história de 6 palavras que seja engraçada e triste". Use o LLM como avaliador.
+5. **将 ToT 用于创意任务**O que é que é um trabalho de criação? O que é um trabalho de criação?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Few-shot prompting | "Give it some examples" | Including input-output demonstrations in the prompt to anchor the model's output format and behavior |
-| Chain-of-Thought | "Make it think step by step" | Eliciting intermediate reasoning tokens that extend the model's effective computation before producing a final answer |
-| Self-Consistency | "Run it multiple times" | Sampling N diverse reasoning paths at temperature > 0 and selecting the most common final answer by majority vote |
-| Tree-of-Thought | "Let it explore options" | Structured search over reasoning branches where each partial solution is evaluated and only promising paths are expanded |
-| ReAct | "Thinking + tool use" | Interleaving reasoning traces with external actions (search, compute, API calls) in a Thought-Action-Observation loop |
-| Prompt chaining | "Break it into steps" | Decomposing a complex task into sequential prompts where each output feeds the next input |
-| Zero-shot CoT | "Just add 'think step by step'" | Appending a reasoning trigger phrase to a prompt without any examples, relying on the model's latent reasoning capability |
+| 少样本提示（Few-shot prompting） | “给它几个例子” | 在提示词中放入输入输出示范，固定模型的输出格式和行为 |
+| 思维链（Chain-of-Thought） | “让它逐步思考” | 引出中间推理词元，在生成最终答案之前扩展模型的有效计算 |
+| 自一致性（Self-Consistency） | “多运行几次” | 在 temperature > 0 时采样 N 条不同推理路径，再通过多数投票选择最常见的最终答案 |
+| 思维树（Tree-of-Thought） | “让它探索选项” | 在推理分支上进行结构化搜索，评估每个部分解，只扩展有希望的路径 |
+| ReAct | “思考 + 工具使用” | 在思考—行动—观察循环中，交替生成推理轨迹与执行外部行动（搜索、计算、API 调用） |
+| 提示词串联（Prompt chaining） | “拆成步骤” | 将复杂任务分解为顺序提示词，每个输出成为下一步输入 |
+| 零样本 CoT（Zero-shot CoT） | “只需加上‘逐步思考’” | 不提供示例，在提示词末尾添加推理触发语句，依靠模型潜在的推理能力 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903)O artigo original do Google Brain. Leia as secções 2-3 para os resultados principais.
-- [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171)O artigo de autoconsistência. A tabela 1 tem todos os números que você precisa.
-- [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601)O jogo de 24 resultados na seção 4 são o destaque.
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)A base dos agentes modernos da IA. A secção 3 explica o ciclo Pensamento-Ação-Observação.
-- [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916)O artigo "Vamos pensar passo a passo". Surpreendentemente eficaz para o quão simples é.
-- [DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines](https://arxiv.org/abs/2310.03714)Khattab et al. 2023. Tratam o prompt como um problema de compilação.
-- [OpenAI — Reasoning models guide](https://platform.openai.com/docs/guides/reasoning)-- orientação do fornecedor sobre quando a cadeia de pensamento se torna um modo interno de "razão" por token, em comparação com um truque de nível de prompt.
-- [Lightman et al., "Let's Verify Step by Step" (2023)](https://arxiv.org/abs/2305.20050)-- modelos de recompensa de processo (PRM) que classificam cada passo de uma cadeia; o sinal de supervisão de raciocínio que consegue recompensas apenas de resultado.
-- [Snell et al., "Scaling LLM Test-Time Compute Optimally" (2024)](https://arxiv.org/abs/2408.03314)-- estudo sistemático do comprimento do CoT, amostragem de autoconsistência e MCTS; onde "pensar passo a passo" acontece quando a precisão importa mais do que a latência.
+- [思维链提示激发大语言模型的推理能力（Chain-of-Thought Prompting Elicits Reasoning in Large Language Models）](https://arxiv.org/abs/2201.11903)O que é que se passa com o Google Brain?
+- [自一致性改善语言模型的思维链推理（Self-Consistency Improves Chain of Thought Reasoning in Language Models）](https://arxiv.org/abs/2203.11171)O artigo 1.o contém todos os dados necessários.
+- [思维树：用大语言模型审慎求解问题（Tree of Thoughts: Deliberate Problem Solving with Large Language Models）](https://arxiv.org/abs/2305.10601)O resultado do jogo é o ponto de luz.
+- [ReAct：协同语言模型的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）](https://arxiv.org/abs/2210.03629)A partir de agora, a tecnologia de inteligência artificial é a base para a inteligência artificial.
+- [大语言模型是零样本推理者（Large Language Models are Zero-Shot Reasoners）](https://arxiv.org/abs/2205.11916)O texto do texto é muito simples, mas o resultado é muito esperado.
+- [DSPy：将声明式语言模型调用编译为自我改进的流水线（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines）](https://arxiv.org/abs/2310.03714):Khattab 等,2023──将提示视为编译问题──希望超越手工提示词工程时可读──
+- [OpenAI：推理模型指南（Reasoning models guide）](https://platform.openai.com/docs/guides/reasoning)O que é um sistema de gestão de dados?
+- [Lightman 等：《让我们逐步验证》（Let's Verify Step by Step，2023）](https://arxiv.org/abs/2305.20050)O modelo de remuneração do processo para cada passo da avaliação na cadeia, o modelo de remuneração do processo, o PRM, apresentação de um modelo de remuneração após o resultado da remuneração.
+- [Snell 等：《最优扩展 LLM 测试时计算》（Scaling LLM Test-Time Compute Optimally，2024）](https://arxiv.org/abs/2408.03314)O sistema de investigação da CoT 长度、自一致性采样和蒙特卡洛树搜索 (MCTS); quando a taxa de precisão é mais importante do que o atraso, é um desenvolvimento mais avançado do pensamento passo a passo.

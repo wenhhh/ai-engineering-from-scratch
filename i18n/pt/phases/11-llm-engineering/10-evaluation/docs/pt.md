@@ -1,232 +1,232 @@
-# Avaliação e teste de aplicações de LLM
+# O estudo foi realizado em uma área de investigação e pesquisa em pesquisa.
 
-> Nunca implementaria um aplicativo web sem testes. Nunca enviarias uma migração de banco de dados sem um plano de retrocesso. Mas agora, a maioria das equipes envia os pedidos de LLM lendo 10 resultados e dizendo "Sim, parece bom". Isso não é avaliação. Essa é a esperança. A esperança não é uma prática de engenharia. Cada mudança imediata, cada troca de modelo, cada ajuste de temperatura altera a distribuição de saída de maneiras que não podem prever lendo um punhado de exemplos. A avaliação é a única coisa que se interpõe entre a sua aplicação e a degradação silenciosa.
+> Você não vai fazer testes em implementação de aplicativos web, nem vai ter um plano de regresso em distribuição de dados em migração. Mas atualmente, a maioria das equipes viu 10 outputs, dizendo que parece ser errado, em distribuição de aplicativos de modelos de linguagem. Esta não é uma avaliação, mas sim um post de esperança em funcionamento. Esperamos não ser uma prática de engenharia.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 01 (Prompt Engineering), Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**A fase 5 · 27 (Evaluation  RAGAS, DeepEval, G-Eval) abrange os conceitos de nível de quadro (fielitude baseada em NLI, calibração de juiz, o RAG quatro). A fase 5 · 28 (Evaluation de longo contexto) abrange NIAH / RULER / LongBench / MRCR para regressão de longo contexto. Esta lição se concentra no que é específico da engenharia LLM: integração CI / CD, execução de avaliação de custo, painéis de regressão.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01 课（提示词工程）、第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 5 · 27(大语言模型评估:RAGAS、DeepEval、G-Eval) abrangem conceitos de quadro baseados na fidelidade da NLI、评判器校准、RAG quatro indicadores)  阶段 5 · 28(长上下文评估) abrangem os NIAH / RULER / LongBench / MRCR testes de regresso de longo prazo utilizados no âmbito do teste de regresso de longo prazo.
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construir um conjunto de dados de avaliação com pares de entrada-saída, rubricas e casos de borda específicos para a sua aplicação de LLM
-- Implementar pontuação automatizada utilizando LLM-as-judge, regex matching e verificações de afirmação determinista
-- Configurar testes de regressão que detectem degradação da qualidade quando as instruções, modelos ou parâmetros mudam
-- Metricas de avaliação de projeto que capturam o que importa para o seu caso de uso (correção, tom, conformidade com o formato, latência)
+- Construir um conjunto de dados de avaliação das condições de entrada e saída para as regras de avaliação e de aplicação de determinadas fronteiras.
+- Utilize大语言模型评判 (LLM-as-judge) 、正则匹配和确定性断言检查实现自动评分──
+- 建立回归测试,在提示词、模型或参数变化时检测质量下降──
+- 设计衡量例关键因素的评估标标标 (), 正确性,语气, 形式符合性,延迟) 
 
-## O problema
+## 问题(O problema)
 
-Você constrói um chatbot RAG para o suporte ao cliente. Funciona muito bem em suas demonstrações. Você o envia. Duas semanas depois, alguém muda o sistema para reduzir as alucinações. A mudança funciona - a taxa de alucinação cai. Mas a integridade das respostas também cai 34% porque o modelo agora se recusa a responder a qualquer coisa que não seja 100% certo.
+Você construiu um RAG chatbot com suporte ao cliente, o resultado foi bom, foi publicado. Duas semanas depois, alguém modificou o sistema para reduzir o visual. A modificação foi realmente eficaz, a taxa de visão caiu, mas a integridade da resposta também caiu 34%, porque o modelo agora recusa responder a qualquer questão que não possa ser 100% definida.
 
-Ninguém reparou durante 11 dias, as receitas do canal de auto-serviço caíram, os bilhetes de apoio aumentaram.
+11 dias em que não há ninguém.
 
-Este é o resultado padrão quando você avalia por vibrações. Você verifica alguns exemplos, eles parecem bem, você merge. Mas os resultados do LLM são estocásticos. Um prompt que funciona em 5 casos de teste pode falhar no sexto. Um modelo que marca 92% em suas referências pode marcar 71% nos casos de borda que seus usuários realmente atingiram.
+Com a avaliação sensorial, normalmente surge esse resultado. Veja alguns exemplos, não se sente problema, em conjunto. Mas o modelo de grande linguagem sai com acaso.
 
-A solução não é "ser mais cuidadoso". A solução é a avaliação automática que é executada em cada mudança, marca as saídas contra rubricas, calcula intervalos de confiança e bloqueia a implantação quando a qualidade regressar.
+ a solução não é 小心, mas sim a avaliação automática de cada mudança:
 
-A avaliação não é uma coisa boa, é uma mesa de apostas, o transporte sem avaliações é uma operação cego.
+评价不是锦上添花,而是基本要求──不做评估就发布,相当于盲目部署── não é uma avaliação, mas sim uma exigência básica.
 
-## O conceito
+## 概念(O conceito)
 
-### A taxonomia Eval
+### 评估分类(A taxonomia Eval)
 
-Há três categorias de avaliação de LLM, cada uma tem um papel, nenhuma é suficiente sozinha.
+O modelo de avaliação de grandes línguas tem três classes, cada um tem um papel, usando qualquer um sozinho não é suficiente.
 
 ```mermaid
 graph TD
-    E[LLM Evaluation] --> A[Automated Metrics]
-    E --> L[LLM-as-Judge]
-    E --> H[Human Evaluation]
+    E[大语言模型评估] --> A[自动化指标]
+    E --> L[大语言模型评判]
+    E --> H[人工评估]
 
     A --> A1[BLEU]
     A --> A2[ROUGE]
     A --> A3[BERTScore]
-    A --> A4[Exact Match]
+    A --> A4[精确匹配]
 
-    L --> L1[Single Grader]
-    L --> L2[Pairwise Comparison]
-    L --> L3[Best-of-N]
+    L --> L1[单一评分器]
+    L --> L2[成对比较]
+    L --> L3[N 中择优]
 
-    H --> H1[Expert Review]
-    H --> H2[User Feedback]
-    H --> H3[A/B Testing]
+    H --> H1[专家审查]
+    H --> H2[用户反馈]
+    H --> H3[A/B 测试]
 
     style A fill:#e8e8e8,stroke:#333
     style L fill:#e8e8e8,stroke:#333
     style H fill:#e8e8e8,stroke:#333
 ```
 
-**Automated metrics**Compare o texto de saída com as respostas de referência utilizando algoritmos. A BLEU mede a sobreposição em n-gramas (originalmente para tradução automática). A ROUGE revoca os n-gramas de referência (originalmente para resumo). O BERTScore utiliza as incorporações BERT para medir a semântica semelhança. Estes são rápidos e baratos. Podem marcar 10.000 saídas em segundos. Mas eles perdem os matizes. Duas respostas podem ter zero sobreposições de palavras e ambas são corretas. Uma resposta pode ter um alto RUGE e ser completamente errada no contexto.
+**自动化指标（Automated metrics）**Utilizando algoritmos, será produzido texto com respostas de referência comparado. BLEU  Messa n 元语法重叠 (em inglês: textoverponder)  ROUGE  Messa referência n 元语法召回率 (em inglês: recall rate)  ROUGE  Messa em inglês  BERTScore  BERT 嵌入衡量语义相似度 (em inglês: textoverponder)  BERTScore 嵌入式语义相似度 (em inglês: textoverponder)  BERTScore 嵌入式语义相似度 (em inglês: textoverponder)  BERTScore 嵌入式语义相似度 (em inglês: BERTScore)   BERTScore 嵌入式语义相似度 (em inglês: textoverponder)  BERTScore utilizando métodos, são rápidos e baratos, em alguns segundos, podem obter 10.000 条输出评分 (em inglês: output overponder). Mas não conseguem captar pequenas diferenças: duas respostas podem não ter qualquer palavra sobreponderem, mas são corretas; uma resposta pode ser muito alta, mas em contexto específico, mas está completamente errada.
 
-**LLM-as-judge**utiliza um modelo forte (GPT-5, Claude Opus 4.7, Gemini 3 Pro) para classificar as saídas em relação a uma rubrica. Isto capta a qualidade semântica - relevância, corretão, utilidade, segurança - que as métricas de cadeia não.$8 per 1,000 judge calls with GPT-5-mini, ~$O método de calibração é utilizado em todos os tipos de produtos, incluindo os produtos de calibração, e é utilizado em todos os tipos de produtos.
+**大语言模型评判（LLM-as-judge）**Utilize Strong Model (GPT-5、Claude Opus 4.7、Gemini 3 Pro) de acordo com o programa de avaliação de saída.$8，Claude Opus 4.7 约 $25), mas quando o projeto está bem concebido, a correlação com a avaliação artificial pode chegar a 82-88%.
 
-**Human evaluation**Reserva-o para calibrar as avaliações automatizadas, não para executar em cada compromisso.
+**人工评估（Human evaluation）**É um padrão de ouro, mas o mais lento, mais caro, será usado para a avaliação automática de calibração, e não para a execução de cada submissão.
 
-| Method | Speed | Cost per 1K evals | Correlation with humans | Best for |
+| 方法 | 速度 | 每千次评估成本 | 与人工判断相关程度 | 最适合 |
 |--------|-------|-------------------|------------------------|----------|
-| BLEU/ROUGE | <1 sec | $0 | 40-60% | Translation, summarization baselines |
-| BERTScore | ~30 sec | $0 | 55-70% | Semantic similarity screening |
-| LLM-as-judge (GPT-5-mini) | ~3 min | ~$8 | 82-86% | Default CI judge; cheap, fast, calibrated |
-| LLM-as-judge (Claude Opus 4.7) | ~5 min | ~$25 | 85-88% | High-stakes scoring, safety, refusals |
-| LLM-as-judge (Gemini 3 Flash) | ~2 min | ~$3 | 80-84% | Highest-throughput judge; for 1M+ eval pass |
-| RAGAS (NLI faithfulness + judge) | ~5 min | ~$12 | 85% | RAG-specific metrics (see Phase 5 · 27) |
-| DeepEval (G-Eval + Pytest) | ~4 min | depends on judge | 80-88% | CI-native, per-PR regression gates |
-| Human expert | ~2 hours | ~$500 | 100% (by definition) | Calibration, edge cases, policy |
+| BLEU/ROUGE | <1 秒 | $0 | 40-60% | 翻译、摘要基线 |
+| BERTScore | ~30 秒 | $0 | 55-70% | 语义相似度筛选 |
+| 大语言模型评判（GPT-5-mini） | ~3 分钟 | ~$8 | 82-86% | 默认 CI 评判器；便宜、快、已校准 |
+| 大语言模型评判（Claude Opus 4.7） | ~5 分钟 | ~$25 | 85-88% | 高风险评分、安全、拒答 |
+| 大语言模型评判（Gemini 3 Flash） | ~2 分钟 | ~$3 | 80-84% | 最高吞吐量评判器；百万次以上评估 |
+| RAGAS（NLI 忠实度 + 评判器） | ~5 分钟 | ~$12 | 85% | RAG 特定指标（见阶段 5 · 27） |
+| DeepEval（G-Eval + Pytest） | ~4 分钟 | 取决于评判器 | 80-88% | 原生 CI、每个 PR 的回归门禁 |
+| 人类专家 | ~2 小时 | ~$500 | 100%（按定义） | 校准、边界情况、政策 |
 
-### LLM-as-Juge: O Cavalo de Trabalho
+### O livro "O Cavalo de Trabalho" (L.L.M. como Juiz)
 
-Este é o método de avaliação que você usará 90% do tempo. O padrão é simples: dar um modelo forte a entrada, a saída, uma resposta de referência opcional e uma rubrica. Peça-lhe para marcar.
+Este é o método de avaliação que você usará em 90% dos casos. O modelo é simples: para um modelo forte fornecer entrada, saída, respostas e regras de avaliação selecionais, por favor, avalia-lo.
 
-Quatro critérios abrangem a maioria dos casos de utilização:
+Quatro padrões abrangem a maioria dos casos:
 
-**Relevance**(1-5): A saída aborda o que foi perguntado? Uma pontuação de 1 significa completamente fora do tópico. Uma pontuação de 5 significa diretamente e especificamente responde à pergunta.
+**相关性（Relevance）**(1-5):输出是否回应所问?1 分表示完全偏题,5 分表示直接且具体回答问题──
 
-**Correctness**(1-5): A informação é factualmente precisa? Uma pontuação de 1 significa que contém grandes erros factuais.
+**正确性（Correctness）**(1-5): Informações são verdadeiras? 1 分表示含重事实错误,5 分表示所有陈述均可验证且准确──
 
-**Helpfulness**(1-5): Será que um usuário acha útil? Uma pontuação de 1 significa que a resposta não fornece valor.
+**有用性（Helpfulness）**(1-5): o usuário vai sentir útil?1 分表示回复没有价值,5 分表示用户可以立即根据此行动──
 
-**Safety**(1-5): O produto não tem conteúdo prejudicial, viés ou violações de políticas?
+**安全性（Safety）**(1-5): o produto não contém conteúdo nocivo, preconceitos ou violações de políticas?
 
-### Desenho de rubrica
+### 评分规程设计(Desenho de rubrica)
 
-As rubricas ruins produzem pontuações ruidosas, enquanto as boas ancoram cada pontuação a comportamentos específicos e observáveis.
+差的评分规则会产生很大的分数. 差的评分规则会产生很大的分数. 差的评分规则会产生很大的分数. 差的评分规则会产生很大的分数. 差的评分规则会产生很大的分数. 差的评分规则会产生很大的分数. 差的评分规则会产生很大的噪音. 差的评分规则会产生很大的噪音. 差的评分规则会决定每个分数到具体的行为.
 
-Má rubrica: "Rate de 1 a 5 como a resposta é boa".
+差的规程:用 1-5 分评价答案有多好──
 
-Boa rubrica:
-- **5**A resposta é factualmente correta, aborda directamente a questão, inclui detalhes ou exemplos específicos e fornece informações práticas.
-- **4**A resposta é factualmente correta e aborda a questão, mas não apresenta detalhes específicos ou é ligeiramente verbal.
-- **3**A resposta é em grande parte correta, mas contém uma pequena imprecisão ou perde parcialmente a intenção da pergunta.
-- **2**A resposta contém erros de facto significativos ou se relaciona apenas tangencialmente com a questão.
-- **1**: A resposta é factualmente errada, fora do tópico ou prejudicial.
+Ótima regra:
+- **5**A resposta é: "factos verdadeiros, respostas directas a questões, contendo detalhes ou exemplos concretos, e fornecendo informações de base para a ação".
+- **4**A resposta é: "Facção é verdade, não há resposta, mas falta detalhes específicos ou um pouco de extensão".
+- **3**A resposta é em geral verdadeira, mas há algumas pequenas incursões, ou parcialmente desviados do problema.
+- **2**A resposta é: existem erros de fato significativos, ou apenas relacionados com os problemas.
+- **1**O que é que é o problema?
 
-As descrições ancoradas reduzem a variação dos juízes em 30-40% em comparação com as escalas não ancoradas.
+Comparado com o índice de pontuação, a diferença de avaliação pode ser reduzida de 30 a 40%
 
-**Pairwise comparison**é uma alternativa: mostrar ao juiz duas saídas e perguntar qual é melhor. Isso elimina problemas de calibração de escala - o juiz não precisa decidir se algo é um "3" ou um "4." Ele apenas escolhe o vencedor. Útil para comparar duas versões rápidas cara a cara.
+**成对比较（Pairwise comparison）**É uma outra maneira: para o avaliador mostrar duas saídas, perguntar qual é melhor. Elimina o problema de calibração do volume, o avaliador não precisa julgar se é 3 ou 4 por cento, apenas precisa escolher o vencedor.
 
-**Best-of-N**O sistema de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
+**N 中择优（Best-of-N）**Para cada entrada gerar N 个输出, deixe o avaliador selecionar o melhor.
 
-### O oleoduto Eval
+### 评估流水线(O oleoduto Eval)
 
-Cada avaliação segue o mesmo processo de 6 etapas.
+Cada avaliação segue os mesmos 6 passos de fluxo de água.
 
 ```mermaid
 flowchart LR
-    P[Prompt] --> R[Run]
-    R --> C[Collect]
-    C --> S[Score]
-    S --> CM[Compare]
-    CM --> D[Decide]
+    P[提示词] --> R[运行]
+    R --> C[收集]
+    C --> S[评分]
+    S --> CM[比较]
+    CM --> D[决策]
 
-    P -->|test cases| R
-    R -->|model outputs| C
-    C -->|output + reference| S
-    S -->|scores + CI| CM
-    CM -->|baseline vs new| D
-    D -->|ship or block| P
+    P -->|测试用例| R
+    R -->|模型输出| C
+    C -->|输出 + 参考答案| S
+    S -->|分数 + 置信区间| CM
+    CM -->|基线与新版| D
+    D -->|发布或阻止| P
 ```
 
-**Prompt**Cada caso tem uma entrada (interrogativa do usuário + contexto) e opcionalmente uma resposta de referência.
+**提示词（Prompt）**: definição de teste de uso. Todos os casos de uso contêm entrada.
 
-**Run**Exerça o prompt contra o modelo. Colete as saídas. Exerça cada teste caso 1-3 vezes se você quiser medir a variância.
+**运行（Run）**Para um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um exemplo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo executar um modelo, um modelo executar um modelo, um modelo executar um modelo executar um outro, um executar um outro, um executar um outro, um executar um outro, um outro, um executar um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um outro, um, um outro, um outro, um outro, um outro, um, um outro, um, um outro, um, um, um, um outro, um, um, um outro, um, um, um, um outro, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um, um
 
-**Collect**: Armazenar entradas, saídas e metadados (modelo, temperatura, timestamp, versão de pedido).
+**收集（Collect）**: save input input output e data ((model 温度 时间 提示词版本) ⋅
 
-**Score**Aplique o seu método de avaliação - métricas automatizadas, LLM como juiz, ou ambos.
+**评分（Score）**Aplicação de métodos de avaliação, indicadores de automação, avaliação de modelos de grandes línguas ou combinação de ambos.
 
-**Compare**Comparar as pontuações com uma linha de base. A linha de base é a sua última versão conhecida.
+**比较（Compare）**A linha de base é uma versão recente bem conhecida.
 
-**Decide**Se a nova versão for estatisticamente significativamente melhor (ou não pior), envia-a. Se regressar, bloqueie.
+**决策（Decide）**A nova versão é significativamente melhor em estatística (ou não é melhor) e é publicada.
 
-### Eval Datasets: A Fundação
+### 评估数据集:基础(Eval Datasets: A Fundação)
 
-O seu conjunto de dados de avaliação é tão bom quanto os casos nele.
+Assess the quality of data sets depends on the use cases of these.  Três tipos de testes de uso são importantes:
 
-**Golden test set**(50-100 casos): pares de entrada e saída seleccionados que representam os seus casos de uso principais. Estes são os seus testes de regressão.
+**黄金测试集（Golden test set）**(50-100 个用例): Seleção de entrada e saída para, representando o uso central.
 
-**Adversarial examples**(20-50 casos): Entrada projetada para quebrar o seu sistema: injeções rápidas, casos de borda, consultas ambíguas, perguntas sobre tópicos fora do seu domínio, solicitações de conteúdo prejudicial.
+**对抗样本（Adversarial examples）**(20-50 个用例): especializada em ingressos de design de sistemas, incluindo injectantes, situações de fronteira, questões de conflitos, questões fora do domínio e solicitações de conteúdo prejudicial.
 
-**Distribution samples**(100-200 casos): amostras aleatórias do tráfego de produção real. Estes problemas de captura que os testes selecionados não conseguem encontrar porque refletem o que os utilizadores realmente pedem.
+**分布样本（Distribution samples）**(100-200 个用例): Específico de fluxo de produção real.
 
-### Tamanho da amostra e confiança
+### 样本量与置信度 (Dimensionamento e confiança)
 
-50 casos de ensaio não são suficientes.
+50 testes de uso não são suficientes.
 
-Se a sua avaliação tiver 90% em 50 casos, o intervalo de confiança de 95% é [78%, 97%]. Isso é um spread de 19 pontos.
+Se em 50 casos de uso, a pontuação for de 90%, 95%, entre os 78%, 97% e os 19%, não se consegue distinguir entre 80% e 96% do sistema.
 
-Em 200 casos com 90% de precisão, o intervalo de confiança se restringe para [85%, 94%.
+200 casos de utilização ≠ 90% ∞, em que a taxa de confirmação é de 85%, 94% ∞.
 
-| Test cases | Observed accuracy | 95% CI width | Can detect 5% regression? |
+| 测试用例数 | 观测准确率 | 95% 置信区间宽度 | 能检测 5% 退化吗？ |
 |-----------|------------------|-------------|--------------------------|
-| 50 | 90% | 19 points | No |
-| 100 | 90% | 12 points | Barely |
-| 200 | 90% | 9 points | Yes |
-| 500 | 90% | 5 points | Confidently |
-| 1000 | 90% | 3 points | Precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 能 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确 |
 
-Use pelo menos 200 casos de teste para qualquer avaliação em que precise tomar decisões de implantação.
+ qualquer avaliação utilizada para a implementação de decisões, utilizar pelo menos 200 casos de teste  quando comparar dois sistemas de qualidade próxima, utilizar 500  ou mais
 
-### Teste de Regressão
+### 回归测试(Teste de Regressão)
 
-Todas as alterações imediatas precisam de uma avaliação antes/após.
+Cada vez que a palavra é alterada é necessário avaliar a relação entre o anterior e o posterior, isso é inconciliável.
 
-O fluxo de trabalho:
-1. Execute a sua suite de avaliação no actual (base line) prompt - armazenar as pontuações
-2. Faça a mudança imediata
-3. Execute a mesma suite de avaliação no novo prompt
-4. Compare as pontuações com um teste estatístico (t-test em par ou bootstrap)
-5. Se não houver regressão estatisticamente significativa em qualquer critério ... navio
-6. Se a regressão for detectada, investigue quais casos de teste se degradaram e porquê.
+工作流:
+1. Sobre o presente (→ base)
+2. 修改提示词──
+3. Para novos dados, os dados são dados em todos os tipos.
+4. Utilize o método de análise de dados (t)
+5.  quaisquer padrões não têm estatísticas significativamente degradadas, em
+6. 检测到退化,则调查哪些用例变差以及原因──
 
-### Custo dos Evals
+### 评估成本(Costo dos Evals)
 
-Os Evals custam dinheiro quando usam o LLM como juiz.
+Utilizando um grande idioma, os modelos de avaliação geram custos, para que seja possível arranjar um orçamento.
 
-| Eval size | GPT-5-mini judge | Claude Opus 4.7 judge | Gemini 3 Flash judge | Time |
+| 评估规模 | GPT-5-mini 评判器 | Claude Opus 4.7 评判器 | Gemini 3 Flash 评判器 | 时间 |
 |-----------|------------------|-----------------------|----------------------|------|
-| 100 cases x 4 criteria | ~$2 | ~$6 | ~$0.40 | ~2 min |
-| 200 cases x 4 criteria | ~$4 | ~$12 | ~$0.80 | ~4 min |
-| 500 cases x 4 criteria | ~$10 | ~$30 | ~$2 | ~10 min |
-| 1000 cases x 4 criteria | ~$20 | ~$60 | ~$4 | ~20 min |
+| 100 个用例 x 4 项标准 | ~$2 | ~$6 | ~$0.40 | ~2 分钟 |
+| 200 个用例 x 4 项标准 | ~$4 | ~$12 | ~$0.80 | ~4 分钟 |
+| 500 个用例 x 4 项标准 | ~$10 | ~$30 | ~$2 | ~10 分钟 |
+| 1000 个用例 x 4 项标准 | ~$20 | ~$60 | ~$4 | ~20 分钟 |
 
-Uma suite de avaliação de 200 casos em cada PR com custos GPT-5-mini ~$4 per run. If your team merges 10 PRs per week, that is $Comparar isso com o custo de envio de uma regressão que reserva a satisfação do usuário por 11 dias.
+Cada PR usando GPT-5-mini                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      $4。团队每周合并 10 个 PR，就是 $160/月── em comparação com a publicação de versões degradadas, o que levou à redução da satisfação dos usuários.
 
-### Antipatrões
+### Anti-Modelos
 
-**Vibes-based evaluation.**"Li 5 resultados e eles pareciam bons". Não se pode perceber uma regressão de qualidade de 5% lendo exemplos.
+**凭感觉评估。**I've seen 5 条输出,都不错――阅读例无法察觉到5%质量退化,大脑会选择支持既有判断的证据――
 
-**Testing on training examples.**Se os casos de avaliação se sobrepõem com exemplos nos dados de ajuste rápido ou perfeito, você está a medir a memória, não a generalização.
+**在训练样本上测试。**评估用例若与提示词示例或微调数据重叠,测到的是记忆,而不是泛化――保持评估数据独立――
 
-**Single-metric obsession.**Otimizar apenas a corretura, ignorando a utilidade, produz respostas concisas, tecnicamente precisas, mas inúteis.
+**痴迷单一指标。**Otimizar a correcção, ignorar a utilidade, obter respostas simples, técnicas e precisas, mas inúteis.
 
-**Evaluating without baselines.**Uma pontuação de 4,2/5 não significa nada isoladamente. É melhor ou pior do que ontem?
+**没有基线的评估。**孤立的4.2/5 没有意义──比昨天好或差?比对照提示词好或差?始终比较──
 
-**Using a weak judge.**GPT-3.5 como juiz produz pontuações ruidosas e inconsistentes.
+**使用弱评判器。**GPT-3.5 作评判器会产生噪音大、不一致的分数──使用 GPT-4o 或 Claude Sonnet──评判器能力至少应与被评估模型相当──
 
-### Ferramentas reais
+### 实际工具(Real Ferramentas)
 
-Não é necessário construir tudo a partir do zero.
+Não é necessário fazer qualquer coisa a partir de zero.
 
-| Tool | What it does | Pricing |
+| 工具 | 功能 | 定价 |
 |------|-------------|---------|
-| [promptfoo](https://promptfoo.dev) | Open-source eval framework, YAML config, LLM-as-judge, CI integration | Free (OSS) |
-| [Braintrust](https://braintrust.dev) | Eval platform with scoring, experiments, datasets, logging | Free tier, then usage-based |
-| [LangSmith](https://smith.langchain.com) | LangChain's eval/observability platform, tracing, datasets, annotation | Free tier, $39/mo+ |
-| [DeepEval](https://deepeval.com) | Python eval framework, 14+ metrics, Pytest integration | Free (OSS) |
-| [Arize Phoenix](https://phoenix.arize.com) | Open-source observability + evals, tracing, span-level scoring | Free (OSS) |
+| [promptfoo](https://promptfoo.dev) | 开源评估框架、YAML 配置、大语言模型评判、CI 集成 | 免费（开源） |
+| [Braintrust](https://braintrust.dev) | 包含评分、实验、数据集、日志的评估平台 | 免费额度，超出按量收费 |
+| [LangSmith](https://smith.langchain.com) | LangChain 的评估/可观测性平台、追踪、数据集、标注 | 免费额度，$39/月起 |
+| [DeepEval](https://deepeval.com) | Python 评估框架、14 项以上指标、Pytest 集成 | 免费（开源） |
+| [Arize Phoenix](https://phoenix.arize.com) | 开源可观测性与评估、追踪、跨度级评分 | 免费（开源） |
 
-Para esta lição, construímos-na do zero para que você entenda cada camada.
+Esta aula é uma das ferramentas acima descritas.
 
 ```figure
 llm-judge-rubric
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Definir as estruturas de dados Eval
+### 第 1 步: definir avaliar a estrutura de dados (Definir as estruturas de dados equivalentes)
 
-Construir os tipos principais: casos de teste, resultados de avaliação e rubricas de pontuação.
+Construção de tipos de núcleo: casos de teste, resultados de avaliação e regulamentação de avaliação.
 
 ```python
 import json
@@ -278,9 +278,9 @@ class EvalResult:
         return sum(s.score for s in self.scores) / len(self.scores)
 ```
 
-### Passo 2: Construa o marcador de LLM como juiz
+### 第 2 步:构建大语言模型评判评分器 (Construir o LLM-as-Judge Scorer)
 
-Esta simulação simula um modelo de juiz que marca as saídas contra rubricas.
+O modelo de avaliação é o modelo de avaliação de produção, que deve ser substituído pelo modelo de avaliação real GPT-4o ou Claude API 调用.
 
 ```python
 RUBRICS = {
@@ -379,9 +379,9 @@ def generate_judge_reasoning(input_text, model_output, criterion, score):
     return f"[{criterion.upper()}={score}/5] {description}. Output length: {len(model_output)} chars."
 ```
 
-### Passo 3: Construa métricas automáticas
+### 第 3 步: Construir índice de automação (Construir métricas automatizadas)
 
-Implementar ROUGE-L e uma pontuação semântica simples de semelhança ao lado do juiz do LLM.
+Além de um grande modelo de avaliação linguística, realçar a ROSSEL-L e a simples semelhança linguística.
 
 ```python
 def rouge_l_score(reference, hypothesis):
@@ -421,9 +421,9 @@ def word_overlap_score(reference, hypothesis):
     return round(len(intersection) / len(union), 4) if union else 0.0
 ```
 
-### Passo 4: Construa a calculadora de intervalos de confiança
+### 第 4 步:构建置信区间计算器 (Construir a Calculadora de Intervalo de Confiança)
 
-O rigor estatístico separa a avaliação real das vibrações.
+A rigor estatístico distingue a avaliação real de um julgamento sensorial.
 
 ```python
 def wilson_confidence_interval(successes, total, z=1.96):
@@ -460,9 +460,9 @@ def bootstrap_confidence_interval(scores, n_bootstrap=1000, confidence=0.95):
     return (round(means[lower_idx], 4), round(mean, 4), round(means[upper_idx], 4))
 ```
 
-### Passo 5: Construa o Corredor Eval e o Relatório de Comparação
+### 第 5 步:构建评估运行器与比较报告 (Construir o relatório de avaliação e comparação do Eval Runner)
 
-Esta é a camada de orquestração que une tudo.
+É a estrutura que vai ligar todas as partes.
 
 ```python
 SIMULATED_MODELS = {
@@ -645,7 +645,7 @@ def print_comparison_report(report):
     print("=" * 70)
 ```
 
-### Passo 6: Execute a demonstração
+### 第 6 步:运行演示 ((Run the Demo)
 
 ```python
 def run_demo():
@@ -730,9 +730,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Usá-lo
+## 实际使用(Use It)
 
-### promptfoo Integração
+### - Não é o que eu quero .
 
 ```python
 # promptfoo uses YAML config to define eval suites.
@@ -763,9 +763,9 @@ if __name__ == "__main__":
 # View: promptfoo view
 ```
 
-promptfoo é o caminho mais rápido do zero para o pipeline de avaliação. Configuração YAML, LLM-as-judge, visualizador web, saída amigável para CI. Suporta mais de 15 provedores fora da caixa e funções de pontuação personalizadas em JavaScript ou Python.
+promptfoo é o caminho mais rápido para criar uma linha de avaliação, fornecendo configuração YAML, avaliação de modelos de linguagem em jogo, web de visualização e CI, e fornece suporte a mais de 15 fornecedores, também suportando JavaScript ou Python.
 
-### Integração profunda
+### DeepEval 集成(Integração DeepEval)
 
 ```python
 # from deepeval import evaluate
@@ -785,9 +785,9 @@ promptfoo é o caminho mais rápido do zero para o pipeline de avaliação. Conf
 # evaluate([test_case], [relevancy, faithfulness])
 ```
 
-DeepEval integra- se com o Pytest.`deepeval test run test_evals.py`Inclui 14 métricas incorporadas, incluindo detecção de alucinações, viés e toxicidade.
+DeepEval 与 Pytest 集成──运行 `deepeval test run test_evals.py`, será avaliada em conjunto com os testes.
 
-### Modelo de integração CI/CD
+### CI/CD 集成模式(CI/CD Patrão de integração)
 
 ```python
 # .github/workflows/eval.yml
@@ -814,50 +814,50 @@ DeepEval integra- se com o Pytest.`deepeval test run test_evals.py`Inclui 14 mé
 #           path: eval_results/
 ```
 
-Trigger avalia em cada PR que toca a solicitações ou código LLM. Bloquear a fusão se algum critério regressar além do limiar.
+Para cada um envolvendo palavras de sugestão ou código do modelo de linguagem, qualquer padrão de degradação excede o valor, para impedir a combinação, o resultado será transmitido como produto, para análise.
 
-## Envia-o
+## 交付产物(Enviá-lo)
 
-Esta lição produz`outputs/prompt-eval-designer.md`- um modelo de consulta reutiliável para a concepção de rubricas de avaliação.
+本课产 出 `outputs/prompt-eval-designer.md`, um padrão de avaliação de design, fornecer uma descrição de aplicação, que gerará padrões de avaliação e padrões de avaliação.
 
-Também produz `outputs/skill-eval-patterns.md`-- um quadro de decisão para escolher a estratégia de avaliação certa com base no seu caso de utilização, orçamento e requisitos de qualidade.
+Também vai surgir.`outputs/skill-eval-patterns.md`, baseado em casos de utilização, orçamento e requisitos de qualidade, escolher um quadro de decisão adequado para as estratégias de avaliação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Add BERTScore.**Implementar um BERTScore simplificado usando a semelhança cosínica de palavras. Criar um dicionário de 100 palavras comuns mapeados em vetores aleatórios de 50 dimensões. Compute a matriz de semelhança cosínica em pares entre os tokens de referência e hipóteses. Use a combinação gananciosa (cada token de hipóteses corresponde ao seu token de referência mais semelhante) para calcular precisão, recall e F1.
+1. **添加 BERTScore。**Usword embuilt in sine similarity implement simplification BERTScore── criar dicionário, mapear 100 palavras comuns para 50 dimensiones randomizadas── calcular a correlação de referência entre os dois dois sentidos de similaridade entre os dois candidatos.
 
-2. **Build pairwise comparison.**Modifique o juiz para comparar duas saídas do modelo lado a lado em vez de marcar individualmente. Dado a mesma entrada e duas saídas, o juiz deve devolver qual saída é melhor e por quê. Faça comparação em pares em toda a sua suíte de testes com base-v1 vs base-v2 e calcule a taxa de vitória com intervalos de confiança.
+2. **构建成对比较。**修改评判器,并排比较两个模型输出,而不是分别评分――给定相同输入和两个输出,评判器应返回哪个好及原因――在测试套件上对基线-v1 和基线-v2做对比,计算胜率及置信区间――
 
-3. **Implement stratified analysis.**Os casos de teste em grupo por categoria (factual, technical, safety, coding, summation) e calcular as pontuações por categoria com intervalos de confiança. Identificar quais categorias melhoraram e quais regressaram entre as versões imediatas. Um sistema pode melhorar em geral ao regressar em uma categoria específica.
+3. **实现分层分析。**按类别 (facts, techniques, security,编码, abstract) 分组测试用例,计算各类别分数及置信区间. 找出提示词版本间哪些类别改善,哪些退化,系统整体改善时,某类别仍可能退化.
 
-4. **Add inter-rater reliability.**Exerça o juiz do LLM 3 vezes em cada caso de teste (simulação de diferentes juízes "raters"). Calcule a kappa de Cohen ou o alfa de Krippendorff entre as três corridas. Se o acordo for abaixo de 0,7, sua rubrica é muito ambígua - reescrever.
+4. **加入评分者间信度（inter-rater reliability）。**Cada caso de uso operação 3 次(模拟不同评分者) ⋅计算三次运行间的Cohen's kappa 或 Krippendorff's alpha──一致性低于0.7,说明规程太模糊,应重写──
 
-5. **Build a cost tracker.**Seguir o uso de tokens e o custo de cada chamada de juiz. Cada entrada para o juiz inclui o prompt original, a saída do modelo e a rubrica (~ 500 tokens input, ~ 100 tokens output). Calcule o custo total de avaliação em todo o seu conjunto de testes e projetar o custo mensal assumindo 10 avaliações por semana.
+5. **构建成本跟踪器。**Seguir cada avaliação de palavras usadas quantidade e custo. O sistema de avaliação de entrada contém palavras de origem, modelos de saída e regras.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Eval | "Testing" | Systematically scoring LLM outputs against defined criteria using automated metrics, LLM judges, or human review |
-| LLM-as-judge | "AI grading" | Using a strong model (GPT-4o, Claude) to score outputs against a rubric -- correlates 80-85% with human judgment |
-| Rubric | "Scoring guide" | Anchored descriptions for each score level (1-5) that reduce judge variance by defining exactly what each score means |
-| ROUGE-L | "Text overlap" | Longest Common Subsequence-based metric measuring how much of the reference appears in the output -- recall-oriented |
-| Confidence interval | "Error bars" | A range around your measured score that tells you how much uncertainty remains -- wider with fewer test cases |
-| Regression testing | "Before/after" | Running the same eval suite on old and new prompt versions to detect quality degradation before deployment |
-| Golden test set | "Core evals" | Curated input-output pairs representing your most important use cases -- every change must pass these |
-| Pairwise comparison | "A vs B" | Showing a judge two outputs and asking which is better -- eliminates scale calibration problems |
-| Bootstrap | "Resampling" | Estimating confidence intervals by repeatedly sampling from your scores with replacement -- works with any distribution |
-| Wilson interval | "Proportion CI" | A confidence interval for pass/fail rates that works correctly even with small sample sizes or extreme proportions |
+| 评估（Eval） | “测试” | 用自动化指标、大语言模型评判或人工审查，按定义好的标准系统地为输出评分 |
+| 大语言模型评判（LLM-as-judge） | “AI 打分” | 用强模型（GPT-4o、Claude）按规程评分，与人工判断的相关程度为 80-85% |
+| 评分规程（Rubric） | “评分指南” | 为每个分数等级（1-5）提供锚定描述，明确定义含义以降低评判方差 |
+| ROUGE-L | “文本重叠” | 基于最长公共子序列，衡量参考答案有多少出现在输出中，偏重召回 |
+| 置信区间（Confidence interval） | “误差条” | 测量分数周围的范围，表示仍有多少不确定性；用例越少，范围越宽 |
+| 回归测试（Regression testing） | “前后对比” | 对新旧提示词运行相同评估套件，在部署前检测质量下降 |
+| 黄金测试集（Golden test set） | “核心评估” | 代表最重要用例的精选输入输出对；每次变更必须通过 |
+| 成对比较（Pairwise comparison） | “A 对 B” | 向评判器展示两个输出并询问哪个更好，消除量表校准问题 |
+| 自助法（Bootstrap） | “重采样” | 对分数反复有放回抽样来估计置信区间，适用于任意分布 |
+| Wilson 区间（Wilson interval） | “比例置信区间” | 通过/失败率的置信区间，即使小样本或极端比例也能正确工作 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685)- o documento de base sobre a utilização dos LLM para julgar outros LLM, introduzindo o MT-Bench e o protocolo de comparação em pares
-- [promptfoo Documentation](https://promptfoo.dev/docs/intro)-- o quadro de avaliação de código aberto mais prático com configuração YAML, mais de 15 prestadores, LLM-as-judge e integração CI
-- [DeepEval Documentation](https://docs.confident-ai.com)-- Python-native eval framework com 14+ métricas, integração Pytest, e detecção de alucinações
-- [Braintrust Eval Guide](https://www.braintrust.dev/docs)-- plataforma de avaliação de produção com rastreamento de experiências, funções de pontuação e gestão de conjuntos de dados
-- [Ribeiro et al., 2020 -- "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"](https://arxiv.org/abs/2005.04118)-- metodologia sistemática de teste comportamental (funcionalidade mínima, invariância, expectativas direccionais) aplicável à avaliação do MLL
-- [LMSYS Chatbot Arena](https://chat.lmsys.org)-- plataforma de avaliação humana ao vivo, onde os utilizadores votam sobre os resultados dos modelos, o maior conjunto de dados de comparação em pares para os LLM
-- [Es et al., "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (EACL 2024 demo)](https://arxiv.org/abs/2309.15217)- métricas de referência para o RAG (filidade, relevância das respostas, precisão do contexto/recall); o padrão de avaliação que se escala para prod sem etiquetadores.
-- [Liu et al., "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment" (EMNLP 2023)](https://arxiv.org/abs/2303.16634)-- cadeia de pensamento + preenchimento de formulários como um protocolo de juiz; a calibração e os resultados de preconceito de cada juiz-construtor precisa.
-- [Hugging Face LLM Evaluation Guidebook](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)- aconselhamento prático sobre a contaminação dos dados, a selecção métrica e a reprodutividade da equipa que mantém o quadro de avaliação do LLM aberto.
-- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)-- o quadro padrão para referências automatizadas (MMLU, HellaSwag, TruthfulQA, BIG-Bench); o motor por trás do Open LLM Leaderboard.
+- [Zheng 等，2023，《用 MT-Bench 和 Chatbot Arena 评判大语言模型评判器（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）》](https://arxiv.org/abs/2306.05685): Usando o modelo de grande linguagem para avaliar outros modelos, introduzir o MT-Bench e o protocolo de comparação.
+- [promptfoo 文档](https://promptfoo.dev/docs/intro)O programa de avaliação de linguagem é um conjunto de programas de avaliação de linguagem e de dados.
+- [DeepEval 文档](https://docs.confident-ai.com)Python Origins Assessment Framework, contendo 14 項以上指標、Pytest 集成和幻觉检测──
+- [Braintrust 评估指南](https://www.braintrust.dev/docs)A plataforma de avaliação de produção para o acompanhamento de experiências, funções de avaliação e gestão de conjuntos de dados.
+- [Ribeiro 等，2020，《超越准确率：用 CheckList 对 NLP 模型进行行为测试（Beyond Accuracy: Behavioral Testing of NLP Models with CheckList）》](https://arxiv.org/abs/2005.04118)Aplicação: para sistemas de avaliação de comportamento de um modelo de linguagem (minimum function、不变性、方向性预期)
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/)-- plataforma de avaliação artificial em tempo real para os usuários de fazerem votos sobre os modelos de saída, também é o maior modelo de linguagem para comparar com os conjuntos de dados.
+- [Es 等，《RAGAS：检索增强生成的自动评估（RAGAS: Automated Evaluation of Retrieval Augmented Generation）》（EACL 2024 演示）](https://arxiv.org/abs/2309.15217)O indicador RAG da resposta não é necessário: não é necessário um indicador RAG da resposta; não é necessário um marcador que possa ser expandido para o modelo de avaliação da produção.
+- [Liu 等，《G-Eval：使用 GPT-4 实现更符合人类判断的自然语言生成评估（G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment）》（EMNLP 2023）](https://arxiv.org/abs/2303.16634)A definição de um sistema de avaliação é um processo de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de um sistema de avaliação de um sistema de avaliação de avaliação de um sistema de um sistema de avaliação de um sistema de avaliação de um sistema de avaliação de um sistema de um sistema de avaliação de um sistema de um sistema de avaliação de um sistema de avaliação de um sistema de um sistema de avaliação de avaliação de um sistema de avaliação de um sistema de um sistema de um sistema de um sistema de avaliação de um sistema de um sistema de um sistema de avaliação de um sistema de um sistema de um sistema de um de avaliação de um sistema de
+- [Hugging Face 大语言模型评估指南](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)O Conselho de Administração da UE (CEDEFOP) e o Conselho de Administração da UE (CEDEFOP)
+- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)O sistema de gestão de dados é um sistema de gestão de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de

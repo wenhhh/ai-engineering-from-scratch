@@ -1,186 +1,186 @@
-# Construir uma aplicação de LLM de Produção
+# 构建生产级大语言模型应用 (Construir uma aplicação de LLM em Produção)
 
-> Construíste implantes, embalagens, tubos RAG, chamadas de funções, camadas de cache e barris de segurança. Separadamente. - No isolamento. Como praticar escalas de guitarra sem tocar uma canção. Esta lição é a canção. Vai transferir todos os componentes das lições 01-12 para um único serviço pronto para produção. Não é um brinquedo. Não é uma demonstração. Um sistema que lida com tráfego real, falha graciosamente, transmite tokens, acompanha os custos e sobrevive aos seus primeiros 10.000 usuários.
+> Você já se separou construindo palavras, embutidos, RAG, fluidos de água, funções, modificações, cacheamento e cuidados. Eles são independentes um do outro, como se apenas praticassem o guitarra, mas nunca tocam canções.
 
 **Type:** Build (Capstone)
-**Languages:** Python
-**Prerequisites:** Phase 11 Lessons 01-15
-**Time:** ~120 minutes
-**Related:**Fase 11 · 14 (MCP) para substituir esquemas de ferramentas personalizadas por um protocolo compartilhado; Fase 11 · 15 (Cachagem de Pronto) para uma redução de custos de 50-90% em prefixos estáveis.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01-15 课
+**Time:** 约 120 分钟
+**相关内容（Related）：**阶段 11 · 14(MCP) usando o protocolo de compartilhamento para substituir o modelo de ferramentas de fixação;阶段 11 · 15(提示词缓存) fazer estabilização de custos de produção reduzir 50-90%──2026年严的生产技术都应包含两者──
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Conectar todos os componentes da Fase 11 (prompts, RAG, call of function, caching, guardrails) num único serviço pronto para produção
-- Implementar a entrega de tokens de streaming, manejo de erros gracioso e gerenciamento de tempo de espera
-- Construir observabilidade na aplicação: registro de solicitações, rastreamento de custos, percêntulos de latência e painéis de taxa de erro
-- Implementar a aplicação com verificações de saúde, limitação de taxas e uma estratégia de retrocesso para interrupções de fornecedores
+- 将阶段 11 所有组件 (→ "Proposição de palavras, RAG, função,调用,缓存,护")
+- 实现词元流式传输、平滑错误处理和请求超时管理──
+- Para aplicação de construção observacional: request日志、cost follow-up、延迟百分位、误差率看板──
+- Implementação de estratégias de recuperação de deficiências de fornecedores
 
-## O problema
+## 问题(O problema)
 
-Construir um LLM leva uma tarde, enviar um LLM leva meses.
+Construir um grande modelo de linguagem requer apenas uma tarde, entregar um produto requer meses.
 
-O espaço não é inteligência, é infraestrutura, o seu protótipo chama OpenAI, recebe uma resposta, imprime-a, funciona no seu laptop, e então a realidade chega:
+A diferença não é inteligente, mas na infraestrutura.
 
-- Um usuário envia um documento de 50 mil tokens.
-- Dois usuários fazem a mesma pergunta com 4 segundos de diferença.
-- A API retorna um erro de 500 a 2h da manhã.
-- Um usuário pede ao modelo para gerar SQL. O modelo produz resultados `DROP TABLE users`- Não .
-- A sua conta mensal chega a 12 mil dólares e não sabe qual a causa.
-- O tempo de resposta é de 8 segundos em média.
+- Usuário enviou 50.000 palavras, sobre a janela abaixo.
+- 两名用户间隔 4 segundos Perguntando a mesma pergunta, você paga por duas vezes.
+- R$ 500, serviço desmoronado.
+- Usuário requer gerar SQL, modelo de saída `DROP TABLE users`- Não.
+- O que é que é?
+- 平均响应 8 秒, usuário 3 秒后就离开──
 
-Todos os programas de Mestrado em produção hoje - Perplexity, Cursor, ChatGPT, Notion AI - resolvem estes problemas, não por serem mais inteligentes com pedidos, mas por serem rigorosos com engenharia.
+Hoje em dia, aplicações de produção, como Perplexity, Cursor, ChatGPT, Noção de IA, resolvem esses problemas, não com palavras de sugestão mais astutas, mas com rigor.
 
-Esta é a pedra angular. Você vai construir um serviço LLM de produção completo que integra gestão de prompt (L01-02), embaixamentos e pesquisa vetorial (L04-07), chamada de função (L09), avaliação (L10), cache (L11), guardrails (L12), streaming, manejo de erros, observabilidade e rastreamento de custos. Um serviço. Cada componente conectado.
+É um projeto integral (L01) (L12) (You will build complete production service, 集成提示词管理) (L01-02) (Installation with the flow of search) (L04-07) (Funktion调用) (L09) (Assessment) (L10) (缓存) (L11) (护) (L12) (流式传输), (Error Processing) (可观测性及) (Cost Following) (Cost Following) (L04) (L04) (Funktion调用) (L09) (Assessment) (L10) (缓存) (L11) (Cassing) (L12) (流式传输), (Error Processing) (可观测性及) (Cost Following) (Cost Following)).
 
-## O conceito
+## 概念(O conceito)
 
-### Arquitetura de produção
+### 生产架构(Arquitetura de produção)
 
-Cada pedido de Mestrado em Direito Jurídico sério segue o mesmo fluxo.
+严大语言模型应用都遵循相同流程,细节可变,结构不变──
 
 ```mermaid
 graph LR
-    Client["Client<br/>(Web, Mobile, API)"]
-    GW["API Gateway<br/>Auth + Rate Limit"]
-    PR["Prompt Router<br/>Template Selection"]
-    Cache["Semantic Cache<br/>Embedding Lookup"]
-    LLM["LLM Call<br/>Streaming"]
-    Guard["Guardrails<br/>Input + Output"]
-    Eval["Eval Logger<br/>Quality Tracking"]
-    Cost["Cost Tracker<br/>Token Accounting"]
-    Resp["Response<br/>SSE Stream"]
+    Client["客户端<br/>（Web、移动端、API）"]
+    GW["API 网关<br/>认证 + 限流"]
+    PR["提示词路由器<br/>模板选择"]
+    Cache["语义缓存<br/>嵌入查询"]
+    LLM["大语言模型调用<br/>流式传输"]
+    Guard["护栏<br/>输入 + 输出"]
+    Eval["评估日志器<br/>质量跟踪"]
+    Cost["成本跟踪器<br/>词元核算"]
+    Resp["响应<br/>SSE 流"]
 
     Client --> GW --> Guard
-    Guard -->|Input Check| PR
+    Guard -->|输入检查| PR
     PR --> Cache
-    Cache -->|Hit| Resp
-    Cache -->|Miss| LLM
+    Cache -->|命中| Resp
+    Cache -->|未命中| LLM
     LLM --> Guard
-    Guard -->|Output Check| Eval
+    Guard -->|输出检查| Eval
     Eval --> Cost --> Resp
 ```
 
-O pedido é introduzido através de um gateway API que lida com a autenticação e limitação de taxas. Os guardrails de entrada verificam a injeção imediata e o conteúdo proibido antes que o roteador imediato selecione o modelo certo. Um cache semântico verifica se uma pergunta semelhante foi respondida recentemente. Se houver falta de cache, o LLM é chamado com o streaming habilitado. Os barris de saída validam a resposta. O registador de avaliação registra métricas de qualidade. O rastreador de custos conta para cada token. A resposta retorna ao cliente.
+Por favor, entre em contato com o seu usuário e o seu usuário, entre em contato com o seu usuário e o seu usuário, entre em contato com o usuário e o usuário, entre em contato com o usuário e o usuário.
 
-Sete componentes, cada um é uma lição que já completaste.
+7 componentes, cada um de cada um de um dos quais deve ser concluído.
 
-### A pilha
+### 技术(A Estaca)
 
-| Component | Lesson | Technology | Purpose |
+| 组件 | 课程 | 技术 | 用途 |
 |-----------|--------|------------|---------|
-| API Server | -- | FastAPI + Uvicorn | HTTP endpoints, SSE streaming, health checks |
-| Prompt Templates | L01-02 | Jinja2 / string templates | Versioned prompt management with variable injection |
-| Embeddings | L04 | text-embedding-3-small | Semantic similarity for cache and RAG |
-| Vector Store | L06-07 | In-memory (prod: Pinecone/Qdrant) | Nearest neighbor search for context retrieval |
-| Function Calling | L09 | Tool registry + JSON Schema | External data access, structured actions |
-| Evaluation | L10 | Custom metrics + logging | Response quality, latency, accuracy tracking |
-| Caching | L11 | Semantic cache (embedding-based) | Avoid redundant LLM calls, reduce cost and latency |
-| Guardrails | L12 | Regex + classifier rules | Block prompt injection, PII, unsafe content |
-| Cost Tracker | L11 | Token counter + pricing table | Per-request and aggregate cost accounting |
-| Streaming | -- | Server-Sent Events (SSE) | Token-by-token delivery, sub-second first token |
+| API 服务器 | -- | FastAPI + Uvicorn | HTTP 端点、SSE 流、健康检查 |
+| 提示词模板 | L01-02 | Jinja2 / 字符串模板 | 带变量注入的版本化提示词管理 |
+| 嵌入 | L04 | text-embedding-3-small | 缓存和 RAG 的语义相似度 |
+| 向量存储 | L06-07 | 内存（生产：Pinecone/Qdrant） | 通过最近邻搜索检索上下文 |
+| 函数调用 | L09 | 工具注册表 + JSON Schema | 外部数据访问、结构化操作 |
+| 评估 | L10 | 自定义指标 + 日志 | 跟踪响应质量、延迟、准确率 |
+| 缓存 | L11 | 语义缓存（基于嵌入） | 避免重复模型调用，降低成本延迟 |
+| 护栏 | L12 | 正则 + 分类器规则 | 阻止注入、PII、不安全内容 |
+| 成本跟踪器 | L11 | 词元计数器 + 价格表 | 每请求及汇总成本核算 |
+| 流式传输 | -- | 服务器发送事件（SSE） | 逐词元传输，首词元不到一秒 |
 
-### O streaming: Por que é importante
+### 流式传输为何重要(Streaming: Por que é importante)
 
-Uma resposta GPT-5 com 500 tokens de saída leva 3-8 segundos para gerar completamente. Sem streaming, o usuário olha para um spinner durante toda a duração. Com streaming, o primeiro token chega em 200-500ms. O tempo total é o mesmo. A latência percebida cai em 90%.
+GPT-5  completa geração 500  saída de palavras requer 3-8 segundos── não usar transmissão de forma fluida, o usuário todo o tempo só pode ver carregamento de animações; uso após o primeiro termo em 200-500ms até o fim── o tempo total é igual, percebimento atraso mas diminui 90%──
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant S as Server
-    participant L as LLM API
+    participant C as 客户端
+    participant S as 服务器
+    participant L as 大语言模型 API
 
     C->>S: POST /chat (stream=true)
-    S->>L: API call (stream=true)
+    S->>L: API 调用 (stream=true)
     L-->>S: token: "The"
     S-->>C: SSE: data: {"token": "The"}
     L-->>S: token: " capital"
     S-->>C: SSE: data: {"token": " capital"}
     L-->>S: token: " of"
     S-->>C: SSE: data: {"token": " of"}
-    Note over L,S: ...continues token by token...
+    Note over L,S: ……逐词元继续……
     L-->>S: [DONE]
     S-->>C: SSE: data: [DONE]
 ```
 
-Três protocolos para streaming:
+3 tipos de protocolo de transmissão:
 
-| Protocol | Latency | Complexity | When to Use |
+| 协议 | 延迟 | 复杂度 | 使用时机 |
 |----------|---------|------------|-------------|
-| Server-Sent Events (SSE) | Low | Low | Most LLM apps. Unidirectional, HTTP-based, works everywhere |
-| WebSockets | Low | Medium | Bidirectional needs: voice, real-time collaboration |
-| Long Polling | High | Low | Legacy clients that cannot handle SSE or WebSockets |
+| 服务器发送事件（SSE） | 低 | 低 | 多数模型应用；单向、基于 HTTP、广泛兼容 |
+| WebSockets | 低 | 中 | 双向需求：语音、实时协作 |
+| 长轮询（Long Polling） | 高 | 低 | 无法处理 SSE 或 WebSockets 的旧客户端 |
 
-O servidor recebe peças da API LLM e as encaminha para o cliente como eventos SSE. O cliente usa `EventSource`(browser) ou `httpx`(Python) para consumir o fluxo.
+O SSE é um opção em inglês, OpenAI、Anthropic 和 Google todos usam o seu servidor recebendo o modelo de API de blocos de dados, para o SSE 事件转发客户端──客户端用`EventSource`(browser) ou `httpx`(Python) Consumir fluir.
 
-### Manutenção de erros: as três camadas
+### 错误处理的三层(Manifestação de erros: As três camadas)
 
-As aplicações de LLM de produção falham de três maneiras distintas. Cada uma requer uma estratégia de recuperação diferente.
+A produção é aplicada de três formas diferentes de falha, cada uma necessitando de estratégias diferentes de recuperação.
 
-**Layer 1: API failures.**O provedor de LLM retorna 429 (limite de taxa), 500 (erro do servidor) ou vezes fora. Solução: retrocesso exponencial com jitter. Comece em 1 segundo, duplique cada retrait, adicione jitter aleatório para evitar o trovão de rebanho.
+**第 1 层：API 失败。**提供商返回 429(限流)、500(服务器错误) 或超时――解决:带动的指数退避,从 1 秒开始,每次重试翻倍,加入随机动防止惊群,最多重试 3次──
 
 ```
-Attempt 1: immediate
-Attempt 2: 1s + random(0, 0.5s)
-Attempt 3: 2s + random(0, 1.0s)
-Attempt 4: 4s + random(0, 2.0s)
-Give up: return fallback response
+尝试 1：立即
+尝试 2：1s + random(0, 0.5s)
+尝试 3：2s + random(0, 1.0s)
+尝试 4：4s + random(0, 2.0s)
+放弃：返回回退响应
 ```
 
-**Layer 2: Model failures.**O modelo retorna JSON mal formado, alucina um nome de função ou produz uma saída que falha na validação. Solução: retome com um prompt corrigido. Inclua o erro na mensagem de retoma para que o modelo possa auto-corrigir.
+**第 2 层：模型失败。**返回形式错误 JSON、编制函数名,或输出未经校验──解决: Usar o suporte de correção após o erro, re-examinar, fazer o erro no recorrido, fazer o modelo auto-corrigir──
 
-**Layer 3: Application failures.**Um serviço para baixo é inacessível, o armazém vetorial é lento, um guarda-roupa lança uma exceção. Solução: degradação graciosa. Se o contexto RAG não estiver disponível, procure sem ele. Se o cache estiver abaixo, contorne-o. Nunca deixe um sistema secundário acertar o fluxo primário.
+**第 3 层：应用失败。**O sistema de armazenamento de dados não é necessário para manter a sua capacidade de armazenamento de dados.
 
-| Failure | Retry? | Fallback | User Impact |
+| 失败 | 重试？ | 回退 | 用户影响 |
 |---------|--------|----------|-------------|
-| API 429 (rate limit) | Yes, with backoff | Queue the request | "Processing, please wait..." |
-| API 500 (server error) | Yes, 3 attempts | Switch to fallback model | Transparent to user |
-| API timeout (>30s) | Yes, 1 attempt | Shorter prompt, smaller model | Slightly lower quality |
-| Malformed output | Yes, with error context | Return raw text | Minor formatting issues |
-| Guardrail block | No | Explain why request was blocked | Clear error message |
-| Vector store down | No retry on vector store | Skip RAG context | Lower quality, still functional |
-| Cache down | No retry on cache | Direct LLM call | Higher latency, higher cost |
+| API 429（限流） | 是，退避 | 请求入队 | “处理中，请稍候……” |
+| API 500（服务器错误） | 是，3 次尝试 | 切换回退模型 | 用户无感 |
+| API 超时（>30s） | 是，1 次尝试 | 更短提示词、更小模型 | 质量略低 |
+| 格式错误输出 | 是，携带错误上下文 | 返回原始文本 | 轻微格式问题 |
+| 护栏阻止 | 否 | 解释阻止原因 | 清晰错误消息 |
+| 向量存储宕机 | 不重试向量存储 | 跳过 RAG 上下文 | 质量下降但仍可用 |
+| 缓存宕机 | 不重试缓存 | 直接调用模型 | 延迟和成本更高 |
 
-**Fallback model chain.**Quando o seu modelo principal não estiver disponível, caia numa cadeia:
+**回退模型链（Fallback model chain）。**O modelo principal não é útil quando, ao longo da cadeia de regresso:
 
 ```
-claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> cached response -> "Service temporarily unavailable"
+claude-sonnet-5 -> gpt-4o -> gpt-4o-mini -> 缓存响应 -> “服务暂时不可用”
 ```
 
-Cada passo troca qualidade pela disponibilidade. O usuário sempre recebe algo.
+Cada passo em que a qualidade muda, o usuário sempre pode ser respondido.
 
-### Observabilidade: O que medir
+### 可观测性:测量什么(Observabilidade: O que medir)
 
-Não se pode melhorar o que não se pode ver.
+Não vejo que não se pode melhorar.
 
-**Structured logging.**Cada solicitação produz uma entrada de registro JSON com: ID de solicitação, ID de usuário, nome do modelo de solicitação, modelo usado, tokens de entrada, tokens de saída, latência (ms), cache hit/miss, guardrail pass/fail, custo (USD) e quaisquer erros.
+**结构化日志（Structured logging）。**Cada pedido gera JSON 日志: solicitação ID、 usuário ID、提示词模板名、所用模型、输入词元、输出词元、延迟(毫秒)、缓存命中/未命中、护通过/失败、成本(美元)及错误──
 
-**Tracing.**Uma única solicitação de usuário toca 5-8 componentes. Os rastreamentos do OpenTelemetry permitem ver a jornada completa: quanto tempo levou a incorporação? Foi um cache? Quanto tempo durou a chamada LLM? A guarda-roupa adicionou latência? Sem rastreamento, problemas de depuração de produção são adivinhações.
+**追踪（Tracing）。**单单请求经过5-8 组件――OpenTelemetry 追踪展示完整路径: quanto tempo de inserção?
 
-**Metrics dashboard.**Os cinco números que cada equipa de LLM vê:
+**指标看板（Metrics dashboard）。**Cada modelo deve ter cinco números:
 
-| Metric | Target | Why |
+| 指标 | 目标 | 原因 |
 |--------|--------|-----|
-| P50 latency | < 2s | Median user experience |
-| P99 latency | < 10s | Tail latency drives churn |
-| Cache hit rate | > 30% | Direct cost savings |
-| Guardrail block rate | < 5% | Too high = false positives annoying users |
-| Cost per request | < $0.01 | Unit economics viability |
+| P50 延迟 | < 2s | 中位用户体验 |
+| P99 延迟 | < 10s | 尾延迟导致流失 |
+| 缓存命中率 | > 30% | 直接节省成本 |
+| 护栏阻止率 | < 5% | 太高表示误报困扰用户 |
+| 每请求成本 | < $0.01 | 单位经济效益可行性 |
 
-### Indicações de ensaio A/B na produção
+### 生产中的提示词 A/B 测试(A/B Testing Prompts in Production)
 
-O seu pedido não termina quando funciona, termina quando tem dados que comprovam que supera a alternativa.
+提示词能工作还未完成, há dados que provam que é melhor do que o alternativo.
 
-**Shadow mode.**Execute um novo prompt em 100% do tráfego, mas apenas registre os resultados - não os mostre aos usuários. Compare métricas de qualidade com o prompt atual. Sem risco de usuário, dados completos.
+**影子模式（Shadow mode）。**Em 100% de tráfego, apenas registar resultados, não mostrar ao usuário.
 
-**Percentage rollout.**Avia 10% do tráfego para o novo prompt, monitoriza as métricas, se a qualidade mantém, aumenta para 25%, depois 50%, depois 100%.
+**按比例发布（Percentage rollout）。**A redução da taxa de fluxo de 10% foi reduzida para 25% e 50% para 100%; a redução da taxa de fluxo foi reduzida para 25% e 50% para 100%.
 
 ```mermaid
 graph TD
-    R["Incoming Request"]
+    R["传入请求"]
     H["Hash(user_id) mod 100"]
-    A["Prompt v1 (90%)"]
-    B["Prompt v2 (10%)"]
-    L["Log Both Results"]
+    A["提示词 v1（90%）"]
+    B["提示词 v2（10%）"]
+    L["记录两组结果"]
     
     R --> H
     H -->|0-89| A
@@ -189,98 +189,98 @@ graph TD
     B --> L
 ```
 
-Use um hash determinista do ID do usuário, não uma seleção aleatória. Isso garante que cada usuário obtenha uma experiência consistente em todas as solicitações dentro da mesma experiência.
+Usar ID do usuário é uma forma de identificar, não de escolher, mas de garantir a união de experiências entre usuários na mesma experiência.
 
-### Exemplos de Arquitetura Real
+### Real Arquitetura Exemplos)
 
-**Perplexity.**A pesquisa de usuários entra. Um mecanismo de pesquisa recupera 10-20 páginas da web. As páginas são divididas, incorporadas e re-ranqueadas. As 5 principais partes se tornam conteúdo RAG. O LLM gera uma resposta com citações, transmitidas em tempo real. Dois modelos: um rápido para a reformulação de pesquisas de pesquisa, um forte para a síntese de respostas.
+**Perplexity。**Users query entry, search engine query 10-20 páginas, página split block 嵌入、重排,前 5块成为RAG 上下文──模型生成带引用答案,实时流式返回── dois modelos são responsáveis por rápida busca, reescritura e alta qualidade.
 
-**Cursor.**O arquivo aberto, arquivos circundantes, edições recentes e saída do terminal formam o contexto. Um roteador rápido decide: pequeno modelo para autocompleto (Cursor-small, ~20ms), grande modelo para chat (Claude Sonnet 4.6 / GPT-5, ~3s). O contexto é agressivamente comprimido - apenas seções de código relevantes, não arquivos inteiros. As incorporações baseadas em código fornecem um contexto de longo alcance. As edições especulativas variam, não os arquivos completos. A integração MCP permite que as ferramentas de terceiros se conectem sem alterações de código por ferramenta.
+**Cursor。**打开的文件、周边文件、近期编辑和终端输出组成上下文──提示词路由器决定: auto补全用小模型(Cursor-small, about 20ms),聊天用大模型(Claude Sonnet 4.6 / GPT-5, about 3s) ⇒ 上下文强力压缩,只保留相关代码片段而不是整文件;代码库嵌入提供远距上下文──推测编辑流式输出差异,而非完整文件──MCP 集成让第三方工具无需工具改码即可修改.
 
-**ChatGPT.**Plugins, chamadas de função e servidores MCP permitem que o modelo acesse a web, execute código, gerar imagens e consultar bancos de dados. Uma camada de roteamento decide quais capacidades invocar. A memória persiste nas preferências do usuário em todas as sessões. O prompt do sistema é de mais de 1.500 tokens de regras de comportamento, armazenados em cache através do prompt caching. Vários modelos servem diferentes recursos: GPT-5 para chat, GPT-Image para imagens, Whisper para voz, o4-mini para raciocínio profundo.
+**ChatGPT。**插件、函数调用和 MCP 服务器让模型访问网页、运行代码、生成图像、查询数据库──路由层决定调用哪些能力,记忆跨会话保存用户偏好──系统提示词含1,500多词元行为规则,通过提示词缓存复用──不同模型提供不同功能:GPT-5 聊天、GPT-Image 图像、Whisper 语音、o4-mini profundidade推理──
 
-### Escalada
+### 扩展(Escalação)
 
-| Scale | Architecture | Infra |
+| 规模 | 架构 | 基础设施 |
 |-------|-------------|-------|
-| 0-1K DAU | Single FastAPI server, sync calls | 1 VM, $50/month |
-| 1K-10K DAU | Async FastAPI, semantic cache, queue | 2-4 VMs + Redis, $500/month |
-| 10K-100K DAU | Horizontal scaling, load balancer, async workers | Kubernetes, $5K/month |
-| 100K+ DAU | Multi-region, model routing, dedicated inference | Custom infra, $50K+/month |
+| 0-1K 日活 | 单 FastAPI 服务器、同步调用 | 1 台虚拟机，$50/月 |
+| 1K-10K 日活 | 异步 FastAPI、语义缓存、队列 | 2-4 台虚拟机 + Redis，$500/月 |
+| 10K-100K 日活 | 水平扩展、负载均衡、异步工作器 | Kubernetes，$5K/月 |
+| 100K+ 日活 | 多区域、模型路由、专用推理 | 自定义基础设施，$50K+/月 |
 
-Padrões de escalagem-chave:
+关键扩展模式:
 
-- **Async everywhere.**Nunca bloqueie um fio de servidor web numa chamada de LLM. Use `asyncio`E ...`httpx.AsyncClient`- Não .
-- **Queue-based processing.**Para tarefas não em tempo real (resumo, análise), pressione para uma fila (Redis, SQS) e procure com os trabalhadores.
-- **Connection pooling.**Reutilizar conexões HTTP para provedores LLM. Criar uma nova conexão TLS por pedido adiciona 100-200ms.
-- **Horizontal scaling.**Aplicativos LLM são I / O ligado, não CPU ligado. Um único servidor async lida com mais de 100 solicitações simultâneas. Servidores de escala, não núcleos.
+- **全面异步。**绝不让模型调用阻塞 Web  servidor线程,使用 `asyncio`和 `httpx.AsyncClient`- Não.
+- **队列处理。**Não real-time tarefas (→ resumo, análise) Introdução à linha de trabalho (→ redis, SQS), por 工作器处理── Return task ID,让客户端轮询──
+- **连接池。**复用提供商 HTTP 连接──每请求新建 TLS 连接会增加100-200ms──
+- **水平扩展。**模型应用受 I/O而非 CPU 限制──单异步服务器可处理100多并发请求,应扩大服务器数量,而非核心数──
 
-### Projecção de custos
+### 成本预测(Projeção de custos)
 
-Antes de enviar, estimar o seu custo mensal.
+publicar previo estimativa de custos mensais, esta lista determina se o modelo comercial é viável
 
-| Variable | Value | Source |
+| 变量 | 值 | 来源 |
 |----------|-------|--------|
-| Daily Active Users (DAU) | 10,000 | Analytics |
-| Queries per user per day | 5 | Product analytics |
-| Avg input tokens per query | 1,500 | Measured (system + context + user) |
-| Avg output tokens per query | 400 | Measured |
-| Input price per 1M tokens | $5.00 | OpenAI GPT-5 pricing |
-| Output price per 1M tokens | $15.00 | OpenAI GPT-5 pricing |
-| Cache hit rate | 35% | Measured from cache metrics |
-| Effective daily queries | 32,500 | 50,000 * (1 - 0.35) |
+| 日活用户（DAU） | 10,000 | 分析系统 |
+| 每用户每日查询 | 5 | 产品分析 |
+| 每查询平均输入词元 | 1,500 | 实测（系统 + 上下文 + 用户） |
+| 每查询平均输出词元 | 400 | 实测 |
+| 每百万输入词元价格 | $2.50 | OpenAI GPT-4o 定价 |
+| 每百万输出词元价格 | $10.00 | OpenAI GPT-4o 定价 |
+| 缓存命中率 | 35% | 缓存指标实测 |
+| 每日有效查询 | 32,500 | 50,000 * (1 - 0.35) |
 
-**Monthly LLM cost:**
-- Entrada: 32.500 consultas/dia x 1.500 tokens x 30 dias / 1M x $2.50 = **$3.656**
-- Resultado: 32.500 consultas/dia x 400 tokens x 30 dias / 1M x $10.00 = **$3.900*
-- **Total: $7,556/month** (with caching saving ~$4.070/mês)
+**每月大语言模型成本：**
+- 输入:32,500 查询/天 x 1,500 词元 x 30 天 / 1M x $2.50 = **$3.656**
+- 输出:32,500 查询/天 x 400 词元 x 30 天 / 1M x $10.00 = **$3.900*
+- ** Total:$7,556/月**（缓存节省约 $4.070/月)
 
-Sem cache, o mesmo tráfego custa US$ 11.625 por mês. Uma taxa de cache de 35% economiza 35% nos custos de LLM. É por isso que a lição 11 existe.
+ não há caixas, o mesmo tráfego precisa de US$ 11.625/monto―35%                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-### Lista de verificação de implantação
+### 部署清单(A lista de controlo da implantação)
 
-15 itens, nada enviado até todas as caixas serem verificadas.
+15 条, todas as seleções para serem publicadas.
 
-| # | Item | Category |
+| # | 项目 | 类别 |
 |---|------|----------|
-| 1 | API keys stored in environment variables, not code | Security |
-| 2 | Rate limiting per user (10-50 req/min default) | Protection |
-| 3 | Input guardrails active (prompt injection, PII) | Safety |
-| 4 | Output guardrails active (content filtering, format validation) | Safety |
-| 5 | Semantic cache configured and tested | Cost |
-| 6 | Streaming enabled for all chat endpoints | UX |
-| 7 | Exponential backoff on all LLM API calls | Reliability |
-| 8 | Fallback model chain configured | Reliability |
-| 9 | Structured logging with request IDs | Observability |
-| 10 | Cost tracking per request and per user | Business |
-| 11 | Health check endpoint returning dependency status | Ops |
-| 12 | Max token limits on input and output | Cost/Safety |
-| 13 | Timeout on all external calls (30s default) | Reliability |
-| 14 | CORS configured for production domains only | Security |
-| 15 | Load test with 100 concurrent users passing | Performance |
+| 1 | API 密钥放环境变量，不放代码 | 安全 |
+| 2 | 每用户限流（默认每分钟 10-50 请求） | 保护 |
+| 3 | 输入护栏启用（提示词注入、PII） | 安全 |
+| 4 | 输出护栏启用（内容过滤、格式校验） | 安全 |
+| 5 | 语义缓存已配置并测试 | 成本 |
+| 6 | 所有聊天端点启用流式传输 | 用户体验 |
+| 7 | 所有模型 API 调用指数退避 | 可靠性 |
+| 8 | 回退模型链已配置 | 可靠性 |
+| 9 | 带请求 ID 的结构化日志 | 可观测性 |
+| 10 | 每请求、每用户成本跟踪 | 业务 |
+| 11 | 健康检查端点返回依赖状态 | 运维 |
+| 12 | 输入输出最大词元限制 | 成本/安全 |
+| 13 | 所有外部调用超时（默认 30s） | 可靠性 |
+| 14 | CORS 只配置生产域名 | 安全 |
+| 15 | 通过 100 并发用户负载测试 | 性能 |
 
 ```figure
 l5-prod-app-paths
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-Este é o capstone, um arquivo, cada componente ligado.
+É um projeto completo, um documento que liga todos os componentes.
 
-O código constrói um serviço LLM de produção completo com:
-- Servidor FastAPI com verificações de saúde e CORS
-- Gestão rápida de modelos com versão e testes A/B
-- Caching semântico usando similaridade cosínica em embutidos
-- Proteção de entrada e saída (injecção rápida, PII, segurança do conteúdo)
-- Simulação de chamadas de LLM com streaming (SSE)
-- Recurso de volta exponencial com cadeia de modelos de jitter e fallback
-- Seguimento dos custos por pedido e agregado
-- Registo estruturado com identificação de pedido
-- Registo de avaliação para acompanhamento da qualidade
+代码构建完整生产服务, incluindo:
+- 带健康检查和 CORS 的 FastAPI 服务器──
+- 支持版本及 A/B 测试的提示词模板管理──
+- Utilize embutidos em semelhança de sinos.
+- 输入输出护(注入、PII、内容安全)
+- 带流式传输 (SSE) 模拟模型调用 (SSE) 带流式传输 (SSE) 模拟模型调用 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流式传输 (SSE) 带流式传输) 带流式传输 (SSE) 带流程) 带流程 (SSE) 带流程) 带流程 (SSE) 带流程) 调用 (S)
+- 带动的指数退避及回退模型链──
+- Cada pedido e custo total de acompanhamento:
+- 带请求 ID 的结构化日志──
+- Utilizado em avaliação de qualidade de seguimento.
 
-### Passo 1: Infraestrutura central
+### 第 1 步: infraestrutura central
 
-A configuração, a registros e as estruturas de dados de que depende cada componente.
+基础部分:配置、日志和所有组件依赖的数据结构──
 
 ```python
 import asyncio
@@ -381,9 +381,9 @@ class CostTracker:
         }
 ```
 
-### Passo 2: Gestão de Instantânea
+### 第 2 步:提示词管理(Gestão de imediato)
 
-Templates de prompt com suporte de testes A/B. Cada modelo tem um nome, versão e a cadeia de modelos. O roteador seleciona com base no contexto da solicitação e atribuição de experimento.
+支持 A/B 测试的版本化提示词模板──每模板名稱、版本和模板字符串,路由器根据请求上下文及实验分组选择──
 
 ```python
 @dataclass
@@ -474,9 +474,9 @@ def select_prompt(template_name, user_id, variables):
     return template, rendered
 ```
 
-### Passo 3: Cache semântico
+### 第 3 步:语义缓存(Cache semântico)
 
-Embutidos baseados em cache que correspondem semanticamente perguntas semelhantes. Duas perguntas expressas de forma diferente, mas significando a mesma coisa vai atingir o cache.
+Baseado em cache embutida, correspondência de linguagem semelhante à consulta.
 
 ```python
 def simple_embedding(text, dim=64):
@@ -557,9 +557,9 @@ class SemanticCache:
         }
 ```
 
-### Passo 4: Ferras de guarda
+### 第 4 步: Guardiões)
 
-A validação de entrada capta a injeção imediata e a PII antes que o LLM a veja. A validação de saída capta conteúdo inseguro antes que o usuário o veja. Duas paredes. Nada passa sem ser verificado.
+输入校验在模型看前捕获注入与PII;输出校验在用户看前捕获不安全内容──两道墙,所有内容都经过检查──
 
 ```python
 INJECTION_PATTERNS = [
@@ -632,9 +632,9 @@ def check_output_guardrails(text):
     return GuardrailResult(passed=True)
 ```
 
-### Passo 5: Chamador de LLM com Retry e Streaming
+### 第 5 步:支持重试和流式传输的模型调用器 (LLC chamada com retry e streaming)
 
-A interface de LLM central, o backup exponencial com nervosismo sobre falhas, o retrocesso através da cadeia de modelos, o suporte de streaming para entrega token-by-token.
+核心模型接口:失败时带动指数退避,沿模型链回退,支持逐词元流式传输──
 
 ```python
 def estimate_tokens(text):
@@ -734,9 +734,9 @@ async def stream_response(text):
         await asyncio.sleep(random.uniform(0.02, 0.08))
 ```
 
-### Passo 6: O oleoduto de solicitação
+### 第 6 步:请求流水线 (O oleoduto da solicitação)
 
-O orquestador, pega numa solicitação do usuário, passa por todos os componentes e retorna um resultado estruturado.
+O editor recebe o pedido do usuário original, fazendo com que ele passe por cada componente, retorne ao resultado estruturado.
 
 ```python
 class ProductionLLMService:
@@ -901,7 +901,7 @@ class ProductionLLMService:
         }
 ```
 
-### Passo 7: Exerça a demonstração completa
+### 第 7 步:运行完整演示 ((Run the Full Demo)
 
 ```python
 async def run_production_demo():
@@ -1016,11 +1016,11 @@ if __name__ == "__main__":
     main()
 ```
 
-## Usá-lo
+## 实际使用(Use It)
 
-### FastAPI Server (Distribuição de Produção)
+### FastAPI 服务器(生产部署,Distribuição de produção)
 
-A demonstração acima é executada como um script. Para produção, envelope-o em FastAPI com pontos finais adequados.
+A apresentação acima é feita como um guião de produção.
 
 ```python
 # from fastapi import FastAPI, HTTPException
@@ -1072,11 +1072,11 @@ A demonstração acima é executada como um script. Para produção, envelope-o 
 #     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
-Para executar isto como um servidor real, descomentar e instalar dependências: `pip install fastapi uvicorn`- Atirado .`http://localhost:8000/docs`para documentos de API gerados automaticamente.
+Para funcionar como um servidor real, eliminar o recurso e instalar dependências:`pip install fastapi uvicorn` Visita`http://localhost:8000/docs`查看自动生成的API文档──
 
-### Integração real de API
+### 集成 真实 API 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成 集成
 
-Substituir as chamadas de LLM simuladas por SDKs reais do fornecedor.
+Utilize o SDK 替换模拟模型调用──
 
 ```python
 # import openai
@@ -1107,7 +1107,7 @@ Substituir as chamadas de LLM simuladas por SDKs reais do fornecedor.
 #             yield text
 ```
 
-### Deploição do Docker
+### Docker 部署(Disposição do Docker)
 
 ```dockerfile
 # FROM python:3.12-slim
@@ -1119,51 +1119,51 @@ Substituir as chamadas de LLM simuladas por SDKs reais do fornecedor.
 # CMD ["uvicorn", "production_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
 ```
 
-Quatro trabalhadores. Cada um lida com I/O sincronizado. Uma única caixa com 4 trabalhadores serve 400 + solicitações simultâneas de LLM porque todas estão esperando na rede I/O, não na CPU.
+Quatro processos de trabalho, cada um processando diferentes etapas de I/O.
 
-## Envia-o
+## 交付产物(Enviá-lo)
 
-Esta lição produz`outputs/prompt-architecture-reviewer.md`- um prompt reutilizável que revisa a arquitetura de qualquer aplicação de LLM contra a lista de verificação de produção. Dê-lhe uma descrição do seu sistema e ele retorna uma análise de lacunas.
+本课产 出 `outputs/prompt-architecture-reviewer.md`,可复用提示词,对照生产清单审查任意模型应用架构――提供系统描述, it returns gap analysis――
 
-Também produz `outputs/skill-production-checklist.md`- um quadro de decisão para o envio de aplicações de LLM à produção, que abrange cada componente desta lição com prazos específicos e critérios de aprovação/falha.
+Outro produto`outputs/skill-production-checklist.md`, para a produção de um quadro de decisão, abrangendo todos os componentes deste curso, fornecendo valores específicos e critérios de aprovação/falha.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Add RAG integration.**Construa uma loja vetorial simples em memória com 20 documentos.`rag_answer`, embuchar a consulta, encontrar os 3 documentos mais semelhantes, e injetá-los como contexto. Medir como a qualidade da resposta muda com e sem contexto RAG.
+1. **加入 RAG 集成。**构建含 20 文档的简单内存向量存储──模板为 `rag_answer`时嵌查询,找到最相似的 3 篇文档并注入上下文──测量有没有RAG 上下文时响应质量变化,分别跟踪检索和模型延迟──
 
-2. **Implement real function calling.**Adicionar um registro de ferramentas (a partir da lição 09) ao serviço. Quando um usuário faz uma pergunta que requer dados externos (mudança, cálculo, pesquisa), o pipeline deve detectá-lo, executar a ferramenta e incluir o resultado no prompt. Adicionar um `tools_used`campo da resposta.
+2. **实现真实函数调用。**Para servir adicionar o n.o 9 课工具注册表.`tools_used`- Não.
 
-3. **Build a cost alerting system.**Rastrear o custo por utilizador por dia.$0.50/day, switch them to `gpt-4o-mini`. When total daily cost exceeds $100, ativa o modo de emergência: apenas respostas no cache para consultas repetidas, `gpt-4o-mini`Para tudo o mais, rejeite pedidos de mais de 2.000 tokens de entrada.
+3. **构建成本告警系统。**Seguir por utilizador custo diário, mais $0.50/天则切换为 `gpt-4o-mini`。日总成本超过 $100 时启动应急模式:重复查询只用缓存,其余用 `gpt-4o-mini`, rejeitou mais de 2.000 pedidos de entrada de palavras, usando o teste de aumento de fluxo em análises.
 
-4. **Implement prompt versioning with rollback.**Armazenar todas as versões de prompt com timestamps. Adicionar um endpoint que mostre métricas de qualidade (latencia, classificações de usuários, taxa de erro) por versão de prompt. Implementar rollback automático: se uma nova versão de prompt tiver 2x a taxa de erro da versão anterior acima de 100 solicitações, reverter automaticamente.
+4. **实现带回滚的提示词版本管理。**保存所有版本及时间,添加按版本显示质量指标(延迟、用户评分、误率) 的端点──实现自动回滚:100 请求内,新版错误率达到旧版两倍就自动恢复旧版──
 
-5. **Add OpenTelemetry tracing.**Instrumentar cada componente (busca de cache, verificação de guardrail, chamada LLM, cálculo de custos) como um período separado. Cada período registra sua duração. Exporte vestígios para o console. Mostre o rastro completo para uma única solicitação, com a contribuição de cada componente para a latência total visível.
+5. **添加 OpenTelemetry 追踪。**Para o desenvolvimento de um sistema de controle, os componentes devem ser identificados como sendo "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento", "caso de armazenamento de armazenamento", "caso de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de armazenamento de arma
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API Gateway | "The frontend" | The entry point that handles authentication, rate limiting, CORS, and request routing before any LLM logic runs |
-| Prompt Router | "Template selector" | Logic that picks the right prompt template based on request type, A/B experiment assignment, and user context |
-| Semantic Cache | "Smart cache" | A cache keyed by embedding similarity rather than exact string match -- two differently-phrased identical questions return the same cached response |
-| SSE (Server-Sent Events) | "Streaming" | A unidirectional HTTP protocol where the server pushes events to the client -- used by OpenAI, Anthropic, and Google for token-by-token delivery |
-| Exponential Backoff | "Retry logic" | Waiting 1s, 2s, 4s, 8s between retries (doubling each time) with random jitter to prevent all clients retrying simultaneously |
-| Fallback Chain | "Model cascade" | An ordered list of models tried in sequence -- when the primary fails, fall through to cheaper or more available alternatives |
-| Graceful Degradation | "Partial failure handling" | When a secondary component fails (cache, RAG, guardrails), the system continues with reduced functionality rather than crashing |
-| Cost Per Request | "Unit economics" | The total LLM spend (input tokens + output tokens at model pricing) for a single user request -- the number that determines if your business model works |
-| Shadow Mode | "Dark launch" | Running a new prompt or model on real traffic but only logging results, not showing them to users -- risk-free A/B testing |
-| Health Check | "Readiness probe" | An endpoint that returns the status of all dependencies (cache, LLM availability, guardrails) -- used by load balancers and Kubernetes to route traffic |
+| API 网关（API Gateway） | “前端” | 模型逻辑运行前处理认证、限流、CORS 及请求路由的入口 |
+| 提示词路由器（Prompt Router） | “模板选择器” | 根据请求类型、A/B 实验分组、用户上下文选择模板的逻辑 |
+| 语义缓存（Semantic Cache） | “智能缓存” | 以嵌入相似度而非精确字符串匹配为键；措辞不同的同一问题返回相同缓存响应 |
+| 服务器发送事件（SSE，Server-Sent Events） | “流式传输” | 服务器向客户端推送事件的单向 HTTP 协议，OpenAI、Anthropic、Google 用它逐词元传输 |
+| 指数退避（Exponential Backoff） | “重试逻辑” | 重试间等待 1s、2s、4s、8s，每次翻倍并加随机抖动，防止所有客户端同时重试 |
+| 回退链（Fallback Chain） | “模型级联” | 按顺序尝试的模型列表，主模型失败就转向更便宜或可用性更高的替代者 |
+| 平滑降级（Graceful Degradation） | “部分失败处理” | 辅助组件（缓存、RAG、护栏）失败时，以减少的功能继续而非崩溃 |
+| 每请求成本（Cost Per Request） | “单位经济效益” | 单用户请求的模型总费用（按模型价格计算输入 + 输出词元），决定商业模式是否可行 |
+| 影子模式（Shadow Mode） | “暗发布” | 在真实流量上运行新提示词或模型，只记录结果不给用户看，无风险 A/B 测试 |
+| 健康检查（Health Check） | “就绪探针” | 返回全部依赖（缓存、模型可用性、护栏）状态的端点，供负载均衡器和 Kubernetes 路由流量 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)-- o framework Python async usado nesta aula, com streaming nativo de SSE e documentos automáticos OpenAPI
-- [OpenAI Production Best Practices](https://platform.openai.com/docs/guides/production-best-practices)-- limites de taxa, tratamento de erros e orientação de escalagem do maior fornecedor de API LLM
-- [Anthropic API Reference](https://docs.anthropic.com/en/api/messages-streaming)-- detalhes de implementação de streaming para Claude, incluindo eventos enviados pelo servidor e uso de ferramentas durante o streaming
-- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/)-- a norma de rastreamento distribuído, utilizada para instrumentar todos os componentes de um pipeline de LLM
-- [Semantic Caching with GPTCache](https://github.com/zilliztech/GPTCache)-- produção biblioteca de cache semântica que implementa os conceitos desta lição em escala
-- [Hamel Husain, "Your AI Product Needs Evals"](https://hamel.dev/blog/posts/evals/)-- o guia definitivo sobre o desenvolvimento orientado pela avaliação para as aplicações de Mestrado em Direito Superior, complementando o componente de avaliação desta pedra angular
-- [Eugene Yan, "Patterns for Building LLM-based Systems"](https://eugeneyan.com/writing/llm-patterns/)-- padrões arquitetônicos (guardrails, RAG, caching, routing) observados em todas as implementações de LLM em grandes empresas de tecnologia
-- [vLLM documentation](https://docs.vllm.ai/)-- PagedAttention-based serving: a camada de inferência auto-hospedada padrão usada sob a pedra final do FastAPI nesta lição.
-- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index)-- Inferência de geração de texto: servidor de rugas com batch contínuo, atenção flash e decodificação especulativa Medusa; a alternativa HF-nativa para vLLM.
-- [NVIDIA TensorRT-LLM documentation](https://nvidia.github.io/TensorRT-LLM/)-- o caminho de maior rendimento no hardware da NVIDIA; quantização, batches de voo e kernels FP8 para implantações empresariais.
-- [Hamel Husain -- Optimizing Latency: TGI vs vLLM vs CTranslate2 vs mlc](https://hamel.dev/notes/llm/inference/03_inference.html)-- comparação medida de capacidade e latência entre as principais estruturas de serviço.
+- [FastAPI 文档](https://fastapi.tiangolo.com/)O programa é um programa de ensino de base base baseado em dados de base.
+- [OpenAI 生产最佳实践](https://platform.openai.com/docs/guides/production-best-practices)O maior modelo de API  fornecedor de dados                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+- [Anthropic API 参考](https://docs.anthropic.com/en/api/messages-streaming)O processo de execução do processo de execução é o seguinte:
+- [OpenTelemetry Python SDK](https://opentelemetry.io/docs/languages/python/): padrões de rastreamento distribuídos, utilizados para os componentes de cada linha de fluxo de água.
+- [使用 GPTCache 的语义缓存](https://github.com/zilliztech/GPTCache)A produção de conceitos de ensino e ensino de ensino superior
+- [Hamel Husain，《你的 AI 产品需要评估（Your AI Product Needs Evals）》](https://hamel.dev/blog/posts/evals/)Modelo de aplicação avaliação, guia de desenvolvimento de autoridade, complemento de este conjunto de componentes de avaliação de projeto.
+- [Eugene Yan，《构建大语言模型系统的模式（Patterns for Building LLM-based Systems）》](https://eugeneyan.com/writing/llm-patterns/)A primeira é a de um grupo de empresas de tecnologia.
+- [vLLM 文档](https://docs.vllm.ai/)Baseado em PagedAttention, este curso é um dos principais cursos de ensino de língua inglesa.
+- [Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index):Text Generation Inference, equipado com continuidade de processamento, Flash Attention, Medusa 推测解码的 Rust 服务器, é um sistema de Rust 服务器, é um sistema de VLLM de origem HF.
+- [NVIDIA TensorRT-LLM 文档](https://nvidia.github.io/TensorRT-LLM/)• NVIDIA  Hardware  Highest throughput path, para fornecer quantificação, processamento em série e FP8 内核──
+- [Hamel Husain：优化延迟，TGI、vLLM、CTranslate2 与 mlc 对比](https://hamel.dev/notes/llm/inference/03_inference.html)O quadro de serviços principal é o de produção e o de atraso.

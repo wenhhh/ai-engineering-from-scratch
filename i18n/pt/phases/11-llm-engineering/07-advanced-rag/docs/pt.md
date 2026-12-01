@@ -1,172 +1,172 @@
-# RAG avançado (Combinação, Relançamento, Pesquisa híbrida)
+# 高级 RAG:分块、重排序与混合搜索(Advanced RAG: Chunking, Reranking, Hybrid Search)
 
-> RAG básico recupera os pedaços mais semelhantes. Isso funciona para perguntas simples. Desmorona para raciocínio multi-hop, consultas ambíguas e grandes corporações. RAG avançado é a diferença entre uma demonstração que funciona em 10 documentos e um sistema que funciona em 10 milhões.
+> Base RAG 检索最相似的顶-k块──简单问题适用,但遇到多跳推理、模糊查询和大型语料就难以胜任──高级RAG(Advanced RAG) 让只能处理10份文件演示,变成处理1000万份文件系统──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11, Lesson 06 (RAG)
-**Time:** ~90 minutes
-**Related:**A fase 5 · 23 (Estratégias de Chunking para RAG) abrange todos os seis algoritmos de chunking  recursivo, semântico, frase, documento-mãe, chunking tardia, recuperação contextual  com benchmarks Vectara/Antropic. Esta lição se baseia em cima: busca híbrida, re-ranqueamento, transformação de consulta.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11，第 06 课（RAG）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)结结合 Vectara/Anthropic 基准, abrangem todas as seis espécies de algoritmos:递归、语义、按句、父文档、晚分块、上下文检索。本课在此基础介绍混合搜索、重排序、查询变换。
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar estratégias avançadas de fragmentação (semântica, recursiva, pai/filho) que preservem a estrutura e o contexto do documento
-- Construir um pipeline de pesquisa híbrida combinando a combinação de palavras-chave BM25 com pesquisa semântica vetorial e um re-ranqueador de codificação cruzada
-- Aplicar técnicas de transformação de consultas (HyDE, multi-query, step-back) para melhorar a recuperação em questões ambíguas ou complexas
-- Diagnóstico e correção de falhas comuns do RAG: fragmento errado recuperado, resposta não contextual, desvio de raciocínio multi-hop
+- 实现保留文档结构与上下文的高级分块策略 (→ "Reserver" ), em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, em tradução livre, tradução livre, tradução livre, tradução livre, tradução livre, tradução livre, tradução livre)
+- 构建结合 BM25 关键词匹配、语义向量搜索和交叉编码器 重排器的混合搜索流水线
+- 应用查询变换(Query transformation)技术(HyDE、多查询、退一步), melhorar模糊或复杂问题检索
+- 诊断并修复常见 RAG 失败:检索块错误、上下文没有答案、多跳推理中断
 
-## O problema
+## 问题(O problema)
 
-Construíste um sistema básico de RAG na lição 06. Funciona para perguntas simples num pequeno corpo.
+Você construiu uma base RAG 流水线, capaz de lidar com problemas diretos sobre pequenos materiais de linguagem em 06 课时.
 
-**Ambiguous query**A pesquisa semântica retorna pedaços sobre a estratégia de receita, as projeções de receita e os pensamentos do CFO sobre o crescimento da receita. Tudo semânticamente semelhante à palavra "receita". Nenhum contém o número real. A peça correta diz "$47.2M in Q3 2025" but uses the word "earnings" instead of "revenue." The embedding model thinks "revenue strategy" is closer to the query than "Q3 earnings were $47,2 M".
+**模糊查询（Ambiguous query）**O que é o resultado da pesquisa?  Quarta-feira, 31 de janeiro de 2015  Quarta-feira, 31 de janeiro de 2015  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2018  Quarta-feira, 31 de janeiro de 2017  Quarta-feira, 31 de janeiro de janeiro de 2021  Quarta-feira, 31 de janeiro de janeiro de 2021  Quarta-feira, 31 de janeiro de janeiro de 2018  Quarta-feira, 31 de janeiro de 2017 $47.2M”，但用的是“收益（earnings）”而非“营收（revenue）”。嵌入模型认为“营收策略”比“Q3 收益为 $47,2M                                                                                                                                                                                                                                                              
 
-**Multi-hop question**A resposta é: "Qual equipe teve a maior melhoria na pontuação de satisfação do cliente?" Isso requer encontrar as pontuações de satisfação de cada equipe, compará-las e identificar o máximo. Nenhuma peça única contém a resposta.
+**多跳问题（Multi-hop question）**O que é necessário para encontrar o valor máximo de satisfação de cada equipe? Não há um único bloco contendo respostas, a informação está dispersa no relatório da equipe.
 
-**Large corpus problem**Você tem 2 milhões de blocos. A resposta correta é no bloco # 1,847,293. Sua busca no top 5 tira blocos # 14, # 89,201, # 1,200,000, # 44, e # 901,333. Fechado em espaço de inserção, mas nenhum contendo a resposta. Nesta escala, a pesquisa próxima aproximada introduz erro suficiente para que os resultados relevantes sejam empurrados para fora do top-k.
+**大型语料问题（Large corpus problem）**Há 200 milhões de blocos, resposta correta em #1,847,293 blocos. Top-5 - pesquisa de volta #14、 #89,201、 #1,200,000、 #44 e #901,333─ eles estão próximos no espaço embuxado, mas não têm resposta.
 
-O RAG básico falha porque a semelhança vectorial não é o mesmo que a relevância. Um pedaço pode ser semânticamente semelhante a uma consulta sem ser útil para responder a ela. O RAG avançado aborda isso com quatro técnicas: pesquisa híbrida (aditar a correspondência de palavras-chave), re-ranqueamento (pontuar os candidatos com mais cuidado), transformação de consulta (fixar a consulta antes de pesquisar) e melhor fragmentação (recuperar na granularidade certa).
+Base RAG  fracassou por: volume similarity does not equal to correlativity. Blocos podem ser comparados com perguntas, mas não podem ser respondidos.
 
-## O conceito
+## 概念(O conceito)
 
-### Pesquisa híbrida: Semântica + Palavra-chave
+### 混合搜索:语义与关键词(Buscar híbrido: Semântica + Palavra-chave)
 
-A pesquisa semântica (semelhança vectorial) é boa para entender o significado. "Como cancelar minha assinatura?" coincide com "Pasos para rescindir seu plano", embora eles não compartilhem palavras. Mas não tem correspondências exatas. "Code de erro E-4021" pode não corresponder a um pedaço contendo "E-4021" se o modelo de incorporação o tratar como ruído.
+语义搜索(向量相似度) é bom em entender o significado.  如何取消订阅? 能匹配终止套餐的步骤, mesmo que ambos não tenham palavras comuns.
 
-Busca de palavras-chave (BM25) é o oposto. Excelente em correspondências exatas. "E-4021" combina perfeitamente. Mas "cancelar minha assinatura" retorna resultados zero se o documento diz "terminar o seu plano".
+关键词搜索(BM25)相反,擅长精确匹配──E-4021能完美匹配,但文档若写终止套餐,取消订阅就返回零结果──
 
-A busca híbrida executa ambas as coisas, e depois mistura os resultados.
+混合搜索 (Híbrido) simultaneamente运行两者,再合并结果──
 
-**BM25**(Best Matching 25) é o algoritmo padrão de pesquisa de palavras-chave.
+**BM25**(Best Match 25, Best Matching 25) é um algoritmo de busca de palavras-chave padrão, desde os anos 90 da década de 20 tem sido a base do motor de busca.
 
 ```
 BM25(q, d) = sum over terms t in q:
     IDF(t) * (tf(t,d) * (k1 + 1)) / (tf(t,d) + k1 * (1 - b + b * |d| / avgdl))
 ```
 
-Onde tf(t,d) é a frequência termânea de t no documento d, IDF(t) é a frequência documental inversa, \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \
+Entre eles, tf(t,d) é um termo t, em que o seu tempo de trabalho é de aproximadamente 0,7 segundos.
 
-Em termos simples: o BM25 classifica documentos mais altos quando contêm termos de consulta (especialmente os raros), mas com retornos diminuindo para termos repetidos.
+简单说,文档包含查询词 (尤其是罕见词) 当,BM25 得分更高,但重复词的收益递减──含 50次营收的文档,相关性不仅含一次文档的50倍──
 
-### Fusão de grau recíproco (RRF)
+### 倒数排名融合(Fusão de Câncreas Reciprocas, RRF)
 
-Você tem duas listas classificadas: uma da pesquisa vetorial, uma do BM25. Como você as combina?
+Agora há duas listas de classificação, uma de pesquisa de massa, outra de BM25― como se compõe?
 
 ```
 RRF_score(d) = sum over rankings R:
     1 / (k + rank_R(d))
 ```
 
-Onde k é uma constante (tipicamente 60) que impede que o resultado de topo seja dominado.
+Entre eles, k é o número habitual (normalmente 60), impedindo que os resultados da classificação em primeiro lugar ocupem grandes vantagens.
 
-Um documento classificado como #1 na pesquisa vetorial e #5 na BM25 obtém: 1/(60+1) + 1/(60+5) = 0.0164 + 0.0154 = 0.0318
+Para obter resultados em todos os tipos de pesquisas, você deve ter um número de resultados em todos os tipos de pesquisas.
 
-Um documento classificado #3 na pesquisa vetorial e #2 na BM25 obtém: 1/(60+3) + 1/(60+2) = 0.0159 + 0.0161 = 0.0320
+Para obter resultados em todos os tipos de pesquisas, você deve ter um número de resultados em todos os tipos de pesquisas.
 
-O RRF balanceia naturalmente os dois sinais. Um documento que ocupa um lugar alto em ambas as listas obtém a melhor pontuação. Um documento que ocupa o lugar 1 em uma lista, mas está ausente da outra, obtém uma pontuação moderada.
+RRF natural balance dos sinais. Em duas listas, o ranking é baseado no maior número de dados de um dos sistemas.
 
-### Renclassificação
+### 重排序(Ranking)
 
-A recuperação (seja vector, palavra-chave ou híbrido) é rápida, mas imprecisa. Utiliza bi-encoders: a consulta e cada documento são incorporados de forma independente, depois comparados. Os incorporados são calculados uma vez e armazenados em cache.
+检索(无论向量、关键词还是混合)快但不精确──它使用双编码器(Bi-encoder):分别嵌入查询和每份文档,再比较──嵌入只计算一次并缓存,可扩展到数百万文档──
 
-O Ranking usa encodadores cruzados: a consulta e um documento candidato são alimentados juntos em um modelo que produz uma pontuação de relevância. O modelo vê ambos os textos simultaneamente e pode capturar interações de graus finos entre eles. Um encodador cruzado pode entender que "Q3 ganhos foram?" é altamente relevante para um pedaço contendo "$47.2M no Q3" mesmo que um bi-encodador não tenha a conexão.
+Grav排序使用交叉编码器(Cross-encoder): consulta e candidato documentos juntos enviados para o modelo, saída de correlação分数―― modelo simultaneamente ver dois fragmentos de texto, capturação de pequena interação―― mesmo que o duplo编码器 omita o contacto,交叉编码器 também pode entenderQ3 收益是多少?与含Q3为47.2M块高度相关
 
-O compromisso: os cross-encoders são 100-1000 vezes mais lentos que os bi-encoders porque processam o par de consulta-documento em conjunto. Você não pode calcular pré-scores de cross-encoder para um milhão de documentos. A solução: recuperar um conjunto de candidatos maior (top-50 da pesquisa híbrida), em seguida, re-ranquear com um cross-encoder para obter o top-5 final.
+代价是:交叉编码器联合处理查询文档对,比双编码器慢100-1000倍──你无法为百万文档预计算交叉编码器分数──解决办法是先检索更大候选集(混合搜索的 top-50),再使用交叉编码器重排得到最终 top-5──
 
 ```mermaid
 graph LR
-    Q["Query"] --> H["Hybrid Search"]
-    H --> C50["Top 50 candidates"]
-    C50 --> RR["Cross-Encoder Reranker"]
-    RR --> C5["Top 5 final results"]
-    C5 --> P["Build prompt"]
-    P --> LLM["Generate answer"]
+    Q["查询"] --> H["混合搜索"]
+    H --> C50["前 50 个候选"]
+    C50 --> RR["交叉编码器重排序器"]
+    RR --> C5["最终前 5 个结果"]
+    C5 --> P["构建提示词"]
+    P --> LLM["生成答案"]
 ```
 
-Modelos comuns de re-ranqueamento (2026 lineup):
-- Rerank de coesão 3.5: API gerenciada, multilíngue, melhor ganho de recall em corpora mistas
-- Rencontre de viagem-2.5: API gerenciada, menor latência das opções hospedadas
-- Jina-Reranker-v2 Multilíngue: peso aberto, mais de 100 línguas
-- bge-re-ranquerer-v2-m3: peso aberto, linha de base forte
-- cross-encoder/ms-marco-MiniLM-L-6-v2: peso aberto, executado em CPU para prototipagem
-- ColBERTv2 / Jina-ColBERT-v2: retrasos interação re-ranqueadores multi-vector  Tokens (não O(docs) no tempo de pontuação
+常见重排序模型(2026 年阵容):
+- Rango de coesão 3.5: APIs de gestão,多语言,混合语料
+- Rango de viagem-2.5: API de gestão, programa de gestão
+- Jina-Reranker-v2 Multilingue:开放权重,100+ 种语言
+- bge-renanker-v2-m3: Open power, maior forte base
+- cross-encoder/ms-marco-MiniLM-L-6-v2: OpenWay, operacional na CPU para construir o modelo original
+- ColBERTv2 / Jina-ColBERT-v2:晚交互(Late-interacção)多向量重排序器,评分时为 $O(\text{tokens})$Não é$O(\text{docs})$
 
-### Transformação de consulta
+### 查询变换(Query Transformação)
 
-Às vezes, o problema não é a recuperação, mas a consulta em si. "O que foi essa coisa sobre a nova mudança de política?" é uma consulta de pesquisa terrível. Não contém termos específicos. A incorporação é vaga. Nenhum sistema de recuperação pode encontrar os documentos certos a partir disso.
+Às vezes, o problema não é a pesquisa, mas a pesquisa em si mesma. O que é que vem a acontecer?
 
-**Query rewriting**O Mestrado em Direito pode fazer isto:
-
-```
-User: "What was that thing about the new policy change?"
-Rewritten: "Recent policy changes and updates"
-```
-
-**HyDE (Hypothetical Document Embeddings)**Ao invés de procurar com a consulta, gerar uma resposta hipotética, incorporar isso e procurar documentos reais semelhantes.
+**查询改写（Query rewriting）**O processo de pesquisa pode ser concluído:
 
 ```
-Query: "What is the refund policy for enterprise?"
-Hypothetical answer: "Enterprise customers are eligible for a full refund
-within 60 days of purchase. Refunds are pro-rated based on the remaining
-subscription period and processed within 5-7 business days."
+用户：“新政策变化那件事是什么来着？”
+改写：“近期政策变化与更新”
 ```
 
-Embed a resposta hipotética e procurar documentos reais semelhantes a ela. A intuição: a resposta hipotética vive mais perto do espaço de inserção da resposta real do que a pergunta original. Perguntas e respostas têm estruturas linguísticas diferentes. Ao gerar uma resposta hipotética, você preenche a lacuna entre "espaço de pergunta" e "espaço de resposta" no inserimento.
+**假设文档嵌入（Hypothetical Document Embeddings，HyDE）**Não é necessário pesquisar a pesquisa original, mas gerar hipóteses, embutidos, re-pesquisar como o arquivo real.
 
-HyDE adiciona uma chamada LLM antes da recuperação. Isso aumenta a latência em 500-2000ms. Vale a pena quando a qualidade da recuperação é ruim em consultas brutas.
+```
+查询：“企业版的退款政策是什么？”
+假设答案：“企业客户可在购买后 60 天内获得全额退款。
+退款根据剩余订阅期按比例计算，
+并在 5-7 个工作日内处理。”
+```
 
-### Parentes e filhos
+Emplacamento de hipóteses respostas, pesquisa com documentos reais semelhantes à mesma. Intuition é: comparado com o problema original, hipóteses respostas estão mais próximas da verdade em um espaço emplacado.
 
-O cimentamento padrão obriga a uma compensação: pedaços pequenos para a recuperação precisa, pedaços grandes para o contexto suficiente.
+HyDE  调用,延迟 增加 500-2000ms── original inquérito 检索质量差时, vale a pena adotar──
 
-Indice pequenos pedaços (128 tokens) para recuperação. Quando um pedaço pequeno é recuperado, devolva seu pedaço-mãe (512 tokens) para o prompt. O pedaço-mãe corresponde à consulta com precisão. O pedaço-mãe fornece contexto suficiente para o LLM gerar uma boa resposta.
+### Pai-coco-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-co-
+
+O que é que você tem de fazer?
+
+Por isso, o programa de ensino superior é um dos principais programas de ensino superior da região.
 
 ```mermaid
 graph TD
-    P["Parent chunk (512 tokens)<br/>Full section about refund policy"]
-    C1["Child chunk (128 tokens)<br/>Standard plan: 30-day refund"]
-    C2["Child chunk (128 tokens)<br/>Enterprise: 60-day pro-rated"]
-    C3["Child chunk (128 tokens)<br/>Processing time: 5-7 days"]
-    C4["Child chunk (128 tokens)<br/>How to submit a request"]
+    P["父块（512 词元）<br/>退款政策完整章节"]
+    C1["子块（128 词元）<br/>标准套餐：30 天退款"]
+    C2["子块（128 词元）<br/>企业版：60 天按比例退款"]
+    C3["子块（128 词元）<br/>处理时间：5-7 天"]
+    C4["子块（128 词元）<br/>如何提交请求"]
 
     P --> C1
     P --> C2
     P --> C3
     P --> C4
 
-    Q["Query: enterprise refund?"] -.->|"matches child"| C2
-    C2 -.->|"return parent"| P
+    Q["查询：企业版退款？"] -.->|"匹配子块"| C2
+    C2 -.->|"返回父块"| P
 ```
 
-A consulta "reembolso da empresa?" corresponde à peça C2 da criança com precisão. Mas o prompt recebe a peça P da mãe completa, que inclui o contexto circundante sobre o tempo de processamento e o processo de submissão.
+查询企业版退款?精确匹配子块 C2,但提示词收到完整父块 P,其中包含处理时间和提交流程等周边上下文──
 
-### Filtragem de metadados
+### 元数据过(Filtração de metadados)
 
-Antes de executar uma pesquisa vetorial, filtrar o corpus por metadados: data, fonte, categoria, autor, língua. Isso reduz o espaço de pesquisa e evita resultados irrelevantes.
+Para quantidade de pesquisa, em termos de data, de origem, de categoria, de autor, de linguagem, etc.
 
-"O que mudou na política de segurança no mês passado?" só deve procurar documentos dos últimos 30 dias na categoria de segurança. Sem filtrar metadados, você busca todo o corpus e pode recuperar um documento de segurança de 2 anos que acontece ser semânticamente semelhante.
+ 个月安全政策改变了什么? 应只搜索安全类别中最近30天的文档──没有元数据过,就会搜索全部语料,可能搜索到恰好语义相似的两年前的安全文档──
 
-Os sistemas RAG de produção armazenam metadados ao lado de cada peça: documento fonte, data de criação, categoria, autor, versão.
+O sistema RAG é usado para cada bloco de dados adicionados: fonte documentário, criação de datas, categorias, autores, versões, e também para o desenvolvimento de dados de grande escala.
 
-### Avaliação
+### 评估(Evaluation)
 
-Construíste um sistema RAG, como sabe se funciona?
+Depois de construir o RAG, como é que sabemos que é eficaz?
 
-**Retrieval relevance (Recall@k)**Para um conjunto de perguntas de teste com documentos relevantes conhecidos, qual percentagem de documentos relevantes aparece nos resultados do topo?
+**检索相关性（Retrieval relevance，Recall@k）**A resposta ao questionamento é #47 blocos, #47 se ele apareceu no top-5?
 
-**Faithfulness**Se os fragmentos recuperados disserem "flor de reembolso de 60 dias" e o modelo disser "flor de reembolso de 90 dias", isso é um fracasso de fidelidade. O modelo alucinou apesar de ter o contexto correto.
+**忠实度（Faithfulness）**O modelo diz que, embora existam correções, ainda surgem ilusões.
 
-**Answer correctness**A resposta gerada corresponde à resposta esperada? é a métrica de ponta a ponta.
+**答案正确性（Answer correctness）**A resposta gerada é a resposta esperada? É um indicador de ponta a ponta, combinado com a qualidade da procura e a qualidade da produção.
 
-Uma simples verificação de fidelidade: tomar cada alegação na resposta gerada e verificar que ela aparece (em substância) nas partes recuperadas.
+简单的忠实检查: cada teste gerando resposta, a questão se o material aparece no bloco de pesquisa.
 
 ```mermaid
 graph TD
-    subgraph "Evaluation Framework"
-        Q["Test questions<br/>+ expected answers<br/>+ relevant doc IDs"]
-        Q --> Ret["Retrieval evaluation<br/>Recall@k: are right<br/>docs retrieved?"]
-        Q --> Faith["Faithfulness evaluation<br/>Is answer grounded<br/>in retrieved docs?"]
-        Q --> Correct["Correctness evaluation<br/>Does answer match<br/>expected answer?"]
+    subgraph "评估框架（Evaluation Framework）"
+        Q["测试问题<br/>+ 预期答案<br/>+ 相关文档 ID"]
+        Q --> Ret["检索评估<br/>Recall@k：是否检索到<br/>正确文档？"]
+        Q --> Faith["忠实度评估<br/>答案是否以<br/>检索文档为依据？"]
+        Q --> Correct["正确性评估<br/>答案是否匹配<br/>预期答案？"]
     end
 ```
 
@@ -174,9 +174,9 @@ graph TD
 agentic-rag-loop
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Implementação do BM25
+### 第 1 步:BM25 实现(Passo 1: Implementação do BM25)
 
 ```python
 import math
@@ -232,7 +232,7 @@ class BM25:
         return scores[:top_k]
 ```
 
-### Passo 2: Fusão de Câncreas Reciprocas
+### 第 2 步:倒数排名融合(Passo 2: Fusão de Câncreas Reciprocas)
 
 ```python
 def reciprocal_rank_fusion(ranked_lists, k=60):
@@ -246,7 +246,7 @@ def reciprocal_rank_fusion(ranked_lists, k=60):
     return fused
 ```
 
-### Passo 3: Pipeline de Busca Híbrida
+### 第 3 步:混合搜索流水线(Passo 3: Pipeline de busca híbrida)
 
 ```python
 def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_k=5, fusion_k=60):
@@ -257,9 +257,9 @@ def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_
     return fused[:top_k]
 ```
 
-### Passo 4: Reranker simples
+### 第 4 步:简单重排序器(Passo 4: Reranker simples)
 
-Na produção, você usaria um modelo de codificação cruzada. Aqui construímos um re-ranqueador que marca a relevância do documento de consulta usando sobreposição de palavras, importância de termos e correspondência de frases.
+O sistema de classificação de dados é um sistema de classificação de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de
 
 ```python
 def rerank(query, candidates, chunks):
@@ -301,7 +301,7 @@ def rerank(query, candidates, chunks):
     return scored
 ```
 
-### Passo 5: HyDE (Inmoblagem de Documentos Hipotéticos)
+### 第 5 步:假设文档嵌入(Passo 5: HyDE / Hipótese de Documentos Embeddings)
 
 ```python
 def hyde_generate_hypothesis(query):
@@ -333,7 +333,7 @@ def hyde_search(query, chunks, vector_embeddings, vocab, idf, top_k=5):
     return results, hypothesis
 ```
 
-### Passo 6: Parentes e filhos
+### 第 6 步:父子分块(Passo 6: Parente-Criança Chunking)
 
 ```python
 def create_parent_child_chunks(text, parent_size=200, child_size=50):
@@ -364,7 +364,7 @@ def create_parent_child_chunks(text, parent_size=200, child_size=50):
     return parents, children, child_to_parent
 ```
 
-### Passo 7: Avaliação da fidelidade
+### 第 7 步:忠实度评估 (Evaluar a fidelidade)
 
 ```python
 def evaluate_faithfulness(answer, retrieved_chunks):
@@ -419,9 +419,9 @@ def evaluate_retrieval_recall(queries_with_relevant, retrieval_fn, k=5):
     return avg_recall, results
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com um verdadeiro cross-encoder para re-ranking:
+Usar um verdadeiro crossword editor
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -436,7 +436,7 @@ def rerank_with_cross_encoder(query, candidates, chunks, top_k=5):
     return scored[:top_k]
 ```
 
-Com o re-ranqueador gerenciado por Cohere:
+Use Cohere's托管重排序器:
 
 ```python
 import cohere
@@ -454,7 +454,7 @@ def rerank_with_cohere(query, candidates, chunks, top_k=5):
     return [(candidates[r.index][0], r.relevance_score) for r in response.results]
 ```
 
-Para a HyDE com um verdadeiro LLM:
+Use real LLM 实现 HyDE:
 
 ```python
 import anthropic
@@ -473,7 +473,7 @@ def hyde_with_llm(query):
     return response.content[0].text
 ```
 
-Para a pesquisa híbrida de produção com a Weaviate:
+Usar Weaviate 实现生产混合搜索:
 
 ```python
 import weaviate
@@ -488,48 +488,48 @@ response = collection.query.hybrid(
 )
 ```
 
-O parâmetro alfa controla o equilíbrio: 0,0 = palavra-chave pura (BM25), 1,0 = vetor puro, 0,5 = peso igual.
+Alfa 参数控制平衡:0.0 = 纯关键词(BM25),1.0 = 纯向量,0.5 = 等权重──多数生产系统使用 0.3 至 0.7 的 alpha──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-advanced-rag-debugger.md`-- um aviso para o diagnóstico e a correcção de problemas de qualidade de RAG
-- `outputs/skill-advanced-rag.md`-- uma habilidade para construir RAG de nível de produção com busca híbrida e re-ranqueamento
+本课产出:
+- `outputs/prompt-advanced-rag-debugger.md`: diagnóstico e modificação RAG 质量问题提示词
+- `outputs/skill-advanced-rag.md`: Habilidades de RAG de produção de construção de classificação e reorganização misturada
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Compare BM25 vs busca vetorial vs busca híbrida nos documentos de amostra. Para cada uma das 5 consultas de teste, registro qual abordagem retorna a peça mais relevante na posição #1.
+1. Em documentos de exemplo, compare BM25 ∼ pesquisa em massa e pesquisa misturada ∼ para 5 pesquisas de teste registar que método colocar o bloco mais relevante em # 1 ∼ Pesquisa misturada deve ser vencido em pelo menos 3 de 5 ∼
 
-2. Implementar um filtro de metadados. Adicionar um campo "categoria" a cada documento (segurança, faturamento, API, produto). Antes de executar uma pesquisa vetorial, filtrar os blocos para apenas a categoria relevante. Teste com "Que criptografia é usada?" e verifique que só pesquisa blocos de categoria de segurança.
+2. 实现元数据过器──为每份文档添加category字段(segurança、 facturação、api、product)──向量搜索前只保留相关类别的块──用使用什么加密?测试,验证只搜索安全类别的块──
 
-3. Construa um pipeline completo de HyDE usando a função generar simples da lição 06. Compare a qualidade de recuperação (relevança no topo 3) entre a pesquisa de consulta direta e a pesquisa de HyDE em todas as 5 consultas de teste.
+3. Use a função de gerar simples do curso 06 para construir um HyDE completo 流水线。 para todas as 5 perguntas de teste, comparar pesquisa direta e pesquisa de HyDE 搜索的检索质量(top-3 相关性)。HyDE 应改善模糊查询结果──
 
-4. Implemente a estratégia de parente-filho de fragmentação nos documentos de amostra. Use child_size=30 e parent_size=100. Procure com pedaços de criança, mas retorne pedaços de pai no prompt. Compare as respostas geradas para o chunking padrão com chunk_size=50.
+4. Em documentos de exemplo, implementar o parentesco, usando child_size=30、parent_size=100、 usando o parentesco, mas em palavras de sugestão retornar o parentesco, irá gerar a resposta com o parentesco de 50 △.
 
-5. Crie um conjunto de dados de avaliação: 10 perguntas com fragmentos de respostas conhecidos. Mese Recall@3, Recall@5, e Recall@10 para (a) apenas pesquisa vetorial, (b) apenas BM25, (c) pesquisa híbrida, (d) híbrida + re-ranking. Planeje os resultados e identifique onde o re-ranking ajuda mais.
+5. 创建评估数据集:10 个已知答案块问题──分别测量 (a) 仅向量搜索、((b) 仅 BM25、((c) 混合搜索、((d) 混合 + 重排序的 Recall@3、Recall@5、Recall@10──绘图,找出重排序帮助最大的地方──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| BM25 | "Keyword search" | A probabilistic ranking algorithm that scores documents by term frequency, inverse document frequency, and document length normalization |
-| Hybrid search | "Best of both worlds" | Running semantic (vector) and keyword (BM25) search in parallel, then merging results with rank fusion |
-| Reciprocal Rank Fusion | "Merge ranked lists" | Combining multiple ranked lists by summing 1/(k + rank) for each document across all lists |
-| Reranking | "Second pass scoring" | Using a more expensive cross-encoder model to re-score a candidate set from initial retrieval |
-| Cross-encoder | "Joint query-document model" | A model that takes a query and document as a single input, producing a relevance score; more accurate than bi-encoders but too slow for full corpus search |
-| Bi-encoder | "Independent embedding model" | A model that embeds queries and documents independently; fast because embeddings are precomputed, but less accurate than cross-encoders |
-| HyDE | "Search with a fake answer" | Generate a hypothetical answer to the query, embed it, and search for real documents similar to it |
-| Parent-child chunking | "Small search, big context" | Index small chunks for precise retrieval but return the larger parent chunk to provide sufficient context |
-| Metadata filtering | "Narrow before searching" | Filtering documents by attributes (date, source, category) before running vector search to reduce the search space |
-| Faithfulness | "Did it stay grounded" | Whether the generated answer is supported by the retrieved documents, as opposed to hallucinated from the model's training data |
+| BM25 | “关键词搜索” | 按词频、逆文档频率和文档长度归一化为文档评分的概率排名算法 |
+| 混合搜索（Hybrid search） | “兼取两者之长” | 并行运行语义（向量）搜索与关键词（BM25）搜索，再用排名融合合并结果 |
+| 倒数排名融合（Reciprocal Rank Fusion） | “合并排名列表” | 对每份文档在所有列表中的 1/(k + rank) 求和，组合多个排名列表 |
+| 重排序（Reranking） | “第二轮评分” | 用更昂贵的交叉编码器模型，为初次检索候选集重新评分 |
+| 交叉编码器（Cross-encoder） | “查询—文档联合模型” | 将查询与文档作为一个输入、生成相关性分数的模型；比双编码器准，但用于全语料搜索太慢 |
+| 双编码器（Bi-encoder） | “独立嵌入模型” | 独立嵌入查询和文档的模型；嵌入预计算使其速度快，但不如交叉编码器准确 |
+| HyDE | “用假答案搜索” | 生成查询的假设答案，嵌入后搜索与其相似的真实文档 |
+| 父子分块（Parent-child chunking） | “小块搜索，大块上下文” | 索引小块以精确检索，却返回较大父块以提供充分上下文 |
+| 元数据过滤（Metadata filtering） | “先缩范围再搜索” | 向量搜索前按属性（日期、来源、类别）过滤文档，缩小搜索空间 |
+| 忠实度（Faithfulness） | “是否有依据” | 生成答案是否得到检索文档支持，而非由模型训练数据引发幻觉 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- Robertson & Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond" (2009) - a referência definitiva para BM25, explicando as bases probabilísticas por trás da fórmula
-- Cormack et al., "Fusão de Rango Reciproco supera os métodos de aprendizagem de Condorcet e de Rango Individual" (2009) -- o artigo original do RRF mostrando que supera os métodos de fusão mais complexos
-- Gao et al., "Precisos Retrieval de Cero-Shot Dense sem Etiquetas de Relevança" (2022) -- o documento HyDE demonstrando que as incorporações hipotéticas de documentos melhoram a recuperação sem quaisquer dados de treinamento
-- Nogueira & Cho, "Passage Re-ranking with BERT" (2019) -- mostrou que o re-ranking de encodeador cruzado em cima do BM25 melhora significativamente a qualidade de recuperação
-- [Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines" (2023)](https://arxiv.org/abs/2310.03714)-- trata a construção rápida e a seleção de peso como um problema de otimização sobre os canais de recuperação; leia isto para "programas LLM" em vez de "LLM rápidos".
-- [Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization" (Microsoft Research 2024)](https://arxiv.org/abs/2404.16130)-- Papel GraphRAG: extracção de relações entre entidades + detecção da comunidade de Leiden para resumo focado em consulta; a distinção entre recuperação global e local.
-- [Asai et al., "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection" (ICLR 2024)](https://arxiv.org/abs/2310.11511)-- auto-avaliação RAG com tokens de reflexão; a fronteira agencial passado estático de recuperação-então-geração.
-- [LangChain Query Construction blog](https://blog.langchain.dev/query-construction/)-- como traduzir consultas de linguagem natural em consultas de banco de dados estruturadas (Text-to-SQL, Cypher) como uma etapa de recuperação prévia.
+- Robertson e Zaragoza,概率相关性框架:BM25 及其扩展(The Probabilistic Relevance Framework:BM25 and Beyond,2009):BM25 权威参考,解释公式背后的概率基础
+- Cormack 等,倒数排名融合优于Condorcet 和独立排名学习方法(Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods,2009): inicial RRF 论文, demonstrando seu优于更复杂的融合方法
+- Gao 等,无需相关性标签的精确零样本密检索(Precisão Zero-Shot Dense Retrieval sem etiquetas de relevância,2022):HyDE 论文,展示假设文档嵌入无需训练数据即可改善检索
+- Nogueira e Cho, usando BERT  para realizar um re-requisito (Passage Re-ranking com BERT,2019): demonstrou que em BM25 之上添加交叉编码器重排序,可显著提高检索质量
+- [Khattab 等，《DSPy：将声明式语言模型调用编译为自我改进的流水线》（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines，2023）](https://arxiv.org/abs/2310.03714)O programa de formação e de seleção de recursos humanos é um dos principais programas de formação de pesquisa e desenvolvimento de pesquisa em matéria de desenvolvimento de pesquisa e desenvolvimento de pesquisa.
+- [Edge 等，《从局部到全局：面向查询聚焦摘要的图 RAG 方法》（From Local to Global: A Graph RAG Approach to Query-Focused Summarization，Microsoft Research 2024）](https://arxiv.org/abs/2404.16130)Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico: Grafico:
+- [Asai 等，《Self-RAG：通过自我反思学习检索、生成和批评》（Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection，ICLR 2024）](https://arxiv.org/abs/2310.11511)O RAG, que é o primeiro e mais rápido processo de análise, é o primeiro e mais rápido processo de avaliação.
+- [LangChain 查询构建博文（Query Construction blog）](https://blog.langchain.dev/query-construction/)Como fazer uma pesquisa de linguagem natural para uma base de dados estruturada?
