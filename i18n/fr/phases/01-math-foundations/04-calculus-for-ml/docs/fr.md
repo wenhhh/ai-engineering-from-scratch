@@ -1,341 +1,348 @@
-# Calcul pour l'apprentissage automatique
+# 面向机器学习的微积分(Calculus pour l'apprentissage automatique)
 
-> Les dérivés vous indiquent la direction de la descente.
+> Le nombre de points de vue indique la direction vers laquelle le réseau neural peut être utilisé.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-03
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 1，第 01–03 课
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Compute des dérivés numériques et analytiques pour les fonctions ML communes (x^2, sigmoïde, entropie croisée)
-- Implémenter la descente de gradient à partir de zéro pour minimiser une fonction de perte en 1D et 2D
-- Dériver le gradient d'un modèle de régression linéaire et le former par des mises à jour manuelles de poids
-- Expliquer la matrice hessienne, les approximations de la série Taylor et leur lien avec les méthodes d'optimisation
+- 计算常见机器学习函数的数值导数(Dérivées numériques)$x^2$、Sigmoïde 和交叉
+- De la 0 réalisation de la gradience descendante (de la descente gradiente), la réduction de la fonction de perte de dimension
+- 推导线性回归模型的梯度, par le biais de manuellement mettre à jour le modèle de formation de poids
+- 解释海森矩阵(matrice hessienne)、泰勒级数近似(Taylor series approximation) et son lien avec la méthode d'optimisation
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez un réseau neuronal avec des millions de poids. Chaque poids est un bouton. Vous devez trouver dans quelle direction tourner chaque bouton pour rendre le modèle légèrement moins mal. Calculus vous donne cette direction.
+Un réseau neural peut avoir plusieurs millions de poids, chacun comme un réglage de rotation. Vous devez juger dans quelle direction chaque rotation doit se déplacer, pour que le modèle soit moins mal orienté.
 
-Sans calcul, entraîner un réseau neural signifierait essayer des changements aléatoires et espérer le meilleur. Avec les dérivés, vous savez exactement comment chaque poids affecte l'erreur. Vous tournez chaque bouton dans la bonne direction, à chaque fois.
+ sans calcul, entraînement du réseau neural  ne peut que tenter de modifier et d'espérer de bons résultats                                                                                                                                                                                                                                               
 
-## Le concept
+## 核心概念 (Le concept)
 
 ### Qu'est-ce qu'un dérivé ?
 
-Une dérivée mesure le taux de changement. Pour une fonction y = f(x), la dérivée f'(x) vous dit: si vous poussez x par une petite quantité, combien y change?
+导数(Dérivateur) Mesure le taux de variation―pour la fonction $y = f(x)$,导数 $f'(x)$Je vais te dire$x$Je suis un peu différent.$y$Ça change combien ?
 
-Géométriquement, la dérivée est la pente de la ligne tangente à un point.
+D'un point de vue géographique, le nombre de guides est l'inclinaison de la courbe à un certain point de la ligne de coupe (la ligne tangente).
 
-**f(x) = x^2:**
+**$f(x) = x^2$：**
 
-| x | f(x) | f'(x) (slope) |
+| $x$ | $f(x)$ | $f'(x)$，斜率 |
 |---|------|---------------|
-| 0 | 0    | 0 (flat, at the bottom) |
-| 1 | 1    | 2 |
-| 2 | 4    | 4 (tangent line slope at this point) |
-| 3 | 9    | 6 |
+| 0 | 0 | 0，切线水平，位于底部 |
+| 1 | 1 | 2 |
+| 2 | 4 | 4，该点的切线斜率 |
+| 3 | 9 | 6 |
 
-Si vous déplacez x un peu à droite, y augmente d'environ 4 fois cette quantité. à x = 0, la pente est 0. Vous êtes au bas du bol.
+$x=2$时, inclination pour 4... si$x$À droite, un point,$y$Environ 4 fois plus de déplacements.$x=0$Le temps d'inclinaison est de 0, le temps se trouve au bas de la courbe de la cuve.
 
-La définition formelle:
+ формально определение:
 
-```
-f'(x) = lim   f(x + h) - f(x)
-        h->0  -----------------
-                     h
+```math
+f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
 ```
 
-Dans le code, vous sautez la limite et utilisez juste une très petite h. C'est la dérivée numérique.
+Dans le code, pas directement calculer les limites, mais utiliser très petit.$h$, c'est le nombre de valeurs.
 
-### Dérivés partiels: une variable à la fois
+### 偏导数: chaque fois seulement changer une variable
 
-Les fonctions réelles ont de nombreuses entrées. Une perte de réseau neuronal dépend de milliers de poids. Une dérivé partielle maintient toutes les variables constantes sauf une, puis prend la dérivé par rapport à celle-ci.
+Les fonctions réelles ont souvent plusieurs entrées, les pertes du réseau neural dépendent de milliers de poids.
 
-```
-f(x, y) = x^2 + 3xy + y^2
-
-df/dx = 2x + 3y     (treat y as a constant)
-df/dy = 3x + 2y     (treat x as a constant)
-```
-
-Chaque dérivé partiel répond: si je pousse seulement ce poids, comment la perte change-t-elle ?
-
-### Le gradient: vecteur de toutes les dérivées partielles
-
-Le gradient collecte chaque dérivé partiel en un vecteur. Pour une fonction f ((x, y, z), le gradient est:
-
-```
-grad f = [ df/dx, df/dy, df/dz ]
+```math
+\begin{aligned}
+f(x, y) &= x^2 + 3xy + y^2 \\[4pt]
+\frac{\partial f}{\partial x} &= 2x + 3y \quad \text{(treat } y \text{ as a constant)} \\
+\frac{\partial f}{\partial y} &= 3x + 2y \quad \text{(treat } x \text{ as a constant)}
+\end{aligned}
 ```
 
-Le gradient pointe dans la direction de l'ascension la plus raide.
+Chaque particule répond: "Quand on change le poids, comment la perte change-t-elle?"
 
-**Contour plot of f(x,y) = x^2 + y^2:**
+### 梯度:所有偏导数组成的向量 (Le gradient: vecteur de toutes les dérivées partielles)
 
-La fonction forme une forme de bol avec des cercles concentriques comme lignes de contour.
+梯度(Gradient) va tous les paramètres de direction composé d'un seul émetteur.$f(x, y, z)$,梯度为:
 
-| Point | grad f | -grad f (descent direction) |
+```math
+\nabla f = \left[ \frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}, \frac{\partial f}{\partial z} \right]
+```
+
+梯度指向函数上升最快的方向──要最小化函数,就朝相反方向走──
+
+**$f(x,y) = x^2 + y^2$ 的等高线图（Contour plot）：**
+
+La fonction forme un bowl shape, égal à la ligne haute est un ensemble de boulons, la valeur minimale se trouve (0, 0) ⋅
+
+| 点 | $\nabla f$ | $-\nabla f$，下降方向 |
 |-------|--------|----------------------------|
-| (1, 1) | [2, 2] (points uphill, away from minimum) | [-2, -2] (points downhill, toward minimum) |
-| (0, 0) | [0, 0] (flat, at the minimum) | [0, 0] |
+| (1, 1) | [2, 2]，指向上坡，远离最小值 | [-2, -2]，指向下坡，靠近最小值 |
+| (0, 0) | [0, 0]，梯度为零，位于最小值 | [0, 0] |
 
-C'est une descente de gradient dans une image.
+C'est le point de vue direct du degré de baisse: calculer le degré, prendre le contraste, reprendre le pas.
 
-### Le lien avec l'optimisation
+### Avec la connexion avec l'optimisation)
 
-La formation d'un réseau neural est une optimisation. Vous avez une fonction de perte L ((w1, w2, ..., wn) qui mesure à quel point le modèle est mal. Vous voulez le minimiser.
+训练神经网络就是一个优化 (optimisation) 问题──损失函数 (perte de fonction)$L(w_1, w_2, \ldots, w_n)$L'objectif est de minimiser le problème.
 
-```
-Gradient descent update rule:
+```text
+梯度下降更新规则：
 
   w_new = w_old - learning_rate * dL/dw
 
-For every weight:
-  1. Compute the partial derivative of loss with respect to that weight
-  2. Subtract a small multiple of it from the weight
-  3. Repeat
+对每个权重：
+  1. 计算损失对该权重的偏导数
+  2. 从权重中减去偏导数乘以一个较小系数的值
+  3. 重复
 ```
 
-Le taux d'apprentissage contrôle la taille des étapes. Trop grand et vous survoltez. Trop petit et vous rampez.
+Le taux d'apprentissage est très lent.
 
-**Loss landscape (1D slice):**
+**损失地形（Loss landscape）的一维切片：**
 
-La fonction de perte L ((w) forme une courbe avec des sommets et des vallées à mesure que le poids w varie.
+Avec le poids$w$ fonction de changement, de perte $L(w)$La formation d'une courbe de sommet de vallée.
 
-| Feature | Description |
+| 特征 | 说明 |
 |---------|-------------|
-| Global minimum | The lowest point on the entire curve -- the best solution |
-| Local minimum | A valley that is lower than its neighbors but not the lowest overall |
-| Slope | Gradient descent follows the slope downhill from any starting point |
+| 全局最小值（Global minimum） | 整条曲线的最低点，即最佳解 |
+| 局部最小值（Local minimum） | 比周围低，但不是全局最低的谷底 |
+| 斜率（Slope） | 梯度下降从初始点沿斜率指示的下坡方向前进 |
 
-La descente graduelle suit la pente en descente. Elle peut s'enfoncer dans les minima locaux, mais dans les espaces haute dimension (millions de poids) c'est rarement un problème pratique.
+Le degré de déclin de la température de déclin, peut rester en valeur minimale locale. Cependant, dans les grands espaces de construction de millions de poids, ce n'est généralement pas le principal problème du travail réel.
 
-### Dérivés numériques et analytiques
+### Numéro de valeur et résolution des dérivés numériques et analytiques)
 
-Il y a deux façons de calculer un dérivé.
+Il y a deux façons de calculer le nombre.
 
-Pour le calcul, il est possible de calculer le calcul par la main.
+解析求导: 手动应用微积分规则──exemple $f(x) = x^2$Le nombre de conducteurs est $f'(x) = 2x$, résultat précis, calcul rapide.
 
-Numérique: approximation en utilisant la définition. Comptez f ((x+h) et f ((x-h) pour un minuscule h, puis utilisez la différence.
+Numéro de valeur de recherche: Utilisation de la définition de nombre de recherche de proximité$h$, calcul $f(x+h)$et $f(x-h)$, à nouveau à la demande de valeur différente.
 
-```
-Numerical (central difference):
+```text
+数值方法（中心差分）：
 
 f'(x) ~= f(x + h) - f(x - h)
           -----------------------
                   2h
 
-h = 0.0001 works well in practice
+实践中 h = 0.0001 通常效果不错
 ```
 
-Les dérivés numériques sont plus lents mais fonctionnent pour n'importe quelle fonction. Les dérivés analytiques sont rapides mais nécessitent que vous dériviez la formule. Les cadres de réseau neuronal utilisent une troisième approche: la différenciation automatique, qui calcule les dérivés exacts mécaniquement.
+Le nombre de valeurs de la structure est plus lent, mais il est adapté à toute fonction; le nombre de valeurs de la structure doit être calculé rapidement.
 
-### Dérivés à la main pour des fonctions simples
+### 手算简单函数的导数(Dérivés à la main pour des fonctions simples)
 
-Ce sont les dérivés que vous verrez encore et encore dans ML.
+Les suivants sont les suivants:
 
-```
-Function        Derivative       Used in
+```text
+函数            导数             应用位置
 --------        ----------       -------
-f(x) = x^2     f'(x) = 2x      Loss functions (MSE)
-f(x) = wx + b  f'(w) = x        Linear layer (gradient w.r.t. weight)
-                f'(b) = 1        Linear layer (gradient w.r.t. bias)
-                f'(x) = w        Linear layer (gradient w.r.t. input)
-f(x) = e^x     f'(x) = e^x     Softmax, attention
-f(x) = ln(x)   f'(x) = 1/x     Cross-entropy loss
-f(x) = 1/(1+e^-x)  f'(x) = f(x)(1-f(x))   Sigmoid activation
+f(x) = x^2     f'(x) = 2x      损失函数（MSE）
+f(x) = wx + b  f'(w) = x        线性层，对权重的梯度
+                f'(b) = 1        线性层，对偏置的梯度
+                f'(x) = w        线性层，对输入的梯度
+f(x) = e^x     f'(x) = e^x     Softmax、注意力
+f(x) = ln(x)   f'(x) = 1/x     交叉熵损失（Cross-entropy loss）
+f(x) = 1/(1+e^-x)  f'(x) = f(x)(1-f(x))   Sigmoid 激活函数
 ```
 
-Pour f ((x) = x^2:
+Pour le$f(x) = x^2$- Le numéro de la liste:
 
-```
+```text
 f(x) = x^2    f'(x) = 2x
 
-  x    f(x)   f'(x)   meaning
-  -2    4      -4      slope tilts left (decreasing)
-  -1    1      -2      slope tilts left (decreasing)
-   0    0       0      flat (minimum!)
-   1    1       2      slope tilts right (increasing)
-   2    4       4      slope tilts right (increasing)
+  x    f(x)   f'(x)   含义
+  -2    4      -4      斜率为负，函数递减
+  -1    1      -2      斜率为负，函数递减
+   0    0       0      斜率为零，处于最小值
+   1    1       2      斜率为正，函数递增
+   2    4       4      斜率为正，函数递增
 ```
 
-Pour f(w) = wx + b avec x=3, b=1:
+Pour le$f(w) = wx + b$,令 $x=3$- Je suis là.$b=1$- Le numéro de la liste:
 
-```
+```text
 f(w) = 3w + 1    f'(w) = 3
 
-The derivative with respect to w is just x.
-If x is big, a small change in w causes a big change in output.
+对 w 的导数就是 x。
+x 较大时，w 的小幅变化会引起输出的较大变化。
 ```
 
 ### La règle de la chaîne
 
-Lorsque les fonctions sont composées, la règle de la chaîne vous dit comment différencier.
+La règle de la chaîne nous dit comment demander le guide.
 
-```
-If y = f(g(x)), then dy/dx = f'(g(x)) * g'(x)
+```text
+若 y = f(g(x))，则 dy/dx = f'(g(x)) * g'(x)
 
-Example: y = (3x + 1)^2
-  outer: f(u) = u^2       f'(u) = 2u
-  inner: g(x) = 3x + 1    g'(x) = 3
+示例： y = (3x + 1)^2
+  外层： f(u) = u^2       f'(u) = 2u
+  内层： g(x) = 3x + 1    g'(x) = 3
   dy/dx = 2(3x + 1) * 3 = 6(3x + 1)
 ```
 
-Les réseaux neuronaux sont des chaînes de fonctions: entrée -> linéaire -> activation -> linéaire -> activation -> perte. La répartition en arrière est la règle de chaîne appliquée à plusieurs reprises de la sortie à l'entrée.
+Le réseau de réaction est une série de fonctions: la ligne de réaction est la ligne de réaction.
 
-### La Matrice hessienne
+### La Matrice hessienne)
 
-Le gradient indique la pente, le Hessien la courbure.
+La gradience vous dit le rebond, la ligne de l'océan vous dit le rebond.
 
-Le hessien est la matrice des dérivés partiels de deuxième ordre. Pour une fonction f ((x1, x2, ..., xn), l'entrée (i, j) du hessien est:
+La structure de la structure est composée de deux phases.$f(x_1, x_2, \ldots, x_n)$, la deuxième$(i, j)$个元素为:
 
-```
-H[i][j] = d^2f / (dx_i * dx_j)
-```
-
-Pour une fonction à 2 variables f ((x, y):
-
-```
-H = | d^2f/dx^2    d^2f/dxdy |
-    | d^2f/dydx    d^2f/dy^2 |
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
 
-**What the Hessian tells you at a critical point (where gradient = 0):**
+ Pour la fonction de 2$f(x, y)$- Le numéro de la liste:
 
-| Hessian property | Meaning | Example surface |
+```math
+H = \begin{bmatrix} \dfrac{\partial^2 f}{\partial x^2} & \dfrac{\partial^2 f}{\partial x \, \partial y} \\[8pt] \dfrac{\partial^2 f}{\partial y \, \partial x} & \dfrac{\partial^2 f}{\partial y^2} \end{bmatrix}
+```
+
+**在驻点（Critical point），即梯度为 0 的位置，海森矩阵可以告诉你：**
+
+| 海森矩阵性质 | 含义 | 曲面示例 |
 |-----------------|---------|-----------------|
-| Positive definite (all eigenvalues > 0) | Local minimum | Bowl pointing up |
-| Negative definite (all eigenvalues < 0) | Local maximum | Bowl pointing down |
-| Indefinite (mixed eigenvalues) | Saddle point | Horse saddle shape |
+| 正定（Positive definite），所有特征值 > 0 | 局部最小值 | 开口向上的碗 |
+| 负定（Negative definite），所有特征值 < 0 | 局部最大值 | 开口向下的碗 |
+| 不定（Indefinite），特征值有正有负 | 鞍点（Saddle point） | 马鞍形曲面 |
 
-**Example:**f(x, y) = x^2 - y^2 (une fonction de selle)
+**示例：** $f(x, y) = x^2 - y^2$, est une fonction en forme de
 
-```
+```text
 df/dx = 2x       df/dy = -2y
 d^2f/dx^2 = 2    d^2f/dy^2 = -2    d^2f/dxdy = 0
 
 H = | 2   0 |
     | 0  -2 |
 
-Eigenvalues: 2 and -2 (one positive, one negative)
---> Saddle point at (0, 0)
+特征值：2 和 -2，一正一负
+--> (0, 0) 是鞍点
 ```
 
-Comparer avec f ((x, y) = x^2 + y^2 (un bol):
+À la fonction de bowl shape$f(x, y) = x^2 + y^2$- Le numéro de la liste:
 
-```
+```text
 H = | 2  0 |
     | 0  2 |
 
-Eigenvalues: 2 and 2 (both positive)
---> Local minimum at (0, 0)
+特征值：2 和 2，均为正
+--> (0, 0) 是局部最小值点
 ```
 
-**Why the Hessian matters in ML:**
+**海森矩阵为何对机器学习重要：**
 
-La méthode de Newton utilise le Hessian pour prendre de meilleures étapes d'optimisation que la descente de gradient.
+La méthode de Newton utilise la fréquence de sélection de la mer à la baisse de la température pour améliorer la longueur de chemin.
 
+```math
+\begin{aligned}
+\text{Newton's update:} \quad & w_{\text{new}} = w_{\text{old}} - H^{-1} \cdot \text{gradient} \\
+\text{Gradient descent:} \quad & w_{\text{new}} = w_{\text{old}} - \text{lr} \cdot \text{gradient}
+\end{aligned}
 ```
-Newton's update:    w_new = w_old - H^(-1) * gradient
-Gradient descent:   w_new = w_old - lr * gradient
-```
 
-La méthode de Newton converge plus rapidement parce que les "rescales" hessiennes du gradient - les directions raides obtiennent des pas plus petits, les directions plates obtiennent des pas plus grands.
+La méthode de Newton est plus rapide, car la température est plus petite que la température, et la température est plus grande que la température.
 
-Le problème: pour un réseau neural avec N paramètres, le Hessian est N x N. Un modèle avec 1 million de paramètres aurait besoin d'une matrice d'entrée de 1 trillion.
+代价在于: pour contenu$N$个参数 网络 神经网络, 海森矩阵大小为 $N \times N$ Le modèle de 100 millions d'éléments nécessite une matrice contenant 1 milliard d'éléments, il faut donc utiliser une approximation.
 
-| Method | What it uses | Cost | Convergence |
+| 方法 | 使用的信息 | 成本 | 收敛速度 |
 |--------|-------------|------|-------------|
-| Gradient descent | First derivatives only | O(N) per step | Slow (linear) |
-| Newton's method | Full Hessian | O(N^3) per step | Fast (quadratic) |
-| L-BFGS | Approximate Hessian from gradient history | O(N) per step | Medium (superlinear) |
-| Adam | Per-parameter adaptive rates (diagonal Hessian approx) | O(N) per step | Medium |
-| Natural gradient | Fisher information matrix (statistical Hessian) | O(N^2) per step | Fast |
+| 梯度下降（Gradient descent） | 仅一阶导数 | 每步 $O(N)$ | 慢，线性收敛 |
+| 牛顿法（Newton's method） | 完整海森矩阵 | 每步 $O(N^3)$ | 快，二次收敛 |
+| L-BFGS | 利用梯度历史近似海森矩阵 | 每步 $O(N)$ | 中等，超线性收敛 |
+| Adam | 逐参数自适应学习率，近似对角海森矩阵 | 每步 $O(N)$ | 中等 |
+| 自然梯度（Natural gradient） | 费舍尔信息矩阵（Fisher information matrix），统计意义上的海森矩阵 | 每步 $O(N^2)$ | 快 |
 
-Dans la pratique, Adam est l'optimisateur par défaut pour l'apprentissage profond. Il approximate les informations de deuxième ordre à moindre coût en suivant la moyenne en cours et la variance des gradients par paramètre.
+En pratique, Adam est un optimisateur par défaut de l'apprentissage profond. Il suit la moyenne et la différence de mouvement des échelles de chaque paramètre, en réduisant le coût approximatif de l'information secondaire.
 
-### Approximation de la série Taylor
+### 泰勒级数近似(Approximation de la série Taylor)
 
-Toute fonction lisse peut être approximée localement par un polynôme:
+Les fonctions de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option d'option de l'option de l'option d'option de l'option de l'option d'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option de l'option
 
+```math
+f(x + h) = f(x) + f'(x)\,h + \frac{1}{2} f''(x)\,h^2 + \frac{1}{6} f'''(x)\,h^3 + \cdots
 ```
-f(x + h) = f(x) + f'(x)*h + (1/2)*f''(x)*h^2 + (1/6)*f'''(x)*h^3 + ...
-```
 
-Plus vous en incluez, mieux sera l'approximation, mais seulement près du point x.
+Plus il y a de points, plus il y a de points, plus il y a de points.$x$À proximité.
 
-**Why Taylor series matter for ML:**
+**泰勒级数为何对机器学习重要：**
 
-- **First-order Taylor = gradient descent.**Lorsque vous utilisez f(x + h) ~ f(x) + f'(x) *h, vous faites une approximation linéaire.
+- **一阶泰勒近似对应梯度下降。**Utilisation $f(x + h) \approx f(x) + f'(x) h$时, en faisant une approximation de ligne.$h = -\text{lr} \cdot f'(x)$Il y a une autre.
 
-- **Second-order Taylor = Newton's method.**En utilisant f(x + h) ~ f(x) + f'(x) *h + (1/2) *f'(x) *h^2, vous obtenez un modèle quadratique.
+- **二阶泰勒近似对应牛顿法。**Utilisation $f(x + h) \approx f(x) + f'(x) h + \frac{1}{2} f''(x) h^2$On peut obtenir un deuxième modèle.$h = -f'(x)/f''(x)$,即牛顿步 (l'étape de Newton)
 
-- **Loss function design.**Les émissions de MSE et de l'entropie croisée sont lisses, ce qui signifie que leurs élargissements Taylor sont bien comportés.
+- **损失函数设计。**均方差 (MSE) 和交叉 (Cross-entropy) est glissique, de sorte que le développement est de bonne nature.
 
-```
-Approximation order    What it captures    Optimization method
+```text
+近似阶数               描述的信息          优化方法
 -------------------    -----------------   -------------------
-0th order (constant)   Just the value      Random search
-1st order (linear)     Slope               Gradient descent
-2nd order (quadratic)  Curvature           Newton's method
-Higher orders          Finer structure     Rarely used in ML
+零阶（常数）           只有函数值          随机搜索
+一阶（线性）           斜率                梯度下降
+二阶（二次）           曲率                牛顿法
+更高阶                 更细致的结构        机器学习中很少使用
 ```
 
-L'idée principale: toute optimisation basée sur le gradient consiste à approximer la fonction de perte localement et à atteindre le minimum de cette approximation.
+La clé est de savoir: toutes les optimisations basées sur la gradience, en fait, sont dans la fonction de perte de proximité locale, revenir vers la valeur minimale de proximité.
 
-### Intégrales dans le ML
+### 机器学习中的积分(Integrés en ML)
 
-Les dérivés vous indiquent les taux de changement.
+导数给出变化率,积分(Integral) 则计算累积量,也就是曲线下面积──
 
-En ML, vous comptez rarement les intégrales à la main, mais le concept est partout:
+Il y a peu de calculs manuels dans l'apprentissage automatique, mais les concepts connexes sont partout:
 
-**Probability.**Pour une variable aléatoire continue avec une densité p ((x):
-```
-P(a < X < b) = integral from a to b of p(x) dx
-```
-La surface sous la courbe de densité de probabilité entre a et b est la probabilité d'atterrissage dans cette plage.
+**概率（Probability）。**Pour la densité de probabilité$p(x)$La réaction de la société
 
-**Expected value.**Le résultat moyen pondéré par probabilité:
+```math
+P(a < X < b) = \int_a^b p(x) \, dx
 ```
-E[f(X)] = integral of f(x) * p(x) dx
-```
-La perte attendue sur une distribution de données est une partie intégrante.
 
-**KL divergence.**Mesure la différence entre deux répartitions:
-```
-KL(p || q) = integral of p(x) * log(p(x) / q(x)) dx
-```
-Utilisé dans les VAE, la distillation du savoir et l'inférence bayésienne.
+概率 densité de courbe dans $a$Avec $b$间面积, est la probabilité de la variation dans cette zone.
 
-**Normalization constants.**Dans l' inférence bayésienne:
-```
-p(w | data) = p(data | w) * p(w) / integral of p(data | w) * p(w) dw
-```
-Le dénominateur est une intégrale sur toutes les valeurs de paramètres possibles. Il est souvent intractable, c'est pourquoi nous utilisons des approximations comme MCMC et l'inférence variationnelle.
+**期望值（Expected value）。**按概率加权的平均结果:
 
-| Integral concept | Where it appears in ML |
+```math
+\mathbb{E}[f(X)] = \int f(x) \, p(x) \, dx
+```
+
+L'expérience est la même que la formation.
+
+**KL 散度（KL divergence）。**Mesurer les différences de deux distributions:
+
+```math
+\mathrm{KL}(p \,\|\, q) = \int p(x) \log \frac{p(x)}{q(x)} \, dx
+```
+
+Il est également utilisé pour la déformation des données et la déformation des données.
+
+**归一化常数（Normalization constants）。**Le président de la République a déclaré:
+
+```math
+p(w \mid \text{data}) = \frac{p(\text{data} \mid w) \, p(w)}{\int p(\text{data} \mid w) \, p(w) \, dw}
+```
+La fraction est le calcul de toutes les valeurs des paramètres possibles. Il est souvent difficile de trouver une solution directe, et utilise donc des méthodes similaires comme la méthode de calcul de la variation et de l'inférence de la variation.
+
+| 积分概念 | 机器学习中的应用 |
 |-----------------|----------------------|
-| Area under curve | Probability from density functions |
-| Expected value | Loss functions, risk minimization |
-| KL divergence | VAEs, policy optimization, distillation |
-| Normalization | Bayesian posteriors, softmax denominator |
-| Marginal likelihood | Model comparison, evidence lower bound (ELBO) |
+| 曲线下面积 | 根据密度函数计算概率 |
+| 期望值 | 损失函数、风险最小化（Risk minimization） |
+| KL 散度 | VAE、策略优化（Policy optimization）、蒸馏 |
+| 归一化 | 贝叶斯后验（Posterior）、Softmax 分母 |
+| 边际似然（Marginal likelihood） | 模型比较、证据下界（ELBO） |
 
-### Règle de chaîne multivariée dans un graphique de calcul
+### 计算图中的多元链式法则 (Règle de chaîne multivariée dans un graphique de calcul)
 
-La règle de la chaîne ne s'applique pas seulement aux fonctions scalaires dans une ligne. Dans un réseau neuronal, les variables se dilatent et se fusionnent. Voici comment les dérivés circulent à travers un simple passage vers l'avant:
+La loi de la chaîne ne s'applique pas seulement aux fonctions de la quantité de chaîne liées.
 
 ```mermaid
 graph LR
-    x["x (input)"] -->|"*w"| z1["z1 = w*x"]
+    x["x（输入）"] -->|"*w"| z1["z1 = w*x"]
     z1 -->|"+b"| z2["z2 = w*x + b"]
     z2 -->|"sigmoid"| a["a = sigmoid(z2)"]
-    a -->|"loss fn"| L["L = -(y*log(a) + (1-y)*log(1-a))"]
+    a -->|"损失函数"| L["L = -(y*log(a) + (1-y)*log(1-a))"]
 ```
 
-Le passage en arrière compute les gradients de droite à gauche:
+Réaction à la propagation de la droite à la gauche
 
 ```mermaid
 graph RL
@@ -345,56 +352,56 @@ graph RL
     dz2 -->|"dz2/db = 1"| db["dL/db = dL/dz2 * 1"]
 ```
 
-Chaque flèche se multiplie par la dérivé locale. Le gradient pour un paramètre est le produit de toutes les dérivées locales le long du chemin de la perte à ce paramètre. Lorsque les chemins se ramifient et se fusionnent, vous additionnez les contributions (règle de la chaîne multivariée).
+Chaque arrow doit être multiplié par un dérivé local. La gradience de chaque paramètre est la multiplication de tous les dérivés locaux sur le chemin de la perte à ce paramètre.
 
-C'est tout la répartition en arrière: la règle de la chaîne appliquée systématiquement à travers un graphique de calcul, de la sortie aux entrées.
+Le cœur de la propagation est le suivant: along calcul diagramme (graphe de calcul) de la sortie à l'entrée, système appliquée à la chaîne de la loi.
 
-### La matrice jacobie
+### La matrice jacobie)
 
-Lorsqu'une fonction cartographiant un vecteur à un vecteur (comme une couche de réseau neuronal), sa dérivé est une matrice.
+La fonction va être cartographiée à travers le flux, par exemple une couche de réseau de neurones, dont le nombre de directions est une matrice.
 
-Pour f: R^n -> R^m, le Jacobien J est une matrice m x n:
+Pour le$f: \mathbb{R}^n \to \mathbb{R}^m$Je suis un homme de la rue.$J$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $m \times n$- Le numéro de la liste:
 
-| | x1 | x2 | ... | xn |
+| 分量 | $x_1$ | $x_2$ | ... | $x_n$ |
 |---|---|---|---|---|
-| f1 | df1/dx1 | df1/dx2 | ... | df1/dxn |
-| f2 | df2/dx1 | df2/dx2 | ... | df2/dxn |
+| $f_1$ | $\partial f_1/\partial x_1$ | $\partial f_1/\partial x_2$ | ... | $\partial f_1/\partial x_n$ |
+| $f_2$ | $\partial f_2/\partial x_1$ | $\partial f_2/\partial x_2$ | ... | $\partial f_2/\partial x_n$ |
 | ... | ... | ... | ... | ... |
-| fm | dfm/dx1 | dfm/dx2 | ... | dfm/dxn |
+| $f_m$ | $\partial f_m/\partial x_1$ | $\partial f_m/\partial x_2$ | ... | $\partial f_m/\partial x_n$ |
 
-Vous ne pouvez pas calculer les Jacobiens à la main pour les réseaux neuraux. PyTorch le gère. Mais sachant qu'il existe vous aide à comprendre les formes en rétroviseur: si une couche repère R^n à R^m, son Jacobian est m x n. Le gradient coule vers l'arrière à travers la transposition de cette matrice.
+Vous n'avez pas besoin de calculer la matrice de la réseau neural, PyTorch le traitera. Mais sachant son existence, il est utile de comprendre la forme dans la propagation inverse.$\mathbb{R}^n$映射到 $\mathbb{R}^m$Il est en train de se faire remarquer.$m \times n$, la transmission de la transposition vers l'arrière de cette matrice.
 
-### Pourquoi cela importe pour les réseaux neuronaux
+### Pourquoi c'est important pour les réseaux neuraux ?
 
-Chaque poids dans un réseau neuronal obtient un gradient. Le gradient vous indique comment ajuster ce poids pour réduire la perte.
+Chaque poids du réseau nerveux obtient un degré, indiquant comment ajuster le poids pour réduire les pertes.
 
 ```mermaid
 graph LR
-    subgraph Forward["Forward Pass"]
-        I["input"] --> W1["W1"] --> R["relu"] --> W2["W2"] --> S["softmax"] --> L["loss"]
+    subgraph Forward["前向传播（Forward Pass）"]
+        I["输入"] --> W1["W1"] --> R["relu"] --> W2["W2"] --> S["softmax"] --> L["损失"]
     end
 ```
 
 ```mermaid
 graph RL
-    subgraph Backward["Backward Pass"]
+    subgraph Backward["反向传播（Backward Pass）"]
         dL["dL/dloss"] --> dW2["dL/dW2"] --> d2["..."] --> dW1["dL/dW1"]
     end
 ```
 
-Chaque mise à jour de poids:
+Chaque mise à jour de pouvoir:
 - `W1 = W1 - lr * dL/dW1`
 - `W2 = W2 - lr * dL/dW2`
 
-Le passage avant calcule la prédiction et la perte. Le passage arrière calcule le gradient de la perte par rapport à chaque poids. Ensuite, chaque poids fait un petit pas en descente. Répétez pour des millions de pas. C'est l'apprentissage profond.
+Avant de faire des calculs de prévision et de perte, contre de faire des calculs de perte de poids sur chaque échelle de poids, puis de faire revenir le pouvoir vers le bas en un petit pas.
 
 ```figure
 derivative-tangent
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Dérivé numérique à partir de zéro
+### 步骤 1: de zéro réaliser la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
 
 ```python
 def numerical_derivative(f, x, h=1e-7):
@@ -409,9 +416,9 @@ for x in [-2, -1, 0, 1, 2]:
     print(f"x={x:2d}  f'(x) numerical={numerical:.6f}  analytical={analytical:.1f}")
 ```
 
-La dérivée numérique correspond à celle analytique à plusieurs décimales.
+Le nombre de valeurs et le nombre de résolutions correspondent à plusieurs positions.
 
-### Étape 2: Dérivés et gradients partiels
+### 步骤 2: dérivés et dégradés partiels)
 
 ```python
 def numerical_gradient(f, point, h=1e-7):
@@ -434,7 +441,7 @@ print(f"Numerical gradient at (1,2): {[f'{g:.4f}' for g in grad]}")
 print(f"Analytical gradient at (1,2): [2*1+3*2, 3*1+2*2] = [{2*1+3*2}, {3*1+2*2}]")
 ```
 
-### Étape 3: Descente graduelle pour trouver le minimum de f ((x) = x^2
+### 步骤 3: Avec la gradience descendante, vous pouvez trouver f ((x) = la valeur minimale de x^2 ((descendance gradiente))
 
 ```python
 x = 5.0
@@ -445,9 +452,9 @@ for step in range(20):
     print(f"step {step:2d}  x={x:8.4f}  f(x)={x**2:10.6f}")
 ```
 
-À partir de x=5, chaque étape se rapproche de x=0 (le minimum).
+De $x=5$Chaque étape approche le point de valeur minimale.$x=0$Il y a une autre.
 
-### Étape 4: Déclin gradient sur une fonction 2D
+### 步骤 4: gradient descendant sur une fonction 2D)
 
 ```python
 def f_2d(point):
@@ -464,7 +471,7 @@ for step in range(30):
         print(f"step {step:2d}  point=({point[0]:7.4f}, {point[1]:7.4f})  f={loss:.6f}")
 ```
 
-### Étape 5: Comparer les dérivés numériques et analytiques
+### 步骤 5: Contraste entre les dérivés numériques et analytiques)
 
 ```python
 import math
@@ -487,7 +494,7 @@ for name, f, df in test_functions:
     print(f"{name:<12} {num:12.6f} {ana:12.6f} {err:12.2e}")
 ```
 
-### Étape 6: Calculer le hessien numériquement
+### 步骤 6: Using数值方法计算海森矩阵(Computer le hessien numériquement)
 
 ```python
 def hessian_2d(f, x, y, h=1e-5):
@@ -508,9 +515,9 @@ print(f"Saddle Hessian: {H_saddle}")  # [[2, 0], [0, -2]] -- mixed signs
 print(f"Bowl Hessian:   {H_bowl}")    # [[2, 0], [0, 2]]  -- both positive
 ```
 
-Le Hessian de la fonction de selle a des valeurs propres 2 et -2 (signes mixtes, confirmant un point de selle).
+La réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de la réaction de réaction de la réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction
 
-### Étape 7: Approximation de Taylor en action
+### 步骤 7: Application réelle Tayler近似(Approximation de Taylor en action)
 
 ```python
 import math
@@ -531,9 +538,9 @@ for h in [0.1, 0.5, 1.0, 2.0]:
     print(f"h={h:.1f}  sin(h)={true_val:.4f}  order1={t1:.4f}  order2={t2:.4f}")
 ```
 
-Près de x0 = 0, sin(x) ~ x (Taylor de premier ordre). L'approximation est excellente pour les petites h mais se décompose pour les grandes h. C'est pourquoi la descente de gradient fonctionne mieux avec de petits taux d'apprentissage - chaque étape suppose que l'approximation linéaire est exacte.
+$x_0=0$ près,$\sin(x) \approx x$C'est une approche de la classe.$h$C'est très bien.$h$L'erreur de temps est évidente. Cela explique pourquoi la baisse du degré de formation est adaptée à un taux d'apprentissage plus faible: chaque étape est supposée assez précise.
 
-### Étape 8: Pourquoi cela est important pour un réseau neuronal
+### étape 8: utiliser ces connaissances pour le réseau neuronal
 
 ```python
 import random
@@ -569,11 +576,11 @@ print(f"\nLearned: y = {w:.2f}x + {b:.2f}")
 print(f"Actual:  y = 2x + 1")
 ```
 
-Chaque boucle d'entraînement basée sur des gradients suit ce modèle: prédiction, perte de calcul, gradients de calcul, poids de mise à jour.
+Chaque cycle d'entraînement basé sur des échelles suit ce processus: prédiction, perte de calcul, échelle de calcul, mise à jour de poids.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Avec NumPy, les mêmes opérations sont plus rapides et plus concises:
+Utilisez NumPy pour réaliser la même opération, code plus simple, vitesse aussi plus rapide:
 
 ```python
 import numpy as np
@@ -596,32 +603,40 @@ for epoch in range(200):
 print(f"Learned: y = {w:.2f}x + {b:.2f}")
 ```
 
-PyTorch automatique le calcul des gradients, mais la boucle de mise à jour est identique.
+Vous avez déjà réalisé la baisse de la échelle depuis zéro. PyTorch calculera automatiquement la échelle, mais le cycle actualisé est complètement le même.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Mise en œuvre `numerical_second_derivative(f, x)`en utilisant `numerical_derivative`Vérifiez que la deuxième dérivée de x^3 à x=2 est 12.
-2. Utilisez la descente de gradient pour trouver le minimum de f ((x, y) = (x - 3) ^ 2 + (y + 1) ^ 2. Commencez à partir de (0, 0). La réponse devrait converger à (3, -1).
-3. Ajouter de l'élan à la boucle de descente des gradients: maintenir un vecteur de vitesse qui accumule des gradients passés.
+1. 通过两次调用 `numerical_derivative` réaliser `numerical_second_derivative(f, x)`, la vérification $x^3$Dans le$x=2$Le nombre de la seconde phase est de 12
+2. Avec des degrés de descente à la recherche$f(x, y) = (x - 3)^2 + (y + 1)^2$La valeur minimale, à partir de$(0, 0)$开始, les résultats devraient être reçus $(3, -1)$Il y a une autre.
+3. Pour le cycle de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré de dégradation du degré.$f(x) = x^4 - 3x^2$, par rapport à la vitesse de réception de l'immobilité.
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。** définir un retour `numerical_derivative(f, x)`de la fonction d'aide, puis de nouveau transmettre cette fonction d'aide`numerical_derivative`Si le résultat est bruyant, les deux modifications sont utilisées avec un plus grand rythme.`h=1e-4`); dans $x=2$La valeur doit être proche de 12
+
+**练习 2。**- Je suis en train de faire une petite histoire.$(2(x - 3), 2(y + 1))$ou utiliser `numerical_gradient`, et de$(0, 0)$开始调用 `gradient_descent_nd`◊ chaque 10 étapes imprimées une fois sur la position du point; il doit être orienté vers $(3, -1)$Movement, et les pertes doivent diminuer à près de 0 
+
+**练习 3。**维护一个速度变量 `v`, selon `v = momentum * v - lr * grad`更新, puis sera `v`À plus`x`上── chaque méthode statistique rend la gradience proche de 0 des étapes nécessaires; la valeur minimale se trouve dans $x = \pm\sqrt{1.5} \approx \pm 1.225$Il y a une autre.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 准确含义 |
 |------|----------------|----------------------|
-| Derivative | "The slope" | The rate of change of a function at a point. Tells you how much the output changes per unit change in input. |
-| Partial derivative | "Derivative of one variable" | The derivative with respect to one variable while all others are held constant. |
-| Gradient | "Direction of steepest ascent" | A vector of all partial derivatives. Points in the direction that increases the function fastest. |
-| Gradient descent | "Go downhill" | Subtract the gradient (times a learning rate) from the parameters to reduce the loss. The core of neural network training. |
-| Learning rate | "Step size" | A scalar that controls how big each gradient descent step is. Too large: diverge. Too small: converge slowly. |
-| Chain rule | "Multiply the derivatives" | The rule for differentiating composed functions: df/dx = df/dg * dg/dx. The mathematical basis of backpropagation. |
-| Jacobian | "Matrix of derivatives" | When a function maps vectors to vectors, the Jacobian is the matrix of all partial derivatives of outputs with respect to inputs. |
-| Numerical derivative | "Finite differences" | Approximating a derivative by evaluating the function at two nearby points and computing the slope between them. |
-| Backpropagation | "Reverse-mode autodiff" | Computing gradients layer by layer from output to input using the chain rule. How neural networks learn. |
-| Hessian | "Matrix of second derivatives" | The matrix of all second-order partial derivatives. Describes the curvature of a function. Positive definite Hessian at a critical point means local minimum. |
-| Taylor series | "Polynomial approximation" | Approximating a function near a point using its derivatives: f(x+h) ~ f(x) + f'(x)h + (1/2)f''(x)h^2 + ... The basis for understanding why gradient descent and Newton's method work. |
-| Integral | "Area under the curve" | The accumulation of a quantity over a range. In ML, integrals define probabilities, expected values, and KL divergence. |
+| 导数（Derivative） | “斜率” | 函数在某点的变化率，表示输入每变化一个单位，输出会变化多少。 |
+| 偏导数（Partial derivative） | “对一个变量求导” | 固定其他变量，对其中一个变量求得的导数。 |
+| 梯度（Gradient） | “上升最快的方向” | 所有偏导数组成的向量，指向函数增长最快的方向。 |
+| 梯度下降（Gradient descent） | “下坡” | 从参数中减去梯度乘以学习率，以降低损失，是神经网络训练的核心。 |
+| 学习率（Learning rate） | “步长” | 控制每次梯度下降步幅的标量，太大易发散，太小则收敛慢。 |
+| 链式法则（Chain rule） | “导数相乘” | 复合函数的求导规则：$\frac{df}{dx} = \frac{df}{dg} \cdot \frac{dg}{dx}$，是反向传播的数学基础。 |
+| 雅可比矩阵（Jacobian） | “导数矩阵” | 向量到向量函数中，所有输出对所有输入的偏导数组成的矩阵。 |
+| 数值导数（Numerical derivative） | “有限差分（Finite differences）” | 计算两个相邻点的函数值，再通过两点间斜率近似导数。 |
+| 反向传播（Backpropagation） | “反向模式自动微分（Reverse-mode autodiff）” | 利用链式法则，从输出到输入逐层计算梯度，是神经网络学习的机制。 |
+| 海森矩阵（Hessian） | “二阶导数矩阵” | 所有二阶偏导数组成的矩阵，描述函数曲率；驻点处海森矩阵正定，表示局部最小值。 |
+| 泰勒级数（Taylor series） | “多项式近似” | 利用导数近似某点附近的函数：$f(x+h) \approx f(x) + f'(x)h + \frac{1}{2}f''(x)h^2 + \cdots$ 有助于理解梯度下降和牛顿法。 |
+| 积分（Integral） | “曲线下面积” | 某个量在区间上的累积；机器学习中用积分定义概率、期望值和 KL 散度。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [3Blue1Brown: Essence of Calculus](https://www.3blue1brown.com/topics/calculus)- intuition visuelle pour les dérivés, les intégrales et la règle de la chaîne
-- [Stanford CS231n: Backpropagation](https://cs231n.github.io/optimization-2/)- comment les gradients circulent à travers les couches du réseau neuronal
+- [3Blue1Brown：微积分的本质（Essence of Calculus）](https://www.3blue1brown.com/topics/calculus): établir la loi du nombre de directions, du calcul et de la chaîne
+- [斯坦福 CS231n：反向传播（Backpropagation）](https://cs231n.github.io/optimization-2/): gradience comment se déplace le réseau neurologique à chaque niveau

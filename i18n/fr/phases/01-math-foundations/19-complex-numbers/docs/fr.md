@@ -1,266 +1,272 @@
-# Numéros complexes pour l'IA
+# Numéros complexes pour l'IA)
 
-> La racine carrée de -1 n'est pas imaginaire, elle est la clé des rotations, des fréquences et de la moitié du traitement du signal.
+> La racine carrée de -1 n'est pas fictive. Elle est la clé du domaine de la rotation, de la fréquence et de la moitié du traitement des signaux.
 
 **Type:** Learn
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04 (linear algebra, calculus)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 1 阶段，第 01–04 课（线性代数、微积分）
+**Time:** ~60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Exécuter l'arithmétique complexe (ajouter, multiplier, diviser, conjuguer) sous forme rectangulaire et polaire
-- Appliquer la formule d'Euler pour convertir entre les exponentiels complexes et les fonctions trigonométriques
-- Implémenter la Transformation Fourier discrète en utilisant des racines complexes d'unité
-- Expliquer comment les rotations complexes sous-tendent les encodements positionnels RoPE et sinusoïdale dans les transformateurs
+- Dans le même ordre d'idée, le nombre de transactions est multiplié par le nombre de transactions:
+- 应用欧拉公式, dans le référencement entre la fonction de référencement et la fonction de triangle
+- Utilisation de la réaction
+- 解释复数旋转如何支 Transformer 中的 RoPE 与正弦位置编码
 
-## Le problème
+## 问题背景 (le problème)
 
-Vous ouvrez un article sur les transformations de Fourier et il y a`i`Vous regardez les encodements de position des transformateurs et vous voyez`sin`et `cos`Vous lisez sur l'informatique quantique et trouvez tout exprimé dans des espaces vectoriels complexes.
+Tu vas voir que tout est en train de changer.`i`Regardez le code de la position du transformateur, vous verrez les différentes fréquences.`sin`et `cos`En lisant les données de calcul quantique, vous découvrirez que tout est exprimé par l'espace quantique.
 
-Les nombres complexes semblent abstraits. Un système de nombres construit sur la racine carrée de -1 semble être une astuce mathématique. Mais ce n'est pas une astuce. C'est le langage naturel des rotations et des oscillations. Chaque fois que quelque chose tourne, vibrera ou oscillera, les nombres complexes sont l'outil idéal.
+Le nombre de fois semble abstrait. Établie sur la racine carrée de -1 , elle semble être une simple technique mathématique. Mais ce n'est pas une technique, mais le langage naturel de la rotation et de la vibration.
 
-Sans comprendre les nombres complexes, vous ne pouvez pas comprendre la Transformation Fourier discrète. Vous ne pouvez pas comprendre FFT. Vous ne pouvez pas comprendre comment RoPE (Rotary Position Embedding) fonctionne dans les modèles de langage modernes. Vous ne pouvez pas comprendre pourquoi les encodements positionnels sinusoïdes dans le papier Transformer original utilisent les fréquences qu'ils font.
+Je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je ne comprends pas le nombre de fois, je sais pas le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois, je sais le nombre de fois où je sais, le nombre de fois où je sais, le nombre de fois où je sais, le nombre de fois où je suis le nombre de fois où je suis le plus.
 
-Cette leçon construit l'arithmétique complexe à partir de zéro, la connecte à la géométrie, et vous montre exactement où apparaissent les nombres complexes dans l'apprentissage automatique.
+Ce cours est basé sur le calcul de complexité, en le reliant à la géographie, et il montre clairement la position de complexité dans l'apprentissage automatique.
 
-## Le concept
+## 核心概念 (Le concept)
 
 ### Qu'est-ce qu'un nombre complexe ?
 
-Un nombre complexe a deux parties: une partie réelle et une partie imaginaire.
+Numéro complexe) ont deux parties: partie réelle) et partie imaginaire)
 
 ```
 z = a + bi
 
-where:
-  a is the real part
-  b is the imaginary part
-  i is the imaginary unit, defined by i^2 = -1
+其中：
+  a 为实部
+  b 为虚部
+  i 为虚数单位，定义为 i^2 = -1
 ```
 
-C'est tout. Vous étendrez la ligne numérique dans un plan. Les nombres réels sont assis sur un axe. Les nombres imaginaires sont assis sur l'autre. Chaque nombre complexe est un point dans ce plan.
+                                                                                                                                                                                                                                                              
 
-### L'arithmétique complexe
+### 复数运算 (arithmétique complexe)
 
-**Addition.**Ajoutez les parties réelles, ajoutez les parties imaginaires.
+**加法。**Il y a aussi le fait de faire des choses.
 
-```
-(a + bi) + (c + di) = (a + c) + (b + d)i
-
-Example: (3 + 2i) + (1 + 4i) = 4 + 6i
-```
-
-**Multiplication.**Utilisez la loi de la répartition et rappelez-vous que i^2 = -1.
-
-```
-(a + bi)(c + di) = ac + adi + bci + bdi^2
-                 = ac + adi + bci - bd
-                 = (ac - bd) + (ad + bc)i
-
-Example: (3 + 2i)(1 + 4i) = 3 + 12i + 2i + 8i^2
-                            = 3 + 14i - 8
-                            = -5 + 14i
+```math
+\begin{aligned}
+(a + bi) + (c + di) &= (a + c) + (b + d)i \\[4pt]
+\text{Example: } (3 + 2i) + (1 + 4i) &= 4 + 6i
+\end{aligned}
 ```
 
-**Conjugate.**Faites tourner le signe de la partie imaginaire.
+**乘法。**Utilisation de la loi de distribution,并记住 $i^2 = -1$Il y a une autre.
 
-```
-conjugate of (a + bi) = a - bi
+```math
+\begin{aligned}
+(a + bi)(c + di) &= ac + adi + bci + bdi^2 \\
+&= ac + adi + bci - bd \\
+&= (ac - bd) + (ad + bc)i \\[8pt]
+\text{Example: } (3 + 2i)(1 + 4i) &= 3 + 12i + 2i + 8i^2 \\
+&= 3 + 14i - 8 \\
+&= -5 + 14i
+\end{aligned}
 ```
 
-Le produit d'un nombre complexe et de son conjugué est toujours réel:
+**共轭（Conjugate）。**Pour le faire.
 
+```math
+\text{conjugate of } (a + bi) = a - bi
 ```
+
+Le nombre de fois et le nombre de fois est toujours un nombre réel:
+
+```math
 (a + bi)(a - bi) = a^2 + b^2
 ```
 
-**Division.**Multipliez le numérateur et le dénominateur par le conjugué du dénominateur.
+**除法。**分子和分母同时乘以分母的共──
 
-```
-(a + bi) / (c + di) = (a + bi)(c - di) / (c^2 + d^2)
-```
-
-Cela élimine la partie imaginaire du dénominateur, vous donnant un nombre complexe propre.
-
-### Le plan complexe
-
-Le plan complexe trace chaque nombre complexe à un point 2D. L'axe horizontal est l'axe réel, l'axe vertical est l'axe imaginaire.
-
-```
-z = 3 + 2i  corresponds to the point (3, 2)
-z = -1 + 0i corresponds to the point (-1, 0) on the real axis
-z = 0 + 4i  corresponds to the point (0, 4) on the imaginary axis
+```math
+\frac{a + bi}{c + di} = \frac{(a + bi)(c - di)}{c^2 + d^2}
 ```
 
-Un nombre complexe est simultanément un point et un vecteur de l'origine. Cette interprétation double est ce qui rend les nombres complexes utiles pour la géométrie.
+Ainsi, la partie vicieuse de la partition disparaît, obtenant une forme complète de multiples.
 
-### Forme polaire
+### Le plan complexe)
 
-Tout point du plan peut être décrit par sa distance de l'origine et son angle de l'axe réel positif.
-
-```
-z = r * (cos(theta) + i*sin(theta))
-
-where:
-  r = |z| = sqrt(a^2 + b^2)     (magnitude, or modulus)
-  theta = atan2(b, a)             (phase, or argument)
-```
-
-La forme rectangulaire (a + bi) est bonne pour l'addition.
-
-**Multiplication in polar form.**Multipliez les magnitudes, ajoutez les angles.
+Le plan complexe (plan complexe) sera chaque plan de projection en deux dimensions.
 
 ```
-z1 = r1 * e^(i*theta1)
-z2 = r2 * e^(i*theta2)
-
-z1 * z2 = (r1 * r2) * e^(i*(theta1 + theta2))
+z = 3 + 2i  对应点 (3, 2)
+z = -1 + 0i 对应点 (-1, 0) 位于实轴上
+z = 0 + 4i  对应点 (0, 4) 位于虚轴上
 ```
 
-C'est pourquoi les nombres complexes sont parfaits pour les rotations. Multiplier par un nombre complexe avec une magnitude 1 est une rotation pure.
+Le nombre de complexes est un point, mais aussi un volume issu du point d'origine.
 
-### La formule d'Euler
+### 极坐标形式 (forme polaire)
 
-Le pont entre les exponentiels complexes et la trigonométrie:
+On peut utiliser n'importe quel point de la planche pour décrire la distance du point d'origine, ainsi que l'angle de direction droite de l'axe réel par rapport à lui.
 
-```
-e^(i*theta) = cos(theta) + i*sin(theta)
-```
-
-C'est la formule la plus importante de cette leçon.
-
-```
-e^(i*pi) = cos(pi) + i*sin(pi) = -1 + 0i = -1
-
-Therefore: e^(i*pi) + 1 = 0
+```math
+\begin{aligned}
+z &= r (\cos\theta + i \sin\theta) \\[4pt]
+\text{where: } r &= |z| = \sqrt{a^2 + b^2} \quad \text{(magnitude, or modulus)} \\
+\theta &= \mathop{\mathrm{atan2}}(b, a) \quad \text{(phase, or argument)}
+\end{aligned}
 ```
 
-Cinq constantes fondamentales (e, i, pi, 1, 0) reliées dans une seule équation.
+Directement$(a + bi)$适合加法,极坐标形式 $(r, \theta)$Il est un peu plus facile de le faire.
 
-### Pourquoi la formule d'Euler est importante pour ML
+**极坐标形式下的乘法。**幅值相乘, angle相加──
 
-La formule d'Euler dit que`e^(i*theta)`Le theta = 0, le theta = pi/2, le theta = pi/2, le theta = pi/2, le theta = pi/2, le theta = pi/2, le theta = 3*pi/2, le theta = 0, le theta = pi/2, le theta = pi/1, le theta = pi/2, le theta = pi/0, le theta = pi/2, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/0, le theta = pi/pi, le theta = pi/pi, le theta = pi/pi, le theta = pi, le theta = pi, le theta = pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, le pi, est le pi, et le pi, le pi, le pi, le pi, le pi, le pi, est le pi, et le pi, le pi, le pi, le pi, est le pi, le pi, le pi, le pi, le pi, le pi, est le pi, et le pi, le pi, le pi, est le pi, le pi, le pi, et le pi, est le pi, et le pi, est le pi, et le pi, est le pi, et le pi, est
-
-Cela signifie que les exponentiels complexes sont des rotations.
-
-### Connexion à des rotations 2D
-
-Multiplication du nombre complexe (x + yi) par e^(i*theta) fait tourner le point (x, y) par angle theta autour de l'origine.
-
-```
-Rotation via complex multiplication:
-  (x + yi) * (cos(theta) + i*sin(theta))
-  = (x*cos(theta) - y*sin(theta)) + (x*sin(theta) + y*cos(theta))i
-
-Rotation via matrix multiplication:
-  [cos(theta)  -sin(theta)] [x]   [x*cos(theta) - y*sin(theta)]
-  [sin(theta)   cos(theta)] [y] = [x*sin(theta) + y*cos(theta)]
+```math
+\begin{aligned}
+z_1 &= r_1 e^{i\theta_1} \\
+z_2 &= r_2 e^{i\theta_2} \\[4pt]
+z_1 z_2 &= (r_1 r_2) \, e^{i(\theta_1 + \theta_2)}
+\end{aligned}
 ```
 
-La matrice de rotation est simplement une multiplication complexe écrite en notation de matrice.
+C'est pourquoi le nombre de fois est très approprié pour décrire le rotation.
+
+### 欧拉公式(La formule d'Euler)
+
+欧拉公式(La formule d'Euler) 连接复指数与三角函数:
+
+```math
+e^{i\theta} = \cos\theta + i \sin\theta
+```
+
+C'est la formule la plus importante de la classe.$\theta = \pi$时:
+
+```math
+\begin{aligned}
+e^{i\pi} &= \cos\pi + i \sin\pi = -1 + 0i = -1 \\[4pt]
+\text{Therefore: } e^{i\pi} + 1 &= 0
+\end{aligned}
+```
+
+五个基本常数 (en anglais seulement)$e$- Je suis là.$i$- Je suis là.$\pi$、1、0) sont connectés à un égal
+
+### 欧拉公式为何对机器学习重要(Pourquoi la formule d'Euler est importante pour le ML)
+
+欧拉公式表示, avec $\theta$- Les changements$e^{i\theta}$Dans le même temps,$\theta = 0$时位于 $(1, 0)$Le dépôt de la commission$\theta = \pi/2$时位于 $(0, 1)$Le dépôt de la commission$\theta = \pi$时位于 $(-1, 0)$Le dépôt de la commission$\theta = 3\pi/2$时位于 $(0, -1)$完整旋转一周对应 $\theta = 2\pi$Il y a une autre.
+
+Cela signifie que le référentiel est rotatif, tandis que le rotatif est omniprésent dans le traitement des signaux et l'apprentissage automatique.
+
+### Avec un lien avec le 2D)
+
+Le nombre de fois$(x + yi)$- Je suis là .$e^{i\theta}$, équivaut à la mise en scène .$(x, y)$绕原点旋转 $\theta$- Je suis là.
+
+```math
+\begin{aligned}
+&\text{Rotation via complex multiplication:} \\
+&\quad (x + yi)(\cos\theta + i \sin\theta) = (x \cos\theta - y \sin\theta) + (x \sin\theta + y \cos\theta)i \\[8pt]
+&\text{Rotation via matrix multiplication:} \\
+&\quad \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = \begin{bmatrix} x \cos\theta - y \sin\theta \\ x \sin\theta + y \cos\theta \end{bmatrix}
+\end{aligned}
+```
+
+Le résultat est le même. Le nombre de fois est le même.
 
 ```mermaid
 graph TD
-    subgraph "Complex Multiplication = 2D Rotation"
-        A["z = x + yi<br/>Point (x, y)"] -->|"multiply by e^(i*theta)"| B["z' = z * e^(i*theta)<br/>Point rotated by theta"]
+    subgraph "复数乘法 = 二维旋转"
+        A["z = x + yi<br/>点 (x, y)"] -->|"乘以 e^(i*theta)"| B["z' = z * e^(i*theta)<br/>点旋转 theta 后"]
     end
-    subgraph "Equivalent Matrix Form"
-        C["vector [x, y]"] -->|"multiply by rotation matrix"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
+    subgraph "等价矩阵形式"
+        C["向量 [x, y]"] -->|"乘以旋转矩阵"| D["[x cos theta - y sin theta,<br/> x sin theta + y cos theta]"]
     end
-    B -.->|"same result"| D
+    B -.->|"结果相同"| D
 ```
 
-### Les phasors et les signaux rotatifs
+### 相量与旋转信号(Phasors et signaux tournants)
 
-Un point é*omega*t complexe est un point tournant autour du cercle unitaire à la fréquence angulaire omega.
+复指数  référencement$e^{i\omega t}$Indiquer à la fréquence$\omega$绕单位圆旋的点──随随$t$Il y a une grande différence entre les deux.
 
-La partie réelle de ce point de rotation est cos(omega*t). La partie imaginaire est sin(omega*t). Un signal sinusoïdale est l'ombre d'un nombre complexe en rotation.
+Ce tour de point est en fait une partie de la$\cos(\omega t)$,虚部为 $\sin(\omega t)$正弦信号就是 la projection du nombre de rotations.
 
-```
-e^(i*omega*t) = cos(omega*t) + i*sin(omega*t)
-
-Real part:      cos(omega*t)    -- a cosine wave
-Imaginary part: sin(omega*t)    -- a sine wave
-```
-
-C'est la représentation du phasor. Au lieu de suivre une onde sinusoïdale mouvementée, vous suivez une flèche qui tourne doucement. Les changements de phase deviennent des compensations d'angle. Les changements d'amplitude deviennent des changements de magnitude. L'ajout de signaux devient l'ajout vectoriel.
-
-### Les racines de l'unité
-
-Les N-e racines de l'unité sont N points équitablement espacés sur le cercle unitaire:
-
-```
-w_k = e^(2*pi*i*k/N)    for k = 0, 1, 2, ..., N-1
+```math
+\begin{aligned}
+e^{i\omega t} &= \cos(\omega t) + i \sin(\omega t) \\[4pt]
+\text{Real part: } & \cos(\omega t) \quad \text{-- a cosine wave} \\
+\text{Imaginary part: } & \sin(\omega t) \quad \text{-- a sine wave}
+\end{aligned}
 ```
 
-Pour N = 4, les racines sont: 1, i, -1, -i (les quatre points de la boussole).
-Pour N = 8, vous obtenez les quatre points de la boussole plus les quatre diagonales.
+C'est la phase de l'échelle de l'échelle. Vous n'avez pas besoin de suivre les ondes de l'échelle de l'échelle de l'échelle de l'échelle.
 
-Les racines de l'unité sont la base de la Transformation Fourier discrète.
+### 单位根(Récines de l'unité)
 
-### Connexion au DFT
+$N$La racine de l'unité est l'unité de la distribution.$N$个点:
 
-La Transformation Fourier discrète d'un signal x[0], x[1], ..., x[N-1] est:
-
-```
-X[k] = sum_{n=0}^{N-1} x[n] * e^(-2*pi*i*k*n/N)
+```math
+w_k = e^{2\pi i k/N} \quad \text{for } k = 0, 1, 2, \ldots, N-1
 ```
 
-Chaque X [k] mesure la corrélation du signal avec la racine k de l'unité - un sinus complexe à la fréquence k. Le DFT décompose un signal en N phasers rotatifs et vous indique l'amplitude et la phase de chacun.
+$N = 4$时,单位根为 $1, i, -1, -i$, à la suite de quatre directions droites.
+$N = 8$时, en dehors des quatre directions droites, il y a aussi quatre directions droites.
 
-### Pourquoi je ne suis pas imaginaire
+L'unité de base est la base de la dispersion.$N$个等间隔频率分量.
 
-Le mot "imaginatoire" est un accident historique. Descartes l'a utilisé de manière négative. Mais je ne suis pas plus imaginaire que les nombres négatifs quand les gens les ont rejetés pour la première fois. Les nombres négatifs répondent "qu'est-ce que vous soustraisez 5 de 3 pour obtenir?"
+### Avec DFT (contact avec le DFT)
 
-Plus utile: i est un opérateur de rotation de 90 degrés. Multipliez un nombre réel par i une fois, vous faites tourner 90 degrés vers l'axe imaginaire. Multipliez par i à nouveau (i^2), vous faites tourner 90 degrés de plus - maintenant vous pointez dans la direction réelle négative. C'est pourquoi i^2 = -1. Ce n'est pas mystérieux. C'est un demi-tour construit à partir de deux quarts de virages.
+ signal $x[0], x[1], \ldots, x[N-1]$Les échanges de données sont:
 
-C'est pourquoi les nombres complexes sont partout dans l'ingénierie. Tout ce qui tourne - ondes électromagnétiques, états quantiques, oscillations de signal, codes positionnels - est naturellement décrit par des nombres complexes.
-
-### Exponentiels complexes par rapport aux fonctions trigonométriques
-
-Avant la formule d'Euler, les ingénieurs ont écrit des signaux comme A*cos(omega*t + phi) - amplitude A, fréquence omega, phase phi. Cela fonctionne mais rend l'arithmétique douloureuse.
-
-Avec des exponentiels complexes, le même signal est A*e^(i*(omega*t + phi)). Ajouter deux signaux est juste ajouter deux nombres complexes. Multiplication (modulation) est juste multiplier les magnitudes et ajouter des angles. Les changements de phase deviennent des ajouts d'angle.
-
-Le champ entier du traitement des signaux est passé à la notation exponentielle complexe parce que les mathématiques sont plus propres. Le "signal réel" est toujours juste la partie réelle de la représentation complexe.
-
-### Connexion aux transformateurs
-
-**Sinusoidal positional encodings**(papier transformateur original):
-
-```
-PE(pos, 2i) = sin(pos / 10000^(2i/d))
-PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
+```math
+X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2\pi i k n/N}
 ```
 
-Les paires de péché et de cos sont les parties réelles et imaginaires d'exponentiels complexes à différentes fréquences. Chaque fréquence fournit une "résolution" différente pour la position de codage.
+Chaque .$X[k]$衡量信号与第 $k$个单位根,即频率 $k$La fréquence de la réaction de la bande est de 5 à 10 degrés.$N$个旋转相量,并给出每个相量的幅值和相位──
 
-**RoPE (Rotary Position Embedding)**Il multiplie explicitement les vecteurs de requête et de clé par des matrices de rotation complexes. La position relative entre deux jetons devient un angle de rotation.
+### Pourquoi je ne suis pas fictionnelle ?
 
-| Operation | Algebraic Form | Geometric Meaning |
+虚数一词是历史偶然──Descartes l'utilisait à l'origine pour exprimer une vision légère──mais $i$Il n'y a pas de différence entre les personnes qui ont refusé d'accepter le nombre négatif plus fictif.
+
+Il est plus utile de comprendre:$i$C'est un calcul à 90 degrés.$i$, on tourne 90° à l' axe; encore une fois$i$(即 $i^2$), tourne à nouveau à 90°, alors qu'il se dirige vers le côté négatif.$i^2 = -1$La raison... ce n'est pas mystérieux, il y a seulement deux quarts de rotation qui se compose d'une demi-rotation.
+
+Il explique pourquoi le nombre de fois est répandu dans le domaine de l'ingénierie. Tout objet rotatif, tel que les ondes électromagnétiques, les états quantiques, les ondes de signal et le code de position, peut être décrit en nombre de fois.
+
+### 复指数与三角函数(Exponentiels complexes contre fonctions trigonométriques)
+
+Avant l'émergence de l'Europe, les ingénieurs ont écrit des signaux.$A \cos(\omega t + \phi)$, parmi lesquels $A$Pour la promotion,$\omega$Pour la fréquence,$\phi$Pour les deux phases différentes, il faut utiliser un équivalent de trois angles.
+
+Utilisation de l'indice de réaction$A e^{i(\omega t + \phi)}$◊ Deux signaux de plus sont deux nombres de plus; ◊ multiplication ◊ modulation) est un mode de plus ◊ angle de plus; ◊ déplacement en plus d'un angle de plus; ◊ déplacement en plus de la quantité de plus ◊
+
+Le processus de traitement de signaux est devenu plus simple en raison de l'expression mathématique.
+
+### Avec Transformer (connexion à des transformateurs)
+
+**正弦位置编码（Sinusoidal Positional Encodings）**, du premier Transformer 论文:
+
+```math
+\begin{aligned}
+PE(pos, 2i) &= \sin\left(pos / 10000^{2i/d}\right) \\
+PE(pos, 2i+1) &= \cos\left(pos / 10000^{2i/d}\right)
+\end{aligned}
+```
+
+Chaque fréquence est codée pour un emplacement à une résolution différente. La variation de basse fréquence est lente, indiquant une position de grosseur; la variation de haute fréquence est rapide, indiquant une position de petitseur.
+
+**旋转位置嵌入（RoPE）**En outre, il est évident que la position relative du torsion est transformée en angle de rotation.
+
+| 运算 | 代数形式 | 几何意义 |
 |-----------|---------------|-------------------|
-| Addition | (a+c) + (b+d)i | Vector addition in the plane |
-| Multiplication | (ac-bd) + (ad+bc)i | Rotate and scale |
-| Conjugate | a - bi | Reflect over real axis |
-| Magnitude | sqrt(a^2 + b^2) | Distance from origin |
-| Phase | atan2(b, a) | Angle from positive real axis |
-| Division | multiply by conjugate | Reverse rotation and rescale |
-| Power | r^n * e^(i*n*theta) | Rotate n times, scale by r^n |
+| 加法 | $(a+c) + (b+d)i$ | 平面内的向量相加 |
+| 乘法 | $(ac-bd) + (ad+bc)i$ | 旋转与缩放 |
+| 共轭 | $a - bi$ | 关于实轴反射 |
+| 模 | $\sqrt{a^2 + b^2}$ | 到原点的距离 |
+| 相位 | $\mathop{\mathrm{atan2}}(b, a)$ | 相对实轴正方向的角度 |
+| 除法 | 乘以共轭 | 反向旋转并重新缩放 |
+| 幂 | $r^n e^{in\theta}$ | 旋转 $n$ 次，缩放 $r^n$ 倍 |
 
 ```mermaid
 graph LR
-    subgraph "Unit Circle"
+    subgraph "单位圆"
         direction TB
         U1["e^(i*0) = 1"] -.-> U2["e^(i*pi/2) = i"]
         U2 -.-> U3["e^(i*pi) = -1"]
         U3 -.-> U4["e^(i*3pi/2) = -i"]
         U4 -.-> U1
     end
-    subgraph "Applications"
-        A1["Euler's formula:<br/>e^(i*theta) = cos + i*sin"]
-        A2["DFT uses roots of unity:<br/>e^(2*pi*i*k/N)"]
-        A3["RoPE uses rotation:<br/>q * e^(i*m*theta)"]
+    subgraph "应用"
+        A1["欧拉公式：<br/>e^(i*theta) = cos + i*sin"]
+        A2["DFT 使用单位根：<br/>e^(2*pi*i*k/N)"]
+        A3["RoPE 使用旋转：<br/>q * e^(i*m*theta)"]
     end
     U1 --> A1
     U1 --> A2
@@ -271,11 +277,11 @@ graph LR
 roots-of-unity
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: classe complexe
+### 第 1 步: classe complexe 类(Étapes 1: classe complexe)
 
-Construisez une classe de nombres complexes qui prend en charge l'arithmétique, la magnitude, la phase et la conversion entre les formes rectangulaires et polaires.
+构建 Complex 复数类, supporting算术运算、模、相位, ainsi que la transformation entre forme de positionnement direct et forme de positionnement polar
 
 ```python
 import math
@@ -309,7 +315,7 @@ class Complex:
         return Complex(self.real, -self.imag)
 ```
 
-### Étape 2: Conversion polaire et formule d'Euler
+### 第 2 步:极坐标转换与欧拉公式(Étapes 2: Conversion polaire et formule d'Euler)
 
 ```python
 def to_polar(z):
@@ -322,20 +328,20 @@ def euler(theta):
     return Complex(math.cos(theta), math.sin(theta))
 ```
 
-Vérifiez: `euler(theta).magnitude()`Il devrait toujours être de 1.0.`euler(0)`doit donner (1, 0). `euler(pi)`doit donner (-1, 0).
+验证:`euler(theta).magnitude()`应始终为 1.0;`euler(0)`应得到 (1, 0);`euler(pi)`应得到 (-1, 0)
 
-### Étape 3: Rotation
+### 第 3 步:旋转(Étapes 3: Rotation)
 
-La rotation d'un point (x, y) par angle theta est une multiplication complexe:
+Je vais le faire .$(x, y)$旋转 $\theta$角, il suffit d'une fois de plus:
 
 ```python
 point = Complex(3, 4)
 rotated = point * euler(math.pi / 4)
 ```
 
-La magnitude reste la même, mais l'angle change.
+模保持不变, seulement l'angle change.
 
-### Étape 4: DFT de l'arithmétique complexe
+### 第 4 步: avec le nombre de opérations pour réaliser la DFT (étape 4: DFT en arithmétique complexe)
 
 ```python
 def dft(signal):
@@ -350,11 +356,11 @@ def dft(signal):
     return result
 ```
 
-C'est le DFT O(N^2. Chaque sortie X[k] est la somme des échantillons de signal multipliée par les racines d'unité.
+C' est ça .$O(N^2)$Pour chaque sortie.$X[k]$C'est le signal de l'échantillon multiplié par le total de l'unité de base.
 
-### Étape 5: DFT inversé
+### 第 5 步:逆 DFT(Étapes 5: DFT inverse)
 
-Le DFT inverse reconstruit le signal d'origine à partir de son spectre.
+En revanche, le DFT doit être modifié en fonction du spectre de fréquence pour reconstruire le signal original.$N$Il y a une autre.
 
 ```python
 def idft(spectrum):
@@ -369,24 +375,24 @@ def idft(spectrum):
     return result
 ```
 
-Cela vous donne une reconstruction parfaite. Appliquez DFT, puis IDFT, et vous obtenez le signal original à la précision de la machine. Aucune information n'est perdue.
+Ceci a permis de réaliser une reconstruction parfaite.
 
-### Étape 6: Les racines de l'unité
+### 第 6 步:单位根(Étapes 6: Racines de l'unité)
 
 ```python
 def roots_of_unity(N):
     return [euler(2 * math.pi * k / N) for k in range(N)]
 ```
 
-Vérifiez deux propriétés:
-- Chaque racine a une magnitude de 1 exactement.
-- La somme de toutes les racines N est nulle (elles sont annulées par symétrie).
+验证 Deux qualités:
+- Chaque racine est bien pour 1.
+- Tout le monde$N$个根的和为零, car elles se résistent mutuellement par leur homogénéité.
 
-Ces propriétés sont ce qui rend le DFT inversible.
+C'est ce qui rend le DFT réel.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Python a intégré le support de nombres complexes.`j`représente l'unité imaginaire.
+Python                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `j`Indiquer le nombre d'unités.
 
 ```python
 z = 3 + 2j
@@ -401,7 +407,7 @@ print(cmath.phase(z))
 print(cmath.exp(1j * cmath.pi))
 ```
 
-Pour les matrices, numpy traite les nombres complexes de manière native:
+Pour le nombre, numpy
 
 ```python
 import numpy as np
@@ -418,44 +424,56 @@ spectrum = np.fft.fft(signal)
 freqs = np.fft.fftfreq(128, d=1/128)
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-On court .`code/complex_numbers.py`pour générer `outputs/skill-complex-arithmetic.md`- Je suis désolé .
+运行  référencement`code/complex_numbers.py`Ou `npx tsx code/complex_numbers.ts`, générée`outputs/skill-complex-arithmetic.md`Il y a une autre.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Complex arithmetic by hand.**Compute (2 + 3i) * (4 - i) et vérifie avec le code. Compute ensuite (5 + 2i) / (1 - 3i). Dessinez les deux résultats sur le plan complexe et vérifiez que la multiplication a tourné et étalé le premier nombre.
+1. **手算复数。**计算 $(2 + 3i)(4 - i)$,并用代码验证──然后计算 $(5 + 2i) / (1 - 3i)$ Dans le tableau de réaction, on peut voir si le processus de multiplication a fait le tour et l'agrandissement du premier nombre
 
-2. **Rotation sequence.**Commencez par le point (1, 0). Multipliez par e^(i*pi/6) douze fois. Vérifiez que vous revenez à (1, 0) après 12 multiplications. Imprimez les coordonnées à chaque étape et confirmez qu'elles suivent un 12-gon régulier.
+2. **旋转序列。**À partir de l' étage$(1, 0)$開始,连续乘以 $e^{i\pi/6}$12 fois. Après 12 fois, je reviens.$(1, 0)$ Imprimer les coordonnées de chaque étape, confirmant qu'elles sont en forme de 12 côtés 
 
-3. **DFT of a known signal.**Créer un signal qui est la somme des sin ((2 * pi * 3 * t) et 0,5 * sin ((2 * pi * 7 * t) échantillonnés à 32 points. Exécuter votre DFT. Vérifiez que le spectre de magnitude a des pics à la fréquence 3 et 7, avec le pic à 7 étant la moitié de la hauteur du pic à 3.
+3. **已知信号的 DFT。** Création $\sin(2\pi \cdot 3t)$Avec $0.5 \sin(2\pi \cdot 7t)$之和的信号,在32个点采样――运行你的DFT,验证幅度谱在频率3和7处有峰,且频率7处的峰高为频率3处的一半――
 
-4. **Roots of unity visualization.**Comptez les 8e racines de l'unité. Vérifiez qu'elles s'ajoutent à zéro. Vérifiez que la multiplication de n'importe quelle racine par la racine primitive e^(2 * pi*i/8) donne la racine suivante.
+4. **单位根可视化。**計算 8 fois unité root, validation de leurs et pour zéro.$e^{2\pi i/8}$Tu as une racine.
 
-5. **Rotation matrix equivalence.**Pour 10 angles aléatoires et 10 points aléatoires, vérifiez que la multiplication complexe donne le même résultat que la multiplication par matrice-vecteur avec la matrice de rotation 2x2.
+5. **与旋转矩阵等价。**Pour 10 angles et 10 points de rotation, le résultat est le même que pour les deux fois de rotation de la matrice.
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What it means |
+**练习 1。**Utilisation $i^2 = -1$展开乘积, puis par le biais de molécules$1 + 3i$计算除法。用 `Complex(2, 3) * Complex(4, -1)`检查乘积:其 `magnitude()`Il faut égaler le multiplicateur de deux modèles, et`phase()`Il faut égaler deux phases et y'a deux phases.
+
+**练习 2。**Utilisation `euler(math.pi / 6)`构建步进旋转并连乘 12次──每步都检查模模保持为 1 且角增加 30 度──最终点必须落在距离 (1, 0) 约1e-12的范围内──
+
+**练习 3。**- Je veux le faire .$t = n/32$构建时间点并调用 `dft`◊ seulement observer la boîte de fréquence de 0 à 15, car la moitié supérieure est l'image de l'image.$A$La première est la première.$k$号频率箱的幅值为 $AN/2$, donc la fréquence du 3ème numéro est d'environ 16, le 7ème numéro est d'environ 8.
+
+**练习 4。**调用 `roots_of_unity(8)`Il faut approcher 0 pour chaque racine, chaque racine étant supprimée avant une racine, chaque résultat est égal à`euler(2 * math.pi / 8)`Il y a une autre.
+
+**练习 5。**旋转矩阵为 [cos t, -sin t], [sin t, cos t]]──对每个角度和点计算 `euler(t) * Complex(x, y)`Et le nombre de fois, puis enregistrer le plus grand décalage absolu.$10^{-15}$Il y a une autre.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 含义 |
 |------|---------------|
-| Complex number | A number a + bi where a is the real part, b is the imaginary part, and i^2 = -1 |
-| Imaginary unit | The number i, defined by i^2 = -1. Not imaginary in the philosophical sense -- it is a rotation operator |
-| Complex plane | The 2D plane where the x-axis is real and the y-axis is imaginary. Also called the Argand plane |
-| Magnitude (modulus) | The distance from the origin: sqrt(a^2 + b^2). Written as \|z\| |
-| Phase (argument) | The angle from the positive real axis: atan2(b, a). Written as arg(z) |
-| Conjugate | The mirror image across the real axis: conjugate of a + bi is a - bi |
-| Polar form | Expressing z as r * e^(i*theta) instead of a + bi. Makes multiplication easy |
-| Euler's formula | e^(i*theta) = cos(theta) + i*sin(theta). Connects exponentials to trigonometry |
-| Phasor | A rotating complex number e^(i*omega*t) representing a sinusoidal signal |
-| Roots of unity | The N complex numbers e^(2*pi*i*k/N) for k = 0 to N-1. N equally spaced points on the unit circle |
-| DFT | Discrete Fourier Transform. Decomposes a signal into complex sinusoidal components using roots of unity |
-| RoPE | Rotary Position Embedding. Uses complex multiplication to encode relative position in transformer attention |
+| 复数（Complex Number） | 形如 $a + bi$ 的数，$a$ 为实部，$b$ 为虚部，$i^2 = -1$ |
+| 虚数单位（Imaginary Unit） | 由 $i^2 = -1$ 定义的数 $i$。并非哲学意义上的虚构，它是旋转算子 |
+| 复平面（Complex Plane） | x 轴为实轴、y 轴为虚轴的二维平面，也称 Argand 平面 |
+| 幅值/模（Magnitude/Modulus） | 到原点的距离：$\sqrt{a^2 + b^2}$，记为 $\lvert z \rvert$ |
+| 相位/辐角（Phase/Argument） | 相对实轴正方向的角度：$\mathop{\mathrm{atan2}}(b, a)$，记为 $\arg(z)$ |
+| 共轭（Conjugate） | 关于实轴的镜像：$a + bi$ 的共轭为 $a - bi$ |
+| 极坐标形式（Polar Form） | 将 $z$ 表示为 $r e^{i\theta}$，而非 $a + bi$，使乘法更容易 |
+| 欧拉公式（Euler's Formula） | $e^{i\theta} = \cos\theta + i \sin\theta$，连接指数函数与三角函数 |
+| 相量（Phasor） | 表示正弦信号的旋转复数 $e^{i\omega t}$ |
+| 单位根（Roots of Unity） | 从 $k = 0$ 到 $N-1$ 时的 $N$ 个复数 $e^{2\pi i k/N}$，即单位圆上等距分布的 $N$ 个点 |
+| 离散傅里叶变换（DFT） | 使用单位根，将信号分解为复正弦分量 |
+| 旋转位置嵌入（RoPE） | 使用复数乘法在 Transformer 注意力中编码相对位置 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Visual Introduction to Euler's Formula](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/)- construit une intuition géométrique sans notes lourdes
-- [Su et al.: RoFormer (2021)](https://arxiv.org/abs/2104.09864)- le document introduisant l'implantation de position rotative à l'aide de rotations complexes
-- [Vaswani et al.: Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)- le papier transformateur original avec des encodements positionnels sinusoïdes
-- [3Blue1Brown: Euler's formula with introductory group theory](https://www.youtube.com/watch?v=mvmuCPvRoWQ)- explication visuelle de la raison pour laquelle e^(i*pi) = -1
-- [Needham: Visual Complex Analysis](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)- le meilleur traitement visuel des nombres complexes, plein de compréhension géométrique
-- [Strang: Introduction to Linear Algebra, Ch. 10](https://math.mit.edu/~gs/linearalgebra/)- les nombres complexes dans le contexte de l'algèbre linéaire et des valeurs propres
+- [欧拉公式的直观介绍（Visual Introduction to Euler's Formula）](https://betterexplained.com/articles/intuitive-understanding-of-eulers-formula/): sans avoir besoin de symboles lourds
+- [Su 等：RoFormer（2021）](https://arxiv.org/abs/2104.09864): proposer des travaux intégrés à l'aide de plusieurs rotations
+- [Vaswani 等：注意力就是你所需要的一切（Attention Is All You Need，2017）](https://arxiv.org/abs/1706.03762): contenant une position de transformer original
+- [3Blue1Brown：用入门群论理解欧拉公式（Euler's formula with introductory group theory）](https://www.youtube.com/watch?v=mvmuCPvRoWQ): direct$e^{i\pi} = -1$Les causes
+- [Needham：复分析的可视化方法（Visual Complex Analysis）](https://global.oup.com/academic/product/visual-complex-analysis-9780198534464)Le nombre de plus beaux exposés, contenant de riches exposés
+- [Strang：线性代数导论第 10 章（Introduction to Linear Algebra, Ch. 10）](https://math.mit.edu/~gs/linearalgebra/): dans le contexte du nombre et des caractéristiques

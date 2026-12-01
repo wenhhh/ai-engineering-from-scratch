@@ -1,271 +1,276 @@
-# Normes et distances
+# 范数与距离 (normes et distances)
 
-> Votre fonction de distance définit ce que signifie "semblable".
+> La distance définit la signification de la fonction de ressemblance.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01 (Linear Algebra Intuition), 02 (Vectors, Matrices & Operations)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
+**Time:** ~90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémenter L1, L2, cosine, Mahalanobis, Jaccard, et modifier les fonctions de distance à partir de zéro
-- Sélectionnez la mesure de distance appropriée pour une tâche de gestion de la distance donnée et expliquez pourquoi les alternatives échouent
-- Connecter les normes L1 et L2 à la régularisation LASSO et Ridge et à leurs régions de contraintes géométriques
-- Démontre comment le même ensemble de données produit différents voisins proches sous différentes mesures
+- De zéro réalisation L1、L2、余弦、马氏、杰卡德和编辑距离函数
+- Pour une machine à apprendre spécifique, la tâche de sélection de la distance adaptée est définie, et explique pourquoi les autres programmes ne sont pas adaptés.
+- L'analyse des données de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de l'échon de la référon de la référ
+-  démonstration de la façon dont un ensemble de données produit des différences de proximité dans différentes dimensions
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez deux vecteurs. Peut-être sont-ils des emblèmes de mots. Peut-être sont-ils des profils d'utilisateurs. Peut-être sont-ils des matrices de pixels. Vous devez savoir: à quelle distance sont-ils?
+Vous avez deux émetteurs, peut-être sont-ils insérés dans le mot ?
 
-La réponse dépend entièrement de la fonction de distance que vous choisissez. Deux points de données peuvent être voisins proches sous une mesure et loin de l'autre. Votre classifiateur KNN, votre moteur de recommandation, votre base de données vectorielle, votre algorithme de regroupement, votre fonction de perte - ils dépendent tous de ce choix.
+La réponse dépend entièrement de la fonction de distance que vous choisissez. Deux points de données peuvent être proches l'un de l'autre, mais très éloignés l'autre.
 
-Il n'y a pas de meilleure distance universelle. L2 fonctionne pour les données spatiales. La similitude cosine domine la PNL. Jaccard gère des ensembles. Modifier la distance gère les chaînes. Mahalanobis compte pour les corrélations. Wasserstein déplace la masse de probabilité. Chacun d'eux code une hypothèse différente sur ce que signifie "similar".
+Il existe une meilleure distance commune. L2 est utilisé pour le traitement de données spatiales.
 
-Cette leçon construit chaque fonction principale de distance à partir de zéro, vous montre quand chacun est l'outil approprié, et montre comment les mêmes données produisent des voisins proches complètement différents selon la métrique que vous utilisez.
+Ce cours consiste à construire des fonctions de distance principales à partir de zéro, à présenter leurs scénarios de fonctionnalité et à démontrer comment les mêmes données peuvent générer des approximations complètement différentes en fonction de la mesure.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Normes: mesure de la magnitude du vecteur
+### 范数:衡量向量大小(Normes: mesure de la taille du vecteur)
 
-La norme mesure la " taille " d'un vecteur. Chaque fonction de distance entre deux vecteurs peut être écrite comme la norme de leur différence: d(a, b) = a - b)
+范数(Norme) Mesurer la fréquence 大小── chaque fonction de distance entre deux vecteurs peut être écrite en tant que seules différences de范数:$d(a, b) = \lVert a - b \rVert$ Donc, comprendre le nombre de variables est comprendre la distance
 
-### L1 Norm (distance de Manhattan)
+### L1 范数与曼哈顿距离(L1 Norm (distance de Manhattan))
 
-La norme L1 résume les valeurs absolues de tous les composants.
+L1 范数将所有分量的绝对值相加.
 
-```
-||x||_1 = |x_1| + |x_2| + ... + |x_n|
-```
-
-On l'appelle la distance de Manhattan parce qu'elle mesure la distance par laquelle on marche sur une grille de ville où on ne peut se déplacer que sur des axes.
-
-```
-Point A = (1, 1)
-Point B = (4, 5)
-
-L1 distance = |4-1| + |5-1| = 3 + 4 = 7
-
-On a grid, you walk 3 blocks east and 4 blocks north.
+```math
+\lVert x \rVert_1 = |x_1| + |x_2| + \cdots + |x_n|
 ```
 
-Quand utiliser L1:
-- Données rares de haute dimension (fonctionnalités de texte, codage unique)
-- Lorsque vous voulez robustesse à des échelles (une seule énorme différence ne domine pas)
-- Problèmes de sélection des caractéristiques (régularisation de la L1 favorise la rareté)
+Il est appelé Manhattan Distance (en anglais: Manhattan Distance), car il est mesuré sur le réseau urbain et ne peut être utilisé qu'à travers les coordonnées.
 
-Connexion à L1 régularisation: l'ajout de la fonction de perte de l'équation (Lasso) pénalise la somme des valeurs de poids absolus. Cela pousse les petits poids à exactement zéro, effectuant une sélection automatique des caractéristiques.
+```text
+点 A = (1, 1)
+点 B = (4, 5)
 
-Connexion aux fonctions de perte: L'erreur absolue moyenne (MAE) est la distance moyenne L1 entre les prédictions et les cibles. Elle pénalise toutes les erreurs de manière linéaire, ce qui la rend robuste à des valeurs anormales par rapport à MSE.
+L1 距离 = |4-1| + |5-1| = 3 + 4 = 7
 
-### L2 Norm (distance euclidienne)
-
-La norme L2 est la distance en ligne droite.
-
-```
-||x||_2 = sqrt(x_1^2 + x_2^2 + ... + x_n^2)
+在网格上，你向东走 3 个街区，再向北走 4 个街区。
 ```
 
-C'est la distance que vous avez apprise en classe de géométrie.
+何時使用 L1:
+- 高维稀疏数据(文本特征、独热编码,Enchétement à chaud)
+- 需要对异常值具有鲁棒性时 (单巨差异不会主导结果)
+- Caractéristiques de la sélection des problèmes (L1 正则化促进稀疏性)
 
-```
-Point A = (1, 1)
-Point B = (4, 5)
+L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 = L1 =$\lVert w \rVert_1$, le châtiment du poids est de valeur absolue et il est de même que le petit poids est de valeur absolue.
 
-L2 distance = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0
+La moyenne d'erreur absolue moyenne (MAE) est la valeur moyenne de la distance entre la valeur prévue et la valeur cible L1. Elle est donc correcte à toutes les erreurs.
 
-The straight line, cutting diagonally through the grid.
-```
+### L2 范数与欧氏距离(L2 Norme (distance euclidienne))
 
-Quand utiliser L2:
-- Données continues de basse à moyenne dimension
-- Lorsque les échelles de caractéristiques sont comparables
-- Distances physiques (données spatiales, lectures des capteurs)
-- La similitude de l'image au niveau des pixels
+L2 范数对应直线距离, c'est-à-dire la répartition du volume par rapport à la racine par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par rapport au volume par par par rapport au volume par le volume par rapport au volume par rapport au volume par par par par rapport au volume par par par le volume par le volume par le volume par le volume par le par le volume par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le par le
 
-Connexion à L2 régularisation: ajouter Unww a 2 à votre fonction de perte pénalise les poids de grande taille. Comme L1, il ne pousse pas les poids à zéro. Il réduit tous les poids vers zéro proportionnellement. La pénalité L2 crée des régions de contrainte circulaire, il n'y a donc pas d'angle sur les axes. Les poids deviennent petits mais rarement exactement zéro.
-
-Connexion aux fonctions de perte: l'erreur carrée moyenne (MSE) est la moyenne des distances L2 carrées.
-
-```
-MAE (L1 loss):  |y - y_hat|         Linear penalty. Robust to outliers.
-MSE (L2 loss):  (y - y_hat)^2       Quadratic penalty. Sensitive to outliers.
+```math
+\lVert x \rVert_2 = \sqrt{x_1^2 + x_2^2 + \cdots + x_n^2}
 ```
 
-### Normes de l'IP: la famille générale
+C'est la distance par cours de géologie, c'est la détermination de la distance.$n$维空间中的推广──
 
-L1 et L2 sont des cas particuliers de la norme Lp:
+```text
+点 A = (1, 1)
+点 B = (4, 5)
 
-```
-||x||_p = (|x_1|^p + |x_2|^p + ... + |x_n|^p)^(1/p)
-```
+L2 距离 = sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0
 
-Les différentes valeurs de p produisent des "boulons unitaires" de différentes formes (l'ensemble de tous les points à distance 1 de l'origine):
-
-```
-p=1:    Diamond shape      (corners on axes)
-p=2:    Circle/sphere      (the usual round ball)
-p=3:    Superellipse       (rounded square)
-p=inf:  Square/hypercube   (flat sides along axes)
+沿直线斜穿网格。
 ```
 
-### Normalité de l'infiniité L (distance Tchebyshev)
+何時使用 L2:
+- 低维到中维的连续数据
+- Caractéristiques de la taille
+- 物理距离(空间数据、传感器读数)
+- 像素级图像相似性
 
-À mesure que p approche l'infini, la norme Lp converge vers la composante absolue maximale.
+L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 = L2 L2 = L2 = L2 L2 = L2 = L2 = L2 L2 = L2 = L2 L2 = L2 L2 L2 = L2 L2 L2 = L2 L2 L2 = L2 L2 L2 = L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L2 L$\lVert w \rVert_2^2$, punira le grand poids. Il ne sera pas différent de L1, il ne repoussera pas le poids à zéro, mais il réduira le poids de la propriété à zéro en proportion. L2 punira la région de la circonférence, sans point de sommet sur l'axe de l'arrêt.
 
-```
-||x||_inf = max(|x_1|, |x_2|, ..., |x_n|)
-```
+L'équivalent de l'erreur moyenne est L2 = la valeur moyenne de la distance carrée.
 
-La distance entre deux points est déterminée par la dimension unique où elles diffèrent le plus.
-
-```
-Point A = (1, 1)
-Point B = (4, 5)
-
-L-inf distance = max(|4-1|, |5-1|) = max(3, 4) = 4
-```
-
-Quand utiliser L-infinity:
-- Lorsque la plus grave déviation dans une dimension unique est importante
-- Tables de jeu (un roi à l'échec se déplace à l'infini: un pas dans n'importe quelle direction coûte 1)
-- Tolérances de fabrication (toutes les dimensions doivent être dans les spécifications)
-
-### Similation cosine et distance cosine
-
-La similitude cosine mesure l'angle entre deux vecteurs, en ignorant leurs magnitudes.
-
-```
-cos_sim(a, b) = (a . b) / (||a||_2 * ||b||_2)
+```math
+\begin{aligned}
+\text{MAE (L1 loss):} \quad & |y - \hat{y}| && \text{Linear penalty. Robust to outliers.} \\
+\text{MSE (L2 loss):} \quad & (y - \hat{y})^2 && \text{Quadratic penalty. Sensitive to outliers.}
+\end{aligned}
 ```
 
-Il va de -1 (directions opposées) à +1 (même direction).
+### Lp 范数:通用范数族(Normes de lp: la famille générale)
 
-La distance cosine la convertit en distance: cosine_distance = 1 - cosine_similarité. Cela varie de 0 (direction identique) à 2 (direction opposée).
+L1 et L2 sont des exemples de Lp 范数:
 
-```
-a = (1, 0)    b = (1, 1)
-
-cos_sim = (1*1 + 0*1) / (1 * sqrt(2)) = 1/sqrt(2) = 0.707
-cos_dist = 1 - 0.707 = 0.293
+```math
+\lVert x \rVert_p = (|x_1|^p + |x_2|^p + \cdots + |x_n|^p)^{1/p}
 ```
 
-Pourquoi le cosine domine la PNL et les emblèmes: dans le texte, la longueur du document ne devrait pas affecter la similitude. Un document sur les chats qui est deux fois plus long que un autre document sur les chats devrait toujours être "semblable". Deux documents avec la même répartition de mots mais des longueurs différentes pointent dans la même direction et obtiennent une similitude cosine 1.0.
+Il n' y a pas de différence .$p$值产生不同形状的单位球 (单位球) ( avec un point de départ de distance n'excédant pas 1 de tous les points constituant le groupe; le tableau ci-dessous pour sa limite):
 
-Quand utiliser la similitude cosine:
-- Parmi les éléments suivants, il y a:
-- Tout domaine où la magnitude est bruit et la direction est signal
-- Systèmes de recommandations (vecteurs de préférence des utilisateurs)
-- Embedding search (les bases de données vectorielles utilisent presque toujours le produit cosine ou point)
-
-### Parallèle produit point parallèle cosine
-
-Le produit de point de deux vecteurs est:
-
-```
-a . b = a_1*b_1 + a_2*b_2 + ... + a_n*b_n
-      = ||a|| * ||b|| * cos(angle)
+```text
+p=1:    菱形              （顶点位于坐标轴上）
+p=2:    圆/球             （通常的圆球）
+p=3:    超椭圆            （圆角正方形）
+p=inf:  正方形/超立方体   （平直边沿着坐标轴）
 ```
 
-La similitude cosine est le produit de point normalisé par les deux magnitudes. Lorsque les deux vecteurs sont déjà normalisés en unité (magnitude = 1), le produit de point et la similitude cosine sont identiques.
+### L 无穷范数与切比雪夫距离(L-norme d'infiniité (distance Tchebyshev))
 
-```
-If ||a|| = 1 and ||b|| = 1:
-    a . b = cos(angle between a and b)
+- Je suis là .$p$趋向无限时,Lp 范数收到最大分量绝对值──
+
+```math
+\lVert x \rVert_\infty = \max(|x_1|, |x_2|, \ldots, |x_n|)
 ```
 
-Quand ils diffèrent: le produit de point inclut des informations de grandeur. Un vecteur avec une grandeur plus grande obtient un score de produit de point plus élevé. Cela compte dans certains systèmes de récupération où vous voulez que les éléments "populaires" se classent plus haut. La grandeur agit comme un signal implicite de qualité ou d'importance.
+La distance entre les deux points est déterminée par la plus grande différence de dimension, les autres dimensions étant négligées.
 
+```math
+\begin{aligned}
+\text{Point } A &= (1, 1) \\
+\text{Point } B &= (4, 5) \\[6pt]
+L_\infty \text{ distance} &= \max(|4-1|, |5-1|) = \max(3, 4) = 4
+\end{aligned}
 ```
+
+何時使用 L 无穷范数:
+- 关心任意单维度上最坏偏差当
+- 棋盘游戏(国际象棋的王按 L 无限距离移动:任意方向走一步的价格是 1)
+- 制造公差 ((( chaque dimension doit être conforme à la réglementation)
+
+### 余弦相似度与余弦距离 (à savoir: "comparabilité cosine et distance cosine")
+
+Le symbole de l'équation mesure les angles entre deux vecteurs, en les ignorant.
+
+```math
+\text{cos\_sim}(a, b) = \frac{a \cdot b}{\lVert a \rVert_2 \, \lVert b \rVert_2}
+```
+
+Son champ de dimension est de -1 ((direction相反) à +1 ((direction identique) ⋅ 0
+
+余弦距离 (Cosine Distance)将其转换为距离:cosine_distance = 1 - cosine_similarity──范围从0(方向相同) 到2(方向相反)──
+
+```math
+\begin{aligned}
+& a = (1, 0) \qquad b = (1, 1) \\[6pt]
+& \text{cos\_sim} = \frac{1 \cdot 1 + 0 \cdot 1}{1 \cdot \sqrt{2}} = \frac{1}{\sqrt{2}} = 0.707 \\
+& \text{cos\_dist} = 1 - 0.707 = 0.293
+\end{aligned}
+```
+
+Pourquoi la similitude des cordes prédomine dans le traitement et l'intégration du langage naturel: pour le texte, la longueur du document ne devrait pas affecter la similitude.
+
+Quel est le niveau de comparabilité ?
+- 文本相似性(词频-逆文档频率(Term FrequencyInverse Document Frequency,TF-IDF)向量、词嵌入、句子嵌入)
+- Tout ce qui est grand est un bruit, une direction est le domaine du signal.
+- 推系统( préférence utilisateur
+- 嵌入搜索(向量数据库 est presque toujours utilisé
+
+### Point de similitude avec le reste du symbole
+
+两个向量的点积(Dot Produit) pour:
+
+```math
+\begin{aligned}
+a \cdot b &= a_1 b_1 + a_2 b_2 + \cdots + a_n b_n \\
+&= \lVert a \rVert \, \lVert b \rVert \cos(\text{angle})
+\end{aligned}
+```
+
+La similitude des deux vecteurs est de la même taille que la similitude des deux vecteurs.
+
+```math
+\text{If } \lVert a \rVert = 1 \text{ and } \lVert b \rVert = 1: \quad a \cdot b = \cos(\text{angle between } a \text{ and } b)
+```
+
+两者何时不同:点积含大小信息──向量越来越大,点积分数越来越高── ceci est important dans le système de recherche qui veut que les projets soient classés plus haut, le volume de données étant un signal de qualité ou d'importance dissimulée──
+
+```text
 a = (3, 0)    b = (1, 0)    c = (0, 1)
 
 dot(a, b) = 3     dot(a, c) = 0
 cos(a, b) = 1.0   cos(a, c) = 0.0
 
-Both agree on direction, but dot product also reflects magnitude.
+两者对方向的判断一致，但点积还反映大小。
 ```
 
-Dans la pratique:
-- Utilisez la similitude cosine lorsque vous voulez une similitude directionnelle pure
-- Utiliser le produit de point lorsque les magnitudes contiennent des informations significatives
-- De nombreuses bases de données vectorielles (Pinecone, Weaviate, Qdrant) vous permettent de choisir entre elles
-- Si vos embeddings sont L2-normalizés, le choix n'a pas d'importance
+实践中:
+- Il suffit d'utiliser des ressemblances
+- Points d'utilisation lors de la prise de vue
+- 许多向量数据库 ((Pinecone、Weaviate、Qdrant) vous permet de choisir entre les deux
+- Si l'intégration a été effectuée L2 归一化, choisir lequel de tous les deux
 
-### Distance à Mahalanobis
+### Distance de Mahalalanobis
 
-La distance euclidienne traite toutes les dimensions de la même manière, mais si vos caractéristiques sont corrélatives ou ont des échelles différentes, L2 donne des résultats trompeurs.
+欧氏距离 (Euclidean Distance) est égal à toutes les dimensions.
 
-La distance de Mahalanobis explique la structure de covariance des données.
+马氏距離考虑数据的协方差 (covariance) structure
 
-```
-d_M(x, y) = sqrt((x - y)^T * S^(-1) * (x - y))
-```
-
-où S est la matrice de covariance des données.
-
-Intuitivement: la distance de Mahalanobis décorélise et normalise d'abord les données (blanchiment), puis calcule la distance L2 dans cet espace transformé. Si S est la matrice d'identité (non corrélation, caractéristiques de variance unitaire), la distance de Mahalanobis se réduit à la distance euclidienne.
-
-```
-Example: height and weight are correlated.
-Someone 6'2" and 180 lbs is not unusual.
-Someone 5'0" and 180 lbs is unusual.
-
-Euclidean distance might say they are equally far from the mean.
-Mahalanobis distance correctly identifies the second as an outlier
-because it accounts for the height-weight correlation.
+```math
+d_M(x, y) = \sqrt{(x - y)^T S^{-1} (x - y)}
 ```
 
-Quand utiliser la distance Mahalanobis:
-- Détection de l'outlier (les points à grande distance de Mahalanobis de la moyenne sont des points outliers)
-- Classification lorsque les caractéristiques ont des échelles et des corrélations différentes
-- Lorsque vous avez suffisamment de données pour estimer une matrice de covariance fiable
-- Contrôle de la qualité dans la fabrication (monitorage des processus multivariés)
+Parmi eux $S$Pour les données, la répartition des données est la même.
 
-### La comparaison de jaccard (pour les ensembles)
+En termes directe, la distance de Mace est d'abord associée aux données et est assimilée, c'est-à-dire blanchiment, puis calculée L2 dans l'espace après changement.$S$La distance de l'unité est de 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00° à 0,00
 
-Les mesures de similitude de Jaccard se chevauchent entre deux ensembles.
+```text
+例如：身高与体重相关。
+身高 6'2"、体重 180 磅的人并不异常。
+身高 5'0"、体重 180 磅的人则异常。
 
+欧氏距离可能认为两者离均值一样远。
+马氏距离会正确地将第二个人识别为异常值，
+因为它考虑了身高与体重的相关性。
 ```
-J(A, B) = |A intersect B| / |A union B|
+
+Quel est le nombre de personnes qui ont été arrêtées ?
+- 异常值检测(与平均值的马氏距离很大点就是异常值)
+- Les caractéristiques sont différentes et il existe des problèmes de catégories de relations.
+- Il y a suffisamment de données pour estimer la différence de coté
+-  contrôle de la qualité de la fabrication 
+
+### 杰卡德相似度:用于集合(Jaccard Similation (pour les ensembles))
+
+杰卡德相似度 (Jaccard Similarity) mesure la taille de deux ensembles.
+
+```math
+J(A, B) = \frac{|A \cap B|}{|A \cup B|}
 ```
 
-Il va de 0 (pas de chevauchement) à 1 (ensemble identique).
+Son champ de champ est de 0 ((( pas de superposition) à 1 ((ensemble identique) ▽ √√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
-```
+```text
 A = {cat, dog, fish}
 B = {cat, bird, fish, snake}
 
-Intersection = {cat, fish}         size = 2
-Union = {cat, dog, fish, bird, snake}  size = 5
+交集 = {cat, fish}         大小 = 2
+并集 = {cat, dog, fish, bird, snake}  大小 = 5
 
-Jaccard similarity = 2/5 = 0.4
-Jaccard distance = 0.6
+杰卡德相似度 = 2/5 = 0.4
+杰卡德距离 = 0.6
 ```
 
-Quand utiliser Jaccard:
-- Comparer des ensembles de balises, de catégories ou de caractéristiques
-- La similitude du document en fonction de la présence des mots (pas de la fréquence)
-- Détection de quasi-duplicates (approximation MinHash de Jaccard)
-- Comparer les vecteurs de caractéristiques binaires (données de présence/absence)
-- Modèles d'évaluation de la segmentation (intersection sur l'Union = Jaccard)
+Quelques années plus tard, il a été publié dans le magazine.
+- Comparaison des étiquettes, des catégories ou des ensembles de caractéristiques
+-  Basé sur l'apparition et non- fréquence de la mesure de la similitude des documents
+- Il est aussi un peu comme le mien.
+- Comparer les données existantes/non existantes)
+- 评估分割模型 (→ points de vue de l'Union, point de vue de l'Union)
 
-### Modifier la distance (distance de Levenshtein)
+### 编辑距离与莱文斯坦距离(Éditer la distance (Levenshtein Distance))
 
-La distance de modification compte le nombre minimum d'opérations à caractères simples nécessaires pour transformer une chaîne en une autre.
+编辑距离统计将一个字符串变成另一个字符串所需的最小单字符操作次数――操作包括插入、删除或替换――
 
-```
+```text
 "kitten" -> "sitting"
 
-kitten -> sitten  (substitute k -> s)
-sitten -> sittin  (substitute e -> i)
-sittin -> sitting (insert g)
+kitten -> sitten  （替换 k -> s）
+sitten -> sittin  （替换 e -> i）
+sittin -> sitting （插入 g）
 
-Edit distance = 3
+编辑距离 = 3
 ```
 
-Compté à l'aide de la programmation dynamique. Remplissez une matrice où l'entrée (i, j) est la distance de modification entre les premiers i caractères de la chaîne A et les premiers j caractères de la chaîne B.
+Utilisation de la programmation dynamique$(i, j)$Oui, c'est vrai.$i$个字符与字符串 B 的前$j$个字符之间的编辑距离──
 
-```
+```text
         ""  s  i  t  t  i  n  g
     ""   0  1  2  3  4  5  6  7
     k    1  1  2  3  4  5  6  7
@@ -276,174 +281,174 @@ Compté à l'aide de la programmation dynamique. Remplissez une matrice où l'en
     n    6  6  5  4  3  3  2  3
 ```
 
-Quand utiliser la distance de modification:
-- Vérifie et corrige la sortie
-- L'alignement des séquences d'ADN (avec des opérations pondérées)
-- Parallèle de chaîne floue
-- Déduplication des données de texte désordonnées
+Quelques minutes plus tard
+- 拼写 vérification et réparation
+- 脱氧核糖核酸 (acide désoxyribonucléaire, ADN)
+- 字符串模糊匹配
+- 杂乱文本数据去重
 
-### KL Divergence (pas une distance, mais utilisée comme une)
+### KL 散度: pas de distance, mais souvent utilisé comme distance ((KL Divergence (pas une distance, mais utilisée comme une))
 
-La différence KL mesure la différence entre une distribution de probabilités et une autre.
+KL 散度(Kullback-Leibler Divergence,KL) mesure une probabilité de distribution par rapport à une autre différence de distribution.
 
-```
-D_KL(P || Q) = sum(p(x) * log(p(x) / q(x)))
-```
-
-Propriété critique: la divergence KL n'est PAS symétrique.
-
-```
-D_KL(P || Q) != D_KL(Q || P)
+```math
+D_{KL}(P \,\|\, Q) = \sum_x p(x) \log\frac{p(x)}{q(x)}
 ```
 
-Cela signifie qu'il ne répond pas aux exigences de base d'une métrique de distance. Il ne satisfait pas non plus à l'inégalité triangulaire.
+关键性质:KL 散度**不对称**Il y a une autre.
 
-Le KL à l'avant (D_KL(Pãmb Q)) est "cherche de sens": Q tente de couvrir tous les modes de P.
-Le KL inverse (D_KL(Q geut P)) est "recherche de mode": Q se concentre sur un seul mode de P.
-
-Quand vous voyez la divergence KL:
-- Les VAE (le terme KL dans l'ELBO pousse la distribution latente vers une priorité)
-- Destilation des connaissances (l'élève tente de correspondre à la distribution de l'enseignant)
-- RLHF (la pénalité KL garde le modèle ajusté à la fine proche du modèle de base)
-- Métodes de gradient de la politique (actualisations restrictives de la politique)
-
-### Distance de Wasserstein (distance du déménageur de la Terre)
-
-La distance de Wasserstein mesure le minimum de "travail" nécessaire pour transformer une distribution de probabilité en une autre. Pensez-y comme ceci: si une distribution est une pile de saleté et l'autre est un trou, combien de saleté devez-vous déplacer et jusqu'où?
-
-```
-W(P, Q) = inf over all transport plans gamma of E[d(x, y)]
+```math
+D_{KL}(P \,\|\, Q) \ne D_{KL}(Q \,\|\, P)
 ```
 
-Pour les distributions 1D, il simplifie à l'intégrale de la différence absolue des fonctions de distribution cumulative:
+Cela signifie qu'il ne répond pas aux exigences fondamentales de la distance, ni ne répond à la dimension du triangle.
 
-```
-W_1(P, Q) = integral |CDF_P(x) - CDF_Q(x)| dx
+Je vais à KL$(D_{KL}(P \Vert Q))$C'est la même chose pour les autres pays.$Q$尝试覆盖 $P$Toutes les formes.
+Réciproquement$(D_{KL}(Q \Vert P))$C'est le cas de la recherche de mode.$Q$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $P$Il y a une seule façon.
+
+Je vais voir le K.L.
+- 变分自编码器(Variation Autoencoder,VAE):证据下界(Evidence Lower Bound,ELBO) dans le KL 项 项 will potentiellement distribuer
+- Il s'agit d'un programme de formation de formation en sciences et de formation.
+- 基于人类反的强化学习(Réforcement Learning from Human Feedback,RLHF):KL 惩罚使微调模型保持接近基础模型
+- 策略梯度方法(Politique Méthodes de gradation):约束策略更新
+
+### 瓦瑟斯坦距离与推土机距离 ((à distance de Wasserstein (à distance du déménageur de la Terre))
+
+La distance de mesure de Walterstein consiste à transformer une distribution de probabilité en une autre distribution en fonction minimale nécessaire. On peut comprendre ainsi: une distribution est un tas de terre, l'autre est un cratère, il faut déplacer combien de terre, et il faut déplacer combien de distance ?
+
+```math
+W(P, Q) = \inf_{\gamma} \mathbb{E}[d(x, y)] \quad \text{(over all transport plans } \gamma\text{)}
 ```
 
-Pourquoi Wasserstein est important:
-- C'est une vraie métrique (symétrique, satisfait à l'inégalité triangulaire)
-- Il fournit des gradients même lorsque les distributions ne se chevauchent pas (la divergence KL va à l'infini)
-- Cette propriété en a fait le centre des GAN de Wasserstein (WGAN), qui ont résolu l'instabilité de formation des GAN originaux.
+Pour une dimension de distribution, il est simplifié en fonction de distribution cumulée (CDF) différence de la valeur absolue de la fonction de distribution cumulée:
 
+```math
+W_1(P, Q) = \int |\text{CDF}_P(x) - \text{CDF}_Q(x)| \, dx
 ```
-Distributions with no overlap:
+
+La distance entre les deux pays est importante:
+- C'est une vraie mesure (à savoir:
+- Même si la distribution ne se compose pas, elle peut aussi fournir une échelle.
+- Cette nature en fait le cœur de la formation de la génération de l'adversité contre le réseau (Wasserstein GAN, WGAN) et résolve le problème de l'incertitude de la formation de la génération de l'adversité contre le réseau (GAN).
+
+```text
+不重叠的分布：
 
 P: [1, 0, 0, 0, 0]    Q: [0, 0, 0, 0, 1]
 
-KL divergence: infinity (log of zero)
-Wasserstein: 4 (move all mass 4 bins)
+KL 散度：无穷大（零的对数）
+瓦瑟斯坦距离：4（将所有质量移动 4 个箱位）
 
-Wasserstein gives a meaningful gradient. KL does not.
+瓦瑟斯坦距离提供有意义的梯度，KL 则不能。
 ```
 
-Quand utiliser Wasserstein:
-- Formation en GAN (WGAN, WGAN-GP)
-- Comparer les répartitions qui ne peuvent pas se chevaucher
-- Problèmes de transport optimaux
-- Retrait d'image (comparer les histogrammes de couleur)
+Quel est le nombre de personnes qui ont été tuées ?
+- GAN 训练(WGAN、WGAN-GP)
+- Comparer la répartition possible
+- La meilleure façon de faire
+- 图像检索(parler avec une image droite)
 
-### Pourquoi les tâches doivent être différentes
+### Pourquoi différentes tâches ont besoin de différentes distances)
 
-| Task | Best distance | Why |
+| 任务 | 最佳距离 | 原因 |
 |------|--------------|-----|
-| Text similarity | Cosine | Magnitude is noise, direction is meaning |
-| Image pixel comparison | L2 | Spatial relationships matter, features are comparable scale |
-| Sparse high-dim features | L1 | Robust, does not amplify rare large differences |
-| Set overlap (tags, categories) | Jaccard | Data is naturally set-valued, not vectorial |
-| String matching | Edit distance | Operations map to human editing intuition |
-| Outlier detection | Mahalanobis | Accounts for feature correlations and scales |
-| Comparing distributions | KL divergence | Measures information lost by using Q instead of P |
-| GAN training | Wasserstein | Provides gradients even when distributions do not overlap |
-| Embeddings (vector DB) | Cosine or dot product | Embeddings are trained to encode meaning in direction |
-| Recommendation | Dot product | Magnitude can encode popularity or confidence |
-| DNA sequences | Weighted edit distance | Substitution costs vary by nucleotide pair |
-| Manufacturing QC | L-infinity | Worst-case deviation in any dimension matters |
+| 文本相似性 | 余弦 | 大小是噪声，方向是含义 |
+| 图像像素比较 | L2 | 空间关系重要，特征尺度可比 |
+| 稀疏高维特征 | L1 | 鲁棒，不会放大少见的大差异 |
+| 集合重叠（标签、类别） | 杰卡德 | 数据天然是集合，而不是向量 |
+| 字符串匹配 | 编辑距离 | 操作符合人的编辑直觉 |
+| 异常值检测 | 马氏距离 | 考虑特征相关性和尺度 |
+| 比较分布 | KL 散度 | 衡量以 $Q$ 代替 $P$ 造成的信息损失 |
+| GAN 训练 | 瓦瑟斯坦距离 | 即使分布不重叠也能提供梯度 |
+| 嵌入（向量数据库） | 余弦或点积 | 嵌入经训练后用方向编码含义 |
+| 推荐 | 点积 | 大小可以编码热度或置信度 |
+| DNA 序列 | 加权编辑距离 | 替换代价随核苷酸对而变化 |
+| 制造业质量控制（Quality Control，QC） | L 无穷距离 | 关心任意维度上的最坏偏差 |
 
-### Connexion aux fonctions de perte
+### Avec la fonction de perte de connexion
 
-Les fonctions de perte sont des fonctions de distance appliquées aux prédictions par rapport aux cibles.
+La fonction de perte est une fonction de distance entre la valeur prévue et la valeur cible.
 
-```
-Loss function       Distance it uses       Behavior
-MSE                 L2 squared             Penalizes large errors heavily
-MAE                 L1                     Penalizes all errors equally
-Huber loss          L1 for large errors,   Best of both: robust to outliers,
-                    L2 for small errors    smooth gradient near zero
-Cross-entropy       KL divergence          Measures distribution mismatch
-Hinge loss          max(0, margin - d)     Only penalizes below margin
-Triplet loss        L2 (typically)         Pulls positives close, pushes
-                                           negatives away
-Contrastive loss    L2                     Similar pairs close, dissimilar
-                                           pairs beyond margin
-```
-
-### Connexion à la réglementation
-
-La régulation ajoute une pénalité de norme sur les poids à la fonction de perte.
-
-```
-L1 regularization (Lasso):   loss + lambda * ||w||_1
-  -> Sparse weights. Some weights become exactly zero.
-  -> Automatic feature selection.
-  -> Solution has corners (non-differentiable at zero).
-
-L2 regularization (Ridge):   loss + lambda * ||w||_2^2
-  -> Small weights. All weights shrink toward zero.
-  -> No feature selection (nothing goes to exactly zero).
-  -> Smooth solution everywhere.
-
-Elastic Net:                  loss + lambda_1 * ||w||_1 + lambda_2 * ||w||_2^2
-  -> Combines sparsity of L1 with stability of L2.
-  -> Groups of correlated features are kept or dropped together.
+```text
+损失函数             使用的距离             行为
+MSE                  L2 的平方              重罚大误差
+MAE                  L1                     平等惩罚所有误差
+Huber 损失           大误差用 L1，           兼具两者优点：对异常值鲁棒，
+                     小误差用 L2            零附近梯度平滑
+交叉熵               KL 散度                衡量分布不匹配
+合页损失             max(0, margin - d)     只惩罚低于间隔的情况
+三元组损失           L2（通常）              拉近正样本，
+                                            推远负样本
+对比损失             L2                     拉近相似对，将不相似对
+                                            推到间隔之外
 ```
 
-Pourquoi L1 produit une rareté mais L2 ne le fait pas: imaginez la région de contrainte dans un espace de poids 2D. L1 est un diamant, L2 est un cercle. Les contours de la fonction de perte (élipse) sont les plus susceptibles de toucher le diamant à un coin, où un poids est zéro. Ils touchent le cercle à un point lisse, où les deux poids ne sont pas zéro.
+### Connexion avec la réglementation)
 
-### Rechercher le voisin le plus proche
+L'équation est la régulation de la charge de charge.
 
-Chaque fonction de distance implique un problème de recherche de voisin le plus proche: donné un point de requête, trouver les points les plus proches d'un ensemble de données.
+```text
+L1 正则化（Lasso）:   loss + lambda * ||w||_1
+  -> 稀疏权重。某些权重变为恰好零。
+  -> 自动特征选择。
+  -> 解有尖角（零处不可微）。
 
-La recherche de voisin la plus proche est O(n * d) par requête dans un ensemble de données de n points avec d dimensions. Pour les grands ensembles de données, c'est trop lent.
+L2 正则化（Ridge）:   loss + lambda * ||w||_2^2
+  -> 小权重。所有权重向零收缩。
+  -> 不进行特征选择（没有权重变为恰好零）。
+  -> 解处处平滑。
 
-Les algorithmes Approximate Nearest Neighbor (ANN) échangent une petite précision pour des gains massifs de vitesse:
-
-```
-Algorithm         Approach                      Used by
-KD-trees          Axis-aligned space partition   scikit-learn (low-dim)
-Ball trees        Nested hyperspheres            scikit-learn (medium-dim)
-LSH               Random hash projections        Near-duplicate detection
-HNSW              Hierarchical navigable         FAISS, Qdrant, Weaviate
-                  small-world graph
-IVF               Inverted file index with       FAISS (billion-scale)
-                  cluster-based search
-Product quant.    Compress vectors, search       FAISS (memory-constrained)
-                  in compressed space
+弹性网络（Elastic Net）: loss + lambda_1 * ||w||_1 + lambda_2 * ||w||_2^2
+  -> 结合 L1 的稀疏性与 L2 的稳定性。
+  -> 相关特征组一起保留或丢弃。
 ```
 
-HNSW (Hiérarchique Navigable Small World) est l'algorithme dominant dans les bases de données vectorielles modernes. Il crée un graphique multicouche où chaque nœud se connecte à ses voisins approximatifs.
+Pourquoi L1  produit rarogérance alors que L2 ne se produit pas: imagine la zone de contrainte de l'espace, L1 est form, L2 est 圆.
+
+### Recent邻搜索(Cercher le voisin le plus proche)
+
+Chaque fonction de distance répond à un problème de recherche de voisinage le plus proche:
+
+对于含 $n$个                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            $d$维点的数据集,精确近邻搜索每次查询的复杂性为$O(n \cdot d)$Pour les grands ensembles de données, c'est trop lent.
+
+Approximate Neighbor,ANN) algorithme sacrifiant un taux de précision plus faible, en échange d'une accélération significative:
+
+```text
+算法              方法                          使用方
+KD 树             轴对齐空间划分                scikit-learn（低维）
+球树              嵌套超球面                    scikit-learn（中维）
+局部敏感哈希 LSH  随机哈希投影                  近重复检测
+HNSW              分层可导航                    FAISS、Qdrant、Weaviate
+                  小世界图
+倒排文件 IVF      倒排文件索引，                FAISS（十亿级）
+                  基于聚类搜索
+乘积量化          压缩向量，                    FAISS（内存受限）
+                  在压缩空间中搜索
+```
+
+Le système de navigation de petite planète (HNSW) est un algorithme de navigation de grande envergure dans la base de données de masse moderne. Il construit des diagrammes de plusieurs niveaux, chaque point connectant son voisin proche.
 
 ```figure
 norm-unit-balls
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Toutes les fonctions de norme et de distance
+### 第 1 步: toutes les fonctions de la fréquence et de la distance
 
-Regardez !`code/distances.py`Chaque fonction est construite à partir de zéro en utilisant uniquement les mathématiques de base Python.
+完整实现见 `code/distances.py`◊ chaque fonction est basée sur Python et utilise des calculs de calcul de la construction à zéro.`code/distances.ts`est une version portée de typeScript de la même fonction et de l'expression.
 
-### Étape 2: Les mêmes données, différentes distances, voisins différents
+### 第2 步: les mêmes données, différentes distances, différents voisins
 
-La démo en .`distances.py`crée un ensemble de données, choisit un point de requête et montre comment le voisin le plus proche change en fonction de la mesure de distance.
+`distances.py`Exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'exposition de l'
 
-### Étape 3: Embedding de recherche de similitudes
+### 第 3 步:嵌入相似性搜索(Étapes 3: Embedding similarity search)
 
-Le code comprend une recherche simulée intégrant des similitudes qui trouve les "documents" les plus similaires à une requête en utilisant la similitude cosine par rapport à la distance L2, montrant que les classements peuvent différer.
+Le code contient une recherche de similitude intégrée, séparément en utilisant la similitude des lignes avec L2.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-L'utilisation pratique la plus courante: trouver des éléments similaires dans une base de données vectorielle.
+Utilisation réelle la plus courante: recherche de projets similaires dans la base de données de volumes.
 
 ```python
 import numpy as np
@@ -465,47 +470,59 @@ print(f"Top 5 most similar to item 0: {top_k}")
 print(f"Similarities: {similarities[top_k]}")
 ```
 
-Quand vous appelez`model.encode(text)`et ensuite rechercher une base de données vectorielle, c'est ce qui se passe sous le capot. Le modèle d'intégration cartographient le texte vers des vecteurs. La base de données vectorielle calcule la similitude cosine (ou produit de point) entre votre vecteur de requête et chaque vecteur stocké, en utilisant des algorithmes ANN pour éviter de les vérifier tous.
+Quand tu t' en fais`model.encode(text)`Lors de la recherche de données de flux, les opérations qui se produisent au fond sont les suivantes: le modèle de mise en page de texte sera cartographié en flux, le flux de données calculera la similitude des flux de requête avec les flux de stockage, tout en utilisant l'algorithme ANN pour éviter de vérifier chaque flux.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Comptez les distances L1, L2 et L-infini entre (1, 2, 3) et (4, 0, 6). Vérifiez que L-inf <= L2 <= L1 est toujours valable pour n'importe quelle paire de points.
+1. 計算 (1, 2, 3) et entre (4, 0, 6)  L1、L2 和 L 无限距离──验证对任意点对总有 $L_\infty \le L_2 \le L_1$ prouver que ce processus est nécessaire.
 
-2. Créer deux vecteurs où la similitude cosine est élevée (> 0,9) mais la distance L2 est grande (> 10). Expliquer géométriquement ce qui se passe.
+2. 构建两个余弦相似度高(> 0.9) 但 L2 距离大(> 10) 的向量,从几何角度解释原因──然后构建两个余弦相似度低(< 0.3) 但 L2 距离小(< 0.5) 的向量──
 
-3. Implémenter une fonction qui prend un ensemble de données et un point de requête et renvoie le voisin le plus proche sous L1, L2, cosine et distance Mahalanobis.
+3. 实现 une fonction, accepter le data set et le point de requête, retourner L1、L2、余弦和马氏距离下最近邻, trouver un data set, faire quatre méthodes choisies pour que les points les plus proches soient différents.
 
-4. Computez la distance de Wasserstein entre [0,5, 0,5, 0,0] et [0, 0, 0,5, 0,5] à la main en utilisant la méthode CDF. Computez-la ensuite entre [0,25, 0,25, 0,25, 0,25] et [0, 0, 0, 0,5, 0,5].
+4. Utilisation de la méthode de calcul de la distance entre [0, 0, 0, 5, 0, 5] et [0, 0, 0, 5, 0, 5]
 
-5. Implémenter MinHash pour une similitude approximative de Jaccard. Générer 100 ensembles aléatoires, calculer exact Jaccard pour toutes les paires, et comparer avec l'approximation MinHash en utilisant 50, 100 et 200 fonctions de hachage.
+5. 实现 MinHash以近似杰卡德相似度── générer 100 随机集合, calculer tous les ensemble par rapport à la précision de la similarité de la carte,并与使用 50、100、200 哈希函数的 MinHash近似结果比较──绘制近似误差──
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。**差向量为 (-3, 2, -3), donc veuillez utiliser `l1_norm`- Je suis là.`l2_norm`et `linf_norm`計算该向量的三个范数──证明时,将最大的 $\lvert d_i \rvert$Comparé à la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur
+
+**练习 2。**La similitude des deux cordes néglige la longueur, donc d'abord prendre deux directions de même émetteur, et de faire émettre beaucoup de longueur sur l'une d'elles.`cosine_similarity`et `l2_distance`验证 ces deux conditions:
+
+**练习 3。**Pour les autres .`l1_distance`- Je suis là.`l2_distance`- Je suis là.`cosine_distance`et `mahalanobis_distance`调用 `find_nearest_neighbor(query, dataset, distance_fn)`Il y a une autre.`demo_different_neighbors` présentant un ensemble de données qui a permis de produire des différences dans ces mesures, alors lisez-le d'abord, modifiez-le à nouveau jusqu'à ce que les quatre réponses soient différentes.
+
+**练习 4。** écrivez la somme de chaque distribution, puis ajoutez la différence absolue entre les deux`wasserstein_1d(p, q)`验证两手算结果, puis par le biais de la probabilité de la quantité nécessaire à la distance de déplacement pour expliquer quelle valeur est plus grande.
+
+**练习 5。**Pour chaque fonction hash, la signature MinHash du groupe est la valeur hash minimale de son élément; les deux groupes obtiennent la même valeur minimale en fonction de la proportion de la fonction hash correspondant à l'estimation de leur similitude avec Jackard.`jaccard_similarity`Pour le$k$个哈希函数, erreur devrait être grossière selon $1/\sqrt{k}$Je suis en train de tomber.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Norm | "Size of a vector" | A function that maps a vector to a non-negative scalar, satisfying triangle inequality, absolute homogeneity, and zero only for the zero vector |
-| L1 norm | "Manhattan distance" | Sum of absolute component values. Produces sparsity in optimization. Robust to outliers |
-| L2 norm | "Euclidean distance" | Square root of sum of squared components. The straight-line distance in Euclidean space |
-| Lp norm | "Generalized norm" | The p-th root of the sum of p-th powers of absolute components. L1 and L2 are special cases |
-| L-infinity norm | "Max norm" or "Chebyshev distance" | The maximum absolute component value. The limit of Lp as p approaches infinity |
-| Cosine similarity | "Angle between vectors" | Dot product normalized by both magnitudes. Ranges from -1 to +1. Ignores vector length |
-| Cosine distance | "1 minus cosine similarity" | Converts cosine similarity to a distance. Ranges from 0 to 2 |
-| Dot product | "Unnormalized cosine" | Sum of component-wise products. Equals cosine similarity times both magnitudes |
-| Mahalanobis distance | "Correlation-aware distance" | L2 distance in a space that has been whitened (decorrelated and normalized) using the data covariance matrix |
-| Jaccard similarity | "Set overlap" | Size of intersection divided by size of union. For sets, not vectors |
-| Edit distance | "Levenshtein distance" | Minimum insertions, deletions, and substitutions to transform one string into another |
-| KL divergence | "Distance between distributions" | Not a true distance (not symmetric). Measures extra bits from using Q to encode P |
-| Wasserstein distance | "Earth mover's distance" | Minimum work to transport mass from one distribution to another. A true metric |
-| Approximate nearest neighbor | "ANN search" | Algorithms (HNSW, LSH, IVF) that find approximately closest points much faster than exact search |
-| HNSW | "The vector DB algorithm" | Hierarchical Navigable Small World graph. Multi-layer graph for fast approximate nearest neighbor search |
-| L1 regularization | "Lasso" | Adding the L1 norm of weights to the loss. Drives weights to zero (sparsity) |
-| L2 regularization | "Ridge" or "weight decay" | Adding the squared L2 norm of weights to the loss. Shrinks weights toward zero without sparsity |
-| Elastic Net | "L1 + L2" | Combines L1 and L2 regularization. Handles correlated feature groups better than either alone |
+| 范数（Norm） | “向量的大小” | 将向量映射为非负标量的函数，满足三角不等式、绝对齐次性，且仅零向量的范数为零 |
+| L1 范数（L1 Norm） | “曼哈顿距离” | 分量绝对值之和，在优化中产生稀疏性，对异常值鲁棒 |
+| L2 范数（L2 Norm） | “欧氏距离” | 分量平方和的平方根，即欧氏空间中的直线距离 |
+| Lp 范数（Lp Norm） | “广义范数” | 分量绝对值的 $p$ 次幂之和再取 $p$ 次方根，L1 和 L2 是其特例 |
+| L 无穷范数（L-infinity Norm） | “最大范数”或“切比雪夫距离（Chebyshev Distance）” | 最大的分量绝对值，是 $p$ 趋向无穷时 Lp 的极限 |
+| 余弦相似度（Cosine Similarity） | “向量之间的夹角” | 用两个向量大小归一化的点积，范围为 -1 到 +1，忽略向量长度 |
+| 余弦距离（Cosine Distance） | “1 减去余弦相似度” | 将余弦相似度转换为距离，范围为 0 到 2 |
+| 点积（Dot Product） | “未归一化的余弦” | 逐分量乘积之和，等于余弦相似度乘以两个向量的大小 |
+| 马氏距离（Mahalanobis Distance） | “考虑相关性的距离” | 在利用数据协方差矩阵白化（去相关并归一化）后的空间中计算的 L2 距离 |
+| 杰卡德相似度（Jaccard Similarity） | “集合重叠” | 交集大小除以并集大小，用于集合而非向量 |
+| 编辑距离（Edit Distance） | “莱文斯坦距离（Levenshtein Distance）” | 将一个字符串变成另一个所需的最少插入、删除和替换次数 |
+| KL 散度（KL Divergence） | “分布之间的距离” | 不是真正的距离（不对称），衡量用 $Q$ 编码 $P$ 所需的额外比特数 |
+| 瓦瑟斯坦距离（Wasserstein Distance） | “推土机距离（Earth Mover's Distance）” | 将质量从一个分布搬运到另一个分布所需的最小功，是真正的度量 |
+| 近似最近邻（Approximate Nearest Neighbor，ANN） | “ANN 搜索” | 比精确搜索快得多地寻找近似最近点的算法（HNSW、LSH、IVF） |
+| 分层可导航小世界（Hierarchical Navigable Small World，HNSW） | “向量数据库算法” | 用于快速近似最近邻搜索的多层图 |
+| L1 正则化（L1 Regularization） | “Lasso” | 将权重的 L1 范数加到损失中，使权重趋于零（稀疏性） |
+| L2 正则化（L2 Regularization） | “岭回归（Ridge）”或“权重衰减（Weight Decay）” | 将权重的 L2 范数平方加到损失中，使权重向零收缩，但不产生稀疏性 |
+| 弹性网络（Elastic Net） | “L1 + L2” | 结合 L1 与 L2 正则化，对相关特征组的处理优于单独使用其中任何一种 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [FAISS: A Library for Efficient Similarity Search](https://github.com/facebookresearch/faiss)- La bibliothèque de Meta pour la recherche à l'échelle de milliards d'annes
-- [Wasserstein GAN (Arjovsky et al., 2017)](https://arxiv.org/abs/1701.07875)- le papier qui a introduit la distance de la Terre Mover aux GAN
-- [Locality-Sensitive Hashing (Indyk & Motwani, 1998)](https://dl.acm.org/doi/10.1145/276698.276876)- algorithme ANN fondamental
-- [Efficient Estimation of Word Representations (Mikolov et al., 2013)](https://arxiv.org/abs/1301.3781)- Word2Vec, où la similitude cosine est devenue la norme par défaut pour les emblèmes
-- [sklearn.neighbors documentation](https://scikit-learn.org/stable/modules/neighbors.html)- guide pratique des mesures de distance et des algorithmes de voisinage dans le scikit-learning
+- [FAISS：高效相似性搜索库](https://github.com/facebookresearch/faiss):Meta's Milliards of ANN
+- [瓦瑟斯坦生成对抗网络（Arjovsky 等，2017）](https://arxiv.org/abs/1701.07875): sera lancé à distance introduit GAN
+- [局部敏感哈希（Locality-Sensitive Hashing，LSH；Indyk 与 Motwani，1998）](https://dl.acm.org/doi/10.1145/276698.276876): lancement de l'ANN 算法
+- [高效估计词表示（Mikolov 等，2013）](https://arxiv.org/abs/1301.3781)Le mot 2Vec, est devenu par conséquent un choix par défaut.
+- [sklearn.neighbors 文档](https://scikit-learn.org/stable/modules/neighbors.html): guide pratique des algorithmes de mesure de distance et de proximité

@@ -1,70 +1,70 @@
-# Stabilité numérique
+# Numéro de stabilité
 
-> Le point flottant est une abstraction fuyant.
+> Le nombre de points est un extrait de détails de base qui apparaissent dans l'entraînement.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 01-04 课
+**Time:** ~120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémenter le softmax et le log-sum-exp stables numériquement en utilisant le truc de soustraction max
-- Identifier les débordements, les débordements et les annulations catastrophiques dans les calculs des points flottants
-- Vérifiez les gradients analytiques contre les gradients numériques en utilisant des différences finites centrées
-- Expliquez pourquoi bfloat16 est préféré à float16 pour l'entraînement et comment l'évolutivité des pertes empêche le sous-flux de la gradiente
+- Utiliser des techniques de réduction de la valeur maximale, pour réaliser la valeur de la valeur stable de la douce max 和 contre le nombre et l'indice (Log-Sum-Exp)
+- 识别浮点运算中的上溢(Overflow)、下溢(Underflow) 和灾难性消减(Cancellation catastrophique)
+- Utilisation de la valeur de l'échelle de calcul
+- Expliquer les techniques de formation pour prévenir la dégradation des températures
 
-## Le problème
+## 问题(Le problème)
 
-Vous ajoutez une déclaration d'impression. les logits sont bons à l'étape 9,000. à l'étape 9,001 ils sont`inf`Par étape 9,002 chaque gradient est`nan`et l'entraînement est mort.
+Le modèle s'est entraîné pendant trois heures, la perte est devenue soudaine.`inf`, jusqu'à la 9 002 étape, tous les degrés sont terminés.`nan`, l'entraînement a complètement échoué.
 
-Ou: votre modèle est prêt à être terminé mais la précision est 2% pire que les revendications du papier. Vous vérifiez tout. L'architecture correspond. Les hyperparametres correspondent. Les données correspondent. Le problème est que le papier a utilisé float32 et que vous avez utilisé float16 sans l'échelle correcte.
+ Autre situation: le modèle a terminé l'entraînement, mais le taux de précision est inférieur à 2% de ce que prétend le thème.  Vous avez vérifié tout: architecture, superparamètres, données sont toutes conformes.  Le problème réside dans le thème de l'utilisation du float32, alors que vous utilisez float16, mais il n'y a pas de réduction correcte.
 
-Ou: vous mettez en œuvre la perte de l'entropie croisée à partir de zéro. Cela fonctionne sur de petits logits. Lorsque les logits dépassent 100, il revient`inf`Le softmax a débordé parce que`exp(100)`Tout système de gestion de la machine à écrire traite cela avec un truc à deux lignes.
+Pour le reste, la valeur de la transaction est de plus de 100 fois plus que la valeur de la transaction.`inf`Pourquoi ?`exp(100)`超越 float32的表示范围,softmax 上溢了──每个机器学习(机器学习,ML) 框架都使用一个两行代码的技巧处理这个问题,而你此前不知道它的存在──
 
-La stabilité numérique n'est pas une préoccupation théorique. C'est la différence entre une course d'entraînement qui réussit et une course qui échoue silencieusement.
+La stabilité numérique n'est pas une préoccupation théorique, elle décide si une formation est réussie ou échoue silencieusement.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### IEEE 754: Comment les ordinateurs stockent les nombres réels
+### IEEE 754: Computer how to store实数 (Comment les ordinateurs stockent les nombres réels)
 
-Les ordinateurs stockent les nombres réels en tant que valeurs de point flottant selon la norme IEEE 754.
+计算机 suivant la norme IEEE 754, le nombre de données est stocké pour un point de valeur.
 
-```
-Float32 layout (32 bits total):
-[1 sign] [8 exponent] [23 mantissa]
+```text
+Float32 布局（共 32 位）：
+[1 位符号] [8 位指数] [23 位尾数]
 
 Value = (-1)^sign * 2^(exponent - 127) * 1.mantissa
 ```
 
-La mantissa détermine la précision (combien de chiffres significatifs).
+尾数决定精度 (numéro de chiffres valides), indice déterminant la portée des chiffres (numéro peut avoir plus ou plus de petit)
 
-```
-Format     Bits   Exponent  Mantissa  Decimal digits  Range (approx)
+```text
+格式       位数   指数位    尾数位    十进制有效位数   范围（近似）
 float64    64     11        52        ~15-16          +/- 1.8e308
 float32    32     8         23        ~7-8            +/- 3.4e38
 float16    16     5         10        ~3-4            +/- 65,504
 bfloat16   16     8         7         ~2-3            +/- 3.4e38
 ```
 
-float32 vous donne environ 7 chiffres décimaux de précision. Cela signifie qu'il peut distinguer entre 1.0000001 et 1.0000002, mais pas entre 1.00000001 et 1.00000002.
+Le float32 a une précision de 7 bits dans le système. Cela signifie qu'il peut distinguer entre 1.0000001 et 1.0000002, mais il ne peut pas distinguer entre 1.00000001 et 1.00000002[6].
 
-Le nombre le plus grand qu'il puisse représenter est de 65.504. C'est inquiétant pour ML où les logits, les gradients et les activations dépassent régulièrement ce nombre.
+float16 a une précision d'environ 3 bits, le maximum de puissance est de 65,504 . Pour les machines qui apprennent à dépasser souvent cette valeur de la valeur logique, de la gradience et de l'activation, cette limite est inquiétante.
 
-bfloat16 est la réponse de Google au problème de portée de float16. Il a le même exponent de 8 bits que float32 (même portée, jusqu'à 3,4e38) mais seulement 7 bits mantissa (moins de précision que float16). Pour l'entraînement des réseaux neuronaux, la portée compte plus que la précision, de sorte que bfloat16 gagne généralement.
+bfloat16 est un programme proposé par Google pour répondre aux questions de float16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
-### Pourquoi 0,1 + 0,2 ! = 0,3
+### Pourquoi 0,1 + 0,2 ! = 0,3 ? Pourquoi 0,1 + 0,2 ! = 0,3)
 
-Le nombre 0.1 ne peut pas être représenté exactement dans un point flottant binaire.
+La valeur 0.1  ne peut pas être précisée avec un nombre de points de débit de 2 − 2, c'est un petit nombre en cycle:
 
+```text
+0.1 的二进制形式 = 0.0001100110011001100110011...（无限循环）
 ```
-0.1 in binary = 0.0001100110011001100110011... (repeating forever)
-```
 
-Float32 réduit cette somme à 23 bits de mantissa. La valeur stockée est d'environ 0,100000001490116. De même, 0,2 est stockée comme environ 0,200000002980232.
+Float32 a été coupé à 23 places, la valeur de stockage est d'environ 0,100000001490116 .
 
-```
-In Python:
+```text
+在 Python 中：
 >>> 0.1 + 0.2
 0.30000000000000004
 
@@ -72,124 +72,126 @@ In Python:
 False
 ```
 
-Cela importe pour ML parce que:
+Ceci est important pour l'apprentissage automatique, car:
 
-1. Les comparaisons de pertes comme `if loss < threshold`peut donner de mauvaises réponses
-2. L'accumulation de nombreuses petites valeurs (actualisations graduelles sur des milliers d'étapes) dérive de la somme réelle
-3. Les tests de vérification et de reproductibilité échouent si vous comparez les floats avec `==`
+1.  similaire `if loss < threshold`Les pertes de la comparaison peuvent donner des résultats erronés
+2. 累加大量小数值 (000) 步梯度更新) 会偏离真实总和 (à partir du point de vue de la réalité)
+3. Si vous utilisez `==`Comparer les échecs des tests de réussite et de réplique
 
-La solution: ne comparez jamais les flottants avec `==`- Utilisez`abs(a - b) < epsilon`ou `math.isclose()`- Je suis désolé .
+修复方法: ne pas utiliser `==`Comparé à l'utilisation`abs(a - b) < epsilon`Ou `math.isclose()`Il y a une autre.
 
-### L'annulation catastrophique
+### 灾难性消减 (annulation catastrophique)
 
-Lorsque vous soustraisez deux nombres de points flottants presque égaux, les chiffres significatifs s'annulent et vous êtes laissé avec le bruit arrondissant promu à des chiffres de premier plan.
+Lorsque le nombre de points de décalage de deux points presque égaux diminue, les nombres efficaces se neutralisent mutuellement, le reste du bruit de décalage devient le nombre de points de décalage de la résultat.
 
-```
-a = 1.0000001    (stored as 1.00000011920929 in float32)
-b = 1.0000000    (stored as 1.00000000000000 in float32)
+```text
+a = 1.0000001    （在 float32 中存储为 1.00000011920929）
+b = 1.0000000    （在 float32 中存储为 1.00000000000000）
 
-True difference:  0.0000001
-Computed:         0.00000011920929
+真实差值：        0.0000001
+计算结果：        0.00000011920929
 
-Relative error: 19.2%
-```
-
-C'est une erreur relative de 19% d'une seule soustraction.
-
-- Compute la variance des données avec une moyenne élevée: `E[x^2] - E[x]^2`lorsque E[x] est grand
-- Soustraire des probabilités de logement presque égales
-- Compute les gradients de différence finie avec un epsilon trop petit
-
-La solution: réorganiser les formules pour éviter de soustraire de grands nombres presque égaux. Pour la variance, utilisez l'algorithme Welford ou centrez les données en premier. Pour les probabilités de journaux, travaillez dans l'espace de journaux tout au long.
-
-### Surflux et sousflux
-
-Le surcoulant se produit lorsqu'un résultat est trop grand pour être représenté.
-
-```
-Float32 boundaries:
-  Maximum:  3.4028235e+38
-  Minimum positive (normal): 1.175e-38
-  Minimum positive (denorm): 1.401e-45
-  Overflow:  anything > 3.4e38 becomes inf
-  Underflow: anything < 1.4e-45 becomes 0.0
+相对误差：19.2%
 ```
 
-Le `exp()`la fonction est la source principale de débordement dans le ML:
+Une réduction de la technique a produit une erreur relative de 19% dans l'apprentissage automatique, les opérations suivantes sont confrontées à ce problème:
 
-```
-exp(88.7)  = 3.40e+38   (barely fits in float32)
-exp(89.0)  = inf         (overflow)
-exp(-87.3) = 1.18e-38   (barely above underflow)
-exp(-104)  = 0.0         (underflow to zero)
+- - Je veux le faire .$\mathbb{E}[x^2] - \mathbb{E}[x]^2$ calculer la différence de moyenne de grande taille des données,$\mathbb{E}[x]$- C' est très grand .
+- Réduction de la probabilité de deux nombres presque égaux
+- Utilisation de l'epsilon  calcul limité
+
+修复方法: Modifier la formule, éviter deux nombres très grands et presque égaux en diminuant les nombres.
+
+### (Supérieur et inférieur)
+
+≈ résultats de plus en plus grands et moins grands, et de plus en plus petits, c'est-à-dire que le nombre de nombres positifs plus petit et plus proche de zéro, se produisent en plus bas.
+
+```text
+Float32 边界：
+  最大值：  3.4028235e+38
+  最小正数（正规数）：1.175e-38
+  最小正数（非正规数）：1.401e-45
+  上溢：任何 > 3.4e38 的数变成 inf
+  下溢：任何 < 1.4e-45 的数变成 0.0
 ```
 
-Le `log()`La fonction se dirige dans l'autre sens:
+`exp()`La fonction est la principale source d'accès au machine learning:
 
+```text
+exp(88.7)  = 3.40e+38   （勉强在 float32 范围内）
+exp(89.0)  = inf         （上溢）
+exp(-87.3) = 1.18e-38   （仅略高于下溢边界）
+exp(-104)  = 0.0         （下溢为零）
 ```
+
+`log()`函数则在另一个方向触及边界:
+
+```text
 log(0.0)   = -inf
 log(-1.0)  = nan
-log(1e-45) = -103.3      (fine)
-log(1e-46) = -inf        (input underflowed to 0, then log(0) = -inf)
+log(1e-45) = -103.3      （正常）
+log(1e-46) = -inf        （输入下溢为 0，然后 log(0) = -inf）
 ```
 
-En ML, `exp()`apparaît dans les calculs softmax, sigmoid et probabilité. `log()`La combinaison de ces deux phénomènes est la différence entre les deux phénomènes.`log(exp(x))`C'est un champ de mines sans les bonnes astuces.
+Dans l'apprentissage automatique,`exp()`Il est présent dans le calcul de la température de la température de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle.`log()`Il y a aussi des différences entre les deux types de calculs.`log(exp(x))`Il y a peut-être une erreur.
 
-### Le truc du log-sum-exp
+### Pour les techniques numériques et indicielles (la "trique de log-sum-exp")
 
-L' informatique `log(sum(exp(x_i)))`Le risque est numériquement élevé.`x_i`est grande,`exp(x_i)`- Si tout le monde...`x_i`sont très négatifs, chaque`exp(x_i)`débits à zéro et `log(0)`est `-inf`- Je suis désolé .
+直接计算 `log(sum(exp(x_i)))`Il existe une valeur de risque.`x_i`Il est très grand.`exp(x_i)`Je vais le faire.`x_i`C'est un petit nombre négatif, chacun.`exp(x_i)`La ville est en train de s'effondrer.`log(0)`Oui `-inf`Il y a une autre.
 
-Le truc: soustraire la valeur maximale avant d'exposer.
+技巧是: prendre index avant de diminuer la valeur maximale.
 
-```
-log(sum(exp(x_i))) = max(x) + log(sum(exp(x_i - max(x))))
-```
-
-Pourquoi cela fonctionne-t-il: après soustraction `max(x)`, le plus grand exponent est `exp(0) = 1`- Aucun débordement n'est possible. Au moins un terme de la somme est 1, donc la somme est au moins 1, et`log(1) = 0`- Pas de sous-couleurs .`-inf`C'est possible.
-
-La preuve:
-
-```
-log(sum(exp(x_i)))
-= log(sum(exp(x_i - c + c)))                    (add and subtract c)
-= log(sum(exp(x_i - c) * exp(c)))               (exp(a+b) = exp(a)*exp(b))
-= log(exp(c) * sum(exp(x_i - c)))               (factor out exp(c))
-= c + log(sum(exp(x_i - c)))                    (log(a*b) = log(a) + log(b))
+```math
+\log\left(\sum_i \exp(x_i)\right) = \max(x) + \log\left(\sum_i \exp(x_i - \max(x))\right)
 ```
 
-Réglage `c = max(x)`et le débordement est éliminé.
+Résumé:`max(x)`后, la valeur de la fonction de l'indice la plus élevée est `exp(0) = 1`, impossible de surplus. Au moins un élément de la demande et de la demande est de 1, donc le total est au moins de 1, et`log(1) = 0`Je ne peux pas le faire.`-inf`Il y a une autre.
 
-Ce truc apparaît partout dans ML:
-- Normalité de la douceur maximale
-- Compteur de perte de l'entropie croisée
-- Summation de la probabilité de logement dans les modèles de séquences
-- mélange de Gaussiens
-- Inference variante
+ preuve:
 
-### Pourquoi Softmax a besoin du truc de soustraction max
-
-Softmax convertit les logits en probabilités:
-
-```
-softmax(x_i) = exp(x_i) / sum(exp(x_j))
+```math
+\begin{aligned}
+& \log\left(\sum_i \exp(x_i)\right) \\
+&= \log\left(\sum_i \exp(x_i - c + c)\right) && \text{(add and subtract } c\text{)} \\
+&= \log\left(\sum_i \exp(x_i - c) \cdot \exp(c)\right) && (\exp(a+b) = \exp(a) \cdot \exp(b)) \\
+&= \log\left(\exp(c) \cdot \sum_i \exp(x_i - c)\right) && \text{(factor out } \exp(c)\text{)} \\
+&= c + \log\left(\sum_i \exp(x_i - c)\right) && (\log(a \cdot b) = \log(a) + \log(b))
+\end{aligned}
 ```
 
-Sans le truc, les logits de [100, 101, 102] provoquent un débordement:
+设 `c = max(x)`, est éliminé.
 
+Cette technique est partout dans l'apprentissage automatique:
+- Softmax 归一化
+- 交叉损失计算
+- Probabilité de l'équation et du nombre de nombres dans le modèle de séquence
+- 高斯混合(Mixure de Gaussins)
+- 变分推断(Inference variationnelle)
+
+### Pourquoi Softmax  besoin de réduire la valeur maximale  Pourquoi Softmax a besoin du truc de soustraction max)
+
+Softmax va transformer la valeur logique en probabilité:
+
+```math
+\mathop{\mathrm{softmax}}(x_i) = \frac{\exp(x_i)}{\sum_j \exp(x_j)}
 ```
+
+Il est possible de trouver des solutions à la solution de la question.
+
+```text
 exp(100) = 2.69e43
 exp(101) = 7.31e43
 exp(102) = 1.99e44
 sum      = 2.99e44
 
-These overflow float32 (max ~3.4e38)? No, 2.69e43 < 3.4e38? Actually:
-exp(88.7) is already at the float32 limit.
-exp(100) = inf in float32.
+2.69e43 > 3.4e38，即 float32 的最大值，因此每一项都会上溢。
+exp(88.7) 已经达到 float32 的极限。
+在 float32 中，exp(100) = inf。
 ```
 
-Avec le truc, soustraire max ((x) = 102:
+Utilisez cette technique, réduire le maximum x = 102:
 
-```
+```text
 exp(100 - 102) = exp(-2) = 0.135
 exp(101 - 102) = exp(-1) = 0.368
 exp(102 - 102) = exp(0)  = 1.000
@@ -198,203 +200,203 @@ sum = 1.503
 softmax = [0.090, 0.245, 0.665]
 ```
 
-Les probabilités sont identiques, le calcul est sûr, ce n'est pas une optimisation, c'est une exigence de précision.
+La probabilité est la même, mais le calcul devient sûr.
 
-### NaN et Inf: détection et prévention
+### NaN 与 Inf:检测和预防(NaN et Inf: détection et prévention)
 
-`nan`(Pas un nombre) et `inf`(infini) se propage viralement par le calcul.`nan`dans une mise à jour de gradient fait le poids `nan`, qui produit toutes les sorties ultérieures `nan`L'entraînement est mort en une seule étape.
+`nan`(Non-numéro, pas un nombre)`inf`(无穷大,Infinity) 会在计算中不断传播――梯度更新中一个 `nan`Je vais faire le changement de pouvoir`nan`Chaque sortie est différente.`nan`L'entraînement ne fait qu'un pas et il ne fonctionne pas.
 
-Comment ?`inf`apparaît:
-- `exp()`d'un nombre positif important
-- Divise par zéro: `1.0 / 0.0`
-- `float32`débordement des accumulations
+`inf`Le mode de production:
+- Pour un grand nombre de références`exp()`
+- À partir de zéro:`1.0 / 0.0`
+- 累加中                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `float32`En haut
 
-Comment ?`nan`apparaît:
+`nan`Le mode de production:
 - `0.0 / 0.0`
 - `inf - inf`
 - `inf * 0`
-- `sqrt()`d'un nombre négatif
-- `log()`d'un nombre négatif
-- Toute arithmétique impliquant une`nan`
+- Pour le nombre négatif`sqrt()`
+- Pour le nombre négatif`log()`
+- Tout ce qui est concerné`nan`Le calcul
 
-Détection:
+检测:
 
 ```python
 import math
 
-math.isnan(x)       # True if x is nan
-math.isinf(x)       # True if x is +inf or -inf
-math.isfinite(x)    # True if x is neither nan nor inf
+math.isnan(x)       # x 为 nan 时返回 True
+math.isinf(x)       # x 为 +inf 或 -inf 时返回 True
+math.isfinite(x)    # x 既不是 nan 也不是 inf 时返回 True
 ```
 
-Stratégies de prévention:
+ stratégies de prévention:
 
-1. Les entrées de pinces à `exp()`Le numéro de la liste:`exp(clamp(x, -80, 80))`
-2. Ajouter l' epsilon aux dénominateurs: `x / (y + 1e-8)`
-3. Ajoutez de l' epsilon à l' intérieur `log()`Le numéro de la liste:`log(x + 1e-8)`
-4. Utiliser des implémentations stables (log-sum-exp, softmax stable)
-5. Coupe de grille pour éviter une explosion de poids
-6. Vérifiez pour `nan`- Je suis là.`inf`après chaque passage avant lors du débogage
+1.  limite `exp()`La portée de l'entrée:`exp(clamp(x, -80, 80))`
+2. Dans le groupe d'épouse:`x / (y + 1e-8)`
+3. Dans le`log()`Je suis en train de faire une émission.`log(x + 1e-8)`
+4. Utilisation de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en
+5. Utilisez le gradient de coupe pour éviter une explosion de poids.
+6. 调试时在每次前向传播后检查 `nan`- Je suis là.`inf`
 
-### Vérifie des gradations numériques
+### Numéro de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
 
-Les gradients analytiques (de la propagation en arrière) peuvent avoir des bugs.
+Le taux de résolution de la propagation de l'information peut être déficient.
 
-La formule de différence centrée:
+Le nombre de personnes concernées
 
-```
-df/dx ~= (f(x + h) - f(x - h)) / (2h)
-```
-
-C'est O(h^2) précis, beaucoup mieux que la différence avant `(f(x+h) - f(x)) / h`qui est seulement O(h).
-
-Le choix de h: trop grand et l'approximation est erronée.`h = 1e-5`à `1e-7`C'est typique.
-
-Le contrôle: calculer la différence relative entre les gradients analytiques et numériques.
-
-```
-relative_error = |grad_analytical - grad_numerical| / max(|grad_analytical|, |grad_numerical|, 1e-8)
+```math
+\frac{df}{dx} \approx \frac{f(x + h) - f(x - h)}{2h}
 ```
 
-Règles générales:
-- relative_error < 1e-7: parfait, le gradient est correct
-- relative_error < 1e-5: acceptable, probablement correcte
-- relative_error > 1e-3: quelque chose ne va pas
-- relative_error > 1: le gradient est complètement erroné
+Il y a une différence de niveau.$O(h^2)$, loin de seulement .$O(h)$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $(f(x+h) - f(x)) / h$Il y a une autre.
 
-Vérifiez toujours les gradients lors de la mise en œuvre d'une nouvelle fonction de couche ou de perte. PyTorch fournit `torch.autograd.gradcheck()`Pour ça.
+选择 $h$Lorsque la conférence provoque une approximation, la conférence permet de réduire les conséquences.`h = 1e-5`À la`1e-7`Il y a une autre.
 
-### Formation à la précision mixte
+检查方法: différence relative entre la gradience de résolution et la gradience de valeur numérique.
 
-Les GPU modernes disposent d'un matériel spécialisé (Cores Tensor) qui compute les multiplications de matrice float16 2 à 8 fois plus rapidement que float32.
-
-```
-1. Maintain float32 master copy of weights
-2. Forward pass in float16 (fast)
-3. Compute loss in float32 (prevents overflow)
-4. Backward pass in float16 (fast)
-5. Scale gradients to float32
-6. Update float32 master weights
+```math
+\text{relative\_error} = \frac{\lvert \text{grad}_{\text{analytical}} - \text{grad}_{\text{numerical}} \rvert}{\max(\lvert \text{grad}_{\text{analytical}} \rvert, \lvert \text{grad}_{\text{numerical}} \rvert, 10^{-8})}
 ```
 
-Le problème avec la formation pure float16: les gradients sont souvent très petits (1e-8 ou plus). Float16 sous-flutes n'importe quoi en dessous de ~6e-8 à zéro. Votre modèle cesse d'apprendre parce que toutes les mises à jour de gradient sont zéro.
+经验规则:
+- relative_error < 1e-7: idéal, gradience correcte
+- relative_error < 1e-5: acceptable,大概正确
+- relative_error > 1e-3: existence problém
+- relative_error > 1: gradience complètement error
 
-La solution est de réduire les pertes:
+ réaliser une nouvelle fonction de couche ou de perte, toujours vérifier la échelle.`torch.autograd.gradcheck()`Il y a une autre.
 
+### 混合精度训练(Trainage de précision mixte)
+
+现代图形处理器 (GPU) avec des tenseurs de matériel spécialisés, calculer float16 矩阵乘法比 float32 快 2-8 倍──混合精度训练利用了这一点:
+
+```text
+1. 维护 float32 权重主副本
+2. 使用 float16 前向传播（速度快）
+3. 使用 float32 计算损失（防止上溢）
+4. 使用 float16 反向传播（速度快）
+5. 将梯度缩放至 float32
+6. 更新 float32 主权重
 ```
-1. Multiply loss by a large scale factor (e.g., 1024)
-2. Backward pass computes gradients of (loss * 1024)
-3. All gradients are 1024x larger (pushed above float16 underflow)
-4. Divide gradients by 1024 before updating weights
-5. Net effect: same update, but no underflow
+
+Le problème de la formation de la float16 est que le niveau est généralement très petit.
+
+La méthode de réparation est la réduction de la perte:
+
+```text
+1. 将损失乘以较大的缩放因子（如 1024）
+2. 反向传播计算 (loss * 1024) 的梯度
+3. 所有梯度增大为 1024 倍（推到 float16 下溢边界之上）
+4. 更新权重前，将梯度除以 1024
+5. 最终效果：更新相同，但不再下溢
 ```
 
-L'échelle dynamique de perte d'échelle ajuste automatiquement le facteur d'échelle. Commencez par une valeur importante (65536).`inf`Si N pas passent sans débordement, doubler.
+动态损失缩放 (Dynamic Loss Scaling) Automatisation de la réduction des facteurs.`inf`, on réduit à moitié; si continu $N$Il n'y a pas de dépassement, il y a du dépassement.
 
-### Bfloat16 contre Bfloat16: Pourquoi Bfloat16 gagne pour l'entraînement
+### bfloat16 vs float16: Pourquoi bfloat16 gagne pour l'entraînement)
 
+```text
+float16:   [1 位符号] [5 位指数]  [10 位尾数]
+bfloat16:  [1 位符号] [8 位指数]  [7 位尾数]
 ```
-float16:   [1 sign] [5 exponent]  [10 mantissa]
-bfloat16:  [1 sign] [8 exponent]  [7 mantissa]
-```
 
-bfloat16 a une précision plus élevée (10 bits mantissa vs 7) mais une portée limitée (max. ~65,504). bfloat16 a une précision inférieure mais une portée similaire à celle de float32 (max. ~3.4e38).
+float16 精度更高(尾数 10 位,而不是 7 位), mais la portée est limitée(la valeur maximale ~65,504)。bfloat16 精度更低, la portée est comparable à celle de float32 相同(la valeur maximale ~3.4e38)。
 
-Pour la formation des réseaux neuronaux:
+Pour l'entraînement en réseau:
 
-- Les activations et les logits dépassent régulièrement les 65 504 lors des pics d'entraînement.
-- L'échelle de perte est requise avec float16 mais généralement inutile avec bfloat16 car sa plage couvre le spectre de la magnitude des gradients.
-- bfloat16 est une simple troncation de float32: déposez les 16 bits inférieurs de la mantissa.
+- La valeur activée et la valeur logique sont souvent supérieures à 65 504 ∙ float16 会上溢, bfloat16 则能处理。
+- float16 需要损失缩放,bfloat16 ne nécessite généralement pas, car sa portée couvre la taille de la valeur de la taille.
+- bfloat16 est une simple section de float32: la partie inférieure du nombre de points de transition est simple, et la partie inférieure du nombre de points est inégalée.
 
-bfloat16 est préférable pour l'inférence où les valeurs sont limitées et où la précision est plus importante. bfloat16 est préférable pour l'entraînement où la portée est plus importante.
+推理(Inference) dans la valeur de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élément de l'élé
 
-### Le découpage de la graisse
+### - Je suis en train de faire une petite coupe.
 
-Les gradients explosants se produisent lorsque les gradients se développent de manière exponentielle à travers de nombreuses couches (communes dans les RNN, les réseaux profonds et les transformateurs).
+Le taux de croissance des niveaux de temps est très fréquent dans les réseaux neuraux récurrents et transformateurs.
 
-Deux types de coupures:
+两种剪裁方式:
 
-**Clip by value:**coller chaque élément de gradient de manière indépendante.
+**按值裁剪（Clip by Value）：**L'indépendance limite la portée de chaque élément de la dimension.
 
-```
+```text
 grad = clamp(grad, -max_val, max_val)
 ```
 
-Simple mais peut changer la direction du vecteur de gradient.
+Cette méthode est simple, mais peut changer la direction du gradient de l'émetteur.
 
-**Clip by norm:**étalonner l'ensemble du vecteur de gradient de manière à ce que sa norme ne dépasse pas un seuil.
+**按范数裁剪（Clip by Norm）：**缩放整个梯度向量, de sorte que sa fréquence ne dépasse pas 值.
 
-```
+```text
 if ||grad|| > max_norm:
     grad = grad * (max_norm / ||grad||)
 ```
 
-Il préserve la direction du gradient.`torch.nn.utils.clip_grad_norm_()`C'est le choix standard.
+Ça va garder une certaine orientation.`torch.nn.utils.clip_grad_norm_()`C'est ce que je fais, c'est aussi le standard.
 
-Vérités typiques: `max_norm=1.0`pour les transformateurs, `max_norm=0.5`pour RL, `max_norm=5.0`pour des réseaux plus simples.
+典型值:Transformateur 使用 `max_norm=1.0`,强化学习(Leurner à nouveau,RL) usage `max_norm=0.5`, plus simple de l'utilisation du réseau `max_norm=5.0`Il y a une autre.
 
-Le coup de gradient n'est pas un hack, c'est un mécanisme de sécurité.
+La taille de la température n'est pas un supplément temporaire, mais un mécanisme de sécurité. Sans elle, une série d'étapes inhabituelles pourrait produire une température suffisamment grande pour détruire les résultats de plusieurs semaines de formation.
 
-### Les couches de normalisation comme stabilisateurs numériques
+### 作为数值稳定器的归一化层(Normalization Layer comme stabilisateurs numériques)
 
-La normalisation de lot, la normalisation de couche et la normalisation du système de gestion des données sont généralement présentées comme des régularisateurs qui aident à la convergence des formations.
+La normalisation de la masse (BATCH) est généralement présentée comme un moyen de normalisation de la formation.
 
-Sans normalisation, les activations peuvent croître ou diminuer de façon exponentielle à travers les couches:
+ En cas de non-régulier, la valeur active peut augmenter ou diminuer après plusieurs niveaux:
 
-```
-Layer 1: values in [0, 1]
-Layer 5: values in [0, 100]
-Layer 10: values in [0, 10,000]
-Layer 50: values in [0, inf]
-```
-
-Normalité des récurrents et rééchelles d'activations à chaque couche:
-
-```
-LayerNorm(x) = (x - mean(x)) / (std(x) + epsilon) * gamma + beta
+```text
+第 1 层：数值范围 [0, 1]
+第 5 层：数值范围 [0, 100]
+第 10 层：数值范围 [0, 10,000]
+第 50 层：数值范围 [0, inf]
 ```
 
-Le `epsilon`(typiquement 1e-5) empêche la division par zéro lorsque toutes les activations sont identiques.`gamma`et `beta`Laissez le réseau restaurer toute l'échelle dont il a besoin.
+ Réunification à chaque couche de recentralement et d'accroissement de la valeur activée:
 
-Cela maintient les valeurs dans une plage numériquement sûre sur tout le réseau, empêchant à la fois le débordement dans le passage vers l'avant et l'explosion de gradient dans le passage vers l'arrière.
+```math
+\mathop{\mathrm{LayerNorm}}(x) = \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x) + \epsilon} \cdot \gamma + \beta
+```
 
-### Les bugs numériques ML communs
+`epsilon`(habituellement pour 1e-5) empêcher toutes les valeurs actives de se produire simultanément à partir de zéro.`gamma`et `beta`让网络恢复它需要的任意尺度──
 
-**Bug: Loss is NaN after a few epochs.**
-Cause: les logits sont devenus trop grands, la softmax a débordé ou le taux d'apprentissage est trop élevé et les poids divergent.
-Réparation: utilisez une douceur stable (soustraction maximale), réduisez le taux d'apprentissage, ajoutez une coupe de gradient.
+Cela permet de maintenir la valeur numérique de l'ensemble du réseau dans une zone de sécurité, tout en empêchant l'explosion de la température de propagation avant et contre.
 
-**Bug: Loss is stuck at log(num_classes).**
-Cause: les résultats du modèle sont des probabilités presque uniformes. Cela signifie souvent que les gradients disparaissent ou que le modèle n'apprend pas du tout.
-Réparation: vérifier que les étiquettes de données sont correctes, vérifier la fonction de perte, vérifier les RELU morts.
+### 常见机器学习数值缺陷(Common ML Numérique Bugs)
 
-**Bug: Validation accuracy is lower than expected by 1-3%.**
-Cause: précision mixte sans mise à l'échelle des pertes.
-Réparation: activer l'évolutivité dynamique des pertes ou passer à bfloat16.
+**缺陷：几个训练轮次后，损失变成 NaN。**
+原因: la valeur logique devient trop grande, la softmax est trop élevée; ou le taux d'apprentissage est trop élevé, le pouvoir de se développer.
+修复: utiliser stabilisé softmax (réduction de la valeur maximale), réduire le taux d'apprentissage, ajouter la taille de la taille).
 
-**Bug: Gradient norms are 0.0 for some layers.**
-Cause: neurones morts de ReLU (toutes les entrées négatives) ou sous-flux float16.
-Réparation: utiliser LeakyReLU ou GELU, utiliser l'échelle des gradients, vérifier l'initialisation du poids.
+**缺陷：损失停留在 log(num_classes)。**
+原因: modèle sort approximativement de la probabilité moyenne.
+修复: vérifier si l'étiquette de données est correcte, vérifier la fonction de perte de données, vérifier la régularité de la réaction.
 
-**Bug: Model works on one GPU but gives different results on another.**
-Cause: ordre d'accumulation de points flottants non déterministe. Les réductions parallèles de la GPU sont la somme de différents ordres sur différents matériels, et l'ajout de points flottants n'est pas associatif.
-Fix: accepter les petites différences (1e-6), ou définir `torch.use_deterministic_algorithms(True)`et acceptez la pénalité de vitesse.
+**缺陷：验证准确率比预期低 1-3%。**
+原因: Mixed precision non accompagnée de la vraie perte réduite.
+修复: activation de l'opération de réduction de la perte de mouvement, ou de changement à l'opération de mouvement de mouvement16。
 
-**Bug: `exp()` returns `inf` in loss computation.**
-Cause: les logits bruts sont passés à `exp()`sans le truc de soustraction maximale.
-Réparation: utilisation `torch.nn.functional.log_softmax()`qui implémentent log-sum-exp en interne.
+**缺陷：某些层的梯度范数为 0.0。**
+原因: RéLU 神经元失活 ((所有输入都为负), ou flotter16 下溢。
+修复: utiliser LeakyReLU ou GELU, utiliser gradience réduite, inspection权重初始化
 
-**Bug: Training diverges after switching from float32 to float16.**
-Cause: float16 ne peut pas représenter des magnitudes de gradient inférieures à 6e-8 ou des activations supérieures à 65,504.
-Réparation: utiliser une précision mixte avec une mise à l'échelle des pertes (AMP) ou utiliser bfloat16 à la place.
+**缺陷：模型在一个 GPU 上正常，在另一个上得到不同结果。**
+原因: la séquence de l'élément de commande est incertaine.
+修复: accepter小差异(1e-6), ou mettre en place `torch.use_deterministic_algorithms(True)`Il n'accepte pas la perte de vitesse.
+
+**缺陷：损失计算中的 `exp()` 返回 `inf`。**
+原因:未经减减最大值处理,就将原始逻辑值传给 `exp()`Il y a une autre.
+修复: utilisation interne réalisée des techniques de contre-numéros et d'indices `torch.nn.functional.log_softmax()`Il y a une autre.
+
+**缺陷：从 float32 切换到 float16 后训练发散。**
+原因:float16 无法表示低于 6e-8 的梯度幅值,或高于 65,504 的激活值──
+修复: utiliser avec le défaut de réduction de l'auto-mixte d'épreuve de précision mixte automatique, AMP), ou modifier l'utilisation de bfloat16。
 
 ```figure
 logsumexp-stability
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: démontrer les limites de précision des points flottants
+### 第 1 步:演示浮点精度限制(Étape 1: démontrer les limites de précision du point flottant)
 
 ```python
 print("=== Floating Point Precision ===")
@@ -403,7 +405,7 @@ print(f"0.1 + 0.2 == 0.3? {0.1 + 0.2 == 0.3}")
 print(f"Difference: {(0.1 + 0.2) - 0.3:.2e}")
 ```
 
-### Étape 2: Implémentation naïve contre stable softmax
+### 第 2 步: réaliser la simplicité avec un softmax stable
 
 ```python
 import math
@@ -425,10 +427,10 @@ print(f"Stable: {softmax_stable(safe_logits)}")
 
 dangerous_logits = [100.0, 101.0, 102.0]
 print(f"Stable: {softmax_stable(dangerous_logits)}")
-# softmax_naive(dangerous_logits) would return [nan, nan, nan]
+# softmax_naive(dangerous_logits) 会返回 [nan, nan, nan]
 ```
 
-### Étape 3: mettre en œuvre un log-sum-exp stable
+### 第 3 步: réaliser un nombre et un indice stables
 
 ```python
 def logsumexp_naive(values):
@@ -444,10 +446,10 @@ print(f"Stable: {logsumexp_stable(safe):.6f}")
 
 large = [500.0, 501.0, 502.0]
 print(f"Stable: {logsumexp_stable(large):.6f}")
-# logsumexp_naive(large) returns inf
+# logsumexp_naive(large) 返回 inf
 ```
 
-### Étape 4: mettre en œuvre une entropie croisée stable
+### 第 4 步: réaliser un交叉 stable (Étapes 4: mettre en œuvre une entropie croisée stable)
 
 ```python
 def cross_entropy_naive(true_class, logits):
@@ -467,7 +469,7 @@ print(f"Naive:  {cross_entropy_naive(true_class, logits):.6f}")
 print(f"Stable: {cross_entropy_stable(true_class, logits):.6f}")
 ```
 
-### Étape 5: vérification des degrés
+### 第 5 étape: vérification de la qualité de l'échelle
 
 ```python
 def numerical_gradient(f, x, h=1e-5):
@@ -502,9 +504,9 @@ numerical = numerical_gradient(f, point)
 check_gradient(analytical, numerical)
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-### Simulation de précision mixte
+### 混合精度模拟 (simulation de précision mixte)
 
 ```python
 import struct
@@ -523,7 +525,7 @@ def simulate_bfloat16(x):
     return struct.unpack('f', repacked)[0]
 ```
 
-### Coupe de la coupe
+### - Je suis en train de faire une petite coupe.
 
 ```python
 def clip_by_norm(gradients, max_norm):
@@ -540,7 +542,7 @@ print(f"Clipped norm:  {math.sqrt(sum(g**2 for g in clipped)):.2f}")
 print(f"Direction preserved: {[c/clipped[0] for c in clipped]} == {[g/grads[0] for g in grads]}")
 ```
 
-### Détection de NaN/Inf
+### La détection de NaN/Inf
 
 ```python
 def check_tensor(name, values):
@@ -556,52 +558,64 @@ check_tensor("bad",  [1.0, float('nan'), 3.0])
 check_tensor("ugly", [1.0, float('inf'), 3.0])
 ```
 
-Regardez !`code/numerical.py`pour des mises en œuvre complètes avec toutes les situations de bord démontrées.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `code/numerical.py`文件 `code/numerical.ts`est une version portée de typeScript de la même fonction et de l'expression.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `code/numerical.py`avec une douceur stable, une log-sum-exp, une entropie croisée, une vérification des gradients et une simulation de précision mixte
-- `outputs/prompt-numerical-debugger.md`pour le diagnostic de la NA/INF et des problèmes numériques dans la formation
+Le programme de formation
+- `code/numerical.py`: contient une stabilisation de la douceur maxime, des contre-numéros et des indices, des intersections, des échelles de contrôle et des simulations de précision mixte
+- `outputs/prompt-numerical-debugger.md`: pour le diagnostic des questions de NaN/Inf et de valeur
 
-Ces mises en œuvre stables se réapparaissent à la phase 3 lors de la construction de la boucle de formation et à la phase 4 lors de la mise en œuvre de mécanismes d'attention.
+Ces stables réalisations seront à nouveau utilisées à la phase 3 de la construction du cycle de formation à la phase 4 de la réalisation du mécanisme d'attention à la fois.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Catastrophic cancellation.**Comptez la variance de [1000000.0, 1000001.0, 1000002.0] en utilisant la formule naïve `E[x^2] - E[x]^2`Comparer les erreurs avec la variance réelle (0,6667).
+1. **灾难性消减。**Utilisez float32 和朴素公式 $\mathbb{E}[x^2] - \mathbb{E}[x]^2$計算 [1000000.0, 1000001.0, 1000002.0] 的方差,再用 Welford 在线算法计算──将误差与真实方差(0.6667) 对比──
 
-2. **Precision hunt.**Trouvez la plus petite valeur positive float32 `x`comme ça .`1.0 + x == 1.0`C'est la machine epsilon, vérifiez qu'elle correspond.`numpy.finfo(numpy.float32).eps`- Je suis désolé .
+2. **寻找精度边界。**Trouver la valeur minimale correcte float32 dans Python `x`,使 `1.0 + x == 1.0`C'est la machine qui fait le test.`numpy.finfo(numpy.float32).eps`Une seule.
 
-3. **Log-sum-exp edge cases.**Testez votre`logsumexp_stable`La fonction fonction de l'indicateur est de type: a) toutes les valeurs sont égales, b) une valeur est beaucoup plus grande que les autres, c) toutes les valeurs sont très négatives (-1000).
+3. **对数和指数的边界情况。**Utilisation de l'épreuve`logsumexp_stable`函数: (a) 所有值相等; (b) 一个值远大于其余值; (c) 所有值都是很小的负数; (d) 1000) △验证它能在简单版本失败的情况下给出正确结果.
 
-4. **Gradient checking a neural network layer.**Implémenter une seule couche linéaire `y = Wx + b`et son passage analytique à l'arrière.`numerical_gradient`pour vérifier la précision d'une matrice de poids 3x2.
+4. **检查神经网络层的梯度。** réaliser une ligne de couche `y = Wx + b` et son résolution contre direction ⋅ à une 3x2 权重矩阵, usage `numerical_gradient`验证正确性──
 
-5. **Loss scaling experiment.**Simuler l'entraînement avec float16: créer des gradients aléatoires dans la plage [1e-9, 1e-3], convertir en float16, et mesurer quelle fraction devient zéro.
+5. **损失缩放实验。**模拟 float16 训练: créer une échelle de mesure de [1e-9, 1e-3], se transformer en float16, la mesure se transforme en proportion de zéro── puis appliquer le perte de valeur réduite(乘以 1024), se transformer en float16, se réduire à nouveau, se réévaluer à nouveau en proportion de zéro−value──
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。**Dans le même temps,`np.float32`转换 ces trois valeurs, puis调用 `variance_naive`et `welford_variance`◊ float32 中接近 $10^{12}$La distance de valeur est supérieure à 1, donc les résultats prévus seront plus éloignés de 0,6667, tandis que les résultats Welford seront très proches.
+
+**练习 2。**De `x = np.float32(1.0)`開始, dans la satisfaction `np.float32(1.0) + x != np.float32(1.0)`时不断减半──始终保持所有数值为 float32,然后将最后一个仍然能改变总和的值与 `numpy.finfo(numpy.float32).eps`(即 $2^{-23}$Il est également possible de faire des observations.
+
+**练习 3。**Pour chaque résultat.$n$个相等的值 $c$, pour le résultat$c + \ln n$Pour une situation de grande valeur, le résultat approche cette valeur. Pour une valeur proche de -1000, le résultat approche.$-1000 + \ln n$, et `logsumexp_naive`Je reviendrai .`-inf`, parce que chaque indice est inférieur à 0.
+
+**练习 4。**Pour les pertes$L$$y = Wx + b$, le poids$W$La température est la température de l'étage supérieur et la température de l'étage supérieur.$x$Les pertes de l'équipement sont en cours de développement.$W$ 调用 `numerical_gradient`Il a donné les deux résultats.`check_gradient`Il y a une autre.
+
+**练习 5。**Utilisation `10 ** np.random.uniform(-9, -3, n)`Dans les mesures de taille, l'échantillonnage est effectué.`np.float16`转换──Float16 无法保留低于约 $6 \times 10^{-8}$La valeur de l'expérience est donc de 0, alors que la valeur de l'expérience est de 0,0 après 1024.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| IEEE 754 | "The float standard" | International standard defining binary floating point formats, rounding rules, and special values (inf, nan). Every modern CPU and GPU implements it. |
-| Machine epsilon | "The precision limit" | The smallest value e such that 1.0 + e != 1.0 in a given float format. For float32, it is about 1.19e-7. |
-| Catastrophic cancellation | "Precision loss from subtraction" | When subtracting nearly equal floating point numbers, significant digits cancel and rounding noise dominates the result. |
-| Overflow | "Number too big" | A result exceeds the maximum representable value and becomes inf. exp(89) overflows float32. |
-| Underflow | "Number too small" | A result is closer to zero than the smallest representable positive number and becomes 0.0. exp(-104) underflows float32. |
-| Log-sum-exp trick | "Subtract the max first" | Computing log(sum(exp(x))) by factoring out exp(max(x)) to prevent overflow and underflow. Used in softmax, cross-entropy, and log-probability math. |
-| Stable softmax | "Softmax that does not explode" | Subtracting max(logits) before exponentiating. Numerically identical result, no overflow possible. |
-| Gradient checking | "Verify your backprop" | Comparing analytical gradients from backpropagation against numerical gradients from finite differences to catch implementation bugs. |
-| Mixed precision | "Float16 forward, float32 backward" | Using lower-precision floats for speed-critical operations and higher-precision floats for numerically sensitive operations. Typical speedup is 2-3x. |
-| Loss scaling | "Prevent gradient underflow" | Multiplying the loss by a large constant before backprop so gradients stay in float16's representable range, then dividing by the same constant before weight updates. |
-| bfloat16 | "Brain floating point" | Google's 16-bit format with 8 exponent bits (same range as float32) and 7 mantissa bits (less precision than float16). Preferred for training. |
-| Gradient clipping | "Cap the gradient norm" | Scaling the gradient vector so its norm does not exceed a threshold. Prevents exploding gradients from ruining weights. |
-| NaN | "Not a Number" | Special float value from undefined operations (0/0, inf-inf, sqrt(-1)). Propagates through all subsequent arithmetic. |
-| Inf | "Infinity" | Special float value from overflow or division by zero. Can combine to produce NaN (inf - inf, inf * 0). |
-| Numerical gradient | "Brute force derivative" | Approximating a derivative by evaluating f(x+h) and f(x-h) and dividing by 2h. Slow but reliable for verification. |
+| IEEE 754 | “浮点标准” | 定义二进制浮点格式、舍入规则和特殊值（inf、nan）的国际标准。所有现代中央处理器（Central Processing Unit，CPU）与 GPU 都实现了它。 |
+| 机器精度（Machine Epsilon） | “精度极限” | 给定浮点格式中，使 $1.0 + e \ne 1.0$ 成立的最小值 $e$。对 float32 约为 1.19e-7。 |
+| 灾难性消减（Catastrophic Cancellation） | “减法导致精度损失” | 两个几乎相等的浮点数相减时，有效数字抵消，舍入噪声主导结果。 |
+| 上溢（Overflow） | “数字太大” | 结果超出最大可表示值，变成 inf。exp(89) 会使 float32 上溢。 |
+| 下溢（Underflow） | “数字太小” | 结果比最小可表示正数更接近零，变成 0.0。exp(-104) 会使 float32 下溢。 |
+| 对数和指数技巧（Log-Sum-Exp Trick） | “先减去最大值” | 计算 $\log(\sum \exp(x))$ 时提出 $\exp(\max(x))$，防止上溢和下溢。用于 softmax、交叉熵与对数概率运算。 |
+| 稳定 softmax（Stable Softmax） | “不会爆炸的 softmax” | 取指数前减去 $\max(\text{logits})$。结果在数值上相同，且不可能上溢。 |
+| 梯度检查（Gradient Checking） | “验证反向传播” | 对比反向传播得到的解析梯度与有限差分得到的数值梯度，发现实现缺陷。 |
+| 混合精度（Mixed Precision） | “Float16 前向，float32 反向” | 对速度关键运算使用低精度浮点数，对数值敏感运算使用高精度浮点数。典型加速比为 2-3 倍。 |
+| 损失缩放（Loss Scaling） | “防止梯度下溢” | 反向传播前将损失乘以大常数，使梯度落在 float16 可表示范围内；更新权重前再除以同一常数。 |
+| bfloat16 | “Brain 浮点格式（Brain Floating Point）” | Google 的 16 位格式，包含 8 位指数（与 float32 范围相同）和 7 位尾数（精度低于 float16）。训练时优先使用。 |
+| 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 缩放梯度向量，使其范数不超过阈值，防止梯度爆炸破坏权重。 |
+| 非数（Not a Number，NaN） | “不是一个数” | 未定义运算（0/0、inf-inf、sqrt(-1)）产生的特殊浮点值，会传播到所有后续算术运算中。 |
+| 无穷大（Infinity，Inf） | “无穷大” | 上溢或除零产生的特殊浮点值，组合运算可能产生 NaN（inf - inf、inf * 0）。 |
+| 数值梯度（Numerical Gradient） | “暴力求导” | 计算 $f(x+h)$ 与 $f(x-h)$，将差值除以 $2h$ 来近似导数。速度慢，但用于验证可靠。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [What Every Computer Scientist Should Know About Floating-Point Arithmetic (Goldberg 1991)](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)- la référence définitive, dense mais complète
-- [Mixed Precision Training (Micikevicius et al., 2018)](https://arxiv.org/abs/1710.03740)-- le document de NVIDIA qui a introduit l' écaillage des pertes pour l' entraînement de float16
-- [AMP: Automatic Mixed Precision (PyTorch docs)](https://pytorch.org/docs/stable/amp.html)-- Guide pratique de la précision mixte dans PyTorch
-- [bfloat16 format (Google Cloud TPU docs)](https://cloud.google.com/tpu/docs/bfloat16)-- pourquoi Google a choisi ce format pour les TPU
-- [Kahan Summation (Wikipedia)](https://en.wikipedia.org/wiki/Kahan_summation_algorithm)-- algorithme pour réduire l'erreur d'arrondissement dans les sumes de points flottants
+- [每个计算机科学家都应了解的浮点运算知识（Goldberg，1991）](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)Le contenu est complet mais complet.
+- [混合精度训练（Micikevicius 等，2018）](https://arxiv.org/abs/1710.03740)NVIDIA  proposé float16  formation de la perte de capacité
+- [AMP：自动混合精度（PyTorch 文档）](https://pytorch.org/docs/stable/amp.html):PyTorch 混合精度实用指南
+- [bfloat16 格式（Google Cloud TPU 文档）](https://cloud.google.com/tpu/docs/bfloat16)Google Pourquoi Pourquoi TPU  Choisir ce format
+- [Kahan 求和（维基百科）](https://en.wikipedia.org/wiki/Kahan_summation_algorithm): réduire les points de recherche et de réduction des écarts

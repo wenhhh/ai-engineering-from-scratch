@@ -1,207 +1,207 @@
-# Le théorème de Bayes
+# Le théorème de Bayes)
 
-> La probabilité est ce que vous attendez, le théorème de Bayes est ce que vous apprenez.
+> 概率 décrire votre prévision; la théorie de Bayes décrire comment vous apprenez à partir de nouvelles informations.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1, Lesson 06 (Probability Fundamentals)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1，第 06 课（概率基础）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Appliquer le théorème de Bayes pour calculer les probabilités ultérieures à partir de prédécesseurs, de probabilités et de preuves
-- Construisez un classificateur de texte naïf Bayes à partir de zéro avec Laplace lissage et le calcul de l'espace log
-- Comparer l'estimation de MLE et de MAP et expliquer comment le MAP correspond à la régularisation de L2
-- Implementer une mise à jour séquentielle bayésienne à l'aide de préjôts conjugués bêta-binomial pour les tests A/B
+- Application de la théorie de la probabilité de l'expérience préalable et de l'expérience après l'expérience
+- De la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception simple à la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de la conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception de conception
+- Comparer avec le maximum de probabilité (MLE) avec le maximum de probabilité (MAP), expliquer le MAP  Comment faire face à L2
+- Utilisation de l'analyse de la base de données
 
-## Le problème
+## 问题(Le problème)
 
-Un test médical est à 99% exact, vous êtes positif, quelle est la probabilité que vous ayez la maladie ?
+Le taux d'exactitude d'un examen médical est de 99%... vos résultats sont positifs... quelle est la probabilité que vous soyez vraiment malade?
 
-La plupart des gens disent 99%. La vraie réponse dépend de la rareté de la maladie. Si 1 personne sur 10 000 en souffre, un résultat positif ne donne qu'environ 1% de chances de tomber malade. Les autres 99% des résultats positifs sont de fausses alarmes de personnes en bonne santé.
+La plupart des gens diront que 99%... la réponse réelle dépend de la rareté de cette maladie... si seulement 1 personne sur 10 000 est malade, la probabilité de résultat positif est d'environ 1%... les 99% restants sont dus à des erreurs de santé.
 
-Ce n'est pas une question de ruse. C'est le théorème de Bayes. Chaque filtre de spam, chaque diagnostic médical, chaque modèle d'apprentissage automatique qui quantifie l'incertitude utilise ce raisonnement exact. Vous commencez par une croyance. Vous voyez des preuves. Vous mettez à jour.
+Ce n'est pas un changement de cerveau, mais une théorie de Bayes. Chaque filtre à spam, système de diagnostic médical et modèle d'apprentissage automatique quantifié d'incertitude, utilise cette théorie: de la croyance à la croyance, observez la preuve, puis renouvelez la croyance.
 
-Si vous construisez des systèmes de machine à écrire sans comprendre cela, vous interpréterez mal les résultats des modèles, fixerez de mauvais seuils et vous enverrez des prédictions trop confiantes.
+Le fait de ne pas comprendre cela dans la construction d'un système d'apprentissage automatique conduit à une mauvaise interprétation du modèle, à une mise en valeur inappropriée et à une prédiction trop confiante.
 
-## Le concept
+## 概念(Le concept)
 
-### De la probabilité commune à Bayes
+### De la probabilité commune à Bayes)
 
-Vous savez déjà de la leçon 06 que la probabilité conditionnelle est:
+第 06 课已介绍, conditionnement概率为:
 
-```
-P(A|B) = P(A and B) / P(B)
-```
-
-Et symétriquement:
-
-```
-P(B|A) = P(A and B) / P(A)
+```math
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
 ```
 
-Les deux expressions partagent le même numérateur: P(A et B.
+Pour la première fois:
 
-```
-P(A and B) = P(A|B) * P(B) = P(B|A) * P(A)
-
-Therefore:
-
-P(A|B) = P(B|A) * P(A) / P(B)
+```math
+P(B \mid A) = \frac{P(A \text{ and } B)}{P(A)}
 ```
 
-C'est le théorème de Bayes, quatre quantités, une équation.
+∆ deux expressions ont les mêmes molécules:$P(A \text{ and } B)$❖ les faire reorganiser:
 
-### Les quatre parties
+```math
+\begin{aligned}
+P(A \text{ and } B) &= P(A \mid B) \cdot P(B) = P(B \mid A) \cdot P(A) \\[4pt]
+&\text{Therefore:} \\[4pt]
+P(A \mid B) &= \frac{P(B \mid A) \cdot P(A)}{P(B)}
+\end{aligned}
+```
 
-| Part | Name | What it means |
+C'est la théorie de Bélaïs: quatre quantités, un égal.
+
+### Les quatre parties)
+
+| 部分 | 名称 | 含义 |
 |------|------|---------------|
-| P(A\|B) | Posterior | Your updated belief about A after seeing evidence B |
-| P(B\|A) | Likelihood | How probable the evidence B is if A is true |
-| P(A) | Prior | Your belief about A before seeing any evidence |
-| P(B) | Evidence | Total probability of seeing B under all possibilities |
+| $P(A \mid B)$ | 后验（Posterior） | 观察证据 $B$ 后，对 $A$ 更新后的信念 |
+| $P(B \mid A)$ | 似然（Likelihood） | 如果 $A$ 为真，证据 $B$ 出现的可能性 |
+| $P(A)$ | 先验（Prior） | 观察任何证据之前，对 $A$ 的信念 |
+| $P(B)$ | 证据（Evidence） | 在所有可能情况下观察到 $B$ 的总概率 |
 
-Le terme preuve P(B) agit comme un normalisateur. Vous pouvez l'étendre en utilisant la loi de la probabilité totale:
+证项 $P(B)$起归一化作用── peut être utilisé la formule de probabilité totale pour le déployer:
 
-```
-P(B) = P(B|A) * P(A) + P(B|not A) * P(not A)
-```
-
-### Exemple de test médical
-
-Une maladie touche 1 personne sur 10 000. Le test est 99% précis (capture 99% des malades, donne de faux résultats 1% du temps).
-
-```
-P(sick)          = 0.0001     (prior: disease is rare)
-P(positive|sick) = 0.99       (likelihood: test catches it)
-P(positive|healthy) = 0.01    (false positive rate)
-
-P(positive) = P(positive|sick) * P(sick) + P(positive|healthy) * P(healthy)
-            = 0.99 * 0.0001 + 0.01 * 0.9999
-            = 0.000099 + 0.009999
-            = 0.010098
-
-P(sick|positive) = P(positive|sick) * P(sick) / P(positive)
-                 = 0.99 * 0.0001 / 0.010098
-                 = 0.0098
-                 = 0.98%
+```math
+P(B) = P(B \mid A) \cdot P(A) + P(B \mid \text{not } A) \cdot P(\text{not } A)
 ```
 
-Les tests préliminaires dominent, et même les tests précis donnent des résultats fausses.
+### 医学检测示例 (exemple de test médical)
 
-### Exemple de filtre à spam
+ 1 personne sur 10 000 est affectée par une maladie  Le taux de dépistage est de 99%  Le taux de dépistage est de 1% 
 
-Vous recevez un e-mail contenant le mot "loterie". Est-ce du spam?
-
-```
-P(spam)                = 0.3      (30% of email is spam)
-P("lottery"|spam)      = 0.05     (5% of spam emails contain "lottery")
-P("lottery"|not spam)  = 0.001    (0.1% of legitimate emails contain "lottery")
-
-P("lottery") = 0.05 * 0.3 + 0.001 * 0.7
-             = 0.015 + 0.0007
-             = 0.0157
-
-P(spam|"lottery") = 0.05 * 0.3 / 0.0157
-                  = 0.955
-                  = 95.5%
-```
-
-Un mot change la probabilité de 30% à 95,5%. Un vrai filtre de spam applique Bayes sur des centaines de mots simultanément.
-
-### Bayes naïf: supposition d'indépendance
-
-Naïve Bayes étend cela à plusieurs caractéristiques en supposant que toutes les caractéristiques sont conditionnellement indépendantes étant donné la classe:
-
-```
-P(class | feature_1, feature_2, ..., feature_n)
-  = P(class) * P(feature_1|class) * P(feature_2|class) * ... * P(feature_n|class)
-    / P(feature_1, feature_2, ..., feature_n)
+```math
+\begin{aligned}
+P(\text{sick}) &= 0.0001 \quad \text{(prior: disease is rare)} \\
+P(\text{positive} \mid \text{sick}) &= 0.99 \quad \text{(likelihood: test catches it)} \\
+P(\text{positive} \mid \text{healthy}) &= 0.01 \quad \text{(false positive rate)} \\[6pt]
+P(\text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) + P(\text{positive} \mid \text{healthy}) \cdot P(\text{healthy}) \\
+&= 0.99 \cdot 0.0001 + 0.01 \cdot 0.9999 \\
+&= 0.000099 + 0.009999 \\
+&= 0.010098 \\[6pt]
+P(\text{sick} \mid \text{positive}) &= P(\text{positive} \mid \text{sick}) \cdot P(\text{sick}) / P(\text{positive}) \\
+&= 0.99 \cdot 0.0001 / 0.010098 \\
+&= 0.0098 \\
+&= 0.98\%
+\end{aligned}
 ```
 
-La partie "naïve" est l'hypothèse d'indépendance. Dans le texte, les occurrences de mots ne sont pas indépendantes ("New" et "York" sont corrélés). Mais l'hypothèse fonctionne étonnamment bien dans la pratique parce que le classifiant ne doit que classer les classes, pas produire des probabilités calibrées.
+Les résultats positifs sont également plus positifs que les résultats négatifs. C'est la raison pour laquelle les médecins exigent une confirmation de nouveau.
 
-Comme le dénominateur est le même pour toutes les classes, vous pouvez le sauter et simplement comparer les numérateurs:
+### 垃圾邮件过示例(Exemple de filtre à spam)
 
-```
-score(class) = P(class) * product of P(feature_i | class)
-```
+Vous avez reçu un courrier contenant le mot "loterie" ?
 
-Choisissez la classe avec le score le plus élevé.
-
-### Évaluation maximale de probabilité (MLE)
-
-Comment obtenir la P "feature " (class de fonctionnement) des données de formation ?
-
-```
-P("free"|spam) = (number of spam emails containing "free") / (total spam emails)
-```
-
-C'est MLE: choisissez les valeurs de paramètre qui rendent les données observées les plus probables. Vous maximiserez la fonction de probabilité, qui pour les comptes discrets se réduit à la fréquence relative.
-
-Problème: si un mot n'apparaît jamais dans le spam pendant la formation, MLE lui donne une probabilité zéro. Un mot invisible tue l'ensemble du produit.
-
-```
-P(word|class) = (count(word, class) + 1) / (total_words_in_class + vocabulary_size)
+```math
+\begin{aligned}
+P(\text{spam}) &= 0.3 \quad \text{(30\% of email is spam)} \\
+P(\text{"lottery"} \mid \text{spam}) &= 0.05 \quad \text{(5\% of spam emails contain "lottery")} \\
+P(\text{"lottery"} \mid \text{not spam}) &= 0.001 \quad \text{(0.1\% of legitimate emails contain "lottery")} \\[6pt]
+P(\text{"lottery"}) &= 0.05 \cdot 0.3 + 0.001 \cdot 0.7 \\
+&= 0.015 + 0.0007 \\
+&= 0.0157 \\[6pt]
+P(\text{spam} \mid \text{"lottery"}) &= 0.05 \cdot 0.3 / 0.0157 \\
+&= 0.955 \\
+&= 95.5\%
+\end{aligned}
 ```
 
-Ajouter 1 à chaque compte assure qu'aucune probabilité n'est jamais nulle.
+Un mot a tendance à passer de 30% à 95,5%.
 
-### Le maximum a posteriori (MAP)
+### 朴素贝叶斯: l'indépendance de la société
 
-MLE pose la question: quels paramètres maximisent les paramètres de données P ?
+La simple hypothèse de Bayes est que, après une catégorie donnée, tous les traits sont indépendants, ce qui élargit la méthode à plusieurs traits:
 
-Le MAP pose la question: quels paramètres maximisent les paramètres P  dans les données ?
-
-Selon le théorème de Bayes:
-
-```
-P(parameters|data) proportional to P(data|parameters) * P(parameters)
+```math
+P(\text{class} \mid \text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n) = \frac{P(\text{class}) \cdot P(\text{feature}_1 \mid \text{class}) \cdot P(\text{feature}_2 \mid \text{class}) \cdots P(\text{feature}_n \mid \text{class})}{P(\text{feature}_1, \text{feature}_2, \ldots, \text{feature}_n)}
 ```
 
-Le MAP ajoute un prior sur les paramètres eux-mêmes. Si vous pensez que les paramètres devraient être petits, vous le codez comme un prior qui pénalise les grandes valeurs.
+朴素指的就是独立性假设──文本中词语的出现并不独立──"New"与"York"相关)──但这个假设在实践中效果出奇地好,因为分类器只需要对类排序,而不必产生校准后的概率──
 
-| Estimation | Optimizes | ML equivalent |
+Comme toutes les classes de la même molécule, on peut ignorer la même molécule, mais seulement comparer:
+
+```math
+\text{score}(\text{class}) = P(\text{class}) \cdot \prod_i P(\text{feature}_i \mid \text{class})
+```
+
+选择得分最高的类──
+
+### Maximum estimation de probabilité, MLE)
+
+ Comment obtenir des données de formation $P(\text{feature} \mid \text{class})$Le nombre est de...
+
+```math
+P(\text{"free"} \mid \text{spam}) = \frac{\text{number of spam emails containing "free"}}{\text{total spam emails}}
+```
+
+C'est MLE: choisir la valeur paramétrique la plus probable de l'observation des données.
+
+ Le problème est: si un mot n'est jamais apparu dans le train de spam, MLE lui donne une probabilité de zéro.
+
+```math
+P(\text{word} \mid \text{class}) = \frac{\text{count}(\text{word}, \text{class}) + 1}{\text{total\_words\_in\_class} + \text{vocabulary\_size}}
+```
+
+∆ pour chaque chiffre plus 1, assurez-vous qu'il n'y a pas de probabilité de zéro.
+
+Dans toutes les formations, les mots qui n'ont pas été utilisés ne sont pas utilisés.`predict`Je vais le surpasser, car il ne fournit aucune preuve de ces deux catégories.
+
+### Maximum a posteriori,MAP)
+
+MLE 问: quels sont les paramètres qui peuvent être maximisés ?$P(\text{data} \mid \text{parameters})$- Je suis désolé .
+
+Question: quelles sont les variables qui peuvent être maximisées ?$P(\text{parameters} \mid \text{data})$- Je suis désolé .
+
+Selon la théorie de Bayes:
+
+```math
+P(\text{parameters} \mid \text{data}) \propto P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})
+```
+
+Si vous pensez que les paramètres devraient être plus petits, utilisez la punition pour exprimer cette conviction.
+
+| 估计方法 | 优化目标 | 机器学习中的对应方法 |
 |------------|-----------|---------------|
-| MLE | P(data\|params) | Unregularized training |
-| MAP | P(data\|params) * P(params) | L2 / L1 regularization |
+| MLE | $P(\text{data} \mid \text{params})$ | 不带正则化的训练 |
+| MAP | $P(\text{data} \mid \text{params}) \cdot P(\text{params})$ | L2 / L1 正则化 |
 
-### Bayésien et fréquentiste: la différence pratique
+### 贝叶斯学派与频率学派:实践差异 (Bayésien contre fréquentiste: la différence pratique)
 
-Les fréquentistes considèrent les paramètres comme des inconnus fixes. " Si je répetais cette expérience plusieurs fois, demandent- ils, que se passerait- il? "
+频率学派(Frequentist)将参数视为固定的未知量──他们问: Si vous répétiez cette expérience plusieurs fois, que se passerait-il?
 
-Les Bayésiens considèrent les paramètres comme des répartitions. " Compte tenu de ce que j'ai observé, que crois- je des paramètres? " demandent- ils.
+贝叶斯学派 (Bayésien) utilise la distribution pour indiquer les paramètres. Ils demandent:
 
-Pour la construction de systèmes ML, la différence pratique:
+Les différences réelles entre les deux sont les suivantes:
 
-| Aspect | Frequentist | Bayesian |
+| 方面 | 频率学派 | 贝叶斯学派 |
 |--------|-------------|----------|
-| Output | Point estimate | Distribution over values |
-| Uncertainty | Confidence intervals (about procedure) | Credible intervals (about parameter) |
-| Small data | Can overfit | Prior acts as regularization |
-| Computation | Usually faster | Often requires sampling (MCMC) |
+| 输出 | 点估计 | 数值上的分布 |
+| 不确定性 | 置信区间（Confidence Interval，针对过程） | 可信区间（Credible Interval，针对参数） |
+| 小样本数据 | 可能过拟合 | 先验起正则化作用 |
+| 计算 | 通常更快 | 常需要采样（马尔可夫链蒙特卡洛，Markov Chain Monte Carlo，MCMC） |
 
-La plupart des méthodes de production sont fréquentistes (SGD, estimations de points). Les méthodes bayésiennes brillent lorsque vous avez besoin d'une incertitude calibrée (décisions médicales, systèmes critiques pour la sécurité) ou lorsque les données sont rares (apprentissage à quelques coups, démarrage à froid).
+La plupart des méthodes de formation de machine dans l'environnement de production utilisent des méthodes de fréquence (SGD, point estimation) et lorsque vous avez besoin d'un certain type d'incertitude (médical, système de sécurité ou système clé), ou de la rareté de données (moins de cours), la méthode de base peut mieux jouer.
 
-### Pourquoi la pensée bayésienne est importante pour l'IM
+### Pourquoi la pensée bayésienne est importante pour l'apprentissage automatique)
 
-Le lien est plus profond que l' analogie:
+Ce type de contact n'est pas seulement:
 
-**Priors are regularization.**Un préalable gaussien sur les poids est la régularisation de L2. Un préalable de Laplace est L1. Chaque fois que vous ajoutez un terme de régularisation, vous faites une déclaration bayésienne sur les valeurs de paramètre que vous attendez.
+**先验就是正则化。**L'expérience de hauteur de poids à l'égard de la normalisation L2 et de la normalisation de la rapprochement à l'égard de la normalisation L1 sont des éléments de la méthode de l'expression de la valeur des paramètres prévus par l'expérience de la L2.
 
-**Posteriors are uncertainty.**Une seule probabilité prévue ne vous dit rien sur la confiance du modèle dans cette estimation.
+**后验表示不确定性。**La probabilité d'une seule prédiction ne peut pas vous dire combien le modèle a de chances d'avoir une idée de cette estimation.$P(\text{spam})$Dans les 0,8 à 0,95 之间.
 
-**Bayes updates are online learning.**Le postérieur d'aujourd'hui devient le prior de demain. Quand votre modèle voit de nouvelles données, il met à jour ses croyances progressivement au lieu de se réapproprier à partir de zéro.
+**贝叶斯更新就是在线学习。**Les expériences d'aujourd'hui deviennent les expériences de demain. Quand le modèle voit de nouveaux données, il augmente la confiance, sans avoir à se remettre en forme de zéro.
 
-**Model comparison is Bayesian.**Le critère Bayésien de l'information (BIC), la probabilité marginale et les facteurs Bayésiens utilisent tous le raisonnement Bayésien pour choisir entre des modèles sans sur-adaptation.
+**模型比较也是贝叶斯式的。**贝叶斯信息准则 (BIC) 边缘似然 (Réponse de la probabilité marginale) 及贝叶斯因子 (Beyes Factor) 均使用贝叶斯推理在模型之间做选择,同时避免过拟合──
 
 ```figure
 bayes-update
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Fonction du théorème de Bayes
+### 第 1 步: la fonction de calcul de Bayes
 
 ```python
 def bayes(prior, likelihood, false_positive_rate):
@@ -213,7 +213,7 @@ result = bayes(prior=0.0001, likelihood=0.99, false_positive_rate=0.01)
 print(f"P(sick|positive) = {result:.4f}")
 ```
 
-### Étape 2: Classificateur Bayes naïf
+### 第 2 步:朴素贝叶斯分类器(Étapes 2: Classifiateur naïf de Bayes)
 
 ```python
 import math
@@ -237,7 +237,7 @@ class NaiveBayes:
                 self.vocab.add(word)
 
     def predict(self, document):
-        words = document.lower().split()
+        words = [word for word in document.lower().split() if word in self.vocab]
         total_docs = sum(self.class_counts.values())
         vocab_size = len(self.vocab)
         best_class = None
@@ -254,9 +254,9 @@ class NaiveBayes:
         return best_class
 ```
 
-Les probabilités de logs empêchent le sous-flow. Multiplication de nombreuses petites probabilités produit des nombres trop petits pour un point flottant. La somme des probabilités de logs est numériquement stable et mathématiquement équivalente.
+Pour les probabilités de nombre, il est impossible de dire que les probabilités sont inférieures.
 
-### Étape 3: Trainer les données de spam
+### 第 3 步: utiliser le spam dans les données entraînement
 
 ```python
 train_docs = [
@@ -293,7 +293,7 @@ for msg in test_messages:
     print(f"  '{msg}' -> {classifier.predict(msg)}")
 ```
 
-### Étape 4: Examinez les probabilités apprises
+### Section 4 步:检查学得的概率(Étapes 4: Inspecter les probabilités apprises)
 
 ```python
 def show_top_words(classifier, cls, n=5):
@@ -313,9 +313,9 @@ print("\nTop ham words:")
 show_top_words(classifier, "ham")
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Les navires de ski-apprentissage prêts à la production
+Le programme de formation de la formation à la formation professionnelle est un outil de formation professionnelle.
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -333,142 +333,154 @@ for msg, pred in zip(test_messages, predictions):
     print(f"  '{msg}' -> {pred}")
 ```
 
-Le même algorithme. CountVectorizer gère la symbolisation et la construction du vocabulaire. MultinomialNB gère le smoothing et les probabilités de journaux en interne. Votre version à partir de zéro fait la même chose en 40 lignes.
+算法 identique──CountVectorizer  responsable分词和构建词表──MultinomialNB 内部处理平滑和对数概率──你从零编写的版本用40 行实现了同样的功能──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-La classe NaiveBayes construite ici démontre l'ensemble du pipeline: la tokenization, l'estimation de probabilité avec le lissage de Laplace, la prédiction de l'espace log.`code/bayes.py`fonctionne de bout en bout sans dépendances au-delà de la bibliothèque standard de Python.
+La catégorie NaiveBayes construite ici présente un processus complet: la probabilité d'estimation des mots, ainsi que la prédiction de l'espace numérique.`code/bayes.py`Le code de base est basé sur Python 标准库,可端到端运行──TypeScript 移植版位于 `code/bayes.ts`, également uniquement en utilisant Node 标准库。
 
-### Les prédécesseurs conjugaux
+### 共先验(Priors de conjugaison)
 
-Lorsque le précédent et le posterior appartiennent à la même famille de distributions, le prior est appelé "conjugé". Cela rend la mise à jour algébrique bayésienne propre - vous obtenez une forme fermée de l'arrière sans intégration numérique.
+Lorsque les premières expériences et les dernières expériences appartiennent au même groupe de distribution, ces premières expériences sont appelées 共先验── ce qui rend les bases de l'actualisation sur les nombres très simples: sans avoir besoin de numérotation, on peut obtenir des résultats finis.
 
-| Likelihood | Conjugate Prior | Posterior | Example |
+| 似然 | 共轭先验 | 后验 | 示例 |
 |-----------|----------------|-----------|---------|
-| Bernoulli | Beta(a, b) | Beta(a + successes, b + failures) | Coin flip bias estimation |
-| Normal (known variance) | Normal(mu_0, sigma_0) | Normal(weighted mean, smaller variance) | Sensor calibration |
-| Poisson | Gamma(a, b) | Gamma(a + sum of counts, b + n) | Modeling arrival rates |
-| Multinomial | Dirichlet(alpha) | Dirichlet(alpha + counts) | Topic modeling, language models |
+| 伯努利分布（Bernoulli） | $\text{Beta}(a, b)$ | $\text{Beta}(a + \text{successes}, b + \text{failures})$ | 估计硬币正面概率的偏差 |
+| 正态分布（Normal，方差已知） | $\text{Normal}(\mu_0, \sigma_0)$ | Normal(weighted mean, smaller variance) | 传感器校准 |
+| 泊松分布（Poisson） | $\text{Gamma}(a, b)$ | $\text{Gamma}(a + \text{sum of counts}, b + n)$ | 到达率建模 |
+| 多项分布（Multinomial） | $\text{Dirichlet}(\alpha)$ | $\text{Dirichlet}(\alpha + \text{counts})$ | 主题建模、语言模型 |
 
-Pourquoi cela importe: sans précédents conjugués, vous avez besoin de l'échantillonnage de Monte Carlo ou d'une inférence variationnelle pour approximer le posterior.
+Ceci est important: il n'y a pas de précédent, vous avez besoin de montage de l'échantillonnage de Monte Carlo) ou de la différence de conclusion de l'inference variationnelle) pour une expérience postérieure approximative.
 
-La répartition bêta est le précurseur conjugué le plus courant en pratique. Beta(a, b) représente votre croyance sur un paramètre de probabilité. La moyenne est a/(a+b). Plus a+b est grand, plus la répartition est concentrée (confiante).
+La distribution de bêta est la plus commune de la pratique.$\text{Beta}(a, b)$Exprimer votre conviction de la probabilité par paramètres, la valeur moyenne est $a/(a+b)$Il y a une autre.$a+b$Je suis un peu plus fort que toi.
 
-Cas particuliers de la période de Beta précédente:
-- Beta(1, 1) = uniforme. Vous n'avez pas d'opinion sur le paramètre.
-- Beta ((10, 10) = atteint le point culminant à 0,5. Vous croyez fermement que le paramètre est proche de 0,5.
-- Beta(1, 10) = dévié vers 0, vous pensez que le paramètre est petit.
+                                                                                                                                                                                                                                                              
+- $\text{Beta}(1, 1)$= 均分布──你对该参数没有偏见──
+- $\text{Beta}(10, 10)$= Le sommet se trouve à 0,5♦
+- $\text{Beta}(1, 10)$= 偏向0──你认为参数较小──
 
-La règle de mise à jour est très simple:
+更新规则非常简单:
 
+```math
+\begin{aligned}
+\text{Prior:} \quad & \text{Beta}(a, b) \\
+\text{Data:} \quad & s \text{ successes}, f \text{ failures} \\
+\text{Posterior:} \quad & \text{Beta}(a + s, b + f)
+\end{aligned}
 ```
-Prior:     Beta(a, b)
-Data:      s successes, f failures
-Posterior: Beta(a + s, b + f)
-```
 
-Pas d'intégrales, pas de prélèvement, juste d'addition.
+Il ne faut pas de poids, pas de prélèvement, il faut juste ajouter.
 
-### Mise à jour séquentielle bayésienne
+### 序贯贝叶斯更新(Mettre à jour séquentielle bayésienne)
 
-L'inférence bayésienne est naturellement séquentielle. Le postérieur d'aujourd'hui devient le prior de demain. C'est ainsi que les systèmes réels apprennent progressivement sans refaire tout le traitement des données historiques.
+Le système de l'apprentissage est le système de l'apprentissage en augmentation, sans avoir à refaire toutes les données historiques.
 
-Exemple concret: évaluer si une pièce est juste.
+具体例: estimation de l'équité d'une pièce de monnaie
 
-**Day 1: No data yet.**
-Commencez par Beta: 1, 1 -- un précurseur uniforme. Vous n'avez pas d'opinion.
-- Moyenne antérieure: 0,5
-- Le prior est plat à travers [0, 1]
+**第 1 天：尚无数据。**
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $\text{Beta}(1, 1)$Tu n'as pas de préférence.
+- Vérification moyenne: 0,5
+- Précédent expérience dans [0, 1]
 
-**Day 2: Observe 7 heads, 3 tails.**
-Le référentiel est le référentiel de la carte de crédit.
-- Moyenne postérieure: 8/12 = 0,667
-- Les preuves suggèrent que la pièce est orientée vers les têtes
+**第 2 天：观察到 7 次正面、3 次反面。**
+$\text{Posterior} = \text{Beta}(1 + 7, 1 + 3) = \text{Beta}(8, 4)$
+- 后验平均值:$8/12 = 0.667$
+- Les preuves montrent que la monnaie est orientée vers la droite
 
-**Day 3: Observe 5 more heads, 5 more tails.**
-Utilisez le postérieur d'hier comme le prior d'aujourd'hui.
-Le arrière est Beta(8 + 5, 4 + 5) = Beta(13, 9)
-- Moyenne postérieure: 13/22 = 0,591
-- Les nouvelles données équilibrées ont ramené l'estimation vers 0,5.
+**第 3 天：又观察到 5 次正面、5 次反面。**
+La première est celle d'hier.
+$\text{Posterior} = \text{Beta}(8 + 5, 4 + 5) = \text{Beta}(13, 9)$
+- 后验平均值:$13/22 = 0.591$
+- Les nouvelles données de l'équilibre actuel seront estimées à une position plus proche de 0,5.
 
 ```mermaid
 graph LR
-    A["Prior<br/>Beta(1,1)<br/>mean = 0.50"] -->|"7H, 3T"| B["Posterior 1<br/>Beta(8,4)<br/>mean = 0.67"]
-    B -->|"becomes prior"| C["Prior 2<br/>Beta(8,4)"]
-    C -->|"5H, 5T"| D["Posterior 2<br/>Beta(13,9)<br/>mean = 0.59"]
+    A["先验<br/>Beta(1,1)<br/>均值 = 0.50"] -->|"7 次正面，3 次反面"| B["后验 1<br/>Beta(8,4)<br/>均值 = 0.67"]
+    B -->|"成为先验"| C["先验 2<br/>Beta(8,4)"]
+    C -->|"5 次正面，5 次反面"| D["后验 2<br/>Beta(13,9)<br/>均值 = 0.59"]
 ```
 
-L'ordre des observations n'a pas d'importance. Beta(1,1) mis à jour avec les 12 têtes et 8 queues à la fois donne Beta(13, 9) - le même résultat. La mise à jour séquentielle et la mise à jour de lot sont mathématiquement équivalentes. Mais la mise à jour séquentielle vous permet de prendre des décisions à chaque étape sans stocker des données brutes.
+L'observation de la situation n'est pas importante.$\text{Beta}(1,1)$Encore une fois, 12 fois face à face et 8 fois face à face, et ça va être la même chose.$\text{Beta}(13, 9)$ Les mises à jour et les mises à jour en série sont équivalentes en mathématiques, mais les mises à jour en série ne nécessitent pas de stockage de données originales, et peuvent être prises à chaque étape.
 
-C'est la base de l'apprentissage en ligne dans les systèmes ML de production. L'échantillonnage de Thompson pour les bandits, les systèmes de recommandation incrémentielle et les détecteurs d'anomalies de streaming utilisent tous ce modèle.
+C'est la base de la production de systèmes d'apprentissage en ligne.
 
-### Connexion aux tests A/B
+### Avec A/B 测试的联系(Connection à A/B Testing)
 
-Les tests A/B sont des déductions bayésiennes déguisées.
+A/B test est une autre forme d'expression de la théorie de Bayes.
 
-Configuration: vous testez deux couleurs de boutons: la variante A (bleu) et la variante B (vert). Vous voulez savoir lequel obtient le plus de clics.
+场景: vous êtes en test dans deux versions: A (blue) et B (green),
 
-Le test Bayésien A/B:
+贝叶斯 A/B 测试:
 
-1. **Prior.**Commencez par Beta(1, 1) pour les deux variantes.
-2. **Data.**La variante A: 50 clics sur 1000 vues. La variante B: 65 clics sur 1000 vues.
-3. **Posteriors.**
-   - R: Beta(1 + 50, 1 + 950) = Beta(51, 951). La moyenne est de 0,051
-   - B: Beta(1 + 65, 1 + 935) = Beta(66, 936). La moyenne = 0,066
-4. **Decision.**Compute P ((B > A) -- la probabilité que le taux de conversion vrai de B est plus élevé que celui de A.
+1. **先验。**Deux versions sont disponibles .$\text{Beta}(1, 1)$Il n'y a pas de préférence.
+2. **数据。** version A:1000 fois dans une exposition de 50 fois...  version B:1000 fois dans une exposition de 65 fois...
+3. **后验。**
+   - A: $\text{Beta}(1 + 50, 1 + 950) = \text{Beta}(51, 951)$ valeur moyenne = 0,051
+   - B: $\text{Beta}(1 + 65, 1 + 935) = \text{Beta}(66, 936)$ valeur moyenne = 0,066
+4. **决策。**计算 $P(B > A)$, c'est-à-dire que le taux de conversion réel de B est supérieur à la probabilité de A.
 
-Le calcul de P (B) est difficile, mais Monte Carlo le rend trivial.
+解析计算 $P(B > A)$C'est difficile, mais le mode de mont Carlo le rend simple:
 
 ```
-1. Draw 100,000 samples from Beta(51, 951)  -> samples_A
-2. Draw 100,000 samples from Beta(66, 936)  -> samples_B
-3. P(B > A) = fraction of samples where B > A
+1. 从 Beta(51, 951) 抽取 100,000 个样本 -> samples_A
+2. 从 Beta(66, 936) 抽取 100,000 个样本 -> samples_B
+3. P(B > A) = 样本中 B > A 的比例
 ```
 
-Si P(B > A) > 0,95, vous expédez la variante B. Si elle est entre 0,05 et 0,95, vous continuez à collecter des données. Si P(B > A) < 0,05, vous expédez la variante A.
+Si $P(B > A) > 0.95$, sur la version B. Si entre 0,05 et 0,95, continuez à collecter les données.$P(B > A) < 0.05$, sur la version A.
 
-Les avantages par rapport aux tests A/B fréquentistes:
-- Vous obtenez une déclaration de probabilité directe: "il y a 97% de chances que B est meilleur"
-- Pas de confusion sur la valeur de p, pas de couverture "faut rejeter l'hypothèse nulle".
-- Vous pouvez vérifier les résultats à tout moment sans gonfler de taux de faux positifs (pas de "problème de recherche")
-- Vous pouvez intégrer des connaissances préalables (par exemple, des tests antérieurs suggèrent que les taux de conversion sont généralement de 3-8%)
+Par rapport à la fréquence des cours A/B 测试:
+-  obtenir une probabilité directe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+-  n'a pas de valeur de différence, ne doit pas nécessairement être contourné  impossible de refuser l'hypothèse originale  pour exprimer
+- Vous pouvez toujours voir le résultat sans augmenter le taux de faux positifs.
+- Les tests précédents montrent par exemple que le taux de conversion est généralement de 3 à 8%.
 
-| Aspect | Frequentist A/B | Bayesian A/B |
+| 方面 | 频率学派 A/B | 贝叶斯 A/B |
 |--------|----------------|--------------|
-| Output | p-value | P(B > A) |
-| Interpretation | "How surprising is this data if A=B?" | "How likely is B better than A?" |
-| Early stopping | Inflates false positives | Safe at any point (given a well-chosen prior and correctly specified model) |
-| Prior knowledge | Not used | Encoded as Beta prior |
-| Decision rule | p < 0.05 | P(B > A) > threshold |
+| 输出 | p 值 | $P(B > A)$ |
+| 解释 | “如果 A=B，这些数据有多出乎意料？” | “B 优于 A 的可能性有多大？” |
+| 提前停止 | 增加假阳性 | 可随时安全停止（前提是先验选择恰当且模型设定正确） |
+| 先验知识 | 不使用 | 编码为贝塔先验 |
+| 决策规则 | $p < 0.05$ | $P(B > A) > \text{threshold}$ |
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Multiple tests.**Un patient testé positif deux fois sur des tests indépendants (les deux 99% précis, prévalence de la maladie 1 sur 10.000).
+1. **多次检测。** un patient a été positif à deux tests indépendants  un taux de confirmation à deux tests est de 99%, un taux de maladie à un millier de milliers de personnes  un taux de confirmation à deux tests  un taux de confirmation à deux tests est de 99%.$P(\text{sick})$La première expérience du premier test sera considérée comme la première expérience du second test.
 
-2. **Smoothing impact.**Exécutez le classifiateur de spam avec des valeurs de lissage de 0.01, 0.1, 1.0 et 10.0. Comment les probabilités de mots supérieurs changent-elles?
+2. **平滑的影响。**Comment le taux de probabilité des mots le plus élevé change-t-il ? Quand un mot apparaît uniquement dans le courrier normal, que se passe-t-il ?
 
-3. **Add features.**Extension de la classe NaiveBayes pour utiliser également la longueur du message (courte/longue) comme fonctionnalité aux côtés du nombre de mots.
+3. **添加特征。**扩展 NaiveBayes 类,除词频外,也将消息长度(短/长) comme caractéristique.$P(\text{short} \mid \text{spam})$et $P(\text{short} \mid \text{ham})$, et les intégrer dans les résultats prévisionnels.
 
-4. **MAP by hand.**Compte tenu des données observées (7 têtes sur 10 lancements de pièces), calculer l'estimation du MAP du biais en utilisant un précédent Beta(2,2).
+4. **手算 MAP。**给定观测数据 ((10 fois抛硬币中的 7 fois正面), utiliser $\text{Beta}(2,2)$Avant de calculer la probabilité de la carte  estimation,并 avec MLE  estimation$7/10$) Comparer
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用 `bayes`Une fois obtenue la probabilité de test post-examen de la première fois, la probabilité de test post-examen est réutilisée comme première fois.`sequential_bayes(prior, likelihood, false_positive_rate, 2)`Il faut donner la même valeur, proche de 0,5
+
+**练习 2。**Pour chaque valeur, créer une.`NaiveBayes(smoothing=s)`, sur les mêmes données, et imprimer leurs propres`top_words`◊ Lorsque la valeur de l'écriture est de 0, la probabilité de la présence de mots dans le spam est de 0, donc son nombre n'est pas défini ◊
+
+**练习 3。**Statistique des messages ordinaires et des messages ordinaires, il y a plusieurs articles de courte durée, séparés par le nombre total de messages de chaque catégorie, et`predict`En plus de cette proportion, on examine si les deux probabilités de chaque catégorie sont égales ou non.
+
+**练习 4。**Pour le$\text{Beta}(\alpha, \beta)$La première expérience, la carte  estimation $\frac{h + \alpha - 1}{n + \alpha + \beta - 2}$- Je suis désolé.$h = 7$- Je suis là.$n = 10$, le résultat doit être entre MLE(0.7) et les premières expériences de nombre ((0.5) ⋅
+
+## 关键术语(Conditions clés)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prior | "My initial guess" | P(hypothesis) before observing evidence. In ML: the regularization term. |
-| Likelihood | "How well the data fits" | P(evidence\|hypothesis). How probable the observed data is under a specific hypothesis. |
-| Posterior | "My updated belief" | P(hypothesis\|evidence). The prior multiplied by the likelihood, then normalized. |
-| Evidence | "The normalizing constant" | P(data) across all hypotheses. Ensures the posterior sums to 1. |
-| Naive Bayes | "That simple text classifier" | A classifier that assumes features are independent given the class. Works well despite the false assumption. |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from unseen data. |
-| MLE | "Just use the frequencies" | Choose parameters that maximize P(data\|parameters). No prior. Can overfit with small data. |
-| MAP | "MLE with a prior" | Choose parameters that maximize P(data\|parameters) * P(parameters). Equivalent to regularized MLE. |
-| Log-probability | "Work in log space" | Using log(P) instead of P to avoid floating-point underflow when multiplying many small numbers. |
-| False positive | "A wrong alarm" | The test says positive, but the true state is negative. Drives the base rate fallacy. |
+| 先验（Prior） | “我的初始猜测” | 观察证据之前的 $P(\text{hypothesis})$。在机器学习中对应正则化项。 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{evidence} \mid \text{hypothesis})$。在特定假设下，观测数据出现的可能性。 |
+| 后验（Posterior） | “我更新后的信念” | $P(\text{hypothesis} \mid \text{evidence})$。先验乘以似然，再归一化。 |
+| 证据（Evidence） | “归一化常数” | 所有假设下的 $P(\text{data})$。保证后验之和为 1。 |
+| 朴素贝叶斯（Naive Bayes） | “那个简单的文本分类器” | 假设给定类别后特征独立的分类器。即使假设不成立，也能取得良好效果。 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加一个小计数，防止未见数据导致零概率。 |
+| 最大似然估计（MLE） | “直接用频率” | 选择最大化 $P(\text{data} \mid \text{parameters})$ 的参数。没有先验，数据少时可能过拟合。 |
+| 最大后验估计（MAP） | “带先验的 MLE” | 选择最大化 $P(\text{data} \mid \text{parameters}) \cdot P(\text{parameters})$ 的参数，等价于正则化 MLE。 |
+| 对数概率（Log-probability） | “在对数空间中计算” | 用 $\log(P)$ 代替 $P$，避免许多小数相乘时浮点下溢。 |
+| 假阳性（False Positive） | “误报” | 检测为阳性，但真实状态为阴性。它是基础概率谬误的成因。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [3Blue1Brown: Bayes' theorem](https://www.youtube.com/watch?v=HZGCoVF3YvM)- explication visuelle avec l'exemple du test médical
-- [Stanford CS229: Generative Learning Algorithms](https://cs229.stanford.edu/notes2022fall/cs229-notes2.pdf)- Bayes naïf et son lien avec les modèles discriminatoires
-- [Think Bayes](https://greenteapress.com/wp/think-bayes/)- livre gratuit, statistiques bayésiennes avec code Python
-- [scikit-learn Naive Bayes](https://scikit-learn.org/stable/modules/naive_bayes.html)- les mises en œuvre de la production et le moment de l'utilisation de chaque variante
+- [3Blue1Brown：贝叶斯定理](https://www.youtube.com/watch?v=HZGCoVF3YvM)- Expliquer avec des exemples de tests médicaux
+- [Stanford CS229：生成式学习算法](https://cs229.stanford.edu/main_notes.pdf)- la relation de la société à la société
+- [Think Bayes（贝叶斯思维）](https://greenteapress.com/wp/think-bayes/)- avec Python code de la bibliothèque statistique
+- [scikit-learn 朴素贝叶斯](https://scikit-learn.org/stable/modules/naive_bayes.html)- réalisation de la production et des situations d'utilisation de différentes variantes

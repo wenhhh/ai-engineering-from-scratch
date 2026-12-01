@@ -1,150 +1,152 @@
-# Règlement de chaîne et différenciation automatique
+# 链式法则与自动微分(Règle de la chaîne et différenciation automatique)
 
-> La règle de la chaîne est le moteur derrière chaque réseau neuronal qui apprend.
+> Chaque personne qui peut apprendre à utiliser un réseau de neurones, est séparé de la règle de la chaîne.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1, Lesson 04 (Derivatives & Gradients)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1，第 04 课（导数与梯度（Derivatives & Gradients））
+**Time:** 约 90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Construire un moteur autograd minimal (classe de valeur) qui enregistre les opérations et calcule les gradients via l'autodiff en mode inverse
-- Implémenter des passages vers l'avant et vers l'arrière à travers un graphique de calcul en utilisant le tri topologique
-- Construire et entraîner un perceptron multicouche sur XOR en utilisant uniquement le moteur autograd de zéro
-- Vérifiez la précision de l'auto-diffusion en utilisant la vérification des gradients contre les différences finites numériques
+- 构建最小自动求导(Autograd) engine, avec Value 类记录运算,并通过反向模式自动微分(Reverse-Mode Autodiff)计算梯度
+- Utilisation de la liste des types de calculs et de la distribution
+-  utiliser uniquement un moteur de recherche automatique réalisé à partir de zéro, construire des capteurs multi-couches  Multi-Layer Perceptron, MLP)并训练它学习异或(XOR)
+- Utilisation de la valeur limitée différence finite) effectuer un examen de la échelle de la différence
 
-## Le problème
+## Pour résoudre le problème
 
-Vous pouvez calculer des dérivés de fonctions simples. Mais un réseau neuronal n'est pas une fonction simple. Il s'agit de centaines de fonctions composées ensemble: matrice multipliée, ajouter biais, appliquer l'activation, matrice multipliée à nouveau, softmax, perte d'entropie croisée.
+Vous allez chercher des directives de simples fonctions. Mais le réseau ne se compose pas d'une simple fonction, mais d'une centaine de fonctions: une réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de réaction de
 
-Pour former le réseau, il faut le gradient de perte par rapport à chaque poids. Le faire à la main est impossible pour des millions de paramètres. Le faire numériquement (différences finites) est trop lent.
+                                                                                                                                                                                                                                                              
 
-La règle de la chaîne vous donne les mathématiques. La différenciation automatique vous donne l'algorithme. Ensemble, ils vous permettent de calculer des gradients exacts à travers des compositions arbitraires de fonctions dans le temps proportionnelles à un seul passage vers l'avant.
+La loi de la chaîne fournit une base mathématique, la loi de la chaîne fournit un algorithme de calcul automatique, la combinaison des deux, peut être calculée à un degré précis de la complexité de la fonction, le temps de calcul est équivalent à une fois à l'avant.
 
-C'est ainsi que PyTorch, TensorFlow et JAX fonctionnent. Vous construirez une version miniature à partir de zéro.
+PyTorch、TensorFlow 和 JAX sont basés sur ce principe.
 
-## Le concept
+## 核心概念 (Le concept)
 
 ### La règle de la chaîne
 
-Si vous`y = f(g(x))`, le dérivé de `y`en ce qui concerne `x`est:
+Je suis$y = f(g(x))$, $y$Pour le$x$Le nombre de personnes:
 
-```
-dy/dx = dy/dg * dg/dx = f'(g(x)) * g'(x)
-```
-
-Multipliez les dérivés le long de la chaîne.
-
-Exemple: `y = sin(x^2)`
-
-```
-g(x) = x^2       g'(x) = 2x
-f(g) = sin(g)     f'(g) = cos(g)
-
-dy/dx = cos(x^2) * 2x
+```math
+\frac{dy}{dx} = \frac{dy}{dg} \cdot \frac{dg}{dx} = f'(g(x)) \cdot g'(x)
 ```
 
-Pour les compositions plus profondes, la chaîne s'étend:
+ Le nombre de lignes directrices sera multiplié par le nombre de lignes directrices de chaque élément contribuant à sa propre direction local
 
+Par exemple:$y = \sin(x^2)$
+
+```math
+\begin{aligned}
+g(x) &= x^2 \qquad & g'(x) &= 2x \\
+f(g) &= \sin(g) \qquad & f'(g) &= \cos(g) \\[4pt]
+\frac{dy}{dx} &= \cos(x^2) \cdot 2x
+\end{aligned}
 ```
-y = f(g(h(x)))
 
-dy/dx = f'(g(h(x))) * g'(h(x)) * h'(x)
+Le nombre de couches complémentaires augmente, et la chaîne se prolonge aussi:
+
+```math
+\begin{aligned}
+y &= f(g(h(x))) \\[4pt]
+\frac{dy}{dx} &= f'(g(h(x))) \cdot g'(h(x)) \cdot h'(x)
+\end{aligned}
 ```
 
-Chaque couche d'un réseau neuronal est un seul maillon de cette chaîne.
+Chaque couche du réseau neural est une partie de cette chaîne.
 
-### Graphiques de calcul
+### 计算图(Graphe de calcul)
 
-Un graphique de calcul rend la règle de la chaîne visuelle. Chaque opération devient un nœud. Les données circulent vers l'avant à travers le graphique.
+計算圖把链式法则可視化: chaque calcul correspond à un nœud.
 
-**Forward pass (compute values):**
+**前向计算（Forward Pass）：计算数值**
 
 ```mermaid
 graph TD
-    x1["x1 = 2"] --> mul["* (multiply)"]
+    x1["x1 = 2"] --> mul["* 乘法（Multiply）"]
     x2["x2 = 3"] --> mul
-    mul -->|"a = 6"| add["+ (add)"]
+    mul -->|"a = 6"| add["+ 加法（Add）"]
     b["b = 1"] --> add
     add -->|"c = 7"| relu["relu"]
-    relu -->|"y = 7"| y["output y"]
+    relu -->|"y = 7"| y["输出 y"]
 ```
 
-**Backward pass (compute gradients):**
+**反向传播（Backward Pass）：计算梯度**
 
 ```mermaid
 graph TD
-    dy["dy/dy = 1"] -->|"relu'(c)=1 since c>0"| dc["dy/dc = 1"]
+    dy["dy/dy = 1"] -->|"c>0，因此 relu'(c)=1"| dc["dy/dc = 1"]
     dc -->|"dc/da = 1"| da["dy/da = 1"]
     dc -->|"dc/db = 1"| db["dy/db = 1"]
     da -->|"da/dx1 = x2 = 3"| dx1["dy/dx1 = 3"]
     da -->|"da/dx2 = x1 = 2"| dx2["dy/dx2 = 2"]
 ```
 
-Le passage à l'arrière applique la règle de la chaîne à chaque nœud, propagant les gradients de la sortie aux entrées.
+En effet, les données de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de l'échelle de la échelle de l'échelle de l'échelle de l'échelle de la échelle de l'échelle de l'échelle de l'échelle de la échelle de l'échelle de l'échelle de chaque échelle de l'échelle de l'échelle de l'échelle de la échelle de l'échelle de la échelle de la échelle de la échelle de l'échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle de la échelle.
 
-### Mode avant vers le mode arrière
+### Modus avant versus mode arrière)
 
-Il y a deux façons d'appliquer la règle de la chaîne à travers un graphique.
+Dans le calcul, il existe deux méthodes.
 
-**Forward mode**Il commence par les entrées et pousse les dérivés vers l'avant.`dx/dx = 1`C'est bon quand on a peu d'entrée et beaucoup de sortie.
+**前向模式（Forward Mode）**De l'entrée à l'entrée, le nombre sera dirigé vers l'avant pour la diffusion.$dx/dx = 1$Il est adapté à la situation de l'entrée et de l'entrée.
 
-```
-Forward mode: seed dx/dx = 1, propagate forward
+```text
+前向模式（Forward Mode）：以 dx/dx = 1 为种子，向前传播
 
   x = 2       (dx/dx = 1)
   a = x^2     (da/dx = 2x = 4)
   y = sin(a)  (dy/dx = cos(a) * da/dx = cos(4) * 4 = -2.615)
 ```
 
-**Reverse mode**Il commence à la sortie et tire les gradients en arrière.`dy/dy = 1`Il est bon quand vous avez beaucoup d'entrées et peu de sorties.
+**反向模式（Reverse Mode）**De la sortie à la sortie, la transmission sera progressive.$dy/dy = 1$, reverses de l'ordre par les différents calculs. Il convient à la situation d'entrée en plus, sortie en moins.
 
-```
-Reverse mode: seed dy/dy = 1, propagate backward
+```text
+反向模式（Reverse Mode）：以 dy/dy = 1 为种子，向后传播
 
   y = sin(a)  (dy/dy = 1)
   a = x^2     (dy/da = cos(a) = cos(4) = -0.654)
   x = 2       (dy/dx = dy/da * da/dx = -0.654 * 4 = -2.615)
 ```
 
-Les réseaux neuronaux ont des millions d'entrées (poids) et une sortie (perte). Le mode inverse calcule tous les gradients dans un seul passage arrière. C'est pourquoi la propagation arrière utilise le mode inverse.
+Le réseau de réaction ne peut être utilisé que pour calculer la densité de propagation.
 
-| Mode | Seed | Direction | Best when |
+| 模式 | 种子 | 方向 | 适用情况 |
 |------|------|-----------|-----------|
-| Forward | `dx_i/dx_i = 1` | Input to output | Few inputs, many outputs |
-| Reverse | `dy/dy = 1` | Output to input | Many inputs, few outputs (neural nets) |
+| 前向模式（Forward Mode） | $dx_i/dx_i = 1$ | 从输入到输出 | 输入少、输出多 |
+| 反向模式（Reverse Mode） | $dy/dy = 1$ | 从输出到输入 | 输入多、输出少，例如神经网络 |
 
-### Numéros doubles pour le mode avant
+### Utiliser pour réaliser une double numéros pour le mode avant)
 
-Le mode avant peut être mis en œuvre avec élégance avec des nombres doubles.`a + b*epsilon`où `epsilon^2 = 0`- Je suis désolé .
+借助对偶数 (dual numbers), le modèle avant-centre peut être réalisé très simplement.$a + b\epsilon$, parmi lesquels $\epsilon^2 = 0$Il y a une autre.
 
-```
-Dual number: (value, derivative)
+```text
+对偶数（Dual Number）：（数值，导数）
 
-(2, 1) means: value is 2, derivative w.r.t. x is 1
+(2, 1) 表示：数值为 2，对 x 的导数为 1
 
-Arithmetic rules:
+算术运算规则：
   (a, a') + (b, b') = (a+b, a'+b')
   (a, a') * (b, b') = (a*b, a'*b + a*b')
   sin(a, a')         = (sin(a), cos(a)*a')
 ```
 
-Sélectionnez la variable d'entrée avec dérivé 1. La dérivé se propage automatiquement à chaque opération.
+Pour les variables d'entrée, le nombre de directions est de 1, les informations de directions sont automatiquement diffusées par chaque calcul.
 
-### Construire un moteur Autograd
+### 构建自动求导引擎(Motor Autograd)
 
-Un moteur autograd a besoin de trois choses:
+Autonomie de l'appareil nécessite trois parties:
 
-1. **Value wrapping.**Enveloppez chaque nombre dans un objet qui stocke sa valeur et son gradient.
-2. **Graph recording.**Chaque opération enregistre ses entrées et la fonction de gradient local.
-3. **Backward pass.**On triera le graphique topologiquement, puis on le marche à l'envers, en appliquant la règle de la chaîne à chaque nœud.
+1. **数值封装（Value Wrapping）。**Enregistrer chaque nombre en objet, conserver la valeur numérique et sa échelle.
+2. **计算图记录（Graph Recording）。**Chaque entrée de l'enregistrement des opérations, ainsi que la fonction de la gradience de la région du calcul.
+3. **反向传播（Backward Pass）。**Pour le calcul, il est nécessaire de faire une mise en ordre, de refaire une mise en ordre, de mettre en place des règles de chaîne à chaque point.
 
-C'est exactement ce que PyTorch est.`autograd`- Il est.`torch.Tensor`classe enveloppe les valeurs, enregistre les opérations lorsque `requires_grad=True`, et compute les gradients quand vous appelez `.backward()`- Je suis désolé .
+PyTorch de `autograd`C'est ce que je fais.`torch.Tensor`类封装数值; définition `requires_grad=True`时记录运算;调用 `.backward()`Il y a une grande différence.
 
-### Comment fonctionne le pyTorch Autograd sous le capot
+### Mécanisme interne de PyTorch
 
-Quand vous écrivez le code PyTorch:
+Quand tu écris ça, c'est comme ça:
 
 ```python
 x = torch.tensor(2.0, requires_grad=True)
@@ -153,23 +155,23 @@ y.backward()
 print(x.grad)  # 7.0 = 2*x + 3 = 2*2 + 3
 ```
 
-PyTorch à l'intérieur:
+PyTorch 内部会:
 
-1. C' est une`Tensor`nœud pour `x`avec `requires_grad=True`
-2. Chaque opération (`**`- Je suis là .`*`- Je suis là .`+`) crée un nouveau nœud et enregistre la fonction rétroactive
-3. `y.backward()`déclenche le démarrage automatique en mode inverse à travers le graphique enregistré
-4. Chaque nœud est `grad_fn`Compute les gradients locaux et les passe aux nœuds parents
-5. Les gradients s' accumulent dans `.grad`attributs par addition (pas remplacement)
+1. Pour`x`Créer un réglage`requires_grad=True``Tensor`节点
+2. Chaque fois que vous faites ça`**`- Je suis là.`*`- Je suis là.`+`) ont créé de nouveaux nœuds, et enregistré des fonctions de calcul inverses
+3. 调用 `y.backward()`, selon les calculs enregistrés , le modèle inversé se déclenche automatiquement
+4. Chaque point de l'`grad_fn`计算局部梯度,并把梯度传给父节点
+5. 通过加法将梯度累积到 `.grad`属性中, au lieu de couvrir la valeur ancienne
 
-Le graphique est dynamique (définition par course). Un nouveau graphique est construit sur chaque passage avant.
+Ceci est un diagramme dynamique (definition par fonction): chaque fois que le système est en cours de calcul, il est possible de rebâtir le diagramme.
 
 ```figure
 chain-rule
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: La classe de valeur
+### Section 1 步:Value 类
 
 ```python
 class Value:
@@ -184,9 +186,9 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-Chaque .`Value`stocke ses données numériques, son gradient (initialement zéro), une fonction rétroactive et pointe vers les nœuds enfants qui l'ont produit.
+Chaque .`Value`保存数值、梯度(初始为零)、反向计算函数, ainsi que la référence des sous-nœuds de cette valeur générée.
 
-### Étape 2: Opérations arithmétiques avec suivi des gradients
+### Deuxième étape: calcul de suivi des échelons
 
 ```python
     def __add__(self, other):
@@ -215,9 +217,9 @@ Chaque .`Value`stocke ses données numériques, son gradient (initialement zéro
         return out
 ```
 
-Chaque opération crée une fermeture qui sait calculer les gradients locaux et multiplier par le gradient en amont (`out.grad`Le `+=`traite le cas où une valeur est utilisée dans plusieurs opérations.
+Chaque opération crée un shut-off, est responsable du calcul de la localisation de la plateforme, et de la multiplication des volumes.`out.grad`)。 utilisation `+=`, afin de traiter les situations où plusieurs opérations ont participé à la même valeur.
 
-### Étape 3: Pass en arrière
+### 第 3 步: Reverse Pass
 
 ```python
     def backward(self):
@@ -236,11 +238,11 @@ Chaque opération crée une fermeture qui sait calculer les gradients locaux et 
             v._backward()
 ```
 
-Le tri topologique assure que le gradient de chaque nœud est entièrement calculé avant de se propager à ses enfants.
+拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 拓排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排序 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 排 $dy/dy = 1$)。
 
-### Étape 4: Plus d'opérations pour un moteur complet
+### Section 4 - Autres opérations nécessaires au remplissage du moteur
 
-La classe de valeur de base traite l'addition, la multiplication et le relou. Un véritable moteur autograd a besoin de plus. Voici les opérations dont vous avez besoin pour construire des réseaux neuronaux:
+基础 Value 类支持加法、乘法和 rel rel rel. 实际的自动求导引擎还需要更多运算.
 
 ```python
     def __neg__(self):
@@ -295,22 +297,22 @@ La classe de valeur de base traite l'addition, la multiplication et le relou. Un
         return out
 ```
 
-**Why each operation matters:**
+**各项运算的作用：**
 
-| Operation | Backward rule | Used in |
+| 运算 | 反向计算规则 | 用途 |
 |-----------|--------------|---------|
-| `__sub__` | Reuses add + neg | Loss computation (pred - target) |
-| `__pow__` | n * x^(n-1) | Polynomial activations, MSE (error^2) |
-| `__truediv__` | Reuses mul + pow(-1) | Normalization, learning rate scaling |
-| `exp` | exp(x) * upstream | Softmax, log-likelihood |
-| `log` | (1/x) * upstream | Cross-entropy loss, log probabilities |
-| `tanh` | (1 - tanh^2) * upstream | Classic activation function |
+| `__sub__` | 复用加法与取负运算 | 损失计算（pred - target） |
+| `__pow__` | $n \cdot x^{n-1}$ | 多项式激活函数、均方误差（MSE，$\text{error}^2$） |
+| `__truediv__` | 复用乘法与 pow(-1) | 归一化（Normalization）、学习率缩放 |
+| `exp` | $\exp(x) \cdot \text{upstream}$ | Softmax、对数似然（Log-Likelihood） |
+| `log` | $(1/x) \cdot \text{upstream}$ | 交叉熵损失、对数概率 |
+| `tanh` | $(1 - \tanh^2) \cdot \text{upstream}$ | 经典激活函数（Activation Function） |
 
-La partie intelligente:`__sub__`et `__truediv__`Les valeurs de la chaîne sont définies en termes d'opérations existantes.
+Le plus important est de réutiliser:`__sub__`et `__truediv__`Les règles de chaîne sont définies en utilisant les plus de lignes de la structure de la structure de la chaîne.
 
-### Étape 5: Mini MLP à partir de zéro
+### 第5 步: de zéro construction à micro type de multi-couches de perception de machines
 
-Avec une classe de valeurs complète, vous pouvez construire un réseau neural sans PyTorch, sans NumPy, juste des valeurs et la règle de la chaîne.
+Il y a des classes de valeur complètes, il faut construire un réseau de données.
 
 ```python
 import random
@@ -350,9 +352,9 @@ class MLP:
         return [p for layer in self.layers for p in layer.parameters()]
 ```
 
-Une .`Neuron`calculs `tanh(w1*x1 + w2*x2 + ... + b)`- Je suis un .`Layer`est une liste de neurones.`MLP`Chaque poids est un`Value`, alors appelez `loss.backward()`Propage les gradients à chaque paramètre.
+`Neuron`计算 `tanh(w1*x1 + w2*x2 + ... + b)`Il y a une autre.`Layer`C'est un groupe de neurones,`MLP`Il y a plusieurs couches qui se rassemblent.`Value`, donc调用`loss.backward()`On va faire passer le gradient à chaque paramètre.
 
-**Training on XOR:**
+**在异或（XOR）数据上训练：**
 
 ```python
 random.seed(42)
@@ -381,11 +383,11 @@ for x, y in zip(xs, ys):
     print(f"  input={x}  target={y:2d}  pred={model(x).data:6.3f}")
 ```
 
-C'est un micrograde. Une boucle d'entraînement complète de réseau neuronal en Python pur avec une différenciation automatique.
+C'est le micro-grade: il est utilisé pour réaliser un cycle complet de formation en réseau neuronal avec Python et des microtécens automatiques.
 
-### Étape 6: vérification des degrés
+### 第 6 步:梯度检查 (vérification du degré)
 
-Comment savoir si votre auto-diff est correct ? Comparer avec des dérivés numériques.
+Comment confirmer que les calculs automatiques sont corrects ?
 
 ```python
 def gradient_check(build_expr, x_val, h=1e-7):
@@ -402,7 +404,7 @@ def gradient_check(build_expr, x_val, h=1e-7):
     return autodiff_grad, numerical_grad, diff
 ```
 
-Testez-le sur une expression complexe:
+Avec une expression complexe pour effectuer un test:
 
 ```python
 def expr(x):
@@ -415,18 +417,18 @@ print(f"Difference: {diff:.2e}")
 # Difference should be < 1e-5
 ```
 
-La vérification des degrés est essentielle lors de la mise en œuvre de nouvelles opérations. Si votre passe arrière a un bug, la vérification numérique le détecte.
+Lors du calcul de la nouvelle génération, le contrôle de la échelle est indispensable. Lorsque la propagation inverse est erronée, le contrôle de la valeur numérique peut être détecté.
 
-**When to use gradient checking:**
+**什么时候使用梯度检查：**
 
-| Situation | Do gradient check? |
+| 场景 | 是否进行梯度检查 |
 |-----------|-------------------|
-| Adding a new operation to your autograd | Yes, always |
-| Debugging a training loop that won't converge | Yes, check gradients first |
-| Production training | No, too slow (2x forward passes per parameter) |
-| Unit tests for autograd code | Yes, automate it |
+| 为自动求导引擎增加新运算 | 是，每次都要检查 |
+| 调试无法收敛的训练循环 | 是，先检查梯度 |
+| 生产训练 | 否，太慢，每个参数需要两次前向计算 |
+| 自动求导代码的单元测试（Unit Test） | 是，应自动执行 |
 
-### Étape 7: Vérifiez contre le calcul manuel
+### Section 7 - Concrètement
 
 ```python
 x1 = Value(2.0)
@@ -442,12 +444,12 @@ print(f"dy/dx1 = {x1.grad}")   # 3.0 (= x2)
 print(f"dy/dx2 = {x2.grad}")   # 2.0 (= x1)
 ```
 
-Vérifie manuelle: `y = relu(x1*x2 + 1)`Depuis .`x1*x2 + 1 = 7 > 0`Relu est l'identité.
-`dy/dx1 = x2 = 3`- Je suis là .`dy/dx2 = x1 = 2`- Le moteur correspond.
+Il est possible de faire des tests.`y = relu(x1*x2 + 1)`❖ Parce que`x1*x2 + 1 = 7 > 0`, relu est ici égal à la fonction égal à H.
+`dy/dx1 = x2 = 3`- Je suis désolé .`dy/dx2 = x1 = 2`Les résultats du moteur sont en accord avec les calculs manuels.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-### Vérifiez contre PyTorch
+### Avec PyTorch 核对
 
 ```python
 import torch
@@ -463,9 +465,9 @@ print(f"PyTorch dy/dx1 = {x1.grad.item()}")  # 3.0
 print(f"PyTorch dy/dx2 = {x2.grad.item()}")  # 2.0
 ```
 
-Votre moteur compute le même résultat que PyTorch parce que les mathématiques sont les mêmes: inverse mode auto-diffusion via la règle de la chaîne.
+梯度一致── votre moteur et PyTorch obtiennent le même résultat, parce qu'ils ont adopté la même méthode mathématique:
 
-### Une expression plus complexe
+### Expression plus compliquée
 
 ```python
 a = Value(2.0)
@@ -479,43 +481,53 @@ print(f"df/db = {b.grad}")  #  2.0 (= a)
 print(f"df/dc = {c.grad}")  #  1.0
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/skill-autodiff.md`-- une compétence pour la construction et le débogage de systèmes autograd
-- `code/autodiff.py`-- un moteur autograd minimal que vous pouvez étendre
+Le programme de formation
+- `outputs/skill-autodiff.md`: pour la construction et le contrôle des compétences de systèmes de recherche automatique
+- `code/autodiff.py`: moteur de guidage automatique minimum à étendre
 
-La classe de valeur construite ici est la base pour la boucle d'entraînement du réseau neuronal dans la phase 3.
+La classe de valeur construite ici est la base du cycle de formation du réseau neuronal de la phase 3.
 
-## Exercices
+## 练习(Les exercices)
 
-1. Ajouter `__pow__`à la classe de valeur pour pouvoir calculer `x ** n`Vérifiez ça .`d/dx(x^3)`à`x=2`égale `12.0`- Je suis désolé .
+1. Pour une valeur ajoutée`__pow__`, le soutenir`x ** n` vérification $\frac{d}{dx}(x^3)$Dans le$x=2$时等于 `12.0`Il y a une autre.
 
-2. Ajouter `tanh`comme une fonction d'activation.`tanh'(0) = 1`et `tanh'(2) = 0.0707`- Je suis d'accord.
+2. 添加激活函数 `tanh` vérification $\tanh'(0) = 1$, ainsi que $\tanh'(2) = 0.0707$(valeur proche)
 
-3. Construisez un graphique de calcul pour un seul neurone: `y = relu(w1*x1 + w2*x2 + b)`Compute les cinq gradients et vérifie contre PyTorch.
+3. Pour un seul neuron construire calcul:`y = relu(w1*x1 + w2*x2 + b)`△ calculées à cinq degrés,并与 PyTorch 核对──
 
-4. Implémenter l'autodiff en mode avant en utilisant des numéros doubles.`Dual`classe et vérifier qu'il donne les mêmes dérivés que votre moteur en mode inverse.
+4. Utilisation de la méthode de réalisation de l'option par défaut.`Dual`类, test il donne le même nombre de directions que le moteur de mode inversé.
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。** `Value`Le milieu est défini.`__pow__`Il est en train de mourir.`_backward`Confirmer qu'il est appliqué à la transmission.$n x^{n-1}$ La mise en œuvre`x = Value(2.0)`- Je suis là.`y = x ** 3`- Je suis là.`y.backward()`- Je suis désolé .`x.grad`Il faut que ce soit 12.0
+
+**练习 2。**Dans le`_backward`中使用 $\tanh'(x) = 1 - \tanh(x)^2$Avec tes propres limites.$\frac{\tanh(x + h) - \tanh(x - h)}{2h}$ effectuer un contrôle nucléaire, en$x = 0$et $x = 2$Il faut être d'accord.
+
+**练习 3。**- Je veux le faire .`Value`Les objets de construction`w1*x1 + w2*x2 + b`, appliquer`relu`, réutiliser`backward`◊ Comparé à PyTorch par rapport à la première main`relu`Il y a une autre chose.`w1`Le degré est égal à`x1`Si le niveau est négatif, tous les 5 degrés sont égaux à 0.
+
+**练习 4。**Dans chaque .`Dual`En effet, les valeurs de l'équation sont les valeurs de l'équation.$(a, a')(b, b') = (ab, a'b + ab')$ Le nombre de directions d'entrée est de 1, pour obtenir le résultat de comparaison de la même fonction avec le moteur de mode inversé `x.grad`Il y a une autre.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Chain rule | "Multiply the derivatives" | The derivative of composed functions equals the product of each function's local derivative, evaluated at the right point |
-| Computational graph | "The network diagram" | A directed acyclic graph where nodes are operations and edges carry values (forward) or gradients (backward) |
-| Forward mode | "Push derivatives forward" | Autodiff that propagates derivatives from inputs to outputs. One pass per input variable. |
-| Reverse mode | "Backpropagation" | Autodiff that propagates gradients from outputs to inputs. One pass per output variable. |
-| Autograd | "Automatic gradients" | A system that records operations on values, builds a graph, and computes exact gradients via the chain rule |
-| Dual numbers | "Value plus derivative" | Numbers of the form a + b*epsilon (epsilon^2 = 0) that carry derivative information through arithmetic |
-| Topological sort | "Dependency order" | Ordering graph nodes so every node comes after all its dependencies. Required for correct gradient propagation. |
-| Gradient accumulation | "Add, don't replace" | When a value feeds into multiple operations, its gradient is the sum of all incoming gradient contributions |
-| Dynamic graph | "Define by run" | A computation graph rebuilt on every forward pass, allowing Python control flow inside models (PyTorch style) |
-| Gradient checking | "Numerical verification" | Comparing autodiff gradients against numerical finite-difference gradients to verify correctness. Essential for debugging. |
-| MLP | "Multi-layer perceptron" | A neural network with one or more hidden layers of neurons. Each neuron computes a weighted sum plus bias, then applies an activation function. |
-| Neuron | "Weighted sum + activation" | The basic unit: output = activation(w1*x1 + w2*x2 + ... + b). The weights and bias are learnable parameters. |
+| 链式法则（Chain Rule） | “把导数乘起来” | 复合函数的导数等于各函数在相应位置的局部导数之积 |
+| 计算图（Computational Graph） | “网络结构图” | 一张有向无环图，节点表示运算，边传递前向数值或反向梯度 |
+| 前向模式（Forward Mode） | “把导数往前推” | 从输入向输出传播导数的自动微分方式，每个输入变量需要遍历一次 |
+| 反向模式（Reverse Mode） | “反向传播” | 从输出向输入传播梯度的自动微分方式，每个输出变量需要遍历一次 |
+| 自动求导（Autograd） | “自动算梯度” | 记录数值上的运算、构建计算图，并通过链式法则计算精确梯度的系统 |
+| 对偶数（Dual Numbers） | “数值加上导数” | 形如 $a + b\epsilon$（$\epsilon^2 = 0$）的数，使算术运算能够携带导数信息 |
+| 拓扑排序（Topological Sort） | “按依赖顺序排列” | 将图节点排序，使每个节点都位于它依赖的所有节点之后，这是正确传播梯度的前提 |
+| 梯度累积（Gradient Accumulation） | “相加，不覆盖” | 一个值被多个运算使用时，它的梯度等于各条路径传来的梯度贡献之和 |
+| 动态图（Dynamic Graph） | “运行时定义” | 每次前向计算重新构建的计算图，允许在模型内部使用 Python 控制流，PyTorch 就采用这种方式 |
+| 梯度检查（Gradient Checking） | “用数值方法核验” | 将自动微分梯度与有限差分得到的数值梯度比较，验证正确性，是重要的调试手段 |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “有多个层的感知机” | 含一个或多个神经元隐藏层的网络；每个神经元先求加权和并加偏置，再应用激活函数 |
+| 神经元（Neuron） | “加权求和，再激活” | 基本计算单元：$\text{output} = \text{activation}(w_1 x_1 + w_2 x_2 + \cdots + b)$，权重和偏置都是可学习参数 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [3Blue1Brown: Backpropagation calculus](https://www.youtube.com/watch?v=tIeHLnjs5U8)-- une explication visuelle de la règle de la chaîne dans les réseaux neuronaux
-- [PyTorch Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html)- comment le système réel fonctionne
-- [Baydin et al., Automatic Differentiation in Machine Learning: a Survey](https://arxiv.org/abs/1502.05767)-- référence globale
+- [3Blue1Brown：反向传播的微积分（Backpropagation Calculus）](https://www.youtube.com/watch?v=tIeHLnjs5U8): avec la visualisation expliquer la loi de la chaîne dans le réseau neuronal
+- [PyTorch 自动求导机制（Autograd Mechanics）](https://pytorch.org/docs/stable/notes/autograd.html)Le système de travail
+- [机器学习中的自动微分：综述（Automatic Differentiation in Machine Learning: A Survey）](https://arxiv.org/abs/1502.05767): Comprehensive de l'éducation

@@ -1,212 +1,214 @@
-# Optimisation
+# 优化(optimisation)
 
-> Former un réseau neural n'est rien de plus que trouver le fond d'une vallée.
+> La formation du réseau neural, c'est à chercher le point le plus bas de la vallée.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1, Lessons 04-05 (Derivatives, Gradients)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 04–05 课（导数、梯度）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Mettre en œuvre la descente du gradient de la vanille, SGD avec l'élan, et Adam à partir de zéro
-- Comparer la convergence de l'optimisateur sur la fonction Rosenbrock et expliquer pourquoi Adam adapte les taux d'apprentissage par poids
-- Distinguer les paysages de perte convexes des paysages non convexes et expliquer le rôle des points de selle dans les dimensions élevées
-- Configurer les horaires de taux d'apprentissage (décomposition des étapes, annelement cosine, réchauffement) pour assurer la stabilité de l'entraînement
+- De la 0 réaliser la normale gradiente descendante (GD) 带动量的随机梯度下降 (Stochastic Gradient Descent,SGD) et Adam
+- Comparer l'optimisation dans la fonction Rosenbrock  réception situation, expliquer Adam pourquoi chaque pouvoir auto-adaptation ajustement taux d'apprentissage
+- 区分凸与非凸损曲面, expliquer 点在高维空间中的作用
+- 配置学习率调度(阶梯衰减、余弦退火、预热), améliorer la stabilité de l'entraînement
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez une fonction de perte. Il vous dit à quel point votre modèle est faux. Vous avez des gradients. Ils vous disent dans quelle direction la perte est pire. Maintenant vous avez besoin d'une stratégie pour descendre la colline.
+Vous avez une fonction de perte, elle vous dit combien le modèle est mal. Vous avez une tendance, elle vous dit dans quelle direction la perte augmentera.
 
-L'approche naïve est simple: se déplacer en face du gradient. Étalonnez l'étape par un nombre appelé taux d'apprentissage. Je répète. C'est une descente de gradient, et ça marche. Mais "travaux" a des avertissements. Trop de taux d'apprentissage et vous dépassez complètement la vallée, bondant entre les murs. Trop petit et vous vous déplacez vers la réponse sur des milliers de pas inutiles. Vous frappez un point de selle et vous arrêtez de bouger même si vous n'avez pas trouvé un minimum.
+La méthode la plus directe est simple: déplacer le long de la échelle en direction inverse, avec un nombre de degrés de croissance, puis répéter. C'est le degré de croissance, et il est efficace. Mais le taux de croissance est trop grand, va directement au fond de la vallée, et se rebondit sur les deux côtés.
 
-Chaque optimisateur de l'apprentissage profond est une réponse à la même question: comment arriver au fond de la vallée plus rapidement et plus fiablement ?
+Chaque optimisateur de l'apprentissage en profondeur répond à la même question: comment arriver plus rapidement et plus fiablement au fond du trou ?
 
-## Le concept
+## 概念(Le concept)
 
-### Ce que signifie l'optimisation
+### 优化的含义(Que signifie l'optimisation)
 
-L'optimisation est la recherche des valeurs d'entrée qui minimisent (ou maximisent) une fonction.
-
-```
-minimize L(w) where:
-  L = loss function
-  w = model weights (could be millions of parameters)
-```
-
-### Descent graduel (vanille)
-
-Le plus simple optimisateur. Comptez le gradient de perte par rapport à chaque poids. déplacer chaque poids dans la direction opposée de son gradient. Échanger l'étape par le taux d'apprentissage.
+优化是寻找使函数最小化 (或最大化) 的输入值――在机器学习中,函数是损失,输入是模型权重――训练就是优化――
 
 ```
-w = w - lr * gradient
+最小化 L(w)，其中：
+  L = 损失函数
+  w = 模型权重（可能包含数百万个参数）
 ```
 
-C'est l'ensemble de l'algorithme.
+### Normalement, la baisse de la fréquence est de la taille moyenne.
+
+C'est l'optimisateur le plus simple. Il compute la perte de poids par rapport à chaque échelle de poids, le poids se déplace dans le sens inverse de chaque échelle, et le taux d'apprentissage se réduit à un rythme de croissance.
+
+```math
+w = w - \text{lr} \cdot \text{gradient}
+```
+
+C'est tout l'algorithme, une seule ligne.
 
 ```mermaid
 graph TD
-    A["* Starting point (high loss)"] --> B["Moving downhill along gradient"]
-    B --> C["Approaching minimum"]
-    C --> D["o Minimum (low loss)"]
+    A["* 起点（高损失）"] --> B["沿着与梯度相反的方向下坡移动"]
+    B --> C["接近最小值"]
+    C --> D["o 最小值（低损失）"]
 ```
 
-### Taux d'apprentissage: le plus important hyperparamètre
+### Le taux d'apprentissage: le plus important hyperparamètre)
 
-Le taux d'apprentissage contrôle la taille des étapes.
+Rate d'apprentissage) contrôler le processus, décider de tous les aspects du processus.
 
 ```mermaid
 graph LR
-    subgraph TooLarge["Too Large (lr = 1.0)"]
-        A1["Step 1"] -->|overshoot| A2["Step 2"]
-        A2 -->|overshoot| A3["Step 3"]
-        A3 -->|diverging| A4["..."]
+    subgraph TooLarge["过大（lr = 1.0）"]
+        A1["第 1 步"] -->|越过目标| A2["第 2 步"]
+        A2 -->|越过目标| A3["第 3 步"]
+        A3 -->|发散| A4["..."]
     end
-    subgraph TooSmall["Too Small (lr = 0.0001)"]
-        B1["Step 1"] -->|tiny step| B2["Step 2"]
-        B2 -->|tiny step| B3["Step 3"]
-        B3 -->|10,000 steps later| B4["Minimum"]
+    subgraph TooSmall["过小（lr = 0.0001）"]
+        B1["第 1 步"] -->|微小步长| B2["第 2 步"]
+        B2 -->|微小步长| B3["第 3 步"]
+        B3 -->|10,000 步之后| B4["最小值"]
     end
-    subgraph JustRight["Just Right (lr = 0.01)"]
-        C1["Start"] --> C2["..."] --> C3["Converged in ~100 steps"]
+    subgraph JustRight["恰当（lr = 0.01）"]
+        C1["起点"] --> C2["..."] --> C3["约 100 步后收敛"]
     end
 ```
 
-Il n'y a pas de formule pour le bon taux d'apprentissage. Vous le trouvez par expérience. points de départ communs: 0,001 pour Adam, 0,01 pour SGD avec dynamique.
+Il n'y a pas de formule qui puisse donner directement un taux d'apprentissage adapté, il faut le chercher par expérience.
 
-### SGD vs lot vs mini lot
+### SGD、 lot et petit lot(SGD contre lot contre mini lot)
 
-La descente du gradient de la vanille calcule la descente sur l'ensemble des données avant de prendre une étape.
+Normalement, la température descend en fonction de la quantité de données calculée à chaque mise à jour, appelée la température descendante du lot.
 
-La descente du gradient stochastique (SGD) calcule le gradient sur un seul échantillon aléatoire et marche immédiatement.
+随机梯度下降(SGD) est calculé sur un seul échantillon de l'échantillon, puis immédiatement mis à jour.
 
-La descente de gradient mini-partie divise la différence. Computez le gradient sur un petit lot (32, 64, 128, 256 échantillons), puis passez. C'est ce que tout le monde utilise réellement.
+│ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
 
-| Variant | Batch size | Gradient quality | Speed per step | Noise |
+| 变体 | 批大小 | 梯度质量 | 单步速度 | 噪声 |
 |---------|-----------|-----------------|---------------|-------|
-| Batch GD | Entire dataset | Exact | Slow | None |
-| SGD | 1 sample | Very noisy | Fast | High |
-| Mini-batch | 32-256 | Good estimate | Balanced | Moderate |
+| 批量 GD | 整个数据集 | 精确 | 慢 | 无 |
+| SGD | 1 个样本 | 噪声很大 | 快 | 高 |
+| 小批量 | 32-256 | 较好的估计 | 均衡 | 中等 |
 
-Le bruit dans les SGD et les mini-parties n'est pas un bug.
+Le bruit de l'entraînement de SGD et de la formation de petite quantité n'est pas une défaillance.
 
-### Momentum: la balle en train de rouler en descente
+### 动量:滚下山坡的球(Momentum: la balle qui roule en descente)
 
-La descente du gradient de la vanille ne regarde que le gradient courant. Si le gradient zigzag (common dans les vallées étroites), le progrès est lent.
+Si la tendance des échelons revient à s'élever dans la vallée étroite, les avances vont être très lentes.
 
+```math
+\begin{aligned}
+v &= \beta \cdot v + \text{gradient} \\
+w &= w - \text{lr} \cdot v
+\end{aligned}
 ```
-v = beta * v + gradient
-w = w - lr * v
-```
 
-L'analogie: une balle qui roule en descente. Elle ne s'arrête pas et ne redémarre pas à chaque bosse.
+On peut le comparer à une boule qui roule en descendant de la montagne: elle ne se retrouve pas à chaque élévation, elle s'arrête et redémarre, mais accumule en même temps sa vitesse de mouvement.
 
 ```mermaid
 graph TD
-    subgraph Without["Without Momentum (zigzag, slow)"]
-        W1["Start"] -->|left| W2[" "]
-        W2 -->|right| W3[" "]
-        W3 -->|left| W4[" "]
-        W4 -->|right| W5[" "]
-        W5 -->|left| W6[" "]
-        W6 --> W7["Minimum"]
+    subgraph Without["无动量（曲折、缓慢）"]
+        W1["起点"] -->|左| W2[" "]
+        W2 -->|右| W3[" "]
+        W3 -->|左| W4[" "]
+        W4 -->|右| W5[" "]
+        W5 -->|左| W6[" "]
+        W6 --> W7["最小值"]
     end
-    subgraph With["With Momentum (smooth, fast)"]
-        M1["Start"] --> M2[" "] --> M3[" "] --> M4["Minimum"]
+    subgraph With["有动量（平滑、快速）"]
+        M1["起点"] --> M2[" "] --> M3[" "] --> M4["最小值"]
     end
 ```
 
-`beta`Un meilleur beta signifie plus de dynamique, des chemins plus lisses, mais une réponse plus lente aux changements de direction.
+`beta`(habituellement à 0,9) contrôle conserve beaucoup de temps.
 
-### Adam: taux d'apprentissage adaptatif
+### Adam: taux d'apprentissage adaptatif)
 
-Les poids différents ont besoin de taux d'apprentissage différents. Un poids qui obtient rarement de grands gradients devrait prendre des mesures plus importantes quand il le fera enfin. Un poids qui obtient constamment des gradients énormes devrait prendre des mesures plus petites.
+Les différents poids nécessitent des taux d'apprentissage différents. Rarement on obtient des poids de grande échelle, il faut faire des pas plus grands quand on les rencontre finalement.
 
-Adam (estimation du moment adaptatif) suit deux choses par poids:
+Adam (estimation de l'adaptation) pour chaque poids de suivi de deux quantités:
 
-1. Première minute (m): moyenne continue des gradients (comme la vitesse)
-2. Deuxième moment (v): moyenne continue des gradients carrés (magnitude de gradient)
+1. Un premier moment,$m$): gradience de la moyenne de mouvement
+2. Deuxième instant,$v$): moyenne de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille de la taille
 
+```math
+\begin{aligned}
+m &= \beta_1 \cdot m + (1 - \beta_1) \cdot \text{gradient} \\
+v &= \beta_2 \cdot v + (1 - \beta_2) \cdot \text{gradient}^2 \\[4pt]
+\hat{m} &= m / (1 - \beta_1^t) \quad \text{bias correction} \\
+\hat{v} &= v / (1 - \beta_2^t) \quad \text{bias correction} \\[4pt]
+w &= w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)
+\end{aligned}
 ```
-m = beta1 * m + (1 - beta1) * gradient
-v = beta2 * v + (1 - beta2) * gradient^2
 
-m_hat = m / (1 - beta1^t)    bias correction
-v_hat = v / (1 - beta2^t)    bias correction
+Le problème est que vous avez été éliminé.`sqrt(v_hat)` Grande échelle de résistance à la déformation en grand nombre, petite échelle de résistance à la déformation en petit nombre, et ainsi chaque poids obtient son propre taux d'apprentissage de l'adaptation.
 
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
-```
+默认超参数:`lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`• Ces valeurs de référence sont efficaces pour la plupart des problèmes
 
-La division par `sqrt(v_hat)`Les poids avec de grands gradients sont divisés par un grand nombre (petit pas effectif). Les poids avec de petits gradients sont divisés par un petit nombre (grand pas effectif). Chaque poids obtient son propre taux d'apprentissage adaptatif.
+### Capacité de formation (en anglais seulement)
 
-Hyperparamètres par défaut: `lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8`Ces défauts fonctionnent bien pour la plupart des problèmes.
+Le taux d'apprentissage fixe est un décalage.
 
-### Les horaires de taux d'apprentissage
+常见调度策略:
 
-Un taux d'apprentissage fixe est un compromis. Au début de la formation, vous voulez des grandes étapes pour progresser rapidement.
-
-Les horaires communs:
-
-| Schedule | Formula | Use case |
+| 调度 | 公式 | 使用场景 |
 |----------|---------|----------|
-| Step decay | lr = lr * factor every N epochs | Simple, manual control |
-| Exponential decay | lr = lr_0 * decay^t | Smooth reduction |
-| Cosine annealing | lr = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T)) | Transformers, modern training |
-| Warmup + decay | Linear ramp up, then decay | Large models, prevents early instability |
+| 阶梯衰减（Step Decay） | 每 $N$ 个训练轮次执行 $\text{lr} = \text{lr} \cdot \text{factor}$ | 简单，便于手动控制 |
+| 指数衰减（Exponential Decay） | $\text{lr} = \text{lr}_0 \cdot \text{decay}^t$ | 平滑下降 |
+| 余弦退火（Cosine Annealing） | $\text{lr} = \text{lr} _{\min} + 0.5 \cdot (\text{lr} _{\max} - \text{lr} _{\min}) \cdot (1 + \cos(\pi t / T))$ | Transformer、现代训练流程 |
+| 预热（Warmup）+ 衰减 | 先线性增加，再衰减 | 大模型，防止早期不稳定 |
 
-### Convexe contre non convexe
+### 凸与非凸(convexe contre non convexe)
 
-Une fonction convexe a un minimum. la descente gradiente le trouve toujours.`f(x) = x^2`est convexe.
+凸函数(Convex Function) n'a pas de limite de valeur: chaque limite de valeur est la limite de valeur totale. Pour les valeurs minimales de la fonction de la convexe, le taux d'apprentissage est assez faible, le degré de baisse est atteint.$f(x) = x^2$Cette seconde fonction est une fonction de coupe, dont la valeur minimale est unique.
 
-Les fonctions de perte de réseau neural ne sont pas convexes. Elles ont de nombreux minima locaux, des points de selle et des régions plates.
+La fonction de perte du réseau ne se présente pas comme une fonction de perte de valeur, elle contient de nombreux points et zones de perte de valeur.
 
 ```mermaid
 graph LR
-    subgraph Convex["Convex: One valley, one answer"]
+    subgraph Convex["凸：一个山谷，一个答案"]
         direction TB
-        CV1["High loss"] --> CV2["Global minimum"]
+        CV1["高损失"] --> CV2["全局最小值"]
     end
-    subgraph NonConvex["Non-convex: Multiple valleys, saddle points"]
+    subgraph NonConvex["非凸：多个山谷和鞍点"]
         direction TB
-        NC1["Start"] --> NC2["Local minimum"]
-        NC1 --> NC3["Saddle point"]
-        NC1 --> NC4["Global minimum"]
+        NC1["起点"] --> NC2["局部极小值"]
+        NC1 --> NC3["鞍点"]
+        NC1 --> NC4["全局最小值"]
     end
 ```
 
-En pratique, les minima locaux dans les réseaux neuronaux haute dimension sont rarement un problème. La plupart des minima locaux ont des valeurs de perte proches du minimum mondial. Les points de selle (palets dans certaines directions, courbes dans d'autres) sont le véritable obstacle.
+En pratique, la perte de la valeur maximale locale du réseau neural de haute taille est un problème très rare. La perte de la valeur maximale locale de la plupart des sites est proche de la valeur minimale totale.
 
-### Visualisation du paysage perdu
+### 损失曲面可视化 (perte de la visualisation du paysage)
 
-La perte est une fonction de tous les poids. Pour un modèle avec 1 million de poids, le paysage de perte vit dans un espace de 1 000 001 dimensions. Nous le visualisons en choisissant deux directions aléatoires dans l'espace de poids et en traçant la perte le long de ces directions, produisant une surface 2D.
+La perte de poids est une fonction de propriété. Pour un modèle de 100 millions de poids, la perte de poids est située dans un espace de 1 000 001 dimensions.
 
 ```mermaid
 graph TD
-    HL["High loss region"] --> SP["Saddle point"]
-    HL --> LM["Local minimum"]
+    HL["高损失区域"] --> SP["鞍点"]
+    HL --> LM["局部极小值"]
     SP --> LM
-    SP --> GM["Global minimum"]
-    LM -.->|"shallow barrier"| GM
+    SP --> GM["全局最小值"]
+    LM -.->|"浅势垒"| GM
     style HL fill:#ff6666,color:#000
     style SP fill:#ffcc66,color:#000
     style LM fill:#66ccff,color:#000
     style GM fill:#66ff66,color:#000
 ```
 
-Les minima nettes généralisent mal. Les minima plates généralisent bien. C'est une des raisons pour lesquelles SGD avec dynamique surpasse souvent Adam sur la précision du test final: son bruit empêche de s'installer dans les minima nettes.
+La capacité de généralisation de la valeur extrême est plus faible que la capacité de généralisation de la valeur extrême est meilleure. C'est aussi l'une des raisons pour lesquelles la SGD de la capacité de généralisation est toujours supérieure à celle d'Adam au taux de précision des tests finaux: son bruit empêche l'optimisateur de rester au milieu de la valeur extrême.
 
 ```figure
 gradient-descent
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Définir une fonction d'essai
+### 第 1 步: définir une fonction de test
 
-La fonction Rosenbrock est un critère de référence classique d'optimisation. Son minimum est à (1, 1) à l'intérieur d'une vallée courbe étroite qui est facile à trouver mais difficile à suivre.
+La fonction Rosenbrock est la base de l'optimisation classique. Sa valeur minimale se trouve (1, 1), située dans une vallée étroite.
 
-```
-f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
+```math
+f(x, y) = (1 - x)^2 + 100 \cdot (y - x^2)^2
 ```
 
 ```python
@@ -221,7 +223,7 @@ def rosenbrock_gradient(params):
     return [df_dx, df_dy]
 ```
 
-### Étape 2: descente du gradient de la vanille
+### 第 2 步: ordin ordin ordin梯度下降(Étapes 2: descente du gradient de la vanille)
 
 ```python
 class GradientDescent:
@@ -232,7 +234,7 @@ class GradientDescent:
         return [p - self.lr * g for p, g in zip(params, grads)]
 ```
 
-### Étape 3: SGD avec dynamique
+### 第 3 步:带动量 SGD(Étapes 3: SGD avec dynamique)
 
 ```python
 class SGDMomentum:
@@ -251,7 +253,7 @@ class SGDMomentum:
         return [p - self.lr * v for p, v in zip(params, self.velocity)]
 ```
 
-### Étape 4: Adam
+### Il est le premier homme à avoir été tué.
 
 ```python
 class Adam:
@@ -289,7 +291,7 @@ class Adam:
         ]
 ```
 
-### Étape 5: Comparez
+### 第 5 步:运行并比较(Étapes 5: Exécuter et comparer)
 
 ```python
 def optimize(optimizer, func, grad_func, start, steps=5000):
@@ -313,11 +315,11 @@ for name, history in [("GD", gd_history), ("SGD+M", sgd_history), ("Adam", adam_
     print(f"{name:6s} -> x={final[0]:.6f}, y={final[1]:.6f}, loss={loss:.8f}")
 ```
 
-La production attendue: Adam converge le plus rapidement. SGD avec l'élan suit un chemin plus lisse. Vanille GD progresse lentement le long de la vallée étroite.
+预期输出:Adam 收最快──带动量 SGD 路径更平滑──普通 GD 沿狭山谷缓慢前进──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-En pratique, utilisez des optimisateurs PyTorch ou JAX. Ils gèrent les groupes de paramètres, la dégradation du poids, le coupage des gradients et l'accélération de la GPU.
+En pratique, ils sont responsables de la taille de la machine, de la décharge de poids, de la taille du graphiste et du processeur de graphisme.
 
 ```python
 import torch
@@ -331,50 +333,60 @@ adamw = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.01)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 ```
 
-Règles générales:
+经验法则:
 
-- Commencez par Adam (lr=0,001). Il fonctionne pour la plupart des problèmes sans réglage.
-- Passez à SGD avec élan (lr=0,01, élan=0,9) lorsque vous avez besoin de la meilleure précision finale et que vous pouvez vous permettre de plus d'ajustement.
-- Utilisez AdamW (Adam avec décomposition de poids découplée) pour les transformateurs.
-- Utilisez toujours un calendrier de taux d'apprentissage pour les formations qui durent plus longtemps que quelques périodes.
-- Si la formation est instable, réduisez le taux d'apprentissage.
+- Depuis Adam, la plupart des problèmes ne sont pas réglés.
+- Il faut un taux de précision optimal et pouvoir investir davantage dans le coût de modification, en passant à la SGD de la capacité de production (LR = 0,01, momentum = 0,9):
+- Transformer utilise AdamW(带解权重衰减的Adam)
+-  entraînement plus de plusieurs fois, toujours utilisant la modification du taux d'apprentissage
+-  entraînement instable réduit le taux d'apprentissage, entraînement lent améliore le taux d'apprentissage―
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon fournit une indication pour choisir le bon optimisateur.`outputs/prompt-optimizer-guide.md`- Je suis désolé .
+Le cours de l'écriture de la langue de l'écriture`outputs/prompt-optimizer-guide.md`Il y a une autre.
 
-Les classes d'optimisation construites ici réapparaissent dans la phase 3 lorsque nous entraînons un réseau neuronal à partir de zéro.
+Les classes d'optimisateurs construites ici seront à nouveau utilisées à la phase 3 du train de zéro du réseau neuronal.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Learning rate sweep.**Exécutez la descente du gradient de vanille sur la fonction Rosenbrock avec les taux d'apprentissage [0.0001, 0.0005, 0.001, 0.005, 0.01].
+1. **学习率扫描。**Les classes suivantes sont classées en fonction de la fonction Rosenbrock:
 
-2. **Momentum comparison.**Exécutez SGD avec des valeurs de momentum [0,0,0,5,0,9,0,99] sur la fonction Rosenbrock. Suivez la perte à chaque étape. Quelle valeur de momentum converge le plus rapidement?
+2. **动量比较。**Résumé: Le débit de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la
 
-3. **Saddle point escape.**Définir la fonction `f(x, y) = x^2 - y^2`Comparer comment la vanille GD, SGD avec l'élan, et Adam se comportent.
+3. **逃离鞍点。**定义函数  définir une fonction$f(x, y) = x^2 - y^2$(original point pour 点) 〜 de (0,01, 0.01) 开始, comparer le GD normal 带动量的 SGD 和 Adam's behavior──哪个能逃离点?
 
-4. **Implement learning rate decay.**Ajouter un calendrier de déclin exponentiel à la classe GradientDescent: `lr = lr_0 * 0.999^step`Comparer la convergence avec et sans décomposition de la fonction Rosenbrock.
+4. **实现学习率衰减。**Pour la réduction des taux de déclin:`lr = lr_0 * 0.999^step` Comparer les conditions de réception des fonctions Rosenbrock avec celles de déclin de l'utilisation.
 
-## Les termes clés
+### 提示(Des conseils)
 
-| Term | What people say | What it actually means |
+**练习 1。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `GradientDescent(lr=...)`, et le transmettra à`optimize`(配合 `rosenbrock`et `rosenbrock_gradient`)― Les pertes de la distribution se sont accrues ou sont devenues`nan`; la valeur minimale se situe $(1, 1)$, la perte est de 0.
+
+**练习 2。**Pour chaque valeur de création`SGDMomentum(momentum=m)`, et enregistrer les pertes de chaque étape.`find_convergence_step`Comparer la vitesse de réception, et observer si des pertes ont été enregistrées sur la surface et la surface pour juger de la situation de l'écoulement.
+
+**练习 3。**- Je suis en train de faire une petite histoire.$(2x, -2y)$, à partir de (0.01, 0.01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    $y$: capable de fuir des points de l'optimisation va faire$\lvert y \rvert$Il est devenu très grand.
+
+**练习 4。**Dans le`GradientDescent`中保存 `lr_0`Et le compteur de chiffres, et il`step`Nombre de personnes`lr = lr_0 * 0.999 ** step`◊ le taux d'apprentissage des 0 et 1000 étapes; il doit être basé sur`lr_0`Descendre à environ$0.37 \times \text{lr}_0$Il y a une autre.
+
+## 关键术语(Conditions clés)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient descent | "Go downhill" | Update weights by subtracting the gradient scaled by the learning rate. The most basic optimizer. |
-| Learning rate | "Step size" | A scalar that controls how far each update moves the weights. Too large causes divergence. Too small wastes compute. |
-| Momentum | "Keep rolling" | Accumulate past gradients into a velocity vector. Dampens oscillations and accelerates movement through consistent directions. |
-| SGD | "Random sampling" | Stochastic gradient descent. Compute gradient on a random subset instead of the full dataset. Almost always means mini-batch SGD in practice. |
-| Mini-batch | "A chunk of data" | A small subset of training data (32-256 samples) used to estimate the gradient. Balances speed and gradient accuracy. |
-| Adam | "The default optimizer" | Adaptive Moment Estimation. Tracks per-weight running averages of gradients and squared gradients to give each weight its own learning rate. |
-| Bias correction | "Fix the cold start" | Adam's first and second moments are initialized to zero. Bias correction divides by (1 - beta^t) to compensate during early steps. |
-| Learning rate schedule | "Change lr over time" | A function that adjusts the learning rate during training. Large steps early, small steps late. |
-| Convex function | "One valley" | A function where any local minimum is the global minimum. Gradient descent always finds it. Neural network losses are not convex. |
-| Saddle point | "Flat but not a minimum" | A point where the gradient is zero but it is a minimum in some directions and a maximum in others. Common in high dimensions. |
-| Loss landscape | "The terrain" | The loss function plotted over weight space. Visualized by slicing along two random directions. |
-| Convergence | "Getting there" | The optimizer has reached a point where further steps do not meaningfully reduce the loss. |
+| 梯度下降（Gradient Descent） | “往下坡走” | 减去学习率缩放后的梯度来更新权重，是最基本的优化器。 |
+| 学习率（Learning Rate） | “步长” | 控制每次更新中权重移动距离的标量。过大导致发散，过小浪费计算。 |
+| 动量（Momentum） | “继续滚动” | 将历史梯度累积为速度向量，减弱振荡，并加速沿一致方向的移动。 |
+| 随机梯度下降（SGD） | “随机采样” | 在随机子集而非全数据集上计算梯度，实践中几乎总指小批量 SGD。 |
+| 小批量（Mini-batch） | “一块数据” | 用于估计梯度的训练数据小子集（32-256 个样本），兼顾速度与梯度精度。 |
+| Adam | “默认优化器” | 自适应矩估计。追踪各权重的梯度及梯度平方的滑动平均，为各权重分配自己的学习率。 |
+| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 $(1 - \beta^t)$，补偿初始步骤中的偏差。 |
+| 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 在训练过程中调整学习率的函数，前期大步走，后期小步走。 |
+| 凸函数（Convex Function） | “一个山谷” | 任意局部极小值均为全局最小值的函数。梯度下降总能找到它。神经网络损失不是凸函数。 |
+| 鞍点（Saddle Point） | “平坦但不是最小值” | 梯度为零，但在某些方向为极小值、另一些方向为极大值的点，在高维空间中常见。 |
+| 损失曲面（Loss Landscape） | “地形” | 在权重空间上绘制的损失函数，可沿两个随机方向切片来可视化。 |
+| 收敛（Convergence） | “到达目标” | 优化器到达进一步更新也不能明显降低损失的位置。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Sebastian Ruder: An overview of gradient descent optimization algorithms](https://ruder.io/optimizing-gradient-descent/)- enquête exhaustive sur tous les principaux optimisateurs
-- [Why Momentum Really Works (Distill)](https://distill.pub/2017/momentum/)- visualisation interactive de la dynamique de l'élan
-- [Adam: A Method for Stochastic Optimization (Kingma & Ba, 2014)](https://arxiv.org/abs/1412.6980)- le papier original Adam, lisible et court
-- [Visualizing the Loss Landscape of Neural Nets (Li et al., 2018)](https://arxiv.org/abs/1712.09913)- le document qui a montré des minima nettes et plates
+- [Sebastian Ruder：梯度下降优化算法综述](https://ruder.io/optimizing-gradient-descent/)- Toutes les caractéristiques
+- [动量为何真正有效（Distill）](https://distill.pub/2017/momentum/)- la visibilité des interactions dans le domaine de la mobilité
+- [Adam：一种随机优化方法（Kingma 与 Ba，2014）](https://arxiv.org/abs/1412.6980)- Adam, le premier livre, une simple lecture
+- [神经网络损失曲面可视化（Li 等，2018）](https://arxiv.org/abs/1712.09913)-   présenter des travaux de pointe et de grande valeur
