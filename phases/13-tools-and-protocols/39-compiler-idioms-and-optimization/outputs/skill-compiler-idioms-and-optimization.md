@@ -1,68 +1,68 @@
 ---
 name: compiler-idioms-and-optimization
-description: Recognize compiler idioms in a disassembly listing of a program you built, decode each one back to its source construct with a derivation, and verify the result against the source.
+description: 在你自己编译程序的反汇编清单中识别编译器惯用模式，通过数学或规则推导将每项模式解码回源码结构，并对照源码核验结果。
 version: 1.0.0
 phase: 13
 lesson: 39
 tags: [reverse-engineering, x86-64, arm64, compiler-idioms, division-by-constant, switch-lowering, vectorization, inlining, tail-calls]
 ---
 
-Given an `llvm-objdump -d -r` listing of an object you compiled yourself, the object file, and the C source, produce a list of recognized compiler idioms. Each entry names the kind, the evidence instructions, the decoded source form, and whether the source confirms it. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一份你自行编译目标文件的 `llvm-objdump -d -r` 反汇编清单、目标文件本身以及 C 源码，生成一份经过核验的编译器惯用模式列表。每条记录需指明类别、证据指令、解码后的源码形式以及源码是否予以证实。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The C source and the exact compiler, target, optimization level, and flags that produced the object.
-- The object file and its `llvm-objdump -d -r` listing captured from that object.
-- The recognizer from lesson 39 (`code/main.py`) or an equivalent that reports evidence addresses for every claim.
-- For comparison, the output of at least one decompiler on the same object, captured with its version.
+- C 源码以及生成目标文件的精确编译器、目标架构、优化级别和编译选项。
+- 目标文件及其对应的 `llvm-objdump -d -r` 捕获清单。
+- 第 39 课的识别器（`code/main.py`），或功能等价、能为每条结论报告证据地址的工具。
+- 用于对比的至少一款反编译器在同一目标文件上的输出，附带工具版本。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Parse the listing into functions and instructions. Attach each relocation line to the instruction before it. Record the architecture from the file format line.
-2. Find divisions by a constant. On x86-64 look for `imul` with a 32-bit immediate or a `mov $imm` feeding `imul`, then the shifts and the sign fix-up or the add fix-up. On AArch64 look for `mov` and `movk` building the constant, then `smull` or `umull` and the shifts. Recover the divisor from the multiplier and the total shift with the Granlund-Montgomery bound, and accept it only when the algorithm gives the same constants back.
-3. Find modulos as a recognized quotient multiplied back by the divisor and subtracted, as `msub`, or as the power-of-two bias and mask form. When a quotient also feeds another use, keep both the division and the modulo.
-4. Classify every switch by its lowering: jump table (indirect jump through a table of addresses, entries from relocations or bytes), lookup table (indexed load of values, entries from the bytes at the relocated address plus 4 for a RIP-relative field), linear map (affine arithmetic selected by a bounds compare), comparison tree (equality tests split by ordered compares), compare chain (equality tests only), or select chain. Read the bounds check for the entry count and compare entries with the source cases, allowing a constant factor the compiler folded in.
-5. Find loops from backward branches whose target can reach them again. A loop body that uses SIMD registers is vectorized: report lanes, accumulators, elements per iteration, the trip-count mask, the minimum-trip guard, the reduction, and the scalar remainder loop. A body with N loads at consecutive offsets from one base is unrolled by N.
-6. Find tail calls (a `jmp` or `b` carrying a call relocation), inlined callees (a source call with no call instruction and the callee's body shape present in the caller), library replacements (`memset` and `memcpy` reached from a loop or a fixed copy), and inline expansions (a 16-byte load and store pair).
-7. Decode branchless selects by evaluating the straight-line code before the `cmov`, `setcc`, `csel`, `cneg`, or `cset` with the parameter names from the source.
-8. Report hardening shapes separately: the stack protector (guard load, slot, compare, `__stack_chk_fail`) and `endbr64`.
-9. Verify every idiom against the source: the divisor appears after `/` or `%`, the switch exists and its cases match, the loop exists, the callee is called, the select exists. Mark each idiom verified or not and list the unverified ones first.
-10. Compare with the decompiler output: for each idiom state whether the tool folded it, left it as arithmetic, or printed something else, and quote the tool's text.
+1. 将清单解析为函数和指令，把每条重定位行关联到其前方指令，并从文件格式行记录目标架构。
+2. 识别常量除法。在 x86-64 上寻找带 32 位立即数的 `imul` 或向 `imul` 供数的 `mov $imm`，随后跟踪移位与符号修正或加法修正序列；在 AArch64 上寻找构造常量的 `mov` 与 `movk`，随后跟踪 `smull` 或 `umull` 与移位。利用 Granlund-Montgomery 误差界从乘数和总移位量反推除数，仅当算法反算能给出相同常量时才予采纳。
+3. 识别取模运算：已识别的商乘回除数并相减、使用 `msub`，或采用 2 的幂次偏置加掩码形态。当同一商还馈入其他用途时，同时保留除法与取模两条记录。
+4. 按降级方式分类每条 switch：跳转表（通过地址表执行间接跳转，条目源自重定位或字节数据）、查找表（带索引加载数值，条目取自重定位地址加上 RIP 相对字段的 4 字节偏移处）、线性映射（经边界比较选择的仿射算术）、比较树（由有序比较分割的相等测试）、比较链（仅含相等测试）或选择链。从边界检查读出条目数，并与源码分支对比（允许编译器折入恒定比例因子）。
+5. 根据目标能够再次到达自身的回边识别循环。使用 SIMD 寄存器的循环体属于向量化循环：报告通道数、累加器数、每次迭代元素数、迭代次数掩码、最小迭代守卫、归约方式与标量余数循环。包含来自同一基址连续偏移的 N 次加载的循环体则报告为展开 N 次。
+6. 识别尾调用（携带调用重定位的 `jmp` 或 `b`）、内联被调用方（源码存在调用但汇编无调用指令，且调用方内出现被调用方函数体形态）、库函数替换（由循环或固定复制转换而来的 `memset` 与 `memcpy`）以及内联展开（一对 16 字节加载与存储）。
+7. 从源码参数名出发，对 `cmov`、`setcc`、`csel`、`cneg` 或 `cset` 之前的直线代码进行符号求值，以解码无分支选择。
+8. 单独报告加固形态：栈保护（保护值加载、槽位、比较与 `__stack_chk_fail`）以及 `endbr64`。
+9. 对照源码核验每条模式：除数出现在 `/` 或 `%` 之后、switch 存在且分支匹配、循环存在、被调用方被调用、选择条件存在。逐条标注是否已核验，并将未核验条目排在最前。
+10. 与反编译器输出对比：对每个模式说明工具是否将其折叠、保留为算术还是打印为其他形式，并引述工具原话。
 
-## Required report
+## 必需报告内容（Required report）
 
-For the object, report:
+针对目标文件，报告以下内容：
 
-- compiler, target, level, flags, and the listing tool version
-- per function, every idiom with kind, decoded source form, evidence addresses, and verification status
-- for divisions, the multiplier, the total shift, the divisor, the error, and whether the compiler's constants match the algorithm
-- for switches, the lowering kind, the entry count, the table location, the entries or targets, and the evidence kind (relocation or bytes)
-- for loops, lanes, accumulators, elements per iteration, remainder loop, or the unroll factor
-- the kind matrix per optimization level and whether two levels produced the same code
-- the decompiler comparison with quoted output and the tool version
-- every idiom the source did not confirm, with the reason
+- 编译器、目标架构、优化级别、编译选项及清单工具版本
+- 按函数列出每个惯用模式的类别、解码后的源码形式、证据地址与核验状态
+- 针对除法：乘数、总移位量、除数、误差，以及编译器常量是否符合算法
+- 针对 switch：降级类型、条目数量、表位置、条目或目标，以及证据来源（重定位或字节）
+- 针对循环：通道数、累加器数、每次迭代元素数、余数循环或展开因子
+- 按优化级别统计的种类矩阵，以及两个级别是否生成了相同代码
+- 反编译器对比结果，附引述输出与工具版本
+- 所有未被源码证实的模式及其原因
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Naming a divisor from the multiplier alone without the shift. The same multiplier means different divisors at different shifts.
-- Reporting a lookup table as a jump table or a jump table as dead code.
-- Reading table entries from zero bytes in a relocatable object when the entries are relocations.
-- Counting a backward branch to a shared default block as a loop.
-- Calling a library tail call a return from the function.
-- Treating `-O0` hardware division as proof that no magic multiply exists for that compiler.
-- Claiming a decompiler folds an idiom without quoting its output on this object.
-- Reporting an idiom that the source does not contain without marking it unverified.
+- 仅凭乘数而不结合移位量直接断言除数——同一乘数在不同移位下对应不同除数。
+- 把查找表报为跳转表，或把跳转表报为死代码。
+- 当条目本质是重定位时，从可重定位目标文件的全零填充字节中读取表项。
+- 把跳向共享默认块的向后分支当作循环。
+- 把对库函数的尾调用说成从当前函数直接返回。
+- 把 `-O0` 下的硬件除法当作该编译器不存在魔数乘法的证据。
+- 声称某反编译器折叠了某个模式却不引述它在该目标文件上的实际输出。
+- 报告源码中并不存在的惯用模式却不将其标注为未核验。
 
-## Produce
+## 生成结果（Produce）
 
-Return these sections:
+返回以下各节：
 
-1. Build: compiler, target, level, flags, listing tool.
-2. Idioms: per function, kind, source form, evidence, verified.
-3. Divisions: the magic table with divisor, multiplier, shift, error, add form, and algorithm match.
-4. Switches: lowering per function per level with entries and evidence kind.
-5. Loops: vector and unroll facts per loop.
-6. Decompilers: per idiom, folded or not, with the quoted text and version.
-7. Unverified: every idiom the source did not confirm.
+1. 构建信息：编译器、目标架构、优化级别、编译选项、清单工具。
+2. 惯用模式：按函数列出类别、源码形式、证据与核验状态。
+3. 除法汇总：包含除数、乘数、移位、误差、加法修正形式与算法匹配情况的魔数表。
+4. Switch 汇总：按函数和级别列出的降级方式、条目及证据类型。
+5. 循环汇总：每个循环的向量化与展开事实。
+6. 反编译器对比：按模式说明是否折叠，附引述文本与版本。
+7. 未核验条目：源码未能证实的所有惯用模式。
 
-End with the unverified list. If it is empty, state the number of idioms recognized and the number of divisions whose constants matched the algorithm.
+最后列出未核验列表。若列表为空，则说明已识别的惯用模式总数以及常量符合算法的除法数量。

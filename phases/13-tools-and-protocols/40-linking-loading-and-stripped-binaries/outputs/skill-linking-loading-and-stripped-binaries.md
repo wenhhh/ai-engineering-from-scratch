@@ -1,68 +1,68 @@
 ---
 name: linking-loading-and-stripped-binaries
-description: Turn a program you built into its import list with providers, one call traced to the slot the loader fills, a record of what strip removed and what survived, and a scored recovery of function starts and names in a stripped build.
+description: 将你自己构建的程序解析为带提供方的导入列表、一次追踪至加载器填充槽位的完整调用路径、strip 移除与保留内容的记录，以及在被剥离构建产物中带评分的函数起始位置与名称恢复报告。
 version: 1.0.0
 phase: 13
 lesson: 40
 tags: [reverse-engineering, linking, elf, pe, coff, mach-o, plt, got, iat, chained-fixups, strip, function-identification, flirt]
 ---
 
-Given a linked executable or shared library that you built yourself, its unstripped twin, and the objects it was linked from, produce a report that names every external call's provider, shows one call followed from the call site to the loader-written slot with the arithmetic, states what `strip` removed and what the loader still needs, and scores every function finder and signature against the symbol table of the twin. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个你自行编译链接的可执行文件或共享库、其未剥离的孪生文件以及链接它所用的目标文件，生成一份报告：指明每个外部调用的提供方、附上算术推导展示一次从调用点直达加载器写入槽位的跟踪、说明 `strip` 移除了什么以及加载器仍需依赖什么，并对照孪生文件的符号表为每个函数查找器与签名评分。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The linked file, the exact link command, and the toolchain versions.
-- The unstripped twin, or the file before `strip`, as ground truth for function starts and names.
-- The relocatable objects the file was linked from, with their relocation records, for the signatures and the link plan.
-- Captured tool text from the same files: `llvm-objdump -h -p -T -R -d` or `-h -t -r` for ELF and COFF, `llvm-objdump -p` for PE, and `otool -h -l -Iv`, `dyld_info -fixups -fixup_chain_details -imports -exports -function_starts`, and `nm -m` for Mach-O.
-- The readers from lesson 40 (`code/main.py`) or equivalents that refuse unknown formats instead of guessing.
+- 已链接文件、精确链接命令以及工具链版本。
+- 未剥离的孪生文件（或 `strip` 之前的文件），作为函数起始位置与名称的真值基准。
+- 链接该文件所用的可重定位目标文件及其重定位记录，用于生成签名和链接规划。
+- 从同一批文件捕获的工具输出文本：ELF 与 COFF 的 `llvm-objdump -h -p -T -R -d` 或 `-h -t -r`，PE 的 `llvm-objdump -p`，以及 Mach-O 的 `otool -h -l -Iv`、`dyld_info -fixups -fixup_chain_details -imports -exports -function_starts` 和 `nm -m`。
+- 第 40 课的解析器（`code/main.py`），或功能等价、遇到未知格式时直接拒绝而非猜测的工具。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Read the headers and name the format and the kind. Record magic, type or filetype, machine, and the flags with their names. Stop on anything the reader does not know.
-2. List the imports with their providers. ELF: `DT_NEEDED` and the undefined `.dynsym` entries, with version names when `.gnu.version_r` exists. PE: every import descriptor with its DLL, lookup table, IAT, and hint/name entries. Mach-O: the chained imports table with library ordinals mapped to `LC_LOAD_DYLIB` order, or the `nlist` library ordinals.
-3. Follow one call to its slot. Record the call bytes and address, the stub or PLT entry bytes with the displacement arithmetic, the slot address, the word in the file, and what the loader writes. For a PLT entry, record the `pushq` index and the `DT_JMPREL` record. For a chained fixup, decode bind or rebase, `next`, ordinal or target. For an IAT slot, show that the lookup table and the IAT are equal before binding.
-4. From the objects, plan the link: for each relocation decide in place, direct, PLT and GOT slot, GOT slot only, or a dynamic relocation, with the Table 4.9 formula. Compare the planned PLT, GOT, and `.rela.plt` sizes with the linked file where one exists.
-5. Compare the symbol table before and after `strip`. List the removed names, the kept names with the reason the loader needs each one, and the tables that survived: exports, function starts, unwind tables, section or load command headers. Run the stripped program and record its output next to the original.
-6. In the stripped file, run every finder you can: the link editor's starts table (`LC_FUNCTION_STARTS`, `.pdata`, `.eh_frame`), prologue scans with the exact byte pattern or mask, and call targets plus the entry point. Score each against the twin: hits, true positives, false positives, missed.
-7. Build signatures from the objects: the first 32 bytes with relocated bytes marked variant, the CRC16 of the bytes after 32 up to the first variant byte, the function length, and the referenced names. Match them at the recovered starts. Record every collision and the tail byte or referenced name that split it, or that nothing did.
-8. Write every claim with the captured tool line that supports it, and every mismatch between the reader and the tool as an unknown with the address.
+1. 读取文件头并指明格式与类型。记录魔数、type 或 filetype、机器架构以及带名称的标志位。遇到解析器不认识的任何内容立即中止。
+2. 列出导入符号及其提供方。ELF：读取 `DT_NEEDED` 与未定义的 `.dynsym` 条目，若存在 `.gnu.version_r` 则附上版本名；PE：列出每个导入描述符及其 DLL、查找表、IAT 和提示/名称条目；Mach-O：列出链式导入表（将库序号映射到 `LC_LOAD_DYLIB` 顺序）或 `nlist` 库序号。
+3. 追踪一次调用直达其槽位。记录调用点字节与地址、桩或 PLT 条目字节及位移算术、槽位地址、文件中的原始字以及加载器写入的内容。对于 PLT 条目，记录 `pushq` 索引与 `DT_JMPREL` 记录；对于链式修正，解码绑定或重定基址、`next`、序号或目标；对于 IAT 槽位，证明绑定前查找表与 IAT 完全相等。
+4. 基于目标文件进行链接规划：依据表 4.9 公式，为每条重定位决定原地回填、直接调用、PLT 加 GOT 槽位、仅 GOT 槽位，还是保留动态重定位。若存在已链接文件，将规划的 PLT、GOT 与 `.rela.plt` 大小与实测值对比。
+5. 对比 `strip` 前后的符号表。列出移除的名称、保留的名称及其被加载器需要的原因，以及存留的元数据表：导出表、函数起始表、栈展开表、节头或加载命令头。实际运行被剥离后的程序，并将输出与原版并列记录。
+6. 在被剥离文件上运行所有可用的查找器：链接器生成的起始表（`LC_FUNCTION_STARTS`、`.pdata`、`.eh_frame`）、基于精确字节模式或掩码的序言扫描，以及调用目标加程序入口点。对照孪生文件为每项打分：命中数、真正例、假正例、漏报数。
+7. 从目标文件构建签名：标记好重定位可变字节的前 32 字节模式、第 33 字节到首个可变字节之间的 CRC16、函数长度以及引用名称。在恢复出的起始位置上匹配它们，记录每一次碰撞以及拆解它的尾部字节或引用名称（若无则如实说明）。
+8. 为每项声明附上支撑它的捕获工具行；每当解析器与工具出现不一致时，将其及对应地址记录为未知项。
 
-## Required report
+## 必需报告内容（Required report）
 
-- file, format, kind, flags, link command, toolchain versions, and the capture commands
-- imports with provider, ordinal or version, and the slot each one binds
-- the traced call: call site, stub or entry, slot, word in the file, loader action, with the arithmetic shown
-- the link plan with counts per decision and the planned sizes, and the measured sizes when a linked file exists
-- strip comparison: records before and after, removed names, kept names with reasons, surviving tables, program output before and after
-- finder scores: for each method, found, true positives, false positives, missed, recall
-- signatures: every `.pat` line, every name assigned, every collision with its resolution
-- unknowns: every address where the reader and the tool disagree or where no method named a function
+- 文件名、格式、类型、标志位、链接命令、工具链版本与捕获命令
+- 导入符号及其提供方、序号或版本，以及各自绑定的槽位
+- 追踪的调用路径：调用点、桩或条目、槽位、文件中的原始字、加载器动作，并展示算术推导
+- 链接规划：按决策类型统计的数量、规划大小，以及（若存在已链接文件）实测大小
+- 剥离对比：前后记录数、移除的名称、保留的名称及原因、存留表、剥离前后程序输出
+- 查找器评分：每种方法的检出数、真正例、假正例、漏报数、召回率
+- 签名结果：每条 `.pat` 行、指派的每个名称、每次碰撞及其消解依据
+- 未知项：解析器与工具不一致的每个地址，以及没有任何方法能命名的每个起始位置
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Reading a GOT, IAT, or `__got` word from the file and calling it an address without decoding it as the format defines it.
-- Reporting a PLT entry for a call whose symbol is defined in the inputs.
-- Treating `nm` output on a stripped file as the function count when a starts table exists.
-- Scoring a finder without the unstripped twin.
-- Claiming partial or full RELRO without reading `PT_GNU_RELRO` and `DF_BIND_NOW`.
-- Comparing COFF `REL32` with ELF `PC32` without accounting for the addend in the ELF record.
-- Naming a function from a signature that collided with another signature and was not split by a tail byte or a referenced name.
-- Building a signature from bytes under a relocation without marking them variant.
-- Quoting a number from a tool run on another build or another machine.
-- Stripping a shared library below the level the loader needs without recording what the exports table still carries.
+- 直接从文件读取 GOT、IAT 或 `__got` 中的字就称其为指针地址，而不按格式定义解码。
+- 对符号已在输入中定义的调用报告存在 PLT 条目。
+- 当函数起始表存在时，把被剥离文件上 `nm` 的输出当成实际函数数量。
+- 在没有未剥离孪生文件的情况下为函数查找器打分。
+- 未读取 `PT_GNU_RELRO` 与 `DF_BIND_NOW` 就断言属于部分还是完全 RELRO。
+- 对比 COFF `REL32` 与 ELF `PC32` 时忽略 ELF 记录中的显式加数。
+- 对与另一条签名发生碰撞、且既未被尾部字节也未被引用名称拆解的签名直接赋予函数名。
+- 对处于重定位覆盖下的字节构建签名却未将其标记为可变字节。
+- 引用在另一台机器或另一份构建产物上运行工具得到的数字。
+- 剥离共享库至低于加载器所需的级别却不记录导出表依然保留了什么。
 
-## Produce
+## 生成结果（Produce）
 
-Return these sections:
+返回以下各节：
 
-1. Identity: format, kind, flags, machine, toolchain, commands.
-2. Imports: provider per name, the slot each binds, and the binding time (lazy, at load, or none).
-3. One Call: the traced path with bytes and arithmetic.
-4. Link Plan: decisions, counts, planned and measured sizes.
-5. Strip: before and after, removed, kept with reasons, surviving tables, program output.
-6. Finders: scores per method with the misses named.
-7. Signatures: `.pat` lines, assignments, collisions and their resolution.
-8. Unknowns: every disagreement and every unnamed start.
+1. 身份信息：格式、类型、标志位、机器架构、工具链、命令。
+2. 导入信息：每个名称的提供方、绑定的槽位，以及绑定时机（延迟、加载时或无）。
+3. 单次调用追踪：带字节与算术推导的完整路径。
+4. 链接规划：决策、计数、规划大小与实测大小。
+5. 剥离对比：前后差异、移除项、带原因的保留项、存留表、程序输出。
+6. 查找器评分：各方法得分并点名漏报函数。
+7. 签名匹配：`.pat` 行、命名指派、碰撞及其消解结果。
+8. 未知项：每处分歧以及每个未命名的起始位置。
 
-End with the first unknown. If there is none, state the number of fixups or relocations that matched the tool text and the number of functions named.
+最后给出第一个未知项。若没有任何未知项，说明与工具文本完全匹配的修正项或重定位数量，以及成功命名的函数数量。
