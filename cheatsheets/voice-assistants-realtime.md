@@ -1,80 +1,80 @@
 ---
 id: voice-assistants-realtime
-title: Real-Time Voice Assistants
+title: 实时语音助手架构与调优
 code: RT
-subtitle: VAD, turn detection, barge-in, latency budgets and full-duplex speech for a voice agent that answers in time.
+subtitle: VAD、轮次检测、打断插话、延迟预算与全双工语音流，打造准时响应的语音智能体。
 hue: 285
 sources: phases/06-speech-and-audio/11-real-time-audio-processing, phases/06-speech-and-audio/12-voice-assistant-pipeline, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking, phases/06-speech-and-audio/15-streaming-speech-to-speech-moshi-hibiki, phases/14-agent-engineering/22-voice-agents-pipecat-livekit, phases/19-capstone-projects/03-realtime-voice-assistant
 source_hash: bd10481585db3e17
 ---
 
-## Cascaded voice pipeline
+## 级联式语音流水线
 type: architecture
 from: phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md, phases/19-capstone-projects/03-realtime-voice-assistant/docs/en.md
 
 ```arch
-node | mic | 1,1 | Mic | 16 kHz mono, 20 ms | client
-node | vad | 2,1 | VAD | Silero, speech gate | process
-node | stt | 3,1 | Streaming STT | partial transcripts | model
-node | turn | 4,1 | Turn detector | score above 0.6 | model
-node | llm | 4,2 | LLM with tools | streams tokens | model
-node | tool | 3,2 | Tool side channel | filler after 300ms | process
-node | tts | 2,2 | Streaming TTS | first chunk in 200ms | model
-node | spk | 1,2 | Speaker | WebRTC jitter buffer | client
-edge | mic | vad | frames
-edge | vad | stt | speech
-edge | stt | turn | partials
-edge | turn | llm | commit
-edge | llm | tool | call
-edge | llm | tts | tokens
-edge | tts | spk | audio
-edge | vad | tts | barge-in cancel
+node | mic | 1,1 | 麦克风 | 16 kHz 单声道, 20 ms | client
+node | vad | 2,1 | VAD | Silero 语音门控 | process
+node | stt | 3,1 | 流式 STT | 输出中间转写 | model
+node | turn | 4,1 | 轮次检测器 | 分数高于 0.6 | model
+node | llm | 4,2 | 带工具 LLM | 流式吐出词元 | model
+node | tool | 3,2 | 工具旁路通道 | 超 300ms 播报填充语 | process
+node | tts | 2,2 | 流式 TTS | 首块 200ms 内输出 | model
+node | spk | 1,2 | 扬声器 | WebRTC 抖动缓冲 | client
+edge | mic | vad | 音频帧
+edge | vad | stt | 语音段
+edge | stt | turn | 中间结果
+edge | turn | llm | 提交轮次
+edge | llm | tool | 工具调用
+edge | llm | tts | 词元流
+edge | tts | spk | 合成音频
+edge | vad | tts | 打断取消
 ```
 
-## Capstone scheduler, one turn
+## 综合项目调度器单轮状态流
 type: flow
 from: phases/19-capstone-projects/03-realtime-voice-assistant/code/ts/src/orchestrator.ts, phases/19-capstone-projects/03-realtime-voice-assistant/code/main.py
 
-1. **IDLE**: the first speech frame moves the state to LISTENING.
-2. **LISTENING**: each silent frame adds 20 ms to `silenceRunMs`.
-3. **LISTENING**: at 500 ms of silence, `turnCompletionScore` reads the last partial.
-4. **WAITING**: a score of 0.6 or more commits the turn and sets `turnCompleteMs`.
-5. **THINKING**: the tool call fires. At 300 ms the agent says "one second, let me check".
-6. **THINKING**: the tool returns at 420 ms. The first LLM token comes 140 ms later.
-7. **SPEAKING**: the first audio out comes 180 ms after the first LLM token.
-8. **Barge-in**: speech in THINKING or SPEAKING cancels TTS and re-arms ASR.
+1. **IDLE**: 检测到首个语音帧即转入 LISTENING 状态。
+2. **LISTENING**: 每收到一帧静音，`silenceRunMs` 累加 20 ms。
+3. **LISTENING**: 静音累计达 500 ms 时，由 `turnCompletionScore` 评估最后一条中间转写。
+4. **WAITING**: 评分达到或超过 0.6 即提交轮次，并记录 `turnCompleteMs`。
+5. **THINKING**: 触发工具调用；耗时达 300 ms 时先播报提示语“稍等一下，我查一下”。
+6. **THINKING**: 工具在 420 ms 返回，140 ms 后生成首个 LLM 词元。
+7. **SPEAKING**: 首个 LLM 词元出现后 180 ms 输出第一段语音。
+8. **打断插话**: 在 THINKING 或 SPEAKING 阶段检测到说话，立即取消 TTS 并重启 ASR。
 
-## Latency budget per turn
+## 单轮端到端延迟预算
 type: defaults
 from: phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md
 
-| Setting | Default | Note |
+| 设置项 | 默认值 | 说明 |
 |---|---|---|
-| Mic to buffer | 20 ms | One frame |
-| VAD | 10 ms | Silero runs under 1 ms per frame |
-| ASR (streaming) | 150 ms | Partial transcripts |
-| LLM (first token) | 100 ms | Stream the tokens |
-| TTS (first chunk) | 100 ms | Start before the full reply |
-| Render to speaker | 20 ms | One frame |
-| Total | ~400 ms | Above 500 ms feels robotic |
-| First TTS audio, laptop CPU | 800 ms | Phase 6 capstone target |
+| 麦克风入缓冲 | 20 ms | 单帧时长 |
+| VAD 检测 | 10 ms | Silero 单帧耗时低于 1 ms |
+| 流式 ASR | 150 ms | 输出中间识别文本 |
+| LLM（首词元） | 100 ms | 必须流式生成词元 |
+| TTS（首音频块） | 100 ms | 无需等待整句生成完毕 |
+| 扬声器渲染 | 20 ms | 单帧输出时长 |
+| 总计 | ~400 ms | 超过 500 ms 就会显得生硬迟钝 |
+| 笔记本 CPU 首段 TTS | 800 ms | 第六阶段综合项目目标上限 |
 
-## VAD and turn settings
+## VAD 与轮次切分参数
 type: defaults
 from: phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md, phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/19-capstone-projects/03-realtime-voice-assistant/docs/en.md
 
-| Setting | Default | Note |
+| 设置项 | 默认值 | 说明 |
 |---|---|---|
-| Silero threshold | 0.5 | 0.3 is sensitive. Fewer first-word clips |
-| Minimum speech | 250 ms | Rejects coughs and chair noise |
-| Silence hangover | 500-800 ms | Too short cuts the user off |
-| Pre-roll buffer | 300-500 ms | Keeps the first word |
-| Energy gate | -40 dBFS | Fires on any noise above it |
-| Frame size | 20 ms | 320 samples at 16 kHz |
-| Ring buffer | 32,000 samples | 2 s at 16 kHz |
-| Turn commit (capstone) | 0.6 | Plus 500ms of VAD silence |
+| Silero 判定阈值 | 0.5 | 设 0.3 更灵敏，可减少首字吞音 |
+| 最短语音时长 | 250 ms | 过滤咳嗽声与椅子摩擦声 |
+| 静音拖尾保留 | 500-800 ms | 过短容易在停顿时误打断用户 |
+| 预卷缓冲（Pre-roll） | 300-500 ms | 保留触发前的首字发音 |
+| 能量门限 | -40 dBFS | 只要声压高过阈值就会触发 |
+| 音频帧大小 | 20 ms | 16 kHz 采样下每帧 320 个采样点 |
+| 环形缓冲区 | 32,000 samples | 16 kHz 下可容纳 2 秒音频 |
+| 轮次提交阈值（综合项目） | 0.6 | 另需叠加 500ms VAD 静音 |
 
-## Silero VAD segments
+## Silero VAD 语音切分
 type: annotated-code
 lang: python
 from: phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md
@@ -85,16 +85,16 @@ vad = load_silero_vad()
 audio = torch.tensor(waveform_16k, dtype=torch.float32)
 segments = get_speech_timestamps(
     audio, vad, sampling_rate=16000,
-    threshold=0.5,  # 0.3 is sensitive
-    min_speech_duration_ms=250,  # drops coughs
-    min_silence_duration_ms=500,  # silence hangover
-    speech_pad_ms=300,  # pre-roll pad
+    threshold=0.5,  # 0.3 更灵敏
+    min_speech_duration_ms=250,  # 滤除咳嗽等短噪
+    min_silence_duration_ms=500,  # 静音拖尾时长
+    speech_pad_ms=300,  # 预卷填充时长
 )
 for s in segments:
     print(f"{s['start']/16000:.2f}s - {s['end']/16000:.2f}s")
 ```
 
-## Barge-in and the flush trick
+## 打断处理与刷新技巧
 type: annotated-code
 lang: python
 from: phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md
@@ -103,89 +103,89 @@ from: phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md, phases/
 tts_task = asyncio.create_task(tts_loop())
 while True:
     chunk = await mic.get()
-    if vad(chunk):  # user speaks during TTS
-        tts_task.cancel()  # stop the reply
+    if vad(chunk):  # 用户在 TTS 播报期间开口说话
+        tts_task.cancel()  # 立即中止当前回复
         await speaker.stop()
-        await new_turn()  # restart STT
+        await new_turn()  # 重置并重启 STT
         break
 
 def flush_on_end(stt_client, audio_buffer):
     stt_client.send_audio(audio_buffer)
-    stt_client.send_flush()  # forces output now
+    stt_client.send_flush()  # 强制立即吐出识别结果
     return stt_client.recv_transcript(timeout_ms=150)
 ```
 
-## Run the lessons
+## 运行课程与综合项目
 type: command-table
 from: phases/06-speech-and-audio/11-real-time-audio-processing/code/main.py, phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md, phases/19-capstone-projects/03-realtime-voice-assistant/code/main.py, phases/19-capstone-projects/03-realtime-voice-assistant/code/ts/README.md
 
-| Command | What it does |
+| 命令 | 作用 |
 |---|---|
-| `python3 code/main.py` | Runs the simulator of a lesson |
-| `python main.py` | Capstone scheduler, clean and barge-in calls |
-| `pip install silero-vad` | Real VAD in place of the stub |
-| `npm install` | Installs the TypeScript client |
-| `npm start` | Two offline sessions and a ws probe, exits 0 |
-| `npm start -- --serve` | Keeps the ws server up |
-| `npm test` | node --test runner via tsx |
-| `npm run typecheck` | Runs `tsc --noEmit` |
+| `python3 code/main.py` | 运行单节课程的仿真脚本 |
+| `python main.py` | 运行综合项目调度器（正常对话与插话打断） |
+| `pip install silero-vad` | 用真实 VAD 模型替换占位桩 |
+| `npm install` | 安装 TypeScript 客户端依赖 |
+| `npm start` | 运行两次离线会话及 WebSocket 自检后退出 |
+| `npm start -- --serve` | 持续启动 WebSocket 服务端 |
+| `npm test` | 通过 `tsx` 运行 `node --test` 测试套件 |
+| `npm run typecheck` | 执行 `tsc --noEmit` 类型检查 |
 
-## Core terms
+## 核心概念
 type: concepts
 from: phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md, phases/19-capstone-projects/03-realtime-voice-assistant/docs/en.md, phases/14-agent-engineering/22-voice-agents-pipecat-livekit/docs/en.md
 
-- **Ring buffer**: fixed circular buffer. No allocations in the hot path.
-- **Jitter buffer**: reorders late packets. Too small gives gaps. Too large adds latency.
-- **Pre-roll**: audio kept before VAD fires. It prevents the first-word clip.
-- **Silence hangover**: the wait after VAD returns to 0, before end of turn.
-- **Semantic endpoint**: a classifier that reads the words, not only the silence.
-- **Flush trick**: flush the STT at end of speech. 500 ms of look-ahead ends in ~125 ms.
-- **Filler**: a short phrase when a tool takes more than 300ms.
-- **DOWNSTREAM**: Pipecat frames from source to sink, audio in and speech out.
-- **UPSTREAM**: Pipecat control frames, such as cancel, metrics and barge-in.
+- **环形缓冲区**: 固定长度循环内存区，热路径中严禁动态内存分配。
+- **抖动缓冲区**: 重排乱序或迟到数据包；过小会断音卡顿，过大则拉高延迟。
+- **预卷（Pre-roll）**: 保留 VAD 触发前的音频片段，防止漏掉首字开头。
+- **静音拖尾（Silence hangover）**: VAD 归零后仍等待确认的时间，避免过早截断发言。
+- **语义端点检测**: 结合已识别文本语义判断说话是否结束，而非只看静音时长。
+- **刷新技巧（Flush trick）**: 讲话结束立即刷新 STT，把 500 ms 前瞻延迟压到 ~125 ms。
+- **填充过渡语（Filler）**: 工具耗时超过 300ms 时先播放简短提示语安抚等待。
+- **DOWNSTREAM**: Pipecat 中从信源流向信宿的数据帧（如输入音频与输出语音）。
+- **UPSTREAM**: Pipecat 中反向传播的控制帧（如取消指令、指标与打断信号）。
 
-## Full-duplex Moshi, one 80 ms step
+## 全双工 Moshi 的单步 80 ms 循环
 type: flow
 from: phases/06-speech-and-audio/15-streaming-speech-to-speech-moshi-hibiki/docs/en.md, phases/06-speech-and-audio/15-streaming-speech-to-speech-moshi-hibiki/code/main.py
 
-1. **Mimi**: encodes user audio at 12.5 Hz with 8 codebooks.
-2. **Temporal Transformer**: 7B parameters. Reads the user tokens and its own last tokens.
-3. **Temporal Transformer**: emits the next text token, the inner monologue.
-4. **Depth Transformer**: 2 layers. Predicts the 8 codebooks one after the other.
-5. **Client**: `decode_audio_mimi` turns the tokens into audio and plays it.
-6. **Budget**: 80 ms frame plus 80 ms acoustic delay is 160 ms. 200 ms on one L4 GPU.
+1. **Mimi 编解码**: 以 12.5 Hz 帧率与 8 个码本编码用户音频。
+2. **时序 Transformer**: 7B 参数规模，同时读取用户声学词元与自身上一帧词元。
+3. **时序 Transformer**: 率先预测下一个文本词元（内部独白）。
+4. **深度 Transformer**: 2 层网络依次自回归预测 8 个声学码本。
+5. **客户端播放**: 调用 `decode_audio_mimi` 将声学词元还原为波形并播放。
+6. **延迟预算**: 80 ms 帧长加 80 ms 声学延迟理论 160 ms，单卡 L4 GPU 实测约 200 ms。
 
-## Troubleshooting
+## 故障排查
 type: troubleshooting
 from: phases/06-speech-and-audio/12-voice-assistant-pipeline/docs/en.md, phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 解决方法 |
 |---|---|---|
-| First word is missing | VAD starts a beat too late | Threshold 0.3 and a pre-roll |
-| Bot talks over the user | LLM keeps going after interrupt | Wire VAD to cancel the LLM |
-| "Thanks for watching" on silence | Whisper on silent frames | Always VAD-gate |
-| ASR hears the bot voice | No echo cancellation | WebRTC AEC3 |
-| Agent cuts user off mid-sentence | Hangover too short | 500-800 ms and a turn detector |
-| Slow first reply | TTS warm-up on first request | Warm it with a dummy run |
-| Audible vocoder artifacts | Sub-200 ms TTS chunks | 320 ms chunks |
-| Glitches under load | GIL starves the audio thread | C-callback audio library |
+| 句子开头第一个字丢失 | VAD 触发慢了一拍 | 把阈值降至 0.3 并加预卷缓冲 |
+| 用户插话时机器人还在自顾自说话 | 打断后 LLM 仍在继续生成 | 将 VAD 信号直接接入 LLM 取消链路 |
+| 静音时识别出“感谢观看”等幻觉文本 | Whisper 持续处理无声帧 | 始终在送入识别前先经过 VAD 门控 |
+| ASR 把机器人自己的声音录进去 | 缺少回声消除 | 启用 WebRTC AEC3 回声消除 |
+| 用户刚停顿喘气就被助手抢话 | 静音拖尾时间太短 | 设为 500-800 ms 并配语义轮次检测器 |
+| 首轮回复明显卡顿很慢 | 首次请求才触发 TTS 冷启动预热 | 服务启动后先用假请求预热 TTS |
+| 语音带有明显声码器撕裂杂音 | TTS 分块小于 200 ms | 将音频输出块增大到 320 ms |
+| 高负载下音频出现断续爆音 | Python GIL 阻塞了音频采集线程 | 改用带 C 回调的音频采集库 |
 
-## Glossary
+## 术语表
 type: glossary
 from: phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md, phases/14-agent-engineering/22-voice-agents-pipecat-livekit/docs/en.md
 
-- **AEC**: echo cancellation. Subtracts the speaker to mic path.
-- **TPR @ 5% FPR**: VAD benchmark point. Silero 87.7%, WebRTC VAD 50.0%.
-- **MultimodalAgent**: LiveKit class. Audio in, audio out, no text in the middle.
-- **VoicePipelineAgent**: LiveKit class. STT, LLM, TTS with text-level control.
+- **AEC**: 声学回声消除，从麦克风信号中减去扬声器播出的回声路径。
+- **TPR @ 5% FPR**: VAD 评测标准点；Silero 达 87.7%，WebRTC VAD 仅 50.0%。
+- **MultimodalAgent**: LiveKit 原生端到端语音类，音频进音频出，中间不经过文本。
+- **VoicePipelineAgent**: LiveKit 级联语音类，串联 STT-LLM-TTS 并支持文本级控制。
 
-## Q&A
+## 常见问答
 type: qa
 from: phases/06-speech-and-audio/11-real-time-audio-processing/docs/en.md, phases/06-speech-and-audio/14-voice-activity-detection-turn-taking/docs/en.md, phases/06-speech-and-audio/15-streaming-speech-to-speech-moshi-hibiki/docs/en.md, phases/14-agent-engineering/22-voice-agents-pipecat-livekit/docs/en.md, phases/19-capstone-projects/03-realtime-voice-assistant/docs/en.md
 
-- **How fast do humans take turns?** About 230 ms. Above 1500 ms feels broken.
-- **Pipeline or Moshi?** Use a pipeline for tools. Moshi is not trained for tool calling.
-- **Why no flush with Whisper streaming?** It is block-based and always waits for chunks.
-- **What is end-to-end premium?** 450 to 600 ms. 800 to 1200 ms is common.
-- **What is the capstone bar?** First-audio-out p50 under 800ms, false-cutoff under 3%.
-- **What does barge-in need in Pipecat?** UPSTREAM cancel frames back to TTS and LLM.
+- **人类自然对话轮次切换有多快？** 约 230 ms；延迟超过 1500 ms 就会让人觉得对话系统坏掉了。
+- **选级联流水线还是 Moshi？** 需要调用工具选级联流水线；Moshi 未针对工具调用进行训练。
+- **为什么 Whisper 流式模式没法做 flush？** 它是基于固定时间块运行的，必须等满块才会输出。
+- **端到端语音助手的延迟水准是多少？** 顶级体验在 450 至 600 ms，业界常见水平为 800 至 1200 ms。
+- **综合项目的验收基线是什么？** 首段音频输出 p50 低于 800ms，误截断率低于 3%。
+- **在 Pipecat 中实现插话打断靠什么？** 向上游发回 UPSTREAM 取消帧，通知 TTS 与 LLM 立即停下。
