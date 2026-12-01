@@ -3,12 +3,12 @@
 
 本文件跟踪每个阶段和每一课的状态。这里的状态符号会被网站读取（`site/build.js` 将它们解析到 `site/data.js` 中）；请勿改变这些符号的形式。
 
-预计总用时：约 323 小时，可按自己的节奏学习。
+预计总用时：约 332 小时，可按自己的节奏学习。
 
 **图例（Legend）：** ✅ 已完成 &nbsp;·&nbsp; 🚧 进行中 &nbsp;·&nbsp; ⬚ 已规划
 
 <a id="phase-0-setup--tooling---14-hours"></a>
-## Phase 0: 环境配置与工具（Setup & Tooling） — ✅ (~14 小时)
+## Phase 0: 环境配置与工具（Setup & Tooling） — ✅ (~16 小时)
 
 | # | 课程（Lesson） | 状态（Status） | 预计用时（Est.） |
 |---|--------|--------|------|
@@ -24,6 +24,7 @@
 | 10 | 终端与 Shell（Terminal & Shell） | ✅ | ~45 分钟 |
 | 11 | 面向 AI 的 Linux（Linux for AI） | ✅ | ~45 分钟 |
 | 12 | 调试与性能剖析（Debugging & Profiling） | ✅ | ~75 分钟 |
+| 13 | 面向 AI 工程的 Python（Python for AI Engineering） | ✅ | ~120 分钟 |
 
 <a id="phase-1-math-foundations---23-hours"></a>
 ## Phase 1: 数学基础（Math Foundations） — ✅ (~23 小时)
@@ -54,7 +55,7 @@
 | 22 | 随机过程（Stochastic Processes） | ✅ | ~45 分钟 |
 
 <a id="phase-2-ml-fundamentals---21-hours"></a>
-## Phase 2: 机器学习基础（ML Fundamentals） — ✅ (~21 小时)
+## Phase 2: 机器学习基础（ML Fundamentals） — ✅ (~26 小时)
 
 | # | 课程（Lesson） | 状态（Status） | 预计用时（Est.） |
 |---|--------|--------|------|
@@ -76,6 +77,9 @@
 | 16 | 异常检测（Anomaly Detection） | ✅ | ~75 分钟 |
 | 17 | 处理不平衡数据（Handling Imbalanced Data） | ✅ | ~75 分钟 |
 | 18 | 特征选择（Feature Selection） | ✅ | ~75 分钟 |
+| 19 | 机器学习系统设计：从问题到已部署模型（ML System Design — From Problem to Deployed Model） | ✅ | ~110 分钟 |
+| 20 | 生产环境模型监控：数据漂移与概念漂移（Monitoring Models in Production — Data Drift and Concept Drift） | ✅ | ~110 分钟 |
+| 21 | 特征存储与训练-服务偏差（Feature Stores and Training-Serving Skew） | ✅ | ~100 分钟 |
 
 <a id="phase-3-deep-learning-core---15-hours"></a>
 ## Phase 3: 深度学习核心（Deep Learning Core） — ✅ (~15 小时)
@@ -335,7 +339,7 @@
 | 25 | [多模态智能体与计算机操作：综合实践（Multimodal Agents and Computer-Use (Capstone)）](phases/12-multimodal-ai/25-multimodal-agents-computer-use) | ✅ | ~240 分钟 |
 
 <a id="phase-13-tools--protocols---43-hours"></a>
-## Phase 13: 工具与协议（Tools & Protocols） — ✅ (~43 小时)
+## Phase 13: 工具与协议（Tools & Protocols） — ✅ (~76 小时)
 
 | # | 课程（Lesson） | 状态（Status） | 预计用时（Est.） |
 |---|--------|--------|------|
@@ -370,6 +374,20 @@
 | 29 | [MCP 可靠性、取消与流量控制（MCP Reliability, Cancellation, and Flow Control）](phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/) | ✅ | ~120 分钟 |
 | 30 | [MCP 注册表供应链：准入、漂移与回滚（MCP Registry Supply Chain: Admission, Drift, and Rollback）](phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift/) | ✅ | ~90 分钟 |
 | 31 | [MCP 一致性工程：版本管理、证据与运维（MCP Conformance Engineering: Versioning, Evidence, and Operations）](phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations/) | ✅ | ~100 分钟 |
+| 32 | [程序解剖：从零读取 ELF（Program Anatomy: Reading ELF From Scratch）](phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch/) | ✅ | ~120 分钟 |
+| 33 | [反汇编与控制流图（Disassembly and Control-Flow Graphs）](phases/13-tools-and-protocols/33-disassembly-and-control-flow/) | ✅ | ~150 分钟 |
+| 34 | [将机器码提升为伪代码（Lifting Machine Code to Pseudocode）](phases/13-tools-and-protocols/34-lifting-to-pseudocode/) | ✅ | ~150 分钟 |
+| 35 | [二进制分析中的证据、置信度与未知项（Evidence, Confidence, and Unknowns in Binary Analysis）](phases/13-tools-and-protocols/35-evidence-confidence-and-unknowns/) | ✅ | ~105 分钟 |
+| 36 | [重建并证明等价（Rebuild and Prove Equal）](phases/13-tools-and-protocols/36-rebuild-and-prove-equal/) | ✅ | ~110 分钟 |
+| 37 | [逆向工程全景（The Reverse Engineering Landscape）](phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/) | ✅ | ~150 分钟 |
+| 38 | [调用约定与栈帧（Calling Conventions and Stack Frames）](phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/) | ✅ | ~140 分钟 |
+| 39 | [编译器惯用法与优化（Compiler Idioms and Optimization）](phases/13-tools-and-protocols/39-compiler-idioms-and-optimization/) | ✅ | ~150 分钟 |
+| 40 | [链接、加载与去符号二进制（Linking, Loading, and Stripped Binaries）](phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/) | ✅ | ~160 分钟 |
+| 41 | [恢复数据与类型（Recovering Data and Types）](phases/13-tools-and-protocols/41-recovering-data-and-types/) | ✅ | ~140 分钟 |
+| 42 | [分析自己程序的动态行为（Dynamic Analysis of Your Own Program）](phases/13-tools-and-protocols/42-dynamic-analysis-of-your-own-program/) | ✅ | ~130 分钟 |
+| 43 | [字节码与托管格式（Bytecode and Managed Formats）](phases/13-tools-and-protocols/43-bytecode-and-managed-formats/) | ✅ | ~150 分钟 |
+| 44 | [二进制差分对比与符号执行（Binary Diffing and Symbolic Execution）](phases/13-tools-and-protocols/44-binary-diffing-and-symbolic-execution/) | ✅ | ~150 分钟 |
+| 45 | [AI 辅助逆向工程（AI-Assisted Reverse Engineering）](phases/13-tools-and-protocols/45-ai-assisted-reverse-engineering/) | ✅ | ~140 分钟 |
 
 <a id="phase-14-agent-engineering---55-hours"></a>
 ## Phase 14: 智能体工程（Agent Engineering） — ✅ (~55 小时)
@@ -491,7 +509,7 @@
 | 25 | [案例研究与 2026 年前沿进展（Case Studies and 2026 State of the Art）](phases/16-multi-agent-and-swarms/25-case-studies-2026-sota/) | ✅ | ~90 分钟 |
 
 <a id="phase-17-infrastructure--production---32-hours"></a>
-## Phase 17: 基础设施与生产实践（Infrastructure & Production） — ✅ (~32 小时)
+## Phase 17: 基础设施与生产实践（Infrastructure & Production） — ✅ (~34 小时)
 
 | # | 课程（Lesson） | 状态（Status） | 预计用时（Est.） |
 |---|--------|--------|------|
@@ -523,6 +541,7 @@
 | 26 | 合规：SOC 2、HIPAA、GDPR、欧盟人工智能法案与 ISO 42001（Compliance — SOC 2, HIPAA, GDPR, EU AI Act, ISO 42001） | ✅ | ~60 分钟 |
 | 27 | 大语言模型云财务运营：单位经济性与多租户成本归因（FinOps for LLMs — Unit Economics and Multi-Tenant Attribution） | ✅ | ~60 分钟 |
 | 28 | 自托管服务选型：让引擎匹配硬件与规模（Self-Hosted Serving Selection — Matching Engine to Hardware and Scale） | ✅ | ~45 分钟 |
+| 29 | 模型演示界面：从函数到可分享应用（Model Demo Interfaces — From a Function to a Shareable App） | ✅ | ~90 分钟 |
 
 <a id="phase-18-ethics-safety--alignment---31-hours"></a>
 ## Phase 18: 伦理、安全与对齐（Ethics, Safety & Alignment） — ✅ (~31 小时)

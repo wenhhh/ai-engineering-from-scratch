@@ -4,21 +4,18 @@
 
 ## 目录结构（Folder Structure）
 
-```text
-NN-lesson-name/
-├── code/
-│   ├── main.py            （主要实现）
-│   ├── main.ts            （TypeScript 版本，如适用）
-│   ├── main.rs            （Rust 版本，如适用）
-│   └── main.jl            （Julia 版本，如适用）
-├── notebook/
-│   └── lesson.ipynb       （用于实验的 Jupyter 笔记本）
-├── docs/
-│   └── en.md              （课程文档）
-└── outputs/
-    ├── prompt-*.md         （本课产出的提示词）
-    └── skill-*.md          （本课产出的技能）
-```
+| 路径 | 内容 |
+|---|---|
+| `code/main.py` | 主要实现 |
+| `code/main.ts` | TypeScript 版本，如适用 |
+| `code/main.rs` | Rust 版本，如适用 |
+| `code/main.jl` | Julia 版本，如适用 |
+| `code/tests/` | 5 个及以上测试 |
+| `notebook/lesson.ipynb` | 用于实验的 Jupyter 笔记本 |
+| `docs/en.md` | 课程文档 |
+| `quiz.json` | 6 道题：1 道课前题（pre）、3 道检查题（check）、2 道课后题（post） |
+| `outputs/prompt-*.md` | 本课产出的提示词 |
+| `outputs/skill-*.md` | 本课产出的技能 |
 
 ## 文档格式（docs/en.md）
 
@@ -40,7 +37,7 @@ NN-lesson-name/
 ## 核心概念（The Concept）
 
 [先用图表和直观解释讲清概念，暂不展示代码。
-使用 ASCII 图、表格，或链接到网页应用中的可视化内容。
+使用 Mermaid 或 SVG 图表、表格，或已注册的 `figure` 代码块，不使用 ASCII 图。
 先建立心智模型（Mental Model），再进入实现。]
 
 ## 动手实现（Build It）

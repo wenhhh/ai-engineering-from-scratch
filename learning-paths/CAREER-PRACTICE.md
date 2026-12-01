@@ -1,73 +1,73 @@
-# Career Practice: One Project, Four Domains
+# 职业实践：一个项目，四大领域（Career Practice: One Project, Four Domains）
 
-Use one project to demonstrate technical depth, agent-assisted delivery, product decisions, and ownership after release. Choose one career direction and carry the same user problem through its specialist lessons and the four core domains.
+用一个项目展示技术深度、智能体辅助交付（Agent-assisted delivery）、产品决策以及发布后的持续负责。选择一个职业方向，围绕同一个用户问题贯穿其专业方向课程与四大核心领域。
 
-This is an independent practice guide. A working portfolio records what you can demonstrate; completing it does not establish professional experience or guarantee a job.
+本文件为独立实践指南。可运行的作品集记录了你能证明的能力；完成它并不等同于具备专业工作经验，也不保证获得工作机会。
 
-## Check Your Starting Point
+## 检查你的起点
 
-If you are a beginner, start with [Software Engineering Fundamentals](https://aiengineeringfromscratch.com/learning-paths.html#software-fundamentals) and complete the prerequisites named by each lesson. The career routes are specialist overlays, not replacements for the underlying curriculum.
+如果你是初学者，请从[软件工程基础（Software Engineering Fundamentals）](https://aiengineeringfromscratch.com/learning-paths.html#software-fundamentals)开始，并完成每课列出的先修内容。各条职业路线是专业方向的叠加层，不能替代底层基础课程。
 
-If you have equivalent knowledge, demonstrate it on a small repository before skipping foundation lessons:
+如果你已具备同等知识，请先在一个小型仓库上证明以下能力，再跳过基础课程：
 
-- Set up a clean environment, make a versioned change, and reproduce a failure with a test.
-- Explain the request, data, and error boundaries of a small application.
-- Keep credentials outside source, bound permissions, and recover from a failed request.
-- Run a model-facing feature and explain its evaluation, fallback, latency, and cost.
+- 搭建干净的环境，完成一次带版本控制的修改，并用测试复现一个故障。
+- 说明一个小型应用的请求边界、数据边界和错误边界。
+- 将凭证保存在源码之外，限制权限边界，并能从失败请求中恢复。
+- 运行一个调用模型的功能，并说明其评估方式、降级回退（Fallback）、延迟与成本。
 
-Revisit the corresponding foundation when you cannot explain or reproduce the result. Then check the baseline in your chosen career guide, such as statistics for evaluation work or data pipelines for AI data systems.
+当你无法解释或复现结果时，请回到对应的基础课程复习。随后核对所选职业指南中的基线要求，例如评估方向对应的统计学基础，或 AI 数据系统方向对应的数据流水线基础。
 
-## Follow a Sequence, Keep One Project
+## 按顺序推进，始终围绕同一个项目
 
-1. Establish [software foundations](https://aiengineeringfromscratch.com/learning-paths.html#software-fundamentals). Keep a reproducible repository with one tested end-to-end behavior.
-2. Start [Product Judgment and Delivery](shaping-the-build.json) before building the feature. Observe a workflow, name the user outcome, record assumptions, and choose the smallest useful experiment.
-3. Apply [AI application foundations](building-and-deploying-ai-applications.json) to that experiment. Build the interface, grounding, evaluation, failure handling, and operational boundary the slice actually needs.
-4. Use [Agent-Assisted Engineering](using-coding-agents.json) during implementation. Frame bounded tasks, supply context, control tools, review the changes, and verify the running artifact independently.
-5. Follow your [specialist route](https://aiengineeringfromscratch.com/learning-paths.html#career-chooser) to deepen the same system. Add complexity only when the role's evidence requires it.
-6. Close the product loop: gather feedback, brief a stakeholder, make one owned improvement, and rerun the relevant evaluation and cost comparison.
+1. 打好[软件工程基础](https://aiengineeringfromscratch.com/learning-paths.html#software-fundamentals)。维护一个可复现的仓库，并至少包含一项经过测试的端到端行为。
+2. 在动手实现功能之前，先开始[产品判断与交付（Product Judgment and Delivery）](shaping-the-build.json)。观察真实工作流、明确用户期望结果、记录假设，并选定最小的有效实验。
+3. 将[AI 应用基础（AI application foundations）](building-and-deploying-ai-applications.json)应用到该实验中。构建这个切片真正需要的交互界面、事实依据绑定（Grounding）、评估、故障处理和运行边界。
+4. 在实现过程中使用[智能体辅助工程（Agent-Assisted Engineering）](using-coding-agents.json)。界定有边界的任务、提供上下文、控制工具权限、审查改动，并独立验证运行产物。
+5. 沿着你的[专业方向路线](https://aiengineeringfromscratch.com/learning-paths.html#career-chooser)继续深化同一个系统。只有在岗位所需证据确实需要时才引入额外复杂度。
+6. 闭环产品迭代：收集反馈、向利益相关方汇报、完成至少一项由你负责的改进，并重新运行相关的评估与成本对比。
 
-Follow each route's listed lesson order and prerequisites. Shared lessons need one artifact applied well to this project, not duplicate completion records. Guided lesson minutes exclude your independent project and review time.
+请遵循各路线列出的课程顺序和先修要求。跨路线共享的课程只需产出一份扎实应用于当前项目的交付物，无需重复记录完成情况。参考课程时长不包含你独立开发和审查项目的时间。
 
-The workbench path expects [The Agent Loop](../phases/14-agent-engineering/01-the-agent-loop/docs/en.md) and [Agentic Failure Modes](../phases/14-agent-engineering/26-failure-modes-agentic/docs/en.md). Its [durable feedback lesson](../phases/14-agent-engineering/46-turn-feedback-into-system/docs/en.md) also supplies a prerequisite for the product path's final feedback-ownership lesson.
+工作台路线以[智能体循环（The Agent Loop）](../phases/14-agent-engineering/01-the-agent-loop/docs/en.md)和[智能体故障模式（Agentic Failure Modes）](../phases/14-agent-engineering/26-failure-modes-agentic/docs/en.md)为前提。其中的[持久化反馈课程](../phases/14-agent-engineering/46-turn-feedback-into-system/docs/en.md)同时也是产品路线最后一节“反馈闭环负责制”课程的先修内容。
 
-## Choose One Career Project
+## 选择一个职业项目
 
-These are project options, not six assignments. Narrow the scope until you can run the complete workflow and explain each boundary.
+以下列出的是项目备选项，而不是六项必做作业。请收窄范围，直到你能运行完整工作流并清晰解释每个边界。
 
-| Career direction | One coherent project | Evidence the project must expose |
+| 职业方向 | 一个连贯的项目 | 项目必须展现的证据 |
 |---|---|---|
-| Customer AI Deployment | A support-intake assistant that proposes a category and hands uncertain cases to a person. | Observed intake workflow, manual baseline, approval boundary, pilot decision, and a changed handoff after feedback. |
-| Developer Experience and Education | A runnable integration kit for a grounded-answer API, with a quickstart and failure examples. | Clean-machine setup, another developer's walkthrough, reproduced friction, and measured improvement in task completion. |
-| AI Data Systems | A versioned policy-document ingestion and retrieval pipeline. | Lineage, freshness and deletion checks, retrieval evaluation, a failed ingestion drill, and a corrected data-quality control. |
-| Agent Systems Engineering | A repository-maintenance agent that proposes a bounded change in a disposable workspace. | Tool permissions, context and state traces, rejected out-of-scope actions, termination, recovery, and independent patch review. |
-| LLM Product Engineering | A support-answer feature with citations, structured output, review, and fallback. | Grounding failures, user acceptance, latency, cost per successful task, and a justified release or stop decision. |
-| AI Evaluation and Reliability | A release gate and failure drill for a grounded-answer service. | Versioned cases, grader checks against known failures, traces, rollback evidence, and an incident-driven regression case. |
+| 客户侧 AI 部署（Customer AI Deployment） | 一个支持工单分流助手：提出分类建议，并将不确定案例转交人工处理。 | 真实分流工作流观察、人工基线对比、审批边界、试点决策，以及根据反馈修改交接机制的记录。 |
+| 开发者体验与教育（Developer Experience and Education） | 一套可运行的带引用问答 API 集成套件，附带快速上手指南和失败示例。 | 干净环境配置、另一位开发者的实操走查、已复现的体验摩擦，以及任务完成率的量化提升。 |
+| AI 数据系统（AI Data Systems） | 一个带版本控制的制度文档摄取与检索流水线。 | 数据血缘（Lineage）、新鲜度与删除检查、检索评估、失败摄取演练，以及修正后的数据质量控制。 |
+| 智能体系统工程（Agent Systems Engineering） | 一个在一次性工作区中提出有边界修改的仓库维护智能体。 | 工具权限控制、上下文与状态追踪记录、越界操作拦截、终止条件、故障恢复，以及独立的补丁审查。 |
+| LLM 产品工程（LLM Product Engineering） | 一个带引用来源、结构化输出、人工复核与降级回退的客服问答功能。 | 依据接地失败案例、用户采纳度、延迟、单次成功任务成本，以及有依据的上线或止损决策。 |
+| AI 评估与可靠性（AI Evaluation and Reliability） | 一套面向带引用问答服务的发布门禁（Release Gate）与故障演练。 | 版本化测试用例、针对已知故障的评分器校验、追踪记录、回滚证据，以及由事故驱动新增的回归用例。 |
 
-For every option, use a coding agent to perform a bounded repository task and record how you directed and verified it. Building an agent product alone does not demonstrate that practice.
+无论选择哪一项，都应使用编码智能体完成一项有边界的仓库任务，并记录你如何下达指令与独立验证结果。仅构建一个智能体产品本身，并不足以证明你掌握了智能体辅助工程实践。
 
-## Keep an Evidence Bundle
+## 保留证据包
 
-Keep these artifacts in your own project repository. Reference the commit, environment, inputs, and command behind every measured result so a reviewer can reproduce it.
+将以下交付物保存在你自己的项目仓库中。为每一项实测结果注明对应的提交哈希、运行环境、输入数据与执行命令，以便评审者复现。
 
-| Artifact | Ready for review when | Redo when |
+| 交付物 | 达到评审标准 | 需要重做 |
 |---|---|---|
-| Workflow and decision brief | It names the user, current workflow, desired outcome, baseline, constraints, riskiest assumption, and chosen slice. | The goal is only a feature list, or a cheaper manual or deterministic option was never considered. |
-| Agent task and controls | Scope, acceptance, context sources, allowed tools, approval points, time or cost budget, stop rules, and handoff are explicit. | Authority is implied, context is stale, or the agent can modify unrelated resources. |
-| Independent verification record | You inspect the diff and run the built artifact against positive, failure, and boundary cases. | The only evidence is the agent's report, generated screenshots, or tests that never exercise the actual behavior. |
-| Check-effectiveness record | One deliberate behavior defect makes its check fail, and the repaired version passes. | The check stays green with the defect, or asserts only that a file or field exists. |
-| Outcome and cost report | Baseline and candidate use the same cases, acceptance criteria, and accounting window; failures and retries stay in the totals. | A faster demo is presented as user value, or human review and failed attempts are excluded. |
-| Stakeholder decision note | It states the evidence, tradeoff, recommendation, unresolved risk, and decision needed in plain language. | It reports activity without saying what should happen next. |
-| Feedback and incident record | One signal has an owner, fix, rerun evidence, and a review or retirement condition. | The fix is untested, the original failure still recurs, or nobody owns the next action. |
+| 工作流与决策简报 | 明确写出目标用户、当前工作流、期望结果、基线、约束条件、风险最高的假设以及选定切片。 | 目标只是罗列功能清单，或从未考虑更低成本的人工或确定性方案。 |
+| 智能体任务与控制契约 | 明确界定作用域、验收标准、上下文来源、允许的工具、审批节点、时间或成本预算、停止规则与交接方式。 | 权限范围靠隐含默认、上下文已过时，或智能体可以修改无关资源。 |
+| 独立验证记录 | 亲自审查代码 diff，并在正例、失败例和边界用例上运行构建产物。 | 仅有智能体自己的报告、生成的截图，或从未触发真实行为的测试。 |
+| 检查有效性记录 | 故意引入一处行为缺陷使对应检查失败，再恢复并使修复版本通过检查。 | 引入缺陷后检查依然通过，或检查只断言了某个文件或字段是否存在。 |
+| 结果与成本报告 | 基线版与候选版使用相同用例、验收标准和统计窗口；失败与重试均计入总成本。 | 把更快的演示当作用户价值，或把人工复核耗时与失败尝试排除在统计之外。 |
+| 利益相关方决策备忘 | 用平实语言说明证据、权衡取舍、建议方案、未解决风险以及需要拍板的决策。 | 只汇报工作量与活动记录，却没有说明下一步应做什么。 |
+| 反馈与事故记录 | 针对一条反馈信号明确责任人、修复方案、复测证据以及后续复审或退役条件。 | 修复未经测试、原有故障仍在复发，或无人对下一步行动负责。 |
 
-Use the [agent workbench capstone](../phases/14-agent-engineering/42-agent-workbench-capstone/docs/en.md) to package reusable instructions, setup, state, verification, and handoff. Tailor it to your project's permissions and failure modes.
+使用[智能体工作台综合实践](../phases/14-agent-engineering/42-agent-workbench-capstone/docs/en.md)来打包可复用的指令规范、初始化配置、状态管理、验证与交接流程，并结合你项目的权限与故障模式进行裁剪。
 
-Review security, dependencies, data handling, and maintainability as part of the diff review. You remain accountable for accepting generated code; another model's approval is supplementary evidence.
+在代码 diff 审查中同步审查安全性、依赖项、数据处理与可维护性。你对是否合入生成代码承担最终责任；另一个模型的审批意见只能作为补充证据。
 
-For the deliberate defect, work in a disposable branch or fixture. For example, bypass a citation check and confirm that an unsupported answer fails acceptance. Restore the behavior and rerun before recording success.
+构造故意缺陷时，请在一次性分支或测试夹具中操作。例如绕过引用校验，确认无依据的回答会无法通过验收，随后恢复正确行为并重跑测试，再记录为通过。
 
-## Measure Cost per Successful Outcome
+## 衡量单次成功结果的成本
 
-Define success before the run. A completed API request is not necessarily a completed user task.
+在运行前先定义“成功”。API 请求返回成功并不等同于用户任务真正完成。
 
 ```text
 cost per successful outcome =
@@ -77,41 +77,41 @@ cost per successful outcome =
 human review cost = review hours × declared hourly rate
 ```
 
-Illustrative practice run: 100 attempted tasks produce 80 accepted outcomes. Model and infrastructure cost $12; two hours of review at an assumed $20 per hour cost $40. Total cost is $52, so cost per successful outcome is $0.65 and the success rate is 80%.
+示例演练数据：尝试执行 100 次任务，产生 80 个通过独立验收的结果。模型与基础设施费用为 $12；人工复核耗时 2 小时，按假设的每小时 $20 计算为 $40。总成本为 $52，因此单次成功结果成本为 $0.65，成功率为 80%。
 
-Include the cost of all 100 attempts, their retries, and their review. Label the hourly rate as an assumption. Record actual review time separately from any estimated labor cost, and include tool charges if you incur them.
+统计时必须包含全部 100 次尝试、重试过程以及人工复核成本。明确标出小时费率为假设值。将实际人工复核耗时与估算人力成本分开记录，若产生了外部工具调用费用也应一并计入。
 
-Compare the baseline using the same task set and success definition. Report success rate, latency, review effort, and cost together; a lower cost can hide more failures. With zero accepted outcomes, report that the ratio is undefined and investigate the failures.
+使用相同的任务集和成功定义与基线方案对比。同时报告成功率、延迟、复核投入和成本；单看更低的成本可能会掩盖更多的失败率。若验收通过的结果为零，应如实报告该比值未定义并排查失败原因。
 
-For a deeper treatment, use the optional [FinOps for LLMs](../phases/17-infrastructure-and-production/27-finops-llms/docs/en.md) lesson. Its time is outside the core product path estimate.
+如需更深入的分析，可选学[LLM 财务运营（FinOps for LLMs）](../phases/17-infrastructure-and-production/27-finops-llms/docs/en.md)。该课程用时不计入核心产品路线的预估时长。
 
-## Give a Two-Minute Stakeholder Briefing
+## 进行两分钟利益相关方汇报
 
-Use a recording or a live review. Ask a peer to explain the decision back to you without reading your implementation.
+可采用录屏或现场评审形式。请一位同事在不看你代码实现的情况下，把你的决策逻辑复述给你听。
 
-| Time | Say and show |
+| 时间 | 陈述与展示内容 |
 |---|---|
-| 0:00 to 0:25 | Who has the problem, what the current workflow costs, and the outcome you tested. |
-| 0:25 to 0:55 | The smallest change and one representative result, including a failure. |
-| 0:55 to 1:25 | Baseline versus candidate quality, latency, review effort, cost, and the main tradeoff. |
-| 1:25 to 2:00 | Your recommendation, unresolved risk, next owner, and decision needed to continue, change, or stop. |
+| 0:00 至 0:25 | 谁遇到了这个问题、当前工作流的成本，以及你测试的目标结果。 |
+| 0:25 至 0:55 | 最小改动方案与一个代表性结果（包含至少一次失败案例）。 |
+| 0:55 至 1:25 | 基线与候选方案在质量、延迟、复核投入、成本上的对比及核心权衡。 |
+| 1:25 至 2:00 | 你的建议、尚未解决的风险、下一任负责人，以及需要决定继续、调整还是停止的事项。 |
 
-Keep technical details available for questions. Record one objection or disagreement and explain whether it changed the plan and why.
+将技术细节备好以备追问。记录至少一条反对意见或分歧，并说明它是否改变了计划及原因。
 
-## Run a Second Iteration
+## 开展第二轮迭代
 
-Ask a target user to attempt the task with minimal coaching. Record where they hesitate, correct the result, abandon the workflow, or need a handoff. For developer-facing projects, use a clean environment and a developer unfamiliar with your setup.
+请一位目标用户以最少指导的方式尝试完成任务。记录他们在哪里犹豫、手动修正结果、放弃流程或需要人工接管。对于面向开发者的项目，请在干净环境中请一位不熟悉你配置方式的开发者进行实操。
 
-Choose one feedback signal and one safe failure drill. The drill can be a stale document, unavailable dependency, rejected permission, or malformed output. Record detection, containment, recovery, and what remains unresolved.
+选定一条反馈信号和一次安全的故障演练。演练场景可以是文档过期、依赖不可用、权限被拒绝或输出格式异常。记录检测过程、影响隔离、恢复过程以及尚未解决的问题。
 
-Use [feedback ownership](../phases/14-agent-engineering/54-build-the-feedback-ratchet/docs/en.md) to assign the smallest effective fix to context, evaluation, policy, runtime, or backlog. In a solo project, you can be the owner; name the next action and review date explicitly.
+参考[反馈闭环负责制](../phases/14-agent-engineering/54-build-the-feedback-ratchet/docs/en.md)，将最小有效修复分配到上下文、评估、策略、运行时或待办事项中。在个人项目里，你可以自己担任负责人；请明确写明下一步行动与复审日期。
 
-Add the failure to the relevant check, rerun the original cases plus the new case, and compare outcomes and costs. Keep regressions visible. A reasonable conclusion can be to simplify or stop the feature.
+将该故障补充进对应检查中，重新运行原有全部用例与新增用例，并对比结果与成本。让回归问题保持可见。简化方案甚至叫停该功能，同样可以是合理的结论。
 
-## Present Evidence Honestly
+## 诚实呈现证据
 
-Label each result as a real user observation, peer walkthrough, synthetic case, or simulated incident. If you have no target-user access, document the assumption and use a peer simulation to test the mechanics; do not describe that as validated demand.
+为每项结果明确标注其性质：真实用户观察、同行走查、合成用例或模拟事故。如果你无法接触到真实目标用户，请记录这一假设并使用同行模拟来测试机制可行性；切勿将其描述为已验证的真实需求。
 
-Separate local tests, hosted trials, and production evidence. Record sample size, data limitations, environment, and any estimated costs. Do not claim live traffic, customer adoption, team leadership, or operational experience from a solo simulation.
+区分本地测试、托管试用与生产环境证据。记录样本量、数据局限性、运行环境以及所有估算成本。切勿基于单人模拟环境宣称拥有线上真实流量、客户采用度、团队管理或生产运维经验。
 
-Your final walkthrough should reproduce one successful task, one rejected or failed task, the improvement between iterations, and the reasoning behind the next decision.
+你的最终演示走查应当完整复现：一次成功任务、一次被拒绝或失败的任务、两轮迭代之间的改进效果，以及做出下一步决策的推理依据。
