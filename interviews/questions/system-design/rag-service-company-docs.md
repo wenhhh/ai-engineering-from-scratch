@@ -1,6 +1,6 @@
 ---
 id: rag-service-company-docs
-title: Design cited search over ten repositories of code
+title: 设计覆盖十个代码库且附带行号引用的问答服务
 card: system-design
 kind: design
 level: 3
@@ -16,65 +16,65 @@ related: [system-design/batched-inference-api-budget, system-design/eval-platfor
 updated: 2026-11-03
 ---
 
-An engineering organization wants to ask questions across 10 repositories with about 2M lines of code and get answers that cite file and line. The index must stay fresh on every push. Design the ingestion, the retrieval, the answer step, the freshness path, and the evaluation, with the budgets you would commit to.
+一个工程组织希望在跨越 10 个代码库、约 2M 行代码的范围内提问，并获得精确引用文件路径与行号的回答。每次代码推送后索引必须保持新鲜。请设计入库、检索、作答、增量更新和评估方案，并给出明确的指标预算。
 
 ## Short answer
 
-Parse each file into function and class nodes and chunk at those boundaries, give each chunk a dense embedding, sparse terms and a one-sentence summary, and store a graph of imports and calls between chunks. A query runs dense and sparse search in parallel, merges and deduplicates, reranks the top 50 with a cross-encoder to keep 10, and hands those to a long-context model that must cite every claim by file and line; uncited claims are dropped. A push triggers a symbol-level diff so only changed chunks re-embed, with a budget of under 60 seconds for a 50-file push. Quality is measured on 100 labeled cross-repo questions with MRR@10, nDCG@10, citation faithfulness and p50 and p99 latency.
+使用语法解析器按函数和类节点切分代码边界，为每个分块建立三重表征：稠密代码嵌入向量、稀疏词项索引以及一句话语义摘要，并存储跨分块的导入与调用关系图。查询时并行执行稠密与稀疏检索，合并去重后将前 50 个候选交给交叉编码器重排序并保留前 10 个，再送入启用前缀缓存的长上下文模型，要求每条断言必须标注文件与行号，无法核验的断言直接丢弃。每次推送触发符号级 Diff，仅重新嵌入变更分块，预算在 60 秒内完成 50 个文件的增量入库。评估方面在 100 道跨仓标注题上追踪 MRR@10、nDCG@10、引用忠实度以及 p50/p99 延迟。
 
 ## Full answer
 
-### Ingestion
+### 入库流水线
 
-- A push webhook starts a worker that collects the changed files.
-- A parser with grammars for the languages in the fleet extracts function and class nodes with their full source span. Chunks follow node boundaries, not fixed token windows.
-- Each chunk gets three representations: a dense code embedding, sparse terms in a field-weighted index with symbol names weighted 4, bodies 1 and summaries 2, and a one-sentence summary written by a small model with the system preamble cached.
-- A symbol graph records imports, calls and inheritance across files and repositories, used at query time to expand retrieval across repo boundaries.
+- Push Webhook 触发后台 Worker 收集变更文件。
+- 按代码库所用语言调用语法解析器提取函数与类节点及完整源码跨度，按语法节点而非固定词元窗口切分分块。
+- 为每个分块构建三重表征：稠密代码向量；按字段加权的稀疏索引（符号名权重 4、函数体 1、摘要 2）；以及由小模型配合系统前缀缓存生成的一句话功能摘要。
+- 构建跨文件、跨仓库的符号图谱，记录导入、调用与继承边，供查询时跨仓扩展召回。
 
-The summary is the third retrievable modality: a user asks how something is authorized, the code says `check_permission`, and the summary says authorization.
+一句话摘要构成了第三种可检索模态：当用户搜索“权限校验是如何做的”，代码里只写了 `check_permission`，正是摘要把“权限校验”这一意图对齐到了函数上。
 
-### Retrieval and answer
+### 检索与生成核验
 
-1. Fire dense and sparse search in parallel, deduplicate by repository, path and symbol.
-2. Rerank the top 50 with a cross-encoder and keep the top 10.
-3. Call the synthesizer with the reranked chunks and a cached system prompt, requiring a file and line anchor on every claim.
-4. Parse the output and check each anchor against the span at the indexed commit; a claim without an anchor, or with a span that is missing or does not support it, is re-asked or dropped. Only verified claims return.
+1. 并行触发稠密向量与稀疏关键词搜索，按仓库、路径与符号名去重合并。
+2. 用交叉编码器对前 50 名重排序，保留前 10 名。
+3. 连同缓存好的系统提示词喂给综合生成器，强制每条断言附带文件及行号锚点。
+4. 解析生成结果并对照已索引提交中的源码跨度核验每个锚点；没有锚点、跨度不存在或原文不支持该断言的条目直接重问或丢弃，只向用户返回已核验断言。
 
-Naive cosine search alone is poisoned by generated boilerplate, monorepo duplication and rarely imported symbols, which is why the hybrid search, the reranker and the graph exist.
+仅靠朴素余弦检索极易被大量自动生成样板代码、单仓重复文件和冷门导入符号污染，这正是引入混合检索、重排序与符号图谱的原因。
 
-### Freshness
+### 增量保鲜链路
 
-On each webhook compute the symbol-level diff. Re-embed only the chunks whose text changed, recompute the import, call and inheritance edges of the changed symbols, and delete the chunks, summaries and edges of removed files and symbols from every store. The budget is a 50-file push searchable in under 60 seconds for the whole fleet, without reprocessing the 2M lines.
+每次 Webhook 到来时计算符号级 Diff：只对文本实际发生变动的分块重算嵌入，仅更新受影响符号的导入、调用与继承边，并从所有存储中清理已删除文件和符号的分块、摘要及边记录。整个流水线的预算是在 60 秒内让一次 50 文件推送对全仓可见，绝不重扫全部 2M 行代码。
 
-### Evaluation and budgets
+### 评估体系与评分权重
 
-| Weight | Criterion | Measure |
+| 权重 | 评估维度 | 度量方式 |
 |---|---|---|
-| 25 | Retrieval quality | MRR@10 and nDCG@10 on 100 held-out questions |
-| 20 | Citation faithfulness | Share of claims with a verifiable file and line anchor |
-| 20 | Latency and scale | p95 query latency at 10k QPS on the indexed corpus |
-| 20 | Incremental indexing | Time from push to searchable on a 50-file commit |
-| 15 | Answer formatting | Clickable citations, snippet previews, follow-up affordance |
+| 25 | 检索质量 | 在 100 道留出问题上的 MRR@10 与 nDCG@10 |
+| 20 | 引用忠实度 | 具备可核验文件与行号锚点的断言占比 |
+| 20 | 延迟与吞吐 | 全仓索引下 10k QPS 压力的 p95 查询延迟 |
+| 20 | 增量索引速度 | 从 50 文件推送到可被搜到的端到端耗时 |
+| 15 | 回答呈现格式 | 可点击跳转引用、代码片段预览与追问引导 |
 
-A weekly rerun of the 100 questions with an alert on an MRR@10 drop above 5% catches drift in the index or the models.
+每周在 100 题测试集上定期复测一次，只要 MRR@10 下跌超过 5% 就立即告警排查索引或模型漂移。
 
-### The service around it
+### 外围生产服务栈
 
-The query path sits inside the production stack from the application lesson: a gateway with per-user limits, guardrails on input and output, streaming of the answer, structured logs per retrieval and synthesis step, and cost tracking that attributes the summary model, the embeddings, the reranker and the synthesizer separately.
+检索生成链路外层套用标准生产服务栈：带单用户限流的网关、输入输出护栏、流式响应、按检索与生成各步骤记账的结构化日志，以及分别归因摘要模型、嵌入、重排序和主生成器开销的成本追踪器。
 
 ## Follow-ups
 
-- **Level 3:** Why chunk at syntax nodes instead of fixed token windows? Expected: a window cuts functions in half and mixes neighbors; a node is one coherent unit with a stable symbol name to cite and deduplicate on.
-- **Level 3:** What does the reranker add that the two retrievers cannot? Expected: it scores each query and candidate pair together, which is more accurate than cosine on separate embeddings, at a cost that only the top 50 can afford.
-- **Level 4:** Generated boilerplate makes up a fifth of the corpus. What happens and what do you change? Expected: retrieval poisoning, where near-duplicate generated code crowds the results; flag generated chunks in the payload and down-weight them.
-- **Level 4:** A question needs code from four repositories. Which component carries that? Expected: the symbol graph expands the candidate set across import and call edges, so the reranker sees chunks from repositories the first search missed.
+- **Level 3:** 为什么按语法节点切分，而不用固定词元窗口？ Expected: 固定窗口会把函数拦腰切断并把相邻无关函数混在一起；语法节点天然是完整语义单元，还自带可用于引用和去重的稳定符号名。
+- **Level 3:** 相比前面两路检索器，重排序器额外带来了什么能力？ Expected: 它把查询和候选代码拼在一起做交叉注意力联合打分，精度远超各自独立编码的余弦相似度，因此算力开销只够覆盖前 50 名。
+- **Level 4:** 如果代码库里有五分之一都是自动生成的样板代码，会出什么问题？怎么治？ Expected: 会发生检索投毒，高度雷同的生成代码霸占前列结果；入库时在元数据里标记自动生成分块，并在排序时降权处理。
+- **Level 4:** 一个问题涉及横跨四个仓库的调用链，哪个组件负责把它们都捞出来？ Expected: 符号关系图谱会沿导入边和调用边扩展候选集，让重排序器看到初筛遗漏的其他仓库分块。
 
 ## Wrong answers
 
-- "A million-token context window replaces retrieval." Context helps but does not rank; cross-repo questions still need retrieval and citations.
-- "Dense embeddings alone are enough for code." Exact symbol names need the sparse index, and the summary catches intent that the code text does not state.
-- "Re-index the fleet on every push to keep it simple." Reprocessing 2M lines per commit blows the freshness budget; the diff keeps the index consistent at a fraction of the work.
+- "上了百万词元上下文窗口就不需要检索了。" 大窗口解决不了海量代码排序与精确定位问题，跨仓问答依然需要检索与精确行号引用。
+- "代码搜索光用稠密向量就够了。" 精确的函数符号名需要稀疏倒排索引兜底，而用户自然语言意图需要摘要模态来对齐。
+- "为了省事，每次推送直接全量重建索引。" 每次提交重扫 2M 行代码会瞬间击穿 60 秒新鲜度预算，符号级增量 Diff 只需极小代价就能保持全库一致。
 
 ## Taught in
 
-The [RAG over a codebase capstone](../../../phases/19-capstone-projects/02-rag-over-codebase/) gives the ingestion, the hybrid retrieval, the citation rule, the freshness budget and the rubric, and the [production LLM application lesson](../../../phases/11-llm-engineering/13-production-app/) gives the service around the query path.
+课程 [代码库 RAG 问答](../../../phases/19-capstone-projects/02-rag-over-codebase/) 给出了语法入库、混合检索、行号引用校验、增量预算与评分权重，课程 [生产级 LLM 应用](../../../phases/11-llm-engineering/13-production-app/) 给出了外围生产服务栈。

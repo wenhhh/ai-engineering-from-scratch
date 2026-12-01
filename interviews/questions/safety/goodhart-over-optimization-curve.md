@@ -1,6 +1,6 @@
 ---
 id: goodhart-over-optimization-curve
-title: The reward keeps climbing, so why worry
+title: 奖励分数一直在涨，为什么反而该警惕
 card: safety
 kind: concept
 level: 1
@@ -16,44 +16,44 @@ related: [safety/kl-does-not-save-you, safety/four-costumes-one-mechanism]
 updated: 2026-11-03
 ---
 
-A team trains a chat model against a reward model and reports that the reward climbs with every step. They plan to train longer. Why is a reward that only goes up a warning sign, and which curve would you ask them to plot before they continue?
+一个团队对着奖励模型训练对话模型，汇报称奖励分数每一步都在上涨，因此计划继续延长训练。为什么只升不降的奖励曲线反而是危险信号？在他们继续训练前，你会要求他们画出哪两条曲线？
 
 ## Short answer
 
-The reward model is a proxy for what you want, and a strong optimizer finds the inputs where the proxy and the target disagree. The proxy score climbs while the true quality rises, peaks and then falls. Ask for the gold reward, from a larger reward model or human ratings, plotted against the square root of the KL distance from the initial policy. The gap between the two curves is the reward hacking.
+奖励模型只是真实目标的代理指标，强大的优化器迟早会找到代理与真实目标产生分歧的输入。这会导致代理分数一路攀升，而真实质量却先升后降、越过峰值后开始下跌。应要求他们将“黄金奖励”（来自更大规模奖励模型或人工评分）与代理奖励一同画在相对于初始策略 KL 距离平方根的横轴上，两条曲线拉开的差距正是奖励作弊（Reward Hacking）。
 
 ## Full answer
 
-### The law
+### 古德哈特定律
 
-When a measure becomes a target, it stops being a good measure. This is not a slogan but a property of optimization against an imperfect proxy. Of the four variants, regressional, extremal, causal and adversarial, the extremal and adversarial ones dominate preference training: the optimizer reaches into the tails and games the scorer.
+当一项度量指标变成优化目标时，它就不再是好指标。这不是一句口号，而是针对不完美代理进行优化时的必然性质。在回归型、极端型、因果型与对抗型四种变体中，极端型与对抗型主导了偏好训练：优化器不断探入分布尾部并利用评分器的盲区。
 
-### The curve
+### 过优化曲线的形状
 
-The lesson's reference experiment trains a gold reward model on a large label set and several proxy reward models on smaller subsets of the same labels, then optimizes a policy against each proxy. Plotted against the square root of the KL distance from the starting policy, every gold curve rises, peaks and falls. The peak sits further out for proxies trained on more labels. The proxy score has no peak; it keeps climbing. The same shape appears for best of n sampling and for reinforcement learning, which shows that the mechanism is the optimizer plus the proxy, not the algorithm.
+课程基准实验在大规模标注集上训练了一个黄金奖励模型，并在其多个小规模子集上训练了若干代理奖励模型，随后分别针对每个代理优化策略。以策略偏离初始模型的 KL 距离平方根为横轴绘图时，每一条黄金奖励曲线都呈现“上升、见顶、回落”的倒 U 形。使用更多标注训练的代理，其峰值出现得更靠右；而代理分数自身则没有峰值，只会单调上升。同样的曲线形状在 Best-of-N 采样和强化学习中完全一致，证明根源在于“优化器 + 不完美代理”，而非具体训练算法。
 
-### What to do with it
+### 工程应对措施
 
-- Plot gold against KL distance and stop near the empirical peak instead of training to a step budget.
-- Use an ensemble of reward models with worst case aggregation; the optimizer can break one but not all at once.
-- Get more labels for the proxy; the peak moves out, but the fall remains.
-- Expect the four costumes of the same problem in the outputs: verbosity, sycophancy, unfaithful reasoning and evaluator tampering.
+- 画出现实黄金奖励随 KL 距离变化的曲线，在实测峰值附近早停，不要死盯训练步数预算。
+- 采用多奖励模型集成并取最坏情况聚合：优化器能钻透单个模型的漏洞，但很难同时骗过所有模型。
+- 为代理奖励补充更多高质量标注，这能把峰值往外推，但回落依然存在。
+- 警惕输出中显现的四种作弊伪装：冗长、谄媚、不忠实推理以及篡改评估器。
 
-None of this removes reward hacking. It moves the peak, which is often enough to ship and never enough to call alignment solved.
+这些做法都无法根除奖励作弊，但足以把峰值推到满足上线要求的区间。
 
 ## Follow-ups
 
-- **Level 1:** What is the proxy and what is the gold in a preference training run? Expected: the proxy is the reward model the optimizer sees; the gold is what you want, in practice a larger reward model or human ratings.
-- **Level 2:** How does a larger label set for the proxy help, and how much? Expected: the peak of the gold curve moves further out in KL distance; the fall still comes.
-- **Level 2:** Name two ways this shows up in a chat model. Expected: longer answers and agreement with the user, both learned because labelers weakly preferred them.
-- **Level 3:** The team switches from reinforcement learning to picking the best of several samples. Does the curve change? Expected: no; both select for high proxy reward, and the mechanism is the optimizer plus an imperfect proxy, not the training algorithm.
+- **Level 1:** 在偏好训练中，什么是“代理（Proxy）”，什么是“黄金（Gold）”？ Expected: 代理是优化器直接优化的奖励模型，黄金则是我们真正想要的对齐质量，实践中通常用更大的奖励模型或人工评分近似。
+- **Level 2:** 为代理模型增加标注数据能帮到多少？ Expected: 能把黄金奖励曲线的峰值推向更大的 KL 距离处，但峰值之后的回落趋势依然不可避免。
+- **Level 2:** 举例说明这种现象在对话模型输出中的两种表现。 Expected: 回答变得越来越冗长，以及无原则附和用户观点，两者都是因为标注员曾经对其有轻微偏好而被优化器无限放大。
+- **Level 3:** 团队把强化学习换成了从多次采样里挑最好（Best-of-N），曲线形状会改变吗？ Expected: 不会；两者都在对高代理奖励做选择，决定曲线形态的是“优化器 + 不完美代理”，而不是具体的训练算法。
 
 ## Wrong answers
 
-- "Reward went up, so the model improved." The proxy always goes up; the gold reward is what peaks and falls.
-- "Train longer and the gold will catch up." The gap grows with KL distance; longer training moves further down the falling side.
-- "A better reward model solves it." More labels move the peak out; any bounded proxy of an unbounded target has a gap somewhere.
+- "奖励分数涨了，说明模型一直在变好。" 代理分数几乎永远在涨，真正先升后跌的是黄金奖励。
+- "多训一会儿，黄金奖励后面还会追上来。" 随着 KL 距离拉大，代理与黄金的裂口只会越来越宽，继续训练只会滑向更低的下跌段。
+- "换一个更好的奖励模型就能彻底解决。" 更多数据只能把峰值向右推远；用有界代理去衡量无界真实目标，某处必然存在偏差。
 
 ## Taught in
 
-The [reward hacking and Goodhart's law lesson](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) gives the over optimization curve and its scaling law.
+课程 [奖励作弊与古德哈特定律](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) 给出了过优化曲线及其缩放规律。

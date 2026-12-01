@@ -1,6 +1,6 @@
 ---
 id: pipeline-rollback-plan
-title: Write the rollback plan before the training run starts
+title: 在训练启动前写好十二阶段流水线的回滚预案
 card: system-design
 kind: tradeoff
 level: 4
@@ -16,53 +16,53 @@ related: [system-design/eval-platform-ship-gate, system-design/finetune-pipeline
 updated: 2026-11-03
 ---
 
-A twelve-stage training pipeline runs from tokenizer to inference server, and the pre-training stage costs weeks and millions of dollars. Before the run starts you must write what happens when each stage fails. Lay out the plan, explain how the orchestrator computes what to rerun, and say what "reproduce the run" can and cannot promise.
+一条包含十二个阶段的训练流水线从分词器一路跑到推理服务器，其中预训练阶段耗时数周、花费数百万美元。训练启动前，你必须写明每个阶段失败时的回滚与重跑预案。请规划这套方案、说明编排器如何自动算出需要重跑的阶段集合，并界定“复现本次运行”能承诺和不能承诺的边界。
 
 ## Short answer
 
-Sort the stages by the cost to rerun them: tokenizer, evaluation, quantization and the server are cheap and rerun in hours, supervised tuning and alignment take days, so the base checkpoint is kept and only those stages rerun, and pre-training takes weeks and a budget in the millions, so the plan is the last good checkpoint plus revised downstream stages. The rerun set falls out of the typed, hashed dependency graph: invalidate the failed stage and every descendant. A replay promises the same code, recipe and source data hashes and the same headline metrics, not bit-identical weights or the same output hashes.
+按重跑代价将全部阶段分为三档：分词器、评估、量化与推理服务成本低廉、数小时内直接重跑；监督微调与偏好对齐耗时数天，应保留基座检查点只重跑这几段；预训练耗资数百万且耗时数周，预案是退回上一个健康检查点并调整下游阶段重跑，绝不轻易全量重来。需要重跑的集合由强类型、带哈希的依赖图自动推算：让失败阶段及其所有下游子孙阶段全部失效。一次复现只能承诺完全一致的代码、配方、源数据哈希以及核心评估指标，绝不承诺逐比特相同的模型权重或下游权重哈希完全一致。
 
 ## Full answer
 
-### Three cost classes
+### 三档成本分类与处置预案
 
-| Class | Stages | Plan on failure |
+| 代价档位 | 包含阶段 | 失败时的预案 |
 |---|---|---|
-| Cheap, hours | Tokenizer, eval, quantization, inference server | Rerun |
-| Medium, days | SFT, DPO, constitutional refinement | Keep the base model, rerun alignment |
-| Expensive, weeks and millions | Pre-training | Last good checkpoint plus revised downstream stages |
+| 低成本（数小时） | 分词器、评估、量化、推理服务器 | 直接重跑 |
+| 中成本（数天） | SFT、DPO、宪法式精调 | 保留基座检查点，仅重跑对齐阶段 |
+| 高成本（数周及数百万美元） | 预训练 | 回退至上一个健康检查点并重跑修改后的下游阶段 |
 
-Writing this before the run means nobody improvises at four in the morning with an exhausted team.
+在训练按下开始键前把预案白纸黑字定下来，才能避免团队在凌晨四点筋疲力尽时临场乱拍脑袋。
 
-### How the rerun set is computed
+### 编排器如何计算失效集合
 
-Every stage has typed inputs and outputs, and the output hash of a stage is the input hash of the next. A failure at the SFT stage invalidates it and every descendant: the reward model, the DPO policy, the refined policy, the eval report, the quantized weights and the server, which is stages six through twelve. A failure at quantization invalidates only quantization and the server. The orchestrator reads the graph from the manifest, so the rollback set is computed, not remembered. A change to the tokenizer invalidates everything downstream; a change to the eval set invalidates only the ship decision.
+每个阶段都有强类型的输入与输出，上一阶段的输出哈希就是下一阶段的输入哈希。若 SFT 阶段出错，它和它的全部下游都会失效：奖励模型、DPO 策略、精调策略、评估报告、量化权重和推理服务器（即第六到第十二阶段）。若仅量化失败，则只重跑量化和推理服务器。编排器直接从清单（Manifest）解析有向无环图，因此回滚集合是精确算出来的，不是靠人脑记。修改分词器会使下游全链路失效；只修改评估集则仅令发布裁决失效。
 
-### Why hashes make it safe
+### 为什么内容寻址哈希让局部重跑安全可靠
 
-Artifacts live in an immutable store addressed by content hash, never by a name such as latest. A partial rerun checks whether each expected output already exists at the right hash and skips the stage if it does. That is also how a partial rollback saves most of the wall clock: stages one through eight stay cached while nine through twelve rerun. The pipeline lesson's exercise measures exactly that saving.
+所有产物都存放在不可变的内容寻址存储中，按内容哈希索引，绝不使用 `latest` 这类可变别名。局部重跑前先检查每个阶段期望的输出哈希是否已存在于存储中，命中即直接跳过。正因如此，局部回滚能省下绝大部分时间，例如第一到第八阶段直接复用缓存，只需重跑第九到第十二阶段，课程练习专门量化测算了这部分节省。
 
-### What reproduce means
+### “可复现”与“确定性”的边界
 
-Reproducible: the same manifest, code and infrastructure give a checkpoint with equivalent downstream metrics. Deterministic: bit-identical output. Distributed reduce order, kernel nondeterminism and mixed precision rounding make modern training reproducible but not deterministic; weights differ at a level around 1e-5 between runs while the metrics do not move. The cure is to log the input hash, the output hash and the headline metrics per stage. If the code, recipe and source data hashes and the headline metrics match, the run is reproduced even when a weight artifact and the input hashes after it get new values, and a bit-level diff is the wrong debugging tool. The lesson's rule that the input hash, the output hash and the metrics all match holds in full for the stages with deterministic output, such as the tokenizer and the eval data; for a weight artifact, which cannot be bit-identical, the metrics carry the check.
+可复现（Reproducible）指相同的清单、代码和基础设施能产出一个下游核心指标等价的检查点；确定性（Deterministic）指逐比特完全一致的输出。分布式归约顺序、底层算子非确定性以及混合精度浮点舍入，使得现代大模型训练只能做到可复现而做不到确定性：两次训练的权重在 1e-5 量级上存在微差，但核心指标纹丝不动。解法是逐阶段记录输入哈希、输出哈希与核心指标：只要代码、配方、源数据哈希和核心指标全部对齐，哪怕权重产物及其后续输入哈希换了新值也算成功复现，拿逐比特文件 Diff 去排障找错了工具。课程要求输入哈希、输出哈希与指标全等的规定严格适用于分词器、评估数据等确定性产物；对于无法逐比特相等的权重产物，则由核心指标承担验证责任。
 
-### Budget as part of the plan
+### 把预算写进执行计划
 
-The pre-run cost estimate uses six times parameters times tokens for the training compute, divided by peak throughput and utilization, at the rental rate. If the estimate exceeds the cost gate the pipeline refuses to start. After each stage the remaining budget is rechecked, so an overrun in one stage changes the gate for the next instead of being discovered when the money is gone.
+启动前先按训练计算量估算式（6 倍参数量乘以词元数，除以硬件峰值吞吐与利用率再乘以算力单价）算出预估费用，超过总费用门禁则拒绝启动。每个阶段结束后重新核对剩余预算，一旦上游某步超支就会立刻收紧下游门禁，而不会等到把钱全烧光才发现。
 
 ## Follow-ups
 
-- **Level 3:** Why not name artifacts by version string? Expected: two artifacts can share a name and differ in content; the hash is the identity, and a name like latest is a trap.
-- **Level 4:** The reward model and the DPO policy both depend on the SFT checkpoint. What can run in parallel and what must wait? Expected: the two can run together after SFT; the refined policy waits for both, and its input hash must be a deterministic combination of both outputs.
-- **Level 4:** A corrupted checkpoint is discovered after alignment finished. Which plan applies? Expected: the expensive class; take the last good pre-training checkpoint and rerun the medium and cheap stages, never the full pre-training.
-- **Level 4:** A teammate reports that their replay has different weights. Is the run broken? Expected: not by itself; compare the code, recipe and source data hashes and the headline metrics, and only a mismatch there means the run is not reproduced.
+- **Level 3:** 为什么不能用版本字符串或 `latest` 来命名产物文件？ Expected: 两个内容完全不同的产物可能共享同一个名称，只有内容哈希才是唯一身份标识，用 `latest` 之类可变名字迟早踩坑。
+- **Level 4:** 奖励模型和 DPO 策略同时依赖 SFT 检查点，哪些可以并行、哪些必须等待？ Expected: 两者在 SFT 完成后可并行跑，而后续的精调策略必须等待两者都完成，且其输入哈希必须是两份产物的确定性组合哈希。
+- **Level 4:** 对齐全部跑完后才发现上游预训练检查点损毁，该套用哪一档预案？ Expected: 高成本档预案：退回到上一个健康的预训练检查点，再重跑中成本与低成本下游阶段，绝不直接重头跑完整预训练。
+- **Level 4:** 同事汇报说他复现重跑的权重哈希跟原来的不一样，是不是代码坏了？ Expected: 单凭权重哈希不同不能判定失败；应核对代码、配方、源数据哈希及核心评估指标，只有这几项对不上才叫未复现。
 
 ## Wrong answers
 
-- "Rerun from the start to be safe." The expensive stage costs weeks; the typed graph tells you exactly which stages are invalid.
-- "Keep the latest checkpoint file and overwrite it each step." A mutable name cannot be verified or replayed; content addressing is what makes the rollback set trustworthy.
-- "If the weights are not bit-identical, the pipeline is not reproducible." Distributed training is not deterministic; reproducibility is defined on the code, recipe and source data hashes and the metrics.
+- "为了绝对保险，失败了就从头全量重跑。" 预训练动辄耗时数周，强类型依赖图能精准算出最小失效重跑子集。
+- "每步覆盖写同一个 `latest` 检查点文件以节省空间。" 可变文件名无法做身份校验也无法安全回放，内容寻址才是回滚集合可信的根基。
+- "权重做不到逐比特一模一样，就说明流水线不可复现。" 分布式训练天然非确定性；可复现性由代码、配方、源数据哈希与核心指标一致来定义。
 
 ## Taught in
 
-The [complete LLM pipeline lesson](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) gives the three cost classes, the descendant rule, the content-addressed store and the distinction between reproducible and deterministic.
+课程 [构建完整 LLM 流水线](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) 定义了三档成本分类、下游失效规则、内容寻址存储以及可复现与确定性的区别。

@@ -1,6 +1,6 @@
 ---
 id: churn-model-system
-title: Design the churn system, not the churn model
+title: 设计用户流失挽留系统，而不只是训练流失模型
 card: system-design
 kind: design
 level: 2
@@ -16,56 +16,56 @@ related: [system-design/metric-layers-churn-auc, system-design/batch-vs-online-s
 updated: 2026-11-03
 ---
 
-A subscription company with 2,000,000 users wants to reduce churn. The retention team can send a save offer to a small share of users each night. Design the system end to end: the prediction, the decision, the serving mode, the baselines, the rollout, and the failure defaults. State the load and the budgets you assume.
+一家拥有 2,000,000 用户的订阅制公司希望降低流失率。留存团队每晚可以向一小部分用户发放挽留优惠。请端到端设计这套系统：预测目标、业务决策、服务模式、基线对比、灰度发布以及故障兜底，并说明假设的负载与预算。
 
 ## Short answer
 
-The task is binary classification: the probability that a user cancels in the next 30 days, so that the nightly job can pick the top 5 percent for an offer. Nightly scores for every user fit batch inference; the lesson's cost model prices one run a day over the user base at under one dollar, while an online service sized for 40 peak QPS costs $24.00 a day for a freshness nobody needs. The model must beat the idle-days rule by a set lift, ship through shadow and canary stages, and fall back to that rule when anything fails.
+该任务是二分类问题，预测用户在未来 30 天内退订的概率，以便夜间任务挑选风险最高的 5% 用户发送优惠券。每晚为全体用户算分天然契合批处理推理：课程成本模型测算每天全量跑一次仅需不到一美元，而满足 40 峰值 QPS 的在线服务每天要 24.00 美元，只为换取业务根本用不上的实时性。模型必须比“闲置天数”启发式规则高出预定提升幅度，经由影子与金丝雀阶段上线，并在任意环节故障时无缝退回该规则。
 
 ## Full answer
 
-### From the goal to a task
+### 从业务目标映射到建模任务
 
-| Question | Answer |
+| 问题 | 答案 |
 |---|---|
-| What is predicted, for which entity | Cancellation in the next 30 days, per user |
-| Which decision uses it | The nightly job sends an offer to the top 5 percent |
-| When is it needed, with which data | Each night, from data up to that night |
-| How do we know the decision got better | 30-day churn in the treated group versus a random holdout |
+| 为哪个实体预测什么 | 每名用户在未来 30 天内取消订阅的概率 |
+| 哪个业务动作消费预测结果 | 夜间任务向得分最高的 5% 用户发放挽留优惠 |
+| 何时需要、用什么数据 | 每晚运行，仅使用截至当晚的历史数据 |
+| 如何验证决策变好了 | 对比干预组与随机留出对照组的 30 天真实流失率 |
 
-### Load and budgets
+### 负载与预算规划
 
-Entities: 2,000,000 users. Requests: one score read per user visit. Freshness: a day is fine, because the job runs once a night. Latency budget: one key-value read at request time, a few milliseconds. Cost: the batch plan prices at $0.91 per day for one run over the user base, against $24.00 per day for the minimum two replicas of an online service. A hybrid can score new users online on their first visit, since batch has no score for them until the next run.
+实体规模为 2,000,000 名用户。访问流量为每次用户访问读取一次得分。新鲜度要求只需按天更新，因为发券任务每晚只跑一次。请求期延迟预算为几毫秒内完成一次键值存储读取。成本上，批处理方案每天全量跑一次仅 0.91 美元，而最小两副本在线服务每天需 24.00 美元。可以补充一个混合路径：新注册用户首访时尚未经过夜间批处理，可用在线服务临时打分。
 
-### Metrics and baselines
+### 指标体系与三大基线
 
-Offline: precision in the top 5 percent. Online: offer acceptance rate and share of users scored. Business: churn in treated versus holdout. Guardrails: offer cost per saved user, unsubscribe rate. Three baselines: majority class, which scores zero on F1 because it never predicts churn; a one-feature idle-days rule fitted on training data; and the current process. In the lesson's demo the model reaches an F1 of 0.564 against the fitted rule at 0.500, a lift of 0.064 above the minimum of 0.02, so the model earns its place. With weaker features the rule would ship instead.
+离线看得分最高 5% 人群中的精确率；在线看优惠领取率与被评分用户覆盖率；业务指标看干预组相对随机留出组的流失差；护栏指标看每挽回一名用户的发券成本与退订退信率。必须对比三个基线：多数类基线（因从不预测流失，F1 为 0）、基于训练集拟合的单特征闲置天数规则，以及当前线上流程。课程示例中模型 F1 达到 0.564，相对拟合规则的 0.500 提升了 0.064，跨过了 0.02 的最低门槛，因此值得上线；若特征信号较弱，则应直接上线规则。
 
-### Data
+### 数据与防泄漏
 
-Labels come from the cancellations table, with a 30-day delay. Every feature must exist at the moment of scoring; a cancellation reason written after the fact leaks the label. Hold out the most recent period for the test split.
+标签来自退订表，存在 30 天观测延迟。所有特征必须在打分时刻就已经存在；诸如“事后填写的退订原因”绝不能入模，否则直接泄漏标签。测试集必须按时间切分，留出最近一个完整周期。
 
-### Rollout
+### 渐进式发布流程
 
-Shadow first: score live users, log, never act. Then canary: act for a small share, often 1 to 5 percent, and widen in steps with a rollback switch. Then an A/B test against the holdout for the business metric. Keep the old model deployed and switch traffic by configuration.
+先跑影子模式：为线上用户算分记日志但不发券；随后金丝雀放量：先对 1% 到 5% 的用户真实发券，观察指标平稳后逐步放大并随时准备通过配置开关回滚；最后通过与留出对照组的 A/B 实验结算业务收益。旧模型保持部署状态，切流仅靠改配置。
 
-### Feedback loop and failures
+### 反馈闭环与故障兜底
 
-Offers keep some users, so next month high-risk users look loyal and the retrained model learns that their features do not predict churn. Keep a random holdout that never gets the offer and log the score and the decision with each row. Failure defaults: a failed nightly job serves the last good scores for a fixed time, then the rule; a missing feature takes its documented default and logs; a sudden move in the score distribution pauses automatic offers and alerts a person.
+发出去的优惠券留住了一批本来会流失的高风险用户，导致下个月重新训练时，模型看到他们依然活跃而误以为这些特征不再预示流失。解决办法是长期保留一个永不发券的随机留出组，并在每条日志里记下打分与干预动作。故障兜底方案：夜间作业失败时在规定宽限期内沿用上一次有效分数，超时后切回启发式规则；特征缺失时按文档默认值填充并记日志；分数分布突发剧烈漂移时暂停自动发券并告警人工介入。
 
 ## Follow-ups
 
-- **Level 2:** Why does the majority baseline score zero? Expected: F1 counts positive predictions, and the majority class is "stays", so there are none.
-- **Level 2:** The retention team wants hourly freshness. What changes? Expected: more runs per day raise batch cost in proportion, and the online path becomes cheaper at some point; price both with the cost model.
-- **Level 3:** How do you keep the model from learning its own interventions? Expected: a random holdout that never receives offers, plus logging of score and decision so training can separate influenced from clean rows.
-- **Level 3:** What is the safe default when the model service is down during the nightly run? Expected: serve the last good scores for a fixed window, then fall back to the idle-days rule.
+- **Level 2:** 为什么多数类基线在这里 F1 得分是 0？ Expected: 因为 F1 只针对正类（流失）预测计算，而多数类总是预测“留存”，正类预测数为零。
+- **Level 2:** 留存团队突然要求改成每小时更新一次分数，架构会怎么变？ Expected: 每天批处理轮次成倍增加会按比例推高批处理费用，在某个阈值之后在线推理反而变得更便宜，必须重新用成本模型算账。
+- **Level 3:** 如何防止模型反复从自己的挽留干预结果中越学越偏？ Expected: 长期保留不发券的随机留出组，并在决策日志中记录分数与发券动作，使重训时能够区分干净样本与受干预样本。
+- **Level 3:** 如果夜间作业执行期间模型服务挂了，安全的默认行为是什么？ Expected: 在设定的有效期窗口内继续提供上一次成功生成的分数，超出有效期后降级退回到闲置天数规则。
 
 ## Wrong answers
 
-- "Serve it online so scores are always fresh." The decision runs once a night; online replicas cost more for freshness the process cannot use.
-- "Use AUC as the offline metric." The decision uses one threshold; precision in the contacted share is the metric that matches it.
-- "Retrain monthly on all users." Treated users carry the intervention in their labels; without a holdout the model degrades with each retrain.
+- "部署成在线实时服务，分数永远最新。" 发券决策每晚只执行一次，在线副本只是在为业务根本消费不到的实时性白白花钱。
+- "离线评估直接看 AUC。" 业务动作只取固定阈值以上的头部人群，触达切片上的精确率才是真正对齐决策的指标。
+- "每月拿全量用户数据直接重训。" 受过发券干预的用户标签已经被改写，没有随机留出组的话模型每重训一次就会退化一分。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) prices the nightly churn job against an online service, compares the model with its baselines, and lists the failure defaults.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 对比了夜间流失批处理作业与在线服务的成本，拆解了三大基线，并列出了全套故障兜底策略。

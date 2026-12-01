@@ -1,6 +1,6 @@
 ---
 id: query-key-value-lookup
-title: Explain query, key and value in one minute
+title: 一分钟讲清查询、键与值
 card: transformers
 kind: concept
 level: 1
@@ -16,52 +16,52 @@ related: []
 updated: 2026-11-03
 ---
 
-A new teammate has read the word "attention" a hundred times and still cannot say what a query, a key or a value is. Explain the three to them in one minute. Then tell me what changed between the 2014 encoder-decoder version and the version inside a transformer.
+一位新同事把“注意力”这个词读了上百遍，却依然说不清什么是查询、什么是键、什么是值。请在一分钟内向他讲清这三者，并说明 2014 年的编码器-解码器版本与 Transformer 内部版本相比发生了哪些变化。
 
 ## Short answer
 
-Attention is a soft lookup. Each token produces a query that asks for information, a key that says what the token holds, and a value that the token hands over when it is picked. The query is scored against every key, the scores go through a softmax, and the output is the weighted sum of the values. In the 2014 version the query was the decoder state and the keys and the values were the same encoder states; a transformer takes all three from one sequence through three learned projections.
+注意力本质上是一次软查找。每个词元都会生成一个用来寻找信息的查询、一个声明自身包含何种信息的键，以及一个在被选中时交出的值。用查询去和每个键打分，分数经过 softmax 归一化后，输出就是所有值的加权求和。在 2014 年的版本里，查询来自解码器状态，键和值则是同一组编码器状态；而 Transformer 则通过三个可学习投影矩阵从同一条序列中分别生成这三者。
 
 ## Full answer
 
-### The three projections
+### 三个投影
 
-For a sequence X of n tokens with d dimensions each:
+对于一条包含 n 个词元、每个词元有 d 维特征的序列 X：
 
 ```text
-Q = X @ Wq    (n, dk)   what each token looks for
-K = X @ Wk    (n, dk)   what each token contains
-V = X @ Wv    (n, dv)   what each token returns when picked
+Q = X @ Wq    (n, dk)   每个词元在寻找什么
+K = X @ Wk    (n, dk)   每个词元包含什么
+V = X @ Wv    (n, dv)   每个词元被选中时返回什么
 scores = Q @ K.T        (n, n)
 ```
 
-Row i of the score matrix is one token's view of the whole sequence. The softmax turns the row into weights that sum to one. The output for token i is the weighted sum of all value vectors.
+分数矩阵的第 i 行代表某一个词元对整条序列的视角。softmax 将这一行变成总和为一的权重。第 i 个词元的输出就是所有值向量的加权和。
 
-### The database picture
+### 数据库类比
 
-A real database matches a query to one key and returns one value. Attention matches a query to every key with a similarity score and returns a blend of every value. The blend is what lets the model combine information from several positions in one step.
+真正的数据库会把一个查询精确匹配到一个键并返回一个值。注意力则是拿一个查询去和每一个键计算相似度分数，再返回所有值的混合体。正是这种混合机制让模型能够在单步计算中聚合来自多个位置的信息。
 
-### What the 2014 version had
+### 2014 年版本的做法
 
-The encoder-decoder attention of 2014 used the previous decoder state as the query and scored it against every encoder hidden state. The context vector was the weighted average of those same encoder states. In that design the keys and the values were the same thing. Two score functions were common: an additive score that passes the pair through a tanh and a learned vector, and a multiplicative score that takes a dot product. The three-line fix broke the fixed-size bottleneck of the encoder-decoder.
+2014 年的编码器-解码器注意力把上一个解码器状态当作查询，拿它去和所有编码器隐藏状态打分。上下文向量就是这些相同编码器状态的加权平均。在那套设计里，键和值完全是同一个东西。当时常用的打分函数有两种：一种是把这对状态送入 tanh 和一个可学习向量的加性分数，另一种是直接求点积的乘性分数。就是这样一个三行代码大小的改动，打破了编码器-解码器固定长度瓶颈。
 
-### What a transformer changed
+### Transformer 改变了什么
 
-Self-attention queries a sequence against itself, and it separates keys from values with different learned projections. Multi-head attention runs several of these in parallel. The weighted sum of values is the same idea. The score function changes: the additive tanh score and the plain dot product give way to a dot product divided by the square root of the key width.
+自注意力让序列自己查询自己，并通过不同的可学习投影矩阵将键与值彻底分开。多头注意力则并行运行多组这样的查找。对值做加权求和的核心思想一脉相承，但打分函数变了：加性 tanh 分数和朴素点积让位给了除以键宽度平方根的缩放点积。
 
 ## Follow-ups
 
-- **Level 1:** What shape does the output have for one token? Expected: the value dimension, because the output is a weighted sum of value vectors.
-- **Level 2:** Why give keys and values separate projections? Expected: a token can be matched on one kind of information and return another kind.
-- **Level 2:** Why does the plain dot-product score need the query and the key to have the same dimension? Expected: a dot product is only defined for vectors of equal length; the general form inserts a matrix W to remove that constraint.
-- **Level 3:** Name the convention trap between the two classic score functions. Expected: one uses the decoder state before the current step and the other uses the state after it; mixing them produces subtly wrong gradients.
+- **Level 1:** 单个词元的输出张量维度是什么？ Expected: 与值向量的维度一致，因为输出是值向量的加权和。
+- **Level 2:** 为什么要为键和值设置各自独立的投影矩阵？ Expected: 这样一个词元就能按某一种特征匹配，却交出另一种特征信息。
+- **Level 2:** 为什么朴素点积分数要求查询与键拥有相同维度？ Expected: 点积只对等长向量有定义；更一般的形式会在中间插入矩阵 W 来消除这一限制。
+- **Level 3:** 说出两种经典打分函数之间在工程实现上的常见约定陷阱。 Expected: 一种使用当前步之前的解码器状态，另一种使用当前步之后的状态；混用两者会导致梯度出现不易察觉的错误。
 
 ## Wrong answers
 
-- "The key and the value must be the same vector." They were in the classic version, but a transformer learns separate projections for them.
-- "Attention picks the single best matching token." The softmax gives a weight to every position, and the output blends all of the values.
-- "The query comes from the encoder." In encoder-decoder attention the query comes from the decoder and the keys and the values come from the encoder.
+- "键和值必须是同一个向量。" 经典版本里确实如此，但 Transformer 会为它们分别学习独立的投影矩阵。
+- "注意力只会挑出匹配度最高的那个词元。" softmax 会给每个位置都分配权重，输出是所有值的加权混合。
+- "查询向量来自编码器。" 在编码器-解码器注意力中，查询来自解码器，键和值才来自编码器。
 
 ## Taught in
 
-The [attention mechanism lesson](../../../phases/05-nlp-foundations-to-advanced/10-attention-mechanism/) builds the classic version and the [self-attention lesson](../../../phases/07-transformers-deep-dive/02-self-attention-from-scratch/) builds the projections.
+[注意力机制课程](../../../phases/05-nlp-foundations-to-advanced/10-attention-mechanism/)构建了经典版本，[从零实现自注意力课程](../../../phases/07-transformers-deep-dive/02-self-attention-from-scratch/)则手写了三个投影矩阵。

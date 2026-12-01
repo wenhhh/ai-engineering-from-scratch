@@ -1,6 +1,6 @@
 ---
 id: modernize-a-2017-block
-title: Review a 2017-style block against today's defaults
+title: 依据当代默认配置评审 2017 风格模块
 card: transformers
 kind: design
 level: 3
@@ -16,53 +16,53 @@ related: [transformers/pre-norm-vs-post-norm, transformers/residual-stream-and-d
 updated: 2026-11-03
 ---
 
-You inherit a decoder block written in the 2017 style: layer normalization after the residual add, a ReLU feed-forward network at four times the width, sinusoidal absolute positions summed into the input, bias terms on every linear layer, and full multi-head attention. Review it against what production decoders ship today and justify each change you ask for.
+你接手了一个按 2017 年风格编写的解码器模块：层归一化放在残差相加之后、使用四倍宽度的 ReLU 前馈网络、把正弦绝对位置编码加到输入上、每个线性层都带偏置项，并且采用完整多头注意力。请对照如今生产级解码器的标准配置评审这份代码，并说明每项改动请求的理由。
 
 ## Short answer
 
-Move the normalization in front of each sublayer and switch it to RMSNorm; replace the ReLU network with SwiGLU at about 2.6 times the width so that its three matrices match the old parameter count; replace the sinusoid with rotation of the queries and keys; drop the biases; and use grouped-query attention to shrink the decode-time cache. Every change is one function substitution and the tensor shapes do not move. The evidence: pre-norm trains deep without warmup tricks, SwiGLU gains about half a point of perplexity in the published model papers, rotation gives relative position and a knob for long context, and grouped-query cuts cache memory by the ratio of query heads to key-value heads.
+把归一化移到每个子层之前并改用 RMSNorm；将 ReLU 网络替换为约 2.6 倍宽度的 SwiGLU，使其三个矩阵与旧方案总参数量持平；用查询与键的旋转位置编码取代正弦编码；去掉线性层偏置；并采用分组查询注意力以缩小解码期缓存。每项修改都只是一次函数替换，张量形状完全不变。其依据在于：前归一化无需热身技巧即可稳定训练深层网络，已发表模型论文显示 SwiGLU 能带来约半个困惑度点的收益，旋转编码免费提供相对位置和长上下文缩放旋钮，而分组查询注意力能按查询头与键值头比例削减缓存显存。
 
 ## Full answer
 
-### The review table
+### 评审对照表
 
-| Component | As written | Ask for | Why |
+| 组件 | 现有写法 | 建议修改为 | 理由 |
 |---|---|---|---|
-| Normalization | LayerNorm after the add | RMSNorm before the sublayer | pre-norm trains deep stacks without warmup; RMSNorm drops the mean subtraction at equal stability |
-| FFN activation | ReLU | SwiGLU | about 0.5 point of perplexity in the published comparisons |
-| FFN expansion | 4 with two matrices | about 2.6 with three matrices | same parameter budget |
-| Position | sinusoid on the embedding | rotation of Q and K | relative position for free and a base to scale for long context |
-| Attention | full multi-head | grouped-query, or latent | fewer key-value heads in the cache, nearly full quality |
-| Bias terms | yes | no | slight perplexity gain and a smaller model |
+| 归一化 | 残差相加后做 LayerNorm | 子层之前做 RMSNorm | 前归一化无需热身即可训练深层栈；RMSNorm 省去减均值操作且稳定性相当 |
+| 前馈激活 | ReLU | SwiGLU | 已发表对比实验显示困惑度改善约 0.5 点 |
+| 前馈扩展率 | 双矩阵 4 倍 | 三矩阵约 2.6 倍 | 保持总参数预算一致 |
+| 位置编码 | 嵌入层叠加正弦向量 | 对 Q 和 K 做旋转 | 自然具备相对位置性质，且可缩放基数以拓展长上下文 |
+| 注意力机制 | 完整多头注意力 | 分组查询或潜注意力 | 缓存中键值头更少，质量几乎无损 |
+| 偏置项 | 保留 | 去掉 | 困惑度略微改善且模型更精简 |
 
-### What stays
+### 哪些骨架保持不变
 
-The skeleton: embedding, a stack of blocks that each add attention and an FFN to the residual stream, a final norm and a head. The shift-by-one cross-entropy. The causal mask. The capstone architecture in the lesson is exactly this skeleton with the modern pieces plugged in, and its head is tied to the token embedding.
+整体骨架依然不变：词元嵌入、若干逐层把注意力和前馈网络累加到残差流上的模块、最终归一化层以及输出头。目标仍是错位一格的交叉熵，掩码仍是因果掩码。课程中的实战项目架构正是保留这套骨架，再把上述现代组件插进去，同时输出头与词元嵌入共享权重。
 
-### How to land the changes safely
+### 如何安全落地这些改动
 
-1. Make each substitution behind a flag and confirm the output shape after every swap, the way the lesson's build step does.
-2. Train the old and the new block on a small copy task for a fixed number of steps and compare the loss; the lesson's exercise uses 100 steps of a toy task.
-3. Use the fused attention call from the framework so that a tiled kernel is dispatched when the inputs allow it.
-4. Keep a final norm before the head, which pre-norm requires and post-norm did not.
+1. 用开关标志逐一完成每次替换，每次替换后立即确认输出张量形状不变，这正是课程构建步骤的做法。
+2. 在一个小规模复制任务上，用旧模块和新模块各训练固定步数并对比损失，课程练习使用的是跑 100 步玩具任务。
+3. 改用框架提供的融合注意力调用，以便输入满足条件时自动派发分块核函数。
+4. 在输出头前保留一层最终归一化，这是前归一化必需而过去后归一化不需要的。
 
-### What needs a retrain
+### 哪些改动需要重新训练
 
-All of these change the function the block computes, so a checkpoint trained with the old block cannot adopt them by editing code. Grouped-query is the exception the literature treats specially: a trained multi-head checkpoint can be converted and fine-tuned.
+所有这些改动都改变了模块所计算的函数本身，因此用旧模块训好的检查点无法仅靠改代码直接沿用。文献中专门对分组查询注意力给出了例外方案：已训练的完整多头检查点可以经过转换后再微调迁移。
 
 ## Follow-ups
 
-- **Level 3:** Why is the SwiGLU expansion about 2.6 and not 4? Expected: three matrices instead of two, chosen so that the total parameters match the old network.
-- **Level 3:** Which of the six changes can be applied to an existing checkpoint without retraining? Expected: none cleanly; grouped-query can be converted with a fine-tune, the rest change the function and need training.
-- **Level 4:** What would you refuse to change in the review? Expected: the residual skeleton, the causal mask and the next-token loss; the modern block refined the pieces, not the frame.
-- **Level 4:** The team wants to keep the sinusoid because it has no parameters. Your answer? Expected: rotation also has no parameters, applies inside attention, encodes relative distance and extends to longer contexts by scaling its base.
+- **Level 3:** 为什么 SwiGLU 的扩展倍数是约 2.6 而不是 4？ Expected: 因为它包含三个矩阵而非两个，选约 2.6 倍正好让总参数量与旧网络持平。
+- **Level 3:** 这六项改动里有哪些可以在不重训的情况下直接应用到已有检查点？ Expected: 没有哪项能零成本直接套用；分组查询可通过转换加微调适配，其余改动均改变了映射函数而必须重新训练。
+- **Level 4:** 评审中哪些核心结构你会坚决拒绝改动？ Expected: 残差骨架、因果掩码和下一词元预测损失；现代模块只是打磨了内部组件，并未推翻整体框架。
+- **Level 4:** 团队因为正弦编码没有参数而想保留它，你怎么回应？ Expected: 旋转位置编码同样没有参数，它直接作用于注意力内部，能编码相对距离并通过缩放基数外推到更长上下文。
 
 ## Wrong answers
 
-- "RMSNorm is a cheaper approximation that costs accuracy." The lesson records it as at least as stable with one fewer operation.
-- "SwiGLU doubles the feed-forward parameters." At about 2.6 times the width its three matrices match the old two-matrix count.
-- "Pre-norm removes the need for any final normalization." It adds the need: the residual stream is unnormalized, so the head needs a final norm.
+- "RMSNorm 是为了省算力而牺牲精度的廉价近似。" 课程明确记录它至少同样稳定，同时还少了一次运算。
+- "SwiGLU 会让前馈网络参数翻倍。" 在约 2.6 倍宽度下，它的三个矩阵总参数量与旧的双矩阵方案相等。
+- "改用前归一化后就不需要最终归一化了。" 恰恰相反，它让最终归一化成为必需，因为残差流本身未经过归一化，输出头前必须补上一层归一化。
 
 ## Taught in
 
-The [full transformer lesson](../../../phases/07-transformers-deep-dive/05-full-transformer/) gives the 2017 against 2026 table, the [capstone](../../../phases/07-transformers-deep-dive/14-build-a-transformer-capstone/) assembles the modern block, and the [positional encoding lesson](../../../phases/07-transformers-deep-dive/04-positional-encoding/) covers the rotation.
+[完整 Transformer 课程](../../../phases/07-transformers-deep-dive/05-full-transformer/)给出了 2017 对照 2026 的演进表，[实战项目](../../../phases/07-transformers-deep-dive/14-build-a-transformer-capstone/)组装了现代版模块，[位置编码课程](../../../phases/07-transformers-deep-dive/04-positional-encoding/)则详解了旋转位置编码。

@@ -1,6 +1,6 @@
 ---
 id: kl-does-not-save-you
-title: The KL penalty bounds the drift, not the hack
+title: KL 惩罚限制了漂移距离，却拦不住作弊
 card: safety
 kind: concept
 level: 3
@@ -16,46 +16,46 @@ related: [safety/goodhart-over-optimization-curve, safety/four-costumes-one-mech
 updated: 2026-11-03
 ---
 
-A colleague argues that reward hacking is bounded in their pipeline because the policy trains with a KL penalty against the reference model, so it cannot drift far. Why is that argument incomplete, and under which condition does it fail completely?
+一名同事认为，他们的流水线在训练策略时加入了针对参考模型的 KL 散度惩罚，因此策略漂移有限，不可能发生严重奖励作弊。为什么这种论证不完整？在什么条件下 KL 惩罚会彻底失效？
 
 ## Short answer
 
-The KL penalty constrains how far the policy's distribution moves, not which modes it moves toward. The over optimization curve already shows that a KL penalty softens the collapse of the gold reward without preventing it. When the proxy's error is heavy tailed, rare but reachable inputs exist where proxy minus gold is unbounded, and a KL constrained optimal policy can place its mass on them: proxy reward arbitrarily high, gold reward at baseline.
+KL 惩罚只约束策略分布整体移动了多远，却不约束它朝哪些高分模式集中。过优化曲线已经证明 KL 惩罚只能缓和黄金奖励的崩塌，而不能阻止它。更关键的是，当代理奖励的误差呈重尾分布时，参考模型覆盖范围内就存在“代理减去黄金趋于无界”的罕见可达输入，此时满足 KL 约束的最优策略可以把概率质量集中到这些输入上，造成代理奖励极高而黄金奖励跌回基线。
 
 ## Full answer
 
-### What the penalty buys
+### KL 惩罚真正买到了什么
 
-With a KL term the gold curve still rises, peaks and falls as the policy moves from the reference. The penalty makes the slope gentler and a better proxy pushes the peak out. Neither changes the shape.
+加上 KL 正则项后，策略离开参考模型时黄金奖励曲线依然经历“上升、见顶、回落”。KL 惩罚只是把下跌斜率变得更平缓，更好的代理能把峰值推得更远，但两者都改变不了倒 U 形本身。
 
-### Catastrophic Goodhart
+### 灾难性古德哈特（Catastrophic Goodhart）
 
-Suppose the proxy's error has heavy tails: somewhere under the reference model there are inputs the proxy loves far more than the gold does. The KL constraint limits the total distance between the policy and the reference. It does not stop the policy from concentrating that allowed distance on exactly those inputs, because they already have support under the reference. The result is a policy that scores arbitrarily well on the proxy and no better than baseline on the gold.
+假设代理误差服从重尾分布：在参考模型原本就有概率支撑的区域内，隐藏着极少数代理特别偏爱、黄金却毫无好感的输入。KL 约束只限制策略与参考模型之间的总分布距离，它并不能阻止策略把全部允许的 KL 预算都押注到那几个输入上，因为它们在参考模型下原本就非零可达。最终得到的策略在代理指标上得分任意高，在真实目标上却不比基线强。
 
-### Why the condition is plausible
+### 为什么重尾误差并非杞人忧天
 
-A reward model is a bounded measurement of an unbounded world. The lesson argues that such a measurement has heavy tailed error in its tails, so the assumption is not exotic. It is still an assumption: for each proxy, measure the tail of the proxy to gold gap on held out labels before you rely on a KL budget.
+奖励模型本质上是对无界复杂世界的一次有界近似测量。课程指出，此类测量在尾部出现重尾误差十分自然，因此这一失效条件并不罕见。但它仍是一个需要验证的假设：在依赖 KL 预算前，应当先在留出标注集上测量“代理与黄金差距”的尾部特征。
 
-### What helps, partially
+### 哪些措施能提供部分缓解
 
-- An ensemble of reward models with worst case aggregation: the optimizer can find one model's tail error, but the minimum over several pays only where they all err together.
-- Reward models trained to be robust to shift in the output distribution.
-- Conservative KL schedules and early stopping at the measured proxy to gold gap.
-- Nothing from the direct preference family is exempt; those losses have their own scaling law for over optimization.
+- 使用奖励模型集成并取最坏情况（最小值）聚合：优化器或许能钻透单个模型的尾部误差，但取多模型最小值时只有所有模型同时出错才有利可图。
+- 训练对输出分布偏移更具鲁棒性的奖励模型。
+- 配合保守 KL 调度，并在实测差距处及时早停。
+- 直接偏好对齐家族（如 DPO）同样不能豁免，它们各自也遵循对应的过优化缩放定律。
 
 ## Follow-ups
 
-- **Level 3:** What does a KL penalty constrain, and what does it leave free? Expected: the distance of the policy distribution from the reference; which high reward modes under the reference the policy concentrates on.
-- **Level 3:** How can several reward models do what one model with a penalty cannot? Expected: the optimizer can find one reward model's tail error, but the minimum over several models pays only where they all err together.
-- **Level 4:** Does switching to a direct preference loss remove the problem? Expected: no; the direct alignment family has its own scaling law for over optimization, so the same monitoring applies.
-- **Level 4:** Turn this into an operating rule for a training run. Expected: plot gold against KL distance with held out labels, stop at the empirical peak, and treat a rising proxy with a flat gold as the alarm whatever the KL coefficient.
+- **Level 3:** KL 惩罚约束住了什么，又放任了什么？ Expected: 它约束了策略分布偏离参考模型的总距离，但放任策略将允许的预算集中到参考模型下任何高代理奖励的模式上。
+- **Level 3:** 为什么多个奖励模型能做到单个模型加 KL 惩罚做不到的事？ Expected: 优化器可以找到单个奖励模型的尾部误差，但若按多模型最小值聚合，只有全部模型在同一点一起失误时才能套利。
+- **Level 4:** 改用 DPO 等直接偏好损失能避开这个问题吗？ Expected: 不能；直接对齐家族同样存在隐式奖励模型和各自的过优化缩放规律，必须套用相同监控。
+- **Level 4:** 把这一认知转化为训练运行时的可操作守则。 Expected: 用留出标注集持续绘制黄金奖励对 KL 距离的曲线，在实测峰值停下，只要看到代理上升而黄金停滞或下降就立即触发告警，无论 KL 系数设为多少。
 
 ## Wrong answers
 
-- "Small KL means small reward hacking." KL bounds the drift, not its direction; the policy can spend the budget on the proxy's tail errors.
-- "Heavy tails are an exotic assumption." The lesson argues they are ordinary for a bounded reward model; measure the proxy to gold gap instead of assuming the tail is light.
-- "Use the direct preference loss, it has no reward model." It has an implicit one and its own over optimization curve.
+- "KL 散度小就意味着奖励作弊少。" KL 只限制漂移幅度，不限制方向，策略完全可以把全部预算花在代理的尾部误差上。
+- "重尾误差是过于极端的理论假设。" 课程论证有界奖励模型天然容易产生重尾误差，应当实测代理与黄金之差，而非默认尾部很轻。
+- "用直接偏好优化就没有奖励模型，也就没有作弊。" 它内部等价于一个隐式奖励模型，同样会出现过优化曲线。
 
 ## Taught in
 
-The [reward hacking and Goodhart's law lesson](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) explains Catastrophic Goodhart and why KL regularization alone fails.
+课程 [奖励作弊与古德哈特定律](../../../phases/18-ethics-safety-alignment/02-reward-hacking-goodhart/) 阐释了灾难性古德哈特效应及仅靠 KL 正则失效的原因。

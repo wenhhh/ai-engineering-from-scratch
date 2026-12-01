@@ -1,6 +1,6 @@
 ---
 id: batched-inference-api-budget
-title: Design a chat API for ten thousand daily users
+title: 为一万日活用户设计对话 API 服务架构
 card: system-design
 kind: design
 level: 3
@@ -16,59 +16,59 @@ related: [system-design/llm-cost-projection, system-design/streaming-and-fallbac
 updated: 2026-11-03
 ---
 
-Design the service behind a chat product with 10,000 daily active users who send about 5 queries each, with roughly 1,500 input tokens and 400 output tokens per query. Users must see a response start quickly, the tail must stay bounded, and the product has a unit cost target. Lay out the request path, the components, the budgets you hold each one to, and how you would scale it.
+为一款拥有 10,000 日活用户的对话产品设计后端服务：每名用户每天大约发送 5 条查询，每次查询约 1,500 个输入词元和 400 个输出词元。产品要求首字响应迅速、长尾延迟受控，且满足单次请求成本目标。请给出完整请求路径、核心组件、各项目标预算以及扩展方案。
 
 ## Short answer
 
-The request enters through a gateway that authenticates and rate limits per user, passes input guardrails, is matched against a semantic cache, and on a miss goes to the model with streaming, then through output guardrails, an eval logger and a cost tracker. The budgets are a median under 2s, a p99 under 10s, a cache hit rate above 30%, a guardrail block rate under 5%, and a cost per request under $0.01. At 50,000 queries a day this runs on a few async servers behind a load balancer; the servers are I/O bound, so a single async process holds a hundred or more concurrent requests and scaling means more servers, not more cores.
+请求依次流经网关（负责鉴权与单用户限流）、输入安全护栏和语义缓存，未命中缓存时流式调用大模型，随后经过输出安全护栏、评估日志记录器与成本追踪器。核心预算定为：中位延迟低于 2s、p99 低于 10s、缓存命中率高于 30%、护栏拦截率低于 5%，以及单次请求成本低于 0.01 美元。每天 50,000 次查询的体量只需在负载均衡器后部署几台异步服务器即可胜任；由于服务属于 I/O 密集型，单个异步进程就能同时承载上百个并发请求，水平扩展只需加机器而非堆 CPU 核心数。
 
 ## Full answer
 
-### The path
+### 完整请求路径
 
-Gateway for authentication, rate limits of 10-50 requests a minute per user and CORS; input guardrails for injection patterns and personal data; a prompt router that picks the template and version; a semantic cache keyed by query embedding with a similarity threshold and a time to live; the model call with streaming and a fallback chain; output guardrails; an eval logger; a cost tracker; a server-sent events response. Seven components, each one a known piece; the engineering is the wiring and the budgets.
+API 网关负责鉴权、每用户每分钟 10-50 次请求的限流与 CORS；输入护栏检查提示词注入模式与个人隐私数据；提示词路由器挑选模板与版本；语义缓存根据查询嵌入向量按相似度阈值与 TTL 查找匹配；未命中则发起带流式传输和降级链的模型调用；输出护栏二次把关；评估日志记录器与成本追踪器落盘；最终以服务器发送事件（SSE）推回客户端。全链路共七个标准组件，工程难点在于把它们严密串联并守住预算。
 
-### Budgets
+### 预算指标表
 
-| Metric | Target | Why |
+| 指标 | 目标 | 原因 |
 |---|---|---|
-| Median latency | Under 2s | The typical experience |
-| p99 latency | Under 10s | The tail drives churn |
-| Cache hit rate | Above 30% | Direct cost savings |
-| Guardrail block rate | Under 5% | Higher means false positives |
-| Cost per request | Under $0.01 | Unit economics |
+| 中位延迟 | 低于 2s | 保障日常交互流畅感 |
+| p99 延迟 | 低于 10s | 长尾卡顿直接导致用户流失 |
+| 缓存命中率 | 高于 30% | 直接压低调用账单 |
+| 护栏拦截率 | 低于 5% | 过高意味着误杀严重 |
+| 单次请求成本 | 低于 $0.01 | 守住单位经济模型 |
 
-Streaming puts the first token inside the median budget even when the full answer takes seconds. Maximum token limits on input and output bound both the cost and the tail. Every external call has a timeout.
+流式输出让首词元落在中位延迟预算之内，即便完整答复需要数秒；输入输出最大词元数上限同时封顶了成本与长尾延迟；所有外部调用都必须配置超时。
 
-### Load and capacity
+### 负载与容量规划
 
-Traffic is 50,000 queries a day, and with the measured cache hit rate about 32,500 reach the model. Peak matters more than the average; size for the busiest minute. The servers wait on network I/O, so one async process serves 100+ concurrent requests and a box with four workers serves 400+. The lesson's scaling table puts this tier at a few async servers with a cache and a queue, for about $500 a month of infrastructure, with the model bill on top. Connection pooling to the provider avoids a new TLS handshake per request, which costs 100-200ms. Work that is not interactive, such as summarization, goes to a queue with workers and a job id the client polls.
+日查询量 50,000 次，扣除实测缓存命中后约有 32,500 次真正打到模型。规划容量要盯住最忙那一分钟的峰值而非日均值。由于服务主要在等网络 I/O，单异步进程轻松处理 100+ 并发请求，一台四进程服务器就能扛住 400+ 并发。课程容量表将该量级定位为几台异步服务器搭配缓存与任务队列，基础设施月费约 500 美元（另加模型账单）。面向服务商启用连接池能省下每次新建 TLS 握手的 100-200ms 开销；文本摘要等非交互任务则直接丢进任务队列由 Worker 异步消费，客户端凭 Job ID 轮询。
 
-### Observability
+### 可观测性设计
 
-Every request writes one structured log line with the request id, the user, the template and version, the model, the input and output token counts, the latency, the cache result, the guardrail results and the cost. Traces across the components show where the time went. The five numbers in the table sit on one dashboard.
+每条请求输出一行结构化日志，包含请求 ID、用户、模板与版本、模型名、输入输出词元数、耗时、缓存命中结果、护栏判定以及费用。跨组件追踪（Trace）能看清时间花在何处，上表中的五个核心指标汇总在同一块监控面板上。
 
-### If the model is self-hosted
+### 如果切换为自部署模型
 
-The pipeline lesson's serving stage adds continuous batching, speculative decoding, and KV cache eviction, with quantized weights for serving and the eval gate rerun on the quantized model. The same gateway, cache and guardrails sit in front of it.
+完整管线课程的服务阶段会引入连续批处理（Continuous batching）、推测解码与 KV Cache 驱逐，并使用量化权重提供服务，同时在量化后重跑评估门禁。外围的网关、缓存与护栏层保持原封不动。
 
-### Before launch
+### 上线前清单
 
-The deployment checklist has fifteen items; the ones people skip are per-user rate limits, maximum token limits, a health endpoint that reports dependency status, timeouts on every external call, and a load test with 100 concurrent users.
+部署清单共有十五项，团队最常漏掉五项：单用户速率限制、最大词元上限、报告下游依赖状态的健康检查端点、所有外部调用超时控制，以及 100 并发用户的真实压测。
 
 ## Follow-ups
 
-- **Level 3:** A user pastes a document far longer than the context window. Where is that caught? Expected: at the maximum input token limit before the model call, with a clear error, not at the provider.
-- **Level 3:** Why does cost per user matter when cost per request is already under target? Expected: a few heavy users dominate the bill; per-user tracking and a daily cap move them to a cheaper model or stop them.
-- **Level 4:** The provider has a regional outage during the daily peak. Walk the request path. Expected: backoff and retries on the primary, fall through the chain to a second model, then cached answers for repeated queries, then an unavailable message; the cost tracker shows the fallback's price and the dashboard shows the step that answered.
-- **Level 4:** How do you prove the service meets its budgets before the first user? Expected: a load test at 100 concurrent users against the staging stack with the dashboard metrics as pass criteria, plus a shadow run of the prompts on logged traffic.
+- **Level 3:** 用户粘贴了一篇远超上下文窗口的超长文档，应该在哪里拦住？ Expected: 在调用模型之前由最大输入词元上限检查拦住并返回清晰报错，绝不把错误留给模型服务商返回。
+- **Level 3:** 单次请求平均成本已经达标，为什么还要单独监控单用户成本？ Expected: 极少数重度用户可能吃掉大部分账单；按用户追踪并设每日额度上限，超额后将其路由到更便宜的模型或直接限制。
+- **Level 4:** 高峰期模型服务商某个区域突然宕机，推演请求路径如何应对。 Expected: 先按退避重试主模型，再沿降级链切到备选模型，若重复查询则由语义缓存兜底，全挂则返回服务暂不可用提示；成本追踪器如实记下备用模型费用，看板标明最终作答层级。
+- **Level 4:** 在第一位真实用户进来前，如何证明服务能守住所有预算？ Expected: 在预发布环境运行 100 并发用户压测并以看板五项指标作通过线，同时在回放日志流量上对新提示词做影子跑批。
 
 ## Wrong answers
 
-- "Scale the model servers first." The service is I/O bound at this traffic; the gateway, cache and async servers are the design, and the model is a dependency.
-- "Skip the cache; the model is the product." A third of the traffic repeats, and the cache is the largest single saving in the bill.
-- "The p99 is a vendor problem." Timeouts, maximum tokens, streaming and the fallback chain are what bound the tail on your side.
+- "先把模型推理服务器扩容。" 该体量下瓶颈在外部网络 I/O，网关、缓存和异步应用服务器才是核心架构，模型只是外部依赖。
+- "省掉缓存吧，大模型本身才是产品。" 线上约三分之一的流量存在语义重复，语义缓存是削减账单的最大单项杠杆。
+- "p99 延迟高纯属模型服务商的问题。" 超时时间、最大词元截断、流式传输与降级链全是你这一侧用来兜住长尾的控制手段。
 
 ## Taught in
 
-The [production LLM application lesson](../../../phases/11-llm-engineering/13-production-app/) gives the architecture, the budgets, the scaling table and the checklist, and the [complete LLM pipeline lesson](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) describes the serving stage behind a self-hosted model.
+课程 [生产级 LLM 应用](../../../phases/11-llm-engineering/13-production-app/) 给出了整体架构、核心预算、扩展表与部署清单，课程 [构建完整 LLM 流水线](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) 说明了自部署模型背后的服务层设计。

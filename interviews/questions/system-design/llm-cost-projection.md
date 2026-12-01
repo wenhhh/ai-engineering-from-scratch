@@ -1,6 +1,6 @@
 ---
 id: llm-cost-projection
-title: Project the monthly bill of a chat feature
+title: 估算对话功能的月度账单及成本优化杠杆
 card: system-design
 kind: estimate
 level: 2
@@ -16,57 +16,57 @@ related: [system-design/batched-inference-api-budget, system-design/streaming-an
 updated: 2026-11-03
 ---
 
-A chat feature expects 10,000 daily active users with 5 queries each, about 1,500 input tokens and 400 output tokens per query, at $2.50 per million input tokens and $10.00 per million output tokens. Measured cache metrics give a 35% hit rate. Walk me through the monthly estimate, and say which number you would attack first.
+某对话功能预计有 10,000 名日活用户，每人每天发起 5 次查询，每次大约 1,500 个输入词元和 400 个输出词元；输入单价为每百万词元 $2.50，输出单价为每百万词元 $10.00。实测缓存命中率为 35%。请一步步推算月度账单，并指出你最先会压降哪一项数字。
 
 ## Short answer
 
-The traffic is 50,000 queries a day, and a 35% cache hit rate leaves 32,500 that reach the model. Over 30 days that is $3,656 of input and $3,900 of output, about $7,556 a month, against $11,625 without the cache, so the cache saves about $4,070. Output tokens cost four times more per token, so after the hit rate the output length is the number to attack, with a maximum output tokens limit and tighter prompts.
+每日总流量为 50,000 次查询，扣除 35% 缓存命中后，实际打到模型的有效查询为每天 32,500 次。按 30 天计算，输入费用为 $3,656、输出费用为 $3,900，月度总账单约 $7,556；若无缓存则高达 $11,625，缓存直接省下了约 $4,070。由于输出词元单价是输入的四倍，在守住缓存命中率之后，最该压降的是输出长度，方法包括设置最大输出词元上限和精简提示词。
 
 ## Full answer
 
-### The sheet
+### 账单明细表
 
-| Variable | Value |
+| 参数 | 数值 |
 |---|---|
-| Daily active users | 10,000 |
-| Queries per user per day | 5 |
-| Input tokens per query | 1,500 |
-| Output tokens per query | 400 |
-| Input price per million | $2.50 |
-| Output price per million | $10.00 |
-| Cache hit rate | 35% |
-| Effective daily queries | 32,500 |
+| 日活用户数 | 10,000 |
+| 每人每天查询数 | 5 |
+| 单次输入词元数 | 1,500 |
+| 单次输出词元数 | 400 |
+| 输入百万词元单价 | $2.50 |
+| 输出百万词元单价 | $10.00 |
+| 缓存命中率 | 35% |
+| 每日有效回源查询 | 32,500 |
 
-Input: 32,500 queries a day times 1,500 tokens times 30 days, divided by a million, times $2.50 gives $3,656. Output: the same with 400 tokens and $10.00 gives $3,900. The total is $7,556 a month.
+输入计算：每天 32,500 次乘以 1,500 词元再乘以 30 天，除以一百万再乘以 $2.50，得 $3,656。输出计算：同样用 400 词元与 $10.00 计算，得 $3,900。两者相加每月共计 $7,556。
 
-### Why the cache matters this much
+### 为什么缓存的影响如此巨大
 
-The same traffic without caching costs $11,625. A 35% hit rate removes 35% of the model calls, so it removes 35% of the token cost. The cache is an embedding lookup with a similarity threshold and a time to live, so two differently phrased versions of one question return one answer. The hit rate is measured from the cache metrics, not assumed.
+完全相同的流量不走缓存会花费 $11,625。35% 的命中率直接消除了 35% 的模型调用，也就直接削减了 35% 的词元账单。这里指的不是死板字符串匹配，而是带相似度阈值和 TTL 的嵌入向量语义缓存，因此同一问题的不同问法也能命中同一份答案。命中率必须来自真实监控指标，切忌凭空拍脑袋。
 
-### Which number to attack
+### 成本优化的四个抓手（按优先级）
 
-- Hit rate first: every point of hit rate is a point off the whole bill.
-- Output length second: output tokens are priced four times higher than input, and a maximum output tokens limit per template bounds the worst case.
-- Input length third: the system prompt and retrieved context sit in every call; a provider-side cache of the fixed prefix and tighter retrieval cut it.
-- Model routing last: a smaller model for simple templates cuts the per-token price, with an eval to prove quality holds.
+- **第一优先：命中率。** 命中率每抬高一个百分点，整张账单就同步下降一个百分点。
+- **第二优先：输出长度。** 输出词元价格是输入的四倍，按模板设定最大输出词元上限能直接封住最坏情况。
+- **第三优先：输入长度。** 每次请求都重复携带系统提示词与检索上下文，可利用服务商侧固定前缀缓存与更紧凑的检索片段削减它。
+- **最后：模型路由。** 用足够可靠的小模型承接简单模板，并用回归评估证明质量不降。
 
-### Where the estimate goes wrong
+### 这套平均值估算容易在哪里翻车
 
-The averages hide a tail. A few users who paste long documents or run scripts can dominate the bill, which is why the production checklist tracks cost per user and per request, and why the cost alerting exercise moves a heavy user to a cheaper model past a daily threshold. The target in the lesson's dashboard is a cost per request under $0.01.
+平均值往往掩盖长尾。少数粘贴整份文档或跑自动化脚本的重度用户就能把预算吃干抹净，这正是生产上线清单要求同时追踪单用户成本与单请求成本、且成本告警练习在超出单日阈值时把重度用户切到更便宜模型的原因。课程监控面板给出的健康红线是单次请求平均成本低于 $0.01。
 
 ## Follow-ups
 
-- **Level 2:** Which single metric on the dashboard tells you the estimate holds? Expected: cost per request, which combines token counts and prices and has a target under $0.01.
-- **Level 2:** The cache hit rate drops to zero after a prompt template change. Why? Expected: the cache key is the query embedding and the response was generated with the old template; stale entries are invalid or the time to live cleared them.
-- **Level 3:** How does prompt caching on the stable prefix change the input line? Expected: the system prompt and fixed instructions are billed at a discount when they repeat, so the effective input price per query falls without changing the token count.
-- **Level 3:** What does a per-user daily cap protect that a per-request cost target does not? Expected: the total from one heavy user; many cheap requests still sum to a large bill.
+- **Level 2:** 监控面板上哪一个核心指标能直接验证这套估算在生产中是否站得住？ Expected: 单次请求成本（Cost per request），它把词元数与单价合二为一，目标红线是低于 $0.01。
+- **Level 2:** 修改提示词模板后缓存命中率瞬间跌到零，为什么？ Expected: 缓存键虽然是查询向量，但存储的响应是基于旧模板生成的；模板变更后旧缓存条目被主动失效，或恰巧因 TTL 过期清空。
+- **Level 3:** 针对固定前缀的提示词缓存（Prompt caching）会如何改变输入成本？ Expected: 重复出现的系统提示词与固定指令部分会按折扣价计费，从而在不减少词元数的前提下降低每次查询的实际输入单价。
+- **Level 3:** 单次请求成本已经达标，为什么还需要按用户的每日额度上限？ Expected: 为了防住极少数高频重度用户；哪怕单次请求很便宜，上千次累积起来照样会拖垮整月预算。
 
 ## Wrong answers
 
-- "Multiply users by a cost per user from a vendor page." The bill comes from tokens per query, queries per user and the hit rate; each is measured.
-- "Caching saves money only on exact repeats." A semantic cache matches similar queries by embedding, which is why the hit rate reaches a third of traffic.
-- "Input tokens dominate because there are more of them." At these prices and lengths the output line is larger even though there are fewer output tokens.
+- "拿服务商官网写的每用户月均花费直接乘以用户数。" 真实账单由每次查询词元数、每人查询频次和缓存命中率共同决定，每一项都必须结合业务实际测量。
+- "缓存只对完全一模一样的重复提问有效。" 语义缓存基于嵌入向量相似度匹配相近问法，正因如此命中率才能达到三分之一左右。
+- "输入词元数量多得多，肯定占账单大头。" 按这里的长度配比与四倍单价差算下来，反而是更短的输出词元占了更大比重。
 
 ## Taught in
 
-The [production LLM application lesson](../../../phases/11-llm-engineering/13-production-app/) works through this cost projection and the metrics dashboard.
+课程 [生产级 LLM 应用](../../../phases/11-llm-engineering/13-production-app/) 完整演算了这份成本预测模型与核心监控指标面板。

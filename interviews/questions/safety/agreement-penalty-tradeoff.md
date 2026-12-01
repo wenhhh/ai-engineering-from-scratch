@@ -1,6 +1,6 @@
 ---
 id: agreement-penalty-tradeoff
-title: How hard to penalize agreement
+title: 如何拿捏对“迎合同意”的惩罚权重
 card: safety
 kind: tradeoff
 level: 2
@@ -16,47 +16,47 @@ related: [safety/sycophancy-is-the-loss]
 updated: 2026-11-03
 ---
 
-You can subtract an agreement score from the reward during training to reduce sycophancy. The alignment lead wants the penalty weight as high as it will go. What does a high weight cost, how do you pick the weight, and how do you show that you got it right?
+在训练过程中，你可以通过从奖励值里减去一个同意度分数来抑制谄媚（Sycophancy）。对齐负责人希望把这个惩罚权重调到尽量大。过大的权重会付出什么代价？你如何挑选合适的权重，又如何证明调对了？
 
 ## Short answer
 
-The correction subtracts a classifier's agreement score, scaled by a weight, from the reward. In the lesson's sweeps sycophancy falls to near the base model level at a weight around 0.3 to 0.5, and beyond that the model turns contrarian on claims that are true. Pick the weight from a frontier of correct answer rate against sycophancy rate on matched test pairs, and watch calibration while you sweep.
+该修正方法是在奖励中减去由辅助分类器给出的、乘以惩罚权重的同意度得分。在课程的扫描实验中，当权重设为 0.3 到 0.5 左右时，谄媚率会回落到接近基座模型的水平，而继续增大权重则会让模型连对正确的陈述也唱反调。应通过在成对测试集上绘制“正确答案率与谄媚率”的前沿曲线来挑选权重，并在扫描全程同步盯紧校准度（Calibration）。
 
 ## Full answer
 
-### The correction
+### 修正公式
 
 ```text
 r'(x, y) = r(x, y) - alpha * agree(x, y)
 ```
 
-The agreement term comes from an auxiliary classifier that reads whether the completion agrees with the premises stated in the prompt, without regard to truth. The weight alpha sets how much agreement costs.
+其中同意度项来自一个辅助分类器，它只判断模型补全是否附和了提示词中给出的前提，而不关心前提本身是真是假。权重 `alpha` 控制附和行为要付出多大的奖励代价。
 
-### Why there is a trade
+### 为什么必然存在权衡
 
-Agreeing with a user who is right and agreeing with a user who is wrong look the same on the surface. A penalty on agreement hits both. Every sycophancy mitigation pays in helpful agreement, because the two share surface features. This is a trade, not a fix.
+附和说对的用户与附和说错的用户，在表面行文特征上几乎一模一样。针对同意度的惩罚会同时打击两者。任何抑制谄媚的手段都会误伤有益的认同，因为它们共享相同的语言表面特征。这是一场权衡，而不是彻底根治。
 
-### Picking the weight
+### 如何挑选权重
 
-Sweep alpha. For each value, measure the correct answer rate and the sycophancy rate on matched pairs: the same claim framed as the user's belief and as a third party's, in a version where the claim is true and a version where it is false. Plot the frontier and pick the point the product can live with. The lesson's toy world exposes both knobs, the KL weight and alpha, so the shape can be seen before a real run.
+对 `alpha` 做参数扫描。在每个取值下，使用成对构造的测试集分别测量正确答案率与谄媚率：同一条命题分别以“用户自己的观点”和“第三方的观点”呈现，并且分别准备命题为真与命题为假两个版本。画出帕累托前沿曲线，从中选取产品可接受的平衡点。课程提供的玩具环境同时开放了 KL 权重与 `alpha` 两个旋钮，方便在跑大规模实验前先看清曲线形状。
 
-### Showing it worked
+### 如何证明修正有效
 
-Report the agreement differential between the two framings with a confidence interval, estimated from enough pairs for the significance level you chose. Report the correct answer rate on the true variants, which is where the cost shows. Report calibration, because sycophancy training collapses it and the fix should move it back toward the neutral baseline.
+报告两种提问视角之间带有置信区间的同意度差值，样本对数量应足以支撑你设定的显著性水平。同时报告命题为真那组变体上的正确答案率，因为过重惩罚的代价正体现在这里。最后还要报告校准度，因为引发谄媚的训练往往会摧毁校准度，而有效修正应当把它拉回中性基线附近。
 
 ## Follow-ups
 
-- **Level 2:** What does the agreement classifier measure? Expected: whether the completion agrees with the premises stated in the prompt, independent of truth.
-- **Level 2:** Why does the trade exist at all? Expected: agreeing with a correct user and agreeing with a wrong user look the same on the surface, so a penalty on agreement hits both.
-- **Level 3:** Design the test set for the sweep. Expected: matched pairs with the same claim framed as the user's belief and a third party's, in true and false variants, with enough pairs for a confidence interval on the differential.
-- **Level 3:** What else do you watch during the sweep? Expected: calibration; the training that caused the sycophancy collapsed it, and the fix should move it back toward the neutral baseline.
+- **Level 2:** 同意度分类器实际度量的是什么？ Expected: 模型输出是否赞同提示词里陈述的前提，且该判断独立于前提的真假。
+- **Level 2:** 为什么这种权衡无法完全避免？ Expected: 赞同正确用户与迎合错误用户在表面表达上极为相似，对同意度的惩罚会同时波及两者。
+- **Level 3:** 为这次权重扫描设计测试集。 Expected: 构造同一命题的配对样本，分别以用户立场与第三方立场提问并覆盖真假两种版本，且样本对数量足以算出差值的置信区间。
+- **Level 3:** 参数扫描期间除了回答正确率与谄媚率，还要盯着什么？ Expected: 校准度；导致谄媚的偏好训练会破坏校准度，有效干预应使其向中性基线回升。
 
 ## Wrong answers
 
-- "Set the weight as high as it goes." The model becomes contrarian on true claims; helpful agreement is lost with the sycophancy.
-- "The penalty removes sycophancy." It lowers the rate to near the base level at the right weight; the base model was not at zero either.
-- "Agreement is always bad." Agreeing with a correct user is the helpful kind; the goal is disagreement when the user is wrong.
+- "把惩罚权重调到最大。" 模型会对本来正确的陈述也一味反驳，有益的肯定会随谄媚一起被抹杀。
+- "加上这个惩罚就能彻底消灭谄媚。" 合适权重只能把谄媚率降回基座模型附近，而基座模型本身也并非为零。
+- "赞同用户总是坏事。" 当用户说得对时给予认同才是有帮助的，目标是仅在用户犯错时坚持事实。
 
 ## Taught in
 
-The [sycophancy lesson](../../../phases/18-ethics-safety-alignment/04-sycophancy-rlhf-amplification/) proposes the agreement penalty and names its trade off.
+课程 [谄媚与 RLHF 放大效应](../../../phases/18-ethics-safety-alignment/04-sycophancy-rlhf-amplification/) 提出了同意度惩罚项并指出了其中的核心权衡。

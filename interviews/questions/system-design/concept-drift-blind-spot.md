@@ -1,6 +1,6 @@
 ---
 id: concept-drift-blind-spot
-title: Accuracy fell and every input monitor stayed green
+title: 准确率暴跌，所有输入监控却一片绿灯
 card: system-design
 kind: debug
 level: 3
@@ -16,53 +16,53 @@ related: [system-design/drift-monitoring-design, system-design/fraud-check-100ms
 updated: 2026-11-03
 ---
 
-A payment model's accuracy, measured as labels arrive, fell from 0.946 to between 0.76 and 0.79. The feature monitors and the score distribution stayed quiet the whole time. The team proposes retraining on the last quarter of labeled data tonight. What happened, why did the monitors miss it, and is the proposal right?
+一个支付风控模型的准确率（随真实标签陆续回流测得）从 0.946 跌到了 0.76 到 0.79 之间。然而整个过程中，特征分布监控与预测分数分布全都安静如常。团队提议今晚就拿过去一个季度的带标签数据全量重训一版。到底发生了什么、为什么监控没报警，以及今晚重训的提议对不对？
 
 ## Short answer
 
-The relation between inputs and labels changed while the inputs themselves did not, which is concept drift. Input and prediction monitors compare distributions of features and scores, so a change in the conditional label distribution is invisible to them, and only the outcome monitor can see it, after the label delay. Retraining tonight on the last quarter is the wrong move: most of those labels still describe the old relation, so the model relearns it; collect labels from after the change first, then retrain on them.
+输入特征自身没有变，但输入与标签之间的映射关系变了，这就是概念漂移（Concept drift）。输入监控和预测监控比对的都是特征与分数的边缘分布，条件标签分布的变化对它们完全不可见，只有等待标签延迟结束后才能被结果监控捕获。今晚拿过去一个季度的数据重训是错误操作：那个窗口里绝大多数标签反映的仍是旧规律，重训只会把模型拉回旧概念；必须先收集变化发生之后的新标签，再基于新数据重训。
 
 ## Full answer
 
-### Three kinds of drift
+### 三种漂移形态对照
 
-| Drift | What changes | Which monitor sees it |
+| 漂移类型 | 什么发生了变化 | 哪类监控能看到 |
 |---|---|---|
-| Covariate | The input distribution | Input monitors |
-| Prior | The label rate | Prediction and outcome monitors |
-| Concept | The label given the input | Outcome monitors only |
+| 协变量漂移（Covariate） | 输入特征分布 | 输入监控 |
+| 先验漂移（Prior） | 正例标签比例 | 预测监控与结果监控 |
+| 概念漂移（Concept） | 给定输入下的真实标签条件分布 | 仅结果监控可见 |
 
-Covariate drift moves features and often leaves accuracy alone. Prior drift moves the positive rate. Concept drift changes which answer is right for the same input, so nothing upstream of the label moves.
+协变量漂移改变特征值但常不改变准确率；先验漂移推高或拉低正预测比例；而概念漂移改变的是“同样输入对应哪个正确答案”，因此标签到来前上游一切指标都纹丝不动。
 
-### What the demo shows
+### 课程仿真实验呈现的现象
 
-The lesson's stream injects both kinds. During the covariate segment the PSI and the KS statistic alert on the amount feature while accuracy stays between 0.89 and 0.95. During the concept segment the inputs are identical to the reference, both input monitors stay at their clean values, and accuracy falls from 0.946 to the 0.76 to 0.79 range. The accuracy alert fires 1000 events after the change, and the label delay of 500 events accounts for half of that lag.
+课程的数据流先后注入了两种漂移。在协变量漂移阶段，金额特征的 PSI 和 KS 统计量立即触发告警，但准确率依然保持在 0.89 到 0.95 之间。进入概念漂移阶段后，输入特征分布与参考窗口完全一致，两个输入监控全都保持绿色健康状态，而准确率一路跌破 0.946 落入 0.76 到 0.79 区间。准确率告警直到变化发生 1000 条事件之后才拉响，其中 500 条事件的标签延迟占了整整一半滞后时间。
 
-### Why the lag
+### 为什么告警存在滞后
 
-The outcome monitor always looks one label delay into the past, because it can only score the events whose outcome has arrived. The persistence rule, which requires consecutive drift windows before an alert, adds the rest. Both are deliberate: without them the alert rate is unusable.
+结果监控永远只能看到“一个标签延迟之前”的世界，因为它只能给结果已经回流的事件算分。此外，为了避免偶发抖动刷屏，告警规则要求连续多个漂移窗口持续异常才触发（持续性规则）。这两部分延迟都是刻意权衡：去掉持续性规则会导致误报率高到没人看。
 
-### Why the retraining proposal is wrong
+### 为什么今晚重训的提议是错的
 
-Retraining answers covariate drift into regions with little data. Concept drift needs labels from after the change. A quarter of labels where the change happened late in the window teaches mostly the old concept. The right sequence is: confirm the change point from the outcome monitor, gather enough labels past it, retrain on those, test on the most recent labeled slice, roll out through shadow and canary, and reset the reference window to the new training data.
+把近数据补进训练集主要解决协变量漂移落入低密度区的问题，而概念漂移需要的是变化点之后的新标签。如果变化发生在一个季度窗口的靠后时段，整季数据里大部分标签教给模型的仍然是已经失效的旧关系。正确流程是：先从结果监控确认概念变化点，攒够变化点之后的足量新标签，在其上重新训练，在最新带标签切片上验收，再经影子与金丝雀上线，最后把参考窗口重置为新训练数据。
 
-### What to do tonight
+### 今晚立刻能做的应急措施
 
-Route more cases to review if the business impact is large, as a temporary measure while labels from after the change arrive. A threshold move is the lesson's action for prior drift. For concept drift it helps only when the boundary moved on the same score, and it cannot restore a risk order that changed. Keep the model; replace it only with labels that describe the new relation.
+如果业务损失很大，在等待变化后新标签回流期间，应先把更多高风险边缘单路由到人工审核队列作临时缓冲。调整决策阈值主要针对先验漂移；对于概念漂移，只有当同一风险排序下的分界线平移时调阈值才有效，若风险排序本身已被颠覆则无能为力。此时应暂时保住原模型，等描述新关系的新标签到位后再替换。
 
 ## Follow-ups
 
-- **Level 3:** Which signal could you add that reacts before the labels? Expected: none for pure concept drift; a proxy such as a review queue outcome or a faster partial label is the only earlier signal.
-- **Level 3:** How does a performance estimator that uses predicted probabilities behave here? Expected: it assumes the calibration still holds, so it misses concept drift; the lesson notes that such estimators handle covariate shift and not concept drift.
-- **Level 4:** How do you choose how many post-change labels are enough? Expected: enough to test the retrained model on a recent held-out slice with a tolerance you set in advance; the test on recent labels is the gate, not a count.
-- **Level 4:** After retraining, the input monitors start to alert on the clean reference. Why? Expected: the reference window was not reset to the new training data, so it compares live traffic with an old distribution.
+- **Level 3:** 有没有哪个监控信号能在最终标签到达前提前反应？ Expected: 对于纯粹的概念漂移没有直接信号；唯一能更早捕捉异常的只能是人工审核队列结果或更早回流的局部代理标签。
+- **Level 3:** 如果部署了一套基于预测概率估算准确率的无标签性能估算器，在这里会表现如何？ Expected: 它假设模型校准度依然成立，因此会完全漏报概念漂移；课程专门指出这类估算器只能应对协变量偏移，应付不了概念漂移。
+- **Level 4:** 怎么判断变化后收集到的新标签数量“足够”重训了？ Expected: 数量要足以划分出一个近期留出验证切片，并在事先设定的误差容忍度内通过测试；能否通过近期新标签切片的验收门禁才是标准，而非死记某个固定条数。
+- **Level 4:** 重训上线后，输入监控反而开始对着干净流量疯狂报警，为什么？ Expected: 发布后忘记把监控的参考窗口重置为新模型的训练数据，导致监控拿当前线上流量去比对过时的旧分布。
 
 ## Wrong answers
 
-- "The feature monitors are broken; nothing changed in the inputs." They worked as designed; the inputs did not change, the labels did.
-- "Retrain on everything so the model sees the new pattern." The old labels outnumber the new ones and the model relearns the old relation.
-- "Shorten the windows to catch it faster." Smaller windows add noise and false alarms; the lag here comes from the label delay, which windows cannot remove.
+- "特征监控坏掉了，输入明明没变却出事了。" 特征监控按设计正常工作，这次变的本来就不是输入分布，而是输入与标签之间的映射关系。
+- "把历史所有数据拿来重训一遍，模型自然能学会新规律。" 窗口里旧标签数量远多于新标签，模型反而会被重新拉回旧概念。
+- "把滑动窗口调小就能更快抓到问题。" 缩小窗口只会放大采样噪声和误报；这里的滞后主要来自标签到达延迟，改小窗口也变不出还没发生的标签。
 
 ## Taught in
 
-The [model monitoring lesson](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) runs the stream with injected covariate and concept drift and shows which monitor reacts to each.
+课程 [模型监控与漂移](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) 运行了依次注入协变量漂移与概念漂移的数据流，直观展示了各类监控器的反应差异。

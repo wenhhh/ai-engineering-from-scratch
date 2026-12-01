@@ -1,6 +1,6 @@
 ---
 id: when-not-ml
-title: When to say no to a model
+title: 什么时候应该对“上机器学习模型”说不
 card: system-design
 kind: concept
 level: 1
@@ -16,53 +16,53 @@ related: [system-design/metric-layers-churn-auc, system-design/design-doc-blocki
 updated: 2026-11-03
 ---
 
-A product owner asks your team for "a model" to decide which support tickets get escalated. Before you design anything, what questions decide whether this should be a learned model at all, and what would make you answer with a rule instead?
+产品经理找你的团队，希望做“一个模型”来决定哪些客服工单需要升级流转。在动笔设计任何架构前，你会用哪些问题来判断这到底该不该是一个机器学习模型？又在什么情况下你会直接用一条规则打发这个需求？
 
 ## Short answer
 
-I ask whether a short rule already reaches the goal, whether labels exist or can be collected, whether anyone will act on the prediction, whether the data at decision time holds the signal, and whether one error is acceptable. A model loses when a few conditions stay correct and explain themselves, when there are no labels, or when the cost of building and running the system exceeds the value of the better decisions. A model wins when the rule has grown long and fragile, because a learned model is easier to update than a complex heuristic.
+我会依次追问五个问题：几条简短规则是否已经够用、有没有标签或能否低成本收集、预测出来之后是否真有人会据此采取行动、决策瞬间手里的数据是否包含所需信号，以及系统犯一次错是否完全不可接受。只要少数条件就足够准确且可解释、完全没有标签、或者搭建维护整套模型系统的成本高于决策提升带来的价值，模型就不该上；只有当手工规则膨胀到冗长脆弱、没人敢改时，机器学习才值得登场，因为重训模型比维护复杂启发式规则更容易迭代。
 
 ## Full answer
 
-### The cases against a model
+### 七种不该上模型的情况
 
-| Condition | Why a rule wins |
+| 判断条件 | 为什么规则更胜一筹 |
 |---|---|
-| The logic fits in a few conditions and stays correct | Cheaper to run, test and explain |
-| No labels and no practical way to collect them | Nothing to learn from |
-| Nobody acts on the prediction | A better score changes nothing |
-| The decision-time data does not contain the signal | The model cannot see what matters |
-| One error is unacceptable and no person checks the output | A probabilistic system will be wrong sometimes |
-| The system costs more than the better decisions are worth | Negative return |
-| The problem changes faster than retraining | The model is always stale |
+| 逻辑只需寥寥几个条件且持续有效 | 运行、测试和向业务方解释的成本低得多 |
+| 没有历史标签且短期难以收集 | 无米之炊，模型无从学习 |
+| 没人会依据预测结果采取行动 | 分数再准也不会改变任何业务结果 |
+| 决策时刻的数据里根本不含信号 | 模型再强也看不见不存在的信息 |
+| 容不得单次失误且没有人工复核 | 概率系统注定会犯错 |
+| 研发运维总成本高于更优决策的收益 | 投入产出比直接为负 |
+| 业务规则变化比模型重训还快 | 模型永远处在过时追赶中 |
 
-A lookup table or a threshold that covers 99% of cases is the right system, and adding a model raises maintenance cost for little gain.
+一张能覆盖 99% 场景的查表映射或阈值规则就是最完美的系统，硬加一层模型只会徒增维护开销却换不来多少收益。
 
-### The cases for a model
+### 什么时候才轮到模型上场
 
-The rules guide quoted in the design lesson says not to fear launching without machine learning, and also to prefer a model over a complex heuristic. The crossing point is when the rule has many branches, breaks on new cases, and nobody can say why it decides as it does. A learned model is retrained; a long rule is rewritten.
+系统设计课程引用的工程准则指出：不要害怕不带机器学习就先上线，但一旦面对复杂启发式规则就应果断换用模型。临界点在于规则分支层层嵌套、一遇到新案例就崩、且团队里已经没人说得清它为什么这么判。机器学习模型可以靠新数据重训更新，而臃肿的硬编码规则只能推倒重写。
 
-### How I would run the ticket case
+### 针对工单升级需求的实操推进顺序
 
-1. Ask what the escalation decision is, who makes it, and when the features exist.
-2. Build the rule the support team already uses, even if it lives in a spreadsheet, and measure it.
-3. Set the minimum lift a model must show over that rule before any training.
-4. Only then collect labels and train, and compare against the rule with the same metric.
+1. 先弄清“升级”具体是什么动作、由谁拍板，以及决策瞬间究竟有哪些字段可用。
+2. 把支持团队现用的规则（哪怕只写在电子表格里）代码化上线，并跑出它的基准指标。
+3. 在开始任何训练前，预先定好模型必须跨过的最小提升幅度。
+4. 只有前几步都成立，才去收集标签并训练模型，再用完全相同的指标与规则正面比较。
 
-The rule is also the safe default when the model service fails, so it is built first either way.
+况且就算未来真上了模型，这套现行规则也正是模型服务挂掉时的安全降级默认值，先做出来怎么算都不亏。
 
 ## Follow-ups
 
-- **Level 1:** Where do labels for ticket escalation come from, and what is their delay? Expected: from past escalation decisions or outcomes, which arrive after the ticket closes; the delay sets how fresh the training data can be.
-- **Level 2:** The team has no escalation history at all. What do you build first? Expected: the rule, with logging of the decision and its inputs, so labels start to accumulate.
-- **Level 2:** A regulator requires that every escalation decision be explainable. What changes? Expected: either keep the rule or restrict the model to interpretable forms such as a small tree or a linear model.
+- **Level 1:** 工单升级的训练标签从哪里来？它们有多大延迟？ Expected: 来自过往人工升级决策记录或工单闭环后的最终定性结果，只有等工单关闭后标签才落定，这段关闭周期决定了训练数据的最短延迟。
+- **Level 2:** 如果团队此前根本没有任何历史升级记录，第一步该建什么？ Expected: 先上线规则系统，并同步完整记录每次决策动作与当时的输入特征，让干净标签自然积累起来。
+- **Level 2:** 监管方要求每一笔工单升级决定都必须能向客户解释清楚原因，设计上怎么改？ Expected: 要么直接保留确定性规则，要么把模型严格限制在浅层决策树或线性模型等可解释形式内。
 
 ## Wrong answers
 
-- "A model always beats a rule given enough data." The rule can win when the features carry weak signal, and the lift must be measured, not assumed.
-- "Collect data later; ship the model first." Without labels there is nothing to train on and nothing to evaluate against.
-- "The heuristic baseline is just a sanity check." It is the real competitor and the safe default for failures.
+- "只要给足数据，模型永远比规则准。" 当输入特征本身信号微弱或任务天然确定时，规则完全可能打赢模型，提升必须实测而非脑补。
+- "先上线模型，数据以后慢慢攒。" 没有标签既训不出模型，也根本没法验证模型上线后是对是错。
+- "启发式规则基线只是顺手做个健全性检查。" 它其实是模型真正的竞争对手，也是生产故障时的兜底默认值。
 
 ## Taught in
 
-The [introduction to machine learning](../../../phases/02-ml-fundamentals/01-what-is-machine-learning/) gives the decision flowchart for when not to use a model, and the [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) lists the cases where a rule wins and sets the minimum lift.
+课程 [什么是机器学习](../../../phases/02-ml-fundamentals/01-what-is-machine-learning/) 给出了何时不该用模型的决策流程图，课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 列出了规则胜出的七类场景并规定了最小提升门槛。

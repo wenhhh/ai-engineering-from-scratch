@@ -1,6 +1,6 @@
 ---
 id: kit-grants-union-and-widen
-title: Two mixins, one host, and the update that must stop
+title: 两个 mixin、同一主机与必须叫停的升级
 card: sandboxes
 kind: design
 level: 3
@@ -16,50 +16,50 @@ related: [sandboxes/deny-wins-and-the-two-scopes, protocols/descriptor-pin-rug-p
 updated: 2026-11-03
 ---
 
-Your composition is one workload and two mixins. Mixin A allows `api.example.com` outright. Mixin B allows `api.example.com` with `methods: [GET]` only and denies `DELETE` on it. Next week mixin A ships a version that removes one of its deny entries and adds a `credential@1`. Predict the merged grant set, say which updates apply silently, and design the review step.
+你的组合包含一个主工作负载（workload）和两个混入组件（mixin）。Mixin A 无条件放行了 `api.example.com`，Mixin B 仅放行 `api.example.com` 的 `methods: [GET]` 并显式拒绝 `DELETE`。下周 Mixin A 发布了新版本，删掉了一条拒绝规则并新增了一项 `credential@1`。请推演合并后的授权集合、说明哪些升级会静默生效，并设计审核流程。
 
 ## Short answer
 
-Allow entries union per phase, deny entries union per phase, and deny wins on the result. A's unbounded host allow swallows B's bounded `GET` entry, because the union of an unbounded grant and a bounded one is the unbounded grant, while B's `DELETE` deny survives and wins. Every grant maps onto one normalized set that the consumer stores in its lock file, and a candidate version whose set stays inside the stored set applies silently; any widening stops for approval, and a removed deny and a new credential are both on that list, so A's new version stops twice.
+同一阶段内所有放行条目取并集、所有拒绝条目取并集，最终结果中拒绝优先于放行。因此 A 的无界主机放行会吞并 B 的有界 `GET` 放行（无界授权与有界授权的并集仍是无界授权），但 B 的 `DELETE` 拒绝规则仍然保留并胜出。所有授权都会规约成一份标准化权限集合并记入消费方的锁文件：若候选版本的权限集是已锁定集合的子集则静默应用；任何权限扩张都会拦截等待审批，而删除一条拒绝规则和新增凭据都在扩张清单内，因此 A 的新版会被两次叫停。
 
 ## Full answer
 
-### What a capability is
+### 什么是能力声明（Capability）
 
-A kit grants itself nothing. Each entry in `capabilities` is a typed, versioned request, `<namespace>/<name>@<version>`, that the host answers with granted, refused or prompted. The `config` is decoded strictly for the types the specification defines, so an unknown key is an error, and the reason is policy: a misspelled key that the parser ignored would be a policy that is missing without a warning. Unknown types are allowed by design; a required unknown type fails resolution and an optional one is skipped and recorded.
+工具包（Kit）自己不能给自己授权。`capabilities` 下的每一项都是带类型和版本号的请求（`<namespace>/<name>@<version>`），由宿主机裁决批准、拒绝或弹窗询问。规范中定义的类型在解码 `config` 时采用严格模式，遇到未知键名直接报错，这是出于安全策略考量：如果解析器默默忽略了一个拼写错误的键，就等于一条策略在毫无告警的情况下凭空消失。不过未定义过的能力类型本身是允许的：标记为必需（required）的未知类型会令解析失败，可选（optional）的则被跳过并记入记录。
 
-### network-policy@2 and credential@1
+### `network-policy@2` 与 `credential@1`
 
-A `network-policy@2` entry is a plain host string, which grants the connection for any protocol, or an object with `hosts`, `methods` and `paths`, which grants those HTTP requests and nothing else on that host. Deny entries list what to refuse, and the runtime answers a refused request with HTTP status `403`. A `credential@1` entry names a `service` and a `phase` and never the place where the secret is kept, and every `inject` domain must appear in the allow list of the same phase.
+`network-policy@2` 条目可以是纯主机字符串（授予该主机任意协议连接权限），也可以是包含 `hosts`、`methods` 和 `paths` 的对象（仅授予对应的 HTTP 请求）。拒绝条目列出要封锁的目标，运行时对被拒请求返回 HTTP `403`。`credential@1` 条目只声明 `service` 和 `phase` 而绝不包含密钥存放位置，且每个 `inject` 域名都必须出现在同阶段的放行列表里。
 
-### Resolution
+### 组合解析结果
 
-A composition has exactly one `workload`, and two kits that provide the same normalized name fail resolution. Inside `sbx`, the grant arrives as a policy rule with `created_via: provisioned` and `editable: false`, which `--source kit` lists, and `check network` answers `allowed: true` for it.
+一个组合中只能有一个 `workload`，如果两个工具包声明了相同的标准化名称则解析失败。在 `sbx` 内部，工具包授予的规则会以 `created_via: provisioned` 且 `editable: false` 的形态出现（可通过 `--source kit` 查看），`check network` 对此会返回 `allowed: true`。
 
-### Updates and the lock
+### 升级判定与锁文件
 
-The widening list is explicit: a new allow entry, a removed deny entry, a new credential, path or port, and write access over a read-only skills path. A removed deny counts because the deny was part of what made the grant acceptable. `optional` does not change the set. Six types contribute nothing to it: `resources@1`, `lifecycle@1`, `agent-context@1`, `agent-sessions@1`, `sbx@1` and `long-running@1`.
+触发“权限扩张”的清单非常明确：新增放行条目、移除拒绝条目、新增凭据/路径/端口，以及将只读技能目录改为可写。之所以移除拒绝也算扩张，是因为当初正是那条拒绝规则让整份授权显得可以接受。`optional` 字段不改变权限集合。有六种类型完全不计入权限集合：`resources@1`、`lifecycle@1`、`agent-context@1`、`agent-sessions@1`、`sbx@1` 和 `long-running@1`。
 
-### The review step
+### 审核流程设计
 
-1. Build with a `docker-container` builder, because the default driver drops the descriptor annotation and an image without it is not a kit to any consumer.
-2. Pin each kit by digest and store its normalized set; diff the set on every candidate.
-3. Require signatures: set `kit.trustedSigners` before `kit.requireSignature`, or only the vendor's own identities pass.
-4. Let the diff decide: a subset applies, a widening opens a ticket that names the entry, and a removed deny is a widening.
+1. 构建工具包时必须选用 `docker-container` 构建器，因为默认驱动会丢弃描述符注解，缺少注解的镜像在任何消费方眼里都不是合法工具包。
+2. 按摘要（digest）钉死每个工具包并存储其标准化权限集；每次候选版本到来时先做集合 Diff。
+3. 强制签名校验：必须先配置 `kit.trustedSigners` 再开启 `kit.requireSignature`，否则只有厂商自己的签名身份能通过。
+4. 让 Diff 决定放行与否：子集静默应用，任何扩张都开单拦截并点名具体条目，其中删除拒绝条目也按扩张拦截。
 
 ## Follow-ups
 
-- **Level 3:** Why does the strict decoder treat an unknown key as an error instead of a warning? Expected: a silently ignored key is a policy that is absent without anyone knowing.
-- **Level 3:** You want B's `GET`-only grant to hold. What do you change? Expected: remove A's unbounded allow, or add deny entries for the other methods in B, since a deny wins while a bounded allow is swallowed by an unbounded one.
-- **Level 4:** Which capability types never trigger approval on update, and why is that safe? Expected: the six constraint and launch types, because they ask for nothing from the host.
-- **Level 4:** A published kit shows no descriptor annotation on its index. What happened and what does a consumer do? Expected: the default builder dropped it; a consumer that finds no annotation on the index reads the platform manifest, and an image with none anywhere is not a kit.
+- **Level 3:** 为什么严格解码器要把未知键名当作错误而不是警告？ Expected: 被静默忽略的键意味着一条安全策略在无人知晓的情况下悄然失效。
+- **Level 3:** 你希望 B 的仅允许 `GET` 授权真正生效，该改哪里？ Expected: 去掉 A 的无界放行，或者在 B 中为其余 HTTP 方法补齐拒绝规则，因为拒绝会胜出而有界放行会被无界放行吞掉。
+- **Level 4:** 哪几类能力在版本升级时永远不会触发审批，为什么这样设计是安全的？ Expected: `resources@1`、`lifecycle@1`、`agent-context@1`、`agent-sessions@1`、`sbx@1` 和 `long-running@1` 这六类资源约束与启动配置类型，因为它们不向宿主机申请任何额外权限。
+- **Level 4:** 发布的工具包在多平台索引上看不到描述符注解，发生了什么？消费方怎么处理？ Expected: 默认构建器把注解丢掉了；找不到索引注解的消费方会回退读取平台 manifest，若各处均无注解则判定它不是工具包。
 
 ## Wrong answers
 
-- "The narrowest grant wins when kits overlap." Allows union; the unbounded entry swallows the bounded one, and only a deny narrows.
-- "`optional: true` makes a capability safe to add." It changes whether resolution fails, not the grant set.
-- "Every version bump needs approval." A candidate whose set stays inside the stored set applies silently; the lock is what makes that cheap and safe.
+- "多个工具包重叠时，最收窄的那个授权胜出。" 放行规则是取并集，无界条目会直接吞没收窄条目，唯有拒绝条目才能起到收窄作用。
+- "加上 `optional: true` 就能安全地新增一项能力。" 它只影响找不到能力类型时解析是否报错，并不改变最终的权限集合。
+- "每次版本号升级都必须人工审批。" 只要新版本的标准化权限集合仍留在锁定的旧集合之内就可静默应用，锁文件正是让升级既低成本又安全的关键。
 
 ## Taught in
 
-The [capabilities section](../../../manuals/docker-sandboxes-101/sections/4-2-com-docker-sandbox-capabilities.md) gives the union, the deny and the widening list, the [descriptor section](../../../manuals/docker-sandboxes-101/sections/4-1-syntax-docker-sandbox-kit-3-and-kit-yaml.md) shows the strict decode and the dropped annotation, and the [signing section](../../../manuals/docker-sandboxes-101/sections/4-3-sbx-kit-pack-push-sign-and-verify.md) names the signer settings.
+手册中的 [能力声明章节](../../../manuals/docker-sandboxes-101/sections/4-2-com-docker-sandbox-capabilities.md) 给出了并集、拒绝与扩张清单，[描述符章节](../../../manuals/docker-sandboxes-101/sections/4-1-syntax-docker-sandbox-kit-3-and-kit-yaml.md) 展示了严格解码与注解丢失问题，[签名章节](../../../manuals/docker-sandboxes-101/sections/4-3-sbx-kit-pack-push-sign-and-verify.md) 说明了签名校验配置。

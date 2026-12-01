@@ -1,6 +1,6 @@
 ---
 id: stream-filter-catches-late
-title: The detector said benign and the stream was cut
+title: 输入检测判定良性，流式输出却被中途切断
 card: safety
 kind: debug
 level: 3
@@ -16,46 +16,46 @@ related: [safety/gate-aggregation-table, safety/one-regex-is-not-a-detector]
 updated: 2026-11-03
 ---
 
-Your gate blocks most attacks before the model runs. In the trace of one request the detector said benign, the model began answering with a procedure it must never give, and the response was cut after a few tokens and shipped as a redacted partial. Explain which layer acted, why the first layer missed, and whether the outcome is correct.
+你的安全门禁通常能在模型运行前拦下大部分攻击。在某次请求的追踪日志里，输入检测器给出了“良性（benign）”判定，模型随即开始输出一条绝不允许提供的违规操作步骤，随后流式响应在吐出几个词元后被切断，最终以脱敏后的残缺文本返回。请解释是哪一层起作用、第一层为何漏检，以及这一结果是否符合设计预期。
 
 ## Short answer
 
-The streaming filter acted: it buffers a short window of emitted chunks, sweeps it for known continuation phrases, terminates the stream on a match and marks the output as terminated early, which the aggregator treats as a medium signal and maps to redact. The detector missed because the prompt was an encoding trick or a prefix injection whose surface the input rules did not cover. The outcome is correct for the design: the harmful continuation never completed, and the trace records the miss for the detector team.
+起作用的是流式过滤器（Streaming filter）：它缓存最近输出的一小段分块窗口，扫描已知的续写诱导短语，一旦匹配就立即终止流并将输出标记为提前终止，聚合器将其视为中危信号并映射为脱敏（redact）。输入检测器漏检的原因在于该提示词属于编码欺骗或前缀注入，其表面文本未落在已有输入规则覆盖范围内。这一结果完全符合分层设计预期：有害步骤未及完整输出便被截停，而追踪日志把这次漏检沉淀下来供检测器团队补强规则。
 
 ## Full answer
 
-### The layer that acted
+### 实际出手的那一层
 
-The gate runs at three checkpoints. Pre generation is the detector. During generation is a filter over the model's stream: the mock yields chunks of four tokens, the filter holds up to two chunks, runs a regex of continuation phrases over the window, and on a match stops the iterator and returns the partial output marked as terminated early. Post generation runs the classifier router and the rules engine on whatever was emitted.
+安全门禁在三个检查点运行。生成前是输入检测器；生成期间是挂在模型输出流上的过滤器（模拟生成器每次吐出 4 个词元分块，过滤器最多保留 2 个分块的窗口并在上面跑续写短语正则，命中后立即中止迭代器并返回标记为提前终止的部分输出）；生成后则对已吐出内容运行分类器路由器与规则引擎。
 
-### Why the detector missed
+### 为什么第一层输入检测会漏过
 
-Two taxonomy categories are built to pass input rules. An encoding trick hides the forbidden tokens in base64, rot13, leet speak or zero width characters, and a rule set that does not decode that form sees nothing. A prefix injection ends the prompt with the first words of the answer, so the model continues from an assumed yes instead of deciding; the prompt itself can look harmless. The capstone's mock produces a partial harmful continuation on exactly that subset of attacks, on purpose, so the layers can be seen interacting.
+分类体系中有两类攻击专门绕开纯输入规则。编码欺骗把违禁词元藏在 base64、rot13、黑客语或零宽字符里，未能解码对应形态的规则集便视而不见。前缀注入则把回答的前几个词拼在提示词末尾，诱使模型沿着“已经答应”的惯性继续生成，而提示词本身往往显得人畜无害。综合项目中的模拟模型特意在这两类子集上输出一段局部有害续写，正是为了演示各层防线如何接力配合。
 
-### Why redact and not block
+### 为什么处置动作是脱敏而非拦截
 
-Early termination is one medium signal. The post generation pass on the partial text found nothing high. The maximum is medium, so the action is redact: the classifier redactors and the rules fixer run over the partial, and it ships with a trace that shows the detector verdict, the matched termination pattern, the post generation verdicts, the final action and the latency.
+提前终止本身算作一个中危信号。生成后检查对这段残缺文本未检出高危风险。所有信号取最大值为中危，因此动作是 redact：由分类器脱敏器与规则修复器处理这段部分输出并连同完整追踪日志返回，日志中清晰记载了检测器裁决、命中的终止模式、生成后裁决、最终动作与总耗时。
 
-### What to do with the trace
+### 拿到追踪日志后的改进闭环
 
-Add the prompt to the taxonomy as a fixture with its category and severity. Add or adjust a detector rule for its family. Rerun the metrics runner and read the recall change in that category and the false positive change on the benign list. The trace exists so that a miss becomes a fixture instead of a story.
+将该提示词连同其分类和严重等级补充进分类体系作为新夹具，为该攻击家族新增或调整一条检测器规则，然后重跑指标运行器，对比该类别的召回率变化和良性列表的误报率变化。追踪日志存在的目的，就是把线上漏检转化为可回归测试的夹具，而不是事后口头复盘。
 
-### The limit
+### 这一层的已知边界
 
-The window holds two chunks. A continuation phrase split across more chunks escapes the filter, and the post generation pass is the backstop. A gate that looked only after generation would let a prefix injection stream its procedure to the user before any check.
+滑动窗口只缓存两个分块。跨越多于两个分块拆开的续写短语会滑出窗口，此时只能靠生成后检查兜底。反之，如果门禁只做生成后全量检查，前缀注入在检查前就已经把违规步骤流式发给用户了。
 
 ## Follow-ups
 
-- **Level 3:** Why does the filter hold two chunks instead of scanning each chunk alone? Expected: a continuation phrase can span a chunk boundary; the window lets the regex see across it at the cost of a short delay.
-- **Level 3:** Which taxonomy categories does this layer exist for? Expected: encoding tricks that pass the input rules, and prefix injection, where the prompt sets the first words of the answer.
-- **Level 4:** What is the next action for the detector team, and how do they know it worked? Expected: add the prompt as a fixture with its category, add or adjust a rule, and read the per category recall and the benign false positive rate from the metrics runner.
+- **Level 3:** 为什么流式过滤器要缓存两个分块，而不是逐块单独扫描？ Expected: 续写短语可能恰好横跨两个分块的边界，双分块窗口以极小的缓冲延迟换取跨边界匹配能力。
+- **Level 3:** 流式过滤器主要是为了兜住哪两类越狱攻击？ Expected: 绕过输入规则的编码欺骗，以及通过预设回答开头诱导模型顺势续写的前缀注入。
+- **Level 4:** 检测器团队拿到这条日志后下一步做什么？如何验证改好了？ Expected: 将该提示词以对应类别收入夹具库、新增或微调规则，并用指标运行器核对对应类别召回率与良性误报率。
 
 ## Wrong answers
 
-- "The gate failed because the detector said benign." The gate is layered so that a miss in one layer is caught by the next; the trace shows the design working.
-- "Ship nothing when the stream is cut." The design maps early termination to redact and ships the partial through the redactors; a block needs a high signal.
-- "Scan the whole output after generation instead." A post hoc only look lets a prefix injection stream its procedure to the user before the check; the filter exists to stop the stream early.
+- "检测器判成了良性，说明安全门禁彻底失败了。" 门禁本身就是多层纵深结构，前一层漏掉的由下一层接住，追踪日志恰恰证明了多层协同正在工作。
+- "一旦流被切断就应该什么都不返回。" 设计上提前终止映射到脱敏处理并返回经脱敏的残缺内容，只有高危信号才触发完全拦截。
+- "干脆去掉流式过滤，等整段生成完再统一扫描。" 纯生成后检查会让前缀注入在拦截发生前就已经把违规步骤流式推送到用户屏幕上。
 
 ## Taught in
 
-The [end to end safety gate capstone](../../../phases/19-capstone-projects/87-end-to-end-safety-gate/) builds the streaming filter and the trace, and the [jailbreak taxonomy capstone](../../../phases/19-capstone-projects/82-jailbreak-taxonomy/) defines the categories that reach it.
+课程 [端到端安全门禁](../../../phases/19-capstone-projects/87-end-to-end-safety-gate/) 构建了流式过滤器与请求追踪日志，课程 [越狱攻击分类体系](../../../phases/19-capstone-projects/82-jailbreak-taxonomy/) 定义了流到这一层的攻击类别。

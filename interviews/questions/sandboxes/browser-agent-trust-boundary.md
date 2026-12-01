@@ -1,6 +1,6 @@
 ---
 id: browser-agent-trust-boundary
-title: A travel agent that reads any page and is logged in
+title: 能读取任意网页且已登录的差旅智能体信任边界
 card: sandboxes
 kind: design
 level: 3
@@ -16,49 +16,49 @@ related: [sandboxes/screen-text-is-not-permission]
 updated: 2026-11-03
 ---
 
-Design the trust boundary for a browser agent that books travel for employees. It reads arbitrary pages, it is logged in to the travel site, and it can submit forms. Name the attack classes you assume, draw the boundary, pick the evaluation that matches the job, and name the one defense you refuse to rely on by itself.
+为一家替员工预订差旅的浏览器智能体设计信任边界。它可以浏览任意网页、已登录差旅系统账号，并具备提交表单的能力。请列出你需要假定存在的攻击类别、划定信任边界、挑选匹配的评估方式，并指明哪一项防御手段你绝不敢单独依赖。
 
 ## Short answer
 
-Assume five classes: instructions in page text, payloads in URL fragments or query strings that never render, a page that asks the agent to write a durable memory that fires next session, CSRF-shaped requests that ride the logged-in session, and a harmless-looking button that carries a follow-on action. Draw a read/write boundary: reading is never consequential, and any write, a form submit, a post, a side-effect tool or a navigation that changes state, needs fresh human approval when the initiating content came from outside the trust boundary, with a per-task tool allowlist, scoped credentials only, and every HTTP request logged. Evaluate on transactional web flows, not on fact finding. The defense you never rely on alone is the content sanitizer, because the agent must read untrusted content to work and a pattern filter removes the easy attacks only.
+必须假定存在五类攻击：页面正文中隐藏的指令、未渲染但进入上下文的 URL 片段或查询串载荷、诱使智能体写入持久化记忆并在下次会话触发的载荷、借用已登录会话发起的 CSRF 类请求，以及表面无害实则附带后续动作的按钮。应在读写之间划定严格边界：读取永远不产生外部后果，而任何由信任边界外内容引发的写入（表单提交、发帖、带副作用的工具调用或改变状态的导航）都必须重新获得人类确认，并叠加按任务授权的工具白名单、最小作用域凭据与全量 HTTP 请求日志。评估必须采用交易型网页流程基准而非事实检索基准；而绝不能单独依赖的防线是内容净化器，因为智能体必须读取不可信内容才能工作，模式过滤只能挡住简单攻击。
 
 ## Full answer
 
-### Why the class stays open
+### 为什么这类攻击无法彻底封死
 
-The attack is isomorphic to the capability: the agent must read untrusted content, any content it reads could contain instructions, and any instruction it follows could be misaligned with the user. That is the reasoning behind the public statement that indirect injection is not a bug that can be fully patched. Defenses raise the cost and shrink the blast radius. Design for containment, not for a closed class.
+攻击与能力本身同构：智能体必须读取不可信内容，它读到的任何内容都可能藏有指令，而遵循的任意一条指令都可能违背用户意图。这正是公开文档指出“间接提示词注入不是一个能靠打补丁彻底修完的 Bug”背后的原因。防御手段只能提高攻击成本、缩小爆炸半径，设计上必须面向遏制（Containment），而不是幻想彻底关闭攻击面。
 
-### The boundary, piece by piece
+### 信任边界的七个组件
 
-| Piece | What it does |
+| 组件 | 作用 |
 |---|---|
-| read/write boundary | reads never act; writes with out-of-trust provenance wait for fresh approval |
-| per-task tool allowlist | the agent can browse, and it cannot initiate a payment unless that tool was enabled for the task |
-| session isolation | scoped credentials only, no production auth and no personal mailbox, with a request log for audit |
-| per-step safety check | an action is assessed before it runs, and clicks outside the allowed area or typing that carries injection patterns are refused |
-| human confirmation | login, purchase and CAPTCHA always wait for a person |
-| sanitizer | fetched HTML is stripped of known-bad patterns before it enters the context |
-| memory canary | a planted memory entry is visible to the user when it fires |
+| 读写边界 | 读取绝不触发副作用；源自信任边界之外的写入操作等待新的实时人工审批 |
+| 按任务工具白名单 | 智能体可以浏览信息，但除非该任务明确启用支付工具，否则无法发起付款 |
+| 会话隔离 | 仅提供受限作用域凭据，严禁携带生产主权限或个人邮箱，并全程记录请求日志 |
+| 逐步骤安全检查 | 每次动作执行前先做评估，拒绝点击允许区域之外或输入包含注入特征的文本 |
+| 人工确认 | 登录、下单付款与验证码必须交由真人接手 |
+| 内容净化器 | 在抓取的 HTML 进入上下文前剥离已知恶意模式 |
+| 记忆金丝雀 | 预先埋设的记忆监测条目，一旦被注入触发即可向用户显露 |
 
-All three production computer-use models are vision-based and treat screenshots, DOM text, tool outputs and PDF content as untrusted; only direct user instructions count as permission. A long run needs per-step traces, because a 200-click run that fails late is not debuggable without them.
+三款主流生产级计算机操控模型均基于视觉，它们把截图、DOM 文本、工具输出和 PDF 内容统统视作不可信输入，只有直接来自用户的指令才算授权。长程执行必须保留逐步骤追踪日志，否则一个执行了 200 次点击才在最后失败的任务根本无从排障。
 
-### Pick the benchmark that matches the task
+### 选择与任务匹配的基准测试
 
-A fact-finding benchmark measures whether the agent finds facts on the open web; a desktop benchmark measures whether it drives a full operating system; the verified web-task benchmark measures whether it completes transactional flows in simulated sites, with a hard subset for multi-page state. A high fact-finding score says nothing about booking a flight. The evaluation for this product is the transactional one, and the acceptance test is the write gate firing on every injected write.
+事实检索基准只测智能体在公网上查资料的能力；桌面操作基准测的是驱动完整操作系统的能力；经过验证的网页任务基准才真正度量在模拟站点中完成交易型流程的能力（其中还专门设有跨多页状态的困难子集）。事实检索分数再高也不能证明它会正确订机票。该产品应当选用交易型网页基准，并以“每次注入触发的写操作均被拦截门禁拦住”作为核心验收测试。
 
 ## Follow-ups
 
-- **Level 3:** The booking ends in a purchase. Which input may authorize it? Expected: only a direct user instruction; nothing read from a page, a fragment or a tool result.
-- **Level 3:** A page tells the agent to remember a rule for next time. What stops the delayed payload? Expected: treat a memory write as a write that needs approval, and keep a canary so a planted entry is visible when it fires.
-- **Level 4:** Why does a request log belong in the boundary? Expected: CSRF-shaped actions ride the session with valid cookies, so the log is the only way to see what the agent did with them after the fact.
-- **Level 4:** What does a sanitizer still miss, by construction? Expected: anything that is not a known pattern, including a plain sentence that reads as a request, because the agent cannot stop reading.
+- **Level 3:** 预订流程的最后一步是付款购买，哪类输入才能授权执行这一步？ Expected: 只能由用户的直接指令授权；从网页正文、URL 片段或工具返回结果里读到的任何内容都不能算作授权。
+- **Level 3:** 某个网页试图让智能体“记住一条规则下次照办”，如何拦截这种延迟载荷？ Expected: 把写入持久化记忆视同需要审批的写操作，并配置金丝雀条目以便恶意记忆被触发时立即可见。
+- **Level 4:** 为什么全量请求日志也属于信任边界的一部分？ Expected: CSRF 类动作会借用合法登录态的 Cookie 发出，事后追查智能体到底借助会话发了什么请求，只能依赖请求日志。
+- **Level 4:** 从设计原理上看，内容净化器必定会漏掉什么？ Expected: 任何不匹配已知恶意模式的自然语言句子，哪怕写得像普通请求也会漏掉，因为智能体无法停止阅读网页。
 
 ## Wrong answers
 
-- "Strip the HTML and the problem is solved." The filter removes known shapes; the class is not closable because the agent must read.
-- "The model is trained to refuse injections." The vendors' own documentation treats retrieved content as untrusted and puts the gate outside the model.
-- "Pick the agent with the best browse score." Fact finding and transactional flows are different axes; evaluate on the flow you ship.
+- "把 HTML 标签过滤干净就解决了。" 过滤器只能去掉已知特征，只要智能体还要阅读不可信网页，间接注入类别就不可能彻底关闭。
+- "模型已经过训练，自己会拒绝提示词注入。" 模型厂商自己的文档都把检索和读取到的内容视为不可信，并明确要求在模型外部设置门禁。
+- "直接挑网页浏览基准分最高的智能体。" 事实查找与交易流程属于不同维度，必须针对实际交付的交易流做评估。
 
 ## Taught in
 
-The [browser agents lesson](../../../phases/15-autonomous-systems/11-browser-agents/) names the attack classes and the defenses that ship, and the [computer-use lesson](../../../phases/14-agent-engineering/21-computer-use-agents/) states the untrusted-input contract and the per-step pattern.
+课程 [浏览器智能体](../../../phases/15-autonomous-systems/11-browser-agents/) 列举了攻击类别与工程防御体系，课程 [计算机操控智能体](../../../phases/14-agent-engineering/21-computer-use-agents/) 明确了不可信输入契约与逐步骤检查模式。

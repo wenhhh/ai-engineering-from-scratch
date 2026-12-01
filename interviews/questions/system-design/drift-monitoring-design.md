@@ -1,6 +1,6 @@
 ---
 id: drift-monitoring-design
-title: Design monitoring for a payment risk model
+title: 为支付风控模型设计全链路漂移监控
 card: system-design
 kind: design
 level: 2
@@ -16,56 +16,56 @@ related: [system-design/concept-drift-blind-spot, system-design/fraud-check-100m
 updated: 2026-11-03
 ---
 
-A payment risk model scores every transaction. Labels arrive weeks later as chargebacks. Design the monitoring: what you watch, how you compare windows, which statistics you compute, and how you keep the alert rate low enough that people read the alerts.
+一个支付风控模型实时评估每一笔交易，而欺诈标签要几周后才以拒付（Chargeback）的形式回流。请设计这套监控系统：监控哪些维度、如何对比窗口、计算哪些统计量，以及如何控制告警频率以免值班人员告警疲劳。
 
 ## Short answer
 
-Monitor four layers: system health, input distributions, prediction distributions, and outcomes once labels arrive. Compare a fixed reference window with sliding current windows, with the Population Stability Index and the two-sample KS statistic for numeric features and a chi-square test with Cramér's V for categorical ones. Alert only when a corrected p-value and an effect size both pass and the condition persists for consecutive windows, and send warnings to a dashboard rather than to a person.
+分四层监控：系统健康度、输入分布、预测分布以及标签回流后的最终结果。将固定参考窗口与滑动当前窗口对比：数值特征采用群体稳定性指标（PSI）和双样本 KS 检验，类别特征采用卡方检验搭配 Cramér's V 效应量。只有当经过多重检验校正的 p 值和效应量同时过线，且连续多个窗口持续满足条件时才发出告警，并将普通警告分流到监控面板而非直接呼叫值班人员。
 
 ## Full answer
 
-### Four layers
+### 四层监控体系
 
-| Layer | Signals | Available | Question |
+| 层级 | 信号 | 何时可用 | 回答的问题 |
 |---|---|---|---|
-| System health | p50 and p99 latency, error rate, throughput | At once | Does the service answer? |
-| Inputs | Feature distributions, missing rates, schema, new categories | At once | Does live data look like training data? |
-| Predictions | Score distribution, positive rate, share of default answers | At once | Does the model behave as before? |
-| Outcomes | Accuracy, precision, calibration, business metric | After the label delay | Is the model still right? |
+| 系统健康 | p50 与 p99 延迟、错误率、吞吐量 | 立即可用 | 服务还活着且响应正常吗？ |
+| 输入分布 | 特征分布、缺失率、Schema、新出现类别 | 立即可用 | 线上输入长得还像训练数据吗？ |
+| 预测分布 | 分数分布、正预测比例、触发默认值占比 | 立即可用 | 模型行为还和以前一样吗？ |
+| 结果指标 | 准确率、精确率、校准度、业务指标 | 标签延迟后可用 | 模型现在还准吗？ |
 
-Only the last layer measures correctness and it arrives late, so the first three are the early warning.
+只有最后一层衡量“对不对”，但它滞后数周才到，因此前三层承担了早期预警的职责。
 
-### Windows
+### 窗口划分策略
 
-The reference is the training data or a hand-checked production period, fixed until retraining. The current window is the last N events or the last T hours, sliding by a step smaller than its size. A small window reacts quickly and scores noise as drift; a large window is stable but late. Seasonality breaks naive windows, so the reference covers a full cycle or each window is compared with the same period of an earlier cycle. The lesson's demo uses windows of 500 events that move by 250, with labels 500 events late.
+参考窗口取自训练数据或经人工核验的一段稳定生产期，在下次重训前保持固定不变。当前窗口取最近 N 条事件或最近 T 小时，以小于窗口大小的步长向前滑动。窗口太小会把正常波动误报成漂移，窗口太大则反应迟钝。周期性季节波动会干扰朴素滑动窗口，因此参考窗口最好覆盖完整周期，或者只与上一周期的同期时段对比。课程实验采用 500 条事件为窗口、步长 250 条，标签延迟设为 500 条事件。
 
-### Statistics
+### 三大统计检验与注意事项
 
-- PSI over ten reference-decile bins, with shares clipped to a small value so no bin is empty; conventional bands read below 0.1 as stable and above 0.25 as a significant shift, with the caveat that PSI grows with bins and shrinks with sample size.
-- KS statistic D as the effect size for numeric features, with its p-value from the effective sample size; with large samples the p-value alone flags gaps nobody cares about.
-- Chi-square with Cramér's V for categorical features, which also reacts to a category that appears only in the current window. With few events in a cell the p-value is not reliable, so pool rare categories into one bin before the test.
+- **PSI：** 基于参考窗口十分位数划分十个分箱，并对占比做极小值截断以防出现空箱；经验区间认为低于 0.1 稳定、高于 0.25 发生显著偏移，但需注意 PSI 会随分箱数增加而变大、随样本量增加而变小。
+- **KS 检验：** 以统计量 D 作为数值特征的效应量，并结合有效样本量计算 p 值；大样本下仅看 p 值会把微不足道的差异标成异常。
+- **卡方检验与 Cramér's V：** 用于类别特征，同时对当前窗口突然冒出的新类别敏感。当某个单元格计数过少时 p 值不可靠，检验前应先将稀有类别合并成同一分箱。
 
-### Alert policy
+### 控制误报的告警策略
 
-With 50 features checked every hour at an alpha of 0.05, about 60 false alarms a day arrive when nothing changed. Four rules keep the rate useful: correct for multiple tests, so a family alpha of 0.01 over two tests gives 0.005 each; require an effect size; require persistence over consecutive drift windows, two in the demo; and separate dashboard warnings from alerts to a person.
+如果每小时按 0.05 显著性水平检查 50 个特征，即便系统风平浪静，每天也会刷出约 60 条假告警。四条规则守住信噪比：做多重假设检验校正（例如两项检验共用 0.01 族显著性水平时各自门槛收紧至 0.005）；必须同时卡效应量；要求连续多个漂移窗口持续触发（实验中为连续 2 个窗口）；以及把“看板警告”与“传呼真人的告警”彻底分开。
 
-### What retraining does
+### 发现漂移后的重训原则
 
-Covariate drift with stable accuracy often needs no action. Covariate drift into regions with little data calls for retraining on recent data. Prior drift calls for recalibration or a new threshold. Concept drift needs new labels first, because retraining on old labels teaches the old concept again.
+准确率稳定的协变量漂移通常无需动作；落入稀疏低密度区的协变量漂移需要用近期数据重训；先验漂移需要重新校准或调整阈值；而概念漂移必须先攒够变化后的新标签，直接拿旧标签重训只会让模型再学一遍过时规律。
 
 ## Follow-ups
 
-- **Level 2:** Why fix the reference window instead of sliding it too? Expected: a sliding reference follows the drift and hides it; the reference changes only at retraining.
-- **Level 2:** A clean window shows a tiny chi-square p-value. Why is it a warning and not an alert? Expected: the effect size is below threshold, so the policy logs a warning; the p-value alone is not enough.
-- **Level 3:** Labels arrive 500 events late. How does the outcome monitor handle that? Expected: it joins labels as they arrive and computes metrics on the labeled part, always looking that far into the past.
-- **Level 3:** Which drift stays invisible to this whole design except the last layer? Expected: concept drift, where the inputs do not change and only outcomes reveal the new relation.
+- **Level 2:** 为什么要把参考窗口固定下来，而不是跟着一起滑动？ Expected: 滑动的参考窗口会顺着缓慢漂移一起移动从而掩盖异常；参考窗口只能在模型重训时同步更新。
+- **Level 2:** 某个平稳窗口里卡方检验算出极小的 p 值，为什么只记警告而不发告警？ Expected: 效应量尚未超过阈值，大样本下微小差异也会给出极小 p 值，策略规定单靠 p 值不能触发告警。
+- **Level 3:** 如果标签延迟长达 500 条事件，结果监控怎么工作？ Expected: 随标签回流按事件 ID 关联，仅在已获得标签的那部分历史切片上计算指标，始终站在延迟距离之后回看。
+- **Level 3:** 哪种漂移能骗过前面所有层，直到最后一层才显形？ Expected: 概念漂移；输入特征分布丝毫未变，只有真实结果回流后才能暴露出映射关系已改。
 
 ## Wrong answers
 
-- "Alert on any p-value below 0.05." With many features and hourly checks that is dozens of false alarms a day and people stop reading.
-- "Watch accuracy; it is the only metric that matters." Accuracy arrives after the label delay; input and prediction monitors give the early warning.
-- "Retrain on a schedule and skip monitoring." A schedule retrains when nothing changed and waits when something did.
+- "只要任何 p 值低于 0.05 就立刻发告警。" 几十个特征每小时扫一次每天就是几十条假告警，值班人员很快就会屏蔽报警频道。
+- "盯紧准确率就够了，它是唯一重要的指标。" 准确率在标签延迟数周后才算得出来，输入与预测监控才是争取提前处置时间的预警器。
+- "干脆省掉监控，按固定周期定期重训。" 固定排班会在无需重训时白白重训，又会在真出事时干等到下一个排期。
 
 ## Taught in
 
-The [model monitoring lesson](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) gives the four layers, the windows, the three statistics and the alert policy.
+课程 [模型监控与漂移](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) 给出了四层监控、窗口设计、三类统计检验以及完整的告警策略。

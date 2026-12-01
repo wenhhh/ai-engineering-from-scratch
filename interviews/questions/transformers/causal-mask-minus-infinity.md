@@ -1,6 +1,6 @@
 ---
 id: causal-mask-minus-infinity
-title: Where the triangle of minus infinity comes from
+title: 解码器注意力矩阵上三角负无穷从何而来
 card: transformers
 kind: concept
 level: 2
@@ -16,17 +16,17 @@ related: []
 updated: 2026-11-03
 ---
 
-A decoder must not read tokens that come after the current position. A teammate proposes to run the softmax first and then set the weights of later positions to zero. Why is that wrong, and where does the usual triangle of negative infinity really come from?
+解码器绝不能看到当前位置之后的未来词元。一名队友提议先算完 Softmax，再把未来位置的注意力权重强行置零。为什么这个做法是错的？那片常见的上三角负无穷矩阵究竟源自什么数学直觉？
 
 ## Short answer
 
-Zeroing weights after the softmax leaves rows that no longer sum to one, and the later tokens already shaped the normalization. The mask adds minus infinity to the scores before the softmax, so the exponential gives an exact zero there and each row is a distribution over the past alone. The triangle is not a patch on attention: a causal running average is a lower-triangular row-normalized matrix, and the mask is that same zero pattern written in the input domain of the softmax.
+在 Softmax 之后才置零会让整行权重之和不再等于 1，而且未来词元早就在分母归一化里参与并扭曲了前面词元的权重分配。正确做法是在进入 Softmax 之前把负无穷加到未来位置的分数上，使指数运算后严格等于零，每一行天然构成仅覆盖过去位置的合法概率分布。这个上三角并非生硬贴上去的补丁：因果滑动平均本身就是一个下三角行归一化矩阵，掩码只是把同样那块零区域改写到了 Softmax 的输入域里。
 
 ## Full answer
 
-### Three stages, one invariant
+### 三个阶段，一条不变量
 
-Start with the simplest causal summary: position i becomes the mean of positions 0 to i. As a matrix:
+从最朴素的因果汇总出发，位置 i 等于位置 0 到 i 的平均值，写成矩阵形式就是：
 
 ```python
 A = np.tril(np.ones((n, n)))
@@ -34,42 +34,42 @@ A = A / A.sum(axis=1, keepdims=True)
 out = A @ X
 ```
 
-The zeros above the diagonal are the causality. Nothing was masked; the future was never in the sum.
+对角线上方的零就是因果性。这里什么都没“遮挡”，未来词元从一开始就不在求和范围里。
 
-Now replace the ones with learned scores S. The rows no longer sum to one, so normalize each row with a softmax. A softmax never outputs an exact zero, so the future entries must enter as minus infinity, because `exp(-inf) = 0`:
+接下来把全 1 换成模型学出的打分 S。此时各行之和不再是 1，需要逐行过一次 Softmax 归一化。由于 Softmax 对任何有限实数都永远输出正数，必须把未来项在输入端设为负无穷，利用 `exp(-inf) = 0`：
 
 ```python
 S = S + np.triu(np.full((n, n), -np.inf), k=1)
 A = softmax(S, axis=1)
 ```
 
-Finally let the scores depend on the tokens: `S = Q @ K.T / sqrt(d_k)`. Mask, softmax, matmul. The mask survived from the average; it was never added to attention.
+最后再让分数依赖词元本身，即 `S = Q @ K.T / sqrt(d_k)`。加掩码、做 Softmax、乘以 V，这套掩码是从前缀平均一路继承下来的结构，绝非后来硬打的补丁。
 
-### Why minus infinity and not zero
+### 为什么必须是负无穷而不是零
 
-A score of zero still gets a weight of `exp(0) = 1` before normalization. Only minus infinity gives zero weight.
+分数为 0 在经过指数运算后依然获得 `exp(0) = 1` 的权重，在归一化后照样分走可观比例。唯有负无穷才能得出严格的零权重。
 
-### What it buys at training time
+### 它在训练期买到了什么
 
-With the mask in place one forward pass over a sequence of N tokens gives N next-token predictions, each of which saw only its past. That is why training is parallel along the sequence. Without the mask the model reads its own target and the loss collapses while the model learns nothing useful.
+加上因果掩码后，对一条 N 个词元的序列跑一次前向传播，就能同时拿到 N 个下一词元预测，且每一个位置都严格只看到了自己的上文。这正是序列并行训练得以成立的原因；没有这道掩码，模型直接偷看答案，损失瞬间跌零却什么都没学到。
 
-### How a production block stores it
+### 生产级模块如何存放掩码
 
-Register the mask as a buffer at construction, sized to the maximum context, and slice the top-left (T, T) corner at forward time. It then lives on the same device as the weights and never enters the gradient graph. Rebuilding it on each call turns the mask into an allocator hot spot at long context.
+在构造模块时按最大上下文长度注册为一个持久化的缓冲区（Buffer），前向传播时直接切片左上角的 `(T, T)` 子块。这样它不仅天然和权重待在同一块计算设备上且不进入梯度图，也避免了在长上下文下每次调用反复分配内存造成热点开销。
 
 ## Follow-ups
 
-- **Level 2:** Why not multiply the future scores by zero? Expected: a zero score still receives weight `exp(0)` before normalization, so the future still contributes.
-- **Level 2:** Where does the mask live in a real block and why? Expected: a registered buffer at the maximum context length, sliced per forward pass, so it sits on the right device and is not allocated on every call.
-- **Level 3:** Does an encoder need this triangle? Expected: no, an encoder is bidirectional; it needs a padding mask, which also uses minus infinity but follows the batch, not the diagonal.
-- **Level 3:** What does the mask have to do with parallel training? Expected: it lets one pass produce every next-token prediction at once while each prediction sees only its past, so the N losses are valid together.
+- **Level 2:** 为什么不能直接把未来位置的打分乘以零？ Expected: 零分经过指数运算依然得到 `exp(0)` 即 1，未来位置依然在分母和分子里占据权重。
+- **Level 2:** 在真实模型块里因果掩码通常存在哪里？为什么？ Expected: 按最大上下文长度注册为模块的缓冲区并在前向时切片，这样既无需每次前向重新分配显存，又能自动跟随模型迁移设备。
+- **Level 3:** 编码器也需要这个上三角负无穷掩码吗？ Expected: 不需要；编码器是双向的，它只需要跟随批次中补齐位置（Padding）变化的填充掩码（同样用负无穷，但形状跟填充位走而非跟对角线走）。
+- **Level 3:** 因果掩码和并行训练有什么直接关系？ Expected: 它让单次前向就能同时产出所有位置的下一词元预测且各自严格只见过去，使 N 个损失项能够并行同时计算梯度。
 
 ## Wrong answers
 
-- "Set the future scores to zero." Zero is a legal score and still earns weight after the exponential; only minus infinity gives a zero weight.
-- "The mask is a training-only trick, so serving can drop it." The prompt is processed in one pass at serving time, and without the mask the prompt tokens would read their own future.
-- "Encoders also need the triangle." The encoder sees both sides by design; the triangle is what makes a decoder a decoder.
+- "把未来位置的分数设为零就屏蔽掉了。" 0 是合法打分，取指数后照样拿权重；只有负无穷才能压成零权重。
+- "掩码只是训练期技巧，推理部署时可以去掉。" 推理的预填充阶段同样一次性处理整段提示词，去掉掩码会导致提示词前缀偷看后面词元。
+- "编码器模块也需要加上这个上三角。" 编码器设计上就要同时看左右两侧，上三角掩码正是区分解码器与编码器的特征。
 
 ## Taught in
 
-The [causal language modeling lesson](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) derives the triangle from the prefix average, and the [attention capstone](../../../phases/19-capstone-projects/33-multihead-self-attention/) and the [block capstone](../../../phases/19-capstone-projects/34-transformer-block/) register it as a buffer.
+课程 [因果语言建模](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) 从前缀平均推导出该三角掩码，综合项目 [多头自注意力](../../../phases/19-capstone-projects/33-multihead-self-attention/) 与 [Transformer 块](../../../phases/19-capstone-projects/34-transformer-block/) 将其注册为缓冲区。

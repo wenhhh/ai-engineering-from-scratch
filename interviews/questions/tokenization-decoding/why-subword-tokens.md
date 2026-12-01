@@ -1,6 +1,6 @@
 ---
 id: why-subword-tokens
-title: Why models read subwords and start from bytes
+title: 为什么模型读的是基于字节的子词，而非整词或单字
 card: tokenization-decoding
 kind: concept
 level: 1
@@ -16,45 +16,45 @@ related: []
 updated: 2026-11-03
 ---
 
-Why does every current language model read subword tokens instead of whole words or single characters, and why do most of them build the vocabulary on top of raw bytes?
+为什么如今所有主流大语言模型读的都是子词（Subword）词元，而不是完整单词或单个字符？又为什么其中大多数都选择在原始字节之上构建词表？
 
 ## Short answer
 
-A word vocabulary cannot hold every word, so each new word becomes an unknown token and the model loses the signal. Characters never fail, but they make sequences several times longer and spend attention on spelling. Subwords keep common words whole and split rare words into meaningful pieces, and starting from the 256 byte values means any input in any script encodes with zero unknown tokens.
+整词词表永远装不下所有词汇，遇到新词就只能变成未知词元，导致模型丢失关键信息。单字符词表虽然不会失败，但会把序列拉长好几倍，迫使注意力机制大量消耗在拼写还原上。子词方案既把高频常见词保持完整，又把生僻词拆成有意义的词素片段；而从 256 个原始字节值起步，更能让任何语种、任何编码的输入做到零未知词元。
 
 ## Full answer
 
-### The three options
+### 三种粒度对比
 
-| Level | Vocabulary | Failure |
+| 粒度 | 词表规模 | 核心缺陷 |
 |---|---|---|
-| Word | huge, and still incomplete | unknown token for anything unseen; English alone has over a million word forms |
-| Character | a few hundred | a 10-word sentence becomes about 50 tokens; the model relearns that t, h, e spell a word |
-| Subword | 30K to 128K | none of the above; rare words split into pieces |
+| 整词级 | 极其庞大且依然不全 | 任何未见词全变未知词元；仅英文就有超过一百万种词形 |
+| 单字符级 | 几百个符号 | 10 个词的句子变成约 50 个词元，模型还得重新学习 t、h、e 拼成单词 |
+| 子词级 | 30K 到 128K | 兼顾两者：常见词整块保留，生僻词拆成有规律碎片 |
 
-A rare word such as "unhappiness" is 11 character tokens or 3 subword pieces: un, happi, ness. The pieces carry meaning the model can reuse.
+像 `"unhappiness"` 这样的低频词，按字符是 11 个词元，按子词只需 3 块：`un`、`happi`、`ness`，每块都带着模型能跨词复用的语义。
 
-### Why bytes at the bottom
+### 为什么底座选原始字节
 
-A byte-level vocabulary treats each of the 256 byte values as a base token and learns merges on top. Any string in any encoding is a byte sequence, so nothing is ever unknown, and no language needs special handling. A well-known 50,257-token vocabulary is exactly 256 bytes plus 50,000 merges plus one special token.
+字节级词表把 256 个字节值全部当作基础词元，在上面逐步学出合并规则。任意编码下的任何字符串本质上都是字节序列，因此永远不会遇到未知词元，也不需要为特定语言编写例外规则。经典的 50,257 词元词表，恰好就是 256 个基础字节加上 50,000 次合并再加上 1 个特殊词元。
 
-### Why it is architecture, not preprocessing
+### 为什么分词是架构决策，而非普通预处理
 
-The tokenizer fixes what the model sees for its whole life. A vocabulary that splits a common word into four pieces wastes context and compute on every request, and the choice cannot be undone after training. Pricing is per token and latency is per token, so the tokenizer sits in the cost model too.
+分词器一旦确定，就锁死了模型一辈子看到的输入形态。一个把常用词劈成四片的糟糕词表会在每次请求里持续浪费上下文和算力，而且训练启动后就再也改不掉。再加上推理按词元计价、延迟按词元累加，分词器从第一天起就是整个系统成本模型的核心一环。
 
 ## Follow-ups
 
-- **Level 1:** What does fertility measure? Expected: the average number of tokens per word; 1.0 is one token per word and higher means the model works harder for the same text.
-- **Level 2:** Why does the unknown token disappear with byte-level vocabularies? Expected: every byte is itself a token, so any input decomposes into known tokens before any merge applies.
-- **Level 2:** What does a tiny vocabulary cost at inference? Expected: longer sequences, so more forward passes per answer and less text per context window.
-- **Level 3:** Why can you not fix a bad tokenizer after training? Expected: the embedding rows and every weight were trained against those ids; new ids have no learned meaning and old text would map differently.
+- **Level 1:** 繁殖率（Fertility）衡量什么？ Expected: 平均每个单词被切分成的词元数量；1.0 代表一词一词元，数值越大说明模型为处理同样文本付出的步数越多。
+- **Level 2:** 为什么采用字节级词表后“未知词元”就彻底消失了？ Expected: 因为每一个字节本身就是词表里的合法基础词元，任何输入在合并前都能无损拆解为已知词元。
+- **Level 2:** 训练时把词表设得过小在推理期会付出什么代价？ Expected: 同样内容编出的序列更长，导致每次回答需要更多次前向传播，且同等上下文窗口装下的原文更少。
+- **Level 3:** 为什么模型训完以后就不能再改一个更好的分词器？ Expected: 嵌入矩阵每一行和全网权重都是对着旧 ID 体系学出来的；换新 ID 后权重毫无对应含义，旧文本的映射也会彻底错位。
 
 ## Wrong answers
 
-- "Characters are the safest choice because nothing is ever unknown." Bytes give the same guarantee, and characters make every sequence several times longer.
-- "A bigger word list solves the unknown problem." New words, misspellings, code and other languages keep appearing; no word list is complete.
-- "A token is a word." A token can be a byte, a piece of a word, a word, or a short phrase, depending on the merges.
+- "字符级最稳妥，因为永远不会出现未知词元。" 字节级同样能做到零未知词元，而字符级会把序列长度拉长好几倍。
+- "把整词词表再扩充大一点就能解决未知词。" 新造词、拼写错误、代码标识符和外来语层出不穷，整词表永远不可能穷尽。
+- "一个词元（Token）基本就是指一个英文单词。" 视合并规则而定，一个词元可能只是一个字节、词缀碎片、完整单词甚至短语。
 
 ## Taught in
 
-The [subword tokenization lesson](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) compares the algorithms and the [tokenizers lesson](../../../phases/10-llms-from-scratch/01-tokenizers/) works the three options through on examples.
+课程 [子词分词](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) 对比了三种粒度算法，课程 [分词器](../../../phases/10-llms-from-scratch/01-tokenizers/) 通过实例演算了三者的表现差异。

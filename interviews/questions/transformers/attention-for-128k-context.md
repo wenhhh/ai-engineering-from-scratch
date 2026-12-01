@@ -1,6 +1,6 @@
 ---
 id: attention-for-128k-context
-title: Design the attention stack for 128K context on one card
+title: 为单卡 128K 上下文设计注意力计算栈
 card: transformers
 kind: design
 level: 4
@@ -16,19 +16,19 @@ related: [transformers/gqa-mla-cache-tradeoff, transformers/extend-context-past-
 updated: 2026-11-03
 ---
 
-Design the attention stack of a new 70B-class decoder that must serve 128K-token contexts on a single 80 GB accelerator at batch size one. Cover the head layout, the positional scheme, the kernel, and the memory arithmetic that ties them together.
+为一款全新的 70B 量级解码器设计注意力栈，要求在批大小为 1 的情况下，单张 80 GB 加速卡就能服务 128K 词元上下文。请说明注意力头布局、位置编码方案、计算内核以及将它们串联起来的内存算账。
 
 ## Short answer
 
-Start from the memory, because it decides the rest. With 8 key-value heads, 80 layers and a head size of 128 in a 16-bit type, the stored keys and values cost 4096 bytes per token per layer, about 10 GiB at 32K and 40 GiB at 128K before a single weight is loaded. So the head layout is grouped-query or latent attention, the stored type is reduced to FP8 to halve those bytes, the positional scheme is rotation with base scaling so that the model reaches 128K without a position table, and the kernel is a tiled one so that the N by N scores never touch main memory. Then count again: at 16 bits the weights of a 70B-class model alone are larger than the 80 GB card, so the weights also need a 4-bit type before the cache and the activations can fit beside them.
+必须从显存算起，因为显存决定了其他一切选择。按 8 个键值头、80 层、头维度 128、16 位精度计算，每层每词元存储的键和值占 4096 字节，还没加载任何权重时 32K 上下文就已吃掉约 10 GiB、128K 吃掉约 40 GiB。因此头布局必须采用分组查询注意力（GQA）或潜在注意力（MLA），KV 缓存降为 FP8 以减半字节数，位置方案采用可缩放基频的旋转位置编码以无需位置表直达 128K，计算内核则选用分块内核避免 N 乘 N 分数矩阵落盘主存。再算一笔账：16 位精度下仅 70B 权重本身就超过了 80 GB 显存，所以权重还必须采用 4 位量化，才能给缓存和激活值留出空间。
 
 ## Full answer
 
-### Head layout
+### 注意力头布局
 
-Plain multi-head attention with 64 key-value heads at this scale would hold about 8 times more, about 80 GiB at 32K, which is the whole card. Grouped-query with 8 key-value heads is the production default and keeps nearly full quality. If the memory still does not close, latent attention compresses the keys and values to a low-rank vector and pays FLOPs at each step to decompress. The query heads stay at 64 with a head size of 128 in either case.
+这一规模下若用满 64 个键值头的普通多头注意力，缓存占用会暴涨 8 倍，32K 上下文就要约 80 GiB，直接撑爆整张卡。8 个键值头的分组查询注意力是生产默认值，能保留几乎完整的能力；如果显存还是装不下，潜在注意力可以把键值压缩进低秩潜在向量，每步用额外浮点计算换回显存。无论哪种方案，查询头都保留 64 个、头维度 128。
 
-### The memory table
+### 显存算账明细
 
 ```text
 per token per layer = 2 * n_kv_heads * d_head * bytes
@@ -37,35 +37,35 @@ per token per layer = 2 * n_kv_heads * d_head * bytes
 128K context        = about 40 GiB
 ```
 
-Halve the bytes per value with an FP8 cache and the 128K figure halves. Then add the weights. At 16 bits a 70B-class model needs two bytes per parameter, which is more than the whole 80 GB card before any cache is stored. At 8 bits the weights still fill most of the card. Only a 4-bit weight type leaves room for the FP8 cache at 128K and for the activations. Batch size one is the stated requirement; every additional concurrent request adds another cache.
+把缓存换成 FP8 后，128K 缓存占用立刻减半。接下来算权重：16 位下 70B 参数需要每参数 2 字节，根本塞不进 80 GB 卡；就算降到 8 位，权重依然会吃掉绝大部分显存；唯有 4 位权重类型才能在 128K 下为 FP8 缓存和激活留出余量。注意题目限定了批大小为 1，每增加一个并发请求就要再多一份缓存。
 
-### Positional scheme
+### 位置编码方案
 
-Rotation of the queries and keys, with a base scaled for the target length through NTK-aware scaling or YaRN. It adds no parameters, encodes relative distance, and the lesson's reference family reached 128K from 8K this way. A learned table would need 128K rows and would stop there. Linear-bias attention is a valid training-time alternative with strong extrapolation, but rotation gives a cleaner knob and matches the ecosystem.
+对查询和键做旋转位置编码（RoPE），并借助 NTK 感知缩放或 YaRN 为目标长度放大基频（base）。它不增加任何参数、天然编码相对距离，课程提到的代表模型家族正是靠它从 8K 扩展到了 128K。可学习位置表光是 128K 行就受死限于表长；线性偏置注意力（ALiBi）在训练期外推性也很强，但旋转编码旋钮更简洁且生态支持更成熟。
 
-### Kernel
+### 计算内核
 
-Attention is memory-bound from about 2K tokens, so a tiled kernel is not optional at 128K. Use the current tiled implementation for the hardware, with FP8 where the generation supports it, and keep the training kernel on the version that has a backward pass.
+从约 2K 词元起注意力就沦为访存受限，到了 128K 时分块计算内核（如 Flash Attention）不再是可选项而是必选项。推理端选用硬件支持的最新分块版本并按需开启 FP8，训练端则保留带完整反向传播的版本。
 
-### What to measure before committing
+### 拍板上线前必须实测的三项指标
 
-1. Perplexity at the target length and at the original short length after the long-context fine-tune.
-2. Peak memory at 128K with the quantized weights, the cache and the activations on the card, and the quality loss from the 4-bit weights.
-3. Time per token at 128K against 8K, to confirm the kernel and the cache behave linearly.
+1. 长上下文微调后，同时测量目标长度与原始短长度上的困惑度（Perplexity）。
+2. 128K 下加载量化权重、缓存与激活后的峰值显存，以及 4 位量化带来的质量损耗。
+3. 对比 128K 与 8K 下的单词元耗时，确认内核与缓存随长度线性扩展。
 
 ## Follow-ups
 
-- **Level 3:** Why not pick linear-bias attention for its extrapolation? Expected: it is a fair choice for a new model, but rotation has the long-context tooling and a base to scale, and neither can be swapped after training.
-- **Level 4:** The product later asks for batch size 8 at 128K. What changes? Expected: the cache multiplies by 8, so latent attention, a smaller stored type, a shorter maximum length or more cards; the weights do not change.
-- **Level 4:** Grouped-query from scratch or convert a multi-head checkpoint? Expected: from scratch for a new model; conversion with a fine-tune is for existing checkpoints and needs a quality check.
-- **Level 4:** Where does Flash Attention stop helping? Expected: it removes the N by N traffic; it does not shrink the cache, which still grows linearly with the context, so the cache math dominates at 128K.
+- **Level 3:** 为什么不直接选用外推能力很强的线性偏置注意力（ALiBi）？ Expected: 对全新从零训练的模型来说它是合理备选，但旋转位置编码拥有成熟的长上下文缩放工具链与可调基频，而且两种方案一旦训完都无法中途互换。
+- **Level 4:** 后来产品要求在 128K 上支持批大小为 8，需要改什么？ Expected: 缓存直接乘以 8，必须换用潜在注意力、更低位宽缓存类型、缩减最大长度或增加加速卡数量；权重占用不变。
+- **Level 4:** 分组查询注意力是从零训练，还是从多头检查点转换？ Expected: 新模型直接从零训练；对已有检查点可以转换后再跑微调，并重新验收质量。
+- **Level 4:** Flash Attention 在长上下文里帮不上什么忙？ Expected: 它消除了 N 乘 N 分数矩阵的显存读写，但并没有缩小 KV 缓存本身，缓存依然随上下文线性膨胀并在 128K 时主导显存。
 
 ## Wrong answers
 
-- "Use full multi-head attention for quality; memory is cheap." At 128K the full cache alone exceeds the card.
-- "The sinusoid handles any length, so the position scheme is solved." The formula extends but the model never saw those phases; rotation with base scaling is what reached 128K in practice.
-- "Skip the tiled kernel on a quality model because it changes the output." It is exact up to 16-bit reordering and it is what makes long context affordable.
+- "为了质量坚持用完整多头注意力，现在显存很便宜。" 128K 下光完整 KV 缓存本身就已经超出单卡容量。
+- "正弦位置公式能算到任意长度，所以位置编码已经天然解决了。" 公式虽然算得出来，但模型训练时从未见过那些高相位角，实践证明必须靠旋转加基频缩放才能站稳 128K。
+- "对质量敏感的模型要关闭分块内核，因为它会改变输出。" 分块内核在数学上等价，误差仅在 16 位累加顺序的末位舍入，它是让长上下文算得起的唯一方式。
 
 ## Taught in
 
-The [multi-head attention lesson](../../../phases/07-transformers-deep-dive/03-multi-head-attention/) gives the head variants, the [positional encoding lesson](../../../phases/07-transformers-deep-dive/04-positional-encoding/) gives the scaling tricks, and the [KV cache and Flash Attention lesson](../../../phases/07-transformers-deep-dive/12-kv-cache-flash-attention/) does the memory arithmetic.
+课程 [多头注意力](../../../phases/07-transformers-deep-dive/03-multi-head-attention/) 给出了注意力头变体，课程 [位置编码](../../../phases/07-transformers-deep-dive/04-positional-encoding/) 给出了长上下文缩放技巧，课程 [KV 缓存与 Flash Attention](../../../phases/07-transformers-deep-dive/12-kv-cache-flash-attention/) 完成了显存算账。

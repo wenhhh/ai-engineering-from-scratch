@@ -1,6 +1,6 @@
 ---
 id: residual-stream-and-dropout
-title: What the skip path does and where dropout may go
+title: 跳跃连接的作用以及 Dropout 该放哪里
 card: transformers
 kind: concept
 level: 2
@@ -16,50 +16,50 @@ related: [transformers/pre-norm-vs-post-norm]
 updated: 2026-11-03
 ---
 
-A transformer block has two skip paths, one around attention and one around the feed-forward network. What do they do for training, which of the two sublayers moves information between tokens, and why does a dropout layer placed on the skip path itself break something?
+一个 Transformer 模块里有两条跳跃连接，一条绕过注意力层，另一条绕过前馈网络。它们对训练有什么作用？两个子层中哪一个负责在词元之间传递信息？为什么把 Dropout 直接放在跳跃路径本身上会出问题？
 
 ## Short answer
 
-The skip path makes the gradient additive across depth, so its norm stays in scale through a twelve-layer stack instead of shrinking at every layer, and it lets each block learn a small update to a running representation instead of a full replacement. Only attention mixes tokens; the MLP applies the same two layers to every position on its own. Dropout belongs after the attention softmax, on the attention output before the residual add, and after the second linear of the MLP; on the skip path it breaks the identity that carries the gradient, and early stacks that did this trained brittly.
+跳跃连接让梯度随深度呈累加而非连乘传递，因此即使堆叠十二层也能维持梯度范数尺度而不致逐层萎缩，同时也让每个模块只需学习对持续演化的表征做小幅增量更新，而不必整套重写。只有注意力层负责在词元之间混合信息；多层感知机则是对每个位置各自独立套用相同的两层变换。Dropout 应当放在注意力 softmax 之后、注意力输出接入残差相加之前以及多层感知机第二个线性层之后；一旦放到跳跃路径本身上，就会打断传递梯度的恒等通道，早期这样做的深层栈训练起来非常脆弱。
 
 ## Full answer
 
-### The block as a function
+### 把模块视作函数
 
-A decoder block takes a tensor of shape `(batch, sequence, embedding)` and returns the same shape. Inside, two sublayers do the work:
+解码器模块接收形状为 `(batch, sequence, embedding)` 的张量并返回相同形状。其内部由两个子层分工协作：
 
 ```text
 x = x + attention(norm(x))
 x = x + mlp(norm(x))
 ```
 
-Each line is an additive update to the stream that flows top to bottom through every block. The lesson calls that tensor the residual stream.
+每一行都是对一条从顶到底贯穿所有模块的信号流做一次累加更新。课程把这条张量流称为残差流。
 
-### Why the additive path matters
+### 为什么累加路径如此关键
 
-Without the skip path, gradients vanish past about six layers. With it, the gradient of the loss with respect to an early layer has a direct term that does not pass through the sublayers, so depth adds terms instead of multiplying attenuations. The second effect is representational: a block does not have to reproduce its input; it adds what it learned.
+没有跳跃连接时，网络深度超过大约六层后梯度就会迅速消失。加上它之后，损失对早期网络层的梯度里就多了一项无需穿过各个子层的直达项，深度带来的不再是衰减因子连乘，而是增量项叠加。第二个作用体现在表征能力上：模块不必苦苦复现自己的输入，只需把新学到的残差增量加进去即可。
 
-### Who talks to whom
+### 谁与谁通信
 
-Attention is the only place tokens exchange information. The MLP is position-wise: the same weights apply to every token independently, with a hidden width of four times the embedding width and a GELU in the classic block. The modern block uses SwiGLU, three matrices at about 2.6 times the width so that the parameter count matches the old four-times MLP, and it drops the bias terms.
+注意力是词元之间交换信息的唯一场所。多层感知机则是逐位置独立作用的：同一套权重单独作用于每一个词元，经典模块使用四倍嵌入宽度的隐藏层和 GELU 激活。现代模块则采用 SwiGLU，用约 2.6 倍宽度的三个矩阵来匹配旧版四倍宽度的双矩阵参数量，并去掉了偏置项。
 
-### Dropout on the branches, never on the identity
+### Dropout 放在分支上，绝不放在恒等路径上
 
-Attention dropout after the softmax, residual dropout on the attention output, and residual dropout after the second linear of the MLP. Dropout applied to the identity term randomly removes part of it, and the gradient path that made depth tractable is no longer reliable.
+注意力 Dropout 放在 softmax 之后，残差 Dropout 放在注意力输出之后以及多层感知机第二个线性层之后。若对恒等路径项施加 Dropout，就相当于随机抹掉其中的一部分信号，让深层网络赖以可训的直达梯度通路变得不再可靠。
 
 ## Follow-ups
 
-- **Level 2:** Which sublayer would you remove if the model only needed per-token transformations? Expected: attention; the MLP never looks across positions.
-- **Level 3:** Why does the modern FFN use an expansion of about 2.6 instead of 4? Expected: SwiGLU has three weight matrices, so 2.6 times the width matches the parameter count of the two-matrix MLP at 4 times.
-- **Level 3:** Why do modern stacks drop the bias terms in the linear layers? Expected: the lesson reports a slight perplexity improvement and a smaller model.
-- **Level 4:** A reviewer wants to regularize a small model by dropping out the identity term. Your answer? Expected: no; keep dropout on the branch outputs, because the additive identity is what lets the gradient reach early layers.
+- **Level 2:** 如果模型只需要做逐词元独立变换，你会去掉哪个子层？ Expected: 去掉注意力层，因为多层感知机从不跨位置观察上下文。
+- **Level 3:** 为什么现代前馈网络采用约 2.6 倍扩展率而不是 4 倍？ Expected: SwiGLU 包含三个权重矩阵，约 2.6 倍宽度正好使总参数量与 4 倍宽度的双矩阵多层感知机相等。
+- **Level 3:** 为什么现代堆叠架构去掉了线性层的偏置项？ Expected: 课程记录这能带来轻微的困惑度改善并缩减模型规模。
+- **Level 4:** 评审者想通过直接对恒等跳跃项做 Dropout 来给小模型正则化，你怎么回应？ Expected: 坚决反对，应把 Dropout 保留在分支输出上，因为累加恒等通道正是梯度回传早期层的关键保障。
 
 ## Wrong answers
 
-- "The skip path exists to keep the output shape equal to the input shape." The shape would match anyway; the skip path is about gradient flow and additive updates.
-- "Dropout anywhere inside the block is equivalent." Dropout on the identity term damages the gradient path; dropout on the branch outputs does not.
-- "The feed-forward network mixes information between tokens." It applies the same MLP to each position alone; mixing happens only in attention.
+- "跳跃连接是为了保持输出形状和输入形状一致。" 即使没有跳跃连接形状照样一致，它解决的是梯度流动与增量更新问题。
+- "把 Dropout 放在模块里任何位置效果都一样。" 放在恒等通路上的 Dropout 会破坏梯度通路，而放在分支输出上则不会。
+- "前馈网络也在词元之间混合信息。" 它只是把同一个多层感知机独立应用到每个位置，跨词元混合只发生在注意力层。
 
 ## Taught in
 
-The [full transformer lesson](../../../phases/07-transformers-deep-dive/05-full-transformer/) names the six pieces of the block, and the [block capstone](../../../phases/19-capstone-projects/34-transformer-block/) explains the residual stream and the dropout placement.
+[完整 Transformer 课程](../../../phases/07-transformers-deep-dive/05-full-transformer/)列出了模块的六大核心组件，[模块实战项目](../../../phases/19-capstone-projects/34-transformer-block/)则深入讲解了残差流与 Dropout 的正确摆放位置。

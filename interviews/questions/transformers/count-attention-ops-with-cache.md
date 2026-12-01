@@ -1,6 +1,6 @@
 ---
 id: count-attention-ops-with-cache
-title: Count the attention work for 100 generated tokens
+title: 估算生成 100 个词元时的注意力计算量
 card: transformers
 kind: estimate
 level: 1
@@ -16,19 +16,19 @@ related: [transformers/causal-mask-minus-infinity, inference-serving/kv-pool-use
 updated: 2026-11-03
 ---
 
-A decoder generates 100 tokens one at a time from an empty prompt. Count the token states each loop computes for the prefix: a naive loop, and a loop that caches the key and value vectors of earlier tokens. Then count the query-key comparisons that remain with the store, and name what the store deliberately leaves out.
+一个解码器从空提示词开始，逐词元生成 100 个词元。请分别统计两种循环在前缀上计算的词元状态总数：不带缓存的朴素循环，以及缓存了历史词元键和值向量的循环。然后数一数启用缓存后还剩下多少次查询-键（Q-K）点积比对，并指出缓存刻意没有保存什么。
 
 ## Short answer
 
-The naive loop runs every prefix token through the layer again at every step, so it computes 1 plus 2 plus 3 and so on up to 100 token states, which is 5050 and grows with the square of the length. With the stored keys and values, each step computes the state of the new token only, 100 in total. The new query still meets every stored key, so the cached loop still makes 5050 query-key comparisons: the store removes the recomputed key and value vectors, not the comparisons. The store holds no queries, because a past token never asks a question again; only the newest token does.
+朴素循环在每一步都要把前缀所有词元重新过一遍网络层，因此总共计算 `1 + 2 + 3 + ... + 100 = 5050` 次词元状态，随生成长度平方级增长。启用 KV 缓存后，每一步只需计算最新那一个词元的状态，合计仅 100 次。不过最新词元的查询向量仍然要与全部已存键向量做点积，因此缓存循环依然要执行 5050 次查询-键比对：缓存省掉的是重复计算键和值向量的代价，而不是比对次数。此外缓存刻意不保存查询向量（Q），因为历史词元绝不会再向任何内容发起查询，只有最新词元会提问。
 
 ## Full answer
 
-### Why the prefix can be reused
+### 为什么历史前缀可以安全复用
 
-Every hidden state of a prefix token is deterministic once it is computed, and the causal mask means it never depends on a later token. So the key and the value of token t are the same at step t plus one as they were at step t. Recomputing them is pure waste.
+只要一个前缀词元的隐藏状态算出后，在因果掩码保护下它永远不会受后续词元影响。因此词元 t 的键向量与值向量在步骤 `t + 1` 时和步骤 t 时分毫不差，每步重算纯粹是在做无用功。
 
-### The two loops
+### 两种循环的计算量对照
 
 ```text
 naive:   step t recomputes t token states       -> 1 + 2 + ... + N = N (N + 1) / 2
@@ -36,11 +36,11 @@ cached:  step t computes one new token state    -> N
 cached:  its one query meets t stored keys      -> N (N + 1) / 2 comparisons
 ```
 
-For N equal to 100 the naive count is 5050 token states and the cached count is 100. The lesson's code runs a ten-token example and counts query-key comparisons instead: it prints the same count for both loops and confirms that the outputs match. At 100 tokens those comparisons total 5050 in both loops, so the attention step itself still grows with the length at each step. For a response of a few thousand tokens the naive count of token states is in the millions, most of them redundant.
+当 N 等于 100 时，朴素循环计算 5050 次词元状态，缓存循环只算 100 次。课程代码在十词元示例上统计查询-键比对次数时，打印出两种循环比对次数完全相等，并验证两者输出严格一致。到 100 词元时两者同样执行 5050 次比对，说明每步注意力点积本身仍随长度增长。若生成几千词元的长回复，朴素循环的词元状态重算量就会冲上数百万次，绝大多数全是冗余浪费。
 
-### What is stored
+### 缓存里到底存了什么
 
-Per layer and per head, two growing lists: the keys and the values of every token so far.
+每层、每个头维护两个不断追加的列表，记录迄今为止所有词元的键和值：
 
 ```python
 class KVCache:
@@ -49,29 +49,29 @@ class KVCache:
         self.V[layer][head].append(v)
 ```
 
-The memory grows linearly with the generated length; that is the price for not recomputing the prefix.
+显存占用随生成长度线性增长，这正是换取免重算前缀所付出的空间代价。
 
-### Why queries are not stored
+### 为什么不缓存查询向量（Q）
 
-The query of a token is used once, at the step where that token is the newest one. After that, the token is only ever looked up, never looking. Storing queries would cost memory and buy nothing.
+一个词元的查询向量只用一次，就是在它刚成为最新词元的那一步。过了那一步之后，它永远只充当被别人查询的“键-值记录”，再也不会主动提问。把 Q 存进缓存纯属白占显存、毫无用途。
 
-### What does not go away
+### 缓存消除不了的瓶颈
 
-Generation is still serial: step t needs the token from step t minus one. The lesson calls this the autoregressive tax. Training avoids it by processing the whole sequence in one masked pass; inference cannot.
+自回归生成在本质上依然是串行的：第 t 步必须等第 `t - 1` 步吐出词元才能起跑。课程将其称为自回归税（Autoregressive tax）。训练期可以靠因果掩码一次并行算完整条序列，推理期却不行。
 
 ## Follow-ups
 
-- **Level 1:** What grows in memory as generation proceeds? Expected: the stored keys and values, per layer and per head, one entry per generated token.
-- **Level 2:** Why is a prefix token's key still valid after new tokens arrive? Expected: the causal mask means its hidden state only ever depended on earlier tokens, so later tokens cannot change it.
-- **Level 2:** You edit one word in the middle of the prompt. What happens to the store? Expected: everything from that position on is invalid and must be recomputed; the part before it stays valid.
-- **Level 3:** When does attention become bound by memory traffic instead of arithmetic? Expected: when the N by N score matrix is large enough that moving it through memory dominates; the lesson puts that at about 2K tokens and beyond.
+- **Level 1:** 随着生成不断推进，显存里哪部分内容在持续增长？ Expected: 每层每个头缓存的键向量和值向量，每多生成一个词元就追加一条记录。
+- **Level 2:** 为什么新词元不断进来后，早期词元算出来的键向量依然有效？ Expected: 因为因果掩码规定早期词元的隐藏状态只依赖比它更早的词元，后续新词元改变不了它。
+- **Level 2:** 如果你修改了提示词正中间的一个词，KV 缓存会怎样？ Expected: 从修改位置开始往后的所有缓存全部失效必须重算，该位置之前的前缀缓存依然有效。
+- **Level 3:** 到什么长度左右，注意力计算会从算力受限变成显存访存受限？ Expected: 当 N 乘 N 分数矩阵大到在显存间搬运它成为主要瓶颈时；课程给出的分界线大约在 2K 词元及以后。
 
 ## Wrong answers
 
-- "The store keeps the attention weights." It keeps keys and values; the weights are recomputed from the new query every step.
-- "The store saves memory." It costs memory and saves compute; the trade is memory for the recomputed key and value vectors.
-- "Queries must be stored too." A past token's query is never used again.
+- "KV 缓存保存的是注意力权重矩阵。" 缓存存的是键和值向量；注意力权重每一步都要拿新的查询重新计算。
+- "KV 缓存是为了省显存。" 恰恰相反，KV 缓存用显存换算力（省掉重算键与值的前向开销）。
+- "查询向量 Q 也必须一起存进缓存。" 历史词元的查询向量在它当步用完之后就再也用不上了。
 
 ## Taught in
 
-The [KV cache lesson](../../../phases/07-transformers-deep-dive/12-kv-cache-flash-attention/) counts both loops and the [causal language modeling lesson](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) explains why generation is serial.
+课程 [KV 缓存与 Flash Attention](../../../phases/07-transformers-deep-dive/12-kv-cache-flash-attention/) 统计了两种循环的操作数，课程 [因果语言建模](../../../phases/07-transformers-deep-dive/07-gpt-causal-language-modeling/) 解释了生成的串行本质。

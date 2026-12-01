@@ -1,6 +1,6 @@
 ---
 id: speedup-from-alpha
-title: From acceptance rate to tokens per pass
+title: 从接受率推算每次大模型前向的产出词元数
 card: tokenization-decoding
 kind: estimate
 level: 3
@@ -16,58 +16,58 @@ related: [tokenization-decoding/read-the-speculative-step]
 updated: 2026-11-03
 ---
 
-A draft is accepted 80 percent of the time per token and proposes four tokens per step. How many tokens does one pass of the big model produce on average, how does the draft's own cost enter, and when does a longer draft stop paying?
+草稿模型每个词元的平均接受率为 80%，每步一口气提议 4 个草稿词元。平均而言大模型跑一次校验前向能产出多少个词元？草稿模型自身的耗时是如何计入公式的？以及草稿长度拉到多大之后就不再划算？
 
 ## Short answer
 
-The expected tokens per verifier pass are `(1 - alpha^(K + 1)) / (1 - alpha)`; at an acceptance of 0.8 and K of 4 that is 3.36, so about 3.36 times fewer big-model calls. The wall time per token is `(K c + 1)` over that expectation, where c is the draft's cost relative to the verifier, so a longer draft adds cost linearly while the geometric series saturates; at 0.8 acceptance and c of 0.05 the optimum sits around 5 to 7 drafts for about 3.2 times. The lever that matters is the acceptance rate: at a fixed K, a rise from 0.6 to 0.9 about doubles the expected tokens per pass.
+单次校验器前向的期望产出词元数为 `(1 - alpha^(K + 1)) / (1 - alpha)`；代入接受率 0.8 与草稿长度 K = 4 算得 3.36，相当于大模型调用次数减少约 3.36 倍。每个词元的平均挂钟时间为 `(K c + 1)` 除以该期望产出数，其中 c 是草稿相对校验器的单步耗时比；随着 K 增大，分子线性上涨而几何级数期望逐渐饱和，在 `alpha = 0.8`、`c = 0.05` 时最优点落在 5 到 7 个草稿左右，对应约 3.2 倍实际加速。真正决定上限的杠杆是接受率：固定 K 时接受率从 0.6 升到 0.9 几乎能让单次产出翻倍。
 
 ## Full answer
 
-### The formula
+### 核心期望公式
 
-Each drafted token is accepted independently with probability alpha, and the step ends on the first rejected token, so the number of accepted drafts is a truncated geometric variable. Add the bonus token on full acceptance and the expectation is
+每个草稿词元以概率 `alpha` 独立通过检验，且整步在首个被拒词元处停止，因此被接受的草稿数服从截断几何分布；再加上全盘接受时白送的奖励词元，总期望为：
 
 ```text
 E[tokens per verifier pass] = (1 - alpha^(K + 1)) / (1 - alpha)
 ```
 
-| alpha | K | tokens per pass |
+| alpha | K | 单次前向产出词元 |
 |---|---|---|
 | 0.8 | 4 | 3.36 |
 
-At a fixed K, a higher alpha raises every term of the series, so the expectation climbs steeply as alpha nears one.
+在固定 K 下，越高的 `alpha` 会抬高级数的每一项，当 `alpha` 逼近 1 时期望值会陡峭攀升。
 
-### Where the draft's cost enters
+### 把草稿自身耗时算进来
 
-One step costs K draft forwards plus one verifier forward, `K c + 1` in verifier units. Divide by the expected tokens and you have the time per token. For a verifier at about 30 ms and a draft at about 3 ms, five drafts plus one verify is about 45 ms per step. The step emits between one and six tokens, so divide the 45 ms by the expected tokens per pass and compare the result with 30 ms for one plain token. As K grows the numerator grows linearly and the expectation flattens toward `1 / (1 - alpha)`, so there is an optimum.
+走完一步需要 K 次草稿前向加上 1 次校验器前向，以校验器时间为单位计作 `K c + 1`，再除以期望产出词元数即得单词元平均耗时。举个直观数字：校验器单步约 30 ms、草稿约 3 ms，那么 5 次草稿加 1 次校验总耗时约 45 ms，单步吐出 1 到 6 个词元；拿 45 ms 除以期望产出词元数再去对比普通解码单词元的 30 ms，就能算出真实加速比。随着 K 变大，分子线性增长，分母却趋近于极限 `1 / (1 - alpha)`，因此必然存在最佳 K 值。
 
-| alpha | c | best K | speedup |
+| alpha | c | 最佳 K | 实际加速比 |
 |---|---|---|---|
-| 0.8 | 0.05 | about 5 to 7 | about 3.2 times |
-| 0.95 | 0.02 | about 8 to 10 | toward 5 times |
+| 0.8 | 0.05 | 约 5 到 7 | 约 3.2 倍 |
+| 0.95 | 0.02 | 约 8 到 10 | 逼近 5 倍 |
 
-### What moves alpha
+### 什么因素会拉动 `alpha`
 
-How close the draft's distribution is to the verifier's, which is a function of how the draft was built; the sampling temperature, where greedy against greedy accepts most; and the task, where code and structured output accept more than free-form prose.
+首先是草稿分布与校验器分布的贴合度（由草稿架构与训练方式决定）；其次是采样温度（贪婪对贪婪接受率最高）；最后是任务类型（代码与结构化输出远高于自由散文）。
 
-### Where the formula stops being the whole story
+### 公式在什么时候不再灵验
 
-At high concurrency the verify pass is no longer free: the decode batch already fills the memory bandwidth, and a rejected draft costs a verify and a re-roll. The production lesson's rule is that below an acceptance of about 0.55 speculation is net negative at high concurrency, so measure alpha on real traffic before you set K.
+在高并发批处理场景下，大模型校验前向不再近似免费：正常解码批本身就已经打满了显存带宽，此时一次拒绝会额外消费一趟校验与修正重算。生产课程定下的经验门槛是高并发下接受率跌破约 0.55 时推测解码净收益转负，因此拍定 K 前必须在真实线上并发流量上实测 `alpha`。
 
 ## Follow-ups
 
-- **Level 3:** At an acceptance of 0.95 and a draft cost of 0.02, where is the optimum? Expected: around 8 to 10 drafts, with the speedup pushing toward 5 times.
-- **Level 3:** Why does the expectation saturate as K grows? Expected: it is a geometric series; the probability that all drafts up to position K are accepted falls as alpha to the K, so late positions add almost nothing.
-- **Level 4:** How does batch size change the arithmetic? Expected: the verifier's extra work per draft is no longer hidden behind idle bandwidth, so the effective cost of verification and of a rejection rises, and the break-even acceptance climbs toward 0.45 to 0.55.
-- **Level 4:** What single measurement do you add to the dashboard? Expected: accepted draft tokens divided by proposed draft tokens, per traffic slice, so alpha is visible where the formula needs it.
+- **Level 3:** 如果接受率高达 0.95、草稿耗时比 c 只有 0.02，最佳 K 大约在哪里？ Expected: 约 8 到 10 个草稿词元，总加速比逼近 5 倍。
+- **Level 3:** 为什么随着 K 不断增大，单步产出期望最终会饱和封顶？ Expected: 它是一个几何级数；连续全对到第 K 位的概率按 `alpha^K` 指数衰减，靠后的位置几乎不再贡献期望增益。
+- **Level 4:** 并发批大小提高后，上述算账会发生什么改变？ Expected: 校验器为每个草稿多算的 token 不再能藏在空闲显存带宽里，校验与拒稿重算的有效成本飙升，盈亏平衡接受率抬高到 0.45 到 0.55 区间。
+- **Level 4:** 你会在监控面板上加入哪一项最核心的指标？ Expected: 按流量切片统计的“已接受草稿词元数 / 提议草稿词元数”，确保公式依赖的真实 `alpha` 随时可见。
 
 ## Wrong answers
 
-- "The speedup equals the draft length." Only if every draft is accepted; the geometric series and the draft cost cut it well below K.
-- "Doubling K doubles throughput." Beyond the optimum the extra drafts are mostly rejected and their cost is paid anyway.
-- "A draft ten times cheaper gives ten times the speedup." The draft cost sets c; the acceptance rate sets the expectation, and a cheap draft that is often wrong gains little.
+- "加速比就等于草稿长度 K。" 只有全部草稿都被接受且草稿零耗时才可能接近 K；几何级数衰减和草稿成本会把加速比拉低到远小于 K。
+- "把 K 翻倍就能让吞吐翻倍。" 越过最优点后多猜的词元大概率全被拒掉，还要白付它们的前向耗时，速度反而变慢。
+- "找一个便宜十倍的草稿模型就能拿到十倍加速。" 便宜只决定了系数 c，决定产出期望上限的是接受率 `alpha`；便宜但老猜错的草稿几乎没有增益。
 
 ## Taught in
 
-The [Phase 10 speculative decoding lesson](../../../phases/10-llms-from-scratch/25-speculative-decoding/) derives the expectation, the [EAGLE-3 lesson](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) adds the draft cost and the optimum, the [Phase 7 speculative decoding lesson](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) gives the millisecond example, and the [production EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) sets the break-even.
+课程 [第 10 阶段推测解码](../../../phases/10-llms-from-scratch/25-speculative-decoding/) 推导了期望产出公式，课程 [EAGLE-3 原理](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) 加入了草稿耗时与最优 K 分析，课程 [第 7 阶段推测解码](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) 给出了毫秒级演算实例，课程 [生产级 EAGLE-3](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) 给出了高并发盈亏底线。

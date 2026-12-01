@@ -1,6 +1,6 @@
 ---
 id: choose-the-draft-for-a-new-model
-title: Bake in the draft, train it after, or borrow a small model
+title: 推测解码草稿来源的三条技术路线选型
 card: tokenization-decoding
 kind: design
 level: 4
@@ -16,59 +16,59 @@ related: [tokenization-decoding/mtp-sequential-vs-parallel, tokenization-decodin
 updated: 2026-11-03
 ---
 
-You are about to pretrain a model that will later serve a large volume using speculative decoding. Three ways to get a draft are on the table: bake sequential multi-token modules into pretraining, train a hidden-state draft head after pretraining, or reuse a small model of the same family. Give the decision with its costs, and name the gate you measure before you ship the flag.
+你正准备预训练一个大语言模型，未来将通过推测解码承接海量在线请求。团队面前有三种获取草稿模型的方案：在预训练中内置序贯多词元预测模块、预训练结束后事后训练隐藏态草稿头，或者直接借用同家族小模型。请给出选型决策与对应代价，并指明开启服务开关前必须跨过的实测门禁。
 
 ## Short answer
 
-If I control pretraining and the hidden size is at least 4096, I bake in the sequential modules: about 10 percent slower training buys a denser supervision signal and a draft that accepts 80 percent or more at depth one. If the weights already exist, I train a post-hoc head on the verifier's features with about 60 to 200B tokens; it is backward compatible and reaches 0.88 to 0.92 acceptance on general chat. A same-family small model needs no training and sits around 0.55 to 0.70. Whatever I pick, the gate is measured acceptance on my own traffic mix at production concurrency, with the flag off below about 0.55 and the tail latency watched, not the mean.
+如果我掌控预训练且隐藏层维度不低于 4096，我会直接在预训练中内置序贯模块：付出约 10% 的训练降速，同时换取更密集的监督信号和深度 1 处 80% 以上的草稿接受率。如果权重已经存在，则事后在校验模型特征上用约 60 到 200B 词元训练一个隐藏态草稿头，它完全向后兼容且在通用对话上可达 0.88 到 0.92 的接受率。同家族小模型无需训练但接受率只有 0.55 到 0.70。无论选哪条路，上线开关门禁都必须是生产并发下自有真实流量配比上的实测接受率，低于约 0.55 就关掉，且必须盯紧尾延迟而非只看均值。
 
 ## Full answer
 
-### The three options
+### 三种技术路线对照
 
-| Option | When trained | Works with existing weights | Draft parameters | Acceptance | Extra benefit |
+| 方案 | 训练时机 | 兼容已有权重 | 草稿参数规模 | 接受率水平 | 额外收益 |
 |---|---|---|---|---|---|
-| Sequential modules in pretraining | during pretraining | no | one block plus a projection per depth | 0.80 and above at depth one | denser training signal |
-| Post-hoc head on verifier features | after pretraining | yes | one or two layers, trained on about 60 to 200B tokens | 0.88 to 0.92 on chat | none beyond speed |
-| Same-family small model | none | yes | a whole small model | 0.55 to 0.70 | none, and it costs memory |
+| 预训练内置序贯模块 | 预训练期 | 否 | 每层深度一个块加投影 | 深度 1 达 0.80 及以上 | 更密集的训练监督信号 |
+| 基于校验器特征的事后草稿头 | 预训练后 | 是 | 1-2 层网络，约 60-200B 词元训成 | 对话场景 0.88 到 0.92 | 除提速外无额外收益 |
+| 同家族独立小模型 | 无需训练 | 是 | 整个小模型 | 0.55 到 0.70 | 无，且额外占用显存 |
 
-### The decision tree
+### 决策树
 
-1. **Do you own pretraining?** If yes and the model is large enough, the modules are the only option that improves the model and the serving at once; the report that introduced them measured about 1.8 times generation throughput from the draft alone. At a 1B scale the overhead hurts more than it helps.
-2. **Do the weights already exist?** Then the post-hoc head. It is a light training job compared with the verifier, and it does not touch the verifier's outputs.
-3. **No training budget at all?** The small model, as a prototype, knowing the acceptance ceiling is low and the second model takes memory.
+1. **掌控预训练吗？** 若掌控且模型足够大，内置模块是唯一同时提升模型自身质量与推理速度的选择；提出该方案的报告测得仅靠这层草稿就能带来约 1.8 倍生成吞吐。但在 1B 量级小模型上额外开销弊大于利。
+2. **权重已经训好了吗？** 选事后隐藏态草稿头。相比预训练校验器，它的训练任务很轻量，且绝不会改动主模型输出分布。
+3. **完全没有训练预算？** 拿小模型作原型验证，但心里要清楚接受率上限较低且第二模型占显存。
 
-### The gate
+### 上线前的测量门禁
 
-Speculation is opt-in on the production engine, and the production lesson's rule is that flipping the flag without measuring acceptance on real traffic is an anti-pattern. The plan:
+在生产推理引擎上推测解码默认是可选开关，生产课程明确把“不测真实流量直接开开关”定为反模式。标准门禁流程如下：
 
-1. Serve the target plain and record time to first token, inter-token latency and throughput at the target concurrency.
-2. Enable the draft and rerun the same benchmark.
-3. Read accepted draft tokens and proposed draft tokens per request from the engine and divide the first by the second to get acceptance.
-4. Below about 0.55 at production concurrency, disable the flag or train a domain-specific head.
-5. Confirm that the tail inter-token latency did not get worse, because a rejected draft costs a verify and a re-roll.
+1. 先纯普通解码运行目标模型，在目标并发度下记录首字时间、词元间延迟和吞吐量基线。
+2. 开启草稿模式跑完全相同的基准。
+3. 读取引擎统计的已接受草稿词元与提议草稿词元之比，算出真实接受率。
+4. 在生产并发度下若接受率低于约 0.55，直接关闭开关或单独训练领域草稿头。
+5. 确认尾词元间延迟没有变差，因为一次草稿被拒就要付出校验加重新生成的双倍代价。
 
-### Traffic mix
+### 混合流量必须分切片看
 
-A head trained on general chat sits at 0.6 to 0.8 there and falls to 0.4 to 0.6 on code, medical or legal traffic. Weight the acceptance by traffic share before you decide, and measure each slice on its own; a blended number can hide a slice where speculation is net negative. The capstone's exercise asks exactly this for a 70 percent chat and 30 percent code mix with acceptances of 0.7 and 0.4.
+在通用对话上训出的草稿头在对话上接受率为 0.6 到 0.8，到了代码、医疗或法律流量上会跌到 0.4 到 0.6。决策前必须按流量占比加权评估，更要单独检验每个切片，因为混算总平均会掩盖某个正在倒赔延迟的子切片：综合项目练习专门考察了 70% 对话（接受率 0.7）与 30% 代码（接受率 0.4）混合流量的处置。
 
-### Operate it
+### 长期运维守则
 
-Acceptance drifts when the target changes version and the draft does not, so alert on it per slice, and keep a draft-free or n-gram fallback for the slices where the head stops paying.
+一旦目标模型升级换代而草稿头没跟上，接受率就会漂移下跌。因此要按切片配置接受率告警，并为跌破收益线的切片准备好 n-gram 草稿或关闭推测的兜底路径。
 
 ## Follow-ups
 
-- **Level 3:** The traffic is 70 percent chat at 0.7 acceptance and 30 percent code at 0.4. How do you decide? Expected: weight by traffic share, then check each slice against the floor; code alone is below it, so route code to a plain decode or train a code head.
-- **Level 4:** The target gets a new version next quarter. What happens to each option? Expected: the baked-in modules move with the model; the post-hoc head must be retrained against the new target; the small model drifts further; alert on acceptance per version.
-- **Level 4:** What does a hidden-state head read in the current generation? Expected: features from several target layers, not only the last, which is part of why acceptance rose.
-- **Level 4:** Where does the small-model option still win? Expected: a prototype with no training budget, or a CPU deployment where the engine ships only the plain draft path.
+- **Level 3:** 线上流量 70% 是对话（接受率 0.7）、30% 是代码（接受率 0.4），怎么决策？ Expected: 先按占比看加权影响，再把每个切片单独拿出来比对盈亏底线；代码切片已经跌破底线，应当把代码路由到普通解码或专门训练代码草稿头。
+- **Level 4:** 下个季度目标模型发布大版本升级，三种方案分别会遇到什么问题？ Expected: 内置模块天然随大模型一起演进；事后草稿头必须对着新版目标重新训练；独立小模型漂移更严重；全方案都要分版本监控接受率。
+- **Level 4:** 新一代隐藏态草稿头具体读取目标模型的什么特征？ Expected: 融合读取目标模型多个中间层的特征而不只是最后一层，这正是接受率进一步跃升的原因之一。
+- **Level 4:** 独立小模型方案在什么场景下依然不可替代？ Expected: 完全没有草稿训练预算的早期原型，或者仅支持标准双模型推测路径的 CPU 部署环境。
 
 ## Wrong answers
 
-- "Always use the latest hidden-state draft; it is strictly best." It needs training against your target and its acceptance on domain traffic can fall to 0.4; the baked-in modules give you a draft and a better model if you own pretraining.
-- "Bake the modules in later with a fine-tune." They are a pretraining choice; an existing dense model gets a post-hoc head instead.
-- "Pick by the speedup on a public benchmark." Acceptance depends on your traffic; the gate is measured on your own mix at your concurrency.
+- "永远直接上最新的隐藏态草稿头，它绝对是最优的。" 它必须针对你的目标模型单独训练，且遇到代码等领域流量接受率照样会掉到 0.4；如果你控制预训练，内置模块还能同时让主模型更强。
+- "用一次微调把序贯多词元模块后期硬塞进现有模型。" 那是预训练期架构选择，已有权重只能选事后草稿头。
+- "看公开基准测试的加速比选型就行。" 接受率高度依赖你自己的流量构成，必须拿自家并发压测出的实测数字当门禁。
 
 ## Taught in
 
-The [multi-token prediction lesson](../../../phases/10-llms-from-scratch/18-multi-token-prediction/) and the [EAGLE-3 lesson](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) give the two trained options and their costs, the [production EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) sets the measurement gate, and the [speculative decoding server capstone](../../../phases/19-capstone-projects/14-speculative-decoding-server/) covers drift and fallback.
+课程 [多词元预测](../../../phases/10-llms-from-scratch/18-multi-token-prediction/) 与 [EAGLE-3 原理](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) 给出了两种训练方案与开销，课程 [生产级 EAGLE-3](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) 制定了实测门禁，综合项目 [推测解码服务端](../../../phases/19-capstone-projects/14-speculative-decoding-server/) 覆盖了漂移与降级。

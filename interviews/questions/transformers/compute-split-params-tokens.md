@@ -1,6 +1,6 @@
 ---
 id: compute-split-params-tokens
-title: Split a fixed compute budget between size and tokens
+title: 固定算力预算下如何分配模型参数量与训练词元数
 card: transformers
 kind: tradeoff
 level: 4
@@ -16,22 +16,22 @@ related: [transformers/block-parameter-count]
 updated: 2026-11-03
 ---
 
-You lead a pretraining run with a fixed compute budget. One plan trains a 175B-parameter model on 300B tokens. Another trains a much smaller model on far more tokens. Which do you pick, how do you defend it to leadership, and when would you deliberately train past the point that the scaling law calls optimal?
+你负责牵头一次预训练，总算力预算已固定。方案 A 用 300B 词元训练一个 175B 参数的模型；方案 B 用多得多的词元训练一个尺寸小得多的模型。你会选哪一个？如何向管理层论证？又在什么情况下会刻意训练得超出缩放定律所谓的“计算最优点”？
 
 ## Short answer
 
-Compute is about 6 times the parameter count times the training tokens, so the budget fixes the product and leaves the split open. The compute-optimal split is about 20 tokens per parameter; the first plan has about 1.7 tokens per parameter, which the lesson calls ten times undertrained, and a 70B model trained on 1.4T tokens beat that 175B model on every benchmark at 2.5 times less inference cost. If the model will serve a large volume, go past the optimum on purpose: train smaller and longer, because training is paid once and inference is paid forever.
+总训练计算量约为 `6 * 参数量 * 训练词元数`，因此固定预算锁死了两者的乘积，留下了各自占比的权衡空间。计算最优比例大约是每参数配 20 个词元；方案 A 每参数只有约 1.7 个词元，课程称之为欠训练十倍，而用 1.4T 词元训练的 70B 模型在所有基准上都击败了那个 175B 模型，同时推理成本低 2.5 倍。如果模型上线后要承担海量推理服务，应当刻意越过计算最优点：训练更小模型并喂入更多词元，因为训练只付一次钱，推理却要一直付下去。
 
 ## Full answer
 
-### The law
+### 缩放定律公式
 
 ```text
 L(N, D) = A / N^alpha + B / D^beta + E
 alpha about 0.34, beta about 0.28, E about 1.69, A about 406, B about 411
 ```
 
-N is the non-embedding parameter count, D the training tokens, E the irreducible loss of the data itself. Minimize L under `C = 6 N D` and the two optimal quantities grow with about the square root of the budget:
+其中 N 是非嵌入参数量，D 是训练词元数，E 是数据自身的不可约熵损失。在约束 `C = 6 N D` 下最小化 L，两个最优变量均大约随算力预算的平方根同步增长：
 
 ```text
 N_opt about 0.22 * (C / 6)^0.5
@@ -39,45 +39,45 @@ D_opt about 4.5  * (C / 6)^0.5
 D_opt / N_opt about 20
 ```
 
-The fitted exponents drift slowly, about 0.45 for N and 0.55 for D with the constants above, so the ratio moves with the budget; the lesson's code finds the optimum by grid search.
+拟合指数会随常数取值在 N 约 0.45、D 约 0.55 附近轻微移动，导致最优比值随预算略有变化；课程代码采用网格搜索求解最优点。
 
-### What the two plans look like
+### 三种分配路线对比
 
-| Plan | N | D | Tokens per parameter |
+| 方案 | 参数量 N | 词元数 D | 每参数词元比 |
 |---|---|---|---|
-| Large and short | 175B | 300B | about 1.7 |
-| Compute-optimal | 70B | 1.4T | 20 |
-| Inference-optimized | 8B | 15T | 1,875 |
+| 大模型短训 | 175B | 300B | 约 1.7 |
+| 计算最优（Chinchilla 比例） | 70B | 1.4T | 20 |
+| 推理友好过训练 | 8B | 15T | 1,875 |
 
-The rows do not share one budget: the second and third rows use about twice the compute of the first, so they compare ratios, not alternatives at the same cost. The last row is a production model family that trained a small model ninety-four times past the compute-optimal ratio. For a service that answers a trillion tokens a month, inference dominates total cost, and a model that fits consumer hardware with a fraction of the latency wins even though its training loss per training FLOP was worse. The lesson's range for inference-dominated workloads is 100 to 500 tokens per parameter depending on serving volume.
+注意这三行并非同一算力预算（后两行总算力约为第一行的两倍），表格用来比较分配比例，而非等算力替代。最后一行代表现代生产模型家族的做法：将小模型刻意训练到超出计算最优比例九十四倍。对于每月回答一万亿词元的服务来说，推理费用远超训练费用，一个能放进消费级硬件且延迟极低的小模型将大获全胜，即便单次训练 FLOP 换来的损失降幅不如大模型划算。课程针对推理主导型负载给出的经验区间是每参数 100 到 500 词元，具体视服务体量而定。
 
-### How to defend it
+### 如何向管理层汇报论证
 
-1. Show the budget as `6 N D` and the loss contours over N and D; the first plan sits far from the valley.
-2. Show the inference bill at the expected volume for each N; the small model's saving repeats every month.
-3. Show the loss gap you accept by over-training, read from the law at the chosen N and D.
+1. 列出预算等式 `6 N D` 与 `(N, D)` 等损失曲线，指出 175B 方案远离最优谷底。
+2. 测算预计月服务体量下不同 N 的推理账单，展示小模型每月重复兑现的长期节省。
+3. 基于缩放定律直接读出“过训练”带来的那一点点理论损失差，用可控损失换取巨额推理降本。
 
-### What changes the constants but not the shape
+### 什么能改变常数、却改不了幂律形状
 
-Data curation can shift the curves by more than 2 times effective compute. A mixture-of-experts model decouples total parameters from active FLOPs, so the law applies per active parameter. A better optimizer shifted the constant by about 2 times in one 2024 result. None of these change the power-law shape.
+高质量数据清洗能等效放大 2 倍以上有效算力；混合专家（MoE）把总参数量与激活计算量解耦，缩放定律此时按激活参数适用；2024 年的一项优化器改进也让常数提升约 2 倍。但以上这些都不会改变幂律本身的函数形状。
 
-### The fine-tuning corollary
+### 微调领域的推论警示
 
-The lesson's rule of thumb: if your task data holds fewer than 20 tokens per parameter of the base model, expect saturation at some loss floor. Treat it as a warning to measure, not as a rule for the base size.
+课程提出一条经验警示：如果你的微调任务数据量少于基座模型每参数 20 个词元，要预期损失很快会在某个下界平台处饱和。把它当作动手实测的提醒，而非反过来限制基座大小的教条。
 
 ## Follow-ups
 
-- **Level 3:** What is the E term and why can no budget remove it? Expected: the irreducible loss, the entropy of the data itself; the law approaches it but never crosses it.
-- **Level 4:** How does a sparse expert architecture change the plan? Expected: FLOPs follow the active parameters, so the optimal D is set against active N while total N sets memory.
-- **Level 4:** The web runs out of high-quality tokens for your budget. What are the levers? Expected: the lesson puts filtered English at about 5 to 10 trillion tokens; the levers are synthetic data, multilingual and multimodal data, and better curation.
-- **Level 4:** How would you check the law on your own stack before betting the budget? Expected: fit it on five small models from 100K to 10M parameters on the same data and compare the exponents with the published ones.
+- **Level 3:** 公式里的 E 项代表什么？为什么不管砸多少算力都消不掉它？ Expected: 代表自然数据本身固有熵决定的不可约损失；随算力和数据增加总损失只能无限逼近 E 而永远跨不过它。
+- **Level 4:** 稀疏混合专家（MoE）架构会如何改变这套算力分配规划？ Expected: 计算量由激活参数决定，因此最优词元数 D 应当对齐激活参数量 N，而总参数量 N 决定显存占用。
+- **Level 4:** 互联网上的高质量公开文本不够用了怎么办？有哪些突破杠杆？ Expected: 课程估算过滤后的优质英文语料约 5 到 10 万亿词元；主要杠杆包括高质量合成数据、多语言与多模态语料，以及更精细的数据筛选清洗。
+- **Level 4:** 在砸下整笔预算之前，如何在自家栈上验证这套缩放定律？ Expected: 用完全相同的训练数据先训五个从 100K 到 10M 参数的小模型，拟合出自家幂律指数并与公开文献值比对。
 
 ## Wrong answers
 
-- "The bigger model always wins at fixed compute." The 70B model trained on 1.4T tokens beat the 175B model trained on 300B.
-- "Compute-optimal is also the cheapest model to serve." It minimizes training loss per training FLOP; serving cost scales with N, which is why production models over-train.
-- "A loss prediction is useless because abilities appear suddenly." The continuous loss is smooth and predictable; sudden benchmark jumps are mostly scorer artifacts.
+- "固定算力下参数越大的模型总是更强。" 1.4T 词元训出来的 70B 模型全面击败了 300B 词元训出来的 175B 模型。
+- "计算最优比例同样也是推理部署最省钱的比例。" 计算最优只让单位训练算力的损失最低；推理成本直接正比于模型尺寸 N，因此生产模型普遍刻意过训练。
+- "预测连续损失没意义，因为模型能力都是突然涌现的。" 底层连续损失完全平滑可预测，基准分数上的陡跳大多只是离散评分器制造的假象。
 
 ## Taught in
 
-The [scaling laws lesson](../../../phases/07-transformers-deep-dive/13-scaling-laws/) gives the law, the optimal split and the case for over-training.
+课程 [缩放定律](../../../phases/07-transformers-deep-dive/13-scaling-laws/) 给出了幂律公式、计算最优比例以及刻意过训练的商业逻辑。

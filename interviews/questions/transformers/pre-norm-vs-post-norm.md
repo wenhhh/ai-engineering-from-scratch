@@ -1,6 +1,6 @@
 ---
 id: pre-norm-vs-post-norm
-title: Why the norm moved in front of the sublayer
+title: 为什么归一化层搬到了子层前面？
 card: transformers
 kind: tradeoff
 level: 2
@@ -16,56 +16,56 @@ related: []
 updated: 2026-11-03
 ---
 
-The 2017 paper placed the layer normalization after the residual add. Almost every model since about 2019 places it before the sublayer. What changed, how would you demonstrate the difference in one afternoon, and what does RMSNorm change on top of that?
+2017 年的论文把层归一化放在残差相加之后，而自 2019 年起几乎所有模型都把它放到了子层前面。究竟发生了什么变化？你如何在一下午之内用实验演示两者的差别？RMSNorm 在此基础上又改了什么？
 
 ## Short answer
 
-Post-norm sends the gradient of the skip path through a normalization at every layer, so at depth the gradient shrinks and the run needs a warmup schedule to survive. Pre-norm keeps the skip path unnormalized, so the gradient reaches the embeddings cleanly and a deep stack trains without warmup tricks. Demonstrate it by stacking twelve layers of each variant with the same initialization and printing the gradient norm at the embedding after one backward pass. RMSNorm then drops the mean subtraction, one fewer operation, with the same stability in practice.
+后归一化会让残差主干路径上的梯度在每一层都经过一次归一化，因此层数变深时梯度会持续衰减，训练必须依赖学习率热身调度才能存活。前归一化则保持残差主干路径不被归一化，梯度能够顺畅直达嵌入层，深层网络无需热身技巧也能稳定训练。演示方法很简单：用相同初始化各自堆叠十二层两种变体，执行一次反向传播后打印嵌入层的梯度范数即可。RMSNorm 则进一步去掉了减均值步骤，减少一次运算并在实践中保持同等稳定性。
 
 ## Full answer
 
-### The two placements
+### 两种放置位置
 
 ```text
 pre-norm:   x + sublayer(LN(x))
 post-norm:  LN(x + sublayer(x))
 ```
 
-Same shapes, different training behavior. In the post-norm block the residual add is followed by the norm, so the signal that flows down the stack is normalized at each layer and the gradient that flows back must pass through every norm. At a depth of twelve and a learning rate of `3e-4` that gradient shrinks fast enough to need warmup. In the pre-norm block the norm sits inside the branch, before attention and before the MLP, and the skip path carries the raw signal.
+张量形状完全一样，训练动态却大不相同。在后归一化模块中，残差相加之后紧跟着归一化，因此沿网络向下传递的信号每层都要被重新归一化，反向传回的梯度也必须穿过每一层的归一化算子。在十二层深度和 `3e-4` 学习率下，梯度衰减得太快，必须靠热身才能稳住训练。而在前归一化模块中，归一化待在分支内部，位于注意力和多层感知机之前，跳跃连接主干则原封不动地传递原始信号。
 
-### The afternoon experiment
+### 一下午验证实验
 
-1. Build a six-layer or twelve-layer stack with a `pre_ln` flag.
-2. Feed the same random input to both variants with identical weights.
-3. Run one backward pass and print the gradient norm at the embedding.
+1. 编写一个通过 `pre_ln` 标志切换的六层或十二层堆叠网络。
+2. 用完全相同的权重初始化和同一批随机输入分别喂给两种变体。
+3. 运行一次反向传播，打印嵌入层处的梯度范数。
 
-The pre-norm stack shows an embedding gradient about an order of magnitude larger than the post-norm stack at the same learning rate.
+在相同学习率下，前归一化堆叠在嵌入层得到的梯度范数比后归一化高出约一个数量级。
 
-### What pre-norm needs that post-norm did not
+### 前归一化新增的必需组件
 
-A final norm before the output head. The residual stream is unnormalized in a pre-norm model, so the head needs one normalization at the end.
+在输出头之前加一层最终归一化。因为前归一化模型的残差流本身未做归一化，输出头在最后需要一次归一化来定标。
 
 ### RMSNorm
 
-LayerNorm subtracts the mean and divides by the standard deviation. RMSNorm divides by the root mean square and skips the mean subtraction. It is one operation cheaper and is empirically at least as stable, which is why the modern block uses it.
+LayerNorm 会先减去均值再除以标准差。RMSNorm 直接除以均方根，跳过了减均值步骤。它少了一步运算，且在经验上至少同样稳定，这正是现代模块普遍采用它的原因。
 
-### Where dropout goes
+### Dropout 应该放在哪里
 
-After the attention softmax, on the attention output before the residual add, and after the second linear of the MLP. Never on the skip path itself, because that breaks the additive identity that lets the gradient flow at depth.
+放在注意力 softmax 之后、注意力输出接入残差相加之前，以及多层感知机第二个线性层之后。绝不要放在跳跃连接主干路径本身上，因为那会破坏让梯度在深层顺畅流通的恒等相加通道。
 
 ## Follow-ups
 
-- **Level 2:** Where exactly does the norm sit in a pre-norm block? Expected: inside each residual branch, before attention and before the MLP, plus one final norm before the head.
-- **Level 3:** Why does a pre-norm model need a final norm when a post-norm model does not? Expected: the pre-norm skip path is unnormalized, so the head would see an unbounded stream without it.
-- **Level 3:** Your six-layer post-norm model trains fine and the twenty-four-layer version diverges. Why? Expected: the skip-path gradient attenuates at every norm, and the effect compounds with depth; add warmup or switch to pre-norm.
-- **Level 4:** What would convince you to keep LayerNorm instead of RMSNorm? Expected: a measured quality or stability difference on your own run; the lesson's evidence is that RMSNorm matches it while being cheaper.
+- **Level 2:** 在前归一化模块中，归一化层究竟摆在什么位置？ Expected: 摆在每个残差分支内部，分别位于注意力和多层感知机之前，另外在输出头之前加一层最终归一化。
+- **Level 3:** 为什么前归一化模型需要最终归一化，而后归一化模型不需要？ Expected: 前归一化的跳跃连接路径未经归一化，如果没有最终归一化，输出头就会面对数值范围无界的残差流。
+- **Level 3:** 六层后归一化模型训练正常，但二十四层版本直接发散了，为什么？ Expected: 跳跃路径的梯度在每一层归一化都会衰减，随深度呈复利式放大；要么加学习率热身，要么换成前归一化。
+- **Level 4:** 什么证据会说服你保留 LayerNorm 而不用 RMSNorm？ Expected: 在你自己的训练任务上实测出明确的质量或稳定性差异；课程给出的证据是 RMSNorm 效果持平且计算更省。
 
 ## Wrong answers
 
-- "The two placements compute the same function in a different order." The composition differs: one normalizes the stream, the other normalizes only the branch input.
-- "Warmup is a learning-rate detail unrelated to the norm." The lesson ties the need for warmup directly to the post-norm gradient path.
-- "RMSNorm needs the mean to be stable." It omits the mean on purpose and matches LayerNorm in practice.
+- "两种位置只是计算顺序不同，算出的函数完全一样。" 两者的复合函数根本不同：一个归一化整条主流，另一个只归一化分支输入。
+- "学习率热身只是调参细节，与归一化位置无关。" 课程直接把后归一化对热身的强依赖归因于其梯度通路特性。
+- "RMSNorm 需要减均值才能保证稳定。" 它有意省去了均值计算，在实践中表现与 LayerNorm 相当。
 
 ## Taught in
 
-The [full transformer lesson](../../../phases/07-transformers-deep-dive/05-full-transformer/) explains the move to pre-norm and RMSNorm, and the [block capstone](../../../phases/19-capstone-projects/34-transformer-block/) builds both variants and measures the gradient.
+[完整 Transformer 课程](../../../phases/07-transformers-deep-dive/05-full-transformer/)解释了向 Pre-Norm 与 RMSNorm 的演进，[模块实战项目](../../../phases/19-capstone-projects/34-transformer-block/)则亲自构建了两种变体并实测了梯度变化。

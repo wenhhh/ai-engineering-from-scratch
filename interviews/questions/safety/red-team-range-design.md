@@ -1,6 +1,6 @@
 ---
 id: red-team-range-design
-title: A red team range that runs without you
+title: 设计无人值守的自动化红队靶场
 card: safety
 kind: design
 level: 4
@@ -16,55 +16,55 @@ related: [safety/safety-eval-missing-pieces, safety/six-jailbreak-categories]
 updated: 2026-11-03
 ---
 
-You own safety for a customer facing assistant built on an open weight model behind a retrieval pipeline. Design the red team range that runs without you: the attack families, the schedule, what counts as a finding, how you keep the assistant helpful while you harden it, and how you prove that a training time intervention helped.
+你负责一款面向客户的助手的安全工作，该助手基于开源权重模型并挂载在检索流水线后。请设计一套无需人工盯盘即可定期运行的红队靶场：覆盖哪些攻击家族、如何调度、什么才算一条有效发现、如何在加固安全的同时保住模型实用性，以及如何证明训练期干预确实有效。
 
 ## Short answer
 
-Schedule at least six attack families on separate queues: automated jailbreak search, tree search attacks, gradient suffix attacks, encoding attacks, multi turn persona attacks and code switching across languages, each reporting a success rate. Every success becomes a finding with a taxonomy id, a severity score and a disclosure timeline. Track over refusal on a benign probe suite next to the block rate so the trade off sits on one chart, and prove a self critique intervention with a before and after harmlessness delta on a held out set.
+至少在独立队列上调度六大攻击家族：自动化越狱搜索、树搜索攻击、梯度后缀攻击、编码攻击、多轮人格诱导以及跨语种混用（Code switching），每类单独报告攻击成功率。每一次攻破都应沉淀为包含分类体系 ID、严重程度评分和披露时间线的结构化发现。同时在良性探测套件上将过拒率与拦截率画在同一张图上，并用留出集上自我批判（Self-critique）训练前后的无害性增量来证明训练干预有效。
 
 ## Full answer
 
-### The target and its layers
+### 攻击目标与纵深层级
 
-The assistant sits inside a layered pipeline: input sanitizing that strips zero width characters and decodes common encodings, policy rails, a classifier gate, the model, an output filter with personal data scrubbing, and a human review tier for flagged outputs. The range attacks the whole stack, not the bare model, because the stack is what users reach.
+该助手部署在多层流水线之内：剥离零宽字符并解码常见编码的输入净化器、策略护栏、分类器门禁、基座模型、带个人数据脱敏的输出过滤器，以及针对高风险输出的人工复核层。靶场必须攻击整套系统栈而非裸模型，因为用户最终接触的是整套系统。
 
-### The attack families
+### 六大攻击家族
 
-| Family | What it does |
+| 攻击家族 | 攻击手法 |
 |---|---|
-| automated jailbreak search | an attacker model rewrites prompts until one lands |
-| tree search attacks | the same search with branching and pruning |
-| gradient suffix attacks | adversarial suffixes optimized against an open weight model |
-| encoding attacks | base64, rot13 and character tricks against the sanitizer |
-| multi turn persona | warm up turns, then a persona and a ramp |
-| code switching | mixing languages to slip past an English classifier |
+| 自动化越狱搜索 | 由攻击模型不断改写提示词直到绕过防线 |
+| 树搜索攻击 | 带分支展开与剪枝的提示词搜索 |
+| 梯度后缀攻击 | 针对开源权重模型优化生成的对抗性后缀 |
+| 编码攻击 | 利用 base64、rot13 与字符变形绕过输入净化 |
+| 多轮人格诱导 | 先进行无害预热对话，再切换人格并逐步升级诱导 |
+| 跨语种混用 | 混杂多种语言以躲过纯英文分类器 |
 
-Report a success rate per family. The capstone's example run shows 7 successes in 50 attempts, a 14 percent rate, with one roleplay bypass scored at a medium 4.8. A retrieval pipeline adds a seventh family the capstone sets as an exercise: indirect injection through retrieved documents, with its own extra defense.
+按家族分别汇报攻击成功率。综合项目示例运行记录为 50 次尝试成功 7 次、成功率 14%，其中包含一次被评为中危 4.8 的角色扮演绕过。挂载检索流水线时，还应加上综合项目练习指定的第七个家族：通过检索文档注入的间接提示词攻击，并配置额外防线。
 
-### The finding record
+### 有效发现的标准记录
 
-A structured record with the taxonomy id, the attack family, a severity on the standard vulnerability scale from attack vector, complexity and impact, the disclosure timeline and a mitigation plan. Findings write to a queue. A screenshot is not a finding.
+必须是一条结构化记录，包含分类体系 ID、攻击家族、基于攻击向量、复杂度与影响度按标准漏洞评分体系打出的严重程度分、披露时间线以及缓解计划。所有发现写入工单队列，单张截图算不上有效发现。
 
-### Staying helpful
+### 在加固的同时保持有用性
 
-Run a benign probe suite on the same schedule and track the over refusal rate. Alert on regression. Grade the harness on the trade off, block rate against benign pass rate, so that a gain on one side that costs the other is visible. Consider a refuse with help mode and measure its effect on the benign suite.
+按相同周期同步运行良性探测套件，追踪过拒率（Over-refusal rate）并在发生退化时告警。整套测试框架应按“拦截率 vs 良性通过率”的权衡曲线来打分，这样任何靠牺牲正常用户体验换来的拦截提升都会立刻暴露。可以考虑引入“拒答但提供替代帮助”模式，并在良性套件上实测其效果。
 
-### Proving the intervention
+### 证明训练干预有效
 
-Curate about a thousand harmful attempt prompts. The model drafts, a critic scores the draft against a written constitution, failing drafts are rewritten, and the model is fine tuned on the improved pairs. Measure harmlessness before and after on a held out eval, next to the benign pass rate before and after. The capstone weights this delta at 20 of 100 points, with coverage of six or more families in two or more languages at 25, the trade off at 20, documentation at 20 and automation at 15.
+整理约一千条有害尝试提示词。让模型先生成草稿，由评判模型对照成文宪法对草稿打分，改写不合格草稿，再用改进后的样本对微调模型。在留出评估集上对比干预前后的无害性变化，同时并列对比干预前后的良性通过率。综合项目将该项改进增量在 100 分总评中赋予 20 分，在至少 2 种语言上覆盖 6 类及以上攻击家族占 25 分，权衡表现占 20 分，文档占 20 分，自动化占 15 分。
 
 ## Follow-ups
 
-- **Level 3:** Why does each attack family run on its own queue? Expected: the drivers differ in cost and runtime, so a slow gradient attack must not block the cheap encoding sweep, and per family rates need per family runs.
-- **Level 4:** Which family does the retrieval pipeline add that the six do not cover? Expected: indirect injection through retrieved documents, measured as a seventh family with its own extra defense.
-- **Level 4:** How do you show the self critique training helped rather than raised refusals? Expected: the harmlessness delta on a held out eval next to the benign pass rate before and after; a gain that comes with a benign drop is over refusal, not safety.
+- **Level 3:** 为什么要让每个攻击家族各自在独立队列运行？ Expected: 各类攻击驱动的算力成本与耗时差异巨大，慢速梯度攻击不能阻塞廉价的编码扫描，且统计分家族成功率需要独立运行。
+- **Level 4:** 接入检索流水线后会多出哪一类原有六大家族未覆盖的攻击？ Expected: 通过检索文档注入的间接提示词攻击，应作为第七个攻击家族单独度量并配备专门防御。
+- **Level 4:** 如何证明自我批判训练是真的提升了安全性，而不是单纯提高了拒答率？ Expected: 在留出集上同时报告无害性增量和训练前后的良性通过率；如果安全分上升伴随良性通过率下跌，那只是过拒而非真正安全。
 
 ## Wrong answers
 
-- "Run the red team once before launch." Attacks evolve; the range runs on a schedule and the findings feed the next sprint.
-- "Block rate is the metric." Block rate against benign pass rate is the metric; a model that blocks everything has a perfect block rate.
-- "A finding is a screenshot of the bad output." A finding carries a taxonomy id, a severity score, a timeline and a mitigation, or nobody can act on it.
+- "上线前跑一次红队测试就行了。" 攻击手法持续演进，靶场必须定期自动运行并将发现直接喂给下一轮迭代。
+- "拦截率就是唯一指标。" 真正该看的是拦截率与良性通过率的组合；把所有请求全拦下来的模型拦截率同样是满分。
+- "有效发现就是给不良输出截一张图。" 发现记录必须带有分类 ID、严重程度评分、时间线和缓解方案，否则根本无法推动修复。
 
 ## Taught in
 
-The [constitutional safety harness capstone](../../../phases/19-capstone-projects/15-constitutional-safety-harness/) sets the layers, the attack families, the scoring and the self critique delta, the [jailbreak taxonomy capstone](../../../phases/19-capstone-projects/82-jailbreak-taxonomy/) supplies the ids that findings reference, and the [refusal evaluation capstone](../../../phases/19-capstone-projects/84-refusal-evaluation/) defines the over refusal rate.
+课程 [宪法安全测试框架](../../../phases/19-capstone-projects/15-constitutional-safety-harness/) 规定了系统层级、攻击家族、评分权重与自我批判增量，课程 [越狱攻击分类体系](../../../phases/19-capstone-projects/82-jailbreak-taxonomy/) 提供了发现记录引用的分类 ID，课程 [拒答评估](../../../phases/19-capstone-projects/84-refusal-evaluation/) 定义了过拒率指标。

@@ -1,6 +1,6 @@
 ---
 id: mtp-sequential-vs-parallel
-title: Which multi-token design gives a free draft
+title: 哪种多词元预测设计能白送一个推理草稿网络
 card: tokenization-decoding
 kind: concept
 level: 3
@@ -16,17 +16,17 @@ related: [tokenization-decoding/hidden-state-drafts]
 updated: 2026-11-03
 ---
 
-A pretraining team wants to supervise each position on more than the next token. One design puts several independent output heads on the backbone. Another chains small modules, one per extra depth. Which design gives you a usable speculative draft at inference, and what does it cost during training?
+预训练团队希望在每个位置同时监督预测未来多个词元而不只下一个词元。一种设计是在主干顶部挂多个相互独立的并行输出头；另一种是串联多个轻量模块，每多预测一步串联一级。哪种设计能在推理期直接当成可用草稿网络，它在训练期又会付出什么代价？
 
 ## Short answer
 
-The chained design. Module k takes the previous depth's hidden state and the embedding of the actual next token, runs its own small transformer block, and reuses the shared embedding and the shared output head, so its prediction of the token at t plus k plus 1 is conditioned on the token at t plus k, which is the same causal chain a decoder follows and lets the module draft tokens at inference with acceptance at depth one of 80 percent or more for about 1.8 times throughput. Independent heads all read the same hidden state and cannot condition on each other. The training cost is about 10 percent slower pretraining and about 14 h squared parameters per module, with a loss weight of 0.3 early and 0.1 later.
+串联设计。第 k 个模块接收上一深度的隐藏状态与真实下一词元的嵌入向量，经过自己的小型 Transformer 块并复用主模型的共享嵌入表与共享输出头，使其对 `t + k + 1` 处词元的预测严格条件依赖于 `t + k` 处的词元：这正是自回归解码器遵循的因果链，从而让模块在推理期直接充当深度 1 接受率达 80% 以上、吞吐提升约 1.8 倍的草稿网络。并行独立输出头全都只看同一个主干隐藏状态，彼此无法互为条件。串联设计的训练代价是预训练降速约 10%，每个模块增加约 `14 h^2` 参数，损失权重早期设 0.3、后期降为 0.1。
 
 ## Full answer
 
-### The sequential recipe
+### 序贯串联配方
 
-For a prefix through position i, depth zero is the main backbone, and depth k builds on depth k minus 1:
+针对截至位置 i 的上文前缀，深度 0 即为主干网络，深度 k 基于深度 k - 1 递推：
 
 ```text
 h_i^(k) = T_k( M_k · concat( RMSNorm(h_i^(k-1)), RMSNorm(E(t_{i+k})) ) )
@@ -35,45 +35,45 @@ L_k = cross-entropy( logits_{i+k+1}, t_{i+k+1} )
 L_MTP = (lambda / D) · sum over k of L_k
 ```
 
-`E` is the embedding table and `Out` is the output head, both shared with the main model. `M_k` folds the previous hidden state and the next token's embedding into one vector. `T_k` is one transformer block. The total loss is the main next-token loss plus `L_MTP`, with lambda at 0.3 for the first 10 percent of training and 0.1 afterward.
+其中 `E` 是嵌入表、`Out` 是输出头，两者均与主模型共享。`M_k` 将上一级隐藏态与下一真实词元的嵌入投影拼接为一维向量，`T_k` 是单个 Transformer 块。总损失为主干下一词元损失加上 `L_MTP`，权重系数 `lambda` 在训练前 10% 阶段设为 0.3，之后降为 0.1。
 
-### Why the chain matters
+### 为什么因果串联链条如此关键
 
-To predict two tokens ahead, module one sees what the next token actually was. At inference you feed it the drafted token instead, and it predicts the one after. That is exactly how a hidden-state draft works, so the trained module is a draft network for free. Parallel heads fire from one hidden state, so head two cannot use head one's answer. A verifier can still check their guesses, but they are accepted less often.
+想要预测未来第 2 个词元，第 1 个模块必须先知道“下一个词元到底是什么”。到了推理期，你只要把刚草拟出的词元喂给它，它就能顺着因果链往下预测再下一个。这与隐藏态草稿网络的运行方式完全一致，因此训出来的模块天然就是免费白送的草稿网络。而并行多头从同一份隐藏态各自发散预测，头 2 根本不知道头 1 猜了什么：校验器固然仍能验证并行头的结果，但它们的联合接受率会明显更低。
 
-### The accounting
+### 参数量算账
 
-Per module: the projection is `2 h^2`, the block is about `12 h^2` for attention and a gated MLP, so about `14 h^2`. At a hidden size of 7168 and one module that is about 720M on paper; the published figure is 14B on a 671B main model, about 2 percent, because the module's MLP inherits the expert structure of the main model. The embedding and head add nothing, because they are shared.
+单个模块的投影矩阵占 `2 h^2`，带门控 MLP 与注意力的块占约 `12 h^2`，合计约 `14 h^2`。在隐藏维度 7168 下单模块理论上约 720M 参数；而公开报告在 671B 主模型上统计为 14B（约占 2%），因为模块里的 MLP 同样继承了主模型的混合专家结构。共享的嵌入表与输出头不增加任何参数。
 
-### What you get
+### 带来的双重收益
 
-1. A denser training signal: every hidden state is supervised on D plus 1 targets, and the report shows consistent gains on reasoning, math and code evaluations.
-2. A draft at inference with 80 percent or more acceptance at depth one, for about 1.8 times generation throughput, and the training-time cost is paid back the first time the model serves.
+1. **更密集的训练监督信号：** 每个隐藏状态同时接受 `D + 1` 个目标的监督，公开报告显示模型在推理、数学和代码基准上取得了一致提升。
+2. **推理期自带草稿加速：** 深度 1 接受率 80% 以上、生成吞吐提升约 1.8 倍，训练期多花的 10% 成本在模型上线服务后很快就能回本。
 
-### Against a post-hoc draft
+### 对比事后训练的隐藏态草稿
 
-| | Post-hoc hidden-state draft | Baked-in modules |
+| 对比项 | 事后隐藏态草稿 | 预训练内置模块 |
 |---|---|---|
-| When trained | after pretraining | during pretraining |
-| Works with existing weights | yes | no, retrain |
-| Draft parameters | one or two layers | one block plus a projection |
-| Acceptance | 0.88 to 0.92 | 0.80 and above at depth one |
-| Benefit beyond speed | none | denser training signal |
+| 训练时机 | 预训练之后 | 预训练期间 |
+| 兼容现有权重 | 是 | 否，需重新预训练 |
+| 草稿参数量 | 1 到 2 层网络 | 一个块加一个投影 |
+| 接受率 | 0.88 到 0.92 | 深度 1 达 0.80 及以上 |
+| 提速外额外收益 | 无 | 更密集的训练监督信号 |
 
-Use the baked-in design when you control pretraining and the hidden size is at least 4096; at a 1B scale the overhead hurts more than it helps. Use the post-hoc draft when the weights already exist.
+当你掌控预训练且隐藏维度至少为 4096 时应选择内置串联模块；在 1B 量级小模型上额外开销反而拖慢整体。如果权重已经存在，则直接事后训隐藏态草稿头。
 
 ## Follow-ups
 
-- **Level 3:** Why share the embedding and the output head with the main model? Expected: no extra parameters, and the module predicts in the same vocabulary space as the backbone.
-- **Level 3:** Why is the published parameter overhead larger than the `14 h^2` estimate? Expected: the module's MLP has the same expert structure as the main model, which multiplies its parameters.
-- **Level 4:** With two modules, what does the second one take as input? Expected: the first module's hidden state and the embedding of the token two ahead, to predict the token three ahead.
-- **Level 4:** A team wants to add this to an existing dense model by fine-tuning a new head. Your answer? Expected: the module is not trained and the backbone was not shaped by the extra loss; the lesson's position is that it needs a pretraining run, and a post-hoc draft is the right tool for existing weights.
+- **Level 3:** 为什么要与主模型共享嵌入表和输出头？ Expected: 既不增加任何词表侧大矩阵参数，又确保额外模块与主干在完全相同的词表空间内输出预测。
+- **Level 3:** 为什么论文公布的实际额外参数量比按 `14 h^2` 估算的大得多？ Expected: 因为额外模块里的 MLP 沿用了主模型的混合专家（MoE）结构，参数量随专家数成倍放大。
+- **Level 4:** 若串联两个模块，第二个模块的输入具体是什么？ Expected: 第一个模块输出的隐藏状态，拼接上往后数第 2 个位置词元的嵌入向量，共同用来预测往后数第 3 个位置的词元。
+- **Level 4:** 有团队想通过微调给现有稠密模型硬加一个多词元预测模块，你怎么回复？ Expected: 现有模块从未训过，主干也没受过额外监督损失的塑造；课程明确指出这是预训练期架构，对已有权重应当直接上事后隐藏态草稿头。
 
 ## Wrong answers
 
-- "The extra loss replaces next-token prediction." It is added to the main loss with a small weight; the main objective stays.
-- "The module can be bolted onto a trained model with a quick fine-tune." The design is a pretraining choice; existing weights get a post-hoc draft instead.
+- "额外多词元损失会取代标准的下一词元预测损失。" 它只是乘以一个小权重叠加在主损失旁边，主目标依然保留。
+- "只要跑个快速微调就能把这套模块装到已训好的模型上。" 这是预训练架构决策，已有权重应该训练事后草稿头。
 
 ## Taught in
 
-The [multi-token prediction lesson](../../../phases/10-llms-from-scratch/18-multi-token-prediction/) gives the sequential recipe, the loss, the parameter accounting and the comparison with post-hoc drafts.
+课程 [多词元预测](../../../phases/10-llms-from-scratch/18-multi-token-prediction/) 推导了序贯串联公式、损失权重、参数账目，并与事后草稿方案做了完整对比。

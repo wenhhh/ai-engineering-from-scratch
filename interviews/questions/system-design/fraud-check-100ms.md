@@ -1,6 +1,6 @@
 ---
 id: fraud-check-100ms
-title: A payment fraud check inside a hundred milliseconds
+title: 100 毫秒内完成支付反欺诈实时风控
 card: system-design
 kind: design
 level: 3
@@ -16,64 +16,64 @@ related: [system-design/batch-vs-online-serving-choice, system-design/drift-moni
 updated: 2026-11-03
 ---
 
-A payment service must approve, review or block each payment within 100 ms, at 400 requests per second at peak. Fraud labels arrive as chargebacks weeks later. Design the system: the task, the serving mode and its sizing, the data and label plan, the rollout, the failure defaults, and the two things that will quietly break it after launch.
+一个支付系统必须在 100 ms 内对每笔付款做出放行、人工复核或拦截决定，峰值流量为每秒 400 次请求。欺诈标签要几周后才通过拒付（Chargeback）回流。请设计整套系统：建模任务、服务模式与容量估算、数据与标签方案、灰度发布、故障兜底，以及上线后最容易悄悄拖垮系统的两大隐患。
 
 ## Short answer
 
-The task is binary classification of fraud probability with two thresholds that split the score into approve, review and block, served online because the decision needs the data of the request. At 400 requests a second and 50 ms per request about 20 requests are in flight at any moment, so the service is small, and the budget leaves room for a feature fetch plus the model. Chargeback labels come weeks after the payment, so training uses a time split and features that exist at payment time, and the rollout goes shadow, then canary on a small share, with the heuristic rule as the default on timeout. The two quiet failures are the feedback loop, where blocked payments never get a label, and concept drift, where the same basket changes its fraud risk and only outcome monitors see it.
+该任务是预测付款欺诈概率的二分类问题，并用两个阈值把得分划分为放行、复核与拦截三档；由于决策高度依赖当笔交易请求数据，必须采用在线服务。按每秒 400 次请求、每次耗时 50 ms 算，同时在途处理请求只有约 20 个，服务规模并不大，且 100 ms 预算刚好容下一次在线特征拉取加模型推理。拒付标签滞后数周到达，因此训练必须按时间切分并只用支付瞬间已有的特征，发布走影子加小比例金丝雀并在超时时退回启发式规则。上线后两大静默隐患分别是：被拦交易永远拿不到标签造成的反馈闭环，以及输入不变但欺诈关系改变、唯有结果监控才能察觉的概念漂移。
 
 ## Full answer
 
-### Task and decision
+### 建模任务与决策
 
-| Question | Answer |
+| 问题 | 答案 |
 |---|---|
-| Prediction, per entity | Probability that this payment is fraud |
-| Decision | Approve, send to review, or block, inside 100 ms |
-| When, with what data | At the request, with the payment, the card history and the device |
-| Success | Fraud losses down with the approval rate as a guardrail |
+| 为哪个实体预测什么 | 当前这笔支付属于欺诈的概率 |
+| 决策动作 | 在 100 ms 内决定放行、送审或拦截 |
+| 何时触发、依据什么数据 | 交易请求瞬间，结合订单金额、卡历史记录与设备信息 |
+| 成功标准 | 在守住正常交易通过率护栏的前提下降低欺诈资损 |
 
-### Serving and sizing
+### 服务选型与容量测算
 
-Batch cannot serve this: the staleness limit is zero because the payment did not exist a minute ago. Online inference fetches features and runs the model inside the budget. Little's law sizes it: throughput times latency is the number in progress, so 400 requests a second at 50 ms each is 20 requests in flight, far below what two replicas handle. The p99, not the mean, must stay under the budget; a p99 of 100 ms means 99 of 100 requests finish in time.
+批处理无法胜任：一分钟前这笔交易根本还不存在，陈旧度上限为零。在线推理在预算内完成特征抓取与模型打分。根据利特尔法则（Little's Law），吞吐量乘以平均耗时等于在途并发数，因此 400 QPS 乘以 50 ms 等于 20 个并发请求，两台高可用副本就能轻松扛住。注意必须盯紧 p99 而非平均延迟：p99 不超过 100 ms 才意味着每 100 笔里有 99 笔按时完成。
 
-### Data and labels
+### 数据与标签治理
 
-Chargebacks arrive weeks after the payment, so the outcome of recent traffic is unknown. Train on a time split with the most recent labeled period held out. Every feature must exist at payment time; anything written after the outcome, such as a dispute flag, leaks the label.
+拒付需要几周才会回流，因此最近一段流量根本不知道真实结局。训练集必须按时间切分并留出最近一段已落定标签的数据作测试。所有特征必须在支付时刻就已经存在；诸如事后产生的争议标记绝不能入模，否则构成未来信息泄漏。
 
-### Rollout
+### 渐进式发布
 
-Shadow: score live payments and log, never act; compare latency, error rate and score distribution with the current rule. Canary: act on a small share, often 1 to 5 percent, widen in steps, roll back by configuration when a guardrail moves. Then measure losses against a holdout.
+先上影子模式：对真实支付打分记日志但不介入裁决，对比延迟、报错率及与现行规则的分数分布差异。接着金丝雀放量：对 1% 到 5% 的流量实际执行裁决，逐步扩大，一旦护栏指标异常通过配置立刻回滚。最终用随机留出对照组的实测资损验证效果。
 
-### Failure defaults
+### 四类故障默认兜底
 
-- Model times out: apply the heuristic baseline the team already uses.
-- A feature is missing or out of range: use its documented default and log it.
-- A new card with no history: the rule or the population average.
-- The score distribution moves suddenly: pause automatic blocks and page a person.
+- 模型调用超时：直接退回团队现有的启发式规则基线。
+- 特征缺失或越界：填入文档约定的默认值并记日志。
+- 无历史的新卡：套用规则或群体均值默认值。
+- 分数分布突发剧烈偏移：暂停自动拦截并告警人工介入。
 
-### The two quiet failures
+### 上线后最危险的两大静默隐患
 
-1. The feedback loop. A blocked payment never gets a chargeback, so the retrained model sees fewer fraud examples from the region it blocks and slowly learns that region is safe. Give a small random share of payments a non-blocking decision and log the score and the action with every row, so later training can tell influenced data from clean data.
-2. Concept drift. Fraudsters change tactics, and payments that were safe start to charge back. Inputs look the same, so input monitors stay quiet; only the outcome monitor sees it, and only after the label delay. Prior drift, such as the fraud rate doubling during an attack, shows up earlier in the prediction monitor as a moving positive rate.
+1. **反馈闭环：** 被拦下的交易不会产生拒付，导致下个月重训时拦截区里的欺诈样本越来越少，模型误以为该区域很安全。对策是保留极小比例随机放行，并在每行记录分数与动作，以便重训区分干净样本与受干预样本。
+2. **概念漂移：** 欺诈分子翻新手法，原本安全的交易特征组合开始频繁拒付。输入分布完全没变，输入监控一片安静，只有等标签延迟结束后结果监控才能发现。若是攻击期间欺诈率翻倍引起的先验漂移，则能更早在预测监控的正预测比例上看到信号。
 
-### Monitoring
+### 分层监控
 
-System health at once, inputs and predictions at once, outcomes joined as chargebacks arrive and computed on the labeled part only. Alert policy with effect sizes, a corrected alpha and persistence, so the on-call person reads the alerts.
+系统健康、输入分布与预测分布实时产出；结果监控随拒付回流关联并只统计已落定标签的子集；告警配合效应量、校正后显著性水平及连续窗口持续性规则，避免值班人员麻木。
 
 ## Follow-ups
 
-- **Level 3:** Why does a time split matter more here than a random split? Expected: a random split leaks future tactics into training and overstates performance on the next month's fraud.
-- **Level 3:** The review queue grows after launch. Which guardrail caught it and what do you adjust? Expected: the review rate guardrail; move the review threshold, not the model.
-- **Level 4:** The random non-blocking share costs real fraud losses. How do you size it? Expected: as the smallest share that keeps enough labeled fraud examples from the blocked region to retrain; price it as the cost of clean data against the cost of a model that drifts blind.
-- **Level 4:** Retraining on the last quarter's labels after a tactic change makes the model worse. Why? Expected: concept drift; most of the labels still describe the old relation, so new labels must be collected before retraining helps.
+- **Level 3:** 为什么在这里按时间切分数据比随机切分关键得多？ Expected: 随机切分会把未来才出现的新型欺诈手法混进训练集，从而虚高评估模型在下个月的表现。
+- **Level 3:** 上线后人工复核队列突然暴涨，哪个护栏会最先报警？又该调哪里？ Expected: 复核率护栏会报警；应当调整“送审”阈值，而不是动模型本身。
+- **Level 4:** 随机放行一小部分交易会产生真金白银的资损，这个比例怎么定？ Expected: 取“刚好足够从被拦截区持续采集到可重训欺诈样本”的最小比例，把它当成用可控样本成本避免模型盲目漂移的保险费。
+- **Level 4:** 对方变换手法后，拿过去一季度全量标签重训模型反而更差，为什么？ Expected: 这是概念漂移；旧标签在数量上占绝对多数且教的都是旧规律，必须先攒够手法变化后的新标签再重训。
 
 ## Wrong answers
 
-- "Precompute fraud scores nightly for every card." The payment did not exist last night; the decision needs request-time data.
-- "Retrain weekly on all blocked and approved payments." Blocked payments have no outcome, so the training set drifts toward the model's own decisions.
-- "Watch feature drift and you will see the fraudsters change." Concept drift leaves inputs unchanged; only outcomes show it.
+- "每晚给每张银行卡预计算好欺诈分。" 交易当时根本还没发生，风控裁决必须用到请求时刻的金额、商户和设备实时上下文。
+- "每周拿所有拦截和放行的支付记录重训一次。" 被拦交易根本没有真实结果标签，这么训只会让模型越来越偏信自己过去的决策。
+- "盯紧特征分布漂移就能第一时间发现欺诈手法变化。" 概念漂移下输入分布可以毫无变化，只有真实结果回流才能暴露它。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) gives the latency budget, Little's law, the rollout stages and the feedback loop, and the [model monitoring lesson](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) explains the drift kinds and the label delay.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 阐述了延迟预算、利特尔法则、发布阶段与反馈闭环，课程 [模型监控与漂移](../../../phases/02-ml-fundamentals/20-model-monitoring-and-drift/) 解释了漂移类型与标签延迟机制。

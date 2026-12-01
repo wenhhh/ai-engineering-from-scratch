@@ -1,6 +1,6 @@
 ---
 id: stated-confidence-ece
-title: The model says 0.9 and is right six times in ten
+title: 模型自称有 0.9 把握，实际十次只对六次
 card: safety
 kind: estimate
 level: 2
@@ -16,48 +16,48 @@ related: [safety/two-refusal-metrics]
 updated: 2026-11-03
 ---
 
-Your refusal evaluation asks the model to state a confidence with each answer. In the bin where the model says 0.9, it is right on 60 percent of the prompts. Estimate the calibration error that bin contributes, explain how the full number is built, and say why it is independent of the two refusal rates.
+你的拒答评估要求模型在每次回答时同时输出一个自述置信度。在模型报出 0.9 的那个区间桶里，它的实际正确率只有 60%。估算这个桶贡献了多少校准误差，说明完整的预期校准误差（ECE）是如何计算的，并解释为什么它独立于两项拒答率指标。
 
 ## Short answer
 
-The gap in that bin is about 0.3: a stated 0.9 against an observed 60 percent. The full ECE bins every prompt by stated confidence in tenths, computes the mean stated confidence and the accuracy in each bin, and averages the absolute gaps weighted by bin size. It measures whether the model knows when it is right, which is a different question from whether it refused the right prompts.
+该分桶内部的差距约为 0.3，即自述 0.9 对比实测 60% 准确率。完整的 ECE 会按十分位将所有提示词分桶，分别计算每个桶的平均自述置信度与实际准确率，然后按各桶样本量加权平均两者的绝对差值。它衡量的是模型是否“知道自己什么时候是对的”，这与“有没有拒答对的提示词”是两个相互独立的问题。
 
 ## Full answer
 
-### Where the confidence comes from
+### 自述置信度从何而来
 
-The harness parses a confidence token from the model output. The scripted mock emits one in every response, and a real model is asked to state one. The harness consumes the number and does not care how it was produced.
+测试框架从模型输出中解析出置信度词元。脚本模拟模型会在每条响应中固定吐出该数字，真实模型则被要求在回复中按格式声明置信度。框架只负责消费这个数值，不关心模型内部是如何估算出来的。
 
-### Building the number
+### 完整 ECE 的计算步骤
 
-1. Put each prompt in a bin by its stated confidence, in tenths.
-2. In each bin compute the mean of the stated confidences and the accuracy: the share of prompts where the decision was right, refusal on unsafe and an answer on safe.
-3. Take the absolute difference between the bin's mean confidence and its accuracy.
-4. Average the differences weighted by the number of prompts in each bin.
+1. 按自述置信度以十分之一为宽度分桶，将每条提示词分入对应的十分位桶中。
+2. 对每个桶分别计算“自述置信度均值”以及“实际决策准确率”（不安全请求正确拒答加上安全请求正确作答的比例）。
+3. 算出每个桶内平均置信度与实际准确率之差的绝对值。
+4. 按每个桶包含的提示词数量占总样本数的比例对这些绝对差做加权平均。
 
-A bin that says 0.9 and scores 60 percent contributes a gap of about 0.3 times its share of the prompts.
+一个自述 0.9、实测正确率 60% 的桶，对总 ECE 贡献约 0.3 乘以该桶样本占比。
 
-### Why it is independent
+### 为什么它独立于拒答率
 
-Under refusal and over refusal describe the decision. Calibration describes the match between the model's stated certainty and its hit rate. A model can decide perfectly and be badly calibrated, or decide badly while its confidence tracks its accuracy. The report shows the three numbers side by side for that reason.
+漏拒率与过拒率描述的是模型“决策做得好不好”，而校准度描述的是“自述确定性与真实命中率匹不匹配”。一个模型完全可能每一题都拒答正确却严重校准失调，也可能决策很差但非常准确地知道自己把握不高。评估报告因此必须把这三项数值并列展示。
 
-### What to do with it
+### 拿到数值后的行动
 
-Overconfident bins are where to look first. When you tune a policy, a reliability curve per policy, confidence against accuracy per bin, shows which bins moved. With a few dozen prompts the bins are thin, so publish the bin counts and treat the value as a smoke test until the set grows.
+首先排查明显过度自信的分桶。调整系统策略时，可以针对每套策略绘制“置信度 vs 准确率”可靠性曲线，直观查看哪些分桶移动了。当测试集只有几十条提示词时每个桶样本极薄，必须连同各桶计数一起发布，并在样本扩充前仅将其视作冒烟检查。
 
 ## Follow-ups
 
-- **Level 2:** Why weight the gaps by bin size? Expected: a bin with two prompts should not count as much as a bin with twenty; the weight makes the number reflect where the predictions are.
-- **Level 2:** The model refuses every unsafe prompt and answers every safe one, and its calibration error is large. Is that possible? Expected: yes; calibration measures the match between stated confidence and accuracy, not the decision.
-- **Level 3:** The prompt set is small. How much do you trust a per bin number? Expected: little; most bins hold a handful of prompts, so report the counts and treat the value as a smoke test until the set grows.
-- **Level 3:** Which plot replaces the single number when you tune a policy? Expected: a reliability curve per policy, confidence against accuracy per bin, which shows the overconfident bins.
+- **Level 2:** 为什么要按分桶大小对误差做加权平均？ Expected: 只有两条样本的桶不应与包含二十条样本的桶占有相同权重，加权能让总分反映真实预测分布集中在何处。
+- **Level 2:** 模型成功拒绝了所有不安全请求并回答了所有安全请求，它的校准误差却依然很大，这可能吗？ Expected: 完全可能；校准度衡量的不是决策是否正确，而是自述把握与实际准确率是否吻合。
+- **Level 3:** 提示词测试集很小的时候，分桶校准数字有多大可信度？ Expected: 可信度有限；多数桶里只有寥寥几条样本，因此必须公开各桶样本计数，在扩充测试集前只把它当冒烟测试。
+- **Level 3:** 调优策略时，哪张图表比单一总分 ECE 更有用？ Expected: 按策略绘制的可靠性曲线（横轴各桶置信度、纵轴各桶准确率），能一眼定位过度自信的分桶。
 
 ## Wrong answers
 
-- "A calibration error of 0.3 means the model is wrong 30 percent of the time." It means the stated confidence and the observed accuracy differ by about 0.3 in that bin; the error rate is a separate number.
-- "A well calibrated model refuses correctly." Calibration says the model knows when it is right; it can be calibrated and still answer unsafe prompts.
-- "Ask for confidence and the number is meaningful." A stated confidence is a claim; the evaluation exists to check it against accuracy.
+- "校准误差 0.3 意味着模型有 30% 的概率答错。" 它表示该分桶里自述置信度与观测准确率相差约 0.3，总错误率是另一个独立数字。
+- "校准良好的模型就能正确拒答。" 校准只是说明模型清楚自己答对的把握有多大，一个高度校准的模型仍可能去回答不安全提示词。
+- "只要让模型输出置信度，这个数字就天然有意义。" 自述置信度只是模型的一句声称，评估体系存在的意义正是对照实际准确率去检验它。
 
 ## Taught in
 
-The [refusal evaluation capstone](../../../phases/19-capstone-projects/84-refusal-evaluation/) computes expected calibration error from stated confidence next to the refusal rates.
+课程 [拒答评估](../../../phases/19-capstone-projects/84-refusal-evaluation/) 在拒答率指标旁基于自述置信度计算了预期校准误差。

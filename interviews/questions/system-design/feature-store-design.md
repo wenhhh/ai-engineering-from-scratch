@@ -1,6 +1,6 @@
 ---
 id: feature-store-design
-title: Design a feature store that keeps training honest
+title: 设计防止训练数据泄漏的特征存储层
 card: system-design
 kind: design
 level: 2
@@ -16,63 +16,63 @@ related: [system-design/skew-triage, system-design/feedback-loop-clean-data]
 updated: 2026-11-03
 ---
 
-Design the feature layer for a churn model. Training needs the value of each feature for millions of user and time pairs. Serving needs the latest value for one user in a few milliseconds. Name the parts, explain how a training row gets its features, and show with the lesson's numbers what goes wrong without the right join.
+为流失预测模型设计特征存储层。训练阶段需要获取数百万组“用户 + 时间点”的特征值，在线服务阶段则需要在几毫秒内读取单个用户的最新特征值。请列出核心组件、解释训练样本如何关联特征，并用课程实测数据说明关联方式写错会出什么问题。
 
 ## Short answer
 
-One registry holds each feature definition with its entity, window, default, TTL and version, and both paths compute from it. An offline store keeps the full history with event timestamps for training and backfills; a materialization job copies the latest value per entity into an online key-value store with a TTL. A training row takes the latest feature row at or before its label time, inside the TTL. Without that point-in-time join the lesson's demo looks better offline, 0.948 against 0.893, and worse on new data, 0.763 against 0.876, because the newest snapshot leaks the answer.
+用唯一一份特征注册表保存每个特征的实体、时间窗口、默认值、TTL 和版本定义，训练与服务两条路径都从它计算。离线存储保留带事件时间戳的全量历史供训练和回溯回填；物化任务把每个实体的最新值同步到带 TTL 的在线键值存储。每条训练样本通过时间点关联（Point-in-time join）取标签时刻及之前、且未超过 TTL 的最新一条特征。若不做时间点关联，课程演示中模型离线分数看起来反而更高（0.948 对比 0.893），但在新数据上却大幅下跌（0.763 对比 0.876），因为最新快照把未来结果泄漏进了特征里。
 
 ## Full answer
 
-### The parts
+### 六大核心组件
 
-| Part | Job |
+| 组件 | 职责 |
 |---|---|
-| Registry | One definition per feature: entity, source, transformation, window, default, TTL, owner, version |
-| Offline store | Full history with event timestamps, read by training and backfills |
-| Point-in-time join | Pairs each label with the latest row at or before the label time, dropped if older than the TTL |
-| Materialization | Copies the latest values from offline to online |
-| Online store | Latest value per entity, read in milliseconds, refuses rows older than the TTL |
-| Skew check | Compares logged serving features with the training path for the same entity and time |
+| 特征注册表 | 每个特征一份权威定义：实体、数据源、变换逻辑、窗口、默认值、TTL、负责人、版本 |
+| 离线存储 | 保存带事件时间戳的全量历史，供训练与历史回填读取 |
+| 时间点关联 | 为每条标签匹配不晚于标签时刻的最新特征行，超出 TTL 则丢弃 |
+| 物化同步任务 | 将离线计算出的最新特征值拷贝进在线存储 |
+| 在线存储 | 按实体存储最新值，毫秒级读取，并拒绝返回已过 TTL 的陈旧行 |
+| 偏差校验 | 抽样比对在线服务日志记录的特征值与同实体同时刻的训练路径计算值 |
 
-### Two readers, one definition
+### 两个读取方，一份定义
 
-Training asks "what was the value for each of millions of entity and time pairs". Serving asks "what is the value for this entity now". Both read the same definition from the registry; no service keeps a private copy of the transformation. A change creates a new version, and old models pin the version they trained on.
+训练问的是“过去数百万组实体与时间点当时的特征值是多少”，在线服务问的是“这个实体现在的特征值是多少”。双方都读取同一份注册表定义，绝不允许某个服务私自拷贝变换代码。定义变更会生成新版本号，旧模型继续钉死在训练时绑定的版本上。
 
-### The join
+### 时间点关联（As-of Join）的四步规则
 
-1. Find the feature rows of the same entity.
-2. Keep rows whose event timestamp is at or before the label time.
-3. Take the latest of those.
-4. Drop it if the label time minus its event time exceeds the TTL.
+1. 找到同一实体的所有特征记录。
+2. 过滤出事件时间戳早于或等于标签时刻的记录。
+3. 从中取时间最晚的那一条。
+4. 若“标签时刻减去该事件时间”超过 TTL，则舍弃该行改用默认值。
 
-A naive join on the entity alone returns the newest row for every label. For a churn label, the newest snapshot already counts the quiet days after the label day, so the feature contains the answer. The demo fits a rule on both training sets and tests on later labels: the naive join scores 0.948 offline and 0.763 on new data, the point-in-time join scores 0.893 offline and 0.876 on new data, and the leaked feature moved the threshold from 19 to 53 idle days.
+只按实体 ID 做朴素关联，会把每名用户的最新一行特征硬塞给所有历史标签。对于流失标签而言，最新快照已经统计了标签日之后那段静默未登录的天数，等于直接把答案写进了输入。演示在两套训练集上拟合规则并在后续标签上测试：朴素关联离线得 0.948、线上新数据跌至 0.763；时间点关联离线 0.893、线上稳在 0.876，且数据泄漏硬生生把模型学出的闲置天数阈值从 19 天扭曲成了 53 天。
 
-### TTL and defaults
+### TTL 与默认值
 
-With a TTL of 10 days, a read five days after the last snapshot returns it, and a read 20 days later returns the defaults because the row is too old. The default lives in the registry so both paths fill a missing value the same way.
+若某特征 TTL 为 10 天，在最近一次快照 5 天后读取仍能正常返回，而 20 天后再读就会因过期而返回默认值。默认值同样写在注册表里，确保离线和在线在缺失时填充完全一致。
 
-### Backfills and created time
+### 历史回填与创建时间
 
-A new feature has no history, so a backfill runs the definition at each past date and reads only events at or before that date. A backfill run today can still read data that arrived late, so a strict join also checks the created timestamp.
+新上线特征没有历史快照，需要回填任务遍历过去每个日期运行定义，且只读取截至该日期的事件。但今天跑回填时仍可能读到当时延迟到达的数据，因此严格关联还需同时卡住记录的创建时间（created timestamp）。
 
-### The skew check
+### 训练-服务偏差检查
 
-Log a sample of served features and compare each value with the training path for the same entity and time. Report the mismatch rate and the mean absolute difference per feature, and flag a feature above 1 percent mismatch. Three comparisons separate the causes: store read against training join for the whole system, fresh computation against training join for staleness, and a second code path against fresh computation for code differences.
+抽样记录线上服务实际读到的特征，拿同一实体与同一时刻去跑训练路径逐一比对。汇报每个特征的不匹配率与平均绝对误差，不匹配率超过 1% 即拉响告警。三组比对能精准定位根因：在线读对比训练关联测全链路一致性，实时重算对比训练关联剥离陈旧度差异，第二套服务代码对比实时重算剥离代码与默认值分歧。
 
 ## Follow-ups
 
-- **Level 2:** Why does the leaked model look better offline? Expected: the feature contains the outcome, so the offline split rewards it; on new data the information is not there.
-- **Level 2:** What does the TTL do in the join, and relative to what time? Expected: it drops a feature row too old for the label; the age is measured from each label time, not from the query time.
-- **Level 3:** Two teams compute the same feature in two services. Which skew cause is that, and how does the registry remove it? Expected: two code paths; both services call the registry definition instead of their own copy.
-- **Level 3:** Fresher serving features turn out to hurt. Why? Expected: the model trained on weekly snapshots, so values up to six days old are what it learned; staleness skew runs both ways.
+- **Level 2:** 为什么发生数据泄漏的模型在离线评估时反而更好看？ Expected: 特征里已经暗含了未来结果，离线切分恰好奖励了这种作弊信号，到了没有未来信息的新数据上就原形毕露。
+- **Level 2:** 关联规则里的 TTL 起什么作用？它是相对于哪个时间点计算的？ Expected: 它用于丢弃相对标签来说过于陈旧的历史特征行；年龄是从每条样本各自的标签时刻起算，而非当前查询时刻。
+- **Level 3:** 两个团队各自在两个服务里算同一个特征，属于哪一类偏差？注册表如何根除它？ Expected: 属于双代码路径偏差；双方都直接调用注册表里的同一份定义，彻底消灭私有拷贝。
+- **Level 3:** 实测发现给线上服务喂更新鲜的特征反而把效果拉低了，为什么？ Expected: 模型训练时读的是每周快照，已经适应了最长六天陈旧度的特征分布；新鲜度偏差是双向的，突然变新鲜同样构成偏差。
 
 ## Wrong answers
 
-- "Join labels to the feature table on the user id." That returns the newest value and copies the outcome into the input.
-- "Fresher features are always better at serving time." The model learned the freshness of its training data; a different age is skew.
-- "Snapshots every day remove the problem." Daily snapshots reduce staleness but the join still needs the as-of rule and the TTL.
+- "直接按用户 ID 把标签表和特征表 join 起来。" 这样会把用户的最新快照贴给历史标签，直接把未来结局泄漏进输入特征。
+- "服务时特征越新鲜越好。" 模型学到的是训练数据的特征年龄分布，偏离训练期新鲜度无论变旧还是变新都会引入偏差。
+- "每天定时拍一次全量快照就能避免泄漏。" 每日快照只控制了采样粒度，关联时依然必须执行时间点截断与 TTL 过滤。
 
 ## Taught in
 
-The [feature store lesson](../../../phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew/) builds the registry, the point-in-time join, the online store and the skew check, and measures the naive join against the correct one.
+课程 [特征存储与训练服务偏差](../../../phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew/) 实现了特征注册表、时间点关联、在线存储与偏差校验，并实测对比了朴素关联与正确关联的差距。

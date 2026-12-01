@@ -1,6 +1,6 @@
 ---
 id: pick-the-query-rewriter
-title: Which query rewriter fits a two-topic question
+title: 双主题提问该选用哪种查询改写器
 card: rag
 kind: tradeoff
 level: 2
@@ -16,49 +16,49 @@ related: [rag/hyde-invents-a-symbol]
 updated: 2026-11-03
 ---
 
-Your pipeline offers three query rewriters: write a hypothetical answer and search with it, write several paraphrases and merge, or decompose it into sub-questions and merge. A user asks "what does our team do when uploads fail and the budget is gone?" Which rewriter fits, and when would each of the other two be the right pick?
+你的流水线提供了三种查询改写器：生成一段假设性回答（HyDE）再用它检索、生成多个同义改写句并合并结果，或者拆解为多个子问题再合并结果。一名用户提问：“当上传失败且预算耗尽时，我们团队该怎么处理？”此时应选用哪种改写器？另外两种又分别适用于什么场景？
 
 ## Short answer
 
-Split it, because the question joins two topics with a conjunction, an upload failure and an exhausted budget, and no single chunk holds both. The hypothetical answer fits a jargon-heavy question whose words do not match the corpus vocabulary. Paraphrases fit a short question that could be asked in many equally good ways.
+应当使用子问题拆解，因为原问题用并列连词串起了两个独立主题（上传失败和预算耗尽），没有任何单一分块能同时覆盖两者。假设性回答适合包含大量行业黑话或术语、与语料库措辞差异很大的提问。同义多路改写则适合简短、可以从多个角度同等准确发问的查询。
 
 ## Full answer
 
-### The three, side by side
+### 三种改写器横向对比
 
-| Rewriter | What it does | Wins when | Loses when |
+| 改写器 | 做法 | 适用场景 | 失效场景 |
 |---|---|---|---|
-| Hypothetical answer | the model writes a passage in the corpus voice; its embedding replaces the query vector | the query and the corpus use different words | the model invents an identifier that is not in the index |
-| Paraphrases | the model writes N rewrites; retrieve each; merge the lists by rank fusion | any of several phrasings would have asked it better | the rewrites all converge, so the merge equals one retrieval |
-| Sub-questions | the model splits the question; retrieve each part; merge | the question has conjunctions or two unrelated topics | the question is atomic and gets split anyway |
+| 假设性回答 | 模型用语料库口吻写一段假想回答，用其嵌入向量替换原查询向量 | 提问用词与文档库用词差异较大 | 模型凭空捏造出索引里不存在的标识符 |
+| 同义多路改写 | 模型生成 N 条改写查询分别检索，再通过排名融合合并列表 | 问题表述简短且有多种等价问法 | 多条改写高度雷同，合并后等价于单次检索 |
+| 子问题拆解 | 模型将原问题拆成多个子问题分别检索，再合并结果 | 问题包含并列连词或涉及两个不相关主题 | 原问题本身是原子问题却被强行拆分 |
 
-### Costs
+### 延迟与成本
 
-Each rewriter adds one model call before retrieval, and the advanced RAG lesson puts the hypothetical answer at 500 to 2000 ms extra. The retrievals after the call run in parallel, so the model call is the floor. Cache the rewriter output by a hash of the query, because many queries repeat.
+每种改写器都会在检索前增加一次模型调用，高级 RAG 课程指出假设性回答会额外带来 500 到 2000 ms 的延迟。改写完成后的各路检索可以并行执行，因此那次模型调用构成了延迟下限。由于大量用户查询会重复出现，应按查询哈希对改写结果做缓存。
 
-### Guards
+### 防护措施
 
-- Cap the hypothetical to two or three sentences; longer ones collect noise, shorter ones lose the lexical signal.
-- Add an explicit diversity instruction to the paraphrase prompt, and drop near duplicates by Jaccard overlap.
-- Check that the sub-questions are distinct before the fan-out, so an atomic question returns unchanged.
+- 将假设性回答限制在两到三句话以内；过长会引入噪声，过短则会丢失词法匹配信号。
+- 在多路改写的提示词中明确要求表达多样性，并利用 Jaccard 重叠度剔除近乎重复的改写句。
+- 在扇出检索前检验拆解出的子问题是否彼此独立，确保原子问题能够原样直通。
 
-### Choosing per query
+### 按查询动态路由
 
-The end-to-end lesson picks a strategy from heuristics on query length, conjunctions and jargon ratio. The other option is to run all three in parallel and fuse the three result sets; the cost is three model calls and one fusion.
+端到端综合课程依据查询长度、连接词出现情况及术语比例等启发式规则自动挑选策略。另一种方案是并行运行全部三种改写再融合三路结果集，但代价是三次模型调用和一次额外融合。
 
 ## Follow-ups
 
-- **Level 2:** What does a rewriter cost in latency? Expected: one model call before retrieval, 500 to 2000 ms for a hypothetical answer in the advanced RAG lesson, with the retrievals after it in parallel.
-- **Level 2:** The paraphrases come back nearly identical. What happens and what do you change? Expected: the merged list equals one retrieval; add a diversity instruction and drop near duplicates by Jaccard overlap.
-- **Level 3:** The splitter turns an atomic question into three parts. What is the damage and the guard? Expected: the same document comes back three times at a lower rank and the merge is worse; test that the parts are distinct before the fan-out.
-- **Level 3:** How does the end-to-end system choose without a human? Expected: heuristics on length, conjunctions and jargon ratio, or run all three and fuse.
+- **Level 2:** 查询改写器会带来多少延迟开销？ Expected: 检索前增加一次模型调用，高级 RAG 课程测得假设性回答耗时 500 到 2000 ms，后续多路检索则并行执行。
+- **Level 2:** 如果生成的同义改写几乎一模一样，会发生什么、该如何修改？ Expected: 多路合并的结果退化为单次检索；应在提示词中加入多样性要求，并用 Jaccard 重叠度过滤重复改写。
+- **Level 3:** 拆解器把一个原子问题硬拆成了三个子问题，会造成什么破坏，如何防范？ Expected: 同一篇文档会在低排名处重复出现三次导致融合效果变差；必须在扇出前检查子问题是否彼此区分。
+- **Level 3:** 端到端系统如何在没有人工介入时自动选择策略？ Expected: 基于查询长度、连接词和术语密度的启发式规则路由，或者三路并行后统一融合。
 
 ## Wrong answers
 
-- "Always write the hypothetical answer, it is the strongest." It bridges a vocabulary gap and does nothing for a two-topic question; an invented identifier can also hurt the lexical side.
-- "A rewriter fixes a weak retriever." It only moves the query closer to the corpus voice; a chunker that cut the answer still loses.
-- "Split every query into sub-questions." Atomic questions get over-split and come back worse than the original.
+- "永远选用假设性回答，因为效果最强。" 它擅长弥合词表鸿沟，但解决不了双主题提问，而且虚构的标识符还会干扰词法检索。
+- "改写器能挽救孱弱的检索器。" 改写器只是把提问拉近语料库的表达方式，如果分块器早已把答案切碎，检索依然会失败。
+- "把所有查询都拆成子问题。" 原子问题被过度拆解后，召回效果反而比直接用原问题更差。
 
 ## Taught in
 
-The lesson [query rewriting](../../../phases/19-capstone-projects/67-query-rewriting-hyde/) builds the three rewriters and their failure modes, and the lesson [advanced RAG](../../../phases/11-llm-engineering/07-advanced-rag/) gives the latency cost.
+课程 [查询改写与 HyDE](../../../phases/19-capstone-projects/67-query-rewriting-hyde/) 实现了三种改写器及其失效模式，课程 [高级 RAG](../../../phases/11-llm-engineering/07-advanced-rag/) 给出了对应的延迟开销。

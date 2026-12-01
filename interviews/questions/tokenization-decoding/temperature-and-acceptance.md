@@ -1,6 +1,6 @@
 ---
 id: temperature-and-acceptance
-title: Speculation flies on code and stalls on creative writing
+title: 推测解码在代码上飞快，写创意故事却毫无加速
 card: tokenization-decoding
 kind: tradeoff
 level: 2
@@ -16,51 +16,51 @@ related: [tokenization-decoding/speedup-from-alpha]
 updated: 2026-11-03
 ---
 
-Your creative-writing product samples at a high temperature and speculative decoding gives it no speedup at all, while the same setup flies on code completion. Explain the difference, and describe what the acceptance test becomes at temperature zero.
+你们的创意写作产品在采样时使用了较高的温度（Temperature），开启推测解码后几乎没有任何加速；而完全相同的配置跑在代码补全上却快得飞起。请解释这一差异的原因，并说明在温度降为零时接受率检验会变成什么规则。
 
 ## Short answer
 
-Acceptance depends on how often the verifier agrees with what the draft sampled. At a high temperature the target distribution is flat, the draft's samples spread across many tokens, and the acceptance ratio of verifier to draft probability falls toward one over the vocabulary size, so almost every draft is rejected and the draft's cost is paid for nothing. Code and structured output are predictable, so acceptance climbs above 0.9. At temperature zero the rule becomes a comparison: accept if the drafted token equals the verifier's most likely token, otherwise emit that token and stop.
+接受率取决于校验器在多大比例上同意草稿采样出的词元。高温会把目标模型的概率分布拉平，草稿的采样会分散到大量候选词元上，导致“校验概率除以草稿概率”的比值跌向词表大小的倒数，几乎所有草稿都会被拒，白白付出草稿开销。相比之下代码和结构化输出高度可预测，接受率可攀升至 0.9 以上。当温度降为零时，检验规则退化为简单的相等比较：如果草稿词元等于校验器最可能输出的词元则接受，否则直接输出校验器的最可能词元并结束本步。
 
 ## Full answer
 
-### Why temperature is the lever
+### 为什么温度是决定性的开关
 
-The acceptance test is `u < min(1, q(d) / p(d))`. When both distributions are peaked on the same token the ratio is near one and the draft is accepted. Raise the temperature and both distributions flatten: the draft now samples tokens that the verifier gives little probability, the ratios shrink, and the rejections pile up. The lesson's exercise runs the loop at a temperature of 1.5 to show the collapse, where the algorithm becomes slower than plain decoding because the draft overhead stays and the accepted tokens vanish.
+接受判定条件为 `u < min(1, q(d) / p(d))`。当两个分布都在同一个词元上高度尖锐时，比值接近 1，草稿轻松通过。一旦调高温度，两个分布同时变得平坦：草稿开始抽中校验器只给极小概率的词元，比值大幅缩水，拒绝率急剧堆高。课程练习专门在温度 1.5 下运行循环展示了这种崩塌：算法比普通解码还要慢，因为草稿前向成本照付不误，通过的词元却寥寥无几。
 
-### Why the task matters
+### 为什么任务类型拉开巨大差距
 
-| Workload | Measured speedup in the lesson |
+| 工作负载 | 课程实测加速比 |
 |---|---|
-| chat | 2 to 3 times |
-| code generation | 3 to 5 times |
-| creative writing | near zero |
+| 日常对话 | 2 到 3 倍 |
+| 代码生成 | 3 到 5 倍 |
+| 创意写作 | 接近零 |
 
-Code and structured output have a highly predictable next token, so even an imperfect draft agrees with the verifier most of the time; the EAGLE-3 lesson puts acceptance above 0.9 on such output. Open-ended prose at a high temperature has many acceptable continuations, and the draft rarely picks the one the verifier would.
+代码与结构化输出下一个词元往往高度确定，哪怕不怎么完美的草稿也能在绝大多数时候与校验器不谋而合；EAGLE-3 课程在这类输出上测得超过 0.9 的接受率。而高温下的开放式散文有太多同样合理的续写方向，草稿很难刚好撞中校验器抽到的那一个。
 
-### The greedy case
+### 温度为零的贪婪解码特例
 
-With temperature zero both models are deterministic. The test reduces to `argmax(q) == d`: accept on a match, otherwise output `argmax(q)` and stop. The residual distribution is not needed, because the verifier's choice is a single token.
+温度为零时两个模型都变成完全确定性的。检验条件直接简化为 `argmax(q) == d`：匹配即接受，不匹配就吐出 `argmax(q)` 并终止本步。此时根本不需要计算残差分布，因为校验器心目中的合法选择只有唯一一个词元。
 
-### What to do about it
+### 生产环境应对策略
 
-- Switch speculation off per request when the temperature is high, or route such requests to a plain decode pool; the EAGLE-3 lesson lists temperature-aware switching as a tuning knob.
-- Do not spend the draft on very short outputs of 1 to 5 tokens either; the overhead dominates.
-- Measure the acceptance rate per product surface and keep speculation where it pays; the production lesson's floor is about 0.55 at high concurrency.
+- 按请求温度动态关闭推测解码，或将高温请求直接路由到普通解码池；EAGLE-3 课程明确将温度感知开关列为调优旋钮。
+- 对于只有 1 到 5 个词元的超短输出也不要开启草稿，否则草稿启动开销会喧宾夺主。
+- 按产品业务面分别测量接受率，只在真正赚钱的地方开启；生产课程给出的高并发盈亏底线约为 0.55。
 
 ## Follow-ups
 
-- **Level 2:** What does the acceptance ratio become when the draft and the verifier agree exactly? Expected: one, so every draft is accepted and each pass yields the full draft plus the bonus token.
-- **Level 3:** May the draft sample at a different temperature from the verifier? Expected: yes, as long as p is the distribution the draft actually sampled from; the output still follows the verifier's distribution, but a mismatch lowers acceptance.
-- **Level 3:** How would you implement the switch in a serving layer? Expected: read the request's temperature and output length, and disable speculation above a temperature threshold or below a length threshold, with the thresholds set from measured acceptance.
-- **Level 4:** Why is the loss worse at high concurrency than the formula suggests? Expected: a rejected draft costs a verify and a re-roll that serialize under a full batch, and the batch already fills the memory bandwidth that speculation was exploiting, so the tail latency suffers.
+- **Level 2:** 如果草稿模型与校验器的分布完全一模一样，接受率比值会是多少？ Expected: 恒等于 1，每个草稿都会百分百接受，每次前向稳定吐出全部草稿加一个奖励词元。
+- **Level 3:** 草稿模型采样时允许使用和校验器不同的温度吗？ Expected: 允许，前提是计算比值与残差时传入的 `p` 必须是草稿实际采样用的那个分布；最终输出依然严格服从校验器分布，但温度不匹配会拉低接受率。
+- **Level 3:** 在服务层如何实现这道温度开关？ Expected: 读取请求参数里的温度和最大/预期输出长度，高于温度阈值或低于长度阈值时关闭推测解码，具体阈值依据实测接受率标定。
+- **Level 4:** 为什么高并发下的实际速度损失比单请求公式算出来的还要惨？ Expected: 被拒草稿要额外付出校验和重算，在满载批处理下这些计算必须串行排队，而且大 batch 本身就已经吃光了推测解码原本想利用的空闲显存带宽，结果尾延迟直接恶化。
 
 ## Wrong answers
 
-- "Lower the temperature so speculation works." The product chose the temperature for a reason; change the decoding path for those requests, not the product.
-- "The draft is too small; use a bigger draft." Size is not the issue when the target distribution is flat; a larger draft still cannot guess which of many acceptable tokens the verifier samples.
-- "At high temperature speculation changes the output." The rejection rule keeps the output distribution exact at any temperature; what changes is the speed.
+- "把产品温度调低好让推测解码生效。" 产品设高温自有业务需求，应该改的是这些请求的解码路径，而不是阉割产品体验。
+- "草稿模型太小了，换个大一点的草稿就好。" 目标分布本身平坦时换更大草稿也没用，面对几十种同等合理的词，更大的草稿依然猜不准校验器会抽中哪一个。
+- "高温下使用推测解码会改变输出分布。" 拒绝采样修正规则在任何温度下都严格保持输出分布一丝不变，变的只是加速比。
 
 ## Taught in
 
-The [Phase 7 speculative decoding lesson](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) ties acceptance to the decoding strategy, the [Phase 10 speculative decoding lesson](../../../phases/10-llms-from-scratch/25-speculative-decoding/) gives the greedy case and the workload table, the [EAGLE-3 lesson](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) names the switching knob, and the [production EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) sets the acceptance floor.
+课程 [第 7 阶段推测解码](../../../phases/07-transformers-deep-dive/16-speculative-decoding/) 将接受率与解码策略关联起来，课程 [第 10 阶段推测解码](../../../phases/10-llms-from-scratch/25-speculative-decoding/) 给出了贪婪特例与负载对比表，课程 [EAGLE-3 原理](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) 点出了温度感知开关，课程 [生产级 EAGLE-3](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) 定下了高并发接受率底线。

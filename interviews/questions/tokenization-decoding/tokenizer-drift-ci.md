@@ -1,6 +1,6 @@
 ---
 id: tokenizer-drift-ci
-title: The weights did not change and the score fell
+title: 模型权重分毫未动，评估分数却大幅下跌
 card: tokenization-decoding
 kind: debug
 level: 3
@@ -16,57 +16,57 @@ related: [tokenization-decoding/chat-template-garbage, tokenization-decoding/pre
 updated: 2026-11-03
 ---
 
-After a routine dependency upgrade, an evaluation score for a deployed model fell sharply. No model weights changed. Give me a diagnosis plan that starts at the tokenizer, and the control you add so it cannot happen again.
+一次例行依赖库升级后，已上线模型的评估分数突然大幅下跌。模型权重没有任何改动。请给出一套从分词器查起的诊断计划，并设计一套在 CI 中彻底杜绝它复发的卡控机制。
 
 ## Short answer
 
-A model trained with one vocabulary and served with another gets different ids for the same text and produces garbage, so first hash the tokenizer file in both environments and compare. If the hashes match, check the settings that change ids without changing the vocabulary: whether special tokens are added, whether a prefix space is added, and the normalization step, because a leading space or a ligature that normalizes differently moves whole tokens. Then freeze the tokenizer hash in CI and keep golden token ids for a fixed corpus so any change fails a test before it ships.
+用一套词表训练、却用另一套词表服务的模型，会把相同文本编成完全不同的 ID 从而输出乱码，因此第一步先对两套环境中的分词器文件计算哈希并比对。如果哈希完全一致，紧接着排查不改词表文件却照样改变 ID 的开关设置：是否自动插入起始特殊词元、是否添加前缀空格，以及归一化规则（因为前导空格或连字归一化差异会让整串词元集体错位）。最后在 CI 中冻结分词器文件哈希，并为固定测试语料存好黄金词元 ID，任何变动在上线前直接阻断构建。
 
 ## Full answer
 
-### Step one: the file
+### 第一步：核对分词器文件本身
 
-The merge table and the vocabulary are the tokenizer. A library upgrade can pull a different file, or resolve a model name to a newer revision. Compare the hash of the tokenizer file in the evaluation environment with the one the model was trained with.
+合并表和词表字典就是分词器本体。依赖库升级可能会悄悄拉取不同版本文件，或把模型别名解析到较新的远端修订版。首先拿评估环境里的分词器文件哈希，对照模型当年训练时锁定的哈希。
 
-### Step two: the settings around the file
+### 第二步：核对围绕文件的行为开关
 
-| Setting | What changes | Symptom |
+| 配置开关 | 发生了什么变化 | 典型症状 |
 |---|---|---|
-| Add special tokens | a begin-of-text id appears or disappears at the start | every position shifts by one |
-| Add prefix space | the first word gets a word-initial id or a word-internal id | the first token of every prompt differs |
-| Normalization | a ligature such as the two-letter "fi" becomes two characters, or a fullwidth letter becomes ASCII | the same word gets different pieces in the two environments |
-| Pre-tokenizer engine | the Unicode-aware pattern falls back to ASCII classes | non-Latin text splits differently |
+| 添加特殊词元 | 句首多出或少了一个起始标记 ID | 后续每个位置整体错位一格 |
+| 添加前缀空格 | 首词落入词首 ID 还是词中 ID | 每条提示词的第一个词元就不一样 |
+| 文本归一化 | 连字 `"fi"` 拆成两字母，或全角转半角 | 同一个词在两套环境切出不同碎片 |
+| 预分词正则引擎 | 支持 Unicode 的正则退回成 ASCII 字符类 | 非拉丁文本切分完全走样 |
 
-Each of these is a default that a library version can change. None of them touches the vocabulary file, so the hash alone does not catch them.
+这些全都是依赖库版本升级时极易悄悄变更的默认开关。它们一个字节都不会改词表文件，因此只查文件哈希会漏掉它们。
 
-### Step three: prove it
+### 第三步：用样本实锤定位
 
-Take a fixed sample of prompts from the evaluation. Encode them in both environments and diff the id lists. The first position that differs tells you which setting moved. Decode the differing ids to see the pieces.
+从评估集中抽出一小批固定提示词，在两套环境下分别编码并对两个 ID 列表做 Diff。第一个发生分歧的位置就能直接指明究竟是哪项设置跑偏了，再把分歧 ID 解码回文本即可看清具体切成了什么碎片。
 
-### The controls
+### 写入 CI 的四道防护
 
-1. Pin the tokenizer file by hash in the deployment and fail the build when it changes.
-2. Store golden token ids for a fixed corpus that covers English, non-Latin scripts, code, emoji and a prompt with a leading space; the test encodes the corpus and compares.
-3. Assert a round trip, encode then decode, on the same corpus. Compare against the text that the configured normalizer produces, and require byte-exact equality for text that the normalizer leaves unchanged.
-4. Record the tokenizer settings next to the weights, so the serving config cannot drift from the training config.
+1. 在部署配置中按哈希钉死分词器文件，哈希一变立刻构建失败。
+2. 为一套涵盖英文、非拉丁文字、代码、表情符号及带前导空格提示词的固定语料保存黄金词元 ID 快照，每次 CI 重新编码并逐位比对。
+3. 在同一套语料上断言“编码再解码”往返一致：无归一化时要求逐字节全等，若有配置归一化则要求与归一化后文本精确匹配。
+4. 把全部 tokenizer 运行时开关紧挨着模型权重一并归档记录，杜绝服务配置与训练配置分叉。
 
-### The validation plan from the lesson
+### 课程推荐的常规监控指标
 
-Average tokens per word on a held-out set, the unknown rate, the compression ratio and the round-trip equality. Those four numbers, tracked over time, show drift before an evaluation does.
+在留出集上长期追踪：平均每词词元数、未知词元率、压缩率以及往返一致性。这四个指标往往在下游评估分数下跌之前就提前暴露分词器漂移。
 
 ## Follow-ups
 
-- **Level 3:** How does a prefix space change the ids? Expected: the space is part of the word-initial token, so with it the first word gets one id and without it another, and the shift can continue through the merges.
-- **Level 3:** What does the compatibility normalization do, and when is it harmful? Expected: it maps compatibility characters to their plain forms, such as a ligature to two letters or a fullwidth letter to ASCII; it is lossy, so code or text that depends on the exact form changes meaning.
-- **Level 4:** The hashes match and the ids still differ on non-Latin text only. What moved? Expected: the pre-tokenizer engine; the environment without the Unicode-aware module fell back to the ASCII pattern.
-- **Level 4:** Design the CI gate in two sentences. Expected: a test that encodes a fixed multilingual corpus and compares against stored golden ids and a stored tokenizer hash; any difference fails the build and prints the first differing position.
+- **Level 3:** 前缀空格开关到底是怎么改变词元 ID 序列的？ Expected: 空格本身粘在词首词元里，因此有前导空格时首词命中词首版本 ID、没有时命中无空格版本 ID，而这第一位的变化还可能一路连锁影响后续合并。
+- **Level 3:** 兼容性归一化（如 NFKC）干了什么？什么时候反而有害？ Expected: 它会把连字拆成普通字母、把全角字符折成半角 ASCII；这是有损变换，对于依赖精确字形的源码或特殊文本会直接篡改原意。
+- **Level 4:** 两边文件哈希完全相同，但只在非拉丁文上编出了不同 ID，哪里变了？ Expected: 预分词正则引擎变了；缺少 Unicode 属性支持的运行环境悄悄回退到了纯 ASCII 字符类模式。
+- **Level 4:** 用两句话设计这套 CI 拦截门禁。 Expected: 编写一项测试，对固定多语言语料编码后与归档的黄金 ID 快照及分词器文件哈希逐一比对；一旦出现任何偏差即立即报错阻断构建，并打印出首个分歧位置。
 
 ## Wrong answers
 
-- "The weights did not change, so the model is the same." The model is the weights and the mapping from text to ids; change the mapping and the model sees different inputs.
-- "Retrain the model on the new tokenizer." A multi-week fix for a configuration bug; restore the training-time tokenizer and settings.
-- "Lowercase everything so the normalization does not matter." That changes the ids again and throws away information the model was trained with.
+- "权重一个比特都没改，模型肯定还是同一个模型。" 模型是由“权重 + 文本到 ID 的映射”共同构成的；映射变了，喂进第一层的输入就已经面目全非。
+- "用新分词器把模型重训一遍吧。" 为了修一个配置开关跑几周重训纯属本末倒置，把分词器文件和配置回滚对齐训练态即可。
+- "干脆全部转小写一刀切，省得受归一化困扰。" 统一转小写同样会改变 ID 并丢弃模型训练时依赖的大小写信息。
 
 ## Taught in
 
-The [subword tokenization lesson](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) lists the drift and whitespace pitfalls and the validation plan, and the [tokenizer build lesson](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) covers normalization and the regex engines.
+课程 [子词分词](../../../phases/05-nlp-foundations-to-advanced/19-subword-tokenization/) 列出了漂移与空白符陷阱及四项验证指标，课程 [构建分词器](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) 讲解了归一化与两类正则引擎。

@@ -1,6 +1,6 @@
 ---
 id: overlap-measure-first
-title: Settle a chunk overlap argument with one ablation
+title: 用一次消融实验平息分块重叠度之争
 card: rag
 kind: tradeoff
 level: 2
@@ -16,44 +16,44 @@ related: [rag/chunk-size-by-query-type]
 updated: 2026-11-03
 ---
 
-Your chunker keeps a 100-token overlap between neighbor chunks. After the last corpus refresh the index size and the embedding bill both went up, and a teammate says the overlap must stay because it protects sentences that a boundary would cut in half. How do you settle it?
+你的分块器在相邻分块之间保留了 100 个词元的重叠（Overlap）。最近一次语料库更新后，索引体积和嵌入向量费用双双上涨，但一名同事坚持必须保留重叠，理由是它可以保护被边界截断的句子。你打算如何定夺？
 
 ## Short answer
 
-Settle it with an ablation, not an opinion. Run the same recall at 5 eval with the overlap at zero and at the current value on a stratified query set, and keep the overlap only if the number moves. The recent studies found that overlap often adds no measurable benefit, while it adds index cost in proportion to its size.
+用消融实验说话，不要凭直觉争论。在分层查询集上保持其他条件不变，分别测试重叠为 0 和当前数值时的召回率（Recall@5），只有在指标确实提升时才保留重叠。近期研究表明，重叠往往不会带来可测量的收益，却会按其大小成比例增加索引与嵌入成本。
 
 ## Full answer
 
-### Where overlap came from
+### 重叠设计最初从何而来
 
-The fixed-window baseline cuts every N tokens with no regard for sentences. The RAG lesson shows the classic layout: 512-token chunks with a 50-token overlap, so chunk 1 holds tokens 0 to 511 and chunk 2 holds tokens 462 to 973. The repeated tail makes sure a sentence cut at an unlucky point appears whole somewhere.
+固定窗口基线每间隔 N 个词元硬切一刀，完全不考虑句子边界。RAG 课程展示了经典布局：512 词元的分块搭配 50 词元的重叠，因此第 1 块包含词元 0 到 511，第 2 块包含词元 462 到 973。尾部重复能确保在边界处不幸被截断的句子至少在一个分块里保持完整。
 
-### Why it matters less now
+### 为什么如今它的必要性下降了
 
-A recursive splitter tries the paragraph break first, then the line break, then the sentence end, then the space. Its boundaries fall at natural breaks, so the problem that overlap solved mostly disappears. The chunking lesson lists overlap under cargo cult: the 2026 studies found zero measurable benefit in the measured case, and every overlapped token is embedded and stored twice.
+递归切分器会优先尝试按段落换行符切分，其次是单行换行、句末标点，最后才是空格。切分边界落在自然语义断点上，过去靠重叠解决的断句问题大多已不复存在。分块策略课程将盲目设重叠列为“教条式做法”：2026 年的多项研究在实测场景中发现重叠带来的可测量收益为零，而每一个重叠词元都要被嵌入并存储两次。
 
-### The test
+### 验证实验步骤
 
-1. Keep the chunker, the embedder and the query set fixed.
-2. Run recursive splitting at 512 tokens with overlap zero and with the current overlap.
-3. Compare recall at 5 per query slice, and compare chunk counts.
-4. Keep the overlap only where a slice shows a real gain, and record the ablation next to the setting.
+1. 固定分块器、嵌入模型和评估查询集。
+2. 保持 512 词元的递归切分配置不变，分别运行重叠为 0 和当前重叠值的实验。
+3. 按不同查询切片对比 Recall@5，同时统计总分块数。
+4. 仅在某类查询切片出现明确增益时保留重叠，并将该消融结果记录在配置旁。
 
-The chunker skill in the lesson sets overlap to zero by default and refuses an overlap above 20 percent without an ablation that shows it helps.
+该课程提供的分块技能默认将重叠设为 0，并拒绝任何在没有消融收益证据的情况下超过 20% 的重叠配置。
 
 ## Follow-ups
 
-- **Level 2:** Why did the fixed-window splitter need overlap? Expected: it cuts at a fixed count whatever the text, so a boundary can split a sentence; the repeated tail puts that sentence whole into the next chunk.
-- **Level 2:** What does a recursive splitter do instead? Expected: it splits on the paragraph, the line and the sentence separators in turn, so boundaries land on natural breaks.
-- **Level 3:** What rule does the chunker skill apply to overlap? Expected: default zero, and refuse any overlap above 20 percent without an ablation.
-- **Level 3:** The ablation shows a gain on one document type only. What do you ship? Expected: overlap for that type alone, with the ablation recorded, and a re-run when the corpus or the embedder changes.
+- **Level 2:** 为什么固定窗口切分器当初需要重叠？ Expected: 因为它不管文本结构直接按固定词元数硬切，边界容易拦腰切断句子，重复尾部能保证该句在下一块中完整出现。
+- **Level 2:** 递归切分器是如何替代这一做法的？ Expected: 它依次按段落、换行和句子分隔符切分，使边界自然落在语义断点上。
+- **Level 3:** 课程里的分块技能对重叠度设了什么规则？ Expected: 默认设为 0，没有消融实验收益证明时拒绝任何高于 20% 的重叠配置。
+- **Level 3:** 如果消融实验显示重叠只对某一种文档类型有效，如何上线？ Expected: 仅对该类文档单独开启重叠并附带消融记录，且在语料或嵌入模型变更后重新验证。
 
 ## Wrong answers
 
-- "Overlap is free, embeddings are cheap." Every overlapped token is embedded and stored twice, so the index cost grows in proportion to the overlap.
-- "A blog post says 20 percent overlap." The studies found no measurable benefit in the measured case; the answer depends on your corpus, so measure it there.
-- "Remove it everywhere, no test needed." The ablation is cheap and the result is corpus dependent; a slice with real boundary losses would show up in it.
+- "重叠几乎免费，嵌入很便宜。" 所有重叠词元都会被嵌入模型编码并入库两次，索引体积与账单会随重叠比例同步增长。
+- "有博客说设 20% 重叠是最佳实践。" 实证研究在被测场景下未观测到显著收益，是否有效取决于你自己的语料，必须在自有数据上实测。
+- "直接全部去掉，没必要测试。" 消融实验成本很低且结果高度依赖语料特征，万一某类切片确实存在边界丢失，消融实验能立刻暴露出来。
 
 ## Taught in
 
-The lesson [chunking strategies](../../../phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag/) reports the overlap studies and sets the skill rule, and the lesson [RAG](../../../phases/11-llm-engineering/06-rag/) shows the fixed-window layout that overlap was built for.
+课程 [分块策略](../../../phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag/) 报告了重叠度研究并制定了技能规则，课程 [RAG](../../../phases/11-llm-engineering/06-rag/) 展示了重叠最初服务的固定窗口布局。

@@ -1,6 +1,6 @@
 ---
 id: feedback-loop-clean-data
-title: Keep clean data when the model changes its own future
+title: 模型改变自身未来时如何保留干净训练数据
 card: system-design
 kind: design
 level: 4
@@ -16,56 +16,56 @@ related: [system-design/churn-model-system, system-design/fraud-check-100ms, sys
 updated: 2026-11-03
 ---
 
-Three systems retrain monthly on their own production data: a churn model that sends save offers, a fraud model that blocks payments, and a ranking model that orders a feed. Each one gets a little worse after every retrain. Explain the shared cause, design the data layer that prevents it, and say what each training row must carry for the fix to work.
+三个系统每月都拿自己的生产数据重训：发挽留优惠的流失模型、拦截支付的反欺诈模型，以及排序信息流的推荐模型。结果每次重训后模型都悄悄变差一点。请解释三者共同的根因、设计能够防范这一问题的数据层，并说明每条训练样本必须携带哪些字段才能让方案生效。
 
 ## Short answer
 
-Each model's decisions change the data that trains its next version, which is a feedback loop. Offers keep users who would have churned, so high-risk users look loyal; blocked payments never get a chargeback, so fraud disappears from the blocked region; the feed shows only its top items, so only those collect clicks. The fix is to keep data the model did not influence: a random holdout that never receives the intervention, a small share of random decisions, and a log that stores the score and the decision with every row, joined to features as of the decision time so training can separate influenced from clean data.
+每个模型的决策都在改写下一版训练数据，这正是反馈闭环（Feedback loop）。发券留住了本该流失的高风险用户，使他们看起来很忠诚；被拦下的交易永远收不到拒付，使被拦截区域看起来毫无欺诈；信息流只展示顶部内容，使只有顶部内容能收集点击。根治办法是保留不受模型干预影响的干净数据：设立永不施加干预的随机留出对照组、对少量流量做随机探索决策，并在每条日志中记录决策时刻的分数与动作，再通过时间点关联拼出当时的特征，从而让训练区分受影响数据与干净数据。
 
 ## Full answer
 
-### Three shapes of the same loop
+### 同一闭环的三种形态
 
-| System | How the decision hides the label | What the retrain learns |
+| 系统 | 决策如何掩盖真实标签 | 重训学到了什么错误结论 |
 |---|---|---|
-| Churn offers | Offers retain some at-risk users | Their features do not predict churn |
-| Fraud blocks | A blocked payment has no outcome | The blocked region looks safe |
-| Feed ranking | Only shown items can be clicked | The current top items are the only good ones |
+| 流失发券 | 优惠留住了部分高风险用户 | 他们的特征不再预示流失 |
+| 欺诈拦截 | 被拦下的支付根本没有后续结局 | 被拦截区域看起来绝对安全 |
+| 信息流排序 | 只有被展示出来的条目才能被点到 | 当前排在前面的条目就是全部好条目 |
 
-The loop is listed among the main sources of technical debt in production ML systems because it is silent: every retrain looks fine on its own held-out data, which is also influenced.
+反馈闭环被列为生产机器学习系统的主要技术债之一，正因为它悄无声息：每次重训在它自己的留出验证集上看起来都很正常，因为那份验证集同样被模型决策污染过。
 
-### The data layer
+### 数据层四项设计
 
-1. A random holdout group that never receives the intervention. Its outcomes are the clean estimate of the base rate and the clean labels for training.
-2. A small share of random decisions on live traffic, for example payments that are not blocked or items shown out of order, so the blocked and unshown regions keep producing labels. The share is sized as the smallest that keeps enough labels from those regions.
-3. Logging of the score, the decision and the assignment with every row at decision time.
-4. Features joined as of the decision time, with the point-in-time rule from the feature store, so that a row's inputs are what the model saw and not a later snapshot that already reflects the outcome.
+1. **随机留出对照组：** 永远不对其施加干预，它的真实结果提供了基础概率的无偏估计与干净的训练标签。
+2. **小比例随机探索决策：** 对线上流量保留极小比例的随机决策（例如本来要拦的交易放行一笔，或把靠后条目随机提前展示），使被封锁或被隐藏的区域持续产出真实标签。该比例控制在“刚好够维持足够标签量”的最小水平。
+3. **决策时刻全量记日志：** 在做出决策的那一刻记下模型分数、实际采取的动作以及所属分组。
+4. **按决策时刻关联特征：** 严格采用特征存储的时间点规则按决策时刻关联特征，确保样本输入还原的是模型当时看到的快照，而不是反映事后结局的更新快照。
 
-### What a training row carries
+### 每条训练样本必须携带的字段
 
-The entity and the decision time, the features as of that time, the model score, the decision taken, the group it belonged to, the label and the label time. With those fields training can select clean rows, weight influenced rows, or model the decision as a feature. Without the decision and the group, influenced and clean rows are indistinguishable and the loop is invisible.
+实体 ID 与决策时间戳、该时刻对应的特征快照、模型打分、实际采取的决策动作、所属实验分组、最终标签以及标签到达时间。有了这些字段，训练流水线就能筛选干净行、对受干预行加权修正，或者把决策动作显式作为特征建模；缺了决策与分组字段，干净样本与受干预样本就混作一谈，闭环彻底隐形。
 
-### Why the feature store is part of it
+### 为什么特征存储也是其中一环
 
-A naive join on the entity returns the newest feature snapshot for every label, which copies the outcome into the input. The same mistake inside a feedback loop is worse: the newest snapshot also reflects the intervention. The as-of join with a TTL makes each row describe the moment of the decision, and the created timestamp check keeps a backfill from reading data that arrived later.
+按实体做朴素关联会把最新特征快照贴给所有历史标签，直接把结局泄漏进输入。在反馈闭环里这会错上加错：最新快照里甚至还揉进了干预后的状态。带 TTL 的时间点关联确保每行特征只刻画决策那一刻，配合创建时间校验还能防止历史回填误读晚到数据。
 
-### Measuring the fix
+### 如何检验修复是否生效
 
-The holdout gives the business metric: the outcome in the treated group against the holdout group. It also gives the retrain test: evaluate the new model on holdout rows only, so the score is not inflated by the model's own decisions. A model that improves on influenced data and not on the holdout has learned the loop.
+留出组提供了真实的业务对照指标（干预组对比留出组的真实结果），也提供了诚实的重训验收门禁：只用留出组样本评估新模型，以免分数被模型自己的历史决策虚抬。一个在受干预数据上变好、在留出组上却倒退的模型，本质上只是学会了迎合自己的反馈闭环。
 
 ## Follow-ups
 
-- **Level 3:** Why is a time split alone not enough here? Expected: the recent period is also influenced by the deployed model; time ordering prevents future leakage but not intervention bias.
-- **Level 4:** The random non-blocking share costs real fraud. How do you argue for it? Expected: as the price of clean labels against the cost of a model that drifts blind; size it to the minimum that keeps enough labeled fraud from the blocked region.
-- **Level 4:** How does the exposure loop in ranking differ from the other two? Expected: the label is never collected rather than hidden; random exposure of lower-ranked items is the only way to learn their click rate.
-- **Level 4:** A retrain evaluated on the holdout is worse than on the full set. Which number do you trust? Expected: the holdout; the full set rewards the model for agreeing with its own past decisions.
+- **Level 3:** 为什么在这里光靠按时间切分验证集还不够？ Expected: 因为最近一个时间段的数据同样被已上线的模型干预过；时间顺序能防未来泄漏，防不了干预偏差。
+- **Level 4:** 随机放行一部分高危交易会产生真实的欺诈损失，怎么说服业务方接受？ Expected: 将它定价为购买干净标签的必要成本，拿它去对比模型彻底失明漂移造成的长期损失；同时把比例压到刚好够从拦截区持续产出标签的最小值。
+- **Level 4:** 信息流排序中的曝光闭环与另外两种有什么区别？ Expected: 另外两种是干预改变了或掩盖了结果，而曝光闭环里未展示条目的标签根本从未发生采集；唯有对低排名条目做随机曝光才能测得它们的真实点击率。
+- **Level 4:** 新版重训模型在全量集上指标更好，在留出组上却更差，信哪一个？ Expected: 信留出组；全量集主要奖励了模型附和过去旧决策的能力。
 
 ## Wrong answers
 
-- "More training data fixes a drifting model." The new data is influenced; more of it entrenches the loop.
-- "A random train and test split shows the real performance." Both halves are influenced; only a holdout that never saw the intervention is clean.
-- "Log the decision later from the outcome table." The decision and the assignment must be recorded at decision time, with the features as of that time, or the join leaks the outcome.
+- "多攒点训练数据就能修好漂移的模型。" 线上新数据都是受过干预的，数据越多反而把闭环固化得越死。
+- "做一次随机划分训练/测试集就能测出真实效果。" 切出来的两半都被干预污染过，只有从未接受干预的留出组才是干净的。
+- "等结果表出来之后再补记当时的决策。" 决策和分组必须在决策瞬间连同当时特征一起记下，事后关联会泄漏未来结局。
 
 ## Taught in
 
-The [ML system design lesson](../../../phases/02-ml-fundamentals/19-ml-system-design/) names the three feedback loops and the shared fix, and the [feature store lesson](../../../phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew/) gives the as-of join that keeps each training row at the decision time.
+课程 [机器学习系统设计](../../../phases/02-ml-fundamentals/19-ml-system-design/) 指出了三种反馈闭环及共同解法，课程 [特征存储与训练服务偏差](../../../phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew/) 给出了把训练行锁定在决策时刻的时间点关联机制。

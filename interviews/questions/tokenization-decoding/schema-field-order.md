@@ -1,6 +1,6 @@
 ---
 id: schema-field-order
-title: Every output validates and the answers are wrong
+title: 输出百分百通过格式校验，答案却全是错的
 card: tokenization-decoding
 kind: design
 level: 3
@@ -16,53 +16,53 @@ related: [tokenization-decoding/constrained-decoding-how]
 updated: 2026-11-03
 ---
 
-You review the schema of an extraction service. It is `{"answer": ..., "reasoning": ..., "date": <a strict year-month-day regex>}`, enforced by constrained decoding. Compliance is perfect, yet accuracy is poor and some dates are invented. What is wrong with the design, and how do you change it?
+你在评审一个信息抽取服务的 Schema：`{"answer": ..., "reasoning": ..., "date": <严格年月日正则>}`，由受限解码强制执行。上线后格式合规率达到了完美的百分之百，但回答准确率很差，而且模型经常凭空编造日期。这个设计哪里错了？怎么改？
 
 ## Short answer
 
-Two faults that no validator can catch. The answer field comes before the reasoning field, so the model commits to an answer before it has reasoned, and the strict date pattern leaves no legal way to say unknown, so the model complies by inventing a date. Put reasoning first and the answer last, and allow a null or a sentinel for a missing date; field order is logic, not formatting, and a grammar that is too strict forces a confident wrong value.
+这里藏着两个任何语法校验器都看不出来的缺陷。第一，`answer` 字段排在了 `reasoning` 前面，迫使模型在还没开始任何推理分析前就先拍脑袋定下答案；第二，严苛的日期正则没有留出表达“未知”的合法出口，模型为了满足语法只好硬编一个日期。应当把推理字段放在最前面、把结论放在最后面，并在 Schema 中允许日期填 `null` 或未知占位符；字段顺序决定逻辑因果而不是排版美观，没有逃生通道的语法只会逼模型自信地撒谎。
 
 ## Full answer
 
-### Fault one: premature commitment
+### 缺陷一：过早拍板承诺
 
-Generation is left to right. With `answer` first, the model must emit the label before it has written a single word of analysis; the reasoning that follows is a justification of a choice already made. Swap the order and the model writes its analysis into the context that the answer is then conditioned on. The JSON is equally valid either way. Only the second way is correct.
+自回归生成是从左到右进行的。把 `answer` 放在第一位时，模型连一个字的分析都还没写出来就必须先吐出最终标签，后面紧跟的 `reasoning` 只能变成替既定错误自圆其说的事后狡辩。调换两个字段的顺序后，模型先把分析过程写进上下文，最终 `answer` 就能条件依赖于前面的推理。两种写法的 JSON 同样合法，但只有第二种能做对题。
 
 ```json
 {"reasoning": "... therefore ...", "answer": "yes"}
 ```
 
-### Fault two: a grammar with no exit
+### 缺陷二：没有安全出口的死板文法
 
-The date regex admits only well-formed dates. When the source has no date, the model cannot output "unknown", and a mask that forbids every honest token leaves only dishonest ones. Allow `null` or a sentinel string in the schema and instruct the model to use it.
+日期正则只放行格式标准的日期。当源文档里根本没写日期时，模型被 Logit 掩码禁止输出 `"unknown"`，一个把所有诚实词元都置为负无穷的掩码，最后只能逼出不诚实的胡编乱造。必须在 Schema 里显式放行 `null` 或哨兵字符串，并在提示词里嘱咐找不到时填它。
 
-### The other pitfalls to check in the same review
+### 评审时还应顺带排查的三个坑
 
-- **Recursive schemas behind a state-machine library.** The machine flattens recursion to a fixed depth; nested structures need a context-free grammar engine.
-- **Huge enums.** An enum of 10,000 options compiles slowly or times out; narrow the candidates with a retriever first, then constrain to those.
-- **Plain JSON mode without a schema.** It guarantees syntax, not your fields.
+- **状态机库后面挂递归 Schema：** 有限状态机只能把递归压平到固定深度，嵌套评论等树状结构必须切换成上下文无关文法引擎。
+- **巨型枚举：** 包含 10,000 个选项的枚举会让文法编译极慢甚至超时，应当先用检索器缩小候选集合再受限解码。
+- **不带 Schema 的纯 JSON 模式：** 它只保住花括号和引号语法，不保证包含你要求的字段。
 
-### The validation plan that would have caught it
+### 能提前揪出此类问题的评估方案
 
-Compliance rate is one number of four. Add semantic validity, measured with a judge or a labeled set, the field coverage rate, and latency at p50 and p99. A system with perfect compliance and poor semantic validity is exactly this case.
+格式合规率只是四项指标之一。必须补充语义有效率（由裁判或人工标注集打分）、字段非空覆盖率以及 p50/p99 延迟。一个“格式合规率满分、语义有效率惨不忍睹”的系统，正对应本题的场景。
 
-### The rule for the team
+### 团队评审铁律
 
-Refuse any schema that puts `answer` or `decision` before its reasoning fields. Refuse bare JSON mode without a schema. Flag any recursive schema that sits behind a state-machine-only library.
+打回所有把 `answer` 或 `decision` 排在推理字段之前的 Schema；拒绝不传 Schema 的裸 JSON 模式；标红所有挂在纯状态机引擎上的递归 Schema。
 
 ## Follow-ups
 
-- **Level 3:** How do you measure semantic validity when compliance is already perfect? Expected: a labeled sample scored by a judge or by rules on the content, tracked separately from schema compliance.
-- **Level 3:** The output needs a tree, such as nested comments. What changes? Expected: a state-machine library flattens recursion; move to a context-free grammar engine.
-- **Level 4:** The product streams the answer to the user and wants it first for latency. How do you resolve the conflict? Expected: name the trade; options are two calls, reasoning in a hidden field before a visible answer, or accepting the latency; never answer-first with the same accuracy expectation.
-- **Level 4:** How would the invented dates have shown up in monitoring? Expected: a field coverage rate near 100 percent on a corpus where the date is often missing is itself the alarm; compare the rate with the base rate of the field in the source.
+- **Level 3:** 既然格式合规率已经是百分百，怎么度量语义有效率？ Expected: 抽取标注样本交由独立裁判或内容规则核验事实准确性，将语义有效率与语法合规率分开追踪。
+- **Level 3:** 如果业务输出需要嵌套评论树这种递归结构，架构要改哪里？ Expected: 有限状态机无法处理任意深度递归，必须换用上下文无关文法（CFG）解码引擎。
+- **Level 4:** 产品方为了压低首字等待，坚持要求先把结论字段流式吐给用户看，如何化解冲突？ Expected: 明确摆出权衡代价：要么拆成两次调用，要么把推理放进对用户隐藏的前置字段之后再输出可见结论，或者接受多等一会儿的延迟；绝不能指望把答案放最前还能保持同等准确率。
+- **Level 4:** 监控面板上什么信号本可以早早暴露“模型在编造日期”？ Expected: 在一个本来经常缺失日期的语料上，日期字段覆盖率却接近 100%，这就是典型报警信号；应当拿线上字段覆盖率去对比源语料基准率。
 
 ## Wrong answers
 
-- "Tighten the regex so only plausible dates pass." The grammar is already the problem; a tighter one forces more invention.
-- "Add a line to the prompt asking the model to be honest." The mask forbids the honest tokens; no instruction can make the model emit a token with minus infinity logit.
-- "Validation passes, so the system works." Validation checks shape; it cannot see that the answer was committed before the reasoning or that a date was made up.
+- "把日期正则写得再严格一点，只放行合理年份。" 病根正是文法没有留出缺失出口，收得越紧模型越只能编造。
+- "在提示词里叮嘱模型‘找不到就别瞎编’。" Logit 掩码已经把表示不知道的词元设成负无穷了，写再多诚实指令也吐不出来。
+- "所有输出都通过 Schema 校验了，说明系统完全正常。" 校验器只检查结构形状，看不出结论抢跑在推理前，也看不出日期是捏造的。
 
 ## Taught in
 
-The [structured outputs and constrained decoding lesson](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/) names the field-order pitfall, the too-strict grammar, and the validation plan.
+课程 [结构化输出与受限解码](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/) 指出了字段顺序陷阱、无出口的过严文法以及四维评估方案。

@@ -1,6 +1,6 @@
 ---
 id: classifier-head-swap-choice
-title: A spam classifier from 800 messages and a pretrained body
+title: 用 800 条短信和预训练主干构建垃圾短信分类器
 card: system-design
 kind: tradeoff
 level: 2
@@ -16,52 +16,52 @@ related: [system-design/finetune-pipeline-design, system-design/when-not-ml]
 updated: 2026-11-03
 ---
 
-You have a small pretrained language model and 800 labeled text messages, half spam and half not. Design the classifier: what you keep, what you replace, which of two training regimes you choose, how you split and evaluate, and when the other regime would win.
+你手里有一个小型预训练语言模型，以及 800 条已标注的文本短信，其中垃圾短信与正常短信各占一半。请设计这套分类器：保留什么、替换什么、从两种训练模式中选哪一种、如何划分数据与评估，以及在什么条件下另一种模式会胜出。
 
 ## Short answer
 
-Keep the pretrained body and replace the vocabulary head with a linear layer to two classes over a mean-pooled, mask-weighted sequence vector. With 800 examples, train the head only with the body frozen: it is fast, light on memory and rarely overfits, and on this fixture it reaches about 0.9 precision and 0.85 recall after twenty epochs. Full fine-tuning takes about three times longer and lands within a couple of points either way; it starts to pay off at the scale of 80,000 examples or when the domain drifts far from the pretraining text.
+保留预训练主干网络，把原本映射到词表的输出头替换为一个二分类线性层，输入取经过注意力掩码加权的序列均值池化向量。面对仅 800 条样本，应冻结主干只训练分类头：训练快、显存省且极少过拟合，在该测试集上训练二十轮后精确率约达 0.9、召回率约达 0.85。全量微调耗时约是只训分类头的三倍，最终指标也只相差一两个百分点；只有当数据量达到 80,000 条规模或目标领域严重偏离预训练语料时，全量微调才开始显出优势。
 
 ## Full answer
 
-### What to keep and replace
+### 保留什么与替换什么
 
-The body already encodes word identity, position and co-occurrence. Training a fresh classifier from scratch on 800 examples throws that away. The head is the wrong part: it projects to the vocabulary. Replace it with one linear layer from the hidden width to two logits over a pooled vector, and train with cross-entropy against the label.
+预训练主干已经学会了词元身份、位置关系和共现模式。拿 800 条样本从零重训分类器等于把这些知识全部扔掉。唯一不对口的是输出头：它原本投影到整个词表。应将它替换为从隐藏层维度映射到两个分类 Logit 的线性层，在池化后的句子向量上用交叉熵损失对标签训练。
 
-### Pooling
+### 序列池化方式
 
-A classifier needs one vector per message. Mean pooling weighted by the attention mask is the simplest stable choice across lengths and needs no special token. The alternatives are a leading class token, which the body would have to be pretrained with, and the last non-padding token, which decoder-style classifiers use.
+分类器需要把整条短信压缩成单个向量。按注意力掩码加权的均值池化在不同长度序列上最稳健，且不依赖特殊词元。另外两种常见做法是使用句首分类词元（前提是主干预训练时用过它）或最后一个非填充词元的隐藏态（解码器架构常用）。
 
-### Two regimes, one loop
+### 一套循环支持两种训练模式
 
-| Regime | Trainable set | Cost | Risk |
+| 训练模式 | 可训练参数 | 开销 | 风险 |
 |---|---|---|---|
-| Head only | The linear head | Fast, almost free in memory | Underfits when the domain is far from pretraining |
-| Full fine-tuning | Head and body | About three times longer | Overfits and forgets on small data |
+| 仅训练分类头 | 线性分类头 | 极快，几乎不占额外显存 | 目标领域远离预训练分布时易欠拟合 |
+| 全量微调 | 分类头与主干网络 | 耗时约为仅训分类头的三倍 | 小数据集上极易过拟合与灾难性遗忘 |
 
-Both run through the same training function; the toggle flips `requires_grad` on the body parameters, so the optimizer sees only the head in the first regime.
+两者共用完全相同的训练函数，只需用一个布尔开关切换主干参数的 `requires_grad` 状态，开启只训分类头时优化器只会更新头部参数。
 
-### Data and evaluation
+### 数据划分与评估规范
 
-Split 80/20, stratified so the test set keeps the 50/50 balance: 640 train, 160 test. Report precision, recall and F1 for the spam class with the confusion matrix, so the numbers can be read as honest estimates. The fixture is balanced and generated, so real data will be noisier.
+按 80/20 分层切分，确保测试集严格保持 50/50 的类别比例：640 条训练、160 条测试。针对垃圾短信类别报告精确率、召回率、F1 以及混淆矩阵，以保证估计诚实可信。需说明该测试集样本均衡且为合成生成，真实业务数据噪声会更大。
 
-### The decision
+### 最终决策与折中路线
 
-On 800 examples and a tiny body, head only is the right call. On 80,000 examples and a bigger body, full fine-tuning starts to win. A middle path unfreezes only the last block, which costs less than full tuning and learns more than the head alone. The contract is the API, not the winner: one training function, one toggle.
+在 800 条样本配小型主干的前提下，只训分类头是明确更优解。当数据规模扩大到 80,000 条且换用更大主干时，全量微调开始占据上风。此外还有一种中间路线：只解冻最后一层 Transformer 块，成本低于全量微调，表达力又强于单训分类头。工程上真正重要的是保持接口契约一致：一套训练函数，一个参数开关。
 
 ## Follow-ups
 
-- **Level 2:** Why does the frozen body rarely overfit here? Expected: only the head's few parameters move, so the model cannot memorize 640 examples through the body.
-- **Level 2:** Why stratify the split? Expected: so the test set keeps the class balance and precision and recall mean what they say.
-- **Level 3:** Precision matters more than recall for this product. What changes in the design? Expected: the decision threshold on the spam logit, chosen on a validation split held out from the 640 training messages to trade recall for precision, so the 160 test messages stay untouched for the final numbers; the training regime stays the same.
-- **Level 3:** The messages are in a domain the body never saw. Which regime and why? Expected: full or partial fine-tuning, because the frozen features do not carry the domain and the head alone underfits.
+- **Level 2:** 为什么冻结主干在这里极少出现过拟合？ Expected: 只有分类头极少数参数会更新，模型没有足够的自由度去死记硬背那 640 条训练样本。
+- **Level 2:** 为什么要做分层（Stratified）划分？ Expected: 保证测试集维持原有的正负样本比例，让测出的精确率和召回率具备真实代表性。
+- **Level 3:** 假设该产品更看重精确率而非召回率，设计上应该改哪里？ Expected: 从 640 条训练短信中再划出一份验证集，在上面调节垃圾短信 Logit 的判定阈值以换取更高精确率，绝不碰那 160 条测试集；训练模式本身保持不变。
+- **Level 3:** 如果这批短信来自主干从未见过的专业领域，该选哪种模式？为什么？ Expected: 选择全量微调或局部微调（如解冻最后几层），因为冻结的特征表征未覆盖该领域语义，单靠线性分类头会严重欠拟合。
 
 ## Wrong answers
 
-- "Train a small classifier from scratch; the model is tiny anyway." That wastes the pretraining and 800 examples are too few to learn the language from zero.
-- "Always fine-tune everything for the best accuracy." On small data full tuning overfits and forgets, for a result within a couple of points of the head alone at three times the cost.
-- "Use the last token's hidden state without a mask." Padded sequences then pool a padding position; the mask must select the last real token or weight the mean.
+- "模型本来就很小，干脆用这 800 条从零训一个分类器。" 这白白丢弃了预训练学到的语言表征，800 条样本远远不够从零学通语言规律。
+- "不管怎样全量微调准确率总是最高。" 在小数据集上全量微调不仅极易过拟合和遗忘，花掉三倍时间换来的结果却与只训分类头不相上下。
+- "直接取最后一个词元的隐藏状态，不用掩码。" 遇到补齐填充（Padding）的批次样本时就会取到无效的填充位，必须用掩码定位最后一个真实词元或对均值池化加权。
 
 ## Taught in
 
-The [classifier fine-tuning lesson](../../../phases/19-capstone-projects/38-classifier-finetuning/) builds both regimes on the 800-message fixture and compares their precision, recall and cost.
+课程 [分类器微调](../../../phases/19-capstone-projects/38-classifier-finetuning/) 在 800 条短信测试集上实现了两种训练模式，并对比了精确率、召回率与训练开销。

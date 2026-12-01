@@ -1,6 +1,6 @@
 ---
 id: acceptance-fell-after-upgrade
-title: Mean latency improved and the tail got worse
+title: 平均延迟降了，P99 尾延迟反而变差
 card: tokenization-decoding
 kind: debug
 level: 4
@@ -16,53 +16,53 @@ related: [tokenization-decoding/choose-the-draft-for-a-new-model, tokenization-d
 updated: 2026-11-03
 ---
 
-Two changes shipped in one week: the target model moved to its next version, and a new customer whose traffic is mostly code was routed onto the same cluster. Speculative decoding has been on for months. Since then the mean inter-token latency fell 25 percent, the P99 rose 15 percent, and throughput at the usual concurrency is down. Diagnose it.
+同一周内上线了两项变更：目标模型升级到了下一版本，同时一个以代码流量为主的新客户被切进了同一个推理集群。推测解码（Speculative decoding）已经稳定运行了好几个月。从那以后，平均词元间延迟下降了 25%，但 P99 上涨了 15%，常规并发下的总吞吐量反而掉了。请诊断根因。
 
 ## Short answer
 
-Both changes attack acceptance. The draft head was trained against the previous target version, so its distribution drifted and more drafts reject; the code traffic shifts the input distribution away from the general chat data the head was trained on, where acceptance falls into the 0.4 to 0.6 band. A rejected draft costs a verify and a re-roll, two passes that serialize under a full batch, which is exactly a tail that worsens while the mean still improves. Read acceptance per traffic slice and per target version from the engine's speculative metrics, retrain or roll back to a head aligned with the new target, and gate speculation per request class.
+两项变更同时打击了草稿接受率。草稿头是针对上一版目标模型训练的，版本升级导致分布漂移、更多草稿被拒；而代码流量把输入分布拉离了草稿头训练时所用的通用对话语料，使接受率跌入 0.4 到 0.6 区间。一旦草稿被拒，就需要额外付出一次校验和一次重新前向计算，两趟操作在满载批处理下会串行排队，正好表现为平均延迟改善的同时长尾显著恶化。应当从引擎的推测解码指标中按流量切片和目标版本读取接受率，重新训练或回退到与目标对齐的草稿头，并按请求类别启用门控开关。
 
 ## Full answer
 
-### Why mean and tail move in opposite directions
+### 为什么均值与长尾会背道而驰
 
-Most requests still accept most drafts, so their inter-token latency falls and the mean improves. The requests that reject early pay the draft steps, the verify and a second target pass for the correction, and under a full batch those passes queue behind each other. The tail is where the rejected requests live. Watch P99, not P50.
+大多数请求依然接受了大部分草稿，因此它们的词元间延迟降低、把平均值拉好看了。然而早早被拒的请求必须支付草稿步、校验步加上修正用的第二次目标模型前向步，在满载批处理中这些计算步会彼此排队阻塞。所有长尾延迟都聚集在这些高拒绝率请求上，因此必须盯紧 P99，不能只看 P50。
 
-### Cause one: a draft one version behind
+### 根因一：草稿头落后目标模型一个版本
 
-A hidden-state draft is trained to predict a specific target's next token from that target's features. A new target version changes the features and the distribution, and the draft's agreement with it drops. The capstone's first exercise is to measure this degradation and to build the alert for it.
+基于隐藏状态的草稿头训练目标是从特定版本目标模型的内部特征预测下一词元。目标模型一旦升级换代，中间特征与输出分布都会改变，草稿与目标的一致性随之下滑。综合项目第一个练习就是量化这种退化并为其建设监控告警。
 
-### Cause two: a domain the head never saw
+### 根因二：草稿头从未见过的流量领域
 
-A head trained on general chat sits at 0.6 to 0.8 acceptance there and at 0.4 to 0.6 on code, medical or legal traffic. Code tokens are predictable for a draft trained on code, and poorly predicted by one that was not. Below an acceptance of about 0.55 at high concurrency speculation is net negative, so the new customer may have pushed the cluster under the floor.
+在通用对话上训练的草稿头，在对话流量下接受率可达 0.6 到 0.8，但在代码、医疗或法律流量上会跌至 0.4 到 0.6。代码词元对代码专项草稿头来说高度可预测，但对未经代码训练的草稿头却很难猜准。在高并发下接受率跌破约 0.55 后，推测解码就会变成净负收益，新客户的流量可能已经把整个集群拖过了盈亏平衡线。
 
-### The diagnosis
+### 四步诊断流程
 
-1. Pull accepted draft tokens and proposed draft tokens per request from the engine, divide the first by the second, and split by target version and by customer or request class. One number for the whole cluster hides both causes.
-2. Compare the chat slice before and after the upgrade: if it fell, the version drift is real.
-3. Compare the code slice against the chat slice at the same version: if it sits far lower, the domain shift is real.
-4. Confirm the tail story by bucketing P99 by acceptance; the slow tail should be the low-acceptance slice.
+1. 从推理引擎按请求拉取“已接受草稿词元数”和“提议草稿词元数”，两者相除得到接受率，并按目标模型版本和客户/请求类别切片拆分；全集群只看一个汇总均值会把两个根因同时藏起来。
+2. 对比升级前后纯对话切片的接受率：如果明显下滑，说明版本漂移确实存在。
+3. 对比同一模型版本下代码切片与对话切片的接受率：如果代码切片低一大截，说明领域偏移同样存在。
+4. 按接受率分桶查看 P99 延迟，确认慢请求是否集中落在低接受率切片上。
 
-### The fix
+### 修复方案
 
-- Retrain the head against the new target version, or roll the target back until the aligned head is ready.
-- Route the code customer to a plain decode pool, or train a code-specific head; the training job is light next to fine-tuning the target.
-- Gate speculation per request class on measured acceptance, with an n-gram or draft-free fallback below the floor.
-- Alert on acceptance per slice so the next version bump cannot ship without the draft.
+- 针对新版目标模型重新训练草稿头，或在对齐的草稿头就绪前先回滚目标模型版本。
+- 将代码客户路由到普通解码池，或单独训练一个代码专用草稿头（相比微调目标大模型，训练草稿头开销极低）。
+- 按请求类别依据实测接受率门控开启推测解码，低于门槛的切片回退到 n-gram 草稿或关闭推测解码。
+- 建立分切片接受率告警，从发布流程上禁止带着旧草稿头升级目标模型。
 
 ## Follow-ups
 
-- **Level 3:** Why can the mean improve while throughput falls? Expected: the accepted requests get faster, but the rejected ones consume two target passes each, and at a full batch that extra work displaces other requests.
-- **Level 4:** Design the alert in two sentences. Expected: compute acceptance per slice and per target version over a short window and compare against the baseline recorded at rollout; page when a slice crosses the floor or drops a fixed share from its baseline.
-- **Level 4:** What is the fallback when acceptance drops on one slice only? Expected: switch that slice to an n-gram draft or to plain decoding while the head is retrained, and keep speculation where it still pays.
-- **Level 4:** How does this change your release process? Expected: a target upgrade ships together with a draft trained against it, and the benchmark that gates the release reports acceptance and P99 per slice.
+- **Level 3:** 为什么平均延迟改善的同时总吞吐量反而可能下跌？ Expected: 被接受的请求确实变快了，但被拒绝的请求每次都要多跑一趟目标模型修正，在满载批处理下这些额外计算会挤占其他请求的算力槽位。
+- **Level 4:** 用两句话设计这起事故对应的监控告警。 Expected: 在短时间窗口内按流量切片与目标版本统计接受率，并与上线时记录的基线对比；一旦某个切片跌破盈亏下限或相对自身基线下降固定比例立即告警呼人。
+- **Level 4:** 如果只有其中一个流量切片的接受率下跌，过渡期怎么兜底？ Expected: 在重训草稿头期间把该切片切回 n-gram 草稿或普通解码，同时让仍然有正收益的其他切片继续保留推测解码。
+- **Level 4:** 这件事会如何改变你们后续的模型发布流程？ Expected: 目标模型升级必须与对应版本重训好的草稿头打包同步发布，且发布门禁基准必须分切片报告接受率与 P99 延迟。
 
 ## Wrong answers
 
-- "Increase the draft length to win back throughput." More drafts at low acceptance are mostly rejected and their cost is still paid; the tail gets worse.
-- "Turn speculation off everywhere." The chat slice may still pay; gate by slice and fix the head.
-- "The new target is just slower; speculation has nothing to do with it." A plain-decode benchmark of the new target settles that in minutes, and the mean improving while the tail worsens points at rejections.
+- "把草稿长度调大把吞吐抢回来。" 低接受率下多猜几个词元也大概率被拒，还得白付草稿成本，只会把长尾拖得更惨。
+- "干脆全集群彻底关掉推测解码。" 原有的对话切片依然有明显加速收益，应该分切片门控并修好草稿头。
+- "只是新版本目标模型本身变慢了，跟推测解码无关。" 用纯普通解码跑几分钟基准测试就能排除这一点，而且“均值变快、尾延迟变差”恰恰是草稿被拒的特征指纹。
 
 ## Taught in
 
-The [speculative decoding server capstone](../../../phases/19-capstone-projects/14-speculative-decoding-server/) sets the drift measurement and the fallback exercises, the [production EAGLE-3 lesson](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) explains the tail and the acceptance floor, and the [EAGLE-3 lesson](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) explains why the draft is tied to one target version.
+课程 [推测解码服务端](../../../phases/19-capstone-projects/14-speculative-decoding-server/) 设定了漂移测量与降级练习，课程 [生产级 EAGLE-3](../../../phases/17-infrastructure-and-production/05-eagle3-speculative-decoding/) 解释了长尾恶化与接受率盈亏线，课程 [EAGLE-3 原理](../../../phases/10-llms-from-scratch/15-speculative-decoding-eagle3/) 说明了草稿头为何强绑定特定目标模型版本。

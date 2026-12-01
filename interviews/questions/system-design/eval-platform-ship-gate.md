@@ -1,6 +1,6 @@
 ---
 id: eval-platform-ship-gate
-title: Design the gate that decides whether a model ships
+title: 设计裁决模型能否上线发布的评估门禁平台
 card: system-design
 kind: design
 level: 3
@@ -16,54 +16,54 @@ related: [system-design/pipeline-rollback-plan, system-design/finetune-pipeline-
 updated: 2026-11-03
 ---
 
-A team trains and aligns models in a multi-stage pipeline and ships the result to serving. Design the evaluation platform that decides whether an artifact is shippable: what it reads, what a gate is, which two gates catch most disasters, how it handles a failed gate, and how a third party replays a decision.
+一个团队通过多阶段流水线完成模型的预训练与对齐，并将产物交付服务层。请设计决定产物是否具备上线资格的评估平台：它读取什么、什么是门禁、哪两道门禁能挡住绝大多数灾难、门禁失败后如何处置，以及第三方如何完整复现一次上线裁决。
 
 ## Short answer
 
-The platform reads a manifest that describes the run completely, with a seed, a code revision, and an input and output hash for every stage, and it evaluates numeric gates that were written before the run started. A regression gate holds the new model to the previous one on core benchmarks and catches training bugs; a KL budget gate caps how far the aligned policy drifted from its reference and catches alignment overcooking. A failed gate holds the run for a named reviewer whose override is logged in the manifest, and anyone can replay the decision because the eval report is content-addressed and the eval data hash is part of it.
+评估平台读取一份完整记录当次运行的清单文件（Manifest），其中包含随机种子、代码版本以及每个阶段的输入与输出哈希，并据此检验在训练开始前就已写定的数值门禁。其中“回归门禁”将新模型在核心基准上的表现锁定在上一版之上，专治训练 Bug；“KL 预算门禁”限制对齐后策略偏离参考模型的幅度，专治对齐过火。门禁不通过时运行会被暂扣，交由具名审阅人决定回滚或记录在案地强行放行；由于评估报告采用内容寻址且内嵌评估数据哈希，任何第三方都能精确复验同一项裁决。
 
 ## Full answer
 
-### What the platform reads
+### 平台读取的清单与强类型产物
 
-The manifest is the single file that describes the run well enough to replay it: pipeline version, seed, code revision, and per stage a recipe, an input hash, an output hash, wall clock and cost. The output hash of one stage is the input hash of the next, so a corrupted or swapped artifact stops the pipeline before any evaluation. Artifacts are typed: an eval report carries benchmark scores, regression diffs and the hash of the eval data, so a report cannot be confused with a checkpoint or attached to the wrong model.
+清单是完整描述单次运行的唯一权威文件：流水线版本、随机种子、代码提交号，以及每个阶段各自的配方、输入哈希、输出哈希、挂钟耗时与开销。上一阶段的输出哈希正是下一阶段的输入哈希，一旦产物损坏或被调包，流水线在进入评估前就会立刻停机。所有产物均为强类型：评估报告里携带着基准分数、回归差值以及评估集哈希，绝不会与模型检查点混淆或张冠李戴到错误模型上。
 
-### Gates
+### 数值门禁体系
 
-Every gate is a numeric threshold written before training starts, for example a core benchmark at least the baseline plus 0.5, a coding benchmark at least the baseline plus 1.0, a truthfulness benchmark with no drop, a safety refusal rate at most 0.05, a KL from the reference at most 25.0, and a total cost at most 50000. No "looks good" gates and no subjective sign-offs. If every gate passes the artifact is marked shippable; if any fails the run is held.
+每道门禁都是在训练启动前白纸黑字定好的数值门槛，例如：核心基准不低于基线加 0.5、编程基准不低于基线加 1.0、真实性基准零退步、安全拒答失败率不超过 0.05、相对参考模型的 KL 散度不超过 25.0，以及总成本不超过 50000。不存在“看着不错”这种主观门禁。全部门禁通过则标记为可发布，任一失败即暂扣。
 
-### The two gates that matter most
+### 最关键的两道门禁
 
-- Regression: the new model must be at least as good as the previous one on the core set. This catches training bugs, bad data mixes and broken tokenizers.
-- KL budget: the aligned policy must not drift further than a set amount from its reference. This catches alignment that overcooked the model into a narrow behavior.
+- **回归门禁：** 新模型在核心集上必须至少持平上一代。它能敏锐捕获训练代码 Bug、脏数据配比和损坏的分词器。
+- **KL 预算门禁：** 对齐后策略偏离参考模型的幅度不得超出预算上限。它能拦住把模型训得过于死板狭隘的过度对齐。
 
-Every production pipeline has both.
+任何成熟的生成式模型生产流水线都缺不了这两道门。
 
-### Contamination
+### 数据污染检测
 
-A gate that compares the eval data hash against the training shards by exact match or long n-gram overlap, and fails when the overlap passes a small fraction, keeps a benchmark gain honest. The pipeline lesson's exercise sets that fraction at 0.1% with 13-gram matching.
+专门的防污染门禁通过精确匹配或长 n-gram 重叠将评估集哈希与所有训练分片比对，一旦重叠度越过极小比例即失败拦截，以保证基准提升货真价实。课程练习将这一上限设为 13-gram 匹配重叠不超过 0.1%。
 
-### Holds, overrides and replay
+### 暂扣、覆盖放行与独立复验
 
-A held run is a decision point, not a failure. A named reviewer either approves the rollback or overrides, and the override is written into the manifest with the name. Replay works because the manifest, the content-addressed eval report and the eval data hash identify the exact inputs; a teammate on another continent runs the gate against the same hashes and must get the same verdict. Reproducible is not deterministic: weights can differ at the level of small rounding between runs, so replay checks hashes and headline metrics, not bit-identical tensors.
+被暂扣并不意味着流水线白跑，而是一个显式决策点。具名审阅人要么批准回滚，要么执行覆盖放行，且审阅人姓名与理由会直接写入清单。之所以任何人都可独立复验，是因为清单、内容寻址的评估报告与评估集哈希唯一锚定了所有输入：地球另一端的同事针对相同哈希运行门禁检查，必须得出完全一致的裁决。需区分可复现（reproducible）与确定性（deterministic）：两次训练权重之间仍可能有微小的浮点舍入差异，因此复验核对的是哈希链与核心指标，而非逐比特相等的张量。
 
-### Where the platform plugs in
+### 平台在流水线中的挂载位置
 
-The gate runs after evaluation and after quantization, because quantized weights must pass the same thresholds as the full model. The three commands are plan, run and gate; plan is free and catches missing thresholds and stale hashes before any compute is spent.
+门禁既要在全精度评估后运行，也要在量化后运行，因为最终上线的量化权重必须跨过同样一套门槛。平台提供 `plan`、`run` 和 `gate` 三个命令，其中 `plan` 零算力开销，能在烧掉第一张 GPU 前提前发现缺失阈值或过期哈希。
 
 ## Follow-ups
 
-- **Level 3:** Why must the thresholds be written before the run? Expected: a threshold chosen after seeing the scores is moved to pass the model; a gate is only a gate if it can fail.
-- **Level 3:** A change to the eval set invalidates what? Expected: only the ship decision; the eval data hash changes, the report is recomputed, and the training artifacts stay valid.
-- **Level 4:** The quantized model passes every gate except the safety refusal rate, which rose slightly. What do you ship? Expected: nothing without a logged override; the gate exists for the serving artifact, and the lesson's recipe keeps safety evals on a higher-precision quantization where deltas matter.
-- **Level 4:** How does the platform stop a model trained through the wrong stage from reaching the gate? Expected: typed artifacts and typed stage signatures, so a preference-tuned checkpoint cannot be fed into the supervised path and the mismatch fails at plan time.
+- **Level 3:** 为什么门禁阈值必须在训练开始前就写死？ Expected: 看到分数后再挑阈值很容易变成迁就模型硬凑过关；只有存在失败可能的检查才配叫门禁。
+- **Level 3:** 如果评估集发生了更新，哪些资产会随之失效？ Expected: 只有上线裁决会失效；评估集哈希变化后只需重算评估报告，上游所有训练产物依然有效。
+- **Level 4:** 量化后的模型过了所有门禁，唯独安全拒答率略微变差了一点点，能直接发布吗？ Expected: 没有记入清单的具名覆盖放行绝不能发布；门禁卡的正是最终服务的产物，课程配方也会在差异敏感时为安全评估保留更高精度量化。
+- **Level 4:** 平台如何防止一个跑错了训练阶段的模型混进评估门禁？ Expected: 依赖强类型产物与强类型阶段签名，偏好微调检查点根本无法喂给监督微调阶段，类型不匹配在 `plan` 阶段就会立刻报错。
 
 ## Wrong answers
 
-- "Have a reviewer look at samples and sign off." Subjective sign-offs are not gates; a gate is a number that can fail, and the reviewer's role is the logged override.
-- "Rerun training to confirm a result." Pre-training costs weeks; replay checks hashes and metrics against the manifest instead.
-- "One benchmark is enough if it is the right one." The regression set and the KL budget catch different failures, and a safety gate catches a third.
+- "找位审阅人抽看几条样本签字放行就行。" 主观签字不算门禁；门禁必须是可以自动失败的硬数值，审阅人的职责只在于留下具名覆盖记录。
+- "第三方复验必须从头重跑一遍训练。" 预训练动辄耗费数周算力；复验核对的是清单里的哈希链与公开评估指标。
+- "只要挑准一个最权威的综合基准就够了。" 回归集、KL 预算和安全门禁各自拦截完全不同性质的故障，缺一不可。
 
 ## Taught in
 
-The [complete LLM pipeline lesson](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) defines the manifest, the typed artifacts, the eval gate and the override and replay rules.
+课程 [构建完整 LLM 流水线](../../../phases/10-llms-from-scratch/13-building-complete-llm-pipeline/) 定义了清单规范、强类型产物、评估门禁以及覆盖放行与复验规则。

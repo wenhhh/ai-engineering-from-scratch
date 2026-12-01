@@ -1,6 +1,6 @@
 ---
 id: rlaif-is-not-cheaper-rlhf
-title: Replace the labelers with a model that reads principles
+title: 用读准则的模型替代人类标注员会怎样
 card: safety
 kind: tradeoff
 level: 2
@@ -16,46 +16,46 @@ related: [safety/sycophancy-is-the-loss]
 updated: 2026-11-03
 ---
 
-Your team wants to replace human preference labelers with a model that reads a list of written principles and ranks completions, mainly to save money. Is this cheaper preference training and nothing more? What changes in the failure modes, and what stays?
+你的团队想用“读取成文准则并对回答排序的模型”来替代人类偏好标注员，主要目的是省钱。这真的只是更便宜的偏好训练吗？在失效模式上有哪些变化，又有哪些问题依然存在？
 
 ## Short answer
 
-No. Moving the preference signal from people to a model changes which failures the pipeline has, not whether it has them. Labeler psychology gives way to principle interpretation that is uniform across the dataset and legible, sycophancy toward the user can drop because the labeler model has no user to please but must still be measured, and Goodhart's law remains because the proxy is now the model's reading of the principle set. The rest of the pipeline, a reward model and policy optimization, is unchanged.
+不是。把偏好信号从人类转移到模型，改变的是流水线出现哪类失效，而不是消灭失效本身。标注员个人心理偏差会转变为全数据集一致且可审计的准则解读偏差；由于标注模型没有需要讨好的用户，对用户的谄媚可能会下降（但仍须实测）；而古德哈特定律依然存在，因为此时的代理指标变成了模型对准则集的理解。流水线的其余部分（奖励模型与策略优化）保持不变。
 
 ## Full answer
 
-### The two phases
+### 两个训练阶段
 
-Phase one is supervised: the model drafts a response to a red team prompt, a model reads one sampled principle and critiques the draft, a revision answers the critique, and the revision becomes the training target. Phase two is reinforcement learning from AI feedback: a feedback model ranks pairs of completions against sampled principles, a reward model is trained on those rankings, and the policy is optimized against it. The original principle set had 16 entries and was kept small so that critiques stayed focused.
+第一阶段为监督学习：模型针对红队提示词生成草稿，评判模型随机抽取一条准则点评草稿，模型根据点评修订回答，修订后的版本成为微调训练目标。第二阶段为基于 AI 反馈的强化学习（RLAIF）：反馈模型依据抽样准则对成对补全进行排序，奖励模型在这些排序上训练，随后策略针对该奖励模型优化。最初的准则集精简至 16 条，以保证每次批判足够聚焦。
 
-### What changes
+### 发生了什么变化
 
-- Bias moves from labeler psychology to principle interpretation. The labeler model can read "be honest" more or less strictly than any person, and its strictness is the same across the whole dataset.
-- The signal becomes legible. You can read the principle, the critique and the revision. A human label is a bare preference.
-- Sycophancy toward the user can drop, because the labeler has no user to please. The lesson also warns that the sycophancy argument still applies once the labeler moves inside the loop, so measure it instead of assuming it is gone.
-- Goodhart's law stays. The proxy is now the model's interpretation of the principles, still an imperfect measurement of what you want.
+- **偏差来源迁移：** 从标注员心理特征转移到准则解读尺度。标注模型对“保持诚实”的把握可能比人类更宽或更严，但这种严格度在整个数据集上是高度统一的。
+- **信号变得可读：** 你可以直接查阅触发批判的那条准则、批评意见与修改稿，而人类偏好标注往往只是一个赤裸的二选一标签。
+- **用户谄媚可能降低：** 因为标注模型没有真实用户需要取悦，但课程提醒：一旦标注模型进入训练闭环，类似谄媚效应仍可能转向迎合反馈模型本身，因此必须实测而不是盲信。
+- **古德哈特定律依旧：** 此刻的代理指标变成了模型对成文准则的解读，依然是对真实目标的不完美测量。
 
-### What stays
+### 保持不变的部分
 
-A reward model, policy optimization and the claim, which has held across labs, that the result is more harmless and about as helpful as training on human preferences with comparable data.
+奖励模型训练、策略优化流程，以及各大实验室反复验证的结论：在同等规模数据下，该方法能训练出比人类偏好微调更无害、且实用性基本相当的模型。
 
-### Two related ideas
+### 两个延伸要点
 
-A constitution needs a priority order, because principles conflict. The 2026 rewrite the lesson describes ranks four tiers: avoid catastrophic outcomes, follow platform guidelines, be broadly ethical, be helpful and candid, resolved top down. Separately, lightweight classifiers that read the constitution can gate outputs at serving time; the first version cost 23.7 percent extra compute and the second about 1 percent. Training shapes behavior; classifiers enforce invariants.
+宪法准则之间会产生冲突，因此必须有优先级排序。课程介绍的 2026 版重写定义了自上而下的四层优先级：避免灾难性后果、遵守平台规范、符合广义伦理、保持有用与坦诚。此外，读取宪法的轻量分类器也可以在推理服务期充当输出门禁；第一代版本带来了 23.7% 的额外算力开销，第二代已降至约 1%。训练负责塑造长期行为，分类器负责守住底线不变量。
 
 ## Follow-ups
 
-- **Level 2:** Why can sycophancy drop under a model labeler, and why do you still measure it? Expected: the labeler has no user to please, so agreement with the user's premise is rewarded less; but the labeler is now inside the loop and can reward answers that match its own taste, so the drop must be measured.
-- **Level 2:** What is legible here that is opaque in human labeling? Expected: the principle, the critique and the revision can all be read; a human label is a bare preference.
-- **Level 3:** Name a sycophancy like failure that can still occur. Expected: the feedback model can over reward completions that match its own reading of a principle, such as preachy or hedged answers, which is Goodhart on the principle set.
-- **Level 3:** Why does a constitution need a priority order? Expected: principles conflict; a tiered order resolves conflicts top down instead of leaving them to the labeler model's taste.
+- **Level 2:** 为什么用模型标注时对用户的谄媚可能下降，但为什么仍要测量？ Expected: 模型标注员没有真实用户要讨好，所以附和用户前提不再受奖励；但它同样处于优化闭环内，可能转而迎合反馈模型自身的口味，因此必须实测验证。
+- **Level 2:** 相比人工偏好标注，这里多出了什么可审计的信息？ Expected: 依据的准则条目、具体的批判意见以及修订文本全部清晰可读，而人工标注通常只有裸偏好选择。
+- **Level 3:** 哪怕用了 AI 反馈，仍可能出现哪种类似谄媚的失效？ Expected: 反馈模型可能过度奖励符合其自身准则解读偏好的文本（如说教口吻或过度模棱两可），本质上是对准则集的古德哈特作弊。
+- **Level 3:** 为什么宪法准则必须规定优先级顺序？ Expected: 不同准则之间经常互相冲突，分层优先级能自上而下裁决冲突，避免全凭标注模型的随机口味决定。
 
 ## Wrong answers
 
-- "It is the same pipeline with a cheaper labeler." The failure modes change: uniform interpretation bias, sycophancy that can drop but must be measured, the same Goodhart.
-- "Written principles remove the proxy problem." The proxy is now the model's interpretation of the principles, still an imperfect measurement.
-- "A longer list of principles is safer." The original set was kept small so critiques stayed focused; the order matters more than the count.
+- "这就是换了个更便宜标注员的同一套流水线。" 失效模式发生了变化：偏差变成统一的准则解读偏差，谄媚可能降低但仍须测量，古德哈特定律依然成立。
+- "写下成文准则就消除了代理指标问题。" 新的代理指标只是换成了模型对准则的解释，依然不是无误差的真实目标。
+- "准则清单写得越长越安全。" 原论文刻意保持小规模准则集以确保批判聚焦，优先级排序远比条目数量重要。
 
 ## Taught in
 
-The [constitutional AI and RLAIF lesson](../../../phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif/) gives the two phases, the changed failure modes and the four tier priority order.
+课程 [宪法 AI 与 RLAIF](../../../phases/18-ethics-safety-alignment/05-constitutional-ai-rlaif/) 阐述了两个阶段、变化的失效模式以及四层优先级排序。
