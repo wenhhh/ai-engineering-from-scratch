@@ -1,39 +1,39 @@
-# غلوف، فاست تكست، و إدخال الكلمات الفرعية
+# GloVe、FastText 与子词嵌入(GloVe, FastText, و مضخات الكلمات الفرعية)
 
-> قام Word2Vec بتدريب إضافة واحدة لكل كلمة. قام GloVe بتحليل المصفوفة المشتركة. قام FastText بتدريب الأجزاء. وصل BPE إلى المحولات.
+> Word2Vec 为每个词训练一个嵌入;GloVe 分解共现矩阵;FastText 嵌入词的组成片段;BPE 则连接到变压器──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec from Scratch)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（从零实现 Word2Vec，Word2Vec from Scratch）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-كلمة2فيك تركت سؤالين مفتوحين
+كلمة2Vec ترك مسألة لم تحل
 
-أولاً ، كان هناك خط متوازي من البحوث الذي يعدل معامل التواصل المباشر (LSA ، HAL) بدلاً من إجراء تحديثات المخططات عبر الإنترنت. هل كان نهج Word2Vec المتكرر أفضل أساساً ، أم أن الفرق كان عبارة عن عبارة عن طريقة التعامل مع الطرقين تعتبر مهمة؟ **GloVe**أجاب: تعديل المصفوفات مع خسرة مختارة بعناية تطابق أو تفوق Word2Vec، وتكلفة أقل للتدريب.
+أولاً، هناك خطة لدراسة لتفصيل الموجة المشتركة مباشرة، مثل LSA ̇ HAL، بدلاً من أن تنفيذ النموذج القادم على الإنترنت.**GloVe**أعطى الإجابة: لـ ماتيكون لتفريق اختيار الخسائر المناسبة، على قدرة على مطابقة حتى الفوز Word2Vec، وتدريب تكلفة أقل أيضا.
 
-ثانياً، لم يكن لدى أي منهج قصة لأقوال لم يسبق له رؤيتها.`Zoomer-approved`،`dogecoin`، أي اسم مناسب تم اختراع الأسبوع الماضي، كل شكل مُلتف من جذور نادرة**FastText**وصلح هذا من خلال إدراج حرف n-جرام: كلمة هو مجموع أجزائها، بما في ذلك المورفيمات، حتى الكلمات خارج المفردات الحصول على متجه معقول.
+ثانياً، هذه الطرق لا يمكن معالجتها من قبل:`Zoomer-approved`.`dogecoin`、上周刚创的专名词,以及稀有词根的各种折曲变化形式──**FastText**通过嵌入字符 n 元组(شخصية n-gram) resolver this problem:词是其组成部分之和,其中包括语素(مورفيم) ، لذلك كلمة表外(Out-of-vocabulary,OOV) كلمة أيضا يمكن الحصول على يميزات معقولة。
 
-ثالثا، بمجرد وصول المحولين، تغيرت السؤال مرة أخرى. قاموس مستوى الكلمات يحتوي على حوالي مليون إدخال؛ اللغة الحقيقية أكثر انفتاحا من ذلك. **Byte-pair encoding (BPE)**و حل أقاربها هذا عن طريق تعلم المفردات من الوحدات الفرعية المتكررة التي تغطي كل شيء. كل رمز الحديث لكل ماجستير في العلوم الحديثة هو رمز الفرعية.
+ثالثا، بعد ظهور المحول، تغيرت المشكلة مرة أخرى.**字节对编码（Byte-pair encoding，BPE）**وذلك من خلال تعلم تغطي كل شيء. كل النماذج الحديثة الكبيرة التي تستخدمها هي كل النماذج الحديثة الكبيرة الكلمة.
 
-هذا الدروس يذهب على كل ثلاثة، ثم يشرح ما يجب الوصول إلى متى.
+هذا هو المفهوم الذي يجب أن نختاره
 
-## المفهوم
+## مفهوم (المفهوم)
 
-**GloVe (Global Vectors).**بناء المصفوفة المشتركة الكلمة الكلمة`X`أين`X[i][j]`كم مرة كلمة `j`يظهر في سياق كلمة `i`. متجهات القطار مثل هذه`v_i · v_j + b_i + b_j ≈ log(X[i][j])`الوزن الخسارة كثيراً لا تهيمن على الأزواج
+**GloVe（Global Vectors，全局向量）。**构建词与词的共现矩阵 `X`، من بينهم`X[i][j]`تعبير`j`في كلمة`i`تكرار ظهورها في النص التالي:`v_i · v_j + b_i + b_j ≈ log(X[i][j])` على خسارة الزيادة، تجنب المادة الثانية على النتائج الرئيسية
 
-**FastText.**كلمة هي مجموع حرفها n-جرام زائد الكلمة نفسها. `where`يصبح`<wh, whe, her, ere, re>, <where>`. المتجه الكلام هو مجموع المتجهات المكونة. تدريب ك Word2Vec.`whereupon`) تتكون من ن-جرام معروفة.
+**FastText。**كلمة واحدة هي حرفها n 元组 مع الكلمة بأكملها نفسها و.`where`变为 `<wh, whe, her, ere, re>, <where>`◊ الكلمات المتقدمة هي هذه المكونات المتقدمة و, طبقا للتدريب على طريقة Word2Vec──`whereupon`) يمكن أن يخرج من المعلومة
 
-**BPE (Byte-Pair Encoding).**ابدأ بمفردة من البايتات الفردية (أو الأحرف). احتسب كل زوج مجاور في الجسم. دمج الزوج الأكثر شيوعا في رمز جديد. كرر ل `k`التكرار. النتيجة: مجموعة من المفردات`k + 256`الوهم حيث تتواصل التسلسلات المتكررة (`ing`،`tion`،`the`(ج) هي رموز منفردة و الكلمات النادرة يتم تحديدها إلى قطع مألوفة. كل جملة تعتبر رموز إلى شيء ما.
+**字节对编码（Byte-Pair Encoding，BPE）。**من شكل الكلمات التي تتكون من أحرف أو حروف واحدة، تبدأ كل واحد من أفراد المجموعة السكانية في المجموعة السكانية، وسيكون أعلى عدد من الأفراد يجمع معهم إلى كلمات جديدة،`k`轮── نتيجة هي تضم رمز الأساس`k`次合并(从字节开始时为 `k + 256`个词元) 的词表:高频序列`ing`.`tion`.`the`(بصفت كلمة واحدة، كلمة نادرة تم تفكيكها إلى قطع معروفة.
 
 ```figure
 n5-subword-merge
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### GloVe: تصنيف ماتريكس المواجهة
+### GloVe:分解共现矩阵 ((فاكتورية المصفوفة المشتركة)
 
 ```python
 import numpy as np
@@ -81,9 +81,9 @@ def glove_train(vocab, pair_counts, dim=16, epochs=100, lr=0.05, x_max=100, alph
     return W + W_tilde
 ```
 
-اثنين من قطع التحرك التي تستحق الإسم`f(x) = (x/x_max)^alpha`الوزن المنخفضة أزواج متكررة جدا (مثل `(the, and)`) حتى لا يهيمنون على الخسارة.`W`(في المركز) و `W_tilde`الجداول. جمع كل منهما هو خدعة نشرت التي تميل إلى أن تتفوق باستخدام واحدة فقط.
+هناك جزءان رئيسيان يجب ان يوضحونه`f(x) = (x/x_max)^alpha`降低极高频词对(如 `(the, and)`(و) الوزن، لتجنب فقدانها المهيمنة.`W`(وسط كلمة)`W_tilde`(上下文) 两张表之和──将两者相加是已发表的技巧,往往优于只使用其中一个表──
 
-### FastText: إضافة مدروسة للكلمات الفرعية
+### FastText:感知子词的嵌入 (التركيبات التي تدرك الكلمات الفرعية)
 
 ```python
 def char_ngrams(word, n_min=3, n_max=6):
@@ -100,7 +100,7 @@ def char_ngrams(word, n_min=3, n_max=6):
 {'<where>', '<wh', 'whe', 'her', 'ere', 're>', '<whe', 'wher', 'here', 'ere>', '<wher', 'where', 'here>'}
 ```
 
-يتم تمثيل كل كلمة بمجموعة من n-جرام (عادة 3 إلى 6 أحرف). يتمثل كلمة تضمين في مجموع تضميناتها n-جرام. للتدريب على تخطي الجرام، قم بتضمين هذا حيث استخدم Word2Vec متجه واحد.
+كل كلمة من مجموعتها n 元组表示,通常 طولها 3 إلى 6 个字符.
 
 ```python
 def fasttext_vector(word, ngram_table):
@@ -111,9 +111,9 @@ def fasttext_vector(word, ngram_table):
     return np.sum(vecs, axis=0)
 ```
 
-بالنسبة لكلمة غير مرئية، لا تزال تحصل على متجه طالما بعض من ن-جرامها معروفة. `whereupon`الأسهم`<wh`،`her`،`ere`و`<where`مع`where`، لذا فإنّهما يصلان بالقرب من بعضهما البعض
+بالنسبة للكلمات غير المشهورة، طالما أن جزء منها من المجموع المعروف، لا يزال قادرًا على إنتاج نسبة.`whereupon`مع`where`共享 `<wh`.`her`.`ere`和 `<where`لذا فهيما في المجال قريبان
 
-### BPE: تعلّم لغة الكلمات الفرعية
+### BPE:学习子词表 (تعلم لغة الكلمات الفرعية)
 
 ```python
 def learn_bpe(corpus, k_merges):
@@ -172,13 +172,13 @@ def apply_bpe(word, merges):
 ['low', 'est</w>']
 ```
 
-التكرار الأول يدمج الزوج المجاور الأكثر شيوعا. بعد التكرار الكافي،`low`،`est`،`tion`(ج) تصبح رموز واحدة والكلمات النادرة تتحطم بشكل واضح.
+أول جولة معظم الترددات في الجوار`low`.`est`.`tion`(تصبح كلمة واحدة، والكلمات النادرة يتم تفكيكها بوضوح.
 
-يتعلم مؤشر GPT / BERT / T5 الحقيقي 30k-100k الاندماج. النتيجة: يتم توكيين أي نص إلى تسلسل طويل محدود من الهويات المعروفة ، لا OOV أبدا.
+实际 GPT / BERT / T5 分词器学习 30k-100k 次合并──结果是任意文本都能被转换为长度有界的已知 ID 序列,不再出现词表外词──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-في الممارسة، نادراً ما تدرب أي من هذه بنفسك.
+في الواقع، أنت تقليد نفسك لتدريب هذه النماذج، ولكن تحميل التدريبات المقبلة
 
 ```python
 import fasttext.util
@@ -188,7 +188,7 @@ print(ft.get_word_vector("whereupon").shape)
 print(ft.get_word_vector("zoomerapproved").shape)
 ```
 
-للتعلامات الفرعية على النمط BPE في عصر المحول:
+في صيغة التحول 时代,BPE 式子词分词可这样使用:
 
 ```python
 from transformers import AutoTokenizer
@@ -201,61 +201,61 @@ print(tok.tokenize("unbelievably tokenized"))
 ['un', 'bel', 'iev', 'ably', 'Ġtoken', 'ized']
 ```
 
-- نعم`Ġ`يرمز المرفق إلى حدود الكلمات (اتفاقية GPT-2). كل رمز حديث هو متغير BPE ، WordPiece (BERT) ، أو SentencePiece (T5 ، LLaMA).
+`Ġ`السابق 标记词边界,这是GPT-2 的约定──现代分词器都属于BPE 变体、WordPiece(BERT) أو SentencePiece(T5、LLaMA)──
 
-### متى لا تختار أي
+### 何時選擇哪一種 ((متى للاختيار)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Pretrained general-purpose word vectors, no OOV tolerance needed | GloVe 300d |
-| Pretrained general-purpose word vectors, must handle misspellings / neologisms / morphologically rich languages | FastText |
-| Anything going into a transformer (training or inference) | Whatever tokenizer the model shipped with. Never swap. |
-| Training your own language model from scratch | Train a BPE or SentencePiece tokenizer on your corpus first |
-| Production text classification with a linear model | Still TF-IDF. Lesson 02. |
+| 需要预训练通用词向量，不要求容忍词表外词 | GloVe 300d |
+| 需要预训练通用词向量，必须处理拼写错误、新造词或形态丰富的语言 | FastText |
+| 任何要输入 Transformer 的内容，无论训练还是推理 | 使用模型配套分词器，绝不替换。 |
+| 从零训练自己的语言模型 | 先在语料库上训练 BPE 或 SentencePiece 分词器 |
+| 使用线性模型的生产文本分类 | 仍然选择 TF-IDF，见第 02 课。 |
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-embeddings-picker.md`:
+保存为 `outputs/skill-embeddings-picker.md`:
 
 ```markdown
 ---
 name: tokenizer-picker
-description: Pick a tokenization approach for a new language model or text pipeline.
+description: 为新的语言模型或文本流水线选择分词（Tokenization）方法。
 version: 1.0.0
 phase: 5
 lesson: 04
 tags: [nlp, tokenization, embeddings]
 ---
 
-Given a task and dataset description, you output:
+根据任务和数据集描述，输出：
 
-1. Tokenization strategy (word-level, BPE, WordPiece, SentencePiece, byte-level). One-sentence reason.
-2. Vocabulary size target (e.g., 32k for an English-only LM, 64k-100k for multilingual).
-3. Library call with the exact training command. Name the library. Quote the arguments.
-4. One reproducibility pitfall. Tokenizer-model mismatch is the single most common silent production bug; call out which pair must be used together.
+1. 分词策略（词级、BPE、WordPiece、SentencePiece、字节级），用一句话说明原因。
+2. 目标词表大小，例如纯英语语言模型为 32k，多语言为 64k-100k。
+3. 库调用及精确的训练命令，给出库名并列出参数。
+4. 一个可复现性陷阱。分词器与模型不匹配是最常见的静默生产缺陷，应指出哪一对必须配套使用。
 
-Refuse to recommend training a custom tokenizer when the user is fine-tuning a pretrained LLM. Refuse to recommend word-level tokenization for any model targeting production inference. Flag non-English / multi-script corpora as needing SentencePiece with byte fallback.
+用户微调（Fine-tuning）预训练 LLM 时，拒绝推荐训练自定义分词器。拒绝为任何面向生产推理的模型推荐词级分词。指出非英语或多书写系统语料库需要带字节回退（Byte fallback）的 SentencePiece。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`char_ngrams("playing")`و`char_ngrams("played")`.حسب التداخل جاكارد من مجموعتين n-جرام. يجب أن ترى قطع مشتركة كبيرة (`pla`،`lay`،`play`() ، ولهذا السبب يتم نقل FastText بشكل جيد بين المتغيرات المورفولوجية.
-2. **Medium.**التمديد`learn_bpe`لتتبع نمو المفردات. رسم الرموز لكل حرف كعمل من عدد الاندماج. يجب أن ترى ضغط سريع في البداية، كما يختص تقريبا 2-3 رموز لكل رموز.
-3. **Hard.**قم بتدريب الـ 1K-BPE على أعمال شكسبير الكاملة، قارن رمزية الكلمات الشائعة مقابل الكلمات النادرة، قم بتقييم متوسط الـ Tokens لكل كلمة قبل وبعد ذلك، اكتب ما فاجأك.
+1. **简单。**运行 `char_ngrams("playing")`和 `char_ngrams("played")`, حساب اثنين من مجموعات الجاكارد 重叠度──`pla`.`lay`.`play`), وهذا هو السبب في أن FastText يمكن أن تنتقل بشكل فعال بين مختلف أشكال المتغيرات.
+2. **中等。**扩展 `learn_bpe`في التابعة للفظيات النمو. رسم كل حرف في الكلمات المتعلقة بالعدد من الكلمات مع تغيرات في عدد المرات. يجب أن ترى عندما تبدأ في الضغط بسرعة، ثم تدريجيا تقترب من كل كلمة حوالي 2-3 حرف.
+3. **困难。**في شكسبير مجموعة كاملة تدريب على 1K مرة من BPE. مقارنة الكلمات العادية مع الكلمات النادرة المخصصة.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Co-occurrence matrix | Word-word frequency table | `X[i][j]` = how often word `j` appears in a window around word `i`. |
-| Subword | Piece of a word | A character n-gram (FastText) or learned token (BPE/WordPiece/SentencePiece). |
-| BPE | Byte-pair encoding | Iterative merging of most-frequent adjacent pairs until vocabulary hits target size. |
-| OOV | Out of vocabulary | Word the model has never seen. Word2Vec/GloVe fail. FastText and BPE handle it. |
-| Byte-level BPE | BPE on raw bytes | GPT-2's scheme. Vocabulary starts with 256 bytes, so nothing is ever OOV. |
+| 共现矩阵（Co-occurrence matrix） | 词与词的频率表 | `X[i][j]` = 词 `j` 在词 `i` 周围窗口内出现的频率。 |
+| 子词（Subword） | 词的一部分 | 字符 n 元组（FastText），或学习得到的词元（BPE/WordPiece/SentencePiece）。 |
+| 字节对编码（BPE） | 字节对编码 | 迭代合并最高频的相邻单元对，直到词表达到目标大小。 |
+| 词表外（OOV） | 不在词表中 | 模型从未见过的词。Word2Vec/GloVe 无法处理，FastText 和 BPE 可以。 |
+| 字节级 BPE（Byte-level BPE） | 在原始字节上执行 BPE | GPT-2 的方案。词表从 256 个字节开始，因此不会有词表外输入。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Pennington, Socher, Manning (2014). GloVe: Global Vectors for Word Representation](https://nlp.stanford.edu/pubs/glove.pdf)ورقة "جلوف" ، سبعة صفحات، لا تزال أفضل مشتق للخسارة.
-- [Bojanowski et al. (2017). Enriching Word Vectors with Subword Information](https://arxiv.org/abs/1607.04606) FastText
-- [Sennrich, Haddow, Birch (2016). Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) الورقة التي أدّت إلى BPE إلى النشاط النووي الحديث.
-- [Hugging Face tokenizer summary](https://huggingface.co/docs/transformers/tokenizer_summary) كيف تختلف BPE و WordPiece و SentencePiece في الواقع في الممارسة العملية.
+- [Pennington、Socher、Manning（2014）：GloVe，用于词表示的全局向量（Global Vectors for Word Representation）](https://nlp.stanford.edu/pubs/glove.pdf):GloVe 论文,共七页, حتى الآن لا يزال أفضل توصية لـ loss function
+- [Bojanowski 等（2017）：用子词信息丰富词向量（Enriching Word Vectors with Subword Information）](https://arxiv.org/abs/1607.04606):FastText 论文。
+- [Sennrich、Haddow、Birch（2016）：使用子词单元进行稀有词神经机器翻译（Neural Machine Translation of Rare Words with Subword Units）](https://arxiv.org/abs/1508.07909):将 BPE 引入现代 NLP 的论文──
+- [Hugging Face 分词器概览（Tokenizer summary）](https://huggingface.co/docs/transformers/tokenizer_summary):BPE、WordPiece 和 SentencePiece فى التطبيق الفعلي

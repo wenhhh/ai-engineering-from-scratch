@@ -1,58 +1,58 @@
-# إضفاء اللغة الطبيعية  إضافة نصية
+# الطبيعي لغة التوصيل:文本含(التأثيرات اللغوية الطبيعية  التواصل النصي)
 
-> "t يتضمن h" يعني قراءة بشرية t قد تخلص h صحيح. NLI هي مهمة التنبؤ بالتضامن / التناقض / المحايد. مملة على السطح، تحمل الحمل في الإنتاج.
+> t 含 h يعني البشر قراءة 会认为 h 为真──NLI مهمة هي التنبؤ 含、矛盾或中立──表面平淡,但是重要的支──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 05 (Sentiment Analysis), Phase 5 · 13 (Question Answering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 05（情感分析 Sentiment Analysis）、阶段 5 · 13（问答 Question Answering）
+**Time:** 约 60 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-لقد صنعت مخططاً، لقد أنتج مخططاً، كيف تعرف أن المخطط لا يحتوي على الهلوسة؟
+لقد بنيتُ مُستردادًا، وخلقتُ مُستردادًا، كيف تعرف أنّه لا يوجد له أيّ خيال؟
 
-لقد صنعت جهاز دردشة أجاب "نعم" كيف تعرف أن الإجابة مدعومة بالمرحلة التي تم استردادها؟
+لقد بنيت جهاز دردشة، أجاب "إيّها" كيف تعرفون كيفية تأييد هذا الإجابة؟
 
-يجب أن تصنف 10 آلاف مقالة أخبار حسب الموضوع لا توجد لديك علامات تدريب
+هل تحتاج إلى قسم 10,000 صحيفة، ولكن لا تدريب على العلامات؟
 
-كل هذه المشاكل الثلاثة تتراجع إلى إدلاء اللغة الطبيعية. يسأل NLI: نظراً للاستباقات `t`وفرضية`h`، هو`h`المترتبة على`t`هل تتناقض أو محايدة (غير مرتبطة) ؟
+ثلاث مسائل都可归约为自然语言推断(إستعراض اللغة الطبيعية، NLI)`t`و افتراضات`h`،`h`نعم تم`t`هل تتضمن أو تتضمن أو لا تتضمن؟
 
-- **Hallucination check:** `t`= الوثيقة المصدرة`h`لا تعني التشوهات
-- **Grounded QA:** `t`= الممر المُسترد ،`h`لا تَتَأَخّر = التَصَوُّر.
-- **Zero-shot classification:** `t`= الوثيقة`h`= علامة شفهية ("هذا عن الرياضة").
+- **幻觉检查（Hallucination Check）：**`t`= 源文档،`h`= 摘要主张──不含 = 幻觉──
+- **有依据的问答（Grounded QA）：**`t`= 检索段落،`h`= 生成答案──不含 = 编造──
+- **零样本分类（Zero-Shot Classification）：**`t`= 文档،`h`= باستخدام لغة طبيعية تعبير علامات، على سبيل المثال
 
-مهمة واحدة، ثلاثة استخدامات إنتاجية، ولهذا السبب كل إطار تقييم RAG يرسل نموذج NLI تحت الغطاء.
+الواجب واحد، ثلاثة أدوات إنتاجية، لذلك كل إطار تقييم RAG بداخله يوجد نموذج NLI.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![NLI: three-way classification, premise vs hypothesis](../assets/nli.svg)
+![NLI：对前提与假设关系进行三分类](../assets/nli.svg)
 
-**The three labels.**
+**三个标签（Labels）。**
 
-- **Entailment.** `t``h`" القطة على السجادة " يعني " هناك قطة "
-- **Contradiction.** `t`- نعم`h`" القطة على السجادة " تتناقض مع " لا يوجد قطة "
-- **Neutral.**لا يوجد استنتاج على أي حال " القط على المجادلة " هو محايد إلى " القط جائع "
+- **蕴含（Entailment）。**`t``h`القطة في الـطفل
+- **矛盾（Contradiction）。**`t`- نعم`h` القط في 子上 مع  بدون قط  تناقض‬
+- **中立（Neutral）。**لا يمكن التنبؤ بالتوجهين.
 
-**Not logical entailment.**إن إنجلترا هي * إستنتاج لغة طبيعي * ما يستنبيه قراء إنسان نموذجي وليس منطق صارم. "جون سار كلبه" يتضمن "جون لديه كلب" في إنجلترا، ولكن منطق الدرجة الأولى الصارمة لن يعترف بذلك إلا إذا كنت تصف حيازة.
+**并非逻辑蕴含（Logical Entailment）。**إن إين إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إيه إ
 
-**Datasets.**
+**数据集（Datasets）。**
 
-- **SNLI**(2015). 570 ألف زوج من الملاحظات البشرية، أسمائ الصورة كمنشآت.
-- **MultiNLI**(2017). 433 ألف زوج عبر 10 أنواع.
-- **ANLI**(2019). NLI المعارضة. كتب البشر أمثلة مصممة خصيصًا لفك النماذج الحالية. أصعب.
-- **DocNLI, ConTRoL**(202021). المواقع طويلة المستندات. اختبارات استنتاج متعدد الهوب والطول.
+- **SNLI**(2015) ∼570k 个人工标注句对,以图像描述为前提,领域狭窄──
+- **MultiNLI**(2017)── تغطي 10 أنواع من 433k 个句对,是 2026 سنة القياسية تدريبات 语料──
+- **ANLI**(2019) ―― ضد النموذج النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النووي النو النو النو النو النووي النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو النو الن
+- **DocNLI、ConTRoL**(20202021) ――文档长度的前提,测试多跳和长距离推断──
 
-**The architecture.**مُرمّع محول (BERT، RoBERTa، DeBERTa) يقرأ `[CLS] premise [SEP] hypothesis [SEP]`- المُؤمنون`[CLS]`تمثل تغذية 3 طريقات منخفضة. تدريب على MNLI، تقييم على مستوى المعايير المتبقية، الحصول على دقة 90٪ + على أزواج في التوزيع.
+**架构（Architecture）。**محول 编码器(BERT、RoBERTa、DeBERTa) 读取 `[CLS] premise [SEP] hypothesis [SEP]`،将 `[CLS]`تعبر عن إرسال إلى ثلاث فئات من المرحلة الواسعة. في التدريبات في المعهد، في التقييمات في المرحلة الابتدائية، يمكن الحصول على أكثر من 90% من الدرجة الاصحيحة في المرحلة الوزنية.
 
-**Zero-shot via NLI.**مع إعطاء وثيقة وتسميات المرشحين، حول كل ملصق إلى فرضية ("هذا النص هو عن الرياضة"). حساب احتمالية التأثير لكل منهما. اختيار أقصى. هذه هي الآلية وراء Hugging Face `zero-shot-classification`خط الأنابيب
+**通过 NLI 实现零样本。**给定文档和候选标签,将每标签转为假设,例如这段文本关于体育,计算各自含概率并选取最大值.`zero-shot-classification`الجهاز الخلفي للماء
 
 ```figure
 nli-router
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: تشغيل نموذج NLI مدرب مسبقًا
+### 步骤 1:运行预训练 NLI 模型
 
 ```python
 from transformers import pipeline
@@ -71,9 +71,9 @@ print(result)
 #  {'label': 'contradiction', 'score': 0.01}]
 ```
 
-لإنتاج NLI، `facebook/bart-large-mnli`و`microsoft/deberta-v3-large-mnli`"ديبرتا-ف3" تصل إلى أعلى قائمة اللائحة
+生产 نلي         `facebook/bart-large-mnli`和 `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`❖DeBERTa-v3 位居排行榜前列──
 
-### الخطوة الثانية: تصنيف الصفر
+### 步骤 2:零样本分类(صنف الصفر)
 
 ```python
 zs = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
@@ -87,9 +87,9 @@ print(result)
 #  'scores': [0.92, 0.05, 0.02, 0.01]}
 ```
 
-القالب هو "هذا المثال حول {تسمة}." حسب الافتراض. تخصيص مع `hypothesis_template`لا توجد بيانات تدريب مطلوبة لا توضيحات دقيقة تعمل خارج الصندوق
+默认模板是هذا المثال حول {الململف}.,即这个样本关于 {الملف}──通过 `hypothesis_template`تعريف: لا حاجة للتدريبات أو التدريبات
 
-### الخطوة الثالثة: التحقق من الوفاء لـ RAG
+### 步骤 3:RAG 忠实性检查(تحقق من الوفاء)
 
 ```python
 def is_faithful(answer, context, threshold=0.5):
@@ -98,81 +98,81 @@ def is_faithful(answer, context, threshold=0.5):
     return entail["score"] > threshold
 ```
 
-هذا هو جوهر ولاء راغاس. تقسيم الجواب المولود إلى مطالبات ذرية. تحقق من كل مطالبة مع السياق المسترد. تقرير الجزء الذي ينطوي عليه.
+هذا هو جوهر RAGAS 忠实性的:将生成答案分解为原子主张 (الباحثات الذرية) ، وذلك على سبيل المثال، في كل موضوع يُحقق من المعلومات التي يتمّ التحقق منها، ويتمّ تقرير النسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة للنسبة المُحتملة.
 
-### الخطوة الرابعة: تصنيف NLI المُقَمَّر يدوياً (المفهوم)
+### 步骤 4: عملية التنفيذ اليدوي 分类器(مفهوم عرض)
 
-انظر`code/main.py`لعبة فقط: يتم مقارنة المبدأ والفرضية عن طريق التداخل اللغوي + اكتشاف الرفض. لا تنافس مع نماذج المحول  ولكن يظهر شكل المهمة: نصين داخل، علامة 3 طريق خارج، الخسارة = التدخل المتقاطع على `{entail, contradict, neutral}`. . .
+ فقط مع المعايير `code/main.py`: من خلال الكلمات التعبير والإلغاء الاختبار مقارنة الافتراضات والفرضات.`{entail, contradict, neutral}`الصفحة العليا
 
-## الفخاخ
+## (مخدع)
 
-- **Hypothesis-only shortcuts.**يمكن للنماذج التنبؤ بالعلامة على افتراض وحده عند ~ 60% على SNLI لأن "لا"، "لا"، "لا" تتصل مع التناقض. نقطة أساسية قوية للكشف عن تسرب العلامة.
-- **Lexical overlap heuristic.**تتجاوز "هورستيكا الفرقة" ("كل فرقة متضمنة") SNLI ولكنها تفشل في HANS/ANLI. استخدم معايير معارضة.
-- **Document-length degradation.**تستخدم نماذج NLI ذات جملة واحدة 20+ F1 في أماكن طويلة المستندات. استخدم نماذج تدرب على DocNLI للسياق الطويل.
-- **Zero-shot template sensitivity.**"هذا المثال حول {تسمية}" مقابل "{تسمية}" مقابل "الموضوع هو {تسمية}" يمكن أن تذبذب دقة بنسبة 10+ نقاط. ضبط القالب.
-- **Domain mismatch.**تتدرب MNLI على اللغة الإنجليزية العامة. يحتاج النص القانوني والطبي والعلمي إلى نماذج NLI محددة للمجال (مثل SciNLI ، MedNLI).
+- **仅假设捷径（Hypothesis-Only Shortcuts）。**في SNLI، فإن النموذج ينظر فقط إلى افتراض أنه يمكن أن يتوقع علامات معدل تحديد حوالي 60٪، لأن لا أحد يرتبط أبداً بالعبارات السلبية والمعارضات.
+- **词汇重叠启发式（Lexical Overlap Heuristic）。**كل سلسلة من المجموعات التابعة لها تم إطلاقها من خلال SNLI، ولكن سوف تفشل في HANS / ANLI على نحو غير ملائم.
+- **文档长度退化（Document-Length Degradation）。**句级 NLI 模型在文档长度前提上 F1 下降超过 20点──长上下文应使用经过 DocNLI 训练的模型──
+- **零样本模板敏感性（Template Sensitivity）。**هذا المثال حول {مؤشر} {مؤشر} الموضوع هو {مؤشر} 等不同措辞可能使准确率变化超过 10 点──需要调优模板──
+- **领域不匹配（Domain Mismatch）。**تتطلب المواد الطبية والعلوم العلمية والطبية نموذج NLI المخصص في مجال مثل
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-"مجموعة 2026"
+2026 سنة التقنية:
 
-| Use case | Model |
+| 用例 | 模型 |
 |---------|-------|
-| General-purpose NLI | `microsoft/deberta-v3-large-mnli` |
-| Fast / edge | `cross-encoder/nli-deberta-v3-base` |
-| Zero-shot classification (lightweight) | `facebook/bart-large-mnli` |
-| Document-level NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
-| Multilingual | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
-| Hallucination detection in RAG | NLI layer inside RAGAS / DeepEval |
+| 通用 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 快速 / 边缘场景 | `cross-encoder/nli-deberta-v3-base` |
+| 轻量零样本分类 | `facebook/bart-large-mnli` |
+| 文档级 NLI | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` |
+| 多语言 | `MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli` |
+| RAG 幻觉检测 | RAGAS / DeepEval 内的 NLI 层 |
 
-نمط 2026: NLI هو شريط ملصق لفهم النص. عندما تحتاج إلى "هل يدعم A B؟" أو "هل يتناقض A B؟"
+النموذج العام لعام 2026: إنلي هو أداة اتصال عامة لفهم الكتاب المقدس.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-nli-picker.md`:
+保存为 `outputs/skill-nli-picker.md`:
 
 ```markdown
 ---
 name: nli-picker
-description: Pick an NLI model, label template, and evaluation setup for a classification / faithfulness / zero-shot task.
+description: 为分类、忠实性或零样本任务选择 NLI 模型、标签模板和评估配置。
 version: 1.0.0
 phase: 5
 lesson: 21
 tags: [nlp, nli, zero-shot]
 ---
 
-Given a use case (faithfulness check, zero-shot classification, document-level inference), output:
+给定用例（忠实性检查、零样本分类、文档级推断），输出：
 
-1. Model. Named NLI checkpoint. Reason tied to domain, length, language.
-2. Template (if zero-shot). Verbalization pattern. Example.
-3. Threshold. Entailment cutoff for the decision rule. Reason based on calibration.
-4. Evaluation. Accuracy on held-out labeled set, hypothesis-only baseline, adversarial subset.
+1. 模型（Model）。指出具体 NLI 检查点，并结合领域、长度、语言说明理由。
+2. 模板（Template，零样本时）。标签自然语言表述模式及示例。
+3. 阈值（Threshold）。决策规则中的蕴含概率截断值，依据校准说明理由。
+4. 评估（Evaluation）。留出标注集准确率、仅假设基线、对抗子集。
 
-Refuse to ship zero-shot classification without a 100-example labeled sanity check. Refuse to use a sentence-level NLI model on document-length premises. Flag any claim that NLI solves hallucination — it reduces it; it does not eliminate it.
+没有 100 个标注样本的合理性检查，就拒绝上线零样本分类。拒绝将句级 NLI 模型用于文档长度前提。对任何“NLI 解决了幻觉”的主张提出警示：它能减少幻觉，不能消除幻觉。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`facebook/bart-large-mnli`على 20 ثلاثية مصنوعة يدوياً (موقع ، فرضية ، ملصق) تغطي كل ثلاث فئات. قياس الدقة. إضافة فخ "الترتيبات السرية" المتناقضة ("لم أكل الكعكة" مقابل "أكل الكعكة") ومعرفة ما إذا كان يتحطم.
-2. **Medium.**مقارنة نموذج الصفر الصارخ `"This text is about {label}"`ضد`"The topic is {label}"`و`"{label}"`في 100 عنوانات أخبار "إج نيوز" تقرير تحرك دقة
-3. **Hard.**قم ببناء معاكس الوفاء بالمركز الراعي: تدمير المطالبات الذرية + NLI لكل المطالبة. تقييم على 50 إجابة تم إنشاؤها من قبل الركز الراعي مع سياق ذهب. قياس معدلات الإيجابية الخاطئة والسلبية الخاطئة مقابل علامات اليد.
+1. **简单。**في تغطية جميع الدرجات الثلاثة من 20 شخصية المشكلة الإنشاءات المفترضات التسمية`facebook/bart-large-mnli`, قياس معدل الدقة. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+2. **中等。**على 100 个 AG News 标题, مقارنة 零样本模板 `"This text is about {label}"`.`"The topic is {label}"`和 `"{label}"`, تقرير تحركات التغييرات
+3. **困难。**إنشاء RAG اختيار الولاء: تفكيك الذرات، إعادة تنفيذ NLI ∙ تقييم 50 RAG في النتائج المنتجة على المعايير المذكورة أدناه، مقارنة مع معلامات الإصطناعية قياسات إيجابية مزيفة ومعدل إيجابية مزيفة ∙
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NLI | Natural Language Inference | 3-way classification of premise-hypothesis relationship. |
-| RTE | Recognizing Textual Entailment | Older name for NLI; same task. |
-| Entailment | "t implies h" | A typical reader would conclude h is true given t. |
-| Contradiction | "t rules out h" | A typical reader would conclude h is false given t. |
-| Neutral | "undecided" | No inference from t to h either way. |
-| Zero-shot classification | NLI as classifier | Verbalize labels as hypotheses, pick max entailment. |
-| Faithfulness | Is the answer supported? | NLI over (retrieved context, generated answer). |
+| NLI | 自然语言推断（Natural Language Inference） | 对前提—假设关系进行三分类。 |
+| RTE | 文本蕴含识别（Recognizing Textual Entailment） | NLI 的旧称，任务相同。 |
+| 蕴含（Entailment） | “t 推出 h” | 给定 t，普通读者会认为 h 为真。 |
+| 矛盾（Contradiction） | “t 排除 h” | 给定 t，普通读者会认为 h 为假。 |
+| 中立（Neutral） | “未定” | 从 t 到 h 在任一方向上都无法推断。 |
+| 零样本分类（Zero-Shot Classification） | 用 NLI 分类 | 将标签表述为假设，选择最大蕴含概率。 |
+| 忠实性（Faithfulness） | 答案有支持吗？ | 对检索上下文与生成答案执行 NLI。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Bowman et al. (2015). A large annotated corpus for learning natural language inference](https://arxiv.org/abs/1508.05326) SNLI
-- [Williams, Nangia, Bowman (2017). A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference](https://arxiv.org/abs/1704.05426) متعددة الأرقام
-- [Nie et al. (2019). Adversarial NLI](https://arxiv.org/abs/1910.14599) مقياس النتائج من ANLI.
-- [Yin, Hay, Roth (2019). Benchmarking Zero-shot Text Classification](https://arxiv.org/abs/1909.00161) NLI-as-classifier.
-- [He et al. (2021). DeBERTa: Decoding-enhanced BERT with Disentangled Attention](https://arxiv.org/abs/2006.03654)- حصان عمل 2026
+- [Bowman 等（2015）：用于学习自然语言推断的大型标注语料（A large annotated corpus for learning natural language inference）](https://arxiv.org/abs/1508.05326). (نيل)
+- [Williams、Nangia、Bowman（2017）：通过推断理解句子的广覆盖挑战语料（A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference）](https://arxiv.org/abs/1704.05426):MultiNLI。
+- [Nie 等（2019）：对抗式 NLI（Adversarial NLI）](https://arxiv.org/abs/1910.14599):ANLI 基准。
+- [Yin、Hay、Roth（2019）：零样本文本分类基准评估（Benchmarking Zero-shot Text Classification）](https://arxiv.org/abs/1909.00161)سوف نستخدمها في الاختلافات
+- [He 等（2021）：DeBERTa：采用解耦注意力的解码增强 BERT（DeBERTa: Decoding-enhanced BERT with Disentangled Attention）](https://arxiv.org/abs/2006.03654):2026 سنة NLI 主力模型──

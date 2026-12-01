@@ -1,63 +1,63 @@
-# استراتيجيات التجزئة لـ RAG
+# RAG 分块策略(استراتيجيات التجزئة لـ RAG)
 
-> يؤثر تشكيل التقطيع على جودة الاسترداد بقدر ما يؤثر على اختيار نموذج التضمين (Vectara NAACL 2025). الحصول على التقطيع الخطأ ولا توفر لك أي كمية من إعادة التصنيف.
+> تخصيص المكونات على تأثير جودة البحث مع اختيار النموذج المكثف نفسها كبيرة (((Vectara,NAACL 2025)  تخصيص المكونات للقيام بالخطأ، والإعادة الارتقاء أيضاً
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 14 (Information Retrieval), Phase 5 · 22 (Embedding Models)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 14（信息检索 Information Retrieval）、阶段 5 · 22（嵌入模型 Embedding Models）
+**Time:** 约 60 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يمكنك وضع عقد من 50 صفحة في نظام RAG. يسأل المستخدم: "ما هي شفرة الإيقاف؟" يستعيد المستخدم الصفحة الغلافية. لماذا؟ لأن النموذج تم تدريبه على 512 رمزية و شفرة الإيقاف تقع في 20 صفحة، مقسمة على طول فترة الصفحة، دون أي كلمات رئيسية محلية ربطها بالمسألة.
+عندما قمت بإدخال عقد من 50 صفحة في نظام RAG ، سأل المستخدم:  إنهاء الحكم هو ما؟  المفتش يعود إلى الملفة‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-الحل ليس "شراء نموذج أفضل من إضافة" الحل هو التكثيف. كم هو كبير؟ تتداخل؟ أين تقسيم؟ مع السياق المحيط؟
+修复方法不是买更好的嵌入模型,而是分块:多大吗?是否重叠?在哪里切?不要周围上下文?
 
-في فبراير 2026 أظهرت النتائج المدهشة:
+أظهرت المواصفات المفروضة في فبراير 2026 نتائج غير متوقعة:
 
-- دراسة فيكتارا لعام 2026: التجزئة الترددية 512 رمزية تفوق التجزئة التجميلية 69٪ → 54٪ دقة.
-- SPLADE + Mistral-8B على الأسئلة الطبيعية: التداخل يقدم صفر فائدة قابلة للقياس.
-- صعوداً سياقية: إنخفاض نوعية الاستجابة بشكل حاد حول 2500 رمز من السياق.
+- فيكتور 2026 سنة دراسة: تقديم 512 词元分块胜过语义分块,准确率为 69%对 54%──
+- الأسئلة الطبيعية 上的 SPLADE + Mistral-8B:重叠没有可测量的收益──
+- 上下文断崖(Context Cliff): على下文 يصل إلى حوالي 2500 个词元时,响应质量急剧下降──
 
-الجواب "الوضوح" (القطع النطاقي، التداخل بنسبة 20٪، 1000 رمز) غالباً ما يكون خاطئاً. هذه الدروس تبني الحسّاسة لست استراتيجيات وتخبرك متى تبحث عن أيّ منها.
+ واضحة  الجوابات، مثل 语义分块、20% 重叠、1000 词元،往往不对──本课建立在六种策略的直观理解,并说明如何选择──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Six chunking strategies visualized on one passage](../assets/chunking.svg)
+![在同一段落上可视化六种分块策略](../assets/chunking.svg)
 
-**Fixed chunking.**تقسيم كل حرف أو رمز N، أسهل خط أساسي، يقطع في منتصف الجملة، ضغط جيد، منسقة سيئة.
+**固定分块（Fixed Chunking）。**كل حرف أو كلمة تمزق مرة واحدة، هي أبسط أسسها.
 
-**Recursive.**لاندشين `RecursiveCharacterTextSplitter`حاول أن تفرق`\n\n`أولاً، ثم`\n`، ثم`.`ثم الفضاء، يُرجعُ إلى الوراء نظيفًا، الوضع الراهن لعام 2026.
+**递归分块（Recursive Chunking）。** من LangChain`RecursiveCharacterTextSplitter`أولاً حاولوا`\n\n`, مجدداً`\n`.`.`、空格切分,能够顺回归,是2026年默认方案──
 
-**Semantic.**تضمين كل جملة. حساب تشابه كوسين بين الجمل المجاورة. تقسيم حيث تنخفض الشبيهة دون عتبة. يحافظ على التماسك الموضوع. أبطأ؛ في بعض الأحيان ينتج شظايا صغيرة 40 رمزية تؤذي الاسترداد.
+**语义分块（Semantic Chunking）。**嵌入每句子,计算相邻句子的余弦相似度,在相似度低于值处分. 保留主题连贯性,但速度较慢,有时会产生只有 40 词元的小碎片,损害检索.
 
-**Sentence.**تقسيم على حدود الجملة. جملة واحدة لكل جزء أو نافذة من الجمل N. يطابق الجملة التعبرية حتى ~ 5k رموز بتكلفة صغيرة.
+**句子分块（Sentence Chunking）。**按句子边界切分,每块一句或N 句窗口── حجم الوصول إلى حوالي 5k 词元 قبل ذلك، يمكن استخدامها أقل بكثير من تكلفة الكلمة 分块 للحصول على فعالية كبيرة──
 
-**Parent-document.**تخزين قطع صغيرة من الأطفال لاسترداد * و* الجزء الأكبر من الوالدين للسياق. استرداد من قبل الطفل؛ عودة الوالد. تخفيضات gracefully: قطع الطفل السيئة لا يزال يعود الآباء المعقولين.
+**父文档分块（Parent-Document）。**الاحتياطي الحالي للمراقبة، والتي تمتلكها أيضاً، يقدمها على النحو التالي:
 
-**Late chunking (2024).**تضمين الوثيقة بأكملها على مستوى الرمز أولاً ، ثم تجمع تضمين الرمز في تضمينات قطع. يحافظ على السياق المتقاطع. يعمل مع تضمينات السياق الطويل (BGE-M3 ، Jina v3). حساب أعلى.
+**后期分块（Late Chunking，2024）。**قبل للفصل الكامل تصميم كلمات درجة الوضع، وإعادة تعيين كلمات الوضع في الحجر الوضع في الحجر الوضع.
 
-**Contextual retrieval (Anthropic, 2024).**قم بإعداد كل جزء مع ملخص من الموقف الذي تم إنشاؤه من قبل الجامعة في الوثيقة ("هذا الجزء هو القسم 3.2 من فقرات الإنهاء ..."). تحسن استرداد 35-50٪ في مقياس الإنتروبيك الخاص. مكلف للتصفية.
+**上下文化检索（Contextual Retrieval，Anthropic，2024）。**في كل بلاك قبل إضافة لـ LLM 生成 定位摘要، على سبيل المثال  هذا البلوك هو النهاية条款第 3.2 节......── في الأنثروپی 自身基准، الامتحان ارتفاع 3550٪، ولكن المؤشر بناء مكلف.
 
-### القاعدة التي تفوز بكل إغراض
+### 优于任何默认值的规则(القاعدة التي تفوز بكل إعاقة)
 
-تطابق حجم الجزء مع نوع الاستفسار:
+让分块大小匹配查询类型:
 
-| Query type | Chunk size |
+| 查询类型 | 分块大小 |
 |------------|-----------|
-| Factoid ("what is the CEO's name?") | 256-512 tokens |
-| Analytical / multi-hop | 512-1024 tokens |
-| Whole-section comprehension | 1024-2048 tokens |
+| 事实型，例如“CEO 叫什么？” | 256–512 词元 |
+| 分析型 / 多跳 | 512–1024 词元 |
+| 整节理解 | 1024–2048 词元 |
 
-مقياس نفيديا لعام 2026، يجب أن يكون الجزء كبيرًا بما يكفي لتحتوي على الإجابة بالإضافة إلى السياق المحلي، صغيرًا بما يكفي لتركيز أعلى K من جهاز الاسترداد على الإجابة بدلاً من ضجيج السياق.
+هذا هو نتيجة NVIDIA 2026 سنة أساسية. الكتلة يجب أن تكون كبيرة بما فيه الكفاية، لتحتوي على إجابة وموقع على النص.
 
 ```figure
 n5-chunk-cuts
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: التقطيع الثابت والمرجعي
+### الخطوة 1: التقطيع الثابت والمرجعي
 
 ```python
 def chunk_fixed(text, size=512, overlap=0):
@@ -94,7 +94,7 @@ def chunk_recursive(text, size=512, seps=("\n\n", "\n", ". ", " ")):
     return chunk_fixed(text, size)
 ```
 
-### الخطوة الثانية: التجزئة التفاصلية
+### 步骤 2:语义分块(القطع الزمني)
 
 ```python
 def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
@@ -121,9 +121,9 @@ def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
     return result
 ```
 
-أجهز`threshold`على مجالكم، عالٍ جداً → شظايا، منخفضة جداً → قطعة ضخمة
+في مجالها الخاص`threshold`ستنتج الطقس الطويل جداً، وستنتج الطقس الطويل جداً
 
-### الخطوة الثالثة: وثيقة الوالدين
+### 步骤 3:父文档(وثيقة الوالد)
 
 ```python
 def chunk_parent_child(text, parent_size=2048, child_size=256):
@@ -149,9 +149,9 @@ def retrieve_parent(child_query, mapping, encoder, top_k=3):
     return parents
 ```
 
-فكرة رئيسية: والداً من المتخلفين. يمكن لأطفال عدة أن يصلوا إلى نفس الوالد؛ وإعادة كل شيء سيكون ضائعاً بالسياق.
+关键洞见: الأب块去重──多个子块可以映射到同一个父块,全部回归会浪费上下文──
 
-### الخطوة الرابعة: الاستعراض السياسي (النمط الأنثروبي)
+### 步骤 4: 上下文化检索(أنثروپيك 模式)
 
 ```python
 def contextualize_chunks(document, chunks, llm):
@@ -165,9 +165,9 @@ Write 50-100 words placing this chunk in the document's context."""
     return [f"{ctx}\n\n{c}" for ctx, c in zip(contexts, chunks)]
 ```
 
-إدراج الكتل الموضعية في وقت البحث، الاستعراض يستفيد من الإشارة المحيطة الإضافية.
+وذلك من أجل بناء المؤشرات.
 
-### الخطوة 5: تقييم
+### 步骤 5: تقييم
 
 ```python
 def recall_at_k(queries, corpus_chunks, encoder, k=5):
@@ -181,78 +181,78 @@ def recall_at_k(queries, corpus_chunks, encoder, k=5):
     return hits / len(queries)
 ```
 
-دائماً مقارنة، قد لا تتطابق استراتيجية "أفضل" للكوربوس الخاص بك مع أي من مقالات المدونة.
+始终做基准测试── أفضل استراتيجية لموضوعك، ربما تختلف عن أي مقالة في المدونة──
 
-## الفخاخ
+## (مخدع)
 
-- **Chunking evaluated only on factoid queries.**استفسارات متعددة المكالمات تكشف عن الفائزين المختلفين جداً. استخدم مجموعة تقييم مستطيلة من نوع الاستفسار.
-- **Semantic chunking without a minimum size.**ينتج 40 شريحة رمزية تؤذي الاسترداد`min_tokens`. . .
-- **Overlap as cargo cult.**وجدت دراسات 2026 التداخل غالبا ما توفر صفر الفائدة وتضاعف تكلفة المؤشر.
-- **No min/max enforcement.**قطع من 5 رموز أو 5000 رموز كلاهما يفسد استرداد.
-- **Cross-doc chunking.**لا تدع قطعة واحدة تتفوق على وثائقين دائماً قطعة لكل وثيقة ثم تجمع
+- **只在事实型查询上评估分块。**العديد من المشاركين في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة في المشاركة.
+- **语义分块没有最小大小。**سأسبب ضرر في 40 كلمة`min_tokens`.
+- **盲从重叠（Overlap）。**2026 سنة بحث وجدت، التكثيف لا يصل إلى أي مكاسب، ولكن جعل التقدير تكلفة مضاعفة.
+- **不强制最小或最大大小。**5 كلمة و 5000 كلمة كل حجر يفسد الوصول، يجب أن يحد من نطاقها
+- **跨文档分块（Cross-Doc Chunking）。**绝不让一个块跨越两篇文档──始终逐个文档分块,再合并结果──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-"مجموعة 2026"
+2026 سنة التقنية:
 
-| Situation | Strategy |
+| 场景 | 策略 |
 |-----------|----------|
-| First build, unknown corpus | Recursive, 512 tokens, no overlap |
-| Factoid QA | Recursive, 256-512 tokens |
-| Analytical / multi-hop | Recursive, 512-1024 tokens + parent-document |
-| Heavy cross-reference (contracts, papers) | Late chunking or contextual retrieval |
-| Conversational / dialog corpus | Turn-level chunks + speaker metadata |
-| Short utterances (tweets, reviews) | One document = one chunk |
+| 首次构建，语料未知 | 递归，512 词元，无重叠 |
+| 事实型问答 | 递归，256–512 词元 |
+| 分析型 / 多跳 | 递归，512–1024 词元 + 父文档 |
+| 大量交叉引用（合同、论文） | 后期分块或上下文化检索 |
+| 对话语料 | 按轮次分块 + 说话者元数据 |
+| 短话语（推文、评论） | 一篇文档 = 一个块 |
 
-ابدأ بالخلفية 512. قم بعد الاحتجاز @ 5 على مجموعة تقييم 50 استفسار. قم بتحديد من هناك.
+من المرجع 512 开始,在 50 查询评估集上测量 recall@5,再据此调优──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-chunker.md`:
+保存为 `outputs/skill-chunker.md`:
 
 ```markdown
 ---
 name: chunker
-description: Pick a chunking strategy, size, and overlap for a given corpus and query distribution.
+description: 根据给定语料库与查询分布选择分块策略、大小和重叠。
 version: 1.0.0
 phase: 5
 lesson: 23
 tags: [nlp, rag, chunking]
 ---
 
-Given a corpus (document types, avg length, domain) and query distribution (factoid / analytical / multi-hop), output:
+给定语料库（文档类型、平均长度、领域）和查询分布（事实型 / 分析型 / 多跳），输出：
 
-1. Strategy. Recursive / sentence / semantic / parent-document / late / contextual. Reason.
-2. Chunk size. Token count. Reason tied to query type.
-3. Overlap. Default 0; justify if >0.
-4. Min/max enforcement. `min_tokens`, `max_tokens` guards.
-5. Evaluation plan. Recall@5 on 50-query stratified eval set (factoid, analytical, multi-hop).
+1. 策略（Strategy）。递归、句子、语义、父文档、后期或上下文化，说明理由。
+2. 分块大小（Chunk Size）。词元数量，结合查询类型说明理由。
+3. 重叠（Overlap）。默认 0，大于 0 时说明依据。
+4. 最小与最大大小约束。`min_tokens`、`max_tokens` 防护。
+5. 评估计划（Evaluation Plan）。在 50 查询分层评估集（事实型、分析型、多跳）上测量 Recall@5。
 
-Refuse any chunking strategy without min/max chunk size enforcement. Refuse overlap above 20% without an ablation showing it helps. Flag semantic chunking recommendations without a min-token floor.
+拒绝任何不强制最小与最大块大小的策略。没有消融实验显示收益，就拒绝超过 20% 的重叠。对没有最小词元下限的语义分块建议提出警示。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**تقسيم واحد من 20 صفحة وثيقة مع ثابتة ((512, 0) ، الترددي ((512, 0) ، والترددي ((512, 100). مقارنة عدد القسط والجودة الحدودي.
-2. **Medium.**قم ببناء مجموعة تقييم 30 سؤالًا على 5 وثائق. قم بقياس recall@5 للوثيقة الترددية والمعنوية والوالدة. من الذي يفوز؟ هل يطابق مشاركات المدونة؟
-3. **Hard.**تنفيذ الاستعراض السياسي. قياس تحسن MRR على الخط الأساسي التكراري. تقرير تكلفة المؤشر (دعوات LLM) مقابل زيادة الدقة.
+1. **简单。**استخدام ثابتة ((512, 0) ‧ متكرر ((512, 0) 和 متكرر ((512, 100) على 20 صفحة في الملفات
+2. **中等。**周围 5篇文档构建 30 查询评估集,测量递归、语义和父文档策略的回忆@5。谁胜出?
+3. **困难。** تحقيق التفتيش الثقافي، قياس ارتفاع MRR على مقارنة مع القيادة،  تقرير تكلفة المؤشر  استخدام  إدارة التنمية
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Chunk | A piece of a doc | Sub-document unit that gets embedded, indexed, and retrieved. |
-| Overlap | Safety margin | N tokens shared between adjacent chunks; often useless in 2026 benchmarks. |
-| Semantic chunking | Smart chunking | Split where adjacent-sentence embedding similarity drops. |
-| Parent-document | Two-level retrieval | Retrieve small children, return larger parents. |
-| Late chunking | Chunk after embedding | Embed full doc at token level, pool into chunk vectors. |
-| Contextual retrieval | Anthropic's trick | LLM-generated summary prepended to each chunk before indexing. |
-| Context cliff | 2500-token wall | Quality drop observed around 2.5k context tokens in RAG (Jan 2026). |
+| 块（Chunk） | 文档的一部分 | 被嵌入、索引和检索的子文档单位。 |
+| 重叠（Overlap） | 安全余量 | 相邻块共享 N 个词元；在 2026 年基准中通常无用。 |
+| 语义分块（Semantic Chunking） | 智能分块 | 在相邻句子嵌入相似度下降处切分。 |
+| 父文档（Parent-Document） | 两级检索 | 检索小子块，返回大父块。 |
+| 后期分块（Late Chunking） | 嵌入后再分块 | 先对全文做词元级嵌入，再池化成块向量。 |
+| 上下文化检索（Contextual Retrieval） | Anthropic 的技巧 | 索引前在每个块前加入 LLM 生成的摘要。 |
+| 上下文断崖（Context Cliff） | 2500 词元墙 | 2026 年 1 月观察到，RAG 在约 2.5k 上下文词元附近质量下降。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Yepes et al. / LangChain — Recursive Character Splitting docs](https://python.langchain.com/docs/how_to/recursive_text_splitter/) عدم إدارة الإنتاج
-- [Vectara (2024, NAACL 2025). Chunking configurations analysis](https://arxiv.org/abs/2410.13070) تقطيع الأمور بقدر ما تضمين الخيار
-- [Jina AI — Late Chunking in Long-Context Embedding Models (2024)](https://jina.ai/news/late-chunking-in-long-context-embedding-models/)-الورقة المتأخرة
-- [Anthropic — Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) تحسين 35-50% في الاسترداد مع المضادات السياقية التي تم إنشاؤها من خلال ماجستير في التدريب.
-- [NVIDIA 2026 chunk-size benchmark — Premai summary](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/) حجم الجزء حسب نوع الاستفسار.
+- [Yepes 等 / LangChain：递归字符切分文档](https://python.langchain.com/docs/how_to/recursive_text_splitter/): إنتاج المفهوم
+- [Vectara（2024，NAACL 2025）：分块配置分析（Chunking Configurations Analysis）](https://arxiv.org/abs/2410.13070): التقاطع والخيار في التثبيت هو أمر مهم جدا.
+- [Jina AI：长上下文嵌入模型中的后期分块（Late Chunking in Long-Context Embedding Models，2024）](https://jina.ai/news/late-chunking-in-long-context-embedding-models/): 后期分块论文──
+- [Anthropic：上下文化检索（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval):LLM 生成的上下文前带来 3550% 检索提升──
+- [NVIDIA 2026 年分块大小基准：Premai 摘要](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/): حسب الاستفسار

@@ -1,64 +1,64 @@
-# تحديد حالة الحوار
+# على 话状态跟踪 (تتتبع الحالة الحوارية)
 
-> أريد مطعم رخيص في الشمال... في الواقع جعله معتدلا... وأضيف الإيطالي.
+> 我想要北边一家便宜餐厅......还是改成中等价位......再加上意大利菜──三轮对话,三次状态更新──DST 保持槽位值字典同步,让预订正确执行──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 20 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 20（结构化输出 Structured Outputs）
+**Time:** 约 75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-في نظام حوار موجه للمهمة، يتم تشفير هدف المستخدم كمجموعة من أزواج القيمة: `{cuisine: italian, area: north, price: moderate}`. كل مستخدم يُمكن أن يضيف أو يغير أو يُزيل فتحة. يجب على النظام قراءة المحادثة بأكملها وإخراج الحالة الحالية بشكل صحيح.
+في نظام المحادثة الممثل للمهمة، يتم ترميز الهدف المستخدم لـ مجموعة من قيم المواقع على:`{cuisine: italian, area: north, price: moderate}` يمكن للمستخدم في كل جولة إضافة أو تعديل أو إزالة محلولها.
 
-إذا أخطأت في فتحة واحدة، فإن النظام يحجز المطعم الخطأ، أو يحدد الرحلة الخطأ، أو يفرض رسومًا على البطاقة الخطأ.
+واحد من المواقع الخاطئة، النظام على ترتيب الخطأ طيران أو ترتيب الخطأ بطاقة الخصم.
 
-لماذا لا يزال الأمر مهمًا في عام 2026 على الرغم من القانون:
+حتى لو كان هناك ماجستير في العلوم، فإنه لا يزال مهمًا في عام 2026:
 
-- المجالات الحساسة على الامتثال (الخدمات المصرفية والرعاية الصحية والحجز للخطوط الجوية) تتطلب قيم الفتحات المحددة، وليس توليد الشكل الحر.
-- وكلاء استخدام الأدوات لا يزالون بحاجة إلى حل فتحة قبل الاتصال بـ (إباي)
-- تصحيح المكالمات المتعددة أصعب مما يبدو: "في الواقع لا، اجعل ذلك يوم الخميس".
+- المجال الحساس للقانون، تحتاج إلى تحديد قيمة المجال، وليس تحرير الإنتاج.
+- استخدام الأدوات الذكية لا تزال بحاجة إلى تعديل API
+- العديد من التغييرات تبدو صعبة، على سبيل المثال 其实不,改成周四──
 
-خط الأنابيب الحديث: مفاهيم DST الكلاسيكية + مستخرجات LLM + حواجز إنتاج مهيكلة.
+现代流水线:经典 DST 概念 + LLM 抽取器 + 结构化输出防护。
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![DST: dialog history → slot-value state](../assets/dst.svg)
+![DST：对话历史 → 槽位值状态](../assets/dst.svg)
 
-**Task structure.**تعريف النظام المجال (المطعم والفندق والتاكسي) ومواقعها (المطبخ والمنطقة والسعر والناس). يمكن أن تكون كل فتحة فارغة، ومليئة بقيمة من مجموعة مغلقة (السعر: {رخيص، متوسط، مكلف}) ، أو قيمة شكل حر (اسم: "مخزن النحاس").
+**任务结构（Task Structure）。**模式定义餐厅、酒店、出租车等领域,及菜系、地区、价格、人数等槽位── كل槽位 يمكن أن تكون فارغة、 تملأ في قيمة المجموعة المغلقة، على سبيل المثال السعر: {رخيص، متوسط، مكلف}، أو自由文本值، على سبيل المثال اسم: "The Copper Kettle"──
 
-**Two DST formulations.**
+**两种 DST 问题形式。**
 
-- **Classification.**لكل زوج (قسمة، مقترح_قيمة) ، توقع نعم / لا. يعمل على فتحات مغلقة. القياسية قبل عام 2020.
-- **Generation.**نظراً للحوار، قم بتوليد قيم القمار كنص حر يعمل على القمار المفتوحة.
+- **分类（Classification）。**للتوقعات المقابلة لكل مكان مع قيمة المرشحين هو أو لا، مناسبة لغاية الموقف، هي المعايير السابقة لعام 2020.
+- **生成（Generation）。**给定对话,以自由文本生成槽位值,适合开放词表槽位,是现代默认方式──
 
-**Metric.**دقة الهدف المشترك (JGA)  جزء من المداولات التي يكون فيها * كل * فتحة صحيحة. كل أو لا شيء. MultiWOZ 2.4 تصل إلى أعلى مستوى حوالي 83٪ في عام 2026.
+**指标（Metric）。**联合目标准确率(Joint Goal Accuracy,JGA):*所有*槽位均正确轮次比例,要么全对,要么不得分──2026年 MultiWOZ 2.4 排行榜最高约为 83%──
 
-**Architectures.**
+**架构（Architectures）。**
 
-1. **Rule-based (slot regex + keyword).**نقطة أساس قوية للمناطق الضيقة قابلة للتحليل
-2. **TripPy / BERT-DST.**إنتاج القاعدة النسخية مع تشفير BERT، معيار ما قبل LLM.
-3. **LDST (LLaMA + LoRA).**ماجستير في العلوم التدريبية مع استدعاء الحلقة المجالية. يصل إلى مستوى ChatGPT على MultiWOZ 2.4.
-4. **Ontology-free (2024–26).**تخطي النظام، توليد أسماء القواعد والقيم مباشرة. التعامل مع المجالات المفتوحة.
-5. **Prompt + structured output (2024–26).**ماجستير في التدريبات مع مخطط "بيدانتيك" + تشفير محدود، 5 خطوط من الشفرة، جاهزة للإنتاج
+1. **规则方法（Rule-Based，槽位正则 + 关键词）。**狭窄领域强基线,便于调试──
+2. **TripPy / BERT-DST。**برت 编码配合基于复制的生成,是LLM 之前的标准──
+3. **LDST（LLaMA + LoRA）。**استخدام مجال槽位提示的指令微调 LLM,在MultiWOZ 2.4 上达到ChatGPT 水平──
+4. **无本体方法（Ontology-Free，2024–2026）。**跳过模式,直接生成槽位名和值,可处理开放领域──
+5. **提示 + 结构化输出（2024–2026）。**الـ LLM 配合 Pydantic 模式与约束解码,5 行代码即可用于生产──
 
-### أساليب الفشل الكلاسيكية
+### 经典失败模式 (طرق الفشل الكلاسيكية)
 
-- **Co-reference across turns.**"دعونا نبقى مع الخيار الأول". يحتاج إلى حل أي خيار.
-- **Over-write vs append.**المستخدم يقول "إضافة الإيطالية". هل تستبدل المطبخ أو إضافة؟
-- **Implicit confirmations.**"حسناً، رائع" هل قبلت الحجز المقدم؟
-- **Correction.**"في الواقع، يجب أن يكون الساعة السابعة مساءً" يجب أن يُحديث الوقت دون تغيير الفتحات الأخرى.
-- **Coreference to previous system utterance.**"نعم، هذا" أيّ "هذا"؟
+- **跨轮共指。**还是第一选项吧.需要解析指的是哪项.
+- **覆盖还是追加。**المستخدم يقول 加上意大利菜، هل استبدال الطعام أو إضافة؟
+- **隐式确认（Implicit Confirmations）。**حسناً، هل قبلت الطلب المقدم؟
+- **修正（Correction）。**还是改成晚上 7点──必须更新时间,同时不清空其他槽位──
+- **指向之前系统话语的共指。**-أجل، هذا هو؟
 
 ```figure
 n5-slot-tracker
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: مستخرج فتحة قائمة على القواعد
+### الخطوة 1: محركات التقاط المواقع القائمة على القواعد
 
-انظر`code/main.py`قاموس "ريجكس+" المختلفة تغطي 70٪ من التصريحات القنوية في مجالات ضيقة:
+参见 `code/main.py`△正则与同义词典能覆盖狭窄领域 70% 典型话语:
 
 ```python
 CUISINE_SYNONYMS = {
@@ -74,9 +74,9 @@ def extract_cuisine(utterance):
     return None
 ```
 
-فهي غير قابلة للتطبيق في المفردات القنونية، وتعمل على تأكيدات الفتحة المحددة.
+超出规范词表就很脆弱, ولكن ينطبق على تحديد الموقع
 
-### الخطوة الثانية: حلقة تحديث الحالة
+### 步骤 2: الحالة更新循环(حالة تحديث حلقة)
 
 ```python
 def update_state(state, utterance):
@@ -91,13 +91,13 @@ def update_state(state, utterance):
     return new_state
 ```
 
-ثلاثة مستحيلات:
+ثلاثة غير متغيرات:
 
-- لا تعيد إعادة تعيين فتحة لم يلمسها المستخدم
-- يجب أن يكون الرفض الصريح ("لا يهم المطبخ") واضحا.
-- تصحيح المستخدم ("في الواقع ...") يجب أن يكون مبالغ فيه، وليس إضافة.
+- لا يُرجع المستخدم لم يُلمس محلّة المُساحة.
+- 显式否定,例如菜系无所谓的,必须清空槽位──
+- المستخدم تصحيح، على سبيل المثال 其实......، يجب تغطية، وليس إضافة.
 
-### الخطوة الثالثة: DST القائم على الدرجة العليا مع إنتاج مهيكلي
+### الخطوة الثالثة: مع الناتج المهيكلي LLM  محرك DST
 
 ```python
 from pydantic import BaseModel
@@ -121,9 +121,9 @@ Update the state based on the latest user turn. Output only the JSON state."""
     return llm(prompt, response_model=RestaurantState)
 ```
 
-المعلم + Pydantic يضمن وجود كائن حالة صالحة لا يوجد regex، لا تخطيطات، لا فتحات الهلوسة.
+المعلم + Pydantic 保证有效状态对象──无需正则,没有模式不匹配,也没有幻觉槽位──
 
-### الخطوة الرابعة: تقييم الجمعيات العامة
+### 步骤 4: JGA  تقييم
 
 ```python
 def joint_goal_accuracy(predicted_states, gold_states):
@@ -131,9 +131,9 @@ def joint_goal_accuracy(predicted_states, gold_states):
     return correct / len(predicted_states)
 ```
 
-التصفية: ما هو جزء من المداولات التي يحصل عليها النظام على جميع فتحات الحق؟ بالنسبة لمليتو ز 2.4 ، أفضل أنظمة 2026: 80-83٪. يجب أن يتجاوز نظامك في المجال ذلك على المفرد الضيق أو خط الأساس LLM تفوقك.
+校准: النظام في أي نسبة من المرات التي سوف تكون فيها جميع المراكز في جميع أنحاء العالم؟ 2026 ع MultiWOZ 2.4 顶尖系统为8083%──你的领域系统在自己的狭窄词表上应超过这个水平,否则LLM 基线就胜过你──
 
-### الخطوة 5: تصحيح التعامل
+### 步骤 5:处理修正(تصحيح)
 
 ```python
 CORRECTION_CUES = {"actually", "no wait", "on second thought", "change that to"}
@@ -143,76 +143,76 @@ def is_correction(utterance):
     return any(cue in utterance.lower() for cue in CORRECTION_CUES)
 ```
 
-عند التعديل المكتشف، قم بإعادة كتابة الفتحة المحدثة الأخيرة بدلاً من إضافة. من الصعب الحصول على الحق دون مساعدة LLM. النمط الحديث: دع LLM دائمًا يعيد التاريخ بالكامل بدلاً من تحديثه تدريجيًا  هذا يتعامل بطبيعة الحال مع التعديلات.
+检测到修改时,覆盖最近更新的槽位,而不是追加. 没有LLM 辅助时很难做好.
 
-## الفخاخ
+## (مخدع)
 
-- **Full-history regeneration cost.**السماح لـ LLM بتجديد الدولة كل دورة تكلف O ((n2) مجموع الرموز. تاريخ القيادة أو تلخيص دورات سابقة.
-- **Schema drift.**إضافة فتحات جديدة بعد التدريب يكسر بيانات التدريب القديمة
-- **Case sensitivity.**"إيطالي" ضد "إيطالي" ضد "إيطالي"  تتعايش في كل مكان.
-- **Implicit inheritance.**إذا كان المستخدم قد حدد "لـ 4 أشخاص" في السابق، لا ينبغي أن يزيل طلب جديد لفترة مختلفة الأشخاص.
-- **Free-form vs closed-set.**الاسماء والزمان والعناوين تحتاج إلى فتحات حرة؛ المطبخات والمناطق مغلقة.
+- **完整历史重生成成本。**كل دورة لجعلها في حالة توليد،$O(n^2)$حد طول التاريخ أو اقتباس الجولة القديمة
+- **模式漂移（Schema Drift）。**بعد زيادة الحفرة ستفسد البيانات القديمة، يجب أن تكون في وضعية التحكم في النسخة.
+- **大小写敏感。**إيطالية إيطالية 不同,应处处归归一化──
+- **隐式继承（Implicit Inheritance）。**المستخدم قد أوضح قبل 4 个人,新请求改变时间不应清空的人数──始终传进完整历史──
+- **自由文本与封闭集合。**姓名、时间、地址需要自由文本槽位,菜系与地区使用封闭集合──模式中混合两者──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-"مجموعة 2026"
+2026 سنة التقنية:
 
-| Situation | Approach |
+| 场景 | 方法 |
 |-----------|----------|
-| Narrow domain (one or two intents) | Rule-based + regex |
-| Broad domain, labeled data available | LDST (LLaMA + LoRA on MultiWOZ-style data) |
-| Broad domain, no labels, prod-ready | LLM + Instructor + Pydantic schema |
-| Spoken / voice | ASR + normalizer + LLM-DST |
-| Multi-domain booking flow | Schema-guided LLM with per-domain Pydantic models |
-| Compliance-sensitive | Rule-based primary, LLM fallback with confirmation flow |
+| 狭窄领域（一两个意图） | 规则 + 正则 |
+| 广泛领域，有标注数据 | LDST（在 MultiWOZ 风格数据上使用 LLaMA + LoRA） |
+| 广泛领域，无标签，需生产可用 | LLM + Instructor + Pydantic 模式 |
+| 口语 / 语音 | ASR + 归一化器 + LLM-DST |
+| 多领域预订流程 | 模式引导 LLM，各领域使用独立 Pydantic 模型 |
+| 合规敏感 | 规则为主，带确认流程的 LLM 回退 |
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-dst-designer.md`:
+保存为 `outputs/skill-dst-designer.md`:
 
 ```markdown
 ---
 name: dst-designer
-description: Design a dialogue state tracker — schema, extractor, update policy, evaluation.
+description: 设计对话状态跟踪器，包括模式、抽取器、更新策略和评估。
 version: 1.0.0
 phase: 5
 lesson: 29
 tags: [nlp, dialogue, task-oriented]
 ---
 
-Given a use case (domain, languages, vocab openness, compliance needs), output:
+给定用例（领域、语言、词表开放程度、合规需求），输出：
 
-1. Schema. Domain list, slots per domain, open vs closed vocabulary per slot.
-2. Extractor. Rule-based / seq2seq / LLM-with-Pydantic. Reason.
-3. Update policy. Regenerate-whole-state / incremental; correction handling; negation handling.
-4. Evaluation. Joint Goal Accuracy on a held-out dialogue set, slot-level precision/recall, confusion on the hardest slot.
-5. Confirmation flow. When to explicitly ask the user to confirm (destructive actions, low-confidence extractions).
+1. 模式（Schema）。领域列表、每个领域的槽位、每个槽位使用开放还是封闭词表。
+2. 抽取器（Extractor）。规则、seq2seq 或 LLM 配合 Pydantic，说明理由。
+3. 更新策略（Update Policy）。重生成完整状态或增量更新，修正处理、否定处理。
+4. 评估（Evaluation）。留出对话集上的联合目标准确率、槽位级精确率与召回率，以及最难槽位的混淆情况。
+5. 确认流程（Confirmation Flow）。何时明确要求用户确认，例如破坏性操作、低置信度抽取。
 
-Refuse LLM-only DST for compliance-sensitive slots without a rule-based secondary check. Refuse any DST that cannot roll back a slot on user correction. Flag schemas without version tags.
+对于合规敏感槽位，没有规则二次检查就拒绝仅用 LLM 的 DST。拒绝任何无法在用户修正时回退槽位的 DST。对没有版本标签的模式提出警示。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**قم ببناء متابعة الحالة القائمة على القواعد في `code/main.py`لـ 3 فتحات (المطبخ، المساحة، السعر) الاختبار على 10 حوارات مصنوعة يدوياً. قياس JGA.
-2. **Medium.**نفس مجموعة البيانات مع المعلم + Pydantic + ماجستير في العلوم الصغيرة مقارنة JGA فحص أصعب المدار
-3. **Hard.**تنفيذ كل من الطريق: القاعدة الأساسية، والإسترداد LLM عندما تقوم القاعدة الإصدار <2 فتحات مع الثقة. قياس الجمعية الجمعية والتكلفة الاستنتاجية لكل دور.
+1. **简单。**للمطبخ، المنطقة، السعر`code/main.py`وسط قواعد حالة متابعة، في 10 段人工构建对话 على اختبار، قياس JGA。
+2. **中等。**في نفس المجموعة البيانية استخدام مدرب + Pydantic + نوع صغير LLM, مقارنة JGA,并检查最难的轮次──
+3. **困难。**实现两者并进行路由: قواعد الأولوية، عندما لا يمكن للقواعد أن تكون قادرة على إصدار 2 محلات على الأقل، العودة إلى LLM.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| DST | Dialogue state tracking | Maintain the slot-value dict across dialogue turns. |
-| Slot | Unit of user intent | Named parameter the backend needs (cuisine, date). |
-| Domain | The task area | Restaurant, hotel, taxi — sets of slots. |
-| JGA | Joint Goal Accuracy | Fraction of turns where every slot is correct. All-or-nothing. |
-| MultiWOZ | The benchmark | Multi-domain WOZ dataset; standard DST evaluation. |
-| Ontology-free DST | No schema | Generate slot names and values directly, no fixed list. |
-| Correction | "Actually..." | Turn that overwrites a previously-filled slot. |
+| DST | 对话状态跟踪（Dialogue State Tracking） | 跨对话轮次维护槽位值字典。 |
+| 槽位（Slot） | 用户意图单位 | 后端所需的具名参数，例如菜系、日期。 |
+| 领域（Domain） | 任务范围 | 餐厅、酒店、出租车等槽位集合。 |
+| JGA | 联合目标准确率（Joint Goal Accuracy） | 每个槽位都正确的轮次比例，全对才计分。 |
+| MultiWOZ | 那个基准 | 多领域 WOZ 数据集，标准 DST 评估。 |
+| 无本体 DST（Ontology-Free DST） | 没有模式 | 直接生成槽位名和值，不使用固定列表。 |
+| 修正（Correction） | “其实……” | 覆盖之前已填槽位的轮次。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Budzianowski et al. (2018). MultiWOZ — A Large-Scale Multi-Domain Wizard-of-Oz](https://arxiv.org/abs/1810.00278) مقياس القنوني.
-- [Feng et al. (2023). Towards LLM-driven Dialogue State Tracking (LDST)](https://arxiv.org/abs/2310.14970) ضبط تعليمات LLaMA + LoRA لـ DST.
-- [Heck et al. (2020). TripPy — A Triple Copy Strategy for Value Independent Neural Dialog State Tracking](https://arxiv.org/abs/2005.02877)-الفرس العمل DST القائم على النسخ
-- [King, Flanigan (2024). Unsupervised End-to-End Task-Oriented Dialogue with LLMs](https://arxiv.org/abs/2404.10753) الوفاة غير المشرفة القائمة على الإصابة بالعدوى
-- [MultiWOZ leaderboard](https://github.com/budzianowski/multiwoz)نتائج DST القنوني
+- [Budzianowski 等（2018）：MultiWOZ：大规模多领域 Wizard-of-Oz（A Large-Scale Multi-Domain Wizard-of-Oz）](https://arxiv.org/abs/1810.00278): كلاسيك كيسين
+- [Feng 等（2023）：迈向 LLM 驱动的对话状态跟踪（Towards LLM-driven Dialogue State Tracking，LDST）](https://arxiv.org/abs/2310.14970):面向 DST 的 LLaMA + LoRA 指令调优──
+- [Heck 等（2020）：TripPy：用于值无关神经对话状态跟踪的三重复制策略（A Triple Copy Strategy for Value Independent Neural Dialog State Tracking）](https://arxiv.org/abs/2005.02877): على أساس النسخة من DST 主力──
+- [King、Flanigan（2024）：使用 LLM 的无监督端到端任务型对话（Unsupervised End-to-End Task-Oriented Dialogue with LLMs）](https://arxiv.org/abs/2404.10753): على أساس EM بدون مراقبة المهام النوعية الحوار.
+- [MultiWOZ 排行榜](https://github.com/budzianowski/multiwoz): كلاسيكي DST  نتائج

@@ -1,48 +1,48 @@
-# إضافة الكلمة  Word2Vec من الصفر
+# 词嵌入:从零实现 Word2Vec(Word Embeddings  Word2Vec من الصفر)
 
-> كلمة هي الشركة التي تبقيها، قم بتدريب شبكة سطحية على تلك الفكرة و الهندسة تسقط.
+> 認識一字, 看到它与谁相伴──用这个想法训练浅层网络,几何结构就会涌现──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 3 · 03 (Backpropagation from Scratch)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 3 · 03（从零实现反向传播，Backpropagation from Scratch）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يعرف (تف-إيدف)`dog`و`puppy`إنها كلمات مختلفة. لا يعرف أنها تعني نفس الشيء تقريبا.`dog`لا يمكن أن تجميع إلى مراجعة حول `puppy`يمكنك أن تكتب على هذا عن طريق إدراج المختلفات، ولكن هذا يفشل في المصطلحات النادرة، الجارغون المجال، وكل لغة لم تتوقعها.
+TF-IDF  知道 `dog`和 `puppy`هو كلمة مختلفة، ولكن لا أعرف معناها تقرب.`dog`لا يمكن أن يتم توحيد التدريبات`puppy`تعليقات. يمكن تعويضها لفترة، ولكن في مواجهة الكلمات النادرة.
 
-تريد تمثيلاً حيث`dog`و`puppy`الأرض قريبة من بعضها البعض في الفضاء`king - man + woman`أرض قريبة`queen`حيث تم تدريب عارضة`dog`يُنقل بعض الإشارات إلى`puppy`مجاناً
+أنت بحاجة إلى طريقة للتعبير، لجعلها`dog`مع`puppy`في الفضاء تقترب من بعضها البعض، حتى `king - man + woman`-أقف في`queen`قرب، جعل في`dog`النموذج الذي تم تدريبه لا يتكلف ثمنًا إضافيًا`puppy`迁移部分信号──
 
-Word2Vec أعطتنا هذا الفضاء. شبكة عصبية طبقتين، تم تشغيل تريليون رمز، نشرت في عام 2013. الهندسة المعمارية بسيطة بشكل محرج تقريبا. النتائج أعادت تشكيل NLP لمدة عقد.
+Word2Vec أعطى لنا مساحة مثل: شبكة عصبية مزدوجة تدريب على نطاق مليارات الكلمات، نشرت في عام 2013.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-**Distributional hypothesis**(الأول، 1957): "تعرف كلمة من خلال الشركة التي تحافظ عليها". إذا ظهرت كلمتان في سياقين متشابهين، فمن المحتمل أن تعني أشياء متشابهة.
+**分布假说（Distributional hypothesis）**(أول، 1957): عرف كلمة، لترى من يرافقها.
 
-Word2Vec يأتي في طعمين، كلاهما يستغل هذه الفكرة.
+كلمة2Vec هناك نوعان من الأشكال، كلنا نستخدم هذه الفكرة.
 
-- **Skip-gram.**مع كلمة مركزية، توقع الكلمات المحيطة.`cat -> (the, sat, on)`مع حجم النافذة 2.
-- **CBOW (continuous bag of words).**بالنظر إلى الكلمات المحيطة، توقع المركز.`(the, sat, on) -> cat`. . .
+- **跳字模型（Skip-gram）。**给定中心词,预测周围的词──窗口大小为2 时,`cat -> (the, sat, on)`.
+- **连续词袋（Continuous bag of words，CBOW）。**给定周围的词,预测中心词――`(the, sat, on) -> cat`.
 
-إنّ لغة "سكيپ-جرام" بطيئة في التدريب، ولكنها تتعامل مع الكلمات النادرة بشكل أفضل.
+跳字模型训练较慢,但处理稀有词更好,因此成为默认选择──
 
-الشبكة لديها طبقة واحدة مخفية بدون عدم وجود خطية. المدخل هو متجه واحد حار على المفردات. الخروج هو softmax على المفردات. بعد التدريب، يمكنك إلقاء الطبقة الخروج. الوزن الطبقة الخفية هي التوابع.
+网络只有层藏️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️
 
 ```
-one-hot(center) ── W ──▶ hidden (d-dim) ── W' ──▶ softmax(vocab)
+one-hot(center) ── W ──▶ 隐藏层 hidden (d-dim) ── W' ──▶ softmax(vocab)
                           ^
-                          this is the embedding
+                          这里就是嵌入（embedding）
 ```
 
-الخدعة: "البالغة المكثفة من 100 ألف كلمة" مكلفة للغاية.**negative sampling**تحويلها إلى مهمة تصنيف ثنائية. توقع "هل ظهرت هذه الكلمة السياقية بالقرب من هذه الكلمة المركزية ، نعم أو لا". قم بعمل عينة من الكلمات السلبية (غير المتواصلة) لكل زوج تدريب بدلاً من حساب softmax على كل المفردات.
+ في: لـ 100k 个词计算软max 成本高得难以承受──Word2Vec استخدام**负采样（Negative sampling）**تحويلها إلى قسم ثانوي من المهام، التنبؤ هل هذا العبارة التالية على هذا المركز كلمة قريبة── كل كلمة تدريب على مجرد استنتاج عدد قليل من غير المشتركة من الكلمات السلبية، بدلا من حساب لغة كاملة表软max────
 
 ```figure
 word-vector-arithmetic
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: أزواج التدريب من مجموعة
+### 步骤 1: from语料库生成训练词对(تدريب الأزواج من الجسم)
 
 ```python
 def skipgram_pairs(docs, window=2):
@@ -64,11 +64,11 @@ def skipgram_pairs(docs, window=2):
  ...]
 ```
 
-كل زوج (مركز، سياق) في نافذة هو مثال إيجابي للتدريب.
+窗口内每个(中心词,上下文词) كلمة对都是正正训练样本──
 
-### الخطوة الثانية: إضافة الجداول
+### 步骤 2:嵌入表(جداول إضافة)
 
--ماثريتين`W`هو جدول إضافة الكلمة المركزية (الذي تحمله). `W'`هو جدول الكلمات السياقية (غالبا ما يتم التخلص منها، في بعض الأحيان يتم متوسطها مع `W`)
+استخدمين:`W`يَعْنِيَةَ التركيزِ، وَهُوَ التركيزِ النهائيِ.`W'`هو على أسفل الكلمات، عادة ما يتم التخلي عنها، أحيانا مع`W`取平均──
 
 ```python
 import numpy as np
@@ -81,11 +81,11 @@ def init_embeddings(vocab_size, dim, seed=0):
     return W, W_prime
 ```
 
-الحجم الكلامي 10k و dim 100 هو واقعي؛ للتدريس، 50 الكلامي x 16 dim يكفي لرؤية الهندسة.
+استخدام 幅小随机值初始化──10k 词表、100 维是实际可用规模; 在教学中,50 词 × 16 维就足以观察几何结构──
 
-### الخطوة الثالثة: هدف أخذ العينات السلبي
+### 步骤 3:负采样目标 (هدف أخذ العينات السلبي)
 
-لكل زوج إيجابي`(center, context)`، عينة`k`تعليمي النموذج حتى النقطة المنتج`W[center] · W'[context]`هو مرتفع للإيجابيات و منخفض للإيجابيات
+لكل كلمة صحيحة`(center, context)`, من كلمة表随机采样`k`个词作为负例──训练模型,使点积 `W[center] · W'[context]`في الحالات الصحية أعلى، في الحالات السلبية أقل.
 
 ```python
 def sigmoid(x):
@@ -111,9 +111,9 @@ def train_pair(W, W_prime, center_idx, context_idx, negative_indices, lr):
     W[center_idx] -= lr * grad_center
 ```
 
-الصيغة السحرية: الخسارة اللوجستية على الزوجة الإيجابية (تريد sigmoid بالقرب من 1) بالإضافة إلى الخسارة اللوجستية على الزوجات السلبية (تريد sigmoid بالقرب من 0). تدفق المعدلات إلى الجداولين. المشتق الكامل في الورق الأصلي؛ تمر عبرها مرة واحدة مع قلم ورق إذا كنت تريد أن يلتصق.
+关键公式是:正例词对的逻辑损失((خسارة منطقية، توقعات sigmoid 接近 1),加上负例词对的逻辑损失( توقعات sigmoid 接近 0) ・・・梯度流向两张表──完整推导见原始论文;想记牢,就用纸笔亲自推一遍──
 
-### الخطوة الرابعة: تدريب على جسم الألعاب
+### الخطوة الرابعة: تدريب على اللعبة
 
 ```python
 def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
@@ -134,9 +134,9 @@ def train(docs, dim=16, window=2, k_neg=5, epochs=100, lr=0.05, seed=0):
     return vocab, W
 ```
 
-بعد فترات كافية على مجموعة كبيرة، الكلمات التي تشارك السياقات لها تركيبات مركزية مماثلة. على مجموعة لعبة، ترى التأثير ضعيفا. على مليارات الرموز، ترى ذلك بشكل كبير.
+بعد تدريب طويل في المكتبات الكبيرة، يكون هناك تركيبات مركزية مشابهة في الكلمات المشتركة. في المواد اللعبية، لا يظهر هذا التأثير. في مليارات الكلمات، يبدو واضحًا للغاية.
 
-### الخطوة 5: خدعة التشابه
+### الخطوة 5:类比技巧 (حيلة التشابه)
 
 ```python
 def nearest(vocab, W, target_vec, topk=5, exclude=None):
@@ -162,18 +162,18 @@ def analogy(vocab, W, a, b, c, topk=5):
     return nearest(vocab, W, v, topk=topk, exclude={vocab[a], vocab[b], vocab[c]})
 ```
 
-على المتجهات المهنية المسبقة لـ 300d Google News:
+في التدريب المقبل 300d أخبار جوجل إلى:
 
 ```python
 >>> analogy(vocab, W, "man", "king", "woman")
 [('queen', 0.71), ('monarch', 0.62), ('princess', 0.59), ...]
 ```
 
-`king - man + woman = queen`ليس لأن النموذج يعرف ما هو الملكية لأن المتجه`(king - man)`يحتجز شيئا مثل "ملكي" ، و إضافة ذلك إلى `woman`أراضي بالقرب من منطقة الملكيات
+`king - man + woman = queen`ليس لأن النموذج يعرف ما هو المكتب، بل لأن الكمية`(king - man)`لقد تمكننا من التعرف على صفات مثل العائلة الملكية`woman`على متن غرفة النساء المقتربين
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-كتابة Word2Vec من الصفر هو التدريس.`gensim`. . .
+من كتابة Word2Vec هو لتعليمها؛ إنتاج NLP استخدام `gensim`.
 
 ```python
 from gensim.models import Word2Vec
@@ -198,70 +198,70 @@ print(model.wv["cat"])
 print(model.wv.most_similar("cat", topn=3))
 ```
 
-للعمل الحقيقي، لا تدربين Word2Vec بنفسك تقريباً. تنزيل متجهات متدربة مسبقاً.
+في العمل العملي، أنت تقريبا لن تدرب نفسك Word2Vec، بل تحميل التدريبات المسبقة إلى النطاق.
 
-- **GloVe** نهج ستانفورد للتعامل مع المصفوفات المشتركة. نقاط التفتيش 50d، 100d، 200d، 300d. تغطية عامة جيدة. الدروس 04 تغطي GloVe بشكل خاص.
-- **fastText** Word2Vec التوسيع فيسبوك الذي يدمج حرف n-جرام. يتعامل مع الكلمات خارج المفردات عن طريق إعداد كلمات فرعية. الدروس 04.
-- **Pretrained Word2Vec on Google News** 300d، 3M لغة الكلمات، نشرت 2013. لا يزال يتم تنزيلها يوميا.
+- **GloVe**: ستانفورد  طرحت طريقة تحليل الموجات المشتركة المشتركة، وتقديم 50d、100d、200d、300d  نقطة فحص،
+- **fastText**فيسبوك على Word2Vec التوسع، والتي تمتلكها في صفحة:
+- **Google News 上的预训练 Word2Vec**:300d,3M 词表, نشرت في 2013 , حتى الآن لا يزال هناك شخص ينزل كل يوم
 
-### عندما Word2Vec لا يزال يفوز في 2026
+### 2026 سنة Word2Vec 仍然胜出的场景(عندما Word2Vec لا يزال يفوز في 2026)
 
-- التدريب على الموجات الطبية في ساعة على جهاز كمبيوتر محمول، الحصول على المتجهات المتخصصة لا نموذج عام التقاط.
-- الهندسة المميزة في نمط التشابه`gender_vector = mean(man - woman pairs)`.استغرقها من كلمات أخرى للحصول على محور محايد بين الجنسين . ما زال يستخدم في أبحاث العدالة
-- التفسير. 100d صغير بما فيه الكفاية لتحديد عبر PCA أو t-SNE و في الواقع ترى تشكيل المجموعات.
-- أي مكان يجب أن يبدأ الإستنتاج على الجهاز دون GPU.
+- في مجال الاختبار الخاص في مجال الجهاز المكتبية على جهاز الكمبيوتر المكتبية، يمكنك الحصول على حجم خاص غير قابل للاستيعاب من النموذج العام.
+- 类比式特征工程 ((هندسة الميزات في نمط التناظر)`gender_vector = mean(man - woman pairs)`                                                                                                                                                                                                                                                              
+- 可解释性(تفسير) ――100d 足足小, يمكن استخدام التحليل المكون الرئيسي (PCA) أو t-SNE 绘图,实际看的形成──
+- أي شيء يجب أن يُشغّل على جهاز بدون جيبو.
 
-### عندما يفشل Word2Vec
+### حالة فشل Word2Vec
 
-جدار البوليسميا`bank`لديه متجه واحد`river bank`و`financial bank`شاركها`table`(صفحة بيانات مقابل أثاث) يشاركها. مصنف أسفل نهر لا يمكن التمييز بين الحواس من المتجه.
+一词多义(多义) هي عائق`bank`فقط حركة واحدة`river bank`和 `financial bank`مع استخدامها.`table`المعدات الإلكترونية والعلبة المشتركة هي أيضاً مجموعة واحدة.
 
-حلّت التوابع السياقية (ELMo، BERT، كل محول منذ) هذا الأمر عن طريق إنتاج متجه مختلف لكل ظهور لل كلمة بناءً على السياق المحيط. وهذا هو القفز من Word2Vec إلى BERT: من ثابت إلى سياقي. المرحلة 7 تغطي نصف المحول.
+上下文嵌入(التركيب السياقي) ، بما في ذلك ELMo、BERT وآخر مختلف Transformer، من خلال كل ظهور من الكلمات حولها على نطاق مختلف من الموجات حل هذه المشكلة.
 
-مشكلة خارج المفردات هي الفشل الآخر.`Zoomer-approved`إذا لم يكن في بيانات التدريب. لا يوجد عكس. fastText يصلح هذا مع تركيب الكلمات الفرعية (المدرس 04).
+另一个失效点是词表外(خارج المفردات،OOV) مشكلة`Zoomer-approved`,Word2Vec 就从未见过它,也没有回归方式──快速文字 用子词组合解决这个问题 (第4 课) ──
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-embedding-probe.md`:
+保存为 `outputs/skill-embedding-probe.md`:
 
 ```markdown
 ---
 name: embedding-probe
-description: Inspect a word2vec model. Run analogies, find neighbors, diagnose quality.
+description: 检查 word2vec 模型，执行类比（Analogy）、查找邻居并诊断质量。
 version: 1.0.0
 phase: 5
 lesson: 03
 tags: [nlp, embeddings, debugging]
 ---
 
-You probe trained word embeddings to verify they are working. Given a `gensim.models.KeyedVectors` object and a vocabulary, you run:
+你探查训练好的词嵌入，验证它们能否正常工作。给定 `gensim.models.KeyedVectors` 对象和词表，执行：
 
-1. Three canonical analogy tests. `king : man :: queen : woman`. `paris : france :: tokyo : japan`. `walking : walked :: swimming : ?`. Report the top-1 result and its cosine.
-2. Five nearest-neighbor tests on domain-specific words the user supplies. Print top-5 neighbors with cosines.
-3. One symmetry check. `similarity(a, b) == similarity(b, a)` to within float precision.
-4. One degenerate check. If any embedding has a norm below 0.01 or above 100, the model has a training bug. Flag it.
+1. 三项经典类比测试：`king : man :: queen : woman`、`paris : france :: tokyo : japan`、`walking : walked :: swimming : ?`。报告排名第 1 的结果及其余弦值。
+2. 对用户提供的领域专用词执行五项最近邻（Nearest-neighbor）测试，打印前 5 个邻居及其余弦值。
+3. 一项对称性检查：在浮点精度范围内满足 `similarity(a, b) == similarity(b, a)`。
+4. 一项退化检查：若任意嵌入的范数（Norm）低于 0.01 或高于 100，说明模型有训练缺陷，应标记出来。
 
-Refuse to declare a model good on analogy accuracy alone. Analogy benchmarks are gameable and do not transfer to downstream tasks. Recommend intrinsic + downstream evaluation together.
+拒绝仅凭类比准确率就判定模型良好。类比基准可以被针对性优化，且不能迁移到下游任务。建议结合内在评估（Intrinsic evaluation）与下游评估（Downstream evaluation）。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**إدارة حلقة التدريب على مجموعة صغيرة (20 جملة عن القطط والكلاب) بعد 200 دورة، التحقق`nearest(vocab, W, W[vocab["cat"]])`العائدات`dog`في أعلى 3، وإلا، قم بتعزيز الفترات أو المفردات.
-2. **Medium.**إضافة عينة فرعية من الكلمات المتكررة. الكلمات ذات التردد أعلاه `10^-5`يتم إلقاءها من أزواج التدريب مع احتمال متناسب مع ترددها.
-3. **Hard.**قم بتدريب نموذج على مجموعة الأخبار العشرين. احسب محورين للتحيز:`he - she`و`doctor - nurse`. مشروع كلمات المهنة على كلا المحاور. تقرير المهن التي لديها أكبر فجوة التحيز. هذا هو نوع من السؤال العدالة الباحثين يستخدمون.
+1. **简单。**في قاعدة بيانات صغيرة ((20 عبارات عن القط الكلب) على عمل تدريب دورة`nearest(vocab, W, W[vocab["cat"]])`返回的前 3 名中包含 `dog`؛ وإلا زيادة عدد الجولات التدريبية أو الكلمات表大小。
+2. **中等。**添加高频词下采样(تعيين فرعي):`10^-5`تعادل احتمالية تعادل تعدد الكلمات من كلمة تدريب على تركها.
+3. **困难。**في 20 مجموعة أخبار 语料库上训练模型، حساب اثنين من الاختلافات:`he - she`和 `doctor - nurse`إذا تم إلقاء الصفحة المهنية على هذين المحاورين، فمن الممكن أن يكون هناك أكبر اختلاف في الفوارق المهنية.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Word embedding | Word as a vector | A dense, low-dim (typically 100-300) representation learned from context. |
-| Skip-gram | Word2Vec trick | Predict context words from center word. Slower than CBOW, better for rare words. |
-| Negative sampling | Training shortcut | Replace softmax over full vocab with binary classification against `k` random words. |
-| Static embedding | One vector per word | Same vector regardless of context. Fails on polysemy. |
-| Contextual embedding | Context-sensitive vector | Different vector for each occurrence based on surrounding words. What transformers produce. |
-| OOV | Out of vocabulary | Word not seen in training. Word2Vec cannot produce a vector for these. |
+| 词嵌入（Word embedding） | 用向量表示词 | 从上下文学习的稠密低维表示，通常为 100-300 维。 |
+| 跳字模型（Skip-gram） | Word2Vec 技巧 | 根据中心词预测上下文词，比 CBOW 慢，但更适合稀有词。 |
+| 负采样（Negative sampling） | 训练捷径 | 用针对 `k` 个随机词的二分类替代整个词表上的 softmax。 |
+| 静态嵌入（Static embedding） | 每个词一个向量 | 无论上下文如何都使用同一个向量，无法处理一词多义。 |
+| 上下文嵌入（Contextual embedding） | 对上下文敏感的向量 | 根据周围的词，为每次出现生成不同向量；Transformer 生成的就是这种表示。 |
+| 词表外（OOV） | 不在词表中 | 训练中未见过的词，Word2Vec 无法为其生成向量。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Mikolov et al. (2013). Distributed Representations of Words and Phrases and their Compositionality](https://arxiv.org/abs/1310.4546)ورقة العينة السلبية قصيرة وقراءة
-- [Rong, X. (2014). word2vec Parameter Learning Explained](https://arxiv.org/abs/1411.2738) أوضح استنتاج من التراجع، إذا كانت الرياضيات في الورقة الأصلية تشعر كثافة.
-- [gensim Word2Vec tutorial](https://radimrehurek.com/gensim/models/word2vec.html)إعدادات تدريب الإنتاج التي تعمل فعلاً
+- [Mikolov 等（2013）：词与短语的分布式表示及其组合性（Distributed Representations of Words and Phrases and their Compositionality）](https://arxiv.org/abs/1310.4546):负采样论文,篇幅短,易读──
+- [Rong, X.（2014）：word2vec 参数学习详解（word2vec Parameter Learning Explained）](https://arxiv.org/abs/1411.2738)إذا كان المحتوى الرياضي في المقالة الأصلية صعب القراءة، فهنا يقدم أفضل دليل على الدرجة.
+- [gensim Word2Vec 教程](https://radimrehurek.com/gensim/models/word2vec.html): عملية فعالة التدريب على الإنتاج

@@ -1,41 +1,41 @@
-# أنظمة الإجابة على الأسئلة
+# 问答系统(أنظمة الإجابة على الأسئلة)
 
-> ثلاثة أنظمة شكلت قاعدة الذكاء الحديثة. اكتشفت الاستخراجية المدة. استرجاع زيادة أرضهم في الوثائق. تولدت الجيناتية الإجابات. كل مساعد الذكاء الاصطناعي الحديث هو مزيج من الثلاثة.
+> ثلاثة أنظمة شكلت الردود الحديثة: الاستخراجية البحث عن التنقل، والبحثية زيادة على أساس المستندات، والإنتاجية الناتجة الإجابة.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 11 (Machine Translation), Phase 5 · 10 (Attention Mechanism)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 11（机器翻译，Machine Translation），阶段 5 · 10（注意力机制，Attention Mechanism）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يكتب المستخدم "متى أطلق أول جهاز iPhone؟" ويوقع "29 يونيو 2007". ليس "تاريخ Apple طويل ومختلف". ليس "2007" يجلس في عزلة دون جملة. إجابة مباشرة ومأرضية صحيحة.
+المستخدم输入متى أطلق أول جهاز آي فون؟(أول إصدار آي فون 何时上市؟) ، توقع الحصول عليه 29 يونيو 2007(((29 يونيو 2007)  ليس تاريخ Apple طويل جداً ومتنوعاً، ولا تقع عكس هذا
 
-ثلاث معمارات سيطرت على تقييم المعلومات خلال العقد الماضي.
+في العقد الماضي كان هناك ثلاث فئات من المباني
 
-- **Extractive QA.**في حالة وجود سؤال ومقطع يعرف أنه يحتوي على الإجابة، ابحث عن مؤشرات بداية ونهاية فترة الإجابة في المقطع.
-- **Open-domain QA.**لا يتم إعطاء المقطع. استرجع المقطع ذي الصلة أولاً، ثم استخراج أو توليد إجابة. هذه هي أساس كل خط أنابيب RAG اليوم.
-- **Generative / Closed-book QA.**نموذج لغة كبير يرد من ذاكرة معاييرها لا استرداد أسرع في الاستنتاج أقل موثوقية على الحقائق
+- **抽取式问答（Extractive QA）。**المشكلة المحددة ومعرفة المكونة من الجوابات، والبحث عن المقطع في الجوابات عبر القاعدة.
+- **开放域问答（Open-domain QA）。**لا توفر المقطع، أولاً التحقق من المقطع، أو إعادة التقاط أو إنتاج الإجابة.
+- **生成式或闭卷问答（Generative / Closed-book QA）。**                                                                                                                                                                                                                                                              
 
-الاتجاه في عام 2026 هو هجين: استرداد أفضل بعض المقاطع، ثم إرسال نموذج تولدي للإجابة على أرض الواقع في تلك المقاطع. وهذا هو RAG، ودرس 14 يغطي استرداد نصف عمق. هذا الدرس يبني نصف QA.
+2026 سنة الاتجاه هو مزيج: فصول قليلة من أفضل الاختبارات، وإعادة التنبؤات إنتاج النموذج بناء على ذلك.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![QA architectures: extractive, retrieval-augmented, generative](../assets/qa.svg)
+![问答架构：抽取式、检索增强式、生成式](../assets/qa.svg)
 
-**Extractive.**تشكيل السؤال والمرور مع محول (عائلة BERT). قم بتدريب رؤساء اثنين يتوقعون مؤشرات البدء والنهاية من الإجابة. الخسارة هي الانتروبيا المتقاطعة على المواقف الصالحة. الخروج هو فترة من الممر. لا تخيل أبدا (ببناء) ، لا يتعامل أبداً الأسئلة التي لا يمكن للممر الإجابة عليها (بناء).
+**抽取式（Extractive）。**استخدام BERT عائلة Transformer  المشترك في التعديل والتحول، تدريب اثنين من الرئيسية التنبؤات الإجابة عن البداية والانتهاء من الكلمات المؤشر، الخسارة هي الصفحة الفعالة على موقعها.
 
-**Retrieval-augmented (RAG).**مرحلتين أولاً، فالمستعيد يجد الجزء العلوي`k`المقاطع من مجموعة. ثانيا، يقوم القارئ (المستخرج أو الجيني) بتوليد الإجابة باستخدام تلك المقاطع. يسمح تقسيم القارئ-المتعلم بتدريب كل منهما وتقييمه بشكل مستقل. غالبًا ما يضيف RAG الحديث إعادة ترتيب بينهما.
+**检索增强式（Retrieval-augmented，RAG）。**分两阶段:检索器(Retriever) أولاً من قاعدة المعلومات`k`个段落,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器,阅读器, 阅读器, 阅读器, 阅读器, 阅读器, 阅读器, 阅读器, 阅读者
 
-**Generative.**ماجستير في التعليمات العليا (GPT، Claude، Llama) فقط يرد على الوزن المتعلم. لا خطوة لاسترداد. ممتازة على المعرفة العامة، كارثية على الحقائق النادرة أو الحديثة. معدل الهلوسة يتصل بشكل عكسي مع تردد الحقائق في بيانات ما قبل التدريب.
+**生成式（Generative）。**仅解码器 LLM(GPT、Claude、Llama) من الاختبار الرد، بدون دراسة الخطوات.
 
 ```figure
 qa-span
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: الاختيار الاستخرجي مع نموذج متدرب مسبقًا
+### 步骤 1: باستخدام نموذج التدريب المسبق做抽取式问答(الامتحانات الاستثمارية مع نموذج متدرب مسبق)
 
 ```python
 from transformers import pipeline
@@ -56,9 +56,9 @@ print(answer)
 {'score': 0.98, 'start': 57, 'end': 70, 'answer': 'June 29, 2007'}
 ```
 
-`deepset/roberta-base-squad2`يتم تدريبها على SQuAD 2.0، والتي تتضمن أسئلة لا تجيب لها.`question-answering`النزيل يعود أعلى مستوى من النقاط حتى عندما يفوز النموذج صفر النقاط  فإنه لا * لا * يعود تلقائيا إجابة فارغة. للحصول على سلوك صريح "لا إجابة" ، مر`handle_impossible_answer=True`إلى مكالمة خط الأنابيب: ثم يعود خط الأنابيب إجابة فارغة فقط عندما تتجاوز النتيجة الصفرية كل نقطة فترة.`score`في كلتا الحالتين
+`deepset/roberta-base-squad2`في المحتويات لا يمكن الإجابة على الأسئلة SQuAD 2.0 上訓練.`question-answering`流水线仍返回最高分跨度,* لن* يعود إلى空答案──要显然支持无答案,调用时传入 `handle_impossible_answer=True`بعد ذلك فقط عدد الجوابات الفارغة يفوق كل عدد الجوابات عبر الدرجة عندما يعودون إلى الجوابات الفارغة.`score`字段。
 
-### الخطوة الثانية: خط أنابيب معزز بالانتشاط (رسم)
+### الخطوة الثانية: عملية تحديد النفط
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -91,9 +91,9 @@ def answer(question):
 print(answer("When was the first iPhone released?"))
 ```
 
-خط أنابيب مرحلتين. العثور الكثيف (Sentence-BERT) يجد المقاطع ذات الصلة من خلال التشابه التجميلي. القارئ الاستخرجي (RoBERTa-SQuAD) يسحب فترة الإجابة من المقاطع العليا المشتركة. يعمل على أعضاء صغيرة. بالنسبة لمليوني جسم وثيقة، استخدم FAISS أو قاعدة بيانات متجهة.
+هذا هو المرحلة الثانية من المرحلة المائية.
 
-### الخطوة الثالثة: التوليد مع RAG
+### 步骤 3:结合 RAG 的生成(الإنتاج مع RAG)
 
 ```python
 def rag_generate(question, llm):
@@ -108,90 +108,90 @@ Answer using only the context above. If the context does not contain the answer,
     return llm(prompt)
 ```
 
-النمط السريع مهم. إخباري النمط صراحةً إلى الأرض في السياق وإعادتها "لا أعرف" عندما يكون السياق غير كاف يقلل من معدلات الهلوسة بنسبة 40-60% مقارنةً بالتحفيز البغيض. يضيف الأنماط الأكثر تفصيلاً اقتباسات، درجات الثقة، واستخراج مهيكلي.
+提示模式很重要──明确要求模型以给定上下文为依据,信息不足时回答I don't know(我不知道),相比简单提示可降低 40-60%的幻觉率──更复杂模式加入引用、置信分数和结构化提取──
 
-### الخطوة الرابعة: تقييم يعكس العالم الحقيقي
+### 步骤 4:贴近现实评估 (تقييم يعكس العالم الحقيقي)
 
-استخدامات SQuAD **Exact Match (EM)**و**token-level F1**. . . EM هو مطابقة صارمة بعد التطبيع (أقل حرف، نقطة شريط، إزالة المواد)  إما أن التنبؤ يطابق بالضبط أو أنه يسجل 0. يتم حساب F1 على التداخل بين التنبؤ والإشارة ويعطي الائتمان الجزئي. كلا المقاطع المختلفة من الائتمان: "29 يونيو 2007" مقابل "29 يونيو 2007" عادة ما تحصل على 0 EM (القطع العادية الطبيعية) ولكن لا يزال يحصل على F1 كبير من الوهم المتداخلة.
+SQUAD استخدام**精确匹配（Exact Match，EM）**和**词元级 F1（Token-level F1）** EM في التوطين بعد مطابقة صارمة، الخطوة هي تحول小写、去标点、去冠词, أو مطابقة كاملة, أو الحصول على零分。 F1 根据预测与参考的词元重叠计算,给予部分分数──都会低估释义改写:29 يونيو 2007和29 يونيو 2007 EM عادة 0، لأن أشكال الأرقام الأولية لا يمكن توحيدها، ولكن الكلمات المتكاملة لا تزال يمكن أن تجلب أعلى F1──
 
-لإنتاج QA:
+生产问答应评估:
 
-- **Answer accuracy**(حكم على الـLLM أو الحكم على الإنسان، لأن المقاييس لا تحصل على تعادل معنوي).
-- **Citation accuracy.**هل المقطع المذكور يدعم الإجابة فعلاً؟ من السهل التحقق تلقائياً من مطابقة السلاسل بين المقاطع المذكورة والمتقاطعة.
-- **Refusal calibration.**عندما لا تكون الإجابة في المقاطع التي تم استردادها، هل يقول النظام بشكل صحيح "لا أعرف"؟ قياس معدل الثقة الكاذبة.
-- **Retrieval recall.**قبل تقييم القارئ، قياس ما إذا كان الردي يحصل على الممر الصحيح إلى أعلى`k`القارئ لا يستطيع إصلاح مقطع مفقود
+- **答案准确率（Answer accuracy）。**من قبل LLM أو الحكم الإصطناعي، لأن العلامات لا يمكن أن تلتقط
+- **引用准确率（Citation accuracy）。**引用段落是否实际支持答案?可通过生成引用与检索段落之间的字符串匹配自动检查,做法简单――
+- **拒答校准（Refusal calibration）。**答案不在检索段落中时,系统能否正确说我不知道?测量错误自信率──
+- **检索召回率（Retrieval recall）。**评估阅读器前,先测检索器 هل سيكون صحيح段落纳入前 `k`个结果, قارئ لا يستطيع تعويض غياب المقطع
 
-### الرغاس: إطار تقييم الإنتاج لعام 2026
+### RAGAS:2026 年生产评估框架(RAGAS)
 
-`RAGAS`وهي مبنية خصيصا لنظم RAG وهي البث الافتراضي في السفن في عام 2026.
+`RAGAS`专为RAG 系统设计,是2026年交付默认框架,无需标准参考即可对四维度评分:
 
-- **Faithfulness.**هل كلّ ادعاء في الإجابة يأتي من السياق الذي تمّ استرداده؟
-- **Answer relevance.**هل الإجابة تُجاوب السؤال؟ يتم قياسها عن طريق إنتاج أسئلة افتراضية من الإجابة ومقارنة السؤال الحقيقي.
-- **Context precision.**من القطاعات التي تم استردادها، ما هو الجزء الذي كان ذو أهمية حقيقية؟
-- **Context recall.**هل المجموعة التي تم استردادها تحتوي على كل المعلومات اللازمة؟
+- **忠实性（Faithfulness）。**هل كل بيان من المعلومات المقدمة من المعلومات؟
+- **答案相关性（Answer relevance）。**هل الرد على المشكلة؟ من الرد على المشكلة التي تخلق فكرة وهمية، ومقارنة مع المشكلة الفعلية.
+- **上下文精确率（Context precision）。**检索块中实际相关比例──低精确率 يعني المزيد من الضوضاء في النقاط──
+- **上下文召回率（Context recall）。**هل النتائج المطلوبة تحتوي على جميع المعلومات الضرورية؟
 
-تساعدك الوصول إلى درجات خالية من المراجع على تقييم حركة الإنتاج الحية دون إجابات ذهبية. الطبقة LLM كقاضي في الأعلى للأسئلة المفتوحة حيث لا تستخدم المعايير المتماثقة الدقيقة.
+无参考评分让你无需整理标准答案,就能评估真实生产流量──对精确匹配无用的开放式问题,再叠加LLM 评审(LLM-as-judge)──
 
-`pip install ragas`. قم بتوصيل القرّاء + القرّاء ، احصل على أربع مستويات لكل استفسار . تحذير عن التراجع
+`pip install ragas` إدخال المفتش والقراء، كل استفسار يحصل على أربع مقياس، مقابل إعادة الإعلانات
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
--مجموعة عام 2026
+2026 年技术:
 
-| Use case | Recommended |
+| 用例 | 推荐 |
 |---------|-------------|
-| Given passage, find answer span | `deepset/roberta-base-squad2` |
-| Over a fixed corpus, closed-book not acceptable | RAG: dense retriever + LLM reader |
-| Real-time over a document store | RAG with hybrid (BM25 + dense) retriever + reranker (lesson 14) |
-| Conversational QA (follow-up questions) | LLM with conversation history + RAG on each turn |
-| Highly factual, regulated domains | Extractive over an authoritative corpus; never generative alone |
+| 给定段落，寻找答案跨度 | `deepset/roberta-base-squad2` |
+| 固定语料库，不接受闭卷作答 | RAG：稠密检索器 + LLM 阅读器 |
+| 文档存储上的实时问答 | RAG 加混合检索器（BM25 + 稠密）与重排器，见第 14 课 |
+| 对话式问答，包含追问 | LLM 带对话历史，每轮结合 RAG |
+| 高事实性、受监管领域 | 从权威语料抽取，绝不单独使用生成式 |
 
-أصبحت تقنية الاستخراجية القصوى غير موضع الأزياء في عام 2026 لأن RAG مع LLM تتعامل مع المزيد من القضايا. لا تزال تسير في سياقات تتطلب فيها اقتباس حرفي: البحوث القانونية، الامتثال التنظيمي، أدوات المراجعة.
+لم تعد الاختيارات المنتشرة في عام 2026 منتشرة، لأن RAG يمكن أن تغطي المزيد من الحالات في مجال الجامعة العليا. ولكن في أدوات القانون والتنظيم والمراجعة التي يجب أن تكون محذوفة بالكلمة، لا تزال تستخدم في التسليم.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-qa-architect.md`:
+保存为 `outputs/skill-qa-architect.md`:
 
 ```markdown
 ---
 name: qa-architect
-description: Choose QA architecture, retrieval strategy, and evaluation plan.
+description: 选择问答（QA）架构、检索策略与评估计划。
 version: 1.0.0
 phase: 5
 lesson: 13
 tags: [nlp, qa, rag]
 ---
 
-Given requirements (corpus size, question type, factuality constraint, latency budget), output:
+根据需求（语料库规模、问题类型、事实性约束、延迟预算），输出：
 
-1. Architecture. Extractive, RAG with extractive reader, RAG with generative reader, or closed-book LLM. One-sentence reason.
-2. Retriever. None, BM25, dense (name the encoder), or hybrid.
-3. Reader. SQuAD-tuned model, LLM by name, or "domain-fine-tuned DistilBERT."
-4. Evaluation. EM + F1 for extractive benchmarks; answer accuracy + citation accuracy + refusal calibration for production. Name what you are measuring and how you are measuring it.
+1. 架构：抽取式、带抽取式阅读器的 RAG、带生成式阅读器的 RAG，或闭卷 LLM，用一句话说明原因。
+2. 检索器：无、BM25、稠密检索（给出编码器名称）或混合。
+3. 阅读器：SQuAD 微调模型、明确名称的 LLM，或“领域微调的 DistilBERT”。
+4. 评估：抽取式基准用 EM + F1；生产用答案准确率、引用准确率、拒答校准。说明测什么、如何测。
 
-Refuse closed-book LLM answers for regulatory or compliance-sensitive questions. Refuse any QA system without a retrieval-recall baseline (you cannot evaluate the reader without knowing the retriever surfaced the right passage). Flag questions that require multi-hop reasoning as needing specialized multi-hop retrievers like HotpotQA-trained systems.
+对监管或合规敏感问题，拒绝闭卷 LLM 回答。拒绝没有检索召回基线的 QA 系统，因为不知道检索器是否找到了正确段落，就无法评估阅读器。指出需要多跳推理（Multi-hop reasoning）的问题，应使用 HotpotQA 训练系统等专用多跳检索器。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**قم بتعيين خط أنابيب استخراج SQuAD أعلاه على 10 مقاطع فيكيبيديا. 10 أسئلة يدوية. قياس عدد المرات التي تكون فيها الإجابة صحيحة. يجب أن ترى 7-9 صحيحة إذا كانت المقاطع والسئلة نظيفة.
-2. **Medium.**إضافة تصنيف رفض. عندما تكون أعلى درجة الاسترداد أقل من عتبة (قول 0.3 كوزين) ، ارجع "لا أعرف" بدلاً من الاتصال بالقارئ. ضبط العتبة على مجموعة متأخرة.
-3. **Hard.**قم ببناء خط أنابيب RAG على مجموعة من 10,000 وثيقة تختارها. تنفيذ الاستخراج الهجين (BM25 + كثيفة) مع اندماج RRF (انظر الدروس 14). قياس دقة الإجابة مع ودون الخطوة الهجينة. وثيقة من أنواع الأسئلة تستفيد أكثر.
+1. **简单。**في 10 段落 على ويكيبيديا بنيت على المذكورة أعلاه SQuAD 抽取流水线,手写 10 问题,测量正确答案比例──若段落与问题质量良好,应有 7-9 问题正确──
+2. **中等。**添加拒答分类器──最高检索分数低于值,例如余弦相似度 0.3 时,返回我不知道,不调用阅读器──在留出集上调节值──
+3. **困难。**في مجموعة من المواد المختلفة من 10,000 篇 وثائق، تم بناء RAG، لتحقيق BM25 + 密检索 من الاختبار المختلط، ومستخدمة الاختبار الاختبار المختلط، انظر المادة 14 课── قياس معدل تحديد الإجابة لخطوات غير مختلطة، سجّل النوع الأكبر من المشكلة.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Extractive QA | Find the answer span | Predict start and end indices of the answer within a given passage. |
-| Open-domain QA | QA over a corpus | No given passage; must retrieve then answer. |
-| RAG | Retrieve then generate | Retrieval-augmented generation. Retriever + reader pipeline. |
-| SQuAD | Canonical benchmark | Stanford Question Answering Dataset. EM + F1 metrics. |
-| Hallucination | Made-up answer | Reader output not supported by retrieved context. |
-| Refusal calibration | Know when to shut up | System correctly says "I don't know" when unable to answer. |
+| 抽取式问答（Extractive QA） | 找答案跨度 | 预测给定段落内答案的起止索引。 |
+| 开放域问答（Open-domain QA） | 语料库上的问答 | 不给定段落，必须先检索再作答。 |
+| 检索增强生成（RAG） | 先检索再生成 | 检索增强生成，由检索器与阅读器组成流水线。 |
+| SQuAD | 经典基准 | Stanford 问答数据集（Stanford Question Answering Dataset），使用 EM + F1 指标。 |
+| 幻觉（Hallucination） | 编造答案 | 阅读器输出没有检索上下文支持。 |
+| 拒答校准（Refusal calibration） | 知道何时不作答 | 无法回答时，系统正确地说“我不知道”。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Rajpurkar et al. (2016). SQuAD: 100,000+ Questions for Machine Comprehension of Text](https://arxiv.org/abs/1606.05250)ورقة المراجعة
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)د.بي.آر، الجهاز القائم على الكثافة الكانونية لـ "كيو أيه".
-- [Lewis et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)-صحيفة تسمّي (راغ)
-- [Gao et al. (2023). Retrieval-Augmented Generation for Large Language Models: A Survey](https://arxiv.org/abs/2312.10997) مسح شامل لـ RAG.
+- [Rajpurkar 等（2016）：SQuAD，用于文本机器理解的 100,000+ 个问题（100,000+ Questions for Machine Comprehension of Text）](https://arxiv.org/abs/1606.05250):基准论文。
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906):DPR، كلاسيكي QA 密检索器──
+- [Lewis 等（2020）：知识密集型 NLP 任务的检索增强生成（Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks）](https://arxiv.org/abs/2005.11401):命名 RAG 的论文──
+- [Gao 等（2023）：大语言模型的检索增强生成综述（Retrieval-Augmented Generation for Large Language Models: A Survey）](https://arxiv.org/abs/2312.10997):全面的RAG 综述──

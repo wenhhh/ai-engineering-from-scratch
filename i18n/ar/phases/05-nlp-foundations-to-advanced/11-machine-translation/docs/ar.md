@@ -1,39 +1,39 @@
-# ترجمة الآلة
+# 机器翻译(ترجمة آلة)
 
-> الترجمة هي المهمة التي دفعت للبحث عن النفط النووي لمدة ثلاثين عاماً ومازالت تدفع الآن.
+> 翻译为NLP研究提供了三十年的资金支持,如今仍在继续──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 10 (Attention Mechanism), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 10（注意力机制，Attention Mechanism），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-يقرأ نموذج جملة في لغة واحدة وينتج جملة في لغة أخرى. يختلف الطول. يختلف ترتيب الكلمات. بعض الكلمات المصدرية تعبر عن العديد من الكلمات المستهدفة والعكس. يرفض الأغراف الخريطة الواحدة إلى الواحدة. "أفتقدك" في اللغة الفرنسية هي "tu me manques"  حرفيا "أنت تفتقر لي". لا يوجد ترتيب على مستوى الكلمات يبقى من ذلك.
+模型读取一语句的句子,生成另一种语言的句子──长度会变,词序会变,有些源词对应多个目标词,反之亦然──习语不服从一映射──我错过你 在法语中是tu me manques,字面意思是你对我有缺点──任何单词对齐都应付不了──
 
-ترجمة الآلة هي المهمة التي أجبرت النلب على اختراع مُشفّرات المُشفّرات والاهتمام والمتحولات، وفي النهاية نموذج LLM بأكمله. كل خطوة إلى الأمام قدمت لأن جودة الترجمة كانت قابلة للقياس والفجوة بين الإنسان والآلة كانت عنيدة.
+机器翻译(机器翻译,MT) إجبار النفط النووي 发明编码器解码器、注意力、Transformer,最终发展出整个 LLM 范式── كل خطوة تمتد عن ترجمة质量可测量,而人机差距始终难消除──
 
-هذه الدروس تفوت دروس التاريخ وتعليم خط العمل لعام 2026: إعدادات متعددة اللغات (NLLB-200 أو mBART) ، وتعليقاً بالكلمات الفرعية، بحث الشعاع، تقييم BLEU و chrF، ومجموعة قليلة من أساليب الفشل التي لا تزال يتم شحنها إلى الإنتاج دون أن يتم القبض عليها.
+本课不讲历史,直接教授 2026 年的可用流水线:预训练多语言编码器解码器(NLLB-200 أو mBART) 、子词分词、束搜索、BLEU与 chrF 评估,以及少数仍会未发现就进入生产失效方式──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![MT pipeline: tokenize → encode → decode with attention → detokenize](../assets/mt-pipeline.svg)
+![机器翻译流水线：分词 → 编码 → 带注意力解码 → 反分词](../assets/mt-pipeline.svg)
 
-MT الحديث هو محول مبرم مبرم مبرم متدرب على نص مواز. يقرأ المبرم المصدر في رمزية لغته. يقوم المبرم بتوليد الهدف، كلمة فرعية واحدة في كل مرة، باستخدام خروج المبرم عبر الانتباه المتقاطع (المدرس 10). يستخدم التشفير البحث عن شعاع لتجنب فخ المبرم المبرم. يتم تفكيك الخروج وتدميرها وتسجيل النتائج مقابل مرجع.
+现代 MT 是在平行文本 ([[نص متوازي) 上练的变压器 编码器解码器』.编码器按源语言分词读取输入,解码器通过交叉注意力(Cross-attention,第 10 课) باستخدام编码器输出,逐个子词生成目标──解码用束搜索避免贪心陷,输出经反分词(Detokenization)、再原始大小写(Detruecasing),再与参考文文比较评分──
 
-ثلاثة خيارات تشغيلية تدفع جودة MT في العالم الحقيقي.
+ثلاث عمليات اختيار تحديد م.ت.
 
-- **Tokenizer.**تم تدريب SentencePiece BPE على مجموعة لغات مختلطة. المفردات المشتركة بين اللغات هي ما يسمح بأزواج الصفر في NLLB.
-- **Model size.**NLLB-200 600M المقطوعة تناسب على جهاز محمول. NLLB-200 3.3B هو الإعداد الافتراضي للإنتاج المنشورة. 54.5B هو السقف البحثي.
-- **Decoding.**عرض الشعاع 4-5 للمحتوى العام. عقوبة الطول لتجنب الإخراج قصير جدا. تشفير محدود عندما تحتاج إلى استناداة المصطلحات.
+- **分词器（Tokenizer）。**في لغات مختلطة تعليمي على تعليميات الحرفاتBPE。 عبر اللغة مشاركة الكلمات表 يجعل NLLB 支持零样本语言对──
+- **模型大小（Model size）。**NLLB-200 مستقطب 600M قابل للتشغيل على الكمبيوتر المحمول،NLLB-200 3.3B هو إصدار الإنتاج المتفق عليه،54.5B هو البحث على الحد الأقصى.
+- **解码（Decoding）。**المحتويات المستخدمة لـ 4-5، إلى حد ما تعديل لتجنب الناتج عن طريق قصيرة.
 
 ```figure
 seq2seq-alignment
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: مكالمة MT المسبقة التدريب
+### 步骤 1:调用预训练机器翻译模型(مكالمة MT المتدربة مسبقاً)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -59,13 +59,13 @@ print(tok.batch_decode(out, skip_special_tokens=True)[0])
 Les chats courent.
 ```
 
-ثلاثة أشياء مهمة هنا.`src_lang`يخبر الـ Tokenizer بالخطوط والتنقيم الذي يجب تطبيقه. `forced_bos_token_id`يخبر المقرر اللغة التي يجب توليدها. كلاهما خدوش خاصة بال NLLB؛ mBART و M2M-100 يستخدمون اتفاقياتهم الخاصة ولا يمكن تبادلها.
+هناك ثلاثة نقاط مهمة:`src_lang`أخبرني عن طريقة كتابة الكلمات`forced_bos_token_id`أخبرون المشفرين أنشأ أي لغات.
 
-### الخطوة الثانية: BLEU و chrF
+### 步骤 2:BLEU 与 chrF(BLEU و chrF)
 
-يقدر BLEU التداخل بين الناتج والإشارة n-gram. أربعة أحجام إشارة n-gram (1-4) ، المتوسط الهندسي للدقة ، عقوبة الاختصار للخروج قصير جدا. النتيجة في [0, 100]. تستخدم بشكل شائع. محبط للتفسير: 30 BLEU "يمكن استخدامها" ؛ 40 "جيد" ؛ 50 "مستثنائية" ؛ الاختلافات تحت 1 BLEU ضجيج.
+BLEU قياس الناتج مع المرجحات تعدد ∙ استخدام 1-4 أرباع طولات، تأخذ معدل تحديد من المعدلات الجوهرية، مقابل الناتج المقصودة施加短句惩罚(عقوبة السرعة) ، حدة الحد هو [0, 100] ∙ استخدامها بشكل عام، ولكن من الصعب تفسير 30 BLEU هو可用، 40 هو好، 50 هو出色، أقل من 1 BLEU الاختلافات تنتمي إلى الضوضاء‬
 
-chrF يقيس درجة F على مستوى الأحرف. أكثر حساسية للغات الغنية بشكل مورفولوجي حيث يطابق عدد BLEU. غالبًا ما يتم الإبلاغ عنها جنبًا إلى جنب مع BLEU.
+chrF قياس الكتب ف ف 分数(معدل F على مستوى الشخصيات)。 بالنسبة إلى صيغة الغنية、BLEU 容易少算匹配的语言,它更敏感,通常与BLEU 一起报告──
 
 ```python
 import sacrebleu
@@ -78,33 +78,33 @@ chrf = sacrebleu.corpus_chrf(hypotheses, references)
 print(f"BLEU: {bleu.score:.1f}  chrF: {chrf.score:.1f}")
 ```
 
-دائماً استخدم`sacrebleu`يُعَادِلُ الـ"توكينيزيشن" بحيث تكون النتائج مُقارنة عبر الأوراق.
+始终使用 `sacrebleu`                                                                                                                                                                                                                                                              
 
-### التسلسل الهرمي للتقييم على ثلاث مستويات (2026)
+### 三层评估体系,2026 年 ((هيئرية التقييم الثلاثي المستويات)
 
-تقييم MT الحديث يستخدم ثلاث أسرة مترية متكاملة. السفينة مع اثنين على الأقل.
+现代 MT 评估 استخدام ثلاث فئات من مؤشرات التكامل، على الأقل استخدام فئات اثنتين في التسليم.
 
-- **Heuristic**(BLEU, chrF) سريع، مستوحى من المرجعية، قابلة للتفسير، غير حساسة للمقارنة.
-- **Learned**(COMET، BLEURT، BERTScore) النماذج العصبية المدربة على الحكم البشري؛ مقارنة التشابه الدلالي للترجمة مع المصدر والمرجع. COMET لديها أعلى ارتباط مع أبحاث MT منذ عام 2023 وهي النقطة الافتراضية في الإنتاج 2026 حيث تهتم الجودة.
-- **LLM-as-judge**(حرة من الإشارات). إسهل نموذج كبير لتحديد النتائج حول الترجمات على السهولة والكفاءة والنغمة والمناسبة الثقافية. GPT-4 كقاضي يطابق موافقة الإنسان ~ 80% من الوقت عندما يتم تصميم المادة بشكل جيد. استخدم للمحتوى المفتوح حيث لا توجد إشارة.
+- **启发式（Heuristic）**مثل BLEU、chrF── سرعت快、 تعتمد على المرجح、 يمكن تفسيرها، ولكن لا تحسّن للتغييرات في التفسير، لاستخدامها في مقارنة التاريخ والتحقق من العودة‬
+- **学习式（Learned）**، مثل COMET、BLEURT、BERTScore‬، على أساس نموذج عصبي تدريب الحكم الإصطناعي، مقارنة الترجمة مع المصدرات‬، والمقارنة مع التشابه في الترجمة.
+- **LLM 评审（LLM-as-judge）**، لا حاجة إلى المراجعة. من خلال اقتراحات جعل النموذج الكبير على التدفقات، والكمالية، والطريقة، والثقافة مناسبة لتقييمات. عندما يتم تصميم المعايير بشكل جيد، فإن 80% من حالات مراجعة GPT-4 تتفق مع الحكم الإصطناعي.
 
-التجميع العملي لعام 2026: `sacrebleu`لـ BLEU و chrF`unbabel-comet`لـ COMET، و LLM محفز للإشارة النهائية التي تواجه الإنسان. قم بتصفية كل مقياس ضد 50-100 مثال على علامات الإنسان قبل الاعتماد عليه على بيانات الإنتاج.
+2026 سنة实用技术:`sacrebleu`计算 BLEU 与 chrF`unbabel-comet`计算 COMET,再用提示驱动的 LLM 提供最终面向人的信号──信任生产数据上的指标前,先用50-100 个人工标样本校准每个指标──
 
-المقاييس الخالية من المراجع (COMET-QE، BLEURT-QE، LLM-as-judge) تسمح لك بتقييم الترجمات دون مرجع، وهو أمر مهم بالنسبة لأزواج اللغات الطويلة حيث لا توجد ترجمات مرجعية.
+无参考指标(COMET-QE、BLEURT-QE、LLM 评审)让你无需参考译文即可评估翻译,对缺少参考译文长尾语言对特别重要──
 
-### الخطوة الثالثة: ما الذي ينفذ في الإنتاج
+### الخطوة الثالثة:
 
-خط الأنابيب العاملة أعلاه سوف يترجم بشكل متساوٍ 80٪ من الوقت ويتعطل صامتًا 20٪ المتبقية.
+ما يلي: "الـ"مـنـفـر"
 
-- **Hallucination.**النموذج يختلق محتوى لم يكن في المصدر. شائع في مفردات النطاق غير المألوفة. الأعراض: الخروج متساوى ولكن يدعي الحقائق لم يذكر المصدر. التخفيف: تشفير محدود على شروط النطاق، مراجعة البشرية على المحتوى المنظم، مراقبة الخروج أطول بكثير من المدخل.
-- **Off-target generation.**النموذج يترجم إلى اللغة الخطأ. إن إيل بي هي مُتعرضة للشكل المدهش لهذا في أزواج اللغات النادرة. التخفيف: التحقق `forced_bos_token_id`و دائماً ما تقوم بتفكيك النموذج مع تعريف اللغة
-- **Terminology drift.**"التسجيل" يصبح "s'inscribe" في الوثيقة 1 و "creer un compte" في الوثيقة 2. بالنسبة إلى نص UI والسلسلسلة المستخدمة، فإن التوافق مهم أكثر من الجودة الخام. التخفيف: تشفير القواعد المحدود أو قاموس ما بعد التحرير.
-- **Formality mismatch.**الفرنسية "tu" مقابل "vous" ، مستويات اللطف اليابانية. يختار النموذج أي شكل كان أكثر شيوعا في التدريب. بالنسبة للمحتوى المتحكم في العملاء عادة ما يكون هذا خطأ. التخفيف: إرساء إضافة إضافية فورمالية إذا كان النموذج يدعمها ، أو ضبط نموذج صغير على الهيئات الرسمية فقط.
-- **Length explosion on short input.**غالبًا ما تنتج جمل المدخلات القصيرة جدًا ترجمات طويلة للغاية لأن عقوبة الطول تقع من صخرة أقل من 5 رموز المصدر. التخفيف: القفز القاسية لقطعة الطول المتساوية لطول المصدر.
+- **幻觉（Hallucination）。**模型编编译源文中没有内容,常见于陌生领域词汇──症状是译文流,但声称源文未陈述的事实──缓解方法: 限制解码对领域术语,受监管内容人工审核,监管远长于输入输出──
+- **目标语言偏离（Off-target generation）。**模型译成错误语言,NLLB 在稀有语言对上特别容易出现──缓解方法:验证 `forced_bos_token_id`,并始终使用语言识别模型检查解码输出──
+- **术语漂移（Terminology drift）。**اسجل  في文档 1 中译为s'inscribre,文档 2 中却译为creer un compte──UI 和用户可见字符串的一致性比单纯质量更重要──缓解办法:词汇表约束解码或译后编辑词典──
+- **正式程度不匹配（Formality mismatch）。**مثل اللغة الفرنسية tu مع vous、日语敬语等级── نموذج اختيار التدريبات في أشكال أكثر شيوعا، للمحتوى المرئي للعملاء عادة ما لا يناسبها──缓解方法:
+- **短输入导致长度激增（Length explosion）。**极短句常生成过长译文,因为源词元少于大约5个时,长度惩罚会急剧减弱──缓解方法:设置与源长相比例的硬性最大长度──
 
-### الخطوة الرابعة: ضبط الدوائر
+### 步骤 4: مجال التنسيق
 
-النماذج المتدربة مسبقاً هي عامة. يحصل الترجمة القانونية أو الطبية أو الحوار اللعبية على فائدة كبيرة من ضبط الدقة على البيانات المتوازية للمجال.
+预训模型是通才;;法律、医学或游戏对话翻译, في مجال المعلومات المتوازية على التغييرات التدريبية، الممارسة ليست مميزة:
 
 ```python
 from transformers import Trainer, TrainingArguments
@@ -133,66 +133,66 @@ args = TrainingArguments(output_dir="out", per_device_train_batch_size=4, num_tr
 Trainer(model=model, args=args, train_dataset=ds).train()
 ```
 
-بضعة آلاف من الأمثلة المتوازية عالية الجودة تفوق بضعة مئات الآلاف من تلك التي تم شرائها على شبكة الإنترنت.
+ عدة آلاف على عينة عالية الجودة على الصفحة الموازية فازت بضع ملايين على الصفحة المضادة للضوضاء ‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-سلسلة الإنتاج لعام 2026 لـ MT:
+2026 年机器翻译生产技术:
 
-| Use case | Recommended starting point |
+| 用例 | 推荐起点 |
 |---------|---------------------------|
-| Any-to-any, 200 languages | `facebook/nllb-200-distilled-600M` (laptop) or `nllb-200-3.3B` (production) |
-| English-centric, high quality, 50 languages | `facebook/mbart-large-50-many-to-many-mmt` |
-| Short runs, cheap inference, English-French/German/Spanish | Helsinki-NLP / Marian models |
-| Latency-critical browser-side | ONNX-quantized Marian (~50 MB) |
-| Maximum quality, willing to pay | GPT-4 / Claude / Gemini with translation prompts |
+| 200 种语言之间任意互译 | `facebook/nllb-200-distilled-600M`（笔记本电脑）或 `nllb-200-3.3B`（生产） |
+| 以英语为中心，高质量，50 种语言 | `facebook/mbart-large-50-many-to-many-mmt` |
+| 短任务、低成本推理、英法／英德／英西互译 | Helsinki-NLP / Marian 模型 |
+| 延迟关键的浏览器端场景 | ONNX 量化 Marian（约 50 MB） |
+| 追求最高质量，愿意付费 | GPT-4 / Claude / Gemini 加翻译提示词 |
 
-الآن تتفوق LLM على نماذج MT المتخصصة على عدة أزواج اللغات اعتبارًا من عام 2026 ، لا سيما على المحتوى الإيديوماتي والسياق الطويل. التنازل هو التكلفة لكل رمز وتأخير. اختيار LLM عندما يكون طول السياق أو الاتساق النمطي أو تكييف النطاق عبر إشعار الأمور أكثر من الانتقال.
+截至 2026، تمت تجاوز الـLLM في عدة لغات على النموذج المخصص لـMT، وخاصة في مجال تعلم المحتوى والمدة على النص.
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-mt-evaluator.md`:
+保存为 `outputs/skill-mt-evaluator.md`:
 
 ```markdown
 ---
 name: mt-evaluator
-description: Evaluate a machine translation output for shipping.
+description: 评估机器翻译（Machine translation）输出是否可以交付。
 version: 1.0.0
 phase: 5
 lesson: 11
 tags: [nlp, translation, evaluation]
 ---
 
-Given a source text and a candidate translation, output:
+给定源文本和候选译文，输出：
 
-1. Automatic score estimate. BLEU and chrF ranges you would expect. State whether a reference is available.
-2. Five-point human-verifiable check list: (a) content preservation (no hallucinations), (b) correct language, (c) register / formality match, (d) terminology consistency with glossary if provided, (e) no truncation or length explosion.
-3. One domain-specific issue to probe. E.g., for legal: named entities and statute citations. For medical: drug names and dosages. For UI: placeholder variables `{name}`.
-4. Confidence flag. "Ship" / "Ship with review" / "Do not ship". Tie to the severity of issues found in step 2.
+1. 自动评分估计：预期的 BLEU 与 chrF 范围，说明是否有参考译文。
+2. 五项可人工核验的清单：（a）保留内容、没有幻觉；（b）语言正确；（c）语域及正式程度匹配；（d）提供词汇表时术语与其一致；（e）没有截断或长度激增。
+3. 一个领域专用检查点。例如法律：命名实体和法条引用；医学：药名和剂量；UI：占位变量 `{name}`。
+4. 置信标记：“Ship”（交付）/“Ship with review”（审核后交付）/“Do not ship”（不交付），与步骤 2 发现的问题严重性对应。
 
-Refuse to ship a translation without a language-ID check on output. Refuse to evaluate without a reference unless the user explicitly opts in to reference-free scoring (COMET-QE, BLEURT-QE). Flag any content over 1000 tokens as likely needing chunked translation.
+未检查输出语言 ID 时拒绝交付译文。没有参考译文时拒绝评估，除非用户明确选择无参考评分（COMET-QE、BLEURT-QE）。指出超过 1000 词元的内容可能需要分块翻译。
 ```
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**ترجمة فقرة إنجليزية من 5 جمل إلى الفرنسية ثم إلى الإنجليزية باستخدام `nllb-200-distilled-600M`.قيس مدى قرب الرحلة ذهاباً وإياباً من الأصلي . يجب أن ترى الحفاظ على النطق مع الانتقال من اختيار الكلمات
-2. **Medium.**تنفيذ التحقق من الهوية اللغوية على نتائج الترجمة باستخدام `fasttext lid.176`أو`langdetect`. إدماج في مكالمة MT حتى يتم القبض على الأجيال خارج الهدف قبل العودة.
-3. **Hard.**-حسناً`nllb-200-distilled-600M`على مجموعة من 5000 زوج من النطاقات التي تختارها. قياس BLEU على مجموعة متواصلة قبل وبعد التنسيق الدقيق. تقرير أنواع الجمل تحسن والتي تراجع.
+1. **简单。**استخدام`nllb-200-distilled-600M`将一个五句英语段落译为法语,再译回英语──衡量往返结果与原文有多接近,应看到语义保留但选词漂移──
+2. **中等。**استخدام `fasttext lid.176`أو`langdetect`检查翻译输出的语言 ID,集成到MT 调用中,确保返回前发现错误目标语言──
+3. **困难。**في مجال الانتخابات الذاتية 5000 على المواد`nllb-200-distilled-600M`, في تركيب المجموعة على قياسات التغيرات التالية BLEU;; تقرير ما هي التطورات، ما هي التدهورات
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BLEU | Translation score | N-gram precision with brevity penalty. [0, 100]. |
-| chrF | Character F-score | Character-level F-score. More sensitive for morphologically rich languages. |
-| NMT | Neural MT | Transformer encoder-decoder trained on parallel text. The 2017+ default. |
-| NLLB | No Language Left Behind | Meta's 200-language MT model family. |
-| Constrained decoding | Controlled output | Force specific tokens or n-grams to appear / not appear in the output. |
-| Hallucination | Invented content | Model output that is not supported by the source. |
+| BLEU | 翻译分数 | 带短句惩罚的 n 元词组精确率，范围 [0, 100]。 |
+| chrF | 字符 F 分数 | 字符级 F 分数，对形态丰富的语言更敏感。 |
+| 神经机器翻译（NMT） | 神经 MT | 在平行文本上训练的 Transformer 编码器–解码器，2017 年后的默认方式。 |
+| NLLB | No Language Left Behind | Meta 的 200 语言机器翻译模型家族。 |
+| 约束解码（Constrained decoding） | 可控输出 | 强制特定词元或 n 元词组出现在或不出现在输出中。 |
+| 幻觉（Hallucination） | 编造内容 | 源文不支持的模型输出。 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Costa-jussà et al. (2022). No Language Left Behind: Scaling Human-Centered Machine Translation](https://arxiv.org/abs/2207.04672) ورقة NLLB.
-- [Post (2018). A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/)لماذا ؟`sacrebleu`هو الطريقة الصحيحة الوحيدة للإبلاغ عن BLEU.
-- [Popović (2015). chrF: character n-gram F-score for automatic MT evaluation](https://aclanthology.org/W15-3049/)ورقة chrF
-- [Hugging Face MT guide](https://huggingface.co/docs/transformers/tasks/translation) التنسيق العملي المباشر
+- [Costa-jussà 等（2022）：No Language Left Behind，扩展以人为中心的机器翻译（Scaling Human-Centered Machine Translation）](https://arxiv.org/abs/2207.04672):NLLB 论文。
+- [Post（2018）：呼吁清晰报告 BLEU 分数（A Call for Clarity in Reporting BLEU Scores）](https://aclanthology.org/W18-6319/)لماذا ؟`sacrebleu`هو الطريقة الصحيحة الوحيدة لتقرير BLEU
+- [Popović（2015）：chrF，用于自动 MT 评估的字符 n 元组 F 分数（Character n-gram F-score for automatic MT evaluation）](https://aclanthology.org/W15-3049/):chrF 论文。
+- [Hugging Face 机器翻译指南](https://huggingface.co/docs/transformers/tasks/translation):实用微调讲解。
